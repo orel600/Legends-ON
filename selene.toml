@@ -1,0 +1,5 @@
+std = "roblox"
+
+[lints]
+# Roblox scripts often shadow names on purpose (e.g. `player` in nested callbacks).
+shadowing = "allow"
