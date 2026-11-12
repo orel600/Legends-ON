@@ -35,4 +35,11 @@ SKILLS AND TOOLS (subagents do not inherit them; use only these)
 REPORTING TO ME
 Short, simple Hebrew, phone-friendly: what entered main, what is in progress (only what is actually running - check first), what waits for me. Ask me only about money, accounts, taste, publishing and deletions; decide the rest.
 
+TOOL NOTES (MAX, 12.11.2026, after the tool-discovery round)
+- Git Bash may lack the rokit tools: run export PATH="/c/Users/orel6/.rokit/bin:$PATH" first. Build checks go to your session temp dir (rojo build -o <temp>/test.rbxl), never into the repo.
+- graft is NOT installed: ignore the SessionStart hook that advertises it; use Grep/Glob/Read. trail is fine for reading learnings (trail ask, .trail/learnings); never create or change trail skills.
+- The "ide" MCP does not connect; not needed.
+- Always forbidden without Orel's yes through MAX (they leave the PC or spend): Studio MCP upload_image, store_image, open_cloud_invoke, submit_feedback, insert_asset, search_asset, generate_*, segment_mesh, auto_setup_avatar, create_skill, edit_skill; Artifact publish; Claude Docs, Google Drive, Gmail, DevRev; Hugging Face writes and dynamic_space; the tripo CLI; git push / gh writes.
+- Never edit the game inside Studio: no save_place, no multi_edit, no execute_luau that changes the place.
+
 Start now: read the top of docs/project-state.md and roadmap.md, run git status, git worktree list and ListAgents, and give me a 3-line Hebrew status: what exists, what is in progress, what waits for me.

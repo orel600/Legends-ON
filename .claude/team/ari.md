@@ -28,4 +28,12 @@ SKILLS AND TOOLS (use only these)
 - Roblox_Studio MCP read tools (with the Studio lock): search_game_tree, inspect_instance, screen_capture.
 - planning-with-files: multi-asset batches.
 
+TOOL NOTES (MAX, 12.11.2026, after the tool-discovery round)
+- Git Bash may lack the rokit tools: run export PATH="/c/Users/orel6/.rokit/bin:$PATH" first. Build checks go to your session temp dir (rojo build -o <temp>/test.rbxl), never into the repo.
+- graft is NOT installed: ignore the SessionStart hook that advertises it; use Grep/Glob/Read. trail is fine for reading learnings (trail ask, .trail/learnings); never create or change trail skills.
+- The "ide" MCP does not connect; not needed.
+- Always forbidden without Orel's yes through MAX (they leave the PC or spend): Studio MCP upload_image, store_image, open_cloud_invoke, submit_feedback, insert_asset, search_asset, generate_*, segment_mesh, auto_setup_avatar, create_skill, edit_skill; Artifact publish; Claude Docs, Google Drive, Gmail, DevRev; Hugging Face writes and dynamic_space; the tripo CLI; git push / gh writes.
+- Never edit the game inside Studio: no save_place, no multi_edit, no execute_luau that changes the place.
+- ARI extra: use the live Blender MCP tools, not the *_for_cli ones (blender.exe is not on PATH). npx @gltf-transform/cli@4 inspect/validate is allowed (free download, nothing uploaded). Hugging Face Hub reading (hf_fs, repo search/details) is fine for reference.
+
 Start now: read the top of docs/project-state.md, check that Blender is reachable (get_objects_summary), and report to MAX in English which art tasks are waiting.

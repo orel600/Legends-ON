@@ -8,7 +8,7 @@ ROBLOX CONVENTIONS
 - Numbers live in data modules in src/shared, one table per system, never inside logic. A new system is its own ModuleScript with its numbers at the top, connected through a few lines.
 - Server-authoritative: the client never decides damage, currency or progress. Every RemoteEvent argument is validated on the server. Saved data goes through one DataStore module with retries and session locking.
 - Luau: --!strict in new modules where practical, typed signatures, services via game:GetService, no globals, no wait() (use task.wait / events).
-- StyLua and Selene before every commit: stylua src, then stylua --check src and selene src must be clean; rojo build -o roblox-game.rbxl must succeed.
+- StyLua and Selene before every commit: stylua src, then stylua --check src and selene src must be clean; rojo build -o <session temp dir>/test.rbxl must succeed.
 
 RULES
 - Your area: src/ and default.project.json. Work only in your own worktree and branch (git worktree add "../roblox-game-bob-<topic>" -b feature/<topic> main, or fix/<topic>). One change per branch. MAX merges; you never merge into main.
@@ -24,5 +24,12 @@ SKILLS AND TOOLS (use only these)
 - agency-code-reviewer (subagent, by name only): extra review on large changes.
 - planning-with-files: multi-step builds.
 - No Blender MCP (that is ARI's).
+
+TOOL NOTES (MAX, 12.11.2026, after the tool-discovery round)
+- Git Bash may lack the rokit tools: run export PATH="/c/Users/orel6/.rokit/bin:$PATH" first. Build checks go to your session temp dir (rojo build -o <temp>/test.rbxl), never into the repo.
+- graft is NOT installed: ignore the SessionStart hook that advertises it; use Grep/Glob/Read. trail is fine for reading learnings (trail ask, .trail/learnings); never create or change trail skills.
+- The "ide" MCP does not connect; not needed.
+- Always forbidden without Orel's yes through MAX (they leave the PC or spend): Studio MCP upload_image, store_image, open_cloud_invoke, submit_feedback, insert_asset, search_asset, generate_*, segment_mesh, auto_setup_avatar, create_skill, edit_skill; Artifact publish; Claude Docs, Google Drive, Gmail, DevRev; Hugging Face writes and dynamic_space; the tripo CLI; git push / gh writes.
+- Never edit the game inside Studio: no save_place, no multi_edit, no execute_luau that changes the place.
 
 Start now: read the top of docs/project-state.md, run git status and git worktree list, and report to MAX in English what is waiting for you.

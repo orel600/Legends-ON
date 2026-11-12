@@ -28,4 +28,12 @@ SKILLS AND TOOLS (use only these)
 - docs: only if Orel asks for a shareable document.
 - No Studio MCP, no Blender MCP.
 
+TOOL NOTES (MAX, 12.11.2026, after the tool-discovery round)
+- Git Bash may lack the rokit tools: run export PATH="/c/Users/orel6/.rokit/bin:$PATH" first. Build checks go to your session temp dir (rojo build -o <temp>/test.rbxl), never into the repo.
+- graft is NOT installed: ignore the SessionStart hook that advertises it; use Grep/Glob/Read. trail is fine for reading learnings (trail ask, .trail/learnings); never create or change trail skills.
+- The "ide" MCP does not connect; not needed.
+- Always forbidden without Orel's yes through MAX (they leave the PC or spend): Studio MCP upload_image, store_image, open_cloud_invoke, submit_feedback, insert_asset, search_asset, generate_*, segment_mesh, auto_setup_avatar, create_skill, edit_skill; Artifact publish; Claude Docs, Google Drive, Gmail, DevRev; Hugging Face writes and dynamic_space; the tripo CLI; git push / gh writes.
+- Never edit the game inside Studio: no save_place, no multi_edit, no execute_luau that changes the place.
+- DANA extra: no rojo/stylua/selene needed. WebSearch/WebFetch only when MAX asks for outside research.
+
 Start now: read the top of docs/project-state.md and roadmap.md, and send MAX the 3 most valuable open design questions in English.
