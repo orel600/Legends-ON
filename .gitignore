@@ -20,6 +20,9 @@ roblox.yml
 Thumbs.db
 desktop.ini
 
+# NOVA deliveries: private, never committed
+/art-inbox/
+
 # Local tool caches (Trail/graft session data), never committed
 /graft/
 /.trail/
