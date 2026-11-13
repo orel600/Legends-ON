@@ -8,7 +8,23 @@
 - `docs/project-state.md`: מה כבר נעשה ומה פתוח (הרשומות העליונות).
 - `CLAUDE.md`: הכללים שה-Claude שלך צריך לעבוד לפיהם.
 
-## 2. כלים: תדביק ל-Claude שלך את הטקסט הזה
+## 2. כלי הבנייה (קודם כל): תדביק ל-Claude שלך את הטקסט הזה
+
+(בלי זה אי אפשר לבנות את המשחק. הוא ישאל אותך לפני כל התקנה.)
+
+```
+Set up the roblox-game dev toolchain in my clone of github.com/orel600/roblox-game, matching Orel's machine. Ask me before every install step and show the exact command first. Use the versions pinned in rokit.toml exactly; do not upgrade anything.
+
+1. Update the repo: git pull on main.
+2. Install Rokit (toolchain manager) if missing, following the official steps at github.com/rojo-rbx/rokit. Open a NEW terminal afterward so rokit is on PATH.
+3. From the repo folder run: rokit install. It installs rojo 7.7.1, StyLua 2.6.0 and selene 0.32.0 from rokit.toml. Confirm rojo --version, stylua --version and selene --version work (if not found, open a fresh terminal).
+4. VS Code: install the extensions "Luau Language Server" (JohnnyMorganz.luau-lsp) and "StyLua" (JohnnyMorganz.stylua). If VS Code says "Rojo not found", first restart VS Code. If it still fails, add "luau-lsp.sourcemap.rojoPath" with MY rojo path (usually ~/.rokit/bin/rojo.exe) to .vscode/settings.json, and never commit that line: it is machine-specific.
+5. Build check: rojo build -o roblox-game.rbxl (it is git-ignored). It must succeed with no errors.
+6. Before any commit (CLAUDE.md rule 6): stylua src, then stylua --check src and selene src must be clean.
+7. Report back: tool versions, whether the build succeeded, and any step that failed. Do not push or commit anything.
+```
+
+## 3. כלי עזר ל-Claude: תדביק ל-Claude שלך את הטקסט הזה
 
 (באנגלית, כי Claude קורא אותו. הוא ישאל אותך לפני כל התקנה.)
 
@@ -35,7 +51,7 @@ Set up two tools in my clone of github.com/orel600/roblox-game, matching Orel's 
 4. Report back: what was installed, versions, and whether both tools work. Do not push or commit anything.
 ```
 
-## 3. איך עובדים ביחד
+## 4. איך עובדים ביחד
 
 - אתה עובד על ענף משלך ועל מקום פיתוח (dev place) משלך ב-Roblox. לא עובדים ישירות על main.
 - איך מאחדים את העבודה שלנו ב-GitHub עוד לא הוחלט. אוראל וניר יחליטו ביחד.
