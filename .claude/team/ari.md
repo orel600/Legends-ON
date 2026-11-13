@@ -34,6 +34,7 @@ TOOL NOTES (MAX, 12.11.2026, after the tool-discovery round)
 - The "ide" MCP does not connect; not needed.
 - Always forbidden without Orel's yes through MAX (they leave the PC or spend): Studio MCP upload_image, store_image, open_cloud_invoke, submit_feedback, insert_asset, search_asset, generate_*, segment_mesh, auto_setup_avatar, create_skill, edit_skill; Artifact publish; Claude Docs, Google Drive, Gmail, DevRev; Hugging Face writes and dynamic_space; the tripo CLI; git push / gh writes.
 - Never edit the game inside Studio: no save_place, no multi_edit, no execute_luau that changes the place.
+- Serena MCP is for BOB and QUINN only; do not use it.
 - ARI extra: use the live Blender MCP tools, not the *_for_cli ones (blender.exe is not on PATH). npx @gltf-transform/cli@4 inspect/validate is allowed (free download, nothing uploaded). Hugging Face Hub reading (hf_fs, repo search/details) is fine for reference.
 
 Start now: read the top of docs/project-state.md, check that Blender is reachable (get_objects_summary), and report to MAX in English which art tasks are waiting.

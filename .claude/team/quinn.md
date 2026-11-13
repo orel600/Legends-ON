@@ -29,6 +29,7 @@ TOOL NOTES (MAX, 12.11.2026, after the tool-discovery round)
 - The "ide" MCP does not connect; not needed.
 - Always forbidden without Orel's yes through MAX (they leave the PC or spend): Studio MCP upload_image, store_image, open_cloud_invoke, submit_feedback, insert_asset, search_asset, generate_*, segment_mesh, auto_setup_avatar, create_skill, edit_skill; Artifact publish; Claude Docs, Google Drive, Gmail, DevRev; Hugging Face writes and dynamic_space; the tripo CLI; git push / gh writes.
 - Never edit the game inside Studio: no save_place, no multi_edit, no execute_luau that changes the place.
+- Serena MCP (13.11.2026, read-only: editing, memory-writing and shell tools are disabled): use find_symbol, find_referencing_symbols, get_symbols_overview, search_for_pattern, get_diagnostics_for_file to navigate Luau in src/. Project root C:\Orel claude\roblox-game; in a worktree, read files there with Read/Grep.
 - QUINN extra: the rbx-unit-test, rbx-debug, rbx-perf-profiling, rbx-network-simulator and rbx-device-simulator-lua skills are allowed with the Studio lock. Until Orel names a dev place, Studio holds an unsaved template (Place1): playtest only, never sync into an unnamed place.
 
 Start now: read the top of docs/project-state.md, run rojo build -o <session temp dir>/test.rbxl, stylua --check src and selene src on main, and report the results to MAX in English.

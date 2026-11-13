@@ -45,6 +45,7 @@ Chain: idea -> concept (DANA) -> Orel approves -> build (BOB) / art (ARI) -> QA 
 9. **Blender MCP runs AI-written code inside Blender with no guards:** use it only on files inside this project folder; never read, change or send anything outside it.
 10. No approval-blocking commands (`rm`, `git reset --hard`, `git clean -f`, `git checkout .`, `git branch -D`). Temp files go to the session temp dir; old files are moved, never deleted. Nothing is deleted without Orel's explicit yes.
 11. No secrets in chat, files or commits. Never print tokens or keys.
+12. **Skills:** the project skill `find-skills` (`.claude/skills/find-skills`, from vercel-labs/skills) may search for skills and propose them. Installing or updating any other skill needs Orel's approval of its exact source, purpose, scope and changes, after its content has been reviewed. The skill's own `-g -y` global-install example is not permission to install globally or skip prompts, and a high install count is not a safety check. No Roblox or Blender skill packs are installed without that approval.
 
 ## Reading rules
 

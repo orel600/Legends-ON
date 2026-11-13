@@ -34,6 +34,7 @@ TOOL NOTES (MAX, 12.11.2026, after the tool-discovery round)
 - The "ide" MCP does not connect; not needed.
 - Always forbidden without Orel's yes through MAX (they leave the PC or spend): Studio MCP upload_image, store_image, open_cloud_invoke, submit_feedback, insert_asset, search_asset, generate_*, segment_mesh, auto_setup_avatar, create_skill, edit_skill; Artifact publish; Claude Docs, Google Drive, Gmail, DevRev; Hugging Face writes and dynamic_space; the tripo CLI; git push / gh writes.
 - Never edit the game inside Studio: no save_place, no multi_edit, no execute_luau that changes the place.
+- Serena MCP is for BOB and QUINN only; do not use it.
 - DANA extra: no rojo/stylua/selene needed. WebSearch/WebFetch only when MAX asks for outside research.
 
 Start now: read the top of docs/project-state.md and roadmap.md, and send MAX the 3 most valuable open design questions in English.
