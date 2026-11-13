@@ -51,7 +51,29 @@ Set up two tools in my clone of github.com/orel600/roblox-game, matching Orel's 
 4. Report back: what was installed, versions, and whether both tools work. Do not push or commit anything.
 ```
 
-## 4. איך עובדים ביחד
+## 4. Blender ו-Blender MCP (אמנות תלת-ממד): תדביק ל-Claude שלך את הטקסט הזה
+
+```
+Set up Blender and the Blender MCP in my clone, matching Orel's setup. Ask me before every install step and show the exact command first.
+
+1. Install Blender if missing, from blender.org. Use the same major version as Orel (ask him which). Note where blender.exe is.
+
+2. Install the Blender MCP server from the official project, github.com/ahujasid/blender-mcp. Check its README for the current install command first. Orel's setup runs it as a bare `blender-mcp` command on PATH, so install it as a tool (typically `uv tool install blender-mcp`; install uv first if missing). Confirm the `blender-mcp` command exists.
+
+3. Install the add-on from that same project (addon.py): in Blender, Edit > Preferences > Add-ons > Install from Disk, pick the file, enable "Blender MCP". A "BlenderMCP" tab appears in the 3D viewport side panel (press N).
+
+4. In the BlenderMCP side panel, click the connect / start server button so Blender is listening.
+
+5. Register it with Claude, local scope, from the repo folder:
+   claude mcp add blender -s local -- blender-mcp
+   Restart Claude Code, run "claude mcp get blender" and confirm "Connected".
+
+6. Read-only test: call get_scene_info on the default scene; it should list the scene objects. Blender MCP runs code inside Blender with no guards: only ever use it on files inside the project folder (CLAUDE.md rule 9).
+
+7. Report back: Blender version, how blender-mcp was installed, and whether the connection and get_scene_info work. Do not push or commit anything.
+```
+
+## 5. איך עובדים ביחד
 
 - אתה עובד על ענף משלך ועל מקום פיתוח (dev place) משלך ב-Roblox. לא עובדים ישירות על main.
 - איך מאחדים את העבודה שלנו ב-GitHub עוד לא הוחלט. אוראל וניר יחליטו ביחד.
