@@ -21,4 +21,10 @@ local NetworkConfig = {
 	} :: { [string]: RemoteSpec },
 }
 
+-- Freeze every level so no script can change the limits at runtime.
+for _, spec in NetworkConfig.Remotes do
+	table.freeze(spec)
+end
+table.freeze(NetworkConfig.Remotes)
+
 return table.freeze(NetworkConfig)

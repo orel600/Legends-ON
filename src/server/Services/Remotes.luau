@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local NetworkConfig = require(ReplicatedStorage.Shared.Config.NetworkConfig)
+local PlayerService = require(script.Parent.PlayerService)
 local RateLimiter = require(script.Parent.RateLimiter)
 
 -- A validator receives the raw client arguments and returns true only if all are acceptable.
@@ -26,6 +27,10 @@ local function reject(player: Player, name: string, reason: string)
 end
 
 local function passes(player: Player, name: string, validator: Validator, ...: any): boolean
+	-- A call queued while the player was leaving must not recreate rate-limit state after cleanup.
+	if player.Parent == nil or PlayerService.getState(player) == nil then
+		return false
+	end
 	local spec = NetworkConfig.Remotes[name]
 	if not RateLimiter.allow(player, name, spec.MaxRequests, spec.WindowSeconds) then
 		reject(player, name, "rate limit")
@@ -36,6 +41,27 @@ local function passes(player: Player, name: string, validator: Validator, ...: a
 		return false
 	end
 	return true
+end
+
+-- Runs checks + handler protected. Errors are logged on the server only; the client never sees them.
+local function runProtected(
+	player: Player,
+	name: string,
+	validator: Validator,
+	handler: (Player, ...any) -> any,
+	...: any
+): any
+	local ok, result = pcall(function(...: any): any
+		if passes(player, name, validator, ...) then
+			return handler(player, ...)
+		end
+		return nil
+	end, ...)
+	if not ok then
+		warn(`Remotes: handler for "{name}" failed (player {player.Name}): {result}`)
+		return nil
+	end
+	return result
 end
 
 local function claim(name: string)
@@ -74,9 +100,7 @@ function Remotes.onEvent(name: string, validator: Validator, handler: (player: P
 	local remote = events[name]
 	assert(remote, `Remotes: "{name}" is not an Event in NetworkConfig`)
 	remote.OnServerEvent:Connect(function(player: Player, ...: any)
-		if passes(player, name, validator, ...) then
-			handler(player, ...)
-		end
+		runProtected(player, name, validator, handler, ...)
 	end)
 end
 
@@ -86,10 +110,7 @@ function Remotes.onInvoke(name: string, validator: Validator, handler: (player: 
 	local remote = functions[name]
 	assert(remote, `Remotes: "{name}" is not a Function in NetworkConfig`)
 	remote.OnServerInvoke = function(player: Player, ...: any): any
-		if passes(player, name, validator, ...) then
-			return handler(player, ...)
-		end
-		return nil
+		return runProtected(player, name, validator, handler, ...)
 	end
 end
 
