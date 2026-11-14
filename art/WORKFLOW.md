@@ -8,6 +8,7 @@ Items marked **OPEN (Orel)** are for Orel (and Nir) to decide. Items marked **VE
 ```
 art/                      Blender sources (tracked, ARI's area)
   WORKFLOW.md             this file
+  _reference/             scale references (char_scale_ref.blend: a 5-stud box), not game assets
   style/                  style references and palette swatches (after Orel approves the style note)
   <category>/<asset>/     one folder per asset
     <asset>.blend         working source; packed textures OFF
@@ -80,6 +81,7 @@ glTF exporter: Format .glb, Selected Objects, +Y Up on, Apply Modifiers on, Comp
 ## 6. Characters, rigs, animations
 
 - R15-compatible rig: 15 parts with standard R15 names, so Roblox animations and avatars work.
+- Scale: use the same check as the **VERIFY** step in section 3. Roblox's avatar docs (character and rig import) set the Blender scene to Unit Scale 0.01, so 1 Blender unit = 1 stud, which differs from the metres setup for props. The first character test settles which one we use for rigs; until then the R15 template rig sets the size.
 - Export the animation together with its rig (FBX, baked). One action per file, named `char_<name>_<anim>.fbx`.
 - **OPEN (Orel):** do players use their own Roblox avatars, or our own characters? This changes the character work a lot.
 
@@ -87,7 +89,7 @@ glTF exporter: Format .glb, Selected Objects, +Y Up on, Apply Modifiers on, Comp
 
 1. NOVA sends to MAX, and MAX passes the files to ARI. ARI never takes deliveries directly.
 2. They go into `art-inbox/<date>_<name>/`, untracked, private and untrusted. They're never committed raw and never opened outside the project folder.
-3. ARI inspects them in Blender: size, triangle count, UVs, textures, scale. For .glb files, `npx @gltf-transform/cli@4 inspect` and `validate` (both only read the file).
+3. ARI inspects them in Blender: size, triangle count, UVs, textures, scale. For .glb files, `npx @gltf-transform/cli@4.5.1 inspect` and `validate` (both only read the file; exact version pinned). **First use needs Orel's approval** (it downloads a package; Orel: not before the art phase).
 4. ARI refines: retopology or decimation to budget, rescale, re-pivot, rename to section 2, rebake textures to 1024 px or less.
 5. The cleaned source goes to `art/<category>/<asset>/` and the export to `assets/`, using the same steps as ARI's own work. ARI reports to MAX what changed.
 6. A late delivery never blocks ARI's own work.
