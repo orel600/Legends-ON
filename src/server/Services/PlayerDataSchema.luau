@@ -19,7 +19,10 @@ local migrations: { [number]: (Data) -> Data } = {}
 
 -- Brings saved data up to VERSION and fills any top-level fields the save is missing.
 -- Returns nil and a reason if the data cannot be upgraded.
-function PlayerDataSchema.migrate(data: Data, fromVersion: number): (Data?, string?)
+function PlayerDataSchema.migrate(data: Data?, fromVersion: number?): (Data?, string?)
+	if type(data) ~= "table" or type(fromVersion) ~= "number" then
+		return nil, "saved record has no data table or no version"
+	end
 	if fromVersion > PlayerDataSchema.VERSION then
 		return nil, `saved version {fromVersion} is newer than this server ({PlayerDataSchema.VERSION})`
 	end

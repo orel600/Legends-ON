@@ -56,6 +56,8 @@ function PlayerService.onJoin(callback: JoinCallback)
 	table.insert(joinCallbacks, callback)
 end
 
+-- Runs when a player leaves, and for everyone still here at shutdown.
+-- Not awaited at shutdown: track your own yielding work there (see the note in start()).
 function PlayerService.onLeave(callback: LeaveCallback)
 	assert(not started, "PlayerService: register onLeave before start()")
 	table.insert(leaveCallbacks, callback)
@@ -84,7 +86,9 @@ function PlayerService.start()
 		task.spawn(onPlayerAdded, player)
 	end
 	-- On shutdown, run leave callbacks for everyone still here, in parallel so one slow player
-	-- does not eat the shutdown time of the others. PlayerData waits for its own saves.
+	-- does not eat the shutdown time of the others.
+	-- NOTE: onLeave callbacks are NOT awaited at shutdown. A system that needs shutdown time
+	-- (saving, releasing) must track its own work and wait in its own BindToClose, as PlayerData does.
 	game:BindToClose(function()
 		for player in states do
 			task.spawn(onPlayerRemoving, player)

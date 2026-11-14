@@ -25,7 +25,7 @@ type Profile = {
 type LoadedCallback = (player: Player, data: Schema.Data) -> ()
 
 local KICK_MESSAGES: { [LoadResult]: string } = {
-	locked = "Your data is still open on another server. Please rejoin in a minute.",
+	locked = "Your data is still open on another server. Please rejoin in a few minutes.",
 	newer = "This server is out of date. Please rejoin.",
 	failed = "We could not load your data. Please rejoin.",
 }
@@ -38,6 +38,7 @@ local memoryRecords: { [string]: Record } = {} -- memory mode only; lost when th
 local profiles: { [Player]: Profile } = {}
 local loadedCallbacks: { LoadedCallback } = {}
 local pendingOps = 0 -- loads and saves still running; shutdown waits for these
+local busyKeys: { [string]: number } = {} -- keys with a load or final release in flight on this server
 local started = false
 local shuttingDown = false
 
@@ -104,8 +105,31 @@ local function loadRecord(key: string): (LoadResult, Record?)
 	return result, loaded
 end
 
--- Writes the profile. release = true also drops the session lock (player left / shutdown).
-local function saveProfile(profile: Profile, release: boolean)
+-- Keys this server is still loading or releasing. A rejoin to the same server waits for these,
+-- because our own lock looks free to us and would otherwise let it read stale data.
+local function markBusy(key: string)
+	busyKeys[key] = (busyKeys[key] or 0) + 1
+end
+
+local function unmarkBusy(key: string)
+	local count = (busyKeys[key] or 1) - 1
+	busyKeys[key] = if count > 0 then count else nil
+end
+
+-- Drops our lock without touching the saved data (used when we hold a lock but have no profile).
+local function releaseLockOnly(key: string)
+	withRetries(`release {key}`, function()
+		updateRecord(key, function(old: Record?): Record?
+			if old and old.lock and old.lock.jobId == game.JobId then
+				old.lock = nil
+				return old
+			end
+			return nil
+		end)
+	end)
+end
+
+local function saveProfileInner(profile: Profile, release: boolean)
 	while profile.saving do
 		task.wait(Config.SaveWaitStepSeconds)
 	end
@@ -142,6 +166,21 @@ local function saveProfile(profile: Profile, release: boolean)
 	end
 end
 
+-- Writes the profile. release = true also drops the session lock (player left / shutdown).
+local function saveProfile(profile: Profile, release: boolean)
+	if release then
+		-- Marked before the first yield, so a rejoin that starts right after the leave already waits.
+		markBusy(profile.key)
+	end
+	local ok, err = pcall(saveProfileInner, profile, release)
+	if release then
+		unmarkBusy(profile.key)
+	end
+	if not ok then
+		error(err, 0)
+	end
+end
+
 -- Counts the operation so shutdown can wait for it.
 local function track(label: string, fn: (...any) -> (), ...: any)
 	pendingOps += 1
@@ -156,8 +195,7 @@ local function hasLeft(player: Player): boolean
 	return player.Parent == nil or PlayerService.getState(player) == nil
 end
 
-local function loadProfile(player: Player)
-	local key = Config.KeyPrefix .. player.UserId
+local function loadProfileInner(player: Player, key: string)
 	local result: LoadResult, record: Record? = "failed", nil
 	for attempt = 1, Config.LockWaitAttempts do
 		result, record = loadRecord(key)
@@ -177,10 +215,11 @@ local function loadProfile(player: Player)
 		return
 	end
 
-	local data, reason = Schema.migrate(record.data, record.version)
-	if not data then
-		-- Lock is kept on purpose: writing unmigrated data back would be worse. It expires on its own.
-		warn(`PlayerData: cannot migrate {key}: {reason}`)
+	local migrateOk, data, reason = pcall(Schema.migrate, record.data, record.version)
+	if not migrateOk or not data then
+		-- Give the lock back but leave the saved data untouched, so nothing broken is written over it.
+		warn(`PlayerData: cannot migrate {key}: {if migrateOk then reason else data}`)
+		releaseLockOnly(key)
 		if not hasLeft(player) then
 			player:Kick(KICK_MESSAGES.failed)
 		end
@@ -199,6 +238,28 @@ local function loadProfile(player: Player)
 		local ok, err = pcall(callback, player, data)
 		if not ok then
 			warn(`PlayerData: onLoaded callback failed: {err}`)
+		end
+	end
+end
+
+local function loadProfile(player: Player)
+	local key = Config.KeyPrefix .. player.UserId
+	-- Same-server rejoin: wait until the previous session's load/release of this key is done.
+	while busyKeys[key] do
+		if hasLeft(player) then
+			return
+		end
+		task.wait(Config.SaveWaitStepSeconds)
+	end
+	markBusy(key)
+	local ok, err = pcall(loadProfileInner, player, key)
+	unmarkBusy(key)
+	if not ok then
+		-- Unexpected error: we may hold the lock with no profile, so give it back and kick.
+		warn(`PlayerData: load {key} crashed: {err}`)
+		releaseLockOnly(key)
+		if not hasLeft(player) then
+			player:Kick(KICK_MESSAGES.failed)
 		end
 	end
 end
