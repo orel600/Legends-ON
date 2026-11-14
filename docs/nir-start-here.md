@@ -68,9 +68,9 @@ Set up Blender and the Blender MCP in my clone, matching Orel's setup. Ask me be
    claude mcp add blender -s local -- blender-mcp
    Restart Claude Code, run "claude mcp get blender" and confirm "Connected".
 
-6. Read-only test: call get_scene_info on the default scene; it should list the scene objects. Blender MCP runs code inside Blender with no guards: only ever use it on files inside the project folder (CLAUDE.md rule 9).
+6. Read-only test: call get_objects_summary on the default scene; it should list the scene objects. Blender MCP runs code inside Blender with no guards: only ever use it on files inside the project folder (CLAUDE.md rule 9).
 
-7. Report back: Blender version, how blender-mcp was installed, and whether the connection and get_scene_info work. Do not push or commit anything.
+7. Report back: Blender version, how blender-mcp was installed, and whether the connection and get_objects_summary work. Do not push or commit anything.
 ```
 
 ## 5. איך עובדים ביחד
