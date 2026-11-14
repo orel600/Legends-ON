@@ -1,0 +1,24 @@
+--!strict
+-- Network settings: every remote the game uses, and how often each player may call it.
+-- Data module pattern: one table per system, numbers here, logic elsewhere.
+-- To add a remote: add one entry to Remotes, then register its handler on the server.
+
+export type RemoteKind = "Event" | "Function"
+
+export type RemoteSpec = {
+	Kind: RemoteKind,
+	MaxRequests: number, -- calls allowed per player inside one window
+	WindowSeconds: number,
+}
+
+local NetworkConfig = {
+	FolderName = "Remotes", -- folder the server creates in ReplicatedStorage
+	ClientWaitSeconds = 10, -- how long the client waits for a remote before warning
+
+	Remotes = {
+		-- Smoke test: the client asks, the server answers with its clock. Safe to keep for QA.
+		Ping = { Kind = "Function", MaxRequests = 2, WindowSeconds = 1 } :: RemoteSpec,
+	} :: { [string]: RemoteSpec },
+}
+
+return table.freeze(NetworkConfig)

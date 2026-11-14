@@ -1,11 +1,29 @@
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Players = game:GetService("Players")
+--!strict
+-- Server entry point: creates remotes, starts player lifecycle, registers handlers.
+-- Order matters: remotes and callbacks first, then start the services.
 
-local Hello = require(ReplicatedStorage.Shared.Hello)
+local Services = script.Services
 
-print("Hello world, from server!")
-Hello()
+local Remotes = require(Services.Remotes)
+local RateLimiter = require(Services.RateLimiter)
+local PlayerService = require(Services.PlayerService)
 
-Players.PlayerAdded:Connect(function(player: Player)
-	print(`{player.Name} joined the game`)
+Remotes.init()
+
+PlayerService.onJoin(function(player: Player)
+	print(`{player.Name} joined ({#PlayerService.getPlayers()} in server)`)
 end)
+
+PlayerService.onLeave(function(player: Player)
+	RateLimiter.clear(player)
+	print(`{player.Name} left`)
+end)
+
+-- Smoke-test remote: takes no arguments, answers with the server clock.
+Remotes.onInvoke("Ping", function(...: any): boolean
+	return select("#", ...) == 0
+end, function(_player: Player): number
+	return workspace:GetServerTimeNow()
+end)
+
+PlayerService.start()
