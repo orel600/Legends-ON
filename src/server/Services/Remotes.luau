@@ -18,7 +18,9 @@ local Remotes = {}
 local events: { [string]: RemoteEvent } = {}
 local functions: { [string]: RemoteFunction } = {}
 local handled: { [string]: boolean } = {}
+local folder: Folder? = nil
 local initialized = false
+local published = false
 
 local function reject(player: Player, name: string, reason: string)
 	if RunService:IsStudio() then
@@ -29,6 +31,7 @@ end
 local function passes(player: Player, name: string, validator: Validator, ...: any): boolean
 	-- A call queued while the player was leaving must not recreate rate-limit state after cleanup.
 	if player.Parent == nil or PlayerService.getState(player) == nil then
+		reject(player, name, "player not registered (leaving, or server not started)")
 		return false
 	end
 	local spec = NetworkConfig.Remotes[name]
@@ -70,28 +73,38 @@ local function claim(name: string)
 	handled[name] = true
 end
 
--- Creates every remote listed in NetworkConfig. Call once, before any handler is registered.
+-- Creates every remote listed in NetworkConfig, hidden from clients for now.
+-- Call once, before any handler is registered.
 function Remotes.init()
 	assert(not initialized, "Remotes: init() called twice")
-	local folder = Instance.new("Folder")
-	folder.Name = NetworkConfig.FolderName
+	local newFolder = Instance.new("Folder")
+	newFolder.Name = NetworkConfig.FolderName
 
 	for name, spec in NetworkConfig.Remotes do
 		if spec.Kind == "Event" then
 			local remote = Instance.new("RemoteEvent")
 			remote.Name = name
-			remote.Parent = folder
+			remote.Parent = newFolder
 			events[name] = remote
 		else
 			local remote = Instance.new("RemoteFunction")
 			remote.Name = name
-			remote.Parent = folder
+			remote.Parent = newFolder
 			functions[name] = remote
 		end
 	end
 
-	folder.Parent = ReplicatedStorage
+	folder = newFolder
 	initialized = true
+end
+
+-- Makes the remotes visible to clients. Call last, once every service has started,
+-- so a client's first call can never arrive before the server is ready (clients wait for the folder).
+function Remotes.publish()
+	assert(initialized and folder, "Remotes: call init() first")
+	assert(not published, "Remotes: publish() called twice")
+	published = true
+	folder.Parent = ReplicatedStorage
 end
 
 -- Client -> server event. handler runs only for valid, non-throttled calls.

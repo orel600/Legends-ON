@@ -1,6 +1,6 @@
 --!strict
 -- Server entry point: creates remotes, starts player lifecycle, registers handlers.
--- Order matters: remotes and callbacks first, then start the services.
+-- Order matters: remotes and callbacks first, then start the services, then publish remotes.
 
 local Services = script.Services
 
@@ -17,7 +17,8 @@ end)
 
 PlayerService.onLeave(function(player: Player)
 	RateLimiter.clear(player)
-	print(`{player.Name} left`)
+	-- The leaving player is still counted while leave hooks run.
+	print(`{player.Name} left ({#PlayerService.getPlayers() - 1} in server)`)
 end)
 
 -- Smoke-test remote: takes no arguments, answers with the server clock.
@@ -35,3 +36,6 @@ end)
 -- PlayerData hooks into PlayerService, so it starts first.
 PlayerData.start()
 PlayerService.start()
+
+-- Last: only now can clients see the remotes, so no call arrives before the server is ready.
+Remotes.publish()
