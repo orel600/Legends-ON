@@ -4,6 +4,15 @@
 
 ---
 
+## 14.11.2026: תשתית ב-main, החיבורים אצל הצוות (MAX)
+
+- **נכנס ל-main ונדחף ל-GitHub (a2b9983):** feat/player-data (כולל mp-groundwork), שנבדק ב-Studio עם 2 שחקנים. מתכון הבדיקה של QUINN (`tools/studio-multiplayer-test.md`). מחיקת Hello.luau.
+- **שמירה אמיתית:** אוראל הדליק Studio Access to API Services. QUINN בדק שהנתונים נטענים מ-DataStore, נשמרים בין סשנים, והנעילות משתחררות ביציאה ובכיבוי. לא נבדק: כניסה מחדש לאותו שרת, ומקרה של "נעול בשרת אחר" (ב-Studio, JobId ריק).
+- **החלטות של אוראל:** (1) **החיבורים הם של הצוות:** rojo serve, סנכרון, MCP וסשני בדיקה. פונים לאוראל רק כשאין דרך בכלים, או כשצריך אישור, בהודעה אחת שמתחילה ב-"✋ לאשר עכשיו". (2) **אישור קבוע לדחיפה של main ל-GitHub** אחרי כל סבב ממוזג (לא נוגעים במפתחות ולא בהגדרות הרשאה). (3) RonRonNoa29 ב-Team Create הוא ניר.
+- **Rojo:** autoReconnect דלוק. ה-serve של QUINN רץ מ-main. QUINN ו-ARI עובדים עכשיו מטרמינל (עם כלי Studio ו-Blender), והלשוניות הישנות שלהם עצרו.
+- **פתוח:** 3 אובייקטי "Scene" במקום שיובאו ב-3D Importer (כנראה assets/test_cube.glb), לא ידוע מי ייבא. לא נוגעים בהם.
+- **מחכה לאוראל:** לענות על השאלות ב-`docs/concept/open-questions-v1.md`.
+
 ## 14.11.2026: סבב ראשון אחרי הקונספט (MAX)
 
 - **נכנס ל-main:** art/WORKFLOW.md של ARI, כולל תיקונים (d8df818). רשימת השאלות של DANA (`docs/concept/open-questions-v1.md`) וההצעה של אוראל כלשונה (`orel-proposal-2026-11-14.md`, bc6128f). QUINN אישר את כולם.
