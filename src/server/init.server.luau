@@ -7,6 +7,7 @@ local Services = script.Services
 local Remotes = require(Services.Remotes)
 local RateLimiter = require(Services.RateLimiter)
 local PlayerService = require(Services.PlayerService)
+local PlayerData = require(Services.PlayerData)
 
 Remotes.init()
 
@@ -26,4 +27,11 @@ end, function(_player: Player): number
 	return workspace:GetServerTimeNow()
 end)
 
+PlayerData.onLoaded(function(player: Player)
+	local mode = if PlayerData.isMemoryMode() then "memory mode, not saved" else "DataStore"
+	print(`{player.Name} data loaded ({mode})`)
+end)
+
+-- PlayerData hooks into PlayerService, so it starts first.
+PlayerData.start()
 PlayerService.start()

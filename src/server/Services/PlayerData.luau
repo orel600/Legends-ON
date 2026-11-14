@@ -1,0 +1,295 @@
+--!strict
+-- Loads, autosaves and saves each player's data, with a session lock so two servers
+-- never write the same player at once (dupe / rollback protection, e.g. during teleports).
+-- In Studio without DataStore access it falls back to memory only, and says so loudly.
+-- Other systems read and change data only on the server: PlayerData.get(player).
+
+local DataStoreService = game:GetService("DataStoreService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Config = require(ReplicatedStorage.Shared.Config.PlayerDataConfig)
+local PlayerService = require(script.Parent.PlayerService)
+local Schema = require(script.Parent.PlayerDataSchema)
+
+type Lock = { jobId: string, time: number }
+type Record = { version: number, data: Schema.Data, lock: Lock? }
+type LoadResult = "ok" | "locked" | "newer" | "failed"
+type Profile = {
+	player: Player,
+	key: string,
+	data: Schema.Data,
+	saving: boolean,
+	released: boolean,
+}
+type LoadedCallback = (player: Player, data: Schema.Data) -> ()
+
+local KICK_MESSAGES: { [LoadResult]: string } = {
+	locked = "Your data is still open on another server. Please rejoin in a minute.",
+	newer = "This server is out of date. Please rejoin.",
+	failed = "We could not load your data. Please rejoin.",
+}
+
+local PlayerData = {}
+
+local store: DataStore? = nil
+local memoryMode = false
+local memoryRecords: { [string]: Record } = {} -- memory mode only; lost when the server stops
+local profiles: { [Player]: Profile } = {}
+local loadedCallbacks: { LoadedCallback } = {}
+local pendingOps = 0 -- loads and saves still running; shutdown waits for these
+local started = false
+local shuttingDown = false
+
+-- Runs fn, retrying with exponential backoff. Returns true once it succeeds.
+local function withRetries(label: string, fn: () -> ()): boolean
+	local delay = Config.RetryBaseSeconds
+	for attempt = 1, Config.MaxAttempts do
+		local ok, err = pcall(fn)
+		if ok then
+			return true
+		end
+		warn(`PlayerData: {label} failed (attempt {attempt}/{Config.MaxAttempts}): {err}`)
+		if attempt < Config.MaxAttempts then
+			task.wait(delay)
+			delay = math.min(delay * 2, Config.RetryMaxSeconds)
+		end
+	end
+	return false
+end
+
+-- One atomic read-modify-write. transform returns the new record, or nil to leave it unchanged.
+local function updateRecord(key: string, transform: (old: Record?) -> Record?)
+	if memoryMode then
+		local new = transform(memoryRecords[key])
+		if new ~= nil then
+			memoryRecords[key] = new
+		end
+		return
+	end
+	assert(store, "DataStore not available")
+	store:UpdateAsync(key, function(old: any): any
+		return transform(old)
+	end)
+end
+
+local function heldByOtherServer(lock: Lock?): boolean
+	return lock ~= nil and lock.jobId ~= game.JobId and os.time() - lock.time < Config.SessionLockExpireSeconds
+end
+
+-- Reads the record and takes the session lock in the same write.
+local function loadRecord(key: string): (LoadResult, Record?)
+	local result: LoadResult = "failed"
+	local loaded: Record? = nil
+	local ok = withRetries(`load {key}`, function()
+		result, loaded = "failed", nil
+		updateRecord(key, function(old: Record?): Record?
+			local record: Record = old or { version = Schema.VERSION, data = Schema.template() }
+			if record.version > Schema.VERSION then
+				result = "newer"
+				return nil
+			end
+			if heldByOtherServer(record.lock) then
+				result = "locked"
+				return nil
+			end
+			record.lock = { jobId = game.JobId, time = os.time() }
+			result, loaded = "ok", record
+			return record
+		end)
+	end)
+	if not ok then
+		return "failed", nil
+	end
+	return result, loaded
+end
+
+-- Writes the profile. release = true also drops the session lock (player left / shutdown).
+local function saveProfile(profile: Profile, release: boolean)
+	while profile.saving do
+		task.wait(Config.SaveWaitStepSeconds)
+	end
+	if profile.released then
+		return
+	end
+	profile.saving = true
+	local lostLock = false
+	local ok = withRetries(`save {profile.key}`, function()
+		lostLock = false
+		updateRecord(profile.key, function(old: Record?): Record?
+			if old and heldByOtherServer(old.lock) then
+				lostLock = true
+				return nil
+			end
+			local lock: Lock? = if release then nil else { jobId = game.JobId, time = os.time() }
+			return { version = Schema.VERSION, data = profile.data, lock = lock }
+		end)
+	end)
+	profile.saving = false
+
+	if lostLock then
+		-- Another server took this player over; stop writing from here.
+		warn(`PlayerData: lost session lock for {profile.key}; this server stops saving it`)
+		profile.released = true
+		if profile.player.Parent ~= nil then
+			profile.player:Kick(KICK_MESSAGES.locked)
+		end
+	elseif release then
+		profile.released = true
+		if not ok then
+			warn(`PlayerData: final save failed for {profile.key}; lock expires on its own`)
+		end
+	end
+end
+
+-- Counts the operation so shutdown can wait for it.
+local function track(label: string, fn: (...any) -> (), ...: any)
+	pendingOps += 1
+	local ok, err = pcall(fn, ...)
+	pendingOps -= 1
+	if not ok then
+		warn(`PlayerData: {label} error: {err}`)
+	end
+end
+
+local function hasLeft(player: Player): boolean
+	return player.Parent == nil or PlayerService.getState(player) == nil
+end
+
+local function loadProfile(player: Player)
+	local key = Config.KeyPrefix .. player.UserId
+	local result: LoadResult, record: Record? = "failed", nil
+	for attempt = 1, Config.LockWaitAttempts do
+		result, record = loadRecord(key)
+		if result ~= "locked" or hasLeft(player) then
+			break
+		end
+		if attempt < Config.LockWaitAttempts then
+			task.wait(Config.LockWaitSeconds)
+		end
+	end
+
+	if result ~= "ok" or not record then
+		warn(`PlayerData: load {key} ended with "{result}"`)
+		if not hasLeft(player) then
+			player:Kick(KICK_MESSAGES[result])
+		end
+		return
+	end
+
+	local data, reason = Schema.migrate(record.data, record.version)
+	if not data then
+		-- Lock is kept on purpose: writing unmigrated data back would be worse. It expires on its own.
+		warn(`PlayerData: cannot migrate {key}: {reason}`)
+		if not hasLeft(player) then
+			player:Kick(KICK_MESSAGES.failed)
+		end
+		return
+	end
+
+	local profile: Profile = { player = player, key = key, data = data, saving = false, released = false }
+	if hasLeft(player) or shuttingDown then
+		-- Left (or server closing) while loading: give the lock back right away.
+		saveProfile(profile, true)
+		return
+	end
+
+	profiles[player] = profile
+	for _, callback in loadedCallbacks do
+		local ok, err = pcall(callback, player, data)
+		if not ok then
+			warn(`PlayerData: onLoaded callback failed: {err}`)
+		end
+	end
+end
+
+local function chooseBackend()
+	local ok, result = pcall(function(): DataStore
+		local dataStore = DataStoreService:GetDataStore(Config.StoreName)
+		dataStore:GetAsync(Config.ProbeKey)
+		return dataStore
+	end)
+	if ok then
+		store = result
+		return
+	end
+	if RunService:IsStudio() then
+		memoryMode = true
+		warn(
+			"PlayerData: DataStore NOT reachable in Studio (publish the place and enable API access to test saving)."
+				.. " Running in MEMORY MODE: nothing is saved. Reason: "
+				.. tostring(result)
+		)
+		return
+	end
+	-- Live server: never fall back to memory (that would silently lose data). Calls retry, or players are kicked.
+	warn(`PlayerData: DataStore probe failed on a live server: {result}`)
+	local storeOk, dataStore = pcall(DataStoreService.GetDataStore, DataStoreService, Config.StoreName)
+	if storeOk then
+		store = dataStore
+	end
+end
+
+-- Server-side data for a loaded player, or nil while loading / after leaving.
+function PlayerData.get(player: Player): Schema.Data?
+	local profile = profiles[player]
+	return if profile then profile.data else nil
+end
+
+-- Runs after a player's data is loaded. Register before start().
+function PlayerData.onLoaded(callback: LoadedCallback)
+	assert(not started, "PlayerData: register onLoaded before start()")
+	table.insert(loadedCallbacks, callback)
+end
+
+function PlayerData.isMemoryMode(): boolean
+	return memoryMode
+end
+
+-- Call once, before PlayerService.start(). Yields briefly while it checks DataStore access.
+function PlayerData.start()
+	assert(not started, "PlayerData: start() called twice")
+	started = true
+
+	PlayerService.onJoin(function(player: Player)
+		task.spawn(track, "load", loadProfile, player)
+	end)
+
+	PlayerService.onLeave(function(player: Player)
+		local profile = profiles[player]
+		if profile then
+			profiles[player] = nil
+			task.spawn(track, "save on leave", saveProfile, profile, true)
+		end
+		-- Still loading: loadProfile sees the player has left and releases the lock itself.
+	end)
+
+	chooseBackend()
+
+	task.spawn(function()
+		while not shuttingDown do
+			task.wait(Config.AutosaveSeconds)
+			for _, profile in profiles do
+				task.spawn(track, "autosave", saveProfile, profile, false)
+			end
+		end
+	end)
+
+	-- Save everyone in parallel, then wait for every load/save still running.
+	game:BindToClose(function()
+		shuttingDown = true
+		for player, profile in profiles do
+			profiles[player] = nil
+			task.spawn(track, "save on shutdown", saveProfile, profile, true)
+		end
+		local deadline = os.clock() + Config.ShutdownWaitSeconds
+		while pendingOps > 0 and os.clock() < deadline do
+			task.wait(Config.SaveWaitStepSeconds)
+		end
+		if pendingOps > 0 then
+			warn(`PlayerData: shutdown with {pendingOps} load/save operations unfinished`)
+		end
+	end)
+end
+
+return PlayerData

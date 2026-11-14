@@ -83,10 +83,11 @@ function PlayerService.start()
 	for _, player in Players:GetPlayers() do
 		task.spawn(onPlayerAdded, player)
 	end
-	-- On shutdown, run leave callbacks for everyone still here (future save hooks rely on this).
+	-- On shutdown, run leave callbacks for everyone still here, in parallel so one slow player
+	-- does not eat the shutdown time of the others. PlayerData waits for its own saves.
 	game:BindToClose(function()
 		for player in states do
-			onPlayerRemoving(player)
+			task.spawn(onPlayerRemoving, player)
 		end
 	end)
 end
