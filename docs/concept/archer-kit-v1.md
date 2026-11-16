@@ -34,6 +34,7 @@
 ### 1.3 מהלך מיוחד
 
 - **א. רשת:** משתקת אויב אחד במקום. הוא לא זז, אבל **עדיין מכה** אם מתקרבים אליו. טוב מאוד נגד מסתער ונגד מעופף.
+  - **מעופף שנתפס ברשת נמשך לקרקע ונשאר שם כל זמן הרשת.** בלי זה הרשת רק מקפיאה אותו באוויר, ואז דווקא הדמויות שלא מגיעות אליו נשארות בלי פתרון. ככה הרשת היא דרך שנייה לקבוצה של שתי דמויות קרב לפתור את גל 4 (`party-coop-v1.md` סעיף 4.2).
 - **ב. מטר חצים:** יריה לאוויר שנוחתת כעבור רגע על **אזור**, ופוגעת בכל מי שבתוכו. טוב מאוד נגד להק, וחלש נגד מטרה אחת שזזה.
 
 ### 1.4 בריחה: קפיצה לאחור
@@ -77,6 +78,8 @@
 
 **הכלל:** טווח היריה הרגילה של הקשת קובע את **מרחק הערפל המינימלי** בחדרים, ולא להפך. הערפל יכול להיות כהה, אבל הוא צריך להיות שקוף מספיק כדי לראות מטרה במרחק של טווח היריה. **BOB מאמת את זה בגריבוקס** מול חדר אמיתי, ושני המספרים (הטווח ומרחק הערפל) ננעלים ביחד.
 
+**מה נבדק בגריבוקס:** ערפל שמתחיל ב-30 ונגמר ב-220, מול טווח יריה של 60. השאלה היא אם רואים מטרה במרחק 60 מספיק טוב כדי לכוון אליה, ולא רק להבחין שיש שם משהו.
+
 ---
 
 ## 3. איך הקשת מסתדרת מול עשרת הגלים
@@ -107,6 +110,26 @@
 
 **Server rules for BOB (English):**
 - **The arrow is the one new thing in this kit: it is a real projectile, not an instant hit.** The client may draw a moving arrow for feel, but the **server owns the shot**: it records the firing position, direction and time, simulates the flight at `ArrowSpeed`, and decides what was hit. The client never reports a hit.
+
+### Projectile spec (English, the detail BOB needs)
+
+**Simulation**
+- **Flight is straight, with no gravity drop, in v1.** At 120 studs/s over 60 studs the whole flight is half a second, so a drop would be invisible and would only make aiming harder to read. If Orel later wants a visible arc, it becomes a per-weapon flag rather than a rewrite.
+- **One segment raycast per Heartbeat**, from the previous position to the new one. Never a point test at the new position: at 120 studs/s a frame covers about 2 studs, so a point test tunnels through a thin creature.
+- **What stops an arrow:** world geometry always stops it. Allies do not stop it while friendly fire is off (the flag in `first-playable-v2.md`); with friendly fire on they are ordinary targets. Creatures stop it once the pierce count is used up.
+- **Pierce counts creatures only**, up to `MaxPierce`, one damage event per creature per arrow. **World geometry ends the arrow regardless of how much pierce is left** — a piercing shot does not shoot through a wall.
+- **Spawn point:** the server character's root plus a fixed forward/up offset, so the arrow does not begin inside the shooter's own body. The offset is data, not a literal in code.
+- **Lifetime = range / speed**, computed from the two numbers rather than stored separately, so changing the range cannot leave a stale lifetime. An arrow that reaches the end of its life is destroyed and damages nothing.
+- **A per-player cap on arrows in flight** (start at 8). Over the cap, the oldest is destroyed. Also destroy every arrow owned by a player when that player dies, is downed, switches class or leaves.
+- **The server announces the shot once via `CombatEvent`** (origin, direction, speed, lifetime, id). Clients draw and remove the visual from that one message; there is no per-frame position stream, and a client-side visual never damages anything.
+
+**Latency: no lag compensation in v1.** The arrow is slow enough that travel time dominates: at 120 studs/s a target 40 studs away is hit a third of a second later, which is longer than the ping we are compensating for. Rewinding would add a second source of "but I saw it hit" bugs to solve the first one. **If QUINN finds that aimed shots feel unfair at 150 ms, the fallback is a rewind of `min(ping, 0.2)`** — recorded here so the decision is a measurement and not a rewrite. BOB adds a Studio-only `/dbg lag <ms>` so this is testable at all.
+
+**The fire wall interaction**
+- The check is **the arrow's segment against the wall's server volume** on the same Heartbeat as the movement — not the arrow's endpoint, and not a client effect. Crossing the volume once sets the burning modifier for the rest of that arrow's flight.
+- **The wall's owner must be a different player from the shooter.** A single player who is both mage and archer cannot exist, but two mages and a shared wall could otherwise be farmed; the co-op rule is already "a different player closes", and this is the same rule.
+- **Burning stacks with the `Lifted` ×2.** A charged piercing shot through a wall into a lifted target is the largest single hit in the game (35 × 1.5 × 2 = 105). That is intentional: it costs a tank's hook, a mage's wall and an archer's charge, so three different players. **QUINN measures it against W9 (300 HP) before it is accepted**; if it proves too strong the fix is additive multipliers (×2.5 total), not removing the interaction.
+- **A burn tick never shatters a `Frozen` target, and never consumes a co-op window.** Only a direct hit does. Otherwise a wall or a burn quietly eats the window a player set up, and the player who did the work gets nothing. The same rule is written in `mage-kit-v1.md` for the wall's own ticks.
 - Aim follows whatever Orel answers for `first-playable-v2.md` Q5 (mouse aim vs auto-lock on the nearest enemy). **That question hits this role hardest and is still open.** Either way the server validates: a finite unit vector, cast from the server character, and a lock-on target that exists, is in range and is visible.
 - Range is enforced on the server: a projectile that passes `MaxRange` is destroyed and damages nothing. The piercing shot stops after `MaxPierce` targets and damages each target once.
 - `Marked` is a timed server state on the target, read by the assassin's dash. It is not a client effect.
@@ -114,6 +137,16 @@
 - Arrow rain (3B) is a delayed server area query at the landing point, not a travelling object, with one hit per target per pulse.
 - The backflip/roll is server-applied movement with a landing raycast and the usual distance sanity check, same rule as the warrior's lunge.
 - The mage's fire-wall interaction is a property of the **projectile**, not of the target: when an arrow crosses an active wall it gains the burning modifier for the rest of its flight. Everything else in the co-op system is a state on a target, so this is the single exception and should be written as one.
+
+**For QUINN's checklist:**
+- **No tunnelling:** a thin creature at the far end of the range is hit, not passed through, at 120 studs/s.
+- **Pierce against a wall:** a piercing shot with pierce left stops at world geometry and does not continue behind it.
+- **In-flight cap:** spam the basic combo and confirm the cap holds and that arrows are cleaned up on death, downed, class switch and leave.
+- **A netted flyer is on the floor** for the root duration and can be hit by a melee character there.
+- **The 105 burst** (charged, through a wall, into a lifted target) measured against W9's 300 health, with three players.
+- **Fog at 30/220 against range 60** in the greybox: can you aim at a target at 60 studs, not merely notice it.
+- **High ground:** kill time for the same wave from room 3's top platform versus from the floor. If the platform is far better, the fix is the platform's height and cover, not the archer's numbers.
+- Aimed shots at 150 ms via the Studio-only `/dbg lag <ms>`, to decide whether the no-compensation choice holds.
 
 ---
 
