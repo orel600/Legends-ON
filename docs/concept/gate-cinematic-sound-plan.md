@@ -12,6 +12,8 @@
 - **10 אפקטים**, לפי הסדר בסרטון: שליפת החרב מהאבן, תנופה, זריקה, מעוף, פגיעה בקריסטל, רטט, הדלקת האבנים, סדקים וקרן הפורטל, היד המקוללת, והכניסה לפורטל.
 - **תזמונים:** רוב הזמנים במסמך הם הערכה. לפני שיוצרים צליל כלשהו, ARI יקבע כל צליל לפי הרגע האמיתי באנימציה.
 - **בלי קולות:** אין לחישות ואין מילים, רק מרקמים כהים של פנטזיה.
+- **עוצמות:** המספרים הם נקודת התחלה בלבד. במיקס הסופי בודקים שהשיא לא חורג.
+- **הקלטה ביתית:** רק עם חפצי בית בטוחים (אבן, מפתחות, כפית, עור, בד).
 - **שני מסלולים:**
   - **א. יצירה בכלי AI.** המדריך משתמש ב-OpenRouter, ששם משלמים לפי שימוש. **צריך את ה"כן" שלך לפני כל תשלום.**
   - **ב. מסלול חינמי:** ספריות צלילים חינמיות וסינתזה פשוטה (רשימה בסוף המסמך). אותן 5 שכבות עובדות גם כך. **התקנת תוכנה או פתיחת חשבון: רק בהחלטה שלך (דרך MAX).** כלים שעובדים בדפדפן, כמו jsfxr ו-ChipTone, לא צריכים לא התקנה ולא חשבון.
@@ -28,7 +30,7 @@
 ## Conventions (English)
 
 - **Timeline:** 24 fps, 16.7 s. **Time t = (frame − 1) / 24**, so frame 1 = 0.00 s. Every timestamp below uses this formula.
-- **Estimates:** frame numbers in the effect headers come from MAX's v3c cut list. The gem steps in effect 7 come from QUINN. Every other frame marked **≈** is a DANA estimate. ARI anchors all cues to the real animation events (descent, contact, grip, lift, portal crossing) before any audio is made. Until then, treat every timing as provisional.
+- **Estimates:** frame numbers in the effect headers come from MAX's v3c cut list. The gem steps in effect 7 come from ARI's v3c build report (via MAX). Every other frame marked **≈** is a DANA estimate. ARI anchors all cues to the real animation events (descent, contact, grip, lift, portal crossing) before any audio is made. Until then, treat every timing as provisional.
 - **Gain:** the mix levels are **starting points only**, as suggested peak levels **per layer** relative to full scale (dBFS). The loudest single layer, the crystal-impact transient, starts at -3 dBFS. Stacked layers sum louder than any one of them. The final mix needs headroom, a limiter or bus ceiling at -1 dBFS, and a **true-peak check** (at or below -1 dBTP) before export.
 - **Subs:** "sub" layers are mono and below ~80 Hz. Keep them short, because phone speakers drop them and long subs muddy the mix. Every sub needs a matching body layer that carries the hit on phones.
 - **Prompts:** written for a text-to-audio model. Each asks for a single isolated layer, dry unless the layer is a tail, so the layers can be mixed afterwards.
@@ -137,11 +139,24 @@ Prompts:
 
 ## 7. Gem sequence lighting up: f142–175 (5.88–7.25 s)
 
-There are 21 gems. They light in a wave of mirrored pairs: 9 steps, one every 3 frames (f142, 145, 148, 151, 154, 157, 160, 163, 166 = 5.88 s to 6.88 s). All are lit by f166 and settled by about f175. One chime per step (per pair), not per gem. These step frames come from QUINN; ARI confirms them.
+Gem timing from ARI's v3c build report (via MAX); per-step gem counts ≈, ARI confirms.
+
+21 front gems: 5 on the ring bottom (centre diamond, 2 pentagons, 2 squares), 12 diamond studs on the pillars (6 per pillar), 2 square insets at the pillar tops, 2 square insets on the step blocks. They light in a wave out from the crystal, one step every 3 frames:
+
+| Step | Frame (s) | Gems | Count |
+|---|---|---|---|
+| 1 | f142 (5.88) | ring-bottom centre | 1 |
+| 2 | f145 (6.00) | ring pentagons | 2 |
+| 3 | f148 (6.13) | ring squares | 2 |
+| 4–7 | f151, 154, 157, 160 (6.25–6.63) | 12 pillar gems, spreading up and down from crystal level | ≈3 per step |
+| 8 | f163 (6.75) | pillar tops | 2 |
+| 9 | f166 (6.88) | step insets | 2 |
+
+9 steps, 21 gems, all lit by f166 and settled by about f175. One chime per step (9 chimes), with its layering scaled to the gem count: step 1 is a single clean chime, 2-gem steps get 2 slightly detuned chime copies, and ≈3-gem pillar steps get 3 copies, about +1 dB louder.
 
 | Layer | Source idea | Pitch | Texture | Timing | Mix |
 |---|---|---|---|---|---|
-| Transient | Bright "tink" per step (pair) | rising one scale step per step, 9 steps | crystalline | f142, 145 … 166 | -12 dB |
+| Transient | Bright "tink" per step, stacked 1–3 copies by gem count | rising one scale step per step, 9 steps | crystalline | f142, 145 … 166 | -12 dB (pillar steps -11 dB) |
 | Mechanism | Energy flowing along the ring between gems | rising | flowing, electric | f142–175 | -16 dB |
 | Body | Warm chord swell under the sequence | rising +5 st | magical, airy pad (nonverbal) | ≈f145–180 | -12 dB |
 | Sub | Gentle swell to the last gem | 40→55 Hz | soft | ≈f160–176 | -18 dB |
@@ -244,5 +259,5 @@ Rough split: transients and subs are easy to synthesize; mechanism and texture c
 ## Self-review (DANA)
 
 1. **Does it answer the brief?** Yes: every effect from MAX's list has 5 layers with source, pitch, texture, timing, a prompt and a mix level, plus a free path. Nothing paid is assumed.
-2. **What's missing?** All ≈ timings are estimates, mainly the sub-beats in effect 8 and the grip frame in effect 9. The gem steps in effect 7 come from QUINN. ARI anchors every cue to the real animation events before any audio is made. There is no music bed; that is a separate question.
+2. **What's missing?** All ≈ timings are estimates, mainly the sub-beats in effect 8 and the grip frame in effect 9. The gem steps in effect 7 come from ARI's v3c build report (via MAX); the per-step gem counts are ≈ and ARI confirms them. ARI anchors every cue to the real animation events before any audio is made. There is no music bed; that is a separate question.
 3. **Risk:** the mix levels are starting points only. They should be checked by ear on a phone and on headphones, with a true-peak check on the final mix. On phones, subs vanish and the body layers must carry each hit.
