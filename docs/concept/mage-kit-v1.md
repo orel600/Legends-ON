@@ -72,9 +72,18 @@
 
 ב-`stage1-waves-v1.md` השריון של W6 נשבר **ממכה טעונה**. אצל הקוסם המכה הטעונה היא קיר על הקרקע, ולא מכה על היצור. **ולכן, כמו שזה כתוב היום, לקוסם אין שום דרך לשבור שריון,** וקבוצה בלי לוחם חרב, טנק או קשת נתקעת בגל 6.
 
-**ההצעה לסגירה:** **ניפוץ של אויב קפוא נחשב שבירת שריון.** זה נותן לקוסם תשובה שדורשת הכנה (מעורער ← קפוא ← ניפוץ) במקום תשובה בלחיצה אחת, וזה מתאים לדמות.
+**ניפוץ של קפוא לא מספיק כדי לסגור את זה,** וזו הייתה טעות בגרסה הראשונה של המסמך: כדי להקפיא צריך אויב **מעורער**, ורק לוחם החרב מערער. קוסם בלי לוחם חרב עדיין תקוע. צריך **שני** חלקים:
 
-**ובאופן כללי:** שווה לוודא לכל אחת מחמש הדמויות שיש לה תשובה כלשהי לשריון, אחרת גל 6 מעניש הרכבים מסוימים בלי סיבה. זו בדיקה ל-QUINN כשכל חמש הערכות ייכתבו.
+1. **הכניסה לקיר מערערת.** אויב שנכנס לקיר מקבל את נזק הכניסה **וגם מצב מעורער** לשנייה. פעם אחת לכל אויב לכל קיר.
+2. **ניפוץ של אויב קפוא נחשב שבירת שריון.**
+
+**ככה נראית התשובה של הקוסם לשריון, לבד:** קיר על הדרך שלו ← הוא נכנס ומתערער ← קור ← קפוא ← מכה ← השריון נשבר. זו שרשרת של שלושה מהלכים על יצור אחד, וזה מתאים: W6 הוא היצור הכי איטי במשחק, ולכן יש זמן לעשות את זה, ואי אפשר לעשות את זה בלחיצה אחת.
+
+**למה דווקא הכניסה לקיר:** זה המהלך היחיד של הקוסם שנוגע באויב בעצמו ולא באזור. **והסיכון שנבדק:** ערעור של להק שלם שנכנס לקיר. זה בסדר, כי ערעור ללהק קטן לא שווה כמעט כלום, ומה שחשוב באמת, ההקפאה, חסום מאחורי המתנה של 10 שניות וקיר אחד בכל פעם.
+
+**שתי אפשרויות אחרות ששקלנו:** לתת לקור להקפיא ישירות אויב משוריין (חריג שמתנהג אחרת רק מול יצור אחד, ולכן לא), או להשאיר את הקוסם תלוי בקבוצה (זו אפשרות ב' בשאלה 4).
+
+**ובאופן כללי:** לכל חמש הדמויות צריכה להיות תשובה כלשהי לשריון. הבדיקה המלאה נמצאת ב-`party-coop-v1.md` סעיף 3.
 
 ---
 
@@ -119,7 +128,10 @@
 - **Wall placement is validated:** the placement point must be within range, on walkable ground by raycast, and inside the active room. A wall cannot be placed through a floor, off a ledge, or in a room that is not active. The rooms are vertical, so a wall is placed at the surface the raycast finds, not at the caster's own Y.
 - **One wall per mage at a time**: placing a second removes the first. Otherwise a long fight fills a chokepoint with stacked walls and the damage stops being readable.
 - **Cold is an area query at cast time plus a timed state**, not a lingering area. Slow applies to anything hit; the upgrade from `Staggered` to `Frozen` happens only on targets already in `Staggered`, and must respect `CannotBeStaggered`, so the boss is slowed but never frozen.
-- **`Frozen` is a server state with its own expiry.** The shatter is any damage event from any attacker while the state is live; it consumes the state, applies the shatter damage, and — per §3, if approved — counts as an armour break.
+- **`Frozen` is a server state with its own expiry.** The shatter is a **direct hit** from another player's attack while the state is live: it consumes the state, applies the shatter damage, and — per §3, if approved — counts as an armour break.
+- **The one rule that governs all area and lingering damage: a wall or a burn APPLIES states, and never CONSUMES them.** Wall entry damage, wall ticks and the archer's burn never shatter `Frozen`, never consume `Lifted` or `WeakPoint`, and never claim a co-op window. Only an attack a player aims and executes does that. Without this rule a wall quietly eats the window another player set up, and the player who did the work gets nothing. The same sentence is in `archer-kit-v1.md`.
+- **If §3 is approved, wall entry applies `Staggered` once per creature per wall** — applying, not consuming, so it is consistent with the rule above. It must respect `CannotBeStaggered`.
+- **Nothing stacks with itself:** a second cold on the same target refreshes the slow instead of deepening it, and a second wall does not re-apply entry damage to a creature that already took it from a live wall of the same mage.
 - Blink is server-applied movement with a landing raycast, a distance cap and the usual sanity check, same rule as the warrior's lunge and the archer's escape. It must not cross a room boundary or pass through a wall.
 - If option 1.1A is chosen, the bolt is a server-simulated projectile under exactly the archer's rules; nothing new is needed. If 1.1B, it is an ordinary instant shape and is simpler.
 
@@ -130,7 +142,7 @@
 1. **קומבו בסיסי:** א. שני כדורים שעפים רחוק / ב. הלם קצר מהמטה בטווח בינוני (סעיף 1.1). שימו לב להערה שם: א' מתחרה בקשת, ב' יוצר דמות שונה ממנה.
 2. **אש או קור** (סעיף 4): א. קור בלבד / ב. שני היסודות.
 3. **בריחה:** א. הבהוב פשוט / ב. הבהוב שמשאיר קור מאחור (סעיף 1.4).
-4. **שבירת שריון** (סעיף 3): א. ניפוץ של קפוא שובר שריון, כמו שמוצע / ב. לא, ולקוסם פשוט אין תשובה לשריון והוא תלוי בקבוצה.
+4. **שבירת שריון** (סעיף 3): א. שני החלקים שבסעיף 3, כלומר הכניסה לקיר מערערת **וגם** ניפוץ של קפוא שובר שריון. ככה לקוסם יש תשובה לבד, בשרשרת של שלושה מהלכים / ב. לא, ולקוסם אין תשובה לשריון, והוא תלוי בלוחם חרב, בטנק, בקשת או במתנקש שיהיו בקבוצה.
 
 ---
 
