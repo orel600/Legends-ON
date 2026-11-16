@@ -10,6 +10,8 @@ local TankKitConfig = require(ReplicatedStorage.Shared.Config.TankKitConfig)
 local WarriorKitConfig = require(ReplicatedStorage.Shared.Config.WarriorKitConfig)
 local ArcherKitConfig = require(ReplicatedStorage.Shared.Config.ArcherKitConfig)
 
+local ModelSwap = require(script.Parent.ModelSwap)
+
 local Visuals = TankKitConfig.Visuals
 local TORSO_WAIT_SECONDS = 5 -- a new character's torso may still be loading
 
@@ -102,7 +104,8 @@ end
 
 local function attachTank(character: Model)
 	local mount = Visuals.Mount
-	local torso = character:FindFirstChild(mount.Attach)
+	local torso = ModelSwap.characterAttachPart(character)
+		or character:FindFirstChild(mount.Attach)
 		or character:FindFirstChild("Torso")
 		or character:WaitForChild(mount.Attach, TORSO_WAIT_SECONDS)
 	if not torso or not torso:IsA("BasePart") or character.Parent == nil then
@@ -135,7 +138,8 @@ end
 -- WarriorKitConfig.Visuals (ARI's model replaces it later).
 local function attachWarrior(character: Model)
 	local look = WarriorKitConfig.Visuals
-	local torso = character:FindFirstChild("UpperTorso")
+	local torso = ModelSwap.characterAttachPart(character)
+		or character:FindFirstChild("UpperTorso")
 		or character:FindFirstChild("Torso")
 		or character:WaitForChild("UpperTorso", TORSO_WAIT_SECONDS)
 	if not torso or not torso:IsA("BasePart") or character.Parent == nil then
@@ -160,7 +164,8 @@ end
 -- Archer placeholder: a bow (two angled limbs) and its string, on the back (ARI/NOVA replace it).
 local function attachArcher(character: Model)
 	local look = ArcherKitConfig.Visuals
-	local torso = character:FindFirstChild("UpperTorso")
+	local torso = ModelSwap.characterAttachPart(character)
+		or character:FindFirstChild("UpperTorso")
 		or character:FindFirstChild("Torso")
 		or character:WaitForChild("UpperTorso", TORSO_WAIT_SECONDS)
 	if not torso or not torso:IsA("BasePart") or character.Parent == nil then

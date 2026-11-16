@@ -11,6 +11,7 @@ local StarterPlayer = game:GetService("StarterPlayer")
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local Kits = require(ReplicatedStorage.Shared.Kits)
 local KitVisuals = require(script.Parent.KitVisuals)
+local ModelSwap = require(script.Parent.ModelSwap)
 
 type KitDef = CombatConfig.KitDef
 
@@ -69,6 +70,7 @@ function KitService.applyCharacter(player: Player, character: Model, humanoid: H
 	humanoid.WalkSpeed = KitService.walkSpeed(character)
 	KitService.refillAmmo(player)
 	if kit then
+		ModelSwap.applyCharacter(character, kit.Name) -- real model if the place has one (weapons attach to it)
 		KitVisuals.attach(character, kit.Name)
 	end
 end

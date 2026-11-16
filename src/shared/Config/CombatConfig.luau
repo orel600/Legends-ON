@@ -421,6 +421,7 @@ local CombatConfig = {
 		--   /dbg kit <warrior|archer|...> show | kit <kit> <Pick> <value>   same for the other kits
 		--   /dbg lag <ms> | lag off        delay your action requests (Studio; tests the archer's no-lag-comp rule)
 		--   /dbg shapes on|off             show / hide the red hit-shape overlay
+		--   /dbg models on|off             real models from ServerStorage.Models vs placeholders
 		--   /dbg run pullall true|false    PullAllPlayersIntoRun for the next run (Studio only)
 		--   /dbg select show | select <Pick> <value>   character-select picks (WhenChoose, Duplicates,
 		--                                  WhereSwitch, Remember true|false), Studio only

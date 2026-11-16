@@ -257,6 +257,20 @@ local function run(player: Player, text: string)
 			character:PivotTo(ArenaService.playerStart(math.floor(n)))
 			print(`[Debug] {player.Name}: teleported to room {math.floor(n)}`)
 		end
+	elseif command == "models" then
+		local value = string.lower(args[3] or "")
+		if value ~= "on" and value ~= "off" then
+			warn("[Debug] usage: /dbg models on|off")
+			return
+		end
+		ReplicatedStorage:SetAttribute("ModelsEnabled", value == "on")
+		CreatureService.refreshModels()
+		for _, other in Players:GetPlayers() do
+			task.spawn(function()
+				other:LoadCharacterAsync() -- characters get (or lose) their real model on respawn
+			end)
+		end
+		print(`[Debug] real models {value} (players respawning)`)
 	elseif command == "shapes" then
 		local value = string.lower(args[3] or "")
 		HitQuery.setShowShapes(

@@ -28,6 +28,7 @@ local CombatLog = require(script.Parent.CombatLog)
 local GrabService = require(script.Parent.GrabService)
 local HealthService = require(script.Parent.HealthService)
 local HitQuery = require(script.Parent.HitQuery)
+local ModelSwap = require(script.Parent.ModelSwap)
 local MovementService = require(script.Parent.MovementService)
 local StatusService = require(script.Parent.StatusService)
 
@@ -181,6 +182,7 @@ function CreatureService.spawn(
 	if not root.Anchored then
 		root:SetNetworkOwner(nil) -- server owns creature physics
 	end
+	ModelSwap.applyCreature(model, typeId, def.Role, root) -- real model if the place has one
 
 	local creature: Creature = {
 		model = model,
@@ -251,6 +253,16 @@ function CreatureService.setFrozen(on: boolean)
 			if creature.humanoid then
 				creature.humanoid:MoveTo(creature.root.Position)
 			end
+		end
+	end
+end
+
+-- Studio "/dbg models": put real models on (or take them off) every living creature.
+function CreatureService.refreshModels()
+	for model, creature in creatures do
+		if creature.alive then
+			ModelSwap.removeCreature(model)
+			ModelSwap.applyCreature(model, creature.typeId, creature.def.Role, creature.root)
 		end
 	end
 end
@@ -739,7 +751,9 @@ local function onDied(combatant: Combatant)
 	end
 	for _, part in creature.model:GetDescendants() do
 		if part:IsA("BasePart") then
-			part.Transparency = 0.6
+			if part.Transparency < 1 then -- a hidden placeholder stays hidden under a real model
+				part.Transparency = 0.6
+			end
 			part.CanQuery = false
 		end
 	end
