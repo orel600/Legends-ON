@@ -605,7 +605,16 @@ local function think(creature: Creature)
 			creature.flyGoal = Vector3.new(spot.X, surface + hoverHeight(def), spot.Z)
 		end
 	else
-		if distance <= def.AttackRange then
+		-- Rule 2: reach is measured from the attacking part (W7's arms, W9's mouth), not the centre.
+		local origin = def.AttackOrigin
+		local reachFrom = if origin
+			then (CFrame.lookAt(root.Position, root.Position + Vector3.new(toTarget.X, 0, toTarget.Z)) * CFrame.new(
+				origin.X,
+				origin.Y,
+				-origin.Z
+			)).Position
+			else root.Position
+		if (targetRoot.Position - reachFrom).Magnitude <= def.AttackRange then
 			creature.progressAt = os.clock()
 			stopMoving(creature)
 			if ready then
@@ -652,7 +661,11 @@ local function flyStep(dt: number)
 				-- Each flyer dives to its own spot on a small ring around the target (QUINN: up to 6
 				-- stacked on the player's exact X/Z); the dive hit radius still reaches the target.
 				local ring = Vector3.new(math.cos(creature.swarmAngle), 0, math.sin(creature.swarmAngle))
-				goal = targetRoot.Position + ring * Ai.FlyerDiveRingRadius
+				local spot = targetRoot.Position + ring * Ai.FlyerDiveRingRadius
+				-- creature-notes-v1: in the dive / low phase the centre stays at most 4 above the surface,
+				-- inside the 5-stud melee height.
+				local surface = ArenaService.surfaceY(creature.room, spot)
+				goal = Vector3.new(spot.X, surface + Ai.FlyerLowCentreHeight, spot.Z)
 			end
 		end
 		if not goal then
@@ -765,7 +778,9 @@ local function onDied(combatant: Combatant)
 		local ground = MovementService.groundY(position) or (position.Y - creature.def.BodySize.Y / 2)
 		for i = 1, split.Count do
 			local angle = (i / split.Count) * math.pi * 2
-			local spot = Vector3.new(position.X + math.cos(angle) * 2, ground, position.Z + math.sin(angle) * 2)
+			local offset = Ai.SplitSpawnOffset
+			local spot =
+				Vector3.new(position.X + math.cos(angle) * offset, ground, position.Z + math.sin(angle) * offset)
 			CreatureService.spawn(split.Type, spot, creature.wave, creature.runId, 1, creature.room)
 		end
 	end

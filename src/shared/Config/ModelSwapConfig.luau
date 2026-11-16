@@ -33,7 +33,15 @@ local ModelSwapConfig = {
 	-- so wings / arms can overhang the hit box. Not set = the creature's BodySize (Flyers: its X/Z).
 	-- Feet stay on the bottom of the hit box (Flyer / Buffer: centred on it). Example:
 	--   W4 = Vector3.new(6, 3, 4),
-	CreatureVisualSize = {} :: { [string]: Vector3 },
+	CreatureVisualSize = { -- creature-notes-v1 (measured silhouettes); W1, W3, W8 use their BodySize
+		W2 = Vector3.new(1.22, 1.52, 2.0),
+		W4 = Vector3.new(2.6, 2.6, 1.08), -- the width is wingspan
+		W5 = Vector3.new(1.18, 1.46, 2.6),
+		W6 = Vector3.new(1.83, 1.97, 3.4),
+		W7 = Vector3.new(2.4, 2.75, 1.52),
+		W9 = Vector3.new(3.4, 1.4, 3.4),
+		W10 = Vector3.new(6, 5.5, 4.5),
+	} :: { [string]: Vector3 },
 
 	-- Optional per kit: a character model's height (studs). Not set = CharacterHeight.
 	--   Tank = 6,

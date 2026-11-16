@@ -160,7 +160,7 @@ local function resolveHits(
 		local reason: string? = nil
 		if not canDamage(attacker, target) then
 			reason = "friendly fire off"
-		elseif not HitQuery.inRange(root, target, action) then
+		elseif not HitQuery.inRange(root, target, action, aim) then
 			reason = "out of range"
 		elseif not HitQuery.hasLineOfSight(root, target) then
 			reason = "no line of sight"

@@ -49,7 +49,10 @@ export type CreatureType = {
 	CanBeStaggered: boolean, -- false: never "Staggered" (the co-op handle into Frozen)
 	CanBeKnockedDown: boolean, -- false: knockdowns do nothing (it never goes down)
 	-- Greybox look (replaced later by NOVA/ARI models behind the same slot id)
-	BodySize: Vector3,
+	BodySize: Vector3, -- the HIT box (rule 1: the body, not wings / quills / arms)
+	-- Rule 2 (creature-notes-v1): where the attack starts, from the body centre: (right, up, FORWARD).
+	-- Range, reach and the hit shape are measured from here. nil = the body centre.
+	AttackOrigin: Vector3?,
 	HeadSize: number,
 	Color: Color3,
 }
@@ -110,7 +113,8 @@ local WaveConfig = {
 			CanBeGrabbed = true,
 			CanBeStaggered = true,
 			CanBeKnockedDown = true, -- tuning-v1 §0 (split from CanBeStaggered)
-			BodySize = Vector3.new(2, 2.4, 2),
+			BodySize = Vector3.new(1.5, 1.8, 2.4), -- creature-notes-v1 (was 2 x 2.4 x 2)
+			AttackOrigin = Vector3.new(0, 0.5, 1), -- rule 2: the spit leaves the head (top front)
 			HeadSize = 1.4,
 			Color = Color3.fromRGB(90, 140, 60),
 		},
@@ -131,7 +135,8 @@ local WaveConfig = {
 			CanBeGrabbed = true,
 			CanBeStaggered = true,
 			CanBeKnockedDown = true, -- tuning-v1 §0 (split from CanBeStaggered)
-			BodySize = Vector3.new(2.4, 2.4, 3.2),
+			BodySize = Vector3.new(2.4, 2.4, 3.2), -- creature-notes-v1: kept
+			AttackOrigin = Vector3.new(0, 0, 1.6), -- rule 2: the charge hits from the horns; behind it is safe
 			HeadSize = 1.4,
 			Color = Color3.fromRGB(170, 110, 40),
 		},
@@ -151,7 +156,7 @@ local WaveConfig = {
 			CanBeGrabbed = true,
 			CanBeStaggered = true,
 			CanBeKnockedDown = true, -- tuning-v1 §0 (split from CanBeStaggered)
-			BodySize = Vector3.new(2.6, 1, 2),
+			BodySize = Vector3.new(1.2, 2.6, 1.1), -- creature-notes-v1: the figure only (was 2.6 x 1 x 2; 2.6 wide is wingspan)
 			HeadSize = 1,
 			Color = Color3.fromRGB(80, 80, 140),
 		},
@@ -169,7 +174,7 @@ local WaveConfig = {
 			CanBeGrabbed = true,
 			CanBeStaggered = true,
 			CanBeKnockedDown = true, -- tuning-v1 §0 (split from CanBeStaggered)
-			BodySize = Vector3.new(2.6, 2.6, 2.6),
+			BodySize = Vector3.new(1.4, 1.7, 3), -- creature-notes-v1 (was 2.6 cube); quills and tail are visual
 			HeadSize = 1.4,
 			Color = Color3.fromRGB(120, 50, 130),
 		},
@@ -205,7 +210,7 @@ local WaveConfig = {
 			CanBeGrabbed = true,
 			CanBeStaggered = true, -- tuning-v1 §0: W6 stumbles (so the mage's cold can freeze it)...
 			CanBeKnockedDown = false, -- ...but never goes down
-			BodySize = Vector3.new(3.4, 3.4, 3.4),
+			BodySize = Vector3.new(2, 2.2, 3.6), -- creature-notes-v1: narrow and long (was 3.4 cube)
 			HeadSize = 1.8,
 			Color = Color3.fromRGB(90, 90, 95),
 		},
@@ -223,7 +228,8 @@ local WaveConfig = {
 			CanBeGrabbed = true,
 			CanBeStaggered = true,
 			CanBeKnockedDown = true, -- tuning-v1 §0 (split from CanBeStaggered)
-			BodySize = Vector3.new(2.4, 3, 2.4),
+			BodySize = Vector3.new(2.4, 2.8, 1.6), -- creature-notes-v1: hunched (was 2.4 x 3 x 2.4)
+			AttackOrigin = Vector3.new(0, 0.4, 0.8), -- rule 2: the 4.5 reach is ARM length, from the body front
 			HeadSize = 1.4,
 			Color = Color3.fromRGB(60, 110, 100),
 		},
@@ -262,7 +268,8 @@ local WaveConfig = {
 			CanBeGrabbed = true,
 			CanBeStaggered = false, -- tuning-v1
 			CanBeKnockedDown = false, -- tuning-v1 §0 (split from CanBeStaggered)
-			BodySize = Vector3.new(3.6, 4.6, 3),
+			BodySize = Vector3.new(3.4, 1.4, 3.4), -- creature-notes-v1: low and wide (was 3.6 x 4.6 x 3)
+			AttackOrigin = Vector3.new(0, 0, 1.7), -- rule 2: the 6 reach comes from the mouth
 			HeadSize = 2,
 			Color = Color3.fromRGB(110, 30, 30),
 		},
@@ -279,7 +286,7 @@ local WaveConfig = {
 			CanBeGrabbed = false, -- doc
 			CanBeStaggered = false, -- tuning-v1
 			CanBeKnockedDown = false, -- tuning-v1 §0 (split from CanBeStaggered)
-			BodySize = Vector3.new(6, 8, 5),
+			BodySize = Vector3.new(6, 5.5, 4.5), -- creature-notes-v1 (was 6 x 8 x 5)
 			HeadSize = 3,
 			Color = Color3.fromRGB(40, 60, 40),
 		},
@@ -505,6 +512,8 @@ local WaveConfig = {
 		MaxHoverHeight = 12, -- DANA: flyers never hover higher above the surface (tank hook range)
 		FlyerRingRadius = 6, -- BOB: flyers hover around the target on a ring this wide, not all on one point
 		FlyerDiveRingRadius = 2.5, -- BOB: and dive to their own spot this far from it (inside the dive hit radius 4)
+		FlyerLowCentreHeight = 3.5, -- creature-notes-v1: in the dive / low phase a flyer's CENTRE is at most 4 up (5-stud melee height)
+		SplitSpawnOffset = 1.3, -- creature-notes-v1: W5 halves spawn this far to each side (not inside each other)
 		JumpHeight = 7.2, -- tuning-v1 (Roblox default): what creatures can jump up. Greybox check: platforms are 4-8 up and all have stairs, so creatures can reach every one
 	},
 }

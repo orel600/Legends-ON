@@ -150,6 +150,7 @@ export type ActionDef = {
 	Wall: boolean?, -- mage: at Active start place the mage's wall (MageService; data in MageKitConfig)
 	ColdArea: boolean?, -- mage: at Active start the cold burst (slows; Staggered -> Frozen)
 	TrailSlow: boolean?, -- mage blink B: a slowing burst where the user left
+	OriginOffset: Vector3?, -- where the hit shape / range start, in the user's aim-facing frame (right, up, -forward)
 	RepositionBehind: number?, -- assassin 1.1B: after the hit, the server moves the user this far behind the target
 	Smoke: string?, -- assassin: "Vanish" (creatures lose the user) | "Blind" (creatures inside lose their target)
 	LedgeLatch: number?, -- assassin 1.4B: at the end of the dash, climb a ledge up to this high (server-found)
