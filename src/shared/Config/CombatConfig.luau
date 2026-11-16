@@ -376,6 +376,8 @@ local CombatConfig = {
 		--   /dbg spawn <W1..W10> [n]       spawn creatures in the current room
 		--   /dbg room <n>                  teleport yourself to room n
 		--   /dbg kit <Pick> <value>        change one tank pick for everyone (Studio only, respawns tanks)
+		--   /dbg select show | select <Pick> <value>   character-select picks (WhenChoose, Duplicates,
+		--                                  WhereSwitch, Remember true|false), Studio only
 		CommandAlias = "/dbg",
 		DummyType = "TrainingDummy",
 		DummySpawnDistance = 10,

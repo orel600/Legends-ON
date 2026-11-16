@@ -10,6 +10,7 @@ local RunService = game:GetService("RunService")
 
 local CharacterSelectConfig = require(ReplicatedStorage.Shared.Config.CharacterSelectConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
+local SelectChoices = require(ReplicatedStorage.Shared.SelectChoices)
 
 local localPlayer = Players.LocalPlayer
 
@@ -40,7 +41,7 @@ local function canOpen(): boolean
 	if state == nil or state == "Idle" then
 		return true
 	end
-	return CharacterSelectConfig.Choices.WhereSwitch == "BetweenRooms" and state == "Pause"
+	return SelectChoices.get().WhereSwitch == "BetweenRooms" and state == "Pause"
 end
 
 function CharacterSelect.start()
@@ -66,7 +67,7 @@ function CharacterSelect.start()
 	panel.Name = "Panel"
 	panel.AnchorPoint = Vector2.new(0.5, 0.5)
 	panel.Position = UDim2.fromScale(0.5, 0.5)
-	panel.Size = UDim2.fromOffset(5 * (BUTTON_SIZE.X + 10) + 20, BUTTON_SIZE.Y + 170)
+	panel.Size = UDim2.fromOffset(5 * (BUTTON_SIZE.X + 10) + 20, BUTTON_SIZE.Y + 184)
 	panel.BackgroundColor3 = Color3.fromRGB(15, 15, 20)
 	panel.BackgroundTransparency = 0.15
 	panel.Visible = false
@@ -75,8 +76,14 @@ function CharacterSelect.start()
 	scale.Parent = panel
 
 	text(panel, "Choose your class", UDim2.new(1, 0, 0, 36), UDim2.fromOffset(0, 8), 26)
-	local party = text(panel, "", UDim2.new(1, -20, 0, 24), UDim2.fromOffset(10, BUTTON_SIZE.Y + 60), 16)
-	local message = text(panel, "", UDim2.new(1, -20, 0, 24), UDim2.fromOffset(10, BUTTON_SIZE.Y + 86), 18)
+	-- The party line can get long: it wraps and shrinks to fit its box (never cut off).
+	local party = text(panel, "", UDim2.new(1, -20, 0, 40), UDim2.fromOffset(10, BUTTON_SIZE.Y + 58), 16)
+	party.TextScaled = true
+	local partyLimit = Instance.new("UITextSizeConstraint")
+	partyLimit.MaxTextSize = 16
+	partyLimit.MinTextSize = 9
+	partyLimit.Parent = party
+	local message = text(panel, "", UDim2.new(1, -20, 0, 24), UDim2.fromOffset(10, BUTTON_SIZE.Y + 100), 18)
 	message.TextColor3 = Color3.fromRGB(255, 200, 120)
 
 	local close = Instance.new("TextButton")
@@ -191,7 +198,7 @@ function CharacterSelect.start()
 				seen[class] = true
 			end
 		end
-		local warning = if duplicate and CharacterSelectConfig.Choices.Duplicates == "AllowedWithWarning"
+		local warning = if duplicate and SelectChoices.get().Duplicates == "AllowedWithWarning"
 			then "   (same class twice: your party may lack an answer to some creatures)"
 			else ""
 		party.Text = `Party - {table.concat(names, ", ")}{warning}`

@@ -46,6 +46,22 @@ local WaveDirector = {}
 local state: StageState = "Idle"
 local startPad: BasePart? = nil
 local countdownEndsAt = 0 -- 0 = no countdown running
+local participants: { [Player]: boolean } = {} -- who is in the run (used when PullAllPlayersIntoRun is off)
+
+-- The players a run concerns: everyone in the server (PullAllPlayersIntoRun, the one-server
+-- design), or only those who were on the pad when it started.
+local function runPlayers(): { Player }
+	if RunSettings.PullAllPlayersIntoRun then
+		return Players:GetPlayers()
+	end
+	local list = {}
+	for _, player in Players:GetPlayers() do
+		if participants[player] then
+			table.insert(list, player)
+		end
+	end
+	return list
+end
 local padCount = 0
 local runId = 0
 local wave = 0 -- the current (or upcoming, during Pause) wave
@@ -151,7 +167,7 @@ end
 -- Gives every player without a living character (the Dead) a new one in the active room, at
 -- `healthFraction` of max health (1 = full). Runs in the background, one task per player.
 local function respawnMissing(room: number, healthFraction: number)
-	for _, player in Players:GetPlayers() do
+	for _, player in runPlayers() do
 		if not characterOf(player) then
 			task.spawn(function()
 				player:LoadCharacterAsync()
@@ -176,7 +192,7 @@ end
 
 -- Room soft-lock: anyone outside the active room is brought to its entry point.
 local function gatherInRoom(room: number)
-	for _, player in Players:GetPlayers() do
+	for _, player in runPlayers() do
 		local character = characterOf(player)
 		if character and not ArenaService.isInRoom(room, character:GetPivot().Position, Limits.FallDepth) then
 			MovementService.exempt(character, 2)
@@ -188,7 +204,7 @@ end
 -- Fall rule: a player below the fall depth or outside the arena takes PlayerFallDamage and is put
 -- back at the active room's entry (server-applied, so the movement check is told).
 local function recoverFallen(room: number)
-	for _, player in Players:GetPlayers() do
+	for _, player in runPlayers() do
 		local character = characterOf(player)
 		if character and not ArenaService.isInArena(character:GetPivot().Position, Limits.FallDepth) then
 			MovementService.exempt(character, 2)
@@ -200,7 +216,7 @@ local function recoverFallen(room: number)
 end
 
 local function teleportAll(room: number)
-	for _, player in Players:GetPlayers() do
+	for _, player in runPlayers() do
 		local character = characterOf(player)
 		if character then
 			MovementService.exempt(character, 2)
@@ -210,7 +226,7 @@ local function teleportAll(room: number)
 end
 
 local function healAll(fraction: number)
-	for _, player in Players:GetPlayers() do
+	for _, player in runPlayers() do
 		local character = characterOf(player)
 		local combatant = if character then HealthService.get(character) else nil
 		if character and combatant and not combatant.downed then
@@ -240,7 +256,7 @@ local function startWave()
 	local data = WaveConfig.Waves[wave]
 	state = "Wave"
 	waveStartedAt = now()
-	playerCount = math.max(1, #Players:GetPlayers()) -- fixed for this wave
+	playerCount = math.max(1, #runPlayers()) -- fixed for this wave
 	if data.IsMilestone then
 		lastMilestone = wave
 	end
@@ -254,7 +270,7 @@ local function startWave()
 	if wave > 1 and WaveConfig.Waves[wave - 1].Room ~= data.Room then
 		ArenaService.setRoomOpen(data.Room, false)
 	end
-	for _, player in Players:GetPlayers() do
+	for _, player in runPlayers() do
 		local character = characterOf(player)
 		if character and Between.ResetCooldownsOnWaveStart then
 			ActionState.resetCooldowns(character)
@@ -360,7 +376,7 @@ local function finishRun()
 	state = "Idle"
 	wave = 0
 	publish()
-	for _, player in Players:GetPlayers() do
+	for _, player in runPlayers() do
 		task.spawn(function()
 			player:LoadCharacterAsync()
 		end)
@@ -373,7 +389,7 @@ local function waveCleared()
 	announce("WaveCleared", { wave = wave })
 	-- Order (doc): revive the Downed (stops their bleedout), then heal, then the pause.
 	if Between.ReviveDownedAtWaveEnd then
-		for _, player in Players:GetPlayers() do
+		for _, player in runPlayers() do
 			local character = characterOf(player)
 			if character then
 				DownedService.reviveNow(character, Between.ReviveHealthPercent)
@@ -402,7 +418,7 @@ local function retry()
 	end
 	unlockedRoom = room
 	-- Everyone comes back at full health in the retry room.
-	for _, player in Players:GetPlayers() do
+	for _, player in runPlayers() do
 		task.spawn(function()
 			player:LoadCharacterAsync()
 			local character = player.Character
@@ -425,10 +441,10 @@ end
 -- Fail rule, at ALL times during a run (pause included): nobody living (all Downed or Dead)
 -- -> lost. Skipped during the grace after anything that respawns players.
 local function checkFail(t: number): boolean
-	if t < graceUntil or #Players:GetPlayers() == 0 then
+	if t < graceUntil or #runPlayers() == 0 then
 		return false
 	end
-	for _, player in Players:GetPlayers() do
+	for _, player in runPlayers() do
 		if isStanding(player) then
 			return false
 		end
@@ -489,6 +505,17 @@ function WaveDirector.startRun(): boolean
 		return false
 	end
 	runId += 1
+	table.clear(participants)
+	for _, player in Players:GetPlayers() do
+		if WaveDirector.isOnPad(player) then
+			participants[player] = true
+		end
+	end
+	if next(participants) == nil then -- started without the pad (debug): everyone takes part
+		for _, player in Players:GetPlayers() do
+			participants[player] = true
+		end
+	end
 	unlockedRoom = 1
 	lastMilestone = 1
 	ArenaService.closeAllGates()
@@ -597,15 +624,43 @@ local function buildStartPad()
 	startPad = pad
 end
 
+-- With PullAllPlayersIntoRun off, players outside the run must still respawn in the lobby while
+-- a run has auto-respawn switched off (and mid-run joiners need a character).
+local function keepOutsidersAlive(player: Player)
+	player.CharacterAdded:Connect(function(character: Model)
+		local humanoid = character:WaitForChild("Humanoid", 10)
+		if humanoid and humanoid:IsA("Humanoid") then
+			humanoid.Died:Connect(function()
+				if state ~= "Idle" and not RunSettings.PullAllPlayersIntoRun and not participants[player] then
+					task.delay(Players.RespawnTime, function()
+						if player.Parent and WaveDirector.getState() ~= "Idle" then -- re-read after the delay
+							player:LoadCharacterAsync()
+						end
+					end)
+				end
+			end)
+		end
+	end)
+	if state ~= "Idle" and not RunSettings.PullAllPlayersIntoRun and not player.Character then
+		task.spawn(function()
+			player:LoadCharacterAsync()
+		end)
+	end
+end
+
 function WaveDirector.start()
 	ReplicatedStorage:SetAttribute("Stage_State", "Idle")
 	buildStartPad()
+	Players.PlayerAdded:Connect(keepOutsidersAlive)
+	for _, player in Players:GetPlayers() do
+		keepOutsidersAlive(player)
+	end
 	Remotes.onEvent("ReadyRequest", validateReady, function(player: Player)
 		if state ~= "Pause" or not Between.SkipWhenAllReady then
 			return
 		end
 		ready[player] = true
-		for _, other in Players:GetPlayers() do
+		for _, other in runPlayers() do
 			if not ready[other] then
 				return
 			end
@@ -614,7 +669,14 @@ function WaveDirector.start()
 	end)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		ready[player] = nil
-		if state ~= "Idle" and #Players:GetPlayers() <= 1 then
+		participants[player] = nil
+		local others = 0
+		for _, other in runPlayers() do
+			if other ~= player then
+				others += 1
+			end
+		end
+		if state ~= "Idle" and others == 0 then
 			task.defer(finishRun) -- the last player left: clean up everything
 		end
 	end)
