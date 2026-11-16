@@ -168,6 +168,22 @@ local ArenaConfig = {
 			Color = Color3.fromRGB(255, 230, 120),
 			FillTransparency = 0.35, -- lower = brighter
 		},
+		-- W8's shield link (creature-notes-v1: always visible): a Beam from each buffer to every creature it
+		-- shields. Visual only; the server decides who is shielded.
+		ShieldLink = {
+			TextureId = "", -- rune texture: empty until its upload is approved -> plain colour beam
+			TextureMode = Enum.TextureMode.Static,
+			TextureLength = 2,
+			TextureSpeed = 1.5, -- runes flow buffer -> target
+			Width = 1,
+			LightEmission = 1,
+			LightInfluence = 0,
+			FaceCamera = true,
+			Segments = 1,
+			ColorFrom = Color3.fromRGB(0, 220, 255), -- cyan at the buffer
+			ColorTo = Color3.fromRGB(0, 160, 150), -- teal at the target
+			Transparency = 0.3,
+		},
 		-- Client: an outline on the nearest creatures (Roblox renders at most 31 highlights at once).
 		CreatureRim = {
 			Color = Color3.fromRGB(230, 70, 60),

@@ -18,6 +18,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local StarterPlayer = game:GetService("StarterPlayer")
 
+local ArenaConfig = require(ReplicatedStorage.Shared.Config.ArenaConfig)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local Creatures = require(ReplicatedStorage.Shared.Creatures)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
@@ -711,6 +712,97 @@ local function isBuffed(target: Model, targetRole: string): boolean
 	return false
 end
 
+-- W8 shield links: one Beam per (buffer -> shielded creature), kept in step with the shield rule
+-- (the same test as isBuffed) once per AI tick. Visual only; replicates to every client.
+type Link = { beam: Beam, from: Attachment, to: Attachment }
+local links: { [Model]: { [Model]: Link } } = {} -- links[buffer][target]
+
+local function linkAttachment(model: Model, name: string): Attachment?
+	local root = model.PrimaryPart
+	if not root then
+		return nil
+	end
+	local found = root:FindFirstChild(name)
+	if found and found:IsA("Attachment") then
+		return found
+	end
+	local attachment = Instance.new("Attachment")
+	attachment.Name = name
+	attachment.Parent = root
+	return attachment
+end
+
+local function makeBeam(from: Attachment, to: Attachment, parent: Instance): Beam
+	local look = ArenaConfig.Readability.ShieldLink
+	local beam = Instance.new("Beam")
+	beam.Name = "ShieldLink"
+	beam.Attachment0 = from
+	beam.Attachment1 = to
+	beam.Width0 = look.Width
+	beam.Width1 = look.Width
+	beam.LightEmission = look.LightEmission
+	beam.LightInfluence = look.LightInfluence
+	beam.FaceCamera = look.FaceCamera
+	beam.Segments = look.Segments
+	if look.TextureId ~= "" then
+		beam.Texture = look.TextureId
+		beam.TextureMode = look.TextureMode
+		beam.TextureLength = look.TextureLength
+		beam.TextureSpeed = look.TextureSpeed
+	else
+		beam.Color = ColorSequence.new(look.ColorFrom, look.ColorTo)
+		beam.Transparency = NumberSequence.new(look.Transparency)
+	end
+	beam.Parent = parent
+	return beam
+end
+
+local function updateShieldLinks()
+	local wanted: { [Model]: { [Model]: boolean } } = {}
+	for bufferModel, buffer in creatures do
+		local radius = buffer.def.AuraRadius
+		if buffer.alive and buffer.def.Role == "Buffer" and radius then
+			local ownTypeOnly = buffer.def.AuraAffectsOwnTypeOnly == true
+			local position = bufferModel:GetPivot().Position
+			for targetModel, target in creatures do
+				if
+					target.alive
+					and targetModel ~= bufferModel
+					and (not ownTypeOnly or target.def.Role == "Buffer")
+					and (targetModel:GetPivot().Position - position).Magnitude <= radius
+				then
+					wanted[bufferModel] = wanted[bufferModel] or {}
+					wanted[bufferModel][targetModel] = true
+				end
+			end
+		end
+	end
+	for bufferModel, targets in links do
+		for targetModel, link in targets do
+			if not (wanted[bufferModel] and wanted[bufferModel][targetModel]) or link.beam.Parent == nil then
+				link.beam:Destroy()
+				targets[targetModel] = nil
+			end
+		end
+		if next(targets) == nil then
+			links[bufferModel] = nil
+		end
+	end
+	for bufferModel, targets in wanted do
+		for targetModel in targets do
+			local existing = links[bufferModel]
+			if not (existing and existing[targetModel]) then
+				local from = linkAttachment(bufferModel, "ShieldLinkFrom")
+				local to = linkAttachment(targetModel, "ShieldLinkTo")
+				if from and to then
+					links[bufferModel] = links[bufferModel] or {}
+					links[bufferModel][targetModel] = { beam = makeBeam(from, to, bufferModel), from = from, to = to }
+				end
+			end
+		end
+	end
+end
+
 local function modifyDamage(target: Combatant, amount: number, info: HealthService.DamageInfo): number
 	local creature = creatures[target.model]
 	if not creature or not creature.alive then
@@ -847,6 +939,12 @@ function CreatureService.start()
 							warn(`CreatureService: AI error on {creature.model.Name}: {err}`)
 						end
 					end
+				end
+				local linked, linkError = pcall(function()
+					updateShieldLinks()
+				end)
+				if not linked then
+					warn(`CreatureService: shield links failed: {linkError}`)
 				end
 			end
 		end
