@@ -595,7 +595,10 @@ local function flyStep(dt: number)
 		if diving and target then
 			local targetRoot = getRoot(target)
 			if targetRoot then
-				goal = targetRoot.Position
+				-- Each flyer dives to its own spot on a small ring around the target (QUINN: up to 6
+				-- stacked on the player's exact X/Z); the dive hit radius still reaches the target.
+				local ring = Vector3.new(math.cos(creature.swarmAngle), 0, math.sin(creature.swarmAngle))
+				goal = targetRoot.Position + ring * Ai.FlyerDiveRingRadius
 			end
 		end
 		if not goal then
