@@ -9,3 +9,7 @@ char/tank/reference/
 **/renders/static_*.png
 # eye-fix trial outputs (kept locally, not tracked)
 **/eye_fix/*_try*.png
+# working renders (per-frame, per-view, option tries); only the combined sheets and mp4s are tracked
+**/renders/anim_*
+**/renders/back_opts/
+*.gif
