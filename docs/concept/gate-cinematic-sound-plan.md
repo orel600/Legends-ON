@@ -12,16 +12,19 @@
 - **10 אפקטים**, לפי הסדר בסרטון: שליפת החרב מהאבן, תנופה, זריקה, מעוף, פגיעה בקריסטל, רטט, הדלקת האבנים, סדקים וקרן הפורטל, היד המקוללת, והכניסה לפורטל.
 - **שני מסלולים:**
   - **א. יצירה בכלי AI.** המדריך משתמש ב-OpenRouter, ששם משלמים לפי שימוש. **צריך את ה"כן" שלך לפני כל תשלום.**
-  - **ב. מסלול חינמי:** ספריות צלילים חינמיות וסינתזה פשוטה (רשימה בסוף המסמך). אותן 5 שכבות עובדות גם כך.
+  - **ב. מסלול חינמי:** ספריות צלילים חינמיות וסינתזה פשוטה (רשימה בסוף המסמך). אותן 5 שכבות עובדות גם כך. **התקנת תוכנה או פתיחת חשבון: רק בהחלטה שלך (דרך MAX).** כלים שעובדים בדפדפן, כמו jsfxr ו-ChipTone, לא צריכים לא התקנה ולא חשבון.
 - **חשוב לדעת:** להעלות צלילים ל-Roblox זו העלאה מהמחשב החוצה, ולכן גם זה דורש את האישור שלך. בכל צליל מספרייה בודקים את הרישיון.
-- **מה פתוח, להחלטתך:** מסלול א או ב (או שילוב), ומה חשוב יותר: עוצמה קולנועית מלאה, או צליל קצר וקל שמתאים גם למשחק עצמו.
+- **מה פתוח, להחלטתך:**
+  1. מסלול א או ב (או שילוב).
+  2. מה חשוב יותר: עוצמה קולנועית מלאה, או צליל קצר וקל שמתאים גם למשחק עצמו.
+  3. הטון של היד המקוללת: מפחיד-כיפי או אפל יותר.
 
 ---
 
 ## Conventions (English)
 
 - Timeline: 24 fps, 16.7 s (~400 frames). Seconds = frame / 24.
-- Mix levels are suggested peak levels relative to full scale for a mixed preview (dBFS). The loudest single moment, the crystal impact, peaks at -3 dBFS, and everything else sits under it.
+- Mix levels are suggested peak levels **per layer**, relative to full scale (dBFS), for a mixed preview. The loudest single layer, the crystal-impact transient, peaks at -3 dBFS, and everything else sits under it. Stacked layers sum louder than any one of them, so put a limiter (or bus ceiling) at **-1 dBFS** on the final mix.
 - "Sub" layers are mono and below ~80 Hz. Keep them short, because phone speakers drop them and long subs muddy the mix. Every sub needs a matching body layer that carries the hit on phones.
 - Prompts are written for a text-to-audio model. Each asks for a single isolated layer, dry unless the layer is a tail, so the layers can be mixed afterwards.
 - Pitch notes are relative ("-3 st" = pitched down 3 semitones in post).
@@ -84,10 +87,10 @@ Prompts:
 | Layer | Source idea | Pitch | Texture | Timing | Mix |
 |---|---|---|---|---|---|
 | Transient | None (the release covers it) | – | – | – | – |
-| Mechanism | Spinning blade "whum-whum" | Doppler, +3 st on approach | rhythmic | f126–137 | -11 dB |
-| Body | Air-pressure tear around the blade | rising | roaring, compressed | f127–137 | -9 dB |
-| Sub | Pressure swell | 40→70 Hz | building | f130–137 | -14 dB |
-| Tail | Cut sharp at impact (silence of about 1 frame before f138) | – | – | f137 | – |
+| Mechanism | Spinning blade "whum-whum" | Doppler, +3 st on approach | rhythmic | f126–136 | -11 dB |
+| Body | Air-pressure tear around the blade | rising | roaring, compressed | f127–136 | -9 dB |
+| Sub | Pressure swell | 40→70 Hz | building | f130–136 | -14 dB |
+| Tail | Cut sharp: 1 frame of silence (f137) before the impact at f138 | – | – | f137 | – |
 
 Prompts:
 - M: `heavy spinning sword flying fast past the listener, rhythmic whum whum, doppler pitch rise, dry, 0.5 seconds`
@@ -128,16 +131,18 @@ Prompts:
 
 ## 7. Gem sequence lighting up: f142–175 (5.92–7.29 s)
 
+There are 21 gems. They light in a wave of mirrored pairs: 9 steps, one every 3 frames (f142, 145, 148, 151, 154, 157, 160, 163, 166). All are lit by f166 and settled by about f175. One chime per step (per pair), not per gem.
+
 | Layer | Source idea | Pitch | Texture | Timing | Mix |
 |---|---|---|---|---|---|
-| Transient | Bright "tink" per gem | rising one step per gem (scale) | crystalline | each gem lights | -12 dB |
+| Transient | Bright "tink" per step (pair) | rising one scale step per step, 9 steps | crystalline | f142, 145 … 166 | -12 dB |
 | Mechanism | Energy flowing along the ring between gems | rising | flowing, electric | f142–175 | -16 dB |
 | Body | Warm chord swell under the sequence | rising +5 st | magical, choral pad | f145–180 | -12 dB |
 | Sub | Gentle swell to the last gem | 40→55 Hz | soft | f160–176 | -18 dB |
 | Tail | Sparkle hang after the last gem | 0 | glittery | f175–200 | -20 dB |
 
 Prompts:
-- T: `single bright magical crystal chime tink, clean, short, dry, 0.3 seconds` (generate one and pitch it per gem, or ask for `a rising sequence of 8 crystal chimes, each one step higher, evenly spaced over 1.4 seconds`)
+- T: `single bright magical crystal chime tink, clean, short, dry, 0.3 seconds` (generate one and pitch it per gem, or ask for `a rising sequence of 9 crystal chimes, each one step higher, one every 0.125 seconds, 1.3 seconds total`)
 - M: `magical energy current flowing along a stone ring, electric crackle and hum moving forward, rising, dry, 1.4 seconds`
 - B: `warm mystical choir pad swelling and rising, fantasy, soft, 1.6 seconds`
 - S: `soft sub bass swell rising gently, no high end, 0.7 seconds`
@@ -216,6 +221,8 @@ The same 5-layer method works with free sources. Check the licence on every file
 | Vital (free tier) or Surge XT | Synth for subs, drones, rising hums | Free. Subs and drones are easy to synthesize |
 | Phone foley recording | Real scrapes, creaks, cloth whooshes | Free. A knife on a stone tile, leather and cloth give good mechanism layers |
 
+**Installing any program or creating an account is Orel's call (through MAX); browser tools like jsfxr/ChipTone need neither.**
+
 Rough split: transients and subs are easy to synthesize; mechanism and texture come best from libraries or foley; bodies and tails can come from either.
 
 ---
@@ -229,5 +236,5 @@ Rough split: transients and subs are easy to synthesize; mechanism and texture c
 ## Self-review (DANA)
 
 1. **Does it answer the brief?** Yes: every effect from MAX's list has 5 layers with source, pitch, texture, timing, a prompt and a mix level, plus a free path. Nothing paid is assumed.
-2. **What's missing?** Exact sub-frames inside effect 8 (cracks, rupture, beam) and the exact grab frame in effect 9 are estimates and need checking against the v3c cut, which ARI owns. There is no music bed; that is a separate question.
+2. **What's missing?** Exact sub-frames inside effect 8 (cracks, rupture, beam) and the exact grab frame in effect 9 are estimates. The gem timing in effect 7 (9 pair-steps, f142–166) comes from QUINN. All of these need ARI to confirm them against the v3c cut, which ARI owns. There is no music bed; that is a separate question.
 3. **Risk:** the mix levels are a starting point only and should be checked by ear on a phone and on headphones. On phones, subs vanish and the body layers must carry each hit.
