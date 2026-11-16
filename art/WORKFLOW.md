@@ -76,7 +76,7 @@ glTF exporter: Format .glb, Selected Objects, +Y Up on, Apply Modifiers on, Comp
 
 - Fewer unique meshes and materials beats fewer triangles. Reuse meshes, and share textures through atlases.
 - Collision: Box or Hull for props; PreciseConvexDecomposition only when gameplay needs it (it's BOB's call in code).
-- **OPEN (Orel):** the visual style decides most of this. A low-poly flat-colour style needs no textures at all, while a realistic or PBR style needs SurfaceAppearance maps.
+- **DECIDED (Orel/Nir):** the visual style is set in [docs/concept/art-style.md](../docs/concept/art-style.md): "stylized low-poly 3D: visible geometric facets, clean colours, clear silhouettes". It decides most of this. A low-poly flat-colour style needs no textures at all, while a realistic or PBR style needs SurfaceAppearance maps.
 
 ## 6. Characters, rigs, animations
 
@@ -106,7 +106,7 @@ glTF exporter: Format .glb, Selected Objects, +Y Up on, Apply Modifiers on, Comp
 
 ## 9. Open questions (summary)
 
-1. **Orel/Nir:** visual style (low-poly flat colour, stylized with textures, or realistic) and the colour palette. This comes as a short Hebrew style note in `docs/concept/` once the concept is chosen.
+1. **Orel/Nir:** visual style: **DONE**, see [docs/concept/art-style.md](../docs/concept/art-style.md) ("stylized low-poly 3D: visible geometric facets, clean colours, clear silhouettes"). The colour palette is still open.
 2. **Orel/Nir:** Roblox avatars or our own characters.
 3. **MAX/Orel:** how to store large binaries (.blend files, textures): plain git, Git LFS, or exports only.
 4. **MAX/BOB:** after import, keep `.rbxm` files in the repo or only asset ids.
