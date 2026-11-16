@@ -56,7 +56,7 @@ local function modifyDamage(target: HealthService.Combatant, amount: number, inf
 end
 
 function CoopService.start()
-	HealthService.addDamageModifier(modifyDamage)
+	HealthService.addDamageModifier("coop", modifyDamage)
 	HealthService.onRemoved(function(combatant: HealthService.Combatant)
 		marks[combatant.model] = nil
 	end)

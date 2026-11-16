@@ -220,7 +220,7 @@ local function validateRequest(phase: any, ...: any): boolean
 end
 
 function GuardService.start()
-	HealthService.addDamageModifier(modifyDamage)
+	HealthService.addDamageModifier("guard", modifyDamage)
 	HealthService.onDamaged(rememberHit)
 	ActionState.onInterrupt(function(model: Model)
 		local record = guards[model]

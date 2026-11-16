@@ -9,6 +9,7 @@ local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
+local CombatLog = require(script.Parent.CombatLog)
 
 export type Combatant = {
 	model: Model,
@@ -46,7 +47,7 @@ local diedCallbacks: { DiedCallback } = {}
 local downedCallbacks: { DiedCallback } = {}
 local spawnedCallbacks: { CombatantCallback } = {}
 local removedCallbacks: { CombatantCallback } = {}
-local modifiers: { DamageModifier } = {}
+local modifiers: { { name: string, fn: DamageModifier } } = {}
 local downedInterceptor: DownedInterceptor? = nil
 
 local function fire(label: string, list: { any }, ...: any)
@@ -180,11 +181,22 @@ function HealthService.applyDamage(model: Model, amount: number, info: DamageInf
 		return 0
 	end
 	for _, modifier in modifiers do
-		local ok, result = pcall(modifier, combatant, amount, info)
+		local ok, result = pcall(modifier.fn, combatant, amount, info)
 		if ok and type(result) == "number" and result == result then
-			amount = math.max(0, result)
+			local changed = math.max(0, result)
+			if changed ~= amount then
+				-- Studio log: which rule changed the damage (e.g. "modifier guard: 22 -> 11").
+				CombatLog.line(
+					info.attacker,
+					combatant.model,
+					info.actionId or "-",
+					changed,
+					`modifier {modifier.name}: {amount} -> {changed}`
+				)
+			end
+			amount = changed
 		elseif not ok then
-			warn(`HealthService: damage modifier failed: {result}`)
+			warn(`HealthService: damage modifier {modifier.name} failed: {result}`)
 		end
 	end
 	if amount <= 0 then
@@ -268,8 +280,9 @@ function HealthService.setInvulnerable(model: Model, on: boolean)
 	end
 end
 
-function HealthService.addDamageModifier(modifier: DamageModifier)
-	table.insert(modifiers, modifier)
+-- `name` shows up in the Studio log whenever this modifier changes a hit's damage.
+function HealthService.addDamageModifier(name: string, modifier: DamageModifier)
+	table.insert(modifiers, { name = name, fn = modifier })
 end
 
 function HealthService.setDownedInterceptor(interceptor: DownedInterceptor)

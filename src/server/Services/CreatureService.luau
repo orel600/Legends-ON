@@ -721,7 +721,7 @@ function CreatureService.start()
 	newFolder.Parent = workspace
 	folder = newFolder
 
-	HealthService.addDamageModifier(modifyDamage)
+	HealthService.addDamageModifier("creature roles", modifyDamage)
 	HealthService.onDied(onDied)
 	HealthService.onRemoved(function(combatant: Combatant)
 		local creature = creatures[combatant.model]

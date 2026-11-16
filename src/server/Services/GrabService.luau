@@ -342,7 +342,14 @@ function GrabService.throw(holder: Model, def: ThrowDef, aim: Vector3, actionId:
 							victim.model,
 							actionId,
 							applied,
-							if victim.model == target then "hit thrown" else "hit landing"
+							(if victim.model == target then "hit thrown" else "hit landing")
+								.. (
+									if applied > 0
+											and victim.health <= 0
+											and applied < damage
+										then ` (of {damage}, overkill)`
+										else ""
+								)
 						)
 					end
 				end
