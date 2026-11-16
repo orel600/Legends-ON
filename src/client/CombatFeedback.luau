@@ -186,7 +186,7 @@ local function drawArea(payload: { [string]: any })
 	disc.Size = Vector3.new(0.2, radius * 2, radius * 2)
 	disc.CFrame = CFrame.new(position + Vector3.new(0, 0.15, 0)) * CFrame.Angles(0, 0, math.rad(90))
 	disc.Material = Enum.Material.Neon
-	disc.Color = Color3.fromRGB(255, 120, 60)
+	disc.Color = if typeof(payload.color) == "Color3" then payload.color else Color3.fromRGB(255, 120, 60)
 	disc.Transparency = 0.7
 	disc.Parent = workspace
 	task.delay(duration, function()

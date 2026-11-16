@@ -26,6 +26,7 @@ export type State =
 	| "Reviving"
 	| "Stunned"
 	| "KnockedDown"
+	| "Frozen"
 	| "Downed"
 	| "Dead"
 
@@ -218,6 +219,17 @@ function ActionState.knockdown(model: Model, seconds: number)
 	end
 	local token = ActionState.interrupt(model, "knockdown", "KnockedDown", knockEnd - t)
 	ActionState.after(model, token, knockEnd - t, "Idle")
+end
+
+-- Frozen (mage): cannot act for `seconds`; a direct hit shatters it early (CoopService).
+function ActionState.freeze(model: Model, seconds: number): number?
+	local combatant = HealthService.get(model)
+	if not combatant or not combatant.alive or combatant.downed or seconds <= 0 then
+		return nil
+	end
+	local token = ActionState.interrupt(model, "frozen", "Frozen", seconds)
+	ActionState.after(model, token, seconds, "Idle")
+	return token
 end
 
 function ActionState.onInterrupt(callback: InterruptCallback)

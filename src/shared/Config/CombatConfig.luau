@@ -39,6 +39,7 @@ export type HitShape =
 	{ Kind: "Box", Width: number, Height: number }
 	| { Kind: "Sphere", Radius: number }
 	| { Kind: "Ray" }
+	| { Kind: "Cone", AngleDegrees: number } -- instant: everything within Range in front, inside the angle
 
 export type CurvePoint = { Fraction: number, Multiplier: number }
 
@@ -146,6 +147,9 @@ export type ActionDef = {
 	AreaPulses: AreaPulsesDef?, -- delayed area hits instead of a shape query
 	MoveSpeedMultiplier: number?, -- player walk speed during the whole action (0 = stand still)
 	UsesAmmo: boolean?, -- costs one arrow when the kit has limited ammo
+	Wall: boolean?, -- mage: at Active start place the mage's wall (MageService; data in MageKitConfig)
+	ColdArea: boolean?, -- mage: at Active start the cold burst (slows; Staggered -> Frozen)
+	TrailSlow: boolean?, -- mage blink B: a slowing burst where the user left
 	Knockdown: number?,
 	Hook: HookDef?,
 	Throw: ThrowDef?,
@@ -211,6 +215,7 @@ local CombatConfig = {
 	CannotBeGrabbedAttribute = "CannotBeGrabbed", -- true on bosses / big creatures: no grab, lift or pull
 	CannotBeKnockedDownAttribute = "CannotBeKnockedDown", -- true: knockdown effects do nothing
 	KnockdownImmunitySeconds = 2, -- tuning-v1.1: a player who gets up can't be knocked down again this soon
+	SlowedSpeedMultiplier = 0.6, -- mage-kit-v1: "Slowed" = 40% slower (cold, blink trail, ice wall)
 	CannotBeLiftedAttribute = "CannotBeLifted", -- true: launchers do nothing (bosses)
 	-- Statuses (timed flags on a model): attribute "<Status>Until" = server time it ends.
 	-- A model with the attribute "CannotBe<Status>" (e.g. CannotBeStaggered) never gets it.

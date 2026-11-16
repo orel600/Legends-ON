@@ -31,7 +31,7 @@ local CharacterSelectConfig = {
 		{ Id = "Tank", Name = "Tank", Blurb = "Takes hits, grabs foes", Available = true },
 		{ Id = "Warrior", Name = "Sword Fighter", Blurb = "Fast blade, timed guard", Available = true },
 		{ Id = "Archer", Name = "Archer", Blurb = "Far and precise", Available = true },
-		{ Id = "Mage", Name = "Mage", Blurb = "Freezes and blasts", Available = false },
+		{ Id = "Mage", Name = "Mage", Blurb = "Freezes and blasts", Available = true },
 		{ Id = "Assassin", Name = "Assassin", Blurb = "Fast and fragile", Available = false },
 	} :: { ClassInfo },
 

@@ -25,6 +25,7 @@ local ActionState = require(script.Parent.ActionState)
 local ArenaService = require(script.Parent.ArenaService)
 local AttackService = require(script.Parent.AttackService)
 local CombatLog = require(script.Parent.CombatLog)
+local CoopService = require(script.Parent.CoopService)
 local GrabService = require(script.Parent.GrabService)
 local HealthService = require(script.Parent.HealthService)
 local HitQuery = require(script.Parent.HitQuery)
@@ -453,6 +454,12 @@ local function think(creature: Creature)
 	local model = creature.model
 	local def = creature.def
 	local root = creature.root
+	-- Slowed (mage cold / ice wall / chilled arrow): walk slower while it lasts.
+	local humanoidNow = creature.humanoid
+	if humanoidNow then
+		local slow = if StatusService.has(model, "Slowed") then CombatConfig.SlowedSpeedMultiplier else 1
+		humanoidNow.WalkSpeed = walkSpeed(def.MoveSpeedScale) * slow
+	end
 
 	-- Out of its room (fell, pushed, flew out): put back at its spawn spot, still alive and still
 	-- counting. No progress for StuckDespawnSeconds while chasing: despawned (stops counting).
@@ -617,8 +624,12 @@ local function flyStep(dt: number)
 		if not creature.alive or creature.humanoid or frozen then
 			continue
 		end
+		local flyState = ActionState.get(creature.model)
+		if flyState == "Frozen" or flyState == "Stunned" or flyState == "KnockedDown" or flyState == "Grabbed" then
+			continue -- held still (or carried by a grab, which places it itself)
+		end
 		local goal = creature.flyGoal
-		local diving = ActionState.get(creature.model) == "Windup"
+		local diving = flyState == "Windup"
 		-- The dive just ended: stay low where it landed for PostDiveLowSeconds (melee can reach it).
 		if creature.wasDiving and not diving then
 			creature.lowUntil = os.clock() + (creature.def.PostDiveLowSeconds or 0)
@@ -644,7 +655,8 @@ local function flyStep(dt: number)
 		goal = ArenaService.clampToRoom(creature.room, goal, FLYER_ROOM_MARGIN)
 		local position = creature.root.Position
 		local step = goal - position
-		local speed = walkSpeed(creature.def.MoveSpeedScale) * (if diving then 2 else 1)
+		local slowFactor = if StatusService.has(creature.model, "Slowed") then CombatConfig.SlowedSpeedMultiplier else 1
+		local speed = walkSpeed(creature.def.MoveSpeedScale) * (if diving then 2 else 1) * slowFactor
 		local travel = math.min(step.Magnitude, speed * dt)
 		if travel > 0.01 then
 			local nextPosition = position + step.Unit * travel
@@ -767,6 +779,15 @@ local function onDied(combatant: Combatant)
 end
 
 function CreatureService.start()
+	-- Shatter breaks armor (mage-kit-v1 §3): the same as a charged hit for W6.
+	CoopService.onShatter(function(target: Model)
+		local creature = creatures[target]
+		if creature and creature.def.ArmorPercent and not creature.armorBroken then
+			creature.armorBroken = true
+			target:SetAttribute("ArmorBroken", true)
+			CombatLog.line(nil, target, "shatter", 0, "armor broken")
+		end
+	end)
 	local groups = CombatConfig.CollisionGroups
 	for _, name in { groups.Players, groups.Creatures } do
 		if not PhysicsService:IsCollisionGroupRegistered(name) then

@@ -6,9 +6,12 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
+local Kits = require(ReplicatedStorage.Shared.Kits)
+local MageKitConfig = require(ReplicatedStorage.Shared.Config.MageKitConfig)
 local ActionState = require(script.Parent.ActionState)
 local CombatLog = require(script.Parent.CombatLog)
 local HealthService = require(script.Parent.HealthService)
+local StatusService = require(script.Parent.StatusService)
 
 local Settings = CombatConfig.Coop
 
@@ -55,7 +58,48 @@ local function modifyDamage(target: HealthService.Combatant, amount: number, inf
 	return math.round(amount * Settings.DamageMultiplier)
 end
 
+-- Shatter (mage-kit-v1 §3 + "effect vs bonus"): a DIRECT hit on a Frozen target consumes it.
+-- The EFFECT works for anyone, including whoever froze it: Frozen ends and (ArmorAnswer =
+-- WallStaggerAndShatter) the target's armor breaks. The BONUS (+ShatterBonusDamage) only applies
+-- when the finisher is a different player. Walls, ticks and burns are never direct: they never shatter.
+local shatterCallbacks: { (target: Model) -> () } = {}
+
+function CoopService.onShatter(callback: (target: Model) -> ())
+	table.insert(shatterCallbacks, callback)
+end
+
+local function shatter(target: HealthService.Combatant, amount: number, info: HealthService.DamageInfo): number
+	if not info.direct or not StatusService.has(target.model, "Frozen") then
+		return amount
+	end
+	StatusService.clear(target.model, "Frozen")
+	ActionState.begin(target.model, "Idle", 0, "shattered")
+	local frozenBy = target.model:GetAttribute("FrozenBy")
+	target.model:SetAttribute("FrozenBy", nil)
+	if Kits.choicesFor("Mage").ArmorAnswer == "WallStaggerAndShatter" then
+		for _, callback in shatterCallbacks do
+			local ok, err = pcall(function()
+				callback(target.model)
+			end)
+			if not ok then
+				warn(`CoopService: shatter callback failed: {err}`)
+			end
+		end
+	end
+	local finisher = info.attackerPlayer
+	local bonus = if finisher and frozenBy ~= finisher.UserId then MageKitConfig.Frozen.ShatterBonusDamage else 0
+	CombatLog.line(
+		info.attacker,
+		target.model,
+		info.actionId or "-",
+		amount + bonus,
+		if bonus > 0 then `shatter +{bonus} (coop)` else "shatter (no bonus: same player)"
+	)
+	return amount + bonus
+end
+
 function CoopService.start()
+	HealthService.addDamageModifier("shatter", shatter)
 	HealthService.addDamageModifier("coop", modifyDamage)
 	HealthService.onRemoved(function(combatant: HealthService.Combatant)
 		marks[combatant.model] = nil

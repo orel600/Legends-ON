@@ -13,6 +13,8 @@ local TankKitConfig = require(script.Parent.Config.TankKitConfig)
 local WarriorKitConfig = require(script.Parent.Config.WarriorKitConfig)
 local ArcherKitConfig = require(script.Parent.Config.ArcherKitConfig)
 local Archer = require(script.Archer)
+local MageKitConfig = require(script.Parent.Config.MageKitConfig)
+local Mage = require(script.Mage)
 local Tank = require(script.Tank)
 local Warrior = require(script.Warrior)
 
@@ -43,6 +45,12 @@ local KIT_SOURCES: { [string]: KitSource } = {
 		choices = ArcherKitConfig.Choices :: any,
 		options = ArcherKitConfig.Options :: any,
 		build = Archer.build :: any,
+	},
+	Mage = {
+		prefix = "MageChoice_",
+		choices = MageKitConfig.Choices :: any,
+		options = MageKitConfig.Options :: any,
+		build = Mage.build :: any,
 	},
 }
 

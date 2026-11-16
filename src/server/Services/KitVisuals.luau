@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TankKitConfig = require(ReplicatedStorage.Shared.Config.TankKitConfig)
 local WarriorKitConfig = require(ReplicatedStorage.Shared.Config.WarriorKitConfig)
 local ArcherKitConfig = require(ReplicatedStorage.Shared.Config.ArcherKitConfig)
+local MageKitConfig = require(ReplicatedStorage.Shared.Config.MageKitConfig)
 
 local ModelSwap = require(script.Parent.ModelSwap)
 
@@ -191,6 +192,29 @@ local function attachArcher(character: Model)
 	folder.Parent = character
 end
 
+-- Mage placeholder: a staff with a crystal on top, on the back (NOVA/ARI replace it).
+local function attachMage(character: Model)
+	local look = MageKitConfig.Visuals
+	local torso = ModelSwap.characterAttachPart(character)
+		or character:FindFirstChild("UpperTorso")
+		or character:FindFirstChild("Torso")
+		or character:WaitForChild("UpperTorso", TORSO_WAIT_SECONDS)
+	if not torso or not torso:IsA("BasePart") or character.Parent == nil then
+		return
+	end
+	local folder = Instance.new("Model")
+	folder.Name = "KitWeapon"
+	local base = torso.CFrame * CFrame.new(look.Offset) * CFrame.Angles(0, 0, math.rad(look.RollDegrees))
+	local staff =
+		newPart("Staff", Enum.PartType.Cylinder, Vector3.new(look.StaffLength, 0.25, 0.25), look.StaffColor, folder)
+	staff.CFrame = base
+	local crystal = newPart("Crystal", Enum.PartType.Ball, Vector3.one * 0.7, look.CrystalColor, folder)
+	crystal.Material = Enum.Material.Neon
+	crystal.CFrame = base * CFrame.new(look.StaffLength / 2 + 0.3, 0, 0)
+	weldAll(folder, torso)
+	folder.Parent = character
+end
+
 -- Adds the kit's weapon look to a fresh character (nothing for kits without one).
 function KitVisuals.attach(character: Model, kitName: string)
 	if character:FindFirstChild("KitWeapon") then
@@ -202,6 +226,8 @@ function KitVisuals.attach(character: Model, kitName: string)
 		attachWarrior(character)
 	elseif kitName == "Archer" then
 		attachArcher(character)
+	elseif kitName == "Mage" then
+		attachMage(character)
 	end
 end
 

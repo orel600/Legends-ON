@@ -31,6 +31,8 @@ export type DamageInfo = {
 	guardResult: string?, -- "guard" | "parry" | nil
 	charged: boolean?, -- came from a charged action (co-op finishers)
 	breaksGuard: boolean?, -- a guard-breaking action: its own hit ignores a creature's front guard
+	direct: boolean?, -- an attack a player AIMED and executed (only these consume states: shatter etc.);
+	-- walls, burns and other lingering damage leave it nil, so they never consume anything
 	coop: boolean?, -- set when the co-op bonus applied
 }
 

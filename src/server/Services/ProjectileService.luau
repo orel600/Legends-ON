@@ -46,12 +46,14 @@ export type Shot = {
 }
 
 type SegmentHook = (shot: Shot, from: Vector3, to: Vector3) -> ()
+type HitHook = (shot: Shot, target: HealthService.Combatant) -> ()
 
 local ProjectileService = {}
 
 local shots: { [number]: Shot } = {}
 local byOwner: { [Model]: { number } } = {}
 local hooks: { SegmentHook } = {}
+local hitHooks: { HitHook } = {}
 local nextId = 0
 
 local function getRoot(model: Model): BasePart?
@@ -93,6 +95,11 @@ end
 
 function ProjectileService.addSegmentHook(hook: SegmentHook)
 	table.insert(hooks, hook)
+end
+
+-- Runs after a shot damages an enemy (e.g. a burning arrow sets the target on fire).
+function ProjectileService.addHitHook(hook: HitHook)
+	table.insert(hitHooks, hook)
 end
 
 -- Fires a shot for `owner` along the (unit) aim. Returns its id, or nil if it could not start.
@@ -201,6 +208,7 @@ local function hitCombatant(shot: Shot, target: HealthService.Combatant)
 		actionId = shot.actionId,
 		guardable = shot.guardable,
 		charged = shot.charged,
+		direct = true,
 	}
 	local applied = HealthService.applyDamage(target.model, damage, info)
 	local notes = if shot.damageMultiplier ~= 1 then ` x{shot.damageMultiplier}` else ""
@@ -208,6 +216,14 @@ local function hitCombatant(shot: Shot, target: HealthService.Combatant)
 	local status = shot.status
 	if status and info.guardResult == nil and target.alive and not target.downed then
 		StatusService.apply(target.model, status.Status, status.Seconds)
+	end
+	for _, hook in hitHooks do
+		local ok, err = pcall(function()
+			hook(shot, target)
+		end)
+		if not ok then
+			warn(`ProjectileService: hit hook failed: {err}`)
+		end
 	end
 end
 

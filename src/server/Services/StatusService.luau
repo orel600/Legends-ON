@@ -31,6 +31,10 @@ function StatusService.apply(model: Model, status: string, seconds: number): boo
 	return true
 end
 
+function StatusService.clear(model: Model, status: string)
+	model:SetAttribute(`{status}Until`, nil)
+end
+
 -- Like apply, but does nothing while the status is already running (no stacking, no extending).
 function StatusService.applyOnce(model: Model, status: string, seconds: number): boolean
 	if StatusService.has(model, status) then

@@ -24,6 +24,8 @@ local HealthService = require(script.Parent.HealthService)
 local HitQuery = require(script.Parent.HitQuery)
 local KitService = require(script.Parent.KitService)
 local MovementService = require(script.Parent.MovementService)
+local MageService = require(script.Parent.MageService)
+local MageKitConfig = require(ReplicatedStorage.Shared.Config.MageKitConfig)
 local ProjectileService = require(script.Parent.ProjectileService)
 local Remotes = require(script.Parent.Remotes)
 local StatusService = require(script.Parent.StatusService)
@@ -182,6 +184,7 @@ local function resolveHits(
 			guardable = action.Guardable,
 			charged = action.Charge ~= nil,
 			breaksGuard = action.BreaksGuardSeconds ~= nil,
+			direct = true,
 		}
 		local applied = if damage > 0 then HealthService.applyDamage(target.model, damage, info) else 0
 		local guardNote = if info.guardResult then ` {info.guardResult}` else ""
@@ -291,6 +294,7 @@ local function resolveArea(model: Model, token: number, actionId: string, aim: V
 						attackerPlayer = attacker.player,
 						actionId = actionId,
 						guardable = action.Guardable,
+						direct = true,
 					})
 					CombatLog.line(model, target.model, actionId, applied, `hit area pulse {pulse}`)
 				end
@@ -352,6 +356,7 @@ local function resolveLunge(model: Model, token: number, actionId: string, passe
 		attackerPlayer = attacker.player,
 		actionId = actionId,
 		guardable = action.Guardable,
+		direct = true,
 	}
 	local applied = HealthService.applyDamage(target.model, action.Damage, info)
 	CombatLog.line(model, target.model, actionId, applied, "hit lunge")
@@ -493,7 +498,23 @@ local function perform(
 		aim = aim,
 		target = lockTarget,
 	})
-	if action.Projectile then
+	if action.TrailSlow then
+		-- Blink B: a slowing burst where the user is leaving from.
+		local Blink = MageKitConfig.Blink
+		MageService.slowArea(model, model:GetPivot().Position, Blink.TrailRadius, Blink.TrailSlowSeconds)
+	end
+	if action.Wall or action.ColdArea then
+		task.delay(activeAt, function()
+			if not ActionState.isCurrent(model, token) then
+				CombatLog.line(model, nil, actionId, 0, "rejected:interrupted")
+				return
+			end
+			local reason = if action.Wall then MageService.placeWall(model, aim) else MageService.cold(model, aim)
+			if reason then
+				CombatLog.line(model, nil, actionId, 0, `rejected:{reason}`)
+			end
+		end)
+	elseif action.Projectile then
 		task.delay(activeAt, resolveProjectile, model, token, actionId, aim, multiplier)
 	elseif action.AreaPulses then
 		task.delay(activeAt, resolveArea, model, token, actionId, aim)
