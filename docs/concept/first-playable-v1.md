@@ -14,38 +14,44 @@
 
 ## 1. חמש הדמויות
 
-לכל דמות יש 4 מהלכים לכל היותר: **קומבו בסיסי**, **מכה טעונה** (מחזיקים את הכפתור), **מהלך מיוחד**, ו**הגנה או בריחה**. בנוסף, לכל דמות יש **קומבו שיתופי** אחד עם דמות אחרת.
+לכל דמות יש 4 מהלכים לכל היותר: **קומבו בסיסי**, **מכה טעונה** (מחזיקים את הכפתור), **מהלך מיוחד**, ו**הגנה** (לוחם חרב, לוחם כבד) או **בריחה** (קשת, קוסם, מתנקש). בנוסף, לכל דמות יש **קומבו שיתופי** אחד עם דמות אחרת.
 
 **כללים לכולם:**
 - **מחויבות:** כשמתחילים מכה טעונה או מהלך מיוחד, אי אפשר לבטל אותם באמצע. בסוף יש רגע קצר של "התאוששות" שבו הדמות פגיעה.
 - **עונש על טעות:** מי שמחטיא מכה כבדה נשאר חשוף. יצורים חזקים מנצלים את זה.
-- **הגנה בתזמון:** מי שמגן בדיוק ברגע הפגיעה מהמם את התוקף לרגע. חלון התזמון ואורך ההלם נשארים פתוחים (שאלות 7.5–7.6 ברשימת השאלות הפתוחות). כאן יש רק ניחוש ראשון לבדיקה.
+
+**רק לדמויות עם הגנה (לוחם חרב, לוחם כבד):**
+- **הגנה בתזמון:** מי שמגן בדיוק ברגע הפגיעה מהמם את התוקף לרגע.
+- חלון התזמון ואורך ההלם נשארים פתוחים: שאלות 7.5–7.6 בקובץ `docs/concept/open-questions-v1.md`. כאן יש רק ניחוש ראשון לבדיקה.
+- לקשת, לקוסם ולמתנקש אין הגנה. במקומה יש להם בריחה.
+
+**שני מצבים שהקומבואים השיתופיים משתמשים בהם:**
+- **מעורער:** אויב שספג את המכה השלישית של לוחם החרב, לזמן קצר.
+- **קפוא:** אויב מעורער שפוגע בו ה"קור" של הקוסם. אויב שלא מעורער רק מואט.
 
 ### 1.1 לוחם חרב
 
 | מהלך | מה הוא עושה |
 |---|---|
-| קומבו בסיסי | 3 מכות: חתך, חתך, דקירה. המכה השלישית הודפת את האויב |
+| קומבו בסיסי | 3 מכות: חתך, חתך, דקירה. המכה השלישית הודפת את האויב ומשאירה אותו **מעורער** |
 | מכה טעונה | סיבוב חרב שפוגע בכל מי שמסביב. אי אפשר לזוז בזמן הטעינה |
 | מיוחד | זינוק קדימה עם מכה, שעובר דרך אויב אחד |
 | הגנה | חסימה בחרב שמורידה חלק מהנזק. בתזמון מדויק התוקף מוהם |
 
-**קומבו שיתופי (לוחם חרב פותח, קוסם סוגר):** המכה השלישית של החרב מערערת את האויב. אם הקוסם מקפיא אותו בזמן הזה, האויב קופא לגמרי, והמכה הבאה של כל אחד מנפצת אותו לנזק גדול.
+**קומבו שיתופי (לוחם חרב פותח, קוסם סוגר):** אם הקוסם מטיל "קור" על אויב מעורער, האויב **קופא** לגמרי. המכה הבאה של כל שחקן אחר מנפצת אותו לנזק גדול.
 
-**לבחירת אורל:** א. המיוחד הוא זינוק קדימה / ב. המיוחד הוא מכה שמעיפה את האויב לאוויר.
+**לבחירת אורל:** א. המיוחד הוא זינוק קדימה / ב. המיוחד הוא מכה שמעיפה את האויב לאוויר. שתי האפשרויות לא משנות את שרשרת הקומבו.
 
 ### 1.2 קשת
 
 | מהלך | מה הוא עושה |
 |---|---|
 | קומבו בסיסי | יריות מהירות. כל יריה שלישית מהירה יותר |
-| מכה טעונה | חץ חזק שעובר דרך כמה אויבים בשורה |
+| מכה טעונה | חץ חזק שעובר דרך כמה אויבים בשורה, ו**מסמן** אותם |
 | מיוחד | רשת שמשתקת אויב אחד לרגע (הוא לא זז, אבל עדיין יכול להכות) |
 | בריחה | קפיצה לאחור |
 
-**קומבו שיתופי (קשת פותח, מתנקש סוגר):** חץ טעון "מסמן" את האויב. המתנקש יכול לקפוץ ישר לגב של אויב מסומן ולהכות מאחור.
-
-**לבחירת אורל:** א. מכוונים עם העכבר / ב. החץ נועל לבד על האויב הקרוב (קל יותר, פחות מיומנות).
+**קומבו שיתופי (קשת פותח, מתנקש סוגר):** כשהמתנקש משתמש ב**בריחה (הזינוק)** לעבר אויב מסומן, הוא נוחת מאחורי הגב שלו. ככה המכה הטעונה שלו (דקירה מאחור) פוגעת בנזק המלא.
 
 ### 1.3 לוחם כבד (טנק)
 
@@ -60,20 +66,16 @@
 
 **קומבו שיתופי (לוחם כבד פותח, לוחם חרב סוגר):** בזמן שהלוחם הכבד מחזיק אויב באוויר, המכה הטעונה של לוחם החרב פוגעת בו בנזק כפול.
 
-**לבחירת אורל:** א. המיוחד הוא תפיסה וזריקה / ב. המיוחד הוא צעקה שמושכת את כל האויבים אליו (שומרת על החברים, פחות טובה כשמשחקים לבד).
-
 ### 1.4 קוסם
 
 | מהלך | מה הוא עושה |
 |---|---|
 | קומבו בסיסי | 2 כדורי קסם מהירים |
 | מכה טעונה | קיר אש על הקרקע, שפוגע במי שעובר דרכו |
-| מיוחד | קור: מאט אויבים באזור קטן |
+| מיוחד | **קור:** מאט אויבים באזור קטן. אויב מעורער **קופא** |
 | בריחה | העלמות והופעה קצרה כמה צעדים משם |
 
 **קומבו שיתופי (קוסם פותח, קשת סוגר):** חץ שעובר דרך קיר האש נדלק ופוגע חזק יותר, וגם שורף.
-
-**לבחירת אורל:** א. המיוחד הוא קור / ב. המיוחד הוא ריפוי קטן לחברים, שמחזק משחק בקבוצה וחלש יותר כשמשחקים לבד.
 
 ### 1.5 מתנקש
 
@@ -84,13 +86,11 @@
 | קומבו בסיסי | 4 דקירות מהירות |
 | מכה טעונה | דקירה מאחור. נזק עצום רק כשפוגעים מאחור, ורגיל מקדימה |
 | מיוחד | ענן עשן: נעלם לרגע, והאויבים מאבדים אותו |
-| בריחה | זינוק קצר וזמין לעתים קרובות |
+| בריחה | זינוק קצר וזמין לעתים קרובות. לעבר אויב מסומן הוא נוחת מאחוריו |
 
 **חולשה:** הכי מעט חיים מכל הדמויות. יצור שתופס את המתנקש גורם לו נזק גדול מאוד.
 
 **קומבו שיתופי (מתנקש פותח, לוחם כבד סוגר):** דקירה מאחור משאירה "נקודת תורפה". מכה הקרקע של הלוחם הכבד על אויב כזה שוברת לו את ההגנה לכמה שניות.
-
-**לבחירת אורל:** א. המיוחד הוא ענן עשן / ב. המיוחד הוא קפיצה לגב של האויב.
 
 ### 1.6 שרשרת הקומבו השיתופי
 
@@ -98,22 +98,66 @@
 
 חרב ← קוסם ← קשת ← מתנקש ← כבד ← חרב
 
-**איך המשחק יודע שזה "ביחד"?** הדמות השנייה צריכה לפגוע בזמן קצר אחרי הראשונה. החלון הזה הוא ניחוש ראשון בטבלה, ו-QUINN יבדוק אותו.
+כדי שהשרשרת תעבוד, המהלכים של הקשת, הקוסם, הכבד והמתנקש שמופיעים בטבלאות קבועים, ואין להם אפשרות ב'.
+
+**איך המשחק יודע שזה "ביחד"?** שחקן אחר צריך לסגור את הקומבו תוך זמן קצר אחרי שהראשון פתח אותו. החלון הזה הוא ניחוש ראשון בטבלה, ו-QUINN יבדוק אותו.
 
 ### 1.7 מספרים ראשונים (ניחוש ראשון, לא איזון)
+
+BOB לא ממציא מספרים: כל מספר שחסר כאן חוזר ל-DANA.
+
+**דמויות**
 
 | | לוחם חרב | קשת | לוחם כבד | קוסם | מתנקש |
 |---|---|---|---|---|---|
 | חיים | 120 | 90 | 200 | 80 | 70 |
 | מהירות הליכה (ביחס לרגיל) | 1.0 | 1.05 | 0.85 | 1.0 | 1.15 |
 | נזק במכה בסיסית | 10 / 10 / 16 | 8 | 18 / 24 | 12 | 6 ×4 |
-| נזק במכה טעונה | 30 | 35 | 40 | 25 + 8 לשנייה | 60 מאחור, 15 מקדימה |
+| נזק במכה טעונה | 30 | 35 | 40 | 25 + 8 לשנייה, 3 שניות | 60 מאחור, 15 מקדימה |
 | זמן טעינה (שניות) | 0.8 | 1.0 | 1.2 | 1.0 | 0.6 |
 | המתנה למיוחד (שניות) | 8 | 10 | 10 | 10 | 12 |
 | המתנה לבריחה (שניות) | – | 4 | – | 6 | 3 |
 | הורדת נזק בהגנה | 50% | – | 100% מקדימה | – | – |
 
-**לכולם (ניחוש ראשון):** חלון קומבו שיתופי 1.5 שניות. חלון הגנה בתזמון 0.3 שניות (רחב, כדי לסלוח על עיכוב רשת). הלם מהגנה בתזמון 1 שנייה. התאוששות אחרי מכה טעונה 0.5 שניות.
+**מהלכים ומצבים**
+
+| ערך | ניחוש ראשון |
+|---|---|
+| מעורער (אחרי מכה שלישית של חרב) | 1 שנייה |
+| קור: האטה | 40% למשך 3 שניות |
+| קפוא | 2 שניות. ניפוץ: 50 נזק |
+| רשת הקשת | שיתוק 1.5 שניות |
+| סימון חץ | 5 שניות |
+| תפיסת הלוחם הכבד | עד 2 שניות באוויר |
+| ענן עשן | 2 שניות |
+| חלון קומבו שיתופי | 1.5 שניות |
+| חלון הגנה בתזמון (חרב, כבד) | 0.3 שניות (רחב, כדי לסלוח על עיכוב רשת) |
+| הלם מהגנה בתזמון | 1 שנייה |
+| התאוששות אחרי מכה טעונה | 0.5 שניות |
+
+**בונוסים של הקומבואים השיתופיים**
+
+| קומבו | בונוס |
+|---|---|
+| חרב ← קוסם | הקפאה, וניפוץ של 50 נזק |
+| כבד ← חרב | המכה הטעונה של החרב ×2 |
+| קוסם ← קשת | חץ בוער: נזק ×1.5, ועוד 5 לשנייה למשך 3 שניות |
+| קשת ← מתנקש | נחיתה מאחור, ולכן נזק מלא בדקירה מאחור (60) |
+| מתנקש ← כבד | שבירת הגנה ל-4 שניות: האויב מקבל נזק ×1.25 ולא חוסם |
+
+**יצורים (ניחוש ראשון, לשחקן אחד)**
+
+| יצור | חיים | נזק |
+|---|---|---|
+| קוצן | 30 | 5 למכה |
+| חזיר-סלע | 120. השריון חוסם 80% עד שמכה טעונה שוברת אותו | 20 בהסתערות |
+| יורק | 50 | 10 ליריה |
+| זרוע-גפן | 80 | 8 לשנייה כשהוא מחזיק, עד 3 שניות. על המתנקש ×2 |
+| בוס | 1500 | 25 למכה כבדה, 15 לתפיסה (שלב שני) |
+
+**כמה שחקנים:** על כל שחקן נוסף, החיים של היצורים והבוס עולים ב-60%.
+
+**נפילה וקימה:** שחקן שנפל יכול לקום אם חבר עומד לידו (עד 6 יחידות מרחק) 3 שניות. אחרי 20 שניות בלי עזרה הוא יוצא מהניסיון.
 
 ---
 
@@ -147,11 +191,11 @@
 | 3. ההריסות | ערבוב של כל היצורים, וגם יצור שתופס | עבודה ביחד, והעונש על טעות |
 | 4. זירת הבוס | הבוס | כל מה שלמדו |
 
-אחרי כל אזור יש נקודת שמירה (ראו את כלל הניסיון החוזר בהמשך).
+אם תבחרו בשאלה 2 ב"נקודת שמירה", היא תהיה בסוף כל אזור.
 
-### 3.2 יצורים (הצעה, לא הנחה)
+### 3.2 יצורים (הצעה)
 
-השמות זמניים. **האם יצור הוא אויב, ניטרלי או חבר?** זו שאלה לאורל (שאלה 1 בסעיף 5).
+השמות זמניים. בגרסה הראשונה כל היצורים הם אויבים. יצורים ניטרליים וחיות שהופכות לחברים יבואו אחר כך, יחד עם חיות המחמד.
 
 | יצור | איך הוא נלחם | מה הוא מלמד |
 |---|---|---|
@@ -161,13 +205,11 @@
 | זרוע-גפן (Vinegrabber) | מסתתר, תופס שחקן ומחזיק אותו. חבר יכול לשחרר | עבודה ביחד, עונש על טעות |
 | **בוס: שומר החורש העתיק** | ענק של אבן ועץ. שני שלבים: מכות כבדות שרואים מראש, ואחר כך גם תפיסה וקוצנים שהוא מזמן | הכול |
 
-**יצורים ניטרליים (רעיון, אם תרצו):** חיות קטנות ביער, רק בשביל האווירה.
-
 ### 3.3 ניצחון, הפסד וניסיון חוזר
 
 - **ניצחון:** מביסים את הבוס. נפתחת תיבת פרס ושער חזרה. בגרסה הראשונה הפרס רק מראה "ניצחת", בלי ציוד אמיתי.
-- **הפסד:** כל השחקנים בשלב נפלו. בקבוצה, שחקן שנפל יכול לקום אם חבר עומד לידו כמה שניות.
-- **ניסיון חוזר:** שאלה לאורל (שאלה 2 בסעיף 5).
+- **הפסד:** כל השחקנים בשלב נפלו. בקבוצה, שחקן שנפל יכול לקום אם חבר עומד לידו (המספרים בסעיף 1.7).
+- **ניסיון חוזר:** שאלה 2 בסעיף 5.
 
 ---
 
@@ -182,51 +224,89 @@
 - קודם צורות פשוטות במקום אומנות, ואחר כך מחליפים לאומנות low-poly.
 - מולטיפלייר מהיום הראשון, על בסיס מה ש-BOB כבר בנה (הודעות רשת עם בדיקות, ונתוני שחקן).
 
-**מחכה לאחר כך:** זרוע-גפן והשלב השני של הבוס, אזור ההריסות, הקטע הקולנועי של השער, סאונד, שליטה בטלפון, ציוד אמיתי ושדרוגים, חיות מחמד, שמירת התקדמות, זירות, ערים ושלבים נוספים.
+**מחכה לאחר כך:** זרוע-גפן והשלב השני של הבוס, אזור ההריסות, הקטע הקולנועי של השער, סאונד, שליטה בטלפון, יצורים ניטרליים וחיות מחמד, ציוד אמיתי ושדרוגים, שמירת התקדמות, זירות, ערים ושלבים נוספים.
 
 ---
 
 ## 5. שאלות לאורל ולניר (רק מה שעוצר את הבנייה)
 
-1. **היצורים בשלב 1:** א. כולם אויבים / ב. אויבים, ועוד כמה חיות ניטרליות לאווירה / ג. אחד מהם יכול להפוך לחבר (פותח את הדרך לחיות מחמד, ועוד עבודה).
-2. **ניסיון חוזר אחרי הפסד:** א. מתחילים את כל השלב מההתחלה (קשה, וכל ניסיון ארוך) / ב. חוזרים לתחילת האזור האחרון (נוח ומתאים ליעד של 2–3 ניסיונות) / ג. 3 "חיים" לכל השלב, ואחריהם מההתחלה.
-3. **כמה שחקנים בשלב 1:** א. 1–4, והקושי מתאים את עצמו / ב. 1–5 (מקום לכל המחלקות, יותר איזון) / ג. בדיוק כמו שבחרתם בשאלה 3.1 בשערים.
-4. **גוף הדמויות:** א. אווטאר Roblox רגיל עם הציוד שלנו (מהיר, פחות שליטה במראה) / ב. גוף low-poly משלנו לכל מחלקה (מתאים לרפרנס, יותר עבודה ל-ARI).
-5. **בחירת דמות:** א. בוחרים לפני כל כניסה לשלב (גמיש, טוב לבדיקות) / ב. בוחרים פעם אחת לכל שחקן (משמעותי יותר, ואחר כך צריך דרך להחליף).
-6. **כיוון יריות (קשת וקוסם):** א. מכוונים עם העכבר / ב. נועל לבד על האויב הקרוב.
+ליד כל שאלה כתוב איזה שלב בנייה היא עוצרת (הרשימה באנגלית בסוף).
 
-הבחירות הקטנות בתוך כל דמות ("לבחירת אורל" בסעיף 1) לא עוצרות את הבנייה. אפשר להחליט עליהן תוך כדי.
+1. **גוף הדמויות. זו השאלה הדחופה ביותר: היא עוצרת את ARI כבר עכשיו.** *(עוצרת: ARI שלב 3, הדמויות)*
+   א. אווטאר Roblox רגיל עם הציוד שלנו: מהיר, ופחות שליטה במראה.
+   ב. גוף low-poly משלנו לכל מחלקה: מתאים לרפרנס, ויותר עבודה ל-ARI.
+2. **ניסיון חוזר אחרי הפסד** *(עוצרת: BOB שלב 4, השלב)*
+   א. מתחילים את כל השלב מההתחלה: קשה, וכל ניסיון ארוך.
+   ב. חוזרים לתחילת האזור האחרון (נקודת שמירה): נוח, ומתאים ליעד של 2–3 ניסיונות.
+   ג. 3 "חיים" לכל השלב, ואחריהם מההתחלה.
+3. **כמה שחקנים בשלב 1** *(עוצרת: BOB שלבים 3–4, חיי היצורים והשלב)*
+   א. 1–4, והקושי מתאים את עצמו.
+   ב. 1–5: מקום לכל המחלקות, ויותר איזון.
+   השאלה הזו עוד לא נענתה בשערים (שאלה 3.1 ב-`gates-v1.md`, ושאלה 8.1 ב-`open-questions-v1.md`). התשובה כאן תסגור גם אותן לשלב 1.
+4. **בחירת דמות** *(עוצרת: BOB שלב 4, בחירת דמות)*
+   א. בוחרים לפני כל כניסה לשלב: גמיש, וטוב לבדיקות.
+   ב. בוחרים פעם אחת לכל שחקן: משמעותי יותר, ואחר כך צריך דרך להחליף.
+5. **כיוון יריות (קשת וקוסם)** *(עוצרת: BOB שלב 2, הדמויות)*
+   א. מכוונים עם העכבר.
+   ב. היריה ננעלת לבד על האויב הקרוב.
+6. **פגיעה בחברים** *(עוצרת: BOB שלב 1, ליבת הקרב)*
+   א. כבויה: מכות לא פוגעות בחברים לקבוצה. פשוט ובטוח.
+   ב. דלוקה: מאתגר יותר, ויש יותר תסכול ותקלות בקבוצה.
+
+הבחירה הקטנה של לוחם החרב (סעיף 1.1) לא עוצרת את הבנייה. אפשר להחליט עליה תוך כדי.
 
 ---
 
 ## בדיקה עצמית (DANA)
 
-1. **זה עונה על מה שאורל ביקש?** כן: כל 5 הדמויות עם עד 4 מהלכים ועם קומבו שיתופי, שליטה, שלב 1 עם יצורים כהצעה, ניצחון והפסד, גרסה הכי קטנה, ו-6 שאלות.
-2. **מה חסר?** עוד לא נכתבו: שליטה בטלפון, מה קורה כששחקן מתנתק באמצע שלב, והשאלה אם השלב רץ כאזור באותו שרת. זה כבר נקבע לבנייה הראשונה ב-`gates-v1.md`. הצבעים והפרופורציות לא הומצאו כאן: הם יבואו מהרפרנס של אורל, דרך ARI.
-3. **סיכונים:** המתנקש עלול להיות חזק מדי לבד או חלש מדי בקבוצה. קומבו שיתופי עם עיכוב רשת יכול להרגיש לא הוגן, ולכן החלון רחב. היעד של 2–3 ניסיונות דורש בדיקות של QUINN, לא ניחוש.
+1. **זה עונה על מה שאורל ביקש?** כן: כל 5 הדמויות עם עד 4 מהלכים ועם קומבו שיתופי, שליטה, שלב 1 עם יצורים כהצעה, ניצחון והפסד, גרסה הכי קטנה, ו-6 שאלות שעוצרות את הבנייה.
+2. **מה חסר?** עוד לא נכתבו: שליטה בטלפון, ומה קורה כששחקן מתנתק באמצע שלב. השלב רץ כאזור באותו שרת, כמו שנקבע לבנייה הראשונה ב-`gates-v1.md`. הצבעים והפרופורציות לא הומצאו כאן: הם יבואו מהרפרנס של אורל, דרך ARI.
+3. **סיכונים:** המתנקש עלול להיות חזק מדי לבד או חלש מדי בקבוצה. קומבו שיתופי עם עיכוב רשת יכול להרגיש לא הוגן, ולכן החלון רחב. היעד של 2–3 ניסיונות נבדק בשני כיוונים: QUINN מריץ סימולציות, ואורל וניר משחקים וסופרים ניסיונות.
 
 ---
 
 ## Build order (English, for BOB, ARI and QUINN; no dates)
 
-All numbers in §1.7 are first-pass placeholders and live in data modules under `src/shared/Config` (one table per system). Server-authoritative throughout: the client sends input intents only; the server resolves hits, damage, grabs, stuns and co-op combo windows. Build on the existing groundwork (`Remotes`, `Validate`, `RateLimiter`, `Net`, `PlayerData`).
+All numbers in §1.7 are first-pass placeholders and live in data modules under `src/shared/Config` (one table per system). **BOB must not invent any number; anything missing goes back to DANA.** Server-authoritative throughout: the client sends input intents only. Build on the existing groundwork (`Remotes`, `Validate`, `RateLimiter`, `Net`, `PlayerData`). Each step is blocked by the questions tagged in §5.
 
 **BOB (code)**
-1. **Combat core:** an input → server action pipeline. It covers an action state machine (idle / attacking / charging / recovery / stunned / grabbed / downed), hit detection, damage, combo chains, hold-to-charge, commitment and recovery windows, guard with damage reduction, timed guard with stun, dodge and escape, and a generic grab/grip. Network-lag tolerance on timed guard (window from config).
-2. **Roles:** 5 kits as data plus small per-role modules (basic combo, charged, special, guard or escape). Then the co-op combo system: starter tags a target state, and a finisher within the window gets a bonus. Ship 2 combos first (sword → mage freeze, heavy → sword lift), then the other 3.
-3. **Creature AI:** a shared enemy brain (aggro, telegraph → attack → recovery, leash). Types in order: Thornling (swarm melee), Stoneback (armored charger, armor breaks on charged hits), Spitter (stationary ranged); then Vinegrabber (grab, freed by an ally) and the boss (phase 1, then phase 2).
-4. **Stage:** zones as areas in the same server (per `gates-v1.md`), spawn triggers per zone, checkpoints, the downed/revive rule, win and fail state, the retry rule (pending Orel's Q2), class select (pending Q5), and a plain gate entry (no cinematic).
+1. **Combat core** *(blocked by Q6: friendly fire)*. An input → server action pipeline. It covers an action state machine (idle / attacking / charging / recovery / stunned / grabbed / downed), damage, combo chains, hold-to-charge, commitment and recovery windows, guard with damage reduction and timed guard with stun (sword and heavy only), escapes, and a generic grab/grip. Server-authority rules:
+   a. server-only hit detection;
+   b. aim is a finite unit vector, cast from the server character; lock-on target must exist, be in range and visible;
+   c. charge: start/release only, server-timed;
+   d. timed guard measured on server time, rewind capped to measured ping;
+   e. dash/blink/leap and backstab use server-applied movement with a distance/speed sanity check;
+   f. creatures SetNetworkOwner(nil);
+   g. grabs held by the server;
+   h. co-op tag and window on server time, finisher by a different player;
+   i. revive range and time checked on the server;
+   j. friendly fire on/off is a config flag, default per Orel's answer to Q6;
+   k. every action remote gets a RateLimiter entry in NetworkConfig.
+2. **Roles** *(blocked by Q5: aim style)*. 5 kits as data plus small per-role modules (basic combo, charged, special, guard or escape). The states "staggered", "frozen", "marked", "weak point" and "lifted" are server-side target states. Then the co-op combo system per rule (h): a starter tags a target state, and a finisher from a different player within the window gets the bonus. Ship 2 combos first (sword → mage freeze, heavy → sword lift), then the other 3. Rules (a)–(e), (g), (h) and (k) apply to every move.
+3. **Creature AI** *(blocked by Q3: party size scaling)*. A shared enemy brain (aggro, telegraph → attack → recovery, leash), server-owned per rule (f). Types in order: Thornling (swarm melee), Stoneback (armored charger, armor breaks on charged hits), Spitter (stationary ranged); then Vinegrabber (grab, freed by an ally) and the boss (phase 1, then phase 2).
+4. **Stage** *(blocked by Q2: retry rule; Q3: party size; Q4: class select)*. Zones as areas in the same server (per `gates-v1.md`), spawn triggers per zone, checkpoints if Q2 = B, the downed/revive rule per (i), win and fail state, the retry rule, class select, and a plain gate entry (no cinematic).
 
 **ARI (art, faceted low-poly per Orel's reference only; no invented palette or proportions beyond it)**
 1. A stage kit: trees, rocks, ground pieces, ravine walls, the boss-arena floor, the stage gate placed per `gates-v1.md`.
 2. Creatures: Thornling, Stoneback, Spitter, then Vinegrabber and the boss.
-3. Characters: 5 class silhouettes, either as Roblox-avatar gear sets or our own bodies (pending Orel's Q4).
-4. Simple readable VFX for charge, timed-guard stun, co-op combo trigger and telegraphs.
+3. Characters *(blocked by Q1: Roblox avatar vs own bodies; the earliest blocker)*: 5 class silhouettes.
+4. Simple readable VFX for charge, timed-guard stun, the co-op combo trigger and telegraphs.
 Greybox placeholders are acceptable until each piece lands.
 
 **QUINN (tests)**
-1. Combat core: hits, charge, recovery, guard, timed-guard window under simulated latency, grab and release, server rejection of bad input.
-2. Each role kit: all 4 moves, plus each co-op combo with 2 players in Studio.
+1. Combat core: hits, charge, recovery, guard, the timed-guard window under simulated latency, grab and release, server rejection of bad input and rate limits.
+2. Each role kit: all 4 moves, plus each co-op combo with 2 players in Studio (and a check that a solo player cannot trigger a co-op bonus).
 3. Creatures: each AI behaviour and the boss phases.
 4. Stage: zone flow, checkpoints, revive, win and fail, retry, 1-player and multi-player runs.
-5. Balance: solo playtests per class, measuring attempts-to-clear against the 2–3 target, and reporting which numbers in §1.7 to change.
+5. Balance: QUINN: TTK/DPS simulations; Orel and Nir: attempts to clear.
+
+### Testability (BOB builds these in from step 1)
+
+- **Studio-only debug switch** (off outside Studio): spawn creature, set HP, god mode, teleport to zone, force stun.
+- **Attributes:** each character and creature exposes `ActionState` and its cooldowns as attributes.
+- **Debug hit log:** one line per hit (attacker, target, move, damage, state changes), on in Studio only.
+- **Acceptance, one pass/fail line per step:**
+  - Step 1: in a 2-player Studio test, every move resolves on the server only; forged remotes, out-of-range hits and spam are rejected; timed guard works under 150 ms simulated ping.
+  - Step 2: each of the 5 kits performs all 4 moves to the §1.7 numbers; both shipped co-op combos trigger only with 2 different players inside the window.
+  - Step 3: each creature runs telegraph → attack → recovery, leashes back, and stays server-owned; boss phase 1 completes.
+  - Step 4: a solo run and a 2-player run can each enter through the gate, clear 3 zones, beat the boss, fail, and retry per the chosen rule.
