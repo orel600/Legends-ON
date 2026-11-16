@@ -503,6 +503,7 @@ local WaveConfig = {
 		SwarmRingRadius = 3, -- swarm biters spread around the target at this radius
 		FlyerDiveTriggerRange = 12, -- tuning-v1: horizontal distance that starts a dive
 		MaxHoverHeight = 12, -- DANA: flyers never hover higher above the surface (tank hook range)
+		FlyerRingRadius = 6, -- BOB: flyers hover around the target on a ring this wide, not all on one point
 		JumpHeight = 7.2, -- tuning-v1 (Roblox default): what creatures can jump up. Greybox check: platforms are 4-8 up and all have stairs, so creatures can reach every one
 	},
 }

@@ -184,6 +184,7 @@ local CombatConfig = {
 	GrabImmunitySeconds = 3, -- doc (tank-kit-v1): a released target cannot be grabbed again this soon
 	CannotBeGrabbedAttribute = "CannotBeGrabbed", -- true on bosses / big creatures: no grab, lift or pull
 	CannotBeKnockedDownAttribute = "CannotBeKnockedDown", -- true: knockdown effects do nothing
+	KnockdownImmunitySeconds = 2, -- tuning-v1.1: a player who gets up can't be knocked down again this soon
 	CannotBeLiftedAttribute = "CannotBeLifted", -- true: launchers do nothing (bosses)
 	-- Statuses (timed flags on a model): attribute "<Status>Until" = server time it ends.
 	-- A model with the attribute "CannotBe<Status>" (e.g. CannotBeStaggered) never gets it.

@@ -546,8 +546,13 @@ local function think(creature: Creature)
 		else
 			-- Hover over the walkable surface under the target's X/Z (never relative to how high the
 			-- target itself is), capped at MaxHoverHeight: always inside the tank hook range.
-			local surface = ArenaService.surfaceY(creature.room, targetRoot.Position)
-			creature.flyGoal = Vector3.new(targetRoot.Position.X, surface + hoverHeight(def), targetRoot.Position.Z)
+			-- Each flyer keeps its own spot on a ring around the target (QUINN: they all stacked on
+			-- one point above the player).
+			local ring = Vector3.new(math.cos(creature.swarmAngle), 0, math.sin(creature.swarmAngle))
+				* Ai.FlyerRingRadius
+			local spot = Vector3.new(targetRoot.Position.X, 0, targetRoot.Position.Z) + ring
+			local surface = ArenaService.surfaceY(creature.room, spot)
+			creature.flyGoal = Vector3.new(spot.X, surface + hoverHeight(def), spot.Z)
 		end
 	else
 		if distance <= def.AttackRange then
