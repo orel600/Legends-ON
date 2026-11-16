@@ -70,8 +70,12 @@ function KitService.applyCharacter(player: Player, character: Model, humanoid: H
 	humanoid.WalkSpeed = KitService.walkSpeed(character)
 	KitService.refillAmmo(player)
 	if kit then
-		ModelSwap.applyCharacter(character, kit.Name) -- real model if the place has one (weapons attach to it)
-		KitVisuals.attach(character, kit.Name)
+		-- Real model if the place has one (weapons attach to it). A model that already carries its own
+		-- weapons (attribute HasOwnWeapons = true, e.g. the imported tank) gets no placeholder weapons.
+		local visual = ModelSwap.applyCharacter(character, kit.Name)
+		if not (visual and visual:GetAttribute("HasOwnWeapons") == true) then
+			KitVisuals.attach(character, kit.Name)
+		end
 	end
 end
 

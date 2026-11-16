@@ -4,6 +4,7 @@
 --   ServerStorage.Models.Creatures.<W1..W10, W5Half>  -> replaces a creature's placeholder box
 --   ServerStorage.Models.Characters.<name>             -> replaces a player's avatar look (static, no skinning)
 -- Models face -Z (front) like every Roblox model. Studio: "/dbg models on|off" compares both.
+-- A character model with the attribute HasOwnWeapons = true keeps its own weapons: no placeholder weapons.
 
 local ModelSwapConfig = {
 	RootFolder = "Models", -- ServerStorage.<RootFolder>
