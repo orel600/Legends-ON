@@ -77,6 +77,8 @@ class Kit:
                     j = (y * SIZE + x) * 4; px[j:j + 4] = (*srgb, 1.0)
             centre[i] = ((gx + 0.5) / grid, (gy + 0.5) / grid)
         img.pixels = px
+        for old in [l.name for l in me.uv_layers]:          # e.g. a Tripo UVMap: the palette must be the only UV set
+            me.uv_layers.remove(me.uv_layers[old])
         uv = me.uv_layers.new(name='PaletteUV')
         for p in me.polygons:
             u, v = centre[p.material_index]
@@ -101,7 +103,8 @@ def export_fbx(objs, path, img):
     for ipf in img.packed_files:                 # the packed copy keeps its source path: make it a bare name
         ipf.filepath = img.filepath
     win = bpy.context.window_manager.windows[0]
-    for x in bpy.context.view_layer.objects:
+    bpy.context.view_layer.update()
+    for x in bpy.context.scene.objects:
         x.select_set(False)
     for o in objs:
         o.select_set(True)

@@ -13,7 +13,7 @@ ST = 0.28
 MAX_TRIS = 7000
 
 
-def run(root, name, wave, body_size, yaw_deg=0.0, origin='feet'):
+def run(root, name, wave, body_size, yaw_deg=0.0, origin='feet', fit='xyz', export=True):
     src = os.path.join(root, 'art', 'creatures', 'src', name, 'model.glb')
     out_fbx = os.path.join(root, 'assets', 'creatures', f'{wave.lower()}_{name.split("_", 1)[1]}.fbx')
     bpy.ops.wm.read_homefile(use_empty=True)
@@ -45,7 +45,8 @@ def run(root, name, wave, body_size, yaw_deg=0.0, origin='feet'):
     hi = Vector((max(v.x for v in vs), max(v.y for v in vs), max(v.z for v in vs)))
     size = hi - lo
     bw, bh, bl = body_size
-    s = min(bw * ST / size.x, bl * ST / size.y, bh * ST / size.z)
+    s = min(bw * ST / size.x, bl * ST / size.y, bh * ST / size.z) if fit == 'xyz' else \
+        min(bw * ST / size.x, bl * ST / size.y)      # 'xy': flyers, BodySize height is only the hitbox thickness
     c = (lo + hi) / 2
     oz = lo.z if origin == 'feet' else c.z
     ob.data.transform(Matrix.Scale(s, 4) @ Matrix.Translation((-c.x, -c.y, -oz)))
@@ -73,6 +74,8 @@ def run(root, name, wave, body_size, yaw_deg=0.0, origin='feet'):
                         n.image = ni
         new_imgs.append(ni)
     imgs = new_imgs
+    if not export:
+        return {'fbx': os.path.basename(out_fbx), 'object': ob.name, 'path': out_fbx}
     win = bpy.context.window_manager.windows[0]
     for x in bpy.context.view_layer.objects:
         x.select_set(False)
