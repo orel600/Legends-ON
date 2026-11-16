@@ -12,6 +12,7 @@
 
 local CollectionService = game:GetService("CollectionService")
 local PathfindingService = game:GetService("PathfindingService")
+local PhysicsService = game:GetService("PhysicsService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -58,6 +59,8 @@ export type Creature = {
 	pathState: PathState?,
 	swarmAngle: number,
 	flyGoal: Vector3?,
+	wasDiving: boolean, -- flyers: was in the dive windup last frame
+	lowUntil: number, -- flyers: stays low (no movement) until this os.clock() after a dive
 	armorBroken: boolean,
 	dotCarry: number,
 	alive: boolean,
@@ -75,6 +78,11 @@ local creatures: { [Model]: Creature } = {} -- every creature model still in the
 local diedCallbacks: { DiedCallback } = {}
 local folder: Folder? = nil
 local frozen = false
+
+-- A flyer's hover height above the surface, never above Ai.MaxHoverHeight (inside the tank hook range).
+local function hoverHeight(def: CreatureType): number
+	return math.min(def.HoverHeight or 0, Ai.MaxHoverHeight)
+end
 
 local function walkSpeed(scale: number): number
 	return StarterPlayer.CharacterWalkSpeed * scale
@@ -113,6 +121,8 @@ local function build(typeId: string, def: CreatureType, position: Vector3, flyer
 	weld.Part1 = head
 	weld.Parent = head
 	model.PrimaryPart = root
+	root.CollisionGroup = CombatConfig.CollisionGroups.Creatures
+	head.CollisionGroup = CombatConfig.CollisionGroups.Creatures
 
 	local humanoid: Humanoid? = nil
 	if not flyer then
@@ -156,7 +166,7 @@ function CreatureService.spawn(
 		return nil
 	end
 	local flyer = def.Role == "Flyer"
-	local position = if flyer then groundPosition + Vector3.yAxis * (def.HoverHeight or 0) else groundPosition
+	local position = if flyer then groundPosition + Vector3.yAxis * hoverHeight(def) else groundPosition
 	local model, root, humanoid = build(typeId, def, position, flyer)
 	model:SetAttribute("Wave", wave)
 	model:SetAttribute("RunId", runId)
@@ -185,6 +195,8 @@ function CreatureService.spawn(
 		flyGoal = nil,
 		armorBroken = false,
 		dotCarry = 0,
+		wasDiving = false,
+		lowUntil = 0,
 		alive = true,
 	}
 	creatures[model] = creature
@@ -526,9 +538,10 @@ local function think(creature: Creature)
 		if ready and flat <= Ai.FlyerDiveTriggerRange then
 			attack(creature, target, targetRoot)
 		else
-			local ground = MovementService.groundY(targetRoot.Position) or (targetRoot.Position.Y - 3)
-			creature.flyGoal =
-				Vector3.new(targetRoot.Position.X, ground + (def.HoverHeight or 0), targetRoot.Position.Z)
+			-- Hover over the walkable surface under the target's X/Z (never relative to how high the
+			-- target itself is), capped at MaxHoverHeight: always inside the tank hook range.
+			local surface = ArenaService.surfaceY(creature.room, targetRoot.Position)
+			creature.flyGoal = Vector3.new(targetRoot.Position.X, surface + hoverHeight(def), targetRoot.Position.Z)
 		end
 	else
 		if distance <= def.AttackRange then
@@ -559,6 +572,14 @@ local function flyStep(dt: number)
 		end
 		local goal = creature.flyGoal
 		local diving = ActionState.get(creature.model) == "Windup"
+		-- The dive just ended: stay low where it landed for PostDiveLowSeconds (melee can reach it).
+		if creature.wasDiving and not diving then
+			creature.lowUntil = os.clock() + (creature.def.PostDiveLowSeconds or 0)
+		end
+		creature.wasDiving = diving
+		if not diving and os.clock() < creature.lowUntil then
+			continue
+		end
 		local target = creature.target
 		if diving and target then
 			local targetRoot = getRoot(target)
@@ -687,6 +708,14 @@ local function onDied(combatant: Combatant)
 end
 
 function CreatureService.start()
+	local groups = CombatConfig.CollisionGroups
+	for _, name in { groups.Players, groups.Creatures } do
+		if not PhysicsService:IsCollisionGroupRegistered(name) then
+			PhysicsService:RegisterCollisionGroup(name)
+		end
+	end
+	PhysicsService:CollisionGroupSetCollidable(groups.Players, groups.Creatures, false)
+
 	local newFolder = Instance.new("Folder")
 	newFolder.Name = "Creatures"
 	newFolder.Parent = workspace

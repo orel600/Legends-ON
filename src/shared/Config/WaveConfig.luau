@@ -34,6 +34,7 @@ export type CreatureType = {
 	ChargeTriggerRange: number?,
 	HoverHeight: number?,
 	DiveCooldown: number?,
+	PostDiveLowSeconds: number?, -- Flyer: stays low (in melee reach) this long after a dive, then rises
 	SplitInto: { Type: string, Count: number }?,
 	ArmorPercent: number?,
 	ArmorBreaksOnCharged: boolean?,
@@ -140,8 +141,9 @@ local WaveConfig = {
 			LeashRange = LEASH,
 			AttackRange = 4, -- BOB PLACEHOLDER (dive impact radius)
 			AttackWindup = 0.6, -- BOB PLACEHOLDER (dive time)
-			HoverHeight = 10, -- BOB PLACEHOLDER
+			HoverHeight = 10, -- DANA: must stay <= 12 above the surface (inside the tank hook range)
 			DiveCooldown = 3, -- BOB PLACEHOLDER
+			PostDiveLowSeconds = 1.5, -- DANA: melee-only parties can hit it after each dive
 			CanBeGrabbed = true,
 			CanBeStaggered = true,
 			BodySize = Vector3.new(2.6, 1, 2),
@@ -486,6 +488,7 @@ local WaveConfig = {
 		WaypointReachStuds = 3,
 		SwarmRingRadius = 3, -- swarm biters spread around the target at this radius
 		FlyerDiveTriggerRange = 12, -- BOB PLACEHOLDER: horizontal distance that starts a dive
+		MaxHoverHeight = 12, -- DANA: flyers never hover higher above the surface (tank hook range)
 		JumpHeight = 7.2, -- BOB PLACEHOLDER (Roblox default): what creatures can jump up
 	},
 }
