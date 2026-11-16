@@ -1,7 +1,8 @@
 # Hand-built faceted low-poly weapons for the archer, mage and assassin (concepts REF-*-CONCEPT, detail drawings).
 # Built in STUDS (Kit.finish(None, pivot) converts to metres, 1 stud = 0.28 m). Weapon axis = +Z, pivot = grip centre;
 # front of the weapon (bow belly, blade edge) toward -Y. One palette texture per weapon (Roblox keeps colour).
-# Sizes for a 5.5-stud character: bow 4.4 tall, quiver 2.0 (with 3 arrows), staff 5.6, each hooked blade 1.9.
+# Sizes for a 5.5-stud character: bow 4.9 tall, quiver 2.05 (with 3 arrows), staff 5.62, each hooked blade 2.4,
+# arrow 2.6 (projectile: points forward along -Y = Roblox -Z, pivot at its centre).
 import math
 
 WOOD = (0.16, 0.06, 0.03); GREEN = (0.08, 0.16, 0.06); BRONZE = (0.48, 0.25, 0.08); GRIP = (0.03, 0.02, 0.018)
@@ -95,7 +96,17 @@ def arrow(Kit):
     return k, (0, 0, 0)
 
 
+def mirrored_blade(Kit):
+    """left blade = the right blade mirrored in X (exact mirror: same geometry, flipped winding)"""
+    import bmesh
+    from mathutils import Matrix
+    k, pivot = hook_blade(Kit, 'AssassinBladeL', 1)
+    bmesh.ops.transform(k.bm, matrix=Matrix.Diagonal((-1, 1, 1, 1)), verts=k.bm.verts)
+    bmesh.ops.reverse_faces(k.bm, faces=k.bm.faces)
+    return k, pivot
+
+
 BUILDS = {'archer': [('char_archer_bow', bow), ('char_archer_quiver', quiver), ('char_archer_arrow', arrow)],
           'mage': [('char_mage_staff', staff)],
           'assassin': [('char_assassin_blade_r', lambda K: hook_blade(K, 'AssassinBladeR', 1)),
-                       ('char_assassin_blade_l', lambda K: hook_blade(K, 'AssassinBladeL', -1))]}
+                       ('char_assassin_blade_l', lambda K: mirrored_blade(K))]}
