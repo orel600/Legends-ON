@@ -8,6 +8,11 @@ local Remotes = require(Services.Remotes)
 local RateLimiter = require(Services.RateLimiter)
 local PlayerService = require(Services.PlayerService)
 local PlayerData = require(Services.PlayerData)
+local HealthService = require(Services.HealthService)
+local CharacterService = require(Services.CharacterService)
+local AttackService = require(Services.AttackService)
+local NpcService = require(Services.NpcService)
+local CombatDebug = require(Services.CombatDebug)
 
 Remotes.init()
 
@@ -33,7 +38,16 @@ PlayerData.onLoaded(function(player: Player)
 	print(`{player.Name} data loaded ({mode})`)
 end)
 
--- PlayerData hooks into PlayerService, so it starts first.
+-- Combat: every damage (any source) is announced to clients for hit feedback.
+HealthService.onDamaged(function(target: HealthService.Combatant, amount: number)
+	Remotes.fireAll("CombatEvent", "Hit", { target = target.model, amount = amount, health = target.health })
+end)
+AttackService.start()
+CharacterService.start()
+NpcService.start()
+CombatDebug.start()
+
+-- PlayerData and CharacterService hook into PlayerService, so they start first.
 PlayerData.start()
 PlayerService.start()
 

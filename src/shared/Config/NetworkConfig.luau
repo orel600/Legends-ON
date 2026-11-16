@@ -12,12 +12,17 @@ export type RemoteSpec = {
 }
 
 local NetworkConfig = {
-	FolderName = "Remotes", -- folder the server creates in ReplicatedStorage
+	-- Folder the server creates in ReplicatedStorage. Unique name so it never collides with other content.
+	FolderName = "CoreRemotes",
 	ClientWaitSeconds = 10, -- how long the client waits for a remote before warning
 
 	Remotes = {
 		-- Smoke test: the client asks, the server answers with its clock. Safe to keep for QA.
 		Ping = { Kind = "Function", MaxRequests = 2, WindowSeconds = 1 } :: RemoteSpec,
+		-- Client -> server: "I want to use action X, aiming this way". Cooldowns do the real gating.
+		AttackRequest = { Kind = "Event", MaxRequests = 10, WindowSeconds = 1 } :: RemoteSpec,
+		-- Server -> clients only (no server handler): attack starts and hits, for feedback.
+		CombatEvent = { Kind = "Event", MaxRequests = 0, WindowSeconds = 1 } :: RemoteSpec,
 	} :: { [string]: RemoteSpec },
 }
 

@@ -1,0 +1,45 @@
+--!strict
+-- Turns every player character into a combatant, and keeps Roblox's own death in sync.
+-- Respawn uses Roblox's character respawn; HealthService.onSpawned fires for each new character.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
+local HealthService = require(script.Parent.HealthService)
+local PlayerService = require(script.Parent.PlayerService)
+
+local CharacterService = {}
+
+local function onCharacter(player: Player, character: Model)
+	local found = character:WaitForChild("Humanoid", CombatConfig.CharacterLoadSeconds)
+	if not found or not found:IsA("Humanoid") then
+		warn(`CharacterService: no Humanoid for {player.Name}; not a combatant`)
+		return
+	end
+	if player.Character ~= character or character.Parent == nil then
+		return -- replaced or removed while we waited
+	end
+	local humanoid = found :: Humanoid
+	-- Our own bars replace Roblox's overhead health display.
+	humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+	HealthService.register(character, CombatConfig.PlayerMaxHealth, player)
+	humanoid.Died:Connect(function()
+		HealthService.kill(character, nil)
+	end)
+end
+
+-- Register before PlayerService.start().
+function CharacterService.start()
+	Players.RespawnTime = CombatConfig.PlayerRespawnSeconds
+	PlayerService.onJoin(function(player: Player)
+		player.CharacterAdded:Connect(function(character: Model)
+			onCharacter(player, character)
+		end)
+		if player.Character then
+			task.spawn(onCharacter, player, player.Character)
+		end
+	end)
+end
+
+return CharacterService
