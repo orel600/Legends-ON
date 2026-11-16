@@ -5,3 +5,7 @@
 char/tank/reference/
 # single-view review renders are working files; only the combined sheets are tracked
 **/renders/view_*.png
+# per-view proof renders; only the combined proof sheets are tracked
+**/renders/static_*.png
+# eye-fix trial outputs (kept locally, not tracked)
+**/eye_fix/*_try*.png

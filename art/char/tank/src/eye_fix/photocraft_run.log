@@ -1,0 +1,24 @@
+photocraft-cli run body_color_1024_before_eyefix.png --cmd select.lasso --params {"points":[[977,535],[979,535],[981,536],[981,537],[978,538],[977,538]],"mode":"replace","antiAlias":true} --cmd select.lasso --params {"points":[[842,403],[844,403],[846,404],[846,406],[845,406],[842,405]],"mode":"add","antiAlias":true} --cmd select.lasso --params {"points":[[972,113],[974,112],[977,112],[977,114],[972,114]],"mode":"add","antiAlias":true} --cmd select.lasso --params {"points":[[364,12],[365,12],[365,14],[364,14]],"mode":"add","antiAlias":true} --cmd select.lasso --params {"points":[[960,812],[962,810],[965,810],[966,811],[966,812],[963,815],[961,816],[960,816]],"mode":"add","antiAlias":true} --cmd select.lasso --params {"points":[[1010,984],[1013,984],[1013,985],[1010,985]],"mode":"add","antiAlias":true} --cmd select.lasso --params {"points":[[43,32],[45,32],[45,34],[44,36],[43,36]],"mode":"add","antiAlias":true} --cmd select.lasso --params {"points":[[35,30],[36,30],[37,31],[37,35],[36,35],[35,34]],"mode":"add","antiAlias":true} --cmd select.lasso --params {"points":[[978,332],[980,332],[980,333],[979,334],[978,334]],"mode":"add","antiAlias":true} --cmd select.lasso --params {"points":[[988,221],[989,220],[994,220],[994,222],[993,225],[992,226],[991,226],[989,225],[988,224]],"mode":"add","antiAlias":true} --cmd select.lasso --params {"points":[[915,92],[916,90],[917,90],[917,93],[915,93]],"mode":"add","antiAlias":true} --cmd select.lasso --params {"points":[[956,848],[960,848],[961,849],[961,851],[960,852],[957,852],[956,850]],"mode":"add","antiAlias":true} --cmd select.lasso --params {"points":[[124,86],[125,85],[128,85],[128,87],[124,87]],"mode":"add","antiAlias":true} --cmd select.colorRange --params {"select":"shadows","mode":"intersect","tonalRange":112} --cmd select.lasso --params {"points":[[979,536],[981,536],[981,537],[979,537]],"mode":"subtract","antiAlias":true} --cmd select.lasso --params {"points":[[1011,984],[1013,984],[1013,985],[1011,985]],"mode":"subtract","antiAlias":true} --cmd select.lasso --params {"points":[[43,34],[44,34],[44,36],[43,36]],"mode":"subtract","antiAlias":true} --cmd select.lasso --params {"points":[[957,850],[959,850],[959,851],[958,852],[957,852]],"mode":"subtract","antiAlias":true} --cmd select.lasso --params {"points":[[992,222],[993,222],[993,223],[992,223]],"mode":"subtract","antiAlias":true} --cmd edit.fill --params {"contents":"color","color":"#a9bccb","mode":"normal","opacity":90} --out body_color_1024_photocraft_eyefix.png
+
+{"command":"select.lasso","result":{"selected":true}}
+{"command":"select.lasso","result":{"selected":true}}
+{"command":"select.lasso","result":{"selected":true}}
+{"command":"select.lasso","result":{"selected":true}}
+{"command":"select.lasso","result":{"selected":true}}
+{"command":"select.lasso","result":{"selected":true}}
+{"command":"select.lasso","result":{"selected":true}}
+{"command":"select.lasso","result":{"selected":true}}
+{"command":"select.lasso","result":{"selected":true}}
+{"command":"select.lasso","result":{"selected":true}}
+{"command":"select.lasso","result":{"selected":true}}
+{"command":"select.lasso","result":{"selected":true}}
+{"command":"select.lasso","result":{"selected":true}}
+{"command":"select.colorRange","result":{"selected":true}}
+{"command":"select.lasso","result":{"selected":true}}
+{"command":"select.lasso","result":{"selected":true}}
+{"command":"select.lasso","result":{"selected":true}}
+{"command":"select.lasso","result":{"selected":true}}
+{"command":"select.lasso","result":{"selected":true}}
+{"command":"edit.fill","result":{"contents":"color"}}
+
+--- stderr ---
