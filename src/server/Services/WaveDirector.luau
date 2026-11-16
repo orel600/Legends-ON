@@ -21,14 +21,17 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local CharacterSelectConfig = require(ReplicatedStorage.Shared.Config.CharacterSelectConfig)
+local SelectChoices = require(ReplicatedStorage.Shared.SelectChoices)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
 local ActionState = require(script.Parent.ActionState)
 local ArenaService = require(script.Parent.ArenaService)
 local CreatureService = require(script.Parent.CreatureService)
 local DownedService = require(script.Parent.DownedService)
 local HealthService = require(script.Parent.HealthService)
+local KitService = require(script.Parent.KitService)
 local MovementService = require(script.Parent.MovementService)
 local Remotes = require(script.Parent.Remotes)
 
@@ -50,8 +53,19 @@ local participants: { [Player]: boolean } = {} -- who is in the run (used when P
 
 -- The players a run concerns: everyone in the server (PullAllPlayersIntoRun, the one-server
 -- design), or only those who were on the pad when it started.
+-- PullAllPlayersIntoRun in force: the config, or (Studio only) the "/dbg run pullall" override.
+local function pullAll(): boolean
+	if RunService:IsStudio() then
+		local override = ReplicatedStorage:GetAttribute("Run_PullAllPlayersIntoRun")
+		if type(override) == "boolean" then
+			return override
+		end
+	end
+	return RunSettings.PullAllPlayersIntoRun
+end
+
 local function runPlayers(): { Player }
-	if RunSettings.PullAllPlayersIntoRun then
+	if pullAll() then
 		return Players:GetPlayers()
 	end
 	local list = {}
@@ -63,6 +77,7 @@ local function runPlayers(): { Player }
 	return list
 end
 local padCount = 0
+local padSince: { [Player]: number } = {} -- when each player stepped on the pad (first come keeps a class)
 local runId = 0
 local wave = 0 -- the current (or upcoming, during Pause) wave
 local unlockedRoom = 1
@@ -119,16 +134,51 @@ end
 -- so someone leaving, dying or quitting is noticed at once; an empty pad cancels it. When it ends
 -- the run starts (every player already has a class: KitService falls back to DefaultKit).
 local function padTick()
-	local count = 0
+	local onPad: { Player } = {}
 	for _, player in Players:GetPlayers() do
 		local character = player.Character
 		local combatant = if character then HealthService.get(character) else nil
 		if combatant and combatant.alive and not combatant.downed and WaveDirector.isOnPad(player) then
-			count += 1
+			table.insert(onPad, player)
+			padSince[player] = padSince[player] or now()
+		else
+			padSince[player] = nil
+			player:SetAttribute("PadBlocked", nil)
 		end
 	end
+	local count = #onPad
 	padCount = count
-	if count == 0 then
+
+	-- Duplicates = Forbidden is enforced HERE (everyone gets DefaultKit on join, so it cannot be
+	-- refused earlier): the first player on the pad keeps a class; later ones with the same class
+	-- are told to step off and pick another, and the countdown cannot start until that is solved.
+	local blocked = false
+	if SelectChoices.get().Duplicates == "Forbidden" then
+		table.sort(onPad, function(a: Player, b: Player): boolean
+			return (padSince[a] or 0) < (padSince[b] or 0)
+		end)
+		local taken: { [string]: Player } = {}
+		for _, player in onPad do
+			local class = KitService.getKitName(player)
+			local holder = taken[class]
+			if holder then
+				blocked = true
+				player:SetAttribute(
+					"PadBlocked",
+					`{holder.DisplayName} already plays {class}: step off and pick another class`
+				)
+			else
+				taken[class] = player
+				player:SetAttribute("PadBlocked", nil)
+			end
+		end
+	else
+		for _, player in onPad do
+			player:SetAttribute("PadBlocked", nil)
+		end
+	end
+
+	if count == 0 or blocked then
 		countdownEndsAt = 0
 	elseif countdownEndsAt == 0 then
 		countdownEndsAt = now() + CharacterSelectConfig.PadCountdownSeconds
@@ -631,7 +681,7 @@ local function keepOutsidersAlive(player: Player)
 		local humanoid = character:WaitForChild("Humanoid", 10)
 		if humanoid and humanoid:IsA("Humanoid") then
 			humanoid.Died:Connect(function()
-				if state ~= "Idle" and not RunSettings.PullAllPlayersIntoRun and not participants[player] then
+				if state ~= "Idle" and not pullAll() and not participants[player] then
 					task.delay(Players.RespawnTime, function()
 						if player.Parent and WaveDirector.getState() ~= "Idle" then -- re-read after the delay
 							player:LoadCharacterAsync()
@@ -641,7 +691,7 @@ local function keepOutsidersAlive(player: Player)
 			end)
 		end
 	end)
-	if state ~= "Idle" and not RunSettings.PullAllPlayersIntoRun and not player.Character then
+	if state ~= "Idle" and not pullAll() and not player.Character then
 		task.spawn(function()
 			player:LoadCharacterAsync()
 		end)
@@ -670,6 +720,7 @@ function WaveDirector.start()
 	Players.PlayerRemoving:Connect(function(player: Player)
 		ready[player] = nil
 		participants[player] = nil
+		padSince[player] = nil
 		local others = 0
 		for _, other in runPlayers() do
 			if other ~= player then

@@ -391,6 +391,8 @@ local CombatConfig = {
 		--   /dbg room <n>                  teleport yourself to room n
 		--   /dbg kit <Pick> <value>        change one tank pick for everyone (Studio only, respawns tanks)
 		--   /dbg kit warrior show | kit warrior <Combo|Charge|Special|Guard> <value>   same for the warrior
+		--   /dbg shapes on|off             show / hide the red hit-shape overlay
+		--   /dbg run pullall true|false    PullAllPlayersIntoRun for the next run (Studio only)
 		--   /dbg select show | select <Pick> <value>   character-select picks (WhenChoose, Duplicates,
 		--                                  WhereSwitch, Remember true|false), Studio only
 		CommandAlias = "/dbg",

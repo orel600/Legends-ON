@@ -15,7 +15,8 @@ type Combatant = HealthService.Combatant
 
 local HitQuery = {}
 
-local SHOW_SHAPES = RunService:IsStudio() and CombatConfig.Debug.ShowHitShapes
+-- Studio only; "/dbg shapes on|off" toggles it at runtime (e.g. for clean screenshots).
+local showShapes = RunService:IsStudio() and CombatConfig.Debug.ShowHitShapes
 
 local function showShape(shape: Enum.PartType, cframe: CFrame, size: Vector3)
 	local part = Instance.new("Part")
@@ -80,13 +81,13 @@ function HitQuery.query(attacker: Model, root: BasePart, action: ActionDef, aim:
 		local cframe = CFrame.lookAt(origin, origin + forward) * CFrame.new(0, 0, -action.Range / 2)
 		local size = Vector3.new(shape.Width, shape.Height, action.Range)
 		found = collect(workspace:GetPartBoundsInBox(cframe, size, combatantParams()), attacker)
-		if SHOW_SHAPES then
+		if showShapes then
 			showShape(Enum.PartType.Block, cframe, size)
 		end
 	elseif shape.Kind == "Sphere" then
 		local centre = origin + aim * action.Range
 		found = collect(workspace:GetPartBoundsInRadius(centre, shape.Radius, combatantParams()), attacker)
-		if SHOW_SHAPES then
+		if showShapes then
 			showShape(Enum.PartType.Ball, CFrame.new(centre), Vector3.one * shape.Radius * 2)
 		end
 	elseif shape.Kind == "Ray" then
@@ -108,7 +109,7 @@ function HitQuery.query(attacker: Model, root: BasePart, action: ActionDef, aim:
 		if result then
 			found = collect({ result.Instance :: BasePart }, attacker)
 		end
-		if SHOW_SHAPES then
+		if showShapes then
 			local length = if result then result.Distance else action.Range
 			showShape(
 				Enum.PartType.Block,
@@ -181,6 +182,14 @@ function HitQuery.validateLockOn(
 		return nil, "lock-on target not visible"
 	end
 	return combatant, nil
+end
+
+function HitQuery.setShowShapes(on: boolean)
+	showShapes = RunService:IsStudio() and on
+end
+
+function HitQuery.isShowingShapes(): boolean
+	return showShapes
 end
 
 return HitQuery

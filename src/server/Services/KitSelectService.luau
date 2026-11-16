@@ -4,7 +4,10 @@
 -- Rules (docs/concept/character-select-v1.md):
 --   * refused inside a run, while standing on the start pad, or while Downed / Dead
 --     (Q3 = BetweenRooms also allows the pause before a new room's first wave);
---   * refused for a class that is not available yet, not unlocked, or (Q2 = Forbidden) taken;
+--   * refused for a class that is not available yet, not unlocked, or (Q2 = Forbidden) taken.
+--     Forbidden is ALSO enforced at the start pad (WaveDirector): everyone starts with DefaultKit, so
+--     duplicates only matter for a run; the first player on the pad keeps a class, later ones with
+--     the same class are prompted to step off and pick another, and the countdown waits for that;
 --   * Q1 = Once: after the first explicit choice the class is final;
 --   * applying goes through KitService.setKit (full rebuild: new character, nothing carried over);
 --   * LastClass is saved (Q4 = Remember) and validated on load: unknown -> "" and DefaultKit is used.

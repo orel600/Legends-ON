@@ -17,6 +17,7 @@ local AttackService = require(script.Parent.AttackService)
 local DownedService = require(script.Parent.DownedService)
 local GuardService = require(script.Parent.GuardService)
 local HealthService = require(script.Parent.HealthService)
+local HitQuery = require(script.Parent.HitQuery)
 local KitService = require(script.Parent.KitService)
 local MovementService = require(script.Parent.MovementService)
 local NpcService = require(script.Parent.NpcService)
@@ -242,6 +243,20 @@ local function run(player: Player, text: string)
 			MovementService.exempt(character, CombatConfig.Movement.ExemptGraceSeconds)
 			character:PivotTo(ArenaService.playerStart(math.floor(n)))
 			print(`[Debug] {player.Name}: teleported to room {math.floor(n)}`)
+		end
+	elseif command == "shapes" then
+		local value = string.lower(args[3] or "")
+		HitQuery.setShowShapes(
+			if value == "on" then true elseif value == "off" then false else not HitQuery.isShowingShapes()
+		)
+		print(`[Debug] hit-shape overlay: {HitQuery.isShowingShapes()}`)
+	elseif command == "run" and string.lower(args[3] or "") == "pullall" then
+		local value = string.lower(args[4] or "")
+		if value == "true" or value == "false" then
+			ReplicatedStorage:SetAttribute("Run_PullAllPlayersIntoRun", value == "true")
+			print(`[Debug] PullAllPlayersIntoRun = {value} (applies to the next run)`)
+		else
+			warn("[Debug] usage: /dbg run pullall true|false")
 		end
 	elseif command == "select" then
 		local pickText = string.lower(args[3] or "")

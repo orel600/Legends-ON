@@ -87,7 +87,10 @@ function StageHud.start()
 			status.Text = "Stage 1 cleared!"
 		else
 			local countdownEndsAt = attr("Stage_CountdownEndsAt") or 0
-			if countdownEndsAt > 0 then
+			local blocked = Players.LocalPlayer:GetAttribute("PadBlocked")
+			if type(blocked) == "string" then
+				status.Text = blocked
+			elseif countdownEndsAt > 0 then
 				local left = math.max(0, math.ceil(countdownEndsAt - workspace:GetServerTimeNow()))
 				status.Text = `Stage 1 starts in {left}s  ({attr("Stage_PadCount") or 0} on the pad)`
 			else
