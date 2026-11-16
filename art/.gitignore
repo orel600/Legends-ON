@@ -14,3 +14,5 @@ char/tank/reference/
 **/renders/back_opts/
 *.gif
 **/renders/*_rejected_*
+# superseded export tries (kept locally)
+**/_superseded/
