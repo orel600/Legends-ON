@@ -22,6 +22,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local CharacterSelectConfig = require(ReplicatedStorage.Shared.Config.CharacterSelectConfig)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
 local ActionState = require(script.Parent.ActionState)
 local ArenaService = require(script.Parent.ArenaService)
@@ -43,6 +44,9 @@ local TICK = 0.25
 local WaveDirector = {}
 
 local state: StageState = "Idle"
+local startPad: BasePart? = nil
+local countdownEndsAt = 0 -- 0 = no countdown running
+local padCount = 0
 local runId = 0
 local wave = 0 -- the current (or upcoming, during Pause) wave
 local unlockedRoom = 1
@@ -76,6 +80,47 @@ local function publish()
 		if state == "Wave" then CreatureService.aliveCount(runId, wave) + #pending else 0
 	)
 	ReplicatedStorage:SetAttribute("Stage_PauseEndsAt", pauseEndsAt)
+	ReplicatedStorage:SetAttribute("Stage_CountdownEndsAt", countdownEndsAt)
+	ReplicatedStorage:SetAttribute("Stage_PadCount", padCount)
+end
+
+-- Is this player's living character standing on (or just above) the start pad?
+function WaveDirector.isOnPad(player: Player): boolean
+	local pad = startPad
+	local character = player.Character
+	if not pad or not character then
+		return false
+	end
+	local offset = pad.CFrame:PointToObjectSpace(character:GetPivot().Position)
+	local half = pad.Size / 2
+	return math.abs(offset.X) <= half.X
+		and math.abs(offset.Z) <= half.Z
+		and offset.Y >= 0
+		and offset.Y <= CharacterSelectConfig.PadHeight
+end
+
+-- Lobby countdown: runs while at least one living player stands on the pad. Re-checked every tick,
+-- so someone leaving, dying or quitting is noticed at once; an empty pad cancels it. When it ends
+-- the run starts (every player already has a class: KitService falls back to DefaultKit).
+local function padTick()
+	local count = 0
+	for _, player in Players:GetPlayers() do
+		local character = player.Character
+		local combatant = if character then HealthService.get(character) else nil
+		if combatant and combatant.alive and not combatant.downed and WaveDirector.isOnPad(player) then
+			count += 1
+		end
+	end
+	padCount = count
+	if count == 0 then
+		countdownEndsAt = 0
+	elseif countdownEndsAt == 0 then
+		countdownEndsAt = now() + CharacterSelectConfig.PadCountdownSeconds
+	elseif now() >= countdownEndsAt then
+		countdownEndsAt = 0
+		padCount = 0
+		WaveDirector.startRun()
+	end
 end
 
 local function characterOf(player: Player): Model?
@@ -395,7 +440,12 @@ local function checkFail(t: number): boolean
 end
 
 local function tick()
-	if state == "Idle" or frozen then
+	if state == "Idle" then
+		padTick()
+		publish()
+		return
+	end
+	if frozen then
 		publish()
 		return
 	end
@@ -503,6 +553,20 @@ function WaveDirector.getState(): StageState
 	return state
 end
 
+-- The pause before the first wave of a new room (Q3 = B allows a class switch there).
+function WaveDirector.isRoomTransitionPause(): boolean
+	return state == "Pause" and wave > 1 and WaveConfig.Waves[wave].Room ~= WaveConfig.Waves[wave - 1].Room
+end
+
+-- Puts a (new) character at the entry of the room the run is in (used after a class switch).
+function WaveDirector.placeInActiveRoom(character: Model)
+	if wave < 1 then
+		return
+	end
+	MovementService.exempt(character, 2)
+	character:PivotTo(ArenaService.playerStart(WaveConfig.Waves[wave].Room))
+end
+
 local function validateReady(...: any): boolean
 	return select("#", ...) == 0
 end
@@ -526,16 +590,11 @@ local function buildStartPad()
 	label.Font = Enum.Font.GothamBold
 	label.TextScaled = true
 	label.TextColor3 = Color3.new(1, 1, 1)
-	label.Text = "Stage 1: step here"
+	label.Text = "Stage 1: stand here"
 	label.Parent = gui
 	gui.Parent = pad
-	pad.Touched:Connect(function(hit: BasePart)
-		local character = hit:FindFirstAncestorOfClass("Model")
-		if character and Players:GetPlayerFromCharacter(character) then
-			WaveDirector.startRun()
-		end
-	end)
 	pad.Parent = workspace
+	startPad = pad
 end
 
 function WaveDirector.start()

@@ -72,15 +72,24 @@ function KitService.applyCharacter(player: Player, character: Model, humanoid: H
 	end
 end
 
--- Changes a player's kit; they respawn with it.
-function KitService.setKit(player: Player, kitName: string): boolean
+-- Changes a player's kit. respawn (default true): they get a new character with it, and
+-- onSpawned(character) runs once it exists (e.g. to place it). A new character means a full
+-- rebuild: health, speed, moves and cooldowns come from the new kit; no old state survives.
+function KitService.setKit(player: Player, kitName: string, respawn: boolean?, onSpawned: ((Model) -> ())?): boolean
 	if kitName ~= "" and not Kits.get(kitName) then
 		return false
 	end
 	chosen[player] = kitName
-	task.spawn(function()
-		player:LoadCharacterAsync()
-	end)
+	player:SetAttribute("Class", kitName)
+	if respawn ~= false then
+		task.spawn(function()
+			player:LoadCharacterAsync()
+			local character = player.Character
+			if character and onSpawned then
+				onSpawned(character)
+			end
+		end)
+	end
 	return true
 end
 
