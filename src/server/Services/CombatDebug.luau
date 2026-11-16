@@ -10,12 +10,14 @@ local TextChatService = game:GetService("TextChatService")
 local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local Kits = require(ReplicatedStorage.Shared.Kits)
+local SelectChoices = require(ReplicatedStorage.Shared.SelectChoices)
 local TankKitConfig = require(ReplicatedStorage.Shared.Config.TankKitConfig)
 local ActionState = require(script.Parent.ActionState)
 local AttackService = require(script.Parent.AttackService)
 local DownedService = require(script.Parent.DownedService)
 local GuardService = require(script.Parent.GuardService)
 local HealthService = require(script.Parent.HealthService)
+local HitQuery = require(script.Parent.HitQuery)
 local KitService = require(script.Parent.KitService)
 local MovementService = require(script.Parent.MovementService)
 local NpcService = require(script.Parent.NpcService)
@@ -242,6 +244,86 @@ local function run(player: Player, text: string)
 			character:PivotTo(ArenaService.playerStart(math.floor(n)))
 			print(`[Debug] {player.Name}: teleported to room {math.floor(n)}`)
 		end
+	elseif command == "shapes" then
+		local value = string.lower(args[3] or "")
+		HitQuery.setShowShapes(
+			if value == "on" then true elseif value == "off" then false else not HitQuery.isShowingShapes()
+		)
+		print(`[Debug] hit-shape overlay: {HitQuery.isShowingShapes()}`)
+	elseif command == "run" and string.lower(args[3] or "") == "pullall" then
+		local value = string.lower(args[4] or "")
+		if value == "true" or value == "false" then
+			ReplicatedStorage:SetAttribute("Run_PullAllPlayersIntoRun", value == "true")
+			print(`[Debug] PullAllPlayersIntoRun = {value} (applies to the next run)`)
+		else
+			warn("[Debug] usage: /dbg run pullall true|false")
+		end
+	elseif command == "select" then
+		local pickText = string.lower(args[3] or "")
+		if pickText == "show" or pickText == "" then
+			local c = SelectChoices.get()
+			print(
+				`[Debug] select picks: WhenChoose={c.WhenChoose} Duplicates={c.Duplicates}`
+					.. ` WhereSwitch={c.WhereSwitch} Remember={c.Remember}`
+			)
+			return
+		end
+		local pick: string? = nil
+		for name in SelectChoices.Options do
+			if string.lower(name) == pickText then
+				pick = name
+			end
+		end
+		if not pick then
+			warn("[Debug] usage: /dbg select show | /dbg select <WhenChoose|Duplicates|WhereSwitch|Remember> <value>")
+			return
+		end
+		local options = SelectChoices.Options[pick]
+		local value: string? = nil
+		for _, option in options do
+			if string.lower(option) == string.lower(args[4] or "") then
+				value = option
+			end
+		end
+		if not value then
+			warn(`[Debug] {pick} must be one of: {table.concat(options, ", ")}`)
+			return
+		end
+		-- Replicates; server and clients read it through SelectChoices (Studio only).
+		ReplicatedStorage:SetAttribute(SelectChoices.AttributePrefix .. pick, value)
+		print(`[Debug] select {pick} = {value}`)
+	elseif command == "kit" and string.lower(args[3] or "") == "warrior" and args[4] ~= nil then
+		-- "/dbg kit warrior show" | "/dbg kit warrior <Combo|Charge|Special|Guard> <value>"
+		local options = Kits.optionsFor("Warrior") :: { [string]: { string } }
+		if string.lower(args[4]) == "show" then
+			local c = Kits.choicesFor("Warrior")
+			print(`[Debug] warrior picks: Combo={c.Combo} Charge={c.Charge} Special={c.Special} Guard={c.Guard}`)
+			return
+		end
+		local pick: string? = nil
+		for name in options do
+			if string.lower(name) == string.lower(args[4]) then
+				pick = name
+			end
+		end
+		if not pick then
+			warn("[Debug] usage: /dbg kit warrior show | /dbg kit warrior <Combo|Charge|Special|Guard> <value>")
+			return
+		end
+		local value: string? = nil
+		for _, option in options[pick] do
+			if string.lower(option) == string.lower(args[5] or "") then
+				value = option
+			end
+		end
+		if not value then
+			warn(`[Debug] {pick} must be one of: {table.concat(options[pick], ", ")}`)
+			return
+		end
+		ReplicatedStorage:SetAttribute((Kits.attributePrefixFor("Warrior") :: string) .. pick, value)
+		Kits.rebuild()
+		KitService.respawnAll("Warrior")
+		print(`[Debug] warrior {pick} = {value} (warrior players respawning)`)
 	elseif command == "kit" and string.lower(args[3] or "") == "show" then
 		local choices = Kits.tankChoices()
 		print(

@@ -149,6 +149,29 @@ local ArenaConfig = {
 		},
 	} :: { Room },
 
+	-- Local readability in the dark (NOVA's review): no daylight, only small lights where it matters.
+	Readability = {
+		-- Thin dim glow along terrace top edges and every stair nosing, so levels and steps read.
+		EdgeGlow = { Color = Color3.fromRGB(120, 130, 175), Transparency = 0.55, Thickness = 0.15 },
+		-- Warm braziers beside every archway and at the foot of every staircase.
+		Brazier = {
+			Color = Color3.fromRGB(255, 140, 60),
+			Brightness = 1.6,
+			Range = 18,
+			FlameSize = Vector3.new(1.2, 1, 1.2),
+			BowlSize = Vector3.new(0.8, 2, 2), -- cylinder: height, diameter, diameter
+			PostHeight = 3,
+		},
+		-- Client: an outline on the nearest creatures (Roblox renders at most 31 highlights at once).
+		CreatureRim = {
+			Color = Color3.fromRGB(230, 70, 60),
+			OutlineTransparency = 0.25,
+			MaxCount = 20,
+			Range = 160,
+			RefreshSeconds = 0.5,
+		},
+	},
+
 	-- Night + fog while a run is on (combat must stay readable); the lobby's lighting returns afterwards.
 	Lighting = {
 		ClockTime = 0,

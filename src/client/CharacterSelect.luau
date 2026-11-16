@@ -10,6 +10,8 @@ local RunService = game:GetService("RunService")
 
 local CharacterSelectConfig = require(ReplicatedStorage.Shared.Config.CharacterSelectConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
+local SelectChoices = require(ReplicatedStorage.Shared.SelectChoices)
+local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
 
 local localPlayer = Players.LocalPlayer
 
@@ -40,7 +42,16 @@ local function canOpen(): boolean
 	if state == nil or state == "Idle" then
 		return true
 	end
-	return CharacterSelectConfig.Choices.WhereSwitch == "BetweenRooms" and state == "Pause"
+	-- Same rule as the server (WaveDirector.isRoomTransitionPause): only the pause before the first
+	-- wave of a new room.
+	if SelectChoices.get().WhereSwitch ~= "BetweenRooms" or state ~= "Pause" then
+		return false
+	end
+	local wave = ReplicatedStorage:GetAttribute("Stage_Wave")
+	if type(wave) ~= "number" or wave <= 1 or not WaveConfig.Waves[wave] then
+		return false
+	end
+	return WaveConfig.Waves[wave].Room ~= WaveConfig.Waves[wave - 1].Room
 end
 
 function CharacterSelect.start()
@@ -66,17 +77,33 @@ function CharacterSelect.start()
 	panel.Name = "Panel"
 	panel.AnchorPoint = Vector2.new(0.5, 0.5)
 	panel.Position = UDim2.fromScale(0.5, 0.5)
-	panel.Size = UDim2.fromOffset(5 * (BUTTON_SIZE.X + 10) + 20, BUTTON_SIZE.Y + 170)
+	panel.Size = UDim2.fromOffset(5 * (BUTTON_SIZE.X + 10) + 20, BUTTON_SIZE.Y + 184)
 	panel.BackgroundColor3 = Color3.fromRGB(15, 15, 20)
 	panel.BackgroundTransparency = 0.15
 	panel.Visible = false
 	panel.Parent = screenGui
-	local scale = Instance.new("UIScale") -- shrink to fit small (phone) screens
-	scale.Parent = panel
+	-- Narrow (phone) screens: the panel narrows and the cards scroll sideways at full size, so the
+	-- text stays readable (no shrinking).
+	local strip = Instance.new("ScrollingFrame")
+	strip.Name = "Cards"
+	strip.BackgroundTransparency = 1
+	strip.BorderSizePixel = 0
+	strip.Position = UDim2.fromOffset(0, 52)
+	strip.Size = UDim2.new(1, 0, 0, BUTTON_SIZE.Y + 8)
+	strip.CanvasSize = UDim2.fromOffset(5 * (BUTTON_SIZE.X + 10) + 20, BUTTON_SIZE.Y)
+	strip.ScrollingDirection = Enum.ScrollingDirection.X
+	strip.ScrollBarThickness = 6
+	strip.Parent = panel
 
 	text(panel, "Choose your class", UDim2.new(1, 0, 0, 36), UDim2.fromOffset(0, 8), 26)
-	local party = text(panel, "", UDim2.new(1, -20, 0, 24), UDim2.fromOffset(10, BUTTON_SIZE.Y + 60), 16)
-	local message = text(panel, "", UDim2.new(1, -20, 0, 24), UDim2.fromOffset(10, BUTTON_SIZE.Y + 86), 18)
+	-- The party line can get long: it wraps and shrinks to fit its box (never cut off).
+	local party = text(panel, "", UDim2.new(1, -20, 0, 40), UDim2.fromOffset(10, BUTTON_SIZE.Y + 58), 16)
+	party.TextScaled = true
+	local partyLimit = Instance.new("UITextSizeConstraint")
+	partyLimit.MaxTextSize = 16
+	partyLimit.MinTextSize = 9
+	partyLimit.Parent = party
+	local message = text(panel, "", UDim2.new(1, -20, 0, 24), UDim2.fromOffset(10, BUTTON_SIZE.Y + 100), 18)
 	message.TextColor3 = Color3.fromRGB(255, 200, 120)
 
 	local close = Instance.new("TextButton")
@@ -95,12 +122,12 @@ function CharacterSelect.start()
 	for index, info in CharacterSelectConfig.Classes do
 		local button = Instance.new("TextButton")
 		button.Name = info.Id
-		button.Position = UDim2.fromOffset(10 + (index - 1) * (BUTTON_SIZE.X + 10), 52)
+		button.Position = UDim2.fromOffset(10 + (index - 1) * (BUTTON_SIZE.X + 10), 0)
 		button.Size = UDim2.fromOffset(BUTTON_SIZE.X, BUTTON_SIZE.Y)
 		button.BackgroundColor3 = if info.Available then NORMAL else DISABLED
 		button.AutoButtonColor = info.Available
 		button.Text = ""
-		button.Parent = panel
+		button.Parent = strip
 		text(button, info.Name, UDim2.new(1, -8, 0, 30), UDim2.fromOffset(4, 8), 20)
 		local blurb = text(
 			button,
@@ -110,6 +137,11 @@ function CharacterSelect.start()
 			15
 		)
 		blurb.Font = Enum.Font.Gotham
+		blurb.TextScaled = true -- wraps and fits its box, never below a readable size
+		local limit = Instance.new("UITextSizeConstraint")
+		limit.MinTextSize = 13
+		limit.MaxTextSize = 16
+		limit.Parent = blurb
 		buttons[info.Id] = button
 		button.Activated:Connect(function()
 			if busy or not info.Available then
@@ -160,7 +192,8 @@ function CharacterSelect.start()
 		end
 		local camera = workspace.CurrentCamera
 		if camera then
-			scale.Scale = math.min(1, (camera.ViewportSize.X - 20) / panel.Size.X.Offset)
+			local full = 5 * (BUTTON_SIZE.X + 10) + 20
+			panel.Size = UDim2.fromOffset(math.min(full, camera.ViewportSize.X - 20), panel.Size.Y.Offset)
 		end
 		-- Highlight: the current class, else the remembered one.
 		local current = localPlayer:GetAttribute("Class")
@@ -191,7 +224,7 @@ function CharacterSelect.start()
 				seen[class] = true
 			end
 		end
-		local warning = if duplicate and CharacterSelectConfig.Choices.Duplicates == "AllowedWithWarning"
+		local warning = if duplicate and SelectChoices.get().Duplicates == "AllowedWithWarning"
 			then "   (same class twice: your party may lack an answer to some creatures)"
 			else ""
 		party.Text = `Party - {table.concat(names, ", ")}{warning}`

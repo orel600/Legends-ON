@@ -29,7 +29,7 @@ local CharacterSelectConfig = {
 	-- The five classes, in screen order. Only the tank is built so far.
 	Classes = {
 		{ Id = "Tank", Name = "Tank", Blurb = "Takes hits, grabs foes", Available = true },
-		{ Id = "Warrior", Name = "Sword Fighter", Blurb = "Fast blade, timed guard", Available = false },
+		{ Id = "Warrior", Name = "Sword Fighter", Blurb = "Fast blade, timed guard", Available = true },
 		{ Id = "Archer", Name = "Archer", Blurb = "Far and precise", Available = false },
 		{ Id = "Mage", Name = "Mage", Blurb = "Freezes and blasts", Available = false },
 		{ Id = "Assassin", Name = "Assassin", Blurb = "Fast and fragile", Available = false },

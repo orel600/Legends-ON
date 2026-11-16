@@ -10,6 +10,7 @@
 -- apply there), knocks down, and starts grabs, hooks and throws (GrabService).
 -- Server time only; client timestamps and hit lists are never accepted.
 
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
@@ -23,6 +24,7 @@ local HitQuery = require(script.Parent.HitQuery)
 local KitService = require(script.Parent.KitService)
 local MovementService = require(script.Parent.MovementService)
 local Remotes = require(script.Parent.Remotes)
+local StatusService = require(script.Parent.StatusService)
 local Validate = require(script.Parent.Validate)
 
 type ActionDef = CombatConfig.ActionDef
@@ -129,6 +131,7 @@ local function resolveHits(
 			actionId = actionId,
 			guardable = action.Guardable,
 			charged = action.Charge ~= nil,
+			breaksGuard = action.BreaksGuardSeconds ~= nil,
 		}
 		local applied = if damage > 0 then HealthService.applyDamage(target.model, damage, info) else 0
 		local guardNote = if info.guardResult then ` {info.guardResult}` else ""
@@ -149,10 +152,91 @@ local function resolveHits(
 				CoopService.open(target.model, attacker.player, "KnockedDown")
 			end
 		end
+		local status = action.StatusOnHit
+		if status and landed then
+			StatusService.apply(target.model, status.Status, status.Seconds) -- immune models are skipped
+		end
+		local guardBreak = action.BreaksGuardSeconds
+		if guardBreak and landed and not target.player then
+			if StatusService.applyOnce(target.model, "GuardBroken", guardBreak) then
+				CombatLog.line(attackerModel, target.model, actionId, 0, `guard broken {guardBreak}s`)
+			end
+		end
 		local grab = action.Grab
 		if grab and index == 1 and landed and ActionState.isCurrent(attackerModel, token) then
 			GrabService.grab(attackerModel, target.model, grab, nil)
 		end
+		local launch = action.Launch
+		if launch and index == 1 and landed then
+			local failed = GrabService.launch(target.model, launch.Seconds, launch.Height)
+			if failed then
+				CombatLog.line(attackerModel, target.model, actionId, 0, `launch skipped:{failed}`)
+			elseif action.OpensCoop and attacker.player then
+				CoopService.open(target.model, attacker.player, "Lifted")
+			end
+		end
+	end
+end
+
+-- Lunge: the first valid enemy on the straight path (a box PathWidth wide), or nil.
+local function lungeTarget(model: Model, root: BasePart, direction: Vector3, distance: number, width: number): Model?
+	local attacker = HealthService.get(model)
+	if not attacker then
+		return nil
+	end
+	local candidates = {}
+	for _, tagged in CollectionService:GetTagged(CombatConfig.Tag) do
+		local other = if tagged:IsA("Model") and tagged ~= model then HealthService.get(tagged) else nil
+		if other and other.alive and not other.downed and HealthService.canHurt(attacker, other) then
+			table.insert(candidates, tagged)
+		end
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = candidates
+	local centre = root.Position
+	local hit = workspace:Blockcast(
+		CFrame.lookAt(centre, centre + direction),
+		Vector3.new(width, 5, 1),
+		direction * distance,
+		params
+	)
+	local combatant = if hit then HealthService.findFromPart(hit.Instance) else nil
+	if combatant and HitQuery.hasLineOfSight(root, combatant) then
+		return combatant.model
+	end
+	return nil
+end
+
+-- Runs at the lunge's Active start: hits the one enemy it passed through (if still in reach).
+local function resolveLunge(model: Model, token: number, actionId: string, passed: Model?)
+	if not ActionState.isCurrent(model, token) then
+		CombatLog.line(model, nil, actionId, 0, "rejected:interrupted")
+		return
+	end
+	local action = Actions.get(actionId)
+	local attacker = HealthService.get(model)
+	local target = if passed then HealthService.get(passed) else nil
+	if not action or not attacker or not target or not target.alive or target.downed then
+		CombatLog.line(model, nil, actionId, 0, "rejected:no target passed")
+		return
+	end
+	local reach = (action.Lunge and action.Lunge.Distance or 0) + CombatConfig.RangeTolerance
+	if (target.model:GetPivot().Position - model:GetPivot().Position).Magnitude > reach then
+		CombatLog.line(model, target.model, actionId, 0, "rejected:out of range")
+		return
+	end
+	local info: HealthService.DamageInfo = {
+		attacker = model,
+		attackerPlayer = attacker.player,
+		actionId = actionId,
+		guardable = action.Guardable,
+	}
+	local applied = HealthService.applyDamage(target.model, action.Damage, info)
+	CombatLog.line(model, target.model, actionId, applied, "hit lunge")
+	local status = action.StatusOnHit
+	if status and info.guardResult == nil and target.alive then
+		StatusService.apply(target.model, status.Status, status.Seconds)
 	end
 end
 
@@ -252,13 +336,29 @@ local function perform(
 	if action.Movement then
 		MovementService.perform(model, action.Movement, aim, token)
 	end
+	local lunge = action.Lunge
+	local passed: Model? = nil
+	if lunge then
+		-- Server-applied dash THROUGH one enemy: it is picked now; walls, ledges and every other
+		-- combatant still stop the move (moveTo's pass-through is for this one target, this cast).
+		local root = getRoot(model)
+		local flat = Vector3.new(aim.X, 0, aim.Z)
+		if root and flat.Magnitude > 0.01 then
+			local direction = flat.Unit
+			passed = lungeTarget(model, root, direction, lunge.Distance, lunge.PathWidth)
+			local destination = model:GetPivot().Position + direction * lunge.Distance
+			MovementService.moveTo(model, destination, lunge.Seconds, 0, token, nil, passed)
+		end
+	end
 	Remotes.fireAll("CombatEvent", "AttackStarted", {
 		attacker = model,
 		actionId = actionId,
 		aim = aim,
 		target = lockTarget,
 	})
-	if action.Throw then
+	if lunge then
+		task.delay(activeAt, resolveLunge, model, token, actionId, passed)
+	elseif action.Throw then
 		task.delay(activeAt, resolveThrow, model, token, actionId, aim)
 	elseif action.Hook then
 		task.delay(activeAt, resolveHook, model, token, actionId, lockTarget)

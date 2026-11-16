@@ -29,6 +29,7 @@ local GrabService = require(script.Parent.GrabService)
 local HealthService = require(script.Parent.HealthService)
 local HitQuery = require(script.Parent.HitQuery)
 local MovementService = require(script.Parent.MovementService)
+local StatusService = require(script.Parent.StatusService)
 
 type CreatureType = WaveConfig.CreatureType
 type Combatant = HealthService.Combatant
@@ -143,9 +144,11 @@ local function build(typeId: string, def: CreatureType, position: Vector3, flyer
 	model:SetAttribute("Creature", typeId)
 	if not def.CanBeGrabbed then
 		model:SetAttribute(CombatConfig.CannotBeGrabbedAttribute, true)
+		model:SetAttribute(CombatConfig.CannotBeLiftedAttribute, true) -- no grab means no launcher either
 	end
 	if not def.CanBeStaggered then
 		model:SetAttribute(CombatConfig.CannotBeKnockedDownAttribute, true)
+		model:SetAttribute("CannotBeStaggered", true) -- StatusService: no "Staggered"
 	end
 	return model, root, humanoid
 end
@@ -647,7 +650,14 @@ local function modifyDamage(target: Combatant, amount: number, info: HealthServi
 		end
 	end
 
-	if def.GuardPercent and info.attacker and ActionState.get(target.model) ~= "Grabbed" then
+	-- Front guard: not while lifted/launched (Grabbed), and not while a guard break runs.
+	if
+		def.GuardPercent
+		and info.attacker
+		and ActionState.get(target.model) ~= "Grabbed"
+		and not StatusService.has(target.model, "GuardBroken")
+		and not info.breaksGuard -- the breaking hit itself lands in full, then the break starts
+	then
 		local arc = def.GuardArcDegrees or 180
 		if not HitQuery.isBehind(target.model, info.attacker:GetPivot().Position, 360 - arc) then
 			result *= 1 - def.GuardPercent

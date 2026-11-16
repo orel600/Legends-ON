@@ -1,51 +1,89 @@
 --!strict
--- Registry of class kits, by name. Add a kit: a module next to this one, plus one line in rebuild().
--- Studio only: the tank's picks can be overridden at runtime by ReplicatedStorage attributes
--- "TankChoice_<Pick>" (set by "/dbg kit <Pick> <value>"); server and client both rebuild when they
--- change. Live servers always use TankKitConfig.Choices.
+-- Registry of class kits, by name. Add a kit: a module next to this one, its config with Choices +
+-- Options, and one entry in KIT_SOURCES.
+-- Studio only: each kit's picks can be overridden at runtime by ReplicatedStorage attributes
+-- "<Kit>Choice_<Pick>" (set by "/dbg kit ..."); server and client both rebuild when they change.
+-- Live servers always use the configs.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local CombatConfig = require(script.Parent.Config.CombatConfig)
 local TankKitConfig = require(script.Parent.Config.TankKitConfig)
+local WarriorKitConfig = require(script.Parent.Config.WarriorKitConfig)
 local Tank = require(script.Tank)
+local Warrior = require(script.Warrior)
 
 type KitDef = CombatConfig.KitDef
 
-local CHOICE_PREFIX = "TankChoice_"
-local OPTIONS: { [string]: { string } } = TankKitConfig.Options :: any
+type KitSource = {
+	prefix: string,
+	choices: { [string]: any },
+	options: { [string]: { string } },
+	build: (any) -> KitDef,
+}
+
+local KIT_SOURCES: { [string]: KitSource } = {
+	Tank = {
+		prefix = "TankChoice_",
+		choices = TankKitConfig.Choices :: any,
+		options = TankKitConfig.Options :: any,
+		build = Tank.build :: any,
+	},
+	Warrior = {
+		prefix = "WarriorChoice_",
+		choices = WarriorKitConfig.Choices :: any,
+		options = WarriorKitConfig.Options :: any,
+		build = Warrior.build :: any,
+	},
+}
 
 local Kits = {}
 
-Kits.ChoiceAttributePrefix = CHOICE_PREFIX
+Kits.ChoiceAttributePrefix = KIT_SOURCES.Tank.prefix -- kept for the tank's "/dbg kit <Pick>"
 
 local current: { [string]: KitDef } = {}
 local listeners: { () -> () } = {}
 
--- The tank picks in force: the config, plus valid Studio overrides.
-function Kits.tankChoices(): Tank.Choices
-	local choices: Tank.Choices = {
-		ChainLength = TankKitConfig.Choices.ChainLength,
-		Combo = TankKitConfig.Choices.Combo,
-		EarthBreaker = TankKitConfig.Choices.EarthBreaker,
-		HookMode = TankKitConfig.Choices.HookMode,
-		Guard = TankKitConfig.Choices.Guard,
-	}
+-- A kit's picks in force: its config, plus valid Studio overrides.
+function Kits.choicesFor(kitName: string): { [string]: any }
+	local source = KIT_SOURCES[kitName]
+	assert(source, `Kits: unknown kit "{kitName}"`)
+	local choices = table.clone(source.choices)
 	if RunService:IsStudio() then
-		for pick, options in OPTIONS do
-			local value = ReplicatedStorage:GetAttribute(CHOICE_PREFIX .. pick)
+		for pick, options in source.options do
+			local value = ReplicatedStorage:GetAttribute(source.prefix .. pick)
 			if type(value) == "string" and table.find(options, value) then
-				(choices :: any)[pick] = value
+				choices[pick] = value
 			end
 		end
 	end
 	return choices
 end
 
+-- The tank picks in force (kept for existing callers).
+function Kits.tankChoices(): Tank.Choices
+	return Kits.choicesFor("Tank") :: any
+end
+
+-- Pick names and allowed values of a kit (for the debug command), or nil.
+function Kits.optionsFor(kitName: string): { [string]: { string } }?
+	local source = KIT_SOURCES[kitName]
+	return if source then source.options else nil
+end
+
+function Kits.attributePrefixFor(kitName: string): string?
+	local source = KIT_SOURCES[kitName]
+	return if source then source.prefix else nil
+end
+
 -- Rebuilds every kit from the current picks and tells listeners (Actions registry).
 function Kits.rebuild()
-	current = { Tank = Tank.build(Kits.tankChoices()) }
+	local nextKits: { [string]: KitDef } = {}
+	for kitName, source in KIT_SOURCES do
+		nextKits[kitName] = source.build(Kits.choicesFor(kitName))
+	end
+	current = nextKits
 	for _, listener in listeners do
 		listener()
 	end
@@ -65,8 +103,10 @@ end
 
 Kits.rebuild()
 if RunService:IsStudio() then
-	for pick in OPTIONS do
-		ReplicatedStorage:GetAttributeChangedSignal(CHOICE_PREFIX .. pick):Connect(Kits.rebuild)
+	for _, source in KIT_SOURCES do
+		for pick in source.options do
+			ReplicatedStorage:GetAttributeChangedSignal(source.prefix .. pick):Connect(Kits.rebuild)
+		end
 	end
 end
 

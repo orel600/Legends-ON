@@ -1,0 +1,42 @@
+--!strict
+-- Timed statuses on combatants (Staggered, GuardBroken, ... ; Frozen/Marked later), on server time.
+-- Stored as the model attribute "<Status>Until" (server time it ends), so clients and QA can see it.
+-- A model with the attribute "CannotBe<Status>" = true never gets that status.
+
+local CombatLog = require(script.Parent.CombatLog)
+
+local StatusService = {}
+
+local function now(): number
+	return workspace:GetServerTimeNow()
+end
+
+function StatusService.has(model: Model, status: string): boolean
+	local untilTime = model:GetAttribute(`{status}Until`)
+	return type(untilTime) == "number" and untilTime > now()
+end
+
+-- Gives `status` for `seconds` (refreshing a shorter one). Returns false if the model is immune.
+function StatusService.apply(model: Model, status: string, seconds: number): boolean
+	if model:GetAttribute(`CannotBe{status}`) == true then
+		return false
+	end
+	local untilTime = now() + seconds
+	local existing = model:GetAttribute(`{status}Until`)
+	if type(existing) == "number" and existing > untilTime then
+		untilTime = existing
+	end
+	model:SetAttribute(`{status}Until`, untilTime)
+	CombatLog.state(model, "-", status, `{seconds}s`)
+	return true
+end
+
+-- Like apply, but does nothing while the status is already running (no stacking, no extending).
+function StatusService.applyOnce(model: Model, status: string, seconds: number): boolean
+	if StatusService.has(model, status) then
+		return false
+	end
+	return StatusService.apply(model, status, seconds)
+end
+
+return StatusService

@@ -167,6 +167,77 @@ local function tree(position: Vector3, parent: Instance)
 	end
 end
 
+local Readability = ArenaConfig.Readability
+
+-- A thin dim neon strip (never collides, never blocks queries or the camera much).
+local function glowStrip(cframe: CFrame, length: number, parent: Instance)
+	local glow = Readability.EdgeGlow
+	local strip = Instance.new("Part")
+	strip.Name = "EdgeGlow"
+	strip.Anchored = true
+	strip.CanCollide = false
+	strip.CanQuery = false
+	strip.CanTouch = false
+	strip.CastShadow = false
+	strip.Material = Enum.Material.Neon
+	strip.Color = glow.Color
+	strip.Transparency = glow.Transparency
+	strip.Size = Vector3.new(length, glow.Thickness, glow.Thickness)
+	strip.CFrame = cframe
+	strip.Parent = parent
+end
+
+-- Glow along the four top edges of a box-shaped block.
+local function edgeGlow(cframe: CFrame, size: Vector3, parent: Instance)
+	local top = size.Y / 2
+	local hx, hz = size.X / 2, size.Z / 2
+	glowStrip(cframe * CFrame.new(0, top, -hz), size.X, parent)
+	glowStrip(cframe * CFrame.new(0, top, hz), size.X, parent)
+	glowStrip(cframe * CFrame.new(-hx, top, 0) * CFrame.Angles(0, math.rad(90), 0), size.Z, parent)
+	glowStrip(cframe * CFrame.new(hx, top, 0) * CFrame.Angles(0, math.rad(90), 0), size.Z, parent)
+end
+
+-- A small warm brazier standing on the floor at `position`.
+local function brazier(position: Vector3, parent: Instance)
+	local settings = Readability.Brazier
+	local post = part(
+		"BrazierPost",
+		Vector3.new(0.6, settings.PostHeight, 0.6),
+		CFrame.new(position + Vector3.new(0, settings.PostHeight / 2, 0)),
+		Colors.Wall,
+		parent
+	)
+	post.CanQuery = false
+	local bowlY = settings.PostHeight + settings.BowlSize.X / 2
+	local bowl = part(
+		"BrazierBowl",
+		settings.BowlSize,
+		CFrame.new(position + Vector3.new(0, bowlY, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+		Colors.Wall,
+		parent
+	)
+	bowl.Shape = Enum.PartType.Cylinder
+	bowl.CanQuery = false
+	local flame = part(
+		"BrazierFlame",
+		settings.FlameSize,
+		CFrame.new(position + Vector3.new(0, bowlY + settings.BowlSize.X / 2 + settings.FlameSize.Y / 2, 0)),
+		settings.Color,
+		parent
+	)
+	flame.Shape = Enum.PartType.Ball
+	flame.Material = Enum.Material.Neon
+	flame.CanCollide = false
+	flame.CanQuery = false
+	flame.CastShadow = false
+	local light = Instance.new("PointLight")
+	light.Color = settings.Color
+	light.Brightness = settings.Brightness
+	light.Range = settings.Range
+	light.Shadows = false
+	light.Parent = flame
+end
+
 local function buildStairs(center: Vector3, flight: ArenaConfig.Stairs, parent: Instance)
 	local direction = flight.Direction
 	for i = 1, flight.Steps do
@@ -181,6 +252,9 @@ local function buildStairs(center: Vector3, flight: ArenaConfig.Stairs, parent: 
 			parent
 		)
 		step.Material = Enum.Material.Cobblestone
+		-- Glow on the step's nosing (its outer top edge), so each step reads in the dark.
+		local nose = position - direction * (flight.Run / 2) + Vector3.new(0, height / 2, 0)
+		glowStrip(CFrame.lookAt(nose, nose + direction), flight.Width, parent) -- strip runs across the step
 	end
 end
 
@@ -231,6 +305,9 @@ local function buildRoom(room: number, parent: Instance)
 
 	for _, block in layout.Blocks do
 		local piece = part("Block", block.Size, CFrame.new(center + block.Offset), Colors.Block, model)
+		if block.Shape ~= "Cylinder" then
+			edgeGlow(CFrame.new(center + block.Offset), block.Size, model)
+		end
 		if block.Shape == "Cylinder" then
 			piece.Shape = Enum.PartType.Cylinder
 			piece.Size = Vector3.new(block.Size.Y, block.Size.X, block.Size.X)
@@ -239,6 +316,25 @@ local function buildRoom(room: number, parent: Instance)
 	end
 	for _, flight in layout.Stairs do
 		buildStairs(center, flight, model)
+		-- A brazier at the foot of the flight, beside it.
+		local across = Vector3.new(-flight.Direction.Z, 0, flight.Direction.X)
+		local foot = center + flight.Base - flight.Direction * 1.5 + across * (flight.Width / 2 + 1.5)
+		brazier(Vector3.new(foot.X, center.Y + flight.Base.Y, foot.Z), model)
+	end
+	-- Braziers on both sides of each archway, just inside the room.
+	local half = ArenaConfig.RoomSize / 2
+	local doorSide = ArenaConfig.DoorWidth / 2 + 3
+	local doorWalls = {}
+	if room < ROOM_COUNT then
+		table.insert(doorWalls, -half.Z + 3)
+	end
+	if room > 1 then
+		table.insert(doorWalls, half.Z - 3)
+	end
+	for _, z in doorWalls do
+		for _, side in { -1, 1 } do
+			brazier(center + Vector3.new(side * doorSide, 0, z), model)
+		end
 	end
 	for i, offset in layout.Pillars do
 		local height = ArenaConfig.PillarSize.Y * (0.5 + 0.5 * ((i * 37) % 10) / 9) -- broken tops

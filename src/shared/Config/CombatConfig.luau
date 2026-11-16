@@ -21,6 +21,13 @@
 --   Throw    : only usable while Grabbing: throws the held target along a wall-checked arc; on landing
 --              the thrown target and everyone around it are hit once.
 --   OpensCoop: targets it lifts or knocks down open a co-op window (see Coop).
+--   StatusOnHit: a timed status on every damaged target (e.g. Staggered), unless it is immune.
+--   BreaksGuardSeconds: switches a creature's own front guard off for this long (never players;
+--              a running break is not extended).
+--   Lunge    : the user dashes THROUGH the first valid enemy on its path (that one enemy only is
+--              passed; walls, ledges and other combatants still stop it) and hits it at Active start.
+--   Launch   : the first target hit is thrown into the air for Seconds with no holder (state Grabbed,
+--              so it cannot act; co-op "Lifted"); honours CannotBeLifted.
 --
 -- Hit shapes (measured from the user's root part, along the aim direction):
 --   Box    : a box Width x Height, reaching Range studs forward (aim is flattened to horizontal).
@@ -111,6 +118,10 @@ export type ActionDef = {
 	Backstab: BackstabDef?,
 	ComboNext: string?,
 	ComboWindow: number?,
+	StatusOnHit: { Status: string, Seconds: number }?,
+	BreaksGuardSeconds: number?,
+	Lunge: { Distance: number, Seconds: number, PathWidth: number }?,
+	Launch: { Seconds: number, Height: number }?,
 	Knockdown: number?,
 	Hook: HookDef?,
 	Throw: ThrowDef?,
@@ -173,6 +184,9 @@ local CombatConfig = {
 	GrabImmunitySeconds = 3, -- doc (tank-kit-v1): a released target cannot be grabbed again this soon
 	CannotBeGrabbedAttribute = "CannotBeGrabbed", -- true on bosses / big creatures: no grab, lift or pull
 	CannotBeKnockedDownAttribute = "CannotBeKnockedDown", -- true: knockdown effects do nothing
+	CannotBeLiftedAttribute = "CannotBeLifted", -- true: launchers do nothing (bosses)
+	-- Statuses (timed flags on a model): attribute "<Status>Until" = server time it ends.
+	-- A model with the attribute "CannotBe<Status>" (e.g. CannotBeStaggered) never gets it.
 
 	-- Co-op: a target lifted or knocked down by one player's OpensCoop action takes x DamageMultiplier
 	-- from a DIFFERENT player's charged action within WindowSeconds. One bonus per window.
@@ -376,6 +390,11 @@ local CombatConfig = {
 		--   /dbg spawn <W1..W10> [n]       spawn creatures in the current room
 		--   /dbg room <n>                  teleport yourself to room n
 		--   /dbg kit <Pick> <value>        change one tank pick for everyone (Studio only, respawns tanks)
+		--   /dbg kit warrior show | kit warrior <Combo|Charge|Special|Guard> <value>   same for the warrior
+		--   /dbg shapes on|off             show / hide the red hit-shape overlay
+		--   /dbg run pullall true|false    PullAllPlayersIntoRun for the next run (Studio only)
+		--   /dbg select show | select <Pick> <value>   character-select picks (WhenChoose, Duplicates,
+		--                                  WhereSwitch, Remember true|false), Studio only
 		CommandAlias = "/dbg",
 		DummyType = "TrainingDummy",
 		DummySpawnDistance = 10,

@@ -4,7 +4,10 @@
 -- Rules (docs/concept/character-select-v1.md):
 --   * refused inside a run, while standing on the start pad, or while Downed / Dead
 --     (Q3 = BetweenRooms also allows the pause before a new room's first wave);
---   * refused for a class that is not available yet, not unlocked, or (Q2 = Forbidden) taken;
+--   * refused for a class that is not available yet, not unlocked, or (Q2 = Forbidden) taken.
+--     Forbidden is ALSO enforced at the start pad (WaveDirector): everyone starts with DefaultKit, so
+--     duplicates only matter for a run; the first player on the pad keeps a class, later ones with
+--     the same class are prompted to step off and pick another, and the countdown waits for that;
 --   * Q1 = Once: after the first explicit choice the class is final;
 --   * applying goes through KitService.setKit (full rebuild: new character, nothing carried over);
 --   * LastClass is saved (Q4 = Remember) and validated on load: unknown -> "" and DefaultKit is used.
@@ -15,13 +18,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CharacterSelectConfig = require(ReplicatedStorage.Shared.Config.CharacterSelectConfig)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local Kits = require(ReplicatedStorage.Shared.Kits)
+local SelectChoices = require(ReplicatedStorage.Shared.SelectChoices)
 local HealthService = require(script.Parent.HealthService)
 local KitService = require(script.Parent.KitService)
 local PlayerData = require(script.Parent.PlayerData)
 local Remotes = require(script.Parent.Remotes)
 local WaveDirector = require(script.Parent.WaveDirector)
-
-local Choices = CharacterSelectConfig.Choices
 
 local KitSelectService = {}
 
@@ -48,6 +50,7 @@ end
 
 -- Why `player` may not switch to `id` right now, or nil if they may.
 function KitSelectService.refusal(player: Player, id: string): string?
+	local Choices = SelectChoices.get()
 	if not isPlayable(id) then
 		return "That class is coming soon"
 	end
@@ -89,6 +92,7 @@ function KitSelectService.refusal(player: Player, id: string): string?
 end
 
 local function remember(player: Player, id: string)
+	local Choices = SelectChoices.get()
 	local data = PlayerData.get(player)
 	if data and (Choices.Remember or Choices.WhenChoose == "Once") then
 		data.LastClass = id
@@ -109,6 +113,7 @@ end
 
 -- On load: validate the saved LastClass (never trust it) and use it when remembering is on.
 local function onLoaded(player: Player, data: { [string]: any })
+	local Choices = SelectChoices.get()
 	local last = data.LastClass
 	if type(last) ~= "string" or (last ~= "" and not isPlayable(last)) then
 		data.LastClass = "" -- overwritten on the next save
