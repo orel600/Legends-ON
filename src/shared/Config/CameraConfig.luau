@@ -15,6 +15,12 @@ local CameraConfig = {
 
 	ShowHint = true,
 	HintText = "B: first / third person",
+
+	-- Touch devices: an on-screen toggle button (top right, clear of the jump button and joystick).
+	TouchButtonSize = 56, -- pixels
+	TouchButtonOffset = Vector2.new(-16, 90), -- from the top-right corner (below Roblox's top bar)
+	TouchButtonTextFirst = "1st",
+	TouchButtonTextThird = "3rd",
 }
 
 return table.freeze(CameraConfig)

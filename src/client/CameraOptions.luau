@@ -17,6 +17,7 @@ local localPlayer = Players.LocalPlayer
 local CameraOptions = {}
 
 local firstPerson = false
+local touchButton: TextButton? = nil
 
 local function isNormalCamera(): boolean
 	local camera = workspace.CurrentCamera
@@ -73,6 +74,10 @@ function CameraOptions.setFirstPerson(on: boolean)
 		end)
 	end
 	setWeaponsHidden(on)
+	if touchButton then
+		-- The button shows the view you switch TO.
+		touchButton.Text = if on then CameraConfig.TouchButtonTextThird else CameraConfig.TouchButtonTextFirst
+	end
 end
 
 local function buildHint()
@@ -95,6 +100,33 @@ local function buildHint()
 	screenGui.Parent = localPlayer:WaitForChild("PlayerGui")
 end
 
+-- On-screen toggle for touch devices (phones, tablets).
+local function buildTouchButton()
+	local screenGui = Instance.new("ScreenGui")
+	screenGui.Name = "CameraToggle"
+	screenGui.ResetOnSpawn = false
+	local button = Instance.new("TextButton")
+	button.Name = "ViewToggle"
+	button.AnchorPoint = Vector2.new(1, 0)
+	button.Position = UDim2.new(1, CameraConfig.TouchButtonOffset.X, 0, CameraConfig.TouchButtonOffset.Y)
+	button.Size = UDim2.fromOffset(CameraConfig.TouchButtonSize, CameraConfig.TouchButtonSize)
+	button.BackgroundColor3 = Color3.fromRGB(20, 20, 25)
+	button.BackgroundTransparency = 0.35
+	button.TextColor3 = Color3.new(1, 1, 1)
+	button.Font = Enum.Font.GothamBold
+	button.TextScaled = true
+	button.Text = CameraConfig.TouchButtonTextFirst
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0.5, 0)
+	corner.Parent = button
+	button.Parent = screenGui
+	button.Activated:Connect(function()
+		CameraOptions.setFirstPerson(not firstPerson)
+	end)
+	screenGui.Parent = localPlayer:WaitForChild("PlayerGui")
+	touchButton = button
+end
+
 function CameraOptions.start()
 	applyThirdPerson()
 
@@ -112,7 +144,9 @@ function CameraOptions.start()
 		end
 	end)
 
-	if CameraConfig.ShowHint then
+	if UserInputService.TouchEnabled then
+		buildTouchButton()
+	elseif CameraConfig.ShowHint then
 		buildHint()
 	end
 end
