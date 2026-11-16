@@ -46,7 +46,13 @@ local function collect(parts: { BasePart }, attacker: Model): { Combatant }
 	local list: { Combatant } = {}
 	for _, part in parts do
 		local combatant = HealthService.findFromPart(part)
-		if combatant and combatant.model ~= attacker and combatant.alive and not seen[combatant.model] then
+		if
+			combatant
+			and combatant.model ~= attacker
+			and combatant.alive
+			and not combatant.downed
+			and not seen[combatant.model]
+		then
 			seen[combatant.model] = true
 			table.insert(list, combatant)
 		end
@@ -59,6 +65,9 @@ function HitQuery.query(attacker: Model, root: BasePart, action: ActionDef, aim:
 	local origin = root.Position
 	local shape = action.Shape
 	local found: { Combatant } = {}
+	if not shape then
+		return found
+	end
 
 	if shape.Kind == "Box" then
 		local flat = Vector3.new(aim.X, 0, aim.Z)
@@ -105,8 +114,9 @@ end
 -- Sanity check on top of the shape: the target's centre must be within reach.
 function HitQuery.inRange(root: BasePart, target: Combatant, action: ActionDef): boolean
 	local reach = action.Range + CombatConfig.RangeTolerance
-	if action.Shape.Kind == "Sphere" then
-		reach += action.Shape.Radius
+	local shape = action.Shape
+	if shape and shape.Kind == "Sphere" then
+		reach += shape.Radius
 	end
 	return (target.model:GetPivot().Position - root.Position).Magnitude <= reach
 end
@@ -119,6 +129,42 @@ function HitQuery.hasLineOfSight(root: BasePart, target: Combatant): boolean
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = CollectionService:GetTagged(CombatConfig.Tag)
 	return workspace:Raycast(origin, toTarget, params) == nil
+end
+
+-- True if `fromPosition` is inside the target's back arc (arcDegrees wide, centred behind it).
+-- Used for backstab bonuses and to let hits from behind bypass guard.
+function HitQuery.isBehind(target: Model, fromPosition: Vector3, arcDegrees: number): boolean
+	local pivot = target:GetPivot()
+	local toFrom = Vector3.new(fromPosition.X - pivot.Position.X, 0, fromPosition.Z - pivot.Position.Z)
+	local back = Vector3.new(-pivot.LookVector.X, 0, -pivot.LookVector.Z)
+	if toFrom.Magnitude < 0.01 or back.Magnitude < 0.01 then
+		return false
+	end
+	return toFrom.Unit:Dot(back.Unit) >= math.cos(math.rad(arcDegrees / 2))
+end
+
+-- Lock-on rule: the target must be a living combatant (not the user), within the action's reach,
+-- and visible. Returns the combatant, or nil and a reason.
+function HitQuery.validateLockOn(
+	attacker: Model,
+	root: BasePart,
+	target: Instance?,
+	action: ActionDef
+): (Combatant?, string?)
+	if not target or not target:IsA("Model") or target == attacker then
+		return nil, "no lock-on target"
+	end
+	local combatant = HealthService.get(target)
+	if not combatant or not combatant.alive or combatant.downed then
+		return nil, "lock-on target not alive"
+	end
+	if not HitQuery.inRange(root, combatant, action) then
+		return nil, "lock-on target out of range"
+	end
+	if not HitQuery.hasLineOfSight(root, combatant) then
+		return nil, "lock-on target not visible"
+	end
+	return combatant, nil
 end
 
 return HitQuery

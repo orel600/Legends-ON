@@ -1,19 +1,57 @@
 --!strict
 -- Combat core settings and the action (ability) definition format.
 -- Every number here is a PLACEHOLDER until DANA's approved kits arrive; kits drop in as new Actions entries.
+-- The Test* actions are NOT class moves: one per core primitive, only so QA can test it.
 --
--- Action timeline (seconds): Windup -> Active -> Recovery. The attacker is busy for the whole timeline.
+-- Action timeline (seconds): Windup -> Active -> Recovery. The user is busy for the whole timeline.
 -- The hit is resolved once, on the server, when Active starts. Cooldown starts when the action starts.
+-- Optional parts of an action:
+--   Charge   : started with ChargeRequest "Start", fired on "Release" (or automatically at MaxSeconds).
+--              Released before MinSeconds = cancelled. Damage x DamageCurve(fraction), fraction 0..1
+--              between MinSeconds and MaxSeconds, straight lines between the curve points.
+--   Movement : the SERVER moves the user during the windup (Dash = flat, Leap = arc of Height).
+--   Grab     : the first target hit is held by the server (see GrabDef).
+--   Backstab : damage x DamageMultiplier when the user stands in the target's back arc.
+--   LockOn   : the request must name a target that exists, is alive, in Range and visible.
+--   Guardable: false = guard and parry do nothing against it.
 --
--- Hit shapes (all measured from the attacker's HumanoidRootPart, along the aim direction):
+-- Hit shapes (measured from the user's root part, along the aim direction):
 --   Box    : a box Width x Height, reaching Range studs forward (aim is flattened to horizontal).
---   Sphere : a ball of Radius, centred Range studs along the aim.
+--   Sphere : a ball of Radius, centred Range studs along the aim (Range 0 = around the user).
 --   Ray    : a straight line of length Range; hits the first combatant, walls block it.
+--   (no Shape): the action hits nothing (pure movement).
 
 export type HitShape =
 	{ Kind: "Box", Width: number, Height: number }
 	| { Kind: "Sphere", Radius: number }
 	| { Kind: "Ray" }
+
+export type CurvePoint = { Fraction: number, Multiplier: number }
+
+export type ChargeDef = {
+	MinSeconds: number,
+	MaxSeconds: number,
+	DamageCurve: { CurvePoint }, -- sorted by Fraction, first 0, last 1
+}
+
+export type MovementDef = {
+	Kind: "Dash" | "Leap",
+	Distance: number, -- studs along the flattened aim (stops short of walls)
+	Duration: number, -- seconds; keep Windup >= Duration
+	Height: number, -- arc height for Leap, 0 for Dash
+}
+
+export type GrabDef = {
+	HoldSeconds: number, -- released after this long
+	HoldDistance: number, -- studs in front of the holder
+	BreakOnHolderDamage: number, -- released when the holder takes at least this much in one hit
+	ReleaseRecovery: number, -- holder's recovery after a release
+}
+
+export type BackstabDef = {
+	ArcDegrees: number, -- width of the target's back arc
+	DamageMultiplier: number,
+}
 
 export type ActionDef = {
 	DisplayName: string, -- player-facing, English
@@ -24,7 +62,13 @@ export type ActionDef = {
 	Damage: number,
 	Range: number,
 	MaxTargets: number, -- nearest first
-	Shape: HitShape,
+	Shape: HitShape?,
+	Guardable: boolean,
+	LockOn: boolean,
+	Charge: ChargeDef?,
+	Movement: MovementDef?,
+	Grab: GrabDef?,
+	Backstab: BackstabDef?,
 }
 
 local CombatConfig = {
@@ -32,10 +76,12 @@ local CombatConfig = {
 	Tag = "Combatant", -- CollectionService tag on every model that has health
 	HealthAttribute = "Health",
 	MaxHealthAttribute = "MaxHealth",
-	-- "Idle" | "Windup" | "Active" | "Recovery" | "Stunned" | "Dead", on every combatant model.
+	-- Idle | Windup | Active | Recovery | Charging | Guarding | Grabbing | Grabbed | Reviving
+	-- | Stunned | Downed | Dead, on every combatant model.
 	ActionStateAttribute = "ActionState",
 	-- Cooldown_<ActionId> = server time (workspace:GetServerTimeNow()) when the action is ready again.
 	CooldownAttributePrefix = "Cooldown_",
+	GrabbedByAttribute = "GrabbedBy", -- name of the holder while Grabbed
 
 	AimUnitTolerance = 0.05, -- aim from the client must be a unit vector within this much
 
@@ -43,15 +89,51 @@ local CombatConfig = {
 	PlayerRespawnSeconds = 5, -- PLACEHOLDER
 	CharacterLoadSeconds = 10, -- how long the server waits for a new character's Humanoid
 
-	FriendlyFire = false, -- co-op: players never damage players (arenas will change this per match)
-	RangeTolerance = 4, -- extra studs allowed between attacker and target centre (big models, latency)
-	LineOfSightHeight = 1.5, -- LOS rays start this far above the attacker's root
+	FriendlyFire = false, -- co-op: players never damage players (Orel decides; arenas may change it per match)
+	RangeTolerance = 4, -- extra studs allowed between user and target centre (big models, latency)
+	LineOfSightHeight = 1.5, -- LOS rays start this far above the user's root
+
+	Guard = {
+		DamageMultiplier = 0.5, -- PLACEHOLDER: damage taken while guarding
+		FrontArcDegrees = 180, -- guard only covers hits from this front arc
+		ParryWindowSeconds = 0.2, -- PLACEHOLDER: hit this soon after guard start = parry (no damage)
+		ParryStunSeconds = 1, -- PLACEHOLDER: attacker is stunned this long by a parry
+		MaxRewindSeconds = 0.2, -- late guard presses are credited back at most min(ping, this)
+		ReGuardCooldownSeconds = 0.4, -- after a guard ends, a new one waits this long (stops parry spam)
+	},
+
+	Downed = {
+		Enabled = true, -- players go Downed at 0 HP instead of dying; NPCs always die
+		BleedoutSeconds = 20, -- PLACEHOLDER: Downed this long without a revive = dead
+		ReviveSeconds = 3, -- PLACEHOLDER: reviver must keep at it this long
+		ReviveRange = 8, -- studs, checked on the server the whole time
+		ReviveHealthFraction = 0.3, -- PLACEHOLDER: of max health
+		CheckSeconds = 0.1, -- how often a revive in progress is re-checked
+	},
+
+	Movement = {
+		WallPadding = 2, -- server movement stops this far before a wall
+		-- Walking sanity check on players: logs only, never kicks.
+		SanityEnabled = true,
+		SampleSeconds = 0.5,
+		SpeedTolerance = 1.5, -- allowed = WalkSpeed x this + AllowanceStudsPerSecond
+		AllowanceStudsPerSecond = 8,
+		ExemptGraceSeconds = 0.5, -- after server movement, teleports and grabs
+		LogCooldownSeconds = 5, -- per player, so a flagged player does not flood the log
+	},
 
 	-- Actions every player may use until kits exist.
-	StarterLoadout = { "TestStrike" },
+	StarterLoadout = {
+		"TestStrike",
+		"TestCharge",
+		"TestDash",
+		"TestLeap",
+		"TestBackstab",
+		"TestLockOn",
+		"TestGrab",
+	},
 
 	Actions = {
-		-- The ONE dummy action for testing the pipeline. Not a class move.
 		TestStrike = {
 			DisplayName = "Test Strike",
 			Windup = 0.15,
@@ -62,6 +144,103 @@ local CombatConfig = {
 			Range = 7,
 			MaxTargets = 3,
 			Shape = { Kind = "Box", Width = 5, Height = 5 },
+			Guardable = true,
+			LockOn = false,
+		} :: ActionDef,
+
+		TestCharge = {
+			DisplayName = "Test Charge",
+			Windup = 0.1,
+			Active = 0.1,
+			Recovery = 0.4,
+			Cooldown = 1,
+			Damage = 10,
+			Range = 8,
+			MaxTargets = 3,
+			Shape = { Kind = "Box", Width = 6, Height = 5 },
+			Guardable = true,
+			LockOn = false,
+			Charge = {
+				MinSeconds = 0.3,
+				MaxSeconds = 1.5,
+				DamageCurve = {
+					{ Fraction = 0, Multiplier = 1 },
+					{ Fraction = 1, Multiplier = 3 },
+				},
+			},
+		} :: ActionDef,
+
+		TestDash = {
+			DisplayName = "Test Dash",
+			Windup = 0.2,
+			Active = 0,
+			Recovery = 0.1,
+			Cooldown = 1,
+			Damage = 0,
+			Range = 0,
+			MaxTargets = 0,
+			Guardable = false,
+			LockOn = false,
+			Movement = { Kind = "Dash", Distance = 14, Duration = 0.2, Height = 0 },
+		} :: ActionDef,
+
+		TestLeap = {
+			DisplayName = "Test Leap",
+			Windup = 0.5,
+			Active = 0.1,
+			Recovery = 0.3,
+			Cooldown = 2,
+			Damage = 12,
+			Range = 0,
+			MaxTargets = 5,
+			Shape = { Kind = "Sphere", Radius = 6 },
+			Guardable = true,
+			LockOn = false,
+			Movement = { Kind = "Leap", Distance = 16, Duration = 0.5, Height = 6 },
+		} :: ActionDef,
+
+		TestBackstab = {
+			DisplayName = "Test Backstab",
+			Windup = 0.1,
+			Active = 0.1,
+			Recovery = 0.3,
+			Cooldown = 0.8,
+			Damage = 8,
+			Range = 5,
+			MaxTargets = 1,
+			Shape = { Kind = "Box", Width = 4, Height = 5 },
+			Guardable = true,
+			LockOn = false,
+			Backstab = { ArcDegrees = 90, DamageMultiplier = 2.5 },
+		} :: ActionDef,
+
+		TestLockOn = {
+			DisplayName = "Test Lock-On Shot",
+			Windup = 0.2,
+			Active = 0.1,
+			Recovery = 0.3,
+			Cooldown = 1,
+			Damage = 8,
+			Range = 40,
+			MaxTargets = 1,
+			Shape = { Kind = "Ray" },
+			Guardable = true,
+			LockOn = true,
+		} :: ActionDef,
+
+		TestGrab = {
+			DisplayName = "Test Grab",
+			Windup = 0.2,
+			Active = 0.1,
+			Recovery = 0.3,
+			Cooldown = 3,
+			Damage = 5,
+			Range = 5,
+			MaxTargets = 1,
+			Shape = { Kind = "Box", Width = 4, Height = 5 },
+			Guardable = true,
+			LockOn = false,
+			Grab = { HoldSeconds = 3, HoldDistance = 3, BreakOnHolderDamage = 10, ReleaseRecovery = 0.3 },
 		} :: ActionDef,
 	} :: { [string]: ActionDef },
 
@@ -71,24 +250,41 @@ local CombatConfig = {
 		ShowHitShapes = true, -- briefly show each hit query as a red see-through shape
 		HitShapeSeconds = 0.25,
 		LogHits = true, -- one server output line per hit or rejection
+		LogStates = true, -- one server output line per ActionState change
 		-- Chat commands (type in Studio chat):
-		--   /dbg dummy            spawn a training dummy 10 studs in front of you
-		--   /dbg hp <n>           set your health
-		--   /dbg dummyhp <n>      set every NPC's health
-		--   /dbg god              toggle your god mode (no damage)
-		--   /dbg tp <x> <y> <z>   teleport yourself
-		--   /dbg stun <seconds>   stun yourself (interrupts your current action)
+		--   /dbg dummy                     spawn a training dummy in front of you
+		--   /dbg hp <n> | dummyhp <n>      set your health | every NPC's health (0 = Downed for players)
+		--   /dbg god                       toggle your god mode (no damage)
+		--   /dbg tp <x> <y> <z>            teleport yourself
+		--   /dbg stun <seconds>            stun yourself (interrupts your current action)
+		--   /dbg revive                    revive yourself from Downed
+		--   /dbg dummyguard                toggle Guarding on every NPC
+		--   /dbg dummyattack <action>      nearest NPC uses <action> on you once
+		--   /dbg dummyloop <action> <s>    nearest NPC uses <action> on you every <s> seconds
+		--   /dbg dummystop                 stop all dummy loops
 		CommandAlias = "/dbg",
 		DummyType = "TrainingDummy",
 		DummySpawnDistance = 10,
 		MaxStunSeconds = 10,
+		MinLoopSeconds = 0.5,
 	},
 
 	-- Placeholder client feedback and test input. Real controls are an open design question.
 	Client = {
-		TestActionId = "TestStrike",
-		TestAttackKeys = { Enum.KeyCode.F },
-		TestAttackInputTypes = { Enum.UserInputType.MouseButton1 },
+		-- Tap = press once; Charge = hold and release; LockOn = press, auto-targets what you face.
+		TestBindings = {
+			{ Key = Enum.KeyCode.F, Action = "TestStrike", Mode = "Tap" },
+			{ Key = Enum.KeyCode.C, Action = "TestCharge", Mode = "Charge" },
+			{ Key = Enum.KeyCode.Q, Action = "TestDash", Mode = "Tap" },
+			{ Key = Enum.KeyCode.E, Action = "TestLeap", Mode = "Tap" },
+			{ Key = Enum.KeyCode.R, Action = "TestBackstab", Mode = "Tap" },
+			{ Key = Enum.KeyCode.T, Action = "TestLockOn", Mode = "LockOn" },
+			{ Key = Enum.KeyCode.G, Action = "TestGrab", Mode = "Tap" },
+		},
+		TestMouseAction = "TestStrike", -- left mouse button
+		GuardKey = Enum.KeyCode.X, -- hold
+		ReviveKey = Enum.KeyCode.V, -- hold near a Downed ally
+		LockOnMinFacingDot = 0.5, -- target must be roughly in front of the camera
 
 		FlashSeconds = 0.15,
 		FlashColor = Color3.fromRGB(255, 80, 80),
@@ -102,6 +298,7 @@ local CombatConfig = {
 		BarMaxDistance = 120,
 		BarFillColor = Color3.fromRGB(90, 220, 110),
 		BarBackColor = Color3.fromRGB(40, 40, 40),
+		StateLabelHeight = 16, -- pixels, ActionState text under the overhead bar (hidden when Idle)
 
 		ScreenBarWidth = 260, -- pixels, own bar at the bottom of the screen
 		ScreenBarHeight = 22,

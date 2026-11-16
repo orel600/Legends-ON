@@ -10,10 +10,12 @@ export type NpcType = {
 	DeadTransparency: number,
 }
 
-export type NpcSpawn = { Type: string, Position: Vector3 } -- Position = ground point under the NPC
+-- Position = ground point under the NPC; Yaw = degrees it turns from facing -Z (180 = faces +Z, the player spawn).
+export type NpcSpawn = { Type: string, Position: Vector3, Yaw: number }
 
 local NpcConfig = {
 	FolderName = "Npcs", -- Workspace folder the server puts NPCs in
+	FaceColor = Color3.fromRGB(30, 30, 30), -- small marker on an NPC's front, so testers see where it faces
 
 	Types = {
 		TrainingDummy = {
@@ -28,8 +30,8 @@ local NpcConfig = {
 
 	-- Two dummies side by side, both inside TestStrike's 5-wide box, so multi-target hits can be tested.
 	Spawns = {
-		{ Type = "TrainingDummy", Position = Vector3.new(-2, 0, -20) },
-		{ Type = "TrainingDummy", Position = Vector3.new(2, 0, -20) },
+		{ Type = "TrainingDummy", Position = Vector3.new(-2, 0, -20), Yaw = 180 },
+		{ Type = "TrainingDummy", Position = Vector3.new(2, 0, -20), Yaw = 180 },
 	} :: { NpcSpawn },
 }
 

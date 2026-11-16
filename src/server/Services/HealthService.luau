@@ -1,7 +1,9 @@
 --!strict
 -- The only place health changes. Players and NPCs use the same API: anything with health is a
 -- "combatant" (a Model). Health replicates to clients through attributes; clients never write it.
--- Hooks: onDamaged, onDied, onSpawned (register and revive), onRemoved.
+-- Hooks: onDamaged, onDied, onDowned, onSpawned (register and revive), onRemoved.
+-- Damage modifiers (e.g. guard) can change incoming damage before it lands.
+-- A downed interceptor (DownedService) can turn "reached 0 HP" into Downed instead of dead.
 
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -13,27 +15,36 @@ export type Combatant = {
 	player: Player?, -- set for player characters, nil for NPCs
 	maxHealth: number,
 	health: number,
-	alive: boolean,
+	alive: boolean, -- false once dead; a Downed combatant is still alive
+	downed: boolean,
 	invulnerable: boolean, -- debug god mode; later also i-frames
 }
 
+-- Mutable on purpose: modifiers write guardResult so later steps (grab) can see a parry/guard.
 export type DamageInfo = {
 	attacker: Model?,
 	attackerPlayer: Player?,
 	actionId: string?,
+	guardable: boolean?,
+	guardResult: string?, -- "guard" | "parry" | nil
 }
 
 type DamagedCallback = (target: Combatant, amount: number, info: DamageInfo) -> ()
 type DiedCallback = (target: Combatant, info: DamageInfo?) -> ()
 type CombatantCallback = (target: Combatant) -> ()
+export type DamageModifier = (target: Combatant, amount: number, info: DamageInfo) -> number
+export type DownedInterceptor = (target: Combatant, info: DamageInfo?) -> boolean
 
 local HealthService = {}
 
 local combatants: { [Model]: Combatant } = {}
 local damagedCallbacks: { DamagedCallback } = {}
 local diedCallbacks: { DiedCallback } = {}
+local downedCallbacks: { DiedCallback } = {}
 local spawnedCallbacks: { CombatantCallback } = {}
 local removedCallbacks: { CombatantCallback } = {}
+local modifiers: { DamageModifier } = {}
+local downedInterceptor: DownedInterceptor? = nil
 
 local function fire(label: string, list: { any }, ...: any)
 	for _, callback in list do
@@ -45,6 +56,7 @@ local function fire(label: string, list: { any }, ...: any)
 end
 
 -- Pushes the server's numbers to the model (attributes) and, for characters, the Humanoid.
+-- A Downed character keeps Humanoid.Health at 1 so Roblox does not kill it.
 local function sync(combatant: Combatant)
 	local model = combatant.model
 	model:SetAttribute(CombatConfig.MaxHealthAttribute, combatant.maxHealth)
@@ -52,15 +64,29 @@ local function sync(combatant: Combatant)
 	local humanoid = model:FindFirstChildOfClass("Humanoid")
 	if humanoid and humanoid.Health > 0 then
 		humanoid.MaxHealth = combatant.maxHealth
-		humanoid.Health = combatant.health
+		humanoid.Health = if combatant.downed then 1 else combatant.health
 	end
 end
 
 local function die(combatant: Combatant, info: DamageInfo?)
 	combatant.alive = false
+	combatant.downed = false
 	combatant.health = 0
 	sync(combatant)
 	fire("died", diedCallbacks, combatant, info)
+end
+
+-- Health just reached 0: Downed if the interceptor says so, else dead.
+local function reachZero(combatant: Combatant, info: DamageInfo?)
+	combatant.health = 0
+	local interceptor = downedInterceptor
+	if interceptor and not combatant.downed and interceptor(combatant, info) then
+		combatant.downed = true
+		sync(combatant)
+		fire("downed", downedCallbacks, combatant, info)
+	else
+		die(combatant, info)
+	end
 end
 
 local function unregister(model: Model)
@@ -83,6 +109,7 @@ function HealthService.register(model: Model, maxHealth: number, player: Player?
 		maxHealth = maxHealth,
 		health = maxHealth,
 		alive = true,
+		downed = false,
 		invulnerable = false,
 	}
 	combatants[model] = combatant
@@ -116,10 +143,24 @@ function HealthService.findFromPart(part: Instance): Combatant?
 	return nil
 end
 
--- The only way to deal damage. Returns the damage actually applied (0 if the target is dead or unknown).
+-- The only way to deal damage. Returns the damage actually applied (0 if blocked, dead, Downed or unknown).
 function HealthService.applyDamage(model: Model, amount: number, info: DamageInfo): number
 	local combatant = combatants[model]
-	if not combatant or not combatant.alive or combatant.invulnerable or amount ~= amount or amount <= 0 then
+	if not combatant or not combatant.alive or combatant.downed or combatant.invulnerable then
+		return 0
+	end
+	if amount ~= amount or amount <= 0 then
+		return 0
+	end
+	for _, modifier in modifiers do
+		local ok, result = pcall(modifier, combatant, amount, info)
+		if ok and type(result) == "number" and result == result then
+			amount = math.max(0, result)
+		elseif not ok then
+			warn(`HealthService: damage modifier failed: {result}`)
+		end
+	end
+	if amount <= 0 then
 		return 0
 	end
 	local applied = math.min(amount, combatant.health)
@@ -127,12 +168,24 @@ function HealthService.applyDamage(model: Model, amount: number, info: DamageInf
 	sync(combatant)
 	fire("damaged", damagedCallbacks, combatant, applied, info)
 	if combatant.health <= 0 then
-		die(combatant, info)
+		reachZero(combatant, info)
 	end
 	return applied
 end
 
--- Kills without damage (fell off the map, Humanoid died some other way). No-op if already dead.
+-- Gives health back (never above max). No effect on dead or Downed combatants (use reviveFromDowned).
+function HealthService.heal(model: Model, amount: number): number
+	local combatant = combatants[model]
+	if not combatant or not combatant.alive or combatant.downed or amount ~= amount or amount <= 0 then
+		return 0
+	end
+	local healed = math.min(amount, combatant.maxHealth - combatant.health)
+	combatant.health += healed
+	sync(combatant)
+	return healed
+end
+
+-- Kills without damage (fell off the map, Humanoid died, bled out). No-op if already dead.
 function HealthService.kill(model: Model, info: DamageInfo?)
 	local combatant = combatants[model]
 	if combatant and combatant.alive then
@@ -147,21 +200,34 @@ function HealthService.revive(model: Model)
 		return
 	end
 	combatant.alive = true
+	combatant.downed = false
 	combatant.health = combatant.maxHealth
 	sync(combatant)
 	fire("spawned", spawnedCallbacks, combatant)
 end
 
--- Sets health directly (debug / future heals). 0 kills. Clamped to [0, maxHealth].
+-- Ends Downed with some health back. Returns false if the target was not Downed.
+function HealthService.reviveFromDowned(model: Model, health: number): boolean
+	local combatant = combatants[model]
+	if not combatant or not combatant.alive or not combatant.downed then
+		return false
+	end
+	combatant.downed = false
+	combatant.health = math.clamp(health, 1, combatant.maxHealth)
+	sync(combatant)
+	return true
+end
+
+-- Sets health directly (debug). 0 goes through the same Downed/death rule as damage.
 function HealthService.setHealth(model: Model, health: number)
 	local combatant = combatants[model]
-	if not combatant or not combatant.alive or health ~= health then
+	if not combatant or not combatant.alive or combatant.downed or health ~= health then
 		return
 	end
 	combatant.health = math.clamp(health, 0, combatant.maxHealth)
 	sync(combatant)
 	if combatant.health <= 0 then
-		die(combatant, nil)
+		reachZero(combatant, nil)
 	end
 end
 
@@ -172,12 +238,25 @@ function HealthService.setInvulnerable(model: Model, on: boolean)
 	end
 end
 
+function HealthService.addDamageModifier(modifier: DamageModifier)
+	table.insert(modifiers, modifier)
+end
+
+function HealthService.setDownedInterceptor(interceptor: DownedInterceptor)
+	assert(downedInterceptor == nil, "HealthService: downed interceptor already set")
+	downedInterceptor = interceptor
+end
+
 function HealthService.onDamaged(callback: DamagedCallback)
 	table.insert(damagedCallbacks, callback)
 end
 
 function HealthService.onDied(callback: DiedCallback)
 	table.insert(diedCallbacks, callback)
+end
+
+function HealthService.onDowned(callback: DiedCallback)
+	table.insert(downedCallbacks, callback)
 end
 
 function HealthService.onSpawned(callback: CombatantCallback)

@@ -28,14 +28,19 @@ local function newPart(name: string, size: Vector3, color: Color3, cframe: CFram
 	return part
 end
 
-local function build(typeName: string, def: NpcType, groundPosition: Vector3): Model
+local function build(typeName: string, def: NpcType, groundPosition: Vector3, yaw: number): Model
 	local model = Instance.new("Model")
 	model.Name = typeName
-	local bodyCenter = groundPosition + Vector3.new(0, def.BodySize.Y / 2, 0)
-	local body = newPart("Body", def.BodySize, def.Color, CFrame.new(bodyCenter), model)
-	local headCenter = bodyCenter + Vector3.new(0, def.BodySize.Y / 2 + def.HeadSize / 2, 0)
-	local head = newPart("Head", Vector3.one * def.HeadSize, def.Color, CFrame.new(headCenter), model)
+	local bodyCFrame = CFrame.new(groundPosition + Vector3.new(0, def.BodySize.Y / 2, 0))
+		* CFrame.Angles(0, math.rad(yaw), 0)
+	local body = newPart("Body", def.BodySize, def.Color, bodyCFrame, model)
+	local headCFrame = bodyCFrame * CFrame.new(0, def.BodySize.Y / 2 + def.HeadSize / 2, 0)
+	local head = newPart("Head", Vector3.one * def.HeadSize, def.Color, headCFrame, model)
 	head.Shape = Enum.PartType.Ball
+	-- Front marker (the front is the body's -Z side, its LookVector).
+	local faceCFrame = bodyCFrame * CFrame.new(0, def.BodySize.Y / 2 - 0.6, -def.BodySize.Z / 2 - 0.1)
+	local face = newPart("Face", Vector3.new(1.2, 0.4, 0.2), NpcConfig.FaceColor, faceCFrame, model)
+	face.CanQuery = false
 	model.PrimaryPart = body
 	return model
 end
@@ -49,10 +54,10 @@ local function setTransparency(model: Model, transparency: number)
 end
 
 -- Spawns one NPC of a configured type at a ground position. Returns its model.
-function NpcService.spawn(typeName: string, groundPosition: Vector3, parent: Instance): Model
+function NpcService.spawn(typeName: string, groundPosition: Vector3, parent: Instance, yaw: number?): Model
 	local def = NpcConfig.Types[typeName]
 	assert(def, `NpcService: unknown NPC type "{typeName}"`)
-	local model = build(typeName, def, groundPosition)
+	local model = build(typeName, def, groundPosition, yaw or 0)
 	-- With streaming on, clients get the whole NPC at once (never a model without its parts).
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	model.Parent = parent
@@ -90,7 +95,7 @@ function NpcService.start()
 	newFolder.Parent = workspace
 	folder = newFolder
 	for _, spawnPoint in NpcConfig.Spawns do
-		NpcService.spawn(spawnPoint.Type, spawnPoint.Position, newFolder)
+		NpcService.spawn(spawnPoint.Type, spawnPoint.Position, newFolder, spawnPoint.Yaw)
 	end
 end
 

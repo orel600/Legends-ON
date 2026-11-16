@@ -1,7 +1,6 @@
 --!strict
 -- Studio-only test commands, typed in chat: "/dbg <command> [args]". See CombatConfig.Debug.
--- Does nothing on live servers, whatever the config says. Commands act on the sender only
--- (except "dummyhp", which sets every NPC).
+-- Does nothing on live servers, whatever the config says. Commands act on the sender, or on NPCs.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -9,13 +8,19 @@ local RunService = game:GetService("RunService")
 local TextChatService = game:GetService("TextChatService")
 
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
+local ActionState = require(script.Parent.ActionState)
 local AttackService = require(script.Parent.AttackService)
+local DownedService = require(script.Parent.DownedService)
+local GuardService = require(script.Parent.GuardService)
 local HealthService = require(script.Parent.HealthService)
+local MovementService = require(script.Parent.MovementService)
 local NpcService = require(script.Parent.NpcService)
 
 local Debug = CombatConfig.Debug
 
 local CombatDebug = {}
+
+local loopGeneration = 0 -- bumping it stops every running dummy loop
 
 local function finite(text: string?): number?
 	local value = if text then tonumber(text) else nil
@@ -25,8 +30,8 @@ local function finite(text: string?): number?
 	return nil
 end
 
-local function getRoot(character: Model): BasePart?
-	local root = character:FindFirstChild("HumanoidRootPart")
+local function getRoot(model: Model): BasePart?
+	local root = model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart
 	return if root and root:IsA("BasePart") then root else nil
 end
 
@@ -36,6 +41,36 @@ local function groundBelow(position: Vector3, ignore: Instance): Vector3
 	params.FilterDescendantsInstances = { ignore }
 	local result = workspace:Raycast(position + Vector3.yAxis * 5, Vector3.yAxis * -50, params)
 	return if result then result.Position else position
+end
+
+local function nearestNpc(position: Vector3): Model?
+	local best: Model? = nil
+	local bestDistance = math.huge
+	for _, model in NpcService.getAll() do
+		local distance = (model:GetPivot().Position - position).Magnitude
+		if distance < bestDistance then
+			best, bestDistance = model, distance
+		end
+	end
+	return best
+end
+
+-- Turns the NPC to face the character, then has it use the action on them.
+local function npcUse(npc: Model, character: Model, actionId: string)
+	local npcRoot, targetRoot = getRoot(npc), getRoot(character)
+	if not npcRoot or not targetRoot then
+		return
+	end
+	local flat = Vector3.new(targetRoot.Position.X - npcRoot.Position.X, 0, targetRoot.Position.Z - npcRoot.Position.Z)
+	if flat.Magnitude > 0.01 and ActionState.get(npc) == "Idle" then
+		local pivot = npc:GetPivot()
+		npc:PivotTo(CFrame.lookAt(pivot.Position, pivot.Position + flat))
+	end
+	local aim = (targetRoot.Position - npcRoot.Position).Unit
+	local reason = AttackService.tryStartAction(npc, actionId, aim, character, 1)
+	if reason then
+		print(`[Debug] {npc.Name} could not use {actionId}: {reason}`)
+	end
 end
 
 local function run(player: Player, text: string)
@@ -50,7 +85,9 @@ local function run(player: Player, text: string)
 
 	if command == "dummy" then
 		local front = root.Position + root.CFrame.LookVector * Debug.DummySpawnDistance
-		NpcService.spawn(Debug.DummyType, groundBelow(front, character), NpcService.getFolder())
+		local look = root.CFrame.LookVector
+		local yaw = math.deg(math.atan2(look.X, look.Z)) + 180 -- face the player
+		NpcService.spawn(Debug.DummyType, groundBelow(front, character), NpcService.getFolder(), yaw)
 		print(`[Debug] {player.Name}: spawned {Debug.DummyType}`)
 	elseif command == "hp" then
 		local value = finite(args[3])
@@ -75,17 +112,60 @@ local function run(player: Player, text: string)
 	elseif command == "tp" then
 		local x, y, z = finite(args[3]), finite(args[4]), finite(args[5])
 		if x and y and z then
+			MovementService.exempt(character, CombatConfig.Movement.ExemptGraceSeconds)
 			character:PivotTo(CFrame.new(x, y, z))
 			print(`[Debug] {player.Name}: teleported to {x} {y} {z}`)
 		end
 	elseif command == "stun" then
 		local seconds = finite(args[3])
 		if seconds then
-			AttackService.stun(character, math.clamp(seconds, 0, Debug.MaxStunSeconds))
+			ActionState.stun(character, math.clamp(seconds, 0, Debug.MaxStunSeconds))
 			print(`[Debug] {player.Name}: stunned {seconds}s`)
 		end
+	elseif command == "revive" then
+		print(`[Debug] {player.Name}: revive {DownedService.reviveNow(character)}`)
+	elseif command == "dummyguard" then
+		for _, model in NpcService.getAll() do
+			if GuardService.isGuarding(model) then
+				GuardService.stopGuard(model)
+			else
+				GuardService.startGuard(model, nil)
+			end
+		end
+		print(`[Debug] {player.Name}: toggled NPC guard`)
+	elseif command == "dummyattack" then
+		local actionId = args[3] or ""
+		local npc = nearestNpc(root.Position)
+		if npc and CombatConfig.Actions[actionId] then
+			npcUse(npc, character, actionId)
+		else
+			warn("[Debug] usage: /dbg dummyattack <ActionId> (needs an NPC)")
+		end
+	elseif command == "dummyloop" then
+		local actionId = args[3] or ""
+		local interval = finite(args[4])
+		local npc = nearestNpc(root.Position)
+		if npc and CombatConfig.Actions[actionId] and interval then
+			interval = math.max(interval, Debug.MinLoopSeconds)
+			local generation = loopGeneration
+			task.spawn(function()
+				while generation == loopGeneration and npc.Parent and character.Parent do
+					npcUse(npc, character, actionId)
+					task.wait(interval)
+				end
+			end)
+			print(`[Debug] {npc.Name} uses {actionId} on {player.Name} every {interval}s (/dbg dummystop)`)
+		else
+			warn("[Debug] usage: /dbg dummyloop <ActionId> <seconds> (needs an NPC)")
+		end
+	elseif command == "dummystop" then
+		loopGeneration += 1
+		print("[Debug] dummy loops stopped")
 	else
-		warn("[Debug] commands: dummy | hp <n> | dummyhp <n> | god | tp <x> <y> <z> | stun <s>")
+		warn(
+			"[Debug] commands: dummy | hp <n> | dummyhp <n> | god | tp <x> <y> <z> | stun <s> | revive"
+				.. " | dummyguard | dummyattack <action> | dummyloop <action> <s> | dummystop"
+		)
 	end
 end
 
