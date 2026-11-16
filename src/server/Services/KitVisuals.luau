@@ -13,6 +13,7 @@ local MageKitConfig = require(ReplicatedStorage.Shared.Config.MageKitConfig)
 local AssassinKitConfig = require(ReplicatedStorage.Shared.Config.AssassinKitConfig)
 
 local ModelSwap = require(script.Parent.ModelSwap)
+local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
 
 local Visuals = TankKitConfig.Visuals
 local TORSO_WAIT_SECONDS = 5 -- a new character's torso may still be loading
@@ -241,9 +242,63 @@ local function attachAssassin(character: Model)
 end
 
 -- Adds the kit's weapon look to a fresh character (nothing for kits without one).
+-- Real weapon models (ServerStorage.Models.Weapons), per ModelSwapConfig.WeaponAttach.
+-- Returns true if at least one was attached (then no placeholder weapons are used).
+local function attachWeaponModels(character: Model, kitName: string): boolean
+	local entries = (ModelSwapConfig.WeaponAttach :: { [string]: any })[kitName]
+	if not entries then
+		return false
+	end
+	local folder = Instance.new("Model")
+	folder.Name = "KitWeapon"
+	local visual = character:FindFirstChild(ModelSwapConfig.VisualName)
+	local attached = 0
+	for _, entry in entries do
+		local source = ModelSwap.weaponTemplate(entry.Weapon)
+		local holder = (if visual then visual:FindFirstChild(entry.Attach, true) else nil)
+			or character:FindFirstChild(entry.Attach)
+		if source and holder and holder:IsA("BasePart") then
+			local grip = if entry.Grip ~= "" then holder:FindFirstChild(entry.Grip) else nil
+			local base = if grip and grip:IsA("Attachment") then grip.WorldCFrame else holder.CFrame
+			local rotation = entry.RotationDegrees
+			local weapon = source:Clone()
+			for _, part in weapon:GetDescendants() do
+				if part:IsA("BasePart") then
+					prepare(part)
+				end
+			end
+			-- Pivot at the grip, weapon along +Y.
+			weapon:PivotTo(
+				base
+					* CFrame.new(entry.Offset)
+					* CFrame.Angles(math.rad(rotation.X), math.rad(rotation.Y), math.rad(rotation.Z))
+			)
+			weapon.Parent = folder
+			for _, part in weapon:GetDescendants() do
+				if part:IsA("BasePart") then
+					local weld = Instance.new("WeldConstraint")
+					weld.Part0 = holder
+					weld.Part1 = part
+					weld.Parent = part
+				end
+			end
+			attached += 1
+		end
+	end
+	if attached == 0 then
+		folder:Destroy()
+		return false
+	end
+	folder.Parent = character
+	return true
+end
+
 function KitVisuals.attach(character: Model, kitName: string)
 	if character:FindFirstChild("KitWeapon") then
 		return
+	end
+	if attachWeaponModels(character, kitName) then
+		return -- real weapon models in the place; no placeholders
 	end
 	if kitName == "Tank" then
 		attachTank(character)

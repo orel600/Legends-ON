@@ -185,6 +185,7 @@ function ProjectileService.fire(
 		speed = shot.speed,
 		lifetime = shot.range / shot.speed,
 		net = def.Net ~= nil,
+		actionId = actionId,
 	})
 	return shot.id
 end

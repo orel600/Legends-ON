@@ -29,6 +29,64 @@ local ModelSwapConfig = {
 
 	VisualName = "SwappedVisual", -- name of the clone inside a creature / character
 
+	-- Projectiles: ServerStorage.Models.Projectiles.<name> (pointing along -Z = LookVector, pivot at its
+	-- centre). The server copies the folder to ReplicatedStorage.<ReplicatedAssets> at start so clients
+	-- can draw it (clients never see ServerStorage). Missing -> the neon placeholder.
+	ProjectilesFolder = "Projectiles",
+	ArrowModelName = "Arrow", -- the archer's arrows (not the net, not the mage's bolts)
+	ReplicatedAssets = "ModelAssets",
+
+	-- Weapons: ServerStorage.Models.Weapons.<Weapon> (pivot at the grip, the weapon along +Y).
+	-- Attach = a part (or an Attachment inside one) on the character: the swapped model's part of
+	-- that name if it has one, else the R15 part. RotationDegrees turns the weapon at the grip.
+	-- If NONE of a kit's weapons exist, the placeholder weapons stay.
+	WeaponsFolder = "Weapons",
+	WeaponAttach = {
+		Archer = {
+			{
+				Weapon = "Bow",
+				Attach = "LeftHand",
+				Grip = "LeftGripAttachment",
+				Offset = Vector3.zero,
+				RotationDegrees = Vector3.zero,
+			},
+			{
+				Weapon = "Quiver",
+				Attach = "UpperTorso",
+				Grip = "",
+				Offset = Vector3.new(0.4, 0.2, 0.65),
+				RotationDegrees = Vector3.new(0, 0, -20),
+			},
+		},
+		Mage = {
+			{
+				Weapon = "Staff",
+				Attach = "RightHand",
+				Grip = "RightGripAttachment",
+				Offset = Vector3.zero,
+				RotationDegrees = Vector3.zero,
+			},
+		},
+		Assassin = {
+			{
+				Weapon = "BladeR",
+				Attach = "RightHand",
+				Grip = "RightGripAttachment",
+				Offset = Vector3.zero,
+				RotationDegrees = Vector3.zero,
+			},
+			{
+				Weapon = "BladeL",
+				Attach = "LeftHand",
+				Grip = "LeftGripAttachment",
+				Offset = Vector3.zero,
+				RotationDegrees = Vector3.zero,
+			},
+		},
+	} :: {
+		[string]: { { Weapon: string, Attach: string, Grip: string, Offset: Vector3, RotationDegrees: Vector3 } },
+	},
+
 	-- Optional per slot (DANA's rule 1, numbers in creature-notes): the box a creature's MODEL fits in,
 	-- so wings / arms can overhang the hit box. Not set = the creature's BodySize (Flyers: its X/Z).
 	-- Feet stay on the bottom of the hit box (Flyer / Buffer: centred on it). Example:
