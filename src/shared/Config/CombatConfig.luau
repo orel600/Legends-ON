@@ -150,6 +150,9 @@ local CombatConfig = {
 	-- Teams: nobody damages their own team (players only when FriendlyFire is on). Player characters are
 	-- "Players", wave creatures "Creatures", training dummies "Training".
 	TeamAttribute = "Team",
+	-- Physics: creatures never collide with player characters (no riding flyers, no standing on swarms).
+	-- Both still collide with the world (Default).
+	CollisionGroups = { Players = "Players", Creatures = "Creatures" },
 	RangeTolerance = 4, -- extra studs allowed between user and target centre (big models, latency)
 	LineOfSightHeight = 1.5, -- LOS rays start this far above the user's root
 

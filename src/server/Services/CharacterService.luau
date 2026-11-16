@@ -22,6 +22,16 @@ local function onCharacter(player: Player, character: Model)
 		return -- replaced or removed while we waited
 	end
 	local humanoid = found :: Humanoid
+	-- Player bodies are in the "Players" collision group (they never collide with creatures).
+	local function setGroup(part: Instance)
+		if part:IsA("BasePart") then
+			part.CollisionGroup = CombatConfig.CollisionGroups.Players
+		end
+	end
+	for _, part in character:GetDescendants() do
+		setGroup(part)
+	end
+	character.DescendantAdded:Connect(setGroup)
 	-- Our own bars replace Roblox's overhead health display.
 	humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
 	KitService.applyCharacter(player, character, humanoid)

@@ -82,6 +82,19 @@ function ArenaService.playerStart(room: number): CFrame
 	return CFrame.lookAt(position, position + Vector3.new(0, 0, -1))
 end
 
+-- Height of the walkable surface (floor, platform, step) under `position`'s X/Z in room n, measured
+-- from the barrier top all the way down, so it never depends on how high a target stands.
+-- Trees, pillars, walls and creatures are ignored. Falls back to the room floor.
+function ArenaService.surfaceY(room: number, position: Vector3): number
+	local center = ArenaService.roomCenter(room)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = walkable
+	local top = Vector3.new(position.X, center.Y + ArenaConfig.BarrierHeight, position.Z)
+	local hit = workspace:Raycast(top, Vector3.new(0, -ArenaConfig.BarrierHeight - 1, 0), params)
+	return if hit then hit.Position.Y else center.Y
+end
+
 -- `position` pulled inside room n's walls (margin studs in) and under the barrier top.
 function ArenaService.clampToRoom(room: number, position: Vector3, margin: number): Vector3
 	local center = ArenaService.roomCenter(room)

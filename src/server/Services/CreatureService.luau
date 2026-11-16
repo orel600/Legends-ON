@@ -12,6 +12,7 @@
 
 local CollectionService = game:GetService("CollectionService")
 local PathfindingService = game:GetService("PathfindingService")
+local PhysicsService = game:GetService("PhysicsService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -120,6 +121,8 @@ local function build(typeId: string, def: CreatureType, position: Vector3, flyer
 	weld.Part1 = head
 	weld.Parent = head
 	model.PrimaryPart = root
+	root.CollisionGroup = CombatConfig.CollisionGroups.Creatures
+	head.CollisionGroup = CombatConfig.CollisionGroups.Creatures
 
 	local humanoid: Humanoid? = nil
 	if not flyer then
@@ -535,8 +538,10 @@ local function think(creature: Creature)
 		if ready and flat <= Ai.FlyerDiveTriggerRange then
 			attack(creature, target, targetRoot)
 		else
-			local ground = MovementService.groundY(targetRoot.Position) or (targetRoot.Position.Y - 3)
-			creature.flyGoal = Vector3.new(targetRoot.Position.X, ground + hoverHeight(def), targetRoot.Position.Z)
+			-- Hover over the walkable surface under the target's X/Z (never relative to how high the
+			-- target itself is), capped at MaxHoverHeight: always inside the tank hook range.
+			local surface = ArenaService.surfaceY(creature.room, targetRoot.Position)
+			creature.flyGoal = Vector3.new(targetRoot.Position.X, surface + hoverHeight(def), targetRoot.Position.Z)
 		end
 	else
 		if distance <= def.AttackRange then
@@ -703,6 +708,14 @@ local function onDied(combatant: Combatant)
 end
 
 function CreatureService.start()
+	local groups = CombatConfig.CollisionGroups
+	for _, name in { groups.Players, groups.Creatures } do
+		if not PhysicsService:IsCollisionGroupRegistered(name) then
+			PhysicsService:RegisterCollisionGroup(name)
+		end
+	end
+	PhysicsService:CollisionGroupSetCollidable(groups.Players, groups.Creatures, false)
+
 	local newFolder = Instance.new("Folder")
 	newFolder.Name = "Creatures"
 	newFolder.Parent = workspace
