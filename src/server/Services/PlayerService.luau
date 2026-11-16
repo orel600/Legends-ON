@@ -21,7 +21,7 @@ local joinCallbacks: { JoinCallback } = {}
 local leaveCallbacks: { LeaveCallback } = {}
 local started = false
 
-local function runSafely(label: string, callback: (...any) -> (), ...: any)
+local function runSafely(label: string, callback: (...any) -> ...any, ...: any)
 	local ok, err = pcall(callback, ...)
 	if not ok then
 		warn(`PlayerService: {label} callback failed: {err}`)
