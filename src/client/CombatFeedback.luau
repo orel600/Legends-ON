@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
+local ArenaConfig = require(ReplicatedStorage.Shared.Config.ArenaConfig)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local TankKitConfig = require(ReplicatedStorage.Shared.Config.TankKitConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
@@ -95,6 +96,35 @@ local function chainLine(attacker: Model, target: Model)
 	end)
 end
 
+-- A creature's attack windup: its outline fills with the tell colour for exactly the windup, so the
+-- warning is readable in the dark before animations exist. Reuses the CreatureRim highlight when
+-- there is one (no extra highlights), else a short-lived one.
+local function windupTell(attacker: Model, seconds: number)
+	local tell = ArenaConfig.Readability.WindupTell
+	local highlight = attacker:FindFirstChild("CreatureRim")
+	local temporary = false
+	if not highlight or not highlight:IsA("Highlight") then
+		local created = Instance.new("Highlight")
+		created.OutlineTransparency = 1
+		created.Adornee = attacker
+		created.Parent = attacker
+		highlight = created
+		temporary = true
+	end
+	local h = highlight :: Highlight
+	local oldColor, oldFill = h.FillColor, h.FillTransparency
+	h.FillColor = tell.Color
+	h.FillTransparency = tell.FillTransparency
+	task.delay(seconds, function()
+		if temporary then
+			h:Destroy()
+		elseif h.Parent then
+			h.FillColor = oldColor
+			h.FillTransparency = oldFill
+		end
+	end)
+end
+
 function CombatFeedback.start()
 	Net.getEvent("CombatEvent").OnClientEvent:Connect(function(kind: any, payload: any)
 		if type(payload) ~= "table" then
@@ -103,6 +133,15 @@ function CombatFeedback.start()
 		if kind == "AttackStarted" then
 			local action = if type(payload.actionId) == "string" then Actions.get(payload.actionId) else nil
 			local attacker, target = payload.attacker, payload.target
+			if
+				action
+				and typeof(attacker) == "Instance"
+				and attacker:IsA("Model")
+				and attacker:GetAttribute("Creature") ~= nil
+				and action.Windup > 0
+			then
+				windupTell(attacker, action.Windup)
+			end
 			if
 				action
 				and action.Hook

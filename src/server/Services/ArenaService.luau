@@ -208,6 +208,7 @@ local function brazier(position: Vector3, parent: Instance)
 		parent
 	)
 	post.CanQuery = false
+	post.CanCollide = false -- decorative: never blocks a walk path (QUINN: room-1 east stairs)
 	local bowlY = settings.PostHeight + settings.BowlSize.X / 2
 	local bowl = part(
 		"BrazierBowl",
@@ -218,6 +219,7 @@ local function brazier(position: Vector3, parent: Instance)
 	)
 	bowl.Shape = Enum.PartType.Cylinder
 	bowl.CanQuery = false
+	bowl.CanCollide = false
 	local flame = part(
 		"BrazierFlame",
 		settings.FlameSize,

@@ -154,7 +154,7 @@ local CombatConfig = {
 	AimUnitTolerance = 0.05, -- aim from the client must be a unit vector within this much
 
 	PlayerMaxHealth = 100, -- PLACEHOLDER
-	PlayerRespawnSeconds = 5, -- PLACEHOLDER
+	PlayerRespawnSeconds = 5, -- tuning-v1: LOBBY ONLY (in a run nobody respawns on a timer; the wave director owns returns)
 	CharacterLoadSeconds = 10, -- how long the server waits for a new character's Humanoid
 
 	FriendlyFire = false, -- co-op: players never damage players (Orel decides; arenas may change it per match)
@@ -184,6 +184,7 @@ local CombatConfig = {
 	GrabImmunitySeconds = 3, -- doc (tank-kit-v1): a released target cannot be grabbed again this soon
 	CannotBeGrabbedAttribute = "CannotBeGrabbed", -- true on bosses / big creatures: no grab, lift or pull
 	CannotBeKnockedDownAttribute = "CannotBeKnockedDown", -- true: knockdown effects do nothing
+	KnockdownImmunitySeconds = 2, -- tuning-v1.1: a player who gets up can't be knocked down again this soon
 	CannotBeLiftedAttribute = "CannotBeLifted", -- true: launchers do nothing (bosses)
 	-- Statuses (timed flags on a model): attribute "<Status>Until" = server time it ends.
 	-- A model with the attribute "CannotBe<Status>" (e.g. CannotBeStaggered) never gets it.
@@ -203,7 +204,8 @@ local CombatConfig = {
 		BleedoutSeconds = 20, -- PLACEHOLDER: Downed this long without a revive = dead
 		ReviveSeconds = 3, -- PLACEHOLDER: reviver must keep at it this long
 		ReviveRange = 8, -- studs, checked on the server the whole time
-		ReviveHealthFraction = 0.3, -- PLACEHOLDER: of max health
+		ReviveHealthFraction = 0.3, -- tuning-v1: an ALLY's revive mid-wave (a rescue under fire)
+		WaveEndReviveHealthFraction = 0.5, -- tuning-v1: the automatic revive at wave end (a reset)
 		CheckSeconds = 0.1, -- how often a revive in progress is re-checked
 	},
 

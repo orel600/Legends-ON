@@ -162,6 +162,12 @@ local ArenaConfig = {
 			BowlSize = Vector3.new(0.8, 2, 2), -- cylinder: height, diameter, diameter
 			PostHeight = 3,
 		},
+		-- Client: a creature's attack WINDUP is shown as a bright fill on its outline for exactly the windup
+		-- (the tell until animations exist).
+		WindupTell = {
+			Color = Color3.fromRGB(255, 230, 120),
+			FillTransparency = 0.35, -- lower = brighter
+		},
 		-- Client: an outline on the nearest creatures (Roblox renders at most 31 highlights at once).
 		CreatureRim = {
 			Color = Color3.fromRGB(230, 70, 60),

@@ -166,9 +166,32 @@ function CharacterSelect.start()
 		end)
 	end
 
+	-- Panel width follows the screen: on every open, on every viewport resize, and on a camera swap.
+	local fullWidth = 5 * (BUTTON_SIZE.X + 10) + 20
+	local function fitWidth()
+		local camera = workspace.CurrentCamera
+		if camera then
+			panel.Size = UDim2.fromOffset(math.min(fullWidth, camera.ViewportSize.X - 20), panel.Size.Y.Offset)
+		end
+	end
+	local viewportConnection: RBXScriptConnection? = nil
+	local function watchCamera()
+		if viewportConnection then
+			viewportConnection:Disconnect()
+		end
+		local camera = workspace.CurrentCamera
+		if camera then
+			viewportConnection = camera:GetPropertyChangedSignal("ViewportSize"):Connect(fitWidth)
+		end
+		fitWidth()
+	end
+	workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(watchCamera)
+	watchCamera()
+
 	openButton.Activated:Connect(function()
 		panel.Visible = not panel.Visible
 		message.Text = ""
+		fitWidth()
 	end)
 	close.Activated:Connect(function()
 		panel.Visible = false
@@ -189,11 +212,6 @@ function CharacterSelect.start()
 		end
 		if not panel.Visible then
 			return
-		end
-		local camera = workspace.CurrentCamera
-		if camera then
-			local full = 5 * (BUTTON_SIZE.X + 10) + 20
-			panel.Size = UDim2.fromOffset(math.min(full, camera.ViewportSize.X - 20), panel.Size.Y.Offset)
 		end
 		-- Highlight: the current class, else the remembered one.
 		local current = localPlayer:GetAttribute("Class")

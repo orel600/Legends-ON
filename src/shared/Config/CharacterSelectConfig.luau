@@ -35,7 +35,7 @@ local CharacterSelectConfig = {
 		{ Id = "Assassin", Name = "Assassin", Blurb = "Fast and fragile", Available = false },
 	} :: { ClassInfo },
 
-	PadCountdownSeconds = 5, -- BOB PLACEHOLDER: everyone on the start pad -> run starts after this
+	PadCountdownSeconds = 5, -- tuning-v1.1: everyone on the start pad -> run starts after this
 	PadHeight = 8, -- studs above the pad that still count as "on the pad"
 }
 

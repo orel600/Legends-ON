@@ -63,7 +63,9 @@ function KitSelectService.refusal(player: Player, id: string): string?
 	local state = WaveDirector.getState()
 	if state ~= "Idle" then
 		if not (Choices.WhereSwitch == "BetweenRooms" and WaveDirector.isRoomTransitionPause()) then
-			return "You can only change class in the start area"
+			return if Choices.WhereSwitch == "BetweenRooms"
+				then "You can only change class in the start area or between rooms"
+				else "You can only change class in the start area"
 		end
 	end
 	if WaveDirector.isOnPad(player) then
