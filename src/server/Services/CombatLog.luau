@@ -6,7 +6,9 @@ local RunService = game:GetService("RunService")
 
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 
-local ENABLED = RunService:IsStudio() and CombatConfig.Debug.Enabled and CombatConfig.Debug.LogHits
+local STUDIO_DEBUG = RunService:IsStudio() and CombatConfig.Debug.Enabled
+local ENABLED = STUDIO_DEBUG and CombatConfig.Debug.LogHits
+local STATES_ENABLED = STUDIO_DEBUG and CombatConfig.Debug.LogStates
 
 local CombatLog = {}
 
@@ -19,6 +21,18 @@ function CombatLog.line(attacker: Instance?, target: Instance?, move: string, da
 	if ENABLED then
 		print(`[Combat] attacker={name(attacker)} target={name(target)} move={move} damage={damage} result={result}`)
 	end
+end
+
+-- One line per ActionState change.
+function CombatLog.state(model: Instance, from: string, to: string, cause: string?)
+	if STATES_ENABLED then
+		print(`[State] {name(model)}: {from} -> {to}{if cause then ` ({cause})` else ""}`)
+	end
+end
+
+-- Always on (also live servers): suspicious movement. Callers throttle it.
+function CombatLog.suspicious(model: Instance, detail: string)
+	warn(`[Suspicious] {name(model)}: {detail}`)
 end
 
 return CombatLog

@@ -71,11 +71,24 @@ local function attachOverhead(instance: Instance)
 	-- it shows as soon as an anchor part arrives, and follows it if it streams out and back.
 	local billboard = Instance.new("BillboardGui")
 	billboard.Name = "HealthBar"
-	billboard.Size = UDim2.fromOffset(ClientConfig.BarWidth, ClientConfig.BarHeight)
+	billboard.Size = UDim2.fromOffset(ClientConfig.BarWidth, ClientConfig.BarHeight + ClientConfig.StateLabelHeight)
 	billboard.StudsOffset = Vector3.new(0, ClientConfig.BarOffsetY, 0)
 	billboard.MaxDistance = ClientConfig.BarMaxDistance
 	billboard.AlwaysOnTop = true
-	local _, fill = makeBar(billboard)
+	local back, fill = makeBar(billboard)
+	back.Size = UDim2.new(1, 0, 0, ClientConfig.BarHeight)
+
+	-- ActionState under the bar (hidden while Idle), so testers can see Guarding, Stunned, Downed...
+	local stateLabel = Instance.new("TextLabel")
+	stateLabel.Name = "State"
+	stateLabel.BackgroundTransparency = 1
+	stateLabel.Position = UDim2.fromOffset(0, ClientConfig.BarHeight)
+	stateLabel.Size = UDim2.new(1, 0, 0, ClientConfig.StateLabelHeight)
+	stateLabel.Font = Enum.Font.GothamBold
+	stateLabel.TextScaled = true
+	stateLabel.TextColor3 = Color3.new(1, 1, 1)
+	stateLabel.TextStrokeTransparency = 0.4
+	stateLabel.Parent = billboard
 	billboard.Parent = playerGui
 
 	local entry: OverheadEntry = { billboard = billboard, connections = {} }
@@ -87,6 +100,8 @@ local function attachOverhead(instance: Instance)
 	end
 	local function update()
 		fill.Size = UDim2.fromScale((ratio(model)), 1)
+		local state = model:GetAttribute(CombatConfig.ActionStateAttribute)
+		stateLabel.Text = if type(state) == "string" and state ~= "Idle" then state else ""
 	end
 	refreshAnchor()
 	update()
@@ -96,6 +111,7 @@ local function attachOverhead(instance: Instance)
 	table.insert(connections, model:GetPropertyChangedSignal("PrimaryPart"):Connect(refreshAnchor))
 	table.insert(connections, model:GetAttributeChangedSignal(CombatConfig.HealthAttribute):Connect(update))
 	table.insert(connections, model:GetAttributeChangedSignal(CombatConfig.MaxHealthAttribute):Connect(update))
+	table.insert(connections, model:GetAttributeChangedSignal(CombatConfig.ActionStateAttribute):Connect(update))
 end
 
 local function detachOverhead(instance: Instance)
