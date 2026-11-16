@@ -10,11 +10,12 @@
 --   Wave end = no creature of the wave alive AND nothing queued AND every group delay elapsed.
 --   Wave end, in order: Downed players are revived (bleedout stopped), heal (+20%, full after the
 --   room's last wave 3/6/9), next room unlocked, pause (25 s before a new room, else 15 s).
---   Wave start: everyone outside the active room is brought to its entry; the Dead (no auto-respawn
+--   Wave start: the gate behind closes at a room's first wave;
+--   everyone outside the active room is brought to its entry; the Dead (no auto-respawn
 --   mid-run, they spectate) come back there at DeadReturnHealthPercent; cooldowns reset.
 --   Fall: below FallDepth or outside the arena -> PlayerFallDamage and back to the room entry.
---   Lose = nobody living (all Downed or Dead), checked every tick after a short grace at wave start
---   -> retry from the last milestone (first wave of its room: 1/4/7/10) or wave 1 (RetryMode).
+--   Lose = nobody living (all Downed or Dead), checked every tick in waves AND pauses, except for a
+--   short grace after anything that respawns players (run start, retry, wave start, skip) -> retry from the last milestone (first wave of its room: 1/4/7/10) or wave 1 (RetryMode).
 --   Win = wave 10 cleared -> back to the lobby.
 -- State for clients: ReplicatedStorage attributes Stage_* + StageEvent announcements.
 
@@ -48,6 +49,7 @@ local unlockedRoom = 1
 local pauseEndsAt = 0
 local waveStartedAt = 0
 local lostAt = 0
+local graceUntil = 0 -- no fail check before this (players respawning after run start / retry / wave start)
 local wonAt = 0
 local lastMilestone = 1
 local playerCount = 1
@@ -113,6 +115,11 @@ local function respawnMissing(room: number, healthFraction: number)
 					MovementService.exempt(character, 2)
 					character:PivotTo(ArenaService.playerStart(room))
 					local combatant = waitForCombatant(character)
+					-- Place again once the character has settled (Roblox's own spawn placement can run late).
+					if character.Parent then
+						MovementService.exempt(character, 2)
+						character:PivotTo(ArenaService.playerStart(room))
+					end
 					if combatant and healthFraction < 1 then
 						HealthService.setHealth(character, combatant.maxHealth * healthFraction)
 					end
@@ -195,8 +202,13 @@ local function startWave()
 
 	-- Wave start rules: everyone is pulled into the active room, the Dead come back there at
 	-- DeadReturnHealthPercent, cooldowns reset.
+	graceUntil = now() + RunSettings.LoseGraceSeconds
 	gatherInRoom(data.Room)
 	respawnMissing(data.Room, Between.DeadReturnHealthPercent)
+	-- The passage closes behind: the first wave of a room shuts the gate the players came through.
+	if wave > 1 and WaveConfig.Waves[wave - 1].Room ~= data.Room then
+		ArenaService.setRoomOpen(data.Room, false)
+	end
 	for _, player in Players:GetPlayers() do
 		local character = characterOf(player)
 		if character and Between.ResetCooldownsOnWaveStart then
@@ -352,11 +364,34 @@ local function retry()
 			if character then
 				MovementService.exempt(character, 2)
 				character:PivotTo(ArenaService.playerStart(room))
+				task.wait(0.5) -- place again once Roblox's own spawn placement has run
+				if character.Parent then
+					MovementService.exempt(character, 2)
+					character:PivotTo(ArenaService.playerStart(room))
+				end
 			end
 		end)
 	end
+	graceUntil = now() + RunSettings.LoseGraceSeconds
 	print(`[Wave] retry from wave {retryWave} ({RunSettings.RetryMode})`)
 	beginPause(retryWave)
+end
+
+-- Fail rule, at ALL times during a run (pause included): nobody living (all Downed or Dead)
+-- -> lost. Skipped during the grace after anything that respawns players.
+local function checkFail(t: number): boolean
+	if t < graceUntil or #Players:GetPlayers() == 0 then
+		return false
+	end
+	for _, player in Players:GetPlayers() do
+		if isStanding(player) then
+			return false
+		end
+	end
+	state = "Lost"
+	lostAt = t
+	announce("RunLost", { wave = wave })
+	return true
 end
 
 local function tick()
@@ -367,29 +402,23 @@ local function tick()
 	local t = now()
 	if state == "Pause" then
 		recoverFallen(WaveConfig.Waves[wave].Room)
+		if checkFail(t) then
+			publish()
+			return
+		end
 		if t >= pauseEndsAt then
 			startWave()
 		end
 	elseif state == "Wave" then
 		recoverFallen(WaveConfig.Waves[wave].Room)
 		spawnTick()
-		local anyStanding = false
-		for _, player in Players:GetPlayers() do
-			if isStanding(player) then
-				anyStanding = true
-				break
-			end
-		end
-		if not anyStanding and #Players:GetPlayers() > 0 and t - waveStartedAt > RunSettings.LoseGraceSeconds then
-			state = "Lost"
-			lostAt = t
-			announce("RunLost", { wave = wave })
-		elseif t - waveStartedAt > Limits.WaveTimeoutSeconds then
+		local lost = checkFail(t) -- the Lost state is handled from the next tick on
+		if not lost and t - waveStartedAt > Limits.WaveTimeoutSeconds then
 			warn(`[Wave] {wave} timed out; removing leftovers`)
 			CreatureService.clearWave(runId, wave)
 			table.clear(pending)
 			waveCleared()
-		elseif #pending == 0 and CreatureService.aliveCount(runId, wave) == 0 then
+		elseif not lost and #pending == 0 and CreatureService.aliveCount(runId, wave) == 0 then
 			waveCleared()
 		end
 	elseif state == "Lost" then
@@ -415,6 +444,7 @@ function WaveDirector.startRun(): boolean
 	ArenaService.closeAllGates()
 	ArenaService.setDark(true)
 	Players.CharacterAutoLoads = false
+	graceUntil = now() + RunSettings.LoseGraceSeconds
 	teleportAll(1)
 	respawnMissing(1, 1)
 	print(`[Wave] run {runId} started`)
@@ -440,6 +470,7 @@ function WaveDirector.skipTo(n: number)
 	for r = 2, room do
 		ArenaService.setRoomOpen(r, true)
 	end
+	graceUntil = now() + RunSettings.LoseGraceSeconds
 	unlockedRoom = math.max(unlockedRoom, room)
 	teleportAll(room)
 	beginPause(n)

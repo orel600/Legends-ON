@@ -12,6 +12,8 @@ local ArenaService = {}
 
 local ROOM_COUNT = 4
 local ROOM_COUNT_INTERNAL = ROOM_COUNT
+local STAND_HEIGHT = 3.5 -- root height above the floor for a standing character
+local walkable: { Instance } = {} -- floors, blocks, steps: what a player can be placed on
 local Colors = ArenaConfig.Colors
 
 local gates: { [number]: BasePart } = {} -- gates[n] blocks the way from room n to room n + 1
@@ -29,6 +31,9 @@ local function part(name: string, size: Vector3, cframe: CFrame, color: Color3, 
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
 	p.Parent = parent
+	if name == "Floor" or name == "Block" or name == "Step" then
+		table.insert(walkable, p)
+	end
 	return p
 end
 
@@ -60,9 +65,32 @@ function ArenaService.isInArena(position: Vector3, fallDepth: number): boolean
 		and position.Y >= origin.Y - fallDepth
 end
 
+-- Where a player (re)enters room n: the PlayerStart spot, snapped down onto the floor (walls,
+-- lintels, roofs and barriers are ignored, so nobody lands on top of an arch), plus standing height.
 function ArenaService.playerStart(room: number): CFrame
-	local position = ArenaService.roomCenter(room) + ArenaConfig.Rooms[room].PlayerStart + Vector3.new(0, 4, 0)
+	local spot = ArenaService.roomCenter(room) + ArenaConfig.Rooms[room].PlayerStart
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = walkable
+	local hit = workspace:Raycast(
+		spot + Vector3.new(0, ArenaConfig.BarrierHeight, 0),
+		Vector3.new(0, -ArenaConfig.BarrierHeight * 2, 0),
+		params
+	)
+	local groundY = if hit then hit.Position.Y else spot.Y
+	local position = Vector3.new(spot.X, groundY + STAND_HEIGHT, spot.Z)
 	return CFrame.lookAt(position, position + Vector3.new(0, 0, -1))
+end
+
+-- `position` pulled inside room n's walls (margin studs in) and under the barrier top.
+function ArenaService.clampToRoom(room: number, position: Vector3, margin: number): Vector3
+	local center = ArenaService.roomCenter(room)
+	local half = ArenaConfig.RoomSize / 2
+	return Vector3.new(
+		math.clamp(position.X, center.X - half.X + margin, center.X + half.X - margin),
+		math.clamp(position.Y, center.Y, center.Y + ArenaConfig.BarrierHeight - margin),
+		math.clamp(position.Z, center.Z - half.Z + margin, center.Z + half.Z - margin)
+	)
 end
 
 -- A wall along X (north/south side) at local z, with an optional door gap in the middle.

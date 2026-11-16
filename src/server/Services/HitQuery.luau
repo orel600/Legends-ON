@@ -41,9 +41,13 @@ local function combatantParams(): OverlapParams
 	return params
 end
 
+-- Same-team non-players are left out silently so they never use up MaxTargets (a creature's swing
+-- skips the creature beside it and still reaches the player). Players keep the old path: with
+-- friendly fire off they are rejected later with a log line.
 local function collect(parts: { BasePart }, attacker: Model): { Combatant }
 	local seen: { [Model]: boolean } = {}
 	local list: { Combatant } = {}
+	local self = HealthService.get(attacker)
 	for _, part in parts do
 		local combatant = HealthService.findFromPart(part)
 		if
@@ -52,6 +56,7 @@ local function collect(parts: { BasePart }, attacker: Model): { Combatant }
 			and combatant.alive
 			and not combatant.downed
 			and not seen[combatant.model]
+			and not (self and self.team ~= "Players" and self.team == combatant.team)
 		then
 			seen[combatant.model] = true
 			table.insert(list, combatant)
@@ -87,7 +92,18 @@ function HitQuery.query(attacker: Model, root: BasePart, action: ActionDef, aim:
 	elseif shape.Kind == "Ray" then
 		local params = RaycastParams.new()
 		params.FilterType = Enum.RaycastFilterType.Exclude
-		params.FilterDescendantsInstances = { attacker }
+		-- Shots pass through the shooter's own (non-player) team instead of being blocked by them.
+		local ignore: { Instance } = { attacker }
+		local self = HealthService.get(attacker)
+		if self and self.team ~= "Players" then
+			for _, tagged in CollectionService:GetTagged(CombatConfig.Tag) do
+				local other = if tagged:IsA("Model") then HealthService.get(tagged) else nil
+				if other and other.team == self.team then
+					table.insert(ignore, tagged)
+				end
+			end
+		end
+		params.FilterDescendantsInstances = ignore
 		local result = workspace:Raycast(origin, aim * action.Range, params)
 		if result then
 			found = collect({ result.Instance :: BasePart }, attacker)

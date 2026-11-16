@@ -327,11 +327,9 @@ function GrabService.throw(holder: Model, def: ThrowDef, aim: Vector3, actionId:
 					and not victim.downed
 				then
 					seen[victim.model] = true
-					local friendly = attacker ~= nil
-						and attacker.player ~= nil
-						and victim.player ~= nil
-						and not CombatConfig.FriendlyFire
-					if not friendly then
+					-- The thrower's team decides: a player's throw hurts creatures it lands on, never teammates.
+					local friendly = attacker ~= nil and not HealthService.canHurt(attacker, victim)
+					if not friendly or victim.model == target then
 						local damage = if victim.model == target then def.TargetDamage else def.ImpactDamage
 						local applied = HealthService.applyDamage(victim.model, damage, {
 							attacker = holder,

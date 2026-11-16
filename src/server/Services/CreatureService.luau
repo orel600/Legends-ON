@@ -66,6 +66,7 @@ export type Creature = {
 type DiedCallback = (creature: Creature) -> ()
 
 local Ai = WaveConfig.Ai
+local FLYER_ROOM_MARGIN = 4 -- studs a flyer keeps from its room's walls and barrier top
 local Limits = WaveConfig.Limits
 
 local CreatureService = {}
@@ -187,7 +188,7 @@ function CreatureService.spawn(
 		alive = true,
 	}
 	creatures[model] = creature
-	HealthService.register(model, math.max(1, math.round(def.MaxHealth * healthScale)), nil)
+	HealthService.register(model, math.max(1, math.round(def.MaxHealth * healthScale)), nil, "Creatures")
 	if humanoid then
 		humanoid.Died:Connect(function()
 			HealthService.kill(model, nil)
@@ -423,9 +424,18 @@ local function think(creature: Creature)
 	local def = creature.def
 	local root = creature.root
 
-	-- Fell below / out of its room: gone. No progress for StuckDespawnSeconds while chasing: gone.
+	-- Out of its room (fell, pushed, flew out): put back at its spawn spot, still alive and still
+	-- counting. No progress for StuckDespawnSeconds while chasing: despawned (stops counting).
 	if not ArenaService.isInRoom(creature.room, root.Position, Limits.FallDepth) then
-		despawn(creature, "left its room")
+		print(`[Wave] {creature.typeId} left room {creature.room}; returned to its spawn`)
+		model:PivotTo(CFrame.new(creature.spawnPosition + Vector3.new(0, def.BodySize.Y / 2, 0)))
+		if not root.Anchored then
+			root.AssemblyLinearVelocity = Vector3.zero
+		end
+		creature.pathState = nil
+		creature.flyGoal = nil
+		creature.progressPosition = root.Position
+		creature.progressAt = os.clock()
 		return
 	end
 	local clock = os.clock()
@@ -559,6 +569,8 @@ local function flyStep(dt: number)
 		if not goal then
 			continue
 		end
+		-- Flyers never leave their room: goals are kept inside its walls and under the barrier.
+		goal = ArenaService.clampToRoom(creature.room, goal, FLYER_ROOM_MARGIN)
 		local position = creature.root.Position
 		local step = goal - position
 		local speed = walkSpeed(creature.def.MoveSpeedScale) * (if diving then 2 else 1)

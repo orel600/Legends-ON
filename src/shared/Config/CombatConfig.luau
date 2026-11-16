@@ -147,6 +147,9 @@ local CombatConfig = {
 	CharacterLoadSeconds = 10, -- how long the server waits for a new character's Humanoid
 
 	FriendlyFire = false, -- co-op: players never damage players (Orel decides; arenas may change it per match)
+	-- Teams: nobody damages their own team (players only when FriendlyFire is on). Player characters are
+	-- "Players", wave creatures "Creatures", training dummies "Training".
+	TeamAttribute = "Team",
 	RangeTolerance = 4, -- extra studs allowed between user and target centre (big models, latency)
 	LineOfSightHeight = 1.5, -- LOS rays start this far above the user's root
 
