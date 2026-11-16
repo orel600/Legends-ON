@@ -4,6 +4,17 @@
 
 ---
 
+## 16.11.2026: התחלת המשחק עצמו (MAX)
+
+- **החלטת אוראל וניר:** בונים את כל 5 הדמויות, את שלב 1 ואת היצורים שבו, דמות אחרי דמות, ומתחילים מהטנק. הסגנון: Low Poly מסוגנן (`docs/concept/art-style.md`).
+- **נכנס ל-main ונדחף:**
+  - הקונספט `docs/concept/first-playable-v1.md` (הצעה של DANA, לא החלטה סופית).
+  - הערת הסגנון והקישור אליה ב-`art/WORKFLOW.md`.
+  - fix/strict-types.
+  - feat/combat-core (ec24549): נזק בשרת בלבד, צינור התקפה מאומת, בובות אימון, פסי חיים, פקודות /dbg רק ב-Studio. QUINN בדק עם 2 שחקנים, והכול עבר.
+- **במקום הפיתוח יש תוכן זר:** ReplicatedStorage.Remotes (CastSkill/ChopFx/SkillFx/BuyItem/OpenShop), Workspace.Trees, ServerStorage.Surfaces/HunterBow. לא נגענו בו. התיקייה שלנו נקראת עכשיו CoreRemotes, כדי שלא תהיה התנגשות. מחכה לאוראל: של מי התוכן הזה.
+- **מחכה לאוראל:** 6 השאלות בקונספט, 3 תשובות על הוכחת האבן בסרטון, ומשוב על סאונד R5.
+
 ## 14.11.2026: תשתית ב-main, החיבורים אצל הצוות (MAX)
 
 - **נכנס ל-main ונדחף ל-GitHub (a2b9983):** feat/player-data (כולל mp-groundwork), שנבדק ב-Studio עם 2 שחקנים. מתכון הבדיקה של QUINN (`tools/studio-multiplayer-test.md`). מחיקת Hello.luau.
