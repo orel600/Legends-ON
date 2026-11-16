@@ -13,3 +13,4 @@ char/tank/reference/
 **/renders/anim_*
 **/renders/back_opts/
 *.gif
+**/renders/*_rejected_*
