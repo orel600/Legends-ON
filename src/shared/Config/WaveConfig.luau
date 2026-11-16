@@ -53,6 +53,20 @@ export type CreatureType = {
 	-- Rule 2 (creature-notes-v1): where the attack starts, from the body centre: (right, up, FORWARD).
 	-- Range, reach and the hit shape are measured from here. nil = the body centre.
 	AttackOrigin: Vector3?,
+	-- A telegraphed leap-in (W9, "jaw jumper": waits high, leaps in, heavy, can be baited).
+	Leap: {
+		MinRange: number, -- leaps at a target this far...
+		MaxRange: number, -- ...up to this far (and visible)
+		TellSeconds: number, -- glowing tell before it jumps (the shared tell colour)
+		MaxDistance: number, -- longest leap
+		Height: number,
+		FlightSeconds: number,
+		ImpactSize: Vector3, -- WIDE box centred where it lands; one hit per target
+		Damage: number,
+		KnockdownSeconds: number, -- players only (creature knockdown rules unchanged)
+		Cooldown: number,
+		WaitSeconds: number, -- waits on its spot (high level) this long for a target in range, then walks
+	}?,
 	HeadSize: number,
 	Color: Color3,
 }
@@ -270,6 +284,19 @@ local WaveConfig = {
 			CanBeKnockedDown = false, -- tuning-v1 §0 (split from CanBeStaggered)
 			BodySize = Vector3.new(3.4, 1.4, 3.4), -- creature-notes-v1: low and wide (was 3.6 x 4.6 x 3)
 			AttackOrigin = Vector3.new(0, 0, 1.7), -- rule 2: the 6 reach comes from the mouth
+			Leap = { -- MAX 17.11 (creature-notes-v1 last item); all BOB PLACEHOLDER starting values
+				MinRange = 8,
+				MaxRange = 18,
+				TellSeconds = 0.6,
+				MaxDistance = 18,
+				Height = 5,
+				FlightSeconds = 0.5,
+				ImpactSize = Vector3.new(7, 3, 7),
+				Damage = 20,
+				KnockdownSeconds = 1,
+				Cooldown = 8,
+				WaitSeconds = 6,
+			},
 			HeadSize = 2,
 			Color = Color3.fromRGB(110, 30, 30),
 		},
@@ -413,7 +440,7 @@ local WaveConfig = {
 				{
 					Type = "W9",
 					CountByPlayers = { 2, 2, 3, 3 },
-					SpawnPointTag = "Far",
+					SpawnPointTag = "High", -- waits on the high level, then leaps in
 					DelaySeconds = 0,
 					HealthScalePerExtraPlayer = 0.4,
 				},
@@ -456,6 +483,11 @@ local WaveConfig = {
 		},
 		Center = {
 			{ Offset = Vector3.new(0, 0, -20), Radius = 2 },
+		},
+		-- On the raised levels (room 3: the two top platforms, 8 up). The ground probe finds the top.
+		High = {
+			{ Offset = Vector3.new(-62, 0, -20), Radius = 3 },
+			{ Offset = Vector3.new(62, 0, 20), Radius = 3 },
 		},
 	} :: { [string]: { SpawnPoint } },
 

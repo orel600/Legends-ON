@@ -40,6 +40,7 @@ export type HitShape =
 	| { Kind: "Sphere", Radius: number }
 	| { Kind: "Ray" }
 	| { Kind: "Cone", AngleDegrees: number } -- instant: everything within Range in front, inside the angle
+	| { Kind: "AreaBox", Size: Vector3 } -- a box CENTRED on the user (a landing impact)
 
 export type CurvePoint = { Fraction: number, Multiplier: number }
 
@@ -56,6 +57,7 @@ export type MovementDef = {
 	Height: number, -- arc height for Leap, 0 for Dash
 	StartDelay: number?, -- seconds into the windup before the move starts (e.g. a charger's telegraph)
 	Direction: ("Aim" | "Backward")?, -- Backward = away from where the user faces (the archer's escape)
+	ToTarget: boolean?, -- go to where the lock-on target stood when the action STARTED (baitable), capped at Distance
 }
 
 -- A server-simulated projectile (ProjectileService): straight flight, one segment raycast per frame.
@@ -151,6 +153,7 @@ export type ActionDef = {
 	ColdArea: boolean?, -- mage: at Active start the cold burst (slows; Staggered -> Frozen)
 	TrailSlow: boolean?, -- mage blink B: a slowing burst where the user left
 	OriginOffset: Vector3?, -- where the hit shape / range start, in the user's aim-facing frame (right, up, -forward)
+	TellSeconds: number?, -- client tell length when it differs from Windup (e.g. a leap: tell, then flight)
 	RepositionBehind: number?, -- assassin 1.1B: after the hit, the server moves the user this far behind the target
 	Smoke: string?, -- assassin: "Vanish" (creatures lose the user) | "Blind" (creatures inside lose their target)
 	LedgeLatch: number?, -- assassin 1.4B: at the end of the dash, climb a ledge up to this high (server-found)

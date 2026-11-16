@@ -55,6 +55,8 @@ export type Creature = {
 	root: BasePart,
 	humanoid: Humanoid?,
 	attackId: string,
+	leapId: string?,
+	waitUntil: number, -- W9: waits on its spot until a target is in leap range, or until this (os.clock)
 	wave: number,
 	runId: number,
 	room: number, -- the creature's leash: it only targets players in this room
@@ -195,6 +197,8 @@ function CreatureService.spawn(
 		root = root,
 		humanoid = humanoid,
 		attackId = Creatures.attackId(typeId),
+		leapId = if def.Leap then Creatures.leapId(typeId) else nil,
+		waitUntil = os.clock() + (if def.Leap then def.Leap.WaitSeconds else 0),
 		wave = wave,
 		runId = runId,
 		room = room,
@@ -564,6 +568,37 @@ local function think(creature: Creature)
 
 	local toTarget = targetRoot.Position - root.Position
 	local distance = toTarget.Magnitude
+
+	-- Leap-in (W9): a target between MinRange and MaxRange, visible, leap ready -> telegraphed leap
+	-- to where the target stands now (baitable). Out of range: it waits on its spot (the high level)
+	-- for up to WaitSeconds, then walks like any other creature.
+	local leap = def.Leap
+	local leapId = creature.leapId
+	if leap and leapId then
+		local flatDistance = Vector3.new(toTarget.X, 0, toTarget.Z).Magnitude
+		local inLeapRange = flatDistance >= leap.MinRange and flatDistance <= leap.MaxRange
+		if
+			inLeapRange
+			and ActionState.cooldownReady(model, leapId)
+			and HitQuery.hasLineOfSight(root, HealthService.get(target) :: Combatant)
+		then
+			stopMoving(creature)
+			face(creature, targetRoot.Position)
+			local reason = AttackService.tryStartAction(model, leapId, toTarget.Unit, target, 1)
+			if reason and reason ~= "on cooldown" then
+				CombatLog.line(model, target, leapId, 0, `rejected:{reason}`)
+			end
+			creature.waitUntil = os.clock() + leap.WaitSeconds
+			creature.progressAt = os.clock()
+			return
+		end
+		if os.clock() < creature.waitUntil and distance > def.AttackRange then
+			stopMoving(creature)
+			face(creature, targetRoot.Position)
+			creature.progressAt = os.clock() -- waiting on purpose is not "stuck"
+			return
+		end
+	end
 	local ready = ActionState.cooldownReady(model, creature.attackId)
 	local targetCombatant = HealthService.get(target) :: Combatant
 

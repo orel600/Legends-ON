@@ -526,7 +526,7 @@ local function perform(
 			)
 		end
 	elseif action.Movement then
-		MovementService.perform(model, action.Movement, aim, token)
+		MovementService.perform(model, action.Movement, aim, token, lockTarget)
 	end
 	-- Walk speed during the whole action (archer: stand still / slow while shooting).
 	local slow = action.MoveSpeedMultiplier

@@ -202,7 +202,18 @@ function MovementService.climbTo(model: Model, destination: Vector3, duration: n
 end
 
 -- Moves `model` as an action's Movement says, along the flattened aim (dash / leap).
-function MovementService.perform(model: Model, def: MovementDef, aim: Vector3, token: number)
+function MovementService.perform(model: Model, def: MovementDef, aim: Vector3, token: number, target: Model?)
+	-- ToTarget: aim at where the target stands NOW (the action's start), so moving during the tell
+	-- dodges it; never further than Distance.
+	local distance = def.Distance
+	if def.ToTarget and target and target.Parent then
+		local offset = target:GetPivot().Position - model:GetPivot().Position
+		local flatOffset = Vector3.new(offset.X, 0, offset.Z)
+		if flatOffset.Magnitude > 0.01 then
+			aim = flatOffset.Unit
+			distance = math.min(flatOffset.Magnitude, def.Distance)
+		end
+	end
 	local flat = Vector3.new(aim.X, 0, aim.Z)
 	if def.Direction == "Backward" then
 		-- Away from where the user faces (server facing; the client's aim is ignored here).
@@ -224,7 +235,7 @@ function MovementService.perform(model: Model, def: MovementDef, aim: Vector3, t
 	local direction = flat.Unit
 	local function go()
 		if ActionState.isCurrent(model, token) and model.Parent then
-			local destination = model:GetPivot().Position + direction * def.Distance
+			local destination = model:GetPivot().Position + direction * distance
 			MovementService.moveTo(model, destination, def.Duration, def.Height, token, nil)
 		end
 	end

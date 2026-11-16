@@ -90,6 +90,12 @@ function HitQuery.query(attacker: Model, root: BasePart, action: ActionDef, aim:
 		if showShapes then
 			showShape(Enum.PartType.Ball, CFrame.new(centre), Vector3.one * shape.Radius * 2)
 		end
+	elseif shape.Kind == "AreaBox" then
+		local cframe = CFrame.new(origin) * root.CFrame.Rotation
+		found = collect(workspace:GetPartBoundsInBox(cframe, shape.Size, combatantParams()), attacker)
+		if showShapes then
+			showShape(Enum.PartType.Block, cframe, shape.Size)
+		end
 	elseif shape.Kind == "Cone" then
 		-- Everything within Range whose direction (flat) is inside the cone's angle around the aim.
 		local flat = Vector3.new(aim.X, 0, aim.Z)

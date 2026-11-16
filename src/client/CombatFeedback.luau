@@ -252,7 +252,7 @@ function CombatFeedback.start()
 				and attacker:GetAttribute("Creature") ~= nil
 				and action.Windup > 0
 			then
-				windupTell(attacker, action.Windup)
+				windupTell(attacker, action.TellSeconds or action.Windup)
 			end
 			if
 				action
