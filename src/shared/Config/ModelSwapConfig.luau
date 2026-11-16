@@ -28,6 +28,16 @@ local ModelSwapConfig = {
 	CharacterHeight = 5.5, -- studs: character models are scaled to this height (feet on the ground)
 
 	VisualName = "SwappedVisual", -- name of the clone inside a creature / character
+
+	-- Optional per slot (DANA's rule 1, numbers in creature-notes): the box a creature's MODEL fits in,
+	-- so wings / arms can overhang the hit box. Not set = the creature's BodySize (Flyers: its X/Z).
+	-- Feet stay on the bottom of the hit box (Flyer / Buffer: centred on it). Example:
+	--   W4 = Vector3.new(6, 3, 4),
+	CreatureVisualSize = {} :: { [string]: Vector3 },
+
+	-- Optional per kit: a character model's height (studs). Not set = CharacterHeight.
+	--   Tank = 6,
+	CharacterVisualHeight = {} :: { [string]: number },
 }
 
 local function deepFreeze(t: { [any]: any })

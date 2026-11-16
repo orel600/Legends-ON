@@ -91,7 +91,11 @@ function ModelSwap.applyCreature(model: Model, typeId: string, role: string, roo
 	local bottom = (root.CFrame * CFrame.new(0, -root.Size.Y / 2, 0)).Position
 	-- ARI's models are made to fit INSIDE the body box (e.g. the W9 toad), so: uniform fit, feet down.
 	-- Flyers fit by X/Z only (their box height is just a hitbox thickness, e.g. the W4 siren), centred.
-	local fit = if role == "Flyer" then Vector3.new(root.Size.X, math.huge, root.Size.Z) else root.Size
+	local visualSize = (ModelSwapConfig.CreatureVisualSize :: { [string]: Vector3 })[typeId]
+	local fit = if visualSize
+		then visualSize -- may overhang the hit box (DANA's rule 1)
+		elseif role == "Flyer" then Vector3.new(root.Size.X, math.huge, root.Size.Z)
+		else root.Size
 	place(clone, root.CFrame, if centred then root.Position else bottom, fit, centred)
 	weldTo(clone, root)
 	clone.Parent = model
@@ -140,7 +144,9 @@ function ModelSwap.applyCharacter(character: Model, kitName: string): Model?
 	clone.Name = ModelSwapConfig.VisualName
 	makeVisual(clone)
 	local feet = root.Position - Vector3.new(0, humanoid.HipHeight + root.Size.Y / 2, 0)
-	place(clone, root.CFrame, feet, Vector3.new(math.huge, ModelSwapConfig.CharacterHeight, math.huge), false)
+	local height = (ModelSwapConfig.CharacterVisualHeight :: { [string]: number })[kitName]
+		or ModelSwapConfig.CharacterHeight
+	place(clone, root.CFrame, feet, Vector3.new(math.huge, height, math.huge), false)
 	weldTo(clone, root)
 	clone.Parent = character
 	-- Hide the default avatar (body parts, accessories, face), never the kit weapon or the clone.
