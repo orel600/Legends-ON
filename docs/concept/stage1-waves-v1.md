@@ -147,7 +147,7 @@
 |---|---|
 | **מתי גל נגמר** | כששלושת הדברים נכונים ביחד: אין יצור חי, אין יצור שממתין להופיע, וכל ההשהיות של הקבוצות בגל חלפו. אחרת גל נגמר "מוקדם" בזמן שעוד יצור עומד להופיע |
 | **הפסקה** | 15 שניות בין גל לגל. בסוף גל 3, 6 ו-9 (מעבר חדר): 25 שניות. על המסך: מספר הגל הבא וספירה לאחור |
-| **לדלג** | אם כל השחקנים החיים לוחצים E, הגל הבא מתחיל מיד. ככה אורל וניר לא מחכים בבדיקות |
+| **לדלג** | אם כל השחקנים החיים לוחצים Y, הגל הבא מתחיל מיד. ככה אורל וניר לא מחכים בבדיקות |
 | **ריפוי** | בסוף כל גל: ועוד 20% מהחיים המלאים לכל מי שעומד. בסוף גל 3, 6 ו-9: **ריפוי מלא** לכולם, בדיוק במעבר לחדר החדש. אין ריפוי מתחדש בתוך גל |
 | **זמני המתנה** | כל זמני ההמתנה של המהלכים המיוחדים מתאפסים בתחילת גל, כדי שכל גל יתחיל נקי |
 | **ניקוי** | יצורים שנשארו מהגל הקודם נעלמים בסוף הגל. גל חדש לא מתחיל לפני שהקודם נקי |
@@ -237,7 +237,7 @@ Same shape as the existing `NpcConfig`: one table, `--!strict`, `PLACEHOLDER` co
 
 ### Server rules
 
-- **Server-authoritative, one director.** Exactly one wave director per stage instance, on the server. Wave index, room id, alive count and the between-wave timer live on the server. The client never advances a wave or opens a room: "all ready" and the E skip are intents sent over a validated remote with a `RateLimiter` entry in `NetworkConfig`, and the server decides.
+- **Server-authoritative, one director.** Exactly one wave director per stage instance, on the server. Wave index, room id, alive count and the between-wave timer live on the server. The client never advances a wave or opens a room: "all ready" and the Y skip are intents sent over a validated remote with a `RateLimiter` entry in `NetworkConfig`, and the server decides.
 - **Wave end, all three conditions together:** alive count is 0 **and** the spawn queue for that wave is empty **and** every spawn group's `DelaySeconds` has elapsed. Checking only "alive == 0" ends a wave early while a delayed group is still pending. W5 halves spawned on death belong to the same wave and must be counted before the wave can end.
 - **On wave end, in this order:** stop the bleedout timer of every Downed player and revive them at `ReviveHealthPercent`; despawn leftovers and clear their tags; apply the heal rule (`HealPercentPerWave`, or a full heal after waves 3, 6, 9); unlock the next room if this was the last wave of a room; then start the pause (`PauseSeconds`, or `RoomTransitionPauseSeconds` at a transition).
 - **Downed, Dead and losing — the rule that makes a solo loss possible:**
