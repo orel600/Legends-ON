@@ -1,7 +1,7 @@
 --!strict
 -- Stage 1 waves (docs/concept/stage1-waves-v1.md, DANA's format) + Orel's 4 rooms (16.11):
 -- waves 1-3 room 1, 4-6 room 2, 7-9 room 3, wave 10 room 4; the next room opens after every 3 waves.
--- Numbers marked "doc" are DANA's first guesses; "BOB PLACEHOLDER" ones are not in the doc (DANA to set).
+-- Numbers marked "doc" are DANA's first guesses; "tuning-v1" ones are not in the doc (DANA to set).
 -- Creature types are neutral behaviour slots W1..W10 (NOVA owns names and looks).
 
 export type Role =
@@ -46,7 +46,8 @@ export type CreatureType = {
 	GuardArcDegrees: number?,
 	-- Combat-core flags
 	CanBeGrabbed: boolean, -- false: no grab, lift or pull (bosses, big creatures)
-	CanBeStaggered: boolean, -- false: knockdowns do nothing
+	CanBeStaggered: boolean, -- false: never "Staggered" (the co-op handle into Frozen)
+	CanBeKnockedDown: boolean, -- false: knockdowns do nothing (it never goes down)
 	-- Greybox look (replaced later by NOVA/ARI models behind the same slot id)
 	BodySize: Vector3,
 	HeadSize: number,
@@ -72,9 +73,9 @@ export type Wave = {
 -- A ground point (relative to its room's centre) plus a scatter radius.
 export type SpawnPoint = { Offset: Vector3, Radius: number }
 
-local MELEE_WINDUP = 0.35 -- BOB PLACEHOLDER: telegraph before any melee creature hit
-local AGGRO = 400 -- BOB PLACEHOLDER: creatures in an arena always find you
-local LEASH = 500 -- BOB PLACEHOLDER
+local MELEE_WINDUP = 0.45 -- tuning-v1 LOCKED: telegraph before any melee creature hit; QUINN measures it under the real fog
+local AGGRO = 400 -- tuning-v1: creatures in an arena always find you
+local LEASH = 500 -- tuning-v1: a safety net only; the real leash is the creature's room
 
 local WaveConfig = {
 	CreatureTypes = {
@@ -86,10 +87,11 @@ local WaveConfig = {
 			MoveSpeedScale = 1.25, -- doc
 			AggroRange = AGGRO,
 			LeashRange = LEASH,
-			AttackRange = 4, -- BOB PLACEHOLDER
-			AttackWindup = 0.25, -- BOB PLACEHOLDER
+			AttackRange = 4, -- tuning-v1
+			AttackWindup = 0.25, -- tuning-v1
 			CanBeGrabbed = true,
 			CanBeStaggered = true,
+			CanBeKnockedDown = true, -- tuning-v1 §0 (split from CanBeStaggered)
 			BodySize = Vector3.new(1.6, 1.6, 2.4),
 			HeadSize = 1,
 			Color = Color3.fromRGB(150, 60, 50),
@@ -102,11 +104,12 @@ local WaveConfig = {
 			MoveSpeedScale = 0.5, -- doc
 			AggroRange = AGGRO,
 			LeashRange = LEASH,
-			AttackRange = 40, -- BOB PLACEHOLDER
-			AttackWindup = 0.6, -- BOB PLACEHOLDER
-			PreferredRange = 25, -- BOB PLACEHOLDER
+			AttackRange = 40, -- tuning-v1: must stay inside the fog distance (ArenaConfig.Lighting.FogEnd 220)
+			AttackWindup = 0.6, -- tuning-v1
+			PreferredRange = 25, -- tuning-v1
 			CanBeGrabbed = true,
 			CanBeStaggered = true,
+			CanBeKnockedDown = true, -- tuning-v1 §0 (split from CanBeStaggered)
 			BodySize = Vector3.new(2, 2.4, 2),
 			HeadSize = 1.4,
 			Color = Color3.fromRGB(90, 140, 60),
@@ -115,18 +118,19 @@ local WaveConfig = {
 			Role = "Charger",
 			MaxHealth = 50, -- doc
 			Damage = 20, -- doc
-			AttackInterval = 3, -- BOB PLACEHOLDER
+			AttackInterval = 3, -- tuning-v1
 			MoveSpeedScale = 0.8, -- doc
 			AggroRange = AGGRO,
 			LeashRange = LEASH,
-			AttackRange = 4, -- BOB PLACEHOLDER (hit box at the end of the charge)
-			AttackWindup = 0.1, -- BOB PLACEHOLDER
-			ChargeTelegraphSeconds = 0.8, -- BOB PLACEHOLDER
+			AttackRange = 4, -- tuning-v1 (hit box at the end of the charge)
+			AttackWindup = 0.1, -- tuning-v1
+			ChargeTelegraphSeconds = 0.8, -- tuning-v1
 			ChargeSpeedScale = 1.7, -- doc
-			ChargeDistance = 20, -- BOB PLACEHOLDER
-			ChargeTriggerRange = 18, -- BOB PLACEHOLDER
+			ChargeDistance = 20, -- tuning-v1
+			ChargeTriggerRange = 18, -- tuning-v1
 			CanBeGrabbed = true,
 			CanBeStaggered = true,
+			CanBeKnockedDown = true, -- tuning-v1 §0 (split from CanBeStaggered)
 			BodySize = Vector3.new(2.4, 2.4, 3.2),
 			HeadSize = 1.4,
 			Color = Color3.fromRGB(170, 110, 40),
@@ -135,17 +139,18 @@ local WaveConfig = {
 			Role = "Flyer",
 			MaxHealth = 45, -- doc
 			Damage = 14, -- doc
-			AttackInterval = 3, -- BOB PLACEHOLDER (= DiveCooldown)
+			AttackInterval = 3, -- tuning-v1 (= DiveCooldown)
 			MoveSpeedScale = 1.35, -- doc
 			AggroRange = AGGRO,
 			LeashRange = LEASH,
-			AttackRange = 4, -- BOB PLACEHOLDER (dive impact radius)
-			AttackWindup = 0.6, -- BOB PLACEHOLDER (dive time)
+			AttackRange = 4, -- tuning-v1 (dive impact radius)
+			AttackWindup = 0.6, -- tuning-v1 (dive time)
 			HoverHeight = 10, -- DANA: must stay <= 12 above the surface (inside the tank hook range)
-			DiveCooldown = 3, -- BOB PLACEHOLDER
+			DiveCooldown = 3, -- tuning-v1
 			PostDiveLowSeconds = 1.5, -- DANA: melee-only parties can hit it after each dive
 			CanBeGrabbed = true,
 			CanBeStaggered = true,
+			CanBeKnockedDown = true, -- tuning-v1 §0 (split from CanBeStaggered)
 			BodySize = Vector3.new(2.6, 1, 2),
 			HeadSize = 1,
 			Color = Color3.fromRGB(80, 80, 140),
@@ -154,15 +159,16 @@ local WaveConfig = {
 			Role = "Splitter",
 			MaxHealth = 90, -- doc
 			Damage = 14, -- doc
-			AttackInterval = 1.4, -- BOB PLACEHOLDER
+			AttackInterval = 1.4, -- tuning-v1
 			MoveSpeedScale = 0.95, -- doc
 			AggroRange = AGGRO,
 			LeashRange = LEASH,
-			AttackRange = 4.5, -- BOB PLACEHOLDER
+			AttackRange = 4.5, -- tuning-v1
 			AttackWindup = MELEE_WINDUP,
 			SplitInto = { Type = "W5Half", Count = 2 }, -- doc
 			CanBeGrabbed = true,
 			CanBeStaggered = true,
+			CanBeKnockedDown = true, -- tuning-v1 §0 (split from CanBeStaggered)
 			BodySize = Vector3.new(2.6, 2.6, 2.6),
 			HeadSize = 1.4,
 			Color = Color3.fromRGB(120, 50, 130),
@@ -171,14 +177,15 @@ local WaveConfig = {
 			Role = "SwarmBiter",
 			MaxHealth = 30, -- doc
 			Damage = 8, -- doc
-			AttackInterval = 0.9, -- BOB PLACEHOLDER
+			AttackInterval = 0.9, -- tuning-v1
 			MoveSpeedScale = 1.2, -- doc
 			AggroRange = AGGRO,
 			LeashRange = LEASH,
-			AttackRange = 4, -- BOB PLACEHOLDER
-			AttackWindup = 0.25, -- BOB PLACEHOLDER
+			AttackRange = 4, -- tuning-v1
+			AttackWindup = 0.25, -- tuning-v1
 			CanBeGrabbed = true,
 			CanBeStaggered = true,
+			CanBeKnockedDown = true, -- tuning-v1 §0 (split from CanBeStaggered)
 			BodySize = Vector3.new(1.6, 1.6, 1.6),
 			HeadSize = 1,
 			Color = Color3.fromRGB(150, 80, 160),
@@ -187,16 +194,17 @@ local WaveConfig = {
 			Role = "Armored",
 			MaxHealth = 120, -- doc
 			Damage = 18, -- doc
-			AttackInterval = 1.8, -- BOB PLACEHOLDER
+			AttackInterval = 1.8, -- tuning-v1
 			MoveSpeedScale = 0.65, -- doc
 			AggroRange = AGGRO,
 			LeashRange = LEASH,
-			AttackRange = 5, -- BOB PLACEHOLDER
+			AttackRange = 5, -- tuning-v1
 			AttackWindup = MELEE_WINDUP,
 			ArmorPercent = 0.85, -- doc
 			ArmorBreaksOnCharged = true, -- doc
 			CanBeGrabbed = true,
-			CanBeStaggered = false, -- BOB PLACEHOLDER (DANA: do big creatures resist knockdown?)
+			CanBeStaggered = true, -- tuning-v1 §0: W6 stumbles (so the mage's cold can freeze it)...
+			CanBeKnockedDown = false, -- ...but never goes down
 			BodySize = Vector3.new(3.4, 3.4, 3.4),
 			HeadSize = 1.8,
 			Color = Color3.fromRGB(90, 90, 95),
@@ -205,15 +213,16 @@ local WaveConfig = {
 			Role = "Grabber",
 			MaxHealth = 80, -- doc
 			Damage = 8, -- doc: per second while holding
-			AttackInterval = 6, -- BOB PLACEHOLDER (time between grab attempts)
+			AttackInterval = 6, -- tuning-v1 (time between grab attempts)
 			MoveSpeedScale = 0.9, -- doc
 			AggroRange = AGGRO,
 			LeashRange = LEASH,
-			AttackRange = 4.5, -- BOB PLACEHOLDER
-			AttackWindup = 0.5, -- BOB PLACEHOLDER
+			AttackRange = 4.5, -- tuning-v1
+			AttackWindup = 0.5, -- tuning-v1
 			HoldSeconds = 3, -- doc
 			CanBeGrabbed = true,
 			CanBeStaggered = true,
+			CanBeKnockedDown = true, -- tuning-v1 §0 (split from CanBeStaggered)
 			BodySize = Vector3.new(2.4, 3, 2.4),
 			HeadSize = 1.4,
 			Color = Color3.fromRGB(60, 110, 100),
@@ -222,17 +231,18 @@ local WaveConfig = {
 			Role = "Buffer",
 			MaxHealth = 90, -- doc
 			Damage = 10, -- doc
-			AttackInterval = 2, -- BOB PLACEHOLDER
+			AttackInterval = 2, -- tuning-v1
 			MoveSpeedScale = 0.8, -- doc
 			AggroRange = AGGRO,
 			LeashRange = LEASH,
-			AttackRange = 4.5, -- BOB PLACEHOLDER
+			AttackRange = 4.5, -- tuning-v1
 			AttackWindup = MELEE_WINDUP,
 			AuraShieldPercent = 0.5, -- doc
 			AuraRadius = 15, -- doc
 			AuraAffectsOwnTypeOnly = true, -- doc (0cd2acb)
 			CanBeGrabbed = true,
 			CanBeStaggered = true,
+			CanBeKnockedDown = true, -- tuning-v1 §0 (split from CanBeStaggered)
 			BodySize = Vector3.new(2.4, 3.2, 2.4),
 			HeadSize = 1.6,
 			Color = Color3.fromRGB(200, 190, 90),
@@ -241,16 +251,17 @@ local WaveConfig = {
 			Role = "Elite",
 			MaxHealth = 300, -- doc
 			Damage = 32, -- doc
-			AttackInterval = 2.5, -- BOB PLACEHOLDER
+			AttackInterval = 2.5, -- tuning-v1
 			MoveSpeedScale = 0.9, -- doc
 			AggroRange = AGGRO,
 			LeashRange = LEASH,
-			AttackRange = 6, -- BOB PLACEHOLDER
-			AttackWindup = 0.6, -- BOB PLACEHOLDER
+			AttackRange = 6, -- tuning-v1
+			AttackWindup = 0.6, -- tuning-v1
 			GuardPercent = 0.6, -- doc: blocks 60% from the front
-			GuardArcDegrees = 120, -- BOB PLACEHOLDER
+			GuardArcDegrees = 120, -- tuning-v1
 			CanBeGrabbed = true,
-			CanBeStaggered = false, -- BOB PLACEHOLDER
+			CanBeStaggered = false, -- tuning-v1
+			CanBeKnockedDown = false, -- tuning-v1 §0 (split from CanBeStaggered)
 			BodySize = Vector3.new(3.6, 4.6, 3),
 			HeadSize = 2,
 			Color = Color3.fromRGB(110, 30, 30),
@@ -259,14 +270,15 @@ local WaveConfig = {
 			Role = "Boss",
 			MaxHealth = 1500, -- doc
 			Damage = 25, -- doc
-			AttackInterval = 2.5, -- BOB PLACEHOLDER
+			AttackInterval = 2.5, -- tuning-v1
 			MoveSpeedScale = 0.7, -- doc
 			AggroRange = AGGRO,
 			LeashRange = LEASH,
-			AttackRange = 8, -- BOB PLACEHOLDER
-			AttackWindup = 0.8, -- BOB PLACEHOLDER
+			AttackRange = 8, -- tuning-v1
+			AttackWindup = 0.8, -- tuning-v1
 			CanBeGrabbed = false, -- doc
-			CanBeStaggered = false, -- BOB PLACEHOLDER
+			CanBeStaggered = false, -- tuning-v1
+			CanBeKnockedDown = false, -- tuning-v1 §0 (split from CanBeStaggered)
 			BodySize = Vector3.new(6, 8, 5),
 			HeadSize = 3,
 			Color = Color3.fromRGB(40, 60, 40),
@@ -447,7 +459,6 @@ local WaveConfig = {
 		RoomTransitionPauseSeconds = 25, -- doc: the pause before the first wave of a new room
 		FullHealAfterWaves = { 3, 6, 9 }, -- doc: the room transitions
 		ReviveDownedAtWaveEnd = true, -- doc: Downed players get up when the wave ends (bleedout stopped)
-		ReviveHealthPercent = 0.5, -- doc
 		DeadReturnHealthPercent = 0.5, -- doc: the Dead come back at the next wave start with this
 		ResetCooldownsOnWaveStart = true, -- doc
 	},
@@ -455,14 +466,14 @@ local WaveConfig = {
 	Limits = {
 		MaxAliveTotal = 24, -- doc
 		MaxSpawnsPerTick = 3, -- doc
-		SpawnTickSeconds = 0.5, -- BOB PLACEHOLDER
+		SpawnTickSeconds = 0.5, -- tuning-v1
 		MinSpawnDistanceFromPlayer = 20, -- doc
-		CorpseDespawnSeconds = 3, -- BOB PLACEHOLDER
+		CorpseDespawnSeconds = 3, -- tuning-v1
 		WaveTimeoutSeconds = 300, -- doc: safety net; leftovers removed and the wave ends normally
 		StuckDespawnSeconds = 15, -- doc: a creature that makes no progress this long despawns
-		StuckMoveStuds = 2, -- BOB PLACEHOLDER: "progress" = moved at least this far
+		StuckMoveStuds = 2, -- tuning-v1: "progress" = moved at least this far
 		PlayerFallDamage = 10, -- doc
-		FallDepth = 12, -- BOB PLACEHOLDER: this far below the room floor (or outside the arena) = fallen
+		FallDepth = 12, -- tuning-v1: this far below the room floor (or outside the arena) = fallen
 	},
 
 	-- Orel's Q2 (stage1-waves): false = every wave is one type (A); true = mixed from W5 (B).
@@ -472,9 +483,9 @@ local WaveConfig = {
 		-- Orel's Q2 (first-playable-v1) still open. "Milestone" = DANA's proposal: back to the last
 		-- milestone wave (the first wave of its room: 1, 4, 7, 10). "Restart" = back to wave 1.
 		RetryMode = "Milestone",
-		LoseDelaySeconds = 3, -- BOB PLACEHOLDER: everyone down -> this long -> retry
-		WinReturnSeconds = 10, -- BOB PLACEHOLDER: after wave 10, back to the lobby
-		ReadyKey = Enum.KeyCode.Y, -- BOB PLACEHOLDER (doc says E; E is a Studio test key)
+		LoseDelaySeconds = 3, -- tuning-v1: DISPLAY ONLY - the loss is decided the instant nobody is living; this is the pause before the retry
+		WinReturnSeconds = 10, -- tuning-v1: after wave 10, back to the lobby
+		ReadyKey = Enum.KeyCode.Y, -- tuning-v1 (doc says E; E is a Studio test key)
 		-- true = a run takes in EVERYONE in the server (one-server design); false = only the players on
 		-- the start pad when it begins (others stay in the lobby and respawn normally).
 		PullAllPlayersIntoRun = true,
@@ -485,14 +496,14 @@ local WaveConfig = {
 
 	-- Creature AI timing (one loop for all creatures).
 	Ai = {
-		TickSeconds = 0.2, -- BOB PLACEHOLDER: decision rate
-		PathRecomputeSeconds = 1, -- BOB PLACEHOLDER
+		TickSeconds = 0.2, -- tuning-v1: decision rate
+		PathRecomputeSeconds = 1, -- tuning-v1
 		DirectChaseRange = 40, -- skip pathfinding when the target is this close, on the same level and visible
 		WaypointReachStuds = 3,
 		SwarmRingRadius = 3, -- swarm biters spread around the target at this radius
-		FlyerDiveTriggerRange = 12, -- BOB PLACEHOLDER: horizontal distance that starts a dive
+		FlyerDiveTriggerRange = 12, -- tuning-v1: horizontal distance that starts a dive
 		MaxHoverHeight = 12, -- DANA: flyers never hover higher above the surface (tank hook range)
-		JumpHeight = 7.2, -- BOB PLACEHOLDER (Roblox default): what creatures can jump up
+		JumpHeight = 7.2, -- tuning-v1 (Roblox default): what creatures can jump up. Greybox check: platforms are 4-8 up and all have stairs, so creatures can reach every one
 	},
 }
 

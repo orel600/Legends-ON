@@ -10,7 +10,7 @@
 --   Q5 Guard       : "X" (120 deg, 0.15 s raise)                | "Wall" (180 deg, 0.3 s raise)
 --
 -- Numbers marked "doc" come from the doc's table (first guesses). Numbers marked
--- "BOB PLACEHOLDER" are NOT in the doc; DANA should set them.
+-- "tuning-v1" are NOT in the doc; DANA should set them.
 
 export type ChainLength = "Short" | "Long"
 export type Combo = "TwoHeavy" | "ThreeAlternating"
@@ -40,25 +40,25 @@ local TankKitConfig = {
 	WalkSpeedMultiplier = 0.85, -- doc
 
 	Combo = {
-		WindowSeconds = 0.6, -- BOB PLACEHOLDER: press again within this after a hit to continue the chain
-		KnockdownSeconds = 1, -- BOB PLACEHOLDER: the last hit knocks down for this long
+		WindowSeconds = 0.6, -- tuning-v1: press again within this after a hit to continue the chain
+		KnockdownSeconds = 1, -- tuning-v1: the last hit knocks down for this long
 		TwoHeavy = {
 			Damage = { 18, 24 }, -- doc
 			Width = 6, -- doc
 			Height = 5, -- doc
 			Range = 7, -- doc
-			Windup = { 0.35, 0.45 }, -- BOB PLACEHOLDER
-			Active = 0.1, -- BOB PLACEHOLDER
-			Recovery = { 0.35, 0.6 }, -- BOB PLACEHOLDER
+			Windup = { 0.35, 0.45 }, -- tuning-v1
+			Active = 0.1, -- tuning-v1
+			Recovery = { 0.35, 0.6 }, -- tuning-v1
 		},
 		ThreeAlternating = {
 			Damage = { 12, 12, 22 }, -- doc
 			Width = { 5, 5, 7 }, -- doc (third hit wider)
 			Height = 5, -- doc
 			Range = 6, -- doc
-			Windup = { 0.2, 0.2, 0.35 }, -- BOB PLACEHOLDER
-			Active = 0.1, -- BOB PLACEHOLDER
-			Recovery = { 0.2, 0.2, 0.5 }, -- BOB PLACEHOLDER
+			Windup = { 0.2, 0.2, 0.35 }, -- tuning-v1
+			Active = 0.1, -- tuning-v1
+			Recovery = { 0.2, 0.2, 0.5 }, -- tuning-v1
 		},
 	},
 
@@ -67,13 +67,13 @@ local TankKitConfig = {
 		ChargeSeconds = 1.2, -- doc: hold this long; released earlier = cancelled, full damage at 1.2 s
 		Radius = 8, -- doc
 		Recovery = 0.6, -- doc
-		Windup = 0.15, -- BOB PLACEHOLDER (after release, before the slam)
-		Active = 0.1, -- BOB PLACEHOLDER
-		Cooldown = 2, -- BOB PLACEHOLDER
-		KnockdownSeconds = 1.5, -- BOB PLACEHOLDER: "knocks down everyone around"
+		Windup = 0.15, -- tuning-v1 (after release, before the slam)
+		Active = 0.1, -- tuning-v1
+		Cooldown = 2, -- tuning-v1
+		KnockdownSeconds = 1.5, -- tuning-v1: "knocks down everyone around"
 		LeapDistance = 15, -- doc (Leap only)
-		LeapHeight = 5, -- BOB PLACEHOLDER
-		LeapSeconds = 0.5, -- BOB PLACEHOLDER (windup = leap time in the Leap version)
+		LeapHeight = 5, -- tuning-v1
+		LeapSeconds = 0.5, -- tuning-v1 (windup = leap time in the Leap version)
 	},
 
 	Guard = {
@@ -83,7 +83,7 @@ local TankKitConfig = {
 		ParryWindowSeconds = 0.3, -- doc
 		ParryStunSeconds = 1, -- doc
 		ParryKnockbackStuds = 6, -- doc
-		ParryKnockbackSeconds = 0.2, -- BOB PLACEHOLDER
+		ParryKnockbackSeconds = 0.2, -- tuning-v1
 	},
 
 	Hook = {
@@ -91,26 +91,26 @@ local TankKitConfig = {
 		LongRange = 12, -- doc
 		Cooldown = 10, -- doc
 		HoldSeconds = 2, -- doc: lifted for up to 2 s
-		Windup = 0.3, -- BOB PLACEHOLDER
-		Active = 0.1, -- BOB PLACEHOLDER
-		Recovery = 0.3, -- BOB PLACEHOLDER
-		LiftHeight = 3, -- BOB PLACEHOLDER: studs above its normal standing height while lifted
-		HoldDistance = 3, -- BOB PLACEHOLDER: studs in front of the tank while lifted
-		PullSeconds = 0.3, -- BOB PLACEHOLDER: 4A pull / 4B self-pull travel time
-		SelfPullStopDistance = 3, -- BOB PLACEHOLDER: 4B stops this far from the enemy
-		BreakOnHolderDamage = 20, -- BOB PLACEHOLDER: a hit this big on the tank drops the lifted enemy
-		MaxCarryDistance = 6, -- BOB PLACEHOLDER: lifted enemy stays within this of where it was held
+		Windup = 0.3, -- tuning-v1
+		Active = 0.1, -- tuning-v1
+		Recovery = 0.3, -- tuning-v1
+		LiftHeight = 3, -- tuning-v1: studs above its normal standing height while lifted
+		HoldDistance = 3, -- tuning-v1: studs in front of the tank while lifted
+		PullSeconds = 0.3, -- tuning-v1: 4A pull / 4B self-pull travel time
+		SelfPullStopDistance = 3, -- tuning-v1: 4B stops this far from the enemy
+		BreakOnHolderDamage = 20, -- tuning-v1: a hit this big on the tank drops the lifted enemy
+		MaxCarryDistance = 6, -- tuning-v1: lifted enemy stays within this of where it was held
 	},
 
 	Throw = {
 		TargetDamage = 20, -- doc: damage to the thrown enemy
 		ImpactDamage = 10, -- doc: damage to each enemy it lands on
-		Distance = 10, -- BOB PLACEHOLDER
-		Height = 4, -- BOB PLACEHOLDER (arc)
-		Seconds = 0.4, -- BOB PLACEHOLDER
-		ImpactRadius = 5, -- BOB PLACEHOLDER
-		Windup = 0.1, -- BOB PLACEHOLDER
-		Recovery = 0.4, -- BOB PLACEHOLDER
+		Distance = 10, -- tuning-v1
+		Height = 4, -- tuning-v1 (arc)
+		Seconds = 0.4, -- tuning-v1
+		ImpactRadius = 5, -- tuning-v1
+		Windup = 0.1, -- tuning-v1
+		Recovery = 0.4, -- tuning-v1
 	},
 
 	-- Placeholder look (real meshes come from ARI; see Visuals.TemplatePath).

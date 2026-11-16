@@ -146,9 +146,12 @@ local function build(typeId: string, def: CreatureType, position: Vector3, flyer
 		model:SetAttribute(CombatConfig.CannotBeGrabbedAttribute, true)
 		model:SetAttribute(CombatConfig.CannotBeLiftedAttribute, true) -- no grab means no launcher either
 	end
+	-- Two separate immunities (tuning-v1 §0): stagger is a short stumble, knockdown is lying down.
 	if not def.CanBeStaggered then
-		model:SetAttribute(CombatConfig.CannotBeKnockedDownAttribute, true)
 		model:SetAttribute("CannotBeStaggered", true) -- StatusService: no "Staggered"
+	end
+	if not def.CanBeKnockedDown then
+		model:SetAttribute(CombatConfig.CannotBeKnockedDownAttribute, true)
 	end
 	return model, root, humanoid
 end

@@ -9,7 +9,7 @@
 --   Q5 CoopRule: "StateBased" (a move creates a state on the enemy; anyone who can use it closes) -
 --                assumed, as the doc asks; it is the rule the combat core already follows.
 --
--- Numbers marked "doc" come from the doc's table; "BOB PLACEHOLDER" ones are not in the doc (DANA).
+-- Numbers marked "doc" come from the doc's table; "tuning-v1" ones are not in the doc (DANA).
 
 export type Combo = "Three" | "Four"
 export type Charge = "Spin" | "Overhead"
@@ -38,23 +38,23 @@ local WarriorKitConfig = {
 	StaggerSeconds = 1, -- doc: "Staggered" lasts this long
 
 	Combo = {
-		WindowSeconds = 0.6, -- BOB PLACEHOLDER (same as the tank's)
+		WindowSeconds = 0.6, -- tuning-v1 (same as the tank's)
 		Height = 5, -- doc
 		Range = 8, -- doc
 		Three = {
 			Damage = { 10, 10, 16 }, -- doc
 			Width = { 4, 4, 6 }, -- doc (third hit wider)
-			Windup = { 0.15, 0.15, 0.25 }, -- BOB PLACEHOLDER
-			Recovery = { 0.15, 0.15, 0.35 }, -- BOB PLACEHOLDER
+			Windup = { 0.15, 0.15, 0.25 }, -- tuning-v1
+			Recovery = { 0.15, 0.15, 0.35 }, -- tuning-v1
 		},
 		Four = {
 			Damage = { 8, 8, 10, 16 }, -- doc
 			Width = { 4, 4, 4, 6 }, -- doc ("same shapes"; the finisher wide)
-			Windup = { 0.15, 0.15, 0.15, 0.25 }, -- BOB PLACEHOLDER
-			Recovery = { 0.15, 0.15, 0.15, 0.4 }, -- BOB PLACEHOLDER
-			StabStepStuds = 3, -- BOB PLACEHOLDER: the 4th hit's step forward
+			Windup = { 0.15, 0.15, 0.15, 0.25 }, -- tuning-v1
+			Recovery = { 0.15, 0.15, 0.15, 0.4 }, -- tuning-v1
+			StabStepStuds = 3, -- tuning-v1: the 4th hit's step forward
 		},
-		Active = 0.1, -- BOB PLACEHOLDER
+		Active = 0.1, -- tuning-v1
 	},
 
 	Spin = {
@@ -62,8 +62,8 @@ local WarriorKitConfig = {
 		ChargeSeconds = 0.8, -- doc
 		Radius = 7, -- doc
 		Recovery = 0.5, -- doc
-		Windup = 0.1, -- BOB PLACEHOLDER
-		Cooldown = 1, -- BOB PLACEHOLDER
+		Windup = 0.1, -- tuning-v1
+		Cooldown = 1, -- tuning-v1
 	},
 
 	Overhead = {
@@ -74,38 +74,38 @@ local WarriorKitConfig = {
 		Recovery = 0.7, -- doc
 		GuardBreakSeconds = 3, -- doc
 		Cooldown = 6, -- doc: its own cooldown, so W9 still guards about half the time
-		Windup = 0.15, -- BOB PLACEHOLDER
+		Windup = 0.15, -- tuning-v1
 	},
 
 	Lunge = {
 		Damage = 20, -- doc
 		Distance = 14, -- doc
 		Cooldown = 8, -- doc
-		Seconds = 0.25, -- BOB PLACEHOLDER: travel time
-		PathWidth = 3, -- BOB PLACEHOLDER: how wide the path is when picking the one target to pass through
-		Recovery = 0.3, -- BOB PLACEHOLDER
+		Seconds = 0.25, -- tuning-v1: travel time
+		PathWidth = 3, -- tuning-v1: how wide the path is when picking the one target to pass through
+		Recovery = 0.3, -- tuning-v1
 	},
 
 	Launcher = {
 		Damage = 18, -- doc
 		LiftSeconds = 1.2, -- doc
 		Cooldown = 8, -- doc
-		LiftHeight = 4, -- BOB PLACEHOLDER
-		Range = 6, -- BOB PLACEHOLDER
-		Width = 4, -- BOB PLACEHOLDER
-		Windup = 0.2, -- BOB PLACEHOLDER
-		Recovery = 0.4, -- BOB PLACEHOLDER
+		LiftHeight = 4, -- tuning-v1
+		Range = 6, -- tuning-v1
+		Width = 4, -- tuning-v1
+		Windup = 0.2, -- tuning-v1
+		Recovery = 0.4, -- tuning-v1
 	},
 
 	Guard = {
 		Partial = { DamageMultiplier = 0.5, MoveSpeedMultiplier = 0.5 }, -- doc: 50% blocked, half speed
-		Heavy = { DamageMultiplier = 0.2, MoveSpeedMultiplier = 0.2 }, -- doc 80% blocked; speed BOB PLACEHOLDER
+		Heavy = { DamageMultiplier = 0.2, MoveSpeedMultiplier = 0.3 }, -- doc 80% blocked; tuning-v1: 0.3, not the tank's 0.2
 		ArcDegrees = 140, -- doc
 		RaiseSeconds = 0.15, -- doc
 		ParryWindowSeconds = 0.2, -- doc (the generic window)
 		ParryStunSeconds = 1, -- doc
 		ParryKnockbackStuds = 4, -- doc
-		ParryKnockbackSeconds = 0.2, -- BOB PLACEHOLDER
+		ParryKnockbackSeconds = 0.2, -- tuning-v1
 	},
 
 	-- Placeholder look: a two-handed sword on the back (ARI's model replaces it).
