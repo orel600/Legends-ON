@@ -18,11 +18,20 @@
 
 ## 0. The one real conflict found — read this first
 
-| Field | Current | Proposed | Why |
-|---|---|---|---|
-| ⚠️ `WaveConfig` W6 `CanBeStaggered` | `false` | **`true`** | **As it stands, this kills the mage's only armour answer.** The chain in `mage-kit-v1.md` §3 is: wall entry applies `Staggered` → cold turns `Staggered` into `Frozen` → a direct hit shatters and breaks armour. If W6 cannot be staggered it can never be frozen, so the mage can never break its armour — and that chain is exactly what Orel is being asked to approve as mage question 4. Armour is what protects W6, not immunity to stumbling. |
+**As it stands, W6 cannot be staggered, and that kills the mage's only armour answer.** The chain in `mage-kit-v1.md` §3 is: wall entry applies `Staggered` → cold turns `Staggered` into `Frozen` → a direct hit shatters and breaks armour. If W6 cannot be staggered it can never be frozen, so the mage can never break its armour — and that chain is exactly what Orel is being asked to approve as mage question 4.
 
-W9 and W10 keep `CanBeStaggered = false` (below). W6 is the exception because it is the one creature the mage's chain is built for.
+**But fixing it needs a code change first, not a value change.** Today one flag, `CanBeStaggered`, drives both `CannotBeStaggered` and `CannotBeKnockedDown`. Flipping it to `true` for W6 would also make a 3.4-stud armoured quadruped knock down like a swarm creature, which is wrong.
+
+**BOB: please split the flag into two.**
+
+| Step | What |
+|---|---|
+| 1 | Split `CanBeStaggered` into **`CanBeStaggered`** and **`CanBeKnockedDown`**, each driving only its own immunity. |
+| 2 | W6: `CanBeStaggered = true`, **`CanBeKnockedDown = false`**. It stumbles, it never goes down. |
+| 3 | W9 and W10: both `false`, as now. |
+| 4 | Everything else: both `true`, as now. |
+
+**Why these are two different things:** stagger is a one-second interruption that the co-op system needs as a *handle* — it is the only way into `Frozen`. Knockdown is a creature lying on the floor. A heavy creature should be interruptible without being floorable, and keeping them on one flag means we cannot say that. Armour is what protects W6, not immunity to stumbling.
 
 ---
 
@@ -55,13 +64,13 @@ W9 and W10 keep `CanBeStaggered = false` (below). W6 is the exception because it
 | ✔️ `EarthBreaker.KnockdownSeconds` | 1.5 | 1.5 | Longer than the combo's 1 s because this is the big area knockdown; it is the tank's crowd answer. |
 | ✔️ `EarthBreaker.LeapHeight` / `LeapSeconds` | 5 / 0.5 | same | Only if Orel picks Leap. Do not tune further until he does. |
 | ✔️ `Guard.ParryKnockbackSeconds` | 0.2 | 0.2 | Same as everywhere; one push duration. |
-| ✔️ `Grab.Windup` / `Active` / `Recovery` | 0.3 / 0.1 / 0.3 | same | Slower windup than a basic hit, so the hook is committed and readable. |
-| ✔️ `Grab.LiftHeight` | 3 | 3 | Chest height: readable, and the target is clearly *held*. Deliberately lower than the warrior's launcher (4), which throws a target up rather than holding it. |
-| ✔️ `Grab.HoldDistance` | 3 | 3 | In front, not overhead, so teammates can hit it. |
-| ✔️ `Grab.PullSeconds` | 0.3 | 0.3 | Matches the windup, so pull and lift read as one motion. |
-| ✔️ `Grab.SelfPullStopDistance` | 3 | 3 | Lands in melee range, not inside the enemy. Only matters if Orel picks PullSelf. |
-| ✔️ `Grab.BreakOnHolderDamage` | 20 | 20 | Well chosen: a W9 hit (32) drops the grab, two W1 bites (10 each) do not. A serious hit interrupts; chip damage does not. |
-| ✔️ `Grab.MaxCarryDistance` | 6 | 6 | Stops the tank walking a held enemy across the room. |
+| ✔️ `Hook.Windup` / `Active` / `Recovery` | 0.3 / 0.1 / 0.3 | same | Slower windup than a basic hit, so the hook is committed and readable. |
+| ✔️ `Hook.LiftHeight` | 3 | 3 | Chest height: readable, and the target is clearly *held*. Deliberately lower than the warrior's launcher (4), which throws a target up rather than holding it. |
+| ✔️ `Hook.HoldDistance` | 3 | 3 | In front, not overhead, so teammates can hit it. |
+| ✔️ `Hook.PullSeconds` | 0.3 | 0.3 | Matches the windup, so pull and lift read as one motion. |
+| ✔️ `Hook.SelfPullStopDistance` | 3 | 3 | Lands in melee range, not inside the enemy. Only matters if Orel picks PullSelf. |
+| ✔️ `Hook.BreakOnHolderDamage` | 20 | 20 | Well chosen: a W9 hit (32) drops the grab, two W1 bites (10 each) do not. A serious hit interrupts; chip damage does not. |
+| ✔️ `Hook.MaxCarryDistance` | 6 | 6 | Stops the tank walking a held enemy across the room. |
 | ✔️ `Throw.Distance` / `Height` / `Seconds` | 10 / 4 / 0.4 | same | An arc you can see coming and step out of. |
 | ✔️ `Throw.ImpactRadius` | 5 | 5 | Matches the doc's "10 damage to whoever it lands on" being a real but small area. |
 | ✔️ `Throw.Windup` / `Recovery` | 0.1 / 0.4 | same | Quick to release, slow to recover: the throw is the commitment. |
@@ -117,15 +126,15 @@ W9 and W10 keep `CanBeStaggered = false` (below). W6 is the exception because it
 | W5 | `AttackInterval` / `AttackRange` | 1.4 / 4.5 | same | Middling on both: W5's threat is what it leaves behind, not its attack. |
 | W5 halves | `AttackInterval` / `AttackRange` / `AttackWindup` | 0.9 / 4 / 0.25 | same | Deliberately identical to W1: the halves *are* a swarm, and reusing the numbers makes that read. |
 | W6 | `AttackInterval` / `AttackRange` | 1.8 / 5 | same | Slow and long-reaching; you lose to it by standing still, not by being out-sped. |
-| W6 | `CanBeStaggered` | `false` | **`true`** ⚠️ | See §0. |
+| W6 | `CanBeStaggered` / `CanBeKnockedDown` | `false` (one flag) | **`true` / `false`** ⚠️ | See §0 — needs the flag split first. It stumbles, it never goes down. |
 | W7 | `AttackInterval` | 6 | 6 | Time between grab attempts. Long, because a successful grab is already a crisis. |
 | W7 | `AttackRange` / `AttackWindup` | 4.5 / 0.5 | same | The 0.5 s reach is the only warning you get, so it is longer than a normal melee tell. |
 | W8 | `AttackInterval` / `AttackRange` | 2 / 4.5 | same | Its damage is incidental; the shield is the threat. |
 | W9 | `AttackInterval` / `AttackRange` / `AttackWindup` | 2.5 / 6 / 0.6 | same | Big, slow and readable — it is meant to be fought like a player. |
 | W9 | `GuardArcDegrees` | 120 | 120 | Matches the tank's X guard, so "get behind it" is the same lesson in both directions. |
-| W9 | `CanBeStaggered` | `false` | `false` | Correct. Stagger-locking the elite would delete the fight it exists to be. |
+| W9 | `CanBeStaggered` / `CanBeKnockedDown` | `false` | both `false` | Correct. Stagger-locking the elite would delete the fight it exists to be. |
 | W10 | `AttackInterval` / `AttackRange` / `AttackWindup` | 2.5 / 8 / 0.8 | same | Unchanged until Orel answers whether W10 is a boss at all. |
-| W10 | `CanBeStaggered` | `false` | `false` | A boss that can be staggered is a boss that can be held still. |
+| W10 | `CanBeStaggered` / `CanBeKnockedDown` | `false` | both `false` | A boss that can be staggered is a boss that can be held still. |
 
 ### Limits, flow and AI
 
@@ -149,4 +158,4 @@ W9 and W10 keep `CanBeStaggered = false` (below). W6 is the exception because it
 
 1. **Does this answer what was asked?** Yes: every `BOB PLACEHOLDER` field in the four configs, with current value, proposed value and a one-line reason, ready to copy. The gameplay-critical ones are marked 🔒.
 2. **What is missing?** (a) **No number here has been played.** Every reason is design logic, not measurement — the 🔒 marks are precisely where that is not good enough. (b) The archer, mage and assassin have no config yet, so their fields will need the same pass. (c) I did not touch anything marked "doc": those are the kit tables Orel is still deciding on.
-3. **Is this already covered, and what is the risk?** The values existed as BOB's guesses; what was missing was a reason for each, which is what makes them safe to change later. **Risks:** (a) **Most of this doc says "keep".** That is the honest result — BOB's guesses were sound — but it means the real value here is the four changes and the three scope corrections, not the length. (b) `MELEE_WINDUP` at 0.45 slows every melee creature slightly and could make early waves too easy; it is marked for measurement rather than asserted. (c) The W6 stagger fix is the one thing in here that silently breaks a feature if it is skipped, which is why it is §0 and not buried in the table.
+3. **Is this already covered, and what is the risk?** The values existed as BOB's guesses; what was missing was a reason for each, which is what makes them safe to change later. **Risks:** (a) **Most of this doc says "keep".** That is the honest result — BOB's guesses were sound — but it means the real value here is the four changes and the three scope corrections, not the length. (b) `MELEE_WINDUP` at 0.45 slows every melee creature slightly and could make early waves too easy; it is marked for measurement rather than asserted. (c) The W6 stagger fix is the one thing in here that silently breaks a feature if it is skipped, which is why it is §0 and not buried in the table. **It is also the only item that needs a code change and not a value change,** since stagger and knockdown currently share one flag — so it cannot be done by copying a column, and that is said in §0 rather than left for BOB to discover.
