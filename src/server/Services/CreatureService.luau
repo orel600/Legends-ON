@@ -656,6 +656,7 @@ local function modifyDamage(target: Combatant, amount: number, info: HealthServi
 		and info.attacker
 		and ActionState.get(target.model) ~= "Grabbed"
 		and not StatusService.has(target.model, "GuardBroken")
+		and not info.breaksGuard -- the breaking hit itself lands in full, then the break starts
 	then
 		local arc = def.GuardArcDegrees or 180
 		if not HitQuery.isBehind(target.model, info.attacker:GetPivot().Position, 360 - arc) then

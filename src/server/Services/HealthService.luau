@@ -30,6 +30,7 @@ export type DamageInfo = {
 	guardable: boolean?,
 	guardResult: string?, -- "guard" | "parry" | nil
 	charged: boolean?, -- came from a charged action (co-op finishers)
+	breaksGuard: boolean?, -- a guard-breaking action: its own hit ignores a creature's front guard
 	coop: boolean?, -- set when the co-op bonus applied
 }
 

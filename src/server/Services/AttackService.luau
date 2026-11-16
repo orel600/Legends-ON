@@ -131,6 +131,7 @@ local function resolveHits(
 			actionId = actionId,
 			guardable = action.Guardable,
 			charged = action.Charge ~= nil,
+			breaksGuard = action.BreaksGuardSeconds ~= nil,
 		}
 		local applied = if damage > 0 then HealthService.applyDamage(target.model, damage, info) else 0
 		local guardNote = if info.guardResult then ` {info.guardResult}` else ""
