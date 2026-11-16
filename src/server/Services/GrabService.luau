@@ -28,6 +28,7 @@ type Grab = {
 	wasAnchored: boolean,
 	origin: Vector3, -- target's position when grabbed (carry distance is measured from here)
 	pivotHeight: number, -- target's pivot height above the ground when grabbed
+	halfWidth: number, -- half the target's widest side, so its body never ends up inside a wall
 	connection: RBXScriptConnection?,
 	released: boolean,
 }
@@ -70,13 +71,26 @@ local function holdCFrame(grab: Grab, holderRoot: BasePart): CFrame?
 		desired = grab.origin + fromOrigin.Unit * grab.def.MaxCarryDistance
 	end
 
+	-- Walls: look past the target's centre by its half-width, at chest and knee height. The target's
+	-- centre may come no closer to a wall than half-width + padding. If that leaves no room in front
+	-- of the holder, keep the target where it is (never pull it into or through the holder).
 	local toDesired = Vector3.new(desired.X - holderPosition.X, 0, desired.Z - holderPosition.Z)
-	if toDesired.Magnitude > 0.01 then
-		local wall = workspace:Raycast(holderPosition, toDesired, worldParams())
-		if wall then
-			local reach = math.max(0, wall.Distance - Movement.WallPadding)
-			desired = holderPosition + toDesired.Unit * reach
+	local length = toDesired.Magnitude
+	if length > 0.01 then
+		local direction = toDesired.Unit
+		local clearance = grab.halfWidth + Movement.WallPadding
+		local reach = length
+		for _, drop in { 0, 1.5 } do
+			local from = holderPosition - Vector3.yAxis * drop
+			local wall = workspace:Raycast(from, direction * (length + clearance), worldParams())
+			if wall then
+				reach = math.min(reach, wall.Distance - clearance)
+			end
 		end
+		if reach < clearance then
+			return nil
+		end
+		desired = holderPosition + direction * reach + Vector3.yAxis * (desired.Y - holderPosition.Y)
 	end
 
 	local ground = groundY(desired)
@@ -147,11 +161,14 @@ function GrabService.grab(holder: Model, target: Model, def: GrabDef): boolean
 		wasAnchored = targetRoot.Anchored,
 		origin = target:GetPivot().Position,
 		pivotHeight = 0,
+		halfWidth = 0,
 		connection = nil,
 		released = false,
 	}
 	local startGround = groundY(grab.origin)
 	grab.pivotHeight = if startGround then grab.origin.Y - startGround else 0
+	local extents = target:GetExtentsSize()
+	grab.halfWidth = math.max(extents.X, extents.Z) / 2
 	-- Registered first, so the interrupts below are recognised as this grab's own.
 	byHolder[holder] = grab
 	byTarget[target] = grab

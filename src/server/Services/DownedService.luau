@@ -4,6 +4,7 @@
 -- holding "revive" (ReviveRequest Start/Stop) within ReviveRange for ReviveSeconds; the server
 -- re-checks range, the reviver's state and the target every CheckSeconds.
 
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
@@ -15,7 +16,7 @@ local Remotes = require(script.Parent.Remotes)
 local Settings = CombatConfig.Downed
 
 type Combatant = HealthService.Combatant
-type SavedMovement = { walkSpeed: number, jumpPower: number, jumpHeight: number }
+type SavedMovement = { walkSpeed: number, jumpPower: number, jumpHeight: number, root: BasePart?, wasAnchored: boolean }
 type Revive = { target: Model, token: number }
 
 local DownedService = {}
@@ -25,17 +26,36 @@ local savedMovement: { [Model]: SavedMovement } = {}
 local revives: { [Model]: Revive } = {} -- reviver -> revive in progress
 local stampCounter = 0
 
+-- While Downed the SERVER holds the position: the root is put on the ground and anchored, so a
+-- client WalkSpeed override cannot crawl. WalkSpeed/Jump are zeroed too. Undone on revive or death.
 local function freeze(model: Model)
 	local humanoid = model:FindFirstChildOfClass("Humanoid")
-	if humanoid then
-		savedMovement[model] = {
-			walkSpeed = humanoid.WalkSpeed,
-			jumpPower = humanoid.JumpPower,
-			jumpHeight = humanoid.JumpHeight,
-		}
-		humanoid.WalkSpeed = 0
-		humanoid.JumpPower = 0
-		humanoid.JumpHeight = 0
+	if not humanoid then
+		return
+	end
+	local found = model:FindFirstChild("HumanoidRootPart")
+	local root = if found and found:IsA("BasePart") then found else nil
+	savedMovement[model] = {
+		walkSpeed = humanoid.WalkSpeed,
+		jumpPower = humanoid.JumpPower,
+		jumpHeight = humanoid.JumpHeight,
+		root = root,
+		wasAnchored = if root then root.Anchored else false,
+	}
+	humanoid.WalkSpeed = 0
+	humanoid.JumpPower = 0
+	humanoid.JumpHeight = 0
+	if root then
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		params.FilterDescendantsInstances = CollectionService:GetTagged(CombatConfig.Tag)
+		local ground = workspace:Raycast(root.Position, Vector3.yAxis * -CombatConfig.Movement.GroundCheckDepth, params)
+		if ground then
+			local standY = ground.Position.Y + humanoid.HipHeight + root.Size.Y / 2
+			model:PivotTo(root.CFrame.Rotation + Vector3.new(root.Position.X, standY, root.Position.Z))
+		end
+		root.AssemblyLinearVelocity = Vector3.zero
+		root.Anchored = true
 	end
 end
 
@@ -46,6 +66,9 @@ local function unfreeze(model: Model)
 		humanoid.WalkSpeed = saved.walkSpeed
 		humanoid.JumpPower = saved.jumpPower
 		humanoid.JumpHeight = saved.jumpHeight
+	end
+	if saved and saved.root and saved.root.Parent then
+		saved.root.Anchored = saved.wasAnchored
 	end
 	savedMovement[model] = nil
 end
@@ -156,7 +179,7 @@ function DownedService.start()
 	HealthService.onDowned(onDowned)
 	HealthService.onDied(function(combatant: Combatant)
 		downedSince[combatant.model] = nil
-		savedMovement[combatant.model] = nil
+		unfreeze(combatant.model) -- let the body fall (root un-anchored)
 	end)
 	HealthService.onRemoved(function(combatant: Combatant)
 		downedSince[combatant.model] = nil

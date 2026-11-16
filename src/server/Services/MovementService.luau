@@ -18,12 +18,14 @@ local Settings = CombatConfig.Movement
 
 type MovementDef = CombatConfig.MovementDef
 type Sample = { position: Vector3, time: number }
+type AirRecord = { since: number }
 
 local MovementService = {}
 
 local exemptUntil: { [Model]: number } = {}
 local samples: { [Model]: Sample } = {}
 local lastLog: { [Player]: number } = {}
+local airborne: { [Model]: AirRecord } = {}
 
 local function getRoot(model: Model): BasePart?
 	local root = model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart
@@ -34,6 +36,7 @@ end
 function MovementService.exempt(model: Model, seconds: number)
 	exemptUntil[model] = math.max(exemptUntil[model] or 0, os.clock() + seconds)
 	samples[model] = nil -- next sample starts fresh from the new position
+	airborne[model] = nil
 end
 
 -- Moves `model` as `def` says, along the flattened aim. Stops early if the action is interrupted
@@ -120,6 +123,7 @@ local function checkPlayer(player: Player)
 	local previous = samples[character]
 	samples[character] = { position = position, time = now }
 	if not previous or now < (exemptUntil[character] or 0) or root.Anchored then
+		airborne[character] = nil
 		return
 	end
 	local dt = now - previous.time
@@ -135,15 +139,36 @@ local function checkPlayer(player: Player)
 		detail = string.format("moved %.1f studs/s, allowed %.1f", speed, allowed)
 	end
 
-	-- Rising: compare with the take-off speed of a normal jump. Falling is never flagged.
+	-- Rising: one sample may not climb more than a normal jump is high. Falling is never flagged.
 	local jumpHeight = if humanoid.UseJumpPower
 		then humanoid.JumpPower ^ 2 / (2 * workspace.Gravity)
 		else humanoid.JumpHeight
-	local jumpSpeed = math.sqrt(2 * workspace.Gravity * math.max(jumpHeight, 0))
-	local rise = delta.Y / dt
-	local allowedRise = jumpSpeed * Settings.VerticalTolerance + Settings.VerticalAllowanceStudsPerSecond
-	if rise > allowedRise then
-		detail = string.format("rose %.1f studs/s, allowed %.1f", rise, allowedRise)
+	local allowedRise = math.max(jumpHeight, 0) * Settings.VerticalTolerance + Settings.VerticalAllowanceStuds
+	if delta.Y > allowedRise then
+		detail = string.format("rose %.1f studs in %.2fs, allowed %.1f", delta.Y, dt, allowedRise)
+	end
+
+	-- In the air: no ground under the feet. Hovering or flying stays airborne too long; flying
+	-- high is flagged at once unless the player is falling.
+	local standHeight = humanoid.HipHeight + root.Size.Y / 2 + Settings.AirMargin
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { character }
+	local below = workspace:Raycast(position, Vector3.yAxis * -Settings.MaxHeightAboveGround, params)
+	if below and below.Distance <= standHeight then
+		airborne[character] = nil
+	else
+		local record = airborne[character]
+		if not record then
+			record = { since = now }
+			airborne[character] = record
+		end
+		local falling = delta.Y < -0.5
+		if not below and not falling then
+			detail = string.format("more than %d studs above the ground", Settings.MaxHeightAboveGround)
+		elseif now - record.since > Settings.MaxAirborneSeconds then
+			detail = string.format("airborne for %.1fs", now - record.since)
+		end
 	end
 
 	if detail and now - (lastLog[player] or -math.huge) >= Settings.LogCooldownSeconds then
@@ -156,6 +181,7 @@ function MovementService.start()
 	HealthService.onRemoved(function(combatant: HealthService.Combatant)
 		exemptUntil[combatant.model] = nil
 		samples[combatant.model] = nil
+		airborne[combatant.model] = nil
 	end)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		lastLog[player] = nil

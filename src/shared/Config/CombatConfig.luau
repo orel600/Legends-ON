@@ -125,8 +125,14 @@ local CombatConfig = {
 		SpeedTolerance = 1.5, -- allowed = WalkSpeed x this + AllowanceStudsPerSecond
 		AllowanceStudsPerSecond = 8,
 		-- Rising faster than a jump allows: allowed = jump take-off speed x this + allowance (falling is fine).
+		-- Rising more per sample than a normal jump's height allows: jumpHeight x this + allowance (studs).
+		-- (Ramps and stairs at walking speed stay well under it; falling is never flagged.)
 		VerticalTolerance = 1.5,
-		VerticalAllowanceStudsPerSecond = 8,
+		VerticalAllowanceStuds = 2,
+		-- Off the ground (outside server moves): flagged after this long, or at once when this high and not falling.
+		AirMargin = 1.5, -- studs above normal standing height before we call it "in the air"
+		MaxAirborneSeconds = 3,
+		MaxHeightAboveGround = 25,
 		ExemptGraceSeconds = 0.5, -- after server movement, teleports and grabs
 		LogCooldownSeconds = 5, -- per player, so a flagged player does not flood the log
 	},
