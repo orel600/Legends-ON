@@ -4,9 +4,13 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Net = require(ReplicatedStorage.Shared.Net)
+local CameraOptions = require(script.CameraOptions)
 local CombatInput = require(script.CombatInput)
 local CombatFeedback = require(script.CombatFeedback)
 local HealthBars = require(script.HealthBars)
+
+-- Camera needs nothing from the server, so it starts first.
+CameraOptions.start()
 
 local ok, serverTime = pcall(function(): any
 	return Net.getFunction("Ping"):InvokeServer()
