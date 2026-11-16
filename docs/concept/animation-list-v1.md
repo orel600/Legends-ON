@@ -26,6 +26,8 @@ Frames are at **30 fps**. 0.5 s = 15 frames. Where a value does not land on a wh
 
 ## 2. The base set — all five roles and every creature
 
+**No config governs these**, because none of them is an attack with a hit window. The frames below are a starting point and ARI's call; only `Land` has a hard constraint, since a landing must stay inside the 3 s airborne flag the anti-cheat uses.
+
 | Animation | Frames | Timing | Loops |
 |---|---|---|---|
 | Idle | 60 | — | **yes** |
