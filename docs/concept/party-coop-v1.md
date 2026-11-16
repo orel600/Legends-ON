@@ -20,11 +20,16 @@
 
 | המצב | מי יוצר אותו | מי משתמש בו | כמה זמן | מה קורה |
 |---|---|---|---|---|
-| **מעורער** | לוחם החרב, המכה האחרונה בשרשרת | רק הקור של הקוסם | 1 שנייה | הופך לקפוא |
-| **קפוא** | הקוסם, קור על אויב מעורער | **כל אחד** | 2 שניות | הפגיעה הבאה מנפצת: 50 נזק |
-| **מורם** | הטנק (וו השרשרת), או לוחם החרב (מהלך מיוחד ב') | **כל אחד** עם מכה טעונה | עד 2 שניות | נזק כפול |
+| **מעורער** | לוחם החרב, המכה האחרונה בשרשרת. **וגם הכניסה לקיר של הקוסם** (אם סעיף 4.1 יאושר) | רק הקור של הקוסם | 1 שנייה | הופך לקפוא |
+| **קפוא** | הקוסם, קור על אויב מעורער | **כל שחקן אחר**, בפגיעה ישירה | 2 שניות | ניפוץ: 50 נזק. ואם סעיף 4.1 יאושר, גם שובר שריון |
+| **מורם** | הטנק (וו השרשרת), או לוחם החרב (מהלך מיוחד ב') | **כל שחקן אחר** עם מכה טעונה | עד 2 שניות | נזק כפול |
 | **מסומן** | הקשת, החץ הנוקב | המתנקש, בזינוק | 5 שניות | הוא נוחת מאחור, ולכן נזק מלא |
-| **נקודת תורפה** | המתנקש, דקירה מאחור | **כל אחד** עם מכה טעונה | 4 שניות | נזק כפול 1.25, ובלי חסימה |
+| **נקודת תורפה** | המתנקש, דקירה מאחור | **כל שחקן אחר** עם מכה טעונה | 4 שניות | נזק כפול 1.5, ובלי חסימה כל זמן שהמצב פעיל |
+
+**שתי הבהרות שחלות על כל השורות:**
+
+1. **"כל שחקן אחר" פירושו אחר מזה שפתח.** מי שהדביק את המצב לא יכול לסגור אותו בעצמו. זה מה שהופך את זה לקומבו שיתופי ולא לשרשרת של שחקן יחיד.
+2. **רק פגיעה ישירה סוגרת מצב.** נזק מאזור או נזק שמתמשך (קיר, שריפה) **מדביק** מצבים ולעולם לא **צורך** אותם: הוא לא מנפץ קפוא, לא צורך מורם או נקודת תורפה, ולא לוקח את החלון. אחרת קיר אוכל בשקט את החלון שחבר הכין. הכלל הזה כתוב גם ב-`mage-kit-v1.md` וגם ב-`archer-kit-v1.md`.
 
 **מצבים מהסוג השני,** שאף אחד לא "סוגר" והם פשוט נגמרים בזמן: האטה (קור), שבירת הגנה (מכה טעונה ב' של לוחם החרב), שבירת שריון, שיתוק (רשת הקשת), ועשן.
 
@@ -46,7 +51,7 @@
 
 | | לוחם חרב | קשת | טנק | קוסם | מתנקש |
 |---|---|---|---|---|---|
-| **שריון (W6)** | ✅ מכה טעונה | ✅ חץ נוקב, לאט | ✅ מכה טעונה | ❌ **חסר** | ✅ מכה טעונה, מכל זווית |
+| **שריון (W6)** | ✅ מכה טעונה | ✅ חץ נוקב, לאט | ✅ מכה טעונה | ⚠️ **רק אם 4.1 יאושר** | ✅ מכה טעונה, מכל זווית |
 | **מעופף (W4)** | ❌ | ✅✅ הכי טוב | ✅ וו השרשרת | ✅ אם קומבו א' | ⚠️ רק עולה לבמה |
 | **חוסם (W9)** | ✅ מכה טעונה ב' | ✅ מרחוק | ✅ הרמה | ⚠️ קשה להקפיא | ✅✅ מאחור |
 | **להק (W1)** | ✅ סיבוב | ⚠️ עם מטר חצים | ✅ שובר האדמה | ✅✅ קיר וקור | ❌ |
@@ -62,7 +67,9 @@
 
 מפורט ב-`mage-kit-v1.md` סעיף 3. השריון של W6 נשבר ממכה טעונה, והמכה הטעונה של הקוסם היא קיר על הקרקע ולא מכה על היצור.
 
-**ההצעה:** ניפוץ של אויב קפוא נחשב שבירת שריון. זו שאלה פתוחה לאורל.
+**ההצעה היא בשני חלקים, כי חלק אחד לא מספיק:** ניפוץ של קפוא שובר שריון, **וגם** הכניסה לקיר מערערת. בלי החלק השני הקוסם עדיין תלוי בלוחם החרב, כי רק מצב "מעורער" מאפשר להקפיא. השרשרת שיוצאת מזה: קיר ← הוא נכנס ומתערער ← קור ← קפוא ← פגיעה ישירה ← השריון נשבר.
+
+**זו שאלה 4 ב-`mage-kit-v1.md`,** והיא פתוחה. **כל עוד אין תשובה, המשבצת של הקוסם מול W6 בטבלה למעלה היא "חסר".**
 
 ### 4.2 קבוצה של שתי דמויות קרב בלבד נתקעת בגל 4
 
@@ -92,7 +99,8 @@
 Nothing here is new work beyond what the five kit docs already describe. This is how the pieces fit.
 
 - **Two kinds of state, and they behave differently.** *Consumable* states (`Staggered`, `Frozen`, `Lifted`, `Marked`, `WeakPoint`) are set by one move and removed by the move that consumes them. *Timed* states (slow, guard break, armour break, root, smoke) only expire. One system can hold both, but the consumable ones need an explicit "consumed by" step so two finishers cannot both claim the same window.
-- **No state is owned by a role.** Any player's qualifying move consumes a consumable state, and the finisher must be a different player from the opener for the co-op bonus to apply — that rule already exists in `first-playable-v2.md` and does not change here.
+- **No state is owned by a role, but a state is never closed by the player who opened it.** Any **other** player's qualifying move consumes it; the opener cannot consume their own. That rule already exists in `first-playable-v2.md` and does not change here.
+- **Only a direct hit consumes a consumable state.** Area and lingering damage (the mage's wall entry and ticks, the archer's burn) **applies** states and never **consumes** them: no shattering `Frozen`, no consuming `Lifted` or `WeakPoint`, no claiming a window. The same sentence is in `mage-kit-v1.md` and `archer-kit-v1.md`, and it exists so a wall cannot quietly eat a window another player set up.
 - **Every state is server-side, timed on server time, and respects the creature immunity flags** (`CannotBeStaggered`, `CannotBeLifted`, `CannotBeKnockedDown`, `CannotBeGrabbed`). A boss that is immune to a state simply never gets it; the attack still does its damage.
 - **One exception to write down as an exception:** the burning arrow is a state on a projectile, not on a target. Everything else is on a target.
 - **Armour break is a property of charged attacks**, which is why the mage currently has no access to it (§4.1). If Orel approves the fix, shattering `Frozen` sets the armour break too — one extra line, not a new system.
