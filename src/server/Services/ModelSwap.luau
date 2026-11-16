@@ -51,17 +51,19 @@ local function weldTo(model: Model, anchor: BasePart)
 	end
 end
 
--- Scales `clone` so its bounding box is `height` tall, faces like `facing`, and puts the bottom of
--- its box at `bottom` (or its centre there when `centred`).
-local function place(clone: Model, facing: CFrame, bottom: Vector3, height: number, centred: boolean)
+-- Scales `clone` uniformly so its bounding box FITS inside `fit` (the smallest of the three ratios;
+-- use math.huge on an axis to ignore it), faces like `facing`, and puts the bottom of its box at
+-- `bottom` (or its centre at bottom + fit.Y / 2 when `centred`).
+local function place(clone: Model, facing: CFrame, bottom: Vector3, fit: Vector3, centred: boolean)
 	clone:PivotTo(facing.Rotation + clone:GetPivot().Position)
 	local _, size = clone:GetBoundingBox()
-	if size.Y > 0.01 then
-		clone:ScaleTo(clone:GetScale() * height / size.Y)
+	if size.X > 0.01 and size.Y > 0.01 and size.Z > 0.01 then
+		local scale = math.min(fit.X / size.X, fit.Y / size.Y, fit.Z / size.Z)
+		clone:ScaleTo(clone:GetScale() * scale)
 	end
 	clone:PivotTo(facing.Rotation + clone:GetPivot().Position)
 	local box, scaled = clone:GetBoundingBox()
-	local target = if centred then bottom + Vector3.new(0, height / 2, 0) else bottom + Vector3.new(0, scaled.Y / 2, 0)
+	local target = if centred then bottom + Vector3.new(0, fit.Y / 2, 0) else bottom + Vector3.new(0, scaled.Y / 2, 0)
 	clone:PivotTo(clone:GetPivot() + (target - box.Position))
 end
 
@@ -88,7 +90,8 @@ function ModelSwap.applyCreature(model: Model, typeId: string, role: string, roo
 	local centred = table.find(ModelSwapConfig.CentredRoles, role) ~= nil
 	local bottom = (root.CFrame * CFrame.new(0, -root.Size.Y / 2, 0)).Position
 	local base = if centred then root.Position - Vector3.new(0, root.Size.Y / 2, 0) else bottom
-	place(clone, root.CFrame, base, root.Size.Y, centred)
+	-- ARI's models are made to fit INSIDE the body box (e.g. the W9 toad), so: uniform fit, feet down.
+	place(clone, root.CFrame, base, root.Size, centred)
 	weldTo(clone, root)
 	clone.Parent = model
 	local placeholder: { BasePart } = { root }
@@ -136,7 +139,7 @@ function ModelSwap.applyCharacter(character: Model, kitName: string): Model?
 	clone.Name = ModelSwapConfig.VisualName
 	makeVisual(clone)
 	local feet = root.Position - Vector3.new(0, humanoid.HipHeight + root.Size.Y / 2, 0)
-	place(clone, root.CFrame, feet, ModelSwapConfig.CharacterHeight, false)
+	place(clone, root.CFrame, feet, Vector3.new(math.huge, ModelSwapConfig.CharacterHeight, math.huge), false)
 	weldTo(clone, root)
 	clone.Parent = character
 	-- Hide the default avatar (body parts, accessories, face), never the kit weapon or the clone.
