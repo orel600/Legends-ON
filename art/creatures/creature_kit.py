@@ -57,11 +57,14 @@ class Kit:
         xs = [v.co.x for v in bm.verts]; ys = [v.co.y for v in bm.verts]; zs = [v.co.z for v in bm.verts]
         size = Vector((max(xs) - min(xs), max(ys) - min(ys), max(zs) - min(zs)))
         # BodySize is (X width, Y height, Z length) in Roblox -> Blender (x, z, y)
-        bw, bh, bl = body_size_studs
-        target = Vector((bw * ST, bl * ST, bh * ST))
-        s = min(target.x / size.x, target.y / size.y, target.z / size.z)          # uniform, fits inside BodySize
-        cx, cy = (max(xs) + min(xs)) / 2, (max(ys) + min(ys)) / 2
-        cz = min(zs) if origin == 'feet' else (max(zs) + min(zs)) / 2
+        if body_size_studs is None:                       # weapons: built in studs, origin given in build units
+            s = ST; cx, cy, cz = origin
+        else:
+            bw, bh, bl = body_size_studs
+            target = Vector((bw * ST, bl * ST, bh * ST))
+            s = min(target.x / size.x, target.y / size.y, target.z / size.z)      # uniform, fits inside BodySize
+            cx, cy = (max(xs) + min(xs)) / 2, (max(ys) + min(ys)) / 2
+            cz = min(zs) if origin == 'feet' else (max(zs) + min(zs)) / 2
         bmesh.ops.transform(bm, matrix=Matrix.Scale(s, 4) @ Matrix.Translation((-cx, -cy, -cz)), verts=bm.verts)
         me = bpy.data.meshes.new(self.name); bm.to_mesh(me); bm.free()
         # palette texture + UVs
