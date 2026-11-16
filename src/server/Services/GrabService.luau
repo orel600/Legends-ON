@@ -47,6 +47,7 @@ local byTarget: { [Model]: Grab } = {}
 local immuneUntil: { [Model]: number } = {}
 
 local Movement = CombatConfig.Movement
+local CLAMP_EPSILON = 1e-3 -- float tolerance for the room-in-front check
 
 local function getRoot(model: Model): BasePart?
 	local root = model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart
@@ -75,8 +76,9 @@ local function holdCFrame(grab: Grab, holderRoot: BasePart): CFrame?
 	end
 
 	-- Walls: look past the target's centre by its half-width, at chest and knee height. The target's
-	-- centre may come no closer to a wall than half-width + padding. If that leaves no room in front
-	-- of the holder, keep the target where it is (never pull it into or through the holder).
+	-- centre may come no closer to a wall than half-width + padding. If that leaves no room for the
+	-- target's body in front of the holder's body (half-width + HolderClearance), keep the target
+	-- where it is (never pull it into or through the holder). In the open nothing is clamped.
 	local toDesired = Vector3.new(desired.X - holderPosition.X, 0, desired.Z - holderPosition.Z)
 	local length = toDesired.Magnitude
 	if length > 0.01 then
@@ -90,7 +92,7 @@ local function holdCFrame(grab: Grab, holderRoot: BasePart): CFrame?
 				reach = math.min(reach, wall.Distance - clearance)
 			end
 		end
-		if reach < clearance then
+		if reach + CLAMP_EPSILON < grab.halfWidth + Movement.HolderClearance then
 			return nil
 		end
 		desired = holderPosition + direction * reach + Vector3.yAxis * (desired.Y - holderPosition.Y)

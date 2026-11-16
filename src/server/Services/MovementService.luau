@@ -55,8 +55,9 @@ end
 
 -- Moves `model` (by its pivot) toward `destination` over `duration` seconds, on an arc of `height`.
 -- Server-applied and checked: a character-sized box is swept along the flat path (stops WallPadding
--- before walls, also at the arc top), and the landing spot must have ground (it is pulled back
--- toward the start until it does). The model keeps its height above the ground.
+-- before walls and CombatantPadding before other combatants, also at the arc top), and the landing
+-- spot must have ground (it is pulled back toward the start until it does). The model keeps its
+-- height above the ground.
 -- Stops early if `token` is no longer current. onDone(position, completed) always runs when it ends
 -- (completed = false if it was stopped early).
 function MovementService.moveTo(
@@ -93,6 +94,30 @@ function MovementService.moveTo(
 			)
 			if hit then
 				distance = math.min(distance, math.max(0, hit.Distance - Settings.WallPadding))
+			end
+		end
+	end
+	-- Other combatants on the path: stop CombatantPadding short of the first one (never land inside it).
+	if wanted > 0.01 then
+		local others = {}
+		for _, tagged in CollectionService:GetTagged(CombatConfig.Tag) do
+			if tagged ~= model then
+				table.insert(others, tagged)
+			end
+		end
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Include
+		params.FilterDescendantsInstances = others
+		for _, extra in heights do
+			local centre = start + Vector3.yAxis * (Settings.CastOffsetY + extra)
+			local hit = workspace:Blockcast(
+				CFrame.lookAt(centre, centre + direction),
+				Settings.CastSize,
+				direction * wanted,
+				params
+			)
+			if hit then
+				distance = math.min(distance, math.max(0, hit.Distance - Settings.CombatantPadding))
 			end
 		end
 	end

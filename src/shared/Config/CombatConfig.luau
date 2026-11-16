@@ -187,11 +187,13 @@ local CombatConfig = {
 
 	Movement = {
 		WallPadding = 2, -- server movement stops this far before a wall
+		CombatantPadding = 2, -- ...and this far before another combatant on its path
 		-- Wall check for dash/leap: a character-sized box swept along the path (catches low walls and
 		-- overhead beams). Centred CastOffsetY above the root; the box bottom stays above the floor.
 		CastSize = Vector3.new(2, 5, 1),
 		CastOffsetY = 0.5,
 		GroundCheckDepth = 30, -- studs searched below for ground (grab carry, grab release)
+		HolderClearance = 1, -- a held target's body never comes closer than this to the holder's centre
 		-- Walking sanity check on players: logs only, never kicks.
 		SanityEnabled = true,
 		SampleSeconds = 0.5,
