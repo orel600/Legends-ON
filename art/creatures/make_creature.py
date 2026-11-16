@@ -23,5 +23,11 @@ def run(creature, origin='feet'):
     ob, info = k.finish(mod.BODY_SIZE, origin)
     out = os.path.join(ROOT, 'assets', 'creatures'); os.makedirs(out, exist_ok=True)
     kitmod.export_fbx([ob], os.path.join(out, f'{creature}.fbx'), k.img)
+    for scr in bpy.data.screens:                     # no user paths in the saved UI state
+        for ar in scr.areas:
+            for sp in ar.spaces:
+                if sp.type == 'FILE_BROWSER' and sp.params:
+                    sp.params.directory = b'//' + b'_' * 300; sp.params.directory = b'//'; sp.params.filename = ''
+    bpy.context.scene.render.filepath = '//' + '_' * 900; bpy.context.scene.render.filepath = '//renders/'
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, f'{creature}.blend'), compress=True)
     return info

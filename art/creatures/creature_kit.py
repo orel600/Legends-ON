@@ -98,6 +98,8 @@ def export_fbx(objs, path, img):
     """FBX with the palette embedded; call from an unsaved session (empty NativeFile)."""
     img.filepath_raw = os.path.splitext(path)[0] + '_palette.png'; img.file_format = 'PNG'; img.save()
     img.pack(); img.filepath = os.path.basename(img.filepath_raw)
+    for ipf in img.packed_files:                 # the packed copy keeps its source path: make it a bare name
+        ipf.filepath = img.filepath
     win = bpy.context.window_manager.windows[0]
     for x in bpy.context.view_layer.objects:
         x.select_set(False)

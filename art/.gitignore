@@ -23,3 +23,5 @@ creatures/renders/*_side.png
 creatures/renders/*_q34.png
 creatures/renders/*_back.png
 __pycache__/
+# Tripo source GLBs stay local (MAX)
+creatures/src/
