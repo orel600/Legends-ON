@@ -1,0 +1,185 @@
+--!strict
+-- On-screen combat buttons for touch devices. Each button only calls an intent from CombatInput
+-- (the same functions the keyboard and gamepad use); hold intents release when the finger lifts,
+-- even if it slid off the button. Layout: ControlsConfig.Touch.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
+
+local ControlsConfig = require(ReplicatedStorage.Shared.Config.ControlsConfig)
+
+export type Handler = { press: () -> (), release: (() -> ())? }
+
+local Touch = ControlsConfig.Touch
+local localPlayer = Players.LocalPlayer
+
+local TouchControls = {}
+
+local function makeButton(spec: ControlsConfig.TouchButton, parent: Instance): TextButton
+	local button = Instance.new("TextButton")
+	button.Name = spec.Intent
+	button.AnchorPoint = Vector2.new(0.5, 0.5)
+	-- Offset = the button's centre, measured from the bottom-right corner (the cluster's origin).
+	button.Position = UDim2.fromOffset(spec.Offset.X, spec.Offset.Y)
+	button.Size = UDim2.fromOffset(spec.Size, spec.Size)
+	button.AutoButtonColor = false
+	button.BackgroundColor3 = Touch.Color
+	button.BackgroundTransparency = Touch.BackgroundTransparency
+	button.Text = spec.Label
+	button.TextColor3 = Touch.TextColor
+	button.Font = Enum.Font.GothamBold
+	button.TextScaled = true
+	button.Visible = false
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0.5, 0)
+	corner.Parent = button
+	local stroke = Instance.new("UIStroke")
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	stroke.Color = Touch.StrokeColor
+	stroke.Transparency = Touch.StrokeTransparency
+	stroke.Thickness = 2
+	stroke.Parent = button
+	local padding = Instance.new("UIPadding")
+	local inset = UDim.new(0.18, 0)
+	padding.PaddingLeft = inset
+	padding.PaddingRight = inset
+	padding.PaddingTop = inset
+	padding.PaddingBottom = inset
+	padding.Parent = button
+
+	button.Parent = parent
+	return button
+end
+
+-- `shouldShow(intent)` decides per button (e.g. Dodge only for kits with an escape).
+function TouchControls.start(
+	intents: { [ControlsConfig.Intent]: Handler },
+	shouldShow: (ControlsConfig.Intent) -> boolean
+)
+	if not Touch.Enabled or not UserInputService.TouchEnabled then
+		return
+	end
+
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "TouchCombat"
+	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = true
+	gui.DisplayOrder = Touch.DisplayOrder
+	gui.Parent = localPlayer:WaitForChild("PlayerGui")
+
+	-- A zero-size anchor in the bottom-right corner: the buttons hang off it, and the UIScale grows
+	-- or shrinks the whole cluster around that corner.
+	local cluster = Instance.new("Frame")
+	cluster.Name = "Cluster"
+	cluster.AnchorPoint = Vector2.new(1, 1)
+	cluster.Position = UDim2.fromScale(1, 1)
+	cluster.Size = UDim2.fromOffset(0, 0)
+	cluster.BackgroundTransparency = 1
+	cluster.ClipsDescendants = false
+	cluster.Parent = gui
+	local scale = Instance.new("UIScale")
+	scale.Parent = cluster
+
+	local function rescale()
+		local camera = workspace.CurrentCamera
+		if not camera then
+			return
+		end
+		local viewport = camera.ViewportSize
+		local short = math.min(viewport.X, viewport.Y)
+		scale.Scale = math.clamp(short / Touch.ReferenceShortSide, Touch.MinScale, Touch.MaxScale)
+	end
+
+	local buttons: { [ControlsConfig.Intent]: TextButton } = {}
+	for _, spec in Touch.Buttons do
+		local handler = intents[spec.Intent]
+		if not handler then
+			continue
+		end
+		local button = makeButton(spec, cluster)
+		buttons[spec.Intent] = button
+
+		local held: InputObject? = nil
+		local function setPressed(pressed: boolean)
+			button.BackgroundColor3 = if pressed then Touch.PressedColor else Touch.Color
+			button.BackgroundTransparency = if pressed then Touch.PressedTransparency else Touch.BackgroundTransparency
+			button.TextColor3 = if pressed then Touch.Color else Touch.TextColor
+		end
+		local function finish()
+			if not held then
+				return
+			end
+			held = nil
+			setPressed(false)
+			local release = handler.release
+			if release then
+				release()
+			end
+		end
+
+		button.InputBegan:Connect(function(input: InputObject)
+			local kind = input.UserInputType
+			if held or (kind ~= Enum.UserInputType.Touch and kind ~= Enum.UserInputType.MouseButton1) then
+				return
+			end
+			held = input
+			setPressed(true)
+			handler.press()
+			-- Release when THIS touch ends, wherever the finger is by then.
+			local connection: RBXScriptConnection
+			connection = input:GetPropertyChangedSignal("UserInputState"):Connect(function()
+				local state = input.UserInputState
+				if state == Enum.UserInputState.End or state == Enum.UserInputState.Cancel then
+					connection:Disconnect()
+					if held == input then
+						finish()
+					end
+				end
+			end)
+		end)
+		-- Fallback: a mouse click (Studio) whose InputObject is reused may not fire the state change.
+		button.InputEnded:Connect(function(input: InputObject)
+			if held == input and input.UserInputType == Enum.UserInputType.MouseButton1 then
+				finish()
+			end
+		end)
+	end
+
+	local function refresh()
+		for intent, button in buttons do
+			button.Visible = shouldShow(intent)
+		end
+	end
+
+	local kitConnection: RBXScriptConnection? = nil
+	local function watch(character: Model)
+		if kitConnection then
+			kitConnection:Disconnect()
+		end
+		kitConnection = character:GetAttributeChangedSignal("Kit"):Connect(refresh)
+		refresh()
+	end
+	if localPlayer.Character then
+		watch(localPlayer.Character)
+	end
+	localPlayer.CharacterAdded:Connect(watch)
+	localPlayer.CharacterRemoving:Connect(function()
+		for _, button in buttons do
+			button.Visible = false
+		end
+	end)
+
+	local function watchCamera()
+		local camera = workspace.CurrentCamera
+		if camera then
+			camera:GetPropertyChangedSignal("ViewportSize"):Connect(rescale)
+		end
+		rescale()
+	end
+	workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(watchCamera)
+	watchCamera()
+end
+
+return TouchControls
