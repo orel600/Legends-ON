@@ -277,6 +277,38 @@ local function run(player: Player, text: string)
 		-- Replicates; server and clients read it through SelectChoices (Studio only).
 		ReplicatedStorage:SetAttribute(SelectChoices.AttributePrefix .. pick, value)
 		print(`[Debug] select {pick} = {value}`)
+	elseif command == "kit" and string.lower(args[3] or "") == "warrior" and args[4] ~= nil then
+		-- "/dbg kit warrior show" | "/dbg kit warrior <Combo|Charge|Special|Guard> <value>"
+		local options = Kits.optionsFor("Warrior") :: { [string]: { string } }
+		if string.lower(args[4]) == "show" then
+			local c = Kits.choicesFor("Warrior")
+			print(`[Debug] warrior picks: Combo={c.Combo} Charge={c.Charge} Special={c.Special} Guard={c.Guard}`)
+			return
+		end
+		local pick: string? = nil
+		for name in options do
+			if string.lower(name) == string.lower(args[4]) then
+				pick = name
+			end
+		end
+		if not pick then
+			warn("[Debug] usage: /dbg kit warrior show | /dbg kit warrior <Combo|Charge|Special|Guard> <value>")
+			return
+		end
+		local value: string? = nil
+		for _, option in options[pick] do
+			if string.lower(option) == string.lower(args[5] or "") then
+				value = option
+			end
+		end
+		if not value then
+			warn(`[Debug] {pick} must be one of: {table.concat(options[pick], ", ")}`)
+			return
+		end
+		ReplicatedStorage:SetAttribute((Kits.attributePrefixFor("Warrior") :: string) .. pick, value)
+		Kits.rebuild()
+		KitService.respawnAll("Warrior")
+		print(`[Debug] warrior {pick} = {value} (warrior players respawning)`)
 	elseif command == "kit" and string.lower(args[3] or "") == "show" then
 		local choices = Kits.tankChoices()
 		print(

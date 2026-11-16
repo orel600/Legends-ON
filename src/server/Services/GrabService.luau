@@ -42,7 +42,10 @@ type Grab = {
 
 local GrabService = {}
 
+type Launch = { token: number, root: BasePart, wasAnchored: boolean, pivotHeight: number, ended: boolean }
+
 local byHolder: { [Model]: Grab } = {}
+local launched: { [Model]: Launch } = {} -- targets in the air with no holder (warrior launcher)
 local byTarget: { [Model]: Grab } = {}
 local immuneUntil: { [Model]: number } = {}
 
@@ -160,6 +163,9 @@ function GrabService.cannotGrab(holder: Model, target: Model): string?
 	if byTarget[target] then
 		return "already grabbed"
 	end
+	if launched[target] then
+		return "target airborne" -- nobody grabs a launched target: one owner of its movement at a time
+	end
 	if target:GetAttribute(CombatConfig.CannotBeGrabbedAttribute) == true then
 		return "cannot be grabbed"
 	end
@@ -270,6 +276,65 @@ function GrabService.grab(holder: Model, target: Model, def: GrabDef, pullSecond
 	return nil
 end
 
+local function endLaunch(target: Model, entry: Launch, reason: string)
+	if entry.ended then
+		return
+	end
+	entry.ended = true
+	launched[target] = nil
+	if entry.root.Parent then
+		local pivot = target:GetPivot()
+		local ground = groundY(pivot.Position)
+		if ground then
+			target:PivotTo(pivot.Rotation + Vector3.new(pivot.X, ground + entry.pivotHeight, pivot.Z))
+		end
+		entry.root.Anchored = entry.wasAnchored
+	end
+	MovementService.exempt(target, Movement.ExemptGraceSeconds)
+	ActionState.finish(target, entry.token, "landed")
+	CombatLog.line(nil, target, "launch", 0, `landed:{reason}`)
+end
+
+-- Throws `target` into the air for `seconds` with NO holder (state Grabbed: it cannot act; the
+-- server holds its position, then puts it down on the ground). Honours CannotBeLifted, and the
+-- usual grab rules (not already grabbed/airborne). Returns a reason on failure.
+function GrabService.launch(target: Model, seconds: number, height: number): string?
+	if target:GetAttribute(CombatConfig.CannotBeLiftedAttribute) == true then
+		return "cannot be lifted"
+	end
+	if byTarget[target] or launched[target] or byHolder[target] then
+		return "busy"
+	end
+	local combatant = HealthService.get(target)
+	local root = getRoot(target)
+	if not combatant or not combatant.alive or combatant.downed or not root then
+		return "target not alive"
+	end
+	local pivot = target:GetPivot()
+	local ground = groundY(pivot.Position)
+	local entry: Launch = {
+		token = 0,
+		root = root,
+		wasAnchored = root.Anchored,
+		pivotHeight = if ground then pivot.Position.Y - ground else 0,
+		ended = false,
+	}
+	launched[target] = entry
+	entry.token = ActionState.interrupt(target, "launched", "Grabbed", ActionState.FOREVER)
+	root.Anchored = true
+	MovementService.exempt(target, seconds + Movement.ExemptGraceSeconds)
+	target:PivotTo(pivot + Vector3.new(0, height, 0))
+	task.delay(seconds, function()
+		endLaunch(target, entry, "time")
+	end)
+	CombatLog.line(nil, target, "launch", 0, `launched {seconds}s`)
+	return nil
+end
+
+function GrabService.isLaunched(model: Model): boolean
+	return launched[model] ~= nil
+end
+
 function GrabService.isGrabbed(model: Model): boolean
 	return byTarget[model] ~= nil
 end
@@ -369,6 +434,10 @@ function GrabService.start()
 		if asTarget and cause ~= "grabbed" then
 			release(asTarget, `target {cause}`)
 		end
+		local inAir = launched[model]
+		if inAir and cause ~= "launched" then
+			endLaunch(model, inAir, cause) -- stunned, knocked down, Downed or killed in the air
+		end
 	end)
 	HealthService.onDamaged(function(combatant: HealthService.Combatant, amount: number)
 		local grab = byHolder[combatant.model]
@@ -386,6 +455,7 @@ function GrabService.start()
 			release(asTarget, "target removed")
 		end
 		immuneUntil[combatant.model] = nil
+		launched[combatant.model] = nil
 	end)
 end
 

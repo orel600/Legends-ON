@@ -7,6 +7,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local TankKitConfig = require(ReplicatedStorage.Shared.Config.TankKitConfig)
+local WarriorKitConfig = require(ReplicatedStorage.Shared.Config.WarriorKitConfig)
 
 local Visuals = TankKitConfig.Visuals
 local TORSO_WAIT_SECONDS = 5 -- a new character's torso may still be loading
@@ -129,6 +130,32 @@ local function attachTank(character: Model)
 	folder.Parent = character
 end
 
+-- Sword fighter placeholder: a two-handed sword diagonally on the back (blade up), from
+-- WarriorKitConfig.Visuals (ARI's model replaces it later).
+local function attachWarrior(character: Model)
+	local look = WarriorKitConfig.Visuals
+	local torso = character:FindFirstChild("UpperTorso")
+		or character:FindFirstChild("Torso")
+		or character:WaitForChild("UpperTorso", TORSO_WAIT_SECONDS)
+	if not torso or not torso:IsA("BasePart") or character.Parent == nil then
+		return
+	end
+	local folder = Instance.new("Model")
+	folder.Name = "KitWeapon"
+	local base = torso.CFrame * CFrame.new(look.Offset) * CFrame.Angles(0, 0, math.rad(look.RollDegrees))
+	local blade =
+		newPart("Blade", Enum.PartType.Block, Vector3.new(look.BladeLength, look.BladeWidth, 0.12), look.Color, folder)
+	blade.Material = Enum.Material.Metal
+	blade.CFrame = base * CFrame.new(look.BladeLength / 2 - 0.6, 0, 0)
+	local hilt =
+		newPart("Hilt", Enum.PartType.Cylinder, Vector3.new(look.HiltLength, 0.25, 0.25), look.HiltColor, folder)
+	hilt.CFrame = base * CFrame.new(-0.6 - look.HiltLength / 2, 0, 0)
+	local guard = newPart("Guard", Enum.PartType.Block, Vector3.new(0.2, 1.1, 0.2), look.HiltColor, folder)
+	guard.CFrame = base * CFrame.new(-0.6, 0, 0)
+	weldAll(folder, torso)
+	folder.Parent = character
+end
+
 -- Adds the kit's weapon look to a fresh character (nothing for kits without one).
 function KitVisuals.attach(character: Model, kitName: string)
 	if character:FindFirstChild("KitWeapon") then
@@ -136,6 +163,8 @@ function KitVisuals.attach(character: Model, kitName: string)
 	end
 	if kitName == "Tank" then
 		attachTank(character)
+	elseif kitName == "Warrior" then
+		attachWarrior(character)
 	end
 end
 

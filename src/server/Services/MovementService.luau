@@ -66,7 +66,8 @@ function MovementService.moveTo(
 	duration: number,
 	height: number,
 	token: number,
-	onDone: ((Vector3, boolean) -> ())?
+	onDone: ((Vector3, boolean) -> ())?,
+	passThrough: Model? -- ONE combatant this move may pass through (the warrior's lunge); nil = none
 )
 	local root = getRoot(model)
 	if not root then
@@ -101,7 +102,7 @@ function MovementService.moveTo(
 	if wanted > 0.01 then
 		local others = {}
 		for _, tagged in CollectionService:GetTagged(CombatConfig.Tag) do
-			if tagged ~= model then
+			if tagged ~= model and tagged ~= passThrough then
 				table.insert(others, tagged)
 			end
 		end
