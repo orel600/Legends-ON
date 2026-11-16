@@ -22,9 +22,9 @@ type Profile = {
 	saving: boolean,
 	released: boolean,
 }
-type LoadedCallback = (player: Player, data: Schema.Data) -> ()
+type LoadedCallback = (player: Player, data: Schema.Data) -> ...any
 
-local KICK_MESSAGES: { [LoadResult]: string } = {
+local KICK_MESSAGES: { [string]: string } = {
 	locked = "Your data is still open on another server. Please rejoin in a few minutes.",
 	newer = "This server is out of date. Please rejoin.",
 	failed = "We could not load your data. Please rejoin.",
@@ -43,7 +43,7 @@ local started = false
 local shuttingDown = false
 
 -- Runs fn, retrying with exponential backoff. Returns true once it succeeds.
-local function withRetries(label: string, fn: () -> ()): boolean
+local function withRetries(label: string, fn: () -> ...any): boolean
 	local delay = Config.RetryBaseSeconds
 	for attempt = 1, Config.MaxAttempts do
 		local ok, err = pcall(fn)
@@ -113,7 +113,11 @@ end
 
 local function unmarkBusy(key: string)
 	local count = (busyKeys[key] or 1) - 1
-	busyKeys[key] = if count > 0 then count else nil
+	if count > 0 then
+		busyKeys[key] = count
+	else
+		busyKeys[key] = nil
+	end
 end
 
 -- Drops our lock without touching the saved data (used when we hold a lock but have no profile).
@@ -129,7 +133,7 @@ local function releaseLockOnly(key: string)
 	end)
 end
 
-local function saveProfileInner(profile: Profile, release: boolean)
+local function saveProfileInner(profile: Profile, release: boolean): ...any
 	while profile.saving do
 		task.wait(Config.SaveWaitStepSeconds)
 	end
@@ -182,7 +186,7 @@ local function saveProfile(profile: Profile, release: boolean)
 end
 
 -- Counts the operation so shutdown can wait for it.
-local function track(label: string, fn: (...any) -> (), ...: any)
+local function track(label: string, fn: (...any) -> ...any, ...: any)
 	pendingOps += 1
 	local ok, err = pcall(fn, ...)
 	pendingOps -= 1
@@ -195,7 +199,7 @@ local function hasLeft(player: Player): boolean
 	return player.Parent == nil or PlayerService.getState(player) == nil
 end
 
-local function loadProfileInner(player: Player, key: string)
+local function loadProfileInner(player: Player, key: string): ...any
 	local result: LoadResult, record: Record? = "failed", nil
 	for attempt = 1, Config.LockWaitAttempts do
 		result, record = loadRecord(key)
