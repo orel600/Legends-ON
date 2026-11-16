@@ -150,6 +150,9 @@ export type ActionDef = {
 	Wall: boolean?, -- mage: at Active start place the mage's wall (MageService; data in MageKitConfig)
 	ColdArea: boolean?, -- mage: at Active start the cold burst (slows; Staggered -> Frozen)
 	TrailSlow: boolean?, -- mage blink B: a slowing burst where the user left
+	RepositionBehind: number?, -- assassin 1.1B: after the hit, the server moves the user this far behind the target
+	Smoke: string?, -- assassin: "Vanish" (creatures lose the user) | "Blind" (creatures inside lose their target)
+	LedgeLatch: number?, -- assassin 1.4B: at the end of the dash, climb a ledge up to this high (server-found)
 	Knockdown: number?,
 	Hook: HookDef?,
 	Throw: ThrowDef?,
@@ -167,6 +170,7 @@ export type KitDef = {
 	Bindings: { Basic: string, Charge: string, Special: string, Throw: string?, Escape: string? },
 	Ammo: number?, -- arrows per wave when ammo is limited (nil = unlimited)
 	CanGuard: boolean?, -- false = this class has no guard (the archer); nil/true = it guards
+	GrabDamageMultiplier: number?, -- damage taken while held by a grabber (the assassin's x2); nil = x1
 }
 
 local CombatConfig = {

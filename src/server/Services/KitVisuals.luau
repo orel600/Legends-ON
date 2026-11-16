@@ -10,6 +10,7 @@ local TankKitConfig = require(ReplicatedStorage.Shared.Config.TankKitConfig)
 local WarriorKitConfig = require(ReplicatedStorage.Shared.Config.WarriorKitConfig)
 local ArcherKitConfig = require(ReplicatedStorage.Shared.Config.ArcherKitConfig)
 local MageKitConfig = require(ReplicatedStorage.Shared.Config.MageKitConfig)
+local AssassinKitConfig = require(ReplicatedStorage.Shared.Config.AssassinKitConfig)
 
 local ModelSwap = require(script.Parent.ModelSwap)
 
@@ -215,6 +216,30 @@ local function attachMage(character: Model)
 	folder.Parent = character
 end
 
+-- Assassin placeholder: two curved blades crossed low on the back (NOVA/ARI replace them).
+local function attachAssassin(character: Model)
+	local look = AssassinKitConfig.Visuals
+	local torso = ModelSwap.characterAttachPart(character)
+		or character:FindFirstChild("UpperTorso")
+		or character:FindFirstChild("Torso")
+		or character:WaitForChild("UpperTorso", TORSO_WAIT_SECONDS)
+	if not torso or not torso:IsA("BasePart") or character.Parent == nil then
+		return
+	end
+	local folder = Instance.new("Model")
+	folder.Name = "KitWeapon"
+	for _, side in { -1, 1 } do
+		local base = torso.CFrame * CFrame.new(look.Offset) * CFrame.Angles(0, 0, math.rad(90 + side * 35))
+		local blade = newPart("Blade", Enum.PartType.Block, Vector3.new(look.BladeLength, 0.3, 0.1), look.Color, folder)
+		blade.Material = Enum.Material.Metal
+		blade.CFrame = base * CFrame.new(look.BladeLength / 2, 0, 0)
+		local hook = newPart("Hook", Enum.PartType.Block, Vector3.new(0.5, 0.25, 0.1), look.AccentColor, folder)
+		hook.CFrame = base * CFrame.new(look.BladeLength, 0.2, 0) * CFrame.Angles(0, 0, math.rad(40))
+	end
+	weldAll(folder, torso)
+	folder.Parent = character
+end
+
 -- Adds the kit's weapon look to a fresh character (nothing for kits without one).
 function KitVisuals.attach(character: Model, kitName: string)
 	if character:FindFirstChild("KitWeapon") then
@@ -228,6 +253,8 @@ function KitVisuals.attach(character: Model, kitName: string)
 		attachArcher(character)
 	elseif kitName == "Mage" then
 		attachMage(character)
+	elseif kitName == "Assassin" then
+		attachAssassin(character)
 	end
 end
 

@@ -27,6 +27,9 @@ local MovementService = require(script.Parent.MovementService)
 local MageService = require(script.Parent.MageService)
 local MageKitConfig = require(ReplicatedStorage.Shared.Config.MageKitConfig)
 local ProjectileService = require(script.Parent.ProjectileService)
+local SmokeService = require(script.Parent.SmokeService)
+local ArenaService = require(script.Parent.ArenaService)
+local AssassinKitConfig = require(ReplicatedStorage.Shared.Config.AssassinKitConfig)
 local Remotes = require(script.Parent.Remotes)
 local StatusService = require(script.Parent.StatusService)
 local Validate = require(script.Parent.Validate)
@@ -207,7 +210,28 @@ local function resolveHits(
 		end
 		local status = action.StatusOnHit
 		if status and landed then
-			StatusService.apply(target.model, status.Status, status.Seconds) -- immune models are skipped
+			if StatusService.apply(target.model, status.Status, status.Seconds) then -- immune models skipped
+				-- Who applied it (WeakPoint: the applier can never consume their own).
+				target.model:SetAttribute(`{status.Status}By`, if attacker.player then attacker.player.UserId else 0)
+			end
+		end
+		local behind = action.RepositionBehind
+		if behind and index == 1 and landed and ActionState.isCurrent(attackerModel, token) then
+			-- Latching 4th stab: the server swings the user around to stand behind the target.
+			local pivot = target.model:GetPivot()
+			local back = Vector3.new(-pivot.LookVector.X, 0, -pivot.LookVector.Z)
+			if back.Magnitude > 0.01 then
+				local destination = pivot.Position + back.Unit * behind
+				MovementService.moveTo(
+					attackerModel,
+					destination,
+					AssassinKitConfig.Combo.RepositionSeconds,
+					0,
+					token,
+					nil,
+					target.model
+				)
+			end
 		end
 		local guardBreak = action.BreaksGuardSeconds
 		if guardBreak and landed and not target.player then
@@ -460,7 +484,48 @@ local function perform(
 		combos[model] = nil
 	end
 
-	if action.Movement then
+	local maxRise = action.LedgeLatch
+	if action.Movement and maxRise then
+		-- Latch dash: an ordinary dash; at its end the server looks for a ledge just ahead that is
+		-- higher than the floor by at most maxRise, in the same room. Found -> climb onto it.
+		-- Not found -> nothing more (never a free vertical teleport).
+		local movement = action.Movement
+		local flat = Vector3.new(aim.X, 0, aim.Z)
+		if flat.Magnitude > 0.01 then
+			local direction = flat.Unit
+			local startRoom: number? = nil
+			for room = 1, ArenaService.ROOM_COUNT do
+				if ArenaService.isInRoom(room, model:GetPivot().Position, 2) then
+					startRoom = room
+				end
+			end
+			MovementService.moveTo(
+				model,
+				model:GetPivot().Position + direction * movement.Distance,
+				movement.Duration,
+				0,
+				token,
+				function(position: Vector3, completed: boolean)
+					if not completed or not ActionState.isCurrent(model, token) then
+						return
+					end
+					local floor = MovementService.groundY(position)
+					local probe = position + direction * 3.5
+					local top = MovementService.groundY(probe + Vector3.yAxis * (maxRise + 2))
+					if not floor or not top then
+						return
+					end
+					local rise = top - floor
+					local landing = Vector3.new(probe.X, top + (position.Y - floor), probe.Z)
+					local sameRoom = startRoom == nil or ArenaService.isInRoom(startRoom, landing, 2)
+					if rise > 1.5 and rise <= maxRise and sameRoom then
+						CombatLog.line(model, nil, actionId, 0, `latched a ledge {math.round(rise)} up`)
+						MovementService.climbTo(model, landing, AssassinKitConfig.Escape.ClimbSeconds, token)
+					end
+				end
+			)
+		end
+	elseif action.Movement then
 		MovementService.perform(model, action.Movement, aim, token)
 	end
 	-- Walk speed during the whole action (archer: stand still / slow while shooting).
@@ -498,6 +563,15 @@ local function perform(
 		aim = aim,
 		target = lockTarget,
 	})
+	if action.Smoke then
+		local mode = action.Smoke
+		local Smoke = AssassinKitConfig.Smoke
+		task.delay(activeAt, function()
+			if ActionState.isCurrent(model, token) then
+				SmokeService.cast(model, mode, model:GetPivot().Position, Smoke.Radius, Smoke.Seconds)
+			end
+		end)
+	end
 	if action.TrailSlow then
 		-- Blink B: a slowing burst where the user is leaving from.
 		local Blink = MageKitConfig.Blink

@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local Kits = require(ReplicatedStorage.Shared.Kits)
 local MageKitConfig = require(ReplicatedStorage.Shared.Config.MageKitConfig)
+local AssassinKitConfig = require(ReplicatedStorage.Shared.Config.AssassinKitConfig)
 local ActionState = require(script.Parent.ActionState)
 local CombatLog = require(script.Parent.CombatLog)
 local HealthService = require(script.Parent.HealthService)
@@ -98,8 +99,28 @@ local function shatter(target: HealthService.Combatant, amount: number, info: He
 	return amount + bonus
 end
 
+-- WeakPoint (assassin-kit-v1): ONE definition. A consumable state (4 s): while it lives the target
+-- cannot guard (CreatureService); ANOTHER player's charged, direct hit consumes it for x1.5 and it
+-- ends. The assassin who applied it never consumes it; walls/burns (not direct) never do.
+local function weakPoint(target: HealthService.Combatant, amount: number, info: HealthService.DamageInfo): number
+	if not info.direct or not info.charged or not StatusService.has(target.model, "WeakPoint") then
+		return amount
+	end
+	local finisher = info.attackerPlayer
+	local appliedBy = target.model:GetAttribute("WeakPointBy")
+	if not finisher or appliedBy == finisher.UserId then
+		return amount
+	end
+	StatusService.clear(target.model, "WeakPoint")
+	target.model:SetAttribute("WeakPointBy", nil)
+	local multiplier = AssassinKitConfig.Backstab.WeakPointMultiplier
+	CombatLog.line(info.attacker, target.model, info.actionId or "-", amount, `weak point x{multiplier} (coop)`)
+	return math.round(amount * multiplier)
+end
+
 function CoopService.start()
 	HealthService.addDamageModifier("shatter", shatter)
+	HealthService.addDamageModifier("weak point", weakPoint)
 	HealthService.addDamageModifier("coop", modifyDamage)
 	HealthService.onRemoved(function(combatant: HealthService.Combatant)
 		marks[combatant.model] = nil

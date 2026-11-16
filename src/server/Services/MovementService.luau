@@ -174,6 +174,33 @@ function MovementService.moveTo(
 	end)
 end
 
+-- A short straight climb to `destination` (the caller already validated it, e.g. a ledge the
+-- server found). Stops if `token` is no longer current.
+function MovementService.climbTo(model: Model, destination: Vector3, duration: number, token: number)
+	local start = model:GetPivot().Position
+	local facing = model:GetPivot().Rotation
+	MovementService.exempt(model, duration + Settings.ExemptGraceSeconds)
+	local elapsed = 0
+	local connection: RBXScriptConnection
+	connection = RunService.Heartbeat:Connect(function(dt: number)
+		elapsed += dt
+		local alpha = if duration > 0 then math.clamp(elapsed / duration, 0, 1) else 1
+		if not ActionState.isCurrent(model, token) or model.Parent == nil then
+			connection:Disconnect()
+			return
+		end
+		model:PivotTo(facing + start:Lerp(destination, alpha))
+		local root = getRoot(model)
+		if root and not root.Anchored then
+			root.AssemblyLinearVelocity = Vector3.zero
+		end
+		if alpha >= 1 then
+			connection:Disconnect()
+			MovementService.exempt(model, Settings.ExemptGraceSeconds)
+		end
+	end)
+end
+
 -- Moves `model` as an action's Movement says, along the flattened aim (dash / leap).
 function MovementService.perform(model: Model, def: MovementDef, aim: Vector3, token: number)
 	local flat = Vector3.new(aim.X, 0, aim.Z)

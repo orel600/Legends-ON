@@ -31,7 +31,9 @@ local HealthService = require(script.Parent.HealthService)
 local HitQuery = require(script.Parent.HitQuery)
 local ModelSwap = require(script.Parent.ModelSwap)
 local MovementService = require(script.Parent.MovementService)
+local SmokeService = require(script.Parent.SmokeService)
 local StatusService = require(script.Parent.StatusService)
+local KitService = require(script.Parent.KitService)
 
 type CreatureType = WaveConfig.CreatureType
 type Combatant = HealthService.Combatant
@@ -300,6 +302,7 @@ local function selectTarget(creature: Creature): Model?
 			and root
 			and validTarget(character)
 			and ArenaService.isInRoom(creature.room, root.Position, Limits.FallDepth)
+			and SmokeService.canTarget(character, position, root.Position)
 		then
 			local distance = (root.Position - position).Magnitude
 			if distance < bestDistance then
@@ -314,6 +317,7 @@ local function selectTarget(creature: Creature): Model?
 		and currentRoot
 		and validTarget(current)
 		and ArenaService.isInRoom(creature.room, currentRoot.Position, Limits.FallDepth)
+		and SmokeService.canTarget(current, position, currentRoot.Position)
 	then
 		if (currentRoot.Position - position).Magnitude <= bestDistance * 1.5 then
 			return current
@@ -490,7 +494,10 @@ local function think(creature: Creature)
 	if def.Role == "Grabber" then
 		local held = GrabService.heldBy(model)
 		if held then
-			creature.dotCarry += def.Damage * Ai.TickSeconds
+			-- Some roles take more from a grab (the assassin's x2): kit data, not a grabber special case.
+			local heldKit = KitService.getKitForModel(held)
+			local taken = if heldKit and heldKit.GrabDamageMultiplier then heldKit.GrabDamageMultiplier else 1
+			creature.dotCarry += def.Damage * Ai.TickSeconds * taken
 			local whole = math.floor(creature.dotCarry)
 			if whole >= 1 then
 				creature.dotCarry -= whole
@@ -715,6 +722,7 @@ local function modifyDamage(target: Combatant, amount: number, info: HealthServi
 		and info.attacker
 		and ActionState.get(target.model) ~= "Grabbed"
 		and not StatusService.has(target.model, "GuardBroken")
+		and not StatusService.has(target.model, "WeakPoint") -- a weak point cannot guard
 		and not info.breaksGuard -- the breaking hit itself lands in full, then the break starts
 	then
 		local arc = def.GuardArcDegrees or 180
