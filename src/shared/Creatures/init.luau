@@ -10,9 +10,11 @@ local WaveConfig = require(Config.WaveConfig)
 type ActionDef = CombatConfig.ActionDef
 
 local MELEE_HEIGHT = 5 -- hit box height for every creature melee (greybox)
-local MELEE_RECOVERY = 0.4 -- BOB PLACEHOLDER: recovery after any creature attack
-local CHARGE_KNOCKDOWN = 1 -- BOB PLACEHOLDER: the charger's hit knocks down this long
-local GRAB_BREAK_DAMAGE = 15 -- BOB PLACEHOLDER: a hit this big on the grabber frees its victim
+-- Recovery after EVERY creature attack (melee, shots, dives, grab release): the punish window.
+-- tuning-v1.1: ceiling 0.55 - AttackInterval must stay >= windup + 0.1 + this (W1 / W5 halves are tightest).
+local CREATURE_RECOVERY = 0.4
+local CHARGE_KNOCKDOWN = 1 -- tuning-v1.1 (players then get CombatConfig.KnockdownImmunitySeconds)
+local GRAB_BREAK_DAMAGE = 15 -- tuning-v1.1: a hit this big on the grabber frees its victim
 
 local Creatures = {}
 
@@ -28,7 +30,7 @@ for typeId, def in WaveConfig.CreatureTypes do
 		DisplayName = `{typeId} attack`,
 		Windup = def.AttackWindup,
 		Active = 0.1,
-		Recovery = MELEE_RECOVERY,
+		Recovery = CREATURE_RECOVERY,
 		Cooldown = def.AttackInterval,
 		Damage = def.Damage,
 		Range = def.AttackRange,
@@ -62,7 +64,7 @@ for typeId, def in WaveConfig.CreatureTypes do
 			HoldSeconds = def.HoldSeconds or 0,
 			HoldDistance = 3,
 			BreakOnHolderDamage = GRAB_BREAK_DAMAGE,
-			ReleaseRecovery = MELEE_RECOVERY,
+			ReleaseRecovery = CREATURE_RECOVERY,
 			MaxCarryDistance = 2,
 			LiftHeight = 0,
 		}

@@ -42,6 +42,7 @@ local ActionState = {}
 
 local records: { [Model]: Record } = {}
 local interruptCallbacks: { InterruptCallback } = {}
+local KNOCKDOWN_IMMUNE_ATTRIBUTE = "KnockdownImmuneUntil" -- server time; players only
 
 -- States that end on their own timer or stay until released; an interrupt replaces them.
 local FOREVER = math.huge
@@ -191,6 +192,9 @@ end
 
 -- Knockdown: like a stun, but its own state (a co-op opener and a different animation later).
 -- A stun or knockdown already running for longer is kept.
+-- Players: after being knocked down they are immune for KnockdownImmunitySeconds from the moment
+-- they get up (tuning-v1.1: no chain-knockdowns from a pack of chargers), and a second knockdown
+-- never extends one that is running.
 function ActionState.knockdown(model: Model, seconds: number)
 	local combatant = HealthService.get(model)
 	if not combatant or not combatant.alive or combatant.downed or seconds <= 0 then
@@ -198,9 +202,19 @@ function ActionState.knockdown(model: Model, seconds: number)
 	end
 	local record = getRecord(model)
 	local t = ActionState.now()
+	if combatant.player then
+		local immuneUntil = model:GetAttribute(KNOCKDOWN_IMMUNE_ATTRIBUTE)
+		if type(immuneUntil) == "number" and t < immuneUntil then
+			CombatLog.state(model, record.state, record.state, "knockdown ignored (immune)")
+			return
+		end
+	end
 	local knockEnd = t + seconds
 	if record.state == "Stunned" or record.state == "KnockedDown" then
 		knockEnd = math.max(knockEnd, record.busyUntil)
+	end
+	if combatant.player then
+		model:SetAttribute(KNOCKDOWN_IMMUNE_ATTRIBUTE, knockEnd + CombatConfig.KnockdownImmunitySeconds)
 	end
 	local token = ActionState.interrupt(model, "knockdown", "KnockedDown", knockEnd - t)
 	ActionState.after(model, token, knockEnd - t, "Idle")

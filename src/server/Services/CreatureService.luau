@@ -146,9 +146,12 @@ local function build(typeId: string, def: CreatureType, position: Vector3, flyer
 		model:SetAttribute(CombatConfig.CannotBeGrabbedAttribute, true)
 		model:SetAttribute(CombatConfig.CannotBeLiftedAttribute, true) -- no grab means no launcher either
 	end
+	-- Two separate immunities (tuning-v1 §0): stagger is a short stumble, knockdown is lying down.
 	if not def.CanBeStaggered then
-		model:SetAttribute(CombatConfig.CannotBeKnockedDownAttribute, true)
 		model:SetAttribute("CannotBeStaggered", true) -- StatusService: no "Staggered"
+	end
+	if not def.CanBeKnockedDown then
+		model:SetAttribute(CombatConfig.CannotBeKnockedDownAttribute, true)
 	end
 	return model, root, humanoid
 end
@@ -543,8 +546,13 @@ local function think(creature: Creature)
 		else
 			-- Hover over the walkable surface under the target's X/Z (never relative to how high the
 			-- target itself is), capped at MaxHoverHeight: always inside the tank hook range.
-			local surface = ArenaService.surfaceY(creature.room, targetRoot.Position)
-			creature.flyGoal = Vector3.new(targetRoot.Position.X, surface + hoverHeight(def), targetRoot.Position.Z)
+			-- Each flyer keeps its own spot on a ring around the target (QUINN: they all stacked on
+			-- one point above the player).
+			local ring = Vector3.new(math.cos(creature.swarmAngle), 0, math.sin(creature.swarmAngle))
+				* Ai.FlyerRingRadius
+			local spot = Vector3.new(targetRoot.Position.X, 0, targetRoot.Position.Z) + ring
+			local surface = ArenaService.surfaceY(creature.room, spot)
+			creature.flyGoal = Vector3.new(spot.X, surface + hoverHeight(def), spot.Z)
 		end
 	else
 		if distance <= def.AttackRange then
@@ -587,7 +595,10 @@ local function flyStep(dt: number)
 		if diving and target then
 			local targetRoot = getRoot(target)
 			if targetRoot then
-				goal = targetRoot.Position
+				-- Each flyer dives to its own spot on a small ring around the target (QUINN: up to 6
+				-- stacked on the player's exact X/Z); the dive hit radius still reaches the target.
+				local ring = Vector3.new(math.cos(creature.swarmAngle), 0, math.sin(creature.swarmAngle))
+				goal = targetRoot.Position + ring * Ai.FlyerDiveRingRadius
 			end
 		end
 		if not goal then

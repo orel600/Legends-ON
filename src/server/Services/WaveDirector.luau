@@ -24,6 +24,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local CharacterSelectConfig = require(ReplicatedStorage.Shared.Config.CharacterSelectConfig)
+local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local SelectChoices = require(ReplicatedStorage.Shared.SelectChoices)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
 local ActionState = require(script.Parent.ActionState)
@@ -442,7 +443,7 @@ local function waveCleared()
 		for _, player in runPlayers() do
 			local character = characterOf(player)
 			if character then
-				DownedService.reviveNow(character, Between.ReviveHealthPercent)
+				DownedService.reviveNow(character, CombatConfig.Downed.WaveEndReviveHealthFraction)
 			end
 		end
 	end
