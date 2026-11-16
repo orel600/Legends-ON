@@ -38,15 +38,16 @@
 **כללים (הצעה, המספרים ניחוש ראשון):**
 
 - **מעבר בין חדרים:** בסוף הגל השלישי בחדר נפתח מעבר. ההפסקה שם ארוכה יותר: **25 שניות** במקום 15, וכולם מתרפאים במלואם. הגל הבא מתחיל כשכל השחקנים החיים נכנסו לחדר, או אחרי 25 שניות.
+- **אף אחד לא נשאר מאחור:** ברגע שהגל הבא מתחיל, כל מי שעוד לא נכנס לחדר הפעיל **מועבר אוטומטית לפתח שלו**. גם מי שמת וחוזר בתחילת גל מופיע בחדר הפעיל, ולא בחדר שבו מת. בלי הכלל הזה, שחקן אחד שנשאר בחדר הקודם תוקע את כולם: הוא לא נלחם, הוא לא מת, והגל לא נגמר.
 - **אין חזרה אחורה:** המעבר נסגר מאחור, כדי שלא יברחו מהקרב לחדר ריק. (אם אורל יעדיף שאפשר לחזור, זה שינוי של שורה אחת.)
 - **יצורים לא עוברים חדר:** כל יצור קשור לחדר שלו. יצור שנשאר בחדר הקודם נעלם בסוף הגל.
 - **לקפוץ ולזוז:** כל חדר צריך לפחות שני מפלסים ובמה אחת גבוהה שאפשר להילחם עליה. התפקידים שמנצלים גובה: **W2 (יורק)** יושב על במה ומאלץ לטפס או לעקוף, **W4 (מעופף)** נח על במות גבוהות, ו-**W9 (בריון)** מחכה במפלס הגבוה.
-- **נפילה:** אין בורות מוות בגרסה הזו. שחקן שנופל מבמה מקבל **10 נזק** וחוזר לרצפת החדר. יצור שנפל חוזר בעצמו למפלס שלו, ואם הוא נתקע הוא נעלם אחרי 15 שניות (זה גם מונע גל שלא נגמר).
+- **נפילה:** אין בורות מוות בגרסה הזו. **קפיצה רגילה בין במות היא לא נפילה ולא עולה כלום.** רק מי שיורד מתחת לגובה ההצלה של החדר, או יוצא מגבולות החדר, מקבל **10 נזק** וחוזר לרצפת החדר. יצור שנפל חוזר בעצמו למפלס שלו, ואם הוא נתקע הוא נעלם אחרי 15 שניות (זה גם מונע גל שלא נגמר).
 - **תפיסה וזריקה ליד קצה:** התפיסה של הטנק והזריקה **לא** מעיפות שחקן או יצור מעל קצה. המסלול נחתך לפי הקרקע, בדיוק כמו שכבר כתוב ב-`tank-kit-v1.md`.
 
 **מה הלילה והערפל מחייבים בעיצוב (ל-NOVA ול-ARI, דרך MAX):**
 
-- **הסימון לפני מכה חייב להאיר.** בחדר כהה עם ערפל, סימון כהה פשוט לא נראה. כל סימון (ההסתערות של W3, הצלילה של W4, המכה הכבדה של W9) צריך להיות בוהק, ובצבע אחד קבוע לכל היצורים.
+- **הסימון לפני מכה חייב להאיר.** בחדר כהה עם ערפל, סימון כהה פשוט לא נראה. כל סימון (ההסתערות של W3, הצלילה של W4, המכה הכבדה של W9) צריך להיות בוהק, ובצבע אחד קבוע לכל היצורים. **את הצבע בוחרת NOVA**, וכאן רק נקבע שהוא אחד ושהוא בוהק.
 - **טווח הראייה קובע את טווח הקרב:** יצור שיורה מרחוק (W2) או צולל מלמעלה (W4) חייב להיות **נראה** כשהוא מתחיל לתקוף. לכן טווח הנעילה שלהם צריך להיות קטן מטווח הערפל, ולא להיפך.
 - **המגן של W8 חייב להיראות** על כל יצור שמוגן, אחרת שחקן לא מבין למה הנזק שלו נמוך.
 
@@ -129,7 +130,7 @@
 
 > **הכלל שלמטה הוא הכלל שעובדים לפיו עבור יצורי הגלים, והוא מחליף את "ועוד 60% לכל שחקן נוסף" שכתוב ב-`first-playable-v1.md` סעיף 1.7.** (החלטת MAX, 16.11.2026.) התיאום של המסמך ההוא עצמו ייעשה אחר כך, ו-MAX מחזיק רשימת תיאום.
 
-- **גלים של כמות (W1–W5, וגם הלהק ב-W8):** הכמות עולה לפי הטבלה, והחיים **לא משתנים**.
+- **גלים של כמות (W1–W5, וגם הלהק מ-W1 שמצטרף ל-W8 רק אם התשובה לשאלה 2 היא ב'):** הכמות עולה לפי הטבלה, והחיים **לא משתנים**.
 - **גלים כבדים (W6–W9):** הכמות כמעט לא עולה, והחיים עולים ב-**40%** לכל שחקן נוסף.
 - **בוס (W10 א):** נשאר 60% לכל שחקן נוסף, כמו שכתוב.
 - הנזק לא מוכפל לפי מספר השחקנים באף מקרה.
@@ -153,16 +154,18 @@
 
 ### 3.1 מי קם, מתי: שלושה מצבים שונים
 
-זה החלק שמחליט אם הפסד בכלל קורה, ולכן הוא מפורט:
+זה החלק שמחליט אם הפסד בכלל קורה, ולכן הוא מפורט.
+
+**הגדרה אחת שממנה הכול נגזר: "חי" = לא נפול ולא מת.** אם בשנייה מסוימת כל השחקנים נפולים או מתים, אין מי שירים אף אחד, ולכן זה **הפסד מיד** ולא מחכים לכלום.
 
 | המצב | מה קורה |
 |---|---|
 | **נפול** (אפשר להרים אותו) | חבר יכול להרים אותו בתוך הגל: עומד לידו (עד 8 יחידות) 3 שניות. בלי עזרה, אחרי 20 שניות הוא **מת** |
 | **נפול כשהגל נגמר** | הספירה של 20 השניות **נעצרת** ברגע שהגל נגמר, והוא **קם מיד בסוף הגל** עם 50% חיים. ככה שחקן לא מת בגלל שההפסקה התחילה שנייה לפני שחבר הגיע אליו |
 | **מת** (הספירה נגמרה) | הוא **לא קם באמצע הגל, ולא קם לבד.** הוא צופה, וחוזר למשחק **בתחילת הגל הבא** עם 50% חיים. בלי נקודות שמירה: גם בניסיון חוזר מנקודת ציון, וגם ביציאה מהשלב |
-| **אין אף שחקן חי** | **הפסד מיד.** זה לא מחכה לסוף גל ולא להפסקה |
+| **אין אף שחקן חי** | כלומר כולם נפולים או מתים, בכל צירוף. **הפסד מיד.** לא מחכים לסוף הגל, לא להפסקה, ולא לספירה של 20 השניות |
 
-**למה זה חשוב:** אם מת היה קם לבד, שחקן שמשחק לבד לעולם לא היה מפסיד, והשלב היה חסר משמעות. לכן: בשחקן יחיד, נפול בלי מי שירים אותו הופך למת אחרי 20 שניות, ואז אין אף שחקן חי, וזה הפסד מיד.
+**למה זה חשוב:** אם מת היה קם לבד, שחקן שמשחק לבד לעולם לא היה מפסיד, והשלב היה חסר משמעות. ובכיוון השני: **בשחקן יחיד, נפילה היא הפסד מיד,** כי אין מי שירים. ספירת 20 השניות קיימת רק כשיש עוד שחקן חי שיכול להגיע.
 
 ---
 
@@ -189,7 +192,7 @@
 ## 5. בדיקה עצמית (DANA)
 
 1. **זה עונה על מה שאורל ביקש?** כן, ולא על גרסה קלה יותר: 10 גלים, 10 תפקידים שונים לגמרי (ולא אותו יצור בצבע אחר), ארבעה חדרים עצומים עם חדר שנפתח כל שלושה גלים, גובה וקפיצה בכל חדר, עיקום מ"הרבה ושבירים שמכים חזק" ל"מעט ורציניים" שיושב בדיוק על החדרים, ושיבוץ מוצע לעשרת הסוגים של NOVA בלי לגעת במראה. W10 לא הוכרע כאן, כמו שהתבקש.
-2. **מה חסר?** (א) **הפעם העשירית ולא הראשונה:** 10 גלים של "להרוג כל מה שמופיע" משעממים בפעם השלישית. ארבעת החדרים עוזרים, כי כל שלושה גלים מחליפים מקום. הצעה נוספת: מגל W5 הסוג החדש מגיע **יחד עם** מעט מהסוגים הקודמים (שאלה 2). (ב) **שחקן שמתנתק או מצטרף באמצע** (שאלה 5). (ג) **מידות:** גודל חדר, גובה במה ואורך קפיצה לא נקבעו כאן, ובלעדיהם אי אפשר למקם נקודות הופעה. זה הדבר הראשון שצריך מ-NOVA ומ-ARI. (ד) אין כאן פרסים או התקדמות בין גלים. (ה) מה רואים בזמן שצופים (מי שמת מחכה עד הגל הבא): מצלמה חופשית או מצלמה שעוקבת אחרי חבר. לא הוכרע.
+2. **מה חסר?** (א) **הפעם העשירית ולא הראשונה:** 10 גלים של "להרוג כל מה שמופיע" משעממים בפעם השלישית. ארבעת החדרים עוזרים, כי כל שלושה גלים מחליפים מקום. הצעה נוספת: מגל W5 הסוג החדש מגיע **יחד עם** מעט מהסוגים הקודמים (שאלה 2). (ב) **שחקן שמתנתק או מצטרף באמצע** (שאלה 5). (ג) **מידות:** גודל חדר, גובה במה ואורך קפיצה לא נקבעו כאן, וזה בכוונה. אורל אישר את תמונת הפריסה של ארבעת החדרים, ו-BOB בונה ממנה גריבוקס שמכויל לקפיצה אמיתית במשחק. **המידות ונקודות ההופעה יוצאות מהגריבוקס הזה,** ולא ממסמך עיצוב. (ד) אין כאן פרסים או התקדמות בין גלים. (ה) מה רואים בזמן שצופים (מי שמת מחכה עד הגל הבא): מצלמה חופשית או מצלמה שעוקבת אחרי חבר. לא הוכרע.
 3. **האם זה כבר קיים, ומה הסיכון?** בקוד יש כרגע רק בובות אימון שעומדות במקום (`NpcConfig`), ולכן אין מערכת גלים בכלל. **סיכונים:** (א) ביצועים: 15 יצורים שרצים ביחד על טלפון יכולים להוריד את קצב התמונות, ולכן יש תקרת יצורים חיים בחלק של BOB, ו-QUINN בודק את זה על סימולטור טלפון. (ב) **גובה וערפל ביחד זה הסיכון החדש:** יצור שנתקע על במה או נופל מתחת לרצפה עוצר גל שלא נגמר, ולכן יש בסעיף 1.1 חזרה למפלס והיעלמות אחרי 15 שניות, ובצד של BOB יש גם שעון ביטחון לכל הגל. (ג) 10 גלים בארבעה חדרים יכולים לקחת 15 דקות בניסיון אחד, וזה הרבה לשרת אחד ולסבלנות של שחקן. אורך הגל ואורך הריצה הם הדבר הראשון ש-QUINN ימדוד. (ד) W8 (מחזק) מבלבל שחקן שלא מבין למה הנזק שלו נמוך, ולכן המגן חייב להיראות, וזה תלוי ב-NOVA וב-ARI. (ה) חדר כהה עם ערפל יכול להסתיר סימון לפני מכה, ואז הקרב מרגיש לא הוגן. לכן הסימונים בוהקים, וטווח התקיפה קטן מטווח הראייה (סעיף 1.1).
 
 ---
@@ -219,7 +222,7 @@ Same shape as the existing `NpcConfig`: one table, `--!strict`, `PLACEHOLDER` co
    - `MaxHealth`, `Damage`, `AttackInterval`, `MoveSpeedScale` (× player walk speed), `AggroRange`, `LeashRange`.
    - Role-specific fields: `ArmorPercent` + `ArmorBreaksOnCharged` (W6), `AuraShieldPercent` + `AuraRadius` + `AuraAffectsOwnTypeOnly` (W8 — the buffers shield each other, so a lone buffer has no shield), `SplitInto` = `{ Type, Count }` (W5), `HoldSeconds` (W7), `GuardPercent` + `GuardArcDegrees` (W9), `HoverHeight` + `PerchHeightMax` + `DiveCooldown` (W4), `ChargeTelegraphSeconds` + `ChargeSpeedScale` (W3).
    - Immunity flags, negative and in the style the combat core already uses: `CannotBeGrabbed`, `CannotBeLifted`, `CannotBeStaggered`, `CannotBeKnockedDown`, plus `GrabImmunitySeconds` (reuse the ~3 s rule from `tank-kit-v1.md`). The boss is `CannotBeGrabbed = true`.
-   - `TelegraphColor` / `TelegraphBrightness`: the dark-and-misty room makes telegraphs the readability risk (§1.1). One shared bright colour for every creature's telegraph, in data, not per role in code.
+   - `TelegraphColor` / `TelegraphBrightness`: the dark-and-misty room makes telegraphs the readability risk (§1.1). One shared bright colour for every creature's telegraph, in data, not per role in code; the **colour is chosen by NOVA**, and the rule here is only that it is one colour and that it is bright.
    - `BodySize`, `HeadSize`, `Color` as greybox placeholders only, replaced later by NOVA/ARI models behind the same slot id.
 2. **`Rooms`** — an ordered array of 4: `{ Id, Waves = { 1, 2, 3 }, UnlockedAfterWave, EntryPauseSeconds }`. Room 1 is open at stage start; each later room unlocks when the last wave of the previous room ends. A room is the leash boundary: a creature never follows players into another room.
 3. **`Waves`** — an ordered array, one entry per wave, index 1..10:
@@ -228,7 +231,7 @@ Same shape as the existing `NpcConfig`: one table, `--!strict`, `PLACEHOLDER` co
    - `HealthScalePerExtraPlayer` is **per spawn group**, with the wave-level value as the default when a group omits it. Per §2.2: `0` for count-scaled groups, `0.40` for heavy groups, `0.60` for the boss. This matters where one wave mixes a heavy group with a swarm group (W8 under Q2 = B, and W10 option B). Damage never scales with player count.
    - `IsMilestone`: true on waves 1, 4, 7 and 10 — the first wave of each room (used only if Orel's answer to `first-playable-v1.md` Q2 is B).
    - `MaxAliveOverride`: optional per-wave cap.
-4. **`SpawnPoints`** — `{ [tag: string]: { { Position: Vector3, Radius: number } } }`, in the style of `NpcConfig.Spawns`: a point plus a radius the server scatters within. The wave table references tags, never coordinates, so a room can be rebuilt without touching waves. Tags are namespaced per room, and the rooms are vertical, so each room needs floor, platform and air points: `Room1FloorNorth/East/South/West`, `Room1Platform`, `Room1Air`, `Room1Edge`, and the same for rooms 2-4 (`Room4Center` for W10). Every tag a wave names must exist for that wave's room, and BOB asserts that at load.
+4. **`SpawnPoints`** — `{ [tag: string]: { { Position: Vector3, Radius: number } } }`, in the style of `NpcConfig.Spawns`: a point plus a radius the server scatters within. The wave table references tags, never coordinates, so a room can be rebuilt without touching waves. **The positions come from BOB's greybox of the approved layout image, calibrated to real jump arcs — not from this doc and not from NOVA.** That is what lets the rooms be built and the jumps tuned before any number in the wave table is final. Tags are namespaced per room, and the rooms are vertical, so each room needs floor, platform and air points: `Room1FloorNorth/East/South/West`, `Room1Platform`, `Room1Air`, `Room1Edge`, and the same for rooms 2-4 (`Room4Center` for W10). Every tag a wave names must exist for that wave's room, and BOB asserts that at load.
 5. **`BetweenWaves`** — `PauseSeconds` (15), `RoomTransitionPauseSeconds` (25), `SkipWhenAllReady`, `HealPercentPerWave` (0.20), `FullHealAfterWaves = { 3, 6, 9 }` (the room transitions), `ReviveDownedAtWaveEnd`, `ReviveHealthPercent` (0.50), `DeadReturnAtNextWaveStart`, `DeadReturnHealthPercent` (0.50), `ResetCooldownsOnWaveStart`.
 6. **`Limits`** — `MaxAliveTotal` (start at 24), `MaxSpawnsPerTick` (start at 3), `SpawnTickSeconds`, `MinSpawnDistanceFromPlayer` (start at 20 studs), `CorpseDespawnSeconds`, `StuckDespawnSeconds` (15 — a creature off its level or unreachable), `PlayerFallDamage` (10), `WaveTimeoutSeconds` (300).
 
@@ -241,12 +244,14 @@ Same shape as the existing `NpcConfig`: one table, `--!strict`, `PLACEHOLDER` co
   - Downed is revivable by an ally: ally within 8 studs for 3 s (the code's 8, not the 6 printed in `first-playable-v1.md`; on MAX's reconcile list). The bleedout is 20 s.
   - A bleedout that is still running when the wave ends is **cancelled**, and that player is revived at wave end.
   - When a bleedout expires the player becomes **Dead**. A Dead player **never auto-respawns during a run**: they spectate and re-enter at the **start of the next wave** at `DeadReturnHealthPercent`, or at a milestone retry, or on stage exit.
-  - The fail check runs on every state change, not on wave boundaries: **no living player → the run fails immediately.** Solo therefore ends correctly — downed with nobody to revive → dead → no living player → fail.
+  - **Living = not Downed and not Dead.** The fail check runs on every state change, not on wave boundaries: the moment every player is Downed or Dead, in any combination, nobody is able to revive anybody, so **the run fails immediately** — it does not wait for a bleedout, a wave end or the pause. Solo therefore ends correctly: one player going Downed is already "no living player", and the run fails there. The 20 s bleedout only ever matters while at least one other player is still living.
 - **Network ownership:** every spawned creature calls `SetNetworkOwner(nil)` on its **unanchored** parts (the call errors on anchored parts). Re-check after a split (W5) and after any server-applied movement (pull, throw, dive).
 - **Spawn caps and pacing:** never exceed `MaxAliveTotal`; a group that would exceed it queues until something dies, and the queue is part of the wave-end test above. Spawn at most `MaxSpawnsPerTick` per `SpawnTickSeconds`, so 15 creatures never instantiate in one frame. Never spawn within `MinSpawnDistanceFromPlayer` of any living player, and raycast to the surface of the named spawn point (floor or platform, or to `HoverHeight` for W4) before parenting — the rooms are vertical, so a spawn point's Y cannot be assumed to be the room floor.
 - **Verticality:** a creature that leaves its level recovers to it; one that is stuck or unreachable for `StuckDespawnSeconds` despawns and stops counting toward the wave. A player who falls takes `PlayerFallDamage` and is placed back on the room floor; there are no death pits. Server-applied movement (the tank's pull and throw, knockback) stays raycast-clamped and never pushes a target over an edge, exactly as `tank-kit-v1.md` already specifies.
 - **Wave timeout:** when `WaveTimeoutSeconds` elapses the director logs the reason, despawns every creature still alive in that wave, and **ends the wave normally** (heal, revive and room unlock all apply). It never fails the run and never skips a wave. In Studio it also prints what was still alive or queued.
 - **Rooms:** opening a room is a server event; the client only plays the effect. A creature's leash is its room. Creatures from wave N never carry into wave N+1. Rooms already unlocked stay unlocked across a milestone retry.
+- **No one is left behind (soft-lock guard):** at each wave start the server moves every player who is not inside the active room to that room's entry point, and a Dead player returning at wave start spawns in the **active** room, never where they died. Without this, one player idling in the previous room is neither fighting nor dying, and the wave can never end.
+- **Falling:** normal hops between platforms cost nothing. Fall damage and recovery apply only below a per-room recover Y, or outside the room bounds. A legal drop inside a room must stay under the 3 s airborne flag; if a room's geometry makes a longer drop possible, or recovery teleports a player, that path calls `MovementService.exempt` so the anti-cheat does not fire on a legitimate fall.
 - **Cleanup:** on stage reset, retry, boss death, the last player leaving, or the director being destroyed — destroy every tagged creature, disconnect every per-creature connection, and clear the folder. One director loop, not one heartbeat per creature.
 - **Tagging:** every creature carries the run id, room id and wave index as attributes, and the whole set lives under one Workspace folder (the `NpcConfig.FolderName` pattern), so cleanup and tests can find them.
 - **Replication to clients:** wave index, room id, alive count, pause countdown, the heal event and the room-unlock event only — a small periodic state push, not per-creature streaming. Creature health already replicates through the existing health bars.
@@ -259,6 +264,7 @@ Same shape as the existing `NpcConfig`: one table, `--!strict`, `PLACEHOLDER` co
 - Revive range: 8 studs here and in the code, 6 in `first-playable-v1.md` §1.7.
 - W6 armour blocks 85% here; the Stoneback in `first-playable-v1.md` §1.7 blocks 80%. One number, two docs.
 - Per-player health scaling: §2.2 here replaces the flat +60% in `first-playable-v1.md` §1.7 for wave creatures.
+- W10 identity: if W10 is a boss it is NOVA's plated brute (§1.3), while `first-playable-v1.md` names the Ancient Grove Warden. Same creature renamed, or a boss for another stage — not decided, and part of Orel's question 1.
 
 ### QUINN, when it is built
 
@@ -266,10 +272,11 @@ Same shape as the existing `NpcConfig`: one table, `--!strict`, `PLACEHOLDER` co
 2. The caps: force a 4-player W1 and check `MaxAliveTotal` and the per-tick pacing. Frame rate with 15+ creatures alive, measured on the **phone simulator**, not only on desktop.
 3. **Wave end with work still pending:** a group with a `DelaySeconds` that has not elapsed, and a queue held back by `MaxAliveTotal` — the wave must not end early in either case.
 4. **Downed across the pause:** a player downed 2 s before the last creature dies is revived at wave end and not killed by the bleedout.
-5. **Dead during a run:** a Dead player does not respawn mid-wave, returns at the next wave start, and a solo player who dies loses the run immediately.
+5. **Dead during a run, and the fail rule:** a Dead player does not respawn mid-wave and returns at the next wave start; a solo player who goes **Downed** loses the run immediately (no bleedout wait); in a party, all players Downed, all Dead, and a mix of the two each fail immediately.
 6. Wave transition and rooms: leftovers despawn, heal and revive apply, the pause (15 s and 25 s) and the all-ready skip both work, cooldowns reset, the next room opens after waves 3, 6 and 9, and creatures do not follow between rooms.
-7. **Verticality:** a creature stuck on a platform or below the floor despawns after `StuckDespawnSeconds` and the wave still ends; a falling player takes fall damage and lands on the room floor; a throw or pull near an edge never puts anyone over it.
-8. **The timeout path:** force `WaveTimeoutSeconds` with one unreachable creature and confirm the wave ends normally, the room unlocks, and the run does not fail.
-9. **W10 option B counts** at 3 and 4 players: the literal numbers from §2 spawn, with the per-group health scaling applied to the bruisers and not to the swarm.
-10. A full 10-wave solo run and a 2-player run: measure each wave's duration and the whole run's, and count attempts to clear.
-11. Cleanup: the last player leaves mid-wave, and a retry from a milestone — no leftover creatures, no leaked connections.
+7. **Soft-lock guard:** one player stays behind in the previous room (and a second stays behind while Dead) — at wave start both are moved to the active room's entry, and the wave can end.
+8. **Verticality:** a creature stuck on a platform or below the floor despawns after `StuckDespawnSeconds` and the wave still ends; normal platform hops cost no health and raise no airborne flag; only a drop below the recover Y or outside the room bounds damages and recovers a player; a throw or pull near an edge never puts anyone over it.
+9. **The timeout path:** force `WaveTimeoutSeconds` with one unreachable creature and confirm the wave ends normally, the room unlocks, and the run does not fail.
+10. **W10 option B counts** at 3 and 4 players: the literal numbers from §2 spawn, with the per-group health scaling applied to the bruisers and not to the swarm.
+11. A full 10-wave solo run and a 2-player run: measure each wave's duration and the whole run's, and count attempts to clear.
+12. Cleanup: the last player leaves mid-wave, and a retry from a milestone — no leftover creatures, no leaked connections.
