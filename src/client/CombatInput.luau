@@ -64,7 +64,7 @@ end
 local function currentKit(): CombatConfig.KitDef?
 	local character = localPlayer.Character
 	local name = if character then character:GetAttribute("Kit") else nil
-	return if type(name) == "string" then Kits[name] else nil
+	return if type(name) == "string" then Kits.get(name) else nil
 end
 
 local function ownState(): string?

@@ -25,7 +25,7 @@ function KitService.getKitName(player: Player): string
 end
 
 function KitService.getKit(player: Player): KitDef?
-	return Kits[KitService.getKitName(player)]
+	return Kits.get(KitService.getKitName(player))
 end
 
 function KitService.getKitForModel(model: Model): KitDef?
@@ -74,7 +74,7 @@ end
 
 -- Changes a player's kit; they respawn with it.
 function KitService.setKit(player: Player, kitName: string): boolean
-	if kitName ~= "" and not Kits[kitName] then
+	if kitName ~= "" and not Kits.get(kitName) then
 		return false
 	end
 	chosen[player] = kitName
@@ -82,6 +82,17 @@ function KitService.setKit(player: Player, kitName: string): boolean
 		player:LoadCharacterAsync()
 	end)
 	return true
+end
+
+-- Respawns every player who currently has this kit (after its picks changed in Studio).
+function KitService.respawnAll(kitName: string)
+	for _, player in Players:GetPlayers() do
+		if KitService.getKitName(player) == kitName then
+			task.spawn(function()
+				player:LoadCharacterAsync()
+			end)
+		end
+	end
 end
 
 function KitService.start()

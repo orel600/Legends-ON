@@ -27,6 +27,15 @@ local TankKitConfig = {
 		Guard = "X" :: GuardShape, -- Q5
 	},
 
+	-- Allowed values per pick (Studio "/dbg kit <Pick> <value>" checks against these).
+	Options = {
+		ChainLength = { "Short", "Long" },
+		Combo = { "TwoHeavy", "ThreeAlternating" },
+		EarthBreaker = { "InPlace", "Leap" },
+		HookMode = { "PullEnemy", "PullSelf" },
+		Guard = { "X", "Wall" },
+	},
+
 	MaxHealth = 200, -- doc
 	WalkSpeedMultiplier = 0.85, -- doc
 

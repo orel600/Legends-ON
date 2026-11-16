@@ -359,6 +359,8 @@ local CombatConfig = {
 		--   /dbg dummystop                 stop all dummy loops
 		--   /dbg ping <ms> | ping off      pretend your measured ping is <ms> (tests the guard rewind cap)
 		--   /dbg kit <name> | kit none     give yourself a kit (respawns you)
+		--   /dbg kit show                  print the tank's 5 picks in force
+		--   /dbg kit <Pick> <value>        change one tank pick for everyone (Studio only, respawns tanks)
 		CommandAlias = "/dbg",
 		DummyType = "TrainingDummy",
 		DummySpawnDistance = 10,

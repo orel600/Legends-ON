@@ -1,26 +1,53 @@
 --!strict
 -- Every action in the game: the test actions in CombatConfig plus every kit's actions.
 -- Server and client look actions up here (never in CombatConfig.Actions directly).
+-- Rebuilt when the kits are rebuilt (Studio-only runtime pick changes).
 
 local Shared = script.Parent.Parent
 local CombatConfig = require(Shared.Config.CombatConfig)
 local Kits = require(Shared.Kits)
 
-local all: { [string]: CombatConfig.ActionDef } = table.clone(CombatConfig.Actions)
-for kitName, kit in Kits do
-	for id, def in kit.Actions do
-		assert(all[id] == nil, `Actions: "{id}" from kit {kitName} already exists`)
-		all[id] = def
-	end
-end
-table.freeze(all)
-
 local Actions = {}
 
-Actions.all = all
+local all: { [string]: CombatConfig.ActionDef } = {}
+local followUps: { [string]: boolean } = {}
+
+local function rebuild()
+	local nextAll: { [string]: CombatConfig.ActionDef } = table.clone(CombatConfig.Actions)
+	for kitName, kit in Kits.all() do
+		for id, def in kit.Actions do
+			assert(nextAll[id] == nil, `Actions: "{id}" from kit {kitName} already exists`)
+			nextAll[id] = def
+		end
+	end
+	local nextFollowUps: { [string]: boolean } = {}
+	for _, def in nextAll do
+		if def.ComboNext then
+			nextFollowUps[def.ComboNext] = true
+		end
+	end
+	all, followUps = nextAll, nextFollowUps
+end
 
 function Actions.get(id: string): CombatConfig.ActionDef?
 	return all[id]
 end
 
-return table.freeze(Actions)
+-- True for a string naming an existing action (use to validate client input).
+function Actions.isValid(id: unknown): boolean
+	return type(id) == "string" and all[id] ~= nil
+end
+
+-- True for a combo step that may only be reached through its chain (never requested directly).
+function Actions.isFollowUp(id: string): boolean
+	return followUps[id] == true
+end
+
+function Actions.all(): { [string]: CombatConfig.ActionDef }
+	return all
+end
+
+rebuild()
+Kits.onChanged(rebuild)
+
+return Actions

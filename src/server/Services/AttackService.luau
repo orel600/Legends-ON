@@ -37,14 +37,6 @@ local AttackService = {}
 local charges: { [Model]: ChargeRecord } = {}
 local combos: { [Model]: ComboRecord } = {}
 
--- Combo follow-up steps can only be reached through their chain, never requested directly.
-local followUps: { [string]: boolean } = {}
-for _, def in Actions.all do
-	if def.ComboNext then
-		followUps[def.ComboNext] = true
-	end
-end
-
 local function getRoot(model: Model): BasePart?
 	local root = model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart
 	return if root and root:IsA("BasePart") then root else nil
@@ -405,14 +397,14 @@ local function validateAttack(actionId: any, aim: any, ...: any): boolean
 			return false
 		end
 	end
-	return Validate.isOneOf(actionId, Actions.all) and isUnitAim(aim)
+	return Actions.isValid(actionId) and isUnitAim(aim)
 end
 
 local function validateCharge(phase: any, ...: any): boolean
 	local count = select("#", ...)
 	if phase == "Start" then
 		local actionId, aim = ...
-		return count == 2 and Validate.isOneOf(actionId, Actions.all) and isUnitAim(aim)
+		return count == 2 and Actions.isValid(actionId) and isUnitAim(aim)
 	elseif phase == "Release" then
 		local aim = ...
 		return count == 1 and isUnitAim(aim)
@@ -440,7 +432,7 @@ function AttackService.start()
 		local reason: string?
 		if not KitService.inLoadout(player, actionId) then
 			reason = "not in loadout"
-		elseif followUps[actionId] then
+		elseif Actions.isFollowUp(actionId) then
 			reason = "combo step must come from its chain"
 		elseif action.Charge then
 			reason = "charge actions use ChargeRequest"
