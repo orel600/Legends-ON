@@ -79,6 +79,8 @@
 
 **ככה נראית התשובה של הקוסם לשריון, לבד:** קיר על הדרך שלו ← הוא נכנס ומתערער ← קור ← קפוא ← מכה ← השריון נשבר. זו שרשרת של שלושה מהלכים על יצור אחד, וזה מתאים: W6 הוא היצור הכי איטי במשחק, ולכן יש זמן לעשות את זה, ואי אפשר לעשות את זה בלחיצה אחת.
 
+**והבהרה חשובה, כדי שלא תהיה סתירה עם כלל הקומבו השיתופי:** הכלל "סוגר אחר מהפותח" חל **רק על בונוס הנזק**, ולא על האפקט. כלומר הקוסם **כן** יכול לנפץ בעצמו את מי שהוא הקפיא, והשריון **כן** נשבר. מה שהוא לא מקבל לבד זה את 50 נזק הניפוץ, שהם הבונוס השיתופי. אותו הבדל חל על כל המצבים: האפקט לכולם, הבונוס רק כששחקן אחר סוגר.
+
 **למה דווקא הכניסה לקיר:** זה המהלך היחיד של הקוסם שנוגע באויב בעצמו ולא באזור. **והסיכון שנבדק:** ערעור של להק שלם שנכנס לקיר. זה בסדר, כי ערעור ללהק קטן לא שווה כמעט כלום, ומה שחשוב באמת, ההקפאה, חסום מאחורי המתנה של 10 שניות וקיר אחד בכל פעם.
 
 **שתי אפשרויות אחרות ששקלנו:** לתת לקור להקפיא ישירות אויב משוריין (חריג שמתנהג אחרת רק מול יצור אחד, ולכן לא), או להשאיר את הקוסם תלוי בקבוצה (זו אפשרות ב' בשאלה 4).
@@ -128,7 +130,9 @@
 - **Wall placement is validated:** the placement point must be within range, on walkable ground by raycast, and inside the active room. A wall cannot be placed through a floor, off a ledge, or in a room that is not active. The rooms are vertical, so a wall is placed at the surface the raycast finds, not at the caster's own Y.
 - **One wall per mage at a time**: placing a second removes the first. Otherwise a long fight fills a chokepoint with stacked walls and the damage stops being readable.
 - **Cold is an area query at cast time plus a timed state**, not a lingering area. Slow applies to anything hit; the upgrade from `Staggered` to `Frozen` happens only on targets already in `Staggered`, and must respect `CannotBeStaggered`, so the boss is slowed but never frozen.
-- **`Frozen` is a server state with its own expiry.** The shatter is a **direct hit** from another player's attack while the state is live: it consumes the state, applies the shatter damage, and — per §3, if approved — counts as an armour break.
+- **`Frozen` is a server state with its own expiry,** and consuming it splits into two parts that must not be confused:
+  - **The effect works for anybody, including the player who opened it.** A direct hit consumes the state, breaks `Frozen`, and — per §3, if approved — counts as an armour break. A mage playing alone can therefore wall, freeze and shatter their own target and get through W6's armour. The same split applies to the `Staggered` → `Frozen` conversion: the mage converts their own wall's stagger, which is the whole point of §3.
+  - **The co-op damage bonus requires a different player.** The 50 shatter damage, the `Lifted` ×2 and the `WeakPoint` ×1.5 are co-op rewards and only apply when the finisher is not the player who opened the state. Solo, the state still breaks and the armour still breaks; the bonus damage simply does not apply.
 - **The one rule that governs all area and lingering damage: a wall or a burn APPLIES states, and never CONSUMES them.** Wall entry damage, wall ticks and the archer's burn never shatter `Frozen`, never consume `Lifted` or `WeakPoint`, and never claim a co-op window. Only an attack a player aims and executes does that. Without this rule a wall quietly eats the window another player set up, and the player who did the work gets nothing. The same sentence is in `archer-kit-v1.md`.
 - **If §3 is approved, wall entry applies `Staggered` once per creature per wall** — applying, not consuming, so it is consistent with the rule above. It must respect `CannotBeStaggered`.
 - **Nothing stacks with itself:** a second cold on the same target refreshes the slow instead of deepening it, and a second wall does not re-apply entry damage to a creature that already took it from a live wall of the same mage.
