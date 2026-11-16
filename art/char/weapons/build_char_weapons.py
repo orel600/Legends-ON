@@ -81,7 +81,21 @@ def hook_blade(Kit, name, mirror=1):
     return k, (0, 0, 0)
 
 
-BUILDS = {'archer': [('char_archer_bow', bow), ('char_archer_quiver', quiver)],
+def arrow(Kit):
+    """projectile prop: points FORWARD (Blender -Y = Roblox -Z, a part's LookVector); pivot at the arrow's centre"""
+    k = Kit('ArcherArrow', {'wood': WOOD, 'steel': STEEL, 'fletch': FLETCH, 'bronze': BRONZE})
+    L = 2.6
+    k.cone('wood', (0, L / 2 - 0.05, 0), (0, -L / 2 + 0.30, 0), 0.035, 0.035, 5)          # shaft
+    k.cone('bronze', (0, -L / 2 + 0.36, 0), (0, -L / 2 + 0.28, 0), 0.05, 0.05, 5)          # ferrule
+    k.cone('steel', (0, -L / 2 + 0.30, 0), (0, -L / 2, 0), 0.10, 0, 4, twist=0.785)        # broadhead
+    for i in range(3):                                                                    # 3 vanes
+        a = i * 2.094
+        k.cone('fletch', (0, L / 2 - 0.10, 0), (0, L / 2 - 0.55, 0), 0.13, 0.02, 3, twist=a)
+    k.cone('bronze', (0, L / 2, 0), (0, L / 2 - 0.06, 0), 0.045, 0.045, 5)                 # nock
+    return k, (0, 0, 0)
+
+
+BUILDS = {'archer': [('char_archer_bow', bow), ('char_archer_quiver', quiver), ('char_archer_arrow', arrow)],
           'mage': [('char_mage_staff', staff)],
           'assassin': [('char_assassin_blade_r', lambda K: hook_blade(K, 'AssassinBladeR', 1)),
                        ('char_assassin_blade_l', lambda K: hook_blade(K, 'AssassinBladeL', -1))]}
