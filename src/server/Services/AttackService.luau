@@ -133,7 +133,13 @@ local function resolveHits(
 		local applied = if damage > 0 then HealthService.applyDamage(target.model, damage, info) else 0
 		local guardNote = if info.guardResult then ` {info.guardResult}` else ""
 		local coopNote = if info.coop then " coop" else ""
-		CombatLog.line(attackerModel, target.model, actionId, applied, `hit{notes}{guardNote}{coopNote}`)
+		-- The log prints APPLIED damage; say so when the target ran out of health first.
+		local overkill = if applied > 0
+				and target.health <= 0
+				and applied < damage
+			then ` (of {damage}, overkill)`
+			else ""
+		CombatLog.line(attackerModel, target.model, actionId, applied, `hit{notes}{guardNote}{coopNote}{overkill}`)
 
 		local landed = info.guardResult == nil and target.alive and not target.downed
 		local knockdown = action.Knockdown
