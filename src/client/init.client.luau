@@ -4,6 +4,9 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Net = require(ReplicatedStorage.Shared.Net)
+local CombatInput = require(script.CombatInput)
+local CombatFeedback = require(script.CombatFeedback)
+local HealthBars = require(script.HealthBars)
 
 local ok, serverTime = pcall(function(): any
 	return Net.getFunction("Ping"):InvokeServer()
@@ -14,3 +17,8 @@ if ok and type(serverTime) == "number" then
 else
 	warn(`Ping to server failed: {serverTime}`)
 end
+
+-- Ping returning means the server published its remotes, so these find them right away.
+HealthBars.start()
+CombatFeedback.start()
+CombatInput.start()

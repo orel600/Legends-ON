@@ -1,0 +1,149 @@
+--!strict
+-- Placeholder health bars: an overhead bar on every combatant except yourself, and your own bar
+-- at the bottom of the screen. Reads the server's Health / MaxHealth attributes only.
+
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local StarterGui = game:GetService("StarterGui")
+
+local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
+
+local ClientConfig = CombatConfig.Client
+local localPlayer = Players.LocalPlayer
+
+local HealthBars = {}
+
+local overheadBars: { [Model]: BillboardGui } = {}
+
+local function ratio(model: Model): (number, number, number)
+	local health = model:GetAttribute(CombatConfig.HealthAttribute)
+	local maxHealth = model:GetAttribute(CombatConfig.MaxHealthAttribute)
+	local h = if type(health) == "number" then health else 0
+	local m = if type(maxHealth) == "number" and maxHealth > 0 then maxHealth else 1
+	return math.clamp(h / m, 0, 1), h, m
+end
+
+-- Builds a bar frame with a fill inside; returns (back, fill).
+local function makeBar(parent: Instance): (Frame, Frame)
+	local back = Instance.new("Frame")
+	back.Name = "Back"
+	back.Size = UDim2.fromScale(1, 1)
+	back.BackgroundColor3 = ClientConfig.BarBackColor
+	back.BorderSizePixel = 0
+	back.Parent = parent
+
+	local fill = Instance.new("Frame")
+	fill.Name = "Fill"
+	fill.Size = UDim2.fromScale(1, 1)
+	fill.BackgroundColor3 = ClientConfig.BarFillColor
+	fill.BorderSizePixel = 0
+	fill.Parent = back
+	return back, fill
+end
+
+local function isOwnCharacter(model: Model): boolean
+	return model == localPlayer.Character or Players:GetPlayerFromCharacter(model) == localPlayer
+end
+
+local function attachOverhead(instance: Instance)
+	if not instance:IsA("Model") or overheadBars[instance] or isOwnCharacter(instance) then
+		return
+	end
+	local model = instance :: Model
+	local anchor = model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart
+	local playerGui = localPlayer:FindFirstChildOfClass("PlayerGui")
+	if not anchor or not anchor:IsA("BasePart") or not playerGui then
+		return
+	end
+
+	local billboard = Instance.new("BillboardGui")
+	billboard.Name = "HealthBar"
+	billboard.Adornee = anchor
+	billboard.Size = UDim2.fromOffset(ClientConfig.BarWidth, ClientConfig.BarHeight)
+	billboard.StudsOffset = Vector3.new(0, ClientConfig.BarOffsetY, 0)
+	billboard.MaxDistance = ClientConfig.BarMaxDistance
+	billboard.AlwaysOnTop = true
+	local _, fill = makeBar(billboard)
+	billboard.Parent = playerGui
+	overheadBars[model] = billboard
+
+	local function update()
+		fill.Size = UDim2.fromScale((ratio(model)), 1)
+	end
+	update()
+	model:GetAttributeChangedSignal(CombatConfig.HealthAttribute):Connect(update)
+	model:GetAttributeChangedSignal(CombatConfig.MaxHealthAttribute):Connect(update)
+end
+
+local function detachOverhead(instance: Instance)
+	if instance:IsA("Model") then
+		local billboard = overheadBars[instance]
+		if billboard then
+			billboard:Destroy()
+			overheadBars[instance] = nil
+		end
+	end
+end
+
+local function buildScreenBar(): (Frame, TextLabel)
+	local screenGui = Instance.new("ScreenGui")
+	screenGui.Name = "OwnHealth"
+	screenGui.ResetOnSpawn = false
+	local holder = Instance.new("Frame")
+	holder.AnchorPoint = Vector2.new(0.5, 1)
+	holder.Position = UDim2.new(0.5, 0, 1, -ClientConfig.ScreenBarBottomOffset)
+	holder.Size = UDim2.fromOffset(ClientConfig.ScreenBarWidth, ClientConfig.ScreenBarHeight)
+	holder.BackgroundTransparency = 1
+	holder.Parent = screenGui
+	local _, fill = makeBar(holder)
+
+	local label = Instance.new("TextLabel")
+	label.BackgroundTransparency = 1
+	label.Size = UDim2.fromScale(1, 1)
+	label.Font = Enum.Font.GothamBold
+	label.TextScaled = true
+	label.TextColor3 = Color3.new(1, 1, 1)
+	label.TextStrokeTransparency = 0.5
+	label.ZIndex = 3
+	label.Parent = holder
+
+	screenGui.Parent = localPlayer:WaitForChild("PlayerGui")
+	return fill, label
+end
+
+function HealthBars.start()
+	pcall(function()
+		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Health, false)
+	end)
+
+	CollectionService:GetInstanceAddedSignal(CombatConfig.Tag):Connect(attachOverhead)
+	CollectionService:GetInstanceRemovedSignal(CombatConfig.Tag):Connect(detachOverhead)
+	for _, instance in CollectionService:GetTagged(CombatConfig.Tag) do
+		attachOverhead(instance)
+	end
+
+	local fill, label = buildScreenBar()
+	local connections: { RBXScriptConnection } = {}
+	local function bind(character: Model)
+		for _, connection in connections do
+			connection:Disconnect()
+		end
+		table.clear(connections)
+		detachOverhead(character) -- in case the tag arrived before Character was set
+		local function update()
+			local r, h, m = ratio(character)
+			fill.Size = UDim2.fromScale(r, 1)
+			label.Text = `HP {math.ceil(h)} / {math.ceil(m)}`
+		end
+		update()
+		table.insert(connections, character:GetAttributeChangedSignal(CombatConfig.HealthAttribute):Connect(update))
+		table.insert(connections, character:GetAttributeChangedSignal(CombatConfig.MaxHealthAttribute):Connect(update))
+	end
+	localPlayer.CharacterAdded:Connect(bind)
+	if localPlayer.Character then
+		bind(localPlayer.Character)
+	end
+end
+
+return HealthBars

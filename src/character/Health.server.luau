@@ -1,0 +1,3 @@
+--!strict
+-- Intentionally empty. A script named "Health" in StarterCharacterScripts replaces Roblox's
+-- built-in health regeneration, so HealthService on the server is the only thing that changes health.
