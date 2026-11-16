@@ -20,7 +20,7 @@
 
 ### 1.1 קומבו בסיסי: "שלוש חתיכות"
 
-חיתוך אלכסוני, חיתוך חוזר לצד השני, ואז מכה מלמעלה שמסיימת. המכה האחרונה **מערערת** את האויב (מצב שהקומבו השיתופי צריך).
+חיתוך אלכסוני, חיתוך חוזר לצד השני, ואז מכה מלמעלה שמסיימת. **המכה האחרונה בשרשרת מערערת** את האויב (מצב שהקומבו השיתופי צריך). זה נכון בשתי האפשרויות למטה: אם יש 3 מכות זו השלישית, ואם יש 4 זו הרביעית.
 
 **לבחירת אורל:**
 - **א.** 3 מכות: כל מכה נחשבת, והסיום מגיע מהר.
@@ -55,7 +55,7 @@
 
 לפי זה:
 
-- **לוחם החרב פותח:** המכה השלישית משאירה אויב **מעורער**.
+- **לוחם החרב פותח:** המכה האחרונה בשרשרת משאירה אויב **מעורער**.
 - **מי שסוגר:** רק ה"קור" של הקוסם הופך אויב מעורער ל**קפוא**, כי זה המהלך היחיד שעושה את זה. אבל **את הניפוץ של אויב קפוא יכול לעשות כל אחד**, כולל לוחם החרב עצמו.
 - **לוחם החרב כסוגר:** המכה הטעונה שלו היא אחת מהמכות שמקבלות נזק כפול על אויב מורם, בין אם הטנק הרים אותו ובין אם אפשרות ב' בסעיף 1.3 הרימה אותו.
 
@@ -70,7 +70,8 @@
 | קומבו א (3 מכות) | 10 / 10 / 16 נזק. Box ברוחב 4, גובה 5, טווח 8 יחידות. המכה השלישית ברוחב 6 |
 | קומבו ב (4 מכות) | 8 / 8 / 10 / 16 נזק, באותן צורות פגיעה |
 | מכה טעונה א (סיבוב) | 30 נזק, טעינה 0.8 שניות, רדיוס 7 יחידות, התאוששות 0.5 שניות |
-| מכה טעונה ב (מלמעלה) | 45 נזק למטרה אחת, טעינה 1.0 שניות, Box ברוחב 3 וטווח 9, התאוששות 0.7 שניות. שוברת הגנה ל-3 שניות |
+| מכה טעונה ב (מלמעלה) | 45 נזק למטרה אחת, טעינה 1.0 שניות, Box ברוחב 3 וטווח 9, התאוששות 0.7 שניות. שוברת הגנה ל-3 שניות, **והמתנה של 6 שניות** |
+| למה דווקא המתנה למכה ב | בלי המתנה, לוחם חרב אחד יכול להשאיר את הבריון (W9) בלי הגנה **כל הקרב**, כי מחזור המכה קצר משלוש השניות של השבירה. עם 6 שניות, חצי מהזמן הוא חוסם |
 | שבירת שריון | שתי הגרסאות שוברות את השריון של W6 |
 | מיוחד א (זינוק) | 20 נזק, עובר 14 יחידות דרך אויב אחד, המתנה 8 שניות, משאיר מעורער שנייה אחת |
 | מיוחד ב (מעיף) | 18 נזק, מרים אויב אחד ל-1.2 שניות, המתנה 8 שניות |
@@ -111,11 +112,19 @@
 
 **Server rules for BOB (English):**
 - The lunge (3A) is server-applied movement with a landing raycast, a distance cap of 14 studs plus tolerance, LOS required, and a sanity check afterwards — the same rule the tank's self-pull already follows. It passes **through one** target only: the server picks the first valid target along the path, and ignores the rest.
-- The launcher (3B) puts the target into the **same `Lifted` state the tank's grab produces**, so the ×2 co-op bonus is one rule, not two. It must honour `CannotBeLifted`, so it does nothing to the boss.
-- Charged B's guard break sets a timed flag on the target that suppresses its `GuardPercent`; it must not stack with itself, and it does not apply to players.
+- **The lunge is an explicit exception to the combatant stop in `moveTo`.** The chosen target is ignored for the duration of the cast so the warrior can pass through it. Everything else still stops the movement: walls, ledges and **other** combatants. The exception is one target for one cast, never a blanket "ignore combatants" flag.
+- The launcher (3B) puts the target into the **same `Lifted` state the tank's grab produces**, so the ×2 co-op bonus is one rule, not two. It must honour `CannotBeLifted`, so it does nothing to the boss. **A launched target for its 1.2 s:** cannot act, is moved by the server under the usual ground clamp, and has **no holder** — unlike the tank's grab, nobody is carrying it. Because there is no holder, the tank's hook **cannot grab a target that is already `Lifted`**; the hook simply does nothing, which avoids two players owning one target's movement.
+- Charged B's guard break sets a timed flag on the target that suppresses its `GuardPercent`; it must not stack with itself, and it does not apply to players. **It also has its own 6 s cooldown**, separate from the charge time: a 3 s break on a roughly 2 s attack cycle would otherwise keep W9 unguarded permanently.
+- The spin (2A) honours `CannotBeKnockedDown` and `CannotBeStaggered`, so a creature flagged against those takes the damage without the state.
 - Guard is partial: damage reduction, not cancellation, and the mover stays at reduced speed. The parry window is the generic **0.2 s** (the tank's 0.3 is its own exception), measured on server time with rewind capped to measured ping.
 - The third hit applies `Staggered` server-side; only the mage's cold converts `Staggered` to `Frozen`, while the shatter that consumes `Frozen` is open to any attacker, including this one.
 - Hit detection, aim vectors and rate limits follow the rules already written in `first-playable-v2.md`; nothing here needs a new remote.
+
+**For QUINN's checklist:**
+- Charged B against W9: measure guard uptime over a full fight and confirm the elite is guarding for a meaningful share of it.
+- The lunge against a target standing beside a wall, a ledge and a second creature: it passes through the chosen one and stops for the other three.
+- A launched target: cannot act, lands under the ground clamp, and the tank's hook does nothing to it while it is airborne.
+- **Solo warrior against W4 (the flyer): measure the clear time.** This is the intended weakness, so the number is the point — it should be slow and awkward, not impossible.
 
 ---
 
