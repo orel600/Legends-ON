@@ -16,3 +16,4 @@ char/tank/reference/
 **/renders/*_rejected_*
 # superseded export tries (kept locally)
 **/_superseded/
+**/reference/
