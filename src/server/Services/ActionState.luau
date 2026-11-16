@@ -25,6 +25,7 @@ export type State =
 	| "Grabbed"
 	| "Reviving"
 	| "Stunned"
+	| "KnockedDown"
 	| "Downed"
 	| "Dead"
 
@@ -80,6 +81,12 @@ function ActionState.begin(model: Model, state: State, busySeconds: number, caus
 	record.busyUntil = if busySeconds == FOREVER then FOREVER else ActionState.now() + busySeconds
 	ActionState.set(model, state, cause)
 	return record.token
+end
+
+-- The current token (0 if the model has no record yet).
+function ActionState.token(model: Model): number
+	local record = records[model]
+	return if record then record.token else 0
 end
 
 function ActionState.isCurrent(model: Model, token: number): boolean
@@ -168,6 +175,23 @@ function ActionState.stun(model: Model, seconds: number)
 	end
 	local token = ActionState.interrupt(model, "stun", "Stunned", stunEnd - t)
 	ActionState.after(model, token, stunEnd - t, "Idle")
+end
+
+-- Knockdown: like a stun, but its own state (a co-op opener and a different animation later).
+-- A stun or knockdown already running for longer is kept.
+function ActionState.knockdown(model: Model, seconds: number)
+	local combatant = HealthService.get(model)
+	if not combatant or not combatant.alive or combatant.downed or seconds <= 0 then
+		return
+	end
+	local record = getRecord(model)
+	local t = ActionState.now()
+	local knockEnd = t + seconds
+	if record.state == "Stunned" or record.state == "KnockedDown" then
+		knockEnd = math.max(knockEnd, record.busyUntil)
+	end
+	local token = ActionState.interrupt(model, "knockdown", "KnockedDown", knockEnd - t)
+	ActionState.after(model, token, knockEnd - t, "Idle")
 end
 
 function ActionState.onInterrupt(callback: InterruptCallback)

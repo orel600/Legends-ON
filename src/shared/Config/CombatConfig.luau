@@ -14,6 +14,13 @@
 --   Backstab : damage x DamageMultiplier when the user stands in the target's back arc.
 --   LockOn   : the request must name a target that exists, is alive, in Range and visible.
 --   Guardable: false = guard and parry do nothing against it.
+--   ComboNext: pressing this action again within ComboWindow after it ends runs ComboNext instead.
+--   Knockdown: seconds every damaged target spends KnockedDown (can't act).
+--   Hook     : resolves at Active start on the lock-on target: Lift (hold it up), PullEnemy (pull it
+--              in, then lift) or PullSelf (the user flies to it). The chain itself is only a visual.
+--   Throw    : only usable while Grabbing: throws the held target along a wall-checked arc; on landing
+--              the thrown target and everyone around it are hit once.
+--   OpensCoop: targets it lifts or knocks down open a co-op window (see Coop).
 --
 -- Hit shapes (measured from the user's root part, along the aim direction):
 --   Box    : a box Width x Height, reaching Range studs forward (aim is flattened to horizontal).
@@ -47,6 +54,37 @@ export type GrabDef = {
 	BreakOnHolderDamage: number, -- released when the holder takes at least this much in one hit
 	ReleaseRecovery: number, -- holder's recovery after a release
 	MaxCarryDistance: number, -- the held target never moves further than this from where it was grabbed
+	LiftHeight: number, -- studs above its standing height while held (0 = on the ground)
+}
+
+export type HookDef = {
+	Mode: "Lift" | "PullEnemy" | "PullSelf",
+	PullSeconds: number, -- travel time for PullEnemy / PullSelf
+	SelfPullStopDistance: number, -- PullSelf stops this far from the target
+	Grab: GrabDef?, -- how the target is held after Lift / PullEnemy
+}
+
+export type ThrowDef = {
+	TargetDamage: number,
+	ImpactDamage: number,
+	Distance: number,
+	Height: number,
+	Seconds: number,
+	ImpactRadius: number,
+}
+
+-- Per-combatant guard. Combatants without a kit use CombatConfig.Guard.
+export type GuardDef = {
+	DamageMultiplier: number, -- damage taken from the front arc while guarding
+	FrontArcDegrees: number,
+	RaiseSeconds: number, -- guard protects (and the parry window opens) only after this
+	MoveSpeedMultiplier: number, -- walking speed while guarding
+	ParryWindowSeconds: number, -- after the raise
+	ParryStunSeconds: number,
+	ParryKnockbackStuds: number, -- server pushes the attacker away (0 = none)
+	ParryKnockbackSeconds: number,
+	MaxRewindSeconds: number,
+	ReGuardCooldownSeconds: number,
 }
 
 export type BackstabDef = {
@@ -70,6 +108,23 @@ export type ActionDef = {
 	Movement: MovementDef?,
 	Grab: GrabDef?,
 	Backstab: BackstabDef?,
+	ComboNext: string?,
+	ComboWindow: number?,
+	Knockdown: number?,
+	Hook: HookDef?,
+	Throw: ThrowDef?,
+	OpensCoop: boolean?,
+}
+
+-- A class kit: its actions plus how the character is set up. Kits live in Shared.Kits.
+export type KitDef = {
+	Name: string,
+	MaxHealth: number,
+	WalkSpeedMultiplier: number,
+	Guard: GuardDef,
+	Actions: { [string]: ActionDef },
+	Loadout: { string },
+	Bindings: { Basic: string, Charge: string, Special: string, Throw: string? },
 }
 
 local CombatConfig = {
@@ -78,7 +133,7 @@ local CombatConfig = {
 	HealthAttribute = "Health",
 	MaxHealthAttribute = "MaxHealth",
 	-- Idle | Windup | Active | Recovery | Charging | Guarding | Grabbing | Grabbed | Reviving
-	-- | Stunned | Downed | Dead, on every combatant model.
+	-- | Stunned | KnockedDown | Downed | Dead, on every combatant model.
 	ActionStateAttribute = "ActionState",
 	-- Cooldown_<ActionId> = server time (workspace:GetServerTimeNow()) when the action is ready again.
 	CooldownAttributePrefix = "Cooldown_",
@@ -94,14 +149,32 @@ local CombatConfig = {
 	RangeTolerance = 4, -- extra studs allowed between user and target centre (big models, latency)
 	LineOfSightHeight = 1.5, -- LOS rays start this far above the user's root
 
+	-- Default guard for combatants without a kit (kits bring their own GuardDef).
 	Guard = {
 		DamageMultiplier = 0.5, -- PLACEHOLDER: damage taken while guarding
 		FrontArcDegrees = 180, -- guard only covers hits from this front arc
-		ParryWindowSeconds = 0.2, -- PLACEHOLDER: hit this soon after guard start = parry (no damage)
+		RaiseSeconds = 0,
+		MoveSpeedMultiplier = 1,
+		ParryWindowSeconds = 0.2, -- PLACEHOLDER: hit this soon after the raise = parry (no damage)
 		ParryStunSeconds = 1, -- PLACEHOLDER: attacker is stunned this long by a parry
+		ParryKnockbackStuds = 0,
+		ParryKnockbackSeconds = 0,
 		MaxRewindSeconds = 0.2, -- late guard presses are credited back at most min(ping, this)
 		ReGuardCooldownSeconds = 0.4, -- after a guard ends, a new one waits this long (stops parry spam)
+	} :: GuardDef,
+
+	GrabImmunitySeconds = 3, -- doc (tank-kit-v1): a released target cannot be grabbed again this soon
+	CannotBeGrabbedAttribute = "CannotBeGrabbed", -- true on bosses / big creatures: no grab, lift or pull
+
+	-- Co-op: a target lifted or knocked down by one player's OpensCoop action takes x DamageMultiplier
+	-- from a DIFFERENT player's charged action within WindowSeconds. One bonus per window.
+	Coop = {
+		WindowSeconds = 1.5, -- doc (tank-kit-v1)
+		DamageMultiplier = 2, -- doc (tank-kit-v1)
 	},
+
+	-- Kit every player gets until class select exists. "" = no kit (test actions only).
+	DefaultKit = "Tank",
 
 	Downed = {
 		Enabled = true, -- players go Downed at 0 HP instead of dying; NPCs always die
@@ -114,11 +187,13 @@ local CombatConfig = {
 
 	Movement = {
 		WallPadding = 2, -- server movement stops this far before a wall
+		CombatantPadding = 2, -- ...and this far before another combatant on its path
 		-- Wall check for dash/leap: a character-sized box swept along the path (catches low walls and
 		-- overhead beams). Centred CastOffsetY above the root; the box bottom stays above the floor.
 		CastSize = Vector3.new(2, 5, 1),
 		CastOffsetY = 0.5,
 		GroundCheckDepth = 30, -- studs searched below for ground (grab carry, grab release)
+		HolderClearance = 1, -- a held target's body never comes closer than this to the holder's centre
 		-- Walking sanity check on players: logs only, never kicks.
 		SanityEnabled = true,
 		SampleSeconds = 0.5,
@@ -261,6 +336,7 @@ local CombatConfig = {
 				BreakOnHolderDamage = 10,
 				ReleaseRecovery = 0.3,
 				MaxCarryDistance = 4,
+				LiftHeight = 0,
 			},
 		} :: ActionDef,
 	} :: { [string]: ActionDef },
@@ -284,6 +360,9 @@ local CombatConfig = {
 		--   /dbg dummyloop <action> <s>    nearest NPC uses <action> on you every <s> seconds
 		--   /dbg dummystop                 stop all dummy loops
 		--   /dbg ping <ms> | ping off      pretend your measured ping is <ms> (tests the guard rewind cap)
+		--   /dbg kit <name> | kit none     give yourself a kit (respawns you)
+		--   /dbg kit show                  print the tank's 5 picks in force
+		--   /dbg kit <Pick> <value>        change one tank pick for everyone (Studio only, respawns tanks)
 		CommandAlias = "/dbg",
 		DummyType = "TrainingDummy",
 		DummySpawnDistance = 10,
@@ -304,7 +383,14 @@ local CombatConfig = {
 			{ Key = Enum.KeyCode.T, Action = "TestLockOn", Mode = "LockOn" },
 			{ Key = Enum.KeyCode.G, Action = "TestGrab", Mode = "Tap" },
 		},
-		TestMouseAction = "TestStrike", -- left mouse button
+		TestMouseAction = "TestStrike", -- left mouse button (when you have no kit)
+		-- With a kit these keys run the kit's moves (they win over the test bindings above).
+		-- Left mouse = Basic. Special is the throw instead while you hold someone.
+		KitKeys = {
+			Basic = Enum.KeyCode.F,
+			Charge = Enum.KeyCode.C, -- hold
+			Special = Enum.KeyCode.G,
+		},
 		GuardKey = Enum.KeyCode.X, -- hold
 		ReviveKey = Enum.KeyCode.V, -- hold near a Downed ally
 		LockOnMinFacingDot = 0.5, -- target must be roughly in front of the camera

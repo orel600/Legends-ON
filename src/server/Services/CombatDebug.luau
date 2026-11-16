@@ -7,16 +7,21 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TextChatService = game:GetService("TextChatService")
 
+local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
+local Kits = require(ReplicatedStorage.Shared.Kits)
+local TankKitConfig = require(ReplicatedStorage.Shared.Config.TankKitConfig)
 local ActionState = require(script.Parent.ActionState)
 local AttackService = require(script.Parent.AttackService)
 local DownedService = require(script.Parent.DownedService)
 local GuardService = require(script.Parent.GuardService)
 local HealthService = require(script.Parent.HealthService)
+local KitService = require(script.Parent.KitService)
 local MovementService = require(script.Parent.MovementService)
 local NpcService = require(script.Parent.NpcService)
 
 local Debug = CombatConfig.Debug
+local TANK_OPTIONS: { [string]: { string } } = TankKitConfig.Options :: any
 
 local CombatDebug = {}
 
@@ -71,6 +76,32 @@ local function npcUse(npc: Model, character: Model, actionId: string)
 	if reason then
 		print(`[Debug] {npc.Name} could not use {actionId}: {reason}`)
 	end
+end
+
+-- Case-insensitive match of a tank pick name ("chainlength" -> "ChainLength"), or nil.
+local function findPick(text: string?): string?
+	if not text then
+		return nil
+	end
+	for pick in TANK_OPTIONS do
+		if string.lower(pick) == string.lower(text) then
+			return pick
+		end
+	end
+	return nil
+end
+
+-- Case-insensitive match of an allowed value for a pick, or nil.
+local function findOption(pick: string, text: string?): string?
+	if not text then
+		return nil
+	end
+	for _, option in TANK_OPTIONS[pick] do
+		if string.lower(option) == string.lower(text) then
+			return option
+		end
+	end
+	return nil
 end
 
 local function run(player: Player, text: string)
@@ -136,7 +167,7 @@ local function run(player: Player, text: string)
 	elseif command == "dummyattack" then
 		local actionId = args[3] or ""
 		local npc = nearestNpc(root.Position)
-		if npc and CombatConfig.Actions[actionId] then
+		if npc and Actions.get(actionId) then
 			npcUse(npc, character, actionId)
 		else
 			warn("[Debug] usage: /dbg dummyattack <ActionId> (needs an NPC)")
@@ -145,7 +176,7 @@ local function run(player: Player, text: string)
 		local actionId = args[3] or ""
 		local interval = finite(args[4])
 		local npc = nearestNpc(root.Position)
-		if npc and CombatConfig.Actions[actionId] and interval then
+		if npc and Actions.get(actionId) and interval then
 			interval = math.max(interval, Debug.MinLoopSeconds)
 			local generation = loopGeneration
 			task.spawn(function()
@@ -168,13 +199,40 @@ local function run(player: Player, text: string)
 			GuardService.setFakePing(player, ms / 1000)
 			print(`[Debug] {player.Name}: fake ping {ms} ms (guard rewind = min(ping, cap))`)
 		end
+	elseif command == "kit" and string.lower(args[3] or "") == "show" then
+		local choices = Kits.tankChoices()
+		print(
+			`[Debug] tank picks: ChainLength={choices.ChainLength} Combo={choices.Combo}`
+				.. ` EarthBreaker={choices.EarthBreaker} HookMode={choices.HookMode} Guard={choices.Guard}`
+		)
+	elseif command == "kit" and findPick(args[3]) then
+		local pick = findPick(args[3]) :: string
+		local value = findOption(pick, args[4])
+		if not value then
+			warn(`[Debug] {pick} must be one of: {table.concat(TANK_OPTIONS[pick], ", ")}`)
+			return
+		end
+		-- The attribute replicates; server and clients rebuild the tank kit from it (Studio only).
+		ReplicatedStorage:SetAttribute(Kits.ChoiceAttributePrefix .. pick, value)
+		Kits.rebuild()
+		KitService.respawnAll("Tank")
+		print(`[Debug] tank {pick} = {value} (tank players respawning)`)
+	elseif command == "kit" then
+		local name = args[3] or ""
+		local kitName = if string.lower(name) == "none" then "" else name:sub(1, 1):upper() .. name:sub(2):lower()
+		if KitService.setKit(player, kitName) then
+			print(`[Debug] {player.Name}: kit "{kitName}" (respawning)`)
+		else
+			warn(`[Debug] unknown kit "{name}"`)
+		end
 	elseif command == "dummystop" then
 		loopGeneration += 1
 		print("[Debug] dummy loops stopped")
 	else
 		warn(
 			"[Debug] commands: dummy | hp <n> | dummyhp <n> | god | tp <x> <y> <z> | stun <s> | revive"
-				.. " | dummyguard | dummyattack <action> | dummyloop <action> <s> | dummystop | ping <ms>|off"
+				.. " | dummyguard | dummyattack <action> | dummyloop <action> <s> | dummystop | ping <ms>|off | kit <name>|none"
+				.. " | kit show | kit <ChainLength|Combo|EarthBreaker|HookMode|Guard> <value>"
 		)
 	end
 end

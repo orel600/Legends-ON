@@ -3,20 +3,24 @@
 --   AttackRequest (actionId, aim [, lockOnTarget])
 --   ChargeRequest ("Start", actionId, aim) | ("Release", aim)
 -- Aim must be a finite unit vector and is cast from the SERVER character. The server checks rate
--- (Remotes), arguments, loadout, state (ActionState) and cooldown; times charges itself; validates
--- lock-on targets (exist, in range, visible); applies movement itself (MovementService); after the
--- windup finds hits itself (HitQuery), checks range + line of sight, applies backstab bonus, deals
--- damage through HealthService (guard/parry apply there) and starts grabs (GrabService).
+-- (Remotes), arguments, loadout (KitService), state (ActionState) and cooldown; picks the next combo
+-- step itself; times charges itself; validates lock-on targets (exist, in range, visible); applies
+-- movement itself (MovementService); after the windup finds hits itself (HitQuery), checks range +
+-- line of sight, applies backstab bonus, deals damage through HealthService (guard/parry/co-op
+-- apply there), knocks down, and starts grabs, hooks and throws (GrabService).
 -- Server time only; client timestamps and hit lists are never accepted.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local ActionState = require(script.Parent.ActionState)
 local CombatLog = require(script.Parent.CombatLog)
+local CoopService = require(script.Parent.CoopService)
 local GrabService = require(script.Parent.GrabService)
 local HealthService = require(script.Parent.HealthService)
 local HitQuery = require(script.Parent.HitQuery)
+local KitService = require(script.Parent.KitService)
 local MovementService = require(script.Parent.MovementService)
 local Remotes = require(script.Parent.Remotes)
 local Validate = require(script.Parent.Validate)
@@ -25,10 +29,13 @@ type ActionDef = CombatConfig.ActionDef
 type Combatant = HealthService.Combatant
 
 type ChargeRecord = { actionId: string, startedAt: number, token: number, aim: Vector3 }
+-- After a combo step: pressing `root` again before `expires` runs `nextId`.
+type ComboRecord = { root: string, nextId: string, expires: number }
 
 local AttackService = {}
 
 local charges: { [Model]: ChargeRecord } = {}
+local combos: { [Model]: ComboRecord } = {}
 
 local function getRoot(model: Model): BasePart?
 	local root = model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart
@@ -61,7 +68,7 @@ local function curveAt(points: { CombatConfig.CurvePoint }, fraction: number): n
 	return points[#points].Multiplier
 end
 
--- Runs when the action's Active window starts.
+-- Runs when the action's Active window starts: shape hits.
 local function resolveHits(
 	attackerModel: Model,
 	token: number,
@@ -76,10 +83,10 @@ local function resolveHits(
 	end
 	local attacker = HealthService.get(attackerModel)
 	local root = getRoot(attackerModel)
-	if not attacker or not attacker.alive or not root then
+	local action = Actions.get(actionId)
+	if not attacker or not attacker.alive or not root or not action then
 		return
 	end
-	local action = CombatConfig.Actions[actionId]
 
 	-- Lock-on: re-check the target now and aim straight at it.
 	if lockTarget then
@@ -124,21 +131,100 @@ local function resolveHits(
 			attackerPlayer = attacker.player,
 			actionId = actionId,
 			guardable = action.Guardable,
+			charged = action.Charge ~= nil,
 		}
-		local applied = damage > 0 and HealthService.applyDamage(target.model, damage, info) or 0
+		local applied = if damage > 0 then HealthService.applyDamage(target.model, damage, info) else 0
 		local guardNote = if info.guardResult then ` {info.guardResult}` else ""
-		CombatLog.line(attackerModel, target.model, actionId, applied, `hit{notes}{guardNote}`)
+		local coopNote = if info.coop then " coop" else ""
+		CombatLog.line(attackerModel, target.model, actionId, applied, `hit{notes}{guardNote}{coopNote}`)
 
+		local landed = info.guardResult == nil and target.alive and not target.downed
+		local knockdown = action.Knockdown
+		if knockdown and landed then
+			ActionState.knockdown(target.model, knockdown)
+			if action.OpensCoop and attacker.player then
+				CoopService.open(target.model, attacker.player, "KnockedDown")
+			end
+		end
 		local grab = action.Grab
-		if grab and index == 1 and info.guardResult == nil and ActionState.isCurrent(attackerModel, token) then
-			GrabService.grab(attackerModel, target.model, grab)
+		if grab and index == 1 and landed and ActionState.isCurrent(attackerModel, token) then
+			GrabService.grab(attackerModel, target.model, grab, nil)
 		end
 	end
 end
 
+-- Runs when a hook's Active window starts: the chain resolves now (it is not a projectile).
+local function resolveHook(attackerModel: Model, token: number, actionId: string, lockTarget: Model?)
+	if not ActionState.isCurrent(attackerModel, token) then
+		CombatLog.line(attackerModel, nil, actionId, 0, "rejected:interrupted")
+		return
+	end
+	local attacker = HealthService.get(attackerModel)
+	local root = getRoot(attackerModel)
+	local action = Actions.get(actionId)
+	local hook = action and action.Hook
+	if not attacker or not attacker.alive or not root or not action or not hook then
+		return
+	end
+	local target, reason = HitQuery.validateLockOn(attackerModel, root, lockTarget, action)
+	if target and not canDamage(attacker, target) then
+		target, reason = nil, "friendly fire off"
+	end
+	if not target then
+		CombatLog.line(attackerModel, lockTarget, actionId, 0, `rejected:{reason}`)
+		return
+	end
+
+	if hook.Mode == "PullSelf" then
+		-- 4B: the tank flies to the enemy (server-applied, wall/landing checked), no lift.
+		local offset = root.Position - target.model:GetPivot().Position
+		local flat = Vector3.new(offset.X, 0, offset.Z)
+		local away = if flat.Magnitude > 0.01 then flat.Unit else -root.CFrame.LookVector
+		local destination = target.model:GetPivot().Position + away * hook.SelfPullStopDistance
+		MovementService.moveTo(attackerModel, destination, hook.PullSeconds, 0, token, nil)
+		CombatLog.line(attackerModel, target.model, actionId, 0, "hooked:pull self")
+		return
+	end
+
+	local grab = hook.Grab
+	if not grab then
+		return
+	end
+	local pullSeconds = if hook.Mode == "PullEnemy" then hook.PullSeconds else nil
+	local failed = GrabService.grab(attackerModel, target.model, grab, pullSeconds)
+	if failed then
+		CombatLog.line(attackerModel, target.model, actionId, 0, `rejected:{failed}`)
+		return
+	end
+	CombatLog.line(attackerModel, target.model, actionId, 0, `hooked:{string.lower(hook.Mode)}`)
+	if action.OpensCoop and attacker.player then
+		CoopService.open(target.model, attacker.player, "Lifted")
+	end
+end
+
+-- Runs when a throw's Active window starts.
+local function resolveThrow(model: Model, token: number, actionId: string, aim: Vector3)
+	local action = Actions.get(actionId)
+	if not ActionState.isCurrent(model, token) or not action or not action.Throw then
+		CombatLog.line(model, nil, actionId, 0, "rejected:interrupted")
+		return
+	end
+	local reason = GrabService.throw(model, action.Throw, aim, actionId)
+	if reason then
+		CombatLog.line(model, nil, actionId, 0, `rejected:{reason}`)
+	end
+end
+
 -- Runs an action now (all checks already passed). multiplier scales damage (charge).
-local function perform(model: Model, actionId: string, aim: Vector3, multiplier: number, lockTarget: Model?)
-	local action = CombatConfig.Actions[actionId]
+local function perform(
+	model: Model,
+	actionId: string,
+	aim: Vector3,
+	multiplier: number,
+	lockTarget: Model?,
+	comboRoot: string?
+)
+	local action = Actions.get(actionId) :: ActionDef
 	local activeAt = action.Windup
 	local recoveryAt = activeAt + action.Active
 	local idleAt = recoveryAt + action.Recovery
@@ -149,31 +235,68 @@ local function perform(model: Model, actionId: string, aim: Vector3, multiplier:
 	ActionState.after(model, token, recoveryAt, "Recovery")
 	ActionState.after(model, token, idleAt, "Idle")
 
+	local nextId = action.ComboNext
+	if nextId then
+		combos[model] = {
+			root = comboRoot or actionId,
+			nextId = nextId,
+			expires = ActionState.now() + idleAt + (action.ComboWindow or 0),
+		}
+	else
+		combos[model] = nil
+	end
+
 	if action.Movement then
 		MovementService.perform(model, action.Movement, aim, token)
 	end
-	Remotes.fireAll("CombatEvent", "AttackStarted", { attacker = model, actionId = actionId, aim = aim })
-	if action.Shape then
+	Remotes.fireAll("CombatEvent", "AttackStarted", {
+		attacker = model,
+		actionId = actionId,
+		aim = aim,
+		target = lockTarget,
+	})
+	if action.Throw then
+		task.delay(activeAt, resolveThrow, model, token, actionId, aim)
+	elseif action.Hook then
+		task.delay(activeAt, resolveHook, model, token, actionId, lockTarget)
+	elseif action.Shape then
 		task.delay(activeAt, resolveHits, model, token, actionId, aim, multiplier, lockTarget)
 	end
 end
 
 -- Shared checks for starting any action. Returns a rejection reason or nil.
 local function checkStart(model: Model, actionId: string): string?
-	if not CombatConfig.Actions[actionId] then
+	local action = Actions.get(actionId)
+	if not action then
 		return "unknown action"
 	end
 	if not getRoot(model) then
 		return "no root part"
 	end
-	local ok, reason = ActionState.canAct(model)
-	if not ok then
-		return reason
+	if action.Throw then
+		-- A throw is the only thing a holder can do while Grabbing.
+		if ActionState.get(model) ~= "Grabbing" or not GrabService.isHolding(model) then
+			return "not holding anything"
+		end
+	else
+		local ok, reason = ActionState.canAct(model)
+		if not ok then
+			return reason
+		end
 	end
 	if not ActionState.cooldownReady(model, actionId) then
 		return "on cooldown"
 	end
 	return nil
+end
+
+-- The combo step a press of `actionId` runs now (the next step if the chain is still open).
+local function comboStep(model: Model, actionId: string): (string, string?)
+	local combo = combos[model]
+	if combo and combo.root == actionId and ActionState.now() <= combo.expires then
+		return combo.nextId, combo.root
+	end
+	return actionId, nil
 end
 
 -- Starts an action for any combatant (players now, NPC AI later). Charge actions run at
@@ -185,11 +308,12 @@ function AttackService.tryStartAction(
 	lockTarget: Model?,
 	chargeFraction: number?
 ): string?
-	local reason = checkStart(model, actionId)
+	local stepId, comboRoot = comboStep(model, actionId)
+	local reason = checkStart(model, stepId)
 	if reason then
 		return reason
 	end
-	local action = CombatConfig.Actions[actionId]
+	local action = Actions.get(stepId) :: ActionDef
 	local root = getRoot(model) :: BasePart
 	local target: Model? = nil
 	if action.LockOn then
@@ -202,13 +326,13 @@ function AttackService.tryStartAction(
 	end
 	local charge = action.Charge
 	local multiplier = if charge then curveAt(charge.DamageCurve, math.clamp(chargeFraction or 1, 0, 1)) else 1
-	perform(model, actionId, aim, multiplier, target)
+	perform(model, stepId, aim, multiplier, target, comboRoot)
 	return nil
 end
 
 -- Charge start: the server records the start time and auto-releases at MaxSeconds.
 function AttackService.startCharge(model: Model, actionId: string, aim: Vector3): string?
-	local action = CombatConfig.Actions[actionId]
+	local action = Actions.get(actionId)
 	if not action or not action.Charge then
 		return "not a charge action"
 	end
@@ -234,7 +358,7 @@ function AttackService.releaseCharge(model: Model, aim: Vector3, cause: string?)
 		return "not charging"
 	end
 	charges[model] = nil
-	local action = CombatConfig.Actions[record.actionId]
+	local action = Actions.get(record.actionId) :: ActionDef
 	local charge = action.Charge :: CombatConfig.ChargeDef
 	local held = ActionState.now() - record.startedAt
 	if held < charge.MinSeconds then
@@ -253,7 +377,7 @@ function AttackService.releaseCharge(model: Model, aim: Vector3, cause: string?)
 			then ` ({cause})`
 			else ""}`
 	)
-	perform(model, record.actionId, aim, multiplier, nil)
+	perform(model, record.actionId, aim, multiplier, nil, nil)
 	return nil
 end
 
@@ -273,14 +397,14 @@ local function validateAttack(actionId: any, aim: any, ...: any): boolean
 			return false
 		end
 	end
-	return Validate.isOneOf(actionId, CombatConfig.Actions) and isUnitAim(aim)
+	return Actions.isValid(actionId) and isUnitAim(aim)
 end
 
 local function validateCharge(phase: any, ...: any): boolean
 	local count = select("#", ...)
 	if phase == "Start" then
 		local actionId, aim = ...
-		return count == 2 and Validate.isOneOf(actionId, CombatConfig.Actions) and isUnitAim(aim)
+		return count == 2 and Actions.isValid(actionId) and isUnitAim(aim)
 	elseif phase == "Release" then
 		local aim = ...
 		return count == 1 and isUnitAim(aim)
@@ -288,17 +412,15 @@ local function validateCharge(phase: any, ...: any): boolean
 	return false
 end
 
-local function inLoadout(actionId: string): boolean
-	return table.find(CombatConfig.StarterLoadout, actionId) ~= nil
-end
-
 -- Call after Remotes.init(), before Remotes.publish().
 function AttackService.start()
 	ActionState.onInterrupt(function(model: Model)
 		charges[model] = nil
+		combos[model] = nil
 	end)
 	HealthService.onRemoved(function(combatant: Combatant)
 		charges[combatant.model] = nil
+		combos[combatant.model] = nil
 	end)
 
 	Remotes.onEvent("AttackRequest", validateAttack, function(player: Player, actionId: any, aim: any, target: any)
@@ -306,10 +428,13 @@ function AttackService.start()
 		if not character then
 			return
 		end
+		local action = Actions.get(actionId) :: ActionDef
 		local reason: string?
-		if not inLoadout(actionId) then
+		if not KitService.inLoadout(player, actionId) then
 			reason = "not in loadout"
-		elseif CombatConfig.Actions[actionId].Charge then
+		elseif Actions.isFollowUp(actionId) then
+			reason = "combo step must come from its chain"
+		elseif action.Charge then
 			reason = "charge actions use ChargeRequest"
 		else
 			reason = AttackService.tryStartAction(character, actionId, (aim :: Vector3).Unit, target)
@@ -334,7 +459,7 @@ function AttackService.start()
 		local move = "charge"
 		if phase == "Start" then
 			move = a
-			if not inLoadout(a) then
+			if not KitService.inLoadout(player, a) then
 				reason = "not in loadout"
 			else
 				reason = AttackService.startCharge(character, a, (b :: Vector3).Unit)

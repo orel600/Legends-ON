@@ -8,7 +8,9 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
+local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
+local Kits = require(ReplicatedStorage.Shared.Kits)
 local Net = require(ReplicatedStorage.Shared.Net)
 
 local ClientConfig = CombatConfig.Client
@@ -58,6 +60,19 @@ local function isDowned(model: Model): boolean
 	return model:GetAttribute(CombatConfig.ActionStateAttribute) == "Downed"
 end
 
+-- The kit the server gave this character (read from its Kit attribute), or nil.
+local function currentKit(): CombatConfig.KitDef?
+	local character = localPlayer.Character
+	local name = if character then character:GetAttribute("Kit") else nil
+	return if type(name) == "string" then Kits.get(name) else nil
+end
+
+local function ownState(): string?
+	local character = localPlayer.Character
+	local state = if character then character:GetAttribute(CombatConfig.ActionStateAttribute) else nil
+	return if type(state) == "string" then state else nil
+end
+
 function CombatInput.start()
 	local attackRequest = Net.getEvent("AttackRequest")
 	local chargeRequest = Net.getEvent("ChargeRequest")
@@ -76,6 +91,27 @@ function CombatInput.start()
 		local direction = aim()
 		if not direction then
 			return
+		end
+		local kit = currentKit()
+		local keys = ClientConfig.KitKeys
+		if kit then
+			local bindings = kit.Bindings
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.KeyCode == keys.Basic then
+				attackRequest:FireServer(bindings.Basic, direction)
+				return
+			elseif input.KeyCode == keys.Charge then
+				chargeRequest:FireServer("Start", bindings.Charge, direction)
+				return
+			elseif input.KeyCode == keys.Special then
+				if bindings.Throw and ownState() == "Grabbing" then
+					attackRequest:FireServer(bindings.Throw, direction)
+				else
+					local action = Actions.get(bindings.Special)
+					local target = if action and action.LockOn then pickTarget(action.Range, true, isAlive) else nil
+					attackRequest:FireServer(bindings.Special, direction, target)
+				end
+				return
+			end
 		end
 		if input.UserInputType == Enum.UserInputType.MouseButton1 then
 			attackRequest:FireServer(ClientConfig.TestMouseAction, direction)
@@ -99,8 +135,8 @@ function CombatInput.start()
 		if binding.Mode == "Charge" then
 			chargeRequest:FireServer("Start", binding.Action, direction)
 		elseif binding.Mode == "LockOn" then
-			local action = CombatConfig.Actions[binding.Action]
-			local target = pickTarget(action.Range, true, isAlive)
+			local action = Actions.get(binding.Action)
+			local target = if action then pickTarget(action.Range, true, isAlive) else nil
 			attackRequest:FireServer(binding.Action, direction, target)
 		else
 			attackRequest:FireServer(binding.Action, direction)
@@ -113,9 +149,16 @@ function CombatInput.start()
 		elseif input.KeyCode == ClientConfig.ReviveKey then
 			reviveRequest:FireServer("Stop")
 		else
-			local binding = bindings[input.KeyCode]
 			local direction = aim()
-			if binding and binding.Mode == "Charge" and direction then
+			if not direction then
+				return
+			end
+			if currentKit() and input.KeyCode == ClientConfig.KitKeys.Charge then
+				chargeRequest:FireServer("Release", direction)
+				return
+			end
+			local binding = bindings[input.KeyCode]
+			if binding and binding.Mode == "Charge" then
 				chargeRequest:FireServer("Release", direction)
 			end
 		end

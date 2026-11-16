@@ -27,6 +27,8 @@ export type DamageInfo = {
 	actionId: string?,
 	guardable: boolean?,
 	guardResult: string?, -- "guard" | "parry" | nil
+	charged: boolean?, -- came from a charged action (co-op finishers)
+	coop: boolean?, -- set when the co-op bonus applied
 }
 
 type DamagedCallback = (target: Combatant, amount: number, info: DamageInfo) -> ()

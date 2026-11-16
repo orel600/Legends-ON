@@ -1,0 +1,104 @@
+--!strict
+-- Which class kit each player has, and what that means for their character: max health, walking
+-- speed, guard, allowed actions and the weapon look. Until class select exists everyone gets
+-- CombatConfig.DefaultKit; Studio can switch with "/dbg kit <name>".
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local StarterPlayer = game:GetService("StarterPlayer")
+
+local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
+local Kits = require(ReplicatedStorage.Shared.Kits)
+local KitVisuals = require(script.Parent.KitVisuals)
+
+type KitDef = CombatConfig.KitDef
+
+local KIT_ATTRIBUTE = "Kit" -- on the character: the kit name ("" = none), read by the client
+
+local KitService = {}
+
+local chosen: { [Player]: string } = {}
+
+function KitService.getKitName(player: Player): string
+	return chosen[player] or CombatConfig.DefaultKit
+end
+
+function KitService.getKit(player: Player): KitDef?
+	return Kits.get(KitService.getKitName(player))
+end
+
+function KitService.getKitForModel(model: Model): KitDef?
+	local player = Players:GetPlayerFromCharacter(model)
+	return if player then KitService.getKit(player) else nil
+end
+
+function KitService.maxHealth(player: Player): number
+	local kit = KitService.getKit(player)
+	return if kit then kit.MaxHealth else CombatConfig.PlayerMaxHealth
+end
+
+-- Normal walking speed for this model (kit multiplier applied). NPCs: their Humanoid's or 0.
+function KitService.walkSpeed(model: Model): number
+	local kit = KitService.getKitForModel(model)
+	return StarterPlayer.CharacterWalkSpeed * (if kit then kit.WalkSpeedMultiplier else 1)
+end
+
+function KitService.guardFor(model: Model): CombatConfig.GuardDef
+	local kit = KitService.getKitForModel(model)
+	return if kit then kit.Guard else CombatConfig.Guard
+end
+
+-- May this player request this action? Kit actions for the kit's owner; the Test* actions only
+-- in Studio (or when the player has no kit).
+function KitService.inLoadout(player: Player, actionId: string): boolean
+	local kit = KitService.getKit(player)
+	if kit and table.find(kit.Loadout, actionId) then
+		return true
+	end
+	if table.find(CombatConfig.StarterLoadout, actionId) then
+		return kit == nil or RunService:IsStudio()
+	end
+	return false
+end
+
+-- Sets up a freshly spawned character for the player's kit.
+function KitService.applyCharacter(player: Player, character: Model, humanoid: Humanoid)
+	local kit = KitService.getKit(player)
+	character:SetAttribute(KIT_ATTRIBUTE, if kit then kit.Name else "")
+	humanoid.WalkSpeed = KitService.walkSpeed(character)
+	if kit then
+		KitVisuals.attach(character, kit.Name)
+	end
+end
+
+-- Changes a player's kit; they respawn with it.
+function KitService.setKit(player: Player, kitName: string): boolean
+	if kitName ~= "" and not Kits.get(kitName) then
+		return false
+	end
+	chosen[player] = kitName
+	task.spawn(function()
+		player:LoadCharacterAsync()
+	end)
+	return true
+end
+
+-- Respawns every player who currently has this kit (after its picks changed in Studio).
+function KitService.respawnAll(kitName: string)
+	for _, player in Players:GetPlayers() do
+		if KitService.getKitName(player) == kitName then
+			task.spawn(function()
+				player:LoadCharacterAsync()
+			end)
+		end
+	end
+end
+
+function KitService.start()
+	Players.PlayerRemoving:Connect(function(player: Player)
+		chosen[player] = nil
+	end)
+end
+
+return KitService
