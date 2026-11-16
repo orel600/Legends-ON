@@ -1,3 +1,7 @@
 # Blender auto-backup files: never commit
 *.blend1
 *.blend2
+# ARI's area. Private references (e.g. NOVA's) stay local, never in git.
+char/tank/reference/
+# single-view review renders are working files; only the combined sheets are tracked
+**/renders/view_*.png
