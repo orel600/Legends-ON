@@ -58,6 +58,8 @@ export type Creature = {
 	pathState: PathState?,
 	swarmAngle: number,
 	flyGoal: Vector3?,
+	wasDiving: boolean, -- flyers: was in the dive windup last frame
+	lowUntil: number, -- flyers: stays low (no movement) until this os.clock() after a dive
 	armorBroken: boolean,
 	dotCarry: number,
 	alive: boolean,
@@ -75,6 +77,11 @@ local creatures: { [Model]: Creature } = {} -- every creature model still in the
 local diedCallbacks: { DiedCallback } = {}
 local folder: Folder? = nil
 local frozen = false
+
+-- A flyer's hover height above the surface, never above Ai.MaxHoverHeight (inside the tank hook range).
+local function hoverHeight(def: CreatureType): number
+	return math.min(def.HoverHeight or 0, Ai.MaxHoverHeight)
+end
 
 local function walkSpeed(scale: number): number
 	return StarterPlayer.CharacterWalkSpeed * scale
@@ -156,7 +163,7 @@ function CreatureService.spawn(
 		return nil
 	end
 	local flyer = def.Role == "Flyer"
-	local position = if flyer then groundPosition + Vector3.yAxis * (def.HoverHeight or 0) else groundPosition
+	local position = if flyer then groundPosition + Vector3.yAxis * hoverHeight(def) else groundPosition
 	local model, root, humanoid = build(typeId, def, position, flyer)
 	model:SetAttribute("Wave", wave)
 	model:SetAttribute("RunId", runId)
@@ -185,6 +192,8 @@ function CreatureService.spawn(
 		flyGoal = nil,
 		armorBroken = false,
 		dotCarry = 0,
+		wasDiving = false,
+		lowUntil = 0,
 		alive = true,
 	}
 	creatures[model] = creature
@@ -527,8 +536,7 @@ local function think(creature: Creature)
 			attack(creature, target, targetRoot)
 		else
 			local ground = MovementService.groundY(targetRoot.Position) or (targetRoot.Position.Y - 3)
-			creature.flyGoal =
-				Vector3.new(targetRoot.Position.X, ground + (def.HoverHeight or 0), targetRoot.Position.Z)
+			creature.flyGoal = Vector3.new(targetRoot.Position.X, ground + hoverHeight(def), targetRoot.Position.Z)
 		end
 	else
 		if distance <= def.AttackRange then
@@ -559,6 +567,14 @@ local function flyStep(dt: number)
 		end
 		local goal = creature.flyGoal
 		local diving = ActionState.get(creature.model) == "Windup"
+		-- The dive just ended: stay low where it landed for PostDiveLowSeconds (melee can reach it).
+		if creature.wasDiving and not diving then
+			creature.lowUntil = os.clock() + (creature.def.PostDiveLowSeconds or 0)
+		end
+		creature.wasDiving = diving
+		if not diving and os.clock() < creature.lowUntil then
+			continue
+		end
 		local target = creature.target
 		if diving and target then
 			local targetRoot = getRoot(target)

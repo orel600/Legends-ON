@@ -134,10 +134,11 @@ local TankKitConfig = {
 		Mount = {
 			Attach = "UpperTorso", -- falls back to "Torso" on R6 characters
 			-- Rods crossed in an X on the back, balls up behind the shoulders, rings low.
-			RodRight = { Offset = Vector3.new(0, 0.2, 0.85), RollDegrees = 50 },
-			RodLeft = { Offset = Vector3.new(0, 0.2, 1.05), RollDegrees = 130 }, -- a bit further back: no clipping at the cross
+			-- Balls 0.2 further back and 5 deg further out than before, clear of the head (QUINN 17.11).
+			RodRight = { Offset = Vector3.new(0, 0.2, 1.05), RollDegrees = 45 },
+			RodLeft = { Offset = Vector3.new(0, 0.2, 1.25), RollDegrees = 135 }, -- a bit further back: no clipping at the cross
 			-- Chain across the lower back, between the two grip rings.
-			Chain = { Offset = Vector3.new(0, -1.85, 0.95), RollDegrees = 0, Length = 3.6 },
+			Chain = { Offset = Vector3.new(0, -1.75, 1.15), RollDegrees = 0, Length = 3.8 },
 		},
 	},
 }
