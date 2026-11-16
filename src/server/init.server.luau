@@ -21,6 +21,7 @@ local KitService = require(Services.KitService)
 local ArenaService = require(Services.ArenaService)
 local CreatureService = require(Services.CreatureService)
 local WaveDirector = require(Services.WaveDirector)
+local KitSelectService = require(Services.KitSelectService)
 local NpcService = require(Services.NpcService)
 local CombatDebug = require(Services.CombatDebug)
 
@@ -66,6 +67,7 @@ NpcService.start()
 ArenaService.start()
 CreatureService.start()
 WaveDirector.start()
+KitSelectService.start()
 CombatDebug.start()
 
 -- PlayerData and CharacterService hook into PlayerService, so they start first.

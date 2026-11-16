@@ -1,0 +1,201 @@
+--!strict
+-- Placeholder class select screen (docs/concept/character-select-v1.md §6). Sends a "choose class"
+-- intent only; the server decides and answers { ok, reason }. Big buttons (works on phones), no
+-- hover info. The last class is pre-marked (when remembering is on); the party's classes are shown,
+-- with a soft warning on duplicates (never blocking). English text.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local CharacterSelectConfig = require(ReplicatedStorage.Shared.Config.CharacterSelectConfig)
+local Net = require(ReplicatedStorage.Shared.Net)
+
+local localPlayer = Players.LocalPlayer
+
+local CharacterSelect = {}
+
+local BUTTON_SIZE = Vector2.new(150, 110)
+local SELECTED = Color3.fromRGB(70, 110, 70)
+local NORMAL = Color3.fromRGB(35, 35, 42)
+local DISABLED = Color3.fromRGB(25, 25, 28)
+
+local function text(parent: Instance, value: string, size: UDim2, position: UDim2, textSize: number): TextLabel
+	local label = Instance.new("TextLabel")
+	label.BackgroundTransparency = 1
+	label.Size = size
+	label.Position = position
+	label.Font = Enum.Font.GothamBold
+	label.TextSize = textSize
+	label.TextWrapped = true
+	label.TextColor3 = Color3.new(1, 1, 1)
+	label.Text = value
+	label.Parent = parent
+	return label
+end
+
+-- May the panel be opened now? (start area, or the room-transition pause when Q3 = BetweenRooms)
+local function canOpen(): boolean
+	local state = ReplicatedStorage:GetAttribute("Stage_State")
+	if state == nil or state == "Idle" then
+		return true
+	end
+	return CharacterSelectConfig.Choices.WhereSwitch == "BetweenRooms" and state == "Pause"
+end
+
+function CharacterSelect.start()
+	local selectRemote = Net.getFunction("KitSelect")
+
+	local screenGui = Instance.new("ScreenGui")
+	screenGui.Name = "CharacterSelect"
+	screenGui.ResetOnSpawn = false
+
+	local openButton = Instance.new("TextButton")
+	openButton.Name = "OpenClass"
+	openButton.AnchorPoint = Vector2.new(0, 0)
+	openButton.Position = UDim2.fromOffset(12, 60)
+	openButton.Size = UDim2.fromOffset(120, 44)
+	openButton.BackgroundColor3 = NORMAL
+	openButton.TextColor3 = Color3.new(1, 1, 1)
+	openButton.Font = Enum.Font.GothamBold
+	openButton.TextSize = 18
+	openButton.Text = "Class"
+	openButton.Parent = screenGui
+
+	local panel = Instance.new("Frame")
+	panel.Name = "Panel"
+	panel.AnchorPoint = Vector2.new(0.5, 0.5)
+	panel.Position = UDim2.fromScale(0.5, 0.5)
+	panel.Size = UDim2.fromOffset(5 * (BUTTON_SIZE.X + 10) + 20, BUTTON_SIZE.Y + 170)
+	panel.BackgroundColor3 = Color3.fromRGB(15, 15, 20)
+	panel.BackgroundTransparency = 0.15
+	panel.Visible = false
+	panel.Parent = screenGui
+	local scale = Instance.new("UIScale") -- shrink to fit small (phone) screens
+	scale.Parent = panel
+
+	text(panel, "Choose your class", UDim2.new(1, 0, 0, 36), UDim2.fromOffset(0, 8), 26)
+	local party = text(panel, "", UDim2.new(1, -20, 0, 24), UDim2.fromOffset(10, BUTTON_SIZE.Y + 60), 16)
+	local message = text(panel, "", UDim2.new(1, -20, 0, 24), UDim2.fromOffset(10, BUTTON_SIZE.Y + 86), 18)
+	message.TextColor3 = Color3.fromRGB(255, 200, 120)
+
+	local close = Instance.new("TextButton")
+	close.AnchorPoint = Vector2.new(0.5, 1)
+	close.Position = UDim2.new(0.5, 0, 1, -10)
+	close.Size = UDim2.fromOffset(160, 40)
+	close.BackgroundColor3 = NORMAL
+	close.TextColor3 = Color3.new(1, 1, 1)
+	close.Font = Enum.Font.GothamBold
+	close.TextSize = 18
+	close.Text = "Done"
+	close.Parent = panel
+
+	local buttons: { [string]: TextButton } = {}
+	local busy = false
+	for index, info in CharacterSelectConfig.Classes do
+		local button = Instance.new("TextButton")
+		button.Name = info.Id
+		button.Position = UDim2.fromOffset(10 + (index - 1) * (BUTTON_SIZE.X + 10), 52)
+		button.Size = UDim2.fromOffset(BUTTON_SIZE.X, BUTTON_SIZE.Y)
+		button.BackgroundColor3 = if info.Available then NORMAL else DISABLED
+		button.AutoButtonColor = info.Available
+		button.Text = ""
+		button.Parent = panel
+		text(button, info.Name, UDim2.new(1, -8, 0, 30), UDim2.fromOffset(4, 8), 20)
+		local blurb = text(
+			button,
+			if info.Available then info.Blurb else "Coming soon",
+			UDim2.new(1, -8, 0, 56),
+			UDim2.fromOffset(4, 44),
+			15
+		)
+		blurb.Font = Enum.Font.Gotham
+		buttons[info.Id] = button
+		button.Activated:Connect(function()
+			if busy or not info.Available then
+				if not info.Available then
+					message.Text = `{info.Name} is coming soon`
+				end
+				return
+			end
+			busy = true
+			message.Text = "..."
+			local ok, answer = pcall(function(): any
+				return selectRemote:InvokeServer(info.Id)
+			end)
+			busy = false
+			if ok and type(answer) == "table" and answer.ok then
+				message.Text = `You are now: {info.Name}`
+			elseif ok and type(answer) == "table" and type(answer.reason) == "string" then
+				message.Text = answer.reason
+			else
+				message.Text = "Try again"
+			end
+		end)
+	end
+
+	openButton.Activated:Connect(function()
+		panel.Visible = not panel.Visible
+		message.Text = ""
+	end)
+	close.Activated:Connect(function()
+		panel.Visible = false
+	end)
+
+	screenGui.Parent = localPlayer:WaitForChild("PlayerGui")
+
+	-- Open once on arrival, in the start area.
+	if canOpen() then
+		panel.Visible = true
+	end
+
+	RunService.RenderStepped:Connect(function()
+		local allowed = canOpen()
+		openButton.Visible = allowed
+		if not allowed then
+			panel.Visible = false
+		end
+		if not panel.Visible then
+			return
+		end
+		local camera = workspace.CurrentCamera
+		if camera then
+			scale.Scale = math.min(1, (camera.ViewportSize.X - 20) / panel.Size.X.Offset)
+		end
+		-- Highlight: the current class, else the remembered one.
+		local current = localPlayer:GetAttribute("Class")
+		local last = localPlayer:GetAttribute("LastClass")
+		local marked = if type(current) == "string" and current ~= "" then current else last
+		for id, button in buttons do
+			local info = nil
+			for _, entry in CharacterSelectConfig.Classes do
+				if entry.Id == id then
+					info = entry
+				end
+			end
+			if info and info.Available then
+				button.BackgroundColor3 = if id == marked then SELECTED else NORMAL
+			end
+		end
+		-- Party: who plays what; soft warning on duplicates (never blocks).
+		local names = {}
+		local seen: { [string]: boolean } = {}
+		local duplicate = false
+		for _, player in Players:GetPlayers() do
+			local class = player:GetAttribute("Class")
+			if type(class) == "string" and class ~= "" then
+				table.insert(names, `{player.DisplayName}: {class}`)
+				if seen[class] then
+					duplicate = true
+				end
+				seen[class] = true
+			end
+		end
+		local warning = if duplicate and CharacterSelectConfig.Choices.Duplicates == "AllowedWithWarning"
+			then "   (same class twice: your party may lack an answer to some creatures)"
+			else ""
+		party.Text = `Party - {table.concat(names, ", ")}{warning}`
+	end)
+end
+
+return CharacterSelect

@@ -1,21 +1,37 @@
 --!strict
 -- The shape of saved player data and how old saves are upgraded.
--- Placeholder only: real fields arrive after Orel's design round.
+-- v2 (character select): LastClass ("" = none yet) and UnlockedClasses (all five in v1).
 -- When the shape changes: bump VERSION, add migrations[old] that turns version old into old + 1.
 
 export type Data = { [string]: any }
 
 local PlayerDataSchema = {}
 
-PlayerDataSchema.VERSION = 1
+PlayerDataSchema.VERSION = 2
+
+local ALL_CLASSES = { "Tank", "Warrior", "Archer", "Mage", "Assassin" }
 
 -- Fresh data for a brand-new player.
 function PlayerDataSchema.template(): Data
-	return {}
+	return {
+		LastClass = "",
+		UnlockedClasses = table.clone(ALL_CLASSES),
+	}
 end
 
 -- migrations[n] upgrades data from version n to version n + 1.
-local migrations: { [number]: (Data) -> Data } = {}
+local migrations: { [number]: (Data) -> Data } = {
+	-- 1 -> 2: character select fields.
+	[1] = function(data: Data): Data
+		if type(data.LastClass) ~= "string" then
+			data.LastClass = ""
+		end
+		if type(data.UnlockedClasses) ~= "table" then
+			data.UnlockedClasses = table.clone(ALL_CLASSES)
+		end
+		return data
+	end,
+}
 
 -- Brings saved data up to VERSION and fills any top-level fields the save is missing.
 -- Returns nil and a reason if the data cannot be upgraded.

@@ -34,6 +34,8 @@ local NetworkConfig = {
 		StageEvent = { Kind = "Event", MaxRequests = 0, WindowSeconds = 1 } :: RemoteSpec,
 		-- Client -> server: "I'm ready" during the pause between waves (no arguments).
 		ReadyRequest = { Kind = "Event", MaxRequests = 2, WindowSeconds = 1 } :: RemoteSpec,
+		-- Client -> server: "I want this class" (class id). Answers { ok, reason }.
+		KitSelect = { Kind = "Function", MaxRequests = 2, WindowSeconds = 1 } :: RemoteSpec,
 	} :: { [string]: RemoteSpec },
 }
 

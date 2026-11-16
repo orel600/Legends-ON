@@ -86,7 +86,13 @@ function StageHud.start()
 		elseif state == "Won" then
 			status.Text = "Stage 1 cleared!"
 		else
-			status.Text = ""
+			local countdownEndsAt = attr("Stage_CountdownEndsAt") or 0
+			if countdownEndsAt > 0 then
+				local left = math.max(0, math.ceil(countdownEndsAt - workspace:GetServerTimeNow()))
+				status.Text = `Stage 1 starts in {left}s  ({attr("Stage_PadCount") or 0} on the pad)`
+			else
+				status.Text = ""
+			end
 		end
 		if os.clock() > bannerUntil then
 			banner.Text = ""
