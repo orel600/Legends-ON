@@ -57,8 +57,9 @@
 לפי הכלל ב-`warrior-kit-v1.md` סעיף 1.5: מהלך יוצר **מצב**, וכל מי שיכול משתמש בו.
 
 - **המתנקש סוגר** את הקומבו של הקשת: זינוק אל אויב **מסומן** נוחת מאחוריו, ואז הדקירה מאחור פוגעת בנזק מלא.
-- **המתנקש פותח:** הדקירה מאחור משאירה **נקודת תורפה** ל-4 שניות. אויב עם נקודת תורפה מקבל נזק כפול 1.25 ולא חוסם.
-- **מי סוגר את זה:** כל מכה טעונה של כל חבר, ולא רק הטנק. זה בדיוק הכלל הכללי.
+- **המתנקש פותח:** הדקירה מאחור משאירה **נקודת תורפה** על האויב, לחלון של 4 שניות.
+- **מה נקודת תורפה עושה, בהגדרה אחת:** זה **מצב שנצרך**, כמו "קפוא" ו"מורם". כל עוד הוא קיים, האויב **לא חוסם**. מכה טעונה של **שחקן אחר** צורכת אותו ופוגעת ב**נזק כפול 1.5**. אחרי שנצרך, הוא נגמר.
+- **אין "בונוס רקע":** נקודת תורפה לא נותנת תוספת נזק לכל מכה אחרת בזמן שהיא פעילה. או שמישהו צורך אותה, או שהיא נגמרת. ככה היא מתנהגת בדיוק כמו שאר המצבים ב-`party-coop-v1.md` סעיף 2.
 
 ---
 
@@ -70,9 +71,10 @@
 | מהירות הליכה | 1.15 |
 | קומבו א (4 דקירות) | 6 נזק למכה, 0.25 שניות בין מכות. Box ברוחב 3, גובה 4, טווח 5 |
 | קומבו ב (הרביעית נאחזת) | 5 / 5 / 5 / 6 נזק, והרביעית מעבירה אותו מאחור |
-| מכה טעונה | **60 נזק מאחור, 15 מקדימה.** טעינה 0.6 שניות, טווח 5, התאוששות 0.5 שניות |
+| מכה טעונה | **60 נזק מאחור, 15 מקדימה.** טעינה 0.6 שניות, טווח 5, התאוששות 0.5 שניות, **והמתנה של 4 שניות** |
+| למה יש המתנה לדקירה | בלי המתנה, הדקירה חוזרת כל 1.3 שניות, וזה בערך 46 נזק לשנייה מאחור, יותר מכל דמות אחרת בלי שום הכנה. עם 4 שניות, הדקירה היא **רגע** ולא קצב, וזה מה שהיא אמורה להיות |
 | מה נחשב "מאחור" | קשת של 100° מאחורי האויב, נמדדת ברגע הפגיעה |
-| נקודת תורפה | 4 שניות, נזק כפול 1.25, ובלי חסימה |
+| נקודת תורפה | חלון של 4 שניות. בלי חסימה, ומכה טעונה של שחקן אחר צורכת אותו בנזק כפול 1.5 |
 | מיוחד (עשן) | רדיוס 10 יחידות, 2 שניות, המתנה 12 שניות |
 | בריחה | 10 יחידות, המתנה 3 שניות |
 | בריחה ב (נאחזת) | אותו מרחק, ועלייה של עד 8 יחידות לגובה אם יש קצה |
@@ -89,7 +91,7 @@
 | W8 מחזק | **חזק:** הוא מגיע לליבה שבאמצע הצביר, מה שאף אחד אחר לא עושה בקלות |
 | W3 מסתער | **בינוני:** הוא מתחמק בקלות, אבל מכה אחת פוגעת בו קשה |
 | W1 להק | **חלש:** 70 חיים מוקפים זה מוות. הוא צריך לנקות מהצדדים |
-| W7 תופס | **החולשה הכי גדולה במשחק.** נזק כפול כשתופסים אותו, והוא לא שורד שלוש שניות של החזקה. הוא חייב חבר |
+| W7 תופס | **החולשה הכי גדולה במשחק.** תפיסה מלאה של 3 שניות עולה לו 48 חיים (8 לשנייה, כפול 2), ולכן הוא **שורד תפיסה אחת עם 22 חיים** ולא יותר מזה: לא תפיסה שנייה, ולא תפיסה אחרי שספג משהו אחר. בלי חבר שישחרר, הוא מת בתפיסה הבאה |
 | W4 מעופף | **חלש,** וב-ב' של סעיף 1.4 הוא לפחות מגיע לבמה |
 
 ---
@@ -111,11 +113,14 @@
 - 1.1B's reposition and 1.4B's ledge latch are both server-applied movement with a landing raycast, a distance cap and the usual sanity check — the same rule as the warrior's lunge. The latch additionally needs a valid ledge found by the server; with no ledge it is an ordinary dash and never a free vertical teleport.
 - The latch must not cross a room boundary, and it obeys the room's recover Y like any other movement.
 - Smoke changes **creature target selection** on the server: in variant A the assassin is removed from valid targets for the duration; in variant B every creature inside the cloud drops its current target and re-picks from outside the cloud. It never makes a player invisible to other players, and it never blocks damage already in flight.
-- `WeakPoint` is a timed server state on the target, consumed by any player's charged attack; it must not stack with itself.
+- **`WeakPoint` has exactly one definition:** a consumable server state with a 4 s window. While it is live the target cannot guard. **Another player's** charged attack consumes it for ×1.5 damage and the state ends. It grants no passive bonus to any other hit, it is never consumed by the assassin who applied it, it does not stack with itself, and — per the rule in `mage-kit-v1.md` — area and lingering damage can never consume it.
+- **The charged backstab has a 4 s cooldown** of its own, separate from the 0.6 s charge. Without it the backstab repeats about every 1.3 s, roughly 46 damage per second from behind with no setup at all, which is more than any other role manages with a full co-op chain.
 - The double damage taken from a grab (W7) is a property of this role's data, not a special case inside the grabber's code.
 
 **For QUINN's checklist:**
-- Backstab angle under latency: a target turning at the moment of the hit should deny it, and a target with its back turned should never be denied.
+- Backstab angle under latency, using the Studio-only `/dbg lag <ms>`: a target turning at the moment of the hit should deny it, and a target with its back turned should never be denied. 150 ms is the case that matters.
+- Backstab damage per second from behind with the 4 s cooldown in place, compared against the warrior and the tank.
+- `WeakPoint`: the assassin cannot consume their own, a wall tick cannot consume it, and a second backstab refreshes rather than stacks.
 - Armour break from the front: 15 damage, and the armour still breaks.
 - Ledge latch at a bridge, at a stepped platform and at a room boundary: the first two work, the third does not.
 - Solo assassin against W1 and against W7 — the two intended weaknesses. Measure, do not assume.
