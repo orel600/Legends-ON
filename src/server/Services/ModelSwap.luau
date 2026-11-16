@@ -53,8 +53,8 @@ end
 
 -- Scales `clone` uniformly so its bounding box FITS inside `fit` (the smallest of the three ratios;
 -- use math.huge on an axis to ignore it), faces like `facing`, and puts the bottom of its box at
--- `bottom` (or its centre at bottom + fit.Y / 2 when `centred`).
-local function place(clone: Model, facing: CFrame, bottom: Vector3, fit: Vector3, centred: boolean)
+-- `point` (or its CENTRE at `point` when `centred`).
+local function place(clone: Model, facing: CFrame, point: Vector3, fit: Vector3, centred: boolean)
 	clone:PivotTo(facing.Rotation + clone:GetPivot().Position)
 	local _, size = clone:GetBoundingBox()
 	if size.X > 0.01 and size.Y > 0.01 and size.Z > 0.01 then
@@ -63,7 +63,7 @@ local function place(clone: Model, facing: CFrame, bottom: Vector3, fit: Vector3
 	end
 	clone:PivotTo(facing.Rotation + clone:GetPivot().Position)
 	local box, scaled = clone:GetBoundingBox()
-	local target = if centred then bottom + Vector3.new(0, fit.Y / 2, 0) else bottom + Vector3.new(0, scaled.Y / 2, 0)
+	local target = if centred then point else point + Vector3.new(0, scaled.Y / 2, 0)
 	clone:PivotTo(clone:GetPivot() + (target - box.Position))
 end
 
@@ -89,9 +89,10 @@ function ModelSwap.applyCreature(model: Model, typeId: string, role: string, roo
 	makeVisual(clone)
 	local centred = table.find(ModelSwapConfig.CentredRoles, role) ~= nil
 	local bottom = (root.CFrame * CFrame.new(0, -root.Size.Y / 2, 0)).Position
-	local base = if centred then root.Position - Vector3.new(0, root.Size.Y / 2, 0) else bottom
 	-- ARI's models are made to fit INSIDE the body box (e.g. the W9 toad), so: uniform fit, feet down.
-	place(clone, root.CFrame, base, root.Size, centred)
+	-- Flyers fit by X/Z only (their box height is just a hitbox thickness, e.g. the W4 siren), centred.
+	local fit = if role == "Flyer" then Vector3.new(root.Size.X, math.huge, root.Size.Z) else root.Size
+	place(clone, root.CFrame, if centred then root.Position else bottom, fit, centred)
 	weldTo(clone, root)
 	clone.Parent = model
 	local placeholder: { BasePart } = { root }
