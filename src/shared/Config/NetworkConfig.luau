@@ -30,6 +30,10 @@ local NetworkConfig = {
 		ReviveRequest = { Kind = "Event", MaxRequests = 4, WindowSeconds = 1 } :: RemoteSpec,
 		-- Server -> clients only (no server handler): attack starts and hits, for feedback.
 		CombatEvent = { Kind = "Event", MaxRequests = 0, WindowSeconds = 1 } :: RemoteSpec,
+		-- Server -> clients only: wave started/cleared, room unlocked, run lost/won.
+		StageEvent = { Kind = "Event", MaxRequests = 0, WindowSeconds = 1 } :: RemoteSpec,
+		-- Client -> server: "I'm ready" during the pause between waves (no arguments).
+		ReadyRequest = { Kind = "Event", MaxRequests = 2, WindowSeconds = 1 } :: RemoteSpec,
 	} :: { [string]: RemoteSpec },
 }
 

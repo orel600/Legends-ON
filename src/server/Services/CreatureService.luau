@@ -1,0 +1,659 @@
+--!strict
+-- Creatures: spawning, a generic AI on the combat core, and the role rules. One decision loop for
+-- all creatures (WaveConfig.Ai.TickSeconds) plus one movement loop for flyers; never one loop each.
+--   Ground roles have a Humanoid and chase with PathfindingService (jumps included) or straight
+--   MoveTo when the target is close, level and visible. Root parts are server-owned.
+--   Flyers are anchored and flown by the server at HoverHeight, diving to attack.
+--   Attacks go through AttackService.tryStartAction (same server pipeline as players).
+--   Role rules: Spitter keeps distance + lock-on shot; Charger telegraphs then charges; SwarmBiter
+--   spreads around the target; Splitter splits on death; Armored blocks most damage until a charged
+--   hit breaks it; Buffer shields creatures near it; Elite blocks from the front unless lifted;
+--   Grabber holds a player and hurts them per second.
+
+local CollectionService = game:GetService("CollectionService")
+local PathfindingService = game:GetService("PathfindingService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local StarterPlayer = game:GetService("StarterPlayer")
+
+local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
+local Creatures = require(ReplicatedStorage.Shared.Creatures)
+local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
+local ActionState = require(script.Parent.ActionState)
+local AttackService = require(script.Parent.AttackService)
+local CombatLog = require(script.Parent.CombatLog)
+local GrabService = require(script.Parent.GrabService)
+local HealthService = require(script.Parent.HealthService)
+local HitQuery = require(script.Parent.HitQuery)
+local MovementService = require(script.Parent.MovementService)
+
+type CreatureType = WaveConfig.CreatureType
+type Combatant = HealthService.Combatant
+
+type PathState = {
+	path: Path,
+	waypoints: { PathWaypoint },
+	index: number,
+	goal: Vector3,
+	computedAt: number,
+	computing: boolean,
+}
+
+export type Creature = {
+	model: Model,
+	typeId: string,
+	def: CreatureType,
+	root: BasePart,
+	humanoid: Humanoid?,
+	attackId: string,
+	wave: number,
+	runId: number,
+	spawnPosition: Vector3,
+	target: Model?,
+	pathState: PathState?,
+	swarmAngle: number,
+	flyGoal: Vector3?,
+	armorBroken: boolean,
+	dotCarry: number,
+	alive: boolean,
+}
+
+type DiedCallback = (creature: Creature) -> ()
+
+local Ai = WaveConfig.Ai
+local Limits = WaveConfig.Limits
+
+local CreatureService = {}
+
+local creatures: { [Model]: Creature } = {} -- every creature model still in the world (alive or corpse)
+local diedCallbacks: { DiedCallback } = {}
+local folder: Folder? = nil
+local frozen = false
+
+local function walkSpeed(scale: number): number
+	return StarterPlayer.CharacterWalkSpeed * scale
+end
+
+local function getRoot(model: Model): BasePart?
+	local root = model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart
+	return if root and root:IsA("BasePart") then root else nil
+end
+
+local function newPart(name: string, size: Vector3, color: Color3, parent: Instance): Part
+	local part = Instance.new("Part")
+	part.Name = name
+	part.Size = size
+	part.Color = color
+	part.TopSurface = Enum.SurfaceType.Smooth
+	part.BottomSurface = Enum.SurfaceType.Smooth
+	part.Parent = parent
+	return part
+end
+
+-- Greybox body: the root IS the body box; a head ball is welded on top-front.
+local function build(typeId: string, def: CreatureType, position: Vector3, flyer: boolean): (Model, BasePart, Humanoid?)
+	local model = Instance.new("Model")
+	model.Name = typeId
+	local root = newPart("HumanoidRootPart", def.BodySize, def.Color, model)
+	root.CFrame = CFrame.new(position + Vector3.new(0, def.BodySize.Y / 2, 0))
+	root.Anchored = flyer
+	local head = newPart("Head", Vector3.one * def.HeadSize, def.Color:Lerp(Color3.new(0, 0, 0), 0.3), model)
+	head.Shape = Enum.PartType.Ball
+	head.CanCollide = false
+	head.Massless = true
+	head.CFrame = root.CFrame * CFrame.new(0, def.BodySize.Y / 2, -def.BodySize.Z / 2 + def.HeadSize / 2)
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = root
+	weld.Part1 = head
+	weld.Parent = head
+	model.PrimaryPart = root
+
+	local humanoid: Humanoid? = nil
+	if not flyer then
+		local h = Instance.new("Humanoid")
+		h.RigType = Enum.HumanoidRigType.R15 -- R15: HipHeight works with a single root part
+		h.HipHeight = 0.2
+		h.WalkSpeed = walkSpeed(def.MoveSpeedScale)
+		h.UseJumpPower = false
+		h.JumpHeight = Ai.JumpHeight
+		h.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+		h.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+		h.BreakJointsOnDeath = false
+		h.RequiresNeck = false
+		h.Parent = model
+		humanoid = h
+	end
+
+	model:SetAttribute("Creature", typeId)
+	if not def.CanBeGrabbed then
+		model:SetAttribute(CombatConfig.CannotBeGrabbedAttribute, true)
+	end
+	if not def.CanBeStaggered then
+		model:SetAttribute(CombatConfig.CannotBeKnockedDownAttribute, true)
+	end
+	return model, root, humanoid
+end
+
+-- Spawns one creature standing on `groundPosition` (flyers at their hover height above it).
+function CreatureService.spawn(
+	typeId: string,
+	groundPosition: Vector3,
+	wave: number,
+	runId: number,
+	healthScale: number
+): Model?
+	local def = WaveConfig.CreatureTypes[typeId]
+	local parent = folder
+	if not def or not parent then
+		warn(`CreatureService: unknown creature type "{typeId}"`)
+		return nil
+	end
+	local flyer = def.Role == "Flyer"
+	local position = if flyer then groundPosition + Vector3.yAxis * (def.HoverHeight or 0) else groundPosition
+	local model, root, humanoid = build(typeId, def, position, flyer)
+	model:SetAttribute("Wave", wave)
+	model:SetAttribute("RunId", runId)
+	model.Parent = parent
+	if not root.Anchored then
+		root:SetNetworkOwner(nil) -- server owns creature physics
+	end
+
+	local creature: Creature = {
+		model = model,
+		typeId = typeId,
+		def = def,
+		root = root,
+		humanoid = humanoid,
+		attackId = Creatures.attackId(typeId),
+		wave = wave,
+		runId = runId,
+		spawnPosition = position,
+		target = nil,
+		pathState = nil,
+		swarmAngle = math.random() * math.pi * 2,
+		flyGoal = nil,
+		armorBroken = false,
+		dotCarry = 0,
+		alive = true,
+	}
+	creatures[model] = creature
+	HealthService.register(model, math.max(1, math.round(def.MaxHealth * healthScale)), nil)
+	if humanoid then
+		humanoid.Died:Connect(function()
+			HealthService.kill(model, nil)
+		end)
+	end
+	return model
+end
+
+-- Living creatures, optionally only those of one run / wave.
+function CreatureService.aliveCount(runId: number?, wave: number?): number
+	local count = 0
+	for _, creature in creatures do
+		if creature.alive and (runId == nil or creature.runId == runId) and (wave == nil or creature.wave == wave) then
+			count += 1
+		end
+	end
+	return count
+end
+
+-- Removes every creature (alive or corpse) right away.
+function CreatureService.clearAll()
+	for model in creatures do
+		creatures[model] = nil
+		model:Destroy()
+	end
+end
+
+-- Removes the living creatures of one wave (wave timeout safety net).
+function CreatureService.clearWave(runId: number, wave: number)
+	for model, creature in creatures do
+		if creature.runId == runId and creature.wave == wave then
+			creatures[model] = nil
+			model:Destroy()
+		end
+	end
+end
+
+function CreatureService.setFrozen(on: boolean)
+	frozen = on
+	if on then
+		for _, creature in creatures do
+			if creature.humanoid then
+				creature.humanoid:MoveTo(creature.root.Position)
+			end
+		end
+	end
+end
+
+function CreatureService.isFrozen(): boolean
+	return frozen
+end
+
+function CreatureService.onCreatureDied(callback: DiedCallback)
+	table.insert(diedCallbacks, callback)
+end
+
+-- ── targeting and movement ─────────────────────────────────────────────
+
+local function validTarget(model: Model?): boolean
+	if not model or model.Parent == nil then
+		return false
+	end
+	local combatant = HealthService.get(model)
+	return combatant ~= nil and combatant.alive and not combatant.downed and combatant.player ~= nil
+end
+
+-- Nearest living, standing player within AggroRange (keeps the current target unless another is much closer).
+local function selectTarget(creature: Creature): Model?
+	local position = creature.root.Position
+	local best: Model? = nil
+	local bestDistance = creature.def.AggroRange
+	for _, player in Players:GetPlayers() do
+		local character = player.Character
+		local root = if character then getRoot(character) else nil
+		if character and root and validTarget(character) then
+			local distance = (root.Position - position).Magnitude
+			if distance < bestDistance then
+				best, bestDistance = character, distance
+			end
+		end
+	end
+	local current = creature.target
+	if current and validTarget(current) then
+		local currentRoot = getRoot(current)
+		if currentRoot and (currentRoot.Position - position).Magnitude <= bestDistance * 1.5 then
+			return current
+		end
+	end
+	return best
+end
+
+local function worldParams(): RaycastParams
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = CollectionService:GetTagged(CombatConfig.Tag)
+	return params
+end
+
+local function stopMoving(creature: Creature)
+	local humanoid = creature.humanoid
+	if humanoid then
+		humanoid:MoveTo(creature.root.Position)
+	end
+	creature.pathState = nil
+end
+
+local function face(creature: Creature, position: Vector3)
+	local root = creature.root
+	local flat = Vector3.new(position.X - root.Position.X, 0, position.Z - root.Position.Z)
+	if flat.Magnitude > 0.01 then
+		creature.model:PivotTo(CFrame.lookAt(root.Position, root.Position + flat))
+	end
+end
+
+local function computePath(creature: Creature, goal: Vector3)
+	local state = creature.pathState
+	if not state then
+		local size = creature.def.BodySize
+		state = {
+			path = PathfindingService:CreatePath({
+				AgentRadius = math.max(size.X, size.Z) / 2,
+				AgentHeight = size.Y + creature.def.HeadSize,
+				AgentCanJump = true,
+			}),
+			waypoints = {},
+			index = 1,
+			goal = goal,
+			computedAt = 0,
+			computing = false,
+		}
+		creature.pathState = state
+	end
+	local s = state :: PathState
+	if s.computing then
+		return
+	end
+	s.computing = true
+	s.goal = goal
+	local from = creature.root.Position
+	task.spawn(function()
+		local ok = pcall(function()
+			s.path:ComputeAsync(from, goal)
+		end)
+		if ok and s.path.Status == Enum.PathStatus.Success then
+			s.waypoints = s.path:GetWaypoints()
+			s.index = math.min(2, #s.waypoints)
+		else
+			s.waypoints = {}
+		end
+		s.computedAt = os.clock()
+		s.computing = false
+	end)
+end
+
+-- Ground creatures walk/jump toward `goal`; flyers just get a new fly goal.
+local function moveToward(creature: Creature, goal: Vector3)
+	local humanoid = creature.humanoid
+	if not humanoid then
+		creature.flyGoal = goal
+		return
+	end
+	local root = creature.root
+	local offset = goal - root.Position
+	local flatDistance = Vector3.new(offset.X, 0, offset.Z).Magnitude
+	if flatDistance <= Ai.DirectChaseRange and math.abs(offset.Y) < 3 then
+		if workspace:Raycast(root.Position, offset, worldParams()) == nil then
+			creature.pathState = nil
+			humanoid:MoveTo(goal)
+			return
+		end
+	end
+	local state = creature.pathState
+	if
+		not state
+		or (not state.computing and os.clock() - state.computedAt > Ai.PathRecomputeSeconds)
+		or (state.goal - goal).Magnitude > 8
+	then
+		computePath(creature, goal)
+		state = creature.pathState
+	end
+	if state and #state.waypoints > 0 then
+		local waypoint = state.waypoints[state.index]
+		if waypoint then
+			local toWaypoint = waypoint.Position - root.Position
+			if Vector3.new(toWaypoint.X, 0, toWaypoint.Z).Magnitude < Ai.WaypointReachStuds then
+				state.index += 1
+				waypoint = state.waypoints[state.index]
+			end
+		end
+		if waypoint then
+			if waypoint.Action == Enum.PathWaypointAction.Jump then
+				humanoid.Jump = true
+			end
+			humanoid:MoveTo(waypoint.Position)
+			return
+		end
+	end
+	humanoid:MoveTo(goal) -- no path (yet): head straight for it
+end
+
+local function attack(creature: Creature, target: Model, targetRoot: BasePart)
+	face(creature, targetRoot.Position)
+	local aim = (targetRoot.Position - creature.root.Position).Unit
+	local reason = AttackService.tryStartAction(creature.model, creature.attackId, aim, target, 1)
+	if reason and reason ~= "on cooldown" then
+		CombatLog.line(creature.model, target, creature.attackId, 0, `rejected:{reason}`)
+	end
+end
+
+-- ── one decision per creature per tick ─────────────────────────────────
+
+local function think(creature: Creature)
+	local model = creature.model
+	local def = creature.def
+	local root = creature.root
+
+	-- Grabber holding someone: hurt them per second, stay put.
+	if def.Role == "Grabber" then
+		local held = GrabService.heldBy(model)
+		if held then
+			creature.dotCarry += def.Damage * Ai.TickSeconds
+			local whole = math.floor(creature.dotCarry)
+			if whole >= 1 then
+				creature.dotCarry -= whole
+				local applied = HealthService.applyDamage(held, whole, {
+					attacker = model,
+					actionId = creature.attackId,
+					guardable = false,
+				})
+				CombatLog.line(model, held, creature.attackId, applied, "hit hold")
+			end
+			stopMoving(creature)
+			return
+		end
+	end
+
+	if ActionState.get(model) ~= "Idle" then
+		if creature.humanoid then
+			stopMoving(creature)
+		end
+		return
+	end
+
+	local target = selectTarget(creature)
+	creature.target = target
+	local targetRoot = if target then getRoot(target) else nil
+	if not target or not targetRoot then
+		if (root.Position - creature.spawnPosition).Magnitude > 4 then
+			moveToward(creature, creature.spawnPosition)
+		else
+			stopMoving(creature)
+		end
+		return
+	end
+	if (root.Position - creature.spawnPosition).Magnitude > def.LeashRange then
+		creature.target = nil
+		moveToward(creature, creature.spawnPosition)
+		return
+	end
+
+	local toTarget = targetRoot.Position - root.Position
+	local distance = toTarget.Magnitude
+	local ready = ActionState.cooldownReady(model, creature.attackId)
+	local targetCombatant = HealthService.get(target) :: Combatant
+
+	if def.Role == "Spitter" then
+		local preferred = def.PreferredRange or def.AttackRange
+		local visible = HitQuery.hasLineOfSight(root, targetCombatant)
+		if distance > def.AttackRange or not visible then
+			moveToward(creature, targetRoot.Position)
+		elseif distance < preferred * 0.6 then
+			moveToward(creature, root.Position - toTarget.Unit * 8)
+		else
+			stopMoving(creature)
+			if ready then
+				attack(creature, target, targetRoot)
+			else
+				face(creature, targetRoot.Position)
+			end
+		end
+	elseif def.Role == "Charger" then
+		local visible = HitQuery.hasLineOfSight(root, targetCombatant)
+		if ready and visible and distance <= (def.ChargeTriggerRange or def.AttackRange) then
+			stopMoving(creature)
+			attack(creature, target, targetRoot)
+		else
+			moveToward(creature, targetRoot.Position)
+		end
+	elseif def.Role == "Flyer" then
+		local flat = Vector3.new(toTarget.X, 0, toTarget.Z).Magnitude
+		if ready and flat <= Ai.FlyerDiveTriggerRange then
+			attack(creature, target, targetRoot)
+		else
+			local ground = MovementService.groundY(targetRoot.Position) or (targetRoot.Position.Y - 3)
+			creature.flyGoal =
+				Vector3.new(targetRoot.Position.X, ground + (def.HoverHeight or 0), targetRoot.Position.Z)
+		end
+	else
+		if distance <= def.AttackRange then
+			stopMoving(creature)
+			if ready then
+				attack(creature, target, targetRoot)
+			else
+				face(creature, targetRoot.Position)
+			end
+		else
+			local goal = targetRoot.Position
+			if def.Role == "SwarmBiter" and distance > def.AttackRange * 2 then
+				-- Spread out: each biter heads for its own spot around the target.
+				goal += Vector3.new(math.cos(creature.swarmAngle), 0, math.sin(creature.swarmAngle)) * Ai.SwarmRingRadius
+			end
+			moveToward(creature, goal)
+		end
+	end
+end
+
+-- Flyers: one movement loop for all. They glide to their fly goal; while diving (attack windup)
+-- they swoop down to the target at double speed, then climb back.
+local function flyStep(dt: number)
+	for _, creature in creatures do
+		if not creature.alive or creature.humanoid or frozen then
+			continue
+		end
+		local goal = creature.flyGoal
+		local diving = ActionState.get(creature.model) == "Windup"
+		local target = creature.target
+		if diving and target then
+			local targetRoot = getRoot(target)
+			if targetRoot then
+				goal = targetRoot.Position
+			end
+		end
+		if not goal then
+			continue
+		end
+		local position = creature.root.Position
+		local step = goal - position
+		local speed = walkSpeed(creature.def.MoveSpeedScale) * (if diving then 2 else 1)
+		local travel = math.min(step.Magnitude, speed * dt)
+		if travel > 0.01 then
+			local nextPosition = position + step.Unit * travel
+			local flat = Vector3.new(step.X, 0, step.Z)
+			local look = if flat.Magnitude > 0.01 then flat.Unit else creature.root.CFrame.LookVector
+			creature.model:PivotTo(CFrame.lookAt(nextPosition, nextPosition + look))
+		end
+	end
+end
+
+-- ── role damage rules (damage modifiers) ───────────────────────────────
+
+local function isBuffed(target: Model): boolean
+	local position = target:GetPivot().Position
+	for model, creature in creatures do
+		local radius = creature.def.AuraRadius
+		if creature.alive and model ~= target and creature.def.Role == "Buffer" and radius then
+			if (model:GetPivot().Position - position).Magnitude <= radius then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+local function modifyDamage(target: Combatant, amount: number, info: HealthService.DamageInfo): number
+	local creature = creatures[target.model]
+	if not creature or not creature.alive then
+		return amount
+	end
+	local def = creature.def
+	local result = amount
+
+	if def.Role == "Armored" and not creature.armorBroken and def.ArmorPercent then
+		if info.charged and def.ArmorBreaksOnCharged then
+			creature.armorBroken = true
+			target.model:SetAttribute("ArmorBroken", true)
+			CombatLog.line(info.attacker, target.model, info.actionId or "-", amount, "armor broken")
+		else
+			result *= 1 - def.ArmorPercent
+		end
+	end
+
+	if def.GuardPercent and info.attacker and ActionState.get(target.model) ~= "Grabbed" then
+		local arc = def.GuardArcDegrees or 180
+		if not HitQuery.isBehind(target.model, info.attacker:GetPivot().Position, 360 - arc) then
+			result *= 1 - def.GuardPercent
+		end
+	end
+
+	local shield = 0
+	for _, other in creatures do
+		if other.alive and other.def.Role == "Buffer" and other.def.AuraShieldPercent then
+			shield = math.max(shield, other.def.AuraShieldPercent)
+		end
+	end
+	if shield > 0 and isBuffed(target.model) then
+		result *= 1 - shield
+	end
+
+	return math.round(result)
+end
+
+local function onDied(combatant: Combatant)
+	local creature = creatures[combatant.model]
+	if not creature or not creature.alive then
+		return
+	end
+	creature.alive = false
+	creature.pathState = nil
+	for _, callback in diedCallbacks do
+		local ok, err = pcall(function()
+			callback(creature)
+		end)
+		if not ok then
+			warn(`CreatureService: died callback failed: {err}`)
+		end
+	end
+	local split = creature.def.SplitInto
+	if split then
+		local position = creature.root.Position
+		local ground = MovementService.groundY(position) or (position.Y - creature.def.BodySize.Y / 2)
+		for i = 1, split.Count do
+			local angle = (i / split.Count) * math.pi * 2
+			local spot = Vector3.new(position.X + math.cos(angle) * 2, ground, position.Z + math.sin(angle) * 2)
+			CreatureService.spawn(split.Type, spot, creature.wave, creature.runId, 1)
+		end
+	end
+	for _, part in creature.model:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.Transparency = 0.6
+			part.CanQuery = false
+		end
+	end
+	local model = creature.model
+	task.delay(Limits.CorpseDespawnSeconds, function()
+		if creatures[model] == creature then
+			creatures[model] = nil
+			model:Destroy()
+		end
+	end)
+end
+
+function CreatureService.start()
+	local newFolder = Instance.new("Folder")
+	newFolder.Name = "Creatures"
+	newFolder.Parent = workspace
+	folder = newFolder
+
+	HealthService.addDamageModifier(modifyDamage)
+	HealthService.onDied(onDied)
+	HealthService.onRemoved(function(combatant: Combatant)
+		local creature = creatures[combatant.model]
+		if creature then
+			creature.alive = false
+			creatures[combatant.model] = nil
+		end
+	end)
+
+	task.spawn(function()
+		while true do
+			task.wait(Ai.TickSeconds)
+			if not frozen then
+				for _, creature in creatures do
+					if creature.alive then
+						local ok, err = pcall(function()
+							think(creature)
+						end)
+						if not ok then
+							warn(`CreatureService: AI error on {creature.model.Name}: {err}`)
+						end
+					end
+				end
+			end
+		end
+	end)
+	RunService.Heartbeat:Connect(flyStep)
+end
+
+return CreatureService

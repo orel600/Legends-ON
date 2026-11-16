@@ -8,6 +8,8 @@ local CameraOptions = require(script.CameraOptions)
 local CombatInput = require(script.CombatInput)
 local CombatFeedback = require(script.CombatFeedback)
 local HealthBars = require(script.HealthBars)
+local Spectate = require(script.Spectate)
+local StageHud = require(script.StageHud)
 
 -- Camera needs nothing from the server, so it starts first.
 CameraOptions.start()
@@ -26,3 +28,5 @@ end
 HealthBars.start()
 CombatFeedback.start()
 CombatInput.start()
+StageHud.start()
+Spectate.start()

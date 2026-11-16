@@ -139,6 +139,18 @@ function ActionState.cooldownReady(model: Model, actionId: string): boolean
 	return ActionState.now() >= (record.cooldowns[actionId] or 0)
 end
 
+-- Clears every cooldown (e.g. at the start of a wave).
+function ActionState.resetCooldowns(model: Model)
+	local record = records[model]
+	if not record then
+		return
+	end
+	for actionId in record.cooldowns do
+		model:SetAttribute(CombatConfig.CooldownAttributePrefix .. actionId, nil)
+	end
+	table.clear(record.cooldowns)
+end
+
 function ActionState.startCooldown(model: Model, actionId: string, seconds: number)
 	local readyAt = ActionState.now() + seconds
 	getRecord(model).cooldowns[actionId] = readyAt

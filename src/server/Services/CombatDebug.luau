@@ -19,6 +19,10 @@ local HealthService = require(script.Parent.HealthService)
 local KitService = require(script.Parent.KitService)
 local MovementService = require(script.Parent.MovementService)
 local NpcService = require(script.Parent.NpcService)
+local ArenaService = require(script.Parent.ArenaService)
+local CreatureService = require(script.Parent.CreatureService)
+local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
+local WaveDirector = require(script.Parent.WaveDirector)
 
 local Debug = CombatConfig.Debug
 local TANK_OPTIONS: { [string]: { string } } = TankKitConfig.Options :: any
@@ -199,6 +203,45 @@ local function run(player: Player, text: string)
 			GuardService.setFakePing(player, ms / 1000)
 			print(`[Debug] {player.Name}: fake ping {ms} ms (guard rewind = min(ping, cap))`)
 		end
+	elseif command == "stage" then
+		local action = string.lower(args[3] or "")
+		if action == "start" then
+			print(`[Debug] stage start: {WaveDirector.startRun()}`)
+		elseif action == "stop" then
+			WaveDirector.stopRun()
+		else
+			warn("[Debug] usage: /dbg stage start|stop")
+		end
+	elseif command == "wave" then
+		local n = finite(args[3])
+		if n then
+			WaveDirector.skipTo(math.floor(n))
+			print(`[Debug] skipping to wave {math.floor(n)} (needs a running stage)`)
+		end
+	elseif command == "killall" then
+		CreatureService.clearAll()
+		print("[Debug] all creatures removed")
+	elseif command == "freeze" then
+		WaveDirector.setFrozen(not WaveDirector.isFrozen())
+		print(`[Debug] director + creatures frozen: {WaveDirector.isFrozen()}`)
+	elseif command == "spawn" then
+		local typeId = string.upper(args[3] or "")
+		if typeId == "W5HALF" then
+			typeId = "W5Half"
+		end
+		local count = math.clamp(math.floor(finite(args[4]) or 1), 1, 20)
+		if WaveConfig.CreatureTypes[typeId] then
+			print(`[Debug] spawned {WaveDirector.forceSpawn(typeId, count)} x {typeId}`)
+		else
+			warn("[Debug] usage: /dbg spawn <W1..W10|W5Half> [count]")
+		end
+	elseif command == "room" then
+		local n = finite(args[3])
+		if n and n >= 1 and n <= ArenaService.ROOM_COUNT then
+			MovementService.exempt(character, CombatConfig.Movement.ExemptGraceSeconds)
+			character:PivotTo(ArenaService.playerStart(math.floor(n)))
+			print(`[Debug] {player.Name}: teleported to room {math.floor(n)}`)
+		end
 	elseif command == "kit" and string.lower(args[3] or "") == "show" then
 		local choices = Kits.tankChoices()
 		print(
@@ -233,6 +276,7 @@ local function run(player: Player, text: string)
 			"[Debug] commands: dummy | hp <n> | dummyhp <n> | god | tp <x> <y> <z> | stun <s> | revive"
 				.. " | dummyguard | dummyattack <action> | dummyloop <action> <s> | dummystop | ping <ms>|off | kit <name>|none"
 				.. " | kit show | kit <ChainLength|Combo|EarthBreaker|HookMode|Guard> <value>"
+				.. " | stage start|stop | wave <n> | killall | freeze | spawn <W1..W10> [n] | room <n>"
 		)
 	end
 end

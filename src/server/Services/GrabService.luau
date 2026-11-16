@@ -278,6 +278,12 @@ function GrabService.isHolding(model: Model): boolean
 	return byHolder[model] ~= nil
 end
 
+-- What `holder` is holding right now, or nil.
+function GrabService.heldBy(holder: Model): Model?
+	local grab = byHolder[holder]
+	return if grab then grab.target else nil
+end
+
 -- Throws what `holder` holds along the flattened aim: a wall-checked arc, then one landing hit
 -- per target (the thrown one takes TargetDamage, others nearby ImpactDamage). Returns a reason on failure.
 function GrabService.throw(holder: Model, def: ThrowDef, aim: Vector3, actionId: string): string?

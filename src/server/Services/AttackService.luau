@@ -140,7 +140,7 @@ local function resolveHits(
 
 		local landed = info.guardResult == nil and target.alive and not target.downed
 		local knockdown = action.Knockdown
-		if knockdown and landed then
+		if knockdown and landed and target.model:GetAttribute(CombatConfig.CannotBeKnockedDownAttribute) ~= true then
 			ActionState.knockdown(target.model, knockdown)
 			if action.OpensCoop and attacker.player then
 				CoopService.open(target.model, attacker.player, "KnockedDown")
