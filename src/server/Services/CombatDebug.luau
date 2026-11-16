@@ -158,13 +158,23 @@ local function run(player: Player, text: string)
 		else
 			warn("[Debug] usage: /dbg dummyloop <ActionId> <seconds> (needs an NPC)")
 		end
+	elseif command == "ping" then
+		local ms = finite(args[3])
+		if string.lower(args[3] or "") == "off" then
+			GuardService.setFakePing(player, nil)
+			print(`[Debug] {player.Name}: fake ping off`)
+		elseif ms then
+			ms = math.clamp(ms, 0, Debug.MaxFakePingMs)
+			GuardService.setFakePing(player, ms / 1000)
+			print(`[Debug] {player.Name}: fake ping {ms} ms (guard rewind = min(ping, cap))`)
+		end
 	elseif command == "dummystop" then
 		loopGeneration += 1
 		print("[Debug] dummy loops stopped")
 	else
 		warn(
 			"[Debug] commands: dummy | hp <n> | dummyhp <n> | god | tp <x> <y> <z> | stun <s> | revive"
-				.. " | dummyguard | dummyattack <action> | dummyloop <action> <s> | dummystop"
+				.. " | dummyguard | dummyattack <action> | dummyloop <action> <s> | dummystop | ping <ms>|off"
 		)
 	end
 end

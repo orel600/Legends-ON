@@ -54,8 +54,24 @@ function MovementService.perform(model: Model, def: MovementDef, aim: Vector3, t
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = CollectionService:GetTagged(CombatConfig.Tag)
-	local hit = workspace:Raycast(start, direction * def.Distance, params)
-	local distance = if hit then math.max(0, hit.Distance - Settings.WallPadding) else def.Distance
+	-- Sweep a character-sized box along the path; a leap also sweeps one at the top of its arc.
+	local distance = def.Distance
+	local heights: { number } = { 0 }
+	if def.Height > 0 then
+		table.insert(heights, def.Height)
+	end
+	for _, extra in heights do
+		local centre = start + Vector3.yAxis * (Settings.CastOffsetY + extra)
+		local hit = workspace:Blockcast(
+			CFrame.lookAt(centre, centre + direction),
+			Settings.CastSize,
+			direction * def.Distance,
+			params
+		)
+		if hit then
+			distance = math.min(distance, math.max(0, hit.Distance - Settings.WallPadding))
+		end
+	end
 	local finish = start + direction * distance
 
 	local player = Players:GetPlayerFromCharacter(model)
@@ -100,9 +116,9 @@ local function checkPlayer(player: Player)
 		return
 	end
 	local now = os.clock()
-	local flat = Vector3.new(root.Position.X, 0, root.Position.Z)
+	local position = root.Position
 	local previous = samples[character]
-	samples[character] = { position = flat, time = now }
+	samples[character] = { position = position, time = now }
 	if not previous or now < (exemptUntil[character] or 0) or root.Anchored then
 		return
 	end
@@ -110,11 +126,29 @@ local function checkPlayer(player: Player)
 	if dt <= 0 then
 		return
 	end
-	local speed = (flat - previous.position).Magnitude / dt
+	local delta = position - previous.position
+	local detail: string? = nil
+
+	local speed = Vector3.new(delta.X, 0, delta.Z).Magnitude / dt
 	local allowed = humanoid.WalkSpeed * Settings.SpeedTolerance + Settings.AllowanceStudsPerSecond
-	if speed > allowed and now - (lastLog[player] or -math.huge) >= Settings.LogCooldownSeconds then
+	if speed > allowed then
+		detail = string.format("moved %.1f studs/s, allowed %.1f", speed, allowed)
+	end
+
+	-- Rising: compare with the take-off speed of a normal jump. Falling is never flagged.
+	local jumpHeight = if humanoid.UseJumpPower
+		then humanoid.JumpPower ^ 2 / (2 * workspace.Gravity)
+		else humanoid.JumpHeight
+	local jumpSpeed = math.sqrt(2 * workspace.Gravity * math.max(jumpHeight, 0))
+	local rise = delta.Y / dt
+	local allowedRise = jumpSpeed * Settings.VerticalTolerance + Settings.VerticalAllowanceStudsPerSecond
+	if rise > allowedRise then
+		detail = string.format("rose %.1f studs/s, allowed %.1f", rise, allowedRise)
+	end
+
+	if detail and now - (lastLog[player] or -math.huge) >= Settings.LogCooldownSeconds then
 		lastLog[player] = now
-		CombatLog.suspicious(character, string.format("moved %.1f studs/s, allowed %.1f", speed, allowed))
+		CombatLog.suspicious(character, detail)
 	end
 end
 

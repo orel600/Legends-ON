@@ -46,6 +46,7 @@ export type GrabDef = {
 	HoldDistance: number, -- studs in front of the holder
 	BreakOnHolderDamage: number, -- released when the holder takes at least this much in one hit
 	ReleaseRecovery: number, -- holder's recovery after a release
+	MaxCarryDistance: number, -- the held target never moves further than this from where it was grabbed
 }
 
 export type BackstabDef = {
@@ -113,11 +114,19 @@ local CombatConfig = {
 
 	Movement = {
 		WallPadding = 2, -- server movement stops this far before a wall
+		-- Wall check for dash/leap: a character-sized box swept along the path (catches low walls and
+		-- overhead beams). Centred CastOffsetY above the root; the box bottom stays above the floor.
+		CastSize = Vector3.new(2, 5, 1),
+		CastOffsetY = 0.5,
+		GroundCheckDepth = 30, -- studs searched below for ground (grab carry, grab release)
 		-- Walking sanity check on players: logs only, never kicks.
 		SanityEnabled = true,
 		SampleSeconds = 0.5,
 		SpeedTolerance = 1.5, -- allowed = WalkSpeed x this + AllowanceStudsPerSecond
 		AllowanceStudsPerSecond = 8,
+		-- Rising faster than a jump allows: allowed = jump take-off speed x this + allowance (falling is fine).
+		VerticalTolerance = 1.5,
+		VerticalAllowanceStudsPerSecond = 8,
 		ExemptGraceSeconds = 0.5, -- after server movement, teleports and grabs
 		LogCooldownSeconds = 5, -- per player, so a flagged player does not flood the log
 	},
@@ -240,7 +249,13 @@ local CombatConfig = {
 			Shape = { Kind = "Box", Width = 4, Height = 5 },
 			Guardable = true,
 			LockOn = false,
-			Grab = { HoldSeconds = 3, HoldDistance = 3, BreakOnHolderDamage = 10, ReleaseRecovery = 0.3 },
+			Grab = {
+				HoldSeconds = 3,
+				HoldDistance = 3,
+				BreakOnHolderDamage = 10,
+				ReleaseRecovery = 0.3,
+				MaxCarryDistance = 4,
+			},
 		} :: ActionDef,
 	} :: { [string]: ActionDef },
 
@@ -262,11 +277,13 @@ local CombatConfig = {
 		--   /dbg dummyattack <action>      nearest NPC uses <action> on you once
 		--   /dbg dummyloop <action> <s>    nearest NPC uses <action> on you every <s> seconds
 		--   /dbg dummystop                 stop all dummy loops
+		--   /dbg ping <ms> | ping off      pretend your measured ping is <ms> (tests the guard rewind cap)
 		CommandAlias = "/dbg",
 		DummyType = "TrainingDummy",
 		DummySpawnDistance = 10,
 		MaxStunSeconds = 10,
 		MinLoopSeconds = 0.5,
+		MaxFakePingMs = 2000,
 	},
 
 	-- Placeholder client feedback and test input. Real controls are an open design question.

@@ -77,15 +77,27 @@ local function die(combatant: Combatant, info: DamageInfo?)
 end
 
 -- Health just reached 0: Downed if the interceptor says so, else dead.
-local function reachZero(combatant: Combatant, info: DamageInfo?)
+-- The outcome is decided BEFORE the only sync at 0 HP, so a Downed character's Humanoid goes
+-- straight to 1 and never to 0 (Humanoid.Health = 0 would make Roblox kill it).
+-- `applied` > 0 also fires onDamaged, after the sync and before onDowned / onDied.
+local function reachZero(combatant: Combatant, info: DamageInfo?, applied: number)
 	combatant.health = 0
 	local interceptor = downedInterceptor
-	if interceptor and not combatant.downed and interceptor(combatant, info) then
+	local downed = interceptor ~= nil and not combatant.downed and interceptor(combatant, info)
+	if downed then
 		combatant.downed = true
-		sync(combatant)
+	else
+		combatant.alive = false
+		combatant.downed = false
+	end
+	sync(combatant)
+	if applied > 0 and info then
+		fire("damaged", damagedCallbacks, combatant, applied, info)
+	end
+	if downed then
 		fire("downed", downedCallbacks, combatant, info)
 	else
-		die(combatant, info)
+		fire("died", diedCallbacks, combatant, info)
 	end
 end
 
@@ -164,12 +176,13 @@ function HealthService.applyDamage(model: Model, amount: number, info: DamageInf
 		return 0
 	end
 	local applied = math.min(amount, combatant.health)
+	if combatant.health - applied <= 0 then
+		reachZero(combatant, info, applied)
+		return applied
+	end
 	combatant.health -= applied
 	sync(combatant)
 	fire("damaged", damagedCallbacks, combatant, applied, info)
-	if combatant.health <= 0 then
-		reachZero(combatant, info)
-	end
 	return applied
 end
 
@@ -224,11 +237,13 @@ function HealthService.setHealth(model: Model, health: number)
 	if not combatant or not combatant.alive or combatant.downed or health ~= health then
 		return
 	end
-	combatant.health = math.clamp(health, 0, combatant.maxHealth)
-	sync(combatant)
-	if combatant.health <= 0 then
-		reachZero(combatant, nil)
+	local clamped = math.clamp(health, 0, combatant.maxHealth)
+	if clamped <= 0 then
+		reachZero(combatant, nil, 0)
+		return
 	end
+	combatant.health = clamped
+	sync(combatant)
 end
 
 function HealthService.setInvulnerable(model: Model, on: boolean)

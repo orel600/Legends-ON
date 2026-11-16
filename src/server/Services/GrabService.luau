@@ -3,7 +3,10 @@
 -- placed every frame), state Grabbed / Grabbing. Released on: timeout (HoldSeconds), the holder
 -- taking a big enough hit (an ally frees you), any interrupt of either side (stun, Downed, death),
 -- or either model leaving. Data comes from the action's Grab table.
+-- The carry is clamped: at most MaxCarryDistance from where it was grabbed, never through walls,
+-- never over a ledge; on release the target is put down on the ground.
 
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -23,6 +26,8 @@ type Grab = {
 	holderToken: number,
 	targetToken: number,
 	wasAnchored: boolean,
+	origin: Vector3, -- target's position when grabbed (carry distance is measured from here)
+	pivotHeight: number, -- target's pivot height above the ground when grabbed
 	connection: RBXScriptConnection?,
 	released: boolean,
 }
@@ -32,9 +37,58 @@ local GrabService = {}
 local byHolder: { [Model]: Grab } = {}
 local byTarget: { [Model]: Grab } = {}
 
+local Movement = CombatConfig.Movement
+
 local function getRoot(model: Model): BasePart?
 	local root = model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart
 	return if root and root:IsA("BasePart") then root else nil
+end
+
+local function worldParams(): RaycastParams
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = CollectionService:GetTagged(CombatConfig.Tag)
+	return params
+end
+
+-- Height of the ground under `position`, or nil over a void / beyond GroundCheckDepth.
+local function groundY(position: Vector3): number?
+	local result =
+		workspace:Raycast(position + Vector3.yAxis * 3, Vector3.yAxis * -Movement.GroundCheckDepth, worldParams())
+	return if result then result.Position.Y else nil
+end
+
+-- Where the held target should be this frame: in front of the holder, but never further than
+-- MaxCarryDistance from where it was grabbed, never through a wall, never over a ledge.
+-- Returns nil to keep the target where it is.
+local function holdCFrame(grab: Grab, holderRoot: BasePart): CFrame?
+	local holderPosition = holderRoot.Position
+	local desired = (holderRoot.CFrame * CFrame.new(0, 0, -grab.def.HoldDistance)).Position
+
+	local fromOrigin = Vector3.new(desired.X - grab.origin.X, 0, desired.Z - grab.origin.Z)
+	if fromOrigin.Magnitude > grab.def.MaxCarryDistance then
+		desired = grab.origin + fromOrigin.Unit * grab.def.MaxCarryDistance
+	end
+
+	local toDesired = Vector3.new(desired.X - holderPosition.X, 0, desired.Z - holderPosition.Z)
+	if toDesired.Magnitude > 0.01 then
+		local wall = workspace:Raycast(holderPosition, toDesired, worldParams())
+		if wall then
+			local reach = math.max(0, wall.Distance - Movement.WallPadding)
+			desired = holderPosition + toDesired.Unit * reach
+		end
+	end
+
+	local ground = groundY(desired)
+	if not ground then
+		return nil -- ledge: do not carry it into the void
+	end
+	local position = Vector3.new(desired.X, ground + grab.pivotHeight, desired.Z)
+	local facing = Vector3.new(holderPosition.X - position.X, 0, holderPosition.Z - position.Z)
+	if facing.Magnitude < 0.01 then
+		return CFrame.new(position)
+	end
+	return CFrame.lookAt(position, position + facing)
 end
 
 local function release(grab: Grab, reason: string)
@@ -49,6 +103,12 @@ local function release(grab: Grab, reason: string)
 	byTarget[grab.target] = nil
 
 	if grab.targetRoot.Parent then
+		-- Drop it onto the ground before giving physics back (anchored NPCs would float otherwise).
+		local pivot = grab.target:GetPivot()
+		local ground = groundY(pivot.Position)
+		if ground then
+			grab.target:PivotTo(pivot.Rotation + Vector3.new(pivot.X, ground + grab.pivotHeight, pivot.Z))
+		end
 		grab.targetRoot.Anchored = grab.wasAnchored
 	end
 	grab.target:SetAttribute(CombatConfig.GrabbedByAttribute, nil)
@@ -85,9 +145,13 @@ function GrabService.grab(holder: Model, target: Model, def: GrabDef): boolean
 		holderToken = 0,
 		targetToken = 0,
 		wasAnchored = targetRoot.Anchored,
+		origin = target:GetPivot().Position,
+		pivotHeight = 0,
 		connection = nil,
 		released = false,
 	}
+	local startGround = groundY(grab.origin)
+	grab.pivotHeight = if startGround then grab.origin.Y - startGround else 0
 	-- Registered first, so the interrupts below are recognised as this grab's own.
 	byHolder[holder] = grab
 	byTarget[target] = grab
@@ -102,7 +166,10 @@ function GrabService.grab(holder: Model, target: Model, def: GrabDef): boolean
 			release(grab, "model gone")
 			return
 		end
-		target:PivotTo(holderRoot.CFrame * CFrame.new(0, 0, -def.HoldDistance) * CFrame.Angles(0, math.pi, 0))
+		local hold = holdCFrame(grab, holderRoot)
+		if hold then
+			target:PivotTo(hold)
+		end
 	end)
 	task.delay(def.HoldSeconds, function()
 		release(grab, "timeout")

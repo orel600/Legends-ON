@@ -9,7 +9,9 @@
 --   Hits from behind ignore guard. A new guard waits ReGuardCooldownSeconds (no parry spamming).
 -- Which kits may guard is a kit decision; for now every combatant can (placeholder).
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local ActionState = require(script.Parent.ActionState)
@@ -31,6 +33,16 @@ local GuardService = {}
 local guards: { [Model]: GuardRecord } = {}
 local lastGuardEnd: { [Model]: number } = {}
 local recentHits: { [Model]: { RecentHit } } = {}
+local fakePing: { [Player]: number } = {} -- Studio-only test override (/dbg ping)
+
+-- The player's measured ping in seconds (or the Studio test override).
+local function measuredPing(player: Player): number
+	local fake = fakePing[player]
+	if fake and RunService:IsStudio() then
+		return fake
+	end
+	return player:GetNetworkPing()
+end
 
 local function isGuarding(model: Model): GuardRecord?
 	local record = guards[model]
@@ -72,12 +84,16 @@ local function modifyDamage(target: Combatant, amount: number, info: DamageInfo)
 		return 0
 	end
 	info.guardResult = "guard"
-	return amount * Settings.DamageMultiplier
+	return math.round(amount * Settings.DamageMultiplier)
 end
 
 -- Remembers unguarded guardable hits on players briefly, for the late-press rewind.
 local function rememberHit(target: Combatant, amount: number, info: DamageInfo)
 	if not target.player or info.guardable == false or info.guardResult ~= nil then
+		return
+	end
+	-- Guard never covers the back, so a late press must not refund hits from behind either.
+	if fromBehind(target.model, info) then
 		return
 	end
 	local list = recentHits[target.model]
@@ -128,7 +144,7 @@ function GuardService.startGuard(model: Model, player: Player?): string?
 	local token = ActionState.begin(model, "Guarding", ActionState.FOREVER, "guard")
 	guards[model] = { token = token, startedAt = ActionState.now() }
 	if player then
-		rewindParry(model, math.min(player:GetNetworkPing(), Settings.MaxRewindSeconds))
+		rewindParry(model, math.min(measuredPing(player), Settings.MaxRewindSeconds))
 	end
 	return nil
 end
@@ -141,6 +157,15 @@ function GuardService.stopGuard(model: Model)
 	guards[model] = nil
 	lastGuardEnd[model] = ActionState.now()
 	ActionState.finish(model, record.token, "guard released")
+end
+
+-- Studio-only: pretend `player` has this ping (seconds), nil to clear. Ignored on live servers.
+function GuardService.setFakePing(player: Player, seconds: number?)
+	if seconds then
+		fakePing[player] = seconds
+	else
+		fakePing[player] = nil
+	end
 end
 
 function GuardService.isGuarding(model: Model): boolean
@@ -159,6 +184,9 @@ function GuardService.start()
 			guards[model] = nil
 			lastGuardEnd[model] = ActionState.now()
 		end
+	end)
+	Players.PlayerRemoving:Connect(function(player: Player)
+		fakePing[player] = nil
 	end)
 	HealthService.onRemoved(function(combatant: Combatant)
 		guards[combatant.model] = nil

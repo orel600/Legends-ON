@@ -118,6 +118,7 @@ local function resolveHits(
 			damage *= backstab.DamageMultiplier
 			notes ..= " backstab"
 		end
+		damage = math.round(damage)
 		local info: HealthService.DamageInfo = {
 			attacker = attackerModel,
 			attackerPlayer = attacker.player,
