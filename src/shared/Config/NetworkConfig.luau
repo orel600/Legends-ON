@@ -12,7 +12,8 @@ export type RemoteSpec = {
 }
 
 local NetworkConfig = {
-	FolderName = "Remotes", -- folder the server creates in ReplicatedStorage
+	-- Folder the server creates in ReplicatedStorage. Unique name so it never collides with other content.
+	FolderName = "CoreRemotes",
 	ClientWaitSeconds = 10, -- how long the client waits for a remote before warning
 
 	Remotes = {

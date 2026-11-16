@@ -53,6 +53,8 @@ function NpcService.spawn(typeName: string, groundPosition: Vector3, parent: Ins
 	local def = NpcConfig.Types[typeName]
 	assert(def, `NpcService: unknown NPC type "{typeName}"`)
 	local model = build(typeName, def, groundPosition)
+	-- With streaming on, clients get the whole NPC at once (never a model without its parts).
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	model.Parent = parent
 	-- Server owns NPC physics. Anchored parts have no owner; this matters once NPCs move.
 	local root = model.PrimaryPart

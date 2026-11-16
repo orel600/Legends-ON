@@ -156,10 +156,17 @@ function AttackService.stun(model: Model, seconds: number)
 		return
 	end
 	local record = getRecord(model)
+	local t = now()
+	-- The stun cancels the current action, so its remaining time no longer counts.
+	-- Only a longer stun already running is kept. State and busyUntil always end together.
+	local stunEnd = t + seconds
+	if record.state == "Stunned" then
+		stunEnd = math.max(stunEnd, record.busyUntil)
+	end
 	record.token += 1
-	record.busyUntil = math.max(record.busyUntil, now() + seconds)
+	record.busyUntil = stunEnd
 	setState(model, record, "Stunned")
-	stateAfter(model, record, record.token, seconds, "Idle")
+	stateAfter(model, record, record.token, stunEnd - t, "Idle")
 end
 
 function AttackService.getState(model: Model): ActionState?

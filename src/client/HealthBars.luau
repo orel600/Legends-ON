@@ -14,7 +14,18 @@ local localPlayer = Players.LocalPlayer
 
 local HealthBars = {}
 
-local overheadBars: { [Model]: BillboardGui } = {}
+type OverheadEntry = { billboard: BillboardGui, connections: { RBXScriptConnection } }
+
+local overheadBars: { [Model]: OverheadEntry } = {}
+
+-- The part a bar sits on: the character root, else the model's PrimaryPart, else any part.
+local function findAnchor(model: Model): BasePart?
+	local root = model:FindFirstChild("HumanoidRootPart")
+	if root and root:IsA("BasePart") then
+		return root
+	end
+	return model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart")
+end
 
 local function ratio(model: Model): (number, number, number)
 	local health = model:GetAttribute(CombatConfig.HealthAttribute)
@@ -51,36 +62,50 @@ local function attachOverhead(instance: Instance)
 		return
 	end
 	local model = instance :: Model
-	local anchor = model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart
 	local playerGui = localPlayer:FindFirstChildOfClass("PlayerGui")
-	if not anchor or not anchor:IsA("BasePart") or not playerGui then
+	if not playerGui then
 		return
 	end
 
+	-- The bar exists even while the model's parts have not streamed in yet;
+	-- it shows as soon as an anchor part arrives, and follows it if it streams out and back.
 	local billboard = Instance.new("BillboardGui")
 	billboard.Name = "HealthBar"
-	billboard.Adornee = anchor
 	billboard.Size = UDim2.fromOffset(ClientConfig.BarWidth, ClientConfig.BarHeight)
 	billboard.StudsOffset = Vector3.new(0, ClientConfig.BarOffsetY, 0)
 	billboard.MaxDistance = ClientConfig.BarMaxDistance
 	billboard.AlwaysOnTop = true
 	local _, fill = makeBar(billboard)
 	billboard.Parent = playerGui
-	overheadBars[model] = billboard
 
+	local entry: OverheadEntry = { billboard = billboard, connections = {} }
+	overheadBars[model] = entry
+
+	local function refreshAnchor()
+		-- nil (not streamed in yet) hides the bar; the type definitions don't allow nil, the engine does.
+		billboard.Adornee = findAnchor(model) :: any
+	end
 	local function update()
 		fill.Size = UDim2.fromScale((ratio(model)), 1)
 	end
+	refreshAnchor()
 	update()
-	model:GetAttributeChangedSignal(CombatConfig.HealthAttribute):Connect(update)
-	model:GetAttributeChangedSignal(CombatConfig.MaxHealthAttribute):Connect(update)
+	local connections = entry.connections
+	table.insert(connections, model.ChildAdded:Connect(refreshAnchor))
+	table.insert(connections, model.ChildRemoved:Connect(refreshAnchor))
+	table.insert(connections, model:GetPropertyChangedSignal("PrimaryPart"):Connect(refreshAnchor))
+	table.insert(connections, model:GetAttributeChangedSignal(CombatConfig.HealthAttribute):Connect(update))
+	table.insert(connections, model:GetAttributeChangedSignal(CombatConfig.MaxHealthAttribute):Connect(update))
 end
 
 local function detachOverhead(instance: Instance)
 	if instance:IsA("Model") then
-		local billboard = overheadBars[instance]
-		if billboard then
-			billboard:Destroy()
+		local entry = overheadBars[instance]
+		if entry then
+			for _, connection in entry.connections do
+				connection:Disconnect()
+			end
+			entry.billboard:Destroy()
 			overheadBars[instance] = nil
 		end
 	end

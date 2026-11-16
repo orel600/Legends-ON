@@ -86,11 +86,20 @@ function Remotes.init()
 			remote.Name = name
 			remote.Parent = newFolder
 			events[name] = remote
+			if spec.MaxRequests == 0 then
+				-- Server -> client only: drain client fires silently so the queue never fills.
+				remote.OnServerEvent:Connect(function() end)
+			end
 		else
 			local remote = Instance.new("RemoteFunction")
 			remote.Name = name
 			remote.Parent = newFolder
 			functions[name] = remote
+			if spec.MaxRequests == 0 then
+				remote.OnServerInvoke = function(): any
+					return nil
+				end
+			end
 		end
 	end
 
@@ -103,6 +112,15 @@ end
 function Remotes.publish()
 	assert(initialized and folder, "Remotes: call init() first")
 	assert(not published, "Remotes: publish() called twice")
+	-- A leftover folder with our name (e.g. from other content in the place) would make clients
+	-- bind to the wrong remotes. Refuse loudly instead of guessing.
+	local existing = ReplicatedStorage:FindFirstChild(NetworkConfig.FolderName)
+	if existing then
+		error(
+			`Remotes: ReplicatedStorage already has a "{NetworkConfig.FolderName}" ({existing.ClassName}).`
+				.. " Remove or rename it in the place; remotes NOT published."
+		)
+	end
 	published = true
 	folder.Parent = ReplicatedStorage
 end
@@ -112,6 +130,7 @@ function Remotes.onEvent(name: string, validator: Validator, handler: (player: P
 	claim(name)
 	local remote = events[name]
 	assert(remote, `Remotes: "{name}" is not an Event in NetworkConfig`)
+	assert(NetworkConfig.Remotes[name].MaxRequests > 0, `Remotes: "{name}" is server -> client only`)
 	remote.OnServerEvent:Connect(function(player: Player, ...: any)
 		runProtected(player, name, validator, handler, ...)
 	end)

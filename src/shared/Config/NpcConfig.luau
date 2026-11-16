@@ -26,10 +26,10 @@ local NpcConfig = {
 		} :: NpcType,
 	} :: { [string]: NpcType },
 
-	-- Two dummies side by side so multi-target hits can be tested.
+	-- Two dummies side by side, both inside TestStrike's 5-wide box, so multi-target hits can be tested.
 	Spawns = {
-		{ Type = "TrainingDummy", Position = Vector3.new(-4, 0, -20) },
-		{ Type = "TrainingDummy", Position = Vector3.new(4, 0, -20) },
+		{ Type = "TrainingDummy", Position = Vector3.new(-2, 0, -20) },
+		{ Type = "TrainingDummy", Position = Vector3.new(2, 0, -20) },
 	} :: { NpcSpawn },
 }
 
