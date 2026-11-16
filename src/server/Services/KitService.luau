@@ -67,9 +67,17 @@ function KitService.applyCharacter(player: Player, character: Model, humanoid: H
 	local kit = KitService.getKit(player)
 	character:SetAttribute(KIT_ATTRIBUTE, if kit then kit.Name else "")
 	humanoid.WalkSpeed = KitService.walkSpeed(character)
+	KitService.refillAmmo(player)
 	if kit then
 		KitVisuals.attach(character, kit.Name)
 	end
+end
+
+-- Limited ammo (archer Q4): fills the player's "Arrows" attribute; nil when the kit has no ammo limit.
+-- Called on spawn and by the wave director between waves.
+function KitService.refillAmmo(player: Player)
+	local kit = KitService.getKit(player)
+	player:SetAttribute("Arrows", if kit and kit.Ammo then kit.Ammo else nil)
 end
 
 -- Changes a player's kit. respawn (default true): they get a new character with it, and

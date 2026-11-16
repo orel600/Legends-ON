@@ -11,6 +11,8 @@ local RunService = game:GetService("RunService")
 local CombatConfig = require(script.Parent.Config.CombatConfig)
 local TankKitConfig = require(script.Parent.Config.TankKitConfig)
 local WarriorKitConfig = require(script.Parent.Config.WarriorKitConfig)
+local ArcherKitConfig = require(script.Parent.Config.ArcherKitConfig)
+local Archer = require(script.Archer)
 local Tank = require(script.Tank)
 local Warrior = require(script.Warrior)
 
@@ -35,6 +37,12 @@ local KIT_SOURCES: { [string]: KitSource } = {
 		choices = WarriorKitConfig.Choices :: any,
 		options = WarriorKitConfig.Options :: any,
 		build = Warrior.build :: any,
+	},
+	Archer = {
+		prefix = "ArcherChoice_",
+		choices = ArcherKitConfig.Choices :: any,
+		options = ArcherKitConfig.Options :: any,
+		build = Archer.build :: any,
 	},
 }
 

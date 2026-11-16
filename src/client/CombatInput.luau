@@ -111,6 +111,14 @@ function CombatInput.start()
 					attackRequest:FireServer(bindings.Special, direction, target)
 				end
 				return
+			elseif bindings.Escape and input.KeyCode == keys.Escape then
+				-- Escape: the server uses its own facing for "Back"; "AnyDirection" goes where you move.
+				local character = localPlayer.Character
+				local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
+				local move = if humanoid then humanoid.MoveDirection else Vector3.zero
+				local escapeAim = if move.Magnitude > 0.1 then move.Unit else direction
+				attackRequest:FireServer(bindings.Escape, escapeAim)
+				return
 			end
 		end
 		if input.UserInputType == Enum.UserInputType.MouseButton1 then

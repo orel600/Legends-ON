@@ -494,6 +494,30 @@ local function think(creature: Creature)
 		return
 	end
 
+	-- Rooted (archer net): it cannot move, but still attacks anything in reach. A netted flyer is
+	-- pulled down to the floor and stays there (melee can hit it).
+	if StatusService.has(model, "Rooted") then
+		if creature.humanoid then
+			stopMoving(creature)
+		else
+			local surface = ArenaService.surfaceY(creature.room, root.Position)
+			creature.flyGoal = Vector3.new(root.Position.X, surface + def.BodySize.Y / 2 + 0.5, root.Position.Z)
+		end
+		local nearTarget = selectTarget(creature)
+		local nearRoot = if nearTarget then getRoot(nearTarget) else nil
+		if
+			nearTarget
+			and nearRoot
+			and (nearRoot.Position - root.Position).Magnitude <= def.AttackRange
+			and ActionState.cooldownReady(model, creature.attackId)
+		then
+			creature.target = nearTarget
+			attack(creature, nearTarget, nearRoot)
+		end
+		creature.progressAt = os.clock()
+		return
+	end
+
 	local target = selectTarget(creature)
 	creature.target = target
 	local targetRoot = if target then getRoot(target) else nil

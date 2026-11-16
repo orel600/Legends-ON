@@ -4,6 +4,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
@@ -125,9 +126,90 @@ local function windupTell(attacker: Model, seconds: number)
 	end)
 end
 
+-- Visual only: an arrow moving along the server's announced line (the server already decides hits).
+local arrows: { [number]: BasePart } = {}
+
+local function drawProjectile(payload: { [string]: any })
+	local origin, direction = payload.origin, payload.direction
+	local speed, lifetime, id = payload.speed, payload.lifetime, payload.id
+	if
+		typeof(origin) ~= "Vector3"
+		or typeof(direction) ~= "Vector3"
+		or type(speed) ~= "number"
+		or type(lifetime) ~= "number"
+		or type(id) ~= "number"
+	then
+		return
+	end
+	local arrow = Instance.new("Part")
+	arrow.Name = "ArrowVisual"
+	arrow.Anchored = true
+	arrow.CanCollide = false
+	arrow.CanQuery = false
+	arrow.CanTouch = false
+	arrow.CastShadow = false
+	arrow.Size = if payload.net then Vector3.new(1.4, 1.4, 0.3) else Vector3.new(0.15, 0.15, 2)
+	arrow.Material = Enum.Material.Neon
+	arrow.Color = if payload.net then Color3.fromRGB(200, 200, 160) else Color3.fromRGB(255, 220, 150)
+	arrow.Parent = workspace
+	arrows[id] = arrow
+	local started = os.clock()
+	local connection: RBXScriptConnection
+	connection = RunService.RenderStepped:Connect(function()
+		local t = os.clock() - started
+		if t >= lifetime or arrows[id] ~= arrow then
+			connection:Disconnect()
+			arrow:Destroy()
+			if arrows[id] == arrow then
+				arrows[id] = nil
+			end
+			return
+		end
+		local position = origin + direction * speed * t
+		arrow.CFrame = CFrame.lookAt(position, position + direction)
+	end)
+end
+
+-- Visual only: a ring on the ground where an area attack (arrow rain) will land.
+local function drawArea(payload: { [string]: any })
+	local position, radius, duration = payload.position, payload.radius, payload.duration
+	if typeof(position) ~= "Vector3" or type(radius) ~= "number" or type(duration) ~= "number" then
+		return
+	end
+	local disc = Instance.new("Part")
+	disc.Name = "AreaMarker"
+	disc.Anchored = true
+	disc.CanCollide = false
+	disc.CanQuery = false
+	disc.CanTouch = false
+	disc.Shape = Enum.PartType.Cylinder
+	disc.Size = Vector3.new(0.2, radius * 2, radius * 2)
+	disc.CFrame = CFrame.new(position + Vector3.new(0, 0.15, 0)) * CFrame.Angles(0, 0, math.rad(90))
+	disc.Material = Enum.Material.Neon
+	disc.Color = Color3.fromRGB(255, 120, 60)
+	disc.Transparency = 0.7
+	disc.Parent = workspace
+	task.delay(duration, function()
+		disc:Destroy()
+	end)
+end
+
 function CombatFeedback.start()
 	Net.getEvent("CombatEvent").OnClientEvent:Connect(function(kind: any, payload: any)
 		if type(payload) ~= "table" then
+			return
+		end
+		if kind == "Projectile" then
+			drawProjectile(payload)
+			return
+		elseif kind == "ProjectileEnd" then
+			local arrow = if type(payload.id) == "number" then arrows[payload.id] else nil
+			if arrow then
+				arrows[payload.id] = nil -- the draw loop sees this and removes it
+			end
+			return
+		elseif kind == "AreaMarker" then
+			drawArea(payload)
 			return
 		end
 		if kind == "AttackStarted" then

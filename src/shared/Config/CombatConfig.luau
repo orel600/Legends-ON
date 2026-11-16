@@ -54,6 +54,26 @@ export type MovementDef = {
 	Duration: number, -- seconds; keep Windup >= Duration
 	Height: number, -- arc height for Leap, 0 for Dash
 	StartDelay: number?, -- seconds into the windup before the move starts (e.g. a charger's telegraph)
+	Direction: ("Aim" | "Backward")?, -- Backward = away from where the user faces (the archer's escape)
+}
+
+-- A server-simulated projectile (ProjectileService): straight flight, one segment raycast per frame.
+export type ProjectileDef = {
+	Speed: number,
+	Range: number, -- lifetime = Range / Speed
+	Pierce: number, -- extra enemies it passes through (0 = stops at the first)
+	SpawnOffset: Vector3, -- from the user's root: (right, up, forward is -Z)
+	MaxInFlight: number, -- per player; over it the oldest is removed
+	Net: number?, -- seconds: the first enemy hit is Rooted (no damage needed); flyers go to the floor
+}
+
+-- A delayed area attack at a point along the aim (arrow rain): Pulses hits, one per target per pulse.
+export type AreaPulsesDef = {
+	Range: number, -- how far along the aim the area lands (or where the aim meets the ground)
+	Radius: number,
+	Delay: number, -- after the Active start
+	Pulses: number,
+	Interval: number,
 }
 
 export type GrabDef = {
@@ -122,6 +142,10 @@ export type ActionDef = {
 	BreaksGuardSeconds: number?,
 	Lunge: { Distance: number, Seconds: number, PathWidth: number }?,
 	Launch: { Seconds: number, Height: number }?,
+	Projectile: ProjectileDef?, -- fired at Active start instead of a shape query
+	AreaPulses: AreaPulsesDef?, -- delayed area hits instead of a shape query
+	MoveSpeedMultiplier: number?, -- player walk speed during the whole action (0 = stand still)
+	UsesAmmo: boolean?, -- costs one arrow when the kit has limited ammo
 	Knockdown: number?,
 	Hook: HookDef?,
 	Throw: ThrowDef?,
@@ -136,7 +160,9 @@ export type KitDef = {
 	Guard: GuardDef,
 	Actions: { [string]: ActionDef },
 	Loadout: { string },
-	Bindings: { Basic: string, Charge: string, Special: string, Throw: string? },
+	Bindings: { Basic: string, Charge: string, Special: string, Throw: string?, Escape: string? },
+	Ammo: number?, -- arrows per wave when ammo is limited (nil = unlimited)
+	CanGuard: boolean?, -- false = this class has no guard (the archer); nil/true = it guards
 }
 
 local CombatConfig = {
@@ -392,7 +418,8 @@ local CombatConfig = {
 		--   /dbg spawn <W1..W10> [n]       spawn creatures in the current room
 		--   /dbg room <n>                  teleport yourself to room n
 		--   /dbg kit <Pick> <value>        change one tank pick for everyone (Studio only, respawns tanks)
-		--   /dbg kit warrior show | kit warrior <Combo|Charge|Special|Guard> <value>   same for the warrior
+		--   /dbg kit <warrior|archer|...> show | kit <kit> <Pick> <value>   same for the other kits
+		--   /dbg lag <ms> | lag off        delay your action requests (Studio; tests the archer's no-lag-comp rule)
 		--   /dbg shapes on|off             show / hide the red hit-shape overlay
 		--   /dbg run pullall true|false    PullAllPlayersIntoRun for the next run (Studio only)
 		--   /dbg select show | select <Pick> <value>   character-select picks (WhenChoose, Duplicates,
@@ -424,6 +451,7 @@ local CombatConfig = {
 			Basic = Enum.KeyCode.F,
 			Charge = Enum.KeyCode.C, -- hold
 			Special = Enum.KeyCode.G,
+			Escape = Enum.KeyCode.Q, -- kits that have an escape (the archer)
 		},
 		GuardKey = Enum.KeyCode.X, -- hold
 		ReviveKey = Enum.KeyCode.V, -- hold near a Downed ally

@@ -177,6 +177,13 @@ end
 -- Moves `model` as an action's Movement says, along the flattened aim (dash / leap).
 function MovementService.perform(model: Model, def: MovementDef, aim: Vector3, token: number)
 	local flat = Vector3.new(aim.X, 0, aim.Z)
+	if def.Direction == "Backward" then
+		-- Away from where the user faces (server facing; the client's aim is ignored here).
+		local root = getRoot(model)
+		if root then
+			flat = -Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
+		end
+	end
 	if flat.Magnitude < 0.01 then
 		local root = getRoot(model)
 		if not root then

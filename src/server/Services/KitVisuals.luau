@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local TankKitConfig = require(ReplicatedStorage.Shared.Config.TankKitConfig)
 local WarriorKitConfig = require(ReplicatedStorage.Shared.Config.WarriorKitConfig)
+local ArcherKitConfig = require(ReplicatedStorage.Shared.Config.ArcherKitConfig)
 
 local Visuals = TankKitConfig.Visuals
 local TORSO_WAIT_SECONDS = 5 -- a new character's torso may still be loading
@@ -156,6 +157,35 @@ local function attachWarrior(character: Model)
 	folder.Parent = character
 end
 
+-- Archer placeholder: a bow (two angled limbs) and its string, on the back (ARI/NOVA replace it).
+local function attachArcher(character: Model)
+	local look = ArcherKitConfig.Visuals
+	local torso = character:FindFirstChild("UpperTorso")
+		or character:FindFirstChild("Torso")
+		or character:WaitForChild("UpperTorso", TORSO_WAIT_SECONDS)
+	if not torso or not torso:IsA("BasePart") or character.Parent == nil then
+		return
+	end
+	local folder = Instance.new("Model")
+	folder.Name = "KitWeapon"
+	local base = torso.CFrame * CFrame.new(look.Offset) * CFrame.Angles(0, 0, math.rad(look.RollDegrees))
+	local half = look.BowLength / 2
+	for _, side in { -1, 1 } do
+		local limb = newPart("Limb", Enum.PartType.Block, Vector3.new(half, 0.2, 0.15), look.Color, folder)
+		limb.CFrame = base * CFrame.new(side * half / 2, 0.25, 0) * CFrame.Angles(0, 0, math.rad(side * 12))
+	end
+	local bowString = newPart(
+		"String",
+		Enum.PartType.Block,
+		Vector3.new(look.BowLength, 0.05, 0.05),
+		Color3.new(0.9, 0.9, 0.85),
+		folder
+	)
+	bowString.CFrame = base * CFrame.new(0, -0.05, 0)
+	weldAll(folder, torso)
+	folder.Parent = character
+end
+
 -- Adds the kit's weapon look to a fresh character (nothing for kits without one).
 function KitVisuals.attach(character: Model, kitName: string)
 	if character:FindFirstChild("KitWeapon") then
@@ -165,6 +195,8 @@ function KitVisuals.attach(character: Model, kitName: string)
 		attachTank(character)
 	elseif kitName == "Warrior" then
 		attachWarrior(character)
+	elseif kitName == "Archer" then
+		attachArcher(character)
 	end
 end
 

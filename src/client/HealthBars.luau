@@ -175,11 +175,15 @@ function HealthBars.start()
 		local function update()
 			local r, h, m = ratio(character)
 			fill.Size = UDim2.fromScale(r, 1)
-			label.Text = `HP {math.ceil(h)} / {math.ceil(m)}`
+			local arrows = localPlayer:GetAttribute("Arrows")
+			label.Text = if type(arrows) == "number"
+				then `HP {math.ceil(h)} / {math.ceil(m)}   Arrows {arrows}`
+				else `HP {math.ceil(h)} / {math.ceil(m)}`
 		end
 		update()
 		table.insert(connections, character:GetAttributeChangedSignal(CombatConfig.HealthAttribute):Connect(update))
 		table.insert(connections, character:GetAttributeChangedSignal(CombatConfig.MaxHealthAttribute):Connect(update))
+		table.insert(connections, localPlayer:GetAttributeChangedSignal("Arrows"):Connect(update))
 	end
 	localPlayer.CharacterAdded:Connect(bind)
 	if localPlayer.Character then
