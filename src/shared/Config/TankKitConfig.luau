@@ -127,6 +127,18 @@ local TankKitConfig = {
 		BallColor = Color3.fromRGB(60, 30, 80), -- black-purple
 		ChainColor = Color3.fromRGB(150, 150, 160),
 		HookChainSeconds = 0.4, -- client: how long the visual chain line shows on a hook
+
+		-- Where the weapons sit (Orel: BEHIND THE BACK). Offsets are in the torso's own space
+		-- (+X right, +Y up, +Z = backwards), Roll turns the rod in the back plane (0 = horizontal,
+		-- ball end pointing +X). ARI's numbers drop in here.
+		Mount = {
+			Attach = "UpperTorso", -- falls back to "Torso" on R6 characters
+			-- Rods crossed in an X on the back, balls up behind the shoulders, rings low.
+			RodRight = { Offset = Vector3.new(0, 0.2, 0.85), RollDegrees = 50 },
+			RodLeft = { Offset = Vector3.new(0, 0.2, 1.05), RollDegrees = 130 }, -- a bit further back: no clipping at the cross
+			-- Chain across the lower back, between the two grip rings.
+			Chain = { Offset = Vector3.new(0, -1.85, 0.95), RollDegrees = 0, Length = 3.6 },
+		},
 	},
 }
 

@@ -43,10 +43,7 @@ local function getRoot(model: Model): BasePart?
 end
 
 local function canDamage(attacker: Combatant, target: Combatant): boolean
-	if attacker.player and target.player and not CombatConfig.FriendlyFire then
-		return false
-	end
-	return true
+	return HealthService.canHurt(attacker, target)
 end
 
 -- Damage multiplier for a charge fraction (0..1): straight lines between the curve points.
@@ -140,7 +137,7 @@ local function resolveHits(
 
 		local landed = info.guardResult == nil and target.alive and not target.downed
 		local knockdown = action.Knockdown
-		if knockdown and landed then
+		if knockdown and landed and target.model:GetAttribute(CombatConfig.CannotBeKnockedDownAttribute) ~= true then
 			ActionState.knockdown(target.model, knockdown)
 			if action.OpensCoop and attacker.player then
 				CoopService.open(target.model, attacker.player, "KnockedDown")

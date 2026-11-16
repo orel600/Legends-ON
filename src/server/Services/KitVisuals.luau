@@ -99,29 +99,32 @@ local function weldAll(model: Instance, to: BasePart)
 end
 
 local function attachTank(character: Model)
-	local torso = character:FindFirstChild("UpperTorso")
+	local mount = Visuals.Mount
+	local torso = character:FindFirstChild(mount.Attach)
 		or character:FindFirstChild("Torso")
-		or character:WaitForChild("UpperTorso", TORSO_WAIT_SECONDS)
+		or character:WaitForChild(mount.Attach, TORSO_WAIT_SECONDS)
 	if not torso or not torso:IsA("BasePart") or character.Parent == nil then
 		return
 	end
 	local folder = Instance.new("Model")
 	folder.Name = "KitWeapon"
 	local base = torso.CFrame
-	-- One rod on each shoulder, balls up and out, rods crossing the back.
-	buildRod("RodRight", base * CFrame.new(0.6, 0.4, 0.75) * CFrame.Angles(0, 0, math.rad(55)), folder)
-	buildRod("RodLeft", base * CFrame.new(-0.6, 0.4, 0.75) * CFrame.Angles(0, 0, math.rad(125)), folder)
-	-- Chain across the chest, between the grip rings.
-	local chainLength = torso.Size.X + 0.6
+	local function placed(offset: Vector3, rollDegrees: number): CFrame
+		return base * CFrame.new(offset) * CFrame.Angles(0, 0, math.rad(rollDegrees))
+	end
+	-- Both rods on the back (TankKitConfig.Visuals.Mount), crossed, balls up behind the shoulders.
+	buildRod("RodRight", placed(mount.RodRight.Offset, mount.RodRight.RollDegrees), folder)
+	buildRod("RodLeft", placed(mount.RodLeft.Offset, mount.RodLeft.RollDegrees), folder)
+	-- Chain across the lower back, between the grip rings.
 	local chain = newPart(
 		"Chain",
 		Enum.PartType.Cylinder,
-		Vector3.new(chainLength, Visuals.ChainThickness, Visuals.ChainThickness),
+		Vector3.new(mount.Chain.Length, Visuals.ChainThickness, Visuals.ChainThickness),
 		Visuals.ChainColor,
 		folder
 	)
 	chain.Material = Enum.Material.Metal
-	chain.CFrame = base * CFrame.new(0, 0.1, -torso.Size.Z / 2 - 0.1) * CFrame.Angles(0, 0, math.rad(-15))
+	chain.CFrame = placed(mount.Chain.Offset, mount.Chain.RollDegrees)
 	weldAll(folder, torso)
 	folder.Parent = character
 end

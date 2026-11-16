@@ -1,0 +1,504 @@
+--!strict
+-- Stage 1 waves (docs/concept/stage1-waves-v1.md, DANA's format) + Orel's 4 rooms (16.11):
+-- waves 1-3 room 1, 4-6 room 2, 7-9 room 3, wave 10 room 4; the next room opens after every 3 waves.
+-- Numbers marked "doc" are DANA's first guesses; "BOB PLACEHOLDER" ones are not in the doc (DANA to set).
+-- Creature types are neutral behaviour slots W1..W10 (NOVA owns names and looks).
+
+export type Role =
+	"SwarmBiter"
+	| "Spitter"
+	| "Charger"
+	| "Flyer"
+	| "Splitter"
+	| "Armored"
+	| "Grabber"
+	| "Buffer"
+	| "Elite"
+	| "Boss"
+
+export type CreatureType = {
+	Role: Role,
+	MaxHealth: number,
+	Damage: number, -- per attack (Grabber: per second while holding)
+	AttackInterval: number, -- = the attack's cooldown
+	MoveSpeedScale: number, -- x player walk speed
+	AggroRange: number,
+	LeashRange: number,
+	AttackRange: number, -- studs from its centre to the target's centre
+	AttackWindup: number, -- telegraph before the hit
+	-- Role extras (nil when unused)
+	PreferredRange: number?, -- Spitter keeps about this far away
+	ChargeTelegraphSeconds: number?,
+	ChargeSpeedScale: number?,
+	ChargeDistance: number?,
+	ChargeTriggerRange: number?,
+	HoverHeight: number?,
+	DiveCooldown: number?,
+	SplitInto: { Type: string, Count: number }?,
+	ArmorPercent: number?,
+	ArmorBreaksOnCharged: boolean?,
+	HoldSeconds: number?,
+	AuraShieldPercent: number?,
+	AuraRadius: number?,
+	AuraAffectsOwnTypeOnly: boolean?, -- W8: buffers shield each OTHER (a lone buffer has no shield)
+	GuardPercent: number?,
+	GuardArcDegrees: number?,
+	-- Combat-core flags
+	CanBeGrabbed: boolean, -- false: no grab, lift or pull (bosses, big creatures)
+	CanBeStaggered: boolean, -- false: knockdowns do nothing
+	-- Greybox look (replaced later by NOVA/ARI models behind the same slot id)
+	BodySize: Vector3,
+	HeadSize: number,
+	Color: Color3,
+}
+
+export type SpawnGroup = {
+	Type: string,
+	CountByPlayers: { number }, -- index = live players at wave start (1 = solo); above the end = last entry
+	SpawnPointTag: string,
+	DelaySeconds: number, -- after the wave starts
+	HealthScalePerExtraPlayer: number, -- max health x (1 + this x (players - 1)); damage never scales
+	OnlyIfMixed: boolean?, -- spawns only when WaveConfig.MixedWaves is on (Orel's Q2 = B)
+}
+
+export type Wave = {
+	Room: number,
+	SpawnGroups: { SpawnGroup },
+	IsMilestone: boolean,
+	MaxAliveOverride: number?,
+}
+
+-- A ground point (relative to its room's centre) plus a scatter radius.
+export type SpawnPoint = { Offset: Vector3, Radius: number }
+
+local MELEE_WINDUP = 0.35 -- BOB PLACEHOLDER: telegraph before any melee creature hit
+local AGGRO = 400 -- BOB PLACEHOLDER: creatures in an arena always find you
+local LEASH = 500 -- BOB PLACEHOLDER
+
+local WaveConfig = {
+	CreatureTypes = {
+		W1 = { -- swarm biter
+			Role = "SwarmBiter",
+			MaxHealth = 25, -- doc
+			Damage = 10, -- doc
+			AttackInterval = 0.9, -- doc
+			MoveSpeedScale = 1.25, -- doc
+			AggroRange = AGGRO,
+			LeashRange = LEASH,
+			AttackRange = 4, -- BOB PLACEHOLDER
+			AttackWindup = 0.25, -- BOB PLACEHOLDER
+			CanBeGrabbed = true,
+			CanBeStaggered = true,
+			BodySize = Vector3.new(1.6, 1.6, 2.4),
+			HeadSize = 1,
+			Color = Color3.fromRGB(150, 60, 50),
+		},
+		W2 = { -- spitter
+			Role = "Spitter",
+			MaxHealth = 35, -- doc
+			Damage = 12, -- doc
+			AttackInterval = 2, -- doc
+			MoveSpeedScale = 0.5, -- doc
+			AggroRange = AGGRO,
+			LeashRange = LEASH,
+			AttackRange = 40, -- BOB PLACEHOLDER
+			AttackWindup = 0.6, -- BOB PLACEHOLDER
+			PreferredRange = 25, -- BOB PLACEHOLDER
+			CanBeGrabbed = true,
+			CanBeStaggered = true,
+			BodySize = Vector3.new(2, 2.4, 2),
+			HeadSize = 1.4,
+			Color = Color3.fromRGB(90, 140, 60),
+		},
+		W3 = { -- charger
+			Role = "Charger",
+			MaxHealth = 50, -- doc
+			Damage = 20, -- doc
+			AttackInterval = 3, -- BOB PLACEHOLDER
+			MoveSpeedScale = 0.8, -- doc
+			AggroRange = AGGRO,
+			LeashRange = LEASH,
+			AttackRange = 4, -- BOB PLACEHOLDER (hit box at the end of the charge)
+			AttackWindup = 0.1, -- BOB PLACEHOLDER
+			ChargeTelegraphSeconds = 0.8, -- BOB PLACEHOLDER
+			ChargeSpeedScale = 1.7, -- doc
+			ChargeDistance = 20, -- BOB PLACEHOLDER
+			ChargeTriggerRange = 18, -- BOB PLACEHOLDER
+			CanBeGrabbed = true,
+			CanBeStaggered = true,
+			BodySize = Vector3.new(2.4, 2.4, 3.2),
+			HeadSize = 1.4,
+			Color = Color3.fromRGB(170, 110, 40),
+		},
+		W4 = { -- flyer
+			Role = "Flyer",
+			MaxHealth = 45, -- doc
+			Damage = 14, -- doc
+			AttackInterval = 3, -- BOB PLACEHOLDER (= DiveCooldown)
+			MoveSpeedScale = 1.35, -- doc
+			AggroRange = AGGRO,
+			LeashRange = LEASH,
+			AttackRange = 4, -- BOB PLACEHOLDER (dive impact radius)
+			AttackWindup = 0.6, -- BOB PLACEHOLDER (dive time)
+			HoverHeight = 10, -- BOB PLACEHOLDER
+			DiveCooldown = 3, -- BOB PLACEHOLDER
+			CanBeGrabbed = true,
+			CanBeStaggered = true,
+			BodySize = Vector3.new(2.6, 1, 2),
+			HeadSize = 1,
+			Color = Color3.fromRGB(80, 80, 140),
+		},
+		W5 = { -- splitter
+			Role = "Splitter",
+			MaxHealth = 90, -- doc
+			Damage = 14, -- doc
+			AttackInterval = 1.4, -- BOB PLACEHOLDER
+			MoveSpeedScale = 0.95, -- doc
+			AggroRange = AGGRO,
+			LeashRange = LEASH,
+			AttackRange = 4.5, -- BOB PLACEHOLDER
+			AttackWindup = MELEE_WINDUP,
+			SplitInto = { Type = "W5Half", Count = 2 }, -- doc
+			CanBeGrabbed = true,
+			CanBeStaggered = true,
+			BodySize = Vector3.new(2.6, 2.6, 2.6),
+			HeadSize = 1.4,
+			Color = Color3.fromRGB(120, 50, 130),
+		},
+		W5Half = { -- splitter half (not a wave of its own)
+			Role = "SwarmBiter",
+			MaxHealth = 30, -- doc
+			Damage = 8, -- doc
+			AttackInterval = 0.9, -- BOB PLACEHOLDER
+			MoveSpeedScale = 1.2, -- doc
+			AggroRange = AGGRO,
+			LeashRange = LEASH,
+			AttackRange = 4, -- BOB PLACEHOLDER
+			AttackWindup = 0.25, -- BOB PLACEHOLDER
+			CanBeGrabbed = true,
+			CanBeStaggered = true,
+			BodySize = Vector3.new(1.6, 1.6, 1.6),
+			HeadSize = 1,
+			Color = Color3.fromRGB(150, 80, 160),
+		},
+		W6 = { -- armored
+			Role = "Armored",
+			MaxHealth = 120, -- doc
+			Damage = 18, -- doc
+			AttackInterval = 1.8, -- BOB PLACEHOLDER
+			MoveSpeedScale = 0.65, -- doc
+			AggroRange = AGGRO,
+			LeashRange = LEASH,
+			AttackRange = 5, -- BOB PLACEHOLDER
+			AttackWindup = MELEE_WINDUP,
+			ArmorPercent = 0.85, -- doc
+			ArmorBreaksOnCharged = true, -- doc
+			CanBeGrabbed = true,
+			CanBeStaggered = false, -- BOB PLACEHOLDER (DANA: do big creatures resist knockdown?)
+			BodySize = Vector3.new(3.4, 3.4, 3.4),
+			HeadSize = 1.8,
+			Color = Color3.fromRGB(90, 90, 95),
+		},
+		W7 = { -- grabber
+			Role = "Grabber",
+			MaxHealth = 80, -- doc
+			Damage = 8, -- doc: per second while holding
+			AttackInterval = 6, -- BOB PLACEHOLDER (time between grab attempts)
+			MoveSpeedScale = 0.9, -- doc
+			AggroRange = AGGRO,
+			LeashRange = LEASH,
+			AttackRange = 4.5, -- BOB PLACEHOLDER
+			AttackWindup = 0.5, -- BOB PLACEHOLDER
+			HoldSeconds = 3, -- doc
+			CanBeGrabbed = true,
+			CanBeStaggered = true,
+			BodySize = Vector3.new(2.4, 3, 2.4),
+			HeadSize = 1.4,
+			Color = Color3.fromRGB(60, 110, 100),
+		},
+		W8 = { -- buffer
+			Role = "Buffer",
+			MaxHealth = 90, -- doc
+			Damage = 10, -- doc
+			AttackInterval = 2, -- BOB PLACEHOLDER
+			MoveSpeedScale = 0.8, -- doc
+			AggroRange = AGGRO,
+			LeashRange = LEASH,
+			AttackRange = 4.5, -- BOB PLACEHOLDER
+			AttackWindup = MELEE_WINDUP,
+			AuraShieldPercent = 0.5, -- doc
+			AuraRadius = 15, -- doc
+			AuraAffectsOwnTypeOnly = true, -- doc (0cd2acb)
+			CanBeGrabbed = true,
+			CanBeStaggered = true,
+			BodySize = Vector3.new(2.4, 3.2, 2.4),
+			HeadSize = 1.6,
+			Color = Color3.fromRGB(200, 190, 90),
+		},
+		W9 = { -- elite brute
+			Role = "Elite",
+			MaxHealth = 300, -- doc
+			Damage = 32, -- doc
+			AttackInterval = 2.5, -- BOB PLACEHOLDER
+			MoveSpeedScale = 0.9, -- doc
+			AggroRange = AGGRO,
+			LeashRange = LEASH,
+			AttackRange = 6, -- BOB PLACEHOLDER
+			AttackWindup = 0.6, -- BOB PLACEHOLDER
+			GuardPercent = 0.6, -- doc: blocks 60% from the front
+			GuardArcDegrees = 120, -- BOB PLACEHOLDER
+			CanBeGrabbed = true,
+			CanBeStaggered = false, -- BOB PLACEHOLDER
+			BodySize = Vector3.new(3.6, 4.6, 3),
+			HeadSize = 2,
+			Color = Color3.fromRGB(110, 30, 30),
+		},
+		W10 = { -- boss (Orel's Q1 still open: boss or a mixed last wave)
+			Role = "Boss",
+			MaxHealth = 1500, -- doc
+			Damage = 25, -- doc
+			AttackInterval = 2.5, -- BOB PLACEHOLDER
+			MoveSpeedScale = 0.7, -- doc
+			AggroRange = AGGRO,
+			LeashRange = LEASH,
+			AttackRange = 8, -- BOB PLACEHOLDER
+			AttackWindup = 0.8, -- BOB PLACEHOLDER
+			CanBeGrabbed = false, -- doc
+			CanBeStaggered = false, -- BOB PLACEHOLDER
+			BodySize = Vector3.new(6, 8, 5),
+			HeadSize = 3,
+			Color = Color3.fromRGB(40, 60, 40),
+		},
+	} :: { [string]: CreatureType },
+
+	-- Ordered: Waves[1]..Waves[10]. Room = which room the wave is fought in.
+	Waves = {
+		{
+			Room = 1,
+			IsMilestone = true,
+			SpawnGroups = {
+				{
+					Type = "W1",
+					CountByPlayers = { 6, 9, 12, 15 },
+					SpawnPointTag = "Ring",
+					DelaySeconds = 0,
+					HealthScalePerExtraPlayer = 0,
+				},
+			},
+		},
+		{
+			Room = 1,
+			IsMilestone = false,
+			SpawnGroups = {
+				{
+					Type = "W2",
+					CountByPlayers = { 5, 7, 9, 11 },
+					SpawnPointTag = "Far",
+					DelaySeconds = 0,
+					HealthScalePerExtraPlayer = 0,
+				},
+			},
+		},
+		{
+			Room = 1,
+			IsMilestone = false,
+			SpawnGroups = {
+				{
+					Type = "W3",
+					CountByPlayers = { 5, 7, 9, 11 },
+					SpawnPointTag = "Ring",
+					DelaySeconds = 0,
+					HealthScalePerExtraPlayer = 0,
+				},
+			},
+		},
+		{
+			Room = 2,
+			IsMilestone = true,
+			SpawnGroups = {
+				{
+					Type = "W4",
+					CountByPlayers = { 5, 7, 8, 10 },
+					SpawnPointTag = "Air",
+					DelaySeconds = 0,
+					HealthScalePerExtraPlayer = 0,
+				},
+			},
+		},
+		{
+			Room = 2,
+			IsMilestone = false,
+			SpawnGroups = {
+				{
+					Type = "W5",
+					CountByPlayers = { 3, 4, 5, 6 },
+					SpawnPointTag = "Ring",
+					DelaySeconds = 0,
+					HealthScalePerExtraPlayer = 0,
+				},
+			},
+		},
+		{
+			Room = 2,
+			IsMilestone = false,
+			SpawnGroups = {
+				{
+					Type = "W6",
+					CountByPlayers = { 3, 4, 4, 5 },
+					SpawnPointTag = "Far",
+					DelaySeconds = 0,
+					HealthScalePerExtraPlayer = 0.4,
+				},
+			},
+		},
+		{
+			Room = 3,
+			IsMilestone = true,
+			SpawnGroups = {
+				{
+					Type = "W7",
+					CountByPlayers = { 3, 4, 4, 5 },
+					SpawnPointTag = "Edge",
+					DelaySeconds = 0,
+					HealthScalePerExtraPlayer = 0.4,
+				},
+			},
+		},
+		{
+			Room = 3,
+			IsMilestone = false,
+			SpawnGroups = {
+				{
+					Type = "W8", -- pure wave: buffers shield each other (doc 0cd2acb)
+					CountByPlayers = { 3, 4, 4, 5 }, -- doc
+					SpawnPointTag = "Far",
+					DelaySeconds = 0,
+					HealthScalePerExtraPlayer = 0.4,
+				},
+				{
+					Type = "W1",
+					CountByPlayers = { 6, 8, 10, 12 },
+					SpawnPointTag = "Ring",
+					DelaySeconds = 1,
+					HealthScalePerExtraPlayer = 0,
+					OnlyIfMixed = true, -- W1 escort only when MixedWaves (Q2 = B)
+				},
+			},
+		},
+		{
+			Room = 3,
+			IsMilestone = false,
+			SpawnGroups = {
+				{
+					Type = "W9",
+					CountByPlayers = { 2, 2, 3, 3 },
+					SpawnPointTag = "Far",
+					DelaySeconds = 0,
+					HealthScalePerExtraPlayer = 0.4,
+				},
+			},
+		},
+		{
+			Room = 4,
+			IsMilestone = true,
+			SpawnGroups = {
+				{
+					Type = "W10",
+					CountByPlayers = { 1 },
+					SpawnPointTag = "Center",
+					DelaySeconds = 0,
+					HealthScalePerExtraPlayer = 0.6,
+				},
+			},
+		},
+	} :: { Wave },
+
+	-- Spawn points by tag; the same tags exist in every room, offsets are from the room's centre.
+	SpawnPoints = {
+		Ring = {
+			{ Offset = Vector3.new(0, 0, -45), Radius = 8 },
+			{ Offset = Vector3.new(45, 0, 0), Radius = 8 },
+			{ Offset = Vector3.new(-45, 0, 0), Radius = 8 },
+			{ Offset = Vector3.new(0, 0, 45), Radius = 8 },
+		},
+		Far = {
+			{ Offset = Vector3.new(-40, 0, -50), Radius = 6 },
+			{ Offset = Vector3.new(40, 0, -50), Radius = 6 },
+		},
+		Air = {
+			{ Offset = Vector3.new(-30, 0, -30), Radius = 10 },
+			{ Offset = Vector3.new(30, 0, -30), Radius = 10 },
+		},
+		Edge = {
+			{ Offset = Vector3.new(-60, 0, 0), Radius = 4 },
+			{ Offset = Vector3.new(60, 0, 0), Radius = 4 },
+		},
+		Center = {
+			{ Offset = Vector3.new(0, 0, -20), Radius = 2 },
+		},
+	} :: { [string]: { SpawnPoint } },
+
+	BetweenWaves = {
+		PauseSeconds = 15, -- doc
+		SkipWhenAllReady = true, -- doc
+		HealPercentPerWave = 0.2, -- doc
+		RoomTransitionPauseSeconds = 25, -- doc: the pause before the first wave of a new room
+		FullHealAfterWaves = { 3, 6, 9 }, -- doc: the room transitions
+		ReviveDownedAtWaveEnd = true, -- doc: Downed players get up when the wave ends (bleedout stopped)
+		ReviveHealthPercent = 0.5, -- doc
+		DeadReturnHealthPercent = 0.5, -- doc: the Dead come back at the next wave start with this
+		ResetCooldownsOnWaveStart = true, -- doc
+	},
+
+	Limits = {
+		MaxAliveTotal = 24, -- doc
+		MaxSpawnsPerTick = 3, -- doc
+		SpawnTickSeconds = 0.5, -- BOB PLACEHOLDER
+		MinSpawnDistanceFromPlayer = 20, -- doc
+		CorpseDespawnSeconds = 3, -- BOB PLACEHOLDER
+		WaveTimeoutSeconds = 300, -- doc: safety net; leftovers removed and the wave ends normally
+		StuckDespawnSeconds = 15, -- doc: a creature that makes no progress this long despawns
+		StuckMoveStuds = 2, -- BOB PLACEHOLDER: "progress" = moved at least this far
+		PlayerFallDamage = 10, -- doc
+		FallDepth = 12, -- BOB PLACEHOLDER: this far below the room floor (or outside the arena) = fallen
+	},
+
+	-- Orel's Q2 (stage1-waves): false = every wave is one type (A); true = mixed from W5 (B).
+	MixedWaves = false,
+
+	Run = {
+		-- Orel's Q2 (first-playable-v1) still open. "Milestone" = DANA's proposal: back to the last
+		-- milestone wave (the first wave of its room: 1, 4, 7, 10). "Restart" = back to wave 1.
+		RetryMode = "Milestone",
+		LoseDelaySeconds = 3, -- BOB PLACEHOLDER: everyone down -> this long -> retry
+		WinReturnSeconds = 10, -- BOB PLACEHOLDER: after wave 10, back to the lobby
+		ReadyKey = Enum.KeyCode.Y, -- BOB PLACEHOLDER (doc says E; E is a Studio test key)
+		LoseGraceSeconds = 3, -- no "everyone is down" check this soon after a wave starts (respawns loading)
+		StartPadPosition = Vector3.new(0, 0.5, 30), -- lobby pad: step on it to start a run
+		StartPadSize = Vector3.new(10, 1, 10),
+	},
+
+	-- Creature AI timing (one loop for all creatures).
+	Ai = {
+		TickSeconds = 0.2, -- BOB PLACEHOLDER: decision rate
+		PathRecomputeSeconds = 1, -- BOB PLACEHOLDER
+		DirectChaseRange = 40, -- skip pathfinding when the target is this close, on the same level and visible
+		WaypointReachStuds = 3,
+		SwarmRingRadius = 3, -- swarm biters spread around the target at this radius
+		FlyerDiveTriggerRange = 12, -- BOB PLACEHOLDER: horizontal distance that starts a dive
+		JumpHeight = 7.2, -- BOB PLACEHOLDER (Roblox default): what creatures can jump up
+	},
+}
+
+local function deepFreeze(t: { [any]: any })
+	for _, value in t do
+		if type(value) == "table" and not table.isfrozen(value) then
+			deepFreeze(value)
+		end
+	end
+	table.freeze(t)
+end
+
+deepFreeze(WaveConfig)
+
+return WaveConfig

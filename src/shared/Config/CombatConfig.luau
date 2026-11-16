@@ -46,6 +46,7 @@ export type MovementDef = {
 	Distance: number, -- studs along the flattened aim (stops short of walls)
 	Duration: number, -- seconds; keep Windup >= Duration
 	Height: number, -- arc height for Leap, 0 for Dash
+	StartDelay: number?, -- seconds into the windup before the move starts (e.g. a charger's telegraph)
 }
 
 export type GrabDef = {
@@ -146,6 +147,9 @@ local CombatConfig = {
 	CharacterLoadSeconds = 10, -- how long the server waits for a new character's Humanoid
 
 	FriendlyFire = false, -- co-op: players never damage players (Orel decides; arenas may change it per match)
+	-- Teams: nobody damages their own team (players only when FriendlyFire is on). Player characters are
+	-- "Players", wave creatures "Creatures", training dummies "Training".
+	TeamAttribute = "Team",
 	RangeTolerance = 4, -- extra studs allowed between user and target centre (big models, latency)
 	LineOfSightHeight = 1.5, -- LOS rays start this far above the user's root
 
@@ -165,6 +169,7 @@ local CombatConfig = {
 
 	GrabImmunitySeconds = 3, -- doc (tank-kit-v1): a released target cannot be grabbed again this soon
 	CannotBeGrabbedAttribute = "CannotBeGrabbed", -- true on bosses / big creatures: no grab, lift or pull
+	CannotBeKnockedDownAttribute = "CannotBeKnockedDown", -- true: knockdown effects do nothing
 
 	-- Co-op: a target lifted or knocked down by one player's OpensCoop action takes x DamageMultiplier
 	-- from a DIFFERENT player's charged action within WindowSeconds. One bonus per window.
@@ -362,6 +367,11 @@ local CombatConfig = {
 		--   /dbg ping <ms> | ping off      pretend your measured ping is <ms> (tests the guard rewind cap)
 		--   /dbg kit <name> | kit none     give yourself a kit (respawns you)
 		--   /dbg kit show                  print the tank's 5 picks in force
+		--   /dbg stage start | stage stop  start / end a stage 1 run (or step on the lobby pad)
+		--   /dbg wave <n>                  skip to the pause before wave n
+		--   /dbg killall | freeze          remove all creatures | freeze director + creature AI
+		--   /dbg spawn <W1..W10> [n]       spawn creatures in the current room
+		--   /dbg room <n>                  teleport yourself to room n
 		--   /dbg kit <Pick> <value>        change one tank pick for everyone (Studio only, respawns tanks)
 		CommandAlias = "/dbg",
 		DummyType = "TrainingDummy",

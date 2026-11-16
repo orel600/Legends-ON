@@ -1,0 +1,177 @@
+--!strict
+-- Stage 1 arena GREYBOX, after Orel's approved direction (NOVA reference, 16.11): 4 open-roof ruined
+-- stone courtyards in a line along -Z. Each has a big flat fighting floor, raised terraces with
+-- stairs along the edges, broken walls and pillars, and an archway exit (north, -Z) that opens after
+-- the room's waves. Room 2: a stone bridge across. Room 3: stepped side platforms. Room 4: a round
+-- central dais with stairs. Placeholder layout only; NOVA/ARI own the real look.
+--
+-- JUMP CALIBRATION (Roblox default JumpHeight 7.2, walk 16; the tank walks 13.6):
+--   every raised spot is reachable by STAIRS (1-stud steps, walkable by players and pathfinding);
+--   optional jumps stay within SafeJumpRise (up) and SafeJumpGap (across), with flat landings.
+-- Offsets are from the room's floor centre; +Y up, -Z toward the exit.
+
+export type Block = {
+	Offset: Vector3, -- centre of the block
+	Size: Vector3,
+	Shape: ("Block" | "Cylinder")?, -- Cylinder: vertical, diameter Size.X, height Size.Y
+}
+
+-- A straight flight of 1-stud steps going up along Direction, starting at Base (floor level).
+export type Stairs = {
+	Base: Vector3, -- centre of the bottom edge of the first step
+	Direction: Vector3, -- flat unit vector, the way UP
+	Width: number,
+	Steps: number,
+	Rise: number, -- per step
+	Run: number, -- per step
+}
+
+export type Room = {
+	Blocks: { Block }, -- terraces, bridge, dais, broken wall pieces
+	Stairs: { Stairs },
+	Pillars: { Vector3 }, -- floor offsets of standing pillars (broken, various heights)
+	Trees: { Vector3 }, -- withered trees, floor offsets
+	PlayerStart: Vector3,
+}
+
+local function stairs(base: Vector3, direction: Vector3, width: number, steps: number): Stairs
+	return { Base = base, Direction = direction, Width = width, Steps = steps, Rise = 1, Run = 1.5 }
+end
+
+local N, S, E, W = Vector3.new(0, 0, -1), Vector3.new(0, 0, 1), Vector3.new(1, 0, 0), Vector3.new(-1, 0, 0)
+
+local ArenaConfig = {
+	Origin = Vector3.new(1000, 0, 0), -- centre of room 1's floor (far from the lobby baseplate)
+	RoomSize = Vector3.new(140, 18, 140), -- floor X/Z; perimeter (broken) wall height
+	BarrierHeight = 40, -- invisible wall above the broken walls: keeps players in, ignored by the camera
+	RoomSpacing = 170, -- centre to centre along -Z
+	DoorWidth = 16,
+	DoorHeight = 14, -- archway opening
+	CorridorLength = 30, -- = RoomSpacing - RoomSize.Z
+	WallThickness = 3,
+	FloorThickness = 4,
+	PillarSize = Vector3.new(3, 12, 3), -- height varies per pillar (broken tops)
+
+	SafeJumpRise = 5, -- documentation of the rule used in the layouts below
+	SafeJumpGap = 5,
+
+	Colors = {
+		Floor = Color3.fromRGB(52, 52, 58),
+		Wall = Color3.fromRGB(38, 38, 44),
+		Block = Color3.fromRGB(62, 60, 66),
+		Gate = Color3.fromRGB(90, 30, 30),
+		Trunk = Color3.fromRGB(35, 28, 24),
+	},
+
+	Rooms = {
+		-- Room 1 (waves 1-3): two edge terraces (6 up) with stairs, pillars, broken wall bits.
+		{
+			Blocks = {
+				{ Offset = Vector3.new(-55, 3, -20), Size = Vector3.new(30, 6, 50) }, -- west terrace
+				{ Offset = Vector3.new(55, 3, 15), Size = Vector3.new(30, 6, 50) }, -- east terrace
+				{ Offset = Vector3.new(-20, 1.5, 30), Size = Vector3.new(10, 3, 2) }, -- broken low wall
+				{ Offset = Vector3.new(22, 1.5, -35), Size = Vector3.new(2, 3, 10) },
+			},
+			Stairs = {
+				stairs(Vector3.new(-31, 0, -10), W, 8, 6), -- up onto the west terrace from the floor
+				stairs(Vector3.new(31, 0, 25), E, 8, 6),
+			},
+			Pillars = {
+				Vector3.new(-30, 0, 45),
+				Vector3.new(30, 0, -50),
+				Vector3.new(-45, 0, 50),
+				Vector3.new(48, 0, -45),
+			},
+			Trees = { Vector3.new(-60, 0, 58), Vector3.new(60, 0, -60) },
+			PlayerStart = Vector3.new(0, 0, 55),
+		},
+		-- Room 2 (waves 4-6): north-west and north-east terraces (8 up) joined by a stone bridge
+		-- across the middle on pillars; a south-east terrace (6 up).
+		{
+			Blocks = {
+				{ Offset = Vector3.new(-52, 4, -45), Size = Vector3.new(36, 8, 40) }, -- NW terrace
+				{ Offset = Vector3.new(52, 4, -45), Size = Vector3.new(36, 8, 40) }, -- NE terrace
+				{ Offset = Vector3.new(0, 7, -45), Size = Vector3.new(68, 2, 10) }, -- bridge (top 8)
+				{ Offset = Vector3.new(-17, 3, -45), Size = Vector3.new(3, 6, 3) }, -- bridge supports
+				{ Offset = Vector3.new(17, 3, -45), Size = Vector3.new(3, 6, 3) },
+				{ Offset = Vector3.new(55, 3, 35), Size = Vector3.new(30, 6, 36) }, -- SE terrace
+			},
+			Stairs = {
+				stairs(Vector3.new(-52, 0, -13), N, 8, 8), -- NW terrace, from the floor going north
+				stairs(Vector3.new(52, 0, -13), N, 8, 8),
+				stairs(Vector3.new(31, 0, 35), E, 8, 6), -- SE terrace
+			},
+			Pillars = { Vector3.new(-40, 0, 40), Vector3.new(0, 0, 10), Vector3.new(-60, 0, 10) },
+			Trees = { Vector3.new(-60, 0, 58), Vector3.new(20, 0, 58) },
+			PlayerStart = Vector3.new(0, 0, 55),
+		},
+		-- Room 3 (waves 7-9): stepped side platforms (4 up, then 8 up) on both sides, with stairs;
+		-- each 4-stud level step is also a safe jump.
+		{
+			Blocks = {
+				{ Offset = Vector3.new(-56, 2, 0), Size = Vector3.new(28, 4, 90) }, -- west level 1
+				{ Offset = Vector3.new(-62, 6, -20), Size = Vector3.new(16, 4, 30) }, -- west level 2 (top 8)
+				{ Offset = Vector3.new(56, 2, 0), Size = Vector3.new(28, 4, 90) }, -- east level 1
+				{ Offset = Vector3.new(62, 6, 20), Size = Vector3.new(16, 4, 30) }, -- east level 2
+				{ Offset = Vector3.new(0, 1.5, -10), Size = Vector3.new(12, 3, 2) }, -- broken low wall
+			},
+			Stairs = {
+				stairs(Vector3.new(-36, 0, 30), W, 8, 4), -- floor -> west level 1
+				stairs(Vector3.new(-48, 4, -20), W, 6, 4), -- west level 1 -> level 2 (from x -48 at height 4)
+				stairs(Vector3.new(36, 0, -30), E, 8, 4),
+				stairs(Vector3.new(48, 4, 20), E, 6, 4),
+			},
+			Pillars = { Vector3.new(-25, 0, -50), Vector3.new(25, 0, 50), Vector3.new(0, 0, 40) },
+			Trees = { Vector3.new(-30, 0, 60), Vector3.new(30, 0, -60) },
+			PlayerStart = Vector3.new(0, 0, 55),
+		},
+		-- Room 4 (wave 10): a round central dais (5 up) with stairs on four sides; pillars around.
+		{
+			Blocks = {
+				{ Offset = Vector3.new(0, 2.5, -15), Size = Vector3.new(50, 5, 50), Shape = "Cylinder" },
+			},
+			Stairs = {
+				stairs(Vector3.new(0, 0, 17), N, 8, 5), -- south stairs going north; last step overlaps the round edge
+				stairs(Vector3.new(0, 0, -47), S, 8, 5),
+				stairs(Vector3.new(32, 0, -15), W, 8, 5),
+				stairs(Vector3.new(-32, 0, -15), E, 8, 5),
+			},
+			Pillars = {
+				Vector3.new(-50, 0, -50),
+				Vector3.new(50, 0, -50),
+				Vector3.new(-50, 0, 30),
+				Vector3.new(50, 0, 30),
+				Vector3.new(-30, 0, -60),
+				Vector3.new(30, 0, -60),
+			},
+			Trees = { Vector3.new(-60, 0, 58), Vector3.new(60, 0, 58) },
+			PlayerStart = Vector3.new(0, 0, 55),
+		},
+	} :: { Room },
+
+	-- Night + fog while a run is on (combat must stay readable); the lobby's lighting returns afterwards.
+	Lighting = {
+		ClockTime = 0,
+		Brightness = 1,
+		Ambient = Color3.fromRGB(70, 70, 85),
+		OutdoorAmbient = Color3.fromRGB(70, 70, 90),
+		FogColor = Color3.fromRGB(30, 30, 40),
+		FogStart = 30,
+		FogEnd = 220,
+		AtmosphereDensity = 0.35, -- mist
+		AtmosphereColor = Color3.fromRGB(80, 80, 95),
+	},
+}
+
+local function deepFreeze(t: { [any]: any })
+	for _, value in t do
+		if type(value) == "table" and not table.isfrozen(value) then
+			deepFreeze(value)
+		end
+	end
+	table.freeze(t)
+end
+
+deepFreeze(ArenaConfig)
+
+return ArenaConfig

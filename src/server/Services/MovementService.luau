@@ -186,8 +186,19 @@ function MovementService.perform(model: Model, def: MovementDef, aim: Vector3, t
 	if flat.Magnitude < 0.01 then
 		return
 	end
-	local destination = model:GetPivot().Position + flat.Unit * def.Distance
-	MovementService.moveTo(model, destination, def.Duration, def.Height, token, nil)
+	local direction = flat.Unit
+	local function go()
+		if ActionState.isCurrent(model, token) and model.Parent then
+			local destination = model:GetPivot().Position + direction * def.Distance
+			MovementService.moveTo(model, destination, def.Duration, def.Height, token, nil)
+		end
+	end
+	local delay = def.StartDelay or 0
+	if delay > 0 then
+		task.delay(delay, go)
+	else
+		go()
+	end
 end
 
 local function checkPlayer(player: Player)

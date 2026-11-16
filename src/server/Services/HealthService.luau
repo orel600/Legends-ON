@@ -13,6 +13,7 @@ local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 export type Combatant = {
 	model: Model,
 	player: Player?, -- set for player characters, nil for NPCs
+	team: string, -- "Players" | "Creatures" | "Training" ... (see canHurt)
 	maxHealth: number,
 	health: number,
 	alive: boolean, -- false once dead; a Downed combatant is still alive
@@ -114,12 +115,14 @@ local function unregister(model: Model)
 end
 
 -- Gives a model health. It is unregistered automatically when it leaves the game tree.
-function HealthService.register(model: Model, maxHealth: number, player: Player?): Combatant
+-- `team` defaults to "Players" for player characters and "Training" for anything else.
+function HealthService.register(model: Model, maxHealth: number, player: Player?, team: string?): Combatant
 	assert(not combatants[model], `HealthService: {model:GetFullName()} already registered`)
 	assert(maxHealth > 0, "HealthService: maxHealth must be positive")
 	local combatant: Combatant = {
 		model = model,
 		player = player,
+		team = team or (if player then "Players" else "Training"),
 		maxHealth = maxHealth,
 		health = maxHealth,
 		alive = true,
@@ -127,6 +130,7 @@ function HealthService.register(model: Model, maxHealth: number, player: Player?
 		invulnerable = false,
 	}
 	combatants[model] = combatant
+	model:SetAttribute(CombatConfig.TeamAttribute, combatant.team)
 	sync(combatant)
 	CollectionService:AddTag(model, CombatConfig.Tag)
 	model.AncestryChanged:Connect(function()
@@ -136,6 +140,15 @@ function HealthService.register(model: Model, maxHealth: number, player: Player?
 	end)
 	fire("spawned", spawnedCallbacks, combatant)
 	return combatant
+end
+
+-- May `attacker` hurt `target`? Never the same team, except players when FriendlyFire is on.
+-- Every damage path checks this (shape hits, hooks, grabs, throws, creature attacks).
+function HealthService.canHurt(attacker: Combatant, target: Combatant): boolean
+	if attacker.team ~= target.team then
+		return true
+	end
+	return attacker.team == "Players" and CombatConfig.FriendlyFire
 end
 
 function HealthService.get(model: Model): Combatant?

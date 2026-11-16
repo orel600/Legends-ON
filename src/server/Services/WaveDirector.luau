@@ -1,0 +1,575 @@
+--!strict
+-- Stage 1 wave director: ONE per server, server-authoritative, one loop.
+--   Run: Idle -> Pause (before each wave) -> Wave -> ... -> Won; Lost -> retry -> Pause.
+--   Rooms: each wave belongs to a room (WaveConfig.Waves[n].Room); the gate into a new room opens
+--   at the pause before its first wave (every 3 waves). Players start/respawn in the current room.
+--   Spawning: spawn groups -> per-player-count counts -> queued with their delays; at most
+--   MaxSpawnsPerTick every SpawnTickSeconds, never above the alive cap, never within
+--   MinSpawnDistanceFromPlayer of a living player, always on the ground of the wave's room.
+--   Health scales per SpawnGroup (HealthScalePerExtraPlayer); player count is fixed at wave start.
+--   Wave end = no creature of the wave alive AND nothing queued AND every group delay elapsed.
+--   Wave end, in order: Downed players are revived (bleedout stopped), heal (+20%, full after the
+--   room's last wave 3/6/9), next room unlocked, pause (25 s before a new room, else 15 s).
+--   Wave start: the gate behind closes at a room's first wave;
+--   everyone outside the active room is brought to its entry; the Dead (no auto-respawn
+--   mid-run, they spectate) come back there at DeadReturnHealthPercent; cooldowns reset.
+--   Fall: below FallDepth or outside the arena -> PlayerFallDamage and back to the room entry.
+--   Lose = nobody living (all Downed or Dead), checked every tick in waves AND pauses, except for a
+--   short grace after anything that respawns players (run start, retry, wave start, skip) -> retry from the last milestone (first wave of its room: 1/4/7/10) or wave 1 (RetryMode).
+--   Win = wave 10 cleared -> back to the lobby.
+-- State for clients: ReplicatedStorage attributes Stage_* + StageEvent announcements.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
+local ActionState = require(script.Parent.ActionState)
+local ArenaService = require(script.Parent.ArenaService)
+local CreatureService = require(script.Parent.CreatureService)
+local DownedService = require(script.Parent.DownedService)
+local HealthService = require(script.Parent.HealthService)
+local MovementService = require(script.Parent.MovementService)
+local Remotes = require(script.Parent.Remotes)
+
+type StageState = "Idle" | "Pause" | "Wave" | "Lost" | "Won"
+type Pending = { typeId: string, dueAt: number, tag: string, healthScale: number }
+
+local Limits = WaveConfig.Limits
+local Between = WaveConfig.BetweenWaves
+local RunSettings = WaveConfig.Run
+local WAVE_COUNT = #WaveConfig.Waves
+local TICK = 0.25
+
+local WaveDirector = {}
+
+local state: StageState = "Idle"
+local runId = 0
+local wave = 0 -- the current (or upcoming, during Pause) wave
+local unlockedRoom = 1
+local pauseEndsAt = 0
+local waveStartedAt = 0
+local lostAt = 0
+local graceUntil = 0 -- no fail check before this (players respawning after run start / retry / wave start)
+local wonAt = 0
+local lastMilestone = 1
+local playerCount = 1
+local pending: { Pending } = {}
+local lastSpawnTick = 0
+local ready: { [Player]: boolean } = {}
+local frozen = false
+
+local function now(): number
+	return workspace:GetServerTimeNow()
+end
+
+local function announce(kind: string, payload: { [string]: any })
+	Remotes.fireAll("StageEvent", kind, payload)
+end
+
+local function publish()
+	ReplicatedStorage:SetAttribute("Stage_State", state)
+	ReplicatedStorage:SetAttribute("Stage_Wave", wave)
+	ReplicatedStorage:SetAttribute("Stage_WaveCount", WAVE_COUNT)
+	ReplicatedStorage:SetAttribute("Stage_Room", if wave > 0 then WaveConfig.Waves[wave].Room else 0)
+	ReplicatedStorage:SetAttribute(
+		"Stage_Alive",
+		if state == "Wave" then CreatureService.aliveCount(runId, wave) + #pending else 0
+	)
+	ReplicatedStorage:SetAttribute("Stage_PauseEndsAt", pauseEndsAt)
+end
+
+local function characterOf(player: Player): Model?
+	local character = player.Character
+	local combatant = if character then HealthService.get(character) else nil
+	return if character and combatant and combatant.alive then character else nil
+end
+
+local function isStanding(player: Player): boolean
+	local character = characterOf(player)
+	local combatant = if character then HealthService.get(character) else nil
+	return combatant ~= nil and not combatant.downed
+end
+
+-- Waits (briefly) until a fresh character is registered as a combatant.
+local function waitForCombatant(character: Model): HealthService.Combatant?
+	local deadline = os.clock() + 5
+	while os.clock() < deadline and character.Parent do
+		local combatant = HealthService.get(character)
+		if combatant then
+			return combatant
+		end
+		task.wait(0.1)
+	end
+	return nil
+end
+
+-- Gives every player without a living character (the Dead) a new one in the active room, at
+-- `healthFraction` of max health (1 = full). Runs in the background, one task per player.
+local function respawnMissing(room: number, healthFraction: number)
+	for _, player in Players:GetPlayers() do
+		if not characterOf(player) then
+			task.spawn(function()
+				player:LoadCharacterAsync()
+				local character = player.Character
+				if character then
+					MovementService.exempt(character, 2)
+					character:PivotTo(ArenaService.playerStart(room))
+					local combatant = waitForCombatant(character)
+					-- Place again once the character has settled (Roblox's own spawn placement can run late).
+					if character.Parent then
+						MovementService.exempt(character, 2)
+						character:PivotTo(ArenaService.playerStart(room))
+					end
+					if combatant and healthFraction < 1 then
+						HealthService.setHealth(character, combatant.maxHealth * healthFraction)
+					end
+				end
+			end)
+		end
+	end
+end
+
+-- Room soft-lock: anyone outside the active room is brought to its entry point.
+local function gatherInRoom(room: number)
+	for _, player in Players:GetPlayers() do
+		local character = characterOf(player)
+		if character and not ArenaService.isInRoom(room, character:GetPivot().Position, Limits.FallDepth) then
+			MovementService.exempt(character, 2)
+			character:PivotTo(ArenaService.playerStart(room))
+		end
+	end
+end
+
+-- Fall rule: a player below the fall depth or outside the arena takes PlayerFallDamage and is put
+-- back at the active room's entry (server-applied, so the movement check is told).
+local function recoverFallen(room: number)
+	for _, player in Players:GetPlayers() do
+		local character = characterOf(player)
+		if character and not ArenaService.isInArena(character:GetPivot().Position, Limits.FallDepth) then
+			MovementService.exempt(character, 2)
+			character:PivotTo(ArenaService.playerStart(room))
+			HealthService.applyDamage(character, Limits.PlayerFallDamage, { actionId = "Fall", guardable = false })
+			print(`[Wave] {player.Name} fell; recovered to room {room}`)
+		end
+	end
+end
+
+local function teleportAll(room: number)
+	for _, player in Players:GetPlayers() do
+		local character = characterOf(player)
+		if character then
+			MovementService.exempt(character, 2)
+			character:PivotTo(ArenaService.playerStart(room))
+		end
+	end
+end
+
+local function healAll(fraction: number)
+	for _, player in Players:GetPlayers() do
+		local character = characterOf(player)
+		local combatant = if character then HealthService.get(character) else nil
+		if character and combatant and not combatant.downed then
+			HealthService.heal(character, combatant.maxHealth * fraction)
+		end
+	end
+end
+
+local function beginPause(nextWave: number)
+	state = "Pause"
+	wave = nextWave
+	table.clear(ready)
+	local room = WaveConfig.Waves[nextWave].Room
+	local transition = nextWave > 1 and room ~= WaveConfig.Waves[nextWave - 1].Room
+	pauseEndsAt = now() + (if transition then Between.RoomTransitionPauseSeconds else Between.PauseSeconds)
+	if room > unlockedRoom then
+		for r = unlockedRoom + 1, room do
+			ArenaService.setRoomOpen(r, true)
+		end
+		unlockedRoom = room
+		announce("RoomUnlocked", { room = room })
+	end
+	publish()
+end
+
+local function startWave()
+	local data = WaveConfig.Waves[wave]
+	state = "Wave"
+	waveStartedAt = now()
+	playerCount = math.max(1, #Players:GetPlayers()) -- fixed for this wave
+	if data.IsMilestone then
+		lastMilestone = wave
+	end
+
+	-- Wave start rules: everyone is pulled into the active room, the Dead come back there at
+	-- DeadReturnHealthPercent, cooldowns reset.
+	graceUntil = now() + RunSettings.LoseGraceSeconds
+	gatherInRoom(data.Room)
+	respawnMissing(data.Room, Between.DeadReturnHealthPercent)
+	-- The passage closes behind: the first wave of a room shuts the gate the players came through.
+	if wave > 1 and WaveConfig.Waves[wave - 1].Room ~= data.Room then
+		ArenaService.setRoomOpen(data.Room, false)
+	end
+	for _, player in Players:GetPlayers() do
+		local character = characterOf(player)
+		if character and Between.ResetCooldownsOnWaveStart then
+			ActionState.resetCooldowns(character)
+		end
+	end
+
+	table.clear(pending)
+	local summary = {}
+	for _, group in data.SpawnGroups do
+		if group.OnlyIfMixed and not WaveConfig.MixedWaves then
+			continue
+		end
+		local counts = group.CountByPlayers
+		local count = counts[math.min(playerCount, #counts)]
+		local scale = 1 + group.HealthScalePerExtraPlayer * (playerCount - 1)
+		for _ = 1, count do
+			table.insert(pending, {
+				typeId = group.Type,
+				dueAt = waveStartedAt + group.DelaySeconds,
+				tag = group.SpawnPointTag,
+				healthScale = scale,
+			})
+		end
+		local def = WaveConfig.CreatureTypes[group.Type]
+		table.insert(summary, `{group.Type}x{count} hp={math.round(def.MaxHealth * scale)}`)
+	end
+	print(`[Wave] {wave}/{WAVE_COUNT} start: room {data.Room}, players {playerCount}, {table.concat(summary, ", ")}`)
+	announce("WaveStarted", { wave = wave })
+	publish()
+end
+
+local function tooCloseToPlayers(position: Vector3): boolean
+	for _, player in Players:GetPlayers() do
+		local character = characterOf(player)
+		if character and (character:GetPivot().Position - position).Magnitude < Limits.MinSpawnDistanceFromPlayer then
+			return true
+		end
+	end
+	return false
+end
+
+-- A ground point for a spawn tag in a room, or nil if every candidate is too close to a player.
+local function pickSpawn(tag: string, room: number): Vector3?
+	local points = WaveConfig.SpawnPoints[tag]
+	if not points or #points == 0 then
+		warn(`WaveDirector: no spawn points for tag "{tag}"`)
+		return nil
+	end
+	local center = ArenaService.roomCenter(room)
+	local start = math.random(1, #points)
+	for i = 0, #points - 1 do
+		local point = points[(start + i - 1) % #points + 1]
+		for _ = 1, 3 do
+			local angle = math.random() * math.pi * 2
+			local radius = math.random() * point.Radius
+			local candidate = center + point.Offset + Vector3.new(math.cos(angle) * radius, 0, math.sin(angle) * radius)
+			-- groundY looks from 3 above its point down GroundCheckDepth (30): from y+15 it covers the floor and
+			-- every platform (tops up to 8).
+			local ground = MovementService.groundY(candidate + Vector3.yAxis * 15)
+			if ground then
+				local spot = Vector3.new(candidate.X, ground, candidate.Z)
+				if not tooCloseToPlayers(spot) then
+					return spot
+				end
+			end
+		end
+	end
+	return nil
+end
+
+local function spawnTick()
+	local t = now()
+	if t - lastSpawnTick < Limits.SpawnTickSeconds then
+		return
+	end
+	lastSpawnTick = t
+	local data = WaveConfig.Waves[wave]
+	local cap = data.MaxAliveOverride or Limits.MaxAliveTotal
+	local spawned = 0
+	local index = 1
+	while index <= #pending and spawned < Limits.MaxSpawnsPerTick do
+		local entry = pending[index]
+		if entry.dueAt > t or CreatureService.aliveCount() >= cap then
+			index += 1
+			continue
+		end
+		local spot = pickSpawn(entry.tag, data.Room)
+		if not spot then
+			break -- everything too close to players this tick; try again next tick
+		end
+		CreatureService.spawn(entry.typeId, spot, wave, runId, entry.healthScale, data.Room)
+		table.remove(pending, index)
+		spawned += 1
+	end
+end
+
+local function finishRun()
+	CreatureService.clearAll()
+	table.clear(pending)
+	ArenaService.closeAllGates()
+	ArenaService.setDark(false)
+	Players.CharacterAutoLoads = true
+	state = "Idle"
+	wave = 0
+	publish()
+	for _, player in Players:GetPlayers() do
+		task.spawn(function()
+			player:LoadCharacterAsync()
+		end)
+	end
+end
+
+local function waveCleared()
+	local duration = now() - waveStartedAt
+	print(`[Wave] {wave}/{WAVE_COUNT} cleared in {string.format("%.1f", duration)}s`)
+	announce("WaveCleared", { wave = wave })
+	-- Order (doc): revive the Downed (stops their bleedout), then heal, then the pause.
+	if Between.ReviveDownedAtWaveEnd then
+		for _, player in Players:GetPlayers() do
+			local character = characterOf(player)
+			if character then
+				DownedService.reviveNow(character, Between.ReviveHealthPercent)
+			end
+		end
+	end
+	healAll(if table.find(Between.FullHealAfterWaves, wave) then 1 else Between.HealPercentPerWave)
+	if wave >= WAVE_COUNT then
+		state = "Won"
+		wonAt = now()
+		announce("RunWon", {})
+		publish()
+		return
+	end
+	beginPause(wave + 1)
+end
+
+local function retry()
+	CreatureService.clearAll()
+	table.clear(pending)
+	local retryWave = if RunSettings.RetryMode == "Milestone" then lastMilestone else 1
+	local room = WaveConfig.Waves[retryWave].Room
+	ArenaService.closeAllGates()
+	for r = 2, room do
+		ArenaService.setRoomOpen(r, true)
+	end
+	unlockedRoom = room
+	-- Everyone comes back at full health in the retry room.
+	for _, player in Players:GetPlayers() do
+		task.spawn(function()
+			player:LoadCharacterAsync()
+			local character = player.Character
+			if character then
+				MovementService.exempt(character, 2)
+				character:PivotTo(ArenaService.playerStart(room))
+				task.wait(0.5) -- place again once Roblox's own spawn placement has run
+				if character.Parent then
+					MovementService.exempt(character, 2)
+					character:PivotTo(ArenaService.playerStart(room))
+				end
+			end
+		end)
+	end
+	graceUntil = now() + RunSettings.LoseGraceSeconds
+	print(`[Wave] retry from wave {retryWave} ({RunSettings.RetryMode})`)
+	beginPause(retryWave)
+end
+
+-- Fail rule, at ALL times during a run (pause included): nobody living (all Downed or Dead)
+-- -> lost. Skipped during the grace after anything that respawns players.
+local function checkFail(t: number): boolean
+	if t < graceUntil or #Players:GetPlayers() == 0 then
+		return false
+	end
+	for _, player in Players:GetPlayers() do
+		if isStanding(player) then
+			return false
+		end
+	end
+	state = "Lost"
+	lostAt = t
+	announce("RunLost", { wave = wave })
+	return true
+end
+
+local function tick()
+	if state == "Idle" or frozen then
+		publish()
+		return
+	end
+	local t = now()
+	if state == "Pause" then
+		recoverFallen(WaveConfig.Waves[wave].Room)
+		if checkFail(t) then
+			publish()
+			return
+		end
+		if t >= pauseEndsAt then
+			startWave()
+		end
+	elseif state == "Wave" then
+		recoverFallen(WaveConfig.Waves[wave].Room)
+		spawnTick()
+		local lost = checkFail(t) -- the Lost state is handled from the next tick on
+		if not lost and t - waveStartedAt > Limits.WaveTimeoutSeconds then
+			warn(`[Wave] {wave} timed out; removing leftovers`)
+			CreatureService.clearWave(runId, wave)
+			table.clear(pending)
+			waveCleared()
+		elseif not lost and #pending == 0 and CreatureService.aliveCount(runId, wave) == 0 then
+			waveCleared()
+		end
+	elseif state == "Lost" then
+		if t - lostAt >= RunSettings.LoseDelaySeconds then
+			retry()
+		end
+	elseif state == "Won" then
+		if t - wonAt >= RunSettings.WinReturnSeconds then
+			finishRun()
+		end
+	end
+	publish()
+end
+
+-- Starts a run for everyone in the server (no-op if one is running).
+function WaveDirector.startRun(): boolean
+	if state ~= "Idle" then
+		return false
+	end
+	runId += 1
+	unlockedRoom = 1
+	lastMilestone = 1
+	ArenaService.closeAllGates()
+	ArenaService.setDark(true)
+	Players.CharacterAutoLoads = false
+	graceUntil = now() + RunSettings.LoseGraceSeconds
+	teleportAll(1)
+	respawnMissing(1, 1)
+	print(`[Wave] run {runId} started`)
+	beginPause(1)
+	return true
+end
+
+function WaveDirector.stopRun()
+	if state ~= "Idle" then
+		print("[Wave] run stopped")
+		finishRun()
+	end
+end
+
+-- Debug: clears the current wave and goes to the pause before wave n (opening rooms up to it).
+function WaveDirector.skipTo(n: number)
+	if state == "Idle" or n < 1 or n > WAVE_COUNT then
+		return
+	end
+	CreatureService.clearAll()
+	table.clear(pending)
+	local room = WaveConfig.Waves[n].Room
+	for r = 2, room do
+		ArenaService.setRoomOpen(r, true)
+	end
+	graceUntil = now() + RunSettings.LoseGraceSeconds
+	unlockedRoom = math.max(unlockedRoom, room)
+	teleportAll(room)
+	beginPause(n)
+	pauseEndsAt = now() + 2
+end
+
+function WaveDirector.setFrozen(on: boolean)
+	frozen = on
+	CreatureService.setFrozen(on)
+end
+
+function WaveDirector.isFrozen(): boolean
+	return frozen
+end
+
+-- Debug: spawn creatures of a type now, in the current room, counted in the current wave.
+function WaveDirector.forceSpawn(typeId: string, count: number): number
+	local room = if wave > 0 then WaveConfig.Waves[wave].Room else 1
+	local spawned = 0
+	for _ = 1, count do
+		local spot = pickSpawn("Ring", room) or pickSpawn("Far", room)
+		if spot and CreatureService.spawn(typeId, spot, wave, runId, 1, room) then
+			spawned += 1
+		end
+	end
+	return spawned
+end
+
+function WaveDirector.getState(): StageState
+	return state
+end
+
+local function validateReady(...: any): boolean
+	return select("#", ...) == 0
+end
+
+-- Lobby pad: a player stepping on it starts a run for everyone.
+local function buildStartPad()
+	local pad = Instance.new("Part")
+	pad.Name = "StageStartPad"
+	pad.Anchored = true
+	pad.Size = RunSettings.StartPadSize
+	pad.Position = RunSettings.StartPadPosition
+	pad.Color = Color3.fromRGB(120, 40, 40)
+	pad.Material = Enum.Material.Neon
+	local gui = Instance.new("BillboardGui")
+	gui.Size = UDim2.fromOffset(200, 40)
+	gui.StudsOffset = Vector3.new(0, 4, 0)
+	gui.AlwaysOnTop = true
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.GothamBold
+	label.TextScaled = true
+	label.TextColor3 = Color3.new(1, 1, 1)
+	label.Text = "Stage 1: step here"
+	label.Parent = gui
+	gui.Parent = pad
+	pad.Touched:Connect(function(hit: BasePart)
+		local character = hit:FindFirstAncestorOfClass("Model")
+		if character and Players:GetPlayerFromCharacter(character) then
+			WaveDirector.startRun()
+		end
+	end)
+	pad.Parent = workspace
+end
+
+function WaveDirector.start()
+	ReplicatedStorage:SetAttribute("Stage_State", "Idle")
+	buildStartPad()
+	Remotes.onEvent("ReadyRequest", validateReady, function(player: Player)
+		if state ~= "Pause" or not Between.SkipWhenAllReady then
+			return
+		end
+		ready[player] = true
+		for _, other in Players:GetPlayers() do
+			if not ready[other] then
+				return
+			end
+		end
+		pauseEndsAt = now() -- everyone is ready
+	end)
+	Players.PlayerRemoving:Connect(function(player: Player)
+		ready[player] = nil
+		if state ~= "Idle" and #Players:GetPlayers() <= 1 then
+			task.defer(finishRun) -- the last player left: clean up everything
+		end
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(TICK)
+			local ok, err = pcall(function()
+				tick()
+			end)
+			if not ok then
+				warn(`WaveDirector: tick error: {err}`)
+			end
+		end
+	end)
+end
+
+return WaveDirector

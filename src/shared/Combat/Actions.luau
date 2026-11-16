@@ -1,10 +1,11 @@
 --!strict
--- Every action in the game: the test actions in CombatConfig plus every kit's actions.
+-- Every action in the game: the test actions in CombatConfig, creature attacks, every kit's actions.
 -- Server and client look actions up here (never in CombatConfig.Actions directly).
 -- Rebuilt when the kits are rebuilt (Studio-only runtime pick changes).
 
 local Shared = script.Parent.Parent
 local CombatConfig = require(Shared.Config.CombatConfig)
+local Creatures = require(Shared.Creatures)
 local Kits = require(Shared.Kits)
 
 local Actions = {}
@@ -14,6 +15,9 @@ local followUps: { [string]: boolean } = {}
 
 local function rebuild()
 	local nextAll: { [string]: CombatConfig.ActionDef } = table.clone(CombatConfig.Actions)
+	for id, def in Creatures.Actions do
+		nextAll[id] = def
+	end
 	for kitName, kit in Kits.all() do
 		for id, def in kit.Actions do
 			assert(nextAll[id] == nil, `Actions: "{id}" from kit {kitName} already exists`)

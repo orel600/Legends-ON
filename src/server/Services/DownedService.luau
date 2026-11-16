@@ -89,13 +89,14 @@ local function onDowned(combatant: Combatant)
 	end)
 end
 
--- Ends Downed right now with ReviveHealthFraction of max health. Returns false if not Downed.
-function DownedService.reviveNow(model: Model): boolean
+-- Ends Downed right now with `fraction` (default ReviveHealthFraction) of max health.
+-- Returns false if not Downed.
+function DownedService.reviveNow(model: Model, fraction: number?): boolean
 	local combatant = HealthService.get(model)
 	if not combatant or not downedSince[model] then
 		return false
 	end
-	if not HealthService.reviveFromDowned(model, combatant.maxHealth * Settings.ReviveHealthFraction) then
+	if not HealthService.reviveFromDowned(model, combatant.maxHealth * (fraction or Settings.ReviveHealthFraction)) then
 		return false
 	end
 	downedSince[model] = nil
