@@ -1,0 +1,233 @@
+# תוכנית סאונד לקטע הקולנועי של השער (גרסת וידאו v3c)
+
+## סיכום לאורל (עברית)
+
+- **מה זה:** תוכנית בלבד, בלי ליצור אף צליל, בלי לשלם ובלי מפתחות. לכל אפקט בסרטון יש פירוק ל-5 שכבות צליל, ולכל שכבה פרומפט מוכן באנגלית ליצירה ועוצמה מומלצת במיקס.
+- **5 השכבות** (לפי המדריך שבחרת):
+  1. מכה קצרה בהתחלה (transient)
+  2. המנגנון, כלומר הצליל "המכני" של הפעולה (mechanism)
+  3. הגוף המרכזי של הצליל (body)
+  4. בס עמוק שמרגישים יותר משומעים (sub)
+  5. הזנב, כלומר ההד והדעיכה (tail)
+- **10 אפקטים**, לפי הסדר בסרטון: שליפת החרב מהאבן, תנופה, זריקה, מעוף, פגיעה בקריסטל, רטט, הדלקת האבנים, סדקים וקרן הפורטל, היד המקוללת, והכניסה לפורטל.
+- **שני מסלולים:**
+  - **א. יצירה בכלי AI.** המדריך משתמש ב-OpenRouter, ששם משלמים לפי שימוש. **צריך את ה"כן" שלך לפני כל תשלום.**
+  - **ב. מסלול חינמי:** ספריות צלילים חינמיות וסינתזה פשוטה (רשימה בסוף המסמך). אותן 5 שכבות עובדות גם כך.
+- **חשוב לדעת:** להעלות צלילים ל-Roblox זו העלאה מהמחשב החוצה, ולכן גם זה דורש את האישור שלך. בכל צליל מספרייה בודקים את הרישיון.
+- **מה פתוח, להחלטתך:** מסלול א או ב (או שילוב), ומה חשוב יותר: עוצמה קולנועית מלאה, או צליל קצר וקל שמתאים גם למשחק עצמו.
+
+---
+
+## Conventions (English)
+
+- Timeline: 24 fps, 16.7 s (~400 frames). Seconds = frame / 24.
+- Mix levels are suggested peak levels relative to full scale for a mixed preview (dBFS). The loudest single moment, the crystal impact, peaks at -3 dBFS, and everything else sits under it.
+- "Sub" layers are mono and below ~80 Hz. Keep them short, because phone speakers drop them and long subs muddy the mix. Every sub needs a matching body layer that carries the hit on phones.
+- Prompts are written for a text-to-audio model. Each asks for a single isolated layer, dry unless the layer is a tail, so the layers can be mixed afterwards.
+- Pitch notes are relative ("-3 st" = pitched down 3 semitones in post).
+- No real-world brand, game or film sound is referenced or copied.
+
+---
+
+## 1. Sword pull from the stone: f40–56 (1.67–2.33 s)
+
+| Layer | Source idea | Pitch | Texture | Timing | Mix |
+|---|---|---|---|---|---|
+| Transient | Stone crack as the blade breaks loose | 0 | dry, sharp grit | f40 | -10 dB |
+| Mechanism | Metal scraping against rock | rising +2 st over the pull | gritty, grinding | f40–54 | -12 dB |
+| Body | Heavy blade sliding free, low metallic ring | -3 st | dense, resonant | f44–56 | -9 dB |
+| Sub | Low thump as the stone releases | ~45 Hz | soft pressure | f54 | -14 dB |
+| Tail | Pebbles and dust falling | 0 | sparse, scattered | f54–72 | -20 dB |
+
+Prompts:
+- T: `single sharp crack of solid rock splitting, close, dry, no reverb, 0.3 seconds`
+- M: `long heavy steel blade scraping slowly out of stone, gritty grinding friction, rising tension, dry, 0.7 seconds`
+- B: `massive ancient sword sliding free from rock, deep metallic ring, low resonant hum, dry, 0.6 seconds`
+- S: `deep low frequency thump, soft sub bass pressure hit, no high frequencies, 0.4 seconds`
+- Tl: `small pebbles and dust trickling onto stone floor, sparse, light room reverb, 1 second`
+
+## 2. Wind-up: f56–126 (2.33–5.25 s)
+
+| Layer | Source idea | Pitch | Texture | Timing | Mix |
+|---|---|---|---|---|---|
+| Transient | Grip tightening, leather and armour creak | 0 | small, close | f56 | -18 dB |
+| Mechanism | Slow whoosh as the sword circles back | rising +5 st | airy, smooth | f60–120 | -14 dB |
+| Body | Building magical hum in the blade | rising +7 st, slow | tonal, shimmering | f70–126 | -12 dB |
+| Sub | Rising low drone (tension) | 35→60 Hz | smooth | f80–126 | -16 dB |
+| Tail | None (cut sharp into the release) | – | – | – | – |
+
+Prompts:
+- T: `leather grip tightening and light armor creak, close foley, dry, 0.4 seconds`
+- M: `slow heavy sword swing whoosh, wide arc, rising pitch, smooth air, dry, 2.5 seconds`
+- B: `magical energy charging inside a metal blade, tonal shimmering hum rising in pitch and intensity, fantasy, dry, 3 seconds`
+- S: `low sub bass drone slowly rising in pitch, building tension, clean, no high end, 2 seconds`
+
+## 3. Throw release: f126 (5.25 s)
+
+| Layer | Source idea | Pitch | Texture | Timing | Mix |
+|---|---|---|---|---|---|
+| Transient | Sharp snap of release | +2 st | crisp | f126 | -8 dB |
+| Mechanism | Fast cloth and arm whip | 0 | swishy | f124–127 | -14 dB |
+| Body | Energy burst leaving the hands | 0 | bright, airy | f126–129 | -10 dB |
+| Sub | Short punch | ~55 Hz | tight | f126 | -12 dB |
+| Tail | Short air ripple | 0 | thin | f127–132 | -20 dB |
+
+Prompts:
+- T: `sharp whip crack snap, very short, close, dry, 0.15 seconds`
+- M: `fast cloth and sleeve whoosh of a throwing arm, quick, dry, 0.3 seconds`
+- B: `burst of magical energy released, bright airy pop with sparkle, fantasy, dry, 0.4 seconds`
+- S: `short tight sub bass punch, 55 hertz, no high end, 0.2 seconds`
+- Tl: `brief air ripple fading out, thin, light reverb, 0.3 seconds`
+
+## 4. Sword flight with air-pressure FX: f126–137 (5.25–5.71 s, 12 frames)
+
+| Layer | Source idea | Pitch | Texture | Timing | Mix |
+|---|---|---|---|---|---|
+| Transient | None (the release covers it) | – | – | – | – |
+| Mechanism | Spinning blade "whum-whum" | Doppler, +3 st on approach | rhythmic | f126–137 | -11 dB |
+| Body | Air-pressure tear around the blade | rising | roaring, compressed | f127–137 | -9 dB |
+| Sub | Pressure swell | 40→70 Hz | building | f130–137 | -14 dB |
+| Tail | Cut sharp at impact (silence of about 1 frame before f138) | – | – | f137 | – |
+
+Prompts:
+- M: `heavy spinning sword flying fast past the listener, rhythmic whum whum, doppler pitch rise, dry, 0.5 seconds`
+- B: `violent air pressure tearing, compressed roaring wind rush building fast, dry, 0.5 seconds`
+- S: `sub bass pressure swell rising quickly then stopping abruptly, no high end, 0.4 seconds`
+
+## 5. Impact into the crystal: f138 (5.75 s) — loudest moment
+
+| Layer | Source idea | Pitch | Texture | Timing | Mix |
+|---|---|---|---|---|---|
+| Transient | Metal-on-crystal strike | 0 | glassy, sharp | f138 | -3 dB |
+| Mechanism | Blade biting into crystal, crunch | -2 st | crunchy, splintering | f138–140 | -8 dB |
+| Body | Huge bell-like crystal ring | -5 st | tonal, ringing | f138–150 | -6 dB |
+| Sub | Big boom | ~40 Hz | heavy | f138–142 | -6 dB |
+| Tail | Long crystal shimmer and hall echo | 0 | airy, wide | f140–190 | -16 dB |
+
+Prompts:
+- T: `extremely sharp metal sword striking hard crystal, glassy impact transient, close, dry, 0.2 seconds`
+- M: `steel blade biting deep into crystal, crunching splintering glass texture, dry, 0.3 seconds`
+- B: `giant crystal struck like a huge bell, deep tonal ringing resonance, fantasy, dry, 1.5 seconds`
+- S: `massive cinematic sub bass boom, 40 hertz, short and heavy, no high frequencies, 0.6 seconds`
+- Tl: `long crystalline shimmer decaying in a large stone hall, wide airy reverb tail, 2 seconds`
+
+## 6. Vibration: f139–143 (5.79–5.96 s)
+
+| Layer | Source idea | Pitch | Texture | Timing | Mix |
+|---|---|---|---|---|---|
+| Transient | None (the impact covers it) | – | – | – | – |
+| Mechanism | Blade quivering, rapid buzz | fast wobble ±1 st | buzzing, metallic | f139–143 | -12 dB |
+| Body | Humming sword resonance | 0 | tonal | f139–150 | -14 dB |
+| Sub | Low tremor | ~35 Hz | wobbling | f139–145 | -18 dB |
+| Tail | Fades into the gem sequence | – | – | – | – |
+
+Prompts:
+- M: `sword embedded in stone quivering rapidly, metallic buzzing vibration with fast pitch wobble, dry, 0.5 seconds`
+- B: `steady humming metal resonance slowly fading, tonal, dry, 1 second`
+- S: `low sub bass tremor wobble, 35 hertz, no high end, 0.5 seconds`
+
+## 7. Gem sequence lighting up: f142–175 (5.92–7.29 s)
+
+| Layer | Source idea | Pitch | Texture | Timing | Mix |
+|---|---|---|---|---|---|
+| Transient | Bright "tink" per gem | rising one step per gem (scale) | crystalline | each gem lights | -12 dB |
+| Mechanism | Energy flowing along the ring between gems | rising | flowing, electric | f142–175 | -16 dB |
+| Body | Warm chord swell under the sequence | rising +5 st | magical, choral pad | f145–180 | -12 dB |
+| Sub | Gentle swell to the last gem | 40→55 Hz | soft | f160–176 | -18 dB |
+| Tail | Sparkle hang after the last gem | 0 | glittery | f175–200 | -20 dB |
+
+Prompts:
+- T: `single bright magical crystal chime tink, clean, short, dry, 0.3 seconds` (generate one and pitch it per gem, or ask for `a rising sequence of 8 crystal chimes, each one step higher, evenly spaced over 1.4 seconds`)
+- M: `magical energy current flowing along a stone ring, electric crackle and hum moving forward, rising, dry, 1.4 seconds`
+- B: `warm mystical choir pad swelling and rising, fantasy, soft, 1.6 seconds`
+- S: `soft sub bass swell rising gently, no high end, 0.7 seconds`
+- Tl: `fine glittering magic sparkles fading out, airy, light reverb, 1 second`
+
+## 8. Ground cracks, rupture and portal beam: ~f181–300 (7.54–12.5 s)
+
+Three beats inside one effect: cracks (about f181–220), rupture (about f220–240), beam (about f240–300). Exact sub-frames are to be confirmed against the cut.
+
+| Layer | Source idea | Pitch | Texture | Timing | Mix |
+|---|---|---|---|---|---|
+| Transient | Sharp crack snaps, then one big rupture hit | 0, rupture -3 st | dry, splitting | cracks f181+, rupture ~f220 | -8 dB (rupture -5 dB) |
+| Mechanism | Rock grinding and splitting, debris | slowly falling | gritty, crumbling | f181–240 | -11 dB |
+| Body | Portal beam roar shooting to the sky | rising +7 st on launch, then steady | huge, tonal plus noise | f240–300 | -6 dB |
+| Sub | Earthquake rumble into the beam's low drone | 30–50 Hz | rolling | f181–300 | -9 dB |
+| Tail | Beam hum settling, wind | 0 | wide, airy | f290–320 | -16 dB |
+
+Prompts:
+- T: `series of sharp rock cracks snapping across stone ground, then one big rupture hit, dry, 1.5 seconds`
+- M: `heavy rock grinding and splitting apart, crumbling debris and gravel falling, dry, 2.5 seconds`
+- B: `massive magical energy beam erupting from the ground and shooting into the sky, rising roar becoming a sustained powerful tonal hum, fantasy, 2.5 seconds`
+- S: `deep earthquake rumble rolling into a steady low drone, 30 to 50 hertz, no high end, 5 seconds`
+- Tl: `sustained magical hum settling with soft swirling wind, wide reverb tail, 1.5 seconds`
+
+## 9. The cursed hand: descent and grab: f313–364 (13.04–15.17 s)
+
+| Layer | Source idea | Pitch | Texture | Timing | Mix |
+|---|---|---|---|---|---|
+| Transient | Grab impact: tight clench | -2 st | fleshy, stony | grab frame (to confirm, ~f355–364) | -6 dB |
+| Mechanism | Creaking fingers, joints flexing | -4 st | creaky, organic and stone | f313–364 | -12 dB |
+| Body | Dark descending whoosh with ghostly whispers | falling -7 st | ominous, breathy | f313–355 | -9 dB |
+| Sub | Low dread drone, swelling to the grab | 30–45 Hz | dark | f313–364 | -12 dB |
+| Tail | Echoing whisper after the grab | 0 | reversed, reverberant | f364–375 | -18 dB |
+
+Prompts:
+- T: `huge hand clenching shut on something, tight impactful grab, stone and leather texture, dry, 0.3 seconds`
+- M: `giant stone fingers creaking and flexing, slow joint creaks, cursed and old, dry, 2 seconds`
+- B: `dark ominous descending whoosh with faint ghostly whispers, falling pitch, fantasy horror, not too scary, dry, 1.8 seconds`
+- S: `low dark sub bass dread drone swelling, no high end, 2 seconds`
+- Tl: `faint reversed ghostly whisper echo fading away, reverberant, 0.5 seconds`
+
+Note: a Roblox audience includes young players, so keep it "spooky", not horror (no screams).
+
+## 10. Carry and entry into the portal: f364–386, gone at f386 (15.17–16.08 s)
+
+| Layer | Source idea | Pitch | Texture | Timing | Mix |
+|---|---|---|---|---|---|
+| Transient | Portal "swallow" pop at disappearance | 0 | deep, clean | f386 | -5 dB |
+| Mechanism | Fast upward whoosh of the carry | rising +5 st | airy | f364–384 | -10 dB |
+| Body | Portal hum growing louder as they approach | rising | tonal | f364–386 | -8 dB |
+| Sub | Suction pull ending in a drop | 50→30 Hz | vacuum | f376–388 | -10 dB |
+| Tail | Silence or a soft hum fading to the end (f386–400) | 0 | soft | f386–400 | -22 dB |
+
+Prompts:
+- T: `deep clean magical portal swallow pop, someone vanishing into a portal, dry, 0.3 seconds`
+- M: `fast upward whoosh, being lifted and carried through the air, rising pitch, dry, 0.9 seconds`
+- B: `magical portal hum growing louder and more intense on approach, tonal, fantasy, dry, 1 second`
+- S: `sub bass vacuum suction pull dropping in pitch, no high end, 0.5 seconds`
+- Tl: `soft magical hum fading to silence, light reverb, 0.6 seconds`
+
+---
+
+## Free / no-cost path (alternative to paid generation)
+
+The same 5-layer method works with free sources. Check the licence on every file before use. CC0 is easiest; CC-BY needs a credit line; avoid "NonCommercial" files, because the game may earn later.
+
+| Source | What it gives | Notes |
+|---|---|---|
+| Freesound.org | Large library of recorded sounds (stone, metal, whoosh, crystal) | Free account. Licence per file (CC0 / CC-BY / CC-BY-NC): filter by licence |
+| Sonniss "GDC Game Audio Bundle" | Large professional packs, released yearly | Free and royalty-free for games. Big downloads |
+| Kenney.nl audio packs | Small UI, impact and sci-fi packs | CC0, no credit needed. Mostly short and simple |
+| OpenGameArt.org | Mixed game sounds | Licence varies per file |
+| Roblox Creator Store audio | Sounds already licensed for Roblox | Free, but inserting assets via Studio MCP (`insert_asset`) needs Orel's yes |
+| Audacity | Editing: pitch shift, layer, fade, EQ | Free. Enough to build all 5 layers from raw sounds |
+| jsfxr / ChipTone | Quick synthesized hits, pops, tinks | Free, browser-based. Good for transients and gem "tinks" |
+| Vital (free tier) or Surge XT | Synth for subs, drones, rising hums | Free. Subs and drones are easy to synthesize |
+| Phone foley recording | Real scrapes, creaks, cloth whooshes | Free. A knife on a stone tile, leather and cloth give good mechanism layers |
+
+Rough split: transients and subs are easy to synthesize; mechanism and texture come best from libraries or foley; bodies and tails can come from either.
+
+---
+
+## Open for Orel (through MAX)
+
+1. Path A (AI generation, paid per use, needs a yes), path B (free), or a mix.
+2. Target: a full cinematic mix for the preview video only, or also short, light versions for the in-game gate. In game, each sound is a separate Roblox upload, which also needs a yes.
+3. Tone of the cursed hand: spooky-fun or darker.
+
+## Self-review (DANA)
+
+1. **Does it answer the brief?** Yes: every effect from MAX's list has 5 layers with source, pitch, texture, timing, a prompt and a mix level, plus a free path. Nothing paid is assumed.
+2. **What's missing?** Exact sub-frames inside effect 8 (cracks, rupture, beam) and the exact grab frame in effect 9 are estimates and need checking against the v3c cut, which ARI owns. There is no music bed; that is a separate question.
+3. **Risk:** the mix levels are a starting point only and should be checked by ear on a phone and on headphones. On phones, subs vanish and the body layers must carry each hit.
