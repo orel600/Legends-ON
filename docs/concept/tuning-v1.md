@@ -154,6 +154,21 @@
 
 ---
 
+## 5. v1.1 — four fields found after the first pass
+
+Three live in `src/shared/Creatures/init.luau` and apply to **every** creature rather than per slot; one is in `CharacterSelectConfig.luau`.
+
+| Field | Current | Proposed | Why |
+|---|---|---|---|
+| ✔️ `MELEE_RECOVERY` | 0.4 | 0.4, **with a ceiling of 0.55** | This is the punish window: a creature that commits is open for 0.4 s afterwards, which is what makes stepping in after its miss a real play. **The ceiling is arithmetic, not taste:** `AttackInterval` must stay ≥ windup + 0.1 + recovery, or a creature begins its next attack while still recovering. The tightest slots are W1 and the W5 halves at 0.25 + 0.1 + 0.4 = 0.75 against a 0.9 s interval, so anything above about 0.55 breaks them. |
+| ⚠️ `CHARGE_KNOCKDOWN` | 1 | 1, **plus knockdown immunity of 2 s** | The 1 s is right; the count is the problem. W3 arrives 5 to 11 at a time, so several chargers can keep one player on the floor continuously, and chain-knockdown is the most unfair-feeling thing a game like this can do. The fix has a precedent already in the docs — grab immunity for ~3 s after release — so: **a player who gets up cannot be knocked down again for 2 s.** QUINN measures it with a full 4-player W3 wave. |
+| ✔️ `GRAB_BREAK_DAMAGE` | 15 | 15 | Well chosen, and the arithmetic holds across all five roles: tank or warrior frees a friend in 2 hits, the assassin in 3 stabs, and every role manages it well inside W7's 3 s hold. Freeing a teammate costs a real moment without ever being slow. |
+| ✔️ `PadCountdownSeconds` | 5 | 5 | Long enough that a second player walking onto the pad is not left behind, short enough to live with across dozens of test runs. It starts when **anyone** stands on the pad, so this is also the window a late player has to get on. |
+
+**One naming note, not a value:** `MELEE_RECOVERY` is used as the recovery for every creature attack — including the spitter's shot and the flyer's dive — and as the grabber's `ReleaseRecovery`. The name says melee but the behaviour is universal, so either rename it `CREATURE_RECOVERY` or give the ranged roles their own value later. Nothing is wrong today; it just reads narrower than it is.
+
+---
+
 ## Self-check (DANA)
 
 1. **Does this answer what was asked?** Yes: every `BOB PLACEHOLDER` field in the four configs, with current value, proposed value and a one-line reason, ready to copy. The gameplay-critical ones are marked 🔒.
