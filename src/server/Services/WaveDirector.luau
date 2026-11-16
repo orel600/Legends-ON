@@ -8,9 +8,14 @@
 --   MinSpawnDistanceFromPlayer of a living player, always on the ground of the wave's room.
 --   Health scales per SpawnGroup (HealthScalePerExtraPlayer); player count is fixed at wave start.
 --   Wave end = no creature of the wave alive AND nothing queued AND every group delay elapsed.
---   No auto-respawn during a run: dead players spectate until the next wave (or a retry).
---   Lose = no run player standing (alive and not Downed) -> retry from the last milestone
---   (or wave 1, per WaveConfig.Run.RetryMode). Win = wave 10 cleared -> back to the lobby.
+--   Wave end, in order: Downed players are revived (bleedout stopped), heal (+20%, full after the
+--   room's last wave 3/6/9), next room unlocked, pause (25 s before a new room, else 15 s).
+--   Wave start: everyone outside the active room is brought to its entry; the Dead (no auto-respawn
+--   mid-run, they spectate) come back there at DeadReturnHealthPercent; cooldowns reset.
+--   Fall: below FallDepth or outside the arena -> PlayerFallDamage and back to the room entry.
+--   Lose = nobody living (all Downed or Dead), checked every tick after a short grace at wave start
+--   -> retry from the last milestone (first wave of its room: 1/4/7/10) or wave 1 (RetryMode).
+--   Win = wave 10 cleared -> back to the lobby.
 -- State for clients: ReplicatedStorage attributes Stage_* + StageEvent announcements.
 
 local Players = game:GetService("Players")
@@ -83,8 +88,22 @@ local function isStanding(player: Player): boolean
 	return combatant ~= nil and not combatant.downed
 end
 
--- Gives every player without a living character a new one in the current room (yields per player).
-local function respawnMissing(room: number)
+-- Waits (briefly) until a fresh character is registered as a combatant.
+local function waitForCombatant(character: Model): HealthService.Combatant?
+	local deadline = os.clock() + 5
+	while os.clock() < deadline and character.Parent do
+		local combatant = HealthService.get(character)
+		if combatant then
+			return combatant
+		end
+		task.wait(0.1)
+	end
+	return nil
+end
+
+-- Gives every player without a living character (the Dead) a new one in the active room, at
+-- `healthFraction` of max health (1 = full). Runs in the background, one task per player.
+local function respawnMissing(room: number, healthFraction: number)
 	for _, player in Players:GetPlayers() do
 		if not characterOf(player) then
 			task.spawn(function()
@@ -93,8 +112,37 @@ local function respawnMissing(room: number)
 				if character then
 					MovementService.exempt(character, 2)
 					character:PivotTo(ArenaService.playerStart(room))
+					local combatant = waitForCombatant(character)
+					if combatant and healthFraction < 1 then
+						HealthService.setHealth(character, combatant.maxHealth * healthFraction)
+					end
 				end
 			end)
+		end
+	end
+end
+
+-- Room soft-lock: anyone outside the active room is brought to its entry point.
+local function gatherInRoom(room: number)
+	for _, player in Players:GetPlayers() do
+		local character = characterOf(player)
+		if character and not ArenaService.isInRoom(room, character:GetPivot().Position, Limits.FallDepth) then
+			MovementService.exempt(character, 2)
+			character:PivotTo(ArenaService.playerStart(room))
+		end
+	end
+end
+
+-- Fall rule: a player below the fall depth or outside the arena takes PlayerFallDamage and is put
+-- back at the active room's entry (server-applied, so the movement check is told).
+local function recoverFallen(room: number)
+	for _, player in Players:GetPlayers() do
+		local character = characterOf(player)
+		if character and not ArenaService.isInArena(character:GetPivot().Position, Limits.FallDepth) then
+			MovementService.exempt(character, 2)
+			character:PivotTo(ArenaService.playerStart(room))
+			HealthService.applyDamage(character, Limits.PlayerFallDamage, { actionId = "Fall", guardable = false })
+			print(`[Wave] {player.Name} fell; recovered to room {room}`)
 		end
 	end
 end
@@ -123,8 +171,9 @@ local function beginPause(nextWave: number)
 	state = "Pause"
 	wave = nextWave
 	table.clear(ready)
-	pauseEndsAt = now() + Between.PauseSeconds
 	local room = WaveConfig.Waves[nextWave].Room
+	local transition = nextWave > 1 and room ~= WaveConfig.Waves[nextWave - 1].Room
+	pauseEndsAt = now() + (if transition then Between.RoomTransitionPauseSeconds else Between.PauseSeconds)
 	if room > unlockedRoom then
 		for r = unlockedRoom + 1, room do
 			ArenaService.setRoomOpen(r, true)
@@ -144,23 +193,23 @@ local function startWave()
 		lastMilestone = wave
 	end
 
-	-- Wave start rules: dead players come back, Downed ones get up, cooldowns reset.
-	respawnMissing(data.Room)
+	-- Wave start rules: everyone is pulled into the active room, the Dead come back there at
+	-- DeadReturnHealthPercent, cooldowns reset.
+	gatherInRoom(data.Room)
+	respawnMissing(data.Room, Between.DeadReturnHealthPercent)
 	for _, player in Players:GetPlayers() do
 		local character = characterOf(player)
-		if character then
-			if Between.ReviveDownedAtWaveStart then
-				DownedService.reviveNow(character, Between.ReviveHealthPercent)
-			end
-			if Between.ResetCooldownsOnWaveStart then
-				ActionState.resetCooldowns(character)
-			end
+		if character and Between.ResetCooldownsOnWaveStart then
+			ActionState.resetCooldowns(character)
 		end
 	end
 
 	table.clear(pending)
 	local summary = {}
 	for _, group in data.SpawnGroups do
+		if group.OnlyIfMixed and not WaveConfig.MixedWaves then
+			continue
+		end
 		local counts = group.CountByPlayers
 		local count = counts[math.min(playerCount, #counts)]
 		local scale = 1 + group.HealthScalePerExtraPlayer * (playerCount - 1)
@@ -239,7 +288,7 @@ local function spawnTick()
 		if not spot then
 			break -- everything too close to players this tick; try again next tick
 		end
-		CreatureService.spawn(entry.typeId, spot, wave, runId, entry.healthScale)
+		CreatureService.spawn(entry.typeId, spot, wave, runId, entry.healthScale, data.Room)
 		table.remove(pending, index)
 		spawned += 1
 	end
@@ -265,6 +314,15 @@ local function waveCleared()
 	local duration = now() - waveStartedAt
 	print(`[Wave] {wave}/{WAVE_COUNT} cleared in {string.format("%.1f", duration)}s`)
 	announce("WaveCleared", { wave = wave })
+	-- Order (doc): revive the Downed (stops their bleedout), then heal, then the pause.
+	if Between.ReviveDownedAtWaveEnd then
+		for _, player in Players:GetPlayers() do
+			local character = characterOf(player)
+			if character then
+				DownedService.reviveNow(character, Between.ReviveHealthPercent)
+			end
+		end
+	end
 	healAll(if table.find(Between.FullHealAfterWaves, wave) then 1 else Between.HealPercentPerWave)
 	if wave >= WAVE_COUNT then
 		state = "Won"
@@ -308,10 +366,12 @@ local function tick()
 	end
 	local t = now()
 	if state == "Pause" then
+		recoverFallen(WaveConfig.Waves[wave].Room)
 		if t >= pauseEndsAt then
 			startWave()
 		end
 	elseif state == "Wave" then
+		recoverFallen(WaveConfig.Waves[wave].Room)
 		spawnTick()
 		local anyStanding = false
 		for _, player in Players:GetPlayers() do
@@ -356,7 +416,7 @@ function WaveDirector.startRun(): boolean
 	ArenaService.setDark(true)
 	Players.CharacterAutoLoads = false
 	teleportAll(1)
-	respawnMissing(1)
+	respawnMissing(1, 1)
 	print(`[Wave] run {runId} started`)
 	beginPause(1)
 	return true
@@ -401,7 +461,7 @@ function WaveDirector.forceSpawn(typeId: string, count: number): number
 	local spawned = 0
 	for _ = 1, count do
 		local spot = pickSpawn("Ring", room) or pickSpawn("Far", room)
-		if spot and CreatureService.spawn(typeId, spot, wave, runId, 1) then
+		if spot and CreatureService.spawn(typeId, spot, wave, runId, 1, room) then
 			spawned += 1
 		end
 	end

@@ -11,6 +11,7 @@ local ArenaConfig = require(ReplicatedStorage.Shared.Config.ArenaConfig)
 local ArenaService = {}
 
 local ROOM_COUNT = 4
+local ROOM_COUNT_INTERNAL = ROOM_COUNT
 local Colors = ArenaConfig.Colors
 
 local gates: { [number]: BasePart } = {} -- gates[n] blocks the way from room n to room n + 1
@@ -34,6 +35,29 @@ end
 -- Centre of room n's floor surface.
 function ArenaService.roomCenter(room: number): Vector3
 	return ArenaConfig.Origin + Vector3.new(0, 0, -(room - 1) * ArenaConfig.RoomSpacing)
+end
+
+-- Is `position` inside room n (its floor area, from FallDepth below the floor up to the barrier)?
+function ArenaService.isInRoom(room: number, position: Vector3, fallDepth: number): boolean
+	local center = ArenaService.roomCenter(room)
+	local half = ArenaConfig.RoomSize / 2
+	local offset = position - center
+	return math.abs(offset.X) <= half.X
+		and math.abs(offset.Z) <= half.Z
+		and offset.Y >= -fallDepth
+		and offset.Y <= ArenaConfig.BarrierHeight
+end
+
+-- Is `position` anywhere a player may legally be in the arena (rooms and corridors), above the fall depth?
+function ArenaService.isInArena(position: Vector3, fallDepth: number): boolean
+	local origin = ArenaConfig.Origin
+	local half = ArenaConfig.RoomSize / 2
+	local northEdge = origin.Z - (ROOM_COUNT_INTERNAL - 1) * ArenaConfig.RoomSpacing - half.Z
+	local southEdge = origin.Z + half.Z
+	return math.abs(position.X - origin.X) <= half.X
+		and position.Z <= southEdge
+		and position.Z >= northEdge
+		and position.Y >= origin.Y - fallDepth
 end
 
 function ArenaService.playerStart(room: number): CFrame

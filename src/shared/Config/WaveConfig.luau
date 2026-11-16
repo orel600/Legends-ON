@@ -40,6 +40,7 @@ export type CreatureType = {
 	HoldSeconds: number?,
 	AuraShieldPercent: number?,
 	AuraRadius: number?,
+	AuraAffectsOwnTypeOnly: boolean?, -- W8: buffers shield each OTHER (a lone buffer has no shield)
 	GuardPercent: number?,
 	GuardArcDegrees: number?,
 	-- Combat-core flags
@@ -57,6 +58,7 @@ export type SpawnGroup = {
 	SpawnPointTag: string,
 	DelaySeconds: number, -- after the wave starts
 	HealthScalePerExtraPlayer: number, -- max health x (1 + this x (players - 1)); damage never scales
+	OnlyIfMixed: boolean?, -- spawns only when WaveConfig.MixedWaves is on (Orel's Q2 = B)
 }
 
 export type Wave = {
@@ -226,6 +228,7 @@ local WaveConfig = {
 			AttackWindup = MELEE_WINDUP,
 			AuraShieldPercent = 0.5, -- doc
 			AuraRadius = 15, -- doc
+			AuraAffectsOwnTypeOnly = true, -- doc (0cd2acb)
 			CanBeGrabbed = true,
 			CanBeStaggered = true,
 			BodySize = Vector3.new(2.4, 3.2, 2.4),
@@ -311,7 +314,7 @@ local WaveConfig = {
 		},
 		{
 			Room = 2,
-			IsMilestone = false,
+			IsMilestone = true,
 			SpawnGroups = {
 				{
 					Type = "W4",
@@ -324,7 +327,7 @@ local WaveConfig = {
 		},
 		{
 			Room = 2,
-			IsMilestone = true,
+			IsMilestone = false,
 			SpawnGroups = {
 				{
 					Type = "W5",
@@ -350,7 +353,7 @@ local WaveConfig = {
 		},
 		{
 			Room = 3,
-			IsMilestone = false,
+			IsMilestone = true,
 			SpawnGroups = {
 				{
 					Type = "W7",
@@ -363,11 +366,11 @@ local WaveConfig = {
 		},
 		{
 			Room = 3,
-			IsMilestone = true,
+			IsMilestone = false,
 			SpawnGroups = {
 				{
-					Type = "W8",
-					CountByPlayers = { 1, 2, 2, 3 },
+					Type = "W8", -- pure wave: buffers shield each other (doc 0cd2acb)
+					CountByPlayers = { 3, 4, 4, 5 }, -- doc
 					SpawnPointTag = "Far",
 					DelaySeconds = 0,
 					HealthScalePerExtraPlayer = 0.4,
@@ -378,6 +381,7 @@ local WaveConfig = {
 					SpawnPointTag = "Ring",
 					DelaySeconds = 1,
 					HealthScalePerExtraPlayer = 0,
+					OnlyIfMixed = true, -- W1 escort only when MixedWaves (Q2 = B)
 				},
 			},
 		},
@@ -396,7 +400,7 @@ local WaveConfig = {
 		},
 		{
 			Room = 4,
-			IsMilestone = false,
+			IsMilestone = true,
 			SpawnGroups = {
 				{
 					Type = "W10",
@@ -438,9 +442,11 @@ local WaveConfig = {
 		PauseSeconds = 15, -- doc
 		SkipWhenAllReady = true, -- doc
 		HealPercentPerWave = 0.2, -- doc
-		FullHealAfterWaves = { 3, 7 }, -- doc
-		ReviveDownedAtWaveStart = true, -- doc
+		RoomTransitionPauseSeconds = 25, -- doc: the pause before the first wave of a new room
+		FullHealAfterWaves = { 3, 6, 9 }, -- doc: the room transitions
+		ReviveDownedAtWaveEnd = true, -- doc: Downed players get up when the wave ends (bleedout stopped)
 		ReviveHealthPercent = 0.5, -- doc
+		DeadReturnHealthPercent = 0.5, -- doc: the Dead come back at the next wave start with this
 		ResetCooldownsOnWaveStart = true, -- doc
 	},
 
@@ -450,12 +456,19 @@ local WaveConfig = {
 		SpawnTickSeconds = 0.5, -- BOB PLACEHOLDER
 		MinSpawnDistanceFromPlayer = 20, -- doc
 		CorpseDespawnSeconds = 3, -- BOB PLACEHOLDER
-		WaveTimeoutSeconds = 300, -- BOB PLACEHOLDER: stuck-creature safety net (leftovers removed)
+		WaveTimeoutSeconds = 300, -- doc: safety net; leftovers removed and the wave ends normally
+		StuckDespawnSeconds = 15, -- doc: a creature that makes no progress this long despawns
+		StuckMoveStuds = 2, -- BOB PLACEHOLDER: "progress" = moved at least this far
+		PlayerFallDamage = 10, -- doc
+		FallDepth = 12, -- BOB PLACEHOLDER: this far below the room floor (or outside the arena) = fallen
 	},
+
+	-- Orel's Q2 (stage1-waves): false = every wave is one type (A); true = mixed from W5 (B).
+	MixedWaves = false,
 
 	Run = {
 		-- Orel's Q2 (first-playable-v1) still open. "Milestone" = DANA's proposal: back to the last
-		-- milestone wave (1, 5, 8). "Restart" = back to wave 1.
+		-- milestone wave (the first wave of its room: 1, 4, 7, 10). "Restart" = back to wave 1.
 		RetryMode = "Milestone",
 		LoseDelaySeconds = 3, -- BOB PLACEHOLDER: everyone down -> this long -> retry
 		WinReturnSeconds = 10, -- BOB PLACEHOLDER: after wave 10, back to the lobby

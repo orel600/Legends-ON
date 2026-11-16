@@ -21,6 +21,7 @@ local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local Creatures = require(ReplicatedStorage.Shared.Creatures)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
 local ActionState = require(script.Parent.ActionState)
+local ArenaService = require(script.Parent.ArenaService)
 local AttackService = require(script.Parent.AttackService)
 local CombatLog = require(script.Parent.CombatLog)
 local GrabService = require(script.Parent.GrabService)
@@ -49,7 +50,10 @@ export type Creature = {
 	attackId: string,
 	wave: number,
 	runId: number,
+	room: number, -- the creature's leash: it only targets players in this room
 	spawnPosition: Vector3,
+	progressPosition: Vector3, -- for the stuck check
+	progressAt: number,
 	target: Model?,
 	pathState: PathState?,
 	swarmAngle: number,
@@ -141,7 +145,8 @@ function CreatureService.spawn(
 	groundPosition: Vector3,
 	wave: number,
 	runId: number,
-	healthScale: number
+	healthScale: number,
+	room: number
 ): Model?
 	local def = WaveConfig.CreatureTypes[typeId]
 	local parent = folder
@@ -154,6 +159,7 @@ function CreatureService.spawn(
 	local model, root, humanoid = build(typeId, def, position, flyer)
 	model:SetAttribute("Wave", wave)
 	model:SetAttribute("RunId", runId)
+	model:SetAttribute("Room", room)
 	model.Parent = parent
 	if not root.Anchored then
 		root:SetNetworkOwner(nil) -- server owns creature physics
@@ -168,7 +174,10 @@ function CreatureService.spawn(
 		attackId = Creatures.attackId(typeId),
 		wave = wave,
 		runId = runId,
+		room = room,
 		spawnPosition = position,
+		progressPosition = position,
+		progressAt = os.clock(),
 		target = nil,
 		pathState = nil,
 		swarmAngle = math.random() * math.pi * 2,
@@ -245,7 +254,8 @@ local function validTarget(model: Model?): boolean
 	return combatant ~= nil and combatant.alive and not combatant.downed and combatant.player ~= nil
 end
 
--- Nearest living, standing player within AggroRange (keeps the current target unless another is much closer).
+-- Nearest living, standing player within AggroRange and inside the creature's room (keeps the
+-- current target unless another is much closer). Creatures never follow players into another room.
 local function selectTarget(creature: Creature): Model?
 	local position = creature.root.Position
 	local best: Model? = nil
@@ -253,7 +263,12 @@ local function selectTarget(creature: Creature): Model?
 	for _, player in Players:GetPlayers() do
 		local character = player.Character
 		local root = if character then getRoot(character) else nil
-		if character and root and validTarget(character) then
+		if
+			character
+			and root
+			and validTarget(character)
+			and ArenaService.isInRoom(creature.room, root.Position, Limits.FallDepth)
+		then
 			local distance = (root.Position - position).Magnitude
 			if distance < bestDistance then
 				best, bestDistance = character, distance
@@ -261,9 +276,14 @@ local function selectTarget(creature: Creature): Model?
 		end
 	end
 	local current = creature.target
-	if current and validTarget(current) then
-		local currentRoot = getRoot(current)
-		if currentRoot and (currentRoot.Position - position).Magnitude <= bestDistance * 1.5 then
+	local currentRoot = if current then getRoot(current) else nil
+	if
+		current
+		and currentRoot
+		and validTarget(current)
+		and ArenaService.isInRoom(creature.room, currentRoot.Position, Limits.FallDepth)
+	then
+		if (currentRoot.Position - position).Magnitude <= bestDistance * 1.5 then
 			return current
 		end
 	end
@@ -390,10 +410,34 @@ end
 
 -- ── one decision per creature per tick ─────────────────────────────────
 
+-- Removes a creature that fell out of its room or is stuck (it stops counting for the wave).
+local function despawn(creature: Creature, reason: string)
+	print(`[Wave] {creature.typeId} despawned: {reason}`)
+	creature.alive = false
+	creatures[creature.model] = nil
+	creature.model:Destroy()
+end
+
 local function think(creature: Creature)
 	local model = creature.model
 	local def = creature.def
 	local root = creature.root
+
+	-- Fell below / out of its room: gone. No progress for StuckDespawnSeconds while chasing: gone.
+	if not ArenaService.isInRoom(creature.room, root.Position, Limits.FallDepth) then
+		despawn(creature, "left its room")
+		return
+	end
+	local clock = os.clock()
+	if (root.Position - creature.progressPosition).Magnitude >= Limits.StuckMoveStuds then
+		creature.progressPosition = root.Position
+		creature.progressAt = clock
+	elseif ActionState.get(model) ~= "Idle" or creature.target == nil then
+		creature.progressAt = clock -- attacking, stunned or waiting is not "stuck"
+	elseif clock - creature.progressAt > Limits.StuckDespawnSeconds then
+		despawn(creature, "stuck")
+		return
+	end
 
 	-- Grabber holding someone: hurt them per second, stay put.
 	if def.Role == "Grabber" then
@@ -478,6 +522,7 @@ local function think(creature: Creature)
 		end
 	else
 		if distance <= def.AttackRange then
+			creature.progressAt = os.clock()
 			stopMoving(creature)
 			if ready then
 				attack(creature, target, targetRoot)
@@ -529,11 +574,20 @@ end
 
 -- ── role damage rules (damage modifiers) ───────────────────────────────
 
-local function isBuffed(target: Model): boolean
+-- Is `target` inside another living buffer's aura? With AuraAffectsOwnTypeOnly the aura only
+-- shields other buffers (a lone buffer has no shield).
+local function isBuffed(target: Model, targetRole: string): boolean
 	local position = target:GetPivot().Position
 	for model, creature in creatures do
 		local radius = creature.def.AuraRadius
-		if creature.alive and model ~= target and creature.def.Role == "Buffer" and radius then
+		local ownTypeOnly = creature.def.AuraAffectsOwnTypeOnly == true
+		if
+			creature.alive
+			and model ~= target
+			and creature.def.Role == "Buffer"
+			and radius
+			and (not ownTypeOnly or targetRole == "Buffer")
+		then
 			if (model:GetPivot().Position - position).Magnitude <= radius then
 				return true
 			end
@@ -573,7 +627,7 @@ local function modifyDamage(target: Combatant, amount: number, info: HealthServi
 			shield = math.max(shield, other.def.AuraShieldPercent)
 		end
 	end
-	if shield > 0 and isBuffed(target.model) then
+	if shield > 0 and isBuffed(target.model, def.Role) then
 		result *= 1 - shield
 	end
 
@@ -602,7 +656,7 @@ local function onDied(combatant: Combatant)
 		for i = 1, split.Count do
 			local angle = (i / split.Count) * math.pi * 2
 			local spot = Vector3.new(position.X + math.cos(angle) * 2, ground, position.Z + math.sin(angle) * 2)
-			CreatureService.spawn(split.Type, spot, creature.wave, creature.runId, 1)
+			CreatureService.spawn(split.Type, spot, creature.wave, creature.runId, 1, creature.room)
 		end
 	end
 	for _, part in creature.model:GetDescendants() do
