@@ -17,3 +17,11 @@ char/tank/reference/
 # superseded export tries (kept locally)
 **/_superseded/
 **/reference/
+# creature single-view renders (only the *_proof.png sheets are tracked)
+creatures/renders/*_front.png
+creatures/renders/*_side.png
+creatures/renders/*_q34.png
+creatures/renders/*_back.png
+__pycache__/
+# Tripo source GLBs stay local (MAX)
+creatures/src/
