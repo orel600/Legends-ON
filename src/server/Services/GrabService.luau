@@ -4,7 +4,10 @@
 -- taking a big enough hit (an ally frees you), any interrupt of either side (stun, Downed, death),
 -- or either model leaving. Data comes from the action's Grab table.
 -- The carry is clamped: at most MaxCarryDistance from where it was grabbed, never through walls,
--- never over a ledge; on release the target is put down on the ground.
+-- never over a ledge; LiftHeight holds it up in the air; on release it is put down on the ground.
+-- Rules: models with the CannotBeGrabbed attribute are never grabbed; a released target is immune
+-- for GrabImmunitySeconds (no chain-locking). A grab can start with a pull (hook 4A) along a
+-- checked path, and end with a throw (wall-checked arc, one landing hit per target).
 
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,6 +20,7 @@ local HealthService = require(script.Parent.HealthService)
 local MovementService = require(script.Parent.MovementService)
 
 type GrabDef = CombatConfig.GrabDef
+type ThrowDef = CombatConfig.ThrowDef
 
 type Grab = {
 	holder: Model,
@@ -26,9 +30,12 @@ type Grab = {
 	holderToken: number,
 	targetToken: number,
 	wasAnchored: boolean,
-	origin: Vector3, -- target's position when grabbed (carry distance is measured from here)
+	origin: Vector3, -- carry distance is measured from here
 	pivotHeight: number, -- target's pivot height above the ground when grabbed
 	halfWidth: number, -- half the target's widest side, so its body never ends up inside a wall
+	pullFrom: Vector3?, -- set while being pulled in (hook 4A)
+	pullStarted: number,
+	pullSeconds: number,
 	connection: RBXScriptConnection?,
 	released: boolean,
 }
@@ -37,6 +44,7 @@ local GrabService = {}
 
 local byHolder: { [Model]: Grab } = {}
 local byTarget: { [Model]: Grab } = {}
+local immuneUntil: { [Model]: number } = {}
 
 local Movement = CombatConfig.Movement
 
@@ -52,12 +60,7 @@ local function worldParams(): RaycastParams
 	return params
 end
 
--- Height of the ground under `position`, or nil over a void / beyond GroundCheckDepth.
-local function groundY(position: Vector3): number?
-	local result =
-		workspace:Raycast(position + Vector3.yAxis * 3, Vector3.yAxis * -Movement.GroundCheckDepth, worldParams())
-	return if result then result.Position.Y else nil
-end
+local groundY = MovementService.groundY
 
 -- Where the held target should be this frame: in front of the holder, but never further than
 -- MaxCarryDistance from where it was grabbed, never through a wall, never over a ledge.
@@ -97,7 +100,7 @@ local function holdCFrame(grab: Grab, holderRoot: BasePart): CFrame?
 	if not ground then
 		return nil -- ledge: do not carry it into the void
 	end
-	local position = Vector3.new(desired.X, ground + grab.pivotHeight, desired.Z)
+	local position = Vector3.new(desired.X, ground + grab.pivotHeight + grab.def.LiftHeight, desired.Z)
 	local facing = Vector3.new(holderPosition.X - position.X, 0, holderPosition.Z - position.Z)
 	if facing.Magnitude < 0.01 then
 		return CFrame.new(position)
@@ -105,19 +108,9 @@ local function holdCFrame(grab: Grab, holderRoot: BasePart): CFrame?
 	return CFrame.lookAt(position, position + facing)
 end
 
-local function release(grab: Grab, reason: string)
-	if grab.released then
-		return
-	end
-	grab.released = true
-	if grab.connection then
-		grab.connection:Disconnect()
-	end
-	byHolder[grab.holder] = nil
-	byTarget[grab.target] = nil
-
+-- Puts the target back on the ground and gives its physics back.
+local function putDown(grab: Grab)
 	if grab.targetRoot.Parent then
-		-- Drop it onto the ground before giving physics back (anchored NPCs would float otherwise).
 		local pivot = grab.target:GetPivot()
 		local ground = groundY(pivot.Position)
 		if ground then
@@ -126,8 +119,29 @@ local function release(grab: Grab, reason: string)
 		grab.targetRoot.Anchored = grab.wasAnchored
 	end
 	grab.target:SetAttribute(CombatConfig.GrabbedByAttribute, nil)
-	MovementService.exempt(grab.target, CombatConfig.Movement.ExemptGraceSeconds)
+	MovementService.exempt(grab.target, Movement.ExemptGraceSeconds)
+	immuneUntil[grab.target] = ActionState.now() + CombatConfig.GrabImmunitySeconds
+end
 
+-- Stops the hold (no state changes). Returns false if it was already stopped.
+local function detach(grab: Grab): boolean
+	if grab.released then
+		return false
+	end
+	grab.released = true
+	if grab.connection then
+		grab.connection:Disconnect()
+	end
+	byHolder[grab.holder] = nil
+	byTarget[grab.target] = nil
+	return true
+end
+
+local function release(grab: Grab, reason: string)
+	if not detach(grab) then
+		return
+	end
+	putDown(grab)
 	ActionState.finish(grab.target, grab.targetToken, "released")
 	if ActionState.isCurrent(grab.holder, grab.holderToken) then
 		local token = ActionState.begin(grab.holder, "Recovery", grab.def.ReleaseRecovery, "grab released")
@@ -136,21 +150,72 @@ local function release(grab: Grab, reason: string)
 	CombatLog.line(grab.holder, grab.target, "grab", 0, `released:{reason}`)
 end
 
--- Starts holding `target`. Returns false (nothing changes) if either side cannot take part.
-function GrabService.grab(holder: Model, target: Model, def: GrabDef): boolean
-	if byHolder[holder] or byTarget[holder] or byTarget[target] then
+-- Why `target` cannot be grabbed by `holder` right now, or nil if it can.
+function GrabService.cannotGrab(holder: Model, target: Model): string?
+	if byHolder[holder] or byTarget[holder] then
+		return "holder busy"
+	end
+	if byTarget[target] then
+		return "already grabbed"
+	end
+	if target:GetAttribute(CombatConfig.CannotBeGrabbedAttribute) == true then
+		return "cannot be grabbed"
+	end
+	if ActionState.now() < (immuneUntil[target] or 0) then
+		return "grab immunity"
+	end
+	local combatant = HealthService.get(target)
+	if not combatant or not combatant.alive or combatant.downed then
+		return "target not alive"
+	end
+	if not getRoot(holder) or not getRoot(target) then
+		return "no root part"
+	end
+	return nil
+end
+
+-- Checks a straight pull from `from` to `to` for a body `halfWidth` wide: no walls, no void.
+local function pullPathClear(from: Vector3, to: Vector3, halfWidth: number): boolean
+	local flat = Vector3.new(to.X - from.X, 0, to.Z - from.Z)
+	local length = flat.Magnitude
+	if length < 0.01 then
+		return true
+	end
+	local direction = flat.Unit
+	local centre = from + Vector3.yAxis * Movement.CastOffsetY
+	local size = Vector3.new(halfWidth * 2, Movement.CastSize.Y, 1)
+	if workspace:Blockcast(CFrame.lookAt(centre, centre + direction), size, direction * length, worldParams()) then
 		return false
 	end
-	local targetCombatant = HealthService.get(target)
-	local holderRoot = getRoot(holder)
-	local targetRoot = getRoot(target)
-	if not targetCombatant or not targetCombatant.alive or targetCombatant.downed then
-		return false
+	local step = 0
+	while step <= length do
+		if not groundY(from + direction * step) then
+			return false
+		end
+		step += 2
 	end
-	if not holderRoot or not targetRoot then
-		return false
+	return true
+end
+
+-- Starts holding `target`. pullSeconds > 0 first pulls it in (hook 4A). Returns a reason on failure
+-- (nothing changes then).
+function GrabService.grab(holder: Model, target: Model, def: GrabDef, pullSeconds: number?): string?
+	local reason = GrabService.cannotGrab(holder, target)
+	if reason then
+		return reason
+	end
+	local holderRoot = getRoot(holder) :: BasePart
+	local targetRoot = getRoot(target) :: BasePart
+	local start = target:GetPivot().Position
+	local extents = target:GetExtentsSize()
+	local halfWidth = math.max(extents.X, extents.Z) / 2
+	local pulling = (pullSeconds or 0) > 0
+	local holdPoint = (holderRoot.CFrame * CFrame.new(0, 0, -def.HoldDistance)).Position
+	if pulling and not pullPathClear(start, holdPoint, halfWidth) then
+		return "pull path blocked"
 	end
 
+	local startGround = groundY(start)
 	local grab: Grab = {
 		holder = holder,
 		target = target,
@@ -159,16 +224,15 @@ function GrabService.grab(holder: Model, target: Model, def: GrabDef): boolean
 		holderToken = 0,
 		targetToken = 0,
 		wasAnchored = targetRoot.Anchored,
-		origin = target:GetPivot().Position,
-		pivotHeight = 0,
-		halfWidth = 0,
+		origin = if pulling then holdPoint else start,
+		pivotHeight = if startGround then start.Y - startGround else 0,
+		halfWidth = halfWidth,
+		pullFrom = if pulling then start else nil,
+		pullStarted = os.clock(),
+		pullSeconds = pullSeconds or 0,
 		connection = nil,
 		released = false,
 	}
-	local startGround = groundY(grab.origin)
-	grab.pivotHeight = if startGround then grab.origin.Y - startGround else 0
-	local extents = target:GetExtentsSize()
-	grab.halfWidth = math.max(extents.X, extents.Z) / 2
 	-- Registered first, so the interrupts below are recognised as this grab's own.
 	byHolder[holder] = grab
 	byTarget[target] = grab
@@ -177,26 +241,109 @@ function GrabService.grab(holder: Model, target: Model, def: GrabDef): boolean
 	target:SetAttribute(CombatConfig.GrabbedByAttribute, holder.Name)
 
 	targetRoot.Anchored = true
-	MovementService.exempt(target, def.HoldSeconds + CombatConfig.Movement.ExemptGraceSeconds)
+	MovementService.exempt(target, grab.pullSeconds + def.HoldSeconds + Movement.ExemptGraceSeconds)
 	grab.connection = RunService.Heartbeat:Connect(function()
 		if holderRoot.Parent == nil or targetRoot.Parent == nil then
 			release(grab, "model gone")
 			return
 		end
 		local hold = holdCFrame(grab, holderRoot)
+		local pullFrom = grab.pullFrom
+		if pullFrom then
+			local alpha = math.clamp((os.clock() - grab.pullStarted) / grab.pullSeconds, 0, 1)
+			if alpha >= 1 then
+				grab.pullFrom = nil
+			elseif hold then
+				hold = hold.Rotation + pullFrom:Lerp(hold.Position, alpha)
+			end
+		end
 		if hold then
 			target:PivotTo(hold)
 		end
 	end)
-	task.delay(def.HoldSeconds, function()
+	task.delay(grab.pullSeconds + def.HoldSeconds, function()
 		release(grab, "timeout")
 	end)
-	CombatLog.line(holder, target, "grab", 0, "grabbed")
-	return true
+	CombatLog.line(holder, target, "grab", 0, if pulling then "pulled + grabbed" else "grabbed")
+	return nil
 end
 
 function GrabService.isGrabbed(model: Model): boolean
 	return byTarget[model] ~= nil
+end
+
+function GrabService.isHolding(model: Model): boolean
+	return byHolder[model] ~= nil
+end
+
+-- Throws what `holder` holds along the flattened aim: a wall-checked arc, then one landing hit
+-- per target (the thrown one takes TargetDamage, others nearby ImpactDamage). Returns a reason on failure.
+function GrabService.throw(holder: Model, def: ThrowDef, aim: Vector3, actionId: string): string?
+	local grab = byHolder[holder]
+	if not grab then
+		return "not holding anything"
+	end
+	detach(grab)
+	local target = grab.target
+	local flat = Vector3.new(aim.X, 0, aim.Z)
+	if flat.Magnitude < 0.01 then
+		flat = holder:GetPivot().LookVector
+	end
+	local destination = target:GetPivot().Position + Vector3.new(flat.X, 0, flat.Z).Unit * def.Distance
+	CombatLog.line(holder, target, actionId, 0, "thrown")
+
+	MovementService.moveTo(
+		target,
+		destination,
+		def.Seconds,
+		def.Height,
+		grab.targetToken,
+		function(landing: Vector3, completed: boolean)
+			putDown(grab)
+			ActionState.finish(target, grab.targetToken, "landed")
+			if not completed then
+				return -- interrupted mid-air (died, stunned...): no landing hit
+			end
+			local attacker = HealthService.get(holder)
+			local params = OverlapParams.new()
+			params.FilterType = Enum.RaycastFilterType.Include
+			params.FilterDescendantsInstances = CollectionService:GetTagged(CombatConfig.Tag)
+			local seen: { [Model]: boolean } = {}
+			for _, part in workspace:GetPartBoundsInRadius(landing, def.ImpactRadius, params) do
+				local victim = HealthService.findFromPart(part)
+				if
+					victim
+					and not seen[victim.model]
+					and victim.model ~= holder
+					and victim.alive
+					and not victim.downed
+				then
+					seen[victim.model] = true
+					local friendly = attacker ~= nil
+						and attacker.player ~= nil
+						and victim.player ~= nil
+						and not CombatConfig.FriendlyFire
+					if not friendly then
+						local damage = if victim.model == target then def.TargetDamage else def.ImpactDamage
+						local applied = HealthService.applyDamage(victim.model, damage, {
+							attacker = holder,
+							attackerPlayer = if attacker then attacker.player else nil,
+							actionId = actionId,
+							guardable = false,
+						})
+						CombatLog.line(
+							holder,
+							victim.model,
+							actionId,
+							applied,
+							if victim.model == target then "hit thrown" else "hit landing"
+						)
+					end
+				end
+			end
+		end
+	)
+	return nil
 end
 
 function GrabService.start()
@@ -225,6 +372,7 @@ function GrabService.start()
 		if asTarget then
 			release(asTarget, "target removed")
 		end
+		immuneUntil[combatant.model] = nil
 	end)
 end
 

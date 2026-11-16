@@ -7,12 +7,14 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TextChatService = game:GetService("TextChatService")
 
+local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local ActionState = require(script.Parent.ActionState)
 local AttackService = require(script.Parent.AttackService)
 local DownedService = require(script.Parent.DownedService)
 local GuardService = require(script.Parent.GuardService)
 local HealthService = require(script.Parent.HealthService)
+local KitService = require(script.Parent.KitService)
 local MovementService = require(script.Parent.MovementService)
 local NpcService = require(script.Parent.NpcService)
 
@@ -136,7 +138,7 @@ local function run(player: Player, text: string)
 	elseif command == "dummyattack" then
 		local actionId = args[3] or ""
 		local npc = nearestNpc(root.Position)
-		if npc and CombatConfig.Actions[actionId] then
+		if npc and Actions.get(actionId) then
 			npcUse(npc, character, actionId)
 		else
 			warn("[Debug] usage: /dbg dummyattack <ActionId> (needs an NPC)")
@@ -145,7 +147,7 @@ local function run(player: Player, text: string)
 		local actionId = args[3] or ""
 		local interval = finite(args[4])
 		local npc = nearestNpc(root.Position)
-		if npc and CombatConfig.Actions[actionId] and interval then
+		if npc and Actions.get(actionId) and interval then
 			interval = math.max(interval, Debug.MinLoopSeconds)
 			local generation = loopGeneration
 			task.spawn(function()
@@ -168,13 +170,21 @@ local function run(player: Player, text: string)
 			GuardService.setFakePing(player, ms / 1000)
 			print(`[Debug] {player.Name}: fake ping {ms} ms (guard rewind = min(ping, cap))`)
 		end
+	elseif command == "kit" then
+		local name = args[3] or ""
+		local kitName = if string.lower(name) == "none" then "" else name:sub(1, 1):upper() .. name:sub(2):lower()
+		if KitService.setKit(player, kitName) then
+			print(`[Debug] {player.Name}: kit "{kitName}" (respawning)`)
+		else
+			warn(`[Debug] unknown kit "{name}"`)
+		end
 	elseif command == "dummystop" then
 		loopGeneration += 1
 		print("[Debug] dummy loops stopped")
 	else
 		warn(
 			"[Debug] commands: dummy | hp <n> | dummyhp <n> | god | tp <x> <y> <z> | stun <s> | revive"
-				.. " | dummyguard | dummyattack <action> | dummyloop <action> <s> | dummystop | ping <ms>|off"
+				.. " | dummyguard | dummyattack <action> | dummyloop <action> <s> | dummystop | ping <ms>|off | kit <name>|none"
 		)
 	end
 end

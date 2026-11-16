@@ -1,0 +1,139 @@
+--!strict
+-- Weapon look for kits, welded to the default character. PLACEHOLDER parts until ARI's meshes are in:
+-- to swap, put a Model at TankKitConfig.Visuals.TemplatePath (e.g. ReplicatedStorage.Assets.Tank.Rod,
+-- rod along its X axis, ball at +X); it is cloned for both rods instead of the placeholder parts.
+-- All parts are massless and never collide, touch or block hit queries.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local TankKitConfig = require(ReplicatedStorage.Shared.Config.TankKitConfig)
+
+local Visuals = TankKitConfig.Visuals
+local TORSO_WAIT_SECONDS = 5 -- a new character's torso may still be loading
+
+local KitVisuals = {}
+
+local function prepare(part: BasePart)
+	part.Anchored = false
+	part.CanCollide = false
+	part.CanTouch = false
+	part.CanQuery = false
+	part.Massless = true
+end
+
+local function newPart(name: string, shape: Enum.PartType, size: Vector3, color: Color3, parent: Instance): Part
+	local part = Instance.new("Part")
+	part.Name = name
+	part.Shape = shape
+	part.Size = size
+	part.Color = color
+	part.Material = Enum.Material.SmoothPlastic
+	prepare(part)
+	part.Parent = parent
+	return part
+end
+
+local function findTemplate(): Model?
+	local current: Instance = ReplicatedStorage
+	for _, name in Visuals.TemplatePath do
+		local child = current:FindFirstChild(name)
+		if not child then
+			return nil
+		end
+		current = child
+	end
+	return if current:IsA("Model") then current else nil
+end
+
+-- One rod (along X) with the ball near +X and the grip ring at -X, placed at `cframe`.
+local function buildRod(name: string, cframe: CFrame, parent: Instance): Model
+	local template = findTemplate()
+	if template then
+		local rod = template:Clone()
+		rod.Name = name
+		for _, descendant in rod:GetDescendants() do
+			if descendant:IsA("BasePart") then
+				prepare(descendant)
+			end
+		end
+		rod:PivotTo(cframe)
+		rod.Parent = parent
+		return rod
+	end
+
+	local rod = Instance.new("Model")
+	rod.Name = name
+	local half = Visuals.RodLength / 2
+	local shaft = newPart(
+		"Shaft",
+		Enum.PartType.Cylinder,
+		Vector3.new(Visuals.RodLength, Visuals.RodThickness, Visuals.RodThickness),
+		Visuals.RodColor,
+		rod
+	)
+	shaft.CFrame = cframe
+	local ball = newPart("Ball", Enum.PartType.Ball, Vector3.one * Visuals.BallDiameter, Visuals.BallColor, rod)
+	ball.CFrame = cframe * CFrame.new(half - Visuals.BallDiameter / 2, 0, 0)
+	local ring = newPart(
+		"Ring",
+		Enum.PartType.Cylinder,
+		Vector3.new(Visuals.RingThickness, Visuals.RingDiameter, Visuals.RingDiameter),
+		Visuals.RodColor,
+		rod
+	)
+	ring.CFrame = cframe * CFrame.new(-half, 0, 0)
+	rod.PrimaryPart = shaft
+	rod.Parent = parent
+	return rod
+end
+
+local function weldAll(model: Instance, to: BasePart)
+	for _, descendant in model:GetDescendants() do
+		if descendant:IsA("BasePart") then
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0 = to
+			weld.Part1 = descendant
+			weld.Parent = descendant
+		end
+	end
+end
+
+local function attachTank(character: Model)
+	local torso = character:FindFirstChild("UpperTorso")
+		or character:FindFirstChild("Torso")
+		or character:WaitForChild("UpperTorso", TORSO_WAIT_SECONDS)
+	if not torso or not torso:IsA("BasePart") or character.Parent == nil then
+		return
+	end
+	local folder = Instance.new("Model")
+	folder.Name = "KitWeapon"
+	local base = torso.CFrame
+	-- One rod on each shoulder, balls up and out, rods crossing the back.
+	buildRod("RodRight", base * CFrame.new(0.6, 0.4, 0.75) * CFrame.Angles(0, 0, math.rad(55)), folder)
+	buildRod("RodLeft", base * CFrame.new(-0.6, 0.4, 0.75) * CFrame.Angles(0, 0, math.rad(125)), folder)
+	-- Chain across the chest, between the grip rings.
+	local chainLength = torso.Size.X + 0.6
+	local chain = newPart(
+		"Chain",
+		Enum.PartType.Cylinder,
+		Vector3.new(chainLength, Visuals.ChainThickness, Visuals.ChainThickness),
+		Visuals.ChainColor,
+		folder
+	)
+	chain.Material = Enum.Material.Metal
+	chain.CFrame = base * CFrame.new(0, 0.1, -torso.Size.Z / 2 - 0.1) * CFrame.Angles(0, 0, math.rad(-15))
+	weldAll(folder, torso)
+	folder.Parent = character
+end
+
+-- Adds the kit's weapon look to a fresh character (nothing for kits without one).
+function KitVisuals.attach(character: Model, kitName: string)
+	if character:FindFirstChild("KitWeapon") then
+		return
+	end
+	if kitName == "Tank" then
+		attachTank(character)
+	end
+end
+
+return KitVisuals

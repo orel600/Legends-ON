@@ -8,6 +8,7 @@ export type NpcType = {
 	HeadSize: number,
 	Color: Color3,
 	DeadTransparency: number,
+	CannotBeGrabbed: boolean, -- bosses / big creatures: no grab, lift or pull
 }
 
 -- Position = ground point under the NPC; Yaw = degrees it turns from facing -Z (180 = faces +Z, the player spawn).
@@ -25,6 +26,17 @@ local NpcConfig = {
 			HeadSize = 1.6,
 			Color = Color3.fromRGB(194, 160, 110),
 			DeadTransparency = 0.7,
+			CannotBeGrabbed = false,
+		} :: NpcType,
+		-- Test stand-in for a boss / big creature: tests the "cannot be grabbed/lifted" flag.
+		HeavyDummy = {
+			MaxHealth = 400, -- PLACEHOLDER
+			RespawnSeconds = 5,
+			BodySize = Vector3.new(4, 7, 4),
+			HeadSize = 2.4,
+			Color = Color3.fromRGB(120, 90, 70),
+			DeadTransparency = 0.7,
+			CannotBeGrabbed = true,
 		} :: NpcType,
 	} :: { [string]: NpcType },
 
@@ -32,6 +44,7 @@ local NpcConfig = {
 	Spawns = {
 		{ Type = "TrainingDummy", Position = Vector3.new(-2, 0, -20), Yaw = 180 },
 		{ Type = "TrainingDummy", Position = Vector3.new(2, 0, -20), Yaw = 180 },
+		{ Type = "HeavyDummy", Position = Vector3.new(14, 0, -20), Yaw = 180 },
 	} :: { NpcSpawn },
 }
 

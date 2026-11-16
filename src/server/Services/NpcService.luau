@@ -4,6 +4,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local NpcConfig = require(ReplicatedStorage.Shared.Config.NpcConfig)
 local HealthService = require(script.Parent.HealthService)
 
@@ -58,6 +59,9 @@ function NpcService.spawn(typeName: string, groundPosition: Vector3, parent: Ins
 	local def = NpcConfig.Types[typeName]
 	assert(def, `NpcService: unknown NPC type "{typeName}"`)
 	local model = build(typeName, def, groundPosition, yaw or 0)
+	if def.CannotBeGrabbed then
+		model:SetAttribute(CombatConfig.CannotBeGrabbedAttribute, true)
+	end
 	-- With streaming on, clients get the whole NPC at once (never a model without its parts).
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	model.Parent = parent

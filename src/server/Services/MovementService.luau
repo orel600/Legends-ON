@@ -39,43 +39,77 @@ function MovementService.exempt(model: Model, seconds: number)
 	airborne[model] = nil
 end
 
--- Moves `model` as `def` says, along the flattened aim. Stops early if the action is interrupted
--- (its token is no longer current). Walls stop the move WallPadding studs short.
-function MovementService.perform(model: Model, def: MovementDef, aim: Vector3, token: number)
+local function worldParams(): RaycastParams
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = CollectionService:GetTagged(CombatConfig.Tag)
+	return params
+end
+
+-- Height of the ground under `position`, or nil over a void.
+function MovementService.groundY(position: Vector3): number?
+	local hit =
+		workspace:Raycast(position + Vector3.yAxis * 3, Vector3.yAxis * -Settings.GroundCheckDepth, worldParams())
+	return if hit then hit.Position.Y else nil
+end
+
+-- Moves `model` (by its pivot) toward `destination` over `duration` seconds, on an arc of `height`.
+-- Server-applied and checked: a character-sized box is swept along the flat path (stops WallPadding
+-- before walls, also at the arc top), and the landing spot must have ground (it is pulled back
+-- toward the start until it does). The model keeps its height above the ground.
+-- Stops early if `token` is no longer current. onDone(position, completed) always runs when it ends
+-- (completed = false if it was stopped early).
+function MovementService.moveTo(
+	model: Model,
+	destination: Vector3,
+	duration: number,
+	height: number,
+	token: number,
+	onDone: ((Vector3, boolean) -> ())?
+)
 	local root = getRoot(model)
 	if not root then
 		return
 	end
-	local flat = Vector3.new(aim.X, 0, aim.Z)
+	local start = model:GetPivot().Position
+	local flat = Vector3.new(destination.X - start.X, 0, destination.Z - start.Z)
+	local wanted = flat.Magnitude
 	local look = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
-	local direction = if flat.Magnitude > 0.01 then flat.Unit elseif look.Magnitude > 0.01 then look.Unit else nil
-	if not direction then
-		return
-	end
+	local direction = if wanted > 0.01 then flat.Unit elseif look.Magnitude > 0.01 then look.Unit else Vector3.zAxis
 
-	local start = root.Position
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = CollectionService:GetTagged(CombatConfig.Tag)
-	-- Sweep a character-sized box along the path; a leap also sweeps one at the top of its arc.
-	local distance = def.Distance
+	local distance = wanted
 	local heights: { number } = { 0 }
-	if def.Height > 0 then
-		table.insert(heights, def.Height)
+	if height > 0 then
+		table.insert(heights, height)
 	end
 	for _, extra in heights do
 		local centre = start + Vector3.yAxis * (Settings.CastOffsetY + extra)
-		local hit = workspace:Blockcast(
-			CFrame.lookAt(centre, centre + direction),
-			Settings.CastSize,
-			direction * def.Distance,
-			params
-		)
-		if hit then
-			distance = math.min(distance, math.max(0, hit.Distance - Settings.WallPadding))
+		if wanted > 0.01 then
+			local hit = workspace:Blockcast(
+				CFrame.lookAt(centre, centre + direction),
+				Settings.CastSize,
+				direction * wanted,
+				worldParams()
+			)
+			if hit then
+				distance = math.min(distance, math.max(0, hit.Distance - Settings.WallPadding))
+			end
 		end
 	end
-	local finish = start + direction * distance
+
+	-- Landing: keep the start height above the ground; never land over a void.
+	local startGround = MovementService.groundY(start)
+	local heightAboveGround = if startGround then start.Y - startGround else 0
+	local finish = start
+	while distance > 0 do
+		local candidate = start + direction * distance
+		local ground = MovementService.groundY(candidate)
+		if ground then
+			finish = Vector3.new(candidate.X, ground + heightAboveGround, candidate.Z)
+			break
+		end
+		distance = math.max(0, distance - 1)
+	end
 
 	local player = Players:GetPlayerFromCharacter(model)
 	local physical = not root.Anchored
@@ -84,16 +118,16 @@ function MovementService.perform(model: Model, def: MovementDef, aim: Vector3, t
 			root:SetNetworkOwner(nil)
 		end)
 	end
-	MovementService.exempt(model, def.Duration + Settings.ExemptGraceSeconds)
+	MovementService.exempt(model, duration + Settings.ExemptGraceSeconds)
 
 	local elapsed = 0
 	local connection: RBXScriptConnection
 	connection = RunService.Heartbeat:Connect(function(dt: number)
 		elapsed += dt
-		local alpha = if def.Duration > 0 then math.clamp(elapsed / def.Duration, 0, 1) else 1
+		local alpha = if duration > 0 then math.clamp(elapsed / duration, 0, 1) else 1
 		local stopped = not ActionState.isCurrent(model, token) or root.Parent == nil
 		if not stopped then
-			local position = start:Lerp(finish, alpha) + Vector3.yAxis * (def.Height * 4 * alpha * (1 - alpha))
+			local position = start:Lerp(finish, alpha) + Vector3.yAxis * (height * 4 * alpha * (1 - alpha))
 			model:PivotTo(CFrame.lookAt(position, position + direction))
 			if physical then
 				root.AssemblyLinearVelocity = Vector3.zero
@@ -107,8 +141,28 @@ function MovementService.perform(model: Model, def: MovementDef, aim: Vector3, t
 				end)
 			end
 			MovementService.exempt(model, Settings.ExemptGraceSeconds)
+			if onDone then
+				onDone(model:GetPivot().Position, not stopped)
+			end
 		end
 	end)
+end
+
+-- Moves `model` as an action's Movement says, along the flattened aim (dash / leap).
+function MovementService.perform(model: Model, def: MovementDef, aim: Vector3, token: number)
+	local flat = Vector3.new(aim.X, 0, aim.Z)
+	if flat.Magnitude < 0.01 then
+		local root = getRoot(model)
+		if not root then
+			return
+		end
+		flat = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
+	end
+	if flat.Magnitude < 0.01 then
+		return
+	end
+	local destination = model:GetPivot().Position + flat.Unit * def.Distance
+	MovementService.moveTo(model, destination, def.Duration, def.Height, token, nil)
 end
 
 local function checkPlayer(player: Player)

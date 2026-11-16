@@ -6,7 +6,9 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
+local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
+local TankKitConfig = require(ReplicatedStorage.Shared.Config.TankKitConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
 
 local ClientConfig = CombatConfig.Client
@@ -67,9 +69,53 @@ local function damageNumber(model: Model, amount: number)
 	end)
 end
 
+-- Visual only: a chain line from the attacker to the hooked target (the server already decided).
+local function chainLine(attacker: Model, target: Model)
+	local from = anchorOf(attacker)
+	local to = anchorOf(target)
+	if not from or not to then
+		return
+	end
+	local a0 = Instance.new("Attachment")
+	a0.Parent = from
+	local a1 = Instance.new("Attachment")
+	a1.Parent = to
+	local beam = Instance.new("Beam")
+	beam.Attachment0 = a0
+	beam.Attachment1 = a1
+	beam.Width0 = TankKitConfig.Visuals.ChainThickness * 2
+	beam.Width1 = TankKitConfig.Visuals.ChainThickness * 2
+	beam.Color = ColorSequence.new(TankKitConfig.Visuals.ChainColor)
+	beam.FaceCamera = true
+	beam.Parent = from
+	task.delay(TankKitConfig.Visuals.HookChainSeconds, function()
+		beam:Destroy()
+		a0:Destroy()
+		a1:Destroy()
+	end)
+end
+
 function CombatFeedback.start()
 	Net.getEvent("CombatEvent").OnClientEvent:Connect(function(kind: any, payload: any)
-		if kind ~= "Hit" or type(payload) ~= "table" then
+		if type(payload) ~= "table" then
+			return
+		end
+		if kind == "AttackStarted" then
+			local action = if type(payload.actionId) == "string" then Actions.get(payload.actionId) else nil
+			local attacker, target = payload.attacker, payload.target
+			if
+				action
+				and action.Hook
+				and typeof(attacker) == "Instance"
+				and attacker:IsA("Model")
+				and typeof(target) == "Instance"
+				and target:IsA("Model")
+			then
+				chainLine(attacker, target)
+			end
+			return
+		end
+		if kind ~= "Hit" then
 			return
 		end
 		local target = payload.target

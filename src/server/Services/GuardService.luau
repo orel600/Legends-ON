@@ -1,8 +1,12 @@
 --!strict
 -- Guard and timed guard (parry), measured on SERVER time only. The client sends "Start" / "Stop".
---   Guarding        : guardable hits from the front arc deal Guard.DamageMultiplier of their damage.
---   Parry           : a guardable front hit within ParryWindowSeconds of the guard start deals 0
---                     and stuns the attacker for ParryStunSeconds.
+--   Each combatant uses its kit's GuardDef (KitService), else CombatConfig.Guard.
+--   Raise           : the guard protects only RaiseSeconds after the start; walking is slowed to
+--                     MoveSpeedMultiplier while guarding.
+--   Guarding        : guardable hits from the front arc deal DamageMultiplier of their damage.
+--   Parry           : a guardable front hit within ParryWindowSeconds of the raise deals 0, stuns
+--                     the attacker for ParryStunSeconds and pushes it ParryKnockbackStuds away
+--                     (server-applied movement).
 --   Late press      : a guard start that arrives just AFTER a hit (network delay) is credited back
 --                     by at most min(player's measured ping, MaxRewindSeconds): the hit's damage is
 --                     refunded and the attacker stunned. Client timestamps are never used.
@@ -18,14 +22,16 @@ local ActionState = require(script.Parent.ActionState)
 local CombatLog = require(script.Parent.CombatLog)
 local HealthService = require(script.Parent.HealthService)
 local HitQuery = require(script.Parent.HitQuery)
+local KitService = require(script.Parent.KitService)
+local MovementService = require(script.Parent.MovementService)
 local Remotes = require(script.Parent.Remotes)
-
-local Settings = CombatConfig.Guard
 
 type Combatant = HealthService.Combatant
 type DamageInfo = HealthService.DamageInfo
 
-type GuardRecord = { token: number, startedAt: number }
+type GuardDef = CombatConfig.GuardDef
+-- raisedAt = when the guard starts protecting (start + RaiseSeconds); the parry window opens then.
+type GuardRecord = { token: number, raisedAt: number, profile: GuardDef }
 type RecentHit = { time: number, attacker: Model?, applied: number, actionId: string? }
 
 local GuardService = {}
@@ -52,19 +58,46 @@ local function isGuarding(model: Model): GuardRecord?
 	return nil
 end
 
-local function stunAttacker(attacker: Model?)
-	if attacker then
-		-- Deferred: we may be inside the attacker's own hit loop.
-		task.defer(ActionState.stun, attacker, Settings.ParryStunSeconds)
+-- Parry result on the attacker: stunned, and pushed away from the guard by the server.
+local function punishAttacker(attacker: Model?, guard: Model, profile: GuardDef)
+	if not attacker then
+		return
 	end
+	-- Deferred: we may be inside the attacker's own hit loop.
+	task.defer(function()
+		ActionState.stun(attacker, profile.ParryStunSeconds)
+		if profile.ParryKnockbackStuds > 0 and attacker.Parent and guard.Parent then
+			local away = attacker:GetPivot().Position - guard:GetPivot().Position
+			local flat = Vector3.new(away.X, 0, away.Z)
+			if flat.Magnitude > 0.01 then
+				MovementService.moveTo(
+					attacker,
+					attacker:GetPivot().Position + flat.Unit * profile.ParryKnockbackStuds,
+					profile.ParryKnockbackSeconds,
+					0,
+					ActionState.token(attacker),
+					nil
+				)
+			end
+		end
+	end)
 end
 
-local function fromBehind(target: Model, info: DamageInfo): boolean
+local function fromBehind(target: Model, info: DamageInfo, profile: GuardDef): boolean
 	local attacker = info.attacker
 	if not attacker or attacker.Parent == nil then
 		return false
 	end
-	return HitQuery.isBehind(target, attacker:GetPivot().Position, 360 - Settings.FrontArcDegrees)
+	return HitQuery.isBehind(target, attacker:GetPivot().Position, 360 - profile.FrontArcDegrees)
+end
+
+-- Walking speed while guarding (MoveSpeedMultiplier), restored when the guard ends.
+local function setGuardSpeed(model: Model, guarding: boolean, profile: GuardDef)
+	local humanoid = model:FindFirstChildOfClass("Humanoid")
+	if humanoid and humanoid.Health > 0 then
+		local normal = KitService.walkSpeed(model)
+		humanoid.WalkSpeed = if guarding then normal * profile.MoveSpeedMultiplier else normal
+	end
 end
 
 -- Damage modifier: guard reduces, parry cancels. Writes info.guardResult.
@@ -73,18 +106,24 @@ local function modifyDamage(target: Combatant, amount: number, info: DamageInfo)
 	if not record or info.guardable == false then
 		return amount
 	end
-	if fromBehind(target.model, info) then
-		CombatLog.line(info.attacker, target.model, info.actionId or "-", amount, "guard bypassed:behind")
+	local profile = record.profile
+	local now = ActionState.now()
+	if now < record.raisedAt then
+		CombatLog.line(info.attacker, target.model, info.actionId or "-", amount, "guard not raised yet")
 		return amount
 	end
-	if ActionState.now() - record.startedAt <= Settings.ParryWindowSeconds then
+	if fromBehind(target.model, info, profile) then
+		CombatLog.line(info.attacker, target.model, info.actionId or "-", amount, "guard bypassed:outside arc")
+		return amount
+	end
+	if now - record.raisedAt <= profile.ParryWindowSeconds then
 		info.guardResult = "parry"
-		stunAttacker(info.attacker)
+		punishAttacker(info.attacker, target.model, profile)
 		CombatLog.line(info.attacker, target.model, info.actionId or "-", 0, "parried")
 		return 0
 	end
 	info.guardResult = "guard"
-	return math.round(amount * Settings.DamageMultiplier)
+	return math.round(amount * profile.DamageMultiplier)
 end
 
 -- Remembers unguarded guardable hits on players briefly, for the late-press rewind.
@@ -92,8 +131,9 @@ local function rememberHit(target: Combatant, amount: number, info: DamageInfo)
 	if not target.player or info.guardable == false or info.guardResult ~= nil then
 		return
 	end
-	-- Guard never covers the back, so a late press must not refund hits from behind either.
-	if fromBehind(target.model, info) then
+	-- Guard never covers outside its arc, so a late press must not refund those hits either.
+	local profile = KitService.guardFor(target.model)
+	if fromBehind(target.model, info, profile) then
 		return
 	end
 	local list = recentHits[target.model]
@@ -103,13 +143,13 @@ local function rememberHit(target: Combatant, amount: number, info: DamageInfo)
 	end
 	local now = ActionState.now()
 	table.insert(list, { time = now, attacker = info.attacker, applied = amount, actionId = info.actionId })
-	while #list > 0 and now - list[1].time > Settings.MaxRewindSeconds do
+	while #list > 0 and now - list[1].time > profile.MaxRewindSeconds do
 		table.remove(list, 1)
 	end
 end
 
 -- A guard start that arrived up to `rewind` seconds after a hit parries that hit after all.
-local function rewindParry(model: Model, rewind: number)
+local function rewindParry(model: Model, rewind: number, profile: GuardDef)
 	local list = recentHits[model]
 	if not list or rewind <= 0 then
 		return
@@ -119,7 +159,7 @@ local function rewindParry(model: Model, rewind: number)
 		-- The press is credited at (now - rewind); a hit after that moment falls in the parry window.
 		if now - hit.time <= rewind then
 			local refunded = HealthService.heal(model, hit.applied)
-			stunAttacker(hit.attacker)
+			punishAttacker(hit.attacker, model, profile)
 			CombatLog.line(
 				hit.attacker,
 				model,
@@ -138,13 +178,15 @@ function GuardService.startGuard(model: Model, player: Player?): string?
 	if not ok then
 		return reason
 	end
-	if ActionState.now() - (lastGuardEnd[model] or -math.huge) < Settings.ReGuardCooldownSeconds then
+	local profile = KitService.guardFor(model)
+	if ActionState.now() - (lastGuardEnd[model] or -math.huge) < profile.ReGuardCooldownSeconds then
 		return "guard cooldown"
 	end
 	local token = ActionState.begin(model, "Guarding", ActionState.FOREVER, "guard")
-	guards[model] = { token = token, startedAt = ActionState.now() }
+	guards[model] = { token = token, raisedAt = ActionState.now() + profile.RaiseSeconds, profile = profile }
+	setGuardSpeed(model, true, profile)
 	if player then
-		rewindParry(model, math.min(measuredPing(player), Settings.MaxRewindSeconds))
+		rewindParry(model, math.min(measuredPing(player), profile.MaxRewindSeconds), profile)
 	end
 	return nil
 end
@@ -156,6 +198,7 @@ function GuardService.stopGuard(model: Model)
 	end
 	guards[model] = nil
 	lastGuardEnd[model] = ActionState.now()
+	setGuardSpeed(model, false, record.profile)
 	ActionState.finish(model, record.token, "guard released")
 end
 
@@ -180,9 +223,11 @@ function GuardService.start()
 	HealthService.addDamageModifier(modifyDamage)
 	HealthService.onDamaged(rememberHit)
 	ActionState.onInterrupt(function(model: Model)
-		if guards[model] then
+		local record = guards[model]
+		if record then
 			guards[model] = nil
 			lastGuardEnd[model] = ActionState.now()
+			setGuardSpeed(model, false, record.profile)
 		end
 	end)
 	Players.PlayerRemoving:Connect(function(player: Player)

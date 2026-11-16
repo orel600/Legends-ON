@@ -1,0 +1,135 @@
+--!strict
+-- TANK kit (docs/concept/tank-kit-v1.md). Everything is a proposal until Orel and Nir decide.
+--
+-- OREL'S 5 PICKS = the 5 lines in Choices below. Each answer is a one-line change:
+--   Q1 ChainLength : "Short" (about 3-stud grab, lift + throw)  | "Long" (12-stud hook)
+--   Q2 Combo       : "TwoHeavy" (2 heavy hits)                  | "ThreeAlternating" (right, left, both)
+--   Q3 EarthBreaker: "InPlace"                                  | "Leap" (leap forward, land with the hit)
+--   Q4 HookMode    : "PullEnemy" (pull, then lift + throw)      | "PullSelf" (tank flies to the enemy, no lift)
+--                    (Q4 only matters when ChainLength = "Long"; Short always lifts + throws)
+--   Q5 Guard       : "X" (120 deg, 0.15 s raise)                | "Wall" (180 deg, 0.3 s raise)
+--
+-- Numbers marked "doc" come from the doc's table (first guesses). Numbers marked
+-- "BOB PLACEHOLDER" are NOT in the doc; DANA should set them.
+
+export type ChainLength = "Short" | "Long"
+export type Combo = "TwoHeavy" | "ThreeAlternating"
+export type EarthBreaker = "InPlace" | "Leap"
+export type HookMode = "PullEnemy" | "PullSelf"
+export type GuardShape = "X" | "Wall"
+
+local TankKitConfig = {
+	Choices = {
+		ChainLength = "Long" :: ChainLength, -- Q1
+		Combo = "ThreeAlternating" :: Combo, -- Q2
+		EarthBreaker = "InPlace" :: EarthBreaker, -- Q3
+		HookMode = "PullEnemy" :: HookMode, -- Q4 (Long only)
+		Guard = "X" :: GuardShape, -- Q5
+	},
+
+	MaxHealth = 200, -- doc
+	WalkSpeedMultiplier = 0.85, -- doc
+
+	Combo = {
+		WindowSeconds = 0.6, -- BOB PLACEHOLDER: press again within this after a hit to continue the chain
+		KnockdownSeconds = 1, -- BOB PLACEHOLDER: the last hit knocks down for this long
+		TwoHeavy = {
+			Damage = { 18, 24 }, -- doc
+			Width = 6, -- doc
+			Height = 5, -- doc
+			Range = 7, -- doc
+			Windup = { 0.35, 0.45 }, -- BOB PLACEHOLDER
+			Active = 0.1, -- BOB PLACEHOLDER
+			Recovery = { 0.35, 0.6 }, -- BOB PLACEHOLDER
+		},
+		ThreeAlternating = {
+			Damage = { 12, 12, 22 }, -- doc
+			Width = { 5, 5, 7 }, -- doc (third hit wider)
+			Height = 5, -- doc
+			Range = 6, -- doc
+			Windup = { 0.2, 0.2, 0.35 }, -- BOB PLACEHOLDER
+			Active = 0.1, -- BOB PLACEHOLDER
+			Recovery = { 0.2, 0.2, 0.5 }, -- BOB PLACEHOLDER
+		},
+	},
+
+	EarthBreaker = {
+		Damage = 40, -- doc
+		ChargeSeconds = 1.2, -- doc: hold this long; released earlier = cancelled, full damage at 1.2 s
+		Radius = 8, -- doc
+		Recovery = 0.6, -- doc
+		Windup = 0.15, -- BOB PLACEHOLDER (after release, before the slam)
+		Active = 0.1, -- BOB PLACEHOLDER
+		Cooldown = 2, -- BOB PLACEHOLDER
+		KnockdownSeconds = 1.5, -- BOB PLACEHOLDER: "knocks down everyone around"
+		LeapDistance = 15, -- doc (Leap only)
+		LeapHeight = 5, -- BOB PLACEHOLDER
+		LeapSeconds = 0.5, -- BOB PLACEHOLDER (windup = leap time in the Leap version)
+	},
+
+	Guard = {
+		X = { ArcDegrees = 120, RaiseSeconds = 0.15, MoveSpeedMultiplier = 0.3 }, -- doc
+		Wall = { ArcDegrees = 180, RaiseSeconds = 0.3, MoveSpeedMultiplier = 0.2 }, -- doc
+		DamageMultiplier = 0, -- doc: blocks 100% in the arc
+		ParryWindowSeconds = 0.3, -- doc
+		ParryStunSeconds = 1, -- doc
+		ParryKnockbackStuds = 6, -- doc
+		ParryKnockbackSeconds = 0.2, -- BOB PLACEHOLDER
+	},
+
+	Hook = {
+		ShortRange = 3, -- doc ("about 3")
+		LongRange = 12, -- doc
+		Cooldown = 10, -- doc
+		HoldSeconds = 2, -- doc: lifted for up to 2 s
+		Windup = 0.3, -- BOB PLACEHOLDER
+		Active = 0.1, -- BOB PLACEHOLDER
+		Recovery = 0.3, -- BOB PLACEHOLDER
+		LiftHeight = 3, -- BOB PLACEHOLDER: studs above its normal standing height while lifted
+		HoldDistance = 3, -- BOB PLACEHOLDER: studs in front of the tank while lifted
+		PullSeconds = 0.3, -- BOB PLACEHOLDER: 4A pull / 4B self-pull travel time
+		SelfPullStopDistance = 3, -- BOB PLACEHOLDER: 4B stops this far from the enemy
+		BreakOnHolderDamage = 20, -- BOB PLACEHOLDER: a hit this big on the tank drops the lifted enemy
+		MaxCarryDistance = 6, -- BOB PLACEHOLDER: lifted enemy stays within this of where it was held
+	},
+
+	Throw = {
+		TargetDamage = 20, -- doc: damage to the thrown enemy
+		ImpactDamage = 10, -- doc: damage to each enemy it lands on
+		Distance = 10, -- BOB PLACEHOLDER
+		Height = 4, -- BOB PLACEHOLDER (arc)
+		Seconds = 0.4, -- BOB PLACEHOLDER
+		ImpactRadius = 5, -- BOB PLACEHOLDER
+		Windup = 0.1, -- BOB PLACEHOLDER
+		Recovery = 0.4, -- BOB PLACEHOLDER
+	},
+
+	-- Placeholder look (real meshes come from ARI; see Visuals.TemplatePath).
+	Visuals = {
+		-- If ReplicatedStorage has a Model at this path, it is used for each rod instead of the parts below.
+		TemplatePath = { "Assets", "Tank", "Rod" },
+		RodLength = 5.3, -- assets/char/tank weapon
+		RodThickness = 0.3,
+		BallDiameter = 1.7, -- assets/char/tank ball
+		RingDiameter = 0.8,
+		RingThickness = 0.2,
+		ChainThickness = 0.15,
+		RodColor = Color3.fromRGB(45, 40, 50),
+		BallColor = Color3.fromRGB(60, 30, 80), -- black-purple
+		ChainColor = Color3.fromRGB(150, 150, 160),
+		HookChainSeconds = 0.4, -- client: how long the visual chain line shows on a hook
+	},
+}
+
+local function deepFreeze(t: { [any]: any })
+	for _, value in t do
+		if type(value) == "table" and not table.isfrozen(value) then
+			deepFreeze(value)
+		end
+	end
+	table.freeze(t)
+end
+
+deepFreeze(TankKitConfig)
+
+return TankKitConfig

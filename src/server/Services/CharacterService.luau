@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local HealthService = require(script.Parent.HealthService)
+local KitService = require(script.Parent.KitService)
 local PlayerService = require(script.Parent.PlayerService)
 
 local CharacterService = {}
@@ -23,7 +24,8 @@ local function onCharacter(player: Player, character: Model)
 	local humanoid = found :: Humanoid
 	-- Our own bars replace Roblox's overhead health display.
 	humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
-	HealthService.register(character, CombatConfig.PlayerMaxHealth, player)
+	KitService.applyCharacter(player, character, humanoid)
+	HealthService.register(character, KitService.maxHealth(player), player)
 	humanoid.Died:Connect(function()
 		HealthService.kill(character, nil)
 	end)
