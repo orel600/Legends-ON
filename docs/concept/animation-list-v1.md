@@ -2,17 +2,21 @@
 
 **What this is:** the animation each move needs, its length, its key timing, and whether it loops. For ARI (who makes them) and BOB (who plays them at the right moment).
 **Motion and timing only.** No looks, no silhouettes, no colours — those are NOVA's and ARI's.
-**All timings come from the kit docs.** Where a kit still has an open A/B choice, both are listed. If Orel's answer changes a number, the animation needs re-timing, so §1's rules exist to make that cheap.
+**The timing contract, and it overrides everything else in this doc:** the **config in the code is the source of truth**, not this page and not the kit docs. Clips are timed **to the config**, through markers. Where a number below disagrees with the config, the config wins and this page is wrong.
 
-Frames are at **30 fps**. 0.5 s = 15 frames.
+- The tank's numbers in §3 are the real values from `src/shared/Config/TankKitConfig.luau`.
+- The other four roles have **no kit config yet**, so their tables say **"time to config"** instead of inventing frames. ARI times those clips when the config exists; the generic action timings live in `src/shared/Config/CombatConfig.luau`.
+- **`Active` is 0.1 s — 3 frames — for every attack in the code.** The hit is a moment, not a swing. Length and weight come from the windup and the recovery around it.
+
+Frames are at **30 fps**. 0.5 s = 15 frames. Where a value does not land on a whole frame, the seconds are authoritative.
 
 ---
 
 ## 1. Rules that apply to everything
 
 1. **No root motion.** The server moves every character and creature (dash, lunge, pull, throw, charge, dive). An animation that travels in its own right will fight the server and desync. Animations rotate and pose; the server translates.
-2. **Three parts to every attack: windup → active → recovery.** The numbers in the kit docs are the contract. The **active** part is where the hit lands, and it is the part BOB reads.
-3. **Mark the hit frame, do not count it.** Each attack carries a keyframe marker (`Hit`, and `Release` for a charge, `Land` for a jump). BOB listens for the marker instead of hard-coding a frame, so a re-timed animation does not need a code change.
+2. **Three parts to every attack: windup → active → recovery, and the config decides all three.** `Active` is 0.1 s (3 frames) everywhere in the code, so a clip's character lives in its windup and recovery. Never time a clip from this page alone: open the config.
+3. **Mark the hit frame, do not count it.** Each attack carries a keyframe marker (`Hit`, and `Release` for a charge, `Land` for a jump). BOB listens for the marker instead of hard-coding a frame. This is what makes rule 2 survivable: every number in the config is still a placeholder, so clips will be re-timed more than once, and a marker turns that into a re-time instead of a code change.
 4. **A hold is its own loop.** Charge-hold and guard-hold last as long as the player holds the button, so each is a short seamless loop between an "in" and an "out" clip. Never one long clip.
 5. **Keep lengths at or just under the config number.** An animation slightly shorter than its window can be held on the last frame; one slightly longer gets cut mid-motion and reads as a glitch.
 6. **Hit-react never interrupts a committed move.** Per the kit docs, charged attacks and specials cannot be cancelled. The react plays on the upper body only, or not at all, during those.
@@ -44,83 +48,90 @@ Frames are at **30 fps**. 0.5 s = 15 frames.
 
 **This is the only role that must be complete for the first playable.** ARI already has the free rig and the jump trial, so the base set is partly done.
 
-Numbers from `tank-kit-v1.md`.
+**Every number here is read from `src/shared/Config/TankKitConfig.luau`,** not from the doc. Windup/active/recovery are given in seconds (authoritative) and frames.
 
-| Animation | Frames | Windup / active / recovery | Loops |
-|---|---|---|---|
-| Combo A, hit 1 *(if Orel picks A: 2 heavy hits)* | 20 | 8 / 4 / 8 | no |
-| Combo A, hit 2 | 27 | 10 / 5 / 12 | no |
-| Combo B, hit 1 *(if Orel picks B: 3 alternating)* | 15 | 6 / 3 / 6 | no |
-| Combo B, hit 2 | 15 | 6 / 3 / 6 | no |
-| Combo B, hit 3 (both rods, knocks down) | 24 | 9 / 5 / 10 | no |
-| Charge, in | 12 | raises both rods overhead | no |
-| **Charge, hold** | 20 | **loops** until release; minimum total charge is 1.2 s = 36 frames | **yes** |
-| Charge, release (ground slam) | 24 | `Release` + `Hit` on frame 4 / active 6 / recovery 18 = 0.6 s | no |
-| Charge, leap *(only if Orel picks 2B)* | 30 | server moves up to 15 studs; `Land` marker, then the slam's active | no |
-| Guard, in | 5 | 0.15 s for option A (X); option B (wall) is 9 frames | no |
-| **Guard, hold** | 40 | **loops** while held | **yes** |
-| Guard, parry | 9 | 0.3 s window; chain whips forward, attacker stunned 1 s | no |
-| Guard, out | 4 | — | no |
-| Hook, throw | 10 | resolves at active start; the flying chain is visual only | no |
-| Hook, pull *(4A)* | 15 | server drags the target along a clamped path | no |
-| **Hook, carry (lifted)** | 20 | **loops** up to 2 s = 60 frames | **yes** |
-| Hook, throw release | 12 | `Hit` for the landing impact | no |
-| Hook, self-pull *(4B)* | 18 | server moves the tank; `Land` marker | no |
+⭐ = **the value BOB has built as the default.** The other row is the alternative Orel has not picked yet.
 
-**Minimum for the first playable:** the base set (§2) plus combo (whichever option wins), charge in/hold/release, guard in/hold/parry/out, and the hook. **Can wait:** the leap variant and the self-pull variant, since each only exists if Orel picks that option — do not animate both.
+| Animation | Windup / active / recovery | Frames | Total | Loops |
+|---|---|---|---|---|
+| Combo `TwoHeavy`, hit 1 | 0.35 / 0.1 / 0.35 | 11 / 3 / 11 | 24 | no |
+| Combo `TwoHeavy`, hit 2 | 0.45 / 0.1 / 0.6 | 14 / 3 / 18 | 35 | no |
+| ⭐ Combo `ThreeAlternating`, hit 1 | 0.2 / 0.1 / 0.2 | 6 / 3 / 6 | 15 | no |
+| ⭐ Combo `ThreeAlternating`, hit 2 | 0.2 / 0.1 / 0.2 | 6 / 3 / 6 | 15 | no |
+| ⭐ Combo `ThreeAlternating`, hit 3 (knocks down 1 s) | 0.35 / 0.1 / 0.5 | 11 / 3 / 15 | 29 | no |
+| Earthbreaker, charge in | — | 8 | 8 | no |
+| **Earthbreaker, charge hold** | hold is `ChargeSeconds` 1.2 s minimum | 20 per loop | ≥36 held | **yes** |
+| ⭐ Earthbreaker `InPlace`, release | 0.15 / 0.1 / 0.6 | 5 / 3 / 18 | 26 | no |
+| Earthbreaker `Leap`, release | same, plus server movement up to 15 studs; `Land` before the active | 5 / 3 / 18 | 26 | no |
+| ⭐ Guard `X`, in | raise 0.15 s | 5 | 5 | no |
+| Guard `Wall`, in | raise 0.3 s | 9 | 9 | no |
+| **Guard, hold** | — | 40 per loop | held | **yes** |
+| Guard, parry | window 0.3 s; stun 1 s; knockback 6 studs over 0.2 s | 9 | 9 | no |
+| Guard, out | — | 4 | 4 | no |
+| Hook, throw | 0.3 / 0.1 / 0.3 | 9 / 3 / 9 | 21 | no |
+| ⭐ Hook `PullEnemy`, pull | server drags the target on a clamped path | 9 | 9 | no |
+| Hook `PullSelf`, self-pull | server moves the tank; `Land` marker | 9 | 9 | no |
+| **Hook, carry (lifted)** | `HoldSeconds` 2 s; target sits 3 studs up, 3 studs in front | 20 per loop | ≤60 held | **yes** |
+| Hook, throw release | 0.1 / — / 0.4 | 3 / — / 12 | 15 | no |
+
+**Minimum for the first playable:** the base set (§2), plus every ⭐ row. That is the built default kit, so it is the set that can be animated today without guessing.
+
+**Do not animate yet:** `TwoHeavy`, `Leap`, `Wall` and `PullSelf`. Each exists only if Orel picks it, and he has not. **The ⭐ rows are our recommendations that BOB wired as switches — they are not Orel's answers** (see `questions-for-orel-2026-11-16.md`). If he picks differently, the ⭐ moves, and animating both sides now wastes roughly half the work.
 
 ---
 
 ## 4. The other four roles — after the tank
 
-Numbers from each kit doc. **All of this can wait** until its role is built.
+**These four roles have no kit config yet.** So this section lists **which clips exist and how they move**, and every length says **"time to config"** — ARI times them against `WarriorKitConfig` and friends once BOB writes them, with the generic values in `CombatConfig.luau` as the fallback. The frame counts in the first version of this page were derived from the design doc and did not match the code, so they are gone rather than corrected.
+
+**All of this can wait** until its role is built.
 
 ### Warrior (`warrior-kit-v1.md`)
 
-| Animation | Frames | Windup / active / recovery | Loops |
+| Animation | Length | Motion and timing | Loops |
 |---|---|---|---|
-| Combo hit 1 (diagonal) | 18 | 7 / 4 / 7 | no |
-| Combo hit 2 (reverse) | 18 | 7 / 4 / 7 | no |
-| Combo hit 3 (overhead, staggers) | 24 | 9 / 5 / 10 | no |
-| Combo hit 4 *(only if Orel picks 4 hits)* | 20 | 8 / 4 / 8 | no |
-| Charge in / hold / release — spin *(2A)* | 10 / 20 loop / 24 | min charge 0.8 s = 24; recovery 0.5 s = 15 | hold **yes** |
-| Charge release — overhead *(2B)* | 30 | min charge 1.0 s = 30; recovery 0.7 s = 21 | no |
-| Lunge *(3A)* | 20 | server moves 14 studs; passes through one target | no |
-| Launcher *(3B)* | 22 | `Hit` lifts the target for 1.2 s | no |
-| Guard in / hold / parry / out | 5 / 40 loop / 6 / 4 | parry window 0.2 s = 6 frames | hold **yes** |
+| Combo hit 1 (diagonal) | time to config | `Hit` marker; active 0.1 s | no |
+| Combo hit 2 (reverse side) | time to config | `Hit` marker | no |
+| Combo hit 3 (overhead) | time to config | the chain's **final** hit staggers | no |
+| Combo hit 4 *(only if Orel picks 4 hits)* | time to config | step-in thrust; becomes the final hit | no |
+| Spin *(2A)*: charge in / **hold** / release | time to config | hold loops until release | hold **yes** |
+| Overhead *(2B)*: charge in / **hold** / release | time to config | **same three-clip shape as the spin** — rods raised and held above the head for as long as the player holds, then the release. Not one long clip | hold **yes** |
+| Lunge *(3A)* | time to config | server moves 14 studs; passes through one target | no |
+| Launcher *(3B)* | time to config | `Hit` lifts the target 1.2 s | no |
+| Guard in / **hold** / parry / out | time to config | generic parry window is 0.2 s; the tank's own 0.3 s is its exception | hold **yes** |
 
 ### Archer (`archer-kit-v1.md`)
 
-| Animation | Frames | Timing | Loops |
+| Animation | Length | Motion and timing | Loops |
 |---|---|---|---|
-| Shot (standing) | 13 | fits the 0.45 s rhythm; `Release` spawns the arrow | no |
-| Shot (fast third) | 9 | the 0.3 s third shot | no |
-| Shot (moving) *(1B)* | 15 | blends over walk; speed drops to 0.8 | no |
-| Charge in / hold / release | 12 / 20 loop / 15 | min charge 1.0 s = 30; `Release` spawns the piercing arrow | hold **yes** |
-| Net throw *(2A)* | 18 | `Release` at frame 8 | no |
-| Arrow rain *(2B)* | 20 | aims up; the 3 pulses are server-side, not animated | no |
-| Backflip escape | 15 | server moves 12 studs back | no |
+| Shot (standing) | time to config | `Release` marker spawns the arrow; the server owns the flight | no |
+| Shot (fast third) | time to config | the third shot of the rhythm is the quick one | no |
+| Shot (moving) *(1B)* | time to config | blends over walk; speed drops while shooting | no |
+| Charge in / **hold** / release | time to config | `Release` spawns the piercing arrow | hold **yes** |
+| Net throw *(2A)* | time to config | `Release` marker; a netted flyer is pulled to the floor | no |
+| Arrow rain *(2B)* | time to config | aims up; the pulses are server-side, not animated | no |
+| Backflip escape | time to config | server moves her back; no root motion | no |
 
 ### Mage (`mage-kit-v1.md`)
 
-| Animation | Frames | Timing | Loops |
+| Animation | Length | Motion and timing | Loops |
 |---|---|---|---|
-| Bolt *(1A)* | 15 | 0.5 s rhythm; `Release` spawns the bolt | no |
-| Staff pulse *(1B)* | 15 | `Hit` at frame 6; instant cone | no |
-| Charge in / hold / release (wall) | 12 / 20 loop / 18 | min charge 1.0 s = 30; `Release` plants the wall | hold **yes** |
-| Cold | 24 | `Hit` at frame 10, the area query | no |
-| Blink out / in | 8 / 8 | server teleports between them | no |
+| Bolt *(1A)* | time to config | `Release` spawns the bolt; same projectile rules as the arrow | no |
+| Staff pulse *(1B)* | time to config | `Hit` marker; instant cone, no projectile | no |
+| Charge in / **hold** / release (wall) | time to config | `Release` plants the wall; the staff goes into the ground | hold **yes** |
+| Cold | time to config | `Hit` marker is the area query | no |
+| Blink out / in | time to config | two clips; the server teleports between them | no |
 
 ### Assassin (`assassin-kit-v1.md`)
 
-| Animation | Frames | Timing | Loops |
+| Animation | Length | Motion and timing | Loops |
 |---|---|---|---|
-| Stab 1–4 | 8 each | 0.25 s rhythm; `Hit` at frame 3 | no |
-| Stab 4, latch-around *(1B)* | 18 | server moves him behind the target | no |
-| Charge in / hold / release (backstab) | 8 / 20 loop / 15 | min charge 0.6 s = 18; recovery 0.5 s | hold **yes** |
-| Smoke | 15 | `Hit` at frame 6 | no |
-| Dash | 10 | server moves 10 studs | no |
-| Dash, ledge latch *(3B)* | 18 | server lifts up to 8 studs; `Land` marker | no |
+| Stab 1–4 | time to config | the fastest rhythm of any role; a `Hit` marker in each | no |
+| Stab 4, latch-around *(1B)* | time to config | server moves him behind the target | no |
+| Charge in / **hold** / release (backstab) | time to config | the server checks the angle at the `Hit` marker | hold **yes** |
+| Smoke | time to config | the `Hit` marker is when creatures drop their target | no |
+| Dash | time to config | server moves him; frequent, it is his only defence | no |
+| Dash, ledge latch *(3B)* | time to config | server lifts him to the ledge; `Land` marker | no |
 
 ---
 
@@ -128,18 +139,20 @@ Numbers from each kit doc. **All of this can wait** until its role is built.
 
 Slot ids only — **NOVA owns the names, the looks and the silhouettes.** Behaviour and timing from `stage1-waves-v1.md`. Every creature also needs the base set (§2), minus jump unless noted.
 
-| Slot | Role | Attack animation | Frames | Timing | Extra |
-|---|---|---|---|---|---|
-| W1 | swarm biter | bite | 18 | 6 / 3 / 9, on a 0.9 s cycle | — |
-| W2 | ranged spitter | spit | 24 | windup 10, `Release` at 11, recovery 13, on a 2 s cycle | — |
-| W3 | charger | **telegraph**, then charge | 30 + 20 loop + 18 | telegraph is the whole tell and **must be visible in fog**; the charge run loops while the server moves it | charge run **yes** |
-| W4 | flyer | hover, dive, climb | 40 loop / 20 / 20 | dive `Hit` on impact; **stays low 1.5 s = 45 frames**, which is the window melee roles need | hover **yes** |
-| W5 | splitter | strike, and a death that splits | 20 / 24 | the death is its own clip; the halves spawn on its last frame | — |
-| W6 | armoured | slow swing, plus an **armour-break react** | 36 / 15 | 14 / 6 / 16; the break react is a separate one-off when a charged hit lands | — |
-| W7 | grabber | reach, hold, release | 20 / 30 loop / 15 | the hold loops up to 3 s = 90 frames | hold **yes** |
-| W8 | buffer | weak swipe, plus an **aura idle** | 18 / 60 | the aura idle replaces the normal idle while it is shielding others | aura **yes** |
-| W9 | elite | heavy swing, **guard hold**, **parry** | 36 / 40 loop / 12 | it guards and parries like a player, so it needs the same three-clip guard set | guard **yes** |
-| W10 | boss or final wave | depends on Orel's answer | — | **not yet specified** — question 1 in `stage1-waves-v1.md` | — |
+**Timings live in `src/shared/Config/WaveConfig.luau`,** per slot. The fields to read are `AttackWindup` (the telegraph before the hit), `AttackInterval` (the cycle), and where they exist `ChargeTelegraphSeconds`, `DiveCooldown`, `PostDiveLowSeconds` and `HoldSeconds`. Time every clip to those; the two called out below are the ones where the timing *is* the gameplay.
+
+| Slot | Role | Clips needed | Timing | Loops |
+|---|---|---|---|---|
+| W1 | swarm biter | bite | time to `AttackWindup` / `AttackInterval` | — |
+| W2 | ranged spitter | spit | `Release` marker spawns the projectile | — |
+| W3 | charger | **telegraph**, charge run, impact | **`ChargeTelegraphSeconds` = 0.8 s.** The telegraph is the entire tell and **must read in a dark, foggy room**; the run loops while the server moves it | run **yes** |
+| W4 | flyer | hover, dive, climb | **`PostDiveLowSeconds` = 1.5 s, `HoverHeight` = 10.** The low phase is what lets a melee-only party clear wave 4 — **do not shorten it for looks**, and the hover must stay within the tank's 12-stud hook range | hover **yes** |
+| W5 | splitter | strike, and a death that splits | the death is its own clip; halves spawn on its last frame | — |
+| W6 | armoured | slow swing, plus an **armour-break react** | the break react is a one-off, played when a charged hit lands | — |
+| W7 | grabber | reach, **hold**, release | the hold loops for `HoldSeconds` | hold **yes** |
+| W8 | buffer | weak swipe, plus an **aura idle** | the aura idle replaces the normal idle while it shields others | aura **yes** |
+| W9 | elite | heavy swing, **guard hold**, parry | it guards and parries like a player, so it needs the same three-clip guard set | guard **yes** |
+| W10 | boss or final wave | depends on Orel's answer | **not yet specified** — question 1 in `stage1-waves-v1.md` | — |
 
 **Minimum for the first playable:** W1, and whichever creature BOB builds first. **Can wait:** everything else, and all of W10 until the boss question is answered.
 
@@ -159,6 +172,6 @@ Slot ids only — **NOVA owns the names, the looks and the silhouettes.** Behavi
 
 ## Self-check (DANA)
 
-1. **Does this answer what was asked?** Yes: every move of all five roles and all ten creature slots, with frame lengths at 30 fps, windup/active/recovery tied to the kit numbers, loop flags, and a marked minimum set for the tank. No looks anywhere.
+1. **Does this answer what was asked?** Yes: every move of all five roles and all ten creature slots, loop flags, and a marked minimum set for the tank. No looks anywhere. **Corrected after QA:** the first version's frame counts were derived from the design docs and disagreed with the built code. The contract is now explicit — **the config is the source of truth** — the tank's table is read from `TankKitConfig`, the creature timings point at `WaveConfig` fields, and the four roles with no config yet say "time to config" instead of carrying numbers that would be wrong.
 2. **What is missing?** (a) **Facial and hair motion are not here** — they are not timing, and they belong with NOVA's concepts. (b) No transition blends are specified (idle↔walk, land↔run); they are a one-line engine setting rather than animations, so BOB sets them. (c) W10 is unspecified because the boss question is unanswered. (d) Phone performance: twelve W1 creatures playing a 4-clip set at once has not been measured, and that is QUINN's, not ARI's.
 3. **Does it already exist, and what is the risk?** ARI has the free rig and the jump trial, which covers part of §2 for the tank. **Risks:** (a) **the real risk is animating something Orel then changes.** Eleven clips across the five roles exist only under one answer to an open question, which is why §6 ends with "do not animate both halves". (b) If a kit number changes after an animation is made, the clip is wrong — rule 3 (markers instead of counted frames) is what keeps that a re-time rather than a code change. (c) The W3 telegraph and the W4 dive window are the two clips where timing *is* the gameplay; if either reads badly in a dark, foggy room, the fight feels unfair, and both are listed as such.
