@@ -22,3 +22,4 @@ creatures/renders/*_front.png
 creatures/renders/*_side.png
 creatures/renders/*_q34.png
 creatures/renders/*_back.png
+__pycache__/
