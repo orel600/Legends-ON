@@ -310,17 +310,19 @@ function StormrendBuilder.build(scale: number): Model
 		e.Parent = parent
 		return e
 	end
-	local sparks = emitter(aura, "Sparks", SPARK, ColorSequence.new(COL.Plasma, COL.Bolt))
-	sparks.Size = NS(0.22 * scale, 0)
-	sparks.Transparency = NS(0, 1)
-	sparks.Lifetime = NumberRange.new(0.25, 0.55)
-	sparks.Rate = 30 * rate
-	sparks.Speed = NumberRange.new(0.5, 2.5)
-	sparks.SpreadAngle = Vector2.new(180, 180)
-	sparks.Drag = 4
-	sparks.Rotation = NumberRange.new(0, 360)
-	sparks.RotSpeed = NumberRange.new(-200, 200)
-	sparks.ZOffset = 0.3
+	if StormrendConfig.VFX.CodeSparks then -- off: the VFX Studio VFXSparks replaces it (client)
+		local sparks = emitter(aura, "Sparks", SPARK, ColorSequence.new(COL.Plasma, COL.Bolt))
+		sparks.Size = NS(0.22 * scale, 0)
+		sparks.Transparency = NS(0, 1)
+		sparks.Lifetime = NumberRange.new(0.25, 0.55)
+		sparks.Rate = 30 * rate
+		sparks.Speed = NumberRange.new(0.5, 2.5)
+		sparks.SpreadAngle = Vector2.new(180, 180)
+		sparks.Drag = 4
+		sparks.Rotation = NumberRange.new(0, 360)
+		sparks.RotSpeed = NumberRange.new(-200, 200)
+		sparks.ZOffset = 0.3
+	end
 	local haze = emitter(aura, "StormHaze", SMOKE, ColorSequence.new(COL.Bolt))
 	haze.Size = NS(1.3 * scale, 1.6 * scale)
 	haze.Transparency = NS(0.82, 1)
