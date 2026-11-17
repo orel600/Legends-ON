@@ -251,12 +251,16 @@ function CrystalStaffBuilder.build(scale: number): Model
 	local shards = CrystalStaffConfig.Shards
 	for i = 1, shards.Count do
 		local a = (i / shards.Count) * math.pi * 2
-		local cf = CFrame.new(0, CY, 0)
-			* CFrame.Angles(0, a, 0)
-			* CFrame.new(shards.Radius, 0, 0)
-			* CFrame.Angles(0, rad(45), 0)
+		local centre = CFrame.new(0, CY, 0)
+		local offset = CFrame.Angles(0, a, 0) * CFrame.new(shards.Radius, 0, 0) * CFrame.Angles(0, rad(45), 0)
+		local cf = centre * offset
 		local shard = part(`Shard{i}`, BLOCK, Vector3.new(0.1, 0.26, 0.1), cf, K.Shard, M.Neon)
 		local m = motor(shard, cf, "ShardOrbit")
+		-- MAX 17.11: C0 = the ring centre, C1 = the inverse orbit offset (the same rest pose:
+		-- Part1 = Handle * C0 * Transform * C1:Inverse()), so a Transform rotation about Y orbits the
+		-- shard around the staff instead of turning it in place.
+		m.C0 = scaled(centre)
+		m.C1 = scaled(offset):Inverse()
 		m:SetAttribute("Index", i)
 		m:SetAttribute("Count", shards.Count)
 	end

@@ -69,6 +69,9 @@ local function step()
 				continue
 			end
 			local a = clock * Spin.ShardOrbitRate + (i / n) * math.pi * 2
+			-- The whole motion in C0 (C1, the rest offset for VFX Studio's Transform orbit, is cleared
+			-- on this client while the fallback runs).
+			weld.C1 = CFrame.identity
 			weld.C0 = CFrame.new(0, (s0 + math.sin(clock * Spin.ShardBobRate + i * 1.7) * Spin.ShardBob) * s, 0)
 				* CFrame.Angles(0, a, 0)
 				* CFrame.new(shardDef.Radius * s, 0, 0)
