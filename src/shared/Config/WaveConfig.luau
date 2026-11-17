@@ -469,7 +469,6 @@ local WaveConfig = {
 		},
 	} :: { Wave },
 
-	-- Spawn points by tag; the same tags exist in every room, offsets are from the room's centre.
 	-- Player-facing hint under the wave banner the FIRST time each of these creatures appears, per
 	-- player, once per run (client only; MAX 17.11). English.
 	CreatureHints = {
@@ -481,6 +480,7 @@ local WaveConfig = {
 	} :: { [string]: string },
 	CreatureHintSeconds = 4,
 
+	-- Spawn points by tag; the same tags exist in every room, offsets are from the room's centre.
 	SpawnPoints = {
 		Ring = {
 			{ Offset = Vector3.new(0, 0, -45), Radius = 8 },

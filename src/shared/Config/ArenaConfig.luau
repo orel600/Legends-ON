@@ -150,6 +150,9 @@ local ArenaConfig = {
 	} :: { Room },
 
 	-- Local readability in the dark (NOVA's review): no daylight, only small lights where it matters.
+	-- Per stage: dark-character fill at night (Stage 1 = this arena).
+	NightReadability = true,
+
 	Readability = {
 		-- Thin dim glow along terrace top edges and every stair nosing, so levels and steps read.
 		EdgeGlow = { Color = Color3.fromRGB(120, 130, 175), Transparency = 0.55, Thickness = 0.15 },
@@ -231,6 +234,19 @@ local ArenaConfig = {
 			TrailTransparency = 0.3, -- at the arrow; fades to 1
 		},
 		-- Client: an outline on the nearest creatures (Roblox renders at most 31 highlights at once).
+		-- Dark player characters at night (ARI: the tank body measured floor-dark, 35 vs 35). Client only.
+		-- Mode "Light" (default): a soft PointLight on the upper torso. Mode "Highlight": a soft fill
+		-- Highlight on the swapped visual; off by default because creature rims (up to 20) plus hit
+		-- flashes can already reach Roblox's 31-Highlight limit in a full wave.
+		CharacterNightFill = {
+			Mode = "Light" :: "Light" | "Highlight",
+			Kits = { -- kits not listed get nothing
+				Tank = { FillTransparency = 0.82 },
+				Assassin = { FillTransparency = 0.88 },
+			} :: { [string]: { FillTransparency: number } },
+			FillColor = Color3.fromRGB(170, 150, 255), -- Highlight mode
+			Light = { Color = Color3.fromRGB(190, 175, 255), Brightness = 1.2, Range = 6 }, -- Light mode
+		},
 		CreatureRim = {
 			Color = Color3.fromRGB(230, 70, 60),
 			OutlineTransparency = 0.25,

@@ -55,6 +55,26 @@ local function flash(model: Model)
 	if hasMarker(model) then
 		return
 	end
+	-- A night fill Highlight already on this character: flash THROUGH it (recolour, then restore)
+	-- instead of stacking a second Highlight.
+	local fill = model:FindFirstChild("NightFill", true)
+	if fill and fill:IsA("Highlight") then
+		local restoreColor, restoreFill = fill.FillColor, fill.FillTransparency
+		if fill:GetAttribute("Flashing") then
+			return
+		end
+		fill:SetAttribute("Flashing", true)
+		fill.FillColor = ClientConfig.FlashColor
+		fill.FillTransparency = ClientConfig.FlashFillTransparency
+		task.delay(ClientConfig.FlashSeconds, function()
+			if fill.Parent then
+				fill.FillColor = restoreColor
+				fill.FillTransparency = restoreFill
+				fill:SetAttribute("Flashing", nil)
+			end
+		end)
+		return
+	end
 	local entry = flashes[model]
 	local untilTime = os.clock() + ClientConfig.FlashSeconds
 	if entry and entry.highlight.Parent then
