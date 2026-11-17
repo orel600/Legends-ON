@@ -312,6 +312,15 @@ function ModelSwap.characterAttachPart(character: Model): BasePart?
 	if not visual or not visual:IsA("Model") then
 		return nil
 	end
+	if visual:GetAttribute(ModelSwapConfig.RiggedAttribute) == true then
+		-- A rig's torso is a Bone, not a part: the hidden avatar's torso (rigid, follows the root).
+		for _, name in ModelSwapConfig.CharacterAttachPartNames do
+			local part = character:FindFirstChild(name)
+			if part and part:IsA("BasePart") then
+				return part
+			end
+		end
+	end
 	for _, name in ModelSwapConfig.CharacterAttachPartNames do
 		local part = visual:FindFirstChild(name, true)
 		if part and part:IsA("BasePart") then

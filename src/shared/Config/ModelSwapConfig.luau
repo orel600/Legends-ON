@@ -57,21 +57,27 @@ local ModelSwapConfig = {
 	} :: { [string]: boolean },
 	-- With a kit's flag on, its rig template is looked up under this name (static one = the fallback);
 	-- not listed = the kit's usual CharacterModelNames entry.
-	RiggedModelNames = {
+	RiggedModelNames = { -- the static name + "Rig" (ARI's renders, MAX 17.11)
+		Tank = "TankRig",
 		Warrior = "SwordFighterRig",
+		Archer = "ArcherRig",
+		Mage = "MageRig",
+		Assassin = "AssassinRig",
 	} :: { [string]: string },
 	RiggedAnimateMaxDistance = 120, -- studs from the camera; farther rigged visuals stop animating
 	-- false (MAX 17.11): a rigged template is NOT rescaled (ARI's studs export is already the right
 	-- size); it is only turned and set on the avatar's feet. true = fit to CharacterHeight like statics.
 	RiggedScaleToFit = false,
 	RiggedAttribute = "RiggedVisual", -- set true on a hosted rigged visual (the client looks for it)
-	-- Hand weapons on a RIGGED visual follow the hand BONE (docs/tech/rigged-visuals.md step c; the
-	-- import's RightGrip / LeftGrip sit on the root and do not follow the animation). OFF by default.
+	-- Weapons on a RIGGED visual ride its BONES (docs/tech/rigged-visuals.md step c): hand weapons the
+	-- hand Bone (the import's RightGrip / LeftGrip sit on the root and do not follow the animation),
+	-- back items (Attach = "UpperTorso": quiver, the tank's maces) the UpperTorso Bone. It only acts on
+	-- rigged visuals, so with every RiggedVisuals flag off nothing changes.
 	--   "Off"        : as before (the grip attachment on the root / body offset)
 	--   "Constraint" : Plan A, a RigidConstraint from a grip proxy part to the hand Bone (server)
 	--   "Follow"     : Plan B, the proxy's weld re-posed to the Bone's animated pose every frame (client)
 	-- Either way the weapon welds to the proxy, so its own swing weld (Stormrend) still works.
-	RiggedGrip = "Off" :: "Off" | "Constraint" | "Follow",
+	RiggedGrip = "Constraint" :: "Off" | "Constraint" | "Follow", -- Plan A, verified (QUINN: owner + 2nd client)
 	RiggedGripFollowTag = "RigGripFollow", -- CollectionService tag on the Follow welds (client)
 
 	VisualName = "SwappedVisual", -- name of the clone inside a creature / character
