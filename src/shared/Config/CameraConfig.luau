@@ -42,12 +42,12 @@ local CameraConfig = {
 		-- never: their action has Damage 0) and these NAMED finishers (MAX 17.11), never for every
 		-- kit's last basic combo step:
 		HeavyWarriorFinisher = true, -- Skybreaker (the warrior's last combo step; the id follows Q1)
-		HeavyActions = { "TankEarthBreaker", "ArcherPierce", "AssassinBackstab" },
+		HeavyActions = { "TankEarthBreaker", "ArcherPierce", "AssassinBackstab", "MageCollapse" },
 		-- The mage has no big direct hit to name yet: its combo steps are equal, MageWall / MageCold
 		-- deal no direct damage. Add an id here if one comes.
 		ExplosionRadius = 30, -- studs: a slam / leap landing this close to you shakes your camera
 		-- "Explosion" landings (besides the warrior's combo finisher, Skybreaker):
-		ExplosionActions = { "TankEarthBreaker", "W9_Leap" },
+		ExplosionActions = { "TankEarthBreaker", "W9_Leap", "MageCollapse" },
 		Kinds = {
 			-- landing YOUR charged hit or a combo finisher (preset "Hit")
 			Hit = {

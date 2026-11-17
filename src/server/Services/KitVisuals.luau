@@ -421,8 +421,28 @@ local function attachWeaponModels(character: Model, kitName: string): boolean
 	return true
 end
 
+-- The mage's Collapse hook points (VFX Studio effects attach here later; MAX 17.11): Attachments on
+-- her HumanoidRootPart, per MageKitConfig.Collapse.Hooks. Server-made, so every client sees them.
+local function addCollapseHooks(character: Model)
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if not root or not root:IsA("BasePart") then
+		return
+	end
+	for _, hook in MageKitConfig.Collapse.Hooks do
+		if not root:FindFirstChild(hook.Name) then
+			local attachment = Instance.new("Attachment")
+			attachment.Name = hook.Name
+			attachment.Position = hook.Offset
+			attachment.Parent = root
+		end
+	end
+end
+
 -- noPlaceholders: the visual carries its own weapons; attach real weapon models only.
 function KitVisuals.attach(character: Model, kitName: string, noPlaceholders: boolean?)
+	if kitName == "Mage" then
+		addCollapseHooks(character)
+	end
 	if character:FindFirstChild("KitWeapon") then
 		return
 	end

@@ -16,6 +16,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local Kits = require(ReplicatedStorage.Shared.Kits)
 local MageKitConfig = require(ReplicatedStorage.Shared.Config.MageKitConfig)
 local ActionState = require(script.Parent.ActionState)
@@ -215,6 +216,91 @@ function MageService.cold(owner: Model, aim: Vector3): string?
 			else
 				CombatLog.line(owner, target.model, "MageCold", 0, `slowed {Cold.SlowSeconds}s`)
 			end
+		end
+	end
+	return nil
+end
+
+-- Collapse (mage signature, docs/concept/mage-signature-v1.md §6): a ring centred on the MAGE.
+-- Order matters: (1) the single CENTRE target (nearest within CentreRange) takes a DIRECT hit, so it
+-- may consume one state (a Frozen one shatters; the co-op bonus per CoopService); (2) every other
+-- target in Radius takes AREA damage (consumes nothing); (3) the push outward; (4) Staggered on the
+-- survivors, applied last so step 1 never reads it. Not charged: never breaks W6 armour.
+-- Targets: hostile, within Radius horizontally, centre at most MaxTargetHeight above her feet.
+function MageService.collapse(owner: Model, actionId: string): string?
+	local C = MageKitConfig.Collapse
+	local root = owner:FindFirstChild("HumanoidRootPart") or owner.PrimaryPart
+	local caster = HealthService.get(owner)
+	if not root or not root:IsA("BasePart") or not caster then
+		return "no caster"
+	end
+	local origin = root.Position
+	local feet = MovementService.groundY(origin) or (origin.Y - 3)
+	local targets: { HealthService.Combatant } = {}
+	local seen: { [Model]: boolean } = {}
+	for _, part in workspace:GetPartBoundsInRadius(origin, C.Radius + C.MaxTargetHeight, combatantParams()) do
+		local target = HealthService.findFromPart(part)
+		if target and not seen[target.model] and hostile(caster, target) then
+			seen[target.model] = true
+			local p = target.model:GetPivot().Position
+			local flat = Vector3.new(p.X - origin.X, 0, p.Z - origin.Z).Magnitude
+			if flat <= C.Radius and p.Y - feet <= C.MaxTargetHeight then
+				table.insert(targets, target)
+			end
+		end
+	end
+	-- (1) the centre target
+	local centre: HealthService.Combatant? = nil
+	local best = C.CentreRange
+	for _, target in targets do
+		local p = target.model:GetPivot().Position
+		local flat = Vector3.new(p.X - origin.X, 0, p.Z - origin.Z).Magnitude
+		if flat <= best then
+			centre, best = target, flat
+		end
+	end
+	local function info(direct: boolean): HealthService.DamageInfo
+		return {
+			attacker = owner,
+			attackerPlayer = caster.player,
+			actionId = actionId,
+			guardable = false,
+			direct = if direct then true else nil,
+		}
+	end
+	if centre then
+		local applied = HealthService.applyDamage(centre.model, C.Damage, info(true))
+		CombatLog.line(owner, centre.model, actionId, applied, "collapse centre (direct)")
+	end
+	-- (2) everyone else: area damage
+	for _, target in targets do
+		if target ~= centre then
+			local applied = HealthService.applyDamage(target.model, C.Damage, info(false))
+			CombatLog.line(owner, target.model, actionId, applied, "collapse ring (area)")
+		end
+	end
+	-- (3) push outward, (4) Staggered on the survivors
+	for _, target in targets do
+		if target.alive then
+			local p = target.model:GetPivot().Position
+			local out = Vector3.new(p.X - origin.X, 0, p.Z - origin.Z)
+			if
+				out.Magnitude > 0.01
+				and target.model:GetAttribute(CombatConfig.CannotBeKnockedDownAttribute) ~= true
+			then
+				MovementService.moveTo(
+					target.model,
+					p + out.Unit * C.PushStuds,
+					C.PushSeconds,
+					0,
+					ActionState.token(target.model)
+				)
+			end
+		end
+	end
+	for _, target in targets do
+		if target.alive and StatusService.stagger(target.model, C.StaggerSeconds) then
+			CombatLog.line(owner, target.model, actionId, 0, `staggered {C.StaggerSeconds}s`)
 		end
 	end
 	return nil
