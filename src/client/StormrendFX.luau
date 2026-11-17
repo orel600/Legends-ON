@@ -6,7 +6,9 @@
 --     (not every frame), only within Arcs.MaxDistance of the camera; more during an attack ("surge").
 --   * Swings: the sword itself swings on its grip weld (the static character model has no arm
 --     animation): Windup frames over the action's windup, Strike frames over its active time, back.
---   * Bursts per attack flavour at the moment the hit lands (windup end), capped at MaxFxParts.
+--   * VFX Studio emitters (StormrendConfig.VFX; Shared.VFX.StormrendKit) at the moment the hit lands:
+--     VFXSlash on Storm Slash, VFXBolt on Thunder Lunge / Skybreaker, VFXImpact at each Stormrend hit.
+--   * The old code-made bursts per flavour (capped at MaxFxParts) only with VFX.CodeBursts on (off).
 -- Flavours: WarriorCombo1..n-1 = Storm Slash, the last combo step = Skybreaker (the finisher),
 -- WarriorSpecial = Thunder Lunge, WarriorCharge = Arc Cyclone.
 
@@ -24,6 +26,15 @@ local StormrendConfig = require(ReplicatedStorage.Shared.Config.StormrendConfig)
 local COL = StormrendConfig.Colors
 local ArcSettings = StormrendConfig.Arcs
 local GRIP_WELD = "WeaponGrip"
+
+-- VFX Studio emitters per flavour (StormrendConfig.VFX).
+local VFX = StormrendConfig.VFX
+type StudioDef = { Emitter: string, Hook: string?, Count: number }
+local STUDIO_FOR: { [string]: StudioDef } = {
+	StormSlash = VFX.Slash,
+	ThunderLunge = VFX.Bolt,
+	Skybreaker = VFX.Bolt,
+}
 
 type Arc = { parts: { Part }, points: { Vector3 }, life: number, wait: number, width: number, color: Color3 }
 type Sword = {
@@ -52,6 +63,8 @@ local rng = Random.new()
 local swords: { [Model]: Sword } = {} -- by sword model
 local byOwner: { [Model]: Sword } = {}
 local chargeStateChanged: (Sword) -> ()
+local emitOnHook: (Sword, StudioDef) -> ()
+local emitAt: (Vector3, StudioDef) -> ()
 local fxFolder: Folder -- bursts (counted against MaxFxParts)
 local arcFolder: Folder -- the swords' pooled arc parts (not counted)
 
@@ -595,9 +608,76 @@ local function onAttack(attacker: Model, actionId: string)
 	local run = BURSTS[flavour]
 	task.delay(windup, function()
 		if swords[sword.model] then
-			run(sword, start)
+			if VFX.CodeBursts then
+				run(sword, start)
+			end
+			local studio = STUDIO_FOR[flavour]
+			if studio then
+				emitOnHook(sword, studio)
+			end
 		end
 	end)
+end
+
+-- A Stormrend hit (the server's Hit now names attacker + actionId): VFXImpact at the target.
+local function onHit(payload: { [string]: any })
+	local attacker, target, actionId = payload.attacker, payload.target, payload.actionId
+	if
+		typeof(attacker) ~= "Instance"
+		or not attacker:IsA("Model")
+		or byOwner[attacker] == nil
+		or typeof(target) ~= "Instance"
+		or not target:IsA("Model")
+		or type(actionId) ~= "string"
+		or string.sub(actionId, 1, 7) ~= "Warrior"
+	then
+		return
+	end
+	emitAt(target:GetPivot().Position, VFX.Impact)
+end
+
+-- ── VFX Studio emitters ───────────────────────────────────────────────
+
+local function template(name: string): ParticleEmitter?
+	local folder = ReplicatedStorage.Shared:FindFirstChild("VFX")
+	local kit = if folder then folder:FindFirstChild(VFX.Kit) else nil
+	local emitter = if kit then kit:FindFirstChild(name) else nil
+	return if emitter and emitter:IsA("ParticleEmitter") then emitter else nil
+end
+
+-- One local clone per hook, reused: emitters stay as authored (Enabled off), we only :Emit().
+function emitOnHook(sword: Sword, def: StudioDef)
+	local hook = if def.Hook then sword.handle:FindFirstChild(def.Hook) else nil
+	if not hook or not hook:IsA("Attachment") then
+		return
+	end
+	local existing = hook:FindFirstChild(def.Emitter)
+	if existing and existing:IsA("ParticleEmitter") then
+		existing:Emit(def.Count)
+		return
+	end
+	local source = template(def.Emitter)
+	if source then
+		local emitter = source:Clone()
+		emitter.Parent = hook
+		emitter:Emit(def.Count)
+	end
+end
+
+-- At a world point: a short-lived Attachment on Terrain carrying a clone.
+function emitAt(position: Vector3, def: StudioDef)
+	local source = template(def.Emitter)
+	if not source then
+		return
+	end
+	local holder = Instance.new("Attachment")
+	holder.Name = "StormrendImpact"
+	holder.WorldPosition = position
+	holder.Parent = workspace.Terrain
+	local emitter = source:Clone()
+	emitter.Parent = holder
+	emitter:Emit(def.Count)
+	Debris:AddItem(holder, source.Lifetime.Max + 0.5)
 end
 
 function StormrendFX.start()
@@ -631,7 +711,13 @@ function StormrendFX.start()
 	end)
 
 	Net.getEvent("CombatEvent").OnClientEvent:Connect(function(kind: any, payload: any)
-		if kind ~= "AttackStarted" or type(payload) ~= "table" then
+		if type(payload) ~= "table" then
+			return
+		end
+		if kind == "Hit" then
+			onHit(payload)
+			return
+		elseif kind ~= "AttackStarted" then
 			return
 		end
 		local attacker, actionId = payload.attacker, payload.actionId

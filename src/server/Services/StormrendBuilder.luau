@@ -273,6 +273,10 @@ function StormrendBuilder.build(scale: number): Model
 	local trailTip = att("TrailTip", v(0, 5.6))
 	local coreAtt = att("CoreAttachment", v(0, 2.18))
 	local lightAtt = att("BladeLight", v(0, 3.9))
+	-- VFX Studio hook points (the client clones the StormrendKit emitters onto these).
+	att("VFX_Blade", v(0, 4.0))
+	att("VFX_Tip", v(0, 5.6))
+	att("VFX_Core", v(0, 2.18))
 	for i, p in O do
 		if p[2] > 2.5 then
 			att(string.format("ArcPoint%02d", i), v(p[1], p[2]))
