@@ -23,6 +23,10 @@ export type RoomLook = {
 		MoonScale: number, -- x Moon.Brightness in this room
 		AtmosphereDensity: number,
 		AtmosphereColor: Color3,
+		-- Horizon glow (MAX 18.11: trees vs sky had too little contrast, sky luma ~7): Haze lifts the
+		-- band just above the wall line toward Decay's hue; Glare 0 (no sun); Offset 0 keeps the stars
+		-- visible higher up. Target ~15-20 luma at the horizon in the player view (QUINN tunes Haze).
+		Horizon: { Haze: number, Glare: number, Decay: Color3, Offset: number },
 	},
 	Floor: { Color: Color3, Material: Enum.Material },
 	Block: { Color: Color3, Material: Enum.Material }, -- terraces, bridge, dais, stairs
@@ -112,6 +116,7 @@ local RoomLookConfig = {
 				MoonScale = 1.0,
 				AtmosphereDensity = 0.38,
 				AtmosphereColor = Color3.fromRGB(70, 76, 98),
+				Horizon = { Haze = 1.6, Glare = 0, Decay = Color3.fromRGB(70, 84, 120), Offset = 0 }, -- cold blue
 			},
 			Floor = { Color = Color3.fromRGB(40, 40, 46), Material = Enum.Material.Cobblestone },
 			Block = { Color = Color3.fromRGB(86, 84, 92), Material = Enum.Material.Slate },
@@ -129,6 +134,7 @@ local RoomLookConfig = {
 				MoonScale = 1.0,
 				AtmosphereDensity = 0.42,
 				AtmosphereColor = Color3.fromRGB(70, 86, 72),
+				Horizon = { Haze = 1.6, Glare = 0, Decay = Color3.fromRGB(70, 96, 78), Offset = 0 }, -- sickly green
 			},
 			Floor = { Color = Color3.fromRGB(38, 42, 38), Material = Enum.Material.Cobblestone },
 			Block = { Color = Color3.fromRGB(84, 90, 82), Material = Enum.Material.Slate },
@@ -146,6 +152,7 @@ local RoomLookConfig = {
 				MoonScale = 0.95,
 				AtmosphereDensity = 0.45,
 				AtmosphereColor = Color3.fromRGB(96, 72, 62),
+				Horizon = { Haze = 1.6, Glare = 0, Decay = Color3.fromRGB(108, 80, 66), Offset = 0 }, -- rust
 			},
 			Floor = { Color = Color3.fromRGB(44, 38, 36), Material = Enum.Material.Cobblestone },
 			Block = { Color = Color3.fromRGB(96, 84, 78), Material = Enum.Material.Slate },
@@ -163,6 +170,7 @@ local RoomLookConfig = {
 				MoonScale = 0.9,
 				AtmosphereDensity = 0.5,
 				AtmosphereColor = Color3.fromRGB(86, 66, 110),
+				Horizon = { Haze = 1.4, Glare = 0, Decay = Color3.fromRGB(86, 66, 120), Offset = 0 }, -- violet
 			},
 			Floor = { Color = Color3.fromRGB(40, 36, 46), Material = Enum.Material.Cobblestone },
 			Block = { Color = Color3.fromRGB(92, 84, 104), Material = Enum.Material.Slate },

@@ -756,6 +756,11 @@ function ArenaService.applyRoomLook(room: number)
 	if atmosphere then
 		atmosphere.Density = settings.AtmosphereDensity
 		atmosphere.Color = settings.AtmosphereColor
+		-- horizon glow (the run's own Atmosphere: destroyed with the dark lighting, nothing to restore)
+		atmosphere.Haze = settings.Horizon.Haze
+		atmosphere.Glare = settings.Horizon.Glare
+		atmosphere.Decay = settings.Horizon.Decay
+		atmosphere.Offset = settings.Horizon.Offset
 	end
 end
 
