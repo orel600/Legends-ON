@@ -19,8 +19,8 @@ local StormstringConfig = {
 	-- false: an imported model wins and nothing is built for that slot.
 	ReplaceImported = true,
 
-	BowScale = 1, -- 1 = the design's 4.9-stud bow (grip pivot at the centre, +Y up the bow)
-	QuiverScale = 1, -- 1 = 2.2-stud quiver body
+	BowScale = 0.8, -- QUINN: 1.0 was 4.96 studs, taller than her. 1 = the design's 4.9-stud bow (grip pivot at the centre, +Y up the bow)
+	QuiverScale = 0.85, -- QUINN. 1 = 2.2-stud quiver body
 	ArrowScale = 1, -- 1 = 3-stud arrow (points along -Z, pivot at its centre)
 
 	-- The design's ForceField "halo" shells around the cores, limbs and tips. Off: they read as an

@@ -158,7 +158,8 @@ function StormstringBuilder.buildBow(scale: number): Model
 				firstSegment = cf
 			end
 			local th = (a[3] + b[3]) / 2
-			bp(`Limb{tag}{i}`, Vector3.new(0.14, d.Magnitude + 0.06, th), cf, COL.Energy, MAT.Neon)
+			-- QUINN: Cyan, not the white Energy, to match the reference's cyan-white limbs.
+			bp(`Limb{tag}{i}`, Vector3.new(0.14, d.Magnitude + 0.06, th), cf, COL.Cyan, MAT.Neon)
 			if HALOS then
 				bp(`LimbHalo{tag}{i}`, Vector3.new(0.22, d.Magnitude + 0.08, th + 0.08), cf, COL.Cyan, MAT.ForceField)
 			end

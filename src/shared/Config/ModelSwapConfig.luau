@@ -73,7 +73,7 @@ local ModelSwapConfig = {
 				Weapon = "Bow",
 				Hand = "LeftHand",
 				Grip = "LeftGripAttachment",
-				BodyOffset = Vector3.new(-1.2, 2.7, 0), -- QUINN measured (left hand = -X)
+				BodyOffset = Vector3.new(-1.2, 2.2, 0), -- QUINN (left hand = -X); 2.2 for the Stormstring bow at 0.8
 				BodyRotationDegrees = Vector3.zero,
 			},
 			{
