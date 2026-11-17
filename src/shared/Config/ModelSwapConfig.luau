@@ -71,7 +71,7 @@ local ModelSwapConfig = {
 	--   "Constraint" : Plan A, a RigidConstraint from a grip proxy part to the hand Bone (server)
 	--   "Follow"     : Plan B, the proxy's weld re-posed to the Bone's animated pose every frame (client)
 	-- Either way the weapon welds to the proxy, so its own swing weld (Stormrend) still works.
-	RiggedGrip = "Constraint" :: "Off" | "Constraint" | "Follow", -- TEST ONLY: Plan A
+	RiggedGrip = "Follow" :: "Off" | "Constraint" | "Follow", -- TEST ONLY: Plan B
 	RiggedGripFollowTag = "RigGripFollow", -- CollectionService tag on the Follow welds (client)
 
 	VisualName = "SwappedVisual", -- name of the clone inside a creature / character
