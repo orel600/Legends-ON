@@ -27,7 +27,7 @@ export type RoomLook = {
 	Block: { Color: Color3, Material: Enum.Material }, -- terraces, bridge, dais, stairs
 	Wall: Color3, -- perimeter walls, pillars, rubble
 	EdgeGlow: Color3,
-	ExtraTrees: number, -- how many periphery tree slots to fill (clear spots only)
+	ExtraTrees: number, -- how many tall periphery (skyline) tree slots to fill (clear spots only)
 }
 
 local RoomLookConfig = {
@@ -56,10 +56,14 @@ local RoomLookConfig = {
 		SlotRadius = 60, -- studs from the room centre
 		SlotCount = 16, -- candidate slots around the ring (the first ExtraTrees clear ones are used)
 		ClearRadius = 6, -- a slot needs this much room from spawn points, stairs, blocks, pillars
-		-- ARI's DeadTree: ~18 studs tall, pivot at the trunk base; each slot gets a fixed scale in this
-		-- range (deterministic per room / slot, so every run looks the same).
-		ScaleMin = 0.7,
+		-- ARI's DeadTree: ~18 studs tall, pivot at the trunk base. DANA round 2: a tree must break the
+		-- skyline or stand in front of light. Periphery (ring) trees are only ever TALL, so their tops
+		-- clear the 18-stud walls against the starry sky (deterministic scale per room / slot).
+		ScaleMin = 1.1,
 		ScaleMax = 1.3,
+		-- A pair flanking every lit archway (the braziers' light behind them), DANA round 2: repeat the
+		-- room-1 archway composition. SideOffset from the door's centre line, Inset from the wall.
+		Archway = { SideOffset = 18, Inset = 7, ScaleMin = 0.9, ScaleMax = 1.15 },
 	},
 
 	Rooms = {
@@ -77,7 +81,7 @@ local RoomLookConfig = {
 			Block = { Color = Color3.fromRGB(86, 84, 92), Material = Enum.Material.Slate },
 			Wall = Color3.fromRGB(36, 36, 42),
 			EdgeGlow = Color3.fromRGB(120, 150, 210),
-			ExtraTrees = 4,
+			ExtraTrees = 2, -- tall skyline trees on the periphery ring (plus the archway pairs)
 		},
 		-- 2 (waves 4-6): sickly green-grey.
 		{
@@ -93,7 +97,7 @@ local RoomLookConfig = {
 			Block = { Color = Color3.fromRGB(84, 90, 82), Material = Enum.Material.Slate },
 			Wall = Color3.fromRGB(34, 38, 34),
 			EdgeGlow = Color3.fromRGB(130, 190, 150),
-			ExtraTrees = 4,
+			ExtraTrees = 2, -- tall skyline trees on the periphery ring (plus the archway pairs)
 		},
 		-- 3 (waves 7-9): rust and ash.
 		{
@@ -111,7 +115,7 @@ local RoomLookConfig = {
 			-- cold family (DANA: warm = braziers / entries, cold = height / edges); a pale steel-cyan
 			-- reads against the rust and stays apart from the brazier pools (was warm 210,160,120)
 			EdgeGlow = Color3.fromRGB(150, 190, 205),
-			ExtraTrees = 4,
+			ExtraTrees = 2, -- tall skyline trees on the periphery ring (plus the archway pairs)
 		},
 		-- 4 (wave 10, the finale): deep violet, the densest mist; still FogEnd >= 120.
 		{
@@ -127,7 +131,7 @@ local RoomLookConfig = {
 			Block = { Color = Color3.fromRGB(92, 84, 104), Material = Enum.Material.Slate },
 			Wall = Color3.fromRGB(36, 32, 42),
 			EdgeGlow = Color3.fromRGB(180, 140, 240),
-			ExtraTrees = 4,
+			ExtraTrees = 2, -- tall skyline trees on the periphery ring (plus the archway pairs)
 		},
 	} :: { RoomLook },
 }
