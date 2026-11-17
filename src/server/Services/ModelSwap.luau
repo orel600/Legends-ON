@@ -181,6 +181,29 @@ function ModelSwap.characterAttachPart(character: Model): BasePart?
 	return visual.PrimaryPart or visual:FindFirstChildWhichIsA("BasePart", true)
 end
 
+-- A weapon model from ServerStorage.Models.Weapons, or nil.
+function ModelSwap.weaponTemplate(name: string): Model?
+	return if enabled() then template(ModelSwapConfig.WeaponsFolder, name) else nil
+end
+
+-- Copies ServerStorage.Models.Projectiles to ReplicatedStorage so clients can draw real projectiles.
+function ModelSwap.start()
+	local root = ServerStorage:FindFirstChild(ModelSwapConfig.RootFolder)
+	local projectiles = if root then root:FindFirstChild(ModelSwapConfig.ProjectilesFolder) else nil
+	if not projectiles then
+		return
+	end
+	local assets = ReplicatedStorage:FindFirstChild(ModelSwapConfig.ReplicatedAssets)
+	if not assets then
+		assets = Instance.new("Folder")
+		assets.Name = ModelSwapConfig.ReplicatedAssets
+		assets.Parent = ReplicatedStorage
+	end
+	local copy = projectiles:Clone()
+	copy.Name = ModelSwapConfig.ProjectilesFolder
+	copy.Parent = assets
+end
+
 function ModelSwap.isEnabled(): boolean
 	return enabled()
 end

@@ -40,6 +40,7 @@ export type HitShape =
 	| { Kind: "Sphere", Radius: number }
 	| { Kind: "Ray" }
 	| { Kind: "Cone", AngleDegrees: number } -- instant: everything within Range in front, inside the angle
+	| { Kind: "AreaBox", Size: Vector3 } -- a box CENTRED on the user (a landing impact)
 
 export type CurvePoint = { Fraction: number, Multiplier: number }
 
@@ -56,6 +57,7 @@ export type MovementDef = {
 	Height: number, -- arc height for Leap, 0 for Dash
 	StartDelay: number?, -- seconds into the windup before the move starts (e.g. a charger's telegraph)
 	Direction: ("Aim" | "Backward")?, -- Backward = away from where the user faces (the archer's escape)
+	ToTarget: boolean?, -- go to where the lock-on target stood when the action STARTED (baitable), capped at Distance
 }
 
 -- A server-simulated projectile (ProjectileService): straight flight, one segment raycast per frame.
@@ -151,6 +153,7 @@ export type ActionDef = {
 	ColdArea: boolean?, -- mage: at Active start the cold burst (slows; Staggered -> Frozen)
 	TrailSlow: boolean?, -- mage blink B: a slowing burst where the user left
 	OriginOffset: Vector3?, -- where the hit shape / range start, in the user's aim-facing frame (right, up, -forward)
+	TellSeconds: number?, -- client tell length when it differs from Windup (e.g. a leap: tell, then flight)
 	RepositionBehind: number?, -- assassin 1.1B: after the hit, the server moves the user this far behind the target
 	Smoke: string?, -- assassin: "Vanish" (creatures lose the user) | "Blind" (creatures inside lose their target)
 	LedgeLatch: number?, -- assassin 1.4B: at the end of the dash, climb a ledge up to this high (server-found)
@@ -252,6 +255,10 @@ local CombatConfig = {
 		-- overhead beams). Centred CastOffsetY above the root; the box bottom stays above the floor.
 		CastSize = Vector3.new(2, 5, 1),
 		CastOffsetY = 0.5,
+		-- The swept box's BOTTOM sits this far above the ground under the mover (QUINN: W9's root is only
+		-- 0.7 up, so a root-relative box scraped the floor and stopped on every step / seam: leap of 0).
+		-- 1 = what a player's root-relative box already had. No ground below: the old root-relative box.
+		CastFloorClearance = 1,
 		GroundCheckDepth = 30, -- studs searched below for ground (grab carry, grab release)
 		HolderClearance = 1, -- a held target's body never comes closer than this to the holder's centre
 		-- Walking sanity check on players: logs only, never kicks.
@@ -404,12 +411,19 @@ local CombatConfig = {
 	-- Test helpers. Everything here works ONLY in Studio; live servers ignore it even if Enabled = true.
 	Debug = {
 		Enabled = true,
+		Perf = {
+			ReportSeconds = 5, -- /dbg perf on: one timing report this often (server output)
+		},
 		ShowHitShapes = true, -- briefly show each hit query as a red see-through shape
 		HitShapeSeconds = 0.25,
 		LogHits = true, -- one server output line per hit or rejection
+		LogMoveCuts = true, -- one line when a server move is cut short, with the reason (/dbg movelog)
 		LogStates = true, -- one server output line per ActionState change
 		-- Chat commands (type in Studio chat):
 		--   /dbg dummy                     spawn a training dummy in front of you
+		--   /dbg perf on|off               server timing report every Perf.ReportSeconds (AI, hits, shots)
+		--   /dbg movelog on|off            a line when a server move (dash, leap, lunge) is cut short, and why
+		--   /dbg players <n>|off           waves scale as if n players (stress test solo); off = real count
 		--   /dbg hp <n> | dummyhp <n>      set your health | every NPC's health (0 = Downed for players)
 		--   /dbg god                       toggle your god mode (no damage)
 		--   /dbg tp <x> <y> <z>            teleport yourself

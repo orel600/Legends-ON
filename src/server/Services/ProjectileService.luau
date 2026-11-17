@@ -11,13 +11,14 @@
 -- fire wall sets a burning multiplier on the projectile itself).
 -- No lag compensation in v1 (doc): Studio "/dbg lag <ms>" exists to measure whether that holds.
 
-local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local CombatLog = require(script.Parent.CombatLog)
 local HealthService = require(script.Parent.HealthService)
+local Perf = require(script.Parent.Perf)
+local QueryParams = require(script.Parent.QueryParams)
 local Remotes = require(script.Parent.Remotes)
 local StatusService = require(script.Parent.StatusService)
 
@@ -43,6 +44,7 @@ export type Shot = {
 	net: number?,
 	hit: { [Model]: boolean },
 	ignore: { Instance }, -- owner + allies + already hit: never stop the shot
+	params: RaycastParams, -- built once from `ignore` (was a new one per segment per frame)
 }
 
 type SegmentHook = (shot: Shot, from: Vector3, to: Vector3) -> ()
@@ -123,21 +125,22 @@ function ProjectileService.fire(
 	-- Spawn point: root + offset in a frame facing the aim, pulled back if that point is in a wall.
 	local frame = CFrame.lookAt(root.Position, root.Position + aim)
 	local origin = (frame * CFrame.new(def.SpawnOffset)).Position
-	local worldParams = RaycastParams.new()
-	worldParams.FilterType = Enum.RaycastFilterType.Exclude
-	worldParams.FilterDescendantsInstances = CollectionService:GetTagged(CombatConfig.Tag)
-	if workspace:Raycast(root.Position, origin - root.Position, worldParams) then
+	if workspace:Raycast(root.Position, origin - root.Position, QueryParams.world()) then
 		origin = root.Position
 	end
 
 	-- Never stopped by the owner or by allies (same team, friendly fire off).
 	local ignore: { Instance } = { owner }
-	for _, tagged in CollectionService:GetTagged(CombatConfig.Tag) do
+	for _, tagged in QueryParams.combatants() do
 		local other = if tagged:IsA("Model") and tagged ~= owner then HealthService.get(tagged) else nil
 		if other and not HealthService.canHurt(attacker, other) then
 			table.insert(ignore, tagged)
 		end
 	end
+
+	local shotParams = RaycastParams.new()
+	shotParams.FilterType = Enum.RaycastFilterType.Exclude
+	shotParams.FilterDescendantsInstances = ignore
 
 	-- Per-player cap: over it, the oldest goes.
 	local list = byOwner[owner]
@@ -175,6 +178,7 @@ function ProjectileService.fire(
 		net = def.Net,
 		hit = {},
 		ignore = ignore,
+		params = shotParams,
 	}
 	shots[shot.id] = shot
 	table.insert(list, shot.id)
@@ -185,6 +189,7 @@ function ProjectileService.fire(
 		speed = shot.speed,
 		lifetime = shot.range / shot.speed,
 		net = def.Net ~= nil,
+		actionId = actionId,
 	})
 	return shot.id
 end
@@ -228,6 +233,10 @@ local function hitCombatant(shot: Shot, target: HealthService.Combatant)
 end
 
 local function step(dt: number)
+	if next(shots) == nil then
+		return -- nothing in flight: no clone, no work
+	end
+	local started = Perf.start()
 	for _, shot in table.clone(shots) do
 		if not shots[shot.id] then
 			continue
@@ -240,11 +249,8 @@ local function step(dt: number)
 		local guard = 0
 		while remaining > 0 and shots[shot.id] and guard < 8 do
 			guard += 1
-			local params = RaycastParams.new()
-			params.FilterType = Enum.RaycastFilterType.Exclude
-			params.FilterDescendantsInstances = shot.ignore
 			local from = shot.position
-			local result = workspace:Raycast(from, shot.direction * remaining, params)
+			local result = workspace:Raycast(from, shot.direction * remaining, shot.params)
 			local to = if result then result.Position else from + shot.direction * remaining
 			for _, hook in hooks do
 				local ok, err = pcall(function()
@@ -267,6 +273,7 @@ local function step(dt: number)
 				break
 			end
 			table.insert(shot.ignore, combatant.model) -- never stopped twice by the same model
+			shot.params:AddToFilter(combatant.model)
 			if not combatant.alive or combatant.downed or shot.hit[combatant.model] then
 				continue
 			end
@@ -283,6 +290,7 @@ local function step(dt: number)
 			finish(shot, "range") -- end of its life: nothing more is damaged
 		end
 	end
+	Perf.stop("Projectiles", started)
 end
 
 function ProjectileService.start()
@@ -296,6 +304,13 @@ function ProjectileService.start()
 		ProjectileService.clearOwner(combatant.model)
 	end)
 	RunService.Heartbeat:Connect(step)
+	Perf.gauge("shots", function(): number
+		local count = 0
+		for _ in shots do
+			count += 1
+		end
+		return count
+	end)
 end
 
 return ProjectileService

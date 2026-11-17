@@ -1,0 +1,57 @@
+--!strict
+-- Touch buttons and gamepad mappings (client only). Every control sends the SAME intents as the
+-- keyboard / mouse (CombatInput): the server validates everything as before.
+-- Keyboard keys stay in CombatConfig.Client (KitKeys, GuardKey, ReviveKey).
+
+-- One of: "Basic", "Charge" (hold), "Special", "Guard" (hold), "Escape", "Revive" (hold).
+export type Intent = string
+
+export type TouchButton = {
+	Intent: Intent,
+	Label: string, -- short player-facing text (English)
+	-- Offset = the button CENTRE, measured from the bottom-right screen corner, in pixels,
+	-- before UIScale. Roblox's own jump button sits in the corner, so the cluster wraps around it.
+	Offset: Vector2,
+	Size: number, -- pixels (round button), before UIScale
+}
+
+local ControlsConfig = {
+	Touch = {
+		Enabled = true, -- shown only on touch devices (UserInputService.TouchEnabled) with a kit
+		-- BOB PLACEHOLDER layout: thumb arc to the left of / above the jump button.
+		Buttons = {
+			{ Intent = "Basic", Label = "Attack", Offset = Vector2.new(-150, -30), Size = 96 },
+			{ Intent = "Charge", Label = "Heavy", Offset = Vector2.new(-255, -40), Size = 76 }, -- hold
+			{ Intent = "Special", Label = "Special", Offset = Vector2.new(-200, -135), Size = 76 },
+			{ Intent = "Guard", Label = "Guard", Offset = Vector2.new(-100, -175), Size = 76 }, -- hold
+			{ Intent = "Escape", Label = "Dodge", Offset = Vector2.new(-290, -140), Size = 64 }, -- kits with an escape
+			{ Intent = "Revive", Label = "Revive", Offset = Vector2.new(-30, -270), Size = 60 }, -- hold near a Downed ally
+		} :: { TouchButton },
+		-- Scales the whole cluster with the screen's short side: ReferenceShortSide pixels = scale 1.
+		ReferenceShortSide = 500,
+		MinScale = 0.7,
+		MaxScale = 1.3,
+		Color = Color3.fromRGB(30, 30, 36),
+		PressedColor = Color3.fromRGB(255, 230, 120),
+		BackgroundTransparency = 0.35,
+		PressedTransparency = 0.1,
+		TextColor = Color3.fromRGB(255, 255, 255),
+		StrokeColor = Color3.fromRGB(255, 255, 255),
+		StrokeTransparency = 0.4,
+		DisplayOrder = 5,
+	},
+
+	-- Gamepad: hold intents (Charge, Guard, Revive) start on press and stop on release.
+	-- There is no standalone lock-on action: Special auto-locks onto what you face. R1 = Revive
+	-- (BOB default) so every action has a button; change it here.
+	Gamepad = {
+		[Enum.KeyCode.ButtonR2] = "Basic",
+		[Enum.KeyCode.ButtonL2] = "Guard",
+		[Enum.KeyCode.ButtonX] = "Charge",
+		[Enum.KeyCode.ButtonY] = "Special",
+		[Enum.KeyCode.ButtonB] = "Escape",
+		[Enum.KeyCode.ButtonR1] = "Revive",
+	} :: { [Enum.KeyCode]: Intent },
+}
+
+return ControlsConfig

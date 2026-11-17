@@ -526,7 +526,7 @@ local function perform(
 			)
 		end
 	elseif action.Movement then
-		MovementService.perform(model, action.Movement, aim, token)
+		MovementService.perform(model, action.Movement, aim, token, lockTarget)
 	end
 	-- Walk speed during the whole action (archer: stand still / slow while shooting).
 	local slow = action.MoveSpeedMultiplier
@@ -766,6 +766,7 @@ function AttackService.start()
 	HealthService.onRemoved(function(combatant: Combatant)
 		charges[combatant.model] = nil
 		combos[combatant.model] = nil
+		slowed[combatant.model] = nil
 	end)
 
 	Remotes.onEvent("AttackRequest", validateAttack, function(player: Player, actionId: any, aim: any, target: any)

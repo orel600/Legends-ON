@@ -79,6 +79,40 @@ for typeId, def in WaveConfig.CreatureTypes do
 	actions[Creatures.attackId(typeId)] = base
 end
 
+-- Second attack for creatures with a Leap (W9): a telegraphed leap-in with a wide landing impact.
+function Creatures.leapId(typeId: string): string
+	return `{typeId}_Leap`
+end
+
+for typeId, def in WaveConfig.CreatureTypes do
+	local leap = def.Leap
+	if leap then
+		actions[Creatures.leapId(typeId)] = {
+			DisplayName = `{typeId} leap`,
+			Windup = leap.TellSeconds + leap.FlightSeconds, -- tell, then flight; the hit lands on arrival
+			TellSeconds = leap.TellSeconds,
+			Active = 0.1,
+			Recovery = CREATURE_RECOVERY,
+			Cooldown = leap.Cooldown,
+			Damage = leap.Damage,
+			Range = leap.MaxRange,
+			MaxTargets = 10,
+			Shape = { Kind = "AreaBox", Size = leap.ImpactSize },
+			Guardable = true,
+			LockOn = true, -- the target must exist, be in range and be visible
+			Movement = {
+				Kind = "Leap",
+				Distance = leap.MaxDistance,
+				Duration = leap.FlightSeconds,
+				Height = leap.Height,
+				StartDelay = leap.TellSeconds,
+				ToTarget = true,
+			},
+			Knockdown = leap.KnockdownSeconds,
+		}
+	end
+end
+
 Creatures.Actions = actions
 
 return Creatures

@@ -9,6 +9,7 @@ local TweenService = game:GetService("TweenService")
 
 local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
 local ArenaConfig = require(ReplicatedStorage.Shared.Config.ArenaConfig)
+local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local TankKitConfig = require(ReplicatedStorage.Shared.Config.TankKitConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
@@ -127,7 +128,15 @@ local function windupTell(attacker: Model, seconds: number)
 end
 
 -- Visual only: an arrow moving along the server's announced line (the server already decides hits).
-local arrows: { [number]: BasePart } = {}
+local arrows: { [number]: PVInstance } = {}
+
+-- ARI's arrow (copied to ReplicatedStorage.ModelAssets.Projectiles by the server), if the place has it.
+local function arrowTemplate(): Model?
+	local assets = ReplicatedStorage:FindFirstChild(ModelSwapConfig.ReplicatedAssets)
+	local projectiles = if assets then assets:FindFirstChild(ModelSwapConfig.ProjectilesFolder) else nil
+	local arrow = if projectiles then projectiles:FindFirstChild(ModelSwapConfig.ArrowModelName) else nil
+	return if arrow and arrow:IsA("Model") then arrow else nil
+end
 
 local function drawProjectile(payload: { [string]: any })
 	local origin, direction = payload.origin, payload.direction
@@ -141,16 +150,56 @@ local function drawProjectile(payload: { [string]: any })
 	then
 		return
 	end
-	local arrow = Instance.new("Part")
-	arrow.Name = "ArrowVisual"
-	arrow.Anchored = true
-	arrow.CanCollide = false
-	arrow.CanQuery = false
-	arrow.CanTouch = false
-	arrow.CastShadow = false
-	arrow.Size = if payload.net then Vector3.new(1.4, 1.4, 0.3) else Vector3.new(0.15, 0.15, 2)
-	arrow.Material = Enum.Material.Neon
-	arrow.Color = if payload.net then Color3.fromRGB(200, 200, 160) else Color3.fromRGB(255, 220, 150)
+	local isArrow = not payload.net
+		and type(payload.actionId) == "string"
+		and string.sub(payload.actionId, 1, 6) == "Archer"
+	local template = if isArrow then arrowTemplate() else nil
+	local arrow: PVInstance
+	if template then
+		-- The real arrow points along -Z (LookVector), pivot at its centre: CFrame.lookAt fits it.
+		local model = template:Clone()
+		for _, part in model:GetDescendants() do
+			if part:IsA("BasePart") then
+				part.Anchored = true
+				part.CanCollide = false
+				part.CanQuery = false
+				part.CanTouch = false
+			end
+		end
+		arrow = model
+	else
+		local part = Instance.new("Part")
+		part.Name = "ArrowVisual"
+		part.Anchored = true
+		part.CanCollide = false
+		part.CanQuery = false
+		part.CanTouch = false
+		part.CastShadow = false
+		local look = ArenaConfig.Readability.ArrowPlaceholder
+		part.Size = if payload.net then Vector3.new(1.4, 1.4, 0.3) else look.Size
+		part.Material = Enum.Material.Neon
+		part.Color = if payload.net then Color3.fromRGB(200, 200, 160) else look.Color
+		if not payload.net then
+			-- A short streak behind it so it reads at range in the fog (QUINN: thin at 60 studs).
+			local top = Instance.new("Attachment")
+			top.Position = Vector3.new(0, look.TrailWidth / 2, look.Size.Z / 2)
+			top.Parent = part
+			local bottom = Instance.new("Attachment")
+			bottom.Position = Vector3.new(0, -look.TrailWidth / 2, look.Size.Z / 2)
+			bottom.Parent = part
+			local trail = Instance.new("Trail")
+			trail.Attachment0 = top
+			trail.Attachment1 = bottom
+			trail.Lifetime = look.TrailSeconds
+			trail.Color = ColorSequence.new(look.Color)
+			trail.Transparency = NumberSequence.new(look.TrailTransparency, 1)
+			trail.LightEmission = 1
+			trail.FaceCamera = true
+			trail.Parent = part
+		end
+		arrow = part
+	end
+	arrow:PivotTo(CFrame.lookAt(origin, origin + direction))
 	arrow.Parent = workspace
 	arrows[id] = arrow
 	local started = os.clock()
@@ -166,7 +215,7 @@ local function drawProjectile(payload: { [string]: any })
 			return
 		end
 		local position = origin + direction * speed * t
-		arrow.CFrame = CFrame.lookAt(position, position + direction)
+		arrow:PivotTo(CFrame.lookAt(position, position + direction))
 	end)
 end
 
@@ -222,7 +271,7 @@ function CombatFeedback.start()
 				and attacker:GetAttribute("Creature") ~= nil
 				and action.Windup > 0
 			then
-				windupTell(attacker, action.Windup)
+				windupTell(attacker, action.TellSeconds or action.Windup)
 			end
 			if
 				action

@@ -1,7 +1,8 @@
 --!strict
 -- Placeholder test input: sends INTENTS only (action id, unit aim, chosen lock-on target, start/stop).
 -- The server times, validates and decides everything. Real controls are an open design question;
--- the bindings live in CombatConfig.Client.
+-- the bindings live in CombatConfig.Client (keyboard) and ControlsConfig (gamepad, touch buttons).
+-- Keyboard, gamepad and touch all call the same intent functions below, so no new server trust.
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -11,7 +12,9 @@ local UserInputService = game:GetService("UserInputService")
 local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local Kits = require(ReplicatedStorage.Shared.Kits)
+local ControlsConfig = require(ReplicatedStorage.Shared.Config.ControlsConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
+local TouchControls = require(script.Parent.TouchControls)
 
 local ClientConfig = CombatConfig.Client
 local localPlayer = Players.LocalPlayer
@@ -79,6 +82,95 @@ function CombatInput.start()
 	local guardRequest = Net.getEvent("GuardRequest")
 	local reviveRequest = Net.getEvent("ReviveRequest")
 
+	-- ---------- intents (the only place requests are sent from)
+	local charging = false
+
+	local function basic()
+		local direction = aim()
+		if not direction then
+			return
+		end
+		local kit = currentKit()
+		attackRequest:FireServer(if kit then kit.Bindings.Basic else ClientConfig.TestMouseAction, direction)
+	end
+
+	local function chargeStart()
+		local direction = aim()
+		local kit = currentKit()
+		if direction and kit then
+			charging = true
+			chargeRequest:FireServer("Start", kit.Bindings.Charge, direction)
+		end
+	end
+
+	local function chargeRelease()
+		local direction = aim()
+		if charging and direction then
+			charging = false
+			chargeRequest:FireServer("Release", direction)
+		end
+	end
+
+	local function special()
+		local direction = aim()
+		local kit = currentKit()
+		if not direction or not kit then
+			return
+		end
+		local bindings = kit.Bindings
+		if bindings.Throw and ownState() == "Grabbing" then
+			attackRequest:FireServer(bindings.Throw, direction)
+		else
+			local action = Actions.get(bindings.Special)
+			local target = if action and action.LockOn then pickTarget(action.Range, true, isAlive) else nil
+			attackRequest:FireServer(bindings.Special, direction, target)
+		end
+	end
+
+	local function escape()
+		local direction = aim()
+		local kit = currentKit()
+		if not direction or not kit or not kit.Bindings.Escape then
+			return
+		end
+		-- Escape: the server uses its own facing for "Back"; "AnyDirection" goes where you move.
+		local character = localPlayer.Character
+		local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
+		local move = if humanoid then humanoid.MoveDirection else Vector3.zero
+		local escapeAim = if move.Magnitude > 0.1 then move.Unit else direction
+		attackRequest:FireServer(kit.Bindings.Escape, escapeAim)
+	end
+
+	local function guardStart()
+		guardRequest:FireServer("Start")
+	end
+
+	local function guardStop()
+		guardRequest:FireServer("Stop")
+	end
+
+	local function reviveStart()
+		local target = pickTarget(CombatConfig.Downed.ReviveRange, false, isDowned)
+		if target then
+			reviveRequest:FireServer("Start", target)
+		end
+	end
+
+	local function reviveStop()
+		reviveRequest:FireServer("Stop")
+	end
+
+	-- intent -> { press, release? }: shared by the gamepad and touch buttons
+	local intents: { [ControlsConfig.Intent]: TouchControls.Handler } = {
+		Basic = { press = basic },
+		Charge = { press = chargeStart, release = chargeRelease },
+		Special = { press = special },
+		Guard = { press = guardStart, release = guardStop },
+		Escape = { press = escape },
+		Revive = { press = reviveStart, release = reviveStop },
+	}
+
+	-- ---------- keyboard / mouse (unchanged keys)
 	local bindings: { [Enum.KeyCode]: { Action: string, Mode: string } } = {}
 	for _, binding in ClientConfig.TestBindings do
 		bindings[binding.Key] = { Action = binding.Action, Mode = binding.Mode }
@@ -88,52 +180,43 @@ function CombatInput.start()
 		if processed then
 			return
 		end
+		-- Gamepad
+		local padIntent = ControlsConfig.Gamepad[input.KeyCode]
+		if padIntent then
+			intents[padIntent].press()
+			return
+		end
 		local direction = aim()
 		if not direction then
 			return
 		end
-		local kit = currentKit()
 		local keys = ClientConfig.KitKeys
+		local kit = currentKit()
 		if kit then
-			local bindings = kit.Bindings
 			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.KeyCode == keys.Basic then
-				attackRequest:FireServer(bindings.Basic, direction)
+				basic()
 				return
 			elseif input.KeyCode == keys.Charge then
-				chargeRequest:FireServer("Start", bindings.Charge, direction)
+				chargeStart()
 				return
 			elseif input.KeyCode == keys.Special then
-				if bindings.Throw and ownState() == "Grabbing" then
-					attackRequest:FireServer(bindings.Throw, direction)
-				else
-					local action = Actions.get(bindings.Special)
-					local target = if action and action.LockOn then pickTarget(action.Range, true, isAlive) else nil
-					attackRequest:FireServer(bindings.Special, direction, target)
-				end
+				special()
 				return
-			elseif bindings.Escape and input.KeyCode == keys.Escape then
-				-- Escape: the server uses its own facing for "Back"; "AnyDirection" goes where you move.
-				local character = localPlayer.Character
-				local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
-				local move = if humanoid then humanoid.MoveDirection else Vector3.zero
-				local escapeAim = if move.Magnitude > 0.1 then move.Unit else direction
-				attackRequest:FireServer(bindings.Escape, escapeAim)
+			elseif kit.Bindings.Escape and input.KeyCode == keys.Escape then
+				escape()
 				return
 			end
 		end
 		if input.UserInputType == Enum.UserInputType.MouseButton1 then
-			attackRequest:FireServer(ClientConfig.TestMouseAction, direction)
+			basic()
 			return
 		end
 		if input.KeyCode == ClientConfig.GuardKey then
-			guardRequest:FireServer("Start")
+			guardStart()
 			return
 		end
 		if input.KeyCode == ClientConfig.ReviveKey then
-			local target = pickTarget(CombatConfig.Downed.ReviveRange, false, isDowned)
-			if target then
-				reviveRequest:FireServer("Start", target)
-			end
+			reviveStart()
 			return
 		end
 		local binding = bindings[input.KeyCode]
@@ -141,6 +224,7 @@ function CombatInput.start()
 			return
 		end
 		if binding.Mode == "Charge" then
+			charging = true
 			chargeRequest:FireServer("Start", binding.Action, direction)
 		elseif binding.Mode == "LockOn" then
 			local action = Actions.get(binding.Action)
@@ -152,24 +236,39 @@ function CombatInput.start()
 	end)
 
 	UserInputService.InputEnded:Connect(function(input: InputObject)
+		local padIntent = ControlsConfig.Gamepad[input.KeyCode]
+		if padIntent then
+			local release = intents[padIntent].release
+			if release then
+				release()
+			end
+			return
+		end
 		if input.KeyCode == ClientConfig.GuardKey then
-			guardRequest:FireServer("Stop")
+			guardStop()
 		elseif input.KeyCode == ClientConfig.ReviveKey then
-			reviveRequest:FireServer("Stop")
+			reviveStop()
+		elseif currentKit() and input.KeyCode == ClientConfig.KitKeys.Charge then
+			chargeRelease()
 		else
-			local direction = aim()
-			if not direction then
-				return
-			end
-			if currentKit() and input.KeyCode == ClientConfig.KitKeys.Charge then
-				chargeRequest:FireServer("Release", direction)
-				return
-			end
 			local binding = bindings[input.KeyCode]
 			if binding and binding.Mode == "Charge" then
-				chargeRequest:FireServer("Release", direction)
+				chargeRelease()
 			end
 		end
+	end)
+
+	-- ---------- touch buttons (touch devices only)
+	TouchControls.start(intents, function(intent: ControlsConfig.Intent): boolean
+		local kit = currentKit()
+		if not kit then
+			return false
+		elseif intent == "Escape" then
+			return kit.Bindings.Escape ~= nil
+		elseif intent == "Guard" then
+			return kit.CanGuard ~= false
+		end
+		return true
 	end)
 end
 

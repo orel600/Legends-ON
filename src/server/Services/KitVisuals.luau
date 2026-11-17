@@ -13,6 +13,7 @@ local MageKitConfig = require(ReplicatedStorage.Shared.Config.MageKitConfig)
 local AssassinKitConfig = require(ReplicatedStorage.Shared.Config.AssassinKitConfig)
 
 local ModelSwap = require(script.Parent.ModelSwap)
+local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
 
 local Visuals = TankKitConfig.Visuals
 local TORSO_WAIT_SECONDS = 5 -- a new character's torso may still be loading
@@ -241,9 +242,153 @@ local function attachAssassin(character: Model)
 end
 
 -- Adds the kit's weapon look to a fresh character (nothing for kits without one).
+-- Real weapon models (ServerStorage.Models.Weapons), per ModelSwapConfig.WeaponAttach.
+-- Returns true if at least one was attached (then no placeholder weapons are used).
+local function degrees(v: Vector3?): CFrame
+	local d = v or Vector3.zero
+	return CFrame.Angles(math.rad(d.X), math.rad(d.Y), math.rad(d.Z))
+end
+
+-- A grip attachment on `model`: the configured name or its short form ("RightGripAttachment" -> "RightGrip").
+local function findGrip(model: Instance, grip: string?): Attachment?
+	if not grip or grip == "" then
+		return nil
+	end
+	for _, name in { grip, (string.gsub(grip, "Attachment$", "")) } do
+		local found = model:FindFirstChild(name, true)
+		if found and found:IsA("Attachment") and found.Parent and found.Parent:IsA("BasePart") then
+			return found
+		end
+	end
+	return nil
+end
+
+-- The visible model's feet (bounding-box bottom centre, world Y from the box corners) in the
+-- character's facing frame (the root's rotation: upright, forward = -Z).
+local function bodyFrame(visual: Model, character: Model): CFrame?
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if not root or not root:IsA("BasePart") then
+		return nil
+	end
+	local box, size = visual:GetBoundingBox()
+	local lowest = math.huge
+	for _, x in { -1, 1 } do
+		for _, y in { -1, 1 } do
+			for _, z in { -1, 1 } do
+				local corner = box * Vector3.new(x * size.X / 2, y * size.Y / 2, z * size.Z / 2)
+				lowest = math.min(lowest, corner.Y)
+			end
+		end
+	end
+	return CFrame.new(box.Position.X, lowest, box.Position.Z) * root.CFrame.Rotation
+end
+
+local function bodyPart(visual: Model): BasePart?
+	if visual.PrimaryPart then
+		return visual.PrimaryPart
+	end
+	return visual:FindFirstChildWhichIsA("BasePart", true)
+end
+
+-- Where a weapon goes and what it welds to, or nil.
+local function placement(entry: ModelSwapConfig.WeaponEntry, character: Model, visual: Model?): (CFrame?, BasePart?)
+	local correction = degrees(ModelSwapConfig.GripCorrectionDegrees)
+	if entry.Hand then
+		if visual then
+			-- A rigged model: its own grip attachment, or its own hand part.
+			local grip = findGrip(visual, entry.Grip)
+			if grip then
+				return grip.WorldCFrame * correction, grip.Parent :: BasePart
+			end
+			local hand = visual:FindFirstChild(entry.Hand, true)
+			if hand and hand:IsA("BasePart") then
+				return hand.CFrame, hand
+			end
+			-- The static model (today): an offset from its feet, welded to its body.
+			local frame = bodyFrame(visual, character)
+			local body = bodyPart(visual)
+			if frame and body then
+				return frame * CFrame.new(entry.BodyOffset or Vector3.zero) * degrees(entry.BodyRotationDegrees), body
+			end
+			return nil, nil
+		end
+		-- No swapped model: the (visible) R15 hand.
+		local hand = character:FindFirstChild(entry.Hand)
+		if not hand or not hand:IsA("BasePart") then
+			return nil, nil
+		end
+		local grip = findGrip(hand, entry.Grip)
+		if grip then
+			return grip.WorldCFrame * correction, hand
+		end
+		return hand.CFrame, hand
+	end
+	-- Part-mounted (the quiver): unchanged.
+	local attachName = entry.Attach
+	if not attachName then
+		return nil, nil
+	end
+	local holder = (if visual then visual:FindFirstChild(attachName, true) else nil)
+		or character:FindFirstChild(attachName)
+	if not holder or not holder:IsA("BasePart") then
+		return nil, nil
+	end
+	return holder.CFrame * CFrame.new(entry.Offset or Vector3.zero) * degrees(entry.RotationDegrees), holder
+end
+
+-- Real weapon models (ServerStorage.Models.Weapons), per ModelSwapConfig.WeaponAttach.
+-- Returns true if at least one was attached (then no placeholder weapons are used).
+local function attachWeaponModels(character: Model, kitName: string): boolean
+	local entries = (ModelSwapConfig.WeaponAttach :: { [string]: { ModelSwapConfig.WeaponEntry } })[kitName]
+	if not entries then
+		return false
+	end
+	local folder = Instance.new("Model")
+	folder.Name = "KitWeapon"
+	local found = character:FindFirstChild(ModelSwapConfig.VisualName)
+	local visual = if found and found:IsA("Model") then found else nil
+	local attached = 0
+	for _, entry in entries do
+		local source = ModelSwap.weaponTemplate(entry.Weapon)
+		if not source then
+			continue
+		end
+		local base, holder = placement(entry, character, visual)
+		if not base or not holder then
+			continue
+		end
+		local weapon = source:Clone()
+		for _, part in weapon:GetDescendants() do
+			if part:IsA("BasePart") then
+				prepare(part)
+			end
+		end
+		weapon:PivotTo(base) -- the weapon's pivot is its grip, the weapon along +Y
+		weapon.Parent = folder
+		for _, part in weapon:GetDescendants() do
+			if part:IsA("BasePart") then
+				local weld = Instance.new("WeldConstraint")
+				weld.Part0 = holder
+				weld.Part1 = part
+				weld.Parent = part
+			end
+		end
+		attached += 1
+	end
+	if attached == 0 then
+		folder:Destroy()
+		return false
+	end
+	folder.Parent = character
+	return true
+end
+
 function KitVisuals.attach(character: Model, kitName: string)
 	if character:FindFirstChild("KitWeapon") then
 		return
+	end
+	if attachWeaponModels(character, kitName) then
+		return -- real weapon models in the place; no placeholders
 	end
 	if kitName == "Tank" then
 		attachTank(character)

@@ -168,6 +168,31 @@ local ArenaConfig = {
 			Color = Color3.fromRGB(255, 230, 120),
 			FillTransparency = 0.35, -- lower = brighter
 		},
+		-- W8's shield link (creature-notes-v1: always visible): a Beam from each buffer to every creature it
+		-- shields. Visual only; the server decides who is shielded.
+		ShieldLink = {
+			TextureId = "", -- rune texture: empty until its upload is approved -> plain colour beam
+			TextureMode = Enum.TextureMode.Static,
+			TextureLength = 2,
+			TextureSpeed = 1.5, -- runes flow buffer -> target
+			Width = 1,
+			LightEmission = 1,
+			LightInfluence = 0,
+			FaceCamera = true,
+			Segments = 1,
+			ColorFrom = Color3.fromRGB(0, 220, 255), -- cyan at the buffer
+			ColorTo = Color3.fromRGB(0, 160, 150), -- teal at the target
+			Transparency = 0.3,
+		},
+		-- Client: the archer's arrow when ServerStorage.Models.Projectiles.Arrow is missing (QUINN: the
+		-- old 0.15 streak read thin at 60 studs in fog).
+		ArrowPlaceholder = {
+			Size = Vector3.new(0.25, 0.25, 2),
+			Color = Color3.fromRGB(255, 220, 150),
+			TrailSeconds = 0.12, -- short streak behind it
+			TrailWidth = 0.25,
+			TrailTransparency = 0.3, -- at the arrow; fades to 1
+		},
 		-- Client: an outline on the nearest creatures (Roblox renders at most 31 highlights at once).
 		CreatureRim = {
 			Color = Color3.fromRGB(230, 70, 60),

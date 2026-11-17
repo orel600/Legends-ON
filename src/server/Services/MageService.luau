@@ -13,17 +13,16 @@
 -- THE rule: walls, ticks and burns only APPLY states; they never consume Frozen, Lifted or a co-op
 -- window (their damage is never "direct" and never "charged").
 
-local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local Kits = require(ReplicatedStorage.Shared.Kits)
 local MageKitConfig = require(ReplicatedStorage.Shared.Config.MageKitConfig)
 local ActionState = require(script.Parent.ActionState)
 local ArenaService = require(script.Parent.ArenaService)
 local CombatLog = require(script.Parent.CombatLog)
 local HealthService = require(script.Parent.HealthService)
+local QueryParams = require(script.Parent.QueryParams)
 local MovementService = require(script.Parent.MovementService)
 local ProjectileService = require(script.Parent.ProjectileService)
 local Remotes = require(script.Parent.Remotes)
@@ -64,10 +63,7 @@ local function hostile(owner: HealthService.Combatant, target: HealthService.Com
 end
 
 local function combatantParams(): OverlapParams
-	local params = OverlapParams.new()
-	params.FilterType = Enum.RaycastFilterType.Include
-	params.FilterDescendantsInstances = CollectionService:GetTagged(CombatConfig.Tag)
-	return params
+	return QueryParams.combatantsOnly() -- cached, read-only (the wall tick queries every TickSeconds)
 end
 
 -- Lingering damage: never direct, never charged, never guardable -> never consumes anything.
@@ -97,10 +93,7 @@ end
 -- The surface point for an area along `aim` within `range` from `root`, in the caster's room.
 -- Returns nil (with a reason) if there is no walkable ground there.
 local function areaPoint(root: BasePart, aim: Vector3, range: number): (Vector3?, string?)
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = CollectionService:GetTagged(CombatConfig.Tag)
-	local hit = workspace:Raycast(root.Position, aim * range, params)
+	local hit = workspace:Raycast(root.Position, aim * range, QueryParams.world())
 	local point = if hit then hit.Position else root.Position + aim * range
 	local ground = MovementService.groundY(point + Vector3.yAxis * 2)
 	if not ground then

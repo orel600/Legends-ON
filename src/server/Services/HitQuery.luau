@@ -2,13 +2,14 @@
 -- Server-side hit detection for an action's hit shape, plus range and line-of-sight checks.
 -- Uses the server's own positions only; nothing the client says about hits is trusted.
 
-local CollectionService = game:GetService("CollectionService")
 local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local HealthService = require(script.Parent.HealthService)
+local Perf = require(script.Parent.Perf)
+local QueryParams = require(script.Parent.QueryParams)
 
 type ActionDef = CombatConfig.ActionDef
 type Combatant = HealthService.Combatant
@@ -36,10 +37,7 @@ local function showShape(shape: Enum.PartType, cframe: CFrame, size: Vector3)
 end
 
 local function combatantParams(): OverlapParams
-	local params = OverlapParams.new()
-	params.FilterType = Enum.RaycastFilterType.Include
-	params.FilterDescendantsInstances = CollectionService:GetTagged(CombatConfig.Tag)
-	return params
+	return QueryParams.combatantsOnly() -- cached (was a new OverlapParams + GetTagged per query)
 end
 
 -- Same-team non-players are left out silently so they never use up MaxTargets (a creature's swing
@@ -67,7 +65,7 @@ local function collect(parts: { BasePart }, attacker: Model): { Combatant }
 end
 
 -- Returns living combatants inside the action's shape, nearest first, at most MaxTargets.
-function HitQuery.query(attacker: Model, root: BasePart, action: ActionDef, aim: Vector3): { Combatant }
+local function query(attacker: Model, root: BasePart, action: ActionDef, aim: Vector3): { Combatant }
 	local origin = HitQuery.originFor(root, action, aim)
 	local shape = action.Shape
 	local found: { Combatant } = {}
@@ -89,6 +87,12 @@ function HitQuery.query(attacker: Model, root: BasePart, action: ActionDef, aim:
 		found = collect(workspace:GetPartBoundsInRadius(centre, shape.Radius, combatantParams()), attacker)
 		if showShapes then
 			showShape(Enum.PartType.Ball, CFrame.new(centre), Vector3.one * shape.Radius * 2)
+		end
+	elseif shape.Kind == "AreaBox" then
+		local cframe = CFrame.new(origin) * root.CFrame.Rotation
+		found = collect(workspace:GetPartBoundsInBox(cframe, shape.Size, combatantParams()), attacker)
+		if showShapes then
+			showShape(Enum.PartType.Block, cframe, shape.Size)
 		end
 	elseif shape.Kind == "Cone" then
 		-- Everything within Range whose direction (flat) is inside the cone's angle around the aim.
@@ -113,7 +117,7 @@ function HitQuery.query(attacker: Model, root: BasePart, action: ActionDef, aim:
 		local ignore: { Instance } = { attacker }
 		local self = HealthService.get(attacker)
 		if self and self.team ~= "Players" then
-			for _, tagged in CollectionService:GetTagged(CombatConfig.Tag) do
+			for _, tagged in QueryParams.combatants() do
 				local other = if tagged:IsA("Model") then HealthService.get(tagged) else nil
 				if other and other.team == self.team then
 					table.insert(ignore, tagged)
@@ -144,6 +148,13 @@ function HitQuery.query(attacker: Model, root: BasePart, action: ActionDef, aim:
 	return found
 end
 
+function HitQuery.query(attacker: Model, root: BasePart, action: ActionDef, aim: Vector3): { Combatant }
+	local started = Perf.start()
+	local found = query(attacker, root, action, aim)
+	Perf.stop("HitQuery", started)
+	return found
+end
+
 -- Sanity check on top of the shape: the target's centre must be within reach.
 -- Where an action's hit shape and range start: the root, or (rule 2) the attacking part.
 function HitQuery.originFor(root: BasePart, action: ActionDef, aim: Vector3?): Vector3
@@ -170,10 +181,10 @@ end
 function HitQuery.hasLineOfSight(root: BasePart, target: Combatant): boolean
 	local origin = root.Position + Vector3.yAxis * CombatConfig.LineOfSightHeight
 	local toTarget = target.model:GetPivot().Position - origin
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = CollectionService:GetTagged(CombatConfig.Tag)
-	return workspace:Raycast(origin, toTarget, params) == nil
+	local started = Perf.start()
+	local clear = workspace:Raycast(origin, toTarget, QueryParams.world()) == nil
+	Perf.stop("LineOfSight", started)
+	return clear
 end
 
 -- True if `fromPosition` is inside the target's back arc (arcDegrees wide, centred behind it).

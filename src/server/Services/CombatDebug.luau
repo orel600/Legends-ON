@@ -21,6 +21,7 @@ local HitQuery = require(script.Parent.HitQuery)
 local KitService = require(script.Parent.KitService)
 local MovementService = require(script.Parent.MovementService)
 local NpcService = require(script.Parent.NpcService)
+local Perf = require(script.Parent.Perf)
 local ArenaService = require(script.Parent.ArenaService)
 local CreatureService = require(script.Parent.CreatureService)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
@@ -236,6 +237,19 @@ local function run(player: Player, text: string)
 	elseif command == "killall" then
 		CreatureService.clearAll()
 		print("[Debug] all creatures removed")
+	elseif command == "movelog" then
+		local on = string.lower(args[3] or "on") ~= "off"
+		MovementService.setLogCuts(on)
+		print(`[Debug] move-cut log: {if on then "on" else "off"}`)
+	elseif command == "perf" then
+		local on = string.lower(args[3] or "on") ~= "off"
+		Perf.setEnabled(on)
+		print(`[Debug] perf report: {if on then "on" else "off"}`)
+	elseif command == "players" then
+		local n = finite(args[3])
+		local count = if n then math.clamp(math.floor(n), 1, 8) else nil
+		WaveDirector.setPlayerCountOverride(count)
+		print(`[Debug] wave player count: {if count then count else "real"} (from the next wave start)`)
 	elseif command == "freeze" then
 		WaveDirector.setFrozen(not WaveDirector.isFrozen())
 		print(`[Debug] director + creatures frozen: {WaveDirector.isFrozen()}`)

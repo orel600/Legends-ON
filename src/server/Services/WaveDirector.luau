@@ -89,6 +89,7 @@ local graceUntil = 0 -- no fail check before this (players respawning after run 
 local wonAt = 0
 local lastMilestone = 1
 local playerCount = 1
+local playerCountOverride: number? = nil -- Studio /dbg players: scale waves as if n players
 local pending: { Pending } = {}
 local lastSpawnTick = 0
 local ready: { [Player]: boolean } = {}
@@ -307,7 +308,7 @@ local function startWave()
 	local data = WaveConfig.Waves[wave]
 	state = "Wave"
 	waveStartedAt = now()
-	playerCount = math.max(1, #runPlayers()) -- fixed for this wave
+	playerCount = playerCountOverride or math.max(1, #runPlayers()) -- fixed for this wave
 	if data.IsMilestone then
 		lastMilestone = wave
 	end
@@ -746,6 +747,11 @@ function WaveDirector.start()
 			end
 		end
 	end)
+end
+
+-- Studio debug: waves scale as if `count` players were in (nil = the real count).
+function WaveDirector.setPlayerCountOverride(count: number?)
+	playerCountOverride = count
 end
 
 return WaveDirector

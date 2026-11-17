@@ -10,7 +10,6 @@
 --   hit breaks it; Buffer shields creatures near it; Elite blocks from the front unless lifted;
 --   Grabber holds a player and hurts them per second.
 
-local CollectionService = game:GetService("CollectionService")
 local PathfindingService = game:GetService("PathfindingService")
 local PhysicsService = game:GetService("PhysicsService")
 local Players = game:GetService("Players")
@@ -18,6 +17,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local StarterPlayer = game:GetService("StarterPlayer")
 
+local ArenaConfig = require(ReplicatedStorage.Shared.Config.ArenaConfig)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local Creatures = require(ReplicatedStorage.Shared.Creatures)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
@@ -34,6 +34,8 @@ local MovementService = require(script.Parent.MovementService)
 local SmokeService = require(script.Parent.SmokeService)
 local StatusService = require(script.Parent.StatusService)
 local KitService = require(script.Parent.KitService)
+local Perf = require(script.Parent.Perf)
+local QueryParams = require(script.Parent.QueryParams)
 
 type CreatureType = WaveConfig.CreatureType
 type Combatant = HealthService.Combatant
@@ -54,6 +56,8 @@ export type Creature = {
 	root: BasePart,
 	humanoid: Humanoid?,
 	attackId: string,
+	leapId: string?,
+	waitUntil: number, -- W9: waits on its spot until a target is in leap range, or until this (os.clock)
 	wave: number,
 	runId: number,
 	room: number, -- the creature's leash: it only targets players in this room
@@ -194,6 +198,8 @@ function CreatureService.spawn(
 		root = root,
 		humanoid = humanoid,
 		attackId = Creatures.attackId(typeId),
+		leapId = if def.Leap then Creatures.leapId(typeId) else nil,
+		waitUntil = os.clock() + (if def.Leap then def.Leap.WaitSeconds else 0),
 		wave = wave,
 		runId = runId,
 		room = room,
@@ -327,10 +333,7 @@ local function selectTarget(creature: Creature): Model?
 end
 
 local function worldParams(): RaycastParams
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = CollectionService:GetTagged(CombatConfig.Tag)
-	return params
+	return QueryParams.world() -- cached, read-only
 end
 
 local function stopMoving(creature: Creature)
@@ -563,6 +566,45 @@ local function think(creature: Creature)
 
 	local toTarget = targetRoot.Position - root.Position
 	local distance = toTarget.Magnitude
+	-- Flat unit direction to the target; a target straight above / below (zero flat vector) keeps the
+	-- creature's own facing instead of giving CFrame.lookAt / .Unit a NaN (QUINN).
+	local flatToTarget = Vector3.new(toTarget.X, 0, toTarget.Z)
+	local flatLook = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
+	local facing = if flatToTarget.Magnitude > 0.01
+		then flatToTarget.Unit
+		elseif flatLook.Magnitude > 0.01 then flatLook.Unit
+		else Vector3.new(0, 0, -1)
+
+	-- Leap-in (W9): a target between MinRange and MaxRange, visible, leap ready -> telegraphed leap
+	-- to where the target stands now (baitable). Out of range: it waits on its spot (the high level)
+	-- for up to WaitSeconds, then walks like any other creature.
+	local leap = def.Leap
+	local leapId = creature.leapId
+	if leap and leapId then
+		local flatDistance = flatToTarget.Magnitude
+		local inLeapRange = flatDistance >= leap.MinRange and flatDistance <= leap.MaxRange
+		if
+			inLeapRange
+			and ActionState.cooldownReady(model, leapId)
+			and HitQuery.hasLineOfSight(root, HealthService.get(target) :: Combatant)
+		then
+			stopMoving(creature)
+			face(creature, targetRoot.Position)
+			local reason = AttackService.tryStartAction(model, leapId, facing, target, 1)
+			if reason and reason ~= "on cooldown" then
+				CombatLog.line(model, target, leapId, 0, `rejected:{reason}`)
+			end
+			creature.waitUntil = os.clock() + leap.WaitSeconds
+			creature.progressAt = os.clock()
+			return
+		end
+		if os.clock() < creature.waitUntil and distance > def.AttackRange then
+			stopMoving(creature)
+			face(creature, targetRoot.Position)
+			creature.progressAt = os.clock() -- waiting on purpose is not "stuck"
+			return
+		end
+	end
 	local ready = ActionState.cooldownReady(model, creature.attackId)
 	local targetCombatant = HealthService.get(target) :: Combatant
 
@@ -572,7 +614,7 @@ local function think(creature: Creature)
 		if distance > def.AttackRange or not visible then
 			moveToward(creature, targetRoot.Position)
 		elseif distance < preferred * 0.6 then
-			moveToward(creature, root.Position - toTarget.Unit * 8)
+			moveToward(creature, root.Position - facing * 8)
 		else
 			stopMoving(creature)
 			if ready then
@@ -608,11 +650,7 @@ local function think(creature: Creature)
 		-- Rule 2: reach is measured from the attacking part (W7's arms, W9's mouth), not the centre.
 		local origin = def.AttackOrigin
 		local reachFrom = if origin
-			then (CFrame.lookAt(root.Position, root.Position + Vector3.new(toTarget.X, 0, toTarget.Z)) * CFrame.new(
-				origin.X,
-				origin.Y,
-				-origin.Z
-			)).Position
+			then (CFrame.lookAt(root.Position, root.Position + facing) * CFrame.new(origin.X, origin.Y, -origin.Z)).Position
 			else root.Position
 		if (targetRoot.Position - reachFrom).Magnitude <= def.AttackRange then
 			creature.progressAt = os.clock()
@@ -635,7 +673,15 @@ end
 
 -- Flyers: one movement loop for all. They glide to their fly goal; while diving (attack windup)
 -- they swoop down to the target at double speed, then climb back.
+local flyStepImpl: (number) -> ()
+
 local function flyStep(dt: number)
+	local started = Perf.start()
+	flyStepImpl(dt)
+	Perf.stop("FlyStep", started)
+end
+
+function flyStepImpl(dt: number)
 	for _, creature in creatures do
 		if not creature.alive or creature.humanoid or frozen then
 			continue
@@ -709,6 +755,125 @@ local function isBuffed(target: Model, targetRole: string): boolean
 		end
 	end
 	return false
+end
+
+-- W8 shield links: one Beam per (buffer -> shielded creature), kept in step with the shield rule
+-- (the same test as isBuffed) once per AI tick. Visual only; replicates to every client.
+type Link = { beam: Beam, from: Attachment, to: Attachment }
+local links: { [Model]: { [Model]: Link } } = {}
+local dropLinks: (Model) -> () -- links[buffer][target]
+
+local function linkAttachment(model: Model, name: string): Attachment?
+	local root = model.PrimaryPart
+	if not root then
+		return nil
+	end
+	local found = root:FindFirstChild(name)
+	if found and found:IsA("Attachment") then
+		return found
+	end
+	local attachment = Instance.new("Attachment")
+	attachment.Name = name
+	attachment.Parent = root
+	return attachment
+end
+
+local function makeBeam(from: Attachment, to: Attachment, parent: Instance): Beam
+	local look = ArenaConfig.Readability.ShieldLink
+	local beam = Instance.new("Beam")
+	beam.Name = "ShieldLink"
+	beam.Attachment0 = from
+	beam.Attachment1 = to
+	beam.Width0 = look.Width
+	beam.Width1 = look.Width
+	beam.LightEmission = look.LightEmission
+	beam.LightInfluence = look.LightInfluence
+	beam.FaceCamera = look.FaceCamera
+	beam.Segments = look.Segments
+	if look.TextureId ~= "" then
+		beam.Texture = look.TextureId
+		beam.TextureMode = look.TextureMode
+		beam.TextureLength = look.TextureLength
+		beam.TextureSpeed = look.TextureSpeed
+	else
+		beam.Color = ColorSequence.new(look.ColorFrom, look.ColorTo)
+		beam.Transparency = NumberSequence.new(look.Transparency)
+	end
+	beam.Parent = parent
+	return beam
+end
+
+local function updateShieldLinks()
+	local wanted: { [Model]: { [Model]: boolean } } = {}
+	for bufferModel, buffer in creatures do
+		local radius = buffer.def.AuraRadius
+		if buffer.alive and buffer.def.Role == "Buffer" and radius then
+			local ownTypeOnly = buffer.def.AuraAffectsOwnTypeOnly == true
+			local position = bufferModel:GetPivot().Position
+			for targetModel, target in creatures do
+				if
+					target.alive
+					and targetModel ~= bufferModel
+					and (not ownTypeOnly or target.def.Role == "Buffer")
+					and (targetModel:GetPivot().Position - position).Magnitude <= radius
+				then
+					wanted[bufferModel] = wanted[bufferModel] or {}
+					wanted[bufferModel][targetModel] = true
+				end
+			end
+		end
+	end
+	-- One beam per PAIR: two buffers shielding each other (A->B and B->A) share the beam that exists.
+	local function isWanted(a: Model, b: Model): boolean
+		return (wanted[a] ~= nil and wanted[a][b] == true) or (wanted[b] ~= nil and wanted[b][a] == true)
+	end
+	local function hasLink(a: Model, b: Model): boolean
+		return (links[a] ~= nil and links[a][b] ~= nil) or (links[b] ~= nil and links[b][a] ~= nil)
+	end
+	for bufferModel, targets in links do
+		for targetModel, link in targets do
+			if not isWanted(bufferModel, targetModel) or link.beam.Parent == nil then
+				link.beam:Destroy()
+				targets[targetModel] = nil
+			end
+		end
+		if next(targets) == nil then
+			links[bufferModel] = nil
+		end
+	end
+	for bufferModel, targets in wanted do
+		for targetModel in targets do
+			if not hasLink(bufferModel, targetModel) then
+				local from = linkAttachment(bufferModel, "ShieldLinkFrom")
+				local to = linkAttachment(targetModel, "ShieldLinkTo")
+				if from and to then
+					links[bufferModel] = links[bufferModel] or {}
+					links[bufferModel][targetModel] = { beam = makeBeam(from, to, bufferModel), from = from, to = to }
+				end
+			end
+		end
+	end
+end
+
+-- A removed creature takes its beams with it (as a buffer and as a shielded target).
+function dropLinks(model: Model)
+	local asBuffer = links[model]
+	if asBuffer then
+		for _, link in asBuffer do
+			link.beam:Destroy()
+		end
+		links[model] = nil
+	end
+	for bufferModel, targets in links do
+		local link = targets[model]
+		if link then
+			link.beam:Destroy()
+			targets[model] = nil
+			if next(targets) == nil then
+				links[bufferModel] = nil
+			end
+		end
+	end
 end
 
 local function modifyDamage(target: Combatant, amount: number, info: HealthService.DamageInfo): number
@@ -832,12 +997,23 @@ function CreatureService.start()
 			creature.alive = false
 			creatures[combatant.model] = nil
 		end
+		dropLinks(combatant.model) -- at once, even while the AI is frozen
+	end)
+	Perf.gauge("creatures", function(): number
+		local count = 0
+		for _, creature in creatures do
+			if creature.alive then
+				count += 1
+			end
+		end
+		return count
 	end)
 
 	task.spawn(function()
 		while true do
 			task.wait(Ai.TickSeconds)
 			if not frozen then
+				local started = Perf.start()
 				for _, creature in creatures do
 					if creature.alive then
 						local ok, err = pcall(function()
@@ -848,6 +1024,15 @@ function CreatureService.start()
 						end
 					end
 				end
+				Perf.stop("AiTick", started)
+				started = Perf.start()
+				local linked, linkError = pcall(function()
+					updateShieldLinks()
+				end)
+				if not linked then
+					warn(`CreatureService: shield links failed: {linkError}`)
+				end
+				Perf.stop("ShieldLinks", started)
 			end
 		end
 	end)
