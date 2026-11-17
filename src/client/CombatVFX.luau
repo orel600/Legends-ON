@@ -132,7 +132,8 @@ end
 local function onHit(payload: { [string]: any })
 	local attacker, target = payload.attacker, payload.target
 	if
-		typeof(attacker) ~= "Instance"
+		payload.lingering == true -- burns and wall ticks: no impact per tick (MAX 17.11)
+		or typeof(attacker) ~= "Instance"
 		or not attacker:IsA("Model")
 		or not Players:GetPlayerFromCharacter(attacker)
 		or typeof(target) ~= "Instance"

@@ -67,6 +67,7 @@ HealthService.onDamaged(function(target: HealthService.Combatant, amount: number
 		health = target.health,
 		attacker = info.attacker,
 		actionId = info.actionId,
+		lingering = info.lingering, -- burns / wall ticks: clients skip the hit impact VFX
 	})
 end)
 -- ActionState first: its death/Downed/spawn hooks run before the others' cleanup hooks.

@@ -79,6 +79,7 @@ local function lingeringDamage(
 		attackerPlayer = player,
 		actionId = actionId,
 		guardable = false,
+		lingering = true,
 	})
 end
 
