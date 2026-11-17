@@ -129,8 +129,8 @@ local ModelSwapConfig = {
 			},
 		},
 		-- Storm Maces (StormMacesBuilder) CROSSED ON THE BACK (Orel's standing order for the tank).
-		-- Offsets from the UpperTorso: X right, Y up, +Z = the back. Each mace leans 35 deg off
-		-- vertical (MaceR's head over the right shoulder, MaceL's over the left), crossing at the
+		-- Offsets from the UpperTorso: X right, Y up, +Z = the back. Each mace leans 45 deg off
+		-- vertical (QUINN: 45, was 35) (MaceR's head over the right shoulder, MaceL's over the left), crossing at the
 		-- hafts; MaceL a little further back so they do not clip. BOB PLACEHOLDER: tune on the model.
 		Tank = {
 			{
@@ -138,14 +138,14 @@ local ModelSwapConfig = {
 				Attach = "UpperTorso",
 				Grip = "",
 				Offset = Vector3.new(-0.63, -0.6, 0.9),
-				RotationDegrees = Vector3.new(0, 0, -35),
+				RotationDegrees = Vector3.new(0, 0, -45), -- QUINN: was -35 (the X read as one blob)
 			},
 			{
 				Weapon = "MaceL",
 				Attach = "UpperTorso",
 				Grip = "",
-				Offset = Vector3.new(0.63, -0.6, 1.05),
-				RotationDegrees = Vector3.new(0, 0, 35),
+				Offset = Vector3.new(0.63, -0.6, 1.3), -- QUINN: Z was 1.05
+				RotationDegrees = Vector3.new(0, 0, 45), -- QUINN: was 35
 			},
 		},
 	} :: { [string]: { WeaponEntry } },
