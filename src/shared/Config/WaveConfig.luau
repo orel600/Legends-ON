@@ -387,7 +387,7 @@ local WaveConfig = {
 			SpawnGroups = {
 				{
 					Type = "W5",
-					CountByPlayers = { 2, 4, 5, 6 }, -- solo 3 -> 2 (MAX 17.11, QUINN: both solo classes lost wave 5; tunable)
+					CountByPlayers = { 1, 4, 5, 6 }, -- solo 3 -> 2 -> 1 (MAX 17.11: solo archer loses the DPS race vs two 90-HP chasers; tunable)
 					SpawnPointTag = "Ring",
 					DelaySeconds = 0,
 					HealthScalePerExtraPlayer = 0,
