@@ -277,6 +277,7 @@ function StormrendBuilder.build(scale: number): Model
 	att("VFX_Blade", v(0, 4.0))
 	att("VFX_Tip", v(0, 5.6))
 	att("VFX_Core", v(0, 2.18))
+	att("VFX_Pommel", v(0, 0.48)) -- the pommel core's centre
 	for i, p in O do
 		if p[2] > 2.5 then
 			att(string.format("ArcPoint%02d", i), v(p[1], p[2]))
@@ -332,22 +333,24 @@ function StormrendBuilder.build(scale: number): Model
 		haze.Speed = NumberRange.new(0, 0.2)
 		haze.Rotation = NumberRange.new(0, 360)
 	end
-	local embers = emitter(coreAtt, "VoidEmbers", SPARK, ColorSequence.new(COL.Core))
-	embers.Size = NS(0.18 * scale, 0)
-	embers.Transparency = NS(0.1, 1)
-	embers.Lifetime = NumberRange.new(0.6, 1.1)
-	embers.Rate = 10 * rate
-	embers.Speed = NumberRange.new(0.3, 1)
-	embers.SpreadAngle = Vector2.new(60, 60)
-	embers.Acceleration = Vector3.new(0, 2, 0)
-	embers.Rotation = NumberRange.new(0, 360)
-	local pommel = emitter(pommelCore, "PommelEmbers", SPARK, ColorSequence.new(COL.Core))
-	pommel.Size = NS(0.14 * scale, 0)
-	pommel.Transparency = NS(0.2, 1)
-	pommel.Lifetime = NumberRange.new(0.5, 0.9)
-	pommel.Rate = 6 * rate
-	pommel.Speed = NumberRange.new(0.2, 0.6)
-	pommel.Acceleration = Vector3.new(0, 1.5, 0)
+	if StormrendConfig.VFX.CodeEmbers then -- off: the VFX Studio VFXEmbers replaces both (client)
+		local embers = emitter(coreAtt, "VoidEmbers", SPARK, ColorSequence.new(COL.Core))
+		embers.Size = NS(0.18 * scale, 0)
+		embers.Transparency = NS(0.1, 1)
+		embers.Lifetime = NumberRange.new(0.6, 1.1)
+		embers.Rate = 10 * rate
+		embers.Speed = NumberRange.new(0.3, 1)
+		embers.SpreadAngle = Vector2.new(60, 60)
+		embers.Acceleration = Vector3.new(0, 2, 0)
+		embers.Rotation = NumberRange.new(0, 360)
+		local pommel = emitter(pommelCore, "PommelEmbers", SPARK, ColorSequence.new(COL.Core))
+		pommel.Size = NS(0.14 * scale, 0)
+		pommel.Transparency = NS(0.2, 1)
+		pommel.Lifetime = NumberRange.new(0.5, 0.9)
+		pommel.Rate = 6 * rate
+		pommel.Speed = NumberRange.new(0.2, 0.6)
+		pommel.Acceleration = Vector3.new(0, 1.5, 0)
+	end
 
 	-- Swing trail: off; the client turns it on during a strike.
 	local trail = Instance.new("Trail")

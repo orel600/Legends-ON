@@ -243,6 +243,8 @@ local function register(model: Model, owner: Model)
 	-- VFX Studio emitters running at rest on the blade
 	restEmitter(sword, VFX.Sparks)
 	restEmitter(sword, VFX.Haze)
+	restEmitter(sword, VFX.CoreEmbers)
+	restEmitter(sword, VFX.PommelEmbers)
 	-- The charge hold reads the replicated ActionState (no new remotes).
 	sword.stateConnection = owner:GetAttributeChangedSignal(CombatConfig.ActionStateAttribute):Connect(function()
 		chargeStateChanged(sword)
