@@ -49,7 +49,7 @@ local ModelSwapConfig = {
 	-- joins its HumanoidRootPart to the character's, and every client mirrors the hidden avatar's
 	-- stock R15 animation tracks onto it (CharacterAnimator). Hit boxes stay the hidden R15 avatar.
 	RiggedVisuals = {
-		Warrior = false,
+		Warrior = true, -- TEST ONLY (test/rigged-grip, never merged)
 		Tank = false,
 		Archer = false,
 		Mage = false,
@@ -71,7 +71,7 @@ local ModelSwapConfig = {
 	--   "Constraint" : Plan A, a RigidConstraint from a grip proxy part to the hand Bone (server)
 	--   "Follow"     : Plan B, the proxy's weld re-posed to the Bone's animated pose every frame (client)
 	-- Either way the weapon welds to the proxy, so its own swing weld (Stormrend) still works.
-	RiggedGrip = "Off" :: "Off" | "Constraint" | "Follow",
+	RiggedGrip = "Constraint" :: "Off" | "Constraint" | "Follow", -- TEST ONLY: Plan A
 	RiggedGripFollowTag = "RigGripFollow", -- CollectionService tag on the Follow welds (client)
 
 	VisualName = "SwappedVisual", -- name of the clone inside a creature / character
