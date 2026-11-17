@@ -1,0 +1,142 @@
+--!strict
+-- Puts a kit's armour set (ArmorSetConfig) on a character's RIGGED visual at spawn. Visual only.
+-- Each piece is a clone of ServerStorage.Models.ArmorSets.<Set>.<Piece>, made non-colliding, Massless
+-- and query-free, placed at its Bone's rest pose x Offset, and welded to a BoneMount proxy:
+--   a rigid piece -> a RigidConstraint to its Bone;
+--   a Follow piece (shoulder cap) -> a client-driven weld (ArmorCapFollow re-poses it every frame).
+-- A missing template / bone skips that piece (Studio warning with debug on); never an error.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local ServerStorage = game:GetService("ServerStorage")
+
+local ArmorSetConfig = require(ReplicatedStorage.Shared.Config.ArmorSetConfig)
+local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
+local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
+local BoneMount = require(script.Parent.BoneMount)
+
+local ArmorMount = {}
+
+local function note(message: string)
+	if CombatConfig.Debug.Enabled and RunService:IsStudio() then
+		warn(`[ArmorMount] {message}`)
+	end
+end
+
+local function prepare(instance: Instance)
+	local parts: { BasePart } = {}
+	local all = instance:GetDescendants()
+	table.insert(all, instance)
+	for _, item in all do
+		if item:IsA("BasePart") then
+			item.Anchored = false
+			item.CanCollide = false
+			item.CanTouch = false
+			item.CanQuery = false
+			item.Massless = true
+			table.insert(parts, item)
+		end
+	end
+	return parts
+end
+
+local function setFolder(setName: string): Instance?
+	local root = ServerStorage:FindFirstChild(ModelSwapConfig.RootFolder)
+	local sets = if root then root:FindFirstChild(ArmorSetConfig.Folder) else nil
+	return if sets then sets:FindFirstChild(setName) else nil
+end
+
+-- One piece: clone, place at rest, mount, weld. Returns false if it was skipped.
+local function mountPiece(
+	character: Model,
+	visual: Model,
+	folder: Instance,
+	container: Model,
+	piece: ArmorSetConfig.Piece
+): boolean
+	local template = folder:FindFirstChild(piece.Model)
+	if not template or not (template:IsA("Model") or template:IsA("BasePart")) then
+		note(`piece "{piece.Model}" not found in {folder:GetFullName()}`)
+		return false
+	end
+	local bone = BoneMount.find(visual, piece.Bone)
+	if not bone then
+		note(`bone "{piece.Bone}" not found on the rig for "{piece.Model}"`)
+		return false
+	end
+	local rest = bone.WorldCFrame * piece.Offset -- the server never animates: the rest pose
+	local follow = piece.Follow
+	local proxy: BasePart?
+	if follow then
+		local torso = BoneMount.find(visual, follow.Torso)
+		local arm = BoneMount.find(visual, follow.Arm)
+		if not torso or not arm then
+			note(`follow bones missing for "{piece.Model}"`)
+			return false
+		end
+		local torsoRest = torso.WorldCFrame
+		proxy = BoneMount.clientDriven(character, rest, `ArmorProxy_{piece.Model}`, ArmorSetConfig.CapFollowTag, {
+			TorsoBone = follow.Torso,
+			ArmBone = follow.Arm,
+			Scale = follow.Scale,
+			Joint = torsoRest:PointToObjectSpace(arm.WorldPosition), -- the shoulder joint, torso space
+			ArmRest = torsoRest:ToObjectSpace(arm.WorldCFrame), -- the arm relative to the torso at rest
+			PieceRest = torsoRest:ToObjectSpace(rest), -- the cap relative to the torso at rest
+		})
+	else
+		proxy = BoneMount.mount(character, bone, rest, `ArmorProxy_{piece.Model}`, "Constraint")
+	end
+	if not proxy then
+		return false
+	end
+	local clone: Instance = template:Clone()
+	local parts = prepare(clone)
+	if clone:IsA("Model") then
+		clone:PivotTo(rest)
+	elseif clone:IsA("BasePart") then
+		clone.CFrame = rest
+	end
+	for _, part in parts do
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0 = proxy
+		weld.Part1 = part
+		weld.Parent = part
+	end
+	clone.Parent = container
+	return true
+end
+
+-- At spawn, after the visual and weapons: the kit's worn set, on a rigged visual only.
+function ArmorMount.attach(character: Model, kitName: string, visual: Model?)
+	local setName = ArmorSetConfig.Worn[kitName]
+	if not setName or not visual or visual:GetAttribute(ModelSwapConfig.RiggedAttribute) ~= true then
+		return
+	end
+	if character:FindFirstChild(ArmorSetConfig.ContainerName) then
+		return
+	end
+	local set = ArmorSetConfig.Sets[setName]
+	local folder = setFolder(setName)
+	if not set or not folder then
+		note(`armour set "{setName}" not found (config or ServerStorage.Models.{ArmorSetConfig.Folder})`)
+		return
+	end
+	local container = Instance.new("Model")
+	container.Name = ArmorSetConfig.ContainerName
+	local mounted = 0
+	for _, itemName in set.Equip do
+		local pieces: { ArmorSetConfig.Piece } = set.Items[itemName] or {}
+		for _, piece in pieces do
+			if mountPiece(character, visual, folder, container, piece) then
+				mounted += 1
+			end
+		end
+	end
+	if mounted == 0 then
+		container:Destroy()
+		return
+	end
+	container.Parent = character
+end
+
+return ArmorMount

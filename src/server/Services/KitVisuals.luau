@@ -4,7 +4,6 @@
 -- rod along its X axis, ball at +X); it is cloned for both rods instead of the placeholder parts.
 -- All parts are massless and never collide, touch or block hit queries.
 
-local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local TankKitConfig = require(ReplicatedStorage.Shared.Config.TankKitConfig)
@@ -13,6 +12,7 @@ local ArcherKitConfig = require(ReplicatedStorage.Shared.Config.ArcherKitConfig)
 local MageKitConfig = require(ReplicatedStorage.Shared.Config.MageKitConfig)
 local AssassinKitConfig = require(ReplicatedStorage.Shared.Config.AssassinKitConfig)
 
+local BoneMount = require(script.Parent.BoneMount)
 local ModelSwap = require(script.Parent.ModelSwap)
 local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
 
@@ -291,63 +291,17 @@ local function bodyPart(visual: Model): BasePart?
 	return visual:FindFirstChildWhichIsA("BasePart", true)
 end
 
--- A weapon mount riding a rigged visual's BONE (ModelSwapConfig.RiggedGrip): an invisible proxy part
--- at `rest` (the world pose the weapon should have while the rig is at rest), held on the Bone with
--- the rest offset bone:ToObjectSpace(rest). The weapon welds to the proxy (so a swing weld still
--- works on top). "Constraint" (Plan A, verified): a RigidConstraint proxy -> Bone. "Follow" (Plan B,
--- dormant): a Weld from the character root re-posed every frame by the client (RigGripFollow).
+-- Weapon mounts on a rigged visual's Bones: BoneMount (shared with the armour), gated by RiggedGrip.
 local function boneMount(character: Model, bone: Bone, rest: CFrame, name: string): BasePart?
-	local root = character:FindFirstChild("HumanoidRootPart")
-	if not root or not root:IsA("BasePart") then
-		return nil
-	end
-	local offset = bone.WorldCFrame:ToObjectSpace(rest) -- the server never animates: the rest pose
-	local proxy = Instance.new("Part")
-	proxy.Name = name
-	proxy.Size = Vector3.new(0.2, 0.2, 0.2)
-	proxy.Transparency = 1
-	proxy.CanCollide = false
-	proxy.CanTouch = false
-	proxy.CanQuery = false
-	proxy.Massless = true
-	proxy.CFrame = rest
-	if ModelSwapConfig.RiggedGrip == "Constraint" then
-		local attachment = Instance.new("Attachment")
-		attachment.Name = "BoneGrip"
-		attachment.CFrame = offset:Inverse() -- proxy * this = the bone
-		attachment.Parent = proxy
-		local constraint = Instance.new("RigidConstraint")
-		constraint.Name = "BoneGripConstraint"
-		constraint.Attachment0 = attachment
-		constraint.Attachment1 = bone
-		constraint.Parent = proxy
-	else
-		local weld = Instance.new("Weld")
-		weld.Name = "GripFollowWeld"
-		weld.Part0 = root
-		weld.Part1 = proxy
-		weld.C0 = root.CFrame:ToObjectSpace(rest)
-		weld:SetAttribute("BoneName", bone.Name)
-		weld:SetAttribute("BoneOffset", offset)
-		weld.Parent = proxy
-		CollectionService:AddTag(weld, ModelSwapConfig.RiggedGripFollowTag)
-	end
-	proxy.Parent = character
-	return proxy
+	return BoneMount.mount(character, bone, rest, name)
 end
 
 -- The rig's Bone named `name` when the visual is rigged and RiggedGrip is on, else nil.
 local function rigBone(visual: Model?, name: string?): Bone?
-	if
-		not visual
-		or not name
-		or ModelSwapConfig.RiggedGrip == "Off"
-		or visual:GetAttribute(ModelSwapConfig.RiggedAttribute) ~= true
-	then
+	if ModelSwapConfig.RiggedGrip == "Off" then
 		return nil
 	end
-	local found = visual:FindFirstChild(name, true)
-	return if found and found:IsA("Bone") then found else nil
+	return BoneMount.find(visual, name)
 end
 
 -- A rigged visual's hand weapon on the hand BONE: the rest pose = the bone x the grip offset (the
