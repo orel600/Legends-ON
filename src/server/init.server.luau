@@ -58,8 +58,15 @@ PlayerData.onLoaded(function(player: Player)
 end)
 
 -- Combat: every damage (any source) is announced to clients for hit feedback.
-HealthService.onDamaged(function(target: HealthService.Combatant, amount: number)
-	Remotes.fireAll("CombatEvent", "Hit", { target = target.model, amount = amount, health = target.health })
+HealthService.onDamaged(function(target: HealthService.Combatant, amount: number, info: HealthService.DamageInfo)
+	-- attacker / actionId: client-side hit feedback per weapon (e.g. Stormrend's VFX Studio impact).
+	Remotes.fireAll("CombatEvent", "Hit", {
+		target = target.model,
+		amount = amount,
+		health = target.health,
+		attacker = info.attacker,
+		actionId = info.actionId,
+	})
 end)
 -- ActionState first: its death/Downed/spawn hooks run before the others' cleanup hooks.
 ActionState.start()

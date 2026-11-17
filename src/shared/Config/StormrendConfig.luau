@@ -86,6 +86,18 @@ local StormrendConfig = {
 		Skybreaker = { SkyHeight = 40, RingDiameter = 16, RainBolts = 3, RainRadius = 7 }, -- a combo finisher
 	},
 	MaxFxParts = 160, -- client cap on live burst parts (cheap under spam)
+
+	-- VFX Studio effects (Orel: "VFX Studio ONLY for effects"; MAX 17.11). The emitters live,
+	-- unchanged from Studio, in ReplicatedStorage.Shared.VFX.StormrendKit (src/shared/VFX/
+	-- StormrendKit.model.json); the client clones one onto the sword's VFX_* hook and :Emit()s it.
+	VFX = {
+		Kit = "StormrendKit",
+		Slash = { Emitter = "VFXSlash", Hook = "VFX_Blade", Count = 1 }, -- Storm Slash
+		Bolt = { Emitter = "VFXBolt", Hook = "VFX_Tip", Count = 1 }, -- Thunder Lunge, Skybreaker
+		Impact = { Emitter = "VFXImpact", Hook = nil :: string?, Count = 1 }, -- at the hit point (no hook)
+		-- The old code-made bursts / rings / bolts (Bursts above). Off: VFX Studio replaces them.
+		CodeBursts = false,
+	},
 }
 
 return StormrendConfig
