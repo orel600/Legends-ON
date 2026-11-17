@@ -463,6 +463,8 @@ function addTrees(room: number, center: Vector3, model: Instance)
 				local clone = template:Clone()
 				makeDecorative(clone)
 				if clone:IsA("Model") then
+					local rng = Random.new(room * 101 + i)
+					clone:ScaleTo(settings.ScaleMin + rng:NextNumber() * (settings.ScaleMax - settings.ScaleMin))
 					clone:PivotTo(at)
 				elseif clone:IsA("BasePart") then
 					clone.CFrame = at

@@ -56,6 +56,10 @@ local RoomLookConfig = {
 		SlotRadius = 60, -- studs from the room centre
 		SlotCount = 16, -- candidate slots around the ring (the first ExtraTrees clear ones are used)
 		ClearRadius = 6, -- a slot needs this much room from spawn points, stairs, blocks, pillars
+		-- ARI's DeadTree: ~18 studs tall, pivot at the trunk base; each slot gets a fixed scale in this
+		-- range (deterministic per room / slot, so every run looks the same).
+		ScaleMin = 0.7,
+		ScaleMax = 1.3,
 	},
 
 	Rooms = {
