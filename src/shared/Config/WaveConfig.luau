@@ -470,6 +470,17 @@ local WaveConfig = {
 	} :: { Wave },
 
 	-- Spawn points by tag; the same tags exist in every room, offsets are from the room's centre.
+	-- Player-facing hint under the wave banner the FIRST time each of these creatures appears, per
+	-- player, once per run (client only; MAX 17.11). English.
+	CreatureHints = {
+		W3 = "Chargers: step aside or guard.",
+		W4 = "Flyers dive. Sidestep the glow!",
+		W6 = "Armored! Charged attacks break armor.",
+		W8 = "Cores shield nearby enemies. Break the link!",
+		W9 = "Hit its back, or use a charged attack to break its guard.",
+	} :: { [string]: string },
+	CreatureHintSeconds = 4,
+
 	SpawnPoints = {
 		Ring = {
 			{ Offset = Vector3.new(0, 0, -45), Radius = 8 },
