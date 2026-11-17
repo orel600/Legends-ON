@@ -468,6 +468,13 @@ end
 
 -- ── flyer dive queue (MAX 17.11: one dive at a target at a time) ────────
 
+-- The current wave's player count (WaveDirector sets it each wave; /dbg players included).
+local wavePlayerCount = 1
+
+function CreatureService.setPlayerCount(count: number)
+	wavePlayerCount = math.max(1, count)
+end
+
 -- target -> no new dive at it before this os.clock() (the gap after the last dive ended)
 local diveGapUntil: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
 
@@ -502,7 +509,8 @@ function endDive(creature: Creature)
 	local target = creature.diveTarget
 	if target then
 		creature.diveTarget = nil
-		diveGapUntil[target] = os.clock() + Ai.FlyerDiveGapSeconds
+		local gaps = Ai.FlyerDiveGapSecondsByPlayers
+		diveGapUntil[target] = os.clock() + gaps[math.clamp(wavePlayerCount, 1, #gaps)]
 	end
 end
 
