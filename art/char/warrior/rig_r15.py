@@ -16,11 +16,21 @@ from mathutils import Quaternion, Vector
 ST = 0.28
 # joint positions as (x_frac_of_halfwidth_or_abs_m, z_frac_of_height); warrior measured from cross-sections
 # per-role rebind zones (fractions of height; |x| in m) for the bracer panels Tripo fused toward the tabard
-REBIND = {'warrior': [((0.40, 0.72, 0.24), ('arms_up',), 2.5), ((0.40, 0.78, 0.22), ('arms_up', 'windup'), 2.0)]}
+# optional 4th item = fixed target bone (e.g. 'LowerTorso' for hip/belt vertices that the A-pose hand pulls along)
+REBIND = {'warrior': [((0.40, 0.72, 0.24), ('arms_up',), 2.5), ((0.40, 0.78, 0.22), ('arms_up', 'windup'), 2.0)],
+          'assassin': [((0.36, 0.48, 0.18), ('arms_up', 'windup'), 2.5, 'LowerTorso')]}
 JOINTS = {
     'warrior': dict(hip_z=0.52, hip_x=0.10, chest_z=0.64, neck_z=0.85, head_top=1.0, knee_z=0.28, knee_x=0.15,
                     ankle_z=0.06, ankle_x=0.16, toe_y=-0.17, sh_x=0.20, sh_z=0.80, el_x=0.33, el_z=0.64,
                     wr_x=0.39, wr_z=0.50, hand_x=0.42, hand_z=0.43),
+    # measured in art/char/rig_joint_notes.md; optional per-role keys: pad_min / collar (shoulder-pad zone, |x| m),
+    # torso_r (armpit split), body_d (front/back attachment depth)
+    'assassin': dict(hip_z=0.52, hip_x=0.09, chest_z=0.64, neck_z=0.85, head_top=1.0, knee_z=0.28, knee_x=0.136,
+                     ankle_z=0.06, ankle_x=0.18, toe_y=-0.125, sh_x=0.18, sh_z=0.80, el_x=0.27, el_z=0.63,
+                     wr_x=0.39, wr_z=0.50, hand_x=0.415, hand_z=0.44, pad_min=0.10, collar=0.12, torso_r=0.13),
+    'tank': dict(hip_z=0.48, hip_x=0.17, chest_z=0.64, neck_z=0.85, head_top=1.0, knee_z=0.28, knee_x=0.24,
+                 ankle_z=0.075, ankle_x=0.26, toe_y=-0.17, sh_x=0.29, sh_z=0.80, el_x=0.45, el_z=0.61,
+                 wr_x=0.49, wr_z=0.46, hand_x=0.50, hand_z=0.36, pad_min=0.16, collar=0.19, torso_r=0.24, body_d=0.17),
 }
 POLE = {}
 TORSO_R = 0.15        # torso half-width (m) at the chest, for the armpit split
@@ -33,7 +43,11 @@ def build(role, root):
     bpy.context.scene.unit_settings.system = 'METRIC'
     bpy.ops.import_scene.fbx(filepath=os.path.join(root, 'assets', 'char', role, f'char_{role}_static.fbx'),
                              axis_forward='Z', axis_up='Y')
-    body = [o for o in bpy.data.objects if o.type == 'MESH'][0]
+    meshes = [o for o in bpy.data.objects if o.type == 'MESH']      # body only (the tank file also holds its weapons)
+    body = next((o for o in meshes if 'body' in o.name.lower()), max(meshes, key=lambda o: len(o.data.vertices)))
+    for o in meshes:
+        if o is not body:
+            bpy.data.objects.remove(o)
     body.data.transform(body.matrix_world); body.matrix_world.identity()
     H = max(v.co.z for v in body.data.vertices)
     bm = bmesh.new(); bm.from_mesh(body.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0005)
@@ -139,8 +153,9 @@ def shoulder_cleanup(body, J, H, z):
         side = 'Left' if x > 0 else 'Right'
         ua = vg[side + 'UpperArm']
         ax = abs(x)
-        if zz > z(J['sh_z']) - 0.03 and ax > 0.11:                             # shoulder pad region
-            t = max(0.0, min(1.0, (ax - 0.13) / (J['sh_x'] + 0.04 - 0.13)))    # 0 at the collar .. 1 at the outer pad
+        col = J.get('collar', 0.13)
+        if zz > z(J['sh_z']) - 0.03 and ax > J.get('pad_min', 0.11):           # shoulder pad region
+            t = max(0.0, min(1.0, (ax - col) / (J['sh_x'] + 0.04 - col)))      # 0 at the collar .. 1 at the outer pad
             for e in list(v.groups):
                 vg[e.group].remove([v.index])
             if t > 0:
@@ -152,7 +167,7 @@ def shoulder_cleanup(body, J, H, z):
             h, t = (rig_bones[side + 'UpperArm'])
             ab = t - h; u = max(0.0, min(1.0, (v.co - h).dot(ab) / ab.length_squared))
             d_arm = (v.co - (h + ab * u)).length
-            d_torso = max(0.0, Vector((v.co.x, v.co.y * 1.6, 0)).length - TORSO_R)   # distance outside the torso
+            d_torso = max(0.0, Vector((v.co.x, v.co.y * 1.6, 0)).length - J.get('torso_r', TORSO_R))   # distance outside the torso
             to_arm = d_arm < d_torso
             keep = side + 'UpperArm' if to_arm else 'UpperTorso'
             for e in list(v.groups):
@@ -245,7 +260,7 @@ def cut_fused_faces(body, rig, test_poses=('arms_up', 'windup'), ratio=3.0, max_
     return len(bad)
 
 
-def rebind_stretched(body, rig, test_poses=('arms_up',), ratio=2.5, max_rest_len=0.08, zone=None):
+def rebind_stretched(body, rig, test_poses=('arms_up',), ratio=2.5, max_rest_len=0.08, zone=None, target=None):
     """Bracer/forearm faces that still stretch into long panels when the arms rise: their vertices carry weight
     from bones they do not belong to (torso/skirt). Re-weight those vertices 100% to the nearest ARM bone
     (UpperArm / LowerArm / Hand of their side, by distance to the bone segment). Keeps the mesh intact."""
@@ -273,7 +288,7 @@ def rebind_stretched(body, rig, test_poses=('arms_up',), ratio=2.5, max_rest_len
         return (p - (h + ab * u)).length
     for i in hit:
         co = rest[i]; side = 'Left' if co.x > 0 else 'Right'
-        best = min((side + k for k in ('UpperArm', 'LowerArm', 'Hand')), key=lambda n: segd(co, *segs[n]))
+        best = target or min((side + k for k in ('UpperArm', 'LowerArm', 'Hand')), key=lambda n: segd(co, *segs[n]))
         for e in list(me.vertices[i].groups):
             vg[e.group].remove([i])
         vg[best].add([i], 1.0, 'REPLACE')
@@ -282,8 +297,8 @@ def rebind_stretched(body, rig, test_poses=('arms_up',), ratio=2.5, max_rest_len
 
 def fix_panels(role, body, rig):
     H = max(v.co.z for v in body.data.vertices); n = 0
-    for (z0, z1, xmin), poses, ratio in REBIND.get(role, []):
-        n += rebind_stretched(body, rig, test_poses=poses, ratio=ratio,
+    for (z0, z1, xmin), poses, ratio, *tg in REBIND.get(role, []):
+        n += rebind_stretched(body, rig, test_poses=poses, ratio=ratio, target=tg[0] if tg else None,
                               zone=lambda c, z0=z0, z1=z1, xmin=xmin: z0 * H < c.z < z1 * H and abs(c.x) > xmin)
     return n
 
@@ -312,11 +327,17 @@ def to_roblox_space(body, rig):
     return M
 
 
-def add_attachments(rig, M):
-    """tiny mesh objects named *_Att, bone-parented (the importer turns _Att meshes into Attachments)"""
+def add_attachments(rig, M, role='warrior'):
+    """tiny mesh objects named *_Att, bone-parented (the importer turns _Att meshes into Attachments).
+    Offsets are the warrior's; front/back depth and collar width scale with the role's body_d / sh_x."""
+    J = JOINTS[role]; ky = J.get('body_d', 0.11) / 0.11; kx = J['sh_x'] / 0.20
     made = []
     for name, (bn, off) in ATTACH.items():
         b = rig.data.bones[bn]
+        if off != 'mid' and name.startswith(('Body', 'Waist')):
+            off = (off[0], off[1] * ky, off[2])
+        elif off != 'mid' and 'Collar' in name:
+            off = (off[0] * kx, off[1], off[2])
         if off == 'mid':
             p = (b.head_local + b.tail_local) / 2
         else:
