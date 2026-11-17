@@ -51,7 +51,7 @@ local ModelSwapConfig = {
 	RiggedVisuals = {
 		Warrior = false,
 		Tank = false,
-		Archer = false,
+		Archer = true, -- TEST ONLY (never merged): QUINN's Archer rig run
 		Mage = false,
 		Assassin = false,
 	} :: { [string]: boolean },
