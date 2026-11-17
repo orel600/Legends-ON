@@ -30,6 +30,11 @@ export type RoomLook = {
 	ExtraTrees: number, -- how many tall periphery (skyline) tree slots to fill (clear spots only)
 }
 
+-- ONE cold edge tint in every room (DANA round 2, MAX 17.11): the edge line is a readability channel
+-- and must mean the same thing everywhere; per-room identity is fog, ambient and props. The tint
+-- players already learned (room 1's), on terrace edges, stair nosings and the dais rim alike.
+local EDGE_GLOW = Color3.fromRGB(120, 150, 210)
+
 local RoomLookConfig = {
 	FogEndMin = 120, -- hard floor (DANA / the archer): a room you fight in never fogs in closer
 	CentreClearRadius = 30, -- studs from the room centre kept free of every added prop
@@ -80,7 +85,7 @@ local RoomLookConfig = {
 			Floor = { Color = Color3.fromRGB(40, 40, 46), Material = Enum.Material.Cobblestone },
 			Block = { Color = Color3.fromRGB(86, 84, 92), Material = Enum.Material.Slate },
 			Wall = Color3.fromRGB(36, 36, 42),
-			EdgeGlow = Color3.fromRGB(120, 150, 210),
+			EdgeGlow = EDGE_GLOW,
 			ExtraTrees = 2, -- tall skyline trees on the periphery ring (plus the archway pairs)
 		},
 		-- 2 (waves 4-6): sickly green-grey.
@@ -96,7 +101,7 @@ local RoomLookConfig = {
 			Floor = { Color = Color3.fromRGB(38, 42, 38), Material = Enum.Material.Cobblestone },
 			Block = { Color = Color3.fromRGB(84, 90, 82), Material = Enum.Material.Slate },
 			Wall = Color3.fromRGB(34, 38, 34),
-			EdgeGlow = Color3.fromRGB(130, 190, 150),
+			EdgeGlow = EDGE_GLOW,
 			ExtraTrees = 2, -- tall skyline trees on the periphery ring (plus the archway pairs)
 		},
 		-- 3 (waves 7-9): rust and ash.
@@ -112,9 +117,7 @@ local RoomLookConfig = {
 			Floor = { Color = Color3.fromRGB(44, 38, 36), Material = Enum.Material.Cobblestone },
 			Block = { Color = Color3.fromRGB(96, 84, 78), Material = Enum.Material.Slate },
 			Wall = Color3.fromRGB(40, 34, 32),
-			-- cold family (DANA: warm = braziers / entries, cold = height / edges); a pale steel-cyan
-			-- reads against the rust and stays apart from the brazier pools (was warm 210,160,120)
-			EdgeGlow = Color3.fromRGB(150, 190, 205),
+			EdgeGlow = EDGE_GLOW,
 			ExtraTrees = 2, -- tall skyline trees on the periphery ring (plus the archway pairs)
 		},
 		-- 4 (wave 10, the finale): deep violet, the densest mist; still FogEnd >= 120.
@@ -130,7 +133,7 @@ local RoomLookConfig = {
 			Floor = { Color = Color3.fromRGB(40, 36, 46), Material = Enum.Material.Cobblestone },
 			Block = { Color = Color3.fromRGB(92, 84, 104), Material = Enum.Material.Slate },
 			Wall = Color3.fromRGB(36, 32, 42),
-			EdgeGlow = Color3.fromRGB(180, 140, 240),
+			EdgeGlow = EDGE_GLOW,
 			ExtraTrees = 2, -- tall skyline trees on the periphery ring (plus the archway pairs)
 		},
 	} :: { RoomLook },
