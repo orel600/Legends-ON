@@ -112,14 +112,14 @@ local ModelSwapConfig = {
 				Weapon = "BladeL",
 				Hand = "RightHand",
 				Grip = "RightGripAttachment",
-				BodyOffset = Vector3.new(1.5, 2.6, 0), -- QUINN measured (right hand = +X)
+				BodyOffset = Vector3.new(1.3, 1.8, 0), -- QUINN (right hand = +X): the Twin Hooks grip at the hand
 				BodyRotationDegrees = Vector3.new(180, 0, 0), -- blade down (if it reads badly: -90 = forward)
 			},
 			{
 				Weapon = "BladeR",
 				Hand = "LeftHand",
 				Grip = "LeftGripAttachment",
-				BodyOffset = Vector3.new(-1.5, 2.6, 0), -- QUINN measured (left hand = -X)
+				BodyOffset = Vector3.new(-1.3, 1.8, 0), -- QUINN (left hand = -X): the Twin Hooks grip at the hand
 				BodyRotationDegrees = Vector3.new(180, 0, 0), -- blade down (if it reads badly: -90 = forward)
 			},
 		},
