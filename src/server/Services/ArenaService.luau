@@ -707,6 +707,9 @@ function ArenaService.setDark(on: boolean)
 			FogColor = Lighting.FogColor,
 			FogStart = Lighting.FogStart,
 			FogEnd = Lighting.FogEnd,
+			ColorShift_Top = Lighting.ColorShift_Top,
+			ColorShift_Bottom = Lighting.ColorShift_Bottom,
+			ExposureCompensation = Lighting.ExposureCompensation,
 		}
 		Lighting.ClockTime = settings.ClockTime
 		Lighting.Brightness = settings.Brightness
@@ -741,6 +744,11 @@ function ArenaService.applyRoomLook(room: number)
 		return
 	end
 	local settings = look.Lighting
+	local moon = RoomLookConfig.Moon
+	Lighting.Brightness = moon.Brightness * settings.MoonScale -- the moon key (ClockTime 0)
+	Lighting.ColorShift_Top = moon.ColorShiftTop
+	Lighting.ColorShift_Bottom = moon.ColorShiftBottom
+	Lighting.ExposureCompensation = moon.ExposureCompensation
 	Lighting.Ambient = settings.Ambient
 	Lighting.OutdoorAmbient = settings.OutdoorAmbient
 	Lighting.FogColor = settings.FogColor
@@ -748,6 +756,11 @@ function ArenaService.applyRoomLook(room: number)
 	if atmosphere then
 		atmosphere.Density = settings.AtmosphereDensity
 		atmosphere.Color = settings.AtmosphereColor
+		-- horizon glow (the run's own Atmosphere: destroyed with the dark lighting, nothing to restore)
+		atmosphere.Haze = settings.Horizon.Haze
+		atmosphere.Glare = settings.Horizon.Glare
+		atmosphere.Decay = settings.Horizon.Decay
+		atmosphere.Offset = settings.Horizon.Offset
 	end
 end
 

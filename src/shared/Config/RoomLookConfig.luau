@@ -20,8 +20,13 @@ export type RoomLook = {
 		OutdoorAmbient: Color3,
 		FogColor: Color3,
 		FogEnd: number,
+		MoonScale: number, -- x Moon.Brightness in this room
 		AtmosphereDensity: number,
 		AtmosphereColor: Color3,
+		-- Horizon glow (MAX 18.11: trees vs sky had too little contrast, sky luma ~7): Haze lifts the
+		-- band just above the wall line toward Decay's hue; Glare 0 (no sun); Offset 0 keeps the stars
+		-- visible higher up. Target ~15-20 luma at the horizon in the player view (QUINN tunes Haze).
+		Horizon: { Haze: number, Glare: number, Decay: Color3, Offset: number },
 	},
 	Floor: { Color: Color3, Material: Enum.Material },
 	Block: { Color: Color3, Material: Enum.Material }, -- terraces, bridge, dais, stairs
@@ -36,7 +41,21 @@ export type RoomLook = {
 local EDGE_GLOW = Color3.fromRGB(120, 150, 210)
 
 local RoomLookConfig = {
-	FogEndMin = 120, -- hard floor (DANA / the archer): a room you fight in never fogs in closer
+	FogEndMin = 120,
+
+	-- MOONLIGHT (MAX 18.11: all four rooms read near-black): a dim, cool top-light so floors, terraces
+	-- and tree trunks read against the dark, while staying a scary night. Lighting is Voxel (project),
+	-- so EnvironmentDiffuse / SpecularScale do not apply (nothing flattens); the moon is the key light:
+	-- ClockTime stays 0 (midnight: stars + moon), Brightness drives the moon, ColorShift_Top tints it.
+	-- Self-lit reads stay brightest: creature rims (Highlights), windup tells, neon edge glow, braziers.
+	-- QUINN tunes: Brightness (key), the rooms' Ambient / OutdoorAmbient (fill), MoonScale (per room),
+	-- ExposureCompensation (whole image; 0 = off).
+	Moon = {
+		Brightness = 3.0, -- QUINN-tuned (player camera); was 1 (ArenaConfig.Lighting)
+		ColorShiftTop = Color3.fromRGB(120, 140, 190), -- cool moon tint on lit tops
+		ColorShiftBottom = Color3.fromRGB(0, 0, 0),
+		ExposureCompensation = 0.3, -- QUINN-tuned
+	}, -- hard floor (DANA / the archer): a room you fight in never fogs in closer
 	CentreClearRadius = 30, -- studs from the room centre kept free of every added prop
 
 	-- Rubble: small non-colliding stones.
@@ -90,12 +109,14 @@ local RoomLookConfig = {
 		-- 1 (waves 1-3): cold blue-grey, the first impression.
 		{
 			Lighting = {
-				Ambient = Color3.fromRGB(62, 66, 84),
-				OutdoorAmbient = Color3.fromRGB(64, 68, 92),
+				Ambient = Color3.fromRGB(125, 133, 166), -- QUINN (tested); was 62,66,84
+				OutdoorAmbient = Color3.fromRGB(130, 140, 180), -- QUINN (tested); was 64,68,92
 				FogColor = Color3.fromRGB(24, 28, 42),
 				FogEnd = 200,
+				MoonScale = 1.0,
 				AtmosphereDensity = 0.38,
 				AtmosphereColor = Color3.fromRGB(70, 76, 98),
+				Horizon = { Haze = 1.6, Glare = 0, Decay = Color3.fromRGB(70, 84, 120), Offset = 0 }, -- cold blue
 			},
 			Floor = { Color = Color3.fromRGB(40, 40, 46), Material = Enum.Material.Cobblestone },
 			Block = { Color = Color3.fromRGB(86, 84, 92), Material = Enum.Material.Slate },
@@ -106,12 +127,14 @@ local RoomLookConfig = {
 		-- 2 (waves 4-6): sickly green-grey.
 		{
 			Lighting = {
-				Ambient = Color3.fromRGB(60, 70, 62),
-				OutdoorAmbient = Color3.fromRGB(62, 74, 66),
+				Ambient = Color3.fromRGB(120, 141, 124), -- QUINN (same ratio); was 60,70,62
+				OutdoorAmbient = Color3.fromRGB(124, 148, 132), -- QUINN (same ratio); was 62,74,66
 				FogColor = Color3.fromRGB(26, 34, 28),
 				FogEnd = 180,
+				MoonScale = 1.0,
 				AtmosphereDensity = 0.42,
 				AtmosphereColor = Color3.fromRGB(70, 86, 72),
+				Horizon = { Haze = 1.6, Glare = 0, Decay = Color3.fromRGB(70, 96, 78), Offset = 0 }, -- sickly green
 			},
 			Floor = { Color = Color3.fromRGB(38, 42, 38), Material = Enum.Material.Cobblestone },
 			Block = { Color = Color3.fromRGB(84, 90, 82), Material = Enum.Material.Slate },
@@ -122,12 +145,14 @@ local RoomLookConfig = {
 		-- 3 (waves 7-9): rust and ash.
 		{
 			Lighting = {
-				Ambient = Color3.fromRGB(74, 62, 58),
-				OutdoorAmbient = Color3.fromRGB(78, 64, 60),
+				Ambient = Color3.fromRGB(148, 124, 115), -- QUINN (same ratio); was 74,62,58
+				OutdoorAmbient = Color3.fromRGB(155, 127, 120), -- QUINN (same ratio); was 78,64,60
 				FogColor = Color3.fromRGB(38, 26, 22),
 				FogEnd = 160,
+				MoonScale = 0.95,
 				AtmosphereDensity = 0.45,
 				AtmosphereColor = Color3.fromRGB(96, 72, 62),
+				Horizon = { Haze = 1.6, Glare = 0, Decay = Color3.fromRGB(108, 80, 66), Offset = 0 }, -- rust
 			},
 			Floor = { Color = Color3.fromRGB(44, 38, 36), Material = Enum.Material.Cobblestone },
 			Block = { Color = Color3.fromRGB(96, 84, 78), Material = Enum.Material.Slate },
@@ -138,12 +163,14 @@ local RoomLookConfig = {
 		-- 4 (wave 10, the finale): deep violet, the densest mist; still FogEnd >= 120.
 		{
 			Lighting = {
-				Ambient = Color3.fromRGB(68, 58, 86),
-				OutdoorAmbient = Color3.fromRGB(70, 60, 92),
+				Ambient = Color3.fromRGB(136, 115, 172), -- QUINN (tested); was 68,58,86
+				OutdoorAmbient = Color3.fromRGB(141, 120, 184), -- QUINN (tested); was 70,60,92
 				FogColor = Color3.fromRGB(30, 20, 44),
 				FogEnd = 140,
+				MoonScale = 0.9,
 				AtmosphereDensity = 0.5,
 				AtmosphereColor = Color3.fromRGB(86, 66, 110),
+				Horizon = { Haze = 1.4, Glare = 0, Decay = Color3.fromRGB(86, 66, 120), Offset = 0 }, -- violet
 			},
 			Floor = { Color = Color3.fromRGB(40, 36, 46), Material = Enum.Material.Cobblestone },
 			Block = { Color = Color3.fromRGB(92, 84, 104), Material = Enum.Material.Slate },
