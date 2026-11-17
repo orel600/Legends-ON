@@ -421,12 +421,16 @@ local function attachWeaponModels(character: Model, kitName: string): boolean
 	return true
 end
 
-function KitVisuals.attach(character: Model, kitName: string)
+-- noPlaceholders: the visual carries its own weapons; attach real weapon models only.
+function KitVisuals.attach(character: Model, kitName: string, noPlaceholders: boolean?)
 	if character:FindFirstChild("KitWeapon") then
 		return
 	end
 	if attachWeaponModels(character, kitName) then
 		return -- real weapon models in the place; no placeholders
+	end
+	if noPlaceholders then
+		return
 	end
 	if kitName == "Tank" then
 		attachTank(character)
