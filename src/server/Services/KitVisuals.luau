@@ -336,6 +336,29 @@ local function placement(entry: ModelSwapConfig.WeaponEntry, character: Model, v
 	return holder.CFrame * CFrame.new(entry.Offset or Vector3.zero) * degrees(entry.RotationDegrees), holder
 end
 
+-- Weapon parts baked into the character model (ModelSwapConfig.BakedWeaponParts): hidden on this
+-- character's visual (a fresh clone per spawn) once its real weapons are attached. Never deleted.
+local function hideBakedWeapons(visual: Model, kitName: string)
+	local names = ModelSwapConfig.BakedWeaponParts[kitName]
+	if not ModelSwapConfig.HideBakedWeapons or not names then
+		return
+	end
+	for _, item in visual:GetDescendants() do
+		if table.find(names, item.Name) then
+			local targets = item:GetDescendants()
+			table.insert(targets, item)
+			for _, target in targets do
+				if target:IsA("BasePart") then
+					target.Transparency = 1
+					target.CastShadow = false
+				elseif target:IsA("Decal") then -- Textures too (a Texture is a Decal)
+					target.Transparency = 1
+				end
+			end
+		end
+	end
+end
+
 -- Real weapon models (ServerStorage.Models.Weapons), per ModelSwapConfig.WeaponAttach.
 -- Returns true if at least one was attached (then no placeholder weapons are used).
 local function attachWeaponModels(character: Model, kitName: string): boolean
@@ -392,6 +415,9 @@ local function attachWeaponModels(character: Model, kitName: string): boolean
 		return false
 	end
 	folder.Parent = character
+	if visual then
+		hideBakedWeapons(visual, kitName)
+	end
 	return true
 end
 

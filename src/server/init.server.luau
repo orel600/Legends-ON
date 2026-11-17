@@ -20,6 +20,7 @@ local CoopService = require(Services.CoopService)
 local KitService = require(Services.KitService)
 local StormrendBuilder = require(Services.StormrendBuilder)
 local StormstringBuilder = require(Services.StormstringBuilder)
+local StormMacesBuilder = require(Services.StormMacesBuilder)
 local CrystalStaffBuilder = require(Services.CrystalStaffBuilder)
 local ModelSwap = require(Services.ModelSwap)
 local ProjectileService = require(Services.ProjectileService)
@@ -69,6 +70,7 @@ MageService.start()
 CoopService.start()
 StormrendBuilder.start() -- before any character gets its weapons
 StormstringBuilder.start() -- bow + quiver + arrow; before KitService and ModelSwap.start
+StormMacesBuilder.start() -- the tank's maces; before KitService
 CrystalStaffBuilder.start() -- the mage's staff; before KitService
 KitService.start()
 ModelSwap.start()

@@ -126,7 +126,35 @@ local ModelSwapConfig = {
 				BodyRotationDegrees = Vector3.new(180, 0, 0), -- blade down (if it reads badly: -90 = forward)
 			},
 		},
+		-- Storm Maces (StormMacesBuilder) CROSSED ON THE BACK (Orel's standing order for the tank).
+		-- Offsets from the UpperTorso: X right, Y up, +Z = the back. Each mace leans 35 deg off
+		-- vertical (MaceR's head over the right shoulder, MaceL's over the left), crossing at the
+		-- hafts; MaceL a little further back so they do not clip. BOB PLACEHOLDER: tune on the model.
+		Tank = {
+			{
+				Weapon = "MaceR",
+				Attach = "UpperTorso",
+				Grip = "",
+				Offset = Vector3.new(-0.63, -0.6, 0.9),
+				RotationDegrees = Vector3.new(0, 0, -35),
+			},
+			{
+				Weapon = "MaceL",
+				Attach = "UpperTorso",
+				Grip = "",
+				Offset = Vector3.new(0.63, -0.6, 1.05),
+				RotationDegrees = Vector3.new(0, 0, 35),
+			},
+		},
 	} :: { [string]: { WeaponEntry } },
+
+	-- Weapon parts BAKED into a character model (the interim tank weapons): hidden at runtime
+	-- (Transparency 1, on the swapped visual only, never deleted) when that kit's real weapon models
+	-- attach. HideBakedWeapons = false shows them again.
+	HideBakedWeapons = true,
+	BakedWeaponParts = {
+		Tank = { "TankWeaponL", "TankWeaponR", "TankChain" },
+	} :: { [string]: { string } },
 
 	-- Optional per slot (DANA's rule 1, numbers in creature-notes): the box a creature's MODEL fits in,
 	-- so wings / arms can overhang the hit box. Not set = the creature's BodySize (Flyers: its X/Z).
