@@ -15,6 +15,7 @@ local StageHud = require(script.StageHud)
 local PlayerLight = require(script.PlayerLight)
 local CharacterNightFill = require(script.CharacterNightFill)
 local StormrendFX = require(script.StormrendFX)
+local SoundFX = require(script.SoundFX)
 
 -- Camera needs nothing from the server, so it starts first.
 CameraOptions.start()
@@ -35,6 +36,7 @@ end
 HealthBars.start()
 CombatFeedback.start()
 StormrendFX.start()
+SoundFX.start()
 CombatInput.start()
 StageHud.start()
 Spectate.start()

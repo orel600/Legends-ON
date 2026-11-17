@@ -15,8 +15,9 @@ local CameraConfig = {
 
 	-- Third person: your own model (swapped visual + kit weapons) fades out for YOU when the camera
 	-- comes this close to your head (e.g. backed into a wall), so it never sits inside the model.
-	FadeStartDistance = 2, -- studs: starts fading
-	FadeFullDistance = 0.75, -- studs: fully hidden
+	-- MAX 17.11 (video): at 2 / 0.75 a camera pinned at a wall stayed 70-80% faded (a ghost body).
+	FadeStartDistance = 4, -- studs: starts fading
+	FadeFullDistance = 2, -- studs: fully hidden (1.0, particles and beams off too)
 	SwitchSeconds = 0.2, -- 1st <-> 3rd person: the zoom eases over this long
 
 	ShowHint = true,
