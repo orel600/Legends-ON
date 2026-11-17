@@ -96,11 +96,16 @@ local ModelSwapConfig = {
 		},
 		Mage = {
 			{
-				Weapon = "Staff",
+				Weapon = "Staff", -- the Crystal Staff, built at server start (CrystalStaffBuilder)
 				Hand = "RightHand",
 				Grip = "RightGripAttachment",
-				BodyOffset = Vector3.new(1.5, 2.6, 0), -- QUINN measured (right hand = +X)
+				-- Right hand = +X. Y 2.2 = the hand height QUINN measured for the Stormstring grip (the
+				-- Crystal Staff's pivot is its grip centre too); was 2.6 for ARI's staff.
+				BodyOffset = Vector3.new(1.5, 2.2, 0),
 				BodyRotationDegrees = Vector3.zero,
+				-- One grip weld only, so the staff's own crystal / shard welds stay free for the client
+				-- spin (CrystalStaffSpin). Nothing swings it (StormrendFX only drives Stormrend).
+				Swing = true,
 			},
 		},
 		Assassin = {

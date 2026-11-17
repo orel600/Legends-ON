@@ -15,6 +15,7 @@ local StageHud = require(script.StageHud)
 local PlayerLight = require(script.PlayerLight)
 local CharacterNightFill = require(script.CharacterNightFill)
 local StormrendFX = require(script.StormrendFX)
+local CrystalStaffSpin = require(script.CrystalStaffSpin)
 local SoundFX = require(script.SoundFX)
 
 -- Camera needs nothing from the server, so it starts first.
@@ -36,6 +37,7 @@ end
 HealthBars.start()
 CombatFeedback.start()
 StormrendFX.start()
+CrystalStaffSpin.start()
 SoundFX.start()
 CombatInput.start()
 StageHud.start()
