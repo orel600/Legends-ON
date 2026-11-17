@@ -1,7 +1,7 @@
 --!strict
 -- The Crystal Staff's idle motion, as the design shows it: the floating crystal bobs and slowly
 -- turns, five shards orbit it. Client only, every client, purely visual (it moves the staff's own
--- "CrystalFloat" / "ShardOrbit" Weld C0s locally; nothing is sent). Not an effect: no particles or
+-- "CrystalFloat" / "ShardOrbit" Motor6D C0s locally; nothing is sent). Not an effect: no particles or
 -- lights; VFX Studio effects attach to the staff's VFX_* Attachments later.
 -- Data: Shared.Config.CrystalStaffConfig.Spin. Staffs farther than MaxDistance stay still.
 
@@ -16,7 +16,7 @@ local CrystalStaffSpin = {}
 local Spin = CrystalStaffConfig.Spin
 local rad = math.rad
 
-type Staff = { model: Model, root: BasePart?, float: Weld?, shards: { Weld }, scale: number }
+type Staff = { model: Model, root: BasePart?, float: Motor6D?, shards: { Motor6D }, scale: number }
 local staffs: { [Model]: Staff } = {}
 
 local function register(instance: Instance)
@@ -27,10 +27,11 @@ local function register(instance: Instance)
 	local scale = instance:GetAttribute("Scale")
 	staff.scale = if type(scale) == "number" then scale else 1
 	for _, descendant in instance:GetDescendants() do
-		if descendant:IsA("Weld") then
-			if descendant.Name == "CrystalFloat" then
+		if descendant:IsA("Motor6D") then
+			local joint = descendant:GetAttribute("Joint")
+			if joint == "CrystalFloat" then
 				staff.float = descendant
-			elseif descendant.Name == "ShardOrbit" then
+			elseif joint == "ShardOrbit" then
 				table.insert(staff.shards, descendant)
 			end
 		end

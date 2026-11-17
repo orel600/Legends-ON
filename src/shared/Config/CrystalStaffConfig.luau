@@ -36,7 +36,7 @@ local CrystalStaffConfig = {
 
 	-- The design's idle motion (client only, every client, purely visual). Rates in radians / second.
 	-- OFF (MAX 17.11, Orel: "VFX Studio ONLY for effects and movement"): the crystal / shard motion
-	-- will come from VFX Studio's own motion scripts, driving the CrystalFloat / ShardOrbit Welds
+	-- will come from VFX Studio's own motion scripts, driving the CrystalFloat / ShardOrbit Motor6Ds
 	-- (the hook points). Off = a static staff; this fallback stays for comparison only.
 	Spin = {
 		Enabled = false,

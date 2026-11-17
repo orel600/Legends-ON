@@ -6,7 +6,9 @@
 -- NOT ported: its Tool, scripts, remote, BindableEvents, poses, attacks / stats / keys and every
 -- effect (light, particles); effects come from VFX Studio later, on the "VFX_*" Attachments.
 -- Joints: static parts are WeldConstraints to the Handle. The floating crystal hangs on one Weld
--- ("CrystalFloat") and each shard on its own ("ShardOrbit"), which the client turns (CrystalStaffSpin).
+-- and each shard on its own, as Motor6Ds NAMED "Motor6D" under the moving part (VFX Studio's
+-- Motor6DRotation / Motor6DMovement scripts read script.Parent.Motor6D), attribute Joint =
+-- "CrystalFloat" / "ShardOrbit". VFX Studio drives them later; CrystalStaffSpin is an off fallback.
 
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -90,20 +92,29 @@ function CrystalStaffBuilder.build(scale: number): Model
 		attachment.Parent = parent
 	end
 
-	-- A part on its own Weld from the Handle (the client moves it by the Weld's C0).
-	local function jointed(name: string, part0Cf: CFrame, weldName: string): (Part, Weld)
-		local p = part(name, BLOCK, Vector3.one * 0.1, part0Cf, K.Core, M.SmoothPlastic, { Transparency = 1 })
+	-- A part on its own Motor6D from the Handle (VFX Studio moves it by the Motor6D later).
+	-- Replaces `p`'s WeldConstraint by a Motor6D from the Handle (rest pose C0 = cf, C1 = identity),
+	-- named "Motor6D" and parented to `p` (VFX Studio: script.Parent.Motor6D).
+	local function motor(p: BasePart, cf: CFrame, joint: string): Motor6D
 		local constraint = p:FindFirstChildOfClass("WeldConstraint")
 		if constraint then
-			constraint:Destroy() -- replaced by a Weld the client can drive
+			constraint:Destroy()
 		end
-		local weld = Instance.new("Weld")
-		weld.Name = weldName
-		weld.Part0 = handle
-		weld.Part1 = p
-		weld.C0 = scaled(part0Cf)
-		weld.Parent = p
-		return p, weld
+		local m = Instance.new("Motor6D")
+		m.Name = "Motor6D"
+		m.Part0 = handle
+		m.Part1 = p
+		m.C0 = scaled(cf)
+		m.C1 = CFrame.identity
+		m:SetAttribute("Joint", joint)
+		m.Parent = p
+		return m
+	end
+
+	local function jointed(name: string, part0Cf: CFrame, joint: string): Part
+		local p = part(name, BLOCK, Vector3.one * 0.1, part0Cf, K.Core, M.SmoothPlastic, { Transparency = 1 })
+		motor(p, part0Cf, joint)
+		return p
 	end
 
 	-- shaft + grip
@@ -195,7 +206,7 @@ function CrystalStaffBuilder.build(scale: number): Model
 		)
 	end
 
-	-- the floating crystal: every gem welded to an invisible pivot on the "CrystalFloat" Weld
+	-- the floating crystal: every gem welded to an invisible pivot on the "CrystalFloat" Motor6D
 	local CY = CrystalStaffConfig.CrystalHeight
 	local pivot = jointed("CrystalPivot", CFrame.new(0, CY, 0), "CrystalFloat")
 	local glass: Extra = { Transparency = 0.3, Reflectance = 0.15 }
@@ -236,7 +247,7 @@ function CrystalStaffBuilder.build(scale: number): Model
 	end
 	hook(pivot, "VFX_CrystalCore", Vector3.zero)
 
-	-- orbiting shards: each on its own "ShardOrbit" Weld (Index / Count attributes for the client)
+	-- orbiting shards: each on its own "ShardOrbit" Motor6D (Index / Count attributes)
 	local shards = CrystalStaffConfig.Shards
 	for i = 1, shards.Count do
 		local a = (i / shards.Count) * math.pi * 2
@@ -245,18 +256,9 @@ function CrystalStaffBuilder.build(scale: number): Model
 			* CFrame.new(shards.Radius, 0, 0)
 			* CFrame.Angles(0, rad(45), 0)
 		local shard = part(`Shard{i}`, BLOCK, Vector3.new(0.1, 0.26, 0.1), cf, K.Shard, M.Neon)
-		local constraint = shard:FindFirstChildOfClass("WeldConstraint")
-		if constraint then
-			constraint:Destroy()
-		end
-		local weld = Instance.new("Weld")
-		weld.Name = "ShardOrbit"
-		weld.Part0 = handle
-		weld.Part1 = shard
-		weld.C0 = scaled(cf)
-		weld:SetAttribute("Index", i)
-		weld:SetAttribute("Count", shards.Count)
-		weld.Parent = shard
+		local m = motor(shard, cf, "ShardOrbit")
+		m:SetAttribute("Index", i)
+		m:SetAttribute("Count", shards.Count)
 	end
 
 	hook(handle, "VFX_StaffTip", Vector3.new(0, CY + 0.75, 0))
