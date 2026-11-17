@@ -22,6 +22,7 @@ export type CreatureType = {
 	Damage: number, -- per attack (Grabber: per second while holding)
 	AttackInterval: number, -- = the attack's cooldown
 	MoveSpeedScale: number, -- x player walk speed
+	SoloMoveSpeedScale: number?, -- used instead while the wave has ONE player (solo easing); nil = same
 	AggroRange: number,
 	LeashRange: number,
 	AttackRange: number, -- studs from its centre to the target's centre
@@ -44,6 +45,7 @@ export type CreatureType = {
 	AuraAffectsOwnTypeOnly: boolean?, -- W8: buffers shield each OTHER (a lone buffer has no shield)
 	GuardPercent: number?,
 	GuardArcDegrees: number?,
+	GuardBreakOnChargedSeconds: number?, -- a CHARGED hit on the guard breaks it this long (and lands in full)
 	-- Combat-core flags
 	CanBeGrabbed: boolean, -- false: no grab, lift or pull (bosses, big creatures)
 	CanBeStaggered: boolean, -- false: never "Staggered" (the co-op handle into Frozen)
@@ -102,6 +104,7 @@ local WaveConfig = {
 			Damage = 10, -- doc
 			AttackInterval = 0.9, -- doc
 			MoveSpeedScale = 1.25, -- doc
+			SoloMoveSpeedScale = 1.05, -- MAX 17.11 (QUINN Stage 1), tunable: solo W1 no faster than the archer
 			AggroRange = AGGRO,
 			LeashRange = LEASH,
 			AttackRange = 4, -- tuning-v1
@@ -278,7 +281,8 @@ local WaveConfig = {
 			AttackRange = 6, -- tuning-v1
 			AttackWindup = 0.6, -- tuning-v1
 			GuardPercent = 0.6, -- doc: blocks 60% from the front
-			GuardArcDegrees = 120, -- tuning-v1
+			GuardArcDegrees = 120,
+			GuardBreakOnChargedSeconds = 2, -- MAX 17.11 (QUINN Stage 1; tunable): bait an attack, break the guard -- tuning-v1
 			CanBeGrabbed = true,
 			CanBeStaggered = false, -- tuning-v1
 			CanBeKnockedDown = false, -- tuning-v1 §0 (split from CanBeStaggered)
@@ -327,7 +331,7 @@ local WaveConfig = {
 			SpawnGroups = {
 				{
 					Type = "W1",
-					CountByPlayers = { 6, 9, 12, 15 },
+					CountByPlayers = { 4, 9, 12, 15 }, -- solo 6 -> 4 (MAX 17.11, QUINN Stage 1; tunable)
 					SpawnPointTag = "Ring",
 					DelaySeconds = 0,
 					HealthScalePerExtraPlayer = 0,
@@ -340,7 +344,7 @@ local WaveConfig = {
 			SpawnGroups = {
 				{
 					Type = "W2",
-					CountByPlayers = { 5, 7, 9, 11 },
+					CountByPlayers = { 3, 7, 9, 11 }, -- solo 5 -> 3 (MAX 17.11, QUINN Stage 1; tunable)
 					SpawnPointTag = "Far",
 					DelaySeconds = 0,
 					HealthScalePerExtraPlayer = 0,

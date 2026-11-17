@@ -13,6 +13,12 @@ local CameraConfig = {
 	-- First person: weapon parts on your own character are hidden for you (others still see them).
 	HiddenInFirstPerson = { "KitWeapon", "SwappedVisual" }, -- models inside the character hidden locally
 
+	-- Third person: your own model (swapped visual + kit weapons) fades out for YOU when the camera
+	-- comes this close to your head (e.g. backed into a wall), so it never sits inside the model.
+	FadeStartDistance = 2, -- studs: starts fading
+	FadeFullDistance = 0.75, -- studs: fully hidden
+	SwitchSeconds = 0.2, -- 1st <-> 3rd person: the zoom eases over this long
+
 	ShowHint = true,
 	HintText = "B: first / third person",
 

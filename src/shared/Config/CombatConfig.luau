@@ -490,7 +490,8 @@ local CombatConfig = {
 		ReviveKey = Enum.KeyCode.V, -- hold near a Downed ally
 		LockOnMinFacingDot = 0.5, -- target must be roughly in front of the camera
 
-		FlashSeconds = 0.15,
+		FlashSeconds = 0.1, -- QUINN Stage 1: <= 0.1, and one flash per model (rapid fire re-arms it)
+		FlashFillTransparency = 0.6, -- was 0.3: rapid hits no longer read as solid red
 		FlashColor = Color3.fromRGB(255, 80, 80),
 		DamageNumberSeconds = 0.8,
 		DamageNumberRise = 3, -- studs

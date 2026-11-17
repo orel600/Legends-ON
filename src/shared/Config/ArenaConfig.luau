@@ -164,6 +164,22 @@ local ArenaConfig = {
 		},
 		-- Client: a creature's attack WINDUP is shown as a bright fill on its outline for exactly the windup
 		-- (the tell until animations exist).
+		-- Client: "guard broken" over a creature while its GuardBroken status runs (W9's charged break).
+		GuardBroken = {
+			Text = "GUARD BROKEN",
+			TextColor = Color3.fromRGB(255, 200, 90),
+			Height = 3, -- studs above the model's top
+			Size = UDim2.fromOffset(150, 28),
+			RimColor = Color3.fromRGB(255, 200, 90), -- its outline turns this colour meanwhile
+		},
+		-- Client: a soft light on YOUR character only (night readability; Ambient unchanged).
+		PlayerLight = {
+			Enabled = true,
+			Range = 16,
+			Brightness = 0.8,
+			Color = Color3.fromRGB(255, 225, 190),
+			Shadows = false,
+		},
 		WindupTell = {
 			Color = Color3.fromRGB(255, 230, 120),
 			FillTransparency = 0.35, -- lower = brighter

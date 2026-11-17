@@ -12,9 +12,11 @@ local Spectate = require(script.Spectate)
 local CharacterSelect = require(script.CharacterSelect)
 local CreatureRim = require(script.CreatureRim)
 local StageHud = require(script.StageHud)
+local PlayerLight = require(script.PlayerLight)
 
 -- Camera needs nothing from the server, so it starts first.
 CameraOptions.start()
+PlayerLight.start()
 
 local ok, serverTime = pcall(function(): any
 	return Net.getFunction("Ping"):InvokeServer()

@@ -2,6 +2,7 @@
 -- Placeholder hit feedback: a short red flash on the target and a rising damage number.
 -- Driven only by the server's "Hit" events.
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -26,16 +27,95 @@ local function anchorOf(model: Model): BasePart?
 	return model:FindFirstChildWhichIsA("BasePart")
 end
 
+-- One flash highlight per model: a new hit re-arms it instead of stacking another (no solid red).
+local flashes: { [Model]: { highlight: Highlight, untilTime: number } } = {}
+
 local function flash(model: Model)
+	local entry = flashes[model]
+	local untilTime = os.clock() + ClientConfig.FlashSeconds
+	if entry and entry.highlight.Parent then
+		entry.untilTime = untilTime
+		return
+	end
 	local highlight = Instance.new("Highlight")
+	highlight.Name = "HitFlash"
 	highlight.FillColor = ClientConfig.FlashColor
-	highlight.FillTransparency = 0.3
+	highlight.FillTransparency = ClientConfig.FlashFillTransparency
 	highlight.OutlineTransparency = 1
 	highlight.Adornee = model
 	highlight.Parent = model
-	task.delay(ClientConfig.FlashSeconds, function()
+	local record = { highlight = highlight, untilTime = untilTime }
+	flashes[model] = record
+	task.spawn(function()
+		while os.clock() < record.untilTime and highlight.Parent do
+			task.wait(record.untilTime - os.clock())
+		end
 		highlight:Destroy()
+		if flashes[model] == record then
+			flashes[model] = nil
+		end
 	end)
+end
+
+-- "GUARD BROKEN" over a creature while its GuardBroken status runs (server time), and its rim
+-- turns the break colour (the CreatureRim highlight, when it has one).
+local function guardBrokenTell(model: Model)
+	local untilTime = model:GetAttribute("GuardBrokenUntil")
+	local existing = model:FindFirstChild("GuardBrokenTell")
+	if existing then
+		existing:Destroy()
+	end
+	if type(untilTime) ~= "number" then
+		return
+	end
+	local seconds = untilTime - workspace:GetServerTimeNow()
+	if seconds <= 0 then
+		return
+	end
+	local look = ArenaConfig.Readability.GuardBroken
+	local anchor = anchorOf(model)
+	if not anchor then
+		return
+	end
+	local _, size = model:GetBoundingBox()
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "GuardBrokenTell"
+	gui.Adornee = anchor
+	gui.AlwaysOnTop = true
+	gui.Size = look.Size
+	gui.StudsOffsetWorldSpace = Vector3.new(0, size.Y / 2 + look.Height, 0)
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.GothamBlack
+	label.TextScaled = true
+	label.TextColor3 = look.TextColor
+	label.TextStrokeTransparency = 0.2
+	label.Text = look.Text
+	label.Parent = gui
+	gui.Parent = model
+	local rim = model:FindFirstChild("CreatureRim")
+	local oldColor: Color3? = nil
+	if rim and rim:IsA("Highlight") then
+		oldColor = rim.OutlineColor
+		rim.OutlineColor = look.RimColor
+	end
+	task.delay(seconds, function()
+		if gui.Parent then
+			gui:Destroy()
+		end
+		if oldColor and rim and rim:IsA("Highlight") and rim.Parent then
+			rim.OutlineColor = oldColor
+		end
+	end)
+end
+
+local function watchGuardBreaks(instance: Instance)
+	if instance:IsA("Model") then
+		instance:GetAttributeChangedSignal("GuardBrokenUntil"):Connect(function()
+			guardBrokenTell(instance)
+		end)
+	end
 end
 
 local function damageNumber(model: Model, amount: number)
@@ -244,6 +324,11 @@ local function drawArea(payload: { [string]: any })
 end
 
 function CombatFeedback.start()
+	for _, instance in CollectionService:GetTagged(CombatConfig.Tag) do
+		watchGuardBreaks(instance)
+	end
+	CollectionService:GetInstanceAddedSignal(CombatConfig.Tag):Connect(watchGuardBreaks)
+
 	Net.getEvent("CombatEvent").OnClientEvent:Connect(function(kind: any, payload: any)
 		if type(payload) ~= "table" then
 			return

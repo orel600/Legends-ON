@@ -32,6 +32,8 @@ local TANK_OPTIONS: { [string]: { string } } = TankKitConfig.Options :: any
 
 local CombatDebug = {}
 
+local godPlayers: { [Player]: boolean } = {} -- /dbg god survives a new character
+
 local loopGeneration = 0 -- bumping it stops every running dummy loop
 
 local function finite(text: string?): number?
@@ -158,6 +160,12 @@ local function run(player: Player, text: string)
 		local combatant = HealthService.get(character)
 		if combatant then
 			HealthService.setInvulnerable(character, not combatant.invulnerable)
+			-- Remembered per player: a new character (respawn, a won run, kit change) keeps it.
+			if combatant.invulnerable then
+				godPlayers[player] = true
+			else
+				godPlayers[player] = nil
+			end
 			print(`[Debug] {player.Name}: god mode {combatant.invulnerable}`)
 		end
 	elseif command == "tp" then
@@ -431,6 +439,16 @@ function CombatDebug.start()
 	if not (RunService:IsStudio() and Debug.Enabled) then
 		return
 	end
+	HealthService.onSpawned(function(combatant: HealthService.Combatant)
+		local owner = combatant.player
+		if owner and godPlayers[owner] and not combatant.invulnerable then
+			HealthService.setInvulnerable(combatant.model, true)
+			print(`[Debug] {owner.Name}: god mode kept on the new character`)
+		end
+	end)
+	Players.PlayerRemoving:Connect(function(leaving: Player)
+		godPlayers[leaving] = nil
+	end)
 	if TextChatService.ChatVersion == Enum.ChatVersion.TextChatService then
 		local command = Instance.new("TextChatCommand")
 		command.Name = "CombatDebugCommand"

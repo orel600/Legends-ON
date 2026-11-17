@@ -309,6 +309,7 @@ local function startWave()
 	state = "Wave"
 	waveStartedAt = now()
 	playerCount = playerCountOverride or math.max(1, #runPlayers()) -- fixed for this wave
+	CreatureService.setWavePlayerCount(playerCount)
 	if data.IsMilestone then
 		lastMilestone = wave
 	end
