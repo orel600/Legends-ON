@@ -35,7 +35,7 @@ export type CreatureType = {
 	HoverHeight: number?,
 	DiveCooldown: number?,
 	PostDiveLowSeconds: number?, -- Flyer: stays low (in melee reach) this long after a dive, then rises
-	SplitInto: { Type: string, Count: number }?,
+	SplitInto: { Type: string, CountByPlayers: { number } }?, -- halves by the wave's player count ([n], last for more)
 	ArmorPercent: number?,
 	ArmorBreaksOnCharged: boolean?,
 	HoldSeconds: number?,
@@ -188,7 +188,7 @@ local WaveConfig = {
 			LeashRange = LEASH,
 			AttackRange = 4.5, -- tuning-v1
 			AttackWindup = MELEE_WINDUP,
-			SplitInto = { Type = "W5Half", Count = 2 }, -- doc
+			SplitInto = { Type = "W5Half", CountByPlayers = { 1, 2 } }, -- doc: 2; MAX 17.11: solo 1 (rooted archer lost W5 3/3)
 			CanBeGrabbed = true,
 			CanBeStaggered = true,
 			CanBeKnockedDown = true, -- tuning-v1 §0 (split from CanBeStaggered)

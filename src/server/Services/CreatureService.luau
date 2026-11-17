@@ -1036,8 +1036,10 @@ local function onDied(combatant: Combatant)
 	if split then
 		local position = creature.root.Position
 		local ground = MovementService.groundY(position) or (position.Y - creature.def.BodySize.Y / 2)
-		for i = 1, split.Count do
-			local angle = (i / split.Count) * math.pi * 2
+		local counts = split.CountByPlayers
+		local count = counts[math.clamp(wavePlayerCount, 1, #counts)]
+		for i = 1, count do
+			local angle = (i / count) * math.pi * 2
 			local offset = Ai.SplitSpawnOffset
 			local spot =
 				Vector3.new(position.X + math.cos(angle) * offset, ground, position.Z + math.sin(angle) * offset)

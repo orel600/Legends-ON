@@ -153,7 +153,16 @@ local function checkCreatures()
 			if not types[split.Type] then
 				warnLine(`{where}: SplitInto.Type "{tostring(split.Type)}" is not a creature type`)
 			end
-			positive(`{where}.SplitInto`, split, "Count")
+			local counts = split.CountByPlayers
+			if type(counts) ~= "table" or #counts == 0 then
+				warnLine(`{where}: SplitInto.CountByPlayers must be a non-empty list`)
+			else
+				for i, n in counts do
+					if type(n) ~= "number" or n < 0 or n % 1 ~= 0 then
+						warnLine(`{where}: SplitInto.CountByPlayers[{i}] must be a whole number >= 0 (got {n})`)
+					end
+				end
+			end
 		end
 		local leap = def.Leap
 		if leap then
