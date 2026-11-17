@@ -9,7 +9,6 @@
 -- for GrabImmunitySeconds (no chain-locking). A grab can start with a pull (hook 4A) along a
 -- checked path, and end with a throw (wall-checked arc, one landing hit per target).
 
-local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -17,6 +16,7 @@ local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local ActionState = require(script.Parent.ActionState)
 local CombatLog = require(script.Parent.CombatLog)
 local HealthService = require(script.Parent.HealthService)
+local QueryParams = require(script.Parent.QueryParams)
 local MovementService = require(script.Parent.MovementService)
 
 type GrabDef = CombatConfig.GrabDef
@@ -58,10 +58,7 @@ local function getRoot(model: Model): BasePart?
 end
 
 local function worldParams(): RaycastParams
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = CollectionService:GetTagged(CombatConfig.Tag)
-	return params
+	return QueryParams.world() -- cached, read-only (used every frame while holding)
 end
 
 local groundY = MovementService.groundY
@@ -378,9 +375,7 @@ function GrabService.throw(holder: Model, def: ThrowDef, aim: Vector3, actionId:
 				return -- interrupted mid-air (died, stunned...): no landing hit
 			end
 			local attacker = HealthService.get(holder)
-			local params = OverlapParams.new()
-			params.FilterType = Enum.RaycastFilterType.Include
-			params.FilterDescendantsInstances = CollectionService:GetTagged(CombatConfig.Tag)
+			local params = QueryParams.combatantsOnly()
 			local seen: { [Model]: boolean } = {}
 			for _, part in workspace:GetPartBoundsInRadius(landing, def.ImpactRadius, params) do
 				local victim = HealthService.findFromPart(part)

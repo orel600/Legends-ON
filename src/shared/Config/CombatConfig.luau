@@ -407,12 +407,17 @@ local CombatConfig = {
 	-- Test helpers. Everything here works ONLY in Studio; live servers ignore it even if Enabled = true.
 	Debug = {
 		Enabled = true,
+		Perf = {
+			ReportSeconds = 5, -- /dbg perf on: one timing report this often (server output)
+		},
 		ShowHitShapes = true, -- briefly show each hit query as a red see-through shape
 		HitShapeSeconds = 0.25,
 		LogHits = true, -- one server output line per hit or rejection
 		LogStates = true, -- one server output line per ActionState change
 		-- Chat commands (type in Studio chat):
 		--   /dbg dummy                     spawn a training dummy in front of you
+		--   /dbg perf on|off               server timing report every Perf.ReportSeconds (AI, hits, shots)
+		--   /dbg players <n>|off           waves scale as if n players (stress test solo); off = real count
 		--   /dbg hp <n> | dummyhp <n>      set your health | every NPC's health (0 = Downed for players)
 		--   /dbg god                       toggle your god mode (no damage)
 		--   /dbg tp <x> <y> <z>            teleport yourself

@@ -85,11 +85,17 @@ end
 -- Height of the walkable surface (floor, platform, step) under `position`'s X/Z in room n, measured
 -- from the barrier top all the way down, so it never depends on how high a target stands.
 -- Trees, pillars, walls and creatures are ignored. Falls back to the room floor.
+local surfaceParams = RaycastParams.new()
+surfaceParams.FilterType = Enum.RaycastFilterType.Include
+local surfaceCount = -1 -- walkable parts in surfaceParams (rebuilt only when the arena changed)
+
 function ArenaService.surfaceY(room: number, position: Vector3): number
 	local center = ArenaService.roomCenter(room)
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Include
-	params.FilterDescendantsInstances = walkable
+	if surfaceCount ~= #walkable then
+		surfaceParams.FilterDescendantsInstances = walkable
+		surfaceCount = #walkable
+	end
+	local params = surfaceParams
 	local top = Vector3.new(position.X, center.Y + ArenaConfig.BarrierHeight, position.Z)
 	local hit = workspace:Raycast(top, Vector3.new(0, -ArenaConfig.BarrierHeight - 1, 0), params)
 	return if hit then hit.Position.Y else center.Y

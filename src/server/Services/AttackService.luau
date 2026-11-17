@@ -766,6 +766,7 @@ function AttackService.start()
 	HealthService.onRemoved(function(combatant: Combatant)
 		charges[combatant.model] = nil
 		combos[combatant.model] = nil
+		slowed[combatant.model] = nil
 	end)
 
 	Remotes.onEvent("AttackRequest", validateAttack, function(player: Player, actionId: any, aim: any, target: any)

@@ -4,7 +4,6 @@
 -- the move, moves it along a wall-checked path, then hands physics back.
 -- The sanity check only LOGS suspicious speed (never kicks); server moves, teleports and grabs are exempt.
 
-local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -13,6 +12,8 @@ local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local ActionState = require(script.Parent.ActionState)
 local CombatLog = require(script.Parent.CombatLog)
 local HealthService = require(script.Parent.HealthService)
+local Perf = require(script.Parent.Perf)
+local QueryParams = require(script.Parent.QueryParams)
 
 local Settings = CombatConfig.Movement
 
@@ -40,10 +41,7 @@ function MovementService.exempt(model: Model, seconds: number)
 end
 
 local function worldParams(): RaycastParams
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = CollectionService:GetTagged(CombatConfig.Tag)
-	return params
+	return QueryParams.world() -- cached, read-only
 end
 
 -- Height of the ground under `position`, or nil over a void.
@@ -101,7 +99,7 @@ function MovementService.moveTo(
 	-- Other combatants on the path: stop CombatantPadding short of the first one (never land inside it).
 	if wanted > 0.01 then
 		local others = {}
-		for _, tagged in CollectionService:GetTagged(CombatConfig.Tag) do
+		for _, tagged in QueryParams.combatants() do
 			if tagged ~= model and tagged ~= passThrough then
 				table.insert(others, tagged)
 			end
@@ -328,9 +326,11 @@ function MovementService.start()
 	task.spawn(function()
 		while true do
 			task.wait(Settings.SampleSeconds)
+			local started = Perf.start()
 			for _, player in Players:GetPlayers() do
 				checkPlayer(player)
 			end
+			Perf.stop("MoveSanity", started)
 		end
 	end)
 end

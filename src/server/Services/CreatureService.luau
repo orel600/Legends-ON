@@ -10,7 +10,6 @@
 --   hit breaks it; Buffer shields creatures near it; Elite blocks from the front unless lifted;
 --   Grabber holds a player and hurts them per second.
 
-local CollectionService = game:GetService("CollectionService")
 local PathfindingService = game:GetService("PathfindingService")
 local PhysicsService = game:GetService("PhysicsService")
 local Players = game:GetService("Players")
@@ -35,6 +34,8 @@ local MovementService = require(script.Parent.MovementService)
 local SmokeService = require(script.Parent.SmokeService)
 local StatusService = require(script.Parent.StatusService)
 local KitService = require(script.Parent.KitService)
+local Perf = require(script.Parent.Perf)
+local QueryParams = require(script.Parent.QueryParams)
 
 type CreatureType = WaveConfig.CreatureType
 type Combatant = HealthService.Combatant
@@ -332,10 +333,7 @@ local function selectTarget(creature: Creature): Model?
 end
 
 local function worldParams(): RaycastParams
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = CollectionService:GetTagged(CombatConfig.Tag)
-	return params
+	return QueryParams.world() -- cached, read-only
 end
 
 local function stopMoving(creature: Creature)
@@ -671,7 +669,15 @@ end
 
 -- Flyers: one movement loop for all. They glide to their fly goal; while diving (attack windup)
 -- they swoop down to the target at double speed, then climb back.
+local flyStepImpl: (number) -> ()
+
 local function flyStep(dt: number)
+	local started = Perf.start()
+	flyStepImpl(dt)
+	Perf.stop("FlyStep", started)
+end
+
+function flyStepImpl(dt: number)
 	for _, creature in creatures do
 		if not creature.alive or creature.humanoid or frozen then
 			continue
@@ -750,7 +756,8 @@ end
 -- W8 shield links: one Beam per (buffer -> shielded creature), kept in step with the shield rule
 -- (the same test as isBuffed) once per AI tick. Visual only; replicates to every client.
 type Link = { beam: Beam, from: Attachment, to: Attachment }
-local links: { [Model]: { [Model]: Link } } = {} -- links[buffer][target]
+local links: { [Model]: { [Model]: Link } } = {}
+local dropLinks: (Model) -> () -- links[buffer][target]
 
 local function linkAttachment(model: Model, name: string): Attachment?
 	local root = model.PrimaryPart
@@ -833,6 +840,27 @@ local function updateShieldLinks()
 					links[bufferModel] = links[bufferModel] or {}
 					links[bufferModel][targetModel] = { beam = makeBeam(from, to, bufferModel), from = from, to = to }
 				end
+			end
+		end
+	end
+end
+
+-- A removed creature takes its beams with it (as a buffer and as a shielded target).
+function dropLinks(model: Model)
+	local asBuffer = links[model]
+	if asBuffer then
+		for _, link in asBuffer do
+			link.beam:Destroy()
+		end
+		links[model] = nil
+	end
+	for bufferModel, targets in links do
+		local link = targets[model]
+		if link then
+			link.beam:Destroy()
+			targets[model] = nil
+			if next(targets) == nil then
+				links[bufferModel] = nil
 			end
 		end
 	end
@@ -959,12 +987,23 @@ function CreatureService.start()
 			creature.alive = false
 			creatures[combatant.model] = nil
 		end
+		dropLinks(combatant.model) -- at once, even while the AI is frozen
+	end)
+	Perf.gauge("creatures", function(): number
+		local count = 0
+		for _, creature in creatures do
+			if creature.alive then
+				count += 1
+			end
+		end
+		return count
 	end)
 
 	task.spawn(function()
 		while true do
 			task.wait(Ai.TickSeconds)
 			if not frozen then
+				local started = Perf.start()
 				for _, creature in creatures do
 					if creature.alive then
 						local ok, err = pcall(function()
@@ -975,12 +1014,15 @@ function CreatureService.start()
 						end
 					end
 				end
+				Perf.stop("AiTick", started)
+				started = Perf.start()
 				local linked, linkError = pcall(function()
 					updateShieldLinks()
 				end)
 				if not linked then
 					warn(`CreatureService: shield links failed: {linkError}`)
 				end
+				Perf.stop("ShieldLinks", started)
 			end
 		end
 	end)
