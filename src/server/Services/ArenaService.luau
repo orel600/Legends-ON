@@ -474,47 +474,66 @@ local function placeTree(
 end
 
 -- Dead trees where they READ (DANA round 2): a pair flanking each lit archway (braziers behind them),
--- and a few TALL trees on the periphery ring that break the skyline. Never in unlit mid-floor; every
--- spot passes clearSpot (fight area, spawns incl. Far, stairs, blocks, pillars). Never collide.
+-- and a few TALL trees on the periphery that break the skyline. Never in unlit mid-floor; every spot
+-- passes clearSpot (fight area, spawns incl. Far, stairs, blocks, pillars) and keeps MinSpacing from
+-- the other added trees; a failed spot tries its fallbacks before it is skipped. Never collide.
 function addTrees(room: number, center: Vector3, model: Instance)
 	local settings = RoomLookConfig.Trees
 	local template = treeTemplate()
 	local arch = settings.Archway
 	local half = ArenaConfig.RoomSize / 2
+	local placedAt: { Vector3 } = {}
+	local function free(offset: Vector3, radius: number): boolean
+		for _, other in placedAt do
+			if (other - offset).Magnitude < settings.MinSpacing then
+				return false
+			end
+		end
+		return clearSpot(room, offset, radius, false)
+	end
 	-- the archways with braziers: north (exit) unless the last room, south (entry) unless the first
 	local walls: { number } = {}
 	if room < ROOM_COUNT then
-		table.insert(walls, -half.Z + arch.Inset)
+		table.insert(walls, -1)
 	end
 	if room > 1 then
-		table.insert(walls, half.Z - arch.Inset)
+		table.insert(walls, 1)
 	end
-	for w, z in walls do
+	for w, wallSide in walls do
 		for s, side in { -1, 1 } do
-			local offset = Vector3.new(side * arch.SideOffset, 0, z)
-			if clearSpot(room, offset, settings.ClearRadius * 0.5, false) then
-				local rng = Random.new(room * 211 + w * 7 + s)
-				local scale = arch.ScaleMin + rng:NextNumber() * (arch.ScaleMax - arch.ScaleMin)
-				placeTree(template, center, offset, rng:NextNumber() * 6.28, scale, model)
+			for _, shift in settings.ArchwayShifts do
+				local x = side * (arch.SideOffset + shift.X)
+				local z = wallSide * (half.Z - arch.Inset - shift.Y)
+				local offset = Vector3.new(x, 0, z)
+				if free(offset, settings.ClearRadius * 0.5) then
+					table.insert(placedAt, offset)
+					local rng = Random.new(room * 211 + w * 7 + s)
+					local scale = arch.ScaleMin + rng:NextNumber() * (arch.ScaleMax - arch.ScaleMin)
+					placeTree(template, center, offset, rng:NextNumber() * 6.28, scale, model)
+					break
+				end
 			end
 		end
 	end
-	-- tall skyline trees on the periphery ring
+	-- tall skyline trees on the periphery: a few radii, many angles, the first clear ones
 	local want = RoomLookConfig.Rooms[room].ExtraTrees
 	local placed = 0
-	for i = 0, settings.SlotCount - 1 do
-		if placed >= want then
-			break
-		end
-		local angle = (i + 0.5 * (room % 2)) / settings.SlotCount * 2 * math.pi
-		local offset = Vector3.new(math.cos(angle), 0, math.sin(angle)) * settings.SlotRadius
-		-- not in front of an archway (those get the pair) and clear of everything else
-		local nearArch = math.abs(offset.X) < arch.SideOffset + 6 and math.abs(offset.Z) > half.Z - 20
-		if not nearArch and clearSpot(room, offset, settings.ClearRadius, false) then
-			placed += 1
-			local rng = Random.new(room * 101 + i)
-			local scale = settings.ScaleMin + rng:NextNumber() * (settings.ScaleMax - settings.ScaleMin)
-			placeTree(template, center, offset, angle * 3.7, scale, model)
+	for r, radius in settings.SkylineRadii do
+		for i = 0, settings.SkylineAngles - 1 do
+			if placed >= want then
+				return
+			end
+			local angle = (i + 0.5 * (room % 2)) / settings.SkylineAngles * 2 * math.pi
+			local offset = Vector3.new(math.cos(angle), 0, math.sin(angle)) * radius
+			-- not in front of an archway (those get the pair)
+			local nearArch = math.abs(offset.X) < arch.SideOffset + 6 and math.abs(offset.Z) > half.Z - 20
+			if not nearArch and free(offset, settings.ClearRadius) then
+				placed += 1
+				table.insert(placedAt, offset)
+				local rng = Random.new(room * 101 + r * 37 + i)
+				local scale = settings.ScaleMin + rng:NextNumber() * (settings.ScaleMax - settings.ScaleMin)
+				placeTree(template, center, offset, angle * 3.7, scale, model)
+			end
 		end
 	end
 end

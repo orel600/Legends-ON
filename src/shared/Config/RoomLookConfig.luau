@@ -69,6 +69,21 @@ local RoomLookConfig = {
 		-- A pair flanking every lit archway (the braziers' light behind them), DANA round 2: repeat the
 		-- room-1 archway composition. SideOffset from the door's centre line, Inset from the wall.
 		Archway = { SideOffset = 18, Inset = 7, ScaleMin = 0.9, ScaleMax = 1.15 },
+		-- Fallbacks when a spot fails clearance (MAX 17.11: rooms 2-3 came up short), tried in order:
+		-- an archway tree shifts sideways (+ = away from the door) and in from the wall, staying in the
+		-- braziers' light; skyline trees try more angles on a few radii.
+		ArchwayShifts = {
+			Vector2.new(0, 0),
+			Vector2.new(4, 0),
+			Vector2.new(8, 0),
+			Vector2.new(0, 3),
+			Vector2.new(4, 3),
+			Vector2.new(-3, 0),
+			Vector2.new(8, 3),
+		},
+		SkylineRadii = { 60, 56, 64 },
+		SkylineAngles = 32,
+		MinSpacing = 14, -- studs between any two added trees
 	},
 
 	Rooms = {
