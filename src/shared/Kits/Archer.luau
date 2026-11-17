@@ -132,6 +132,9 @@ function Archer.build(Choices: Choices): KitDef
 		Windup = Escape.Seconds,
 		Active = 0,
 		Recovery = Escape.Recovery,
+		-- MAX 17.11 (decision a): her escape answers a dive mid-shot; it cancels her own shot windup /
+		-- recovery (a cancelled shot is not fired), never a stun / freeze / grab / Downed.
+		CancelsOwnStates = { "Windup", "Recovery" },
 		Cooldown = if anyDirection then Escape.AnyDirectionCooldown else Escape.BackCooldown,
 		Damage = 0,
 		Range = 0,
