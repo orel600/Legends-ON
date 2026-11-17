@@ -577,13 +577,16 @@ local function perform(
 		local Blink = MageKitConfig.Blink
 		MageService.slowArea(model, model:GetPivot().Position, Blink.TrailRadius, Blink.TrailSlowSeconds)
 	end
-	if action.Wall or action.ColdArea then
+	if action.Wall or action.ColdArea or action.Collapse then
 		task.delay(activeAt, function()
 			if not ActionState.isCurrent(model, token) then
 				CombatLog.line(model, nil, actionId, 0, "rejected:interrupted")
 				return
 			end
-			local reason = if action.Wall then MageService.placeWall(model, aim) else MageService.cold(model, aim)
+			local reason = if action.Wall
+				then MageService.placeWall(model, aim)
+				elseif action.Collapse then MageService.collapse(model, actionId)
+				else MageService.cold(model, aim)
 			if reason then
 				CombatLog.line(model, nil, actionId, 0, `rejected:{reason}`)
 			end
@@ -700,6 +703,16 @@ function AttackService.startCharge(model: Model, actionId: string, aim: Vector3)
 	end
 	local token = ActionState.begin(model, "Charging", ActionState.FOREVER, "charge")
 	charges[model] = { actionId = actionId, startedAt = ActionState.now(), token = token, aim = aim }
+	-- Walk speed while charging (Collapse: 30%); restored on release / cancel.
+	local moveMultiplier = action.Charge.MoveMultiplier
+	local charger = HealthService.get(model)
+	if moveMultiplier and charger and charger.player then
+		local humanoid = model:FindFirstChildOfClass("Humanoid")
+		if humanoid and humanoid.Health > 0 then
+			humanoid.WalkSpeed = KitService.walkSpeed(model) * moveMultiplier
+			slowed[model] = token
+		end
+	end
 	-- Fallback only: the client releases just after MaxSeconds with its current aim; this fires if
 	-- that Release never arrives, with the latest aim update.
 	task.delay(action.Charge.MaxSeconds + CombatConfig.ChargeReleaseGraceSeconds, function()
@@ -726,11 +739,23 @@ function AttackService.releaseCharge(model: Model, aim: Vector3, cause: string?)
 		return "not charging"
 	end
 	charges[model] = nil
+	if slowed[model] == record.token then
+		restoreSpeed(model) -- the charge's own slow (MoveMultiplier)
+	end
 	local action = Actions.get(record.actionId) :: ActionDef
 	local charge = action.Charge :: CombatConfig.ChargeDef
 	local held = ActionState.now() - record.startedAt
 	if held < charge.MinSeconds then
 		ActionState.finish(model, record.token, "charge too short")
+		if charge.TapAction then
+			-- A tap on a held special (the mage): the tap action runs as if pressed (cold); the charge
+			-- itself was free (no damage, no cooldown).
+			local reason = AttackService.tryStartAction(model, charge.TapAction, aim, nil)
+			if reason then
+				CombatLog.line(model, nil, charge.TapAction, 0, `rejected:{reason}`)
+			end
+			return nil
+		end
 		return `released before min charge ({string.format("%.2f", held)}s)`
 	end
 	local span = charge.MaxSeconds - charge.MinSeconds

@@ -48,6 +48,10 @@ export type ChargeDef = {
 	MinSeconds: number,
 	MaxSeconds: number,
 	DamageCurve: { CurvePoint }, -- sorted by Fraction, first 0, last 1
+	MoveMultiplier: number?, -- walk speed x this while charging (players); nil = unchanged
+	-- Released before MinSeconds: the server runs THIS action instead (the mage's tap-for-cold on the
+	-- held special); nil = a short release just cancels.
+	TapAction: string?,
 }
 
 export type MovementDef = {
@@ -159,6 +163,7 @@ export type ActionDef = {
 	UsesAmmo: boolean?, -- costs one arrow when the kit has limited ammo
 	Wall: boolean?, -- mage: at Active start place the mage's wall (MageService; data in MageKitConfig)
 	ColdArea: boolean?, -- mage: at Active start the cold burst (slows; Staggered -> Frozen)
+	Collapse: boolean?, -- mage: at Active start the Collapse ring (MageService.collapse)
 	TrailSlow: boolean?, -- mage blink B: a slowing burst where the user left
 	OriginOffset: Vector3?, -- where the hit shape / range start, in the user's aim-facing frame (right, up, -forward)
 	TellSeconds: number?, -- client tell length when it differs from Windup (e.g. a leap: tell, then flight)
@@ -179,7 +184,8 @@ export type KitDef = {
 	Guard: GuardDef,
 	Actions: { [string]: ActionDef },
 	Loadout: { string },
-	Bindings: { Basic: string, Charge: string, Special: string, Throw: string?, Escape: string? },
+	-- SpecialHold: holding the special starts this charge action (a tap is still Special); nil = tap only.
+	Bindings: { Basic: string, Charge: string, Special: string, Throw: string?, Escape: string?, SpecialHold: string? },
 	Ammo: number?, -- arrows per wave when ammo is limited (nil = unlimited)
 	CanGuard: boolean?, -- false = this class has no guard (the archer); nil/true = it guards
 	GrabDamageMultiplier: number?, -- damage taken while held by a grabber (the assassin's x2); nil = x1

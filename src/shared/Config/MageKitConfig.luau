@@ -80,6 +80,34 @@ local MageKitConfig = {
 		Recovery = 0.3, -- BOB PLACEHOLDER
 	},
 
+	-- Signature move "Collapse" (docs/concept/mage-signature-v1.md §6, DANA; MAX 17.11 option A:
+	-- HOLD the special: a tap is the cold as before, a ChargeSeconds hold is Collapse). A ring centred
+	-- on the MAGE: the nearest target within CentreRange is the DIRECT hit (may shatter a Frozen one),
+	-- every other target in Radius takes area damage (consumes nothing); then the push, then Staggered.
+	-- Never breaks W6 armour (not a charged direct hit). A cancel (early release, blink, Downed) is
+	-- free: no damage, no cooldown.
+	Collapse = {
+		ChargeSeconds = 2, -- doc: server-timed; a release under it is the cold (a tap), not a weak cast
+		ChargeMoveMultiplier = 0.3, -- doc: of her walk speed, while charging only
+		Damage = 70, -- doc
+		Radius = 14, -- doc: centred on the mage
+		CentreRange = 6, -- doc: the nearest target inside this is the direct hit
+		PushStuds = 2, -- doc: outward; skipped for CannotBeKnockedDown
+		PushSeconds = 0.15, -- BOB PLACEHOLDER
+		StaggerSeconds = 1, -- doc: after damage, to the survivors (CanBeStaggered respected)
+		MaxTargetHeight = 4, -- doc: a target centre higher than this above her feet is not hit
+		Cooldown = 25, -- doc: starts on the release
+		Windup = 0, -- BOB: the 2 s charge is the tell
+		Active = 0.1, -- doc
+		Recovery = 0.5, -- doc
+		-- Hook points for the VFX Studio effects (MAX), on her HumanoidRootPart (offsets in studs):
+		Hooks = {
+			{ Name = "Collapse_Sphere", Offset = Vector3.new(0, 0, 0) },
+			{ Name = "Collapse_Glyphs", Offset = Vector3.new(0, 0, 0) },
+			{ Name = "Collapse_Ring", Offset = Vector3.new(0, -3, 0) }, -- at her feet (BOB PLACEHOLDER)
+		},
+	},
+
 	Frozen = {
 		Seconds = 2, -- doc
 		ShatterBonusDamage = 50, -- doc: the co-op bonus (only when another player shatters)

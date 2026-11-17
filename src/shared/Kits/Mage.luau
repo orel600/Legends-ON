@@ -92,6 +92,29 @@ function Mage.build(Choices: Choices): KitDef
 		ColdArea = true,
 	}
 
+	-- Signature: Collapse (hold the special; a tap is the cold above).
+	local Collapse = MageKitConfig.Collapse
+	actions.MageCollapse = {
+		DisplayName = "Collapse",
+		Windup = Collapse.Windup,
+		Active = Collapse.Active,
+		Recovery = Collapse.Recovery,
+		Cooldown = Collapse.Cooldown,
+		Damage = Collapse.Damage,
+		Range = Collapse.Radius,
+		MaxTargets = 0,
+		Guardable = false,
+		LockOn = false,
+		Charge = {
+			MinSeconds = Collapse.ChargeSeconds,
+			MaxSeconds = Collapse.ChargeSeconds,
+			DamageCurve = { { Fraction = 0, Multiplier = 1 }, { Fraction = 1, Multiplier = 1 } },
+			MoveMultiplier = Collapse.ChargeMoveMultiplier,
+			TapAction = "MageCold",
+		},
+		Collapse = true,
+	}
+
 	-- Q3: blink (server-applied, where you move); B leaves a slowing burst where you left.
 	local Blink = MageKitConfig.Blink
 	local trail = Choices.Blink == "ColdTrail"
@@ -108,6 +131,7 @@ function Mage.build(Choices: Choices): KitDef
 		LockOn = false,
 		Movement = { Kind = "Dash", Distance = Blink.Distance, Duration = Blink.Seconds, Height = 0, Direction = "Aim" },
 		TrailSlow = trail,
+		CancelsOwnStates = { "Charging" }, -- a blink cancels a held charge (Collapse, wall): free
 	}
 
 	local loadout = {}
@@ -127,6 +151,7 @@ function Mage.build(Choices: Choices): KitDef
 			Basic = "MageCombo1",
 			Charge = "MageWall",
 			Special = "MageCold",
+			SpecialHold = "MageCollapse", -- option A (MAX 17.11)
 			Throw = nil,
 			Escape = "MageBlink",
 		},

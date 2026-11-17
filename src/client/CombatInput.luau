@@ -95,6 +95,7 @@ function CombatInput.start()
 	end
 
 	local chargeToken = 0
+	local chargeAction: string? = nil -- the action of the charge being held (nil = none)
 
 	local function chargeRelease()
 		local direction = aim()
@@ -109,6 +110,7 @@ function CombatInput.start()
 	-- server's auto-release used the aim from the start), the server's own release being the fallback.
 	local function beginCharge(actionId: string, direction: Vector3)
 		charging = true
+		chargeAction = actionId
 		chargeToken += 1
 		local token = chargeToken
 		chargeRequest:FireServer("Start", actionId, direction)
@@ -144,6 +146,15 @@ function CombatInput.start()
 		end
 	end
 
+	-- Ready again by the server's replicated cooldown attribute (server time)?
+	local function cooldownReady(actionId: string): boolean
+		local character = localPlayer.Character
+		local readyAt = if character
+			then character:GetAttribute(CombatConfig.CooldownAttributePrefix .. actionId)
+			else nil
+		return type(readyAt) ~= "number" or workspace:GetServerTimeNow() >= readyAt
+	end
+
 	local function special()
 		local direction = aim()
 		local kit = currentKit()
@@ -151,12 +162,26 @@ function CombatInput.start()
 			return
 		end
 		local bindings = kit.Bindings
+		-- A held special (the mage's Collapse): start the charge; the server times it, and a release
+		-- under its ChargeSeconds runs the normal special (the cold) server-side. On cooldown: a tap.
+		local hold = bindings.SpecialHold
+		if hold and ownState() ~= "Grabbing" and cooldownReady(hold) then
+			beginCharge(hold, direction)
+			return
+		end
 		if bindings.Throw and ownState() == "Grabbing" then
 			attackRequest:FireServer(bindings.Throw, direction)
 		else
 			local action = Actions.get(bindings.Special)
 			local target = if action and action.LockOn then pickTarget(action.Range, true, isAlive) else nil
 			attackRequest:FireServer(bindings.Special, direction, target)
+		end
+	end
+
+	local function specialRelease()
+		local kit = currentKit()
+		if kit and charging and chargeAction ~= nil and chargeAction == kit.Bindings.SpecialHold then
+			chargeRelease()
 		end
 	end
 
@@ -197,7 +222,7 @@ function CombatInput.start()
 	local intents: { [ControlsConfig.Intent]: TouchControls.Handler } = {
 		Basic = { press = basic },
 		Charge = { press = chargeStart, release = chargeRelease },
-		Special = { press = special },
+		Special = { press = special, release = specialRelease },
 		Guard = { press = guardStart, release = guardStop },
 		Escape = { press = escape },
 		Revive = { press = reviveStart, release = reviveStop },
@@ -282,6 +307,8 @@ function CombatInput.start()
 			reviveStop()
 		elseif currentKit() and input.KeyCode == ClientConfig.KitKeys.Charge then
 			chargeRelease()
+		elseif currentKit() and input.KeyCode == ClientConfig.KitKeys.Special then
+			specialRelease()
 		else
 			local binding = bindings[input.KeyCode]
 			if binding and binding.Mode == "Charge" then
