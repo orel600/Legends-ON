@@ -112,17 +112,19 @@ local ModelSwapConfig = {
 			{
 				-- Hooks curve OUTWARD (MAX): the BladeL MODEL goes in the right hand and BladeR in the
 				-- left (QUINN measured them curving inward the other way round on c9186d8).
+				-- Twin Hooked Blades (TwinHooksBuilder): BladeL = the design's mirrored blade, hook toward
+				-- +X, so in the right hand (turned 180 on X) it still curves outward; BladeR the reverse.
 				Weapon = "BladeL",
 				Hand = "RightHand",
 				Grip = "RightGripAttachment",
-				BodyOffset = Vector3.new(1.5, 2.6, 0), -- QUINN measured (right hand = +X)
+				BodyOffset = Vector3.new(1.3, 1.8, 0), -- QUINN (right hand = +X): the Twin Hooks grip at the hand
 				BodyRotationDegrees = Vector3.new(180, 0, 0), -- blade down (if it reads badly: -90 = forward)
 			},
 			{
 				Weapon = "BladeR",
 				Hand = "LeftHand",
 				Grip = "LeftGripAttachment",
-				BodyOffset = Vector3.new(-1.5, 2.6, 0), -- QUINN measured (left hand = -X)
+				BodyOffset = Vector3.new(-1.3, 1.8, 0), -- QUINN (left hand = -X): the Twin Hooks grip at the hand
 				BodyRotationDegrees = Vector3.new(180, 0, 0), -- blade down (if it reads badly: -90 = forward)
 			},
 		},
