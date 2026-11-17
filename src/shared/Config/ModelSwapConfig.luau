@@ -65,6 +65,14 @@ local ModelSwapConfig = {
 	-- size); it is only turned and set on the avatar's feet. true = fit to CharacterHeight like statics.
 	RiggedScaleToFit = false,
 	RiggedAttribute = "RiggedVisual", -- set true on a hosted rigged visual (the client looks for it)
+	-- Hand weapons on a RIGGED visual follow the hand BONE (docs/tech/rigged-visuals.md step c; the
+	-- import's RightGrip / LeftGrip sit on the root and do not follow the animation). OFF by default.
+	--   "Off"        : as before (the grip attachment on the root / body offset)
+	--   "Constraint" : Plan A, a RigidConstraint from a grip proxy part to the hand Bone (server)
+	--   "Follow"     : Plan B, the proxy's weld re-posed to the Bone's animated pose every frame (client)
+	-- Either way the weapon welds to the proxy, so its own swing weld (Stormrend) still works.
+	RiggedGrip = "Off" :: "Off" | "Constraint" | "Follow",
+	RiggedGripFollowTag = "RigGripFollow", -- CollectionService tag on the Follow welds (client)
 
 	VisualName = "SwappedVisual", -- name of the clone inside a creature / character
 
