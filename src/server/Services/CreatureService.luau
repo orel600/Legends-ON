@@ -983,6 +983,7 @@ local function modifyDamage(target: Combatant, amount: number, info: HealthServi
 		and not StatusService.has(target.model, "GuardBroken")
 		and not StatusService.has(target.model, "WeakPoint") -- a weak point cannot guard
 		and not info.breaksGuard -- the breaking hit itself lands in full, then the break starts
+		and not info.ignoresGuard -- Collapse: lands in full, breaks nothing (DANA balance, MAX 17.11)
 	then
 		local arc = def.GuardArcDegrees or 180
 		if not HitQuery.isBehind(target.model, info.attacker:GetPivot().Position, 360 - arc) then
