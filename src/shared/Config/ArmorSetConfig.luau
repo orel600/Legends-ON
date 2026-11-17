@@ -42,9 +42,9 @@ export type ArmorSet = {
 local CAP_SCALE = Vector3.new(0.30, 0.40, 0.85)
 
 local ArmorSetConfig = {
-	-- Per kit: the set worn, or nil (off). Off until QUINN's test run passes; then "Claude".
+	-- Per kit: the set worn, or nil (off).
 	Worn = {
-		Tank = nil :: string?,
+		Tank = "Claude" :: string?, -- ON (Orel 18.11, after QUINN's D5 check)
 	} :: { [string]: string? },
 
 	Folder = "ArmorSets", -- under ServerStorage.Models
