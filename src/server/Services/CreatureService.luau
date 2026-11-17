@@ -70,6 +70,7 @@ export type Creature = {
 	flyGoal: Vector3?,
 	wasDiving: boolean, -- flyers: was in the dive windup last frame
 	lowUntil: number, -- flyers: stays low (no movement) until this os.clock() after a dive
+	diveSpot: Vector3?, -- flyers: the dive's goal, LOCKED at windup start (QUINN: a homing dive can't be dodged)
 	armorBroken: boolean,
 	dotCarry: number,
 	alive: boolean,
@@ -227,6 +228,7 @@ function CreatureService.spawn(
 		dotCarry = 0,
 		wasDiving = false,
 		lowUntil = 0,
+		diveSpot = nil,
 		alive = true,
 	}
 	creatures[model] = creature
@@ -709,14 +711,21 @@ function flyStepImpl(dt: number)
 		if creature.wasDiving and not diving then
 			creature.lowUntil = os.clock() + (creature.def.PostDiveLowSeconds or 0)
 		end
+		local diveStarted = diving and not creature.wasDiving
 		creature.wasDiving = diving
+		if not diving then
+			creature.diveSpot = nil
+		end
 		if not diving and os.clock() < creature.lowUntil then
 			continue
 		end
 		local target = creature.target
-		if diving and target then
+		if diveStarted and target then
 			local targetRoot = getRoot(target)
 			if targetRoot then
+				-- The dive spot is LOCKED once, where the target stood at the windup start: the flyer
+				-- flies there and the hit sphere (radius AttackRange) lands there at the windup end, so a
+				-- sidestep out of that sphere during the tell dodges it (QUINN: it used to home, 14/14 hit).
 				-- Each flyer dives to its own spot on a small ring around the target (QUINN: up to 6
 				-- stacked on the player's exact X/Z); the dive hit radius still reaches the target.
 				local ring = Vector3.new(math.cos(creature.swarmAngle), 0, math.sin(creature.swarmAngle))
@@ -724,8 +733,11 @@ function flyStepImpl(dt: number)
 				-- creature-notes-v1: in the dive / low phase the centre stays at most 4 above the surface,
 				-- inside the 5-stud melee height.
 				local surface = ArenaService.surfaceY(creature.room, spot)
-				goal = Vector3.new(spot.X, surface + Ai.FlyerLowCentreHeight, spot.Z)
+				creature.diveSpot = Vector3.new(spot.X, surface + Ai.FlyerLowCentreHeight, spot.Z)
 			end
+		end
+		if diving and creature.diveSpot then
+			goal = creature.diveSpot
 		end
 		if not goal then
 			continue
