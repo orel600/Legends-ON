@@ -23,7 +23,8 @@ local NetworkConfig = {
 		-- (actionId, aim [, lockOnTarget])
 		AttackRequest = { Kind = "Event", MaxRequests = 10, WindowSeconds = 1 } :: RemoteSpec,
 		-- ("Start", actionId, aim) | ("Release", aim). The server times the charge.
-		ChargeRequest = { Kind = "Event", MaxRequests = 8, WindowSeconds = 1 } :: RemoteSpec,
+		-- Start + Release + up to 8 aim updates per second while charging (CombatConfig.Client).
+		ChargeRequest = { Kind = "Event", MaxRequests = 14, WindowSeconds = 1 } :: RemoteSpec,
 		-- ("Start") | ("Stop"). The server times the parry window.
 		GuardRequest = { Kind = "Event", MaxRequests = 8, WindowSeconds = 1 } :: RemoteSpec,
 		-- ("Start", downedCharacter) | ("Stop"). The server checks range and time.
