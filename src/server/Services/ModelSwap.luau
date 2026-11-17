@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
 
+local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
 
 local ModelSwap = {}
@@ -125,17 +126,21 @@ end
 -- Gives a player's character the kit's real model if one exists: the R15 body is hidden (it still
 -- animates and does physics underneath) and the static model is welded to HumanoidRootPart, feet on
 -- the ground. Returns the visual model (kit weapons attach to it) or nil.
--- The skinned body: the first MeshPart with Bone descendants (nil = not a rig).
+-- The skinned body (QUINN, ARI's import: the Bones are children of the root PART, not of the body):
+-- the MeshPart a Motor6D drives (Part1), else the only / first MeshPart. nil = no MeshPart.
 local function skinnedBody(model: Model): MeshPart?
+	local firstMesh: MeshPart? = nil
 	for _, descendant in model:GetDescendants() do
-		if descendant:IsA("MeshPart") and descendant:FindFirstChildWhichIsA("Bone", true) then
-			return descendant
+		if descendant:IsA("Motor6D") and descendant.Part1 and descendant.Part1:IsA("MeshPart") then
+			return descendant.Part1
+		elseif descendant:IsA("MeshPart") and not firstMesh then
+			firstMesh = descendant
 		end
 	end
-	return nil
+	return firstMesh
 end
 
--- The part a Motor6D drives the skinned body from (nil = none).
+-- The part a Motor6D drives the skinned body from (ARI's RootPart, which also carries the Bones).
 local function motorRoot(model: Model): BasePart?
 	local body = skinnedBody(model)
 	if not body then
@@ -149,9 +154,9 @@ local function motorRoot(model: Model): BasePart?
 	return nil
 end
 
--- A rigged visual: any MeshPart with Bones (ARI's studs import has no Humanoid / root / Animator).
+-- A rigged visual: any Bone anywhere in the model, plus a MeshPart (the skin).
 local function isRigged(model: Model): boolean
-	return skinnedBody(model) ~= nil
+	return model:FindFirstChildWhichIsA("Bone", true) ~= nil and skinnedBody(model) ~= nil
 end
 
 -- Visual-only rig: its own Humanoid (if any) would fight the real one (states, name / health
@@ -244,6 +249,17 @@ function ModelSwap.applyCharacter(character: Model, kitName: string): Model?
 	local clone = source:Clone()
 	clone.Name = ModelSwapConfig.VisualName
 	local rigged = ModelSwapConfig.RiggedVisuals[kitName] == true and isRigged(clone)
+	if
+		ModelSwapConfig.RiggedVisuals[kitName] == true
+		and not rigged
+		and CombatConfig.Debug.Enabled
+		and RunService:IsStudio()
+	then
+		-- Never silently: the flag is on but this template has no Bones + MeshPart (static path used).
+		warn(
+			`[ModelSwap] {kitName}: RiggedVisuals is ON but "{source.Name}" is not detected as rigged (no Bone + MeshPart); using the static path`
+		)
+	end
 	if rigged then
 		toAnimationController(clone)
 	end
