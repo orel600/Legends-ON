@@ -110,10 +110,65 @@ local function guardBrokenTell(model: Model)
 	end)
 end
 
+-- While StaggerConvertUntil runs: a small "FREEZE" label with an ice bar that shrinks to zero.
+local function convertMarker(model: Model)
+	local existing = model:FindFirstChild("StaggerConvertMarker")
+	if existing then
+		existing:Destroy()
+	end
+	local untilTime = model:GetAttribute("StaggerConvertUntil")
+	if type(untilTime) ~= "number" then
+		return
+	end
+	local total = untilTime - workspace:GetServerTimeNow()
+	local anchor = anchorOf(model)
+	if total <= 0 or not anchor then
+		return
+	end
+	local look = ArenaConfig.Readability.StaggerConvert
+	local _, size = model:GetBoundingBox()
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "StaggerConvertMarker"
+	gui.Adornee = anchor
+	gui.AlwaysOnTop = true
+	gui.Size = look.Size
+	gui.StudsOffsetWorldSpace = Vector3.new(0, size.Y / 2 + look.Height, 0)
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 0.7)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.GothamBold
+	label.TextScaled = true
+	label.TextColor3 = look.Color
+	label.TextStrokeTransparency = 0.3
+	label.Text = look.Text
+	label.Parent = gui
+	local bar = Instance.new("Frame")
+	bar.AnchorPoint = Vector2.new(0.5, 0)
+	bar.Position = UDim2.fromScale(0.5, 0.75)
+	bar.Size = UDim2.fromScale(1, 0.25)
+	bar.BorderSizePixel = 0
+	bar.BackgroundColor3 = look.Color
+	bar.Parent = gui
+	gui.Parent = model
+	-- Shrinks with the window (the bar's full width = the window when it was set).
+	local tween = TweenService:Create(bar, TweenInfo.new(total, Enum.EasingStyle.Linear), {
+		Size = UDim2.fromScale(0, 0.25),
+	})
+	tween:Play()
+	task.delay(total, function()
+		if gui.Parent then
+			gui:Destroy()
+		end
+	end)
+end
+
 local function watchGuardBreaks(instance: Instance)
 	if instance:IsA("Model") then
 		instance:GetAttributeChangedSignal("GuardBrokenUntil"):Connect(function()
 			guardBrokenTell(instance)
+		end)
+		instance:GetAttributeChangedSignal("StaggerConvertUntil"):Connect(function()
+			convertMarker(instance)
 		end)
 	end
 end

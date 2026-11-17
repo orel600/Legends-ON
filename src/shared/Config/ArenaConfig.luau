@@ -172,6 +172,14 @@ local ArenaConfig = {
 			Size = UDim2.fromOffset(150, 28),
 			RimColor = Color3.fromRGB(255, 200, 90), -- its outline turns this colour meanwhile
 		},
+		-- Client: while a Staggered target can still be Frozen by the mage's cold (StaggerConvertUntil),
+		-- a small ice bar over it shrinks with the remaining window (DANA tuning-v1-2-mage).
+		StaggerConvert = {
+			Text = "FREEZE",
+			Color = Color3.fromRGB(150, 220, 255),
+			Height = 2, -- studs above the model's top
+			Size = UDim2.fromOffset(70, 18),
+		},
 		-- Client: a soft light on YOUR character only (night readability; Ambient unchanged).
 		PlayerLight = {
 			Enabled = true,

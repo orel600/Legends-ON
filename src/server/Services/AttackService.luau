@@ -210,7 +210,7 @@ local function resolveHits(
 		end
 		local status = action.StatusOnHit
 		if status and landed then
-			if StatusService.apply(target.model, status.Status, status.Seconds) then -- immune models skipped
+			if StatusService.applyOnHit(target.model, status) then -- immune models skipped
 				-- Who applied it (WeakPoint: the applier can never consume their own).
 				target.model:SetAttribute(`{status.Status}By`, if attacker.player then attacker.player.UserId else 0)
 			end
@@ -386,7 +386,7 @@ local function resolveLunge(model: Model, token: number, actionId: string, passe
 	CombatLog.line(model, target.model, actionId, applied, "hit lunge")
 	local status = action.StatusOnHit
 	if status and info.guardResult == nil and target.alive then
-		StatusService.apply(target.model, status.Status, status.Seconds)
+		StatusService.applyOnHit(target.model, status)
 	end
 end
 

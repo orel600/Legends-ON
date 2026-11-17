@@ -123,6 +123,10 @@ export type BackstabDef = {
 	DamageMultiplier: number,
 }
 
+-- ConvertSeconds (Staggered only, DANA tuning-v1-2-mage): from the hit, how long the mage's cold
+-- can still turn the target into Frozen ("StaggerConvert" tail; Staggered itself stays Seconds long).
+export type StatusOnHitDef = { Status: string, Seconds: number, ConvertSeconds: number? }
+
 export type ActionDef = {
 	DisplayName: string, -- player-facing, English
 	Windup: number,
@@ -141,7 +145,7 @@ export type ActionDef = {
 	Backstab: BackstabDef?,
 	ComboNext: string?,
 	ComboWindow: number?,
-	StatusOnHit: { Status: string, Seconds: number }?,
+	StatusOnHit: StatusOnHitDef?,
 	BreaksGuardSeconds: number?,
 	Lunge: { Distance: number, Seconds: number, PathWidth: number }?,
 	Launch: { Seconds: number, Height: number }?,
