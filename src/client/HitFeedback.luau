@@ -27,16 +27,19 @@ local HitFeedback = {}
 
 local shaker: any = nil
 local lastShake = -math.huge
+local lastPriority = 0
 
 local function shake(kind: string, strength: number?)
 	if not shaker or not Shake.Enabled then
 		return
 	end
 	local now = os.clock()
-	if now - lastShake < Shake.Cooldown then
-		return
+	local priority = (Shake.Priority :: any)[kind] or 0
+	if now - lastShake < Shake.Cooldown and priority <= lastPriority then
+		return -- inside the cooldown only a STRONGER kind may override
 	end
 	lastShake = now
+	lastPriority = priority
 	local k = (Shake.Kinds :: any)[kind]
 	local instance = CameraShaker.CameraShakeInstance.new(
 		k.Magnitude * Shake.Scale * (strength or 1),
@@ -49,25 +52,33 @@ local function shake(kind: string, strength: number?)
 	shaker:Shake(instance)
 end
 
--- A charged action or the last step of a combo chain: the "heavy" hits (basic hits never count).
-local function isHeavy(actionId: string): boolean
-	local action = Actions.get(actionId)
-	if not action then
-		return false
-	end
-	return action.Charge ~= nil or (action.ComboNext == nil and Actions.isFollowUp(actionId))
-end
-
-local function isExplosion(actionId: string): boolean
-	if table.find(Shake.ExplosionActions, actionId) then
-		return true
-	end
-	-- the warrior's combo finisher (Skybreaker)
+-- Skybreaker: the warrior's LAST combo step (WarriorCombo3 or 4, by the kit choice).
+local function isSkybreaker(actionId: string): boolean
 	local action = Actions.get(actionId)
 	return action ~= nil
 		and string.match(actionId, "^WarriorCombo%d+$") ~= nil
 		and action.ComboNext == nil
 		and Actions.isFollowUp(actionId)
+end
+
+-- The "heavy" hits: charged actions that deal damage themselves, and the NAMED finishers. Never a
+-- basic hit, never another kit's last combo step, never lingering ticks (walls, burns).
+local function isHeavy(actionId: string): boolean
+	local action = Actions.get(actionId)
+	if not action then
+		return false
+	end
+	if table.find(Shake.HeavyActions, actionId) then
+		return true
+	end
+	if Shake.HeavyWarriorFinisher and isSkybreaker(actionId) then
+		return true
+	end
+	return action.Charge ~= nil and action.Damage > 0
+end
+
+local function isExplosion(actionId: string): boolean
+	return table.find(Shake.ExplosionActions, actionId) ~= nil or isSkybreaker(actionId)
 end
 
 local function myRoot(): BasePart?

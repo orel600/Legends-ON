@@ -36,7 +36,15 @@ local CameraConfig = {
 	CameraShake = {
 		Enabled = true, -- master toggle
 		Scale = 0.5, -- x the preset magnitude (subtle)
-		Cooldown = 0.4, -- seconds between two shakes of any kind
+		Cooldown = 0.4, -- seconds between two shakes; a STRONGER kind may still override inside it
+		Priority = { Hit = 1, Bump = 2, Explosion = 3 }, -- MAX 17.11: Explosion > Bump > Hit
+		-- "Hit" shakes only for YOUR charged actions that deal damage themselves (lingering wall ticks
+		-- never: their action has Damage 0) and these NAMED finishers (MAX 17.11), never for every
+		-- kit's last basic combo step:
+		HeavyWarriorFinisher = true, -- Skybreaker (the warrior's last combo step; the id follows Q1)
+		HeavyActions = { "TankEarthBreaker", "ArcherPierce", "AssassinBackstab" },
+		-- The mage has no big direct hit to name yet: its combo steps are equal, MageWall / MageCold
+		-- deal no direct damage. Add an id here if one comes.
 		ExplosionRadius = 30, -- studs: a slam / leap landing this close to you shakes your camera
 		-- "Explosion" landings (besides the warrior's combo finisher, Skybreaker):
 		ExplosionActions = { "TankEarthBreaker", "W9_Leap" },
