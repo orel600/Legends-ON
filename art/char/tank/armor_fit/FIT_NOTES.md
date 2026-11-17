@@ -452,3 +452,37 @@ The cap is mounted on a pivot at the shoulder joint (the UpperArm bone head):
 | Boot | 3.2-3.3% | 5.5% / 17.8% (right foot flexed in the stride) | |
 
 Game tris: **13,270** (≤ 13.5k).
+
+---
+
+# FINAL: REV D3 (Orel picked knee option C, 17.11.2026)
+
+Work file: `tank_armor_fit_revD3.blend` (local). D2, D, C, B and the source are all kept. Sheets: `renders_revD3/`. The body is untouched.
+
+## Changes from D2
+**Knee only.** NOVA's knee ring is back to its ORIGINAL design size. A bounded fit moved it by offsets only, no scale:
+- left: 0.15 lateral, 0.18 forward, 0.09 up;
+- right: mirrored.
+
+The body's own spiked knee guard shows around it, as Orel accepted. Everything else is as in D2.
+
+## Final table (rest / worst of stride, crouch, arm up 90, arm up 120)
+
+| Region | Bone | Fit | Rest | Worst pose | Spec |
+|---|---|---|---|---|---|
+| ShoulderCap L/R | runtime pivot (UpperTorso + arm 0.85/0.30/0.40) | tied to sleeve offset, 0.95x | 0% | 1.9 / 3.0% | met |
+| Shoulder sleeve L/R | UpperArm | +7% depth, tied offset | 0% | 0.5% | met |
+| Forearm L/R | LowerArm | +7% depth | 0.2% | 1.0% | met |
+| Thigh L/R | UpperLeg | outer wrap 1.4x, inner 0.85x | 1.5 / 0.9% | 2.0% | met |
+| Shin L/R | LowerLeg | 1.225x | 1.1 / 1.5% | 1.9% | met |
+| Hip L/R | LowerTorso | snug | 2.1% | 4.5 / 1.3% | rest about 2% |
+| Back | UpperTorso | offset only | 2.1% | 9.9% (arms up) | rest about 2% |
+| Chest (+belt) | UpperTorso | offset only | 3.0% | 4.6% | close |
+| Boot L/R | Foot | 1.38x longer, mirrored | 3.2 / 3.3% | 5.5 / 17.8% (right foot flexed in stride) | rest above 2% |
+| Knee L/R | LowerLeg | ORIGINAL size, offset only | 11.7 / 10.7% | 32% | accepted by Orel (C) |
+
+**Maces** (real geometry, rigged mounts from main): 0 overlaps in all 5 poses.
+
+**Game tris:** 13,270, via weighted normals + smooth shading + a 1-segment bevel on shell creases over 70° only.
+
+**Grouping:** the item "Legs" = Thigh + Knee + Shin + Boot, L and R together.
