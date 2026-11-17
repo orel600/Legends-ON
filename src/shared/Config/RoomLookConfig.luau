@@ -1,0 +1,133 @@
+--!strict
+-- The look of the 4 stage rooms (Orel 17.11: all 4 rooms at once; docs/concept/rooms-upgrade-prep.md,
+-- DANA). LOOK ONLY: the layout (ArenaConfig.Rooms), the waves and the creatures are unchanged, and
+-- nothing here collides, is queried or blocks a path.
+--   * per-room lighting / fog / mist during a run (progress through the stage reads); FogStart stays
+--     ArenaConfig's 30 (the archer's range rule), FogEnd never below FogEndMin;
+--   * per-room palette: a DARKER floor with a different material from the LIGHTER terraces (the
+--     cheapest height cue), and a tinted edge glow (cold = height and edges, warm braziers unchanged);
+--   * a glow ring on cylinder blocks (the room-4 dais was the only raised surface without one);
+--   * rubble at pillar bases and broken walls, and broken pillar tops with a fallen chunk;
+--   * extra dead-tree slots at the periphery: ARI's template (ServerStorage.Models.Props.<Tree>) if it
+--     exists, else the code-built placeholder tree.
+-- Every added prop is placed only where it is clear of spawn points, stairs, blocks, pillars and the
+-- player start (ArenaService checks), and the central ~60 studs stay free and lit.
+-- All values BOB PLACEHOLDER / tunable after QUINN's captures.
+
+export type RoomLook = {
+	Lighting: {
+		Ambient: Color3,
+		OutdoorAmbient: Color3,
+		FogColor: Color3,
+		FogEnd: number,
+		AtmosphereDensity: number,
+		AtmosphereColor: Color3,
+	},
+	Floor: { Color: Color3, Material: Enum.Material },
+	Block: { Color: Color3, Material: Enum.Material }, -- terraces, bridge, dais, stairs
+	Wall: Color3, -- perimeter walls, pillars, rubble
+	EdgeGlow: Color3,
+	ExtraTrees: number, -- how many periphery tree slots to fill (clear spots only)
+}
+
+local RoomLookConfig = {
+	FogEndMin = 120, -- hard floor (DANA / the archer): a room you fight in never fogs in closer
+	CentreClearRadius = 30, -- studs from the room centre kept free of every added prop
+
+	-- Rubble: small non-colliding stones.
+	Rubble = {
+		PerPillar = 3,
+		PerLowWall = 3, -- blocks no taller than LowWallMaxHeight count as broken walls
+		LowWallMaxHeight = 3,
+		MinSize = 0.6,
+		MaxSize = 1.6,
+		Spread = 3.5, -- studs around the base
+	},
+	-- Broken pillars: a tilted top piece and one fallen chunk beside the pillar.
+	PillarBreak = {
+		TopTiltDegrees = 14,
+		ChunkLength = 3.5,
+		ChunkDistance = 4,
+	},
+	-- Trees: ARI's dead-tree model if present, else the code tree. Slots on a ring at the periphery.
+	Trees = {
+		Template = "DeadTree", -- ServerStorage.Models.Props.DeadTree
+		PropsFolder = "Props",
+		SlotRadius = 60, -- studs from the room centre
+		SlotCount = 16, -- candidate slots around the ring (the first ExtraTrees clear ones are used)
+		ClearRadius = 6, -- a slot needs this much room from spawn points, stairs, blocks, pillars
+		-- ARI's DeadTree: ~18 studs tall, pivot at the trunk base; each slot gets a fixed scale in this
+		-- range (deterministic per room / slot, so every run looks the same).
+		ScaleMin = 0.7,
+		ScaleMax = 1.3,
+	},
+
+	Rooms = {
+		-- 1 (waves 1-3): cold blue-grey, the first impression.
+		{
+			Lighting = {
+				Ambient = Color3.fromRGB(62, 66, 84),
+				OutdoorAmbient = Color3.fromRGB(64, 68, 92),
+				FogColor = Color3.fromRGB(24, 28, 42),
+				FogEnd = 200,
+				AtmosphereDensity = 0.38,
+				AtmosphereColor = Color3.fromRGB(70, 76, 98),
+			},
+			Floor = { Color = Color3.fromRGB(40, 40, 46), Material = Enum.Material.Cobblestone },
+			Block = { Color = Color3.fromRGB(86, 84, 92), Material = Enum.Material.Slate },
+			Wall = Color3.fromRGB(36, 36, 42),
+			EdgeGlow = Color3.fromRGB(120, 150, 210),
+			ExtraTrees = 4,
+		},
+		-- 2 (waves 4-6): sickly green-grey.
+		{
+			Lighting = {
+				Ambient = Color3.fromRGB(60, 70, 62),
+				OutdoorAmbient = Color3.fromRGB(62, 74, 66),
+				FogColor = Color3.fromRGB(26, 34, 28),
+				FogEnd = 180,
+				AtmosphereDensity = 0.42,
+				AtmosphereColor = Color3.fromRGB(70, 86, 72),
+			},
+			Floor = { Color = Color3.fromRGB(38, 42, 38), Material = Enum.Material.Cobblestone },
+			Block = { Color = Color3.fromRGB(84, 90, 82), Material = Enum.Material.Slate },
+			Wall = Color3.fromRGB(34, 38, 34),
+			EdgeGlow = Color3.fromRGB(130, 190, 150),
+			ExtraTrees = 4,
+		},
+		-- 3 (waves 7-9): rust and ash.
+		{
+			Lighting = {
+				Ambient = Color3.fromRGB(74, 62, 58),
+				OutdoorAmbient = Color3.fromRGB(78, 64, 60),
+				FogColor = Color3.fromRGB(38, 26, 22),
+				FogEnd = 160,
+				AtmosphereDensity = 0.45,
+				AtmosphereColor = Color3.fromRGB(96, 72, 62),
+			},
+			Floor = { Color = Color3.fromRGB(44, 38, 36), Material = Enum.Material.Cobblestone },
+			Block = { Color = Color3.fromRGB(96, 84, 78), Material = Enum.Material.Slate },
+			Wall = Color3.fromRGB(40, 34, 32),
+			EdgeGlow = Color3.fromRGB(210, 160, 120),
+			ExtraTrees = 4,
+		},
+		-- 4 (wave 10, the finale): deep violet, the densest mist; still FogEnd >= 120.
+		{
+			Lighting = {
+				Ambient = Color3.fromRGB(68, 58, 86),
+				OutdoorAmbient = Color3.fromRGB(70, 60, 92),
+				FogColor = Color3.fromRGB(30, 20, 44),
+				FogEnd = 140,
+				AtmosphereDensity = 0.5,
+				AtmosphereColor = Color3.fromRGB(86, 66, 110),
+			},
+			Floor = { Color = Color3.fromRGB(40, 36, 46), Material = Enum.Material.Cobblestone },
+			Block = { Color = Color3.fromRGB(92, 84, 104), Material = Enum.Material.Slate },
+			Wall = Color3.fromRGB(36, 32, 42),
+			EdgeGlow = Color3.fromRGB(180, 140, 240),
+			ExtraTrees = 4,
+		},
+	} :: { RoomLook },
+}
+
+return RoomLookConfig
