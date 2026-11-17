@@ -477,14 +477,27 @@ function diveBlocked(self: Creature, target: Model): boolean
 		return true
 	end
 	for model, other in creatures do
-		if other ~= self and other.alive and other.diveTarget == target and ActionState.get(model) == "Windup" then
-			return true
+		if other ~= self and other.alive and other.diveTarget == target then
+			local state = ActionState.get(model)
+			if state == "Windup" then
+				return true
+			elseif state == "Stunned" or state == "Frozen" or state == "KnockedDown" or state == "Grabbed" then
+				-- MAX 17.11: a stunned / frozen diver releases the target at once, with NO gap (the
+				-- player earned it). Cleared here so its later endDive sets no gap either.
+				other.diveTarget = nil
+			else
+				-- The dive just resolved but flyStep (Heartbeat) has not seen it yet: this AI tick ran
+				-- first (QUINN: ~1/15 transitions had no gap). End it here, which starts the gap.
+				endDive(other)
+				return true
+			end
 		end
 	end
 	return false
 end
 
--- A dive's windup ended (hit, or cut short by a stun / freeze): free its target after the gap.
+-- A dive's windup ended (the hit landed): free its target after the gap. Seen first by whichever runs
+-- first, flyStep or diveBlocked; the other finds diveTarget already nil.
 function endDive(creature: Creature)
 	local target = creature.diveTarget
 	if target then
