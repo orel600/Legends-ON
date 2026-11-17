@@ -34,22 +34,50 @@ local function applyFirstPerson()
 	localPlayer.CameraMode = Enum.CameraMode.LockFirstPerson
 end
 
--- Hides (or shows) the configured weapon models on the own character, for this client only.
-local function setWeaponsHidden(hidden: boolean)
+-- Particle effects ignore LocalTransparencyModifier: at a full fade they are switched off locally
+-- (remembered here, switched back on when the fade ends).
+local switchedOff: { [Instance]: boolean } = {}
+
+local function restoreEffects()
+	for effect in switchedOff do
+		if effect.Parent then
+			(effect :: any).Enabled = true
+		end
+	end
+	table.clear(switchedOff)
+end
+
+-- Fades the configured models on the own character (swapped visual, EVERY KitWeapon folder) for this
+-- client only: 0 = shown, 1 = fully hidden.
+local function setOwnFade(fade: number)
 	local character = localPlayer.Character
 	if not character then
+		restoreEffects()
 		return
 	end
-	for _, name in CameraConfig.HiddenInFirstPerson do
-		local model = character:FindFirstChild(name)
-		if model then
-			for _, part in model:GetDescendants() do
-				if part:IsA("BasePart") then
-					part.LocalTransparencyModifier = if hidden then 1 else 0
+	for _, child in character:GetChildren() do
+		if table.find(CameraConfig.HiddenInFirstPerson, child.Name) then
+			for _, item in child:GetDescendants() do
+				if item:IsA("BasePart") then
+					item.LocalTransparencyModifier = fade
+				elseif
+					fade >= 1
+					and (item:IsA("ParticleEmitter") or item:IsA("Beam") or item:IsA("Trail"))
+					and (item :: any).Enabled
+				then
+					(item :: any).Enabled = false
+					switchedOff[item] = true
 				end
 			end
 		end
 	end
+	if fade < 1 then
+		restoreEffects()
+	end
+end
+
+local function setWeaponsHidden(hidden: boolean)
+	setOwnFade(if hidden then 1 else 0)
 end
 
 function CameraOptions.isFirstPerson(): boolean
@@ -59,11 +87,13 @@ end
 -- Eases the zoom between `from` and `to` over SwitchSeconds by pinning the zoom limits each frame.
 -- A newer switch cancels an older one (switchToken).
 local switchToken = 0
+local easing = false
 local FIRST_PERSON_ZOOM = 0.5
 
 local function easeZoom(from: number, to: number, token: number)
 	local seconds = CameraConfig.SwitchSeconds
 	local elapsed = 0
+	easing = true
 	while elapsed < seconds and switchToken == token do
 		elapsed += RunService.RenderStepped:Wait()
 		local alpha = math.clamp(elapsed / seconds, 0, 1)
@@ -71,6 +101,9 @@ local function easeZoom(from: number, to: number, token: number)
 		local zoom = from + (to - from) * eased
 		localPlayer.CameraMinZoomDistance = zoom
 		localPlayer.CameraMaxZoomDistance = zoom
+	end
+	if switchToken == token then
+		easing = false -- a newer switch owns the flag otherwise
 	end
 end
 
@@ -99,10 +132,12 @@ function CameraOptions.setFirstPerson(on: boolean)
 			end
 		end)
 	else
-		-- Leave first person, then zoom out smoothly to a comfortable orbit distance.
+		-- Leave first person, then zoom out smoothly to StartZoom (from wherever the zoom is now, which
+		-- may be mid-way if B was pressed during the zoom-in).
 		localPlayer.CameraMode = Enum.CameraMode.Classic
+		local from = math.min(currentZoom(), CameraConfig.ThirdPersonStartZoom)
 		task.spawn(function()
-			easeZoom(FIRST_PERSON_ZOOM, CameraConfig.ThirdPersonStartZoom, token)
+			easeZoom(from, CameraConfig.ThirdPersonStartZoom, token)
 			if switchToken == token and not firstPerson then
 				applyThirdPerson()
 			end
@@ -174,28 +209,27 @@ function CameraOptions.start()
 	-- New character (respawn, kit change): CameraMode stays on the Player; re-hide its weapons.
 	-- Weapons may be welded on a moment after spawn, so keep them hidden while in first person.
 	-- Third person: fade your own model when the camera is right at your head (never inside it).
+	-- Bound right AFTER the default camera (which runs its own transparency controller on character
+	-- parts), and re-applied every frame while faded, so our value is the one that renders.
 	local lastFade = 0
-	local function setOwnFade(fade: number)
-		local character = localPlayer.Character
-		if not character then
-			return
-		end
-		for _, name in CameraConfig.HiddenInFirstPerson do
-			local model = character:FindFirstChild(name)
-			if model then
-				for _, part in model:GetDescendants() do
-					if part:IsA("BasePart") then
-						part.LocalTransparencyModifier = fade
-					end
-				end
-			end
-		end
-	end
-	RunService.RenderStepped:Connect(function()
+	RunService:BindToRenderStep("OwnModelFade", Enum.RenderPriority.Camera.Value + 1, function()
 		if firstPerson then
 			setWeaponsHidden(true)
 			lastFade = 1
 			return
+		end
+		-- Safety net: out of first person and not easing, the normal third-person limits always hold
+		-- (whatever order B presses arrived in).
+		if
+			not easing
+			and isNormalCamera()
+			and (
+				localPlayer.CameraMode ~= Enum.CameraMode.Classic
+				or localPlayer.CameraMinZoomDistance ~= CameraConfig.ThirdPersonMinZoom
+				or localPlayer.CameraMaxZoomDistance ~= CameraConfig.ThirdPersonMaxZoom
+			)
+		then
+			applyThirdPerson()
 		end
 		local camera = workspace.CurrentCamera
 		local character = localPlayer.Character
@@ -206,7 +240,7 @@ function CameraOptions.start()
 			local span = CameraConfig.FadeStartDistance - CameraConfig.FadeFullDistance
 			fade = math.clamp((CameraConfig.FadeStartDistance - distance) / span, 0, 1)
 		end
-		if math.abs(fade - lastFade) > 0.01 or (fade == 0 and lastFade ~= 0) then
+		if fade > 0 or lastFade ~= 0 then
 			setOwnFade(fade)
 			lastFade = fade
 		end
