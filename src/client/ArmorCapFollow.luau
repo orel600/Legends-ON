@@ -55,8 +55,15 @@ local function track(instance: Instance)
 end
 
 local function bone(visual: Instance, name: unknown): Bone?
-	local found = if type(name) == "string" then visual:FindFirstChild(name, true) else nil
-	return if found and found:IsA("Bone") then found else nil
+	if type(name) ~= "string" then
+		return nil
+	end
+	for _, descendant in visual:GetDescendants() do -- Bones only (same-named Attachments exist)
+		if descendant:IsA("Bone") and descendant.Name == name then
+			return descendant
+		end
+	end
+	return nil
 end
 
 local function resolve(cap: Cap): boolean

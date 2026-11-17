@@ -51,8 +51,15 @@ local function resolve(follow: Follow): Bone?
 	follow.character = character
 	local visual = character:FindFirstChild(ModelSwapConfig.VisualName)
 	local name = weld:GetAttribute("BoneName")
-	local found = if visual and type(name) == "string" then visual:FindFirstChild(name, true) else nil
-	follow.bone = if found and found:IsA("Bone") then found else nil
+	follow.bone = nil
+	if visual and type(name) == "string" then
+		for _, descendant in visual:GetDescendants() do -- Bones only (same-named Attachments exist)
+			if descendant:IsA("Bone") and descendant.Name == name then
+				follow.bone = descendant
+				break
+			end
+		end
+	end
 	return follow.bone
 end
 

@@ -92,8 +92,14 @@ function BoneMount.find(visual: Model?, name: string?): Bone?
 	if not visual or not name or visual:GetAttribute(ModelSwapConfig.RiggedAttribute) ~= true then
 		return nil
 	end
-	local found = visual:FindFirstChild(name, true)
-	return if found and found:IsA("Bone") then found else nil
+	-- Bones ONLY: the import also carries short-named Attachments ("LeftFoot", "RightFoot", "Root",
+	-- "Neck", ...) that a plain recursive FindFirstChild returns first (QUINN: the boots).
+	for _, descendant in visual:GetDescendants() do
+		if descendant:IsA("Bone") and descendant.Name == name then
+			return descendant
+		end
+	end
+	return nil
 end
 
 return BoneMount
