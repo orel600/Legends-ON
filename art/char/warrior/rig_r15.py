@@ -24,13 +24,14 @@ JOINTS = {
                     ankle_z=0.06, ankle_x=0.16, toe_y=-0.17, sh_x=0.20, sh_z=0.80, el_x=0.33, el_z=0.64,
                     wr_x=0.39, wr_z=0.50, hand_x=0.42, hand_z=0.43),
     # measured in art/char/rig_joint_notes.md; optional per-role keys: pad_min / collar (shoulder-pad zone, |x| m),
-    # torso_r (armpit split), body_d (front/back attachment depth)
+    # torso_r (armpit split), body_d (front/back attachment depth), skirt_x (|x| of the skirt zone)
     'assassin': dict(hip_z=0.52, hip_x=0.09, chest_z=0.64, neck_z=0.85, head_top=1.0, knee_z=0.28, knee_x=0.136,
                      ankle_z=0.06, ankle_x=0.18, toe_y=-0.125, sh_x=0.18, sh_z=0.80, el_x=0.27, el_z=0.63,
                      wr_x=0.39, wr_z=0.50, hand_x=0.415, hand_z=0.44, pad_min=0.10, collar=0.12, torso_r=0.13),
     'tank': dict(hip_z=0.48, hip_x=0.17, chest_z=0.64, neck_z=0.85, head_top=1.0, knee_z=0.28, knee_x=0.24,
                  ankle_z=0.075, ankle_x=0.26, toe_y=-0.17, sh_x=0.29, sh_z=0.80, el_x=0.45, el_z=0.61,
-                 wr_x=0.49, wr_z=0.46, hand_x=0.50, hand_z=0.36, pad_min=0.16, collar=0.19, torso_r=0.24, body_d=0.17),
+                 wr_x=0.49, wr_z=0.46, hand_x=0.50, hand_z=0.36, pad_min=0.16, collar=0.19, torso_r=0.24, body_d=0.17,
+                 skirt_x=0.22)   # no wide skirt: only the narrow front belt flap,
 }
 POLE = {}
 TORSO_R = 0.15        # torso half-width (m) at the chest, for the armpit split
@@ -111,7 +112,7 @@ def build(role, root):
             if 'Arm' in n or 'Hand' in n:
                 side = n[:4] if n.startswith('Left') else n[:5]
                 d = min(segd(v.co, *segs[side + k]) for k in ('UpperArm', 'LowerArm', 'Hand'))
-                torso_zone = abs(v.co.x) < J['el_x'] - 0.02 and v.co.z < z(J['chest_z'])   # skirt/tabard area only
+                torso_zone = abs(v.co.x) < J.get('skirt_x', J['el_x'] - 0.02) and v.co.z < z(J['chest_z'])   # skirt/tabard area only
                 if torso_zone and d > ARM_R * H:
                     add += e.weight; e.weight = 0.0
         if add > 0:
