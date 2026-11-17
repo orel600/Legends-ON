@@ -7,6 +7,7 @@
 local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
 
 local Net = require(ReplicatedStorage.Shared.Net)
 local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
@@ -16,6 +17,7 @@ local SoundFX = {}
 
 local group: SoundGroup
 local templates: { [string]: Sound } = {} -- event -> a loaded template (missing = not ready / silent)
+local maxDurations: { [string]: number } = {} -- event -> cut-off for the id that loaded
 local lastPlayed: { [string]: number } = {}
 local live = 0
 
@@ -27,7 +29,8 @@ local function makeSound(event: string, id: number): Sound
 	local sound = Instance.new("Sound")
 	sound.Name = event
 	sound.SoundId = `rbxassetid://{id}`
-	sound.Volume = def.Volume
+	local override = def.Overrides and def.Overrides[id]
+	sound.Volume = if override and override.Volume then override.Volume else def.Volume
 	sound.RollOffMode = Enum.RollOffMode.InverseTapered
 	sound.RollOffMinDistance = SoundConfig.RollOffMinDistance
 	sound.RollOffMaxDistance = def.RollOffMaxDistance
@@ -48,6 +51,12 @@ local function resolve(event: string)
 			end)
 		end)
 		if loaded then
+			local def = SoundConfig.Events[event]
+			local override = def.Overrides and def.Overrides[id]
+			local maxDuration = if override and override.MaxDuration then override.MaxDuration else def.MaxDuration
+			if maxDuration then
+				maxDurations[event] = maxDuration
+			end
 			sound.Parent = group
 			templates[event] = sound
 			return
@@ -103,8 +112,21 @@ local function play(event: string, at: BasePart | Vector3)
 		holder:Destroy()
 	end
 	sound.Ended:Once(finish)
-	-- Safety net: a sound that never ends (removed part, failed play) is still cleaned up.
-	task.delay(math.max(sound.TimeLength / sound.PlaybackSpeed, 0) + 1, finish)
+	local length = math.max(sound.TimeLength / sound.PlaybackSpeed, 0)
+	local maxDuration = maxDurations[event]
+	if maxDuration and (length == 0 or length > maxDuration) then
+		-- Too long: fade out and stop at MaxDuration.
+		local fade = def.FadeOut or 0.25
+		task.delay(math.max(maxDuration - fade, 0), function()
+			if not done then
+				TweenService:Create(sound, TweenInfo.new(fade), { Volume = 0 }):Play()
+			end
+		end)
+		task.delay(maxDuration, finish)
+	else
+		-- Safety net: a sound that never ends (removed part, failed play) is still cleaned up.
+		task.delay(length + 1, finish)
+	end
 	sound:Play()
 end
 

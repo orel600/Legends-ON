@@ -3,7 +3,7 @@
 -- (AttackStarted / Projectile / ProjectileEnd / Hit): no new remotes, no server changes, no uploads.
 -- Ids are free Roblox library audio. Each event lists CANDIDATE ids in order: the first one that loads
 -- is used; if none load, the event is silent (never an error).
--- All numbers BOB PLACEHOLDER / tunable; final ids after QUINN's audition (MAX).
+-- All numbers BOB PLACEHOLDER / tunable. Ids per QUINN's audition 17.11 (all 13 candidates load).
 
 export type SoundDef = {
 	Ids: { number }, -- candidates, in order
@@ -11,6 +11,10 @@ export type SoundDef = {
 	RollOffMaxDistance: number, -- studs; silent beyond this
 	PlaybackSpeed: { number }, -- { min, max }: a random pitch in this range each play
 	Cooldown: number, -- seconds between two plays of THIS event (anyone's), against spam
+	MaxDuration: number?, -- seconds; a longer sound is faded out and stopped here
+	FadeOut: number?, -- seconds of that fade (default 0.25)
+	-- Per-candidate overrides, used when THAT id is the one that loaded.
+	Overrides: { [number]: { Volume: number?, MaxDuration: number? } }?,
 }
 
 export type ActionRule = {
@@ -34,7 +38,7 @@ local SoundConfig = {
 			Cooldown = 0.08,
 		},
 		Zap = { -- Stormrend: Thunder Lunge, Arc Cyclone
-			Ids = { 92090867642655, 97096310054904 },
+			Ids = { 97096310054904, 92090867642655 }, -- first: punchy, 0.89 s
 			Volume = 0.6,
 			RollOffMaxDistance = 90,
 			PlaybackSpeed = { 0.95, 1.05 },
@@ -46,6 +50,9 @@ local SoundConfig = {
 			RollOffMaxDistance = 140,
 			PlaybackSpeed = { 0.95, 1.05 },
 			Cooldown = 0.3,
+			MaxDuration = 2.0, -- 9120016241 is 11.8 s long
+			FadeOut = 0.3,
+			Overrides = { [9120018172] = { Volume = 1.0 } }, -- the fallback is quieter
 		},
 		Slam = { -- tank charged Earth Breaker
 			Ids = { 74149238738530, 91288569991875 },
@@ -55,17 +62,18 @@ local SoundConfig = {
 			Cooldown = 0.3,
 		},
 		ArrowRelease = { -- archer shots (at the bow)
-			Ids = { 9113166206, 9113166361, 9113166362 },
-			Volume = 0.5,
+			-- PLACEHOLDER whoosh: the 3 arrow ids (9113166206/-361/-362) are a click then silence.
+			Ids = { 125132253621935 },
+			Volume = 0.6,
 			RollOffMaxDistance = 70,
-			PlaybackSpeed = { 0.95, 1.1 },
+			PlaybackSpeed = { 1.6, 1.8 },
 			Cooldown = 0.06,
 		},
 		ArrowHit = { -- an archer arrow stopping on something (where it stopped)
-			Ids = { 9113166361, 9113166362, 9113166206 },
-			Volume = 0.5,
+			Ids = { 125132253621935 }, -- PLACEHOLDER whoosh, same as ArrowRelease
+			Volume = 0.6,
 			RollOffMaxDistance = 60,
-			PlaybackSpeed = { 0.9, 1.1 },
+			PlaybackSpeed = { 1.6, 1.8 },
 			Cooldown = 0.06,
 		},
 		MageCast = { -- mage casts (combo, wall, cold)
@@ -74,12 +82,13 @@ local SoundConfig = {
 			RollOffMaxDistance = 80,
 			PlaybackSpeed = { 0.95, 1.08 },
 			Cooldown = 0.1,
+			Overrides = { [74295042381271] = { MaxDuration = 1.5 } }, -- loud and long
 		},
 		HitConfirm = { -- any damage landing (at the target)
-			Ids = { 125132253621935 }, -- BOB PLACEHOLDER until the audition picks a hit sound
+			Ids = { 92090867642655 }, -- PLACEHOLDER: the zap as a short impact tick
 			Volume = 0.35,
 			RollOffMaxDistance = 60,
-			PlaybackSpeed = { 1.1, 1.3 },
+			PlaybackSpeed = { 1.4, 1.4 },
 			Cooldown = 0.07,
 		},
 	} :: { [string]: SoundDef },
