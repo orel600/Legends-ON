@@ -248,6 +248,14 @@ local CombatConfig = {
 		CheckSeconds = 0.1, -- how often a revive in progress is re-checked
 	},
 
+	-- Projectiles spawn SpawnOffset ahead; enemies between the shooter's chest and that point (QUINN:
+	-- an adjacent creature could not be hit) are hit at once by an overlap box along that stretch,
+	-- with the same damage, pierce and team rules. BOB PLACEHOLDER sizes.
+	ProjectilePointBlank = {
+		Width = 2, -- studs: the box's width and height (about a body's)
+		MinLength = 1, -- studs: used when the spawn point was pulled back to the chest (wall in front)
+	},
+
 	Movement = {
 		WallPadding = 2, -- server movement stops this far before a wall
 		CombatantPadding = 2, -- ...and this far before another combatant on its path
