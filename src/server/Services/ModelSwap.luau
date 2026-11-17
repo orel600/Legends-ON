@@ -213,10 +213,24 @@ local function weldRigged(model: Model, anchor: BasePart): boolean
 	weld.Part1 = visualRoot
 	weld.C0 = anchor.CFrame:ToObjectSpace(visualRoot.CFrame)
 	weld.Parent = visualRoot
-	-- Every part with no joint (the skinned body MeshPart(s)) is held to the visual root (makeVisual
-	-- already made them non-colliding and massless).
+	-- Every part with no joint is held to the visual root (makeVisual already made them non-colliding
+	-- and massless). "Has a joint" is read from the model's own JointInstances / WeldConstraints
+	-- (Part0 / Part1), NOT BasePart:GetJoints(): the clone is not parented yet, so GetJoints() warns
+	-- and returns nothing (QUINN: a redundant WeldConstraint beside the import's Motor6D).
+	local jointed: { [BasePart]: boolean } = {}
 	for _, descendant in model:GetDescendants() do
-		if descendant:IsA("BasePart") and descendant ~= visualRoot and #descendant:GetJoints() == 0 then
+		if descendant:IsA("JointInstance") or descendant:IsA("WeldConstraint") then
+			local joint = descendant :: any
+			if joint.Part0 then
+				jointed[joint.Part0] = true
+			end
+			if joint.Part1 then
+				jointed[joint.Part1] = true
+			end
+		end
+	end
+	for _, descendant in model:GetDescendants() do
+		if descendant:IsA("BasePart") and descendant ~= visualRoot and not jointed[descendant] then
 			local hold = Instance.new("WeldConstraint")
 			hold.Part0 = visualRoot
 			hold.Part1 = descendant
