@@ -49,7 +49,7 @@ local ModelSwapConfig = {
 	-- joins its HumanoidRootPart to the character's, and every client mirrors the hidden avatar's
 	-- stock R15 animation tracks onto it (CharacterAnimator). Hit boxes stay the hidden R15 avatar.
 	RiggedVisuals = {
-		Warrior = false,
+		Warrior = true, -- TEST ONLY (never merged): QUINN's Warrior rig run
 		Tank = false,
 		Archer = false,
 		Mage = false,
