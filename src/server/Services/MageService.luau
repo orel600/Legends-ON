@@ -204,11 +204,9 @@ function MageService.cold(owner: Model, aim: Vector3): string?
 		if target and not seen[target.model] and hostile(caster, target) then
 			seen[target.model] = true
 			StatusService.apply(target.model, "Slowed", Cold.SlowSeconds)
-			if
-				StatusService.has(target.model, "Staggered")
-				and target.model:GetAttribute("CannotBeStaggered") ~= true
-			then
+			if StatusService.convertible(target.model) then -- Staggered, or its convert tail
 				StatusService.clear(target.model, "Staggered")
+				StatusService.clear(target.model, StatusService.CONVERT)
 				ActionState.freeze(target.model, MageKitConfig.Frozen.Seconds)
 				StatusService.apply(target.model, "Frozen", MageKitConfig.Frozen.Seconds)
 				target.model:SetAttribute("FrozenBy", if caster.player then caster.player.UserId else 0)
@@ -285,7 +283,7 @@ local function tick()
 						lingeringDamage(target.model, Wall.EntryDamage, owner, record.ownerPlayer, "MageWall")
 					CombatLog.line(owner, target.model, "MageWall", applied, "wall entry")
 					if choices().ArmorAnswer == "WallStaggerAndShatter" then
-						StatusService.apply(target.model, "Staggered", Wall.EntryStaggerSeconds)
+						StatusService.stagger(target.model, Wall.EntryStaggerSeconds, Wall.EntryStaggerConvertSeconds)
 					end
 				else
 					lingeringDamage(

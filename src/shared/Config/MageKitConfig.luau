@@ -59,7 +59,8 @@ local MageKitConfig = {
 		ChargeSeconds = 1, -- doc
 		PlaceRange = 25, -- doc
 		TickSeconds = 0.5, -- BOB PLACEHOLDER: damage tick (8/s -> 4 per tick)
-		EntryStaggerSeconds = 1, -- doc §3 (only with ArmorAnswer = WallStaggerAndShatter)
+		EntryStaggerSeconds = 1, -- doc §3 (only with ArmorAnswer = WallStaggerAndShatter): the interrupt
+		EntryStaggerConvertSeconds = 2, -- DANA tuning-v1-2-mage (tunable): cold can still Freeze it this long
 		Windup = 0.2, -- BOB PLACEHOLDER
 		Recovery = 0.4, -- BOB PLACEHOLDER
 		Cooldown = 2, -- BOB PLACEHOLDER (one wall per mage anyway)

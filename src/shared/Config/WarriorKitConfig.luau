@@ -35,7 +35,8 @@ local WarriorKitConfig = {
 
 	MaxHealth = 120, -- doc
 	WalkSpeedMultiplier = 1, -- doc
-	StaggerSeconds = 1, -- doc: "Staggered" lasts this long
+	StaggerSeconds = 1, -- doc: "Staggered" lasts this long (the interrupt)
+	StaggerConvertSeconds = 2, -- DANA tuning-v1-2-mage (tunable): the mage's cold can still Freeze it this long
 
 	Combo = {
 		WindowSeconds = 0.6, -- tuning-v1 (same as the tank's)

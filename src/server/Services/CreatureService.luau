@@ -97,6 +97,12 @@ local function walkSpeed(scale: number): number
 	return StarterPlayer.CharacterWalkSpeed * scale
 end
 
+-- A spawn group may set its own speed (MoveSpeedScaleByPlayers): kept on the model as "SpeedScale".
+local function speedScale(model: Model, def: WaveConfig.CreatureType): number
+	local override = model:GetAttribute("SpeedScale")
+	return if type(override) == "number" then override else def.MoveSpeedScale
+end
+
 local function getRoot(model: Model): BasePart?
 	local root = model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart
 	return if root and root:IsA("BasePart") then root else nil
@@ -138,7 +144,7 @@ local function build(typeId: string, def: CreatureType, position: Vector3, flyer
 		local h = Instance.new("Humanoid")
 		h.RigType = Enum.HumanoidRigType.R15 -- R15: HipHeight works with a single root part
 		h.HipHeight = 0.2
-		h.WalkSpeed = walkSpeed(def.MoveSpeedScale)
+		h.WalkSpeed = walkSpeed(def.MoveSpeedScale) -- spawn() applies a group override
 		h.UseJumpPower = false
 		h.JumpHeight = Ai.JumpHeight
 		h.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
@@ -171,7 +177,8 @@ function CreatureService.spawn(
 	wave: number,
 	runId: number,
 	healthScale: number,
-	room: number
+	room: number,
+	speedOverride: number? -- the spawn group's MoveSpeedScaleByPlayers entry, if any
 ): Model?
 	local def = WaveConfig.CreatureTypes[typeId]
 	local parent = folder
@@ -185,6 +192,12 @@ function CreatureService.spawn(
 	model:SetAttribute("Wave", wave)
 	model:SetAttribute("RunId", runId)
 	model:SetAttribute("Room", room)
+	if speedOverride then
+		model:SetAttribute("SpeedScale", speedOverride)
+		if humanoid then
+			humanoid.WalkSpeed = walkSpeed(speedOverride)
+		end
+	end
 	model.Parent = parent
 	if not root.Anchored then
 		root:SetNetworkOwner(nil) -- server owns creature physics
@@ -465,7 +478,7 @@ local function think(creature: Creature)
 	local humanoidNow = creature.humanoid
 	if humanoidNow then
 		local slow = if StatusService.has(model, "Slowed") then CombatConfig.SlowedSpeedMultiplier else 1
-		humanoidNow.WalkSpeed = walkSpeed(def.MoveSpeedScale) * slow
+		humanoidNow.WalkSpeed = walkSpeed(speedScale(model, def)) * slow
 	end
 
 	-- Out of its room (fell, pushed, flew out): put back at its spawn spot, still alive and still
@@ -722,7 +735,7 @@ function flyStepImpl(dt: number)
 		local position = creature.root.Position
 		local step = goal - position
 		local slowFactor = if StatusService.has(creature.model, "Slowed") then CombatConfig.SlowedSpeedMultiplier else 1
-		local speed = walkSpeed(creature.def.MoveSpeedScale) * (if diving then 2 else 1) * slowFactor
+		local speed = walkSpeed(speedScale(creature.model, creature.def)) * (if diving then 2 else 1) * slowFactor
 		local travel = math.min(step.Magnitude, speed * dt)
 		if travel > 0.01 then
 			local nextPosition = position + step.Unit * travel
@@ -905,7 +918,21 @@ local function modifyDamage(target: Combatant, amount: number, info: HealthServi
 	then
 		local arc = def.GuardArcDegrees or 180
 		if not HitQuery.isBehind(target.model, info.attacker:GetPivot().Position, 360 - arc) then
-			result *= 1 - def.GuardPercent
+			local breakSeconds = def.GuardBreakOnChargedSeconds
+			if info.charged and breakSeconds then
+				-- A charged hit (melee charge or charged arrow) breaks the front guard and lands in full.
+				if StatusService.applyOnce(target.model, "GuardBroken", breakSeconds) then
+					CombatLog.line(
+						info.attacker,
+						target.model,
+						info.actionId or "-",
+						amount,
+						`guard broken {breakSeconds}s (charged)`
+					)
+				end
+			else
+				result *= 1 - def.GuardPercent
+			end
 		end
 	end
 

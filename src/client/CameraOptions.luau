@@ -56,20 +56,55 @@ function CameraOptions.isFirstPerson(): boolean
 	return firstPerson
 end
 
+-- Eases the zoom between `from` and `to` over SwitchSeconds by pinning the zoom limits each frame.
+-- A newer switch cancels an older one (switchToken).
+local switchToken = 0
+local FIRST_PERSON_ZOOM = 0.5
+
+local function easeZoom(from: number, to: number, token: number)
+	local seconds = CameraConfig.SwitchSeconds
+	local elapsed = 0
+	while elapsed < seconds and switchToken == token do
+		elapsed += RunService.RenderStepped:Wait()
+		local alpha = math.clamp(elapsed / seconds, 0, 1)
+		local eased = 1 - (1 - alpha) * (1 - alpha) -- ease out
+		local zoom = from + (to - from) * eased
+		localPlayer.CameraMinZoomDistance = zoom
+		localPlayer.CameraMaxZoomDistance = zoom
+	end
+end
+
+local function currentZoom(): number
+	local camera = workspace.CurrentCamera
+	if not camera then
+		return CameraConfig.ThirdPersonStartZoom
+	end
+	return (camera.CFrame.Position - camera.Focus.Position).Magnitude
+end
+
 function CameraOptions.setFirstPerson(on: boolean)
 	if not isNormalCamera() then
 		return
 	end
 	firstPerson = on
+	switchToken += 1
+	local token = switchToken
 	if on then
-		applyFirstPerson()
+		-- Zoom in smoothly, then lock first person.
+		local from = currentZoom()
+		task.spawn(function()
+			easeZoom(from, FIRST_PERSON_ZOOM, token)
+			if switchToken == token and firstPerson then
+				applyFirstPerson()
+			end
+		end)
 	else
-		applyThirdPerson()
-		-- Start the orbit at a comfortable distance again.
-		localPlayer.CameraMinZoomDistance = CameraConfig.ThirdPersonStartZoom
-		task.defer(function()
-			if not firstPerson then
-				localPlayer.CameraMinZoomDistance = CameraConfig.ThirdPersonMinZoom
+		-- Leave first person, then zoom out smoothly to a comfortable orbit distance.
+		localPlayer.CameraMode = Enum.CameraMode.Classic
+		task.spawn(function()
+			easeZoom(FIRST_PERSON_ZOOM, CameraConfig.ThirdPersonStartZoom, token)
+			if switchToken == token and not firstPerson then
+				applyThirdPerson()
 			end
 		end)
 	end
@@ -138,9 +173,42 @@ function CameraOptions.start()
 
 	-- New character (respawn, kit change): CameraMode stays on the Player; re-hide its weapons.
 	-- Weapons may be welded on a moment after spawn, so keep them hidden while in first person.
+	-- Third person: fade your own model when the camera is right at your head (never inside it).
+	local lastFade = 0
+	local function setOwnFade(fade: number)
+		local character = localPlayer.Character
+		if not character then
+			return
+		end
+		for _, name in CameraConfig.HiddenInFirstPerson do
+			local model = character:FindFirstChild(name)
+			if model then
+				for _, part in model:GetDescendants() do
+					if part:IsA("BasePart") then
+						part.LocalTransparencyModifier = fade
+					end
+				end
+			end
+		end
+	end
 	RunService.RenderStepped:Connect(function()
 		if firstPerson then
 			setWeaponsHidden(true)
+			lastFade = 1
+			return
+		end
+		local camera = workspace.CurrentCamera
+		local character = localPlayer.Character
+		local head = if character then character:FindFirstChild("Head") else nil
+		local fade = 0
+		if camera and head and head:IsA("BasePart") then
+			local distance = (camera.CFrame.Position - head.Position).Magnitude
+			local span = CameraConfig.FadeStartDistance - CameraConfig.FadeFullDistance
+			fade = math.clamp((CameraConfig.FadeStartDistance - distance) / span, 0, 1)
+		end
+		if math.abs(fade - lastFade) > 0.01 or (fade == 0 and lastFade ~= 0) then
+			setOwnFade(fade)
+			lastFade = fade
 		end
 	end)
 

@@ -17,6 +17,9 @@ export type WeaponEntry = {
 	Attach: string?,
 	Offset: Vector3?,
 	RotationDegrees: Vector3?,
+	-- true: ONE Weld ("WeaponGrip") from the holder to the weapon's PrimaryPart (its parts must be
+	-- welded to it already), so the client can swing the whole weapon (Stormrend).
+	Swing: boolean?,
 }
 
 local ModelSwapConfig = {
@@ -79,6 +82,16 @@ local ModelSwapConfig = {
 				Grip = "",
 				Offset = Vector3.new(0.4, 0.2, 0.65),
 				RotationDegrees = Vector3.new(0, 0, -20),
+			},
+		},
+		Warrior = {
+			{
+				Weapon = "Stormrend", -- built at server start (StormrendBuilder) unless one is imported
+				Hand = "RightHand",
+				Grip = "RightGripAttachment",
+				BodyOffset = Vector3.new(1.5, 2.6, 0), -- right hand, like the mage's staff
+				BodyRotationDegrees = Vector3.zero, -- blade up; tune on the model
+				Swing = true,
 			},
 		},
 		Mage = {

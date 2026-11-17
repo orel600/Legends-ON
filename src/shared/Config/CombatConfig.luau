@@ -123,6 +123,10 @@ export type BackstabDef = {
 	DamageMultiplier: number,
 }
 
+-- ConvertSeconds (Staggered only, DANA tuning-v1-2-mage): from the hit, how long the mage's cold
+-- can still turn the target into Frozen ("StaggerConvert" tail; Staggered itself stays Seconds long).
+export type StatusOnHitDef = { Status: string, Seconds: number, ConvertSeconds: number? }
+
 export type ActionDef = {
 	DisplayName: string, -- player-facing, English
 	Windup: number,
@@ -141,7 +145,7 @@ export type ActionDef = {
 	Backstab: BackstabDef?,
 	ComboNext: string?,
 	ComboWindow: number?,
-	StatusOnHit: { Status: string, Seconds: number }?,
+	StatusOnHit: StatusOnHitDef?,
 	BreaksGuardSeconds: number?,
 	Lunge: { Distance: number, Seconds: number, PathWidth: number }?,
 	Launch: { Seconds: number, Height: number }?,
@@ -490,7 +494,8 @@ local CombatConfig = {
 		ReviveKey = Enum.KeyCode.V, -- hold near a Downed ally
 		LockOnMinFacingDot = 0.5, -- target must be roughly in front of the camera
 
-		FlashSeconds = 0.15,
+		FlashSeconds = 0.1, -- QUINN Stage 1: <= 0.1, and one flash per model (rapid fire re-arms it)
+		FlashFillTransparency = 0.6, -- was 0.3: rapid hits no longer read as solid red
 		FlashColor = Color3.fromRGB(255, 80, 80),
 		DamageNumberSeconds = 0.8,
 		DamageNumberRise = 3, -- studs

@@ -20,7 +20,11 @@ local Warrior = {}
 
 function Warrior.build(Choices: Choices): KitDef
 	local actions: { [string]: ActionDef } = {}
-	local stagger = { Status = "Staggered", Seconds = WarriorKitConfig.StaggerSeconds }
+	local stagger = {
+		Status = "Staggered",
+		Seconds = WarriorKitConfig.StaggerSeconds,
+		ConvertSeconds = WarriorKitConfig.StaggerConvertSeconds,
+	}
 
 	-- Q1: 3 or 4 hits; the last hit leaves the target Staggered (the co-op opener state).
 	local ComboConfig = WarriorKitConfig.Combo

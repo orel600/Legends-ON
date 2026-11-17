@@ -40,7 +40,7 @@ export type Shot = {
 	tags: { [string]: any }, -- free-form marks set by hooks (e.g. tags.burningFrom = mage player)
 	guardable: boolean,
 	charged: boolean,
-	status: { Status: string, Seconds: number }?,
+	status: CombatConfig.StatusOnHitDef?,
 	net: number?,
 	hit: { [Model]: boolean },
 	ignore: { Instance }, -- owner + allies + already hit: never stop the shot
@@ -117,7 +117,7 @@ function ProjectileService.fire(
 	extra: {
 		guardable: boolean,
 		charged: boolean,
-		status: { Status: string, Seconds: number }?,
+		status: CombatConfig.StatusOnHitDef?,
 	}
 ): number?
 	local root = getRoot(owner)
@@ -224,7 +224,7 @@ local function hitCombatant(shot: Shot, target: HealthService.Combatant)
 	CombatLog.line(shot.owner, target.model, shot.actionId, applied, `hit arrow{notes}`)
 	local status = shot.status
 	if status and info.guardResult == nil and target.alive and not target.downed then
-		StatusService.apply(target.model, status.Status, status.Seconds)
+		StatusService.applyOnHit(target.model, status)
 	end
 	for _, hook in hitHooks do
 		local ok, err = pcall(function()
