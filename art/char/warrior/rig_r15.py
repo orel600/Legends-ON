@@ -21,6 +21,7 @@ JOINTS = {
                     wr_x=0.39, wr_z=0.50, hand_x=0.42, hand_z=0.43),
 }
 POLE = {}
+TORSO_R = 0.15        # torso half-width (m) at the chest, for the armpit split
 ARM_R = 0.05          # max distance (fraction of height) from an arm bone for a vertex to keep arm weight
 
 
@@ -58,8 +59,9 @@ def build(role, root):
         b = E.new(n); b.head = Vector(h); b.tail = Vector(t); b.use_deform = deform
         if parent:
             b.parent = E[parent]; b.use_connect = conn
-    bone('HumanoidRootPart', (0, 0, z(J['hip_z'])), (0, 0, z(J['hip_z']) + 0.12), deform=False)
-    bone('LowerTorso', P['hips'], P['chest'], 'HumanoidRootPart')
+    bone('Root', P['hips'], (0, 0, z(J['hip_z']) + 0.10), deform=False)          # Roblox spec: Root at 0,0,0
+    bone('HumanoidRootNode', P['hips'], (0, 0, z(J['hip_z']) + 0.12), 'Root', deform=False)
+    bone('LowerTorso', P['hips'], P['chest'], 'HumanoidRootNode')                   # spec: LowerTorso at 0,0,0
     bone('UpperTorso', P['chest'], P['neck'], 'LowerTorso', True)
     bone('Head', P['neck'], P['top'], 'UpperTorso', True)
     for s in ('Left', 'Right'):
@@ -99,10 +101,12 @@ def build(role, root):
         if add > 0:
             cur = next((e.weight for e in v.groups if e.group == lt.index), 0.0)
             lt.add([v.index], cur + add, 'REPLACE'); moved += 1
+    padded, pit = shoulder_cleanup(body, J, H, z)
     # max 4 influences, normalised; drop the non-deforming root group if any
-    g = body.vertex_groups.get('HumanoidRootPart')
-    if g:
-        body.vertex_groups.remove(g)
+    for gname in ('Root', 'HumanoidRootNode', 'HumanoidRootPart'):   # spec: no influences on the root joints
+        g = body.vertex_groups.get(gname)
+        if g:
+            body.vertex_groups.remove(g)
     unweighted = 0
     for v in body.data.vertices:
         gs = sorted(v.groups, key=lambda e: -e.weight)
@@ -115,18 +119,142 @@ def build(role, root):
             continue
         for e in gs:
             e.weight /= s
-    return body, rig, {'H_studs': round(H / ST, 2), 'verts': len(body.data.vertices), 'unweighted': unweighted, 'arm_weight_moved': moved,
+    return body, rig, {'H_studs': round(H / ST, 2), 'verts': len(body.data.vertices), 'unweighted': unweighted, 'arm_weight_moved': moved, 'pad_verts_rigid': padded, 'armpit_verts_to_torso': pit,
                        'bones': [b.name for b in arm.bones]}
 
 
-def export(body, rig, path):
+def shoulder_cleanup(body, J, H, z):
+    """Manual weight fixes, done procedurally so they repeat exactly:
+    - shoulder pads: verts above the shoulder joint and outside the neck become RIGID: 100% UpperArm (outer part)
+      blending to 100% UpperTorso toward the collar, so the pad moves as one plate with the arm and no longer bends
+    - armpit sliver: side-torso verts below the shoulder and inside the arm's root lose their arm weight to UpperTorso
+    """
+    vg = body.vertex_groups; ut = vg['UpperTorso']; padded = pit = 0; band = []
+    arm = [o for o in bpy.data.objects if o.type == 'ARMATURE'][0].data
+    rig_bones = {b.name: (b.head_local, b.tail_local) for b in arm.bones}
+    for v in body.data.vertices:
+        x, zz = v.co.x, v.co.z
+        side = 'Left' if x > 0 else 'Right'
+        ua = vg[side + 'UpperArm']
+        ax = abs(x)
+        if zz > z(J['sh_z']) - 0.03 and ax > 0.11:                             # shoulder pad region
+            t = max(0.0, min(1.0, (ax - 0.13) / (J['sh_x'] + 0.04 - 0.13)))    # 0 at the collar .. 1 at the outer pad
+            for e in list(v.groups):
+                vg[e.group].remove([v.index])
+            if t > 0:
+                ua.add([v.index], t, 'REPLACE')
+            if t < 1:
+                ut.add([v.index], 1 - t, 'REPLACE')
+            padded += 1
+        elif z(J['chest_z']) - 0.06 < zz < z(J['sh_z']) - 0.03:                # armpit band: crisp arm/torso split
+            h, t = (rig_bones[side + 'UpperArm'])
+            ab = t - h; u = max(0.0, min(1.0, (v.co - h).dot(ab) / ab.length_squared))
+            d_arm = (v.co - (h + ab * u)).length
+            d_torso = max(0.0, Vector((v.co.x, v.co.y * 1.6, 0)).length - TORSO_R)   # distance outside the torso
+            to_arm = d_arm < d_torso
+            keep = side + 'UpperArm' if to_arm else 'UpperTorso'
+            for e in list(v.groups):
+                vg[e.group].remove([v.index])
+            vg[keep].add([v.index], 1.0, 'REPLACE'); band.append(v.index); pit += 1
+    # soften the band's hard split: 2 passes of neighbour averaging of the arm weight (arm vs UpperTorso only)
+    import bmesh as _bm
+    bm = _bm.new(); bm.from_mesh(body.data); bm.verts.ensure_lookup_table()
+    bandset = set(band)
+    for _ in range(2):
+        cur = {}
+        for i in band:
+            side = 'Left' if body.data.vertices[i].co.x > 0 else 'Right'
+            gi = vg[side + 'UpperArm'].index
+            cur[i] = next((e.weight for e in body.data.vertices[i].groups if e.group == gi), 0.0)
+        for i in band:
+            nb = [e.other_vert(bm.verts[i]).index for e in bm.verts[i].link_edges]
+            vals = [cur.get(j, None) for j in nb]
+            vals = [x for x in vals if x is not None] + [cur[i]] * 2
+            w = sum(vals) / len(vals)
+            side = 'Left' if body.data.vertices[i].co.x > 0 else 'Right'
+            if w > 0.001:
+                vg[side + 'UpperArm'].add([i], w, 'REPLACE')
+            else:
+                vg[side + 'UpperArm'].remove([i])
+            if w < 0.999:
+                ut.add([i], 1 - w, 'REPLACE')
+            else:
+                ut.remove([i])
+    bm.free()
+    return padded, pit
+
+
+ATTACH = {  # name: (bone, offset from the bone head in metres, Blender axes, built-space: character faces -Y)
+    'Root_Att': ('LowerTorso', (0, 0, 0)), 'WaistCenter_Att': ('LowerTorso', (0, 0, 0.0)),
+    'WaistFront_Att': ('LowerTorso', (0, -0.10, 0)), 'WaistBack_Att': ('LowerTorso', (0, 0.10, 0)),
+    'Neck_Att': ('Head', (0, 0, 0)), 'BodyFront_Att': ('UpperTorso', (0, -0.11, 0.10)),
+    'BodyBack_Att': ('UpperTorso', (0, 0.11, 0.10)), 'LeftCollar_Att': ('UpperTorso', (0.12, 0, 0.30)),
+    'RightCollar_Att': ('UpperTorso', (-0.12, 0, 0.30)), 'FaceCenter_Att': ('Head', (0, 0, 0.10)),
+    'FaceFront_Att': ('Head', (0, -0.09, 0.10)), 'Hat_Att': ('Head', (0, 0, 0.23)), 'Hair_Att': ('Head', (0, 0, 0.23)),
+    'LeftShoulder_Att': ('LeftUpperArm', (0, 0, 0.03)), 'RightShoulder_Att': ('RightUpperArm', (0, 0, 0.03)),
+    'LeftGrip_Att': ('LeftHand', 'mid'), 'RightGrip_Att': ('RightHand', 'mid'),
+    'LeftFoot_Att': ('LeftFoot', (0, 0, -0.03)), 'RightFoot_Att': ('RightFoot', (0, 0, -0.03)),
+}
+
+
+def to_roblox_space(body, rig):
+    """Roblox spec: face +Z, Y up, Root and LowerTorso at 0,0,0. Built space faces -Y with the feet at 0, so:
+    move the hips to the origin, then turn 180 deg about Z (front -Y -> +Y, which the exporter writes as +Z)."""
+    from mathutils import Matrix
+    hips = rig.data.bones['LowerTorso'].head_local.copy()
+    M = Matrix.Rotation(math.pi, 4, 'Z') @ Matrix.Translation(-hips)
+    body.data.transform(M)
+    win = bpy.context.window_manager.windows[0]
+    with bpy.context.temp_override(window=win, active_object=rig, object=rig, selected_objects=[rig]):
+        bpy.ops.object.mode_set(mode='EDIT')
+        # set from stored values: transforming bone by bone double-moves CONNECTED children (their head = parent tail)
+        orig = {b.name: (b.head.copy(), b.tail.copy(), b.roll) for b in rig.data.edit_bones}
+        for b in rig.data.edit_bones:
+            b.use_connect = False
+        for b in rig.data.edit_bones:
+            h, t, r = orig[b.name]
+            b.head = M @ h; b.tail = M @ t; b.roll = r
+        for b in rig.data.edit_bones:
+            if b.parent and (b.head - b.parent.tail).length < 1e-5:
+                b.use_connect = True
+        bpy.ops.object.mode_set(mode='OBJECT')
+    return M
+
+
+def add_attachments(rig, M):
+    """tiny mesh objects named *_Att, bone-parented (the importer turns _Att meshes into Attachments)"""
+    made = []
+    for name, (bn, off) in ATTACH.items():
+        b = rig.data.bones[bn]
+        if off == 'mid':
+            p = (b.head_local + b.tail_local) / 2
+        else:
+            p = b.head_local + (M.to_3x3() @ Vector(off))
+        me = bpy.data.meshes.new(name); bm = bmesh.new(); bmesh.ops.create_cube(bm, size=0.01); bm.to_mesh(me); bm.free()
+        o = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o)
+        o.parent = rig; o.parent_type = 'BONE'; o.parent_bone = bn
+        bpy.context.view_layer.update()
+        o.matrix_world = Matrix_from(p)
+        made.append(name)
+    return made
+
+
+def Matrix_from(p):
+    from mathutils import Matrix
+    return Matrix.Translation(p)
+
+
+def export(body, rig, path, extra=()):
     win = bpy.context.window_manager.windows[0]
     for o in bpy.context.scene.objects:
         o.select_set(False)
-    body.select_set(True); rig.select_set(True); bpy.context.view_layer.objects.active = rig
+    sel = [body, rig] + list(extra)
+    for o in sel:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = rig
     old = os.getcwd(); os.chdir('C:\\')
     try:
-        with bpy.context.temp_override(window=win, selected_objects=[body, rig], active_object=rig):
+        with bpy.context.temp_override(window=win, selected_objects=sel, active_object=rig):
             bpy.ops.export_scene.fbx(filepath=path, use_selection=True, object_types={'MESH', 'ARMATURE'},
                                      global_scale=1.0, apply_unit_scale=True, apply_scale_options='FBX_SCALE_UNITS',
                                      axis_forward='Z', axis_up='Y', bake_space_transform=False,
