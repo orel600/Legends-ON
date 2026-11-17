@@ -400,7 +400,7 @@ local WaveConfig = {
 			SpawnGroups = {
 				{
 					Type = "W6",
-					CountByPlayers = { 3, 4, 4, 5 },
+					CountByPlayers = { 2, 4, 4, 5 }, -- solo 3 -> 2 (MAX 17.11, QUINN: solo tank and archer stopped at wave 6; tunable)
 					SpawnPointTag = "Far",
 					DelaySeconds = 0,
 					HealthScalePerExtraPlayer = 0.4,
