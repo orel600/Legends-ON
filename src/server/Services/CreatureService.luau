@@ -823,9 +823,16 @@ local function updateShieldLinks()
 			end
 		end
 	end
+	-- One beam per PAIR: two buffers shielding each other (A->B and B->A) share the beam that exists.
+	local function isWanted(a: Model, b: Model): boolean
+		return (wanted[a] ~= nil and wanted[a][b] == true) or (wanted[b] ~= nil and wanted[b][a] == true)
+	end
+	local function hasLink(a: Model, b: Model): boolean
+		return (links[a] ~= nil and links[a][b] ~= nil) or (links[b] ~= nil and links[b][a] ~= nil)
+	end
 	for bufferModel, targets in links do
 		for targetModel, link in targets do
-			if not (wanted[bufferModel] and wanted[bufferModel][targetModel]) or link.beam.Parent == nil then
+			if not isWanted(bufferModel, targetModel) or link.beam.Parent == nil then
 				link.beam:Destroy()
 				targets[targetModel] = nil
 			end
@@ -836,8 +843,7 @@ local function updateShieldLinks()
 	end
 	for bufferModel, targets in wanted do
 		for targetModel in targets do
-			local existing = links[bufferModel]
-			if not (existing and existing[targetModel]) then
+			if not hasLink(bufferModel, targetModel) then
 				local from = linkAttachment(bufferModel, "ShieldLinkFrom")
 				local to = linkAttachment(targetModel, "ShieldLinkTo")
 				if from and to then

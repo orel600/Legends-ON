@@ -6,6 +6,19 @@
 -- Models face -Z (front) like every Roblox model. Studio: "/dbg models on|off" compares both.
 -- A character model with the attribute HasOwnWeapons = true keeps its own weapons: no placeholder weapons.
 
+export type WeaponEntry = {
+	Weapon: string,
+	-- hand weapons
+	Hand: string?,
+	Grip: string?,
+	BodyOffset: Vector3?,
+	BodyRotationDegrees: Vector3?,
+	-- part-mounted weapons (the quiver)
+	Attach: string?,
+	Offset: Vector3?,
+	RotationDegrees: Vector3?,
+}
+
 local ModelSwapConfig = {
 	RootFolder = "Models", -- ServerStorage.<RootFolder>
 	CreaturesFolder = "Creatures",
@@ -41,14 +54,24 @@ local ModelSwapConfig = {
 	-- that name if it has one, else the R15 part. RotationDegrees turns the weapon at the grip.
 	-- If NONE of a kit's weapons exist, the placeholder weapons stay.
 	WeaponsFolder = "Weapons",
+	-- Hand weapons (Hand set): on the VISIBLE character model (MAX 17.11, option a; QUINN proof/33-34:
+	-- on the hidden R15 hands they lay flat and floated). Per kit, BodyOffset is measured from the
+	-- model's feet (its bounding-box bottom centre) in the character's facing frame: X right, Y up,
+	-- Z BACK (forward = -Z), studs at the fitted height. BodyRotationDegrees turns the weapon at its
+	-- grip; 0 = its +Y straight up. All BOB PLACEHOLDER: tune on the real models.
+	-- A rigged model later: if the visible model has a real <Hand> part or a <Grip> / short grip
+	-- attachment (e.g. "RightGrip"), the weapon goes there (GripCorrectionDegrees undoes the grip's turn).
+	-- No swapped model: the R15 hand's grip, same correction.
+	-- Other weapons (Attach set, e.g. the quiver): unchanged, on that part with Offset / RotationDegrees.
+	GripCorrectionDegrees = Vector3.new(90, 0, 0), -- Roblox grips are turned -90 on X: +Y would point forward
 	WeaponAttach = {
 		Archer = {
 			{
 				Weapon = "Bow",
-				Attach = "LeftHand",
+				Hand = "LeftHand",
 				Grip = "LeftGripAttachment",
-				Offset = Vector3.zero,
-				RotationDegrees = Vector3.zero,
+				BodyOffset = Vector3.new(-1.1, 2.5, 0),
+				BodyRotationDegrees = Vector3.zero,
 			},
 			{
 				Weapon = "Quiver",
@@ -61,31 +84,29 @@ local ModelSwapConfig = {
 		Mage = {
 			{
 				Weapon = "Staff",
-				Attach = "RightHand",
+				Hand = "RightHand",
 				Grip = "RightGripAttachment",
-				Offset = Vector3.zero,
-				RotationDegrees = Vector3.zero,
+				BodyOffset = Vector3.new(1.1, 2.5, 0),
+				BodyRotationDegrees = Vector3.zero,
 			},
 		},
 		Assassin = {
 			{
 				Weapon = "BladeR",
-				Attach = "RightHand",
+				Hand = "RightHand",
 				Grip = "RightGripAttachment",
-				Offset = Vector3.zero,
-				RotationDegrees = Vector3.zero,
+				BodyOffset = Vector3.new(1.1, 2.5, 0),
+				BodyRotationDegrees = Vector3.zero,
 			},
 			{
 				Weapon = "BladeL",
-				Attach = "LeftHand",
+				Hand = "LeftHand",
 				Grip = "LeftGripAttachment",
-				Offset = Vector3.zero,
-				RotationDegrees = Vector3.zero,
+				BodyOffset = Vector3.new(-1.1, 2.5, 0),
+				BodyRotationDegrees = Vector3.zero,
 			},
 		},
-	} :: {
-		[string]: { { Weapon: string, Attach: string, Grip: string, Offset: Vector3, RotationDegrees: Vector3 } },
-	},
+	} :: { [string]: { WeaponEntry } },
 
 	-- Optional per slot (DANA's rule 1, numbers in creature-notes): the box a creature's MODEL fits in,
 	-- so wings / arms can overhang the hit box. Not set = the creature's BodySize (Flyers: its X/Z).

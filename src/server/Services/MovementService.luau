@@ -44,6 +44,13 @@ local function worldParams(): RaycastParams
 	return QueryParams.world() -- cached, read-only
 end
 
+-- Debug: print why a move was cut short (Studio only; /dbg movelog on|off).
+local logCuts = CombatConfig.Debug.Enabled and CombatConfig.Debug.LogMoveCuts and RunService:IsStudio()
+
+function MovementService.setLogCuts(on: boolean)
+	logCuts = on and RunService:IsStudio()
+end
+
 -- Height of the ground under `position`, or nil over a void.
 function MovementService.groundY(position: Vector3): number?
 	local hit =
@@ -78,12 +85,23 @@ function MovementService.moveTo(
 	local direction = if wanted > 0.01 then flat.Unit elseif look.Magnitude > 0.01 then look.Unit else Vector3.zAxis
 
 	local distance = wanted
+	local reason: string? = nil -- what cut the move short (debug line)
 	local heights: { number } = { 0 }
 	if height > 0 then
 		table.insert(heights, height)
 	end
+	-- The swept box starts CastFloorClearance above the GROUND, whatever the mover's root height
+	-- (a low creature's root-relative box scraped the floor and stopped on steps and seams).
+	local startGround = MovementService.groundY(start)
+	local function castCentre(extra: number): Vector3
+		if startGround then
+			local bottomToCentre = Settings.CastFloorClearance + Settings.CastSize.Y / 2
+			return Vector3.new(start.X, startGround + bottomToCentre + extra, start.Z)
+		end
+		return start + Vector3.yAxis * (Settings.CastOffsetY + extra)
+	end
 	for _, extra in heights do
-		local centre = start + Vector3.yAxis * (Settings.CastOffsetY + extra)
+		local centre = castCentre(extra)
 		if wanted > 0.01 then
 			local hit = workspace:Blockcast(
 				CFrame.lookAt(centre, centre + direction),
@@ -92,7 +110,11 @@ function MovementService.moveTo(
 				worldParams()
 			)
 			if hit then
-				distance = math.min(distance, math.max(0, hit.Distance - Settings.WallPadding))
+				local allowed = math.max(0, hit.Distance - Settings.WallPadding)
+				if allowed < distance then
+					distance = allowed
+					reason = `wall {hit.Instance.Name} at {string.format("%.1f", hit.Distance)} (arc +{extra})`
+				end
 			end
 		end
 	end
@@ -108,7 +130,7 @@ function MovementService.moveTo(
 		params.FilterType = Enum.RaycastFilterType.Include
 		params.FilterDescendantsInstances = others
 		for _, extra in heights do
-			local centre = start + Vector3.yAxis * (Settings.CastOffsetY + extra)
+			local centre = castCentre(extra)
 			local hit = workspace:Blockcast(
 				CFrame.lookAt(centre, centre + direction),
 				Settings.CastSize,
@@ -116,15 +138,23 @@ function MovementService.moveTo(
 				params
 			)
 			if hit then
-				distance = math.min(distance, math.max(0, hit.Distance - Settings.CombatantPadding))
+				local allowed = math.max(0, hit.Distance - Settings.CombatantPadding)
+				if allowed < distance then
+					distance = allowed
+					local who = hit.Instance:FindFirstAncestorOfClass("Model")
+					reason = `combatant {if who then who.Name else hit.Instance.Name} at {string.format(
+						"%.1f",
+						hit.Distance
+					)}`
+				end
 			end
 		end
 	end
 
 	-- Landing: keep the start height above the ground; never land over a void.
-	local startGround = MovementService.groundY(start)
 	local heightAboveGround = if startGround then start.Y - startGround else 0
 	local finish = start
+	local beforeGround = distance
 	while distance > 0 do
 		local candidate = start + direction * distance
 		local ground = MovementService.groundY(candidate)
@@ -133,6 +163,14 @@ function MovementService.moveTo(
 			break
 		end
 		distance = math.max(0, distance - 1)
+	end
+	if distance < beforeGround then
+		reason = `no ground at {string.format("%.1f", beforeGround)} (pulled back)`
+	end
+	if logCuts and reason and distance < wanted - 0.5 then
+		print(
+			`[Move] {model.Name}: {string.format("%.1f", wanted)} -> {string.format("%.1f", distance)} studs: {reason}`
+		)
 	end
 
 	local player = Players:GetPlayerFromCharacter(model)
@@ -234,7 +272,9 @@ function MovementService.perform(model: Model, def: MovementDef, aim: Vector3, t
 	local function go()
 		if ActionState.isCurrent(model, token) and model.Parent then
 			local destination = model:GetPivot().Position + direction * distance
-			MovementService.moveTo(model, destination, def.Duration, def.Height, token, nil)
+			-- A ToTarget move (W9 leap) may reach its target's spot: it never stops short on it.
+			local passThrough = if def.ToTarget then target else nil
+			MovementService.moveTo(model, destination, def.Duration, def.Height, token, nil, passThrough)
 		end
 	end
 	local delay = def.StartDelay or 0
