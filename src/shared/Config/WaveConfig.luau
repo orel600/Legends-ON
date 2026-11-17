@@ -563,6 +563,9 @@ local WaveConfig = {
 		MaxHoverHeight = 12, -- DANA: flyers never hover higher above the surface (tank hook range)
 		FlyerRingRadius = 6, -- BOB: flyers hover around the target on a ring this wide, not all on one point
 		FlyerDiveRingRadius = 2.5, -- BOB: and dive to their own spot this far from it (inside the dive hit radius 4)
+		-- MAX 17.11 fairness rule (all player counts): only ONE flyer dives at a target at a time; the
+		-- others hover until that dive ends, plus this gap, so each sidestep is not into the next dive.
+		FlyerDiveGapSeconds = 0.4,
 		FlyerLowCentreHeight = 3.5, -- creature-notes-v1: in the dive / low phase a flyer's CENTRE is at most 4 up (5-stud melee height)
 		SplitSpawnOffset = 1.3, -- creature-notes-v1: W5 halves spawn this far to each side (not inside each other)
 		JumpHeight = 7.2, -- tuning-v1 (Roblox default): what creatures can jump up. Greybox check: platforms are 4-8 up and all have stairs, so creatures can reach every one
