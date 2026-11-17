@@ -53,6 +53,7 @@ type Sword = {
 	surgeUntil: number,
 	swing: Tween?,
 	swingToken: number,
+	stopDebt: number, -- hit-stop seconds the swing's frame loop still has to wait out
 	charging: boolean,
 	stateConnection: RBXScriptConnection?,
 }
@@ -235,6 +236,7 @@ local function register(model: Model, owner: Model)
 		surgeUntil = 0,
 		swing = nil,
 		swingToken = 0,
+		stopDebt = 0,
 		charging = false,
 		stateConnection = nil,
 	}
@@ -414,6 +416,13 @@ local function swing(sword: Sword, flavour: string, windup: number, strike: numb
 				sword.swing = tween
 				tween:Play()
 				task.wait(each)
+				-- A hit-stop paused this frame's tween: wait it out too, so the next frame (e.g. Arc
+				-- Cyclone's spin) does not cut the pause short.
+				if sword.stopDebt > 0 then
+					local debt = sword.stopDebt
+					sword.stopDebt = 0
+					task.wait(debt)
+				end
 			end
 			return true
 		end
@@ -699,6 +708,36 @@ function emitAt(position: Vector3, def: StudioDef)
 	emitter.Parent = holder
 	emitter:Emit(def.Count)
 	Debris:AddItem(holder, source.Lifetime.Max + 0.5)
+end
+
+-- Hit-stop (HitFeedback, client only): freezes THIS owner's sword swing tween and the emitters on
+-- the sword for `seconds`, then resumes them. Cosmetic; nothing else is paused.
+function StormrendFX.hitStop(owner: Model, seconds: number)
+	local sword = byOwner[owner]
+	if not sword then
+		return
+	end
+	local tween = sword.swing
+	if tween and tween.PlaybackState == Enum.PlaybackState.Playing then
+		sword.stopDebt += seconds
+		tween:Pause()
+		task.delay(seconds, function()
+			if sword.swing == tween and tween.PlaybackState == Enum.PlaybackState.Paused then
+				tween:Play()
+			end
+		end)
+	end
+	for _, emitter in sword.handle:GetDescendants() do
+		if emitter:IsA("ParticleEmitter") and emitter.TimeScale > 0 then
+			local scale = emitter.TimeScale
+			emitter.TimeScale = 0
+			task.delay(seconds, function()
+				if emitter.Parent then
+					emitter.TimeScale = scale
+				end
+			end)
+		end
+	end
 end
 
 function StormrendFX.start()

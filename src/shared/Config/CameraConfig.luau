@@ -28,6 +28,63 @@ local CameraConfig = {
 	TouchButtonOffset = Vector2.new(-16, 90), -- from the top-right corner (below Roblox's top bar)
 	TouchButtonTextFirst = "1st",
 	TouchButtonTextThird = "3rd",
+
+	-- Camera shake (Orel's approved hit-feedback reference; MAX 17.11). Client only, YOUR camera,
+	-- only on YOUR impactful moments (never on every basic hit). Uses the vendored VFX Studio
+	-- CameraShaker (Shared.Vendor.CameraShaker); each kind copies the numbers of the plugin preset
+	-- it is named after (CameraShakePresets), times Scale. BOB PLACEHOLDER / tunable.
+	CameraShake = {
+		Enabled = true, -- master toggle
+		Scale = 0.5, -- x the preset magnitude (subtle)
+		Cooldown = 0.4, -- seconds between two shakes; a STRONGER kind may still override inside it
+		Priority = { Hit = 1, Bump = 2, Explosion = 3 }, -- MAX 17.11: Explosion > Bump > Hit
+		-- "Hit" shakes only for YOUR charged actions that deal damage themselves (lingering wall ticks
+		-- never: their action has Damage 0) and these NAMED finishers (MAX 17.11), never for every
+		-- kit's last basic combo step:
+		HeavyWarriorFinisher = true, -- Skybreaker (the warrior's last combo step; the id follows Q1)
+		HeavyActions = { "TankEarthBreaker", "ArcherPierce", "AssassinBackstab" },
+		-- The mage has no big direct hit to name yet: its combo steps are equal, MageWall / MageCold
+		-- deal no direct damage. Add an id here if one comes.
+		ExplosionRadius = 30, -- studs: a slam / leap landing this close to you shakes your camera
+		-- "Explosion" landings (besides the warrior's combo finisher, Skybreaker):
+		ExplosionActions = { "TankEarthBreaker", "W9_Leap" },
+		Kinds = {
+			-- landing YOUR charged hit or a combo finisher (preset "Hit")
+			Hit = {
+				Magnitude = 1,
+				Roughness = 3,
+				FadeIn = 0.1,
+				FadeOut = 1,
+				Position = Vector3.new(0.1, 0.1, 0.1),
+				Rotation = Vector3.new(2, 1.05, 1.05),
+			},
+			-- YOU are knocked down (preset "Bump")
+			Bump = {
+				Magnitude = 2.5,
+				Roughness = 4,
+				FadeIn = 0.1,
+				FadeOut = 0.75,
+				Position = Vector3.new(0.15, 0.15, 0.15),
+				Rotation = Vector3.new(1, 1, 1),
+			},
+			-- a big slam lands near you (preset "Explosion")
+			Explosion = {
+				Magnitude = 2.5,
+				Roughness = 6,
+				FadeIn = 0,
+				FadeOut = 0.9,
+				Position = Vector3.new(0.25, 0.25, 0.25),
+				Rotation = Vector3.new(3.5, 1, 1),
+			},
+		},
+	},
+
+	-- Hit-stop (ours; VFX Studio has none): a tiny COSMETIC pause of YOUR OWN weapon swing and its
+	-- emitters when YOUR charged hit / combo finisher connects. Never the server, input or anyone else.
+	HitStop = {
+		Enabled = true,
+		Seconds = 0.05,
+	},
 }
 
 return table.freeze(CameraConfig)

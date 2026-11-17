@@ -1,4 +1,6 @@
 std = "roblox"
+# Vendored third-party code is kept as published (only StyLua-formatted); not linted.
+exclude = ["src/shared/Vendor/**"]
 
 [lints]
 # Roblox scripts often shadow names on purpose (e.g. `player` in nested callbacks).
