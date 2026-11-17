@@ -7,13 +7,13 @@ Scope: player characters (`ModelSwap.applyCharacter`). Creatures can reuse the s
 
 - **Visual only.** The rigged model replaces today's static `SwappedVisual` clone. It never takes part in physics, hits or server logic.
 - **The hidden R15 avatar stays the authority.** It keeps its Humanoid, HipHeight, collisions, movement, `ActionState` and network ownership. Its parts stay invisible, exactly as now.
-- **Opt-in per kit.** A `ModelSwapConfig.RiggedVisuals` flag is set per kit, all off by default. With a kit's flag on, its rig template is `RiggedModelNames[kit]` (for example `SwordFighterRig`), and the static template stays as the fallback. A template counts as rigged if it has **any MeshPart with `Bone` descendants**. Anything else keeps today's static path (scale to fit, a WeldConstraint on every part).
+- **Opt-in per kit.** A `ModelSwapConfig.RiggedVisuals` flag is set per kit, all off by default. With a kit's flag on, its rig template is `RiggedModelNames[kit]` (for example `SwordFighterRig`), and the static template stays as the fallback. A template counts as rigged if it has **any `Bone` anywhere in the model plus a MeshPart**. Anything else keeps today's static path (scale to fit, a WeldConstraint on every part). In Studio with debug on, a kit whose flag is on but whose template is not detected as rigged logs a warning, so it cannot fall back silently.
 
 ## 2. The model under the character
 
 ARI's studs import (warrior, 5.50 studs, facing -Z) contains:
-- a root Part, with a Motor6D from the root to the body (it drives the skin);
-- one skinned MeshPart with 17 R15-named Bones;
+- a `RootPart` (a Part) that carries the 17 R15-named **Bones as its children**, with a Motor6D from RootPart to the body (it drives the skin);
+- one skinned MeshPart, the body: the Motor6D's Part1;
 - 19 Attachments with short names (Root, Hat, Neck, LeftGrip, RightGrip, ...);
 - an AnimationController with NO Animator;
 - a Folder of 114 CFrameValues (the importer's pose data, ignored);
