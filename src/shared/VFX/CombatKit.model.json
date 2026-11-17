@@ -1,7 +1,7 @@
 {
   "className": "Folder",
   "attributes": {
-    "Note": "VFX Studio emitters for Stormrend (Orel: VFX Studio ONLY for effects). Do not re-tune in code; re-dump from Studio instead."
+    "Note": "VFX Studio emitters shared by every weapon (Orel: VFX Studio ONLY for effects). Do not re-tune in code; re-dump from Studio instead."
   },
   "children": [
     {

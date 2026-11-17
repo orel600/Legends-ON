@@ -88,13 +88,13 @@ local StormrendConfig = {
 	MaxFxParts = 160, -- client cap on live burst parts (cheap under spam)
 
 	-- VFX Studio effects (Orel: "VFX Studio ONLY for effects"; MAX 17.11). The emitters live,
-	-- unchanged from Studio, in ReplicatedStorage.Shared.VFX.StormrendKit (src/shared/VFX/
-	-- StormrendKit.model.json); the client clones one onto the sword's VFX_* hook and :Emit()s it.
+	-- unchanged from Studio, in ReplicatedStorage.Shared.VFX.CombatKit (src/shared/VFX/
+	-- CombatKit.model.json, shared by every weapon); the client clones one onto the sword's VFX_* hook
+	-- and :Emit()s it. The hit impact (VFXImpact, every kit) is CombatVFXConfig's.
 	VFX = {
-		Kit = "StormrendKit",
+		Kit = "CombatKit",
 		Slash = { Emitter = "VFXSlash", Hook = "VFX_Blade", Count = 1 }, -- Storm Slash
 		Bolt = { Emitter = "VFXBolt", Hook = "VFX_Tip", Count = 1 }, -- Thunder Lunge, Skybreaker
-		Impact = { Emitter = "VFXImpact", Hook = nil :: string?, Count = 1 }, -- at the hit point (no hook)
 		-- At rest on the blade, running (Enabled, its authored Rate), plus a burst on each strike
 		-- (MAX 17.11). Replaces the code-built "Sparks" emitter.
 		Sparks = { Emitter = "VFXSparks", Hook = "VFX_Blade" :: string?, Count = 4 },
