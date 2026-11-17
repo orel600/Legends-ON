@@ -37,7 +37,7 @@ local MovementService = require(script.Parent.MovementService)
 local Remotes = require(script.Parent.Remotes)
 
 type StageState = "Idle" | "Pause" | "Wave" | "Lost" | "Won"
-type Pending = { typeId: string, dueAt: number, tag: string, healthScale: number }
+type Pending = { typeId: string, dueAt: number, tag: string, healthScale: number, speedScale: number? }
 
 local Limits = WaveConfig.Limits
 local Between = WaveConfig.BetweenWaves
@@ -309,7 +309,6 @@ local function startWave()
 	state = "Wave"
 	waveStartedAt = now()
 	playerCount = playerCountOverride or math.max(1, #runPlayers()) -- fixed for this wave
-	CreatureService.setWavePlayerCount(playerCount)
 	if data.IsMilestone then
 		lastMilestone = wave
 	end
@@ -339,12 +338,15 @@ local function startWave()
 		local counts = group.CountByPlayers
 		local count = counts[math.min(playerCount, #counts)]
 		local scale = 1 + group.HealthScalePerExtraPlayer * (playerCount - 1)
+		local speeds = group.MoveSpeedScaleByPlayers
+		local speed = if speeds and #speeds > 0 then speeds[math.min(playerCount, #speeds)] else nil
 		for _ = 1, count do
 			table.insert(pending, {
 				typeId = group.Type,
 				dueAt = waveStartedAt + group.DelaySeconds,
 				tag = group.SpawnPointTag,
 				healthScale = scale,
+				speedScale = speed,
 			})
 		end
 		local def = WaveConfig.CreatureTypes[group.Type]
@@ -414,7 +416,7 @@ local function spawnTick()
 		if not spot then
 			break -- everything too close to players this tick; try again next tick
 		end
-		CreatureService.spawn(entry.typeId, spot, wave, runId, entry.healthScale, data.Room)
+		CreatureService.spawn(entry.typeId, spot, wave, runId, entry.healthScale, data.Room, entry.speedScale)
 		table.remove(pending, index)
 		spawned += 1
 	end

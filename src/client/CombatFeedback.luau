@@ -30,7 +30,31 @@ end
 -- One flash highlight per model: a new hit re-arms it instead of stacking another (no solid red).
 local flashes: { [Model]: { highlight: Highlight, untilTime: number } } = {}
 
+-- A model showing a state or a tell: the red flash would cover it (two Highlights on one model),
+-- so it is skipped there; the damage number still shows. DANA tuning-v1-3.
+local MARKER_STATUSES = { "Frozen", "Marked", "WeakPoint", "GuardBroken", "StaggerConvert", "Staggered" }
+local telling: { [Model]: number } = {} -- windup tells running (os.clock end)
+
+local function hasMarker(model: Model): boolean
+	local tellEnd = telling[model]
+	if tellEnd and os.clock() < tellEnd then
+		return true
+	end
+	local now = workspace:GetServerTimeNow()
+	for _, status in MARKER_STATUSES do
+		local untilTime = model:GetAttribute(`{status}Until`)
+		if type(untilTime) == "number" and untilTime > now then
+			return true
+		end
+	end
+	local state = model:GetAttribute(CombatConfig.ActionStateAttribute)
+	return state == "Frozen" or state == "Stunned" or state == "KnockedDown"
+end
+
 local function flash(model: Model)
+	if hasMarker(model) then
+		return
+	end
 	local entry = flashes[model]
 	local untilTime = os.clock() + ClientConfig.FlashSeconds
 	if entry and entry.highlight.Parent then
@@ -237,6 +261,12 @@ end
 -- warning is readable in the dark before animations exist. Reuses the CreatureRim highlight when
 -- there is one (no extra highlights), else a short-lived one.
 local function windupTell(attacker: Model, seconds: number)
+	telling[attacker] = os.clock() + seconds
+	task.delay(seconds + 0.05, function()
+		if telling[attacker] and os.clock() >= telling[attacker] then
+			telling[attacker] = nil
+		end
+	end)
 	local tell = ArenaConfig.Readability.WindupTell
 	local highlight = attacker:FindFirstChild("CreatureRim")
 	local temporary = false

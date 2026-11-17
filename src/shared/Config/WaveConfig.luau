@@ -21,8 +21,7 @@ export type CreatureType = {
 	MaxHealth: number,
 	Damage: number, -- per attack (Grabber: per second while holding)
 	AttackInterval: number, -- = the attack's cooldown
-	MoveSpeedScale: number, -- x player walk speed
-	SoloMoveSpeedScale: number?, -- used instead while the wave has ONE player (solo easing); nil = same
+	MoveSpeedScale: number, -- x player walk speed (a spawn group's MoveSpeedScaleByPlayers overrides it)
 	AggroRange: number,
 	LeashRange: number,
 	AttackRange: number, -- studs from its centre to the target's centre
@@ -76,6 +75,9 @@ export type CreatureType = {
 export type SpawnGroup = {
 	Type: string,
 	CountByPlayers: { number }, -- index = live players at wave start (1 = solo); above the end = last entry
+	-- Optional speed for THIS group only, same index rule (DANA tuning-v1-3: wave-1 solo easing must not
+	-- slow the W1 escorts of later waves). nil = the type's MoveSpeedScale.
+	MoveSpeedScaleByPlayers: { number }?,
 	SpawnPointTag: string,
 	DelaySeconds: number, -- after the wave starts
 	HealthScalePerExtraPlayer: number, -- max health x (1 + this x (players - 1)); damage never scales
@@ -104,7 +106,6 @@ local WaveConfig = {
 			Damage = 10, -- doc
 			AttackInterval = 0.9, -- doc
 			MoveSpeedScale = 1.25, -- doc
-			SoloMoveSpeedScale = 1.0, -- MAX 17.11 (QUINN Stage 1), tunable: solo W1 16 < the archer 16.8
 			AggroRange = AGGRO,
 			LeashRange = LEASH,
 			AttackRange = 4, -- tuning-v1
@@ -332,6 +333,9 @@ local WaveConfig = {
 				{
 					Type = "W1",
 					CountByPlayers = { 4, 9, 12, 15 }, -- solo 6 -> 4 (MAX 17.11, QUINN Stage 1; tunable)
+					-- solo 1.0 = 16, strictly slower than the archer's 16.8; 2+ players keep W1's 1.25
+					-- (two entries: with one, "above the end = last entry" would slow every count).
+					MoveSpeedScaleByPlayers = { 1.0, 1.25 },
 					SpawnPointTag = "Ring",
 					DelaySeconds = 0,
 					HealthScalePerExtraPlayer = 0,

@@ -205,6 +205,18 @@ local function checkSpawnPoints(roomCount: number)
 					end
 				end
 			end
+			local speeds = group.MoveSpeedScaleByPlayers
+			if speeds ~= nil then
+				if type(speeds) ~= "table" or #speeds == 0 then
+					warnLine(`{gw}: MoveSpeedScaleByPlayers must be a non-empty list`)
+				else
+					for i, n in speeds do
+						if not isNumber(n) or n <= 0 then
+							warnLine(`{gw}: MoveSpeedScaleByPlayers[{i}] must be > 0 (got {n})`)
+						end
+					end
+				end
+			end
 			positive(gw, group, "DelaySeconds", false, true)
 			positive(gw, group, "HealthScalePerExtraPlayer", false, true)
 			local tag = group.SpawnPointTag

@@ -97,15 +97,10 @@ local function walkSpeed(scale: number): number
 	return StarterPlayer.CharacterWalkSpeed * scale
 end
 
--- Players in the current wave (WaveDirector sets it at each wave start): solo easing.
-local wavePlayerCount = 1
-
-local function speedScale(def: WaveConfig.CreatureType): number
-	return if wavePlayerCount == 1 and def.SoloMoveSpeedScale then def.SoloMoveSpeedScale else def.MoveSpeedScale
-end
-
-function CreatureService.setWavePlayerCount(count: number)
-	wavePlayerCount = count
+-- A spawn group may set its own speed (MoveSpeedScaleByPlayers): kept on the model as "SpeedScale".
+local function speedScale(model: Model, def: WaveConfig.CreatureType): number
+	local override = model:GetAttribute("SpeedScale")
+	return if type(override) == "number" then override else def.MoveSpeedScale
 end
 
 local function getRoot(model: Model): BasePart?
@@ -149,7 +144,7 @@ local function build(typeId: string, def: CreatureType, position: Vector3, flyer
 		local h = Instance.new("Humanoid")
 		h.RigType = Enum.HumanoidRigType.R15 -- R15: HipHeight works with a single root part
 		h.HipHeight = 0.2
-		h.WalkSpeed = walkSpeed(speedScale(def))
+		h.WalkSpeed = walkSpeed(def.MoveSpeedScale) -- spawn() applies a group override
 		h.UseJumpPower = false
 		h.JumpHeight = Ai.JumpHeight
 		h.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
@@ -182,7 +177,8 @@ function CreatureService.spawn(
 	wave: number,
 	runId: number,
 	healthScale: number,
-	room: number
+	room: number,
+	speedOverride: number? -- the spawn group's MoveSpeedScaleByPlayers entry, if any
 ): Model?
 	local def = WaveConfig.CreatureTypes[typeId]
 	local parent = folder
@@ -196,6 +192,12 @@ function CreatureService.spawn(
 	model:SetAttribute("Wave", wave)
 	model:SetAttribute("RunId", runId)
 	model:SetAttribute("Room", room)
+	if speedOverride then
+		model:SetAttribute("SpeedScale", speedOverride)
+		if humanoid then
+			humanoid.WalkSpeed = walkSpeed(speedOverride)
+		end
+	end
 	model.Parent = parent
 	if not root.Anchored then
 		root:SetNetworkOwner(nil) -- server owns creature physics
@@ -476,7 +478,7 @@ local function think(creature: Creature)
 	local humanoidNow = creature.humanoid
 	if humanoidNow then
 		local slow = if StatusService.has(model, "Slowed") then CombatConfig.SlowedSpeedMultiplier else 1
-		humanoidNow.WalkSpeed = walkSpeed(speedScale(def)) * slow
+		humanoidNow.WalkSpeed = walkSpeed(speedScale(model, def)) * slow
 	end
 
 	-- Out of its room (fell, pushed, flew out): put back at its spawn spot, still alive and still
@@ -733,7 +735,7 @@ function flyStepImpl(dt: number)
 		local position = creature.root.Position
 		local step = goal - position
 		local slowFactor = if StatusService.has(creature.model, "Slowed") then CombatConfig.SlowedSpeedMultiplier else 1
-		local speed = walkSpeed(speedScale(creature.def)) * (if diving then 2 else 1) * slowFactor
+		local speed = walkSpeed(speedScale(creature.model, creature.def)) * (if diving then 2 else 1) * slowFactor
 		local travel = math.min(step.Magnitude, speed * dt)
 		if travel > 0.01 then
 			local nextPosition = position + step.Unit * travel
