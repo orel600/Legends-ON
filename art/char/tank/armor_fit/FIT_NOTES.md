@@ -322,3 +322,80 @@ The bevel route is +47%; applied to the whole set that is about 17.5k tris. Prop
 - smooth-shaded normals only (weighted normals, 0 extra tris);
 - the 2-segment bevel only on each piece's outer silhouette edges (about +15%);
 - target ≤ 13.5k for the full set, or ≤ 8k with a decimate pass on the flat trims.
+
+---
+
+# REV D full set (Orel's picks, 17.11.2026)
+
+Work file: `tank_armor_fit_revD.blend` (local). The start-small file is in `_superseded/`. The body is untouched; all trims and sleeves are kept.
+
+## Applied
+
+**Left side:**
+
+| Piece | Change |
+|---|---|
+| Knee | (a) 1.35x wide/deep, 0.25 forward |
+| Thigh | (a) wrapped 25% further round the thigh, an angular wrap (a flat lateral 1.25 scale made it worse: 10.7%) |
+| Boot | 1.31x longer front-back, then x1.05 |
+| Shin | 1.225x |
+| Sleeve | +7% depth |
+| Forearm | +7% depth, small offsets (refit) |
+
+**Shoulder cap and sleeve:** TIED to one offset (0.18 out, 0.18 back, 0.09 down) so the dome seats on its band.
+
+**Right side:** the left parameters mirrored, with the lateral sign checked by measurement. The right boot is an exact mirror of the fitted left boot.
+
+**Chest and back:** bounded local refit, offsets only. Chest 0.09 forward; back 0.15 back.
+
+**Shoulder cap runtime mount (preview):**
+- The cap rides `CapPivot_L/R` about the shoulder joint.
+- It follows UpperTorso fully, plus the upper arm's rotation relative to the torso: per world axis, 0.85 sideways raise (Y), 0.3 forward/back swing (X), 0.4 twist (Z).
+- A single 50% or 80% follow failed: 50% clips at 120°, and 80% swings the dome over the face in a crouch.
+- For BOB: compute the arm's rotation relative to UpperTorso, scale its axis-angle components by (0.3, 0.85, 0.4) in the torso frame, and apply that to the cap about the shoulder joint each frame.
+- Bug fixed on the way: pose deltas now include the rig's own move in the crouch.
+
+**Game smoothing:** weighted normals + smooth shading on every piece, plus a 1-segment 0.02 bevel on creases over 70°, only on shells (not on glow/stripe/trim/rim/band/chevron/lame strips). **Total 13,270 tris** (source 11,884; target 13.5k met).
+
+## Poke-through, full set
+
+| Region | Rest | Worst of stride/crouch/up90/up120 |
+|---|---|---|
+| Shoulder cap L/R | 0% | 1.3/1.6% |
+| Sleeve L/R | 0% | 0.6% |
+| Forearm L/R | 0.2% | 1.0% |
+| Shin L/R | 1.1/1.5% | 1.1/1.9% |
+| Knee L/R | 1.5% | **19% (deep crouch only)** |
+| Hip L/R | 2.1% | 4.5/1.3% |
+| Back | 2.0% | 9.9% (arm up) |
+| Chest | 2.8% | 4.6% |
+| Boot L/R | 3.2/3.3% | 5.5% / **17.8% (right foot flexed back in the stride)** |
+| Thigh L/R | **4.6%** | 6.8% |
+
+**Within the spec (≤ 2% rest, ≤ 5% poses):** caps, sleeves, forearms, shins.
+
+**Close:** chest, hips, back at rest.
+
+**Not met:**
+- Thighs: 4.6% at rest, even with the 25% wrap; about 40% would be needed.
+- Boots: about 3.3% at rest.
+- Knees in the deep crouch.
+- The right boot in the stride.
+- The back with the arms up.
+
+## Real maces at the RIGGED mounts (main 482033b, Studio-tuned)
+
+| Pose | Overlap |
+|---|---|
+| rest, crouch, up90 | none |
+| stride | MaceR overlaps (51 triangle pairs) |
+| up120 | MaceR overlaps (27 triangle pairs) |
+
+The mounts were not changed. The collision is with the right shoulder cap/sleeve region, which this set adds. Options: a slightly smaller right cap, or a small mount tweak (BOB/QUINN in Studio).
+
+## Look
+
+- **Better than the original fit:** no crumple; trims kept; the shoulder seated and articulated.
+- **The trade-off Orel chose:** the knee cop at 1.35x reads as a large rounded ring ("tyre") around the knee.
+- **Thighs:** they read wider.
+- **Crouch:** the cap trims still frame the head, as they do in the original design's crouch.

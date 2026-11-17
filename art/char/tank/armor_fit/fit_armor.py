@@ -700,7 +700,7 @@ def posed_axis(name):
         P = obj.parent.matrix_world
         return P @ o, (P.to_3x3() @ a).normalized()
     bn = obj.parent_bone or REGION_BONE.get(key)
-    pb = rig.pose.bones[bn]; M = rig.matrix_world @ pb.matrix @ rig.data.bones[bn].matrix_local.inverted() @ rig.matrix_world.inverted()
+    pb = rig.pose.bones[bn]; M = rig.matrix_world @ pb.matrix @ rig.data.bones[bn].matrix_local.inverted()   # rest W = identity
     return M @ o, (M.to_3x3() @ a).normalized()
 
 
@@ -789,6 +789,8 @@ def poke_map(path, ps='rest', views=MASK_VIEWS, res=(200, 275)):
 # R15 avatar's part; here its centre is taken at the midpoint of our UpperTorso bone (0, 0, 1.58)_b, identity.
 MACE_SCALE = 0.8
 MACE_MOUNTS = {'MaceR': (1, (-0.63, -0.6, 0.9), -45.0), 'MaceL': (-1, (0.63, -0.6, 1.3), 45.0)}
+# main 482033b: the RIGGED tank uses its own QUINN-tuned mounts (Studio-measured on the hidden R15 frame)
+MACE_MOUNTS_RIGGED = {'MaceR': (1, (-0.63, 0.5, 1.4), -45.0, 20.0), 'MaceL': (-1, (0.63, 0.5, 1.7), 45.0, 20.0)}
 CM = Matrix(((-1, 0, 0, 0), (0, 0, 1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))   # Roblox <-> Blender (its own inverse)
 
 
@@ -830,14 +832,16 @@ def build_maces(z_override=None):
     mat.use_nodes = True; mat.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (0.05, 0.06, 0.08, 1)
     mat.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value = 0.8
     out = {}
-    for name, (side, off, rz) in MACE_MOUNTS.items():
+    mounts = globals().get('MACE_USE', MACE_MOUNTS)
+    for name, mt in mounts.items():
+        side, off, rz = mt[0], mt[1], mt[2]; rx = mt[3] if len(mt) > 3 else 0.0
         if name + '_Real' in bpy.data.objects:
             o = bpy.data.objects[name + '_Real']; o.parent = None
             bpy.data.objects.remove(o, do_unlink=True)   # our own preview object from a previous call (not source data)
         off = Vector(off)
         if z_override and name in z_override:
             off.z = z_override[name]
-        mount_r = torso_r @ Matrix.Translation(off) @ _rb_angles(0, 0, math.radians(rz))
+        mount_r = torso_r @ Matrix.Translation(off) @ _rb_angles(math.radians(rx), 0, math.radians(rz))
         bm = bmesh.new()
         for kind, size, cf in mace_parts(side):
             s = size * MACE_SCALE; cfs = cf.copy(); cfs.translation = cf.translation * MACE_SCALE
@@ -1208,8 +1212,9 @@ def refit_local(name, iters=3, lam_s=25.0, lam_t=30.0):
 
 
 def _bone_delta(rig, bn):
+    # rest -> current pose in WORLD, including the rig object's own move (the crouch drops the rig; rest W = identity)
     pb = rig.pose.bones[bn]; W = rig.matrix_world
-    return (W @ pb.matrix) @ (W @ rig.data.bones[bn].matrix_local).inverted()
+    return (W @ pb.matrix) @ rig.data.bones[bn].matrix_local.inverted()
 
 
 def update_cap_pivots():
@@ -1224,7 +1229,15 @@ def update_cap_pivots():
             continue
         bn = f"{'Left' if side == 'L' else 'Right'}UpperArm"
         Dt = _bone_delta(rig, 'UpperTorso'); Da = _bone_delta(rig, bn)
-        Q = Dt.to_quaternion().slerp(Da.to_quaternion(), piv.get('influence', 0.5))
+        qt, qa = Dt.to_quaternion(), Da.to_quaternion()
+        if qt.dot(qa) < 0:          # same rotation, opposite sign: slerp would take the long way round
+            qa.negate()
+        # per-axis follow (world axes of this rig): raising the arm sideways (about Y, front axis) follows strongly,
+        # swinging it forward/back (about X) follows weakly so the dome does not swing over the face in a crouch
+        rel = qt.inverted() @ qa; ax, ang = rel.to_axis_angle(); rv = Vector(ax) * ang
+        k = piv.get('follow', (0.4, 0.8, 0.5))
+        rv = Vector((rv.x * k[0], rv.y * k[1], rv.z * k[2]))
+        Q = qt @ (Quaternion(rv.normalized(), rv.length) if rv.length > 1e-6 else Quaternion())
         Jr = rig.matrix_world @ rig.data.bones[bn].head_local; Jp = Da @ Jr
         piv.matrix_world = Matrix.Translation(Jp) @ Q.to_matrix().to_4x4() @ Matrix.Translation(-Jr)
     bpy.context.view_layer.update()
@@ -1258,3 +1271,86 @@ def smooth_read(names, bevel_w=0.025, segs=2, angle=40):
         for m in _region_meshes(n):
             ev = m.evaluated_get(dg); me = ev.to_mesh(); tris1 += sum(len(p.vertices) - 2 for p in me.polygons); ev.to_mesh_clear()
     return dict(tris_before=tris0, tris_after=tris1)
+
+
+
+# ---------------------------------------------------------------- REV D full (Orel's picks, 17.11)
+REVD_L = {   # (tl, tf, ta, sl, sf, sa) in each region's own frame; from the bounded refits + Orel's picks
+    'Knee_L': (-0.06, 0.25, 0.03, 1.35, 1.35, 1.0),      # pick (a): bigger, deeper cop, 0.25 forward
+    'Thigh_L': (0.12, 0.18, 0.09, 1.25, 1.0, 1.0),       # pick (a): plate wraps ~25% further (lateral 1.25)
+    'Boot_L': (0.06, -0.15, -0.12, 1.0, 1.311, 1.0),     # accepted longer boot (x1.05 more if rest > 2%)
+    'Shin_L': (0.0, -0.03, 0.06, 1.225, 1.225, 1.0),
+    'Shoulder_L': (0.06, -0.15, -0.06, 1.0, 1.07, 1.0),
+    'ShoulderCap_L': (0.06, -0.15, -0.06, 1.0, 1.07, 1.034),   # TIED to the sleeve's offset: the dome seats on its band
+}
+
+
+def mirror_params(p):
+    return (-p[0], p[1], p[2], p[3], p[4], p[5])
+
+
+def poke_cost(name, poses):
+    v = _poke_of(name, poses)
+    return 1.5 * v[0] + sum(v[1:]) / max(1, len(v) - 1), v
+
+
+def apply_revD_full(log):
+    snaps = {n: snapshot(n) for n in list(REVD_L) + [k.replace('_L', '_R') for k in REVD_L]}
+    for n, p in REVD_L.items():
+        apply_local(n, snaps[n], p)
+        log[n] = dict(params=p, poke=dict(zip(REVD_POSES[n.split('_')[0]], [round(x, 2) for x in _poke_of(n, REVD_POSES[n.split('_')[0]])])))
+    # boot: 5% longer if the rest target is missed
+    if log['Boot_L']['poke']['rest'] > 2.0:
+        p = list(REVD_L['Boot_L']); p[4] *= 1.05; REVD_L['Boot_L'] = tuple(p); apply_local('Boot_L', snaps['Boot_L'], p)
+        log['Boot_L'] = dict(params=tuple(p), poke=dict(zip(REVD_POSES['Boot'], [round(x, 2) for x in _poke_of('Boot_L', REVD_POSES['Boot'])])))
+    # right side: the mirrored params, lateral sign chosen by measurement (the region frames are per side)
+    for n, p in REVD_L.items():
+        r = n.replace('_L', '_R'); ps = REVD_POSES[n.split('_')[0]]; best = None
+        for cand in (p, mirror_params(p)):
+            apply_local(r, snaps[r], cand); c, v = poke_cost(r, ps)
+            if best is None or c < best[0]:
+                best = (c, cand, v)
+        apply_local(r, snaps[r], best[1])
+        log[r] = dict(params=best[1], poke=dict(zip(ps, [round(x, 2) for x in best[2]])))
+    return log
+
+
+def smooth_game(angle=55, width=0.02):
+    """game-build smooth read: weighted normals + smooth shading everywhere; a 1-segment bevel only on sharp
+    silhouette creases (angle-limited)"""
+    tris0 = tris1 = 0
+    for o in bpy.data.objects:
+        if not (o.get('armor_candidate') and o.type == 'MESH') or o.get('dropped_revC'):
+            continue
+        tris0 += sum(len(p.vertices) - 2 for p in o.data.polygons)
+        for m in list(o.modifiers):
+            if m.name.startswith('RevD_'):
+                o.modifiers.remove(m)
+        b = o.modifiers.new('RevD_Bevel', 'BEVEL'); b.width = width; b.segments = 1; b.limit_method = 'ANGLE'
+        b.angle_limit = math.radians(angle); b.use_clamp_overlap = True
+        wn = o.modifiers.new('RevD_WNormal', 'WEIGHTED_NORMAL'); wn.keep_sharp = True
+        for p in o.data.polygons:
+            p.use_smooth = True
+    dg = bpy.context.evaluated_depsgraph_get()
+    for o in bpy.data.objects:
+        if o.get('armor_candidate') and o.type == 'MESH' and not o.get('dropped_revC'):
+            ev = o.evaluated_get(dg); me = ev.to_mesh(); tris1 += sum(len(p.vertices) - 2 for p in me.polygons); ev.to_mesh_clear()
+    return dict(tris_source=tris0, tris_game=tris1)
+
+
+def wrap_angular(name, snap, k=1.25, mesh_prefix=None):
+    """WRAP a front plate further round its limb: stretch each vertex's angle about the limb axis away from the
+    plate's centre angle by k (radius and height kept) - a true wrap, unlike a flat lateral scale"""
+    pose('rest'); o, a = region_axis(name); a = a.normalized(); a_, f, l = region_frame(name)
+    pts = [q for vs in snap.values() for q in vs]
+    def ang(q):
+        r = q - o - a * (q - o).dot(a); return math.atan2(r.dot(l), r.dot(f)), r.length, (q - o).dot(a)
+    angs = [ang(q)[0] for q in pts]; c = math.atan2(sum(math.sin(x) for x in angs), sum(math.cos(x) for x in angs))
+    for m in _region_meshes(name):
+        if mesh_prefix and not m.name.startswith(mesh_prefix):
+            continue
+        Wi = m.matrix_world.inverted()
+        for v, q in zip(m.data.vertices, snap[m.name]):
+            th, r, h = ang(q); d = math.atan2(math.sin(th - c), math.cos(th - c)); th2 = c + d * k
+            v.co = Wi @ (o + a * h + (f * math.cos(th2) + l * math.sin(th2)) * r)
+        m.data.update()
