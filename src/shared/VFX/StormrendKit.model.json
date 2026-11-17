@@ -1241,6 +1241,253 @@
       "attributes": {
         "Source": "VFX Studio (MAX), QUINN dump 17.11; properties verbatim, no changes"
       }
+    },
+    {
+      "name": "VFXEmbers",
+      "className": "ParticleEmitter",
+      "properties": {
+        "Enabled": true,
+        "Texture": "rbxassetid://12156297119",
+        "Color": {
+          "ColorSequence": {
+            "keypoints": [
+              {
+                "time": 0.0,
+                "color": [
+                  1.0,
+                  1.0,
+                  1.0
+                ]
+              },
+              {
+                "time": 1.0,
+                "color": [
+                  1.0,
+                  1.0,
+                  1.0
+                ]
+              }
+            ]
+          }
+        },
+        "Size": {
+          "NumberSequence": {
+            "keypoints": [
+              {
+                "time": 0.0,
+                "value": 1.0,
+                "envelope": 0.0
+              },
+              {
+                "time": 1.0,
+                "value": 1.0,
+                "envelope": 0.0
+              }
+            ]
+          }
+        },
+        "Squash": {
+          "NumberSequence": {
+            "keypoints": [
+              {
+                "time": 0.0,
+                "value": 0.0,
+                "envelope": 0.0
+              },
+              {
+                "time": 1.0,
+                "value": 0.0,
+                "envelope": 0.0
+              }
+            ]
+          }
+        },
+        "Transparency": {
+          "NumberSequence": {
+            "keypoints": [
+              {
+                "time": 0.0,
+                "value": 0.0,
+                "envelope": 0.0
+              },
+              {
+                "time": 0.03125,
+                "value": 0.004379,
+                "envelope": 0.0
+              },
+              {
+                "time": 0.0625,
+                "value": 0.017,
+                "envelope": 0.0
+              },
+              {
+                "time": 0.09375,
+                "value": 0.0371,
+                "envelope": 0.0
+              },
+              {
+                "time": 0.125,
+                "value": 0.0639,
+                "envelope": 0.0
+              },
+              {
+                "time": 0.1875,
+                "value": 0.1345,
+                "envelope": 0.0
+              },
+              {
+                "time": 0.25,
+                "value": 0.2227,
+                "envelope": 0.0
+              },
+              {
+                "time": 0.5,
+                "value": 0.6275,
+                "envelope": 0.0
+              },
+              {
+                "time": 0.5625,
+                "value": 0.7109,
+                "envelope": 0.0
+              },
+              {
+                "time": 0.5938,
+                "value": 0.7457,
+                "envelope": 0.0
+              },
+              {
+                "time": 0.625,
+                "value": 0.7749,
+                "envelope": 0.0
+              },
+              {
+                "time": 0.6562,
+                "value": 0.7976,
+                "envelope": 0.0
+              },
+              {
+                "time": 0.6875,
+                "value": 0.8132,
+                "envelope": 0.0
+              },
+              {
+                "time": 0.75,
+                "value": 0.8241,
+                "envelope": 0.0
+              },
+              {
+                "time": 0.7812,
+                "value": 0.838,
+                "envelope": 0.0
+              },
+              {
+                "time": 0.8125,
+                "value": 0.8609,
+                "envelope": 0.0
+              },
+              {
+                "time": 0.875,
+                "value": 0.9203,
+                "envelope": 0.0
+              },
+              {
+                "time": 0.9375,
+                "value": 0.9756,
+                "envelope": 0.0
+              },
+              {
+                "time": 0.9688,
+                "value": 0.9933,
+                "envelope": 0.0
+              },
+              {
+                "time": 1.0,
+                "value": 1.0,
+                "envelope": 0.0
+              }
+            ]
+          }
+        },
+        "LightEmission": 1.0,
+        "LightInfluence": 0.0,
+        "Brightness": 1.0,
+        "ZOffset": 0.0,
+        "Lifetime": {
+          "NumberRange": [
+            1.0,
+            1.0
+          ]
+        },
+        "Rate": 2.0,
+        "Speed": {
+          "NumberRange": [
+            0.001,
+            0.001
+          ]
+        },
+        "SpreadAngle": {
+          "Vector2": [
+            0.0,
+            0.0
+          ]
+        },
+        "Rotation": {
+          "NumberRange": [
+            0.0,
+            0.0
+          ]
+        },
+        "RotSpeed": {
+          "NumberRange": [
+            0.0,
+            0.0
+          ]
+        },
+        "Orientation": {
+          "Enum": 0
+        },
+        "EmissionDirection": {
+          "Enum": 1
+        },
+        "Shape": {
+          "Enum": 0
+        },
+        "ShapeInOut": {
+          "Enum": 0
+        },
+        "ShapeStyle": {
+          "Enum": 0
+        },
+        "ShapePartial": 1.0,
+        "Acceleration": {
+          "Vector3": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "Drag": 0.0,
+        "VelocityInheritance": 0.0,
+        "LockedToPart": false,
+        "WindAffectsDrag": false,
+        "TimeScale": 1.0,
+        "FlipbookLayout": {
+          "Enum": 2
+        },
+        "FlipbookMode": {
+          "Enum": 1
+        },
+        "FlipbookFramerate": {
+          "NumberRange": [
+            1.0,
+            1.0
+          ]
+        },
+        "FlipbookStartRandom": false
+      },
+      "attributes": {
+        "Source": "VFX Studio (MAX), QUINN dump 17.11; properties verbatim, no changes"
+      }
     }
   ]
 }
