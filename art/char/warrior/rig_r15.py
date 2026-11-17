@@ -20,7 +20,8 @@ ST = 0.28
 # or a dict {'target': bone, 'only': 'light'} ('light' = only light-coloured verts, e.g. cream sleeves, not the capelet)
 REBIND = {'warrior': [((0.40, 0.72, 0.24), ('arms_up',), 2.5), ((0.40, 0.78, 0.22), ('arms_up', 'windup'), 2.0)],
           'assassin': [((0.36, 0.48, 0.18), ('arms_up', 'windup'), 2.5, 'LowerTorso')],
-          'archer': [((0.62, 0.80, 0.12), ('arms_up', 'windup'), 2.0, {'only': 'light'})]}   # cream sleeves follow the arm
+          'archer': [((0.62, 0.80, 0.12), ('arms_up', 'windup'), 2.0, {'only': 'light'})],   # cream sleeves follow the arm
+          'mage': [((0.36, 0.56, 0.30), ('arms_up', 'windup'), 2.0)]}   # fingertips fused to the robe side
 JOINTS = {
     'warrior': dict(hip_z=0.52, hip_x=0.10, chest_z=0.64, neck_z=0.85, head_top=1.0, knee_z=0.28, knee_x=0.15,
                     ankle_z=0.06, ankle_x=0.16, toe_y=-0.17, sh_x=0.20, sh_z=0.80, el_x=0.33, el_z=0.64,
@@ -39,7 +40,9 @@ JOINTS = {
                    pad_no_light=True),                         # cream sleeves stay with the arms
     'mage': dict(hip_z=0.52, hip_x=0.10, chest_z=0.64, neck_z=0.85, head_top=1.0, knee_z=0.28, knee_x=0.14,
                  ankle_z=0.06, ankle_x=0.17, toe_y=-0.12, sh_x=0.19, sh_z=0.80, el_x=0.29, el_z=0.63,
-                 wr_x=0.39, wr_z=0.50, hand_x=0.41, hand_z=0.45, pad_min=0.11, collar=0.13, torso_r=0.14),
+                 wr_x=0.39, wr_z=0.50, hand_x=0.41, hand_z=0.45, pad_min=0.11, collar=0.13, torso_r=0.14,
+                 skirt_x=0.60, hand_y=-0.04,   # the robe flares wide: no arm weight on it; hands sit forward
+                 robe=dict(hem=0.21, leg_max=0.5, r_leg=0.065, split=0.12, foot_z=0.12, hand_r=0.06)),
     'tank': dict(hip_z=0.48, hip_x=0.17, chest_z=0.64, neck_z=0.85, head_top=1.0, knee_z=0.28, knee_x=0.24,
                  ankle_z=0.075, ankle_x=0.26, toe_y=-0.17, sh_x=0.29, sh_z=0.80, el_x=0.45, el_z=0.61,
                  wr_x=0.49, wr_z=0.46, hand_x=0.50, hand_z=0.36, pad_min=0.16, collar=0.19, torso_r=0.24, body_d=0.17,
@@ -71,7 +74,8 @@ def build(role, root):
          'top': (0, 0, z(J['head_top']))}
     for s, sx in (('Left', 1), ('Right', -1)):          # character's left = +X (it faces -Y)
         P[s + 'Shoulder'] = (sx * J['sh_x'], 0, z(J['sh_z'])); P[s + 'Elbow'] = (sx * J['el_x'], 0.01, z(J['el_z']))
-        P[s + 'Wrist'] = (sx * J['wr_x'], 0, z(J['wr_z'])); P[s + 'HandEnd'] = (sx * J['hand_x'], 0, z(J['hand_z']))
+        hy = J.get('hand_y', 0.0)                         # hands held in front of the body line (mage)
+        P[s + 'Wrist'] = (sx * J['wr_x'], hy, z(J['wr_z'])); P[s + 'HandEnd'] = (sx * J['hand_x'], hy, z(J['hand_z']))
         P[s + 'Hip'] = (sx * J['hip_x'], 0, z(J['hip_z'])); P[s + 'Knee'] = (sx * J['knee_x'], -0.01, z(J['knee_z']))
         P[s + 'Ankle'] = (sx * J['ankle_x'], 0.01, z(J['ankle_z'])); P[s + 'Toe'] = (sx * J['ankle_x'], J['toe_y'], 0.01)
     arm = bpy.data.armatures.new('R15Rig'); rig = bpy.data.objects.new('R15Rig', arm)
@@ -114,6 +118,7 @@ def build(role, root):
     names = {g.index: g.name for g in body.vertex_groups}
     segs = {b.name: (b.head_local, b.tail_local) for b in arm.bones}
     lt = body.vertex_groups['LowerTorso']; moved = 0
+    hand_r = J['robe']['hand_r'] if 'robe' in J else 0.0   # robe roles: never strip arm weight near the hands
 
     def segd(p, h, t):
         ab = t - h; u = max(0.0, min(1.0, (p - h).dot(ab) / max(ab.length_squared, 1e-12)))
@@ -126,12 +131,14 @@ def build(role, root):
                 side = n[:4] if n.startswith('Left') else n[:5]
                 d = min(segd(v.co, *segs[side + k]) for k in ('UpperArm', 'LowerArm', 'Hand'))
                 torso_zone = abs(v.co.x) < J.get('skirt_x', J['el_x'] - 0.02) and v.co.z < z(J['chest_z'])   # skirt/tabard area only
-                if torso_zone and d > ARM_R * H:
+                near_hand = hand_r and min(segd(v.co, *segs[side + k]) for k in ('LowerArm', 'Hand')) < hand_r
+                if torso_zone and d > ARM_R * H and not near_hand:
                     add += e.weight; e.weight = 0.0
         if add > 0:
             cur = next((e.weight for e in v.groups if e.group == lt.index), 0.0)
             lt.add([v.index], cur + add, 'REPLACE'); moved += 1
     padded, pit = shoulder_cleanup(body, J, H, z)
+    robe_n = robe_blend(body, arm, J, H) if 'robe' in J else 0
     # max 4 influences, normalised; drop the non-deforming root group if any
     for gname in ('Root', 'HumanoidRootNode', 'HumanoidRootPart'):   # spec: no influences on the root joints
         g = body.vertex_groups.get(gname)
@@ -158,7 +165,7 @@ def build(role, root):
             continue
         for e in gs:
             e.weight /= s
-    return body, rig, {'H_studs': round(H / ST, 2), 'verts': len(body.data.vertices), 'unweighted': unweighted, 'unweighted_fixed': fixed, 'arm_weight_moved': moved, 'pad_verts_rigid': padded, 'armpit_verts_to_torso': pit,
+    return body, rig, {'H_studs': round(H / ST, 2), 'verts': len(body.data.vertices), 'unweighted': unweighted, 'unweighted_fixed': fixed, 'arm_weight_moved': moved, 'robe_verts': robe_n, 'pad_verts_rigid': padded, 'armpit_verts_to_torso': pit,
                        'bones': [b.name for b in arm.bones]}
 
 
@@ -169,6 +176,39 @@ def light_verts(body):
 
 def skin_verts(body):
     return set(range(len(body.data.vertices))) - armour_verts(body, False)
+
+
+def robe_blend(body, arm, J, H):
+    """Stiff robe: below the hips, every vertex that is not leg/boot (farther than r_leg from the leg bones, above
+    foot_z) gets LowerTorso + a leg share growing linearly to leg_max at the hem, split softly between the left and
+    right UpperLeg by x (no hard seam between the legs), so the hem follows a stride without splitting."""
+    R = J['robe']; vg = body.vertex_groups; n = 0
+    top = J['hip_z'] * H; hem = R['hem'] * H
+    segs = {b.name: (b.head_local, b.tail_local) for b in arm.bones}
+
+    def segd(p, h, t):
+        ab = t - h; u = max(0.0, min(1.0, (p - h).dot(ab) / max(ab.length_squared, 1e-12)))
+        return (p - (h + ab * u)).length
+    legs = [s + k for s in ('Left', 'Right') for k in ('UpperLeg', 'LowerLeg', 'Foot')]
+    for v in body.data.vertices:
+        if not (R['foot_z'] * H < v.co.z < top):
+            continue
+        if min(segd(v.co, *segs[b]) for b in legs) < R['r_leg']:
+            continue
+        hands = min(segd(v.co, *segs[s + k]) for s in ('Left', 'Right') for k in ('LowerArm', 'Hand'))
+        if hands < R['hand_r']:                            # the A-pose hands hang beside the robe
+            continue
+        w = R['leg_max'] * max(0.0, min(1.0, (top - v.co.z) / (top - hem)))
+        sl = max(0.0, min(1.0, 0.5 + v.co.x / R['split']))  # left = +X
+        for e in list(v.groups):
+            vg[e.group].remove([v.index])
+        vg['LowerTorso'].add([v.index], 1.0 - w, 'REPLACE')
+        if w * sl > 1e-3:
+            vg['LeftUpperLeg'].add([v.index], w * sl, 'REPLACE')
+        if w * (1 - sl) > 1e-3:
+            vg['RightUpperLeg'].add([v.index], w * (1 - sl), 'REPLACE')
+        n += 1
+    return n
 
 
 def armour_verts(body, exclude_light=False):
