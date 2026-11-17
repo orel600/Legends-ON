@@ -23,12 +23,16 @@ local ControlsConfig = {
 			{ Intent = "Basic", Label = "Attack", Offset = Vector2.new(-150, -30), Size = 96 },
 			{ Intent = "Charge", Label = "Heavy", Offset = Vector2.new(-255, -40), Size = 76 }, -- hold
 			{ Intent = "Special", Label = "Special", Offset = Vector2.new(-200, -135), Size = 76 },
-			{ Intent = "Guard", Label = "Guard", Offset = Vector2.new(-100, -175), Size = 76 }, -- hold
+			-- QUINN: was (-100, -175) and overlapped the iPad jump button (~25 px); now above it.
+			{ Intent = "Guard", Label = "Guard", Offset = Vector2.new(-90, -215), Size = 76 }, -- hold
 			{ Intent = "Escape", Label = "Dodge", Offset = Vector2.new(-290, -140), Size = 64 }, -- kits with an escape
-			{ Intent = "Revive", Label = "Revive", Offset = Vector2.new(-30, -270), Size = 60 }, -- hold near a Downed ally
+			-- QUINN: was (-30, -270): hit the "1st" camera toggle on phones and the right edge. Now at the
+			-- low left end of the cluster; shown only while a Downed ally is in revive range.
+			{ Intent = "Revive", Label = "Revive", Offset = Vector2.new(-355, -50), Size = 60 }, -- hold
 		} :: { TouchButton },
 		-- Scales the whole cluster with the screen's short side: ReferenceShortSide pixels = scale 1.
 		ReferenceShortSide = 500,
+		RefreshSeconds = 0.25, -- how often button visibility is re-checked (Revive: a Downed ally nearby)
 		MinScale = 0.7,
 		MaxScale = 1.3,
 		Color = Color3.fromRGB(30, 30, 36),

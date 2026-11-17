@@ -1,6 +1,7 @@
 --!strict
 -- Startup validator: runs once at server start, WARNS (never errors) with one line per problem,
 -- then prints "Validator: N warnings". Catches a bad config edit or a bad model import at once.
+-- PrimaryPart is required for Characters, Weapons and the Arrow (not Creatures).
 -- Checks: WaveConfig creature slots, waves and spawn points; every kit; the imported models in
 -- ServerStorage.Models (Creatures, Characters, Weapons, Projectiles).
 
@@ -318,7 +319,8 @@ end
 
 -- ── imported models ────────────────────────────────────────────────────
 
-local function checkModel(where: string, folder: Instance?, name: string): Model?
+-- needsPrimary = false for creatures: their swap fits by bounding box (MAX 17.11).
+local function checkModel(where: string, folder: Instance?, name: string, needsPrimary: boolean?): Model?
 	local found = if folder then folder:FindFirstChild(name) else nil
 	if not found then
 		warnLine(`{where}.{name}: model is missing`)
@@ -328,7 +330,7 @@ local function checkModel(where: string, folder: Instance?, name: string): Model
 		warnLine(`{where}.{name}: is a {found.ClassName}, expected a Model`)
 		return nil
 	end
-	if not found.PrimaryPart then
+	if needsPrimary ~= false and not found.PrimaryPart then
 		warnLine(`{where}.{name}: has no PrimaryPart`)
 	end
 	return found
@@ -353,7 +355,7 @@ local function checkModels()
 	if creatures then
 		local where = `{rootWhere}.{ModelSwapConfig.CreaturesFolder}`
 		for _, typeId in REQUIRED_CREATURES do
-			checkModel(where, creatures, typeId)
+			checkModel(where, creatures, typeId, false)
 		end
 	end
 

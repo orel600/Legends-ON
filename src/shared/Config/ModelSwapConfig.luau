@@ -70,7 +70,7 @@ local ModelSwapConfig = {
 				Weapon = "Bow",
 				Hand = "LeftHand",
 				Grip = "LeftGripAttachment",
-				BodyOffset = Vector3.new(-1.1, 2.5, 0),
+				BodyOffset = Vector3.new(1.2, 2.7, 0), -- QUINN measured (the visible left hand is at +X)
 				BodyRotationDegrees = Vector3.zero,
 			},
 			{
@@ -86,7 +86,7 @@ local ModelSwapConfig = {
 				Weapon = "Staff",
 				Hand = "RightHand",
 				Grip = "RightGripAttachment",
-				BodyOffset = Vector3.new(1.1, 2.5, 0),
+				BodyOffset = Vector3.new(-1.5, 2.6, 0), -- QUINN measured (the visible right hand is at -X)
 				BodyRotationDegrees = Vector3.zero,
 			},
 		},
@@ -95,15 +95,15 @@ local ModelSwapConfig = {
 				Weapon = "BladeR",
 				Hand = "RightHand",
 				Grip = "RightGripAttachment",
-				BodyOffset = Vector3.new(1.1, 2.5, 0),
-				BodyRotationDegrees = Vector3.zero,
+				BodyOffset = Vector3.new(-1.5, 2.6, 0), -- QUINN measured; right hand at -X like the staff
+				BodyRotationDegrees = Vector3.new(180, 0, 0), -- blade down (if it reads badly: -90 = forward)
 			},
 			{
 				Weapon = "BladeL",
 				Hand = "LeftHand",
 				Grip = "LeftGripAttachment",
-				BodyOffset = Vector3.new(-1.1, 2.5, 0),
-				BodyRotationDegrees = Vector3.zero,
+				BodyOffset = Vector3.new(1.5, 2.6, 0), -- QUINN measured; left hand at +X like the bow
+				BodyRotationDegrees = Vector3.new(180, 0, 0), -- blade down (if it reads badly: -90 = forward)
 			},
 		},
 	} :: { [string]: { WeaponEntry } },
