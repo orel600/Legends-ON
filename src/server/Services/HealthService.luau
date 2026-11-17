@@ -34,6 +34,7 @@ export type DamageInfo = {
 	direct: boolean?, -- an attack a player AIMED and executed (only these consume states: shatter etc.);
 	-- walls, burns and other lingering damage leave it nil, so they never consume anything
 	coop: boolean?, -- set when the co-op bonus applied
+	lingering: boolean?, -- burns and wall ticks (MageService): no per-tick hit VFX on clients
 }
 
 type DamagedCallback = (target: Combatant, amount: number, info: DamageInfo) -> ()
