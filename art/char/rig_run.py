@@ -80,6 +80,8 @@ chk = {'nbones': len(a.data.bones), 'natt': sum(1 for o in bpy.data.objects if '
        'tris': sum(len(p.vertices) - 2 for p in b.data.polygons), 'max_infl': max(len(v.groups) for v in b.data.vertices),
        'mesh_z': (round(min(v.z for v in ws), 3), round(max(v.z for v in ws), 3)),
        'front_y_mean_nose': round(max(ws, key=lambda v: v.z).y, 3),
+       # facing check: toes point forward; Roblox front = file -Z = Blender -Y after this import, so this must be < 0
+       'feet_band_mean_y': round(sum(v.y for v in ws if v.z < min(w.z for w in ws) + 0.25) / max(1, sum(1 for v in ws if v.z < min(w.z for w in ws) + 0.25)), 3),
        'img': [(i.name, tuple(i.size), i.packed_file is not None) for i in bpy.data.images]}
 bpy.ops.wm.read_homefile(use_empty=True)
 

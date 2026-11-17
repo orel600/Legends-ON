@@ -360,11 +360,15 @@ def fix_panels(role, body, rig):
 
 
 def to_roblox_space(body, rig):
-    """Roblox spec: face +Z, Y up, Root and LowerTorso at 0,0,0. Built space faces -Y with the feet at 0, so:
-    move the hips to the origin, then turn 180 deg about Z (front -Y -> +Y, which the exporter writes as +Z)."""
+    """Roblox space as the 3D Importer actually reads it (Studio test import, 17.11.2026):
+    - FACING -Z (model LookVector). Built space faces -Y, which the exporter (axis_forward='Z') writes as -Z, so NO
+      turn. The old 180 deg turn to +Z made the imported warrior face backwards.
+    - SCALE: the importer ignores the FBX unit and reads 1 m as 1 stud (the warrior came in 0.28x), so the geometry
+      and bones are baked x 1/ST here: values in the file are studs.
+    - Y up, Root and LowerTorso at 0,0,0."""
     from mathutils import Matrix
     hips = rig.data.bones['LowerTorso'].head_local.copy()
-    M = Matrix.Rotation(math.pi, 4, 'Z') @ Matrix.Translation(-hips)
+    M = Matrix.Scale(1.0 / ST, 4) @ Matrix.Translation(-hips)
     body.data.transform(M)
     win = bpy.context.window_manager.windows[0]
     with bpy.context.temp_override(window=win, active_object=rig, object=rig, selected_objects=[rig]):

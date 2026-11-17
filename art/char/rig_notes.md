@@ -56,8 +56,8 @@ A rig format change after the Studio test means changing `rig_r15.py` once and r
 7. **Unweighted fallback.** Any vertex bone heat could not reach gets 100% of the nearest deform bone.
 8. **Influences.** At most 4 influences per vertex, normalised. The root joints carry no influence.
 9. **`fix_panels`.** It applies the per-role `REBIND` zones: faces that stretch in the test poses get re-weighted to the nearest arm bone, or to a fixed target.
-10. **Roblox space** (`to_roblox_space`). The hips move to the origin and the character turns to face +Z, Y up.
-    - Static props and characters keep facing -Z; only the avatar rig faces +Z, as the spec requires.
+10. **Roblox space** (`to_roblox_space`). The hips move to the origin, Y up, the character faces **-Z** (no turn), and geometry and bones are baked **x 1/0.28** (values in the file are studs).
+    - Learned from the first Studio import (17.11.2026): the 3D Importer ignores the FBX unit (it read 1 m as 1 stud, so 0.28x), and the old +Z facing made the warrior face backwards against the model's LookVector (-Z).
     - Bones are set from stored head/tail values, because transforming bone by bone double-moves connected bones.
 11. **Attachments.** It adds 19 `*_Att` attachment meshes, bone-parented:
     - Root;
@@ -141,7 +141,7 @@ Importing uploads the asset to Orel's Roblox account. The import itself is done 
 - [ ] Rig detected as R15 (bones mapped by name) or as a custom rig.
 - [ ] Warnings about the A-pose rest, bone orientation, or the missing cage.
 - [ ] Whether the `_Att` meshes become Attachments. The docs say this needs caging data, and we have none.
-- [ ] Scale: the character should be about 5.5 studs tall. If it comes in at 0.28×, it was read as metres.
+- [ ] Scale: the character should be about 5.5 studs tall. If it comes in at 0.28× (about 1.5 studs), the file is an old export without the 1/0.28 bake.
 - [ ] Texture applied (`char_warrior_color`, 1024).
 
 **After the import (read-only inspection, with `inspect_instance` / `search_game_tree`)**
@@ -152,7 +152,7 @@ Importing uploads the asset to Orel's Roblox account. The import itself is done 
   - 15 MeshParts or one skinned MeshPart with Bones.
 - [ ] Bones present and named: `LowerTorso` ... `RightFoot`.
 - [ ] Attachments: `RootRigAttachment` etc. created by the importer, plus our 19 (`Hat_Att` → `HatAttachment`, etc.) if supported.
-- [ ] Facing: the character faces the model's -Z (LookVector) when the pivot has identity rotation.
+- [ ] Facing: the character faces the model's -Z (LookVector) when the pivot has identity rotation. (The first warrior import faced +Z: fixed in the exporter.)
 - [ ] Origin: the pivot at the hips (spec: Root/LowerTorso at 0,0,0), and the feet on the ground when the model is placed.
 - [ ] `screen_capture`: rest pose looks like the poses sheet. No spikes, no vertices at the origin.
 
