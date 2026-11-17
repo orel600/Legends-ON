@@ -55,6 +55,11 @@ local ModelSwapConfig = {
 		Mage = false,
 		Assassin = false,
 	} :: { [string]: boolean },
+	-- With a kit's flag on, its rig template is looked up under this name (static one = the fallback);
+	-- not listed = the kit's usual CharacterModelNames entry.
+	RiggedModelNames = {
+		Warrior = "SwordFighterRig",
+	} :: { [string]: string },
 	RiggedAnimateMaxDistance = 120, -- studs from the camera; farther rigged visuals stop animating
 	-- false (MAX 17.11): a rigged template is NOT rescaled (ARI's studs export is already the right
 	-- size); it is only turned and set on the avatar's feet. true = fit to CharacterHeight like statics.

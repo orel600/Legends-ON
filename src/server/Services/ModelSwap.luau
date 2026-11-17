@@ -125,21 +125,24 @@ end
 -- Gives a player's character the kit's real model if one exists: the R15 body is hidden (it still
 -- animates and does physics underneath) and the static model is welded to HumanoidRootPart, feet on
 -- the ground. Returns the visual model (kit weapons attach to it) or nil.
--- A rigged visual: a MeshPart with Bones (skinned) and an Animator somewhere in it.
-local function isRigged(model: Model): boolean
-	if not model:FindFirstChildWhichIsA("Animator", true) then
-		return false
-	end
+-- The skinned body: the first MeshPart with Bone descendants (nil = not a rig).
+local function skinnedBody(model: Model): MeshPart?
 	for _, descendant in model:GetDescendants() do
-		if descendant:IsA("Bone") then
-			return true
+		if descendant:IsA("MeshPart") and descendant:FindFirstChildWhichIsA("Bone", true) then
+			return descendant
 		end
 	end
-	return false
+	return nil
 end
 
--- Visual-only rig: its own Humanoid would fight the real one (states, name / health display,
--- HipHeight, death joints), so it becomes an AnimationController carrying the same Animator.
+-- A rigged visual: any MeshPart with Bones (ARI's studs import has no Humanoid / root / Animator).
+local function isRigged(model: Model): boolean
+	return skinnedBody(model) ~= nil
+end
+
+-- Visual-only rig: its own Humanoid (if any) would fight the real one (states, name / health
+-- display, HipHeight, death joints), so it becomes an AnimationController carrying the same Animator;
+-- no Animator at all = a new one.
 local function toAnimationController(model: Model)
 	local humanoid = model:FindFirstChildWhichIsA("Humanoid", true)
 	local animator = model:FindFirstChildWhichIsA("Animator", true)
@@ -159,15 +162,22 @@ end
 -- ONE Weld from the character's root to the visual's root (the rig's own internal joints stay, so
 -- its Bones deform freely); parts with no joint at all are held to the visual root.
 local function weldRigged(model: Model, anchor: BasePart): boolean
-	local visualRoot = model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart
-	if not visualRoot or not visualRoot:IsA("BasePart") then
+	-- The visual root: its HumanoidRootPart, else the PrimaryPart, else the skinned body itself (ARI's
+	-- studs import has no HumanoidRootPart).
+	local found = model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart or skinnedBody(model)
+	if not found or not found:IsA("BasePart") then
 		return false
 	end
-	-- MAX 17.11 (ARI / QUINN pose test): the importer leaves NO joint between the skinned body and the
-	-- visual's HumanoidRootPart; the root is invisible, non-colliding and massless.
-	visualRoot.Transparency = 1
+	local visualRoot: BasePart = found
+	-- MAX 17.11 (ARI / QUINN pose test): the importer leaves NO joint between the skinned body and a
+	-- separate root; such a root is invisible, non-colliding and massless. The body itself is never
+	-- hidden when it IS the root.
 	visualRoot.CanCollide = false
 	visualRoot.Massless = true
+	local rootIsBody = skinnedBody(model) == visualRoot
+	if not rootIsBody then
+		visualRoot.Transparency = 1
+	end
 	local weld = Instance.new("Weld")
 	weld.Name = "VisualRootWeld"
 	weld.Part0 = anchor
@@ -197,6 +207,11 @@ function ModelSwap.applyCharacter(character: Model, kitName: string): Model?
 	end
 	local modelName = (ModelSwapConfig.CharacterModelNames :: { [string]: string })[kitName]
 	local source = if modelName then template(ModelSwapConfig.CharactersFolder, modelName) else nil
+	-- Rig template (flag on): its own name; missing = the static template above.
+	local rigName = ModelSwapConfig.RiggedModelNames[kitName]
+	if ModelSwapConfig.RiggedVisuals[kitName] == true and rigName then
+		source = template(ModelSwapConfig.CharactersFolder, rigName) or source
+	end
 	local root = character:FindFirstChild("HumanoidRootPart")
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	if not source or not root or not root:IsA("BasePart") or not humanoid then
