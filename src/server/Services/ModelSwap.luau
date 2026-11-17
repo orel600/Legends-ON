@@ -135,6 +135,20 @@ local function skinnedBody(model: Model): MeshPart?
 	return nil
 end
 
+-- The part a Motor6D drives the skinned body from (nil = none).
+local function motorRoot(model: Model): BasePart?
+	local body = skinnedBody(model)
+	if not body then
+		return nil
+	end
+	for _, descendant in model:GetDescendants() do
+		if descendant:IsA("Motor6D") and descendant.Part1 == body and descendant.Part0 and descendant.Part0 ~= body then
+			return descendant.Part0
+		end
+	end
+	return nil
+end
+
 -- A rigged visual: any MeshPart with Bones (ARI's studs import has no Humanoid / root / Animator).
 local function isRigged(model: Model): boolean
 	return skinnedBody(model) ~= nil
@@ -145,15 +159,21 @@ end
 -- no Animator at all = a new one.
 local function toAnimationController(model: Model)
 	local humanoid = model:FindFirstChildWhichIsA("Humanoid", true)
+	-- QUINN: ARI's import already has an AnimationController (with NO Animator): reuse it, never a
+	-- second one (the client would find the empty one and never animate).
+	local controller: Instance? = model:FindFirstChildWhichIsA("AnimationController", true)
+	if not controller then
+		local created = Instance.new("AnimationController")
+		created.Name = "AnimationController"
+		created.Parent = model
+		controller = created
+	end
 	local animator = model:FindFirstChildWhichIsA("Animator", true)
-	local controller = Instance.new("AnimationController")
-	controller.Name = "AnimationController"
 	if animator then
 		animator.Parent = controller
 	else
 		Instance.new("Animator").Parent = controller
 	end
-	controller.Parent = model
 	if humanoid then
 		humanoid:Destroy() -- the runtime clone's only (template untouched)
 	end
@@ -162,9 +182,13 @@ end
 -- ONE Weld from the character's root to the visual's root (the rig's own internal joints stay, so
 -- its Bones deform freely); parts with no joint at all are held to the visual root.
 local function weldRigged(model: Model, anchor: BasePart): boolean
-	-- The visual root: its HumanoidRootPart, else the PrimaryPart, else the skinned body itself (ARI's
-	-- studs import has no HumanoidRootPart).
-	local found = model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart or skinnedBody(model)
+	-- The visual root: its HumanoidRootPart, else the part whose Motor6D drives the skinned body (ARI's
+	-- studs import: a root Part + Motor6D root -> body; that Motor6D stays and drives the skin), else
+	-- the PrimaryPart, else the skinned body itself.
+	local found = model:FindFirstChild("HumanoidRootPart")
+		or motorRoot(model)
+		or model.PrimaryPart
+		or skinnedBody(model)
 	if not found or not found:IsA("BasePart") then
 		return false
 	end

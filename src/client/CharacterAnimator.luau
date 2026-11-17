@@ -102,7 +102,7 @@ local function host(character: Model)
 	end
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	local sourceAnimator = if humanoid then humanoid:FindFirstChildOfClass("Animator") else nil
-	local controller = visual:FindFirstChildOfClass("AnimationController")
+	local controller = visual:FindFirstChildWhichIsA("AnimationController", true) -- ONE (the server reuses the import's)
 	local visualAnimator = if controller then controller:FindFirstChildOfClass("Animator") else nil
 	if not sourceAnimator or not visualAnimator then
 		return
