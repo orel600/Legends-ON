@@ -43,11 +43,11 @@ local ModelSwapConfig = {
 	CharacterAttachPartNames = { "UpperTorso", "Torso", "Chest" },
 	CharacterHeight = 5.5, -- studs: character models are scaled to this height (feet on the ground)
 
-	-- RIGGED visual-only models (docs/tech/rigged-visuals.md; MAX 17.11). Per kit; ALL ON (Orel 17.11,
-	-- after QUINN's per-kit runs). Off for a kit = its static model again. On, AND the template is rigged (a MeshPart with Bones + an
-	-- Animator): its Humanoid becomes an AnimationController (the Animator moved under it), ONE Weld
-	-- joins its HumanoidRootPart to the character's, and every client mirrors the hidden avatar's
-	-- stock R15 animation tracks onto it (CharacterAnimator). Hit boxes stay the hidden R15 avatar.
+	-- RIGGED visual-only models (docs/tech/rigged-visuals.md). Per kit; ALL ON (Orel 17.11, after
+	-- QUINN's per-kit runs); off for a kit = its static model again. A rig (any Bone + a MeshPart)
+	-- gets an AnimationController + Animator, ONE Weld from its root Part to the character's root,
+	-- and every client mirrors the hidden avatar's stock R15 animations onto it (CharacterAnimator).
+	-- Hit boxes stay the hidden R15 avatar.
 	RiggedVisuals = {
 		Warrior = true,
 		Tank = true,
