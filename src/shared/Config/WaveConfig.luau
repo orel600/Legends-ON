@@ -374,7 +374,7 @@ local WaveConfig = {
 			SpawnGroups = {
 				{
 					Type = "W4",
-					CountByPlayers = { 5, 7, 8, 10 },
+					CountByPlayers = { 3, 7, 8, 10 }, -- solo 5 -> 3 (MAX 17.11, QUINN: solo archer lost wave 4; tunable)
 					SpawnPointTag = "Air",
 					DelaySeconds = 0,
 					HealthScalePerExtraPlayer = 0,
@@ -387,7 +387,7 @@ local WaveConfig = {
 			SpawnGroups = {
 				{
 					Type = "W5",
-					CountByPlayers = { 3, 4, 5, 6 },
+					CountByPlayers = { 2, 4, 5, 6 }, -- solo 3 -> 2 (MAX 17.11, QUINN: both solo classes lost wave 5; tunable)
 					SpawnPointTag = "Ring",
 					DelaySeconds = 0,
 					HealthScalePerExtraPlayer = 0,
