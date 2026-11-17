@@ -184,6 +184,15 @@ local ArenaConfig = {
 			ColorTo = Color3.fromRGB(0, 160, 150), -- teal at the target
 			Transparency = 0.3,
 		},
+		-- Client: the archer's arrow when ServerStorage.Models.Projectiles.Arrow is missing (QUINN: the
+		-- old 0.15 streak read thin at 60 studs in fog).
+		ArrowPlaceholder = {
+			Size = Vector3.new(0.25, 0.25, 2),
+			Color = Color3.fromRGB(255, 220, 150),
+			TrailSeconds = 0.12, -- short streak behind it
+			TrailWidth = 0.25,
+			TrailTransparency = 0.3, -- at the arrow; fades to 1
+		},
 		-- Client: an outline on the nearest creatures (Roblox renders at most 31 highlights at once).
 		CreatureRim = {
 			Color = Color3.fromRGB(230, 70, 60),

@@ -566,6 +566,14 @@ local function think(creature: Creature)
 
 	local toTarget = targetRoot.Position - root.Position
 	local distance = toTarget.Magnitude
+	-- Flat unit direction to the target; a target straight above / below (zero flat vector) keeps the
+	-- creature's own facing instead of giving CFrame.lookAt / .Unit a NaN (QUINN).
+	local flatToTarget = Vector3.new(toTarget.X, 0, toTarget.Z)
+	local flatLook = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
+	local facing = if flatToTarget.Magnitude > 0.01
+		then flatToTarget.Unit
+		elseif flatLook.Magnitude > 0.01 then flatLook.Unit
+		else Vector3.new(0, 0, -1)
 
 	-- Leap-in (W9): a target between MinRange and MaxRange, visible, leap ready -> telegraphed leap
 	-- to where the target stands now (baitable). Out of range: it waits on its spot (the high level)
@@ -573,7 +581,7 @@ local function think(creature: Creature)
 	local leap = def.Leap
 	local leapId = creature.leapId
 	if leap and leapId then
-		local flatDistance = Vector3.new(toTarget.X, 0, toTarget.Z).Magnitude
+		local flatDistance = flatToTarget.Magnitude
 		local inLeapRange = flatDistance >= leap.MinRange and flatDistance <= leap.MaxRange
 		if
 			inLeapRange
@@ -582,7 +590,7 @@ local function think(creature: Creature)
 		then
 			stopMoving(creature)
 			face(creature, targetRoot.Position)
-			local reason = AttackService.tryStartAction(model, leapId, toTarget.Unit, target, 1)
+			local reason = AttackService.tryStartAction(model, leapId, facing, target, 1)
 			if reason and reason ~= "on cooldown" then
 				CombatLog.line(model, target, leapId, 0, `rejected:{reason}`)
 			end
@@ -606,7 +614,7 @@ local function think(creature: Creature)
 		if distance > def.AttackRange or not visible then
 			moveToward(creature, targetRoot.Position)
 		elseif distance < preferred * 0.6 then
-			moveToward(creature, root.Position - toTarget.Unit * 8)
+			moveToward(creature, root.Position - facing * 8)
 		else
 			stopMoving(creature)
 			if ready then
@@ -642,11 +650,7 @@ local function think(creature: Creature)
 		-- Rule 2: reach is measured from the attacking part (W7's arms, W9's mouth), not the centre.
 		local origin = def.AttackOrigin
 		local reachFrom = if origin
-			then (CFrame.lookAt(root.Position, root.Position + Vector3.new(toTarget.X, 0, toTarget.Z)) * CFrame.new(
-				origin.X,
-				origin.Y,
-				-origin.Z
-			)).Position
+			then (CFrame.lookAt(root.Position, root.Position + facing) * CFrame.new(origin.X, origin.Y, -origin.Z)).Position
 			else root.Position
 		if (targetRoot.Position - reachFrom).Magnitude <= def.AttackRange then
 			creature.progressAt = os.clock()

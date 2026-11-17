@@ -175,9 +175,28 @@ local function drawProjectile(payload: { [string]: any })
 		part.CanQuery = false
 		part.CanTouch = false
 		part.CastShadow = false
-		part.Size = if payload.net then Vector3.new(1.4, 1.4, 0.3) else Vector3.new(0.15, 0.15, 2)
+		local look = ArenaConfig.Readability.ArrowPlaceholder
+		part.Size = if payload.net then Vector3.new(1.4, 1.4, 0.3) else look.Size
 		part.Material = Enum.Material.Neon
-		part.Color = if payload.net then Color3.fromRGB(200, 200, 160) else Color3.fromRGB(255, 220, 150)
+		part.Color = if payload.net then Color3.fromRGB(200, 200, 160) else look.Color
+		if not payload.net then
+			-- A short streak behind it so it reads at range in the fog (QUINN: thin at 60 studs).
+			local top = Instance.new("Attachment")
+			top.Position = Vector3.new(0, look.TrailWidth / 2, look.Size.Z / 2)
+			top.Parent = part
+			local bottom = Instance.new("Attachment")
+			bottom.Position = Vector3.new(0, -look.TrailWidth / 2, look.Size.Z / 2)
+			bottom.Parent = part
+			local trail = Instance.new("Trail")
+			trail.Attachment0 = top
+			trail.Attachment1 = bottom
+			trail.Lifetime = look.TrailSeconds
+			trail.Color = ColorSequence.new(look.Color)
+			trail.Transparency = NumberSequence.new(look.TrailTransparency, 1)
+			trail.LightEmission = 1
+			trail.FaceCamera = true
+			trail.Parent = part
+		end
 		arrow = part
 	end
 	arrow:PivotTo(CFrame.lookAt(origin, origin + direction))
