@@ -444,11 +444,63 @@ local function makeDecorative(instance: Instance)
 	end
 end
 
--- Extra trees on a ring at the periphery, only on clear slots; they never collide (paths stay open).
+-- One dead tree at room offset `offset` (ARI's template at `scale`, else the code tree), decorative.
+local function placeTree(
+	template: Instance?,
+	center: Vector3,
+	offset: Vector3,
+	yaw: number,
+	scale: number,
+	model: Instance
+)
+	local at = CFrame.new(center + offset) * CFrame.Angles(0, yaw, 0)
+	if template then
+		local clone = template:Clone()
+		makeDecorative(clone)
+		if clone:IsA("Model") then
+			clone:ScaleTo(scale)
+			clone:PivotTo(at)
+		elseif clone:IsA("BasePart") then
+			clone.CFrame = at
+		end
+		clone.Parent = model
+	else
+		local holder = Instance.new("Model")
+		holder.Name = "ExtraTree"
+		tree(center + offset, holder)
+		makeDecorative(holder)
+		holder.Parent = model
+	end
+end
+
+-- Dead trees where they READ (DANA round 2): a pair flanking each lit archway (braziers behind them),
+-- and a few TALL trees on the periphery ring that break the skyline. Never in unlit mid-floor; every
+-- spot passes clearSpot (fight area, spawns incl. Far, stairs, blocks, pillars). Never collide.
 function addTrees(room: number, center: Vector3, model: Instance)
 	local settings = RoomLookConfig.Trees
-	local want = RoomLookConfig.Rooms[room].ExtraTrees
 	local template = treeTemplate()
+	local arch = settings.Archway
+	local half = ArenaConfig.RoomSize / 2
+	-- the archways with braziers: north (exit) unless the last room, south (entry) unless the first
+	local walls: { number } = {}
+	if room < ROOM_COUNT then
+		table.insert(walls, -half.Z + arch.Inset)
+	end
+	if room > 1 then
+		table.insert(walls, half.Z - arch.Inset)
+	end
+	for w, z in walls do
+		for s, side in { -1, 1 } do
+			local offset = Vector3.new(side * arch.SideOffset, 0, z)
+			if clearSpot(room, offset, settings.ClearRadius * 0.5, false) then
+				local rng = Random.new(room * 211 + w * 7 + s)
+				local scale = arch.ScaleMin + rng:NextNumber() * (arch.ScaleMax - arch.ScaleMin)
+				placeTree(template, center, offset, rng:NextNumber() * 6.28, scale, model)
+			end
+		end
+	end
+	-- tall skyline trees on the periphery ring
+	local want = RoomLookConfig.Rooms[room].ExtraTrees
 	local placed = 0
 	for i = 0, settings.SlotCount - 1 do
 		if placed >= want then
@@ -456,27 +508,13 @@ function addTrees(room: number, center: Vector3, model: Instance)
 		end
 		local angle = (i + 0.5 * (room % 2)) / settings.SlotCount * 2 * math.pi
 		local offset = Vector3.new(math.cos(angle), 0, math.sin(angle)) * settings.SlotRadius
-		if clearSpot(room, offset, settings.ClearRadius, false) then
+		-- not in front of an archway (those get the pair) and clear of everything else
+		local nearArch = math.abs(offset.X) < arch.SideOffset + 6 and math.abs(offset.Z) > half.Z - 20
+		if not nearArch and clearSpot(room, offset, settings.ClearRadius, false) then
 			placed += 1
-			local at = CFrame.new(center + offset) * CFrame.Angles(0, angle * 3.7, 0)
-			if template then
-				local clone = template:Clone()
-				makeDecorative(clone)
-				if clone:IsA("Model") then
-					local rng = Random.new(room * 101 + i)
-					clone:ScaleTo(settings.ScaleMin + rng:NextNumber() * (settings.ScaleMax - settings.ScaleMin))
-					clone:PivotTo(at)
-				elseif clone:IsA("BasePart") then
-					clone.CFrame = at
-				end
-				clone.Parent = model
-			else
-				local holder = Instance.new("Model")
-				holder.Name = "ExtraTree"
-				tree(center + offset, holder)
-				makeDecorative(holder)
-				holder.Parent = model
-			end
+			local rng = Random.new(room * 101 + i)
+			local scale = settings.ScaleMin + rng:NextNumber() * (settings.ScaleMax - settings.ScaleMin)
+			placeTree(template, center, offset, angle * 3.7, scale, model)
 		end
 	end
 end

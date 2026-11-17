@@ -457,7 +457,20 @@ local function moveToward(creature: Creature, goal: Vector3)
 	humanoid:MoveTo(goal) -- no path (yet): head straight for it
 end
 
+-- Is the creature within its attack range (+ a margin) of its target? Then standing still is on purpose.
+local STUCK_RANGE_MARGIN = 4
+local function inReachOfTarget(creature: Creature): boolean
+	local target = creature.target
+	local targetRoot = if target then getRoot(target) else nil
+	if not targetRoot then
+		return false
+	end
+	local range = creature.def.AttackRange or 0
+	return (targetRoot.Position - creature.root.Position).Magnitude <= range + STUCK_RANGE_MARGIN
+end
+
 local function attack(creature: Creature, target: Model, targetRoot: BasePart)
+	creature.progressAt = os.clock() -- attacking (or trying to, between shots) is not "stuck"
 	face(creature, targetRoot.Position)
 	local aim = (targetRoot.Position - creature.root.Position).Unit
 	local reason = AttackService.tryStartAction(creature.model, creature.attackId, aim, target, 1)
@@ -553,8 +566,11 @@ local function think(creature: Creature)
 	if (root.Position - creature.progressPosition).Magnitude >= Limits.StuckMoveStuds then
 		creature.progressPosition = root.Position
 		creature.progressAt = clock
-	elseif ActionState.get(model) ~= "Idle" or creature.target == nil then
-		creature.progressAt = clock -- attacking, stunned or waiting is not "stuck"
+	elseif ActionState.get(model) ~= "Idle" or creature.target == nil or inReachOfTarget(creature) then
+		-- attacking, stunned, waiting, or standing in attack range of its target (a ranged spitter
+		-- idling between shots; QUINN: W2s were despawned, melee could not finish wave 2) is not
+		-- "stuck". Only a creature out of range that fails to move counts (pathing failures).
+		creature.progressAt = clock
 	elseif clock - creature.progressAt > Limits.StuckDespawnSeconds then
 		despawn(creature, "stuck")
 		return
