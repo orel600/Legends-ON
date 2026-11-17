@@ -8,6 +8,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local TankKitConfig = require(ReplicatedStorage.Shared.Config.TankKitConfig)
 local WarriorKitConfig = require(ReplicatedStorage.Shared.Config.WarriorKitConfig)
+local ArcherKitConfig = require(ReplicatedStorage.Shared.Config.ArcherKitConfig)
+local MageKitConfig = require(ReplicatedStorage.Shared.Config.MageKitConfig)
+local AssassinKitConfig = require(ReplicatedStorage.Shared.Config.AssassinKitConfig)
+
+local ModelSwap = require(script.Parent.ModelSwap)
 
 local Visuals = TankKitConfig.Visuals
 local TORSO_WAIT_SECONDS = 5 -- a new character's torso may still be loading
@@ -101,7 +106,8 @@ end
 
 local function attachTank(character: Model)
 	local mount = Visuals.Mount
-	local torso = character:FindFirstChild(mount.Attach)
+	local torso = ModelSwap.characterAttachPart(character)
+		or character:FindFirstChild(mount.Attach)
 		or character:FindFirstChild("Torso")
 		or character:WaitForChild(mount.Attach, TORSO_WAIT_SECONDS)
 	if not torso or not torso:IsA("BasePart") or character.Parent == nil then
@@ -134,7 +140,8 @@ end
 -- WarriorKitConfig.Visuals (ARI's model replaces it later).
 local function attachWarrior(character: Model)
 	local look = WarriorKitConfig.Visuals
-	local torso = character:FindFirstChild("UpperTorso")
+	local torso = ModelSwap.characterAttachPart(character)
+		or character:FindFirstChild("UpperTorso")
 		or character:FindFirstChild("Torso")
 		or character:WaitForChild("UpperTorso", TORSO_WAIT_SECONDS)
 	if not torso or not torso:IsA("BasePart") or character.Parent == nil then
@@ -156,6 +163,83 @@ local function attachWarrior(character: Model)
 	folder.Parent = character
 end
 
+-- Archer placeholder: a bow (two angled limbs) and its string, on the back (ARI/NOVA replace it).
+local function attachArcher(character: Model)
+	local look = ArcherKitConfig.Visuals
+	local torso = ModelSwap.characterAttachPart(character)
+		or character:FindFirstChild("UpperTorso")
+		or character:FindFirstChild("Torso")
+		or character:WaitForChild("UpperTorso", TORSO_WAIT_SECONDS)
+	if not torso or not torso:IsA("BasePart") or character.Parent == nil then
+		return
+	end
+	local folder = Instance.new("Model")
+	folder.Name = "KitWeapon"
+	local base = torso.CFrame * CFrame.new(look.Offset) * CFrame.Angles(0, 0, math.rad(look.RollDegrees))
+	local half = look.BowLength / 2
+	for _, side in { -1, 1 } do
+		local limb = newPart("Limb", Enum.PartType.Block, Vector3.new(half, 0.2, 0.15), look.Color, folder)
+		limb.CFrame = base * CFrame.new(side * half / 2, 0.25, 0) * CFrame.Angles(0, 0, math.rad(side * 12))
+	end
+	local bowString = newPart(
+		"String",
+		Enum.PartType.Block,
+		Vector3.new(look.BowLength, 0.05, 0.05),
+		Color3.new(0.9, 0.9, 0.85),
+		folder
+	)
+	bowString.CFrame = base * CFrame.new(0, -0.05, 0)
+	weldAll(folder, torso)
+	folder.Parent = character
+end
+
+-- Mage placeholder: a staff with a crystal on top, on the back (NOVA/ARI replace it).
+local function attachMage(character: Model)
+	local look = MageKitConfig.Visuals
+	local torso = ModelSwap.characterAttachPart(character)
+		or character:FindFirstChild("UpperTorso")
+		or character:FindFirstChild("Torso")
+		or character:WaitForChild("UpperTorso", TORSO_WAIT_SECONDS)
+	if not torso or not torso:IsA("BasePart") or character.Parent == nil then
+		return
+	end
+	local folder = Instance.new("Model")
+	folder.Name = "KitWeapon"
+	local base = torso.CFrame * CFrame.new(look.Offset) * CFrame.Angles(0, 0, math.rad(look.RollDegrees))
+	local staff =
+		newPart("Staff", Enum.PartType.Cylinder, Vector3.new(look.StaffLength, 0.25, 0.25), look.StaffColor, folder)
+	staff.CFrame = base
+	local crystal = newPart("Crystal", Enum.PartType.Ball, Vector3.one * 0.7, look.CrystalColor, folder)
+	crystal.Material = Enum.Material.Neon
+	crystal.CFrame = base * CFrame.new(look.StaffLength / 2 + 0.3, 0, 0)
+	weldAll(folder, torso)
+	folder.Parent = character
+end
+
+-- Assassin placeholder: two curved blades crossed low on the back (NOVA/ARI replace them).
+local function attachAssassin(character: Model)
+	local look = AssassinKitConfig.Visuals
+	local torso = ModelSwap.characterAttachPart(character)
+		or character:FindFirstChild("UpperTorso")
+		or character:FindFirstChild("Torso")
+		or character:WaitForChild("UpperTorso", TORSO_WAIT_SECONDS)
+	if not torso or not torso:IsA("BasePart") or character.Parent == nil then
+		return
+	end
+	local folder = Instance.new("Model")
+	folder.Name = "KitWeapon"
+	for _, side in { -1, 1 } do
+		local base = torso.CFrame * CFrame.new(look.Offset) * CFrame.Angles(0, 0, math.rad(90 + side * 35))
+		local blade = newPart("Blade", Enum.PartType.Block, Vector3.new(look.BladeLength, 0.3, 0.1), look.Color, folder)
+		blade.Material = Enum.Material.Metal
+		blade.CFrame = base * CFrame.new(look.BladeLength / 2, 0, 0)
+		local hook = newPart("Hook", Enum.PartType.Block, Vector3.new(0.5, 0.25, 0.1), look.AccentColor, folder)
+		hook.CFrame = base * CFrame.new(look.BladeLength, 0.2, 0) * CFrame.Angles(0, 0, math.rad(40))
+	end
+	weldAll(folder, torso)
+	folder.Parent = character
+end
+
 -- Adds the kit's weapon look to a fresh character (nothing for kits without one).
 function KitVisuals.attach(character: Model, kitName: string)
 	if character:FindFirstChild("KitWeapon") then
@@ -165,6 +249,12 @@ function KitVisuals.attach(character: Model, kitName: string)
 		attachTank(character)
 	elseif kitName == "Warrior" then
 		attachWarrior(character)
+	elseif kitName == "Archer" then
+		attachArcher(character)
+	elseif kitName == "Mage" then
+		attachMage(character)
+	elseif kitName == "Assassin" then
+		attachAssassin(character)
 	end
 end
 

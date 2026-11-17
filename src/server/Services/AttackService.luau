@@ -12,6 +12,7 @@
 
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
@@ -23,6 +24,12 @@ local HealthService = require(script.Parent.HealthService)
 local HitQuery = require(script.Parent.HitQuery)
 local KitService = require(script.Parent.KitService)
 local MovementService = require(script.Parent.MovementService)
+local MageService = require(script.Parent.MageService)
+local MageKitConfig = require(ReplicatedStorage.Shared.Config.MageKitConfig)
+local ProjectileService = require(script.Parent.ProjectileService)
+local SmokeService = require(script.Parent.SmokeService)
+local ArenaService = require(script.Parent.ArenaService)
+local AssassinKitConfig = require(ReplicatedStorage.Shared.Config.AssassinKitConfig)
 local Remotes = require(script.Parent.Remotes)
 local StatusService = require(script.Parent.StatusService)
 local Validate = require(script.Parent.Validate)
@@ -37,6 +44,54 @@ type ComboRecord = { root: string, nextId: string, expires: number }
 local AttackService = {}
 
 local charges: { [Model]: ChargeRecord } = {}
+local slowed: { [Model]: number } = {} -- models whose walk speed an action changed (by token)
+
+-- Gives back the normal walk speed after an action that changed it.
+local function restoreSpeed(model: Model)
+	slowed[model] = nil
+	local humanoid = model:FindFirstChildOfClass("Humanoid")
+	if humanoid and humanoid.Health > 0 and ActionState.get(model) ~= "Guarding" then
+		humanoid.WalkSpeed = KitService.walkSpeed(model)
+	end
+end
+
+-- Limited ammo (archer Q4): the player's "Arrows" attribute. Unlimited kits never count.
+local function ammoPlayer(model: Model, action: ActionDef): Player?
+	if not action.UsesAmmo then
+		return nil
+	end
+	local combatant = HealthService.get(model)
+	local player = if combatant then combatant.player else nil
+	local kit = if player then KitService.getKit(player) else nil
+	if not player or not kit or not kit.Ammo then
+		return nil
+	end
+	return player
+end
+
+local function ammoBlocked(model: Model, action: ActionDef): boolean
+	local player = ammoPlayer(model, action)
+	local arrows = if player then player:GetAttribute("Arrows") else nil
+	return type(arrows) == "number" and arrows <= 0
+end
+
+local function spendAmmo(model: Model, action: ActionDef)
+	local player = ammoPlayer(model, action)
+	local arrows = if player then player:GetAttribute("Arrows") else nil
+	if player and type(arrows) == "number" then
+		player:SetAttribute("Arrows", math.max(0, arrows - 1))
+	end
+end
+
+-- Studio only: "/dbg lag <ms>" delays this player's action requests to mimic network delay.
+local function fakeLag(player: Player)
+	if RunService:IsStudio() then
+		local ms = player:GetAttribute("FakeLagMs")
+		if type(ms) == "number" and ms > 0 then
+			task.wait(ms / 1000)
+		end
+	end
+end
 local combos: { [Model]: ComboRecord } = {}
 
 local function getRoot(model: Model): BasePart?
@@ -105,7 +160,7 @@ local function resolveHits(
 		local reason: string? = nil
 		if not canDamage(attacker, target) then
 			reason = "friendly fire off"
-		elseif not HitQuery.inRange(root, target, action) then
+		elseif not HitQuery.inRange(root, target, action, aim) then
 			reason = "out of range"
 		elseif not HitQuery.hasLineOfSight(root, target) then
 			reason = "no line of sight"
@@ -132,6 +187,7 @@ local function resolveHits(
 			guardable = action.Guardable,
 			charged = action.Charge ~= nil,
 			breaksGuard = action.BreaksGuardSeconds ~= nil,
+			direct = true,
 		}
 		local applied = if damage > 0 then HealthService.applyDamage(target.model, damage, info) else 0
 		local guardNote = if info.guardResult then ` {info.guardResult}` else ""
@@ -154,7 +210,28 @@ local function resolveHits(
 		end
 		local status = action.StatusOnHit
 		if status and landed then
-			StatusService.apply(target.model, status.Status, status.Seconds) -- immune models are skipped
+			if StatusService.apply(target.model, status.Status, status.Seconds) then -- immune models skipped
+				-- Who applied it (WeakPoint: the applier can never consume their own).
+				target.model:SetAttribute(`{status.Status}By`, if attacker.player then attacker.player.UserId else 0)
+			end
+		end
+		local behind = action.RepositionBehind
+		if behind and index == 1 and landed and ActionState.isCurrent(attackerModel, token) then
+			-- Latching 4th stab: the server swings the user around to stand behind the target.
+			local pivot = target.model:GetPivot()
+			local back = Vector3.new(-pivot.LookVector.X, 0, -pivot.LookVector.Z)
+			if back.Magnitude > 0.01 then
+				local destination = pivot.Position + back.Unit * behind
+				MovementService.moveTo(
+					attackerModel,
+					destination,
+					AssassinKitConfig.Combo.RepositionSeconds,
+					0,
+					token,
+					nil,
+					target.model
+				)
+			end
 		end
 		local guardBreak = action.BreaksGuardSeconds
 		if guardBreak and landed and not target.player then
@@ -176,6 +253,78 @@ local function resolveHits(
 			end
 		end
 	end
+end
+
+-- Runs at Active start of a projectile action: the server fires the shot (ProjectileService).
+local function resolveProjectile(model: Model, token: number, actionId: string, aim: Vector3, multiplier: number)
+	local action = Actions.get(actionId)
+	if not ActionState.isCurrent(model, token) or not action or not action.Projectile then
+		CombatLog.line(model, nil, actionId, 0, "rejected:interrupted")
+		return
+	end
+	ProjectileService.fire(model, action.Projectile, actionId, aim, math.round(action.Damage * multiplier), {
+		guardable = action.Guardable,
+		charged = action.Charge ~= nil,
+		status = action.StatusOnHit,
+	})
+end
+
+-- Runs at Active start of an area action (arrow rain): picks the landing point along the aim (or
+-- where the aim meets the world), then after Delay hits Pulses times; one hit per target per pulse.
+local function resolveArea(model: Model, token: number, actionId: string, aim: Vector3)
+	local action = Actions.get(actionId)
+	local area = action and action.AreaPulses
+	local root = getRoot(model)
+	local attacker = HealthService.get(model)
+	if not ActionState.isCurrent(model, token) or not action or not area or not root or not attacker then
+		return
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = CollectionService:GetTagged(CombatConfig.Tag)
+	local hit = workspace:Raycast(root.Position, aim * area.Range, params)
+	local point = if hit then hit.Position else root.Position + aim * area.Range
+	local ground = MovementService.groundY(point + Vector3.yAxis * 2)
+	if ground then
+		point = Vector3.new(point.X, ground, point.Z)
+	end
+	Remotes.fireAll("CombatEvent", "AreaMarker", {
+		position = point,
+		radius = area.Radius,
+		duration = area.Delay + area.Interval * (area.Pulses - 1) + 0.3,
+	})
+	task.delay(area.Delay, function()
+		for pulse = 1, area.Pulses do
+			if pulse > 1 then
+				task.wait(area.Interval)
+			end
+			local overlap = OverlapParams.new()
+			overlap.FilterType = Enum.RaycastFilterType.Include
+			overlap.FilterDescendantsInstances = CollectionService:GetTagged(CombatConfig.Tag)
+			local seen: { [Model]: boolean } = {}
+			for _, part in workspace:GetPartBoundsInRadius(point, area.Radius, overlap) do
+				local target = HealthService.findFromPart(part)
+				if
+					target
+					and not seen[target.model]
+					and target.model ~= model
+					and target.alive
+					and not target.downed
+					and HealthService.canHurt(attacker, target)
+				then
+					seen[target.model] = true
+					local applied = HealthService.applyDamage(target.model, action.Damage, {
+						attacker = model,
+						attackerPlayer = attacker.player,
+						actionId = actionId,
+						guardable = action.Guardable,
+						direct = true,
+					})
+					CombatLog.line(model, target.model, actionId, applied, `hit area pulse {pulse}`)
+				end
+			end
+		end
+	end)
 end
 
 -- Lunge: the first valid enemy on the straight path (a box PathWidth wide), or nil.
@@ -231,6 +380,7 @@ local function resolveLunge(model: Model, token: number, actionId: string, passe
 		attackerPlayer = attacker.player,
 		actionId = actionId,
 		guardable = action.Guardable,
+		direct = true,
 	}
 	local applied = HealthService.applyDamage(target.model, action.Damage, info)
 	CombatLog.line(model, target.model, actionId, applied, "hit lunge")
@@ -318,6 +468,7 @@ local function perform(
 
 	local token = ActionState.begin(model, "Windup", idleAt, actionId)
 	ActionState.startCooldown(model, actionId, action.Cooldown)
+	spendAmmo(model, action)
 	ActionState.after(model, token, activeAt, "Active")
 	ActionState.after(model, token, recoveryAt, "Recovery")
 	ActionState.after(model, token, idleAt, "Idle")
@@ -333,8 +484,64 @@ local function perform(
 		combos[model] = nil
 	end
 
-	if action.Movement then
+	local maxRise = action.LedgeLatch
+	if action.Movement and maxRise then
+		-- Latch dash: an ordinary dash; at its end the server looks for a ledge just ahead that is
+		-- higher than the floor by at most maxRise, in the same room. Found -> climb onto it.
+		-- Not found -> nothing more (never a free vertical teleport).
+		local movement = action.Movement
+		local flat = Vector3.new(aim.X, 0, aim.Z)
+		if flat.Magnitude > 0.01 then
+			local direction = flat.Unit
+			local startRoom: number? = nil
+			for room = 1, ArenaService.ROOM_COUNT do
+				if ArenaService.isInRoom(room, model:GetPivot().Position, 2) then
+					startRoom = room
+				end
+			end
+			MovementService.moveTo(
+				model,
+				model:GetPivot().Position + direction * movement.Distance,
+				movement.Duration,
+				0,
+				token,
+				function(position: Vector3, completed: boolean)
+					if not completed or not ActionState.isCurrent(model, token) then
+						return
+					end
+					local floor = MovementService.groundY(position)
+					local probe = position + direction * 3.5
+					local top = MovementService.groundY(probe + Vector3.yAxis * (maxRise + 2))
+					if not floor or not top then
+						return
+					end
+					local rise = top - floor
+					local landing = Vector3.new(probe.X, top + (position.Y - floor), probe.Z)
+					local sameRoom = startRoom == nil or ArenaService.isInRoom(startRoom, landing, 2)
+					if rise > 1.5 and rise <= maxRise and sameRoom then
+						CombatLog.line(model, nil, actionId, 0, `latched a ledge {math.round(rise)} up`)
+						MovementService.climbTo(model, landing, AssassinKitConfig.Escape.ClimbSeconds, token)
+					end
+				end
+			)
+		end
+	elseif action.Movement then
 		MovementService.perform(model, action.Movement, aim, token)
+	end
+	-- Walk speed during the whole action (archer: stand still / slow while shooting).
+	local slow = action.MoveSpeedMultiplier
+	local slowedCombatant = HealthService.get(model)
+	if slow and slowedCombatant and slowedCombatant.player then
+		local humanoid = model:FindFirstChildOfClass("Humanoid")
+		if humanoid and humanoid.Health > 0 then
+			humanoid.WalkSpeed = KitService.walkSpeed(model) * slow
+			slowed[model] = token
+			task.delay(idleAt, function()
+				if slowed[model] == token then
+					restoreSpeed(model)
+				end
+			end)
+		end
 	end
 	local lunge = action.Lunge
 	local passed: Model? = nil
@@ -356,7 +563,36 @@ local function perform(
 		aim = aim,
 		target = lockTarget,
 	})
-	if lunge then
+	if action.Smoke then
+		local mode = action.Smoke
+		local Smoke = AssassinKitConfig.Smoke
+		task.delay(activeAt, function()
+			if ActionState.isCurrent(model, token) then
+				SmokeService.cast(model, mode, model:GetPivot().Position, Smoke.Radius, Smoke.Seconds)
+			end
+		end)
+	end
+	if action.TrailSlow then
+		-- Blink B: a slowing burst where the user is leaving from.
+		local Blink = MageKitConfig.Blink
+		MageService.slowArea(model, model:GetPivot().Position, Blink.TrailRadius, Blink.TrailSlowSeconds)
+	end
+	if action.Wall or action.ColdArea then
+		task.delay(activeAt, function()
+			if not ActionState.isCurrent(model, token) then
+				CombatLog.line(model, nil, actionId, 0, "rejected:interrupted")
+				return
+			end
+			local reason = if action.Wall then MageService.placeWall(model, aim) else MageService.cold(model, aim)
+			if reason then
+				CombatLog.line(model, nil, actionId, 0, `rejected:{reason}`)
+			end
+		end)
+	elseif action.Projectile then
+		task.delay(activeAt, resolveProjectile, model, token, actionId, aim, multiplier)
+	elseif action.AreaPulses then
+		task.delay(activeAt, resolveArea, model, token, actionId, aim)
+	elseif lunge then
 		task.delay(activeAt, resolveLunge, model, token, actionId, passed)
 	elseif action.Throw then
 		task.delay(activeAt, resolveThrow, model, token, actionId, aim)
@@ -389,6 +625,9 @@ local function checkStart(model: Model, actionId: string): string?
 	end
 	if not ActionState.cooldownReady(model, actionId) then
 		return "on cooldown"
+	end
+	if ammoBlocked(model, action) then
+		return "out of arrows"
 	end
 	return nil
 end
@@ -520,6 +759,9 @@ function AttackService.start()
 	ActionState.onInterrupt(function(model: Model)
 		charges[model] = nil
 		combos[model] = nil
+		if slowed[model] then
+			restoreSpeed(model) -- before a Downed freeze stores the speed
+		end
 	end)
 	HealthService.onRemoved(function(combatant: Combatant)
 		charges[combatant.model] = nil
@@ -527,6 +769,7 @@ function AttackService.start()
 	end)
 
 	Remotes.onEvent("AttackRequest", validateAttack, function(player: Player, actionId: any, aim: any, target: any)
+		fakeLag(player)
 		local character = player.Character
 		if not character then
 			return
@@ -554,6 +797,7 @@ function AttackService.start()
 	end)
 
 	Remotes.onEvent("ChargeRequest", validateCharge, function(player: Player, phase: any, a: any, b: any)
+		fakeLag(player)
 		local character = player.Character
 		if not character then
 			return

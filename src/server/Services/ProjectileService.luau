@@ -1,0 +1,301 @@
+--!strict
+-- Server-simulated projectiles (archer-kit-v1 "Projectile spec"). The server owns every shot:
+--   * straight flight at Speed, no drop (v1); lifetime = Range / Speed;
+--   * ONE segment raycast per Heartbeat from the previous position to the new one (no tunnelling);
+--   * world geometry always ends it; allies (same team, friendly fire off) never stop it;
+--   * enemies: each is hit at most once; Pierce = how many MORE enemies it may pass through;
+--   * per-player cap (MaxInFlight): over it the oldest is removed; all of a player's shots go when
+--     that character dies, goes Downed, is replaced (class switch / respawn) or leaves;
+--   * announced ONCE to clients (CombatEvent "Projectile"); clients draw it and never damage anything.
+-- Segment hooks (addSegmentHook) let other systems react to a shot crossing a volume (the mage's
+-- fire wall sets a burning multiplier on the projectile itself).
+-- No lag compensation in v1 (doc): Studio "/dbg lag <ms>" exists to measure whether that holds.
+
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
+local CombatLog = require(script.Parent.CombatLog)
+local HealthService = require(script.Parent.HealthService)
+local Remotes = require(script.Parent.Remotes)
+local StatusService = require(script.Parent.StatusService)
+
+type ProjectileDef = CombatConfig.ProjectileDef
+
+export type Shot = {
+	id: number,
+	owner: Model,
+	ownerPlayer: Player?,
+	actionId: string,
+	position: Vector3,
+	direction: Vector3,
+	speed: number,
+	range: number,
+	traveled: number,
+	pierceLeft: number,
+	damage: number,
+	damageMultiplier: number, -- segment hooks can raise it (e.g. burning)
+	tags: { [string]: any }, -- free-form marks set by hooks (e.g. tags.burningFrom = mage player)
+	guardable: boolean,
+	charged: boolean,
+	status: { Status: string, Seconds: number }?,
+	net: number?,
+	hit: { [Model]: boolean },
+	ignore: { Instance }, -- owner + allies + already hit: never stop the shot
+}
+
+type SegmentHook = (shot: Shot, from: Vector3, to: Vector3) -> ()
+type HitHook = (shot: Shot, target: HealthService.Combatant) -> ()
+
+local ProjectileService = {}
+
+local shots: { [number]: Shot } = {}
+local byOwner: { [Model]: { number } } = {}
+local hooks: { SegmentHook } = {}
+local hitHooks: { HitHook } = {}
+local nextId = 0
+
+local function getRoot(model: Model): BasePart?
+	local root = model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart
+	return if root and root:IsA("BasePart") then root else nil
+end
+
+local function finish(shot: Shot, reason: string)
+	if not shots[shot.id] then
+		return
+	end
+	shots[shot.id] = nil
+	local list = byOwner[shot.owner]
+	if list then
+		local index = table.find(list, shot.id)
+		if index then
+			table.remove(list, index)
+		end
+	end
+	if reason ~= "range" then
+		Remotes.fireAll("CombatEvent", "ProjectileEnd", { id = shot.id })
+	end
+end
+
+-- Removes every shot `owner` has in flight.
+function ProjectileService.clearOwner(owner: Model)
+	local list = byOwner[owner]
+	if not list then
+		return
+	end
+	for _, id in table.clone(list) do
+		local shot = shots[id]
+		if shot then
+			finish(shot, "owner gone")
+		end
+	end
+	byOwner[owner] = nil
+end
+
+function ProjectileService.addSegmentHook(hook: SegmentHook)
+	table.insert(hooks, hook)
+end
+
+-- Runs after a shot damages an enemy (e.g. a burning arrow sets the target on fire).
+function ProjectileService.addHitHook(hook: HitHook)
+	table.insert(hitHooks, hook)
+end
+
+-- Fires a shot for `owner` along the (unit) aim. Returns its id, or nil if it could not start.
+function ProjectileService.fire(
+	owner: Model,
+	def: ProjectileDef,
+	actionId: string,
+	aim: Vector3,
+	damage: number,
+	extra: {
+		guardable: boolean,
+		charged: boolean,
+		status: { Status: string, Seconds: number }?,
+	}
+): number?
+	local root = getRoot(owner)
+	local attacker = HealthService.get(owner)
+	if not root or not attacker then
+		return nil
+	end
+	-- Spawn point: root + offset in a frame facing the aim, pulled back if that point is in a wall.
+	local frame = CFrame.lookAt(root.Position, root.Position + aim)
+	local origin = (frame * CFrame.new(def.SpawnOffset)).Position
+	local worldParams = RaycastParams.new()
+	worldParams.FilterType = Enum.RaycastFilterType.Exclude
+	worldParams.FilterDescendantsInstances = CollectionService:GetTagged(CombatConfig.Tag)
+	if workspace:Raycast(root.Position, origin - root.Position, worldParams) then
+		origin = root.Position
+	end
+
+	-- Never stopped by the owner or by allies (same team, friendly fire off).
+	local ignore: { Instance } = { owner }
+	for _, tagged in CollectionService:GetTagged(CombatConfig.Tag) do
+		local other = if tagged:IsA("Model") and tagged ~= owner then HealthService.get(tagged) else nil
+		if other and not HealthService.canHurt(attacker, other) then
+			table.insert(ignore, tagged)
+		end
+	end
+
+	-- Per-player cap: over it, the oldest goes.
+	local list = byOwner[owner]
+	if not list then
+		list = {}
+		byOwner[owner] = list
+	end
+	while #list >= def.MaxInFlight do
+		local oldest = shots[list[1]]
+		if oldest then
+			finish(oldest, "cap")
+		else
+			table.remove(list, 1)
+		end
+	end
+
+	nextId += 1
+	local shot: Shot = {
+		id = nextId,
+		owner = owner,
+		ownerPlayer = attacker.player,
+		actionId = actionId,
+		position = origin,
+		direction = aim.Unit,
+		speed = def.Speed,
+		range = def.Range,
+		traveled = 0,
+		pierceLeft = def.Pierce,
+		damage = damage,
+		damageMultiplier = 1,
+		tags = {},
+		guardable = extra.guardable,
+		charged = extra.charged,
+		status = extra.status,
+		net = def.Net,
+		hit = {},
+		ignore = ignore,
+	}
+	shots[shot.id] = shot
+	table.insert(list, shot.id)
+	Remotes.fireAll("CombatEvent", "Projectile", {
+		id = shot.id,
+		origin = origin,
+		direction = shot.direction,
+		speed = shot.speed,
+		lifetime = shot.range / shot.speed,
+		net = def.Net ~= nil,
+	})
+	return shot.id
+end
+
+local function hitCombatant(shot: Shot, target: HealthService.Combatant)
+	local attacker = HealthService.get(shot.owner)
+	if shot.net then
+		-- Net: roots the target (it still attacks). The boss and other "CannotBeStaggered" models
+		-- are immune; a netted flyer is pulled to the floor by the creature AI.
+		if target.model:GetAttribute("CannotBeStaggered") == true then
+			CombatLog.line(shot.owner, target.model, shot.actionId, 0, "net skipped:immune")
+		elseif StatusService.apply(target.model, "Rooted", shot.net) then
+			CombatLog.line(shot.owner, target.model, shot.actionId, 0, `netted {shot.net}s`)
+		end
+		return
+	end
+	local damage = math.round(shot.damage * shot.damageMultiplier)
+	local info: HealthService.DamageInfo = {
+		attacker = shot.owner,
+		attackerPlayer = if attacker then attacker.player else nil,
+		actionId = shot.actionId,
+		guardable = shot.guardable,
+		charged = shot.charged,
+		direct = true,
+	}
+	local applied = HealthService.applyDamage(target.model, damage, info)
+	local notes = if shot.damageMultiplier ~= 1 then ` x{shot.damageMultiplier}` else ""
+	CombatLog.line(shot.owner, target.model, shot.actionId, applied, `hit arrow{notes}`)
+	local status = shot.status
+	if status and info.guardResult == nil and target.alive and not target.downed then
+		StatusService.apply(target.model, status.Status, status.Seconds)
+	end
+	for _, hook in hitHooks do
+		local ok, err = pcall(function()
+			hook(shot, target)
+		end)
+		if not ok then
+			warn(`ProjectileService: hit hook failed: {err}`)
+		end
+	end
+end
+
+local function step(dt: number)
+	for _, shot in table.clone(shots) do
+		if not shots[shot.id] then
+			continue
+		end
+		if shot.owner.Parent == nil then
+			finish(shot, "owner gone")
+			continue
+		end
+		local remaining = math.min(shot.speed * dt, shot.range - shot.traveled)
+		local guard = 0
+		while remaining > 0 and shots[shot.id] and guard < 8 do
+			guard += 1
+			local params = RaycastParams.new()
+			params.FilterType = Enum.RaycastFilterType.Exclude
+			params.FilterDescendantsInstances = shot.ignore
+			local from = shot.position
+			local result = workspace:Raycast(from, shot.direction * remaining, params)
+			local to = if result then result.Position else from + shot.direction * remaining
+			for _, hook in hooks do
+				local ok, err = pcall(function()
+					hook(shot, from, to)
+				end)
+				if not ok then
+					warn(`ProjectileService: segment hook failed: {err}`)
+				end
+			end
+			local moved = (to - from).Magnitude
+			shot.position = to
+			shot.traveled += moved
+			remaining -= moved
+			if not result then
+				break
+			end
+			local combatant = HealthService.findFromPart(result.Instance)
+			if not combatant then
+				finish(shot, "world") -- walls stop every arrow, whatever pierce is left
+				break
+			end
+			table.insert(shot.ignore, combatant.model) -- never stopped twice by the same model
+			if not combatant.alive or combatant.downed or shot.hit[combatant.model] then
+				continue
+			end
+			shot.hit[combatant.model] = true
+			hitCombatant(shot, combatant)
+			shot.pierceLeft -= 1
+			if shot.pierceLeft < 0 or shot.net then
+				finish(shot, "spent")
+				break
+			end
+			shot.position += shot.direction * 0.05
+		end
+		if shots[shot.id] and shot.traveled >= shot.range - 1e-3 then
+			finish(shot, "range") -- end of its life: nothing more is damaged
+		end
+	end
+end
+
+function ProjectileService.start()
+	HealthService.onDied(function(combatant: HealthService.Combatant)
+		ProjectileService.clearOwner(combatant.model)
+	end)
+	HealthService.onDowned(function(combatant: HealthService.Combatant)
+		ProjectileService.clearOwner(combatant.model)
+	end)
+	HealthService.onRemoved(function(combatant: HealthService.Combatant)
+		ProjectileService.clearOwner(combatant.model)
+	end)
+	RunService.Heartbeat:Connect(step)
+end
+
+return ProjectileService

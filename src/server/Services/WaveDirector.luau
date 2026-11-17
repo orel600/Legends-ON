@@ -448,6 +448,9 @@ local function waveCleared()
 		end
 	end
 	healAll(if table.find(Between.FullHealAfterWaves, wave) then 1 else Between.HealPercentPerWave)
+	for _, player in runPlayers() do
+		KitService.refillAmmo(player) -- limited arrows come back between waves
+	end
 	if wave >= WAVE_COUNT then
 		state = "Won"
 		wonAt = now()

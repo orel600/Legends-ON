@@ -1,0 +1,121 @@
+--!strict
+-- MAGE kit (docs/concept/mage-kit-v1.md). Everything is a proposal until Orel decides.
+--
+-- OREL'S 4 PICKS = the 4 lines in Choices. Each answer is a one-line change:
+--   Q1 Combo      : "Bolts" (2 flying bolts, aimed, range 45)  | "StaffShock" (instant 90 deg cone, range 10)
+--   Q2 Element    : "ColdOnly" (ice wall that slows; the archer's arrow becomes "chilled")
+--                   | "FireAndCold" (fire wall + cold; the archer's arrow "burns")
+--   Q3 Blink      : "Simple"  | "ColdTrail" (leaves a slowing burst where you left; longer cooldown)
+--   Q4 ArmorAnswer: "WallStaggerAndShatter" (wall entry Staggers + shattering a Frozen breaks armor:
+--                   the mage beats W6 alone in 3 moves)  | "None" (needs the group)
+-- Defaults (BOB, per "make decisions if needed"): StaffShock (the doc: makes 5 truly different roles),
+-- FireAndCold (keeps the archer's burning arrow as already written), Simple, WallStaggerAndShatter
+-- (the doc's own proposal; without it a party without melee is stuck at wave 6).
+-- "doc" = DANA's table; "BOB PLACEHOLDER" = not in the doc.
+-- The mage has no guard (like the archer): its defence is the blink.
+
+export type Combo = "Bolts" | "StaffShock"
+export type Element = "ColdOnly" | "FireAndCold"
+export type Blink = "Simple" | "ColdTrail"
+export type ArmorAnswer = "WallStaggerAndShatter" | "None"
+
+local MageKitConfig = {
+	Choices = {
+		Combo = "StaffShock" :: Combo, -- Q1
+		Element = "FireAndCold" :: Element, -- Q2
+		Blink = "Simple" :: Blink, -- Q3
+		ArmorAnswer = "WallStaggerAndShatter" :: ArmorAnswer, -- Q4
+	},
+
+	Options = {
+		Combo = { "Bolts", "StaffShock" },
+		Element = { "ColdOnly", "FireAndCold" },
+		Blink = { "Simple", "ColdTrail" },
+		ArmorAnswer = { "WallStaggerAndShatter", "None" },
+	},
+
+	MaxHealth = 80, -- doc
+	WalkSpeedMultiplier = 1, -- doc
+
+	Combo = {
+		WindowSeconds = 0.6, -- tuning-v1 (same as every kit)
+		Damage = 12, -- doc (both versions)
+		Windup = 0.2, -- BOB PLACEHOLDER (doc: 0.5 s between hits = windup + 0.1 + recovery)
+		Recovery = 0.2, -- BOB PLACEHOLDER
+		Steps = 2, -- doc: two bolts / two shocks
+		BoltSpeed = 100, -- doc
+		BoltRange = 45, -- doc
+		ShockAngleDegrees = 90, -- doc
+		ShockRange = 10, -- doc
+	},
+
+	Wall = {
+		EntryDamage = 25, -- doc: once per enemy per wall
+		DamagePerSecond = 8, -- doc: while inside
+		LifetimeSeconds = 6, -- doc
+		Length = 12, -- doc
+		Thickness = 2, -- BOB PLACEHOLDER
+		Height = 6, -- BOB PLACEHOLDER
+		ChargeSeconds = 1, -- doc
+		PlaceRange = 25, -- doc
+		TickSeconds = 0.5, -- BOB PLACEHOLDER: damage tick (8/s -> 4 per tick)
+		EntryStaggerSeconds = 1, -- doc §3 (only with ArmorAnswer = WallStaggerAndShatter)
+		Windup = 0.2, -- BOB PLACEHOLDER
+		Recovery = 0.4, -- BOB PLACEHOLDER
+		Cooldown = 2, -- BOB PLACEHOLDER (one wall per mage anyway)
+		ArrowMultiplier = 1.5, -- archer-kit-v1: an arrow through another player's wall hits x1.5
+		BurnDamagePerSecond = 5, -- BOB PLACEHOLDER: a burning arrow's burn (FireAndCold)
+		BurnSeconds = 3, -- BOB PLACEHOLDER
+		ChillSeconds = 2, -- BOB PLACEHOLDER: a chilled arrow's slow (ColdOnly)
+	},
+
+	Cold = {
+		SlowPercent = 0.4, -- doc
+		SlowSeconds = 3, -- doc
+		Radius = 10, -- doc
+		Cooldown = 10, -- doc
+		Range = 20, -- BOB PLACEHOLDER: where along the aim the cold lands
+		Windup = 0.25, -- BOB PLACEHOLDER
+		Recovery = 0.3, -- BOB PLACEHOLDER
+	},
+
+	Frozen = {
+		Seconds = 2, -- doc
+		ShatterBonusDamage = 50, -- doc: the co-op bonus (only when another player shatters)
+	},
+
+	Blink = {
+		Distance = 14, -- doc
+		SimpleCooldown = 6, -- doc
+		TrailCooldown = 9, -- doc
+		TrailSlowPercent = 0.4, -- doc
+		TrailSlowSeconds = 2, -- doc
+		TrailRadius = 6, -- BOB PLACEHOLDER
+		Seconds = 0.15, -- BOB PLACEHOLDER
+		Recovery = 0.15, -- BOB PLACEHOLDER
+	},
+
+	-- Placeholder look: a staff with a crystal, on the back (NOVA/ARI replace it).
+	Visuals = {
+		StaffLength = 5,
+		StaffColor = Color3.fromRGB(110, 80, 50),
+		CrystalColor = Color3.fromRGB(120, 200, 255),
+		Offset = Vector3.new(0, 0.2, 0.7),
+		RollDegrees = 70,
+		FireWallColor = Color3.fromRGB(255, 110, 40),
+		IceWallColor = Color3.fromRGB(150, 210, 255),
+	},
+}
+
+local function deepFreeze(t: { [any]: any })
+	for _, value in t do
+		if type(value) == "table" and not table.isfrozen(value) then
+			deepFreeze(value)
+		end
+	end
+	table.freeze(t)
+end
+
+deepFreeze(MageKitConfig)
+
+return MageKitConfig

@@ -1,0 +1,188 @@
+--!strict
+-- Visual swap: real models from ServerStorage replace placeholder looks, ONLY visually.
+-- Gameplay never changes: the creature root box / the player's R15 body keep doing physics, hits and
+-- pathing; the clone is welded on, massless, and never collides, touches or blocks queries.
+-- Missing models are normal (they live in the place, not in Rojo): then nothing happens.
+-- Studio-only "/dbg models on|off" (ReplicatedStorage attribute "ModelsEnabled") compares both.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local ServerStorage = game:GetService("ServerStorage")
+
+local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
+
+local ModelSwap = {}
+
+local function enabled(): boolean
+	if RunService:IsStudio() then
+		return ReplicatedStorage:GetAttribute("ModelsEnabled") ~= false
+	end
+	return true
+end
+
+local function template(folderName: string, name: string): Model?
+	local root = ServerStorage:FindFirstChild(ModelSwapConfig.RootFolder)
+	local folder = if root then root:FindFirstChild(folderName) else nil
+	local found = if folder then folder:FindFirstChild(name) else nil
+	return if found and found:IsA("Model") then found else nil
+end
+
+-- Purely visual: massless, no collision, no touch, no queries, never anchored (it rides the weld).
+local function makeVisual(model: Model)
+	for _, descendant in model:GetDescendants() do
+		if descendant:IsA("BasePart") then
+			descendant.Anchored = false
+			descendant.CanCollide = false
+			descendant.CanTouch = false
+			descendant.CanQuery = false
+			descendant.Massless = true
+		end
+	end
+end
+
+local function weldTo(model: Model, anchor: BasePart)
+	for _, descendant in model:GetDescendants() do
+		if descendant:IsA("BasePart") then
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0 = anchor
+			weld.Part1 = descendant
+			weld.Parent = descendant
+		end
+	end
+end
+
+-- Scales `clone` uniformly so its bounding box FITS inside `fit` (the smallest of the three ratios;
+-- use math.huge on an axis to ignore it), faces like `facing`, and puts the bottom of its box at
+-- `point` (or its CENTRE at `point` when `centred`).
+local function place(clone: Model, facing: CFrame, point: Vector3, fit: Vector3, centred: boolean)
+	clone:PivotTo(facing.Rotation + clone:GetPivot().Position)
+	local _, size = clone:GetBoundingBox()
+	if size.X > 0.01 and size.Y > 0.01 and size.Z > 0.01 then
+		local scale = math.min(fit.X / size.X, fit.Y / size.Y, fit.Z / size.Z)
+		clone:ScaleTo(clone:GetScale() * scale)
+	end
+	clone:PivotTo(facing.Rotation + clone:GetPivot().Position)
+	local box, scaled = clone:GetBoundingBox()
+	local target = if centred then point else point + Vector3.new(0, scaled.Y / 2, 0)
+	clone:PivotTo(clone:GetPivot() + (target - box.Position))
+end
+
+local function setPlaceholderHidden(parts: { BasePart }, hidden: boolean)
+	for _, part in parts do
+		part.Transparency = if hidden then 1 else 0
+	end
+end
+
+-- ── creatures ──────────────────────────────────────────────────────────
+
+-- Gives a creature its real model if one exists (root = its body box; role decides standing/centred).
+function ModelSwap.applyCreature(model: Model, typeId: string, role: string, root: BasePart)
+	if not enabled() or model:FindFirstChild(ModelSwapConfig.VisualName) then
+		return
+	end
+	local source = template(ModelSwapConfig.CreaturesFolder, typeId)
+	if not source then
+		return
+	end
+	local clone = source:Clone()
+	clone.Name = ModelSwapConfig.VisualName
+	makeVisual(clone)
+	local centred = table.find(ModelSwapConfig.CentredRoles, role) ~= nil
+	local bottom = (root.CFrame * CFrame.new(0, -root.Size.Y / 2, 0)).Position
+	-- ARI's models are made to fit INSIDE the body box (e.g. the W9 toad), so: uniform fit, feet down.
+	-- Flyers fit by X/Z only (their box height is just a hitbox thickness, e.g. the W4 siren), centred.
+	local visualSize = (ModelSwapConfig.CreatureVisualSize :: { [string]: Vector3 })[typeId]
+	local fit = if visualSize
+		then visualSize -- may overhang the hit box (DANA's rule 1)
+		elseif role == "Flyer" then Vector3.new(root.Size.X, math.huge, root.Size.Z)
+		else root.Size
+	place(clone, root.CFrame, if centred then root.Position else bottom, fit, centred)
+	weldTo(clone, root)
+	clone.Parent = model
+	local placeholder: { BasePart } = { root }
+	local head = model:FindFirstChild("Head")
+	if head and head:IsA("BasePart") then
+		table.insert(placeholder, head)
+	end
+	setPlaceholderHidden(placeholder, true)
+end
+
+function ModelSwap.removeCreature(model: Model)
+	local visual = model:FindFirstChild(ModelSwapConfig.VisualName)
+	if visual then
+		visual:Destroy()
+		for _, name in { "HumanoidRootPart", "Head" } do
+			local part = model:FindFirstChild(name)
+			if part and part:IsA("BasePart") then
+				part.Transparency = 0
+			end
+		end
+	end
+end
+
+-- ── characters ─────────────────────────────────────────────────────────
+
+-- Gives a player's character the kit's real model if one exists: the R15 body is hidden (it still
+-- animates and does physics underneath) and the static model is welded to HumanoidRootPart, feet on
+-- the ground. Returns the visual model (kit weapons attach to it) or nil.
+function ModelSwap.applyCharacter(character: Model, kitName: string): Model?
+	if not enabled() then
+		return nil
+	end
+	local existing = character:FindFirstChild(ModelSwapConfig.VisualName)
+	if existing and existing:IsA("Model") then
+		return existing
+	end
+	local modelName = (ModelSwapConfig.CharacterModelNames :: { [string]: string })[kitName]
+	local source = if modelName then template(ModelSwapConfig.CharactersFolder, modelName) else nil
+	local root = character:FindFirstChild("HumanoidRootPart")
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if not source or not root or not root:IsA("BasePart") or not humanoid then
+		return nil
+	end
+	local clone = source:Clone()
+	clone.Name = ModelSwapConfig.VisualName
+	makeVisual(clone)
+	local feet = root.Position - Vector3.new(0, humanoid.HipHeight + root.Size.Y / 2, 0)
+	local height = (ModelSwapConfig.CharacterVisualHeight :: { [string]: number })[kitName]
+		or ModelSwapConfig.CharacterHeight
+	place(clone, root.CFrame, feet, Vector3.new(math.huge, height, math.huge), false)
+	weldTo(clone, root)
+	clone.Parent = character
+	-- Hide the default avatar (body parts, accessories, face), never the kit weapon or the clone.
+	for _, descendant in character:GetDescendants() do
+		if descendant:IsDescendantOf(clone) then
+			continue
+		end
+		local weapon = character:FindFirstChild("KitWeapon")
+		if weapon and descendant:IsDescendantOf(weapon) then
+			continue
+		end
+		local isBodyPart = descendant:IsA("BasePart") and descendant.Name ~= "HumanoidRootPart"
+		if isBodyPart or descendant:IsA("Decal") then
+			(descendant :: any).Transparency = 1
+		end
+	end
+	return clone
+end
+
+-- The part kit weapons should weld to on a swapped character (nil = no swap: use the R15 torso).
+function ModelSwap.characterAttachPart(character: Model): BasePart?
+	local visual = character:FindFirstChild(ModelSwapConfig.VisualName)
+	if not visual or not visual:IsA("Model") then
+		return nil
+	end
+	for _, name in ModelSwapConfig.CharacterAttachPartNames do
+		local part = visual:FindFirstChild(name, true)
+		if part and part:IsA("BasePart") then
+			return part
+		end
+	end
+	return visual.PrimaryPart or visual:FindFirstChildWhichIsA("BasePart", true)
+end
+
+function ModelSwap.isEnabled(): boolean
+	return enabled()
+end
+
+return ModelSwap

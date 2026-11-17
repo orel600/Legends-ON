@@ -30,9 +30,9 @@ local CharacterSelectConfig = {
 	Classes = {
 		{ Id = "Tank", Name = "Tank", Blurb = "Takes hits, grabs foes", Available = true },
 		{ Id = "Warrior", Name = "Sword Fighter", Blurb = "Fast blade, timed guard", Available = true },
-		{ Id = "Archer", Name = "Archer", Blurb = "Far and precise", Available = false },
-		{ Id = "Mage", Name = "Mage", Blurb = "Freezes and blasts", Available = false },
-		{ Id = "Assassin", Name = "Assassin", Blurb = "Fast and fragile", Available = false },
+		{ Id = "Archer", Name = "Archer", Blurb = "Far and precise", Available = true },
+		{ Id = "Mage", Name = "Mage", Blurb = "Freezes and blasts", Available = true },
+		{ Id = "Assassin", Name = "Assassin", Blurb = "Fast and fragile", Available = true },
 	} :: { ClassInfo },
 
 	PadCountdownSeconds = 5, -- tuning-v1.1: everyone on the start pad -> run starts after this

@@ -401,6 +401,7 @@ function GrabService.throw(holder: Model, def: ThrowDef, aim: Vector3, actionId:
 							attackerPlayer = if attacker then attacker.player else nil,
 							actionId = actionId,
 							guardable = false,
+							direct = true,
 						})
 						CombatLog.line(
 							holder,

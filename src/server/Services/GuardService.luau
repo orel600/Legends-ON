@@ -174,6 +174,10 @@ end
 
 -- Starts guarding. `player` (if any) gives the measured ping for the late-press rewind.
 function GuardService.startGuard(model: Model, player: Player?): string?
+	local kit = KitService.getKitForModel(model)
+	if kit and kit.CanGuard == false then
+		return "this class has no guard"
+	end
 	local ok, reason = ActionState.canAct(model)
 	if not ok then
 		return reason

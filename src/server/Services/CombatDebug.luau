@@ -110,6 +110,19 @@ local function findOption(pick: string, text: string?): string?
 	return nil
 end
 
+-- A non-tank kit name from text ("warrior" -> "Warrior"), or nil. The tank keeps its own syntax.
+local function otherKitName(text: string?): string?
+	if not text then
+		return nil
+	end
+	for _, name in { "Warrior", "Archer", "Mage", "Assassin" } do
+		if string.lower(name) == string.lower(text) and Kits.optionsFor(name) ~= nil then
+			return name
+		end
+	end
+	return nil
+end
+
 local function run(player: Player, text: string)
 	local args = string.split(text, " ")
 	local command = string.lower(args[2] or "")
@@ -244,6 +257,20 @@ local function run(player: Player, text: string)
 			character:PivotTo(ArenaService.playerStart(math.floor(n)))
 			print(`[Debug] {player.Name}: teleported to room {math.floor(n)}`)
 		end
+	elseif command == "models" then
+		local value = string.lower(args[3] or "")
+		if value ~= "on" and value ~= "off" then
+			warn("[Debug] usage: /dbg models on|off")
+			return
+		end
+		ReplicatedStorage:SetAttribute("ModelsEnabled", value == "on")
+		CreatureService.refreshModels()
+		for _, other in Players:GetPlayers() do
+			task.spawn(function()
+				other:LoadCharacterAsync() -- characters get (or lose) their real model on respawn
+			end)
+		end
+		print(`[Debug] real models {value} (players respawning)`)
 	elseif command == "shapes" then
 		local value = string.lower(args[3] or "")
 		HitQuery.setShowShapes(
@@ -292,12 +319,18 @@ local function run(player: Player, text: string)
 		-- Replicates; server and clients read it through SelectChoices (Studio only).
 		ReplicatedStorage:SetAttribute(SelectChoices.AttributePrefix .. pick, value)
 		print(`[Debug] select {pick} = {value}`)
-	elseif command == "kit" and string.lower(args[3] or "") == "warrior" and args[4] ~= nil then
-		-- "/dbg kit warrior show" | "/dbg kit warrior <Combo|Charge|Special|Guard> <value>"
-		local options = Kits.optionsFor("Warrior") :: { [string]: { string } }
+	elseif command == "kit" and otherKitName(args[3]) ~= nil and args[4] ~= nil then
+		-- "/dbg kit <warrior|archer|...> show" | "/dbg kit <kit> <Pick> <value>" (the tank keeps "/dbg kit <Pick>")
+		local kitName = otherKitName(args[3]) :: string
+		local options = Kits.optionsFor(kitName) :: { [string]: { string } }
 		if string.lower(args[4]) == "show" then
-			local c = Kits.choicesFor("Warrior")
-			print(`[Debug] warrior picks: Combo={c.Combo} Charge={c.Charge} Special={c.Special} Guard={c.Guard}`)
+			local c = Kits.choicesFor(kitName)
+			local parts = {}
+			for pickName in options do
+				table.insert(parts, `{pickName}={c[pickName]}`)
+			end
+			table.sort(parts)
+			print(`[Debug] {kitName} picks: {table.concat(parts, " ")}`)
 			return
 		end
 		local pick: string? = nil
@@ -307,7 +340,11 @@ local function run(player: Player, text: string)
 			end
 		end
 		if not pick then
-			warn("[Debug] usage: /dbg kit warrior show | /dbg kit warrior <Combo|Charge|Special|Guard> <value>")
+			local names = {}
+			for name in options do
+				table.insert(names, name)
+			end
+			warn(`[Debug] usage: /dbg kit {string.lower(kitName)} show | <{table.concat(names, "|")}> <value>`)
 			return
 		end
 		local value: string? = nil
@@ -320,10 +357,23 @@ local function run(player: Player, text: string)
 			warn(`[Debug] {pick} must be one of: {table.concat(options[pick], ", ")}`)
 			return
 		end
-		ReplicatedStorage:SetAttribute((Kits.attributePrefixFor("Warrior") :: string) .. pick, value)
+		ReplicatedStorage:SetAttribute((Kits.attributePrefixFor(kitName) :: string) .. pick, value)
 		Kits.rebuild()
-		KitService.respawnAll("Warrior")
-		print(`[Debug] warrior {pick} = {value} (warrior players respawning)`)
+		KitService.respawnAll(kitName)
+		print(`[Debug] {kitName} {pick} = {value} ({kitName} players respawning)`)
+	elseif command == "lag" then
+		local value = string.lower(args[3] or "")
+		local ms = finite(args[3])
+		if value == "off" or ms == 0 then
+			player:SetAttribute("FakeLagMs", nil)
+			print(`[Debug] {player.Name}: fake lag off`)
+		elseif ms and ms > 0 then
+			ms = math.min(ms, Debug.MaxFakePingMs)
+			player:SetAttribute("FakeLagMs", ms)
+			print(`[Debug] {player.Name}: action requests delayed {ms} ms (Studio only)`)
+		else
+			warn("[Debug] usage: /dbg lag <ms> | lag off")
+		end
 	elseif command == "kit" and string.lower(args[3] or "") == "show" then
 		local choices = Kits.tankChoices()
 		print(

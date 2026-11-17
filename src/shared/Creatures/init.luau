@@ -71,6 +71,11 @@ for typeId, def in WaveConfig.CreatureTypes do
 	elseif def.Role == "Boss" or def.Role == "Elite" then
 		base.MaxTargets = 3
 	end
+	local origin = def.AttackOrigin
+	if origin then
+		-- Rule 2: measured from the attacking part (head, arms, mouth, horns). Roblox forward is -Z.
+		base.OriginOffset = Vector3.new(origin.X, origin.Y, -origin.Z)
+	end
 	actions[Creatures.attackId(typeId)] = base
 end
 

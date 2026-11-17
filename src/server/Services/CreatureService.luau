@@ -25,11 +25,15 @@ local ActionState = require(script.Parent.ActionState)
 local ArenaService = require(script.Parent.ArenaService)
 local AttackService = require(script.Parent.AttackService)
 local CombatLog = require(script.Parent.CombatLog)
+local CoopService = require(script.Parent.CoopService)
 local GrabService = require(script.Parent.GrabService)
 local HealthService = require(script.Parent.HealthService)
 local HitQuery = require(script.Parent.HitQuery)
+local ModelSwap = require(script.Parent.ModelSwap)
 local MovementService = require(script.Parent.MovementService)
+local SmokeService = require(script.Parent.SmokeService)
 local StatusService = require(script.Parent.StatusService)
+local KitService = require(script.Parent.KitService)
 
 type CreatureType = WaveConfig.CreatureType
 type Combatant = HealthService.Combatant
@@ -181,6 +185,7 @@ function CreatureService.spawn(
 	if not root.Anchored then
 		root:SetNetworkOwner(nil) -- server owns creature physics
 	end
+	ModelSwap.applyCreature(model, typeId, def.Role, root) -- real model if the place has one
 
 	local creature: Creature = {
 		model = model,
@@ -255,6 +260,16 @@ function CreatureService.setFrozen(on: boolean)
 	end
 end
 
+-- Studio "/dbg models": put real models on (or take them off) every living creature.
+function CreatureService.refreshModels()
+	for model, creature in creatures do
+		if creature.alive then
+			ModelSwap.removeCreature(model)
+			ModelSwap.applyCreature(model, creature.typeId, creature.def.Role, creature.root)
+		end
+	end
+end
+
 function CreatureService.isFrozen(): boolean
 	return frozen
 end
@@ -287,6 +302,7 @@ local function selectTarget(creature: Creature): Model?
 			and root
 			and validTarget(character)
 			and ArenaService.isInRoom(creature.room, root.Position, Limits.FallDepth)
+			and SmokeService.canTarget(character, position, root.Position)
 		then
 			local distance = (root.Position - position).Magnitude
 			if distance < bestDistance then
@@ -301,6 +317,7 @@ local function selectTarget(creature: Creature): Model?
 		and currentRoot
 		and validTarget(current)
 		and ArenaService.isInRoom(creature.room, currentRoot.Position, Limits.FallDepth)
+		and SmokeService.canTarget(current, position, currentRoot.Position)
 	then
 		if (currentRoot.Position - position).Magnitude <= bestDistance * 1.5 then
 			return current
@@ -441,6 +458,12 @@ local function think(creature: Creature)
 	local model = creature.model
 	local def = creature.def
 	local root = creature.root
+	-- Slowed (mage cold / ice wall / chilled arrow): walk slower while it lasts.
+	local humanoidNow = creature.humanoid
+	if humanoidNow then
+		local slow = if StatusService.has(model, "Slowed") then CombatConfig.SlowedSpeedMultiplier else 1
+		humanoidNow.WalkSpeed = walkSpeed(def.MoveSpeedScale) * slow
+	end
 
 	-- Out of its room (fell, pushed, flew out): put back at its spawn spot, still alive and still
 	-- counting. No progress for StuckDespawnSeconds while chasing: despawned (stops counting).
@@ -471,7 +494,10 @@ local function think(creature: Creature)
 	if def.Role == "Grabber" then
 		local held = GrabService.heldBy(model)
 		if held then
-			creature.dotCarry += def.Damage * Ai.TickSeconds
+			-- Some roles take more from a grab (the assassin's x2): kit data, not a grabber special case.
+			local heldKit = KitService.getKitForModel(held)
+			local taken = if heldKit and heldKit.GrabDamageMultiplier then heldKit.GrabDamageMultiplier else 1
+			creature.dotCarry += def.Damage * Ai.TickSeconds * taken
 			local whole = math.floor(creature.dotCarry)
 			if whole >= 1 then
 				creature.dotCarry -= whole
@@ -491,6 +517,30 @@ local function think(creature: Creature)
 		if creature.humanoid then
 			stopMoving(creature)
 		end
+		return
+	end
+
+	-- Rooted (archer net): it cannot move, but still attacks anything in reach. A netted flyer is
+	-- pulled down to the floor and stays there (melee can hit it).
+	if StatusService.has(model, "Rooted") then
+		if creature.humanoid then
+			stopMoving(creature)
+		else
+			local surface = ArenaService.surfaceY(creature.room, root.Position)
+			creature.flyGoal = Vector3.new(root.Position.X, surface + def.BodySize.Y / 2 + 0.5, root.Position.Z)
+		end
+		local nearTarget = selectTarget(creature)
+		local nearRoot = if nearTarget then getRoot(nearTarget) else nil
+		if
+			nearTarget
+			and nearRoot
+			and (nearRoot.Position - root.Position).Magnitude <= def.AttackRange
+			and ActionState.cooldownReady(model, creature.attackId)
+		then
+			creature.target = nearTarget
+			attack(creature, nearTarget, nearRoot)
+		end
+		creature.progressAt = os.clock()
 		return
 	end
 
@@ -555,7 +605,16 @@ local function think(creature: Creature)
 			creature.flyGoal = Vector3.new(spot.X, surface + hoverHeight(def), spot.Z)
 		end
 	else
-		if distance <= def.AttackRange then
+		-- Rule 2: reach is measured from the attacking part (W7's arms, W9's mouth), not the centre.
+		local origin = def.AttackOrigin
+		local reachFrom = if origin
+			then (CFrame.lookAt(root.Position, root.Position + Vector3.new(toTarget.X, 0, toTarget.Z)) * CFrame.new(
+				origin.X,
+				origin.Y,
+				-origin.Z
+			)).Position
+			else root.Position
+		if (targetRoot.Position - reachFrom).Magnitude <= def.AttackRange then
 			creature.progressAt = os.clock()
 			stopMoving(creature)
 			if ready then
@@ -581,8 +640,12 @@ local function flyStep(dt: number)
 		if not creature.alive or creature.humanoid or frozen then
 			continue
 		end
+		local flyState = ActionState.get(creature.model)
+		if flyState == "Frozen" or flyState == "Stunned" or flyState == "KnockedDown" or flyState == "Grabbed" then
+			continue -- held still (or carried by a grab, which places it itself)
+		end
 		local goal = creature.flyGoal
-		local diving = ActionState.get(creature.model) == "Windup"
+		local diving = flyState == "Windup"
 		-- The dive just ended: stay low where it landed for PostDiveLowSeconds (melee can reach it).
 		if creature.wasDiving and not diving then
 			creature.lowUntil = os.clock() + (creature.def.PostDiveLowSeconds or 0)
@@ -598,7 +661,11 @@ local function flyStep(dt: number)
 				-- Each flyer dives to its own spot on a small ring around the target (QUINN: up to 6
 				-- stacked on the player's exact X/Z); the dive hit radius still reaches the target.
 				local ring = Vector3.new(math.cos(creature.swarmAngle), 0, math.sin(creature.swarmAngle))
-				goal = targetRoot.Position + ring * Ai.FlyerDiveRingRadius
+				local spot = targetRoot.Position + ring * Ai.FlyerDiveRingRadius
+				-- creature-notes-v1: in the dive / low phase the centre stays at most 4 above the surface,
+				-- inside the 5-stud melee height.
+				local surface = ArenaService.surfaceY(creature.room, spot)
+				goal = Vector3.new(spot.X, surface + Ai.FlyerLowCentreHeight, spot.Z)
 			end
 		end
 		if not goal then
@@ -608,7 +675,8 @@ local function flyStep(dt: number)
 		goal = ArenaService.clampToRoom(creature.room, goal, FLYER_ROOM_MARGIN)
 		local position = creature.root.Position
 		local step = goal - position
-		local speed = walkSpeed(creature.def.MoveSpeedScale) * (if diving then 2 else 1)
+		local slowFactor = if StatusService.has(creature.model, "Slowed") then CombatConfig.SlowedSpeedMultiplier else 1
+		local speed = walkSpeed(creature.def.MoveSpeedScale) * (if diving then 2 else 1) * slowFactor
 		local travel = math.min(step.Magnitude, speed * dt)
 		if travel > 0.01 then
 			local nextPosition = position + step.Unit * travel
@@ -667,6 +735,7 @@ local function modifyDamage(target: Combatant, amount: number, info: HealthServi
 		and info.attacker
 		and ActionState.get(target.model) ~= "Grabbed"
 		and not StatusService.has(target.model, "GuardBroken")
+		and not StatusService.has(target.model, "WeakPoint") -- a weak point cannot guard
 		and not info.breaksGuard -- the breaking hit itself lands in full, then the break starts
 	then
 		local arc = def.GuardArcDegrees or 180
@@ -709,13 +778,17 @@ local function onDied(combatant: Combatant)
 		local ground = MovementService.groundY(position) or (position.Y - creature.def.BodySize.Y / 2)
 		for i = 1, split.Count do
 			local angle = (i / split.Count) * math.pi * 2
-			local spot = Vector3.new(position.X + math.cos(angle) * 2, ground, position.Z + math.sin(angle) * 2)
+			local offset = Ai.SplitSpawnOffset
+			local spot =
+				Vector3.new(position.X + math.cos(angle) * offset, ground, position.Z + math.sin(angle) * offset)
 			CreatureService.spawn(split.Type, spot, creature.wave, creature.runId, 1, creature.room)
 		end
 	end
 	for _, part in creature.model:GetDescendants() do
 		if part:IsA("BasePart") then
-			part.Transparency = 0.6
+			if part.Transparency < 1 then -- a hidden placeholder stays hidden under a real model
+				part.Transparency = 0.6
+			end
 			part.CanQuery = false
 		end
 	end
@@ -729,6 +802,15 @@ local function onDied(combatant: Combatant)
 end
 
 function CreatureService.start()
+	-- Shatter breaks armor (mage-kit-v1 §3): the same as a charged hit for W6.
+	CoopService.onShatter(function(target: Model)
+		local creature = creatures[target]
+		if creature and creature.def.ArmorPercent and not creature.armorBroken then
+			creature.armorBroken = true
+			target:SetAttribute("ArmorBroken", true)
+			CombatLog.line(nil, target, "shatter", 0, "armor broken")
+		end
+	end)
 	local groups = CombatConfig.CollisionGroups
 	for _, name in { groups.Players, groups.Creatures } do
 		if not PhysicsService:IsCollisionGroupRegistered(name) then

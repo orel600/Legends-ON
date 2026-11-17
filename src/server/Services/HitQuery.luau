@@ -68,7 +68,7 @@ end
 
 -- Returns living combatants inside the action's shape, nearest first, at most MaxTargets.
 function HitQuery.query(attacker: Model, root: BasePart, action: ActionDef, aim: Vector3): { Combatant }
-	local origin = root.Position
+	local origin = HitQuery.originFor(root, action, aim)
 	local shape = action.Shape
 	local found: { Combatant } = {}
 	if not shape then
@@ -89,6 +89,22 @@ function HitQuery.query(attacker: Model, root: BasePart, action: ActionDef, aim:
 		found = collect(workspace:GetPartBoundsInRadius(centre, shape.Radius, combatantParams()), attacker)
 		if showShapes then
 			showShape(Enum.PartType.Ball, CFrame.new(centre), Vector3.one * shape.Radius * 2)
+		end
+	elseif shape.Kind == "Cone" then
+		-- Everything within Range whose direction (flat) is inside the cone's angle around the aim.
+		local flat = Vector3.new(aim.X, 0, aim.Z)
+		local forward = if flat.Magnitude > 0.01 then flat.Unit else root.CFrame.LookVector
+		local minDot = math.cos(math.rad(shape.AngleDegrees / 2))
+		local inRadius = collect(workspace:GetPartBoundsInRadius(origin, action.Range, combatantParams()), attacker)
+		for _, combatant in inRadius do
+			local offset = combatant.model:GetPivot().Position - origin
+			local flatOffset = Vector3.new(offset.X, 0, offset.Z)
+			if flatOffset.Magnitude < 0.5 or flatOffset.Unit:Dot(forward) >= minDot then
+				table.insert(found, combatant)
+			end
+		end
+		if showShapes then
+			showShape(Enum.PartType.Ball, CFrame.new(origin + forward * action.Range / 2), Vector3.one * action.Range)
 		end
 	elseif shape.Kind == "Ray" then
 		local params = RaycastParams.new()
@@ -129,13 +145,25 @@ function HitQuery.query(attacker: Model, root: BasePart, action: ActionDef, aim:
 end
 
 -- Sanity check on top of the shape: the target's centre must be within reach.
-function HitQuery.inRange(root: BasePart, target: Combatant, action: ActionDef): boolean
+-- Where an action's hit shape and range start: the root, or (rule 2) the attacking part.
+function HitQuery.originFor(root: BasePart, action: ActionDef, aim: Vector3?): Vector3
+	local offset = action.OriginOffset
+	if not offset then
+		return root.Position
+	end
+	local direction = aim or root.CFrame.LookVector
+	local flat = Vector3.new(direction.X, 0, direction.Z)
+	local forward = if flat.Magnitude > 0.01 then flat.Unit else Vector3.new(0, 0, -1)
+	return (CFrame.lookAt(root.Position, root.Position + forward) * CFrame.new(offset)).Position
+end
+
+function HitQuery.inRange(root: BasePart, target: Combatant, action: ActionDef, aim: Vector3?): boolean
 	local reach = action.Range + CombatConfig.RangeTolerance
 	local shape = action.Shape
 	if shape and shape.Kind == "Sphere" then
 		reach += shape.Radius
 	end
-	return (target.model:GetPivot().Position - root.Position).Magnitude <= reach
+	return (target.model:GetPivot().Position - HitQuery.originFor(root, action, aim)).Magnitude <= reach
 end
 
 -- True if no wall stands between attacker and target. Other combatants never block.

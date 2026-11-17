@@ -11,7 +11,7 @@ local CameraConfig = {
 	ThirdPersonStartZoom = 12,
 
 	-- First person: weapon parts on your own character are hidden for you (others still see them).
-	HiddenInFirstPerson = { "KitWeapon" }, -- names of models inside the character to hide locally
+	HiddenInFirstPerson = { "KitWeapon", "SwappedVisual" }, -- models inside the character hidden locally
 
 	ShowHint = true,
 	HintText = "B: first / third person",

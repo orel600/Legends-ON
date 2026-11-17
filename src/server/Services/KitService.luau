@@ -11,6 +11,7 @@ local StarterPlayer = game:GetService("StarterPlayer")
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local Kits = require(ReplicatedStorage.Shared.Kits)
 local KitVisuals = require(script.Parent.KitVisuals)
+local ModelSwap = require(script.Parent.ModelSwap)
 
 type KitDef = CombatConfig.KitDef
 
@@ -67,9 +68,22 @@ function KitService.applyCharacter(player: Player, character: Model, humanoid: H
 	local kit = KitService.getKit(player)
 	character:SetAttribute(KIT_ATTRIBUTE, if kit then kit.Name else "")
 	humanoid.WalkSpeed = KitService.walkSpeed(character)
+	KitService.refillAmmo(player)
 	if kit then
-		KitVisuals.attach(character, kit.Name)
+		-- Real model if the place has one (weapons attach to it). A model that already carries its own
+		-- weapons (attribute HasOwnWeapons = true, e.g. the imported tank) gets no placeholder weapons.
+		local visual = ModelSwap.applyCharacter(character, kit.Name)
+		if not (visual and visual:GetAttribute("HasOwnWeapons") == true) then
+			KitVisuals.attach(character, kit.Name)
+		end
 	end
+end
+
+-- Limited ammo (archer Q4): fills the player's "Arrows" attribute; nil when the kit has no ammo limit.
+-- Called on spawn and by the wave director between waves.
+function KitService.refillAmmo(player: Player)
+	local kit = KitService.getKit(player)
+	player:SetAttribute("Arrows", if kit and kit.Ammo then kit.Ammo else nil)
 end
 
 -- Changes a player's kit. respawn (default true): they get a new character with it, and

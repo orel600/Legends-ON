@@ -1,0 +1,375 @@
+--!strict
+-- The mage's lingering magic, all server-owned (mage-kit-v1 "Server rules"):
+--   * Wall: one per mage (a new one replaces the old). Placed at the surface along the aim within
+--     PlaceRange, on walkable ground, inside the caster's room. Entry damage once per enemy per wall
+--     (carried over when the mage replaces the wall), then a damage tick while inside. With
+--     ArmorAnswer = WallStaggerAndShatter the entry also Staggers (CannotBeStaggered respected).
+--     Element ColdOnly: an ice wall that also slows.
+--   * Cold: an area query when cast: Slowed (refreshes, never deepens); a Staggered target becomes
+--     Frozen (CannotBeStaggered respected, so the boss is slowed but never frozen).
+--   * Slow areas (blink B's trail) and burns (an arrow through a fire wall).
+--   * Arrow x wall: a shot whose segment crosses a live wall owned by ANOTHER player gains the
+--     wall multiplier once; on hit it burns (fire) or chills (cold).
+-- THE rule: walls, ticks and burns only APPLY states; they never consume Frozen, Lifted or a co-op
+-- window (their damage is never "direct" and never "charged").
+
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
+local Kits = require(ReplicatedStorage.Shared.Kits)
+local MageKitConfig = require(ReplicatedStorage.Shared.Config.MageKitConfig)
+local ActionState = require(script.Parent.ActionState)
+local ArenaService = require(script.Parent.ArenaService)
+local CombatLog = require(script.Parent.CombatLog)
+local HealthService = require(script.Parent.HealthService)
+local MovementService = require(script.Parent.MovementService)
+local ProjectileService = require(script.Parent.ProjectileService)
+local Remotes = require(script.Parent.Remotes)
+local StatusService = require(script.Parent.StatusService)
+
+local Wall = MageKitConfig.Wall
+local Cold = MageKitConfig.Cold
+
+type WallRecord = {
+	owner: Model,
+	ownerPlayer: Player?,
+	part: BasePart,
+	cframe: CFrame,
+	size: Vector3,
+	element: string, -- "Fire" | "Cold"
+	entered: { [Model]: boolean },
+	expires: number,
+}
+
+type Burn = { untilTime: number, perTick: number, attacker: Model?, attackerPlayer: Player? }
+
+local MageService = {}
+
+local walls: { [Model]: WallRecord } = {} -- by owner (one wall per mage)
+local burns: { [Model]: Burn } = {}
+local folder: Folder? = nil
+
+local function now(): number
+	return workspace:GetServerTimeNow()
+end
+
+local function choices(): { [string]: any }
+	return Kits.choicesFor("Mage")
+end
+
+local function hostile(owner: HealthService.Combatant, target: HealthService.Combatant): boolean
+	return target.model ~= owner.model and target.alive and not target.downed and HealthService.canHurt(owner, target)
+end
+
+local function combatantParams(): OverlapParams
+	local params = OverlapParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = CollectionService:GetTagged(CombatConfig.Tag)
+	return params
+end
+
+-- Lingering damage: never direct, never charged, never guardable -> never consumes anything.
+local function lingeringDamage(
+	target: Model,
+	amount: number,
+	attacker: Model?,
+	player: Player?,
+	actionId: string
+): number
+	return HealthService.applyDamage(target, amount, {
+		attacker = attacker,
+		attackerPlayer = player,
+		actionId = actionId,
+		guardable = false,
+	})
+end
+
+local function removeWall(owner: Model)
+	local record = walls[owner]
+	if record then
+		walls[owner] = nil
+		record.part:Destroy()
+	end
+end
+
+-- The surface point for an area along `aim` within `range` from `root`, in the caster's room.
+-- Returns nil (with a reason) if there is no walkable ground there.
+local function areaPoint(root: BasePart, aim: Vector3, range: number): (Vector3?, string?)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = CollectionService:GetTagged(CombatConfig.Tag)
+	local hit = workspace:Raycast(root.Position, aim * range, params)
+	local point = if hit then hit.Position else root.Position + aim * range
+	local ground = MovementService.groundY(point + Vector3.yAxis * 2)
+	if not ground then
+		return nil, "no ground there"
+	end
+	return Vector3.new(point.X, ground, point.Z), nil
+end
+
+local function roomOf(position: Vector3): number?
+	for room = 1, ArenaService.ROOM_COUNT do
+		if ArenaService.isInRoom(room, position, 2) then
+			return room
+		end
+	end
+	return nil
+end
+
+-- Places `owner`'s wall across the aim. Returns a rejection reason or nil.
+function MageService.placeWall(owner: Model, aim: Vector3): string?
+	local root = owner:FindFirstChild("HumanoidRootPart") or owner.PrimaryPart
+	local combatant = HealthService.get(owner)
+	if not root or not root:IsA("BasePart") or not combatant then
+		return "no caster"
+	end
+	local flat = Vector3.new(aim.X, 0, aim.Z)
+	if flat.Magnitude < 0.01 then
+		flat = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
+	end
+	local point, reason = areaPoint(root, aim, Wall.PlaceRange)
+	if not point then
+		return reason
+	end
+	local casterRoom = roomOf(root.Position)
+	if casterRoom and not ArenaService.isInRoom(casterRoom, point, 2) then
+		return "outside your room"
+	end
+
+	local element = if choices().Element == "ColdOnly" then "Cold" else "Fire"
+	local size = Vector3.new(Wall.Length, Wall.Height, Wall.Thickness)
+	local centre = point + Vector3.new(0, Wall.Height / 2, 0)
+	local cframe = CFrame.lookAt(centre, centre + flat.Unit) -- length runs across the aim
+	local part = Instance.new("Part")
+	part.Name = `MageWall_{owner.Name}`
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.CastShadow = false
+	part.Material = Enum.Material.Neon
+	part.Color = if element == "Fire" then MageKitConfig.Visuals.FireWallColor else MageKitConfig.Visuals.IceWallColor
+	part.Transparency = 0.55
+	part.Size = size
+	part.CFrame = cframe
+	part.Parent = folder
+
+	-- A new wall replaces the old one; enemies that took entry damage from it don't take it again.
+	local carried: { [Model]: boolean } = {}
+	local old = walls[owner]
+	if old then
+		carried = old.entered
+		removeWall(owner)
+	end
+	walls[owner] = {
+		owner = owner,
+		ownerPlayer = combatant.player,
+		part = part,
+		cframe = cframe,
+		size = size,
+		element = element,
+		entered = carried,
+		expires = now() + Wall.LifetimeSeconds,
+	}
+	CombatLog.line(owner, nil, "MageWall", 0, `wall placed ({element}, {Wall.LifetimeSeconds}s)`)
+	return nil
+end
+
+-- Slows every enemy of `owner` within `radius` of `point` (refreshes, never deepens).
+function MageService.slowArea(owner: Model, point: Vector3, radius: number, seconds: number)
+	local caster = HealthService.get(owner)
+	if not caster then
+		return
+	end
+	for _, part in workspace:GetPartBoundsInRadius(point, radius, combatantParams()) do
+		local target = HealthService.findFromPart(part)
+		if target and hostile(caster, target) then
+			StatusService.apply(target.model, "Slowed", seconds)
+		end
+	end
+end
+
+-- The cold burst: slows; a Staggered target becomes Frozen (not the CannotBeStaggered ones).
+function MageService.cold(owner: Model, aim: Vector3): string?
+	local root = owner:FindFirstChild("HumanoidRootPart") or owner.PrimaryPart
+	local caster = HealthService.get(owner)
+	if not root or not root:IsA("BasePart") or not caster then
+		return "no caster"
+	end
+	local point = areaPoint(root, aim, Cold.Range) or root.Position
+	Remotes.fireAll("CombatEvent", "AreaMarker", {
+		position = point,
+		radius = Cold.Radius,
+		duration = 0.5,
+		color = MageKitConfig.Visuals.IceWallColor,
+	})
+	local seen: { [Model]: boolean } = {}
+	for _, part in workspace:GetPartBoundsInRadius(point, Cold.Radius, combatantParams()) do
+		local target = HealthService.findFromPart(part)
+		if target and not seen[target.model] and hostile(caster, target) then
+			seen[target.model] = true
+			StatusService.apply(target.model, "Slowed", Cold.SlowSeconds)
+			if
+				StatusService.has(target.model, "Staggered")
+				and target.model:GetAttribute("CannotBeStaggered") ~= true
+			then
+				StatusService.clear(target.model, "Staggered")
+				ActionState.freeze(target.model, MageKitConfig.Frozen.Seconds)
+				StatusService.apply(target.model, "Frozen", MageKitConfig.Frozen.Seconds)
+				target.model:SetAttribute("FrozenBy", if caster.player then caster.player.UserId else 0)
+				CombatLog.line(owner, target.model, "MageCold", 0, `frozen {MageKitConfig.Frozen.Seconds}s`)
+			else
+				CombatLog.line(owner, target.model, "MageCold", 0, `slowed {Cold.SlowSeconds}s`)
+			end
+		end
+	end
+	return nil
+end
+
+-- A burn: damage per tick for `seconds` (lingering: applies nothing, consumes nothing).
+function MageService.burn(target: Model, seconds: number, perSecond: number, attacker: Model?, player: Player?)
+	burns[target] = {
+		untilTime = now() + seconds,
+		perTick = perSecond * Wall.TickSeconds,
+		attacker = attacker,
+		attackerPlayer = player,
+	}
+end
+
+-- Segment vs. the wall's box (slab test in the wall's own space).
+local function segmentHitsBox(from: Vector3, to: Vector3, cframe: CFrame, size: Vector3): boolean
+	local a = cframe:PointToObjectSpace(from)
+	local b = cframe:PointToObjectSpace(to)
+	local d = b - a
+	local half = size / 2
+	local tMin, tMax = 0, 1
+	for _, axis in { "X", "Y", "Z" } do
+		local start = (a :: any)[axis] :: number
+		local delta = (d :: any)[axis] :: number
+		local extent = (half :: any)[axis] :: number
+		if math.abs(delta) < 1e-6 then
+			if start < -extent or start > extent then
+				return false
+			end
+		else
+			local t1 = (-extent - start) / delta
+			local t2 = (extent - start) / delta
+			if t1 > t2 then
+				t1, t2 = t2, t1
+			end
+			tMin = math.max(tMin, t1)
+			tMax = math.min(tMax, t2)
+			if tMin > tMax then
+				return false
+			end
+		end
+	end
+	return true
+end
+
+local function tick()
+	local t = now()
+	for owner, record in walls do
+		if t >= record.expires or record.part.Parent == nil then
+			removeWall(owner)
+			continue
+		end
+		local caster = HealthService.get(owner)
+		if not caster then
+			continue
+		end
+		local seen: { [Model]: boolean } = {}
+		local inside = workspace:GetPartBoundsInBox(record.cframe, record.size, combatantParams())
+		for _, part in inside do
+			local target = HealthService.findFromPart(part)
+			if target and not seen[target.model] and hostile(caster, target) then
+				seen[target.model] = true
+				if not record.entered[target.model] then
+					record.entered[target.model] = true
+					local applied =
+						lingeringDamage(target.model, Wall.EntryDamage, owner, record.ownerPlayer, "MageWall")
+					CombatLog.line(owner, target.model, "MageWall", applied, "wall entry")
+					if choices().ArmorAnswer == "WallStaggerAndShatter" then
+						StatusService.apply(target.model, "Staggered", Wall.EntryStaggerSeconds)
+					end
+				else
+					lingeringDamage(
+						target.model,
+						Wall.DamagePerSecond * Wall.TickSeconds,
+						owner,
+						record.ownerPlayer,
+						"MageWall"
+					)
+				end
+				if record.element == "Cold" then
+					StatusService.apply(target.model, "Slowed", Wall.TickSeconds * 2)
+				end
+			end
+		end
+	end
+	for target, burn in burns do
+		local combatant = HealthService.get(target)
+		if not combatant or not combatant.alive or t >= burn.untilTime then
+			burns[target] = nil
+		else
+			lingeringDamage(target, burn.perTick, burn.attacker, burn.attackerPlayer, "Burn")
+		end
+	end
+end
+
+function MageService.start()
+	local newFolder = Instance.new("Folder")
+	newFolder.Name = "MageWalls"
+	newFolder.Parent = workspace
+	folder = newFolder
+
+	-- Arrow x wall: crossing another player's live wall raises the shot once and tags it.
+	ProjectileService.addSegmentHook(function(shot, from: Vector3, to: Vector3)
+		if shot.tags.walled then
+			return
+		end
+		for _, record in walls do
+			if record.ownerPlayer ~= nil and record.ownerPlayer ~= shot.ownerPlayer then
+				if segmentHitsBox(from, to, record.cframe, record.size) then
+					shot.tags.walled = record.element
+					shot.damageMultiplier *= Wall.ArrowMultiplier
+					CombatLog.line(shot.owner, nil, shot.actionId, 0, `arrow through {record.element} wall`)
+					return
+				end
+			end
+		end
+	end)
+	ProjectileService.addHitHook(function(shot, target)
+		if shot.tags.walled == "Fire" then
+			MageService.burn(target.model, Wall.BurnSeconds, Wall.BurnDamagePerSecond, shot.owner, shot.ownerPlayer)
+		elseif shot.tags.walled == "Cold" then
+			StatusService.apply(target.model, "Slowed", Wall.ChillSeconds)
+		end
+	end)
+
+	HealthService.onRemoved(function(combatant: HealthService.Combatant)
+		removeWall(combatant.model)
+		burns[combatant.model] = nil
+	end)
+	Players.PlayerRemoving:Connect(function(player: Player)
+		if player.Character then
+			removeWall(player.Character)
+		end
+	end)
+
+	task.spawn(function()
+		while true do
+			task.wait(Wall.TickSeconds)
+			local ok, err = pcall(function()
+				tick()
+			end)
+			if not ok then
+				warn(`MageService: tick failed: {err}`)
+			end
+		end
+	end)
+end
+
+return MageService
