@@ -258,3 +258,67 @@ The honest trade-off: crisp design shape vs. covering the bulky baked body. REV 
 - **Item "Legs"** = Thigh + Knee + Shin + Boot, L and R together. One equipment item that swaps as a unit.
 - The meshes stay regional and keep their bone mounts: Thigh → UpperLeg, Knee/Shin → LowerLeg, Boot → Foot. Nothing is welded across the knee.
 - No other slot rules are defined here.
+
+---
+
+# REV D (local piece refit, START SMALL: left Legs + left shoulder, 17.11.2026)
+
+The body is unchanged. Work file: `tank_armor_fit_revD.blend` (local). Source, REV B and REV C are kept; try 1 (knee slid down the shin) is in `_superseded/`.
+
+## Method
+
+Each region (its shell and ALL its trims; nothing dropped) gets ONE local affine in its own frame (lateral / front / along the limb): 3 offsets + 3 scales about its centroid, so the piece stays affine-equal to the GLB design.
+
+**Bounds:**
+- Offset ≤ 0.20 lateral/front and ≤ 0.15 along the limb, so pieces stay on their joint.
+- Scale 0.85-1.6.
+
+**Search:** a coordinate search minimising 1.5 × rest poke + the mean poke over the bend poses + a design-change penalty (25 × Σ|ln s| + 30 × |t|).
+
+**Poses:**
+- Legs: stride and crouch.
+- Sleeve: up 90/120 and stride.
+- Cap: up 90/120.
+
+**Shoulder:** cap (dome + trims) + sleeve (lames), both kept.
+- The cap rides `CapPivot_L`: UpperTorso fully plus HALF the upper-arm rotation (quaternion slerp about the shoulder joint).
+- This is the preview of the runtime mount BOB would code.
+
+**Smooth read:**
+- An angle-limited bevel (40°, 0.025, 2 segments), weighted normals and smooth shading. No subdivision.
+- Cost: left Legs + left shoulder go from 2,344 to 3,440 tris (+47%).
+
+## Results (left side, after smoothing)
+
+| Piece | Design change | Rest | Stride / up90 | Crouch / up120 | Verdict |
+|---|---|---|---|---|---|
+| Shoulder sleeve L | +7% depth, 0.15 back | 0.1% | 0.9% / 2.9% | 2.1% (up120) | **fits** |
+| Shoulder cap L | 0.18 out, 0.18 back | 0.0% | 3.0% (up90) | 8.7% (up120) | fits to 90°; 120° needs the runtime half-rotation mount |
+| Shin L | greave 22% wider | 1.3% | 1.2% | 0.4% | **fits** |
+| Boot L | 31% longer front-back, 0.15 back, 0.12 down | 2.9% | 5.7% | 1.9% | CONFLICT, small |
+| Thigh L | moved 0.12 out, 0.18 forward (no scale helps) | 7.8% | 3.1% | 2.4% | CONFLICT |
+| Knee L | 19% wider, 0.18 forward | 5.2% | 6.5% | 27.8% | CONFLICT |
+
+## Conflicts: piece, obstruction, smallest design trade-off (proposed, NOT applied beyond the bounds)
+
+1. **Knee.**
+   - **Obstruction:** the baked spiked knee guard. It protrudes about 0.3-0.4 in front of the shin and sweeps forward again in the crouch.
+   - **Trade-off options:**
+     - (a) a deeper, larger cop: about 1.35× wide/deep and pushed 0.25 forward, so it reads as a bigger knee cop, the same design language;
+     - (b) keep the design size and accept the spike showing in deep crouch only.
+2. **Thigh.**
+   - **Obstruction:** the baked front tabard and the thigh plates sit outside the set's front-only thigh plate.
+   - **Trade-off options:**
+     - (a) widen the plate so it wraps about 25% further round the thigh;
+     - (b) a matching tabard/faulds piece in the set's style (a design ADDITION, so Orel's call).
+3. **Boot.**
+   - **Obstruction:** the baked boot's long toe cap.
+   - **Trade-off:** a boot 31% longer front-back (already in REV D; rest 2.9% vs the 2% spec). Accept, or lengthen about 5% more.
+4. **Cap/sleeve gap.** At rest the cap and sleeve now sit at slightly different offsets (the dome rides 0.18 out over its band). Next pass: tie their offsets so the dome seats on the lames.
+
+## Tri budget (lightweight)
+
+The bevel route is +47%; applied to the whole set that is about 17.5k tris. Proposal for the game:
+- smooth-shaded normals only (weighted normals, 0 extra tris);
+- the 2-segment bevel only on each piece's outer silhouette edges (about +15%);
+- target ≤ 13.5k for the full set, or ≤ 8k with a decimate pass on the flat trims.

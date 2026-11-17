@@ -320,10 +320,14 @@ def pose(name):
         pb = rig.pose.bones[bn]
         pb.rotation_quaternion = wrot(rig, bn, ax, deg) @ pb.rotation_quaternion
     bpy.context.view_layer.update()
+    if 'update_cap_pivots' in globals():
+        update_cap_pivots()
     if name == 'crouch':   # drop the rig so the lowest foot point is back on the floor
         body = bpy.data.objects['TankBody']; dg = bpy.context.evaluated_depsgraph_get(); ev = body.evaluated_get(dg)
         me = ev.to_mesh(); zmin = min((ev.matrix_world @ v.co).z for v in me.vertices); ev.to_mesh_clear()
         rig.location.z = -2.76 - zmin; bpy.context.view_layer.update()
+        if 'update_cap_pivots' in globals():
+            update_cap_pivots()
 
 
 def parent_regions():
@@ -493,7 +497,7 @@ def poke_through(poses=POSE_SET):
             return abs(a[0] - b[0]) < 12 and abs(a[1] - b[1]) < 12 and abs(a[2] - b[2]) < 12
         for ps in poses:
             pose(ps); tot = {n: 0 for n in keys}; hit = {n: 0 for n in keys}
-            centre = Vector((0, 0, 0.4 if ps == 'arms_up' else 0.1)); ortho = 7.4 if ps == 'arms_up' else 6.6
+            raised = ps == 'arms_up' or ps.startswith('up'); centre = Vector((0, 0, 0.4 if raised else 0.1)); ortho = 7.4 if raised else 6.6
             for v in MASK_VIEWS:
                 body.hide_render = True; B = _render_pixels(v, centre, ortho)
                 body.hide_render = False; A = _render_pixels(v, centre, ortho)
@@ -691,7 +695,11 @@ def armour_bvh():
 def posed_axis(name):
     """region axis in the CURRENT pose: the rest axis carried by the region's parent bone"""
     rig = bpy.data.objects['R15Rig']; key = name.replace('Cap', '') if name.startswith('ShoulderCap') else name
-    o, a = region_axis(key); bn = bpy.data.objects[name].parent_bone or REGION_BONE.get(key)
+    o, a = region_axis(key); obj = bpy.data.objects[name]
+    if obj.parent is not None and obj.parent.name.startswith('CapPivot'):
+        P = obj.parent.matrix_world
+        return P @ o, (P.to_3x3() @ a).normalized()
+    bn = obj.parent_bone or REGION_BONE.get(key)
     pb = rig.pose.bones[bn]; M = rig.matrix_world @ pb.matrix @ rig.data.bones[bn].matrix_local.inverted() @ rig.matrix_world.inverted()
     return M @ o, (M.to_3x3() @ a).normalized()
 
@@ -716,7 +724,7 @@ def poke_rays(poses=POSE_SET, views=MASK_VIEWS):
         pose(ps); bb = body_bvh(); ab, owner = armour_bvh(); fb = _face_bones()
         axes = {n: posed_axis(n) for n in set(owner)}; allow = {n: _allowed(n) for n in axes}
         tot = {n: 0 for n in axes}; hit = {n: 0 for n in axes}
-        centre = Vector((0, 0, 0.4 if ps == 'arms_up' else 0.1)); ortho = 7.4 if ps == 'arms_up' else 6.6
+        raised = ps == 'arms_up' or ps.startswith('up'); centre = Vector((0, 0, 0.4 if raised else 0.1)); ortho = 7.4 if raised else 6.6
         for v in views:
             d = -VIEWS[v].normalized(); up = Vector((0, 0, 1)); right = d.cross(up).normalized(); upv = right.cross(d).normalized()
             W, H = RAY_RES; sx = ortho; sy = ortho * H / W
@@ -744,7 +752,7 @@ def poke_map(path, ps='rest', views=MASK_VIEWS, res=(200, 275)):
     """diagnostic: per view, grey = body visible, region outer surface green, poke-through red"""
     pose(ps); bb = body_bvh(); ab, owner = armour_bvh(); axes = {n: posed_axis(n) for n in set(owner)}
     fb = _face_bones(); allow = {n: _allowed(n) for n in axes}
-    centre = Vector((0, 0, 0.4 if ps == 'arms_up' else 0.1)); ortho = 7.4 if ps == 'arms_up' else 6.6
+    raised = ps == 'arms_up' or ps.startswith('up'); centre = Vector((0, 0, 0.4 if raised else 0.1)); ortho = 7.4 if raised else 6.6
     W, H = res; img = [0.0] * (W * len(views) * H * 4)
     for vi, v in enumerate(views):
         d = -VIEWS[v].normalized(); up = Vector((0, 0, 1)); right = d.cross(up).normalized(); upv = right.cross(d).normalized()
@@ -1107,3 +1115,146 @@ def recipe_revC2(mace_z=None):
     log['split'] = split_shoulders()
     build_maces(z_override=mace_z or {'MaceR': 1.65, 'MaceL': 1.90})
     return log
+
+
+# ================================================================ REV D: local piece-level refit (Orel 17.11 21:33)
+# Each region's meshes (shell + its trims) get ONE local affine in the region's own frame (lateral, front, along):
+# 3 offsets + 3 independent scales about the region's centroid, found by a small coordinate search that minimises
+#   poke-through (rest + the poses that bend that joint) + a penalty on any departure from the design
+# so a knee cop moves FORWARD over the knee spike instead of ballooning, a boot lengthens instead of widening, etc.
+# Trims ride with their shell (same transform) - nothing is dropped. Shapes stay affine-equivalent to the GLB design.
+# Then smooth read: angle-limited bevel + weighted normals + smooth shading (no subdivision: keeps tris light).
+REVD_POSES = {
+    'Thigh': ('rest', 'stride', 'crouch'), 'Knee': ('rest', 'stride', 'crouch'), 'Shin': ('rest', 'stride', 'crouch'),
+    'Boot': ('rest', 'stride', 'crouch'), 'Shoulder': ('rest', 'up90', 'up120', 'stride'), 'ShoulderCap': ('rest', 'up90', 'up120'),
+}
+POSES['up90'] = [('LeftUpperArm', (0, 1, 0), -90), ('RightUpperArm', (0, 1, 0), 90)]
+POSES['up120'] = [('LeftUpperArm', (0, 1, 0), -120), ('RightUpperArm', (0, 1, 0), 120)]
+
+
+def region_frame(name):
+    key = name.replace('Cap', '') if name.startswith('ShoulderCap') else name
+    o, a = region_axis(key); a = a.normalized()
+    f = Vector((0, -1, 0)); f = (f - a * f.dot(a)); f = f.normalized() if f.length > 1e-3 else Vector((0, 0, 1))
+    l = f.cross(a).normalized()
+    return a, f, l
+
+
+def _region_meshes(name):
+    root = bpy.data.objects[name]
+    return [m for m in root.children_recursive if m.type == 'MESH']
+
+
+def snapshot(name):
+    pose('rest'); snap = {}
+    for m in _region_meshes(name):
+        W = m.matrix_world; snap[m.name] = [W @ v.co for v in m.data.vertices]
+    return snap
+
+
+def apply_local(name, snap, p):
+    """p = (tl, tf, ta, sl, sf, sa) in the region frame about the snapshot centroid"""
+    pose('rest'); a, f, l = region_frame(name)
+    pts = [q for vs in snap.values() for q in vs]; c = sum(pts, Vector()) / len(pts)
+    B = Matrix((l, f, a)).transposed()            # columns
+    S = Matrix.Diagonal((p[3], p[4], p[5]))
+    t = l * p[0] + f * p[1] + a * p[2]
+    M3 = B @ S @ B.transposed()
+    for m in _region_meshes(name):
+        Wi = m.matrix_world.inverted()
+        for v, q in zip(m.data.vertices, snap[m.name]):
+            v.co = Wi @ (c + t + M3 @ (q - c))
+        m.data.update()
+
+
+def _poke_of(name, poses):
+    vals = []
+    for ps in poses:
+        r = poke_rays(poses=(ps,))[ps].get(name)
+        vals.append(r or 0.0)
+    return vals
+
+
+T_BOUND = (0.20, 0.20, 0.15)        # lateral, front, along (studs): the piece must stay on its joint (try 1 slid the
+S_BOUND = (0.85, 1.60)              # knee cop down the shin to escape the baked knee spike)
+
+
+def refit_local(name, iters=3, lam_s=25.0, lam_t=30.0):
+    base = name.split('_')[0]; poses = REVD_POSES[base]; snap = snapshot(name)
+    p = [0.0, 0.0, 0.0, 1.0, 1.0, 1.0]
+    def cost(pp):
+        apply_local(name, snap, pp); v = _poke_of(name, poses)
+        pen = lam_s * sum(abs(math.log(x)) for x in pp[3:]) + lam_t * Vector(pp[:3]).length
+        return 1.5 * v[0] + sum(v[1:]) / max(1, len(v) - 1) + pen, v
+    best, bv = cost(p); steps = [0.06, 0.06, 0.06, 1.07, 1.07, 1.07]; trail = [(list(p), round(best, 2), bv)]
+    for it in range(iters):
+        improved = True
+        while improved:
+            improved = False
+            for i in range(6):
+                for sgn in (1, -1):
+                    q = list(p)
+                    q[i] = q[i] + sgn * steps[i] if i < 3 else q[i] * (steps[i] if sgn > 0 else 1 / steps[i])
+                    if i >= 3 and not (S_BOUND[0] <= q[i] <= S_BOUND[1]):
+                        continue
+                    if i < 3 and abs(q[i]) > T_BOUND[i] + 1e-9:
+                        continue
+                    c, v = cost(q)
+                    if c < best - 0.05:
+                        best, bv, p = c, v, q; improved = True; trail.append((list(p), round(best, 2), v))
+        steps = [s / 2 for s in steps[:3]] + [1 + (s - 1) / 2 for s in steps[3:]]
+    apply_local(name, snap, p)
+    return dict(params=[round(x, 3) for x in p], poke=dict(zip(poses, [round(x, 2) for x in bv])), evals=len(trail))
+
+
+def _bone_delta(rig, bn):
+    pb = rig.pose.bones[bn]; W = rig.matrix_world
+    return (W @ pb.matrix) @ (W @ rig.data.bones[bn].matrix_local).inverted()
+
+
+def update_cap_pivots():
+    """runtime-solution preview: each CapPivot follows UpperTorso fully and the upper arm HALF-way (quaternion slerp of
+    the two bones' rest->pose rotations), about the shoulder joint"""
+    rig = bpy.data.objects.get('R15Rig')
+    if not rig:
+        return
+    for side in ('L', 'R'):
+        piv = bpy.data.objects.get(f'CapPivot_{side}')
+        if not piv:
+            continue
+        bn = f"{'Left' if side == 'L' else 'Right'}UpperArm"
+        Dt = _bone_delta(rig, 'UpperTorso'); Da = _bone_delta(rig, bn)
+        Q = Dt.to_quaternion().slerp(Da.to_quaternion(), piv.get('influence', 0.5))
+        Jr = rig.matrix_world @ rig.data.bones[bn].head_local; Jp = Da @ Jr
+        piv.matrix_world = Matrix.Translation(Jp) @ Q.to_matrix().to_4x4() @ Matrix.Translation(-Jr)
+    bpy.context.view_layer.update()
+
+
+def cap_mid_rotation(side='L', influence=0.5):
+    cap = bpy.data.objects[f'ShoulderCap_{side}']; name = f'CapPivot_{side}'
+    pose('rest')
+    piv = bpy.data.objects.get(name) or bpy.data.objects.new(name, None)
+    if piv.name not in bpy.context.scene.collection.objects:
+        bpy.context.scene.collection.objects.link(piv)
+    piv['influence'] = influence; piv.parent = None; piv.matrix_world = Matrix.Identity(4)
+    W = cap.matrix_world.copy(); cap.parent = piv; cap.parent_type = 'OBJECT'; bpy.context.view_layer.update(); cap.matrix_world = W
+    return name
+
+
+def smooth_read(names, bevel_w=0.025, segs=2, angle=40):
+    """rounded read without subdivision: angle-limited bevel + weighted normals + smooth shading"""
+    tris0 = tris1 = 0; dg = bpy.context.evaluated_depsgraph_get()
+    for n in names:
+        for m in _region_meshes(n):
+            tris0 += sum(len(p.vertices) - 2 for p in m.data.polygons)
+            if 'RevD_Bevel' not in m.modifiers:
+                b = m.modifiers.new('RevD_Bevel', 'BEVEL'); b.width = bevel_w; b.segments = segs; b.limit_method = 'ANGLE'
+                b.angle_limit = math.radians(angle); b.harden_normals = False; b.use_clamp_overlap = True
+                wn = m.modifiers.new('RevD_WNormal', 'WEIGHTED_NORMAL'); wn.keep_sharp = True
+            for p in m.data.polygons:
+                p.use_smooth = True
+    dg = bpy.context.evaluated_depsgraph_get()
+    for n in names:
+        for m in _region_meshes(n):
+            ev = m.evaluated_get(dg); me = ev.to_mesh(); tris1 += sum(len(p.vertices) - 2 for p in me.polygons); ev.to_mesh_clear()
+    return dict(tris_before=tris0, tris_after=tris1)
