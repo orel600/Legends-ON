@@ -170,3 +170,12 @@ Importing uploads the asset to Orel's Roblox account. The import itself is done 
 2. `_Att` without a cage.
 3. Our bone roll/orientation. The importer may re-orient bones.
 4. Whether the importer wants `HumanoidRootNode` or creates its own root.
+
+## 7. Studio pose signs (re-exported rigs, QUINN's test 17.11.2026)
+
+For a KeyframeSequence on the rig's Bones (Pose names = bone names, from HumanoidRootPart down):
+- Arms up: LeftUpperArm +90 deg, RightUpperArm -90 deg about the bone's Z.
+- Legs: +X swings the foot forward.
+- Torso: +X leans back.
+
+The first (+Z) import had all of these mirrored. Blender-side test poses (`POSES` in rig_r15.py) run before the Roblox-space step and are unaffected.
