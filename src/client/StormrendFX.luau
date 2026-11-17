@@ -54,6 +54,7 @@ type Sword = {
 	swing: Tween?,
 	swingToken: number,
 	stopDebt: number, -- hit-stop seconds the swing's frame loop still has to wait out
+	swingLive: number?, -- the token of the swing whose frame loop is running (nil = none)
 	charging: boolean,
 	stateConnection: RBXScriptConnection?,
 }
@@ -237,6 +238,7 @@ local function register(model: Model, owner: Model)
 		swing = nil,
 		swingToken = 0,
 		stopDebt = 0,
+		swingLive = nil,
 		charging = false,
 		stateConnection = nil,
 	}
@@ -400,6 +402,8 @@ local function swing(sword: Sword, flavour: string, windup: number, strike: numb
 	if sword.swing then
 		sword.swing:Cancel()
 	end
+	sword.stopDebt = 0 -- a stale hit-stop from an earlier swing never delays this one
+	sword.swingLive = token
 	task.spawn(function()
 		local function play(frames: { Frame }, total: number, linear: boolean): boolean
 			local each = math.max(total / #frames, 1 / 60)
@@ -427,12 +431,18 @@ local function swing(sword: Sword, flavour: string, windup: number, strike: numb
 			return true
 		end
 		if not play(plan.Windup, math.max(windup, 0.06), false) then
+			if sword.swingLive == token then
+				sword.swingLive = nil
+			end
 			return
 		end
 		if sword.trail then
 			sword.trail.Enabled = true
 		end
 		local struck = play(plan.Strike, math.max(strike, StormrendConfig.StrikeMinSeconds), true)
+		if sword.swingLive == token then
+			sword.swingLive = nil
+		end
 		if sword.trail and sword.swingToken == token then
 			sword.trail.Enabled = false
 		end
@@ -717,9 +727,13 @@ function StormrendFX.hitStop(owner: Model, seconds: number)
 	if not sword then
 		return
 	end
+	-- MAX 17.11: the hit often lands on a frame boundary (no tween Playing that instant), so the frame
+	-- loop owes the pause whenever a swing is in progress, not only while a tween plays.
+	if sword.swingLive ~= nil and sword.swingLive == sword.swingToken then
+		sword.stopDebt += seconds
+	end
 	local tween = sword.swing
 	if tween and tween.PlaybackState == Enum.PlaybackState.Playing then
-		sword.stopDebt += seconds
 		tween:Pause()
 		task.delay(seconds, function()
 			if sword.swing == tween and tween.PlaybackState == Enum.PlaybackState.Paused then
