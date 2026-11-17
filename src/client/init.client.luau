@@ -13,6 +13,7 @@ local CharacterSelect = require(script.CharacterSelect)
 local CreatureRim = require(script.CreatureRim)
 local StageHud = require(script.StageHud)
 local PlayerLight = require(script.PlayerLight)
+local StormrendFX = require(script.StormrendFX)
 
 -- Camera needs nothing from the server, so it starts first.
 CameraOptions.start()
@@ -31,6 +32,7 @@ end
 -- Ping returning means the server published its remotes, so these find them right away.
 HealthBars.start()
 CombatFeedback.start()
+StormrendFX.start()
 CombatInput.start()
 StageHud.start()
 Spectate.start()

@@ -365,12 +365,24 @@ local function attachWeaponModels(character: Model, kitName: string): boolean
 		end
 		weapon:PivotTo(base) -- the weapon's pivot is its grip, the weapon along +Y
 		weapon.Parent = folder
-		for _, part in weapon:GetDescendants() do
-			if part:IsA("BasePart") then
-				local weld = Instance.new("WeldConstraint")
-				weld.Part0 = holder
-				weld.Part1 = part
-				weld.Parent = part
+		local grip = weapon.PrimaryPart
+		if entry.Swing and grip then
+			-- One joint the client can animate (its other parts are welded to the grip part).
+			local weld = Instance.new("Weld")
+			weld.Name = "WeaponGrip"
+			weld.Part0 = holder
+			weld.Part1 = grip
+			weld.C0 = holder.CFrame:ToObjectSpace(grip.CFrame)
+			weld.C1 = CFrame.identity
+			weld.Parent = grip
+		else
+			for _, part in weapon:GetDescendants() do
+				if part:IsA("BasePart") then
+					local weld = Instance.new("WeldConstraint")
+					weld.Part0 = holder
+					weld.Part1 = part
+					weld.Parent = part
+				end
 			end
 		end
 		attached += 1
