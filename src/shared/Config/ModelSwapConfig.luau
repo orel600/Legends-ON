@@ -50,7 +50,7 @@ local ModelSwapConfig = {
 	-- stock R15 animation tracks onto it (CharacterAnimator). Hit boxes stay the hidden R15 avatar.
 	RiggedVisuals = {
 		Warrior = false,
-		Tank = false,
+		Tank = true, -- TEST ONLY (never merged): QUINN's Tank rig run
 		Archer = false,
 		Mage = false,
 		Assassin = false,
