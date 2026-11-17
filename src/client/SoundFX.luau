@@ -21,7 +21,7 @@ local maxDurations: { [string]: number } = {} -- event -> cut-off for the id tha
 local lastPlayed: { [string]: number } = {}
 local live = 0
 
-type Flight = { origin: Vector3, velocity: Vector3, started: number, lifetime: number }
+type Flight = { origin: Vector3, velocity: Vector3, started: number, lifetime: number, sounded: boolean }
 local arrows: { [number]: Flight } = {}
 
 local function makeSound(event: string, id: number): Sound
@@ -194,6 +194,7 @@ local function onProjectile(payload: { [string]: any })
 			velocity = direction.Unit * speed,
 			started = os.clock(),
 			lifetime = payload.lifetime,
+			sounded = false,
 		}
 		local id = payload.id
 		task.delay(payload.lifetime + 1, function()
@@ -202,14 +203,36 @@ local function onProjectile(payload: { [string]: any })
 	end
 end
 
+local function arrowPoint(flight: Flight): Vector3
+	local t = math.clamp(os.clock() - flight.started, 0, flight.lifetime)
+	return flight.origin + flight.velocity * t
+end
+
 local function onProjectileEnd(payload: { [string]: any })
 	local flight = if type(payload.id) == "number" then arrows[payload.id] else nil
 	if not flight then
 		return
 	end
 	arrows[payload.id] = nil
-	local t = math.clamp(os.clock() - flight.started, 0, flight.lifetime)
-	play("ArrowHit", flight.origin + flight.velocity * t)
+	if not flight.sounded then -- stopped on a wall / the floor: its hit sound was not played yet
+		play("ArrowHit", arrowPoint(flight))
+	end
+end
+
+-- A damage hit: an archer arrow at that spot owns it (ArrowHit, once per arrow); otherwise the
+-- generic HitConfirm. The server's Hit arrives before the arrow's ProjectileEnd.
+local function onHit(position: Vector3)
+	local radius = SoundConfig.ArrowHitMatchRadius
+	for _, flight in arrows do
+		if (arrowPoint(flight) - position).Magnitude <= radius then
+			if not flight.sounded then
+				flight.sounded = true
+				play("ArrowHit", position)
+			end
+			return
+		end
+	end
+	play("HitConfirm", position)
 end
 
 function SoundFX.start()
@@ -236,7 +259,7 @@ function SoundFX.start()
 			if typeof(target) == "Instance" and target:IsA("Model") then
 				local root = rootOf(target)
 				if root then
-					play("HitConfirm", root.Position)
+					onHit(root.Position)
 				end
 			end
 		end

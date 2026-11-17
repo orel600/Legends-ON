@@ -28,6 +28,9 @@ local SoundConfig = {
 	MaxSimultaneous = 12, -- live combat sounds on this client; more are skipped
 	RollOffMinDistance = 8, -- full volume inside this
 	MasterVolume = 1, -- the "CombatSFX" SoundGroup's volume
+	-- A "Hit" this close (studs) to a tracked archer arrow's current point is THAT arrow's hit: it plays
+	-- ArrowHit there instead of HitConfirm (one sound per hit, MAX 17.11).
+	ArrowHitMatchRadius = 6,
 
 	Events = {
 		Swing = { -- warrior Storm Slash (combo steps)
