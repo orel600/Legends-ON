@@ -195,3 +195,66 @@ This set is about 11,900 tris. Future sets should aim for <= 8k, on top of the 1
 - Height 5.75, hips at 0, feet at -2.76.
 - Measured radii per bone are in `body_radius()`.
 - A different body (another class) only needs its own `NEAR_BONES` check and the same recipe.
+
+---
+
+# REV C (shape-quality pass, 17.11.2026)
+
+The body is unchanged. Work file: `tank_armor_fit_revC.blend` (local). Every earlier attempt is kept in `_superseded/`. The final recipe is the take-6 block of calls (`fix_normals`, `drop_hoops`, `conform_affine(kmax=1.3)`, `conform_smooth`, `split_shoulders`, `build_maces`), starting from the snug fit.
+
+## What changed against REV B
+
+1. **Normals at the source copy.** All 81 meshes are open shells, none closed. Each got a consistent winding (`recalc_face_normals`), then flipped as a whole where most of its area faced the limb axis. 9 meshes were flipped (REV B flipped only 6).
+2. **Shape-preserving fit first:** `conform_affine`.
+   - Each region gets ONE radial scale about its limb axis. It is the 93rd percentile of what the body needs over rest and the poses that bend that joint, capped at 1.3.
+   - Values: Chest 1.06, Hip 1.04, Back 1.11, Shoulder 1.16-1.20, Forearm 1.24, Knee/Shin/Thigh/Boot 1.30 (cap).
+   - Pieces keep their shape and crisp silhouette.
+3. **Small residual push only:** `conform_smooth`, REACH 0.35 instead of 0.6.
+   - A Gaussian soft-max push field (sigma 0.35; 0.45 for chest/back).
+   - Edge-Laplacian relax, 15 passes; 30 for chest/back, with no floor so their side edges can't throw shards.
+4. **Dropped from the preview** (hidden, not deleted): the thin hoops `Shoulder_trim`, `Shoulder_trim_glow`, `Knee_band`, and the sleeve lames `Shoulder_lame_1/2`, which read as tyres around the arm in poses. So the shoulder is now the cap only, on UpperTorso.
+5. **`Boot_sole` is never scaled or pushed.** Scaling it about the vertical axis turned it into a flat disc.
+
+## Poke-through, REV B → REV C (same ray metric)
+
+| Region | Rest B | Rest C | Worst pose B | Worst pose C |
+|---|---|---|---|---|
+| Back | 1.9% | 0.4% | 6.6% | 4.8% |
+| Boot_L | 5.2% | 3.4% | 5.8% | 4.9% |
+| Boot_R | 5.5% | 5.3% | 13.5% | 13.0% |
+| Chest | 1.0% | 1.7% | 4.9% | 4.8% |
+| Forearm_L / R | 0.0% | 0.2% / 0.1% | 0.1% | 0.5% / 0.4% |
+| Hip_L / R | 0.0% | 0.0% | 0.0% | 0.0% |
+| Knee_L / R | 0.0% | 0.0% | 3.0% / 2.6% | 2.9% / 6.2% |
+| Shin_L / R | 0.1% | 0.0% | 0.7% / 1.2% | 0.9% / 1.1% |
+| ShoulderCap_L / R | 1.0% / 1.4% | 2.1% / 2.5% | 24.4% / 22.5% | 32.4% / 31.8% (arms up 120°) |
+| Thigh_L / R | 0.9% / 1.4% | 0.5% / 1.0% | 1.4% / 2.1% | 0.4% / 2.2% |
+
+**Against the spec (≤ 2% rest, ≤ 5% poses):**
+- **Met:** back, chest, forearms, hips, knees (left), shins, thighs, boot (left).
+- **Not met:**
+  - Boot_R: 5.3% rest, 13% when the foot flexes in the stride.
+  - Knee_R: 6.2% in the crouch.
+  - Shoulder caps: about 2.3% at rest; when the arm rises the arm passes through the cap, and with the sleeve gone that's now 32% at 120°. They need the runtime mid-rotation mount (see REV B).
+
+## Look (sheets in `renders_revC/`)
+
+**Better:**
+- The knees are smooth rounded guards, no crumple.
+- The thighs and shins are smooth.
+- No loose trim hoops.
+- No sleeve tyres in the stride or crouch.
+- The boot soles keep their shape.
+
+**Still to judge:**
+- The knee guards and the boot uppers are bulkier and rounder ("tyre-like") than NOVA's design, a result of the 1.3 radial scale.
+- A few thin dark slivers at the chest sides next to the arms.
+- The forearm guards are large rings.
+
+The honest trade-off: crisp design shape vs. covering the bulky baked body. REV C sits closer to "smooth and clean" than REV B. A set modelled for this body's proportions (or the Tripo alternative) would avoid both.
+
+## Equipment item grouping (Orel, 17.11)
+
+- **Item "Legs"** = Thigh + Knee + Shin + Boot, L and R together. One equipment item that swaps as a unit.
+- The meshes stay regional and keep their bone mounts: Thigh → UpperLeg, Knee/Shin → LowerLeg, Boot → Foot. Nothing is welded across the knee.
+- No other slot rules are defined here.

@@ -216,7 +216,7 @@ def render_view(path, view, centre=Vector((0, 0, 0.1)), ortho=6.6, hide_armor=Fa
     sc = render_setup(); cam = bpy.data.objects['FitCam']; cam.data.ortho_scale = ortho
     d = VIEWS[view].normalized(); cam.location = centre + d * 12
     cam.rotation_euler = (centre - cam.location).to_track_quat('-Z', 'Y').to_euler()
-    arm = [o for o in bpy.data.objects if o.get('armor_candidate')]
+    arm = [o for o in bpy.data.objects if o.get('armor_candidate') and not o.get('dropped_revC')]
     for o in arm:
         o.hide_render = hide_armor
     sc.render.filepath = path
@@ -678,7 +678,7 @@ def armour_bvh():
     regs = mask_regions(); dg = bpy.context.evaluated_depsgraph_get()
     for n, root in regs.items():
         for o in [root] + list(root.children_recursive):
-            if o.type != 'MESH':
+            if o.type != 'MESH' or o.get('dropped_revC'):
                 continue
             ev = o.evaluated_get(dg); me = ev.to_mesh(); W = ev.matrix_world; base = len(verts)
             verts += [W @ v.co for v in me.vertices]
@@ -934,4 +934,176 @@ def recipe_revB(mace_z=None):
     log['stride'] = {k: v['max_push'] for k, v in conform(['Knee_L', 'Knee_R', 'Thigh_L', 'Thigh_R', 'Boot_L', 'Boot_R', 'Back', 'Chest'], in_pose='stride').items()}
     log['split'] = split_shoulders()
     build_maces(z_override=mace_z or {'MaceR': 1.6, 'MaceL': 1.85})
+    return log
+
+
+# ================================================================ REV C: shape quality
+# REV B's push field (linear falloff with a 50% floor) left lumps on knees/boots. REV C:
+#  - normals made consistent and OUTWARD on every piece (closed parts: recalc; open shells: majority vs limb axis)
+#  - push field = Gaussian soft-max of the per-vertex needs (sigma), then edge-Laplacian relax of the displacement on
+#    the displaced vertices only, never below 90% of a vertex's own need (stays out of the body)
+#  - thin trim hoops dropped from the preview (hidden, not deleted): DROP_PARTS
+DROP_PARTS = ('Shoulder_trim', 'Shoulder_trim_glow', 'Knee_band', 'Shoulder_lame_1', 'Shoulder_lame_2')   # REV C take 6: the sleeve lames read as tyres in poses
+KEEP_SHAPE = ('Boot_sole',)   # never radially scaled/pushed: scaling a sole about the vertical axis makes a flat disc
+
+
+def fix_normals():
+    import bmesh
+    pose('rest'); out = {}
+    for name, root in region_objs().items():
+        o, a = region_axis(name); a = a.normalized()
+        for m in [x for x in root.children_recursive if x.type == 'MESH']:
+            bm = bmesh.new(); bm.from_mesh(m.data)
+            closed = all(len(e.link_faces) == 2 for e in bm.edges)
+            bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+            W = m.matrix_world; N3 = W.to_3x3(); s = 0.0
+            for f in bm.faces:
+                c = W @ f.calc_center_median(); t = (c - o).dot(a); rv = c - (o + a * t)
+                if rv.length > 1e-4:
+                    s += (N3 @ f.normal).normalized().dot(rv.normalized()) * f.calc_area()
+            flipped = False
+            if (not closed) and s < 0:
+                bmesh.ops.reverse_faces(bm, faces=bm.faces[:]); flipped = True
+            bm.to_mesh(m.data); m.data.update(); bm.free()
+            out[m.name] = ('closed' if closed else 'open') + (' flipped' if flipped else '')
+    return out
+
+
+def drop_hoops():
+    hidden = []
+    for o in bpy.data.objects:
+        if o.get('armor_candidate') and o.type == 'MESH' and o.name.rsplit('_', 1)[0] in DROP_PARTS:
+            o.hide_render = True; o.hide_viewport = True; o['dropped_revC'] = True; hidden.append(o.name)
+    return hidden
+
+
+def conform_smooth(names=None, in_pose='rest', sigma=0.22, relax=10, keep=0.9):
+    pose(in_pose); out = {}
+    for name in (names or sorted(region_objs())):
+        bvh = body_bvh_for(name); root = bpy.data.objects[name]
+        o, a = region_axis(name) if in_pose == 'rest' else posed_axis(name); a = a.normalized()
+        meshes = [m for m in [root] + list(root.children_recursive) if m.type == 'MESH' and not m.get('dropped_revC') and not m.name.startswith(KEEP_SHAPE)]
+        recs = []
+        for m in meshes:
+            if m.data.users > 1:
+                m.data = m.data.copy()
+            Mw = m.matrix_world
+            for v in m.data.vertices:
+                p = Mw @ v.co; t = (p - o).dot(a); c = o + a * t; rv = p - c; rl = rv.length
+                if rl < 1e-4:
+                    recs.append([m, v.index, p, Vector((0, 0, 0)), 0.0]); continue
+                d = rv / rl; rb = body_outer_r(bvh, c, d, rmax=rl + REACH)
+                recs.append([m, v.index, p, d, max(0.0, rb + GAP - rl)])
+        if not recs:
+            continue
+        kd = KDTree(len(recs))
+        for i, r in enumerate(recs):
+            kd.insert(r[2], i)
+        kd.balance()
+        need = [r[4] for r in recs]; field = []
+        for i, r in enumerate(recs):
+            best = 0.0
+            for (_, j, dist) in kd.find_range(r[2], sigma * 2.5):
+                if need[j] > 0:
+                    best = max(best, need[j] * math.exp(-(dist / sigma) ** 2))
+            field.append(max(best, need[i]))
+        # relax along mesh edges (per mesh), displaced vertices only, floor = keep * own need
+        idx = {}
+        for i, r in enumerate(recs):
+            idx[(r[0].name, r[1])] = i
+        nbr = [[] for _ in recs]
+        for m in meshes:
+            for e in m.data.edges:
+                i, j = idx[(m.name, e.vertices[0])], idx[(m.name, e.vertices[1])]
+                nbr[i].append(j); nbr[j].append(i)
+        for _ in range(relax):
+            new = field[:]
+            for i in range(len(recs)):
+                if field[i] <= 1e-5 or not nbr[i]:
+                    continue
+                avg = sum(field[j] for j in nbr[i]) / len(nbr[i])
+                new[i] = max(keep * need[i], 0.5 * field[i] + 0.5 * avg)
+            field = new
+        mx = 0.0
+        for r, f in zip(recs, field):
+            m, vi, p, d, _ = r
+            if f > 1e-5:
+                m.data.vertices[vi].co = m.matrix_world.inverted() @ (p + d * f); mx = max(mx, f)
+        for m in meshes:
+            m.data.update()
+        out[name] = round(mx, 3)
+    pose('rest')
+    return out
+
+
+def recipe_revC(mace_z=None):
+    global REACH
+    log = {'normals': fix_normals(), 'dropped': drop_hoops()}
+    REACH = 0.6
+    log['rest'] = conform_smooth()
+    log['crouch'] = conform_smooth(['Knee_L', 'Knee_R', 'Thigh_L', 'Thigh_R', 'Boot_L', 'Boot_R'], in_pose='crouch')
+    log['stride'] = conform_smooth(['Knee_L', 'Knee_R', 'Thigh_L', 'Thigh_R', 'Boot_L', 'Boot_R', 'Back', 'Chest'], in_pose='stride')
+    log['split'] = split_shoulders()
+    build_maces(z_override=mace_z or {'MaceR': 1.65, 'MaceL': 1.90})
+    return log
+
+
+# ---------------------------------------------------------------- REV C, take 2: shape-preserving radial scale
+# conform_smooth (per-vertex displacement, even relaxed) still crumpled thin parts and threw shards at the chest
+# sides and flaps at the boot soles. conform_affine keeps every piece's SHAPE: each region gets ONE radial scale
+# about its limb axis (perpendicular to the axis; the axial position is kept), chosen as a high percentile of the
+# per-vertex scale the body requires, over rest + the poses that bend that joint. Crisp silhouettes, no lumps;
+# what the percentile leaves out shows up as residual poke-through, measured, not hidden.
+AFFINE_Q = 0.93
+AFFINE_POSES = {'Knee': ('rest', 'crouch', 'stride'), 'Thigh': ('rest', 'crouch', 'stride'), 'Boot': ('rest', 'crouch', 'stride'),
+                'Back': ('rest', 'stride'), 'Chest': ('rest', 'stride')}
+
+
+def region_radial_need(name, in_pose):
+    pose(in_pose); bvh = body_bvh_for(name); root = bpy.data.objects[name]
+    o, a = region_axis(name) if in_pose == 'rest' else posed_axis(name); a = a.normalized(); ks = []
+    for m in [x for x in [root] + list(root.children_recursive) if x.type == 'MESH' and not x.get('dropped_revC')]:
+        W = m.matrix_world
+        for v in m.data.vertices:
+            p = W @ v.co; t = (p - o).dot(a); c = o + a * t; rv = p - c; rl = rv.length
+            if rl < 0.05:
+                continue
+            rb = body_outer_r(bvh, c, rv / rl, rmax=rl + REACH)
+            ks.append(max(1.0, (rb + GAP) / rl))
+    ks.sort()
+    return ks[min(len(ks) - 1, int(len(ks) * AFFINE_Q))] if ks else 1.0
+
+
+def conform_affine(names=None, kmax=1.6):
+    out = {}
+    for name in (names or sorted(region_objs())):
+        base = name.split('_')[0]
+        k = max(region_radial_need(name, ps) for ps in AFFINE_POSES.get(base, ('rest',)))
+        k = min(kmax, k)
+        pose('rest'); o, a = region_axis(name); a = a.normalized()
+        # radial scale about the axis line through o along a: S = k*I + (1-k)*a a^T, about o
+        A = Matrix(((a.x * a.x, a.x * a.y, a.x * a.z), (a.y * a.x, a.y * a.y, a.y * a.z), (a.z * a.x, a.z * a.y, a.z * a.z)))
+        S3 = Matrix.Identity(3) * k + A * (1 - k)
+        S4 = Matrix.Translation(o) @ S3.to_4x4() @ Matrix.Translation(-o)
+        root = bpy.data.objects[name]
+        for m in [x for x in root.children_recursive if x.type == 'MESH']:
+            if m.name.startswith(KEEP_SHAPE):
+                continue
+            W = m.matrix_world.copy(); Wi = W.inverted()
+            for v in m.data.vertices:
+                v.co = Wi @ (S4 @ (W @ v.co))
+            m.data.update()
+        out[name] = round(k, 3)
+    pose('rest')
+    return out
+
+
+def recipe_revC2(mace_z=None):
+    global REACH
+    log = {'normals': fix_normals(), 'dropped': drop_hoops()}
+    REACH = 0.6
+    NEAR_BONES['Chest'] = ('UpperTorso', 'LowerTorso'); NEAR_BONES['Back'] = ('UpperTorso', 'LowerTorso')
+    log['k'] = conform_affine()
+    log['split'] = split_shoulders()
+    build_maces(z_override=mace_z or {'MaceR': 1.65, 'MaceL': 1.90})
     return log
