@@ -54,10 +54,10 @@ end
 -- Scales `clone` uniformly so its bounding box FITS inside `fit` (the smallest of the three ratios;
 -- use math.huge on an axis to ignore it), faces like `facing`, and puts the bottom of its box at
 -- `point` (or its CENTRE at `point` when `centred`).
-local function place(clone: Model, facing: CFrame, point: Vector3, fit: Vector3, centred: boolean)
+local function place(clone: Model, facing: CFrame, point: Vector3, fit: Vector3, centred: boolean, noScale: boolean?)
 	clone:PivotTo(facing.Rotation + clone:GetPivot().Position)
 	local _, size = clone:GetBoundingBox()
-	if size.X > 0.01 and size.Y > 0.01 and size.Z > 0.01 then
+	if not noScale and size.X > 0.01 and size.Y > 0.01 and size.Z > 0.01 then
 		local scale = math.min(fit.X / size.X, fit.Y / size.Y, fit.Z / size.Z)
 		clone:ScaleTo(clone:GetScale() * scale)
 	end
@@ -163,12 +163,19 @@ local function weldRigged(model: Model, anchor: BasePart): boolean
 	if not visualRoot or not visualRoot:IsA("BasePart") then
 		return false
 	end
+	-- MAX 17.11 (ARI / QUINN pose test): the importer leaves NO joint between the skinned body and the
+	-- visual's HumanoidRootPart; the root is invisible, non-colliding and massless.
+	visualRoot.Transparency = 1
+	visualRoot.CanCollide = false
+	visualRoot.Massless = true
 	local weld = Instance.new("Weld")
 	weld.Name = "VisualRootWeld"
 	weld.Part0 = anchor
 	weld.Part1 = visualRoot
 	weld.C0 = anchor.CFrame:ToObjectSpace(visualRoot.CFrame)
 	weld.Parent = visualRoot
+	-- Every part with no joint (the skinned body MeshPart(s)) is held to the visual root (makeVisual
+	-- already made them non-colliding and massless).
 	for _, descendant in model:GetDescendants() do
 		if descendant:IsA("BasePart") and descendant ~= visualRoot and #descendant:GetJoints() == 0 then
 			local hold = Instance.new("WeldConstraint")
@@ -205,7 +212,8 @@ function ModelSwap.applyCharacter(character: Model, kitName: string): Model?
 	local feet = root.Position - Vector3.new(0, humanoid.HipHeight + root.Size.Y / 2, 0)
 	local height = (ModelSwapConfig.CharacterVisualHeight :: { [string]: number })[kitName]
 		or ModelSwapConfig.CharacterHeight
-	place(clone, root.CFrame, feet, Vector3.new(math.huge, height, math.huge), false)
+	local noScale = rigged and not ModelSwapConfig.RiggedScaleToFit
+	place(clone, root.CFrame, feet, Vector3.new(math.huge, height, math.huge), false, noScale)
 	if rigged and weldRigged(clone, root) then
 		clone:SetAttribute(ModelSwapConfig.RiggedAttribute, true)
 	else

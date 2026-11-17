@@ -56,6 +56,9 @@ local ModelSwapConfig = {
 		Assassin = false,
 	} :: { [string]: boolean },
 	RiggedAnimateMaxDistance = 120, -- studs from the camera; farther rigged visuals stop animating
+	-- false (MAX 17.11): a rigged template is NOT rescaled (ARI's studs export is already the right
+	-- size); it is only turned and set on the avatar's feet. true = fit to CharacterHeight like statics.
+	RiggedScaleToFit = false,
 	RiggedAttribute = "RiggedVisual", -- set true on a hosted rigged visual (the client looks for it)
 
 	VisualName = "SwappedVisual", -- name of the clone inside a creature / character
