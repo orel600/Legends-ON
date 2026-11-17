@@ -1,6 +1,6 @@
 {
  "set": "Claude",
- "version": "REV D3 (17.11.2026)",
+ "version": "REV D3 + mirrored knee (17.11.2026)",
  "frame": "Roblox/FBX: Y up, front -Z, wearer-left -X, studs; rig space = tank rig at rest, hips at 0,0,0",
  "texture": "Set_Claude_palette.png (one shared palette; every piece has ONE material). Cyan cells = glow trims: real glow needs Neon/VFX at runtime.",
  "mount_rule": "Each MeshPart is rigid. At spawn (rig at rest), offset = boneRestWorldCFrame:Inverse() * partRestCFrame, where partRestCFrame is the part's CFrame in the imported model placed at the rig's rest frame (rig space). Each frame: part.CFrame = bone.TransformedWorldCFrame * offset.",
@@ -125,7 +125,8 @@
     -0.0357
    ],
    "tris": 392,
-   "file": "Set_Claude_Knee.fbx"
+   "file": "Set_Claude_Knee.fbx",
+   "note": "v2: right knee mirrored from the left (symmetric)"
   },
   "Knee_R": {
    "object": "Set_Claude_Knee_R",
@@ -137,7 +138,8 @@
     -0.0357
    ],
    "tris": 392,
-   "file": "Set_Claude_Knee.fbx"
+   "file": "Set_Claude_Knee.fbx",
+   "note": "v2: right knee mirrored from the left (symmetric)"
   },
   "Shin_L": {
    "object": "Set_Claude_Shin_L",
