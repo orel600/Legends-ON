@@ -15,6 +15,8 @@ from mathutils import Quaternion, Vector
 
 ST = 0.28
 # joint positions as (x_frac_of_halfwidth_or_abs_m, z_frac_of_height); warrior measured from cross-sections
+# per-role rebind zones (fractions of height; |x| in m) for the bracer panels Tripo fused toward the tabard
+REBIND = {'warrior': [((0.40, 0.72, 0.24), ('arms_up',), 2.5), ((0.40, 0.78, 0.22), ('arms_up', 'windup'), 2.0)]}
 JOINTS = {
     'warrior': dict(hip_z=0.52, hip_x=0.10, chest_z=0.64, neck_z=0.85, head_top=1.0, knee_z=0.28, knee_x=0.15,
                     ankle_z=0.06, ankle_x=0.16, toe_y=-0.17, sh_x=0.20, sh_z=0.80, el_x=0.33, el_z=0.64,
@@ -195,6 +197,95 @@ ATTACH = {  # name: (bone, offset from the bone head in metres, Blender axes, bu
     'LeftGrip_Att': ('LeftHand', 'mid'), 'RightGrip_Att': ('RightHand', 'mid'),
     'LeftFoot_Att': ('LeftFoot', (0, 0, -0.03)), 'RightFoot_Att': ('RightFoot', (0, 0, -0.03)),
 }
+
+
+def cut_fused_faces(body, rig, test_poses=('arms_up', 'windup'), ratio=3.0, max_rest_len=0.06, zone=None):
+    """Tripo fused some faces between the A-pose wrists/bracers and the hip tabard. They are short at rest but
+    stretch into long panels when the arms move. Find faces whose edges stretch > `ratio` in any test pose (and were
+    short at rest), and delete them. The rest-pose look is unchanged (they were tiny bridging faces)."""
+    me = body.data
+    rest = [v.co.copy() for v in me.vertices]
+    bad = set()
+    for p in test_poses:
+        pose(rig, p)
+        dg = bpy.context.evaluated_depsgraph_get(); ev = body.evaluated_get(dg); em = ev.to_mesh()
+        posed = [v.co.copy() for v in em.vertices]; ev.to_mesh_clear()
+        for f in me.polygons:
+            if zone and not zone(f.center):          # only the wrist/tabard contact area, never the armpit
+                continue
+            vs = list(f.vertices)
+            for i in range(len(vs)):
+                a, b = vs[i], vs[(i + 1) % len(vs)]
+                l0 = (rest[a] - rest[b]).length
+                if l0 < max_rest_len and (posed[a] - posed[b]).length > ratio * max(l0, 0.004):
+                    bad.add(f.index); break
+    pose(rig, 'rest')
+    bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table()
+    bmesh.ops.delete(bm, geom=[bm.faces[i] for i in sorted(bad)], context='FACES_ONLY')
+    loose = [v for v in bm.verts if not v.link_faces]
+    bmesh.ops.delete(bm, geom=loose, context='VERTS')
+    # tiny islands left floating by the cut (a few stray triangles) go too
+    seen = set(); tiny = []
+    for f in bm.faces:
+        if f in seen:
+            continue
+        isl = [f]; seen.add(f); i = 0
+        while i < len(isl):
+            for e in isl[i].edges:
+                for g in e.link_faces:
+                    if g not in seen:
+                        seen.add(g); isl.append(g)
+            i += 1
+        if len(isl) <= 6:
+            tiny += isl
+    if tiny:
+        bmesh.ops.delete(bm, geom=tiny, context='FACES_ONLY')
+        bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+    bm.to_mesh(me); bm.free(); me.update()
+    return len(bad)
+
+
+def rebind_stretched(body, rig, test_poses=('arms_up',), ratio=2.5, max_rest_len=0.08, zone=None):
+    """Bracer/forearm faces that still stretch into long panels when the arms rise: their vertices carry weight
+    from bones they do not belong to (torso/skirt). Re-weight those vertices 100% to the nearest ARM bone
+    (UpperArm / LowerArm / Hand of their side, by distance to the bone segment). Keeps the mesh intact."""
+    me = body.data; vg = body.vertex_groups
+    rest = [v.co.copy() for v in me.vertices]
+    hit = set()
+    for p in test_poses:
+        pose(rig, p)
+        dg = bpy.context.evaluated_depsgraph_get(); ev = body.evaluated_get(dg); em = ev.to_mesh()
+        posed = [v.co.copy() for v in em.vertices]; ev.to_mesh_clear()
+        for f in me.polygons:
+            if zone and not zone(f.center):
+                continue
+            vs = list(f.vertices)
+            for i in range(len(vs)):
+                a, b = vs[i], vs[(i + 1) % len(vs)]
+                l0 = (rest[a] - rest[b]).length
+                if l0 < max_rest_len and (posed[a] - posed[b]).length > ratio * max(l0, 0.004):
+                    hit.update(vs); break
+    pose(rig, 'rest')
+    segs = {b.name: (b.head_local, b.tail_local) for b in rig.data.bones}
+
+    def segd(p, h, t):
+        ab = t - h; u = max(0.0, min(1.0, (p - h).dot(ab) / max(ab.length_squared, 1e-12)))
+        return (p - (h + ab * u)).length
+    for i in hit:
+        co = rest[i]; side = 'Left' if co.x > 0 else 'Right'
+        best = min((side + k for k in ('UpperArm', 'LowerArm', 'Hand')), key=lambda n: segd(co, *segs[n]))
+        for e in list(me.vertices[i].groups):
+            vg[e.group].remove([i])
+        vg[best].add([i], 1.0, 'REPLACE')
+    return len(hit)
+
+
+def fix_panels(role, body, rig):
+    H = max(v.co.z for v in body.data.vertices); n = 0
+    for (z0, z1, xmin), poses, ratio in REBIND.get(role, []):
+        n += rebind_stretched(body, rig, test_poses=poses, ratio=ratio,
+                              zone=lambda c, z0=z0, z1=z1, xmin=xmin: z0 * H < c.z < z1 * H and abs(c.x) > xmin)
+    return n
 
 
 def to_roblox_space(body, rig):
