@@ -639,7 +639,11 @@ local function onAttack(attacker: Model, actionId: string)
 			if studio then
 				emitOnHook(sword, studio)
 			end
-			emitOnHook(sword, VFX.Sparks) -- the strike's spark burst (any flavour)
+			-- The strike's burst (any flavour): sparks, haze and embers on top of their faint rest rate.
+			emitOnHook(sword, VFX.Sparks)
+			emitOnHook(sword, VFX.Haze)
+			emitOnHook(sword, VFX.CoreEmbers)
+			emitOnHook(sword, VFX.PommelEmbers)
 		end
 	end)
 end
