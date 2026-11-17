@@ -181,11 +181,11 @@ local ModelSwapConfig = {
 				Offset = Vector3.new(-0.63, -0.6, 0.9),
 				RotationDegrees = Vector3.new(0, 0, -45), -- QUINN: was -35 (the X read as one blob)
 				-- Rigged tank (MAX 17.11; QUINN: sank 0.68 idle / 0.85 running into the broader rig body,
-				-- heads at shoulder-blade height, arms through them). Start: ARI's Blender Z 1.45 (bare
-				-- body), symmetric with MaceL, raised so the heads clear the shoulders. BOB PLACEHOLDER:
-				-- QUINN tunes (target >= +0.1 clearance idle AND running, no arm pass-through).
-				RiggedOffset = Vector3.new(-0.63, 0.0, 1.45),
-				RiggedRotationDegrees = Vector3.new(0, 0, -45),
+				-- heads at shoulder-blade height, arms through them). QUINN-tuned in Play: Y 0.5 puts the heads
+				-- 0.40 over the shoulder bones; X 20 tilts the haft ends in toward the waist. Clearance
+				-- idle +0.32 / running +0.15, arm bones 0.59 from the head (worst of 3 runs).
+				RiggedOffset = Vector3.new(-0.63, 0.5, 1.4),
+				RiggedRotationDegrees = Vector3.new(20, 0, -45),
 			},
 			{
 				Weapon = "MaceL",
@@ -193,9 +193,10 @@ local ModelSwapConfig = {
 				Grip = "",
 				Offset = Vector3.new(0.63, -0.6, 1.3), -- QUINN: Z was 1.05
 				RotationDegrees = Vector3.new(0, 0, 45), -- QUINN: was 35
-				-- Rigged: the mirror of MaceR, 0.1 further back only so the crossed hafts do not clip.
-				RiggedOffset = Vector3.new(0.63, 0.0, 1.55),
-				RiggedRotationDegrees = Vector3.new(0, 0, 45),
+				-- Rigged (QUINN-tuned): MaceR's mirror, 0.3 deeper because at equal Z the crossed hafts
+				-- intersect (>= 0.25 needed); MaceR is the tight side. Clearance +0.66 / +0.48, arms 0.90.
+				RiggedOffset = Vector3.new(0.63, 0.5, 1.7),
+				RiggedRotationDegrees = Vector3.new(20, 0, 45),
 			},
 		},
 	} :: { [string]: { WeaponEntry } },
