@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
 
+local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
 
 local ModelSwap = {}
@@ -54,10 +55,10 @@ end
 -- Scales `clone` uniformly so its bounding box FITS inside `fit` (the smallest of the three ratios;
 -- use math.huge on an axis to ignore it), faces like `facing`, and puts the bottom of its box at
 -- `point` (or its CENTRE at `point` when `centred`).
-local function place(clone: Model, facing: CFrame, point: Vector3, fit: Vector3, centred: boolean)
+local function place(clone: Model, facing: CFrame, point: Vector3, fit: Vector3, centred: boolean, noScale: boolean?)
 	clone:PivotTo(facing.Rotation + clone:GetPivot().Position)
 	local _, size = clone:GetBoundingBox()
-	if size.X > 0.01 and size.Y > 0.01 and size.Z > 0.01 then
+	if not noScale and size.X > 0.01 and size.Y > 0.01 and size.Z > 0.01 then
 		local scale = math.min(fit.X / size.X, fit.Y / size.Y, fit.Z / size.Z)
 		clone:ScaleTo(clone:GetScale() * scale)
 	end
@@ -125,6 +126,106 @@ end
 -- Gives a player's character the kit's real model if one exists: the R15 body is hidden (it still
 -- animates and does physics underneath) and the static model is welded to HumanoidRootPart, feet on
 -- the ground. Returns the visual model (kit weapons attach to it) or nil.
+-- The skinned body (QUINN, ARI's import: the Bones are children of the root PART, not of the body):
+-- the MeshPart a Motor6D drives (Part1), else the only / first MeshPart. nil = no MeshPart.
+local function skinnedBody(model: Model): MeshPart?
+	local firstMesh: MeshPart? = nil
+	for _, descendant in model:GetDescendants() do
+		if descendant:IsA("Motor6D") and descendant.Part1 and descendant.Part1:IsA("MeshPart") then
+			return descendant.Part1
+		elseif descendant:IsA("MeshPart") and not firstMesh then
+			firstMesh = descendant
+		end
+	end
+	return firstMesh
+end
+
+-- The part a Motor6D drives the skinned body from (ARI's RootPart, which also carries the Bones).
+local function motorRoot(model: Model): BasePart?
+	local body = skinnedBody(model)
+	if not body then
+		return nil
+	end
+	for _, descendant in model:GetDescendants() do
+		if descendant:IsA("Motor6D") and descendant.Part1 == body and descendant.Part0 and descendant.Part0 ~= body then
+			return descendant.Part0
+		end
+	end
+	return nil
+end
+
+-- A rigged visual: any Bone anywhere in the model, plus a MeshPart (the skin).
+local function isRigged(model: Model): boolean
+	return model:FindFirstChildWhichIsA("Bone", true) ~= nil and skinnedBody(model) ~= nil
+end
+
+-- Visual-only rig: its own Humanoid (if any) would fight the real one (states, name / health
+-- display, HipHeight, death joints), so it becomes an AnimationController carrying the same Animator;
+-- no Animator at all = a new one.
+local function toAnimationController(model: Model)
+	local humanoid = model:FindFirstChildWhichIsA("Humanoid", true)
+	-- QUINN: ARI's import already has an AnimationController (with NO Animator): reuse it, never a
+	-- second one (the client would find the empty one and never animate).
+	local controller: Instance? = model:FindFirstChildWhichIsA("AnimationController", true)
+	if not controller then
+		local created = Instance.new("AnimationController")
+		created.Name = "AnimationController"
+		created.Parent = model
+		controller = created
+	end
+	local animator = model:FindFirstChildWhichIsA("Animator", true)
+	if animator then
+		animator.Parent = controller
+	else
+		Instance.new("Animator").Parent = controller
+	end
+	if humanoid then
+		humanoid:Destroy() -- the runtime clone's only (template untouched)
+	end
+end
+
+-- ONE Weld from the character's root to the visual's root (the rig's own internal joints stay, so
+-- its Bones deform freely); parts with no joint at all are held to the visual root.
+local function weldRigged(model: Model, anchor: BasePart): boolean
+	-- The visual root: its HumanoidRootPart, else the part whose Motor6D drives the skinned body (ARI's
+	-- studs import: a root Part + Motor6D root -> body; that Motor6D stays and drives the skin), else
+	-- the PrimaryPart, else the skinned body itself.
+	local found = model:FindFirstChild("HumanoidRootPart")
+		or motorRoot(model)
+		or model.PrimaryPart
+		or skinnedBody(model)
+	if not found or not found:IsA("BasePart") then
+		return false
+	end
+	local visualRoot: BasePart = found
+	-- MAX 17.11 (ARI / QUINN pose test): the importer leaves NO joint between the skinned body and a
+	-- separate root; such a root is invisible, non-colliding and massless. The body itself is never
+	-- hidden when it IS the root.
+	visualRoot.CanCollide = false
+	visualRoot.Massless = true
+	local rootIsBody = skinnedBody(model) == visualRoot
+	if not rootIsBody then
+		visualRoot.Transparency = 1
+	end
+	local weld = Instance.new("Weld")
+	weld.Name = "VisualRootWeld"
+	weld.Part0 = anchor
+	weld.Part1 = visualRoot
+	weld.C0 = anchor.CFrame:ToObjectSpace(visualRoot.CFrame)
+	weld.Parent = visualRoot
+	-- Every part with no joint (the skinned body MeshPart(s)) is held to the visual root (makeVisual
+	-- already made them non-colliding and massless).
+	for _, descendant in model:GetDescendants() do
+		if descendant:IsA("BasePart") and descendant ~= visualRoot and #descendant:GetJoints() == 0 then
+			local hold = Instance.new("WeldConstraint")
+			hold.Part0 = visualRoot
+			hold.Part1 = descendant
+			hold.Parent = descendant
+		end
+	end
+	return true
+end
+
 function ModelSwap.applyCharacter(character: Model, kitName: string): Model?
 	if not enabled() then
 		return nil
@@ -135,6 +236,11 @@ function ModelSwap.applyCharacter(character: Model, kitName: string): Model?
 	end
 	local modelName = (ModelSwapConfig.CharacterModelNames :: { [string]: string })[kitName]
 	local source = if modelName then template(ModelSwapConfig.CharactersFolder, modelName) else nil
+	-- Rig template (flag on): its own name; missing = the static template above.
+	local rigName = ModelSwapConfig.RiggedModelNames[kitName]
+	if ModelSwapConfig.RiggedVisuals[kitName] == true and rigName then
+		source = template(ModelSwapConfig.CharactersFolder, rigName) or source
+	end
 	local root = character:FindFirstChild("HumanoidRootPart")
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	if not source or not root or not root:IsA("BasePart") or not humanoid then
@@ -142,12 +248,32 @@ function ModelSwap.applyCharacter(character: Model, kitName: string): Model?
 	end
 	local clone = source:Clone()
 	clone.Name = ModelSwapConfig.VisualName
+	local rigged = ModelSwapConfig.RiggedVisuals[kitName] == true and isRigged(clone)
+	if
+		ModelSwapConfig.RiggedVisuals[kitName] == true
+		and not rigged
+		and CombatConfig.Debug.Enabled
+		and RunService:IsStudio()
+	then
+		-- Never silently: the flag is on but this template has no Bones + MeshPart (static path used).
+		warn(
+			`[ModelSwap] {kitName}: RiggedVisuals is ON but "{source.Name}" is not detected as rigged (no Bone + MeshPart); using the static path`
+		)
+	end
+	if rigged then
+		toAnimationController(clone)
+	end
 	makeVisual(clone)
 	local feet = root.Position - Vector3.new(0, humanoid.HipHeight + root.Size.Y / 2, 0)
 	local height = (ModelSwapConfig.CharacterVisualHeight :: { [string]: number })[kitName]
 		or ModelSwapConfig.CharacterHeight
-	place(clone, root.CFrame, feet, Vector3.new(math.huge, height, math.huge), false)
-	weldTo(clone, root)
+	local noScale = rigged and not ModelSwapConfig.RiggedScaleToFit
+	place(clone, root.CFrame, feet, Vector3.new(math.huge, height, math.huge), false, noScale)
+	if rigged and weldRigged(clone, root) then
+		clone:SetAttribute(ModelSwapConfig.RiggedAttribute, true)
+	else
+		weldTo(clone, root) -- static model (today's path)
+	end
 	clone.Parent = character
 	-- Hide the default avatar (body parts, accessories, face), never the kit weapon or the clone.
 	for _, descendant in character:GetDescendants() do
