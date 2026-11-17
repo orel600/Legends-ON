@@ -171,15 +171,28 @@ function TouchControls.start(
 		end
 	end)
 
+	local viewportConnection: RBXScriptConnection? = nil
 	local function watchCamera()
+		if viewportConnection then
+			viewportConnection:Disconnect() -- QUINN: one connection per camera, not one more each swap
+			viewportConnection = nil
+		end
 		local camera = workspace.CurrentCamera
 		if camera then
-			camera:GetPropertyChangedSignal("ViewportSize"):Connect(rescale)
+			viewportConnection = camera:GetPropertyChangedSignal("ViewportSize"):Connect(rescale)
 		end
 		rescale()
 	end
 	workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(watchCamera)
 	watchCamera()
+
+	-- Some buttons depend on the world (Revive: a Downed ally in range): re-check a few times a second.
+	task.spawn(function()
+		while gui.Parent do
+			task.wait(Touch.RefreshSeconds)
+			refresh()
+		end
+	end)
 end
 
 return TouchControls

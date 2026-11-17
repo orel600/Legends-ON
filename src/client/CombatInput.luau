@@ -267,6 +267,9 @@ function CombatInput.start()
 			return kit.Bindings.Escape ~= nil
 		elseif intent == "Guard" then
 			return kit.CanGuard ~= false
+		elseif intent == "Revive" then
+			-- Only while a Downed ally is within revive range (the server still checks it all).
+			return pickTarget(CombatConfig.Downed.ReviveRange, false, isDowned) ~= nil
 		end
 		return true
 	end)

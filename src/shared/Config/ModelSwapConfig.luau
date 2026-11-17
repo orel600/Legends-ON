@@ -70,7 +70,7 @@ local ModelSwapConfig = {
 				Weapon = "Bow",
 				Hand = "LeftHand",
 				Grip = "LeftGripAttachment",
-				BodyOffset = Vector3.new(-1.1, 2.5, 0),
+				BodyOffset = Vector3.new(-1.2, 2.7, 0), -- QUINN measured (left hand = -X)
 				BodyRotationDegrees = Vector3.zero,
 			},
 			{
@@ -86,24 +86,26 @@ local ModelSwapConfig = {
 				Weapon = "Staff",
 				Hand = "RightHand",
 				Grip = "RightGripAttachment",
-				BodyOffset = Vector3.new(1.1, 2.5, 0),
+				BodyOffset = Vector3.new(1.5, 2.6, 0), -- QUINN measured (right hand = +X)
 				BodyRotationDegrees = Vector3.zero,
 			},
 		},
 		Assassin = {
 			{
-				Weapon = "BladeR",
+				-- Hooks curve OUTWARD (MAX): the BladeL MODEL goes in the right hand and BladeR in the
+				-- left (QUINN measured them curving inward the other way round on c9186d8).
+				Weapon = "BladeL",
 				Hand = "RightHand",
 				Grip = "RightGripAttachment",
-				BodyOffset = Vector3.new(1.1, 2.5, 0),
-				BodyRotationDegrees = Vector3.zero,
+				BodyOffset = Vector3.new(1.5, 2.6, 0), -- QUINN measured (right hand = +X)
+				BodyRotationDegrees = Vector3.new(180, 0, 0), -- blade down (if it reads badly: -90 = forward)
 			},
 			{
-				Weapon = "BladeL",
+				Weapon = "BladeR",
 				Hand = "LeftHand",
 				Grip = "LeftGripAttachment",
-				BodyOffset = Vector3.new(-1.1, 2.5, 0),
-				BodyRotationDegrees = Vector3.zero,
+				BodyOffset = Vector3.new(-1.5, 2.6, 0), -- QUINN measured (left hand = -X)
+				BodyRotationDegrees = Vector3.new(180, 0, 0), -- blade down (if it reads badly: -90 = forward)
 			},
 		},
 	} :: { [string]: { WeaponEntry } },
