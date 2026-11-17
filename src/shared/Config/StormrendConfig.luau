@@ -98,10 +98,14 @@ local StormrendConfig = {
 		-- At rest on the blade, running (Enabled, its authored Rate), plus a burst on each strike
 		-- (MAX 17.11). Replaces the code-built "Sparks" emitter.
 		Sparks = { Emitter = "VFXSparks", Hook = "VFX_Blade" :: string?, Count = 4 },
+		-- At rest on the blade, running at its authored rate (MAX 17.11). Replaces the code StormHaze.
+		Haze = { Emitter = "VFXHaze", Hook = "VFX_Blade" :: string?, Count = 0 },
 		-- The old code-made bursts / rings / bolts (Bursts above). Off: VFX Studio replaces them.
 		CodeBursts = false,
 		-- The old code-built "Sparks" emitter on the sword (StormrendBuilder). Off: VFXSparks replaces it.
 		CodeSparks = false,
+		-- The old code-built "StormHaze" emitter on the sword. Off: VFXHaze replaces it.
+		CodeHaze = false,
 	},
 }
 
