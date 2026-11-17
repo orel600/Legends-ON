@@ -103,7 +103,8 @@ local function mountPiece(
 			TorsoBone = follow.Torso,
 			ArmBone = follow.Arm,
 			Scale = follow.Scale,
-			Joint = torsoRest:PointToObjectSpace(arm.WorldPosition), -- the shoulder joint, torso space
+			-- the shoulder joint in torso space: ARI's measured CapPivot, else the arm Bone's head
+			Joint = follow.CapPivot or torsoRest:PointToObjectSpace(arm.WorldPosition),
 			ArmRest = torsoRest:ToObjectSpace(arm.WorldCFrame), -- the arm relative to the torso at rest
 			PieceRest = torsoRest:ToObjectSpace(rest), -- the cap relative to the torso at rest
 		})
