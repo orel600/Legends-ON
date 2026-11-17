@@ -323,13 +323,15 @@ function StormrendBuilder.build(scale: number): Model
 		sparks.RotSpeed = NumberRange.new(-200, 200)
 		sparks.ZOffset = 0.3
 	end
-	local haze = emitter(aura, "StormHaze", SMOKE, ColorSequence.new(COL.Bolt))
-	haze.Size = NS(1.3 * scale, 1.6 * scale)
-	haze.Transparency = NS(0.82, 1)
-	haze.Lifetime = NumberRange.new(0.25, 0.4)
-	haze.Rate = 14 * rate
-	haze.Speed = NumberRange.new(0, 0.2)
-	haze.Rotation = NumberRange.new(0, 360)
+	if StormrendConfig.VFX.CodeHaze then -- off: the VFX Studio VFXHaze replaces it (client)
+		local haze = emitter(aura, "StormHaze", SMOKE, ColorSequence.new(COL.Bolt))
+		haze.Size = NS(1.3 * scale, 1.6 * scale)
+		haze.Transparency = NS(0.82, 1)
+		haze.Lifetime = NumberRange.new(0.25, 0.4)
+		haze.Rate = 14 * rate
+		haze.Speed = NumberRange.new(0, 0.2)
+		haze.Rotation = NumberRange.new(0, 360)
+	end
 	local embers = emitter(coreAtt, "VoidEmbers", SPARK, ColorSequence.new(COL.Core))
 	embers.Size = NS(0.18 * scale, 0)
 	embers.Transparency = NS(0.1, 1)
