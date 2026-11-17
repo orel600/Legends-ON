@@ -198,6 +198,12 @@ local CombatConfig = {
 	GrabbedByAttribute = "GrabbedBy", -- name of the holder while Grabbed
 
 	AimUnitTolerance = 0.05, -- aim from the client must be a unit vector within this much
+	-- Held charges (MAX 17.11: a held-to-max charge fired at its START aim). The client releases by
+	-- itself just after MaxSeconds with its current aim; the server's own auto-release waits this
+	-- much longer, so that Release (and its aim) arrives first despite jitter. Damage is capped at
+	-- full charge, so waiting longer gains nothing. While charging the client also sends throttled
+	-- aim updates; the auto-release fallback uses the latest. BOB PLACEHOLDER.
+	ChargeReleaseGraceSeconds = 0.15,
 
 	PlayerMaxHealth = 100, -- PLACEHOLDER
 	PlayerRespawnSeconds = 5, -- tuning-v1: LOBBY ONLY (in a run nobody respawns on a timer; the wave director owns returns)
@@ -486,6 +492,10 @@ local CombatConfig = {
 			{ Key = Enum.KeyCode.G, Action = "TestGrab", Mode = "Tap" },
 		},
 		TestMouseAction = "TestStrike", -- left mouse button (when you have no kit)
+		-- Held charges: send the current aim this often while charging (ChargeRequest "Aim", inside
+		-- NetworkConfig's ChargeRequest rate), and release by yourself this long after MaxSeconds.
+		ChargeAimUpdatesPerSecond = 8,
+		ChargeAutoReleaseAfterMaxSeconds = 0.02,
 		-- With a kit these keys run the kit's moves (they win over the test bindings above).
 		-- Left mouse = Basic. Special is the throw instead while you hold someone.
 		KitKeys = {

@@ -1,7 +1,7 @@
 --!strict
 -- Action pipeline. The client only sends intents:
 --   AttackRequest (actionId, aim [, lockOnTarget])
---   ChargeRequest ("Start", actionId, aim) | ("Release", aim)
+--   ChargeRequest ("Start", actionId, aim) | ("Aim", aim) while charging | ("Release", aim)
 -- Aim must be a finite unit vector and is cast from the SERVER character. The server checks rate
 -- (Remotes), arguments, loadout (KitService), state (ActionState) and cooldown; picks the next combo
 -- step itself; times charges itself; validates lock-on targets (exist, in range, visible); applies
@@ -700,13 +700,23 @@ function AttackService.startCharge(model: Model, actionId: string, aim: Vector3)
 	end
 	local token = ActionState.begin(model, "Charging", ActionState.FOREVER, "charge")
 	charges[model] = { actionId = actionId, startedAt = ActionState.now(), token = token, aim = aim }
-	task.delay(action.Charge.MaxSeconds, function()
+	-- Fallback only: the client releases just after MaxSeconds with its current aim; this fires if
+	-- that Release never arrives, with the latest aim update.
+	task.delay(action.Charge.MaxSeconds + CombatConfig.ChargeReleaseGraceSeconds, function()
 		local record = charges[model]
 		if record and record.token == token then
 			AttackService.releaseCharge(model, record.aim, "auto-release at max")
 		end
 	end)
 	return nil
+end
+
+-- Latest aim of a running charge (client updates while held); used by the auto-release fallback.
+function AttackService.updateChargeAim(model: Model, aim: Vector3)
+	local record = charges[model]
+	if record and ActionState.isCurrent(model, record.token) then
+		record.aim = aim
+	end
 end
 
 -- Charge release: below MinSeconds cancels; otherwise fires with the curve's multiplier.
@@ -763,7 +773,7 @@ local function validateCharge(phase: any, ...: any): boolean
 	if phase == "Start" then
 		local actionId, aim = ...
 		return count == 2 and Actions.isValid(actionId) and isUnitAim(aim)
-	elseif phase == "Release" then
+	elseif phase == "Release" or phase == "Aim" then
 		local aim = ...
 		return count == 1 and isUnitAim(aim)
 	end
@@ -828,6 +838,8 @@ function AttackService.start()
 			else
 				reason = AttackService.startCharge(character, a, (b :: Vector3).Unit)
 			end
+		elseif phase == "Aim" then
+			AttackService.updateChargeAim(character, (a :: Vector3).Unit) -- silent: no log spam
 		else
 			reason = AttackService.releaseCharge(character, (a :: Vector3).Unit, nil)
 		end

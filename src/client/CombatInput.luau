@@ -94,20 +94,53 @@ function CombatInput.start()
 		attackRequest:FireServer(if kit then kit.Bindings.Basic else ClientConfig.TestMouseAction, direction)
 	end
 
-	local function chargeStart()
-		local direction = aim()
-		local kit = currentKit()
-		if direction and kit then
-			charging = true
-			chargeRequest:FireServer("Start", kit.Bindings.Charge, direction)
-		end
-	end
+	local chargeToken = 0
 
 	local function chargeRelease()
 		local direction = aim()
 		if charging and direction then
 			charging = false
 			chargeRequest:FireServer("Release", direction)
+		end
+	end
+
+	-- Starts a held charge: the server times it. While held, the current aim goes up a few times a
+	-- second; just after MaxSeconds we release by ourselves with the CURRENT aim (MAX 17.11: the
+	-- server's auto-release used the aim from the start), the server's own release being the fallback.
+	local function beginCharge(actionId: string, direction: Vector3)
+		charging = true
+		chargeToken += 1
+		local token = chargeToken
+		chargeRequest:FireServer("Start", actionId, direction)
+		local action = Actions.get(actionId)
+		local charge = if action then action.Charge else nil
+		if charge then
+			task.delay(charge.MaxSeconds + ClientConfig.ChargeAutoReleaseAfterMaxSeconds, function()
+				if charging and chargeToken == token then
+					chargeRelease()
+				end
+			end)
+		end
+		task.spawn(function()
+			local interval = 1 / ClientConfig.ChargeAimUpdatesPerSecond
+			while true do
+				task.wait(interval)
+				if not charging or chargeToken ~= token then
+					return
+				end
+				local current = aim()
+				if current then
+					chargeRequest:FireServer("Aim", current)
+				end
+			end
+		end)
+	end
+
+	local function chargeStart()
+		local direction = aim()
+		local kit = currentKit()
+		if direction and kit then
+			beginCharge(kit.Bindings.Charge, direction)
 		end
 	end
 
@@ -224,8 +257,7 @@ function CombatInput.start()
 			return
 		end
 		if binding.Mode == "Charge" then
-			charging = true
-			chargeRequest:FireServer("Start", binding.Action, direction)
+			beginCharge(binding.Action, direction)
 		elseif binding.Mode == "LockOn" then
 			local action = Actions.get(binding.Action)
 			local target = if action then pickTarget(action.Range, true, isAlive) else nil
