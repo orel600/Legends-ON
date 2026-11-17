@@ -47,12 +47,23 @@ local function setFolder(setName: string): Instance?
 end
 
 -- One piece: clone, place at rest, mount, weld. Returns false if it was skipped.
+-- The spawned visual's root Part (the one ModelSwap welded to the character: VisualRootWeld.Part1).
+local function rigRoot(visual: Model): BasePart?
+	for _, descendant in visual:GetDescendants() do
+		if descendant:IsA("Weld") and descendant.Name == "VisualRootWeld" then
+			return descendant.Part1
+		end
+	end
+	return nil
+end
+
 local function mountPiece(
 	character: Model,
 	visual: Model,
 	folder: Instance,
 	container: Model,
-	piece: ArmorSetConfig.Piece
+	piece: ArmorSetConfig.Piece,
+	rigOrigin: CFrame
 ): boolean
 	local template = folder:FindFirstChild(piece.Model)
 	if not template or not (template:IsA("Model") or template:IsA("BasePart")) then
@@ -64,7 +75,20 @@ local function mountPiece(
 		note(`bone "{piece.Bone}" not found on the rig for "{piece.Model}"`)
 		return false
 	end
-	local rest = bone.WorldCFrame * piece.Offset -- the server never animates: the rest pose
+	-- The rest pose (the server never animates): a per-piece Offset from its Bone, else the
+	-- template's rig-space pivot carried onto the spawned visual through its root Part.
+	local rest: CFrame
+	if piece.Offset then
+		rest = bone.WorldCFrame * piece.Offset
+	else
+		local visualRoot = rigRoot(visual)
+		if not visualRoot then
+			note(`no visual root for "{piece.Model}" (VisualRootWeld missing)`)
+			return false
+		end
+		local pivot = if template:IsA("Model") then template:GetPivot() else (template :: BasePart).CFrame
+		rest = visualRoot.CFrame * rigOrigin:Inverse() * pivot
+	end
 	local follow = piece.Follow
 	local proxy: BasePart?
 	if follow then
@@ -127,7 +151,7 @@ function ArmorMount.attach(character: Model, kitName: string, visual: Model?)
 	for _, itemName in set.Equip do
 		local pieces: { ArmorSetConfig.Piece } = set.Items[itemName] or {}
 		for _, piece in pieces do
-			if mountPiece(character, visual, folder, container, piece) then
+			if mountPiece(character, visual, folder, container, piece, set.RigOrigin) then
 				mounted += 1
 			end
 		end
