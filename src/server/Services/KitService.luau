@@ -11,6 +11,7 @@ local StarterPlayer = game:GetService("StarterPlayer")
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local Kits = require(ReplicatedStorage.Shared.Kits)
 local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
+local ArmorMount = require(script.Parent.ArmorMount)
 local KitVisuals = require(script.Parent.KitVisuals)
 local ModelSwap = require(script.Parent.ModelSwap)
 
@@ -80,6 +81,8 @@ function KitService.applyCharacter(player: Player, character: Model, humanoid: H
 		if not hasOwn or ModelSwapConfig.WeaponAttach[kit.Name] ~= nil then
 			KitVisuals.attach(character, kit.Name, hasOwn)
 		end
+		-- Armour set on a rigged visual (ArmorSetConfig.Worn; visual only).
+		ArmorMount.attach(character, kit.Name, visual)
 	end
 end
 
