@@ -378,3 +378,560 @@ def mace_clearance():
         dmin = min((((p - c) - a * (p - c).dot(a)).length - 0.09) for p in pts if abs((p - c).dot(a)) < 1.9)
         out[nm] = round(dmin, 3)
     return out
+
+
+# ================================================================ REV B (Orel 17.11 20:53): overlay over the
+# original body, refined so the baked armour does not poke through; two-part shoulders; real Storm Maces.
+import colorsys
+import os
+
+WIP = ROOT + r"\art\char\tank\armor_fit\wip"
+MASK_RES = (240, 330)
+MASK_VIEWS = ('front', 'back', 'left', 'right')
+POSE_SET = ('rest', 'arms_up', 'stride', 'crouch')
+
+
+def _flat(name, rgb):
+    m = bpy.data.materials.get(name) or bpy.data.materials.new(name)
+    m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
+    em = nt.nodes.new('ShaderNodeEmission'); em.inputs['Color'].default_value = (*rgb, 1); em.inputs['Strength'].default_value = 1.0
+    out = nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(em.outputs[0], out.inputs[0])
+    return m
+
+
+def mask_regions():
+    regs = region_objs()
+    for n in ('ShoulderCap_L', 'ShoulderCap_R'):
+        if n in bpy.data.objects:
+            regs[n] = bpy.data.objects[n]
+    return regs
+
+
+def region_colours(names):
+    names = sorted(names); out = {}
+    for i, n in enumerate(names):
+        r, g, b = colorsys.hsv_to_rgb(i / len(names), 1.0, 1.0)
+        out[n] = (round(r, 3), round(g, 3), round(b, 3))
+    return out
+
+
+class MaskMode:
+    """swap every material for flat emission IDs (body white, each region its own hue), restore on exit"""
+    def __enter__(self):
+        sc = bpy.context.scene; self.saved = {}; self.cols = region_colours(mask_regions())
+        self.rs = (sc.render.resolution_x, sc.render.resolution_y, sc.eevee.taa_render_samples, sc.render.filter_size,
+                   sc.view_settings.view_transform, sc.view_settings.look, sc.world.node_tree.nodes['Background'].inputs[1].default_value,
+                   sc.render.use_compositing)
+        sc.render.resolution_x, sc.render.resolution_y = MASK_RES; sc.eevee.taa_render_samples = 1; sc.render.filter_size = 0.0
+        sc.view_settings.view_transform = 'Standard'; sc.view_settings.look = 'None'
+        sc.world.node_tree.nodes['Background'].inputs[1].default_value = 0.0; sc.render.use_compositing = False
+        def swap(o, mat):
+            if o.type == 'MESH':
+                self.saved[o.name] = [s.material for s in o.material_slots]
+                for s in o.material_slots:
+                    s.material = mat
+        swap(bpy.data.objects['TankBody'], _flat('MASK_body', (1, 1, 1)))
+        ign = _flat('MASK_ignore', (0, 0, 0)); self.idx = {}
+        pose('rest')
+        for n, root in mask_regions().items():
+            mat = _flat(f'MASK_{n}', self.cols[n])
+            mat.use_backface_culling = True   # count only armour surface FACING the camera (a front plate seen from
+                                              # behind is legitimately hidden by the body, not a poke-through)
+            o_ax, a_ax = region_axis(n if not n.startswith('ShoulderCap') else n.replace('Cap', '')); a_ax = a_ax.normalized()
+            for o in [root] + list(root.children_recursive):
+                if o.type == 'MESH' and o.name not in self.saved:
+                    swap(o, mat)
+                    # inner walls of thick plates (normal toward the limb axis) render as 'ignore': seen from the
+                    # far side they face the camera but are inside the armour, not visible surface
+                    me = o.data; self.idx[o.name] = [p.material_index for p in me.polygons]
+                    me.materials.append(ign); k = len(me.materials) - 1; W = o.matrix_world; N3 = W.to_3x3()
+                    for p in me.polygons:
+                        c = W @ p.center; t = (c - o_ax).dot(a_ax); rv = c - (o_ax + a_ax * t)
+                        if rv.length > 1e-4 and (N3 @ p.normal).normalized().dot(rv.normalized()) < -0.2:
+                            p.material_index = k
+        for o in bpy.data.objects:
+            if o.get('mace_proxy') or o.get('mace_real'):
+                self.saved.setdefault('__hidden__', []).append((o.name, o.hide_render)); o.hide_render = True
+        bpy.data.objects['FitSun'].hide_render = True
+        return self
+
+    def __exit__(self, *a):
+        sc = bpy.context.scene
+        for n, mats in self.saved.items():
+            if n == '__hidden__':
+                for on, h in mats:
+                    bpy.data.objects[on].hide_render = h
+                continue
+            o = bpy.data.objects[n]
+            if n in self.idx:
+                o.data.materials.pop(index=len(o.data.materials) - 1)
+                for p, i in zip(o.data.polygons, self.idx[n]):
+                    p.material_index = i
+            for s, m in zip(o.material_slots, mats):
+                s.material = m
+        (sc.render.resolution_x, sc.render.resolution_y, sc.eevee.taa_render_samples, sc.render.filter_size, sc.view_settings.view_transform,
+         sc.view_settings.look, sc.world.node_tree.nodes['Background'].inputs[1].default_value, sc.render.use_compositing) = self.rs
+        bpy.data.objects['FitSun'].hide_render = False
+
+
+def _render_pixels(view, centre, ortho):
+    p = os.path.join(WIP, '_mask.png'); render_view(p, view, centre=centre, ortho=ortho)
+    img = bpy.data.images.load(p, check_existing=False); w, h = img.size
+    px = list(img.pixels); bpy.data.images.remove(img)
+    return [(round(px[i] * 255), round(px[i + 1] * 255), round(px[i + 2] * 255)) for i in range(0, len(px), 4)]
+
+
+def poke_through(poses=POSE_SET):
+    """visible poke-through per region: share of the region's own silhouette pixels where the BODY is in front
+    (4 orthographic views per pose). Returns {pose: {region: pct}}"""
+    body = bpy.data.objects['TankBody']; out = {}
+    with MaskMode() as mm:
+        def srgb(c):   # the PNG holds display (sRGB) values of the linear emission colours
+            return 12.92 * c if c <= 0.0031308 else 1.055 * c ** (1 / 2.4) - 0.055
+        keys = {n: tuple(round(srgb(c) * 255) for c in col) for n, col in mm.cols.items()}
+        def near(a, b):
+            return abs(a[0] - b[0]) < 12 and abs(a[1] - b[1]) < 12 and abs(a[2] - b[2]) < 12
+        for ps in poses:
+            pose(ps); tot = {n: 0 for n in keys}; hit = {n: 0 for n in keys}
+            centre = Vector((0, 0, 0.4 if ps == 'arms_up' else 0.1)); ortho = 7.4 if ps == 'arms_up' else 6.6
+            for v in MASK_VIEWS:
+                body.hide_render = True; B = _render_pixels(v, centre, ortho)
+                body.hide_render = False; A = _render_pixels(v, centre, ortho)
+                for a, b in zip(A, B):
+                    if b == (0, 0, 0):
+                        continue
+                    for n, k in keys.items():
+                        if near(b, k):
+                            tot[n] += 1
+                            if a[0] > 240 and a[1] > 240 and a[2] > 240:
+                                hit[n] += 1
+                            break
+            out[ps] = {n: round(100.0 * hit[n] / tot[n], 2) if tot[n] else None for n in keys}
+    pose('rest')
+    return out
+
+
+def base_factors(name):
+    """the snug-fit factors (fit_snug rules) for one region: (kx, ky, y_off)"""
+    rig = bpy.data.objects['R15Rig']; root = bpy.data.objects[name]; P0 = src_points(root); base = name.split('_')[0]
+    if base == 'Hip':
+        return 1.0, 1.15, 0.0
+    if base in ('Chest', 'Back'):
+        Pk = [region_matrix(rig, name, 1.0, 1.0, 0.0) @ p for p in P0]
+        hx = max(abs(p.x) for p in Pk); ymin = min(p.y for p in Pk); ymax = max(p.y for p in Pk)
+        if base == 'Chest':
+            return min(1.45, CLEAR * 1.05 / hx), min(1.45, CLEAR * 1.62 / (ymax - ymin)), 0.12
+        return min(1.45, CLEAR * 0.95 / hx), 1.25, 0.25
+    o_s, a_s, o_t, a_t, along = frames(rig, name)
+    M1 = region_matrix(rig, name, 1.0); r = radial([M1 @ p for p in P0], o_t, a_t); rm = r[len(r) // 2]
+    q = 0.8 if base in ('Shoulder', 'Forearm', 'Knee', 'Boot') else 0.5
+    br = body_radius(REGION_BONE[name], q) or rm
+    k = max(0.9, min(1.7, CLEAR * br / max(rm, 1e-6)))
+    return k, k, 0.0
+
+
+def apply_factors(name, kx, ky, yo):
+    rig = bpy.data.objects['R15Rig']; pose('rest')
+    place(name, region_matrix(rig, name, kx, ky, y_off=yo))
+    root = bpy.data.objects[name]; root['fit'] = [kx, ky, yo]
+
+
+def refine(rest_target=1.0, pose_target=5.0, step=1.06, cap=2.6, iters=14, log=None):
+    """grow each region's girth (x and depth together) until its visible poke-through is under target at rest
+    and under pose_target in arms_up/stride/crouch, or the cap is hit. Returns the history."""
+    hist = []
+    for n in region_objs():
+        if 'fit' not in bpy.data.objects[n]:
+            apply_factors(n, *base_factors(n))
+    for it in range(iters):
+        pk = poke_through()
+        worst = {n: (pk['rest'][n] or 0, max(pk[p][n] or 0 for p in ('arms_up', 'stride', 'crouch'))) for n in pk['rest']}
+        hist.append({n: (round(a, 1), round(b, 1), [round(x, 2) for x in bpy.data.objects[n]['fit']]) for n, (a, b) in worst.items()})
+        grow = [n for n, (a, b) in worst.items() if (a > rest_target or b > pose_target) and bpy.data.objects[n]['fit'][0] < cap]
+        if log:
+            open(log, 'w').write(repr(hist))
+        if not grow:
+            break
+        for n in grow:
+            kx, ky, yo = bpy.data.objects[n]['fit']
+            apply_factors(n, min(cap, kx * step), min(cap, ky * step), yo)
+    return hist
+
+
+# ---------------------------------------------------------------- conform (REV B, replaces pure girth growth)
+# refine() (uniform girth growth) hit the 2.6x cap everywhere and still poked: the baked plates bulge locally
+# (knee spikes, tabard, boot toes, pauldron), so a uniform scale can only win by ballooning the whole piece.
+# conform(): start from the snug fit, then push each piece OUT only where the body would show: for every vertex,
+# ray from the region axis through the vertex finds the body's outermost surface in that direction; if it lies
+# beyond the vertex (+GAP), the vertex moves out radially. The push field is spread over neighbours (3D max-filter
+# + smoothing) so a shell, its plates and trims move together and keep their thickness.
+from mathutils.kdtree import KDTree
+
+GAP = 0.04          # studs of clearance over the body
+SPREAD = 0.32       # studs: radius over which one vertex's push is shared with its neighbours (0.18 gave lumps)
+
+
+def region_axis(name):
+    rig = bpy.data.objects['R15Rig']; base = name.split('_')[0]
+    o_s, a_s, o_t, a_t, along = frames(rig, name)
+    if base in ('Chest', 'Back', 'Hip'):
+        return Vector((0, 0.12, 0)), Vector((0, 0, 1))
+    if base == 'Boot':
+        h, t = bone_pts(rig, f"{'Left' if name.endswith('_L') else 'Right'}Foot")
+        return Vector((h.x, h.y - 0.35, h.z)), Vector((0, 0, -1))
+    if base == 'Shin':
+        h, t = bone_pts(rig, f"{'Left' if name.endswith('_L') else 'Right'}LowerLeg")
+        return h, (t - h).normalized()
+    return o_t, a_t
+
+
+def body_outer_r(bvh, c, d, rmax=3.0):
+    """outermost body surface distance from c along d (or 0)"""
+    r = 0.0; start = c.copy(); travelled = 0.0
+    for _ in range(12):
+        loc, nrm, idx, dist = bvh.ray_cast(start, d, rmax - travelled)
+        if loc is None:
+            break
+        travelled += dist; r = travelled; start = loc + d * 1e-4; travelled += 1e-4
+    return r
+
+
+NEAR_BONES = {   # body faces a region may be pushed by (its own limb; not the other leg, the torso or the hands)
+    # (round 2: neighbours added; round 1 with own-bone faces only left the elbow, tabard and knee bulges showing)
+    'Chest': ('UpperTorso', 'LowerTorso', 'UpperArm'), 'Back': ('UpperTorso', 'LowerTorso', 'UpperArm'), 'Hip': ('LowerTorso', 'UpperLeg'),
+    'Thigh': ('UpperLeg', 'LowerTorso', 'LowerLeg'), 'Knee': ('LowerLeg', 'UpperLeg'), 'Shin': ('LowerLeg', 'Foot', 'UpperLeg'),
+    'Boot': ('Foot', 'LowerLeg'), 'Shoulder': ('UpperArm', 'UpperTorso'), 'ShoulderCap': ('UpperArm', 'UpperTorso'),
+    'Forearm': ('LowerArm', 'UpperArm'),
+}
+REACH = 0.45        # studs: only body surface within this distance outside the piece can push it
+
+
+def body_bvh_for(name):
+    body = bpy.data.objects['TankBody']; dg = bpy.context.evaluated_depsgraph_get(); ev = body.evaluated_get(dg)
+    me = ev.to_mesh(); W = ev.matrix_world; vg = {g.index: g.name for g in body.vertex_groups}
+    base = name.split('_')[0]; side = 'Left' if name.endswith('_L') else 'Right'
+    allowed = set()
+    for b in NEAR_BONES[base]:
+        allowed.add(b if b in ('UpperTorso', 'LowerTorso') else side + b)
+    def dom(vi):
+        gs = body.data.vertices[vi].groups
+        return vg[max(gs, key=lambda g: g.weight).group] if gs else ''
+    verts = [W @ v.co for v in me.vertices]
+    polys = [tuple(p.vertices) for p in me.polygons if dom(p.vertices[0]) in allowed]
+    ev.to_mesh_clear()
+    return BVHTree.FromPolygons(verts, polys)
+
+
+def conform(names=None, in_pose='rest'):
+    """in_pose: conform against the body as posed (the push is applied in world space and stored in the piece's
+    own mesh, so it holds in every pose); used for the knees/boots/shoulders that only collide when bent"""
+    pose(in_pose); out = {}
+    for name in (names or sorted(region_objs())):
+        bvh = body_bvh_for(name)
+        root = bpy.data.objects[name]
+        o, a = region_axis(name) if in_pose == 'rest' else posed_axis(name); a = a.normalized()
+        meshes = [m for m in [root] + list(root.children_recursive) if m.type == 'MESH']
+        recs = []
+        for m in meshes:
+            if m.data.users > 1:
+                m.data = m.data.copy()
+            Mw = m.matrix_world
+            for v in m.data.vertices:
+                p = Mw @ v.co; t = (p - o).dot(a); c = o + a * t; rv = p - c; rl = rv.length
+                if rl < 1e-4:
+                    recs.append((m, v.index, p, Vector((0, 0, 0)), 0.0)); continue
+                d = rv / rl; rb = body_outer_r(bvh, c, d, rmax=rl + REACH)
+                recs.append((m, v.index, p, d, max(0.0, rb + GAP - rl)))
+        kd = KDTree(len(recs))
+        for i, r in enumerate(recs):
+            kd.insert(r[2], i)
+        kd.balance()
+        pushed = 0; maxd = 0.0
+        new = []
+        for i, (m, vi, p, d, dl) in enumerate(recs):
+            best = 0.0
+            for (_, j, dist) in kd.find_range(p, SPREAD):
+                w = 1.0 - dist / SPREAD
+                best = max(best, recs[j][4] * (0.5 + 0.5 * w))
+            new.append(best)
+        for (m, vi, p, d, dl), dn in zip(recs, new):
+            if dn > 1e-4:
+                Mi = m.matrix_world.inverted(); m.data.vertices[vi].co = Mi @ (p + d * dn); pushed += 1; maxd = max(maxd, dn)
+        for m in meshes:
+            m.data.update()
+        out[name] = dict(verts=len(recs), pushed=pushed, max_push=round(maxd, 3))
+    pose('rest')
+    return out
+
+
+# ---------------------------------------------------------------- normal-independent poke metric (REV B, final)
+# The mask renders need trustworthy normals (backface culling); this set's normals are NOT consistent (several
+# pieces inverted or mixed), so the final metric casts orthographic rays instead: for every pixel ray the first
+# armour hit gives the region R; it counts for R only if that hit lies on the camera-facing half of R's limb
+# (hit - axis point) . (-ray) > 0, i.e. the OUTER surface the viewer should see; it is a poke-through when the body
+# is hit before it along the same ray.
+RAY_RES = (160, 220)
+
+
+def armour_bvh():
+    verts = []; polys = []; owner = []
+    regs = mask_regions(); dg = bpy.context.evaluated_depsgraph_get()
+    for n, root in regs.items():
+        for o in [root] + list(root.children_recursive):
+            if o.type != 'MESH':
+                continue
+            ev = o.evaluated_get(dg); me = ev.to_mesh(); W = ev.matrix_world; base = len(verts)
+            verts += [W @ v.co for v in me.vertices]
+            for p in me.polygons:
+                polys.append(tuple(base + i for i in p.vertices)); owner.append(n)
+            ev.to_mesh_clear()
+    return BVHTree.FromPolygons(verts, polys), owner
+
+
+def posed_axis(name):
+    """region axis in the CURRENT pose: the rest axis carried by the region's parent bone"""
+    rig = bpy.data.objects['R15Rig']; key = name.replace('Cap', '') if name.startswith('ShoulderCap') else name
+    o, a = region_axis(key); bn = bpy.data.objects[name].parent_bone or REGION_BONE.get(key)
+    pb = rig.pose.bones[bn]; M = rig.matrix_world @ pb.matrix @ rig.data.bones[bn].matrix_local.inverted() @ rig.matrix_world.inverted()
+    return M @ o, (M.to_3x3() @ a).normalized()
+
+
+def _face_bones():
+    body = bpy.data.objects['TankBody']; vg = {g.index: g.name for g in body.vertex_groups}; out = []
+    for p in body.data.polygons:
+        gs = body.data.vertices[p.vertices[0]].groups
+        out.append(vg[max(gs, key=lambda g: g.weight).group] if gs else '')
+    return out
+
+
+def _allowed(name):
+    key = 'ShoulderCap' if name.startswith('ShoulderCap') else name.split('_')[0]
+    side = 'Left' if name.endswith('_L') else 'Right'
+    return {b if b in ('UpperTorso', 'LowerTorso') else side + b for b in NEAR_BONES[key]}
+
+
+def poke_rays(poses=POSE_SET, views=MASK_VIEWS):
+    out = {}
+    for ps in poses:
+        pose(ps); bb = body_bvh(); ab, owner = armour_bvh(); fb = _face_bones()
+        axes = {n: posed_axis(n) for n in set(owner)}; allow = {n: _allowed(n) for n in axes}
+        tot = {n: 0 for n in axes}; hit = {n: 0 for n in axes}
+        centre = Vector((0, 0, 0.4 if ps == 'arms_up' else 0.1)); ortho = 7.4 if ps == 'arms_up' else 6.6
+        for v in views:
+            d = -VIEWS[v].normalized(); up = Vector((0, 0, 1)); right = d.cross(up).normalized(); upv = right.cross(d).normalized()
+            W, H = RAY_RES; sx = ortho; sy = ortho * H / W
+            for j in range(H):
+                for i in range(W):
+                    p0 = centre - d * 10 + right * ((i + 0.5) / W - 0.5) * sx + upv * (0.5 - (j + 0.5) / H) * sy
+                    la, _, ia, da = ab.ray_cast(p0, d, 30)
+                    if la is None:
+                        continue
+                    n = owner[ia]; o, a = axes[n]; t = (la - o).dot(a); rv = la - (o + a * t)
+                    if rv.dot(-d) <= 0:
+                        continue
+                    lb, _, ib, db = bb.ray_cast(p0, d, da)
+                    if lb is not None and db < da - 1e-3 and fb[ib] not in allow[n]:
+                        continue            # another limb in front of this piece: legit occlusion, not counted
+                    tot[n] += 1
+                    if lb is not None and db < da - 1e-3:
+                        hit[n] += 1
+        out[ps] = {n: round(100.0 * hit[n] / tot[n], 2) if tot[n] else None for n in sorted(tot)}
+    pose('rest')
+    return out
+
+
+def poke_map(path, ps='rest', views=MASK_VIEWS, res=(200, 275)):
+    """diagnostic: per view, grey = body visible, region outer surface green, poke-through red"""
+    pose(ps); bb = body_bvh(); ab, owner = armour_bvh(); axes = {n: posed_axis(n) for n in set(owner)}
+    fb = _face_bones(); allow = {n: _allowed(n) for n in axes}
+    centre = Vector((0, 0, 0.4 if ps == 'arms_up' else 0.1)); ortho = 7.4 if ps == 'arms_up' else 6.6
+    W, H = res; img = [0.0] * (W * len(views) * H * 4)
+    for vi, v in enumerate(views):
+        d = -VIEWS[v].normalized(); up = Vector((0, 0, 1)); right = d.cross(up).normalized(); upv = right.cross(d).normalized()
+        sx = ortho; sy = ortho * H / W
+        for j in range(H):
+            for i in range(W):
+                p0 = centre - d * 10 + right * ((i + 0.5) / W - 0.5) * sx + upv * (0.5 - (j + 0.5) / H) * sy
+                la, _, ia, da = ab.ray_cast(p0, d, 30); lb, _, ib, db = bb.ray_cast(p0, d, 30)
+                col = (0.08, 0.08, 0.1)
+                if lb is not None:
+                    col = (0.55, 0.55, 0.55)
+                if la is not None:
+                    n = owner[ia]; o, a = axes[n]; t = (la - o).dot(a); rv = la - (o + a * t)
+                    outer = rv.dot(-d) > 0
+                    if lb is not None and db < da - 1e-3:
+                        own = fb[ib] in allow[n]
+                        col = (0.9, 0.1, 0.1) if (outer and own) else (0.55, 0.55, 0.55)
+                    else:
+                        col = (0.15, 0.7, 0.25) if outer else (0.1, 0.35, 0.15)
+                k = (((H - 1 - j) * W * len(views)) + vi * W + i) * 4
+                img[k:k + 4] = [*col, 1.0]
+    im = bpy.data.images.new('pokemap', W * len(views), H); im.pixels = img
+    im.filepath_raw = path; im.file_format = 'PNG'; im.save(); bpy.data.images.remove(im)
+    pose('rest')
+    return path
+
+
+# ---------------------------------------------------------------- the real Storm Maces (REV B)
+# Geometry: the part list of src/server/Services/StormMacesBuilder.luau (main; ported by BOB from the
+# untrusted installer in art-inbox/stormmaces - read as data, never executed), Scale 0.8 (StormMacesConfig).
+# Mount: ModelSwapConfig.WeaponAttach.Tank -> mace CFrame = UpperTorso.CFrame * CFrame.new(Offset) *
+# CFrame.Angles(0, 0, rad(Z)) (KitVisuals). Roblox space -> Blender: (x, y, z)_r -> (-x, z, y)_b (a rotation;
+# Roblox front -Z = Blender -Y, Roblox up +Y = Blender +Z). ASSUMPTION: the UpperTorso the code uses is the hidden
+# R15 avatar's part; here its centre is taken at the midpoint of our UpperTorso bone (0, 0, 1.58)_b, identity.
+MACE_SCALE = 0.8
+MACE_MOUNTS = {'MaceR': (1, (-0.63, -0.6, 0.9), -45.0), 'MaceL': (-1, (0.63, -0.6, 1.3), 45.0)}
+CM = Matrix(((-1, 0, 0, 0), (0, 0, 1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))   # Roblox <-> Blender (its own inverse)
+
+
+def _rb_angles(rx, ry, rz):   # Roblox CFrame.Angles(rx, ry, rz) = Rx @ Ry @ Rz (radians)
+    return Matrix.Rotation(rx, 4, 'X') @ Matrix.Rotation(ry, 4, 'Y') @ Matrix.Rotation(rz, 4, 'Z')
+
+
+def mace_parts(side):
+    """(kind, size_r, cframe_r) in mace design space (grip centre at origin, +Y up), unscaled"""
+    VERT = _rb_angles(0, 0, math.pi / 2); HY = 2.72; P = []
+    def part(kind, size, cf):
+        P.append((kind, Vector(size), cf))
+    def cyl(ln, dia, y, tilt=0.0):
+        part('CYL', (ln, dia, dia), Matrix.Translation((0, y, 0)) @ _rb_angles(0, 0, tilt) @ VERT)
+    part('BALL', (0.44, 0.44, 0.44), Matrix.Translation((0, -0.8, 0)))
+    cyl(0.06, 0.40, -0.66); cyl(0.12, 0.42, -0.60); cyl(1.16, 0.34, 0)
+    for y in (-0.44, -0.22, 0, 0.22, 0.44):
+        cyl(0.07, 0.38, y, math.radians(14) * side)
+    cyl(0.16, 0.50, 0.66); cyl(1.30, 0.28, 1.37); cyl(0.08, 0.34, 1.00); cyl(0.08, 0.34, 1.72)
+    part('BLOCK', (0.05, 0.95, 0.08), Matrix.Translation((0.135 * side, 1.37, 0)))
+    cyl(0.20, 0.52, 2.04); cyl(0.10, 0.62, 2.12)
+    part('BALL', (1.5, 1.5, 1.5), Matrix.Translation((0, HY, 0)))
+    cyl(0.14, 1.56, HY); cyl(0.07, 1.30, HY + 0.42); cyl(0.07, 1.30, HY - 0.42)
+    for i in range(8):
+        cf = Matrix.Translation((0, HY, 0)) @ _rb_angles(0, math.radians(side * 45 * i), 0) @ Matrix.Translation((0, 0, -0.72)) @ _rb_angles(0, 0, math.radians(12) * side)
+        part('BLOCK', (0.11, 0.86, 0.46), cf)
+        part('BLOCK', (0.11, 0.22, 0.46), cf @ Matrix.Translation((0, 0.54, 0)))      # wedge tips as blocks
+        part('BLOCK', (0.11, 0.22, 0.46), cf @ Matrix.Translation((0, -0.54, 0)))
+    part('BALL', (0.3, 0.3, 0.3), Matrix.Translation((0, HY + 0.75, 0)))
+    return P
+
+
+def build_maces(z_override=None):
+    """real maces as meshes parented to the UpperTorso bone; returns {name: object}"""
+    import bmesh
+    rig = bpy.data.objects['R15Rig']; pose('rest')
+    torso_r = Matrix.Translation(CM.to_3x3() @ Vector((0, 0, 1.58)))     # (0, 1.58, 0) in Roblox space
+    mat = bpy.data.materials.get('M_MaceReal') or bpy.data.materials.new('M_MaceReal')
+    mat.use_nodes = True; mat.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (0.05, 0.06, 0.08, 1)
+    mat.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value = 0.8
+    out = {}
+    for name, (side, off, rz) in MACE_MOUNTS.items():
+        if name + '_Real' in bpy.data.objects:
+            o = bpy.data.objects[name + '_Real']; o.parent = None
+            bpy.data.objects.remove(o, do_unlink=True)   # our own preview object from a previous call (not source data)
+        off = Vector(off)
+        if z_override and name in z_override:
+            off.z = z_override[name]
+        mount_r = torso_r @ Matrix.Translation(off) @ _rb_angles(0, 0, math.radians(rz))
+        bm = bmesh.new()
+        for kind, size, cf in mace_parts(side):
+            s = size * MACE_SCALE; cfs = cf.copy(); cfs.translation = cf.translation * MACE_SCALE
+            M_r = mount_r @ cfs
+            if kind == 'BALL':
+                g = bmesh.ops.create_uvsphere(bm, u_segments=12, v_segments=8, radius=s.x / 2)
+            elif kind == 'CYL':
+                g = bmesh.ops.create_cone(bm, cap_ends=True, segments=12, radius1=s.y / 2, radius2=s.y / 2, depth=s.x)
+                bmesh.ops.rotate(bm, verts=g['verts'], cent=(0, 0, 0), matrix=Matrix.Rotation(math.pi / 2, 3, 'Y'))   # axis Z -> X
+            else:
+                g = bmesh.ops.create_cube(bm, size=1.0)
+                bmesh.ops.scale(bm, vec=s, verts=g['verts'])
+            bmesh.ops.transform(bm, matrix=CM @ M_r, verts=g['verts'])    # Roblox world -> Blender world
+        me = bpy.data.meshes.new(name + '_Real'); bm.to_mesh(me); bm.free(); me.materials.append(mat)
+        o = bpy.data.objects.new(name + '_Real', me); bpy.context.scene.collection.objects.link(o); o['mace_real'] = True
+        o.parent = rig; o.parent_type = 'BONE'; o.parent_bone = 'UpperTorso'
+        bpy.context.view_layer.update(); o.matrix_world = Matrix.Identity(4)
+        out[name] = o
+    for o in bpy.data.objects:
+        if o.get('mace_proxy'):
+            o.hide_render = True; o.hide_viewport = True
+    bpy.context.view_layer.update()
+    return out
+
+
+def mace_clearance_real(poses=POSE_SET, regions=('Back', 'Chest', 'ShoulderCap_L', 'ShoulderCap_R', 'Shoulder_L', 'Shoulder_R')):
+    """per pose and mace: triangle overlaps with each armour region and with the body, and min vertex distance"""
+    dg = bpy.context.evaluated_depsgraph_get(); res = {}
+    def bvh_of(objs):
+        verts = []; polys = []
+        for o in objs:
+            ev = o.evaluated_get(dg); me = ev.to_mesh(); W = ev.matrix_world; b = len(verts)
+            verts += [W @ v.co for v in me.vertices]; polys += [tuple(b + i for i in p.vertices) for p in me.polygons]
+            ev.to_mesh_clear()
+        return BVHTree.FromPolygons(verts, polys), verts
+    for ps in poses:
+        pose(ps); dg = bpy.context.evaluated_depsgraph_get(); row = {}
+        for mn in ('MaceR', 'MaceL'):
+            mb, mverts = bvh_of([bpy.data.objects[mn + '_Real']])
+            r = {}
+            for rn in regions:
+                if rn not in bpy.data.objects:
+                    continue
+                root = bpy.data.objects[rn]; objs = [o for o in [root] + list(root.children_recursive) if o.type == 'MESH']
+                ab, _ = bvh_of(objs)
+                ov = len(mb.overlap(ab)); dmin = min(ab.find_nearest(v)[3] for v in mverts[::3])
+                r[rn] = (ov, round(dmin, 3))
+            bb, _ = bvh_of([bpy.data.objects['TankBody']])
+            r['BODY'] = (len(mb.overlap(bb)), round(min(bb.find_nearest(v)[3] for v in mverts[::3]), 3))
+            row[mn] = r
+        res[ps] = row
+    pose('rest')
+    return res
+
+
+
+# ---------------------------------------------------------------- REV B recipe (reproducible, one call)
+def flip_inverted():
+    """pieces whose faces ALL point toward their limb axis are inside-out (Forearm shell/stripes in this set)"""
+    import bmesh
+    pose('rest'); flipped = []
+    for name, root in region_objs().items():
+        o, a = region_axis(name); a = a.normalized()
+        for m in [x for x in root.children_recursive if x.type == 'MESH']:
+            bm = bmesh.new(); bm.from_mesh(m.data); W = m.matrix_world; N3 = W.to_3x3(); out = inn = 0
+            for f in bm.faces:
+                c = W @ f.calc_center_median(); t = (c - o).dot(a); rv = c - (o + a * t)
+                if rv.length < 1e-4:
+                    continue
+                d = (N3 @ f.normal).normalized().dot(rv.normalized()); out += d > 0.2; inn += d < -0.2
+            if inn >= 0.9 * len(bm.faces) and out == 0:
+                bmesh.ops.reverse_faces(bm, faces=bm.faces[:]); bm.to_mesh(m.data); m.data.update(); flipped.append(m.name)
+            bm.free()
+    return flipped
+
+
+def split_shoulders():
+    rig = bpy.data.objects['R15Rig']; pose('rest'); out = {}
+    for side in ('L', 'R'):
+        sh = bpy.data.objects[f'Shoulder_{side}']; name = f'ShoulderCap_{side}'
+        cap = bpy.data.objects.get(name) or bpy.data.objects.new(name, None)
+        if cap.name not in bpy.context.scene.collection.objects:
+            bpy.context.scene.collection.objects.link(cap)
+        cap['armor_candidate'] = True
+        cap.parent = rig; cap.parent_type = 'BONE'; cap.parent_bone = 'UpperTorso'
+        bpy.context.view_layer.update(); cap.matrix_world = sh.matrix_world.copy()
+        for ch in list(sh.children):
+            if ch.name.startswith(('Shoulder_dome', 'Shoulder_trim')):
+                W = ch.matrix_world.copy(); ch.parent = cap; bpy.context.view_layer.update(); ch.matrix_world = W
+        out[side] = dict(cap=[c.name for c in cap.children], sleeve=[c.name for c in sh.children])
+    return out
+
+
+def recipe_revB(mace_z=None):
+    """from the snug fit (tank_armor_fit.blend): fix inside-out pieces, conform at rest, conform the joint pieces in
+    the poses that bend them, split the shoulders, mount the real maces"""
+    global REACH
+    log = {'flipped': flip_inverted()}
+    REACH = 0.6
+    log['rest'] = {k: v['max_push'] for k, v in conform().items()}
+    log['crouch'] = {k: v['max_push'] for k, v in conform(['Knee_L', 'Knee_R', 'Thigh_L', 'Thigh_R', 'Boot_L', 'Boot_R'], in_pose='crouch').items()}
+    log['stride'] = {k: v['max_push'] for k, v in conform(['Knee_L', 'Knee_R', 'Thigh_L', 'Thigh_R', 'Boot_L', 'Boot_R', 'Back', 'Chest'], in_pose='stride').items()}
+    log['split'] = split_shoulders()
+    build_maces(z_override=mace_z or {'MaceR': 1.6, 'MaceL': 1.85})
+    return log

@@ -83,3 +83,115 @@ Each region stays a separate object group: interchangeable, never joined to the 
 4. **Game use.** The pieces would ship as separate accessories, one per region, each welded to its bone.
    - Shoulder pads need the parenting decision in the shoulder note above.
    - Counts: about 11,900 tris for the full set on top of the 11,423-tri body.
+
+---
+
+# REV B (Orel 17.11 20:53): overlay over the ORIGINAL body, refined so the baked armour does not show
+
+The body is unchanged. Only the set's pieces were re-fitted, on a copy (`tank_armor_fit_revB.blend`, local). Reproducible with `fit_armor.py`: load the snug fit, then `recipe_revB()`.
+
+## What changed
+
+1. **Inside-out pieces fixed.** In this set, `Forearm_shell`, `Forearm_stripe` and `Forearm_stripe_glow` (L/R) had every face pointing inward. Other pieces have mixed normals. The three.js viewer hides this (double-sided materials); Roblox MeshParts are single-sided, so they would render inside out. These 6 meshes were flipped on the copy.
+2. **Conform outward instead of inflating.**
+   - Uniform girth growth (the `refine()` try) hit a 2.6x cap and still poked.
+   - `conform()` moves only the parts of a piece that the body would poke through. For each vertex, it casts a ray from the region's limb axis through the vertex, considering only the region's own limb and its neighbours (`NEAR_BONES`).
+   - If the body's outer surface lies beyond the vertex, the vertex moves out to that surface + `GAP` 0.04.
+   - Pushes reach at most `REACH` 0.6, and each push is shared over a `SPREAD` of 0.32 so shells, plates and trims move together.
+   - The knees, thighs and boots are also conformed in the crouch and stride poses. The back and chest are also conformed in the stride.
+3. **Two-part shoulder.**
+   - The `ShoulderCap_L/R` group (`Shoulder_dome`, `Shoulder_trim`, `Shoulder_trim_glow`) is mounted on **UpperTorso**.
+   - The sleeve (`Shoulder_lame_1/2`) stays on the **UpperArm**.
+4. **Real Storm Maces** replace the proxies.
+   - Geometry: the part list of `src/server/Services/StormMacesBuilder.luau`, at Scale 0.8.
+   - Mount: `ModelSwapConfig.WeaponAttach.Tank`.
+   - The untrusted installer in `art-inbox/stormmaces` was not read or run.
+
+## Visible poke-through
+
+**Metric:** orthographic rays in 4 views (front, back, left, right) per pose.
+- For each pixel, the first armour hit gives the region.
+- It counts only if it lies on the camera-facing half of that region's limb, so the outer surface is what the viewer sees.
+- It is a poke when that region's OWN limb (`NEAR_BONES`) is hit first. Another limb passing in front is normal occlusion, not a poke.
+
+| Region | Rest before | Rest after | Worst pose before | Worst pose after |
+|---|---|---|---|---|
+| Back | 8.2% | 1.9% | 16.2% | 6.6% |
+| Boot_L | 40.1% | 5.2% | 40.0% | 5.8% |
+| Boot_R | 58.4% | 5.5% | 61.5% | 13.5% |
+| Chest | 6.8% | 1.0% | 11.1% | 4.9% |
+| Forearm_L / R | 18.5% | 0.0% | 20.9% | 0.1% |
+| Hip_L / R | 4.2% | 0.0% | 6.0% / 2.5% | 0.0% |
+| Knee_L / R | 45.6% | 0.0% | 53.8% / 51.7% | 3.0% / 2.6% |
+| Shin_L / R | 20.1% | 0.1% | 19.8% | 0.7% / 1.2% |
+| Shoulder (sleeve) L / R | 14.4% / 21.3% | 0.5% / 0.8% | 22.2% / 14.8% | 0.2% / 1.2% |
+| ShoulderCap L / R | (part of Shoulder) | 1.0% / 1.4% | - | 24.4% / 22.5% (arms up 120°) |
+| Thigh_L / R | 20.9% | 0.9% / 1.4% | 16.8% / 16.6% | 1.4% / 2.1% |
+
+- "Before" is the snug fit (`renders/`). "After" is `renders_revB/`. The worst pose is the maximum over arms-up 120°, stride and crouch.
+- **Boots:** the remaining ~5% at rest is a thin line at the boot collar and sole. The stride's 13% on the right boot is the flexed foot.
+- **Shoulder cap against the arm raise:** right cap 1.4% at 45°, 2% at 60°, 9% at 90°, 23% at 120°. The left cap reaches 9-10% from 45°.
+
+## Shoulder: the trade-off
+
+- **Two-part (cap on UpperTorso):** the shoulder top stays covered in every pose, but from about 60-90° of arm raise the arm passes through the cap.
+- **One-piece (pad on UpperArm):** no clipping, but the pad lifts off and shows the baked pauldron.
+- **Recommended in game:** the two-part pad, with the cap's CFrame driven at runtime halfway between UpperTorso and UpperArm (a lerp each frame, in code: BOB). It isn't possible with rigid bone mounts alone.
+- **Also cluttered:** in the stride and crouch, the thin trim hoops on the cap and sleeve read as loose rings. They're a candidate to drop or merge in the next pass.
+
+## Back maces (real geometry)
+
+| Mount (UpperTorso Offset Z) | Overlap with armour and body |
+|---|---|
+| Current: MaceR 0.9, MaceL 1.3 | MaceR overlaps the Back, Chest, right shoulder cap and sleeve, and the BODY; MaceL overlaps the left cap and sleeve |
+| Body only, no armour, needed | about 1.45 for both |
+| With this set, needed | **MaceR Z 1.65, MaceL Z 1.90** |
+
+- With this set, no overlap in any of the 4 poses: the closest gap is 0.04 for MaceR and 0.29 for MaceL. MaceL is kept 0.25 behind MaceR so the crossed hafts don't touch.
+- **Caveat:** the in-game mount is relative to the hidden R15 avatar's UpperTorso part. Here it is taken at the midpoint of our UpperTorso bone. Even the bare body needs about 1.45, which suggests the in-game torso reference sits further back than assumed, or that today's maces already clip the tank's back hump. BOB/QUINN should confirm the bare-body gap in Studio. The armour adds about +0.15-0.20 to whatever the bare body needs.
+
+## REUSABLE SPEC: a set that drops in without refitting the body
+
+### Naming
+- Objects: `Set_<SetName>_<Region>[_<L|R>]`, for example `Set_Storm_Knee_L`. L/R are the wearer's own sides.
+- Sub-meshes: `Set_<SetName>_<Region>_<part>[_<L|R>]`.
+- Regions: `Chest` (incl. belt), `Back`, `Hip`, `Thigh`, `Knee`, `Shin`, `Boot`, `ShoulderCap`, `Shoulder` (sleeve), `Forearm`. Optional extras: `Helmet` (Head), `Tabard` (LowerTorso).
+
+### Region → bone (rigid mount, one per region)
+
+| Region | Bone |
+|---|---|
+| Chest, Back, ShoulderCap | UpperTorso |
+| Hip, Tabard | LowerTorso |
+| Thigh | Left/RightUpperLeg |
+| Knee, Shin | Left/RightLowerLeg |
+| Boot | Left/RightFoot |
+| Shoulder (sleeve) | Left/RightUpperArm |
+| Forearm | Left/RightLowerArm |
+
+### Frame and units, as delivered
+- Y up, front -Z, wearer's left = -X (the Roblox/FBX frame; see BODY_STUDY.md).
+- Real stud scale, OR a declared neck-to-hip span so a single set scale can be computed.
+- Each region's pivot at its joint: Chest/Back at the waist, Thigh at the hip, Knee/Shin at the knee, Boot at the ankle, ShoulderCap/Shoulder at the shoulder, Forearm at the elbow.
+
+### Geometry rules
+- Every piece is a separate object, never joined to the body.
+- Normals point OUTWARD and faces are closed or single-sided-safe. Roblox renders one side; the inside-out pieces in this set show why this matters.
+- No piece spans a joint. Knee pads and boot collars overlap the next segment instead.
+- Shoulders always come in two parts: the cap and the sleeve.
+
+### Fit procedure (the same for every set)
+1. Scale the set once, S = (body neck-to-hip) / (set neck-to-hip).
+2. Map each region by its own frame onto its bone.
+3. Snug girth to the body's median radius (80th percentile for regions over baked plates).
+4. `conform()` at rest, then in the poses that bend that joint (crouch for knees, thighs and boots; stride for thighs, knees, boots, back and chest).
+5. Check `poke_rays()`. Target: <= 2% at rest, <= 5% in poses, excluding the shoulder cap at more than 60° of arm raise.
+6. Check the back carry with the real weapon geometry and the WeaponAttach offsets. Report any offset change; never move the body.
+
+### Budget
+This set is about 11,900 tris. Future sets should aim for <= 8k, on top of the 11,423-tri body.
+
+### Body-specific data (tank)
+- Height 5.75, hips at 0, feet at -2.76.
+- Measured radii per bone are in `body_radius()`.
+- A different body (another class) only needs its own `NEAR_BONES` check and the same recipe.
