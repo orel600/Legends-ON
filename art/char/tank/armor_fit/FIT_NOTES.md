@@ -399,3 +399,56 @@ The mounts were not changed. The collision is with the right shoulder cap/sleeve
 - **The trade-off Orel chose:** the knee cop at 1.35x reads as a large rounded ring ("tyre") around the knee.
 - **Thighs:** they read wider.
 - **Crouch:** the cap trims still frame the head, as they do in the original design's crouch.
+
+---
+
+# REV D2 (Orel's picks on REV D full, 17.11.2026)
+
+Work file: `tank_armor_fit_revD2.blend` (local). REV D stays in `tank_armor_fit_revD.blend`. Sheets: `renders_revD2/`. The body is untouched.
+
+## Thigh: meets ≤ 2% at rest
+- A symmetric 40-50% wrap did NOT help: rest stayed 5.3%. The residual was at the plates' INNER edges, where the baked tabard hangs in front of them between the legs.
+- What works is an asymmetric angular wrap: the outer side 1.4x (about 40% further round, as Orel picked), and the inner edge pulled in 0.85x so it stays clear of the tabard.
+- Result: Thigh L/R 1.45 / 1.31% at rest, ≤ 2.0% in the stride and crouch. Spec met.
+
+## Shoulder caps vs MaceR
+- Correction to the REV D report: MaceR touches the wearer's LEFT cap, not the right. Its grip end sits on the left side (Roblox offset X -0.63) and its head crosses to the right.
+- A 5% smaller cap clears it in every pose (gap ≥ 0.05). Both caps are now at 0.95x so they stay symmetric.
+- Cap show-through ≤ 1.9% (L) / 3.0% (R) in the poses.
+- Real maces at the rigged mounts: 0 overlaps in rest, stride, crouch, up90 and up120. No mount change needed.
+
+## Cap mount for BOB (runtime)
+The cap is mounted on a pivot at the shoulder joint (the UpperArm bone head):
+- it follows **UpperTorso fully**;
+- plus the arm's rotation RELATIVE to UpperTorso, scaled per torso-frame axis:
+  - **sideways raise (about the front axis): 0.85**
+  - **forward/back swing (about the lateral axis): 0.30**
+  - **twist (about the vertical axis): 0.40**
+- Implementation: take `rel = UpperTorso⁻¹ · UpperArm` and convert it to axis-angle (axis × angle). Scale the components by (0.30 lateral, 0.85 front, 0.40 vertical) and convert back to a rotation. Then `cap = UpperTorso · rotation about the joint`, every frame.
+- A single follow factor fails: 0.5 clips at 120°, and 0.8 swings the dome over the face in a crouch.
+
+## Knee: NOT changed. Clarification needed first
+- `renders_revD2/KNEE-WHICH-DESIGN.png` shows what each "knee" is:
+  - The **spiked cop with the Y strap is the TANK BODY's own baked armour**. It is what showed through in the "before" sheet.
+  - **NOVA's set knee piece is itself a rounded ring-shaped cop with a band.** The "tyre" is NOVA's design, and 1.35x made it read bigger.
+- Options, for Orel:
+  - (A) No set knee cop: the body's own spiked knee + Y strap stays visible. Legs = Thigh + Shin + Boot over the body's knee.
+  - (B) A NEW set knee piece that copies the spiked-cop + Y-strap form, in the set's materials (violet/black with cyan glow), placed over the baked spike. This is modelled here; no generation.
+  - (C) NOVA's knee cop at its original size, the smaller ring. The spike shows around it (about 46% at rest).
+
+## Full-set numbers (rest / worst pose)
+
+| Region | Rest | Worst pose | Spec |
+|---|---|---|---|
+| Thigh | 1.3-1.5% | 2.0% | met |
+| Shin | 1.1-1.5% | 1.9% | met |
+| Forearm | 0.2% | 1.0% | met |
+| Sleeve | 0% | 0.5% | met |
+| Caps | 0% | 1.9 / 3.0% | met |
+| Knee (REV D 1.35x, pending the choice above) | 1.5% | 19% (deep crouch) | |
+| Hip | 2.1% | 4.5% | |
+| Back | 2.1% | 9.9% (arms up) | |
+| Chest | 3.0% | 4.6% | |
+| Boot | 3.2-3.3% | 5.5% / 17.8% (right foot flexed in the stride) | |
+
+Game tris: **13,270** (≤ 13.5k).
