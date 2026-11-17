@@ -24,14 +24,17 @@ JOINTS = {
                     ankle_z=0.06, ankle_x=0.16, toe_y=-0.17, sh_x=0.20, sh_z=0.80, el_x=0.33, el_z=0.64,
                     wr_x=0.39, wr_z=0.50, hand_x=0.42, hand_z=0.43),
     # measured in art/char/rig_joint_notes.md; optional per-role keys: pad_min / collar (shoulder-pad zone, |x| m),
-    # torso_r (armpit split), body_d (front/back attachment depth), skirt_x (|x| of the skirt zone)
+    # torso_r (armpit split), body_d (front/back attachment depth), skirt_x (|x| of the skirt zone),
+    # pad_z (fraction of H: armour-coloured, i.e. non-skin, verts above it also count as shoulder pad),
+    # pad_w / pad_ramp (uniform UpperArm share across the whole pad = rigid plate; ramp width at the collar, m)
     'assassin': dict(hip_z=0.52, hip_x=0.09, chest_z=0.64, neck_z=0.85, head_top=1.0, knee_z=0.28, knee_x=0.136,
                      ankle_z=0.06, ankle_x=0.18, toe_y=-0.125, sh_x=0.18, sh_z=0.80, el_x=0.27, el_z=0.63,
                      wr_x=0.39, wr_z=0.50, hand_x=0.415, hand_z=0.44, pad_min=0.10, collar=0.12, torso_r=0.13),
     'tank': dict(hip_z=0.48, hip_x=0.17, chest_z=0.64, neck_z=0.85, head_top=1.0, knee_z=0.28, knee_x=0.24,
                  ankle_z=0.075, ankle_x=0.26, toe_y=-0.17, sh_x=0.29, sh_z=0.80, el_x=0.45, el_z=0.61,
                  wr_x=0.49, wr_z=0.46, hand_x=0.50, hand_z=0.36, pad_min=0.16, collar=0.19, torso_r=0.24, body_d=0.17,
-                 skirt_x=0.22)   # no wide skirt: only the narrow front belt flap,
+                 skirt_x=0.22,   # no wide skirt: only the narrow front belt flap
+                 pad_z=0.715, pad_w=0.8, pad_ramp=0.04),    # big pauldrons hang to 0.72 H: armour-coloured verts down to here are pad
 }
 POLE = {}
 TORSO_R = 0.15        # torso half-width (m) at the chest, for the armpit split
@@ -140,6 +143,25 @@ def build(role, root):
                        'bones': [b.name for b in arm.bones]}
 
 
+def armour_verts(body):
+    """vertex indices whose texture colour is NOT skin (warm, light), sampled at each corner's UV and averaged"""
+    import numpy as np
+    me = body.data
+    img = [n.image for m in me.materials for n in m.node_tree.nodes if n.type == 'TEX_IMAGE' and n.image][0]
+    w, h = img.size; px = np.empty(w * h * 4, dtype=np.float32); img.pixels.foreach_get(px); px = px.reshape(h, w, 4)
+    uv = me.uv_layers.active.data; acc = {}
+    for p in me.polygons:
+        for li, vi in zip(p.loop_indices, p.vertices):
+            u, v = uv[li].uv
+            acc.setdefault(vi, []).append(px[int(v * h) % h, int(u * w) % w, :3])
+    out = set()
+    for vi, cs in acc.items():
+        c = np.mean(cs, axis=0)
+        if not (c[0] > 0.45 and c[0] > c[2] * 1.4 and c[1] > 0.25):
+            out.add(vi)
+    return out
+
+
 def shoulder_cleanup(body, J, H, z):
     """Manual weight fixes, done procedurally so they repeat exactly:
     - shoulder pads: verts above the shoulder joint and outside the neck become RIGID: 100% UpperArm (outer part)
@@ -147,6 +169,7 @@ def shoulder_cleanup(body, J, H, z):
     - armpit sliver: side-torso verts below the shoulder and inside the arm's root lose their arm weight to UpperTorso
     """
     vg = body.vertex_groups; ut = vg['UpperTorso']; padded = pit = 0; band = []
+    armour = armour_verts(body) if 'pad_z' in J else set()
     arm = [o for o in bpy.data.objects if o.type == 'ARMATURE'][0].data
     rig_bones = {b.name: (b.head_local, b.tail_local) for b in arm.bones}
     for v in body.data.vertices:
@@ -155,8 +178,12 @@ def shoulder_cleanup(body, J, H, z):
         ua = vg[side + 'UpperArm']
         ax = abs(x)
         col = J.get('collar', 0.13)
-        if zz > z(J['sh_z']) - 0.03 and ax > J.get('pad_min', 0.11):           # shoulder pad region
-            t = max(0.0, min(1.0, (ax - col) / (J['sh_x'] + 0.04 - col)))      # 0 at the collar .. 1 at the outer pad
+        low_pad = 'pad_z' in J and zz > z(J['pad_z']) and v.index in armour
+        if (zz > z(J['sh_z']) - 0.03 or low_pad) and ax > J.get('pad_min', 0.11):   # shoulder pad region
+            if 'pad_w' in J:   # one plate: the same arm/torso mix everywhere, short ramp only at the collar seam
+                t = J['pad_w'] * max(0.0, min(1.0, (ax - col) / J.get('pad_ramp', 0.04)))
+            else:              # 0 at the collar .. 1 at the outer pad
+                t = max(0.0, min(1.0, (ax - col) / (J['sh_x'] + 0.04 - col)))
             for e in list(v.groups):
                 vg[e.group].remove([v.index])
             if t > 0:
@@ -213,52 +240,6 @@ ATTACH = {  # name: (bone, offset from the bone head in metres, Blender axes, bu
     'LeftGrip_Att': ('LeftHand', 'mid'), 'RightGrip_Att': ('RightHand', 'mid'),
     'LeftFoot_Att': ('LeftFoot', (0, 0, -0.03)), 'RightFoot_Att': ('RightFoot', (0, 0, -0.03)),
 }
-
-
-def cut_fused_faces(body, rig, test_poses=('arms_up', 'windup'), ratio=3.0, max_rest_len=0.06, zone=None):
-    """Tripo fused some faces between the A-pose wrists/bracers and the hip tabard. They are short at rest but
-    stretch into long panels when the arms move. Find faces whose edges stretch > `ratio` in any test pose (and were
-    short at rest), and delete them. The rest-pose look is unchanged (they were tiny bridging faces)."""
-    me = body.data
-    rest = [v.co.copy() for v in me.vertices]
-    bad = set()
-    for p in test_poses:
-        pose(rig, p)
-        dg = bpy.context.evaluated_depsgraph_get(); ev = body.evaluated_get(dg); em = ev.to_mesh()
-        posed = [v.co.copy() for v in em.vertices]; ev.to_mesh_clear()
-        for f in me.polygons:
-            if zone and not zone(f.center):          # only the wrist/tabard contact area, never the armpit
-                continue
-            vs = list(f.vertices)
-            for i in range(len(vs)):
-                a, b = vs[i], vs[(i + 1) % len(vs)]
-                l0 = (rest[a] - rest[b]).length
-                if l0 < max_rest_len and (posed[a] - posed[b]).length > ratio * max(l0, 0.004):
-                    bad.add(f.index); break
-    pose(rig, 'rest')
-    bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table()
-    bmesh.ops.delete(bm, geom=[bm.faces[i] for i in sorted(bad)], context='FACES_ONLY')
-    loose = [v for v in bm.verts if not v.link_faces]
-    bmesh.ops.delete(bm, geom=loose, context='VERTS')
-    # tiny islands left floating by the cut (a few stray triangles) go too
-    seen = set(); tiny = []
-    for f in bm.faces:
-        if f in seen:
-            continue
-        isl = [f]; seen.add(f); i = 0
-        while i < len(isl):
-            for e in isl[i].edges:
-                for g in e.link_faces:
-                    if g not in seen:
-                        seen.add(g); isl.append(g)
-            i += 1
-        if len(isl) <= 6:
-            tiny += isl
-    if tiny:
-        bmesh.ops.delete(bm, geom=tiny, context='FACES_ONLY')
-        bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
-    bm.to_mesh(me); bm.free(); me.update()
-    return len(bad)
 
 
 def rebind_stretched(body, rig, test_poses=('arms_up',), ratio=2.5, max_rest_len=0.08, zone=None, target=None):
