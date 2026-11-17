@@ -425,7 +425,13 @@ local function placement(entry: ModelSwapConfig.WeaponEntry, character: Model, v
 	if not holder or not holder:IsA("BasePart") then
 		return nil, nil
 	end
-	local cframe = holder.CFrame * CFrame.new(entry.Offset or Vector3.zero) * degrees(entry.RotationDegrees)
+	-- A rigged visual's body differs from the hidden R15 the Offset was tuned on: its own numbers.
+	local rigged = visual ~= nil and visual:GetAttribute(ModelSwapConfig.RiggedAttribute) == true
+	local offset = if rigged and entry.RiggedOffset then entry.RiggedOffset else entry.Offset
+	local rotation = if rigged and entry.RiggedRotationDegrees
+		then entry.RiggedRotationDegrees
+		else entry.RotationDegrees
+	local cframe = holder.CFrame * CFrame.new(offset or Vector3.zero) * degrees(rotation)
 	local bone = rigBone(visual, attachName)
 	if bone then
 		local proxy = boneMount(character, bone, cframe, `MountProxy_{attachName}_{entry.Weapon}`)
