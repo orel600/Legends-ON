@@ -252,8 +252,20 @@ function ModelSwap.applyCharacter(character: Model, kitName: string): Model?
 	local source = if modelName then template(ModelSwapConfig.CharactersFolder, modelName) else nil
 	-- Rig template (flag on): its own name; missing = the static template above.
 	local rigName = ModelSwapConfig.RiggedModelNames[kitName]
+	local warnRig = ModelSwapConfig.RiggedVisuals[kitName] == true
+		and CombatConfig.Debug.Enabled
+		and RunService:IsStudio()
+	local rigMissing = false
 	if ModelSwapConfig.RiggedVisuals[kitName] == true and rigName then
-		source = template(ModelSwapConfig.CharactersFolder, rigName) or source
+		local rig = template(ModelSwapConfig.CharactersFolder, rigName)
+		if rig then
+			source = rig
+		else
+			rigMissing = true
+			if warnRig then
+				warn(`[ModelSwap] {kitName}: rig template {rigName} not found; using the static path`)
+			end
+		end
 	end
 	local root = character:FindFirstChild("HumanoidRootPart")
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
@@ -263,12 +275,7 @@ function ModelSwap.applyCharacter(character: Model, kitName: string): Model?
 	local clone = source:Clone()
 	clone.Name = ModelSwapConfig.VisualName
 	local rigged = ModelSwapConfig.RiggedVisuals[kitName] == true and isRigged(clone)
-	if
-		ModelSwapConfig.RiggedVisuals[kitName] == true
-		and not rigged
-		and CombatConfig.Debug.Enabled
-		and RunService:IsStudio()
-	then
+	if warnRig and not rigged and not rigMissing then
 		-- Never silently: the flag is on but this template has no Bones + MeshPart (static path used).
 		warn(
 			`[ModelSwap] {kitName}: RiggedVisuals is ON but "{source.Name}" is not detected as rigged (no Bone + MeshPart); using the static path`
