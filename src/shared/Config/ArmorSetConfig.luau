@@ -138,9 +138,9 @@ local ArmorSetConfig = {
 						Model = "Knee_R",
 						Bone = "RightLowerLeg",
 						Offset = CFrame.new(
-							-0.1385,
+							0.1609,
 							-0.1167,
-							0.1614,
+							0.1432,
 							0.9966,
 							0.0567,
 							-0.0604,
