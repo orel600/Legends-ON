@@ -1,6 +1,6 @@
 {
  "set": "Claude",
- "version": "REV D4 (17.11.2026): single-sided winding fixed, sleeve extended (lames 3-4); ShoulderCap unchanged from D3",
+ "version": "REV D5 (17.11.2026): sleeve = lames 1-4 + an upper-arm tube (2 overlapping plates + violet band) wrapping the whole biceps; only Set_Claude_Shoulder.fbx changed (D4 kept as Set_Claude_Shoulder_v2.fbx). D4: single-sided winding fixed; ShoulderCap unchanged from D3",
  "frame": "Roblox/FBX: Y up, front -Z, wearer-left -X, studs; rig space = tank rig at rest, hips at 0,0,0",
  "texture": "Set_Claude_palette.png (one shared palette; every piece has ONE material). Cyan cells = glow trims: real glow needs Neon/VFX at runtime.",
  "mount_rule": "Each MeshPart is rigid. At spawn (rig at rest), offset = boneRestWorldCFrame:Inverse() * partRestCFrame, where partRestCFrame is the part's CFrame in the imported model placed at the rig's rest frame (rig space). Each frame: part.CFrame = bone.TransformedWorldCFrame * offset.",
@@ -17,7 +17,7 @@
    "Boot_R"
   ]
  },
- "tris_total": 12742,
+ "tris_total": 13894,
  "pieces": {
   "Back": {
    "object": "Set_Claude_Back",
@@ -172,7 +172,7 @@
     1.84,
     -0.0
    ],
-   "tris": 512,
+   "tris": 1088,
    "file": "Set_Claude_Shoulder.fbx"
   },
   "Shoulder_R": {
@@ -184,7 +184,7 @@
     1.84,
     -0.0
    ],
-   "tris": 512,
+   "tris": 1088,
    "file": "Set_Claude_Shoulder.fbx"
   },
   "Thigh_L": {

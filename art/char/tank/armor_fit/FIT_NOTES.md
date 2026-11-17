@@ -486,3 +486,39 @@ The body's own spiked knee guard shows around it, as Orel accepted. Everything e
 **Game tris:** 13,270, via weighted normals + smooth shading + a 1-segment bevel on shell creases over 70° only.
 
 **Grouping:** the item "Legs" = Thigh + Knee + Shin + Boot, L and R together.
+
+---
+
+# REV D5 (17.11.2026): biceps covered
+
+QUINN's in-game D4 check: the speckle is fixed, but the bare upper arm shows from the side and the inner front, between the stacked lames and the forearm guard. The lames are tilted hoops that sit near the shoulder.
+
+**Fix** (`sleeve_d5.py`, work file `tank_armor_fit_revD5.blend`):
+- Under the lames, a real upper-arm tube: two overlapping plates, with the upper one flaring over the lower, plus one proud violet band.
+- It wraps the whole upper arm, from under lame 4 (t 0.22) down to the elbow (t 0.99).
+- **Fitted to the arm's real cross-section.** In this mesh the bone line runs about 0.23 off the arm centre. Each ring and angle gets the outermost arm surface + 0.06, with a 0.40 floor.
+- The armpit faces are skinned to UpperTorso, so they count as arm within 0.72 of the arm centre. Try 1 ignored them and skin showed from the back.
+- **Torso clamp:** where the torso is close, only the plate's extra and flare are trimmed, never below the arm surface.
+- **Single-sided safe:** closed thick shells (outer and inner wall + rims, winding recalculated).
+- The tubes are built for the left arm and mirrored to the right.
+- 12 sides with sharp-marked rims, no bevel. The 16-side bevelled try cost 1.1k tris per arm.
+
+**Result:**
+- Side, front and inner front are fully plated at rest and in the stride.
+- Remaining:
+  - The point of the elbow from straight behind, between the tube and the open back of the forearm guard. An elbow cop would cover it if wanted.
+  - With the arms raised, the armpit/torso side under the caps, which is the caps' known runtime-pivot zone.
+- Poke-through for the sleeve, L / R:
+
+| Pose | L | R |
+|---|---|---|
+| Rest | 0.7% | 0.9% |
+| Up 90 | 2.6% | 2.8% |
+| Up 120 | 1.2% | 1.6% |
+| Stride | 0.1% | 0.8% |
+
+All within spec (≤ 2% rest, ≤ 5% poses).
+
+- **MaceR against the left sleeve in the crouch:** 22 triangle overlaps. D4's lames alone gave 136 in the same test. This is the known mace / left-shoulder crouch issue, not new.
+- **Export:** only `Set_Claude_Shoulder.fbx` changed (1,088 tris per side, up from 512; pivots unchanged). D4 is kept as `Set_Claude_Shoulder_v2.fbx`. The set total is **13,894 tris**.
+- **Renders:** `renders_revD5/` (local). `sheet_D4_top_D5_bottom.png` shows side / front / inner front / back; `poses_D5.png` shows rest / up 90 / stride.
