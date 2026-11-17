@@ -108,7 +108,9 @@ local RoomLookConfig = {
 			Floor = { Color = Color3.fromRGB(44, 38, 36), Material = Enum.Material.Cobblestone },
 			Block = { Color = Color3.fromRGB(96, 84, 78), Material = Enum.Material.Slate },
 			Wall = Color3.fromRGB(40, 34, 32),
-			EdgeGlow = Color3.fromRGB(210, 160, 120),
+			-- cold family (DANA: warm = braziers / entries, cold = height / edges); a pale steel-cyan
+			-- reads against the rust and stays apart from the brazier pools (was warm 210,160,120)
+			EdgeGlow = Color3.fromRGB(150, 190, 205),
 			ExtraTrees = 4,
 		},
 		-- 4 (wave 10, the finale): deep violet, the densest mist; still FogEnd >= 120.
