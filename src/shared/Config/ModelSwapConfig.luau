@@ -52,7 +52,7 @@ local ModelSwapConfig = {
 		Warrior = false,
 		Tank = false,
 		Archer = false,
-		Mage = false,
+		Mage = true, -- TEST ONLY (never merged): QUINN's Mage rig run
 		Assassin = false,
 	} :: { [string]: boolean },
 	-- With a kit's flag on, its rig template is looked up under this name (static one = the fallback);
