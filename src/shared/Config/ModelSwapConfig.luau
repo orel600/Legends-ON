@@ -17,6 +17,10 @@ export type WeaponEntry = {
 	Attach: string?,
 	Offset: Vector3?,
 	RotationDegrees: Vector3?,
+	-- on a RIGGED visual only (its body differs from the hidden R15 the Offset was tuned on): used
+	-- instead of Offset / RotationDegrees when set; the static path never reads them.
+	RiggedOffset: Vector3?,
+	RiggedRotationDegrees: Vector3?,
 	-- true: ONE Weld ("WeaponGrip") from the holder to the weapon's PrimaryPart (its parts must be
 	-- welded to it already), so the client can swing the whole weapon (Stormrend).
 	Swing: boolean?,
@@ -176,6 +180,12 @@ local ModelSwapConfig = {
 				Grip = "",
 				Offset = Vector3.new(-0.63, -0.6, 0.9),
 				RotationDegrees = Vector3.new(0, 0, -45), -- QUINN: was -35 (the X read as one blob)
+				-- Rigged tank (MAX 17.11; QUINN: sank 0.68 idle / 0.85 running into the broader rig body,
+				-- heads at shoulder-blade height, arms through them). Start: ARI's Blender Z 1.45 (bare
+				-- body), symmetric with MaceL, raised so the heads clear the shoulders. BOB PLACEHOLDER:
+				-- QUINN tunes (target >= +0.1 clearance idle AND running, no arm pass-through).
+				RiggedOffset = Vector3.new(-0.63, 0.0, 1.45),
+				RiggedRotationDegrees = Vector3.new(0, 0, -45),
 			},
 			{
 				Weapon = "MaceL",
@@ -183,6 +193,9 @@ local ModelSwapConfig = {
 				Grip = "",
 				Offset = Vector3.new(0.63, -0.6, 1.3), -- QUINN: Z was 1.05
 				RotationDegrees = Vector3.new(0, 0, 45), -- QUINN: was 35
+				-- Rigged: the mirror of MaceR, 0.1 further back only so the crossed hafts do not clip.
+				RiggedOffset = Vector3.new(0.63, 0.0, 1.55),
+				RiggedRotationDegrees = Vector3.new(0, 0, 45),
 			},
 		},
 	} :: { [string]: { WeaponEntry } },
