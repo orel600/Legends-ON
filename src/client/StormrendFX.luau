@@ -17,6 +17,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
+local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
 local StormrendConfig = require(ReplicatedStorage.Shared.Config.StormrendConfig)
 
@@ -41,6 +42,8 @@ type Sword = {
 	surgeUntil: number,
 	swing: Tween?,
 	swingToken: number,
+	charging: boolean,
+	stateConnection: RBXScriptConnection?,
 }
 
 local StormrendFX = {}
@@ -48,6 +51,7 @@ local StormrendFX = {}
 local rng = Random.new()
 local swords: { [Model]: Sword } = {} -- by sword model
 local byOwner: { [Model]: Sword } = {}
+local chargeStateChanged: (Sword) -> ()
 local fxFolder: Folder -- bursts (counted against MaxFxParts)
 local arcFolder: Folder -- the swords' pooled arc parts (not counted)
 
@@ -217,12 +221,22 @@ local function register(model: Model, owner: Model)
 		surgeUntil = 0,
 		swing = nil,
 		swingToken = 0,
+		charging = false,
+		stateConnection = nil,
 	}
 	swords[model] = sword
 	byOwner[owner] = sword
+	-- The charge hold reads the replicated ActionState (no new remotes).
+	sword.stateConnection = owner:GetAttributeChangedSignal(CombatConfig.ActionStateAttribute):Connect(function()
+		chargeStateChanged(sword)
+	end)
+	chargeStateChanged(sword)
 end
 
 local function unregister(sword: Sword)
+	if sword.stateConnection then
+		sword.stateConnection:Disconnect()
+	end
 	for _, arc in sword.arcs do
 		for _, p in arc.parts do
 			p:Destroy()
@@ -366,15 +380,16 @@ local function swing(sword: Sword, flavour: string, windup: number, strike: numb
 		sword.swing:Cancel()
 	end
 	task.spawn(function()
-		local function play(frames: { Frame }, total: number): boolean
+		local function play(frames: { Frame }, total: number, linear: boolean): boolean
 			local each = math.max(total / #frames, 1 / 60)
+			local style = if linear then Enum.EasingStyle.Linear else Enum.EasingStyle.Quad
 			for _, frame in frames do
 				if sword.swingToken ~= token or not weld.Parent then
 					return false
 				end
 				local tween = TweenService:Create(
 					weld,
-					TweenInfo.new(each, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+					TweenInfo.new(each, style, Enum.EasingDirection.Out),
 					{ C0 = sword.restC0 * frameCFrame(frame, mirror) }
 				)
 				sword.swing = tween
@@ -383,13 +398,13 @@ local function swing(sword: Sword, flavour: string, windup: number, strike: numb
 			end
 			return true
 		end
-		if not play(plan.Windup, math.max(windup, 0.06)) then
+		if not play(plan.Windup, math.max(windup, 0.06), false) then
 			return
 		end
 		if sword.trail then
 			sword.trail.Enabled = true
 		end
-		local struck = play(plan.Strike, math.max(strike, StormrendConfig.StrikeMinSeconds))
+		local struck = play(plan.Strike, math.max(strike, StormrendConfig.StrikeMinSeconds), true)
 		if sword.trail and sword.swingToken == token then
 			sword.trail.Enabled = false
 		end
@@ -403,6 +418,46 @@ local function swing(sword: Sword, flavour: string, windup: number, strike: numb
 			back:Play()
 		end
 	end)
+end
+
+-- Charging (held): wind the blade back and surge the arcs; released or cancelled: back to rest
+-- unless an attack swing took over (it cancels this by its own token).
+function chargeStateChanged(sword: Sword)
+	local weld = sword.weld
+	local charging = sword.owner:GetAttribute(CombatConfig.ActionStateAttribute) == "Charging"
+	if charging == sword.charging then
+		return
+	end
+	sword.charging = charging
+	if not weld then
+		return
+	end
+	local hold = StormrendConfig.ChargeHold
+	sword.swingToken += 1
+	if sword.swing then
+		sword.swing:Cancel()
+	end
+	if charging then
+		sword.surgeUntil = math.huge
+		local tween = TweenService:Create(
+			weld,
+			TweenInfo.new(hold.Seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+			{ C0 = sword.restC0 * frameCFrame({ Rotation = hold.Rotation, Offset = hold.Offset }, false) }
+		)
+		sword.swing = tween
+		tween:Play()
+	else
+		sword.surgeUntil = os.clock()
+		local token = sword.swingToken
+		task.delay(0.05, function() -- the release's own swing (AttackStarted) usually arrives first
+			if sword.swingToken == token and weld.Parent then
+				local back =
+					TweenService:Create(weld, TweenInfo.new(StormrendConfig.ReturnSeconds), { C0 = sword.restC0 })
+				sword.swing = back
+				back:Play()
+			end
+		end)
+	end
 end
 
 -- ── bursts per flavour ─────────────────────────────────────────────────

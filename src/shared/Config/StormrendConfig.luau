@@ -13,10 +13,10 @@ local StormrendConfig = {
 	Colors = {
 		Steel = Color3.fromRGB(107, 122, 146),
 		Hilt = Color3.fromRGB(43, 39, 54),
-		Leather = Color3.fromRGB(28, 22, 32),
+		Leather = Color3.fromRGB(29, 22, 31), -- GLB
 		Bolt = Color3.fromRGB(63, 196, 255),
-		Plasma = Color3.fromRGB(215, 246, 255),
-		Core = Color3.fromRGB(160, 64, 255),
+		Plasma = Color3.fromRGB(210, 246, 255), -- GLB
+		Core = Color3.fromRGB(154, 61, 255), -- GLB
 		White = Color3.fromRGB(225, 248, 255),
 	},
 
@@ -38,23 +38,28 @@ local StormrendConfig = {
 	SurgeLightMultiplier = 2.5, -- blade light during an attack
 
 	-- Swing of the SWORD itself (its grip weld), in the sword's frame (X right, Y up the blade, -Z
-	-- forward): Windup frames over the action's windup, Strike frames over its active time (at least
-	-- StrikeMinSeconds), then back to rest over ReturnSeconds. Rotation in degrees at the grip.
-	StrikeMinSeconds = 0.12,
+	-- forward). Rotation (degrees) is AROUND THE GRIP, which stays in the hand: Offsets stay tiny
+	-- (<= 0.1 stud) because the arm does not move (QUINN: bigger offsets pulled the sword off the hand).
+	-- Windup frames play over the action's windup, Strike frames over its active time (at least
+	-- StrikeMinSeconds, linear so the blade visibly passes through every frame), then back to rest.
+	StrikeMinSeconds = 0.16,
 	ReturnSeconds = 0.2,
 	Swings = {
-		StormSlash = {
-			Windup = { { Rotation = Vector3.new(40, 0, -35), Offset = Vector3.new(0, 0.2, 0) } },
-			Strike = { { Rotation = Vector3.new(-105, 0, 35), Offset = Vector3.new(0, 0, -0.4) } },
+		StormSlash = { -- QUINN: was ~56 deg; now ~145 deg across the front: up-right -> forward -> down-left
+			Windup = { { Rotation = Vector3.new(25, 0, -60), Offset = Vector3.new(0, 0.05, 0) } },
+			Strike = {
+				{ Rotation = Vector3.new(-55, 0, 0), Offset = Vector3.zero },
+				{ Rotation = Vector3.new(-75, 0, 60), Offset = Vector3.new(0, 0, -0.1) },
+			},
 			MirrorEveryOther = true, -- alternate combo steps swing the other way
 		},
 		ThunderLunge = {
-			Windup = { { Rotation = Vector3.new(-90, 0, 0), Offset = Vector3.new(0, 0, 0.4) } },
-			Strike = { { Rotation = Vector3.new(-90, 0, 0), Offset = Vector3.new(0, 0, -0.9) } },
+			Windup = { { Rotation = Vector3.new(-90, 0, 0), Offset = Vector3.new(0, 0, 0.1) } },
+			Strike = { { Rotation = Vector3.new(-95, 0, 0), Offset = Vector3.new(0, 0, -0.1) } },
 		},
 		ArcCyclone = {
 			Windup = { { Rotation = Vector3.new(-90, 0, 0), Offset = Vector3.zero } },
-			Strike = { -- a full turn of the blade, flat
+			Strike = { -- a full turn of the blade, flat, around the grip
 				{ Rotation = Vector3.new(-90, 90, 0), Offset = Vector3.zero },
 				{ Rotation = Vector3.new(-90, 180, 0), Offset = Vector3.zero },
 				{ Rotation = Vector3.new(-90, 270, 0), Offset = Vector3.zero },
@@ -62,10 +67,16 @@ local StormrendConfig = {
 			},
 		},
 		Skybreaker = {
-			Windup = { { Rotation = Vector3.new(25, 0, 0), Offset = Vector3.new(0, 0.9, 0.2) } },
-			Strike = { { Rotation = Vector3.new(-115, 0, 0), Offset = Vector3.new(0, -0.3, -0.5) } },
+			Windup = { { Rotation = Vector3.new(35, 0, 0), Offset = Vector3.new(0, 0.1, 0) } },
+			Strike = {
+				{ Rotation = Vector3.new(-40, 0, 0), Offset = Vector3.zero },
+				{ Rotation = Vector3.new(-115, 0, 0), Offset = Vector3.new(0, 0, -0.1) },
+			},
 		},
 	},
+	-- While a warrior HOLDS the charge (ActionState "Charging"): the blade wound back over the shoulder
+	-- and the arcs surge, so the charge reads; released, Arc Cyclone plays as usual.
+	ChargeHold = { Rotation = Vector3.new(45, 0, -30), Offset = Vector3.new(0, 0.05, 0.05), Seconds = 0.15 },
 
 	-- Bursts at the moment the hit lands (windup end). Sizes in studs, life in seconds.
 	Bursts = {
