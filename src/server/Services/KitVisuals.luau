@@ -4,6 +4,7 @@
 -- rod along its X axis, ball at +X); it is cloned for both rods instead of the placeholder parts.
 -- All parts are massless and never collide, touch or block hit queries.
 
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local TankKitConfig = require(ReplicatedStorage.Shared.Config.TankKitConfig)
@@ -290,11 +291,72 @@ local function bodyPart(visual: Model): BasePart?
 	return visual:FindFirstChildWhichIsA("BasePart", true)
 end
 
+-- A rigged visual's hand weapon on the hand BONE (ModelSwapConfig.RiggedGrip): an invisible grip
+-- proxy part at the bone's rest pose times the grip offset (the import's grip attachment, measured at
+-- rest; else just the grip correction). The weapon welds to the proxy. "Constraint": a RigidConstraint
+-- holds the proxy on the Bone. "Follow": a Weld from the character root, re-posed every frame by
+-- the client (RigGripFollow) to the Bone's animated pose. nil = no such bone (old path).
+local function boneGrip(
+	entry: ModelSwapConfig.WeaponEntry,
+	character: Model,
+	visual: Model,
+	correction: CFrame
+): (CFrame?, BasePart?)
+	local mode = ModelSwapConfig.RiggedGrip
+	local root = character:FindFirstChild("HumanoidRootPart")
+	local bone = visual:FindFirstChild(entry.Hand :: string, true)
+	if mode == "Off" or not bone or not bone:IsA("Bone") or not root or not root:IsA("BasePart") then
+		return nil, nil
+	end
+	local grip = findGrip(visual, entry.Grip)
+	local rest = bone.WorldCFrame -- the server never animates: this is the rest pose
+	local offset = if grip then rest:ToObjectSpace(grip.WorldCFrame * correction) else correction
+	local proxy = Instance.new("Part")
+	proxy.Name = `GripProxy_{entry.Hand}`
+	proxy.Size = Vector3.new(0.2, 0.2, 0.2)
+	proxy.Transparency = 1
+	proxy.CanCollide = false
+	proxy.CanTouch = false
+	proxy.CanQuery = false
+	proxy.Massless = true
+	proxy.CFrame = rest * offset
+	if mode == "Constraint" then
+		local attachment = Instance.new("Attachment")
+		attachment.Name = "BoneGrip"
+		attachment.CFrame = offset:Inverse() -- proxy * this = the bone
+		attachment.Parent = proxy
+		local constraint = Instance.new("RigidConstraint")
+		constraint.Name = "BoneGripConstraint"
+		constraint.Attachment0 = attachment
+		constraint.Attachment1 = bone
+		constraint.Parent = proxy
+	else
+		local weld = Instance.new("Weld")
+		weld.Name = "GripFollowWeld"
+		weld.Part0 = root
+		weld.Part1 = proxy
+		weld.C0 = root.CFrame:ToObjectSpace(proxy.CFrame)
+		weld:SetAttribute("BoneName", bone.Name)
+		weld:SetAttribute("BoneOffset", offset)
+		weld.Parent = proxy
+		CollectionService:AddTag(weld, ModelSwapConfig.RiggedGripFollowTag)
+	end
+	proxy.Parent = character
+	return proxy.CFrame, proxy
+end
+
 -- Where a weapon goes and what it welds to, or nil.
 local function placement(entry: ModelSwapConfig.WeaponEntry, character: Model, visual: Model?): (CFrame?, BasePart?)
 	local correction = degrees(ModelSwapConfig.GripCorrectionDegrees)
 	if entry.Hand then
 		if visual then
+			-- A RIGGED visual with RiggedGrip on: the hand Bone (via a grip proxy).
+			if visual:GetAttribute(ModelSwapConfig.RiggedAttribute) == true then
+				local cframe, proxy = boneGrip(entry, character, visual, correction)
+				if cframe and proxy then
+					return cframe, proxy
+				end
+			end
 			-- A rigged model: its own grip attachment, or its own hand part.
 			local grip = findGrip(visual, entry.Grip)
 			if grip then
