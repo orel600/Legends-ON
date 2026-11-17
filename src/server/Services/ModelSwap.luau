@@ -125,6 +125,61 @@ end
 -- Gives a player's character the kit's real model if one exists: the R15 body is hidden (it still
 -- animates and does physics underneath) and the static model is welded to HumanoidRootPart, feet on
 -- the ground. Returns the visual model (kit weapons attach to it) or nil.
+-- A rigged visual: a MeshPart with Bones (skinned) and an Animator somewhere in it.
+local function isRigged(model: Model): boolean
+	if not model:FindFirstChildWhichIsA("Animator", true) then
+		return false
+	end
+	for _, descendant in model:GetDescendants() do
+		if descendant:IsA("Bone") then
+			return true
+		end
+	end
+	return false
+end
+
+-- Visual-only rig: its own Humanoid would fight the real one (states, name / health display,
+-- HipHeight, death joints), so it becomes an AnimationController carrying the same Animator.
+local function toAnimationController(model: Model)
+	local humanoid = model:FindFirstChildWhichIsA("Humanoid", true)
+	local animator = model:FindFirstChildWhichIsA("Animator", true)
+	local controller = Instance.new("AnimationController")
+	controller.Name = "AnimationController"
+	if animator then
+		animator.Parent = controller
+	else
+		Instance.new("Animator").Parent = controller
+	end
+	controller.Parent = model
+	if humanoid then
+		humanoid:Destroy() -- the runtime clone's only (template untouched)
+	end
+end
+
+-- ONE Weld from the character's root to the visual's root (the rig's own internal joints stay, so
+-- its Bones deform freely); parts with no joint at all are held to the visual root.
+local function weldRigged(model: Model, anchor: BasePart): boolean
+	local visualRoot = model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart
+	if not visualRoot or not visualRoot:IsA("BasePart") then
+		return false
+	end
+	local weld = Instance.new("Weld")
+	weld.Name = "VisualRootWeld"
+	weld.Part0 = anchor
+	weld.Part1 = visualRoot
+	weld.C0 = anchor.CFrame:ToObjectSpace(visualRoot.CFrame)
+	weld.Parent = visualRoot
+	for _, descendant in model:GetDescendants() do
+		if descendant:IsA("BasePart") and descendant ~= visualRoot and #descendant:GetJoints() == 0 then
+			local hold = Instance.new("WeldConstraint")
+			hold.Part0 = visualRoot
+			hold.Part1 = descendant
+			hold.Parent = descendant
+		end
+	end
+	return true
+end
+
 function ModelSwap.applyCharacter(character: Model, kitName: string): Model?
 	if not enabled() then
 		return nil
@@ -142,12 +197,20 @@ function ModelSwap.applyCharacter(character: Model, kitName: string): Model?
 	end
 	local clone = source:Clone()
 	clone.Name = ModelSwapConfig.VisualName
+	local rigged = ModelSwapConfig.RiggedVisuals[kitName] == true and isRigged(clone)
+	if rigged then
+		toAnimationController(clone)
+	end
 	makeVisual(clone)
 	local feet = root.Position - Vector3.new(0, humanoid.HipHeight + root.Size.Y / 2, 0)
 	local height = (ModelSwapConfig.CharacterVisualHeight :: { [string]: number })[kitName]
 		or ModelSwapConfig.CharacterHeight
 	place(clone, root.CFrame, feet, Vector3.new(math.huge, height, math.huge), false)
-	weldTo(clone, root)
+	if rigged and weldRigged(clone, root) then
+		clone:SetAttribute(ModelSwapConfig.RiggedAttribute, true)
+	else
+		weldTo(clone, root) -- static model (today's path)
+	end
 	clone.Parent = character
 	-- Hide the default avatar (body parts, accessories, face), never the kit weapon or the clone.
 	for _, descendant in character:GetDescendants() do
