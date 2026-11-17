@@ -95,8 +95,13 @@ local StormrendConfig = {
 		Slash = { Emitter = "VFXSlash", Hook = "VFX_Blade", Count = 1 }, -- Storm Slash
 		Bolt = { Emitter = "VFXBolt", Hook = "VFX_Tip", Count = 1 }, -- Thunder Lunge, Skybreaker
 		Impact = { Emitter = "VFXImpact", Hook = nil :: string?, Count = 1 }, -- at the hit point (no hook)
+		-- At rest on the blade, running (Enabled, its authored Rate), plus a burst on each strike
+		-- (MAX 17.11). Replaces the code-built "Sparks" emitter.
+		Sparks = { Emitter = "VFXSparks", Hook = "VFX_Blade" :: string?, Count = 4 },
 		-- The old code-made bursts / rings / bolts (Bursts above). Off: VFX Studio replaces them.
 		CodeBursts = false,
+		-- The old code-built "Sparks" emitter on the sword (StormrendBuilder). Off: VFXSparks replaces it.
+		CodeSparks = false,
 	},
 }
 

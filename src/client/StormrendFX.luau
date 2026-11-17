@@ -64,6 +64,7 @@ local swords: { [Model]: Sword } = {} -- by sword model
 local byOwner: { [Model]: Sword } = {}
 local chargeStateChanged: (Sword) -> ()
 local emitOnHook: (Sword, StudioDef) -> ()
+local restSparks: (Sword) -> ()
 local emitAt: (Vector3, StudioDef) -> ()
 local fxFolder: Folder -- bursts (counted against MaxFxParts)
 local arcFolder: Folder -- the swords' pooled arc parts (not counted)
@@ -239,6 +240,7 @@ local function register(model: Model, owner: Model)
 	}
 	swords[model] = sword
 	byOwner[owner] = sword
+	restSparks(sword) -- VFX Studio VFXSparks running at rest on the blade
 	-- The charge hold reads the replicated ActionState (no new remotes).
 	sword.stateConnection = owner:GetAttributeChangedSignal(CombatConfig.ActionStateAttribute):Connect(function()
 		chargeStateChanged(sword)
@@ -615,6 +617,7 @@ local function onAttack(attacker: Model, actionId: string)
 			if studio then
 				emitOnHook(sword, studio)
 			end
+			emitOnHook(sword, VFX.Sparks) -- the strike's spark burst (any flavour)
 		end
 	end)
 end
@@ -661,6 +664,21 @@ function emitOnHook(sword: Sword, def: StudioDef)
 		local emitter = source:Clone()
 		emitter.Parent = hook
 		emitter:Emit(def.Count)
+	end
+end
+
+-- VFXSparks at rest: a clone on its hook, left Enabled at its authored Rate (no code tuning).
+function restSparks(sword: Sword)
+	local def = VFX.Sparks
+	local hook = if def.Hook then sword.handle:FindFirstChild(def.Hook) else nil
+	if not hook or not hook:IsA("Attachment") or hook:FindFirstChild(def.Emitter) then
+		return
+	end
+	local source = template(def.Emitter)
+	if source then
+		local emitter = source:Clone()
+		emitter.Enabled = true -- as authored (the persisted copy is Enabled too)
+		emitter.Parent = hook
 	end
 end
 
