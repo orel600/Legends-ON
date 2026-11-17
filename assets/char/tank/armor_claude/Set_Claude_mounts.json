@@ -1,6 +1,6 @@
 {
  "set": "Claude",
- "version": "REV D3 + mirrored knee (17.11.2026)",
+ "version": "REV D4 (17.11.2026): single-sided winding fixed, sleeve extended (lames 3-4); ShoulderCap unchanged from D3",
  "frame": "Roblox/FBX: Y up, front -Z, wearer-left -X, studs; rig space = tank rig at rest, hips at 0,0,0",
  "texture": "Set_Claude_palette.png (one shared palette; every piece has ONE material). Cyan cells = glow trims: real glow needs Neon/VFX at runtime.",
  "mount_rule": "Each MeshPart is rigid. At spawn (rig at rest), offset = boneRestWorldCFrame:Inverse() * partRestCFrame, where partRestCFrame is the part's CFrame in the imported model placed at the rig's rest frame (rig space). Each frame: part.CFrame = bone.TransformedWorldCFrame * offset.",
@@ -17,7 +17,7 @@
    "Boot_R"
   ]
  },
- "tris_total": 13270,
+ "tris_total": 12742,
  "pieces": {
   "Back": {
    "object": "Set_Claude_Back",
@@ -40,7 +40,7 @@
     -2.3288,
     0.0357
    ],
-   "tris": 616,
+   "tris": 520,
    "file": "Set_Claude_Boot.fbx"
   },
   "Boot_R": {
@@ -52,7 +52,7 @@
     -2.3288,
     0.0357
    ],
-   "tris": 616,
+   "tris": 520,
    "file": "Set_Claude_Boot.fbx"
   },
   "Chest": {
@@ -64,7 +64,7 @@
     0.92,
     -0.0
    ],
-   "tris": 4152,
+   "tris": 4320,
    "file": "Set_Claude_Chest.fbx"
   },
   "Forearm_L": {
@@ -76,7 +76,7 @@
     0.7475,
     0.0357
    ],
-   "tris": 534,
+   "tris": 382,
    "file": "Set_Claude_Forearm.fbx"
   },
   "Forearm_R": {
@@ -88,7 +88,7 @@
     0.7475,
     0.0357
    ],
-   "tris": 534,
+   "tris": 382,
    "file": "Set_Claude_Forearm.fbx"
   },
   "Hip_L": {
@@ -100,7 +100,7 @@
     0.0,
     0.0
    ],
-   "tris": 752,
+   "tris": 560,
    "file": "Set_Claude_Hip.fbx"
   },
   "Hip_R": {
@@ -112,7 +112,7 @@
     0.0,
     0.0
    ],
-   "tris": 752,
+   "tris": 560,
    "file": "Set_Claude_Hip.fbx"
   },
   "Knee_L": {
@@ -125,8 +125,7 @@
     -0.0357
    ],
    "tris": 392,
-   "file": "Set_Claude_Knee.fbx",
-   "note": "v2: right knee mirrored from the left (symmetric)"
+   "file": "Set_Claude_Knee.fbx"
   },
   "Knee_R": {
    "object": "Set_Claude_Knee_R",
@@ -138,8 +137,7 @@
     -0.0357
    ],
    "tris": 392,
-   "file": "Set_Claude_Knee.fbx",
-   "note": "v2: right knee mirrored from the left (symmetric)"
+   "file": "Set_Claude_Knee.fbx"
   },
   "Shin_L": {
    "object": "Set_Claude_Shin_L",
@@ -150,7 +148,7 @@
     -1.15,
     -0.0357
    ],
-   "tris": 693,
+   "tris": 536,
    "file": "Set_Claude_Shin.fbx"
   },
   "Shin_R": {
@@ -162,7 +160,7 @@
     -1.15,
     -0.0357
    ],
-   "tris": 693,
+   "tris": 536,
    "file": "Set_Claude_Shin.fbx"
   },
   "Shoulder_L": {
@@ -174,7 +172,7 @@
     1.84,
     -0.0
    ],
-   "tris": 256,
+   "tris": 512,
    "file": "Set_Claude_Shoulder.fbx"
   },
   "Shoulder_R": {
@@ -186,7 +184,7 @@
     1.84,
     -0.0
    ],
-   "tris": 256,
+   "tris": 512,
    "file": "Set_Claude_Shoulder.fbx"
   },
   "Thigh_L": {
@@ -198,7 +196,7 @@
     -0.0,
     0.0
    ],
-   "tris": 368,
+   "tris": 366,
    "file": "Set_Claude_Thigh.fbx"
   },
   "Thigh_R": {
@@ -210,7 +208,7 @@
     -0.0,
     0.0
    ],
-   "tris": 368,
+   "tris": 356,
    "file": "Set_Claude_Thigh.fbx"
   },
   "ShoulderCap_L": {

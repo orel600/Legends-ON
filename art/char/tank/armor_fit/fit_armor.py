@@ -1354,3 +1354,111 @@ def wrap_angular(name, snap, k=1.25, mesh_prefix=None):
             th, r, h = ang(q); d = math.atan2(math.sin(th - c), math.cos(th - c)); th2 = c + d * k
             v.co = Wi @ (o + a * h + (f * math.cos(th2) + l * math.sin(th2)) * r)
         m.data.update()
+
+
+# ---------------------------------------------------------------- REV D4: winding fix for single-sided Roblox
+def fix_winding(gap=0.0005):
+    """The GLB pieces are unwelded triangle soups, so recalc_face_normals could not propagate one orientation and
+    about half the faces of the thick shells point inward: in Roblox (single-sided) those faces vanish and the body
+    shows through as 'speckle'. Fix: weld each mesh (merge by distance), recalc per connected island, then for OPEN
+    islands flip the whole island if most of its area faces the body (closed islands come out outward by recalc)."""
+    import bmesh
+    from mathutils.bvhtree import BVHTree
+    pose('rest'); body = bpy.data.objects['TankBody']
+    bv = BVHTree.FromPolygons([body.matrix_world @ v.co for v in body.data.vertices], [tuple(p.vertices) for p in body.data.polygons])
+    out = {}
+    for o in bpy.data.objects:
+        if not (o.get('armor_candidate') and o.type == 'MESH'):
+            continue
+        bm = bmesh.new(); bm.from_mesh(o.data)
+        bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=gap)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+        bm.faces.ensure_lookup_table(); seen = set(); flipped = 0; W = o.matrix_world; N3 = W.to_3x3()
+        for f in bm.faces:
+            if f.index in seen:
+                continue
+            isl = []; st = [f]; seen.add(f.index)
+            while st:
+                g = st.pop(); isl.append(g)
+                for e in g.edges:
+                    for h in e.link_faces:
+                        if h.index not in seen:
+                            seen.add(h.index); st.append(h)
+            closed = all(len(e.link_faces) == 2 for g in isl for e in g.edges)
+            if closed:
+                continue
+            s = 0.0
+            for g in isl:
+                c = W @ g.calc_center_median(); loc, nrm, idx, d = bv.find_nearest(c)
+                if loc is not None:
+                    s += (N3 @ g.normal).dot((c - loc).normalized()) * g.calc_area()
+            if s < 0:
+                bmesh.ops.reverse_faces(bm, faces=isl); flipped += len(isl)
+        bm.to_mesh(o.data); o.data.update(); bm.free()
+        out[o.name] = flipped
+    return out
+
+
+def culled_inward_stats():
+    """share of each region's faces whose normal points at the body AND that are not shadowed by another face of the
+    same piece in front (a visible face pointing away from the camera = a hole in Roblox)"""
+    from mathutils.bvhtree import BVHTree
+    pose('rest'); body = bpy.data.objects['TankBody']
+    bv = BVHTree.FromPolygons([body.matrix_world @ v.co for v in body.data.vertices], [tuple(p.vertices) for p in body.data.polygons])
+    dg = bpy.context.evaluated_depsgraph_get(); res = {}
+    for n, root in mask_regions().items():
+        verts = []; polys = []; nrms = []
+        for o in [x for x in [root] + list(root.children_recursive) if x.type == 'MESH' and not x.get('dropped_revC')]:
+            ev = o.evaluated_get(dg); me = ev.to_mesh(); Wm = ev.matrix_world; b = len(verts)
+            verts += [Wm @ v.co for v in me.vertices]
+            for p in me.polygons:
+                polys.append(tuple(b + i for i in p.vertices)); nrms.append((Wm.to_3x3() @ p.normal).normalized())
+            ev.to_mesh_clear()
+        ab = BVHTree.FromPolygons(verts, polys); bad = tot = 0
+        for i, p in enumerate(polys):
+            c = sum((verts[k] for k in p), Vector()) / len(p); loc, nrm, idx, d = bv.find_nearest(c)
+            if loc is None:
+                continue
+            out_dir = (c - loc).normalized()
+            hit = ab.ray_cast(c + out_dir * 0.002, out_dir, 0.6)      # is there piece surface further OUT?
+            if hit[0] is None:                                        # this is an outermost face
+                tot += 1
+                if nrms[i].dot(out_dir) < 0:
+                    bad += 1
+        res[n] = round(100.0 * bad / max(1, tot), 1)
+    return res
+
+
+def fix_winding_geo(reach=0.6):
+    """per-face, purely geometric: a face with NO surface of its own region further out (along the direction away
+    from the nearest body point) is an OUTER face and must face outward; any other face is an inner wall and must
+    face the body. (fix_winding's weld+recalc made the thighs worse: their islands are non-manifold.)"""
+    import bmesh
+    from mathutils.bvhtree import BVHTree
+    pose('rest'); body = bpy.data.objects['TankBody']
+    bv = BVHTree.FromPolygons([body.matrix_world @ v.co for v in body.data.vertices], [tuple(p.vertices) for p in body.data.polygons])
+    out = {}
+    for n, root in mask_regions().items():
+        objs = [x for x in [root] + list(root.children_recursive) if x.type == 'MESH']
+        verts = []; polys = []
+        for o in objs:
+            Wm = o.matrix_world; b = len(verts)
+            verts += [Wm @ v.co for v in o.data.vertices]; polys += [tuple(b + i for i in p.vertices) for p in o.data.polygons]
+        ab = BVHTree.FromPolygons(verts, polys); flipped = 0
+        for o in objs:
+            Wm = o.matrix_world; N3 = Wm.to_3x3(); bm = bmesh.new(); bm.from_mesh(o.data); bad = []
+            for f in bm.faces:
+                c = Wm @ f.calc_center_median(); loc, nrm, idx, d = bv.find_nearest(c)
+                if loc is None:
+                    continue
+                od = (c - loc)
+                od = od.normalized() if od.length > 1e-6 else (N3 @ f.normal).normalized()
+                outer = ab.ray_cast(c + od * 0.002, od, reach)[0] is None
+                facing_out = (N3 @ f.normal).dot(od) > 0
+                if outer != facing_out:
+                    bad.append(f)
+            if bad:
+                bmesh.ops.reverse_faces(bm, faces=bad); flipped += len(bad)
+            bm.to_mesh(o.data); o.data.update(); bm.free()
+        out[n] = flipped
+    return out
