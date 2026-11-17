@@ -105,6 +105,9 @@ function ProjectileService.addHitHook(hook: HitHook)
 end
 
 -- Fires a shot for `owner` along the (unit) aim. Returns its id, or nil if it could not start.
+-- Set below (it needs hitCombatant): hits enemies between the chest and the spawn point at once.
+local pointBlank: (shot: Shot, chest: Vector3, origin: Vector3) -> ()
+
 function ProjectileService.fire(
 	owner: Model,
 	def: ProjectileDef,
@@ -191,6 +194,7 @@ function ProjectileService.fire(
 		net = def.Net ~= nil,
 		actionId = actionId,
 	})
+	pointBlank(shot, root.Position, origin)
 	return shot.id
 end
 
@@ -228,6 +232,51 @@ local function hitCombatant(shot: Shot, target: HealthService.Combatant)
 		end)
 		if not ok then
 			warn(`ProjectileService: hit hook failed: {err}`)
+		end
+	end
+end
+
+function pointBlank(shot: Shot, chest: Vector3, origin: Vector3)
+	local settings = CombatConfig.ProjectilePointBlank
+	local offset = origin - chest
+	local length = math.max(offset.Magnitude, settings.MinLength)
+	local box = CFrame.lookAt(chest, chest + shot.direction) * CFrame.new(0, 0, -length / 2)
+	local parts = workspace:GetPartBoundsInBox(
+		box,
+		Vector3.new(settings.Width, settings.Width, length),
+		QueryParams.combatantsOnly()
+	)
+	local ignored: { [Instance]: boolean } = {}
+	for _, instance in shot.ignore do
+		ignored[instance] = true -- the shooter and allies (team rules), as for the flying arrow
+	end
+	local victims: { HealthService.Combatant } = {}
+	local seen: { [Model]: boolean } = {}
+	for _, part in parts do
+		local combatant = HealthService.findFromPart(part)
+		if combatant and not seen[combatant.model] and not ignored[combatant.model] then
+			seen[combatant.model] = true
+			table.insert(victims, combatant)
+		end
+	end
+	table.sort(victims, function(a, b): boolean
+		return (a.model:GetPivot().Position - chest).Magnitude < (b.model:GetPivot().Position - chest).Magnitude
+	end)
+	for _, combatant in victims do
+		if not shots[shot.id] then
+			return
+		end
+		table.insert(shot.ignore, combatant.model) -- the flying arrow never meets it again
+		shot.params:AddToFilter(combatant.model)
+		if not combatant.alive or combatant.downed or shot.hit[combatant.model] then
+			continue
+		end
+		shot.hit[combatant.model] = true
+		hitCombatant(shot, combatant)
+		shot.pierceLeft -= 1
+		if shot.pierceLeft < 0 or shot.net then
+			finish(shot, "spent (point blank)")
+			return
 		end
 	end
 end
