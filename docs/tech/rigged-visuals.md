@@ -1,34 +1,37 @@
 # Rigged visual-only character models: hosting design
 
-Status: design, no code yet (BOB, 2026-11-17). Implementation follows ARI's first R15 re-export.
+Status: design, updated to ARI's studs import (BOB, 2026-11-17). Steps 1 and 2 are on `feat/rigged-visuals`, with the flags off.
 Scope: player characters (`ModelSwap.applyCharacter`). Creatures can reuse the same path later.
 
 ## 1. What changes, and what does not
 
 - **Visual only.** The rigged model replaces today's static `SwappedVisual` clone. It never takes part in physics, hits or server logic.
 - **The hidden R15 avatar stays the authority.** It keeps its Humanoid, HipHeight, collisions, movement, `ActionState` and network ownership. Its parts stay invisible, exactly as now.
-- **Opt-in per kit.** A new `ModelSwapConfig.RiggedVisuals` flag is set per kit. A template counts as rigged only if it has a MeshPart with `Bone` descendants plus an `Animator`. Anything else keeps today's static path (scale to fit, a WeldConstraint on every part). A bad export therefore falls back by itself.
+- **Opt-in per kit.** A `ModelSwapConfig.RiggedVisuals` flag is set per kit, all off by default. With a kit's flag on, its rig template is `RiggedModelNames[kit]` (for example `SwordFighterRig`), and the static template stays as the fallback. A template counts as rigged if it has **any MeshPart with `Bone` descendants**. Anything else keeps today's static path (scale to fit, a WeldConstraint on every part).
 
 ## 2. The model under the character
 
-The imported template contains:
-- one skinned MeshPart with R15-named Bones;
-- the importer's Humanoid and Animator;
-- a HumanoidRootPart;
-- the R15 attachments.
+ARI's studs import (warrior, 5.50 studs, facing -Z) contains:
+- a root Part, with a Motor6D from the root to the body (it drives the skin);
+- one skinned MeshPart with 17 R15-named Bones;
+- 19 Attachments with short names (Root, Hat, Neck, LeftGrip, RightGrip, ...);
+- an AnimationController with NO Animator;
+- a Folder of 114 CFrameValues (the importer's pose data, ignored);
+- **no Humanoid and no HumanoidRootPart.**
 
 At spawn, `ModelSwap` does the following to the clone:
 
-1. **Applies today's visual settings (`makeVisual`).** Every part is unanchored, `CanCollide`, `CanQuery` and `CanTouch` are false, and every part is Massless.
-2. **Removes the visual's Humanoid.** A second Humanoid inside a character competes with the real one: states, the name and health display, HipHeight, and joints breaking on death. It is not moved anywhere.
-3. **Adds an `AnimationController`** and moves the importer's `Animator` under it. Skinned Bones animate under an AnimationController exactly as under a Humanoid.
-4. **Scales and places the model (`place()`, unchanged).** `Model:ScaleTo` scales the mesh, the Bones and the joint offsets together, and the bounding-box bottom sits on the hidden avatar's feet.
+1. **Sets up the animator.** It **reuses** the import's AnimationController (it creates one only if there is none, and never a second one) and adds an `Animator` under it if one is missing. A Humanoid, if a template ever has one, is removed, because a second Humanoid inside a character competes with the real one.
+2. **Applies today's visual settings (`makeVisual`).** Every part is unanchored, `CanCollide`, `CanQuery` and `CanTouch` are false, and every part is Massless.
+3. **Places the model without scaling it.** With `RiggedScaleToFit = false` the studs export is not rescaled. `place()` only turns it to the avatar's facing and puts its bounding-box bottom on the hidden avatar's feet.
 
 ## 3. How it follows the HumanoidRootPart
 
-- **One joint, not many.** A single `Weld` joins the visual's HumanoidRootPart (Part1) to the character's HumanoidRootPart (Part0), with C0 taken from the placed pose.
-  - Today every part gets its own WeldConstraint. On a rig that would pin the parts and fight the animation.
-  - The visual's own internal root-to-mesh joint stays as imported.
+- **One joint, not many.** A single `Weld` (`VisualRootWeld`) joins the **visual root** (Part1) to the character's HumanoidRootPart (Part0), with C0 taken from the placed pose.
+  - The visual root is chosen in this order: a HumanoidRootPart, then **the root Part whose Motor6D drives the skinned body** (ARI's import), then the PrimaryPart, then the body itself.
+  - A separate root is made invisible, non-colliding and Massless. The body is never hidden.
+  - The import's own Motor6D (root to body) stays, so the Bones deform freely.
+  - Any part with no joint at all is held to the visual root by a WeldConstraint.
 - **Result.** The whole visual moves rigidly with the real root: walking, dashes, leaps, knockback, server `moveTo`. The Bones deform freely inside it.
 - **Facing.** The visual follows the root's facing, as the static model does today.
 - **Feet.** They stay on the avatar's feet because `place()` runs at the fitted height.
@@ -61,8 +64,8 @@ A new client module, `CharacterAnimator`, runs on every client for every charact
 ## 6. Weapons
 
 - Hand weapons should follow the animated hand.
-- With one skinned mesh, the hand is a **Bone**, or a `RightGripAttachment` / `LeftGripAttachment` under one. It is not a part. A Weld cannot follow a Bone.
-  - **Plan A:** a `RigidConstraint` between a grip attachment on the weapon and the hand Bone or grip attachment (a Bone is an Attachment). The weapon stays a Massless assembly. The open question is whether the constraint follows the ANIMATED pose (`TransformedWorldCFrame`) or the bind pose. Spike this first on ARI's export.
+- With one skinned mesh, the hand is a **Bone**. The import's grip attachments use **short names** (`RightGrip`, `LeftGrip`), which `KitVisuals` already accepts, but they sit on the root, not on the hand Bones, so they do not follow the animation. A Weld cannot follow a Bone.
+  - **Plan A:** a `RigidConstraint` with Attachment0 on the weapon grip and Attachment1 = the **RightHand / LeftHand Bone** itself. The grip offset is taken at rest as `bone:ToObjectSpace(gripAttachment.WorldCFrame)`. The weapon stays a Massless assembly. The open question is whether the constraint follows the ANIMATED pose (`TransformedWorldCFrame`) or the bind pose. Spike this first.
   - **Plan B (if A does not follow):** each client moves its local copy of each visible weapon to the grip's `TransformedWorldCFrame` every frame. This is cosmetic and cheap. The server keeps today's body-offset weld as the fallback.
 - `KitVisuals.placement` already prefers a real Hand part or Grip attachment. Its rigged branch needs only the Bone case.
 - `GripCorrectionDegrees` and the per-weapon rotations stay in `ModelSwapConfig`.
@@ -81,8 +84,8 @@ A new client module, `CharacterAnimator`, runs on every client for every charact
 
 ## 8. Order of work, once ARI re-exports one kit
 
-1. Hosting: the AnimationController swap and the single root weld, behind `RiggedVisuals`.
-2. Mirrored movement animation.
+1. Hosting: the AnimationController (reused or created, plus an Animator) and the single root weld, behind `RiggedVisuals` (done, flags off).
+2. Mirrored movement animation (done: `CharacterAnimator`).
 3. The weapon-grip spike, Plan A against Plan B.
 4. Attack and state poses, after Orel decides on the animation upload.
 
