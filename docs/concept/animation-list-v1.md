@@ -5,7 +5,7 @@
 **The timing contract, and it overrides everything else in this doc:** the **config in the code is the source of truth**, not this page and not the kit docs. Clips are timed **to the config**, through markers. Where a number below disagrees with the config, the config wins and this page is wrong.
 
 - The tank's numbers in §3 are the real values from `src/shared/Config/TankKitConfig.luau`.
-- The other four roles have **no kit config yet**, so their tables say **"time to config"** instead of inventing frames. ARI times those clips when the config exists; the generic action timings live in `src/shared/Config/CombatConfig.luau`.
+- The other four roles say **"time to config"** instead of carrying frame numbers that would go stale. **All five configs now exist** — `WarriorKitConfig`, `ArcherKitConfig`, `MageKitConfig` and `AssassinKitConfig` beside `TankKitConfig` — so every clip below can be timed today; the generic action timings live in `src/shared/Config/CombatConfig.luau`.
 - **`Active` is 0.1 s — 3 frames — for every attack in the code.** The hit is a moment, not a swing. Length and weight come from the windup and the recovery around it.
 
 Frames are at **30 fps**. 0.5 s = 15 frames. Where a value does not land on a whole frame, the seconds are authoritative.
@@ -84,7 +84,9 @@ Frames are at **30 fps**. 0.5 s = 15 frames. Where a value does not land on a wh
 
 ## 4. The other four roles — after the tank
 
-**These four roles have no kit config yet.** So this section lists **which clips exist and how they move**, and every length says **"time to config"** — ARI times them against `WarriorKitConfig` and friends once BOB writes them, with the generic values in `CombatConfig.luau` as the fallback. The frame counts in the first version of this page were derived from the design doc and did not match the code, so they are gone rather than corrected.
+**All four configs are now built** (`WarriorKitConfig`, `ArcherKitConfig`, `MageKitConfig`, `AssassinKitConfig`), so "time to config" is an instruction ARI can follow today rather than a wait. This section lists **which clips exist and how they move**; the lengths stay off the page on purpose — the frame counts in its first version were derived from the design doc, did not match the code, and are gone rather than corrected.
+
+**The fields to read, per role:** `Combo.Windup` and `Combo.Recovery` (one value per step, where the config lists them per hit), then `ChargeSeconds`, `Windup` and `Recovery` on the charged and special moves. `Active` is 0.1 s everywhere.
 
 **All of this can wait** until its role is built.
 
@@ -97,7 +99,7 @@ Frames are at **30 fps**. 0.5 s = 15 frames. Where a value does not land on a wh
 | Combo hit 3 (overhead) | time to config | the chain's **final** hit staggers | no |
 | Combo hit 4 *(only if Orel picks 4 hits)* | time to config | step-in thrust; becomes the final hit | no |
 | Spin *(2A)*: charge in / **hold** / release | time to config | hold loops until release | hold **yes** |
-| Overhead *(2B)*: charge in / **hold** / release | time to config | **same three-clip shape as the spin** — rods raised and held above the head for as long as the player holds, then the release. Not one long clip | hold **yes** |
+| Overhead *(2B)*: charge in / **hold** / release | time to config (`Charged.ChargeSeconds`) | **same three-clip shape as the spin** — **the sword** (Stormrend, held in both hands) raised above the head for as long as the player holds, then the release. Not one long clip | hold **yes** |
 | Lunge *(3A)* | time to config | server moves 14 studs; passes through one target | no |
 | Launcher *(3B)* | time to config | `Hit` lifts the target 1.2 s | no |
 | Guard in / **hold** / parry / out | time to config | generic parry window is 0.2 s; the tank's own 0.3 s is its exception | hold **yes** |
@@ -123,6 +125,8 @@ Frames are at **30 fps**. 0.5 s = 15 frames. Where a value does not land on a wh
 | Charge in / **hold** / release (wall) | time to config | `Release` plants the wall; the staff goes into the ground | hold **yes** |
 | Cold | time to config | `Hit` marker is the area query | no |
 | Blink out / in | time to config | two clips; the server teleports between them | no |
+| **Collapse: charge in / hold / release** *(the signature, `mage-signature-v1.md`)* | **2 s hold** (`Collapse.ChargeSeconds`) | three clips like every hold: into the pose, a **loop while the sphere builds**, then the release. She is at 30% speed during the hold, so the loop must read while walking | hold **yes** |
+| **Collapse cancel** | under 0.3 s | a short drop out of the pose. It fires on an early release, a blink, going Downed or the wave ending — **a cancel that looks like a cast will be read as a bug** | no |
 
 ### Assassin (`assassin-kit-v1.md`)
 
