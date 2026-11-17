@@ -71,6 +71,7 @@ export type Creature = {
 	wasDiving: boolean, -- flyers: was in the dive windup last frame
 	lowUntil: number, -- flyers: stays low (no movement) until this os.clock() after a dive
 	diveSpot: Vector3?, -- flyers: the dive's goal, LOCKED at windup start (QUINN: a homing dive can't be dodged)
+	diveTarget: Model?, -- flyers: who the current dive windup is against (one diver per target)
 	armorBroken: boolean,
 	dotCarry: number,
 	alive: boolean,
@@ -79,6 +80,8 @@ export type Creature = {
 type DiedCallback = (creature: Creature) -> ()
 
 local Ai = WaveConfig.Ai
+local diveBlocked: (Creature, Model) -> boolean -- flyer dive queue (below)
+local endDive: (Creature) -> ()
 local FLYER_ROOM_MARGIN = 4 -- studs a flyer keeps from its room's walls and barrier top
 local Limits = WaveConfig.Limits
 
@@ -229,6 +232,7 @@ function CreatureService.spawn(
 		wasDiving = false,
 		lowUntil = 0,
 		diveSpot = nil,
+		diveTarget = nil,
 		alive = true,
 	}
 	creatures[model] = creature
@@ -462,6 +466,46 @@ local function attack(creature: Creature, target: Model, targetRoot: BasePart)
 	end
 end
 
+-- ── flyer dive queue (MAX 17.11: one dive at a target at a time) ────────
+
+-- target -> no new dive at it before this os.clock() (the gap after the last dive ended)
+local diveGapUntil: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
+
+-- True while another living flyer is in its dive windup against `target`, or during the gap after it.
+function diveBlocked(self: Creature, target: Model): boolean
+	if os.clock() < (diveGapUntil[target] or 0) then
+		return true
+	end
+	for model, other in creatures do
+		if other ~= self and other.alive and other.diveTarget == target then
+			local state = ActionState.get(model)
+			if state == "Windup" then
+				return true
+			elseif state == "Stunned" or state == "Frozen" or state == "KnockedDown" or state == "Grabbed" then
+				-- MAX 17.11: a stunned / frozen diver releases the target at once, with NO gap (the
+				-- player earned it). Cleared here so its later endDive sets no gap either.
+				other.diveTarget = nil
+			else
+				-- The dive just resolved but flyStep (Heartbeat) has not seen it yet: this AI tick ran
+				-- first (QUINN: ~1/15 transitions had no gap). End it here, which starts the gap.
+				endDive(other)
+				return true
+			end
+		end
+	end
+	return false
+end
+
+-- A dive's windup ended (the hit landed): free its target after the gap. Seen first by whichever runs
+-- first, flyStep or diveBlocked; the other finds diveTarget already nil.
+function endDive(creature: Creature)
+	local target = creature.diveTarget
+	if target then
+		creature.diveTarget = nil
+		diveGapUntil[target] = os.clock() + Ai.FlyerDiveGapSeconds
+	end
+end
+
 -- ── one decision per creature per tick ─────────────────────────────────
 
 -- Removes a creature that fell out of its room or is stuck (it stops counting for the wave).
@@ -648,8 +692,11 @@ local function think(creature: Creature)
 		end
 	elseif def.Role == "Flyer" then
 		local flat = Vector3.new(toTarget.X, 0, toTarget.Z).Magnitude
-		if ready and flat <= Ai.FlyerDiveTriggerRange then
+		if ready and flat <= Ai.FlyerDiveTriggerRange and not diveBlocked(creature, target) then
 			attack(creature, target, targetRoot)
+			if ActionState.get(model) == "Windup" then
+				creature.diveTarget = target -- the dive started: this target is taken until it ends
+			end
 		else
 			-- Hover over the walkable surface under the target's X/Z (never relative to how high the
 			-- target itself is), capped at MaxHoverHeight: always inside the tank hook range.
@@ -710,6 +757,7 @@ function flyStepImpl(dt: number)
 		-- The dive just ended: stay low where it landed for PostDiveLowSeconds (melee can reach it).
 		if creature.wasDiving and not diving then
 			creature.lowUntil = os.clock() + (creature.def.PostDiveLowSeconds or 0)
+			endDive(creature)
 		end
 		local diveStarted = diving and not creature.wasDiving
 		creature.wasDiving = diving
