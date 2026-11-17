@@ -361,7 +361,7 @@ local WaveConfig = {
 			SpawnGroups = {
 				{
 					Type = "W3",
-					CountByPlayers = { 5, 7, 9, 11 },
+					CountByPlayers = { 3, 7, 9, 11 }, -- solo 5 -> 3 (MAX 17.11, QUINN: solo archer and tank lost 4/4 and 2/2; tunable)
 					SpawnPointTag = "Ring",
 					DelaySeconds = 0,
 					HealthScalePerExtraPlayer = 0,
