@@ -135,12 +135,21 @@ local function guardBrokenTell(model: Model)
 end
 
 -- While StaggerConvertUntil runs: a small "FREEZE" label with an ice bar that shrinks to zero.
-local function convertMarker(model: Model)
-	local existing = model:FindFirstChild("StaggerConvertMarker")
+-- Timed status markers (StaggerConvert, Marked, WeakPoint): label + bar that shrinks to zero.
+type MarkerLook = { Text: string, Color: Color3, Height: number, Size: UDim2 }
+local TIMED_MARKERS: { [string]: MarkerLook } = {
+	StaggerConvert = ArenaConfig.Readability.StaggerConvert,
+	Marked = ArenaConfig.Readability.Marked,
+	WeakPoint = ArenaConfig.Readability.WeakPoint,
+}
+
+local function timedMarker(model: Model, status: string, look: MarkerLook)
+	local markerName = `{status}Marker`
+	local existing = model:FindFirstChild(markerName)
 	if existing then
 		existing:Destroy()
 	end
-	local untilTime = model:GetAttribute("StaggerConvertUntil")
+	local untilTime = model:GetAttribute(`{status}Until`)
 	if type(untilTime) ~= "number" then
 		return
 	end
@@ -149,10 +158,9 @@ local function convertMarker(model: Model)
 	if total <= 0 or not anchor then
 		return
 	end
-	local look = ArenaConfig.Readability.StaggerConvert
 	local _, size = model:GetBoundingBox()
 	local gui = Instance.new("BillboardGui")
-	gui.Name = "StaggerConvertMarker"
+	gui.Name = markerName
 	gui.Adornee = anchor
 	gui.AlwaysOnTop = true
 	gui.Size = look.Size
@@ -191,9 +199,11 @@ local function watchGuardBreaks(instance: Instance)
 		instance:GetAttributeChangedSignal("GuardBrokenUntil"):Connect(function()
 			guardBrokenTell(instance)
 		end)
-		instance:GetAttributeChangedSignal("StaggerConvertUntil"):Connect(function()
-			convertMarker(instance)
-		end)
+		for status, look in TIMED_MARKERS do
+			instance:GetAttributeChangedSignal(`{status}Until`):Connect(function()
+				timedMarker(instance, status, look)
+			end)
+		end
 	end
 end
 

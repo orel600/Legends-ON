@@ -168,7 +168,7 @@ local ArenaConfig = {
 		GuardBroken = {
 			Text = "GUARD BROKEN",
 			TextColor = Color3.fromRGB(255, 200, 90),
-			Height = 3, -- studs above the model's top
+			Height = 4.6, -- studs above the model's top (above the FREEZE / MARKED / WEAK POINT markers)
 			Size = UDim2.fromOffset(150, 28),
 			RimColor = Color3.fromRGB(255, 200, 90), -- its outline turns this colour meanwhile
 		},
@@ -176,9 +176,22 @@ local ArenaConfig = {
 		-- a small ice bar over it shrinks with the remaining window (DANA tuning-v1-2-mage).
 		StaggerConvert = {
 			Text = "FREEZE",
-			Color = Color3.fromRGB(150, 220, 255),
-			Height = 2, -- studs above the model's top
+			Color = Color3.fromRGB(150, 220, 255), -- ice blue
+			Height = 2, -- studs above the model's top (each marker its own height: they can stack)
 			Size = UDim2.fromOffset(70, 18),
+		},
+		-- Same style for the combo hooks (MAX 17.11): while the status runs, a label + shrinking bar.
+		Marked = { -- archer: piercing arrow mark (the payoff for a follow-up)
+			Text = "MARKED",
+			Color = Color3.fromRGB(255, 120, 200), -- pink
+			Height = 2.8,
+			Size = UDim2.fromOffset(70, 18),
+		},
+		WeakPoint = { -- assassin: backstab weak point (another player consumes it)
+			Text = "WEAK POINT",
+			Color = Color3.fromRGB(190, 255, 110), -- acid green
+			Height = 3.6,
+			Size = UDim2.fromOffset(84, 18),
 		},
 		-- Client: a soft light on YOUR character only (night readability; Ambient unchanged).
 		PlayerLight = {
