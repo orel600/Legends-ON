@@ -1,0 +1,224 @@
+--!strict
+-- Combat sound effects, client only. Listens to the server's existing CombatEvents and plays a 3D
+-- sound at the attacker (or the hit point). Never sends anything to the server.
+-- Each event's candidate ids are preloaded in order; the first that loads is used, none = silent.
+-- Per-event cooldown, a cap on live sounds, a random pitch per play. Data: Shared.Config.SoundConfig.
+
+local ContentProvider = game:GetService("ContentProvider")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SoundService = game:GetService("SoundService")
+
+local Net = require(ReplicatedStorage.Shared.Net)
+local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
+local SoundConfig = require(ReplicatedStorage.Shared.Config.SoundConfig)
+
+local SoundFX = {}
+
+local group: SoundGroup
+local templates: { [string]: Sound } = {} -- event -> a loaded template (missing = not ready / silent)
+local lastPlayed: { [string]: number } = {}
+local live = 0
+
+type Flight = { origin: Vector3, velocity: Vector3, started: number, lifetime: number }
+local arrows: { [number]: Flight } = {}
+
+local function makeSound(event: string, id: number): Sound
+	local def = SoundConfig.Events[event]
+	local sound = Instance.new("Sound")
+	sound.Name = event
+	sound.SoundId = `rbxassetid://{id}`
+	sound.Volume = def.Volume
+	sound.RollOffMode = Enum.RollOffMode.InverseTapered
+	sound.RollOffMinDistance = SoundConfig.RollOffMinDistance
+	sound.RollOffMaxDistance = def.RollOffMaxDistance
+	sound.SoundGroup = group
+	return sound
+end
+
+-- Try the candidates in order; keep the first that loads. Failures stay quiet.
+local function resolve(event: string)
+	for _, id in SoundConfig.Events[event].Ids do
+		local sound = makeSound(event, id)
+		local loaded = false
+		pcall(function()
+			ContentProvider:PreloadAsync({ sound }, function(_, status: Enum.AssetFetchStatus)
+				if status == Enum.AssetFetchStatus.Success then
+					loaded = true
+				end
+			end)
+		end)
+		if loaded then
+			sound.Parent = group
+			templates[event] = sound
+			return
+		end
+		sound:Destroy()
+	end
+end
+
+local function rootOf(model: Model): BasePart?
+	local root = model:FindFirstChild("HumanoidRootPart")
+	if root and root:IsA("BasePart") then
+		return root
+	end
+	return model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart", true)
+end
+
+-- `at`: a part (the sound follows it) or a world position.
+local function play(event: string, at: BasePart | Vector3)
+	local template = templates[event]
+	local def = SoundConfig.Events[event]
+	if not template or not def or live >= SoundConfig.MaxSimultaneous then
+		return
+	end
+	local now = os.clock()
+	if now - (lastPlayed[event] or -math.huge) < def.Cooldown then
+		return
+	end
+	lastPlayed[event] = now
+
+	local sound = template:Clone()
+	local range = def.PlaybackSpeed
+	sound.PlaybackSpeed = range[1] + math.random() * (range[2] - range[1])
+	local holder: Instance
+	if typeof(at) == "Vector3" then
+		local attachment = Instance.new("Attachment")
+		attachment.Name = "SoundFXPoint"
+		attachment.WorldPosition = at
+		attachment.Parent = workspace.Terrain
+		holder = attachment
+		sound.Parent = attachment
+	else
+		holder = sound
+		sound.Parent = at
+	end
+	live += 1
+	local done = false
+	local function finish()
+		if done then
+			return
+		end
+		done = true
+		live -= 1
+		holder:Destroy()
+	end
+	sound.Ended:Once(finish)
+	-- Safety net: a sound that never ends (removed part, failed play) is still cleaned up.
+	task.delay(math.max(sound.TimeLength / sound.PlaybackSpeed, 0) + 1, finish)
+	sound:Play()
+end
+
+local function ruleFor(actionId: string): SoundConfig.ActionRule?
+	for _, rule in SoundConfig.ActionRules do
+		if string.match(actionId, rule.Pattern) then
+			return rule
+		end
+	end
+	return nil
+end
+
+local function onAttack(payload: { [string]: any })
+	local attacker, actionId = payload.attacker, payload.actionId
+	if typeof(attacker) ~= "Instance" or not attacker:IsA("Model") or type(actionId) ~= "string" then
+		return
+	end
+	local rule = ruleFor(actionId)
+	local action = Actions.get(actionId)
+	if not rule or rule.Sound == "" or not action then
+		return
+	end
+	local event = if rule.FinisherSound and action.ComboNext == nil then rule.FinisherSound else rule.Sound
+	local function fire()
+		local root = rootOf(attacker)
+		if root and attacker.Parent then
+			play(event, root)
+		end
+	end
+	if rule.AtStrike and action.Windup > 0 then
+		task.delay(action.Windup, fire)
+	else
+		fire()
+	end
+end
+
+local function projectileSound(actionId: unknown): string?
+	if type(actionId) ~= "string" then
+		return nil
+	end
+	for _, rule in SoundConfig.ProjectileRules do
+		if string.match(actionId, rule.Pattern) then
+			return rule.Sound
+		end
+	end
+	return nil
+end
+
+local function onProjectile(payload: { [string]: any })
+	local event = projectileSound(payload.actionId)
+	local origin, direction, speed = payload.origin, payload.direction, payload.speed
+	if not event or typeof(origin) ~= "Vector3" then
+		return
+	end
+	play(event, origin)
+	if
+		event == "ArrowRelease"
+		and type(payload.id) == "number"
+		and typeof(direction) == "Vector3"
+		and type(speed) == "number"
+		and type(payload.lifetime) == "number"
+	then
+		arrows[payload.id] = {
+			origin = origin,
+			velocity = direction.Unit * speed,
+			started = os.clock(),
+			lifetime = payload.lifetime,
+		}
+		local id = payload.id
+		task.delay(payload.lifetime + 1, function()
+			arrows[id] = nil -- ran out of range: the server sends no end
+		end)
+	end
+end
+
+local function onProjectileEnd(payload: { [string]: any })
+	local flight = if type(payload.id) == "number" then arrows[payload.id] else nil
+	if not flight then
+		return
+	end
+	arrows[payload.id] = nil
+	local t = math.clamp(os.clock() - flight.started, 0, flight.lifetime)
+	play("ArrowHit", flight.origin + flight.velocity * t)
+end
+
+function SoundFX.start()
+	group = Instance.new("SoundGroup")
+	group.Name = "CombatSFX"
+	group.Volume = SoundConfig.MasterVolume
+	group.Parent = SoundService
+	for event in SoundConfig.Events do
+		task.spawn(resolve, event)
+	end
+
+	Net.getEvent("CombatEvent").OnClientEvent:Connect(function(kind: any, payload: any)
+		if type(payload) ~= "table" then
+			return
+		end
+		if kind == "AttackStarted" then
+			onAttack(payload)
+		elseif kind == "Projectile" then
+			onProjectile(payload)
+		elseif kind == "ProjectileEnd" then
+			onProjectileEnd(payload)
+		elseif kind == "Hit" then
+			local target = payload.target
+			if typeof(target) == "Instance" and target:IsA("Model") then
+				local root = rootOf(target)
+				if root then
+					play("HitConfirm", root.Position)
+				end
+			end
+		end
+	end)
+end
+
+return SoundFX
