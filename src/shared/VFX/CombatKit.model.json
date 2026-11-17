@@ -974,7 +974,7 @@
         },
         "Drag": 0.0,
         "VelocityInheritance": 0.0,
-        "LockedToPart": false,
+        "LockedToPart": true,
         "WindAffectsDrag": false,
         "TimeScale": 1.0,
         "FlipbookLayout": {
@@ -1221,7 +1221,7 @@
         },
         "Drag": 0.0,
         "VelocityInheritance": 0.0,
-        "LockedToPart": false,
+        "LockedToPart": true,
         "WindAffectsDrag": false,
         "TimeScale": 1.0,
         "FlipbookLayout": {
@@ -1468,7 +1468,7 @@
         },
         "Drag": 0.0,
         "VelocityInheritance": 0.0,
-        "LockedToPart": false,
+        "LockedToPart": true,
         "WindAffectsDrag": false,
         "TimeScale": 1.0,
         "FlipbookLayout": {
