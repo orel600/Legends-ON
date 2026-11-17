@@ -80,7 +80,7 @@
 **הצילומים הגיעו (QUINN, main b6ccd71),** והממצאים שלהם נמצאים בסעיף 1 ובסעיף 2. שני דברים שהם לא סגנון ועדיף לתקן בלי קשר לכל השאר:
 
 1. **לבמה בחדר 4 אין זוהר שפה.** היא המשטח המורם היחיד בלי אחד, והיא גם המשטח של גל 10.
-2. **סימוני נקודות ההופעה של היצורים (החיצים) כמעט בלתי נראים — והוכרע (MAX): הם לא אמורים להיראות לשחקן, ולכן הם ייעלמו בזמן ריצה.** פריט קטן ל-BOB, אחרי ההחלטה על החדרים.
+2. **ועוד משהו שמחזק את סעיף 1 בתצוגה:** הצורות הכהות שנראות מלמעלה **הן העמודים השבורים והענפים עצמם** (QUINN, 17.11 — אלה לא סימונים של נקודות הופעה; כאלה לא קיימים בכלל). כלומר **החפצים שיש כבר נקראים מלמעלה**, ולכן להוסיף מהם זה המנוף הנכון.
 
 **ממך, לפני שבונים — ארבע התנגשויות:**
 
@@ -113,10 +113,9 @@
 
 **The one preview to build: room 1 only** — material separation floor vs terrace, a darker floor value, trees 2 → 6 **at the periphery only**, small rubble blocks at pillar bases and along broken walls (the existing `Block` type, no new code), a cold tint on that room's `EdgeGlow`, slightly denser atmosphere with **`FogEnd` never below 120**, and two extra braziers at the stairs. Then look, then correct.
 
-**Two small BOB items, independent of the look decision:**
+**One small BOB item, independent of the look decision:**
 
-1. **Hide the creature spawn-point markers during a run** (MAX 17.11: they are not player-facing). They are visible, if barely, from above in the captures.
-2. **The room 4 dais has no `EdgeGlow` on its rim** — it is the only raised surface without one, the cylinder shape appears to have been skipped, and it is the floor wave 10 is fought on. Readability, not styling.
+- **The room 4 dais has no `EdgeGlow` on its rim.** It is skipped by `ArenaService.luau:316`, which applies the glow only when `block.Shape ~= "Cylinder"`, so the dais is the one raised surface in the stage without an edge — and it is the floor wave 10 is fought on. Readability, not styling.
 
 **Hard constraints for whoever builds it:** `FogStart` 30 and the archer's 60-stud range rule (`archer-kit-v1.md` §2.1) stay; the central ~60 studs of floor stay lit enough to fight in; no new prop stands in a spawn point or on a stair run; and nothing new is placed where it would block `CreatureService` pathing.
 
