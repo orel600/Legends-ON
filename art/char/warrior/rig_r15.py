@@ -16,9 +16,11 @@ from mathutils import Quaternion, Vector
 ST = 0.28
 # joint positions as (x_frac_of_halfwidth_or_abs_m, z_frac_of_height); warrior measured from cross-sections
 # per-role rebind zones (fractions of height; |x| in m) for the bracer panels Tripo fused toward the tabard
-# optional 4th item = fixed target bone (e.g. 'LowerTorso' for hip/belt vertices that the A-pose hand pulls along)
+# optional 4th item = fixed target bone (e.g. 'LowerTorso' for hip/belt vertices that the A-pose hand pulls along),
+# or a dict {'target': bone, 'only': 'light'} ('light' = only light-coloured verts, e.g. cream sleeves, not the capelet)
 REBIND = {'warrior': [((0.40, 0.72, 0.24), ('arms_up',), 2.5), ((0.40, 0.78, 0.22), ('arms_up', 'windup'), 2.0)],
-          'assassin': [((0.36, 0.48, 0.18), ('arms_up', 'windup'), 2.5, 'LowerTorso')]}
+          'assassin': [((0.36, 0.48, 0.18), ('arms_up', 'windup'), 2.5, 'LowerTorso')],
+          'archer': [((0.62, 0.80, 0.12), ('arms_up', 'windup'), 2.0, {'only': 'light'})]}   # cream sleeves follow the arm
 JOINTS = {
     'warrior': dict(hip_z=0.52, hip_x=0.10, chest_z=0.64, neck_z=0.85, head_top=1.0, knee_z=0.28, knee_x=0.15,
                     ankle_z=0.06, ankle_x=0.16, toe_y=-0.17, sh_x=0.20, sh_z=0.80, el_x=0.33, el_z=0.64,
@@ -30,6 +32,14 @@ JOINTS = {
     'assassin': dict(hip_z=0.52, hip_x=0.09, chest_z=0.64, neck_z=0.85, head_top=1.0, knee_z=0.28, knee_x=0.136,
                      ankle_z=0.06, ankle_x=0.18, toe_y=-0.125, sh_x=0.18, sh_z=0.80, el_x=0.27, el_z=0.63,
                      wr_x=0.39, wr_z=0.50, hand_x=0.415, hand_z=0.44, pad_min=0.10, collar=0.12, torso_r=0.13),
+    'archer': dict(hip_z=0.52, hip_x=0.09, chest_z=0.64, neck_z=0.85, head_top=1.0, knee_z=0.28, knee_x=0.14,
+                   ankle_z=0.06, ankle_x=0.17, toe_y=-0.12, sh_x=0.17, sh_z=0.80, el_x=0.26, el_z=0.63,
+                   wr_x=0.34, wr_z=0.50, hand_x=0.36, hand_z=0.44, pad_min=0.10, collar=0.12, torso_r=0.13,
+                   pad_z=0.70, pad_w=0.35, pad_ramp=0.06,    # hood/capelet = one plate, mostly torso
+                   pad_no_light=True),                         # cream sleeves stay with the arms
+    'mage': dict(hip_z=0.52, hip_x=0.10, chest_z=0.64, neck_z=0.85, head_top=1.0, knee_z=0.28, knee_x=0.14,
+                 ankle_z=0.06, ankle_x=0.17, toe_y=-0.12, sh_x=0.19, sh_z=0.80, el_x=0.29, el_z=0.63,
+                 wr_x=0.39, wr_z=0.50, hand_x=0.41, hand_z=0.45, pad_min=0.11, collar=0.13, torso_r=0.14),
     'tank': dict(hip_z=0.48, hip_x=0.17, chest_z=0.64, neck_z=0.85, head_top=1.0, knee_z=0.28, knee_x=0.24,
                  ankle_z=0.075, ankle_x=0.26, toe_y=-0.17, sh_x=0.29, sh_z=0.80, el_x=0.45, el_z=0.61,
                  wr_x=0.49, wr_z=0.46, hand_x=0.50, hand_z=0.36, pad_min=0.16, collar=0.19, torso_r=0.24, body_d=0.17,
@@ -127,6 +137,15 @@ def build(role, root):
         g = body.vertex_groups.get(gname)
         if g:
             body.vertex_groups.remove(g)
+    # fallback: loose bits bone heat could not reach (e.g. a detached hair strip) -> 100% nearest deform bone
+    deform = [b for b in arm.bones if b.use_deform]
+    fixed = 0
+    for v in body.data.vertices:
+        if sum(e.weight for e in v.groups) < 1e-4:
+            best = min(deform, key=lambda b: segd(v.co, b.head_local, b.tail_local))
+            for e in list(v.groups):
+                body.vertex_groups[e.group].remove([v.index])
+            body.vertex_groups[best.name].add([v.index], 1.0, 'REPLACE'); fixed += 1
     unweighted = 0
     for v in body.data.vertices:
         gs = sorted(v.groups, key=lambda e: -e.weight)
@@ -139,11 +158,20 @@ def build(role, root):
             continue
         for e in gs:
             e.weight /= s
-    return body, rig, {'H_studs': round(H / ST, 2), 'verts': len(body.data.vertices), 'unweighted': unweighted, 'arm_weight_moved': moved, 'pad_verts_rigid': padded, 'armpit_verts_to_torso': pit,
+    return body, rig, {'H_studs': round(H / ST, 2), 'verts': len(body.data.vertices), 'unweighted': unweighted, 'unweighted_fixed': fixed, 'arm_weight_moved': moved, 'pad_verts_rigid': padded, 'armpit_verts_to_torso': pit,
                        'bones': [b.name for b in arm.bones]}
 
 
-def armour_verts(body):
+def light_verts(body):
+    """vertex indices whose averaged texture colour is light (all channels > 0.45): cream cloth, not skin/armour"""
+    return set(range(len(body.data.vertices))) - armour_verts(body, True) - skin_verts(body)
+
+
+def skin_verts(body):
+    return set(range(len(body.data.vertices))) - armour_verts(body, False)
+
+
+def armour_verts(body, exclude_light=False):
     """vertex indices whose texture colour is NOT skin (warm, light), sampled at each corner's UV and averaged"""
     import numpy as np
     me = body.data
@@ -157,7 +185,7 @@ def armour_verts(body):
     out = set()
     for vi, cs in acc.items():
         c = np.mean(cs, axis=0)
-        if not (c[0] > 0.45 and c[0] > c[2] * 1.4 and c[1] > 0.25):
+        if not (c[0] > 0.45 and c[0] > c[2] * 1.4 and c[1] > 0.25) and not (exclude_light and min(c) > 0.45):
             out.add(vi)
     return out
 
@@ -169,7 +197,7 @@ def shoulder_cleanup(body, J, H, z):
     - armpit sliver: side-torso verts below the shoulder and inside the arm's root lose their arm weight to UpperTorso
     """
     vg = body.vertex_groups; ut = vg['UpperTorso']; padded = pit = 0; band = []
-    armour = armour_verts(body) if 'pad_z' in J else set()
+    armour = armour_verts(body, J.get('pad_no_light', False)) if 'pad_z' in J else set()
     arm = [o for o in bpy.data.objects if o.type == 'ARMATURE'][0].data
     rig_bones = {b.name: (b.head_local, b.tail_local) for b in arm.bones}
     for v in body.data.vertices:
@@ -242,7 +270,7 @@ ATTACH = {  # name: (bone, offset from the bone head in metres, Blender axes, bu
 }
 
 
-def rebind_stretched(body, rig, test_poses=('arms_up',), ratio=2.5, max_rest_len=0.08, zone=None, target=None):
+def rebind_stretched(body, rig, test_poses=('arms_up',), ratio=2.5, max_rest_len=0.08, zone=None, target=None, only=None):
     """Bracer/forearm faces that still stretch into long panels when the arms rise: their vertices carry weight
     from bones they do not belong to (torso/skirt). Re-weight those vertices 100% to the nearest ARM bone
     (UpperArm / LowerArm / Hand of their side, by distance to the bone segment). Keeps the mesh intact."""
@@ -263,6 +291,8 @@ def rebind_stretched(body, rig, test_poses=('arms_up',), ratio=2.5, max_rest_len
                 if l0 < max_rest_len and (posed[a] - posed[b]).length > ratio * max(l0, 0.004):
                     hit.update(vs); break
     pose(rig, 'rest')
+    if only is not None:
+        hit &= only
     segs = {b.name: (b.head_local, b.tail_local) for b in rig.data.bones}
 
     def segd(p, h, t):
@@ -280,7 +310,11 @@ def rebind_stretched(body, rig, test_poses=('arms_up',), ratio=2.5, max_rest_len
 def fix_panels(role, body, rig):
     H = max(v.co.z for v in body.data.vertices); n = 0
     for (z0, z1, xmin), poses, ratio, *tg in REBIND.get(role, []):
-        n += rebind_stretched(body, rig, test_poses=poses, ratio=ratio, target=tg[0] if tg else None,
+        opt = tg[0] if tg and isinstance(tg[0], dict) else {'target': tg[0] if tg else None}
+        only = None
+        if opt.get('only') == 'light':
+            only = light_verts(body)
+        n += rebind_stretched(body, rig, test_poses=poses, ratio=ratio, target=opt.get('target'), only=only,
                               zone=lambda c, z0=z0, z1=z1, xmin=xmin: z0 * H < c.z < z1 * H and abs(c.x) > xmin)
     return n
 
