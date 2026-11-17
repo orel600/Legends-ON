@@ -10,6 +10,7 @@ local StarterPlayer = game:GetService("StarterPlayer")
 
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local Kits = require(ReplicatedStorage.Shared.Kits)
+local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
 local KitVisuals = require(script.Parent.KitVisuals)
 local ModelSwap = require(script.Parent.ModelSwap)
 
@@ -71,10 +72,13 @@ function KitService.applyCharacter(player: Player, character: Model, humanoid: H
 	KitService.refillAmmo(player)
 	if kit then
 		-- Real model if the place has one (weapons attach to it). A model that already carries its own
-		-- weapons (attribute HasOwnWeapons = true, e.g. the imported tank) gets no placeholder weapons.
+		-- weapons (attribute HasOwnWeapons = true, e.g. the imported tank) gets no PLACEHOLDER weapons,
+		-- but its kit's real weapon models (WeaponAttach, e.g. the Storm Maces) still attach (QUINN:
+		-- skipping attach entirely meant the maces never appeared and the baked ones stayed).
 		local visual = ModelSwap.applyCharacter(character, kit.Name)
-		if not (visual and visual:GetAttribute("HasOwnWeapons") == true) then
-			KitVisuals.attach(character, kit.Name)
+		local hasOwn = visual ~= nil and visual:GetAttribute("HasOwnWeapons") == true
+		if not hasOwn or ModelSwapConfig.WeaponAttach[kit.Name] ~= nil then
+			KitVisuals.attach(character, kit.Name, hasOwn)
 		end
 	end
 end
