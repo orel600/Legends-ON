@@ -3,11 +3,13 @@
 -- the wave, creatures left, the pause countdown and short banners. During the pause the ready key
 -- sends a "ready" intent; the server skips the pause only when everyone is ready.
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
+local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
 
@@ -40,7 +42,37 @@ function StageHud.start()
 	screenGui.ResetOnSpawn = false
 	local status = label(screenGui, UDim2.fromOffset(520, 30), UDim2.new(0.5, 0, 0, 50), 24)
 	local banner = label(screenGui, UDim2.fromOffset(600, 50), UDim2.new(0.5, 0, 0, 110), 36)
+	-- First-sighting hint under the banner (a TextLabel: never takes input).
+	local hint = label(screenGui, UDim2.new(0.9, 0, 0, 52), UDim2.new(0.5, 0, 0, 162), 22)
+	hint.TextColor3 = Color3.fromRGB(255, 230, 150)
+	hint.TextWrapped = true -- two lines on a phone
+	hint.TextYAlignment = Enum.TextYAlignment.Top
+	local hintWidth = Instance.new("UISizeConstraint")
+	hintWidth.MaxSize = Vector2.new(760, 52)
+	hintWidth.Parent = hint
 	screenGui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+
+	-- Once per creature type per run, for this player; several at once queue up.
+	local hinted: { [string]: boolean } = {}
+	local hintQueue: { string } = {}
+	local hintUntil = 0
+	local function onCreature(instance: Instance)
+		local typeId = instance:GetAttribute("Creature")
+		local text = if type(typeId) == "string" then WaveConfig.CreatureHints[typeId] else nil
+		if not text then
+			return
+		end
+		local key = `{tostring(instance:GetAttribute("RunId"))}:{typeId}`
+		if hinted[key] then
+			return
+		end
+		hinted[key] = true
+		table.insert(hintQueue, text)
+	end
+	for _, instance in CollectionService:GetTagged(CombatConfig.Tag) do
+		onCreature(instance)
+	end
+	CollectionService:GetInstanceAddedSignal(CombatConfig.Tag):Connect(onCreature)
 
 	local bannerUntil = 0
 	local function showBanner(text: string)
@@ -99,6 +131,15 @@ function StageHud.start()
 		end
 		if os.clock() > bannerUntil then
 			banner.Text = ""
+		end
+		if os.clock() > hintUntil then
+			local nextHint = table.remove(hintQueue, 1)
+			if nextHint then
+				hint.Text = nextHint
+				hintUntil = os.clock() + WaveConfig.CreatureHintSeconds
+			else
+				hint.Text = ""
+			end
 		end
 	end)
 end
