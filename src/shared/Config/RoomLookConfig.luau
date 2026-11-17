@@ -47,10 +47,10 @@ local RoomLookConfig = {
 	-- QUINN tunes: Brightness (key), the rooms' Ambient / OutdoorAmbient (fill), MoonScale (per room),
 	-- ExposureCompensation (whole image; 0 = off).
 	Moon = {
-		Brightness = 2.4, -- was 1 (ArenaConfig.Lighting)
+		Brightness = 3.0, -- QUINN-tuned (player camera); was 1 (ArenaConfig.Lighting)
 		ColorShiftTop = Color3.fromRGB(120, 140, 190), -- cool moon tint on lit tops
 		ColorShiftBottom = Color3.fromRGB(0, 0, 0),
-		ExposureCompensation = 0,
+		ExposureCompensation = 0.3, -- QUINN-tuned
 	}, -- hard floor (DANA / the archer): a room you fight in never fogs in closer
 	CentreClearRadius = 30, -- studs from the room centre kept free of every added prop
 
@@ -105,8 +105,8 @@ local RoomLookConfig = {
 		-- 1 (waves 1-3): cold blue-grey, the first impression.
 		{
 			Lighting = {
-				Ambient = Color3.fromRGB(84, 89, 113), -- was 62,66,84 (MAX 18.11: near-black)
-				OutdoorAmbient = Color3.fromRGB(86, 92, 124), -- was 64,68,92
+				Ambient = Color3.fromRGB(125, 133, 166), -- QUINN (tested); was 62,66,84
+				OutdoorAmbient = Color3.fromRGB(130, 140, 180), -- QUINN (tested); was 64,68,92
 				FogColor = Color3.fromRGB(24, 28, 42),
 				FogEnd = 200,
 				MoonScale = 1.0,
@@ -122,8 +122,8 @@ local RoomLookConfig = {
 		-- 2 (waves 4-6): sickly green-grey.
 		{
 			Lighting = {
-				Ambient = Color3.fromRGB(81, 95, 84), -- was 60,70,62
-				OutdoorAmbient = Color3.fromRGB(84, 100, 89), -- was 62,74,66
+				Ambient = Color3.fromRGB(120, 141, 124), -- QUINN (same ratio); was 60,70,62
+				OutdoorAmbient = Color3.fromRGB(124, 148, 132), -- QUINN (same ratio); was 62,74,66
 				FogColor = Color3.fromRGB(26, 34, 28),
 				FogEnd = 180,
 				MoonScale = 1.0,
@@ -139,8 +139,8 @@ local RoomLookConfig = {
 		-- 3 (waves 7-9): rust and ash.
 		{
 			Lighting = {
-				Ambient = Color3.fromRGB(100, 84, 78), -- was 74,62,58
-				OutdoorAmbient = Color3.fromRGB(105, 86, 81), -- was 78,64,60
+				Ambient = Color3.fromRGB(148, 124, 115), -- QUINN (same ratio); was 74,62,58
+				OutdoorAmbient = Color3.fromRGB(155, 127, 120), -- QUINN (same ratio); was 78,64,60
 				FogColor = Color3.fromRGB(38, 26, 22),
 				FogEnd = 160,
 				MoonScale = 0.95,
@@ -156,8 +156,8 @@ local RoomLookConfig = {
 		-- 4 (wave 10, the finale): deep violet, the densest mist; still FogEnd >= 120.
 		{
 			Lighting = {
-				Ambient = Color3.fromRGB(92, 78, 116), -- was 68,58,86
-				OutdoorAmbient = Color3.fromRGB(95, 81, 124), -- was 70,60,92
+				Ambient = Color3.fromRGB(136, 115, 172), -- QUINN (tested); was 68,58,86
+				OutdoorAmbient = Color3.fromRGB(141, 120, 184), -- QUINN (tested); was 70,60,92
 				FogColor = Color3.fromRGB(30, 20, 44),
 				FogEnd = 140,
 				MoonScale = 0.9,
