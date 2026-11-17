@@ -22,6 +22,7 @@ local ModelSwap = require(Services.ModelSwap)
 local ProjectileService = require(Services.ProjectileService)
 local MageService = require(Services.MageService)
 local ArenaService = require(Services.ArenaService)
+local Validator = require(Services.Validator)
 local CreatureService = require(Services.CreatureService)
 local WaveDirector = require(Services.WaveDirector)
 local KitSelectService = require(Services.KitSelectService)
@@ -75,6 +76,9 @@ CreatureService.start()
 WaveDirector.start()
 KitSelectService.start()
 CombatDebug.start()
+
+-- Once, after everything started: one warning per config / model problem, then a summary line.
+task.spawn(Validator.run, ArenaService.ROOM_COUNT)
 
 -- PlayerData and CharacterService hook into PlayerService, so they start first.
 PlayerData.start()
