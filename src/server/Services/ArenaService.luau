@@ -5,8 +5,12 @@
 
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
 
 local ArenaConfig = require(ReplicatedStorage.Shared.Config.ArenaConfig)
+local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
+local RoomLookConfig = require(ReplicatedStorage.Shared.Config.RoomLookConfig)
+local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
 
 local ArenaService = {}
 
@@ -17,6 +21,9 @@ local walkable: { Instance } = {} -- floors, blocks, steps: what a player can be
 local Colors = ArenaConfig.Colors
 
 local gates: { [number]: BasePart } = {} -- gates[n] blocks the way from room n to room n + 1
+local brokenPillar: (number, Vector3, Vector3, number, any, Instance) -> ()
+local addRubble: (number, Vector3, any, Instance) -> ()
+local addTrees: (number, Vector3, Instance) -> ()
 local savedLighting: { [string]: any }? = nil
 local atmosphere: Atmosphere? = nil
 
@@ -176,7 +183,7 @@ end
 local Readability = ArenaConfig.Readability
 
 -- A thin dim neon strip (never collides, never blocks queries or the camera much).
-local function glowStrip(cframe: CFrame, length: number, parent: Instance)
+local function glowStrip(cframe: CFrame, length: number, parent: Instance, color: Color3?)
 	local glow = Readability.EdgeGlow
 	local strip = Instance.new("Part")
 	strip.Name = "EdgeGlow"
@@ -186,7 +193,7 @@ local function glowStrip(cframe: CFrame, length: number, parent: Instance)
 	strip.CanTouch = false
 	strip.CastShadow = false
 	strip.Material = Enum.Material.Neon
-	strip.Color = glow.Color
+	strip.Color = color or glow.Color -- the room's tint (RoomLookConfig), else the base glow
 	strip.Transparency = glow.Transparency
 	strip.Size = Vector3.new(length, glow.Thickness, glow.Thickness)
 	strip.CFrame = cframe
@@ -194,13 +201,25 @@ local function glowStrip(cframe: CFrame, length: number, parent: Instance)
 end
 
 -- Glow along the four top edges of a box-shaped block.
-local function edgeGlow(cframe: CFrame, size: Vector3, parent: Instance)
+local function edgeGlow(cframe: CFrame, size: Vector3, parent: Instance, color: Color3?)
 	local top = size.Y / 2
 	local hx, hz = size.X / 2, size.Z / 2
-	glowStrip(cframe * CFrame.new(0, top, -hz), size.X, parent)
-	glowStrip(cframe * CFrame.new(0, top, hz), size.X, parent)
-	glowStrip(cframe * CFrame.new(-hx, top, 0) * CFrame.Angles(0, math.rad(90), 0), size.Z, parent)
-	glowStrip(cframe * CFrame.new(hx, top, 0) * CFrame.Angles(0, math.rad(90), 0), size.Z, parent)
+	glowStrip(cframe * CFrame.new(0, top, -hz), size.X, parent, color)
+	glowStrip(cframe * CFrame.new(0, top, hz), size.X, parent, color)
+	glowStrip(cframe * CFrame.new(-hx, top, 0) * CFrame.Angles(0, math.rad(90), 0), size.Z, parent, color)
+	glowStrip(cframe * CFrame.new(hx, top, 0) * CFrame.Angles(0, math.rad(90), 0), size.Z, parent, color)
+end
+
+-- Glow around the top rim of a cylinder block (the room-4 dais): short straight strips on the circle.
+local RING_SEGMENTS = 32
+local function ringGlow(centre: Vector3, radius: number, topY: number, parent: Instance, color: Color3?)
+	local chord = 2 * radius * math.sin(math.pi / RING_SEGMENTS) + 0.05
+	for i = 0, RING_SEGMENTS - 1 do
+		local angle = (i + 0.5) / RING_SEGMENTS * 2 * math.pi
+		local position = Vector3.new(centre.X + math.cos(angle) * radius, topY, centre.Z + math.sin(angle) * radius)
+		-- the strip's length is its X: turn X onto the tangent
+		glowStrip(CFrame.new(position) * CFrame.Angles(0, -angle + math.pi / 2, 0), chord, parent, color)
+	end
 end
 
 -- A small warm brazier standing on the floor at `position`.
@@ -246,7 +265,7 @@ local function brazier(position: Vector3, parent: Instance)
 	light.Parent = flame
 end
 
-local function buildStairs(center: Vector3, flight: ArenaConfig.Stairs, parent: Instance)
+local function buildStairs(center: Vector3, flight: ArenaConfig.Stairs, parent: Instance, look: RoomLookConfig.RoomLook)
 	local direction = flight.Direction
 	for i = 1, flight.Steps do
 		local height = i * flight.Rise
@@ -256,18 +275,213 @@ local function buildStairs(center: Vector3, flight: ArenaConfig.Stairs, parent: 
 			"Step",
 			Vector3.new(flight.Width, height, flight.Run),
 			CFrame.lookAt(position, position + direction),
-			Colors.Block,
+			look.Block.Color,
 			parent
 		)
-		step.Material = Enum.Material.Cobblestone
+		step.Material = look.Block.Material -- stairs read with the terraces, not the floor
 		-- Glow on the step's nosing (its outer top edge), so each step reads in the dark.
 		local nose = position - direction * (flight.Run / 2) + Vector3.new(0, height / 2, 0)
-		glowStrip(CFrame.lookAt(nose, nose + direction), flight.Width, parent) -- strip runs across the step
+		glowStrip(CFrame.lookAt(nose, nose + direction), flight.Width, parent, look.EdgeGlow) -- across the step
+	end
+end
+
+-- ── decorative props (RoomLookConfig): never collide, never queried, never on a path ────
+
+-- A decorative piece: anchored, no collision, no queries, no touch.
+local function prop(name: string, size: Vector3, cframe: CFrame, color: Color3, parent: Instance): Part
+	local p = part(name, size, cframe, color, parent)
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	return p
+end
+
+-- Is the room-relative flat spot `offset` clear for a prop? Always kept clear: inside the walls, the
+-- centre, the player start, every spawn point (all tags), every stair run and its foot. Blocks,
+-- pillars and trees too, unless `nearSolid` (rubble hugs them on purpose).
+local function clearSpot(room: number, offset: Vector3, radius: number, nearSolid: boolean): boolean
+	local layout = ArenaConfig.Rooms[room]
+	local flat = Vector3.new(offset.X, 0, offset.Z)
+	local half = ArenaConfig.RoomSize / 2
+	if math.abs(flat.X) > half.X - 4 or math.abs(flat.Z) > half.Z - 4 then
+		return false
+	end
+	if flat.Magnitude < RoomLookConfig.CentreClearRadius + radius then
+		return false
+	end
+	if (flat - Vector3.new(layout.PlayerStart.X, 0, layout.PlayerStart.Z)).Magnitude < 8 + radius then
+		return false
+	end
+	for _, points in WaveConfig.SpawnPoints :: { [string]: { { Offset: Vector3, Radius: number } } } do
+		for _, point in points do
+			local spot = Vector3.new(point.Offset.X, 0, point.Offset.Z)
+			if (flat - spot).Magnitude < point.Radius + radius + 2 then
+				return false
+			end
+		end
+	end
+	for _, flight in layout.Stairs do
+		local length = flight.Steps * flight.Run
+		local base = Vector3.new(flight.Base.X, 0, flight.Base.Z)
+		local along = (flat - base):Dot(flight.Direction)
+		local across = math.abs((flat - base):Dot(Vector3.new(-flight.Direction.Z, 0, flight.Direction.X)))
+		if along > -3 - radius and along < length + 3 + radius and across < flight.Width / 2 + 2 + radius then
+			return false
+		end
+	end
+	if not nearSolid then
+		for _, block in layout.Blocks do
+			local d = flat - Vector3.new(block.Offset.X, 0, block.Offset.Z)
+			if block.Shape == "Cylinder" then
+				if d.Magnitude < block.Size.X / 2 + radius then
+					return false
+				end
+			elseif math.abs(d.X) < block.Size.X / 2 + radius and math.abs(d.Z) < block.Size.Z / 2 + radius then
+				return false
+			end
+		end
+		for _, pillar in layout.Pillars do
+			if (flat - Vector3.new(pillar.X, 0, pillar.Z)).Magnitude < radius + 3 then
+				return false
+			end
+		end
+		for _, other in layout.Trees do
+			if (flat - Vector3.new(other.X, 0, other.Z)).Magnitude < radius + 3 then
+				return false
+			end
+		end
+	end
+	return true
+end
+
+-- A broken pillar: a tilted top piece, and one fallen chunk beside it if that spot is clear.
+function brokenPillar(
+	room: number,
+	center: Vector3,
+	offset: Vector3,
+	height: number,
+	look: RoomLookConfig.RoomLook,
+	model: Instance
+)
+	local settings = RoomLookConfig.PillarBreak
+	local size = ArenaConfig.PillarSize
+	local rng = Random.new(room * 1000 + math.floor(offset.X * 7 + offset.Z * 13))
+	local tilt = math.rad(settings.TopTiltDegrees) * (if rng:NextNumber() < 0.5 then -1 else 1)
+	prop(
+		"PillarBreak",
+		Vector3.new(size.X * 0.9, 0.8, size.Z * 0.9),
+		CFrame.new(center + offset + Vector3.new(0, height + 0.3, 0)) * CFrame.Angles(tilt, rng:NextNumber() * 6.28, 0),
+		look.Wall,
+		model
+	)
+	local angle = rng:NextNumber() * 2 * math.pi
+	local chunkOffset = offset + Vector3.new(math.cos(angle), 0, math.sin(angle)) * settings.ChunkDistance
+	if clearSpot(room, chunkOffset, 1.5, true) then
+		prop(
+			"PillarChunk",
+			Vector3.new(size.X * 0.8, size.Z * 0.8, settings.ChunkLength),
+			CFrame.new(center + chunkOffset + Vector3.new(0, size.Z * 0.4, 0))
+				* CFrame.Angles(0, angle, rng:NextNumber() * 0.4),
+			look.Wall,
+			model
+		)
+	end
+end
+
+-- Small stones around pillar bases and along broken low walls.
+function addRubble(room: number, center: Vector3, look: RoomLookConfig.RoomLook, model: Instance)
+	local settings = RoomLookConfig.Rubble
+	local layout = ArenaConfig.Rooms[room]
+	local sites: { { at: Vector3, count: number } } = {}
+	for _, pillar in layout.Pillars do
+		table.insert(sites, { at = pillar, count = settings.PerPillar })
+	end
+	for _, block in layout.Blocks do
+		if block.Shape ~= "Cylinder" and block.Size.Y <= settings.LowWallMaxHeight then
+			table.insert(sites, { at = Vector3.new(block.Offset.X, 0, block.Offset.Z), count = settings.PerLowWall })
+		end
+	end
+	for index, site in sites do
+		local rng = Random.new(room * 7919 + index)
+		for _ = 1, site.count do
+			local angle = rng:NextNumber() * 2 * math.pi
+			local spot = site.at
+				+ Vector3.new(math.cos(angle), 0, math.sin(angle)) * (2 + rng:NextNumber() * settings.Spread)
+			if clearSpot(room, spot, 0.8, true) then
+				local s3 = settings.MinSize + rng:NextNumber() * (settings.MaxSize - settings.MinSize)
+				prop(
+					"Rubble",
+					Vector3.new(s3, s3 * 0.6, s3 * (0.7 + rng:NextNumber() * 0.6)),
+					CFrame.new(center + spot + Vector3.new(0, s3 * 0.25, 0))
+						* CFrame.Angles(rng:NextNumber() * 0.5, rng:NextNumber() * 6.28, rng:NextNumber() * 0.5),
+					look.Wall,
+					model
+				)
+			end
+		end
+	end
+end
+
+-- The dead-tree template (ARI) if the place has it, else nil (the code tree is used).
+local function treeTemplate(): Instance?
+	local settings = RoomLookConfig.Trees
+	local root = ServerStorage:FindFirstChild(ModelSwapConfig.RootFolder)
+	local props = if root then root:FindFirstChild(settings.PropsFolder) else nil
+	local found = if props then props:FindFirstChild(settings.Template) else nil
+	return if found and (found:IsA("Model") or found:IsA("BasePart")) then found else nil
+end
+
+local function makeDecorative(instance: Instance)
+	local all = instance:GetDescendants()
+	table.insert(all, instance)
+	for _, item in all do
+		if item:IsA("BasePart") then
+			item.Anchored = true
+			item.CanCollide = false
+			item.CanQuery = false
+			item.CanTouch = false
+		end
+	end
+end
+
+-- Extra trees on a ring at the periphery, only on clear slots; they never collide (paths stay open).
+function addTrees(room: number, center: Vector3, model: Instance)
+	local settings = RoomLookConfig.Trees
+	local want = RoomLookConfig.Rooms[room].ExtraTrees
+	local template = treeTemplate()
+	local placed = 0
+	for i = 0, settings.SlotCount - 1 do
+		if placed >= want then
+			break
+		end
+		local angle = (i + 0.5 * (room % 2)) / settings.SlotCount * 2 * math.pi
+		local offset = Vector3.new(math.cos(angle), 0, math.sin(angle)) * settings.SlotRadius
+		if clearSpot(room, offset, settings.ClearRadius, false) then
+			placed += 1
+			local at = CFrame.new(center + offset) * CFrame.Angles(0, angle * 3.7, 0)
+			if template then
+				local clone = template:Clone()
+				makeDecorative(clone)
+				if clone:IsA("Model") then
+					clone:PivotTo(at)
+				elseif clone:IsA("BasePart") then
+					clone.CFrame = at
+				end
+				clone.Parent = model
+			else
+				local holder = Instance.new("Model")
+				holder.Name = "ExtraTree"
+				tree(center + offset, holder)
+				makeDecorative(holder)
+				holder.Parent = model
+			end
+		end
 	end
 end
 
 local function buildRoom(room: number, parent: Instance)
 	local layout = ArenaConfig.Rooms[room]
+	local look = RoomLookConfig.Rooms[room]
 	local model = Instance.new("Model")
 	model.Name = `Room{room}`
 	local center = ArenaService.roomCenter(room)
@@ -277,10 +491,10 @@ local function buildRoom(room: number, parent: Instance)
 		"Floor",
 		Vector3.new(size.X, thick, size.Z),
 		CFrame.new(center - Vector3.new(0, thick / 2, 0)),
-		Colors.Floor,
+		look.Floor.Color,
 		model
 	)
-	floor.Material = Enum.Material.Cobblestone
+	floor.Material = look.Floor.Material
 	-- East and west walls; north (-Z) has the archway exit unless last room, south (+Z) the entry unless first.
 	local t = ArenaConfig.WallThickness
 	for _, side in { -1, 1 } do
@@ -288,7 +502,7 @@ local function buildRoom(room: number, parent: Instance)
 			"Wall",
 			Vector3.new(t, size.Y, size.Z),
 			CFrame.new(center + Vector3.new(side * size.X / 2, size.Y / 2, 0)),
-			Colors.Wall,
+			look.Wall,
 			model
 		)
 	end
@@ -312,18 +526,22 @@ local function buildRoom(room: number, parent: Instance)
 	end
 
 	for _, block in layout.Blocks do
-		local piece = part("Block", block.Size, CFrame.new(center + block.Offset), Colors.Block, model)
+		local piece = part("Block", block.Size, CFrame.new(center + block.Offset), look.Block.Color, model)
+		piece.Material = look.Block.Material
 		if block.Shape ~= "Cylinder" then
-			edgeGlow(CFrame.new(center + block.Offset), block.Size, model)
+			edgeGlow(CFrame.new(center + block.Offset), block.Size, model, look.EdgeGlow)
 		end
 		if block.Shape == "Cylinder" then
 			piece.Shape = Enum.PartType.Cylinder
 			piece.Size = Vector3.new(block.Size.Y, block.Size.X, block.Size.X)
 			piece.CFrame = CFrame.new(center + block.Offset) * CFrame.Angles(0, 0, math.rad(90))
+			-- its rim glows too (DANA: the dais was the only raised surface without one)
+			local top = center.Y + block.Offset.Y + block.Size.Y / 2
+			ringGlow(center + block.Offset, block.Size.X / 2, top, model, look.EdgeGlow)
 		end
 	end
 	for _, flight in layout.Stairs do
-		buildStairs(center, flight, model)
+		buildStairs(center, flight, model, look)
 		-- A brazier at the foot of the flight, beside it.
 		local across = Vector3.new(-flight.Direction.Z, 0, flight.Direction.X)
 		local foot = center + flight.Base - flight.Direction * 1.5 + across * (flight.Width / 2 + 1.5)
@@ -347,11 +565,14 @@ local function buildRoom(room: number, parent: Instance)
 	for i, offset in layout.Pillars do
 		local height = ArenaConfig.PillarSize.Y * (0.5 + 0.5 * ((i * 37) % 10) / 9) -- broken tops
 		local size3 = Vector3.new(ArenaConfig.PillarSize.X, height, ArenaConfig.PillarSize.Z)
-		part("Pillar", size3, CFrame.new(center + offset + Vector3.new(0, height / 2, 0)), Colors.Wall, model)
+		part("Pillar", size3, CFrame.new(center + offset + Vector3.new(0, height / 2, 0)), look.Wall, model)
+		brokenPillar(room, center, offset, height, look, model)
 	end
 	for _, offset in layout.Trees do
 		tree(center + offset, model)
 	end
+	addRubble(room, center, look, model)
+	addTrees(room, center, model)
 	model.Parent = parent
 end
 
@@ -450,6 +671,24 @@ function ArenaService.setDark(on: boolean)
 			atmosphere:Destroy()
 			atmosphere = nil
 		end
+	end
+end
+
+-- The room's own lighting / fog / mist (RoomLookConfig), while a run's dark lighting is on. FogStart
+-- stays ArenaConfig's; FogEnd never below FogEndMin. Called by the wave director per wave (idempotent).
+function ArenaService.applyRoomLook(room: number)
+	local look = RoomLookConfig.Rooms[room]
+	if not look or not savedLighting then
+		return
+	end
+	local settings = look.Lighting
+	Lighting.Ambient = settings.Ambient
+	Lighting.OutdoorAmbient = settings.OutdoorAmbient
+	Lighting.FogColor = settings.FogColor
+	Lighting.FogEnd = math.max(settings.FogEnd, RoomLookConfig.FogEndMin)
+	if atmosphere then
+		atmosphere.Density = settings.AtmosphereDensity
+		atmosphere.Color = settings.AtmosphereColor
 	end
 end
 

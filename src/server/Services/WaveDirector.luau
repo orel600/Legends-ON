@@ -319,6 +319,7 @@ local function startWave()
 	graceUntil = now() + RunSettings.LoseGraceSeconds
 	gatherInRoom(data.Room)
 	respawnMissing(data.Room, Between.DeadReturnHealthPercent)
+	ArenaService.applyRoomLook(data.Room) -- the room's own lighting / fog (RoomLookConfig)
 	-- The passage closes behind: the first wave of a room shuts the gate the players came through.
 	if wave > 1 and WaveConfig.Waves[wave - 1].Room ~= data.Room then
 		ArenaService.setRoomOpen(data.Room, false)
@@ -579,6 +580,7 @@ function WaveDirector.startRun(): boolean
 	lastMilestone = 1
 	ArenaService.closeAllGates()
 	ArenaService.setDark(true)
+	ArenaService.applyRoomLook(1)
 	Players.CharacterAutoLoads = false
 	graceUntil = now() + RunSettings.LoseGraceSeconds
 	teleportAll(1)
