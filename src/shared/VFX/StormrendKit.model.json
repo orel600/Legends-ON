@@ -1275,12 +1275,12 @@
             "keypoints": [
               {
                 "time": 0.0,
-                "value": 1.0,
+                "value": 0.12,
                 "envelope": 0.0
               },
               {
                 "time": 1.0,
-                "value": 1.0,
+                "value": 0.12,
                 "envelope": 0.0
               }
             ]
@@ -1421,8 +1421,8 @@
         "Rate": 2.0,
         "Speed": {
           "NumberRange": [
-            0.001,
-            0.001
+            0.00012,
+            0.00012
           ]
         },
         "SpreadAngle": {
