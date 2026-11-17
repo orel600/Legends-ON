@@ -35,6 +35,8 @@ export type DamageInfo = {
 	-- walls, burns and other lingering damage leave it nil, so they never consume anything
 	coop: boolean?, -- set when the co-op bonus applied
 	lingering: boolean?, -- burns and wall ticks (MageService): no per-tick hit VFX on clients
+	-- ignores a creature's FRONT guard reduction (GuardPercent) without breaking the guard (Collapse)
+	ignoresGuard: boolean?,
 }
 
 type DamagedCallback = (target: Combatant, amount: number, info: DamageInfo) -> ()

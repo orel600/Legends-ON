@@ -249,6 +249,12 @@ function MageService.collapse(owner: Model, actionId: string): string?
 			end
 		end
 	end
+	-- Nothing in range (e.g. the wave cleared mid-hold): no cooldown spent (MAX 17.11).
+	if #targets == 0 then
+		ActionState.startCooldown(owner, actionId, 0)
+		CombatLog.line(owner, nil, actionId, 0, "collapse hit nothing: cooldown refunded")
+		return nil
+	end
 	-- (1) the centre target
 	local centre: HealthService.Combatant? = nil
 	local best = C.CentreRange
@@ -266,6 +272,7 @@ function MageService.collapse(owner: Model, actionId: string): string?
 			actionId = actionId,
 			guardable = false,
 			direct = if direct then true else nil,
+			ignoresGuard = true, -- the whole ring (centre too) ignores a front guard; never breaks it
 		}
 	end
 	if centre then
