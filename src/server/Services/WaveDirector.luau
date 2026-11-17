@@ -309,6 +309,7 @@ local function startWave()
 	state = "Wave"
 	waveStartedAt = now()
 	playerCount = playerCountOverride or math.max(1, #runPlayers()) -- fixed for this wave
+	CreatureService.setPlayerCount(playerCount) -- per-player-count AI rules (the flyer dive gap)
 	if data.IsMilestone then
 		lastMilestone = wave
 	end
