@@ -16,22 +16,38 @@ from mathutils import Quaternion, Vector
 ST = 0.28
 # joint positions as (x_frac_of_halfwidth_or_abs_m, z_frac_of_height); warrior measured from cross-sections
 # per-role rebind zones (fractions of height; |x| in m) for the bracer panels Tripo fused toward the tabard
-# optional 4th item = fixed target bone (e.g. 'LowerTorso' for hip/belt vertices that the A-pose hand pulls along)
+# optional 4th item = fixed target bone (e.g. 'LowerTorso' for hip/belt vertices that the A-pose hand pulls along),
+# or a dict {'target': bone, 'only': 'light'} ('light' = only light-coloured verts, e.g. cream sleeves, not the capelet)
 REBIND = {'warrior': [((0.40, 0.72, 0.24), ('arms_up',), 2.5), ((0.40, 0.78, 0.22), ('arms_up', 'windup'), 2.0)],
-          'assassin': [((0.36, 0.48, 0.18), ('arms_up', 'windup'), 2.5, 'LowerTorso')]}
+          'assassin': [((0.36, 0.48, 0.18), ('arms_up', 'windup'), 2.5, 'LowerTorso')],
+          'archer': [((0.62, 0.80, 0.12), ('arms_up', 'windup'), 2.0, {'only': 'light'})],   # cream sleeves follow the arm
+          'mage': [((0.36, 0.56, 0.30), ('arms_up', 'windup'), 2.0)]}   # fingertips fused to the robe side
 JOINTS = {
     'warrior': dict(hip_z=0.52, hip_x=0.10, chest_z=0.64, neck_z=0.85, head_top=1.0, knee_z=0.28, knee_x=0.15,
                     ankle_z=0.06, ankle_x=0.16, toe_y=-0.17, sh_x=0.20, sh_z=0.80, el_x=0.33, el_z=0.64,
                     wr_x=0.39, wr_z=0.50, hand_x=0.42, hand_z=0.43),
     # measured in art/char/rig_joint_notes.md; optional per-role keys: pad_min / collar (shoulder-pad zone, |x| m),
-    # torso_r (armpit split), body_d (front/back attachment depth), skirt_x (|x| of the skirt zone)
+    # torso_r (armpit split), body_d (front/back attachment depth), skirt_x (|x| of the skirt zone),
+    # pad_z (fraction of H: armour-coloured, i.e. non-skin, verts above it also count as shoulder pad),
+    # pad_w / pad_ramp (uniform UpperArm share across the whole pad = rigid plate; ramp width at the collar, m)
     'assassin': dict(hip_z=0.52, hip_x=0.09, chest_z=0.64, neck_z=0.85, head_top=1.0, knee_z=0.28, knee_x=0.136,
                      ankle_z=0.06, ankle_x=0.18, toe_y=-0.125, sh_x=0.18, sh_z=0.80, el_x=0.27, el_z=0.63,
                      wr_x=0.39, wr_z=0.50, hand_x=0.415, hand_z=0.44, pad_min=0.10, collar=0.12, torso_r=0.13),
+    'archer': dict(hip_z=0.52, hip_x=0.09, chest_z=0.64, neck_z=0.85, head_top=1.0, knee_z=0.28, knee_x=0.14,
+                   ankle_z=0.06, ankle_x=0.17, toe_y=-0.12, sh_x=0.17, sh_z=0.80, el_x=0.26, el_z=0.63,
+                   wr_x=0.34, wr_z=0.50, hand_x=0.36, hand_z=0.44, pad_min=0.10, collar=0.12, torso_r=0.13,
+                   pad_z=0.70, pad_w=0.35, pad_ramp=0.06,    # hood/capelet = one plate, mostly torso
+                   pad_no_light=True),                         # cream sleeves stay with the arms
+    'mage': dict(hip_z=0.52, hip_x=0.10, chest_z=0.64, neck_z=0.85, head_top=1.0, knee_z=0.28, knee_x=0.14,
+                 ankle_z=0.06, ankle_x=0.17, toe_y=-0.12, sh_x=0.19, sh_z=0.80, el_x=0.29, el_z=0.63,
+                 wr_x=0.39, wr_z=0.50, hand_x=0.41, hand_z=0.45, pad_min=0.11, collar=0.13, torso_r=0.14,
+                 skirt_x=0.60, hand_y=-0.04,   # the robe flares wide: no arm weight on it; hands sit forward
+                 robe=dict(hem=0.21, leg_max=0.5, r_leg=0.065, split=0.12, foot_z=0.12, hand_r=0.06)),
     'tank': dict(hip_z=0.48, hip_x=0.17, chest_z=0.64, neck_z=0.85, head_top=1.0, knee_z=0.28, knee_x=0.24,
                  ankle_z=0.075, ankle_x=0.26, toe_y=-0.17, sh_x=0.29, sh_z=0.80, el_x=0.45, el_z=0.61,
                  wr_x=0.49, wr_z=0.46, hand_x=0.50, hand_z=0.36, pad_min=0.16, collar=0.19, torso_r=0.24, body_d=0.17,
-                 skirt_x=0.22)   # no wide skirt: only the narrow front belt flap,
+                 skirt_x=0.22,   # no wide skirt: only the narrow front belt flap
+                 pad_z=0.715, pad_w=0.8, pad_ramp=0.04),    # big pauldrons hang to 0.72 H: armour-coloured verts down to here are pad
 }
 POLE = {}
 TORSO_R = 0.15        # torso half-width (m) at the chest, for the armpit split
@@ -58,7 +74,8 @@ def build(role, root):
          'top': (0, 0, z(J['head_top']))}
     for s, sx in (('Left', 1), ('Right', -1)):          # character's left = +X (it faces -Y)
         P[s + 'Shoulder'] = (sx * J['sh_x'], 0, z(J['sh_z'])); P[s + 'Elbow'] = (sx * J['el_x'], 0.01, z(J['el_z']))
-        P[s + 'Wrist'] = (sx * J['wr_x'], 0, z(J['wr_z'])); P[s + 'HandEnd'] = (sx * J['hand_x'], 0, z(J['hand_z']))
+        hy = J.get('hand_y', 0.0)                         # hands held in front of the body line (mage)
+        P[s + 'Wrist'] = (sx * J['wr_x'], hy, z(J['wr_z'])); P[s + 'HandEnd'] = (sx * J['hand_x'], hy, z(J['hand_z']))
         P[s + 'Hip'] = (sx * J['hip_x'], 0, z(J['hip_z'])); P[s + 'Knee'] = (sx * J['knee_x'], -0.01, z(J['knee_z']))
         P[s + 'Ankle'] = (sx * J['ankle_x'], 0.01, z(J['ankle_z'])); P[s + 'Toe'] = (sx * J['ankle_x'], J['toe_y'], 0.01)
     arm = bpy.data.armatures.new('R15Rig'); rig = bpy.data.objects.new('R15Rig', arm)
@@ -101,6 +118,7 @@ def build(role, root):
     names = {g.index: g.name for g in body.vertex_groups}
     segs = {b.name: (b.head_local, b.tail_local) for b in arm.bones}
     lt = body.vertex_groups['LowerTorso']; moved = 0
+    hand_r = J['robe']['hand_r'] if 'robe' in J else 0.0   # robe roles: never strip arm weight near the hands
 
     def segd(p, h, t):
         ab = t - h; u = max(0.0, min(1.0, (p - h).dot(ab) / max(ab.length_squared, 1e-12)))
@@ -113,17 +131,28 @@ def build(role, root):
                 side = n[:4] if n.startswith('Left') else n[:5]
                 d = min(segd(v.co, *segs[side + k]) for k in ('UpperArm', 'LowerArm', 'Hand'))
                 torso_zone = abs(v.co.x) < J.get('skirt_x', J['el_x'] - 0.02) and v.co.z < z(J['chest_z'])   # skirt/tabard area only
-                if torso_zone and d > ARM_R * H:
+                near_hand = hand_r and min(segd(v.co, *segs[side + k]) for k in ('LowerArm', 'Hand')) < hand_r
+                if torso_zone and d > ARM_R * H and not near_hand:
                     add += e.weight; e.weight = 0.0
         if add > 0:
             cur = next((e.weight for e in v.groups if e.group == lt.index), 0.0)
             lt.add([v.index], cur + add, 'REPLACE'); moved += 1
     padded, pit = shoulder_cleanup(body, J, H, z)
+    robe_n = robe_blend(body, arm, J, H) if 'robe' in J else 0
     # max 4 influences, normalised; drop the non-deforming root group if any
     for gname in ('Root', 'HumanoidRootNode', 'HumanoidRootPart'):   # spec: no influences on the root joints
         g = body.vertex_groups.get(gname)
         if g:
             body.vertex_groups.remove(g)
+    # fallback: loose bits bone heat could not reach (e.g. a detached hair strip) -> 100% nearest deform bone
+    deform = [b for b in arm.bones if b.use_deform]
+    fixed = 0
+    for v in body.data.vertices:
+        if sum(e.weight for e in v.groups) < 1e-4:
+            best = min(deform, key=lambda b: segd(v.co, b.head_local, b.tail_local))
+            for e in list(v.groups):
+                body.vertex_groups[e.group].remove([v.index])
+            body.vertex_groups[best.name].add([v.index], 1.0, 'REPLACE'); fixed += 1
     unweighted = 0
     for v in body.data.vertices:
         gs = sorted(v.groups, key=lambda e: -e.weight)
@@ -136,8 +165,69 @@ def build(role, root):
             continue
         for e in gs:
             e.weight /= s
-    return body, rig, {'H_studs': round(H / ST, 2), 'verts': len(body.data.vertices), 'unweighted': unweighted, 'arm_weight_moved': moved, 'pad_verts_rigid': padded, 'armpit_verts_to_torso': pit,
+    return body, rig, {'H_studs': round(H / ST, 2), 'verts': len(body.data.vertices), 'unweighted': unweighted, 'unweighted_fixed': fixed, 'arm_weight_moved': moved, 'robe_verts': robe_n, 'pad_verts_rigid': padded, 'armpit_verts_to_torso': pit,
                        'bones': [b.name for b in arm.bones]}
+
+
+def light_verts(body):
+    """vertex indices whose averaged texture colour is light (all channels > 0.45): cream cloth, not skin/armour"""
+    return set(range(len(body.data.vertices))) - armour_verts(body, True) - skin_verts(body)
+
+
+def skin_verts(body):
+    return set(range(len(body.data.vertices))) - armour_verts(body, False)
+
+
+def robe_blend(body, arm, J, H):
+    """Stiff robe: below the hips, every vertex that is not leg/boot (farther than r_leg from the leg bones, above
+    foot_z) gets LowerTorso + a leg share growing linearly to leg_max at the hem, split softly between the left and
+    right UpperLeg by x (no hard seam between the legs), so the hem follows a stride without splitting."""
+    R = J['robe']; vg = body.vertex_groups; n = 0
+    top = J['hip_z'] * H; hem = R['hem'] * H
+    segs = {b.name: (b.head_local, b.tail_local) for b in arm.bones}
+
+    def segd(p, h, t):
+        ab = t - h; u = max(0.0, min(1.0, (p - h).dot(ab) / max(ab.length_squared, 1e-12)))
+        return (p - (h + ab * u)).length
+    legs = [s + k for s in ('Left', 'Right') for k in ('UpperLeg', 'LowerLeg', 'Foot')]
+    for v in body.data.vertices:
+        if not (R['foot_z'] * H < v.co.z < top):
+            continue
+        if min(segd(v.co, *segs[b]) for b in legs) < R['r_leg']:
+            continue
+        hands = min(segd(v.co, *segs[s + k]) for s in ('Left', 'Right') for k in ('LowerArm', 'Hand'))
+        if hands < R['hand_r']:                            # the A-pose hands hang beside the robe
+            continue
+        w = R['leg_max'] * max(0.0, min(1.0, (top - v.co.z) / (top - hem)))
+        sl = max(0.0, min(1.0, 0.5 + v.co.x / R['split']))  # left = +X
+        for e in list(v.groups):
+            vg[e.group].remove([v.index])
+        vg['LowerTorso'].add([v.index], 1.0 - w, 'REPLACE')
+        if w * sl > 1e-3:
+            vg['LeftUpperLeg'].add([v.index], w * sl, 'REPLACE')
+        if w * (1 - sl) > 1e-3:
+            vg['RightUpperLeg'].add([v.index], w * (1 - sl), 'REPLACE')
+        n += 1
+    return n
+
+
+def armour_verts(body, exclude_light=False):
+    """vertex indices whose texture colour is NOT skin (warm, light), sampled at each corner's UV and averaged"""
+    import numpy as np
+    me = body.data
+    img = [n.image for m in me.materials for n in m.node_tree.nodes if n.type == 'TEX_IMAGE' and n.image][0]
+    w, h = img.size; px = np.empty(w * h * 4, dtype=np.float32); img.pixels.foreach_get(px); px = px.reshape(h, w, 4)
+    uv = me.uv_layers.active.data; acc = {}
+    for p in me.polygons:
+        for li, vi in zip(p.loop_indices, p.vertices):
+            u, v = uv[li].uv
+            acc.setdefault(vi, []).append(px[int(v * h) % h, int(u * w) % w, :3])
+    out = set()
+    for vi, cs in acc.items():
+        c = np.mean(cs, axis=0)
+        if not (c[0] > 0.45 and c[0] > c[2] * 1.4 and c[1] > 0.25) and not (exclude_light and min(c) > 0.45):
+            out.add(vi)
+    return out
 
 
 def shoulder_cleanup(body, J, H, z):
@@ -147,6 +237,7 @@ def shoulder_cleanup(body, J, H, z):
     - armpit sliver: side-torso verts below the shoulder and inside the arm's root lose their arm weight to UpperTorso
     """
     vg = body.vertex_groups; ut = vg['UpperTorso']; padded = pit = 0; band = []
+    armour = armour_verts(body, J.get('pad_no_light', False)) if 'pad_z' in J else set()
     arm = [o for o in bpy.data.objects if o.type == 'ARMATURE'][0].data
     rig_bones = {b.name: (b.head_local, b.tail_local) for b in arm.bones}
     for v in body.data.vertices:
@@ -155,8 +246,12 @@ def shoulder_cleanup(body, J, H, z):
         ua = vg[side + 'UpperArm']
         ax = abs(x)
         col = J.get('collar', 0.13)
-        if zz > z(J['sh_z']) - 0.03 and ax > J.get('pad_min', 0.11):           # shoulder pad region
-            t = max(0.0, min(1.0, (ax - col) / (J['sh_x'] + 0.04 - col)))      # 0 at the collar .. 1 at the outer pad
+        low_pad = 'pad_z' in J and zz > z(J['pad_z']) and v.index in armour
+        if (zz > z(J['sh_z']) - 0.03 or low_pad) and ax > J.get('pad_min', 0.11):   # shoulder pad region
+            if 'pad_w' in J:   # one plate: the same arm/torso mix everywhere, short ramp only at the collar seam
+                t = J['pad_w'] * max(0.0, min(1.0, (ax - col) / J.get('pad_ramp', 0.04)))
+            else:              # 0 at the collar .. 1 at the outer pad
+                t = max(0.0, min(1.0, (ax - col) / (J['sh_x'] + 0.04 - col)))
             for e in list(v.groups):
                 vg[e.group].remove([v.index])
             if t > 0:
@@ -215,53 +310,7 @@ ATTACH = {  # name: (bone, offset from the bone head in metres, Blender axes, bu
 }
 
 
-def cut_fused_faces(body, rig, test_poses=('arms_up', 'windup'), ratio=3.0, max_rest_len=0.06, zone=None):
-    """Tripo fused some faces between the A-pose wrists/bracers and the hip tabard. They are short at rest but
-    stretch into long panels when the arms move. Find faces whose edges stretch > `ratio` in any test pose (and were
-    short at rest), and delete them. The rest-pose look is unchanged (they were tiny bridging faces)."""
-    me = body.data
-    rest = [v.co.copy() for v in me.vertices]
-    bad = set()
-    for p in test_poses:
-        pose(rig, p)
-        dg = bpy.context.evaluated_depsgraph_get(); ev = body.evaluated_get(dg); em = ev.to_mesh()
-        posed = [v.co.copy() for v in em.vertices]; ev.to_mesh_clear()
-        for f in me.polygons:
-            if zone and not zone(f.center):          # only the wrist/tabard contact area, never the armpit
-                continue
-            vs = list(f.vertices)
-            for i in range(len(vs)):
-                a, b = vs[i], vs[(i + 1) % len(vs)]
-                l0 = (rest[a] - rest[b]).length
-                if l0 < max_rest_len and (posed[a] - posed[b]).length > ratio * max(l0, 0.004):
-                    bad.add(f.index); break
-    pose(rig, 'rest')
-    bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table()
-    bmesh.ops.delete(bm, geom=[bm.faces[i] for i in sorted(bad)], context='FACES_ONLY')
-    loose = [v for v in bm.verts if not v.link_faces]
-    bmesh.ops.delete(bm, geom=loose, context='VERTS')
-    # tiny islands left floating by the cut (a few stray triangles) go too
-    seen = set(); tiny = []
-    for f in bm.faces:
-        if f in seen:
-            continue
-        isl = [f]; seen.add(f); i = 0
-        while i < len(isl):
-            for e in isl[i].edges:
-                for g in e.link_faces:
-                    if g not in seen:
-                        seen.add(g); isl.append(g)
-            i += 1
-        if len(isl) <= 6:
-            tiny += isl
-    if tiny:
-        bmesh.ops.delete(bm, geom=tiny, context='FACES_ONLY')
-        bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
-    bm.to_mesh(me); bm.free(); me.update()
-    return len(bad)
-
-
-def rebind_stretched(body, rig, test_poses=('arms_up',), ratio=2.5, max_rest_len=0.08, zone=None, target=None):
+def rebind_stretched(body, rig, test_poses=('arms_up',), ratio=2.5, max_rest_len=0.08, zone=None, target=None, only=None):
     """Bracer/forearm faces that still stretch into long panels when the arms rise: their vertices carry weight
     from bones they do not belong to (torso/skirt). Re-weight those vertices 100% to the nearest ARM bone
     (UpperArm / LowerArm / Hand of their side, by distance to the bone segment). Keeps the mesh intact."""
@@ -282,6 +331,8 @@ def rebind_stretched(body, rig, test_poses=('arms_up',), ratio=2.5, max_rest_len
                 if l0 < max_rest_len and (posed[a] - posed[b]).length > ratio * max(l0, 0.004):
                     hit.update(vs); break
     pose(rig, 'rest')
+    if only is not None:
+        hit &= only
     segs = {b.name: (b.head_local, b.tail_local) for b in rig.data.bones}
 
     def segd(p, h, t):
@@ -299,7 +350,11 @@ def rebind_stretched(body, rig, test_poses=('arms_up',), ratio=2.5, max_rest_len
 def fix_panels(role, body, rig):
     H = max(v.co.z for v in body.data.vertices); n = 0
     for (z0, z1, xmin), poses, ratio, *tg in REBIND.get(role, []):
-        n += rebind_stretched(body, rig, test_poses=poses, ratio=ratio, target=tg[0] if tg else None,
+        opt = tg[0] if tg and isinstance(tg[0], dict) else {'target': tg[0] if tg else None}
+        only = None
+        if opt.get('only') == 'light':
+            only = light_verts(body)
+        n += rebind_stretched(body, rig, test_poses=poses, ratio=ratio, target=opt.get('target'), only=only,
                               zone=lambda c, z0=z0, z1=z1, xmin=xmin: z0 * H < c.z < z1 * H and abs(c.x) > xmin)
     return n
 
