@@ -604,6 +604,15 @@ local function perform(
 end
 
 -- Shared checks for starting any action. Returns a rejection reason or nil.
+-- True when `action` may cut the model's own running action short (CancelsOwnStates): alive, and
+-- the current state is one it lists (only the user's own Windup / Recovery are ever listed; a stun,
+-- freeze, grab or Downed never is).
+local function cancelsOwn(model: Model, action: ActionDef): boolean
+	local states = action.CancelsOwnStates
+	local combatant = HealthService.get(model)
+	return states ~= nil and combatant ~= nil and combatant.alive and table.find(states, ActionState.get(model)) ~= nil
+end
+
 local function checkStart(model: Model, actionId: string): string?
 	local action = Actions.get(actionId)
 	if not action then
@@ -619,7 +628,7 @@ local function checkStart(model: Model, actionId: string): string?
 		end
 	else
 		local ok, reason = ActionState.canAct(model)
-		if not ok then
+		if not ok and not cancelsOwn(model, action) then
 			return reason
 		end
 	end
@@ -668,6 +677,13 @@ function AttackService.tryStartAction(
 	end
 	local charge = action.Charge
 	local multiplier = if charge then curveAt(charge.DamageCurve, math.clamp(chargeFraction or 1, 0, 1)) else 1
+	local current = ActionState.get(model)
+	if current ~= "Idle" then
+		-- checkStart allowed it through CancelsOwnStates: end the own action first (its timers and
+		-- its pending shot see a new token; owners clean up in onInterrupt).
+		ActionState.interrupt(model, `cancelled by {stepId}`, "Idle", 0)
+		CombatLog.line(model, nil, stepId, 0, `cancelled own {string.lower(current)}`)
+	end
 	perform(model, stepId, aim, multiplier, target, comboRoot)
 	return nil
 end

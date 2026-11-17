@@ -129,6 +129,10 @@ export type StatusOnHitDef = { Status: string, Seconds: number, ConvertSeconds: 
 
 export type ActionDef = {
 	DisplayName: string, -- player-facing, English
+	-- May start during the user's OWN action in one of these states (e.g. { "Windup", "Recovery" }),
+	-- cancelling it (a shot cancelled before Active is never fired). Never during a stun, freeze,
+	-- grab or Downed: those states are not listed. Server-checked (AttackService.checkStart).
+	CancelsOwnStates: { string }?,
 	Windup: number,
 	Active: number,
 	Recovery: number,
