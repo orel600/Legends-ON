@@ -415,6 +415,33 @@ local function computePath(creature: Creature, goal: Vector3)
 	end)
 end
 
+-- Walks the humanoid toward `point`, with a small hop when a low ledge (a stair step) blocks the way.
+local function walkTo(creature: Creature, humanoid: Humanoid, point: Vector3)
+	humanoid.JumpHeight = Ai.JumpHeight
+	local root = creature.root
+	local flat = Vector3.new(point.X - root.Position.X, 0, point.Z - root.Position.Z)
+	if flat.Magnitude > 0.1 and humanoid.FloorMaterial ~= Enum.Material.Air then
+		local size = creature.def.BodySize
+		local bottom = root.Position.Y - size.Y / 2
+		local direction = flat.Unit
+		local reach = math.max(size.X, size.Z) / 2 + Ai.StepProbeStuds
+		local params = worldParams()
+		local origin = Vector3.new(root.Position.X, bottom + 0.3, root.Position.Z)
+		local hit = workspace:Raycast(origin, direction * reach, params)
+		if hit and hit.Normal.Y < 0.5 then
+			-- a riser ahead: how high is the ledge's top just past it?
+			local above = hit.Position + direction * 0.3 + Vector3.new(0, Ai.StepMaxHeight + 0.5, 0)
+			local top = workspace:Raycast(above, Vector3.new(0, -(Ai.StepMaxHeight + 1), 0), params)
+			-- (top above the probe point: a ray started inside a tall wall would find the floor below it)
+			if top and top.Position.Y > hit.Position.Y and top.Position.Y - bottom <= Ai.StepMaxHeight then
+				humanoid.JumpHeight = Ai.StepJumpHeight
+				humanoid.Jump = true
+			end
+		end
+	end
+	humanoid:MoveTo(point)
+end
+
 -- Ground creatures walk/jump toward `goal`; flyers just get a new fly goal.
 local function moveToward(creature: Creature, goal: Vector3)
 	local humanoid = creature.humanoid
@@ -428,7 +455,7 @@ local function moveToward(creature: Creature, goal: Vector3)
 	if flatDistance <= Ai.DirectChaseRange and math.abs(offset.Y) < 3 then
 		if workspace:Raycast(root.Position, offset, worldParams()) == nil then
 			creature.pathState = nil
-			humanoid:MoveTo(goal)
+			walkTo(creature, humanoid, goal)
 			return
 		end
 	end
@@ -452,13 +479,16 @@ local function moveToward(creature: Creature, goal: Vector3)
 		end
 		if waypoint then
 			if waypoint.Action == Enum.PathWaypointAction.Jump then
+				humanoid.JumpHeight = Ai.JumpHeight
 				humanoid.Jump = true
+				humanoid:MoveTo(waypoint.Position)
+			else
+				walkTo(creature, humanoid, waypoint.Position)
 			end
-			humanoid:MoveTo(waypoint.Position)
 			return
 		end
 	end
-	humanoid:MoveTo(goal) -- no path (yet): head straight for it
+	walkTo(creature, humanoid, goal) -- no path (yet): head straight for it
 end
 
 -- Is the creature within its attack range (+ a margin) of its target? Then standing still is on purpose.
@@ -652,6 +682,24 @@ local function think(creature: Creature)
 		-- "stuck". Only a creature out of range that fails to move counts (pathing failures).
 		creature.progressAt = clock
 	elseif clock - creature.progressAt > Limits.StuckDespawnSeconds then
+		-- QUINN: a stuck creature despawned = a free kill. Move it beside its target first (clear ground
+		-- at the target's level); despawn only when there is no such spot (or no target).
+		local stuckTarget = creature.target
+		local stuckTargetRoot = if stuckTarget then getRoot(stuckTarget) else nil
+		local spot = if stuckTargetRoot then repositionSpot(creature, stuckTargetRoot) else nil
+		if spot and stuckTargetRoot then
+			print(`[Wave] {creature.typeId} stuck; moved beside its target`)
+			local look = Vector3.new(stuckTargetRoot.Position.X - spot.X, 0, stuckTargetRoot.Position.Z - spot.Z)
+			local facing = if look.Magnitude > 0.01 then look.Unit else Vector3.new(0, 0, -1)
+			model:PivotTo(CFrame.lookAt(spot, spot + facing))
+			if not root.Anchored then
+				root.AssemblyLinearVelocity = Vector3.zero
+			end
+			creature.pathState = nil
+			creature.progressPosition = root.Position
+			creature.progressAt = clock
+			return
+		end
 		despawn(creature, "stuck")
 		return
 	end
@@ -922,6 +970,8 @@ end
 
 -- Is `target` inside another living buffer's aura? With AuraAffectsOwnTypeOnly the aura only
 -- shields other buffers (a lone buffer has no shield).
+local AURA_BROKEN = "AuraBroken" -- status: this buffer's own aura is off (a charged hit on it)
+
 local function isBuffed(target: Model, targetRole: string): boolean
 	local position = target:GetPivot().Position
 	for model, creature in creatures do
@@ -932,6 +982,7 @@ local function isBuffed(target: Model, targetRole: string): boolean
 			and model ~= target
 			and creature.def.Role == "Buffer"
 			and radius
+			and not StatusService.has(model, AURA_BROKEN)
 			and (not ownTypeOnly or targetRole == "Buffer")
 		then
 			if (model:GetPivot().Position - position).Magnitude <= radius then
@@ -989,10 +1040,24 @@ local function makeBeam(from: Attachment, to: Attachment, parent: Instance): Bea
 end
 
 local function updateShieldLinks()
-	local wanted: { [Model]: { [Model]: boolean } } = {}
+	local wanted: { [Model]: { [Model]: boolean } } = {} -- live shield links (aura not broken)
+	local suppressed: { [Model]: { [Model]: boolean } } = {} -- links a broken aura switched off
 	for bufferModel, buffer in creatures do
 		local radius = buffer.def.AuraRadius
-		if buffer.alive and buffer.def.Role == "Buffer" and radius then
+		if buffer.alive and buffer.def.Role == "Buffer" and radius and StatusService.has(bufferModel, AURA_BROKEN) then
+			local position = bufferModel:GetPivot().Position
+			for targetModel, target in creatures do
+				if
+					target.alive
+					and targetModel ~= bufferModel
+					and (buffer.def.AuraAffectsOwnTypeOnly ~= true or target.def.Role == "Buffer")
+					and (targetModel:GetPivot().Position - position).Magnitude <= radius
+				then
+					suppressed[bufferModel] = suppressed[bufferModel] or {}
+					suppressed[bufferModel][targetModel] = true
+				end
+			end
+		elseif buffer.alive and buffer.def.Role == "Buffer" and radius then
 			local ownTypeOnly = buffer.def.AuraAffectsOwnTypeOnly == true
 			local position = bufferModel:GetPivot().Position
 			for targetModel, target in creatures do
@@ -1015,6 +1080,13 @@ local function updateShieldLinks()
 	local function hasLink(a: Model, b: Model): boolean
 		return (links[a] ~= nil and links[a][b] ~= nil) or (links[b] ~= nil and links[b][a] ~= nil)
 	end
+	-- A pair beam whose other direction a broken aura switched off is drawn dim (the link "goes dark"):
+	-- two buffers shielding each other share one beam, and only one side's aura is broken.
+	local function isSuppressed(a: Model, b: Model): boolean
+		return (suppressed[a] ~= nil and suppressed[a][b] == true)
+			or (suppressed[b] ~= nil and suppressed[b][a] == true)
+	end
+	local look = ArenaConfig.Readability.ShieldLink
 	for bufferModel, targets in links do
 		for targetModel, link in targets do
 			if not isWanted(bufferModel, targetModel) or link.beam.Parent == nil then
@@ -1036,6 +1108,12 @@ local function updateShieldLinks()
 					links[bufferModel][targetModel] = { beam = makeBeam(from, to, bufferModel), from = from, to = to }
 				end
 			end
+		end
+	end
+	for bufferModel, targets in links do
+		for targetModel, link in targets do
+			local dim = isSuppressed(bufferModel, targetModel)
+			link.beam.Transparency = NumberSequence.new(if dim then look.BrokenTransparency else look.Transparency)
 		end
 	end
 end
@@ -1109,13 +1187,30 @@ local function modifyDamage(target: Combatant, amount: number, info: HealthServi
 		end
 	end
 
+	-- W8 link break (stage1-solo-balance): a charged hit on a buffer turns its OWN aura off for
+	-- AuraBreakSeconds (once, no refresh); the breaking hit itself lands in full (no shield).
+	local breakingHit = false
+	local auraBreakSeconds = def.AuraBreakSeconds
+	if def.Role == "Buffer" and info.charged and def.AuraBreaksOnCharged and auraBreakSeconds then
+		breakingHit = true
+		if StatusService.applyOnce(target.model, AURA_BROKEN, auraBreakSeconds) then
+			CombatLog.line(
+				info.attacker,
+				target.model,
+				info.actionId or "-",
+				amount,
+				`aura broken {auraBreakSeconds}s (charged)`
+			)
+		end
+	end
+
 	local shield = 0
 	for _, other in creatures do
 		if other.alive and other.def.Role == "Buffer" and other.def.AuraShieldPercent then
 			shield = math.max(shield, other.def.AuraShieldPercent)
 		end
 	end
-	if shield > 0 and isBuffed(target.model, def.Role) then
+	if shield > 0 and not breakingHit and isBuffed(target.model, def.Role) then
 		result *= 1 - shield
 	end
 
