@@ -570,6 +570,18 @@ local WaveConfig = {
 		FlyerLowCentreHeight = 3.5, -- creature-notes-v1: in the dive / low phase a flyer's CENTRE is at most 4 up (5-stud melee height)
 		SplitSpawnOffset = 1.3, -- creature-notes-v1: W5 halves spawn this far to each side (not inside each other)
 		JumpHeight = 7.2, -- tuning-v1 (Roblox default): what creatures can jump up. Greybox check: platforms are 4-8 up and all have stairs, so creatures can reach every one
+		-- UNREACHABLE (QUINN stage 1: two W6 stood on the room-2 bridge right above a player, wave stuck at
+		-- "2 left"). A ground melee creature whose target is within UnreachableFlatRange horizontally but at
+		-- least UnreachableHeight above / below it, and out of its reach, is "unreachable". After
+		-- UnreachableRepathSeconds of that its path is thrown away and recomputed (try the stairs again);
+		-- after UnreachableRepositionSeconds it is moved to clear ground at the target's level, on a ring
+		-- of RepositionRadius around the target (in sight of it). Spitters (ranged) are exempt.
+		UnreachableFlatRange = 10, -- BOB, tunable
+		UnreachableHeight = 4, -- BOB, tunable (studs between creature and target roots)
+		UnreachableRepathSeconds = 2, -- BOB, tunable
+		UnreachableRepositionSeconds = 5, -- BOB, tunable
+		RepositionRadius = 8, -- BOB, tunable
+		RepositionAngles = 12, -- BOB: spots tried on that ring
 	},
 }
 

@@ -75,6 +75,8 @@ export type Creature = {
 	armorBroken: boolean,
 	dotCarry: number,
 	alive: boolean,
+	unreachableSince: number?, -- os.clock() when its target became unreachable (above / below it); nil = reachable
+	repathed: boolean, -- the unreachable re-path was already tried this time
 }
 
 type DiedCallback = (creature: Creature) -> ()
@@ -229,6 +231,8 @@ function CreatureService.spawn(
 		flyGoal = nil,
 		armorBroken = false,
 		dotCarry = 0,
+		unreachableSince = nil,
+		repathed = false,
 		wasDiving = false,
 		lowUntil = 0,
 		diveSpot = nil,
@@ -537,6 +541,82 @@ local function despawn(creature: Creature, reason: string)
 	creature.model:Destroy()
 end
 
+-- Clear ground for `creature` at the target's level, on a ring around the target and in sight of it.
+local function repositionSpot(creature: Creature, targetRoot: BasePart): Vector3?
+	local params = worldParams()
+	local below = workspace:Raycast(targetRoot.Position, Vector3.new(0, -12, 0), params)
+	if not below then
+		return nil -- target airborne over nothing: try again next tick
+	end
+	local groundY = below.Position.Y
+	local size = creature.def.BodySize
+	local overlap = OverlapParams.new()
+	overlap.FilterType = Enum.RaycastFilterType.Exclude
+	overlap.FilterDescendantsInstances = QueryParams.combatants()
+	local count = Ai.RepositionAngles
+	local start = math.random() * math.pi * 2
+	for i = 0, count - 1 do
+		local angle = start + i / count * math.pi * 2
+		local flat = Vector3.new(math.cos(angle), 0, math.sin(angle)) * Ai.RepositionRadius
+		local probe = Vector3.new(targetRoot.Position.X + flat.X, groundY + 1.5, targetRoot.Position.Z + flat.Z)
+		-- the ground under the spot is at the target's level (not a ledge, a pit or under a bridge top)
+		local hit = workspace:Raycast(probe, Vector3.new(0, -4, 0), params)
+		if hit and math.abs(hit.Position.Y - groundY) <= 1.5 then
+			local spot = hit.Position + Vector3.new(0, size.Y / 2 + 0.5, 0)
+			local box = CFrame.new(spot + Vector3.new(0, 0.25, 0))
+			local inRoom = ArenaService.isInRoom(creature.room, spot, Limits.FallDepth)
+			local free = #workspace:GetPartBoundsInBox(box, size, overlap) == 0
+			local inSight = workspace:Raycast(spot, targetRoot.Position - spot, params) == nil
+			if inRoom and free and inSight then
+				return spot
+			end
+		end
+	end
+	return nil
+end
+
+-- Ground melee creature that cannot reach its target because of a height difference (it stands on a
+-- bridge above it, or under a ledge): re-path, then reposition. True = it was moved this tick.
+local function handleUnreachable(creature: Creature, targetRoot: BasePart): boolean
+	local offset = targetRoot.Position - creature.root.Position
+	local flat = Vector3.new(offset.X, 0, offset.Z).Magnitude
+	if flat > Ai.UnreachableFlatRange or math.abs(offset.Y) < Ai.UnreachableHeight then
+		creature.unreachableSince = nil
+		creature.repathed = false
+		return false
+	end
+	local now = os.clock()
+	local since = creature.unreachableSince
+	if not since then
+		creature.unreachableSince = now
+		return false
+	end
+	if not creature.repathed and now - since >= Ai.UnreachableRepathSeconds then
+		creature.repathed = true
+		creature.pathState = nil -- a fresh path next move (the stairs)
+		print(`[Wave] {creature.typeId} cannot reach its target (height); re-pathing`)
+	end
+	if now - since >= Ai.UnreachableRepositionSeconds then
+		local spot = repositionSpot(creature, targetRoot)
+		if spot then
+			print(`[Wave] {creature.typeId} cannot reach its target (height); moved to its level`)
+			local look = Vector3.new(offset.X, 0, offset.Z)
+			local facing = if look.Magnitude > 0.01 then look.Unit else Vector3.new(0, 0, -1)
+			creature.model:PivotTo(CFrame.lookAt(spot, spot + facing))
+			if not creature.root.Anchored then
+				creature.root.AssemblyLinearVelocity = Vector3.zero
+			end
+			creature.pathState = nil
+			creature.unreachableSince = nil
+			creature.repathed = false
+			creature.progressPosition = creature.root.Position
+			creature.progressAt = now
+			return true
+		end
+	end
+	return false
+end
+
 local function think(creature: Creature)
 	local model = creature.model
 	local def = creature.def
@@ -712,6 +792,9 @@ local function think(creature: Creature)
 			stopMoving(creature)
 			attack(creature, target, targetRoot)
 		else
+			if creature.humanoid and handleUnreachable(creature, targetRoot) then
+				return
+			end
 			moveToward(creature, targetRoot.Position)
 		end
 	elseif def.Role == "Flyer" then
@@ -740,6 +823,8 @@ local function think(creature: Creature)
 			else root.Position
 		if (targetRoot.Position - reachFrom).Magnitude <= def.AttackRange then
 			creature.progressAt = os.clock()
+			creature.unreachableSince = nil
+			creature.repathed = false
 			stopMoving(creature)
 			if ready then
 				attack(creature, target, targetRoot)
@@ -747,6 +832,9 @@ local function think(creature: Creature)
 				face(creature, targetRoot.Position)
 			end
 		else
+			if creature.humanoid and handleUnreachable(creature, targetRoot) then
+				return
+			end
 			local goal = targetRoot.Position
 			if def.Role == "SwarmBiter" and distance > def.AttackRange * 2 then
 				-- Spread out: each biter heads for its own spot around the target.
