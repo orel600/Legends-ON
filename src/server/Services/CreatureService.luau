@@ -47,6 +47,7 @@ type PathState = {
 	goal: Vector3,
 	computedAt: number,
 	computing: boolean,
+	failLogged: boolean, -- one "path failed" line per creature path (QA)
 }
 
 export type Creature = {
@@ -381,7 +382,7 @@ local function computePath(creature: Creature, goal: Vector3)
 		local size = creature.def.BodySize
 		state = {
 			path = PathfindingService:CreatePath({
-				AgentRadius = math.max(size.X, size.Z) / 2,
+				AgentRadius = math.min(math.max(size.X, size.Z) / 2, Ai.PathAgentRadiusMax),
 				AgentHeight = size.Y + creature.def.HeadSize,
 				AgentCanJump = true,
 			}),
@@ -390,6 +391,7 @@ local function computePath(creature: Creature, goal: Vector3)
 			goal = goal,
 			computedAt = 0,
 			computing = false,
+			failLogged = false,
 		}
 		creature.pathState = state
 	end
@@ -409,6 +411,10 @@ local function computePath(creature: Creature, goal: Vector3)
 			s.index = math.min(2, #s.waypoints)
 		else
 			s.waypoints = {}
+			if not s.failLogged then
+				s.failLogged = true
+				print(`[Wave] {creature.typeId} path failed ({if ok then s.path.Status.Name else "error"})`)
+			end
 		end
 		s.computedAt = os.clock()
 		s.computing = false
