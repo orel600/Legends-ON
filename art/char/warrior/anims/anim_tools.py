@@ -82,10 +82,10 @@ def apply(snap):
     upd()
 
 
-def key(snap, frame):
+def key(snap, frame, bones=None):
     apply(snap)
     for pb in arm().pose.bones:
-        if pb.name in ('Root', 'HumanoidRootNode'):
+        if pb.name in ('Root', 'HumanoidRootNode') or (bones and pb.name not in bones):
             continue
         pb.keyframe_insert('rotation_quaternion', frame=frame)
         if pb.name == 'LowerTorso':
