@@ -83,7 +83,7 @@ local WarriorKitConfig = {
 		Distance = 14, -- doc
 		Cooldown = 8, -- doc
 		Seconds = 0.25, -- tuning-v1: travel time
-		PathWidth = 3, -- tuning-v1: how wide the path is when picking the one target to pass through
+		PathWidth = 5, -- stage1-solo-balance (Orel yes 18.11), was 3: aim width, not range (~10 deg at 10-14 studs)
 		Recovery = 0.3, -- tuning-v1
 	},
 
