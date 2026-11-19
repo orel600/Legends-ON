@@ -164,7 +164,7 @@ local function preloadClips(rig: Rig)
 end
 
 local function kitOfAction(actionId: string): string?
-	for kit in AnimationConfig.Kits do
+	for kit: string in AnimationConfig.Kits :: { [string]: any } do
 		if string.sub(actionId, 1, #kit) == kit then
 			return kit
 		end
@@ -180,7 +180,8 @@ local function attackClips(actionId: string): AnimationConfig.AttackClips?
 	end
 	local config = (AnimationConfig.Kits :: any)[kit]
 	local choices = Kits.choicesFor(kit)
-	local step = tonumber(string.match(actionId, `^{kit}Combo(%d+)$`))
+	local digits = string.match(actionId, `^{kit}Combo(%d+)$`)
+	local step = if digits then tonumber(digits) else nil
 	if step then
 		local combo = config.Combo[choices.Combo]
 		return if combo then combo[step] else nil
