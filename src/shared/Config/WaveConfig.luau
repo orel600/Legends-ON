@@ -598,6 +598,10 @@ local WaveConfig = {
 		StepMaxHeight = 1.6, -- BOB, tunable: stair rise is 1 (ArenaConfig); terrace edges (4-8) never hop
 		StepProbeStuds = 1, -- BOB, tunable
 		StepJumpHeight = 2.2, -- BOB, tunable
+		-- QUINN: W10 (6 wide) never climbed the room-4 dais. Its pathfinding agent was radius 3 on 8-wide
+		-- flights: after the navmesh erodes 3 studs from each side no stair is left, the path fails and it
+		-- walked straight at the dais wall. The agent radius is capped here (the body still fits a flight).
+		PathAgentRadiusMax = 2, -- BOB, tunable (flights are 6-8 wide)
 	},
 }
 
