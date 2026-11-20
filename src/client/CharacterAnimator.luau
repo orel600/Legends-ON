@@ -250,6 +250,12 @@ local function playAttack(rig: Rig, actionId: string)
 	if not tracks or not action then
 		return
 	end
+	-- QUINN: a stun in the same server frame as the attack start reaches the client BEFORE AttackStarted
+	-- (the server rejected the attack); already interrupted = no chain.
+	local state = rig.character:GetAttribute(CombatConfig.ActionStateAttribute)
+	if type(state) == "string" and table.find(AnimationConfig.InterruptStates, state) then
+		return
+	end
 	local token = rig.attackToken
 	local seconds = { action.Windup, action.Active, action.Recovery }
 	task.spawn(function()
