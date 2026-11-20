@@ -894,6 +894,7 @@ local function think(creature: Creature)
 		local inLeapRange = flatDistance >= leap.MinRange and flatDistance <= leap.MaxRange
 		if
 			inLeapRange
+			and MovementService.wallClearance(model, facing, math.min(flatDistance, leap.MaxDistance), leap.Height) >= Ai.GapCloseMinClearStuds
 			and ActionState.cooldownReady(model, leapId)
 			and HitQuery.hasLineOfSight(root, HealthService.get(target) :: Combatant)
 		then
@@ -929,6 +930,7 @@ local function think(creature: Creature)
 		and distance <= charge.MaxRange
 		and ActionState.cooldownReady(model, chargeId)
 		and HitQuery.hasLineOfSight(root, targetCombatant)
+		and MovementService.wallClearance(model, facing, charge.Distance, 0) >= Ai.GapCloseMinClearStuds
 	then
 		stopMoving(creature)
 		face(creature, targetRoot.Position)
