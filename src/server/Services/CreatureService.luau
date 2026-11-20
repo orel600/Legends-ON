@@ -332,6 +332,13 @@ function CreatureService.setFrozen(on: boolean)
 				creature.humanoid:MoveTo(creature.root.Position)
 			end
 		end
+	else
+		-- the frozen time is not a waypoint stall (QUINN: 1 in 3 unfreezes backed off)
+		local now = os.clock()
+		for _, creature in creatures do
+			creature.pathProgressAt = now
+			creature.backoffPoint = nil
+		end
 	end
 end
 
@@ -619,7 +626,13 @@ local function moveToward(creature: Creature, goal: Vector3)
 				heading = Vector3.new(waypoint.Position.X - root.Position.X, 0, waypoint.Position.Z - root.Position.Z)
 			end
 			if heading.Magnitude > 0.01 then
-				creature.backoffPoint = root.Position - heading.Unit * Ai.StallBackoffStuds
+				local unit = heading.Unit
+				-- sideways onto the path's line: the part of (waypoint - creature) across the heading
+				local toWaypoint =
+					Vector3.new(waypoint.Position.X - root.Position.X, 0, waypoint.Position.Z - root.Position.Z)
+				local across = toWaypoint - unit * toWaypoint:Dot(unit)
+				local side = if across.Magnitude > Ai.StallSideStuds then across.Unit * Ai.StallSideStuds else across
+				creature.backoffPoint = root.Position - unit * Ai.StallBackoffStuds + side
 				creature.backoffUntil = now + Ai.StallBackoffSeconds
 				if pathLogging(creature) then
 					print(

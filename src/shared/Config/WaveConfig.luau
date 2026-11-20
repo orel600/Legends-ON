@@ -682,7 +682,10 @@ local WaveConfig = {
 		-- StallBackoffSeconds, then plans a fresh path from there.
 		WaypointStallSeconds = 2.5, -- BOB, tunable
 		StallBackoffStuds = 4, -- BOB, tunable
-		StallBackoffSeconds = 0.8, -- BOB, tunable
+		-- ...plus up to this far sideways onto the path's line (the line through the stalled waypoint along
+		-- the heading): QUINN saw one W10 re-wedge after a straight back-off; this lines it up with the flight.
+		StallSideStuds = 4, -- BOB, tunable
+		StallBackoffSeconds = 1, -- BOB, tunable (was 0.8: the back-off is now up to ~5.7 studs)
 	},
 }
 
