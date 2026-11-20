@@ -683,6 +683,11 @@ local WaveConfig = {
 		WaypointStallSeconds = 2.5, -- BOB, tunable
 		StallBackoffStuds = 4, -- BOB, tunable
 		StallBackoffSeconds = 0.8, -- BOB, tunable
+		-- LOOP GUARD (QUINN fix/stall-polish: wedge -> back off -> re-wedge every ~4.4 s, and each back-off
+		-- counted as movement, so the stuck rule never fired). A stall within StallRepeatRadius of the last
+		-- stall's spot (no waypoint reached in between) does NOT back off again: the stuck rule's reposition
+		-- (beside the target) acts at once instead.
+		StallRepeatRadius = 6, -- BOB, tunable
 	},
 }
 
