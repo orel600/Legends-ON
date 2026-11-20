@@ -36,6 +36,7 @@ local StatusService = require(script.Parent.StatusService)
 local KitService = require(script.Parent.KitService)
 local Perf = require(script.Parent.Perf)
 local QueryParams = require(script.Parent.QueryParams)
+local Remotes = require(script.Parent.Remotes)
 
 type CreatureType = WaveConfig.CreatureType
 type Combatant = HealthService.Combatant
@@ -58,6 +59,11 @@ export type Creature = {
 	humanoid: Humanoid?,
 	attackId: string,
 	leapId: string?,
+	chargeId: string?, -- a non-Charger's charge (W10 phase 3)
+	leapOpen: boolean, -- Phases: closed until a phase opens it
+	chargeOpen: boolean,
+	phase: number, -- index into def.Phases of the last phase entered (0 = none yet)
+	phasePauseUntil: number, -- os.clock(): the phase-change pause (no action, tell lit)
 	waitUntil: number, -- W9: waits on its spot until a target is in leap range, or until this (os.clock)
 	wave: number,
 	runId: number,
@@ -178,6 +184,20 @@ local function build(typeId: string, def: CreatureType, position: Vector3, flyer
 end
 
 -- Spawns one creature standing on `groundPosition` (flyers at their hover height above it).
+-- True when one of the type's phases opens `flag` (then it starts closed).
+local function phaseOpens(def: CreatureType, flag: string): boolean
+	local phases = def.Phases
+	if not phases then
+		return false
+	end
+	for _, phase in phases do
+		if (phase :: any)[flag] then
+			return true
+		end
+	end
+	return false
+end
+
 function CreatureService.spawn(
 	typeId: string,
 	groundPosition: Vector3,
@@ -219,6 +239,11 @@ function CreatureService.spawn(
 		humanoid = humanoid,
 		attackId = Creatures.attackId(typeId),
 		leapId = if def.Leap then Creatures.leapId(typeId) else nil,
+		chargeId = if def.Charge then Creatures.chargeId(typeId) else nil,
+		leapOpen = not phaseOpens(def, "EnableLeap"),
+		chargeOpen = not phaseOpens(def, "EnableCharge"),
+		phase = 0,
+		phasePauseUntil = 0,
 		waitUntil = os.clock() + (if def.Leap then def.Leap.WaitSeconds else 0),
 		wave = wave,
 		runId = runId,
@@ -653,6 +678,58 @@ local function handleUnreachable(creature: Creature, targetRoot: BasePart): bool
 	return false
 end
 
+-- Phases: true while the creature is in its phase-change pause (do nothing this tick).
+local function updatePhase(creature: Creature): boolean
+	local phases = creature.def.Phases :: { any }
+	local now = os.clock()
+	if now < creature.phasePauseUntil then
+		if creature.humanoid then
+			stopMoving(creature)
+		end
+		creature.progressAt = now
+		return true
+	end
+	local combatant = HealthService.get(creature.model)
+	if not combatant or combatant.maxHealth <= 0 then
+		return false
+	end
+	local fraction = combatant.health / combatant.maxHealth
+	local reached = creature.phase
+	for i = creature.phase + 1, #phases do
+		if fraction <= phases[i].AtFraction then
+			reached = i
+		end
+	end
+	if reached == creature.phase then
+		return false
+	end
+	-- one hit past several thresholds: every effect up to the lowest, ONE pause (the lowest's)
+	for i = creature.phase + 1, reached do
+		local phase = phases[i]
+		if phase.EnableLeap then
+			creature.leapOpen = true
+		end
+		if phase.EnableCharge then
+			creature.chargeOpen = true
+		end
+		if phase.AttackInterval then
+			creature.attackId = Creatures.phaseAttackId(creature.typeId, i)
+		end
+	end
+	creature.phase = reached
+	local pause = phases[reached].PauseSeconds
+	creature.phasePauseUntil = now + pause
+	if creature.humanoid then
+		stopMoving(creature)
+	end
+	creature.progressAt = now
+	if pause > 0 then
+		Remotes.fireAll("CombatEvent", "CreatureTell", { model = creature.model, seconds = pause })
+	end
+	print(`[Wave] {creature.typeId} phase {reached + 1} at {math.round(fraction * 100)}% health`)
+	return pause > 0
+end
+
 local function think(creature: Creature)
 	local model = creature.model
 	local def = creature.def
@@ -740,6 +817,11 @@ local function think(creature: Creature)
 		return
 	end
 
+	-- Health phases (boss-phases-v1): Idle here, so the attack that was running has resolved.
+	if def.Phases and updatePhase(creature) then
+		return
+	end
+
 	-- Rooted (archer net): it cannot move, but still attacks anything in reach. A netted flyer is
 	-- pulled down to the floor and stays there (melee can hit it).
 	if StatusService.has(model, "Rooted") then
@@ -797,7 +879,7 @@ local function think(creature: Creature)
 	-- for up to WaitSeconds, then walks like any other creature.
 	local leap = def.Leap
 	local leapId = creature.leapId
-	if leap and leapId then
+	if leap and leapId and creature.leapOpen then
 		local flatDistance = flatToTarget.Magnitude
 		local inLeapRange = flatDistance >= leap.MinRange and flatDistance <= leap.MaxRange
 		if
@@ -824,6 +906,28 @@ local function think(creature: Creature)
 	end
 	local ready = ActionState.cooldownReady(model, creature.attackId)
 	local targetCombatant = HealthService.get(target) :: Combatant
+
+	-- A non-Charger's charge (W10 phase 3), after the leap on purpose: only inside its range band.
+	local charge = def.Charge
+	local chargeId = creature.chargeId
+	if
+		charge
+		and chargeId
+		and creature.chargeOpen
+		and distance >= charge.MinRange
+		and distance <= charge.MaxRange
+		and ActionState.cooldownReady(model, chargeId)
+		and HitQuery.hasLineOfSight(root, targetCombatant)
+	then
+		stopMoving(creature)
+		face(creature, targetRoot.Position)
+		local reason = AttackService.tryStartAction(model, chargeId, facing, target, 1)
+		if reason and reason ~= "on cooldown" then
+			CombatLog.line(model, target, chargeId, 0, `rejected:{reason}`)
+		end
+		creature.progressAt = os.clock()
+		return
+	end
 
 	if def.Role == "Spitter" then
 		local preferred = def.PreferredRange or def.AttackRange

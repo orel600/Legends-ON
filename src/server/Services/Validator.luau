@@ -178,6 +178,49 @@ local function checkCreatures()
 			end
 			positiveSize(`{lw}.ImpactSize`, leap.ImpactSize)
 		end
+		local charge = def.Charge
+		if charge then
+			local cw = `{where}.Charge`
+			for _, field in { "TelegraphSeconds", "SpeedScale", "Distance", "MaxRange", "Cooldown" } do
+				positive(cw, charge, field)
+			end
+			for _, field in { "MinRange", "Damage" } do
+				positive(cw, charge, field, false, true)
+			end
+			if isNumber(charge.MinRange) and isNumber(charge.MaxRange) and charge.MinRange >= charge.MaxRange then
+				warnLine(`{cw}: MinRange ({charge.MinRange}) must be < MaxRange ({charge.MaxRange})`)
+			end
+			if def.Role == "Charger" then
+				warnLine(`{cw}: a Charger already charges (its attack); Charge is for other roles`)
+			end
+		end
+		local phases = def.Phases
+		if phases then
+			local previous = 1
+			for i, phase in phases do
+				local pw = `{where}.Phases[{i}]`
+				local at = phase.AtFraction
+				if not isNumber(at) or at <= 0 or at >= previous then
+					warnLine(`{pw}: AtFraction must be in (0, {previous}) and below the phase before (got {at})`)
+				else
+					previous = at
+				end
+				positive(pw, phase, "PauseSeconds", false, true)
+				if phase.EnableLeap and not def.Leap then
+					warnLine(`{pw}: EnableLeap but the type has no Leap`)
+				end
+				if phase.EnableCharge and not def.Charge then
+					warnLine(`{pw}: EnableCharge but the type has no Charge`)
+				end
+				local interval = phase.AttackInterval
+				if interval ~= nil and isNumber(def.AttackWindup) then
+					-- same floor as every creature: windup + active 0.1 + recovery 0.4
+					if not isNumber(interval) or interval < def.AttackWindup + 0.5 then
+						warnLine(`{pw}: AttackInterval must be >= AttackWindup + 0.5 (got {interval})`)
+					end
+				end
+			end
+		end
 	end
 	for typeId in ModelSwapConfig.CreatureVisualSize do
 		if not types[typeId] then

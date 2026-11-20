@@ -113,6 +113,57 @@ for typeId, def in WaveConfig.CreatureTypes do
 	end
 end
 
+-- Second attack for non-Charger types with a Charge table (W10 phase 3): Charger-style, own cooldown.
+function Creatures.chargeId(typeId: string): string
+	return `{typeId}_Charge`
+end
+
+-- The swing a phase with its own AttackInterval uses (same attack, another cooldown).
+function Creatures.phaseAttackId(typeId: string, phase: number): string
+	return `{typeId}_Attack_Phase{phase}`
+end
+
+for typeId, def in WaveConfig.CreatureTypes do
+	local charge = def.Charge
+	if charge then
+		local speed = 16 * def.MoveSpeedScale * charge.SpeedScale
+		local runSeconds = charge.Distance / speed
+		local base = actions[Creatures.attackId(typeId)]
+		actions[Creatures.chargeId(typeId)] = {
+			DisplayName = `{typeId} charge`,
+			Windup = charge.TelegraphSeconds + runSeconds,
+			Active = 0.1,
+			Recovery = CREATURE_RECOVERY,
+			Cooldown = charge.Cooldown,
+			Damage = charge.Damage,
+			Range = def.AttackRange,
+			MaxTargets = 3,
+			Shape = { Kind = "Box", Width = math.max(def.BodySize.X, 3), Height = MELEE_HEIGHT },
+			Guardable = true,
+			LockOn = false,
+			OriginOffset = base.OriginOffset,
+			Movement = {
+				Kind = "Dash",
+				Distance = charge.Distance,
+				Duration = runSeconds,
+				Height = 0,
+				StartDelay = charge.TelegraphSeconds,
+			},
+			Knockdown = CHARGE_KNOCKDOWN,
+		}
+	end
+	local phases = def.Phases
+	if phases then
+		for i, phase in phases do
+			if phase.AttackInterval then
+				local copy = table.clone(actions[Creatures.attackId(typeId)])
+				copy.Cooldown = phase.AttackInterval
+				actions[Creatures.phaseAttackId(typeId, i)] = copy
+			end
+		end
+	end
+end
+
 Creatures.Actions = actions
 
 return Creatures
