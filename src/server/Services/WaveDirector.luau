@@ -504,6 +504,28 @@ local function retry()
 	beginPause(retryWave)
 end
 
+-- The run is lost (the retry follows after LoseDelaySeconds).
+local function loseRun(t: number)
+	state = "Lost"
+	lostAt = t
+	announce("RunLost", { wave = wave })
+end
+
+-- A wave with a Boss-role creature still in it (alive, or waiting to spawn): it clears only when the
+-- boss dies (DANA boss-wave-timeout; by role, not wave number, so later stages inherit it).
+local function bossInWave(): boolean
+	if CreatureService.bossAlive(runId, wave) then
+		return true
+	end
+	for _, entry in pending do
+		local def = WaveConfig.CreatureTypes[entry.typeId]
+		if def and def.Role == "Boss" then
+			return true
+		end
+	end
+	return false
+end
+
 -- Fail rule, at ALL times during a run (pause included): nobody living (all Downed or Dead)
 -- -> lost. Skipped during the grace after anything that respawns players.
 local function checkFail(t: number): boolean
@@ -515,9 +537,7 @@ local function checkFail(t: number): boolean
 			return false
 		end
 	end
-	state = "Lost"
-	lostAt = t
-	announce("RunLost", { wave = wave })
+	loseRun(t)
 	return true
 end
 
@@ -545,7 +565,10 @@ local function tick()
 		recoverFallen(WaveConfig.Waves[wave].Room)
 		spawnTick()
 		local lost = checkFail(t) -- the Lost state is handled from the next tick on
-		if not lost and t - waveStartedAt > Limits.WaveTimeoutSeconds then
+		if not lost and t - waveStartedAt > Limits.WaveTimeoutSeconds and bossInWave() then
+			warn(`[Wave] {wave} timed out with its boss alive: run lost`)
+			loseRun(t)
+		elseif not lost and t - waveStartedAt > Limits.WaveTimeoutSeconds then
 			warn(`[Wave] {wave} timed out; removing leftovers`)
 			CreatureService.clearWave(runId, wave)
 			table.clear(pending)

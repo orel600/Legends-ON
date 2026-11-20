@@ -286,6 +286,16 @@ function CreatureService.aliveCount(runId: number?, wave: number?): number
 	return count
 end
 
+-- True while a living Boss-role creature belongs to this run's wave (boss-wave-timeout rule).
+function CreatureService.bossAlive(runId: number, wave: number): boolean
+	for _, creature in creatures do
+		if creature.alive and creature.runId == runId and creature.wave == wave and creature.def.Role == "Boss" then
+			return true
+		end
+	end
+	return false
+end
+
 -- Removes every creature (alive or corpse) right away.
 function CreatureService.clearAll()
 	for model in creatures do
@@ -775,6 +785,19 @@ local function think(creature: Creature)
 			local look = Vector3.new(stuckTargetRoot.Position.X - spot.X, 0, stuckTargetRoot.Position.Z - spot.Z)
 			local facing = if look.Magnitude > 0.01 then look.Unit else Vector3.new(0, 0, -1)
 			model:PivotTo(CFrame.lookAt(spot, spot + facing))
+			if not root.Anchored then
+				root.AssemblyLinearVelocity = Vector3.zero
+			end
+			creature.pathState = nil
+			creature.progressPosition = root.Position
+			creature.progressAt = clock
+			return
+		end
+		if def.Role == "Boss" then
+			-- DANA boss-wave-timeout: a boss is never despawned (that would clear its wave). Back to its
+			-- spawn point with the health it has; the run is not touched (our pathing, not the player).
+			print(`[Wave] {creature.typeId} stuck; back to its spawn point (a boss is never despawned)`)
+			model:PivotTo(CFrame.new(creature.spawnPosition) * root.CFrame.Rotation)
 			if not root.Anchored then
 				root.AssemblyLinearVelocity = Vector3.zero
 			end
