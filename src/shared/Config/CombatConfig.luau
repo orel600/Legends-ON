@@ -442,7 +442,7 @@ local CombatConfig = {
 		Perf = {
 			ReportSeconds = 5, -- /dbg perf on: one timing report this often (server output)
 		},
-		ShowHitShapes = true, -- briefly show each hit query as a red see-through shape
+		ShowHitShapes = false, -- briefly show each hit query as a red see-through shape (Orel 20.11: off; "/dbg shapes on" or true to debug)
 		HitShapeSeconds = 0.25,
 		LogHits = true, -- one server output line per hit or rejection
 		LogMoveCuts = true, -- one line when a server move is cut short, with the reason (/dbg movelog)
