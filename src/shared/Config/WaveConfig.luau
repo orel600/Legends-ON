@@ -16,6 +16,14 @@ export type Role =
 	| "Elite"
 	| "Boss"
 
+export type CreaturePhase = {
+	AtFraction: number,
+	PauseSeconds: number,
+	EnableLeap: boolean?,
+	EnableCharge: boolean?,
+	AttackInterval: number?, -- new swing cooldown from this phase on (the windup never changes)
+}
+
 export type CreatureType = {
 	Role: Role,
 	MaxHealth: number,
@@ -70,6 +78,26 @@ export type CreatureType = {
 		Cooldown: number,
 		WaitSeconds: number, -- waits on its spot (high level) this long for a target in range, then walks
 	}?,
+	-- A charge as a SECOND attack (boss-phases-v1), for types whose Role is not "Charger" (W3's charge is
+	-- its own attack, on the attack cooldown). Telegraph standing still, then run Distance in a straight
+	-- line; the hit (Damage, AttackRange box, knockdown) lands at the end. Fires only while the target is
+	-- between MinRange and MaxRange: the floor stops a point-blank charge right after a parry push-back.
+	-- Run speed = player walk (16) x MoveSpeedScale x SpeedScale. Own cooldown.
+	Charge: {
+		TelegraphSeconds: number,
+		SpeedScale: number,
+		Distance: number,
+		MinRange: number,
+		MaxRange: number,
+		Damage: number,
+		Cooldown: number,
+	}?,
+	-- Health phases (boss-phases-v1). In order, highest AtFraction first; AtFraction is a fraction of the
+	-- max health the creature spawned with (solo 600 -> 396 / 198). Crossing one: the creature finishes
+	-- what it is doing, then does nothing for PauseSeconds with the shared windup tell lit, then the phase
+	-- starts. Effects add up. One hit crossing several = the lowest one, one pause. A type with phases has
+	-- its Leap / Charge closed until a phase opens it (no phases = always open).
+	Phases: { CreaturePhase }?,
 	HeadSize: number,
 	Color: Color3,
 }
@@ -314,7 +342,7 @@ local WaveConfig = {
 			HeadSize = 2,
 			Color = Color3.fromRGB(110, 30, 30),
 		},
-		W10 = { -- boss (Orel's Q1 still open: boss or a mixed last wave)
+		W10 = { -- boss, three phases (boss-phases-v1, Orel yes 20.11). AttackWindup stays 0.8 in EVERY phase
 			Role = "Boss",
 			MaxHealth = 1500, -- doc
 			Damage = 25, -- doc
@@ -327,6 +355,36 @@ local WaveConfig = {
 			CanBeGrabbed = false, -- doc
 			CanBeStaggered = false, -- tuning-v1
 			CanBeKnockedDown = false, -- tuning-v1 §0 (split from CanBeStaggered)
+			-- Phase 2's leap (W9's mechanic; present from spawn, the phase opens it). WaitSeconds MUST be 0:
+			-- anything else freezes the boss in phase 1 while it cannot leap (boss-phases-v1).
+			Leap = {
+				MinRange = 10, -- boss-phases-v1
+				MaxRange = 24, -- boss-phases-v1
+				TellSeconds = 0.8, -- the shared tell, do not shorten
+				MaxDistance = 24, -- boss-phases-v1
+				Height = 7, -- boss-phases-v1
+				FlightSeconds = 0.6, -- boss-phases-v1
+				ImpactSize = Vector3.new(12, 6, 12), -- boss-phases-v1
+				Damage = 25, -- boss-phases-v1: = its swing (the lesson is "move")
+				KnockdownSeconds = 1, -- boss-phases-v1
+				Cooldown = 8, -- boss-phases-v1
+				WaitSeconds = 0, -- boss-phases-v1: MUST be 0 (see above)
+			},
+			-- Phase 3's charge (W3's shape, its own action). Leap is checked first: with both ready the
+			-- leap wins and the charge covers the band while the leap cools down (deliberate).
+			Charge = {
+				TelegraphSeconds = 0.9, -- boss-phases-v1 (W3 0.8)
+				SpeedScale = 2.2, -- boss-phases-v1: x MoveSpeedScale 0.7 = ~1.5x player walk
+				Distance = 30, -- boss-phases-v1
+				MinRange = 12, -- boss-phases-v1: no point-blank charge after a parry push (4 / 6 studs)
+				MaxRange = 24, -- boss-phases-v1
+				Damage = 25, -- boss-phases-v1
+				Cooldown = 10, -- boss-phases-v1
+			},
+			Phases = {
+				{ AtFraction = 0.66, PauseSeconds = 1.0, EnableLeap = true }, -- phase 2
+				{ AtFraction = 0.33, PauseSeconds = 1.0, EnableCharge = true, AttackInterval = 2.0 }, -- phase 3
+			} :: { CreaturePhase },
 			BodySize = Vector3.new(6, 5.5, 4.5), -- creature-notes-v1 (was 6 x 8 x 5)
 			HeadSize = 3,
 			Color = Color3.fromRGB(40, 60, 40),
@@ -470,7 +528,7 @@ local WaveConfig = {
 				{
 					Type = "W10",
 					CountByPlayers = { 1 },
-					MaxHealthByPlayers = { 600 }, -- solo only (stage1-solo-balance round 2, Orel yes); 2+ = 1500 scaled. Next step if short: 800
+					MaxHealthByPlayers = { 600 }, -- solo only (stage1-solo-balance round 2, Orel yes); 2+ = 1500 scaled. If too hard: 500, then 400 (boss-phases-v1)
 					SpawnPointTag = "Center",
 					DelaySeconds = 0,
 					HealthScalePerExtraPlayer = 0.6,
