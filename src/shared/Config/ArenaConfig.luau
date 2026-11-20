@@ -223,6 +223,7 @@ local ArenaConfig = {
 			ColorFrom = Color3.fromRGB(0, 220, 255), -- cyan at the buffer
 			ColorTo = Color3.fromRGB(0, 160, 150), -- teal at the target
 			Transparency = 0.3,
+			BrokenTransparency = 0.85, -- stage1-solo-balance: a link a charged hit broke goes dark (dim)
 		},
 		-- Client: the archer's arrow when ServerStorage.Models.Projectiles.Arrow is missing (QUINN: the
 		-- old 0.15 streak read thin at 60 studs in fog).

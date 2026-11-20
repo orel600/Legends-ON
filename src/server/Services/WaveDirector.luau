@@ -453,7 +453,9 @@ local function waveCleared()
 			end
 		end
 	end
-	healAll(if table.find(Between.FullHealAfterWaves, wave) then 1 else Between.HealPercentPerWave)
+	-- solo (one player at wave start) has its own full-heal list (stage1-solo-balance: + after wave 8)
+	local fullHeals = if playerCount == 1 then Between.SoloFullHealAfterWaves else Between.FullHealAfterWaves
+	healAll(if table.find(fullHeals, wave) then 1 else Between.HealPercentPerWave)
 	for _, player in runPlayers() do
 		KitService.refillAmmo(player) -- limited arrows come back between waves
 	end

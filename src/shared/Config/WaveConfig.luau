@@ -42,6 +42,8 @@ export type CreatureType = {
 	AuraShieldPercent: number?,
 	AuraRadius: number?,
 	AuraAffectsOwnTypeOnly: boolean?, -- W8: buffers shield each OTHER (a lone buffer has no shield)
+	AuraBreaksOnCharged: boolean?, -- a charged hit on this buffer suppresses its own aura...
+	AuraBreakSeconds: number?, -- ...for this long (status "AuraBroken", applied once, no refresh)
 	GuardPercent: number?,
 	GuardArcDegrees: number?,
 	GuardBreakOnChargedSeconds: number?, -- a CHARGED hit on the guard breaks it this long (and lands in full)
@@ -264,6 +266,10 @@ local WaveConfig = {
 			AuraShieldPercent = 0.5, -- doc
 			AuraRadius = 15, -- doc
 			AuraAffectsOwnTypeOnly = true, -- doc (0cd2acb)
+			-- stage1-solo-balance (Orel yes 18.11), all player counts: a direct CHARGED hit on a buffer
+			-- turns ITS OWN aura off for AuraBreakSeconds (once, no refresh); the hit lands in full.
+			AuraBreaksOnCharged = true,
+			AuraBreakSeconds = 3,
 			CanBeGrabbed = true,
 			CanBeStaggered = true,
 			CanBeKnockedDown = true, -- tuning-v1 §0 (split from CanBeStaggered)
@@ -426,7 +432,7 @@ local WaveConfig = {
 			SpawnGroups = {
 				{
 					Type = "W8", -- pure wave: buffers shield each other (doc 0cd2acb)
-					CountByPlayers = { 3, 4, 4, 5 }, -- doc
+					CountByPlayers = { 2, 4, 4, 5 }, -- solo 3 -> 2 (stage1-solo-balance, Orel yes 18.11)
 					SpawnPointTag = "Far",
 					DelaySeconds = 0,
 					HealthScalePerExtraPlayer = 0.4,
@@ -447,7 +453,7 @@ local WaveConfig = {
 			SpawnGroups = {
 				{
 					Type = "W9",
-					CountByPlayers = { 2, 2, 3, 3 },
+					CountByPlayers = { 1, 2, 3, 3 }, -- solo 2 -> 1 (stage1-solo-balance, Orel yes 18.11)
 					SpawnPointTag = "High", -- waits on the high level, then leaps in
 					DelaySeconds = 0,
 					HealthScalePerExtraPlayer = 0.4,
@@ -472,10 +478,11 @@ local WaveConfig = {
 	-- Player-facing hint under the wave banner the FIRST time each of these creatures appears, per
 	-- player, once per run (client only; MAX 17.11). English.
 	CreatureHints = {
+		W2 = "Spitters outrange you — rush them. Your guard only covers one direction.",
 		W3 = "Chargers: step aside or guard.",
 		W4 = "Flyers dive at you. Move out of the glow!",
 		W6 = "Armored! Charged attacks break armor.",
-		W8 = "Cores shield nearby enemies. Break the link!",
+		W8 = "Cores shield each other. A charged hit breaks the link.",
 		W9 = "Hit its back, or use a charged attack to break its guard.",
 	} :: { [string]: string },
 	CreatureHintSeconds = 4,
@@ -516,6 +523,7 @@ local WaveConfig = {
 		HealPercentPerWave = 0.2, -- doc
 		RoomTransitionPauseSeconds = 25, -- doc: the pause before the first wave of a new room
 		FullHealAfterWaves = { 3, 6, 9 }, -- doc: the room transitions
+		SoloFullHealAfterWaves = { 3, 6, 8, 9 }, -- stage1-solo-balance (Orel yes 18.11): one player at wave start
 		ReviveDownedAtWaveEnd = true, -- doc: Downed players get up when the wave ends (bleedout stopped)
 		DeadReturnHealthPercent = 0.5, -- doc: the Dead come back at the next wave start with this
 		ResetCooldownsOnWaveStart = true, -- doc
@@ -582,6 +590,14 @@ local WaveConfig = {
 		UnreachableRepositionSeconds = 5, -- BOB, tunable
 		RepositionRadius = 8, -- BOB, tunable
 		RepositionAngles = 12, -- BOB: spots tried on that ring
+		-- STEP-UP (QUINN: W6s stood at the foot of the room-2 terrace stairs and never climbed). Creatures
+		-- are legless boxes floating HipHeight 0.2 over the ground, so a 1-stud stair riser is a wall to
+		-- the Humanoid. A walking creature whose way is blocked by a ledge no higher than StepMaxHeight
+		-- (probed StepProbeStuds past its body edge) does a small hop of StepJumpHeight; one hop clears
+		-- 1-2 steps. Path "Jump" waypoints still use the full JumpHeight.
+		StepMaxHeight = 1.6, -- BOB, tunable: stair rise is 1 (ArenaConfig); terrace edges (4-8) never hop
+		StepProbeStuds = 1, -- BOB, tunable
+		StepJumpHeight = 2.2, -- BOB, tunable
 	},
 }
 

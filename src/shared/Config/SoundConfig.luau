@@ -102,6 +102,9 @@ local SoundConfig = {
 		{ Pattern = "^WarriorSpecial$", Sound = "Zap", AtStrike = true },
 		{ Pattern = "^WarriorCharge$", Sound = "Zap", AtStrike = true },
 		{ Pattern = "^TankEarthBreaker$", Sound = "Slam", AtStrike = true },
+		-- stage1-solo-balance (Orel yes 18.11): the tank's basic combo was the only silent attack.
+		-- Watch: Slam is also Earth Breaker's sound; if they read the same, change the finisher's sample.
+		{ Pattern = "^TankCombo%d+$", Sound = "Swing", FinisherSound = "Slam", AtStrike = true },
 		{ Pattern = "^MageBlink$", Sound = "" }, -- the escape: no cast sound
 		{ Pattern = "^Mage", Sound = "MageCast", AtStrike = false },
 	} :: { ActionRule },
