@@ -226,6 +226,18 @@ local function checkSpawnPoints(roomCount: number)
 					end
 				end
 			end
+			local healths = group.MaxHealthByPlayers
+			if healths ~= nil then
+				if type(healths) ~= "table" or #healths == 0 then
+					warnLine(`{gw}: MaxHealthByPlayers must be a non-empty list`)
+				else
+					for i, n in healths do
+						if not isNumber(n) or n <= 0 then
+							warnLine(`{gw}: MaxHealthByPlayers[{i}] must be > 0 (got {n})`)
+						end
+					end
+				end
+			end
 			positive(gw, group, "DelaySeconds", false, true)
 			positive(gw, group, "HealthScalePerExtraPlayer", false, true)
 			local tag = group.SpawnPointTag

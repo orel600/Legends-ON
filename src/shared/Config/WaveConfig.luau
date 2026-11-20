@@ -80,6 +80,9 @@ export type SpawnGroup = {
 	-- Optional speed for THIS group only, same index rule (DANA tuning-v1-3: wave-1 solo easing must not
 	-- slow the W1 escorts of later waves). nil = the type's MoveSpeedScale.
 	MoveSpeedScaleByPlayers: { number }?,
+	-- Optional max health for THIS group by player count (stage1-solo-balance round 2). Unlike the counts,
+	-- past the end does NOT repeat the last entry: it uses the type's MaxHealth x HealthScalePerExtraPlayer.
+	MaxHealthByPlayers: { number }?,
 	SpawnPointTag: string,
 	DelaySeconds: number, -- after the wave starts
 	HealthScalePerExtraPlayer: number, -- max health x (1 + this x (players - 1)); damage never scales
@@ -406,7 +409,7 @@ local WaveConfig = {
 			SpawnGroups = {
 				{
 					Type = "W6",
-					CountByPlayers = { 2, 4, 4, 5 }, -- solo 3 -> 2 (MAX 17.11, QUINN: solo tank and archer stopped at wave 6; tunable)
+					CountByPlayers = { 1, 4, 4, 5 }, -- solo 3 -> 2 (MAX 17.11) -> 1 (stage1-solo-balance round 2, Orel yes; tunable)
 					SpawnPointTag = "Far",
 					DelaySeconds = 0,
 					HealthScalePerExtraPlayer = 0.4,
@@ -467,6 +470,7 @@ local WaveConfig = {
 				{
 					Type = "W10",
 					CountByPlayers = { 1 },
+					MaxHealthByPlayers = { 600 }, -- solo only (stage1-solo-balance round 2, Orel yes); 2+ = 1500 scaled. Next step if short: 800
 					SpawnPointTag = "Center",
 					DelaySeconds = 0,
 					HealthScalePerExtraPlayer = 0.6,
@@ -523,7 +527,7 @@ local WaveConfig = {
 		HealPercentPerWave = 0.2, -- doc
 		RoomTransitionPauseSeconds = 25, -- doc: the pause before the first wave of a new room
 		FullHealAfterWaves = { 3, 6, 9 }, -- doc: the room transitions
-		SoloFullHealAfterWaves = { 3, 6, 8, 9 }, -- stage1-solo-balance (Orel yes 18.11): one player at wave start
+		SoloFullHealAfterWaves = { 3, 5, 6, 8, 9 }, -- stage1-solo-balance (Orel yes 18.11; round 2 adds 5): solo starts each room's last wave at full health
 		ReviveDownedAtWaveEnd = true, -- doc: Downed players get up when the wave ends (bleedout stopped)
 		DeadReturnHealthPercent = 0.5, -- doc: the Dead come back at the next wave start with this
 		ResetCooldownsOnWaveStart = true, -- doc

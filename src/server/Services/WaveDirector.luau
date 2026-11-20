@@ -339,7 +339,12 @@ local function startWave()
 		end
 		local counts = group.CountByPlayers
 		local count = counts[math.min(playerCount, #counts)]
+		local def = WaveConfig.CreatureTypes[group.Type]
 		local scale = 1 + group.HealthScalePerExtraPlayer * (playerCount - 1)
+		local healths = group.MaxHealthByPlayers
+		if healths and playerCount <= #healths then
+			scale = healths[playerCount] / def.MaxHealth -- explicit health for this player count
+		end
 		local speeds = group.MoveSpeedScaleByPlayers
 		local speed = if speeds and #speeds > 0 then speeds[math.min(playerCount, #speeds)] else nil
 		for _ = 1, count do
@@ -351,7 +356,6 @@ local function startWave()
 				speedScale = speed,
 			})
 		end
-		local def = WaveConfig.CreatureTypes[group.Type]
 		table.insert(summary, `{group.Type}x{count} hp={math.round(def.MaxHealth * scale)}`)
 	end
 	print(`[Wave] {wave}/{WAVE_COUNT} start: room {data.Room}, players {playerCount}, {table.concat(summary, ", ")}`)
