@@ -675,6 +675,14 @@ local WaveConfig = {
 		-- cut the move to less than this (QUINN fix/boss-dais-reach: W10 leapt and charged into the dais
 		-- stairs, cut to 0 each time). Same sweep the move itself uses (MovementService.wallClearance).
 		GapCloseMinClearStuds = 2, -- BOB, tunable
+		-- WAYPOINT STALL (QUINN fix/walk-path-timing: W10's 6-wide body wedged on the side of the room-4
+		-- stair foot; the navmesh plans for a 4-wide agent, every replan gave the same path, 15 s lost).
+		-- A ground creature following a path that reaches no waypoint for WaypointStallSeconds (replans
+		-- do not reset it) walks StallBackoffStuds back, away from where the path is heading, for up to
+		-- StallBackoffSeconds, then plans a fresh path from there.
+		WaypointStallSeconds = 2.5, -- BOB, tunable
+		StallBackoffStuds = 4, -- BOB, tunable
+		StallBackoffSeconds = 0.8, -- BOB, tunable
 	},
 }
 

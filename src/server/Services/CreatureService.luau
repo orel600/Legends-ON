@@ -77,6 +77,9 @@ export type Creature = {
 	progressAt: number,
 	target: Model?,
 	pathState: PathState?,
+	pathProgressAt: number, -- os.clock() of the last waypoint reached (or path start); replans keep it
+	backoffUntil: number, -- os.clock(): backing off a waypoint stall until then
+	backoffPoint: Vector3?,
 	swarmAngle: number,
 	flyGoal: Vector3?,
 	wasDiving: boolean, -- flyers: was in the dive windup last frame
@@ -257,6 +260,9 @@ function CreatureService.spawn(
 		progressAt = os.clock(),
 		target = nil,
 		pathState = nil,
+		pathProgressAt = os.clock(),
+		backoffUntil = 0,
+		backoffPoint = nil,
 		swarmAngle = math.random() * math.pi * 2,
 		flyGoal = nil,
 		armorBroken = false,
@@ -543,6 +549,18 @@ local function moveToward(creature: Creature, goal: Vector3)
 		return
 	end
 	local root = creature.root
+	local now = os.clock()
+	local backoff = creature.backoffPoint
+	if backoff then
+		local away = Vector3.new(backoff.X - root.Position.X, 0, backoff.Z - root.Position.Z)
+		if now < creature.backoffUntil and away.Magnitude > 0.5 then
+			walkTo(creature, humanoid, backoff)
+			return
+		end
+		creature.backoffPoint = nil
+		creature.pathState = nil -- a fresh path from the new spot
+		creature.pathProgressAt = now
+	end
 	local offset = goal - root.Position
 	local flatDistance = Vector3.new(offset.X, 0, offset.Z).Magnitude
 	if flatDistance <= Ai.DirectChaseRange and math.abs(offset.Y) < 3 then
@@ -551,11 +569,15 @@ local function moveToward(creature: Creature, goal: Vector3)
 				print(`[Wave] path {creature.typeId}: straight chase ({math.round(flatDistance)} studs, in sight)`)
 			end
 			creature.pathState = nil
+			creature.pathProgressAt = now
 			walkTo(creature, humanoid, goal)
 			return
 		end
 	end
 	local state = creature.pathState
+	if not state then
+		creature.pathProgressAt = now -- a new path starts its own clock
+	end
 	local why = if not state
 		then "new"
 		elseif state.computing then nil
@@ -571,8 +593,8 @@ local function moveToward(creature: Creature, goal: Vector3)
 		if waypoint then
 			local toWaypoint = waypoint.Position - root.Position
 			if Vector3.new(toWaypoint.X, 0, toWaypoint.Z).Magnitude < Ai.WaypointReachStuds then
+				creature.pathProgressAt = now
 				if pathLogging(creature) then
-					local now = os.clock()
 					print(
 						`[Wave] path {creature.typeId}: waypoint {state.index}/{#state.waypoints} in {string.format(
 							"%.1f",
@@ -587,6 +609,30 @@ local function moveToward(creature: Creature, goal: Vector3)
 				state.index += 1
 				waypoint = state.waypoints[state.index]
 			end
+		end
+		-- Waypoint stall (body wedged where the narrower navmesh agent fits): back off, then re-path.
+		if waypoint and now - creature.pathProgressAt > Ai.WaypointStallSeconds then
+			local ahead = state.waypoints[math.min(state.index + 2, #state.waypoints)]
+			local heading =
+				Vector3.new(ahead.Position.X - waypoint.Position.X, 0, ahead.Position.Z - waypoint.Position.Z)
+			if heading.Magnitude < 0.5 then
+				heading = Vector3.new(waypoint.Position.X - root.Position.X, 0, waypoint.Position.Z - root.Position.Z)
+			end
+			if heading.Magnitude > 0.01 then
+				creature.backoffPoint = root.Position - heading.Unit * Ai.StallBackoffStuds
+				creature.backoffUntil = now + Ai.StallBackoffSeconds
+				if pathLogging(creature) then
+					print(
+						`[Wave] path {creature.typeId}: stalled at waypoint {state.index}/{#state.waypoints} for {string.format(
+							"%.1f",
+							now - creature.pathProgressAt
+						)} s; backing off`
+					)
+				end
+				walkTo(creature, humanoid, creature.backoffPoint :: Vector3)
+				return
+			end
+			creature.pathProgressAt = now
 		end
 		if waypoint then
 			if waypoint.Action == Enum.PathWaypointAction.Jump then
