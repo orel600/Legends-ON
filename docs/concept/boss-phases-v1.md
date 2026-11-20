@@ -122,6 +122,27 @@
 
 ---
 
+## 11. כלל אחד שהבדיקה חשפה: אי אפשר "לנצח" בוס בהמתנה (21.11)
+
+**מה QUINN מצאה:** למשחק יש רשת ביטחון — אם גל נמשך **חמש דקות**, המשחק מוריד את מה שנשאר ו**סופר את הגל כמנוצח**. זה נכתב בשביל גל שנתקע עם יצור אחד שאי אפשר להגיע אליו. **אבל בגל של הבוס, הבוס הוא כל הגל** — ולכן מי ששורד חמש דקות בלי להרוג כלום **מקבל ניצחון בחינם.**
+
+**זה לא שאלה לאורל, זו תקלה.** אף אחד מעולם לא התכוון שאפשר לעבור את שלב 1 בלי להרוג את הבוס.
+
+**הכלל:**
+
+> **גל הבוס נגמר בניצחון רק כשהבוס מת.** אין דרך אחרת.
+
+**ומה קורה בכל אחד משני המקרים שבהם הבוס נעלם בלי למות:**
+
+| המקרה | מה צריך לקרות | למה |
+|---|---|---|
+| **עברו חמש דקות** | **הריצה מפסידה**, כמו כל הפסד אחר, והשחקן מנסה מחדש | חמש דקות מול בוס עם 600 חיים זה **2 נזק בשנייה.** מי שבאמת מנצח לא מגיע לשם, ולכן זו הכרעה נכונה כמעט תמיד |
+| **הבוס נתקע ונעלם** (יש כבר חוק שמעלים יצור שלא מתקדם 15 שניות) | **מחזירים אותו לזירה עם החיים שיש לו**, ולא נוגעים בריצה | **זה באג שלנו, לא של השחקן.** להפיל אותו בגלל שהבוס לא מצא מדרגות זה להעניש אותו על הקוד שלנו |
+
+**ההבדל בין שתי השורות הוא כל העניין:** **מי שלא הספיק — מפסיד. מי שנפל בגלל תקלה שלנו — ממשיך.** אותה בעיה בדיוק הייתה בחוק ההיתקעות, ולכן שתי הדרכים מכוסות כאן ולא אחת.
+
+---
+
 ## For BOB (English) — after Orel's yes
 
 **Scope: two phase changes on W10 only.** No new creature, no new kit behaviour. Read the cost honestly before quoting it: **the Leap is pure data** (the leap in `CreatureService` runs off `def.Leap`, before the role branch, so any type with a `Leap` table leaps), **the Charge is not** (it is gated on `Role == "Charger"`, and W10's role is `Boss`), and **phases themselves are new** — nothing in the game currently changes with a creature's remaining health.
@@ -179,3 +200,14 @@ Phases = {
 - **Checks that matter more than the win:** does the leap ever drop the boss off the room-4 dais, or wedge it (it already had a stair-climb bug); does a charge ever fire point-blank after a parry push; is the transition window readable away from the braziers; and at the phase-3 interval of 2.0, is the swing still parryable with the warrior's 0.2 s window against the 0.8 s windup.
 - **The parry facts this design leans on** (BOB, 20.11): a parry on W10 deals 0 damage, stuns it 1 s with the AI idle — a free-hit window — and pushes it back 4 studs (warrior) or 6 (tank); `CanBeStaggered = false` blocks only the `Staggered` status, not stuns. **Phases must not take this away.** If a later version ever wants a parry-resistant phase it needs new per-creature data (`ParryStunScale` or similar), which does not exist — and I am not asking for it: the parry is the fight's one real skill expression, and three of the five characters do not even have it.
 - The verdict on the numbers is **one human run by Orel**, not the bot.
+
+### The boss wave cannot be won by waiting (21.11, from QUINN's run)
+
+**This is a bug fix, not a balance choice.** `Limits.WaveTimeoutSeconds = 300` currently calls `waveCleared()` after removing what is left (`WaveDirector.luau:548-552`), which on wave 10 hands a free clear to anyone who survives five minutes without killing the boss. The per-creature stuck rule (`StuckDespawnSeconds` 15 / `StuckMoveStuds` 2) has the same hole from the other side: despawn the boss and `aliveCount == 0` clears the wave.
+
+**The rule: a boss wave clears only when the boss dies.** Build it as:
+1. **On timeout on a boss wave** (`Role == "Boss"` alive in the wave, rather than hardcoding wave 10) take the same path as a normal loss, not `waveCleared()`. Five minutes against 600 HP is 2 damage per second - nobody who is actually winning is there.
+2. **If the stuck rule removes the boss**, re-place it at its spawn point **with the health it had** and leave the run alone. That case is our pathfinding, not the player's play, and a loss would punish them for our bug. (Rarer once the dais reach fix lands.)
+3. Leave every non-boss wave exactly as it is: there the timeout removes one unreachable leftover and continuing is the right call.
+
+**Also, not a bug:** the thresholds firing one hit late (64-65% and 31-33%) is this doc's own rule - the phase waits for the current attack to resolve. **Do not "fix" it into an instant switch;** cancelling a swing mid-animation is what would read as broken.
