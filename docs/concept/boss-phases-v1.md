@@ -148,7 +148,9 @@ Phases = {
 **Give W10 its `Leap` table from the start** so `creature.leapId` still exists at spawn time (it is computed once, at `CreatureService.luau:221`); the phase flag only opens the gate on whether it may fire. That avoids reworking spawn-time setup.
 
 **Phase 2 — Leap** (same shape as `W9.Leap`; W9's values in brackets for scale):
-`MinRange` 10 [8], `MaxRange` 24 [18], `TellSeconds` **0.8** [0.8 — the shared tell, do not shorten], `MaxDistance` 24 [18], `Height` 7 [5], `FlightSeconds` 0.6 [0.5], `ImpactSize` `Vector3.new(12, 6, 12)` [7, 3, 7], `Damage` **25** [20] — the same as its swing, because the lesson is "move", not "take more", `KnockdownSeconds` 1, `Cooldown` 8, `WaitSeconds` **0** (a boss never waits on a spot; 0 lets it keep walking when out of leap range).
+`MinRange` 10 [8], `MaxRange` 24 [18], `TellSeconds` **0.8** [0.8 — the shared tell, do not shorten], `MaxDistance` 24 [18], `Height` 7 [5], `FlightSeconds` 0.6 [0.5], `ImpactSize` `Vector3.new(12, 6, 12)` [7, 3, 7], `Damage` **25** [20] — the same as its swing, because the lesson is "move", not "take more", `KnockdownSeconds` 1, `Cooldown` 8, `WaitSeconds` **0**.
+
+**`WaitSeconds` must be 0, and the phase gate is why** (BOB, 20.11): `waitUntil` is set to spawn time plus `WaitSeconds` and again after every leap, and while it has not expired the creature stands still out of attack range. **Any non-zero value would freeze the boss on the spot during phase 1, when it cannot leap at all** - a boss standing still for six seconds at the start of its own fight. 0 means it keeps walking when out of leap range, which is what a boss should do in every phase.
 
 **Phase 3 — Charge.** W3's numbers do not transfer as data, because the charge is the Charger role's own attack and uses the attack cooldown. The boss needs its own action: `ChargeTelegraphSeconds` **0.9** (W3: 0.8 — slightly longer, it is much bigger), `ChargeSpeedScale` **2.2** on a `MoveSpeedScale` of 0.7, so about 1.5x player walk (W3 charges at 0.8 x 1.7 = 1.36), `ChargeDistance` **30** (W3: 20), contact damage **25**, and its **own cooldown of 10 s**.
 
