@@ -21,6 +21,9 @@ export type WeaponEntry = {
 	-- instead of Offset / RotationDegrees when set; the static path never reads them.
 	RiggedOffset: Vector3?,
 	RiggedRotationDegrees: Vector3?,
+	-- hand weapons on a RIGGED visual: an extra turn after GripCorrectionDegrees at the grip
+	-- (rest = grip * correction * this). nil = none. The static path never reads it.
+	RigGripRotationDegrees: Vector3?,
 	-- true: ONE Weld ("WeaponGrip") from the holder to the weapon's PrimaryPart (its parts must be
 	-- welded to it already), so the client can swing the whole weapon (Stormrend).
 	Swing: boolean?,
@@ -132,6 +135,9 @@ local ModelSwapConfig = {
 				Grip = "RightGripAttachment",
 				BodyOffset = Vector3.new(1.5, 2.6, 0), -- right hand, like the mage's staff
 				BodyRotationDegrees = Vector3.zero, -- blade up; tune on the model
+				-- Rigged rest grip (Orel yes 19.11, ARI measured in Studio on SwordFighterRig): blade forward
+				-- and 45 deg down, edges front / back; the attack clips are authored for it.
+				RigGripRotationDegrees = Vector3.new(44.59, -90, 0),
 				Swing = true,
 			},
 		},

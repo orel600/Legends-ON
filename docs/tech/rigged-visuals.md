@@ -45,12 +45,14 @@ A new client module, `CharacterAnimator`, runs on every client for every charact
   - For each track the default Animate script plays (idle, walk, run, jump, fall, climb, emotes), it plays the SAME Animation on the visual's Animator, copying Looped, Priority, speed and weight, and stops it when the source stops.
   - The Bones are R15-named, so the stock R15 animations drive them as they are. We write no movement state machine of our own.
 - **Attack and state poses.**
-  - An `AnimationConfig` table maps an action (or a Stormrend flavour) to its windup, strike and recover clips.
-  - These clips play off the existing `AttackStarted` event, timed to the action's Windup and Active.
-  - State loops come from the replicated ActionState: Charging, Guarding, Stunned, KnockedDown, Downed and Frozen.
-  - **These clips are animation assets that must be uploaded, which needs Orel's yes.** Until then the table is empty and only movement plays.
+  - `src/shared/Config/AnimationConfig.luau` maps each kit pick to its clips: per attack a Windup, Strike and Recover clip (Warrior: Combo "Three" hits 1-3, Special "Lunge", Charge "Spin" release), and per ActionState an Enter + Loop pair (Charging -> Whirlwind charge, Guarding -> Guard, upper body only).
+  - The three phase clips play back to back off `AttackStarted`, each sped to fit the action's Windup / Active / Recovery. Hit-stop pauses them; an interrupt state (Stunned, Frozen, KnockedDown, Grabbed, Downed, Dead) stops them.
+  - **Where the clips come from.** ARI's KeyframeSequences live in `art/char/warrior/anims/kfs/*.rbxmx` (tracked in git) and Rojo syncs them to `ReplicatedStorage.WarriorClips`.
+    - **Studio only:** each client registers them with `KeyframeSequenceProvider:RegisterKeyframeSequence` (temporary local ids, nothing uploaded). Gated on `RunService:IsStudio()` and `AnimationConfig.StudioLocalClips`.
+    - **Live:** only `AnimationConfig.AssetIds` (clip name -> uploaded id) is used. **It is empty until Orel approves an upload**, so live servers play movement only.
+  - **Fallback.** An action with no playable clip (live today, or a pick with no clips such as Combo "Four" or Charge "Overhead") keeps the old behaviour: the Stormrend grip-weld swing.
 - **Distance.** Characters beyond a camera distance stop animating. The local player's own character always animates.
-- **Stormrend.** Its grip-weld swing stays on top of the animation until real attack clips replace it.
+- **Stormrend.** Its rest grip uses `ModelSwapConfig` `RigGripRotationDegrees` (44.59, -90, 0) on the rig. While a clip plays an attack (or the Charging state), the grip-weld swing / wind-back is off and only the trail runs; otherwise the swing plays as before.
 
 ## 5. Hit boxes
 
