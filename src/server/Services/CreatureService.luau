@@ -49,6 +49,10 @@ type PathState = {
 	computedAt: number,
 	computing: boolean,
 	failLogged: boolean, -- one "path failed" line per creature path (QA)
+	-- path timing log (Debug.LogPathTypes)
+	replans: number, -- computes on this path object
+	reason: string, -- why the running compute was started
+	waypointAt: number, -- os.clock() when the current waypoint became the goal
 }
 
 export type Creature = {
@@ -418,7 +422,28 @@ local function face(creature: Creature, position: Vector3)
 	end
 end
 
-local function computePath(creature: Creature, goal: Vector3)
+-- "[Wave] path" timing lines (Studio + Debug only; by type, Debug.LogPathTypes / "/dbg pathlog").
+local pathLogTypes: { [string]: boolean } = table.clone(CombatConfig.Debug.LogPathTypes)
+local pathLogAll = false
+local PATH_LOG_ON = RunService:IsStudio() and CombatConfig.Debug.Enabled
+
+local function pathLogging(creature: Creature): boolean
+	return PATH_LOG_ON and (pathLogAll or pathLogTypes[creature.typeId] == true)
+end
+
+-- Debug: which creature types print path timing ("all", "off", or one type id).
+function CreatureService.setPathLog(which: string)
+	if which == "off" then
+		pathLogAll = false
+		table.clear(pathLogTypes)
+	elseif which == "all" then
+		pathLogAll = true
+	else
+		pathLogTypes[which] = true
+	end
+end
+
+local function computePath(creature: Creature, goal: Vector3, reason: string)
 	local state = creature.pathState
 	if not state then
 		local size = creature.def.BodySize
@@ -434,6 +459,9 @@ local function computePath(creature: Creature, goal: Vector3)
 			computedAt = 0,
 			computing = false,
 			failLogged = false,
+			replans = 0,
+			reason = reason,
+			waypointAt = os.clock(),
 		}
 		creature.pathState = state
 	end
@@ -443,14 +471,30 @@ local function computePath(creature: Creature, goal: Vector3)
 	end
 	s.computing = true
 	s.goal = goal
+	s.reason = reason
 	local from = creature.root.Position
 	task.spawn(function()
+		local started = os.clock()
 		local ok = pcall(function()
 			s.path:ComputeAsync(from, goal)
 		end)
 		if ok and s.path.Status == Enum.PathStatus.Success then
 			s.waypoints = s.path:GetWaypoints()
 			s.index = math.min(2, #s.waypoints)
+			s.waypointAt = os.clock()
+			if pathLogging(creature) then
+				local jumps = 0
+				for _, waypoint in s.waypoints do
+					if waypoint.Action == Enum.PathWaypointAction.Jump then
+						jumps += 1
+					end
+				end
+				print(
+					`[Wave] path {creature.typeId}: computed in {math.round((os.clock() - started) * 1000)} ms, {#s.waypoints} waypoints ({jumps} jump), replan #{s.replans} ({s.reason}), {math.round(
+						(goal - from).Magnitude
+					)} studs`
+				)
+			end
 		else
 			s.waypoints = {}
 			if not s.failLogged then
@@ -460,6 +504,7 @@ local function computePath(creature: Creature, goal: Vector3)
 		end
 		s.computedAt = os.clock()
 		s.computing = false
+		s.replans += 1
 	end)
 end
 
@@ -502,18 +547,23 @@ local function moveToward(creature: Creature, goal: Vector3)
 	local flatDistance = Vector3.new(offset.X, 0, offset.Z).Magnitude
 	if flatDistance <= Ai.DirectChaseRange and math.abs(offset.Y) < 3 then
 		if workspace:Raycast(root.Position, offset, worldParams()) == nil then
+			if creature.pathState and pathLogging(creature) then
+				print(`[Wave] path {creature.typeId}: straight chase ({math.round(flatDistance)} studs, in sight)`)
+			end
 			creature.pathState = nil
 			walkTo(creature, humanoid, goal)
 			return
 		end
 	end
 	local state = creature.pathState
-	if
-		not state
-		or (not state.computing and os.clock() - state.computedAt > Ai.PathRecomputeSeconds)
-		or (state.goal - goal).Magnitude > 8
-	then
-		computePath(creature, goal)
+	local why = if not state
+		then "new"
+		elseif state.computing then nil
+		elseif (state.goal - goal).Magnitude > 8 then "goal moved"
+		elseif os.clock() - state.computedAt > Ai.PathRecomputeSeconds then "timer"
+		else nil
+	if why then
+		computePath(creature, goal, why)
 		state = creature.pathState
 	end
 	if state and #state.waypoints > 0 then
@@ -521,6 +571,19 @@ local function moveToward(creature: Creature, goal: Vector3)
 		if waypoint then
 			local toWaypoint = waypoint.Position - root.Position
 			if Vector3.new(toWaypoint.X, 0, toWaypoint.Z).Magnitude < Ai.WaypointReachStuds then
+				if pathLogging(creature) then
+					local now = os.clock()
+					print(
+						`[Wave] path {creature.typeId}: waypoint {state.index}/{#state.waypoints} in {string.format(
+							"%.1f",
+							now - state.waypointAt
+						)} s{if waypoint.Action == Enum.PathWaypointAction.Jump then " (jump)" else ""}, {string.format(
+							"%.1f",
+							toWaypoint.Y
+						)} up`
+					)
+					state.waypointAt = now
+				end
 				state.index += 1
 				waypoint = state.waypoints[state.index]
 			end

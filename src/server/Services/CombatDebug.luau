@@ -249,6 +249,12 @@ local function run(player: Player, text: string)
 		local on = string.lower(args[3] or "on") ~= "off"
 		MovementService.setLogCuts(on)
 		print(`[Debug] move-cut log: {if on then "on" else "off"}`)
+	elseif command == "pathlog" then
+		local which = args[3] or "W10"
+		CreatureService.setPathLog(
+			if string.lower(which) == "off" or string.lower(which) == "all" then string.lower(which) else which
+		)
+		print(`[Debug] path timing log: {which}`)
 	elseif command == "perf" then
 		local on = string.lower(args[3] or "on") ~= "off"
 		Perf.setEnabled(on)

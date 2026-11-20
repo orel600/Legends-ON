@@ -447,10 +447,15 @@ local CombatConfig = {
 		LogHits = true, -- one server output line per hit or rejection
 		LogMoveCuts = true, -- one line when a server move is cut short, with the reason (/dbg movelog)
 		LogStates = true, -- one server output line per ActionState change
+		-- "[Wave] path" timing lines (QUINN: why a walk is slow) for these creature types only:
+		-- each path compute (ms, waypoints, replan count and why), each waypoint reached (seconds),
+		-- switches to the straight chase. /dbg pathlog <type>|all|off changes it at runtime.
+		LogPathTypes = { W10 = true } :: { [string]: boolean },
 		-- Chat commands (type in Studio chat):
 		--   /dbg dummy                     spawn a training dummy in front of you
 		--   /dbg perf on|off               server timing report every Perf.ReportSeconds (AI, hits, shots)
 		--   /dbg movelog on|off            a line when a server move (dash, leap, lunge) is cut short, and why
+		--   /dbg pathlog <type>|all|off    "[Wave] path" timing lines for that creature type (default W10)
 		--   /dbg players <n>|off           waves scale as if n players (stress test solo); off = real count
 		--   /dbg hp <n> | dummyhp <n>      set your health | every NPC's health (0 = Downed for players)
 		--   /dbg god                       toggle your god mode (no damage)
