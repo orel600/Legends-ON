@@ -4,6 +4,8 @@
 *.rbxlx
 *.rbxm
 *.rbxmx
+# Exception: authored animation clips (KeyframeSequences) are source, not build output
+!art/char/*/anims/kfs/*.rbxmx
 
 # Roblox Studio lock files
 *.rbxl.lock
