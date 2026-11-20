@@ -20,28 +20,23 @@
 
 ---
 
-## 3. השאלה לאורל ולניר
+## 3. התשובות של אורל (20.11), ומה עדיין פתוח
 
-**השאלה המרכזית: "רק עם שחקנים אחרים" — זה אומר מינימום 2 שחקנים כדי להיכנס לשלב 2?**
+אורל ענה על שלוש השאלות: **שתיים נענו, אחת נשארה פתוחה.** ולפי הכלל שהקונספט הוא החלטה משותפת, **שתי התשובות שלו עדיין צריכות אישור של ניר.**
 
-ושלוש שאלות קטנות שנגררות ממנה. **כל אחת מהן משנה מה BOB בונה**, ולכן אין טעם לבנות לפני שיש תשובות:
+**א. המינימום: 2 שחקנים.** ✅ *תשובת אורל, לאישור ניר.*
+כלומר שלב 2 ישוחק בעיקר **בשניים**, ושם צריך לכוון את המספרים: הערך השני בכל טבלה הוא הערך האמיתי של השלב. (הערך הראשון, שחקן יחיד, מפסיק להיות רלוונטי מהשלב 2 — סעיף 2.)
 
-**א. המינימום הוא 2, או יותר?**
-המספרים שלנו בנויים לארבעה שחקנים (כל טבלה היא ארבעה ערכים). אם המינימום הוא 2, שלב 2 ישוחק בעיקר בשניים, ולשם צריך לכוון את המספרים. אם המינימום הוא 3, חצי מטבלאות המספרים שלנו הן קוד מת.
-
-**ב. "שחקנים אחרים" = חברים שלי, או מי שנמצא בשרת?**
-**זו השאלה הכי חשובה כאן, והיא לא טכנית.** שער בלי דרך לפתוח אותו הוא דלת נעולה: שחקן שנכנס למשחק בשעה שאף אחד אחר לא שם, לא יכול לשחק את שלב 2 **בכלל**. בתחילת החיים של משחק זה המצב הרגיל, לא החריג. שלוש אפשרויות:
-- **תור בלובי** שמחבר שחקנים שלא מכירים אחד את השני. הנכון לטווח ארוך, והיקר ביותר לבנות.
+**ב. "שחקנים אחרים" = חברים והזמנה, או תור?** ❓ **פתוח. אורל יחליט על זה עם ניר.**
+**זו השאלה החוסמת — בלי תשובה אין מה לבנות,** כי היא קובעת מה נבנה ולא רק באיזה מספר. שער בלי דרך לפתוח אותו הוא דלת נעולה: שחקן שנכנס למשחק כשאף אחד אחר לא שם לא יכול לשחק את שלב 2 **בכלל**, ובתחילת החיים של משחק זה המצב הרגיל ולא החריג. שלוש האפשרויות:
+- **תור בלובי** שמחבר שחקנים שלא מכירים. הנכון לטווח ארוך, והיקר ביותר לבנות.
 - **רק חברים / הזמנה.** פשוט לבנות, ומתאים בדיוק לאיך שאורל וניר ישחקו. אבל שחקן שאין לו חבר במשחק עוצר בסוף שלב 1.
 - **NPC שממלא מקום.** זול, אבל סותר את כל הכוונה של "נכנסים ביחד". אני לא ממליצה.
 
-**ג. מה קורה כששחקן יוצא באמצע שלב 2?**
-חייבים לבחור אחד משלושה, וזה יקרה — אנשים מתנתקים:
-- **הקרב נמשך כרגיל.** מי שנשאר נלחם במספרים של שניים לבד, כלומר הפסד כמעט בטוח.
-- **הריצה נגמרת** ומחזירים את מי שנשאר ללובי.
-- **הגל עוצר וממתין** כ-30 שניות, ואם אף אחד לא מצטרף — אחת משתי התשובות הקודמות.
+**ג. מישהו יוצא באמצע: הקרב נמשך כרגיל.** ✅ *תשובת אורל, לאישור ניר.*
+המספרים **לא** מחושבים מחדש. הגל נשאר כמו שנקבע כשהתחיל.
 
----
+> **ההשלכה הידועה, לבדיקה חוזרת כשניר מאשר — ולא שאלה חדשה עכשיו:** "נמשך כרגיל" אומר ש**השחקן שנשאר נלחם לבד נגד המספרים הגבוהים** של שני שחקנים. זה כמעט בטוח הפסד, והוא לא באשמתו. זו תוצאה מקובלת לגמרי לגרסה ראשונה — פשוט כדאי שאורל וניר יסתכלו עליה שוב ברגע האישור, ולא יגלו אותה בפעם הראשונה שזה יקרה להם.
 
 ## 4. מה שצריך להיבנות בכל מקרה (לא עכשיו, רק שיהיה רשום)
 
@@ -74,6 +69,7 @@
 Consequences, written down now so nobody re-derives them later:
 
 - **Solo tuning stops at Stage 1.** From Stage 2 on, index 1 of `CountByPlayers`, `MoveSpeedScaleByPlayers`, `MaxHealthByPlayers` and every future per-player-count table is unreachable. Keep the convention (index = live players at wave start), but do not spend tuning rounds on it.
-- **Nothing is built until three questions are answered** (they change the build, not just the numbers): the exact minimum (2 or more); whether "other users" means a matchmaking queue, friends/invite only, or something else; and what happens when a player disconnects mid-stage (fight continues at the entry count / run ends / wave pauses ~30 s).
-- **When it is built:** the gate is a server-side check (a greyed-out button is decoration); stage progress is a **new saved field** — `PlayerDataSchema` is at `VERSION = 2` and currently stores only `LastClass` and `UnlockedClasses`, so this needs a v3 plus a migration; and the lobby must state the requirement *before* the player tries, not as a rejection.
+- **Orel's answers (20.11), both still to be confirmed with Nir:** the minimum to enter Stage 2+ is **2 players**, so the two-player column is the one to tune; and on a mid-stage disconnect the fight **continues as normal** — wave numbers are **not** re-scaled, so the remaining player faces the higher count alone. That consequence is accepted for now and is Orel's and Nir's to re-check at confirmation.
+- **Still open, and still blocking: how two players meet** — matchmaking queue, friends/invite only, or something else. Orel decides this with Nir. **Nothing is built until that is answered**, because it changes what gets built, not just a number.
+- **When it is built:** the gate is a server-side check (a greyed-out button is decoration); stage progress is a **new saved field** — `PlayerDataSchema` is at `VERSION = 2` and currently stores only `LastClass` and `UnlockedClasses`, so this needs a v3 plus a migration; and the lobby must state the requirement *before* the player tries, not as a rejection. **TODO for build time:** the end-of-Stage-1 message states what Stage 2 requires instead of celebrating an unlock, for as long as a solo player cannot get in.
 - **QUINN:** every Stage 2+ playtest needs two Studio clients, not one client with a bot. Plan the cost in, don't discover it.
