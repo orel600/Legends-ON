@@ -80,6 +80,7 @@ export type Creature = {
 	pathProgressAt: number, -- os.clock() of the last waypoint reached (or path start); replans keep it
 	backoffUntil: number, -- os.clock(): backing off a waypoint stall until then
 	backoffPoint: Vector3?,
+	stallSpot: Vector3?, -- where the last waypoint stall backed off from (loop guard); nil after progress
 	swarmAngle: number,
 	flyGoal: Vector3?,
 	wasDiving: boolean, -- flyers: was in the dive windup last frame
@@ -263,6 +264,7 @@ function CreatureService.spawn(
 		pathProgressAt = os.clock(),
 		backoffUntil = 0,
 		backoffPoint = nil,
+		stallSpot = nil,
 		swarmAngle = math.random() * math.pi * 2,
 		flyGoal = nil,
 		armorBroken = false,
@@ -601,6 +603,7 @@ local function moveToward(creature: Creature, goal: Vector3)
 			local toWaypoint = waypoint.Position - root.Position
 			if Vector3.new(toWaypoint.X, 0, toWaypoint.Z).Magnitude < Ai.WaypointReachStuds then
 				creature.pathProgressAt = now
+				creature.stallSpot = nil -- real progress: a later stall may back off again
 				if pathLogging(creature) then
 					print(
 						`[Wave] path {creature.typeId}: waypoint {state.index}/{#state.waypoints} in {string.format(
@@ -619,6 +622,20 @@ local function moveToward(creature: Creature, goal: Vector3)
 		end
 		-- Waypoint stall (body wedged where the narrower navmesh agent fits): back off, then re-path.
 		if waypoint and now - creature.pathProgressAt > Ai.WaypointStallSeconds then
+			local spot = creature.stallSpot
+			if spot and (root.Position - spot).Magnitude <= Ai.StallRepeatRadius then
+				-- loop guard: wedged again at the same place -> the stuck rule repositions it next tick
+				if pathLogging(creature) then
+					print(`[Wave] path {creature.typeId}: stalled again at the same spot; stuck rule now`)
+				end
+				creature.stallSpot = nil
+				creature.pathProgressAt = now
+				creature.pathState = nil
+				creature.progressPosition = root.Position
+				creature.progressAt = -math.huge
+				humanoid:MoveTo(root.Position) -- stand still: the next tick's stuck check must not see movement
+				return
+			end
 			local ahead = state.waypoints[math.min(state.index + 2, #state.waypoints)]
 			local heading =
 				Vector3.new(ahead.Position.X - waypoint.Position.X, 0, ahead.Position.Z - waypoint.Position.Z)
@@ -626,13 +643,8 @@ local function moveToward(creature: Creature, goal: Vector3)
 				heading = Vector3.new(waypoint.Position.X - root.Position.X, 0, waypoint.Position.Z - root.Position.Z)
 			end
 			if heading.Magnitude > 0.01 then
-				local unit = heading.Unit
-				-- sideways onto the path's line: the part of (waypoint - creature) across the heading
-				local toWaypoint =
-					Vector3.new(waypoint.Position.X - root.Position.X, 0, waypoint.Position.Z - root.Position.Z)
-				local across = toWaypoint - unit * toWaypoint:Dot(unit)
-				local side = if across.Magnitude > Ai.StallSideStuds then across.Unit * Ai.StallSideStuds else across
-				creature.backoffPoint = root.Position - unit * Ai.StallBackoffStuds + side
+				creature.stallSpot = root.Position
+				creature.backoffPoint = root.Position - heading.Unit * Ai.StallBackoffStuds
 				creature.backoffUntil = now + Ai.StallBackoffSeconds
 				if pathLogging(creature) then
 					print(
