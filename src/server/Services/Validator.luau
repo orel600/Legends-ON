@@ -194,6 +194,7 @@ local function checkCreatures()
 				warnLine(`{cw}: a Charger already charges (its attack); Charge is for other roles`)
 			end
 		end
+		positive(where, def, "GapCloseMaxRise", true, true)
 		local phases = def.Phases
 		if phases then
 			local previous = 1
