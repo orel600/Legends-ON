@@ -374,7 +374,9 @@ local WaveConfig = {
 			-- leap wins and the charge covers the band while the leap cools down (deliberate).
 			Charge = {
 				TelegraphSeconds = 0.9, -- boss-phases-v1 (W3 0.8)
-				SpeedScale = 2.2, -- boss-phases-v1: x MoveSpeedScale 0.7 = ~1.5x player walk
+				-- = ~1.54x walk (16 x MoveSpeedScale 0.7 x 2.2), 30 studs in ~1.2 s. NOTE: coupled to
+				-- MoveSpeedScale; changing the walk speed changes the charge (W3's charge has no such coupling)
+				SpeedScale = 2.2, -- boss-phases-v1
 				Distance = 30, -- boss-phases-v1
 				MinRange = 12, -- boss-phases-v1: no point-blank charge after a parry push (4 / 6 studs)
 				MaxRange = 24, -- boss-phases-v1
