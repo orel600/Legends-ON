@@ -183,7 +183,6 @@ local function build(typeId: string, def: CreatureType, position: Vector3, flyer
 	return model, root, humanoid
 end
 
--- Spawns one creature standing on `groundPosition` (flyers at their hover height above it).
 -- True when one of the type's phases opens `flag` (then it starts closed).
 local function phaseOpens(def: CreatureType, flag: string): boolean
 	local phases = def.Phases
@@ -198,6 +197,7 @@ local function phaseOpens(def: CreatureType, flag: string): boolean
 	return false
 end
 
+-- Spawns one creature standing on `groundPosition` (flyers at their hover height above it).
 function CreatureService.spawn(
 	typeId: string,
 	groundPosition: Vector3,
@@ -391,6 +391,13 @@ local function stopMoving(creature: Creature)
 		humanoid:MoveTo(creature.root.Position)
 	end
 	creature.pathState = nil
+end
+
+-- Height of the feet under a root part (its bottom, minus the Humanoid's HipHeight if any).
+local function feetY(rootPart: BasePart): number
+	local owner = rootPart.Parent
+	local humanoid = if owner then owner:FindFirstChildOfClass("Humanoid") else nil
+	return rootPart.Position.Y - rootPart.Size.Y / 2 - (if humanoid then humanoid.HipHeight else 0)
 end
 
 local function face(creature: Creature, position: Vector3)
@@ -879,7 +886,10 @@ local function think(creature: Creature)
 	-- for up to WaitSeconds, then walks like any other creature.
 	local leap = def.Leap
 	local leapId = creature.leapId
-	if leap and leapId and creature.leapOpen then
+	-- GapCloseMaxRise (W10): a target standing well above it (the dais) -> no leap / charge, walk up.
+	local maxRise = def.GapCloseMaxRise
+	local targetTooHigh = maxRise ~= nil and feetY(targetRoot) - feetY(root) > maxRise
+	if leap and leapId and creature.leapOpen and not targetTooHigh then
 		local flatDistance = flatToTarget.Magnitude
 		local inLeapRange = flatDistance >= leap.MinRange and flatDistance <= leap.MaxRange
 		if
@@ -914,6 +924,7 @@ local function think(creature: Creature)
 		charge
 		and chargeId
 		and creature.chargeOpen
+		and not targetTooHigh
 		and distance >= charge.MinRange
 		and distance <= charge.MaxRange
 		and ActionState.cooldownReady(model, chargeId)

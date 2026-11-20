@@ -118,9 +118,10 @@ function Creatures.chargeId(typeId: string): string
 	return `{typeId}_Charge`
 end
 
--- The swing a phase with its own AttackInterval uses (same attack, another cooldown).
-function Creatures.phaseAttackId(typeId: string, phase: number): string
-	return `{typeId}_Attack_Phase{phase}`
+-- The swing a phase with its own AttackInterval uses (same attack, another cooldown). `index` is the
+-- position in def.Phases; the id carries the GAME phase number (Phases[1] = phase 2, as in the logs).
+function Creatures.phaseAttackId(typeId: string, index: number): string
+	return `{typeId}_Attack_Phase{index + 1}`
 end
 
 for typeId, def in WaveConfig.CreatureTypes do
