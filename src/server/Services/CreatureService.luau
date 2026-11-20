@@ -797,7 +797,8 @@ local function think(creature: Creature)
 			-- DANA boss-wave-timeout: a boss is never despawned (that would clear its wave). Back to its
 			-- spawn point with the health it has; the run is not touched (our pathing, not the player).
 			print(`[Wave] {creature.typeId} stuck; back to its spawn point (a boss is never despawned)`)
-			model:PivotTo(CFrame.new(creature.spawnPosition) * root.CFrame.Rotation)
+			local home = creature.spawnPosition + Vector3.new(0, def.BodySize.Y / 2, 0) -- spawnPosition = ground
+			model:PivotTo(CFrame.new(home) * root.CFrame.Rotation)
 			if not root.Anchored then
 				root.AssemblyLinearVelocity = Vector3.zero
 			end
