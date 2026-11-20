@@ -80,7 +80,9 @@ export type Creature = {
 	pathProgressAt: number, -- os.clock() of the last waypoint reached (or path start); replans keep it
 	backoffUntil: number, -- os.clock(): backing off a waypoint stall until then
 	backoffPoint: Vector3?,
-	stallSpot: Vector3?, -- where the last waypoint stall backed off from (loop guard); nil after progress
+	stallSpot: Vector3?, -- where the last waypoint stall backed off from (loop guard); nil once well away
+	guardHandover: boolean, -- the loop guard started the stuck rule early (no early despawn then)
+	stallHandedOver: boolean, -- the loop guard already handed this stallSpot to the stuck rule once
 	swarmAngle: number,
 	flyGoal: Vector3?,
 	wasDiving: boolean, -- flyers: was in the dive windup last frame
@@ -265,6 +267,8 @@ function CreatureService.spawn(
 		backoffUntil = 0,
 		backoffPoint = nil,
 		stallSpot = nil,
+		guardHandover = false,
+		stallHandedOver = false,
 		swarmAngle = math.random() * math.pi * 2,
 		flyGoal = nil,
 		armorBroken = false,
@@ -603,7 +607,13 @@ local function moveToward(creature: Creature, goal: Vector3)
 			local toWaypoint = waypoint.Position - root.Position
 			if Vector3.new(toWaypoint.X, 0, toWaypoint.Z).Magnitude < Ai.WaypointReachStuds then
 				creature.pathProgressAt = now
-				creature.stallSpot = nil -- real progress: a later stall may back off again
+				-- real progress only once well away from the last stall's spot (QUINN: the fresh path's first
+				-- waypoint is reached on the way back into the same wedge)
+				local lastStall = creature.stallSpot
+				if lastStall and (root.Position - lastStall).Magnitude > Ai.StallRepeatRadius then
+					creature.stallSpot = nil
+					creature.stallHandedOver = false
+				end
 				if pathLogging(creature) then
 					print(
 						`[Wave] path {creature.typeId}: waypoint {state.index}/{#state.waypoints} in {string.format(
@@ -623,16 +633,24 @@ local function moveToward(creature: Creature, goal: Vector3)
 		-- Waypoint stall (body wedged where the narrower navmesh agent fits): back off, then re-path.
 		if waypoint and now - creature.pathProgressAt > Ai.WaypointStallSeconds then
 			local spot = creature.stallSpot
+			if spot and (root.Position - spot).Magnitude <= Ai.StallRepeatRadius and creature.stallHandedOver then
+				-- already handed over here once (no spot beside the target): no more back-offs, the normal
+				-- stuck clock runs (back-offs would keep resetting it)
+				creature.pathProgressAt = now
+				humanoid:MoveTo(root.Position)
+				return
+			end
 			if spot and (root.Position - spot).Magnitude <= Ai.StallRepeatRadius then
 				-- loop guard: wedged again at the same place -> the stuck rule repositions it next tick
 				if pathLogging(creature) then
 					print(`[Wave] path {creature.typeId}: stalled again at the same spot; stuck rule now`)
 				end
-				creature.stallSpot = nil
+				creature.stallHandedOver = true
 				creature.pathProgressAt = now
 				creature.pathState = nil
 				creature.progressPosition = root.Position
 				creature.progressAt = -math.huge
+				creature.guardHandover = true
 				humanoid:MoveTo(root.Position) -- stand still: the next tick's stuck check must not see movement
 				return
 			end
@@ -644,6 +662,7 @@ local function moveToward(creature: Creature, goal: Vector3)
 			end
 			if heading.Magnitude > 0.01 then
 				creature.stallSpot = root.Position
+				creature.stallHandedOver = false
 				creature.backoffPoint = root.Position - heading.Unit * Ai.StallBackoffStuds
 				creature.backoffUntil = now + Ai.StallBackoffSeconds
 				if pathLogging(creature) then
@@ -910,12 +929,16 @@ local function think(creature: Creature)
 	if (root.Position - creature.progressPosition).Magnitude >= Limits.StuckMoveStuds then
 		creature.progressPosition = root.Position
 		creature.progressAt = clock
+		creature.guardHandover = false
 	elseif ActionState.get(model) ~= "Idle" or creature.target == nil or inReachOfTarget(creature) then
 		-- attacking, stunned, waiting, or standing in attack range of its target (a ranged spitter
 		-- idling between shots; QUINN: W2s were despawned, melee could not finish wave 2) is not
 		-- "stuck". Only a creature out of range that fails to move counts (pathing failures).
 		creature.progressAt = clock
+		creature.guardHandover = false
 	elseif clock - creature.progressAt > Limits.StuckDespawnSeconds then
+		local early = creature.guardHandover
+		creature.guardHandover = false
 		-- QUINN: a stuck creature despawned = a free kill. Move it beside its target first (clear ground
 		-- at the target's level); despawn only when there is no such spot (or no target).
 		local stuckTarget = creature.target
@@ -930,6 +953,13 @@ local function think(creature: Creature)
 				root.AssemblyLinearVelocity = Vector3.zero
 			end
 			creature.pathState = nil
+			creature.progressPosition = root.Position
+			creature.progressAt = clock
+			return
+		end
+		if early and def.Role ~= "Boss" then
+			-- loop-guard handover with no spot beside the target: no early despawn (a free kill); the
+			-- normal stuck clock runs from now
 			creature.progressPosition = root.Position
 			creature.progressAt = clock
 			return
