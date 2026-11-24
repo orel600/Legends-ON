@@ -442,15 +442,20 @@ local CombatConfig = {
 		Perf = {
 			ReportSeconds = 5, -- /dbg perf on: one timing report this often (server output)
 		},
-		ShowHitShapes = true, -- briefly show each hit query as a red see-through shape
+		ShowHitShapes = false, -- briefly show each hit query as a red see-through shape (Orel 20.11: off; "/dbg shapes on" or true to debug)
 		HitShapeSeconds = 0.25,
 		LogHits = true, -- one server output line per hit or rejection
 		LogMoveCuts = true, -- one line when a server move is cut short, with the reason (/dbg movelog)
 		LogStates = true, -- one server output line per ActionState change
+		-- "[Wave] path" timing lines (QUINN: why a walk is slow) for these creature types only:
+		-- each path compute (ms, waypoints, replan count and why), each waypoint reached (seconds),
+		-- switches to the straight chase. /dbg pathlog <type>|all|off changes it at runtime.
+		LogPathTypes = {} :: { [string]: boolean }, -- e.g. { W10 = true }; off by default (MAX)
 		-- Chat commands (type in Studio chat):
 		--   /dbg dummy                     spawn a training dummy in front of you
 		--   /dbg perf on|off               server timing report every Perf.ReportSeconds (AI, hits, shots)
 		--   /dbg movelog on|off            a line when a server move (dash, leap, lunge) is cut short, and why
+		--   /dbg pathlog <type>|all|off    "[Wave] path" timing lines for that creature type (W10 if none given)
 		--   /dbg players <n>|off           waves scale as if n players (stress test solo); off = real count
 		--   /dbg hp <n> | dummyhp <n>      set your health | every NPC's health (0 = Downed for players)
 		--   /dbg god                       toggle your god mode (no damage)

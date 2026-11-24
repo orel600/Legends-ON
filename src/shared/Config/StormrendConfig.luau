@@ -99,11 +99,13 @@ local StormrendConfig = {
 		-- (MAX 17.11). Replaces the code-built "Sparks" emitter.
 		Sparks = { Emitter = "VFXSparks", Hook = "VFX_Blade" :: string?, Count = 4 },
 		-- At rest on the blade, running at its authored rate (MAX 17.11). Replaces the code StormHaze.
-		Haze = { Emitter = "VFXHaze", Hook = "VFX_Blade" :: string?, Count = 0 },
+		-- Orel: "always faint, strong burst on hit" -> Count = the strike's burst (:Emit) on top of
+		-- the faint authored rest rate.
+		Haze = { Emitter = "VFXHaze", Hook = "VFX_Blade" :: string?, Count = 4 },
 		-- At rest on the core and on the pommel, at the authored rate (MAX 17.11). Replace the code
 		-- VoidEmbers / PommelEmbers.
-		CoreEmbers = { Emitter = "VFXEmbers", Hook = "VFX_Core" :: string?, Count = 0 },
-		PommelEmbers = { Emitter = "VFXEmbers", Hook = "VFX_Pommel" :: string?, Count = 0 },
+		CoreEmbers = { Emitter = "VFXEmbers", Hook = "VFX_Core" :: string?, Count = 10 }, -- strike burst
+		PommelEmbers = { Emitter = "VFXEmbers", Hook = "VFX_Pommel" :: string?, Count = 5 }, -- strike burst
 		-- The old code-made bursts / rings / bolts (Bursts above). Off: VFX Studio replaces them.
 		CodeBursts = false,
 		-- The old code-built "Sparks" emitter on the sword (StormrendBuilder). Off: VFXSparks replaces it.

@@ -6,13 +6,23 @@
 -- Animation on the visual's Animator: Looped, Priority, speed and weight copied, stopped with it.
 -- The Bones are R15-named, so the stock keyframes drive them unchanged. Beyond
 -- RiggedAnimateMaxDistance from the camera a visual stops animating (the local player's always runs).
--- Per-attack / state poses (step d) wait for Orel's upload decision: nothing here plays them.
+-- Attack and state clips (step d, AnimationConfig): on AttackStarted the action's windup / strike /
+-- recover clips play back to back, each fitted to the action's Windup / Active / Recovery; Charging and
+-- Guarding play an entry clip then a loop. Clip ids: uploaded AssetIds, or in STUDIO ONLY ARI's
+-- KeyframeSequences registered locally (KeyframeSequenceProvider). No id / not loaded = no clip, and
+-- the caller's fallback runs (StormrendFX's grip-weld swing asks playsAttack / playsState).
 
+local KeyframeSequenceProvider = game:GetService("KeyframeSequenceProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
+local AnimationConfig = require(ReplicatedStorage.Shared.Config.AnimationConfig)
+local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
+local Kits = require(ReplicatedStorage.Shared.Kits)
 local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
+local Net = require(ReplicatedStorage.Shared.Net)
 
 local CharacterAnimator = {}
 
@@ -29,9 +39,21 @@ type Rig = {
 	loaded: { [string]: AnimationTrack }, -- visual tracks by AnimationId (loaded once)
 	near: boolean,
 	connections: { RBXScriptConnection },
+	clips: { [string]: AnimationTrack }, -- attack / state clips by clip name (loaded once)
+	attackToken: number, -- bumps on every new attack / interrupt (a running chain stops)
+	attackTrack: AnimationTrack?, -- the phase clip playing now
+	attackSpeed: number,
+	stopDebt: number, -- hit-stop seconds the attack chain still has to wait out
+	stateName: string?, -- the ActionState the state clips were last set for
+	stateToken: number,
+	stateTracks: { AnimationTrack },
 }
 
 local rigs: { [Model]: Rig } = {} -- by character
+-- A character whose visual / Animators have not all replicated yet: host() re-runs as pieces arrive
+-- (QUINN: the AnimationController + Animator land a frame AFTER the visual and its attribute).
+local pending: { [Model]: RBXScriptConnection } = {}
+local PENDING_TIMEOUT = 10 -- seconds; after this a rig that never completes is left (static pose)
 local localPlayer = Players.LocalPlayer
 
 local function mirrorTrack(rig: Rig, source: AnimationTrack)
@@ -80,7 +102,240 @@ local function startAll(rig: Rig)
 	end
 end
 
+-- ── attack / state clips ───────────────────────────────────────────────
+
+local clipIds: { [string]: string } = {} -- clip name -> AnimationId (filled once at start)
+
+-- Uploaded ids first; then, in Studio only, ARI's KeyframeSequences registered on THIS client.
+local function registerClips()
+	for name, id in AnimationConfig.AssetIds do
+		clipIds[name] = `rbxassetid://{id}`
+	end
+	if not (RunService:IsStudio() and AnimationConfig.StudioLocalClips) then
+		return -- a live server registers nothing: no id, no clip, the fallback plays
+	end
+	local folder = ReplicatedStorage:FindFirstChild(AnimationConfig.StudioClipsFolder)
+	if not folder then
+		return
+	end
+	local count = 0
+	for _, child in folder:GetChildren() do
+		if child:IsA("KeyframeSequence") and not clipIds[child.Name] then
+			local ok, id = pcall(function(): string
+				return KeyframeSequenceProvider:RegisterKeyframeSequence(child)
+			end)
+			if ok and type(id) == "string" and id ~= "" then
+				clipIds[child.Name] = id
+				count += 1
+			end
+		end
+	end
+	print(`[Anim] Studio: {count} local clips registered (not uploaded)`)
+end
+
+-- The rig's loaded track for clip `name`, or nil (no id, or not loaded yet: Length 0).
+local function clipTrack(rig: Rig, name: string): AnimationTrack?
+	local track = rig.clips[name]
+	if not track then
+		local id = clipIds[name]
+		if not id then
+			return nil
+		end
+		local animation = Instance.new("Animation")
+		animation.AnimationId = id
+		local ok, loaded = pcall(function(): AnimationTrack
+			return rig.visualAnimator:LoadAnimation(animation)
+		end)
+		if not ok or not loaded then
+			return nil
+		end
+		loaded.Priority = Enum.AnimationPriority.Action
+		rig.clips[name] = loaded
+		track = loaded
+	end
+	local t = track :: AnimationTrack
+	return if t.Length > 0 then t else nil
+end
+
+local function preloadClips(rig: Rig)
+	for name in clipIds do
+		clipTrack(rig, name)
+	end
+end
+
+local function kitOfAction(actionId: string): string?
+	for kit: string in AnimationConfig.Kits :: { [string]: any } do
+		if string.sub(actionId, 1, #kit) == kit then
+			return kit
+		end
+	end
+	return nil
+end
+
+-- The attack clips for `actionId` under the kit's live picks, or nil.
+local function attackClips(actionId: string): AnimationConfig.AttackClips?
+	local kit = kitOfAction(actionId)
+	if not kit then
+		return nil
+	end
+	local config = (AnimationConfig.Kits :: any)[kit]
+	local choices = Kits.choicesFor(kit)
+	local digits = string.match(actionId, `^{kit}Combo(%d+)$`)
+	local step = if digits then tonumber(digits) else nil
+	if step then
+		local combo = config.Combo[choices.Combo]
+		return if combo then combo[step] else nil
+	elseif actionId == `{kit}Special` then
+		return config.Special[choices.Special]
+	elseif actionId == `{kit}Charge` then
+		return config.Charge[choices.Charge]
+	end
+	return nil
+end
+
+local function stateClips(character: Model, state: string): AnimationConfig.StateClips?
+	local player = Players:GetPlayerFromCharacter(character)
+	local kit = if player then player:GetAttribute("Class") else nil
+	local config = if type(kit) == "string" then (AnimationConfig.Kits :: any)[kit] else nil
+	local entry = if config then config.States[state] else nil
+	if not entry or type(kit) ~= "string" then
+		return nil
+	end
+	return entry.ByChoice[Kits.choicesFor(kit)[entry.Pick]]
+end
+
+local function stopAttack(rig: Rig, fade: number)
+	rig.attackToken += 1
+	rig.stopDebt = 0
+	local track = rig.attackTrack
+	rig.attackTrack = nil
+	if track then
+		track:Stop(fade)
+	end
+end
+
+local function stopState(rig: Rig)
+	rig.stateToken += 1
+	for _, track in rig.stateTracks do
+		track:Stop(AnimationConfig.FadeOut)
+	end
+	rig.stateTracks = {}
+end
+
+local function stopClips(rig: Rig)
+	stopAttack(rig, FADE)
+	stopState(rig)
+	rig.stateName = nil -- a state clip restarts when the rig comes back in range
+end
+
+-- All three phase clips of `actionId` loaded on this rig (else nil: the caller falls back).
+local function readyAttack(rig: Rig, actionId: string): { AnimationTrack }?
+	local clips = attackClips(actionId)
+	if not clips or not rig.near then
+		return nil
+	end
+	local windup = clipTrack(rig, clips.Windup)
+	local strike = clipTrack(rig, clips.Strike)
+	local recover = clipTrack(rig, clips.Recover)
+	if windup and strike and recover then
+		return { windup, strike, recover }
+	end
+	return nil
+end
+
+local function playAttack(rig: Rig, actionId: string)
+	local tracks = readyAttack(rig, actionId)
+	stopAttack(rig, AnimationConfig.PhaseFade) -- any attack (clip or not) ends the previous chain
+	local action = Actions.get(actionId)
+	if not tracks or not action then
+		return
+	end
+	-- QUINN: a stun in the same server frame as the attack start reaches the client BEFORE AttackStarted
+	-- (the server rejected the attack); already interrupted = no chain.
+	local state = rig.character:GetAttribute(CombatConfig.ActionStateAttribute)
+	if type(state) == "string" and table.find(AnimationConfig.InterruptStates, state) then
+		return
+	end
+	local token = rig.attackToken
+	local seconds = { action.Windup, action.Active, action.Recovery }
+	task.spawn(function()
+		local previous: AnimationTrack? = nil
+		for i, track in tracks do
+			if rig.attackToken ~= token then
+				return
+			end
+			local phase = math.max(seconds[i], AnimationConfig.MinPhaseSeconds)
+			local speed = track.Length / phase
+			track.Looped = false
+			track:Play(if i == 1 then AnimationConfig.FadeIn else AnimationConfig.PhaseFade, 1, speed)
+			if previous and previous ~= track then
+				previous:Stop(AnimationConfig.PhaseFade)
+			end
+			rig.attackTrack = track
+			rig.attackSpeed = speed
+			previous = track
+			task.wait(phase)
+			-- a hit-stop paused the clip: the next phase waits it out too
+			while rig.stopDebt > 0 and rig.attackToken == token do
+				local debt = rig.stopDebt
+				rig.stopDebt = 0
+				task.wait(debt)
+			end
+		end
+		if rig.attackToken == token then
+			rig.attackTrack = nil
+			if previous then
+				previous:Stop(AnimationConfig.FadeOut)
+			end
+		end
+	end)
+end
+
+-- The owner's ActionState changed: interrupts stop the attack; Charging / Guarding play their clips.
+local function updateState(rig: Rig)
+	local state = rig.character:GetAttribute(CombatConfig.ActionStateAttribute)
+	local name = if type(state) == "string" then state else nil
+	if name == rig.stateName then
+		return
+	end
+	rig.stateName = name
+	stopState(rig)
+	if not name then
+		return
+	end
+	if table.find(AnimationConfig.InterruptStates, name) then
+		stopAttack(rig, AnimationConfig.FadeOut)
+		return
+	end
+	local clips = stateClips(rig.character, name)
+	if not clips or not rig.near then
+		return
+	end
+	local enter = clipTrack(rig, clips.Enter)
+	local loop = clipTrack(rig, clips.Loop)
+	if not enter or not loop then
+		return
+	end
+	stopAttack(rig, AnimationConfig.PhaseFade)
+	local token = rig.stateToken
+	enter.Looped = false
+	enter:Play(AnimationConfig.FadeIn)
+	rig.stateTracks = { enter, loop }
+	task.delay(enter.Length, function()
+		if rig.stateToken == token then
+			loop.Looped = true
+			loop:Play(AnimationConfig.PhaseFade)
+			enter:Stop(AnimationConfig.PhaseFade)
+		end
+	end)
+end
+
 local function unhost(character: Model)
+	local waiting = pending[character]
+	if waiting then
+		waiting:Disconnect()
+		pending[character] = nil
+	end
 	local rig = rigs[character]
 	if not rig then
 		return
@@ -90,14 +345,49 @@ local function unhost(character: Model)
 		connection:Disconnect()
 	end
 	stopAll(rig)
+	stopClips(rig)
 end
 
-local function host(character: Model)
-	if rigs[character] then
+local host: (Model) -> ()
+
+-- Retry host() whenever something replicates into the character (visual parts, its
+-- AnimationController / Animator, the humanoid's Animator, the RiggedVisual attribute's model).
+-- One listener per character; dropped on success, on timeout and on removal.
+local function waitAndHost(character: Model)
+	if pending[character] then
 		return
 	end
+	pending[character] = character.DescendantAdded:Connect(function()
+		task.defer(host, character)
+	end)
+	task.delay(PENDING_TIMEOUT, function()
+		local connection = pending[character]
+		if connection and not rigs[character] then
+			connection:Disconnect()
+			pending[character] = nil
+		end
+	end)
+end
+
+local function stopWaiting(character: Model)
+	local connection = pending[character]
+	if connection then
+		connection:Disconnect()
+		pending[character] = nil
+	end
+end
+
+function host(character: Model)
+	if rigs[character] or not character.Parent then
+		return -- hosted once per character (never a second set of mirrors)
+	end
 	local visual = character:FindFirstChild(ModelSwapConfig.VisualName)
-	if not visual or not visual:IsA("Model") or visual:GetAttribute(ModelSwapConfig.RiggedAttribute) ~= true then
+	if not visual or not visual:IsA("Model") then
+		return -- no visual yet: ChildAdded (watchCharacter) calls host again
+	end
+	if visual:GetAttribute(ModelSwapConfig.RiggedAttribute) ~= true then
+		-- A static visual stays static; a rigged one whose attribute is late gets a retry.
+		waitAndHost(character)
 		return
 	end
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
@@ -105,8 +395,10 @@ local function host(character: Model)
 	local controller = visual:FindFirstChildWhichIsA("AnimationController", true) -- ONE (the server reuses the import's)
 	local visualAnimator = if controller then controller:FindFirstChildOfClass("Animator") else nil
 	if not sourceAnimator or not visualAnimator then
+		waitAndHost(character) -- not replicated yet: retry as the pieces arrive
 		return
 	end
+	stopWaiting(character)
 	local rig: Rig = {
 		character = character,
 		visual = visual,
@@ -116,8 +408,23 @@ local function host(character: Model)
 		loaded = {},
 		near = true,
 		connections = {},
+		clips = {},
+		attackToken = 0,
+		attackTrack = nil,
+		attackSpeed = 1,
+		stopDebt = 0,
+		stateName = nil,
+		stateToken = 0,
+		stateTracks = {},
 	}
 	rigs[character] = rig
+	preloadClips(rig)
+	table.insert(
+		rig.connections,
+		character:GetAttributeChangedSignal(CombatConfig.ActionStateAttribute):Connect(function()
+			updateState(rig)
+		end)
+	)
 	table.insert(
 		rig.connections,
 		sourceAnimator.AnimationPlayed:Connect(function(track: AnimationTrack)
@@ -135,6 +442,7 @@ local function host(character: Model)
 		end)
 	)
 	startAll(rig)
+	updateState(rig)
 end
 
 local function watchCharacter(character: Model)
@@ -171,8 +479,10 @@ local function sync()
 			rig.near = near
 			if near then
 				startAll(rig)
+				updateState(rig)
 			else
 				stopAll(rig)
+				stopClips(rig)
 			end
 		end
 		if near then
@@ -188,6 +498,39 @@ local function sync()
 	end
 end
 
+-- Will `character` play clips for this attack (rigged, in range, all three clips loaded)? StormrendFX
+-- skips its grip-weld swing when true (the clips assume no extra swing).
+function CharacterAnimator.playsAttack(character: Model, actionId: string): boolean
+	local rig = rigs[character]
+	return rig ~= nil and readyAttack(rig, actionId) ~= nil
+end
+
+-- Will `character` play a state clip for `state` (Charging / Guarding) under its kit's picks?
+function CharacterAnimator.playsState(character: Model, state: string): boolean
+	local rig = rigs[character]
+	if not rig or not rig.near then
+		return false
+	end
+	local clips = stateClips(character, state)
+	return clips ~= nil and clipTrack(rig, clips.Enter) ~= nil and clipTrack(rig, clips.Loop) ~= nil
+end
+
+-- Hit-stop (HitFeedback): pause this owner's attack clip for `seconds`.
+function CharacterAnimator.hitStop(character: Model, seconds: number)
+	local rig = rigs[character]
+	local track = if rig then rig.attackTrack else nil
+	if not rig or not track or not track.IsPlaying then
+		return
+	end
+	track:AdjustSpeed(0)
+	rig.stopDebt += seconds
+	task.delay(seconds, function()
+		if rig.attackTrack == track then
+			track:AdjustSpeed(rig.attackSpeed)
+		end
+	end)
+end
+
 function CharacterAnimator.start()
 	local anyOn = false
 	for _, on in ModelSwapConfig.RiggedVisuals do
@@ -196,10 +539,21 @@ function CharacterAnimator.start()
 	if not anyOn then
 		return -- every kit off: nothing to host (main behaves as before)
 	end
+	registerClips()
 	for _, player in Players:GetPlayers() do
 		watchPlayer(player)
 	end
 	Players.PlayerAdded:Connect(watchPlayer)
+	Net.getEvent("CombatEvent").OnClientEvent:Connect(function(kind: any, payload: any)
+		if kind ~= "AttackStarted" or type(payload) ~= "table" then
+			return
+		end
+		local attacker, actionId = payload.attacker, payload.actionId
+		local rig = if typeof(attacker) == "Instance" and attacker:IsA("Model") then rigs[attacker] else nil
+		if rig and type(actionId) == "string" then
+			playAttack(rig, actionId)
+		end
+	end)
 	local elapsed = 0
 	RunService.Heartbeat:Connect(function(dt: number)
 		elapsed += dt

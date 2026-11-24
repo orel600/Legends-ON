@@ -319,6 +319,7 @@ local function startWave()
 	graceUntil = now() + RunSettings.LoseGraceSeconds
 	gatherInRoom(data.Room)
 	respawnMissing(data.Room, Between.DeadReturnHealthPercent)
+	ArenaService.applyRoomLook(data.Room) -- the room's own lighting / fog (RoomLookConfig)
 	-- The passage closes behind: the first wave of a room shuts the gate the players came through.
 	if wave > 1 and WaveConfig.Waves[wave - 1].Room ~= data.Room then
 		ArenaService.setRoomOpen(data.Room, false)
@@ -338,7 +339,12 @@ local function startWave()
 		end
 		local counts = group.CountByPlayers
 		local count = counts[math.min(playerCount, #counts)]
+		local def = WaveConfig.CreatureTypes[group.Type]
 		local scale = 1 + group.HealthScalePerExtraPlayer * (playerCount - 1)
+		local healths = group.MaxHealthByPlayers
+		if healths and playerCount <= #healths then
+			scale = healths[playerCount] / def.MaxHealth -- explicit health for this player count
+		end
 		local speeds = group.MoveSpeedScaleByPlayers
 		local speed = if speeds and #speeds > 0 then speeds[math.min(playerCount, #speeds)] else nil
 		for _ = 1, count do
@@ -350,7 +356,6 @@ local function startWave()
 				speedScale = speed,
 			})
 		end
-		local def = WaveConfig.CreatureTypes[group.Type]
 		table.insert(summary, `{group.Type}x{count} hp={math.round(def.MaxHealth * scale)}`)
 	end
 	print(`[Wave] {wave}/{WAVE_COUNT} start: room {data.Room}, players {playerCount}, {table.concat(summary, ", ")}`)
@@ -452,7 +457,9 @@ local function waveCleared()
 			end
 		end
 	end
-	healAll(if table.find(Between.FullHealAfterWaves, wave) then 1 else Between.HealPercentPerWave)
+	-- solo (one player at wave start) has its own full-heal list (stage1-solo-balance: + after wave 8)
+	local fullHeals = if playerCount == 1 then Between.SoloFullHealAfterWaves else Between.FullHealAfterWaves
+	healAll(if table.find(fullHeals, wave) then 1 else Between.HealPercentPerWave)
 	for _, player in runPlayers() do
 		KitService.refillAmmo(player) -- limited arrows come back between waves
 	end
@@ -497,6 +504,28 @@ local function retry()
 	beginPause(retryWave)
 end
 
+-- The run is lost (the retry follows after LoseDelaySeconds).
+local function loseRun(t: number)
+	state = "Lost"
+	lostAt = t
+	announce("RunLost", { wave = wave })
+end
+
+-- A wave with a Boss-role creature still in it (alive, or waiting to spawn): it clears only when the
+-- boss dies (DANA boss-wave-timeout; by role, not wave number, so later stages inherit it).
+local function bossInWave(): boolean
+	if CreatureService.bossAlive(runId, wave) then
+		return true
+	end
+	for _, entry in pending do
+		local def = WaveConfig.CreatureTypes[entry.typeId]
+		if def and def.Role == "Boss" then
+			return true
+		end
+	end
+	return false
+end
+
 -- Fail rule, at ALL times during a run (pause included): nobody living (all Downed or Dead)
 -- -> lost. Skipped during the grace after anything that respawns players.
 local function checkFail(t: number): boolean
@@ -508,9 +537,7 @@ local function checkFail(t: number): boolean
 			return false
 		end
 	end
-	state = "Lost"
-	lostAt = t
-	announce("RunLost", { wave = wave })
+	loseRun(t)
 	return true
 end
 
@@ -538,7 +565,10 @@ local function tick()
 		recoverFallen(WaveConfig.Waves[wave].Room)
 		spawnTick()
 		local lost = checkFail(t) -- the Lost state is handled from the next tick on
-		if not lost and t - waveStartedAt > Limits.WaveTimeoutSeconds then
+		if not lost and t - waveStartedAt > Limits.WaveTimeoutSeconds and bossInWave() then
+			warn(`[Wave] {wave} timed out with its boss alive: run lost`)
+			loseRun(t)
+		elseif not lost and t - waveStartedAt > Limits.WaveTimeoutSeconds then
 			warn(`[Wave] {wave} timed out; removing leftovers`)
 			CreatureService.clearWave(runId, wave)
 			table.clear(pending)
@@ -579,6 +609,7 @@ function WaveDirector.startRun(): boolean
 	lastMilestone = 1
 	ArenaService.closeAllGates()
 	ArenaService.setDark(true)
+	ArenaService.applyRoomLook(1)
 	Players.CharacterAutoLoads = false
 	graceUntil = now() + RunSettings.LoseGraceSeconds
 	teleportAll(1)

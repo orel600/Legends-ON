@@ -65,6 +65,65 @@ end
 -- height above the ground.
 -- Stops early if `token` is no longer current. onDone(position, completed) always runs when it ends
 -- (completed = false if it was stopped early).
+-- The swept box starts CastFloorClearance above the GROUND, whatever the mover's root height
+-- (a low creature's root-relative box scraped the floor and stopped on steps and seams).
+local function castCentre(start: Vector3, startGround: number?, extra: number): Vector3
+	if startGround then
+		local bottomToCentre = Settings.CastFloorClearance + Settings.CastSize.Y / 2
+		return Vector3.new(start.X, startGround + bottomToCentre + extra, start.Z)
+	end
+	return start + Vector3.yAxis * (Settings.CastOffsetY + extra)
+end
+
+-- How far a move from `start` along flat `direction` gets before a wall (WallPadding short of it), over
+-- the ground sweep and, for an arc, the sweep at `height` too. Returns the distance and the cut reason.
+local function wallLimit(
+	start: Vector3,
+	startGround: number?,
+	direction: Vector3,
+	wanted: number,
+	height: number
+): (number, string?)
+	local distance = wanted
+	local reason: string? = nil
+	if wanted <= 0.01 then
+		return distance, reason
+	end
+	local heights: { number } = { 0 }
+	if height > 0 then
+		table.insert(heights, height)
+	end
+	for _, extra in heights do
+		local centre = castCentre(start, startGround, extra)
+		local hit = workspace:Blockcast(
+			CFrame.lookAt(centre, centre + direction),
+			Settings.CastSize,
+			direction * wanted,
+			worldParams()
+		)
+		if hit then
+			local allowed = math.max(0, hit.Distance - Settings.WallPadding)
+			if allowed < distance then
+				distance = allowed
+				reason = `wall {hit.Instance.Name} at {string.format("%.1f", hit.Distance)} (arc +{extra})`
+			end
+		end
+	end
+	return distance, reason
+end
+
+-- Pre-check for a planned move (creature leaps / charges): how far `model` could go along flat
+-- `direction` before a wall, with the same sweep moveTo uses. Combatants are not counted.
+function MovementService.wallClearance(model: Model, direction: Vector3, wanted: number, height: number): number
+	local flat = Vector3.new(direction.X, 0, direction.Z)
+	if flat.Magnitude < 0.01 then
+		return wanted
+	end
+	local start = model:GetPivot().Position
+	local distance = wallLimit(start, MovementService.groundY(start), flat.Unit, wanted, height)
+	return distance
+end
+
 function MovementService.moveTo(
 	model: Model,
 	destination: Vector3,
@@ -84,40 +143,13 @@ function MovementService.moveTo(
 	local look = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
 	local direction = if wanted > 0.01 then flat.Unit elseif look.Magnitude > 0.01 then look.Unit else Vector3.zAxis
 
-	local distance = wanted
-	local reason: string? = nil -- what cut the move short (debug line)
 	local heights: { number } = { 0 }
 	if height > 0 then
 		table.insert(heights, height)
 	end
-	-- The swept box starts CastFloorClearance above the GROUND, whatever the mover's root height
-	-- (a low creature's root-relative box scraped the floor and stopped on steps and seams).
 	local startGround = MovementService.groundY(start)
-	local function castCentre(extra: number): Vector3
-		if startGround then
-			local bottomToCentre = Settings.CastFloorClearance + Settings.CastSize.Y / 2
-			return Vector3.new(start.X, startGround + bottomToCentre + extra, start.Z)
-		end
-		return start + Vector3.yAxis * (Settings.CastOffsetY + extra)
-	end
-	for _, extra in heights do
-		local centre = castCentre(extra)
-		if wanted > 0.01 then
-			local hit = workspace:Blockcast(
-				CFrame.lookAt(centre, centre + direction),
-				Settings.CastSize,
-				direction * wanted,
-				worldParams()
-			)
-			if hit then
-				local allowed = math.max(0, hit.Distance - Settings.WallPadding)
-				if allowed < distance then
-					distance = allowed
-					reason = `wall {hit.Instance.Name} at {string.format("%.1f", hit.Distance)} (arc +{extra})`
-				end
-			end
-		end
-	end
+	-- what cut the move short (debug line)
+	local distance, reason = wallLimit(start, startGround, direction, wanted, height)
 	-- Other combatants on the path: stop CombatantPadding short of the first one (never land inside it).
 	if wanted > 0.01 then
 		local others = {}
@@ -130,7 +162,7 @@ function MovementService.moveTo(
 		params.FilterType = Enum.RaycastFilterType.Include
 		params.FilterDescendantsInstances = others
 		for _, extra in heights do
-			local centre = castCentre(extra)
+			local centre = castCentre(start, startGround, extra)
 			local hit = workspace:Blockcast(
 				CFrame.lookAt(centre, centre + direction),
 				Settings.CastSize,

@@ -974,7 +974,7 @@
         },
         "Drag": 0.0,
         "VelocityInheritance": 0.0,
-        "LockedToPart": false,
+        "LockedToPart": true,
         "WindAffectsDrag": false,
         "TimeScale": 1.0,
         "FlipbookLayout": {
@@ -1007,16 +1007,16 @@
               {
                 "time": 0.0,
                 "color": [
-                  1.0,
-                  1.0,
+                  0.6039215922355652,
+                  0.239215686917305,
                   1.0
                 ]
               },
               {
                 "time": 1.0,
                 "color": [
-                  1.0,
-                  1.0,
+                  0.6039215922355652,
+                  0.239215686917305,
                   1.0
                 ]
               }
@@ -1221,7 +1221,7 @@
         },
         "Drag": 0.0,
         "VelocityInheritance": 0.0,
-        "LockedToPart": false,
+        "LockedToPart": true,
         "WindAffectsDrag": false,
         "TimeScale": 1.0,
         "FlipbookLayout": {
@@ -1254,16 +1254,16 @@
               {
                 "time": 0.0,
                 "color": [
-                  1.0,
-                  1.0,
+                  0.24705882370471954,
+                  0.7686274647712708,
                   1.0
                 ]
               },
               {
                 "time": 1.0,
                 "color": [
-                  1.0,
-                  1.0,
+                  0.24705882370471954,
+                  0.7686274647712708,
                   1.0
                 ]
               }
@@ -1468,7 +1468,7 @@
         },
         "Drag": 0.0,
         "VelocityInheritance": 0.0,
-        "LockedToPart": false,
+        "LockedToPart": true,
         "WindAffectsDrag": false,
         "TimeScale": 1.0,
         "FlipbookLayout": {

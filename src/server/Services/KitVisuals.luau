@@ -4,7 +4,6 @@
 -- rod along its X axis, ball at +X); it is cloned for both rods instead of the placeholder parts.
 -- All parts are massless and never collide, touch or block hit queries.
 
-local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local TankKitConfig = require(ReplicatedStorage.Shared.Config.TankKitConfig)
@@ -13,6 +12,7 @@ local ArcherKitConfig = require(ReplicatedStorage.Shared.Config.ArcherKitConfig)
 local MageKitConfig = require(ReplicatedStorage.Shared.Config.MageKitConfig)
 local AssassinKitConfig = require(ReplicatedStorage.Shared.Config.AssassinKitConfig)
 
+local BoneMount = require(script.Parent.BoneMount)
 local ModelSwap = require(script.Parent.ModelSwap)
 local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
 
@@ -291,58 +291,40 @@ local function bodyPart(visual: Model): BasePart?
 	return visual:FindFirstChildWhichIsA("BasePart", true)
 end
 
--- A rigged visual's hand weapon on the hand BONE (ModelSwapConfig.RiggedGrip): an invisible grip
--- proxy part at the bone's rest pose times the grip offset (the import's grip attachment, measured at
--- rest; else just the grip correction). The weapon welds to the proxy. "Constraint": a RigidConstraint
--- holds the proxy on the Bone. "Follow": a Weld from the character root, re-posed every frame by
--- the client (RigGripFollow) to the Bone's animated pose. nil = no such bone (old path).
+-- Weapon mounts on a rigged visual's Bones: BoneMount (shared with the armour), gated by RiggedGrip.
+local function boneMount(character: Model, bone: Bone, rest: CFrame, name: string): BasePart?
+	return BoneMount.mount(character, bone, rest, name)
+end
+
+-- The rig's Bone named `name` when the visual is rigged and RiggedGrip is on, else nil.
+local function rigBone(visual: Model?, name: string?): Bone?
+	if ModelSwapConfig.RiggedGrip == "Off" then
+		return nil
+	end
+	return BoneMount.find(visual, name)
+end
+
+-- A rigged visual's hand weapon on the hand BONE: the rest pose = the bone x the grip offset (the
+-- import's RightGrip / LeftGrip sit on the root, so they are only measured at rest), else the bone x
+-- the grip correction. nil = no such bone (the old path).
 local function boneGrip(
 	entry: ModelSwapConfig.WeaponEntry,
 	character: Model,
 	visual: Model,
 	correction: CFrame
 ): (CFrame?, BasePart?)
-	local mode = ModelSwapConfig.RiggedGrip
-	local root = character:FindFirstChild("HumanoidRootPart")
-	local bone = visual:FindFirstChild(entry.Hand :: string, true)
-	if mode == "Off" or not bone or not bone:IsA("Bone") or not root or not root:IsA("BasePart") then
+	local bone = rigBone(visual, entry.Hand)
+	if not bone then
 		return nil, nil
 	end
 	local grip = findGrip(visual, entry.Grip)
-	local rest = bone.WorldCFrame -- the server never animates: this is the rest pose
-	local offset = if grip then rest:ToObjectSpace(grip.WorldCFrame * correction) else correction
-	local proxy = Instance.new("Part")
-	proxy.Name = `GripProxy_{entry.Hand}`
-	proxy.Size = Vector3.new(0.2, 0.2, 0.2)
-	proxy.Transparency = 1
-	proxy.CanCollide = false
-	proxy.CanTouch = false
-	proxy.CanQuery = false
-	proxy.Massless = true
-	proxy.CFrame = rest * offset
-	if mode == "Constraint" then
-		local attachment = Instance.new("Attachment")
-		attachment.Name = "BoneGrip"
-		attachment.CFrame = offset:Inverse() -- proxy * this = the bone
-		attachment.Parent = proxy
-		local constraint = Instance.new("RigidConstraint")
-		constraint.Name = "BoneGripConstraint"
-		constraint.Attachment0 = attachment
-		constraint.Attachment1 = bone
-		constraint.Parent = proxy
-	else
-		local weld = Instance.new("Weld")
-		weld.Name = "GripFollowWeld"
-		weld.Part0 = root
-		weld.Part1 = proxy
-		weld.C0 = root.CFrame:ToObjectSpace(proxy.CFrame)
-		weld:SetAttribute("BoneName", bone.Name)
-		weld:SetAttribute("BoneOffset", offset)
-		weld.Parent = proxy
-		CollectionService:AddTag(weld, ModelSwapConfig.RiggedGripFollowTag)
+	local turn = correction * degrees(entry.RigGripRotationDegrees) -- per-weapon rigged grip turn (nil = none)
+	local rest = if grip then grip.WorldCFrame * turn else bone.WorldCFrame * turn
+	local proxy = boneMount(character, bone, rest, `GripProxy_{entry.Hand}_{entry.Weapon}`)
+	if not proxy then
+		return nil, nil
 	end
-	proxy.Parent = character
-	return proxy.CFrame, proxy
+	return rest, proxy
 end
 
 -- Where a weapon goes and what it welds to, or nil.
@@ -351,16 +333,14 @@ local function placement(entry: ModelSwapConfig.WeaponEntry, character: Model, v
 	if entry.Hand then
 		if visual then
 			-- A RIGGED visual with RiggedGrip on: the hand Bone (via a grip proxy).
-			if visual:GetAttribute(ModelSwapConfig.RiggedAttribute) == true then
-				local cframe, proxy = boneGrip(entry, character, visual, correction)
-				if cframe and proxy then
-					return cframe, proxy
-				end
+			local cframe, proxy = boneGrip(entry, character, visual, correction)
+			if cframe and proxy then
+				return cframe, proxy
 			end
 			-- A rigged model: its own grip attachment, or its own hand part.
 			local grip = findGrip(visual, entry.Grip)
 			if grip then
-				return grip.WorldCFrame * correction, grip.Parent :: BasePart
+				return grip.WorldCFrame * correction * degrees(entry.RigGripRotationDegrees), grip.Parent :: BasePart
 			end
 			local hand = visual:FindFirstChild(entry.Hand, true)
 			if hand and hand:IsA("BasePart") then
@@ -390,12 +370,31 @@ local function placement(entry: ModelSwapConfig.WeaponEntry, character: Model, v
 	if not attachName then
 		return nil, nil
 	end
-	local holder = (if visual then visual:FindFirstChild(attachName, true) else nil)
-		or character:FindFirstChild(attachName)
+	-- On a rig the name is a Bone, not a part: the hidden avatar's part of that name gives the tuned
+	-- position (exactly as today), and a proxy then rides the Bone from there (back items: the
+	-- quiver, the tank's maces follow the torso's animation).
+	local visualPart = if visual then visual:FindFirstChild(attachName, true) else nil
+	local holder = if visualPart and visualPart:IsA("BasePart")
+		then visualPart
+		else character:FindFirstChild(attachName)
 	if not holder or not holder:IsA("BasePart") then
 		return nil, nil
 	end
-	return holder.CFrame * CFrame.new(entry.Offset or Vector3.zero) * degrees(entry.RotationDegrees), holder
+	-- A rigged visual's body differs from the hidden R15 the Offset was tuned on: its own numbers.
+	local rigged = visual ~= nil and visual:GetAttribute(ModelSwapConfig.RiggedAttribute) == true
+	local offset = if rigged and entry.RiggedOffset then entry.RiggedOffset else entry.Offset
+	local rotation = if rigged and entry.RiggedRotationDegrees
+		then entry.RiggedRotationDegrees
+		else entry.RotationDegrees
+	local cframe = holder.CFrame * CFrame.new(offset or Vector3.zero) * degrees(rotation)
+	local bone = rigBone(visual, attachName)
+	if bone then
+		local proxy = boneMount(character, bone, cframe, `MountProxy_{attachName}_{entry.Weapon}`)
+		if proxy then
+			return cframe, proxy
+		end
+	end
+	return cframe, holder
 end
 
 -- Weapon parts baked into the character model (ModelSwapConfig.BakedWeaponParts): hidden on this

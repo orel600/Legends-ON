@@ -17,6 +17,13 @@ export type WeaponEntry = {
 	Attach: string?,
 	Offset: Vector3?,
 	RotationDegrees: Vector3?,
+	-- on a RIGGED visual only (its body differs from the hidden R15 the Offset was tuned on): used
+	-- instead of Offset / RotationDegrees when set; the static path never reads them.
+	RiggedOffset: Vector3?,
+	RiggedRotationDegrees: Vector3?,
+	-- hand weapons on a RIGGED visual: an extra turn after GripCorrectionDegrees at the grip
+	-- (rest = grip * correction * this). nil = none. The static path never reads it.
+	RigGripRotationDegrees: Vector3?,
 	-- true: ONE Weld ("WeaponGrip") from the holder to the weapon's PrimaryPart (its parts must be
 	-- welded to it already), so the client can swing the whole weapon (Stormrend).
 	Swing: boolean?,
@@ -43,35 +50,41 @@ local ModelSwapConfig = {
 	CharacterAttachPartNames = { "UpperTorso", "Torso", "Chest" },
 	CharacterHeight = 5.5, -- studs: character models are scaled to this height (feet on the ground)
 
-	-- RIGGED visual-only models (docs/tech/rigged-visuals.md; MAX 17.11). Per kit, ALL OFF by default
-	-- (main behaves exactly as before). On, AND the template is rigged (a MeshPart with Bones + an
-	-- Animator): its Humanoid becomes an AnimationController (the Animator moved under it), ONE Weld
-	-- joins its HumanoidRootPart to the character's, and every client mirrors the hidden avatar's
-	-- stock R15 animation tracks onto it (CharacterAnimator). Hit boxes stay the hidden R15 avatar.
+	-- RIGGED visual-only models (docs/tech/rigged-visuals.md). Per kit; ALL ON (Orel 17.11, after
+	-- QUINN's per-kit runs); off for a kit = its static model again. A rig (any Bone + a MeshPart)
+	-- gets an AnimationController + Animator, ONE Weld from its root Part to the character's root,
+	-- and every client mirrors the hidden avatar's stock R15 animations onto it (CharacterAnimator).
+	-- Hit boxes stay the hidden R15 avatar.
 	RiggedVisuals = {
-		Warrior = false,
-		Tank = false,
-		Archer = false,
-		Mage = false,
-		Assassin = false,
+		Warrior = true,
+		Tank = true,
+		Archer = true,
+		Mage = true,
+		Assassin = true,
 	} :: { [string]: boolean },
 	-- With a kit's flag on, its rig template is looked up under this name (static one = the fallback);
 	-- not listed = the kit's usual CharacterModelNames entry.
-	RiggedModelNames = {
+	RiggedModelNames = { -- the static name + "Rig" (ARI's renders, MAX 17.11)
+		Tank = "TankRig",
 		Warrior = "SwordFighterRig",
+		Archer = "ArcherRig",
+		Mage = "MageRig",
+		Assassin = "AssassinRig",
 	} :: { [string]: string },
 	RiggedAnimateMaxDistance = 120, -- studs from the camera; farther rigged visuals stop animating
 	-- false (MAX 17.11): a rigged template is NOT rescaled (ARI's studs export is already the right
 	-- size); it is only turned and set on the avatar's feet. true = fit to CharacterHeight like statics.
 	RiggedScaleToFit = false,
 	RiggedAttribute = "RiggedVisual", -- set true on a hosted rigged visual (the client looks for it)
-	-- Hand weapons on a RIGGED visual follow the hand BONE (docs/tech/rigged-visuals.md step c; the
-	-- import's RightGrip / LeftGrip sit on the root and do not follow the animation). OFF by default.
+	-- Weapons on a RIGGED visual ride its BONES (docs/tech/rigged-visuals.md step c): hand weapons the
+	-- hand Bone (the import's RightGrip / LeftGrip sit on the root and do not follow the animation),
+	-- back items (Attach = "UpperTorso": quiver, the tank's maces) the UpperTorso Bone. It only acts on
+	-- rigged visuals, so with every RiggedVisuals flag off nothing changes.
 	--   "Off"        : as before (the grip attachment on the root / body offset)
 	--   "Constraint" : Plan A, a RigidConstraint from a grip proxy part to the hand Bone (server)
 	--   "Follow"     : Plan B, the proxy's weld re-posed to the Bone's animated pose every frame (client)
 	-- Either way the weapon welds to the proxy, so its own swing weld (Stormrend) still works.
-	RiggedGrip = "Off" :: "Off" | "Constraint" | "Follow",
+	RiggedGrip = "Constraint" :: "Off" | "Constraint" | "Follow", -- Plan A, verified (QUINN: owner + 2nd client)
 	RiggedGripFollowTag = "RigGripFollow", -- CollectionService tag on the Follow welds (client)
 
 	VisualName = "SwappedVisual", -- name of the clone inside a creature / character
@@ -122,6 +135,9 @@ local ModelSwapConfig = {
 				Grip = "RightGripAttachment",
 				BodyOffset = Vector3.new(1.5, 2.6, 0), -- right hand, like the mage's staff
 				BodyRotationDegrees = Vector3.zero, -- blade up; tune on the model
+				-- Rigged rest grip (Orel yes 19.11, ARI measured in Studio on SwordFighterRig): blade forward
+				-- and 45 deg down, edges front / back; the attack clips are authored for it.
+				RigGripRotationDegrees = Vector3.new(44.59, -90, 0),
 				Swing = true,
 			},
 		},
@@ -170,6 +186,12 @@ local ModelSwapConfig = {
 				Grip = "",
 				Offset = Vector3.new(-0.63, -0.6, 0.9),
 				RotationDegrees = Vector3.new(0, 0, -45), -- QUINN: was -35 (the X read as one blob)
+				-- Rigged tank (MAX 17.11; QUINN: sank 0.68 idle / 0.85 running into the broader rig body,
+				-- heads at shoulder-blade height, arms through them). QUINN-tuned in Play: Y 0.5 puts the heads
+				-- 0.40 over the shoulder bones; X 20 tilts the haft ends in toward the waist. Clearance
+				-- idle +0.32 / running +0.15, arm bones 0.59 from the head (worst of 3 runs).
+				RiggedOffset = Vector3.new(-0.63, 0.5, 1.4),
+				RiggedRotationDegrees = Vector3.new(20, 0, -45),
 			},
 			{
 				Weapon = "MaceL",
@@ -177,6 +199,10 @@ local ModelSwapConfig = {
 				Grip = "",
 				Offset = Vector3.new(0.63, -0.6, 1.3), -- QUINN: Z was 1.05
 				RotationDegrees = Vector3.new(0, 0, 45), -- QUINN: was 35
+				-- Rigged (QUINN-tuned): MaceR's mirror, 0.3 deeper because at equal Z the crossed hafts
+				-- intersect (>= 0.25 needed); MaceR is the tight side. Clearance +0.66 / +0.48, arms 0.90.
+				RiggedOffset = Vector3.new(0.63, 0.5, 1.7),
+				RiggedRotationDegrees = Vector3.new(20, 0, 45),
 			},
 		},
 	} :: { [string]: { WeaponEntry } },

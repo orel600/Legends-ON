@@ -19,6 +19,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
+local CharacterAnimator = require(script.Parent.CharacterAnimator)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
 local StormrendConfig = require(ReplicatedStorage.Shared.Config.StormrendConfig)
@@ -474,6 +475,11 @@ function chargeStateChanged(sword: Sword)
 	if sword.swing then
 		sword.swing:Cancel()
 	end
+	if charging and CharacterAnimator.playsState(sword.owner, "Charging") then
+		sword.surgeUntil = math.huge -- the arcs surge; the charge clip moves the arm, no weld wind-back
+		weld.C0 = sword.restC0
+		return
+	end
 	if charging then
 		sword.surgeUntil = math.huge
 		local tween = TweenService:Create(
@@ -626,7 +632,36 @@ local function onAttack(attacker: Model, actionId: string)
 			end
 		end)
 	end
-	swing(sword, flavour, windup, strike, mirror)
+	if CharacterAnimator.playsAttack(attacker, actionId) then
+		-- The attack clip swings the arm (ARI: the clips assume no extra swing): the blade stays at its
+		-- grip rest; only the trail follows the strike.
+		sword.swingToken += 1
+		sword.swingLive = nil
+		if sword.swing then
+			sword.swing:Cancel()
+			sword.swing = nil
+		end
+		local weld = sword.weld
+		if weld then
+			weld.C0 = sword.restC0
+		end
+		local trail = sword.trail
+		if trail then
+			local token = sword.swingToken
+			task.delay(windup, function()
+				if sword.swingToken == token then
+					trail.Enabled = true
+				end
+			end)
+			task.delay(windup + math.max(strike, StormrendConfig.StrikeMinSeconds), function()
+				if sword.swingToken == token then
+					trail.Enabled = false
+				end
+			end)
+		end
+	else
+		swing(sword, flavour, windup, strike, mirror) -- fallback: no clip for this action
+	end
 	local root = ownerRoot(sword)
 	local start = if root then root.Position else nil
 	local run = BURSTS[flavour]
@@ -639,7 +674,11 @@ local function onAttack(attacker: Model, actionId: string)
 			if studio then
 				emitOnHook(sword, studio)
 			end
-			emitOnHook(sword, VFX.Sparks) -- the strike's spark burst (any flavour)
+			-- The strike's burst (any flavour): sparks, haze and embers on top of their faint rest rate.
+			emitOnHook(sword, VFX.Sparks)
+			emitOnHook(sword, VFX.Haze)
+			emitOnHook(sword, VFX.CoreEmbers)
+			emitOnHook(sword, VFX.PommelEmbers)
 		end
 	end)
 end
