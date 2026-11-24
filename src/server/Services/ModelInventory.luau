@@ -1,0 +1,280 @@
+--!strict
+-- What ServerStorage.Models must contain, in ONE place, plus one line at server start saying whether
+-- it does. CLAUDE.md rule 13: a model that no file recreates vanishes on the next rebuild, and the
+-- game then falls back to its placeholder look without a word - "it looks fine" is not acceptance.
+--   at start : ModelInventory.report() prints exactly one grep-able line,
+--              "[Models] all 54 of 54 expected models are in ServerStorage.Models"
+--              or "[Models] MISSING 2 of 54 ...: Models.Characters.TankRig (its static model is
+--              used); Models.Props.DeadTree (the code-built tree is used)".
+--   at use   : ModelInventory.note(key, message) warns the FIRST time something really falls back
+--              while playing, never once per spawn.
+-- The expected list is built from the configs that already name these models, so it cannot drift:
+-- WaveConfig.CreatureTypes, ModelSwapConfig (characters, rigged visuals, weapons, the arrow),
+-- ArmorSetConfig (every worn set's pieces) and RoomLookConfig (the dead-tree prop). Validator reads
+-- the same list for its structural checks (class, PrimaryPart, feet pivot), so names live only here.
+-- It must run AFTER the five weapon builders (they create their weapon at server start when the
+-- place has no imported one), and it warns on live servers too, not only in Studio.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
+
+local ArmorSetConfig = require(ReplicatedStorage.Shared.Config.ArmorSetConfig)
+local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
+local RoomLookConfig = require(ReplicatedStorage.Shared.Config.RoomLookConfig)
+local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
+
+-- One model the game looks for in the place.
+export type Entry = {
+	Path: { string }, -- folders under ServerStorage.Models, e.g. { "ArmorSets", "Claude" }
+	Name: string,
+	What: string, -- plain words: what it is
+	Fallback: string, -- what the game uses instead when it is not there
+	NeedsPrimaryPart: boolean,
+	FeetPivot: boolean, -- its pivot must sit at the bottom of its box (character models)
+	AllowBasePart: boolean, -- a single Part is fine too (props, armour pieces)
+}
+
+local ModelInventory = {}
+
+local LINE = "[Models]"
+
+local function sortedKeys(map: { [string]: any }): { string }
+	local keys: { string } = {}
+	for key in map do
+		table.insert(keys, key)
+	end
+	table.sort(keys) -- a deterministic line: QA reads and compares it
+	return keys
+end
+
+local function entry(
+	path: { string },
+	name: string,
+	what: string,
+	fallback: string,
+	needsPrimaryPart: boolean,
+	feetPivot: boolean,
+	allowBasePart: boolean
+): Entry
+	return {
+		Path = path,
+		Name = name,
+		What = what,
+		Fallback = fallback,
+		NeedsPrimaryPart = needsPrimaryPart,
+		FeetPivot = feetPivot,
+		AllowBasePart = allowBasePart,
+	}
+end
+
+local function build(): { Entry }
+	local list: { Entry } = {}
+
+	-- Creatures: every type the waves can spawn (ModelSwap looks them up by type id).
+	for _, typeId in sortedKeys(WaveConfig.CreatureTypes :: any) do
+		table.insert(
+			list,
+			entry(
+				{ ModelSwapConfig.CreaturesFolder },
+				typeId,
+				`creature {typeId}`,
+				"its placeholder box",
+				false,
+				false,
+				false
+			)
+		)
+	end
+
+	-- Characters: the static model per kit, plus its rigged visual where that kit's flag is on.
+	local characterNames = ModelSwapConfig.CharacterModelNames :: { [string]: string }
+	local riggedOn = ModelSwapConfig.RiggedVisuals :: { [string]: boolean }
+	local riggedNames = ModelSwapConfig.RiggedModelNames :: { [string]: string }
+	for _, kit in sortedKeys(characterNames) do
+		local static = characterNames[kit]
+		table.insert(
+			list,
+			entry(
+				{ ModelSwapConfig.CharactersFolder },
+				static,
+				`the {kit}'s character model`,
+				"the default avatar look",
+				true,
+				true,
+				false
+			)
+		)
+		local rig = if riggedOn[kit] then riggedNames[kit] or static else nil
+		if rig and rig ~= static then
+			table.insert(
+				list,
+				entry(
+					{ ModelSwapConfig.CharactersFolder },
+					rig,
+					`the {kit}'s rigged visual`,
+					`its static model ({static})`,
+					false, -- a rig is a MeshPart with bones under a Model: no PrimaryPart needed
+					false,
+					false
+				)
+			)
+		end
+	end
+
+	-- Weapons. Five of these are BUILT at server start when the place has no imported one
+	-- (Stormrend, the bow / quiver, the maces, the staff, the hooked blades), so one missing here
+	-- after the builders ran means the builder itself did not produce it.
+	local weaponsByKit = (ModelSwapConfig.WeaponAttach :: any) :: { [string]: { { Weapon: string } } }
+	local seen: { [string]: boolean } = {}
+	for _, kit in sortedKeys(weaponsByKit) do
+		for _, weapon in weaponsByKit[kit] do
+			if not seen[weapon.Weapon] then
+				seen[weapon.Weapon] = true
+				table.insert(
+					list,
+					entry(
+						{ ModelSwapConfig.WeaponsFolder },
+						weapon.Weapon,
+						`the {kit}'s {weapon.Weapon}`,
+						"the placeholder weapon",
+						true,
+						false,
+						false
+					)
+				)
+			end
+		end
+	end
+
+	-- The archer's arrow (the server copies the Projectiles folder to ReplicatedStorage at start).
+	table.insert(
+		list,
+		entry(
+			{ ModelSwapConfig.ProjectilesFolder },
+			ModelSwapConfig.ArrowModelName,
+			"the archer's arrow",
+			"the neon placeholder arrow",
+			true,
+			false,
+			false
+		)
+	)
+
+	-- Every piece of every worn armour set.
+	local worn = ArmorSetConfig.Worn :: { [string]: string? }
+	local setsSeen: { [string]: boolean } = {}
+	for _, kit in sortedKeys(worn) do
+		local setName = worn[kit]
+		local set = if setName then ArmorSetConfig.Sets[setName] else nil
+		if setName and set and not setsSeen[setName] then
+			setsSeen[setName] = true
+			for _, itemName in set.Equip do
+				for _, piece in set.Items[itemName] or {} do
+					table.insert(
+						list,
+						entry(
+							{ ArmorSetConfig.Folder, setName },
+							piece.Model,
+							`armour piece {itemName}/{piece.Model} of set {setName} ({kit})`,
+							"that piece is simply not worn",
+							false,
+							false,
+							true
+						)
+					)
+				end
+			end
+		end
+	end
+
+	-- The dead-tree prop (rooms fall back to the code-built tree).
+	local trees = RoomLookConfig.Trees
+	table.insert(
+		list,
+		entry(
+			{ trees.PropsFolder },
+			trees.Template,
+			"the dead-tree prop",
+			"the code-built placeholder tree",
+			false,
+			false,
+			true
+		)
+	)
+
+	return list
+end
+
+local expected: { Entry }? = nil
+
+-- Every model the game expects in the place, in a stable order.
+function ModelInventory.expected(): { Entry }
+	local list = expected
+	if not list then
+		list = build()
+		expected = list
+	end
+	return list
+end
+
+-- "ServerStorage.Models.Characters.TankRig"
+function ModelInventory.pathText(item: Entry): string
+	local parts = { "ServerStorage", ModelSwapConfig.RootFolder }
+	for _, name in item.Path do
+		table.insert(parts, name)
+	end
+	table.insert(parts, item.Name)
+	return table.concat(parts, ".")
+end
+
+-- The instance at that path, whatever its class (nil = nothing there).
+function ModelInventory.instance(item: Entry): Instance?
+	local current: Instance? = ServerStorage:FindFirstChild(ModelSwapConfig.RootFolder)
+	for _, name in item.Path do
+		current = if current then current:FindFirstChild(name) else nil
+	end
+	return if current then current:FindFirstChild(item.Name) else nil
+end
+
+-- Is what we found something the game can actually use for this entry?
+function ModelInventory.isUsable(item: Entry, found: Instance): boolean
+	return found:IsA("Model") or (item.AllowBasePart and found:IsA("BasePart"))
+end
+
+-- One line at server start: everything present, or what is missing and what the game uses instead.
+-- Returns how many are missing (0 = all there). Call it AFTER the weapon builders have run.
+function ModelInventory.report(): number
+	local list = ModelInventory.expected()
+	local missing: { string } = {}
+	for _, item in list do
+		local found = ModelInventory.instance(item)
+		if not found or not ModelInventory.isUsable(item, found) then
+			table.insert(missing, `{ModelInventory.pathText(item)} ({item.Fallback})`)
+		end
+	end
+	if #missing == 0 then
+		print(`{LINE} all {#list} of {#list} expected models are in ServerStorage.{ModelSwapConfig.RootFolder}`)
+	else
+		warn(
+			`{LINE} MISSING {#missing} of {#list} expected models in ServerStorage.{ModelSwapConfig.RootFolder}: {table.concat(
+				missing,
+				"; "
+			)}`
+		)
+	end
+	return #missing
+end
+
+-- A real fallback while playing: one warning the first time per `key`, never one per spawn.
+-- (The startup line is the inventory; this says that something actually used the fallback.)
+local noted: { [string]: boolean } = {}
+
+function ModelInventory.note(key: string, message: string)
+	if noted[key] then
+		return
+	end
+	noted[key] = true
+	warn(`{LINE} {message}`)
+end
+
+return ModelInventory

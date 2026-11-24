@@ -28,6 +28,7 @@ local ProjectileService = require(Services.ProjectileService)
 local MageService = require(Services.MageService)
 local ArenaService = require(Services.ArenaService)
 local Validator = require(Services.Validator)
+local ModelInventory = require(Services.ModelInventory)
 local CreatureService = require(Services.CreatureService)
 local WaveDirector = require(Services.WaveDirector)
 local KitSelectService = require(Services.KitSelectService)
@@ -95,8 +96,12 @@ WaveDirector.start()
 KitSelectService.start()
 CombatDebug.start()
 
--- Once, after everything started: one warning per config / model problem, then a summary line.
-task.spawn(Validator.run, ArenaService.ROOM_COUNT)
+-- Once, after everything started (the weapon builders included): one warning per config or
+-- model problem, a summary line, and the model inventory's one line about the place's models.
+task.spawn(function()
+	Validator.run(ArenaService.ROOM_COUNT)
+	ModelInventory.report()
+end)
 
 -- PlayerData and CharacterService hook into PlayerService, so they start first.
 PlayerData.start()

@@ -11,6 +11,7 @@ local ArenaConfig = require(ReplicatedStorage.Shared.Config.ArenaConfig)
 local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
 local RoomLookConfig = require(ReplicatedStorage.Shared.Config.RoomLookConfig)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
+local ModelInventory = require(script.Parent.ModelInventory)
 
 local ArenaService = {}
 
@@ -428,7 +429,14 @@ local function treeTemplate(): Instance?
 	local root = ServerStorage:FindFirstChild(ModelSwapConfig.RootFolder)
 	local props = if root then root:FindFirstChild(settings.PropsFolder) else nil
 	local found = if props then props:FindFirstChild(settings.Template) else nil
-	return if found and (found:IsA("Model") or found:IsA("BasePart")) then found else nil
+	if found and (found:IsA("Model") or found:IsA("BasePart")) then
+		return found
+	end
+	ModelInventory.note(
+		"arena:tree",
+		`ServerStorage.{ModelSwapConfig.RootFolder}.{settings.PropsFolder}.{settings.Template} is missing: the code-built tree is used in every room`
+	)
+	return nil
 end
 
 local function makeDecorative(instance: Instance)
