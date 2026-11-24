@@ -34,9 +34,10 @@ Cost:   60 credits   (balance now: <N>)
 
 ## 3D: what to use
 
-- **Tripo (`3d/tripo-h3.1`) is the preferred tool** for all geometry: the warrior's body and every equipment piece. No tool here splits one model into separate equipment parts, so a set is one generation per piece, assembled afterwards in Blender.
-- **Meshy (`3d/meshy-7.1`) only where it is genuinely needed** — a humanoid skeleton, or a library animation clip in the same job. It is four times the price of Tripo, so it needs a reason you can say out loud on camera.
-- **The attacks:** ARI has already built 24 warrior attack animations in Blender, for free, and the rigs exist. Tell Orel that plainly before any paid animation. Paying for a Meshy clip is a teaching choice ("this is how one-click rigging works"), not a technical need. **Which Meshy animation id is an attack is unverified** — only idle 0, walk 30, run 16, jump 466, wave 28 and dance 64 are documented out of 697. Do not guess an id and charge for it.
+- **Meshy (`3d/meshy-7.1`) is the preferred tool** (Orel changed this on 24.11.2026; it replaces the earlier Tripo-first rule). One job gives a textured mesh, a humanoid skeleton and one animation clip, and that single job is the whole story this video tells: from a reference image to a rigged, animated, game-ready character.
+- **Tripo (`3d/tripo-h3.1`) stays the cheap option for plain geometry** with no skeleton — 60 against Meshy's 240 for the same piece. Never switch tools silently: if Tripo would do a step for a quarter of the price, say the two numbers out loud and let Orel choose.
+- **One animation per job, and nothing here animates an existing model.** A second clip means paying for a whole new job. So the demo is one new animation, done well — never a scene built around many attacks.
+- **Animation ids:** only idle 0, walk 30, run 16, jump 466, wave 28 and dance 64 are documented out of 697. **Never guess an id and charge for it.** If the chosen clip's id is not verified from Meshy's own animation library before the recording, say so and use a documented one.
 - **Output is GLB.** FBX and OBJ are not offered by these tools; converting for Roblox happens in Blender. Two things that have bitten this project: an FBX exported in metres is read as studs (about 0.28x), and a rig must face **-Z**.
 
 ## Tools and limits
