@@ -36,6 +36,21 @@ local godPlayers: { [Player]: boolean } = {} -- /dbg god survives a new characte
 
 local loopGeneration = 0 -- bumping it stops every running dummy loop
 
+-- "/dbg pathlog <word>": the word as "off", "all" or a real creature type id, whatever its
+-- case (QUINN typed "w10" and it watched nothing, silently). nil + a reason = no such type.
+local function creatureFilter(word: string): (string?, string?)
+	local lower = string.lower(word)
+	if lower == "off" or lower == "all" then
+		return lower, nil
+	end
+	for typeId in WaveConfig.CreatureTypes :: { [string]: any } do
+		if string.lower(typeId) == lower then
+			return typeId, nil
+		end
+	end
+	return nil, `no creature type is called "{word}"`
+end
+
 local function finite(text: string?): number?
 	local value = if text then tonumber(text) else nil
 	if value and value == value and value ~= math.huge and value ~= -math.huge then
@@ -250,11 +265,12 @@ local function run(player: Player, text: string)
 		MovementService.setLogCuts(on)
 		print(`[Debug] move-cut log: {if on then "on" else "off"}`)
 	elseif command == "pathlog" then
-		local which = args[3] or "W10"
-		CreatureService.setPathLog(
-			if string.lower(which) == "off" or string.lower(which) == "all" then string.lower(which) else which
-		)
-		print(`[Debug] path timing log: {which}`)
+		local which, problem = creatureFilter(args[3] or "W10")
+		if which then
+			print(`[Debug] path timing log: watching {CreatureService.setPathLog(which)}`)
+		else
+			warn(`[Debug] pathlog: {problem}; nothing changed`)
+		end
 	elseif command == "perf" then
 		local on = string.lower(args[3] or "on") ~= "off"
 		Perf.setEnabled(on)
