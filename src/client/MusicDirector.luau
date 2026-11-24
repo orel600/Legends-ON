@@ -1,10 +1,10 @@
 --!strict
 -- Music per zone + victory/defeat stings + UI sounds (Gauche). Client only, never sends anything.
 -- Zone: Boss while a Boss-role creature of the run lives, else the stage's track while a run is on
--- (Stage_Number, from AudioConfig.StageZones), else Town. Tracks crossfade; between waves the fight
+-- (Stage_Number, from AudioConfig.StageZones), else the player's Zone (Town / TownNight / Meadow). Tracks crossfade; between waves the fight
 -- track plays quieter; a sting ducks the music while it plays.
 -- UI sounds: MusicDirector.playUi(name) for other HUD modules, plus coin gains, forge levels and
--- wave starts heard here. M mutes the music from the server's attributes / StageEvents.
+-- wave starts heard here from the server's attributes / StageEvents. M mutes the music.
 
 local CollectionService = game:GetService("CollectionService")
 local ContentProvider = game:GetService("ContentProvider")
@@ -18,6 +18,7 @@ local AudioConfig = require(ReplicatedStorage.Shared.Config.AudioConfig)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
+local Settings = require(script.Parent.Settings)
 
 type Track = AudioConfig.Track
 
@@ -152,10 +153,17 @@ function MusicDirector.start()
 		task.spawn(resolve, track, ui, false)
 	end
 
-	-- M mutes / unmutes the music (UI sounds stay).
+	-- M mutes / unmutes the music (UI sounds stay), through Settings so the settings panel agrees.
+	local mutedLevel = 7
 	UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
 		if not processed and input.KeyCode == AudioConfig.MuteKey then
-			music.Volume = if music.Volume > 0 then 0 else AudioConfig.MusicVolume
+			local level = Settings.get().Music
+			if level > 0 then
+				mutedLevel = level
+				Settings.set("Music", 0)
+			else
+				Settings.set("Music", mutedLevel)
+			end
 		end
 	end)
 

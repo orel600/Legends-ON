@@ -106,8 +106,7 @@ function RunScreens.start()
 		dim.Visible = true
 		dim.BackgroundTransparency = 1
 		TweenService:Create(dim, TweenInfo.new(Config.FadeSeconds), { BackgroundTransparency = 0.55 }):Play()
-		pop.Scale = 0.6
-		TweenService:Create(pop, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		pop:pop(0.6, 0.35)
 	end
 
 	local function hide()
@@ -145,7 +144,12 @@ function RunScreens.start()
 	end
 
 	Net.getEvent("StageEvent").OnClientEvent:Connect(function(kind: any, payload: any)
-		if kind == "Notice" and type(payload) == "table" and type(payload.text) == "string" then
+		if
+			kind == "Notice"
+			and type(payload) == "table"
+			and type(payload.text) == "string"
+			and payload.summary == true
+		then
 			summary = { text = payload.text, at = os.clock() }
 			if shownKind == "Won" then
 				victoryBody() -- the summary came just after the win

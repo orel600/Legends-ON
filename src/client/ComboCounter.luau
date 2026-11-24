@@ -6,7 +6,6 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
 
 local Net = require(ReplicatedStorage.Shared.Net)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
@@ -30,8 +29,10 @@ end
 function ComboCounter.start()
 	local gui = UiKit.screen("ComboCounter")
 	local holder = Instance.new("Frame")
-	holder.AnchorPoint = Vector2.new(1, 0.5)
-	holder.Position = Config.Position
+	-- Phones: centre-top, clear of the touch buttons on the right.
+	local compact = UiKit.compact()
+	holder.AnchorPoint = if compact then Vector2.new(0.5, 0.5) else Vector2.new(1, 0.5)
+	holder.Position = if compact then UDim2.fromScale(0.5, 0.3) else Config.Position
 	holder.Size = UDim2.fromOffset(200, 80)
 	holder.BackgroundTransparency = 1
 	holder.Visible = false
@@ -40,13 +41,13 @@ function ComboCounter.start()
 
 	local count = UiKit.label(holder, "", 44)
 	count.Size = UDim2.new(1, 0, 0, 48)
-	count.TextXAlignment = Enum.TextXAlignment.Right
+	count.TextXAlignment = if compact then Enum.TextXAlignment.Center else Enum.TextXAlignment.Right
 	count.TextColor3 = Theme.Gold
 	count.TextStrokeTransparency = 0.2
 	local word = UiKit.label(holder, "", 22)
 	word.Size = UDim2.new(1, 0, 0, 26)
 	word.Position = UDim2.fromOffset(0, 48)
-	word.TextXAlignment = Enum.TextXAlignment.Right
+	word.TextXAlignment = if compact then Enum.TextXAlignment.Center else Enum.TextXAlignment.Right
 
 	local combo = 0
 	local lastHit = -math.huge
@@ -80,8 +81,7 @@ function ComboCounter.start()
 		if combo >= Config.MinToShow then
 			holder.Visible = true
 			count.Text = `{combo} HITS`
-			pop.Scale = Config.PopScale
-			TweenService:Create(pop, TweenInfo.new(0.18, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+			pop:pop(Config.PopScale, 0.18)
 			local milestone = Config.Milestones[combo]
 			if milestone then
 				word.Text = milestone

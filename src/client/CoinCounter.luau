@@ -80,8 +80,7 @@ function CoinCounter.start()
 			TweenService:Create(shown, info, { Value = value }):Play()
 			if value > last then
 				floatGain(value - last)
-				pop.Scale = Config.PopScale
-				TweenService:Create(pop, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+				pop:pop(Config.PopScale, 0.25)
 			end
 		end
 		last = value

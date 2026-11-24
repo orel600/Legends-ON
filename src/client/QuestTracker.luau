@@ -5,7 +5,6 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
 
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 local MusicDirector = require(script.Parent.MusicDirector)
@@ -41,7 +40,14 @@ end
 function QuestTracker.start()
 	local player = Players.LocalPlayer
 	local gui = UiKit.screen("QuestTracker")
-	local panel = UiKit.panel(gui, UDim2.fromOffset(WIDTH, 30), UDim2.new(1, -16, 0.2, 0), Vector2.new(1, 0))
+	-- Phones: top-left, clear of the touch buttons on the right.
+	local compact = UiKit.compact()
+	local panel = UiKit.panel(
+		gui,
+		UDim2.fromOffset(WIDTH, 30),
+		if compact then UDim2.new(0, 16, 0.22, 0) else UDim2.new(1, -16, 0.2, 0),
+		if compact then Vector2.zero else Vector2.new(1, 0)
+	)
 	panel.AutomaticSize = Enum.AutomaticSize.Y
 	panel.Visible = false
 	local pop = UiKit.scaler(panel)
@@ -111,8 +117,7 @@ function QuestTracker.start()
 			lastDone[quest.text] = quest.done
 		end
 		if newlyDone then
-			pop.Scale = 1.15
-			TweenService:Create(pop, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+			pop:pop(1.15, 0.3)
 			MusicDirector.playUi("LevelUp")
 		end
 	end

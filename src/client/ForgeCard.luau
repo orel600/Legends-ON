@@ -29,7 +29,17 @@ end
 function ForgeCard.start()
 	local player = Players.LocalPlayer
 	local gui = UiKit.screen("ForgeCard")
-	local panel = UiKit.panel(gui, UDim2.fromOffset(WIDTH, 40), UDim2.new(1, -16, 0.55, 0), Vector2.new(1, 0.5))
+	-- Phones: on the left, clear of the touch buttons.
+	local compact = UiKit.compact()
+	local shownAt = if compact then UDim2.new(0, 16, 0.5, 0) else UDim2.new(1, -16, 0.55, 0)
+	local hiddenAt = if compact then UDim2.new(0, -WIDTH, 0.5, 0) else UDim2.new(1, WIDTH, 0.55, 0)
+	local panel = UiKit.panel(
+		gui,
+		UDim2.fromOffset(WIDTH, 40),
+		shownAt,
+		if compact then Vector2.new(0, 0.5) else Vector2.new(1, 0.5)
+	)
+	UiKit.scaler(panel)
 	panel.AutomaticSize = Enum.AutomaticSize.Y
 	panel.Visible = false
 	local stroke = panel:FindFirstChildOfClass("UIStroke")
@@ -146,10 +156,8 @@ function ForgeCard.start()
 		if not panel.Visible then
 			refresh()
 			panel.Visible = true
-			panel.Position = UDim2.new(1, WIDTH, 0.55, 0)
-			TweenService:Create(panel, TweenInfo.new(0.25, Enum.EasingStyle.Quad), {
-				Position = UDim2.new(1, -16, 0.55, 0),
-			}):Play()
+			panel.Position = hiddenAt
+			TweenService:Create(panel, TweenInfo.new(0.25, Enum.EasingStyle.Quad), { Position = shownAt }):Play()
 			MusicDirector.playUi("Whoosh")
 		end
 	end)

@@ -18,6 +18,16 @@ local UiConfig = {
 		DisplayOrder = 4, -- under touch buttons (5)
 	},
 
+	-- Every HUD ScreenGui gets a UIScale: screen short side / ReferenceShortSide, clamped, times the
+	-- player's UI size setting. A phone in landscape (~390 px short side) lands near MinScale.
+	Scaling = {
+		ReferenceShortSide = 720,
+		MinScale = 0.62,
+		MaxScale = 1.2,
+		SizeSteps = { Small = 0.85, Normal = 1, Large = 1.2 } :: { [string]: number },
+		CompactShortSide = 600, -- below this the HUD uses its phone layout (UiKit.compact)
+	},
+
 	-- Coins (player attribute "Coins", set by RewardService). Hidden until the attribute exists.
 	Coins = {
 		Attribute = "Coins",
@@ -92,6 +102,25 @@ local UiConfig = {
 		VictoryColor = Color3.fromRGB(255, 205, 70),
 		DefeatColor = Color3.fromRGB(235, 70, 70),
 		LoseHoldSeconds = 2.8, -- defeat panel stays this long (the retry comes after 3 s)
+	},
+
+	-- Class colours: class select cards (name + top band).
+	ClassColors = {
+		Tank = Color3.fromRGB(120, 170, 255),
+		Warrior = Color3.fromRGB(255, 120, 90),
+		Archer = Color3.fromRGB(130, 220, 110),
+		Mage = Color3.fromRGB(190, 130, 255),
+		Assassin = Color3.fromRGB(255, 210, 90),
+	} :: { [string]: Color3 },
+
+	-- Title screen on join: the camera circles the first of FocusNames found in workspace.
+	Title = {
+		Tagline = "Fight together. Forge your legend.",
+		FocusNames = { "Town", "Hub" },
+		OrbitRadius = 90,
+		OrbitHeight = 45,
+		LookHeight = 8,
+		OrbitSpeed = 0.06, -- radians per second
 	},
 
 	-- First-time controls card. Shown on your first kit, hides on its own; H brings it back.

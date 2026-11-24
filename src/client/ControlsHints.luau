@@ -21,6 +21,15 @@ local localPlayer = Players.LocalPlayer
 
 local ControlsHints = {}
 
+local showNow: (() -> ())? = nil
+
+-- Shows the card until the toggle key (or this again) hides it. Used by the settings panel.
+function ControlsHints.show()
+	if showNow then
+		showNow()
+	end
+end
+
 local function lines(hasEscape: boolean, canGuard: boolean): { { string } }
 	local keys = Client.KitKeys
 	local list = {
@@ -47,6 +56,7 @@ function ControlsHints.start()
 	local panel = UiKit.panel(gui, UDim2.fromOffset(Config.Width, 40), UDim2.new(0, 16, 0.5, 0), Vector2.new(0, 0.5))
 	panel.Visible = false
 	panel.AutomaticSize = Enum.AutomaticSize.Y
+	UiKit.scaler(panel)
 	local padding = Instance.new("UIPadding")
 	padding.PaddingTop = UDim.new(0, 10)
 	padding.PaddingBottom = UDim.new(0, 10)
@@ -110,6 +120,11 @@ function ControlsHints.start()
 				end
 			end)
 		end
+	end
+
+	build(false, true) -- a default card until a kit arrives
+	showNow = function()
+		showFor(Config.ShowSeconds)
 	end
 
 	local shownOnce = false

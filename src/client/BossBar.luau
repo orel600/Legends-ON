@@ -38,6 +38,7 @@ function BossBar.start()
 	holder.BackgroundTransparency = 1
 	holder.Visible = false
 	holder.Parent = gui
+	UiKit.scaler(holder)
 	local sizeLimit = Instance.new("UISizeConstraint") -- phones: never wider than the screen
 	sizeLimit.MaxSize = Vector2.new(Config.Width, math.huge)
 	sizeLimit.Parent = holder
