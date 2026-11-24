@@ -84,6 +84,7 @@ local function tryUpgrade(player: Player, track: HubConfig.Track)
 	end
 	data[track.DataKey] = level + 1
 	showLevels(player)
+	RewardService.report(player, "Upgrade", 1)
 	local percent = math.round((level + 1) * track.PercentPerLevel * 100)
 	local effect = if track == Armor then `-{percent}% damage taken` else `+{percent}% damage`
 	RewardService.notify(player, `{track.Label} level {level + 1}! {effect}`)

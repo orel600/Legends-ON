@@ -1,7 +1,7 @@
 --!strict
 -- The shape of saved player data and how old saves are upgraded.
 -- v2 (character select): LastClass ("" = none yet) and UnlockedClasses (all five in v1).
--- v3 (rewards): Coins, forge levels, clears and best times (seconds, 0 = none yet).
+-- v3 (rewards): Coins, forge levels, clears and best times (seconds, 0 = none yet), Perks, Quests.
 -- When the shape changes: bump VERSION, add migrations[old] that turns version old into old + 1.
 
 export type Data = { [string]: any }
@@ -26,6 +26,8 @@ function PlayerDataSchema.template(): Data
 		BestNightmareSeconds = 0,
 		Stage2Clears = 0,
 		BestStage2Seconds = 0,
+		Perks = {}, -- { ["Tank.Bulwark"] = true } (PerkConfig)
+		Quests = { Day = 0, Ids = {}, Progress = {}, Claimed = {} }, -- today's daily quests (QuestConfig)
 	}
 end
 
@@ -63,6 +65,12 @@ local migrations: { [number]: (Data) -> Data } = {
 			if type(data[key]) ~= "number" then
 				data[key] = 0
 			end
+		end
+		if type(data.Perks) ~= "table" then
+			data.Perks = {}
+		end
+		if type(data.Quests) ~= "table" then
+			data.Quests = { Day = 0, Ids = {}, Progress = {}, Claimed = {} }
 		end
 		return data
 	end,
