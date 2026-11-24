@@ -23,6 +23,7 @@ local Creatures = require(ReplicatedStorage.Shared.Creatures)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
 local ActionState = require(script.Parent.ActionState)
 local ArenaService = require(script.Parent.ArenaService)
+local CreatureDressing = require(script.Parent.CreatureDressing)
 local AttackService = require(script.Parent.AttackService)
 local CombatLog = require(script.Parent.CombatLog)
 local CoopService = require(script.Parent.CoopService)
@@ -241,6 +242,7 @@ function CreatureService.spawn(
 		root:SetNetworkOwner(nil) -- server owns creature physics
 	end
 	ModelSwap.applyCreature(model, typeId, def.Role, root) -- real model if the place has one
+	CreatureDressing.apply(model, typeId, root, def.BodySize) -- stage 2 look-only pieces (horns, crowns...)
 
 	local creature: Creature = {
 		model = model,

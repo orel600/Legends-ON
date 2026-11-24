@@ -1,0 +1,124 @@
+--!strict
+-- Ground warnings for creature leaps and charges (CreatureTelegraphConfig). Listens to the server's
+-- "AttackStarted" combat event; draws a landing circle (Leap movement, toward the locked target) or a
+-- lane (Dash movement, along the aim) for the action's windup, getting brighter as the hit nears.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+
+local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
+local Config = require(ReplicatedStorage.Shared.Config.CreatureTelegraphConfig)
+local Net = require(ReplicatedStorage.Shared.Net)
+
+local CreatureTelegraphs = {}
+
+local function groundY(position: Vector3, ignore: Instance): number
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { ignore }
+	local hit = workspace:Raycast(position + Vector3.new(0, 6, 0), Vector3.new(0, -40, 0), params)
+	return if hit then hit.Position.Y else position.Y
+end
+
+local function marker(size: Vector3, cframe: CFrame, color: Color3, seconds: number, round: boolean)
+	local part = Instance.new("Part")
+	part.Name = "CreatureTelegraph"
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.CastShadow = false
+	part.Material = Enum.Material.Neon
+	part.Color = color
+	part.Transparency = Config.Transparency
+	if round then
+		part.Shape = Enum.PartType.Cylinder
+		part.Size = Vector3.new(Config.Thickness, size.X, size.Z)
+		part.CFrame = cframe * CFrame.Angles(0, 0, math.rad(90))
+	else
+		part.Size = Vector3.new(size.X, Config.Thickness, size.Z)
+		part.CFrame = cframe
+	end
+	part.Parent = workspace
+	TweenService:Create(part, TweenInfo.new(seconds, Enum.EasingStyle.Linear), {
+		Transparency = Config.FinalTransparency,
+	}):Play()
+	task.delay(seconds, function()
+		part:Destroy()
+	end)
+end
+
+local function shows(attacker: Model): boolean
+	local typeId = attacker:GetAttribute("Creature")
+	if type(typeId) ~= "string" then
+		return false
+	end
+	return Config.AllCreatures or Config.Slots[typeId] == true
+end
+
+local function onAttack(payload: { [string]: any })
+	local attacker = payload.attacker
+	if typeof(attacker) ~= "Instance" or not attacker:IsA("Model") or not shows(attacker) then
+		return
+	end
+	local actionId = payload.actionId
+	local action = if type(actionId) == "string" then Actions.get(actionId) else nil
+	local movement = action and action.Movement
+	if not action or not movement then
+		return
+	end
+	local from = attacker:GetPivot().Position
+	local seconds = action.Windup
+	if movement.Kind == "Leap" then
+		-- where it lands: the locked target, at most the leap's Distance away
+		local target = payload.target
+		local goal = if typeof(target) == "Instance" and target:IsA("Model") then target:GetPivot().Position else nil
+		if not goal then
+			return
+		end
+		local flat = Vector3.new(goal.X - from.X, 0, goal.Z - from.Z)
+		if flat.Magnitude > movement.Distance then
+			goal = from + flat.Unit * movement.Distance
+		end
+		local shape = action.Shape :: any
+		local width = if shape and typeof(shape.Size) == "Vector3" then math.max(shape.Size.X, shape.Size.Z) else 8
+		local y = groundY(goal, attacker) + Config.HeightAboveGround
+		marker(Vector3.new(width, 0, width), CFrame.new(goal.X, y, goal.Z), Config.LeapColor, seconds, true)
+	elseif movement.Kind == "Dash" then
+		local aim = payload.aim
+		if typeof(aim) ~= "Vector3" then
+			return
+		end
+		local flat = Vector3.new(aim.X, 0, aim.Z)
+		if flat.Magnitude < 0.01 then
+			return
+		end
+		local direction = flat.Unit
+		local shape = action.Shape :: any
+		local width = if shape and type(shape.Width) == "number" then shape.Width else 4
+		local length = movement.Distance + action.Range
+		local middle = from + direction * (length / 2)
+		local y = groundY(from, attacker) + Config.HeightAboveGround
+		local centre = Vector3.new(middle.X, y, middle.Z)
+		marker(
+			Vector3.new(width, 0, length),
+			CFrame.lookAt(centre, centre + direction),
+			Config.ChargeColor,
+			seconds,
+			false
+		)
+	end
+end
+
+function CreatureTelegraphs.start()
+	if not Config.Enabled then
+		return
+	end
+	Net.getEvent("CombatEvent").OnClientEvent:Connect(function(kind: any, payload: any)
+		if kind == "AttackStarted" and type(payload) == "table" then
+			onAttack(payload)
+		end
+	end)
+end
+
+return CreatureTelegraphs
