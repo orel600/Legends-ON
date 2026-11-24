@@ -6,10 +6,13 @@ local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
+local TweenService = game:GetService("TweenService")
 
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
+local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 
 local ClientConfig = CombatConfig.Client
+local OwnLook = UiConfig.HealthBar -- your own bar: smooth fill, chip trail, colour by health left
 local localPlayer = Players.LocalPlayer
 
 local HealthBars = {}
@@ -127,7 +130,17 @@ local function detachOverhead(instance: Instance)
 	end
 end
 
-local function buildScreenBar(): (Frame, TextLabel)
+-- Green above MidRatio, yellow down to LowRatio, red below.
+local function healthColor(r: number): Color3
+	if r > OwnLook.MidRatio then
+		return OwnLook.HighColor
+	elseif r > OwnLook.LowRatio then
+		return OwnLook.MidColor
+	end
+	return OwnLook.LowColor
+end
+
+local function buildScreenBar(): (Frame, TextLabel, Frame)
 	local screenGui = Instance.new("ScreenGui")
 	screenGui.Name = "OwnHealth"
 	screenGui.ResetOnSpawn = false
@@ -137,7 +150,25 @@ local function buildScreenBar(): (Frame, TextLabel)
 	holder.Size = UDim2.fromOffset(ClientConfig.ScreenBarWidth, ClientConfig.ScreenBarHeight)
 	holder.BackgroundTransparency = 1
 	holder.Parent = screenGui
-	local _, fill = makeBar(holder)
+	local back, fill = makeBar(holder)
+	back.ClipsDescendants = true
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 6)
+	corner.Parent = back
+	local stroke = Instance.new("UIStroke")
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	stroke.Color = Color3.new(1, 1, 1)
+	stroke.Transparency = 0.6
+	stroke.Thickness = 2
+	stroke.Parent = back
+	-- The chip trail sits behind the fill and slides down after a hit.
+	local chip = Instance.new("Frame")
+	chip.Name = "Chip"
+	chip.Size = UDim2.fromScale(1, 1)
+	chip.BackgroundColor3 = OwnLook.ChipColor
+	chip.BorderSizePixel = 0
+	chip.Parent = back
+	fill.ZIndex = 2
 
 	local label = Instance.new("TextLabel")
 	label.BackgroundTransparency = 1
@@ -150,7 +181,7 @@ local function buildScreenBar(): (Frame, TextLabel)
 	label.Parent = holder
 
 	screenGui.Parent = localPlayer:WaitForChild("PlayerGui")
-	return fill, label
+	return fill, label, chip
 end
 
 function HealthBars.start()
@@ -164,17 +195,41 @@ function HealthBars.start()
 		attachOverhead(instance)
 	end
 
-	local fill, label = buildScreenBar()
+	local fill, label, chip = buildScreenBar()
 	local connections: { RBXScriptConnection } = {}
+	local chipTween: Tween? = nil
 	local function bind(character: Model)
 		for _, connection in connections do
 			connection:Disconnect()
 		end
 		table.clear(connections)
 		detachOverhead(character) -- in case the tag arrived before Character was set
+		local lastRatio = (ratio(character))
+		fill.Size = UDim2.fromScale(lastRatio, 1)
+		chip.Size = fill.Size
 		local function update()
 			local r, h, m = ratio(character)
-			fill.Size = UDim2.fromScale(r, 1)
+			fill.BackgroundColor3 = healthColor(r)
+			TweenService:Create(fill, TweenInfo.new(OwnLook.FillTweenSeconds), { Size = UDim2.fromScale(r, 1) }):Play()
+			if chipTween then
+				chipTween:Cancel()
+			end
+			if r < lastRatio then
+				local info = TweenInfo.new(
+					OwnLook.ChipTweenSeconds,
+					Enum.EasingStyle.Quad,
+					Enum.EasingDirection.In,
+					0,
+					false,
+					OwnLook.ChipDelaySeconds
+				)
+				local tween = TweenService:Create(chip, info, { Size = UDim2.fromScale(r, 1) })
+				tween:Play()
+				chipTween = tween
+			else
+				chip.Size = UDim2.fromScale(r, 1)
+			end
+			lastRatio = r
 			local arrows = localPlayer:GetAttribute("Arrows")
 			label.Text = if type(arrows) == "number"
 				then `HP {math.ceil(h)} / {math.ceil(m)}   Arrows {arrows}`
