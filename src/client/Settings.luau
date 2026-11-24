@@ -1,14 +1,18 @@
 --!strict
--- Player settings (Gauche), client only, for this session: music and effects volume (0-10),
--- camera shake on/off, UI size. Other modules read Settings.get() and listen to Settings.changed.
+-- Player settings (Gauche): music and effects volume (0-10), camera shake on/off, UI size.
+-- Saved on the server (PrefsService): loaded once from the player attribute "SavedSettings" (JSON),
+-- each change sent with "SettingsSave" (debounced per key). Other modules read Settings.get() and listen to Settings.changed.
 -- Volumes are applied straight to the SoundGroups by name (Music, CombatSFX, UiSFX).
 
+local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
 
 local AudioConfig = require(ReplicatedStorage.Shared.Config.AudioConfig)
 local SoundConfig = require(ReplicatedStorage.Shared.Config.SoundConfig)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
+local Net = require(ReplicatedStorage.Shared.Net)
 
 export type Values = {
 	Music: number, -- 0..10
@@ -64,14 +68,59 @@ function Settings.get(): Values
 	return values
 end
 
-function Settings.set(key: string, value: any)
+local SAVE_DELAY = 0.5
+local saveTokens: { [string]: number } = {}
+
+local function save(key: string)
+	saveTokens[key] = (saveTokens[key] or 0) + 1
+	local token = saveTokens[key]
+	task.delay(SAVE_DELAY, function()
+		if saveTokens[key] == token then
+			pcall(function()
+				Net.getEvent("SettingsSave"):FireServer(key, (values :: any)[key])
+			end)
+		end
+	end)
+end
+
+local function assign(key: string, value: any): boolean
 	local t = values :: any
-	if t[key] == value then
-		return
+	if t[key] == value or type(t[key]) ~= type(value) then
+		return false
 	end
 	t[key] = value
 	applyAll()
 	changedEvent:Fire(key)
+	return true
+end
+
+function Settings.set(key: string, value: any)
+	if assign(key, value) then
+		save(key)
+	end
+end
+
+-- The saved values arrive as a player attribute once the server loaded this player's data.
+local function loadSaved()
+	local raw = Players.LocalPlayer:GetAttribute("SavedSettings")
+	if type(raw) ~= "string" then
+		return false
+	end
+	local ok, saved = pcall(HttpService.JSONDecode, HttpService, raw)
+	if ok and type(saved) == "table" then
+		for key, value in saved do
+			assign(key, value) -- no save back: these came from the server
+		end
+	end
+	return true
+end
+if not loadSaved() then
+	local connection: RBXScriptConnection
+	connection = Players.LocalPlayer:GetAttributeChangedSignal("SavedSettings"):Connect(function()
+		if loadSaved() then
+			connection:Disconnect()
+		end
+	end)
 end
 
 -- The UI scale for this screen and the chosen size: phones get smaller, big screens a bit bigger.

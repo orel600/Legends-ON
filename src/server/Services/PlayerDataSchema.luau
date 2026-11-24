@@ -28,6 +28,8 @@ function PlayerDataSchema.template(): Data
 		BestStage2Seconds = 0,
 		Perks = {}, -- { ["Tank.Bulwark"] = true } (PerkConfig)
 		Quests = { Day = 0, Ids = {}, Progress = {}, Claimed = {} }, -- today's daily quests (QuestConfig)
+		Settings = {}, -- client settings (PrefsService): Music, Effects, Shake, UiSize
+		TutorialStep = 0, -- first-time tutorial progress (PrefsService); filled in by migrate() for old saves
 	}
 end
 

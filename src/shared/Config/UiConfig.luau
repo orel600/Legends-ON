@@ -123,6 +123,32 @@ local UiConfig = {
 		OrbitSpeed = 0.06, -- radians per second
 	},
 
+	-- Town compass (top centre) + minimap (bottom-left, not on phones), out of runs only.
+	-- Landmarks: anything tagged "Landmark" (attributes Label, Kind), plus Builtin below unless a
+	-- tagged landmark of the same Kind exists.
+	Map = {
+		Tag = "Landmark",
+		CompassWidth = 380,
+		CompassTop = 6,
+		CompassFov = 180, -- degrees of view across the strip
+		MinimapSize = 170,
+		MinimapRange = 140, -- studs from you to the minimap's edge
+		KindColors = {
+			Forge = Color3.fromRGB(255, 150, 60),
+			Trainer = Color3.fromRGB(120, 200, 255),
+			Portal = Color3.fromRGB(190, 120, 255),
+			Shop = Color3.fromRGB(255, 220, 90),
+			Gate = Color3.fromRGB(200, 200, 200),
+			Other = Color3.fromRGB(230, 230, 230),
+		} :: { [string]: Color3 },
+	},
+
+	-- First-time tutorial: town -> trainer -> forge -> portal. Saved step (PrefsService); 4 = done.
+	Tutorial = {
+		ReachStuds = 12, -- this close to a target completes a "visit" step
+		DoneStep = 4,
+	},
+
 	-- First-time controls card. Shown on your first kit, hides on its own; H brings it back.
 	Hints = {
 		ToggleKey = Enum.KeyCode.H,

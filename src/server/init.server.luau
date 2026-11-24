@@ -36,6 +36,7 @@ local RewardService = require(Services.RewardService)
 local HubService = require(Services.HubService)
 local PerkService = require(Services.PerkService)
 local QuestService = require(Services.QuestService)
+local PrefsService = require(Services.PrefsService)
 local NpcService = require(Services.NpcService)
 local CombatDebug = require(Services.CombatDebug)
 
@@ -104,6 +105,7 @@ RewardService.start() -- registers PlayerData.onLoaded, so before PlayerData.sta
 HubService.start() -- start area: portal + forge; also registers onLoaded
 PerkService.start() -- trainer in the start area (after HubService); registers onLoaded
 QuestService.start() -- daily quests; registers onLoaded
+PrefsService.start() -- saved settings + tutorial step; registers onLoaded and two remotes
 
 -- Once, after everything started: one warning per config / model problem, then a summary line.
 task.spawn(Validator.run, ArenaService.ROOM_COUNT)
