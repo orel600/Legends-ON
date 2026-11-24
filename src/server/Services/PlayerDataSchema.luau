@@ -24,6 +24,8 @@ function PlayerDataSchema.template(): Data
 		NightmareClears = 0,
 		BestStage1Seconds = 0,
 		BestNightmareSeconds = 0,
+		Stage2Clears = 0,
+		BestStage2Seconds = 0,
 	}
 end
 
@@ -47,7 +49,17 @@ local migrations: { [number]: (Data) -> Data } = {
 		if type(data.Stage1Clears) ~= "number" then
 			data.Stage1Clears = 0
 		end
-		for _, key in { "ForgeLevel", "ArmorLevel", "NightmareClears", "BestStage1Seconds", "BestNightmareSeconds" } do
+		for _, key in
+			{
+				"ForgeLevel",
+				"ArmorLevel",
+				"NightmareClears",
+				"BestStage1Seconds",
+				"BestNightmareSeconds",
+				"Stage2Clears",
+				"BestStage2Seconds",
+			}
+		do
 			if type(data[key]) ~= "number" then
 				data[key] = 0
 			end
