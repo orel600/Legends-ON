@@ -12,7 +12,7 @@ export type Quest = {
 	Coins: number,
 	Text: string, -- player-facing; {goal} is replaced with Goal
 	NeedsNightmare: boolean?, -- only offered to players who unlocked Nightmare
-	NeedsStage2: boolean?, -- only offered once Stage 2 exists for the player (cleared Stage 1)
+	NeedsStage2: boolean?, -- only offered to players who cleared Stage 2 before (it needs 2+ players)
 }
 
 local QuestConfig = {
