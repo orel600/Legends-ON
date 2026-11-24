@@ -15,7 +15,7 @@ local Remotes = require(script.Parent.Remotes)
 local RewardService = {}
 
 -- Progress events other systems listen to (QuestService): kind = "WaveCleared" | "StageWon" |
--- "NightmareWon" | "Stage2Won" | "Upgrade" | "CoinsEarned" (amount = how many).
+-- "NightmareWon" | "Stage<n>Won" (n >= 2) | "Upgrade" | "CoinsEarned" (amount = how many).
 type Listener = (player: Player, kind: string, amount: number) -> ()
 local listeners: { Listener } = {}
 
@@ -154,10 +154,26 @@ function RewardService.onStageWon(players: { Player }, seconds: number)
 	end
 end
 
--- Called by WaveDirector when a stage after Stage 1 is cleared (Vanessa's stage 2, PR #4).
--- seconds = that stage's own time. Only stage 2 has data fields so far; later stages just pay.
+-- How many times this player cleared stage `stageIndex` (saved; Stage 1 counts Normal + Nightmare).
+-- 0 while data is not loaded. WaveDirector uses it to gate later stages' pads.
+function RewardService.clears(player: Player, stageIndex: number): number
+	local data = PlayerData.get(player)
+	if not data then
+		return 0
+	end
+	if stageIndex == 1 then
+		return (data.Stage1Clears or 0) + (data.NightmareClears or 0)
+	end
+	local value = data[`Stage{stageIndex}Clears`]
+	return if type(value) == "number" then value else 0
+end
+
+-- Called by WaveDirector when a stage after Stage 1 is cleared (Vanessa's stages, PR #4).
+-- seconds = that stage's own time. Bonuses in RewardConfig.LaterStageBonuses.
 function RewardService.onStageCleared(players: { Player }, seconds: number, stageIndex: number)
 	local scale = DifficultyService.coinScale()
+	local bonuses = RewardConfig.LaterStageBonuses[stageIndex] or RewardConfig.LaterStageBonuses[2]
+	local clearsKey, bestKey = `Stage{stageIndex}Clears`, `BestStage{stageIndex}Seconds`
 	seconds = math.max(1, math.round(seconds))
 	for _, player in players do
 		local data = PlayerData.get(player)
@@ -165,28 +181,24 @@ function RewardService.onStageCleared(players: { Player }, seconds: number, stag
 			continue
 		end
 		local lines = { `Stage {stageIndex} cleared in {formatTime(seconds)}` }
-		local bonus = RewardConfig.Stage2ClearBonus * scale
-		if stageIndex == 2 then
-			local first = (data.Stage2Clears or 0) == 0
-			data.Stage2Clears = (data.Stage2Clears or 0) + 1
-			if first then
-				bonus += RewardConfig.Stage2FirstClearBonus
+		local before = if type(data[clearsKey]) == "number" then data[clearsKey] else 0
+		data[clearsKey] = before + 1
+		local bonus = bonuses.Clear * scale
+		if before == 0 then
+			bonus += bonuses.FirstClear
+		end
+		local best = if type(data[bestKey]) == "number" then data[bestKey] else 0
+		if best == 0 or seconds < best then
+			data[bestKey] = seconds
+			if best > 0 then
+				table.insert(lines, "NEW BEST!")
 			end
-			local best = data.BestStage2Seconds or 0
-			if best == 0 or seconds < best then
-				data.BestStage2Seconds = seconds
-				if best > 0 then
-					table.insert(lines, "NEW BEST!")
-				end
-			else
-				table.insert(lines, `best {formatTime(best)}`)
-			end
+		else
+			table.insert(lines, `best {formatTime(best)}`)
 		end
 		RewardService.addCoins(player, bonus, `Stage {stageIndex} clear`)
-		if stageIndex == 2 then
-			RewardService.report(player, "Stage2Won", 1)
-		end
 		table.insert(lines, `+{runEarned[player] or 0} coins`)
+		RewardService.report(player, `Stage{stageIndex}Won`, 1) -- quests first, then the summary
 		RewardService.notify(player, table.concat(lines, "  |  "), true)
 	end
 end
