@@ -1,0 +1,836 @@
+--!strict
+-- Low-poly building blocks for the town (TownService places them from TownConfig).
+-- Every piece is anchored plain Parts: no meshes, no uploads, no Humanoids (guards and townsfolk are
+-- props, never combat targets). Small decor has no shadow / touch / query to stay cheap.
+-- Convention: a prop's front (door, face) looks along its local -Z.
+
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local TownConfig = require(ReplicatedStorage.Shared.Config.TownConfig)
+
+local Pal = TownConfig.Palette
+
+local TownProps = {}
+
+export type PartOpts = {
+	shape: Enum.PartType?,
+	wedge: boolean?,
+	collide: boolean?,
+	decor: boolean?, -- no shadow, touch or query
+	transparency: number?,
+}
+
+function TownProps.part(
+	parent: Instance,
+	name: string,
+	size: Vector3,
+	cframe: CFrame,
+	color: Color3,
+	material: Enum.Material?,
+	opts: PartOpts?
+): BasePart
+	local o: PartOpts = opts or {}
+	local p: BasePart
+	if o.wedge then
+		p = Instance.new("WedgePart")
+	else
+		local block = Instance.new("Part")
+		if o.shape then
+			block.Shape = o.shape
+		end
+		p = block
+	end
+	p.Name = name
+	p.Anchored = true
+	p.Size = size
+	p.CFrame = cframe
+	p.Color = color
+	p.Material = material or Enum.Material.SmoothPlastic
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	if o.collide == false then
+		p.CanCollide = false
+	end
+	if o.decor then
+		p.CastShadow = false
+		p.CanTouch = false
+		p.CanQuery = false
+	end
+	if o.transparency then
+		p.Transparency = o.transparency
+	end
+	p.Parent = parent
+	return p
+end
+
+local part = TownProps.part
+local DECOR: PartOpts = { decor = true }
+local DECOR_NOCOLLIDE: PartOpts = { decor = true, collide = false }
+
+function TownProps.yawCFrame(position: Vector3, yaw: number): CFrame
+	return CFrame.new(position) * CFrame.Angles(0, math.rad(yaw), 0)
+end
+
+local function model(parent: Instance, name: string): Model
+	local m = Instance.new("Model")
+	m.Name = name
+	m.Parent = parent
+	return m
+end
+
+-- An upright cylinder (Roblox cylinders run along X, so turn them onto Y).
+local function cylinder(
+	parent: Instance,
+	name: string,
+	height: number,
+	diameter: number,
+	cf: CFrame,
+	color: Color3,
+	material: Enum.Material?,
+	opts: PartOpts?
+): BasePart
+	local o: PartOpts = table.clone(opts or {})
+	o.shape = Enum.PartType.Cylinder
+	return part(
+		parent,
+		name,
+		Vector3.new(height, diameter, diameter),
+		cf * CFrame.Angles(0, 0, math.rad(90)),
+		color,
+		material,
+		o
+	)
+end
+
+local function addLight(parent: BasePart, range: number, brightness: number, color: Color3, lamp: boolean)
+	local light = Instance.new("PointLight")
+	light.Range = range
+	light.Brightness = brightness
+	light.Color = color
+	light.Shadows = false
+	light:SetAttribute("BaseBrightness", brightness)
+	light.Parent = parent
+	if lamp then
+		CollectionService:AddTag(light, "TownLamp")
+	end
+end
+
+local function window(parent: Instance, cf: CFrame, size: Vector3)
+	local w = part(parent, "Window", size, cf, Pal.WindowDay, Enum.Material.SmoothPlastic, DECOR)
+	CollectionService:AddTag(w, "TownWindow")
+	-- shutters
+	local shutter = Vector3.new(size.X * 0.5, size.Y + 0.2, 0.2)
+	part(
+		parent,
+		"Shutter",
+		shutter,
+		cf * CFrame.new(-size.X * 0.75 - 0.05, 0, -0.05),
+		Pal.WoodDark,
+		Enum.Material.Wood,
+		DECOR
+	)
+	part(
+		parent,
+		"Shutter",
+		shutter,
+		cf * CFrame.new(size.X * 0.75 + 0.05, 0, -0.05),
+		Pal.WoodDark,
+		Enum.Material.Wood,
+		DECOR
+	)
+end
+
+-- Gable roof along the local X axis over a box of `width` x `depth`, starting at height `y`.
+function TownProps.gableRoof(
+	parent: Instance,
+	cf: CFrame,
+	width: number,
+	depth: number,
+	y: number,
+	height: number,
+	color: Color3,
+	overhang: number
+)
+	local w = width + overhang * 2
+	local d = depth / 2 + overhang
+	part(
+		parent,
+		"RoofFront",
+		Vector3.new(w, height, d),
+		cf * CFrame.new(0, y + height / 2, -d / 2),
+		color,
+		Enum.Material.SmoothPlastic,
+		{ wedge = true }
+	)
+	part(
+		parent,
+		"RoofBack",
+		Vector3.new(w, height, d),
+		cf * CFrame.new(0, y + height / 2, d / 2) * CFrame.Angles(0, math.rad(180), 0),
+		color,
+		Enum.Material.SmoothPlastic,
+		{ wedge = true }
+	)
+	-- gable ends (triangles) in the wall colour are covered by the roof's side faces; add a ridge beam
+	part(
+		parent,
+		"Ridge",
+		Vector3.new(w + 0.2, 0.5, 0.6),
+		cf * CFrame.new(0, y + height + 0.1, 0),
+		Pal.WoodDark,
+		Enum.Material.Wood,
+		DECOR
+	)
+end
+
+local function smoke(parent: BasePart)
+	local s = Instance.new("Smoke")
+	s.Color = Color3.fromRGB(200, 196, 190)
+	s.Opacity = 0.12
+	s.Size = 2
+	s.RiseVelocity = 3
+	s.Parent = parent
+end
+
+function TownProps.sign(parent: Instance, cf: CFrame, text: string, width: number)
+	local board = part(parent, "Sign", Vector3.new(width, 2.2, 0.3), cf, Pal.WoodDark, Enum.Material.Wood, DECOR)
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Front
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 40
+	gui.LightInfluence = 1
+	gui.Parent = board
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.Text = text
+	label.Font = Enum.Font.Fantasy
+	label.TextScaled = true
+	label.TextColor3 = Pal.Gold
+	label.Parent = gui
+	return board
+end
+
+-- A person (prop): legs, body, arms, head. kind "Guard" adds a helmet, tabard, spear and shield.
+-- With lines, gets a "TalkPrompt" (the client shows the lines in a speech bubble).
+function TownProps.person(
+	parent: Instance,
+	name: string,
+	cf: CFrame,
+	kind: string,
+	clothes: Color3,
+	lines: { string }?,
+	seed: number
+): Model
+	local m = model(parent, name)
+	local skin = Pal.Skin[(seed % #Pal.Skin) + 1]
+	local legs = if kind == "Guard" then Pal.Iron else Pal.WoodDark
+	part(m, "LegL", Vector3.new(0.9, 2.4, 0.9), cf * CFrame.new(-0.5, 1.2, 0), legs, nil, DECOR)
+	part(m, "LegR", Vector3.new(0.9, 2.4, 0.9), cf * CFrame.new(0.5, 1.2, 0), legs, nil, DECOR)
+	local body = part(m, "Body", Vector3.new(2.1, 2.5, 1.1), cf * CFrame.new(0, 3.65, 0), clothes)
+	part(m, "ArmL", Vector3.new(0.7, 2.3, 0.8), cf * CFrame.new(-1.45, 3.7, 0), clothes, nil, DECOR)
+	part(m, "ArmR", Vector3.new(0.7, 2.3, 0.8), cf * CFrame.new(1.45, 3.7, 0), clothes, nil, DECOR)
+	part(m, "Head", Vector3.new(1.2, 1.2, 1.2), cf * CFrame.new(0, 5.55, 0), skin, nil, DECOR)
+	part(
+		m,
+		"Eyes",
+		Vector3.new(0.7, 0.18, 0.05),
+		cf * CFrame.new(0, 5.65, -0.62),
+		Color3.fromRGB(30, 26, 24),
+		nil,
+		DECOR_NOCOLLIDE
+	)
+	if kind == "Guard" then
+		part(m, "Tabard", Vector3.new(1.5, 2.6, 0.1), cf * CFrame.new(0, 3.5, -0.6), Pal.Banner, nil, DECOR_NOCOLLIDE)
+		part(
+			m,
+			"Crest",
+			Vector3.new(0.6, 0.6, 0.06),
+			cf * CFrame.new(0, 4.1, -0.66) * CFrame.Angles(0, 0, math.rad(45)),
+			Pal.Gold,
+			nil,
+			DECOR_NOCOLLIDE
+		)
+		part(m, "Helmet", Vector3.new(1.4, 0.8, 1.4), cf * CFrame.new(0, 6.25, 0), Pal.Iron, Enum.Material.Metal, DECOR)
+		part(m, "Plume", Vector3.new(0.3, 0.7, 1.2), cf * CFrame.new(0, 6.9, 0.1), Pal.Banner, nil, DECOR)
+		cylinder(m, "Spear", 9, 0.25, cf * CFrame.new(1.9, 4.4, -0.3), Pal.Wood, Enum.Material.Wood, DECOR)
+		part(
+			m,
+			"SpearTip",
+			Vector3.new(0.3, 0.9, 0.3),
+			cf * CFrame.new(1.9, 9.3, -0.3) * CFrame.Angles(0, math.rad(45), 0),
+			Pal.Iron,
+			Enum.Material.Metal,
+			DECOR
+		)
+		part(m, "Shield", Vector3.new(1.8, 2.4, 0.3), cf * CFrame.new(-1.75, 3.4, -0.4), Pal.Banner, nil, DECOR)
+		part(
+			m,
+			"ShieldBoss",
+			Vector3.new(0.6, 0.6, 0.2),
+			cf * CFrame.new(-1.75, 3.4, -0.6),
+			Pal.Gold,
+			Enum.Material.Metal,
+			DECOR
+		)
+	else
+		part(
+			m,
+			"Hair",
+			Vector3.new(1.3, 0.45, 1.3),
+			cf * CFrame.new(0, 6.25, 0.05),
+			if seed % 2 == 0 then Pal.WoodDark else Pal.Gold,
+			nil,
+			DECOR
+		)
+		part(m, "Apron", Vector3.new(1.6, 2.2, 0.1), cf * CFrame.new(0, 3.2, -0.6), Pal.Plaster, nil, DECOR_NOCOLLIDE)
+	end
+	m.PrimaryPart = body
+	if lines and #lines > 0 then
+		m:SetAttribute("TalkLines", table.concat(lines, "|"))
+		CollectionService:AddTag(m, "TownTalker")
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.Name = "TalkPrompt"
+		prompt.ObjectText = name
+		prompt.ActionText = "Talk"
+		prompt.MaxActivationDistance = TownConfig.Talk.PromptDistance
+		prompt.RequiresLineOfSight = false
+		prompt.Parent = body
+	end
+	return m
+end
+
+-- House / shop / tavern / hall. Door on the front (local -Z).
+function TownProps.building(parent: Instance, def: TownConfig.Building, index: number): Model
+	local m = model(parent, `{def.Kind}{index}`)
+	local cf = TownProps.yawCFrame(def.Position, def.Yaw)
+	local w, h, d = def.Size.X, def.Size.Y, def.Size.Z
+	local stone = def.Style == "Stone"
+	local wallColor = if stone then Pal.Stone else Pal.Plaster
+	local wallMat = if stone then Enum.Material.Slate else Enum.Material.SmoothPlastic
+
+	-- stone footing + walls
+	part(m, "Footing", Vector3.new(w + 0.6, 1, d + 0.6), cf * CFrame.new(0, 0.5, 0), Pal.StoneDark, Enum.Material.Slate)
+	part(m, "Walls", Vector3.new(w, h - 1, d), cf * CFrame.new(0, 1 + (h - 1) / 2, 0), wallColor, wallMat)
+
+	if not stone then
+		-- timber frame: corner posts, a floor band, a top band (front and back)
+		for _, sx in { -1, 1 } do
+			for _, sz in { -1, 1 } do
+				part(
+					m,
+					"Post",
+					Vector3.new(0.7, h - 1, 0.7),
+					cf * CFrame.new(sx * w / 2, 1 + (h - 1) / 2, sz * d / 2),
+					Pal.WoodDark,
+					Enum.Material.Wood,
+					DECOR
+				)
+			end
+		end
+		for _, sz in { -1, 1 } do
+			part(
+				m,
+				"Band",
+				Vector3.new(w + 0.3, 0.5, 0.3),
+				cf * CFrame.new(0, h * 0.52, sz * (d / 2 + 0.1)),
+				Pal.WoodDark,
+				Enum.Material.Wood,
+				DECOR
+			)
+			part(
+				m,
+				"Band",
+				Vector3.new(w + 0.3, 0.5, 0.3),
+				cf * CFrame.new(0, h - 0.25, sz * (d / 2 + 0.1)),
+				Pal.WoodDark,
+				Enum.Material.Wood,
+				DECOR
+			)
+			-- diagonal braces on the upper floor
+			for _, sx in { -1, 1 } do
+				part(
+					m,
+					"Brace",
+					Vector3.new(0.4, h * 0.5, 0.25),
+					cf * CFrame.new(sx * w * 0.3, h * 0.76, sz * (d / 2 + 0.1)) * CFrame.Angles(0, 0, math.rad(sx * 35)),
+					Pal.WoodDark,
+					Enum.Material.Wood,
+					DECOR
+				)
+			end
+		end
+	end
+
+	-- door + frame + step
+	local doorH = math.min(6, h * 0.5)
+	part(
+		m,
+		"Door",
+		Vector3.new(3.2, doorH, 0.3),
+		cf * CFrame.new(0, 1 + doorH / 2, -d / 2 - 0.1),
+		Pal.Wood,
+		Enum.Material.Wood,
+		DECOR
+	)
+	part(
+		m,
+		"DoorFrame",
+		Vector3.new(4, 0.5, 0.4),
+		cf * CFrame.new(0, 1 + doorH + 0.25, -d / 2 - 0.15),
+		Pal.WoodDark,
+		Enum.Material.Wood,
+		DECOR
+	)
+	part(
+		m,
+		"Step",
+		Vector3.new(4.4, 0.6, 1.6),
+		cf * CFrame.new(0, 0.3, -d / 2 - 0.8),
+		Pal.StoneDark,
+		Enum.Material.Slate
+	)
+
+	-- windows: two on the front (upper floor), one per side
+	local winY = math.max(h * 0.72, 1 + doorH + 1.6)
+	local winSize = Vector3.new(1.8, 2, 0.2)
+	for _, sx in { -1, 1 } do
+		window(m, cf * CFrame.new(sx * w * 0.28, winY, -d / 2 - 0.12), winSize)
+		window(m, cf * CFrame.new(sx * (w / 2 + 0.12), winY, 0) * CFrame.Angles(0, math.rad(sx * -90), 0), winSize)
+		if w >= 14 then
+			window(m, cf * CFrame.new(sx * w * 0.3, 1 + doorH * 0.6, -d / 2 - 0.12), winSize)
+		end
+	end
+
+	-- roof
+	local roofH = math.clamp(d * 0.45, 4, 10)
+	TownProps.gableRoof(m, cf, w, d, h, roofH, def.Roof, 1)
+	-- gable triangles in the wall colour (two wedges per end)
+	for _, sx in { -1, 1 } do
+		for _, sz in { -1, 1 } do
+			part(
+				m,
+				"Gable",
+				Vector3.new(0.4, roofH - 0.1, d / 2),
+				cf
+					* CFrame.new(sx * (w / 2 - 0.2), h + (roofH - 0.1) / 2, sz * d / 4)
+					* CFrame.Angles(0, if sz < 0 then 0 else math.rad(180), 0),
+				wallColor,
+				wallMat,
+				{ wedge = true, decor = true }
+			)
+		end
+	end
+
+	if def.Chimney then
+		local chimney = part(
+			m,
+			"Chimney",
+			Vector3.new(1.8, roofH + 2, 1.8),
+			cf * CFrame.new(w * 0.3, h + (roofH + 2) / 2, d * 0.2),
+			Pal.StoneDark,
+			Enum.Material.Slate
+		)
+		local top = part(
+			m,
+			"ChimneyTop",
+			Vector3.new(0.6, 0.2, 0.6),
+			chimney.CFrame * CFrame.new(0, (roofH + 2) / 2 + 0.3, 0),
+			Pal.StoneDark,
+			nil,
+			DECOR_NOCOLLIDE
+		)
+		top.Transparency = 1
+		smoke(top)
+	end
+
+	if def.Sign then
+		TownProps.sign(m, cf * CFrame.new(0, 1 + doorH + 1.8, -d / 2 - 0.35), def.Sign, math.min(w - 2, 10))
+	end
+
+	-- a hanging lantern by the door
+	local lantern = part(
+		m,
+		"Lantern",
+		Vector3.new(0.7, 0.9, 0.7),
+		cf * CFrame.new(2.6, 1 + doorH - 0.4, -d / 2 - 0.6),
+		Pal.WindowNight,
+		Enum.Material.Neon,
+		DECOR
+	)
+	addLight(lantern, 12, 1, TownConfig.Lamp.Color, true)
+
+	-- the town hall gets banners and wide steps
+	if def.Kind == "Hall" then
+		for _, sx in { -1, 1 } do
+			part(
+				m,
+				"Banner",
+				Vector3.new(3, 9, 0.2),
+				cf * CFrame.new(sx * 8, h - 5, -d / 2 - 0.2),
+				Pal.Banner,
+				Enum.Material.Fabric,
+				DECOR
+			)
+			part(
+				m,
+				"BannerStripe",
+				Vector3.new(3.02, 0.6, 0.22),
+				cf * CFrame.new(sx * 8, h - 7.5, -d / 2 - 0.2),
+				Pal.Gold,
+				nil,
+				DECOR
+			)
+		end
+		part(
+			m,
+			"Steps",
+			Vector3.new(14, 0.5, 3),
+			cf * CFrame.new(0, 0.25, -d / 2 - 2.4),
+			Pal.StoneDark,
+			Enum.Material.Slate
+		)
+	end
+	return m
+end
+
+function TownProps.lampPost(parent: Instance, ground: Vector3)
+	local m = model(parent, "LampPost")
+	local cf = CFrame.new(ground)
+	part(m, "Base", Vector3.new(1.2, 0.6, 1.2), cf * CFrame.new(0, 0.3, 0), Pal.StoneDark, Enum.Material.Slate)
+	part(m, "Post", Vector3.new(0.5, 8, 0.5), cf * CFrame.new(0, 4, 0), Pal.Iron, Enum.Material.Metal)
+	part(m, "Cap", Vector3.new(1.4, 0.3, 1.4), cf * CFrame.new(0, 9.35, 0), Pal.Iron, Enum.Material.Metal, DECOR)
+	local glow = part(
+		m,
+		"Glow",
+		Vector3.new(0.9, 1.1, 0.9),
+		cf * CFrame.new(0, 8.6, 0),
+		Pal.WindowNight,
+		Enum.Material.Neon,
+		DECOR
+	)
+	addLight(glow, TownConfig.Lamp.Range, TownConfig.Lamp.Brightness, TownConfig.Lamp.Color, true)
+end
+
+function TownProps.brazier(parent: Instance, ground: Vector3)
+	local m = model(parent, "Brazier")
+	local cf = CFrame.new(ground)
+	part(m, "Pedestal", Vector3.new(1.4, 3, 1.4), cf * CFrame.new(0, 1.5, 0), Pal.StoneDark, Enum.Material.Slate)
+	cylinder(m, "Bowl", 1, 3, cf * CFrame.new(0, 3.5, 0), Pal.Iron, Enum.Material.Metal)
+	local coals = part(
+		m,
+		"Coals",
+		Vector3.new(2, 0.4, 2),
+		cf * CFrame.new(0, 4.1, 0),
+		Color3.fromRGB(255, 120, 40),
+		Enum.Material.Neon,
+		DECOR
+	)
+	local fire = Instance.new("Fire")
+	fire.Size = 4
+	fire.Heat = 6
+	fire.Color = Color3.fromRGB(255, 150, 60)
+	fire.SecondaryColor = Color3.fromRGB(255, 60, 20)
+	fire.Parent = coals
+	addLight(coals, 18, 2, Color3.fromRGB(255, 150, 70), true)
+end
+
+function TownProps.tree(parent: Instance, ground: Vector3, rng: Random)
+	local m = model(parent, "Tree")
+	local scale = rng:NextNumber(0.8, 1.35)
+	local trunkH = 6 * scale
+	local cf = CFrame.new(ground) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
+	part(
+		m,
+		"Trunk",
+		Vector3.new(1.2, trunkH, 1.2) * Vector3.new(scale, 1, scale),
+		cf * CFrame.new(0, trunkH / 2, 0),
+		Pal.WoodDark,
+		Enum.Material.Wood
+	)
+	local leaves = Pal.Leaves
+	for i = 1, 3 do
+		local s = (7 - i * 1.4) * scale
+		part(
+			m,
+			"Leaves",
+			Vector3.new(s, s * 0.9, s),
+			cf
+				* CFrame.new(rng:NextNumber(-0.6, 0.6), trunkH + (i - 1) * 2.4 * scale, rng:NextNumber(-0.6, 0.6))
+				* CFrame.Angles(rng:NextNumber(-0.3, 0.3), rng:NextNumber(0, math.pi), rng:NextNumber(-0.3, 0.3)),
+			leaves[rng:NextInteger(1, #leaves)],
+			Enum.Material.SmoothPlastic,
+			if i == 1 then nil else DECOR
+		)
+	end
+end
+
+function TownProps.barrel(parent: Instance, ground: Vector3)
+	cylinder(parent, "Barrel", 2.4, 1.8, CFrame.new(ground + Vector3.new(0, 1.2, 0)), Pal.Wood, Enum.Material.Wood)
+	cylinder(
+		parent,
+		"Hoop",
+		0.25,
+		1.9,
+		CFrame.new(ground + Vector3.new(0, 1.9, 0)),
+		Pal.Iron,
+		Enum.Material.Metal,
+		DECOR
+	)
+	cylinder(
+		parent,
+		"Hoop",
+		0.25,
+		1.9,
+		CFrame.new(ground + Vector3.new(0, 0.5, 0)),
+		Pal.Iron,
+		Enum.Material.Metal,
+		DECOR
+	)
+end
+
+function TownProps.crate(parent: Instance, cf: CFrame, size: number)
+	part(
+		parent,
+		"Crate",
+		Vector3.new(size, size, size),
+		cf * CFrame.new(0, size / 2, 0),
+		Pal.Wood,
+		Enum.Material.WoodPlanks
+	)
+end
+
+function TownProps.hayBale(parent: Instance, ground: Vector3, yaw: number)
+	part(
+		parent,
+		"HayBale",
+		Vector3.new(3, 1.6, 2),
+		TownProps.yawCFrame(ground + Vector3.new(0, 0.8, 0), yaw),
+		Color3.fromRGB(214, 180, 96),
+		Enum.Material.Fabric
+	)
+end
+
+local GOODS_COLORS: { [string]: { Color3 } } = {
+	Fruit = { Color3.fromRGB(200, 40, 40), Color3.fromRGB(240, 200, 60), Color3.fromRGB(120, 180, 60) },
+	Fish = { Color3.fromRGB(150, 170, 186), Color3.fromRGB(120, 140, 160) },
+	Bread = { Color3.fromRGB(196, 140, 70), Color3.fromRGB(226, 178, 104) },
+	Cloth = { Color3.fromRGB(120, 70, 150), Color3.fromRGB(60, 104, 172), Color3.fromRGB(196, 48, 52) },
+	Pottery = { Color3.fromRGB(176, 100, 60), Color3.fromRGB(150, 84, 52) },
+	Flowers = { Color3.fromRGB(230, 90, 140), Color3.fromRGB(250, 220, 80), Color3.fromRGB(150, 110, 220) },
+}
+
+-- Market stall: counter, four posts, a striped sloping awning, goods on the counter, an optional keeper.
+function TownProps.stall(parent: Instance, def: TownConfig.Stall, index: number)
+	local m = model(parent, `Stall{index}`)
+	local cf = TownProps.yawCFrame(def.Position, def.Yaw)
+	local w, d = 8, 5
+	part(
+		m,
+		"Counter",
+		Vector3.new(w, 3, 1.6),
+		cf * CFrame.new(0, 1.5, -d / 2 + 0.8),
+		Pal.Wood,
+		Enum.Material.WoodPlanks
+	)
+	for _, sx in { -1, 1 } do
+		part(
+			m,
+			"PostFront",
+			Vector3.new(0.4, 7, 0.4),
+			cf * CFrame.new(sx * (w / 2 - 0.2), 3.5, -d / 2),
+			Pal.WoodDark,
+			Enum.Material.Wood,
+			DECOR
+		)
+		part(
+			m,
+			"PostBack",
+			Vector3.new(0.4, 8.5, 0.4),
+			cf * CFrame.new(sx * (w / 2 - 0.2), 4.25, d / 2),
+			Pal.WoodDark,
+			Enum.Material.Wood,
+			DECOR
+		)
+	end
+	-- awning: stripes across the width, tilted down towards the front
+	local slope = math.atan2(1.5, d)
+	local stripes = 6
+	for i = 1, stripes do
+		local x = -w / 2 - 0.5 + (i - 0.5) * ((w + 1) / stripes)
+		part(
+			m,
+			"Awning",
+			Vector3.new((w + 1) / stripes, 0.2, d + 1.6),
+			cf * CFrame.new(x, 7.85, 0) * CFrame.Angles(-slope, 0, 0),
+			if i % 2 == 0 then Pal.Plaster else def.Awning,
+			Enum.Material.Fabric,
+			DECOR_NOCOLLIDE
+		)
+	end
+	local colors = GOODS_COLORS[def.Goods] or GOODS_COLORS.Fruit
+	for i = 0, 6 do
+		local color = colors[(i % #colors) + 1]
+		local x = -w / 2 + 0.9 + i * 1.05
+		if def.Goods == "Fruit" or def.Goods == "Flowers" then
+			part(
+				m,
+				"Goods",
+				Vector3.new(0.8, 0.8, 0.8),
+				cf * CFrame.new(x, 3.4, -d / 2 + 0.8),
+				color,
+				nil,
+				{ decor = true, shape = Enum.PartType.Ball }
+			)
+		elseif def.Goods == "Pottery" then
+			cylinder(m, "Goods", 1.1, 0.8, cf * CFrame.new(x, 3.55, -d / 2 + 0.8), color, nil, DECOR)
+		else
+			part(
+				m,
+				"Goods",
+				Vector3.new(0.9, 0.5, 1.2),
+				cf * CFrame.new(x, 3.25, -d / 2 + 0.8),
+				color,
+				Enum.Material.Fabric,
+				DECOR
+			)
+		end
+	end
+	TownProps.crate(m, cf * CFrame.new(w / 2 + 1, 0, 1), 1.6)
+	if def.Keeper then
+		TownProps.person(
+			m,
+			def.Keeper.Name,
+			cf * CFrame.new(0, 0, 1.2),
+			"Townsfolk",
+			def.Awning,
+			def.Keeper.Lines,
+			index
+		)
+	end
+end
+
+-- Hero statue on a plinth (fountain centrepiece): a knight raising a sword.
+function TownProps.statue(parent: Instance, cf: CFrame)
+	local m = model(parent, "HeroStatue")
+	local stone = Color3.fromRGB(176, 172, 164)
+	local mat = Enum.Material.Marble
+	part(m, "LegL", Vector3.new(0.9, 2.6, 0.9), cf * CFrame.new(-0.5, 1.3, 0), stone, mat)
+	part(m, "LegR", Vector3.new(0.9, 2.6, 0.9), cf * CFrame.new(0.5, 1.3, 0.3), stone, mat)
+	part(m, "Body", Vector3.new(2.2, 2.6, 1.2), cf * CFrame.new(0, 3.9, 0), stone, mat)
+	part(m, "Head", Vector3.new(1.2, 1.2, 1.2), cf * CFrame.new(0, 5.8, 0), stone, mat)
+	part(
+		m,
+		"Cape",
+		Vector3.new(2.2, 3.6, 0.2),
+		cf * CFrame.new(0, 3.6, 0.7) * CFrame.Angles(math.rad(10), 0, 0),
+		stone,
+		mat,
+		DECOR
+	)
+	part(m, "ArmUp", Vector3.new(0.7, 2.4, 0.7), cf * CFrame.new(1.5, 5.6, 0), stone, mat)
+	part(m, "Sword", Vector3.new(0.3, 5, 0.6), cf * CFrame.new(1.5, 9.2, 0), stone, mat, DECOR)
+	part(m, "Guard", Vector3.new(1.6, 0.3, 0.4), cf * CFrame.new(1.5, 6.8, 0), Pal.Gold, Enum.Material.Metal, DECOR)
+	part(m, "ArmShield", Vector3.new(0.7, 2.2, 0.7), cf * CFrame.new(-1.45, 3.8, 0), stone, mat)
+	part(m, "Shield", Vector3.new(0.3, 2.4, 2), cf * CFrame.new(-1.95, 3.6, -0.3), stone, mat, DECOR)
+	return m
+end
+
+-- Bunting: a rope between two points with hanging pennants.
+function TownProps.bunting(parent: Instance, a: Vector3, b: Vector3, index: number)
+	local m = model(parent, "Bunting")
+	local span = (b - a).Magnitude
+	local mid = (a + b) / 2
+	part(
+		m,
+		"Rope",
+		Vector3.new(0.12, 0.12, span),
+		CFrame.lookAt(mid, mid + (b - a)),
+		Pal.WoodDark,
+		nil,
+		DECOR_NOCOLLIDE
+	)
+	local count = math.floor(span / 1.6)
+	for i = 1, count do
+		local t = i / (count + 1)
+		local p = a:Lerp(b, t) - Vector3.new(0, 0.5, 0)
+		local color = Pal.Bunting[((i + index) % #Pal.Bunting) + 1]
+		part(
+			m,
+			"Pennant",
+			Vector3.new(0.7, 0.7, 0.06),
+			CFrame.lookAt(p, p + (b - a):Cross(Vector3.yAxis)) * CFrame.Angles(0, 0, math.rad(45)),
+			color,
+			Enum.Material.Fabric,
+			DECOR_NOCOLLIDE
+		)
+	end
+end
+
+-- Fence posts + two rails between two ground points.
+function TownProps.fence(parent: Instance, a: Vector3, b: Vector3)
+	local span = (b - a).Magnitude
+	local dir = (b - a).Unit
+	local posts = math.max(1, math.floor(span / 4))
+	for i = 0, posts do
+		local p = a + dir * (span * i / posts)
+		part(
+			parent,
+			"FencePost",
+			Vector3.new(0.5, 3, 0.5),
+			CFrame.new(p + Vector3.new(0, 1.5, 0)),
+			Pal.WoodDark,
+			Enum.Material.Wood,
+			DECOR
+		)
+	end
+	for _, y in { 1.1, 2.3 } do
+		local mid = (a + b) / 2 + Vector3.new(0, y, 0)
+		part(
+			parent,
+			"FenceRail",
+			Vector3.new(0.25, 0.3, span),
+			CFrame.lookAt(mid, mid + dir),
+			Pal.Wood,
+			Enum.Material.Wood
+		)
+	end
+end
+
+function TownProps.flag(parent: Instance, top: Vector3)
+	cylinder(
+		parent,
+		"FlagPole",
+		7,
+		0.3,
+		CFrame.new(top + Vector3.new(0, 3.5, 0)),
+		Pal.WoodDark,
+		Enum.Material.Wood,
+		DECOR
+	)
+	part(
+		parent,
+		"Flag",
+		Vector3.new(0.1, 2.4, 3.6),
+		CFrame.new(top + Vector3.new(0, 5.6, 1.9)),
+		Pal.Banner,
+		Enum.Material.Fabric,
+		DECOR_NOCOLLIDE
+	)
+	part(
+		parent,
+		"FlagStripe",
+		Vector3.new(0.12, 0.4, 3.6),
+		CFrame.new(top + Vector3.new(0, 5.4, 1.9)),
+		Pal.Gold,
+		nil,
+		DECOR_NOCOLLIDE
+	)
+end
+
+TownProps.cylinder = cylinder
+TownProps.addLight = addLight
+TownProps.smoke = smoke
+
+return TownProps

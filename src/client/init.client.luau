@@ -23,6 +23,7 @@ local CombatVFX = require(script.CombatVFX)
 local HitFeedback = require(script.HitFeedback)
 local CrystalStaffSpin = require(script.CrystalStaffSpin)
 local SoundFX = require(script.SoundFX)
+local TownLife = require(script.TownLife)
 
 -- Camera needs nothing from the server, so it starts first.
 CameraOptions.start()
@@ -56,3 +57,4 @@ ForgePrompt.start()
 Spectate.start()
 CharacterSelect.start()
 CreatureRim.start()
+TownLife.start()
