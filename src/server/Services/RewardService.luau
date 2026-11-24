@@ -129,6 +129,40 @@ function RewardService.onStageWon(players: { Player }, seconds: number)
 	end
 end
 
+-- Called by WaveDirector when a stage after Stage 1 is cleared (Vanessa's stage 2, PR #4).
+-- seconds = that stage's own time. Only stage 2 has data fields so far; later stages just pay.
+function RewardService.onStageCleared(players: { Player }, seconds: number, stageIndex: number)
+	local scale = DifficultyService.coinScale()
+	seconds = math.max(1, math.round(seconds))
+	for _, player in players do
+		local data = PlayerData.get(player)
+		if not data then
+			continue
+		end
+		local lines = { `Stage {stageIndex} cleared in {formatTime(seconds)}` }
+		local bonus = RewardConfig.Stage2ClearBonus * scale
+		if stageIndex == 2 then
+			local first = (data.Stage2Clears or 0) == 0
+			data.Stage2Clears = (data.Stage2Clears or 0) + 1
+			if first then
+				bonus += RewardConfig.Stage2FirstClearBonus
+			end
+			local best = data.BestStage2Seconds or 0
+			if best == 0 or seconds < best then
+				data.BestStage2Seconds = seconds
+				if best > 0 then
+					table.insert(lines, "NEW BEST!")
+				end
+			else
+				table.insert(lines, `best {formatTime(best)}`)
+			end
+		end
+		RewardService.addCoins(player, bonus, `Stage {stageIndex} clear`)
+		table.insert(lines, `+{runEarned[player] or 0} coins`)
+		RewardService.notify(player, table.concat(lines, "  |  "))
+	end
+end
+
 -- Call before PlayerData.start().
 function RewardService.start()
 	PlayerData.onLoaded(function(player: Player, data)
