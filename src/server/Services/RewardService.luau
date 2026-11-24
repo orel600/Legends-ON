@@ -37,9 +37,10 @@ local paidRunId = 0
 local paidUpTo: { [Player]: number } = {}
 local runEarned: { [Player]: number } = {}
 
--- A short banner for one player (StageHud "Notice").
-function RewardService.notify(player: Player, text: string)
-	Remotes.fireClient("StageEvent", player, "Notice", { text = text })
+-- A short banner for one player (StageHud "Notice"). summary = true marks the end-of-stage summary
+-- (RunScreens shows only that one on the victory panel, not a forge or quest notice).
+function RewardService.notify(player: Player, text: string, summary: boolean?)
+	Remotes.fireClient("StageEvent", player, "Notice", { text = text, summary = summary == true })
 end
 
 local function showBalance(player: Player, coins: number)
@@ -146,8 +147,9 @@ function RewardService.onStageWon(players: { Player }, seconds: number)
 		if firstEver then
 			table.insert(lines, "Nightmare unlocked at the portal!")
 		end
-		RewardService.notify(player, table.concat(lines, "  |  "))
+		-- Quests first, so a "Quest done" notice never lands after (and on top of) the summary.
 		RewardService.report(player, if nightmare then "NightmareWon" else "StageWon", 1)
+		RewardService.notify(player, table.concat(lines, "  |  "), true)
 		player:SetAttribute("Stage1Clears", (data.Stage1Clears or 0) + (data.NightmareClears or 0))
 	end
 end
@@ -185,7 +187,7 @@ function RewardService.onStageCleared(players: { Player }, seconds: number, stag
 			RewardService.report(player, "Stage2Won", 1)
 		end
 		table.insert(lines, `+{runEarned[player] or 0} coins`)
-		RewardService.notify(player, table.concat(lines, "  |  "))
+		RewardService.notify(player, table.concat(lines, "  |  "), true)
 	end
 end
 
