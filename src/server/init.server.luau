@@ -36,6 +36,8 @@ local KitSelectService = require(Services.KitSelectService)
 local DifficultyService = require(Services.DifficultyService)
 local RewardService = require(Services.RewardService)
 local HubService = require(Services.HubService)
+local PerkService = require(Services.PerkService)
+local QuestService = require(Services.QuestService)
 local NpcService = require(Services.NpcService)
 local CombatDebug = require(Services.CombatDebug)
 
@@ -104,6 +106,8 @@ CombatDebug.start()
 DifficultyService.start()
 RewardService.start() -- registers PlayerData.onLoaded, so before PlayerData.start()
 HubService.start() -- start area: portal + forge; also registers onLoaded
+PerkService.start() -- trainer in the start area (after HubService); registers onLoaded
+QuestService.start() -- daily quests; registers onLoaded
 
 -- Once, after everything started: one warning per config / model problem, then a summary line.
 task.spawn(Validator.run, ArenaService.ROOM_COUNT)
