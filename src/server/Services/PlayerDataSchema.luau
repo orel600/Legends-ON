@@ -1,13 +1,14 @@
 --!strict
 -- The shape of saved player data and how old saves are upgraded.
 -- v2 (character select): LastClass ("" = none yet) and UnlockedClasses (all five in v1).
+-- v3 (rewards): Coins and Stage1Clears.
 -- When the shape changes: bump VERSION, add migrations[old] that turns version old into old + 1.
 
 export type Data = { [string]: any }
 
 local PlayerDataSchema = {}
 
-PlayerDataSchema.VERSION = 2
+PlayerDataSchema.VERSION = 3
 
 local ALL_CLASSES = { "Tank", "Warrior", "Archer", "Mage", "Assassin" }
 
@@ -16,6 +17,8 @@ function PlayerDataSchema.template(): Data
 	return {
 		LastClass = "",
 		UnlockedClasses = table.clone(ALL_CLASSES),
+		Coins = 0,
+		Stage1Clears = 0,
 	}
 end
 
@@ -28,6 +31,16 @@ local migrations: { [number]: (Data) -> Data } = {
 		end
 		if type(data.UnlockedClasses) ~= "table" then
 			data.UnlockedClasses = table.clone(ALL_CLASSES)
+		end
+		return data
+	end,
+	-- 2 -> 3: rewards.
+	[2] = function(data: Data): Data
+		if type(data.Coins) ~= "number" then
+			data.Coins = 0
+		end
+		if type(data.Stage1Clears) ~= "number" then
+			data.Stage1Clears = 0
 		end
 		return data
 	end,

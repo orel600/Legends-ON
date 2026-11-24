@@ -31,6 +31,7 @@ local Validator = require(Services.Validator)
 local CreatureService = require(Services.CreatureService)
 local WaveDirector = require(Services.WaveDirector)
 local KitSelectService = require(Services.KitSelectService)
+local RewardService = require(Services.RewardService)
 local NpcService = require(Services.NpcService)
 local CombatDebug = require(Services.CombatDebug)
 
@@ -94,6 +95,7 @@ CreatureService.start()
 WaveDirector.start()
 KitSelectService.start()
 CombatDebug.start()
+RewardService.start() -- registers PlayerData.onLoaded, so before PlayerData.start()
 
 -- Once, after everything started: one warning per config / model problem, then a summary line.
 task.spawn(Validator.run, ArenaService.ROOM_COUNT)

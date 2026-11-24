@@ -87,7 +87,10 @@ function StageHud.start()
 		if kind == "WaveStarted" then
 			showBanner(`Wave {payload.wave}`)
 		elseif kind == "WaveCleared" then
-			showBanner(`Wave {payload.wave} cleared`)
+			local coins = if type(payload.coins) == "number" and payload.coins > 0 then payload.coins else 0
+			showBanner(
+				if coins > 0 then `Wave {payload.wave} cleared  +{coins} coins` else `Wave {payload.wave} cleared`
+			)
 		elseif kind == "RoomUnlocked" then
 			showBanner("A new room is open!")
 		elseif kind == "RunLost" then

@@ -35,6 +35,7 @@ local HealthService = require(script.Parent.HealthService)
 local KitService = require(script.Parent.KitService)
 local MovementService = require(script.Parent.MovementService)
 local Remotes = require(script.Parent.Remotes)
+local RewardService = require(script.Parent.RewardService)
 
 type StageState = "Idle" | "Pause" | "Wave" | "Lost" | "Won"
 type Pending = { typeId: string, dueAt: number, tag: string, healthScale: number, speedScale: number? }
@@ -447,7 +448,8 @@ end
 local function waveCleared()
 	local duration = now() - waveStartedAt
 	print(`[Wave] {wave}/{WAVE_COUNT} cleared in {string.format("%.1f", duration)}s`)
-	announce("WaveCleared", { wave = wave })
+	local coins = RewardService.onWaveCleared(runPlayers(), runId, wave)
+	announce("WaveCleared", { wave = wave, coins = coins })
 	-- Order (doc): revive the Downed (stops their bleedout), then heal, then the pause.
 	if Between.ReviveDownedAtWaveEnd then
 		for _, player in runPlayers() do
@@ -466,6 +468,7 @@ local function waveCleared()
 	if wave >= WAVE_COUNT then
 		state = "Won"
 		wonAt = now()
+		RewardService.onStageWon(runPlayers())
 		announce("RunWon", {})
 		publish()
 		return
