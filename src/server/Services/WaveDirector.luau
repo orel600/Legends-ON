@@ -589,11 +589,7 @@ local function waveCleared()
 		if stageIndex == 1 then
 			RewardService.onStageWon(runPlayers(), now() - runStartedAt)
 		else
-			-- Later stages pay through RewardService.onStageCleared once the rewards side adds it.
-			local hook = (RewardService :: any).onStageCleared
-			if type(hook) == "function" then
-				hook(runPlayers(), now() - runStartedAt, stageIndex)
-			end
+			RewardService.onStageCleared(runPlayers(), now() - runStartedAt, stageIndex)
 		end
 		-- Straight on to the next stage when the party may enter it (Studio: always, for solo tests).
 		local nextStage = STAGES[stageIndex + 1]
