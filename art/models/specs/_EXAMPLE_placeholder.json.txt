@@ -1,0 +1,9 @@
+{"name":"DeadTree","class":"Model","out":"Props/DeadTree.rbxmx",
+ "props":{"PrimaryPart":"Tree","WorldPivot":[0,0,0,1,0,0,0,1,0,0,0,1]},
+ "children":[{"name":"Tree","class":"MeshPart",
+   "props":{"MeshId":"rbxassetid://1111111111","TextureID":"","Size":[6.5,18,5.2],"MeshSize":[1.82,5.04,1.46],
+     "CFrame":"0.1, 9, -0.2, 1,0,0, 0,1,0, 0,0,1","PivotOffset":[-0.1,-9,0.2,1,0,0,0,1,0,0,0,1],
+     "Color":[35,28,24],"Material":"Wood","Anchored":true,"CanCollide":false,"CanQuery":false,"CanTouch":false},
+   "attributes":{"Kind":"Prop","Scale":1.5,"Dead":true,"Tip":{"type":"Vector3","value":[0,18,0]}},
+   "tags":["Prop","Tree"],
+   "children":[{"name":"Top","class":"Attachment","props":{"CFrame":[0,9,0,1,0,0,0,1,0,0,0,1]}}]}]}
