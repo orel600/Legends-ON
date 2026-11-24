@@ -81,7 +81,9 @@ function ModelSwap.applyCreature(model: Model, typeId: string, role: string, roo
 	if not enabled() or model:FindFirstChild(ModelSwapConfig.VisualName) then
 		return
 	end
+	local cousin = (ModelSwapConfig.CreatureVisualOf :: { [string]: string })[typeId]
 	local source = template(ModelSwapConfig.CreaturesFolder, typeId)
+		or (if cousin then template(ModelSwapConfig.CreaturesFolder, cousin) else nil)
 	if not source then
 		return
 	end

@@ -2,7 +2,8 @@
 -- Stage 1 waves (docs/concept/stage1-waves-v1.md, DANA's format) + Orel's 4 rooms (16.11):
 -- waves 1-3 room 1, 4-6 room 2, 7-9 room 3, wave 10 room 4; the next room opens after every 3 waves.
 -- Numbers marked "doc" are DANA's first guesses; "tuning-v1" ones are not in the doc (DANA to set).
--- Creature types are neutral behaviour slots W1..W10 (NOVA owns names and looks).
+-- Creature types are neutral behaviour slots W1..W19 (NOVA owns names and looks).
+-- Stage 2 (Nir 24.11): waves 11-20 in rooms 5-8, slots W11-W19, see WaveConfig.Stages.
 
 export type Role =
 	"SwarmBiter"
@@ -22,6 +23,20 @@ export type CreaturePhase = {
 	EnableLeap: boolean?,
 	EnableCharge: boolean?,
 	AttackInterval: number?, -- new swing cooldown from this phase on (the windup never changes)
+	-- Stage 2: calls creatures in around itself when this phase starts (counted in the same wave).
+	-- CountByPlayers like a spawn group ([n] = the wave's player count, the last entry for more).
+	Summon: { Type: string, CountByPlayers: { number } }?,
+}
+
+-- A stage = a run of consecutive waves (rooms follow from the waves). A run started on a stage's pad
+-- begins at FirstWave; clearing LastWave goes on to the next stage (if the party may enter it) or wins.
+export type Stage = {
+	Name: string, -- player-facing
+	FirstWave: number,
+	LastWave: number,
+	MinPlayers: number, -- Orel 20.11: stage 2+ only together (>= 2). Studio ignores it (solo tests).
+	PadPosition: Vector3, -- its start pad in the lobby
+	PadColor: Color3,
 }
 
 export type CreatureType = {
@@ -396,9 +411,294 @@ local WaveConfig = {
 			HeadSize = 3,
 			Color = Color3.fromRGB(40, 60, 40),
 		},
+
+		-- ── STAGE 2 (docs/concept/stage2-v1.md, Nir 24.11 "build it"). PROPOSAL numbers, tune after a playtest.
+		-- Tougher cousins of the stage 1 slots that COMBINE mechanics players already learned (guard on a
+		-- spitter, a leap on a charger or grabber, a charge on an armored one, a buffer that shields
+		-- everyone). Until NOVA / ARI make their own models they wear their stage 1 cousin's model
+		-- (ModelSwapConfig.CreatureVisualOf), bigger, because the model fits the bigger BodySize.
+		W11 = { -- ember swarm: faster, tougher biters
+			Role = "SwarmBiter",
+			MaxHealth = 40,
+			Damage = 12,
+			AttackInterval = 0.8, -- >= windup 0.25 + 0.1 + recovery 0.4
+			MoveSpeedScale = 1.35,
+			AggroRange = AGGRO,
+			LeashRange = LEASH,
+			AttackRange = 4,
+			AttackWindup = 0.25,
+			CanBeGrabbed = true,
+			CanBeStaggered = true,
+			CanBeKnockedDown = true,
+			BodySize = Vector3.new(2, 2, 3),
+			HeadSize = 1.2,
+			Color = Color3.fromRGB(220, 90, 40),
+		},
+		W12 = { -- shield spitter: a spitter with a front guard (flank it, or break the guard with a charged hit)
+			Role = "Spitter",
+			MaxHealth = 55,
+			Damage = 15,
+			AttackInterval = 2.2,
+			MoveSpeedScale = 0.55,
+			AggroRange = AGGRO,
+			LeashRange = LEASH,
+			AttackRange = 50, -- inside every stage 2 room's fog (FogEnd >= 120)
+			AttackWindup = 0.6,
+			PreferredRange = 30,
+			GuardPercent = 0.6,
+			GuardArcDegrees = 120,
+			GuardBreakOnChargedSeconds = 2.5,
+			CanBeGrabbed = true,
+			CanBeStaggered = true,
+			CanBeKnockedDown = true,
+			BodySize = Vector3.new(1.9, 2.2, 3),
+			AttackOrigin = Vector3.new(0, 0.6, 1.2),
+			HeadSize = 1.6,
+			Color = Color3.fromRGB(70, 170, 150),
+		},
+		W13 = { -- leaping charger: leaps in from far, charges from mid range
+			Role = "Charger",
+			MaxHealth = 80,
+			Damage = 22,
+			AttackInterval = 3,
+			MoveSpeedScale = 0.85,
+			AggroRange = AGGRO,
+			LeashRange = LEASH,
+			AttackRange = 4,
+			AttackWindup = 0.1,
+			ChargeTelegraphSeconds = 0.8,
+			ChargeSpeedScale = 1.8,
+			ChargeDistance = 22,
+			ChargeTriggerRange = 18,
+			CanBeGrabbed = true,
+			CanBeStaggered = true,
+			CanBeKnockedDown = true,
+			BodySize = Vector3.new(2.8, 2.8, 3.8),
+			AttackOrigin = Vector3.new(0, 0, 1.9),
+			Leap = {
+				MinRange = 20, -- beyond the charge's trigger range: far = leap, mid = charge
+				MaxRange = 32,
+				TellSeconds = 0.8, -- the shared tell
+				MaxDistance = 30,
+				Height = 6,
+				FlightSeconds = 0.6,
+				ImpactSize = Vector3.new(8, 4, 8),
+				Damage = 18,
+				KnockdownSeconds = 1,
+				Cooldown = 9,
+				WaitSeconds = 0, -- never waits: walks while the leap cools down
+			},
+			GapCloseMaxRise = 4,
+			HeadSize = 1.6,
+			Color = Color3.fromRGB(200, 120, 30),
+		},
+		W14 = { -- storm flyer: tougher, dives more often
+			Role = "Flyer",
+			MaxHealth = 60,
+			Damage = 16,
+			AttackInterval = 2.6,
+			MoveSpeedScale = 1.45,
+			AggroRange = AGGRO,
+			LeashRange = LEASH,
+			AttackRange = 4.5,
+			AttackWindup = 0.6,
+			HoverHeight = 10, -- <= MaxHoverHeight (tank hook range)
+			DiveCooldown = 2.6,
+			PostDiveLowSeconds = 1.2,
+			CanBeGrabbed = true,
+			CanBeStaggered = true,
+			CanBeKnockedDown = true,
+			BodySize = Vector3.new(1.4, 3, 1.3),
+			HeadSize = 1.1,
+			Color = Color3.fromRGB(110, 110, 200),
+		},
+		W15 = { -- juggernaut: armored (charged hits break the armor) and it charges
+			Role = "Armored",
+			MaxHealth = 200,
+			Damage = 22,
+			AttackInterval = 2,
+			MoveSpeedScale = 0.7,
+			AggroRange = AGGRO,
+			LeashRange = LEASH,
+			AttackRange = 5.5,
+			AttackWindup = MELEE_WINDUP,
+			ArmorPercent = 0.85,
+			ArmorBreaksOnCharged = true,
+			Charge = { -- 16 x 0.7 x 2.6 = ~29 studs/s: 24 studs in ~0.8 s after a 1 s tell
+				TelegraphSeconds = 1.0,
+				SpeedScale = 2.6,
+				Distance = 24,
+				MinRange = 10,
+				MaxRange = 22,
+				Damage = 24,
+				Cooldown = 9,
+			},
+			GapCloseMaxRise = 3,
+			CanBeGrabbed = true,
+			CanBeStaggered = true,
+			CanBeKnockedDown = false,
+			BodySize = Vector3.new(2.4, 2.6, 4.3),
+			HeadSize = 2,
+			Color = Color3.fromRGB(120, 110, 100),
+		},
+		W16 = { -- warden: a buffer that shields EVERY creature near it (not only its own kind)
+			Role = "Buffer",
+			MaxHealth = 110,
+			Damage = 12,
+			AttackInterval = 2,
+			MoveSpeedScale = 0.8,
+			AggroRange = AGGRO,
+			LeashRange = LEASH,
+			AttackRange = 4.5,
+			AttackWindup = MELEE_WINDUP,
+			AuraShieldPercent = 0.4,
+			AuraRadius = 18,
+			AuraAffectsOwnTypeOnly = false,
+			AuraBreaksOnCharged = true,
+			AuraBreakSeconds = 3,
+			CanBeGrabbed = true,
+			CanBeStaggered = true,
+			CanBeKnockedDown = true,
+			BodySize = Vector3.new(2.8, 3.6, 2.8),
+			HeadSize = 1.8,
+			Color = Color3.fromRGB(240, 210, 110),
+		},
+		W17 = { -- crusher: a grabber that leaps in first
+			Role = "Grabber",
+			MaxHealth = 140,
+			Damage = 11, -- per second while holding
+			AttackInterval = 5,
+			MoveSpeedScale = 1.0,
+			AggroRange = AGGRO,
+			LeashRange = LEASH,
+			AttackRange = 5,
+			AttackWindup = 0.5,
+			HoldSeconds = 3,
+			Leap = {
+				MinRange = 12,
+				MaxRange = 24,
+				TellSeconds = 0.8,
+				MaxDistance = 24,
+				Height = 5,
+				FlightSeconds = 0.5,
+				ImpactSize = Vector3.new(6, 3, 6),
+				Damage = 14,
+				KnockdownSeconds = 0.5, -- short: the grab should still be dodgeable after it
+				Cooldown = 10,
+				WaitSeconds = 0,
+			},
+			GapCloseMaxRise = 4,
+			CanBeGrabbed = true,
+			CanBeStaggered = true,
+			CanBeKnockedDown = true,
+			BodySize = Vector3.new(2.9, 3.4, 2),
+			AttackOrigin = Vector3.new(0, 0.5, 1),
+			HeadSize = 1.7,
+			Color = Color3.fromRGB(40, 140, 120),
+		},
+		W18 = { -- champion: W9's guard and leap, and from half health a charge and faster swings
+			Role = "Elite",
+			MaxHealth = 420,
+			Damage = 30,
+			AttackInterval = 2.2,
+			MoveSpeedScale = 0.95,
+			AggroRange = AGGRO,
+			LeashRange = LEASH,
+			AttackRange = 6,
+			AttackWindup = 0.6,
+			GuardPercent = 0.6,
+			GuardArcDegrees = 120,
+			GuardBreakOnChargedSeconds = 2,
+			CanBeGrabbed = true,
+			CanBeStaggered = false,
+			CanBeKnockedDown = false,
+			BodySize = Vector3.new(4, 1.7, 4),
+			AttackOrigin = Vector3.new(0, 0, 2),
+			Leap = {
+				MinRange = 8,
+				MaxRange = 20,
+				TellSeconds = 0.8,
+				MaxDistance = 20,
+				Height = 5,
+				FlightSeconds = 0.5,
+				ImpactSize = Vector3.new(8, 3, 8),
+				Damage = 22,
+				KnockdownSeconds = 1,
+				Cooldown = 7,
+				WaitSeconds = 3, -- waits on the high spot a little, then walks
+			},
+			Charge = {
+				TelegraphSeconds = 0.9,
+				SpeedScale = 2.4,
+				Distance = 26,
+				MinRange = 12,
+				MaxRange = 24,
+				Damage = 26,
+				Cooldown = 10,
+			},
+			Phases = {
+				{ AtFraction = 0.5, PauseSeconds = 0.8, EnableCharge = true, AttackInterval = 1.8 },
+			} :: { CreaturePhase },
+			HeadSize = 2.2,
+			Color = Color3.fromRGB(150, 30, 60),
+		},
+		W19 = { -- stage 2 boss: leaps from the start; 66%: charge + calls an ember swarm; 33%: faster + calls leapers
+			Role = "Boss",
+			MaxHealth = 2200,
+			Damage = 30,
+			AttackInterval = 2.3,
+			MoveSpeedScale = 0.75,
+			AggroRange = AGGRO,
+			LeashRange = LEASH,
+			AttackRange = 9,
+			AttackWindup = 0.8, -- the shared boss tell, every phase
+			CanBeGrabbed = false,
+			CanBeStaggered = false,
+			CanBeKnockedDown = false,
+			Leap = { -- open from spawn (no phase opens it); WaitSeconds MUST be 0 for a boss (see W10)
+				MinRange = 12,
+				MaxRange = 26,
+				TellSeconds = 0.8,
+				MaxDistance = 26,
+				Height = 8,
+				FlightSeconds = 0.65,
+				ImpactSize = Vector3.new(13, 6, 13),
+				Damage = 28,
+				KnockdownSeconds = 1,
+				Cooldown = 9,
+				WaitSeconds = 0,
+			},
+			Charge = { -- 16 x 0.75 x 2.2 = ~26 studs/s
+				TelegraphSeconds = 0.9,
+				SpeedScale = 2.2,
+				Distance = 32,
+				MinRange = 12,
+				MaxRange = 26,
+				Damage = 28,
+				Cooldown = 9,
+			},
+			GapCloseMaxRise = 3,
+			Phases = {
+				{
+					AtFraction = 0.66,
+					PauseSeconds = 1.2,
+					EnableCharge = true,
+					Summon = { Type = "W11", CountByPlayers = { 2, 3, 4, 4 } },
+				},
+				{
+					AtFraction = 0.33,
+					PauseSeconds = 1.2,
+					AttackInterval = 1.7,
+					Summon = { Type = "W13", CountByPlayers = { 1, 2, 2, 3 } },
+				},
+			} :: { CreaturePhase },
+			BodySize = Vector3.new(7, 6.5, 5.4),
+			HeadSize = 3.5,
+			Color = Color3.fromRGB(90, 30, 20),
+		},
 	} :: { [string]: CreatureType },
 
-	-- Ordered: Waves[1]..Waves[10]. Room = which room the wave is fought in.
+	-- Ordered: Waves[1]..Waves[20] (stage 1 = 1-10, stage 2 = 11-20). Room = which room the wave is fought in.
 	Waves = {
 		{
 			Room = 1,
@@ -542,7 +842,238 @@ local WaveConfig = {
 				},
 			},
 		},
+
+		-- ── STAGE 2: waves 11-20, rooms 5-8 (WaveConfig.Stages[2]). Mixed waves on purpose: each wave
+		-- pairs a new creature with one the players already know. CountByPlayers = { solo, 2, 3, 4 }.
+		{
+			Room = 5,
+			IsMilestone = true,
+			SpawnGroups = {
+				{
+					Type = "W11",
+					CountByPlayers = { 6, 10, 13, 16 },
+					SpawnPointTag = "Ring",
+					DelaySeconds = 0,
+					HealthScalePerExtraPlayer = 0,
+				},
+			},
+		},
+		{
+			Room = 5,
+			IsMilestone = false,
+			SpawnGroups = {
+				{
+					Type = "W12",
+					CountByPlayers = { 2, 5, 6, 7 },
+					SpawnPointTag = "Far",
+					DelaySeconds = 0,
+					HealthScalePerExtraPlayer = 0.2,
+				},
+				{
+					Type = "W11",
+					CountByPlayers = { 3, 5, 6, 8 },
+					SpawnPointTag = "Ring",
+					DelaySeconds = 4,
+					HealthScalePerExtraPlayer = 0,
+				},
+			},
+		},
+		{
+			Room = 5,
+			IsMilestone = false,
+			SpawnGroups = {
+				{
+					Type = "W13",
+					CountByPlayers = { 2, 4, 5, 6 },
+					SpawnPointTag = "Ring",
+					DelaySeconds = 0,
+					HealthScalePerExtraPlayer = 0.3,
+				},
+				{
+					Type = "W12",
+					CountByPlayers = { 1, 2, 3, 3 },
+					SpawnPointTag = "Far",
+					DelaySeconds = 6,
+					HealthScalePerExtraPlayer = 0.2,
+				},
+			},
+		},
+		{
+			Room = 6,
+			IsMilestone = true,
+			SpawnGroups = {
+				{
+					Type = "W14",
+					CountByPlayers = { 3, 6, 7, 8 },
+					SpawnPointTag = "Air",
+					DelaySeconds = 0,
+					HealthScalePerExtraPlayer = 0.2,
+				},
+				{
+					Type = "W11",
+					CountByPlayers = { 0, 4, 5, 6 },
+					SpawnPointTag = "Ring",
+					DelaySeconds = 5,
+					HealthScalePerExtraPlayer = 0,
+				},
+			},
+		},
+		{
+			Room = 6,
+			IsMilestone = false,
+			SpawnGroups = {
+				{
+					Type = "W15",
+					CountByPlayers = { 1, 3, 4, 4 },
+					SpawnPointTag = "Ring",
+					DelaySeconds = 0,
+					HealthScalePerExtraPlayer = 0.4,
+				},
+				{
+					Type = "W12",
+					CountByPlayers = { 1, 3, 3, 4 },
+					SpawnPointTag = "Far",
+					DelaySeconds = 3,
+					HealthScalePerExtraPlayer = 0.2,
+				},
+			},
+		},
+		{
+			Room = 6,
+			IsMilestone = false,
+			SpawnGroups = {
+				{
+					Type = "W16",
+					CountByPlayers = { 2, 3, 3, 4 },
+					SpawnPointTag = "Edge",
+					DelaySeconds = 0,
+					HealthScalePerExtraPlayer = 0.4,
+				},
+				{
+					Type = "W11",
+					CountByPlayers = { 4, 8, 10, 12 },
+					SpawnPointTag = "Ring",
+					DelaySeconds = 1,
+					HealthScalePerExtraPlayer = 0,
+				},
+				{
+					Type = "W13",
+					CountByPlayers = { 0, 2, 2, 3 },
+					SpawnPointTag = "Ring",
+					DelaySeconds = 8,
+					HealthScalePerExtraPlayer = 0.3,
+				},
+			},
+		},
+		{
+			Room = 7,
+			IsMilestone = true,
+			SpawnGroups = {
+				{
+					Type = "W17",
+					CountByPlayers = { 2, 3, 4, 4 },
+					SpawnPointTag = "Edge",
+					DelaySeconds = 0,
+					HealthScalePerExtraPlayer = 0.4,
+				},
+				{
+					Type = "W14",
+					CountByPlayers = { 1, 3, 4, 5 },
+					SpawnPointTag = "Air",
+					DelaySeconds = 5,
+					HealthScalePerExtraPlayer = 0.2,
+				},
+			},
+		},
+		{
+			Room = 7,
+			IsMilestone = false,
+			SpawnGroups = {
+				{
+					Type = "W18",
+					CountByPlayers = { 1, 1, 2, 2 },
+					SpawnPointTag = "High",
+					DelaySeconds = 0,
+					HealthScalePerExtraPlayer = 0.5,
+				},
+				{
+					Type = "W11",
+					CountByPlayers = { 3, 6, 8, 10 },
+					SpawnPointTag = "Ring",
+					DelaySeconds = 3,
+					HealthScalePerExtraPlayer = 0,
+				},
+			},
+		},
+		{
+			Room = 7,
+			IsMilestone = false,
+			SpawnGroups = { -- the gauntlet: one of each, arriving in turns
+				{
+					Type = "W15",
+					CountByPlayers = { 1, 2, 2, 3 },
+					SpawnPointTag = "Far",
+					DelaySeconds = 0,
+					HealthScalePerExtraPlayer = 0.4,
+				},
+				{
+					Type = "W16",
+					CountByPlayers = { 1, 2, 2, 3 },
+					SpawnPointTag = "Edge",
+					DelaySeconds = 0,
+					HealthScalePerExtraPlayer = 0.4,
+				},
+				{
+					Type = "W13",
+					CountByPlayers = { 1, 3, 3, 4 },
+					SpawnPointTag = "Ring",
+					DelaySeconds = 5,
+					HealthScalePerExtraPlayer = 0.3,
+				},
+				{
+					Type = "W12",
+					CountByPlayers = { 1, 2, 3, 3 },
+					SpawnPointTag = "Far",
+					DelaySeconds = 10,
+					HealthScalePerExtraPlayer = 0.2,
+				},
+			},
+		},
+		{
+			Room = 8,
+			IsMilestone = true,
+			SpawnGroups = {
+				{
+					Type = "W19",
+					CountByPlayers = { 1 },
+					MaxHealthByPlayers = { 900 }, -- solo (Studio tests); 2+ players = 2200 scaled
+					SpawnPointTag = "Center",
+					DelaySeconds = 0,
+					HealthScalePerExtraPlayer = 0.6,
+				},
+			},
+		},
 	} :: { Wave },
+
+	-- Stage 1 = waves 1-10 (rooms 1-4), Stage 2 = waves 11-20 (rooms 5-8). Order matters.
+	Stages = {
+		{
+			Name = "Stage 1",
+			FirstWave = 1,
+			LastWave = 10,
+			MinPlayers = 1,
+			PadPosition = Vector3.new(0, 0.5, 30), -- = Run.StartPadPosition (the hub's portal frames it)
+			PadColor = Color3.fromRGB(120, 40, 40),
+		},
+		{
+			Name = "Stage 2",
+			FirstWave = 11,
+			LastWave = 20,
+			MinPlayers = 2, -- Orel 20.11 (stage-access-rule.md); "friends only vs anyone" still open
+			PadPosition = Vector3.new(26, 0.5, 30),
+			PadColor = Color3.fromRGB(200, 90, 30),
+		},
+	} :: { Stage },
 
 	-- Player-facing hint under the wave banner the FIRST time each of these creatures appears, per
 	-- player, once per run (client only; MAX 17.11). English.
@@ -553,6 +1084,14 @@ local WaveConfig = {
 		W6 = "Armored! Charged attacks break armor.",
 		W8 = "Cores shield each other. A charged hit breaks the link.",
 		W9 = "Hit its back, or use a charged attack to break its guard.",
+		W12 = "Shield spitters block from the front. Flank them or use a charged hit.",
+		W13 = "Leapers jump in from far away. Watch the glow and dodge.",
+		W14 = "Storm flyers dive more often. Keep moving!",
+		W15 = "Juggernauts charge! Charged attacks break their armor.",
+		W16 = "Wardens shield EVERY creature near them. Kill them first.",
+		W17 = "Crushers leap in, then grab. Hit them hard to break free.",
+		W18 = "The Champion charges when hurt. Break its guard from behind.",
+		W19 = "The Tyrant calls help when hurt. Clear the adds, then strike.",
 	} :: { [string]: string },
 	CreatureHintSeconds = 4,
 
@@ -591,8 +1130,8 @@ local WaveConfig = {
 		SkipWhenAllReady = true, -- doc
 		HealPercentPerWave = 0.2, -- doc
 		RoomTransitionPauseSeconds = 25, -- doc: the pause before the first wave of a new room
-		FullHealAfterWaves = { 3, 6, 9 }, -- doc: the room transitions
-		SoloFullHealAfterWaves = { 3, 5, 6, 8, 9 }, -- stage1-solo-balance (Orel yes 18.11; round 2 adds 5): solo starts each room's last wave at full health
+		FullHealAfterWaves = { 3, 6, 9, 10, 13, 16, 19 }, -- doc: the room transitions (10: into stage 2)
+		SoloFullHealAfterWaves = { 3, 5, 6, 8, 9, 10, 12, 13, 15, 16, 18, 19 }, -- stage1-solo-balance (Orel yes 18.11; round 2 adds 5): solo starts each room's last wave at full health
 		ReviveDownedAtWaveEnd = true, -- doc: Downed players get up when the wave ends (bleedout stopped)
 		DeadReturnHealthPercent = 0.5, -- doc: the Dead come back at the next wave start with this
 		ResetCooldownsOnWaveStart = true, -- doc
@@ -627,6 +1166,10 @@ local WaveConfig = {
 		LoseGraceSeconds = 3, -- no "everyone is down" check this soon after a wave starts (respawns loading)
 		StartPadPosition = Vector3.new(0, 0.5, 30), -- lobby pad: stand on it; a countdown then starts the run
 		StartPadSize = Vector3.new(10, 1, 10),
+		-- Stage 2: after a stage's last wave the run goes straight on to the next stage when the party
+		-- may enter it (MinPlayers); the pause before it is this long. Otherwise the run is won as before.
+		ContinueToNextStage = true,
+		StageTransitionPauseSeconds = 30,
 	},
 
 	-- Creature AI timing (one loop for all creatures).

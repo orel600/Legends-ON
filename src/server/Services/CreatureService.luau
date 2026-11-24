@@ -101,6 +101,7 @@ type DiedCallback = (creature: Creature) -> ()
 local Ai = WaveConfig.Ai
 local diveBlocked: (Creature, Model) -> boolean -- flyer dive queue (below)
 local endDive: (Creature) -> ()
+local summon: (Creature, string, { number }) -> () -- phase summon (below)
 local FLYER_ROOM_MARGIN = 4 -- studs a flyer keeps from its room's walls and barrier top
 local Limits = WaveConfig.Limits
 
@@ -848,6 +849,32 @@ local function handleUnreachable(creature: Creature, targetRoot: BasePart): bool
 	return false
 end
 
+-- Phase summon (stage 2 boss): `typeId` creatures on a ring around the caller, on the ground inside its
+-- room, in the caller's wave and run (so the wave waits for them too). Count by the wave's player count.
+local SUMMON_RING = 9 -- studs from the caller's centre (outside even the boss's body)
+function summon(creature: Creature, typeId: string, counts: { number })
+	local count = if #counts > 0 then counts[math.clamp(wavePlayerCount, 1, #counts)] else 0
+	local centre = creature.root.Position
+	for i = 1, count do
+		local angle = (i / count) * math.pi * 2 + math.random() * 0.5
+		local flat = centre + Vector3.new(math.cos(angle) * SUMMON_RING, 0, math.sin(angle) * SUMMON_RING)
+		local inside = ArenaService.clampToRoom(creature.room, flat, 4)
+		local ground = MovementService.groundY(Vector3.new(inside.X, centre.Y + 10, inside.Z))
+			or ArenaService.surfaceY(creature.room, inside)
+		CreatureService.spawn(
+			typeId,
+			Vector3.new(inside.X, ground, inside.Z),
+			creature.wave,
+			creature.runId,
+			1,
+			creature.room
+		)
+	end
+	if count > 0 then
+		print(`[Wave] {creature.typeId} summoned {count} x {typeId}`)
+	end
+end
+
 -- Phases: true while the creature is in its phase-change pause (do nothing this tick).
 local function updatePhase(creature: Creature): boolean
 	local phases = creature.def.Phases :: { any }
@@ -884,6 +911,9 @@ local function updatePhase(creature: Creature): boolean
 		end
 		if phase.AttackInterval then
 			creature.attackId = Creatures.phaseAttackId(creature.typeId, i)
+		end
+		if phase.Summon then
+			summon(creature, phase.Summon.Type, phase.Summon.CountByPlayers)
 		end
 	end
 	creature.phase = reached

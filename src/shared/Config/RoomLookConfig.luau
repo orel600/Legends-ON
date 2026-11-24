@@ -1,5 +1,5 @@
 --!strict
--- The look of the 4 stage rooms (Orel 17.11: all 4 rooms at once; docs/concept/rooms-upgrade-prep.md,
+-- The look of the stage rooms (1-4 = stage 1; 5-8 = stage 2, Nir 24.11) (Orel 17.11: all 4 rooms at once; docs/concept/rooms-upgrade-prep.md,
 -- DANA). LOOK ONLY: the layout (ArenaConfig.Rooms), the waves and the creatures are unchanged, and
 -- nothing here collides, is queried or blocks a path.
 --   * per-room lighting / fog / mist during a run (progress through the stage reads); FogStart stays
@@ -177,6 +177,80 @@ local RoomLookConfig = {
 			Wall = Color3.fromRGB(36, 32, 42),
 			EdgeGlow = EDGE_GLOW,
 			ExtraTrees = 2, -- tall skyline trees on the periphery ring (plus the archway pairs)
+		},
+		-- ── STAGE 2 (rooms 5-8): hotter, angrier colours than stage 1, same brightness ratios (QUINN's
+		-- tested ambients), so the readability rules hold. BOB PLACEHOLDER, tune after captures.
+		-- 5 (waves 11-13): ember orange, the stage 2 welcome.
+		{
+			Lighting = {
+				Ambient = Color3.fromRGB(160, 120, 96),
+				OutdoorAmbient = Color3.fromRGB(168, 126, 100),
+				FogColor = Color3.fromRGB(44, 24, 14),
+				FogEnd = 180,
+				MoonScale = 0.95,
+				AtmosphereDensity = 0.42,
+				AtmosphereColor = Color3.fromRGB(110, 66, 40),
+				Horizon = { Haze = 1.6, Glare = 0, Decay = Color3.fromRGB(130, 70, 40), Offset = 0 },
+			},
+			Floor = { Color = Color3.fromRGB(46, 36, 32), Material = Enum.Material.Cobblestone },
+			Block = { Color = Color3.fromRGB(100, 80, 68), Material = Enum.Material.Slate },
+			Wall = Color3.fromRGB(42, 32, 28),
+			EdgeGlow = EDGE_GLOW,
+			ExtraTrees = 2,
+		},
+		-- 6 (waves 14-16): toxic teal.
+		{
+			Lighting = {
+				Ambient = Color3.fromRGB(106, 150, 146),
+				OutdoorAmbient = Color3.fromRGB(110, 158, 152),
+				FogColor = Color3.fromRGB(16, 36, 36),
+				FogEnd = 170,
+				MoonScale = 0.95,
+				AtmosphereDensity = 0.44,
+				AtmosphereColor = Color3.fromRGB(56, 98, 96),
+				Horizon = { Haze = 1.6, Glare = 0, Decay = Color3.fromRGB(60, 110, 104), Offset = 0 },
+			},
+			Floor = { Color = Color3.fromRGB(34, 42, 42), Material = Enum.Material.Cobblestone },
+			Block = { Color = Color3.fromRGB(78, 96, 94), Material = Enum.Material.Slate },
+			Wall = Color3.fromRGB(30, 38, 38),
+			EdgeGlow = EDGE_GLOW,
+			ExtraTrees = 2,
+		},
+		-- 7 (waves 17-19): pale frost.
+		{
+			Lighting = {
+				Ambient = Color3.fromRGB(140, 150, 175),
+				OutdoorAmbient = Color3.fromRGB(148, 158, 186),
+				FogColor = Color3.fromRGB(30, 36, 52),
+				FogEnd = 160,
+				MoonScale = 1.05,
+				AtmosphereDensity = 0.46,
+				AtmosphereColor = Color3.fromRGB(92, 102, 130),
+				Horizon = { Haze = 1.6, Glare = 0, Decay = Color3.fromRGB(100, 118, 150), Offset = 0 },
+			},
+			Floor = { Color = Color3.fromRGB(42, 44, 52), Material = Enum.Material.Cobblestone },
+			Block = { Color = Color3.fromRGB(104, 108, 122), Material = Enum.Material.Slate },
+			Wall = Color3.fromRGB(38, 40, 48),
+			EdgeGlow = EDGE_GLOW,
+			ExtraTrees = 2,
+		},
+		-- 8 (wave 20, stage 2 boss): blood red, the densest mist; still FogEnd >= 120.
+		{
+			Lighting = {
+				Ambient = Color3.fromRGB(165, 104, 104),
+				OutdoorAmbient = Color3.fromRGB(172, 108, 108),
+				FogColor = Color3.fromRGB(46, 14, 14),
+				FogEnd = 140,
+				MoonScale = 0.9,
+				AtmosphereDensity = 0.5,
+				AtmosphereColor = Color3.fromRGB(110, 46, 46),
+				Horizon = { Haze = 1.6, Glare = 0, Decay = Color3.fromRGB(130, 46, 46), Offset = 0 },
+			},
+			Floor = { Color = Color3.fromRGB(46, 32, 32), Material = Enum.Material.Cobblestone },
+			Block = { Color = Color3.fromRGB(104, 78, 78), Material = Enum.Material.Slate },
+			Wall = Color3.fromRGB(40, 28, 28),
+			EdgeGlow = EDGE_GLOW,
+			ExtraTrees = 2,
 		},
 	} :: { RoomLook },
 }
