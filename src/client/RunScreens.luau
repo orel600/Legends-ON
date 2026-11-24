@@ -116,10 +116,20 @@ function RunScreens.start()
 		dim.Visible = false
 	end
 
+	-- Waves in this stage: Stage_FirstWave..Stage_LastWave when the server sets them (multi-stage),
+	-- else the whole run.
+	local function stageWaves(): number
+		local first, last = attr("Stage_FirstWave"), attr("Stage_LastWave")
+		if type(first) == "number" and type(last) == "number" and last >= first then
+			return last - first + 1
+		end
+		return attr("Stage_WaveCount") or 0
+	end
+
 	local function victoryBody()
 		local stats = ComboCounter.stats
 		local lines = {
-			`Time  {formatTime(os.clock() - runStartedAt)}     Waves  {attr("Stage_WaveCount") or 0}`,
+			`Time  {formatTime(os.clock() - runStartedAt)}     Waves  {stageWaves()}`,
 			`Kills  {stats.kills}     Damage  {UiKit.thousands(stats.damage)}     Best combo  {stats.bestCombo}`,
 		}
 		if summary and math.abs(summary.at - wonAt) <= Config.SummaryWindowSeconds then
@@ -143,7 +153,13 @@ function RunScreens.start()
 		elseif kind == "RunWon" then
 			wonAt = os.clock()
 			title.Text = "VICTORY!"
-			subtitle.Text = if attr("Stage_Difficulty") == "Nightmare" then "Nightmare cleared" else "Stage cleared"
+			local name = if type(payload) == "table" and type(payload.name) == "string"
+				then payload.name
+				else attr("Stage_Name")
+			local stageName = if type(name) == "string" and name ~= "" then name else "Stage"
+			subtitle.Text = if attr("Stage_Difficulty") == "Nightmare"
+				then `{stageName} cleared on Nightmare`
+				else `{stageName} cleared`
 			victoryBody()
 			show("Won", Config.VictoryColor)
 			hideAt = os.clock() + WaveConfig.Run.WinReturnSeconds
