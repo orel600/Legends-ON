@@ -126,9 +126,9 @@ function ShopCard.start()
 			local carry = number(`Item_{itemId}`)
 			local max = if def and type(def.MaxCarry) == "number" then def.MaxCarry else nil
 			info.Text = if def
-				then `Heals {percent(def.HealShare)} of your health when you drop below {percent(
-					def.HealBelow
-				)}. You carry {carry}{if max then `/{max}` else ""}.`
+				then `Heals {percent(def.HealShare)} of your health when you drop below {percent(def.HealBelow)}. You carry {carry}{if max
+					then `/{max}`
+					else ""}.`
 				else `You carry {carry}.`
 			if max and carry >= max then
 				price.Text = "You can't carry more"
