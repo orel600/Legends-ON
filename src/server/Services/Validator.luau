@@ -2,8 +2,9 @@
 -- Startup validator: runs once at server start, WARNS (never errors) with one line per problem,
 -- then prints "Validator: N warnings". Catches a bad config edit or a bad model import at once.
 -- PrimaryPart is required for Characters, Weapons and the Arrow (not Creatures).
--- Checks: WaveConfig creature slots, waves and spawn points; every kit; the imported models in
--- ServerStorage.Models (Creatures, Characters, Weapons, Projectiles).
+-- Checks: WaveConfig creature slots, waves and spawn points; every kit; and, for every model
+-- ModelInventory expects in ServerStorage.Models, whether what is there can be used (class,
+-- PrimaryPart, feet pivot). A model that is simply MISSING is ModelInventory's one startup line.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
@@ -12,11 +13,14 @@ local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
 local ArenaConfig = require(ReplicatedStorage.Shared.Config.ArenaConfig)
 local Kits = require(ReplicatedStorage.Shared.Kits)
 local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
+local ModelInventory = require(script.Parent.ModelInventory)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
 
 local Validator = {}
 
+-- The creature SLOTS the waves need in WaveConfig (the models for them: ModelInventory).
 local REQUIRED_CREATURES = { "W1", "W2", "W3", "W4", "W5", "W6", "W7", "W8", "W9", "W10" }
+
 local FEET_TOLERANCE = 0.1 -- a character's pivot may sit this fraction of its height off its bottom
 
 local count = 0
@@ -397,83 +401,42 @@ end
 -- ── imported models ────────────────────────────────────────────────────
 
 -- needsPrimary = false for creatures: their swap fits by bounding box (MAX 17.11).
-local function checkModel(where: string, folder: Instance?, name: string, needsPrimary: boolean?): Model?
-	local found = if folder then folder:FindFirstChild(name) else nil
-	if not found then
-		warnLine(`{where}.{name}: model is missing`)
-		return nil
-	end
-	if not found:IsA("Model") then
-		warnLine(`{where}.{name}: is a {found.ClassName}, expected a Model`)
-		return nil
-	end
-	if needsPrimary ~= false and not found.PrimaryPart then
-		warnLine(`{where}.{name}: has no PrimaryPart`)
-	end
-	return found
-end
-
 local function checkModels()
 	local root = ServerStorage:FindFirstChild(ModelSwapConfig.RootFolder)
-	local rootWhere = `ServerStorage.{ModelSwapConfig.RootFolder}`
 	if not root then
-		warnLine(`{rootWhere} is missing: every creature, character and weapon uses its placeholder`)
+		warnLine(
+			`ServerStorage.{ModelSwapConfig.RootFolder} is missing: every creature, character and weapon uses its placeholder`
+		)
 		return
 	end
-	local function sub(name: string): Instance?
-		local folder = root:FindFirstChild(name)
-		if not folder then
-			warnLine(`{rootWhere}.{name} folder is missing`)
+	-- A MISSING model is ModelInventory's one startup line, not a warning each. Here: only the ones
+	-- that ARE in the place but cannot be used as they are.
+	for _, item in ModelInventory.expected() do
+		local found = ModelInventory.instance(item)
+		if not found then
+			continue
 		end
-		return folder
-	end
-
-	local creatures = sub(ModelSwapConfig.CreaturesFolder)
-	if creatures then
-		local where = `{rootWhere}.{ModelSwapConfig.CreaturesFolder}`
-		for _, typeId in REQUIRED_CREATURES do
-			checkModel(where, creatures, typeId, false)
+		local where = ModelInventory.pathText(item)
+		if not ModelInventory.isUsable(item, found) then
+			warnLine(`{where}: is a {found.ClassName}, expected a Model`)
+			continue
 		end
-	end
-
-	local characters = sub(ModelSwapConfig.CharactersFolder)
-	if characters then
-		local where = `{rootWhere}.{ModelSwapConfig.CharactersFolder}`
-		for _, modelName in ModelSwapConfig.CharacterModelNames :: { [string]: string } do
-			local model = checkModel(where, characters, modelName)
-			if model then
-				-- Pivot at the feet: within FEET_TOLERANCE of the height from the bounding box bottom.
-				local box, size = model:GetBoundingBox()
-				local bottom = box.Position.Y - size.Y / 2
-				local offset = model:GetPivot().Position.Y - bottom
-				if size.Y > 0 and math.abs(offset) > size.Y * FEET_TOLERANCE then
-					warnLine(
-						`{where}.{modelName}: pivot is {string.format("%.2f", offset)} studs above its bottom (want the feet)`
-					)
-				end
+		if not found:IsA("Model") then
+			continue -- a single Part where that is allowed (props, armour pieces)
+		end
+		local model: Model = found
+		if item.NeedsPrimaryPart and not model.PrimaryPart then
+			warnLine(`{where}: has no PrimaryPart`)
+		end
+		if item.FeetPivot then
+			-- Pivot at the feet: within FEET_TOLERANCE of the height from the bounding box bottom.
+			local box, size = model:GetBoundingBox()
+			local bottom = box.Position.Y - size.Y / 2
+			local offset = model:GetPivot().Position.Y - bottom
+			if size.Y > 0 and math.abs(offset) > size.Y * FEET_TOLERANCE then
+				warnLine(`{where}: pivot is {string.format("%.2f", offset)} studs above its bottom (want the feet)`)
 			end
 		end
-	end
-
-	local weapons = root:FindFirstChild(ModelSwapConfig.WeaponsFolder)
-	local weaponList = (ModelSwapConfig.WeaponAttach :: any) :: { [string]: { { Weapon: string } } }
-	if not weapons then
-		warnLine(`{rootWhere}.{ModelSwapConfig.WeaponsFolder} folder is missing: placeholder weapons in use`)
-	else
-		local seen: { [string]: boolean } = {}
-		for _, entries in weaponList do
-			for _, entry in entries do
-				if not seen[entry.Weapon] then
-					seen[entry.Weapon] = true
-					checkModel(`{rootWhere}.{ModelSwapConfig.WeaponsFolder}`, weapons, entry.Weapon)
-				end
-			end
-		end
-	end
-
-	local projectiles = sub(ModelSwapConfig.ProjectilesFolder)
-	if projectiles then
-		checkModel(`{rootWhere}.{ModelSwapConfig.ProjectilesFolder}`, projectiles, ModelSwapConfig.ArrowModelName)
 	end
 end
 

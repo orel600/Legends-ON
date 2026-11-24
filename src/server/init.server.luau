@@ -28,6 +28,7 @@ local ProjectileService = require(Services.ProjectileService)
 local MageService = require(Services.MageService)
 local ArenaService = require(Services.ArenaService)
 local Validator = require(Services.Validator)
+local ModelInventory = require(Services.ModelInventory)
 local CreatureService = require(Services.CreatureService)
 local WaveDirector = require(Services.WaveDirector)
 local KitSelectService = require(Services.KitSelectService)
@@ -95,8 +96,20 @@ WaveDirector.start()
 KitSelectService.start()
 CombatDebug.start()
 
--- Once, after everything started: one warning per config / model problem, then a summary line.
-task.spawn(Validator.run, ArenaService.ROOM_COUNT)
+-- Once, after everything started (the weapon builders included): one warning per config or
+-- model problem, a summary line, and the model inventory's one line about the place's models.
+-- Each is on its own: the line whose whole job is to stop a silent failure must not be skipped
+-- because the other one threw, and if either dies it says so (QUINN).
+task.spawn(function()
+	local validated, validatorError = pcall(Validator.run, ArenaService.ROOM_COUNT)
+	if not validated then
+		warn(`[Validator] crashed before finishing: {validatorError} (the model inventory still runs)`)
+	end
+	local reported, reportError = pcall(ModelInventory.report)
+	if not reported then
+		warn(`[Models] the model inventory itself crashed: {reportError}`)
+	end
+end)
 
 -- PlayerData and CharacterService hook into PlayerService, so they start first.
 PlayerData.start()
