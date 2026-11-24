@@ -39,6 +39,7 @@ local TownMap = require(script.TownMap)
 local Tutorial = require(script.Tutorial)
 local PortalCountdown = require(script.PortalCountdown)
 local PartyHud = require(script.PartyHud)
+local ShopCard = require(script.ShopCard)
 
 -- Camera needs nothing from the server, so it starts first.
 CameraOptions.start()
@@ -87,3 +88,4 @@ TownMap.start()
 Tutorial.start()
 PortalCountdown.start()
 PartyHud.start()
+ShopCard.start()
