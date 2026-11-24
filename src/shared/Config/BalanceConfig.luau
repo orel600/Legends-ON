@@ -1,0 +1,39 @@
+--!strict
+-- ONE place to tune difficulty across stages and party sizes (Nir 24.11). Multipliers on top of the
+-- per-wave numbers in WaveConfig (counts, HealthScalePerExtraPlayer) and on top of the hub's
+-- Normal / Nightmare choice (HubConfig.Difficulty). 1 = unchanged. Index by stage, then by the
+-- wave's live player count ([1] = solo; above the end = the last entry).
+--   Health: creature max health      Damage: creature (and hazard) damage to players
+--   Count: how many creatures each spawn group sends (rounded; a group that sends any sends >= 1)
+
+export type Scale = { Health: { number }, Damage: { number }, Count: { number } }
+
+local BalanceConfig = {
+	Stages = {
+		[1] = { Health = { 1, 1, 1, 1 }, Damage = { 1, 1, 1, 1 }, Count = { 1, 1, 1, 1 } }, -- Orel's tuned stage
+		[2] = { Health = { 1, 1, 1, 1 }, Damage = { 1, 1, 1, 1 }, Count = { 1, 1, 1, 1 } },
+		[3] = { Health = { 1, 1, 1, 1 }, Damage = { 1, 1, 1, 1 }, Count = { 1, 1, 1, 1 } },
+	} :: { [number]: Scale },
+
+	-- SOLO PLAY IN STAGES 2-3 (default OFF: Orel's rule is 2+ players from stage 2).
+	-- On: one player may start or continue into stages 2-3 (their pads and the stage-to-stage
+	-- continue ignore MinPlayers), and a SOLO wave in stage 2+ gets these extra multipliers.
+	SoloLaterStages = {
+		Enabled = false,
+		Health = 0.7,
+		Damage = 0.75,
+		Count = 0.75,
+	},
+}
+
+local function deepFreeze(t: { [any]: any })
+	for _, value in t do
+		if type(value) == "table" and not table.isfrozen(value) then
+			deepFreeze(value)
+		end
+	end
+	table.freeze(t)
+end
+
+deepFreeze(BalanceConfig)
+return BalanceConfig

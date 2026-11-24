@@ -38,10 +38,10 @@ local DownedService = require(script.Parent.DownedService)
 local HealthService = require(script.Parent.HealthService)
 local KitService = require(script.Parent.KitService)
 local MovementService = require(script.Parent.MovementService)
-local PlayerData = require(script.Parent.PlayerData)
 local Remotes = require(script.Parent.Remotes)
 local RewardService = require(script.Parent.RewardService)
 local DifficultyService = require(script.Parent.DifficultyService)
+local BalanceService = require(script.Parent.BalanceService)
 
 type StageState = "Idle" | "Pause" | "Wave" | "Lost" | "Won"
 type Pending = { typeId: string, dueAt: number, tag: string, healthScale: number, speedScale: number? }
@@ -183,12 +183,7 @@ local function hasCleared(player: Player, stageIndex: number): boolean
 	if here and here[stageIndex] then
 		return true
 	end
-	if stageIndex == 1 then
-		local data = PlayerData.get(player)
-		local clears = if data then data.Stage1Clears else nil
-		return type(clears) == "number" and clears > 0
-	end
-	return false
+	return RewardService.clears(player, stageIndex) > 0 -- saved Stage<n>Clears (stage 1 counts Nightmare too)
 end
 
 -- Why the players on stage `stageIndex`'s pad may not start it (player-facing), or nil. Stage 1 is
@@ -199,7 +194,7 @@ local function stageBlock(stageIndex: number, onPad: { Player }): string?
 		return nil
 	end
 	local stage = STAGES[stageIndex]
-	if #onPad < stage.MinPlayers then
+	if #onPad < stage.MinPlayers and not BalanceService.soloAllowed() then
 		return `{stage.Name} needs at least {stage.MinPlayers} players on its pad`
 	end
 	local previous = STAGES[stageIndex - 1]
@@ -423,6 +418,8 @@ local function startWave()
 	waveStartedAt = now()
 	playerCount = playerCountOverride or math.max(1, #runPlayers()) -- fixed for this wave
 	CreatureService.setPlayerCount(playerCount) -- per-player-count AI rules (the flyer dive gap)
+	local waveStage = stageOf(wave)
+	BalanceService.setWave(waveStage, playerCount) -- BalanceConfig: damage to players this wave
 	if data.IsMilestone then
 		lastMilestone = wave
 	end
@@ -451,7 +448,7 @@ local function startWave()
 			continue
 		end
 		local counts = group.CountByPlayers
-		local count = counts[math.min(playerCount, #counts)]
+		local count = BalanceService.count(counts[math.min(playerCount, #counts)], waveStage, playerCount)
 		local def = WaveConfig.CreatureTypes[group.Type]
 		local scale = 1 + group.HealthScalePerExtraPlayer * (playerCount - 1)
 		local healths = group.MaxHealthByPlayers
@@ -459,6 +456,7 @@ local function startWave()
 			scale = healths[playerCount] / def.MaxHealth -- explicit health for this player count
 		end
 		scale *= DifficultyService.healthScale() -- Nightmare: tougher creatures (HubConfig.Difficulty)
+		scale *= BalanceService.healthScale(waveStage, playerCount) -- BalanceConfig (stage, party size, solo)
 		local speeds = group.MoveSpeedScaleByPlayers
 		local speed = if speeds and #speeds > 0 then speeds[math.min(playerCount, #speeds)] else nil
 		for _ = 1, count do
@@ -593,7 +591,8 @@ local function waveCleared()
 		end
 		-- Straight on to the next stage when the party may enter it (Studio: always, for solo tests).
 		local nextStage = STAGES[stageIndex + 1]
-		local enough = nextStage ~= nil and (#runPlayers() >= nextStage.MinPlayers or RunService:IsStudio())
+		local enough = nextStage ~= nil
+			and (#runPlayers() >= nextStage.MinPlayers or RunService:IsStudio() or BalanceService.soloAllowed())
 		if nextStage and enough and RunSettings.ContinueToNextStage then
 			print(`[Wave] {stage.Name} cleared; on to {nextStage.Name}`)
 			announce("StageCleared", { stage = stageIndex, name = stage.Name, nextName = nextStage.Name })

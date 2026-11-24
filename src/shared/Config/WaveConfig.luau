@@ -665,7 +665,7 @@ local WaveConfig = {
 		},
 		W19 = { -- stage 2 boss: leaps from the start; 66%: charge + calls an ember swarm; 33%: faster + calls leapers
 			Role = "Boss",
-			MaxHealth = 2200,
+			MaxHealth = 2000, -- balance pass 24.11: was 2200 (2 players had ~1760 boss HP each vs stage 1's 1200)
 			Damage = 30,
 			AttackInterval = 2.3,
 			MoveSpeedScale = 0.75,
@@ -857,7 +857,7 @@ local WaveConfig = {
 		},
 		W27 = { -- twin 1, "Ashblade": melee, leaps and charges; enrages when the Seer dies
 			Role = "Boss",
-			MaxHealth = 1400,
+			MaxHealth = 1200, -- balance pass 24.11: was 1400 (twins together ~1920 HP per player at 2)
 			Damage = 28,
 			AttackInterval = 2.2,
 			MoveSpeedScale = 0.85,
@@ -900,7 +900,7 @@ local WaveConfig = {
 		W28 = { -- twin 2, "Cinder Seer": stays far, mortars, blinks AWAY when you get close;
 			-- enrages when Ashblade dies. Role Spitter (ranged), so the boss-wave timeout rule follows Ashblade.
 			Role = "Spitter",
-			MaxHealth = 1000,
+			MaxHealth = 850, -- balance pass 24.11: was 1000
 			Damage = 18,
 			AttackInterval = 2,
 			MoveSpeedScale = 0.7,
@@ -1149,7 +1149,7 @@ local WaveConfig = {
 			SpawnGroups = {
 				{
 					Type = "W15",
-					CountByPlayers = { 1, 3, 4, 4 },
+					CountByPlayers = { 1, 2, 3, 4 }, -- balance pass 24.11: was 1,3,4,4
 					SpawnPointTag = "Ring",
 					DelaySeconds = 0,
 					HealthScalePerExtraPlayer = 0.4,
@@ -1223,7 +1223,7 @@ local WaveConfig = {
 				},
 				{
 					Type = "W11",
-					CountByPlayers = { 3, 6, 8, 10 },
+					CountByPlayers = { 2, 6, 8, 10 }, -- balance pass 24.11: solo 3 -> 2 (with the Champion)
 					SpawnPointTag = "Ring",
 					DelaySeconds = 3,
 					HealthScalePerExtraPlayer = 0,
@@ -1290,7 +1290,7 @@ local WaveConfig = {
 					CountByPlayers = { 5, 8, 10, 12 },
 					SpawnPointTag = "Ring",
 					DelaySeconds = 0,
-					HealthScalePerExtraPlayer = 0,
+					HealthScalePerExtraPlayer = 0.2, -- balance pass 24.11: was 0 (got easier per player)
 				},
 				{
 					Type = "W11",
@@ -1482,7 +1482,7 @@ local WaveConfig = {
 				},
 				{
 					Type = "W20",
-					CountByPlayers = { 3, 5, 6, 8 },
+					CountByPlayers = { 2, 5, 6, 8 }, -- balance pass 24.11: solo 3 -> 2
 					SpawnPointTag = "Ring",
 					DelaySeconds = 4,
 					HealthScalePerExtraPlayer = 0,
