@@ -37,6 +37,7 @@ local SettingsPanel = require(script.SettingsPanel)
 local TitleScreen = require(script.TitleScreen)
 local TownMap = require(script.TownMap)
 local Tutorial = require(script.Tutorial)
+local PortalCountdown = require(script.PortalCountdown)
 
 -- Camera needs nothing from the server, so it starts first.
 CameraOptions.start()
@@ -83,3 +84,4 @@ SettingsPanel.start()
 TitleScreen.start()
 TownMap.start()
 Tutorial.start()
+PortalCountdown.start()
