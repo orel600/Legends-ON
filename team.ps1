@@ -1,6 +1,6 @@
 # Launch one standing roblox-game team session with Remote Control.
-# Usage (from the project folder): .\team.ps1 max|dana|bob|quinn|ari
-param([Parameter(Mandatory=$true)][ValidateSet('max','dana','bob','quinn','ari')][string]$Role)
+# Usage (from the project folder): .\team.ps1 max|dana|bob|quinn|ari|tutor
+param([Parameter(Mandatory=$true)][ValidateSet('max','dana','bob','quinn','ari','tutor')][string]$Role)
 Set-Location $PSScriptRoot
 # Terminals opened before an install keep an old PATH: reload it from the registry.
 $env:Path = [Environment]::GetEnvironmentVariable('Path','User') + ';' + [Environment]::GetEnvironmentVariable('Path','Machine')
