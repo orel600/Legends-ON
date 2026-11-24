@@ -1,0 +1,30 @@
+# Runs the Studio-free tests (tests/run.luau, with Lune) and the StyLua format check on every push
+# and pull request. Nothing is uploaded or published.
+name: tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Lune and StyLua
+        run: |
+          mkdir -p "$HOME/bin"
+          curl -sSL -o lune.zip https://github.com/lune-org/lune/releases/download/v0.11.1/lune-0.11.1-linux-x86_64.zip
+          unzip -o -q lune.zip -d "$HOME/bin"
+          curl -sSL -o stylua.zip https://github.com/JohnnyMorganz/StyLua/releases/download/v2.6.0/stylua-linux-x86_64.zip
+          unzip -o -q stylua.zip -d "$HOME/bin"
+          chmod +x "$HOME/bin/lune" "$HOME/bin/stylua"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+      - name: Tests
+        run: lune run tests/run
+      - name: Format check
+        run: stylua --check src tests
