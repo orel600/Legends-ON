@@ -26,6 +26,8 @@ function PlayerDataSchema.template(): Data
 		BestNightmareSeconds = 0,
 		Stage2Clears = 0,
 		BestStage2Seconds = 0,
+		Stage3Clears = 0,
+		BestStage3Seconds = 0,
 		Perks = {}, -- { ["Tank.Bulwark"] = true } (PerkConfig)
 		Quests = { Day = 0, Ids = {}, Progress = {}, Claimed = {} }, -- today's daily quests (QuestConfig)
 	}
@@ -60,6 +62,8 @@ local migrations: { [number]: (Data) -> Data } = {
 				"BestNightmareSeconds",
 				"Stage2Clears",
 				"BestStage2Seconds",
+				"Stage3Clears",
+				"BestStage3Seconds",
 			}
 		do
 			if type(data[key]) ~= "number" then
