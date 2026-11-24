@@ -32,6 +32,7 @@ local CreatureService = require(Services.CreatureService)
 local WaveDirector = require(Services.WaveDirector)
 local KitSelectService = require(Services.KitSelectService)
 local RewardService = require(Services.RewardService)
+local HubService = require(Services.HubService)
 local NpcService = require(Services.NpcService)
 local CombatDebug = require(Services.CombatDebug)
 
@@ -96,6 +97,7 @@ WaveDirector.start()
 KitSelectService.start()
 CombatDebug.start()
 RewardService.start() -- registers PlayerData.onLoaded, so before PlayerData.start()
+HubService.start() -- start area: portal + forge; also registers onLoaded
 
 -- Once, after everything started: one warning per config / model problem, then a summary line.
 task.spawn(Validator.run, ArenaService.ROOM_COUNT)

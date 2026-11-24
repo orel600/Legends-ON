@@ -29,6 +29,7 @@ local function showBalance(player: Player, coins: number)
 		value = created
 	end
 	(value :: IntValue).Value = coins
+	player:SetAttribute("Coins", coins) -- read by the client's forge prompt
 end
 
 -- Adds coins to a loaded player's saved data. Returns the amount actually added (0 if not loaded).

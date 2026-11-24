@@ -97,6 +97,8 @@ function StageHud.start()
 			showBanner("Everyone is down")
 		elseif kind == "RunWon" then
 			showBanner("Stage 1 cleared!")
+		elseif kind == "Notice" and type(payload.text) == "string" then
+			showBanner(payload.text) -- server message for this player only (e.g. the forge)
 		end
 	end)
 
