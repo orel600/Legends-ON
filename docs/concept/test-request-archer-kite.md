@@ -21,9 +21,13 @@
 
 **The policy, and the number in it is deliberate:**
 
-> **Shoot only while the boss is at 40 studs or more. Below 40, retreat until it is 40 again.**
+> **The three-shot combo: only while the boss is at 40 studs or more.**
+> **The charged shot: only at 44 studs or more.**
+> **Below those, retreat until the distance is back.**
 
-**Why 40 and not 30:** a three-shot combo takes about 1.2 s standing still, and the boss closes about 13 studs in that time. Starting a combo at 40 ends it at about 27 — still outside the 24-stud band. **A controller that opens fire at 30 drifts into the leap's range mid-combo,** which measures something else (and is worth its own run later, but not first).
+**Why 40 for the combo:** three shots take about 1.2 s standing still, and the boss closes about 13 studs in that time. Opening at 40 ends at about 27 — outside the 24-stud band. **A controller that opens fire at 30 drifts into the leap's range mid-combo,** which measures something else (worth its own run later, not first).
+
+**Why the charged shot needs its own, larger number** (QUINN caught this, and without it the policy walks her into the leap and the run measures the wrong thing): the charged shot stands still for about **1.7 s** — 0.1 windup, 1 s of charge, 0.1 active, 0.5 recovery, all at zero move speed — so the boss closes about **19** studs. Fired at 40 it ends at **21, inside the band.** **44 is the floor for that shot.**
 
 **Two runs, and the gap between them is itself the finding:**
 
@@ -31,6 +35,8 @@
 |---|---|---|
 | **1 — the floor** | Basic shots and the charged shot only | What any player stumbles into without trying |
 | **2 — the ceiling** | Full kit: the back-jump escape and the Net as well | What a player who had noticed the hole would actually do |
+
+**The Net is expected to do nothing, and it still goes in:** the projectile code skips any model marked `CannotBeStaggered`, and the boss is one, so the net should be logged as "net skipped:immune". **Fire it once anyway and report the whiff** — "we tried the Net and it did nothing to the boss" is a finding, and it belongs in the report rather than in a guess.
 
 **What to record, per run:**
 
@@ -42,7 +48,9 @@
 
 **My prediction before the run, so a different result means something is wrong rather than merely surprising:** the boss dies in **roughly 90 seconds from the first shot**, never comes within 24 studs, deals **zero** damage, and **the room never runs out** — the floor is **140 × 140 studs** with a 50-stud dais, while one cycle needs 15 to 20 studs of ground.
 
-**Where the 90 seconds comes from, so you can see which assumption breaks if it is wrong:** 600 health at 8 damage an arrow is **75 arrows = 25 three-shot combos**. One combo is about 1.2 s standing still (the boss closes ~13 studs), then about 2.3 s of retreat to regain it (16.8 against 11.2 is 5.6 studs/s of net gain). **That is ~3.5 s per 24 damage, and 25 of those is ~87 s** — well inside 300 s. The charged shot (35 damage, range 90) only makes it faster. **The assumption most likely to break is the clean retreat:** pillars, the dais edge and the stairs are all in the way, and every second she cannot back away is a second the boss keeps closing.
+**Where the 90 seconds comes from, so you can see which assumption breaks if it is wrong:** 600 health at 8 damage an arrow is **75 arrows = 25 three-shot combos**. One combo is about 1.2 s standing still (the boss closes ~13 studs), then about 2.3 s of retreat to regain it (16.8 against 11.2 is 5.6 studs/s of net gain). **That is ~3.5 s per 24 damage, and 25 of those is ~87 s** — well inside 300 s.
+
+**And the charged shot does not change that, which I had assumed wrongly before working it out:** 1.7 s still plus about 3.4 s to regain the 19 studs it costs is ~5.1 s for 35 damage. **Both routes land on about 7 damage a second,** so ~90 s is the prediction whichever one the controller favours. **The assumption most likely to break is the clean retreat:** pillars, the dais edge and the stairs are all in the way, and every second she cannot back away is a second the boss keeps closing.
 
 **Which answer the run gives — three outcomes, all three useful:**
 
@@ -89,7 +97,7 @@
 
 - **Item 1 is not a bot measurement and not a player's experience.** It is a scripted policy proving a thing is possible. It says nothing about how likely a player is to find it — and that does not matter for pricing: if it exists, somebody will find it.
 - **When the item 2 bot exists, it will dodge better than a person.** Your boss run showed the leap and the charge dealing zero to a bot that sidesteps, so for a kit with **no guard** a bot result is an **upper bound on survival**, not a picture of a real run.
-- **I did not ask for the mage or the assassin to be kite-tested, and I checked instead of assuming:** the mage's basic attack as configured is the 10-stud staff cone and the assassin is melee, so neither can stand outside 24. **The trick is the archer's alone.** If a run shows otherwise, that is a new finding and worth a line.
+- **I did not ask for the mage or the assassin to be kite-tested, and I checked instead of assuming:** **with the current StaffShock pick** the mage's basic attack is a 10-stud cone, and the assassin is melee, so neither can stand outside 24. **The trick is the archer's alone — for today's picks only.** Orel's open mage question offers **Bolts at 45 studs** instead: if he picks Bolts, the mage inherits the same hole, and this protocol would then need a second kite run for her.
 - **Nothing here says whether any of it is fun,** whether the phase glow reads at night, or how it feels on a phone. Those need a person.
 - **If something still cannot be measured the way it is written, say so instead of substituting something close.** That is how this version got written.
 
