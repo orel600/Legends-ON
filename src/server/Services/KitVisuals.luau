@@ -318,7 +318,8 @@ local function boneGrip(
 		return nil, nil
 	end
 	local grip = findGrip(visual, entry.Grip)
-	local rest = if grip then grip.WorldCFrame * correction else bone.WorldCFrame * correction
+	local turn = correction * degrees(entry.RigGripRotationDegrees) -- per-weapon rigged grip turn (nil = none)
+	local rest = if grip then grip.WorldCFrame * turn else bone.WorldCFrame * turn
 	local proxy = boneMount(character, bone, rest, `GripProxy_{entry.Hand}_{entry.Weapon}`)
 	if not proxy then
 		return nil, nil
@@ -339,7 +340,7 @@ local function placement(entry: ModelSwapConfig.WeaponEntry, character: Model, v
 			-- A rigged model: its own grip attachment, or its own hand part.
 			local grip = findGrip(visual, entry.Grip)
 			if grip then
-				return grip.WorldCFrame * correction, grip.Parent :: BasePart
+				return grip.WorldCFrame * correction * degrees(entry.RigGripRotationDegrees), grip.Parent :: BasePart
 			end
 			local hand = visual:FindFirstChild(entry.Hand, true)
 			if hand and hand:IsA("BasePart") then

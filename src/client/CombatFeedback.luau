@@ -457,6 +457,13 @@ function CombatFeedback.start()
 				arrows[payload.id] = nil -- the draw loop sees this and removes it
 			end
 			return
+		elseif kind == "CreatureTell" then
+			-- a creature's no-action pause (boss phase change): the windup tell, lit for `seconds`
+			local model, seconds = payload.model, payload.seconds
+			if typeof(model) == "Instance" and model:IsA("Model") and type(seconds) == "number" and seconds > 0 then
+				windupTell(model, seconds)
+			end
+			return
 		elseif kind == "AreaMarker" then
 			drawArea(payload)
 			return

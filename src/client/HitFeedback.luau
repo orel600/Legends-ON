@@ -17,6 +17,7 @@ local CameraConfig = require(ReplicatedStorage.Shared.Config.CameraConfig)
 local CameraShaker = require(ReplicatedStorage.Shared.Vendor.CameraShaker) :: any
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
+local CharacterAnimator = require(script.Parent.CharacterAnimator)
 local StormrendFX = require(script.Parent.StormrendFX)
 
 local Shake = CameraConfig.CameraShake
@@ -96,6 +97,7 @@ local function onHit(payload: { [string]: any })
 	shake("Hit")
 	if HitStop.Enabled then
 		StormrendFX.hitStop(character, HitStop.Seconds)
+		CharacterAnimator.hitStop(character, HitStop.Seconds) -- the attack clip, when one plays
 	end
 end
 

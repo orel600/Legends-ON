@@ -16,6 +16,14 @@ export type Role =
 	| "Elite"
 	| "Boss"
 
+export type CreaturePhase = {
+	AtFraction: number,
+	PauseSeconds: number,
+	EnableLeap: boolean?,
+	EnableCharge: boolean?,
+	AttackInterval: number?, -- new swing cooldown from this phase on (the windup never changes)
+}
+
 export type CreatureType = {
 	Role: Role,
 	MaxHealth: number,
@@ -42,6 +50,8 @@ export type CreatureType = {
 	AuraShieldPercent: number?,
 	AuraRadius: number?,
 	AuraAffectsOwnTypeOnly: boolean?, -- W8: buffers shield each OTHER (a lone buffer has no shield)
+	AuraBreaksOnCharged: boolean?, -- a charged hit on this buffer suppresses its own aura...
+	AuraBreakSeconds: number?, -- ...for this long (status "AuraBroken", applied once, no refresh)
 	GuardPercent: number?,
 	GuardArcDegrees: number?,
 	GuardBreakOnChargedSeconds: number?, -- a CHARGED hit on the guard breaks it this long (and lands in full)
@@ -68,6 +78,30 @@ export type CreatureType = {
 		Cooldown: number,
 		WaitSeconds: number, -- waits on its spot (high level) this long for a target in range, then walks
 	}?,
+	-- A charge as a SECOND attack (boss-phases-v1), for types whose Role is not "Charger" (W3's charge is
+	-- its own attack, on the attack cooldown). Telegraph standing still, then run Distance in a straight
+	-- line; the hit (Damage, AttackRange box, knockdown) lands at the end. Fires only while the target is
+	-- between MinRange and MaxRange: the floor stops a point-blank charge right after a parry push-back.
+	-- Run speed = player walk (16) x MoveSpeedScale x SpeedScale. Own cooldown.
+	Charge: {
+		TelegraphSeconds: number,
+		SpeedScale: number,
+		Distance: number,
+		MinRange: number,
+		MaxRange: number,
+		Damage: number,
+		Cooldown: number,
+	}?,
+	-- Health phases (boss-phases-v1). In order, highest AtFraction first; AtFraction is a fraction of the
+	-- max health the creature spawned with (solo 600 -> 396 / 198). Crossing one: the creature finishes
+	-- what it is doing, then does nothing for PauseSeconds with the shared windup tell lit, then the phase
+	-- starts. Effects add up. One hit crossing several = the lowest one, one pause. A type with phases has
+	-- its Leap / Charge closed until a phase opens it (no phases = always open).
+	Phases: { CreaturePhase }?,
+	-- Leap / Charge are skipped while the target's feet are more than this above the creature's
+	-- (QUINN: W10 leapt and charged into the room-4 dais face from the floor); it walks the stairs
+	-- instead. nil = no limit (W9 keeps leaping at any height).
+	GapCloseMaxRise: number?,
 	HeadSize: number,
 	Color: Color3,
 }
@@ -78,6 +112,9 @@ export type SpawnGroup = {
 	-- Optional speed for THIS group only, same index rule (DANA tuning-v1-3: wave-1 solo easing must not
 	-- slow the W1 escorts of later waves). nil = the type's MoveSpeedScale.
 	MoveSpeedScaleByPlayers: { number }?,
+	-- Optional max health for THIS group by player count (stage1-solo-balance round 2). Unlike the counts,
+	-- past the end does NOT repeat the last entry: it uses the type's MaxHealth x HealthScalePerExtraPlayer.
+	MaxHealthByPlayers: { number }?,
 	SpawnPointTag: string,
 	DelaySeconds: number, -- after the wave starts
 	HealthScalePerExtraPlayer: number, -- max health x (1 + this x (players - 1)); damage never scales
@@ -264,6 +301,10 @@ local WaveConfig = {
 			AuraShieldPercent = 0.5, -- doc
 			AuraRadius = 15, -- doc
 			AuraAffectsOwnTypeOnly = true, -- doc (0cd2acb)
+			-- stage1-solo-balance (Orel yes 18.11), all player counts: a direct CHARGED hit on a buffer
+			-- turns ITS OWN aura off for AuraBreakSeconds (once, no refresh); the hit lands in full.
+			AuraBreaksOnCharged = true,
+			AuraBreakSeconds = 3,
 			CanBeGrabbed = true,
 			CanBeStaggered = true,
 			CanBeKnockedDown = true, -- tuning-v1 §0 (split from CanBeStaggered)
@@ -305,7 +346,7 @@ local WaveConfig = {
 			HeadSize = 2,
 			Color = Color3.fromRGB(110, 30, 30),
 		},
-		W10 = { -- boss (Orel's Q1 still open: boss or a mixed last wave)
+		W10 = { -- boss, three phases (boss-phases-v1, Orel yes 20.11). AttackWindup stays 0.8 in EVERY phase
 			Role = "Boss",
 			MaxHealth = 1500, -- doc
 			Damage = 25, -- doc
@@ -318,6 +359,39 @@ local WaveConfig = {
 			CanBeGrabbed = false, -- doc
 			CanBeStaggered = false, -- tuning-v1
 			CanBeKnockedDown = false, -- tuning-v1 §0 (split from CanBeStaggered)
+			-- Phase 2's leap (W9's mechanic; present from spawn, the phase opens it). WaitSeconds MUST be 0:
+			-- anything else freezes the boss in phase 1 while it cannot leap (boss-phases-v1).
+			Leap = {
+				MinRange = 10, -- boss-phases-v1
+				MaxRange = 24, -- boss-phases-v1
+				TellSeconds = 0.8, -- the shared tell, do not shorten
+				MaxDistance = 24, -- boss-phases-v1
+				Height = 7, -- boss-phases-v1
+				FlightSeconds = 0.6, -- boss-phases-v1
+				ImpactSize = Vector3.new(12, 6, 12), -- boss-phases-v1
+				Damage = 25, -- boss-phases-v1: = its swing (the lesson is "move")
+				KnockdownSeconds = 1, -- boss-phases-v1
+				Cooldown = 8, -- boss-phases-v1
+				WaitSeconds = 0, -- boss-phases-v1: MUST be 0 (see above)
+			},
+			-- Phase 3's charge (W3's shape, its own action). Leap is checked first: with both ready the
+			-- leap wins and the charge covers the band while the leap cools down (deliberate).
+			Charge = {
+				TelegraphSeconds = 0.9, -- boss-phases-v1 (W3 0.8)
+				-- = ~1.54x walk (16 x MoveSpeedScale 0.7 x 2.2), 30 studs in ~1.2 s. NOTE: coupled to
+				-- MoveSpeedScale; changing the walk speed changes the charge (W3's charge has no such coupling)
+				SpeedScale = 2.2, -- boss-phases-v1
+				Distance = 30, -- boss-phases-v1
+				MinRange = 12, -- boss-phases-v1: no point-blank charge after a parry push (4 / 6 studs)
+				MaxRange = 24, -- boss-phases-v1
+				Damage = 25, -- boss-phases-v1
+				Cooldown = 10, -- boss-phases-v1
+			},
+			GapCloseMaxRise = 3, -- BOB, tunable (QUINN fix/boss-dais-reach: the room-4 dais is 5 up; stairs are 1 per step)
+			Phases = {
+				{ AtFraction = 0.66, PauseSeconds = 1.0, EnableLeap = true }, -- phase 2
+				{ AtFraction = 0.33, PauseSeconds = 1.0, EnableCharge = true, AttackInterval = 2.0 }, -- phase 3
+			} :: { CreaturePhase },
 			BodySize = Vector3.new(6, 5.5, 4.5), -- creature-notes-v1 (was 6 x 8 x 5)
 			HeadSize = 3,
 			Color = Color3.fromRGB(40, 60, 40),
@@ -400,7 +474,7 @@ local WaveConfig = {
 			SpawnGroups = {
 				{
 					Type = "W6",
-					CountByPlayers = { 2, 4, 4, 5 }, -- solo 3 -> 2 (MAX 17.11, QUINN: solo tank and archer stopped at wave 6; tunable)
+					CountByPlayers = { 1, 4, 4, 5 }, -- solo 3 -> 2 (MAX 17.11) -> 1 (stage1-solo-balance round 2, Orel yes; tunable)
 					SpawnPointTag = "Far",
 					DelaySeconds = 0,
 					HealthScalePerExtraPlayer = 0.4,
@@ -426,7 +500,7 @@ local WaveConfig = {
 			SpawnGroups = {
 				{
 					Type = "W8", -- pure wave: buffers shield each other (doc 0cd2acb)
-					CountByPlayers = { 3, 4, 4, 5 }, -- doc
+					CountByPlayers = { 2, 4, 4, 5 }, -- solo 3 -> 2 (stage1-solo-balance, Orel yes 18.11)
 					SpawnPointTag = "Far",
 					DelaySeconds = 0,
 					HealthScalePerExtraPlayer = 0.4,
@@ -447,7 +521,7 @@ local WaveConfig = {
 			SpawnGroups = {
 				{
 					Type = "W9",
-					CountByPlayers = { 2, 2, 3, 3 },
+					CountByPlayers = { 1, 2, 3, 3 }, -- solo 2 -> 1 (stage1-solo-balance, Orel yes 18.11)
 					SpawnPointTag = "High", -- waits on the high level, then leaps in
 					DelaySeconds = 0,
 					HealthScalePerExtraPlayer = 0.4,
@@ -461,6 +535,7 @@ local WaveConfig = {
 				{
 					Type = "W10",
 					CountByPlayers = { 1 },
+					MaxHealthByPlayers = { 600 }, -- solo only (stage1-solo-balance round 2, Orel yes); 2+ = 1500 scaled. If too hard: 500, then 400 (boss-phases-v1)
 					SpawnPointTag = "Center",
 					DelaySeconds = 0,
 					HealthScalePerExtraPlayer = 0.6,
@@ -472,10 +547,11 @@ local WaveConfig = {
 	-- Player-facing hint under the wave banner the FIRST time each of these creatures appears, per
 	-- player, once per run (client only; MAX 17.11). English.
 	CreatureHints = {
+		W2 = "Spitters outrange you — rush them. Your guard only covers one direction.",
 		W3 = "Chargers: step aside or guard.",
 		W4 = "Flyers dive at you. Move out of the glow!",
 		W6 = "Armored! Charged attacks break armor.",
-		W8 = "Cores shield nearby enemies. Break the link!",
+		W8 = "Cores shield each other. A charged hit breaks the link.",
 		W9 = "Hit its back, or use a charged attack to break its guard.",
 	} :: { [string]: string },
 	CreatureHintSeconds = 4,
@@ -516,6 +592,7 @@ local WaveConfig = {
 		HealPercentPerWave = 0.2, -- doc
 		RoomTransitionPauseSeconds = 25, -- doc: the pause before the first wave of a new room
 		FullHealAfterWaves = { 3, 6, 9 }, -- doc: the room transitions
+		SoloFullHealAfterWaves = { 3, 5, 6, 8, 9 }, -- stage1-solo-balance (Orel yes 18.11; round 2 adds 5): solo starts each room's last wave at full health
 		ReviveDownedAtWaveEnd = true, -- doc: Downed players get up when the wave ends (bleedout stopped)
 		DeadReturnHealthPercent = 0.5, -- doc: the Dead come back at the next wave start with this
 		ResetCooldownsOnWaveStart = true, -- doc
@@ -570,6 +647,47 @@ local WaveConfig = {
 		FlyerLowCentreHeight = 3.5, -- creature-notes-v1: in the dive / low phase a flyer's CENTRE is at most 4 up (5-stud melee height)
 		SplitSpawnOffset = 1.3, -- creature-notes-v1: W5 halves spawn this far to each side (not inside each other)
 		JumpHeight = 7.2, -- tuning-v1 (Roblox default): what creatures can jump up. Greybox check: platforms are 4-8 up and all have stairs, so creatures can reach every one
+		-- UNREACHABLE (QUINN stage 1: two W6 stood on the room-2 bridge right above a player, wave stuck at
+		-- "2 left"). A ground melee creature whose target is within UnreachableFlatRange horizontally but at
+		-- least UnreachableHeight above / below it, and out of its reach, is "unreachable". After
+		-- UnreachableRepathSeconds of that its path is thrown away and recomputed (try the stairs again);
+		-- after UnreachableRepositionSeconds it is moved to clear ground at the target's level, on a ring
+		-- of RepositionRadius around the target (in sight of it). Spitters (ranged) are exempt.
+		UnreachableFlatRange = 10, -- BOB, tunable
+		UnreachableHeight = 4, -- BOB, tunable (studs between creature and target roots)
+		UnreachableRepathSeconds = 2, -- BOB, tunable
+		UnreachableRepositionSeconds = 5, -- BOB, tunable
+		RepositionRadius = 8, -- BOB, tunable
+		RepositionAngles = 12, -- BOB: spots tried on that ring
+		-- STEP-UP (QUINN: W6s stood at the foot of the room-2 terrace stairs and never climbed). Creatures
+		-- are legless boxes floating HipHeight 0.2 over the ground, so a 1-stud stair riser is a wall to
+		-- the Humanoid. A walking creature whose way is blocked by a ledge no higher than StepMaxHeight
+		-- (probed StepProbeStuds past its body edge) does a small hop of StepJumpHeight; one hop clears
+		-- 1-2 steps. Path "Jump" waypoints still use the full JumpHeight.
+		StepMaxHeight = 1.6, -- BOB, tunable: stair rise is 1 (ArenaConfig); terrace edges (4-8) never hop
+		StepProbeStuds = 1, -- BOB, tunable
+		StepJumpHeight = 2.2, -- BOB, tunable
+		-- QUINN: W10 (6 wide) never climbed the room-4 dais. Its pathfinding agent was radius 3 on 8-wide
+		-- flights: after the navmesh erodes 3 studs from each side no stair is left, the path fails and it
+		-- walked straight at the dais wall. The agent radius is capped here (the body still fits a flight).
+		PathAgentRadiusMax = 2, -- BOB, tunable (flights are 6-8 wide)
+		-- Leap / non-Charger charge: skipped (the creature walks its path instead) when a wall or step would
+		-- cut the move to less than this (QUINN fix/boss-dais-reach: W10 leapt and charged into the dais
+		-- stairs, cut to 0 each time). Same sweep the move itself uses (MovementService.wallClearance).
+		GapCloseMinClearStuds = 2, -- BOB, tunable
+		-- WAYPOINT STALL (QUINN fix/walk-path-timing: W10's 6-wide body wedged on the side of the room-4
+		-- stair foot; the navmesh plans for a 4-wide agent, every replan gave the same path, 15 s lost).
+		-- A ground creature following a path that reaches no waypoint for WaypointStallSeconds (replans
+		-- do not reset it) walks StallBackoffStuds back, away from where the path is heading, for up to
+		-- StallBackoffSeconds, then plans a fresh path from there.
+		WaypointStallSeconds = 2.5, -- BOB, tunable
+		StallBackoffStuds = 4, -- BOB, tunable
+		StallBackoffSeconds = 0.8, -- BOB, tunable
+		-- LOOP GUARD (QUINN fix/stall-polish: wedge -> back off -> re-wedge every ~4.4 s, and each back-off
+		-- counted as movement, so the stuck rule never fired). A stall within StallRepeatRadius of the last
+		-- stall's spot (no waypoint reached in between) does NOT back off again: the stuck rule's reposition
+		-- (beside the target) acts at once instead.
+		StallRepeatRadius = 6, -- BOB, tunable
 	},
 }
 

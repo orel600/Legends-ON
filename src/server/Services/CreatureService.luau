@@ -36,6 +36,7 @@ local StatusService = require(script.Parent.StatusService)
 local KitService = require(script.Parent.KitService)
 local Perf = require(script.Parent.Perf)
 local QueryParams = require(script.Parent.QueryParams)
+local Remotes = require(script.Parent.Remotes)
 
 type CreatureType = WaveConfig.CreatureType
 type Combatant = HealthService.Combatant
@@ -47,6 +48,11 @@ type PathState = {
 	goal: Vector3,
 	computedAt: number,
 	computing: boolean,
+	failLogged: boolean, -- one "path failed" line per creature path (QA)
+	-- path timing log (Debug.LogPathTypes)
+	replans: number, -- computes on this path object
+	reason: string, -- why the running compute was started
+	waypointAt: number, -- os.clock() when the current waypoint became the goal
 }
 
 export type Creature = {
@@ -57,6 +63,11 @@ export type Creature = {
 	humanoid: Humanoid?,
 	attackId: string,
 	leapId: string?,
+	chargeId: string?, -- a non-Charger's charge (W10 phase 3)
+	leapOpen: boolean, -- Phases: closed until a phase opens it
+	chargeOpen: boolean,
+	phase: number, -- index into def.Phases of the last phase entered (0 = none yet)
+	phasePauseUntil: number, -- os.clock(): the phase-change pause (no action, tell lit)
 	waitUntil: number, -- W9: waits on its spot until a target is in leap range, or until this (os.clock)
 	wave: number,
 	runId: number,
@@ -66,6 +77,12 @@ export type Creature = {
 	progressAt: number,
 	target: Model?,
 	pathState: PathState?,
+	pathProgressAt: number, -- os.clock() of the last waypoint reached (or path start); replans keep it
+	backoffUntil: number, -- os.clock(): backing off a waypoint stall until then
+	backoffPoint: Vector3?,
+	stallSpot: Vector3?, -- where the last waypoint stall backed off from (loop guard); nil once well away
+	guardHandover: boolean, -- the loop guard started the stuck rule early (no early despawn then)
+	stallHandedOver: boolean, -- the loop guard already handed this stallSpot to the stuck rule once
 	swarmAngle: number,
 	flyGoal: Vector3?,
 	wasDiving: boolean, -- flyers: was in the dive windup last frame
@@ -75,6 +92,8 @@ export type Creature = {
 	armorBroken: boolean,
 	dotCarry: number,
 	alive: boolean,
+	unreachableSince: number?, -- os.clock() when its target became unreachable (above / below it); nil = reachable
+	repathed: boolean, -- the unreachable re-path was already tried this time
 }
 
 type DiedCallback = (creature: Creature) -> ()
@@ -174,6 +193,20 @@ local function build(typeId: string, def: CreatureType, position: Vector3, flyer
 	return model, root, humanoid
 end
 
+-- True when one of the type's phases opens `flag` (then it starts closed).
+local function phaseOpens(def: CreatureType, flag: string): boolean
+	local phases = def.Phases
+	if not phases then
+		return false
+	end
+	for _, phase in phases do
+		if (phase :: any)[flag] then
+			return true
+		end
+	end
+	return false
+end
+
 -- Spawns one creature standing on `groundPosition` (flyers at their hover height above it).
 function CreatureService.spawn(
 	typeId: string,
@@ -216,6 +249,11 @@ function CreatureService.spawn(
 		humanoid = humanoid,
 		attackId = Creatures.attackId(typeId),
 		leapId = if def.Leap then Creatures.leapId(typeId) else nil,
+		chargeId = if def.Charge then Creatures.chargeId(typeId) else nil,
+		leapOpen = not phaseOpens(def, "EnableLeap"),
+		chargeOpen = not phaseOpens(def, "EnableCharge"),
+		phase = 0,
+		phasePauseUntil = 0,
 		waitUntil = os.clock() + (if def.Leap then def.Leap.WaitSeconds else 0),
 		wave = wave,
 		runId = runId,
@@ -225,10 +263,18 @@ function CreatureService.spawn(
 		progressAt = os.clock(),
 		target = nil,
 		pathState = nil,
+		pathProgressAt = os.clock(),
+		backoffUntil = 0,
+		backoffPoint = nil,
+		stallSpot = nil,
+		guardHandover = false,
+		stallHandedOver = false,
 		swarmAngle = math.random() * math.pi * 2,
 		flyGoal = nil,
 		armorBroken = false,
 		dotCarry = 0,
+		unreachableSince = nil,
+		repathed = false,
 		wasDiving = false,
 		lowUntil = 0,
 		diveSpot = nil,
@@ -256,6 +302,16 @@ function CreatureService.aliveCount(runId: number?, wave: number?): number
 	return count
 end
 
+-- True while a living Boss-role creature belongs to this run's wave (boss-wave-timeout rule).
+function CreatureService.bossAlive(runId: number, wave: number): boolean
+	for _, creature in creatures do
+		if creature.alive and creature.runId == runId and creature.wave == wave and creature.def.Role == "Boss" then
+			return true
+		end
+	end
+	return false
+end
+
 -- Removes every creature (alive or corpse) right away.
 function CreatureService.clearAll()
 	for model in creatures do
@@ -281,6 +337,13 @@ function CreatureService.setFrozen(on: boolean)
 			if creature.humanoid then
 				creature.humanoid:MoveTo(creature.root.Position)
 			end
+		end
+	else
+		-- the frozen time is not a waypoint stall (QUINN: 1 in 3 unfreezes backed off)
+		local now = os.clock()
+		for _, creature in creatures do
+			creature.pathProgressAt = now
+			creature.backoffPoint = nil
 		end
 	end
 end
@@ -363,6 +426,13 @@ local function stopMoving(creature: Creature)
 	creature.pathState = nil
 end
 
+-- Height of the feet under a root part (its bottom, minus the Humanoid's HipHeight if any).
+local function feetY(rootPart: BasePart): number
+	local owner = rootPart.Parent
+	local humanoid = if owner then owner:FindFirstChildOfClass("Humanoid") else nil
+	return rootPart.Position.Y - rootPart.Size.Y / 2 - (if humanoid then humanoid.HipHeight else 0)
+end
+
 local function face(creature: Creature, position: Vector3)
 	local root = creature.root
 	local flat = Vector3.new(position.X - root.Position.X, 0, position.Z - root.Position.Z)
@@ -371,13 +441,34 @@ local function face(creature: Creature, position: Vector3)
 	end
 end
 
-local function computePath(creature: Creature, goal: Vector3)
+-- "[Wave] path" timing lines (Studio + Debug only; by type, Debug.LogPathTypes / "/dbg pathlog").
+local pathLogTypes: { [string]: boolean } = table.clone(CombatConfig.Debug.LogPathTypes)
+local pathLogAll = false
+local PATH_LOG_ON = RunService:IsStudio() and CombatConfig.Debug.Enabled
+
+local function pathLogging(creature: Creature): boolean
+	return PATH_LOG_ON and (pathLogAll or pathLogTypes[creature.typeId] == true)
+end
+
+-- Debug: which creature types print path timing ("all", "off", or one type id).
+function CreatureService.setPathLog(which: string)
+	if which == "off" then
+		pathLogAll = false
+		table.clear(pathLogTypes)
+	elseif which == "all" then
+		pathLogAll = true
+	else
+		pathLogTypes[which] = true
+	end
+end
+
+local function computePath(creature: Creature, goal: Vector3, reason: string)
 	local state = creature.pathState
 	if not state then
 		local size = creature.def.BodySize
 		state = {
 			path = PathfindingService:CreatePath({
-				AgentRadius = math.max(size.X, size.Z) / 2,
+				AgentRadius = math.min(math.max(size.X, size.Z) / 2, Ai.PathAgentRadiusMax),
 				AgentHeight = size.Y + creature.def.HeadSize,
 				AgentCanJump = true,
 			}),
@@ -386,6 +477,10 @@ local function computePath(creature: Creature, goal: Vector3)
 			goal = goal,
 			computedAt = 0,
 			computing = false,
+			failLogged = false,
+			replans = 0,
+			reason = reason,
+			waypointAt = os.clock(),
 		}
 		creature.pathState = state
 	end
@@ -395,20 +490,68 @@ local function computePath(creature: Creature, goal: Vector3)
 	end
 	s.computing = true
 	s.goal = goal
+	s.reason = reason
 	local from = creature.root.Position
 	task.spawn(function()
+		local started = os.clock()
 		local ok = pcall(function()
 			s.path:ComputeAsync(from, goal)
 		end)
 		if ok and s.path.Status == Enum.PathStatus.Success then
 			s.waypoints = s.path:GetWaypoints()
 			s.index = math.min(2, #s.waypoints)
+			s.waypointAt = os.clock()
+			if pathLogging(creature) then
+				local jumps = 0
+				for _, waypoint in s.waypoints do
+					if waypoint.Action == Enum.PathWaypointAction.Jump then
+						jumps += 1
+					end
+				end
+				print(
+					`[Wave] path {creature.typeId}: computed in {math.round((os.clock() - started) * 1000)} ms, {#s.waypoints} waypoints ({jumps} jump), replan #{s.replans} ({s.reason}), {math.round(
+						(goal - from).Magnitude
+					)} studs`
+				)
+			end
 		else
 			s.waypoints = {}
+			if not s.failLogged then
+				s.failLogged = true
+				print(`[Wave] {creature.typeId} path failed ({if ok then s.path.Status.Name else "error"})`)
+			end
 		end
 		s.computedAt = os.clock()
 		s.computing = false
+		s.replans += 1
 	end)
+end
+
+-- Walks the humanoid toward `point`, with a small hop when a low ledge (a stair step) blocks the way.
+local function walkTo(creature: Creature, humanoid: Humanoid, point: Vector3)
+	humanoid.JumpHeight = Ai.JumpHeight
+	local root = creature.root
+	local flat = Vector3.new(point.X - root.Position.X, 0, point.Z - root.Position.Z)
+	if flat.Magnitude > 0.1 and humanoid.FloorMaterial ~= Enum.Material.Air then
+		local size = creature.def.BodySize
+		local bottom = root.Position.Y - size.Y / 2
+		local direction = flat.Unit
+		local reach = math.max(size.X, size.Z) / 2 + Ai.StepProbeStuds
+		local params = worldParams()
+		local origin = Vector3.new(root.Position.X, bottom + 0.3, root.Position.Z)
+		local hit = workspace:Raycast(origin, direction * reach, params)
+		if hit and hit.Normal.Y < 0.5 then
+			-- a riser ahead: how high is the ledge's top just past it?
+			local above = hit.Position + direction * 0.3 + Vector3.new(0, Ai.StepMaxHeight + 0.5, 0)
+			local top = workspace:Raycast(above, Vector3.new(0, -(Ai.StepMaxHeight + 1), 0), params)
+			-- (top above the probe point: a ray started inside a tall wall would find the floor below it)
+			if top and top.Position.Y > hit.Position.Y and top.Position.Y - bottom <= Ai.StepMaxHeight then
+				humanoid.JumpHeight = Ai.StepJumpHeight
+				humanoid.Jump = true
+			end
+		end
+	end
+	humanoid:MoveTo(point)
 end
 
 -- Ground creatures walk/jump toward `goal`; flyers just get a new fly goal.
@@ -419,22 +562,43 @@ local function moveToward(creature: Creature, goal: Vector3)
 		return
 	end
 	local root = creature.root
+	local now = os.clock()
+	local backoff = creature.backoffPoint
+	if backoff then
+		local away = Vector3.new(backoff.X - root.Position.X, 0, backoff.Z - root.Position.Z)
+		if now < creature.backoffUntil and away.Magnitude > 0.5 then
+			walkTo(creature, humanoid, backoff)
+			return
+		end
+		creature.backoffPoint = nil
+		creature.pathState = nil -- a fresh path from the new spot
+		creature.pathProgressAt = now
+	end
 	local offset = goal - root.Position
 	local flatDistance = Vector3.new(offset.X, 0, offset.Z).Magnitude
 	if flatDistance <= Ai.DirectChaseRange and math.abs(offset.Y) < 3 then
 		if workspace:Raycast(root.Position, offset, worldParams()) == nil then
+			if creature.pathState and pathLogging(creature) then
+				print(`[Wave] path {creature.typeId}: straight chase ({math.round(flatDistance)} studs, in sight)`)
+			end
 			creature.pathState = nil
-			humanoid:MoveTo(goal)
+			creature.pathProgressAt = now
+			walkTo(creature, humanoid, goal)
 			return
 		end
 	end
 	local state = creature.pathState
-	if
-		not state
-		or (not state.computing and os.clock() - state.computedAt > Ai.PathRecomputeSeconds)
-		or (state.goal - goal).Magnitude > 8
-	then
-		computePath(creature, goal)
+	if not state then
+		creature.pathProgressAt = now -- a new path starts its own clock
+	end
+	local why = if not state
+		then "new"
+		elseif state.computing then nil
+		elseif (state.goal - goal).Magnitude > 8 then "goal moved"
+		elseif os.clock() - state.computedAt > Ai.PathRecomputeSeconds then "timer"
+		else nil
+	if why then
+		computePath(creature, goal, why)
 		state = creature.pathState
 	end
 	if state and #state.waypoints > 0 then
@@ -442,22 +606,106 @@ local function moveToward(creature: Creature, goal: Vector3)
 		if waypoint then
 			local toWaypoint = waypoint.Position - root.Position
 			if Vector3.new(toWaypoint.X, 0, toWaypoint.Z).Magnitude < Ai.WaypointReachStuds then
+				creature.pathProgressAt = now
+				-- real progress only once well away from the last stall's spot (QUINN: the fresh path's first
+				-- waypoint is reached on the way back into the same wedge)
+				local lastStall = creature.stallSpot
+				if lastStall and (root.Position - lastStall).Magnitude > Ai.StallRepeatRadius then
+					creature.stallSpot = nil
+					creature.stallHandedOver = false
+				end
+				if pathLogging(creature) then
+					print(
+						`[Wave] path {creature.typeId}: waypoint {state.index}/{#state.waypoints} in {string.format(
+							"%.1f",
+							now - state.waypointAt
+						)} s{if waypoint.Action == Enum.PathWaypointAction.Jump then " (jump)" else ""}, {string.format(
+							"%.1f",
+							toWaypoint.Y
+						)} up`
+					)
+					state.waypointAt = now
+				end
 				state.index += 1
 				waypoint = state.waypoints[state.index]
 			end
 		end
+		-- Waypoint stall (body wedged where the narrower navmesh agent fits): back off, then re-path.
+		if waypoint and now - creature.pathProgressAt > Ai.WaypointStallSeconds then
+			local spot = creature.stallSpot
+			if spot and (root.Position - spot).Magnitude <= Ai.StallRepeatRadius and creature.stallHandedOver then
+				-- already handed over here once (no spot beside the target): no more back-offs, the normal
+				-- stuck clock runs (back-offs would keep resetting it)
+				creature.pathProgressAt = now
+				humanoid:MoveTo(root.Position)
+				return
+			end
+			if spot and (root.Position - spot).Magnitude <= Ai.StallRepeatRadius then
+				-- loop guard: wedged again at the same place -> the stuck rule repositions it next tick
+				if pathLogging(creature) then
+					print(`[Wave] path {creature.typeId}: stalled again at the same spot; stuck rule now`)
+				end
+				creature.stallHandedOver = true
+				creature.pathProgressAt = now
+				creature.pathState = nil
+				creature.progressPosition = root.Position
+				creature.progressAt = -math.huge
+				creature.guardHandover = true
+				humanoid:MoveTo(root.Position) -- stand still: the next tick's stuck check must not see movement
+				return
+			end
+			local ahead = state.waypoints[math.min(state.index + 2, #state.waypoints)]
+			local heading =
+				Vector3.new(ahead.Position.X - waypoint.Position.X, 0, ahead.Position.Z - waypoint.Position.Z)
+			if heading.Magnitude < 0.5 then
+				heading = Vector3.new(waypoint.Position.X - root.Position.X, 0, waypoint.Position.Z - root.Position.Z)
+			end
+			if heading.Magnitude > 0.01 then
+				creature.stallSpot = root.Position
+				creature.stallHandedOver = false
+				creature.backoffPoint = root.Position - heading.Unit * Ai.StallBackoffStuds
+				creature.backoffUntil = now + Ai.StallBackoffSeconds
+				if pathLogging(creature) then
+					print(
+						`[Wave] path {creature.typeId}: stalled at waypoint {state.index}/{#state.waypoints} for {string.format(
+							"%.1f",
+							now - creature.pathProgressAt
+						)} s; backing off`
+					)
+				end
+				walkTo(creature, humanoid, creature.backoffPoint :: Vector3)
+				return
+			end
+			creature.pathProgressAt = now
+		end
 		if waypoint then
 			if waypoint.Action == Enum.PathWaypointAction.Jump then
+				humanoid.JumpHeight = Ai.JumpHeight
 				humanoid.Jump = true
+				humanoid:MoveTo(waypoint.Position)
+			else
+				walkTo(creature, humanoid, waypoint.Position)
 			end
-			humanoid:MoveTo(waypoint.Position)
 			return
 		end
 	end
-	humanoid:MoveTo(goal) -- no path (yet): head straight for it
+	walkTo(creature, humanoid, goal) -- no path (yet): head straight for it
+end
+
+-- Is the creature within its attack range (+ a margin) of its target? Then standing still is on purpose.
+local STUCK_RANGE_MARGIN = 4
+local function inReachOfTarget(creature: Creature): boolean
+	local target = creature.target
+	local targetRoot = if target then getRoot(target) else nil
+	if not targetRoot then
+		return false
+	end
+	local range = creature.def.AttackRange or 0
+	return (targetRoot.Position - creature.root.Position).Magnitude <= range + STUCK_RANGE_MARGIN
 end
 
 local function attack(creature: Creature, target: Model, targetRoot: BasePart)
+	creature.progressAt = os.clock() -- attacking (or trying to, between shots) is not "stuck"
 	face(creature, targetRoot.Position)
 	local aim = (targetRoot.Position - creature.root.Position).Unit
 	local reason = AttackService.tryStartAction(creature.model, creature.attackId, aim, target, 1)
@@ -524,6 +772,134 @@ local function despawn(creature: Creature, reason: string)
 	creature.model:Destroy()
 end
 
+-- Clear ground for `creature` at the target's level, on a ring around the target and in sight of it.
+local function repositionSpot(creature: Creature, targetRoot: BasePart): Vector3?
+	local params = worldParams()
+	local below = workspace:Raycast(targetRoot.Position, Vector3.new(0, -12, 0), params)
+	if not below then
+		return nil -- target airborne over nothing: try again next tick
+	end
+	local groundY = below.Position.Y
+	local size = creature.def.BodySize
+	local overlap = OverlapParams.new()
+	overlap.FilterType = Enum.RaycastFilterType.Exclude
+	overlap.FilterDescendantsInstances = QueryParams.combatants()
+	local count = Ai.RepositionAngles
+	local start = math.random() * math.pi * 2
+	for i = 0, count - 1 do
+		local angle = start + i / count * math.pi * 2
+		local flat = Vector3.new(math.cos(angle), 0, math.sin(angle)) * Ai.RepositionRadius
+		local probe = Vector3.new(targetRoot.Position.X + flat.X, groundY + 1.5, targetRoot.Position.Z + flat.Z)
+		-- the ground under the spot is at the target's level (not a ledge, a pit or under a bridge top)
+		local hit = workspace:Raycast(probe, Vector3.new(0, -4, 0), params)
+		if hit and math.abs(hit.Position.Y - groundY) <= 1.5 then
+			local spot = hit.Position + Vector3.new(0, size.Y / 2 + 0.5, 0)
+			local box = CFrame.new(spot + Vector3.new(0, 0.25, 0))
+			local inRoom = ArenaService.isInRoom(creature.room, spot, Limits.FallDepth)
+			local free = #workspace:GetPartBoundsInBox(box, size, overlap) == 0
+			local inSight = workspace:Raycast(spot, targetRoot.Position - spot, params) == nil
+			if inRoom and free and inSight then
+				return spot
+			end
+		end
+	end
+	return nil
+end
+
+-- Ground melee creature that cannot reach its target because of a height difference (it stands on a
+-- bridge above it, or under a ledge): re-path, then reposition. True = it was moved this tick.
+local function handleUnreachable(creature: Creature, targetRoot: BasePart): boolean
+	local offset = targetRoot.Position - creature.root.Position
+	local flat = Vector3.new(offset.X, 0, offset.Z).Magnitude
+	if flat > Ai.UnreachableFlatRange or math.abs(offset.Y) < Ai.UnreachableHeight then
+		creature.unreachableSince = nil
+		creature.repathed = false
+		return false
+	end
+	local now = os.clock()
+	local since = creature.unreachableSince
+	if not since then
+		creature.unreachableSince = now
+		return false
+	end
+	if not creature.repathed and now - since >= Ai.UnreachableRepathSeconds then
+		creature.repathed = true
+		creature.pathState = nil -- a fresh path next move (the stairs)
+		print(`[Wave] {creature.typeId} cannot reach its target (height); re-pathing`)
+	end
+	if now - since >= Ai.UnreachableRepositionSeconds then
+		local spot = repositionSpot(creature, targetRoot)
+		if spot then
+			print(`[Wave] {creature.typeId} cannot reach its target (height); moved to its level`)
+			local look = Vector3.new(offset.X, 0, offset.Z)
+			local facing = if look.Magnitude > 0.01 then look.Unit else Vector3.new(0, 0, -1)
+			creature.model:PivotTo(CFrame.lookAt(spot, spot + facing))
+			if not creature.root.Anchored then
+				creature.root.AssemblyLinearVelocity = Vector3.zero
+			end
+			creature.pathState = nil
+			creature.unreachableSince = nil
+			creature.repathed = false
+			creature.progressPosition = creature.root.Position
+			creature.progressAt = now
+			return true
+		end
+	end
+	return false
+end
+
+-- Phases: true while the creature is in its phase-change pause (do nothing this tick).
+local function updatePhase(creature: Creature): boolean
+	local phases = creature.def.Phases :: { any }
+	local now = os.clock()
+	if now < creature.phasePauseUntil then
+		if creature.humanoid then
+			stopMoving(creature)
+		end
+		creature.progressAt = now
+		return true
+	end
+	local combatant = HealthService.get(creature.model)
+	if not combatant or combatant.maxHealth <= 0 then
+		return false
+	end
+	local fraction = combatant.health / combatant.maxHealth
+	local reached = creature.phase
+	for i = creature.phase + 1, #phases do
+		if fraction <= phases[i].AtFraction then
+			reached = i
+		end
+	end
+	if reached == creature.phase then
+		return false
+	end
+	-- one hit past several thresholds: every effect up to the lowest, ONE pause (the lowest's)
+	for i = creature.phase + 1, reached do
+		local phase = phases[i]
+		if phase.EnableLeap then
+			creature.leapOpen = true
+		end
+		if phase.EnableCharge then
+			creature.chargeOpen = true
+		end
+		if phase.AttackInterval then
+			creature.attackId = Creatures.phaseAttackId(creature.typeId, i)
+		end
+	end
+	creature.phase = reached
+	local pause = phases[reached].PauseSeconds
+	creature.phasePauseUntil = now + pause
+	if creature.humanoid then
+		stopMoving(creature)
+	end
+	creature.progressAt = now
+	if pause > 0 then
+		Remotes.fireAll("CombatEvent", "CreatureTell", { model = creature.model, seconds = pause })
+	end
+	print(`[Wave] {creature.typeId} phase {reached + 1} at {math.round(fraction * 100)}% health`)
+	return pause > 0
+end
+
 local function think(creature: Creature)
 	local model = creature.model
 	local def = creature.def
@@ -553,9 +929,55 @@ local function think(creature: Creature)
 	if (root.Position - creature.progressPosition).Magnitude >= Limits.StuckMoveStuds then
 		creature.progressPosition = root.Position
 		creature.progressAt = clock
-	elseif ActionState.get(model) ~= "Idle" or creature.target == nil then
-		creature.progressAt = clock -- attacking, stunned or waiting is not "stuck"
+		creature.guardHandover = false
+	elseif ActionState.get(model) ~= "Idle" or creature.target == nil or inReachOfTarget(creature) then
+		-- attacking, stunned, waiting, or standing in attack range of its target (a ranged spitter
+		-- idling between shots; QUINN: W2s were despawned, melee could not finish wave 2) is not
+		-- "stuck". Only a creature out of range that fails to move counts (pathing failures).
+		creature.progressAt = clock
+		creature.guardHandover = false
 	elseif clock - creature.progressAt > Limits.StuckDespawnSeconds then
+		local early = creature.guardHandover
+		creature.guardHandover = false
+		-- QUINN: a stuck creature despawned = a free kill. Move it beside its target first (clear ground
+		-- at the target's level); despawn only when there is no such spot (or no target).
+		local stuckTarget = creature.target
+		local stuckTargetRoot = if stuckTarget then getRoot(stuckTarget) else nil
+		local spot = if stuckTargetRoot then repositionSpot(creature, stuckTargetRoot) else nil
+		if spot and stuckTargetRoot then
+			print(`[Wave] {creature.typeId} stuck; moved beside its target`)
+			local look = Vector3.new(stuckTargetRoot.Position.X - spot.X, 0, stuckTargetRoot.Position.Z - spot.Z)
+			local facing = if look.Magnitude > 0.01 then look.Unit else Vector3.new(0, 0, -1)
+			model:PivotTo(CFrame.lookAt(spot, spot + facing))
+			if not root.Anchored then
+				root.AssemblyLinearVelocity = Vector3.zero
+			end
+			creature.pathState = nil
+			creature.progressPosition = root.Position
+			creature.progressAt = clock
+			return
+		end
+		if early and def.Role ~= "Boss" then
+			-- loop-guard handover with no spot beside the target: no early despawn (a free kill); the
+			-- normal stuck clock runs from now
+			creature.progressPosition = root.Position
+			creature.progressAt = clock
+			return
+		end
+		if def.Role == "Boss" then
+			-- DANA boss-wave-timeout: a boss is never despawned (that would clear its wave). Back to its
+			-- spawn point with the health it has; the run is not touched (our pathing, not the player).
+			print(`[Wave] {creature.typeId} stuck; back to its spawn point (a boss is never despawned)`)
+			local home = creature.spawnPosition + Vector3.new(0, def.BodySize.Y / 2, 0) -- spawnPosition = ground
+			model:PivotTo(CFrame.new(home) * root.CFrame.Rotation)
+			if not root.Anchored then
+				root.AssemblyLinearVelocity = Vector3.zero
+			end
+			creature.pathState = nil
+			creature.progressPosition = root.Position
+			creature.progressAt = clock
+			return
+		end
 		despawn(creature, "stuck")
 		return
 	end
@@ -587,6 +1009,11 @@ local function think(creature: Creature)
 		if creature.humanoid then
 			stopMoving(creature)
 		end
+		return
+	end
+
+	-- Health phases (boss-phases-v1): Idle here, so the attack that was running has resolved.
+	if def.Phases and updatePhase(creature) then
 		return
 	end
 
@@ -647,11 +1074,15 @@ local function think(creature: Creature)
 	-- for up to WaitSeconds, then walks like any other creature.
 	local leap = def.Leap
 	local leapId = creature.leapId
-	if leap and leapId then
+	-- GapCloseMaxRise (W10): a target standing well above it (the dais) -> no leap / charge, walk up.
+	local maxRise = def.GapCloseMaxRise
+	local targetTooHigh = maxRise ~= nil and feetY(targetRoot) - feetY(root) > maxRise
+	if leap and leapId and creature.leapOpen and not targetTooHigh then
 		local flatDistance = flatToTarget.Magnitude
 		local inLeapRange = flatDistance >= leap.MinRange and flatDistance <= leap.MaxRange
 		if
 			inLeapRange
+			and MovementService.wallClearance(model, facing, math.min(flatDistance, leap.MaxDistance), leap.Height) >= Ai.GapCloseMinClearStuds
 			and ActionState.cooldownReady(model, leapId)
 			and HitQuery.hasLineOfSight(root, HealthService.get(target) :: Combatant)
 		then
@@ -675,6 +1106,30 @@ local function think(creature: Creature)
 	local ready = ActionState.cooldownReady(model, creature.attackId)
 	local targetCombatant = HealthService.get(target) :: Combatant
 
+	-- A non-Charger's charge (W10 phase 3), after the leap on purpose: only inside its range band.
+	local charge = def.Charge
+	local chargeId = creature.chargeId
+	if
+		charge
+		and chargeId
+		and creature.chargeOpen
+		and not targetTooHigh
+		and distance >= charge.MinRange
+		and distance <= charge.MaxRange
+		and ActionState.cooldownReady(model, chargeId)
+		and HitQuery.hasLineOfSight(root, targetCombatant)
+		and MovementService.wallClearance(model, facing, charge.Distance, 0) >= Ai.GapCloseMinClearStuds
+	then
+		stopMoving(creature)
+		face(creature, targetRoot.Position)
+		local reason = AttackService.tryStartAction(model, chargeId, facing, target, 1)
+		if reason and reason ~= "on cooldown" then
+			CombatLog.line(model, target, chargeId, 0, `rejected:{reason}`)
+		end
+		creature.progressAt = os.clock()
+		return
+	end
+
 	if def.Role == "Spitter" then
 		local preferred = def.PreferredRange or def.AttackRange
 		local visible = HitQuery.hasLineOfSight(root, targetCombatant)
@@ -696,6 +1151,9 @@ local function think(creature: Creature)
 			stopMoving(creature)
 			attack(creature, target, targetRoot)
 		else
+			if creature.humanoid and handleUnreachable(creature, targetRoot) then
+				return
+			end
 			moveToward(creature, targetRoot.Position)
 		end
 	elseif def.Role == "Flyer" then
@@ -724,6 +1182,8 @@ local function think(creature: Creature)
 			else root.Position
 		if (targetRoot.Position - reachFrom).Magnitude <= def.AttackRange then
 			creature.progressAt = os.clock()
+			creature.unreachableSince = nil
+			creature.repathed = false
 			stopMoving(creature)
 			if ready then
 				attack(creature, target, targetRoot)
@@ -731,6 +1191,9 @@ local function think(creature: Creature)
 				face(creature, targetRoot.Position)
 			end
 		else
+			if creature.humanoid and handleUnreachable(creature, targetRoot) then
+				return
+			end
 			local goal = targetRoot.Position
 			if def.Role == "SwarmBiter" and distance > def.AttackRange * 2 then
 				-- Spread out: each biter heads for its own spot around the target.
@@ -818,6 +1281,8 @@ end
 
 -- Is `target` inside another living buffer's aura? With AuraAffectsOwnTypeOnly the aura only
 -- shields other buffers (a lone buffer has no shield).
+local AURA_BROKEN = "AuraBroken" -- status: this buffer's own aura is off (a charged hit on it)
+
 local function isBuffed(target: Model, targetRole: string): boolean
 	local position = target:GetPivot().Position
 	for model, creature in creatures do
@@ -828,6 +1293,7 @@ local function isBuffed(target: Model, targetRole: string): boolean
 			and model ~= target
 			and creature.def.Role == "Buffer"
 			and radius
+			and not StatusService.has(model, AURA_BROKEN)
 			and (not ownTypeOnly or targetRole == "Buffer")
 		then
 			if (model:GetPivot().Position - position).Magnitude <= radius then
@@ -885,10 +1351,24 @@ local function makeBeam(from: Attachment, to: Attachment, parent: Instance): Bea
 end
 
 local function updateShieldLinks()
-	local wanted: { [Model]: { [Model]: boolean } } = {}
+	local wanted: { [Model]: { [Model]: boolean } } = {} -- live shield links (aura not broken)
+	local suppressed: { [Model]: { [Model]: boolean } } = {} -- links a broken aura switched off
 	for bufferModel, buffer in creatures do
 		local radius = buffer.def.AuraRadius
-		if buffer.alive and buffer.def.Role == "Buffer" and radius then
+		if buffer.alive and buffer.def.Role == "Buffer" and radius and StatusService.has(bufferModel, AURA_BROKEN) then
+			local position = bufferModel:GetPivot().Position
+			for targetModel, target in creatures do
+				if
+					target.alive
+					and targetModel ~= bufferModel
+					and (buffer.def.AuraAffectsOwnTypeOnly ~= true or target.def.Role == "Buffer")
+					and (targetModel:GetPivot().Position - position).Magnitude <= radius
+				then
+					suppressed[bufferModel] = suppressed[bufferModel] or {}
+					suppressed[bufferModel][targetModel] = true
+				end
+			end
+		elseif buffer.alive and buffer.def.Role == "Buffer" and radius then
 			local ownTypeOnly = buffer.def.AuraAffectsOwnTypeOnly == true
 			local position = bufferModel:GetPivot().Position
 			for targetModel, target in creatures do
@@ -911,6 +1391,13 @@ local function updateShieldLinks()
 	local function hasLink(a: Model, b: Model): boolean
 		return (links[a] ~= nil and links[a][b] ~= nil) or (links[b] ~= nil and links[b][a] ~= nil)
 	end
+	-- A pair beam whose other direction a broken aura switched off is drawn dim (the link "goes dark"):
+	-- two buffers shielding each other share one beam, and only one side's aura is broken.
+	local function isSuppressed(a: Model, b: Model): boolean
+		return (suppressed[a] ~= nil and suppressed[a][b] == true)
+			or (suppressed[b] ~= nil and suppressed[b][a] == true)
+	end
+	local look = ArenaConfig.Readability.ShieldLink
 	for bufferModel, targets in links do
 		for targetModel, link in targets do
 			if not isWanted(bufferModel, targetModel) or link.beam.Parent == nil then
@@ -932,6 +1419,12 @@ local function updateShieldLinks()
 					links[bufferModel][targetModel] = { beam = makeBeam(from, to, bufferModel), from = from, to = to }
 				end
 			end
+		end
+	end
+	for bufferModel, targets in links do
+		for targetModel, link in targets do
+			local dim = isSuppressed(bufferModel, targetModel)
+			link.beam.Transparency = NumberSequence.new(if dim then look.BrokenTransparency else look.Transparency)
 		end
 	end
 end
@@ -1005,13 +1498,30 @@ local function modifyDamage(target: Combatant, amount: number, info: HealthServi
 		end
 	end
 
+	-- W8 link break (stage1-solo-balance): a charged hit on a buffer turns its OWN aura off for
+	-- AuraBreakSeconds (once, no refresh); the breaking hit itself lands in full (no shield).
+	local breakingHit = false
+	local auraBreakSeconds = def.AuraBreakSeconds
+	if def.Role == "Buffer" and info.charged and def.AuraBreaksOnCharged and auraBreakSeconds then
+		breakingHit = true
+		if StatusService.applyOnce(target.model, AURA_BROKEN, auraBreakSeconds) then
+			CombatLog.line(
+				info.attacker,
+				target.model,
+				info.actionId or "-",
+				amount,
+				`aura broken {auraBreakSeconds}s (charged)`
+			)
+		end
+	end
+
 	local shield = 0
 	for _, other in creatures do
 		if other.alive and other.def.Role == "Buffer" and other.def.AuraShieldPercent then
 			shield = math.max(shield, other.def.AuraShieldPercent)
 		end
 	end
-	if shield > 0 and isBuffed(target.model, def.Role) then
+	if shield > 0 and not breakingHit and isBuffed(target.model, def.Role) then
 		result *= 1 - shield
 	end
 
