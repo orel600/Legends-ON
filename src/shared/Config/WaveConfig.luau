@@ -2,7 +2,7 @@
 -- Stage 1 waves (docs/concept/stage1-waves-v1.md, DANA's format) + Orel's 4 rooms (16.11):
 -- waves 1-3 room 1, 4-6 room 2, 7-9 room 3, wave 10 room 4; the next room opens after every 3 waves.
 -- Numbers marked "doc" are DANA's first guesses; "tuning-v1" ones are not in the doc (DANA to set).
--- Creature types are neutral behaviour slots W1..W19 (NOVA owns names and looks).
+-- Creature types are neutral behaviour slots W1..W28 (NOVA owns names and looks).
 -- Stage 2 (Nir 24.11): waves 11-20 in rooms 5-8, slots W11-W19, see WaveConfig.Stages.
 
 export type Role =
@@ -117,6 +117,27 @@ export type CreatureType = {
 	-- (QUINN: W10 leapt and charged into the room-4 dais face from the floor); it walks the stairs
 	-- instead. nil = no limit (W9 keeps leaping at any height).
 	GapCloseMaxRise: number?,
+	-- Stage 3 abilities (Stage3Abilities; nil = none):
+	OnDeathBlast: { TellSeconds: number, Radius: number, Damage: number }?, -- explodes after dying
+	HealPulse: { IntervalSeconds: number, Radius: number, Amount: number }?, -- heals OTHER creatures near it
+	-- Behind: reappears Distance behind a target between MinRange and MaxRange. Away: when a target is
+	-- within MaxRange, reappears Distance further away from it. A tell first, then the jump.
+	Blink: {
+		Mode: "Behind" | "Away",
+		Cooldown: number,
+		TellSeconds: number,
+		MinRange: number,
+		MaxRange: number,
+		Distance: number,
+	}?,
+	-- A shell at the nearest player's spot: a marked circle, then the hit after DelaySeconds.
+	Mortar: { Cooldown: number, Range: number, Radius: number, DelaySeconds: number, Damage: number }?,
+	-- Hatches Type next to itself every IntervalSeconds while fewer than MaxAlive of its own are alive.
+	Spawner: { Type: string, IntervalSeconds: number, PerPulse: number, MaxAlive: number }?,
+	-- Creatures sharing a PartnerGroup in a wave: when one dies the others Enrage (once): faster walk,
+	-- harder and faster swings, after a short tell. Stage 3 twin bosses.
+	PartnerGroup: string?,
+	Enrage: { SpeedScale: number, DamageScale: number, AttackInterval: number, PauseSeconds: number }?,
 	HeadSize: number,
 	Color: Color3,
 }
@@ -696,9 +717,213 @@ local WaveConfig = {
 			HeadSize = 3.5,
 			Color = Color3.fromRGB(90, 30, 20),
 		},
+
+		-- ── STAGE 3 (docs/concept/stage3-outline.md, Nir 24.11 "build it"). PROPOSAL numbers. New
+		-- abilities (Stage3Abilities): OnDeathBlast, HealPulse, Blink, Mortar, Spawner; the twin bosses
+		-- share a PartnerGroup and Enrage when the other dies (CreatureService).
+		W20 = { -- ember bomb: explodes a second after it dies (kill it away from friends)
+			Role = "SwarmBiter",
+			MaxHealth = 45,
+			Damage = 10,
+			AttackInterval = 0.9,
+			MoveSpeedScale = 1.3,
+			AggroRange = AGGRO,
+			LeashRange = LEASH,
+			AttackRange = 4,
+			AttackWindup = 0.25,
+			OnDeathBlast = { TellSeconds = 1.0, Radius = 7, Damage = 25 },
+			CanBeGrabbed = true,
+			CanBeStaggered = true,
+			CanBeKnockedDown = true,
+			BodySize = Vector3.new(2, 2, 2.4),
+			HeadSize = 1.2,
+			Color = Color3.fromRGB(255, 80, 30),
+		},
+		W21 = { -- mender: weak shots, heals every other creature near it
+			Role = "Spitter",
+			MaxHealth = 90,
+			Damage = 8,
+			AttackInterval = 2.5,
+			MoveSpeedScale = 0.6,
+			AggroRange = AGGRO,
+			LeashRange = LEASH,
+			AttackRange = 40,
+			AttackWindup = 0.6,
+			PreferredRange = 30,
+			HealPulse = { IntervalSeconds = 3, Radius = 20, Amount = 25 },
+			CanBeGrabbed = true,
+			CanBeStaggered = true,
+			CanBeKnockedDown = true,
+			BodySize = Vector3.new(1.8, 2.4, 2.4),
+			AttackOrigin = Vector3.new(0, 0.6, 1),
+			HeadSize = 1.4,
+			Color = Color3.fromRGB(90, 220, 120),
+		},
+		W22 = { -- shade: vanishes and reappears behind its target (don't stand still)
+			Role = "SwarmBiter",
+			MaxHealth = 90,
+			Damage = 18,
+			AttackInterval = 1.4,
+			MoveSpeedScale = 1.1,
+			AggroRange = AGGRO,
+			LeashRange = LEASH,
+			AttackRange = 4.5,
+			AttackWindup = 0.4,
+			Blink = { Mode = "Behind", Cooldown = 7, TellSeconds = 0.7, MinRange = 10, MaxRange = 45, Distance = 4 },
+			CanBeGrabbed = true,
+			CanBeStaggered = true,
+			CanBeKnockedDown = true,
+			BodySize = Vector3.new(1.6, 2.2, 2.8),
+			HeadSize = 1.3,
+			Color = Color3.fromRGB(80, 50, 120),
+		},
+		W23 = { -- mortar: lobs shells at a marked circle from far away
+			Role = "Spitter",
+			MaxHealth = 80,
+			Damage = 10,
+			AttackInterval = 2.5,
+			MoveSpeedScale = 0.5,
+			AggroRange = AGGRO,
+			LeashRange = LEASH,
+			AttackRange = 30,
+			AttackWindup = 0.6,
+			PreferredRange = 26,
+			Mortar = { Cooldown = 5, Range = 80, Radius = 6, DelaySeconds = 1.5, Damage = 22 },
+			CanBeGrabbed = true,
+			CanBeStaggered = true,
+			CanBeKnockedDown = true,
+			BodySize = Vector3.new(2.6, 2.6, 2.6),
+			HeadSize = 1.6,
+			Color = Color3.fromRGB(150, 120, 80),
+		},
+		W24 = { -- bulwark: a wide, strong front guard (go around it, or break it)
+			Role = "Elite",
+			MaxHealth = 220,
+			Damage = 20,
+			AttackInterval = 2,
+			MoveSpeedScale = 0.7,
+			AggroRange = AGGRO,
+			LeashRange = LEASH,
+			AttackRange = 5,
+			AttackWindup = MELEE_WINDUP,
+			GuardPercent = 0.85,
+			GuardArcDegrees = 160,
+			GuardBreakOnChargedSeconds = 3,
+			CanBeGrabbed = true,
+			CanBeStaggered = true,
+			CanBeKnockedDown = false,
+			BodySize = Vector3.new(2.6, 2.6, 4),
+			HeadSize = 1.9,
+			Color = Color3.fromRGB(100, 100, 120),
+		},
+		W25 = { -- brood mother: slow and big, keeps hatching broodlings until it dies
+			Role = "Elite",
+			MaxHealth = 300,
+			Damage = 20,
+			AttackInterval = 2.2,
+			MoveSpeedScale = 0.5,
+			AggroRange = AGGRO,
+			LeashRange = LEASH,
+			AttackRange = 6,
+			AttackWindup = 0.6,
+			GuardPercent = 0.3,
+			GuardArcDegrees = 90,
+			GuardBreakOnChargedSeconds = 2,
+			Spawner = { Type = "W26", IntervalSeconds = 6, PerPulse = 2, MaxAlive = 4 },
+			CanBeGrabbed = false,
+			CanBeStaggered = false,
+			CanBeKnockedDown = false,
+			BodySize = Vector3.new(4.4, 2, 4.4),
+			AttackOrigin = Vector3.new(0, 0, 2.2),
+			HeadSize = 2.2,
+			Color = Color3.fromRGB(120, 60, 90),
+		},
+		W26 = { -- broodling (hatched by W25, not a wave of its own)
+			Role = "SwarmBiter",
+			MaxHealth = 18,
+			Damage = 6,
+			AttackInterval = 0.8,
+			MoveSpeedScale = 1.4,
+			AggroRange = AGGRO,
+			LeashRange = LEASH,
+			AttackRange = 3.5,
+			AttackWindup = 0.25,
+			CanBeGrabbed = true,
+			CanBeStaggered = true,
+			CanBeKnockedDown = true,
+			BodySize = Vector3.new(1.2, 1.2, 1.6),
+			HeadSize = 0.8,
+			Color = Color3.fromRGB(170, 90, 130),
+		},
+		W27 = { -- twin 1, "Ashblade": melee, leaps and charges; enrages when the Seer dies
+			Role = "Boss",
+			MaxHealth = 1400,
+			Damage = 28,
+			AttackInterval = 2.2,
+			MoveSpeedScale = 0.85,
+			AggroRange = AGGRO,
+			LeashRange = LEASH,
+			AttackRange = 8,
+			AttackWindup = 0.8,
+			CanBeGrabbed = false,
+			CanBeStaggered = false,
+			CanBeKnockedDown = false,
+			Leap = {
+				MinRange = 12,
+				MaxRange = 24,
+				TellSeconds = 0.8,
+				MaxDistance = 24,
+				Height = 7,
+				FlightSeconds = 0.6,
+				ImpactSize = Vector3.new(11, 5, 11),
+				Damage = 24,
+				KnockdownSeconds = 1,
+				Cooldown = 9,
+				WaitSeconds = 0,
+			},
+			Charge = {
+				TelegraphSeconds = 0.9,
+				SpeedScale = 2,
+				Distance = 28,
+				MinRange = 12,
+				MaxRange = 24,
+				Damage = 26,
+				Cooldown = 10,
+			},
+			GapCloseMaxRise = 3,
+			PartnerGroup = "Twins",
+			Enrage = { SpeedScale = 1.3, DamageScale = 1.4, AttackInterval = 1.5, PauseSeconds = 1.2 },
+			BodySize = Vector3.new(5, 5.5, 4),
+			HeadSize = 2.8,
+			Color = Color3.fromRGB(70, 60, 60),
+		},
+		W28 = { -- twin 2, "Cinder Seer": stays far, mortars, blinks AWAY when you get close;
+			-- enrages when Ashblade dies. Role Spitter (ranged), so the boss-wave timeout rule follows Ashblade.
+			Role = "Spitter",
+			MaxHealth = 1000,
+			Damage = 18,
+			AttackInterval = 2,
+			MoveSpeedScale = 0.7,
+			AggroRange = AGGRO,
+			LeashRange = LEASH,
+			AttackRange = 55,
+			AttackWindup = 0.7,
+			PreferredRange = 35,
+			Mortar = { Cooldown = 4, Range = 80, Radius = 8, DelaySeconds = 1.4, Damage = 24 },
+			Blink = { Mode = "Away", Cooldown = 9, TellSeconds = 0.8, MinRange = 0, MaxRange = 9, Distance = 28 },
+			PartnerGroup = "Twins",
+			Enrage = { SpeedScale = 1.2, DamageScale = 1.3, AttackInterval = 1.4, PauseSeconds = 1.2 },
+			CanBeGrabbed = false,
+			CanBeStaggered = false,
+			CanBeKnockedDown = false,
+			BodySize = Vector3.new(3, 5, 3),
+			AttackOrigin = Vector3.new(0, 1.5, 1.2),
+			HeadSize = 2.2,
+			Color = Color3.fromRGB(200, 90, 40),
+		},
 	} :: { [string]: CreatureType },
 
-	-- Ordered: Waves[1]..Waves[20] (stage 1 = 1-10, stage 2 = 11-20). Room = which room the wave is fought in.
+	-- Ordered: Waves[1]..Waves[30] (stage 1 = 1-10, stage 2 = 11-20, stage 3 = 21-30). Room = which room the wave is fought in.
 	Waves = {
 		{
 			Room = 1,
@@ -1053,9 +1278,249 @@ local WaveConfig = {
 				},
 			},
 		},
+
+		-- ── STAGE 3: waves 21-30, rooms 9-12 (WaveConfig.Stages[3]). Rooms 9, 10 and 12 have hazards
+		-- (HazardConfig). CountByPlayers = { solo, 2, 3, 4 }.
+		{
+			Room = 9,
+			IsMilestone = true,
+			SpawnGroups = {
+				{
+					Type = "W20",
+					CountByPlayers = { 5, 8, 10, 12 },
+					SpawnPointTag = "Ring",
+					DelaySeconds = 0,
+					HealthScalePerExtraPlayer = 0,
+				},
+				{
+					Type = "W11",
+					CountByPlayers = { 2, 4, 5, 6 },
+					SpawnPointTag = "Ring",
+					DelaySeconds = 4,
+					HealthScalePerExtraPlayer = 0,
+				},
+			},
+		},
+		{
+			Room = 9,
+			IsMilestone = false,
+			SpawnGroups = {
+				{
+					Type = "W21",
+					CountByPlayers = { 1, 2, 2, 3 },
+					SpawnPointTag = "Far",
+					DelaySeconds = 0,
+					HealthScalePerExtraPlayer = 0.3,
+				},
+				{
+					Type = "W15",
+					CountByPlayers = { 1, 2, 3, 3 },
+					SpawnPointTag = "Ring",
+					DelaySeconds = 0,
+					HealthScalePerExtraPlayer = 0.4,
+				},
+			},
+		},
+		{
+			Room = 9,
+			IsMilestone = false,
+			SpawnGroups = {
+				{
+					Type = "W22",
+					CountByPlayers = { 2, 4, 5, 6 },
+					SpawnPointTag = "Ring",
+					DelaySeconds = 0,
+					HealthScalePerExtraPlayer = 0.3,
+				},
+				{
+					Type = "W20",
+					CountByPlayers = { 2, 4, 5, 6 },
+					SpawnPointTag = "Ring",
+					DelaySeconds = 6,
+					HealthScalePerExtraPlayer = 0,
+				},
+			},
+		},
+		{
+			Room = 10,
+			IsMilestone = true,
+			SpawnGroups = {
+				{
+					Type = "W23",
+					CountByPlayers = { 2, 3, 4, 4 },
+					SpawnPointTag = "Far",
+					DelaySeconds = 0,
+					HealthScalePerExtraPlayer = 0.3,
+				},
+				{
+					Type = "W11",
+					CountByPlayers = { 3, 6, 8, 10 },
+					SpawnPointTag = "Ring",
+					DelaySeconds = 2,
+					HealthScalePerExtraPlayer = 0,
+				},
+			},
+		},
+		{
+			Room = 10,
+			IsMilestone = false,
+			SpawnGroups = {
+				{
+					Type = "W24",
+					CountByPlayers = { 1, 2, 3, 3 },
+					SpawnPointTag = "Ring",
+					DelaySeconds = 0,
+					HealthScalePerExtraPlayer = 0.4,
+				},
+				{
+					Type = "W23",
+					CountByPlayers = { 1, 2, 2, 3 },
+					SpawnPointTag = "Far",
+					DelaySeconds = 4,
+					HealthScalePerExtraPlayer = 0.3,
+				},
+				{
+					Type = "W21",
+					CountByPlayers = { 0, 1, 1, 2 },
+					SpawnPointTag = "Far",
+					DelaySeconds = 8,
+					HealthScalePerExtraPlayer = 0.3,
+				},
+			},
+		},
+		{
+			Room = 10,
+			IsMilestone = false,
+			SpawnGroups = {
+				{
+					Type = "W25",
+					CountByPlayers = { 1, 1, 2, 2 },
+					SpawnPointTag = "Center",
+					DelaySeconds = 0,
+					HealthScalePerExtraPlayer = 0.5,
+				},
+				{
+					Type = "W22",
+					CountByPlayers = { 1, 2, 3, 3 },
+					SpawnPointTag = "Ring",
+					DelaySeconds = 6,
+					HealthScalePerExtraPlayer = 0.3,
+				},
+			},
+		},
+		{
+			Room = 11,
+			IsMilestone = true,
+			SpawnGroups = {
+				{
+					Type = "W24",
+					CountByPlayers = { 1, 2, 2, 3 },
+					SpawnPointTag = "Edge",
+					DelaySeconds = 0,
+					HealthScalePerExtraPlayer = 0.4,
+				},
+				{
+					Type = "W22",
+					CountByPlayers = { 2, 3, 4, 4 },
+					SpawnPointTag = "Ring",
+					DelaySeconds = 3,
+					HealthScalePerExtraPlayer = 0.3,
+				},
+				{
+					Type = "W23",
+					CountByPlayers = { 1, 2, 2, 3 },
+					SpawnPointTag = "Far",
+					DelaySeconds = 6,
+					HealthScalePerExtraPlayer = 0.3,
+				},
+			},
+		},
+		{
+			Room = 11,
+			IsMilestone = false,
+			SpawnGroups = {
+				{
+					Type = "W25",
+					CountByPlayers = { 1, 2, 2, 2 },
+					SpawnPointTag = "Far",
+					DelaySeconds = 0,
+					HealthScalePerExtraPlayer = 0.5,
+				},
+				{
+					Type = "W21",
+					CountByPlayers = { 1, 1, 2, 2 },
+					SpawnPointTag = "Edge",
+					DelaySeconds = 0,
+					HealthScalePerExtraPlayer = 0.3,
+				},
+				{
+					Type = "W20",
+					CountByPlayers = { 2, 4, 5, 6 },
+					SpawnPointTag = "Ring",
+					DelaySeconds = 5,
+					HealthScalePerExtraPlayer = 0,
+				},
+			},
+		},
+		{
+			Room = 11,
+			IsMilestone = false,
+			SpawnGroups = { -- the gauntlet
+				{
+					Type = "W18",
+					CountByPlayers = { 1, 1, 2, 2 },
+					SpawnPointTag = "High",
+					DelaySeconds = 0,
+					HealthScalePerExtraPlayer = 0.5,
+				},
+				{
+					Type = "W21",
+					CountByPlayers = { 1, 2, 2, 2 },
+					SpawnPointTag = "Far",
+					DelaySeconds = 0,
+					HealthScalePerExtraPlayer = 0.3,
+				},
+				{
+					Type = "W20",
+					CountByPlayers = { 3, 5, 6, 8 },
+					SpawnPointTag = "Ring",
+					DelaySeconds = 4,
+					HealthScalePerExtraPlayer = 0,
+				},
+				{
+					Type = "W23",
+					CountByPlayers = { 1, 2, 2, 3 },
+					SpawnPointTag = "Far",
+					DelaySeconds = 8,
+					HealthScalePerExtraPlayer = 0.3,
+				},
+			},
+		},
+		{
+			Room = 12,
+			IsMilestone = true,
+			SpawnGroups = { -- the twins: bring them down together (the survivor enrages)
+				{
+					Type = "W27",
+					CountByPlayers = { 1 },
+					MaxHealthByPlayers = { 550 }, -- solo (Studio tests); 2+ players = 1400 scaled
+					SpawnPointTag = "Center",
+					DelaySeconds = 0,
+					HealthScalePerExtraPlayer = 0.6,
+				},
+				{
+					Type = "W28",
+					CountByPlayers = { 1 },
+					MaxHealthByPlayers = { 400 },
+					SpawnPointTag = "Far",
+					DelaySeconds = 0,
+					HealthScalePerExtraPlayer = 0.6,
+				},
+			},
+		},
 	} :: { Wave },
 
-	-- Stage 1 = waves 1-10 (rooms 1-4), Stage 2 = waves 11-20 (rooms 5-8). Order matters.
+	-- Stage 1 = waves 1-10 (rooms 1-4), 2 = 11-20 (rooms 5-8), 3 = 21-30 (rooms 9-12). Order matters.
 	Stages = {
 		{
 			Name = "Stage 1",
@@ -1072,6 +1537,14 @@ local WaveConfig = {
 			MinPlayers = 2, -- Orel 20.11 (stage-access-rule.md); "friends only vs anyone" still open
 			PadPosition = Vector3.new(26, 0.5, 30),
 			PadColor = Color3.fromRGB(200, 90, 30),
+		},
+		{
+			Name = "Stage 3",
+			FirstWave = 21,
+			LastWave = 30,
+			MinPlayers = 2, -- open question 1 (recommended: same as stage 2)
+			PadPosition = Vector3.new(40, 0.5, 30),
+			PadColor = Color3.fromRGB(200, 40, 40),
 		},
 	} :: { Stage },
 
@@ -1092,6 +1565,13 @@ local WaveConfig = {
 		W17 = "Crushers leap in, then grab. Hit them hard to break free.",
 		W18 = "The Champion charges when hurt. Break its guard from behind.",
 		W19 = "The Tyrant calls help when hurt. Clear the adds, then strike.",
+		W20 = "Ember bombs explode when they die. Kill them away from your friends!",
+		W21 = "Menders heal the others. Kill them first.",
+		W22 = "Shades appear behind you. Keep moving!",
+		W23 = "Mortars shell the red circles. Get out of them.",
+		W24 = "Bulwarks block almost everything from the front. Go around.",
+		W25 = "The Brood Mother keeps hatching. Focus her down.",
+		W27 = "The Twins: bring them down together. The survivor goes berserk.",
 	} :: { [string]: string },
 	CreatureHintSeconds = 4,
 
@@ -1130,8 +1610,8 @@ local WaveConfig = {
 		SkipWhenAllReady = true, -- doc
 		HealPercentPerWave = 0.2, -- doc
 		RoomTransitionPauseSeconds = 25, -- doc: the pause before the first wave of a new room
-		FullHealAfterWaves = { 3, 6, 9, 10, 13, 16, 19 }, -- doc: the room transitions (10: into stage 2)
-		SoloFullHealAfterWaves = { 3, 5, 6, 8, 9, 10, 12, 13, 15, 16, 18, 19 }, -- stage1-solo-balance (Orel yes 18.11; round 2 adds 5): solo starts each room's last wave at full health
+		FullHealAfterWaves = { 3, 6, 9, 10, 13, 16, 19, 20, 23, 26, 29 }, -- doc: the room transitions (10: into stage 2)
+		SoloFullHealAfterWaves = { 3, 5, 6, 8, 9, 10, 12, 13, 15, 16, 18, 19, 20, 22, 23, 25, 26, 28, 29 }, -- stage1-solo-balance (Orel yes 18.11; round 2 adds 5): solo starts each room's last wave at full health
 		ReviveDownedAtWaveEnd = true, -- doc: Downed players get up when the wave ends (bleedout stopped)
 		DeadReturnHealthPercent = 0.5, -- doc: the Dead come back at the next wave start with this
 		ResetCooldownsOnWaveStart = true, -- doc

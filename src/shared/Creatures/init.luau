@@ -165,6 +165,21 @@ for typeId, def in WaveConfig.CreatureTypes do
 	end
 end
 
+-- Stage 3 Enrage: the same swing, harder (DamageScale) and with its own cooldown (AttackInterval).
+function Creatures.enrageAttackId(typeId: string): string
+	return `{typeId}_Attack_Enraged`
+end
+
+for typeId, def in WaveConfig.CreatureTypes do
+	local enrage = def.Enrage
+	if enrage then
+		local copy = table.clone(actions[Creatures.attackId(typeId)])
+		copy.Cooldown = enrage.AttackInterval
+		copy.Damage = math.round(copy.Damage * enrage.DamageScale)
+		actions[Creatures.enrageAttackId(typeId)] = copy
+	end
+end
+
 Creatures.Actions = actions
 
 return Creatures

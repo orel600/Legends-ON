@@ -13,6 +13,7 @@ local CreatureTelegraphConfig = {
 		W17 = true,
 		W18 = true,
 		W19 = true,
+		W27 = true, -- stage 3
 	} :: { [string]: boolean },
 	LeapColor = Color3.fromRGB(255, 70, 50),
 	ChargeColor = Color3.fromRGB(255, 160, 40),

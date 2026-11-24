@@ -241,6 +241,153 @@ local CreatureDressingConfig = {
 			},
 			Light = { Color = Color3.fromRGB(255, 70, 40), Range = 16, Brightness = 1.5 },
 		},
+		-- ── stage 3
+		W20 = { -- ember bomb: a glowing core and a fuse
+			Enabled = true,
+			Pieces = {
+				{
+					Shape = "Ball",
+					Size = Vector3.new(0.6, 0.6, 0.6),
+					Offset = Vector3.new(0, 0.45, -0.1),
+					Color = EMBER,
+					Material = Enum.Material.Neon,
+				},
+				{
+					Shape = "Cylinder",
+					Size = Vector3.new(0.12, 0.35, 0.12),
+					Offset = Vector3.new(0, 0.8, -0.1),
+					Color = Color3.fromRGB(40, 30, 30),
+				},
+			},
+			Light = { Color = EMBER, Range = 7, Brightness = 1 },
+		},
+		W21 = { -- mender: a green halo and a staff gem
+			Enabled = true,
+			Pieces = {
+				{
+					Shape = "Cylinder",
+					Size = Vector3.new(0.9, 0.06, 0.9),
+					Offset = Vector3.new(0, 0.8, 0),
+					Color = Color3.fromRGB(90, 230, 120),
+					Material = Enum.Material.Neon,
+				},
+			},
+			Light = { Color = Color3.fromRGB(90, 230, 120), Range = 10, Brightness = 1 },
+		},
+		W22 = { -- shade: dark smoke wisps (purple blades)
+			Enabled = true,
+			Pieces = {
+				{
+					Shape = "Wedge",
+					Size = Vector3.new(0.08, 0.6, 0.5),
+					Offset = Vector3.new(0.45, 0.4, -0.2),
+					Rotation = Vector3.new(0, 0, -30),
+					Color = Color3.fromRGB(150, 80, 255),
+					Material = Enum.Material.Neon,
+					Mirror = true,
+				},
+			},
+		},
+		W23 = { -- mortar: a barrel on its back
+			Enabled = true,
+			Pieces = {
+				{
+					Shape = "Cylinder",
+					Size = Vector3.new(0.4, 0.6, 0.4),
+					Offset = Vector3.new(0, 0.7, -0.15),
+					Rotation = Vector3.new(-30, 0, 0),
+					Color = IRON,
+					Material = Enum.Material.Metal,
+				},
+				{
+					Shape = "Ball",
+					Size = Vector3.new(0.25, 0.25, 0.25),
+					Offset = Vector3.new(0, 1.0, -0.05),
+					Color = Color3.fromRGB(255, 60, 40),
+					Material = Enum.Material.Neon,
+				},
+			},
+		},
+		W24 = { -- bulwark: a tower shield as wide as it is
+			Enabled = true,
+			Pieces = {
+				{
+					Shape = "Block",
+					Size = Vector3.new(1.3, 1.2, 0.08),
+					Offset = Vector3.new(0, 0.1, 0.58),
+					Color = IRON,
+					Material = Enum.Material.DiamondPlate,
+				},
+				{
+					Shape = "Block",
+					Size = Vector3.new(0.12, 1.0, 0.1),
+					Offset = Vector3.new(0, 0.1, 0.62),
+					Color = GOLD,
+					Material = Enum.Material.Neon,
+				},
+			},
+		},
+		W25 = { -- brood mother: egg sacs on the back
+			Enabled = true,
+			Pieces = {
+				{
+					Shape = "Ball",
+					Size = Vector3.new(0.35, 0.35, 0.35),
+					Offset = Vector3.new(0.25, 0.6, -0.25),
+					Color = Color3.fromRGB(230, 140, 190),
+					Material = Enum.Material.Neon,
+					Mirror = true,
+				},
+				{
+					Shape = "Ball",
+					Size = Vector3.new(0.3, 0.3, 0.3),
+					Offset = Vector3.new(0, 0.65, 0.05),
+					Color = Color3.fromRGB(230, 140, 190),
+					Material = Enum.Material.Neon,
+				},
+			},
+		},
+		W27 = { -- Ashblade: two blades on its back, a black crown
+			Enabled = true,
+			Pieces = {
+				{
+					Shape = "Wedge",
+					Size = Vector3.new(0.06, 0.9, 0.15),
+					Offset = Vector3.new(0.25, 0.55, -0.4),
+					Rotation = Vector3.new(0, 0, -20),
+					Color = Color3.fromRGB(220, 220, 230),
+					Material = Enum.Material.Metal,
+					Mirror = true,
+				},
+				{
+					Shape = "Wedge",
+					Size = Vector3.new(0.06, 0.3, 0.08),
+					Offset = Vector3.new(0, 0.62, 0.2),
+					Color = Color3.fromRGB(30, 30, 34),
+					Material = Enum.Material.Metal,
+				},
+			},
+		},
+		W28 = { -- Cinder Seer: a burning orb above it
+			Enabled = true,
+			Pieces = {
+				{
+					Shape = "Ball",
+					Size = Vector3.new(0.4, 0.4, 0.4),
+					Offset = Vector3.new(0, 0.85, 0),
+					Color = Color3.fromRGB(255, 140, 40),
+					Material = Enum.Material.Neon,
+				},
+				{
+					Shape = "Cylinder",
+					Size = Vector3.new(0.8, 0.05, 0.8),
+					Offset = Vector3.new(0, 0.6, 0),
+					Color = Color3.fromRGB(255, 90, 30),
+					Material = Enum.Material.Neon,
+				},
+			},
+			Light = { Color = Color3.fromRGB(255, 120, 40), Range = 14, Brightness = 1.4 },
+		},
 	} :: { [string]: Dressing },
 }
 

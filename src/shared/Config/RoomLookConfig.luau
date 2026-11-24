@@ -252,6 +252,79 @@ local RoomLookConfig = {
 			EdgeGlow = EDGE_GLOW,
 			ExtraTrees = 2,
 		},
+		-- ── STAGE 3 (rooms 9-12): volcanic basalt floors, lava-lit fog. BOB PLACEHOLDER.
+		-- 9 (waves 21-23): lava court, orange glow from below.
+		{
+			Lighting = {
+				Ambient = Color3.fromRGB(170, 110, 80),
+				OutdoorAmbient = Color3.fromRGB(178, 116, 84),
+				FogColor = Color3.fromRGB(50, 20, 8),
+				FogEnd = 170,
+				MoonScale = 0.9,
+				AtmosphereDensity = 0.45,
+				AtmosphereColor = Color3.fromRGB(120, 60, 30),
+				Horizon = { Haze = 1.6, Glare = 0, Decay = Color3.fromRGB(150, 70, 30), Offset = 0 },
+			},
+			Floor = { Color = Color3.fromRGB(36, 28, 26), Material = Enum.Material.Basalt },
+			Block = { Color = Color3.fromRGB(92, 72, 64), Material = Enum.Material.Slate },
+			Wall = Color3.fromRGB(36, 26, 22),
+			EdgeGlow = EDGE_GLOW,
+			ExtraTrees = 1,
+		},
+		-- 10 (waves 24-26): fire lines, smoke grey-orange.
+		{
+			Lighting = {
+				Ambient = Color3.fromRGB(150, 120, 100),
+				OutdoorAmbient = Color3.fromRGB(158, 126, 104),
+				FogColor = Color3.fromRGB(40, 26, 18),
+				FogEnd = 160,
+				MoonScale = 0.9,
+				AtmosphereDensity = 0.48,
+				AtmosphereColor = Color3.fromRGB(100, 70, 52),
+				Horizon = { Haze = 1.6, Glare = 0, Decay = Color3.fromRGB(120, 80, 50), Offset = 0 },
+			},
+			Floor = { Color = Color3.fromRGB(40, 34, 32), Material = Enum.Material.Basalt },
+			Block = { Color = Color3.fromRGB(90, 80, 74), Material = Enum.Material.Slate },
+			Wall = Color3.fromRGB(34, 30, 28),
+			EdgeGlow = EDGE_GLOW,
+			ExtraTrees = 1,
+		},
+		-- 11 (waves 27-29): broken bridges, ash purple.
+		{
+			Lighting = {
+				Ambient = Color3.fromRGB(140, 112, 150),
+				OutdoorAmbient = Color3.fromRGB(148, 118, 160),
+				FogColor = Color3.fromRGB(32, 20, 36),
+				FogEnd = 160,
+				MoonScale = 0.95,
+				AtmosphereDensity = 0.46,
+				AtmosphereColor = Color3.fromRGB(90, 66, 100),
+				Horizon = { Haze = 1.6, Glare = 0, Decay = Color3.fromRGB(100, 70, 120), Offset = 0 },
+			},
+			Floor = { Color = Color3.fromRGB(38, 32, 42), Material = Enum.Material.Basalt },
+			Block = { Color = Color3.fromRGB(96, 86, 104), Material = Enum.Material.Slate },
+			Wall = Color3.fromRGB(34, 28, 38),
+			EdgeGlow = EDGE_GLOW,
+			ExtraTrees = 1,
+		},
+		-- 12 (wave 30, the twins): white-hot core, the densest mist; still FogEnd >= 120.
+		{
+			Lighting = {
+				Ambient = Color3.fromRGB(185, 120, 90),
+				OutdoorAmbient = Color3.fromRGB(192, 126, 94),
+				FogColor = Color3.fromRGB(60, 24, 10),
+				FogEnd = 140,
+				MoonScale = 0.85,
+				AtmosphereDensity = 0.52,
+				AtmosphereColor = Color3.fromRGB(140, 70, 36),
+				Horizon = { Haze = 1.6, Glare = 0, Decay = Color3.fromRGB(170, 80, 30), Offset = 0 },
+			},
+			Floor = { Color = Color3.fromRGB(44, 30, 26), Material = Enum.Material.Basalt },
+			Block = { Color = Color3.fromRGB(110, 80, 66), Material = Enum.Material.Slate },
+			Wall = Color3.fromRGB(42, 28, 24),
+			EdgeGlow = EDGE_GLOW,
+			ExtraTrees = 1,
+		},
 	} :: { RoomLook },
 }
 

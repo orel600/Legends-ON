@@ -241,6 +241,15 @@ local ModelSwapConfig = {
 		W17 = "W7",
 		W18 = "W9",
 		W19 = "W10",
+		W20 = "W1", -- stage 3
+		W21 = "W2",
+		W22 = "W5",
+		W23 = "W8",
+		W24 = "W6",
+		W25 = "W9",
+		W26 = "W1",
+		W27 = "W10",
+		W28 = "W7",
 	} :: { [string]: string },
 
 	-- Optional per kit: a character model's height (studs). Not set = CharacterHeight.

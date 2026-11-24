@@ -195,6 +195,13 @@ local function checkCreatures()
 			end
 		end
 		positive(where, def, "GapCloseMaxRise", true, true)
+		local spawner = def.Spawner
+		if spawner and not types[spawner.Type] then
+			warnLine(`{where}.Spawner: Type "{tostring(spawner.Type)}" is no creature type`)
+		end
+		if def.PartnerGroup and not def.Enrage then
+			warnLine(`{where}: PartnerGroup without Enrage (it never reacts to its partner)`)
+		end
 		local phases = def.Phases
 		if phases then
 			local previous = 1

@@ -246,6 +246,82 @@ local ArenaConfig = {
 			Trees = { Vector3.new(-30, 0, 62), Vector3.new(30, 0, 62) },
 			PlayerStart = Vector3.new(0, 0, 55),
 		},
+		-- ── STAGE 3 (rooms 9-12, waves 21-30), "the sinking citadel". Rooms 9, 10 and 12 have hazards
+		-- (HazardConfig), so their floors stay wide open.
+		-- Room 9 (waves 21-23), "lava court": two side terraces (4 up), open floor for the lava vents.
+		{
+			Blocks = {
+				{ Offset = Vector3.new(-55, 2, 5), Size = Vector3.new(24, 4, 50) }, -- west terrace (x -67..-43)
+				{ Offset = Vector3.new(55, 2, 5), Size = Vector3.new(24, 4, 50) }, -- east terrace
+				{ Offset = Vector3.new(-14, 1.5, -30), Size = Vector3.new(2, 3, 10) }, -- broken low walls
+				{ Offset = Vector3.new(16, 1.5, 20), Size = Vector3.new(10, 3, 2) },
+			},
+			Stairs = {
+				stairs(Vector3.new(-37, 0, 5), W, 8, 4),
+				stairs(Vector3.new(37, 0, 5), E, 8, 4),
+			},
+			Pillars = {
+				Vector3.new(-30, 0, -55),
+				Vector3.new(30, 0, -55),
+				Vector3.new(-35, 0, 45),
+				Vector3.new(35, 0, 45),
+			},
+			Trees = { Vector3.new(-60, 0, 58), Vector3.new(60, 0, 58) },
+			PlayerStart = Vector3.new(0, 0, 55),
+		},
+		-- Room 10 (waves 24-26), "fire lines": a long open hall with low cover walls; two corner platforms
+		-- (6 up) in the north where the mortars ("Far" spawns) stand.
+		{
+			Blocks = {
+				{ Offset = Vector3.new(-45, 3, -50), Size = Vector3.new(26, 6, 24) }, -- NW platform (z -62..-38)
+				{ Offset = Vector3.new(45, 3, -50), Size = Vector3.new(26, 6, 24) }, -- NE platform
+				{ Offset = Vector3.new(-30, 1.5, -15), Size = Vector3.new(16, 3, 2) }, -- cover walls
+				{ Offset = Vector3.new(30, 1.5, 10), Size = Vector3.new(16, 3, 2) },
+				{ Offset = Vector3.new(0, 1.5, 30), Size = Vector3.new(14, 3, 2) },
+			},
+			Stairs = {
+				stairs(Vector3.new(-45, 0, -29), N, 8, 6), -- floor -> NW platform (south face at z -38)
+				stairs(Vector3.new(45, 0, -29), N, 8, 6),
+			},
+			Pillars = { Vector3.new(-60, 0, 20), Vector3.new(60, 0, -20), Vector3.new(0, 0, -62) },
+			Trees = { Vector3.new(-25, 0, 62), Vector3.new(25, 0, 62) },
+			PlayerStart = Vector3.new(0, 0, 55),
+		},
+		-- Room 11 (waves 27-29), "broken bridges": three platforms (6 up) in a row in the north with 4-stud
+		-- jumps between them, and two high ledges (8 up) for the "High" spawns.
+		{
+			Blocks = {
+				{ Offset = Vector3.new(-30, 3, -40), Size = Vector3.new(26, 6, 20) }, -- x -43..-17, z -50..-30
+				{ Offset = Vector3.new(0, 3, -40), Size = Vector3.new(26, 6, 20) }, -- x -13..13 (gaps 4 = safe jumps)
+				{ Offset = Vector3.new(30, 3, -40), Size = Vector3.new(26, 6, 20) }, -- x 17..43
+				{ Offset = Vector3.new(-62, 4, -10), Size = Vector3.new(14, 8, 30) }, -- west ledge (x -69..-55, z -25..5)
+				{ Offset = Vector3.new(62, 4, 20), Size = Vector3.new(14, 8, 30) }, -- east ledge (z 5..35)
+			},
+			Stairs = {
+				stairs(Vector3.new(-30, 0, -21), N, 8, 6), -- each platform from the south
+				stairs(Vector3.new(0, 0, -21), N, 8, 6),
+				stairs(Vector3.new(30, 0, -21), N, 8, 6),
+				stairs(Vector3.new(-43, 0, -10), W, 6, 8),
+				stairs(Vector3.new(43, 0, 20), E, 6, 8),
+			},
+			Pillars = { Vector3.new(-30, 0, 40), Vector3.new(30, 0, 45) },
+			Trees = { Vector3.new(-60, 0, 58), Vector3.new(60, 0, 58) },
+			PlayerStart = Vector3.new(0, 0, 55),
+		},
+		-- Room 12 (wave 30, the twins), "the closing ring": flat and open; a ring of fire closes in during
+		-- the fight (HazardConfig), so nothing raised to hide on.
+		{
+			Blocks = {},
+			Stairs = {},
+			Pillars = {
+				Vector3.new(-25, 0, -30),
+				Vector3.new(25, 0, -30),
+				Vector3.new(-25, 0, 20),
+				Vector3.new(25, 0, 20),
+			},
+			Trees = { Vector3.new(-62, 0, 62), Vector3.new(62, 0, 62) },
+			PlayerStart = Vector3.new(0, 0, 55),
+		},
 	} :: { Room },
 
 	-- Local readability in the dark (NOVA's review): no daylight, only small lights where it matters.

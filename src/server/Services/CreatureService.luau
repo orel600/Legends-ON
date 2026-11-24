@@ -369,6 +369,45 @@ function CreatureService.onCreatureDied(callback: DiedCallback)
 	table.insert(diedCallbacks, callback)
 end
 
+-- Every living creature (stage 3 abilities tick over these).
+function CreatureService.forEachAlive(callback: (Creature) -> ())
+	for _, creature in creatures do
+		if creature.alive then
+			callback(creature)
+		end
+	end
+end
+
+-- Stage 3 twins: when a creature with a PartnerGroup dies, the living ones of the same group, run and
+-- wave Enrage once: a tell (pause), then a faster walk and harder, faster swings.
+local function enragePartners(dead: Creature)
+	local group = dead.def.PartnerGroup
+	if not group then
+		return
+	end
+	for model, other in creatures do
+		local enrage = other.def.Enrage
+		if
+			other.alive
+			and other ~= dead
+			and other.def.PartnerGroup == group
+			and other.runId == dead.runId
+			and other.wave == dead.wave
+			and enrage
+			and not model:GetAttribute("Enraged")
+		then
+			model:SetAttribute("Enraged", true)
+			model:SetAttribute("SpeedScale", speedScale(model, other.def) * enrage.SpeedScale)
+			other.attackId = Creatures.enrageAttackId(other.typeId)
+			other.leapOpen = true
+			other.chargeOpen = true
+			other.phasePauseUntil = os.clock() + enrage.PauseSeconds
+			Remotes.fireAll("CombatEvent", "CreatureTell", { model = model, seconds = enrage.PauseSeconds })
+			print(`[Wave] {other.typeId} enraged ({dead.typeId} died)`)
+		end
+	end
+end
+
 -- ── targeting and movement ─────────────────────────────────────────────
 
 local function validTarget(model: Model?): boolean
@@ -1044,6 +1083,15 @@ local function think(creature: Creature)
 		return
 	end
 
+	-- Enrage pause (stage 3 twins, no Phases of their own): stand still with the tell lit.
+	if not def.Phases and os.clock() < creature.phasePauseUntil then
+		if creature.humanoid then
+			stopMoving(creature)
+		end
+		creature.progressAt = os.clock()
+		return
+	end
+
 	-- Health phases (boss-phases-v1): Idle here, so the attack that was running has resolved.
 	if def.Phases and updatePhase(creature) then
 		return
@@ -1567,6 +1615,7 @@ local function onDied(combatant: Combatant)
 	end
 	creature.alive = false
 	creature.pathState = nil
+	enragePartners(creature)
 	for _, callback in diedCallbacks do
 		local ok, err = pcall(function()
 			callback(creature)
