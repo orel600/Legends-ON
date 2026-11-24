@@ -1,6 +1,7 @@
 --!strict
 -- Shows THIS player's numbers on the hub prompts (local text only; the server decides every
--- upgrade and the difficulty): next cost per forge track, and the portal's current difficulty.
+-- upgrade and the difficulty): next cost per forge track, the trainer's perks for the current
+-- class, and the portal's current difficulty.
 -- Reads attributes the server sets: player Coins / ForgeLevel / ArmorLevel / Stage1Clears,
 -- ReplicatedStorage Stage_Difficulty.
 
@@ -8,6 +9,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local HubConfig = require(ReplicatedStorage.Shared.Config.HubConfig)
+local PerkConfig = require(ReplicatedStorage.Shared.Config.PerkConfig)
 
 local ForgePrompt = {}
 
@@ -44,6 +46,24 @@ function ForgePrompt.start()
 				end
 			end
 		end
+		-- Trainer: the two perks of the class this player plays now (character attribute "Kit").
+		local character = player.Character
+		local class = if character then character:GetAttribute("Kit") else nil
+		local perks = if type(class) == "string" then PerkConfig.Classes[class] else nil
+		local ownedText = player:GetAttribute("Perks")
+		local ownedList = if type(ownedText) == "string" then string.split(ownedText, ",") else {}
+		for slot = 1, 2 do
+			local prompt = prompts[`Perk{slot}`]
+			local perk = if perks then perks[slot] else nil
+			if prompt and perk then
+				local has = table.find(ownedList, `{class}.{perk.Id}`) ~= nil
+				prompt.ObjectText = `{perk.Name}: {perk.Text}`
+				prompt.ActionText = if has then "Learned" else `Learn: {perk.Cost} coins`
+			elseif prompt then
+				prompt.ObjectText = "Trainer"
+				prompt.ActionText = "Pick a class first"
+			end
+		end
 		local portal = prompts.Difficulty
 		if portal then
 			local nightmare = ReplicatedStorage:GetAttribute("Stage_Difficulty") == "Nightmare"
@@ -63,6 +83,8 @@ function ForgePrompt.start()
 			Weapon = findPrompt({ "Hub", "Forge", "Anvil", "WeaponPrompt" }),
 			Armor = findPrompt({ "Hub", "Forge", "ArmorPlate", "ArmorPrompt" }),
 			Difficulty = findPrompt({ "Hub", "PortalPillarLeft", "DifficultyPrompt" }),
+			Perk1 = findPrompt({ "Hub", "Trainer", "Scroll1", "PerkPrompt1" }),
+			Perk2 = findPrompt({ "Hub", "Trainer", "Scroll2", "PerkPrompt2" }),
 		}
 		for key, prompt in found do
 			if prompt then
@@ -71,10 +93,19 @@ function ForgePrompt.start()
 		end
 		refresh()
 	end)
-	for _, name in { "Coins", "Stage1Clears", tracks.Weapon.DataKey, tracks.Armor.DataKey } do
+	for _, name in { "Coins", "Stage1Clears", "Perks", tracks.Weapon.DataKey, tracks.Armor.DataKey } do
 		player:GetAttributeChangedSignal(name):Connect(refresh)
 	end
 	ReplicatedStorage:GetAttributeChangedSignal("Stage_Difficulty"):Connect(refresh)
+	-- class changes swap the trainer's perks
+	local function watchCharacter(character: Model)
+		character:GetAttributeChangedSignal("Kit"):Connect(refresh)
+		refresh()
+	end
+	player.CharacterAdded:Connect(watchCharacter)
+	if player.Character then
+		watchCharacter(player.Character)
+	end
 end
 
 return ForgePrompt

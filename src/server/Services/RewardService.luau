@@ -14,6 +14,24 @@ local Remotes = require(script.Parent.Remotes)
 
 local RewardService = {}
 
+-- Progress events other systems listen to (QuestService): kind = "WaveCleared" | "StageWon" |
+-- "NightmareWon" | "Stage2Won" | "Upgrade" | "CoinsEarned" (amount = how many).
+type Listener = (player: Player, kind: string, amount: number) -> ()
+local listeners: { Listener } = {}
+
+function RewardService.onProgress(listener: Listener)
+	table.insert(listeners, listener)
+end
+
+function RewardService.report(player: Player, kind: string, amount: number)
+	for _, listener in listeners do
+		local ok, err = pcall(listener, player, kind, amount)
+		if not ok then
+			warn(`RewardService: progress listener failed: {err}`)
+		end
+	end
+end
+
 -- Per run: highest wave already paid per player (a retry replays waves without paying) and coins earned.
 local paidRunId = 0
 local paidUpTo: { [Player]: number } = {}
@@ -57,6 +75,9 @@ function RewardService.addCoins(player: Player, amount: number, reason: string):
 	runEarned[player] = (runEarned[player] or 0) + amount
 	showBalance(player, data.Coins)
 	print(`[Reward] {player.Name} +{amount} {RewardConfig.CurrencyName} ({reason}), now {data.Coins}`)
+	if reason ~= "quest" then
+		RewardService.report(player, "CoinsEarned", amount) -- quest rewards do not count toward quests
+	end
 	return amount
 end
 
@@ -84,6 +105,7 @@ function RewardService.onWaveCleared(players: { Player }, runId: number, wave: n
 		if wave > (paidUpTo[player] or 0) then
 			paidUpTo[player] = wave
 			RewardService.addCoins(player, amount, `wave {wave}`)
+			RewardService.report(player, "WaveCleared", 1)
 		end
 	end
 	return amount
@@ -125,6 +147,7 @@ function RewardService.onStageWon(players: { Player }, seconds: number)
 			table.insert(lines, "Nightmare unlocked at the portal!")
 		end
 		RewardService.notify(player, table.concat(lines, "  |  "))
+		RewardService.report(player, if nightmare then "NightmareWon" else "StageWon", 1)
 		player:SetAttribute("Stage1Clears", (data.Stage1Clears or 0) + (data.NightmareClears or 0))
 	end
 end
@@ -158,6 +181,9 @@ function RewardService.onStageCleared(players: { Player }, seconds: number, stag
 			end
 		end
 		RewardService.addCoins(player, bonus, `Stage {stageIndex} clear`)
+		if stageIndex == 2 then
+			RewardService.report(player, "Stage2Won", 1)
+		end
 		table.insert(lines, `+{runEarned[player] or 0} coins`)
 		RewardService.notify(player, table.concat(lines, "  |  "))
 	end
