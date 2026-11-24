@@ -98,7 +98,10 @@ function StageHud.start()
 		elseif kind == "RunWon" then
 			showBanner("Stage 1 cleared!")
 		elseif kind == "Notice" and type(payload.text) == "string" then
-			showBanner(payload.text) -- server message for this player only (e.g. the forge)
+			-- server message for this player only (forge, run summary): shown at once on the hint line,
+			-- so a banner sent at the same moment (e.g. "Stage 1 cleared!") does not hide it
+			table.insert(hintQueue, 1, payload.text)
+			hintUntil = 0
 		end
 	end)
 
@@ -129,7 +132,8 @@ function StageHud.start()
 				status.Text = blocked
 			elseif countdownEndsAt > 0 then
 				local left = math.max(0, math.ceil(countdownEndsAt - workspace:GetServerTimeNow()))
-				status.Text = `Stage 1 starts in {left}s  ({attr("Stage_PadCount") or 0} on the pad)`
+				local mode = if attr("Stage_Difficulty") == "Nightmare" then "NIGHTMARE " else ""
+				status.Text = `{mode}Stage 1 starts in {left}s  ({attr("Stage_PadCount") or 0} on the pad)`
 			else
 				status.Text = ""
 			end

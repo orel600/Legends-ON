@@ -1,22 +1,27 @@
 --!strict
 -- Start area: builds a portal around the Stage 1 start pad and a forge next to it.
--- Forge: a ProximityPrompt (server-side trigger, no new remote). Each use buys the next weapon
--- level with coins; every level adds HubConfig.Forge.DamagePerLevel to the player's damage.
--- Numbers live in HubConfig. Level is saved in PlayerData (ForgeLevel).
+-- Forge: two ProximityPrompts (server-side triggers, no new remote), one per upgrade track
+-- (HubConfig.Forge.Tracks): the anvil buys weapon levels, the armor stand buys armor levels.
+-- Portal: a prompt that switches Stage 1 between Normal and Nightmare while no run is on.
+-- Numbers live in HubConfig. Levels are saved in PlayerData.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local HubConfig = require(ReplicatedStorage.Shared.Config.HubConfig)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
+local DifficultyService = require(script.Parent.DifficultyService)
 local HealthService = require(script.Parent.HealthService)
 local PlayerData = require(script.Parent.PlayerData)
-local Remotes = require(script.Parent.Remotes)
 local RewardService = require(script.Parent.RewardService)
 
 local Forge = HubConfig.Forge
-local MAX_LEVEL = #Forge.LevelCosts
+local Weapon = Forge.Tracks.Weapon
+local Armor = Forge.Tracks.Armor
 
 local HubService = {}
+
+local portalGlow: Part? = nil
+local portalLight: PointLight? = nil
 
 local function part(
 	name: string,
@@ -39,15 +44,87 @@ local function part(
 	return p
 end
 
-local function notify(player: Player, text: string)
-	Remotes.fireClient("StageEvent", player, "Notice", { text = text })
+local function addPrompt(parent: Instance, name: string, objectText: string, actionText: string): ProximityPrompt
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = name -- the client rewrites the text per player (cost / level)
+	prompt.ObjectText = objectText
+	prompt.ActionText = actionText
+	prompt.MaxActivationDistance = Forge.PromptDistance
+	prompt.HoldDuration = Forge.PromptHoldSeconds
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = parent
+	return prompt
 end
 
-local function showLevel(player: Player, level: number)
-	player:SetAttribute("ForgeLevel", level)
+local function levelOf(player: Player, track: HubConfig.Track): number
+	local data = PlayerData.get(player)
+	local level = if data then data[track.DataKey] else 0
+	return if type(level) == "number" then math.clamp(level, 0, #track.LevelCosts) else 0
 end
 
--- Stone arch framing the start pad (the pad itself stays WaveDirector's).
+local function showLevels(player: Player)
+	player:SetAttribute(Weapon.DataKey, levelOf(player, Weapon))
+	player:SetAttribute(Armor.DataKey, levelOf(player, Armor))
+end
+
+local function tryUpgrade(player: Player, track: HubConfig.Track)
+	local data = PlayerData.get(player)
+	if not data then
+		return
+	end
+	local level = levelOf(player, track)
+	if level >= #track.LevelCosts then
+		RewardService.notify(player, `{track.Label} is at max level`)
+		return
+	end
+	local cost = track.LevelCosts[level + 1]
+	if not RewardService.spendCoins(player, cost, `{track.Label} level {level + 1}`) then
+		RewardService.notify(player, `Need {cost} coins (you have {data.Coins or 0})`)
+		return
+	end
+	data[track.DataKey] = level + 1
+	showLevels(player)
+	local percent = math.round((level + 1) * track.PercentPerLevel * 100)
+	local effect = if track == Armor then `-{percent}% damage taken` else `+{percent}% damage`
+	RewardService.notify(player, `{track.Label} level {level + 1}! {effect}`)
+end
+
+local function setPortalColor()
+	local color = if DifficultyService.get() == "Nightmare"
+		then HubConfig.Portal.NightmareGlowColor
+		else HubConfig.Portal.GlowColor
+	if portalGlow then
+		portalGlow.Color = color
+	end
+	if portalLight then
+		portalLight.Color = color
+	end
+end
+
+local function toggleDifficulty(player: Player)
+	if ReplicatedStorage:GetAttribute("Stage_State") ~= "Idle" then
+		RewardService.notify(player, "Wait until the current run ends")
+		return
+	end
+	local clears = player:GetAttribute("Stage1Clears")
+	if DifficultyService.get() == "Normal" and (type(clears) ~= "number" or clears < 1) then
+		RewardService.notify(player, "Clear Stage 1 once to unlock Nightmare")
+		return
+	end
+	DifficultyService.set(if DifficultyService.get() == "Normal" then "Nightmare" else "Normal")
+	setPortalColor()
+	local scale = HubConfig.Difficulty[DifficultyService.get()]
+	for _, other in game:GetService("Players"):GetPlayers() do
+		RewardService.notify(
+			other,
+			if DifficultyService.get() == "Nightmare"
+				then `{player.DisplayName} chose NIGHTMARE: tougher creatures, x{scale.CoinScale} coins`
+				else `{player.DisplayName} chose Normal`
+		)
+	end
+end
+
+-- Stone arch framing the start pad (the pad itself stays WaveDirector's), with the difficulty prompt.
 local function buildPortal(parent: Instance)
 	local cfg = HubConfig.Portal
 	local padPos = WaveConfig.Run.StartPadPosition
@@ -55,15 +132,17 @@ local function buildPortal(parent: Instance)
 	local stone = Color3.fromRGB(70, 66, 78)
 	local half = padSize.X / 2 + cfg.PillarSize.X / 2
 	local baseY = padPos.Y - padSize.Y / 2
+	local pillars = {}
 	for _, side in { -1, 1 } do
-		part(
-			"PortalPillar",
+		local pillar = part(
+			if side < 0 then "PortalPillarLeft" else "PortalPillarRight",
 			cfg.PillarSize,
 			CFrame.new(padPos.X + side * half, baseY + cfg.PillarSize.Y / 2, padPos.Z),
 			stone,
 			Enum.Material.Slate,
 			parent
 		)
+		table.insert(pillars, pillar)
 	end
 	local beamWidth = half * 2 + cfg.PillarSize.X
 	part(
@@ -86,36 +165,17 @@ local function buildPortal(parent: Instance)
 	glow.CanCollide = false
 	glow.CanQuery = false
 	local light = Instance.new("PointLight")
-	light.Color = cfg.GlowColor
 	light.Range = 16
 	light.Brightness = 2
 	light.Parent = glow
+	portalGlow, portalLight = glow, light
+	setPortalColor()
+
+	local prompt = addPrompt(pillars[1], "DifficultyPrompt", "Stage 1", "Switch difficulty")
+	prompt.Triggered:Connect(toggleDifficulty)
 end
 
-local function tryUpgrade(player: Player)
-	local data = PlayerData.get(player)
-	if not data then
-		return
-	end
-	local level = data.ForgeLevel or 0
-	if level >= MAX_LEVEL then
-		notify(player, "Your weapon is at max level")
-		return
-	end
-	local cost = Forge.LevelCosts[level + 1]
-	if not RewardService.spendCoins(player, cost, `forge level {level + 1}`) then
-		notify(player, `Need {cost} coins (you have {data.Coins or 0})`)
-		return
-	end
-	data.ForgeLevel = level + 1
-	showLevel(player, data.ForgeLevel)
-	notify(
-		player,
-		`Weapon level {data.ForgeLevel}! +{math.round(data.ForgeLevel * Forge.DamagePerLevel * 100)}% damage`
-	)
-end
-
--- Low-poly anvil on a stone block, with a fire glow and the upgrade prompt.
+-- Low-poly anvil (weapon) and armor stand (armor) on stone, with a fire glow.
 local function buildForge(parent: Instance)
 	local base = Forge.Position
 	local model = Instance.new("Model")
@@ -150,33 +210,47 @@ local function buildForge(parent: Instance)
 	light.Range = 14
 	light.Brightness = 3
 	light.Parent = fire
+	-- Armor stand: a post with a chest plate, on the other side of the block.
+	local standBase = base + Vector3.new(-7, 0, 0)
+	part(
+		"StandPost",
+		Vector3.new(0.6, 5, 0.6),
+		CFrame.new(standBase + Vector3.new(0, 2.5, 0)),
+		Color3.fromRGB(90, 62, 40),
+		Enum.Material.Wood,
+		model
+	)
+	local plate = part(
+		"ArmorPlate",
+		Vector3.new(2.6, 2.4, 1.2),
+		CFrame.new(standBase + Vector3.new(0, 4, 0)),
+		Color3.fromRGB(60, 45, 80),
+		Enum.Material.Metal,
+		model
+	)
 	model.PrimaryPart = anvil
 
-	local prompt = Instance.new("ProximityPrompt")
-	prompt.Name = "ForgePrompt" -- the client rewrites the text per player (cost / level)
-	prompt.ObjectText = "Forge"
-	prompt.ActionText = "Upgrade weapon"
-	prompt.MaxActivationDistance = Forge.PromptDistance
-	prompt.HoldDuration = Forge.PromptHoldSeconds
-	prompt.RequiresLineOfSight = false
-	prompt.Parent = anvil
-	prompt.Triggered:Connect(function(player: Player)
-		tryUpgrade(player)
+	addPrompt(anvil, "WeaponPrompt", "Forge", "Upgrade weapon").Triggered:Connect(function(player: Player)
+		tryUpgrade(player, Weapon)
+	end)
+	addPrompt(plate, "ArmorPrompt", "Armor stand", "Upgrade armor").Triggered:Connect(function(player: Player)
+		tryUpgrade(player, Armor)
 	end)
 end
 
--- Damage bonus for the attacking player's forge level.
-local function forgeBonus(target: HealthService.Combatant, amount: number, info: HealthService.DamageInfo): number
-	local player = info.attackerPlayer
-	if not player or target.player ~= nil then -- creatures only, never other players
-		return amount
+-- Players hit creatures harder with weapon levels, and take less from creatures with armor levels.
+local function forgeDamage(target: HealthService.Combatant, amount: number, info: HealthService.DamageInfo): number
+	local attacker = info.attackerPlayer
+	if attacker and target.player == nil then
+		return amount * (1 + levelOf(attacker, Weapon) * Weapon.PercentPerLevel)
 	end
-	local data = PlayerData.get(player)
-	local level = if data then data.ForgeLevel or 0 else 0
-	if level <= 0 then
-		return amount
+	if target.player and attacker == nil and info.attacker then
+		local source = HealthService.get(info.attacker)
+		if source and source.team ~= "Players" then
+			return amount * (1 - levelOf(target.player, Armor) * Armor.PercentPerLevel)
+		end
 	end
-	return amount * (1 + math.min(level, MAX_LEVEL) * Forge.DamagePerLevel)
+	return amount
 end
 
 -- Call before PlayerData.start() (it registers onLoaded).
@@ -186,9 +260,9 @@ function HubService.start()
 	folder.Parent = workspace
 	buildPortal(folder)
 	buildForge(folder)
-	HealthService.addDamageModifier("forge", forgeBonus)
-	PlayerData.onLoaded(function(player: Player, data)
-		showLevel(player, data.ForgeLevel or 0)
+	HealthService.addDamageModifier("forge", forgeDamage)
+	PlayerData.onLoaded(function(player: Player)
+		showLevels(player)
 	end)
 end
 

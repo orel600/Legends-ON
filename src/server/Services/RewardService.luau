@@ -1,18 +1,28 @@
 --!strict
--- Stage rewards: pays coins into saved player data when a wave is cleared and when Stage 1 is won.
--- Server only: no remote can grant coins. Numbers live in RewardConfig.
+-- Stage rewards: pays coins into saved player data when a wave is cleared and when Stage 1 is won,
+-- keeps clears and best times, and tells each player their run summary.
+-- Server only: no remote can grant coins. Numbers live in RewardConfig (and HubConfig.Difficulty).
 -- Shows the balance in the player list (leaderstats) so players see it without any new UI.
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local RewardConfig = require(ReplicatedStorage.Shared.Config.RewardConfig)
+local DifficultyService = require(script.Parent.DifficultyService)
 local PlayerData = require(script.Parent.PlayerData)
+local Remotes = require(script.Parent.Remotes)
 
 local RewardService = {}
 
--- Highest wave already paid in the current run, per player (a retry replays waves without paying).
+-- Per run: highest wave already paid per player (a retry replays waves without paying) and coins earned.
 local paidRunId = 0
 local paidUpTo: { [Player]: number } = {}
+local runEarned: { [Player]: number } = {}
+
+-- A short banner for one player (StageHud "Notice").
+function RewardService.notify(player: Player, text: string)
+	Remotes.fireClient("StageEvent", player, "Notice", { text = text })
+end
 
 local function showBalance(player: Player, coins: number)
 	local stats = player:FindFirstChild("leaderstats")
@@ -29,22 +39,28 @@ local function showBalance(player: Player, coins: number)
 		value = created
 	end
 	(value :: IntValue).Value = coins
-	player:SetAttribute("Coins", coins) -- read by the client's forge prompt
+	player:SetAttribute("Coins", coins) -- read by the client's forge prompts
+end
+
+local function formatTime(seconds: number): string
+	return string.format("%d:%02d", seconds // 60, seconds % 60)
 end
 
 -- Adds coins to a loaded player's saved data. Returns the amount actually added (0 if not loaded).
 function RewardService.addCoins(player: Player, amount: number, reason: string): number
 	local data = PlayerData.get(player)
+	amount = math.floor(amount)
 	if not data or amount <= 0 then
 		return 0
 	end
 	data.Coins = (data.Coins or 0) + amount
+	runEarned[player] = (runEarned[player] or 0) + amount
 	showBalance(player, data.Coins)
 	print(`[Reward] {player.Name} +{amount} {RewardConfig.CurrencyName} ({reason}), now {data.Coins}`)
 	return amount
 end
 
--- Spends coins if the player has enough. Returns true when paid. (For the forge.)
+-- Spends coins if the player has enough. Returns true when paid. (The forge.)
 function RewardService.spendCoins(player: Player, amount: number, reason: string): boolean
 	local data = PlayerData.get(player)
 	if not data or amount <= 0 or (data.Coins or 0) < amount then
@@ -61,8 +77,9 @@ function RewardService.onWaveCleared(players: { Player }, runId: number, wave: n
 	if runId ~= paidRunId then
 		paidRunId = runId
 		table.clear(paidUpTo)
+		table.clear(runEarned)
 	end
-	local amount = RewardConfig.CoinsPerWave[wave] or 0
+	local amount = math.floor((RewardConfig.CoinsPerWave[wave] or 0) * DifficultyService.coinScale())
 	for _, player in players do
 		if wave > (paidUpTo[player] or 0) then
 			paidUpTo[player] = wave
@@ -72,16 +89,43 @@ function RewardService.onWaveCleared(players: { Player }, runId: number, wave: n
 	return amount
 end
 
--- Called by WaveDirector when Stage 1 is won (after the last wave's own pay).
-function RewardService.onStageWon(players: { Player })
+-- Called by WaveDirector when Stage 1 is won (after the last wave's own pay). seconds = run time.
+function RewardService.onStageWon(players: { Player }, seconds: number)
+	local nightmare = DifficultyService.get() == "Nightmare"
+	local clearsKey = if nightmare then "NightmareClears" else "Stage1Clears"
+	local bestKey = if nightmare then "BestNightmareSeconds" else "BestStage1Seconds"
+	local scale = DifficultyService.coinScale()
+	seconds = math.max(1, math.round(seconds))
 	for _, player in players do
 		local data = PlayerData.get(player)
-		if data then
-			local first = (data.Stage1Clears or 0) == 0
-			data.Stage1Clears = (data.Stage1Clears or 0) + 1
-			local bonus = RewardConfig.StageClearBonus + if first then RewardConfig.FirstClearBonus else 0
-			RewardService.addCoins(player, bonus, if first then "first Stage 1 clear" else "Stage 1 clear")
+		if not data then
+			continue
 		end
+		local firstEver = (data.Stage1Clears or 0) + (data.NightmareClears or 0) == 0
+		data[clearsKey] = (data[clearsKey] or 0) + 1
+		local bonus = RewardConfig.StageClearBonus * scale
+		if firstEver then
+			bonus += RewardConfig.FirstClearBonus
+		end
+		RewardService.addCoins(player, bonus, if firstEver then "first Stage 1 clear" else "Stage 1 clear")
+
+		local best = data[bestKey] or 0
+		local newBest = best == 0 or seconds < best
+		if newBest then
+			data[bestKey] = seconds
+		end
+		local lines = { `Run time {formatTime(seconds)}` }
+		if newBest and best > 0 then
+			table.insert(lines, "NEW BEST!")
+		elseif not newBest then
+			table.insert(lines, `best {formatTime(best)}`)
+		end
+		table.insert(lines, `+{runEarned[player] or 0} coins`)
+		if firstEver then
+			table.insert(lines, "Nightmare unlocked at the portal!")
+		end
+		RewardService.notify(player, table.concat(lines, "  |  "))
+		player:SetAttribute("Stage1Clears", (data.Stage1Clears or 0) + (data.NightmareClears or 0))
 	end
 end
 
@@ -89,9 +133,11 @@ end
 function RewardService.start()
 	PlayerData.onLoaded(function(player: Player, data)
 		showBalance(player, data.Coins or 0)
+		player:SetAttribute("Stage1Clears", (data.Stage1Clears or 0) + (data.NightmareClears or 0))
 	end)
-	game:GetService("Players").PlayerRemoving:Connect(function(player: Player)
+	Players.PlayerRemoving:Connect(function(player: Player)
 		paidUpTo[player] = nil
+		runEarned[player] = nil
 	end)
 end
 

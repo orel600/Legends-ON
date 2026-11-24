@@ -36,6 +36,7 @@ local KitService = require(script.Parent.KitService)
 local MovementService = require(script.Parent.MovementService)
 local Remotes = require(script.Parent.Remotes)
 local RewardService = require(script.Parent.RewardService)
+local DifficultyService = require(script.Parent.DifficultyService)
 
 type StageState = "Idle" | "Pause" | "Wave" | "Lost" | "Won"
 type Pending = { typeId: string, dueAt: number, tag: string, healthScale: number, speedScale: number? }
@@ -88,6 +89,7 @@ local waveStartedAt = 0
 local lostAt = 0
 local graceUntil = 0 -- no fail check before this (players respawning after run start / retry / wave start)
 local wonAt = 0
+local runStartedAt = 0 -- for the run time on a win (retries count, it is the whole run)
 local lastMilestone = 1
 local playerCount = 1
 local playerCountOverride: number? = nil -- Studio /dbg players: scale waves as if n players
@@ -346,6 +348,7 @@ local function startWave()
 		if healths and playerCount <= #healths then
 			scale = healths[playerCount] / def.MaxHealth -- explicit health for this player count
 		end
+		scale *= DifficultyService.healthScale() -- Nightmare: tougher creatures (HubConfig.Difficulty)
 		local speeds = group.MoveSpeedScaleByPlayers
 		local speed = if speeds and #speeds > 0 then speeds[math.min(playerCount, #speeds)] else nil
 		for _ = 1, count do
@@ -468,7 +471,7 @@ local function waveCleared()
 	if wave >= WAVE_COUNT then
 		state = "Won"
 		wonAt = now()
-		RewardService.onStageWon(runPlayers())
+		RewardService.onStageWon(runPlayers(), now() - runStartedAt)
 		announce("RunWon", {})
 		publish()
 		return
@@ -610,6 +613,7 @@ function WaveDirector.startRun(): boolean
 	end
 	unlockedRoom = 1
 	lastMilestone = 1
+	runStartedAt = now()
 	ArenaService.closeAllGates()
 	ArenaService.setDark(true)
 	ArenaService.applyRoomLook(1)
@@ -617,7 +621,7 @@ function WaveDirector.startRun(): boolean
 	graceUntil = now() + RunSettings.LoseGraceSeconds
 	teleportAll(1)
 	respawnMissing(1, 1)
-	print(`[Wave] run {runId} started`)
+	print(`[Wave] run {runId} started ({DifficultyService.get()})`)
 	beginPause(1)
 	return true
 end

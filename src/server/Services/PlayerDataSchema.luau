@@ -1,7 +1,7 @@
 --!strict
 -- The shape of saved player data and how old saves are upgraded.
 -- v2 (character select): LastClass ("" = none yet) and UnlockedClasses (all five in v1).
--- v3 (rewards): Coins, Stage1Clears and ForgeLevel.
+-- v3 (rewards): Coins, forge levels, clears and best times (seconds, 0 = none yet).
 -- When the shape changes: bump VERSION, add migrations[old] that turns version old into old + 1.
 
 export type Data = { [string]: any }
@@ -20,6 +20,10 @@ function PlayerDataSchema.template(): Data
 		Coins = 0,
 		Stage1Clears = 0,
 		ForgeLevel = 0,
+		ArmorLevel = 0,
+		NightmareClears = 0,
+		BestStage1Seconds = 0,
+		BestNightmareSeconds = 0,
 	}
 end
 
@@ -43,8 +47,10 @@ local migrations: { [number]: (Data) -> Data } = {
 		if type(data.Stage1Clears) ~= "number" then
 			data.Stage1Clears = 0
 		end
-		if type(data.ForgeLevel) ~= "number" then
-			data.ForgeLevel = 0
+		for _, key in { "ForgeLevel", "ArmorLevel", "NightmareClears", "BestStage1Seconds", "BestNightmareSeconds" } do
+			if type(data[key]) ~= "number" then
+				data[key] = 0
+			end
 		end
 		return data
 	end,

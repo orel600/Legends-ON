@@ -1,16 +1,34 @@
 --!strict
--- Start area (hub): the portal around the Stage 1 start pad, and the forge.
--- The forge spends coins (RewardConfig) on weapon levels: each level adds damage to every class.
--- PROPOSAL numbers (Nir 24.11): tune after a real playtest. Level is saved (PlayerDataSchema v3).
+-- Start area (hub): the portal around the Stage 1 start pad, the forge, and Stage 1 difficulty.
+-- The forge spends coins (RewardConfig) on two upgrade tracks; levels are saved (PlayerDataSchema v3).
+-- PROPOSAL numbers (Nir 24.11): tune after a real playtest.
+
+export type Track = {
+	DataKey: string, -- field in saved player data
+	Label: string, -- player-facing name
+	LevelCosts: { number }, -- cost of each next level (index 1 = level 0 -> 1); length = max level
+	PercentPerLevel: number, -- weapon: +damage dealt; armor: -damage taken
+}
 
 local HubConfig = {
 	Forge = {
 		Position = Vector3.new(-18, 0, 12), -- on the lobby baseplate (its top is y = 0)
-		-- Cost of each next level: index 1 = level 0 -> 1. The table's length is the max level.
-		LevelCosts = { 50, 100, 175, 275, 400 },
-		DamagePerLevel = 0.05, -- +5% damage per level (level 5 = +25%)
 		PromptDistance = 10,
 		PromptHoldSeconds = 0.4,
+		Tracks = {
+			Weapon = {
+				DataKey = "ForgeLevel",
+				Label = "Weapon",
+				LevelCosts = { 50, 100, 175, 275, 400 },
+				PercentPerLevel = 0.05, -- level 5 = +25% damage to creatures
+			} :: Track,
+			Armor = {
+				DataKey = "ArmorLevel",
+				Label = "Armor",
+				LevelCosts = { 40, 90, 160, 250, 375 },
+				PercentPerLevel = 0.04, -- level 5 = -20% damage taken from creatures
+			} :: Track,
+		},
 	},
 
 	Portal = {
@@ -18,10 +36,25 @@ local HubConfig = {
 		PillarSize = Vector3.new(2, 14, 2),
 		BeamHeight = 2,
 		GlowColor = Color3.fromRGB(150, 80, 255),
+		NightmareGlowColor = Color3.fromRGB(255, 40, 40),
+	},
+
+	-- Stage 1 difficulty, picked at the portal while no run is on. Nightmare unlocks for a player
+	-- after their first Stage 1 clear; anyone who has it unlocked can switch the server's choice.
+	Difficulty = {
+		Normal = { HealthScale = 1, DamageScale = 1, CoinScale = 1 },
+		Nightmare = { HealthScale = 1.6, DamageScale = 1.4, CoinScale = 2.5 },
 	},
 }
 
-table.freeze(HubConfig.Forge.LevelCosts)
-table.freeze(HubConfig.Forge)
-table.freeze(HubConfig.Portal)
-return table.freeze(HubConfig)
+local function deepFreeze(t: { [any]: any })
+	for _, value in t do
+		if type(value) == "table" and not table.isfrozen(value) then
+			deepFreeze(value)
+		end
+	end
+	table.freeze(t)
+end
+
+deepFreeze(HubConfig)
+return HubConfig
