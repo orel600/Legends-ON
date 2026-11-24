@@ -35,6 +35,7 @@ local DifficultyService = require(Services.DifficultyService)
 local RewardService = require(Services.RewardService)
 local HubService = require(Services.HubService)
 local TownService = require(Services.TownService)
+local ShopService = require(Services.ShopService)
 local PerkService = require(Services.PerkService)
 local QuestService = require(Services.QuestService)
 local NpcService = require(Services.NpcService)
@@ -106,6 +107,7 @@ HubService.start() -- start area: portal + forge; also registers onLoaded
 PerkService.start() -- trainer in the start area (after HubService); registers onLoaded
 QuestService.start() -- daily quests; registers onLoaded
 TownService.start() -- the starting town around the start area; day/night, drawbridge, Zone attribute
+ShopService.start() -- shop displays in town (after TownService); registers onLoaded
 
 -- Once, after everything started: one warning per config / model problem, then a summary line.
 task.spawn(Validator.run, ArenaService.ROOM_COUNT)
