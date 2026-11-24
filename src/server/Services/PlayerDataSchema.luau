@@ -30,6 +30,9 @@ function PlayerDataSchema.template(): Data
 		BestStage3Seconds = 0,
 		Perks = {}, -- { ["Tank.Bulwark"] = true } (PerkConfig)
 		Quests = { Day = 0, Ids = {}, Progress = {}, Claimed = {} }, -- today's daily quests (QuestConfig)
+		Items = {}, -- town shop consumables { [itemId] = count } (Finral's ShopService)
+		Titles = {}, -- owned titles { [titleId] = true } (ShopService)
+		Title = "", -- equipped title id ("" = none)
 	}
 end
 
