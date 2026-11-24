@@ -3,8 +3,8 @@
 -- it does. CLAUDE.md rule 13: a model that no file recreates vanishes on the next rebuild, and the
 -- game then falls back to its placeholder look without a word - "it looks fine" is not acceptance.
 --   at start : ModelInventory.report() prints exactly one grep-able line,
---              "[Models] all 54 of 54 expected models are in ServerStorage.Models"
---              or "[Models] MISSING 2 of 54 ...: Models.Characters.TankRig (its static model is
+--              "[Models] all 49 of 49 expected models are in ServerStorage.Models"
+--              or "[Models] MISSING 2 of 49 ...: Models.Characters.TankRig (its static model is
 --              used); Models.Props.DeadTree (the code-built tree is used)".
 --   at use   : ModelInventory.note(key, message) warns the FIRST time something really falls back
 --              while playing, never once per spawn.
