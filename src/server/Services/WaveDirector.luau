@@ -42,6 +42,8 @@ local Remotes = require(script.Parent.Remotes)
 local RewardService = require(script.Parent.RewardService)
 local DifficultyService = require(script.Parent.DifficultyService)
 local BalanceService = require(script.Parent.BalanceService)
+local PartyService = require(script.Parent.PartyService)
+local PartyConfig = require(ReplicatedStorage.Shared.Config.PartyConfig)
 
 type StageState = "Idle" | "Pause" | "Wave" | "Lost" | "Won"
 type Pending = { typeId: string, dueAt: number, tag: string, healthScale: number, speedScale: number? }
@@ -69,6 +71,8 @@ local state: StageState = "Idle"
 local pads: { BasePart } = {} -- pads[i] starts stage i
 local padStage = 1 -- the stage of the pad the countdown runs on
 local clearedHere: { [Player]: { [number]: boolean } } = {} -- stages cleared in this server (not saved)
+local roster: { [Player]: boolean }? = nil -- PartyOnly: who the starting pad's run is for
+local partyWaitSince = 0 -- when the pad began waiting for party members still in the lobby (0 = not)
 local countdownEndsAt = 0 -- 0 = no countdown running
 local participants: { [Player]: boolean } = {} -- who is in the run (used when PullAllPlayersIntoRun is off)
 
@@ -218,6 +222,7 @@ local function padTick()
 		local character = player.Character
 		local combatant = if character then HealthService.get(character) else nil
 		local index = if combatant and combatant.alive and not combatant.downed then WaveDirector.padOf(player) else nil
+		player:SetAttribute("OnPad", index or 0) -- UI: ready = standing on a stage pad (its stage, 0 = none)
 		if index then
 			local list = byPad[index] or {}
 			byPad[index] = list
@@ -249,6 +254,28 @@ local function padTick()
 		end
 	end
 	local onPad: { Player } = if active then byPad[active] else {}
+	-- PartyOnly: the pad belongs to the party of whoever stepped on first; the rest wait.
+	roster = nil
+	if active and PartyConfig.Mode == "PartyOnly" and #onPad > 0 then
+		local first = onPad[1]
+		for _, player in onPad do
+			if (padSince[player] or 0) < (padSince[first] or 0) then
+				first = player
+			end
+		end
+		local kept: { Player } = {}
+		local set: { [Player]: boolean } = {}
+		for _, player in onPad do
+			if PartyService.sameParty(first, player) then
+				table.insert(kept, player)
+				set[player] = true
+			else
+				player:SetAttribute("PadBlocked", `{first.DisplayName}'s party has this pad: wait for the next run`)
+			end
+		end
+		onPad = kept
+		roster = set
+	end
 	local count = #onPad
 	padCount = count
 
@@ -286,6 +313,31 @@ local function padTick()
 		for _, player in onPad do
 			player:SetAttribute("PadBlocked", reason)
 		end
+	end
+	-- Ready-up: a party on the pad waits (up to WaitForPartySeconds) for its members still in the lobby.
+	local missing: Player? = nil
+	if active and not blocked then
+		for _, player in onPad do
+			for _, member in PartyService.members(player) do
+				if member.Parent and not WaveDirector.isOnPad(member, active) then
+					missing = member
+				end
+			end
+		end
+	end
+	if missing then
+		if partyWaitSince == 0 then
+			partyWaitSince = now()
+		end
+		local left = math.ceil(PartyConfig.WaitForPartySeconds - (now() - partyWaitSince))
+		if left > 0 then
+			blocked = true
+			for _, player in onPad do
+				player:SetAttribute("PadBlocked", `Waiting for {missing.DisplayName} (your party) - {left}s`)
+			end
+		end
+	else
+		partyWaitSince = 0
 	end
 
 	if count == 0 or blocked then
@@ -743,7 +795,7 @@ function WaveDirector.startRun(stageIndex: number?): boolean
 	runId += 1
 	table.clear(participants)
 	for _, player in Players:GetPlayers() do
-		if WaveDirector.isOnPad(player, index) then
+		if WaveDirector.isOnPad(player, index) and (roster == nil or roster[player]) then
 			participants[player] = true
 		end
 	end

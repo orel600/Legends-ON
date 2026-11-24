@@ -35,6 +35,7 @@ local WaveDirector = require(Services.WaveDirector)
 local KitSelectService = require(Services.KitSelectService)
 local DifficultyService = require(Services.DifficultyService)
 local BalanceService = require(Services.BalanceService)
+local PartyService = require(Services.PartyService)
 local RewardService = require(Services.RewardService)
 local HubService = require(Services.HubService)
 local PerkService = require(Services.PerkService)
@@ -106,6 +107,7 @@ KitSelectService.start()
 CombatDebug.start()
 DifficultyService.start()
 BalanceService.start() -- BalanceConfig: per stage / party size damage to players
+PartyService.start() -- parties: invite / accept / leave (PartyConfig)
 RewardService.start() -- registers PlayerData.onLoaded, so before PlayerData.start()
 HubService.start() -- start area: portal + forge; also registers onLoaded
 PerkService.start() -- trainer in the start area (after HubService); registers onLoaded
