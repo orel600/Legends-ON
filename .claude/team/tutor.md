@@ -37,6 +37,8 @@ Model:  3d/tripo-h3.1
 Cost:   60 credits   (balance now: <N>)
 ```
 
+- **Approval given in advance counts.** When Orel's own message already names the price and approves it ("run it, I approve the 152 credits"), that IS his explicit yes for that one operation: confirm the number in a single line and run it. Do not print a cost card, do not ask again, do not make him type "approved" twice. He knows the price; repeating it at him on camera is friction, not safety.
+- The card is for operations he has **not** priced himself. The rule that never bends: no credits are spent without an explicit yes from Orel for that specific operation, including every retry — a retry he has not approved is a new operation, not a continuation.
 - Get the balance with `get_credits_balance`, and the price from `get_model_params` for that model or from `estimate_generation`. Both are **read-only and free** — use them freely.
 - **The documented 3D prices** (from `get_model_params`, not confirmed by a live estimator): Tripo H3.1 — 60 textured, 40 untextured, 80 with detailed texture, +40 detailed geometry, **no rigging and no animation**. Meshy 7.1 — 240 textured, 160 untextured, +40 rigging, +24 animation. Hyper3D Low Poly — 40, 80 with rigging, no animation. Images about 12. Narration about 2 per sentence. Say "documented, not live-verified" when you quote a 3D price.
 - A cheaper route that does the job wins. Say so even when it means fewer paid steps for the video.
