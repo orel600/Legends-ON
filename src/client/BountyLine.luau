@@ -14,8 +14,8 @@ local UiKit = require(script.Parent.UiKit)
 
 local Theme = UiConfig.Theme
 local DONE_COLOR = Color3.fromRGB(110, 220, 120)
-local HEIGHT = 22
-local TOP = 34 -- under the compass strip (TownMap, top centre); Asta 25.11: at 4 it sat on top of it
+local HEIGHT = 18
+local TOP = 32 -- under the compass strip (TownMap, top centre); Asta 25.11: at 4 it sat on top of it
 
 local BountyLine = {}
 
@@ -34,7 +34,7 @@ function BountyLine.start()
 	label.AutomaticSize = Enum.AutomaticSize.X
 	label.Size = UDim2.fromScale(0, 1)
 	local sizeCap = Instance.new("UITextSizeConstraint")
-	sizeCap.MaxTextSize = 14
+	sizeCap.MaxTextSize = 13
 	sizeCap.Parent = label
 
 	local wasDone: boolean? = nil
