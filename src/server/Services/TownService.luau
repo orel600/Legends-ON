@@ -129,6 +129,20 @@ local function buildGround()
 		Enum.Material.Cobblestone,
 		DECOR
 	)
+	-- spawn point on the plaza mosaic (without one, Roblox drops players from high above the origin)
+	local spawn = Instance.new("SpawnLocation")
+	spawn.Name = "TownSpawn"
+	spawn.Anchored = true
+	spawn.Neutral = true
+	spawn.Duration = 0 -- no spawn force field
+	spawn.Size = Vector3.new(6, 0.2, 6)
+	spawn.CFrame = CFrame.new(0, G.StreetTop + 0.05, 0)
+	spawn.Transparency = 1
+	spawn.CanCollide = false
+	spawn.CanQuery = false
+	spawn.CanTouch = false
+	spawn.CastShadow = false
+	spawn.Parent = g
 	-- dirt road beyond the bridge
 	local roadStart = GATE_FACE_Z - Bridge.Length - 4
 	part(
