@@ -136,7 +136,8 @@ function ControlsHints.start()
 		local def = Kits.get(kit) :: any
 		local bindings = if def then def.Bindings else nil
 		build(bindings ~= nil and bindings.Escape ~= nil, def == nil or def.CanGuard ~= false)
-		if not shownOnce then
+		-- Touch screens show their own buttons: no automatic card there (Menu > Settings > Show).
+		if not shownOnce and not UiKit.isTouch() then
 			shownOnce = true
 			showFor(Config.ShowSeconds)
 		end

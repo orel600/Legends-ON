@@ -20,6 +20,7 @@ local localPlayer = Players.LocalPlayer
 local CharacterSelect = {}
 
 local BUTTON_SIZE = Vector2.new(150, 110)
+local MIN_CARD = 96 -- narrowest card on small phones (px)
 local SELECTED = Color3.fromRGB(48, 44, 30)
 local NORMAL = Color3.fromRGB(35, 35, 42)
 local DISABLED = Color3.fromRGB(25, 25, 28)
@@ -55,6 +56,9 @@ local function canOpen(): boolean
 	end
 	return WaveConfig.Waves[wave].Room ~= WaveConfig.Waves[wave - 1].Room
 end
+
+-- Opens / closes the class panel (the phone Menu sheet calls this; set in start).
+function CharacterSelect.toggle() end
 
 function CharacterSelect.start()
 	local selectRemote = Net.getFunction("KitSelect")
@@ -128,6 +132,7 @@ function CharacterSelect.start()
 	close.Parent = panel
 
 	local buttons: { [string]: TextButton } = {}
+	local cardOrder: { TextButton } = {}
 	local cardStrokes: { [string]: UIStroke } = {}
 	local busy = false
 	for index, info in CharacterSelectConfig.Classes do
@@ -165,6 +170,7 @@ function CharacterSelect.start()
 		limit.MaxTextSize = 16
 		limit.Parent = blurb
 		buttons[info.Id] = button
+		table.insert(cardOrder, button)
 		button.Activated:Connect(function()
 			if busy or not info.Available then
 				if not info.Available then
@@ -193,7 +199,16 @@ function CharacterSelect.start()
 	local function fitWidth()
 		local camera = workspace.CurrentCamera
 		if camera then
-			panel.Size = UDim2.fromOffset(math.min(fullWidth, camera.ViewportSize.X - 20), panel.Size.Y.Offset)
+			-- Narrow screens: the cards shrink (never below MIN_CARD) so all five fit without scrolling.
+			local width = math.min(fullWidth, camera.ViewportSize.X - 20)
+			panel.Size = UDim2.fromOffset(width, panel.Size.Y.Offset)
+			local count = math.max(1, #cardOrder)
+			local cardWidth = math.max(MIN_CARD, math.floor((width - 20) / count) - 10)
+			for index, card in cardOrder do
+				card.Size = UDim2.fromOffset(cardWidth, BUTTON_SIZE.Y)
+				card.Position = UDim2.fromOffset(10 + (index - 1) * (cardWidth + 10), 0)
+			end
+			strip.CanvasSize = UDim2.fromOffset(count * (cardWidth + 10) + 10, BUTTON_SIZE.Y)
 		end
 	end
 	local viewportConnection: RBXScriptConnection? = nil
@@ -210,11 +225,13 @@ function CharacterSelect.start()
 	workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(watchCamera)
 	watchCamera()
 
-	openButton.Activated:Connect(function()
-		panel.Visible = not panel.Visible
+	local function toggle()
+		panel.Visible = not panel.Visible and canOpen()
 		message.Text = ""
 		fitWidth()
-	end)
+	end
+	CharacterSelect.toggle = toggle
+	openButton.Activated:Connect(toggle)
 	close.Activated:Connect(function()
 		panel.Visible = false
 	end)
@@ -226,9 +243,10 @@ function CharacterSelect.start()
 		panel.Visible = true
 	end
 
+	local compact = UiKit.compact()
 	RunService.RenderStepped:Connect(function()
 		local allowed = canOpen()
-		openButton.Visible = allowed
+		openButton.Visible = allowed and not compact -- phones: Class lives in the Menu sheet
 		if not allowed then
 			panel.Visible = false
 		end

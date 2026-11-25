@@ -57,6 +57,9 @@ local function inLobby(): boolean
 	return state == nil or state == "Idle" or state == "Won"
 end
 
+-- Opens / closes the party panel (the phone Menu sheet calls this; set in start).
+function PartyHud.toggle() end
+
 function PartyHud.start()
 	local remotes = NetworkConfig.Remotes :: any
 	if not remotes.PartyRequest or not remotes.PartyState then
@@ -74,6 +77,7 @@ function PartyHud.start()
 	end
 
 	local gui = UiKit.screen("PartyHud", 9)
+	local compact = UiKit.compact()
 
 	-- "Party" button with an invite badge (right of Menu 12..82 and Class 90..210).
 	local open = button(gui, "Party", Theme.PanelColor, UDim2.fromOffset(100, 44))
@@ -330,14 +334,16 @@ function PartyHud.start()
 		popup.Visible = false
 		popupFor = nil
 	end)
-	open.Activated:Connect(function()
-		panel.Visible = not panel.Visible
+	local function toggle()
+		panel.Visible = not panel.Visible and inLobby()
 		if panel.Visible then
 			table.clear(seenInvites) -- a pending invite you closed pops again
 			rebuild()
 			MusicDirector.playUi("Whoosh")
 		end
-	end)
+	end
+	PartyHud.toggle = toggle
+	open.Activated:Connect(toggle)
 
 	Net.getEvent("PartyState").OnClientEvent:Connect(function(payload: any)
 		if type(payload) ~= "table" then
@@ -360,11 +366,12 @@ function PartyHud.start()
 	local nextRefresh = 0
 	RunService.Heartbeat:Connect(function()
 		local lobby = inLobby()
-		open.Visible = lobby
+		-- Phones: the Party button lives in the Menu sheet and the member strip stays hidden.
+		open.Visible = lobby and not compact
 		if not lobby then
 			panel.Visible = false
 		end
-		strip.Visible = lobby and not panel.Visible and #state.members > 0
+		strip.Visible = lobby and not compact and not panel.Visible and #state.members > 0
 		if os.clock() >= nextRefresh and (panel.Visible or strip.Visible) then
 			nextRefresh = os.clock() + 0.5
 			local ticks = {}

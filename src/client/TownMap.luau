@@ -124,6 +124,7 @@ end
 
 function TownMap.start()
 	local gui = UiKit.screen("TownMap")
+	local compact = UiKit.compact()
 
 	-- Compass strip.
 	local strip = UiKit.panel(
@@ -153,7 +154,7 @@ function TownMap.start()
 	-- Minimap (not on phones: the thumbstick lives bottom-left).
 	local map: Frame? = nil
 	local mapDots: { Frame } = {}
-	if not UiKit.compact() then
+	if not compact then
 		local m = Instance.new("Frame")
 		m.AnchorPoint = Vector2.new(0, 1)
 		m.Position = UDim2.new(0, 16, 1, -16)
@@ -236,7 +237,8 @@ function TownMap.start()
 		if target then
 			consider("GOAL", Theme.Gold, target, math.huge)
 		end
-		for _, landmark in landmarks do
+		-- Phones: the strip is small, so only N/E/S/W and the GOAL (landmarks are on the minimap/PC).
+		for _, landmark in if compact then {} else landmarks do
 			consider(landmark.label, Config.KindColors[landmark.kind] or Config.KindColors.Other, landmark.position, 0)
 		end
 		table.sort(candidates, function(a: Candidate, b: Candidate): boolean

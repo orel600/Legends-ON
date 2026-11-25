@@ -37,15 +37,19 @@ local function parse(raw: any): { Quest }
 	return quests
 end
 
+-- Phones: the panel stays closed until opened from the Menu sheet (set in start).
+function QuestTracker.toggle() end
+
 function QuestTracker.start()
 	local player = Players.LocalPlayer
 	local gui = UiKit.screen("QuestTracker")
-	-- Phones: top-left, clear of the touch buttons on the right.
+	-- Phones: top-left under the Menu button, clear of the touch buttons on the right.
 	local compact = UiKit.compact()
+	local openOnPhone = false
 	local panel = UiKit.panel(
 		gui,
 		UDim2.fromOffset(WIDTH, 30),
-		if compact then UDim2.new(0, 16, 0.22, 0) else UDim2.new(1, -16, 0.2, 0),
+		if compact then UDim2.fromOffset(16, 112) else UDim2.new(1, -16, 0.2, 0),
 		if compact then Vector2.zero else Vector2.new(1, 0)
 	)
 	panel.AutomaticSize = Enum.AutomaticSize.Y
@@ -77,7 +81,7 @@ function QuestTracker.start()
 			row:Destroy()
 		end
 		table.clear(rows)
-		panel.Visible = #quests > 0
+		panel.Visible = #quests > 0 and (not compact or openOnPhone)
 		local newlyDone = false
 		for index, quest in quests do
 			local row = Instance.new("Frame")
@@ -119,7 +123,21 @@ function QuestTracker.start()
 		if newlyDone then
 			pop:pop(1.15, 0.3)
 			MusicDirector.playUi("LevelUp")
+			if compact and not openOnPhone then
+				-- Closed on a phone: show it for a few seconds so the completed quest is seen.
+				panel.Visible = true
+				task.delay(4, function()
+					if not openOnPhone then
+						panel.Visible = false
+					end
+				end)
+			end
 		end
+	end
+
+	QuestTracker.toggle = function()
+		openOnPhone = not openOnPhone
+		refresh()
 	end
 
 	player:GetAttributeChangedSignal("Quests"):Connect(refresh)

@@ -1,13 +1,17 @@
 --!strict
 -- Settings panel (Gauche): music and effects volume steppers, camera shake on/off, UI size, and a
 -- button that shows the controls card. Opened from the Menu button (top-left, always there) or the
--- title screen. Big buttons for phones. Values live in Settings (this session only).
+-- title screen. Big buttons for phones. On phones (UiKit.compact) Menu opens a small sheet instead:
+-- Class / Party / Quests / Settings, so one button replaces the row of three. Values live in Settings (this session only).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
+local CharacterSelect = require(script.Parent.CharacterSelect)
 local ControlsHints = require(script.Parent.ControlsHints)
 local MusicDirector = require(script.Parent.MusicDirector)
+local PartyHud = require(script.Parent.PartyHud)
+local QuestTracker = require(script.Parent.QuestTracker)
 local Settings = require(script.Parent.Settings)
 local UiKit = require(script.Parent.UiKit)
 
@@ -65,10 +69,62 @@ function SettingsPanel.start()
 	gear.BackgroundColor3 = Theme.PanelColor
 	gear.BackgroundTransparency = 0.2
 	UiKit.stroke(gear)
-	gear.Activated:Connect(SettingsPanel.toggle)
+
+	-- Phones: Menu opens a sheet under it.
+	if UiKit.compact() then
+		local sheet = UiKit.panel(gui, UDim2.fromOffset(200, 4 * 56 + 12), UDim2.fromOffset(12, 112), Vector2.zero)
+		sheet.Name = "MenuSheet"
+		sheet.BackgroundTransparency = 0.08
+		sheet.Visible = false
+		local sheetPop = UiKit.scaler(sheet)
+		-- Looked up on tap: these modules set their toggles when they start (some after this one).
+		local entries: { { text: string, run: () -> () } } = {
+			{
+				text = "Class",
+				run = function()
+					CharacterSelect.toggle()
+				end,
+			},
+			{
+				text = "Party",
+				run = function()
+					PartyHud.toggle()
+				end,
+			},
+			{
+				text = "Quests",
+				run = function()
+					QuestTracker.toggle()
+				end,
+			},
+			{ text = "Settings", run = SettingsPanel.open },
+		}
+		for index, entry in entries do
+			local item = button(sheet, entry.text, UDim2.new(1, -16, 0, 48), UDim2.fromOffset(8, 8 + (index - 1) * 56))
+			item.TextSize = 22
+			item.Activated:Connect(function()
+				sheet.Visible = false
+				entry.run()
+			end)
+		end
+		gear.Activated:Connect(function()
+			if panel and panel.Visible then
+				SettingsPanel.close()
+				return
+			end
+			sheet.Visible = not sheet.Visible
+			if sheet.Visible then
+				sheetPop:pop(0.85, 0.2)
+				MusicDirector.playUi("Whoosh")
+			end
+		end)
+	else
+		gear.Activated:Connect(SettingsPanel.toggle)
+	end
 
 	local p =
 		UiKit.panel(gui, UDim2.fromOffset(WIDTH, 60 + ROW * 5 + 60), UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5))
+	p.Name = "Panel" -- HudVisibility looks for it
 	p.BackgroundTransparency = 0.05
 	p.Visible = false
 	UiKit.scaler(p)

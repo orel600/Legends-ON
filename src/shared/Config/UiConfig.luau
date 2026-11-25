@@ -121,9 +121,14 @@ local UiConfig = {
 		OrbitHeight = 45,
 		LookHeight = 8,
 		OrbitSpeed = 0.06, -- radians per second
-		-- ScreenGuis switched off while the title is up (back on at PLAY).
-		HiddenGuis = {
-			"CharacterSelect",
+		-- ScreenGuis switched off while the title is up (back on at PLAY). The rest of the HUD is
+		-- hidden by HudVisibility (Hud.HideWhileModal).
+		HiddenGuis = { "CharacterSelect" },
+	},
+
+	-- HUD ScreenGuis hidden while the title, the class select or settings is open (HudVisibility).
+	Hud = {
+		HideWhileModal = {
 			"PartyHud",
 			"OwnHealth",
 			"CoinCounter",
@@ -132,6 +137,9 @@ local UiConfig = {
 			"StageHud",
 			"ShopCard",
 			"ControlsHints",
+			"Tutorial",
+			"ForgeCard",
+			"PortalCountdown",
 		},
 	},
 
