@@ -4,7 +4,9 @@
 -- Camp bounties: progress comes only from WildService's camp-clear event (server side); no remote.
 -- Gather bounties (Gather = "Wood"/"Stone"): progress is what you carry (GatherService); tapping him with
 -- enough hands it in (taken from your bag) and pays.
--- Saved per player as data.WildBounty = { Index, Progress, Accepted } (created on load if missing).
+-- Saved per player as data.WildBounty = { Id, Index, Progress, Accepted } (created on load if missing).
+-- Id (WildConfig.Bounties[].Id, "Done" after the last) is the truth; Index is recomputed from it, so
+-- inserting bounties never moves anyone. Old saves without Id map Index via LegacyBountyOrder once.
 -- The current bounty is mirrored on the player attribute "Bounty" = "text|progress|goal" (BountyLine).
 
 local CollectionService = game:GetService("CollectionService")
@@ -25,7 +27,23 @@ local Hunter = WildConfig.Hunter
 local Bounties = WildConfig.Bounties
 local Text = WildConfig.Text
 
-type Saved = { Index: number, Progress: number, Accepted: boolean }
+type Saved = { Id: string, Index: number, Progress: number, Accepted: boolean }
+
+local DONE = "Done"
+
+local function indexOfId(id: string): number
+	for index, bounty in Bounties do
+		if bounty.Id == id then
+			return index
+		end
+	end
+	return #Bounties + 1 -- "Done", or an Id that no longer exists: past the end
+end
+
+local function idAt(index: number): string
+	local bounty = Bounties[index]
+	return if bounty then bounty.Id else DONE
+end
 
 local WildBountyService = {}
 
@@ -35,10 +53,16 @@ local function saved(player: Player): Saved?
 		return nil
 	end
 	local b = data.WildBounty
-	if type(b) ~= "table" or type(b.Index) ~= "number" then
-		b = { Index = 1, Progress = 0, Accepted = false }
+	if type(b) ~= "table" or (type(b.Index) ~= "number" and type(b.Id) ~= "string") then
+		b = { Id = idAt(1), Index = 1, Progress = 0, Accepted = false }
 		data.WildBounty = b
 	end
+	if type(b.Id) ~= "string" then
+		-- A save from before Ids: its Index counted in the old list.
+		local legacy = WildConfig.LegacyBountyOrder
+		b.Id = if b.Index >= 1 and b.Index <= #legacy then legacy[b.Index] else DONE
+	end
+	b.Index = indexOfId(b.Id)
 	return b :: Saved
 end
 
@@ -97,6 +121,7 @@ local function onPrompt(player: Player)
 	then
 		RewardService.addCoins(player, bounty.Coins, "bounty")
 		b.Index += 1
+		b.Id = idAt(b.Index)
 		b.Progress = 0
 		local nextBounty = Bounties[b.Index]
 		b.Accepted = nextBounty ~= nil -- hand out the next one at once: one tap less
