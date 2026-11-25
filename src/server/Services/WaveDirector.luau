@@ -902,9 +902,12 @@ local function buildStartPad(index: number)
 	pad.Color = stage.PadColor
 	pad.Material = Enum.Material.Neon
 	local gui = Instance.new("BillboardGui")
-	gui.Size = UDim2.fromOffset(200, 40)
+	-- Sized in studs (scale = studs on a BillboardGui) so far pads shrink instead of piling up on
+	-- a phone screen; hidden beyond 40 studs and behind walls. Pads stand 14+ studs apart.
+	gui.Size = UDim2.fromScale(10, 2)
 	gui.StudsOffset = Vector3.new(0, 4, 0)
-	gui.AlwaysOnTop = true
+	gui.AlwaysOnTop = false
+	gui.MaxDistance = 40
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundTransparency = 1
