@@ -229,9 +229,19 @@ function Tutorial.start()
 		if step < 0 or step >= Config.DoneStep then
 			return
 		end
-		if blocked() then
+		-- Portal step: done once a run starts (you stood on the pad with the others).
+		local stageState = ReplicatedStorage:GetAttribute("Stage_State")
+		local inRun = stageState ~= nil and stageState ~= "Idle"
+		if step == #STEPS and inRun then
+			advance(Config.DoneStep)
+			return
+		end
+		-- Only in the lobby: nothing shows or advances during a run (it waits for the next Idle).
+		if inRun or blocked() then
 			welcome.Visible = false
 			card.Visible = false
+			anchor.Parent = nil
+			TownMap.setTarget(nil)
 			return
 		end
 		if step == 0 then
@@ -248,12 +258,6 @@ function Tutorial.start()
 		if goal then
 			anchor.Position = goal
 			anchor.Parent = workspace
-		end
-		-- Portal step: done once a run starts (you stood on the pad with the others).
-		local state = ReplicatedStorage:GetAttribute("Stage_State")
-		if def.kind == "Portal" and state ~= nil and state ~= "Idle" then
-			advance(Config.DoneStep)
-			return
 		end
 		local here = rootPosition()
 		if goal and here and def.kind ~= "Portal" then
