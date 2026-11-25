@@ -2,7 +2,8 @@
 -- The hunter's bounty on screen (wild lands): one slim line at the top centre, from the player
 -- attribute "Bounty" = "text|progress|goal" (server WildBountyService). Hidden with no bounty.
 -- When the goal is reached it turns green, says to return to the hunter, and pops once.
--- Top centre sits above StageHud's status line and clear of the phone touch buttons and joystick.
+-- Top centre under the compass, clear of the touch buttons and joystick. Only in the lobby (Zone
+-- Town / Meadow): in a run StageHud's status line uses the space below.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -13,14 +14,15 @@ local UiKit = require(script.Parent.UiKit)
 
 local Theme = UiConfig.Theme
 local DONE_COLOR = Color3.fromRGB(110, 220, 120)
-local HEIGHT = 26
+local HEIGHT = 22
+local TOP = 34 -- under the compass strip (TownMap, top centre); Asta 25.11: at 4 it sat on top of it
 
 local BountyLine = {}
 
 function BountyLine.start()
 	local player = Players.LocalPlayer
 	local gui = UiKit.screen("BountyLine")
-	local panel = UiKit.panel(gui, UDim2.fromOffset(0, HEIGHT), UDim2.new(0.5, 0, 0, 4), Vector2.new(0.5, 0))
+	local panel = UiKit.panel(gui, UDim2.fromOffset(0, HEIGHT), UDim2.new(0.5, 0, 0, TOP), Vector2.new(0.5, 0))
 	panel.AutomaticSize = Enum.AutomaticSize.X
 	panel.Visible = false
 	local pop = UiKit.scaler(panel)
@@ -30,7 +32,7 @@ function BountyLine.start()
 	padding.Parent = panel
 	local label = UiKit.label(panel, "", 14, Theme.BodyFont)
 	label.AutomaticSize = Enum.AutomaticSize.X
-	label.Size = UDim2.new(0, 0, 1, 0)
+	label.Size = UDim2.fromScale(0, 1)
 	local sizeCap = Instance.new("UITextSizeConstraint")
 	sizeCap.MaxTextSize = 14
 	sizeCap.Parent = label
@@ -42,7 +44,8 @@ function BountyLine.start()
 		if type(raw) == "string" then
 			text, progress, goal = string.match(raw, "^(.*)|(%d+)|(%d+)$")
 		end
-		if not text then
+		local zone = player:GetAttribute("Zone")
+		if not text or (zone ~= "Town" and zone ~= "Meadow") then
 			panel.Visible = false
 			wasDone = nil
 			return
@@ -65,6 +68,7 @@ function BountyLine.start()
 	end
 
 	player:GetAttributeChangedSignal("Bounty"):Connect(refresh)
+	player:GetAttributeChangedSignal("Zone"):Connect(refresh)
 	refresh()
 end
 
