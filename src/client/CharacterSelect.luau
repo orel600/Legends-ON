@@ -12,13 +12,16 @@ local CharacterSelectConfig = require(ReplicatedStorage.Shared.Config.CharacterS
 local Net = require(ReplicatedStorage.Shared.Net)
 local SelectChoices = require(ReplicatedStorage.Shared.SelectChoices)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
+local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
+local UiKit = require(script.Parent.UiKit) -- Gauche: rounded panels, class colours, gold selection
 
 local localPlayer = Players.LocalPlayer
 
 local CharacterSelect = {}
 
 local BUTTON_SIZE = Vector2.new(150, 110)
-local SELECTED = Color3.fromRGB(70, 110, 70)
+local MIN_CARD = 96 -- narrowest card on small phones (px)
+local SELECTED = Color3.fromRGB(48, 44, 30)
 local NORMAL = Color3.fromRGB(35, 35, 42)
 local DISABLED = Color3.fromRGB(25, 25, 28)
 
@@ -54,6 +57,9 @@ local function canOpen(): boolean
 	return WaveConfig.Waves[wave].Room ~= WaveConfig.Waves[wave - 1].Room
 end
 
+-- Opens / closes the class panel (the phone Menu sheet calls this; set in start).
+function CharacterSelect.toggle() end
+
 function CharacterSelect.start()
 	local selectRemote = Net.getFunction("KitSelect")
 
@@ -64,13 +70,15 @@ function CharacterSelect.start()
 	local openButton = Instance.new("TextButton")
 	openButton.Name = "OpenClass"
 	openButton.AnchorPoint = Vector2.new(0, 0)
-	openButton.Position = UDim2.fromOffset(12, 60)
+	openButton.Position = UDim2.fromOffset(90, 60) -- right of the Menu button (SettingsPanel)
 	openButton.Size = UDim2.fromOffset(120, 44)
 	openButton.BackgroundColor3 = NORMAL
 	openButton.TextColor3 = Color3.new(1, 1, 1)
 	openButton.Font = Enum.Font.GothamBold
 	openButton.TextSize = 18
 	openButton.Text = "Class"
+	UiKit.corner(openButton, 8)
+	UiKit.stroke(openButton)
 	openButton.Parent = screenGui
 
 	local panel = Instance.new("Frame")
@@ -81,6 +89,8 @@ function CharacterSelect.start()
 	panel.BackgroundColor3 = Color3.fromRGB(15, 15, 20)
 	panel.BackgroundTransparency = 0.15
 	panel.Visible = false
+	UiKit.corner(panel, 14)
+	UiKit.stroke(panel, UiConfig.Theme.Gold, 0.4, 2)
 	panel.Parent = screenGui
 	-- Narrow (phone) screens: the panel narrows and the cards scroll sideways at full size, so the
 	-- text stays readable (no shrinking).
@@ -95,7 +105,9 @@ function CharacterSelect.start()
 	strip.ScrollBarThickness = 6
 	strip.Parent = panel
 
-	text(panel, "Choose your class", UDim2.new(1, 0, 0, 36), UDim2.fromOffset(0, 8), 26)
+	local heading = text(panel, "CHOOSE YOUR CLASS", UDim2.new(1, 0, 0, 36), UDim2.fromOffset(0, 8), 26)
+	heading.Font = UiConfig.Theme.Font
+	heading.TextColor3 = UiConfig.Theme.Gold
 	-- The party line can get long: it wraps and shrinks to fit its box (never cut off).
 	local party = text(panel, "", UDim2.new(1, -20, 0, 40), UDim2.fromOffset(10, BUTTON_SIZE.Y + 58), 16)
 	party.TextScaled = true
@@ -115,9 +127,13 @@ function CharacterSelect.start()
 	close.Font = Enum.Font.GothamBold
 	close.TextSize = 18
 	close.Text = "Done"
+	close.BackgroundColor3 = Color3.fromRGB(150, 110, 30)
+	UiKit.corner(close, 8)
 	close.Parent = panel
 
 	local buttons: { [string]: TextButton } = {}
+	local cardOrder: { TextButton } = {}
+	local cardStrokes: { [string]: UIStroke } = {}
 	local busy = false
 	for index, info in CharacterSelectConfig.Classes do
 		local button = Instance.new("TextButton")
@@ -128,7 +144,18 @@ function CharacterSelect.start()
 		button.AutoButtonColor = info.Available
 		button.Text = ""
 		button.Parent = strip
-		text(button, info.Name, UDim2.new(1, -8, 0, 30), UDim2.fromOffset(4, 8), 20)
+		UiKit.corner(button, 10)
+		cardStrokes[info.Id] = UiKit.stroke(button)
+		-- A band in the class colour along the top of the card.
+		local band = Instance.new("Frame")
+		band.BorderSizePixel = 0
+		band.Size = UDim2.new(1, 0, 0, 6)
+		band.BackgroundColor3 = UiConfig.ClassColors[info.Id] or UiConfig.Theme.Gold
+		UiKit.corner(band, 3)
+		band.Parent = button
+		local nameLabel = text(button, info.Name, UDim2.new(1, -8, 0, 30), UDim2.fromOffset(4, 10), 20)
+		nameLabel.Font = UiConfig.Theme.Font
+		nameLabel.TextColor3 = UiConfig.ClassColors[info.Id] or Color3.new(1, 1, 1)
 		local blurb = text(
 			button,
 			if info.Available then info.Blurb else "Coming soon",
@@ -143,6 +170,7 @@ function CharacterSelect.start()
 		limit.MaxTextSize = 16
 		limit.Parent = blurb
 		buttons[info.Id] = button
+		table.insert(cardOrder, button)
 		button.Activated:Connect(function()
 			if busy or not info.Available then
 				if not info.Available then
@@ -171,7 +199,16 @@ function CharacterSelect.start()
 	local function fitWidth()
 		local camera = workspace.CurrentCamera
 		if camera then
-			panel.Size = UDim2.fromOffset(math.min(fullWidth, camera.ViewportSize.X - 20), panel.Size.Y.Offset)
+			-- Narrow screens: the cards shrink (never below MIN_CARD) so all five fit without scrolling.
+			local width = math.min(fullWidth, camera.ViewportSize.X - 20)
+			panel.Size = UDim2.fromOffset(width, panel.Size.Y.Offset)
+			local count = math.max(1, #cardOrder)
+			local cardWidth = math.max(MIN_CARD, math.floor((width - 20) / count) - 10)
+			for index, card in cardOrder do
+				card.Size = UDim2.fromOffset(cardWidth, BUTTON_SIZE.Y)
+				card.Position = UDim2.fromOffset(10 + (index - 1) * (cardWidth + 10), 0)
+			end
+			strip.CanvasSize = UDim2.fromOffset(count * (cardWidth + 10) + 10, BUTTON_SIZE.Y)
 		end
 	end
 	local viewportConnection: RBXScriptConnection? = nil
@@ -188,11 +225,13 @@ function CharacterSelect.start()
 	workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(watchCamera)
 	watchCamera()
 
-	openButton.Activated:Connect(function()
-		panel.Visible = not panel.Visible
+	local function toggle()
+		panel.Visible = not panel.Visible and canOpen()
 		message.Text = ""
 		fitWidth()
-	end)
+	end
+	CharacterSelect.toggle = toggle
+	openButton.Activated:Connect(toggle)
 	close.Activated:Connect(function()
 		panel.Visible = false
 	end)
@@ -204,9 +243,10 @@ function CharacterSelect.start()
 		panel.Visible = true
 	end
 
+	local compact = UiKit.compact()
 	RunService.RenderStepped:Connect(function()
 		local allowed = canOpen()
-		openButton.Visible = allowed
+		openButton.Visible = allowed and not compact -- phones: Class lives in the Menu sheet
 		if not allowed then
 			panel.Visible = false
 		end
@@ -226,6 +266,12 @@ function CharacterSelect.start()
 			end
 			if info and info.Available then
 				button.BackgroundColor3 = if id == marked then SELECTED else NORMAL
+				local stroke = cardStrokes[id]
+				if stroke then
+					stroke.Color = if id == marked then UiConfig.Theme.Gold else UiConfig.Theme.StrokeColor
+					stroke.Transparency = if id == marked then 0 else UiConfig.Theme.StrokeTransparency
+					stroke.Thickness = if id == marked then 3 else 2
+				end
 			end
 		end
 		-- Party: who plays what; soft warning on duplicates (never blocks).

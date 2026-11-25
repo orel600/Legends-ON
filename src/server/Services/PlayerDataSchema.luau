@@ -30,6 +30,11 @@ function PlayerDataSchema.template(): Data
 		BestStage3Seconds = 0,
 		Perks = {}, -- { ["Tank.Bulwark"] = true } (PerkConfig)
 		Quests = { Day = 0, Ids = {}, Progress = {}, Claimed = {} }, -- today's daily quests (QuestConfig)
+		Settings = {}, -- client settings (PrefsService): Music, Effects, Shake, UiSize
+		TutorialStep = 0, -- first-time tutorial progress (PrefsService); filled in by migrate() for old saves
+		Items = {}, -- town shop consumables { [itemId] = count } (Finral's ShopService)
+		Titles = {}, -- owned titles { [titleId] = true } (ShopService)
+		Title = "", -- equipped title id ("" = none)
 	}
 end
 

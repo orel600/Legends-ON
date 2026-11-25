@@ -37,6 +37,10 @@ local NetworkConfig = {
 		ReadyRequest = { Kind = "Event", MaxRequests = 2, WindowSeconds = 1 } :: RemoteSpec,
 		-- Client -> server: "I want this class" (class id). Answers { ok, reason }.
 		KitSelect = { Kind = "Function", MaxRequests = 2, WindowSeconds = 1 } :: RemoteSpec,
+		-- Client -> server: save one setting (key, value); PrefsService validates. Cosmetic only.
+		SettingsSave = { Kind = "Event", MaxRequests = 8, WindowSeconds = 1 } :: RemoteSpec,
+		-- Client -> server: the first-time tutorial reached this step (number). Cosmetic only.
+		TutorialStep = { Kind = "Event", MaxRequests = 2, WindowSeconds = 1 } :: RemoteSpec,
 	} :: { [string]: RemoteSpec },
 }
 

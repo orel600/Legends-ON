@@ -1,0 +1,181 @@
+--!strict
+-- HUD and game-feel numbers (client only, purely cosmetic). One table per widget.
+-- Gauche placeholders: tune freely, nothing here changes gameplay.
+
+local UiConfig = {
+	-- Shared look: chunky low-poly panels.
+	Theme = {
+		Font = Enum.Font.GothamBlack,
+		BodyFont = Enum.Font.GothamBold,
+		PanelColor = Color3.fromRGB(24, 24, 32),
+		PanelTransparency = 0.25,
+		StrokeColor = Color3.fromRGB(255, 255, 255),
+		StrokeTransparency = 0.75,
+		CornerRadius = 10,
+		TextColor = Color3.fromRGB(255, 255, 255),
+		Gold = Color3.fromRGB(255, 205, 70),
+		Red = Color3.fromRGB(235, 70, 70),
+		DisplayOrder = 4, -- under touch buttons (5)
+	},
+
+	-- Every HUD ScreenGui gets a UIScale: screen short side / ReferenceShortSide, clamped, times the
+	-- player's UI size setting. A phone in landscape (~390 px short side) lands near MinScale.
+	Scaling = {
+		ReferenceShortSide = 720,
+		MinScale = 0.62,
+		MaxScale = 1.2,
+		SizeSteps = { Small = 0.85, Normal = 1, Large = 1.2 } :: { [string]: number },
+		CompactShortSide = 600, -- below this the HUD uses its phone layout (UiKit.compact)
+	},
+
+	-- Coins (player attribute "Coins", set by RewardService). Hidden until the attribute exists.
+	Coins = {
+		Attribute = "Coins",
+		-- Bottom centre, just above your own health bar (top-right is Roblox's player list).
+		Position = UDim2.new(0.5, 0, 1, -120),
+		Anchor = Vector2.new(0.5, 1),
+		Size = UDim2.fromOffset(140, 38),
+		CountUpSeconds = 0.6, -- the number rolls up to the new value
+		PopScale = 1.25, -- the panel bumps when coins come in
+		GainSeconds = 1.2, -- "+N" floats up this long
+	},
+
+	-- Your own health: smooth fill, a white "chip" trail that catches up, colour by health left.
+	HealthBar = {
+		FillTweenSeconds = 0.15,
+		ChipDelaySeconds = 0.35, -- the trail waits, then slides down
+		ChipTweenSeconds = 0.4,
+		ChipColor = Color3.fromRGB(255, 240, 200),
+		HighColor = Color3.fromRGB(90, 220, 110), -- above MidRatio
+		MidColor = Color3.fromRGB(250, 200, 60),
+		LowColor = Color3.fromRGB(235, 70, 70), -- below LowRatio
+		MidRatio = 0.6,
+		LowRatio = 0.3,
+	},
+
+	-- Red screen edges when YOU take damage; a slow pulse while low on health.
+	Vignette = {
+		Color = Color3.fromRGB(200, 20, 20),
+		HitTransparency = 0.35, -- edge strength right after a hit (1 = invisible)
+		HitFadeSeconds = 0.45,
+		MinDamage = 1, -- ignore smaller ticks
+		LowHealthRatio = 0.3,
+		LowPulseTransparency = 0.55, -- strongest point of the pulse
+		LowPulseSeconds = 0.9, -- one in-out cycle
+		Thickness = 0.22, -- share of the screen each edge gradient covers
+	},
+
+	-- Damage numbers (CombatFeedback): bigger hits = bigger, hits on YOU are red.
+	DamageNumbers = {
+		BaseSize = Vector2.new(70, 36),
+		BigHit = 60, -- damage at which the number reaches MaxScale
+		MaxScale = 1.8,
+		PopSeconds = 0.08, -- grows in from half size
+		OwnDamageColor = Color3.fromRGB(255, 90, 90), -- damage you TAKE
+		BigHitColor = Color3.fromRGB(255, 150, 40), -- your hits at or above BigHit
+	},
+
+	-- Hits in a row by YOU, each within WindowSeconds of the last.
+	Combo = {
+		WindowSeconds = 2.2,
+		MinToShow = 3,
+		Position = UDim2.new(1, -24, 0.42, 0), -- right side, anchored right
+		PopScale = 1.3,
+		Milestones = { [10] = "Nice!", [25] = "Great!", [50] = "UNSTOPPABLE!" },
+	},
+
+	-- Boss bar at the top of the screen while a Boss-role creature lives.
+	BossBar = {
+		Width = 520,
+		Height = 22,
+		Top = 0, -- very top, above the stage status line (y 50)
+		Names = { W10 = "The Ashen Warden" } :: { [string]: string }, -- creature type -> shown name
+		DefaultName = "Boss",
+		FillColor = Color3.fromRGB(200, 50, 60),
+		ChipColor = Color3.fromRGB(255, 220, 160),
+	},
+
+	-- Victory / defeat panel.
+	RunScreens = {
+		FadeSeconds = 0.35,
+		SummaryWindowSeconds = 3, -- a server "Notice" this close to RunWon is the run summary
+		VictoryColor = Color3.fromRGB(255, 205, 70),
+		DefeatColor = Color3.fromRGB(235, 70, 70),
+		LoseHoldSeconds = 2.8, -- defeat panel stays this long (the retry comes after 3 s)
+	},
+
+	-- Class colours: class select cards (name + top band).
+	ClassColors = {
+		Tank = Color3.fromRGB(120, 170, 255),
+		Warrior = Color3.fromRGB(255, 120, 90),
+		Archer = Color3.fromRGB(130, 220, 110),
+		Mage = Color3.fromRGB(190, 130, 255),
+		Assassin = Color3.fromRGB(255, 210, 90),
+	} :: { [string]: Color3 },
+
+	-- Title screen on join: the camera circles the first of FocusNames found in workspace.
+	Title = {
+		Tagline = "Fight together. Forge your legend.",
+		FocusNames = { "Town", "Hub" },
+		OrbitRadius = 90,
+		OrbitHeight = 45,
+		LookHeight = 8,
+		OrbitSpeed = 0.06, -- radians per second
+		-- ScreenGuis switched off while the title is up (back on at PLAY). The rest of the HUD is
+		-- hidden by HudVisibility (Hud.HideWhileModal).
+		HiddenGuis = { "CharacterSelect" },
+	},
+
+	-- HUD ScreenGuis hidden while the title, the class select or settings is open (HudVisibility).
+	Hud = {
+		HideWhileModal = {
+			"PartyHud",
+			"OwnHealth",
+			"CoinCounter",
+			"QuestTracker",
+			"TownMap",
+			"StageHud",
+			"ShopCard",
+			"ControlsHints",
+			"Tutorial",
+			"ForgeCard",
+			"PortalCountdown",
+		},
+	},
+
+	-- Town compass (top centre) + minimap (bottom-left, not on phones), out of runs only.
+	-- Landmarks: anything tagged "Landmark" (attributes Label, Kind), plus Builtin below unless a
+	-- tagged landmark of the same Kind exists.
+	Map = {
+		Tag = "Landmark",
+		CompassWidth = 380,
+		CompassTop = 6,
+		CompassFov = 180, -- degrees of view across the strip
+		CompassLabelGap = 0.24, -- share of the strip width two labels keep apart (nearer one wins)
+		MinimapSize = 170,
+		MinimapRange = 140, -- studs from you to the minimap's edge
+		KindColors = {
+			Forge = Color3.fromRGB(255, 150, 60),
+			Trainer = Color3.fromRGB(120, 200, 255),
+			Portal = Color3.fromRGB(190, 120, 255),
+			Shop = Color3.fromRGB(255, 220, 90),
+			Gate = Color3.fromRGB(200, 200, 200),
+			Other = Color3.fromRGB(230, 230, 230),
+		} :: { [string]: Color3 },
+	},
+
+	-- First-time tutorial: town -> trainer -> forge -> portal. Saved step (PrefsService); 4 = done.
+	Tutorial = {
+		ReachStuds = 12, -- this close to a target completes a "visit" step
+		DoneStep = 4,
+	},
+
+	-- First-time controls card. Shown on your first kit, hides on its own; H brings it back.
+	Hints = {
+		ToggleKey = Enum.KeyCode.H,
+		ShowSeconds = 14,
+		Width = 300,
+	},
+}
+
+return UiConfig

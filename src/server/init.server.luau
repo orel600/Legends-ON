@@ -40,6 +40,7 @@ local WildBountyService = require(Services.WildBountyService)
 local ShopService = require(Services.ShopService)
 local PerkService = require(Services.PerkService)
 local QuestService = require(Services.QuestService)
+local PrefsService = require(Services.PrefsService)
 local NpcService = require(Services.NpcService)
 local CombatDebug = require(Services.CombatDebug)
 
@@ -112,6 +113,7 @@ TownService.start() -- the starting town around the start area; day/night, drawb
 WildService.start() -- creature camps in the forest outside the walls (after ArenaService + CreatureService)
 WildBountyService.start() -- the hunter's camp bounties; registers onLoaded, so before PlayerData.start()
 ShopService.start() -- shop displays in town (after TownService); registers onLoaded
+PrefsService.start() -- saved settings + tutorial step; registers onLoaded and two remotes
 
 -- Once, after everything started: one warning per config / model problem, then a summary line.
 task.spawn(Validator.run, ArenaService.ROOM_COUNT)
