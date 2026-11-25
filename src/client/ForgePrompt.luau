@@ -8,6 +8,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local GatherConfig = require(ReplicatedStorage.Shared.Config.GatherConfig)
 local HubConfig = require(ReplicatedStorage.Shared.Config.HubConfig)
 local PerkConfig = require(ReplicatedStorage.Shared.Config.PerkConfig)
 
@@ -32,7 +33,6 @@ function ForgePrompt.start()
 	end
 
 	local function refresh()
-		local coins = number("Coins")
 		for key, track in tracks do
 			local prompt = prompts[key]
 			if prompt then
@@ -42,7 +42,16 @@ function ForgePrompt.start()
 					prompt.ActionText = "Max level"
 				else
 					prompt.ObjectText = `{track.Label} level {level}`
-					prompt.ActionText = `Upgrade: {track.LevelCosts[level + 1]} coins (you have {coins})`
+					local materials = if track.LevelMaterials then track.LevelMaterials[level + 1] else nil
+					local extra = ""
+					if materials then
+						for _, item in GatherConfig.ItemOrder do
+							if materials[item] then
+								extra ..= ` + {materials[item]} {string.lower(GatherConfig.Items[item].Name)}`
+							end
+						end
+					end
+					prompt.ActionText = `Upgrade: {track.LevelCosts[level + 1]} coins{extra}`
 				end
 			end
 		end

@@ -1,7 +1,9 @@
 --!strict
 -- The hunter's bounties (WildConfig.Hunter / Bounties): a townsperson by the road outside the gate.
 -- Tap "Bounty" on him: take the next bounty, see its progress, or get paid when it is done.
--- Progress comes only from WildService's camp-clear event (server side); no remote, no client trust.
+-- Camp bounties: progress comes only from WildService's camp-clear event (server side); no remote.
+-- Gather bounties (Gather = "Wood"/"Stone"): progress is what you carry (GatherService); tapping him with
+-- enough hands it in (taken from your bag) and pays.
 -- Saved per player as data.WildBounty = { Index, Progress, Accepted } (created on load if missing).
 -- The current bounty is mirrored on the player attribute "Bounty" = "text|progress|goal" (BountyLine).
 
@@ -16,6 +18,8 @@ local RewardService = require(script.Parent.RewardService)
 local TownProps = require(script.Parent.TownProps)
 local WildGearService = require(script.Parent.WildGearService)
 local WildService = require(script.Parent.WildService)
+local GatherConfig = require(ReplicatedStorage.Shared.Config.GatherConfig)
+local GatherService = require(script.Parent.GatherService)
 
 local Hunter = WildConfig.Hunter
 local Bounties = WildConfig.Bounties
@@ -53,12 +57,21 @@ local function fill(template: string, bounty: WildConfig.Bounty, progress: numbe
 	return out
 end
 
+-- Progress toward a bounty: camp clears so far, or the gathered item you carry now.
+local function progressOf(player: Player, b: Saved, bounty: WildConfig.Bounty): number
+	if bounty.Gather then
+		return GatherService.count(player, bounty.Gather)
+	end
+	return b.Progress
+end
+
 local function mirror(player: Player)
 	local b = saved(player)
 	local bounty = if b then Bounties[b.Index] else nil
 	if b and bounty and b.Accepted then
 		-- "text|progress|goal" (client BountyLine)
-		player:SetAttribute("Bounty", `{bounty.Text}|{math.min(b.Progress, bounty.Goal)}|{bounty.Goal}`)
+		local progress = progressOf(player, b, bounty)
+		player:SetAttribute("Bounty", `{bounty.Text}|{math.min(progress, bounty.Goal)}|{bounty.Goal}`)
 	else
 		player:SetAttribute("Bounty", nil)
 	end
@@ -78,7 +91,10 @@ local function onPrompt(player: Player)
 		b.Accepted = true
 		b.Progress = 0
 		RewardService.notify(player, fill(Text.BountyNew, bounty, 0))
-	elseif b.Progress >= bounty.Goal then
+	elseif
+		progressOf(player, b, bounty) >= bounty.Goal
+		and (not bounty.Gather or GatherService.take(player, bounty.Gather, bounty.Goal))
+	then
 		RewardService.addCoins(player, bounty.Coins, "bounty")
 		b.Index += 1
 		b.Progress = 0
@@ -94,9 +110,28 @@ local function onPrompt(player: Player)
 			if nextBounty then `{paid}.  Next: {nextBounty.Text}` else `{paid}.  {Text.BountyAllDone}`
 		)
 	else
-		RewardService.notify(player, fill(Text.BountyProgress, bounty, b.Progress))
+		RewardService.notify(player, fill(Text.BountyProgress, bounty, progressOf(player, b, bounty)))
 	end
 	mirror(player)
+end
+
+-- A gather bounty follows what you carry: refresh the line and say once when you have enough.
+local ready: { [Player]: boolean } = {}
+local function onBagChanged(player: Player)
+	local b = saved(player)
+	local bounty = if b then Bounties[b.Index] else nil
+	if not (b and bounty and b.Accepted and bounty.Gather) then
+		ready[player] = nil
+		return
+	end
+	mirror(player)
+	local enough = progressOf(player, b, bounty) >= bounty.Goal
+	if enough and not ready[player] then
+		local item = GatherConfig.Items[bounty.Gather]
+		local name = if item then string.lower(item.Name) else bounty.Gather
+		RewardService.notify(player, (string.gsub(Text.BountyGatherReady, "{item}", name)))
+	end
+	ready[player] = enough
 end
 
 local function onCampCleared(player: Player, campId: string, night: boolean)
@@ -158,7 +193,19 @@ function WildBountyService.start()
 	buildHunter(folder)
 	WildService.onCampCleared(onCampCleared)
 	PlayerData.onLoaded(mirror)
+	local function watchBag(player: Player)
+		for _, item in GatherConfig.ItemOrder do
+			player:GetAttributeChangedSignal(item):Connect(function()
+				onBagChanged(player)
+			end)
+		end
+	end
+	Players.PlayerAdded:Connect(watchBag)
+	Players.PlayerRemoving:Connect(function(player: Player)
+		ready[player] = nil
+	end)
 	for _, player in Players:GetPlayers() do
+		watchBag(player)
 		mirror(player)
 	end
 end

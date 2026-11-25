@@ -9,9 +9,12 @@
 
 export type Group = { Type: string, Count: number }
 
--- A hunter's bounty: clear camp `Camp` Goal times (at night only when Night). One at a time, in order.
+-- A hunter's bounty, one at a time, in order. Either clear camp `Camp` Goal times (at night only when
+-- Night), or bring him Goal of a gathered item (`Gather` = "Wood" / "Stone", GatherConfig): handed in
+-- (taken from your bag) when you tap him with enough.
 export type Bounty = {
-	Camp: string, -- a Camps[].Id
+	Camp: string?, -- a Camps[].Id
+	Gather: string?, -- a GatherConfig.Items key
 	Goal: number,
 	Night: boolean?,
 	Coins: number,
@@ -110,13 +113,17 @@ local WildConfig = {
 		Lines = {
 			"The woods are crawling with them. I pay for every camp you clear.",
 			"At night they come out in numbers. More danger, more coin.",
+			"I need wood and stone for traps and stakes. The grove and the quarry are east of the road.",
 		},
 		PromptDistance = 10,
 	},
 	Bounties = {
 		{ Camp = "WolfDen", Goal = 1, Coins = 25, Gear = "FangNecklace", Text = "Clear the Biter Den" },
+		{ Gather = "Wood", Goal = 20, Coins = 20, Text = "Bring the hunter 20 wood" }, -- Nir 25.11: gathering bounties
 		{ Camp = "Bog", Goal = 1, Coins = 35, Text = "Clear the Spitter Bog" },
+		{ Gather = "Stone", Goal = 20, Coins = 30, Text = "Bring the hunter 20 stone" },
 		{ Camp = "Ridge", Goal = 2, Coins = 50, Gear = "TuskPauldrons", Text = "Clear Charger Ridge twice" },
+		{ Gather = "Wood", Goal = 40, Coins = 45, Text = "Bring the hunter 40 wood for his traps" },
 		{ Camp = "Grove", Goal = 1, Coins = 50, Text = "Clear the Rotting Grove" },
 		{
 			Camp = "WolfDen",
@@ -145,6 +152,7 @@ local WildConfig = {
 		BountyNew = "New bounty: {text}  (reward {coins} coins)",
 		BountyProgress = "Bounty: {text}  {progress}/{goal}",
 		BountyReady = "Bounty done! Return to the hunter by the road.",
+		BountyGatherReady = "You have the {item}! Bring it to the hunter by the road.",
 		BountyPaid = "Bounty paid: +{coins} coins",
 		GearEarned = "New gear: {gear}",
 		BountyAllDone = "You cleared every bounty. The hunter tips his hat to you",

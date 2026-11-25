@@ -96,6 +96,42 @@ function GatherService.count(player: Player, item: string): number
 	return if resources then resources[item] or 0 else 0
 end
 
+-- Takes `amount` of one item if the player has it. Returns true when taken. (Hunter Bram's bounties.)
+function GatherService.take(player: Player, item: string, amount: number): boolean
+	return GatherService.spend(player, { [item] = amount })
+end
+
+-- Takes every item in `costs` ({ Wood = 10, Stone = 5 }) only if the player has all of them.
+-- Returns true when taken. (The forge.)
+function GatherService.spend(player: Player, costs: { [string]: number }): boolean
+	local resources = bag(player)
+	if not resources then
+		return false
+	end
+	for item, amount in costs do
+		if (resources[item] or 0) < amount then
+			return false
+		end
+	end
+	for item, amount in costs do
+		resources[item] = (resources[item] or 0) - amount
+	end
+	mirror(player)
+	return true
+end
+
+-- "10 wood, 5 stone" for a cost table, in the bag's order (player-facing).
+function GatherService.describe(costs: { [string]: number }): string
+	local parts: { string } = {}
+	for _, item in GatherConfig.ItemOrder do
+		local amount = costs[item]
+		if amount and amount > 0 then
+			table.insert(parts, `{amount} {string.lower(GatherConfig.Items[item].Name)}`)
+		end
+	end
+	return table.concat(parts, ", ")
+end
+
 -- ===== Nodes =====
 
 local function buildBar(stump: BasePart): (BillboardGui, Frame)
