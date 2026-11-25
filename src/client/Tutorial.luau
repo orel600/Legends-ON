@@ -61,8 +61,17 @@ local function rootPosition(): Vector3?
 	return if root and root:IsA("BasePart") then root.Position else nil
 end
 
+local started = false
+
 function Tutorial.start()
+	-- Once per session: a second start (e.g. a doubled line after a merge) would stack two welcome
+	-- cards, so one Skip tap would only close the top one.
 	local player = Players.LocalPlayer
+	local existing = player:FindFirstChildOfClass("PlayerGui")
+	if started or (existing and existing:FindFirstChild("Tutorial")) then
+		return
+	end
+	started = true
 	local stepRemote = Net.getEvent("TutorialStep")
 	local gui = UiKit.screen("Tutorial", 8)
 
@@ -156,6 +165,15 @@ function Tutorial.start()
 	local function send(value: number)
 		pcall(function()
 			stepRemote:FireServer(value)
+		end)
+		-- If the save did not land (rate limit, a dropped request), try once more.
+		task.delay(3, function()
+			local saved = player:GetAttribute("TutorialStep")
+			if step == value and (type(saved) ~= "number" or saved < value) then
+				pcall(function()
+					stepRemote:FireServer(value)
+				end)
+			end
 		end)
 	end
 
