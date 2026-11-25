@@ -140,6 +140,7 @@ local UiConfig = {
 			"Tutorial",
 			"ForgeCard",
 			"PortalCountdown",
+			"BountyLine",
 		},
 	},
 

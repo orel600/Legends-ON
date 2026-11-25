@@ -3,7 +3,7 @@
 -- Tap "Bounty" on him: take the next bounty, see its progress, or get paid when it is done.
 -- Progress comes only from WildService's camp-clear event (server side); no remote, no client trust.
 -- Saved per player as data.WildBounty = { Index, Progress, Accepted } (created on load if missing).
--- The current bounty's text is mirrored on the player attribute "Bounty" for any later HUD.
+-- The current bounty is mirrored on the player attribute "Bounty" = "text|progress|goal" (BountyLine).
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -56,7 +56,8 @@ local function mirror(player: Player)
 	local b = saved(player)
 	local bounty = if b then Bounties[b.Index] else nil
 	if b and bounty and b.Accepted then
-		player:SetAttribute("Bounty", fill(Text.BountyProgress, bounty, b.Progress))
+		-- "text|progress|goal" (client BountyLine)
+		player:SetAttribute("Bounty", `{bounty.Text}|{math.min(b.Progress, bounty.Goal)}|{bounty.Goal}`)
 	else
 		player:SetAttribute("Bounty", nil)
 	end
