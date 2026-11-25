@@ -181,27 +181,64 @@ local function cutSlice(node: Node, slice: BasePart, chopper: Player, toPlayer: 
 	hide(slice)
 end
 
--- Is any player standing where the node will grow back?
-local function someoneInTheWay(node: Node): boolean
+-- The characters standing where the node will grow back.
+local function inTheWay(node: Node): { Model }
 	local characters: { Instance } = {}
 	for _, player in Players:GetPlayers() do
 		if player.Character then
 			table.insert(characters, player.Character)
 		end
 	end
+	local found: { Model } = {}
 	if #characters == 0 then
-		return false
+		return found
 	end
 	local onlyPlayers = OverlapParams.new()
 	onlyPlayers.FilterType = Enum.RaycastFilterType.Include
 	onlyPlayers.FilterDescendantsInstances = characters
 	local box, size = node.model:GetBoundingBox()
-	return #workspace:GetPartBoundsInBox(box, size, onlyPlayers) > 0
+	for _, part in workspace:GetPartBoundsInBox(box, size, onlyPlayers) do
+		local character = part:FindFirstAncestorOfClass("Model")
+		while character and not Players:GetPlayerFromCharacter(character) do
+			character = character:FindFirstAncestorOfClass("Model")
+		end
+		if character and not table.find(found, character) then
+			table.insert(found, character)
+		end
+	end
+	return found
 end
 
-local function regrow(node: Node)
-	if someoneInTheWay(node) then
-		task.delay(GatherConfig.RegrowRetry, regrow, node)
+-- Steps a character out to just beyond the node's edge, on the side it stands on.
+local function nudge(node: Node, character: Model)
+	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not root then
+		return
+	end
+	local offset = root.Position - node.stump.Position
+	local flat = Vector3.new(offset.X, 0, offset.Z)
+	local dir = if flat.Magnitude > 0.1 then flat.Unit else Vector3.new(1, 0, 0)
+	local to = node.stump.Position + dir * (node.reach + GatherConfig.NudgeGap)
+	character:PivotTo(
+		CFrame.lookAt(
+			Vector3.new(to.X, root.Position.Y, to.Z),
+			Vector3.new(node.stump.Position.X, root.Position.Y, node.stump.Position.Z)
+		)
+	)
+end
+
+-- Never grows around a player: waits for them to step out, and after a while steps them out
+-- (Asta 25.11: someone standing on a broken rock blocked its regrow forever).
+local function regrow(node: Node, waited: number?)
+	local blockers = inTheWay(node)
+	if #blockers > 0 then
+		local soFar = (waited or 0) + GatherConfig.RegrowRetry
+		if soFar >= GatherConfig.RegrowNudgeSeconds then
+			for _, character in blockers do
+				nudge(node, character)
+			end
+		end
+		task.delay(GatherConfig.RegrowRetry, regrow, node, soFar)
 		return
 	end
 	for part, original in node.original do

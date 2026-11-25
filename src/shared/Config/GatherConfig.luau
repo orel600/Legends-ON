@@ -3,7 +3,7 @@
 -- place (roblox-learn, gathering-sim + tune 1), brought into the open world.
 -- Walk up to a tree or a rock: your character gathers by itself (no tool to pick, no button), 4 hits
 -- break it, the pieces fly into you, and it grows back. Wood and Stone are saved and shown on the HUD.
--- Sell them to the Timber Trader by the road (next to Hunter Bram) for coins.
+-- Sell them to the Timber Trader on the way to the grove for coins.
 -- Positions are ground points (baseplate top y = 0), outside the moat and far from the wild camps.
 -- All numbers are PROPOSALS: tune after a phone playtest.
 
@@ -47,6 +47,8 @@ local GatherConfig = {
 	WindupSeconds = 0.28, -- the swing is raised this long before it strikes (clients draw it)
 	IdleWait = 0.25, -- seconds between looks for something to gather
 	RegrowRetry = 1, -- a player standing in the way delays the regrow this long
+	RegrowNudgeSeconds = 4, -- after waiting this long, players in the way are stepped out of it
+	NudgeGap = 3, -- studs beyond the node's edge they are put
 	ShowDistance = 150, -- clients skip drawing a show farther than this (the gatherer always sees theirs)
 
 	Resources = {
@@ -94,8 +96,8 @@ local GatherConfig = {
 			Name = "Stone Quarry",
 			Center = Vector3.new(188, 0, -196),
 			Count = 5,
-			Radius = 18,
-			Spacing = 15,
+			Radius = 26, -- Asta 25.11: radius 18 with spacing 15 only fit 3 rocks
+			Spacing = 14,
 			Scale = NumberRange.new(0.9, 1.25),
 		},
 	} :: { Cluster },
@@ -106,11 +108,12 @@ local GatherConfig = {
 	} :: { [string]: ItemInfo },
 	ItemOrder = { "Wood", "Stone" },
 
-	-- The trader: west side of the road, across from Hunter Bram. One "Sell" prompt sells everything.
+	-- The trader: on the way to the grove, east of the road and > 90 studs from every camp, so selling
+	-- never wakes the Biter Den (Asta 25.11). One "Sell" prompt sells everything.
 	Trader = {
 		Name = "Timber Trader",
-		Position = Vector3.new(-13, 0, -196),
-		Yaw = 90, -- faces the road (+X)
+		Position = Vector3.new(62, 0, -196),
+		Yaw = -90, -- faces the road (-X)
 		Lines = {
 			"Wood from the grove, stone from the quarry. I pay coin for both.",
 			"Bring me a full load and I'll make it worth your while.",
