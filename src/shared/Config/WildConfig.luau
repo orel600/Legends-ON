@@ -109,7 +109,8 @@ local WildConfig = {
 	-- time and in order (progress saved as WildBounty = { Index, Progress, Accepted }).
 	Hunter = {
 		Name = "Hunter Bram",
-		Position = Vector3.new(13, 0, -196), -- east side of the road, just past the bridge
+		-- east of the road past the bridge, > 90 studs from Biter Den so visiting him never wakes it (Asta 25.11)
+		Position = Vector3.new(40, 0, -186),
 		Yaw = -90, -- faces the road (-X)
 		Lines = {
 			"The woods are crawling with them. I pay for every camp you clear.",

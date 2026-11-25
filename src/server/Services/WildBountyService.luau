@@ -109,6 +109,7 @@ local function onPrompt(player: Player)
 	local bounty = Bounties[b.Index]
 	if not bounty then
 		RewardService.notify(player, Text.BountyAllDone)
+		mirror(player) -- clears a stale bounty line
 		return
 	end
 	if not b.Accepted then
