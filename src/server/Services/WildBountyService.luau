@@ -79,19 +79,15 @@ local function onPrompt(player: Player)
 		RewardService.notify(player, fill(Text.BountyNew, bounty, 0))
 	elseif b.Progress >= bounty.Goal then
 		RewardService.addCoins(player, bounty.Coins, "bounty")
-		RewardService.notify(player, fill(Text.BountyPaid, bounty, b.Progress))
 		b.Index += 1
 		b.Progress = 0
-		b.Accepted = false
 		local nextBounty = Bounties[b.Index]
-		if nextBounty then -- hand out the next one at once: one tap less
-			b.Accepted = true
-			task.delay(1.5, function()
-				if player.Parent then
-					RewardService.notify(player, fill(Text.BountyNew, nextBounty, 0))
-				end
-			end)
-		end
+		b.Accepted = nextBounty ~= nil -- hand out the next one at once: one tap less
+		local paid = fill(Text.BountyPaid, bounty, 0)
+		RewardService.notify(
+			player,
+			if nextBounty then `{paid}.  Next: {nextBounty.Text}` else `{paid}.  {Text.BountyAllDone}`
+		)
 	else
 		RewardService.notify(player, fill(Text.BountyProgress, bounty, b.Progress))
 	end
@@ -132,18 +128,23 @@ local function buildHunter(parent: Instance)
 	board:SetAttribute("Kind", "Quest")
 	CollectionService:AddTag(board, "Landmark")
 
-	local head = m:FindFirstChild("Head")
+	-- One button only (Asta 25.11: F clashed with the kits' Basic attack, two prompts crowded phones):
+	-- his Talk prompt is replaced by Bounty on the same key; the bounty notice is what he "says".
+	for _, child in m:GetDescendants() do
+		if child:IsA("ProximityPrompt") and child.Name == "TalkPrompt" then
+			child:Destroy()
+		end
+	end
+	CollectionService:RemoveTag(m, "TownTalker")
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "BountyPrompt"
 	prompt.ObjectText = Hunter.Name
 	prompt.ActionText = "Bounty"
-	prompt.KeyboardKeyCode = Enum.KeyCode.F -- E is his Talk prompt
 	prompt.MaxActivationDistance = Hunter.PromptDistance
 	prompt.RequiresLineOfSight = false
 	prompt.HoldDuration = 0
 	prompt.Exclusivity = Enum.ProximityPromptExclusivity.AlwaysShow
-	prompt.UIOffset = Vector2.new(0, -70) -- above the Talk prompt on screen
-	prompt.Parent = if head then head else m.PrimaryPart
+	prompt.Parent = m.PrimaryPart
 	prompt.Triggered:Connect(onPrompt)
 end
 
