@@ -594,7 +594,17 @@ local TownConfig = {
 	BridgeSoundIds = {} :: { number },
 	BellSoundIds = {} :: { number },
 
-	Talk = { PromptDistance = 9, BubbleSeconds = 4.5 },
+	Talk = {
+		PromptDistance = 10,
+		BubbleSeconds = 5,
+		-- lines for anyone without their own
+		GuardLines = {
+			"All quiet on the wall.",
+			"I've watched this road for twenty years. Nothing gets past me.",
+			"Creatures stir beyond the portal. Stay sharp, hero.",
+		},
+		TownsfolkLines = { "Lovely day, isn't it?", "Mind the chickens!" },
+	},
 }
 
 local function deepFreeze(t: { [any]: any })

@@ -309,9 +309,10 @@ local function showBubble(model: Model)
 	end
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "TalkBubble"
-	gui.Size = UDim2.fromOffset(260, 74)
+	gui.Size = UDim2.fromOffset(300, 90)
 	gui.StudsOffset = Vector3.new(0, 2.6, 0)
 	gui.MaxDistance = 70
+	gui.AlwaysOnTop = true -- stall awnings, roofs and helmets must not hide it
 	gui.Adornee = head
 	local frame = Instance.new("Frame")
 	frame.Size = UDim2.fromScale(1, 1)
@@ -337,7 +338,7 @@ local function showBubble(model: Model)
 	label.Text = lines[index]
 	label.Parent = frame
 	local limit = Instance.new("UITextSizeConstraint")
-	limit.MaxTextSize = 20
+	limit.MaxTextSize = 24
 	limit.Parent = label
 	gui.Parent = head
 	task.delay(TownConfig.Talk.BubbleSeconds, function()

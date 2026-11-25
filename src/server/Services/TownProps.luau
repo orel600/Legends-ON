@@ -287,8 +287,12 @@ function TownProps.person(
 		part(m, "Apron", Vector3.new(1.6, 2.2, 0.1), cf * CFrame.new(0, 3.2, -0.6), Pal.Plaster, nil, DECOR_NOCOLLIDE)
 	end
 	m.PrimaryPart = body
-	if lines and #lines > 0 then
-		m:SetAttribute("TalkLines", table.concat(lines, "|"))
+	-- Everyone can be talked to (Nir 25.11: phone players tapped townsfolk that did nothing).
+	local said = if lines and #lines > 0
+		then lines
+		else (if kind == "Guard" then TownConfig.Talk.GuardLines else TownConfig.Talk.TownsfolkLines)
+	if #said > 0 then
+		m:SetAttribute("TalkLines", table.concat(said, "|"))
 		CollectionService:AddTag(m, "TownTalker")
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.Name = "TalkPrompt"
@@ -296,6 +300,9 @@ function TownProps.person(
 		prompt.ActionText = "Talk"
 		prompt.MaxActivationDistance = TownConfig.Talk.PromptDistance
 		prompt.RequiresLineOfSight = false
+		prompt.HoldDuration = 0 -- one tap
+		-- AlwaysShow: a nearby shop or forge prompt must not hide this one (default shows one per key)
+		prompt.Exclusivity = Enum.ProximityPromptExclusivity.AlwaysShow
 		prompt.Parent = body
 	end
 	return m

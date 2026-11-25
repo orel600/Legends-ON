@@ -233,6 +233,7 @@ local function display(parent: Instance, cf: CFrame, id: string, item: Item)
 	prompt.MaxActivationDistance = ShopConfig.PromptDistance
 	prompt.HoldDuration = ShopConfig.PromptHoldSeconds
 	prompt.RequiresLineOfSight = false
+	prompt.Exclusivity = Enum.ProximityPromptExclusivity.AlwaysShow -- never hides a shopkeeper's Talk
 	prompt:SetAttribute("ItemId", id)
 	prompt:SetAttribute("Price", item.Price)
 	prompt:SetAttribute("Label", item.Label)
