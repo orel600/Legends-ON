@@ -42,6 +42,14 @@ type CampState = {
 
 local WildService = {}
 
+-- Camp-clear listeners (WildBountyService): every player near the camp when it is cleared.
+type ClearedListener = (player: Player, campId: string, night: boolean) -> ()
+local clearedListeners: { ClearedListener } = {}
+
+function WildService.onCampCleared(listener: ClearedListener)
+	table.insert(clearedListeners, listener)
+end
+
 local camps: { CampState } = {}
 local campByRoom: { [number]: CampState } = {}
 
@@ -293,6 +301,12 @@ local function tick()
 					for _, player in near do
 						RewardService.addCoins(player, coins, "wild camp")
 						RewardService.notify(player, fill(text, camp.def.Name, coins))
+						for _, listener in clearedListeners do
+							local ok, err = pcall(listener, player, camp.def.Id, camp.night)
+							if not ok then
+								warn(`WildService: camp-cleared listener failed: {err}`)
+							end
+						end
 					end
 					camp.state = "Cleared"
 					camp.readyAt = now + WildConfig.RespawnSeconds

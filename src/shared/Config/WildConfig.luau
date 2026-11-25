@@ -9,6 +9,15 @@
 
 export type Group = { Type: string, Count: number }
 
+-- A hunter's bounty: clear camp `Camp` Goal times (at night only when Night). One at a time, in order.
+export type Bounty = {
+	Camp: string, -- a Camps[].Id
+	Goal: number,
+	Night: boolean?,
+	Coins: number,
+	Text: string, -- player-facing
+}
+
 export type Camp = {
 	Id: string,
 	Name: string, -- player-facing (banner + compass label)
@@ -91,7 +100,33 @@ local WildConfig = {
 		},
 	} :: { Camp },
 
+	-- The hunter: a townsperson by the road outside the gate who hands out camp bounties, one at a
+	-- time and in order (progress saved as WildBounty = { Index, Progress, Accepted }).
+	Hunter = {
+		Name = "Hunter Bram",
+		Position = Vector3.new(13, 0, -196), -- east side of the road, just past the bridge
+		Yaw = -90, -- faces the road (-X)
+		Lines = {
+			"The woods are crawling with them. I pay for every camp you clear.",
+			"At night they come out in numbers. More danger, more coin.",
+		},
+		PromptDistance = 10,
+	},
+	Bounties = {
+		{ Camp = "WolfDen", Goal = 1, Coins = 25, Text = "Clear the Biter Den" },
+		{ Camp = "Bog", Goal = 1, Coins = 35, Text = "Clear the Spitter Bog" },
+		{ Camp = "Ridge", Goal = 2, Coins = 50, Text = "Clear Charger Ridge twice" },
+		{ Camp = "Grove", Goal = 1, Coins = 50, Text = "Clear the Rotting Grove" },
+		{ Camp = "WolfDen", Goal = 1, Night = true, Coins = 60, Text = "Clear the Biter Den at night" },
+		{ Camp = "Hollow", Goal = 1, Coins = 120, Text = "Defeat the brute in Brute's Hollow" },
+	} :: { Bounty },
+
 	Text = {
+		BountyNew = "New bounty: {text}  (reward {coins} coins)",
+		BountyProgress = "Bounty: {text}  {progress}/{goal}",
+		BountyReady = "Bounty done! Return to the hunter by the road.",
+		BountyPaid = "Bounty paid: +{coins} coins",
+		BountyAllDone = "You cleared every bounty. The hunter tips his hat to you.",
 		Cleared = "{name} cleared!  +{coins} coins",
 		ClearedNight = "{name} cleared at night!  +{coins} coins",
 		Entered = "{name}", -- shown once when you walk into a camp's area
