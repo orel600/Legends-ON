@@ -37,6 +37,7 @@ local HubService = require(Services.HubService)
 local TownService = require(Services.TownService)
 local WildService = require(Services.WildService)
 local WildBountyService = require(Services.WildBountyService)
+local WildGearService = require(Services.WildGearService)
 local ShopService = require(Services.ShopService)
 local PerkService = require(Services.PerkService)
 local QuestService = require(Services.QuestService)
@@ -111,6 +112,7 @@ PerkService.start() -- trainer in the start area (after HubService); registers o
 QuestService.start() -- daily quests; registers onLoaded
 TownService.start() -- the starting town around the start area; day/night, drawbridge, Zone attribute
 WildService.start() -- creature camps in the forest outside the walls (after ArenaService + CreatureService)
+WildGearService.start() -- bounty gear worn on the character; registers onLoaded
 WildBountyService.start() -- the hunter's camp bounties; registers onLoaded, so before PlayerData.start()
 ShopService.start() -- shop displays in town (after TownService); registers onLoaded
 PrefsService.start() -- saved settings + tutorial step; registers onLoaded and two remotes

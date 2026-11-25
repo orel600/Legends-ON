@@ -15,6 +15,7 @@ export type Bounty = {
 	Goal: number,
 	Night: boolean?,
 	Coins: number,
+	Gear: string?, -- a WildLooksConfig.Gear id, worn from then on (WildGearService)
 	Text: string, -- player-facing
 }
 
@@ -113,12 +114,19 @@ local WildConfig = {
 		PromptDistance = 10,
 	},
 	Bounties = {
-		{ Camp = "WolfDen", Goal = 1, Coins = 25, Text = "Clear the Biter Den" },
+		{ Camp = "WolfDen", Goal = 1, Coins = 25, Gear = "FangNecklace", Text = "Clear the Biter Den" },
 		{ Camp = "Bog", Goal = 1, Coins = 35, Text = "Clear the Spitter Bog" },
-		{ Camp = "Ridge", Goal = 2, Coins = 50, Text = "Clear Charger Ridge twice" },
+		{ Camp = "Ridge", Goal = 2, Coins = 50, Gear = "TuskPauldrons", Text = "Clear Charger Ridge twice" },
 		{ Camp = "Grove", Goal = 1, Coins = 50, Text = "Clear the Rotting Grove" },
-		{ Camp = "WolfDen", Goal = 1, Night = true, Coins = 60, Text = "Clear the Biter Den at night" },
-		{ Camp = "Hollow", Goal = 1, Coins = 120, Text = "Defeat the brute in Brute's Hollow" },
+		{
+			Camp = "WolfDen",
+			Goal = 1,
+			Night = true,
+			Coins = 60,
+			Gear = "NightCape",
+			Text = "Clear the Biter Den at night",
+		},
+		{ Camp = "Hollow", Goal = 1, Coins = 120, Gear = "BruteCrown", Text = "Defeat the brute in Brute's Hollow" },
 	} :: { Bounty },
 
 	-- Extra hit feel for wild creatures only (client WildFeel; the arena's feel is unchanged).
@@ -138,6 +146,7 @@ local WildConfig = {
 		BountyProgress = "Bounty: {text}  {progress}/{goal}",
 		BountyReady = "Bounty done! Return to the hunter by the road.",
 		BountyPaid = "Bounty paid: +{coins} coins",
+		GearEarned = "New gear: {gear}!",
 		BountyAllDone = "You cleared every bounty. The hunter tips his hat to you",
 		Cleared = "{name} cleared!  +{coins} coins",
 		ClearedNight = "{name} cleared at night!  +{coins} coins",

@@ -17,12 +17,15 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TownClock = require(ReplicatedStorage.Shared.TownClock)
 local TownConfig = require(ReplicatedStorage.Shared.Config.TownConfig)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
+local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
 local WildConfig = require(ReplicatedStorage.Shared.Config.WildConfig)
+local WildLooksConfig = require(ReplicatedStorage.Shared.Config.WildLooksConfig)
 local ArenaService = require(script.Parent.ArenaService)
 local CreatureService = require(script.Parent.CreatureService)
 local HealthService = require(script.Parent.HealthService)
 local RewardService = require(script.Parent.RewardService)
 local TownProps = require(script.Parent.TownProps)
+local WildLooks = require(script.Parent.WildLooks)
 
 local Pal = TownConfig.Palette
 local part = TownProps.part
@@ -320,6 +323,34 @@ local function tick()
 	end
 end
 
+-- Forest skin on a wild camp creature's greybox body (WildLooksConfig.Creatures). A place with a
+-- real creature model (ModelSwap's Visual, added right after parenting) keeps that model as it is.
+local function dress(model: Model)
+	local room = model:GetAttribute("Room")
+	local typeId = model:GetAttribute("Creature")
+	if type(room) ~= "number" or not campByRoom[room] or type(typeId) ~= "string" then
+		return
+	end
+	local look = WildLooksConfig.Creatures[typeId]
+	local root = model:FindFirstChild("HumanoidRootPart")
+	if not look or not root or not root:IsA("BasePart") or model:FindFirstChild(ModelSwapConfig.VisualName) then
+		return
+	end
+	root.Color = look.Body
+	if look.BodyMaterial then
+		root.Material = look.BodyMaterial
+	end
+	local head = model:FindFirstChild("Head")
+	if head and head:IsA("BasePart") then
+		head.Color = look.Head
+	end
+	model:SetAttribute("DisplayName", look.Name)
+	local skin = Instance.new("Folder")
+	skin.Name = "ForestSkin"
+	skin.Parent = model
+	WildLooks.attach(root, look.Pieces, skin, "Skin")
+end
+
 function WildService.start()
 	local folder = Instance.new("Folder")
 	folder.Name = WildConfig.FolderName
@@ -341,6 +372,17 @@ function WildService.start()
 		table.insert(camps, camp)
 		campByRoom[room] = camp
 	end
+
+	local creatures = workspace:WaitForChild("Creatures")
+	creatures.ChildAdded:Connect(function(child: Instance)
+		if child:IsA("Model") then
+			task.defer(function() -- after ModelSwap.applyCreature (same frame as parenting)
+				if child.Parent then
+					dress(child)
+				end
+			end)
+		end
+	end)
 
 	-- Kill coins go to the player whose hit finished a camp creature (server-side credit only).
 	HealthService.onDied(function(target: HealthService.Combatant, info: HealthService.DamageInfo?)

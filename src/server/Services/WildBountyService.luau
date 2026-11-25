@@ -14,6 +14,7 @@ local WildConfig = require(ReplicatedStorage.Shared.Config.WildConfig)
 local PlayerData = require(script.Parent.PlayerData)
 local RewardService = require(script.Parent.RewardService)
 local TownProps = require(script.Parent.TownProps)
+local WildGearService = require(script.Parent.WildGearService)
 local WildService = require(script.Parent.WildService)
 
 local Hunter = WildConfig.Hunter
@@ -84,6 +85,10 @@ local function onPrompt(player: Player)
 		local nextBounty = Bounties[b.Index]
 		b.Accepted = nextBounty ~= nil -- hand out the next one at once: one tap less
 		local paid = fill(Text.BountyPaid, bounty, 0)
+		local gearName = if bounty.Gear then WildGearService.grant(player, bounty.Gear) else nil
+		if gearName then
+			paid ..= ".  " .. (string.gsub(Text.GearEarned, "{gear}", gearName))
+		end
 		RewardService.notify(
 			player,
 			if nextBounty then `{paid}.  Next: {nextBounty.Text}` else `{paid}.  {Text.BountyAllDone}`
