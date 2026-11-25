@@ -121,6 +121,18 @@ local UiConfig = {
 		OrbitHeight = 45,
 		LookHeight = 8,
 		OrbitSpeed = 0.06, -- radians per second
+		-- ScreenGuis switched off while the title is up (back on at PLAY).
+		HiddenGuis = {
+			"CharacterSelect",
+			"PartyHud",
+			"OwnHealth",
+			"CoinCounter",
+			"QuestTracker",
+			"TownMap",
+			"StageHud",
+			"ShopCard",
+			"ControlsHints",
+		},
 	},
 
 	-- Town compass (top centre) + minimap (bottom-left, not on phones), out of runs only.
@@ -131,6 +143,7 @@ local UiConfig = {
 		CompassWidth = 380,
 		CompassTop = 6,
 		CompassFov = 180, -- degrees of view across the strip
+		CompassLabelGap = 0.24, -- share of the strip width two labels keep apart (nearer one wins)
 		MinimapSize = 170,
 		MinimapRange = 140, -- studs from you to the minimap's edge
 		KindColors = {

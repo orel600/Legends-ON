@@ -1,7 +1,7 @@
 --!strict
 -- Title screen (Gauche): once per session on join. The camera slowly circles the town (or the
--- start area) behind the "LEGENDS ON" logo, with PLAY and SETTINGS. PLAY hands the camera back and
--- leaves the class select (CharacterSelect) on screen. Only skipped if a run is already going.
+-- start area) behind the "LEGENDS ON" logo, with PLAY and SETTINGS. The HUD and the class
+-- select wait behind it; PLAY hands the camera back and shows the class select. Only skipped if a run is already going.
 -- Client only; the camera is set back to Custom on your character.
 
 local Players = game:GetService("Players")
@@ -137,6 +137,23 @@ function TitleScreen.start()
 	local play = bigButton(gui, "PLAY", 0, true)
 	local settings = bigButton(gui, "SETTINGS", 76, false)
 
+	-- The class select (opened on arrival by CharacterSelect), the HUD and the Menu button wait
+	-- behind the title; PLAY brings them back, so the class select comes right after the title.
+	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
+	local function setOthersVisible(visible: boolean)
+		for _, name in Config.HiddenGuis do
+			local other = playerGui:FindFirstChild(name)
+			if other and other:IsA("ScreenGui") then
+				other.Enabled = visible
+			end
+		end
+		local settingsGui = playerGui:FindFirstChild("SettingsPanel")
+		local menu = if settingsGui then settingsGui:FindFirstChild("SettingsButton") else nil
+		if menu and menu:IsA("GuiObject") then
+			menu.Visible = visible
+		end
+	end
+
 	-- Camera: a slow circle around the town while the title is up.
 	local camera = workspace.CurrentCamera
 	local centre = orbitCentre()
@@ -148,6 +165,7 @@ function TitleScreen.start()
 			return
 		end
 		cam.CameraType = Enum.CameraType.Scriptable
+		setOthersVisible(false)
 		local angle = (os.clock() - started) * Config.OrbitSpeed
 		local offset = Vector3.new(math.cos(angle), 0, math.sin(angle)) * Config.OrbitRadius
 		local eye = centre + offset + Vector3.new(0, Config.OrbitHeight, 0)
@@ -160,6 +178,7 @@ function TitleScreen.start()
 		end
 		orbiting = false
 		orbit:Disconnect()
+		setOthersVisible(true)
 		MusicDirector.playUi("Whoosh")
 		local cam = workspace.CurrentCamera or camera
 		if cam then

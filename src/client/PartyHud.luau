@@ -92,7 +92,7 @@ function PartyHud.start()
 	UiKit.corner(badge, 11)
 
 	-- Panel.
-	local panel = UiKit.panel(gui, UDim2.fromOffset(WIDTH, 40), UDim2.new(0, 16, 0, 112), Vector2.zero)
+	local panel = UiKit.panel(gui, UDim2.fromOffset(WIDTH, 40), UDim2.fromOffset(16, 112), Vector2.zero)
 	panel.AutomaticSize = Enum.AutomaticSize.Y
 	panel.BackgroundTransparency = 0.08
 	panel.Visible = false

@@ -209,6 +209,9 @@ function HealthBars.start()
 		chip.Size = fill.Size
 		local function update()
 			local r, h, m = ratio(character)
+			-- Gauche: no bar ("HP 0 / 1") until the server gave this character its health.
+			local barHolder = label.Parent :: Frame
+			barHolder.Visible = type(character:GetAttribute(CombatConfig.MaxHealthAttribute)) == "number"
 			fill.BackgroundColor3 = healthColor(r)
 			TweenService:Create(fill, TweenInfo.new(OwnLook.FillTweenSeconds), { Size = UDim2.fromScale(r, 1) }):Play()
 			if chipTween then

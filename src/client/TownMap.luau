@@ -22,6 +22,7 @@ local Config = UiConfig.Map
 local Theme = UiConfig.Theme
 
 export type Landmark = { label: string, kind: string, position: Vector3 }
+type Candidate = { text: string, color: Color3, x: number, distance: number }
 
 local TownMap = {}
 
@@ -136,7 +137,7 @@ function TownMap.start()
 	local notch = Instance.new("Frame")
 	notch.AnchorPoint = Vector2.new(0.5, 0)
 	notch.Position = UDim2.fromScale(0.5, 0)
-	notch.Size = UDim2.new(0, 2, 0, 8)
+	notch.Size = UDim2.fromOffset(2, 8)
 	notch.BackgroundColor3 = Theme.Gold
 	notch.BorderSizePixel = 0
 	notch.Parent = strip
@@ -208,33 +209,64 @@ function TownMap.start()
 		local function place(label: TextLabel, angle: number)
 			local rel = wrap(angle - heading)
 			label.Visible = math.abs(rel) <= half
-			label.Position = UDim2.new(0.5 + 0.5 * rel / half, 0, 0.5, 0)
+			label.Position = UDim2.fromScale(0.5 + 0.5 * rel / half, 0.5)
 		end
 		for _, c in cardinals do
 			place(c.label, c.angle)
 		end
 
-		-- Compass labels: one per landmark (+ the tutorial target), reused between frames.
-		local count = 0
-		local function compassMark(text: string, color: Color3, position: Vector3)
+		-- Compass labels: the GOAL first, then landmarks nearest first; a label that would overlap
+		-- one already placed is skipped (labels are reused between frames).
+		local candidates: { Candidate } = {}
+		local function consider(text: string, color: Color3, position: Vector3, priority: number)
 			if not here then
 				return
 			end
-			count += 1
-			local label = compassMarks[count]
-			if not label then
-				label = marker(strip, "", color, 13)
-				table.insert(compassMarks, label)
+			local rel = wrap(bearing(here, position) - heading)
+			if math.abs(rel) > half then
+				return
 			end
-			label.Text = text
-			label.TextColor3 = color
-			place(label, bearing(here, position))
-		end
-		for _, landmark in landmarks do
-			compassMark(landmark.label, Config.KindColors[landmark.kind] or Config.KindColors.Other, landmark.position)
+			table.insert(candidates, {
+				text = text,
+				color = color,
+				x = 0.5 + 0.5 * rel / half,
+				distance = (position - here).Magnitude - priority,
+			})
 		end
 		if target then
-			compassMark("GOAL", Theme.Gold, target)
+			consider("GOAL", Theme.Gold, target, math.huge)
+		end
+		for _, landmark in landmarks do
+			consider(landmark.label, Config.KindColors[landmark.kind] or Config.KindColors.Other, landmark.position, 0)
+		end
+		table.sort(candidates, function(a: Candidate, b: Candidate): boolean
+			return a.distance < b.distance
+		end)
+		local placed: { number } = {}
+		local count = 0
+		for _, candidate in candidates do
+			local free = true
+			for _, x in placed do
+				if math.abs(x - candidate.x) < Config.CompassLabelGap then
+					free = false
+					break
+				end
+			end
+			if free then
+				table.insert(placed, candidate.x)
+				count += 1
+				local label = compassMarks[count]
+				if not label then
+					label = marker(strip, "", candidate.color, 13)
+					table.insert(compassMarks, label)
+				end
+				label.Text = candidate.text
+				label.TextColor3 = candidate.color
+				label.TextTruncate = Enum.TextTruncate.AtEnd
+				label.Size = UDim2.fromOffset(Config.CompassWidth * Config.CompassLabelGap - 4, 20)
+				label.Visible = true
+				label.Position = UDim2.fromScale(candidate.x, 0.5)
+			end
 		end
 		for i = count + 1, #compassMarks do
 			compassMarks[i].Visible = false

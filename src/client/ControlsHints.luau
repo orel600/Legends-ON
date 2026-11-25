@@ -75,11 +75,11 @@ function ControlsHints.start()
 		frame.LayoutOrder = order
 		frame.Parent = panel
 		local keyLabel = UiKit.label(frame, key, 16)
-		keyLabel.Size = UDim2.new(0.4, 0, 1, 0)
+		keyLabel.Size = UDim2.fromScale(0.4, 1)
 		keyLabel.TextXAlignment = Enum.TextXAlignment.Left
 		keyLabel.TextColor3 = Theme.Gold
 		local actionLabel = UiKit.label(frame, action, 15, Theme.BodyFont)
-		actionLabel.Size = UDim2.new(0.6, 0, 1, 0)
+		actionLabel.Size = UDim2.fromScale(0.6, 1)
 		actionLabel.Position = UDim2.fromScale(0.4, 0)
 		actionLabel.TextXAlignment = Enum.TextXAlignment.Left
 	end
