@@ -46,6 +46,7 @@ local PortalCountdown = require(script.PortalCountdown)
 local HudVisibility = require(script.HudVisibility)
 local PartyHud = require(script.PartyHud)
 local ShopCard = require(script.ShopCard)
+local PromoCinematic = require(script.PromoCinematic) -- Studio-only promo take (CreativeClaw video)
 
 -- Camera needs nothing from the server, so it starts first.
 CameraOptions.start()
@@ -101,3 +102,4 @@ PortalCountdown.start()
 PartyHud.start()
 HudVisibility.start()
 ShopCard.start()
+PromoCinematic.start() -- does nothing unless Studio + a PromoHero model in Workspace
