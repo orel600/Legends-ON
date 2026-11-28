@@ -224,6 +224,19 @@ local function run()
 					b.Transform = cf
 				end
 			end
+			-- shoulder fix: Meshy's auto-rig pinches the armpit when an arm goes up, because the
+			-- clavicle barely moves. Hand part of each upper-arm rotation to its shoulder bone; the arm
+			-- keeps pointing the same way, the shoulder lifts like a real one.
+			for _, side in { "Left", "Right" } do
+				local sh, arm = bones[side .. "Shoulder"], bones[side .. "Arm"]
+				if sh and arm then
+					local at = arm.Transform
+					local part = CFrame.new():Lerp(at.Rotation, PromoConfig.ShoulderShare)
+					local ps = arm.CFrame.Rotation * part * arm.CFrame.Rotation:Inverse()
+					sh.Transform = sh.Transform * ps
+					arm.Transform = part:Inverse() * at
+				end
+			end
 		end
 
 		-- camera

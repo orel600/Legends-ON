@@ -10,12 +10,13 @@ local PromoConfig = {
 	HeroName = "PromoHero", -- the imported model's name (the GLB file is named PromoHero.glb)
 	HeroHeight = 5.6, -- studs, about a Roblox character
 	YawOffset = 0, -- degrees; turn here if the imported model faces backwards
-	ClockTime = 16.8, -- golden hour, held for the whole take
+	ClockTime = 16.8,
+	ShoulderShare = 0.45, -- part of each upper-arm turn moved to the shoulder (fixes the armpit pinch) -- golden hour, held for the whole take
 	StartDelay = 4, -- seconds after Play before the take starts (time to start the screen recording)
 	LoopGap = 3, -- seconds of black between takes; the take repeats so a retake needs no restart
 
 	-- Clip names are matched (lower case, "contains") against the imported KeyframeSequences.
-	Clips = { Walk = "walk", Run = "run", Dance = "danc" },
+	Clips = { Walk = "walk", Run = "run", Dance = "danc" }, -- Dance = Gangnam_Groove FBX, imported as PromoHero_Dance,
 
 	-- The hero's path: each leg moves from A to B with one clip. Speed comes from the times.
 	Legs = {
