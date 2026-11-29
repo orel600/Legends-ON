@@ -46,6 +46,7 @@ local PortalCountdown = require(script.PortalCountdown)
 local HudVisibility = require(script.HudVisibility)
 local PartyHud = require(script.PartyHud)
 local ShopCard = require(script.ShopCard)
+local XpBar = require(script.XpBar)
 
 -- Camera needs nothing from the server, so it starts first.
 CameraOptions.start()
@@ -101,3 +102,4 @@ PortalCountdown.start()
 PartyHud.start()
 HudVisibility.start()
 ShopCard.start()
+XpBar.start() -- hero level, XP bar, level-up popup + burst

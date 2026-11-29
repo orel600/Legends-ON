@@ -42,6 +42,7 @@ local ShopService = require(Services.ShopService)
 local GatherService = require(Services.GatherService)
 local PerkService = require(Services.PerkService)
 local QuestService = require(Services.QuestService)
+local LevelService = require(Services.LevelService)
 local PrefsService = require(Services.PrefsService)
 local NpcService = require(Services.NpcService)
 local CombatDebug = require(Services.CombatDebug)
@@ -111,6 +112,7 @@ RewardService.start() -- registers PlayerData.onLoaded, so before PlayerData.sta
 HubService.start() -- start area: portal + forge; also registers onLoaded
 PerkService.start() -- trainer in the start area (after HubService); registers onLoaded
 QuestService.start() -- daily quests; registers onLoaded
+LevelService.start() -- hero levels + XP (after RewardService); registers onLoaded
 TownService.start() -- the starting town around the start area; day/night, drawbridge, Zone attribute
 WildService.start() -- creature camps in the forest outside the walls (after ArenaService + CreatureService)
 WildGearService.start() -- bounty gear worn on the character; registers onLoaded
