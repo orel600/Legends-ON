@@ -246,7 +246,21 @@ local WildEliteConfig = {
 		-- stands on the ground; the hit box stays the W10 body. No template = the dressed box below.
 		Visual = {
 			Template = "Gnarlhorn",
-			Size = Vector3.new(13, 10, 8), -- about twice a hero's height; tune on a phone
+			Size = Vector3.new(14, 11, 8), -- Studio check 29.11: 11 studs tall = about 1.9x a hero
+			-- Its clips (client BossAnimator). A rigged model only; a static one just stands.
+			Tag = "WildBossVisual", -- CollectionService tag on the boss while it wears the model
+			RoarAttribute = "BossRoar", -- the server bumps it at each phase: the clients roar
+			Clips = {
+				Walk = { Name = "GnarlhornWalk", Speed = 0.65 }, -- Meshy's walk is a brisk human walk: slowed
+				Roar = { Name = "GnarlhornRoar", Speed = 1 },
+			},
+			AssetIds = {} :: { [string]: number }, -- clip name -> uploaded animation id (needs a yes first)
+			StudioClipsFolder = "BossClips", -- ReplicatedStorage.<this>: KeyframeSequences, Studio only
+			ClipRootName = "Armature", -- the clip files' root pose; renamed to the model's root part
+			WalkMinSpeed = 1, -- studs per second of the body before the walk plays
+			AnimateMaxDistance = 150, -- studs from the camera; farther = no walk (phones)
+			UpdateSeconds = 0.15,
+			Fade = 0.25,
 		},
 		Look = {
 			Body = C(74, 60, 46),

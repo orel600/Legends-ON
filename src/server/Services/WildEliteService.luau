@@ -551,6 +551,7 @@ local function dressBoss(model: Model)
 		local def = WaveConfig.CreatureTypes[BossCfg.Type]
 		if ModelSwap.applyCreature(model, BossCfg.Type, def.Role, root, visual.Template, visual.Size) then
 			model:SetAttribute("BossVisual", visual.Template)
+			CollectionService:AddTag(model, visual.Tag) -- client BossAnimator plays its clips
 			return
 		end
 	end
@@ -673,6 +674,7 @@ local function updateBoss()
 	local nextPhase = PHASES[boss.phase + 1]
 	if combatant and nextPhase and combatant.health <= combatant.maxHealth * nextPhase then
 		boss.phase += 1
+		model:SetAttribute(BossCfg.Visual.RoarAttribute, boss.phase)
 		local minions = BossCfg.Minions
 		for i = 1, minions.Count do
 			local a = (i / minions.Count) * math.pi * 2
