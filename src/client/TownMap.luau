@@ -16,6 +16,7 @@ local HubConfig = require(ReplicatedStorage.Shared.Config.HubConfig)
 local PerkConfig = require(ReplicatedStorage.Shared.Config.PerkConfig)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
+local WorldZones = require(ReplicatedStorage.Shared.WorldZones)
 local UiKit = require(script.Parent.UiKit)
 
 local Config = UiConfig.Map
@@ -87,7 +88,7 @@ end
 
 local function inTown(): boolean
 	local zone = Players.LocalPlayer:GetAttribute("Zone")
-	if zone == "Town" or zone == "Meadow" then
+	if WorldZones.isOverworld(zone) then
 		return true
 	end
 	local state = ReplicatedStorage:GetAttribute("Stage_State")

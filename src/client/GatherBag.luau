@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GatherConfig = require(ReplicatedStorage.Shared.Config.GatherConfig)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
+local WorldZones = require(ReplicatedStorage.Shared.WorldZones)
 local UiKit = require(script.Parent.UiKit)
 
 local Coins = UiConfig.Coins
@@ -66,7 +67,7 @@ function GatherBag.start()
 			end
 			last[item] = count
 		end
-		panel.Visible = any and (zone == "Town" or zone == "Meadow")
+		panel.Visible = any and WorldZones.isOverworld(zone)
 		if gained and panel.Visible then
 			pop:pop(1.15, 0.2)
 		end
