@@ -851,7 +851,8 @@ local function buildArmory(parent: Instance)
 	for _, rack in armory.Racks do
 		local base = TownProps.yawCFrame(rack.Origin, rack.Yaw)
 		local count = #rack.Items
-		local width = count * armory.Spacing
+		local spacing = (rack :: any).Spacing or armory.Spacing
+		local width = count * spacing
 		-- a low wall behind the rack with the category sign
 		TownProps.part(
 			folder,
@@ -865,7 +866,7 @@ local function buildArmory(parent: Instance)
 		for i, id in rack.Items do
 			local item = Items[id]
 			if item then
-				local x = (i - (count + 1) / 2) * armory.Spacing
+				local x = (i - (count + 1) / 2) * spacing
 				display(folder, base * CFrame.new(x, 0, 0), id, item)
 			else
 				warn(`GearService: no GearConfig item {id}`)

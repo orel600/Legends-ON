@@ -104,19 +104,20 @@ local GearConfig = {
 			},
 			{
 				Label = "Skins",
-				Origin = V(-46, 0, 41),
+				Origin = V(-46, 0, 43), -- >= 5 studs from the weapons rack end (Asta 29.11)
 				Yaw = 0,
 				Items = { "SkinForest", "SkinEmber", "SkinFrost", "SkinStorm", "SkinGold" },
 			},
 			{
 				Label = "Armor",
-				Origin = V(-37, 0, 33.5),
+				Origin = V(-37, 0, 34.5),
 				Yaw = 90,
 				Items = { "Leafguard", "Hornplate", "WardenPlate" },
 			},
 			{
 				Label = "Shields",
 				Origin = V(-37, 0, 22),
+				Spacing = 4.6, -- seen diagonally from the yard centre, so wider
 				Yaw = 90,
 				Items = { "OakBuckler", "StoneWard", "StormAegis" },
 			},
