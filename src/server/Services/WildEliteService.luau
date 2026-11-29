@@ -24,6 +24,7 @@ local ArenaService = require(script.Parent.ArenaService)
 local CreatureService = require(script.Parent.CreatureService)
 local HealthService = require(script.Parent.HealthService)
 local MovementService = require(script.Parent.MovementService)
+local ModelSwap = require(script.Parent.ModelSwap)
 local PlayerData = require(script.Parent.PlayerData)
 local RewardService = require(script.Parent.RewardService)
 local WildLooks = require(script.Parent.WildLooks)
@@ -539,8 +540,22 @@ end
 
 local function dressBoss(model: Model)
 	local root = rootOf(model)
-	if not root or model:FindFirstChild(ModelSwapConfig.VisualName) then
-		return -- a place with a real model keeps it
+	if not root then
+		return
+	end
+	-- Its own real model (ServerStorage.Models.Creatures.<Visual.Template>) wins over the arena W10
+	-- model and over the dressed box. Visual only: the hit box stays the W10 body.
+	local visual = BossCfg.Visual
+	if ModelSwap.hasCreatureTemplate(visual.Template) then
+		ModelSwap.removeCreature(model)
+		local def = WaveConfig.CreatureTypes[BossCfg.Type]
+		if ModelSwap.applyCreature(model, BossCfg.Type, def.Role, root, visual.Template, visual.Size) then
+			model:SetAttribute("BossVisual", visual.Template)
+			return
+		end
+	end
+	if model:FindFirstChild(ModelSwapConfig.VisualName) then
+		return -- a place with a real W10 model keeps it
 	end
 	local look = BossCfg.Look
 	root.Color = look.Body

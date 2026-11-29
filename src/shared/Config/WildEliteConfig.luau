@@ -241,6 +241,13 @@ local WildEliteConfig = {
 		BonusTrophies = 2, -- ...plus this many random common trophies
 		-- at each phase (WaveConfig W10 Phases) it roars and calls helpers
 		Minions = { Type = "W1", Count = 3 },
+		-- Its real 3D model, if the place has one: ServerStorage.Models.Creatures.<Template> (imported
+		-- in Studio, not in Rojo). It is scaled to fit inside Size (studs, X wide / Y tall / Z deep) and
+		-- stands on the ground; the hit box stays the W10 body. No template = the dressed box below.
+		Visual = {
+			Template = "Gnarlhorn",
+			Size = Vector3.new(13, 10, 8), -- about twice a hero's height; tune on a phone
+		},
 		Look = {
 			Body = C(74, 60, 46),
 			BodyMaterial = Enum.Material.Wood,
