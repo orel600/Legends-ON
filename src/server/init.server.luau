@@ -38,6 +38,7 @@ local TownService = require(Services.TownService)
 local WildService = require(Services.WildService)
 local WildBountyService = require(Services.WildBountyService)
 local WildGearService = require(Services.WildGearService)
+local WildEliteService = require(Services.WildEliteService)
 local ShopService = require(Services.ShopService)
 local GatherService = require(Services.GatherService)
 local PerkService = require(Services.PerkService)
@@ -115,6 +116,7 @@ TownService.start() -- the starting town around the start area; day/night, drawb
 WildService.start() -- creature camps in the forest outside the walls (after ArenaService + CreatureService)
 WildGearService.start() -- bounty gear worn on the character; registers onLoaded
 WildBountyService.start() -- the hunter's camp bounties; registers onLoaded, so before PlayerData.start()
+WildEliteService.start() -- elites, the world mini-boss, trophy drops (after WildService); registers onLoaded
 GatherService.start() -- trees and rocks to gather outside the walls + the trader (after TownService); registers onLoaded
 ShopService.start() -- shop displays in town (after TownService); registers onLoaded
 PrefsService.start() -- saved settings + tutorial step; registers onLoaded and two remotes
