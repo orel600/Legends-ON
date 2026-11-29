@@ -67,16 +67,16 @@ local function stance(): Pose
 			Spine = v(3, 0, 0),
 			neck = v(-3, 0, 0),
 			Head = v(-4, 0, 0),
-			LeftArm = v(0, 0, -10),
-			RightArm = v(0, 0, 10),
+			LeftArm = v(0, 0, -4),
+			RightArm = v(0, 0, 4),
 			LeftForeArm = v(-28, 0, 0),
 			RightForeArm = v(-28, 0, 0),
-			LeftUpLeg = v(-10, 0, 0),
-			RightUpLeg = v(-10, 0, 0),
+			LeftUpLeg = v(-10, 0, 5),
+			RightUpLeg = v(-10, 0, -5),
 			LeftLeg = v(20, 0, 0),
 			RightLeg = v(20, 0, 0),
-			LeftFoot = v(-10, 0, 0),
-			RightFoot = v(-10, 0, 0),
+			LeftFoot = v(-10, 0, -5),
+			RightFoot = v(-10, 0, 5),
 		},
 	}
 end
@@ -91,18 +91,26 @@ local function spine(p: Pose, delta: Vector3)
 	end
 end
 
--- Breathing and a slow look around. t = seconds.
+-- Deep breathing, a slow weight shift from foot to foot and a slow look around. t = seconds.
 function MonsterMotion.idle(t: number): Pose
 	local p = stance()
 	local b = math.sin(TAU * 0.35 * t)
 	local l = math.sin(TAU * 0.12 * t)
-	p.hips += Vector3.new(0, 0.004 * b, 0)
-	spine(p, v(2.5 * b, 0, 0))
-	add(p, "LeftArm", v(0, 0, -1.5 * b))
-	add(p, "RightArm", v(0, 0, 1.5 * b))
-	add(p, "Head", v(-1.5 * b, 7 * l, 0))
-	add(p, "LeftForeArm", v(-3 * b, 0, 0))
-	add(p, "RightForeArm", v(-3 * b, 0, 0))
+	local w = math.sin(TAU * 0.2 * t)
+	p.hips += Vector3.new(0.02 * w, 0.012 * b, 0)
+	add(p, "Hips", v(0, 0, 3 * w))
+	spine(p, v(7 * b, 0, -4 * w))
+	add(p, "LeftArm", v(4 * b, 0, -4 * b))
+	add(p, "RightArm", v(4 * b, 0, 4 * b))
+	add(p, "Head", v(-5 * b, 12 * l, 0))
+	add(p, "LeftForeArm", v(-8 * b, 0, 0))
+	add(p, "RightForeArm", v(-8 * b, 0, 0))
+	add(p, "LeftUpLeg", v(-10 * b, 0, 0))
+	add(p, "RightUpLeg", v(-10 * b, 0, 0))
+	add(p, "LeftLeg", v(20 * b, 0, 0))
+	add(p, "RightLeg", v(20 * b, 0, 0))
+	add(p, "LeftFoot", v(-10 * b, 0, 0))
+	add(p, "RightFoot", v(-10 * b, 0, 0))
 	return p
 end
 
@@ -117,7 +125,7 @@ function MonsterMotion.walk(phase: number): Pose
 	add(p, "RightLeg", v(42 * math.max(0, c), 0, 0))
 	add(p, "LeftFoot", v(-8 * s, 0, 0))
 	add(p, "RightFoot", v(8 * s, 0, 0))
-	p.hips += Vector3.new(0.02 * s, -0.012 + 0.014 * math.cos(2 * phase), 0)
+	p.hips += Vector3.new(0.02 * s, -0.02 + 0.03 * math.cos(2 * phase), 0)
 	add(p, "Hips", v(3, 6 * s, 4 * s))
 	spine(p, v(9, -12 * s, -5 * s))
 	add(p, "Head", v(-4 + 2 * math.cos(2 * phase), 5 * s, 0))
@@ -134,18 +142,18 @@ local function slam(u: number): Pose
 	local arm, sp, hy, leg, knee, fore
 	if u < 0.5 then
 		local k = ease(u / 0.5)
-		arm, sp, hy, leg, knee, fore =
-			lerp(0, -165, k), lerp(0, -20, k), lerp(0, 0.02, k), lerp(0, 4, k), 0, lerp(0, -20, k)
+		arm, sp, hy = lerp(0, -165, k), lerp(0, -20, k), lerp(0, 0.02, k)
+		leg, knee, fore = lerp(0, 4, k), 0, lerp(0, -20, k)
 	elseif u < 0.62 then
 		local k = easeIn((u - 0.5) / 0.12)
-		arm, sp, hy = lerp(-165, -92, k), lerp(-20, 48, k), lerp(0.02, -0.10, k)
-		leg, knee, fore = lerp(4, -30, k), lerp(0, 50, k), lerp(-20, 28, k)
+		arm, sp, hy = lerp(-165, -70, k), lerp(-20, 58, k), lerp(0.02, -0.15, k)
+		leg, knee, fore = lerp(4, -40, k), lerp(0, 70, k), lerp(-20, 8, k)
 	elseif u < 0.78 then
-		arm, sp, hy, leg, knee, fore = -92, 48, -0.10, -30, 50, 28
+		arm, sp, hy, leg, knee, fore = -70, 58, -0.15, -40, 70, 8
 	else
 		local k = ease((u - 0.78) / 0.22)
-		arm, sp, hy = lerp(-92, 0, k), lerp(48, 0, k), lerp(-0.10, 0, k)
-		leg, knee, fore = lerp(-30, 0, k), lerp(50, 0, k), lerp(28, 0, k)
+		arm, sp, hy = lerp(-70, 0, k), lerp(58, 0, k), lerp(-0.15, 0, k)
+		leg, knee, fore = lerp(-40, 0, k), lerp(70, 0, k), lerp(8, 0, k)
 	end
 	local up = math.min(1, math.abs(arm) / 120)
 	add(p, "LeftArm", v(arm, 0, 10 * up))
@@ -155,40 +163,41 @@ local function slam(u: number): Pose
 	spine(p, v(sp, 0, 0))
 	add(p, "Hips", v(sp * 0.2, 0, 0))
 	p.hips += Vector3.new(0, hy, 0)
-	add(p, "Head", v(-sp * 0.45, 0, 0))
+	add(p, "Head", v(-sp * 0.8, 0, 0)) -- the face stays on its target
 	add(p, "LeftUpLeg", v(leg, 0, 0))
 	add(p, "RightUpLeg", v(leg, 0, 0))
 	add(p, "LeftLeg", v(knee, 0, 0))
 	add(p, "RightLeg", v(knee, 0, 0))
-	add(p, "LeftFoot", v(-(leg + knee) * 0.5, 0, 0))
-	add(p, "RightFoot", v(-(leg + knee) * 0.5, 0, 0))
+	local foot = -(sp * 0.2 + leg + knee) -- feet stay flat on the ground
+	add(p, "LeftFoot", v(foot, 0, 0))
+	add(p, "RightFoot", v(foot, 0, 0))
 	return p
 end
 
 -- One-arm claw swipe with the right arm. The hit lands at HitAt.Swipe.
 local function swipe(u: number): Pose
 	local p = stance()
-	local tw, back, side, sp, hy, fore, la
+	local tw, back, side, sp, hy, fore, la, ay
 	if u < 0.48 then
 		local k = ease(u / 0.48)
 		tw, back, side, sp = lerp(0, -42, k), lerp(0, 55, k), lerp(0, -62, k), lerp(0, -8, k)
-		hy, fore, la = lerp(0, 0.015, k), lerp(0, -30, k), lerp(0, -25, k)
+		hy, fore, la, ay = lerp(0, 0.015, k), lerp(0, -30, k), lerp(0, 18, k), lerp(0, -25, k)
 	elseif u < 0.6 then
 		local k = easeIn((u - 0.48) / 0.12)
-		tw, back, side, sp = lerp(-42, 50, k), lerp(55, -108, k), lerp(-62, -30, k), lerp(-8, 26, k)
-		hy, fore, la = lerp(0.015, -0.07, k), lerp(-30, 12, k), lerp(-25, 30, k)
+		tw, back, side, sp = lerp(-42, 34, k), lerp(55, -100, k), lerp(-62, -8, k), lerp(-8, 12, k)
+		hy, fore, la, ay = lerp(0.015, -0.04, k), lerp(-30, -6, k), lerp(18, 34, k), lerp(-25, 60, k)
 	elseif u < 0.76 then
-		tw, back, side, sp, hy, fore, la = 50, -108, -30, 26, -0.07, 12, 30
+		tw, back, side, sp, hy, fore, la, ay = 34, -100, -8, 12, -0.04, -6, 34, 60
 	else
 		local k = ease((u - 0.76) / 0.24)
-		tw, back, side, sp = lerp(50, 0, k), lerp(-108, 0, k), lerp(-30, 0, k), lerp(26, 0, k)
-		hy, fore, la = lerp(-0.07, 0, k), lerp(12, 0, k), lerp(30, 0, k)
+		tw, back, side, sp = lerp(34, 0, k), lerp(-100, 0, k), lerp(-8, 0, k), lerp(12, 0, k)
+		hy, fore, la, ay = lerp(-0.04, 0, k), lerp(-6, 0, k), lerp(34, 0, k), lerp(60, 0, k)
 	end
 	spine(p, v(sp, tw, 0))
 	add(p, "Hips", v(sp * 0.25, tw * 0.25, 0))
 	p.hips += Vector3.new(0, hy, 0)
-	add(p, "Head", v(-sp * 0.5, -tw * 0.55, 0))
-	add(p, "RightArm", v(back, 0, side))
+	add(p, "Head", v(-sp * 0.9, -tw * 0.55, 0))
+	add(p, "RightArm", v(back, ay, side)) -- ay sweeps the claw across the front
 	add(p, "RightForeArm", v(fore, 0, 0))
 	add(p, "LeftArm", v(la, 0, -6))
 	add(p, "LeftForeArm", v(-15, 0, 0))
@@ -206,7 +215,7 @@ function MonsterMotion.attack(kind: "Slam" | "Swipe", u: number): Pose
 	return if kind == "Slam" then slam(u) else swipe(u)
 end
 
--- Topples backwards. u = 0..1.
+-- Knees buckle, arms flail forward, then it topples onto its back. u = 0..1.
 function MonsterMotion.death(u: number): Pose
 	local p = stance()
 	local k = easeIn(u)
@@ -215,12 +224,14 @@ function MonsterMotion.death(u: number): Pose
 	p.hips += Vector3.new(0, -0.27 * k, -0.20 * k)
 	spine(p, v(-14 * j + 10 * k, 0, 0))
 	add(p, "Head", v(-22 * j, 0, 0))
-	add(p, "LeftArm", v(-30 * j, 0, 34 * j))
-	add(p, "RightArm", v(-30 * j, 0, -34 * j))
-	add(p, "LeftUpLeg", v(-28 * j + 20 * k, 0, 0))
-	add(p, "RightUpLeg", v(-12 * j + 10 * k, 0, 0))
-	add(p, "LeftLeg", v(30 * j, 0, 0))
-	add(p, "RightLeg", v(14 * j, 0, 0))
+	add(p, "LeftArm", v(-55 * j + 15 * k, 0, 8 * j))
+	add(p, "RightArm", v(-40 * j + 10 * k, 0, -8 * j))
+	add(p, "LeftForeArm", v(-25 * j, 0, 0))
+	add(p, "RightForeArm", v(-35 * j, 0, 0))
+	add(p, "LeftUpLeg", v(-40 * j + 48 * k, 0, 0))
+	add(p, "RightUpLeg", v(-28 * j + 34 * k, 0, 0))
+	add(p, "LeftLeg", v(60 * j - 25 * k, 0, 0))
+	add(p, "RightLeg", v(45 * j - 20 * k, 0, 0))
 	return p
 end
 

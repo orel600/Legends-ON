@@ -66,7 +66,8 @@ local function collectBones(visual: Instance): { BoneRig }?
 			wanted[descendant.Name] = false
 		end
 	end
-	return if #bones > 0 then bones else nil
+	-- All of them or nothing: a model that is still streaming in is tried again (track).
+	return if #bones == #MonsterMotion.Bones then bones else nil
 end
 
 local function track(model: Model)
@@ -85,15 +86,23 @@ local function track(model: Model)
 			return
 		end
 		local bones = collectBones(visual)
+		local tries = 0
+		while not bones and tries < ZoneMonsterConfig.BoneWaitTries and model.Parent ~= nil do
+			tries += 1
+			task.wait(ZoneMonsterConfig.BoneWaitSeconds)
+			bones = collectBones(visual)
+		end
 		if not bones then
-			warn(`ZoneMonsterAnimator: {model.Name} has no usable bones; it stays in its rest pose`)
+			if model.Parent ~= nil then
+				warn(`ZoneMonsterAnimator: {model.Name} has no usable bones; it stays in its rest pose`)
+			end
 			return
 		end
 		-- The whole attack is timed so its blow lands when the server's windup ends.
 		local typeId = model:GetAttribute("Creature")
-		local types = WaveConfig.CreatureTypes :: { [string]: { AttackWindup: number } }
+		local types = WaveConfig.CreatureTypes :: { [string]: { AttackWindup: number? } }
 		local def = if type(typeId) == "string" then types[typeId] else nil
-		local windup = if def then def.AttackWindup else ZoneMonsterConfig.DefaultWindupSeconds
+		local windup = (if def then def.AttackWindup else nil) or ZoneMonsterConfig.DefaultWindupSeconds
 		tracked[model] = {
 			model = model,
 			root = root,
@@ -193,12 +202,19 @@ local function update(dt: number)
 	for model, entry in tracked do
 		if model.Parent == nil or entry.root.Parent == nil then
 			tracked[model] = nil
+			if model.Parent ~= nil then
+				track(model) -- its parts streamed out and back in: collect the bones again
+			end
 			continue
 		end
 		step(entry, now, dt)
 		entry.distance = (entry.root.Position - origin).Magnitude
 		if entry.distance <= maxDistance then
-			table.insert(near, entry)
+			if entry.deathStart then
+				pose(entry, now, dt) -- a fall is never skipped by the count cap
+			else
+				table.insert(near, entry)
+			end
 		end
 	end
 	if #near > maxCount then

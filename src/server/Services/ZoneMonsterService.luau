@@ -25,14 +25,50 @@ local function template(name: string): Model?
 	return if found and found:IsA("Model") then found else nil
 end
 
--- The part the whole visual hangs from: the one that owns the Bones' skin joint if there is one,
--- else the PrimaryPart, else any part.
+-- The part the whole visual hangs from: its PrimaryPart, else any part.
 local function visualRoot(visual: Model): BasePart?
 	local primary = visual.PrimaryPart
 	if primary then
 		return primary
 	end
 	return visual:FindFirstChildWhichIsA("BasePart", true)
+end
+
+local function findBone(visual: Model, name: string): Bone?
+	for _, descendant in visual:GetDescendants() do
+		if descendant:IsA("Bone") and descendant.Name == name then
+			return descendant
+		end
+	end
+	return nil
+end
+
+-- The nearest of the six axis directions (imports are turned in steps of 90 degrees).
+local function snap(direction: Vector3): Vector3
+	local x, y, z = math.abs(direction.X), math.abs(direction.Y), math.abs(direction.Z)
+	if x >= y and x >= z then
+		return Vector3.new(math.sign(direction.X), 0, 0)
+	elseif y >= z then
+		return Vector3.new(0, math.sign(direction.Y), 0)
+	end
+	return Vector3.new(0, 0, math.sign(direction.Z))
+end
+
+-- The rig's own frame (its left, up and front) in the space of the visual's pivot, read from the
+-- skeleton itself, so it does not matter how the import turned the model. nil = not a usable rig.
+local function rigFrame(visual: Model): CFrame?
+	local hips, head = findBone(visual, "Hips"), findBone(visual, "Head")
+	local leftArm, rightArm = findBone(visual, "LeftArm"), findBone(visual, "RightArm")
+	if not hips or not head or not leftArm or not rightArm then
+		return nil
+	end
+	local pivot = visual:GetPivot()
+	local left = snap(pivot:VectorToObjectSpace(leftArm.WorldPosition - rightArm.WorldPosition))
+	local up = snap(pivot:VectorToObjectSpace(head.WorldPosition - hips.WorldPosition))
+	if math.abs(left:Dot(up)) > 0.5 then
+		return nil
+	end
+	return CFrame.fromMatrix(Vector3.zero, left, up, left:Cross(up))
 end
 
 local function dress(model: Model)
@@ -50,7 +86,11 @@ local function dress(model: Model)
 		return
 	end
 	local source = template(monster.Template)
-	if not source or not source:FindFirstChildWhichIsA("Bone", true) then
+	if not source then
+		return
+	end
+	if not rigFrame(source) then -- checked before the old look is taken off
+		warn(`ZoneMonsterService: template {monster.Template} has no Hips / Head / LeftArm / RightArm bones`)
 		return
 	end
 
@@ -83,10 +123,16 @@ local function dress(model: Model)
 		return
 	end
 
-	-- Turn its front to the creature's facing, fit the height, stand it on the bottom of the body box.
-	local facing = root.CFrame.Rotation * CFrame.Angles(0, math.rad(monster.FacingYawDegrees), 0)
+	-- Turn its front to the creature's facing (Roblox faces -Z; the poses are written for a model
+	-- frame with front +Z, up +Y, left +X), fit the height, stand it on the bottom of the body box.
+	local frame = rigFrame(visual)
+	if not frame then
+		visual:Destroy()
+		return
+	end
+	local modelFrame = root.CFrame.Rotation * CFrame.Angles(0, math.pi, 0)
 	local height = monster.Height * entry.Scale
-	visual:PivotTo(facing + visual:GetPivot().Position)
+	visual:PivotTo(modelFrame * frame:Inverse() + visual:GetPivot().Position)
 	local _, size = visual:GetBoundingBox()
 	if size.Y > 0.01 then
 		visual:ScaleTo(visual:GetScale() * height / size.Y)
@@ -99,7 +145,7 @@ local function dress(model: Model)
 	-- Bones deform freely. Parts with no joint at all are held to the visual root.
 	local jointed: { [BasePart]: boolean } = { [hang] = true }
 	for _, descendant in visual:GetDescendants() do
-		if descendant:IsA("JointInstance") then
+		if descendant:IsA("JointInstance") or descendant:IsA("WeldConstraint") then
 			if descendant.Part0 then
 				jointed[descendant.Part0] = true
 			end
@@ -124,7 +170,6 @@ local function dress(model: Model)
 
 	-- The model frame the poses are written in (front +Z, up +Y, the monster's left +X), stored in
 	-- the space of each part that owns Bones, so clients never depend on where the creature stands.
-	local modelFrame = root.CFrame.Rotation * CFrame.Angles(0, math.pi, 0)
 	for _, descendant in visual:GetDescendants() do
 		if descendant:IsA("BasePart") and descendant:FindFirstChildWhichIsA("Bone", true) then
 			descendant:SetAttribute(ZoneMonsterConfig.FrameAttribute, descendant.CFrame.Rotation:Inverse() * modelFrame)

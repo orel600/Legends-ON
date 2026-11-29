@@ -11,9 +11,6 @@ export type Monster = {
 	DisplayName: string,
 	Height: number, -- studs, feet to top of the model's box
 	Attack: "Slam" | "Swipe",
-	-- The yaw that turns the template's FRONT to the creature's facing. An imported glTF usually
-	-- faces +Z while Roblox faces -Z, so 180. Tune in Studio if the monster walks backwards.
-	FacingYawDegrees: number,
 }
 
 local ZoneMonsterConfig = {
@@ -28,14 +25,12 @@ local ZoneMonsterConfig = {
 			DisplayName = "Rimeclaw",
 			Height = 5,
 			Attack = "Swipe",
-			FacingYawDegrees = 180,
 		},
 		Cindermaw = {
 			Template = "Cindermaw",
 			DisplayName = "Cindermaw",
 			Height = 5.5,
 			Attack = "Slam",
-			FacingYawDegrees = 180,
 		},
 	} :: { [string]: Monster },
 
@@ -61,6 +56,8 @@ local ZoneMonsterConfig = {
 	AttackMinSeconds = 0.75, -- the whole attack motion never plays faster than this
 	DefaultWindupSeconds = 0.45, -- only if the creature type has no AttackWindup
 	DeathSeconds = 0.9,
+	BoneWaitTries = 40, -- a model still streaming in: look for its bones again this many times
+	BoneWaitSeconds = 0.25,
 }
 
 return ZoneMonsterConfig
