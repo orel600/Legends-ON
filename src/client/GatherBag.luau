@@ -1,5 +1,5 @@
 --!strict
--- Wood and stone on screen: a small panel to the right of the coin counter, from the player attributes
+-- Wood and stone on screen: a small panel to the right of the coin counter (above it on phones), from the player attributes
 -- "Wood" / "Stone" that the server's GatherService sets. Hidden until you own some, and only in the
 -- lobby (Zone Town / Meadow). Each gain pops the panel.
 
@@ -19,9 +19,14 @@ local GatherBag = {}
 function GatherBag.start()
 	local player = Players.LocalPlayer
 	local gui = UiKit.screen("GatherBag")
-	-- Same row as the coins (bottom centre), just right of them.
-	local position = Coins.Position + UDim2.fromOffset(Coins.Size.X.Offset / 2 + GAP, 0)
-	local panel = UiKit.panel(gui, UDim2.fromOffset(0, HEIGHT), position, Vector2.new(0, 1))
+	-- Same row as the coins (bottom centre), just right of them. On a phone that spot is under the
+	-- attack buttons, so the bag sits centred just above the coins instead (Grey 2).
+	local compact = UiKit.compact()
+	local position = if compact
+		then Coins.Position - UDim2.fromOffset(0, Coins.Size.Y.Offset + GAP)
+		else Coins.Position + UDim2.fromOffset(Coins.Size.X.Offset / 2 + GAP, 0)
+	local anchor = if compact then Vector2.new(0.5, 1) else Vector2.new(0, 1)
+	local panel = UiKit.panel(gui, UDim2.fromOffset(0, HEIGHT), position, anchor)
 	panel.AutomaticSize = Enum.AutomaticSize.X
 	panel.Visible = false
 	local pop = UiKit.scaler(panel)

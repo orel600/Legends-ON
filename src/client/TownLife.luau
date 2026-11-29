@@ -13,9 +13,11 @@ local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
+local UserInputService = game:GetService("UserInputService")
 
 local TownConfig = require(ReplicatedStorage.Shared.Config.TownConfig)
 local TownClock = require(ReplicatedStorage.Shared.TownClock)
+local PerfConfig = require(ReplicatedStorage.Shared.Config.PerfConfig)
 
 local localPlayer = Players.LocalPlayer
 local Pal = TownConfig.Palette
@@ -231,6 +233,11 @@ local function startChickens()
 	local threats: { Vector3 } = {}
 	local parts: { BasePart } = {}
 	local cframes: { CFrame } = {}
+	-- Phones animate only the chickens near the camera (Grey 2, PerfConfig.Phone).
+	local touchOnly = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+	local updateRange = if touchOnly
+		then math.min(ChickenCfg.UpdateRange, PerfConfig.Phone.ChickenUpdateRange)
+		else ChickenCfg.UpdateRange
 	RunService.Heartbeat:Connect(function(dt: number)
 		local camera = workspace.CurrentCamera
 		if not camera then
@@ -249,7 +256,7 @@ local function startChickens()
 		table.clear(cframes)
 		local step = math.min(dt, 0.1)
 		for _, c in chickens do
-			if (c.pos - eye).Magnitude < ChickenCfg.UpdateRange then
+			if (c.pos - eye).Magnitude < updateRange then
 				stepChicken(c, step, threats)
 				poseChicken(c, ground, parts, cframes)
 			end

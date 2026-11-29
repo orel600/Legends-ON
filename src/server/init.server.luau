@@ -44,6 +44,7 @@ local PerkService = require(Services.PerkService)
 local QuestService = require(Services.QuestService)
 local PrefsService = require(Services.PrefsService)
 local NpcService = require(Services.NpcService)
+local WorldPerf = require(Services.WorldPerf)
 local CombatDebug = require(Services.CombatDebug)
 
 Remotes.init()
@@ -117,6 +118,7 @@ WildGearService.start() -- bounty gear worn on the character; registers onLoaded
 WildBountyService.start() -- the hunter's camp bounties; registers onLoaded, so before PlayerData.start()
 GatherService.start() -- trees and rocks to gather outside the walls + the trader (after TownService); registers onLoaded
 ShopService.start() -- shop displays in town (after TownService); registers onLoaded
+WorldPerf.start() -- phone performance sweep of the open-world folders (after the world builders)
 PrefsService.start() -- saved settings + tutorial step; registers onLoaded and two remotes
 
 -- Once, after everything started: one warning per config / model problem, then a summary line.
