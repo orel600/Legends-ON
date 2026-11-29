@@ -3,6 +3,9 @@
 -- (lamps, windows, music) agree without any remote. Input: workspace:GetServerTimeNow().
 -- Numbers in TownConfig.DayNight.
 
+local RunService = game:GetService("RunService")
+
+local PromoConfig = require(script.Parent.Config.PromoConfig)
 local TownConfig = require(script.Parent.Config.TownConfig)
 
 local DayNight = TownConfig.DayNight
@@ -12,6 +15,9 @@ local TownClock = {}
 -- Lighting.ClockTime (0..24) for a server time. Day runs DayStart -> DayEnd over DayShare of the cycle,
 -- night runs DayEnd -> DayStart (+24) over the rest.
 function TownClock.clockTime(serverTime: number): number
+	if RunService:IsStudio() and workspace:FindFirstChild(PromoConfig.HeroName) then
+		return PromoConfig.ClockTime -- promo filming (Studio only): golden hour, bridge down
+	end
 	local phase = (serverTime % DayNight.CycleSeconds) / DayNight.CycleSeconds
 	local dayHours = DayNight.DayEnd - DayNight.DayStart
 	local clock

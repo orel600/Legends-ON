@@ -39,6 +39,7 @@ local WildService = require(Services.WildService)
 local WildBountyService = require(Services.WildBountyService)
 local WildGearService = require(Services.WildGearService)
 local ShopService = require(Services.ShopService)
+local PromoStage = require(Services.PromoStage)
 local GatherService = require(Services.GatherService)
 local PerkService = require(Services.PerkService)
 local QuestService = require(Services.QuestService)
@@ -117,6 +118,7 @@ WildGearService.start() -- bounty gear worn on the character; registers onLoaded
 WildBountyService.start() -- the hunter's camp bounties; registers onLoaded, so before PlayerData.start()
 GatherService.start() -- trees and rocks to gather outside the walls + the trader (after TownService); registers onLoaded
 ShopService.start() -- shop displays in town (after TownService); registers onLoaded
+PromoStage.start() -- Studio-only promo take: does nothing unless a PromoHero model is in Workspace
 PrefsService.start() -- saved settings + tutorial step; registers onLoaded and two remotes
 
 -- Once, after everything started: one warning per config / model problem, then a summary line.
