@@ -264,8 +264,8 @@ end
 local function buildArmor(folder: Instance, torso: BasePart, item: Item)
 	local accent = item.Accent or item.Color
 	local plate =
-		piece(folder, torso, "Chest", V3(2.15, 1.7, 0.25), CFrame.new(0, 0.1, -0.55), item.Color, Enum.Material.Metal)
-	piece(folder, torso, "Trim", V3(2.2, 0.18, 0.3), CFrame.new(0, -0.7, -0.56), accent, Enum.Material.Metal)
+		piece(folder, torso, "Chest", V3(1.6, 1.7, 0.25), CFrame.new(0, 0.1, -0.55), item.Color, Enum.Material.Metal)
+	piece(folder, torso, "Trim", V3(1.65, 0.18, 0.3), CFrame.new(0, -0.7, -0.56), accent, Enum.Material.Metal)
 	for _, x in { -1, 1 } do
 		piece(
 			folder,

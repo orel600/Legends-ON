@@ -54,7 +54,7 @@ function GearPrompt.start()
 			prompt.ObjectText = item.Name
 			prompt.ActionText = "Equip"
 		else
-			prompt.ObjectText = costText(item.Cost)
+			prompt.ObjectText = `{item.Name}: {costText(item.Cost)}`
 			prompt.ActionText = `Craft {item.Name}`
 		end
 	end
