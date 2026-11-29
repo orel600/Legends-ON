@@ -163,6 +163,7 @@ local UiConfig = {
 			Shop = Color3.fromRGB(255, 220, 90),
 			Gate = Color3.fromRGB(200, 200, 200),
 			Gather = Color3.fromRGB(150, 210, 110), -- the grove and the quarry (GatherService)
+			Boss = Color3.fromRGB(255, 80, 70), -- the open world's mini-boss while awake (WildEliteService)
 			Other = Color3.fromRGB(230, 230, 230),
 		} :: { [string]: Color3 },
 	},

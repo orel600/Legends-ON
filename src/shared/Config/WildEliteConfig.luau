@@ -173,6 +173,21 @@ local WildEliteConfig = {
 		},
 	} :: { [string]: Affix },
 
+	-- Elite name when the creature type has no forest look (WildLooksConfig.Creatures), e.g. the
+	-- world-zone camps' W6/W7/W8: "Frost Ironhide".
+	TypeNames = {
+		W1 = "Biter",
+		W2 = "Spitter",
+		W3 = "Charger",
+		W4 = "Swooper",
+		W5 = "Splitter",
+		W6 = "Ironhide",
+		W7 = "Grabber",
+		W8 = "Warder",
+		W9 = "Brute",
+		W10 = "Tyrant",
+	} :: { [string]: string },
+
 	-- ── common drops (normal camp creatures) ─────────────────────────
 	CommonDropChance = 0.08, -- per normal camp creature you finish
 	CampTrophy = { -- camp Id -> trophy; a camp not listed drops a random one of the four

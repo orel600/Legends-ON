@@ -479,7 +479,7 @@ local function onCampWoke(info: WildService.WokeInfo)
 		return
 	end
 	local look = WildLooksConfig.Creatures[info.creatureType]
-	local baseName = if look then look.Name else info.creatureType
+	local baseName = if look then look.Name else Cfg.TypeNames[info.creatureType] or "Beast"
 	local name = `{affix.Name} {baseName}`
 	model:SetAttribute("EliteAffix", affixId)
 	model:SetAttribute("EliteDamageScale", Cfg.EliteDamageScale)
@@ -603,7 +603,7 @@ local function wakeBoss()
 	marker.CanTouch = false
 	marker.Position = lair.Position + Vector3.new(0, 2, 0)
 	marker:SetAttribute("Label", BossCfg.Name)
-	marker:SetAttribute("Kind", "Camp")
+	marker:SetAttribute("Kind", "Boss")
 	marker.Parent = fxFolder
 	CollectionService:AddTag(marker, "Landmark")
 
