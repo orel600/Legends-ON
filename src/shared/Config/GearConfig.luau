@@ -58,7 +58,7 @@ local GearConfig = {
 	ArenaToo = false,
 
 	-- short on purpose: displays stand 3 studs apart, so only the one in front of you answers (Asta 29.11)
-	PromptDistance = 3.4,
+	PromptDistance = 2.6,
 	PromptHoldSeconds = 0.4,
 	LabelDistance = 14, -- the name + power line above a display shows within this range
 
@@ -98,7 +98,7 @@ local GearConfig = {
 		Racks = {
 			{
 				Label = "Weapons",
-				Origin = V(-53, 0, 28),
+				Origin = V(-53, 0, 30), -- first display clear of the gate post at -50,20
 				Yaw = -90,
 				Items = { "EmberEdge", "Frostbite", "Bloodfang", "Stormcaller", "Dawnbreaker" },
 			},
