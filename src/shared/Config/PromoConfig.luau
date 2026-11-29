@@ -9,9 +9,9 @@ local V = Vector3.new
 local PromoConfig = {
 	HeroName = "PromoHero", -- the imported model's name (the GLB file is named PromoHero.glb)
 	HeroHeight = 5.6, -- studs, about a Roblox character
-	YawOffset = 0, -- degrees; turn here if the imported model faces backwards
-	ClockTime = 16.8,
-	ShoulderShare = 0.45, -- part of each upper-arm turn moved to the shoulder (fixes the armpit pinch) -- golden hour, held for the whole take
+	YawOffset = 180, -- degrees; the Meshy model faces -Z after import (checked in Studio 29.11)
+	ClockTime = 16.8, -- golden hour, held for the whole take (TownClock too)
+	ShoulderShare = 0.45, -- part of each upper-arm turn moved to the shoulder (fixes the armpit pinch)
 	StartDelay = 4, -- seconds after Play before the take starts (time to start the screen recording)
 	LoopGap = 3, -- seconds of black between takes; the take repeats so a retake needs no restart
 

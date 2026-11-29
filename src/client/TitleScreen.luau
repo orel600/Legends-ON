@@ -108,6 +108,9 @@ local function bigButton(parent: Instance, text: string, y: number, primary: boo
 end
 
 function TitleScreen.start()
+	if RunService:IsStudio() and workspace:FindFirstChild("PromoHero") then
+		return -- promo filming (Studio only): the promo camera owns the screen
+	end
 	local state = ReplicatedStorage:GetAttribute("Stage_State")
 	if state ~= nil and state ~= "Idle" then
 		return -- joined mid-run: straight into the action
