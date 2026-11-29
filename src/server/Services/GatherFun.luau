@@ -115,7 +115,7 @@ function GatherFun.addUpgradePrompt(part: BasePart, objectText: string, distance
 	prompt.HoldDuration = GatherFunConfig.Upgrade.HoldSeconds
 	prompt.KeyboardKeyCode = Enum.KeyCode.F -- E is Sell
 	prompt.GamepadKeyCode = Enum.KeyCode.ButtonY
-	prompt.UIOffset = Vector2.new(0, 70) -- under the Sell button, not on top of it
+	prompt.UIOffset = Vector2.new(0, 90) -- under the Sell button with a clear gap (Asta 29.11: 70 touched it)
 	prompt.Exclusivity = Enum.ProximityPromptExclusivity.AlwaysShow
 	prompt.Parent = part
 	prompt.Triggered:Connect(onUpgrade)

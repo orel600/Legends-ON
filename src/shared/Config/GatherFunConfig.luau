@@ -39,8 +39,8 @@ local GatherFunConfig = {
 	CritMult = 3, -- a lucky hit gives this many times the hit
 
 	-- ===== Frenzy =====
-	StreakWindow = 3, -- seconds between two hits before the streak is lost
-	FrenzyAt = 12, -- hits in a row to start a Frenzy
+	StreakWindow = 6, -- seconds between two hits before the streak is lost (Asta 29.11: 3 s broke on every tree fall)
+	FrenzyAt = 10, -- hits in a row to start a Frenzy (about 3 trees or rocks)
 	FrenzySeconds = 8,
 	FrenzyExtraPerHit = 1, -- added to every hit during a Frenzy
 	FrenzyCooldownMult = 0.65, -- swings this much faster during a Frenzy
