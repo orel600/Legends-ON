@@ -257,6 +257,10 @@ local WildEliteConfig = {
 			AssetIds = {} :: { [string]: number }, -- clip name -> uploaded animation id (needs a yes first)
 			StudioClipsFolder = "BossClips", -- ReplicatedStorage.<this>: KeyframeSequences, Studio only
 			ClipRootName = "Armature", -- the clip files' root pose; renamed to the model's root part
+			-- The model streams to the client in pieces: how long BossAnimator keeps looking for it.
+			PartWaitSeconds = 10,
+			BoneWaitTries = 40,
+			BoneWaitSeconds = 0.25,
 			WalkMinSpeed = 1, -- studs per second of the body before the walk plays
 			AnimateMaxDistance = 150, -- studs from the camera; farther = no walk (phones)
 			UpdateSeconds = 0.15,

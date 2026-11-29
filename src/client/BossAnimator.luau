@@ -126,23 +126,43 @@ local function drop(model: Model)
 	end
 end
 
+-- The visual streams in piece by piece: the tag can arrive before the skinned part and its bones, so
+-- look again for a while before deciding the model is static.
+local function waitForSkinnedPart(model: Model, visual: Instance): MeshPart?
+	for _ = 1, Visual.BoneWaitTries do
+		local part = skinnedPart(visual)
+		if part then
+			return part
+		end
+		task.wait(Visual.BoneWaitSeconds)
+		if not (model.Parent and visual.Parent) then
+			return nil
+		end
+	end
+	return nil
+end
+
+local adopting: { [Model]: boolean } = {}
+
 local function adopt(model: Instance)
-	if not model:IsA("Model") or rigs[model] then
+	if not model:IsA("Model") or rigs[model] or adopting[model] then
 		return
 	end
-	local root = model:FindFirstChild("HumanoidRootPart")
-	local visual = model:WaitForChild(ModelSwapConfig.VisualName, 5)
-	if not (visual and root and root:IsA("BasePart")) then
+	adopting[model] = true
+	local root = model:WaitForChild("HumanoidRootPart", Visual.PartWaitSeconds)
+	local visual = model:WaitForChild(ModelSwapConfig.VisualName, Visual.PartWaitSeconds)
+	local part = if visual and root and root:IsA("BasePart") then waitForSkinnedPart(model, visual) else nil
+	adopting[model] = nil
+	if not (part and visual and root and root:IsA("BasePart")) then
+		return -- no model, or a static one: nothing to animate
+	end
+	if rigs[model] or not CollectionService:HasTag(model, Visual.Tag) then
 		return
 	end
-	local part = skinnedPart(visual)
-	if not part then
-		return -- a static model: nothing to animate
-	end
-	local animator = animatorOf(visual)
+	local animator = animatorOf(visual :: Instance)
 	local rig: Rig = {
 		model = model,
-		root = root,
+		root = root :: BasePart,
 		walk = loadTrack(animator, Visual.Clips.Walk.Name, part.Name, true),
 		roar = loadTrack(animator, Visual.Clips.Roar.Name, part.Name, false),
 		connection = nil,
