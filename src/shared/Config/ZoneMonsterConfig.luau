@@ -1,0 +1,66 @@
+--!strict
+-- Zone monsters: rigged 3D monsters (Meshy rigs, 24 bones) that replace the greybox body of some
+-- creatures in the world-zone camps. Looks only: hit boxes, AI, damage and pathing do not change.
+--   ServerStorage.Models.Creatures.<Template>  -> the rigged model, imported into the place
+-- A missing template is normal: the creature then keeps its usual look.
+-- The motion (idle, walk, attack, death) is written in code (shared MonsterMotion), so no animation
+-- is uploaded: every client poses the bones itself.
+
+export type Monster = {
+	Template: string, -- model name in ServerStorage.Models.Creatures
+	DisplayName: string,
+	Height: number, -- studs, feet to top of the model's box
+	Attack: "Slam" | "Swipe",
+	-- The yaw that turns the template's FRONT to the creature's facing. An imported glTF usually
+	-- faces +Z while Roblox faces -Z, so 180. Tune in Studio if the monster walks backwards.
+	FacingYawDegrees: number,
+}
+
+local ZoneMonsterConfig = {
+	Tag = "ZoneMonster", -- CollectionService tag on a creature that wears a zone monster
+	MonsterAttribute = "ZoneMonster", -- on the creature: the Monsters key
+	HeightAttribute = "ZoneMonsterHeight", -- on the creature: the fitted height in studs
+	FrameAttribute = "ZoneMonsterFrame", -- on each visual part that owns Bones: the model frame in part space
+
+	Monsters = {
+		Rimeclaw = {
+			Template = "Rimeclaw",
+			DisplayName = "Rimeclaw",
+			Height = 5,
+			Attack = "Swipe",
+			FacingYawDegrees = 180,
+		},
+		Cindermaw = {
+			Template = "Cindermaw",
+			DisplayName = "Cindermaw",
+			Height = 5.5,
+			Attack = "Slam",
+			FacingYawDegrees = 180,
+		},
+	} :: { [string]: Monster },
+
+	-- Camp id (WildConfig.Camps) -> creature type -> { monster, height scale }.
+	Camps = {
+		Icehowl = { W6 = { Monster = "Rimeclaw", Scale = 1 } },
+		FrozenSpire = { W7 = { Monster = "Rimeclaw", Scale = 1.1 } },
+		MagmaThrone = {
+			W9 = { Monster = "Cindermaw", Scale = 1.2 },
+			W6 = { Monster = "Cindermaw", Scale = 0.9 },
+		},
+	} :: { [string]: { [string]: { Monster: string, Scale: number } } },
+
+	-- Client animation
+	AnimateMaxDistance = 110, -- studs from the camera; farther monsters hold their last pose
+	AnimateMaxDistanceTouch = 80, -- phones
+	MaxAnimated = 6, -- nearest monsters posed per frame
+	MaxAnimatedTouch = 4,
+	WalkSpeedThreshold = 0.8, -- studs / s: slower than this is standing
+	StridePerHeight = 1.15, -- one full walk cycle covers this many body heights
+	WalkBlendPerSecond = 6, -- how fast idle and walk cross-fade
+	AttackBlendPortion = 0.1, -- of the attack: blending in from / out to the walk or idle pose
+	AttackMinSeconds = 0.75, -- the whole attack motion never plays faster than this
+	DefaultWindupSeconds = 0.45, -- only if the creature type has no AttackWindup
+	DeathSeconds = 0.9,
+}
+
+return ZoneMonsterConfig

@@ -1,0 +1,233 @@
+--!strict
+-- Zone monsters (client): poses the bones of every nearby zone monster each frame, from code
+-- (shared MonsterMotion): idle, a heavy walk, its attack and a backwards fall. Cosmetic only.
+-- What it plays comes from what the server already replicates:
+--   moving            -> the creature root's own movement
+--   attack            -> the ActionState attribute turning "Windup" (the blow lands with the damage)
+--   death             -> the Health attribute reaching 0
+-- A pose is a rotation delta D per bone in the model frame; with R = the bone's rest rotation in
+-- that frame, Bone.Transform = R^-1 * D * R, so parent deltas carry down the chain.
+
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
+local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
+local MonsterMotion = require(ReplicatedStorage.Shared.MonsterMotion)
+local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
+local ZoneMonsterConfig = require(ReplicatedStorage.Shared.Config.ZoneMonsterConfig)
+local UiKit = require(script.Parent.UiKit)
+
+type BoneRig = { bone: Bone, name: string, rest: CFrame, restInverse: CFrame }
+
+type Tracked = {
+	model: Model,
+	root: BasePart,
+	bones: { BoneRig },
+	height: number,
+	attack: "Slam" | "Swipe",
+	attackSeconds: number,
+	lastPosition: Vector3,
+	speed: number,
+	walkWeight: number,
+	phase: number,
+	seed: number,
+	wasWindup: boolean,
+	attackStart: number?,
+	deathStart: number?,
+	distance: number,
+}
+
+local ZoneMonsterAnimator = {}
+
+local tracked: { [Model]: Tracked } = {}
+local pending: { [Model]: boolean } = {}
+
+local function collectBones(visual: Instance): { BoneRig }?
+	local wanted: { [string]: boolean } = {}
+	for _, name in MonsterMotion.Bones do
+		wanted[name] = true
+	end
+	local bones: { BoneRig } = {}
+	for _, descendant in visual:GetDescendants() do
+		if descendant:IsA("Bone") and wanted[descendant.Name] then
+			local part = descendant:FindFirstAncestorWhichIsA("BasePart")
+			local frame = if part then part:GetAttribute(ZoneMonsterConfig.FrameAttribute) else nil
+			if not part or typeof(frame) ~= "CFrame" then
+				return nil
+			end
+			-- WorldCFrame is the bone's rest pose (it leaves Transform out).
+			local rest = (part.CFrame.Rotation * frame):Inverse() * descendant.WorldCFrame.Rotation
+			table.insert(
+				bones,
+				{ bone = descendant, name = descendant.Name, rest = rest, restInverse = rest:Inverse() }
+			)
+			wanted[descendant.Name] = false
+		end
+	end
+	return if #bones > 0 then bones else nil
+end
+
+local function track(model: Model)
+	if tracked[model] or pending[model] then
+		return
+	end
+	pending[model] = true
+	task.spawn(function()
+		local visual = model:WaitForChild(ModelSwapConfig.VisualName, 10)
+		local root = model:WaitForChild("HumanoidRootPart", 10)
+		pending[model] = nil
+		local monsterId = model:GetAttribute(ZoneMonsterConfig.MonsterAttribute)
+		local monster = if type(monsterId) == "string" then ZoneMonsterConfig.Monsters[monsterId] else nil
+		local height = model:GetAttribute(ZoneMonsterConfig.HeightAttribute)
+		if not visual or not root or not root:IsA("BasePart") or not monster or model.Parent == nil then
+			return
+		end
+		local bones = collectBones(visual)
+		if not bones then
+			warn(`ZoneMonsterAnimator: {model.Name} has no usable bones; it stays in its rest pose`)
+			return
+		end
+		-- The whole attack is timed so its blow lands when the server's windup ends.
+		local typeId = model:GetAttribute("Creature")
+		local types = WaveConfig.CreatureTypes :: { [string]: { AttackWindup: number } }
+		local def = if type(typeId) == "string" then types[typeId] else nil
+		local windup = if def then def.AttackWindup else ZoneMonsterConfig.DefaultWindupSeconds
+		tracked[model] = {
+			model = model,
+			root = root,
+			bones = bones,
+			height = if type(height) == "number" then height else monster.Height,
+			attack = monster.Attack,
+			attackSeconds = math.max(ZoneMonsterConfig.AttackMinSeconds, windup / MonsterMotion.HitAt[monster.Attack]),
+			lastPosition = root.Position,
+			speed = 0,
+			walkWeight = 0,
+			phase = 0,
+			seed = math.random() * 10,
+			wasWindup = false,
+			attackStart = nil,
+			deathStart = nil,
+			distance = math.huge,
+		}
+	end)
+end
+
+local function apply(entry: Tracked, pose: MonsterMotion.Pose)
+	for _, rig in entry.bones do
+		local delta = pose.r[rig.name]
+		local turn = CFrame.fromEulerAnglesYXZ(math.rad(delta.X), math.rad(delta.Y), math.rad(delta.Z))
+		local transform = rig.restInverse * turn * rig.rest
+		if rig.name == MonsterMotion.HipsBone then
+			transform = CFrame.new(rig.restInverse * (pose.hips * entry.height)) * transform
+		end
+		rig.bone.Transform = transform
+	end
+end
+
+local function step(entry: Tracked, now: number, dt: number)
+	-- Always follow the state, even when too far to pose, so nothing is missed on the way back.
+	local position = entry.root.Position
+	local moved = (position - entry.lastPosition) * Vector3.new(1, 0, 1)
+	entry.lastPosition = position
+	if dt > 0 then
+		entry.speed += (moved.Magnitude / dt - entry.speed) * math.min(1, dt * 10)
+	end
+	local health = entry.model:GetAttribute(CombatConfig.HealthAttribute)
+	if not entry.deathStart and type(health) == "number" and health <= 0 then
+		entry.deathStart = now
+	end
+	local windup = entry.model:GetAttribute(CombatConfig.ActionStateAttribute) == "Windup"
+	if windup and not entry.wasWindup then
+		entry.attackStart = now
+	end
+	entry.wasWindup = windup
+end
+
+local function pose(entry: Tracked, now: number, dt: number)
+	local walking = entry.speed > ZoneMonsterConfig.WalkSpeedThreshold
+	local target = if walking then 1 else 0
+	entry.walkWeight += math.clamp(target - entry.walkWeight, -1, 1) * math.min(
+		1,
+		dt * ZoneMonsterConfig.WalkBlendPerSecond
+	)
+	entry.phase += dt * math.pi * 2 * entry.speed / (ZoneMonsterConfig.StridePerHeight * entry.height)
+
+	local result = MonsterMotion.idle(now + entry.seed)
+	if entry.walkWeight > 0.001 then
+		result = MonsterMotion.blend(result, MonsterMotion.walk(entry.phase), entry.walkWeight)
+	end
+	local attackStart = entry.attackStart
+	if attackStart then
+		local u = (now - attackStart) / entry.attackSeconds
+		if u >= 1 then
+			entry.attackStart = nil
+		else
+			local edge = ZoneMonsterConfig.AttackBlendPortion
+			local weight = math.min(1, u / edge, (1 - u) / edge)
+			result = MonsterMotion.blend(result, MonsterMotion.attack(entry.attack, u), weight)
+		end
+	end
+	local deathStart = entry.deathStart
+	if deathStart then
+		local u = math.min(1, (now - deathStart) / ZoneMonsterConfig.DeathSeconds)
+		result = MonsterMotion.blend(result, MonsterMotion.death(u), math.min(1, u * 8))
+	end
+	apply(entry, result)
+end
+
+local function update(dt: number)
+	local camera = workspace.CurrentCamera
+	if not camera then
+		return
+	end
+	local touch = UiKit.isTouch()
+	local maxDistance = if touch
+		then ZoneMonsterConfig.AnimateMaxDistanceTouch
+		else ZoneMonsterConfig.AnimateMaxDistance
+	local maxCount = if touch then ZoneMonsterConfig.MaxAnimatedTouch else ZoneMonsterConfig.MaxAnimated
+	local origin = camera.CFrame.Position
+	local now = os.clock()
+	local near: { Tracked } = {}
+	for model, entry in tracked do
+		if model.Parent == nil or entry.root.Parent == nil then
+			tracked[model] = nil
+			continue
+		end
+		step(entry, now, dt)
+		entry.distance = (entry.root.Position - origin).Magnitude
+		if entry.distance <= maxDistance then
+			table.insert(near, entry)
+		end
+	end
+	if #near > maxCount then
+		table.sort(near, function(a, b): boolean
+			return a.distance < b.distance
+		end)
+	end
+	for index = 1, math.min(#near, maxCount) do
+		pose(near[index], now, dt)
+	end
+end
+
+function ZoneMonsterAnimator.start()
+	for _, instance in CollectionService:GetTagged(ZoneMonsterConfig.Tag) do
+		if instance:IsA("Model") then
+			track(instance)
+		end
+	end
+	CollectionService:GetInstanceAddedSignal(ZoneMonsterConfig.Tag):Connect(function(instance: Instance)
+		if instance:IsA("Model") then
+			track(instance)
+		end
+	end)
+	CollectionService:GetInstanceRemovedSignal(ZoneMonsterConfig.Tag):Connect(function(instance: Instance)
+		if instance:IsA("Model") then
+			tracked[instance] = nil
+		end
+	end)
+	RunService.RenderStepped:Connect(update)
+end
+
+return ZoneMonsterAnimator
