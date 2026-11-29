@@ -43,6 +43,10 @@ local DECOR: TownProps.PartOpts = { decor = true }
 
 local ErrandService = {}
 
+-- Hero XP (LevelService, Asta 2's PR #13): optional, so this works merged before or after it.
+local levelModule = script.Parent:FindFirstChild("LevelService")
+local LevelService: any = if levelModule and levelModule:IsA("ModuleScript") then require(levelModule) :: any else nil
+
 local giverById: { [string]: Giver } = {}
 local giverOfErrand: { [string]: Giver } = {}
 for _, giver in ErrandConfig.Givers do
@@ -153,6 +157,9 @@ local function pay(player: Player, s: Saved, errand: Errand, by: Giver)
 	s.Active = ""
 	s.Progress = 0
 	RewardService.addCoins(player, errand.Coins, "errand")
+	if LevelService then
+		LevelService.reward(player, "Quest") -- same XP as a daily quest
+	end
 	local reward = fill(Text.Paid, { coins = tostring(errand.Coins) })
 	if errand.Item and ShopService.give(player, errand.Item) then
 		local item = ShopConfig.Items[errand.Item]
