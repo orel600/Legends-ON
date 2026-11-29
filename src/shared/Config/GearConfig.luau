@@ -88,13 +88,13 @@ local GearConfig = {
 	TrophyOrder = { "EmberCore", "FrostShard", "BloodFang", "StormHorn", "WardenHeart" },
 
 	-- The Armory: an open yard west of the portal shrine, north of the west lane (a tree at
-	-- -46,14 marks the way in). Footprint about x -56..-34, z 18..42 (house at -62,30 stays clear). Racks: Origin = ground point of the rack's centre, Yaw = degrees
+	-- -46,14 marks the way in). Footprint about x -56..-34, z 17..44 (house at -62,30 stays clear). Racks: Origin = ground point of the rack's centre, Yaw = degrees
 	-- from facing -Z (-90 faces +X, 90 faces -X). Items stand left to right along the rack.
 	Armory = {
 		Center = V(-46, 0, 30),
 		Sign = "The Armory",
 		SignAt = V(-46, 0, 20), -- the gate arch over the way in
-		Spacing = 3,
+		Spacing = 3.6, -- > PromptDistance + a margin, so a neighbour never answers (Asta 29.11)
 		Racks = {
 			{
 				Label = "Weapons",
@@ -104,19 +104,19 @@ local GearConfig = {
 			},
 			{
 				Label = "Skins",
-				Origin = V(-46, 0, 39),
+				Origin = V(-46, 0, 41),
 				Yaw = 0,
 				Items = { "SkinForest", "SkinEmber", "SkinFrost", "SkinStorm", "SkinGold" },
 			},
 			{
 				Label = "Armor",
-				Origin = V(-37, 0, 33),
+				Origin = V(-37, 0, 33.5),
 				Yaw = 90,
 				Items = { "Leafguard", "Hornplate", "WardenPlate" },
 			},
 			{
 				Label = "Shields",
-				Origin = V(-37, 0, 24),
+				Origin = V(-37, 0, 22),
 				Yaw = 90,
 				Items = { "OakBuckler", "StoneWard", "StormAegis" },
 			},
