@@ -76,6 +76,13 @@ local function attachOverhead(instance: Instance)
 	billboard.Name = "HealthBar"
 	billboard.Size = UDim2.fromOffset(ClientConfig.BarWidth, ClientConfig.BarHeight + ClientConfig.StateLabelHeight)
 	billboard.StudsOffset = Vector3.new(0, ClientConfig.BarOffsetY, 0)
+	-- A model taller than its hit box (zone monsters, world boss) may carry its own bar height.
+	local function placeBar()
+		local ownOffset = model:GetAttribute("BarOffsetY")
+		local y = if type(ownOffset) == "number" then ownOffset else ClientConfig.BarOffsetY
+		billboard.StudsOffset = Vector3.new(0, y, 0)
+	end
+	placeBar()
 	billboard.MaxDistance = ClientConfig.BarMaxDistance
 	billboard.AlwaysOnTop = true
 	local back, fill = makeBar(billboard)
@@ -115,6 +122,7 @@ local function attachOverhead(instance: Instance)
 	table.insert(connections, model:GetAttributeChangedSignal(CombatConfig.HealthAttribute):Connect(update))
 	table.insert(connections, model:GetAttributeChangedSignal(CombatConfig.MaxHealthAttribute):Connect(update))
 	table.insert(connections, model:GetAttributeChangedSignal(CombatConfig.ActionStateAttribute):Connect(update))
+	table.insert(connections, model:GetAttributeChangedSignal("BarOffsetY"):Connect(placeBar))
 end
 
 local function detachOverhead(instance: Instance)

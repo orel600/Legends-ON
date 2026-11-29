@@ -184,6 +184,8 @@ local function dress(model: Model)
 	end
 	model:SetAttribute("DisplayName", monster.DisplayName)
 	model:SetAttribute(ZoneMonsterConfig.HeightAttribute, height)
+	-- The health bar floats over the monster's head, not over the (lower) hit box.
+	model:SetAttribute(ZoneMonsterConfig.BarOffsetAttribute, height - root.Size.Y / 2 + ZoneMonsterConfig.BarGap)
 	model:SetAttribute(ZoneMonsterConfig.MonsterAttribute, entry.Monster)
 	CollectionService:AddTag(model, ZoneMonsterConfig.Tag)
 end

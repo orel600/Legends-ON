@@ -17,6 +17,8 @@ local ZoneMonsterConfig = {
 	Tag = "ZoneMonster", -- CollectionService tag on a creature that wears a zone monster
 	MonsterAttribute = "ZoneMonster", -- on the creature: the Monsters key
 	HeightAttribute = "ZoneMonsterHeight", -- on the creature: the fitted height in studs
+	BarOffsetAttribute = "BarOffsetY", -- on the creature: read by the client HealthBars
+	BarGap = 0.8, -- studs between the top of the monster and its health bar
 	FrameAttribute = "ZoneMonsterFrame", -- on each visual part that owns Bones: the model frame in part space
 
 	Monsters = {
