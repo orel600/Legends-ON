@@ -551,6 +551,14 @@ local function dressBoss(model: Model)
 		local def = WaveConfig.CreatureTypes[BossCfg.Type]
 		if ModelSwap.applyCreature(model, BossCfg.Type, def.Role, root, visual.Template, visual.Size) then
 			model:SetAttribute("BossVisual", visual.Template)
+			-- The model is taller than the hit box: lift the health bar above its head. HealthBars
+			-- reads this attribute where it supports it, and ignores it where it does not.
+			local worn = model:FindFirstChild(ModelSwapConfig.VisualName)
+			if worn and worn:IsA("Model") then
+				local cframe, size = worn:GetBoundingBox()
+				local top = cframe.Position.Y + size.Y / 2
+				model:SetAttribute(visual.BarAttribute, top - root.Position.Y + visual.BarGap)
+			end
 			CollectionService:AddTag(model, visual.Tag) -- client BossAnimator plays its clips
 			return
 		end

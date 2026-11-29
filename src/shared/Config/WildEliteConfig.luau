@@ -250,6 +250,8 @@ local WildEliteConfig = {
 			-- Its clips (client BossAnimator). A rigged model only; a static one just stands.
 			Tag = "WildBossVisual", -- CollectionService tag on the boss while it wears the model
 			RoarAttribute = "BossRoar", -- the server bumps it at each phase: the clients roar
+			BarAttribute = "BarOffsetY", -- health bar height above the root (client HealthBars)
+			BarGap = 0.8, -- studs between the top of the model and the bar
 			Clips = {
 				Walk = { Name = "GnarlhornWalk", Speed = 0.65 }, -- Meshy's walk is a brisk human walk: slowed
 				Roar = { Name = "GnarlhornRoar", Speed = 1 },
