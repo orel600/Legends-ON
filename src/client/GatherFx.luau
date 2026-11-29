@@ -16,6 +16,7 @@ local Debris = game:GetService("Debris")
 local HapticService = game:GetService("HapticService")
 
 local GatherConfig = require(ReplicatedStorage.Shared.Config.GatherConfig)
+local GatherFunConfig = require(ReplicatedStorage.Shared.Config.GatherFunConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
 local localPlayer = Players.LocalPlayer
 local UP = Vector3.new(0, 1, 0)
@@ -867,6 +868,7 @@ type Ghost = {
 	from: number, -- angle the swing started from
 	now: number, -- angle drawn last frame
 	kind: string,
+	tier: GatherFunConfig.ToolTier, -- the tool look it was built with (rebuilt after an upgrade)
 }
 
 local REST_ANGLE = math.rad(35) -- 0 = tool straight up; positive leans it forward toward the target
@@ -879,41 +881,82 @@ local SETTLE_SECONDS = 0.2
 local LINGER_SECONDS = 0.9 -- with no new swing, the tool fades out after this
 local FADE_OUT = 0.3
 local SHOULDER = Vector3.new(1.6, 1.3, -0.6) -- grip point, from the HumanoidRootPart (right, up, forward)
-local WOOD = Color3.fromRGB(118, 80, 48)
-local IRON = Color3.fromRGB(170, 172, 180)
 
 local ghosts: { [Model]: Ghost } = {}
 local ghostConnection: RBXScriptConnection? = nil
 
-local function toolPart(model: Model, size: Vector3, offset: CFrame, color: Color3, rest: { [BasePart]: CFrame })
+local function toolPart(
+	model: Model,
+	size: Vector3,
+	offset: CFrame,
+	color: Color3,
+	rest: { [BasePart]: CFrame },
+	glow: boolean?
+)
 	local part = Instance.new("Part")
 	part.Anchored = true
 	part.CanCollide = false
 	part.CanQuery = false
 	part.CanTouch = false
 	part.CastShadow = false
-	part.Material = Enum.Material.SmoothPlastic
+	part.Material = if glow then Enum.Material.Neon else Enum.Material.SmoothPlastic
 	part.Size = size
 	part.Color = color
 	part.Parent = model
 	rest[part] = offset
 end
 
+-- The tool tier a player owns (GatherFunConfig.Tools, from the server's player attribute).
+local function tierOf(player: Player?): GatherFunConfig.ToolTier
+	local level = player and player:GetAttribute(GatherFunConfig.ToolAttribute)
+	return GatherFunConfig.Tools[if type(level) == "number" then level else 1] or GatherFunConfig.Tools[1]
+end
+
 -- The tool in grip space: the handle runs up +Y from the grip, the striking side faces -Z (forward).
-local function buildTool(kind: string): (Model, { [BasePart]: CFrame })
+-- Better tools (GatherFun) get other colours, and the best one a shining head and a bigger blade.
+local function buildTool(kind: string, tier: GatherFunConfig.ToolTier): (Model, { [BasePart]: CFrame })
 	local model = Instance.new("Model")
 	model.Name = "GatherTool"
 	local rest: { [BasePart]: CFrame } = {}
-	toolPart(model, Vector3.new(0.3, 3.6, 0.3), CFrame.new(0, 1.6, 0), WOOD, rest)
+	local head = tier.Head
+	local glow = tier.Glow
+	local big = if glow then 1.3 else 1
+	toolPart(model, Vector3.new(0.3, 3.6, 0.3), CFrame.new(0, 1.6, 0), tier.Handle, rest)
 	if kind == "Rock" then
 		-- pickaxe: a bar across the top, both ends bent down
-		toolPart(model, Vector3.new(0.3, 0.35, 2.4), CFrame.new(0, 3.3, 0), IRON, rest)
-		toolPart(model, Vector3.new(0.22, 0.3, 0.7), CFrame.new(0, 3.1, -1.35) * CFrame.Angles(-0.5, 0, 0), IRON, rest)
-		toolPart(model, Vector3.new(0.22, 0.3, 0.7), CFrame.new(0, 3.1, 1.35) * CFrame.Angles(0.5, 0, 0), IRON, rest)
+		toolPart(model, Vector3.new(0.3, 0.35, 2.4 * big), CFrame.new(0, 3.3, 0), head, rest, glow)
+		toolPart(
+			model,
+			Vector3.new(0.22, 0.3, 0.7),
+			CFrame.new(0, 3.1, -1.35 * big) * CFrame.Angles(-0.5, 0, 0),
+			head,
+			rest,
+			glow
+		)
+		toolPart(
+			model,
+			Vector3.new(0.22, 0.3, 0.7),
+			CFrame.new(0, 3.1, 1.35 * big) * CFrame.Angles(0.5, 0, 0),
+			head,
+			rest,
+			glow
+		)
 	else
 		-- axe: a wide blade on the forward side
-		toolPart(model, Vector3.new(0.2, 1.1, 1.0), CFrame.new(0, 3.0, -0.6), IRON, rest)
-		toolPart(model, Vector3.new(0.24, 0.5, 0.3), CFrame.new(0, 3.0, 0.2), IRON, rest)
+		toolPart(model, Vector3.new(0.2, 1.1 * big, 1.0 * big), CFrame.new(0, 3.0, -0.6 * big), head, rest, glow)
+		toolPart(model, Vector3.new(0.24, 0.5, 0.3), CFrame.new(0, 3.0, 0.2), head, rest, glow)
+	end
+	if glow then
+		for part in rest do
+			if part.Material == Enum.Material.Neon then
+				local light = Instance.new("PointLight")
+				light.Color = head
+				light.Range = 8
+				light.Brightness = 1.5
+				light.Parent = part
+				break
+			end
+		end
 	end
 	model.Parent = workspace
 	return model, rest
@@ -991,8 +1034,9 @@ local function onSwing(data: { [string]: any })
 		end
 	end
 	local kind: string = if data.tool == "Rock" then "Rock" else "Tree"
+	local tier = tierOf(player)
 	local existing = ghosts[character]
-	if existing and existing.kind ~= kind then
+	if existing and (existing.kind ~= kind or existing.tier ~= tier) then
 		dropGhost(character)
 		existing = nil
 	end
@@ -1000,7 +1044,7 @@ local function onSwing(data: { [string]: any })
 	if existing then
 		ghost = existing
 	else
-		local model, rest = buildTool(kind)
+		local model, rest = buildTool(kind, tier)
 		local parts: { BasePart } = {}
 		for part in rest do
 			table.insert(parts, part)
@@ -1016,6 +1060,7 @@ local function onSwing(data: { [string]: any })
 			from = REST_ANGLE,
 			now = REST_ANGLE,
 			kind = kind,
+			tier = tier,
 		}
 		ghosts[character] = ghost
 	end
@@ -1141,11 +1186,40 @@ local function onHit(data: { [string]: any })
 		woodChips(position, 26)
 		leaves(data.crown, 10, 6)
 	end
+	if data.crit then
+		-- A lucky hit (GatherFun): a bright gold burst everyone sees.
+		burst(position, {
+			colors = { Color3.fromRGB(255, 230, 120), Color3.fromRGB(255, 170, 40) },
+			size = { 0.9, 0 },
+			lifetime = { 0.3, 0.6 },
+			speed = { 18, 34 },
+			spread = 180,
+			gravity = -10,
+			count = 30,
+		})
+	end
 	if data.chopper == localPlayer then
-		floatingText(position + Vector3.new(0, 2, 0), `+{data.amount} {data.item}`, Color3.fromRGB(255, 225, 140), 36)
-		cameraShake(1.2, 0.15)
-		fovPunch(-4, 0.2)
-		vibrate(false)
+		if data.crit then
+			floatingText(
+				position + Vector3.new(0, 3, 0),
+				`CRIT! +{data.amount} {data.item}`,
+				Color3.fromRGB(255, 200, 60),
+				56
+			)
+			cameraShake(2.6, 0.25)
+			fovPunch(-8, 0.3)
+			vibrate(true)
+		else
+			floatingText(
+				position + Vector3.new(0, 2, 0),
+				`+{data.amount} {data.item}`,
+				Color3.fromRGB(255, 225, 140),
+				36
+			)
+			cameraShake(1.2, 0.15)
+			fovPunch(-4, 0.2)
+			vibrate(false)
+		end
 	end
 end
 

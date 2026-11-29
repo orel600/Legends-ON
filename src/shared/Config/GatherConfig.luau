@@ -37,6 +37,7 @@ export type ItemInfo = {
 	Icon: string, -- emoji, checked on screen
 	Color: Color3,
 	PerCoin: number, -- the trader pays 1 coin for this many
+	Keep: boolean?, -- rare finds: never sold at the trader (kept for tool upgrades, GatherFunConfig)
 }
 
 local C = Color3.fromRGB
@@ -105,8 +106,11 @@ local GatherConfig = {
 	Items = {
 		Wood = { Name = "Wood", Icon = "🌲", Color = C(176, 120, 66), PerCoin = 4 },
 		Stone = { Name = "Stone", Icon = "⛰️", Color = C(150, 150, 160), PerCoin = 3 },
+		-- Rare finds (GatherFunConfig.Rare): kept for tool upgrades, never sold.
+		Amber = { Name = "Amber", Icon = "🔶", Color = C(255, 176, 40), PerCoin = 1, Keep = true },
+		Crystal = { Name = "Crystal", Icon = "💎", Color = C(110, 220, 255), PerCoin = 1, Keep = true },
 	} :: { [string]: ItemInfo },
-	ItemOrder = { "Wood", "Stone" },
+	ItemOrder = { "Wood", "Stone", "Amber", "Crystal" },
 
 	-- The trader: on the way to the grove, east of the road and > 90 studs from every camp, so selling
 	-- never wakes the Biter Den (Asta 25.11). One "Sell" prompt sells everything.

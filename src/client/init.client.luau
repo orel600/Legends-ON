@@ -38,6 +38,7 @@ local QuestTracker = require(script.QuestTracker)
 local BountyLine = require(script.BountyLine)
 local GatherFx = require(script.GatherFx)
 local GatherBag = require(script.GatherBag)
+local GatherJuice = require(script.GatherJuice)
 local SettingsPanel = require(script.SettingsPanel)
 local TitleScreen = require(script.TitleScreen)
 local TownMap = require(script.TownMap)
@@ -93,6 +94,7 @@ QuestTracker.start()
 BountyLine.start()
 GatherFx.start() -- chopping / mining show in the open world
 GatherBag.start() -- wood + stone counter next to the coins
+GatherJuice.start() -- gathering sounds, lucky hits, Frenzy, golden nodes, rare finds, tool upgrades
 SettingsPanel.start()
 TitleScreen.start()
 TownMap.start()
