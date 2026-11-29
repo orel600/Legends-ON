@@ -29,6 +29,7 @@ type Rig = {
 	walk: AnimationTrack?,
 	roar: AnimationTrack?,
 	connection: RBXScriptConnection?,
+	lateController: RBXScriptConnection?,
 }
 
 local BossAnimator = {}
@@ -47,12 +48,23 @@ local function skinnedPart(visual: Instance): MeshPart?
 	return nil
 end
 
-local function animatorOf(visual: Instance): Animator
+-- The imported model brings its own AnimationController, and it can reach the client AFTER the bones.
+-- Two controllers on one model freeze every clip, so wait for the model's own one and make a local
+-- one only when none arrives. Returns the animator and the controller made here (nil if not made).
+local function animatorOf(visual: Instance): (Animator, AnimationController?)
+	local made: AnimationController? = nil
 	local controller = visual:FindFirstChildWhichIsA("AnimationController", true)
+	local tries = 0
+	while not controller and tries < Visual.BoneWaitTries do
+		tries += 1
+		task.wait(Visual.BoneWaitSeconds)
+		controller = visual:FindFirstChildWhichIsA("AnimationController", true)
+	end
 	if not controller then
 		local created = Instance.new("AnimationController")
 		created.Parent = visual
 		controller = created
+		made = created
 	end
 	local animator = (controller :: Instance):FindFirstChildWhichIsA("Animator")
 	if not animator then
@@ -60,7 +72,7 @@ local function animatorOf(visual: Instance): Animator
 		created.Parent = controller
 		animator = created
 	end
-	return animator :: Animator
+	return animator :: Animator, made
 end
 
 -- A clip's id: the uploaded one, or (Studio only) the place's KeyframeSequence registered locally
@@ -122,6 +134,9 @@ local function drop(model: Model)
 		if rig.connection then
 			rig.connection:Disconnect()
 		end
+		if rig.lateController then
+			rig.lateController:Disconnect()
+		end
 		rigs[model] = nil
 	end
 end
@@ -143,6 +158,7 @@ local function waitForSkinnedPart(model: Model, visual: Instance): MeshPart?
 end
 
 local adopting: { [Model]: boolean } = {}
+local readopt: (Model) -> ()
 
 local function adopt(model: Instance)
 	if not model:IsA("Model") or rigs[model] or adopting[model] then
@@ -159,20 +175,41 @@ local function adopt(model: Instance)
 	if rigs[model] or not CollectionService:HasTag(model, Visual.Tag) then
 		return
 	end
-	local animator = animatorOf(visual :: Instance)
+	adopting[model] = true
+	local animator, made = animatorOf(visual :: Instance)
+	adopting[model] = nil
+	if rigs[model] or not (model.Parent and CollectionService:HasTag(model, Visual.Tag)) then
+		if made then
+			made:Destroy()
+		end
+		return
+	end
 	local rig: Rig = {
 		model = model,
 		root = root :: BasePart,
 		walk = loadTrack(animator, Visual.Clips.Walk.Name, part.Name, true),
 		roar = loadTrack(animator, Visual.Clips.Roar.Name, part.Name, false),
 		connection = nil,
+		lateController = nil,
 	}
 	rig.connection = model:GetAttributeChangedSignal(Visual.RoarAttribute):Connect(function()
 		playRoar(rig)
 	end)
+	if made then
+		-- Safety net: the model's own controller turned up after all. Drop ours and start again on it.
+		rig.lateController = (visual :: Instance).DescendantAdded:Connect(function(descendant)
+			if descendant:IsA("AnimationController") and descendant ~= made then
+				drop(model)
+				made:Destroy()
+				task.spawn(readopt, model)
+			end
+		end)
+	end
 	rigs[model] = rig
 	playRoar(rig) -- it wakes with a roar
 end
+
+readopt = adopt
 
 local function update()
 	local camera = Workspace.CurrentCamera
