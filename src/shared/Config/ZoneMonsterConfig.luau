@@ -23,13 +23,13 @@ local ZoneMonsterConfig = {
 		Rimeclaw = {
 			Template = "Rimeclaw",
 			DisplayName = "Rimeclaw",
-			Height = 5,
+			Height = 6, -- first Studio test: 5 read as player-sized
 			Attack = "Swipe",
 		},
 		Cindermaw = {
 			Template = "Cindermaw",
 			DisplayName = "Cindermaw",
-			Height = 5.5,
+			Height = 6.5,
 			Attack = "Slam",
 		},
 	} :: { [string]: Monster },
@@ -58,6 +58,8 @@ local ZoneMonsterConfig = {
 	DeathSeconds = 0.9,
 	BoneWaitTries = 40, -- a model still streaming in: look for its bones again this many times
 	BoneWaitSeconds = 0.25,
+	AuthoredArmDropDegrees = 53, -- measured on both rigs the motion was written on (arms below level)
+	BackwardsDot = -0.4, -- moving against its facing more than this: the walk cycle runs in reverse
 }
 
 return ZoneMonsterConfig

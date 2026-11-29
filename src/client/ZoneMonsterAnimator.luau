@@ -19,7 +19,7 @@ local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
 local ZoneMonsterConfig = require(ReplicatedStorage.Shared.Config.ZoneMonsterConfig)
 local UiKit = require(script.Parent.UiKit)
 
-type BoneRig = { bone: Bone, name: string, rest: CFrame, restInverse: CFrame }
+type BoneRig = { bone: Bone, name: string, rest: CFrame, restInverse: CFrame, at: Vector3, fix: Vector3 }
 
 type Tracked = {
 	model: Model,
@@ -37,6 +37,7 @@ type Tracked = {
 	attackStart: number?,
 	deathStart: number?,
 	distance: number,
+	direction: number, -- 1 walking forwards, -1 backing off
 }
 
 local ZoneMonsterAnimator = {}
@@ -58,16 +59,39 @@ local function collectBones(visual: Instance): { BoneRig }?
 				return nil
 			end
 			-- WorldCFrame is the bone's rest pose (it leaves Transform out).
-			local rest = (part.CFrame.Rotation * frame):Inverse() * descendant.WorldCFrame.Rotation
-			table.insert(
-				bones,
-				{ bone = descendant, name = descendant.Name, rest = rest, restInverse = rest:Inverse() }
-			)
+			local toModel = (part.CFrame.Rotation * frame):Inverse()
+			local rest = toModel * descendant.WorldCFrame.Rotation
+			table.insert(bones, {
+				bone = descendant,
+				name = descendant.Name,
+				rest = rest,
+				restInverse = rest:Inverse(),
+				at = toModel * descendant.WorldPosition, -- model axes; only differences are used
+				fix = Vector3.zero,
+			})
 			wanted[descendant.Name] = false
 		end
 	end
 	-- All of them or nothing: a model that is still streaming in is tried again (track).
 	return if #bones == #MonsterMotion.Bones then bones else nil
+end
+
+-- The motion was written on a rig whose arms rest AuthoredArmDropDegrees below level. The same
+-- monster's FBX can rest in a T-pose instead, so each upper arm gets a roll that brings it to the
+-- authored rest first (roll > 0 raises the LEFT arm and lowers the RIGHT one).
+local function fitArms(bones: { BoneRig })
+	local byName: { [string]: BoneRig } = {}
+	for _, rig in bones do
+		byName[rig.name] = rig
+	end
+	for side, sign in { Left = -1, Right = 1 } do
+		local upper, fore = byName[side .. "Arm"], byName[side .. "ForeArm"]
+		if upper and fore then
+			local along = fore.at - upper.at
+			local drop = math.deg(math.atan2(-along.Y, Vector3.new(along.X, 0, along.Z).Magnitude))
+			upper.fix = Vector3.new(0, 0, sign * (ZoneMonsterConfig.AuthoredArmDropDegrees - drop))
+		end
+	end
 end
 
 local function track(model: Model)
@@ -98,6 +122,7 @@ local function track(model: Model)
 			end
 			return
 		end
+		fitArms(bones)
 		-- The whole attack is timed so its blow lands when the server's windup ends.
 		local typeId = model:GetAttribute("Creature")
 		local types = WaveConfig.CreatureTypes :: { [string]: { AttackWindup: number? } }
@@ -119,13 +144,14 @@ local function track(model: Model)
 			attackStart = nil,
 			deathStart = nil,
 			distance = math.huge,
+			direction = 1,
 		}
 	end)
 end
 
 local function apply(entry: Tracked, pose: MonsterMotion.Pose)
 	for _, rig in entry.bones do
-		local delta = pose.r[rig.name]
+		local delta = pose.r[rig.name] + rig.fix
 		local turn = CFrame.fromEulerAnglesYXZ(math.rad(delta.X), math.rad(delta.Y), math.rad(delta.Z))
 		local transform = rig.restInverse * turn * rig.rest
 		if rig.name == MonsterMotion.HipsBone then
@@ -140,6 +166,11 @@ local function step(entry: Tracked, now: number, dt: number)
 	local position = entry.root.Position
 	local moved = (position - entry.lastPosition) * Vector3.new(1, 0, 1)
 	entry.lastPosition = position
+	if moved.Magnitude > 0.001 then
+		-- Backing away from its target: the walk plays in reverse instead of moonwalking.
+		local ahead = moved.Unit:Dot(entry.root.CFrame.LookVector)
+		entry.direction = if ahead < ZoneMonsterConfig.BackwardsDot then -1 else 1
+	end
 	if dt > 0 then
 		entry.speed += (moved.Magnitude / dt - entry.speed) * math.min(1, dt * 10)
 	end
@@ -161,7 +192,7 @@ local function pose(entry: Tracked, now: number, dt: number)
 		1,
 		dt * ZoneMonsterConfig.WalkBlendPerSecond
 	)
-	entry.phase += dt * math.pi * 2 * entry.speed / (ZoneMonsterConfig.StridePerHeight * entry.height)
+	entry.phase += entry.direction * dt * math.pi * 2 * entry.speed / (ZoneMonsterConfig.StridePerHeight * entry.height)
 
 	local result = MonsterMotion.idle(now + entry.seed)
 	if entry.walkWeight > 0.001 then
