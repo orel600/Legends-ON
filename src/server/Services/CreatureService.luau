@@ -294,11 +294,13 @@ function CreatureService.spawn(
 	return model
 end
 
--- Living creatures, optionally only those of one run / wave.
+-- Living creatures, optionally only those of one run / wave. Open-world creatures (negative runId,
+-- WildService) only count when their runId is asked for, so they never fill an arena wave's cap.
 function CreatureService.aliveCount(runId: number?, wave: number?): number
 	local count = 0
 	for _, creature in creatures do
-		if creature.alive and (runId == nil or creature.runId == runId) and (wave == nil or creature.wave == wave) then
+		local runMatches = if runId == nil then creature.runId >= 0 else creature.runId == runId
+		if creature.alive and runMatches and (wave == nil or creature.wave == wave) then
 			count += 1
 		end
 	end

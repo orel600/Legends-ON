@@ -42,7 +42,9 @@ local PortalCountdown = require(script.PortalCountdown)
 local HudVisibility = require(script.HudVisibility)
 local PartyHud = require(script.PartyHud)
 local ShopCard = require(script.ShopCard)
+local WildFeel = require(script.WildFeel)
 local TownLife = require(script.TownLife)
+local BountyLine = require(script.BountyLine)
 
 -- Camera needs nothing from the server, so it starts first.
 CameraOptions.start()
@@ -94,4 +96,6 @@ PartyHud.start()
 HudVisibility.start()
 ShopCard.start()
 CreatureTelegraphs.start()
+WildFeel.start() -- extra hit feel on wild-camp creatures only
 TownLife.start()
+BountyLine.start()
