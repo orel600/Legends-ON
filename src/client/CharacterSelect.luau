@@ -253,6 +253,13 @@ function CharacterSelect.start()
 		end
 	end)
 
+	-- Studio test hook (server StudioTestHooks): open / close the picker without a tap.
+	if RunService:IsStudio() then
+		localPlayer:GetAttributeChangedSignal("Test_ClassPicker"):Connect(function()
+			panel.Visible = localPlayer:GetAttribute("Test_ClassPicker") == true and canOpen()
+		end)
+	end
+
 	local compact = UiKit.compact()
 	RunService.RenderStepped:Connect(function()
 		local allowed = canOpen()

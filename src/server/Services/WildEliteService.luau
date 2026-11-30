@@ -827,6 +827,13 @@ local function tick()
 end
 
 -- Call after WildService.start() and before PlayerData.start() (mirrors trophies on load).
+-- Studio test hook (StudioTestHooks): wake the world boss on the next tick if it is waiting.
+function WildEliteService.debugWakeBoss()
+	if boss.state == "Waiting" then
+		boss.nextAt = 0
+	end
+end
+
 function WildEliteService.start()
 	fxFolder = Instance.new("Folder")
 	fxFolder.Name = "WildFx"
