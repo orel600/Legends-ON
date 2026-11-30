@@ -15,6 +15,14 @@ local PromoConfig = {
 	StartDelay = 4, -- seconds after Play before the take starts (time to start the screen recording)
 	LoopGap = 3, -- seconds of black between takes; the take repeats so a retake needs no restart
 
+	-- Smooth filming on any PC (30.11): the take plays slower than real time, and every frame shows its
+	-- exact take time as a black/white code strip at the bottom of the screen. The editor reads the code
+	-- and rebuilds a perfect 60 fps video, so dropped or uneven frames in the screen recording don't
+	-- matter. 1 = normal speed, no strip. Particles and NPC animations are slowed by the same amount.
+	TimeScale = 0.125,
+	StampCells = 26, -- code strip: white guard, 24 bits (take time in ms), black guard
+	StampHeight = 12, -- pixels
+
 	-- Clip names are matched (lower case, "contains") against the imported KeyframeSequences.
 	Clips = { Walk = "walk", Run = "run", Dance = "danc" }, -- Dance = Gangnam_Groove FBX, imported as PromoHero_Dance,
 
