@@ -1,0 +1,211 @@
+--!strict
+-- Zone monsters (server): a creature of a world-zone camp gets a rigged monster as its LOOK when the
+-- place has the template (ServerStorage.Models.Creatures.<Template>, ZoneMonsterConfig). Looks only:
+-- the creature's root box keeps doing physics, hits and pathing; the monster is welded on, massless,
+-- and never collides, touches or blocks queries. No template = nothing happens.
+-- The bones are posed by each client (ZoneMonsterAnimator); the server only places the model and
+-- records the model frame the poses are written in.
+
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
+
+local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
+local WildConfig = require(ReplicatedStorage.Shared.Config.WildConfig)
+local ZoneMonsterConfig = require(ReplicatedStorage.Shared.Config.ZoneMonsterConfig)
+
+local ZoneMonsterService = {}
+
+local campIdByRoom: { [number]: string } = {}
+
+local function template(name: string): Model?
+	local root = ServerStorage:FindFirstChild(ModelSwapConfig.RootFolder)
+	local folder = if root then root:FindFirstChild(ModelSwapConfig.CreaturesFolder) else nil
+	local found = if folder then folder:FindFirstChild(name) else nil
+	return if found and found:IsA("Model") then found else nil
+end
+
+-- The part the whole visual hangs from: its PrimaryPart, else any part.
+local function visualRoot(visual: Model): BasePart?
+	local primary = visual.PrimaryPart
+	if primary then
+		return primary
+	end
+	return visual:FindFirstChildWhichIsA("BasePart", true)
+end
+
+local function findBone(visual: Model, name: string): Bone?
+	for _, descendant in visual:GetDescendants() do
+		if descendant:IsA("Bone") and descendant.Name == name then
+			return descendant
+		end
+	end
+	return nil
+end
+
+-- The nearest of the six axis directions (imports are turned in steps of 90 degrees).
+local function snap(direction: Vector3): Vector3
+	local x, y, z = math.abs(direction.X), math.abs(direction.Y), math.abs(direction.Z)
+	if x >= y and x >= z then
+		return Vector3.new(math.sign(direction.X), 0, 0)
+	elseif y >= z then
+		return Vector3.new(0, math.sign(direction.Y), 0)
+	end
+	return Vector3.new(0, 0, math.sign(direction.Z))
+end
+
+-- The rig's own frame (its left, up and front) in the space of the visual's pivot, read from the
+-- skeleton itself, so it does not matter how the import turned the model. nil = not a usable rig.
+local function rigFrame(visual: Model): CFrame?
+	local hips, head = findBone(visual, "Hips"), findBone(visual, "Head")
+	local leftArm, rightArm = findBone(visual, "LeftArm"), findBone(visual, "RightArm")
+	if not hips or not head or not leftArm or not rightArm then
+		return nil
+	end
+	local pivot = visual:GetPivot()
+	local left = snap(pivot:VectorToObjectSpace(leftArm.WorldPosition - rightArm.WorldPosition))
+	local up = snap(pivot:VectorToObjectSpace(head.WorldPosition - hips.WorldPosition))
+	if math.abs(left:Dot(up)) > 0.5 then
+		return nil
+	end
+	return CFrame.fromMatrix(Vector3.zero, left, up, left:Cross(up))
+end
+
+local function dress(model: Model)
+	local room = model:GetAttribute("Room")
+	local typeId = model:GetAttribute("Creature")
+	local campId = if type(room) == "number" then campIdByRoom[room] else nil
+	if not campId or type(typeId) ~= "string" then
+		return
+	end
+	local byType = ZoneMonsterConfig.Camps[campId]
+	local entry = if byType then byType[typeId] else nil
+	local monster = if entry then ZoneMonsterConfig.Monsters[entry.Monster] else nil
+	local root = model:FindFirstChild("HumanoidRootPart")
+	if not entry or not monster or not root or not root:IsA("BasePart") then
+		return
+	end
+	local source = template(monster.Template)
+	if not source then
+		return
+	end
+	if not rigFrame(source) then -- checked before the old look is taken off
+		warn(`ZoneMonsterService: template {monster.Template} has no Hips / Head / LeftArm / RightArm bones`)
+		return
+	end
+
+	-- Whatever look the creature got first (its wave model or the forest skin) makes way.
+	local old = model:FindFirstChild(ModelSwapConfig.VisualName)
+	if old then
+		old:Destroy()
+	end
+	local skin = model:FindFirstChild("ForestSkin")
+	if skin then
+		skin:Destroy()
+	end
+
+	local visual = source:Clone()
+	visual.Name = ModelSwapConfig.VisualName
+	for _, descendant in visual:GetDescendants() do
+		if descendant:IsA("BasePart") then
+			descendant.Anchored = false
+			descendant.CanCollide = false
+			descendant.CanTouch = false
+			descendant.CanQuery = false
+			descendant.Massless = true
+		elseif descendant:IsA("Humanoid") or descendant:IsA("AnimationController") then
+			descendant:Destroy() -- on the runtime clone only: nothing may fight the code-driven bones
+		end
+	end
+	local hang = visualRoot(visual)
+	if not hang then
+		visual:Destroy()
+		return
+	end
+
+	-- Turn its front to the creature's facing (Roblox faces -Z; the poses are written for a model
+	-- frame with front +Z, up +Y, left +X), fit the height, stand it on the bottom of the body box.
+	local frame = rigFrame(visual)
+	if not frame then
+		visual:Destroy()
+		return
+	end
+	local modelFrame = root.CFrame.Rotation * CFrame.Angles(0, math.pi, 0)
+	local height = monster.Height * entry.Scale
+	visual:PivotTo(modelFrame * frame:Inverse() + visual:GetPivot().Position)
+	local _, size = visual:GetBoundingBox()
+	if size.Y > 0.01 then
+		visual:ScaleTo(visual:GetScale() * height / size.Y)
+	end
+	local box, scaled = visual:GetBoundingBox()
+	local feet = (root.CFrame * CFrame.new(0, -root.Size.Y / 2, 0)).Position
+	visual:PivotTo(visual:GetPivot() + (feet + Vector3.new(0, scaled.Y / 2, 0) - box.Position))
+
+	-- ONE weld from the creature's root to the visual's root; the rig's own joints stay, so the
+	-- Bones deform freely. Parts with no joint at all are held to the visual root.
+	local jointed: { [BasePart]: boolean } = { [hang] = true }
+	for _, descendant in visual:GetDescendants() do
+		if descendant:IsA("JointInstance") or descendant:IsA("WeldConstraint") then
+			if descendant.Part0 then
+				jointed[descendant.Part0] = true
+			end
+			if descendant.Part1 then
+				jointed[descendant.Part1] = true
+			end
+		end
+	end
+	for _, descendant in visual:GetDescendants() do
+		if descendant:IsA("BasePart") and not jointed[descendant] then
+			local hold = Instance.new("WeldConstraint")
+			hold.Part0 = hang
+			hold.Part1 = descendant
+			hold.Parent = descendant
+		end
+	end
+	local weld = Instance.new("WeldConstraint")
+	weld.Name = "ZoneMonsterWeld"
+	weld.Part0 = root
+	weld.Part1 = hang
+	weld.Parent = hang
+
+	-- The model frame the poses are written in (front +Z, up +Y, the monster's left +X), stored in
+	-- the space of each part that owns Bones, so clients never depend on where the creature stands.
+	for _, descendant in visual:GetDescendants() do
+		if descendant:IsA("BasePart") and descendant:FindFirstChildWhichIsA("Bone", true) then
+			descendant:SetAttribute(ZoneMonsterConfig.FrameAttribute, descendant.CFrame.Rotation:Inverse() * modelFrame)
+		end
+	end
+
+	visual.Parent = model
+	root.Transparency = 1
+	local head = model:FindFirstChild("Head")
+	if head and head:IsA("BasePart") then
+		head.Transparency = 1
+	end
+	model:SetAttribute("DisplayName", monster.DisplayName)
+	model:SetAttribute(ZoneMonsterConfig.HeightAttribute, height)
+	-- The health bar floats over the monster's head, not over the (lower) hit box.
+	model:SetAttribute(ZoneMonsterConfig.BarOffsetAttribute, height - root.Size.Y / 2 + ZoneMonsterConfig.BarGap)
+	model:SetAttribute(ZoneMonsterConfig.MonsterAttribute, entry.Monster)
+	CollectionService:AddTag(model, ZoneMonsterConfig.Tag)
+end
+
+function ZoneMonsterService.start()
+	for i, def in WildConfig.Camps do
+		if ZoneMonsterConfig.Camps[def.Id] then
+			campIdByRoom[WildConfig.FirstRoomId + i] = def.Id
+		end
+	end
+	local creatures = workspace:WaitForChild("Creatures")
+	creatures.ChildAdded:Connect(function(child: Instance)
+		if child:IsA("Model") then
+			task.defer(function() -- after ModelSwap.applyCreature (same frame as parenting)
+				if child.Parent then
+					dress(child)
+				end
+			end)
+		end
+	end)
+end
+
+return ZoneMonsterService

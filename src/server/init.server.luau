@@ -41,6 +41,7 @@ local HubService = require(Services.HubService)
 local TownService = require(Services.TownService)
 local WildService = require(Services.WildService)
 local WorldZonesService = require(Services.WorldZonesService)
+local ZoneMonsterService = require(Services.ZoneMonsterService)
 local WildBountyService = require(Services.WildBountyService)
 local WildGearService = require(Services.WildGearService)
 local WildEliteService = require(Services.WildEliteService)
@@ -128,6 +129,7 @@ QuestService.start() -- daily quests; registers onLoaded
 PrefsService.start() -- saved settings + tutorial step; registers onLoaded and two remotes
 LevelService.start() -- hero levels + XP (after RewardService); registers onLoaded
 TownService.start() -- the starting town around the start area; day/night, drawbridge, Zone attribute
+ZoneMonsterService.start() -- rigged monster looks for zone-camp creatures (before WildService spawns any)
 WildService.start() -- creature camps in the forest outside the walls (after ArenaService + CreatureService)
 WorldZonesService.start() -- Frostfang Peaks + Ember Wastes past the meadow (ground, props, lava, Zone attribute)
 WildGearService.start() -- bounty gear worn on the character; registers onLoaded

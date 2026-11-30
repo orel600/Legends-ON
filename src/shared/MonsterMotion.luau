@@ -93,24 +93,21 @@ end
 
 -- Deep breathing, a slow weight shift from foot to foot and a slow look around. t = seconds.
 function MonsterMotion.idle(t: number): Pose
+	-- Round 3 (30.11): bigger, slower moves so the idle reads at phone size.
+	-- Deep breath, upper-body sway, a slow look around and a shoulder "huff" every ~4 s.
 	local p = stance()
-	local b = math.sin(TAU * 0.35 * t)
-	local l = math.sin(TAU * 0.12 * t)
-	local w = math.sin(TAU * 0.2 * t)
-	p.hips += Vector3.new(0.02 * w, 0.012 * b, 0)
-	add(p, "Hips", v(0, 0, 3 * w))
-	spine(p, v(7 * b, 0, -4 * w))
-	add(p, "LeftArm", v(4 * b, 0, -4 * b))
-	add(p, "RightArm", v(4 * b, 0, 4 * b))
-	add(p, "Head", v(-5 * b, 12 * l, 0))
-	add(p, "LeftForeArm", v(-8 * b, 0, 0))
-	add(p, "RightForeArm", v(-8 * b, 0, 0))
-	add(p, "LeftUpLeg", v(-10 * b, 0, 0))
-	add(p, "RightUpLeg", v(-10 * b, 0, 0))
-	add(p, "LeftLeg", v(20 * b, 0, 0))
-	add(p, "RightLeg", v(20 * b, 0, 0))
-	add(p, "LeftFoot", v(-10 * b, 0, 0))
-	add(p, "RightFoot", v(-10 * b, 0, 0))
+	local b = math.sin(TAU * 0.28 * t)
+	local l = math.sin(TAU * 0.09 * t)
+	local w = math.sin(TAU * 0.16 * t)
+	local huff = math.max(0, math.sin(TAU * 0.25 * t)) ^ 6
+	-- Legs and hips stay exactly in the stance (verified planted), so the feet never lift, sink or
+	-- slide. All idle life is in the upper body: breath, sway, look-around and the huff.
+	spine(p, v(11 * b - 6 * huff, 14 * l, -6 * w))
+	add(p, "LeftArm", v(7 * b - 4 * huff, 0, -7 * b + 10 * huff))
+	add(p, "RightArm", v(7 * b - 4 * huff, 0, 7 * b - 10 * huff))
+	add(p, "Head", v(-7 * b + 8 * huff, 24 * l, 3 * w))
+	add(p, "LeftForeArm", v(-14 * b, 0, 0))
+	add(p, "RightForeArm", v(-14 * b, 0, 0))
 	return p
 end
 
