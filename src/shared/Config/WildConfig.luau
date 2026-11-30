@@ -9,9 +9,13 @@
 
 export type Group = { Type: string, Count: number }
 
--- A hunter's bounty: clear camp `Camp` Goal times (at night only when Night). One at a time, in order.
+-- A hunter's bounty, one at a time, in order. Either clear camp `Camp` Goal times (at night only when
+-- Night), or bring him Goal of a gathered item (`Gather` = "Wood" / "Stone", GatherConfig): handed in
+-- (taken from your bag) when you tap him with enough.
 export type Bounty = {
-	Camp: string, -- a Camps[].Id
+	Id: string, -- stable save key: never rename or reuse one (saves store it, not the position)
+	Camp: string?, -- a Camps[].Id
+	Gather: string?, -- a GatherConfig.Items key
 	Goal: number,
 	Night: boolean?,
 	Coins: number,
@@ -105,20 +109,34 @@ local WildConfig = {
 	-- time and in order (progress saved as WildBounty = { Index, Progress, Accepted }).
 	Hunter = {
 		Name = "Hunter Bram",
-		Position = Vector3.new(13, 0, -196), -- east side of the road, just past the bridge
+		-- east of the road past the bridge, > 90 studs from Biter Den so visiting him never wakes it (Asta 25.11)
+		Position = Vector3.new(40, 0, -186),
 		Yaw = -90, -- faces the road (-X)
 		Lines = {
 			"The woods are crawling with them. I pay for every camp you clear.",
 			"At night they come out in numbers. More danger, more coin.",
+			"I need wood and stone for traps and stakes. The grove and the quarry are east of the road.",
 		},
 		PromptDistance = 10,
 	},
 	Bounties = {
-		{ Camp = "WolfDen", Goal = 1, Coins = 25, Gear = "FangNecklace", Text = "Clear the Biter Den" },
-		{ Camp = "Bog", Goal = 1, Coins = 35, Text = "Clear the Spitter Bog" },
-		{ Camp = "Ridge", Goal = 2, Coins = 50, Gear = "TuskPauldrons", Text = "Clear Charger Ridge twice" },
-		{ Camp = "Grove", Goal = 1, Coins = 50, Text = "Clear the Rotting Grove" },
+		{ Id = "Den", Camp = "WolfDen", Goal = 1, Coins = 25, Gear = "FangNecklace", Text = "Clear the Biter Den" },
+		-- Nir 25.11: gathering bounties. Progress = what you carry (spending at the forge lowers it).
+		{ Id = "Wood20", Gather = "Wood", Goal = 20, Coins = 20, Text = "Carry 20 wood to the hunter" },
+		{ Id = "Bog", Camp = "Bog", Goal = 1, Coins = 35, Text = "Clear the Spitter Bog" },
+		{ Id = "Stone20", Gather = "Stone", Goal = 20, Coins = 30, Text = "Carry 20 stone to the hunter" },
 		{
+			Id = "Ridge",
+			Camp = "Ridge",
+			Goal = 2,
+			Coins = 50,
+			Gear = "TuskPauldrons",
+			Text = "Clear Charger Ridge twice",
+		},
+		{ Id = "Wood40", Gather = "Wood", Goal = 40, Coins = 45, Text = "Carry 40 wood to the hunter" },
+		{ Id = "Grove", Camp = "Grove", Goal = 1, Coins = 50, Text = "Clear the Rotting Grove" },
+		{
+			Id = "DenNight",
 			Camp = "WolfDen",
 			Goal = 1,
 			Night = true,
@@ -126,8 +144,18 @@ local WildConfig = {
 			Gear = "NightCape",
 			Text = "Clear the Biter Den at night",
 		},
-		{ Camp = "Hollow", Goal = 1, Coins = 120, Gear = "BruteCrown", Text = "Defeat the brute in Brute's Hollow" },
+		{
+			Id = "Hollow",
+			Camp = "Hollow",
+			Goal = 1,
+			Coins = 120,
+			Gear = "BruteCrown",
+			Text = "Defeat the brute in Brute's Hollow",
+		},
 	} :: { Bounty },
+	-- Saves from before bounty Ids stored only a position in this old list (no gather bounties):
+	-- WildBountyService maps such a save's Index to its Id once, on load. Never change this list.
+	LegacyBountyOrder = { "Den", "Bog", "Ridge", "Grove", "DenNight", "Hollow" },
 
 	-- Extra hit feel for wild creatures only (client WildFeel; the arena's feel is unchanged).
 	Feel = {
@@ -145,6 +173,7 @@ local WildConfig = {
 		BountyNew = "New bounty: {text}  (reward {coins} coins)",
 		BountyProgress = "Bounty: {text}  {progress}/{goal}",
 		BountyReady = "Bounty done! Return to the hunter by the road.",
+		BountyGatherReady = "You have the {item}! Bring it to the hunter by the road.",
 		BountyPaid = "Bounty paid: +{coins} coins",
 		GearEarned = "New gear: {gear}",
 		BountyAllDone = "You cleared every bounty. The hunter tips his hat to you",

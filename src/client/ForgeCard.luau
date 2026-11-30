@@ -9,6 +9,7 @@ local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
+local GatherConfig = require(ReplicatedStorage.Shared.Config.GatherConfig)
 local HubConfig = require(ReplicatedStorage.Shared.Config.HubConfig)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 local MusicDirector = require(script.Parent.MusicDirector)
@@ -140,9 +141,23 @@ function ForgeCard.start()
 				row.nextLine.TextColor3 = Theme.Gold
 			else
 				local cost = track.LevelCosts[level + 1]
-				row.nextLine.Text =
-					`Next: {effectText(key, track.PercentPerLevel * (level + 1))}  for {UiKit.thousands(cost)} coins`
-				row.nextLine.TextColor3 = if coins >= cost then Color3.fromRGB(120, 230, 120) else Theme.Red
+				-- Nir 25.11: levels also cost gathered wood / stone (HubConfig LevelMaterials)
+				local materials = if track.LevelMaterials then track.LevelMaterials[level + 1] else nil
+				local extra = ""
+				local enough = coins >= cost
+				if materials then
+					for _, item in GatherConfig.ItemOrder do
+						local amount = materials[item]
+						if amount then
+							extra ..= ` + {amount} {GatherConfig.Items[item].Icon}`
+							enough = enough and number(item) >= amount
+						end
+					end
+				end
+				row.nextLine.Text = `Next: {effectText(key, track.PercentPerLevel * (level + 1))}  for {UiKit.thousands(
+					cost
+				)} coins{extra}`
+				row.nextLine.TextColor3 = if enough then Color3.fromRGB(120, 230, 120) else Theme.Red
 			end
 		end
 	end
@@ -172,6 +187,9 @@ function ForgeCard.start()
 	end)
 
 	player:GetAttributeChangedSignal("Coins"):Connect(refresh)
+	for _, item in GatherConfig.ItemOrder do
+		player:GetAttributeChangedSignal(item):Connect(refresh)
+	end
 	for _, track in HubConfig.Forge.Tracks do
 		player:GetAttributeChangedSignal(track.DataKey):Connect(refresh)
 	end

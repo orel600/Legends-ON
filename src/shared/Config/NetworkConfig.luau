@@ -45,6 +45,8 @@ local NetworkConfig = {
 		SettingsSave = { Kind = "Event", MaxRequests = 8, WindowSeconds = 1 } :: RemoteSpec,
 		-- Client -> server: the first-time tutorial reached this step (number). Cosmetic only.
 		TutorialStep = { Kind = "Event", MaxRequests = 2, WindowSeconds = 1 } :: RemoteSpec,
+		-- Server -> clients only: gathering show (swing / hit / fall / crumble / regrow), GatherService.
+		GatherFx = { Kind = "Event", MaxRequests = 0, WindowSeconds = 1 } :: RemoteSpec,
 	} :: { [string]: RemoteSpec },
 }
 

@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local HubConfig = require(ReplicatedStorage.Shared.Config.HubConfig)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
 local DifficultyService = require(script.Parent.DifficultyService)
+local GatherService = require(script.Parent.GatherService)
 local HealthService = require(script.Parent.HealthService)
 local PlayerData = require(script.Parent.PlayerData)
 local RewardService = require(script.Parent.RewardService)
@@ -78,8 +79,32 @@ local function tryUpgrade(player: Player, track: HubConfig.Track)
 		return
 	end
 	local cost = track.LevelCosts[level + 1]
+	local materials = if track.LevelMaterials then track.LevelMaterials[level + 1] else nil
+	-- Check both before taking either: coins, then gathered wood / stone (GatherService).
+	if (data.Coins or 0) < cost then
+		local extra = if materials then ` + {GatherService.describe(materials)}` else ""
+		RewardService.notify(player, `Need {cost} coins{extra} (you have {data.Coins or 0} coins)`)
+		return
+	end
+	if materials then
+		local missing: { [string]: number } = {}
+		for item, amount in materials do
+			local short = amount - GatherService.count(player, item)
+			if short > 0 then
+				missing[item] = short
+			end
+		end
+		if next(missing) ~= nil then
+			RewardService.notify(player, `Need {GatherService.describe(missing)} more. Gather it east of the road`)
+			return
+		end
+	end
 	if not RewardService.spendCoins(player, cost, `{track.Label} level {level + 1}`) then
 		RewardService.notify(player, `Need {cost} coins (you have {data.Coins or 0})`)
+		return
+	end
+	if materials and not GatherService.spend(player, materials) then
+		RewardService.addCoins(player, cost, "refund") -- cannot happen after the check above; never lose coins
 		return
 	end
 	data[track.DataKey] = level + 1

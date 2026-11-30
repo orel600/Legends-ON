@@ -40,6 +40,7 @@ local RewardService = require(Services.RewardService)
 local HubService = require(Services.HubService)
 local TownService = require(Services.TownService)
 local ShopService = require(Services.ShopService)
+local GatherService = require(Services.GatherService)
 local PerkService = require(Services.PerkService)
 local QuestService = require(Services.QuestService)
 local PrefsService = require(Services.PrefsService)
@@ -123,6 +124,7 @@ TownService.start() -- the starting town around the start area; day/night, drawb
 WildService.start() -- creature camps in the forest outside the walls (after ArenaService + CreatureService)
 WildGearService.start() -- bounty gear worn on the character; registers onLoaded
 WildBountyService.start() -- the hunter's camp bounties; registers onLoaded, so before PlayerData.start()
+GatherService.start() -- trees and rocks to gather outside the walls + the trader (after TownService); registers onLoaded
 ShopService.start() -- shop displays in town (after TownService); registers onLoaded
 
 -- Once, after everything started: one warning per config / model problem, then a summary line.

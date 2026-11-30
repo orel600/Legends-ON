@@ -1,6 +1,8 @@
 --!strict
 -- Start area (hub): the portal around the Stage 1 start pad, the forge, and Stage 1 difficulty.
 -- The forge spends coins (RewardConfig) on two upgrade tracks; levels are saved (PlayerDataSchema v3).
+-- Nir 25.11: each level also needs gathered wood and stone (LevelMaterials, GatherConfig), so gathering
+-- in the open world feeds the arena upgrades.
 -- PROPOSAL numbers (Nir 24.11): tune after a real playtest.
 
 export type Track = {
@@ -8,6 +10,7 @@ export type Track = {
 	Label: string, -- player-facing name
 	LevelCosts: { number }, -- cost of each next level (index 1 = level 0 -> 1); length = max level
 	PercentPerLevel: number, -- weapon: +damage dealt; armor: -damage taken
+	LevelMaterials: { { [string]: number } }?, -- extra cost per level in gathered items ({ Wood = 5 }); nil = coins only
 }
 
 local HubConfig = {
@@ -21,12 +24,28 @@ local HubConfig = {
 				Label = "Weapon",
 				LevelCosts = { 50, 100, 175, 275, 400 },
 				PercentPerLevel = 0.05, -- level 5 = +25% damage to creatures
+				-- a blade wants more stone (one broken rock or tree = 10)
+				LevelMaterials = {
+					{ Wood = 5, Stone = 10 },
+					{ Wood = 10, Stone = 20 },
+					{ Wood = 15, Stone = 30 },
+					{ Wood = 20, Stone = 45 },
+					{ Wood = 30, Stone = 60 },
+				},
 			} :: Track,
 			Armor = {
 				DataKey = "ArmorLevel",
 				Label = "Armor",
 				LevelCosts = { 40, 90, 160, 250, 375 },
 				PercentPerLevel = 0.04, -- level 5 = -20% damage taken from creatures
+				-- armor wants more wood (shields, frames)
+				LevelMaterials = {
+					{ Wood = 10, Stone = 5 },
+					{ Wood = 20, Stone = 10 },
+					{ Wood = 30, Stone = 15 },
+					{ Wood = 45, Stone = 20 },
+					{ Wood = 60, Stone = 30 },
+				},
 			} :: Track,
 		},
 	},

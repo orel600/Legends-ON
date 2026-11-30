@@ -35,6 +35,7 @@ function PlayerDataSchema.template(): Data
 		Items = {}, -- town shop consumables { [itemId] = count } (Finral's ShopService)
 		Titles = {}, -- owned titles { [titleId] = true } (ShopService)
 		Title = "", -- equipped title id ("" = none)
+		Resources = {}, -- gathered Wood / Stone { [item] = count } (GatherService); filled in by migrate() for old saves
 	}
 end
 
