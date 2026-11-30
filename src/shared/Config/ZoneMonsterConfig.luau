@@ -27,6 +27,9 @@ local ZoneMonsterConfig = {
 	HeightAttribute = "ZoneMonsterHeight", -- on the creature: the fitted height in studs
 	BarOffsetAttribute = "BarOffsetY", -- on the creature: read by the client HealthBars
 	BarGap = 0.8, -- studs between the top of the monster and its health bar
+	-- Windup warning fill on a real model: lighter than the greybox default so the texture still shows
+	-- (read by the client CombatFeedback, same fix as the wild boss).
+	WindupFillTransparency = 0.8,
 	FrameAttribute = "ZoneMonsterFrame", -- on each visual part that owns Bones: the model frame in part space
 
 	Monsters = {
@@ -63,7 +66,7 @@ local ZoneMonsterConfig = {
 			Height = 5.5,
 			Attack = "Swipe",
 			-- the throat pouch lost its glow in the 3D model: a toxic-green light under the jaw
-			Glow = { Bone = "Head", Color = Color3.fromRGB(120, 255, 90), Brightness = 2, Range = 8 },
+			Glow = { Bone = "Head", Color = Color3.fromRGB(120, 255, 90), Brightness = 0.8, Range = 5 },
 		},
 	} :: { [string]: Monster },
 
