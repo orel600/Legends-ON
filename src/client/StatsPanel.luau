@@ -13,6 +13,7 @@ local UserInputService = game:GetService("UserInputService")
 local StatsConfig = require(ReplicatedStorage.Shared.Config.StatsConfig)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
+local HudVisibility = require(script.Parent.HudVisibility)
 local MusicDirector = require(script.Parent.MusicDirector)
 local UiKit = require(script.Parent.UiKit)
 
@@ -58,6 +59,10 @@ function StatsPanel.points(): number
 end
 
 function StatsPanel.open()
+	-- Not over the title screen, class picker or settings (they own the screen while up).
+	if panel and not panel.Visible and HudVisibility.modalOpen() then
+		return
+	end
 	if panel and localPlayer:GetAttribute("StatPoints") ~= nil then
 		panel.Visible = true
 		if refreshFn then
@@ -295,13 +300,16 @@ function StatsPanel.start()
 		end
 	end)
 
-	-- Points given back after a change to the stat system (StatsConfig.Version).
-	Net.getEvent("StageEvent").OnClientEvent:Connect(function(kind: any)
-		if kind == "StatsRefunded" then
+	-- Points given back after a change to the stat system (StatsConfig.Version). An attribute, not
+	-- an event, so the note is not lost if it arrives before this client starts.
+	local function refundNote()
+		if localPlayer:GetAttribute("StatsRefunded") == true then
 			StatsPanel.open()
 			say("The stat system changed: all your points are back. Spend them again!", true)
 		end
-	end)
+	end
+	localPlayer:GetAttributeChangedSignal("StatsRefunded"):Connect(refundNote)
+	refundNote()
 end
 
 return StatsPanel

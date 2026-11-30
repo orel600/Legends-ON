@@ -237,7 +237,7 @@ function HeroStatsService.start()
 		local _, refunded = saved(player)
 		applyAll(player)
 		if refunded then
-			Remotes.fireClient("StageEvent", player, "StatsRefunded", {})
+			player:SetAttribute("StatsRefunded", true) -- the client's StatsPanel shows a note
 		end
 	end)
 	-- A level up earns points (and changes the reset price).

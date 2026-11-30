@@ -145,7 +145,7 @@ function XpBar.start()
 	open.Name = "OpenStats"
 	open.BackgroundTransparency = 1
 	open.Text = ""
-	open.Size = UDim2.new(1, 0, 1, 12) -- a little taller than the bar: easier to hit on phones
+	open.Size = UDim2.new(1, 22, 1, 12) -- taller than the bar and covers the "+N" badge: easier on phones
 	open.Position = UDim2.fromOffset(0, -6)
 	open.ZIndex = 5
 	open.Parent = panel
