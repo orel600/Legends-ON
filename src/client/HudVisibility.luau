@@ -2,6 +2,7 @@
 -- HUD visibility (Gauche): while a full-screen panel is up (title screen, class select, settings),
 -- the HUD ScreenGuis in UiConfig.Hud.HideWhileModal are switched off, so nothing overlaps the
 -- panel on small screens. They come back when the panel closes. The only writer of their Enabled.
+-- Every other ScreenGui is also switched off while the modal is up, and back on after.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -28,15 +29,48 @@ function HudVisibility.modalOpen(): boolean
 		or shown(gui, "SettingsPanel", "Panel")
 end
 
+-- Guis that stay on while a modal is up: the modal itself (any ScreenGui whose "Panel" is showing),
+-- the title screen, and the settings gui while the title is up (its button sits on the title).
+local function keepDuringModal(gui: Instance, screen: ScreenGui): boolean
+	if screen.Name == "TitleScreen" then
+		return true
+	end
+	if screen.Name == "SettingsPanel" and gui:FindFirstChild("TitleScreen") then
+		return true
+	end
+	local panel = screen:FindFirstChild("Panel")
+	return panel ~= nil and panel:IsA("GuiObject") and panel.Visible
+end
+
 function HudVisibility.start()
 	local gui = Players.LocalPlayer:WaitForChild("PlayerGui")
+	-- Everything else this hid while a modal was up (touch combat buttons, the camera toggle, Roblox's
+	-- jump button, the Menu button, any new HUD), switched back on when it closes (audit 30.11: the
+	-- buttons drew over the class cards on phones).
+	local hiddenByModal: { [ScreenGui]: boolean } = {}
 	RunService.RenderStepped:Connect(function()
-		local wanted = not HudVisibility.modalOpen()
+		local modal = HudVisibility.modalOpen()
+		local wanted = not modal
 		for _, name in UiConfig.Hud.HideWhileModal do
 			local screen = gui:FindFirstChild(name)
 			if screen and screen:IsA("ScreenGui") and screen.Enabled ~= wanted then
 				screen.Enabled = wanted
 			end
+		end
+		if modal then
+			for _, child in gui:GetChildren() do
+				if child:IsA("ScreenGui") and child.Enabled and not keepDuringModal(gui, child) then
+					child.Enabled = false
+					hiddenByModal[child] = true
+				end
+			end
+		elseif next(hiddenByModal) then
+			for screen in hiddenByModal do
+				if screen.Parent then
+					screen.Enabled = true
+				end
+			end
+			table.clear(hiddenByModal)
 		end
 	end)
 end

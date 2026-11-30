@@ -80,7 +80,9 @@ local WildConfig = {
 		{
 			Id = "Ridge",
 			Name = "Charger Ridge",
-			Position = Vector3.new(-180, 0, 10),
+			-- > ActivateRange from the Ember Wastes gate (-268, 0, 0), so walking out of it doesn't wake
+			-- four chargers on you (was (-180, 0, 10), 88 studs: audit 30.11).
+			Position = Vector3.new(-170, 0, 30),
 			Groups = { { Type = "W3", Count = 2 }, { Type = "W1", Count = 2 } },
 			NightExtra = { Type = "W3", Count = 1 },
 			HealthScale = 1,
@@ -154,7 +156,7 @@ local WildConfig = {
 	-- The hunter: a townsperson by the road outside the gate who hands out camp bounties, one at a
 	-- time and in order (progress saved as WildBounty = { Index, Progress, Accepted }).
 	Hunter = {
-		Name = "Hunter Bram",
+		Name = "Hunter Rowan", -- was "Bram", the same name as the town merchant (audit 30.11)
 		-- east of the road past the bridge, > 90 studs from Biter Den so visiting him never wakes it (Asta 25.11)
 		Position = Vector3.new(40, 0, -186),
 		Yaw = -90, -- faces the road (-X)
@@ -232,8 +234,9 @@ local WildConfig = {
 		BountyPaid = "Bounty paid: +{coins} coins",
 		GearEarned = "New gear: {gear}",
 		BountyAllDone = "You cleared every bounty. The hunter tips his hat to you",
-		Cleared = "{name} cleared!  +{coins} coins",
-		ClearedNight = "{name} cleared at night!  +{coins} coins",
+		-- "2 min" = RespawnSeconds: keep them in step.
+		Cleared = "{name} cleared!  +{coins} coins  (creatures return in 2 min)",
+		ClearedNight = "{name} cleared at night!  +{coins} coins  (creatures return in 2 min)",
 		Entered = "{name}", -- shown once when you walk into a camp's area
 	},
 }

@@ -12,8 +12,12 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ErrandConfig = require(ReplicatedStorage.Shared.Config.ErrandConfig)
+local GatherConfig = require(ReplicatedStorage.Shared.Config.GatherConfig)
+local WildConfig = require(ReplicatedStorage.Shared.Config.WildConfig)
+local WorldZones = require(ReplicatedStorage.Shared.WorldZones)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 local MusicDirector = require(script.Parent.MusicDirector)
+local TownMap = require(script.Parent.TownMap)
 local UiKit = require(script.Parent.UiKit)
 
 local Theme = UiConfig.Theme
@@ -29,9 +33,10 @@ local Errands = {}
 
 local player = Players.LocalPlayer
 
+-- The whole open world (town, meadow and the zones), like the bounty line: an errand can send you
+-- into Frostfang or the Ember Wastes, so it must not vanish there.
 local function inLobby(): boolean
-	local zone = player:GetAttribute("Zone")
-	return zone == "Town" or zone == "Meadow"
+	return WorldZones.isOverworld(player:GetAttribute("Zone"))
 end
 
 local function giverShort(id: string?): string
@@ -223,6 +228,87 @@ local function addFind(instance: Instance)
 end
 
 ---------------------------------------------------------------------------------------------------
+-- 4. The compass GOAL (TownMap) for the active errand: the giver to return to once it's ready, the
+-- find spot, the camp, the nearest camp with the creatures you need, or the grove / quarry.
+
+local function activeErrand(): ErrandConfig.Errand?
+	local raw = player:GetAttribute("Errand")
+	if type(raw) ~= "string" then
+		return nil
+	end
+	for _, errand in ErrandConfig.Errands do
+		if string.find(raw, errand.Text, 1, true) then
+			return errand
+		end
+	end
+	return nil
+end
+
+local function nearest(points: { Vector3 }): Vector3?
+	local character = player.Character
+	local here = if character then character:GetPivot().Position else Vector3.zero
+	local best, bestDistance = nil, math.huge
+	for _, p in points do
+		local d = (p - here).Magnitude
+		if d < bestDistance then
+			best, bestDistance = p, d
+		end
+	end
+	return best
+end
+
+local function errandGoal(): Vector3?
+	if type(player:GetAttribute("Errand")) ~= "string" then
+		return nil
+	end
+	if player:GetAttribute("ErrandReady") == true then
+		local turnIn = player:GetAttribute("ErrandTurnIn")
+		for _, view in givers do
+			if view.model:GetAttribute("GiverId") == turnIn and view.model.Parent then
+				return view.model:GetPivot().Position
+			end
+		end
+		return nil
+	end
+	local errand = activeErrand()
+	if not errand then
+		return nil
+	end
+	if errand.Kind == "Find" and errand.Find then
+		local find = ErrandConfig.Finds[errand.Find]
+		return if find then find.Position else nil
+	elseif errand.Kind == "Camp" or errand.Kind == "Kill" then
+		local points = {}
+		for _, camp in WildConfig.Camps do
+			local match = camp.Id == errand.Camp
+			for _, group in camp.Groups do
+				if errand.Kind == "Kill" and table.find(errand.Creatures or {}, group.Type) then
+					match = true
+				end
+			end
+			if match then
+				table.insert(points, camp.Position)
+			end
+		end
+		return nearest(points)
+	elseif errand.Kind == "Gather" then
+		local want = if errand.Gather == "Stone" then "Rock" else "Tree"
+		local points = {}
+		for _, cluster in GatherConfig.Clusters do
+			if cluster.Type == want then
+				table.insert(points, cluster.Center)
+			end
+		end
+		return nearest(points)
+	end
+	return nil
+end
+
+local function refreshGoal()
+	TownMap.setErrandTarget(errandGoal())
+end
+
+---------------------------------------------------------------------------------------------------
 
 function Errands.start()
 	startLine()
@@ -240,6 +326,10 @@ function Errands.start()
 	for _, name in { "ErrandFind", "ErrandReady" } do
 		player:GetAttributeChangedSignal(name):Connect(refreshFinds)
 	end
+	for _, name in { "Errand", "ErrandReady", "ErrandTurnIn" } do
+		player:GetAttributeChangedSignal(name):Connect(refreshGoal)
+	end
+	refreshGoal()
 end
 
 return Errands
