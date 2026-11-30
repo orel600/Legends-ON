@@ -81,6 +81,8 @@ export type AreaPulsesDef = {
 	Delay: number, -- after the Active start
 	Pulses: number,
 	Interval: number,
+	-- Gauche 4: land on the nearest enemy in front (within Range) instead of always at Range.
+	ToNearest: boolean?,
 }
 
 export type GrabDef = {

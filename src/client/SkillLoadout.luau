@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local ClassSkillConfig = require(ReplicatedStorage.Shared.Config.ClassSkillConfig)
+local LevelConfig = require(ReplicatedStorage.Shared.Config.LevelConfig)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 local SkillSlots = require(ReplicatedStorage.Shared.Combat.SkillSlots)
 local Net = require(ReplicatedStorage.Shared.Net)
@@ -362,10 +363,15 @@ function SkillLoadout.start()
 
 	-- A level-up unlocked a skill for this class.
 	local toastGui = UiKit.screen("SkillToast", 23)
+	local nextToastAt = 0
 	Net.getEvent("StageEvent").OnClientEvent:Connect(function(kind: any, payload: any)
 		if kind == "SkillUnlocked" and type(payload) == "table" and type(payload.id) == "string" then
-			-- after the server's slot refresh (same frame order is not guaranteed)
-			task.delay(0.3, showUnlocked, toastGui, payload.id)
+			-- Wait for the "LEVEL UP" card to finish, and show several unlocks one after another
+			-- (never on top of each other).
+			local now = os.clock()
+			local at = math.max(now + LevelConfig.Bar.PopupSeconds + 0.3, nextToastAt)
+			nextToastAt = at + ClassSkillConfig.Fx.NewSkillToastSeconds + 0.2
+			task.delay(at - now, showUnlocked, toastGui, payload.id)
 		end
 	end)
 end

@@ -24,6 +24,7 @@ local NpcService = require(script.Parent.NpcService)
 local Perf = require(script.Parent.Perf)
 local ArenaService = require(script.Parent.ArenaService)
 local CreatureService = require(script.Parent.CreatureService)
+local ClassSkillService = require(script.Parent.ClassSkillService)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
 local WaveDirector = require(script.Parent.WaveDirector)
 
@@ -429,6 +430,8 @@ local function run(player: Player, text: string)
 		else
 			warn(`[Debug] unknown kit "{name}"`)
 		end
+	elseif command == "skill" then
+		ClassSkillService.debug(player, { table.unpack(args, 3) })
 	elseif command == "dummystop" then
 		loopGeneration += 1
 		print("[Debug] dummy loops stopped")
@@ -438,6 +441,7 @@ local function run(player: Player, text: string)
 				.. " | dummyguard | dummyattack <action> | dummyloop <action> <s> | dummystop | ping <ms>|off | kit <name>|none"
 				.. " | kit show | kit <ChainLength|Combo|EarthBreaker|HookMode|Guard> <value>"
 				.. " | stage start|stop | wave <n> | killall | freeze | spawn <W1..W10> [n] | room <n>"
+				.. " | skill list|set|use|state|arena|weapon"
 		)
 	end
 end

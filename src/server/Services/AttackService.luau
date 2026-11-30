@@ -49,6 +49,9 @@ local charges: { [Model]: ChargeRecord } = {}
 -- skills' self-buffs. (model, actionId, aim, lockTarget, activeAtSeconds)
 type StartedListener = (Model, string, Vector3, Model?, number) -> ()
 local startedListeners: { StartedListener } = {}
+-- Listeners told where an area action (AreaPulses) landed: (model, actionId, point).
+type AreaListener = (Model, string, Vector3) -> ()
+local areaListeners: { AreaListener } = {}
 local slowed: { [Model]: number } = {} -- models whose walk speed an action changed (by token)
 
 -- Gives back the normal walk speed after an action that changed it.
@@ -284,14 +287,39 @@ local function resolveArea(model: Model, token: number, actionId: string, aim: V
 	if not ActionState.isCurrent(model, token) or not action or not area or not root or not attacker then
 		return
 	end
+	local reach = area.Range
+	if area.ToNearest then
+		-- Gauche 4: land on the nearest enemy roughly in front (within Range), so a close monster
+		-- isn't skipped by an area that always lands Range studs away.
+		local flatAim = Vector3.new(aim.X, 0, aim.Z)
+		local best = math.huge
+		for _, tagged in CollectionService:GetTagged(CombatConfig.Tag) do
+			local other = if tagged:IsA("Model") and tagged ~= model then HealthService.get(tagged) else nil
+			if other and other.alive and not other.downed and HealthService.canHurt(attacker, other) then
+				local offset = tagged:GetPivot().Position - root.Position
+				local flat = Vector3.new(offset.X, 0, offset.Z)
+				local d = flat.Magnitude
+				local facing = d < 0.5 or flatAim.Magnitude < 0.01 or flat.Unit:Dot(flatAim.Unit) >= 0.5
+				if d <= area.Range and facing and d < best then
+					best = d
+				end
+			end
+		end
+		if best < math.huge then
+			reach = best
+		end
+	end
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = CollectionService:GetTagged(CombatConfig.Tag)
-	local hit = workspace:Raycast(root.Position, aim * area.Range, params)
-	local point = if hit then hit.Position else root.Position + aim * area.Range
+	local hit = workspace:Raycast(root.Position, aim * reach, params)
+	local point = if hit then hit.Position else root.Position + aim * reach
 	local ground = MovementService.groundY(point + Vector3.yAxis * 2)
 	if ground then
 		point = Vector3.new(point.X, ground, point.Z)
+	end
+	for _, listener in areaListeners do
+		task.spawn(listener, model, actionId, point)
 	end
 	Remotes.fireAll("CombatEvent", "AreaMarker", {
 		position = point,
@@ -622,6 +650,10 @@ end
 
 function AttackService.onActionStarted(listener: StartedListener)
 	table.insert(startedListeners, listener)
+end
+
+function AttackService.onAreaLanded(listener: AreaListener)
+	table.insert(areaListeners, listener)
 end
 
 -- Shared checks for starting any action. Returns a rejection reason or nil.

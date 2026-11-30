@@ -389,21 +389,6 @@ end
 local areaCentre: { [Player]: { [string]: Vector3 } } = {}
 local healLeft: { [Player]: { [string]: number } } = {}
 
--- Same landing point as AttackService's area actions (aim ray, walls stop it, then the ground).
-local function landingPoint(model: Model, aim: Vector3, range: number): Vector3?
-	local start = rootPos(model)
-	if not start then
-		return nil
-	end
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = CollectionService:GetTagged(CombatConfig.Tag)
-	local hit = workspace:Raycast(start, aim * range, params)
-	local point = if hit then hit.Position else start + aim * range
-	local ground = MovementService.groundY(point + Vector3.yAxis * 2)
-	return if ground then Vector3.new(point.X, ground, point.Z) else point
-end
-
 -- ===================================================================== the rules
 
 -- One damage modifier for all of it: shields on players; exposed / buffs / skill bonuses on monsters.
@@ -640,7 +625,7 @@ local function onDied(target: Combatant, info: HealthService.DamageInfo?)
 end
 
 -- A class skill just started (the server accepted it): self effects and area bookkeeping.
-local function onStarted(model: Model, actionId: string, aim: Vector3, _lockTarget: Model?, activeAt: number)
+local function onStarted(model: Model, actionId: string, _aim: Vector3, _lockTarget: Model?, activeAt: number)
 	local skill = SkillSlots.get(actionId)
 	local player = Players:GetPlayerFromCharacter(model)
 	if not skill or not player then
@@ -652,16 +637,6 @@ local function onStarted(model: Model, actionId: string, aim: Vector3, _lockTarg
 	areaCentre[player] = areaCentre[player] or {}
 	if e.HealPerHit then
 		healLeft[player][skill.Id] = e.HealPerHit.CapPerCast
-	end
-	local area = skill.Action.AreaPulses
-	if area then
-		task.delay(activeAt, function()
-			local point = landingPoint(model, aim, area.Range)
-			if point then
-				areaCentre[player][skill.Id] = point
-				fx("ClassArea", { id = skill.Id, at = point, radius = area.Radius, delay = area.Delay })
-			end
-		end)
 	end
 
 	if e.Shield then
@@ -759,6 +734,18 @@ function ClassSkillService.start()
 	HealthService.onDamaged(onDamaged)
 	HealthService.onDied(onDied)
 	AttackService.onActionStarted(onStarted)
+	-- Where a class skill's ground area landed (Pull / CoreBonus centre, and the client looks).
+	AttackService.onAreaLanded(function(model: Model, actionId: string, point: Vector3)
+		local skill = SkillSlots.get(actionId)
+		local player = Players:GetPlayerFromCharacter(model)
+		local area = if skill then skill.Action.AreaPulses else nil
+		if not skill or not player or not area then
+			return
+		end
+		areaCentre[player] = areaCentre[player] or {}
+		areaCentre[player][skill.Id] = point
+		fx("ClassArea", { id = skill.Id, at = point, radius = area.Radius, delay = area.Delay })
+	end)
 
 	for _, level in ClassSkillConfig.UnlockLevels do
 		LevelService.addUnlock(level, "New class skill! (Menu > Skills)")
@@ -862,5 +849,149 @@ function ClassSkillService.start()
 		end
 	end)
 end
+
+-- ===================================================================== Studio test hooks
+-- "/dbg skill ..." (CombatDebug, Studio only). Lets a tester check the skill system without taps.
+local debugReturn: { [Player]: CFrame } = {}
+
+local function debugSlots(player: Player): string
+	local parts = {}
+	for i = 1, ClassSkillConfig.Slots do
+		table.insert(parts, `{i}={player:GetAttribute(SkillSlots.ATTRIBUTE_PREFIX .. i) or "-"}`)
+	end
+	return table.concat(parts, " ")
+end
+
+local DEBUG_FLAGS = { "Exposed", "Staggered", "Slowed", "Rooted", "Frozen", "Lifted", "Knockdown" }
+
+function ClassSkillService.debug(player: Player, args: { string })
+	local sub = string.lower(args[1] or "")
+	local character = player.Character
+	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+	if not character or not root or not root:IsA("BasePart") then
+		warn("[Skill] no character")
+		return
+	end
+	local class = KitService.getKitName(player)
+	if sub == "list" then
+		local available = SkillSlots.available(class, heroLevel(player), player:GetAttribute("Gear_Weapon"))
+		print(
+			`[Skill] {class} Lv {heroLevel(player)} can use: {table.concat(available, ", ")} | buttons {debugSlots(
+				player
+			)}`
+		)
+	elseif sub == "set" then
+		-- the same path as a tap on the Skills screen
+		local slot = tonumber(args[2])
+		local id = args[3] or ""
+		if not validateLoadout(slot, id) then
+			warn("[Skill] usage: /dbg skill set <1|2> <id|Weapon>")
+			return
+		end
+		setSlot(player, slot :: number, id)
+		print(`[Skill] buttons now {debugSlots(player)}`)
+	elseif sub == "use" then
+		-- the same server check + start as the button (AttackRequest)
+		local slot = tonumber(args[2]) or 1
+		local value = player:GetAttribute(SkillSlots.ATTRIBUTE_PREFIX .. slot)
+		local id = if type(value) == "string" then value else ""
+		local info = SkillSlots.info(id, player:GetAttribute("Gear_Weapon"))
+		if not info then
+			warn(`[Skill] button {slot} is empty`)
+			return
+		end
+		local here = root.Position
+		local target = monstersNear(here, 40)[1]
+		local aim = if target then (target:GetPivot().Position - here) else root.CFrame.LookVector
+		aim = Vector3.new(aim.X, 0, aim.Z)
+		aim = if aim.Magnitude > 0.01 then aim.Unit else root.CFrame.LookVector
+		local reason: string?
+		if not KitService.inLoadout(player, info.ActionId) then
+			reason = "not in loadout"
+		else
+			reason = AttackService.tryStartAction(character, info.ActionId, aim, target)
+		end
+		print(`[Skill] use {slot} ({info.ActionId}) -> {reason or "STARTED"}`)
+	elseif sub == "state" then
+		-- every monster within 40 studs: health, status flags, skill marks, immovable
+		local found = monstersNear(root.Position, 40)
+		if #found == 0 then
+			print("[Skill] no monster within 40 studs")
+		end
+		local t = now()
+		for _, model in found do
+			local combatant = HealthService.get(model)
+			local flags = {}
+			for _, flag in DEBUG_FLAGS do
+				local untilTime = model:GetAttribute(flag .. "Until")
+				if type(untilTime) == "number" and untilTime > t then
+					table.insert(flags, `{flag}({string.format("%.1f", untilTime - t)}s)`)
+				end
+			end
+			for _, attr in
+				{
+					ClassSkillConfig.MarkedAttribute,
+					ClassSkillConfig.PoisonAttribute,
+					"CannotBeRooted",
+					"CannotBeLifted",
+					"CannotBeStaggered",
+				}
+			do
+				local v = model:GetAttribute(attr)
+				if v ~= nil and v ~= false and v ~= 0 then
+					table.insert(flags, `{attr}={v}`)
+				end
+			end
+			local p = model:GetPivot().Position
+			print(
+				`[Skill] {model.Name} hp {combatant and math.floor(combatant.health) or "?"} at`
+					.. ` ({math.floor(p.X)},{math.floor(p.Z)}) d={math.floor((p - root.Position).Magnitude)}`
+					.. ` immovable={immovable(model)} {table.concat(flags, " ")}`
+			)
+		end
+	elseif sub == "arena" then
+		-- teleport into the arena (or "arena back") and report whether the buttons still work
+		if string.lower(args[2] or "") == "back" then
+			local back = debugReturn[player]
+			if back then
+				MovementService.exempt(character, CombatConfig.Movement.ExemptGraceSeconds)
+				character:PivotTo(back)
+				debugReturn[player] = nil
+			end
+		else
+			debugReturn[player] = debugReturn[player] or character:GetPivot()
+			local origin = require(ReplicatedStorage.Shared.Config.ArenaConfig).Origin :: Vector3
+			MovementService.exempt(character, CombatConfig.Movement.ExemptGraceSeconds)
+			character:PivotTo(CFrame.new(origin + Vector3.new(0, 5, 0)))
+		end
+		task.wait(0.2)
+		for i = 1, ClassSkillConfig.Slots do
+			local value = player:GetAttribute(SkillSlots.ATTRIBUTE_PREFIX .. i)
+			local info = if type(value) == "string"
+				then SkillSlots.info(value, player:GetAttribute("Gear_Weapon"))
+				else nil
+			if info then
+				print(
+					`[Skill] button {i} {info.ActionId}: allowed here = {KitService.inLoadout(player, info.ActionId)}`
+				)
+			end
+		end
+		print(`[Skill] class skills here = {SkillSlots.classSkillsHere(character:GetPivot().Position)}`)
+	elseif sub == "weapon" then
+		-- test only: pretend this Armory weapon is equipped ("none" clears it)
+		local id = args[2] or ""
+		player:SetAttribute("Gear_Weapon", if string.lower(id) == "none" then "" else id)
+		task.wait(0.1)
+		print(`[Skill] Gear_Weapon={player:GetAttribute("Gear_Weapon")} buttons {debugSlots(player)}`)
+	else
+		warn(
+			"[Skill] usage: /dbg skill list | set <1|2> <id|Weapon> | use <1|2> | state | arena [back] | weapon <id|none>"
+		)
+	end
+end
+
+Players.PlayerRemoving:Connect(function(leaving: Player)
+	debugReturn[leaving] = nil
+end)
 
 return ClassSkillService
