@@ -139,6 +139,8 @@ end
 -- Turn your character to the aim at once (and hold it there through the swing), so the swing you
 -- SEE goes where the server hits. Your own character's physics is yours, so this replicates.
 local faceToken = 0
+local facing = false
+local restoreAutoRotate = true
 local function faceToward(direction: Vector3, actionId: string)
 	if not Assist.FaceAim then
 		return
@@ -149,15 +151,27 @@ local function faceToward(direction: Vector3, actionId: string)
 	if not root or not humanoid or not f then
 		return
 	end
+	local character = localPlayer.Character
+	local state = if character then character:GetAttribute(CombatConfig.ActionStateAttribute) else nil
+	if state ~= nil and state ~= "Idle" and state ~= "Windup" and state ~= "Recovery" and state ~= "Charging" then
+		return -- stunned, grabbed, guarding...: the server will refuse, so don't turn either
+	end
 	root.CFrame = CFrame.lookAt(root.Position, root.Position + f)
-	humanoid.AutoRotate = false
 	faceToken += 1
+	if faceToken == 1 or not facing then
+		restoreAutoRotate = humanoid.AutoRotate -- keep shift-lock / camera scripts' own choice
+	end
+	facing = true
+	humanoid.AutoRotate = false
 	local token = faceToken
 	local action = Actions.get(actionId)
 	local seconds = (if action then action.Windup + action.Active else 0.25) + Assist.FaceHoldExtraSeconds
 	task.delay(seconds, function()
-		if faceToken == token and humanoid.Parent then
-			humanoid.AutoRotate = true
+		if faceToken == token then
+			facing = false
+			if humanoid.Parent then
+				humanoid.AutoRotate = restoreAutoRotate
+			end
 		end
 	end)
 end
@@ -193,9 +207,12 @@ function CombatInput.start()
 	-- being silently dropped by the server. Only the LAST press is kept.
 	local pending: { run: () -> (), at: number }? = nil
 
+	-- Only your own swing timeline is buffered; a press while guarding, charging, grabbing or stunned
+	-- goes straight to the server as before (no surprise attack when a guard ends).
+	local BUFFERABLE = { Windup = true, Active = true, Recovery = true }
 	local function busy(): boolean
 		local state = ownState()
-		return state ~= nil and state ~= "Idle"
+		return state ~= nil and BUFFERABLE[state] == true
 	end
 
 	-- True when this action may cut your current state short (server CancelsOwnStates): no waiting.
@@ -265,6 +282,10 @@ function CombatInput.start()
 				if not basicHeld or holdToken ~= token then
 					return
 				end
+				if not currentKit() then
+					basicHeld = false -- died / no kit: stop
+					return
+				end
 				basic()
 			end
 		end)
@@ -272,6 +293,8 @@ function CombatInput.start()
 	local function basicRelease()
 		basicHeld = false
 	end
+	-- A release lost to alt-tab / the Roblox menu must not leave you swinging forever.
+	UserInputService.WindowFocusReleased:Connect(basicRelease)
 
 	local chargeToken = 0
 	local chargeAction: string? = nil -- the action of the charge being held (nil = none)

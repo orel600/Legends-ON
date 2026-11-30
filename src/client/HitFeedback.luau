@@ -34,6 +34,7 @@ local HitFeedback = {}
 local shaker: any = nil
 local lastShake = -math.huge
 local lastPriority = 0
+local lastLightStop = -math.huge -- light hit-stop at most every 0.12 s (multi-hits, ticks)
 local lastOwnHit = -math.huge -- os.clock() of the last Hit event YOU caused (miss text)
 
 local function shake(kind: string, strength: number?)
@@ -100,13 +101,18 @@ local function onHit(payload: { [string]: any })
 	if not character or attacker ~= character or type(actionId) ~= "string" then
 		return
 	end
+	if payload.lingering then
+		return -- burns / wall ticks: no tap, no pause, and they don't count as "your swing hit"
+	end
 	lastOwnHit = os.clock()
 	if not isHeavy(actionId) then
 		-- Gauche 3: every hit you land gets a small tap + micro pause, so you FEEL it connect.
 		if Shake.LightOnEveryHit then
 			shake("Light")
 		end
-		if HitStop.Enabled and HitStop.LightSeconds > 0 then
+		local now = os.clock()
+		if HitStop.Enabled and HitStop.LightSeconds > 0 and now - lastLightStop >= 0.12 then
+			lastLightStop = now
 			StormrendFX.hitStop(character, HitStop.LightSeconds)
 			CharacterAnimator.hitStop(character, HitStop.LightSeconds)
 		end
@@ -164,7 +170,14 @@ end
 local function watchMiss(actionId: string, aim: any)
 	local action = Actions.get(actionId)
 	-- Melee shape hits only (projectiles / areas land later and report on their own).
-	if not action or not action.Shape or action.Damage <= 0 or action.Projectile or action.AreaPulses then
+	if
+		not action
+		or not action.Shape
+		or action.Damage <= 0
+		or action.Projectile
+		or action.AreaPulses
+		or action.Charge
+	then
 		return
 	end
 	local startedAt = os.clock()
