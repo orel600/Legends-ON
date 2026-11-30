@@ -45,13 +45,7 @@ local function fill(template: string, feat: Feat): string
 	return (string.gsub(string.gsub(template, "{name}", feat.Name), "{text}", feat.Text))
 end
 
-local function award(player: Player, feat: Feat)
-	local feats = featData(player)
-	if not feats or feats.Done[feat.Id] then
-		return
-	end
-	feats.Done[feat.Id] = true
-	RewardService.notify(player, fill(if feat.Secret then FeatConfig.Text.Secret else FeatConfig.Text.Earned, feat))
+local function giveBadge(player: Player, feat: Feat)
 	if feat.BadgeId > 0 then
 		task.spawn(function()
 			local ok, err = pcall(function()
@@ -64,6 +58,16 @@ local function award(player: Player, feat: Feat)
 			end
 		end)
 	end
+end
+
+local function award(player: Player, feat: Feat)
+	local feats = featData(player)
+	if not feats or feats.Done[feat.Id] then
+		return
+	end
+	feats.Done[feat.Id] = true
+	RewardService.notify(player, fill(if feat.Secret then FeatConfig.Text.Secret else FeatConfig.Text.Earned, feat))
+	giveBadge(player, feat)
 end
 
 -- `value` is the new total (or the reached level) for feats of this kind.
@@ -87,9 +91,10 @@ local function bump(player: Player, key: string, amount: number): number
 end
 
 local function forgeLevel(player: Player): number
+	local data = PlayerData.get(player)
 	local best = 0
 	for _, track in HubConfig.Forge.Tracks do
-		local value = player:GetAttribute(track.DataKey)
+		local value = if data then data[track.DataKey] else nil
 		if type(value) == "number" then
 			best = math.max(best, value)
 		end
@@ -116,18 +121,20 @@ function FeatService.start()
 		if kind == "StageWon" or kind == "NightmareWon" or string.match(kind, "^Stage%d+Won$") then
 			check(player, kind, 1)
 		elseif kind == "Upgrade" then
-			task.defer(function() -- after the forge has written the new level attribute
-				check(player, "Forge", forgeLevel(player))
-			end)
+			check(player, "Forge", forgeLevel(player)) -- reported after the forge saved the new level
 		end
 	end)
 	PlayerData.onLoaded(function(player: Player)
-		featData(player)
+		local feats = featData(player)
+		-- Badges added after a player already earned the feat are handed out now.
+		for _, feat in FeatConfig.Feats do
+			if feats and feats.Done[feat.Id] then
+				giveBadge(player, feat)
+			end
+		end
 		-- Catch up on what the player already has (older saves, or feats added later).
 		check(player, "Level", LevelService.getLevel(player))
-		task.defer(function()
-			check(player, "Forge", forgeLevel(player))
-		end)
+		check(player, "Forge", forgeLevel(player))
 	end)
 	local function watch(player: Player)
 		zonesSeen[player] = {}
