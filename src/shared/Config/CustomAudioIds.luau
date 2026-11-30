@@ -1,6 +1,6 @@
 --!strict
 -- Our own CreativeClaw sounds (Zora 3, 30.11): save-as name -> Roblox audio asset id.
--- 0 = not uploaded yet: every slot that uses it falls back to its old library sound or stays silent.
+-- Uploaded 30.11 from RonRonNoa29 (Open Cloud). 0 = not uploaded yet: every slot that uses it falls back to its old library sound or stays silent.
 -- After the upload from Nir's account (RonRonNoa29), paste each number here. Nothing else changes.
 -- REMEMBER: a private audio plays only after it is granted to the experience
 -- (Creator Dashboard > Development Items > Audio > Permissions > Experiences).
@@ -8,48 +8,48 @@
 
 local CustomAudioIds = {
 	-- Gathering
-	lo_chop_1 = 0,
-	lo_chop_2 = 0,
-	lo_mine_1 = 0,
-	lo_mine_2 = 0,
-	lo_crit = 0,
-	lo_tree_crash = 0,
-	lo_rock_burst = 0,
-	lo_rare = 0,
-	lo_frenzy = 0,
-	lo_upgrade = 0,
-	lo_golden = 0,
+	lo_chop_1 = 132199827292488,
+	lo_chop_2 = 126289982093845,
+	lo_mine_1 = 117791296667403,
+	lo_mine_2 = 116010218863276,
+	lo_crit = 97210482521098,
+	lo_tree_crash = 78581646821430,
+	lo_rock_burst = 124598123483910,
+	lo_rare = 133565661152780,
+	lo_frenzy = 99962366704401,
+	lo_upgrade = 85246466467235,
+	lo_golden = 74026237090869,
 	-- UI and stings
-	lo_levelup = 0,
-	lo_coins = 0,
-	lo_quest_done = 0,
-	lo_unlock = 0,
-	lo_zone_frost = 0,
-	lo_zone_ember = 0,
+	lo_levelup = 120915026603538,
+	lo_coins = 75307311522641,
+	lo_quest_done = 111981381396144,
+	lo_unlock = 99446413339995,
+	lo_zone_frost = 111710047501822,
+	lo_zone_ember = 91249890117821,
 	-- Boss and elites
-	lo_boss_horn = 0,
-	lo_boss_roar = 0,
-	lo_boss_slam = 0,
-	lo_elite_spawn = 0,
-	lo_elite_death = 0,
-	lo_trophy = 0,
+	lo_boss_horn = 103771497230437,
+	lo_boss_roar = 98635519697052,
+	lo_boss_slam = 130433603810373,
+	lo_elite_spawn = 85392442207792,
+	lo_elite_death = 78153813795786,
+	lo_trophy = 94802221175001,
 	-- Ambience
-	lo_amb_town_day = 0,
-	lo_amb_town_night = 0,
-	lo_amb_meadow = 0,
-	lo_amb_frost_wind = 0,
-	lo_amb_lava = 0,
-	lo_amb_fountain = 0,
-	lo_amb_forge = 0,
-	lo_bell = 0,
-	lo_bridge = 0,
+	lo_amb_town_day = 78577485977118,
+	lo_amb_town_night = 138353694161038,
+	lo_amb_meadow = 84646309751919,
+	lo_amb_frost_wind = 124603417639951,
+	lo_amb_lava = 126207168499751,
+	lo_amb_fountain = 102689921547124,
+	lo_amb_forge = 74512268392069,
+	lo_bell = 101356189957481,
+	lo_bridge = 85511637486923,
 	-- Music
-	lo_mus_town = 0,
-	lo_mus_town_night = 0,
-	lo_mus_meadow = 0,
-	lo_mus_frost = 0,
-	lo_mus_ember = 0,
-	lo_mus_boss = 0,
+	lo_mus_town = 79197008400212,
+	lo_mus_town_night = 102592270540136,
+	lo_mus_meadow = 136552113276853,
+	lo_mus_frost = 121363797102871,
+	lo_mus_ember = 90892611234287,
+	lo_mus_boss = 113031658131856,
 } :: { [string]: number }
 
 local Ids = {}
