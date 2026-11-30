@@ -322,7 +322,9 @@ local function windupTell(attacker: Model, seconds: number)
 	local h = highlight :: Highlight
 	local oldColor, oldFill = h.FillColor, h.FillTransparency
 	h.FillColor = tell.Color
-	h.FillTransparency = tell.FillTransparency
+	-- A real animated model (the wild boss) already shows its windup: a lighter fill keeps its texture.
+	local modelFill = attacker:GetAttribute("WindupFillTransparency")
+	h.FillTransparency = if type(modelFill) == "number" then modelFill else tell.FillTransparency
 	task.delay(seconds, function()
 		if temporary then
 			h:Destroy()

@@ -256,7 +256,12 @@ local WildEliteConfig = {
 				Walk = { Name = "GnarlhornWalk", Speed = 0.65 }, -- Meshy's walk is a brisk human walk: slowed
 				Roar = { Name = "GnarlhornRoar", Speed = 1 },
 			},
-			AssetIds = {} :: { [string]: number }, -- clip name -> uploaded animation id (needs a yes first)
+			-- Clip name -> uploaded animation id (root pose already renamed). Uploaded 30.11 by Nir's account
+			-- RonRonNoa29 (Nir's yes): they play only in places owned by that account.
+			AssetIds = {
+				GnarlhornWalk = 126029122216831,
+				GnarlhornRoar = 115293784600710,
+			} :: { [string]: number },
 			StudioClipsFolder = "BossClips", -- ReplicatedStorage.<this>: KeyframeSequences, Studio only
 			ClipRootName = "Armature", -- the clip files' root pose; renamed to the model's root part
 			-- The model streams to the client in pieces: how long BossAnimator keeps looking for it.
@@ -267,6 +272,21 @@ local WildEliteConfig = {
 			AnimateMaxDistance = 150, -- studs from the camera; farther = no walk (phones)
 			UpdateSeconds = 0.15,
 			Fade = 0.25,
+			-- Attack and death have no clip: they are posed in code (shared MonsterMotion, the same
+			-- motion as the zone monsters), so nothing extra is bought or uploaded.
+			Motion = {
+				Attack = "Slam", -- "Slam" (two fists) or "Swipe" (one claw)
+				AttackMinSeconds = 0.9, -- the whole attack never plays faster; the blow lands with the hit
+				BlendPortion = 0.12, -- of the attack: easing in from / out to the rest pose
+				DeathSeconds = 1.1, -- knees buckle, it falls on its back
+				ClipFade = 0.1, -- the walk / roar fade out this fast when an attack starts
+				AuthoredArmDropDegrees = 53, -- the arm rest the motion was written for (zone monsters)
+				CorpseFadeDelay = 1.2, -- seconds: the corpse turns see-through only after the fall
+			},
+			-- Studio shots 30.11: the boss aura (green light 2 / range 22) tinted the whole model green.
+			ModelAura = { LightBrightness = 0.5, LightRange = 10, ParticleRate = 10 },
+			-- The attack warning fills the model this see-through (the arena 0.35 hid the texture).
+			WindupFillTransparency = 0.8,
 		},
 		Look = {
 			Body = C(74, 60, 46),

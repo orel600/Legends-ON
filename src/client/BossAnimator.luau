@@ -4,6 +4,12 @@
 -- hit box, the moves and the timing all stay the server's. No model, no clips or too far = nothing.
 --   * Walk: looped while the boss's body moves faster than Visual.WalkMinSpeed.
 --   * Roar: once when it wakes and each time the server bumps the model attribute Visual.RoarAttribute.
+--   * Attack: posed in code (shared MonsterMotion, Visual.Motion) when the ActionState attribute turns
+--     "Windup", timed so the blow lands when the server's hit does. No clip, so nothing to upload.
+--   * Death: the same code fall as the zone monsters when Health reaches 0.
+-- Clips (Animator) and code poses never run at once: an attack or the fall stops the clips first.
+-- Code poses are written in RunService.PreSimulation, AFTER the Animator's step, so the Animator can
+-- not overwrite them before the frame is drawn (written in RenderStepped they would be lost).
 -- WHERE THE CLIPS COME FROM (same rule as AnimationConfig, no uploads here):
 --   * Visual.AssetIds: uploaded animation ids by clip name. Empty until an upload is approved.
 --   * Studio only: KeyframeSequences named like the clips in ReplicatedStorage.<Visual.StudioClipsFolder>
@@ -18,10 +24,16 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
+local MonsterMotion = require(ReplicatedStorage.Shared.MonsterMotion)
+local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
 local WildEliteConfig = require(ReplicatedStorage.Shared.Config.WildEliteConfig)
 
 local Visual = WildEliteConfig.Boss.Visual
+local Motion = Visual.Motion
+
+type BoneRig = { bone: Bone, name: string, rest: CFrame, restInverse: CFrame, at: Vector3, fix: Vector3 }
 
 type Rig = {
 	model: Model,
@@ -30,6 +42,13 @@ type Rig = {
 	roar: AnimationTrack?,
 	connection: RBXScriptConnection?,
 	lateController: RBXScriptConnection?,
+	bones: { BoneRig }?, -- nil: the rig lacks a bone the code motion needs (clips still play)
+	height: number,
+	attackSeconds: number,
+	wasWindup: boolean,
+	attackStart: number?,
+	deathStart: number?,
+	posed: boolean, -- code poses were written last frame
 }
 
 local BossAnimator = {}
@@ -121,9 +140,64 @@ local function loadTrack(animator: Animator, name: string, rootName: string, loo
 	return track
 end
 
+-- The bones the code motion poses, with their rest pose in the model frame (front +Z, up +Y, left +X).
+-- Bone.WorldCFrame is the rest pose (it leaves Transform out), so this works while a clip plays.
+local function collectBones(part: MeshPart, root: BasePart): { BoneRig }?
+	local wanted: { [string]: boolean } = {}
+	for _, name in MonsterMotion.Bones do
+		wanted[name] = true
+	end
+	-- The model faces the hit box's look (-Z); the motion's front is +Z.
+	local toModel = (root.CFrame.Rotation * CFrame.Angles(0, math.pi, 0)):Inverse()
+	local bones: { BoneRig } = {}
+	for _, descendant in part:GetDescendants() do
+		if descendant:IsA("Bone") and wanted[descendant.Name] then
+			local rest = toModel * descendant.WorldCFrame.Rotation
+			table.insert(bones, {
+				bone = descendant,
+				name = descendant.Name,
+				rest = rest,
+				restInverse = rest:Inverse(),
+				at = toModel * descendant.WorldPosition,
+				fix = Vector3.zero,
+			})
+			wanted[descendant.Name] = false
+		end
+	end
+	if #bones ~= #MonsterMotion.Bones then
+		return nil
+	end
+	-- Same arm fit as the zone monsters: bring each upper arm to the rest the motion was written on.
+	local byName: { [string]: BoneRig } = {}
+	for _, bone in bones do
+		byName[bone.name] = bone
+	end
+	for side, sign in { Left = -1, Right = 1 } do
+		local upper, fore = byName[side .. "Arm"], byName[side .. "ForeArm"]
+		if upper and fore then
+			local along = fore.at - upper.at
+			local drop = math.deg(math.atan2(-along.Y, Vector3.new(along.X, 0, along.Z).Magnitude))
+			upper.fix = Vector3.new(0, 0, sign * (Motion.AuthoredArmDropDegrees - drop))
+		end
+	end
+	return bones
+end
+
+local function busy(rig: Rig): boolean
+	return rig.attackStart ~= nil or rig.deathStart ~= nil
+end
+
+local function stopClips(rig: Rig)
+	for _, track in { rig.walk, rig.roar } do
+		if track and track.IsPlaying then
+			track:Stop(Motion.ClipFade)
+		end
+	end
+end
+
 local function playRoar(rig: Rig)
 	local roar = rig.roar
-	if roar then
+	if roar and not busy(rig) then
 		roar:Play(Visual.Fade, 1, Visual.Clips.Roar.Speed)
 	end
 end
@@ -184,6 +258,11 @@ local function adopt(model: Instance)
 		end
 		return
 	end
+	local typeId = model:GetAttribute("Creature")
+	local types = WaveConfig.CreatureTypes :: { [string]: { AttackWindup: number? } }
+	local def = if type(typeId) == "string" then types[typeId] else nil
+	local windup = (if def then def.AttackWindup else nil) or 0.8
+	local hitAt = (MonsterMotion.HitAt :: { [string]: number })[Motion.Attack] or 0.6
 	local rig: Rig = {
 		model = model,
 		root = root :: BasePart,
@@ -191,6 +270,13 @@ local function adopt(model: Instance)
 		roar = loadTrack(animator, Visual.Clips.Roar.Name, part.Name, false),
 		connection = nil,
 		lateController = nil,
+		bones = collectBones(part, root :: BasePart),
+		height = part.Size.Y,
+		attackSeconds = math.max(Motion.AttackMinSeconds, windup / hitAt),
+		wasWindup = false,
+		attackStart = nil,
+		deathStart = nil,
+		posed = false,
 	}
 	rig.connection = model:GetAttributeChangedSignal(Visual.RoarAttribute):Connect(function()
 		playRoar(rig)
@@ -222,11 +308,76 @@ local function update()
 			local speed = Vector3.new(velocity.X, 0, velocity.Z).Magnitude
 			local near = camera ~= nil
 				and (camera.CFrame.Position - rig.root.Position).Magnitude <= Visual.AnimateMaxDistance
-			local moving = near and speed >= Visual.WalkMinSpeed
+			local moving = near and speed >= Visual.WalkMinSpeed and not busy(rig)
 			if moving and not walk.IsPlaying then
 				walk:Play(Visual.Fade, 1, Visual.Clips.Walk.Speed)
 			elseif not moving and walk.IsPlaying then
 				walk:Stop(Visual.Fade)
+			end
+		end
+	end
+end
+
+-- Code poses (attack, fall): a rotation delta per bone in the model frame, Transform = R^-1 * D * R,
+-- blended with the rest pose by weight (the clips are stopped, so rest is where they leave it).
+local function applyPose(rig: Rig, bones: { BoneRig }, pose: MonsterMotion.Pose, weight: number)
+	for _, bone in bones do
+		local delta = pose.r[bone.name] + bone.fix
+		local turn = CFrame.fromEulerAnglesYXZ(math.rad(delta.X), math.rad(delta.Y), math.rad(delta.Z))
+		local transform = bone.restInverse * turn * bone.rest
+		if bone.name == MonsterMotion.HipsBone then
+			transform = CFrame.new(bone.restInverse * (pose.hips * rig.height)) * transform
+		end
+		bone.bone.Transform = if weight >= 1 then transform else CFrame.new():Lerp(transform, weight)
+	end
+	rig.posed = true
+end
+
+local function clearPose(rig: Rig, bones: { BoneRig })
+	if rig.posed then
+		for _, bone in bones do
+			bone.bone.Transform = CFrame.identity
+		end
+		rig.posed = false
+	end
+end
+
+local function poseStep()
+	local camera = Workspace.CurrentCamera
+	local now = os.clock()
+	for model, rig in rigs do
+		local bones = rig.bones
+		if not bones or not model.Parent then
+			continue
+		end
+		-- Follow the state even when far away, so a fall is never missed.
+		local health = model:GetAttribute(CombatConfig.HealthAttribute)
+		if not rig.deathStart and type(health) == "number" and health <= 0 then
+			rig.deathStart = now
+			rig.attackStart = nil
+			stopClips(rig)
+		end
+		local windup = model:GetAttribute(CombatConfig.ActionStateAttribute) == "Windup"
+		if windup and not rig.wasWindup and not rig.deathStart then
+			rig.attackStart = now
+			stopClips(rig)
+		end
+		rig.wasWindup = windup
+		local near = camera ~= nil
+			and (camera.CFrame.Position - rig.root.Position).Magnitude <= Visual.AnimateMaxDistance
+		local deathStart, attackStart = rig.deathStart, rig.attackStart
+		if deathStart then
+			local u = math.min(1, (now - deathStart) / Motion.DeathSeconds)
+			applyPose(rig, bones, MonsterMotion.death(u), math.min(1, u * 8))
+		elseif attackStart then
+			local u = (now - attackStart) / rig.attackSeconds
+			if u >= 1 then
+				rig.attackStart = nil
+				clearPose(rig, bones) -- the clips take over again (update)
+			elseif near then
+				local edge = Motion.BlendPortion
+				local weight = math.min(1, u / edge, (1 - u) / edge)
+				applyPose(rig, bones, MonsterMotion.attack(Motion.Attack :: any, u), weight)
 			end
 		end
 	end
@@ -250,6 +401,7 @@ function BossAnimator.start()
 			update()
 		end
 	end)
+	RunService.PreSimulation:Connect(poseStep)
 end
 
 return BossAnimator

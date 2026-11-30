@@ -68,8 +68,15 @@ function BossBar.start()
 	local boss: Model? = nil
 	local connections: { RBXScriptConnection } = {}
 	local chipTween: Tween? = nil
+	-- The wild boss also carries an overhead name tag (WildEliteService "EliteTag"). While this bar
+	-- shows its name, that tag is hidden on this client so the name is not shown twice.
+	local hiddenTag: BillboardGui? = nil
 
 	local function clear()
+		if hiddenTag then
+			hiddenTag.Enabled = true
+			hiddenTag = nil
+		end
 		for _, connection in connections do
 			connection:Disconnect()
 		end
@@ -91,6 +98,13 @@ function BossBar.start()
 		boss = model
 		local custom = model:GetAttribute("BossName") -- the open world's mini-boss (WildEliteService)
 		nameLabel.Text = if type(custom) == "string" then custom else Config.Names[typeId] or Config.DefaultName
+		if model:GetAttribute("WildBoss") then
+			local tag = model:FindFirstChild(Config.WildBossTagName, true)
+			if tag and tag:IsA("BillboardGui") then
+				tag.Enabled = false
+				hiddenTag = tag
+			end
+		end
 		for _, phase in (def.Phases or {}) :: { any } do
 			local tick = Instance.new("Frame")
 			tick.BorderSizePixel = 0
