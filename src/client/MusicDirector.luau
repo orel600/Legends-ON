@@ -73,7 +73,8 @@ local function resolve(track: Track, parent: SoundGroup, looped: boolean): Sound
 			end)
 		end)
 		if loaded then
-			sound.Parent = parent
+			-- One-shots play as clones: the template stays out of the tree, so a play = one Sound.
+			sound.Parent = if looped then parent else nil
 			resolved[track] = sound
 			usedCustom[track] = id == customId
 			return sound

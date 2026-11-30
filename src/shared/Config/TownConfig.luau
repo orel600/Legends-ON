@@ -585,21 +585,22 @@ local TownConfig = {
 
 	-- Client ambience. Our own sounds (Config.CustomAudioIds, Zora 3) where we have one; the rest
 	-- stay EMPTY: pick free library sounds in Studio's Toolbox and paste their numbers. Empty = silent.
-	-- Volumes for our own files were set from their measured loudness (sounds-manifest.md).
+	-- Volumes for our own files come from their measured loudness: beds ~9 dB under the music,
+	-- fountain / forge a little louder up close (AudioConfig.Ambience has the formula).
 	Sounds = {
-		Birds = { Ids = Custom.list("lo_amb_town_day"), Volume = 2, When = "Day", TownOnly = true },
-		Crickets = { Ids = Custom.list("lo_amb_town_night"), Volume = 0.3, When = "Night" },
+		Birds = { Ids = Custom.list("lo_amb_town_day"), Volume = 0.72, When = "Day", TownOnly = true },
+		Crickets = { Ids = Custom.list("lo_amb_town_night"), Volume = 0.08, When = "Night" },
 		Market = { Ids = {}, Volume = 0.4, When = "Day", Position = Vector3.new(0, 4, -100), RollOff = 70 },
 		Fountain = {
 			Ids = Custom.list("lo_amb_fountain"),
-			Volume = 1.5,
+			Volume = 0.7,
 			When = "Always",
 			Position = Vector3.new(0, 3, -50),
 			RollOff = 35,
 		},
 		Forge = {
 			Ids = Custom.list("lo_amb_forge"),
-			Volume = 1.5,
+			Volume = 0.45,
 			When = "Always",
 			Position = Vector3.new(-18, 3, 12),
 			RollOff = 35,

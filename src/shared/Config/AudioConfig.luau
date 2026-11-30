@@ -82,10 +82,12 @@ local AudioConfig = {
 	ZoneStings = { Frostfang = "ZoneFrostfang", Ember = "ZoneEmber" } :: { [string]: string },
 
 	-- Looped zone beds under the music (the town has its own, TownConfig.Sounds). Not in a run.
+	-- Volumes measured 30.11: our music plays at about -33 dB (file RMS -15 x 0.35 x group 0.35);
+	-- each bed is set to about -42 dB, ~9 dB under it. Volume = 10^((-42 - file RMS dB) / 20).
 	Ambience = {
-		Meadow = { Ids = {}, Volume = 3, Custom = "lo_amb_meadow", CustomVolume = 3 },
-		Frostfang = { Ids = {}, Volume = 0.5, Custom = "lo_amb_frost_wind", CustomVolume = 0.5 },
-		Ember = { Ids = {}, Volume = 0.4, Custom = "lo_amb_lava", CustomVolume = 0.4 },
+		Meadow = { Ids = {}, Volume = 1.15, Custom = "lo_amb_meadow", CustomVolume = 1.15 },
+		Frostfang = { Ids = {}, Volume = 0.14, Custom = "lo_amb_frost_wind", CustomVolume = 0.14 },
+		Ember = { Ids = {}, Volume = 0.08, Custom = "lo_amb_lava", CustomVolume = 0.08 }, -- bass rumble, weak on phones: ~3 dB hotter
 	} :: { [string]: Track },
 
 	-- 3D one-shots on the wild lands' special monsters (client WildSounds). Range in studs.
