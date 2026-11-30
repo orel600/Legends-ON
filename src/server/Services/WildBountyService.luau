@@ -22,6 +22,7 @@ local WildGearService = require(script.Parent.WildGearService)
 local WildService = require(script.Parent.WildService)
 local GatherConfig = require(ReplicatedStorage.Shared.Config.GatherConfig)
 local GatherService = require(script.Parent.GatherService)
+local LevelService = require(script.Parent.LevelService)
 
 local Hunter = WildConfig.Hunter
 local Bounties = WildConfig.Bounties
@@ -121,6 +122,7 @@ local function onPrompt(player: Player)
 		and (not bounty.Gather or GatherService.take(player, bounty.Gather, bounty.Goal))
 	then
 		RewardService.addCoins(player, bounty.Coins, "bounty")
+		LevelService.reward(player, "Bounty")
 		b.Index += 1
 		b.Id = idAt(b.Index)
 		b.Progress = 0

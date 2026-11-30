@@ -142,6 +142,7 @@ local UiConfig = {
 			"PortalCountdown",
 			"BountyLine",
 			"GatherBag",
+			"XpBar",
 		},
 	},
 

@@ -20,6 +20,7 @@ local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local GatherConfig = require(ReplicatedStorage.Shared.Config.GatherConfig)
 local GatherFun = require(script.Parent.GatherFun)
 local GatherModels = require(script.Parent.GatherModels)
+local LevelService = require(script.Parent.LevelService)
 local PlayerData = require(script.Parent.PlayerData)
 local Remotes = require(script.Parent.Remotes)
 local RewardService = require(script.Parent.RewardService)
@@ -397,6 +398,7 @@ local function strike(player: Player, node: Node, root: BasePart)
 
 	local amount, crit = GatherFun.rollHit(player, node.config)
 	GatherService.add(player, node.config.Item, amount)
+	LevelService.reward(player, "Gather", amount) -- hero XP per item gathered
 	cutSlice(node, slice, player, toPlayer, amount, crit)
 
 	if #node.slices == 0 then

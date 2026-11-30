@@ -48,6 +48,7 @@ local ErrandService = require(Services.ErrandService)
 local GatherService = require(Services.GatherService)
 local PerkService = require(Services.PerkService)
 local QuestService = require(Services.QuestService)
+local LevelService = require(Services.LevelService)
 local PrefsService = require(Services.PrefsService)
 local NpcService = require(Services.NpcService)
 local WorldPerf = require(Services.WorldPerf)
@@ -123,6 +124,7 @@ HubService.start() -- start area: portal + forge; also registers onLoaded
 PerkService.start() -- trainer in the start area (after HubService); registers onLoaded
 QuestService.start() -- daily quests; registers onLoaded
 PrefsService.start() -- saved settings + tutorial step; registers onLoaded and two remotes
+LevelService.start() -- hero levels + XP (after RewardService); registers onLoaded
 TownService.start() -- the starting town around the start area; day/night, drawbridge, Zone attribute
 WildService.start() -- creature camps in the forest outside the walls (after ArenaService + CreatureService)
 WorldZonesService.start() -- Frostfang Peaks + Ember Wastes past the meadow (ground, props, lava, Zone attribute)
