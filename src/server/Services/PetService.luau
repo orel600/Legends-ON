@@ -393,6 +393,81 @@ local function roll(egg: Egg): string
 	return last
 end
 
+-- The egg's weights, limited to pets of at least `minOrder` rarity.
+local function rollAtLeast(egg: Egg, minOrder: number): string?
+	local total = 0
+	for id, w in egg.Weights do
+		if PetConfig.Pets[id] and rarityOrder(id) >= minOrder then
+			total += w
+		end
+	end
+	if total <= 0 then
+		return nil
+	end
+	local pick = rng:NextNumber(0, total)
+	local last: string? = nil
+	for id, w in egg.Weights do
+		if PetConfig.Pets[id] and rarityOrder(id) >= minOrder then
+			last = id
+			pick -= w
+			if pick <= 0 then
+				return id
+			end
+		end
+	end
+	return last
+end
+
+-- A normal roll, unless a pity counter is full: then the best due rarity is guaranteed.
+-- Counters (data.PetPity = { [rarity] = hatches without it }) reset when that rarity or better drops.
+local function pityRoll(egg: Egg, data: { [string]: any }): string
+	if type(data.PetPity) ~= "table" then
+		data.PetPity = {}
+	end
+	local counters = data.PetPity
+	local id: string? = nil
+	local dueOrder = 0
+	for rarity, limit in PetConfig.Pity do
+		local order = PetConfig.Rarities[rarity].Order
+		if (counters[rarity] or 0) + 1 >= limit and order > dueOrder then
+			dueOrder = order
+		end
+	end
+	if dueOrder > 0 then
+		id = rollAtLeast(egg, dueOrder)
+	end
+	local result = id or roll(egg)
+	local got = rarityOrder(result)
+	for rarity in PetConfig.Pity do
+		if got >= PetConfig.Rarities[rarity].Order then
+			counters[rarity] = 0
+		else
+			counters[rarity] = (counters[rarity] or 0) + 1
+		end
+	end
+	return result
+end
+
+-- "Legendary for sure in 3 hatches!" when a guarantee is close, else "".
+local function pityHint(data: { [string]: any }): string
+	local counters = if type(data.PetPity) == "table" then data.PetPity else {}
+	local best, bestLeft = "", math.huge
+	for rarity, limit in PetConfig.Pity do
+		local left = limit - (counters[rarity] or 0)
+		if
+			left <= PetConfig.PityHintBelow
+			and PetConfig.Rarities[rarity].Order
+				> (PetConfig.Rarities[best] and PetConfig.Rarities[best].Order or 0)
+		then
+			best, bestLeft = rarity, left
+		end
+	end
+	if best == "" then
+		return ""
+	end
+	return if bestLeft <= 1 then ` Next egg: {best} for sure!` else ` {best} for sure within {bestLeft} eggs!`
+end
+
 local function hatch(player: Player, eggId: string)
 	local egg = PetConfig.Eggs[eggId]
 	local pets, data = owned(player)
@@ -418,7 +493,7 @@ local function hatch(player: Player, eggId: string)
 	end
 	lastHatch[player] = now
 
-	local id = roll(egg)
+	local id = pityRoll(egg, data)
 	local pet = PetConfig.Pets[id]
 	local had = type(pets[id]) == "number" and pets[id] > 0
 	pets[id] = (if type(pets[id]) == "number" then pets[id] else 0) + 1
@@ -428,6 +503,7 @@ local function hatch(player: Player, eggId: string)
 		RewardService.notify(
 			player,
 			`{pet.Rarity} {pet.Name} again! You already have one: +{PetConfig.DuplicateCoins} coins back.`
+				.. pityHint(data)
 		)
 	else
 		local equipNow = rarityOrder(id) > rarityOrder(data.Pet)
@@ -438,6 +514,7 @@ local function hatch(player: Player, eggId: string)
 			player,
 			`You hatched a {pet.Rarity} {pet.Name}, {pet.Home}! ({bonusText(pet)})`
 				.. (if equipNow then "" else " Swap pets at the nest.")
+				.. pityHint(data)
 		)
 	end
 	publish(player)

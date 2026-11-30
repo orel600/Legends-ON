@@ -41,6 +41,7 @@ function PlayerDataSchema.template(): Data
 		Xp = 0, -- XP inside the current level (LevelService)
 		Pets = {}, -- hatched pets { [PetId] = count } (PetService)
 		Pet = "", -- equipped pet id ("" = none)
+		PetPity = {}, -- hatches in a row without each rarity { Epic = n, Legendary = n } (PetConfig.Pity)
 	}
 end
 

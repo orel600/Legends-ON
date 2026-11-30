@@ -43,6 +43,10 @@ local PetConfig = {
 	PromptHoldSeconds = 0.6,
 	HatchCooldown = 1.5, -- seconds between two hatches for one player (no prompt spam)
 	DuplicateCoins = 25, -- a pet you already have gives these coins back
+	-- Pity: after this many hatches in a row without a pet of this rarity (or rarer), the next egg
+	-- gives one for sure. Saved per player in PetPity. Weights alone give Gnarlet ~1 in 100.
+	Pity = { Epic = 25, Legendary = 80 },
+	PityHintBelow = 10, -- say "Legendary in N hatches!" once this few are left
 	-- Coin rewards with these reasons never get a pet bonus (refunds, quests, selling already-boosted wood).
 	NoBoostReasons = { quest = true, refund = true, ["armory refund"] = true, trade = true },
 
