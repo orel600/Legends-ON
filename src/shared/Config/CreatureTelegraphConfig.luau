@@ -33,7 +33,9 @@ local CreatureTelegraphConfig = {
 		Transparency = 0.35,
 		FinalTransparency = 0.05,
 		HeightAboveGround = 0.3,
-		MinWidth = 3.5, -- studs: thin bodies still get a lane you can see
+		MinWidth = 4.5, -- studs: thin bodies still get a lane you can see
+		MinReach = 5, -- studs the lane always shows PAST the body's front edge (pass 4: it hid underfoot)
+		PulseSeconds = 0.14, -- blink speed during the windup
 	},
 }
 

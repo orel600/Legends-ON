@@ -28,10 +28,10 @@ local ControlsConfig = {
 			-- Nir 30.11: no jump for now (default.project.json StarterPlayer CharacterJumpPower 0), so the
 			-- Roblox jump button is gone and Attack takes the thumb's home spot in the corner.
 			{ Intent = "Basic", Label = "⚔️", Offset = Vector2.new(-115, -80), Size = 104 }, -- tap / hold = heavy
-			{ Intent = "Special", Label = "✨", Offset = Vector2.zero, Size = 58, Arc = true },
-			{ Intent = "Guard", Label = "🛡️", Offset = Vector2.zero, Size = 58, Arc = true }, -- hold; not the archer
-			{ Intent = "Escape", Label = "💨", Offset = Vector2.zero, Size = 58, Arc = true }, -- kits with an escape
-			{ Intent = "Skill", Label = "🔥", Offset = Vector2.zero, Size = 58, Arc = true }, -- weapon skill only
+			{ Intent = "Special", Label = "✨", Offset = Vector2.zero, Size = 66, Arc = true },
+			{ Intent = "Guard", Label = "🛡️", Offset = Vector2.zero, Size = 66, Arc = true }, -- hold; not the archer
+			{ Intent = "Escape", Label = "💨", Offset = Vector2.zero, Size = 74, Arc = true }, -- kits with an escape
+			{ Intent = "Skill", Label = "🔥", Offset = Vector2.zero, Size = 70, Arc = true }, -- weapon skill only
 			-- Shown only while a Downed ally is in revive range: away from the arc, low left.
 			{ Intent = "Revive", Label = "❤️", Offset = Vector2.new(-355, -45), Size = 58 }, -- hold
 		} :: { TouchButton },
@@ -39,7 +39,7 @@ local ControlsConfig = {
 		-- phone and iPad (it sits right / above-right of Attack).
 		Arc = {
 			Center = Vector2.new(-115, -80), -- = the Attack button's centre
-			Radius = 112,
+			Radius = 124, -- Kat 30.11 (phone research): bigger, well-spaced buttons; dodge not tiny
 			AnglesDegrees = { 180, 145, 110, 75 }, -- 180 = straight left, 90 = straight up
 		},
 		HoldToChargeSeconds = 0.3, -- holding Attack this long starts the heavy (charge) attack

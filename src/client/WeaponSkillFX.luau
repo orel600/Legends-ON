@@ -553,7 +553,11 @@ local PIP_STYLES: { PipStyle } = {
 	},
 }
 
-local pips: { [Model]: BillboardGui } = {}
+-- Each monster's pips hang on a client Attachment in Terrain that follows its anchor part every
+-- frame: the same path as the "miss" text, which shows in every Studio capture (Asta pass 4: guis
+-- adorned straight to a server monster part, pips AND health bars, never showed there).
+local pips: { [Model]: Attachment } = {}
+local pipAnchors: { [Model]: BasePart } = {}
 
 local waitingForAnchor: { [Model]: boolean } = {}
 local loggedPips: { [Model]: boolean } = {}
@@ -566,21 +570,19 @@ local function setPips(model: Model)
 			table.insert(rows, { style = style, count = value })
 		end
 	end
-	local gui = pips[model]
-	if gui then
-		gui:Destroy()
+	local old = pips[model]
+	if old then
+		old:Destroy()
 		pips[model] = nil
+		pipAnchors[model] = nil
 	end
 	if #rows == 0 then
 		return
 	end
-	-- Asta pass 3 (pips never seen): built exactly like the health bars that DO show: the gui lives
-	-- in PlayerGui (not inside a streamed, server-owned part), Adornee = the same anchor part, and it
-	-- sits just above the model's own bar height.
-	local playerGui = localPlayer:FindFirstChildOfClass("PlayerGui")
+	-- The anchor part (same as the health bars); the gui sits just above the model's own bar height.
 	local root = rootOf(model)
-	if not playerGui or not root then
-		if not root and not waitingForAnchor[model] then
+	if not root then
+		if not waitingForAnchor[model] then
 			waitingForAnchor[model] = true
 			local connection: RBXScriptConnection
 			connection = model.ChildAdded:Connect(function(child)
@@ -598,9 +600,12 @@ local function setPips(model: Model)
 	local barY = if type(ownBar) == "number" then ownBar else CombatConfig.Client.BarOffsetY
 	local g = Instance.new("BillboardGui")
 	g.Name = "SkillPips"
-	g.Adornee = root
+	local holder = Instance.new("Attachment")
+	holder.Name = "SkillPipsAnchor"
+	holder.WorldPosition = root.Position
+	holder.Parent = workspace.Terrain
+	g.Adornee = holder
 	g.AlwaysOnTop = true
-	g.ResetOnSpawn = false
 	g.MaxDistance = CombatConfig.Client.BarMaxDistance
 	g.LightInfluence = 0
 	g.StudsOffset = Vector3.new(0, barY + Fx.PipAboveBarStuds, 0)
@@ -645,8 +650,9 @@ local function setPips(model: Model)
 		end
 		line.Parent = g
 	end
-	g.Parent = playerGui
-	pips[model] = g
+	g.Parent = holder
+	pips[model] = holder
+	pipAnchors[model] = root
 	if RunService:IsStudio() and not loggedPips[model] then
 		loggedPips[model] = true -- one console line per monster, so a playtest can confirm creation
 		print(`[SkillPips] shown over {model.Name}: {#rows} row(s)`)
@@ -667,18 +673,20 @@ local function watchCombatant(instance: Instance)
 		setFrozen(model)
 	end)
 	model.AncestryChanged:Connect(function()
-		local gui = pips[model]
-		if gui and not model:IsDescendantOf(workspace) then
+		local holder = pips[model]
+		if holder and not model:IsDescendantOf(workspace) then
 			pips[model] = nil
-			gui:Destroy()
+			pipAnchors[model] = nil
+			holder:Destroy()
 		end
 	end)
 	model.Destroying:Connect(function()
-		local gui = pips[model]
-		if gui then
-			gui:Destroy() -- it lives in PlayerGui now, so it does not die with the model
+		local holder = pips[model]
+		if holder then
+			holder:Destroy() -- it lives in Terrain, so it does not die with the model
 		end
 		pips[model] = nil
+		pipAnchors[model] = nil
 		waitingForAnchor[model] = nil
 		loggedPips[model] = nil
 		local block = iceBlocks[model]
@@ -845,6 +853,14 @@ local function startHud()
 end
 
 function WeaponSkillFX.start()
+	RunService.Heartbeat:Connect(function()
+		for model, holder in pips do
+			local root = pipAnchors[model]
+			if root and root.Parent then
+				holder.WorldPosition = root.Position
+			end
+		end
+	end)
 	for _, instance in CollectionService:GetTagged(CombatConfig.Tag) do
 		watchCombatant(instance)
 	end

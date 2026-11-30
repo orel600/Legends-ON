@@ -27,7 +27,7 @@ local function marker(
 	color: Color3,
 	seconds: number,
 	round: boolean,
-	look: { Transparency: number, FinalTransparency: number }?
+	look: { Transparency: number, FinalTransparency: number, PulseSeconds: number? }?
 )
 	local fade = look or Config
 	local part = Instance.new("Part")
@@ -49,9 +49,19 @@ local function marker(
 		part.CFrame = cframe
 	end
 	part.Parent = workspace
-	TweenService:Create(part, TweenInfo.new(seconds, Enum.EasingStyle.Linear), {
-		Transparency = fade.FinalTransparency,
-	}):Play()
+	local pulse = look and look.PulseSeconds
+	if pulse and pulse > 0 then
+		-- Asta pass 4: a blinking warning reads on a phone; a slow fade did not.
+		TweenService:Create(
+			part,
+			TweenInfo.new(pulse, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+			{ Transparency = fade.FinalTransparency }
+		):Play()
+	else
+		TweenService:Create(part, TweenInfo.new(seconds, Enum.EasingStyle.Linear), {
+			Transparency = fade.FinalTransparency,
+		}):Play()
+	end
 	task.delay(seconds, function()
 		part:Destroy()
 	end)
@@ -93,15 +103,29 @@ local function meleeWarning(attacker: Model, action: any, aim: any)
 	local shape = action.Shape
 	local seconds = action.Windup
 	if shape.Kind == "Box" then
-		local centre = base + direction * (action.Range / 2)
+		-- Asta pass 4: the lane hid under the body. It now starts at the body's front edge and reaches
+		-- at least Melee.MinReach past it, with an arrow tip pointing at you.
+		local body = attacker.PrimaryPart
+		local half = if body then math.max(body.Size.X, body.Size.Z) / 2 else 1.5
+		local reach = math.max(action.Range, half + Melee.MinReach)
+		local length = reach - half
+		local width = math.max(shape.Width, Melee.MinWidth)
+		local centre = base + direction * (half + length / 2)
 		marker(
-			Vector3.new(math.max(shape.Width, Melee.MinWidth), 0, action.Range),
+			Vector3.new(width, 0, length),
 			CFrame.lookAt(centre, centre + direction),
 			Config.LeapColor,
 			seconds,
 			false,
 			Melee
 		)
+		local tip = base + direction * reach
+		for _, side in { -1, 1 } do
+			local arm = CFrame.lookAt(tip, tip + direction)
+				* CFrame.Angles(0, math.rad(35 * side), 0)
+				* CFrame.new(0, 0, width * 0.35)
+			marker(Vector3.new(0.6, 0, width * 0.75), arm, Config.LeapColor, seconds, false, Melee)
+		end
 	elseif shape.Kind == "Sphere" then
 		local centre = base + direction * action.Range
 		local d = shape.Radius * 2
