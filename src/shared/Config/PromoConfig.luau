@@ -19,7 +19,7 @@ local PromoConfig = {
 	-- exact take time as a black/white code strip at the bottom of the screen. The editor reads the code
 	-- and rebuilds a perfect 60 fps video, so dropped or uneven frames in the screen recording don't
 	-- matter. 1 = normal speed, no strip. Particles and NPC animations are slowed by the same amount.
-	TimeScale = 0.25,
+	TimeScale = 0.125,
 	StampCells = 26, -- code strip: white guard, 24 bits (take time in ms), black guard
 	StampHeight = 12, -- pixels
 
