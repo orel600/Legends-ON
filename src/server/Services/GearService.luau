@@ -197,6 +197,13 @@ local function onPrompt(player: Player, id: string)
 			RewardService.notify(player, (string.gsub(GearConfig.Text.Equipped, "{name}", name)))
 		end
 	else
+		local need = GearConfig.levelFor(item)
+		local level = player:GetAttribute("Level") -- set by the server's LevelService only
+		if need and (type(level) ~= "number" or level < need) then
+			local text = string.gsub(GearConfig.Text.NeedLevel, "{level}", tostring(need))
+			RewardService.notify(player, (string.gsub(text, "{name}", name)))
+			return
+		end
 		local missing = missingText(player, item.Cost)
 		if missing == nil then
 			RewardService.notify(player, GearConfig.Text.NotLoaded)
@@ -900,6 +907,7 @@ local function label(host: BasePart, item: Item)
 	gui.MaxDistance = GearConfig.LabelDistance
 	gui.LightInfluence = 0
 	gui.Parent = host
+	CollectionService:AddTag(gui, "GearLabel") -- client GearPrompt shows only the nearest one
 	local function line(text: string, y: number, h: number, color: Color3, bold: boolean)
 		local t = Instance.new("TextLabel")
 		t.BackgroundTransparency = 1
@@ -913,7 +921,9 @@ local function label(host: BasePart, item: Item)
 		t.Font = if bold then Enum.Font.FredokaOne else Enum.Font.GothamMedium
 		t.Parent = gui
 	end
-	line(`{item.Name}  ({rarity.Label})`, 0, 22, rarity.Color, true)
+	local need = GearConfig.levelFor(item)
+	local tag = if need then `{rarity.Label}, Lv {need}` else rarity.Label
+	line(`{item.Name}  ({tag})`, 0, 22, rarity.Color, true)
 	line(item.Text, 23, 28, Color3.new(1, 1, 1), false)
 end
 
@@ -1024,8 +1034,27 @@ local function onCharacter(player: Player, character: Model)
 end
 
 -- Call after TownService.start() and before PlayerData.start() (registers onLoaded).
+-- List each rarity's unlock in the level-up popup when hero levels exist (LevelService, PR #13).
+local function listUnlocks()
+	local module = (script.Parent :: Instance):FindFirstChild("LevelService")
+	if not module or not module:IsA("ModuleScript") then
+		return
+	end
+	local ok, LevelService = pcall(require, module)
+	if not ok or type(LevelService) ~= "table" or type((LevelService :: any).addUnlock) ~= "function" then
+		return
+	end
+	for rarity, level in GearConfig.MinLevelByRarity do
+		if level > 1 then
+			local rarityName = (GearConfig.Rarities[rarity] or GearConfig.Rarities.Common).Label;
+			(LevelService :: any).addUnlock(level, (string.gsub(GearConfig.Text.Unlock, "{rarity}", rarityName)))
+		end
+	end
+end
+
 function GearService.start()
 	buildArmory(workspace:FindFirstChild(TownConfig.FolderName) or workspace)
+	listUnlocks()
 	HealthService.addDamageModifier("gear", defend)
 	HealthService.onDamaged(onHit)
 	local function hook(player: Player)
