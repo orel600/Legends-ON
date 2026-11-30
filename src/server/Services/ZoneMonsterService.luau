@@ -176,6 +176,20 @@ local function dress(model: Model)
 		end
 	end
 
+	local glow = monster.Glow
+	if glow then
+		local bone = findBone(visual, glow.Bone)
+		if bone then
+			local light = Instance.new("PointLight")
+			light.Name = "ZoneMonsterGlow"
+			light.Color = glow.Color
+			light.Brightness = glow.Brightness
+			light.Range = glow.Range
+			light.Shadows = false
+			light.Parent = bone -- a Bone is an Attachment: the light follows the posed bone
+		end
+	end
+
 	visual.Parent = model
 	root.Transparency = 1
 	local head = model:FindFirstChild("Head")

@@ -11,6 +11,14 @@ export type Monster = {
 	DisplayName: string,
 	Height: number, -- studs, feet to top of the model's box
 	Attack: "Slam" | "Swipe",
+	Glow: Glow?, -- optional light carried by one bone (for glowing parts the texture lost)
+}
+
+export type Glow = {
+	Bone: string, -- bone name in the Meshy rig, e.g. "Head"
+	Color: Color3,
+	Brightness: number,
+	Range: number, -- studs
 }
 
 local ZoneMonsterConfig = {
@@ -40,6 +48,8 @@ local ZoneMonsterConfig = {
 			DisplayName = "Mossback Brute",
 			Height = 7.5, -- the hardest forest camp: bigger than the zone monsters
 			Attack = "Slam",
+			-- the dark stone body hides in the forest: a soft moss-green light from the eyes
+			Glow = { Bone = "Head", Color = Color3.fromRGB(190, 255, 120), Brightness = 1.2, Range = 9 },
 		},
 		ThornhideCharger = {
 			Template = "ThornhideCharger",
@@ -52,6 +62,8 @@ local ZoneMonsterConfig = {
 			DisplayName = "Bogspitter",
 			Height = 5.5,
 			Attack = "Swipe",
+			-- the throat pouch lost its glow in the 3D model: a toxic-green light under the jaw
+			Glow = { Bone = "Head", Color = Color3.fromRGB(120, 255, 90), Brightness = 2, Range = 8 },
 		},
 	} :: { [string]: Monster },
 
