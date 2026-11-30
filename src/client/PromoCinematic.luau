@@ -179,7 +179,8 @@ local function run()
 			end
 			if d:IsA("ParticleEmitter") or d:IsA("Fire") or d:IsA("Smoke") or d:IsA("Sparkles") then
 				slowed[d] = true
-				(d :: any).TimeScale = (d :: any).TimeScale * timeScale
+				local e: any = d
+				e.TimeScale = e.TimeScale * timeScale
 			elseif d:IsA("Beam") then
 				slowed[d] = true
 				d.TextureSpeed = d.TextureSpeed * timeScale
