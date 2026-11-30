@@ -19,6 +19,7 @@ local MovementService = require(Services.MovementService)
 local CoopService = require(Services.CoopService)
 local KitService = require(Services.KitService)
 local LevelPower = require(Services.LevelPower)
+local FeatService = require(Services.FeatService)
 local StormrendBuilder = require(Services.StormrendBuilder)
 local StormstringBuilder = require(Services.StormstringBuilder)
 local StormMacesBuilder = require(Services.StormMacesBuilder)
@@ -109,6 +110,7 @@ CrystalStaffBuilder.start() -- the mage's staff; before KitService
 TwinHooksBuilder.start() -- the assassin's blades; before KitService
 KitService.start()
 LevelPower.start() -- hero levels 11+: a little more health and damage (hooks only; reads LevelService)
+FeatService.start() -- achievements + secrets (+ Roblox badges); hooks only, registers onLoaded
 ModelSwap.start()
 GrabService.start()
 DownedService.start()
