@@ -56,6 +56,7 @@ local PartyHud = require(script.PartyHud)
 local ShopCard = require(script.ShopCard)
 local WildFeel = require(script.WildFeel)
 local XpBar = require(script.XpBar)
+local DailyCard = require(script.DailyCard)
 
 -- Camera needs nothing from the server, so it starts first.
 CameraOptions.start()
@@ -121,3 +122,4 @@ CreatureTelegraphs.start()
 WildFeel.start() -- extra hit feel on wild-camp creatures only
 XpBar.start() -- hero level, XP bar, level-up popup + burst
 GearPrompt.start() -- Armory prompts show your own costs / equipped state
+DailyCard.start() -- daily login streak reward card (after the tutorial is done)

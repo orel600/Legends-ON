@@ -144,6 +144,7 @@ local UiConfig = {
 			"BountyLine",
 			"GatherBag",
 			"XpBar",
+			"DailyCard",
 		},
 	},
 
@@ -174,6 +175,9 @@ local UiConfig = {
 	Tutorial = {
 		ReachStuds = 12, -- this close to a target completes a "visit" step
 		DoneStep = 4,
+		-- "Skip" saves this instead of DoneStep (still counts as done), so analytics can tell a
+		-- skip from a finish. Must be > DoneStep and <= PrefsService's max (20).
+		SkipStep = 20,
 	},
 
 	-- First-time controls card. Shown on your first kit, hides on its own; H brings it back.

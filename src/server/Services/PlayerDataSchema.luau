@@ -39,6 +39,8 @@ function PlayerDataSchema.template(): Data
 		GatherTool = 1, -- gathering tool tier (GatherFunConfig.Tools); missing on old saves = 1
 		Level = 1, -- hero level 1-50 (LevelService); filled in by migrate() for old saves
 		Xp = 0, -- XP inside the current level (LevelService)
+		Daily = { LastDay = 0, Streak = 0 }, -- daily login streak (DailyService); filled in by migrate() for old saves
+		Firsts = {}, -- analytics "first time" events already sent { [eventName] = true } (GameAnalytics)
 	}
 end
 
