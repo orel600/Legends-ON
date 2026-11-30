@@ -67,6 +67,7 @@ type Agent = {
 	gesture: number, -- seconds of a waving / pointing arm left
 	bubbleAt: number,
 	slot: number, -- which frame a far agent is posed on
+	forcePose: boolean, -- pose next frame whatever the distance (just spawned / came out of a door)
 	-- kids / dog
 	angle: number,
 	dir: number,
@@ -112,6 +113,7 @@ local function joint(pivot: Vector3, rot: CFrame): CFrame
 end
 
 local touchOnly = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+local lightCount = 0
 
 ---------------------------------------------------------------------------------------------------
 -- Rigs (low-poly, same proportions as the town's prop people: TownProps.person)
@@ -166,9 +168,10 @@ end
 local function nightLight(rig: Rig, flame: BasePart)
 	table.insert(rig.night, flame)
 	flame.Transparency = 1
-	if touchOnly and not Cfg.Lantern.PhoneLight then
+	if (touchOnly and not Cfg.Lantern.PhoneLight) or lightCount >= Cfg.Lantern.MaxLights then
 		return
 	end
+	lightCount += 1
 	local light = Instance.new("PointLight")
 	light.Color = Cfg.Lantern.Color
 	light.Range = Cfg.Lantern.Range
@@ -651,6 +654,7 @@ local function newAgent(name: string, role: string, rig: Rig, home: string, pers
 		gesture = 0,
 		bubbleAt = os.clock() + rng:NextNumber(3, 10),
 		slot = #agents % Cfg.Update.FarStep,
+		forcePose = true,
 		angle = 0,
 		dir = 1,
 		radius = Cfg.Kids.Radius,
@@ -672,6 +676,7 @@ local function setHidden(a: Agent, hidden: boolean)
 	end
 	a.hidden = hidden
 	a.rig.model.Parent = if hidden then nil else folder
+	a.forcePose = not hidden
 	if hidden and a.spot then
 		spotBusy[a.spot] = nil
 		a.spot = nil
@@ -932,9 +937,9 @@ local function thinkPerson(a: Agent, dt: number)
 				a.state = "Inside"
 				playSound("Door", a.rig.head)
 				setHidden(a, true)
-			elseif goal and Spots[goal] then
+			elseif goal and Spots[goal] and spotBusy[goal] == a then
 				arriveAtSpot(a, goal)
-			else
+			else -- (someone took the spot meanwhile, e.g. the night owls: choose again)
 				a.state = "Idle"
 				a.timer = 2
 			end
@@ -1035,10 +1040,13 @@ local function thinkPatrol(a: Agent, dt: number)
 	end
 end
 
+local forceRound = false -- Studio test hook ("lamps")
+
 local function thinkLamplighter(a: Agent, dt: number)
 	if a.state == "Inside" then
 		local dusk = clock >= Cfg.Day.Lamplighter.From and clock < Cfg.Day.Lamplighter.Until
-		if dusk and not a.roundDone then
+		if forceRound or (dusk and not a.roundDone) then
+			forceRound = false
 			setHidden(a, false)
 			a.node = Cfg.LampRoundStart
 			a.pos = Nodes[a.node]
@@ -1411,8 +1419,10 @@ local function poseHuman(a: Agent)
 		LegR = joint(Vector3.new(0.5 * s, 2.4 * s, 0), CFrame.Angles(legR, 0, 0)),
 		Torso = U,
 		Head = U * joint(Vector3.new(0, 4.95 * s, 0), CFrame.Angles(pitch, a.look, 0)),
-		ArmL = U * joint(Vector3.new(-1.45 * s, 4.7 * s, 0), CFrame.Angles(armL, 0, -armLz)),
-		ArmR = U * joint(Vector3.new(1.45 * s, 4.7 * s, 0), CFrame.Angles(armR, 0, armRz)),
+		-- arm angles are written "negative = forward / up" above, hence the minus (a positive X
+		-- rotation swings a hanging limb forward, as the legs use it)
+		ArmL = U * joint(Vector3.new(-1.45 * s, 4.7 * s, 0), CFrame.Angles(-armL, 0, -armLz)),
+		ArmR = U * joint(Vector3.new(1.45 * s, 4.7 * s, 0), CFrame.Angles(-armR, 0, armRz)),
 	}
 	emit(a.rig, root, xf)
 end
@@ -1508,7 +1518,8 @@ local function findKeepers()
 		if stall and def.Keeper then
 			for _, child in stall:GetChildren() do
 				local head = child:IsA("Model") and child:FindFirstChild("Head")
-				if head and head:IsA("BasePart") and CollectionService:HasTag(child, "TownTalker") then
+				-- (by name: errand keepers lose the "TownTalker" tag while they offer an errand)
+				if head and head:IsA("BasePart") and def.Keeper and child.Name == def.Keeper.Name then
 					table.insert(keepers, {
 						head = head,
 						pos = head.Position,
@@ -1685,6 +1696,44 @@ local function spawnAll()
 	return vendorStall
 end
 
+-- Studio only: test without tapping (TownsfolkConfig.TestAttribute on your Player).
+local function runTest(kind: string)
+	if kind == "talk" then
+		local best: Agent? = nil
+		local bestD = math.huge
+		for _, a in agents do
+			local d = (flat(a.pos - cameraPos)).Magnitude
+			if a.rig.prompt and not a.hidden and d < bestD then
+				best, bestD = a, d
+			end
+		end
+		local prompt = best and best.rig.prompt
+		if prompt then
+			local old = prompt.MaxActivationDistance
+			prompt.MaxActivationDistance = 1000
+			task.wait(0.4) -- let the prompt show before pressing it
+			prompt:InputHoldBegin()
+			task.wait(0.05)
+			prompt:InputHoldEnd()
+			prompt.MaxActivationDistance = old
+			print(`[Townsfolk test] talked to {best and best.name}`)
+		end
+	elseif kind == "hawk" then
+		for _, k in keepers do
+			k.at = 0
+		end
+		for _, a in agents do
+			if a.role == "Vendor" then
+				a.timer = 0
+			end
+		end
+		print(`[Townsfolk test] hawk: {#keepers} keepers + vendors`)
+	elseif kind == "lamps" then
+		forceRound = true
+		print("[Townsfolk test] the lamplighter starts his round at the gate")
+	end
+end
+
 local function inTownZone(): boolean
 	local zone = localPlayer:GetAttribute("Zone")
 	return zone == nil or (type(zone) == "string" and table.find(Cfg.Zones, zone) ~= nil)
@@ -1700,11 +1749,30 @@ function Townsfolk.start()
 	task.spawn(function()
 		while true do
 			task.wait(15)
-			if #keepers == 0 then
+			local stale = #keepers == 0
+			for _, k in keepers do
+				if not k.head.Parent then
+					stale = true -- the town was rebuilt or streamed out: look again
+				end
+			end
+			if stale then
 				findKeepers()
 			end
 		end
 	end)
+
+	if RunService:IsStudio() then
+		local attr = Cfg.TestAttribute
+		localPlayer:GetAttributeChangedSignal(attr):Connect(function()
+			-- "talk", "talk2", "hawk3"...: the letters pick the test, so the same test can run again
+			-- (set from the server command bar, the value replicates here and is not cleared)
+			local value = localPlayer:GetAttribute(attr)
+			local kind = if type(value) == "string" then string.match(value, "^%a+") else nil
+			if kind then
+				task.spawn(runTest, kind)
+			end
+		end)
+	end
 
 	local range = if touchOnly then Cfg.Update.PhoneRange else Cfg.Update.Range
 	local frame = 0
@@ -1769,14 +1837,15 @@ function Townsfolk.start()
 					thinkPerson(a, step)
 				end
 			end
-			if a.hidden or not animate then
+			if a.hidden then
 				continue
 			end
 			local d = (a.pos - cameraPos).Magnitude
-			if d > range then
+			if a.forcePose then
+				a.forcePose = false -- never leave parts at their build spot (the world origin)
+			elseif not animate or d > range then
 				continue
-			end
-			if d > Cfg.Update.Near and (frame + i) % Cfg.Update.FarStep ~= 0 then
+			elseif d > Cfg.Update.Near and (frame + i) % Cfg.Update.FarStep ~= 0 then
 				continue
 			end
 			-- look at a player close by (not while walking past fast)

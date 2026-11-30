@@ -93,7 +93,7 @@ CharacterSelect.start()
 CreatureRim.start()
 TownLife.start()
 TownAmbience.start() -- town particles by day/night, torch flicker, warm glow in town
-Townsfolk.start() -- townsfolk, kids, dog and cat living in the town (cosmetic, client only)
+task.spawn(Townsfolk.start) -- (own thread: an error here never stops the rest) townsfolk, kids, dog and cat living in the town (cosmetic, client only)
 ZoneLook.start() -- world zones: light, weather and name banner
 ZoneMonsterAnimator.start() -- zone monsters: bones posed from code
 KeeperAnimator.start() -- calm idle for shopkeepers that wear a rigged 3D model

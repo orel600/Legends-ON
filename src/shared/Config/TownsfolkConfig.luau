@@ -37,6 +37,10 @@ local V = Vector3.new
 local TownsfolkConfig = {
 	Enabled = true,
 	FolderName = "Townsfolk",
+	-- Studio only: set this attribute on your Player (command bar) to test without tapping:
+	-- "talk" = talk to the nearest townsperson, "hawk" = every stall calls now, "lamps" = the
+	-- lamplighter starts his round now. Add a number to run the same test again ("talk2").
+	TestAttribute = "TownsfolkTest",
 	Ground = 0.15, -- feet height (street top 0.2, grass 0.1)
 	Zones = { "Town", "Meadow" }, -- only animated while the local player's Zone is one of these
 
@@ -101,8 +105,8 @@ local TownsfolkConfig = {
 
 	-- Ambient speech bubbles (not the tap-to-talk ones): only near the camera, a few at a time.
 	Bubbles = {
-		Range = 45,
-		MaxAtOnce = 2,
+		Range = 70, -- same as the tap-to-talk bubble (Studio 30.11: none were seen at 45)
+		MaxAtOnce = 3,
 		Seconds = 3.6,
 		ReplyDelay = 2.4,
 		ChatEvery = { 7, 13 },
@@ -126,6 +130,7 @@ local TownsfolkConfig = {
 		Range = 11,
 		Brightness = 1.3,
 		PhoneLight = false, -- phones show the glowing lantern without a real light
+		MaxLights = 2, -- PC: only the first two lanterns / torches get a real light (town light budget)
 	},
 
 	-- Street graph. Every edge was checked against buildings, stalls, keepers, lamps and clutter
@@ -145,9 +150,10 @@ local TownsfolkConfig = {
 		FN = V(0, 0, -38.5),
 		FNW = V(-8, 0, -42),
 		FW = V(-11.5, 0, -50),
-		-- fountain -> plaza (west of the training yard)
-		W1 = V(-15, 0, -36),
-		W2 = V(-15, 0, -16),
+		-- fountain -> plaza on the cobbled street (through the open ends of the training yard, west of
+		-- the dummies at x -2..14)
+		Y1 = V(-5, 0, -32),
+		Y2 = V(-5, 0, -12),
 		PW = V(-13, 0, -3),
 		PE = V(13, 0, -3),
 		-- east lane and farmyard
@@ -190,9 +196,10 @@ local TownsfolkConfig = {
 		{ "FN", "FNW" },
 		{ "FNW", "FW" },
 		{ "FW", "FS" },
-		{ "FNW", "W1" },
-		{ "W1", "W2" },
-		{ "W2", "PW" },
+		{ "FN", "Y1" },
+		{ "Y1", "Y2" },
+		{ "Y2", "PW" },
+		{ "Y2", "PE" },
 		{ "PW", "PE" },
 		{ "PE", "FA" },
 		{ "FA", "FB" },
