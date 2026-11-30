@@ -778,7 +778,21 @@ local function modelOn(m: Model, top: CFrame, id: string, item: Item): BasePart?
 		end
 	end
 	model.Parent = m
-	-- the label, prompt and light go on the model's biggest part
+	-- The name label floats LabelGap studs above the model's top (on its centre it covered the
+	-- shield when seen from above, Asta 30.11). label() adds 2.6 above its host: an invisible anchor.
+	local cf, extents = model:GetBoundingBox()
+	local anchor = Instance.new("Part")
+	anchor.Name = "LabelAnchor"
+	anchor.Size = Vector3.one * 0.2
+	anchor.Transparency = 1
+	anchor.Anchored = true
+	anchor.CanCollide = false
+	anchor.CanQuery = false
+	anchor.CanTouch = false
+	anchor.CastShadow = false
+	anchor.CFrame = CFrame.new(cf.Position + Vector3.new(0, extents.Y / 2 + GearConfig.LabelGap - 2.6, 0))
+	anchor.Parent = m
+	-- the prompt and light go on the model's biggest part
 	local biggest: BasePart? = nil
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") and (not biggest or d.Size.Magnitude > biggest.Size.Magnitude) then
@@ -919,7 +933,8 @@ local function display(parent: Instance, cf: CFrame, id: string, item: Item)
 	TownProps.part(m, "Rim", V3(2.35, 0.2, 2.35), cf * CFrame.new(0, 1.65, 0), rarity.Color, Enum.Material.Neon, DECOR).CastShadow =
 		false
 	local shown = previewOn(m, cf * CFrame.new(0, 1.75, 0), item, id)
-	label(shown, item)
+	local anchor = m:FindFirstChild("LabelAnchor")
+	label(if anchor and anchor:IsA("BasePart") then anchor else shown, item)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "GearPrompt"
 	prompt.ObjectText = item.Name
