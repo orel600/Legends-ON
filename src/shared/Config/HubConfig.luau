@@ -11,6 +11,15 @@ export type Track = {
 	LevelCosts: { number }, -- cost of each next level (index 1 = level 0 -> 1); length = max level
 	PercentPerLevel: number, -- weapon: +damage dealt; armor: -damage taken
 	LevelMaterials: { { [string]: number } }?, -- extra cost per level in gathered items ({ Wood = 5 }); nil = coins only
+	-- Mastery: after the LevelCosts levels, the track keeps going (Nir 30.11: an endless coin sink).
+	-- Mastery level k costs round(BaseCost * Growth^(k-1)) coins + Materials and adds PercentPerLevel.
+	Mastery: {
+		Levels: number,
+		BaseCost: number,
+		Growth: number,
+		PercentPerLevel: number,
+		Materials: { [string]: number }?,
+	}?,
 }
 
 local HubConfig = {
@@ -24,6 +33,14 @@ local HubConfig = {
 				Label = "Weapon",
 				LevelCosts = { 50, 100, 175, 275, 400 },
 				PercentPerLevel = 0.05, -- level 5 = +25% damage to creatures
+				-- levels 6-50: +1% each (max +70%); level 6 costs 500, level 20 about 3,500, level 50 about 230k
+				Mastery = {
+					Levels = 45,
+					BaseCost = 500,
+					Growth = 1.15,
+					PercentPerLevel = 0.01,
+					Materials = { Wood = 30, Stone = 60 },
+				},
 				-- a blade wants more stone (one broken rock or tree = 10)
 				LevelMaterials = {
 					{ Wood = 5, Stone = 10 },
@@ -38,6 +55,14 @@ local HubConfig = {
 				Label = "Armor",
 				LevelCosts = { 40, 90, 160, 250, 375 },
 				PercentPerLevel = 0.04, -- level 5 = -20% damage taken from creatures
+				-- levels 6-50: -0.5% each (max -42.5% damage taken)
+				Mastery = {
+					Levels = 45,
+					BaseCost = 450,
+					Growth = 1.15,
+					PercentPerLevel = 0.005,
+					Materials = { Wood = 60, Stone = 30 },
+				},
 				-- armor wants more wood (shields, frames)
 				LevelMaterials = {
 					{ Wood = 10, Stone = 5 },
@@ -73,6 +98,38 @@ local function deepFreeze(t: { [any]: any })
 		end
 	end
 	table.freeze(t)
+end
+
+-- Forge track helpers (server HubService + client ForgeCard / ForgePrompt use the same maths).
+function HubConfig.maxLevel(track: Track): number
+	return #track.LevelCosts + (if track.Mastery then track.Mastery.Levels else 0)
+end
+
+-- Coins for going from `level` to level + 1 (nil at max).
+function HubConfig.costOf(track: Track, level: number): number?
+	if level < #track.LevelCosts then
+		return track.LevelCosts[level + 1]
+	end
+	local m = track.Mastery
+	if not m or level >= HubConfig.maxLevel(track) then
+		return nil
+	end
+	local k = level - #track.LevelCosts + 1
+	return math.round(m.BaseCost * m.Growth ^ (k - 1) / 5) * 5
+end
+
+function HubConfig.materialsOf(track: Track, level: number): { [string]: number }?
+	if level < #track.LevelCosts then
+		return if track.LevelMaterials then track.LevelMaterials[level + 1] else nil
+	end
+	return if track.Mastery then track.Mastery.Materials else nil
+end
+
+-- Total bonus at `level` as a fraction (weapon: +damage dealt; armor: -damage taken).
+function HubConfig.bonusAt(track: Track, level: number): number
+	local base = math.min(level, #track.LevelCosts) * track.PercentPerLevel
+	local extra = math.max(0, level - #track.LevelCosts)
+	return base + (if track.Mastery then extra * track.Mastery.PercentPerLevel else 0)
 end
 
 deepFreeze(HubConfig)

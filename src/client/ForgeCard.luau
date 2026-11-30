@@ -23,7 +23,7 @@ local WIDTH = 280
 local ForgeCard = {}
 
 local function effectText(key: string, percent: number): string
-	local value = math.round(percent * 100)
+	local value = math.round(percent * 1000) / 10 -- mastery armor steps are 0.5%
 	return if key == "Weapon" then `+{value}% damage` else `-{value}% damage taken`
 end
 
@@ -128,21 +128,24 @@ function ForgeCard.start()
 		for key, row in rows do
 			local track = HubConfig.Forge.Tracks[key]
 			local level = number(track.DataKey)
-			local maxLevel = #track.LevelCosts
-			row.level.Text = `Level {level} / {maxLevel}`
+			local maxLevel = HubConfig.maxLevel(track)
+			-- The pips are the first #LevelCosts levels; after them it's Mastery (endless-ish).
+			row.level.Text = if level > #track.LevelCosts
+				then `Level {level}  (Mastery {level - #track.LevelCosts})`
+				else `Level {level} / {#track.LevelCosts}`
 			for i, pip in row.pips do
 				pip.BackgroundColor3 = if i <= level then Theme.Gold else Color3.fromRGB(70, 70, 82)
 			end
 			row.now.Text = if level > 0
-				then `Now: {effectText(key, track.PercentPerLevel * level)}`
+				then `Now: {effectText(key, HubConfig.bonusAt(track, level))}`
 				else "Now: no bonus"
-			if level >= maxLevel then
+			local cost = HubConfig.costOf(track, level)
+			if level >= maxLevel or not cost then
 				row.nextLine.Text = "MAX LEVEL"
 				row.nextLine.TextColor3 = Theme.Gold
 			else
-				local cost = track.LevelCosts[level + 1]
 				-- Nir 25.11: levels also cost gathered wood / stone (HubConfig LevelMaterials)
-				local materials = if track.LevelMaterials then track.LevelMaterials[level + 1] else nil
+				local materials = HubConfig.materialsOf(track, level)
 				local extra = ""
 				local enough = coins >= cost
 				if materials then
@@ -154,7 +157,7 @@ function ForgeCard.start()
 						end
 					end
 				end
-				row.nextLine.Text = `Next: {effectText(key, track.PercentPerLevel * (level + 1))}  for {UiKit.thousands(
+				row.nextLine.Text = `Next: {effectText(key, HubConfig.bonusAt(track, level + 1))}  for {UiKit.thousands(
 					cost
 				)} coins{extra}`
 				row.nextLine.TextColor3 = if enough then Color3.fromRGB(120, 230, 120) else Theme.Red
