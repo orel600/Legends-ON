@@ -1,10 +1,17 @@
 --!strict
--- The gatherable tree and rock, built in code (low-poly: flat SmoothPlastic blocks), from the shapes of
--- Nir's training templates (roblox-learn world/Templates). The model layout is what GatherService needs:
+-- The gatherable trees and rocks, built in code (low-poly: flat SmoothPlastic blocks and wedges).
+-- Nero 2 (30.11): more variety and a richer look. Three trees (Oak, Pine, Birch) and three rocks
+-- (Granite, Mossy, Sandstone), each with small dressing at its foot (roots, grass, pebbles, a mushroom),
+-- lighter tops and darker undersides, and a pale cut face on the stump that the notch reveals.
+-- The model layout is what GatherService needs (unchanged):
 --   Stump : the base that stays
---   Cut   : the pieces that come off, one per hit (4)
+--   Cut   : the pieces that come off, one per hit (always 4)
 --   Top   : what falls (trees: Trunk first) or bursts (rocks); must hold a part called "Crown"
+-- Dressing sits loose in the model: it never hides, can't be touched and casts no shadow.
+-- A part may carry the attribute "Chunk" for the break show (client GatherFx):
+--   "Leaf" = breaks into a couple of leafy bits, "Skip" = just vanishes; none = logs (trees) / rubble (rocks).
 -- Built at the origin, standing on y = 0; GatherService scales, turns and places copies.
+-- Wedge rule (same as TownProps roofs): an unturned wedge is low at its front (-Z), tall at its back (+Z).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -15,8 +22,49 @@ local C = Color3.fromRGB
 
 local GatherModels = {}
 
-local function part(parent: Instance, name: string, size: Vector3, cf: CFrame, color: Color3): Part
-	local p = Instance.new("Part")
+-- ===== Looks (numbers only) =====
+
+local LOOKS = {
+	EndGrain = C(214, 176, 122), -- the pale wood a cut reveals
+	Grass = { C(98, 152, 60), C(120, 170, 70) },
+	Mushroom = { Stem = C(236, 228, 210), Cap = C(196, 64, 52) },
+	Oak = {
+		Bark = Pal.WoodDark,
+		BarkLight = Pal.Wood,
+		Leaves = { Dark = C(54, 100, 46), Mid = C(76, 130, 56), Light = C(112, 164, 66) },
+	},
+	Pine = {
+		Bark = C(88, 58, 40),
+		BarkLight = C(112, 76, 50),
+		Leaves = { Dark = C(40, 88, 60), Mid = C(52, 108, 68), Light = C(76, 134, 78) },
+	},
+	Birch = {
+		Bark = C(226, 222, 208),
+		BarkLight = C(240, 236, 222),
+		Mark = C(52, 48, 46),
+		Root = C(128, 116, 100), -- the foot of a birch is grey-brown, not white
+		Leaves = { Dark = C(108, 150, 54), Mid = C(138, 176, 62), Light = C(178, 204, 84) },
+	},
+	Granite = { Light = C(160, 156, 148), Mid = Pal.Stone, Dark = Pal.StoneDark },
+	Mossy = { Light = C(140, 142, 128), Mid = C(112, 114, 104), Dark = C(84, 88, 80), Moss = C(88, 136, 58) },
+	Sandstone = { Light = C(214, 180, 128), Mid = C(192, 152, 104), Dark = C(158, 118, 80) },
+	-- How often each look is picked (out of the total).
+	TreeOdds = { Oak = 45, Pine = 35, Birch = 20 },
+	RockOdds = { Granite = 45, Mossy = 30, Sandstone = 25 },
+	ColorJitter = 0.06, -- each node's colours are up to 6% lighter or darker, so no two look the same
+	MushroomChance = 0.35,
+}
+
+-- ===== Building blocks =====
+
+type Opts = {
+	wedge: boolean?,
+	deco: boolean?, -- dressing: no collision, no touch, no shadow, can't be clicked
+	chunk: string?, -- "Leaf" / "Skip" (see the top)
+}
+
+local function part(parent: Instance, name: string, size: Vector3, cf: CFrame, color: Color3, o: Opts?): BasePart
+	local p: BasePart = if o and o.wedge then Instance.new("WedgePart") else Instance.new("Part")
 	p.Name = name
 	p.Anchored = true
 	p.Size = size
@@ -25,6 +73,15 @@ local function part(parent: Instance, name: string, size: Vector3, cf: CFrame, c
 	p.Material = Enum.Material.SmoothPlastic
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
+	if o and o.deco then
+		p.CanCollide = false
+		p.CanTouch = false
+		p.CanQuery = false
+		p.CastShadow = false
+	end
+	if o and o.chunk then
+		p:SetAttribute("Chunk", o.chunk)
+	end
 	p.Parent = parent
 	return p
 end
@@ -36,12 +93,51 @@ local function folder(parent: Instance, name: string): Folder
 	return f
 end
 
--- A tall tree (about 6 characters high): 4 trunk quarters to cut, then the trunk and a blocky crown.
-function GatherModels.tree(): Model
-	local m = Instance.new("Model")
-	m.Name = "Tree"
-	local bark, barkLight = Pal.WoodDark, Pal.Wood
+local function pick(odds: { [string]: number }, random: Random): string
+	local names: { string } = {}
+	local total = 0
+	for name, weight in odds do
+		table.insert(names, name)
+		total += weight
+	end
+	table.sort(names) -- the same order on every server
+	local roll = random:NextNumber(0, total)
+	for _, name in names do
+		roll -= odds[name]
+		if roll <= 0 then
+			return name
+		end
+	end
+	return names[#names]
+end
+
+-- A colour a little lighter or darker.
+local function jitter(color: Color3, f: number): Color3
+	return Color3.new(math.clamp(color.R * f, 0, 1), math.clamp(color.G * f, 0, 1), math.clamp(color.B * f, 0, 1))
+end
+
+-- A tent of two wedges (a ridge along X, `w` wide along Z), standing on `cf`.
+local function tent(parent: Instance, name: string, l: number, h: number, w: number, cf: CFrame, color: Color3)
+	local o = { wedge = true, chunk = "Leaf" }
+	part(parent, name, Vector3.new(l, h, w / 2), cf * CFrame.new(0, h / 2, -w / 4), color, o)
+	part(
+		parent,
+		name,
+		Vector3.new(l, h, w / 2),
+		cf * CFrame.new(0, h / 2, w / 4) * CFrame.Angles(0, math.pi, 0),
+		color,
+		o
+	)
+end
+
+-- ===== Shared tree parts =====
+
+-- The stump, its pale cut face, the 4 quarters to cut and the roots. Same sizes for every tree, so the
+-- hinge and the reach stay as GatherService expects.
+local function treeBase(m: Model, bark: Color3, barkLight: Color3, random: Random, root: Color3?)
 	part(m, "Stump", Vector3.new(3.4, 1.5, 3.4), CFrame.new(0, 0.75, 0), bark)
+	-- Hidden under the quarters until a notch opens; the stump left behind shows fresh wood.
+	part(m, "CutFace", Vector3.new(3.1, 0.14, 3.1), CFrame.new(0, 1.52, 0), LOOKS.EndGrain, { deco = true })
 	local cut = folder(m, "Cut")
 	local q = 0.85
 	for i, offset in { Vector3.new(-q, 0, -q), Vector3.new(q, 0, -q), Vector3.new(q, 0, q), Vector3.new(-q, 0, q) } do
@@ -53,39 +149,172 @@ function GatherModels.tree(): Model
 			if i % 2 == 0 then barkLight else bark
 		)
 	end
+	-- Roots: 4 wedges at the stump's corners, low at the outer end.
+	local turn = random:NextNumber(0, math.pi / 2)
+	for i = 0, 3 do
+		local angle = turn + i * math.pi / 2 + random:NextNumber(-0.25, 0.25)
+		local dir = Vector3.new(math.cos(angle), 0, math.sin(angle))
+		local length = random:NextNumber(2, 2.8)
+		local height = random:NextNumber(1, 1.5)
+		local at = dir * (1.5 + length / 2) + Vector3.new(0, height / 2, 0)
+		part(
+			m,
+			"Root",
+			Vector3.new(random:NextNumber(0.9, 1.2), height, length),
+			CFrame.lookAt(at, at + dir),
+			root or bark,
+			{ wedge = true, deco = true }
+		)
+	end
+end
+
+-- Little things at a node's foot: grass tufts and, sometimes, a mushroom.
+local function dressing(m: Model, random: Random, radius: number, tufts: number, mushroom: boolean)
+	for _ = 1, tufts do
+		local angle = random:NextNumber(0, math.pi * 2)
+		local at = Vector3.new(math.cos(angle), 0, math.sin(angle)) * (radius + random:NextNumber(0, 1))
+		for blade = 1, 3 do
+			local h = random:NextNumber(0.9, 1.6)
+			local spin = CFrame.Angles(0, random:NextNumber(0, math.pi * 2), random:NextNumber(-0.25, 0.25))
+			part(
+				m,
+				"Grass",
+				Vector3.new(0.18, h, 0.6),
+				CFrame.new(at + Vector3.new(random:NextNumber(-0.4, 0.4), h / 2, random:NextNumber(-0.4, 0.4))) * spin,
+				LOOKS.Grass[1 + blade % 2],
+				{ wedge = true, deco = true }
+			)
+		end
+	end
+	if mushroom then
+		local angle = random:NextNumber(0, math.pi * 2)
+		local at = Vector3.new(math.cos(angle), 0, math.sin(angle)) * (radius + 0.3)
+		part(
+			m,
+			"MushroomStem",
+			Vector3.new(0.35, 0.7, 0.35),
+			CFrame.new(at + Vector3.new(0, 0.35, 0)),
+			LOOKS.Mushroom.Stem,
+			{
+				deco = true,
+			}
+		)
+		part(
+			m,
+			"MushroomCap",
+			Vector3.new(1, 0.4, 1),
+			CFrame.new(at + Vector3.new(0, 0.85, 0)) * CFrame.Angles(0, math.rad(45), 0),
+			LOOKS.Mushroom.Cap,
+			{ deco = true }
+		)
+	end
+end
+
+-- ===== Trees =====
+
+-- A round oak: a thick trunk, one side branch and a cluster of faceted leaf blobs, light on top.
+local function oak(m: Model, random: Random, f: number)
+	local look = LOOKS.Oak
+	local bark, barkLight = jitter(look.Bark, f), jitter(look.BarkLight, f)
+	treeBase(m, bark, barkLight, random)
 	local top = folder(m, "Top")
 	part(top, "Trunk", Vector3.new(3, 16.5, 3), CFrame.new(0, 12.75, 0), bark)
-	local leaves = Pal.Leaves
-	part(top, "Crown", Vector3.new(12, 11, 12), CFrame.new(0, 24, 0) * CFrame.Angles(0, math.rad(20), 0), leaves[1])
-	part(
-		top,
-		"CrownL",
-		Vector3.new(7.5, 7, 7.5),
-		CFrame.new(-5, 21, 2) * CFrame.Angles(0.2, math.rad(50), 0.15),
-		leaves[2]
-	)
-	part(
-		top,
-		"CrownR",
-		Vector3.new(7, 6.5, 7),
-		CFrame.new(4.5, 20.5, -2.5) * CFrame.Angles(-0.15, math.rad(-30), 0.2),
-		leaves[3]
-	)
-	part(
-		top,
-		"CrownT",
-		Vector3.new(6.5, 6, 6.5),
-		CFrame.new(1, 30, 1) * CFrame.Angles(0.1, math.rad(65), -0.1),
-		leaves[2]
-	)
+	part(top, "Branch", Vector3.new(1.1, 5.5, 1.1), CFrame.new(-2.4, 18, 0.6) * CFrame.Angles(0, 0, math.rad(42)), bark)
+	local dark, mid, light = jitter(look.Leaves.Dark, f), jitter(look.Leaves.Mid, f), jitter(look.Leaves.Light, f)
+	local leaf = { chunk = "Leaf" }
+	-- stylua: ignore start
+	part(top, "Crown", Vector3.new(11.5, 9, 11.5), CFrame.new(0, 24, 0) * CFrame.Angles(0.25, 0.35, 0.2), mid, leaf)
+	part(top, "CrownL", Vector3.new(7.5, 6.5, 7.5), CFrame.new(-5.2, 21.5, 1.4) * CFrame.Angles(0.5, 0.9, 0.3), dark, leaf)
+	part(top, "CrownR", Vector3.new(7, 6, 7), CFrame.new(4.8, 21, -2.2) * CFrame.Angles(-0.4, -0.5, 0.45), dark, leaf)
+	part(top, "CrownB", Vector3.new(6.5, 6, 6.5), CFrame.new(0.8, 21.6, 4.6) * CFrame.Angles(0.6, 0.2, -0.3), mid, leaf)
+	part(top, "CrownT", Vector3.new(6.5, 5.5, 6.5), CFrame.new(0.6, 29, 0.4) * CFrame.Angles(0.4, 1.1, -0.35), light, leaf)
+	part(top, "CrownH", Vector3.new(4.6, 3.6, 4.6), CFrame.new(-2.8, 27.4, -2.6) * CFrame.Angles(0.7, 0.4, 0.6), light, leaf)
+	-- stylua: ignore end
+end
+
+-- A tall pine: three crossed tents of needles, darker below, and a dark core.
+local function pine(m: Model, random: Random, f: number)
+	local look = LOOKS.Pine
+	local bark, barkLight = jitter(look.Bark, f), jitter(look.BarkLight, f)
+	treeBase(m, bark, barkLight, random)
+	local top = folder(m, "Top")
+	part(top, "Trunk", Vector3.new(2.6, 16.5, 2.6), CFrame.new(0, 12.75, 0), bark)
+	local leaves = look.Leaves
+	local shades =
+		{ jitter(leaves.Dark, f), jitter(leaves.Mid, f), jitter(leaves.Mid, f * 1.06), jitter(leaves.Light, f) }
+	-- { base height, width, height }, darker at the bottom
+	local tiers = { { 9, 13.5, 7.5 }, { 13.5, 11, 7 }, { 18, 8.5, 6.5 }, { 22.5, 5.5, 6 } }
+	local yaw = random:NextNumber(0, math.pi / 2)
+	for i, tier in tiers do
+		local base = CFrame.new(0, tier[1], 0) * CFrame.Angles(0, yaw + i * math.rad(30), 0)
+		tent(top, `Needles{i}`, tier[2], tier[3], tier[2], base, shades[i])
+		tent(top, `Needles{i}`, tier[2], tier[3], tier[2], base * CFrame.Angles(0, math.pi / 2, 0), shades[i])
+	end
+	-- The core fills the gaps between the tents' arms; it is the "Crown" the shows aim at.
+	part(top, "Crown", Vector3.new(5.5, 5.5, 5.5), CFrame.new(0, 17, 0) * CFrame.Angles(0.6, 0.78, 0.6), shades[1], {
+		chunk = "Leaf",
+	})
+end
+
+-- A slim birch: a white trunk with dark marks and a tall, light crown.
+local function birch(m: Model, random: Random, f: number)
+	local look = LOOKS.Birch
+	local bark, barkLight = jitter(look.Bark, f), jitter(look.BarkLight, f)
+	treeBase(m, bark, barkLight, random, jitter(look.Root, f))
+	local top = folder(m, "Top")
+	part(top, "Trunk", Vector3.new(2.6, 16.5, 2.6), CFrame.new(0, 12.75, 0), bark)
+	for i = 1, 6 do
+		local y = 5 + i * 2.6 + random:NextNumber(-0.5, 0.5)
+		local side = random:NextInteger(0, 3) * math.pi / 2 -- the trunk is square: marks sit on a face
+		part(
+			top,
+			"Mark",
+			Vector3.new(random:NextNumber(1.1, 1.9), 0.35, 0.2),
+			CFrame.new(0, y, 0) * CFrame.Angles(0, side, 0) * CFrame.new(random:NextNumber(-0.4, 0.4), 0, -1.33),
+			look.Mark,
+			{ chunk = "Skip", deco = true }
+		)
+	end
+	local dark, mid, light = jitter(look.Leaves.Dark, f), jitter(look.Leaves.Mid, f), jitter(look.Leaves.Light, f)
+	local leaf = { chunk = "Leaf" }
+	-- stylua: ignore start
+	part(top, "Crown", Vector3.new(8.5, 11, 8.5), CFrame.new(0, 24, 0) * CFrame.Angles(0.2, 0.5, 0.15), mid, leaf)
+	part(top, "CrownL", Vector3.new(6, 7, 6), CFrame.new(-3.4, 20.5, 1) * CFrame.Angles(0.45, 0.8, 0.3), dark, leaf)
+	part(top, "CrownR", Vector3.new(5.5, 6.5, 5.5), CFrame.new(3.2, 21.5, -1.4) * CFrame.Angles(-0.35, -0.4, 0.4), dark, leaf)
+	part(top, "CrownT", Vector3.new(5, 5.5, 5), CFrame.new(0.4, 29.5, 0.2) * CFrame.Angles(0.6, 0.9, 0.5), light, leaf)
+	part(top, "CrownH", Vector3.new(4, 4, 4), CFrame.new(2, 27, 2.2) * CFrame.Angles(0.7, 0.3, 0.6), light, leaf)
+	-- stylua: ignore end
+end
+
+local TREES: { [string]: (Model, Random, number) -> () } = { Oak = oak, Pine = pine, Birch = birch }
+
+-- A tall tree (about 6 characters high): 4 trunk quarters to cut, then the trunk and its crown.
+-- `random` picks the look (no random: an oak); the model's attribute "Look" names it.
+function GatherModels.tree(random: Random?): Model
+	local r = random or Random.new(1)
+	local look = if random then pick(LOOKS.TreeOdds :: any, r) else "Oak"
+	local f = 1 + r:NextNumber(-LOOKS.ColorJitter, LOOKS.ColorJitter)
+	local m = Instance.new("Model")
+	m.Name = "Tree"
+	m:SetAttribute("Look", look)
+	TREES[look](m, r, f)
+	dressing(m, r, 2.6, 2, r:NextNumber() < LOOKS.MushroomChance)
 	return m
 end
 
+-- ===== Rocks =====
+
 -- A big boulder (2 to 2.5 characters high): 4 outer shells to break, then the core bursts.
-function GatherModels.rock(): Model
+-- The shapes are the same for every look; the colours and the extras differ.
+function GatherModels.rock(random: Random?): Model
+	local r = random or Random.new(1)
+	local lookName = if random then pick(LOOKS.RockOdds :: any, r) else "Granite"
+	local f = 1 + r:NextNumber(-LOOKS.ColorJitter, LOOKS.ColorJitter)
+	local look = (LOOKS :: any)[lookName]
+	local light, mid, dark = jitter(look.Light, f), jitter(look.Mid, f), jitter(look.Dark, f)
 	local m = Instance.new("Model")
 	m.Name = "Rock"
-	local light, mid, dark = C(150, 146, 138), Pal.Stone, Pal.StoneDark
+	m:SetAttribute("Look", lookName)
 	part(
 		m,
 		"Stump",
@@ -94,23 +323,63 @@ function GatherModels.rock(): Model
 		dark
 	)
 	local cut = folder(m, "Cut")
-	-- stylua: ignore start
-	part(cut, "ShellEast", Vector3.new(3.4, 7, 7.2),
-		CFrame.new(3.8, 4.5, 0.2, 0.982278, -0.155578, 0.104528, 0.156434, 0.987688, 0, -0.103242, 0.016352, 0.994522), mid)
-	part(cut, "ShellNorth", Vector3.new(7.2, 6.8, 3.4),
-		CFrame.new(0.2, 4.4, 3.7, 0.997564, -0.010912, 0.068898, 0, 0.987688, 0.156434, -0.069756, -0.156053, 0.985282), dark)
-	part(cut, "ShellWest", Vector3.new(3.4, 6.6, 7),
-		CFrame.new(-3.8, 4.3, -0.2, 0.98393, 0.155839, -0.087156, -0.156434, 0.987688, 0, 0.086083, 0.013634, 0.996195), mid)
-	part(cut, "ShellSouth", Vector3.new(7, 6.4, 3.4),
-		CFrame.new(-0.2, 4.2, -3.7, 0.994522, -0.016352, -0.103242, 0, 0.987688, -0.156434, 0.104528, 0.155578, 0.982278), dark)
+	-- 4 shells around the core, leaning in at the top and a little twisted, so it reads as a boulder.
+	local turn = r:NextNumber(-0.2, 0.2)
+	for i, shell in
+		{ { "ShellNorth", 7.4, 6.2 }, { "ShellEast", 7, 5.8 }, { "ShellSouth", 7.2, 6 }, { "ShellWest", 6.8, 5.6 } }
+	do
+		local width, height = shell[2] :: number, shell[3] :: number
+		local yaw = turn + (i - 1) * math.pi / 2 + r:NextNumber(-0.12, 0.12)
+		part(
+			cut,
+			shell[1] :: string,
+			Vector3.new(width, height, 3.6),
+			CFrame.Angles(0, yaw, 0)
+				* CFrame.new(0, height / 2 + 0.5, -3.7)
+				* CFrame.Angles(0.32, r:NextNumber(-0.18, 0.18), r:NextNumber(-0.08, 0.08)),
+			if i % 2 == 1 then mid else dark
+		)
+	end
 	local top = folder(m, "Top")
+	-- stylua: ignore start
 	part(top, "Crown", Vector3.new(6.4, 8.4, 6.2),
 		CFrame.new(0, 5.3, 0, 0.939693, 0.023858, 0.341187, 0, 0.997564, -0.069756, -0.34202, 0.06555, 0.937404), mid)
-	part(top, "Peak", Vector3.new(5.2, 4.4, 5),
-		CFrame.new(0.4, 10.4, -0.3, 0.797318, 0.212635, 0.564863, -0.137059, 0.975224, -0.173648, -0.587791, 0.061034, 0.806707), light)
-	part(top, "Knob", Vector3.new(3.4, 3, 3.6),
-		CFrame.new(-1.8, 9.6, 1.6, 0.907673, -0.24321, -0.34202, 0.258819, 0.965926, 0, 0.330366, -0.088521, 0.939693), dark)
+	local peakAt = CFrame.new(0.3, 10, -0.2) * CFrame.Angles(0.42, 0.7, 0.32)
+	local knobAt = CFrame.new(-1.9, 9.2, 1.6) * CFrame.Angles(-0.35, 0.4, 0.5)
+	part(top, "Peak", Vector3.new(5.6, 3.6, 5.2), peakAt, light)
+	part(top, "Knob", Vector3.new(3.6, 2.8, 3.6), knobAt, dark)
+	-- A second, smaller facet catches the light on the other shoulder.
+	part(top, "Facet", Vector3.new(3, 2.4, 3.2),
+		CFrame.new(2.4, 9.2, 1.8) * CFrame.Angles(0.35, 0.6, -0.4), light)
 	-- stylua: ignore end
+	if lookName == "Mossy" then
+		-- Moss lying on the peak and on the knob.
+		part(top, "Moss", Vector3.new(5.3, 0.6, 4.9), peakAt * CFrame.new(0, 1.9, 0), look.Moss, { chunk = "Leaf" })
+		part(
+			top,
+			"MossSide",
+			Vector3.new(3.3, 0.5, 3.3),
+			knobAt * CFrame.new(0, 1.5, 0),
+			jitter(look.Moss, 0.88),
+			{ chunk = "Leaf" }
+		)
+	end
+	-- Pebbles around the foot.
+	for _ = 1, 4 do
+		local angle = r:NextNumber(0, math.pi * 2)
+		local at = Vector3.new(math.cos(angle), 0, math.sin(angle)) * r:NextNumber(5.6, 6.6)
+		local s = r:NextNumber(0.6, 1.3)
+		part(
+			m,
+			"Pebble",
+			Vector3.new(s * 1.2, s * 0.7, s),
+			CFrame.new(at + Vector3.new(0, s * 0.3, 0))
+				* CFrame.Angles(r:NextNumber(-0.4, 0.4), r:NextNumber(0, 6), r:NextNumber(-0.4, 0.4)),
+			if r:NextNumber() < 0.5 then mid else dark,
+			{ deco = true }
+		)
+	end
+	dressing(m, r, 5.4, if lookName == "Sandstone" then 1 else 2, false)
 	return m
 end
 

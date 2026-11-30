@@ -179,6 +179,8 @@ local function describe(part: BasePart, cframe: CFrame): { [string]: any }
 		color = part.Color,
 		material = part.Material,
 		ball = part:IsA("Part") and part.Shape == Enum.PartType.Ball,
+		wedge = part:IsA("WedgePart"),
+		chunk = part:GetAttribute("Chunk"), -- "Leaf" / "Skip" / nil (GatherModels)
 	}
 end
 
@@ -220,6 +222,34 @@ local function cutSlice(node: Node, slice: BasePart, chopper: Player, toPlayer: 
 	hide(slice)
 end
 
+-- The box around a node's solid parts (stump, cut pieces, top), turned with the node, without its
+-- dressing (roots, grass, pebbles: GatherModels makes dressing that can't be queried).
+local function coreBounds(model: Model): (CFrame, Vector3)
+	local pivot = model:GetPivot()
+	local low = Vector3.new(math.huge, math.huge, math.huge)
+	local high = -low
+	for _, part in model:GetDescendants() do
+		if
+			part:IsA("BasePart")
+			and (part.CanQuery or part.Transparency >= 1)
+			and part:GetAttribute("Chunk") ~= "Skip"
+		then
+			local half = part.Size / 2
+			for _, x in { -1, 1 } do
+				for _, y in { -1, 1 } do
+					for _, z in { -1, 1 } do
+						local corner =
+							pivot:PointToObjectSpace(part.CFrame:PointToWorldSpace(Vector3.new(x, y, z) * half))
+						low = low:Min(corner)
+						high = high:Max(corner)
+					end
+				end
+			end
+		end
+	end
+	return pivot * CFrame.new((low + high) / 2), high - low
+end
+
 -- The characters standing where the node will grow back.
 local function inTheWay(node: Node): { Model }
 	local characters: { Instance } = {}
@@ -235,7 +265,7 @@ local function inTheWay(node: Node): { Model }
 	local onlyPlayers = OverlapParams.new()
 	onlyPlayers.FilterType = Enum.RaycastFilterType.Include
 	onlyPlayers.FilterDescendantsInstances = characters
-	local box, size = node.model:GetBoundingBox()
+	local box, size = coreBounds(node.model)
 	for _, part in workspace:GetPartBoundsInBox(box, size, onlyPlayers) do
 		local character = part:FindFirstAncestorOfClass("Model")
 		while character and not Players:GetPlayerFromCharacter(character) do
@@ -579,12 +609,15 @@ local function placeClusters()
 				continue
 			end
 
-			local node = if cluster.Type == "Tree" then GatherModels.tree() else GatherModels.rock()
+			-- Each spot picks its own look from its own seed, so the layout stays as it was.
+			local looks = Random.new(GatherConfig.Seed * 1000 + tries)
+			local node = if cluster.Type == "Tree" then GatherModels.tree(looks) else GatherModels.rock(looks)
 			node.WorldPivot = CFrame.new()
 			node:ScaleTo(scale)
 			node:PivotTo(CFrame.new(spot) * CFrame.Angles(0, yaw, 0))
 			-- Only the bottom part (trunk / boulder) must be free; a crown may overlap a forest tree's leaves.
-			local box, size = node:GetBoundingBox()
+			-- The loose dressing (roots, grass, pebbles) never counts.
+			local box, size = coreBounds(node)
 			local footprint = Vector3.new(size.X * 0.6, 6, size.Z * 0.6)
 			if blocked(CFrame.new(box.Position.X, 4, box.Position.Z), footprint, params) then
 				node:Destroy()
