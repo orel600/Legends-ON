@@ -44,6 +44,11 @@ type ComboRecord = { root: string, nextId: string, expires: number }
 local AttackService = {}
 
 local charges: { [Model]: ChargeRecord } = {}
+
+-- Gauche 4: listeners told when any action starts (after the server accepted it), e.g. class
+-- skills' self-buffs. (model, actionId, aim, lockTarget, activeAtSeconds)
+type StartedListener = (Model, string, Vector3, Model?, number) -> ()
+local startedListeners: { StartedListener } = {}
 local slowed: { [Model]: number } = {} -- models whose walk speed an action changed (by token)
 
 -- Gives back the normal walk speed after an action that changed it.
@@ -569,6 +574,9 @@ local function perform(
 		aim = aim,
 		target = lockTarget,
 	})
+	for _, listener in startedListeners do
+		task.spawn(listener, model, actionId, aim, lockTarget, activeAt)
+	end
 	if action.Smoke then
 		local mode = action.Smoke
 		local Smoke = AssassinKitConfig.Smoke
@@ -610,6 +618,10 @@ local function perform(
 	elseif action.Shape then
 		task.delay(activeAt, resolveHits, model, token, actionId, aim, multiplier, lockTarget)
 	end
+end
+
+function AttackService.onActionStarted(listener: StartedListener)
+	table.insert(startedListeners, listener)
 end
 
 -- Shared checks for starting any action. Returns a rejection reason or nil.

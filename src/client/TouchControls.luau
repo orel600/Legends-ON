@@ -54,9 +54,11 @@ local function makeButton(spec: ControlsConfig.TouchButton, parent: Instance): T
 end
 
 -- `shouldShow(intent)` decides per button (e.g. Dodge only for kits with an escape).
+-- `labelFor(intent)` (optional) gives a button its current icon (the skill buttons, Gauche 4).
 function TouchControls.start(
 	intents: { [ControlsConfig.Intent]: Handler },
-	shouldShow: (ControlsConfig.Intent) -> boolean
+	shouldShow: (ControlsConfig.Intent) -> boolean,
+	labelFor: ((ControlsConfig.Intent) -> string?)?
 )
 	if not Touch.Enabled or not UserInputService.TouchEnabled then
 		return
@@ -163,6 +165,10 @@ function TouchControls.start(
 					show = slot <= #angles
 				end
 				button.Visible = show
+				local label = if show and labelFor then labelFor(spec.Intent) else nil
+				if label and button.Text ~= label then
+					button.Text = label
+				end
 			end
 		end
 	end

@@ -3,7 +3,8 @@
 -- keyboard / mouse (CombatInput): the server validates everything as before.
 -- Keyboard keys stay in CombatConfig.Client (KitKeys, GuardKey, ReviveKey).
 
--- One of: "Basic", "Charge" (hold), "Special", "Guard" (hold), "Escape", "Revive" (hold), "Skill".
+-- One of: "Basic", "Charge" (hold), "Special", "Guard" (hold), "Escape", "Revive" (hold),
+-- "Skill1", "Skill2" (the two skill buttons, Gauche 4).
 export type Intent = string
 
 export type TouchButton = {
@@ -31,7 +32,10 @@ local ControlsConfig = {
 			{ Intent = "Special", Label = "✨", Offset = Vector2.zero, Size = 66, Arc = true },
 			{ Intent = "Guard", Label = "🛡️", Offset = Vector2.zero, Size = 66, Arc = true }, -- hold; not the archer
 			{ Intent = "Escape", Label = "💨", Offset = Vector2.zero, Size = 74, Arc = true }, -- kits with an escape
-			{ Intent = "Skill", Label = "🔥", Offset = Vector2.zero, Size = 70, Arc = true }, -- weapon skill only
+			-- Gauche 4: two skill buttons; their icon is the skill on them (Skills screen / SkillSlots).
+			-- Every kit shows Special + Guard OR Dodge + these 2 = never more than 4 small icons.
+			{ Intent = "Skill1", Label = "✦", Offset = Vector2.zero, Size = 70, Arc = true },
+			{ Intent = "Skill2", Label = "✦", Offset = Vector2.zero, Size = 70, Arc = true },
 			-- Shown only while a Downed ally is in revive range: away from the arc, low left.
 			{ Intent = "Revive", Label = "❤️", Offset = Vector2.new(-355, -45), Size = 58 }, -- hold
 		} :: { TouchButton },
@@ -69,7 +73,8 @@ local ControlsConfig = {
 		[Enum.KeyCode.ButtonY] = "Special",
 		[Enum.KeyCode.ButtonB] = "Escape",
 		[Enum.KeyCode.ButtonR1] = "Revive",
-		[Enum.KeyCode.ButtonL1] = "Skill", -- Gauche 3: weapon skill
+		[Enum.KeyCode.ButtonL1] = "Skill1", -- Gauche 4: skill buttons (keys: ClassSkillConfig)
+		[Enum.KeyCode.DPadUp] = "Skill2",
 	} :: { [Enum.KeyCode]: Intent },
 }
 

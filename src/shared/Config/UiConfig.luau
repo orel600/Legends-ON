@@ -148,7 +148,8 @@ local UiConfig = {
 			"GatherBag",
 			"XpBar",
 			"TouchCombat", -- Gauche 3: the phone combat cluster drew over the title at 812x375
-			"WeaponSkillHud",
+			"SkillBarHud", -- Gauche 4: both skill buttons' cooldown cards (PC)
+			"SkillToast", -- Gauche 4: the "NEW SKILL" card
 		},
 	},
 

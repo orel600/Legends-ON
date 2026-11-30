@@ -5,7 +5,7 @@
 --   * Ignite: an expanding fire ring, a flash ball, a flame/ember fountain and a boom.
 --   * Scorch pips: 1-3 flame pips over a monster (server attribute); at full they pulse white-hot,
 --     telling you "slash now".
---   * Cooldown: on the phone "Skill" button (a dark fill + seconds) and a small R-key card on PC.
+--   * Cooldowns: SkillBar (Gauche 4) draws both skill buttons, weapon skills included.
 -- Numbers: WeaponSkillConfig (Fx + the skill's colours).
 
 local CollectionService = game:GetService("CollectionService")
@@ -15,7 +15,6 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
-local UserInputService = game:GetService("UserInputService")
 
 local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
@@ -699,159 +698,6 @@ local function watchCombatant(instance: Instance)
 	setFrozen(model)
 end
 
--- ---------- cooldown HUD
-local function skillDef(): any?
-	local weapon = localPlayer:GetAttribute("Gear_Weapon")
-	local id = if type(weapon) == "string" then WeaponSkillConfig.ByWeapon[weapon] else nil
-	return if id then (WeaponSkillConfig.Skills :: any)[id] else nil
-end
-
-local function remaining(def: any): number
-	local character = localPlayer.Character
-	local readyAt = if character
-		then character:GetAttribute(CombatConfig.CooldownAttributePrefix .. def.ActionId)
-		else nil
-	return if type(readyAt) == "number" then math.max(0, readyAt - workspace:GetServerTimeNow()) else 0
-end
-
-local function makeCooldownOverlay(parent: GuiObject): (Frame, TextLabel)
-	local shade = Instance.new("Frame")
-	shade.Name = "SkillCooldown"
-	shade.AnchorPoint = Vector2.new(0, 1)
-	shade.Position = UDim2.fromScale(0, 1)
-	shade.Size = UDim2.fromScale(1, 0)
-	shade.BackgroundColor3 = Color3.new(0, 0, 0)
-	shade.BackgroundTransparency = 0.35
-	shade.BorderSizePixel = 0
-	shade.ZIndex = (parent.ZIndex or 1) + 1
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0.5, 0)
-	corner.Parent = shade
-	shade.Parent = parent
-	local seconds = Instance.new("TextLabel")
-	seconds.Name = "SkillSeconds"
-	seconds.BackgroundTransparency = 1
-	seconds.Size = UDim2.fromScale(1, 1)
-	seconds.Font = Enum.Font.GothamBlack
-	seconds.TextScaled = true
-	seconds.TextColor3 = Color3.new(1, 1, 1)
-	seconds.ZIndex = shade.ZIndex + 1
-	seconds.Text = ""
-	seconds.Parent = parent
-	return shade, seconds
-end
-
-local function startHud()
-	local playerGui = localPlayer:WaitForChild("PlayerGui")
-	-- PC / gamepad card (bottom right): key, name, cooldown.
-	local card: Frame? = nil
-	local cardShade: Frame? = nil
-	local cardSeconds: TextLabel? = nil
-	-- Everyone except phone-only players (they get the cooldown on the Skill button instead).
-	if UserInputService.KeyboardEnabled or not UserInputService.TouchEnabled then
-		local gui = Instance.new("ScreenGui")
-		gui.Name = "WeaponSkillHud"
-		gui.ResetOnSpawn = false
-		gui.Parent = playerGui
-		local c = Instance.new("Frame")
-		c.AnchorPoint = Vector2.new(1, 1)
-		c.Position = UDim2.new(1, -16, 1, -16)
-		c.Size = UDim2.fromOffset(180, 44)
-		c.BackgroundColor3 = Color3.fromRGB(30, 22, 18)
-		c.BackgroundTransparency = 0.2
-		c.Visible = false
-		local corner = Instance.new("UICorner")
-		corner.CornerRadius = UDim.new(0, 10)
-		corner.Parent = c
-		local stroke = Instance.new("UIStroke")
-		stroke.Color = Ember.EdgeColor
-		stroke.Thickness = 2
-		stroke.Parent = c
-		local key = Instance.new("TextLabel")
-		key.Name = "SkillKey"
-		key.BackgroundColor3 = Ember.EdgeColor
-		key.Position = UDim2.fromOffset(6, 6)
-		key.Size = UDim2.fromOffset(32, 32)
-		key.Font = Enum.Font.GothamBlack
-		key.TextScaled = true
-		key.TextColor3 = Color3.new(1, 1, 1)
-		key.Text = Fx.HudKeyText
-		local keyCorner = Instance.new("UICorner")
-		keyCorner.CornerRadius = UDim.new(0, 8)
-		keyCorner.Parent = key
-		key.Parent = c
-		local name = Instance.new("TextLabel")
-		name.Name = "SkillName"
-		name.BackgroundTransparency = 1
-		name.Position = UDim2.fromOffset(46, 0)
-		name.Size = UDim2.new(1, -52, 1, 0)
-		name.Font = Enum.Font.GothamBold
-		name.TextScaled = true
-		name.TextXAlignment = Enum.TextXAlignment.Left
-		name.TextColor3 = Ember.CoreColor
-		name.Text = Ember.DisplayName
-		name.Parent = c
-		c.Parent = gui
-		card = c
-		cardShade, cardSeconds = makeCooldownOverlay(key)
-	end
-
-	local touchButton: TextButton? = nil
-	local touchShade: Frame? = nil
-	local touchSeconds: TextLabel? = nil
-	local elapsed = 0
-	RunService.Heartbeat:Connect(function(dt: number)
-		elapsed += dt
-		if elapsed < 0.1 then
-			return
-		end
-		elapsed = 0
-		local def = skillDef()
-		if card then
-			card.Visible = def ~= nil
-			local name = card:FindFirstChild("SkillName")
-			if def and name and name:IsA("TextLabel") then
-				name.Text = def.DisplayName
-				name.TextColor3 = def.CoreColor
-				local stroke = card:FindFirstChildOfClass("UIStroke")
-				if stroke then
-					stroke.Color = def.EdgeColor
-				end
-				local key = card:FindFirstChild("SkillKey")
-				if key and key:IsA("TextLabel") then
-					key.BackgroundColor3 = def.EdgeColor
-				end
-			end
-		end
-		if not touchButton or not touchButton.Parent then
-			local found = playerGui:FindFirstChild("TouchCombat")
-			local button = if found then found:FindFirstChild("Skill", true) else nil
-			if button and button:IsA("TextButton") then
-				touchButton = button
-				touchShade, touchSeconds = makeCooldownOverlay(button)
-			end
-		end
-		if not def then
-			return
-		end
-		if touchButton and touchButton.Text ~= def.Icon then
-			touchButton.Text = def.Icon
-		end
-		local left = remaining(def)
-		local fraction = math.clamp(left / def.Action.Cooldown, 0, 1)
-		local text = if left > 0 then tostring(math.ceil(left)) else ""
-		for _, pair in { { cardShade, cardSeconds }, { touchShade, touchSeconds } } do
-			local shade, label = pair[1] :: Frame?, pair[2] :: TextLabel?
-			if shade then
-				shade.Size = UDim2.fromScale(1, fraction)
-			end
-			if label then
-				label.Text = text
-			end
-		end
-	end)
-end
-
 function WeaponSkillFX.start()
 	RunService.Heartbeat:Connect(function()
 		for model, holder in pips do
@@ -915,8 +761,6 @@ function WeaponSkillFX.start()
 			ignite(payload.at, if type(payload.radius) == "number" then payload.radius else Ember.IgniteRadius)
 		end
 	end)
-
-	task.spawn(startHud)
 end
 
 return WeaponSkillFX

@@ -2,7 +2,7 @@
 -- Settings panel (Gauche): music and effects volume steppers, camera shake on/off, UI size, and a
 -- button that shows the controls card. Opened from the Menu button (top-left, always there) or the
 -- title screen. Big buttons for phones. On phones (UiKit.compact) Menu opens a small sheet instead:
--- Class / Party / Quests / Settings, so one button replaces the row of three. Values live in Settings (this session only).
+-- Class / Skills / Party / Quests / Settings, so one button replaces the row of three. Values live in Settings (this session only).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -13,6 +13,7 @@ local MusicDirector = require(script.Parent.MusicDirector)
 local PartyHud = require(script.Parent.PartyHud)
 local QuestTracker = require(script.Parent.QuestTracker)
 local Settings = require(script.Parent.Settings)
+local SkillLoadout = require(script.Parent.SkillLoadout)
 local UiKit = require(script.Parent.UiKit)
 
 local Theme = UiConfig.Theme
@@ -72,7 +73,7 @@ function SettingsPanel.start()
 
 	-- Phones: Menu opens a sheet under it.
 	if UiKit.compact() then
-		local sheet = UiKit.panel(gui, UDim2.fromOffset(200, 4 * 56 + 12), UDim2.fromOffset(12, 112), Vector2.zero)
+		local sheet = UiKit.panel(gui, UDim2.fromOffset(200, 5 * 56 + 12), UDim2.fromOffset(12, 112), Vector2.zero)
 		sheet.Name = "MenuSheet"
 		sheet.BackgroundTransparency = 0.08
 		sheet.Visible = false
@@ -83,6 +84,12 @@ function SettingsPanel.start()
 				text = "Class",
 				run = function()
 					CharacterSelect.toggle()
+				end,
+			},
+			{
+				text = "Skills", -- Gauche 4: what goes on the 2 skill buttons
+				run = function()
+					SkillLoadout.open()
 				end,
 			},
 			{

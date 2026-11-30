@@ -23,6 +23,9 @@ local StormrendFX = require(script.StormrendFX)
 local CombatVFX = require(script.CombatVFX)
 local HitFeedback = require(script.HitFeedback)
 local WeaponSkillFX = require(script.WeaponSkillFX)
+local ClassSkillFX = require(script.ClassSkillFX)
+local SkillBar = require(script.SkillBar)
+local SkillLoadout = require(script.SkillLoadout)
 local CrystalStaffSpin = require(script.CrystalStaffSpin)
 local SoundFX = require(script.SoundFX)
 local TownLife = require(script.TownLife)
@@ -82,7 +85,10 @@ CombatFeedback.start()
 StormrendFX.start()
 CombatVFX.start()
 HitFeedback.start()
-WeaponSkillFX.start() -- Gauche 3: weapon skill looks, scorch pips, skill cooldown
+WeaponSkillFX.start() -- Gauche 3: weapon skill looks, scorch pips
+ClassSkillFX.start() -- Gauche 4: class skill looks + exposed / marked / poison / shield / fury marks
+SkillBar.start() -- Gauche 4: both skill buttons' cooldowns
+SkillLoadout.start() -- Gauche 4: the Skills screen + "NEW SKILL" card
 CrystalStaffSpin.start()
 SoundFX.start()
 CombatInput.start()

@@ -47,6 +47,9 @@ local NetworkConfig = {
 		TutorialStep = { Kind = "Event", MaxRequests = 2, WindowSeconds = 1 } :: RemoteSpec,
 		-- Server -> clients only: gathering show (swing / hit / fall / crumble / regrow), GatherService.
 		GatherFx = { Kind = "Event", MaxRequests = 0, WindowSeconds = 1 } :: RemoteSpec,
+		-- Gauche 4: client -> server (slot 1-2, slot id) to change a skill button (validated against
+		-- the hero's level and class); the result comes back as player attributes SkillSlot1/2.
+		SkillLoadout = { Kind = "Event", MaxRequests = 6, WindowSeconds = 1 } :: RemoteSpec,
 	} :: { [string]: RemoteSpec },
 }
 

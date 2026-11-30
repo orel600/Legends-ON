@@ -13,7 +13,8 @@ local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local Kits = require(ReplicatedStorage.Shared.Kits)
 local ControlsConfig = require(ReplicatedStorage.Shared.Config.ControlsConfig)
-local WeaponSkillConfig = require(ReplicatedStorage.Shared.Config.WeaponSkillConfig)
+local ClassSkillConfig = require(ReplicatedStorage.Shared.Config.ClassSkillConfig)
+local SkillSlots = require(ReplicatedStorage.Shared.Combat.SkillSlots)
 local Net = require(ReplicatedStorage.Shared.Net)
 local TouchControls = require(script.Parent.TouchControls)
 
@@ -444,26 +445,69 @@ function CombatInput.start()
 		attackRequest:FireServer(kit.Bindings.Escape, escapeAim)
 	end
 
-	-- Gauche 3 weapon skill: the action your equipped Armory weapon carries (server re-checks it).
-	local function skillAction(): string?
-		local weapon = localPlayer:GetAttribute("Gear_Weapon")
-		local id = if type(weapon) == "string" then WeaponSkillConfig.ByWeapon[weapon] else nil
-		local def = if id then (WeaponSkillConfig.Skills :: any)[id] else nil
-		return if def then def.ActionId else nil
+	-- Gauche 4: the skill on button `slot` (server attribute SkillSlot1/2: a class skill or the
+	-- equipped weapon's skill), or nil when there is none or it can't be used here (class skills
+	-- stay out of the arena). The server re-checks all of it.
+	local function slotInfo(slot: number): SkillSlots.SlotInfo?
+		local info = SkillSlots.info(
+			localPlayer:GetAttribute(SkillSlots.ATTRIBUTE_PREFIX .. slot),
+			localPlayer:GetAttribute("Gear_Weapon")
+		)
+		if not info then
+			return nil
+		end
+		if not info.IsWeapon then
+			local root = ownRoot()
+			local kit = currentKit()
+			local skill = SkillSlots.get(info.Id)
+			if not root or not kit or not skill or skill.Class ~= kit.Name then
+				return nil
+			end
+			if not SkillSlots.classSkillsHere(root.Position) then
+				return nil
+			end
+		end
+		return info
 	end
 
-	local function skill()
-		local actionId = skillAction()
-		if not actionId or not currentKit() then
+	local function useSkill(slot: number)
+		local info = slotInfo(slot)
+		if not info or not currentKit() then
 			return
 		end
+		local actionId = info.ActionId
 		runOrBuffer(actionId, function()
-			local direction = attackAim()
+			local action = Actions.get(actionId)
+			local target: Model? = nil
+			if action and action.LockOn then
+				-- Lock-on skills (Skyfall Blade, Death Mark) go to the monster the assist picks.
+				local root = ownRoot()
+				local assisted = assistTarget()
+				if assisted and root and (assisted:GetPivot().Position - root.Position).Magnitude <= action.Range then
+					target = assisted
+				else
+					target = pickTarget(action.Range, true, function(model: Model): boolean
+						return isAlive(model)
+							and model:GetAttribute(CombatConfig.TeamAttribute) ~= "Players"
+							and Players:GetPlayerFromCharacter(model) == nil
+					end)
+				end
+				if not target then
+					return -- nothing in reach: no wasted cooldown
+				end
+			end
+			local direction = if target
+				then (function(): Vector3?
+					local root = ownRoot()
+					local offset = if root then (target :: Model):GetPivot().Position - root.Position else nil
+					return if offset and offset.Magnitude > 0.01 then offset.Unit else attackAim()
+				end)()
+				else attackAim()
 			if not direction then
 				return
 			end
 			faceToward(direction, actionId)
-			attackRequest:FireServer(actionId, direction)
+			attackRequest:FireServer(actionId, direction, target)
 		end)
 	end
 
@@ -494,7 +538,16 @@ function CombatInput.start()
 		Guard = { press = guardStart, release = guardStop },
 		Escape = { press = escape },
 		Revive = { press = reviveStart, release = reviveStop },
-		Skill = { press = skill },
+		Skill1 = {
+			press = function()
+				useSkill(1)
+			end,
+		},
+		Skill2 = {
+			press = function()
+				useSkill(2)
+			end,
+		},
 	}
 
 	-- ---------- keyboard / mouse (unchanged keys)
@@ -532,8 +585,10 @@ function CombatInput.start()
 			elseif kit.Bindings.Escape and input.KeyCode == keys.Escape then
 				escape()
 				return
-			elseif input.KeyCode == WeaponSkillConfig.Key and skillAction() then
-				skill()
+			end
+			local slot = table.find(ClassSkillConfig.Keys, input.KeyCode)
+			if slot and slotInfo(slot) then
+				useSkill(slot)
 				return
 			end
 		end
@@ -638,13 +693,19 @@ function CombatInput.start()
 			return kit.Bindings.Escape ~= nil
 		elseif intent == "Guard" then
 			return kit.CanGuard ~= false
-		elseif intent == "Skill" then
-			return skillAction() ~= nil
+		elseif intent == "Skill1" then
+			return slotInfo(1) ~= nil
+		elseif intent == "Skill2" then
+			return slotInfo(2) ~= nil
 		elseif intent == "Revive" then
 			-- Only while a Downed ally is within revive range (the server still checks it all).
 			return pickTarget(CombatConfig.Downed.ReviveRange, false, isDowned) ~= nil
 		end
 		return true
+	end, function(intent: ControlsConfig.Intent): string?
+		local slot = if intent == "Skill1" then 1 elseif intent == "Skill2" then 2 else nil
+		local info = if slot then slotInfo(slot) else nil
+		return if info then info.Icon else nil
 	end)
 end
 
