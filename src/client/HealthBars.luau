@@ -6,6 +6,7 @@ local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
@@ -18,7 +19,15 @@ local localPlayer = Players.LocalPlayer
 
 local HealthBars = {}
 
-type OverheadEntry = { billboard: BillboardGui, connections: { RBXScriptConnection } }
+-- Gauche 3 (Asta pass 4): bars adorned straight to a server monster part never showed in Studio
+-- captures, while the "miss" text (a client Attachment in Terrain) always did. So each bar now hangs
+-- on its own Terrain attachment that follows the anchor part every Heartbeat.
+type OverheadEntry = {
+	billboard: BillboardGui,
+	holder: Attachment,
+	anchor: BasePart?,
+	connections: { RBXScriptConnection },
+}
 
 local overheadBars: { [Model]: OverheadEntry } = {}
 
@@ -100,14 +109,23 @@ local function attachOverhead(instance: Instance)
 	stateLabel.TextColor3 = Color3.new(1, 1, 1)
 	stateLabel.TextStrokeTransparency = 0.4
 	stateLabel.Parent = billboard
-	billboard.Parent = playerGui
+	local holder = Instance.new("Attachment")
+	holder.Name = "HealthBarAnchor"
+	holder.Parent = workspace.Terrain
+	billboard.Adornee = holder
+	billboard.Parent = holder
 
-	local entry: OverheadEntry = { billboard = billboard, connections = {} }
+	local entry: OverheadEntry = { billboard = billboard, holder = holder, anchor = nil, connections = {} }
 	overheadBars[model] = entry
 
 	local function refreshAnchor()
-		-- nil (not streamed in yet) hides the bar; the type definitions don't allow nil, the engine does.
-		billboard.Adornee = findAnchor(model) :: any
+		-- no anchor (not streamed in yet) hides the bar
+		local anchor = findAnchor(model)
+		entry.anchor = anchor
+		billboard.Enabled = anchor ~= nil
+		if anchor then
+			holder.WorldPosition = anchor.Position
+		end
 	end
 	local function update()
 		fill.Size = UDim2.fromScale((ratio(model)), 1)
@@ -133,7 +151,7 @@ local function detachOverhead(instance: Instance)
 			for _, connection in entry.connections do
 				connection:Disconnect()
 			end
-			entry.billboard:Destroy()
+			entry.holder:Destroy() -- the bar is inside it
 			overheadBars[instance] = nil
 		end
 	end
@@ -201,6 +219,14 @@ function HealthBars.start()
 		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Health, false)
 	end)
 
+	RunService.Heartbeat:Connect(function()
+		for _, entry in overheadBars do
+			local anchor = entry.anchor
+			if anchor and anchor.Parent then
+				entry.holder.WorldPosition = anchor.Position
+			end
+		end
+	end)
 	CollectionService:GetInstanceAddedSignal(CombatConfig.Tag):Connect(attachOverhead)
 	CollectionService:GetInstanceRemovedSignal(CombatConfig.Tag):Connect(detachOverhead)
 	for _, instance in CollectionService:GetTagged(CombatConfig.Tag) do
