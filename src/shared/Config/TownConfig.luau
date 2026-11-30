@@ -641,7 +641,7 @@ local TownConfig = {
 	} :: { [string]: AmbientSound },
 	-- One-shot sounds the server plays at the gate (empty = silent).
 	BridgeSoundIds = {} :: { number },
-	BellSoundIds = {} :: { number },
+	BellSoundIds = { 101356189957481 } :: { number }, -- lo_bell (CreativeClaw, PR #28; plays once Roblox approves it)
 
 	Talk = {
 		PromptDistance = 10,
