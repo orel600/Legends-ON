@@ -269,85 +269,354 @@ local function ignite(at: Vector3, radius: number)
 	playSound("Slam", at, 1.15, 1)
 end
 
--- ---------- Scorch pips
+-- ---------- ICE (a line of jagged spikes bursting up along the lance; crisp, cold, no glow flood)
+local Frost = WeaponSkillConfig.Skills.FrostLance
+local Bolt = WeaponSkillConfig.Skills.ChainBolt
+local SPARKLE = SPARK_TEXTURE
+
+local function coldBurst(at: Vector3, count: number, speed: NumberRange, color: Color3, life: number)
+	local holder = Instance.new("Attachment")
+	holder.WorldPosition = at
+	holder.Parent = workspace.Terrain
+	local e = Instance.new("ParticleEmitter")
+	e.Enabled = false
+	e.Texture = SPARKLE
+	e.LightEmission = 0.6
+	e.LightInfluence = 0
+	e.SpreadAngle = Vector2.new(180, 180)
+	e.Speed = speed
+	e.Lifetime = NumberRange.new(life * 0.6, life)
+	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.45), NumberSequenceKeypoint.new(1, 0) })
+	e.Color = ColorSequence.new(color)
+	e.Drag = 3
+	e.Parent = holder
+	e:Emit(count)
+	Debris:AddItem(holder, life + 0.3)
+end
+
+local function icePart(size: Vector3, cframe: CFrame, transparency: number): Part
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Material = Enum.Material.Ice
+	p.Color = Frost.EdgeColor
+	p.Transparency = transparency
+	p.Size = size
+	p.CFrame = cframe
+	p.Parent = folder()
+	return p
+end
+
+local function lance(attacker: Model, aim: Vector3?)
+	local root = rootOf(attacker)
+	if not root then
+		return
+	end
+	local look = if aim then Vector3.new(aim.X, 0, aim.Z) else Vector3.zero
+	if look.Magnitude < 0.01 then
+		look = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
+	end
+	if look.Magnitude < 0.01 then
+		return
+	end
+	local dir = look.Unit
+	local groundY = root.Position.Y - 2.8
+	local range = Frost.Action.Range
+	local count = 9
+	playSound("Swing", root.Position, 1.35, 0.8)
+	for i = 1, count do
+		local t = i / count
+		task.delay(0.025 * i, function()
+			local side = dir:Cross(Vector3.yAxis) * (math.random() - 0.5) * 1.6
+			local base = root.Position + dir * (range * t) + side
+			local height = 2 + 2.2 * math.sin(math.pi * math.min(1, t * 1.3))
+			local lean = CFrame.Angles(math.rad(math.random(-18, 18)), 0, math.rad(math.random(-18, 18)))
+			local cf = CFrame.new(base.X, groundY, base.Z) * lean
+			local spike = icePart(Vector3.new(0.9, 0.2, 0.9), cf, 0.15)
+			tween(spike, 0.08, { Size = Vector3.new(0.9, height, 0.9), CFrame = cf * CFrame.new(0, height / 2, 0) })
+			task.delay(0.45, function()
+				tween(spike, 0.3, { Transparency = 1, Size = Vector3.new(0.3, height * 0.6, 0.3) })
+			end)
+			Debris:AddItem(spike, 0.85)
+			if i % 3 == 0 then
+				coldBurst(base, 6, NumberRange.new(3, 7), Frost.CoreColor, 0.6)
+			end
+		end)
+	end
+end
+
+-- The ice block around a frozen monster (from the server's FrozenAttribute).
+local iceBlocks: { [Model]: Part } = {}
+
+local function setFrozen(model: Model)
+	local untilTime = model:GetAttribute(WeaponSkillConfig.FrozenAttribute)
+	local block = iceBlocks[model]
+	if type(untilTime) ~= "number" then
+		if block then
+			iceBlocks[model] = nil
+			tween(block, 0.25, { Transparency = 1 })
+			Debris:AddItem(block, 0.3)
+		end
+		return
+	end
+	if block then
+		return
+	end
+	local ok, cf, size = pcall(function()
+		return model:GetBoundingBox()
+	end)
+	if not ok then
+		return
+	end
+	local b = icePart((size :: Vector3) + Vector3.new(0.8, 0.6, 0.8), cf :: CFrame, 0.45)
+	b.Reflectance = 0.15
+	iceBlocks[model] = b
+	coldBurst((cf :: CFrame).Position, 14, NumberRange.new(2, 5), Frost.CoreColor, 0.7)
+	playSound("HitConfirm", (cf :: CFrame).Position, 0.7, 0.8)
+	-- safety: never outlive the freeze by much
+	local seconds = math.max(0.2, untilTime - workspace:GetServerTimeNow()) + 0.5
+	task.delay(seconds, function()
+		if iceBlocks[model] == b then
+			iceBlocks[model] = nil
+			b:Destroy()
+		end
+	end)
+end
+
+-- Shatter: the ice block bursts into angular shards that fly out and tumble down. No light flood:
+-- the read is SHAPE (many sharp shards) + a crack sound, unlike fire's round glowing blast.
+local function shatterFx(at: Vector3, radius: number)
+	for _ = 1, 14 do
+		local dir = Vector3.new(math.random() - 0.5, math.random() * 0.8, math.random() - 0.5)
+		dir = if dir.Magnitude > 0.01 then dir.Unit else Vector3.yAxis
+		local size = Vector3.new(0.3 + math.random() * 0.6, 0.6 + math.random() * 1.4, 0.3 + math.random() * 0.4)
+		local start = CFrame.new(at) * CFrame.Angles(math.random() * 6, math.random() * 6, math.random() * 6)
+		local shard = icePart(size, start, 0.1)
+		local finish = CFrame.new(at + dir * radius * (0.5 + math.random() * 0.5) - Vector3.new(0, 1.5, 0))
+			* CFrame.Angles(math.random() * 6, math.random() * 6, math.random() * 6)
+		tween(shard, 0.45, { CFrame = finish })
+		task.delay(0.35, function()
+			tween(shard, 0.25, { Transparency = 1 })
+		end)
+		Debris:AddItem(shard, 0.65)
+	end
+	local ring = icePart(
+		Vector3.new(0.2, 1, 1),
+		CFrame.new(at - Vector3.new(0, 2.5, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+		0.3
+	)
+	ring.Shape = Enum.PartType.Cylinder
+	tween(ring, 0.3, { Size = Vector3.new(0.2, radius * 2, radius * 2), Transparency = 1 })
+	Debris:AddItem(ring, 0.35)
+	coldBurst(at, 24, NumberRange.new(10, 20), Frost.CoreColor, 0.5)
+	playSound("Slam", at, 1.7, 0.9)
+end
+
+-- ---------- STORM (jagged bolts that flicker for a few frames; thin and fast, never a flash)
+local function boltSegment(a: Vector3, b: Vector3, color: Color3, width: number)
+	local length = (b - a).Magnitude
+	if length < 0.05 then
+		return nil
+	end
+	return neon(Vector3.new(width, width, length), CFrame.lookAt((a + b) / 2, b), color, 0)
+end
+
+local function jagged(a: Vector3, b: Vector3, seconds: number)
+	local parts: { Part } = {}
+	local steps = math.clamp(math.floor((b - a).Magnitude / 2.5), 3, 10)
+	local last = a
+	for i = 1, steps do
+		local t = i / steps
+		local point = a:Lerp(b, t)
+		if i < steps then
+			point += Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 2.2
+		end
+		local core = boltSegment(last, point, Bolt.CoreColor, 0.18)
+		local glow = boltSegment(last, point, Bolt.EdgeColor, 0.45)
+		if glow then
+			glow.Transparency = 0.5
+			table.insert(parts, glow)
+		end
+		if core then
+			table.insert(parts, core)
+		end
+		last = point
+	end
+	-- flicker: off / on twice, then gone
+	task.spawn(function()
+		for _, visible in { false, true, false, true } do
+			task.wait(seconds / 5)
+			for _, p in parts do
+				p.LocalTransparencyModifier = if visible then 0 else 1
+			end
+		end
+		task.wait(seconds / 5)
+		for _, p in parts do
+			p:Destroy()
+		end
+	end)
+end
+
+-- The weapon crackles during the bolt's windup (the bolt itself comes with the server's Chain event).
+local function weaponSpark(attacker: Model)
+	for _, child in attacker:GetDescendants() do
+		if child:IsA("BasePart") and child:FindFirstAncestor("KitWeapon") then
+			local e = Instance.new("ParticleEmitter")
+			e.Texture = SPARKLE
+			e.LightEmission = 1
+			e.Rate = 50
+			e.Lifetime = NumberRange.new(0.08, 0.15)
+			e.Speed = NumberRange.new(4, 8)
+			e.SpreadAngle = Vector2.new(180, 180)
+			e.Size = NumberSequence.new(0.3, 0)
+			e.Color = ColorSequence.new(Bolt.CoreColor, Bolt.EdgeColor)
+			e.Parent = child
+			Debris:AddItem(e, Bolt.Action.Windup + 0.15)
+		end
+	end
+end
+
+local function chainFx(points: { Vector3 })
+	for i = 1, #points - 1 do
+		task.delay(0.04 * (i - 1), function()
+			jagged(points[i], points[i + 1], 0.22)
+			coldBurst(points[i + 1], 8, NumberRange.new(8, 16), Bolt.EdgeColor, 0.3)
+		end)
+	end
+	playSound("Zap", points[1], 1.1, 0.9)
+end
+
+local function overloadFx(at: Vector3, radius: number)
+	for _ = 1, 6 do
+		local angle = math.random() * math.pi * 2
+		local tip = at + Vector3.new(math.cos(angle) * radius, (math.random() - 0.3) * 3, math.sin(angle) * radius)
+		jagged(at, tip, 0.3)
+	end
+	coldBurst(at, 20, NumberRange.new(12, 22), Bolt.CoreColor, 0.35)
+	playSound("Thunder", at, 1.2, 0.9)
+end
+
+-- ---------- stack pips: one row per element; the SHAPE differs (fire = flame drop, ice = diamond,
+-- storm = slanted bolt bar) so they read apart even in greyscale. Full row = bigger + bright edge.
+type PipStyle = {
+	attribute: string,
+	max: number,
+	edge: Color3,
+	core: Color3,
+	rotation: number,
+	w: number,
+	h: number,
+	round: number,
+}
+local PIP_STYLES: { PipStyle } = {
+	{
+		attribute = WeaponSkillConfig.StacksAttribute,
+		max = Ember.MaxStacks,
+		edge = Ember.EdgeColor,
+		core = Ember.CoreColor,
+		rotation = 0,
+		w = 1,
+		h = 1.3,
+		round = 0.5,
+	},
+	{
+		attribute = WeaponSkillConfig.ChillAttribute,
+		max = Frost.MaxStacks,
+		edge = Frost.EdgeColor,
+		core = Frost.CoreColor,
+		rotation = 45,
+		w = 0.9,
+		h = 0.9,
+		round = 0.1,
+	},
+	{
+		attribute = WeaponSkillConfig.StaticAttribute,
+		max = Bolt.MaxStacks,
+		edge = Bolt.EdgeColor,
+		core = Bolt.CoreColor,
+		rotation = 20,
+		w = 0.45,
+		h = 1.4,
+		round = 0.2,
+	},
+}
+
 local pips: { [Model]: BillboardGui } = {}
 
 local function setPips(model: Model)
-	local stacks = model:GetAttribute(WeaponSkillConfig.StacksAttribute)
-	local count = if type(stacks) == "number" then stacks else 0
-	local gui = pips[model]
-	if count <= 0 then
-		if gui then
-			gui:Destroy()
-			pips[model] = nil
+	local rows: { { style: PipStyle, count: number } } = {}
+	for _, style in PIP_STYLES do
+		local value = model:GetAttribute(style.attribute)
+		if type(value) == "number" and value > 0 then
+			table.insert(rows, { style = style, count = value })
 		end
+	end
+	local gui = pips[model]
+	if gui then
+		gui:Destroy()
+		pips[model] = nil
+	end
+	if #rows == 0 then
 		return
 	end
 	local root = rootOf(model)
 	if not root then
 		return
 	end
-	if not gui then
-		local g = Instance.new("BillboardGui")
-		g.Name = "ScorchPips"
-		g.Adornee = root
-		g.AlwaysOnTop = true
-		g.MaxDistance = 90
-		g.StudsOffset = Vector3.new(0, Fx.PipOffsetY, 0)
-		g.Size = UDim2.fromOffset(Fx.PipSize * Ember.MaxStacks + 4 * (Ember.MaxStacks - 1), Fx.PipSize * 1.4)
+	local size = Fx.PipSize
+	local g = Instance.new("BillboardGui")
+	g.Name = "SkillPips"
+	g.Adornee = root
+	g.AlwaysOnTop = true
+	g.MaxDistance = 90
+	g.LightInfluence = 0
+	g.StudsOffset = Vector3.new(0, Fx.PipOffsetY, 0)
+	g.Size = UDim2.fromOffset(size * 3 * 1.3 + 16, #rows * size * 1.9)
+	local column = Instance.new("UIListLayout")
+	column.FillDirection = Enum.FillDirection.Vertical
+	column.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	column.VerticalAlignment = Enum.VerticalAlignment.Bottom
+	column.Padding = UDim.new(0, 2)
+	column.Parent = g
+	for index, row in rows do
+		local style, count = row.style, row.count
+		local full = count >= style.max
+		local scale = if full then 1.25 else 1
+		local line = Instance.new("Frame")
+		line.LayoutOrder = index
+		line.BackgroundTransparency = 1
+		line.Size = UDim2.new(1, 0, 0, size * 1.7)
 		local layout = Instance.new("UIListLayout")
 		layout.FillDirection = Enum.FillDirection.Horizontal
 		layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 		layout.VerticalAlignment = Enum.VerticalAlignment.Center
-		layout.Padding = UDim.new(0, 4)
-		layout.Parent = g
-		for i = 1, Ember.MaxStacks do
+		layout.Padding = UDim.new(0, 5)
+		layout.Parent = line
+		for i = 1, style.max do
+			local lit = i <= count
 			local pip = Instance.new("Frame")
-			pip.Name = `Pip{i}`
 			pip.LayoutOrder = i
-			pip.Size = UDim2.fromOffset(Fx.PipSize, Fx.PipSize * 1.3)
+			pip.Size = UDim2.fromOffset(size * style.w * scale, size * style.h * scale)
+			pip.Rotation = style.rotation
 			pip.BorderSizePixel = 0
+			pip.BackgroundColor3 = if not lit then Color3.fromRGB(40, 40, 46) elseif full then style.core else style.edge
+			pip.BackgroundTransparency = if lit then 0 else 0.4
 			local corner = Instance.new("UICorner")
-			corner.CornerRadius = UDim.new(0.5, 0)
+			corner.CornerRadius = UDim.new(style.round, 0)
 			corner.Parent = pip
 			local stroke = Instance.new("UIStroke")
-			stroke.Color = Color3.fromRGB(60, 20, 0)
-			stroke.Thickness = 1.5
+			stroke.Color = if full then style.edge else Color3.fromRGB(15, 15, 20)
+			stroke.Thickness = if full then 2.5 else 1.5
 			stroke.Parent = pip
-			local gradient = Instance.new("UIGradient")
-			gradient.Rotation = -90
-			gradient.Parent = pip
-			pip.Parent = g
+			pip.Parent = line
 		end
-		g.Parent = root
-		pips[model] = g
-		gui = g
+		line.Parent = g
 	end
-	local full = count >= Ember.MaxStacks
-	for i = 1, Ember.MaxStacks do
-		local pip = (gui :: BillboardGui):FindFirstChild(`Pip{i}`) :: Frame?
-		if pip then
-			local lit = i <= count
-			pip.BackgroundColor3 = Color3.new(1, 1, 1)
-			pip.BackgroundTransparency = if lit then 0 else 0.75
-			local gradient = pip:FindFirstChildOfClass("UIGradient")
-			if gradient then
-				gradient.Color = if full
-					then ColorSequence.new(Color3.fromRGB(255, 255, 230), Ember.CoreColor)
-					elseif lit then ColorSequence.new(Ember.EdgeColor, Ember.CoreColor)
-					else ColorSequence.new(Color3.fromRGB(60, 40, 30), Color3.fromRGB(90, 60, 40))
-			end
-			local stroke = pip:FindFirstChildOfClass("UIStroke")
-			if stroke then
-				stroke.Color = if full then Ember.EdgeColor else Color3.fromRGB(60, 20, 0)
-				stroke.Thickness = if full then 2.5 else 1.5
-			end
-		end
-	end
-	gui.Size = UDim2.fromOffset(
-		(Fx.PipSize * Ember.MaxStacks + 4 * (Ember.MaxStacks - 1)) * (if full then 1.25 else 1),
-		Fx.PipSize * 1.4 * (if full then 1.25 else 1)
-	)
+	g.Parent = root
+	pips[model] = g
 end
 
 local function watchCombatant(instance: Instance)
@@ -355,13 +624,24 @@ local function watchCombatant(instance: Instance)
 		return
 	end
 	local model = instance
-	model:GetAttributeChangedSignal(WeaponSkillConfig.StacksAttribute):Connect(function()
-		setPips(model)
+	for _, style in PIP_STYLES do
+		model:GetAttributeChangedSignal(style.attribute):Connect(function()
+			setPips(model)
+		end)
+	end
+	model:GetAttributeChangedSignal(WeaponSkillConfig.FrozenAttribute):Connect(function()
+		setFrozen(model)
 	end)
 	model.Destroying:Connect(function()
 		pips[model] = nil
+		local block = iceBlocks[model]
+		if block then
+			iceBlocks[model] = nil
+			block:Destroy()
+		end
 	end)
 	setPips(model)
+	setFrozen(model)
 end
 
 -- ---------- cooldown HUD
@@ -433,6 +713,7 @@ local function startHud()
 		stroke.Thickness = 2
 		stroke.Parent = c
 		local key = Instance.new("TextLabel")
+		key.Name = "SkillKey"
 		key.BackgroundColor3 = Ember.EdgeColor
 		key.Position = UDim2.fromOffset(6, 6)
 		key.Size = UDim2.fromOffset(32, 32)
@@ -476,6 +757,15 @@ local function startHud()
 			local name = card:FindFirstChild("SkillName")
 			if def and name and name:IsA("TextLabel") then
 				name.Text = def.DisplayName
+				name.TextColor3 = def.CoreColor
+				local stroke = card:FindFirstChildOfClass("UIStroke")
+				if stroke then
+					stroke.Color = def.EdgeColor
+				end
+				local key = card:FindFirstChild("SkillKey")
+				if key and key:IsA("TextLabel") then
+					key.BackgroundColor3 = def.EdgeColor
+				end
 			end
 		end
 		if not touchButton or not touchButton.Parent then
@@ -488,6 +778,9 @@ local function startHud()
 		end
 		if not def then
 			return
+		end
+		if touchButton and touchButton.Text ~= def.Icon then
+			touchButton.Text = def.Icon
 		end
 		local left = remaining(def)
 		local fraction = math.clamp(left / def.Action.Cooldown, 0, 1)
@@ -514,7 +807,36 @@ function WeaponSkillFX.start()
 		if type(payload) ~= "table" then
 			return
 		end
-		if kind == "AttackStarted" and payload.actionId == Ember.ActionId then
+		if kind == "AttackStarted" and payload.actionId == Frost.ActionId then
+			local attacker = payload.attacker
+			if typeof(attacker) == "Instance" and attacker:IsA("Model") then
+				local aim = if typeof(payload.aim) == "Vector3" then payload.aim else nil
+				task.delay(math.max(0, Frost.Action.Windup - 0.1), function()
+					if attacker.Parent then
+						lance(attacker, aim)
+					end
+				end)
+			end
+		elseif kind == "AttackStarted" and payload.actionId == Bolt.ActionId then
+			local attacker = payload.attacker
+			if typeof(attacker) == "Instance" and attacker:IsA("Model") then
+				weaponSpark(attacker)
+			end
+		elseif kind == "SkillFx" and payload.kind == "Shatter" and typeof(payload.at) == "Vector3" then
+			shatterFx(payload.at, if type(payload.radius) == "number" then payload.radius else Frost.ShardRadius)
+		elseif kind == "SkillFx" and payload.kind == "Overload" and typeof(payload.at) == "Vector3" then
+			overloadFx(payload.at, if type(payload.radius) == "number" then payload.radius else Bolt.OverloadRadius)
+		elseif kind == "SkillFx" and payload.kind == "Chain" and type(payload.points) == "table" then
+			local points: { Vector3 } = {}
+			for _, p in payload.points do
+				if typeof(p) == "Vector3" then
+					table.insert(points, p)
+				end
+			end
+			if #points >= 2 then
+				chainFx(points)
+			end
+		elseif kind == "AttackStarted" and payload.actionId == Ember.ActionId then
 			local attacker = payload.attacker
 			if typeof(attacker) == "Instance" and attacker:IsA("Model") then
 				local action = Actions.get(Ember.ActionId)
