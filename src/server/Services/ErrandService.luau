@@ -459,6 +459,14 @@ end
 
 -- Call after TownService, WildService, GatherService and ShopService start; before PlayerData.start().
 function ErrandService.start()
+	-- The trader keeps back what the active Gather errand still needs.
+	GatherService.onReserve(function(player: Player, item: string): number
+		local _, errand = activeOf(player)
+		if errand and errand.Kind == "Gather" and errand.Gather == item then
+			return errand.Goal
+		end
+		return 0
+	end)
 	for _, giver in ErrandConfig.Givers do
 		if not hookGiver(giver) then
 			warn(`ErrandService: no townsperson named "{giver.Name}" for giver {giver.Id}`)

@@ -122,6 +122,26 @@ function GatherService.spend(player: Player, costs: { [string]: number }): boole
 	return true
 end
 
+-- What a player must keep for an errand or bounty they are on: the trader never sells it.
+-- Errands and bounties register a function (they require this module, so it can't require them).
+type Reserve = (player: Player, item: string) -> number
+local reserves: { Reserve } = {}
+
+function GatherService.onReserve(reserve: Reserve)
+	table.insert(reserves, reserve)
+end
+
+local function reserved(player: Player, item: string): number
+	local keep = 0
+	for _, reserve in reserves do
+		local ok, amount = pcall(reserve, player, item)
+		if ok and type(amount) == "number" then
+			keep += math.max(amount, 0)
+		end
+	end
+	return keep
+end
+
 -- "10 wood, 5 stone" for a cost table, in the bag's order (player-facing).
 function GatherService.describe(costs: { [string]: number }): string
 	local parts: { string } = {}
@@ -667,27 +687,39 @@ local function onSell(player: Player)
 	local coins = 0
 	local sold: { string } = {}
 	local short: { string } = {}
+	local kept: { string } = {}
 	for _, item in GatherConfig.ItemOrder do
 		local info = GatherConfig.Items[item]
-		local have = if info.Keep then 0 else resources[item] or 0 -- rare finds are kept for upgrades
+		local owned = resources[item] or 0
+		-- Rare finds are kept for upgrades; what an active errand or bounty needs is kept too.
+		local keep = if info.Keep then owned else math.min(owned, reserved(player, item))
+		if keep > 0 and not info.Keep then
+			table.insert(kept, `{keep} {info.Name}`)
+		end
+		local have = owned - keep
 		local lots = have // info.PerCoin
 		if lots > 0 then
-			resources[item] = have - lots * info.PerCoin -- the leftover stays in the bag
+			resources[item] = owned - lots * info.PerCoin -- the leftover and the kept part stay in the bag
 			coins += lots
 			table.insert(sold, `{lots * info.PerCoin} {info.Name}`)
 		elseif have > 0 then
 			table.insert(short, `{info.PerCoin} {info.Name} = 1 coin`)
 		end
 	end
+	local keptNote = if #kept > 0
+		then " " .. fill(GatherConfig.Text.Kept, { parts = table.concat(kept, " and ") })
+		else ""
 	if coins > 0 then
 		mirror(player)
 		RewardService.addCoins(player, coins, "trade")
 		RewardService.notify(
 			player,
-			fill(GatherConfig.Text.Sold, { parts = table.concat(sold, " and "), coins = tostring(coins) })
+			fill(GatherConfig.Text.Sold, { parts = table.concat(sold, " and "), coins = tostring(coins) }) .. keptNote
 		)
 	elseif #short > 0 then
-		RewardService.notify(player, fill(GatherConfig.Text.TooFew, { need = table.concat(short, ", ") }))
+		RewardService.notify(player, fill(GatherConfig.Text.TooFew, { need = table.concat(short, ", ") }) .. keptNote)
+	elseif #kept > 0 then
+		RewardService.notify(player, string.sub(keptNote, 2))
 	else
 		RewardService.notify(player, GatherConfig.Text.Nothing)
 	end
