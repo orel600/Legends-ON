@@ -28,10 +28,32 @@ local function ownerRoot(model: Model): (BasePart?, Humanoid?)
 	return root, humanoid
 end
 
--- The ground under the owner: root centre minus hip height and half the root.
-local function groundY(root: BasePart, humanoid: Humanoid?): number
+local rayParams = RaycastParams.new()
+rayParams.FilterType = Enum.RaycastFilterType.Exclude
+rayParams.IgnoreWater = true
+
+-- The ground under a spot: a ray down from the owner's root height (characters and pets ignored).
+-- Falls back to the owner's feet (root centre minus hip height and half the root) when nothing is hit.
+local function groundY(spot: Vector3, root: BasePart, humanoid: Humanoid?, ignore: { Instance }): number
 	local hip = if humanoid then humanoid.HipHeight else 2
-	return root.Position.Y - hip - root.Size.Y / 2
+	local feet = root.Position.Y - hip - root.Size.Y / 2
+	rayParams.FilterDescendantsInstances = ignore
+	local from = Vector3.new(spot.X, root.Position.Y + 1, spot.Z)
+	local hit = workspace:Raycast(from, Vector3.new(0, -(F.GroundRayLength + root.Position.Y - feet), 0), rayParams)
+	return if hit then hit.Position.Y else feet
+end
+
+-- How far the model's lowest point sits below its pivot (measured once per model), so the
+-- bottom, not the pivot, lands on the ground whatever the imported mesh's pivot is.
+local function bottomOffset(model: Model): number
+	local cached = model:GetAttribute("BottomOffset")
+	if type(cached) == "number" then
+		return cached
+	end
+	local box, size = model:GetBoundingBox()
+	local offset = model:GetPivot().Position.Y - (box.Position.Y - size.Y / 2)
+	model:SetAttribute("BottomOffset", offset)
+	return offset
 end
 
 local function step(dt: number)
@@ -59,8 +81,8 @@ local function step(dt: number)
 			states[model] = nil -- snaps back in when it comes near again
 			continue
 		end
-		local ground = groundY(root, humanoid)
 		local target = (root.CFrame * CFrame.new(F.Offset)).Position
+		local ground = groundY(target, root, humanoid, { folder, root.Parent :: Instance })
 		target = Vector3.new(target.X, ground, target.Z)
 
 		local s = states[model]
@@ -94,7 +116,11 @@ local function step(dt: number)
 			lift = (math.sin(now * F.IdleBobSpeed) + 1) * 0.5 * F.IdleBob
 		end
 		local hover = model:GetAttribute("Hover")
-		local y = state.ground + lift + (if type(hover) == "number" then hover else 0)
+		local y = state.ground
+			+ bottomOffset(model)
+			+ F.GroundLift
+			+ lift
+			+ (if type(hover) == "number" then hover else 0)
 		model:PivotTo(CFrame.new(state.pos.X, y, state.pos.Z) * CFrame.Angles(0, state.yaw, 0))
 	end
 end
