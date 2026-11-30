@@ -1,0 +1,194 @@
+--!strict
+-- Real 3D models for the Armory gear (GearConfig.Looks, thread "Henry 3"). Server only.
+-- Source: ServerStorage.Models.<GearConfig.ModelsFolder>.<item id>, an imported MeshPart (or a Model
+-- holding one) as the importer made it. GearModels.get(id) returns a fresh clone, ready to place:
+--   * a Model whose PrimaryPart "Handle" (invisible, tiny) is the pivot,
+--   * swords: the pivot is the grip, the blade along +Y (the Stormrend / ModelSwap convention),
+--   * shields: the pivot is the centre, the face toward -Z,
+--   * scaled so the longest side is Look.Length, every part unanchored, massless, no collision,
+--   * the texture's night glow set to Look.Emissive.
+-- nil = no model imported for that item (callers fall back to the plain parts).
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
+
+local GearConfig = require(ReplicatedStorage.Shared.Config.GearConfig)
+local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
+
+local GearModels = {}
+
+local prepared: { [string]: Model | false } = {}
+
+local function source(id: string): Instance?
+	local root = ServerStorage:FindFirstChild(ModelSwapConfig.RootFolder)
+	local folder = if root then root:FindFirstChild(GearConfig.ModelsFolder) else nil
+	return if folder then folder:FindFirstChild(id) else nil
+end
+
+local function makeVisual(part: BasePart)
+	part.Anchored = false
+	part.CanCollide = false
+	part.CanTouch = false
+	part.CanQuery = false
+	part.Massless = true
+	part.CastShadow = true
+end
+
+local function setGlow(model: Instance, strength: number)
+	for _, d in model:GetDescendants() do
+		if d:IsA("SurfaceAppearance") then
+			-- newer property: pcall so an older Studio / server never errors
+			pcall(function()
+				(d :: any).EmissiveStrength = strength
+			end)
+		end
+	end
+end
+
+local function component(v: Vector3, i: number): number
+	return if i == 1 then v.X elseif i == 2 then v.Y else v.Z
+end
+
+-- The rotation that stands the mesh up: its longest side along +Y, its thinnest along Z.
+local function upright(size: Vector3, flip: boolean): CFrame
+	local order = { 1, 2, 3 }
+	table.sort(order, function(a, b)
+		return component(size, a) > component(size, b)
+	end)
+	local long, mid, thin = order[1], order[2], order[3]
+	local images: { Vector3 } = { Vector3.zero, Vector3.zero, Vector3.zero }
+	images[long] = Vector3.yAxis
+	images[mid] = Vector3.xAxis
+	images[thin] = Vector3.zAxis
+	if images[1]:Dot(images[2]:Cross(images[3])) < 0 then
+		images[mid] = -images[mid] -- keep it a rotation, not a mirror
+	end
+	if flip then
+		images[long] = -images[long]
+		images[mid] = -images[mid]
+	end
+	-- images[i] = where the mesh's own axis i points; CFrame.fromMatrix takes those as columns
+	local rot = CFrame.fromMatrix(Vector3.zero, images[1], images[2], images[3])
+	return rot
+end
+
+local function degrees(v: Vector3?): CFrame
+	if not v then
+		return CFrame.identity
+	end
+	return CFrame.Angles(math.rad(v.X), math.rad(v.Y), math.rad(v.Z))
+end
+
+local function newHandle(parent: Model): Part
+	local handle = Instance.new("Part")
+	handle.Name = "Handle"
+	handle.Size = Vector3.one * 0.2
+	handle.Transparency = 1
+	makeVisual(handle)
+	handle.CastShadow = false
+	handle.Parent = parent
+	parent.PrimaryPart = handle
+	return handle
+end
+
+local function weldAll(model: Model, handle: BasePart)
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and d ~= handle then
+			makeVisual(d)
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0 = handle
+			weld.Part1 = d
+			weld.Parent = d
+		end
+	end
+end
+
+-- An imported mesh -> the prepared model (no PrimaryPart yet: we stand it up and add the grip).
+local function fromMesh(id: string, mesh: MeshPart, look: GearConfig.Look, slot: string): Model
+	local model = Instance.new("Model")
+	model.Name = id
+	local part = mesh:Clone()
+	part.Name = "Mesh"
+	for _, child in part:GetChildren() do
+		if child:IsA("JointInstance") or child:IsA("WeldConstraint") then
+			child:Destroy()
+		end
+	end
+	local size = part.Size
+	local longest = math.max(size.X, size.Y, size.Z)
+	local scale = if longest > 0 then look.Length / longest else 1
+	part.Size = size * scale
+	part.Parent = model
+	local handle = newHandle(model)
+	local rot = degrees(look.RotationDegrees) * upright(size, look.Flip == true) -- extra turn in model space
+	local lift = 0
+	if slot == "Weapon" then
+		-- the grip sits GripShare of the length up from the pommel; the mesh centre is mid-length
+		lift = look.Length / 2 - (look.GripShare or 0.15) * look.Length
+	end
+	handle.CFrame = CFrame.identity
+	part.CFrame = CFrame.new(0, lift, 0) * rot
+	weldAll(model, handle)
+	return model
+end
+
+-- Already prepared in Studio (PrimaryPart = pivot): only scale and make visual.
+local function fromModel(id: string, found: Model, look: GearConfig.Look): Model?
+	local model = found:Clone()
+	model.Name = id
+	local handle = model.PrimaryPart
+	if not handle then
+		return nil
+	end
+	local _, extents = model:GetBoundingBox()
+	local longest = math.max(extents.X, extents.Y, extents.Z)
+	if longest > 0 then
+		model:ScaleTo(model:GetScale() * look.Length / longest)
+	end
+	makeVisual(handle)
+	weldAll(model, handle)
+	return model
+end
+
+local function prepare(id: string): Model?
+	local look = GearConfig.Looks[id]
+	local item = GearConfig.Items[id]
+	local found = source(id)
+	if not look or not item or not found then
+		return nil
+	end
+	local model: Model? = nil
+	if found:IsA("Model") and found.PrimaryPart then
+		model = fromModel(id, found, look)
+	else
+		local mesh = if found:IsA("MeshPart") then found else found:FindFirstChildWhichIsA("MeshPart", true)
+		if mesh then
+			model = fromMesh(id, mesh :: MeshPart, look, item.Slot)
+		end
+	end
+	if not model then
+		warn(`[GearModels] {id}: found {found.ClassName} but no MeshPart / PrimaryPart in it; using plain parts`)
+		return nil
+	end
+	setGlow(model, look.Emissive or 1)
+	return model
+end
+
+-- A fresh copy of the item's model, pivot at the grip (swords) or centre (shields), or nil.
+function GearModels.get(id: string): Model?
+	local cached = prepared[id]
+	if cached == nil then
+		cached = prepare(id) or false
+		prepared[id] = cached
+	end
+	return if cached then (cached :: Model):Clone() else nil
+end
+
+function GearModels.has(id: string): boolean
+	if prepared[id] == nil then
+		prepared[id] = prepare(id) or false
+	end
+	return prepared[id] ~= false
+end
+
+return GearModels

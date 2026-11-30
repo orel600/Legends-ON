@@ -347,6 +347,7 @@ local function updateArcs(dt: number)
 		local visible = handle:IsDescendantOf(workspace)
 			and (handle.Position - cameraPosition).Magnitude <= ArcSettings.MaxDistance
 			and handle.LocalTransparencyModifier < 0.5 -- your own sword, hidden in first person
+			and sword.model:GetAttribute("GearLook") == nil -- an Armory sword model replaces the look
 		local surge = now < sword.surgeUntil
 		local cf = handle.CFrame
 		for index, arc in sword.arcs do

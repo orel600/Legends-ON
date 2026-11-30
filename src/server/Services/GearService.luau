@@ -17,7 +17,9 @@ local GearConfig = require(ReplicatedStorage.Shared.Config.GearConfig)
 local ArenaConfig = require(ReplicatedStorage.Shared.Config.ArenaConfig)
 local TownConfig = require(ReplicatedStorage.Shared.Config.TownConfig)
 local WildConfig = require(ReplicatedStorage.Shared.Config.WildConfig)
+local StormrendConfig = require(ReplicatedStorage.Shared.Config.StormrendConfig)
 local GatherService = require(script.Parent.GatherService)
+local GearModels = require(script.Parent.GearModels)
 local HealthService = require(script.Parent.HealthService)
 local PlayerData = require(script.Parent.PlayerData)
 local RewardService = require(script.Parent.RewardService)
@@ -296,7 +298,33 @@ local function buildArmor(folder: Instance, torso: BasePart, item: Item)
 	return plate
 end
 
-local function buildShield(folder: Instance, torso: BasePart, item: Item)
+-- The real shield model on the back (GearModels), welded to the torso. False = no model imported.
+local function shieldModel(folder: Instance, torso: BasePart, id: string): boolean
+	local model = GearModels.get(id)
+	if not model then
+		return false
+	end
+	local spot = GearConfig.ShieldBack
+	local look = GearConfig.Looks[id]
+	local out = if look then look.Out or 0 else 0
+	local cf = torso.CFrame
+		* CFrame.new(spot.Offset + Vector3.new(0, 0, out))
+		* CFrame.Angles(0, 0, math.rad(spot.RollDegrees))
+		* CFrame.Angles(0, math.pi, 0) -- the model's face (-Z) looks away from the back (+Z)
+	model:PivotTo(cf)
+	local handle = model.PrimaryPart :: BasePart
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = torso
+	weld.Part1 = handle
+	weld.Parent = handle
+	model.Parent = folder
+	return true
+end
+
+local function buildShield(folder: Instance, torso: BasePart, item: Item, id: string)
+	if shieldModel(folder, torso, id) then
+		return
+	end
 	local accent = item.Accent or item.Color
 	local back = CFrame.new(0.25, -0.1, 0.75) * CFrame.Angles(0, 0, math.rad(12))
 	piece(folder, torso, "Shield", V3(1.7, 2.1, 0.22), back, item.Color, Enum.Material.WoodPlanks)
@@ -352,12 +380,65 @@ local function buildAura(folder: Instance, root: BasePart, item: Item)
 	end
 end
 
+-- The warrior's Stormrend wears the crafted sword's real model: Stormrend's own parts, lights and
+-- particles are hidden (and given back on unequip), the model is welded to its Handle, so the
+-- attack swings move it. The client skips Stormrend's lightning arcs while GearLook is set.
+local GEAR_LOOK = "GearSwordLook"
+local function dressSword(weapon: Instance, id: string?)
+	local sword = weapon:FindFirstChild(StormrendConfig.ModelName)
+	if not sword or not sword:IsA("Model") or not sword.PrimaryPart then
+		return
+	end
+	local handle = sword.PrimaryPart :: BasePart
+	local old = sword:FindFirstChild(GEAR_LOOK)
+	if old then
+		old:Destroy()
+	end
+	local model = if id then GearModels.get(id) else nil
+	local hide = model ~= nil
+	for _, d in sword:GetDescendants() do
+		if d:IsA("BasePart") and d ~= handle then
+			local saved = d:GetAttribute("GearSavedT")
+			if hide and saved == nil then
+				d:SetAttribute("GearSavedT", d.Transparency)
+				d.Transparency = 1
+			elseif not hide and type(saved) == "number" then
+				d.Transparency = saved
+				d:SetAttribute("GearSavedT", nil)
+			end
+		elseif d:IsA("Light") or d:IsA("ParticleEmitter") or d:IsA("Beam") then
+			local saved = d:GetAttribute("GearSavedOn")
+			if hide and saved == nil then
+				d:SetAttribute("GearSavedOn", d.Enabled)
+				d.Enabled = false
+			elseif not hide and type(saved) == "boolean" then
+				d.Enabled = saved
+				d:SetAttribute("GearSavedOn", nil)
+			end
+		end
+	end
+	sword:SetAttribute("GearLook", if model then id else nil)
+	if not model then
+		return
+	end
+	model.Name = GEAR_LOOK
+	local turn = GearConfig.HeldRotationDegrees
+	model:PivotTo(handle.CFrame * CFrame.Angles(math.rad(turn.X), math.rad(turn.Y), math.rad(turn.Z)))
+	local grip = model.PrimaryPart :: BasePart
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = handle
+	weld.Part1 = grip
+	weld.Parent = grip
+	model.Parent = sword
+end
+
 -- Glow + particles on the class weapon (KitWeapon, every class has one).
-local function enchantWeapon(character: Model, item: Item?)
+local function enchantWeapon(character: Model, item: Item?, id: string?)
 	local weapon = character:FindFirstChild("KitWeapon")
 	if not weapon then
 		return
 	end
+	dressSword(weapon, if item then id else nil)
 	for _, d in weapon:GetDescendants() do
 		if d.Name == WEAPON_FX then
 			d:Destroy()
@@ -416,13 +497,13 @@ wear = function(player: Player)
 			buildArmor(folder, torso, armor)
 		end
 		if shield then
-			buildShield(folder, torso, shield)
+			buildShield(folder, torso, shield, gear.Equipped.Shield)
 		end
 	end
 	if root and root:IsA("BasePart") and skin then
 		buildAura(folder, root, skin)
 	end
-	enchantWeapon(character, equipped(player, "Weapon"))
+	enchantWeapon(character, equipped(player, "Weapon"), gear.Equipped.Weapon)
 	local combatant = HealthService.get(character)
 	local maxHealth = if combatant then combatant.maxHealth else 100
 	local max = if shield then math.floor((shield.BarrierShare or 0) * maxHealth) else 0
@@ -678,10 +759,40 @@ end
 
 -- ===== The Armory =====
 
-local function previewOn(m: Model, top: CFrame, item: Item)
+-- The real model on the rack, standing on the pedestal (sword point up, shield facing the lane).
+local function modelOn(m: Model, top: CFrame, id: string, item: Item): BasePart?
+	local model = GearModels.get(id)
+	local look = GearConfig.Looks[id]
+	if not model or not look then
+		return nil
+	end
+	local lift = if item.Slot == "Weapon"
+		then (look.GripShare or 0.15) * look.Length + 0.25 -- pommel just above the pedestal
+		else look.Length / 2 + 0.2
+	model:PivotTo(top * CFrame.new(0, lift, 0))
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Anchored = true
+		end
+	end
+	model.Parent = m
+	-- the label, prompt and light go on the model's biggest part
+	local biggest: BasePart? = nil
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and (not biggest or d.Size.Magnitude > biggest.Size.Magnitude) then
+			biggest = d
+		end
+	end
+	return biggest
+end
+
+local function previewOn(m: Model, top: CFrame, item: Item, id: string)
 	local accent = item.Accent or item.Color
 	local shown: BasePart
-	if item.Slot == "Weapon" then
+	local real = if item.Slot == "Weapon" or item.Slot == "Shield" then modelOn(m, top, id, item) else nil
+	if real then
+		shown = real
+	elseif item.Slot == "Weapon" then
 		-- a floating blade, point up
 		shown = TownProps.part(
 			m,
@@ -805,7 +916,7 @@ local function display(parent: Instance, cf: CFrame, id: string, item: Item)
 	)
 	TownProps.part(m, "Rim", V3(2.35, 0.2, 2.35), cf * CFrame.new(0, 1.65, 0), rarity.Color, Enum.Material.Neon, DECOR).CastShadow =
 		false
-	local shown = previewOn(m, cf * CFrame.new(0, 1.75, 0), item)
+	local shown = previewOn(m, cf * CFrame.new(0, 1.75, 0), item, id)
 	label(shown, item)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "GearPrompt"
@@ -889,7 +1000,8 @@ local function onCharacter(player: Player, character: Model)
 	character.ChildAdded:Connect(function(child: Instance)
 		if child.Name == "KitWeapon" then
 			task.wait(0.2)
-			enchantWeapon(character, equipped(player, "Weapon"))
+			local gear = gearOf(player)
+			enchantWeapon(character, equipped(player, "Weapon"), if gear then gear.Equipped.Weapon else nil)
 		end
 	end)
 end
