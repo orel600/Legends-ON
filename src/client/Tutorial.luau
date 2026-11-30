@@ -261,7 +261,7 @@ function Tutorial.start()
 			-- A short "ready" note in the card's place.
 			card.Visible = true
 			title.Text = "You're ready, hero!"
-			body.Text = "Spend coins at the Forge. For team battles, try the Portal in town."
+			body.Text = "Coins, wood and stone upgrade your gear at the Forge. Team battles: the Portal."
 			skip.Visible = false
 			task.delay(7, function()
 				if step >= Config.DoneStep then
