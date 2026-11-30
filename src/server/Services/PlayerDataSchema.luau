@@ -36,6 +36,7 @@ function PlayerDataSchema.template(): Data
 		Titles = {}, -- owned titles { [titleId] = true } (ShopService)
 		Title = "", -- equipped title id ("" = none)
 		Resources = {}, -- gathered Wood / Stone { [item] = count } (GatherService); filled in by migrate() for old saves
+		GatherTool = 1, -- gathering tool tier (GatherFunConfig.Tools); missing on old saves = 1
 	}
 end
 

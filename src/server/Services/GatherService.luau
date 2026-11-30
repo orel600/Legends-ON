@@ -18,6 +18,7 @@ local RunService = game:GetService("RunService")
 
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local GatherConfig = require(ReplicatedStorage.Shared.Config.GatherConfig)
+local GatherFun = require(script.Parent.GatherFun)
 local GatherModels = require(script.Parent.GatherModels)
 local PlayerData = require(script.Parent.PlayerData)
 local Remotes = require(script.Parent.Remotes)
@@ -202,10 +203,11 @@ local function hingeFor(node: Node, away: Vector3): Vector3
 end
 
 -- One piece comes off: the clients fling a copy, the real piece is only hidden (it grows back later).
-local function cutSlice(node: Node, slice: BasePart, chopper: Player, toPlayer: Vector3, amount: number)
+local function cutSlice(node: Node, slice: BasePart, chopper: Player, toPlayer: Vector3, amount: number, crit: boolean)
 	Remotes.fireAll(FX, "hit", {
 		chopper = chopper,
 		amount = amount,
+		crit = crit, -- a lucky hit (GatherFun): bigger show
 		quiet = false,
 		item = node.config.Item,
 		model = node.model,
@@ -289,13 +291,15 @@ local function regrow(node: Node, waited: number?)
 	task.delay(growSeconds, function()
 		node.busy = false
 		updateBar(node)
+		GatherFun.rollGolden(node.model) -- maybe it grew back golden
 	end)
 end
 
 -- The bonus lands when the pieces reach the player; later the node grows back.
-local function finishBreak(node: Node, chopper: Player, showSeconds: number)
+local function finishBreak(node: Node, chopper: Player, showSeconds: number, bonus: number)
 	local config = node.config
-	task.delay(showSeconds + config.AbsorbSeconds, GatherService.add, chopper, config.Item, config.BreakBonus)
+	task.delay(showSeconds + config.AbsorbSeconds, GatherService.add, chopper, config.Item, bonus)
+	GatherFun.onBreak(node.model, node.kind, chopper, node.crown.Position, showSeconds + config.AbsorbSeconds)
 	task.delay(showSeconds + config.RegrowSeconds, regrow, node)
 end
 
@@ -305,6 +309,7 @@ local function fell(node: Node, chopper: Player, away: Vector3)
 	local fallSeconds = config.FallSeconds or 0
 	node.busy = true
 	updateBar(node)
+	local bonus = GatherFun.breakBonus(node.model, config.BreakBonus)
 	Remotes.fireAll(FX, "fall", {
 		chopper = chopper,
 		model = node.model,
@@ -314,13 +319,13 @@ local function fell(node: Node, chopper: Player, away: Vector3)
 		fallSeconds = fallSeconds,
 		shatterDelay = config.ShatterDelay,
 		pieces = describeTop(node),
-		bonus = config.BreakBonus,
+		bonus = bonus,
 		item = config.Item,
 	})
 	for _, part in node.top do
 		hide(part)
 	end
-	finishBreak(node, chopper, creakSeconds + fallSeconds + DROP_SECONDS + config.ShatterDelay)
+	finishBreak(node, chopper, creakSeconds + fallSeconds + DROP_SECONDS + config.ShatterDelay, bonus)
 end
 
 local function crumble(node: Node, chopper: Player)
@@ -328,19 +333,20 @@ local function crumble(node: Node, chopper: Player)
 	local rumbleSeconds = config.RumbleSeconds or 0
 	node.busy = true
 	updateBar(node)
+	local bonus = GatherFun.breakBonus(node.model, config.BreakBonus)
 	Remotes.fireAll(FX, "crumble", {
 		chopper = chopper,
 		model = node.model,
 		rumbleSeconds = rumbleSeconds,
 		shatterDelay = config.ShatterDelay,
 		pieces = describeTop(node),
-		bonus = config.BreakBonus,
+		bonus = bonus,
 		item = config.Item,
 	})
 	for _, part in node.top do
 		hide(part)
 	end
-	finishBreak(node, chopper, rumbleSeconds + config.ShatterDelay)
+	finishBreak(node, chopper, rumbleSeconds + config.ShatterDelay, bonus)
 end
 
 -- The nearest standing node whose edge is within its range (distance from the edge, seen from above).
@@ -366,7 +372,7 @@ local function strike(player: Player, node: Node, root: BasePart)
 		return
 	end
 	local now = os.clock()
-	if now - (lastSwing[player] or 0) < node.config.Cooldown - COOLDOWN_MARGIN then
+	if now - (lastSwing[player] or 0) < GatherFun.cooldown(player, node.config) - COOLDOWN_MARGIN then
 		return
 	end
 	-- Still in reach (the player may have walked off during the wind-up).
@@ -389,8 +395,9 @@ local function strike(player: Player, node: Node, root: BasePart)
 	end
 	local slice = table.remove(node.slices, bestIndex) :: BasePart
 
-	GatherService.add(player, node.config.Item, node.config.PerHit)
-	cutSlice(node, slice, player, toPlayer, node.config.PerHit)
+	local amount, crit = GatherFun.rollHit(player, node.config)
+	GatherService.add(player, node.config.Item, amount)
+	cutSlice(node, slice, player, toPlayer, amount, crit)
 
 	if #node.slices == 0 then
 		if node.kind == "Tree" then
@@ -420,8 +427,8 @@ local function gatherOnce(player: Player): number
 	if not node then
 		return GatherConfig.IdleWait
 	end
-	local config = node.config
-	local early = (lastSwing[player] or 0) + config.Cooldown - GatherConfig.WindupSeconds - os.clock()
+	local cooldown = GatherFun.cooldown(player, node.config)
+	local early = (lastSwing[player] or 0) + cooldown - GatherConfig.WindupSeconds - os.clock()
 	if early > 0 then
 		return early
 	end
@@ -437,7 +444,7 @@ local function gatherOnce(player: Player): number
 	if player.Parent and humanoid.Health > 0 and player.Character == character then
 		strike(player, node, root)
 	end
-	return math.max(config.Cooldown - GatherConfig.WindupSeconds, 0)
+	return math.max(cooldown - GatherConfig.WindupSeconds, 0)
 end
 
 local function gatherLoop(player: Player)
@@ -509,6 +516,7 @@ local function setupNode(model: Model, kind: string)
 	end
 
 	local bar, fill = buildBar(stump)
+	GatherFun.rollGolden(model)
 	table.insert(nodes, {
 		kind = kind,
 		config = GatherConfig.Resources[kind],
@@ -626,7 +634,7 @@ local function onSell(player: Player)
 	local short: { string } = {}
 	for _, item in GatherConfig.ItemOrder do
 		local info = GatherConfig.Items[item]
-		local have = resources[item] or 0
+		local have = if info.Keep then 0 else resources[item] or 0 -- rare finds are kept for upgrades
 		local lots = have // info.PerCoin
 		if lots > 0 then
 			resources[item] = have - lots * info.PerCoin -- the leftover stays in the bag
@@ -700,6 +708,7 @@ local function buildTrader(parent: Instance)
 	prompt.Exclusivity = Enum.ProximityPromptExclusivity.AlwaysShow
 	prompt.Parent = m.PrimaryPart
 	prompt.Triggered:Connect(onSell)
+	GatherFun.addUpgradePrompt(m.PrimaryPart :: BasePart, trader.Name, trader.PromptDistance)
 end
 
 function GatherService.start()
@@ -707,6 +716,7 @@ function GatherService.start()
 	rootFolder.Name = GatherConfig.FolderName
 	rootFolder.Parent = workspace
 
+	GatherFun.init(GatherService)
 	placeClusters()
 	buildTrader(rootFolder)
 
