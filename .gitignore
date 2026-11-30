@@ -31,3 +31,4 @@ desktop.ini
 
 
 .claude/team/.sessions/
+__pycache__/

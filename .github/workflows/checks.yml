@@ -1,0 +1,77 @@
+# Every pull request: Selene lint + Rojo build, then (when set up) a smoke test in Roblox's cloud.
+# Nothing here touches Nir's test place: the cloud test saves the PR build to a separate CI place
+# (repository variable ROBLOX_CI_PLACE_ID). Without that variable or the secret, the cloud test is skipped.
+name: checks
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  UNIVERSE_ID: ${{ vars.ROBLOX_UNIVERSE_ID || '10778958192' }}
+  TEST_PLACE_ID: ${{ vars.ROBLOX_TEST_PLACE_ID || '76422502174850' }}
+
+jobs:
+  lint-and-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tools
+        run: tools/ci/install-tools.sh
+      - name: Selene
+        run: selene src
+      - name: Rojo build
+        run: rojo build -o place.rbxl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: place
+          path: place.rbxl
+          retention-days: 3
+
+  cloud-test:
+    needs: lint-and-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: roblox-ci-place
+      cancel-in-progress: false
+    env:
+      ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
+      CI_PLACE_ID: ${{ vars.ROBLOX_CI_PLACE_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Is the cloud test set up?
+        id: ready
+        run: |
+          if [ -z "$ROBLOX_API_KEY" ] || [ -z "$CI_PLACE_ID" ]; then
+            echo "::notice::Cloud test skipped: needs the ROBLOX_API_KEY secret and the ROBLOX_CI_PLACE_ID variable."
+            echo "go=no" >> "$GITHUB_OUTPUT"
+          elif [ "$CI_PLACE_ID" = "$TEST_PLACE_ID" ]; then
+            echo "::error::ROBLOX_CI_PLACE_ID must be a separate place, not Nir's test place."
+            exit 1
+          else
+            echo "go=yes" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Install tools
+        if: steps.ready.outputs.go == 'yes'
+        run: tools/ci/install-tools.sh
+      - uses: actions/download-artifact@v4
+        if: steps.ready.outputs.go == 'yes'
+        with:
+          name: place
+      - name: Build the PR place (code from this PR + models from the test place)
+        if: steps.ready.outputs.go == 'yes'
+        run: |
+          python3 tools/ci/roblox_cloud.py download "$TEST_PLACE_ID" base.rbxl
+          lune run tools/ci/merge-place base.rbxl place.rbxl merged.rbxl
+      - name: Save to the CI place (never published)
+        id: save
+        if: steps.ready.outputs.go == 'yes'
+        run: python3 tools/ci/roblox_cloud.py save "$UNIVERSE_ID" "$CI_PLACE_ID" merged.rbxl
+      - name: Smoke test in Roblox's cloud
+        if: steps.ready.outputs.go == 'yes'
+        run: python3 tools/ci/roblox_cloud.py smoke "$UNIVERSE_ID" "$CI_PLACE_ID" "${{ steps.save.outputs.version }}"
