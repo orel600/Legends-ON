@@ -178,6 +178,8 @@ local UiConfig = {
 		-- "Skip" saves this instead of DoneStep (still counts as done), so analytics can tell a
 		-- skip from a finish. Must be > DoneStep and <= PrefsService's max (20).
 		SkipStep = 20,
+		Top = 220, -- objective card top (px), under the stage status / banner lines
+		CompactTop = 80, -- phones: under the compass + bounty / errand lines, clear of the HP bar
 	},
 
 	-- First-time controls card. Shown on your first kit, hides on its own; H brings it back.

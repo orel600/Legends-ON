@@ -104,7 +104,9 @@ function Tutorial.start()
 	local gui = UiKit.screen("Tutorial", 8)
 
 	-- Objective card, top centre below the stage status / banner / hint lines (y 50-214).
-	local card = UiKit.panel(gui, UDim2.fromOffset(420, 78), UDim2.new(0.5, 0, 0, 220), Vector2.new(0.5, 0))
+	-- Phones: higher up, so it never covers the HP bar at the bottom (Asta 4 phone test 30.11).
+	local top = if UiKit.compact() then Config.CompactTop else Config.Top
+	local card = UiKit.panel(gui, UDim2.fromOffset(420, 78), UDim2.new(0.5, 0, 0, top), Vector2.new(0.5, 0))
 	card.Visible = false
 	local stroke = card:FindFirstChildOfClass("UIStroke")
 	if stroke then

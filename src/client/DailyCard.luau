@@ -26,11 +26,20 @@ local function fill(template: string, values: { [string]: string }): string
 	end))
 end
 
--- Title screen or class select open, or an arena run going: wait.
+-- Title screen, class select or a tutorial card open, or an arena run going: wait.
 local function busy(): boolean
 	local gui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
 	if not gui or gui:FindFirstChild("TitleScreen") then
 		return true
+	end
+	-- The tutorial's "You're ready" card (or any of its cards) first, then this one.
+	local tutorial = gui:FindFirstChild("Tutorial")
+	if tutorial then
+		for _, child in tutorial:GetChildren() do
+			if child:IsA("GuiObject") and child.Visible then
+				return true
+			end
+		end
 	end
 	local selectGui = gui:FindFirstChild("CharacterSelect")
 	local panel = if selectGui then selectGui:FindFirstChild("Panel") else nil
