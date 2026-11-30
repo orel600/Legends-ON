@@ -42,6 +42,7 @@ local PortalCountdown = require(script.PortalCountdown)
 local HudVisibility = require(script.HudVisibility)
 local PartyHud = require(script.PartyHud)
 local ShopCard = require(script.ShopCard)
+local TownLife = require(script.TownLife)
 
 -- Camera needs nothing from the server, so it starts first.
 CameraOptions.start()
@@ -93,3 +94,4 @@ PartyHud.start()
 HudVisibility.start()
 ShopCard.start()
 CreatureTelegraphs.start()
+TownLife.start()
