@@ -11,6 +11,7 @@ local StarterPlayer = game:GetService("StarterPlayer")
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local Kits = require(ReplicatedStorage.Shared.Kits)
 local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
+local WeaponSkillConfig = require(ReplicatedStorage.Shared.Config.WeaponSkillConfig)
 local ArmorMount = require(script.Parent.ArmorMount)
 local KitVisuals = require(script.Parent.KitVisuals)
 local ModelSwap = require(script.Parent.ModelSwap)
@@ -62,7 +63,11 @@ function KitService.inLoadout(player: Player, actionId: string): boolean
 	if table.find(CombatConfig.StarterLoadout, actionId) then
 		return kit == nil or RunService:IsStudio()
 	end
-	return false
+	-- Weapon skill (Gauche 3): allowed while the equipped Armory weapon carries it (server attribute).
+	local weapon = player:GetAttribute("Gear_Weapon")
+	local skillId = if type(weapon) == "string" then WeaponSkillConfig.ByWeapon[weapon] else nil
+	local skill = if skillId then (WeaponSkillConfig.Skills :: any)[skillId] else nil
+	return kit ~= nil and skill ~= nil and skill.ActionId == actionId
 end
 
 -- Sets up a freshly spawned character for the player's kit.

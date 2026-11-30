@@ -3,7 +3,7 @@
 -- keyboard / mouse (CombatInput): the server validates everything as before.
 -- Keyboard keys stay in CombatConfig.Client (KitKeys, GuardKey, ReviveKey).
 
--- One of: "Basic", "Charge" (hold), "Special", "Guard" (hold), "Escape", "Revive" (hold).
+-- One of: "Basic", "Charge" (hold), "Special", "Guard" (hold), "Escape", "Revive" (hold), "Skill".
 export type Intent = string
 
 export type TouchButton = {
@@ -29,6 +29,8 @@ local ControlsConfig = {
 			-- QUINN: was (-30, -270): hit the "1st" camera toggle on phones and the right edge. Now at the
 			-- low left end of the cluster; shown only while a Downed ally is in revive range.
 			{ Intent = "Revive", Label = "Revive", Offset = Vector2.new(-355, -50), Size = 60 }, -- hold
+			-- Gauche 3: the weapon skill (only while your Armory weapon carries one); cooldown shown on it.
+			{ Intent = "Skill", Label = "Skill", Offset = Vector2.new(-185, -240), Size = 72 },
 		} :: { TouchButton },
 		-- Scales the whole cluster with the screen's short side: ReferenceShortSide pixels = scale 1.
 		ReferenceShortSide = 500,
@@ -55,6 +57,7 @@ local ControlsConfig = {
 		[Enum.KeyCode.ButtonY] = "Special",
 		[Enum.KeyCode.ButtonB] = "Escape",
 		[Enum.KeyCode.ButtonR1] = "Revive",
+		[Enum.KeyCode.ButtonL1] = "Skill", -- Gauche 3: weapon skill
 	} :: { [Enum.KeyCode]: Intent },
 }
 

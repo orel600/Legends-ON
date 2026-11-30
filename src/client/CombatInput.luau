@@ -13,6 +13,7 @@ local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local Kits = require(ReplicatedStorage.Shared.Kits)
 local ControlsConfig = require(ReplicatedStorage.Shared.Config.ControlsConfig)
+local WeaponSkillConfig = require(ReplicatedStorage.Shared.Config.WeaponSkillConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
 local TouchControls = require(script.Parent.TouchControls)
 
@@ -412,6 +413,29 @@ function CombatInput.start()
 		attackRequest:FireServer(kit.Bindings.Escape, escapeAim)
 	end
 
+	-- Gauche 3 weapon skill: the action your equipped Armory weapon carries (server re-checks it).
+	local function skillAction(): string?
+		local weapon = localPlayer:GetAttribute("Gear_Weapon")
+		local id = if type(weapon) == "string" then WeaponSkillConfig.ByWeapon[weapon] else nil
+		local def = if id then (WeaponSkillConfig.Skills :: any)[id] else nil
+		return if def then def.ActionId else nil
+	end
+
+	local function skill()
+		local actionId = skillAction()
+		if not actionId or not currentKit() then
+			return
+		end
+		runOrBuffer(actionId, function()
+			local direction = attackAim()
+			if not direction then
+				return
+			end
+			faceToward(direction, actionId)
+			attackRequest:FireServer(actionId, direction)
+		end)
+	end
+
 	local function guardStart()
 		guardRequest:FireServer("Start")
 	end
@@ -439,6 +463,7 @@ function CombatInput.start()
 		Guard = { press = guardStart, release = guardStop },
 		Escape = { press = escape },
 		Revive = { press = reviveStart, release = reviveStop },
+		Skill = { press = skill },
 	}
 
 	-- ---------- keyboard / mouse (unchanged keys)
@@ -475,6 +500,9 @@ function CombatInput.start()
 				return
 			elseif kit.Bindings.Escape and input.KeyCode == keys.Escape then
 				escape()
+				return
+			elseif input.KeyCode == WeaponSkillConfig.Key and skillAction() then
+				skill()
 				return
 			end
 		end
@@ -545,6 +573,8 @@ function CombatInput.start()
 			return kit.Bindings.Escape ~= nil
 		elseif intent == "Guard" then
 			return kit.CanGuard ~= false
+		elseif intent == "Skill" then
+			return skillAction() ~= nil
 		elseif intent == "Revive" then
 			-- Only while a Downed ally is within revive range (the server still checks it all).
 			return pickTarget(CombatConfig.Downed.ReviveRange, false, isDowned) ~= nil
