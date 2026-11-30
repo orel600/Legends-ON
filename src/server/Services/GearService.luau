@@ -780,6 +780,7 @@ local function label(host: BasePart, item: Item)
 	gui.MaxDistance = GearConfig.LabelDistance
 	gui.LightInfluence = 0
 	gui.Parent = host
+	CollectionService:AddTag(gui, "GearLabel") -- client GearPrompt shows only the nearest one
 	local function line(text: string, y: number, h: number, color: Color3, bold: boolean)
 		local t = Instance.new("TextLabel")
 		t.BackgroundTransparency = 1

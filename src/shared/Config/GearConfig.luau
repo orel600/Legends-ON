@@ -62,6 +62,7 @@ local GearConfig = {
 	PromptDistance = 2.6,
 	PromptHoldSeconds = 0.4,
 	LabelDistance = 14, -- the name + power line above a display shows within this range
+	LabelCheckSeconds = 0.2, -- how often the client picks the nearest label (only that one shows)
 
 	-- weapon power timings
 	BurnTicks = 3,

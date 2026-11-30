@@ -5,6 +5,7 @@
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GearConfig = require(ReplicatedStorage.Shared.Config.GearConfig)
@@ -91,6 +92,37 @@ function GearPrompt.start()
 		end
 	end)
 	refresh()
+
+	-- Labels stand 3.6 studs apart, so from a few studs away they overlap into one line (Asta 30.11).
+	-- Show only the label of the display nearest to you (local change, other players unaffected).
+	local elapsed = 0
+	RunService.Heartbeat:Connect(function(dt: number)
+		elapsed += dt
+		if elapsed < GearConfig.LabelCheckSeconds then
+			return
+		end
+		elapsed = 0
+		local character = player.Character
+		local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+		local best: BillboardGui? = nil
+		local bestDist = GearConfig.LabelDistance
+		for _, gui in CollectionService:GetTagged("GearLabel") do
+			if gui:IsA("BillboardGui") then
+				local host = gui.Parent
+				if root and root:IsA("BasePart") and host and host:IsA("BasePart") then
+					local dist = (host.Position - root.Position).Magnitude
+					if dist < bestDist then
+						best, bestDist = gui, dist
+					end
+				end
+			end
+		end
+		for _, gui in CollectionService:GetTagged("GearLabel") do
+			if gui:IsA("BillboardGui") then
+				gui.Enabled = gui == best
+			end
+		end
+	end)
 end
 
 return GearPrompt
