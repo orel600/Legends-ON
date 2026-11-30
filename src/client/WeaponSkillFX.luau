@@ -605,7 +605,7 @@ local function setPips(model: Model)
 	holder.WorldPosition = root.Position
 	holder.Parent = workspace.Terrain
 	g.Adornee = holder
-	g.AlwaysOnTop = true
+	g.AlwaysOnTop = CombatConfig.Client.OverheadAlwaysOnTop
 	g.MaxDistance = CombatConfig.Client.BarMaxDistance
 	g.LightInfluence = 0
 	g.StudsOffset = Vector3.new(0, barY + Fx.PipAboveBarStuds, 0)

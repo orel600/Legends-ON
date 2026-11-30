@@ -560,6 +560,9 @@ local CombatConfig = {
 		BarHeight = 10,
 		BarOffsetY = 3.5, -- studs above the model's root part
 		BarMaxDistance = 120,
+		-- Asta 30.11 (phone captures): overhead bars and skill pips with AlwaysOnTop never showed, while
+		-- the NPC "!" markers (AlwaysOnTop off, LightInfluence 0) always did. Off = drawn in the world.
+		OverheadAlwaysOnTop = false,
 		BarFillColor = Color3.fromRGB(90, 220, 110),
 		BarBackColor = Color3.fromRGB(40, 40, 40),
 		StateLabelHeight = 16, -- pixels, ActionState text under the overhead bar (hidden when Idle)

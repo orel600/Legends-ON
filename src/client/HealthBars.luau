@@ -94,7 +94,8 @@ local function attachOverhead(instance: Instance)
 	end
 	placeBar()
 	billboard.MaxDistance = ClientConfig.BarMaxDistance
-	billboard.AlwaysOnTop = true
+	billboard.AlwaysOnTop = ClientConfig.OverheadAlwaysOnTop
+	billboard.LightInfluence = 0
 	local back, fill = makeBar(billboard)
 	back.Size = UDim2.new(1, 0, 0, ClientConfig.BarHeight)
 
