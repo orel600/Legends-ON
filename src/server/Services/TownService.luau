@@ -14,6 +14,7 @@ local RunService = game:GetService("RunService")
 
 local TownConfig = require(ReplicatedStorage.Shared.Config.TownConfig)
 local TownClock = require(ReplicatedStorage.Shared.TownClock)
+local TownDressing = require(script.Parent.TownDressing)
 local TownProps = require(script.Parent.TownProps)
 
 local Pal = TownConfig.Palette
@@ -1190,6 +1191,7 @@ function TownService.start()
 	buildStreetLife()
 	buildPeople()
 	buildTrees()
+	TownDressing.apply(folder)
 	applyLook()
 
 	local clock = TownClock.clockTime(workspace:GetServerTimeNow())
