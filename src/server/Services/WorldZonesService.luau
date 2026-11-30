@@ -520,7 +520,10 @@ function WorldZonesService.start()
 	end)
 	task.spawn(function()
 		while true do
-			tick()
+			local ok, err = pcall(tick)
+			if not ok then
+				warn(`WorldZonesService tick failed: {err}`)
+			end
 			task.wait(WorldZonesConfig.CheckSeconds)
 		end
 	end)

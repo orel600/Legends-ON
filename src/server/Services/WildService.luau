@@ -415,16 +415,20 @@ function WildService.start()
 		campByRoom[room] = camp
 	end
 
-	local creatures = workspace:WaitForChild("Creatures")
-	creatures.ChildAdded:Connect(function(child: Instance)
-		if child:IsA("Model") then
-			task.defer(function() -- after ModelSwap.applyCreature (same frame as parenting)
-				if child.Parent then
-					dress(child)
-				end
-			end)
-		end
-	end)
+	local creatures = workspace:FindFirstChild("Creatures") or workspace:WaitForChild("Creatures", 30)
+	if creatures then
+		creatures.ChildAdded:Connect(function(child: Instance)
+			if child:IsA("Model") then
+				task.defer(function() -- after ModelSwap.applyCreature (same frame as parenting)
+					if child.Parent then
+						dress(child)
+					end
+				end)
+			end
+		end)
+	else
+		warn("WildService: workspace.Creatures missing, creature dressing off")
+	end
 
 	-- Kill coins go to the player whose hit finished a camp creature (server-side credit only).
 	HealthService.onDied(function(target: HealthService.Combatant, info: HealthService.DamageInfo?)
