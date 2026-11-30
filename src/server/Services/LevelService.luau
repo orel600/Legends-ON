@@ -23,6 +23,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local LevelConfig = require(ReplicatedStorage.Shared.Config.LevelConfig)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
+local FriendBonusService = require(script.Parent.FriendBonusService)
 local HealthService = require(script.Parent.HealthService)
 local PlayerData = require(script.Parent.PlayerData)
 local Remotes = require(script.Parent.Remotes)
@@ -151,6 +152,7 @@ function LevelService.addXp(player: Player, amount: number, source: string): num
 	if not data or amount <= 0 or data.Level >= LevelConfig.MaxLevel or not player.Parent then
 		return 0
 	end
+	amount = FriendBonusService.apply(player, "xp", source, amount) -- +10% with a friend (open world only)
 	local oldLevel = data.Level
 	local xp = data.Xp + amount
 	local level = oldLevel

@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local RewardConfig = require(ReplicatedStorage.Shared.Config.RewardConfig)
 local DifficultyService = require(script.Parent.DifficultyService)
+local FriendBonusService = require(script.Parent.FriendBonusService)
 local PlayerData = require(script.Parent.PlayerData)
 local Remotes = require(script.Parent.Remotes)
 
@@ -72,6 +73,7 @@ function RewardService.addCoins(player: Player, amount: number, reason: string):
 	if not data or amount <= 0 then
 		return 0
 	end
+	amount = FriendBonusService.apply(player, "coins", reason, amount) -- +10% with a friend (open world only)
 	data.Coins = (data.Coins or 0) + amount
 	runEarned[player] = (runEarned[player] or 0) + amount
 	showBalance(player, data.Coins)

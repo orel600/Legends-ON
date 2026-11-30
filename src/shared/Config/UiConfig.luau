@@ -131,6 +131,7 @@ local UiConfig = {
 	Hud = {
 		HideWhileModal = {
 			"PartyHud",
+			"FriendInvite",
 			"OwnHealth",
 			"CoinCounter",
 			"QuestTracker",
