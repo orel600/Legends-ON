@@ -25,6 +25,7 @@ local PlayerData = require(script.Parent.PlayerData)
 local Remotes = require(script.Parent.Remotes)
 local RewardService = require(script.Parent.RewardService)
 local TownProps = require(script.Parent.TownProps)
+local Boosts = require(script.Parent.Boosts)
 
 local DROP_SECONDS = 0.12 -- the fallen tree drops the last bit onto the ground (clients draw it)
 local COOLDOWN_MARGIN = 0.02 -- seconds a swing may come early and still count
@@ -89,7 +90,7 @@ function GatherService.add(player: Player, item: string, amount: number)
 	if not resources or not GatherConfig.Items[item] or amount <= 0 or not player.Parent then
 		return
 	end
-	resources[item] = (resources[item] or 0) + math.floor(amount)
+	resources[item] = (resources[item] or 0) + Boosts.apply(player, "Gather", math.floor(amount)) -- pet bonus
 	mirror(player)
 end
 

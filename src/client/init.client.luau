@@ -56,6 +56,7 @@ local PartyHud = require(script.PartyHud)
 local ShopCard = require(script.ShopCard)
 local WildFeel = require(script.WildFeel)
 local XpBar = require(script.XpBar)
+local PetFollow = require(script.PetFollow)
 
 -- Camera needs nothing from the server, so it starts first.
 CameraOptions.start()
@@ -93,6 +94,7 @@ TownLife.start()
 ZoneLook.start() -- world zones: light, weather and name banner
 ZoneMonsterAnimator.start() -- zone monsters: bones posed from code
 KeeperAnimator.start() -- calm idle for shopkeepers that wear a rigged 3D model
+PetFollow.start() -- pets trot after their owners (cosmetic)
 CoinCounter.start()
 DamageVignette.start()
 BossBar.start()

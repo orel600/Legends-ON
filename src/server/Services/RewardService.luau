@@ -8,6 +8,8 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local RewardConfig = require(ReplicatedStorage.Shared.Config.RewardConfig)
+local PetConfig = require(ReplicatedStorage.Shared.Config.PetConfig)
+local Boosts = require(script.Parent.Boosts)
 local DifficultyService = require(script.Parent.DifficultyService)
 local PlayerData = require(script.Parent.PlayerData)
 local Remotes = require(script.Parent.Remotes)
@@ -71,6 +73,9 @@ function RewardService.addCoins(player: Player, amount: number, reason: string):
 	amount = math.floor(amount)
 	if not data or amount <= 0 then
 		return 0
+	end
+	if not PetConfig.NoBoostReasons[reason] then
+		amount = Boosts.apply(player, "Coins", amount) -- pet bonus
 	end
 	data.Coins = (data.Coins or 0) + amount
 	runEarned[player] = (runEarned[player] or 0) + amount

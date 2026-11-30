@@ -48,6 +48,7 @@ local WildEliteService = require(Services.WildEliteService)
 local ShopService = require(Services.ShopService)
 local ErrandService = require(Services.ErrandService)
 local GearService = require(Services.GearService)
+local PetService = require(Services.PetService)
 local GatherService = require(Services.GatherService)
 local PerkService = require(Services.PerkService)
 local QuestService = require(Services.QuestService)
@@ -139,6 +140,7 @@ WildBountyService.start() -- the hunter's camp bounties; registers onLoaded, so 
 WildEliteService.start() -- elites, the world mini-boss, trophy drops (after WildService); registers onLoaded
 GatherService.start() -- trees and rocks to gather outside the walls + the trader (after TownService); registers onLoaded
 ShopService.start() -- shop displays in town (after TownService); registers onLoaded
+PetService.start() -- the Pet Nest: eggs, pets that follow you + their bonus (after Town/Gather); registers onLoaded
 WorldPerf.start() -- phone performance sweep of the open-world folders (after the world builders)
 ErrandService.start() -- town errands from the shopkeepers (after Town/Wild/Gather/Shop); registers onLoaded
 GearService.start() -- the Armory: craft + equip special weapons, armor, shields, skins; registers onLoaded
