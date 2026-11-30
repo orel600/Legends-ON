@@ -85,7 +85,7 @@ local PetConfig = {
 			Color = C(60, 44, 40),
 			Accent = C(255, 120, 30),
 			Hover = 0,
-			Height = 1.2,
+			Height = 1.5, -- long and low: bigger so it reads on a phone
 			Glow = C(255, 120, 30),
 		} :: Pet,
 		Gnarlet = {
