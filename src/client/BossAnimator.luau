@@ -328,7 +328,7 @@ local function applyPose(rig: Rig, bones: { BoneRig }, pose: MonsterMotion.Pose,
 		if bone.name == MonsterMotion.HipsBone then
 			transform = CFrame.new(bone.restInverse * (pose.hips * rig.height)) * transform
 		end
-		bone.bone.Transform = if weight >= 1 then transform else CFrame.identity:Lerp(transform, weight)
+		bone.bone.Transform = if weight >= 1 then transform else CFrame.new():Lerp(transform, weight)
 	end
 	rig.posed = true
 end
