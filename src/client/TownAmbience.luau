@@ -97,6 +97,9 @@ local function startFlicker()
 		end
 		acc = 0
 		local night = TownClock.nightAmount(Lighting.ClockTime)
+		if night < 0.05 then
+			return -- daytime: torches stay at TownLife's dim day level
+		end
 		local scale = TownConfig.Lamp.DayScale + (1 - TownConfig.Lamp.DayScale) * night
 		for i, light in CollectionService:GetTagged("TownTorch") do
 			if light:IsA("PointLight") then

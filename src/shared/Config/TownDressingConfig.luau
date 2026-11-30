@@ -54,7 +54,12 @@ local TownDressingConfig = {
 		Corbels = 4, -- per side, under the top ledge
 		-- Pointed slate roofs on the corner towers and the two gate towers (the middle towers keep an
 		-- open top for their guards). The flag moves up onto the peak.
-		Roof = { Height = 14, Overhang = 1.3, Color = C(62, 70, 96), Finial = C(214, 170, 62) },
+		Roof = {
+			Height = 14,
+			Overhang = 1.3,
+			Colors = { C(62, 70, 96), C(96, 58, 52), C(70, 84, 74), C(84, 70, 98) }, -- slate blue, rust, moss, plum
+			Finial = C(214, 170, 62),
+		},
 		RoofOn = { 1, 2, 3, 4 }, -- TownConfig.Tower.Positions index; the gate towers always get one
 	},
 

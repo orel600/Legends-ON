@@ -478,8 +478,12 @@ local function towerModelAt(walls: Instance, base: Vector3): Model?
 	return nil
 end
 
+local roofIndex = 0
+
 local function pyramidRoof(parent: Instance, base: Vector3, size: number, y: number)
 	local r = Cfg.Tower.Roof
+	roofIndex += 1
+	local color = r.Colors[(roofIndex - 1) % #r.Colors + 1]
 	local half = size / 2 + r.Overhang
 	local peak = base + UP * (y + r.Height)
 	local corners = {
@@ -489,7 +493,7 @@ local function pyramidRoof(parent: Instance, base: Vector3, size: number, y: num
 		base + Vector3.new(-half, y, half),
 	}
 	for i = 1, 4 do
-		triangle(parent, "Roof", corners[i], corners[i % 4 + 1], peak, 0.5, r.Color, Enum.Material.Slate)
+		triangle(parent, "Roof", corners[i], corners[i % 4 + 1], peak, 0.5, color, Enum.Material.Slate)
 	end
 	part(
 		parent,
@@ -511,21 +515,31 @@ local function pyramidRoof(parent: Instance, base: Vector3, size: number, y: num
 	return peak
 end
 
-local function dressTower(tower: Model, base: Vector3, height: number, roof: boolean, quoins: boolean)
+local function dressTower(
+	tower: Model,
+	base: Vector3,
+	height: number,
+	roof: boolean,
+	quoins: boolean,
+	skipSide: Vector3?
+)
 	local size = TowerCfg.Size
 	local pl = Cfg.Tower.Plinth
 	local p = WallCfg.Plinth
 	for _, side in SIDES do
 		local mid = base + side * (size / 2 + pl.Depth / 2) + UP * (pl.Height / 2)
-		part(
-			tower,
-			"Plinth",
-			Vector3.new(size + pl.Depth * 2, pl.Height, pl.Depth),
-			CFrame.lookAt(mid, mid + side),
-			p.Color,
-			p.Material,
-			{ wedge = true }
-		)
+		-- (no sloped foot on a gate tower's passage side: it would narrow the gate)
+		if skipSide == nil or side:Dot(skipSide) < 0.5 then
+			part(
+				tower,
+				"Plinth",
+				Vector3.new(size, pl.Height, pl.Depth),
+				CFrame.lookAt(mid, mid + side),
+				p.Color,
+				p.Material,
+				{ wedge = true }
+			)
+		end
 		-- corbel ring under the top ledge
 		local along = side:Cross(UP)
 		local n = Cfg.Tower.Corbels
@@ -596,7 +610,7 @@ local function dressTowers(walls: Instance)
 		local pos = Vector3.new(sx * GATE_TOWER_X, 0, Bounds.MinZ)
 		local tower = towerModelAt(walls, pos)
 		if tower then
-			dressTower(tower, pos, TownConfig.Gate.TowerHeight, true, true)
+			dressTower(tower, pos, TownConfig.Gate.TowerHeight, true, true, Vector3.xAxis * -sx)
 		end
 	end
 end
@@ -1385,6 +1399,7 @@ local function dust(volume: BasePart)
 	e.Color = ColorSequence.new(Color3.fromRGB(255, 236, 196))
 	e.LightEmission = 0.4
 	e.Shape = Enum.ParticleEmitterShape.Box
+	e.Enabled = false -- the client turns it on (day, in town)
 	e.Parent = volume
 	CollectionService:AddTag(e, "TownDayFx")
 end
