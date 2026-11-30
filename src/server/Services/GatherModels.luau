@@ -52,7 +52,7 @@ local LOOKS = {
 	TreeOdds = { Oak = 45, Pine = 35, Birch = 20 },
 	RockOdds = { Granite = 45, Mossy = 30, Sandstone = 25 },
 	ColorJitter = 0.06, -- each node's colours are up to 6% lighter or darker, so no two look the same
-	MushroomChance = 0.35,
+	MushroomChance = 0.2,
 }
 
 -- ===== Building blocks =====
@@ -151,8 +151,8 @@ local function treeBase(m: Model, bark: Color3, barkLight: Color3, random: Rando
 	end
 	-- Roots: 4 wedges at the stump's corners, low at the outer end.
 	local turn = random:NextNumber(0, math.pi / 2)
-	for i = 0, 3 do
-		local angle = turn + i * math.pi / 2 + random:NextNumber(-0.25, 0.25)
+	for i = 0, 2 do -- 3 roots
+		local angle = turn + i * math.pi * 2 / 3 + random:NextNumber(-0.25, 0.25)
 		local dir = Vector3.new(math.cos(angle), 0, math.sin(angle))
 		local length = random:NextNumber(2, 2.8)
 		local height = random:NextNumber(1, 1.5)
@@ -173,7 +173,7 @@ local function dressing(m: Model, random: Random, radius: number, tufts: number,
 	for _ = 1, tufts do
 		local angle = random:NextNumber(0, math.pi * 2)
 		local at = Vector3.new(math.cos(angle), 0, math.sin(angle)) * (radius + random:NextNumber(0, 1))
-		for blade = 1, 3 do
+		for blade = 1, 2 do
 			local h = random:NextNumber(0.9, 1.6)
 			local spin = CFrame.Angles(0, random:NextNumber(0, math.pi * 2), random:NextNumber(-0.25, 0.25))
 			part(
@@ -207,6 +207,29 @@ local function dressing(m: Model, random: Random, radius: number, tufts: number,
 			LOOKS.Mushroom.Cap,
 			{ deco = true }
 		)
+	end
+end
+
+-- Phone cost (Nero 2 Studio test): only the big shapes cast a shadow; every other part is detail.
+local SHADOW_CASTERS = {
+	Trunk = true,
+	Crown = true,
+	CrownL = true,
+	CrownR = true,
+	Needles1 = true,
+	Needles2 = true,
+	Peak = true,
+	ShellNorth = true,
+	ShellEast = true,
+	ShellSouth = true,
+	ShellWest = true,
+}
+
+local function trimShadows(m: Model)
+	for _, p in m:GetDescendants() do
+		if p:IsA("BasePart") and not SHADOW_CASTERS[p.Name] then
+			p.CastShadow = false
+		end
 	end
 end
 
@@ -248,7 +271,9 @@ local function pine(m: Model, random: Random, f: number)
 	for i, tier in tiers do
 		local base = CFrame.new(0, tier[1], 0) * CFrame.Angles(0, yaw + i * math.rad(30), 0)
 		tent(top, `Needles{i}`, tier[2], tier[3], tier[2], base, shades[i])
-		tent(top, `Needles{i}`, tier[2], tier[3], tier[2], base * CFrame.Angles(0, math.pi / 2, 0), shades[i])
+		if i < #tiers then -- the small top tier is one tent, not a cross
+			tent(top, `Needles{i}`, tier[2], tier[3], tier[2], base * CFrame.Angles(0, math.pi / 2, 0), shades[i])
+		end
 	end
 	-- The core fills the gaps between the tents' arms; it is the "Crown" the shows aim at.
 	part(top, "Crown", Vector3.new(5.5, 5.5, 5.5), CFrame.new(0, 17, 0) * CFrame.Angles(0.6, 0.78, 0.6), shades[1], {
@@ -263,8 +288,8 @@ local function birch(m: Model, random: Random, f: number)
 	treeBase(m, bark, barkLight, random, jitter(look.Root, f))
 	local top = folder(m, "Top")
 	part(top, "Trunk", Vector3.new(2.6, 16.5, 2.6), CFrame.new(0, 12.75, 0), bark)
-	for i = 1, 6 do
-		local y = 5 + i * 2.6 + random:NextNumber(-0.5, 0.5)
+	for i = 1, 4 do
+		local y = 5 + i * 3.4 + random:NextNumber(-0.5, 0.5)
 		local side = random:NextInteger(0, 3) * math.pi / 2 -- the trunk is square: marks sit on a face
 		part(
 			top,
@@ -298,7 +323,8 @@ function GatherModels.tree(random: Random?): Model
 	m.Name = "Tree"
 	m:SetAttribute("Look", look)
 	TREES[look](m, r, f)
-	dressing(m, r, 2.6, 2, r:NextNumber() < LOOKS.MushroomChance)
+	dressing(m, r, 2.6, 1, r:NextNumber() < LOOKS.MushroomChance)
+	trimShadows(m)
 	return m
 end
 
@@ -365,7 +391,7 @@ function GatherModels.rock(random: Random?): Model
 		)
 	end
 	-- Pebbles around the foot.
-	for _ = 1, 4 do
+	for _ = 1, 2 do
 		local angle = r:NextNumber(0, math.pi * 2)
 		local at = Vector3.new(math.cos(angle), 0, math.sin(angle)) * r:NextNumber(5.6, 6.6)
 		local s = r:NextNumber(0.6, 1.3)
@@ -379,7 +405,8 @@ function GatherModels.rock(random: Random?): Model
 			{ deco = true }
 		)
 	end
-	dressing(m, r, 5.4, if lookName == "Sandstone" then 1 else 2, false)
+	dressing(m, r, 5.4, 1, false)
+	trimShadows(m)
 	return m
 end
 
