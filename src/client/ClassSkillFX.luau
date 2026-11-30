@@ -674,6 +674,7 @@ type Marks = {
 	ambush: ParticleEmitter?,
 	holder: Attachment?,
 	height: number,
+	connections: { RBXScriptConnection },
 }
 local marks: { [Model]: Marks } = {}
 
@@ -820,6 +821,9 @@ local function forget(model: Model)
 		return
 	end
 	marks[model] = nil
+	for _, connection in m.connections do
+		connection:Disconnect()
+	end
 	for _, thing in { m.exposed, m.poison, m.fury, m.furyLight, m.ambush, m.holder } :: { Instance? } do
 		if thing then
 			thing:Destroy()
@@ -848,17 +852,24 @@ local function watch(instance: Instance)
 	end
 	local model = instance
 	local size = model:GetExtentsSize()
-	marks[model] = { height = math.clamp(size.Y / 2 + 1.6, 2.5, 14) }
+	local connections: { RBXScriptConnection } = {}
+	marks[model] = { height = math.clamp(size.Y / 2 + 1.6, 2.5, 14), connections = connections }
 	for _, name in WATCHED do
-		model:GetAttributeChangedSignal(name):Connect(function()
-			update(model)
-		end)
+		table.insert(
+			connections,
+			model:GetAttributeChangedSignal(name):Connect(function()
+				update(model)
+			end)
+		)
 	end
-	model.AncestryChanged:Connect(function()
-		if not model:IsDescendantOf(workspace) then
-			forget(model)
-		end
-	end)
+	table.insert(
+		connections,
+		model.AncestryChanged:Connect(function()
+			if not model:IsDescendantOf(workspace) then
+				forget(model)
+			end
+		end)
+	)
 	update(model)
 end
 

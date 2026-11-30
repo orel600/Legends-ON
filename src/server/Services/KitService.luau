@@ -87,7 +87,16 @@ function KitService.inLoadout(player: Player, actionId: string): boolean
 	local weapon = player:GetAttribute("Gear_Weapon")
 	local skillId = if type(weapon) == "string" then WeaponSkillConfig.ByWeapon[weapon] else nil
 	local skill = if skillId then (WeaponSkillConfig.Skills :: any)[skillId] else nil
-	return kit ~= nil and skill ~= nil and skill.ActionId == actionId
+	if kit == nil or skill == nil or skill.ActionId ~= actionId then
+		return false
+	end
+	-- Gauche 4: only while the weapon skill sits on one of the skill buttons.
+	for i = 1, ClassSkillConfig.Slots do
+		if player:GetAttribute(SkillSlots.ATTRIBUTE_PREFIX .. i) == ClassSkillConfig.WeaponSlotId then
+			return true
+		end
+	end
+	return false
 end
 
 -- Sets up a freshly spawned character for the player's kit.

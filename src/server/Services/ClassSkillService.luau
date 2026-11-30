@@ -20,6 +20,7 @@ local ActionState = require(script.Parent.ActionState)
 local AttackService = require(script.Parent.AttackService)
 local CombatLog = require(script.Parent.CombatLog)
 local HealthService = require(script.Parent.HealthService)
+local HitQuery = require(script.Parent.HitQuery)
 local KitService = require(script.Parent.KitService)
 local LevelService = require(script.Parent.LevelService)
 local MovementService = require(script.Parent.MovementService)
@@ -192,20 +193,68 @@ end
 
 -- ===================================================================== monster states
 
--- Exposed (Quake Stomp, Hunter's Mark): x DamageTaken from every player while ExposedUntil runs.
-local exposedTaken: { [Model]: number } = {}
-local function expose(model: Model, seconds: number, taken: number)
-	local running = if StatusService.has(model, ClassSkillConfig.ExposedStatus) then exposedTaken[model] or 1 else 1
-	if StatusService.apply(model, ClassSkillConfig.ExposedStatus, seconds) then
-		exposedTaken[model] = math.max(running, taken) -- the stronger one wins, never stacks
+-- Exposed (Quake Stomp, Hunter's Mark): x DamageTaken from every player. Each source keeps its
+-- own end time; the strongest one still running counts (never stacks, never outlives its source).
+-- The ExposedUntil attribute (clients draw it) is the latest end of any source.
+type ExposeSource = { taken: number, expires: number }
+local exposedBy: { [Model]: { [string]: ExposeSource } } = {}
+local function showExposed(model: Model)
+	local sources = exposedBy[model]
+	local latest = 0
+	if sources then
+		local clock = os.clock()
+		for key, source in sources do
+			if source.expires <= clock then
+				sources[key] = nil
+			else
+				latest = math.max(latest, source.expires)
+			end
+		end
+		if next(sources) == nil then
+			exposedBy[model] = nil
+		end
+	end
+	if not model.Parent then
+		return
+	end
+	if latest > 0 then
+		model:SetAttribute(
+			`{ClassSkillConfig.ExposedStatus}Until`,
+			workspace:GetServerTimeNow() + (latest - os.clock())
+		)
+	else
+		StatusService.clear(model, ClassSkillConfig.ExposedStatus)
+	end
+end
+local function expose(model: Model, key: string, seconds: number, taken: number)
+	if model:GetAttribute(`CannotBe{ClassSkillConfig.ExposedStatus}`) == true then
+		return
+	end
+	local sources = exposedBy[model] or {}
+	exposedBy[model] = sources
+	sources[key] = { taken = taken, expires = os.clock() + seconds }
+	showExposed(model)
+end
+local function unexpose(model: Model, key: string)
+	local sources = exposedBy[model]
+	if sources and sources[key] then
+		sources[key] = nil
+		showExposed(model)
 	end
 end
 local function exposedMultiplier(model: Model): number
-	if not StatusService.has(model, ClassSkillConfig.ExposedStatus) then
-		exposedTaken[model] = nil
+	local sources = exposedBy[model]
+	if not sources then
 		return 1
 	end
-	return exposedTaken[model] or 1
+	local clock = os.clock()
+	local best = 1
+	for _, source in sources do
+		if source.expires > clock then
+			best = math.max(best, source.taken)
+		end
+	end
+	return best
 end
 
 -- Hunter's Mark: one marked monster per archer; jumps on when it dies.
@@ -218,6 +267,9 @@ local function clearMark(model: Model)
 	marks[model] = nil
 	if record and markOf[record.player] == model then
 		markOf[record.player] = nil
+	end
+	if record then
+		unexpose(model, "mark")
 	end
 	if model.Parent then
 		model:SetAttribute(ClassSkillConfig.MarkedAttribute, nil)
@@ -233,7 +285,7 @@ local function mark(model: Model, player: Player, def: any, jumpsLeft: number)
 	marks[model] = { player = player, def = def, jumpsLeft = jumpsLeft, token = token }
 	markOf[player] = model
 	model:SetAttribute(ClassSkillConfig.MarkedAttribute, true)
-	expose(model, def.Seconds, def.DamageTaken)
+	expose(model, "mark", def.Seconds, def.DamageTaken)
 	task.delay(def.Seconds, function()
 		local record = marks[model]
 		if record and record.token == token then
@@ -355,11 +407,18 @@ end
 -- ===================================================================== the rules
 
 -- One damage modifier for all of it: shields on players; exposed / buffs / skill bonuses on monsters.
+local function inArenaNow(model: Model?): boolean
+	return model ~= nil and model.Parent ~= nil and not SkillSlots.classSkillsHere(model:GetPivot().Position)
+end
+
 local function modify(target: Combatant, amount: number, info: HealthService.DamageInfo): number
+	if amount <= 0 then
+		return amount -- already soaked (dodge, guard): no thorns, no ambush used up
+	end
 	-- A player's shield soaks the hit first; the attacker gets thorns.
 	if target.player then
 		local record = shields[target.model]
-		if not record then
+		if not record or inArenaNow(target.model) then
 			return amount
 		end
 		if os.clock() >= record.expires or record.points <= 0 then
@@ -387,8 +446,8 @@ local function modify(target: Combatant, amount: number, info: HealthService.Dam
 	end
 
 	local player = info.attackerPlayer
-	if not player or not isMonster(target) then
-		return amount
+	if not player or not isMonster(target) or inArenaNow(player.Character) then
+		return amount -- class-skill bonuses stay out of Orel's arena (ClassSkillConfig.ArenaToo)
 	end
 	local model = target.model
 	local multiplier = exposedMultiplier(model)
@@ -488,7 +547,7 @@ local function onDamaged(target: Combatant, _amount: number, info: HealthService
 		return -- the killing blow: no states on a corpse
 	end
 	if e.Expose then
-		expose(model, e.Expose.Seconds, e.Expose.DamageTaken)
+		expose(model, skill.Id, e.Expose.Seconds, e.Expose.DamageTaken)
 	end
 	if e.Mark then
 		mark(model, player, e.Mark, e.Mark.MaxJumps)
@@ -513,7 +572,7 @@ local function onDamaged(target: Combatant, _amount: number, info: HealthService
 			{ expires = os.clock() + e.Ambush.Seconds, multiplier = e.Ambush.Multiplier, from = skill.Id }
 		)
 	end
-	if e.Pull and not immovable(model) then
+	if e.Pull and not immovable(model) and ActionState.get(model) == "Idle" then
 		local centre = areaCentre[player] and areaCentre[player][skill.Id]
 		local at = rootPos(model)
 		if centre and at then
@@ -576,7 +635,7 @@ local function onDied(target: Combatant, info: HealthService.DamageInfo?)
 
 	setPoison(model, 0, nil)
 	burning[model] = nil
-	exposedTaken[model] = nil
+	exposedBy[model] = nil
 	thornsReadyAt[model] = nil
 end
 
@@ -673,8 +732,9 @@ local function onStarted(model: Model, actionId: string, aim: Vector3, _lockTarg
 				if not ActionState.isCurrent(model, token) then
 					return -- stunned or knocked out of the spin
 				end
+				local root = model:FindFirstChild("HumanoidRootPart")
 				local at = rootPos(model)
-				if not at then
+				if not at or not root or not root:IsA("BasePart") then
 					return
 				end
 				local hit = 0
@@ -682,8 +742,10 @@ local function onStarted(model: Model, actionId: string, aim: Vector3, _lockTarg
 					if hit >= skill.Action.MaxTargets then
 						break
 					end
-					hit += 1
-					extraHit(other, def.Damage, player, skill.Id, true)
+					if HitQuery.hasLineOfSight(root :: BasePart, HealthService.get(other) :: Combatant) then
+						hit += 1
+						extraHit(other, def.Damage, player, skill.Id, true)
+					end
 				end
 			end)
 		end
@@ -761,7 +823,10 @@ function ClassSkillService.start()
 		while true do
 			task.wait(tickEvery)
 			local clock = os.clock()
-			for model, record in poison do
+			for model, record in table.clone(poison) do -- a kill spreads poison mid-loop
+				if poison[model] ~= record then
+					continue
+				end
 				if not model.Parent or clock >= record.expires then
 					setPoison(model, 0, record.player)
 				elseif def and record.player.Parent then
@@ -777,9 +842,11 @@ function ClassSkillService.start()
 					end
 				end
 			end
-			for model in exposedTaken do
-				if not model.Parent then
-					exposedTaken[model] = nil
+			for model in exposedBy do
+				if model.Parent then
+					showExposed(model) -- drops sources that ran out
+				else
+					exposedBy[model] = nil
 				end
 			end
 			for model in thornsReadyAt do
