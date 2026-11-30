@@ -100,7 +100,8 @@ function MonsterMotion.idle(t: number): Pose
 	local l = math.sin(TAU * 0.09 * t)
 	local w = math.sin(TAU * 0.16 * t)
 	local huff = math.max(0, math.sin(TAU * 0.25 * t)) ^ 6
-	p.hips += Vector3.new(0.03 * w, 0.02 * b, 0)
+	-- Hips sink as the knees bend (same ratio as the stance crouch), so the feet stay planted.
+	p.hips += Vector3.new(0.01 * w, -0.019 * b, 0)
 	add(p, "Hips", v(0, 6 * l, 5 * w))
 	spine(p, v(11 * b - 6 * huff, 8 * l, -6 * w))
 	add(p, "LeftArm", v(7 * b - 4 * huff, 0, -7 * b + 10 * huff))
