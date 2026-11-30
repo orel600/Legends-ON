@@ -10,6 +10,7 @@ export type Keeper = {
 	Template: string, -- model name in ServerStorage.Models.Keepers
 	Height: number, -- studs, feet to top of the model's box
 	ArmDropDegrees: number, -- the arms hang this far below level at rest (wide bodies need less)
+	FootOffset: number, -- studs up (+) or down (-) after standing on the box bottom (measured in Studio)
 }
 
 local KeeperLookConfig = {
@@ -21,9 +22,9 @@ local KeeperLookConfig = {
 
 	-- Keeper Name (TownConfig) -> look. First three: the Meshy pilot cast (thread "Nacht").
 	Keepers = {
-		["Barkeep Hilda"] = { Template = "Hilda", Height = 6.2, ArmDropDegrees = 62 },
-		["Alchemist Orrin"] = { Template = "Orrin", Height = 6.4, ArmDropDegrees = 66 },
-		["Weaver Ida"] = { Template = "Ida", Height = 5, ArmDropDegrees = 62 },
+		["Barkeep Hilda"] = { Template = "Hilda", Height = 6.2, ArmDropDegrees = 62, FootOffset = -0.1 },
+		["Alchemist Orrin"] = { Template = "Orrin", Height = 6.4, ArmDropDegrees = 66, FootOffset = -0.1 },
+		["Weaver Ida"] = { Template = "Ida", Height = 5, ArmDropDegrees = 62, FootOffset = 0.1 },
 	} :: { [string]: Keeper },
 
 	-- Client idle

@@ -104,7 +104,7 @@ local function dress(keeper: Model)
 	-- By the bounding box, not the pivot: imported pivots can sit off the body.
 	local box, scaled = visual:GetBoundingBox()
 	local feet = (body.CFrame * CFrame.new(0, -KeeperLookConfig.BodyCenterHeight, 0)).Position
-	visual:PivotTo(visual:GetPivot() + (feet + Vector3.new(0, scaled.Y / 2, 0) - box.Position))
+	visual:PivotTo(visual:GetPivot() + (feet + Vector3.new(0, scaled.Y / 2 + look.FootOffset, 0) - box.Position))
 	visual:SetAttribute(KeeperLookConfig.FrameAttribute, modelFrame)
 
 	-- Hide the greybox; its Body keeps the prompt (prompts work on invisible parts).
