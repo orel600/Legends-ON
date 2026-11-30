@@ -49,8 +49,6 @@ local TownConfig = {
 		StreetTop = 0.2,
 	},
 
-	-- The built-up area of the town (houses, shops, market). The wall itself follows Outline below.
-	Bounds = { MinX = -95, MaxX = 95, MinZ = -150, MaxZ = 75 },
 	-- The town wall follows the real outline of Carcassonne's Cite (France; Nir 30.11 picked it), traced
 	-- from OpenStreetMap tower positions, scaled ~0.73 stud/m (x stretched 1.25), turned to fit our town.
 	-- Points are the wall centre line in order (x, z). Every corner gets a round tower, and long walls get
@@ -118,7 +116,7 @@ local TownConfig = {
 	},
 
 	Moat = {
-		Gap = 8, -- grass between the wall's centre line and the moat's inner bank
+		Gap = 10, -- grass between the wall's centre line and the moat's inner bank (clears round tower feet)
 		Width = 18,
 		WaterTop = 0.4,
 		WaterColor = C(46, 92, 118),
@@ -126,12 +124,12 @@ local TownConfig = {
 	},
 
 	Bridge = {
-		Length = 22, -- hinge at the gate towers' outer face, reaches over the moat
+		Length = 24, -- hinge at the gate towers' outer face, reaches over the moat
 		Width = 12,
 		Thickness = 1,
 		RaiseSeconds = 5,
 		CallDownSeconds = 30, -- at night, the bell / lever lowers it for this long
-		RoadLength = 80, -- dirt road beyond the bridge
+		RoadLength = 50, -- dirt road beyond the bridge
 	},
 
 	-- Day/night, shared by server (bridge, sky) and client (lamps, windows, music). See Shared.TownClock.
@@ -542,8 +540,8 @@ local TownConfig = {
 			Yaw = 180,
 			Lines = { "Keep your weapon sheathed in the market, friend.", "Quiet day. Too quiet." },
 		},
-		{ Position = Vector3.new(-20, 26, -196), Yaw = 0 }, -- gate front wall walk
-		{ Position = Vector3.new(20, 26, -196), Yaw = 0 },
+		{ Position = Vector3.new(-23, 26, -196), Yaw = 0 }, -- gate front wall walk (gate towers end at 20)
+		{ Position = Vector3.new(23, 26, -196), Yaw = 0 },
 		{ Position = Vector3.new(-115, 26, -68), Yaw = 90 }, -- west wall walk, looks out
 		{ Position = Vector3.new(94, 26, 2), Yaw = -90 }, -- east wall walk, looks out
 	},

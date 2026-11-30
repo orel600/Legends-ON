@@ -56,7 +56,7 @@ local WildConfig = {
 		{
 			Id = "WolfDen",
 			Name = "Biter Den",
-			Position = Vector3.new(-60, 0, -218),
+			Position = Vector3.new(-110, 0, -240), -- > 90 from the gate, bell and Hunter (Carcassonne wall, 30.11)
 			Groups = { { Type = "W1", Count = 4 } },
 			NightExtra = { Type = "W1", Count = 2 },
 			HealthScale = 1,
@@ -86,7 +86,7 @@ local WildConfig = {
 		{
 			Id = "Grove",
 			Name = "Rotting Grove",
-			Position = Vector3.new(50, 0, 222), -- north of the Carcassonne wall + moat (30.11)
+			Position = Vector3.new(215, 0, 125), -- > 90 from the town, Frostfang gate and errands (Carcassonne wall, 30.11)
 			Groups = { { Type = "W5", Count = 1 }, { Type = "W2", Count = 2 } },
 			NightExtra = { Type = "W5", Count = 1 },
 			HealthScale = 1,

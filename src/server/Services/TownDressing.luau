@@ -1576,8 +1576,8 @@ function TownDressing.apply(town: Instance)
 		local wallDetail = Instance.new("Folder")
 		wallDetail.Name = "WallDetail"
 		wallDetail.Parent = out
+		dressTowers(walls) -- first: round towers drop their merlons before the merlon detail pass
 		dressWalls(walls, wallDetail)
-		dressTowers(walls)
 	end
 	dressGate(out, town)
 	local ivyFolder = model(out, "IvyAll")
