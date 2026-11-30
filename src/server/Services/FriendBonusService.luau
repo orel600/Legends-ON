@@ -13,7 +13,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local FriendConfig = require(ReplicatedStorage.Shared.Config.FriendConfig)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
-local ArenaService = require(script.Parent.ArenaService)
 
 local FriendBonusService = {}
 
@@ -44,7 +43,15 @@ end
 
 local function inArena(player: Player): boolean
 	local character = player.Character
-	return character ~= nil and ArenaService.isInArena(character:GetPivot().Position, WaveConfig.Limits.FallDepth)
+	if not character then
+		return false
+	end
+	-- Required here, not at the top: keeps this module light for RewardService (and its tests).
+	local ok, inside = pcall(function()
+		local ArenaService = require(script.Parent.ArenaService)
+		return ArenaService.isInArena(character:GetPivot().Position, WaveConfig.Limits.FallDepth)
+	end)
+	return ok and inside == true
 end
 
 function FriendBonusService.scale(player: Player, kind: string, key: string): number
