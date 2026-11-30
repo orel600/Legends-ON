@@ -44,6 +44,7 @@ local PerkService = require(Services.PerkService)
 local QuestService = require(Services.QuestService)
 local PrefsService = require(Services.PrefsService)
 local NpcService = require(Services.NpcService)
+local KeeperLookService = require(Services.KeeperLookService)
 local CombatDebug = require(Services.CombatDebug)
 
 Remotes.init()
@@ -112,6 +113,7 @@ HubService.start() -- start area: portal + forge; also registers onLoaded
 PerkService.start() -- trainer in the start area (after HubService); registers onLoaded
 QuestService.start() -- daily quests; registers onLoaded
 TownService.start() -- the starting town around the start area; day/night, drawbridge, Zone attribute
+KeeperLookService.start() -- rigged 3D looks for some shopkeepers (after TownService; no template = greybox)
 WildService.start() -- creature camps in the forest outside the walls (after ArenaService + CreatureService)
 WildGearService.start() -- bounty gear worn on the character; registers onLoaded
 WildBountyService.start() -- the hunter's camp bounties; registers onLoaded, so before PlayerData.start()
