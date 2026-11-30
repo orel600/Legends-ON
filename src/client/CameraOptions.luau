@@ -38,9 +38,18 @@ end
 -- (remembered here, switched back on when the fade ends).
 local switchedOff: { [Instance]: boolean } = {}
 
+-- Hidden on purpose by an Armory sword model (GearService / StormrendFX): never switch back on here.
+local function hiddenByGear(effect: Instance): boolean
+	if effect:GetAttribute("GearSavedOn") ~= nil then
+		return true
+	end
+	local model = effect:FindFirstAncestorWhichIsA("Model")
+	return model ~= nil and model:GetAttribute("GearLook") ~= nil
+end
+
 local function restoreEffects()
 	for effect in switchedOff do
-		if effect.Parent then
+		if effect.Parent and not hiddenByGear(effect) then
 			(effect :: any).Enabled = true
 		end
 	end

@@ -333,8 +333,8 @@ local GearConfig = {
 	ShieldBack = { Offset = Vector3.new(0.25, -0.1, 0.6), RollDegrees = 12 },
 	-- Per item. Length = studs along the longest side (swords 3.8, Asta 29.11; shields 2.4).
 	-- GripShare = where the grip centre is, as a share of the length from the pommel (13-17%).
-	-- Flip = the import came in upside down; RotationDegrees = any other turn (e.g. 0,180,0 when a
-	-- shield shows its back). Out = extra studs away from the back
+	-- Flip = the import came in upside down; RotationDegrees = a turn around the upright axis only
+	-- (e.g. 0,180,0 when a shield shows its back; tilting the long side would move the grip). Out = extra studs away from the back
 	-- so it does not clip (Asta 29.11). Emissive = glow strength of the model's own texture at night:
 	-- the whole texture glows, so bright blades get a low value (else they shine like lamps, Asta 29.11).
 	Looks = {

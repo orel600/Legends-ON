@@ -448,8 +448,10 @@ local function enchantWeapon(character: Model, item: Item?, id: string?)
 		return
 	end
 	local biggest: BasePart? = nil
-	for _, d in weapon:GetDescendants() do
-		if d:IsA("BasePart") and (not biggest or d.Size.Magnitude > biggest.Size.Magnitude) then
+	-- with an Armory sword model on, the glow goes on the model (Stormrend's parts are hidden)
+	local look = weapon:FindFirstChild(GEAR_LOOK, true)
+	for _, d in (look or weapon):GetDescendants() do
+		if d:IsA("BasePart") and d.Transparency < 1 and (not biggest or d.Size.Magnitude > biggest.Size.Magnitude) then
 			biggest = d
 		end
 	end
