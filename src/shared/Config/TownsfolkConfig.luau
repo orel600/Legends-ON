@@ -129,9 +129,10 @@ local TownsfolkConfig = {
 	},
 
 	-- Street graph. Every edge was checked against buildings, stalls, keepers, lamps and clutter
-	-- (TownConfig 30.11 layout). Walls are not crossed, so the wall reshape (Vanessa 3) does not matter.
+	-- (TownConfig 30.11 layout). All nodes stay well inside the Carcassonne wall (TownOutline; tested).
 	Nodes = {
-		-- market street spine (gate -> fountain)
+		-- forecourt (inside the gate) and the market street spine (gate -> fountain)
+		G = V(0, 0, -178),
 		S1 = V(0, 0, -134),
 		S2 = V(0, 0, -118),
 		S3 = V(0, 0, -102),
@@ -177,6 +178,7 @@ local TownsfolkConfig = {
 	} :: { [string]: Vector3 },
 
 	Edges = {
+		{ "G", "S1" },
 		{ "S1", "S2" },
 		{ "S2", "S3" },
 		{ "S3", "S4" },
@@ -275,7 +277,7 @@ local TownsfolkConfig = {
 		V(-9, 0, -77),
 	},
 	LampRoundStart = "S1",
-	PatrolRoute = { "S1", "FS" }, -- the guard pair walks between these, side by side
+	PatrolRoute = { "G", "FS" }, -- the guard pair walks gate forecourt <-> fountain, side by side
 
 	Palette = {
 		Skin = { C(234, 196, 160), C(214, 172, 132), C(198, 150, 110), C(150, 104, 72), C(110, 76, 54) },

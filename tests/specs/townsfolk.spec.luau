@@ -55,11 +55,16 @@ return function(T)
 			end
 		end)
 
-		it("all nodes sit inside the town walls", function()
-			local b = TownConfig.Bounds
+		it("all nodes and spots sit well inside the town wall", function()
+			local TownOutline = T.require("src/shared/TownOutline")
 			for name, p in Cfg.Nodes do
-				if p.X <= b.MinX or p.X >= b.MaxX or p.Z <= b.MinZ or p.Z >= b.MaxZ then
-					T.fail(`node {name} is outside the walls`)
+				if not TownOutline.contains(p, 12) then
+					T.fail(`node {name} is outside or too close to the wall`)
+				end
+			end
+			for name, spot in Cfg.Spots do
+				if not TownOutline.contains(spot.Pos, 12) then
+					T.fail(`spot {name} is outside or too close to the wall`)
 				end
 			end
 		end)
