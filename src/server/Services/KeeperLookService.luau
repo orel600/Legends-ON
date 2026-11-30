@@ -75,6 +75,10 @@ local function dress(keeper: Model)
 		return
 	end
 
+	if look.StandOffset then
+		keeper:PivotTo(body.CFrame * CFrame.new(look.StandOffset) * body.CFrame:ToObjectSpace(keeper:GetPivot()))
+	end
+
 	local visual = source:Clone()
 	visual.Name = KeeperLookConfig.VisualName
 	for _, descendant in visual:GetDescendants() do

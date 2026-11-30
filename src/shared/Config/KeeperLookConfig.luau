@@ -11,6 +11,7 @@ export type Keeper = {
 	Height: number, -- studs, feet to top of the model's box
 	ArmDropDegrees: number, -- the arms hang this far below level at rest (wide bodies need less)
 	FootOffset: number, -- studs up (+) or down (-) after standing on the box bottom (measured in Studio)
+	StandOffset: Vector3?, -- moves the whole keeper (prompt too) in its own space, studs
 }
 
 local KeeperLookConfig = {
@@ -24,7 +25,15 @@ local KeeperLookConfig = {
 	Keepers = {
 		["Barkeep Hilda"] = { Template = "Hilda", Height = 6.2, ArmDropDegrees = 62, FootOffset = -0.1 },
 		["Alchemist Orrin"] = { Template = "Orrin", Height = 6.4, ArmDropDegrees = 66, FootOffset = -0.1 },
-		["Weaver Ida"] = { Template = "Ida", Height = 5, ArmDropDegrees = 62, FootOffset = 0.1 },
+		["Weaver Ida"] = {
+			Template = "Ida",
+			Height = 5,
+			ArmDropDegrees = 62,
+			FootOffset = 0.1,
+			-- Studio 30.11: behind the 3-stud counter only her head showed. She stands in front of the
+			-- stall, beside its right post (keeper space: X sideways, -Z towards the street).
+			StandOffset = Vector3.new(5, 0, -4.4),
+		},
 	} :: { [string]: Keeper },
 
 	-- Client idle
