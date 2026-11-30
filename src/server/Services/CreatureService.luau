@@ -23,6 +23,7 @@ local Creatures = require(ReplicatedStorage.Shared.Creatures)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
 local ActionState = require(script.Parent.ActionState)
 local ArenaService = require(script.Parent.ArenaService)
+local CreatureDressing = require(script.Parent.CreatureDressing)
 local AttackService = require(script.Parent.AttackService)
 local CombatLog = require(script.Parent.CombatLog)
 local CoopService = require(script.Parent.CoopService)
@@ -101,6 +102,7 @@ type DiedCallback = (creature: Creature) -> ()
 local Ai = WaveConfig.Ai
 local diveBlocked: (Creature, Model) -> boolean -- flyer dive queue (below)
 local endDive: (Creature) -> ()
+local summon: (Creature, string, { number }) -> () -- phase summon (below)
 local FLYER_ROOM_MARGIN = 4 -- studs a flyer keeps from its room's walls and barrier top
 local Limits = WaveConfig.Limits
 
@@ -240,6 +242,7 @@ function CreatureService.spawn(
 		root:SetNetworkOwner(nil) -- server owns creature physics
 	end
 	ModelSwap.applyCreature(model, typeId, def.Role, root) -- real model if the place has one
+	CreatureDressing.apply(model, typeId, root, def.BodySize) -- stage 2 look-only pieces (horns, crowns...)
 
 	local creature: Creature = {
 		model = model,
@@ -364,6 +367,45 @@ end
 
 function CreatureService.onCreatureDied(callback: DiedCallback)
 	table.insert(diedCallbacks, callback)
+end
+
+-- Every living creature (stage 3 abilities tick over these).
+function CreatureService.forEachAlive(callback: (Creature) -> ())
+	for _, creature in creatures do
+		if creature.alive then
+			callback(creature)
+		end
+	end
+end
+
+-- Stage 3 twins: when a creature with a PartnerGroup dies, the living ones of the same group, run and
+-- wave Enrage once: a tell (pause), then a faster walk and harder, faster swings.
+local function enragePartners(dead: Creature)
+	local group = dead.def.PartnerGroup
+	if not group then
+		return
+	end
+	for model, other in creatures do
+		local enrage = other.def.Enrage
+		if
+			other.alive
+			and other ~= dead
+			and other.def.PartnerGroup == group
+			and other.runId == dead.runId
+			and other.wave == dead.wave
+			and enrage
+			and not model:GetAttribute("Enraged")
+		then
+			model:SetAttribute("Enraged", true)
+			model:SetAttribute("SpeedScale", speedScale(model, other.def) * enrage.SpeedScale)
+			other.attackId = Creatures.enrageAttackId(other.typeId)
+			other.leapOpen = true
+			other.chargeOpen = true
+			other.phasePauseUntil = os.clock() + enrage.PauseSeconds
+			Remotes.fireAll("CombatEvent", "CreatureTell", { model = model, seconds = enrage.PauseSeconds })
+			print(`[Wave] {other.typeId} enraged ({dead.typeId} died)`)
+		end
+	end
 end
 
 -- ── targeting and movement ─────────────────────────────────────────────
@@ -848,6 +890,32 @@ local function handleUnreachable(creature: Creature, targetRoot: BasePart): bool
 	return false
 end
 
+-- Phase summon (stage 2 boss): `typeId` creatures on a ring around the caller, on the ground inside its
+-- room, in the caller's wave and run (so the wave waits for them too). Count by the wave's player count.
+local SUMMON_RING = 9 -- studs from the caller's centre (outside even the boss's body)
+function summon(creature: Creature, typeId: string, counts: { number })
+	local count = if #counts > 0 then counts[math.clamp(wavePlayerCount, 1, #counts)] else 0
+	local centre = creature.root.Position
+	for i = 1, count do
+		local angle = (i / count) * math.pi * 2 + math.random() * 0.5
+		local flat = centre + Vector3.new(math.cos(angle) * SUMMON_RING, 0, math.sin(angle) * SUMMON_RING)
+		local inside = ArenaService.clampToRoom(creature.room, flat, 4)
+		local ground = MovementService.groundY(Vector3.new(inside.X, centre.Y + 10, inside.Z))
+			or ArenaService.surfaceY(creature.room, inside)
+		CreatureService.spawn(
+			typeId,
+			Vector3.new(inside.X, ground, inside.Z),
+			creature.wave,
+			creature.runId,
+			1,
+			creature.room
+		)
+	end
+	if count > 0 then
+		print(`[Wave] {creature.typeId} summoned {count} x {typeId}`)
+	end
+end
+
 -- Phases: true while the creature is in its phase-change pause (do nothing this tick).
 local function updatePhase(creature: Creature): boolean
 	local phases = creature.def.Phases :: { any }
@@ -884,6 +952,9 @@ local function updatePhase(creature: Creature): boolean
 		end
 		if phase.AttackInterval then
 			creature.attackId = Creatures.phaseAttackId(creature.typeId, i)
+		end
+		if phase.Summon then
+			summon(creature, phase.Summon.Type, phase.Summon.CountByPlayers)
 		end
 	end
 	creature.phase = reached
@@ -1009,6 +1080,15 @@ local function think(creature: Creature)
 		if creature.humanoid then
 			stopMoving(creature)
 		end
+		return
+	end
+
+	-- Enrage pause (stage 3 twins, no Phases of their own): stand still with the tell lit.
+	if not def.Phases and os.clock() < creature.phasePauseUntil then
+		if creature.humanoid then
+			stopMoving(creature)
+		end
+		creature.progressAt = os.clock()
 		return
 	end
 
@@ -1535,6 +1615,7 @@ local function onDied(combatant: Combatant)
 	end
 	creature.alive = false
 	creature.pathState = nil
+	enragePartners(creature)
 	for _, callback in diedCallbacks do
 		local ok, err = pcall(function()
 			callback(creature)

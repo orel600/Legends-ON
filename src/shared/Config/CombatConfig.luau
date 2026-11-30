@@ -469,10 +469,10 @@ local CombatConfig = {
 		--   /dbg ping <ms> | ping off      pretend your measured ping is <ms> (tests the guard rewind cap)
 		--   /dbg kit <name> | kit none     give yourself a kit (respawns you)
 		--   /dbg kit show                  print the tank's 5 picks in force
-		--   /dbg stage start | stage stop  start / end a stage 1 run (or step on the lobby pad)
+		--   /dbg stage start [n] | stop    start (stage n, default 1) / end a run (or step on a lobby pad)
 		--   /dbg wave <n>                  skip to the pause before wave n
 		--   /dbg killall | freeze          remove all creatures | freeze director + creature AI
-		--   /dbg spawn <W1..W10> [n]       spawn creatures in the current room
+		--   /dbg spawn <W1..W19> [n]       spawn creatures in the current room
 		--   /dbg room <n>                  teleport yourself to room n
 		--   /dbg kit <Pick> <value>        change one tank pick for everyone (Studio only, respawns tanks)
 		--   /dbg kit <warrior|archer|...> show | kit <kit> <Pick> <value>   same for the other kits

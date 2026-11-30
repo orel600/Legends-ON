@@ -229,6 +229,29 @@ local ModelSwapConfig = {
 		W10 = Vector3.new(6, 5.5, 4.5),
 	} :: { [string]: Vector3 },
 
+	-- Stage 2 (Nir 24.11): a slot with no model of its own wears its stage 1 cousin's model, fitted to its
+	-- own (bigger) BodySize. A model named after the slot itself (e.g. Creatures.W11) always wins.
+	CreatureVisualOf = {
+		W11 = "W1",
+		W12 = "W2",
+		W13 = "W3",
+		W14 = "W4",
+		W15 = "W6",
+		W16 = "W8",
+		W17 = "W7",
+		W18 = "W9",
+		W19 = "W10",
+		W20 = "W1", -- stage 3
+		W21 = "W2",
+		W22 = "W5",
+		W23 = "W8",
+		W24 = "W6",
+		W25 = "W9",
+		W26 = "W1",
+		W27 = "W10",
+		W28 = "W7",
+	} :: { [string]: string },
+
 	-- Optional per kit: a character model's height (studs). Not set = CharacterHeight.
 	--   Tank = 6,
 	CharacterVisualHeight = {} :: { [string]: number },
