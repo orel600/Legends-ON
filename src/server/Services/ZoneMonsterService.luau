@@ -162,6 +162,30 @@ local function dress(model: Model)
 			hold.Parent = descendant
 		end
 	end
+	-- Hit box: the creature's own root is smaller than the dressed model, so shots at the head or
+	-- arms would pass through. One invisible part that only answers hit queries.
+	local fitted, fittedSize = visual:GetBoundingBox()
+	local hitBox = Instance.new("Part")
+	hitBox.Name = ZoneMonsterConfig.HitBoxName
+	hitBox.Size = Vector3.new(
+		fittedSize.X * ZoneMonsterConfig.HitBoxWidthScale,
+		fittedSize.Y * ZoneMonsterConfig.HitBoxHeightScale,
+		fittedSize.Z * ZoneMonsterConfig.HitBoxWidthScale
+	)
+	hitBox.CFrame = fitted -- same orientation as the box, so the size axes line up
+	hitBox.Transparency = 1
+	hitBox.Anchored = false
+	hitBox.CanCollide = false
+	hitBox.CanTouch = false
+	hitBox.CanQuery = true
+	hitBox.Massless = true
+	hitBox.CastShadow = false
+	local hold = Instance.new("WeldConstraint")
+	hold.Part0 = root
+	hold.Part1 = hitBox
+	hold.Parent = hitBox
+	hitBox.Parent = model
+
 	local weld = Instance.new("WeldConstraint")
 	weld.Name = "ZoneMonsterWeld"
 	weld.Part0 = root

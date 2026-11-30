@@ -30,6 +30,11 @@ local ZoneMonsterConfig = {
 	-- Windup warning fill on a real model: lighter than the greybox default so the texture still shows
 	-- (read by the client CombatFeedback, same fix as the wild boss).
 	WindupFillTransparency = 0.8,
+	-- Invisible hit box sized to the dressed model, so arrows and spells hitting the visible body
+	-- (head, arms) count. Fraction of the model's box; a little smaller so melee still feels fair.
+	HitBoxName = "ZoneMonsterHitBox",
+	HitBoxWidthScale = 0.8, -- width and depth
+	HitBoxHeightScale = 0.95,
 	FrameAttribute = "ZoneMonsterFrame", -- on each visual part that owns Bones: the model frame in part space
 
 	Monsters = {
