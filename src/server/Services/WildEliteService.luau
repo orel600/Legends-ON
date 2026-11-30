@@ -515,6 +515,8 @@ local boss: BossState = {
 	marker = nil,
 }
 
+local calledLair: number? = nil -- set by WildEliteService.callBoss: the next wake uses this lair
+
 local function clearBossRoom()
 	local folder = workspace:FindFirstChild("Creatures")
 	if not folder then
@@ -602,6 +604,10 @@ local function wakeBoss()
 	local index = rng:NextInteger(1, #lairs)
 	if index == boss.lastLair and #lairs > 1 then
 		index = index % #lairs + 1
+	end
+	if calledLair then -- the story called it to this lair (StoryService)
+		index = calledLair
+		calledLair = nil
 	end
 	local lair = lairs[index]
 	boss.lastLair = index
@@ -821,6 +827,31 @@ local function tick()
 	end
 	updateLoot()
 	updateBoss()
+end
+
+-- Story (StoryService): wake the world boss at the lair named `lairName` (WildEliteConfig.Boss.Lairs
+-- Name) in `delaySeconds`. Answers "Called", "Awake" (it is already up somewhere) or "NoLair".
+function WildEliteService.callBoss(lairName: string, delaySeconds: number): string
+	if boss.state == "Awake" then
+		return "Awake"
+	end
+	for i, lair in BossCfg.Lairs do
+		if lair.Name == lairName then
+			calledLair = i
+			boss.nextAt = math.min(boss.nextAt, os.clock() + delaySeconds)
+			return "Called"
+		end
+	end
+	return "NoLair"
+end
+
+-- Where the world boss is right now (nil while it sleeps).
+function WildEliteService.bossPosition(): Vector3?
+	local model = boss.model
+	if boss.state ~= "Awake" or not model or not isAlive(model) then
+		return nil
+	end
+	return model:GetPivot().Position
 end
 
 -- Call after WildService.start() and before PlayerData.start() (mirrors trophies on load).

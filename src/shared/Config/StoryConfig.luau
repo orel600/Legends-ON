@@ -1,0 +1,466 @@
+--!strict
+-- The main story: "The Last Warden" (Nir 30.11: the player needs one big goal). Six chapters lead
+-- from the town, through the meadow camps, Frostfang Peaks and the Ember Wastes, to the Gnarlhorn.
+-- It reuses what is already in the world: Hunter Bram, the camps, the landmarks, waystones and lore
+-- stones (WorldDiscoveryConfig), the world boss (WildEliteConfig). Open world only (Nir's area).
+--
+-- EVERYTHING ABOUT THE STORY IS IN THIS FILE: text, order, goals, rewards, level gates, places.
+-- Safe to edit later. Rules that keep players' saved progress working after an edit:
+--   * Every chapter and step has an Id. Progress is saved by Id, never by position, so you can
+--     reorder, add or remove chapters and steps freely.
+--   * Never reuse an old Id for something new. To rename an Id, add it to Renamed (old = new).
+--   * A chapter a player already finished stays finished (even if you add steps to it later), and
+--     its reward is never paid twice. A step you delete is simply skipped.
+--   * Bump Version when you change the story a lot (it is saved with the progress, for later checks).
+--
+-- Step kinds (what makes the step done; the server counts all of it):
+--   "Talk"     tap the story NPC Npc (Npcs key)
+--   "Reach"    walk within Radius studs of At
+--   "Camp"     clear wild camp Camp (WildConfig.Camps Id) Goal times (default 1)
+--   "Kill"     finish Goal wild creatures whose type is in Creatures; Camp = where the arrow points
+--   "Discover" find landmark Place (WorldDiscoveryConfig.Places Id); done at once if already found
+--   "Lore"     read lore stone Lore (WorldDiscoveryConfig.Lore Id); done at once if already read
+--   "Bring"    carry Goal of Item ("Wood" / "Stone") to the story object Object and hand it in there
+--   "Use"      tap the story object Object
+--   "Boss"     beat the world boss (Gnarlhorn) near you; tapping Object calls it to Lair
+-- Lines: { Who, Text }. Who = the speaker's name on the card. Player-facing text is English.
+-- All numbers are PROPOSALS: tune after a phone playtest.
+
+export type Line = { Who: string, Text: string }
+
+export type Reward = {
+	Coins: number,
+	Xp: number,
+	Items: { [string]: number }?, -- ShopConfig.Items id -> count (consumables, up to MaxCarry)
+	Trophies: { [string]: number }?, -- WildEliteConfig.Trophies id -> count
+	Gear: string?, -- WildLooksConfig.Gear id: worn on the character for good
+}
+
+export type Step = {
+	Id: string, -- saved: never rename (see Renamed) or reuse
+	Kind: "Talk" | "Reach" | "Camp" | "Kill" | "Discover" | "Lore" | "Bring" | "Use" | "Boss",
+	Text: string, -- the tracker line while you do it
+	Goal: number?, -- Camp / Kill / Bring count (default 1)
+	Npc: string?,
+	At: Vector3?,
+	Radius: number?,
+	Camp: string?,
+	Creatures: { string }?,
+	Place: string?,
+	Lore: string?,
+	Object: string?,
+	Item: string?,
+	Lair: string?, -- Boss: WildEliteConfig.Boss.Lairs Name it is called to
+	Say: { Line }?, -- shown when this step is done
+}
+
+export type Chapter = {
+	Id: string, -- saved: never rename (see Renamed) or reuse
+	Title: string,
+	MinLevel: number, -- hero level needed to start it (the tracker says so until then)
+	Intro: { Line }?, -- shown when the chapter starts
+	Steps: { Step },
+	Reward: Reward,
+}
+
+export type Npc = { Name: string, Position: Vector3, Yaw: number, Clothes: Color3, Lines: { string } }
+
+export type Object = {
+	Name: string, -- shown on its prompt
+	Action: string, -- prompt button text
+	Position: Vector3, -- ground point
+	Yaw: number,
+	Look: "Beacon" | "Anvil" | "Altar",
+}
+
+local C = Color3.fromRGB
+local V = Vector3.new
+
+local ELDER = "Elder Maren"
+local BRAM = "Hunter Bram"
+
+local StoryConfig = {
+	Version = 1,
+	FolderName = "Story", -- workspace folder for the story NPC and objects
+	CheckSeconds = 0.5, -- how often Reach steps and the boss arrow are checked
+	PromptDistance = 10,
+	ServerReachSlack = 6, -- extra studs the server allows on a prompt (lag), never more
+	BossCallDelay = 6, -- seconds from calling the Tyrant to it waking
+	BossCallCooldown = 30, -- per player: no spamming the call
+	ChainDelay = 1.2, -- seconds between a step that is done at once (already found) and the next
+
+	-- On screen (client Story). Phone-first: one slim line at the top, cards that never block play.
+	Ui = {
+		LineTop = 32, -- px: same row as the bounty / errand lines; the story line sits under them
+		LineGap = 4,
+		LineHeight = 20,
+		ArrowNear = 14, -- studs: closer than this, the arrow and distance hide
+		BeamHeight = 70, -- the light column over the target (hidden when close or very far)
+		BeamHideNear = 24,
+		BeamHideFar = 700,
+		MarkerOffset = 4.8, -- "!" over the story NPC (above its body centre)
+		CardY = 0.6, -- dialogue card: share of the screen height (centre, clear of the thumbs)
+		CardWidth = 440,
+		CardSecondsPerChar = 0.055, -- how long a line stays: by its length, within these bounds
+		CardMinSeconds = 2.8,
+		CardMaxSeconds = 7,
+		BannerSeconds = 3.2, -- "Chapter 2 / The Watcher's Fire"
+		DoneSeconds = 4.5, -- "Chapter 2 complete" + rewards
+	},
+
+	-- Ids that were renamed: old saved Id = new Id.
+	Renamed = {} :: { [string]: string },
+
+	Npcs = {
+		Elder = {
+			Name = ELDER,
+			-- on the Town Hall steps, beside the portal, facing the market (south)
+			Position = V(-14, 0.2, 44),
+			Yaw = 0,
+			Clothes = C(70, 92, 60),
+			Lines = { -- when the story has nothing for you right now
+				"The Wardens kept this land safe once. Now it's our turn.",
+				"Strength comes from the road, hero. Help the townsfolk, and come back.",
+			},
+		},
+	} :: { [string]: Npc },
+
+	Objects = {
+		WatcherBeacon = {
+			Name = "Watcher's Beacon",
+			Action = "Feed the fire",
+			Position = V(201, 0, 26), -- beside the Watcher's Tower waystone
+			Yaw = 30,
+			Look = "Beacon",
+		},
+		WardenAnvil = {
+			Name = "Warden's Anvil",
+			Action = "Forge",
+			Position = V(-404, 0, -76), -- beside the Ashen Forge waystone
+			Yaw = -124,
+			Look = "Anvil",
+		},
+		TyrantAltar = {
+			Name = "Warden's Altar",
+			Action = "Call the Tyrant",
+			Position = V(-150, 0, -172), -- at the edge of the Old Stones lair
+			Yaw = 45,
+			Look = "Altar",
+		},
+	} :: { [string]: Object },
+
+	Chapters = {
+		-- 1 ─────────────────────────────────────────────────────────────
+		{
+			Id = "Ch1",
+			Title = "Beyond the Walls",
+			MinLevel = 1,
+			Steps = {
+				{
+					Id = "Ch1Elder",
+					Kind = "Talk",
+					Npc = "Elder",
+					Text = "Talk to Elder Maren at the Town Hall",
+					Say = {
+						{
+							Who = ELDER,
+							Text = "So you're the new hero. Good. Our walls keep the beasts out, but they keep us in, too.",
+						},
+						{ Who = ELDER, Text = "Find Hunter Bram outside the gate. Nobody knows the forest better." },
+					},
+				},
+				{
+					Id = "Ch1Bram",
+					Kind = "Reach",
+					At = V(40, 0, -186),
+					Radius = 14,
+					Text = "Find Hunter Bram outside the gate",
+					Say = {
+						{ Who = BRAM, Text = "The Elder sent you? Then show me. Biters nest south-west of the gate." },
+						{ Who = BRAM, Text = "Clear the den, and we'll talk." },
+					},
+				},
+				{
+					Id = "Ch1Den",
+					Kind = "Camp",
+					Camp = "WolfDen",
+					Text = "Clear the Biter Den",
+				},
+				{
+					Id = "Ch1Back",
+					Kind = "Reach",
+					At = V(40, 0, -186),
+					Radius = 14,
+					Text = "Go back to Hunter Bram",
+					Say = {
+						{ Who = BRAM, Text = "Not bad. But biters don't pack up like that on their own." },
+						{
+							Who = BRAM,
+							Text = "Something big is pushing them out of the deep forest. Something with horns.",
+						},
+					},
+				},
+			},
+			Reward = { Coins = 60, Xp = 150, Items = { HealingDraught = 1 } },
+		},
+
+		-- 2 ─────────────────────────────────────────────────────────────
+		{
+			Id = "Ch2",
+			Title = "The Watcher's Fire",
+			MinLevel = 3,
+			Intro = {
+				{ Who = ELDER, Text = "Horns, Bram said? Then the old stories are true." },
+				{
+					Who = ELDER,
+					Text = "Read the Gate Stone, then go east to the Watcher's Tower. Someone still keeps its fire.",
+				},
+			},
+			Steps = {
+				{ Id = "Ch2Gate", Kind = "Lore", Lore = "Founding", Text = "Read the Gate Stone outside the gate" },
+				{
+					Id = "Ch2Tower",
+					Kind = "Discover",
+					Place = "WatchersTower",
+					Text = "Find the Watcher's Tower (east)",
+				},
+				{ Id = "Ch2Oath", Kind = "Lore", Lore = "Watcher", Text = "Read the Watcher's Oath" },
+				{
+					Id = "Ch2Wood",
+					Kind = "Bring",
+					Item = "Wood",
+					Goal = 10,
+					Object = "WatcherBeacon",
+					Text = "Bring 10 wood to the Watcher's Beacon",
+					Say = {
+						{
+							Who = "The Beacon",
+							Text = "The fire roars up. In its light you see hoofprints, bigger than a cart.",
+						},
+						{ Who = "The Beacon", Text = "They lead north, past the Rotting Grove." },
+					},
+				},
+				{
+					Id = "Ch2Grove",
+					Kind = "Camp",
+					Camp = "Grove",
+					Text = "Follow the tracks: clear the Rotting Grove",
+				},
+			},
+			Reward = { Coins = 100, Xp = 250, Items = { HealingDraught = 1, HoneyBread = 1 } },
+		},
+
+		-- 3 ─────────────────────────────────────────────────────────────
+		{
+			Id = "Ch3",
+			Title = "The Tyrant's Trail",
+			MinLevel = 5,
+			Intro = {
+				{ Who = BRAM, Text = "You saw the tracks too? I've been following them for a week." },
+				{ Who = BRAM, Text = "They pass the Ridge, then the Hollow, then go north. Let's see where." },
+			},
+			Steps = {
+				{
+					Id = "Ch3Ridge",
+					Kind = "Camp",
+					Camp = "Ridge",
+					Text = "Clear Charger Ridge (west)",
+				},
+				{
+					Id = "Ch3Hollow",
+					Kind = "Camp",
+					Camp = "Hollow",
+					Text = "Clear Brute's Hollow (far north-east)",
+				},
+				{
+					Id = "Ch3Bones",
+					Kind = "Reach",
+					At = V(-40, 0, 240),
+					Radius = 22,
+					Text = "Follow the trail to the Bone Field (north)",
+					Say = {
+						{
+							Who = "You",
+							Text = "Bones everywhere. All of them Warden armour, cracked open at the chest.",
+						},
+						{
+							Who = BRAM,
+							Text = "It isn't eating them. It's looking for something. The tracks go up into the peaks.",
+						},
+					},
+				},
+			},
+			Reward = { Coins = 150, Xp = 400, Trophies = { BloodFang = 1 } },
+		},
+
+		-- 4 ─────────────────────────────────────────────────────────────
+		{
+			Id = "Ch4",
+			Title = "The Frozen Titan",
+			MinLevel = 7,
+			Intro = {
+				{ Who = ELDER, Text = "Warden armour, cracked at the chest... It hunts Warden Hearts." },
+				{
+					Who = ELDER,
+					Text = "One Warden is said to still kneel in Frostfang Peaks, north of the meadow. Find him.",
+				},
+			},
+			Steps = {
+				{
+					Id = "Ch4Pack",
+					Kind = "Camp",
+					Camp = "Icehowl",
+					Text = "Clear the Icehowl Pack (Frostfang Peaks)",
+				},
+				{
+					Id = "Ch4Titan",
+					Kind = "Discover",
+					Place = "FrozenTitan",
+					Text = "Find the Frozen Titan",
+				},
+				{
+					Id = "Ch4Last",
+					Kind = "Lore",
+					Lore = "Titan",
+					Text = "Read the Last Warden's stone",
+					Say = {
+						{ Who = "The Titan", Text = "...my heart... it took my heart..." },
+						{
+							Who = "The Titan",
+							Text = "Only the forge that made us can make a flame it cannot eat. Go west. The Ashen Forge.",
+						},
+					},
+				},
+				{
+					Id = "Ch4Spire",
+					Kind = "Camp",
+					Camp = "FrozenSpire",
+					Text = "Clear the Frozen Spire before you go",
+				},
+			},
+			Reward = { Coins = 200, Xp = 600, Trophies = { FrostShard = 2 }, Items = { HealingDraught = 1 } },
+		},
+
+		-- 5 ─────────────────────────────────────────────────────────────
+		{
+			Id = "Ch5",
+			Title = "The Smiths' Last Fire",
+			MinLevel = 9,
+			Intro = {
+				{
+					Who = ELDER,
+					Text = "The Ashen Forge, in the Ember Wastes, west of the meadow. Nobody comes back from there.",
+				},
+				{ Who = ELDER, Text = "Take stone for the anvil. And take care, hero." },
+			},
+			Steps = {
+				{
+					Id = "Ch5Forge",
+					Kind = "Discover",
+					Place = "AshenForge",
+					Text = "Find the Ashen Forge (Ember Wastes, west)",
+				},
+				{ Id = "Ch5Fire", Kind = "Lore", Lore = "Forge", Text = "Read the Smiths' Last Fire" },
+				{
+					Id = "Ch5Nest",
+					Kind = "Camp",
+					Camp = "CinderNest",
+					Text = "Clear the Cinder Nest",
+				},
+				{
+					Id = "Ch5Throne",
+					Kind = "Camp",
+					Camp = "MagmaThrone",
+					Text = "Clear the Magma Throne",
+				},
+				{
+					Id = "Ch5Anvil",
+					Kind = "Bring",
+					Item = "Stone",
+					Goal = 15,
+					Object = "WardenAnvil",
+					Text = "Bring 15 stone to the Warden's Anvil",
+					Say = {
+						{ Who = "The Anvil", Text = "The anvil rings like a bell. Green fire runs over your weapon." },
+						{ Who = "You", Text = "The Warden's Flame. The Tyrant will smell this from anywhere." },
+					},
+				},
+			},
+			Reward = { Coins = 250, Xp = 800, Trophies = { EmberCore = 2 }, Items = { HealingDraught = 1 } },
+		},
+
+		-- 6 ─────────────────────────────────────────────────────────────
+		{
+			Id = "Ch6",
+			Title = "The Forest Tyrant",
+			MinLevel = 11,
+			Intro = {
+				{
+					Who = ELDER,
+					Text = "The Warden's Flame! Light it on the altar at the Old Stones. It will call the Tyrant to you.",
+				},
+				{ Who = BRAM, Text = "Bring friends. I'm serious." },
+			},
+			Steps = {
+				{
+					Id = "Ch6Tyrant",
+					Kind = "Boss",
+					Object = "TyrantAltar",
+					Lair = "the Old Stones",
+					Text = "Call the Tyrant at the altar, then beat it",
+					Say = {
+						{ Who = "You", Text = "The Gnarlhorn falls. Inside its chest, still glowing: a Warden Heart." },
+					},
+				},
+				{
+					Id = "Ch6Home",
+					Kind = "Talk",
+					Npc = "Elder",
+					Text = "Bring the news to Elder Maren",
+					Say = {
+						{ Who = ELDER, Text = "The Tyrant is gone? Then the roads are ours again." },
+						{
+							Who = ELDER,
+							Text = "Wear this. It belonged to the last Watcher. From today, you are a Warden of this town.",
+						},
+					},
+				},
+			},
+			Reward = {
+				Coins = 500,
+				Xp = 1500,
+				Trophies = { WardenHeart = 1 },
+				Items = { HealingDraught = 2 },
+				Gear = "WardenMantle",
+			},
+		},
+	} :: { Chapter },
+
+	Text = {
+		Line = "{text}", -- tracker line
+		Locked = "Reach hero level {level} for the next chapter",
+		LockedHint = "Next chapter at hero level {level}. Clear camps and help the townsfolk!",
+		ChapterStart = "Chapter {n}",
+		ChapterDone = "Chapter {n} complete!",
+		Unlock = "Story: Chapter {n}, {title}", -- line in the level-up popup
+		StoryDone = "You finished the story! You are a Warden now.",
+		NeedItem = "Bring {goal} {item}. You have {have}.",
+		Brought = "-{goal} {item}",
+		BossAwake = "The Tyrant is already awake! Follow the arrow.",
+		BossCalled = "The ground shakes... the Tyrant is coming!",
+		BossWait = "The altar is still cooling. Try again in a moment.",
+		NotYet = "Not now.",
+	},
+}
+
+local function deepFreeze(t: { [any]: any })
+	for _, value in t do
+		if type(value) == "table" and not table.isfrozen(value) then
+			deepFreeze(value)
+		end
+	end
+	table.freeze(t)
+end
+
+deepFreeze(StoryConfig)
+return StoryConfig

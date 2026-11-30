@@ -139,6 +139,8 @@ local UiConfig = {
 			"ShopCard",
 			"ControlsHints",
 			"Tutorial",
+			"StoryLine",
+			"StoryCard",
 			"ForgeCard",
 			"PortalCountdown",
 			"BountyLine",

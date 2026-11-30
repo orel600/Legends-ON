@@ -49,6 +49,8 @@ local NetworkConfig = {
 		TutorialStep = { Kind = "Event", MaxRequests = 2, WindowSeconds = 1 } :: RemoteSpec,
 		-- Server -> clients only: gathering show (swing / hit / fall / crumble / regrow), GatherService.
 		GatherFx = { Kind = "Event", MaxRequests = 0, WindowSeconds = 1 } :: RemoteSpec,
+		-- Server -> one client only: the main story's cards and lines (StoryService).
+		StoryEvent = { Kind = "Event", MaxRequests = 0, WindowSeconds = 1 } :: RemoteSpec,
 	} :: { [string]: RemoteSpec },
 }
 

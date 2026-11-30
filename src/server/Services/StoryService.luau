@@ -1,0 +1,802 @@
+--!strict
+-- The main story (StoryConfig: all text, order, goals, rewards). Server only: every step is counted
+-- here from server events, never taken from the client. One chapter at a time, one step at a time.
+--   Talk: the story NPC's prompt.  Reach: distance check every CheckSeconds.  Camp: WildService.
+--   Kill: HealthService deaths (wild only).  Discover / Lore: WorldDiscovery's saved data.
+--   Bring / Use / Boss: the story object's prompt (distance re-checked). Boss: WildEliteService.
+-- Saved as data.Story = { V, Chapters = { [Id] = true }, Steps = { [Id] = true }, Seen = { [Id] = true },
+-- StepId, Progress } (made on load if missing, no schema bump). Everything is keyed by Id, so
+-- editing StoryConfig never breaks a save (see the rules at the top of StoryConfig).
+-- Player attributes for the client (client Story):
+--   StoryLine   = "chapter n|chapter title|step text|progress|goal" (nil once the story is done)
+--   StoryLocked = hero level the next chapter needs (nil when not waiting for a level)
+--   StoryTarget = Vector3 where the arrow points (nil = no arrow)
+--   StoryNpc    = Npcs key to mark with "!"    StoryObject = Objects key whose prompt is yours now
+-- Remote StoryEvent (server -> one client): ("Chapter", n, title) | ("Say", who, text) |
+-- ("Done", n, title, rewardText) | ("End", text).
+
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Cfg = require(ReplicatedStorage.Shared.Config.StoryConfig)
+local GatherConfig = require(ReplicatedStorage.Shared.Config.GatherConfig)
+local ShopConfig = require(ReplicatedStorage.Shared.Config.ShopConfig)
+local TownConfig = require(ReplicatedStorage.Shared.Config.TownConfig)
+local WildConfig = require(ReplicatedStorage.Shared.Config.WildConfig)
+local WildEliteConfig = require(ReplicatedStorage.Shared.Config.WildEliteConfig)
+local WildLooksConfig = require(ReplicatedStorage.Shared.Config.WildLooksConfig)
+local WorldDiscoveryConfig = require(ReplicatedStorage.Shared.Config.WorldDiscoveryConfig)
+local GatherService = require(script.Parent.GatherService)
+local HealthService = require(script.Parent.HealthService)
+local LevelService = require(script.Parent.LevelService)
+local PlayerData = require(script.Parent.PlayerData)
+local Remotes = require(script.Parent.Remotes)
+local RewardService = require(script.Parent.RewardService)
+local ShopService = require(script.Parent.ShopService)
+local TownProps = require(script.Parent.TownProps)
+local WildEliteService = require(script.Parent.WildEliteService)
+local WildGearService = require(script.Parent.WildGearService)
+local WildService = require(script.Parent.WildService)
+
+type Chapter = Cfg.Chapter
+type Step = Cfg.Step
+type Saved = {
+	V: number,
+	Chapters: { [string]: boolean },
+	Steps: { [string]: boolean },
+	Seen: { [string]: boolean },
+	StepId: string,
+	Progress: number,
+}
+
+local part = TownProps.part
+local Pal = TownConfig.Palette
+local DECOR: TownProps.PartOpts = { decor = true }
+
+local StoryService = {}
+
+local npcModels: { [string]: Model } = {}
+local objectAt: { [string]: Vector3 } = {}
+local campAt: { [string]: Vector3 } = {}
+local placeAt: { [string]: Vector3 } = {}
+local loreAt: { [string]: Vector3 } = {}
+local lastCall: { [Player]: number } = {}
+local busy: { [Player]: boolean } = {} -- a chain of instant steps is playing out
+
+local function fill(template: string, values: { [string]: any }): string
+	return (
+		string.gsub(template, "{(%w+)}", function(key: string)
+			local v = values[key]
+			return if v ~= nil then tostring(v) else ""
+		end)
+	)
+end
+
+-- ── saved data ─────────────────────────────────────────────────────────
+
+local function renamed(set: { [string]: boolean })
+	for old, new in Cfg.Renamed do
+		if set[old] then
+			set[old] = nil
+			set[new] = true
+		end
+	end
+end
+
+local function saved(player: Player): Saved?
+	local data = PlayerData.get(player)
+	if not data then
+		return nil
+	end
+	local s = data.Story
+	if type(s) ~= "table" then
+		s = {}
+		data.Story = s
+	end
+	for _, key in { "Chapters", "Steps", "Seen" } do
+		if type(s[key]) ~= "table" then
+			s[key] = {}
+		end
+	end
+	if type(s.StepId) ~= "string" then
+		s.StepId = ""
+	end
+	if type(s.Progress) ~= "number" then
+		s.Progress = 0
+	end
+	if s.V ~= Cfg.Version then
+		renamed(s.Chapters)
+		renamed(s.Steps)
+		renamed(s.Seen)
+		s.StepId = Cfg.Renamed[s.StepId] or s.StepId
+		s.V = Cfg.Version
+	end
+	return s :: Saved
+end
+
+-- The chapter being played (first one not finished) and its index, or nil once the story is done.
+local function currentChapter(s: Saved): (Chapter?, number)
+	for i, chapter in Cfg.Chapters do
+		if not s.Chapters[chapter.Id] then
+			return chapter, i
+		end
+	end
+	return nil, 0
+end
+
+local function currentStep(s: Saved, chapter: Chapter): Step?
+	for _, step in chapter.Steps do
+		if not s.Steps[step.Id] then
+			return step
+		end
+	end
+	return nil
+end
+
+-- The step a player is on right now (nil while gated by level, or when the story is done).
+local function activeStep(player: Player, s: Saved): (Step?, Chapter?)
+	local chapter = currentChapter(s)
+	if not chapter or LevelService.getLevel(player) < chapter.MinLevel then
+		return nil, chapter
+	end
+	local step = currentStep(s, chapter)
+	if step and s.StepId ~= step.Id then
+		s.StepId = step.Id -- progress belongs to one step only
+		s.Progress = 0
+	end
+	return step, chapter
+end
+
+local function goalOf(step: Step): number
+	return step.Goal or 1
+end
+
+-- ── what the player sees ───────────────────────────────────────────────
+
+local function hasIn(attribute: any, id: string): boolean
+	if type(attribute) ~= "string" then
+		return false
+	end
+	for item in string.gmatch(attribute, "[^,]+") do
+		if item == id then
+			return true
+		end
+	end
+	return false
+end
+
+local function progressOf(player: Player, s: Saved, step: Step): number
+	if step.Kind == "Bring" and step.Item then
+		return math.min(GatherService.count(player, step.Item), goalOf(step))
+	end
+	return math.min(s.Progress, goalOf(step))
+end
+
+local function targetOf(step: Step): Vector3?
+	local kind = step.Kind
+	if kind == "Talk" and step.Npc then
+		local npc = Cfg.Npcs[step.Npc]
+		return if npc then npc.Position else nil
+	elseif kind == "Reach" then
+		return step.At
+	elseif (kind == "Camp" or kind == "Kill") and step.Camp then
+		return campAt[step.Camp]
+	elseif kind == "Discover" and step.Place then
+		return placeAt[step.Place]
+	elseif kind == "Lore" and step.Lore then
+		return loreAt[step.Lore]
+	elseif kind == "Boss" then
+		return WildEliteService.bossPosition() or (if step.Object then objectAt[step.Object] else nil)
+	elseif step.Object then
+		return objectAt[step.Object]
+	end
+	return nil
+end
+
+local function mirror(player: Player)
+	local s = saved(player)
+	if not s then
+		return
+	end
+	local step, chapter = activeStep(player, s)
+	local _, index = currentChapter(s)
+	if not chapter then
+		player:SetAttribute("StoryLine", nil)
+		player:SetAttribute("StoryLocked", nil)
+		player:SetAttribute("StoryTarget", nil)
+		player:SetAttribute("StoryNpc", nil)
+		player:SetAttribute("StoryObject", nil)
+		return
+	end
+	if not step then
+		player:SetAttribute(
+			"StoryLine",
+			`{index}|{chapter.Title}|{fill(Cfg.Text.Locked, { level = chapter.MinLevel })}|0|1`
+		)
+		player:SetAttribute("StoryLocked", chapter.MinLevel)
+		player:SetAttribute("StoryTarget", nil)
+		player:SetAttribute("StoryNpc", nil)
+		player:SetAttribute("StoryObject", nil)
+		return
+	end
+	local p = progressOf(player, s, step)
+	player:SetAttribute("StoryLine", `{index}|{chapter.Title}|{step.Text}|{p}|{goalOf(step)}`)
+	player:SetAttribute("StoryLocked", nil)
+	player:SetAttribute("StoryTarget", targetOf(step))
+	player:SetAttribute("StoryNpc", if step.Kind == "Talk" then step.Npc else nil)
+	player:SetAttribute(
+		"StoryObject",
+		if step.Kind == "Bring" or step.Kind == "Use" or step.Kind == "Boss" then step.Object else nil
+	)
+end
+
+local function say(player: Player, lines: { Cfg.Line }?)
+	for _, line in lines or {} do
+		Remotes.fireClient("StoryEvent", player, "Say", line.Who, line.Text)
+	end
+end
+
+-- ── rewards ────────────────────────────────────────────────────────────
+
+local function pay(player: Player, reward: Cfg.Reward): string
+	local parts = {}
+	if reward.Coins > 0 then
+		RewardService.addCoins(player, reward.Coins, "story")
+		table.insert(parts, `+{reward.Coins} coins`)
+	end
+	if reward.Xp > 0 then
+		LevelService.addXp(player, reward.Xp, "Story")
+		table.insert(parts, `+{reward.Xp} XP`)
+	end
+	for id, count in reward.Items or {} do
+		local given = 0
+		for _ = 1, count do
+			if ShopService.give(player, id) then
+				given += 1
+			end
+		end
+		local item = ShopConfig.Items[id]
+		if given > 0 then
+			table.insert(parts, `+{given} {if item then item.Label else id}`)
+		end
+	end
+	for id, count in reward.Trophies or {} do
+		if WildEliteService.grant(player, id, count) then
+			local trophy = WildEliteConfig.Trophies[id]
+			table.insert(parts, `+{count} {if trophy then trophy.Name else id}`)
+		end
+	end
+	if reward.Gear then
+		local name = WildGearService.grant(player, reward.Gear)
+		if name then
+			table.insert(parts, name)
+		end
+	end
+	return table.concat(parts, "   ")
+end
+
+-- ── moving the story on ────────────────────────────────────────────────
+
+local advance: (player: Player) -> ()
+
+-- Steps already true when they start (a landmark found, a stone read before the story got there).
+local function alreadyDone(player: Player, step: Step): boolean
+	if step.Kind == "Discover" and step.Place then
+		return hasIn(player:GetAttribute("DiscPlaces"), step.Place)
+	elseif step.Kind == "Lore" and step.Lore then
+		return hasIn(player:GetAttribute("DiscLore"), step.Lore)
+	end
+	return false
+end
+
+local function completeStep(player: Player, s: Saved, step: Step)
+	if s.Steps[step.Id] then
+		return
+	end
+	s.Steps[step.Id] = true
+	s.StepId = ""
+	s.Progress = 0
+	say(player, step.Say)
+	advance(player)
+end
+
+advance = function(player: Player)
+	if busy[player] then
+		return
+	end
+	local s = saved(player)
+	if not s then
+		return
+	end
+	for _ = 1, 64 do -- never loops forever, whatever the config says
+		local chapter, index = currentChapter(s)
+		if not chapter then
+			break
+		end
+		if LevelService.getLevel(player) < chapter.MinLevel then
+			break
+		end
+		if not s.Seen[chapter.Id] then
+			s.Seen[chapter.Id] = true
+			Remotes.fireClient("StoryEvent", player, "Chapter", index, chapter.Title)
+			say(player, chapter.Intro)
+		end
+		local step = currentStep(s, chapter)
+		if not step then
+			s.Chapters[chapter.Id] = true
+			s.StepId = ""
+			s.Progress = 0
+			local text = pay(player, chapter.Reward)
+			Remotes.fireClient("StoryEvent", player, "Done", index, chapter.Title, text)
+			if not currentChapter(s) then
+				Remotes.fireClient("StoryEvent", player, "End", Cfg.Text.StoryDone)
+			end
+			continue
+		end
+		if alreadyDone(player, step) then
+			-- give each instant step a beat on screen instead of skipping through them all at once
+			busy[player] = true
+			mirror(player)
+			task.delay(Cfg.ChainDelay, function()
+				busy[player] = nil
+				if player.Parent then
+					local again = saved(player)
+					if again and not again.Steps[step.Id] then
+						completeStep(player, again, step)
+					end
+				end
+			end)
+			return
+		end
+		break
+	end
+	mirror(player)
+end
+
+local function addProgress(player: Player, s: Saved, step: Step)
+	s.Progress += 1
+	if s.Progress >= goalOf(step) then
+		completeStep(player, s, step)
+	else
+		mirror(player)
+	end
+end
+
+local function stepFor(player: Player, kind: string): (Saved?, Step?)
+	local s = saved(player)
+	if not s or busy[player] then
+		return s, nil
+	end
+	local step = activeStep(player, s)
+	if step and step.Kind == kind then
+		return s, step
+	end
+	return s, nil
+end
+
+-- ── events ─────────────────────────────────────────────────────────────
+
+local function rootOf(player: Player): BasePart?
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	return if root and root:IsA("BasePart") then root else nil
+end
+
+local function within(player: Player, at: Vector3, range: number): boolean
+	local root = rootOf(player)
+	if not root then
+		return false
+	end
+	local flat = Vector3.new(root.Position.X - at.X, 0, root.Position.Z - at.Z)
+	return flat.Magnitude <= range
+end
+
+local function onNpc(player: Player, npcId: string)
+	local npc = Cfg.Npcs[npcId]
+	if not npc or not within(player, npc.Position, Cfg.PromptDistance + Cfg.ServerReachSlack) then
+		return
+	end
+	local s, step = stepFor(player, "Talk")
+	if s and step and step.Npc == npcId then
+		completeStep(player, s, step)
+		return
+	end
+	-- nothing from this NPC right now: a hint, or one of their idle lines
+	local chapter = if s then currentChapter(s) else nil
+	if chapter and LevelService.getLevel(player) < chapter.MinLevel then
+		Remotes.fireClient(
+			"StoryEvent",
+			player,
+			"Say",
+			npc.Name,
+			fill(Cfg.Text.LockedHint, { level = chapter.MinLevel })
+		)
+	else
+		Remotes.fireClient("StoryEvent", player, "Say", npc.Name, npc.Lines[math.random(1, #npc.Lines)])
+	end
+end
+
+local function onObject(player: Player, objectId: string)
+	local at = objectAt[objectId]
+	if not at or not within(player, at, Cfg.PromptDistance + Cfg.ServerReachSlack) then
+		return
+	end
+	local s = saved(player)
+	if not s or busy[player] then
+		return
+	end
+	local step = activeStep(player, s)
+	if not step or step.Object ~= objectId then
+		RewardService.notify(player, Cfg.Text.NotYet)
+		return
+	end
+	if step.Kind == "Use" then
+		completeStep(player, s, step)
+	elseif step.Kind == "Bring" and step.Item then
+		local goal = goalOf(step)
+		local have = GatherService.count(player, step.Item)
+		local item = GatherConfig.Items[step.Item]
+		local itemName = if item then string.lower(item.Name) else step.Item
+		if have < goal or not GatherService.take(player, step.Item, goal) then
+			RewardService.notify(player, fill(Cfg.Text.NeedItem, { goal = goal, item = itemName, have = have }))
+			return
+		end
+		RewardService.notify(player, fill(Cfg.Text.Brought, { goal = goal, item = itemName }))
+		completeStep(player, s, step)
+	elseif step.Kind == "Boss" and step.Lair then
+		local now = os.clock()
+		if now - (lastCall[player] or -math.huge) < Cfg.BossCallCooldown then
+			RewardService.notify(player, Cfg.Text.BossWait)
+			return
+		end
+		local result = WildEliteService.callBoss(step.Lair, Cfg.BossCallDelay)
+		if result == "Awake" then
+			RewardService.notify(player, Cfg.Text.BossAwake)
+		elseif result == "Called" then
+			lastCall[player] = now
+			RewardService.notify(player, Cfg.Text.BossCalled)
+		else
+			warn(`StoryService: step {step.Id} calls the boss to unknown lair "{step.Lair}"`)
+		end
+	end
+end
+
+local function onDied(target: HealthService.Combatant, info: HealthService.DamageInfo?)
+	local player = if info then info.attackerPlayer else nil
+	if not player or target.team ~= "Creatures" then
+		return
+	end
+	if target.model:GetAttribute("RunId") ~= WildConfig.RunId then
+		return -- arena kills belong to the stages
+	end
+	local s, step = stepFor(player, "Kill")
+	if s and step and step.Creatures and table.find(step.Creatures, target.model:GetAttribute("Creature")) then
+		addProgress(player, s, step)
+	end
+end
+
+local function onCampCleared(player: Player, campId: string, _night: boolean)
+	local s, step = stepFor(player, "Camp")
+	if s and step and step.Camp == campId then
+		addProgress(player, s, step)
+	end
+end
+
+local function onEliteKilled(player: Player, _affix: string, isBoss: boolean)
+	if not isBoss then
+		return
+	end
+	local s, step = stepFor(player, "Boss")
+	if s and step then
+		completeStep(player, s, step)
+	end
+end
+
+local lastTarget: { [Player]: Vector3 } = {}
+
+local function tick()
+	for _, player in Players:GetPlayers() do
+		local s = saved(player)
+		local step = if s and not busy[player] then activeStep(player, s) else nil
+		if s and step then
+			if step.Kind == "Reach" and step.At and within(player, step.At, step.Radius or 12) then
+				completeStep(player, s, step)
+			elseif step.Kind == "Boss" then
+				-- the arrow follows the boss while it is awake, else points at the altar
+				local target = targetOf(step)
+				local last = lastTarget[player]
+				if target and (not last or (last - target).Magnitude > 4) then
+					lastTarget[player] = target
+					player:SetAttribute("StoryTarget", target)
+				end
+			end
+		end
+	end
+end
+
+-- ── building ───────────────────────────────────────────────────────────
+
+local function addPrompt(parent: BasePart, name: string, object: string, action: string): ProximityPrompt
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = name
+	prompt.ObjectText = object
+	prompt.ActionText = action
+	prompt.MaxActivationDistance = Cfg.PromptDistance
+	prompt.RequiresLineOfSight = false
+	prompt.HoldDuration = 0
+	prompt.Exclusivity = Enum.ProximityPromptExclusivity.AlwaysShow
+	prompt.Parent = parent
+	return prompt
+end
+
+local function buildNpc(folder: Instance, id: string, npc: Cfg.Npc)
+	local m = TownProps.person(
+		folder,
+		npc.Name,
+		TownProps.yawCFrame(npc.Position, npc.Yaw),
+		"Townsfolk",
+		npc.Clothes,
+		npc.Lines,
+		7
+	)
+	-- the town's talk prompt becomes the story prompt (one button, like the errand givers)
+	for _, child in m:GetDescendants() do
+		if child:IsA("ProximityPrompt") then
+			child:Destroy()
+		end
+	end
+	CollectionService:RemoveTag(m, "TownTalker")
+	-- a long elder's robe over the apron, and a staff
+	local cf = TownProps.yawCFrame(npc.Position, npc.Yaw)
+	part(m, "Robe", Vector3.new(2.3, 3.2, 1.3), cf * CFrame.new(0, 2.1, 0), npc.Clothes, Enum.Material.Fabric, DECOR)
+	part(m, "Beard", Vector3.new(1, 0.9, 0.3), cf * CFrame.new(0, 5.05, -0.62), Pal.Plaster, nil, DECOR)
+	part(
+		m,
+		"Staff",
+		Vector3.new(0.3, 7, 0.3),
+		cf * CFrame.new(1.95, 3.5, -0.3),
+		Pal.WoodDark,
+		Enum.Material.Wood,
+		DECOR
+	)
+	local gem = part(
+		m,
+		"StaffGem",
+		Vector3.one * 0.6,
+		cf * CFrame.new(1.95, 7.2, -0.3),
+		Color3.fromRGB(110, 255, 140),
+		Enum.Material.Neon,
+		{ decor = true, shape = Enum.PartType.Ball }
+	)
+	local light = Instance.new("PointLight")
+	light.Color = gem.Color
+	light.Range = 8
+	light.Brightness = 0.8
+	light.Parent = gem
+	m:SetAttribute("StoryNpc", id)
+	CollectionService:AddTag(m, "StoryNpc")
+	local body = m.PrimaryPart :: BasePart
+	local prompt = addPrompt(body, "StoryNpcPrompt", npc.Name, "Talk")
+	prompt.Triggered:Connect(function(player: Player)
+		onNpc(player, id)
+	end)
+	npcModels[id] = m
+end
+
+local GREEN = Color3.fromRGB(110, 255, 140)
+
+local function glowLight(p: BasePart, color: Color3, range: number)
+	local light = Instance.new("PointLight")
+	light.Color = color
+	light.Range = range
+	light.Brightness = 1.4
+	light.Parent = p
+end
+
+local function buildObject(folder: Instance, id: string, object: Cfg.Object)
+	local m = Instance.new("Model")
+	m.Name = `Story_{id}`
+	local g = TownProps.yawCFrame(object.Position + Vector3.new(0, TownConfig.Ground.GrassTop, 0), object.Yaw)
+	local stone = Color3.fromRGB(118, 116, 128)
+	local base: BasePart
+	if object.Look == "Beacon" then
+		base = part(m, "Pillar", Vector3.new(2.4, 4, 2.4), g * CFrame.new(0, 2, 0), stone, Enum.Material.Slate)
+		part(m, "Bowl", Vector3.new(3.6, 0.8, 3.6), g * CFrame.new(0, 4.4, 0), Pal.Iron, Enum.Material.Metal, DECOR)
+		for i = 0, 3 do
+			part(
+				m,
+				"Log",
+				Vector3.new(0.5, 0.5, 2.6),
+				g * CFrame.new(0, 5, 0) * CFrame.Angles(0, math.rad(i * 45), math.rad(12)),
+				Pal.WoodDark,
+				Enum.Material.Wood,
+				DECOR
+			)
+		end
+		local flame = part(
+			m,
+			"Ember",
+			Vector3.new(1.4, 0.6, 1.4),
+			g * CFrame.new(0, 5.2, 0),
+			Color3.fromRGB(255, 140, 50),
+			Enum.Material.Neon,
+			DECOR
+		)
+		local fire = Instance.new("Fire")
+		fire.Size = 4
+		fire.Heat = 6
+		fire.Parent = flame
+		glowLight(flame, Color3.fromRGB(255, 170, 90), 18)
+	elseif object.Look == "Anvil" then
+		base = part(m, "Block", Vector3.new(3, 2, 2.4), g * CFrame.new(0, 1, 0), stone, Enum.Material.Slate)
+		part(m, "Anvil", Vector3.new(3.4, 0.9, 1.4), g * CFrame.new(0, 2.45, 0), Pal.Iron, Enum.Material.Metal, DECOR)
+		part(
+			m,
+			"Horn",
+			Vector3.new(1.2, 0.7, 1),
+			g * CFrame.new(2.2, 2.55, 0) * CFrame.Angles(0, 0, math.rad(-90)),
+			Pal.Iron,
+			Enum.Material.Metal,
+			{ decor = true, wedge = true }
+		)
+		local mould =
+			part(m, "Mould", Vector3.new(2.2, 0.15, 0.4), g * CFrame.new(0, 2.95, 0), GREEN, Enum.Material.Neon, DECOR)
+		glowLight(mould, GREEN, 12)
+	else -- Altar
+		base = part(m, "Slab", Vector3.new(6, 1, 6), g * CFrame.new(0, 0.5, 0), stone, Enum.Material.Slate)
+		for i = 0, 3 do
+			local a = math.rad(45 + i * 90)
+			part(
+				m,
+				"Standing",
+				Vector3.new(1.2, 5, 1.2),
+				g * CFrame.new(math.cos(a) * 4.2, 2.5, math.sin(a) * 4.2),
+				stone,
+				Enum.Material.Slate,
+				DECOR
+			)
+		end
+		local rune = part(
+			m,
+			"Rune",
+			Vector3.new(3, 0.12, 3),
+			g * CFrame.new(0, 1.06, 0) * CFrame.Angles(0, math.rad(45), 0),
+			GREEN,
+			Enum.Material.Neon,
+			DECOR
+		)
+		glowLight(rune, GREEN, 14)
+	end
+	m.PrimaryPart = base
+	m:SetAttribute("StoryObject", id)
+	CollectionService:AddTag(m, "StoryObject")
+	local prompt = addPrompt(base, "StoryObjectPrompt", object.Name, object.Action)
+	prompt.Triggered:Connect(function(player: Player)
+		onObject(player, id)
+	end)
+	m.Parent = folder
+	objectAt[id] = object.Position
+end
+
+-- Every id the story names must exist: a typo in StoryConfig shows up as one warning at start.
+local function check()
+	local seen: { [string]: boolean } = {}
+	for _, chapter in Cfg.Chapters do
+		assert(not seen[chapter.Id], `StoryConfig: duplicate Id {chapter.Id}`)
+		seen[chapter.Id] = true
+		for _, step in chapter.Steps do
+			assert(not seen[step.Id], `StoryConfig: duplicate Id {step.Id}`)
+			seen[step.Id] = true
+			local bad: string? = nil
+			if step.Kind == "Talk" and not (step.Npc and Cfg.Npcs[step.Npc]) then
+				bad = "Npc"
+			elseif step.Kind == "Reach" and not step.At then
+				bad = "At"
+			elseif step.Kind == "Camp" and not (step.Camp and campAt[step.Camp]) then
+				bad = "Camp"
+			elseif step.Kind == "Kill" and not step.Creatures then
+				bad = "Creatures"
+			elseif step.Kind == "Discover" and not (step.Place and placeAt[step.Place]) then
+				bad = "Place"
+			elseif step.Kind == "Lore" and not (step.Lore and loreAt[step.Lore]) then
+				bad = "Lore"
+			elseif
+				(step.Kind == "Bring" or step.Kind == "Use" or step.Kind == "Boss")
+				and not (step.Object and Cfg.Objects[step.Object])
+			then
+				bad = "Object"
+			elseif step.Kind == "Bring" and not (step.Item and GatherConfig.Items[step.Item]) then
+				bad = "Item"
+			end
+			if bad then
+				warn(`StoryConfig: step {step.Id} ({step.Kind}) has a missing or unknown {bad}`)
+			end
+		end
+		local gear = chapter.Reward.Gear
+		if gear and not WildLooksConfig.Gear[gear] then
+			warn(`StoryConfig: chapter {chapter.Id} rewards unknown gear {gear}`)
+		end
+	end
+end
+
+-- Call after TownService, WildService, WildEliteService, GatherService, ShopService and
+-- WorldDiscoveryService start; before PlayerData.start() (registers onLoaded).
+function StoryService.start()
+	for _, camp in WildConfig.Camps do
+		campAt[camp.Id] = camp.Position
+	end
+	for _, place in WorldDiscoveryConfig.Places do
+		placeAt[place.Id] = place.Center
+	end
+	for _, lore in WorldDiscoveryConfig.Lore do
+		loreAt[lore.Id] = lore.Position
+	end
+
+	local folder = Instance.new("Folder")
+	folder.Name = Cfg.FolderName
+	folder.Parent = workspace
+	for id, npc in Cfg.Npcs do
+		buildNpc(folder, id, npc)
+	end
+	for id, object in Cfg.Objects do
+		buildObject(folder, id, object)
+	end
+	check()
+
+	HealthService.onDied(onDied)
+	WildService.onCampCleared(onCampCleared)
+	WildEliteService.onEliteKilled(onEliteKilled)
+	-- deferred: a chapter reward can level you up while advance is still paying it out
+	LevelService.onLevelUp(function(player: Player)
+		task.defer(advance, player)
+	end)
+	for i, chapter in Cfg.Chapters do
+		if chapter.MinLevel > 1 then
+			LevelService.addUnlock(chapter.MinLevel, fill(Cfg.Text.Unlock, { n = i, title = chapter.Title }))
+		end
+	end
+	PlayerData.onLoaded(function(player: Player)
+		advance(player)
+	end)
+
+	local function watch(player: Player)
+		-- Discover / Lore steps: WorldDiscovery saves first, then mirrors these
+		for _, name in { "DiscPlaces", "DiscLore" } do
+			player:GetAttributeChangedSignal(name):Connect(function()
+				advance(player)
+			end)
+		end
+		-- Bring steps: the tracker counts what you carry
+		for _, item in GatherConfig.ItemOrder do
+			player:GetAttributeChangedSignal(item):Connect(function()
+				local s = saved(player)
+				local step = if s and not busy[player] then activeStep(player, s) else nil
+				if step and step.Kind == "Bring" then
+					mirror(player)
+				end
+			end)
+		end
+	end
+	Players.PlayerAdded:Connect(watch)
+	for _, player in Players:GetPlayers() do
+		watch(player)
+	end
+	Players.PlayerRemoving:Connect(function(player: Player)
+		lastCall[player] = nil
+		busy[player] = nil
+		lastTarget[player] = nil
+	end)
+
+	task.spawn(function()
+		while true do
+			task.wait(Cfg.CheckSeconds)
+			local ok, err = pcall(tick)
+			if not ok then
+				warn(`StoryService: tick failed: {err}`)
+			end
+		end
+	end)
+end
+
+return StoryService
