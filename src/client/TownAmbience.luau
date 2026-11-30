@@ -15,6 +15,7 @@ local UserInputService = game:GetService("UserInputService")
 local TownClock = require(ReplicatedStorage.Shared.TownClock)
 local TownConfig = require(ReplicatedStorage.Shared.Config.TownConfig)
 local TownDressingConfig = require(ReplicatedStorage.Shared.Config.TownDressingConfig)
+local UiKit = require(script.Parent.UiKit)
 
 local Glow = TownDressingConfig.Glow
 local localPlayer = Players.LocalPlayer
@@ -116,7 +117,45 @@ local function startFlicker()
 	end)
 end
 
+-- A short message when the gate shuts while you are in town (or you join at night): where the lever is.
+local function showGateMessage()
+	local gui = UiKit.screen("TownGateMessage")
+	local panel = UiKit.panel(gui, UDim2.new(0.6, 0, 0, 54), UDim2.fromScale(0.5, 0.16), Vector2.new(0.5, 0.5))
+	local label = UiKit.label(panel, TownConfig.GateHint.Message, 20)
+	label.TextWrapped = true
+	label.Size = UDim2.new(1, -20, 1, 0)
+	label.Position = UDim2.fromOffset(10, 0)
+	task.delay(7, function()
+		local info = TweenInfo.new(1)
+		TweenService:Create(panel, info, { BackgroundTransparency = 1 }):Play()
+		TweenService:Create(label, info, { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+		task.wait(1)
+		gui:Destroy()
+	end)
+end
+
+local function watchGate()
+	local attr = TownConfig.GateHint.Attribute
+	local shown = false
+	local function check()
+		local raised = workspace:GetAttribute(attr) == true
+		if not raised then
+			shown = false
+			return
+		end
+		local zone = localPlayer:GetAttribute("Zone")
+		if not shown and zone == "Town" then
+			shown = true
+			showGateMessage()
+		end
+	end
+	workspace:GetAttributeChangedSignal(attr):Connect(check)
+	localPlayer:GetAttributeChangedSignal("Zone"):Connect(check)
+	check()
+end
+
 function TownAmbience.start()
+	watchGate()
 	startFlicker()
 	task.spawn(function()
 		while true do

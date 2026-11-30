@@ -1354,6 +1354,59 @@ local function clutter(parent: Instance, def: TownDressingConfig.Clutter)
 	end
 end
 
+-- A wooden signpost: a post with pointed boards, each naming a place, text on both faces.
+local function signpost(parent: Instance, def: TownDressingConfig.Signpost)
+	local m = model(parent, "Signpost")
+	local base = def.Position
+	part(m, "Post", Vector3.new(0.6, 8.5, 0.6), CFrame.new(base + UP * 4.25), Pal.WoodDark, Enum.Material.Wood)
+	part(
+		m,
+		"PostCap",
+		Vector3.new(0.9, 0.35, 0.9),
+		CFrame.new(base + UP * 8.6),
+		Pal.WoodDark,
+		Enum.Material.Wood,
+		DECOR
+	)
+	for i, b in def.Boards do
+		local dir = Vector3.new(b.Direction.X, 0, b.Direction.Z).Unit
+		local len, h = 6.2, 1.1
+		local y = 7.6 - (i - 1) * 1.45
+		local center = base + UP * y + dir * (len / 2 + 0.3)
+		local frame = CFrame.fromMatrix(center, dir, UP)
+		local board = part(m, "Board", Vector3.new(len, h, 0.2), frame, Pal.Wood, Enum.Material.WoodPlanks, DECOR)
+		triangle(
+			m,
+			"BoardTip",
+			(frame * CFrame.new(len / 2, h / 2, 0)).Position,
+			(frame * CFrame.new(len / 2, -h / 2, 0)).Position,
+			(frame * CFrame.new(len / 2 + 0.7, 0, 0)).Position,
+			0.2,
+			Pal.Wood,
+			Enum.Material.WoodPlanks,
+			DECOR
+		)
+		for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
+			local gui = Instance.new("SurfaceGui")
+			gui.Face = face
+			gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+			gui.PixelsPerStud = 40
+			gui.LightInfluence = 1
+			gui.Parent = board
+			local label = Instance.new("TextLabel")
+			label.Size = UDim2.fromScale(0.94, 0.86)
+			label.Position = UDim2.fromScale(0.03, 0.07)
+			label.BackgroundTransparency = 1
+			label.Text = b.Text
+			label.Font = Enum.Font.Fantasy
+			label.TextScaled = true
+			label.TextColor3 = Color3.fromRGB(250, 236, 200)
+			label.TextStrokeTransparency = 0.3
+			label.Parent = gui
+		end
+	end
+end
+
 ---------------------------------------------------------------------------------------------------
 -- Particles
 
@@ -1468,6 +1521,10 @@ function TownDressing.apply(town: Instance)
 		ivy(ivyFolder, def)
 	end
 	dressBuildings(out)
+	local posts = model(out, "Signposts")
+	for _, def in Cfg.Signposts do
+		signpost(posts, def)
+	end
 	local streets = model(out, "Clutter")
 	for _, def in Cfg.Clutter do
 		clutter(streets, def)

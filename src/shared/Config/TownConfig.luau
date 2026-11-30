@@ -517,6 +517,18 @@ local TownConfig = {
 		{ Position = Vector3.new(95, 34, -37), Yaw = -90 }, -- looks out (east)
 	},
 	StallMarkerOffset = 6.6, -- errand "!" over a stall keeper: clears the awning (body centre + this)
+	-- At night (gate up): floating hints over the lever and the bell, and a short message to players in
+	-- town (client TownAmbience reads the workspace attribute).
+	GateHint = {
+		Attribute = "TownGateRaised",
+		InsideText = "Gate shut for the night - pull the lever",
+		OutsideText = "Ring the bell to lower the bridge",
+		Message = "Night falls: the gate is shut. Pull the lever by the gate to open it for a while.",
+		Size = Vector2.new(9, 2.2), -- studs
+		Height = 4.5,
+		MaxDistance = 120,
+		PromptDistance = 14,
+	},
 	BellPost = Vector3.new(9, 0, -186), -- outside, at the end of the bridge
 	Lever = Vector3.new(-5.2, 1.0, -144), -- inside the gate passage
 

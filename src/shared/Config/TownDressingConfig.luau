@@ -10,6 +10,7 @@ local C = Color3.fromRGB
 
 export type Ivy = { Base: Vector3, Normal: Vector3, Height: number }
 export type Clutter = { Kind: string, Position: Vector3, Yaw: number }
+export type Signpost = { Position: Vector3, Boards: { { Text: string, Direction: Vector3 } } }
 
 local TownDressingConfig = {
 	Enabled = true,
@@ -130,6 +131,26 @@ local TownDressingConfig = {
 		{ Kind = "Sacks", Position = Vector3.new(-23.5, 0, -64), Yaw = -10 },
 		{ Kind = "Well", Position = Vector3.new(-30, 0, -30), Yaw = 0 },
 	} :: { Clutter },
+
+	-- Signposts (audit 30.11: nothing told players where the new zones are). Direction is where the
+	-- board's pointed end points (flat, any length); Text is player-facing.
+	Signposts = {
+		{
+			Position = Vector3.new(-15, 0, -194), -- outside, beside the road past the bridge
+			Boards = {
+				{ Text = "Ember Wastes (west)", Direction = Vector3.new(-1, 0, 0.1) },
+				{ Text = "Frostfang Peaks (north)", Direction = Vector3.new(-0.55, 0, 1) },
+				{ Text = "Wild Lands", Direction = Vector3.new(0.3, 0, -1) },
+			},
+		},
+		{
+			Position = Vector3.new(-9, 0, -60), -- the fountain square
+			Boards = {
+				{ Text = "Gate - Frostfang - Ember", Direction = Vector3.new(0, 0, -1) },
+				{ Text = "Town Hall - Portals", Direction = Vector3.new(0, 0, 1) },
+			},
+		},
+	} :: { Signpost },
 
 	-- Particles (built-in Roblox textures only). Day = dust in the sun over the market; Night = fireflies
 	-- over the green; Always = sparks at the forge. Volumes: centre + size.

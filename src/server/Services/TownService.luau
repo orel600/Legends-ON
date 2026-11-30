@@ -34,6 +34,7 @@ local folder: Folder = nil :: any
 local bridgePart: BasePart? = nil
 local portcullis: Model? = nil
 local gatePrompts: { ProximityPrompt } = {}
+local gateHints: { BillboardGui } = {} -- night-only "how to open the gate" signs, both sides
 local bridgeRaised = false
 local bridgeAnimating = false
 local callDownUntil = 0
@@ -605,7 +606,7 @@ local function buildGate()
 		prompt.Name = "GatePrompt"
 		prompt.ObjectText = entry[2]
 		prompt.ActionText = entry[3]
-		prompt.MaxActivationDistance = 10
+		prompt.MaxActivationDistance = TownConfig.GateHint.PromptDistance
 		prompt.HoldDuration = 0.3
 		prompt.RequiresLineOfSight = false
 		prompt.Enabled = false
@@ -615,6 +616,30 @@ local function buildGate()
 			playSound(TownConfig.BellSoundIds, bell, 0.8)
 		end)
 		table.insert(gatePrompts, prompt)
+	end
+
+	-- Audit 30.11: at night the gate shut with no word and the lever was easy to miss. A glowing hint
+	-- floats on each side of the gate while it is up, pointing to the lever (inside) / bell (outside).
+	local hint = TownConfig.GateHint
+	for _, side in { { lever, hint.InsideText }, { bell, hint.OutsideText } } do
+		local board = Instance.new("BillboardGui")
+		board.Name = "GateHint"
+		board.Size = UDim2.fromScale(hint.Size.X, hint.Size.Y)
+		board.StudsOffsetWorldSpace = Vector3.new(0, hint.Height, 0)
+		board.MaxDistance = hint.MaxDistance
+		board.LightInfluence = 0
+		board.Enabled = false
+		local label = Instance.new("TextLabel")
+		label.Size = UDim2.fromScale(1, 1)
+		label.BackgroundTransparency = 1
+		label.Font = Enum.Font.FredokaOne
+		label.TextScaled = true
+		label.TextColor3 = Color3.fromRGB(255, 214, 120)
+		label.TextStrokeTransparency = 0.1
+		label.Text = side[2]
+		label.Parent = board
+		board.Parent = side[1]
+		table.insert(gateHints, board)
 	end
 end
 
@@ -633,6 +658,10 @@ local function moveGate(raise: boolean, instant: boolean)
 	for _, prompt in gatePrompts do
 		prompt.Enabled = raise
 	end
+	for _, board in gateHints do
+		board.Enabled = raise
+	end
+	workspace:SetAttribute(TownConfig.GateHint.Attribute, raise) -- the client tells players in town
 	local fromAngle = if raise then 0 else math.rad(90)
 	local toAngle = if raise then math.rad(90) else 0
 	-- the portcullis comes down while the bridge goes up, and the other way round
