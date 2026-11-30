@@ -34,12 +34,37 @@ local ZoneMonsterConfig = {
 			Height = 6.5,
 			Attack = "Slam",
 		},
+		-- Forest camps (wild lands)
+		MossbackBrute = {
+			Template = "MossbackBrute",
+			DisplayName = "Mossback Brute",
+			Height = 7.5, -- the hardest forest camp: bigger than the zone monsters
+			Attack = "Slam",
+		},
+		ThornhideCharger = {
+			Template = "ThornhideCharger",
+			DisplayName = "Thornhide Charger",
+			Height = 6,
+			Attack = "Swipe",
+		},
+		Bogspitter = {
+			Template = "Bogspitter",
+			DisplayName = "Bogspitter",
+			Height = 5.5,
+			Attack = "Swipe",
+		},
 	} :: { [string]: Monster },
 
 	-- Camp id (WildConfig.Camps) -> creature type -> { monster, height scale }.
 	Camps = {
 		Icehowl = { W6 = { Monster = "Rimeclaw", Scale = 1 } },
 		FrozenSpire = { W7 = { Monster = "Rimeclaw", Scale = 1.1 } },
+		Bog = { W2 = { Monster = "Bogspitter", Scale = 1 } },
+		Ridge = { W3 = { Monster = "ThornhideCharger", Scale = 1 } },
+		Hollow = {
+			W9 = { Monster = "MossbackBrute", Scale = 1 },
+			W3 = { Monster = "ThornhideCharger", Scale = 1 }, -- night extra
+		},
 		MagmaThrone = {
 			W9 = { Monster = "Cindermaw", Scale = 1.2 },
 			W6 = { Monster = "Cindermaw", Scale = 0.9 },
