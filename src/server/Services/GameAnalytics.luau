@@ -6,6 +6,7 @@
 --   * "First_*" custom events, once per player ever (saved in PlayerData.Firsts).
 --   * LevelUp, ZoneEntered_<zone> (once per session per zone), SessionMinutes, TutorialSkipped,
 --     DailyClaim custom events.
+--   * Economy events for every coin earned / spent (RewardService.onCoins, AnalyticsConfig.Economy).
 -- Also mirrors player attribute "WildKills" (this session's creature kills outside the arena):
 -- the client tutorial uses it to finish its "defeat a creature" step.
 -- Every Roblox call is wrapped: analytics can never break the game.
@@ -123,6 +124,29 @@ local function watchGather(player: Player)
 	end
 end
 
+-- Coin change -> Roblox economy event (source when earned, sink when spent).
+local function onCoins(player: Player, delta: number, balance: number, reason: string)
+	if not AnalyticsConfig.Enabled or delta == 0 or not player.Parent then
+		return
+	end
+	local Economy = AnalyticsConfig.Economy
+	local sku = if delta > 0 then Economy.Fallback.Earn else Economy.Fallback.Spend
+	local kind = if delta > 0 then "Gameplay" else "Shop"
+	for _, rule in Economy.Rules do
+		if string.find(reason, rule.Pattern) then
+			sku, kind = rule.Sku, rule.Type
+			break
+		end
+	end
+	local flow = if delta > 0 then Enum.AnalyticsEconomyFlowType.Source else Enum.AnalyticsEconomyFlowType.Sink
+	local ok, err = pcall(function()
+		AnalyticsService:LogEconomyEvent(player, flow, Economy.Currency, math.abs(delta), balance, kind, sku)
+	end)
+	if not ok then
+		warn(`GameAnalytics: economy event failed: {err}`)
+	end
+end
+
 -- Register before PlayerData.start() / PlayerService.start() (onLoaded / onLeave hooks).
 function GameAnalytics.start()
 	PlayerData.onLoaded(function(player: Player, data)
@@ -178,6 +202,8 @@ function GameAnalytics.start()
 		GameAnalytics.first(player, Firsts.LevelUp)
 		GameAnalytics.event(player, Events.LevelUp, newLevel)
 	end)
+
+	RewardService.onCoins(onCoins)
 
 	RewardService.onProgress(function(player: Player, kind: string, _amount: number)
 		if kind == "WaveCleared" then

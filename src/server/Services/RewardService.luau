@@ -32,6 +32,20 @@ function RewardService.report(player: Player, kind: string, amount: number)
 	end
 end
 
+-- Coin-change listeners (GameAnalytics economy events): delta > 0 earned, < 0 spent.
+type CoinsListener = (player: Player, delta: number, balance: number, reason: string) -> ()
+local coinsListeners: { CoinsListener } = {}
+
+function RewardService.onCoins(listener: CoinsListener)
+	table.insert(coinsListeners, listener)
+end
+
+local function coinsChanged(player: Player, delta: number, balance: number, reason: string)
+	for _, listener in coinsListeners do
+		task.spawn(listener, player, delta, balance, reason)
+	end
+end
+
 -- Per run: highest wave already paid per player (a retry replays waves without paying) and coins earned.
 local paidRunId = 0
 local paidUpTo: { [Player]: number } = {}
@@ -76,6 +90,7 @@ function RewardService.addCoins(player: Player, amount: number, reason: string):
 	runEarned[player] = (runEarned[player] or 0) + amount
 	showBalance(player, data.Coins)
 	print(`[Reward] {player.Name} +{amount} {RewardConfig.CurrencyName} ({reason}), now {data.Coins}`)
+	coinsChanged(player, amount, data.Coins, reason)
 	if reason ~= "quest" then
 		RewardService.report(player, "CoinsEarned", amount) -- quest rewards do not count toward quests
 	end
@@ -91,6 +106,7 @@ function RewardService.spendCoins(player: Player, amount: number, reason: string
 	data.Coins -= amount
 	showBalance(player, data.Coins)
 	print(`[Reward] {player.Name} -{amount} {RewardConfig.CurrencyName} ({reason}), now {data.Coins}`)
+	coinsChanged(player, -amount, data.Coins, reason)
 	return true
 end
 

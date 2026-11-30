@@ -41,6 +41,33 @@ local AnalyticsConfig = {
 		DailyClaim = "DailyClaim", -- value = streak day
 	},
 
+	-- Economy (Creator Hub > Analytics > Economy): every coin earned (source) or spent (sink), from
+	-- RewardService.addCoins / spendCoins. The reason text is matched against these Lua patterns in
+	-- order; the first match names the item SKU and Roblox's transaction type
+	-- (Enum.AnalyticsEconomyTransactionType: Gameplay, Shop, TimedReward, Onboarding, ...).
+	Economy = {
+		Currency = "Coins",
+		Rules = {
+			{ Pattern = "refund", Sku = "Refund", Type = "Gameplay" },
+			{ Pattern = "^wave", Sku = "ArenaWave", Type = "Gameplay" },
+			{ Pattern = "Stage", Sku = "ArenaStageClear", Type = "Gameplay" },
+			{ Pattern = "^wild kill", Sku = "WildKill", Type = "Gameplay" },
+			{ Pattern = "^wild camp", Sku = "WildCamp", Type = "Gameplay" },
+			{ Pattern = "^wild elite", Sku = "WildElite", Type = "Gameplay" },
+			{ Pattern = "^wild boss", Sku = "WildBoss", Type = "Gameplay" },
+			{ Pattern = "^bounty", Sku = "Bounty", Type = "Gameplay" },
+			{ Pattern = "^errand", Sku = "TownQuest", Type = "Gameplay" },
+			{ Pattern = "^quest", Sku = "DailyQuest", Type = "TimedReward" },
+			{ Pattern = "^daily", Sku = "DailyLogin", Type = "TimedReward" },
+			{ Pattern = "^trade", Sku = "SellResources", Type = "Gameplay" },
+			{ Pattern = "^perk", Sku = "Perk", Type = "Shop" },
+			{ Pattern = "^armory", Sku = "Armory", Type = "Shop" },
+			{ Pattern = "^tool upgrade", Sku = "GatherTool", Type = "Shop" },
+			{ Pattern = "level %d+$", Sku = "ForgeUpgrade", Type = "Shop" }, -- HubService "<track> level N"
+		},
+		Fallback = { Earn = "OtherEarn", Spend = "TownShop" }, -- unmatched: shop item labels etc.
+	},
+
 	MinSessionSeconds = 10, -- shorter sessions (a crash on join) are not reported
 }
 
