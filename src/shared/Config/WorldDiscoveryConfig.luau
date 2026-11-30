@@ -95,9 +95,10 @@ local WorldDiscoveryConfig = {
 			Id = "TownGate",
 			Name = "Town Gate",
 			Region = "Meadow",
-			Center = Vector3.new(-24, 0, -188),
+			Center = Vector3.new(-18, 0, -252),
 			DiscoverRadius = 0, -- attuned from the start
-			Waystone = Vector3.new(-24, 0, -188),
+			-- outside the moat of both town walls (old one and Vanessa's Carcassonne wall, gate z -198)
+			Waystone = Vector3.new(-18, 0, -252),
 			Build = "None",
 			Yaw = 0,
 			Clear = 0,
@@ -106,9 +107,9 @@ local WorldDiscoveryConfig = {
 			Id = "WatchersTower",
 			Name = "Watcher's Tower",
 			Region = "Meadow",
-			Center = Vector3.new(205, 0, 70),
+			Center = Vector3.new(232, 0, 35), -- ~90 from the Rotting Grove and Spitter Bog camps
 			DiscoverRadius = 45,
-			Waystone = Vector3.new(184, 0, 56),
+			Waystone = Vector3.new(210, 0, 22),
 			Build = "Tower",
 			Yaw = 0,
 			Clear = 0,
@@ -143,7 +144,7 @@ local WorldDiscoveryConfig = {
 			Id = "WatcherStash",
 			Name = "Watcher's Stash",
 			Region = "Meadow",
-			Position = Vector3.new(205, 21.5, 70), -- base of the chest on the tower's broken top floor: walk up the spiral stair
+			Position = Vector3.new(232, 21.5, 35), -- base of the chest on the tower's broken top floor: walk up the spiral stair
 			Yaw = 30,
 			Hint = "Something glints at the top of Watcher's Tower. The old stair still holds.",
 			Reward = { Coins = 45, Xp = 60, Wood = 6, Stone = 6 },
@@ -152,9 +153,9 @@ local WorldDiscoveryConfig = {
 			Id = "FairyRing",
 			Name = "Fairy Ring",
 			Region = "Meadow",
-			Position = Vector3.new(130, 0.1, 110),
+			Position = Vector3.new(150, 0.1, 60),
 			Yaw = 0,
-			Hint = "A ring of mushrooms between the town and Brute's Hollow glows after dark.",
+			Hint = "A ring of mushrooms in the meadow east of the town glows after dark.",
 			NightOnly = true,
 			Reward = { Coins = 60, Xp = 80, Trophy = "StormHorn", TrophyCount = 1 },
 		},
@@ -218,10 +219,10 @@ local WorldDiscoveryConfig = {
 
 	-- ── supply caches (beside the main paths; respawn per player) ────────
 	Caches = {
-		{ Id = "SouthRoad", Region = "Meadow", Position = Vector3.new(16, 0, -236), Yaw = 15 },
-		{ Id = "WestWall", Region = "Meadow", Position = Vector3.new(-150, 0, -58), Yaw = 80 },
+		{ Id = "SouthRoad", Region = "Meadow", Position = Vector3.new(16, 0, -244), Yaw = 15 },
+		{ Id = "WestWall", Region = "Meadow", Position = Vector3.new(-164, 0, -58), Yaw = 80 },
 		{ Id = "EastMeadow", Region = "Meadow", Position = Vector3.new(140, 0, -8), Yaw = -40 },
-		{ Id = "NorthRoad", Region = "Meadow", Position = Vector3.new(14, 0, 132), Yaw = 5 },
+		{ Id = "NorthRoad", Region = "Meadow", Position = Vector3.new(-14, 0, 205), Yaw = 5 },
 		{ Id = "FrostPass", Region = "Frostfang", Position = Vector3.new(18, 0, 300), Yaw = 0 },
 		{ Id = "FrostRidge", Region = "Frostfang", Position = Vector3.new(-12, 0, 420), Yaw = 30 },
 		{ Id = "AshTrail", Region = "Ember", Position = Vector3.new(-300, 0, -24), Yaw = 90 },
@@ -233,7 +234,7 @@ local WorldDiscoveryConfig = {
 		{
 			Id = "Founding",
 			Title = "The Gate Stone",
-			Position = Vector3.new(-31, 0, -182),
+			Position = Vector3.new(-10, 0, -260),
 			Yaw = 30,
 			Text = "When the Wardens fell, the last of their people built a wall and swore to keep the gate open "
 				.. "by day. Beyond it the forest took back the old roads, and the beasts took the forest.",
@@ -241,7 +242,7 @@ local WorldDiscoveryConfig = {
 		{
 			Id = "Watcher",
 			Title = "The Watcher's Oath",
-			Position = Vector3.new(190, 0, 82),
+			Position = Vector3.new(216, 0, 48),
 			Yaw = -60,
 			Text = "From this tower the Watchers saw the Tyrant's horns move through the trees. "
 				.. "They lit the fire, the town shut its gate, and the Watchers stayed outside. "
@@ -250,7 +251,7 @@ local WorldDiscoveryConfig = {
 		{
 			Id = "FairyTale",
 			Title = "Mossy Stone",
-			Position = Vector3.new(118, 0, 98),
+			Position = Vector3.new(138, 0, 48),
 			Yaw = 45,
 			Text = "Children say the mushroom ring dances after dark, and that those who visit it at night "
 				.. "never leave empty-handed. Their parents say: stay inside after dark.",
@@ -311,11 +312,11 @@ local WorldDiscoveryConfig = {
 		-- Birds pecking on the ground; they burst up and fly off when you come close, then come back.
 		GroundBirds = {
 			Positions = {
-				Vector3.new(-40, 0, -205),
-				Vector3.new(120, 0, -160),
+				Vector3.new(-45, 0, -262),
+				Vector3.new(140, 0, -175),
 				Vector3.new(-170, 0, -40),
-				Vector3.new(90, 0, 40),
-				Vector3.new(-30, 0, 150),
+				Vector3.new(165, 0, 10),
+				Vector3.new(-40, 0, 195),
 			},
 			Count = 4,
 			ScareRange = 16,
