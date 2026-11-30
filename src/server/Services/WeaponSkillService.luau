@@ -321,8 +321,9 @@ local function onDamaged(target: Combatant, amount: number, info: HealthService.
 	local skill = skillOf(player)
 	local actionId = info.actionId
 
-	-- Shatter: the lance or an Ember Slash on a frozen monster (fire + ice reaction).
-	if (actionId == Frost.ActionId or actionId == Ember.ActionId) and isFrozen(model) then
+	-- Shatter: any direct player hit on a frozen monster (the freeze is the setup, the next hit pays).
+	-- (not within 0.15 s of the freeze itself, so one multi-hit swing never freezes and shatters at once)
+	if isFrozen(model) and os.clock() - (frozenUntil[model] - Frost.FreezeSeconds) > 0.15 then
 		shatter(model, player, amount)
 		if actionId == Frost.ActionId then
 			return

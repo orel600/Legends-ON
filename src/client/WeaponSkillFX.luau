@@ -45,8 +45,11 @@ local function folder(): Folder
 end
 
 local function rootOf(model: Model): BasePart?
-	local root = model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart
-	return if root and root:IsA("BasePart") then root else nil
+	local root = model:FindFirstChild("HumanoidRootPart")
+	if root and root:IsA("BasePart") then
+		return root
+	end
+	return model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart") -- same anchor as HealthBars
 end
 
 local function neon(size: Vector3, cframe: CFrame, color: Color3, transparency: number, shape: Enum.PartType?): Part
@@ -257,8 +260,11 @@ local function ignite(at: Vector3, radius: number)
 	local flat = CFrame.new(at) * CFrame.Angles(0, 0, math.rad(90))
 	-- Asta 30.11 (iPhone): the old white-hot ball + strong light flooded a third of the screen.
 	-- Now: an orange ring along the ground, a small short ball, a softer light.
-	local ring = neon(Vector3.new(0.3, 2, 2), flat, Ember.EdgeColor, 0.35, Enum.PartType.Cylinder)
-	tween(ring, Fx.IgniteRingSeconds, { Size = Vector3.new(0.3, radius * 2, radius * 2), Transparency = 1 })
+	-- Asta pass 3: no big ground discs (lane rule: impact short and small), so the ring stops at
+	-- Fx.GroundRingMaxStuds across and starts faint.
+	local d = math.min(radius * 2, Fx.GroundRingMaxStuds)
+	local ring = neon(Vector3.new(0.3, 2, 2), flat, Ember.EdgeColor, 0.6, Enum.PartType.Cylinder)
+	tween(ring, Fx.IgniteRingSeconds, { Size = Vector3.new(0.3, d, d), Transparency = 1 })
 	Debris:AddItem(ring, Fx.IgniteRingSeconds + 0.05)
 	local ball = neon(Vector3.one * 1.5, CFrame.new(at), Ember.EmberColor, 0.45, Enum.PartType.Ball)
 	tween(ball, 0.2, { Size = Vector3.one * radius * 0.45, Transparency = 1 })
@@ -365,17 +371,26 @@ local function setFrozen(model: Model)
 	if block then
 		return
 	end
-	local ok, cf, size = pcall(function()
+	local ok, box, size = pcall(function()
 		return model:GetBoundingBox()
 	end)
-	if not ok then
+	local root = rootOf(model)
+	if not ok or not root then
 		return
 	end
-	local b = icePart((size :: Vector3) + Vector3.new(0.8, 0.6, 0.8), cf :: CFrame, 0.45)
+	-- Asta pass 3: the whole-model box can include flat ground decor (a pale slab under the monster),
+	-- so the block is as wide as the BODY (root part) and as tall as the model, never wider than
+	-- Fx.IceBlockMaxStuds.
+	local body = root.Size
+	local width = math.min(math.max(body.X, body.Z) + 0.8, Fx.IceBlockMaxStuds)
+	local height = math.min((size :: Vector3).Y + 0.6, Fx.IceBlockMaxStuds * 1.5)
+	local bottom = (box :: CFrame).Position.Y - (size :: Vector3).Y / 2
+	local cf = CFrame.new(root.Position.X, bottom + height / 2, root.Position.Z) * root.CFrame.Rotation
+	local b = icePart(Vector3.new(width, height, width), cf, 0.5)
 	b.Reflectance = 0.15
 	iceBlocks[model] = b
-	coldBurst((cf :: CFrame).Position, 14, NumberRange.new(2, 5), Frost.CoreColor, 0.7)
-	playSound("HitConfirm", (cf :: CFrame).Position, 0.7, 0.8)
+	coldBurst(cf.Position, 14, NumberRange.new(2, 5), Frost.CoreColor, 0.7)
+	playSound("HitConfirm", cf.Position, 0.7, 0.8)
 	-- safety: never outlive the freeze by much
 	local seconds = math.max(0.2, untilTime - workspace:GetServerTimeNow()) + 0.5
 	task.delay(seconds, function()
@@ -403,14 +418,8 @@ local function shatterFx(at: Vector3, radius: number)
 		end)
 		Debris:AddItem(shard, 0.65)
 	end
-	local ring = icePart(
-		Vector3.new(0.2, 1, 1),
-		CFrame.new(at - Vector3.new(0, 2.5, 0)) * CFrame.Angles(0, 0, math.rad(90)),
-		0.3
-	)
-	ring.Shape = Enum.PartType.Cylinder
-	tween(ring, 0.3, { Size = Vector3.new(0.2, radius * 2, radius * 2), Transparency = 1 })
-	Debris:AddItem(ring, 0.35)
+	-- Asta pass 3: the old 18-stud ice ring on the ground flooded the phone screen; the shards and
+	-- the crack sound carry the read on their own.
 	coldBurst(at, 24, NumberRange.new(10, 20), Frost.CoreColor, 0.5)
 	playSound("Slam", at, 1.7, 0.9)
 end
@@ -546,6 +555,9 @@ local PIP_STYLES: { PipStyle } = {
 
 local pips: { [Model]: BillboardGui } = {}
 
+local waitingForAnchor: { [Model]: boolean } = {}
+local loggedPips: { [Model]: boolean } = {}
+
 local function setPips(model: Model)
 	local rows: { { style: PipStyle, count: number } } = {}
 	for _, style in PIP_STYLES do
@@ -562,18 +574,36 @@ local function setPips(model: Model)
 	if #rows == 0 then
 		return
 	end
+	-- Asta pass 3 (pips never seen): built exactly like the health bars that DO show: the gui lives
+	-- in PlayerGui (not inside a streamed, server-owned part), Adornee = the same anchor part, and it
+	-- sits just above the model's own bar height.
+	local playerGui = localPlayer:FindFirstChildOfClass("PlayerGui")
 	local root = rootOf(model)
-	if not root then
+	if not playerGui or not root then
+		if not root and not waitingForAnchor[model] then
+			waitingForAnchor[model] = true
+			local connection: RBXScriptConnection
+			connection = model.ChildAdded:Connect(function(child)
+				if child:IsA("BasePart") then
+					connection:Disconnect()
+					waitingForAnchor[model] = nil
+					setPips(model)
+				end
+			end)
+		end
 		return
 	end
 	local size = Fx.PipSize
+	local ownBar = model:GetAttribute("BarOffsetY")
+	local barY = if type(ownBar) == "number" then ownBar else CombatConfig.Client.BarOffsetY
 	local g = Instance.new("BillboardGui")
 	g.Name = "SkillPips"
 	g.Adornee = root
 	g.AlwaysOnTop = true
-	g.MaxDistance = 90
+	g.ResetOnSpawn = false
+	g.MaxDistance = CombatConfig.Client.BarMaxDistance
 	g.LightInfluence = 0
-	g.StudsOffset = Vector3.new(0, Fx.PipOffsetY, 0)
+	g.StudsOffset = Vector3.new(0, barY + Fx.PipAboveBarStuds, 0)
 	g.Size = UDim2.fromOffset(size * 3 * 1.3 + 16, #rows * size * 1.9)
 	local column = Instance.new("UIListLayout")
 	column.FillDirection = Enum.FillDirection.Vertical
@@ -615,8 +645,12 @@ local function setPips(model: Model)
 		end
 		line.Parent = g
 	end
-	g.Parent = root
+	g.Parent = playerGui
 	pips[model] = g
+	if RunService:IsStudio() and not loggedPips[model] then
+		loggedPips[model] = true -- one console line per monster, so a playtest can confirm creation
+		print(`[SkillPips] shown over {model.Name}: {#rows} row(s)`)
+	end
 end
 
 local function watchCombatant(instance: Instance)
@@ -632,8 +666,21 @@ local function watchCombatant(instance: Instance)
 	model:GetAttributeChangedSignal(WeaponSkillConfig.FrozenAttribute):Connect(function()
 		setFrozen(model)
 	end)
+	model.AncestryChanged:Connect(function()
+		local gui = pips[model]
+		if gui and not model:IsDescendantOf(workspace) then
+			pips[model] = nil
+			gui:Destroy()
+		end
+	end)
 	model.Destroying:Connect(function()
+		local gui = pips[model]
+		if gui then
+			gui:Destroy() -- it lives in PlayerGui now, so it does not die with the model
+		end
 		pips[model] = nil
+		waitingForAnchor[model] = nil
+		loggedPips[model] = nil
 		local block = iceBlocks[model]
 		if block then
 			iceBlocks[model] = nil

@@ -21,7 +21,15 @@ local function groundY(position: Vector3, ignore: Instance): number
 	return if hit then hit.Position.Y else position.Y
 end
 
-local function marker(size: Vector3, cframe: CFrame, color: Color3, seconds: number, round: boolean)
+local function marker(
+	size: Vector3,
+	cframe: CFrame,
+	color: Color3,
+	seconds: number,
+	round: boolean,
+	look: { Transparency: number, FinalTransparency: number }?
+)
+	local fade = look or Config
 	local part = Instance.new("Part")
 	part.Name = "CreatureTelegraph"
 	part.Anchored = true
@@ -31,7 +39,7 @@ local function marker(size: Vector3, cframe: CFrame, color: Color3, seconds: num
 	part.CastShadow = false
 	part.Material = Enum.Material.Neon
 	part.Color = color
-	part.Transparency = Config.Transparency
+	part.Transparency = fade.Transparency
 	if round then
 		part.Shape = Enum.PartType.Cylinder
 		part.Size = Vector3.new(Config.Thickness, size.X, size.Z)
@@ -42,7 +50,7 @@ local function marker(size: Vector3, cframe: CFrame, color: Color3, seconds: num
 	end
 	part.Parent = workspace
 	TweenService:Create(part, TweenInfo.new(seconds, Enum.EasingStyle.Linear), {
-		Transparency = Config.FinalTransparency,
+		Transparency = fade.FinalTransparency,
 	}):Play()
 	task.delay(seconds, function()
 		part:Destroy()
@@ -80,33 +88,35 @@ local function meleeWarning(attacker: Model, action: any, aim: any)
 		return
 	end
 	local direction = look.Unit
-	local y = groundY(from, attacker) + Config.HeightAboveGround
+	local y = groundY(from, attacker) + Melee.HeightAboveGround
 	local base = Vector3.new(from.X, y, from.Z)
 	local shape = action.Shape
 	local seconds = action.Windup
 	if shape.Kind == "Box" then
 		local centre = base + direction * (action.Range / 2)
 		marker(
-			Vector3.new(shape.Width, 0, action.Range),
+			Vector3.new(math.max(shape.Width, Melee.MinWidth), 0, action.Range),
 			CFrame.lookAt(centre, centre + direction),
 			Config.LeapColor,
 			seconds,
-			false
+			false,
+			Melee
 		)
 	elseif shape.Kind == "Sphere" then
 		local centre = base + direction * action.Range
 		local d = shape.Radius * 2
-		marker(Vector3.new(d, 0, d), CFrame.new(centre), Config.LeapColor, seconds, true)
+		marker(Vector3.new(d, 0, d), CFrame.new(centre), Config.LeapColor, seconds, true, Melee)
 	elseif shape.Kind == "Cone" then
 		local centre = base + direction * (action.Range / 2)
-		marker(Vector3.new(action.Range, 0, action.Range), CFrame.new(centre), Config.LeapColor, seconds, true)
+		marker(Vector3.new(action.Range, 0, action.Range), CFrame.new(centre), Config.LeapColor, seconds, true, Melee)
 	elseif shape.Kind == "AreaBox" then
 		marker(
 			Vector3.new(shape.Size.X, 0, shape.Size.Z),
 			CFrame.lookAt(base, base + direction),
 			Config.LeapColor,
 			seconds,
-			false
+			false,
+			Melee
 		)
 	end
 end

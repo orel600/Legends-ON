@@ -213,8 +213,10 @@ local WeaponSkillConfig = {
 		IgniteRingSeconds = 0.45,
 		ScreenFlashSeconds = 0.25, -- your own slash: a short warm tint of the screen
 		ScreenTint = Color3.fromRGB(255, 200, 150),
-		PipSize = 12, -- pixels: one flame pip over a monster per stack
-		PipOffsetY = 4.6, -- studs above the monster's root (over its health bar)
+		PipSize = 14, -- pixels: one pip over a monster per stack
+		PipAboveBarStuds = 1.1, -- studs above the monster's health bar
+		GroundRingMaxStuds = 6, -- Asta pass 3: no skill ring on the ground wider than this
+		IceBlockMaxStuds = 7, -- the frozen ice block is never wider than this
 		HudKeyText = "R",
 	},
 }

@@ -28,6 +28,12 @@ local CreatureTelegraphConfig = {
 		Enabled = true,
 		OpenWorldOnly = true, -- the arena (Room <= WildConfig.FirstRoomId) is Orel's area
 		MinWindup = 0.25, -- seconds: faster jabs would only flicker
+		-- Asta pass 3 (not seen on the phone): a short melee lane is mostly under the monster, so it
+		-- is drawn bolder and a little higher than the leap/charge marks.
+		Transparency = 0.35,
+		FinalTransparency = 0.05,
+		HeightAboveGround = 0.3,
+		MinWidth = 3.5, -- studs: thin bodies still get a lane you can see
 	},
 }
 
