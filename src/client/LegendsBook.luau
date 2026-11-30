@@ -2,7 +2,7 @@
 -- The Legends Book screen (BookConfig, server BookService): one tab per page, a card per entry
 -- (found = name + count, not yet = "???" + a hint), the page's title reward and a Wear button.
 -- Reads player attributes BookFound / BookDone / Title; the only thing it sends is BookTitle.
--- Desktop: a "Book" button top-left (right of Party). Phones: the Menu sheet has a Book entry.
+-- Desktop: a "Book" button top-left, second row (under the Invite button). Phones: the Menu sheet has a Book entry.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -83,7 +83,7 @@ function LegendsBook.start()
 	local gui = UiKit.screen("LegendsBook", 22) -- above the HUD, under Settings (25)
 	local compact = UiKit.compact()
 
-	local open = button(gui, "Book", UDim2.fromOffset(90, 44), UDim2.fromOffset(326, 60)) -- right of Party
+	local open = button(gui, "Book", UDim2.fromOffset(90, 44), UDim2.fromOffset(326, 112)) -- under Invite (FriendInvite), right of the Party panel
 	open.Name = "OpenBook"
 	open.BackgroundColor3 = Theme.PanelColor
 	open.BackgroundTransparency = 0.2
