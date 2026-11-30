@@ -91,6 +91,14 @@ local StoryConfig = {
 	BossCallLines = { -- shown when you call it (the arrow turns to the lair meanwhile)
 		{ Who = "The Altar", Text = "Green fire roars up. Far to the east, at the Old Stones, the ground splits." },
 	} :: { Line },
+	-- The Tyrant the story calls is tuned for one hero at chapter 6's level (Studio 30.11: the world-boss
+	-- numbers downed a solo hero at once). The timed world boss keeps its own numbers (WildEliteConfig).
+	BossCall = {
+		HealthScale = 0.3, -- x W10's 1500 for one player (world boss: 0.4); +0.3 per extra player as usual
+		DamageScale = 0.55, -- its swing, leap, charge and powers (world boss: 1)
+		Affixes = { "Blazing" }, -- one power, telegraphed fire pools (world boss: Storm + Blazing)
+		MinionCount = 2, -- helpers per roar (world boss: 3)
+	},
 	BossCallCooldown = 30, -- per player: no spamming the call
 	ChatCooldown = 2.5, -- per player: idle lines from the story NPC
 	FirstCheckDelay = 4, -- seconds after a player's data loads before the story speaks (client ready)

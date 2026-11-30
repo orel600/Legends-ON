@@ -516,6 +516,10 @@ local boss: BossState = {
 }
 
 local calledLair: number? = nil -- set by WildEliteService.callBoss: the next wake uses this lair
+-- Story-called wake: its own (fairer) numbers. The timed world-boss wake keeps BossCfg's.
+export type CallTuning = { HealthScale: number, DamageScale: number, Affixes: { string }, MinionCount: number }
+local calledTuning: CallTuning? = nil
+local minionCount = BossCfg.Minions.Count -- of the boss that is awake now
 
 local function clearBossRoom()
 	local folder = workspace:FindFirstChild("Creatures")
@@ -609,11 +613,15 @@ local function wakeBoss()
 		index = calledLair
 		calledLair = nil
 	end
+	local tuning = calledTuning
+	calledTuning = nil
 	local lair = lairs[index]
 	boss.lastLair = index
 	ArenaService.setRegion(BossCfg.Room, lair.Position, BossCfg.LeashHalfSize, BossCfg.LeashHeight)
 	local players = math.clamp(#Players:GetPlayers(), 1, 4)
-	local scale = BossCfg.HealthScale + BossCfg.HealthScalePerPlayer * (players - 1)
+	local scale = (if tuning then tuning.HealthScale else BossCfg.HealthScale)
+		+ BossCfg.HealthScalePerPlayer * (players - 1)
+	minionCount = if tuning then tuning.MinionCount else BossCfg.Minions.Count
 	local model =
 		CreatureService.spawn(BossCfg.Type, lair.Position, WildConfig.Wave, WildConfig.RunId, scale, BossCfg.Room)
 	if not model then
@@ -624,7 +632,7 @@ local function wakeBoss()
 	model:SetAttribute("BossName", BossCfg.Name)
 	model:SetAttribute("DisplayName", BossCfg.Name)
 	model:SetAttribute("EliteAffix", "Boss")
-	model:SetAttribute("EliteDamageScale", BossCfg.DamageScale)
+	model:SetAttribute("EliteDamageScale", if tuning then tuning.DamageScale else BossCfg.DamageScale)
 	task.defer(function() -- after ModelSwap.applyCreature
 		if model.Parent then
 			dressBoss(model)
@@ -632,8 +640,13 @@ local function wakeBoss()
 	end)
 	aura(model, Color3.fromRGB(150, 255, 110), true)
 	nameTag(model, `☠ {BossCfg.Name}`, Color3.fromRGB(170, 255, 130), true)
-	elites[model] =
-		{ model = model, name = BossCfg.Name, powers = powersOf(BossCfg.Affixes), isBoss = true, night = false }
+	elites[model] = {
+		model = model,
+		name = BossCfg.Name,
+		powers = powersOf(if tuning then tuning.Affixes else BossCfg.Affixes),
+		isBoss = true,
+		night = false,
+	}
 
 	-- compass / map marker while it is awake
 	local marker = Instance.new("Part")
@@ -703,8 +716,8 @@ local function updateBoss()
 		boss.phase += 1
 		model:SetAttribute(BossCfg.Visual.RoarAttribute, boss.phase)
 		local minions = BossCfg.Minions
-		for i = 1, minions.Count do
-			local a = (i / minions.Count) * math.pi * 2
+		for i = 1, minionCount do
+			local a = (i / minionCount) * math.pi * 2
 			local spot = ground(root.Position + Vector3.new(math.cos(a) * 7, 0, math.sin(a) * 7))
 			CreatureService.spawn(minions.Type, spot, WildConfig.Wave, WildConfig.RunId, 1, BossCfg.Room)
 		end
@@ -831,13 +844,15 @@ end
 
 -- Story (StoryService): wake the world boss at the lair named `lairName` (WildEliteConfig.Boss.Lairs
 -- Name) in `delaySeconds`. Answers "Called", "Awake" (it is already up somewhere) or "NoLair".
-function WildEliteService.callBoss(lairName: string, delaySeconds: number): string
+-- `tuning` (optional) replaces its health / damage / powers / helpers for that one wake.
+function WildEliteService.callBoss(lairName: string, delaySeconds: number, tuning: CallTuning?): string
 	if boss.state == "Awake" then
 		return "Awake"
 	end
 	for i, lair in BossCfg.Lairs do
 		if lair.Name == lairName then
 			calledLair = i
+			calledTuning = tuning
 			boss.nextAt = math.min(boss.nextAt, os.clock() + delaySeconds)
 			return "Called"
 		end

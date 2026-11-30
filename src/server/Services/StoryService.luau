@@ -469,7 +469,12 @@ local function onObject(player: Player, objectId: string)
 			RewardService.notify(player, Cfg.Text.BossWait)
 			return
 		end
-		local result = WildEliteService.callBoss(step.Lair, Cfg.BossCallDelay)
+		local result = WildEliteService.callBoss(step.Lair, Cfg.BossCallDelay, {
+			HealthScale = Cfg.BossCall.HealthScale,
+			DamageScale = Cfg.BossCall.DamageScale,
+			Affixes = table.clone(Cfg.BossCall.Affixes),
+			MinionCount = Cfg.BossCall.MinionCount,
+		})
 		if result == "Awake" then
 			RewardService.notify(player, Cfg.Text.BossAwake)
 		elseif result == "Called" then
