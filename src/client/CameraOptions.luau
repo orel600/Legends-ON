@@ -197,8 +197,25 @@ local function buildTouchButton()
 	touchButton = button
 end
 
+-- Each spawn: ease the third-person camera out to StartZoom (Roblox spawns it at ~12.5 studs).
+local function startZoomOnSpawn()
+	task.wait(0.3) -- let the default camera attach to the new character first
+	if firstPerson or not isNormalCamera() then
+		return
+	end
+	switchToken += 1
+	easeZoom(currentZoom(), CameraConfig.ThirdPersonStartZoom, switchToken)
+	applyThirdPerson()
+end
+
 function CameraOptions.start()
 	applyThirdPerson()
+	localPlayer.CharacterAdded:Connect(function()
+		task.spawn(startZoomOnSpawn)
+	end)
+	if localPlayer.Character then
+		task.spawn(startZoomOnSpawn)
+	end
 
 	UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
 		if not processed and input.KeyCode == CameraConfig.ToggleKey then

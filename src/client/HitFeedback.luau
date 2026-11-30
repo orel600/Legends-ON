@@ -19,6 +19,7 @@ local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
 local CharacterAnimator = require(script.Parent.CharacterAnimator)
 local StormrendFX = require(script.Parent.StormrendFX)
+local Settings = require(script.Parent.Settings) -- Gauche: the player can turn shake off
 
 local Shake = CameraConfig.CameraShake
 local HitStop = CameraConfig.HitStop
@@ -31,7 +32,7 @@ local lastShake = -math.huge
 local lastPriority = 0
 
 local function shake(kind: string, strength: number?)
-	if not shaker or not Shake.Enabled then
+	if not shaker or not Shake.Enabled or not Settings.get().Shake then
 		return
 	end
 	local now = os.clock()

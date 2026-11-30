@@ -1,0 +1,180 @@
+--!strict
+-- Forge card (Gauche): while the forge's WeaponPrompt or ArmorPrompt is shown to you, a panel on
+-- the right lists both tracks: level pips, what you have now, what the next level gives and its
+-- cost (gold if you can pay, red if not). Upgrading still happens through the prompt (the server
+-- decides). Reads HubConfig.Forge.Tracks and the player's Coins / <DataKey> attributes only.
+
+local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+
+local HubConfig = require(ReplicatedStorage.Shared.Config.HubConfig)
+local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
+local MusicDirector = require(script.Parent.MusicDirector)
+local UiKit = require(script.Parent.UiKit)
+
+local Theme = UiConfig.Theme
+local PROMPTS = { WeaponPrompt = true, ArmorPrompt = true }
+local ORDER = { "Weapon", "Armor" }
+local WIDTH = 280
+
+local ForgeCard = {}
+
+local function effectText(key: string, percent: number): string
+	local value = math.round(percent * 100)
+	return if key == "Weapon" then `+{value}% damage` else `-{value}% damage taken`
+end
+
+function ForgeCard.start()
+	local player = Players.LocalPlayer
+	local gui = UiKit.screen("ForgeCard")
+	-- Phones: on the left, clear of the touch buttons.
+	local compact = UiKit.compact()
+	local shownAt = if compact then UDim2.new(0, 16, 0.5, 0) else UDim2.new(1, -16, 0.55, 0)
+	local hiddenAt = if compact then UDim2.new(0, -WIDTH, 0.5, 0) else UDim2.new(1, WIDTH, 0.55, 0)
+	local panel = UiKit.panel(
+		gui,
+		UDim2.fromOffset(WIDTH, 40),
+		shownAt,
+		if compact then Vector2.new(0, 0.5) else Vector2.new(1, 0.5)
+	)
+	UiKit.scaler(panel)
+	panel.AutomaticSize = Enum.AutomaticSize.Y
+	panel.Visible = false
+	local stroke = panel:FindFirstChildOfClass("UIStroke")
+	if stroke then
+		stroke.Color = Theme.Gold
+		stroke.Transparency = 0.3
+	end
+	local padding = Instance.new("UIPadding")
+	padding.PaddingTop = UDim.new(0, 10)
+	padding.PaddingBottom = UDim.new(0, 12)
+	padding.PaddingLeft = UDim.new(0, 12)
+	padding.PaddingRight = UDim.new(0, 12)
+	padding.Parent = panel
+	local layout = Instance.new("UIListLayout")
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Padding = UDim.new(0, 8)
+	layout.Parent = panel
+
+	local header = UiKit.label(panel, "THE FORGE", 22)
+	header.Size = UDim2.new(1, 0, 0, 26)
+	header.TextColor3 = Theme.Gold
+	header.LayoutOrder = 0
+	local coinsLine = UiKit.label(panel, "", 16, Theme.BodyFont)
+	coinsLine.Size = UDim2.new(1, 0, 0, 18)
+	coinsLine.LayoutOrder = 1
+
+	type Row = { level: TextLabel, now: TextLabel, nextLine: TextLabel, pips: { Frame } }
+	local rows: { [string]: Row } = {}
+	for index, key in ORDER do
+		local track = HubConfig.Forge.Tracks[key]
+		if not track then
+			continue
+		end
+		local box = Instance.new("Frame")
+		box.BackgroundColor3 = Color3.fromRGB(40, 40, 52)
+		box.BackgroundTransparency = 0.2
+		box.BorderSizePixel = 0
+		box.Size = UDim2.new(1, 0, 0, 84)
+		box.LayoutOrder = 1 + index
+		UiKit.corner(box, 8)
+		box.Parent = panel
+
+		local name = UiKit.label(box, track.Label:upper(), 18)
+		name.Size = UDim2.new(0.5, 0, 0, 24)
+		name.Position = UDim2.fromOffset(10, 4)
+		name.TextXAlignment = Enum.TextXAlignment.Left
+		local level = UiKit.label(box, "", 16, Theme.BodyFont)
+		level.Size = UDim2.new(0.5, -10, 0, 24)
+		level.Position = UDim2.new(0.5, 0, 0, 4)
+		level.TextXAlignment = Enum.TextXAlignment.Right
+
+		local pips: { Frame } = {}
+		local maxLevel = #track.LevelCosts
+		local pipWidth = (WIDTH - 24 - 20 - (maxLevel - 1) * 4) / maxLevel
+		for i = 1, maxLevel do
+			local pip = Instance.new("Frame")
+			pip.BorderSizePixel = 0
+			pip.Size = UDim2.fromOffset(pipWidth, 8)
+			pip.Position = UDim2.fromOffset(10 + (i - 1) * (pipWidth + 4), 32)
+			UiKit.corner(pip, 3)
+			pip.Parent = box
+			table.insert(pips, pip)
+		end
+
+		local now = UiKit.label(box, "", 14, Theme.BodyFont)
+		now.Size = UDim2.new(1, -20, 0, 16)
+		now.Position = UDim2.fromOffset(10, 46)
+		now.TextXAlignment = Enum.TextXAlignment.Left
+		now.TextColor3 = Color3.fromRGB(200, 200, 210)
+		local nextLine = UiKit.label(box, "", 14, Theme.BodyFont)
+		nextLine.Size = UDim2.new(1, -20, 0, 16)
+		nextLine.Position = UDim2.fromOffset(10, 64)
+		nextLine.TextXAlignment = Enum.TextXAlignment.Left
+		rows[key] = { level = level, now = now, nextLine = nextLine, pips = pips }
+	end
+
+	local function number(name: string): number
+		local value = player:GetAttribute(name)
+		return if type(value) == "number" then value else 0
+	end
+
+	local function refresh()
+		local coins = number("Coins")
+		coinsLine.Text = `You have {UiKit.thousands(coins)} coins`
+		for key, row in rows do
+			local track = HubConfig.Forge.Tracks[key]
+			local level = number(track.DataKey)
+			local maxLevel = #track.LevelCosts
+			row.level.Text = `Level {level} / {maxLevel}`
+			for i, pip in row.pips do
+				pip.BackgroundColor3 = if i <= level then Theme.Gold else Color3.fromRGB(70, 70, 82)
+			end
+			row.now.Text = if level > 0
+				then `Now: {effectText(key, track.PercentPerLevel * level)}`
+				else "Now: no bonus"
+			if level >= maxLevel then
+				row.nextLine.Text = "MAX LEVEL"
+				row.nextLine.TextColor3 = Theme.Gold
+			else
+				local cost = track.LevelCosts[level + 1]
+				row.nextLine.Text =
+					`Next: {effectText(key, track.PercentPerLevel * (level + 1))}  for {UiKit.thousands(cost)} coins`
+				row.nextLine.TextColor3 = if coins >= cost then Color3.fromRGB(120, 230, 120) else Theme.Red
+			end
+		end
+	end
+
+	local shown = 0 -- forge prompts currently shown
+	ProximityPromptService.PromptShown:Connect(function(prompt: ProximityPrompt)
+		if not PROMPTS[prompt.Name] then
+			return
+		end
+		shown += 1
+		if not panel.Visible then
+			refresh()
+			panel.Visible = true
+			panel.Position = hiddenAt
+			TweenService:Create(panel, TweenInfo.new(0.25, Enum.EasingStyle.Quad), { Position = shownAt }):Play()
+			MusicDirector.playUi("Whoosh")
+		end
+	end)
+	ProximityPromptService.PromptHidden:Connect(function(prompt: ProximityPrompt)
+		if not PROMPTS[prompt.Name] then
+			return
+		end
+		shown = math.max(0, shown - 1)
+		if shown == 0 then
+			panel.Visible = false
+		end
+	end)
+
+	player:GetAttributeChangedSignal("Coins"):Connect(refresh)
+	for _, track in HubConfig.Forge.Tracks do
+		player:GetAttributeChangedSignal(track.DataKey):Connect(refresh)
+	end
+end
+
+return ForgeCard

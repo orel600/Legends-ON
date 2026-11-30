@@ -50,6 +50,25 @@ function StageHud.start()
 	local hintWidth = Instance.new("UISizeConstraint")
 	hintWidth.MaxSize = Vector2.new(760, 52)
 	hintWidth.Parent = hint
+	-- Touch screens have no Y key: a "Ready" button under the status line during the pause (Gauche).
+	local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+	if touch then
+		status.TextSize = 18
+	end
+	local readyButton = Instance.new("TextButton")
+	readyButton.AnchorPoint = Vector2.new(0.5, 0)
+	readyButton.Position = UDim2.new(0.5, 0, 0, 82)
+	readyButton.Size = UDim2.fromOffset(120, 40)
+	readyButton.BackgroundColor3 = Color3.fromRGB(200, 140, 30)
+	readyButton.Font = Enum.Font.GothamBlack
+	readyButton.TextSize = 18
+	readyButton.TextColor3 = Color3.new(1, 1, 1)
+	readyButton.Text = "Ready"
+	readyButton.Visible = false
+	local readyCorner = Instance.new("UICorner")
+	readyCorner.CornerRadius = UDim.new(0, 10)
+	readyCorner.Parent = readyButton
+	readyButton.Parent = screenGui
 	screenGui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 
 	-- Once per creature type per run, for this player; several at once queue up.
@@ -111,14 +130,27 @@ function StageHud.start()
 			readyRequest:FireServer()
 		end
 	end)
+	readyButton.Activated:Connect(function()
+		if attr("Stage_State") == "Pause" then
+			readyRequest:FireServer()
+			readyButton.Text = "Ready ✓"
+		end
+	end)
 
 	RunService.RenderStepped:Connect(function()
 		local state = attr("Stage_State")
+		local paused = touch and state == "Pause"
+		if paused and not readyButton.Visible then
+			readyButton.Text = "Ready"
+		end
+		readyButton.Visible = paused
 		local wave = attr("Stage_Wave") or 0
 		local count = attr("Stage_WaveCount") or 0
 		if state == "Pause" then
 			local left = math.max(0, math.ceil((attr("Stage_PauseEndsAt") or 0) - workspace:GetServerTimeNow()))
-			status.Text = `Wave {wave}/{count} in {left}s  (press {WaveConfig.Run.ReadyKey.Name} when ready)`
+			status.Text = if touch
+				then `Wave {wave}/{count} in {left}s`
+				else `Wave {wave}/{count} in {left}s  (press {WaveConfig.Run.ReadyKey.Name} when ready)`
 		elseif state == "Wave" then
 			status.Text = `Wave {wave}/{count}  -  {attr("Stage_Alive") or 0} left`
 		elseif state == "Lost" then
