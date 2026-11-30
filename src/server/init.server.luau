@@ -18,7 +18,7 @@ local DownedService = require(Services.DownedService)
 local MovementService = require(Services.MovementService)
 local CoopService = require(Services.CoopService)
 local KitService = require(Services.KitService)
-local LevelPower = require(Services.LevelPower)
+local HeroStatsService = require(Services.HeroStatsService)
 local FeatService = require(Services.FeatService)
 local StudioTestHooks = require(Services.StudioTestHooks)
 local StormrendBuilder = require(Services.StormrendBuilder)
@@ -110,7 +110,6 @@ StormMacesBuilder.start() -- the tank's maces; before KitService
 CrystalStaffBuilder.start() -- the mage's staff; before KitService
 TwinHooksBuilder.start() -- the assassin's blades; before KitService
 KitService.start()
-LevelPower.start() -- hero levels 11+: a little more health and damage (hooks only; reads LevelService)
 FeatService.start() -- achievements + secrets (+ Roblox badges); hooks only, registers onLoaded
 StudioTestHooks.start() -- Studio only: workspace Test_* attributes drive errands / tutorial / boss / class picker
 ModelSwap.start()
@@ -135,6 +134,7 @@ PerkService.start() -- trainer in the start area (after HubService); registers o
 QuestService.start() -- daily quests; registers onLoaded
 PrefsService.start() -- saved settings + tutorial step; registers onLoaded and two remotes
 LevelService.start() -- hero levels + XP (after RewardService); registers onLoaded
+HeroStatsService.start() -- stat points per level (after LevelService); registers onLoaded + StatRequest
 TownService.start() -- the starting town around the start area; day/night, drawbridge, Zone attribute
 ZoneMonsterService.start() -- rigged monster looks for zone-camp creatures (before WildService spawns any)
 KeeperLookService.start() -- rigged 3D looks for some shopkeepers (after TownService; no template = greybox)

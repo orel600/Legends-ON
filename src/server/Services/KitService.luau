@@ -41,10 +41,14 @@ function KitService.maxHealth(player: Player): number
 	return if kit then kit.MaxHealth else CombatConfig.PlayerMaxHealth
 end
 
--- Normal walking speed for this model (kit multiplier applied). NPCs: their Humanoid's or 0.
+-- Normal walking speed for this model (kit multiplier and Swiftness stat points applied).
+-- SpeedScale is a server-set player attribute (HeroStatsService); missing = 1.
 function KitService.walkSpeed(model: Model): number
-	local kit = KitService.getKitForModel(model)
-	return StarterPlayer.CharacterWalkSpeed * (if kit then kit.WalkSpeedMultiplier else 1)
+	local player = Players:GetPlayerFromCharacter(model)
+	local kit = if player then KitService.getKit(player) else nil
+	local scale = if player then player:GetAttribute("SpeedScale") else nil
+	local stat = if type(scale) == "number" and scale == scale then math.clamp(scale, 1, 2) else 1
+	return StarterPlayer.CharacterWalkSpeed * (if kit then kit.WalkSpeedMultiplier else 1) * stat
 end
 
 function KitService.guardFor(model: Model): CombatConfig.GuardDef

@@ -27,6 +27,7 @@ function HudVisibility.modalOpen(): boolean
 	return gui:FindFirstChild("TitleScreen") ~= nil
 		or shown(gui, "CharacterSelect", "Panel")
 		or shown(gui, "SettingsPanel", "Panel")
+		or shown(gui, "StatsPanel", "Panel")
 end
 
 -- Guis that stay on while a modal is up: the modal itself (any ScreenGui whose "Panel" is showing),

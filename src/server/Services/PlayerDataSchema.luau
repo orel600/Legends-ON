@@ -40,6 +40,8 @@ function PlayerDataSchema.template(): Data
 		GatherTool = 1, -- gathering tool tier (GatherFunConfig.Tools); missing on old saves = 1
 		Level = 1, -- hero level 1-50 (LevelService); filled in by migrate() for old saves
 		Xp = 0, -- XP inside the current level (LevelService)
+		-- stat points (HeroStatsService / StatsConfig); its own Version refunds points when the system changes
+		HeroStats = { Version = 1, Spent = {}, Respecs = 0 },
 	}
 end
 
