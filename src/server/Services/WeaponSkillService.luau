@@ -79,11 +79,21 @@ local function extraHit(target: Model, amount: number, player: Player, actionId:
 	})
 end
 
+-- One afterburn per monster: a new slash restarts it instead of stacking burn loops.
+local burning: { [Model]: number } = {}
 local function afterburn(target: Model, player: Player)
+	local token = (burning[target] or 0) + 1
+	burning[target] = token
 	task.spawn(function()
 		for _ = 1, Ember.AfterburnTicks do
 			task.wait(Ember.AfterburnTickSeconds)
+			if burning[target] ~= token then
+				return
+			end
 			extraHit(target, Ember.AfterburnDamage, player, "SkillEmberBurn")
+		end
+		if burning[target] == token then
+			burning[target] = nil
 		end
 	end)
 end
@@ -151,7 +161,9 @@ local function onDamaged(target: Combatant, amount: number, info: HealthService.
 			task.defer(extraHit, model, stacks * Ember.BonusPerStack, player, "SkillEmberBonus")
 		end
 		if stacks >= Ember.MaxStacks then
-			ignite(model, player)
+			-- After the whole swing is resolved, so the stacks it spreads stay on the other monsters
+			-- this same slash hit (the next slash can chain the pack).
+			task.defer(ignite, model, player)
 		end
 		afterburn(model, player)
 		if target.alive then
@@ -165,7 +177,12 @@ end
 function WeaponSkillService.start()
 	HealthService.onDamaged(onDamaged)
 	HealthService.onDied(function(combatant: Combatant)
-		scorch[combatant.model] = nil
+		burning[combatant.model] = nil
+		if combatant.model.Parent then
+			setStacks(combatant.model, 0) -- no pips on a corpse
+		else
+			scorch[combatant.model] = nil
+		end
 	end)
 	task.spawn(function()
 		while true do

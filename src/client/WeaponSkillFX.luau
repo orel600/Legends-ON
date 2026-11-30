@@ -410,7 +410,8 @@ local function startHud()
 	local card: Frame? = nil
 	local cardShade: Frame? = nil
 	local cardSeconds: TextLabel? = nil
-	if UserInputService.KeyboardEnabled then
+	-- Everyone except phone-only players (they get the cooldown on the Skill button instead).
+	if UserInputService.KeyboardEnabled or not UserInputService.TouchEnabled then
 		local gui = Instance.new("ScreenGui")
 		gui.Name = "WeaponSkillHud"
 		gui.ResetOnSpawn = false
