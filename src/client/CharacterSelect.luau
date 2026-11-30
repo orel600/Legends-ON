@@ -66,6 +66,7 @@ function CharacterSelect.start()
 	local screenGui = Instance.new("ScreenGui")
 	screenGui.Name = "CharacterSelect"
 	screenGui.ResetOnSpawn = false
+	screenGui.DisplayOrder = 10 -- above the HUD (4) and the touch buttons (5) while open
 
 	local openButton = Instance.new("TextButton")
 	openButton.Name = "OpenClass"
@@ -238,10 +239,19 @@ function CharacterSelect.start()
 
 	screenGui.Parent = localPlayer:WaitForChild("PlayerGui")
 
-	-- Open once on arrival, in the start area.
-	if canOpen() then
-		panel.Visible = true
-	end
+	-- Open once on arrival, in the start area, for a NEW player only. A returning player keeps the
+	-- class they played last (LastClass, set when their data loads) and opens this from the button.
+	task.spawn(function()
+		local waited = 0
+		while localPlayer:GetAttribute("LastClass") == nil and waited < 6 do
+			waited += task.wait(0.25)
+		end
+		local last = localPlayer:GetAttribute("LastClass")
+		local returning = type(last) == "string" and last ~= ""
+		if not returning and canOpen() then
+			panel.Visible = true
+		end
+	end)
 
 	local compact = UiKit.compact()
 	RunService.RenderStepped:Connect(function()

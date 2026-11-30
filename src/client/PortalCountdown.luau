@@ -3,10 +3,12 @@
 -- time), a large number pops in the middle of the screen each second, with who is on the pad, and
 -- "GO!" at zero. Reads only the server's attributes; StageHud keeps its own status line.
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
+local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
 local MusicDirector = require(script.Parent.MusicDirector)
 local UiKit = require(script.Parent.UiKit)
 
@@ -40,6 +42,15 @@ function PortalCountdown.start()
 		local state = ReplicatedStorage:GetAttribute("Stage_State")
 		local now = workspace:GetServerTimeNow()
 		if os.clock() < goUntil then
+			return
+		end
+		local character = Players.LocalPlayer.Character
+		local here = if character then character:GetPivot().Position else nil
+		local near = here ~= nil
+			and (here - WaveConfig.Run.StartPadPosition).Magnitude <= UiConfig.PortalCountdown.NearPadStuds
+		if not near and shown <= 0 then
+			holder.Visible = false
+			shown = -1
 			return
 		end
 		if type(endsAt) ~= "number" or endsAt <= 0 or (state ~= nil and state ~= "Idle") then

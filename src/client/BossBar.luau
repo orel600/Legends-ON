@@ -98,6 +98,9 @@ function BossBar.start()
 		boss = model
 		local custom = model:GetAttribute("BossName") -- the open world's mini-boss (WildEliteService)
 		nameLabel.Text = if type(custom) == "string" then custom else Config.Names[typeId] or Config.DefaultName
+		-- Open-world boss: sit under the compass / bounty / errand lines instead of over them.
+		local top = if model:GetAttribute("WildBoss") then Config.OverworldTop else Config.Top
+		holder.Position = UDim2.new(0.5, 0, 0, top)
 		if model:GetAttribute("WildBoss") then
 			local tag = model:FindFirstChild(Config.WildBossTagName, true)
 			if tag and tag:IsA("BillboardGui") then

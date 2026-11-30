@@ -54,6 +54,9 @@ function StageHud.start()
 	local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 	if touch then
 		status.TextSize = 18
+		-- The Ready button (y 82-122) takes the banner's old spot: banner and hint move down under it.
+		banner.Position = UDim2.new(0.5, 0, 0, 126)
+		hint.Position = UDim2.new(0.5, 0, 0, 178)
 	end
 	local readyButton = Instance.new("TextButton")
 	readyButton.AnchorPoint = Vector2.new(0.5, 0)
