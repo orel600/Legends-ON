@@ -247,7 +247,8 @@ end
 local function nearest(points: { Vector3 }): Vector3?
 	local character = player.Character
 	local here = if character then character:GetPivot().Position else Vector3.zero
-	local best, bestDistance = nil, math.huge
+	local best: Vector3? = nil
+	local bestDistance = math.huge
 	for _, p in points do
 		local d = (p - here).Magnitude
 		if d < bestDistance then
@@ -330,6 +331,13 @@ function Errands.start()
 		player:GetAttributeChangedSignal(name):Connect(refreshGoal)
 	end
 	refreshGoal()
+	-- "Nearest camp / grove" depends on where you are: re-pick it now and then.
+	task.spawn(function()
+		while true do
+			task.wait(ErrandConfig.GoalRefreshSeconds)
+			refreshGoal()
+		end
+	end)
 end
 
 return Errands
