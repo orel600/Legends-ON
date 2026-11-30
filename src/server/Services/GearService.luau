@@ -1,0 +1,928 @@
+--!strict
+-- Special gear (GearConfig): the Armory in town, crafting, equipping, the visible pieces, and the
+-- powers. Server only, no new remote: every display has a ProximityPrompt (client GearPrompt only
+-- rewrites its text per player). Tap an item you do not own = craft it (and equip it); tap an
+-- owned one = equip it; tap the equipped one = take it off.
+-- Saved: data.Gear = { Owned = { [id] = true }, Equipped = { [slot] = id } } (made on load if missing).
+-- Trophies: data.WildTrophies = { [id] = count } (shared with thread "Noelle 2"'s WildEliteService).
+-- Player attributes for the client: Gear_<Slot> = equipped id or "", GearOwned = "id,id,...",
+-- Trophy_<id> = count, Barrier / BarrierMax = current / full barrier points.
+
+local CollectionService = game:GetService("CollectionService")
+local Debris = game:GetService("Debris")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local GearConfig = require(ReplicatedStorage.Shared.Config.GearConfig)
+local ArenaConfig = require(ReplicatedStorage.Shared.Config.ArenaConfig)
+local TownConfig = require(ReplicatedStorage.Shared.Config.TownConfig)
+local WildConfig = require(ReplicatedStorage.Shared.Config.WildConfig)
+local GatherService = require(script.Parent.GatherService)
+local HealthService = require(script.Parent.HealthService)
+local PlayerData = require(script.Parent.PlayerData)
+local RewardService = require(script.Parent.RewardService)
+local StatusService = require(script.Parent.StatusService)
+local TownProps = require(script.Parent.TownProps)
+
+type Item = GearConfig.Item
+type Combatant = HealthService.Combatant
+
+local Items = GearConfig.Items
+local FOLDER = "SpecialGear"
+local WEAPON_FX = "GearWeaponFx"
+local DECOR: TownProps.PartOpts = { decor = true }
+local DECOR_NOCOLLIDE: TownProps.PartOpts = { decor = true, collide = false }
+
+local GearService = {}
+
+local V3 = Vector3.new
+local C3 = Color3.fromRGB
+
+local hitCount: { [Player]: number } = {}
+local lastHurt: { [Player]: number } = {}
+local barrier: { [Player]: { points: number, brokeAt: number } } = {}
+
+-- ===== Saved data =====
+
+type GearData = { Owned: { [string]: boolean }, Equipped: { [string]: string } }
+
+local function gearOf(player: Player): GearData?
+	local data = PlayerData.get(player)
+	if not data then
+		return nil
+	end
+	if type(data.Gear) ~= "table" then
+		data.Gear = {}
+	end
+	if type(data.Gear.Owned) ~= "table" then
+		data.Gear.Owned = {}
+	end
+	if type(data.Gear.Equipped) ~= "table" then
+		data.Gear.Equipped = {}
+	end
+	return data.Gear
+end
+
+local function trophiesOf(player: Player): { [string]: number }?
+	local data = PlayerData.get(player)
+	if not data then
+		return nil
+	end
+	if type(data.WildTrophies) ~= "table" then
+		data.WildTrophies = {}
+	end
+	return data.WildTrophies
+end
+
+local function equipped(player: Player, slot: string): Item?
+	local gear = gearOf(player)
+	local id = if gear then gear.Equipped[slot] else nil
+	return if id then Items[id] else nil
+end
+
+local function mirror(player: Player)
+	local gear = gearOf(player)
+	local trophies = trophiesOf(player)
+	if not gear or not trophies then
+		return
+	end
+	for _, slot in GearConfig.SlotOrder do
+		player:SetAttribute(`Gear_{slot}`, gear.Equipped[slot] or "")
+	end
+	local owned = {}
+	for id in gear.Owned do
+		table.insert(owned, id)
+	end
+	table.sort(owned)
+	player:SetAttribute("GearOwned", table.concat(owned, ","))
+	for _, id in GearConfig.TrophyOrder do
+		player:SetAttribute(`Trophy_{id}`, trophies[id] or 0)
+	end
+end
+
+-- For other services (e.g. drops): gives `count` of a trophy and updates the attributes.
+function GearService.addTrophy(player: Player, id: string, count: number)
+	local trophies = trophiesOf(player)
+	if not trophies or not GearConfig.Trophies[id] or count <= 0 then
+		return
+	end
+	trophies[id] = (trophies[id] or 0) + math.floor(count)
+	mirror(player)
+end
+
+-- ===== Crafting =====
+
+-- Wood, Stone and any other gathered item the cost names, as one table.
+local function materialsOf(cost: GearConfig.Cost): { [string]: number }
+	local out: { [string]: number } = {}
+	if cost.Wood then
+		out.Wood = cost.Wood
+	end
+	if cost.Stone then
+		out.Stone = cost.Stone
+	end
+	for item, n in cost.Materials or {} do
+		out[item] = n
+	end
+	return out
+end
+
+local function missingText(player: Player, cost: GearConfig.Cost): string?
+	local data = PlayerData.get(player)
+	local trophies = trophiesOf(player)
+	if not data or not trophies then
+		return nil
+	end
+	local missing: { string } = {}
+	local coins = if type(data.Coins) == "number" then data.Coins else 0
+	if cost.Coins and coins < cost.Coins then
+		table.insert(missing, `{cost.Coins - coins} coins`)
+	end
+	for item, need in materialsOf(cost) do
+		local have = GatherService.count(player, item)
+		if have < need then
+			table.insert(missing, `{need - have} {string.lower(item)}`)
+		end
+	end
+	for _, id in GearConfig.TrophyOrder do
+		local need = if cost.Trophies then cost.Trophies[id] else nil
+		local have = trophies[id] or 0
+		if need and have < need then
+			table.insert(missing, `{need - have} {GearConfig.Trophies[id]}`)
+		end
+	end
+	return if #missing > 0 then table.concat(missing, ", ") else ""
+end
+
+local function pay(player: Player, cost: GearConfig.Cost): boolean
+	local trophies = trophiesOf(player)
+	if not trophies then
+		return false
+	end
+	-- everything was checked by missingText in the same frame (no yields), so this cannot half-fail
+	local materials = materialsOf(cost)
+	if cost.Coins and not RewardService.spendCoins(player, cost.Coins, "armory") then
+		return false
+	end
+	if next(materials) and not GatherService.spend(player, materials) then
+		RewardService.addCoins(player, cost.Coins or 0, "armory refund")
+		return false
+	end
+	if cost.Trophies then
+		for id, n in cost.Trophies do
+			trophies[id] = (trophies[id] or 0) - n
+		end
+	end
+	return true
+end
+
+local wear: (player: Player) -> ()
+
+local function onPrompt(player: Player, id: string)
+	local item = Items[id]
+	local gear = gearOf(player)
+	if not item or not gear then
+		RewardService.notify(player, GearConfig.Text.NotLoaded)
+		return
+	end
+	local name = item.Name
+	if gear.Owned[id] then
+		if gear.Equipped[item.Slot] == id then
+			gear.Equipped[item.Slot] = nil
+			RewardService.notify(player, (string.gsub(GearConfig.Text.Removed, "{name}", name)))
+		else
+			gear.Equipped[item.Slot] = id
+			RewardService.notify(player, (string.gsub(GearConfig.Text.Equipped, "{name}", name)))
+		end
+	else
+		local missing = missingText(player, item.Cost)
+		if missing == nil then
+			RewardService.notify(player, GearConfig.Text.NotLoaded)
+			return
+		elseif missing ~= "" then
+			RewardService.notify(player, (string.gsub(GearConfig.Text.Missing, "{missing}", missing)))
+			return
+		end
+		if not pay(player, item.Cost) then
+			return
+		end
+		gear.Owned[id] = true
+		gear.Equipped[item.Slot] = id
+		RewardService.notify(player, (string.gsub(GearConfig.Text.Crafted, "{name}", name)))
+		print(`[Gear] {player.Name} crafted {id}`)
+	end
+	if item.Slot == "Shield" then
+		barrier[player] = nil -- a new shield starts full
+	end
+	mirror(player)
+	wear(player)
+end
+
+-- ===== Looks =====
+
+local function weldTo(host: BasePart, p: BasePart, offset: CFrame)
+	p.Anchored = false
+	p.Massless = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CFrame = host.CFrame * offset
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = host
+	weld.Part1 = p
+	weld.Parent = p
+end
+
+local function piece(
+	folder: Instance,
+	host: BasePart,
+	name: string,
+	size: Vector3,
+	offset: CFrame,
+	color: Color3,
+	material: Enum.Material?
+): BasePart
+	local p = TownProps.part(folder, name, size, host.CFrame * offset, color, material, DECOR_NOCOLLIDE)
+	weldTo(host, p, offset)
+	return p
+end
+
+local function emitter(parent: Instance, color: Color3, rate: number, size: number, speed: number, life: number)
+	local e = Instance.new("ParticleEmitter")
+	e.Color = ColorSequence.new(color)
+	e.LightEmission = 1
+	e.Rate = rate
+	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, size), NumberSequenceKeypoint.new(1, 0) })
+	e.Speed = NumberRange.new(speed * 0.5, speed)
+	e.Lifetime = NumberRange.new(life * 0.6, life)
+	e.SpreadAngle = Vector2.new(180, 180)
+	e.Transparency = NumberSequence.new(0.2, 1)
+	e.Parent = parent
+	return e
+end
+
+local function buildArmor(folder: Instance, torso: BasePart, item: Item)
+	local accent = item.Accent or item.Color
+	local plate =
+		piece(folder, torso, "Chest", V3(1.6, 1.7, 0.25), CFrame.new(0, 0.1, -0.55), item.Color, Enum.Material.Metal)
+	piece(folder, torso, "Trim", V3(1.65, 0.18, 0.3), CFrame.new(0, -0.7, -0.56), accent, Enum.Material.Metal)
+	for _, x in { -1, 1 } do
+		piece(
+			folder,
+			torso,
+			"Pauldron",
+			V3(0.9, 0.45, 1.25),
+			CFrame.new(x * 1.2, 0.85, 0) * CFrame.Angles(0, 0, math.rad(-x * 18)),
+			item.Color,
+			Enum.Material.Metal
+		)
+		if item.Thorns then
+			piece(
+				folder,
+				torso,
+				"Spike",
+				V3(0.18, 0.6, 0.18),
+				CFrame.new(x * 1.35, 1.25, 0) * CFrame.Angles(0, 0, math.rad(-x * 25)),
+				accent,
+				Enum.Material.SmoothPlastic
+			)
+		end
+	end
+	if item.Rarity == "Legendary" then
+		local gem =
+			piece(folder, torso, "Gem", V3(0.35, 0.35, 0.2), CFrame.new(0, 0.3, -0.72), accent, Enum.Material.Neon)
+		gem.CastShadow = false
+	end
+	return plate
+end
+
+local function buildShield(folder: Instance, torso: BasePart, item: Item)
+	local accent = item.Accent or item.Color
+	local back = CFrame.new(0.25, -0.1, 0.75) * CFrame.Angles(0, 0, math.rad(12))
+	piece(folder, torso, "Shield", V3(1.7, 2.1, 0.22), back, item.Color, Enum.Material.WoodPlanks)
+	piece(folder, torso, "Rim", V3(1.85, 0.2, 0.26), back * CFrame.new(0, 1.0, 0), accent, Enum.Material.Metal)
+	piece(folder, torso, "Rim", V3(1.85, 0.2, 0.26), back * CFrame.new(0, -1.0, 0), accent, Enum.Material.Metal)
+	local boss =
+		piece(folder, torso, "Boss", V3(0.55, 0.55, 0.3), back * CFrame.new(0, 0, 0.12), accent, Enum.Material.Metal)
+	if item.Rarity ~= "Common" then
+		boss.Material = Enum.Material.Neon
+		boss.CastShadow = false
+	end
+end
+
+local function buildAura(folder: Instance, root: BasePart, item: Item)
+	local look = GearConfig.Auras[item.Aura or ""]
+	if not look then
+		return
+	end
+	local a0 = Instance.new("Attachment")
+	a0.Name = "SkinAura"
+	a0.Parent = root
+	local e = emitter(a0, item.Color, look.Rate, look.Size, look.Speed, look.Lifetime)
+	e.LightEmission = look.Light
+	if item.Aura == "Snow" or item.Aura == "Leaves" then
+		e.Acceleration = Vector3.new(0, -2, 0)
+		a0.Position = Vector3.new(0, 2, 0)
+	elseif item.Aura == "Embers" then
+		e.Acceleration = Vector3.new(0, 3, 0)
+		a0.Position = Vector3.new(0, -1.5, 0)
+	end
+	local top = Instance.new("Attachment")
+	top.Name = "SkinTrailTop"
+	top.Position = Vector3.new(0, 1, 0)
+	top.Parent = root
+	local bottom = Instance.new("Attachment")
+	bottom.Name = "SkinTrailBottom"
+	bottom.Position = Vector3.new(0, -1.5, 0)
+	bottom.Parent = root
+	local trail = Instance.new("Trail")
+	trail.Attachment0 = top
+	trail.Attachment1 = bottom
+	trail.Color = ColorSequence.new(item.Color)
+	trail.LightEmission = look.Light
+	trail.Lifetime = 0.35
+	trail.Transparency = NumberSequence.new(0.5, 1)
+	trail.Parent = root
+	-- everything made on the root is listed so a re-wear removes it
+	for _, made in { a0, top, bottom, trail } do
+		local tag = Instance.new("ObjectValue")
+		tag.Name = "SkinPiece"
+		tag.Value = made
+		tag.Parent = folder
+	end
+end
+
+-- Glow + particles on the class weapon (KitWeapon, every class has one).
+local function enchantWeapon(character: Model, item: Item?)
+	local weapon = character:FindFirstChild("KitWeapon")
+	if not weapon then
+		return
+	end
+	for _, d in weapon:GetDescendants() do
+		if d.Name == WEAPON_FX then
+			d:Destroy()
+		end
+	end
+	if not item then
+		return
+	end
+	local biggest: BasePart? = nil
+	for _, d in weapon:GetDescendants() do
+		if d:IsA("BasePart") and (not biggest or d.Size.Magnitude > biggest.Size.Magnitude) then
+			biggest = d
+		end
+	end
+	if not biggest then
+		return
+	end
+	local fx = Instance.new("Attachment")
+	fx.Name = WEAPON_FX
+	fx.Parent = biggest
+	local e = emitter(fx, item.Color, if item.Rarity == "Legendary" then 14 else 9, 0.3, 1.5, 0.6)
+	e.Name = WEAPON_FX
+	local light = Instance.new("PointLight")
+	light.Name = WEAPON_FX
+	light.Color = item.Color
+	light.Range = 7
+	light.Brightness = 1.2
+	light.Parent = biggest
+end
+
+wear = function(player: Player)
+	local character = player.Character
+	local gear = gearOf(player)
+	if not character or not gear then
+		return
+	end
+	local old = character:FindFirstChild(FOLDER)
+	if old then
+		for _, tag in old:GetChildren() do
+			if tag:IsA("ObjectValue") and tag.Value then
+				tag.Value:Destroy()
+			end
+		end
+		old:Destroy()
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = FOLDER
+	folder.Parent = character
+	local torso = character:FindFirstChild("UpperTorso")
+	local root = character:FindFirstChild("HumanoidRootPart")
+	local armor = equipped(player, "Armor")
+	local shield = equipped(player, "Shield")
+	local skin = equipped(player, "Skin")
+	if torso and torso:IsA("BasePart") then
+		if armor then
+			buildArmor(folder, torso, armor)
+		end
+		if shield then
+			buildShield(folder, torso, shield)
+		end
+	end
+	if root and root:IsA("BasePart") and skin then
+		buildAura(folder, root, skin)
+	end
+	enchantWeapon(character, equipped(player, "Weapon"))
+	local combatant = HealthService.get(character)
+	local maxHealth = if combatant then combatant.maxHealth else 100
+	local max = if shield then math.floor((shield.BarrierShare or 0) * maxHealth) else 0
+	player:SetAttribute("BarrierMax", max)
+	if not barrier[player] then
+		barrier[player] = { points = max, brokeAt = 0 }
+	end
+	player:SetAttribute("Barrier", math.min(barrier[player].points, max))
+end
+
+-- ===== Powers =====
+
+-- Open world (wild camps, roaming monsters, training dummies) unless GearConfig.ArenaToo.
+local function powersOn(model: Model?): boolean
+	if GearConfig.ArenaToo or not model then
+		return true
+	end
+	local room = model:GetAttribute("Room")
+	return type(room) ~= "number" or room > WildConfig.FirstRoomId
+end
+
+-- The arena rooms are far east of the town (ArenaConfig.Origin); regen stays out of Orel's runs.
+local function inArena(character: Model): boolean
+	local at = character:GetPivot().Position
+	return not GearConfig.ArenaToo and math.abs(at.X - ArenaConfig.Origin.X) < 300
+end
+
+local function flash(at: Vector3, color: Color3, size: number, seconds: number)
+	local p = TownProps.part(workspace, "GearFlash", Vector3.one * size, CFrame.new(at), color, Enum.Material.Neon, {
+		shape = Enum.PartType.Ball,
+		decor = true,
+		collide = false,
+		transparency = 0.35,
+	})
+	Debris:AddItem(p, seconds)
+end
+
+local function bolt(a: Vector3, b: Vector3, color: Color3)
+	local length = (b - a).Magnitude
+	if length < 0.1 then
+		return
+	end
+	local p = TownProps.part(
+		workspace,
+		"GearBolt",
+		Vector3.new(0.25, 0.25, length),
+		CFrame.lookAt((a + b) / 2, b),
+		color,
+		Enum.Material.Neon,
+		DECOR_NOCOLLIDE
+	)
+	Debris:AddItem(p, 0.2)
+end
+
+local function rootPos(model: Model): Vector3?
+	local root = model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart
+	return if root and root:IsA("BasePart") then root.Position else nil
+end
+
+local function nearbyCreatures(from: Model, radius: number, limit: number): { Model }
+	local center = rootPos(from)
+	if not center then
+		return {}
+	end
+	local found: { { model: Model, d: number } } = {}
+	local folder = workspace:FindFirstChild("Creatures")
+	if not folder then
+		return {}
+	end
+	for _, m in folder:GetChildren() do
+		if m ~= from and m:IsA("Model") then
+			local c = HealthService.get(m)
+			local p = rootPos(m)
+			if c and c.alive and c.team ~= "Players" and p and (p - center).Magnitude <= radius then
+				table.insert(found, { model = m, d = (p - center).Magnitude })
+			end
+		end
+	end
+	table.sort(found, function(x, y)
+		return x.d < y.d
+	end)
+	local out = {}
+	for i = 1, math.min(limit, #found) do
+		out[i] = found[i].model
+	end
+	return out
+end
+
+local function extraHit(target: Model, amount: number, player: Player)
+	local character = player.Character
+	if amount <= 0 or not character then
+		return
+	end
+	HealthService.applyDamage(target, amount, {
+		attacker = character,
+		attackerPlayer = player,
+		lingering = true, -- no "direct": never re-triggers a power
+	})
+end
+
+local function burn(target: Model, total: number, player: Player, color: Color3)
+	local ticks = GearConfig.BurnTicks
+	local root = target:FindFirstChild("HumanoidRootPart")
+	if root then
+		local fire = emitter(root, color, 18, 0.5, 2, 0.5)
+		fire.Acceleration = Vector3.new(0, 6, 0)
+		Debris:AddItem(fire, ticks * GearConfig.BurnTickSeconds)
+	end
+	task.spawn(function()
+		for _ = 1, ticks do
+			task.wait(GearConfig.BurnTickSeconds)
+			local c = HealthService.get(target)
+			if not c or not c.alive then
+				return
+			end
+			extraHit(target, total / ticks, player)
+		end
+	end)
+end
+
+local function onHit(target: Combatant, amount: number, info: HealthService.DamageInfo)
+	local player = info.attackerPlayer
+	if not player or not info.direct or target.player or amount <= 0 then
+		return
+	end
+	local item = equipped(player, "Weapon")
+	if not item or not powersOn(target.model) then
+		return
+	end
+	hitCount[player] = (hitCount[player] or 0) + 1
+	local n = hitCount[player]
+	local model = target.model
+	local at = rootPos(model)
+	if item.BurnShare then
+		burn(model, amount * item.BurnShare, player, item.Color)
+	end
+	if item.SlowSeconds then
+		StatusService.apply(model, "Slowed", item.SlowSeconds)
+	end
+	if item.FreezeEvery and n % item.FreezeEvery == 0 then
+		local seconds = item.FreezeSeconds or 1
+		StatusService.apply(model, "Rooted", seconds)
+		StatusService.stagger(model, seconds)
+		if at then
+			flash(at, item.Color, 5, seconds)
+		end
+	end
+	if item.LifeSteal and player.Character then
+		local healed = HealthService.heal(player.Character, amount * item.LifeSteal)
+		local mine = rootPos(player.Character)
+		if healed > 0 and mine then
+			flash(mine, item.Color, 1.2, 0.25)
+		end
+	end
+	if item.ChainEvery and n % item.ChainEvery == 0 and at then
+		local from = at
+		for _, other in nearbyCreatures(model, GearConfig.ChainRadius, item.ChainTargets or 3) do
+			local to = rootPos(other)
+			if to then
+				bolt(from, to, item.Color)
+				from = to
+				task.defer(extraHit, other, amount * (item.ChainShare or 0.5), player)
+			end
+		end
+	end
+	if item.SplashShare and at then
+		flash(at, item.Accent or item.Color, GearConfig.SplashRadius * 0.6, 0.15)
+		for _, other in nearbyCreatures(model, GearConfig.SplashRadius, 6) do
+			task.defer(extraHit, other, amount * item.SplashShare, player)
+		end
+	end
+end
+
+-- Armor (less damage + thorns) and the shield barrier, against creature hits only.
+local function defend(target: Combatant, amount: number, info: HealthService.DamageInfo): number
+	local player = target.player
+	if not player or info.attackerPlayer or not info.attacker or amount <= 0 then
+		return amount
+	end
+	local source = HealthService.get(info.attacker)
+	if not source or source.team == "Players" or not powersOn(info.attacker) then
+		return amount
+	end
+	lastHurt[player] = os.clock()
+	local armor = equipped(player, "Armor")
+	if armor and armor.DamageTaken then
+		amount *= armor.DamageTaken
+	end
+	if armor and armor.Thorns then
+		local attacker = info.attacker
+		task.defer(extraHit, attacker, amount * armor.Thorns, player)
+	end
+	local shield = equipped(player, "Shield")
+	local state = barrier[player]
+	if shield and state and state.points > 0 then
+		local soaked = math.min(state.points, amount)
+		state.points -= soaked
+		amount -= soaked
+		local at = rootPos(target.model)
+		if at then
+			flash(at, shield.Accent or shield.Color, 6, 0.12)
+		end
+		if state.points <= 0 then
+			state.brokeAt = os.clock()
+			if shield.BreakBlast and at then
+				flash(at, shield.Accent or shield.Color, GearConfig.BlastRadius, 0.25)
+				for _, other in nearbyCreatures(target.model, GearConfig.BlastRadius, 8) do
+					task.defer(extraHit, other, shield.BreakBlast, player)
+				end
+			end
+		end
+		state.brokeAt = os.clock()
+		player:SetAttribute("Barrier", math.floor(state.points))
+	end
+	return amount
+end
+
+-- Once a second: barrier refills after Recharge seconds without a hit; armor regen out of a fight.
+local function tick()
+	local now = os.clock()
+	for _, player in Players:GetPlayers() do
+		local character = player.Character
+		local c = if character then HealthService.get(character) else nil
+		if not c or not c.alive or c.downed then
+			continue
+		end
+		local shield = equipped(player, "Shield")
+		local state = barrier[player]
+		if shield and state then
+			local max = (shield.BarrierShare or 0) * c.maxHealth
+			if state.points < max and now - state.brokeAt >= (shield.Recharge or 10) then
+				state.points = max
+				player:SetAttribute("Barrier", math.floor(max))
+				local at = rootPos(character :: Model)
+				if at then
+					flash(at, shield.Accent or shield.Color, 6, 0.3)
+				end
+			end
+		end
+		local armor = equipped(player, "Armor")
+		if
+			armor
+			and armor.Regen
+			and c.health < c.maxHealth
+			and now - (lastHurt[player] or 0) >= GearConfig.RegenDelay
+			and character
+			and not inArena(character)
+		then
+			HealthService.heal(character, c.maxHealth * armor.Regen)
+		end
+	end
+end
+
+-- ===== The Armory =====
+
+local function previewOn(m: Model, top: CFrame, item: Item)
+	local accent = item.Accent or item.Color
+	local shown: BasePart
+	if item.Slot == "Weapon" then
+		-- a floating blade, point up
+		shown = TownProps.part(
+			m,
+			"Blade",
+			V3(0.35, 3, 0.12),
+			top * CFrame.new(0, 2.2, 0),
+			item.Color,
+			Enum.Material.Neon,
+			DECOR
+		)
+		TownProps.part(m, "Guard", V3(1.2, 0.2, 0.25), top * CFrame.new(0, 0.65, 0), accent, Enum.Material.Metal, DECOR)
+		TownProps.part(m, "Hilt", V3(0.22, 0.8, 0.22), top * CFrame.new(0, 0.2, 0), C3(70, 50, 34), nil, DECOR)
+	elseif item.Slot == "Armor" then
+		TownProps.part(
+			m,
+			"Post",
+			V3(0.3, 1.6, 0.3),
+			top * CFrame.new(0, 0.8, 0),
+			C3(90, 64, 40),
+			Enum.Material.Wood,
+			DECOR
+		)
+		shown = TownProps.part(
+			m,
+			"Plate",
+			V3(1.8, 1.5, 0.5),
+			top * CFrame.new(0, 2.2, 0),
+			item.Color,
+			Enum.Material.Metal,
+			DECOR
+		)
+		for _, x in { -1, 1 } do
+			TownProps.part(
+				m,
+				"Pauldron",
+				V3(0.7, 0.4, 0.9),
+				top * CFrame.new(x * 1.05, 2.9, 0) * CFrame.Angles(0, 0, math.rad(-x * 18)),
+				accent,
+				Enum.Material.Metal,
+				DECOR
+			)
+		end
+	elseif item.Slot == "Shield" then
+		shown = TownProps.part(
+			m,
+			"Shield",
+			V3(1.6, 2, 0.25),
+			top * CFrame.new(0, 1.3, 0),
+			item.Color,
+			Enum.Material.WoodPlanks,
+			DECOR
+		)
+		TownProps.part(
+			m,
+			"Boss",
+			V3(0.55, 0.55, 0.2),
+			top * CFrame.new(0, 1.3, -0.2),
+			accent,
+			Enum.Material.Neon,
+			DECOR
+		)
+	else
+		shown =
+			TownProps.part(m, "Orb", V3(1.2, 1.2, 1.2), top * CFrame.new(0, 1.4, 0), item.Color, Enum.Material.Neon, {
+				shape = Enum.PartType.Ball,
+				decor = true,
+				transparency = 0.25,
+			})
+		local look = GearConfig.Auras[item.Aura or ""]
+		if look then
+			emitter(shown, item.Color, look.Rate, look.Size, look.Speed, look.Lifetime)
+		end
+	end
+	shown.CastShadow = false
+	local light = Instance.new("PointLight")
+	light.Color = item.Color
+	light.Range = 6
+	light.Brightness = if item.Rarity == "Legendary" then 1.6 else 0.9
+	light.Parent = shown
+	return shown
+end
+
+local function label(host: BasePart, item: Item)
+	local rarity = GearConfig.Rarities[item.Rarity] or GearConfig.Rarities.Common
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "GearLabel"
+	gui.Size = UDim2.fromOffset(190, 52)
+	gui.StudsOffsetWorldSpace = Vector3.new(0, 2.6, 0)
+	gui.MaxDistance = GearConfig.LabelDistance
+	gui.LightInfluence = 0
+	gui.Parent = host
+	local function line(text: string, y: number, h: number, color: Color3, bold: boolean)
+		local t = Instance.new("TextLabel")
+		t.BackgroundTransparency = 1
+		t.Size = UDim2.new(1, 0, 0, h)
+		t.Position = UDim2.fromOffset(0, y)
+		t.Text = text
+		t.TextColor3 = color
+		t.TextStrokeTransparency = 0.3
+		t.TextScaled = true
+		t.TextWrapped = true
+		t.Font = if bold then Enum.Font.FredokaOne else Enum.Font.GothamMedium
+		t.Parent = gui
+	end
+	line(`{item.Name}  ({rarity.Label})`, 0, 22, rarity.Color, true)
+	line(item.Text, 23, 28, Color3.new(1, 1, 1), false)
+end
+
+local function display(parent: Instance, cf: CFrame, id: string, item: Item)
+	local m = Instance.new("Model")
+	m.Name = `Gear_{id}`
+	m.Parent = parent
+	local rarity = GearConfig.Rarities[item.Rarity] or GearConfig.Rarities.Common
+	TownProps.part(
+		m,
+		"Pedestal",
+		V3(2.2, 1.6, 2.2),
+		cf * CFrame.new(0, 0.8, 0),
+		TownConfig.Palette.Stone,
+		Enum.Material.Slate
+	)
+	TownProps.part(m, "Rim", V3(2.35, 0.2, 2.35), cf * CFrame.new(0, 1.65, 0), rarity.Color, Enum.Material.Neon, DECOR).CastShadow =
+		false
+	local shown = previewOn(m, cf * CFrame.new(0, 1.75, 0), item)
+	label(shown, item)
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "GearPrompt"
+	prompt.ObjectText = item.Name
+	prompt.ActionText = "Craft"
+	prompt.MaxActivationDistance = GearConfig.PromptDistance
+	prompt.HoldDuration = GearConfig.PromptHoldSeconds
+	prompt.RequiresLineOfSight = false
+	prompt:SetAttribute("GearId", id)
+	prompt.Parent = shown
+	CollectionService:AddTag(prompt, "GearPrompt")
+	prompt.Triggered:Connect(function(player: Player)
+		onPrompt(player, id)
+	end)
+end
+
+local function buildArmory(parent: Instance)
+	local armory = GearConfig.Armory
+	local folder = Instance.new("Folder")
+	folder.Name = "Armory"
+	folder.Parent = parent
+	-- a gate arch with the sign over the way in (from the west lane)
+	local gate = TownProps.yawCFrame(armory.SignAt, 0)
+	for _, x in { -4, 4 } do
+		TownProps.part(
+			folder,
+			"GatePost",
+			V3(1, 9, 1),
+			gate * CFrame.new(x, 4.5, 0),
+			TownConfig.Palette.WoodDark,
+			Enum.Material.Wood
+		)
+	end
+	TownProps.part(
+		folder,
+		"GateBeam",
+		V3(10, 1, 1.2),
+		gate * CFrame.new(0, 9.2, 0),
+		TownConfig.Palette.WoodDark,
+		Enum.Material.Wood
+	)
+	TownProps.sign(folder, gate * CFrame.new(0, 7.6, -0.7), armory.Sign, 7)
+	for _, rack in armory.Racks do
+		local base = TownProps.yawCFrame(rack.Origin, rack.Yaw)
+		local count = #rack.Items
+		local spacing = (rack :: any).Spacing or armory.Spacing
+		local width = count * spacing
+		-- a low wall behind the rack with the category sign
+		TownProps.part(
+			folder,
+			"RackWall",
+			V3(width + 1, 4, 0.8),
+			base * CFrame.new(0, 2, 2),
+			TownConfig.Palette.WoodDark,
+			Enum.Material.WoodPlanks
+		)
+		TownProps.sign(folder, base * CFrame.new(0, 5, 1.5), rack.Label, math.min(width, 8))
+		for i, id in rack.Items do
+			local item = Items[id]
+			if item then
+				local x = (i - (count + 1) / 2) * spacing
+				display(folder, base * CFrame.new(x, 0, 0), id, item)
+			else
+				warn(`GearService: no GearConfig item {id}`)
+			end
+		end
+	end
+end
+
+-- ===== Lifecycle =====
+
+local function onCharacter(player: Player, character: Model)
+	character:WaitForChild("UpperTorso", 10)
+	character:WaitForChild("KitWeapon", 6) -- KitService / ModelSwap dress the hero first
+	task.wait(0.5)
+	if player.Character == character and character.Parent then
+		barrier[player] = nil
+		wear(player)
+	end
+	-- a class swap rebuilds the weapon: enchant the new one
+	character.ChildAdded:Connect(function(child: Instance)
+		if child.Name == "KitWeapon" then
+			task.wait(0.2)
+			enchantWeapon(character, equipped(player, "Weapon"))
+		end
+	end)
+end
+
+-- Call after TownService.start() and before PlayerData.start() (registers onLoaded).
+function GearService.start()
+	buildArmory(workspace:FindFirstChild(TownConfig.FolderName) or workspace)
+	HealthService.addDamageModifier("gear", defend)
+	HealthService.onDamaged(onHit)
+	local function hook(player: Player)
+		player.CharacterAdded:Connect(function(character: Model)
+			onCharacter(player, character)
+		end)
+	end
+	Players.PlayerAdded:Connect(hook)
+	for _, player in Players:GetPlayers() do
+		hook(player)
+	end
+	Players.PlayerRemoving:Connect(function(player: Player)
+		hitCount[player] = nil
+		lastHurt[player] = nil
+		barrier[player] = nil
+	end)
+	PlayerData.onLoaded(function(player: Player)
+		mirror(player)
+		wear(player)
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(1)
+			tick()
+		end
+	end)
+end
+
+return GearService

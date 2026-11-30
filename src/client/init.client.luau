@@ -41,6 +41,7 @@ local Errands = require(script.Errands)
 local GatherFx = require(script.GatherFx)
 local GatherBag = require(script.GatherBag)
 local GatherJuice = require(script.GatherJuice)
+local GearPrompt = require(script.GearPrompt)
 local SettingsPanel = require(script.SettingsPanel)
 local TitleScreen = require(script.TitleScreen)
 local TownMap = require(script.TownMap)
@@ -111,3 +112,4 @@ ShopCard.start()
 CreatureTelegraphs.start()
 WildFeel.start() -- extra hit feel on wild-camp creatures only
 XpBar.start() -- hero level, XP bar, level-up popup + burst
+GearPrompt.start() -- Armory prompts show your own costs / equipped state

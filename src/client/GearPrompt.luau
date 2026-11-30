@@ -1,0 +1,92 @@
+--!strict
+-- Armory prompts (GearService): shows THIS player's state on each gear display. Local text only;
+-- the server decides every craft and equip. Reads the player attributes GearService sets:
+-- Gear_<Slot>, GearOwned, Trophy_<id>, plus Coins / Wood / Stone.
+
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local GearConfig = require(ReplicatedStorage.Shared.Config.GearConfig)
+
+local GearPrompt = {}
+
+function GearPrompt.start()
+	local player = Players.LocalPlayer
+
+	local function number(name: string): number
+		local value = player:GetAttribute(name)
+		return if type(value) == "number" then value else 0
+	end
+
+	local function costText(cost: GearConfig.Cost): string
+		local parts: { string } = {}
+		local function add(have: number, need: number?, label: string)
+			if need and need > 0 then
+				local mark = if have >= need then "" else "!"
+				table.insert(parts, `{mark}{math.min(have, need)}/{need} {label}`)
+			end
+		end
+		add(number("Coins"), cost.Coins, "coins")
+		add(number("Wood"), cost.Wood, "wood")
+		add(number("Stone"), cost.Stone, "stone")
+		for item, need in cost.Materials or {} do
+			add(number(item), need, string.lower(item))
+		end
+		for _, id in GearConfig.TrophyOrder do
+			add(number(`Trophy_{id}`), if cost.Trophies then cost.Trophies[id] else nil, GearConfig.Trophies[id])
+		end
+		return table.concat(parts, "  ")
+	end
+
+	local function refreshOne(prompt: ProximityPrompt)
+		local id = prompt:GetAttribute("GearId")
+		local item = if type(id) == "string" then GearConfig.Items[id] else nil
+		if not item then
+			return
+		end
+		local ownedText = player:GetAttribute("GearOwned")
+		local owned = type(ownedText) == "string" and table.find(string.split(ownedText, ","), id) ~= nil
+		if player:GetAttribute(`Gear_{item.Slot}`) == id then
+			prompt.ObjectText = `{item.Name} (equipped)`
+			prompt.ActionText = "Take off"
+		elseif owned then
+			prompt.ObjectText = item.Name
+			prompt.ActionText = "Equip"
+		else
+			prompt.ObjectText = `{item.Name}: {costText(item.Cost)}`
+			prompt.ActionText = `Craft {item.Name}`
+		end
+	end
+
+	local function refresh()
+		for _, prompt in CollectionService:GetTagged("GearPrompt") do
+			if prompt:IsA("ProximityPrompt") then
+				refreshOne(prompt)
+			end
+		end
+	end
+
+	CollectionService:GetInstanceAddedSignal("GearPrompt"):Connect(function(prompt: Instance)
+		if prompt:IsA("ProximityPrompt") then
+			refreshOne(prompt)
+		end
+	end)
+	player.AttributeChanged:Connect(function(name: string)
+		if
+			name == "GearOwned"
+			or name == "Coins"
+			or name == "Wood"
+			or name == "Stone"
+			or name == "Amber"
+			or name == "Crystal"
+			or string.sub(name, 1, 5) == "Gear_"
+			or string.sub(name, 1, 7) == "Trophy_"
+		then
+			refresh()
+		end
+	end)
+	refresh()
+end
+
+return GearPrompt
