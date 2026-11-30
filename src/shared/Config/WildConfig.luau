@@ -44,6 +44,10 @@ local WildConfig = {
 
 	TickSeconds = 1,
 	CampHalfSize = 42, -- leash box half width: leave it and the camp's creatures stop chasing you
+	-- ...unless you hurt one from outside: it answers its attacker for ProvokeSeconds while they stand
+	-- within ProvokeReach of its spawn (archers and mages can't farm a camp risk-free from the edge).
+	ProvokeSeconds = 8,
+	ProvokeReach = 90,
 	CampHeight = 40,
 	ActivateRange = 90, -- a player this close (and alive) wakes a camp
 	SleepSeconds = 30, -- a woken camp with nobody near for this long puts its creatures away
