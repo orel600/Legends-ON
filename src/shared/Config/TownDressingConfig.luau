@@ -8,7 +8,6 @@
 
 local C = Color3.fromRGB
 
-export type Ivy = { Base: Vector3, Normal: Vector3, Height: number }
 export type Clutter = { Kind: string, Position: Vector3, Yaw: number }
 export type Signpost = { Position: Vector3, Boards: { { Text: string, Direction: Vector3 } } }
 
@@ -36,6 +35,17 @@ local TownDressingConfig = {
 		"Bowl",
 		"Counter",
 		"Pole",
+		-- flat ground pieces (their shadow is never seen)
+		"Road",
+		"Grass",
+		"Square",
+		"Landing",
+		"RampIn",
+		"RampOut",
+		"Threshold",
+		"Floor",
+		"Joint",
+		"Trough",
 	},
 	-- One knob for phones: scales every random count (stones, moss, streaks). 1 = as tuned below.
 	Density = 1,
@@ -63,7 +73,7 @@ local TownDressingConfig = {
 		},
 		Corbels = { Step = 6, Size = Vector3.new(1.2, 1.6, 1.5), Drop = 2.7, Embed = 0.5 },
 		Ledge = { Height = 0.9, Protrude = 0.9, Drop = 1.35 },
-		MerlonCap = { Height = 0.45, Overhang = 0.3, SlitEvery = 3, GateSideReach = 12 },
+		MerlonCap = { Height = 0.45, Overhang = 0.3, SlitEvery = 3, GateSideReach = 60 }, -- caps within this of the gate
 		Streaks = { PerLength = 1 / 26, Width = NumberRange.new(0.6, 1.1), Length = NumberRange.new(5, 11) },
 		StreakColor = C(84, 82, 76),
 		Moss = {
@@ -77,15 +87,16 @@ local TownDressingConfig = {
 		Plinth = { Height = 5.5, Depth = 2.6 },
 		Quoin = { Row = 3.2, Long = 2.9, Short = 1.6, Protrude = 0.18, Color = C(168, 160, 146) },
 		Corbels = 3, -- per side, under the top ledge
-		-- Pointed slate roofs on the corner towers and the two gate towers (the middle towers keep an
-		-- open top for their guards). The flag moves up onto the peak.
+		-- Pointed slate roof on the two square gate towers (round towers: RoundRoof). The flag moves up
+		-- onto the peak.
 		Roof = {
 			Height = 14,
 			Overhang = 1.3,
 			Colors = { C(62, 70, 96), C(96, 58, 52), C(70, 84, 74), C(84, 70, 98) }, -- slate blue, rust, moss, plum
 			Finial = C(214, 170, 62),
 		},
-		RoofOn = { 1, 2, 3, 4 }, -- TownConfig.Tower.Positions index; the gate towers always get one
+		-- Carcassonne's round towers: tall pointed cones (Sides = flat faces of the cone; no shadows).
+		RoundRoof = { Height = 15, Overhang = 1.2, Sides = 8 },
 	},
 
 	Gate = {
@@ -94,16 +105,9 @@ local TownDressingConfig = {
 		CrestY = 19.6,
 	},
 
-	-- Climbing ivy: Base is the ground point on a wall face, Normal points away from the face.
-	Ivy = {
-		{ Base = Vector3.new(-19.4, 0, -157.1), Normal = Vector3.new(0, 0, -1), Height = 18 },
-		{ Base = Vector3.new(19.0, 0, -157.1), Normal = Vector3.new(0, 0, -1), Height = 12 },
-		{ Base = Vector3.new(-48, 0, -153.1), Normal = Vector3.new(0, 0, -1), Height = 14 },
-		{ Base = Vector3.new(62, 0, -153.1), Normal = Vector3.new(0, 0, -1), Height = 20 },
-		{ Base = Vector3.new(-40, 0, -146.9), Normal = Vector3.new(0, 0, 1), Height = 15 },
-		{ Base = Vector3.new(-91.9, 0, -20), Normal = Vector3.new(1, 0, 0), Height = 17 },
-		{ Base = Vector3.new(91.9, 0, 40), Normal = Vector3.new(-1, 0, 0), Height = 13 },
-	} :: { Ivy },
+	-- Climbing ivy: this many patches spread over the wall faces (mostly outside), clear of towers.
+	IvyCount = 9,
+	IvyHeight = NumberRange.new(12, 20),
 	IvyColors = { C(58, 98, 46), C(72, 116, 52), C(48, 84, 40) },
 
 	-- Shop fronts, by the building's Sign: a hanging sign with an icon, striped awnings over the lower
@@ -136,7 +140,7 @@ local TownDressingConfig = {
 	-- board's pointed end points (flat, any length); Text is player-facing.
 	Signposts = {
 		{
-			Position = Vector3.new(-15, 0, -194), -- outside, beside the road past the bridge
+			Position = Vector3.new(-15, 0, -242), -- outside, beside the road past the bridge
 			Boards = {
 				{ Text = "Ember Wastes (west)", Direction = Vector3.new(-1, 0, 0.1) },
 				{ Text = "Frostfang Peaks (north)", Direction = Vector3.new(-0.55, 0, 1) },
