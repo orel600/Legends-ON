@@ -133,7 +133,7 @@ function XpBar.start()
 
 	local xpText = UiKit.label(panel, "", 12, Theme.BodyFont)
 	xpText.Size = UDim2.new(1, -76, 0, 12)
-	xpText.Position = UDim2.new(0, 70, 0, -2)
+	xpText.Position = UDim2.fromOffset(70, -2)
 	xpText.TextXAlignment = Enum.TextXAlignment.Right
 	xpText.Visible = false -- shown briefly after a gain, so the bar stays small on phones
 
@@ -204,7 +204,7 @@ function XpBar.start()
 	end
 
 	-- "LEVEL UP" card, top centre, with what the level unlocked.
-	local card = UiKit.panel(gui, UDim2.fromOffset(320, 0), UDim2.new(0.5, 0, 0.22, 0), Vector2.new(0.5, 0))
+	local card = UiKit.panel(gui, UDim2.fromOffset(320, 0), UDim2.fromScale(0.5, 0.22), Vector2.new(0.5, 0))
 	card.AutomaticSize = Enum.AutomaticSize.Y
 	card.Visible = false
 	local cardPop = UiKit.scaler(card)
