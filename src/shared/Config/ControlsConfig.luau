@@ -25,7 +25,7 @@ local ControlsConfig = {
 		-- any more: HOLD Attack to charge it (CombatInput: HoldToChargeSeconds).
 		-- Arc slots fill in list order, so with 2-3 buttons they sit in the easiest thumb spots.
 		Buttons = {
-			{ Intent = "Basic", Label = "⚔️", Offset = Vector2.new(-150, -45), Size = 104 }, -- tap / hold = heavy
+			{ Intent = "Basic", Label = "⚔️", Offset = Vector2.new(-185, -75), Size = 100 }, -- tap / hold = heavy
 			{ Intent = "Special", Label = "✨", Offset = Vector2.zero, Size = 58, Arc = true },
 			{ Intent = "Guard", Label = "🛡️", Offset = Vector2.zero, Size = 58, Arc = true }, -- hold; not the archer
 			{ Intent = "Escape", Label = "💨", Offset = Vector2.zero, Size = 58, Arc = true }, -- kits with an escape
@@ -36,9 +36,9 @@ local ControlsConfig = {
 		-- The arc around Attack (same pixels-before-UIScale as Offset). Clear of the jump button on
 		-- phone and iPad (it sits right / above-right of Attack).
 		Arc = {
-			Center = Vector2.new(-150, -45), -- = the Attack button's centre
-			Radius = 118,
-			AnglesDegrees = { 180, 148, 116, 84 }, -- 180 = straight left, 90 = straight up
+			Center = Vector2.new(-185, -75), -- = the Attack button's centre
+			Radius = 112,
+			AnglesDegrees = { 180, 140, 100, 60 }, -- 180 = straight left, 90 = straight up
 		},
 		HoldToChargeSeconds = 0.3, -- holding Attack this long starts the heavy (charge) attack
 		IconFont = Enum.Font.GothamBold,
