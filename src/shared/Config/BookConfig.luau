@@ -1,0 +1,171 @@
+--!strict
+-- The Legends Book (thread "Charmy 2", Nir 30.11): a collection that fills as a player defeats each
+-- kind of open-world creature, visits places and finds gear and trophies. A full page gives a title
+-- (same Titles / Title save as the town shop) and coins; every page full gives the master title.
+-- Saved as data.Collection = { Found = { [entryId] = count }, Done = { [pageId] = true } }
+-- (made on load if missing, no schema bump). Numbers are PROPOSALS: tune after playtests.
+--
+-- How an entry is found (Kind):
+--   "Creature": a wild camp creature dies. Its key is the zone-monster id when the camp maps it to a
+--               3D monster (ZoneMonsterConfig.Camps), else its creature type (W1..W10). Keys lists
+--               every key that counts, so a camp that later gets a 3D model still fills the same entry.
+--   "Elite":    an elite with this affix dies (WildEliteService.onEliteKilled). Key "Boss" = Gnarlhorn.
+--   "Zone":     the player's Zone attribute is one of Keys ("Town", "Meadow", world zone ids).
+--   "Camp":     the player stands within CampVisitRadius of a WildConfig camp (Keys = camp ids).
+--   "Gear":     owned Armory gear (data.Gear.Owned) or bounty gear (data.WildGear).
+--   "Trophy":   a trophy was ever held (data.WildTrophies).
+
+export type Entry = {
+	Id: string,
+	Name: string, -- player-facing
+	Kind: string, -- see above
+	Keys: { string },
+	Hint: string, -- shown while not found yet
+}
+
+export type Page = {
+	Id: string,
+	Name: string,
+	Title: string, -- title id (Titles below) granted when every entry is found
+	Coins: number,
+	Entries: { Entry },
+}
+
+local function e(id: string, name: string, kind: string, keys: { string }, hint: string): Entry
+	return { Id = id, Name = name, Kind = kind, Keys = keys, Hint = hint }
+end
+
+local BookConfig = {
+	PollSeconds = 2, -- how often places, gear and trophies are checked
+	CampVisitRadius = 40, -- studs from a camp's centre that count as visiting it
+	ShareRadius = 80, -- players this close to a creature when it dies also get it in their book
+	Attribute = "BookFound", -- player attribute "id=count;id=count" (client book reads it)
+	DoneAttribute = "BookDone", -- player attribute "pageId;pageId"
+	MasterTitle = "BookMaster", -- given when every page is full
+	MasterCoins = 500,
+
+	Text = {
+		NewEntry = "New in your Legends Book: {name}!",
+		PageDone = 'Book page "{page}" complete! Title "{title}" + {coins} coins',
+		MasterDone = 'Every page complete! Title "{title}" + {coins} coins',
+		TitleOn = "Title on: {title}",
+		TitleOff = "Title off",
+	},
+
+	-- Titles the book gives (shown after the name, like the shop's titles).
+	Titles = {
+		BookForest = { Text = "the Forest Hunter" },
+		BookBeasts = { Text = "the Beastbreaker" },
+		BookLegends = { Text = "the Tyrant Slayer" },
+		BookPlaces = { Text = "the Wayfarer" },
+		BookGear = { Text = "the Armsmaster" },
+		BookTrophies = { Text = "the Trophy Hunter" },
+		BookMaster = { Text = "Keeper of Legends" },
+	} :: { [string]: { Text: string } },
+
+	Pages = {
+		{
+			Id = "Forest",
+			Name = "Forest Creatures",
+			Title = "BookForest",
+			Coins = 100,
+			Entries = {
+				e("Thornfang", "Thornfang", "Creature", { "W1" }, "Prowls the Biter Den"),
+				e("Bogspitter", "Bogspitter", "Creature", { "Bogspitter", "W2" }, "Spits from the Spitter Bog"),
+				e(
+					"ThornhideCharger",
+					"Thornhide Charger",
+					"Creature",
+					{ "ThornhideCharger", "W3" },
+					"Charges on Charger Ridge"
+				),
+				e("RotCrawler", "Rot Crawler", "Creature", { "W5" }, "Crawls in the Rotting Grove"),
+				e("MossbackBrute", "Mossback Brute", "Creature", { "MossbackBrute", "W9" }, "Rules Brute's Hollow"),
+			},
+		},
+		{
+			Id = "Beasts",
+			Name = "Ice and Fire Beasts",
+			Title = "BookBeasts",
+			Coins = 150,
+			Entries = {
+				e("Rimeclaw", "Rimeclaw", "Creature", { "Rimeclaw" }, "Hunts in Frostfang Peaks"),
+				e("Swooper", "Swooper", "Creature", { "W4" }, "Dives at the Frozen Spire"),
+				e("Cindermaw", "Cindermaw", "Creature", { "Cindermaw" }, "Burns in the Ember Wastes"),
+				e("Warder", "Warder", "Creature", { "W8" }, "Guards the Magma Throne"),
+			},
+		},
+		{
+			Id = "Legends",
+			Name = "Legends",
+			Title = "BookLegends",
+			Coins = 200,
+			Entries = {
+				e("Gnarlhorn", "Gnarlhorn", "Elite", { "Boss" }, "The Forest Tyrant wakes now and then"),
+				e("EliteBlazing", "Blazing elite", "Elite", { "Blazing" }, "A camp beast wreathed in fire"),
+				e("EliteFrost", "Frost elite", "Elite", { "Frost" }, "A camp beast wrapped in ice"),
+				e("EliteVampiric", "Bloodthirsty elite", "Elite", { "Vampiric" }, "A camp beast that drinks life"),
+				e("EliteStorm", "Stormcaller elite", "Elite", { "Storm" }, "A camp beast that calls lightning"),
+			},
+		},
+		{
+			Id = "Places",
+			Name = "Places",
+			Title = "BookPlaces",
+			Coins = 100,
+			Entries = {
+				e("Town", "The Town", "Zone", { "Town" }, "Where every legend starts"),
+				e("Meadow", "The Wild Lands", "Zone", { "Meadow" }, "Past the town walls"),
+				e("Frostfang", "Frostfang Peaks", "Zone", { "Frostfang" }, "Cold, high and far"),
+				e("Ember", "Ember Wastes", "Zone", { "Ember" }, "Hot, red and far"),
+				e("WolfDen", "Biter Den", "Camp", { "WolfDen" }, "A camp in the forest"),
+				e("Bog", "Spitter Bog", "Camp", { "Bog" }, "A camp in the forest"),
+				e("Ridge", "Charger Ridge", "Camp", { "Ridge" }, "A camp in the forest"),
+				e("Grove", "Rotting Grove", "Camp", { "Grove" }, "A camp in the forest"),
+				e("Hollow", "Brute's Hollow", "Camp", { "Hollow" }, "The deepest forest camp"),
+				e("Icehowl", "Icehowl Pack", "Camp", { "Icehowl" }, "A camp in Frostfang Peaks"),
+				e("FrozenSpire", "Frozen Spire", "Camp", { "FrozenSpire" }, "A camp in Frostfang Peaks"),
+				e("CinderNest", "Cinder Nest", "Camp", { "CinderNest" }, "A camp in the Ember Wastes"),
+				e("MagmaThrone", "Magma Throne", "Camp", { "MagmaThrone" }, "A camp in the Ember Wastes"),
+			},
+		},
+		{
+			Id = "Gear",
+			Name = "Gear",
+			Title = "BookGear",
+			Coins = 150,
+			Entries = {
+				e("FangNecklace", "Fang Necklace", "Gear", { "FangNecklace" }, "A hunter's bounty"),
+				e("TuskPauldrons", "Tusk Pauldrons", "Gear", { "TuskPauldrons" }, "A hunter's bounty"),
+				e("NightCape", "Night Cape", "Gear", { "NightCape" }, "A hunter's bounty"),
+				e("BruteCrown", "Brute Crown", "Gear", { "BruteCrown" }, "A hunter's bounty"),
+				e("EmberEdge", "Ember Edge", "Gear", { "EmberEdge" }, "Made at the Armory"),
+				e("Frostbite", "Frostbite", "Gear", { "Frostbite" }, "Made at the Armory"),
+				e("Bloodfang", "Bloodfang", "Gear", { "Bloodfang" }, "Made at the Armory"),
+				e("Stormcaller", "Stormcaller", "Gear", { "Stormcaller" }, "Made at the Armory"),
+				e("Dawnbreaker", "Dawnbreaker", "Gear", { "Dawnbreaker" }, "Made at the Armory"),
+				e("Leafguard", "Leafguard Vest", "Gear", { "Leafguard" }, "Made at the Armory"),
+				e("Hornplate", "Hornplate", "Gear", { "Hornplate" }, "Made at the Armory"),
+				e("WardenPlate", "Warden's Plate", "Gear", { "WardenPlate" }, "Made at the Armory"),
+				e("OakBuckler", "Oak Buckler", "Gear", { "OakBuckler" }, "Made at the Armory"),
+				e("StoneWard", "Stoneheart Ward", "Gear", { "StoneWard" }, "Made at the Armory"),
+				e("StormAegis", "Storm Aegis", "Gear", { "StormAegis" }, "Made at the Armory"),
+			},
+		},
+		{
+			Id = "Trophies",
+			Name = "Trophies",
+			Title = "BookTrophies",
+			Coins = 100,
+			Entries = {
+				e("EmberCore", "Ember Core", "Trophy", { "EmberCore" }, "Dropped by fiery beasts"),
+				e("FrostShard", "Frost Shard", "Trophy", { "FrostShard" }, "Dropped by icy beasts"),
+				e("BloodFang", "Blood Fang", "Trophy", { "BloodFang" }, "Dropped by bloodthirsty beasts"),
+				e("StormHorn", "Storm Horn", "Trophy", { "StormHorn" }, "Dropped by storm beasts"),
+				e("WardenHeart", "Warden Heart", "Trophy", { "WardenHeart" }, "Dropped by the Forest Tyrant"),
+			},
+		},
+	} :: { Page },
+}
+
+return BookConfig

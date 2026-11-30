@@ -26,6 +26,7 @@ function HudVisibility.modalOpen(): boolean
 	return gui:FindFirstChild("TitleScreen") ~= nil
 		or shown(gui, "CharacterSelect", "Panel")
 		or shown(gui, "SettingsPanel", "Panel")
+		or shown(gui, "LegendsBook", "Panel")
 end
 
 function HudVisibility.start()
