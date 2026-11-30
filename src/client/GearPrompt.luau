@@ -1,7 +1,7 @@
 --!strict
 -- Armory prompts (GearService): shows THIS player's state on each gear display. Local text only;
 -- the server decides every craft and equip. Reads the player attributes GearService sets:
--- Gear_<Slot>, GearOwned, Trophy_<id>, plus Coins / Wood / Stone.
+-- Gear_<Slot>, GearOwned, Trophy_<id>, plus Coins / Wood / Stone and Level (hero levels, PR #13).
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -53,6 +53,9 @@ function GearPrompt.start()
 		elseif owned then
 			prompt.ObjectText = item.Name
 			prompt.ActionText = "Equip"
+		elseif GearConfig.levelFor(item) and number("Level") < (GearConfig.levelFor(item) :: number) then
+			prompt.ObjectText = `{item.Name}: needs hero level {GearConfig.levelFor(item)}`
+			prompt.ActionText = "Locked"
 		else
 			prompt.ObjectText = `{item.Name}: {costText(item.Cost)}`
 			prompt.ActionText = `Craft {item.Name}`
@@ -75,6 +78,7 @@ function GearPrompt.start()
 	player.AttributeChanged:Connect(function(name: string)
 		if
 			name == "GearOwned"
+			or name == "Level"
 			or name == "Coins"
 			or name == "Wood"
 			or name == "Stone"

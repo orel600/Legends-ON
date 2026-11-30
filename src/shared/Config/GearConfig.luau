@@ -27,6 +27,7 @@ export type Item = {
 	Accent: Color3?,
 	Text: string, -- player-facing power line (shown above the display)
 	Cost: Cost,
+	MinLevel: number?, -- hero level needed to craft; default = MinLevelByRarity[Rarity]
 	-- Weapon powers (on a direct hit on a creature)
 	BurnShare: number?, -- burns for this share of the hit, split over BurnTicks
 	SlowSeconds: number?, -- every hit: Slowed
@@ -69,6 +70,11 @@ local GearConfig = {
 	SplashRadius = 8,
 	RegenDelay = 5,
 	BlastRadius = 12,
+
+	-- Hero level needed to CRAFT (thread "Luck 3"). Only used when hero levels exist in the game
+	-- (LevelConfig from thread "Asta 2", PR #13); without them nothing is locked. Gear you already own
+	-- is never locked. An item can override this with its own MinLevel.
+	MinLevelByRarity = { Common = 1, Rare = 3, Epic = 6, Legendary = 10 } :: { [string]: number },
 
 	Rarities = {
 		Common = { Label = "Common", Color = C(200, 200, 200) },
@@ -322,8 +328,20 @@ local GearConfig = {
 		Removed = "Took off {name}",
 		Missing = "You still need: {missing}",
 		NotLoaded = "Your bag is still loading, try again in a moment",
+		NeedLevel = "Reach hero level {level} to craft {name}",
+		Unlock = "Armory: {rarity} gear",
 		BarrierUp = "Barrier ready",
 	},
 }
+
+-- Hero level needed to craft this item, or nil when hero levels are not in the game.
+function GearConfig.levelFor(item: Item): number?
+	local config = (script.Parent :: Instance):FindFirstChild("LevelConfig")
+	if not config then
+		return nil
+	end
+	local need = item.MinLevel or GearConfig.MinLevelByRarity[item.Rarity] or 1
+	return if need > 1 then need else nil
+end
 
 return GearConfig
