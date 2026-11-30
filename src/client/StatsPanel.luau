@@ -165,19 +165,19 @@ function StatsPanel.start()
 		stripe.Parent = holder
 
 		local name = UiKit.label(holder, stat.Name, 20)
-		name.Size = UDim2.new(0, 150, 0, 24)
+		name.Size = UDim2.fromOffset(150, 24)
 		name.Position = UDim2.fromOffset(20, 4)
 		name.TextXAlignment = Enum.TextXAlignment.Left
 		name.TextColor3 = stat.Color
 
 		local effect = UiKit.label(holder, "", 14, Theme.BodyFont)
-		effect.Size = UDim2.new(0, 190, 0, 18)
+		effect.Size = UDim2.fromOffset(190, 18)
 		effect.Position = UDim2.fromOffset(20, 28)
 		effect.TextXAlignment = Enum.TextXAlignment.Left
 
 		-- Thin progress line toward the cap.
 		local track = Instance.new("Frame")
-		track.Size = UDim2.new(0, 190, 0, 4)
+		track.Size = UDim2.fromOffset(190, 4)
 		track.Position = UDim2.fromOffset(20, 48)
 		track.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
 		track.BackgroundTransparency = 0.4

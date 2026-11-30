@@ -249,6 +249,7 @@ function XpBar.start()
 
 	-- "LEVEL UP" card, top centre, with what the level unlocked.
 	local card = UiKit.panel(gui, UDim2.fromOffset(320, 0), UDim2.fromScale(0.5, 0.22), Vector2.new(0.5, 0))
+	card.Name = "LevelUpCard" -- StageHud holds its notices back while this shows
 	card.AutomaticSize = Enum.AutomaticSize.Y
 	card.Visible = false
 	local cardPop = UiKit.scaler(card)
