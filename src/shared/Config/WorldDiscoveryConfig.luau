@@ -332,7 +332,7 @@ local WorldDiscoveryConfig = {
 			Width = 520,
 			Height = 90,
 			Colors = { C(90, 255, 170), C(120, 180, 255), C(200, 120, 255) },
-			NightTransparency = 0.55,
+			NightTransparency = 0.35, -- brighter: v2 test found it faint at phone size
 			DayTransparency = 0.94,
 		},
 		LavaBursts = { EverySeconds = NumberRange.new(1.2, 3), Range = 160 },

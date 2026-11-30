@@ -338,6 +338,7 @@ local function buildAurora()
 			beam.Attachment1 = att1
 			beam.FaceCamera = true
 			beam.LightEmission = 1
+			beam.Brightness = 1.6
 			beam.LightInfluence = 0
 			beam.Segments = 24
 			beam.Color = ColorSequence.new(a.Colors[k], a.Colors[k % count + 1])
