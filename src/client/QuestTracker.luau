@@ -122,7 +122,7 @@ function QuestTracker.start()
 		end
 		if newlyDone then
 			pop:pop(1.15, 0.3)
-			MusicDirector.playUi("LevelUp")
+			MusicDirector.playUi("QuestDone")
 			if compact and not openOnPhone then
 				-- Closed on a phone: show it for a few seconds so the completed quest is seen.
 				panel.Visible = true

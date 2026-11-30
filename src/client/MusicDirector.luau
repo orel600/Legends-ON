@@ -5,6 +5,10 @@
 -- track plays quieter; a sting ducks the music while it plays.
 -- UI sounds: MusicDirector.playUi(name) for other HUD modules, plus coin gains, forge levels and
 -- wave starts heard here from the server's attributes / StageEvents. M mutes the music.
+-- Our own sounds (Zora 3): a track's Custom id (Config.CustomAudioIds) is tried before its library
+-- ids. Our music files have a LoopEnd: a fresh copy starts LoopOverlap seconds before it and the
+-- two crossfade, so no file ever loops on its own seam. Zone beds (AudioConfig.Ambience) loop under
+-- the music outside runs; entering Frostfang / Ember plays its sting. playAt = 3D one-shots.
 
 local CollectionService = game:GetService("CollectionService")
 local ContentProvider = game:GetService("ContentProvider")
@@ -15,6 +19,7 @@ local SoundService = game:GetService("SoundService")
 local UserInputService = game:GetService("UserInputService")
 
 local AudioConfig = require(ReplicatedStorage.Shared.Config.AudioConfig)
+local CustomAudioIds = require(ReplicatedStorage.Shared.Config.CustomAudioIds)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
@@ -26,7 +31,11 @@ type Track = AudioConfig.Track
 local MusicDirector = {}
 
 local uiGroup: SoundGroup? = nil
+local musicGroup: SoundGroup? = nil
+local creatureGroup: SoundGroup? = nil
 local resolved: { [Track]: Sound | false } = {} -- false = tried, nothing loaded
+local usedCustom: { [Track]: boolean } = {} -- the loaded sound is our own file
+local duckUntil = 0
 local lastUi: { [string]: number } = {}
 
 local function group(name: string, volume: number): SoundGroup
@@ -43,7 +52,15 @@ local function resolve(track: Track, parent: SoundGroup, looped: boolean): Sound
 	if cached ~= nil then
 		return if cached then cached else nil
 	end
+	local candidates: { number } = {}
+	local customId = if track.Custom then CustomAudioIds.get(track.Custom) else nil
+	if customId then
+		table.insert(candidates, customId)
+	end
 	for _, id in track.Ids do
+		table.insert(candidates, id)
+	end
+	for _, id in candidates do
 		local sound = Instance.new("Sound")
 		sound.SoundId = `rbxassetid://{id}`
 		sound.Looped = looped
@@ -58,12 +75,38 @@ local function resolve(track: Track, parent: SoundGroup, looped: boolean): Sound
 		if loaded then
 			sound.Parent = parent
 			resolved[track] = sound
+			usedCustom[track] = id == customId
 			return sound
 		end
 		sound:Destroy()
 	end
 	resolved[track] = false
 	return nil
+end
+
+-- Our own file's volume once it loaded, else the library one.
+local function volumeOf(track: Track): number
+	return if usedCustom[track] then track.CustomVolume or track.Volume else track.Volume
+end
+
+-- Can this track make any sound at all (a library id, or our own id filled in)?
+local function hasSource(track: Track?): boolean
+	return track ~= nil and (#track.Ids > 0 or (track.Custom ~= nil and CustomAudioIds.get(track.Custom) ~= nil))
+end
+
+-- A one-shot copy of a resolved track, started (skipping Start seconds of our own file's silence).
+local function fire(track: Track, template: Sound, parent: Instance): Sound
+	local sound = template:Clone()
+	sound.Volume = volumeOf(track)
+	sound.Parent = parent
+	if usedCustom[track] and track.Start then
+		sound.TimePosition = track.Start
+	end
+	sound.Ended:Once(function()
+		sound:Destroy()
+	end)
+	sound:Play()
+	return sound
 end
 
 function MusicDirector.playUi(name: string)
@@ -80,13 +123,41 @@ function MusicDirector.playUi(name: string)
 	task.spawn(function()
 		local template = resolve(track, g, false)
 		if template then
-			local sound = template:Clone()
-			sound.Volume = track.Volume
-			sound.Parent = g
-			sound.Ended:Once(function()
-				sound:Destroy()
-			end)
-			sound:Play()
+			fire(track, template, g)
+		end
+	end)
+end
+
+-- A sting over the music (ducks it while it plays). Safe to call before start (does nothing).
+function MusicDirector.sting(name: string)
+	local track = AudioConfig.Stings[name]
+	local g = musicGroup
+	if not track or not g then
+		return
+	end
+	task.spawn(function()
+		local template = resolve(track, g, false)
+		if template then
+			local sound = fire(track, template, g)
+			duckUntil = os.clock() + math.max(sound.TimeLength, 2)
+		end
+	end)
+end
+
+-- A 3D one-shot from AudioConfig.Creatures at `part` (heard up to the track's Range).
+function MusicDirector.playAt(name: string, part: BasePart)
+	local track = AudioConfig.Creatures[name]
+	local g = creatureGroup
+	if not track or not g then
+		return
+	end
+	task.spawn(function()
+		local template = resolve(track, g, false)
+		if template and part.Parent then
+			template.RollOffMode = Enum.RollOffMode.InverseTapered
+			template.RollOffMinDistance = 12
+			template.RollOffMaxDistance = track.Range or 150
+			fire(track, template, part)
 		end
 	end)
 end
@@ -125,7 +196,7 @@ local function outOfRunZone(): string
 		return "Meadow"
 	end
 	if WorldZones.isWorldZone(zone) then
-		return if AudioConfig.Music[zone] then zone else "Meadow" -- a zone's own track once one is picked
+		return if hasSource(AudioConfig.Music[zone]) then zone else "Meadow" -- its own track once it has one
 	end
 	if townClock and type(townClock.isNight) == "function" then
 		local ok, night = pcall(townClock.isNight, game:GetService("Lighting").ClockTime)
@@ -152,7 +223,10 @@ end
 function MusicDirector.start()
 	local music = group("Music", AudioConfig.MusicVolume)
 	local ui = group("UiSFX", AudioConfig.UiVolume)
+	local ambience = group("Ambience", AudioConfig.AmbienceVolume)
 	uiGroup = ui
+	musicGroup = music
+	creatureGroup = group("CreatureSFX", 1)
 	for _, track in AudioConfig.Ui do -- preload so the first play is on time
 		task.spawn(resolve, track, ui, false)
 	end
@@ -171,10 +245,45 @@ function MusicDirector.start()
 		end
 	end)
 
-	-- Music: each playing track has a target volume; Heartbeat moves volumes towards targets.
-	local playing: { [Sound]: { target: number, base: number } } = {}
+	-- Music and zone beds: each playing sound has a target volume; Heartbeat moves volumes towards
+	-- targets. `copy` = a crossfade copy of one of our music files (destroyed once silent).
+	type Entry = {
+		target: number,
+		base: number,
+		track: Track,
+		fade: number,
+		bed: boolean, -- a zone bed: not ducked, not scaled between waves
+		copy: boolean,
+		handed: boolean, -- already crossfading into its next copy
+	}
+	local playing: { [Sound]: Entry } = {}
 	local zone: string? = nil
-	local duckUntil = 0
+	local bedZone: string? = nil
+
+	local function start(track: Track, sound: Sound, bed: boolean)
+		local entry = playing[sound]
+		if entry then
+			entry.target = volumeOf(track)
+			entry.fade = AudioConfig.CrossfadeSeconds
+			entry.handed = false
+		else
+			local volume = volumeOf(track)
+			playing[sound] = {
+				target = volume,
+				base = volume,
+				track = track,
+				fade = AudioConfig.CrossfadeSeconds,
+				bed = bed,
+				copy = false,
+				handed = false,
+			}
+			sound.Volume = 0
+			sound.TimePosition = 0
+		end
+		if not sound.IsPlaying then
+			sound:Play()
+		end
+	end
 
 	local function switchTo(newZone: string)
 		if newZone == zone then
@@ -182,7 +291,9 @@ function MusicDirector.start()
 		end
 		zone = newZone
 		for _, entry in playing do
-			entry.target = 0
+			if not entry.bed then
+				entry.target = 0
+			end
 		end
 		local track = AudioConfig.Music[newZone]
 		if not track then
@@ -190,50 +301,73 @@ function MusicDirector.start()
 		end
 		task.spawn(function()
 			local sound = resolve(track, music, true)
-			if not sound or zone ~= newZone then
-				return
-			end
-			local entry = playing[sound]
-			if entry then
-				entry.target = track.Volume
-			else
-				playing[sound] = { target = track.Volume, base = track.Volume }
-				sound.Volume = 0
-				sound.TimePosition = 0
-			end
-			if not sound.IsPlaying then
-				sound:Play()
+			if sound and zone == newZone then
+				start(track, sound, false)
 			end
 		end)
 	end
 
-	local function sting(name: string)
-		local track = AudioConfig.Stings[name]
+	local function switchBed(newZone: string?)
+		if newZone == bedZone then
+			return
+		end
+		bedZone = newZone
+		for _, entry in playing do
+			if entry.bed then
+				entry.target = 0
+			end
+		end
+		local track = if newZone then AudioConfig.Ambience[newZone] else nil
 		if not track then
 			return
 		end
 		task.spawn(function()
-			local template = resolve(track, music, false)
-			if not template then
-				return
+			local sound = resolve(track, ambience, true)
+			if sound and bedZone == newZone then
+				start(track, sound, true)
 			end
-			local sound = template:Clone()
-			sound.Volume = track.Volume
-			sound.Parent = music
-			sound.Ended:Once(function()
-				sound:Destroy()
-			end)
-			sound:Play()
-			duckUntil = os.clock() + math.max(sound.TimeLength, 2)
 		end)
 	end
 
+	-- Our music file is about to reach its LoopEnd: start a fresh copy and crossfade into it.
+	local function handOff(sound: Sound, entry: Entry)
+		entry.handed = true
+		entry.target = 0
+		entry.fade = AudioConfig.LoopOverlap
+		local copy = sound:Clone()
+		copy.Volume = 0
+		copy.TimePosition = 0
+		copy.Parent = sound.Parent
+		playing[copy] = {
+			target = volumeOf(entry.track),
+			base = entry.base,
+			track = entry.track,
+			fade = AudioConfig.LoopOverlap,
+			bed = entry.bed,
+			copy = true,
+			handed = false,
+		}
+		copy:Play()
+	end
+
 	local zoneCheck = 0
+	local lastPlace: any = Players.LocalPlayer:GetAttribute("Zone")
 	RunService.Heartbeat:Connect(function(dt: number)
 		zoneCheck -= dt
 		if zoneCheck <= 0 then
 			zoneCheck = 0.5
-			switchTo(currentZone())
+			local now = currentZone()
+			switchTo(now)
+			local place = Players.LocalPlayer:GetAttribute("Zone")
+			local inRun = now == "Boss" or string.sub(now, 1, 5) == "Stage"
+			switchBed(if inRun or type(place) ~= "string" then nil else place)
+			if place ~= lastPlace then
+				local stingName = if type(place) == "string" then AudioConfig.ZoneStings[place] else nil
+				if stingName then
+					MusicDirector.sting(stingName)
+				end
+				lastPlace = place
+			end
 		end
 		local scale = 1
 		if attr("Stage_State") == "Pause" then
@@ -242,27 +376,40 @@ function MusicDirector.start()
 		if os.clock() < duckUntil then
 			scale = math.min(scale, AudioConfig.StingDuckVolume)
 		end
-		local step = dt / AudioConfig.CrossfadeSeconds
 		for sound, entry in playing do
-			local goal = entry.target * scale
+			local loopEnd = entry.track.LoopEnd
+			if
+				loopEnd
+				and usedCustom[entry.track]
+				and not entry.handed
+				and entry.target > 0
+				and sound.TimePosition >= loopEnd - AudioConfig.LoopOverlap
+			then
+				handOff(sound, entry)
+			end
+			local goal = if entry.bed then entry.target else entry.target * scale
+			local step = dt / entry.fade * entry.base
 			local volume = sound.Volume
 			if volume < goal then
-				sound.Volume = math.min(goal, volume + step * entry.base)
+				sound.Volume = math.min(goal, volume + step)
 			elseif volume > goal then
-				sound.Volume = math.max(goal, volume - step * entry.base)
+				sound.Volume = math.max(goal, volume - step)
 			end
 			if entry.target == 0 and sound.Volume <= 0 then
 				sound:Stop()
 				playing[sound] = nil
+				if entry.copy then
+					sound:Destroy()
+				end
 			end
 		end
 	end)
 
 	Net.getEvent("StageEvent").OnClientEvent:Connect(function(kind: any)
 		if kind == "RunWon" then
-			sting("Victory")
+			MusicDirector.sting("Victory")
 		elseif kind == "RunLost" then
-			sting("Defeat")
+			MusicDirector.sting("Defeat")
 		elseif kind == "StageCleared" then
 			MusicDirector.playUi("LevelUp")
 		elseif kind == "WaveStarted" then

@@ -416,7 +416,8 @@ local function updateSounds()
 	local night = TownClock.isNight(Lighting.ClockTime)
 	for _, a in ambients do
 		local when = a.def.When
-		local on = inLobby and (when == "Always" or (when == "Night") == night)
+		local here = if a.def.TownOnly then zone == "Town" else inLobby
+		local on = here and (when == "Always" or (when == "Night") == night)
 		local goal = if on then a.def.Volume else 0
 		a.sound.Volume += (goal - a.sound.Volume) * 0.25
 	end

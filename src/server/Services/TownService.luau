@@ -611,7 +611,7 @@ local function buildGate()
 		prompt.Parent = entry[1]
 		prompt.Triggered:Connect(function()
 			callDownUntil = os.clock() + Bridge.CallDownSeconds
-			playSound(TownConfig.BellSoundIds, bell, 0.8)
+			playSound(TownConfig.BellSoundIds, bell, TownConfig.BellVolume)
 		end)
 		table.insert(gatePrompts, prompt)
 	end
@@ -642,7 +642,7 @@ local function moveGate(raise: boolean, instant: boolean)
 		return
 	end
 	if bridgePart then
-		playSound(TownConfig.BridgeSoundIds, bridgePart, 0.8)
+		playSound(TownConfig.BridgeSoundIds, bridgePart, TownConfig.BridgeVolume)
 	end
 	bridgeAnimating = true
 	task.spawn(function()

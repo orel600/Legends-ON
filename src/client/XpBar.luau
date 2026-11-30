@@ -240,6 +240,9 @@ function XpBar.start()
 		card.Visible = true
 		cardPop:pop(1.4, 0.35)
 		MusicDirector.playUi("LevelUp")
+		if #lines > 0 then
+			task.delay(0.6, MusicDirector.playUi, "Unlock")
+		end
 		local shownAt = os.clock()
 		cardShownAt = shownAt
 		task.delay(Bar.PopupSeconds, function()

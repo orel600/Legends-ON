@@ -46,6 +46,7 @@ local GatherJuice = require(script.GatherJuice)
 local GearPrompt = require(script.GearPrompt)
 local WildEliteFx = require(script.WildEliteFx)
 local BossAnimator = require(script.BossAnimator)
+local WildSounds = require(script.WildSounds)
 local SettingsPanel = require(script.SettingsPanel)
 local TitleScreen = require(script.TitleScreen)
 local TownMap = require(script.TownMap)
@@ -109,6 +110,7 @@ GatherBag.start() -- wood + stone counter next to the coins
 GatherJuice.start() -- gathering sounds, lucky hits, Frenzy, golden nodes, rare finds, tool upgrades
 WildEliteFx.start() -- elite / boss power tells fill up, trophy gems spin and sparkle
 BossAnimator.start() -- the wild boss's own walk and roar clips on its real model
+WildSounds.start() -- boss / elite / trophy sounds (our own files, silent until uploaded)
 SettingsPanel.start()
 TitleScreen.start()
 TownMap.start()

@@ -30,6 +30,10 @@ export type SoundDef = {
 	Volume: number,
 	Pitch: { number }, -- { min, max } random each play
 	Range: number, -- studs; silent beyond this
+	-- Our own sounds (CustomAudioIds names), each with its own volume. Every one that loads is used,
+	-- picked at random per play, with CustomPitch; none loaded = the Ids / Volume / Pitch above.
+	Custom: { { Name: string, Volume: number } }?,
+	CustomPitch: { number }?,
 }
 
 local C = Color3.fromRGB
@@ -124,31 +128,75 @@ local GatherFunConfig = {
 	-- ===== Sounds (client) =====
 	-- PLACEHOLDERS: sounds that ship inside every Roblox client (always load, no upload).
 	-- QUINN: audition on a phone; swap for better library ids here, no code change needed.
+	-- Our own sounds (Custom) win once their ids are filled in Config.CustomAudioIds.
 	SoundsVolume = 1,
+	CustomPitch = { 0.95, 1.05 }, -- default small random pitch for our own sounds
 	Sounds = {
-		Chop = { Ids = { "rbxasset://sounds/hit.wav" }, Volume = 0.7, Pitch = { 0.55, 0.7 }, Range = 70 },
-		Mine = { Ids = { "rbxasset://sounds/collide.wav" }, Volume = 0.8, Pitch = { 1.1, 1.35 }, Range = 70 },
-		Crit = { Ids = { "rbxasset://sounds/swordlunge.wav" }, Volume = 0.8, Pitch = { 1.1, 1.25 }, Range = 80 },
-		TreeCrash = { Ids = { "rbxasset://sounds/snap.wav" }, Volume = 1, Pitch = { 0.35, 0.45 }, Range = 120 },
-		RockBurst = { Ids = { "rbxasset://sounds/collide.wav" }, Volume = 1, Pitch = { 0.45, 0.55 }, Range = 120 },
+		Chop = {
+			Ids = { "rbxasset://sounds/hit.wav" },
+			Volume = 0.7,
+			Pitch = { 0.55, 0.7 },
+			Range = 70,
+			Custom = { { Name = "lo_chop_1", Volume = 0.4 }, { Name = "lo_chop_2", Volume = 0.4 } },
+		},
+		Mine = {
+			Ids = { "rbxasset://sounds/collide.wav" },
+			Volume = 0.8,
+			Pitch = { 1.1, 1.35 },
+			Range = 70,
+			Custom = { { Name = "lo_mine_1", Volume = 0.6 }, { Name = "lo_mine_2", Volume = 1.2 } },
+		},
+		Crit = {
+			Ids = { "rbxasset://sounds/swordlunge.wav" },
+			Volume = 0.8,
+			Pitch = { 1.1, 1.25 },
+			Range = 80,
+			Custom = { { Name = "lo_crit", Volume = 0.5 } },
+		},
+		TreeCrash = {
+			Ids = { "rbxasset://sounds/snap.wav" },
+			Volume = 1,
+			Pitch = { 0.35, 0.45 },
+			Range = 120,
+			Custom = { { Name = "lo_tree_crash", Volume = 0.5 } },
+		},
+		RockBurst = {
+			Ids = { "rbxasset://sounds/collide.wav" },
+			Volume = 1,
+			Pitch = { 0.45, 0.55 },
+			Range = 120,
+			Custom = { { Name = "lo_rock_burst", Volume = 0.6 } },
+		},
 		Rare = {
 			Ids = { "rbxasset://sounds/electronicpingshort.wav" },
 			Volume = 0.9,
 			Pitch = { 1.45, 1.55 },
 			Range = 150,
+			Custom = { { Name = "lo_rare", Volume = 0.7 } },
+			CustomPitch = { 1, 1 }, -- a melody: keep it in tune
 		},
-		Frenzy = { Ids = { "rbxasset://sounds/unsheath.wav" }, Volume = 0.9, Pitch = { 0.8, 0.85 }, Range = 80 },
+		Frenzy = {
+			Ids = { "rbxasset://sounds/unsheath.wav" },
+			Volume = 0.9,
+			Pitch = { 0.8, 0.85 },
+			Range = 80,
+			Custom = { { Name = "lo_frenzy", Volume = 0.5 } },
+		},
 		Upgrade = {
 			Ids = { "rbxasset://sounds/electronicpingshort.wav" },
 			Volume = 1,
 			Pitch = { 0.9, 0.95 },
 			Range = 100,
+			Custom = { { Name = "lo_upgrade", Volume = 0.6 } },
+			CustomPitch = { 1, 1 },
 		},
 		Golden = {
 			Ids = { "rbxasset://sounds/electronicpingshort.wav" },
 			Volume = 0.5,
 			Pitch = { 2, 2.1 },
 			Range = 60,
+			Custom = { { Name = "lo_golden", Volume = 1.5 } },
+			CustomPitch = { 1, 1 },
 		},
 	} :: { [string]: SoundDef },
 }
