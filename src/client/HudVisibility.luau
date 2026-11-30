@@ -2,12 +2,14 @@
 -- HUD visibility (Gauche): while a full-screen panel is up (title screen, class select, settings),
 -- the HUD ScreenGuis in UiConfig.Hud.HideWhileModal are switched off, so nothing overlaps the
 -- panel on small screens. They come back when the panel closes. The only writer of their Enabled.
+-- Phones also hide UiConfig.Tutorial.HideOnPhoneUntilDone until the first-time tutorial is done.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
+local UiKit = require(script.Parent.UiKit)
 
 local HudVisibility = {}
 
@@ -29,10 +31,18 @@ function HudVisibility.modalOpen(): boolean
 end
 
 function HudVisibility.start()
-	local gui = Players.LocalPlayer:WaitForChild("PlayerGui")
+	local player = Players.LocalPlayer
+	local gui = player:WaitForChild("PlayerGui")
+	local hideUntilDone: { [string]: boolean } = {}
+	for _, name in UiConfig.Tutorial.HideOnPhoneUntilDone do
+		hideUntilDone[name] = true
+	end
 	RunService.RenderStepped:Connect(function()
-		local wanted = not HudVisibility.modalOpen()
+		local free = not HudVisibility.modalOpen()
+		local step = player:GetAttribute("TutorialStep")
+		local learning = UiKit.compact() and type(step) == "number" and step < UiConfig.Tutorial.DoneStep
 		for _, name in UiConfig.Hud.HideWhileModal do
+			local wanted = free and not (learning and hideUntilDone[name])
 			local screen = gui:FindFirstChild(name)
 			if screen and screen:IsA("ScreenGui") and screen.Enabled ~= wanted then
 				screen.Enabled = wanted

@@ -59,6 +59,7 @@ local KeeperLookService = require(Services.KeeperLookService)
 local CombatDebug = require(Services.CombatDebug)
 local GameAnalytics = require(Services.GameAnalytics)
 local DailyService = require(Services.DailyService)
+local TutorialRewardService = require(Services.TutorialRewardService)
 
 Remotes.init()
 
@@ -146,6 +147,7 @@ ErrandService.start() -- town errands from the shopkeepers (after Town/Wild/Gath
 GearService.start() -- the Armory: craft + equip special weapons, armor, shields, skins; registers onLoaded
 GameAnalytics.start() -- Roblox Analytics funnel + first-time events (after Prefs/Errand/Level); registers onLoaded
 DailyService.start() -- daily login streak reward (after GameAnalytics); registers onLoaded + a remote
+TutorialRewardService.start() -- coins + XP at each first-time tutorial step, server-checked proof
 
 -- Once, after everything started: one warning per config / model problem, then a summary line.
 task.spawn(Validator.run, ArenaService.ROOM_COUNT)

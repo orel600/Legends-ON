@@ -59,6 +59,7 @@ local AnalyticsConfig = {
 			{ Pattern = "^errand", Sku = "TownQuest", Type = "Gameplay" },
 			{ Pattern = "^quest", Sku = "DailyQuest", Type = "TimedReward" },
 			{ Pattern = "^daily", Sku = "DailyLogin", Type = "TimedReward" },
+			{ Pattern = "^tutorial", Sku = "Tutorial", Type = "Onboarding" },
 			{ Pattern = "^trade", Sku = "SellResources", Type = "Gameplay" },
 			{ Pattern = "^perk", Sku = "Perk", Type = "Shop" },
 			{ Pattern = "^armory", Sku = "Armory", Type = "Shop" },
