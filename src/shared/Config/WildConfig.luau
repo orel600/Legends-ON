@@ -103,6 +103,48 @@ local WildConfig = {
 			ClearCoins = 60,
 			Color = C(60, 60, 70),
 		},
+		-- World zones (WorldZonesConfig, Nir 29.11): tougher camps past the meadow. Appended so the
+		-- forest camps keep their leash rooms (FirstRoomId + index).
+		{
+			Id = "Icehowl",
+			Name = "Icehowl Pack",
+			Position = Vector3.new(-70, 0, 360), -- Frostfang Peaks
+			Groups = { { Type = "W6", Count = 2 }, { Type = "W1", Count = 3 } },
+			NightExtra = { Type = "W1", Count = 2 },
+			HealthScale = 1.1,
+			ClearCoins = 45,
+			Color = C(140, 190, 230),
+		},
+		{
+			Id = "FrozenSpire",
+			Name = "Frozen Spire",
+			Position = Vector3.new(60, 0, 480), -- Frostfang Peaks, far end
+			Groups = { { Type = "W7", Count = 2 }, { Type = "W4", Count = 2 } },
+			NightExtra = { Type = "W4", Count = 1 },
+			HealthScale = 1.2,
+			ClearCoins = 70,
+			Color = C(90, 150, 220),
+		},
+		{
+			Id = "CinderNest",
+			Name = "Cinder Nest",
+			Position = Vector3.new(-350, 0, -70), -- Ember Wastes
+			Groups = { { Type = "W4", Count = 2 }, { Type = "W2", Count = 2 } },
+			NightExtra = { Type = "W2", Count = 1 },
+			HealthScale = 1.2,
+			ClearCoins = 55,
+			Color = C(230, 110, 40),
+		},
+		{
+			Id = "MagmaThrone",
+			Name = "Magma Throne",
+			Position = Vector3.new(-480, 0, 60), -- Ember Wastes, far end
+			Groups = { { Type = "W9", Count = 1 }, { Type = "W8", Count = 1 }, { Type = "W6", Count = 1 } },
+			NightExtra = { Type = "W3", Count = 1 },
+			HealthScale = 0.8,
+			ClearCoins = 100,
+			Color = C(180, 40, 30),
+		},
 	} :: { Camp },
 
 	-- The hunter: a townsperson by the road outside the gate who hands out camp bounties, one at a
@@ -151,6 +193,15 @@ local WildConfig = {
 			Coins = 120,
 			Gear = "BruteCrown",
 			Text = "Defeat the brute in Brute's Hollow",
+		},
+		-- World zones (29.11), after the forest bounties.
+		{ Id = "Icehowl", Camp = "Icehowl", Goal = 1, Coins = 70, Text = "Clear the Icehowl Pack (Frostfang Peaks)" },
+		{
+			Id = "Magma",
+			Camp = "MagmaThrone",
+			Goal = 1,
+			Coins = 130,
+			Text = "Topple the Magma Throne (Ember Wastes)",
 		},
 	} :: { Bounty },
 	-- Saves from before bounty Ids stored only a position in this old list (no gather bounties):

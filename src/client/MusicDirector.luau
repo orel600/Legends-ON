@@ -18,6 +18,7 @@ local AudioConfig = require(ReplicatedStorage.Shared.Config.AudioConfig)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
+local WorldZones = require(ReplicatedStorage.Shared.WorldZones)
 local Settings = require(script.Parent.Settings)
 
 type Track = AudioConfig.Track
@@ -123,6 +124,9 @@ local function outOfRunZone(): string
 	if zone == "Meadow" then
 		return "Meadow"
 	end
+	if WorldZones.isWorldZone(zone) then
+		return if AudioConfig.Music[zone] then zone else "Meadow" -- a zone's own track once one is picked
+	end
 	if townClock and type(townClock.isNight) == "function" then
 		local ok, night = pcall(townClock.isNight, game:GetService("Lighting").ClockTime)
 		if ok and night then
@@ -135,7 +139,7 @@ end
 local function currentZone(): string
 	local state = attr("Stage_State")
 	local zone = Players.LocalPlayer:GetAttribute("Zone")
-	if state == nil or state == "Idle" or state == "Won" or zone == "Town" or zone == "Meadow" then
+	if state == nil or state == "Idle" or state == "Won" or WorldZones.isOverworld(zone) then
 		return outOfRunZone() -- also: a player still in town while others run a stage
 	end
 	if state == "Wave" and bossAlive() then
