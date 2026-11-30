@@ -94,27 +94,20 @@ end
 -- Deep breathing, a slow weight shift from foot to foot and a slow look around. t = seconds.
 function MonsterMotion.idle(t: number): Pose
 	-- Round 3 (30.11): bigger, slower moves so the idle reads at phone size.
-	-- Deep breath, a weight shift, a slow look around and a shoulder "huff" every ~4 s.
+	-- Deep breath, upper-body sway, a slow look around and a shoulder "huff" every ~4 s.
 	local p = stance()
 	local b = math.sin(TAU * 0.28 * t)
 	local l = math.sin(TAU * 0.09 * t)
 	local w = math.sin(TAU * 0.16 * t)
 	local huff = math.max(0, math.sin(TAU * 0.25 * t)) ^ 6
-	-- Hips sink as the knees bend (same ratio as the stance crouch), so the feet stay planted.
-	p.hips += Vector3.new(0.01 * w, -0.019 * b, 0)
-	add(p, "Hips", v(0, 6 * l, 5 * w))
-	spine(p, v(11 * b - 6 * huff, 8 * l, -6 * w))
+	-- Legs and hips stay exactly in the stance (verified planted), so the feet never lift, sink or
+	-- slide. All idle life is in the upper body: breath, sway, look-around and the huff.
+	spine(p, v(11 * b - 6 * huff, 14 * l, -6 * w))
 	add(p, "LeftArm", v(7 * b - 4 * huff, 0, -7 * b + 10 * huff))
 	add(p, "RightArm", v(7 * b - 4 * huff, 0, 7 * b - 10 * huff))
 	add(p, "Head", v(-7 * b + 8 * huff, 24 * l, 3 * w))
 	add(p, "LeftForeArm", v(-14 * b, 0, 0))
 	add(p, "RightForeArm", v(-14 * b, 0, 0))
-	add(p, "LeftUpLeg", v(-16 * b, 0, -4 * w))
-	add(p, "RightUpLeg", v(-16 * b, 0, -4 * w))
-	add(p, "LeftLeg", v(32 * b, 0, 0))
-	add(p, "RightLeg", v(32 * b, 0, 0))
-	add(p, "LeftFoot", v(-16 * b, 0, 4 * w))
-	add(p, "RightFoot", v(-16 * b, 0, 4 * w))
 	return p
 end
 
