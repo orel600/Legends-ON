@@ -475,6 +475,7 @@ local function onObject(player: Player, objectId: string)
 		elseif result == "Called" then
 			lastCall[player] = now
 			RewardService.notify(player, Cfg.Text.BossCalled)
+			say(player, Cfg.BossCallLines)
 		else
 			warn(`StoryService: step {step.Id} calls the boss to unknown lair "{step.Lair}"`)
 		end
@@ -523,8 +524,21 @@ local function tick()
 			if at and within(player, at, step.Radius or 12) then
 				completeStep(player, s, step)
 			elseif step.Kind == "Boss" then
-				-- the arrow follows the boss while it is awake, else points at the altar
-				local target = targetOf(step)
+				-- the arrow follows the boss while it is awake; just after a call it points at the lair
+				-- it is about to wake at; otherwise at the altar
+				local target = WildEliteService.bossPosition()
+				if
+					not target
+					and step.Lair
+					and os.clock() - (lastCall[player] or -math.huge) < Cfg.BossCallDelay + 5
+				then
+					for _, lair in WildEliteConfig.Boss.Lairs do
+						if lair.Name == step.Lair then
+							target = lair.Position
+						end
+					end
+				end
+				target = target or targetOf(step)
 				local last = lastTarget[player]
 				if target and (not last or (last - target).Magnitude > 4) then
 					lastTarget[player] = target

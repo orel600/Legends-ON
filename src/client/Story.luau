@@ -406,8 +406,8 @@ local function startCards()
 	end
 
 	local function show(item: Card)
-		-- never under the title screen or a menu
-		while HudVisibility.modalOpen() do
+		-- never under the title screen, a menu or the tutorial's welcome card (its step 0)
+		while HudVisibility.modalOpen() or player:GetAttribute("TutorialStep") == 0 do
 			task.wait(0.25)
 		end
 		-- the tutorial owns the top of the screen: a chapter banner then is dropped, never waited for

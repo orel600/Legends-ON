@@ -87,7 +87,10 @@ local StoryConfig = {
 	CheckSeconds = 0.5, -- how often Reach steps and the boss arrow are checked
 	PromptDistance = 10,
 	ServerReachSlack = 6, -- extra studs the server allows on a prompt (lag), never more
-	BossCallDelay = 6, -- seconds from calling the Tyrant to it waking
+	BossCallDelay = 10, -- seconds from calling the Tyrant to it waking at the lair (a warning first)
+	BossCallLines = { -- shown when you call it (the arrow turns to the lair meanwhile)
+		{ Who = "The Altar", Text = "Green fire roars up. Far to the east, at the Old Stones, the ground splits." },
+	} :: { Line },
 	BossCallCooldown = 30, -- per player: no spamming the call
 	ChatCooldown = 2.5, -- per player: idle lines from the story NPC
 	FirstCheckDelay = 4, -- seconds after a player's data loads before the story speaks (client ready)
@@ -148,7 +151,9 @@ local StoryConfig = {
 		TyrantAltar = {
 			Name = "Warden's Altar",
 			Action = "Call the Tyrant",
-			Position = V(-150, 0, -172), -- at the edge of the Old Stones lair
+			-- ~56 studs west of the Old Stones lair (-170,-150), where the Tyrant wakes: you see it come
+			-- and have time to get ready (Studio 30.11: at 14 studs it downed the player at once)
+			Position = V(-225, 0, -160),
 			Yaw = 45,
 			Look = "Altar",
 		},
@@ -402,7 +407,7 @@ local StoryConfig = {
 			Intro = {
 				{
 					Who = ELDER,
-					Text = "The Warden's Flame! Light it on the altar at the Old Stones. It will call the Tyrant to you.",
+					Text = "The Warden's Flame! Light it on the old altar west of the Old Stones. It will call the Tyrant to you.",
 				},
 				{ Who = BRAM, Text = "Bring friends. I'm serious." },
 			},
@@ -452,7 +457,7 @@ local StoryConfig = {
 		NeedItem = "Bring {goal} {item}. You have {have}.",
 		Brought = "-{goal} {item}",
 		BossAwake = "The Tyrant is already awake! Follow the arrow.",
-		BossCalled = "The ground shakes... the Tyrant is coming!",
+		BossCalled = "The ground shakes... the Tyrant wakes at the Old Stones in 10 seconds. Get ready!",
 		BossWait = "The altar is still cooling. Try again in a moment.",
 		NotYet = "Not now.",
 	},
