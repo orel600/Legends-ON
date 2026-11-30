@@ -10,6 +10,7 @@ local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local TownConfig = require(ReplicatedStorage.Shared.Config.TownConfig)
 local WildConfig = require(ReplicatedStorage.Shared.Config.WildConfig)
 local WorldZonesConfig = require(ReplicatedStorage.Shared.Config.WorldZonesConfig)
 local WorldZones = require(ReplicatedStorage.Shared.WorldZones)
@@ -495,11 +496,68 @@ local function tick()
 	end
 end
 
+-- Invisible walls around the meadow's outer edge, with gaps where a zone opens onto it, so nobody
+-- walks off the end of the world (the zones fence their own outer sides in buildCliffs).
+local function buildMeadowFence(parent: Instance)
+	local m = TownConfig.MeadowHalfSize
+	local gaps: { [string]: { { number } } } = { North = {}, South = {}, East = {}, West = {} }
+	for _, zone in WorldZonesConfig.Zones do
+		if zone.OpenSide == "South" and math.abs(zone.Min.Y - m) < 1 then
+			table.insert(gaps.North, { zone.Min.X, zone.Max.X })
+		elseif zone.OpenSide == "East" and math.abs(zone.Max.X + m) < 1 then
+			table.insert(gaps.West, { zone.Min.Y, zone.Max.Y })
+		end
+	end
+	local function wall(from: Vector3, to: Vector3)
+		local length = (to - from).Magnitude
+		if length < 1 then
+			return
+		end
+		local mid = (from + to) / 2 + Vector3.new(0, 40, 0)
+		local w = part(
+			parent,
+			"EdgeWall",
+			Vector3.new(length, 80, 4),
+			CFrame.lookAt(mid, mid + (to - from).Unit) * CFrame.Angles(0, math.pi / 2, 0),
+			C(0, 0, 0),
+			nil,
+			{ decor = true, transparency = 1 }
+		)
+		w.CanQuery = false
+	end
+	-- One side from a to b (a scalar running along it), minus its gaps.
+	local function side(name: string, point: (t: number) -> Vector3)
+		local list = gaps[name]
+		table.sort(list, function(a, b)
+			return a[1] < b[1]
+		end)
+		local t = -m
+		for _, gap in list do
+			wall(point(t), point(gap[1]))
+			t = math.max(t, gap[2])
+		end
+		wall(point(t), point(m))
+	end
+	side("North", function(t: number): Vector3
+		return Vector3.new(t, 0, m + 2)
+	end)
+	side("South", function(t: number): Vector3
+		return Vector3.new(t, 0, -m - 2)
+	end)
+	side("East", function(t: number): Vector3
+		return Vector3.new(m + 2, 0, t)
+	end)
+	side("West", function(t: number): Vector3
+		return Vector3.new(-m - 2, 0, t)
+	end)
+end
+
 function WorldZonesService.start()
 	local folder = Instance.new("Folder")
 	folder.Name = WorldZonesConfig.FolderName
 	folder:SetAttribute("PerfSweep", true) -- phone perf sweep (WorldPerf, Grey 2's PR #9) covers it when merged
 	folder.Parent = workspace
+	buildMeadowFence(folder)
 	for _, zone in WorldZonesConfig.Zones do
 		local m = Instance.new("Folder")
 		m.Name = zone.Id
