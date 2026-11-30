@@ -512,8 +512,9 @@ function WorldDiscoveryProps.titan(parent: Instance, center: Vector3, yaw: numbe
 		DECOR
 	)
 	-- left arm held out, palm up
-	local elbow = at(11, 21, -3)
-	local wrist = at(5, 15.6, -12.5)
+	-- the forearm reaches the palm from the outside, so it never hangs over the knee you jump from
+	local elbow = at(13, 22, -8)
+	local wrist = at(6.8, 15.6, -14.5)
 	beam(m, "UpperArm", at(11, 30, 1), elbow, Vector2.new(4.2, 4.2), ICE, glacier)
 	beam(m, "Forearm", elbow, wrist, Vector2.new(3.8, 3.8), ICE_DEEP, glacier)
 	local palm = part(m, "Palm", Vector3.new(7, 1.2, 6.5), o * CFrame.new(3, 14.4, -14.5), ICE, glacier)
@@ -564,7 +565,7 @@ function WorldDiscoveryProps.titan(parent: Instance, center: Vector3, yaw: numbe
 		Enum.Material.Snow,
 		DECOR_NOCOLLIDE
 	)
-	return m, (palm.CFrame * CFrame.new(0, 0.6, 0.6)).Position
+	return m, (palm.CFrame * CFrame.new(-0.8, 0.6, 0.6)).Position
 end
 
 -- ── the Ashen Forge (Ember Wastes) ─────────────────────────────────────
@@ -708,7 +709,7 @@ function WorldDiscoveryProps.forge(parent: Instance, center: Vector3, yaw: numbe
 			DECOR
 		)
 	end
-	return m, (o * CFrame.new(0, 1.4, 16.2)).Position
+	return m, (o * CFrame.new(0, 0, 17)).Position
 end
 
 -- ── small secret sets ──────────────────────────────────────────────────

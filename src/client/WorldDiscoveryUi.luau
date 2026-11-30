@@ -52,6 +52,7 @@ end
 -- ── banner ─────────────────────────────────────────────────────────────
 
 local bannerGui: { small: TextLabel, title: TextLabel, sub: TextLabel }? = nil
+local bannerToken = 0
 
 local function showDiscovered(name: string)
 	if not bannerGui then
@@ -80,11 +81,16 @@ local function showDiscovered(name: string)
 	b.small.Text = "DISCOVERED"
 	b.title.Text = string.upper(name)
 	b.sub.Text = Cfg.Text.Attuned
+	bannerToken += 1
+	local token = bannerToken
 	for _, label in { b.small, b.title, b.sub } do
 		label.TextTransparency = 1
 		label.TextStrokeTransparency = 1
 		TweenService:Create(label, TweenInfo.new(0.5), { TextTransparency = 0, TextStrokeTransparency = 0.5 }):Play()
 		task.delay(4, function()
+			if token ~= bannerToken then
+				return -- a newer discovery owns the banner now
+			end
 			TweenService:Create(label, TweenInfo.new(1), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
 		end)
 	end

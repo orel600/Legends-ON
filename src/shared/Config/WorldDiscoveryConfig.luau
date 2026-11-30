@@ -77,6 +77,7 @@ local WorldDiscoveryConfig = {
 	-- Prompts: a cheater can fire a prompt from anywhere, so the server re-checks the distance.
 	PromptDistance = 9,
 	ServerReachSlack = 8,
+	ServerReachHeight = 7, -- studs between your feet level and the chest (no claiming a climb from below)
 
 	-- ── waystones (fast travel) ──────────────────────────────────────────
 	Waystone = {

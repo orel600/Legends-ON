@@ -28,6 +28,7 @@ local GatherService = require(script.Parent.GatherService)
 local WildEliteService = require(script.Parent.WildEliteService)
 local HealthService = require(script.Parent.HealthService)
 local Props = require(script.Parent.WorldDiscoveryProps)
+local ActionState = require(script.Parent.ActionState)
 
 type Place = Cfg.Place
 type Secret = Cfg.Secret
@@ -177,8 +178,15 @@ local function prompt(parent: BasePart, name: string, action: string, object: st
 	return p
 end
 
+-- Also checks height: a chest up a climb (tower top, Titan's palm) can't be opened from the ground.
 local function canReach(player: Player, at: Vector3): boolean
-	return alive(player) and near(player, at, Cfg.PromptDistance + Cfg.ServerReachSlack)
+	local root = rootOf(player)
+	if not root or not alive(player) then
+		return false
+	end
+	local d = root.Position - at
+	return Vector3.new(d.X, 0, d.Z).Magnitude <= Cfg.PromptDistance + Cfg.ServerReachSlack
+		and math.abs(d.Y - 3) <= Cfg.ServerReachHeight
 end
 
 local function openSecret(player: Player, secret: Secret)
@@ -279,8 +287,11 @@ local function travel(player: Player, id: any)
 		return
 	end
 	local now = os.clock()
+	local character = player.Character
+	local downed = character ~= nil and ActionState.get(character) == "Downed"
 	if
-		not alive(player)
+		downed
+		or not alive(player)
 		or not inWorld(player)
 		or now - (lastTravel[player] or -math.huge) < Cfg.Waystone.TravelCooldown
 	then
@@ -299,7 +310,6 @@ local function travel(player: Player, id: any)
 		return
 	end
 	lastTravel[player] = now
-	local character = player.Character
 	if character then
 		character:PivotTo(arrivePoint(place.Id))
 	end
