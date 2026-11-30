@@ -567,19 +567,20 @@ local GearConfig = {
 	-- Where each worn slot sits (see the Anchor type). Rigged heroes: Head bone = the neck,
 	-- UpperTorso bone = mid chest. Fallback = the hidden R15 part's centre.
 	Anchors = {
-		Helmet = { Bone = "Head", Offset = V(0, 0.42, 0.02), Part = "Head", PartOffset = V(0, 0.05, 0) },
-		Armor = { Bone = "UpperTorso", Offset = V(0, 0.62, -0.05), Part = "UpperTorso", PartOffset = V(0, 0.1, -0.05) },
+		Helmet = { Bone = "Head", Offset = V(0, 0.43, -0.08), Part = "Head", PartOffset = V(0, 0.05, 0) },
+		Armor = { Bone = "UpperTorso", Offset = V(0, 0.42, 0.02), Part = "UpperTorso", PartOffset = V(0, 0.1, -0.05) },
 		-- the cape's pivot is its top edge (the hinge), just behind the neck
 		Cape = { Bone = "UpperTorso", Offset = V(0, 1.05, 0.45), Part = "UpperTorso", PartOffset = V(0, 0.75, 0.55) },
 	} :: { [string]: Anchor },
 	-- Per class (KitName): Scale and Offset per slot. Tank: 5.75 studs and much wider shoulders.
-	-- PLACEHOLDERS from the rig notes (shoulder half-widths), tune in Studio.
+	-- Default + Tank measured on the real hero bodies with the Cindermaw models (fit renders, 30.11);
+	-- Archer/Assassin/Mage are still guesses until the Studio check.
 	Fits = {
 		Default = {},
 		Tank = {
-			Helmet = { Scale = 1.05, Offset = V(0, 0.03, 0) },
-			Armor = { Scale = 1.4, Offset = V(0, 0.05, -0.05) },
-			Cape = { Scale = 1.3, Offset = V(0, 0.05, 0.15) },
+			Helmet = { Scale = 1, Offset = V(0, 0.06, -0.03) },
+			Armor = { Scale = 1.2, Offset = V(0, -0.12, -0.04) },
+			Cape = { Scale = 1.25, Offset = V(0, -0.1, 0.15) },
 		},
 		Archer = { Armor = { Scale = 0.9 }, Cape = { Scale = 0.95 } },
 		Assassin = { Armor = { Scale = 0.92 }, Cape = { Scale = 0.95 } },
@@ -588,7 +589,12 @@ local GearConfig = {
 	-- The plain stand-in size per slot when no model is imported yet (and the size a model is scaled
 	-- to when it has no WornLooks entry): helmet width, chest width, cape height.
 	WornSizes = { Helmet = 1.5, Armor = 2.1, Cape = 3.1 } :: { [string]: number },
-	WornLooks = {} :: { [string]: WornLook }, -- filled when the 3D models are imported (Asta)
+	-- Imported models (ServerStorage.Models.Gear.<id>): the GLBs face +Z, heroes face -Z, so 180.
+	WornLooks = {
+		CindermawHelm = { Size = 2.0, RotationDegrees = V(0, 180, 0) }, -- skull mask + horns
+		CindermawPlate = { Size = 3.4, RotationDegrees = V(0, 180, 0), GlowAt = V(0, 0.15, -0.75) }, -- the eye
+		CindermawCape = { Size = 3.1, RotationDegrees = V(0, 180, 0) },
+	} :: { [string]: WornLook },
 
 	-- The cape swings back as you move (client CapeSway): degrees.
 	Cape = {
