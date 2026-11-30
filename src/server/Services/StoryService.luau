@@ -18,6 +18,7 @@
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Cfg = require(ReplicatedStorage.Shared.Config.StoryConfig)
 local GatherConfig = require(ReplicatedStorage.Shared.Config.GatherConfig)
@@ -593,6 +594,7 @@ local function buildNpc(folder: Instance, id: string, npc: Cfg.Npc)
 	light.Range = 8
 	light.Brightness = 0.8
 	light.Parent = gem
+	m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- the client gets body + prompt together
 	m:SetAttribute("StoryNpc", id)
 	CollectionService:AddTag(m, "StoryNpc")
 	local body = m.PrimaryPart :: BasePart
@@ -688,6 +690,7 @@ local function buildObject(folder: Instance, id: string, object: Cfg.Object)
 		glowLight(rune, GREEN, 14)
 	end
 	m.PrimaryPart = base
+	m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	m:SetAttribute("StoryObject", id)
 	CollectionService:AddTag(m, "StoryObject")
 	local prompt = addPrompt(base, "StoryObjectPrompt", object.Name, object.Action)
@@ -696,6 +699,60 @@ local function buildObject(folder: Instance, id: string, object: Cfg.Object)
 	end)
 	m.Parent = folder
 	objectAt[id] = object.Position
+end
+
+-- ── Studio-only test hooks ─────────────────────────────────────────────
+-- In Studio (server view), set the string attribute "TestStory" on a Player:
+--   "chapter 6"  -> chapters before 6 count as done (no rewards), hero level raised to its MinLevel
+--   "reset"      -> story progress cleared (starts at chapter 1 again)
+--   "lines"      -> fake bounty + errand lines on screen, to check the story line stacks under them
+--   "nolines"    -> removes the fake lines
+-- The attribute clears itself after use. Does nothing in a live game.
+local function testHook(player: Player, command: string)
+	local s = saved(player)
+	if not s then
+		return
+	end
+	local chapterNumber = tonumber(string.match(command, "^chapter%s+(%d+)$"))
+	if chapterNumber then
+		table.clear(s.Chapters)
+		table.clear(s.Steps)
+		table.clear(s.Seen)
+		for i, chapter in Cfg.Chapters do
+			if i < chapterNumber then
+				s.Chapters[chapter.Id] = true
+				s.Seen[chapter.Id] = true
+			end
+		end
+		local target = Cfg.Chapters[chapterNumber]
+		local guard = 0
+		while target and LevelService.getLevel(player) < target.MinLevel and guard < 100 do
+			guard += 1
+			if LevelService.addXp(player, 1000, "StoryTest") <= 0 then
+				break
+			end
+		end
+	elseif command == "reset" then
+		table.clear(s.Chapters)
+		table.clear(s.Steps)
+		table.clear(s.Seen)
+	elseif command == "lines" then
+		player:SetAttribute("Bounty", "Test bounty line|1|3")
+		player:SetAttribute("Errand", "Test: errand line|0|5")
+		return
+	elseif command == "nolines" then
+		player:SetAttribute("Bounty", nil)
+		player:SetAttribute("Errand", nil)
+		return
+	else
+		warn(`StoryService: unknown TestStory command "{command}"`)
+		return
+	end
+	s.StepId = ""
+	s.Progress = 0
+	busy[player] = nil
+	print(`[StoryTest] {player.Name}: {command}`)
+	advance(player)
 end
 
 -- Every id the story names must exist: a typo in StoryConfig shows up as one warning at start.
@@ -795,6 +852,15 @@ function StoryService.start()
 	end)
 
 	local function watch(player: Player)
+		if RunService:IsStudio() then
+			player:GetAttributeChangedSignal("TestStory"):Connect(function()
+				local command = player:GetAttribute("TestStory")
+				if type(command) == "string" and command ~= "" then
+					player:SetAttribute("TestStory", nil)
+					testHook(player, string.lower(command))
+				end
+			end)
+		end
 		-- Discover / Lore steps: WorldDiscovery saves first, then mirrors these
 		for _, name in { "DiscPlaces", "DiscLore" } do
 			player:GetAttributeChangedSignal(name):Connect(function()

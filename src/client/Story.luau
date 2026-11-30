@@ -239,8 +239,9 @@ local function addNpc(instance: Instance)
 	if not instance:IsA("Model") then
 		return
 	end
-	local root = instance.PrimaryPart or instance:FindFirstChildWhichIsA("BasePart")
-	if not root then
+	-- streaming: the body can arrive after the model (Studio 30.11: no "!" and a plain "Talk")
+	local root = instance.PrimaryPart or instance:WaitForChild("Body", 30)
+	if not root or not root:IsA("BasePart") or root:FindFirstChild("StoryMark") then
 		return
 	end
 	local board = Instance.new("BillboardGui")
@@ -265,7 +266,7 @@ local function addNpc(instance: Instance)
 	table.insert(npcs, {
 		model = instance,
 		board = board,
-		prompt = instance:FindFirstChild("StoryNpcPrompt", true) :: ProximityPrompt?,
+		prompt = root:WaitForChild("StoryNpcPrompt", 10) :: ProximityPrompt?,
 	})
 	refreshNpcs()
 end
@@ -286,9 +287,18 @@ local function addObject(instance: Instance)
 	if not instance:IsA("Model") then
 		return
 	end
+	local prompt = instance:FindFirstChild("StoryObjectPrompt", true)
+	if not prompt then
+		-- streaming: wait for the part that carries it
+		local deadline = os.clock() + 30
+		repeat
+			task.wait(0.5)
+			prompt = instance:FindFirstChild("StoryObjectPrompt", true)
+		until prompt or os.clock() > deadline or not instance.Parent
+	end
 	table.insert(objects, {
 		model = instance,
-		prompt = instance:FindFirstChild("StoryObjectPrompt", true) :: ProximityPrompt?,
+		prompt = prompt :: ProximityPrompt?,
 	})
 	refreshObjects()
 end
@@ -306,7 +316,7 @@ local function startCards()
 	card.Name = "Line"
 	card.AutoButtonColor = false
 	card.Text = ""
-	card.Size = UDim2.new(0.9, 0, 0, 0)
+	card.Size = UDim2.fromScale(0.9, 0)
 	card.AutomaticSize = Enum.AutomaticSize.Y
 	card.Position = UDim2.fromScale(0.5, Ui.CardY)
 	card.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -396,9 +406,14 @@ local function startCards()
 	end
 
 	local function show(item: Card)
-		-- never under the title screen or a menu; a new chapter's banner also waits for the tutorial
-		while HudVisibility.modalOpen() or (item.kind == "Chapter" and inTutorial()) do
+		-- never under the title screen or a menu
+		while HudVisibility.modalOpen() do
 			task.wait(0.25)
+		end
+		-- the tutorial owns the top of the screen: a chapter banner then is dropped, never waited for
+		-- (waiting held back the lines behind it: Studio 30.11), the story line still says the chapter
+		if item.kind == "Chapter" and inTutorial() then
+			return
 		end
 		if item.kind == "Say" then
 			who.Text = item.a
@@ -458,13 +473,17 @@ function Story.start()
 	startBeam()
 	startCards()
 	for _, m in CollectionService:GetTagged("StoryNpc") do
-		addNpc(m)
+		task.spawn(addNpc, m)
 	end
-	CollectionService:GetInstanceAddedSignal("StoryNpc"):Connect(addNpc)
+	CollectionService:GetInstanceAddedSignal("StoryNpc"):Connect(function(m: Instance)
+		task.spawn(addNpc, m)
+	end)
 	for _, m in CollectionService:GetTagged("StoryObject") do
-		addObject(m)
+		task.spawn(addObject, m)
 	end
-	CollectionService:GetInstanceAddedSignal("StoryObject"):Connect(addObject)
+	CollectionService:GetInstanceAddedSignal("StoryObject"):Connect(function(m: Instance)
+		task.spawn(addObject, m)
+	end)
 	player:GetAttributeChangedSignal("StoryNpc"):Connect(refreshNpcs)
 	player:GetAttributeChangedSignal("StoryObject"):Connect(refreshObjects)
 end

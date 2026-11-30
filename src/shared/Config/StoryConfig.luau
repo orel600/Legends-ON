@@ -103,7 +103,7 @@ local StoryConfig = {
 		BeamHideNear = 24,
 		BeamHideFar = 700,
 		MarkerOffset = 4.8, -- "!" over the story NPC (above its body centre)
-		CardY = 0.6, -- dialogue card: share of the screen height (centre, clear of the thumbs)
+		CardY = 0.4, -- dialogue card: share of the screen height (Studio 30.11: 0.6 covered the HP bar)
 		CardWidth = 440,
 		CardSecondsPerChar = 0.055, -- how long a line stays: by its length, within these bounds
 		CardMinSeconds = 2.8,
@@ -118,9 +118,10 @@ local StoryConfig = {
 	Npcs = {
 		Elder = {
 			Name = ELDER,
-			-- on the Town Hall steps, beside the portal, facing the market (south)
-			Position = V(-14, 0.2, 44),
-			Yaw = 0,
+			-- beside the Town Hall steps, west of the lamps and fire bowls (Studio 30.11: a bowl at
+			-- -12,40 hid her at -14,44), turned a little toward the street
+			Position = V(-22, 0.2, 45),
+			Yaw = -15,
 			Clothes = C(70, 92, 60),
 			Lines = { -- when the story has nothing for you right now
 				"The Wardens kept this land safe once. Now it's our turn.",
