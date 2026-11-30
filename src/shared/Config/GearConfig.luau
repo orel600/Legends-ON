@@ -49,6 +49,15 @@ export type Item = {
 	Aura: string?, -- "Leaves" | "Embers" | "Snow" | "Sparks" | "Gold"
 }
 
+export type Look = {
+	Length: number,
+	GripShare: number?, -- swords only
+	Flip: boolean?,
+	Out: number?, -- shields only
+	Emissive: number?,
+	RotationDegrees: Vector3?, -- extra turn if the auto-upright guessed wrong
+}
+
 local C = Color3.fromRGB
 local V = Vector3.new
 
@@ -306,6 +315,43 @@ local GearConfig = {
 	} :: { [string]: Item },
 
 	SlotOrder = { "Weapon", "Armor", "Shield", "Skin" },
+
+	-- ===== Real 3D models (thread "Henry 3", 30.11) =====
+	-- Imported models live in ServerStorage.Models.<ModelsFolder>.<item id>, e.g. Models.Gear.EmberEdge.
+	-- Drop the imported MeshPart (or a Model holding it) there as is: GearModels turns it upright
+	-- (longest side = up), scales it to Length and puts the pivot at the grip. A missing model = the
+	-- plain parts from before, so the game never breaks. A Model that already has a PrimaryPart is used
+	-- as prepared (pivot = grip, weapon along +Y; shield centre, front toward -Z) and only scaled.
+	-- Swords: in the warrior's hand (replacing the look of Stormrend, its swing kept) + on the rack.
+	-- Other classes keep their own weapon with the glow + power (no models for them yet).
+	-- Shields: on everyone's back + on the rack.
+	ModelsFolder = "Gear",
+	-- Extra turn of the sword in the hand, around the grip (degrees, X Y Z). The rest grip hides most
+	-- of the blade behind the body from the normal camera (Asta 29.11): tune this in Studio.
+	-- Studio 30.11 (Asta 3): X tilts the blade forward / back (-30 = forward, clear of the body; +30 put
+	-- it along the head and backward mid-swing). Z swings it out sideways so it shows from the behind
+	-- camera: -25 verified (Asta 3, 30.11: visible from behind at rest and on every swing; +25 hid it).
+	HeldRotationDegrees = Vector3.new(-30, 0, -25),
+	-- Rack models: the name label floats this many studs above the model's top.
+	LabelGap = 1.2,
+	-- Where the shield model sits on the back (from the torso centre; +Z = behind the hero).
+	ShieldBack = { Offset = Vector3.new(0.25, -0.1, 0.6), RollDegrees = 12 },
+	-- Per item. Length = studs along the longest side (swords 3.8, Asta 29.11; shields 2.4).
+	-- GripShare = where the grip centre is, as a share of the length from the pommel (13-17%).
+	-- Flip = the import came in upside down; RotationDegrees = a turn around the upright axis only
+	-- (e.g. 0,180,0 when a shield shows its back; tilting the long side would move the grip). Out = extra studs away from the back
+	-- so it does not clip (Asta 29.11). Emissive = glow strength of the model's own texture at night:
+	-- the whole texture glows, so bright blades get a low value (else they shine like lamps, Asta 29.11).
+	Looks = {
+		EmberEdge = { Length = 3.8, GripShare = 0.15, Emissive = 1 },
+		Frostbite = { Length = 3.8, GripShare = 0.15, Emissive = 0.2 },
+		Bloodfang = { Length = 3.8, GripShare = 0.15, Emissive = 0.2 },
+		Stormcaller = { Length = 3.8, GripShare = 0.15, Emissive = 0.2 },
+		Dawnbreaker = { Length = 3.8, GripShare = 0.13, Emissive = 0.3 },
+		OakBuckler = { Length = 2.4, Out = 0.44, Emissive = 0.15 },
+		StoneWard = { Length = 2.4, Out = 0.24, Emissive = 0.25 },
+		StormAegis = { Length = 2.4, Out = 0.25, Emissive = 0.3 },
+	} :: { [string]: Look },
 
 	-- Skin auras: particles around the hero + a trail behind. Low rates for phones.
 	Auras = {

@@ -58,6 +58,7 @@ type Sword = {
 	swingLive: number?, -- the token of the swing whose frame loop is running (nil = none)
 	charging: boolean,
 	stateConnection: RBXScriptConnection?,
+	gearConnection: RBXScriptConnection?,
 }
 
 local StormrendFX = {}
@@ -72,6 +73,28 @@ local fxFolder: Folder -- bursts (counted against MaxFxParts)
 local arcFolder: Folder -- the swords' pooled arc parts (not counted)
 
 -- ── helpers ────────────────────────────────────────────────────────────
+
+-- An Armory sword model (GearService, attribute GearLook) replaces Stormrend's look: its rest
+-- emitters, strike bursts, arcs and trail stay off while it is on.
+local REST_DEFS = { VFX.Sparks, VFX.Haze, VFX.CoreEmbers, VFX.PommelEmbers }
+
+local function gearOn(sword: Sword): boolean
+	return sword.model:GetAttribute("GearLook") ~= nil
+end
+
+local function applyGearLook(sword: Sword)
+	local on = gearOn(sword)
+	for _, def in REST_DEFS do
+		local hook = if def.Hook then sword.handle:FindFirstChild(def.Hook) else nil
+		local emitter = if hook then hook:FindFirstChild(def.Emitter) else nil
+		if emitter and emitter:IsA("ParticleEmitter") then
+			emitter.Enabled = not on
+		end
+	end
+	if on and sword.trail then
+		sword.trail.Enabled = false
+	end
+end
 
 local function fxCount(): number
 	return #fxFolder:GetChildren()
@@ -241,6 +264,7 @@ local function register(model: Model, owner: Model)
 		swingLive = nil,
 		charging = false,
 		stateConnection = nil,
+		gearConnection = nil,
 	}
 	swords[model] = sword
 	byOwner[owner] = sword
@@ -249,6 +273,9 @@ local function register(model: Model, owner: Model)
 	restEmitter(sword, VFX.Haze)
 	restEmitter(sword, VFX.CoreEmbers)
 	restEmitter(sword, VFX.PommelEmbers)
+	sword.gearConnection = model:GetAttributeChangedSignal("GearLook"):Connect(function()
+		applyGearLook(sword)
+	end)
 	-- The charge hold reads the replicated ActionState (no new remotes).
 	sword.stateConnection = owner:GetAttributeChangedSignal(CombatConfig.ActionStateAttribute):Connect(function()
 		chargeStateChanged(sword)
@@ -259,6 +286,9 @@ end
 local function unregister(sword: Sword)
 	if sword.stateConnection then
 		sword.stateConnection:Disconnect()
+	end
+	if sword.gearConnection then
+		sword.gearConnection:Disconnect()
 	end
 	for _, arc in sword.arcs do
 		for _, p in arc.parts do
@@ -347,6 +377,7 @@ local function updateArcs(dt: number)
 		local visible = handle:IsDescendantOf(workspace)
 			and (handle.Position - cameraPosition).Magnitude <= ArcSettings.MaxDistance
 			and handle.LocalTransparencyModifier < 0.5 -- your own sword, hidden in first person
+			and sword.model:GetAttribute("GearLook") == nil -- an Armory sword model replaces the look
 		local surge = now < sword.surgeUntil
 		local cf = handle.CFrame
 		for index, arc in sword.arcs do
@@ -436,7 +467,7 @@ local function swing(sword: Sword, flavour: string, windup: number, strike: numb
 			end
 			return
 		end
-		if sword.trail then
+		if sword.trail and not gearOn(sword) then
 			sword.trail.Enabled = true
 		end
 		local struck = play(plan.Strike, math.max(strike, StormrendConfig.StrikeMinSeconds), true)
@@ -649,7 +680,7 @@ local function onAttack(attacker: Model, actionId: string)
 		if trail then
 			local token = sword.swingToken
 			task.delay(windup, function()
-				if sword.swingToken == token then
+				if sword.swingToken == token and not gearOn(sword) then
 					trail.Enabled = true
 				end
 			end)
@@ -666,7 +697,7 @@ local function onAttack(attacker: Model, actionId: string)
 	local start = if root then root.Position else nil
 	local run = BURSTS[flavour]
 	task.delay(windup, function()
-		if swords[sword.model] then
+		if swords[sword.model] and not gearOn(sword) then
 			if VFX.CodeBursts then
 				run(sword, start)
 			end
@@ -694,6 +725,9 @@ end
 
 -- One local clone per hook, reused: emitters stay as authored (Enabled off), we only :Emit().
 function emitOnHook(sword: Sword, def: StudioDef)
+	if gearOn(sword) then
+		return
+	end
 	local hook = if def.Hook then sword.handle:FindFirstChild(def.Hook) else nil
 	if not hook or not hook:IsA("Attachment") then
 		return
@@ -720,7 +754,7 @@ function restEmitter(sword: Sword, def: StudioDef)
 	local source = template(def.Emitter)
 	if source then
 		local emitter = source:Clone()
-		emitter.Enabled = true -- as authored (the persisted copies are Enabled too)
+		emitter.Enabled = not gearOn(sword) -- as authored (the persisted copies are Enabled too)
 		emitter.Parent = hook
 	end
 end
