@@ -190,7 +190,11 @@ local function endFreeze(model: Model)
 	chillImmuneUntil[model] = os.clock() + Frost.ImmuneSeconds
 	if model.Parent then
 		model:SetAttribute(WeaponSkillConfig.FrozenAttribute, nil)
-		StatusService.clear(model, "Rooted")
+		-- end OUR root early (shatter), but never cut a longer root from another source
+		local rooted = model:GetAttribute("RootedUntil")
+		if type(rooted) == "number" and rooted <= workspace:GetServerTimeNow() + Frost.FreezeSeconds then
+			StatusService.clear(model, "Rooted")
+		end
 	end
 end
 
@@ -325,6 +329,9 @@ local function onDamaged(target: Combatant, amount: number, info: HealthService.
 		end
 	end
 
+	if not target.alive then
+		return -- the killing blow: no stacks or ice on a corpse
+	end
 	if skill == "EmberSlash" then
 		if actionId == Ember.ActionId then
 			-- The slash: consume the stacks, ignite at full, then it keeps burning.

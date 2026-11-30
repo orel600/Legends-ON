@@ -8,6 +8,7 @@ local TweenService = game:GetService("TweenService")
 
 local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
 local Config = require(ReplicatedStorage.Shared.Config.CreatureTelegraphConfig)
+local WildConfig = require(ReplicatedStorage.Shared.Config.WildConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
 
 local CreatureTelegraphs = {}
@@ -56,9 +57,71 @@ local function shows(attacker: Model): boolean
 	return Config.AllCreatures or Config.Slots[typeId] == true
 end
 
+-- Gauche 3: the creature's real melee hit shape on the ground during its windup (open world).
+local function meleeWarning(attacker: Model, action: any, aim: any)
+	local Melee = Config.Melee
+	if not Melee.Enabled or action.Movement or not action.Shape or action.Windup < Melee.MinWindup then
+		return
+	end
+	if type(attacker:GetAttribute("Creature")) ~= "string" then
+		return -- creatures only (never players or dummies)
+	end
+	local room = attacker:GetAttribute("Room")
+	if Melee.OpenWorldOnly and type(room) == "number" and room <= WildConfig.FirstRoomId then
+		return
+	end
+	local from = attacker:GetPivot().Position
+	local look = if typeof(aim) == "Vector3" then Vector3.new(aim.X, 0, aim.Z) else Vector3.zero
+	if look.Magnitude < 0.01 then
+		local pivotLook = attacker:GetPivot().LookVector
+		look = Vector3.new(pivotLook.X, 0, pivotLook.Z)
+	end
+	if look.Magnitude < 0.01 then
+		return
+	end
+	local direction = look.Unit
+	local y = groundY(from, attacker) + Config.HeightAboveGround
+	local base = Vector3.new(from.X, y, from.Z)
+	local shape = action.Shape
+	local seconds = action.Windup
+	if shape.Kind == "Box" then
+		local centre = base + direction * (action.Range / 2)
+		marker(
+			Vector3.new(shape.Width, 0, action.Range),
+			CFrame.lookAt(centre, centre + direction),
+			Config.LeapColor,
+			seconds,
+			false
+		)
+	elseif shape.Kind == "Sphere" then
+		local centre = base + direction * action.Range
+		local d = shape.Radius * 2
+		marker(Vector3.new(d, 0, d), CFrame.new(centre), Config.LeapColor, seconds, true)
+	elseif shape.Kind == "Cone" then
+		local centre = base + direction * (action.Range / 2)
+		marker(Vector3.new(action.Range, 0, action.Range), CFrame.new(centre), Config.LeapColor, seconds, true)
+	elseif shape.Kind == "AreaBox" then
+		marker(
+			Vector3.new(shape.Size.X, 0, shape.Size.Z),
+			CFrame.lookAt(base, base + direction),
+			Config.LeapColor,
+			seconds,
+			false
+		)
+	end
+end
+
 local function onAttack(payload: { [string]: any })
 	local attacker = payload.attacker
-	if typeof(attacker) ~= "Instance" or not attacker:IsA("Model") or not shows(attacker) then
+	if typeof(attacker) ~= "Instance" or not attacker:IsA("Model") then
+		return
+	end
+	if not shows(attacker) then
+		local actionId = payload.actionId
+		local action = if type(actionId) == "string" then Actions.get(actionId) else nil
+		if action then
+			meleeWarning(attacker, action, payload.aim)
+		end
 		return
 	end
 	local actionId = payload.actionId

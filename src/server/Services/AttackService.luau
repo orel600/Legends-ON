@@ -453,6 +453,9 @@ local function resolveThrow(model: Model, token: number, actionId: string, aim: 
 end
 
 -- Runs an action now (all checks already passed). multiplier scales damage (charge).
+-- Gauche 3: dodge i-frames (model -> ActionState.now() until which creature hits do nothing).
+local dodgeUntil: { [Model]: number } = {}
+
 local function perform(
 	model: Model,
 	actionId: string,
@@ -467,6 +470,9 @@ local function perform(
 	local idleAt = recoveryAt + action.Recovery
 
 	local token = ActionState.begin(model, "Windup", idleAt, actionId)
+	if table.find(CombatConfig.DodgeIFrames.Actions, actionId) then
+		dodgeUntil[model] = ActionState.now() + CombatConfig.DodgeIFrames.Seconds
+	end
 	ActionState.startCooldown(model, actionId, action.Cooldown)
 	spendAmmo(model, action)
 	ActionState.after(model, token, activeAt, "Active")
@@ -807,6 +813,21 @@ end
 
 -- Call after Remotes.init(), before Remotes.publish().
 function AttackService.start()
+	HealthService.addDamageModifier(
+		"dodge",
+		function(target: Combatant, amount: number, info: HealthService.DamageInfo): number
+			local untilTime = dodgeUntil[target.model]
+			if not untilTime then
+				return amount
+			end
+			if ActionState.now() >= untilTime then
+				dodgeUntil[target.model] = nil
+				return amount
+			end
+			-- only creatures' hits are dodged (never your own lingering effects or other players)
+			return if info.attackerPlayer == nil and info.attacker ~= nil then 0 else amount
+		end
+	)
 	ActionState.onInterrupt(function(model: Model)
 		charges[model] = nil
 		combos[model] = nil

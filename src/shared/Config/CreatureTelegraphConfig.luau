@@ -21,6 +21,14 @@ local CreatureTelegraphConfig = {
 	FinalTransparency = 0.25,
 	Thickness = 0.2,
 	HeightAboveGround = 0.15,
+	-- Gauche 3 (full-game audit 30.11: only 6 creature types warned): every OPEN-WORLD creature melee
+	-- hit with at least MeleeMinWindup of windup draws its real hit shape on the ground in the one
+	-- danger colour (LeapColor) for the windup. Arena slots keep Orel's tuning (Slots above).
+	Melee = {
+		Enabled = true,
+		OpenWorldOnly = true, -- the arena (Room <= WildConfig.FirstRoomId) is Orel's area
+		MinWindup = 0.25, -- seconds: faster jabs would only flicker
+	},
 }
 
 return table.freeze(CreatureTelegraphConfig)

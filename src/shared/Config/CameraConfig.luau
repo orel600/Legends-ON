@@ -11,6 +11,9 @@ local CameraConfig = {
 	-- Gauche 25.11 (Nir, phone): further back so you see where you hit and who hits you. Each spawn
 	-- eases the camera out to this distance; pinch/wheel still zooms freely between Min and Max.
 	ThirdPersonStartZoom = 20,
+	-- Gauche 3 (audit 30.11): on a phone 20 is too far (tiny characters); phones use these instead.
+	CompactStartZoom = 14,
+	CompactMaxZoom = 28,
 
 	-- First person: weapon parts on your own character are hidden for you (others still see them).
 	HiddenInFirstPerson = { "KitWeapon", "SwappedVisual", "KitArmor" }, -- models inside the character hidden locally

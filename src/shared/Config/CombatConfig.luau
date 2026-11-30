@@ -226,6 +226,12 @@ local CombatConfig = {
 	-- Gauche 3 (Nir 30.11: "most of the time I felt I wasn't hitting"): PLAYERS' melee box shapes are a
 	-- little wider and longer than the kit numbers, so a swing that visibly touches an enemy counts.
 	-- Server-side, server positions only (no client trust). Creatures never get this.
+	-- Gauche 3 (audit 30.11): a dodge makes a PLAYER untouchable by creatures for its first Seconds
+	-- (server-side, from the action's start). Only these escape actions.
+	DodgeIFrames = {
+		Seconds = 0.25,
+		Actions = { "ArcherEscape", "AssassinDash" },
+	},
 	PlayerHitAssist = {
 		BoxExtraWidth = 2, -- studs added to a Box's width (1 each side)
 		BoxExtraRange = 1.5, -- studs added to a Box's reach (and to the range check)
