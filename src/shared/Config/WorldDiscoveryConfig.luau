@@ -6,7 +6,8 @@
 --     (a waystone, a lore stone, a secret).
 --   * Waystones: fast travel, unlocked by walking to each landmark once (saved).
 --   * Secret chests that really pay out (one per player, saved), riskier zones pay more and give
---     that zone's own trophy. Some need a climb, a jump over lava, or the night.
+--     that zone's own trophy. Some need a stair or ramp up, a narrow path over lava, or the night.
+--     The game has no jump (Nir 30.11): every spot is reachable by walking.
 --   * Supply caches beside the main paths (a small reward every few minutes, per player).
 --   * Lore stones that tell the world's story; read all of them for a Warden Heart.
 --   * Ambient life (client only): birds, ground birds that fly off when you come close,
@@ -42,7 +43,7 @@ export type Secret = {
 	Id: string, -- saved; never rename
 	Name: string,
 	Region: "Meadow" | "Frostfang" | "Ember",
-	Position: Vector3, -- where the chest stands (not always on the ground: some need a climb)
+	Position: Vector3, -- where the chest stands (not always on the ground: some are up a stair or ramp)
 	Yaw: number,
 	Hint: string, -- player-facing, shown on the waystone card while not found
 	NightOnly: boolean?, -- the chest only shows (and opens) at night
@@ -121,7 +122,7 @@ local WorldDiscoveryConfig = {
 			Waystone = Vector3.new(-62, 0, 462),
 			Build = "Titan",
 			Yaw = -22, -- kneels facing the gate (south-east)
-			Clear = 34,
+			Clear = 40, -- also keeps the ice ramp's foot free
 		},
 		{
 			Id = "AshenForge",
@@ -142,9 +143,9 @@ local WorldDiscoveryConfig = {
 			Id = "WatcherStash",
 			Name = "Watcher's Stash",
 			Region = "Meadow",
-			Position = Vector3.new(205, 21.5, 70), -- base of the chest on the tower's broken top floor: climb the rubble
+			Position = Vector3.new(205, 21.5, 70), -- base of the chest on the tower's broken top floor: walk up the spiral stair
 			Yaw = 30,
-			Hint = "Something glints at the top of Watcher's Tower.",
+			Hint = "Something glints at the top of Watcher's Tower. The old stair still holds.",
 			Reward = { Coins = 45, Xp = 60, Wood = 6, Stone = 6 },
 		},
 		{
@@ -180,9 +181,9 @@ local WorldDiscoveryConfig = {
 			Id = "TitanPalm",
 			Name = "Titan's Palm",
 			Region = "Frostfang",
-			Position = Vector3.zero, -- set by the Titan build (in its open hand): climb the knee
+			Position = Vector3.zero, -- set by the Titan build (in its open hand): walk up the ice ramp
 			Yaw = 0,
-			Hint = "The Frozen Titan holds something in its open hand.",
+			Hint = "The Frozen Titan holds something in its open hand. Its ice slope leads up.",
 			Reward = { Coins = 90, Xp = 120, Trophy = "FrostShard", TrophyCount = 2 },
 		},
 		{
@@ -191,7 +192,7 @@ local WorldDiscoveryConfig = {
 			Region = "Ember",
 			Position = Vector3.new(-310, 1.3, 105),
 			Yaw = 0,
-			Hint = "A chest sits on an island ringed by lava in the north of the Wastes.",
+			Hint = "A chest sits on an island ringed by lava in the north of the Wastes. One path crosses.",
 			Reward = { Coins = 110, Xp = 140, Trophy = "EmberCore", TrophyCount = 2 },
 		},
 		{
@@ -210,8 +211,9 @@ local WorldDiscoveryConfig = {
 		Center = Vector3.new(-310, 0, 105),
 		IslandRadius = 6,
 		LavaOuterRadius = 17,
-		SteppingStones = { Vector3.new(-310, 0, 93.5), Vector3.new(-298.5, 0, 108) }, -- one jump each side
-		StoneRadius = 1.9,
+		-- No jumping in the game: one narrow basalt causeway crosses the lava (step off it and you burn).
+		BridgeYaw = 0, -- degrees; 0 = the causeway runs south from the island (toward the Wastes' gate road)
+		BridgeWidth = 3,
 	},
 
 	-- ── supply caches (beside the main paths; respawn per player) ────────
@@ -276,7 +278,7 @@ local WorldDiscoveryConfig = {
 			Position = Vector3.new(-288, 0, 92),
 			Yaw = 120,
 			Text = "Whoever crosses the fire for the isle's prize earns the smiths' respect. "
-				.. "Jump from stone to stone. Do not stop.",
+				.. "Keep to the causeway. Do not look down.",
 		},
 	} :: { Lore },
 

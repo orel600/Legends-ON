@@ -236,7 +236,8 @@ function WorldDiscoveryProps.loreStone(parent: Instance, ground: Vector3, yaw: n
 end
 
 -- ── Watcher's Tower (meadow) ───────────────────────────────────────────
--- A ruined round tower with a fire that never goes out. Jutting stones spiral up the outside to a
+-- A ruined round tower with a fire that never goes out. A stair of 1-stud steps (no jumping: the game
+-- has no jump) spirals once around the outside to a
 -- gap in the wall at the broken top floor (the Watcher's Stash secret sits there).
 
 local TOWER_STONE = { C(150, 144, 132), C(138, 132, 122), C(160, 154, 140) }
@@ -247,11 +248,11 @@ function WorldDiscoveryProps.tower(parent: Instance, center: Vector3, rng: Rando
 	local radius = 10
 	local segments = 16
 	local floorTop = 21.5
-	local stepRise = 3
-	local stepCount = 7
+	local stepRise = 1 -- walkable without jumping (like the town wall stairs)
+	local stepCount = 21
 	local doorAngle = 0 -- front (-Z)
 	local firstStep = doorAngle + 0.7
-	local stepTurn = 0.52
+	local stepTurn = 0.3
 	local lastStepAngle = firstStep + stepTurn * (stepCount - 1)
 	local entry = math.floor((lastStepAngle + stepTurn) / (2 * math.pi / segments) + 0.5) % segments
 	local base = CFrame.new(center)
@@ -344,13 +345,18 @@ function WorldDiscoveryProps.tower(parent: Instance, center: Vector3, rng: Rando
 	fire(flame, 7, C(255, 170, 70), C(255, 80, 30))
 	light(flame, 34, 2.2, C(255, 170, 90))
 	smoke(flame, C(90, 86, 84), 5, 9, 0.12)
-	-- the jutting stones that spiral up the outside
+	-- the stair that spirals up the outside (each step 1 stud higher, overlapping the last)
 	for i = 0, stepCount - 1 do
 		local a = firstStep + stepTurn * i
 		local top = stepRise * (i + 1)
 		local cf = base * CFrame.Angles(0, -a, 0) * CFrame.new(0, top - 0.6, -(radius + 3.2))
-		part(m, "Ledge", Vector3.new(4.6, 1.2, 4.2), cf, TOWER_STONE[1 + i % 3], Enum.Material.Slate)
+		part(m, "Step", Vector3.new(4.6, 1.2, 4.6), cf, TOWER_STONE[1 + i % 3], Enum.Material.Slate)
 	end
+	-- a landing level with the top step, right in front of the broken gap into the top floor
+	local landing = base
+		* CFrame.Angles(0, -(lastStepAngle + stepTurn), 0)
+		* CFrame.new(0, stepRise * stepCount - 0.6, -(radius + 3.2))
+	part(m, "Landing", Vector3.new(5, 1.2, 4.6), landing, TOWER_STONE[1], Enum.Material.Slate)
 	-- rubble at the foot and a fallen block
 	for _ = 1, 9 do
 		local a = rng:NextNumber(0, math.pi * 2)
@@ -383,8 +389,8 @@ function WorldDiscoveryProps.tower(parent: Instance, center: Vector3, rng: Rando
 end
 
 -- ── the Frozen Titan (Frostfang Peaks) ─────────────────────────────────
--- A kneeling giant of ice, sword planted, one hand held out. Its heart still glows. Climb the snow
--- boulders onto its raised knee and jump to the open palm (Titan's Palm secret). Returns the palm's
+-- A kneeling giant of ice, sword planted, one hand held out. Its heart still glows. Walk up the ice
+-- ramp on its west side to the open palm (Titan's Palm secret; the game has no jump). Returns the palm's
 -- ground point (where the chest goes).
 
 local ICE = C(170, 214, 240)
@@ -412,7 +418,7 @@ function WorldDiscoveryProps.titan(parent: Instance, center: Vector3, yaw: numbe
 	-- right leg: knee on the ground, shin back along +Z
 	beam(m, "Shin", at(-6, 3, -4), at(-6, 3, 9), Vector2.new(5, 5), ICE_DEEP, glacier)
 	beam(m, "Thigh", at(-6, 3, -4), at(-5, 14, 2), Vector2.new(5.5, 5.5), ICE, glacier)
-	-- left leg: knee up (the climb)
+	-- left leg: knee up
 	beam(m, "Shin", at(7, 0, -7), at(7, 11, -7), Vector2.new(5, 5), ICE_DEEP, glacier)
 	part(m, "Knee", Vector3.new(6, 2, 6), o * CFrame.new(7, 11, -7), ICE, glacier)
 	beam(m, "Thigh", at(7, 12.5, -4.5), at(5, 14, 3), Vector2.new(5.5, 5.5), ICE, glacier)
@@ -512,7 +518,7 @@ function WorldDiscoveryProps.titan(parent: Instance, center: Vector3, yaw: numbe
 		DECOR
 	)
 	-- left arm held out, palm up
-	-- the forearm reaches the palm from the outside, so it never hangs over the knee you jump from
+	-- the forearm reaches the palm from the outside, clear of the ramp and the chest
 	local elbow = at(13, 22, -8)
 	local wrist = at(6.8, 15.6, -14.5)
 	beam(m, "UpperArm", at(11, 30, 1), elbow, Vector2.new(4.2, 4.2), ICE, glacier)
@@ -529,8 +535,19 @@ function WorldDiscoveryProps.titan(parent: Instance, center: Vector3, yaw: numbe
 			DECOR
 		)
 	end
-	part(m, "Thumb", Vector3.new(1.4, 2.2, 1.6), palm.CFrame * CFrame.new(-3.6, 1.2, 0.6), ICE_DEEP, glacier, DECOR)
-	-- snow boulders up to the raised knee (each a short jump)
+	part(m, "Thumb", Vector3.new(1.4, 2.2, 1.6), palm.CFrame * CFrame.new(3.6, 1.2, 0.6), ICE_DEEP, glacier, DECOR)
+	-- an ice ramp you walk up to the palm (no jumping), from the west side past the planted sword
+	local ramp = beam(m, "IceRamp", at(-30, -0.4, -16), at(-0.4, 14.5, -16), Vector2.new(4.5, 1), ICE, glacier)
+	part(
+		m,
+		"RampSnow",
+		Vector3.new(3.6, 0.2, ramp.Size.Z * 0.9),
+		ramp.CFrame * CFrame.new(0, 0.55, 0),
+		SNOW,
+		Enum.Material.Snow,
+		DECOR_NOCOLLIDE
+	)
+	-- snow boulders by the raised knee (decor)
 	part(
 		m,
 		"Boulder",
@@ -788,8 +805,8 @@ function WorldDiscoveryProps.hollowLog(parent: Instance, mouth: Vector3, yaw: nu
 	part(
 		m,
 		"Floor",
-		Vector3.new(r * 1.4, 0.5, length),
-		o * CFrame.new(0, -r + 0.6, 0),
+		Vector3.new(r * 1.4, 0.4, length),
+		o * CFrame.new(0, -r + 0.55, 0),
 		C(70, 52, 38),
 		Enum.Material.Wood,
 		DECOR
@@ -822,7 +839,7 @@ function WorldDiscoveryProps.hollowLog(parent: Instance, mouth: Vector3, yaw: nu
 		Enum.Material.Wood,
 		DECOR
 	)
-	return (o * CFrame.new(0, -r + 0.85, length / 2 - 3)).Position
+	return (o * CFrame.new(0, -r + 0.75, length / 2 - 3)).Position
 end
 
 -- Ice block around the Heart of the Lake chest (the client hides it once you broke it).
@@ -841,14 +858,15 @@ function WorldDiscoveryProps.iceBlock(parent: Instance, ground: Vector3): BasePa
 	return ice
 end
 
--- Molten Isle: lava ring, basalt island, two stepping stones. Lava burns (WorldDiscoveryService).
+-- Molten Isle: lava ring, basalt island, one narrow causeway across (no jumping). Lava burns
+-- (WorldDiscoveryService) everywhere off the causeway.
 function WorldDiscoveryProps.moltenIsle(
 	parent: Instance,
 	center: Vector3,
 	islandR: number,
 	outerR: number,
-	stones: { Vector3 },
-	stoneR: number
+	bridgeYaw: number,
+	bridgeWidth: number
 )
 	local m = model(parent, "MoltenIsle")
 	local disc = CFrame.new(center) * CFrame.Angles(0, 0, math.rad(90))
@@ -880,17 +898,26 @@ function WorldDiscoveryProps.moltenIsle(
 		Enum.Material.Basalt,
 		{ shape = Enum.PartType.Cylinder }
 	)
-	for _, s in stones do
-		part(
-			m,
-			"SteppingStone",
-			Vector3.new(1.3, stoneR * 2, stoneR * 2),
-			CFrame.new(s) * CFrame.Angles(0, 0, math.rad(90)) * CFrame.new(0.65, 0, 0),
-			BASALT,
-			Enum.Material.Basalt,
-			{ shape = Enum.PartType.Cylinder }
-		)
-	end
+	-- the causeway: a basalt walk from the rim to the island, as high as the island (step 0.6 from the rim)
+	local along = CFrame.new(center) * CFrame.Angles(0, math.rad(bridgeYaw), 0)
+	local len = outerR - islandR + 3
+	-- a low first step so you walk on from the ground (0.6 up, then 0.6 again)
+	part(
+		m,
+		"CausewayStep",
+		Vector3.new(bridgeWidth, 0.7, 2),
+		along * CFrame.new(0, 0.35, -(islandR + len - 0.5)),
+		BASALT,
+		Enum.Material.Basalt
+	)
+	part(
+		m,
+		"Causeway",
+		Vector3.new(bridgeWidth, 1.3, len),
+		along * CFrame.new(0, 0.65, -(islandR + len / 2 - 1.5)),
+		BASALT,
+		Enum.Material.Basalt
+	)
 	return m
 end
 

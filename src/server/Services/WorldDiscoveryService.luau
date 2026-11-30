@@ -440,8 +440,8 @@ local function build(folder: Folder)
 				ground(isle.Center),
 				isle.IslandRadius,
 				isle.LavaOuterRadius,
-				isle.SteppingStones,
-				isle.StoneRadius
+				isle.BridgeYaw,
+				isle.BridgeWidth
 			)
 			secretSpot[secret.Id] = secret.Position
 		elseif secret.Position.Magnitude > 0 then
@@ -506,10 +506,11 @@ local function onIsleLava(p: Vector3): boolean
 	if flat <= isle.IslandRadius or flat >= isle.LavaOuterRadius then
 		return false
 	end
-	for _, s in isle.SteppingStones do
-		if Vector3.new(p.X - s.X, 0, p.Z - s.Z).Magnitude <= isle.StoneRadius + 0.6 then
-			return false
-		end
+	-- on the causeway (in its local space: x across, -z out from the island)?
+	local along = CFrame.new(isle.Center) * CFrame.Angles(0, math.rad(isle.BridgeYaw), 0)
+	local o = along:PointToObjectSpace(Vector3.new(p.X, isle.Center.Y, p.Z))
+	if math.abs(o.X) <= isle.BridgeWidth / 2 + 0.4 and o.Z < 0 then
+		return false
 	end
 	return true
 end
@@ -528,7 +529,7 @@ local function tick()
 					end
 				end
 			end
-			-- the Molten Isle's lava burns like the Wastes' rivers (jumping over is fine)
+			-- the Molten Isle's lava burns like the Wastes' rivers (the causeway is safe)
 			local lava = WorldZonesConfig.Lava
 			if p.Y < lava.RootHeight and onIsleLava(p) then
 				local character = player.Character
