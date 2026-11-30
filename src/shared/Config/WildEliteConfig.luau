@@ -241,6 +241,33 @@ local WildEliteConfig = {
 		BonusTrophies = 2, -- ...plus this many random common trophies
 		-- at each phase (WaveConfig W10 Phases) it roars and calls helpers
 		Minions = { Type = "W1", Count = 3 },
+		-- Its real 3D model, if the place has one: ServerStorage.Models.Creatures.<Template> (imported
+		-- in Studio, not in Rojo). It is scaled to fit inside Size (studs, X wide / Y tall / Z deep) and
+		-- stands on the ground; the hit box stays the W10 body. No template = the dressed box below.
+		Visual = {
+			Template = "Gnarlhorn",
+			Size = Vector3.new(14, 11, 8), -- Studio check 29.11: 11 studs tall = about 1.9x a hero
+			-- Its clips (client BossAnimator). A rigged model only; a static one just stands.
+			Tag = "WildBossVisual", -- CollectionService tag on the boss while it wears the model
+			RoarAttribute = "BossRoar", -- the server bumps it at each phase: the clients roar
+			BarAttribute = "BarOffsetY", -- health bar height above the root (client HealthBars)
+			BarGap = 0.8, -- studs between the top of the model and the bar
+			Clips = {
+				Walk = { Name = "GnarlhornWalk", Speed = 0.65 }, -- Meshy's walk is a brisk human walk: slowed
+				Roar = { Name = "GnarlhornRoar", Speed = 1 },
+			},
+			AssetIds = {} :: { [string]: number }, -- clip name -> uploaded animation id (needs a yes first)
+			StudioClipsFolder = "BossClips", -- ReplicatedStorage.<this>: KeyframeSequences, Studio only
+			ClipRootName = "Armature", -- the clip files' root pose; renamed to the model's root part
+			-- The model streams to the client in pieces: how long BossAnimator keeps looking for it.
+			PartWaitSeconds = 10,
+			BoneWaitTries = 40,
+			BoneWaitSeconds = 0.25,
+			WalkMinSpeed = 1, -- studs per second of the body before the walk plays
+			AnimateMaxDistance = 150, -- studs from the camera; farther = no walk (phones)
+			UpdateSeconds = 0.15,
+			Fade = 0.25,
+		},
 		Look = {
 			Body = C(74, 60, 46),
 			BodyMaterial = Enum.Material.Wood,

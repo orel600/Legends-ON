@@ -43,6 +43,7 @@ local GatherBag = require(script.GatherBag)
 local GatherJuice = require(script.GatherJuice)
 local GearPrompt = require(script.GearPrompt)
 local WildEliteFx = require(script.WildEliteFx)
+local BossAnimator = require(script.BossAnimator)
 local SettingsPanel = require(script.SettingsPanel)
 local TitleScreen = require(script.TitleScreen)
 local TownMap = require(script.TownMap)
@@ -103,6 +104,7 @@ GatherFx.start() -- chopping / mining show in the open world
 GatherBag.start() -- wood + stone counter next to the coins
 GatherJuice.start() -- gathering sounds, lucky hits, Frenzy, golden nodes, rare finds, tool upgrades
 WildEliteFx.start() -- elite / boss power tells fill up, trophy gems spin and sparkle
+BossAnimator.start() -- the wild boss's own walk and roar clips on its real model
 SettingsPanel.start()
 TitleScreen.start()
 TownMap.start()
