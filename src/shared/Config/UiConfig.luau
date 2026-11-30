@@ -93,6 +93,7 @@ local UiConfig = {
 		DefaultName = "Boss",
 		FillColor = Color3.fromRGB(200, 50, 60),
 		ChipColor = Color3.fromRGB(255, 220, 160),
+		WildBossTagName = "EliteTag", -- the wild boss's overhead name, hidden while this bar shows it
 	},
 
 	-- Victory / defeat panel.
@@ -142,6 +143,7 @@ local UiConfig = {
 			"PortalCountdown",
 			"BountyLine",
 			"GatherBag",
+			"XpBar",
 		},
 	},
 
@@ -163,6 +165,7 @@ local UiConfig = {
 			Shop = Color3.fromRGB(255, 220, 90),
 			Gate = Color3.fromRGB(200, 200, 200),
 			Gather = Color3.fromRGB(150, 210, 110), -- the grove and the quarry (GatherService)
+			Boss = Color3.fromRGB(255, 80, 70), -- the open world's mini-boss while awake (WildEliteService)
 			Other = Color3.fromRGB(230, 230, 230),
 		} :: { [string]: Color3 },
 	},

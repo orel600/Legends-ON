@@ -16,6 +16,7 @@ local HubConfig = require(ReplicatedStorage.Shared.Config.HubConfig)
 local PerkConfig = require(ReplicatedStorage.Shared.Config.PerkConfig)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
+local WorldZones = require(ReplicatedStorage.Shared.WorldZones)
 local UiKit = require(script.Parent.UiKit)
 
 local Config = UiConfig.Map
@@ -87,7 +88,7 @@ end
 
 local function inTown(): boolean
 	local zone = Players.LocalPlayer:GetAttribute("Zone")
-	if zone == "Town" or zone == "Meadow" then
+	if WorldZones.isOverworld(zone) then
 		return true
 	end
 	local state = ReplicatedStorage:GetAttribute("Stage_State")
@@ -237,9 +238,18 @@ function TownMap.start()
 		if target then
 			consider("GOAL", Theme.Gold, target, math.huge)
 		end
-		-- Phones: the strip is small, so only N/E/S/W and the GOAL (landmarks are on the minimap/PC).
-		for _, landmark in if compact then {} else landmarks do
-			consider(landmark.label, Config.KindColors[landmark.kind] or Config.KindColors.Other, landmark.position, 0)
+		-- Phones: the strip is small, so only N/E/S/W, the GOAL and an awake world boss (Kind "Boss",
+		-- WildEliteService); the other landmarks are on the minimap/PC.
+		for _, landmark in landmarks do
+			if not compact or landmark.kind == "Boss" then
+				local priority = if landmark.kind == "Boss" then 1e6 else 0
+				consider(
+					landmark.label,
+					Config.KindColors[landmark.kind] or Config.KindColors.Other,
+					landmark.position,
+					priority
+				)
+			end
 		end
 		table.sort(candidates, function(a: Candidate, b: Candidate): boolean
 			return a.distance < b.distance
@@ -297,7 +307,11 @@ function TownMap.start()
 			d.Position = UDim2.fromScale(0.5 + r * math.sin(angle), 0.5 - r * math.cos(angle))
 		end
 		for _, landmark in landmarks do
-			mapDot(landmark.position, Config.KindColors[landmark.kind] or Config.KindColors.Other, 10)
+			mapDot(
+				landmark.position,
+				Config.KindColors[landmark.kind] or Config.KindColors.Other,
+				if landmark.kind == "Boss" then 16 else 10
+			)
 		end
 		for _, player in Players:GetPlayers() do
 			local character = player.Character

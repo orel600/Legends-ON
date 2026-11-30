@@ -77,13 +77,24 @@ end
 -- ── creatures ──────────────────────────────────────────────────────────
 
 -- Gives a creature its real model if one exists (root = its body box; role decides standing/centred).
-function ModelSwap.applyCreature(model: Model, typeId: string, role: string, root: BasePart)
+-- templateName / fitOverride (optional): a named template instead of the type's own, fitted into its
+-- own box (the wild boss: same W10 body, its own model and size). Returns true when a model was put on.
+function ModelSwap.applyCreature(
+	model: Model,
+	typeId: string,
+	role: string,
+	root: BasePart,
+	templateName: string?,
+	fitOverride: Vector3?
+): boolean
 	if not enabled() or model:FindFirstChild(ModelSwapConfig.VisualName) then
-		return
+		return false
 	end
-	local source = template(ModelSwapConfig.CreaturesFolder, typeId)
+	local cousin = (ModelSwapConfig.CreatureVisualOf :: { [string]: string })[typeId]
+	local source = template(ModelSwapConfig.CreaturesFolder, templateName or typeId)
+		or (if cousin then template(ModelSwapConfig.CreaturesFolder, cousin) else nil)
 	if not source then
-		return
+		return false
 	end
 	local clone = source:Clone()
 	clone.Name = ModelSwapConfig.VisualName
@@ -93,8 +104,9 @@ function ModelSwap.applyCreature(model: Model, typeId: string, role: string, roo
 	-- ARI's models are made to fit INSIDE the body box (e.g. the W9 toad), so: uniform fit, feet down.
 	-- Flyers fit by X/Z only (their box height is just a hitbox thickness, e.g. the W4 siren), centred.
 	local visualSize = (ModelSwapConfig.CreatureVisualSize :: { [string]: Vector3 })[typeId]
-	local fit = if visualSize
-		then visualSize -- may overhang the hit box (DANA's rule 1)
+	local fit = if fitOverride
+		then fitOverride
+		elseif visualSize then visualSize -- may overhang the hit box (DANA's rule 1)
 		elseif role == "Flyer" then Vector3.new(root.Size.X, math.huge, root.Size.Z)
 		else root.Size
 	place(clone, root.CFrame, if centred then root.Position else bottom, fit, centred)
@@ -106,6 +118,12 @@ function ModelSwap.applyCreature(model: Model, typeId: string, role: string, roo
 		table.insert(placeholder, head)
 	end
 	setPlaceholderHidden(placeholder, true)
+	return true
+end
+
+-- True when the place has this creature template (ServerStorage.Models.Creatures.<name>) and swaps are on.
+function ModelSwap.hasCreatureTemplate(name: string): boolean
+	return enabled() and template(ModelSwapConfig.CreaturesFolder, name) ~= nil
 end
 
 function ModelSwap.removeCreature(model: Model)

@@ -8,12 +8,25 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ArenaConfig = require(ReplicatedStorage.Shared.Config.ArenaConfig)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
+local PerfConfig = require(ReplicatedStorage.Shared.Config.PerfConfig)
+local UiKit = require(script.Parent.UiKit)
 
 local Settings = ArenaConfig.Readability.CreatureRim
 
 local CreatureRim = {}
 
 local rims: { [Model]: Highlight } = {}
+
+-- Phones in the open world get fewer, closer outlines (each Highlight is a render pass). A run
+-- (Orel's arena) keeps the full numbers.
+local function limits(): (number, number)
+	local state = ReplicatedStorage:GetAttribute("Stage_State")
+	local inRun = state ~= nil and state ~= "Idle"
+	if UiKit.isTouch() and not inRun then
+		return PerfConfig.Phone.RimMaxCount, PerfConfig.Phone.RimRange
+	end
+	return Settings.MaxCount, Settings.Range
+end
 
 local function makeRim(model: Model): Highlight
 	local highlight = Instance.new("Highlight")
@@ -33,12 +46,13 @@ local function refresh()
 		return
 	end
 	local origin = camera.CFrame.Position
+	local maxCount, range = limits()
 	local candidates: { { model: Model, distance: number } } = {}
 	for _, instance in CollectionService:GetTagged(CombatConfig.Tag) do
 		if instance:IsA("Model") and instance:GetAttribute("Creature") ~= nil then
 			local health = instance:GetAttribute(CombatConfig.HealthAttribute)
 			local distance = (instance:GetPivot().Position - origin).Magnitude
-			if type(health) == "number" and health > 0 and distance <= Settings.Range then
+			if type(health) == "number" and health > 0 and distance <= range then
 				table.insert(candidates, { model = instance, distance = distance })
 			end
 		end
@@ -47,7 +61,7 @@ local function refresh()
 		return a.distance < b.distance
 	end)
 	local keep: { [Model]: boolean } = {}
-	for index = 1, math.min(#candidates, Settings.MaxCount) do
+	for index = 1, math.min(#candidates, maxCount) do
 		local model = candidates[index].model
 		keep[model] = true
 		if not rims[model] or rims[model].Parent == nil then

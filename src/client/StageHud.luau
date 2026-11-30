@@ -93,6 +93,16 @@ function StageHud.start()
 	end
 	CollectionService:GetInstanceAddedSignal(CombatConfig.Tag):Connect(onCreature)
 
+	-- Wave numbers are shown per stage (stage 2's wave 11 = "Wave 1/10").
+	local function stageWave(n: any): number
+		local first = attr("Stage_FirstWave")
+		return if type(n) == "number" and type(first) == "number" then n - first + 1 else (n or 0)
+	end
+	local function stageName(): string
+		local name = attr("Stage_Name")
+		return if type(name) == "string" then name else "Stage 1"
+	end
+
 	local bannerUntil = 0
 	local function showBanner(text: string)
 		banner.Text = text
@@ -104,18 +114,26 @@ function StageHud.start()
 			return
 		end
 		if kind == "WaveStarted" then
-			showBanner(`Wave {payload.wave}`)
+			showBanner(`{stageName()} - Wave {stageWave(payload.wave)}`)
 		elseif kind == "WaveCleared" then
 			local coins = if type(payload.coins) == "number" and payload.coins > 0 then payload.coins else 0
 			showBanner(
-				if coins > 0 then `Wave {payload.wave} cleared  +{coins} coins` else `Wave {payload.wave} cleared`
+				if coins > 0
+					then `Wave {stageWave(payload.wave)} cleared  +{coins} coins`
+					else `Wave {stageWave(payload.wave)} cleared`
 			)
 		elseif kind == "RoomUnlocked" then
 			showBanner("A new room is open!")
 		elseif kind == "RunLost" then
 			showBanner("Everyone is down")
 		elseif kind == "RunWon" then
-			showBanner("Stage 1 cleared!")
+			local name = if type(payload.name) == "string" then payload.name else "Stage 1"
+			showBanner(`{name} cleared!`)
+			if type(payload.nextLocked) == "string" then
+				table.insert(hintQueue, payload.nextLocked) -- why the run did not go on
+			end
+		elseif kind == "StageCleared" then
+			showBanner(`{payload.name} cleared! {payload.nextName} is next`)
 		elseif kind == "Notice" and type(payload.text) == "string" then
 			-- server message for this player only (forge, run summary): shown at once on the hint line,
 			-- so a banner sent at the same moment (e.g. "Stage 1 cleared!") does not hide it
@@ -145,18 +163,20 @@ function StageHud.start()
 		end
 		readyButton.Visible = paused
 		local wave = attr("Stage_Wave") or 0
-		local count = attr("Stage_WaveCount") or 0
+		local first = attr("Stage_FirstWave") or 1
+		local count = (attr("Stage_LastWave") or attr("Stage_WaveCount") or 0) - first + 1
+		wave = stageWave(wave)
 		if state == "Pause" then
 			local left = math.max(0, math.ceil((attr("Stage_PauseEndsAt") or 0) - workspace:GetServerTimeNow()))
 			status.Text = if touch
-				then `Wave {wave}/{count} in {left}s`
-				else `Wave {wave}/{count} in {left}s  (press {WaveConfig.Run.ReadyKey.Name} when ready)`
+				then `{stageName()} - Wave {wave}/{count} in {left}s`
+				else `{stageName()} - Wave {wave}/{count} in {left}s  (press {WaveConfig.Run.ReadyKey.Name} when ready)`
 		elseif state == "Wave" then
-			status.Text = `Wave {wave}/{count}  -  {attr("Stage_Alive") or 0} left`
+			status.Text = `{stageName()} - Wave {wave}/{count}  -  {attr("Stage_Alive") or 0} left`
 		elseif state == "Lost" then
 			status.Text = "Retrying..."
 		elseif state == "Won" then
-			status.Text = "Stage 1 cleared!"
+			status.Text = `{stageName()} cleared!`
 		else
 			local countdownEndsAt = attr("Stage_CountdownEndsAt") or 0
 			local blocked = Players.LocalPlayer:GetAttribute("PadBlocked")
@@ -165,7 +185,7 @@ function StageHud.start()
 			elseif countdownEndsAt > 0 then
 				local left = math.max(0, math.ceil(countdownEndsAt - workspace:GetServerTimeNow()))
 				local mode = if attr("Stage_Difficulty") == "Nightmare" then "NIGHTMARE " else ""
-				status.Text = `{mode}Stage 1 starts in {left}s  ({attr("Stage_PadCount") or 0} on the pad)`
+				status.Text = `{mode}{stageName()} starts in {left}s  ({attr("Stage_PadCount") or 0} on the pad)`
 			else
 				status.Text = ""
 			end

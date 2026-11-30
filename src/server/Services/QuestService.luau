@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local QuestConfig = require(ReplicatedStorage.Shared.Config.QuestConfig)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
 local HealthService = require(script.Parent.HealthService)
+local LevelService = require(script.Parent.LevelService)
 local PlayerData = require(script.Parent.PlayerData)
 local RewardService = require(script.Parent.RewardService)
 
@@ -94,6 +95,7 @@ function QuestService.progress(player: Player, kind: string, amount: number)
 			if quests.Progress[index] >= quest.Goal then
 				quests.Claimed[index] = true
 				RewardService.addCoins(player, quest.Coins, "quest")
+				LevelService.reward(player, "Quest")
 				RewardService.notify(player, `Quest done: {textOf(quest)}  +{quest.Coins} coins`)
 			end
 		end

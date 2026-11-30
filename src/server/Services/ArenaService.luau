@@ -1,5 +1,6 @@
 --!strict
--- Builds the stage 1 greybox from ArenaConfig once at server start: 4 rooms in a line along -Z,
+-- Builds the arena greybox from ArenaConfig once at server start: every room (stage 1 = 1-4, stage 2 =
+-- 5-8) in one line along -Z,
 -- each with floor, walls, platforms/steps/gaps and dead trees, joined by short corridors with a
 -- gate. Gates open when the director unlocks a room. Dark lighting + mist while a run is on.
 
@@ -14,7 +15,7 @@ local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
 
 local ArenaService = {}
 
-local ROOM_COUNT = 4
+local ROOM_COUNT = #ArenaConfig.Rooms -- 8: stage 1 (1-4) + stage 2 (5-8)
 local ROOM_COUNT_INTERNAL = ROOM_COUNT
 local STAND_HEIGHT = 3.5 -- root height above the floor for a standing character
 local walkable: { Instance } = {} -- floors, blocks, steps: what a player can be placed on
@@ -698,7 +699,7 @@ local function buildCorridor(room: number, parent: Instance)
 	model.Parent = parent
 end
 
--- Opens (or closes) the gate leading INTO `room` (rooms 2..4).
+-- Opens (or closes) the gate leading INTO `room` (rooms 2..ROOM_COUNT).
 function ArenaService.setRoomOpen(room: number, open: boolean)
 	local gate = gates[room - 1]
 	if gate then

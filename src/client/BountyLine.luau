@@ -9,6 +9,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
+local WorldZones = require(ReplicatedStorage.Shared.WorldZones)
 local MusicDirector = require(script.Parent.MusicDirector)
 local UiKit = require(script.Parent.UiKit)
 
@@ -45,7 +46,7 @@ function BountyLine.start()
 			text, progress, goal = string.match(raw, "^(.*)|(%d+)|(%d+)$")
 		end
 		local zone = player:GetAttribute("Zone")
-		if not text or (zone ~= "Town" and zone ~= "Meadow") then
+		if not text or not WorldZones.isOverworld(zone) then
 			panel.Visible = false
 			wasDone = nil
 			return
