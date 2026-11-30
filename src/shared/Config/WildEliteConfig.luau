@@ -256,7 +256,12 @@ local WildEliteConfig = {
 				Walk = { Name = "GnarlhornWalk", Speed = 0.65 }, -- Meshy's walk is a brisk human walk: slowed
 				Roar = { Name = "GnarlhornRoar", Speed = 1 },
 			},
-			AssetIds = {} :: { [string]: number }, -- clip name -> uploaded animation id (needs a yes first)
+			-- Clip name -> uploaded animation id (root pose already renamed). Uploaded 30.11 by Nir's account
+			-- RonRonNoa29 (Nir's yes): they play only in places owned by that account.
+			AssetIds = {
+				GnarlhornWalk = 126029122216831,
+				GnarlhornRoar = 115293784600710,
+			} :: { [string]: number },
 			StudioClipsFolder = "BossClips", -- ReplicatedStorage.<this>: KeyframeSequences, Studio only
 			ClipRootName = "Armature", -- the clip files' root pose; renamed to the model's root part
 			-- The model streams to the client in pieces: how long BossAnimator keeps looking for it.
