@@ -16,7 +16,7 @@
 --
 -- Step kinds (what makes the step done; the server counts all of it):
 --   "Talk"     tap the story NPC Npc (Npcs key)
---   "Reach"    walk within Radius studs of At
+--   "Reach"    walk within Radius studs of At (or of Hunter Bram, wherever WildConfig puts him: AtHunter)
 --   "Camp"     clear wild camp Camp (WildConfig.Camps Id) Goal times (default 1)
 --   "Kill"     finish Goal wild creatures whose type is in Creatures; Camp = where the arrow points
 --   "Discover" find landmark Place (WorldDiscoveryConfig.Places Id); done at once if already found
@@ -44,6 +44,7 @@ export type Step = {
 	Goal: number?, -- Camp / Kill / Bring count (default 1)
 	Npc: string?,
 	At: Vector3?,
+	AtHunter: boolean?, -- Reach: Hunter Bram's spot (WildConfig.Hunter.Position), follows it if he moves
 	Radius: number?,
 	Camp: string?,
 	Creatures: { string }?,
@@ -175,7 +176,7 @@ local StoryConfig = {
 				{
 					Id = "Ch1Bram",
 					Kind = "Reach",
-					At = V(40, 0, -186),
+					AtHunter = true,
 					Radius = 14,
 					Text = "Find Hunter Bram outside the gate",
 					Say = {
@@ -192,7 +193,7 @@ local StoryConfig = {
 				{
 					Id = "Ch1Back",
 					Kind = "Reach",
-					At = V(40, 0, -186),
+					AtHunter = true,
 					Radius = 14,
 					Text = "Go back to Hunter Bram",
 					Say = {

@@ -147,6 +147,11 @@ local function activeStep(player: Player, s: Saved): (Step?, Chapter?)
 	return step, chapter
 end
 
+-- Where a Reach step goes (Hunter Bram's live config spot, or At).
+local function atOf(step: Step): Vector3?
+	return if step.AtHunter then WildConfig.Hunter.Position else step.At
+end
+
 local function goalOf(step: Step): number
 	return step.Goal or 1
 end
@@ -178,7 +183,7 @@ local function targetOf(step: Step): Vector3?
 		local npc = Cfg.Npcs[step.Npc]
 		return if npc then npc.Position else nil
 	elseif kind == "Reach" then
-		return step.At
+		return atOf(step)
 	elseif (kind == "Camp" or kind == "Kill") and step.Camp then
 		return campAt[step.Camp]
 	elseif kind == "Discover" and step.Place then
@@ -513,7 +518,8 @@ local function tick()
 		local s = saved(player)
 		local step = if s and not busy[player] then activeStep(player, s) else nil
 		if s and step then
-			if step.Kind == "Reach" and step.At and within(player, step.At, step.Radius or 12) then
+			local at = if step.Kind == "Reach" then atOf(step) else nil
+			if at and within(player, at, step.Radius or 12) then
 				completeStep(player, s, step)
 			elseif step.Kind == "Boss" then
 				-- the arrow follows the boss while it is awake, else points at the altar
@@ -712,7 +718,7 @@ local function check()
 			local bad: string? = nil
 			if step.Kind == "Talk" and not (step.Npc and Cfg.Npcs[step.Npc]) then
 				bad = "Npc"
-			elseif step.Kind == "Reach" and not step.At then
+			elseif step.Kind == "Reach" and not atOf(step) then
 				bad = "At"
 			elseif step.Kind == "Camp" and not (step.Camp and campAt[step.Camp]) then
 				bad = "Camp"
