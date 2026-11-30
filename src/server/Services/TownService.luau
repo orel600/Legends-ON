@@ -577,7 +577,7 @@ local function buildGate()
 		1.4,
 		1.4,
 		CFrame.new(bellBase + Vector3.new(-1.8, 6.9, 0)),
-		Pal.Gold,
+		Color3.fromRGB(128, 92, 52), -- bronze: gold read as a second, unlit lantern (Studio 30.11)
 		Enum.Material.Metal,
 		DECOR
 	)

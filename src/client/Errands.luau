@@ -149,7 +149,9 @@ local function addGiver(instance: Instance)
 	local board = Instance.new("BillboardGui")
 	board.Name = "ErrandMark"
 	board.Size = UDim2.fromScale(2.2, 2.2) -- studs: stays small on phones
-	board.StudsOffsetWorldSpace = Vector3.new(0, ErrandConfig.MarkerOffset, 0)
+	local offset = instance:GetAttribute("MarkerOffset") -- e.g. stall keepers: above the awning
+	board.StudsOffsetWorldSpace =
+		Vector3.new(0, if type(offset) == "number" then offset else ErrandConfig.MarkerOffset, 0)
 	board.MaxDistance = 140
 	board.LightInfluence = 0
 	board.Enabled = false

@@ -983,7 +983,7 @@ function TownProps.stall(parent: Instance, def: TownConfig.Stall, index: number)
 		)
 	end
 	if def.Keeper then
-		TownProps.person(
+		local keeper = TownProps.person(
 			m,
 			def.Keeper.Name,
 			cf * CFrame.new(0, 0, 1.2),
@@ -992,6 +992,8 @@ function TownProps.stall(parent: Instance, def: TownConfig.Stall, index: number)
 			def.Keeper.Lines,
 			index
 		)
+		-- the errand "!" floats above the awning, not under it (Studio 30.11, Tamsin)
+		keeper:SetAttribute("MarkerOffset", TownConfig.StallMarkerOffset)
 	end
 end
 

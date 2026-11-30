@@ -516,6 +516,7 @@ local TownConfig = {
 		{ Position = Vector3.new(-95, 34, -37), Yaw = 90 }, -- looks out (west)
 		{ Position = Vector3.new(95, 34, -37), Yaw = -90 }, -- looks out (east)
 	},
+	StallMarkerOffset = 6.6, -- errand "!" over a stall keeper: clears the awning (body centre + this)
 	BellPost = Vector3.new(9, 0, -186), -- outside, at the end of the bridge
 	Lever = Vector3.new(-5.2, 1.0, -144), -- inside the gate passage
 
