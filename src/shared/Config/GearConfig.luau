@@ -328,9 +328,10 @@ local GearConfig = {
 	ModelsFolder = "Gear",
 	-- Extra turn of the sword in the hand, around the grip (degrees, X Y Z). The rest grip hides most
 	-- of the blade behind the body from the normal camera (Asta 29.11): tune this in Studio.
-	-- X tilts the blade sideways (Stormrend's flat sides face its Z): 30 = away from the body, so it
-	-- shows past the hip from behind (Asta 30.11 shot: hidden at 0). If it goes into the body, use -30.
-	HeldRotationDegrees = Vector3.new(30, 0, 0),
+	-- Studio 30.11 (Asta 3): X tilts the blade forward / back (-30 = forward, clear of the body; +30 put
+	-- it along the head and backward mid-swing). Z swings it out sideways so it shows from the behind
+	-- camera: 25 to try first; if it goes into the body, use -25.
+	HeldRotationDegrees = Vector3.new(-30, 0, 25),
 	-- Rack models: the name label floats this many studs above the model's top.
 	LabelGap = 1.2,
 	-- Where the shield model sits on the back (from the torso centre; +Z = behind the hero).
