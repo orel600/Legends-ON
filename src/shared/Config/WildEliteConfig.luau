@@ -267,6 +267,16 @@ local WildEliteConfig = {
 			AnimateMaxDistance = 150, -- studs from the camera; farther = no walk (phones)
 			UpdateSeconds = 0.15,
 			Fade = 0.25,
+			-- Attack and death have no clip: they are posed in code (shared MonsterMotion, the same
+			-- motion as the zone monsters), so nothing extra is bought or uploaded.
+			Motion = {
+				Attack = "Slam", -- "Slam" (two fists) or "Swipe" (one claw)
+				AttackMinSeconds = 0.9, -- the whole attack never plays faster; the blow lands with the hit
+				BlendPortion = 0.12, -- of the attack: easing in from / out to the rest pose
+				DeathSeconds = 1.1, -- knees buckle, it falls on its back
+				ClipFade = 0.1, -- the walk / roar fade out this fast when an attack starts
+				AuthoredArmDropDegrees = 53, -- the arm rest the motion was written for (zone monsters)
+			},
 		},
 		Look = {
 			Body = C(74, 60, 46),

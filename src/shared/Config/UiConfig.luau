@@ -93,6 +93,7 @@ local UiConfig = {
 		DefaultName = "Boss",
 		FillColor = Color3.fromRGB(200, 50, 60),
 		ChipColor = Color3.fromRGB(255, 220, 160),
+		WildBossTagName = "EliteTag", -- the wild boss's overhead name, hidden while this bar shows it
 	},
 
 	-- Victory / defeat panel.
