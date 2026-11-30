@@ -40,6 +40,7 @@ local RewardService = require(Services.RewardService)
 local HubService = require(Services.HubService)
 local TownService = require(Services.TownService)
 local ShopService = require(Services.ShopService)
+local ErrandService = require(Services.ErrandService)
 local GatherService = require(Services.GatherService)
 local PerkService = require(Services.PerkService)
 local QuestService = require(Services.QuestService)
@@ -128,6 +129,7 @@ WildBountyService.start() -- the hunter's camp bounties; registers onLoaded, so 
 GatherService.start() -- trees and rocks to gather outside the walls + the trader (after TownService); registers onLoaded
 ShopService.start() -- shop displays in town (after TownService); registers onLoaded
 WorldPerf.start() -- phone performance sweep of the open-world folders (after the world builders)
+ErrandService.start() -- town errands from the shopkeepers (after Town/Wild/Gather/Shop); registers onLoaded
 
 -- Once, after everything started: one warning per config / model problem, then a summary line.
 task.spawn(Validator.run, ArenaService.ROOM_COUNT)

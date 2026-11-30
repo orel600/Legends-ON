@@ -35,6 +35,7 @@ local MusicDirector = require(script.MusicDirector)
 local ForgeCard = require(script.ForgeCard)
 local QuestTracker = require(script.QuestTracker)
 local BountyLine = require(script.BountyLine)
+local Errands = require(script.Errands)
 local GatherFx = require(script.GatherFx)
 local GatherBag = require(script.GatherBag)
 local SettingsPanel = require(script.SettingsPanel)
@@ -90,6 +91,7 @@ MusicDirector.start()
 ForgeCard.start()
 QuestTracker.start()
 BountyLine.start()
+Errands.start() -- town errand line + "!"/"?" over givers + find beacons
 GatherFx.start() -- chopping / mining show in the open world
 GatherBag.start() -- wood + stone counter next to the coins
 SettingsPanel.start()

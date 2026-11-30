@@ -97,6 +97,22 @@ local function buy(player: Player, id: string)
 	)
 end
 
+-- A free consumable (town errand rewards, ErrandService), up to its MaxCarry. True if it fit.
+function ShopService.give(player: Player, id: string): boolean
+	local item = ShopConfig.Items[id]
+	local items = inventory(player)
+	if not item or item.Kind ~= "Consumable" or not items then
+		return false
+	end
+	local count = if type(items[id]) == "number" then items[id] else 0
+	if count >= (item.MaxCarry or 1) then
+		return false
+	end
+	items[id] = count + 1
+	publish(player)
+	return true
+end
+
 -- Consumables, best first (Priority).
 local consumables: { { id: string, item: Item } } = {}
 for id, item in ShopConfig.Items do
