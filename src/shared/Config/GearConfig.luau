@@ -330,8 +330,8 @@ local GearConfig = {
 	-- of the blade behind the body from the normal camera (Asta 29.11): tune this in Studio.
 	-- Studio 30.11 (Asta 3): X tilts the blade forward / back (-30 = forward, clear of the body; +30 put
 	-- it along the head and backward mid-swing). Z swings it out sideways so it shows from the behind
-	-- camera: 25 to try first; if it goes into the body, use -25.
-	HeldRotationDegrees = Vector3.new(-30, 0, 25),
+	-- camera: -25 verified (Asta 3, 30.11: visible from behind at rest and on every swing; +25 hid it).
+	HeldRotationDegrees = Vector3.new(-30, 0, -25),
 	-- Rack models: the name label floats this many studs above the model's top.
 	LabelGap = 1.2,
 	-- Where the shield model sits on the back (from the torso centre; +Z = behind the hero).
