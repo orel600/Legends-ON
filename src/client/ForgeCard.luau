@@ -131,7 +131,7 @@ function ForgeCard.start()
 			local maxLevel = HubConfig.maxLevel(track)
 			-- The pips are the first #LevelCosts levels; after them it's Mastery (endless-ish).
 			row.level.Text = if level > #track.LevelCosts
-				then `Level {level}  (Mastery {level - #track.LevelCosts})`
+				then `Level {level} / {maxLevel}  (Mastery)`
 				else `Level {level} / {#track.LevelCosts}`
 			for i, pip in row.pips do
 				pip.BackgroundColor3 = if i <= level then Theme.Gold else Color3.fromRGB(70, 70, 82)

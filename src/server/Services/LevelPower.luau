@@ -56,16 +56,15 @@ function LevelPower.start()
 	for level = math.max(2, Power.FromLevel), LevelConfig.MaxLevel do
 		LevelService.addUnlock(level, `+{math.round(Power.HealthPerLevel * 100)}% health and damage`)
 	end
-	Players.PlayerAdded:Connect(function(player: Player)
-		-- The level arrives with the saved data, after the first character may already exist.
+	-- The level arrives with the saved data (maybe after the first character), then on each level up.
+	local function watch(player: Player)
 		player:GetAttributeChangedSignal("Level"):Connect(function()
 			applyHealth(player)
 		end)
-	end)
+	end
+	Players.PlayerAdded:Connect(watch)
 	for _, player in Players:GetPlayers() do
-		player:GetAttributeChangedSignal("Level"):Connect(function()
-			applyHealth(player)
-		end)
+		watch(player)
 	end
 end
 
