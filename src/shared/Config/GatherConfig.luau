@@ -116,7 +116,7 @@ local GatherConfig = {
 	-- never wakes the Biter Den (Asta 25.11). One "Sell" prompt sells everything.
 	Trader = {
 		Name = "Timber Trader",
-		Position = Vector3.new(62, 0, -196),
+		Position = Vector3.new(56, 0, -256), -- moved out with the gate (Carcassonne wall, 30.11)
 		Yaw = -90, -- faces the road (-X)
 		Lines = {
 			"Wood from the grove, stone from the quarry. I pay coin for both.",

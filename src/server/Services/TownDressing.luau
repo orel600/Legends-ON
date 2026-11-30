@@ -14,12 +14,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local TownConfig = require(ReplicatedStorage.Shared.Config.TownConfig)
 local TownDressingConfig = require(ReplicatedStorage.Shared.Config.TownDressingConfig)
+local TownOutline = require(ReplicatedStorage.Shared.TownOutline)
 local TownProps = require(script.Parent.TownProps)
 
 local Cfg = TownDressingConfig
 local WallCfg = Cfg.Wall
 local Pal = TownConfig.Palette
-local Bounds = TownConfig.Bounds
 local Wall = TownConfig.Wall
 local TowerCfg = TownConfig.Tower
 local part = TownProps.part
@@ -32,7 +32,9 @@ type PartOpts = TownProps.PartOpts
 local UP = Vector3.yAxis
 local H, T = Wall.Height, Wall.Thickness
 local GATE_TOWER_X = TownConfig.Gate.Width / 2 + TowerCfg.Size / 2
-local GATE_FACE_Z = Bounds.MinZ - TowerCfg.Size / 2
+local GATE_Z = TownOutline.GateZ
+local GATE_FACE_Z = GATE_Z - TowerCfg.Size / 2
+local ROUND_R = TownConfig.Outline.TowerRadius
 
 local TownDressing = {}
 
@@ -136,7 +138,7 @@ local function dressGateTorches(town: Instance, parent: Instance)
 	for _, glow in gate:GetChildren() do
 		if glow:IsA("BasePart") and glow.Name == "Torch" then
 			local pos = glow.CFrame.Position
-			local out = if pos.Z < Bounds.MinZ then -Vector3.zAxis else Vector3.zAxis
+			local out = if pos.Z < GATE_Z then -Vector3.zAxis else Vector3.zAxis
 			glow.Size = Vector3.new(0.6, 0.5, 0.6)
 			glow.Color = Color3.fromRGB(255, 150, 60)
 			fire(glow, 2.2)
@@ -205,44 +207,36 @@ end
 
 type Run = { from: Vector3, along: Vector3, length: number, normal: Vector3 }
 
-local function towerSpots(): { Vector3 }
-	local spots = table.clone(TowerCfg.Positions) :: { Vector3 }
-	table.insert(spots, Vector3.new(-GATE_TOWER_X, 0, Bounds.MinZ))
-	table.insert(spots, Vector3.new(GATE_TOWER_X, 0, Bounds.MinZ))
-	return spots
-end
-
-local TOWERS = towerSpots()
+local GATE_TOWERS = {
+	Vector3.new(-GATE_TOWER_X, 0, GATE_Z),
+	Vector3.new(GATE_TOWER_X, 0, GATE_Z),
+}
 
 -- True when a point of a wall face (or a piece `half` wide around it) runs into a tower.
 local function inTower(p: Vector3, half: number): boolean
 	local reach = TowerCfg.Size / 2 + half + 0.4
-	for _, t in TOWERS do
+	for _, t in GATE_TOWERS do
 		if math.abs(p.X - t.X) < reach and math.abs(p.Z - t.Z) < reach then
+			return true
+		end
+	end
+	local flat = Vector3.new(p.X, 0, p.Z)
+	for _, t in TownOutline.Towers do
+		if (flat - t).Magnitude < ROUND_R + half + 0.4 then
 			return true
 		end
 	end
 	return false
 end
 
+-- One run per wall edge of the outline (the gate opening has no wall).
 local function wallRuns(): { Run }
 	local runs: { Run } = {}
-	local function add(a: Vector3, b: Vector3, normal: Vector3)
-		table.insert(runs, { from = a, along = (b - a).Unit, length = (b - a).Magnitude, normal = normal })
+	for _, e in TownOutline.Edges do
+		if not e.gate then
+			table.insert(runs, { from = e.a, along = e.along, length = e.length, normal = e.normal })
+		end
 	end
-	add(
-		Vector3.new(Bounds.MinX, 0, Bounds.MinZ),
-		Vector3.new(-TownConfig.Gate.Width / 2, 0, Bounds.MinZ),
-		-Vector3.zAxis
-	)
-	add(
-		Vector3.new(TownConfig.Gate.Width / 2, 0, Bounds.MinZ),
-		Vector3.new(Bounds.MaxX, 0, Bounds.MinZ),
-		-Vector3.zAxis
-	)
-	add(Vector3.new(Bounds.MinX, 0, Bounds.MaxZ), Vector3.new(Bounds.MaxX, 0, Bounds.MaxZ), Vector3.zAxis)
-	add(Vector3.new(Bounds.MinX, 0, Bounds.MinZ), Vector3.new(Bounds.MinX, 0, Bounds.MaxZ), -Vector3.xAxis)
-	add(Vector3.new(Bounds.MaxX, 0, Bounds.MinZ), Vector3.new(Bounds.MaxX, 0, Bounds.MaxZ), Vector3.xAxis)
 	return runs
 end
 
@@ -253,19 +247,10 @@ end
 
 local function restyleWallBody(walls: Instance)
 	for _, child in walls:GetChildren() do
-		if
-			child:IsA("BasePart")
-			and (
-				child.Name == "WallWest"
-				or child.Name == "WallEast"
-				or child.Name == "WallNorth"
-				or child.Name == "WallSouth"
-				or child.Name == "GateLintel"
-			)
-		then
+		if child:IsA("BasePart") and (child.Name == "Wall" or child.Name == "Joint" or child.Name == "GateLintel") then
 			child.Material = WallCfg.Material
 			child.Color = WallCfg.Color
-		elseif child:IsA("Model") and child.Name == "Tower" then
+		elseif child:IsA("Model") and (child.Name == "Tower" or child.Name == "RoundTower") then
 			local body = child:FindFirstChild("Body")
 			if body and body:IsA("BasePart") then
 				body.Material = WallCfg.TowerMaterial
@@ -443,7 +428,7 @@ local function merlonDetail(walls: Instance)
 			local size = d.Size
 			local cf = d.CFrame
 			-- caps only on the gate side (the wall people look at most), to save parts on phones
-			local capped = cf.Position.Z < Bounds.MinZ + cap.GateSideReach
+			local capped = (cf.Position - Vector3.new(0, cf.Position.Y, GATE_Z)).Magnitude < cap.GateSideReach
 			if capped then
 				part(
 					d.Parent :: Instance,
@@ -634,19 +619,80 @@ local function dressTower(
 	end
 end
 
-local function dressTowers(walls: Instance)
-	local roofed: { [number]: boolean } = {}
-	for _, i in Cfg.Tower.RoofOn do
-		roofed[i] = true
+-- Round tower: a stone foot, a corbel ring, and a tall pointed roof (Carcassonne's slate cones).
+local function dressRoundTower(tower: Model, base: Vector3)
+	local rc = Cfg.Tower.RoundRoof
+	local h = TownConfig.Outline.TowerHeight
+	local pl = Cfg.Tower.Plinth
+	cylinder(
+		tower,
+		"Plinth",
+		pl.Height,
+		ROUND_R * 2 + pl.Depth,
+		CFrame.new(base + UP * (pl.Height / 2)),
+		WallCfg.Plinth.Color,
+		WallCfg.Plinth.Material,
+		DECOR
+	)
+	cylinder(
+		tower,
+		"Corbel",
+		1.4,
+		ROUND_R * 2 + 0.7,
+		CFrame.new(base + UP * (h - 1.9)),
+		Pal.StoneDark,
+		Enum.Material.Slate,
+		DECOR
+	)
+	-- the roof sits on the tower top: the open merlons go
+	for _, d in tower:GetChildren() do
+		if d:IsA("BasePart") and d.Name == "Merlon" then
+			d:Destroy()
+		end
 	end
-	for i, pos in TowerCfg.Positions do
-		local tower = towerModelAt(walls, pos)
-		if tower then
-			dressTower(tower, pos, TowerCfg.Height, roofed[i] == true, roofed[i] == true)
+	roofIndex += 1
+	local color = Cfg.Tower.Roof.Colors[(roofIndex - 1) % #Cfg.Tower.Roof.Colors + 1]
+	local y = h + 0.2
+	local radius = ROUND_R + rc.Overhang
+	local peak = base + UP * (y + rc.Height)
+	local ring = {}
+	for i = 1, rc.Sides do
+		local ang = (i - 0.5) * 2 * math.pi / rc.Sides
+		table.insert(ring, base + Vector3.new(math.cos(ang) * radius, y, math.sin(ang) * radius))
+	end
+	for i, a in ring do
+		triangle(tower, "ConeRoof", a, ring[i % #ring + 1], peak, 0.45, color, Enum.Material.Slate)
+	end
+	cylinder(tower, "Eave", 0.6, radius * 2 + 0.3, CFrame.new(base + UP * (y - 0.2)), Pal.WoodDark, Enum.Material.Wood)
+	part(
+		tower,
+		"Finial",
+		Vector3.new(0.8, 0.8, 0.8),
+		CFrame.new(peak + UP * 0.2),
+		Cfg.Tower.Roof.Finial,
+		Enum.Material.Metal,
+		{ decor = true, shape = Enum.PartType.Ball }
+	)
+	local lift = peak.Y - (base.Y + h) - 0.8
+	for _, d in tower:GetChildren() do
+		if d:IsA("BasePart") and (d.Name == "FlagPole" or d.Name == "Flag" or d.Name == "FlagStripe") then
+			d.CFrame += UP * lift
+		end
+	end
+end
+
+local function dressTowers(walls: Instance)
+	for _, child in walls:GetChildren() do
+		if child:IsA("Model") and child.Name == "RoundTower" then
+			local body = child:FindFirstChild("Body")
+			if body and body:IsA("BasePart") then
+				local p = body.CFrame.Position
+				dressRoundTower(child, Vector3.new(p.X, 0, p.Z))
+			end
 		end
 	end
 	for _, sx in { -1, 1 } do
-		local pos = Vector3.new(sx * GATE_TOWER_X, 0, Bounds.MinZ)
+		local pos = Vector3.new(sx * GATE_TOWER_X, 0, GATE_Z)
 		local tower = towerModelAt(walls, pos)
 		if tower then
 			dressTower(tower, pos, TownConfig.Gate.TowerHeight, true, true, Vector3.xAxis * -sx)
@@ -729,7 +775,7 @@ end
 local function gateArch(parent: Instance)
 	local a = Cfg.Gate.Arch
 	local m = model(parent, "GateArch")
-	local z = Bounds.MinZ - T / 2 - a.StoneSize.Z / 2 + 0.1
+	local z = GATE_Z - T / 2 - a.StoneSize.Z / 2 + 0.1
 	local centerY = TownConfig.Gate.Height + 1.2
 	-- dark recessed stone inside the arch
 	local r = a.Radius
@@ -750,7 +796,7 @@ local function gateArch(parent: Instance)
 	end
 	-- the crest: a red shield with a gold rim and cross, on the tympanum
 	local cy = Cfg.Gate.CrestY
-	local cz = Bounds.MinZ - T / 2 - 0.2
+	local cz = GATE_Z - T / 2 - 0.2
 	part(
 		m,
 		"Tympanum",
@@ -831,7 +877,7 @@ local function dressGate(parent: Instance, town: Instance)
 end
 
 -- Climbing ivy: a chain of round leaf clumps that widens as it climbs, with a few side runners.
-local function ivy(parent: Instance, def: TownDressingConfig.Ivy)
+local function ivy(parent: Instance, def: { Base: Vector3, Normal: Vector3, Height: number })
 	local m = model(parent, "Ivy")
 	local along = def.Normal:Cross(UP)
 	local y = 0.6
@@ -849,6 +895,24 @@ local function ivy(parent: Instance, def: TownDressingConfig.Ivy)
 		x += rng:NextNumber(-0.6, 0.6)
 		size = math.min(size + 0.18, 3)
 	end
+end
+
+-- Ivy spots: spread over the outer faces (and a few inner ones), clear of the towers.
+local function ivySpots(): { { Base: Vector3, Normal: Vector3, Height: number } }
+	local spots = {}
+	local runs = wallRuns()
+	local tries = 0
+	while #spots < count(Cfg.IvyCount) and tries < 200 do
+		tries += 1
+		local run = runs[rng:NextInteger(1, #runs)]
+		local s = rng:NextNumber(2, run.length - 2)
+		if not inTower(run.from + run.along * s, 2.5) then
+			local side = if rng:NextNumber() < 0.75 then 1 else -1
+			local h = rng:NextNumber(Cfg.IvyHeight.Min, Cfg.IvyHeight.Max)
+			table.insert(spots, { Base = facePoint(run, s, 0, side, 0), Normal = run.normal * side, Height = h })
+		end
+	end
+	return spots
 end
 
 ---------------------------------------------------------------------------------------------------
@@ -1517,7 +1581,7 @@ function TownDressing.apply(town: Instance)
 	end
 	dressGate(out, town)
 	local ivyFolder = model(out, "IvyAll")
-	for _, def in Cfg.Ivy do
+	for _, def in ivySpots() do
 		ivy(ivyFolder, def)
 	end
 	dressBuildings(out)
@@ -1544,10 +1608,7 @@ function TownDressing.apply(town: Instance)
 	for _, d in town:GetDescendants() do
 		if d:IsA("BasePart") and d.CastShadow then
 			local p = d.CFrame.Position
-			local outside = p.X < Bounds.MinX - 10
-				or p.X > Bounds.MaxX + 10
-				or p.Z < Bounds.MinZ - 10
-				or p.Z > Bounds.MaxZ + 10
+			local outside = not TownOutline.contains(p) and TownOutline.distance(p) > 10
 			if noShadow[d.Name] or (outside and d.Name == "Leaves") then
 				d.CastShadow = false
 			end
@@ -1557,7 +1618,8 @@ function TownDressing.apply(town: Instance)
 		for _, d in walls:GetDescendants() do
 			if d:IsA("BasePart") and d.Name ~= "Roof" and d.Name ~= "Eave" and d.Name ~= "Body" then
 				local big = math.max(d.Size.X, d.Size.Y, d.Size.Z) > Cfg.ShadowMinStuds
-				if not big or d.Name == "Merlon" or d.Name == "MerlonCap" or d.Name == "Plinth" then
+				local skip = d.Name == "Merlon" or d.Name == "MerlonCap" or d.Name == "Plinth" or d.Name == "ConeRoof"
+				if not big or skip then
 					d.CastShadow = false
 				end
 			end
