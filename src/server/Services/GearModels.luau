@@ -103,8 +103,34 @@ local function weldAll(model: Model, handle: BasePart)
 	end
 end
 
+-- A glowing point on the blade's axis, height studs above the grip (the pivot sits at the origin here).
+local function addEye(part: BasePart, height: number, color: Color3)
+	local eye = Instance.new("Attachment")
+	eye.Name = "Eye"
+	eye.Parent = part
+	eye.WorldPosition = Vector3.new(0, height, 0)
+	local light = Instance.new("PointLight")
+	light.Color = color
+	light.Range = GearConfig.Eye.Range
+	light.Brightness = GearConfig.Eye.Brightness
+	light.Shadows = false
+	light.Parent = eye
+	local glint = Instance.new("ParticleEmitter")
+	glint.Color = ColorSequence.new(color)
+	glint.LightEmission = 1
+	glint.Rate = GearConfig.Eye.GlintRate
+	glint.Lifetime = NumberRange.new(0.3, 0.5)
+	glint.Speed = NumberRange.new(0)
+	glint.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0),
+		NumberSequenceKeypoint.new(0.4, GearConfig.Eye.GlintSize),
+		NumberSequenceKeypoint.new(1, 0),
+	})
+	glint.Parent = eye
+end
+
 -- An imported mesh -> the prepared model (no PrimaryPart yet: we stand it up and add the grip).
-local function fromMesh(id: string, mesh: MeshPart, look: GearConfig.Look, slot: string): Model
+local function fromMesh(id: string, mesh: MeshPart, look: GearConfig.Look, slot: string, eyeColor: Color3): Model
 	local model = Instance.new("Model")
 	model.Name = id
 	local part = mesh:Clone()
@@ -128,6 +154,9 @@ local function fromMesh(id: string, mesh: MeshPart, look: GearConfig.Look, slot:
 	end
 	handle.CFrame = CFrame.identity
 	part.CFrame = CFrame.new(0, lift, 0) * rot
+	if slot == "Weapon" and look.EyeAt then
+		addEye(part, (look.EyeAt - (look.GripShare or 0.15)) * look.Length, eyeColor)
+	end
 	weldAll(model, handle)
 	return model
 end
@@ -163,7 +192,7 @@ local function prepare(id: string): Model?
 	else
 		local mesh = if found:IsA("MeshPart") then found else found:FindFirstChildWhichIsA("MeshPart", true)
 		if mesh then
-			model = fromMesh(id, mesh :: MeshPart, look, item.Slot)
+			model = fromMesh(id, mesh :: MeshPart, look, item.Slot, item.Accent or item.Color)
 		end
 	end
 	if not model then

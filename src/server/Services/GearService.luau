@@ -671,6 +671,10 @@ local function onHit(target: Combatant, amount: number, info: HealthService.Dama
 			end
 		end
 	end
+	if item.BiteEvery and n % item.BiteEvery == 0 and at then
+		flash(at, item.Accent or item.Color, 3, 0.2)
+		task.defer(extraHit, model, amount * (item.BiteShare or 0.5), player)
+	end
 	if item.SplashShare and at then
 		flash(at, item.Accent or item.Color, GearConfig.SplashRadius * 0.6, 0.15)
 		for _, other in nearbyCreatures(model, GearConfig.SplashRadius, 6) do
