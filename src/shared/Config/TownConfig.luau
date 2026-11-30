@@ -45,6 +45,9 @@ local TownConfig = {
 	-- Ground layers (thin parts over the baseplate; everything else in the lobby stays at y = 0).
 	Ground = {
 		Size = 520, -- grass square around the origin
+		-- extra grass south of it (the Carcassonne gate moved south: the road, Hunter Bram and the
+		-- Timber Trader stood near the edge). Centre x/z, size x/z.
+		South = { Center = Vector2.new(0, -320), Size = Vector2.new(320, 120) },
 		GrassTop = 0.1,
 		StreetTop = 0.2,
 	},
@@ -120,6 +123,9 @@ local TownConfig = {
 		Width = 18,
 		WaterTop = 0.4,
 		WaterColor = C(46, 92, 118),
+		-- Studio 30.11: Glass refracted the wall into dark bars and shaded strips unevenly -> SmoothPlastic
+		WaterMaterial = Enum.Material.SmoothPlastic,
+		WaterReflectance = 0.2,
 		BankHeight = 1.0,
 	},
 
@@ -184,7 +190,8 @@ local TownConfig = {
 	},
 
 	-- Lamps: their PointLights are tagged "TownLamp"; the client scales them by time of day.
-	Lamp = { Range = 20, Brightness = 1.6, DayScale = 0.15, Color = C(255, 180, 100) },
+	-- Phones: only every LightEvery-th lamp post gets a real light (the others just glow).
+	Lamp = { Range = 20, Brightness = 1.6, DayScale = 0.15, Color = C(255, 180, 100), LightEvery = 2 },
 	LampPosts = {
 		-- market street, both sides
 		Vector3.new(-10.5, 0, -140),

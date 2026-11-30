@@ -91,6 +91,15 @@ local function buildGround()
 		Enum.Material.Grass,
 		{ decor = false }
 	)
+	part(
+		g,
+		"Grass",
+		Vector3.new(G.South.Size.X, 1, G.South.Size.Y),
+		CFrame.new(G.South.Center.X, G.GrassTop - 0.5, G.South.Center.Y),
+		Pal.Grass,
+		Enum.Material.Grass,
+		{ decor = false }
+	)
 	for _, street in TownConfig.Streets do
 		part(
 			g,
@@ -390,8 +399,9 @@ local function buildMoat()
 	local centre = TownOutline.offset(mid)
 	local y = Moat.WaterTop - 0.5
 	local function water(size: Vector3, cf: CFrame)
-		local p = part(m, "Water", size, cf, Moat.WaterColor, Enum.Material.Glass)
-		p.Reflectance = 0.15
+		local p = part(m, "Water", size, cf, Moat.WaterColor, Moat.WaterMaterial)
+		p.Reflectance = Moat.WaterReflectance
+		p.CastShadow = false
 		return p
 	end
 	for i, a in centre do
@@ -406,9 +416,10 @@ local function buildMoat()
 			Moat.Width,
 			CFrame.new(a + Vector3.new(0, y - 0.03, 0)),
 			Moat.WaterColor,
-			Enum.Material.Glass
+			Moat.WaterMaterial
 		)
-		pool.Reflectance = 0.15
+		pool.Reflectance = Moat.WaterReflectance
+		pool.CastShadow = false
 	end
 	-- stone banks (inner + outer)
 	local bh = Moat.BankHeight
@@ -1052,8 +1063,9 @@ end
 
 local function buildStreetLife()
 	local d = sub("Decor")
-	for _, pos in TownConfig.LampPosts do
-		TownProps.lampPost(d, pos)
+	for i, pos in TownConfig.LampPosts do
+		-- zigzag across the street pairs: (1, 4, 5, 8, ...) when LightEvery = 2
+		TownProps.lampPost(d, pos, (i + (i - 1) // 2) % TownConfig.Lamp.LightEvery == 1)
 	end
 	for _, pos in TownConfig.Braziers do
 		TownProps.brazier(d, pos)

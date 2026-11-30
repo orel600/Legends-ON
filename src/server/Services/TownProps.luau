@@ -505,7 +505,7 @@ function TownProps.building(parent: Instance, def: TownConfig.Building, index: n
 	return m
 end
 
-function TownProps.lampPost(parent: Instance, ground: Vector3)
+function TownProps.lampPost(parent: Instance, ground: Vector3, withLight: boolean?)
 	local m = model(parent, "LampPost")
 	local cf = CFrame.new(ground)
 	part(m, "Base", Vector3.new(1.2, 0.6, 1.2), cf * CFrame.new(0, 0.3, 0), Pal.StoneDark, Enum.Material.Slate)
@@ -520,7 +520,9 @@ function TownProps.lampPost(parent: Instance, ground: Vector3)
 		Enum.Material.Neon,
 		DECOR
 	)
-	addLight(glow, TownConfig.Lamp.Range, TownConfig.Lamp.Brightness, TownConfig.Lamp.Color, true)
+	if withLight ~= false then
+		addLight(glow, TownConfig.Lamp.Range, TownConfig.Lamp.Brightness, TownConfig.Lamp.Color, true)
+	end
 end
 
 function TownProps.brazier(parent: Instance, ground: Vector3)

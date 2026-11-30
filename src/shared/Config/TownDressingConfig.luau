@@ -35,6 +35,17 @@ local TownDressingConfig = {
 		"Bowl",
 		"Counter",
 		"Pole",
+		-- flat ground pieces (their shadow is never seen)
+		"Road",
+		"Grass",
+		"Square",
+		"Landing",
+		"RampIn",
+		"RampOut",
+		"Threshold",
+		"Floor",
+		"Joint",
+		"Trough",
 	},
 	-- One knob for phones: scales every random count (stones, moss, streaks). 1 = as tuned below.
 	Density = 1,
