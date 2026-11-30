@@ -54,6 +54,7 @@ local QuestService = require(Services.QuestService)
 local LevelService = require(Services.LevelService)
 local PrefsService = require(Services.PrefsService)
 local NpcService = require(Services.NpcService)
+local WorldDiscoveryService = require(Services.WorldDiscoveryService)
 local WorldPerf = require(Services.WorldPerf)
 local KeeperLookService = require(Services.KeeperLookService)
 local CombatDebug = require(Services.CombatDebug)
@@ -139,6 +140,7 @@ WildBountyService.start() -- the hunter's camp bounties; registers onLoaded, so 
 WildEliteService.start() -- elites, the world mini-boss, trophy drops (after WildService); registers onLoaded
 GatherService.start() -- trees and rocks to gather outside the walls + the trader (after TownService); registers onLoaded
 ShopService.start() -- shop displays in town (after TownService); registers onLoaded
+WorldDiscoveryService.start() -- landmarks, waystones, secrets, caches, lore (after WorldZones + Gather); registers onLoaded
 WorldPerf.start() -- phone performance sweep of the open-world folders (after the world builders)
 ErrandService.start() -- town errands from the shopkeepers (after Town/Wild/Gather/Shop); registers onLoaded
 GearService.start() -- the Armory: craft + equip special weapons, armor, shields, skins; registers onLoaded

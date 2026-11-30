@@ -49,6 +49,8 @@ local BossAnimator = require(script.BossAnimator)
 local SettingsPanel = require(script.SettingsPanel)
 local TitleScreen = require(script.TitleScreen)
 local TownMap = require(script.TownMap)
+local WorldLife = require(script.WorldLife)
+local WorldDiscoveryUi = require(script.WorldDiscoveryUi)
 local Tutorial = require(script.Tutorial)
 local PortalCountdown = require(script.PortalCountdown)
 local HudVisibility = require(script.HudVisibility)
@@ -112,6 +114,8 @@ BossAnimator.start() -- the wild boss's own walk and roar clips on its real mode
 SettingsPanel.start()
 TitleScreen.start()
 TownMap.start()
+WorldLife.start() -- open world ambient life: birds, butterflies, fireflies, aurora, lava bursts
+WorldDiscoveryUi.start() -- discovery banner, waystone + lore cards, local chest states
 Tutorial.start()
 PortalCountdown.start()
 PartyHud.start()
