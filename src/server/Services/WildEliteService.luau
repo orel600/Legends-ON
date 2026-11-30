@@ -262,6 +262,9 @@ local function usePower(elite: Elite, affix: WildEliteConfig.Affix): boolean
 			fire.Parent = pool
 			local tick = affix.BurnTick or 0.5
 			for _ = 1, math.floor((affix.BurnSeconds or 4) / tick) do
+				if not isAlive(model) then
+					break -- the pool goes out with the elite
+				end
 				hitArea(model, at, affix.Radius, affix.Damage, "WildFirePool")
 				task.wait(tick)
 			end

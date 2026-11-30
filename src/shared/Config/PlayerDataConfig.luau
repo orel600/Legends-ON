@@ -16,7 +16,7 @@ local PlayerDataConfig = {
 
 	-- A lock not refreshed for this long is treated as abandoned (crashed server).
 	-- Must stay well above AutosaveSeconds, because autosave refreshes the lock.
-	SessionLockExpireSeconds = 600,
+	SessionLockExpireSeconds = 300, -- 2.5x autosave; a crashed server locks a player out 5 min at most
 
 	-- If another server still holds the lock (e.g. it is saving after a teleport), wait and try again.
 	LockWaitAttempts = 5,

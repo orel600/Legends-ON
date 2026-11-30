@@ -76,6 +76,7 @@ export type Creature = {
 	spawnPosition: Vector3,
 	progressPosition: Vector3, -- for the stuck check
 	progressAt: number,
+	leashedUntil: number?, -- os.clock(): walking home after the leash, no new target until then
 	target: Model?,
 	pathState: PathState?,
 	pathProgressAt: number, -- os.clock() of the last waypoint reached (or path start); replans keep it
@@ -1123,7 +1124,9 @@ local function think(creature: Creature)
 		return
 	end
 
-	local target = selectTarget(creature)
+	-- Just leashed: walk home a moment before picking a target again (no jitter at the leash edge).
+	local leashed = creature.leashedUntil ~= nil and os.clock() < creature.leashedUntil
+	local target = if leashed then nil else selectTarget(creature)
 	creature.target = target
 	local targetRoot = if target then getRoot(target) else nil
 	if not target or not targetRoot then
@@ -1136,6 +1139,7 @@ local function think(creature: Creature)
 	end
 	if (root.Position - creature.spawnPosition).Magnitude > def.LeashRange then
 		creature.target = nil
+		creature.leashedUntil = os.clock() + 2
 		moveToward(creature, creature.spawnPosition)
 		return
 	end
