@@ -105,13 +105,12 @@ local function saved(player: Player): Saved?
 	if type(s.Progress) ~= "number" then
 		s.Progress = 0
 	end
-	if s.V ~= Cfg.Version then
-		renamed(s.Chapters)
-		renamed(s.Steps)
-		renamed(s.Seen)
-		s.StepId = Cfg.Renamed[s.StepId] or s.StepId
-		s.V = Cfg.Version
-	end
+	-- cheap, so always: a Renamed entry works even if Version was not bumped
+	renamed(s.Chapters)
+	renamed(s.Steps)
+	renamed(s.Seen)
+	s.StepId = Cfg.Renamed[s.StepId] or s.StepId
+	s.V = Cfg.Version
 	return s :: Saved
 end
 
@@ -260,6 +259,13 @@ local function pay(player: Player, reward: Cfg.Reward): string
 		if given > 0 then
 			table.insert(parts, `+{given} {if item then item.Label else id}`)
 		end
+		-- bag full (MaxCarry): pay the item's price instead, so nothing is lost
+		local missing = count - given
+		local price = if item and type(item.Price) == "number" then item.Price else 0
+		if missing > 0 and price > 0 then
+			RewardService.addCoins(player, missing * price, "story")
+			table.insert(parts, `+{missing * price} coins (bag full)`)
+		end
 	end
 	for id, count in reward.Trophies or {} do
 		if WildEliteService.grant(player, id, count) then
@@ -392,6 +398,8 @@ local function within(player: Player, at: Vector3, range: number): boolean
 	return flat.Magnitude <= range
 end
 
+local lastChat: { [Player]: number } = {}
+
 local function onNpc(player: Player, npcId: string)
 	local npc = Cfg.Npcs[npcId]
 	if not npc or not within(player, npc.Position, Cfg.PromptDistance + Cfg.ServerReachSlack) then
@@ -402,7 +410,12 @@ local function onNpc(player: Player, npcId: string)
 		completeStep(player, s, step)
 		return
 	end
-	-- nothing from this NPC right now: a hint, or one of their idle lines
+	-- nothing from this NPC right now: a hint, or one of their idle lines (not spammable)
+	local now = os.clock()
+	if now - (lastChat[player] or -math.huge) < Cfg.ChatCooldown then
+		return
+	end
+	lastChat[player] = now
 	local chapter = if s then currentChapter(s) else nil
 	if chapter and LevelService.getLevel(player) < chapter.MinLevel then
 		Remotes.fireClient(
@@ -682,11 +695,19 @@ end
 -- Every id the story names must exist: a typo in StoryConfig shows up as one warning at start.
 local function check()
 	local seen: { [string]: boolean } = {}
+	local lairs: { [string]: boolean } = {}
+	for _, lair in WildEliteConfig.Boss.Lairs do
+		lairs[lair.Name] = true
+	end
 	for _, chapter in Cfg.Chapters do
-		assert(not seen[chapter.Id], `StoryConfig: duplicate Id {chapter.Id}`)
+		if seen[chapter.Id] then
+			warn(`StoryConfig: duplicate Id {chapter.Id}`)
+		end
 		seen[chapter.Id] = true
 		for _, step in chapter.Steps do
-			assert(not seen[step.Id], `StoryConfig: duplicate Id {step.Id}`)
+			if seen[step.Id] then
+				warn(`StoryConfig: duplicate Id {step.Id}`)
+			end
 			seen[step.Id] = true
 			local bad: string? = nil
 			if step.Kind == "Talk" and not (step.Npc and Cfg.Npcs[step.Npc]) then
@@ -708,6 +729,8 @@ local function check()
 				bad = "Object"
 			elseif step.Kind == "Bring" and not (step.Item and GatherConfig.Items[step.Item]) then
 				bad = "Item"
+			elseif step.Kind == "Boss" and not (step.Lair and lairs[step.Lair]) then
+				bad = "Lair"
 			end
 			if bad then
 				warn(`StoryConfig: step {step.Id} ({step.Kind}) has a missing or unknown {bad}`)
@@ -756,8 +779,13 @@ function StoryService.start()
 			LevelService.addUnlock(chapter.MinLevel, fill(Cfg.Text.Unlock, { n = i, title = chapter.Title }))
 		end
 	end
+	-- a moment after load, so the client's StoryEvent handler is listening for the first cards
 	PlayerData.onLoaded(function(player: Player)
-		advance(player)
+		task.delay(Cfg.FirstCheckDelay, function()
+			if player.Parent then
+				advance(player)
+			end
+		end)
 	end)
 
 	local function watch(player: Player)
@@ -784,6 +812,7 @@ function StoryService.start()
 	end
 	Players.PlayerRemoving:Connect(function(player: Player)
 		lastCall[player] = nil
+		lastChat[player] = nil
 		busy[player] = nil
 		lastTarget[player] = nil
 	end)

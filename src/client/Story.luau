@@ -299,14 +299,14 @@ end
 type Card = { kind: string, a: string, b: string, c: string? }
 
 local function startCards()
-	local gui = UiKit.screen("StoryCard", Theme.DisplayOrder + 1)
+	local gui = UiKit.screen("StoryCard") -- under the touch buttons: never eats a thumb's tap
 
 	-- dialogue: speaker + line, tap to skip
 	local card = Instance.new("TextButton")
 	card.Name = "Line"
 	card.AutoButtonColor = false
 	card.Text = ""
-	card.Size = UDim2.fromOffset(Ui.CardWidth, 0)
+	card.Size = UDim2.new(0.9, 0, 0, 0)
 	card.AutomaticSize = Enum.AutomaticSize.Y
 	card.Position = UDim2.fromScale(0.5, Ui.CardY)
 	card.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -314,6 +314,9 @@ local function startCards()
 	card.BackgroundTransparency = 0.12
 	card.BorderSizePixel = 0
 	card.Visible = false
+	local cap = Instance.new("UISizeConstraint") -- narrow (portrait) screens: never wider than the screen
+	cap.MaxSize = Vector2.new(Ui.CardWidth, math.huge)
+	cap.Parent = card
 	UiKit.corner(card)
 	UiKit.stroke(card, GOLD, 0.4)
 	card.Parent = gui
@@ -344,11 +347,14 @@ local function startCards()
 	local banner = Instance.new("Frame")
 	banner.Name = "Banner"
 	banner.BackgroundTransparency = 1
-	banner.Size = UDim2.fromOffset(560, 96)
+	banner.Size = UDim2.new(0.95, 0, 0, 120)
 	banner.Position = UDim2.fromScale(0.5, 0.3)
 	banner.AnchorPoint = Vector2.new(0.5, 0.5)
 	banner.Visible = false
 	banner.Parent = gui
+	local bannerCap = Instance.new("UISizeConstraint")
+	bannerCap.MaxSize = Vector2.new(560, 120)
+	bannerCap.Parent = banner
 	local bannerPop = UiKit.scaler(banner)
 	local small = UiKit.label(banner, "", 18, Theme.Font)
 	small.Size = UDim2.new(1, 0, 0, 24)
@@ -359,7 +365,7 @@ local function startCards()
 	big.Position = UDim2.fromOffset(0, 24)
 	big.TextStrokeTransparency = 0.2
 	local extra = UiKit.label(banner, "", 15, Theme.BodyFont)
-	extra.Size = UDim2.new(1, 0, 0, 22)
+	extra.Size = UDim2.new(1, 0, 0, 46)
 	extra.Position = UDim2.fromOffset(0, 70)
 	extra.TextColor3 = DONE_COLOR
 	extra.TextWrapped = true

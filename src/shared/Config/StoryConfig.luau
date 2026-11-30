@@ -12,6 +12,7 @@
 --   * A chapter a player already finished stays finished (even if you add steps to it later), and
 --     its reward is never paid twice. A step you delete is simply skipped.
 --   * Bump Version when you change the story a lot (it is saved with the progress, for later checks).
+--   * Chapter titles must not contain "|".
 --
 -- Step kinds (what makes the step done; the server counts all of it):
 --   "Talk"     tap the story NPC Npc (Npcs key)
@@ -87,6 +88,8 @@ local StoryConfig = {
 	ServerReachSlack = 6, -- extra studs the server allows on a prompt (lag), never more
 	BossCallDelay = 6, -- seconds from calling the Tyrant to it waking
 	BossCallCooldown = 30, -- per player: no spamming the call
+	ChatCooldown = 2.5, -- per player: idle lines from the story NPC
+	FirstCheckDelay = 4, -- seconds after a player's data loads before the story speaks (client ready)
 	ChainDelay = 1.2, -- seconds between a step that is done at once (already found) and the next
 
 	-- On screen (client Story). Phone-first: one slim line at the top, cards that never block play.
