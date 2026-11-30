@@ -44,6 +44,7 @@ local GatherFx = require(script.GatherFx)
 local GatherBag = require(script.GatherBag)
 local GatherJuice = require(script.GatherJuice)
 local GearPrompt = require(script.GearPrompt)
+local CapeSway = require(script.CapeSway)
 local WildEliteFx = require(script.WildEliteFx)
 local BossAnimator = require(script.BossAnimator)
 local SettingsPanel = require(script.SettingsPanel)
@@ -121,3 +122,4 @@ CreatureTelegraphs.start()
 WildFeel.start() -- extra hit feel on wild-camp creatures only
 XpBar.start() -- hero level, XP bar, level-up popup + burst
 GearPrompt.start() -- Armory prompts show your own costs / equipped state
+CapeSway.start() -- legend-set capes lean back as heroes run (thread "Luck 5")

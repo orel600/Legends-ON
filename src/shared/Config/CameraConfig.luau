@@ -13,7 +13,7 @@ local CameraConfig = {
 	ThirdPersonStartZoom = 20,
 
 	-- First person: weapon parts on your own character are hidden for you (others still see them).
-	HiddenInFirstPerson = { "KitWeapon", "SwappedVisual", "KitArmor" }, -- models inside the character hidden locally
+	HiddenInFirstPerson = { "KitWeapon", "SwappedVisual", "KitArmor", "WornGear" }, -- models inside the character hidden locally
 
 	-- Third person: your own model (swapped visual + kit weapons) fades out for YOU when the camera
 	-- comes this close to your head (e.g. backed into a wall), so it never sits inside the model.

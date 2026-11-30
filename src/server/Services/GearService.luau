@@ -18,8 +18,10 @@ local ArenaConfig = require(ReplicatedStorage.Shared.Config.ArenaConfig)
 local TownConfig = require(ReplicatedStorage.Shared.Config.TownConfig)
 local WildConfig = require(ReplicatedStorage.Shared.Config.WildConfig)
 local StormrendConfig = require(ReplicatedStorage.Shared.Config.StormrendConfig)
+local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
 local GatherService = require(script.Parent.GatherService)
 local GearModels = require(script.Parent.GearModels)
+local GearWorn = require(script.Parent.GearWorn)
 local HealthService = require(script.Parent.HealthService)
 local PlayerData = require(script.Parent.PlayerData)
 local RewardService = require(script.Parent.RewardService)
@@ -82,6 +84,42 @@ local function equipped(player: Player, slot: string): Item?
 	return if id then Items[id] else nil
 end
 
+-- The legend set the player wears in full (helmet + chest + cape of one set), or nil.
+local function fullSet(player: Player): GearConfig.Set?
+	local gear = gearOf(player)
+	if not gear then
+		return nil
+	end
+	local helmet = gear.Equipped.Helmet
+	local item = if helmet then Items[helmet] else nil
+	local set = if item and item.Set then GearConfig.Sets[item.Set] else nil
+	if not set then
+		return nil
+	end
+	for slot, id in set.Pieces :: any do
+		if gear.Equipped[slot] ~= id then
+			return nil
+		end
+	end
+	return set
+end
+
+-- Every worn piece's defence (chest, helmet, cape) plus the full-set bonus.
+local function wornDefence(player: Player): { Item }
+	local out: { Item } = {}
+	for _, slot in { "Armor", "Helmet", "Cape" } do
+		local item = equipped(player, slot)
+		if item then
+			table.insert(out, item)
+		end
+	end
+	local set = fullSet(player)
+	if set then
+		table.insert(out, set.Bonus)
+	end
+	return out
+end
+
 local function mirror(player: Player)
 	local gear = gearOf(player)
 	local trophies = trophiesOf(player)
@@ -91,6 +129,14 @@ local function mirror(player: Player)
 	for _, slot in GearConfig.SlotOrder do
 		player:SetAttribute(`Gear_{slot}`, gear.Equipped[slot] or "")
 	end
+	local set = fullSet(player)
+	local setId = ""
+	for id, s in GearConfig.Sets do
+		if s == set then
+			setId = id
+		end
+	end
+	player:SetAttribute("GearSet", setId)
 	local owned = {}
 	for id in gear.Owned do
 		table.insert(owned, id)
@@ -180,6 +226,34 @@ end
 
 local wear: (player: Player) -> ()
 
+-- Crafts `id` if the player can (level, cost): pays, owns it, equips it. False = told why.
+local function tryCraft(player: Player, gear: GearData, id: string, item: Item): boolean
+	local name = item.Name
+	local need = GearConfig.levelFor(item)
+	local level = player:GetAttribute("Level") -- set by the server's LevelService only
+	if need and (type(level) ~= "number" or level < need) then
+		local text = string.gsub(GearConfig.Text.NeedLevel, "{level}", tostring(need))
+		RewardService.notify(player, (string.gsub(text, "{name}", name)))
+		return false
+	end
+	local missing = missingText(player, item.Cost)
+	if missing == nil then
+		RewardService.notify(player, GearConfig.Text.NotLoaded)
+		return false
+	elseif missing ~= "" then
+		RewardService.notify(player, (string.gsub(GearConfig.Text.Missing, "{missing}", missing)))
+		return false
+	end
+	if not pay(player, item.Cost) then
+		return false
+	end
+	gear.Owned[id] = true
+	gear.Equipped[item.Slot] = id
+	RewardService.notify(player, (string.gsub(GearConfig.Text.Crafted, "{name}", name)))
+	print(`[Gear] {player.Name} crafted {id}`)
+	return true
+end
+
 local function onPrompt(player: Player, id: string)
 	local item = Items[id]
 	local gear = gearOf(player)
@@ -196,32 +270,64 @@ local function onPrompt(player: Player, id: string)
 			gear.Equipped[item.Slot] = id
 			RewardService.notify(player, (string.gsub(GearConfig.Text.Equipped, "{name}", name)))
 		end
-	else
-		local need = GearConfig.levelFor(item)
-		local level = player:GetAttribute("Level") -- set by the server's LevelService only
-		if need and (type(level) ~= "number" or level < need) then
-			local text = string.gsub(GearConfig.Text.NeedLevel, "{level}", tostring(need))
-			RewardService.notify(player, (string.gsub(text, "{name}", name)))
-			return
-		end
-		local missing = missingText(player, item.Cost)
-		if missing == nil then
-			RewardService.notify(player, GearConfig.Text.NotLoaded)
-			return
-		elseif missing ~= "" then
-			RewardService.notify(player, (string.gsub(GearConfig.Text.Missing, "{missing}", missing)))
-			return
-		end
-		if not pay(player, item.Cost) then
-			return
-		end
-		gear.Owned[id] = true
-		gear.Equipped[item.Slot] = id
-		RewardService.notify(player, (string.gsub(GearConfig.Text.Crafted, "{name}", name)))
-		print(`[Gear] {player.Name} crafted {id}`)
+	elseif not tryCraft(player, gear, id, item) then
+		return
 	end
 	if item.Slot == "Shield" then
 		barrier[player] = nil -- a new shield starts full
+	end
+	mirror(player)
+	wear(player)
+end
+
+local function setText(template: string, set: GearConfig.Set): string
+	local text = string.gsub(template, "{name}", set.Name)
+	return (string.gsub(text, "{bonus}", set.BonusText))
+end
+
+-- A legend-set stand: crafts the next missing piece (helmet, chest, cape); once all three are
+-- owned it wears / takes off the whole set.
+local function onSetPrompt(player: Player, setId: string)
+	local set = GearConfig.Sets[setId]
+	local gear = gearOf(player)
+	if not set or not gear then
+		RewardService.notify(player, GearConfig.Text.NotLoaded)
+		return
+	end
+	local pieces = set.Pieces :: { [string]: string }
+	local nextId: string? = nil
+	for _, slot in GearConfig.SetPieceOrder do
+		local id = pieces[slot]
+		if id and not gear.Owned[id] then
+			nextId = id
+			break
+		end
+	end
+	if nextId then
+		local item = Items[nextId]
+		if not item or not tryCraft(player, gear, nextId, item) then
+			return
+		end
+		local complete = true
+		for _, id in pieces do
+			complete = complete and gear.Owned[id] == true
+		end
+		if complete then
+			for slot, id in pieces do
+				gear.Equipped[slot] = id
+			end
+			RewardService.notify(player, setText(GearConfig.Text.SetDone, set))
+		end
+	elseif fullSet(player) == set then
+		for slot in pieces do
+			gear.Equipped[slot] = nil
+		end
+		RewardService.notify(player, setText(GearConfig.Text.SetOff, set))
+	else
+		for slot, id in pieces do
+			gear.Equipped[slot] = id
+		end
+		RewardService.notify(player, setText(GearConfig.Text.SetOn, set))
 	end
 	mirror(player)
 	wear(player)
@@ -502,8 +608,8 @@ wear = function(player: Player)
 	local shield = equipped(player, "Shield")
 	local skin = equipped(player, "Skin")
 	if torso and torso:IsA("BasePart") then
-		if armor then
-			buildArmor(folder, torso, armor)
+		if armor and not armor.Set then
+			buildArmor(folder, torso, armor) -- the old chest pieces keep their plate look
 		end
 		if shield then
 			buildShield(folder, torso, shield, gear.Equipped.Shield)
@@ -513,6 +619,12 @@ wear = function(player: Player)
 		buildAura(folder, root, skin)
 	end
 	enchantWeapon(character, equipped(player, "Weapon"), gear.Equipped.Weapon)
+	local kit = player:GetAttribute("Class")
+	GearWorn.dress(character, {
+		Helmet = gear.Equipped.Helmet,
+		Armor = gear.Equipped.Armor,
+		Cape = gear.Equipped.Cape,
+	}, if type(kit) == "string" then kit else nil)
 	local combatant = HealthService.get(character)
 	local maxHealth = if combatant then combatant.maxHealth else 100
 	local max = if shield then math.floor((shield.BarrierShare or 0) * maxHealth) else 0
@@ -633,17 +745,7 @@ local function burn(target: Model, total: number, player: Player, color: Color3)
 	end)
 end
 
-local function onHit(target: Combatant, amount: number, info: HealthService.DamageInfo)
-	local player = info.attackerPlayer
-	if not player or not info.direct or target.player or amount <= 0 then
-		return
-	end
-	local item = equipped(player, "Weapon")
-	if not item or not powersOn(target.model) then
-		return
-	end
-	hitCount[player] = (hitCount[player] or 0) + 1
-	local n = hitCount[player]
+local function powers(item: Item, target: Combatant, amount: number, player: Player, n: number)
 	local model = target.model
 	local at = rootPos(model)
 	if item.BurnShare then
@@ -686,6 +788,26 @@ local function onHit(target: Combatant, amount: number, info: HealthService.Dama
 	end
 end
 
+local function onHit(target: Combatant, amount: number, info: HealthService.DamageInfo)
+	local player = info.attackerPlayer
+	if not player or not info.direct or target.player or amount <= 0 then
+		return
+	end
+	local item = equipped(player, "Weapon")
+	local set = fullSet(player)
+	if (not item and not set) or not powersOn(target.model) then
+		return
+	end
+	hitCount[player] = (hitCount[player] or 0) + 1
+	local n = hitCount[player]
+	if item then
+		powers(item, target, amount, player, n)
+	end
+	if set then
+		powers(set.Bonus, target, amount, player, n)
+	end
+end
+
 -- Armor (less damage + thorns) and the shield barrier, against creature hits only.
 local function defend(target: Combatant, amount: number, info: HealthService.DamageInfo): number
 	local player = target.player
@@ -697,13 +819,16 @@ local function defend(target: Combatant, amount: number, info: HealthService.Dam
 		return amount
 	end
 	lastHurt[player] = os.clock()
-	local armor = equipped(player, "Armor")
-	if armor and armor.DamageTaken then
-		amount *= armor.DamageTaken
+	local thorns = 0
+	for _, piece in wornDefence(player) do
+		if piece.DamageTaken then
+			amount *= piece.DamageTaken
+		end
+		thorns += piece.Thorns or 0
 	end
-	if armor and armor.Thorns then
+	if thorns > 0 then
 		local attacker = info.attacker
-		task.defer(extraHit, attacker, amount * armor.Thorns, player)
+		task.defer(extraHit, attacker, amount * thorns, player)
 	end
 	local shield = equipped(player, "Shield")
 	local state = barrier[player]
@@ -752,16 +877,18 @@ local function tick()
 				end
 			end
 		end
-		local armor = equipped(player, "Armor")
+		local regen = 0
+		for _, piece in wornDefence(player) do
+			regen = math.max(regen, piece.Regen or 0)
+		end
 		if
-			armor
-			and armor.Regen
+			regen > 0
 			and c.health < c.maxHealth
 			and now - (lastHurt[player] or 0) >= GearConfig.RegenDelay
 			and character
 			and not inArena(character)
 		then
-			HealthService.heal(character, c.maxHealth * armor.Regen)
+			HealthService.heal(character, c.maxHealth * regen)
 		end
 	end
 end
@@ -960,6 +1087,69 @@ local function display(parent: Instance, cf: CFrame, id: string, item: Item)
 	end)
 end
 
+-- A legend set on a dressed stand (GearWorn.dressStand): one prompt for the whole set.
+local function displaySet(parent: Instance, cf: CFrame, setId: string)
+	local set = GearConfig.Sets[setId]
+	if not set then
+		warn(`GearService: no GearConfig set {setId}`)
+		return
+	end
+	local m = Instance.new("Model")
+	m.Name = `GearSet_{setId}`
+	m.Parent = parent
+	local rarity = GearConfig.Rarities[set.Rarity] or GearConfig.Rarities.Common
+	TownProps.part(
+		m,
+		"Pedestal",
+		V3(2.4, 0.6, 2.4),
+		cf * CFrame.new(0, 0.3, 0),
+		TownConfig.Palette.Stone,
+		Enum.Material.Slate
+	)
+	TownProps.part(m, "Rim", V3(2.55, 0.16, 2.55), cf * CFrame.new(0, 0.62, 0), rarity.Color, Enum.Material.Neon, DECOR).CastShadow =
+		false
+	local body = GearWorn.dressStand(m, cf * CFrame.new(0, 0.7, 0), setId)
+	if not body then
+		return
+	end
+	-- the label floats over the helmet (antlers and crowns reach about 7 studs up)
+	local anchor = Instance.new("Part")
+	anchor.Name = "LabelAnchor"
+	anchor.Size = Vector3.one * 0.2
+	anchor.Transparency = 1
+	anchor.Anchored = true
+	anchor.CanCollide = false
+	anchor.CanQuery = false
+	anchor.CanTouch = false
+	anchor.CastShadow = false
+	anchor.CFrame = cf * CFrame.new(0, 5.4, 0)
+	anchor.Parent = m
+	label(
+		anchor,
+		{
+			Slot = "Set",
+			Name = set.Name,
+			Rarity = set.Rarity,
+			Color = set.Color,
+			Text = set.BonusText,
+			Cost = {},
+		} :: Item
+	)
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "GearPrompt"
+	prompt.ObjectText = set.Name
+	prompt.ActionText = "Craft"
+	prompt.MaxActivationDistance = GearConfig.PromptDistance
+	prompt.HoldDuration = GearConfig.PromptHoldSeconds
+	prompt.RequiresLineOfSight = false
+	prompt:SetAttribute("GearSet", setId)
+	prompt.Parent = body
+	CollectionService:AddTag(prompt, "GearPrompt")
+	prompt.Triggered:Connect(function(player: Player)
+		onSetPrompt(player, setId)
+	end)
+end
+
 local function buildArmory(parent: Instance)
 	local armory = GearConfig.Armory
 	local folder = Instance.new("Folder")
@@ -988,7 +1178,8 @@ local function buildArmory(parent: Instance)
 	TownProps.sign(folder, gate * CFrame.new(0, 7.6, -0.7), armory.Sign, 7)
 	for _, rack in armory.Racks do
 		local base = TownProps.yawCFrame(rack.Origin, rack.Yaw)
-		local count = #rack.Items
+		local sets: { string } = (rack :: any).Sets or {}
+		local count = #rack.Items + #sets
 		local spacing = (rack :: any).Spacing or armory.Spacing
 		local width = count * spacing
 		-- a low wall behind the rack with the category sign
@@ -1010,6 +1201,10 @@ local function buildArmory(parent: Instance)
 				warn(`GearService: no GearConfig item {id}`)
 			end
 		end
+		for i, setId in sets do
+			local x = (#rack.Items + i - (count + 1) / 2) * spacing
+			displaySet(folder, base * CFrame.new(x, 0, 0), setId)
+		end
 	end
 end
 
@@ -1029,6 +1224,12 @@ local function onCharacter(player: Player, character: Model)
 			task.wait(0.2)
 			local gear = gearOf(player)
 			enchantWeapon(character, equipped(player, "Weapon"), if gear then gear.Equipped.Weapon else nil)
+		elseif child.Name == ModelSwapConfig.VisualName then
+			-- a class swap rebuilt the body: the helmet / chest / cape must ride the new rig's bones
+			task.wait(0.3)
+			if player.Character == character and character.Parent then
+				wear(player)
+			end
 		end
 	end)
 end

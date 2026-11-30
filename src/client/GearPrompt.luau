@@ -40,7 +40,53 @@ function GearPrompt.start()
 		return table.concat(parts, "  ")
 	end
 
+	local function ownedList(): { string }
+		local ownedText = player:GetAttribute("GearOwned")
+		return if type(ownedText) == "string" then string.split(ownedText, ",") else {}
+	end
+
+	-- A legend-set stand: the next piece to craft, or wear / take off the whole set.
+	local function refreshSet(prompt: ProximityPrompt, setId: string)
+		local set = GearConfig.Sets[setId]
+		if not set then
+			return
+		end
+		local owned = ownedList()
+		local pieces = set.Pieces :: { [string]: string }
+		local have = 0
+		local nextItem: GearConfig.Item? = nil
+		for _, slot in GearConfig.SetPieceOrder do
+			local id = pieces[slot]
+			if id and table.find(owned, id) then
+				have += 1
+			elseif id and not nextItem then
+				nextItem = GearConfig.Items[id]
+			end
+		end
+		if nextItem then
+			local need = GearConfig.levelFor(nextItem)
+			if need and number("Level") < need then
+				prompt.ObjectText = `{set.Name}: needs hero level {need}`
+				prompt.ActionText = "Locked"
+			else
+				prompt.ObjectText = `{set.Name} {have}/3: {costText(nextItem.Cost)}`
+				prompt.ActionText = `Craft {nextItem.Name}`
+			end
+		elseif player:GetAttribute("GearSet") == setId then
+			prompt.ObjectText = `{set.Name} (worn)`
+			prompt.ActionText = "Take off"
+		else
+			prompt.ObjectText = set.Name
+			prompt.ActionText = "Wear set"
+		end
+	end
+
 	local function refreshOne(prompt: ProximityPrompt)
+		local setId = prompt:GetAttribute("GearSet")
+		if type(setId) == "string" then
+			refreshSet(prompt, setId)
+			return
+		end
 		local id = prompt:GetAttribute("GearId")
 		local item = if type(id) == "string" then GearConfig.Items[id] else nil
 		if not item then
@@ -79,6 +125,7 @@ function GearPrompt.start()
 	player.AttributeChanged:Connect(function(name: string)
 		if
 			name == "GearOwned"
+			or name == "GearSet"
 			or name == "Level"
 			or name == "Coins"
 			or name == "Wood"
