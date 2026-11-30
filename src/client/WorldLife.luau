@@ -71,7 +71,7 @@ end
 type Bird = { body: BasePart, left: BasePart, right: BasePart, span: number, flap: number }
 
 local BIRD_LOOK = {
-	Small = { body = Vector3.new(0.45, 0.4, 1), wing = Vector3.new(1.1, 0.08, 0.55), color = C(92, 74, 60), flap = 14 },
+	Small = { body = Vector3.new(0.8, 0.7, 1.7), wing = Vector3.new(2, 0.1, 0.9), color = C(70, 56, 46), flap = 12 }, -- big enough to read against the sky on a phone
 	Hawk = { body = Vector3.new(1, 0.8, 2.6), wing = Vector3.new(3.6, 0.12, 1.3), color = C(120, 96, 70), flap = 4 },
 	Crow = { body = Vector3.new(0.6, 0.5, 1.3), wing = Vector3.new(1.5, 0.08, 0.7), color = C(28, 26, 30), flap = 10 },
 }
@@ -309,40 +309,75 @@ end
 
 -- ── aurora over the peaks ──────────────────────────────────────────────
 
-type Strip = { part: BasePart, x: number, base: number }
-local aurora: { Strip } = {}
+-- Soft ribbons: Beams (gradient edges, glow, gentle wave via CurveSize) instead of blocks. Each curtain
+-- is a few stacked beams of falling width, so the edges fade out instead of ending hard.
+type Curtain = { beams: { Beam }, alphas: { number }, phase: number }
+local curtains: { Curtain } = {}
 
 local function buildAurora()
 	local a = Life.Aurora
-	local count = scaled(16)
-	local w = a.Width / count
-	for i = 1, count do
-		local k = (i - 1) / math.max(1, count - 1)
-		local colors = a.Colors
-		local seg = k * (#colors - 1)
-		local i0 = math.clamp(math.floor(seg) + 1, 1, #colors)
-		local i1 = math.min(i0 + 1, #colors)
-		local color = colors[i0]:Lerp(colors[i1], seg - math.floor(seg))
-		local p = newPart(
-			"Aurora",
-			Vector3.new(w * 1.05, a.Height * (0.7 + 0.3 * math.sin(i * 1.3)), 0.2),
-			color,
-			Enum.Material.Neon
-		)
-		p.Transparency = a.DayTransparency
-		table.insert(aurora, { part = p, x = -a.Width / 2 + (i - 0.5) * w, base = p.Size.Y })
+	local anchor = newPart("AuroraAnchor", Vector3.new(1, 1, 1), C(0, 0, 0))
+	anchor.Transparency = 1
+	anchor.CFrame = CFrame.new(a.Center)
+	local count = #a.Colors
+	local seg = a.Width / count
+	local layers = if UiKit.isTouch() then 2 else 3
+	for k = 1, count do
+		local x0 = -a.Width / 2 + (k - 1) * seg - seg * 0.25
+		local z = (k % 2) * 40 - 20
+		local att0 = Instance.new("Attachment")
+		att0.Position = Vector3.new(x0, (k % 2) * 14, z)
+		att0.Parent = anchor
+		local att1 = Instance.new("Attachment")
+		att1.Position = Vector3.new(x0 + seg * 1.5, ((k + 1) % 2) * 14, z - 25)
+		att1.Parent = anchor
+		local curtain: Curtain = { beams = {}, alphas = {}, phase = k * 1.7 }
+		for layer = 1, layers do
+			local beam = Instance.new("Beam")
+			beam.Attachment0 = att0
+			beam.Attachment1 = att1
+			beam.FaceCamera = true
+			beam.LightEmission = 1
+			beam.LightInfluence = 0
+			beam.Segments = 24
+			beam.Color = ColorSequence.new(a.Colors[k], a.Colors[k % count + 1])
+			local width = a.Height * (1.15 - 0.3 * layer)
+			beam.Width0 = width
+			beam.Width1 = width * 0.8
+			beam.Parent = anchor
+			table.insert(curtain.beams, beam)
+			table.insert(curtain.alphas, 0.35 + 0.2 * (layers - layer)) -- wide layers are fainter
+		end
+		table.insert(curtains, curtain)
 	end
 end
 
-local function updateAurora(t: number, nightAmount: number, parts: { BasePart }, cfs: { CFrame })
+local lastAuroraAlpha = -1
+
+local function updateAurora(t: number, nightAmount: number, _parts: { BasePart }, _cfs: { CFrame })
 	local a = Life.Aurora
-	local transparency = a.DayTransparency + (a.NightTransparency - a.DayTransparency) * nightAmount
-	for i, s in aurora do
-		local wave = math.sin(t * 0.25 + i * 0.45)
-		local pos = a.Center + Vector3.new(s.x, wave * 10, math.sin(t * 0.18 + i * 0.6) * 30)
-		table.insert(parts, s.part)
-		table.insert(cfs, CFrame.new(pos) * CFrame.Angles(0, math.sin(t * 0.1 + i) * 0.35, 0))
-		s.part.Transparency = math.clamp(transparency + 0.12 * math.sin(t * 0.6 + i * 0.9), 0, 1)
+	local base = a.DayTransparency + (a.NightTransparency - a.DayTransparency) * nightAmount
+	for _, c in curtains do
+		for _, beam in c.beams do
+			beam.CurveSize0 = math.sin(t * 0.22 + c.phase) * 60
+			beam.CurveSize1 = math.sin(t * 0.17 + c.phase * 1.3) * 60
+		end
+	end
+	-- transparency only when it changed noticeably (NumberSequences are not free to rebuild)
+	if math.abs(base - lastAuroraAlpha) < 0.01 then
+		return
+	end
+	lastAuroraAlpha = base
+	for _, c in curtains do
+		for i, beam in c.beams do
+			local mid = math.clamp(1 - (1 - base) * (1 - c.alphas[i]) * 1.6, 0, 1)
+			beam.Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1),
+				NumberSequenceKeypoint.new(0.25, mid),
+				NumberSequenceKeypoint.new(0.75, mid),
+				NumberSequenceKeypoint.new(1, 1),
+			})
+		end
 	end
 end
 

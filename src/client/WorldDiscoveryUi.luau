@@ -347,7 +347,7 @@ local function showWaystones(hereId: string, anchor: Vector3)
 			Theme.BodyFont
 		)
 		tag.Size = UDim2.new(0.4, -12, 1, 0)
-		tag.Position = UDim2.new(0.6, 0, 0, 0)
+		tag.Position = UDim2.fromScale(0.6, 0)
 		tag.TextXAlignment = Enum.TextXAlignment.Right
 		tag.TextColor3 = if here then Cfg.Waystone.RuneColor else Color3.fromRGB(190, 190, 200)
 		if unlocked and not here then

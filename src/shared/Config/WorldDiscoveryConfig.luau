@@ -301,9 +301,9 @@ local WorldDiscoveryConfig = {
 		PhoneScale = 0.5, -- phones get this share of birds / butterflies
 		Flocks = {
 			-- Circling birds. Kind: Small (meadow), Hawk (big, slow glide), Crow (dark, ember).
-			{ Kind = "Small", Center = Vector3.new(-150, 48, -120), Radius = 55, Count = 6, Speed = 0.22 },
-			{ Kind = "Small", Center = Vector3.new(150, 56, 150), Radius = 70, Count = 6, Speed = -0.18 },
-			{ Kind = "Small", Center = Vector3.new(60, 44, -230), Radius = 40, Count = 4, Speed = 0.26 },
+			{ Kind = "Small", Center = Vector3.new(-150, 34, -120), Radius = 50, Count = 6, Speed = 0.22 },
+			{ Kind = "Small", Center = Vector3.new(150, 38, 150), Radius = 60, Count = 6, Speed = -0.18 },
+			{ Kind = "Small", Center = Vector3.new(60, 30, -230), Radius = 36, Count = 4, Speed = 0.26 },
 			{ Kind = "Hawk", Center = Vector3.new(-80, 80, 480), Radius = 60, Count = 2, Speed = 0.09 },
 			{ Kind = "Hawk", Center = Vector3.new(30, 70, 380), Radius = 45, Count = 1, Speed = -0.11 },
 			{ Kind = "Crow", Center = Vector3.new(-440, 60, -110), Radius = 40, Count = 5, Speed = 0.2 },
