@@ -118,7 +118,7 @@ end
 
 -- A tent of two wedges (a ridge along X, `w` wide along Z), standing on `cf`.
 local function tent(parent: Instance, name: string, l: number, h: number, w: number, cf: CFrame, color: Color3)
-	local o = { wedge = true, chunk = "Leaf" }
+	local o: Opts = { wedge = true, chunk = "Leaf" }
 	part(parent, name, Vector3.new(l, h, w / 2), cf * CFrame.new(0, h / 2, -w / 4), color, o)
 	part(
 		parent,
@@ -221,7 +221,7 @@ local function oak(m: Model, random: Random, f: number)
 	part(top, "Trunk", Vector3.new(3, 16.5, 3), CFrame.new(0, 12.75, 0), bark)
 	part(top, "Branch", Vector3.new(1.1, 5.5, 1.1), CFrame.new(-2.4, 18, 0.6) * CFrame.Angles(0, 0, math.rad(42)), bark)
 	local dark, mid, light = jitter(look.Leaves.Dark, f), jitter(look.Leaves.Mid, f), jitter(look.Leaves.Light, f)
-	local leaf = { chunk = "Leaf" }
+	local leaf: Opts = { chunk = "Leaf" }
 	-- stylua: ignore start
 	part(top, "Crown", Vector3.new(11.5, 9, 11.5), CFrame.new(0, 24, 0) * CFrame.Angles(0.25, 0.35, 0.2), mid, leaf)
 	part(top, "CrownL", Vector3.new(7.5, 6.5, 7.5), CFrame.new(-5.2, 21.5, 1.4) * CFrame.Angles(0.5, 0.9, 0.3), dark, leaf)
@@ -276,7 +276,7 @@ local function birch(m: Model, random: Random, f: number)
 		)
 	end
 	local dark, mid, light = jitter(look.Leaves.Dark, f), jitter(look.Leaves.Mid, f), jitter(look.Leaves.Light, f)
-	local leaf = { chunk = "Leaf" }
+	local leaf: Opts = { chunk = "Leaf" }
 	-- stylua: ignore start
 	part(top, "Crown", Vector3.new(8.5, 11, 8.5), CFrame.new(0, 24, 0) * CFrame.Angles(0.2, 0.5, 0.15), mid, leaf)
 	part(top, "CrownL", Vector3.new(6, 7, 6), CFrame.new(-3.4, 20.5, 1) * CFrame.Angles(0.45, 0.8, 0.3), dark, leaf)

@@ -836,7 +836,7 @@ end
 
 -- Crack lines on the rock's core: one more on every hit, on the side the miner is hitting
 -- (the shell that just came off shows that side). Gone when it bursts or grows back.
-local cracks: { [Model]: { BasePart } } = {}
+local cracks: { [Model]: { BasePart } } = setmetatable({}, { __mode = "k" }) :: any
 local CRACK_COLOR = Color3.fromRGB(44, 40, 38)
 
 local function clearCracks(model: Model)
@@ -851,7 +851,12 @@ local function addCrack(model: Model, toPlayer: Vector3)
 	if not top then
 		return
 	end
-	local lines = cracks[model] or {}
+	local lines: { BasePart } = {}
+	for _, line in cracks[model] or {} do
+		if line.Parent then -- the safety timer may have removed old ones
+			table.insert(lines, line)
+		end
+	end
 	cracks[model] = lines
 	local stage = #lines // 3 + 1 -- every crack is 3 short lines
 	-- The first cracks go on the big core, later ones on the peak too.
@@ -972,7 +977,7 @@ end
 -- ===== Trees breathe: the leaves sway a little in the wind (only near the camera) =====
 
 local SWAY = {
-	Range = 140, -- studs from the camera
+	Range = 100, -- studs from the camera
 	Degrees = 0.9, -- the main sway
 	Speed = 1.1,
 	FlutterDegrees = 0.3, -- a quicker small sway on top
@@ -991,7 +996,7 @@ local function swayOf(model: Model): Sway?
 	end
 	local top = model:FindFirstChild("Top")
 	local trunk = top and top:FindFirstChild("Trunk")
-	if not (trunk and trunk:IsA("BasePart")) then
+	if not (top and trunk and trunk:IsA("BasePart")) then
 		return nil
 	end
 	local leafRest: { [BasePart]: CFrame } = {}
@@ -1026,7 +1031,10 @@ local function startSway()
 			-- A tree in a show (hit, regrow) or not yet set up is left alone.
 			if model:IsA("Model") and not shows[model] and model:GetAttribute("Look") ~= nil then
 				local stump = model:FindFirstChild("Stump")
-				if stump and stump:IsA("BasePart") and (stump.Position - eye).Magnitude < SWAY.Range then
+				local top = model:FindFirstChild("Top")
+				local crown = top and top:FindFirstChild("Crown")
+				local standing = crown ~= nil and crown:IsA("BasePart") and crown.Transparency < 1
+				if standing and stump and stump:IsA("BasePart") and (stump.Position - eye).Magnitude < SWAY.Range then
 					local sway = swayOf(model)
 					if sway then
 						local angle = math.rad(SWAY.Degrees) * math.sin(now * SWAY.Speed + sway.phase)
@@ -1442,6 +1450,7 @@ local function onHit(data: { [string]: any })
 	end
 	if data.item == "Stone" then
 		if data.model then
+			stopShow(data.model) -- read the rock at rest, so the new crack sits on it and joins the squash
 			addCrack(data.model, data.toPlayer)
 			shudder(data.model)
 		end
