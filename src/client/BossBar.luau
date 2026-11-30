@@ -4,6 +4,7 @@
 -- Reads only the creature's server-set attributes. Cosmetic only.
 
 local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
@@ -88,7 +89,8 @@ function BossBar.start()
 		end
 		clear()
 		boss = model
-		nameLabel.Text = Config.Names[typeId] or Config.DefaultName
+		local custom = model:GetAttribute("BossName") -- the open world's mini-boss (WildEliteService)
+		nameLabel.Text = if type(custom) == "string" then custom else Config.Names[typeId] or Config.DefaultName
 		for _, phase in (def.Phases or {}) :: { any } do
 			local tick = Instance.new("Frame")
 			tick.BorderSizePixel = 0
@@ -148,6 +150,9 @@ function BossBar.start()
 			return
 		end
 		local model = instance :: Model
+		if model:GetAttribute("WildBoss") then
+			return -- shown only while you are near it (loop below)
+		end
 		if model:GetAttribute("Creature") ~= nil then
 			track(model)
 			return
@@ -166,6 +171,35 @@ function BossBar.start()
 	CollectionService:GetInstanceRemovedSignal(CombatConfig.Tag):Connect(function(instance: Instance)
 		if instance == boss then
 			clear()
+		end
+	end)
+
+	-- The open world's mini-boss (attribute WildBoss): its bar shows only while you are near it, and
+	-- never replaces an arena boss's bar.
+	local WILD_SHOW, WILD_HIDE = 150, 200
+	task.spawn(function()
+		while true do
+			task.wait(1)
+			local character = Players.LocalPlayer.Character
+			local root = character and character:FindFirstChild("HumanoidRootPart")
+			if root and root:IsA("BasePart") then
+				if boss and boss:GetAttribute("WildBoss") then
+					if (boss:GetPivot().Position - root.Position).Magnitude > WILD_HIDE then
+						clear()
+					end
+				elseif not boss then
+					for _, instance in CollectionService:GetTagged(CombatConfig.Tag) do
+						if
+							instance:IsA("Model")
+							and instance:GetAttribute("WildBoss")
+							and (instance:GetPivot().Position - root.Position).Magnitude <= WILD_SHOW
+						then
+							track(instance)
+							break
+						end
+					end
+				end
+			end
 		end
 	end)
 end

@@ -42,6 +42,7 @@ local GatherFx = require(script.GatherFx)
 local GatherBag = require(script.GatherBag)
 local GatherJuice = require(script.GatherJuice)
 local GearPrompt = require(script.GearPrompt)
+local WildEliteFx = require(script.WildEliteFx)
 local SettingsPanel = require(script.SettingsPanel)
 local TitleScreen = require(script.TitleScreen)
 local TownMap = require(script.TownMap)
@@ -101,6 +102,7 @@ Errands.start() -- town errand line + "!"/"?" over givers + find beacons
 GatherFx.start() -- chopping / mining show in the open world
 GatherBag.start() -- wood + stone counter next to the coins
 GatherJuice.start() -- gathering sounds, lucky hits, Frenzy, golden nodes, rare finds, tool upgrades
+WildEliteFx.start() -- elite / boss power tells fill up, trophy gems spin and sparkle
 SettingsPanel.start()
 TitleScreen.start()
 TownMap.start()

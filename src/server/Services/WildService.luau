@@ -53,6 +53,22 @@ function WildService.onCampCleared(listener: ClearedListener)
 	table.insert(clearedListeners, listener)
 end
 
+-- Camp-wake listeners (WildEliteService): a camp just spawned its creatures.
+export type WokeInfo = {
+	campId: string,
+	room: number,
+	position: Vector3,
+	night: boolean,
+	healthScale: number,
+	creatureType: string, -- the camp's first group type
+}
+type WokeListener = (info: WokeInfo) -> ()
+local wokeListeners: { WokeListener } = {}
+
+function WildService.onCampWoke(listener: WokeListener)
+	table.insert(wokeListeners, listener)
+end
+
 local camps: { CampState } = {}
 local campByRoom: { [number]: CampState } = {}
 
@@ -265,6 +281,20 @@ local function wake(camp: CampState, near: { Player })
 		end
 	end
 	camp.state = "Awake"
+	local info: WokeInfo = {
+		campId = def.Id,
+		room = camp.room,
+		position = def.Position,
+		night = camp.night,
+		healthScale = def.HealthScale,
+		creatureType = def.Groups[1].Type,
+	}
+	for _, listener in wokeListeners do
+		local ok, err = pcall(listener, info)
+		if not ok then
+			warn(`WildService: camp-woke listener failed: {err}`)
+		end
+	end
 	for _, player in near do
 		RewardService.notify(
 			player,
@@ -349,6 +379,18 @@ local function dress(model: Model)
 	skin.Name = "ForestSkin"
 	skin.Parent = model
 	WildLooks.attach(root, look.Pieces, skin, "Skin")
+end
+
+-- The camp Id whose leash room this is (nil = not a camp room).
+function WildService.campIdForRoom(room: number): string?
+	local camp = campByRoom[room]
+	return if camp then camp.def.Id else nil
+end
+
+-- Did the camp of this room wake at night?
+function WildService.isNightRoom(room: number): boolean
+	local camp = campByRoom[room]
+	return camp ~= nil and camp.night
 end
 
 function WildService.start()
