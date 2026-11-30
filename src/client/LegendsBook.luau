@@ -97,10 +97,10 @@ function LegendsBook.start()
 	local pop = UiKit.scaler(panel)
 
 	local heading = text(panel, "LEGENDS BOOK", 26)
-	heading.Size = UDim2.new(0, 260, 0, 36)
+	heading.Size = UDim2.fromOffset(260, 36)
 	heading.Position = UDim2.fromOffset(16, 8)
 	local total = text(panel, "", 18, Theme.BodyFont)
-	total.Size = UDim2.new(0, 220, 0, 36)
+	total.Size = UDim2.fromOffset(220, 36)
 	total.Position = UDim2.fromOffset(280, 8)
 	total.TextColor3 = Theme.Gold
 
