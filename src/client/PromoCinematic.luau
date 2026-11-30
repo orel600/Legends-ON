@@ -145,10 +145,69 @@ local function run()
 	frame.Parent = black
 	black.Parent = player:WaitForChild("PlayerGui")
 
+	-- slow-motion filming with a time-code strip (see PromoConfig.TimeScale)
+	local timeScale = math.clamp(PromoConfig.TimeScale or 1, 0.05, 1)
+	local stampOn = timeScale < 1
+	local stampBits: { Frame } = {}
+	local stampGui: ScreenGui? = nil
+	if stampOn then
+		local g = Instance.new("ScreenGui")
+		g.Name = "PromoStamp"
+		g.IgnoreGuiInset = true
+		g.DisplayOrder = 1001
+		local n = PromoConfig.StampCells
+		for i = 1, n do
+			local c = Instance.new("Frame")
+			c.BorderSizePixel = 0
+			c.AnchorPoint = Vector2.new(0, 1)
+			c.Position = UDim2.new((i - 1) / n, 0, 1, 0)
+			c.Size = UDim2.new(1 / n, 1, 0, PromoConfig.StampHeight)
+			c.BackgroundColor3 = if i == 1 then Color3.new(1, 1, 1) else Color3.new(0, 0, 0)
+			c.Parent = g
+			if i > 1 and i < n then
+				table.insert(stampBits, c)
+			end
+		end
+		g.Parent = player:WaitForChild("PlayerGui")
+		stampGui = g
+
+		-- slow the world down by the same amount, so fire, water and NPCs keep their normal speed in the edit
+		local slowed: { [Instance]: boolean } = {}
+		local function slow(d: Instance)
+			if slowed[d] or d:IsDescendantOf(hero) then
+				return
+			end
+			if d:IsA("ParticleEmitter") or d:IsA("Fire") or d:IsA("Smoke") or d:IsA("Sparkles") then
+				slowed[d] = true
+				(d :: any).TimeScale = (d :: any).TimeScale * timeScale
+			elseif d:IsA("Beam") then
+				slowed[d] = true
+				d.TextureSpeed = d.TextureSpeed * timeScale
+			elseif d:IsA("Animator") then
+				slowed[d] = true
+				for _, tr in d:GetPlayingAnimationTracks() do
+					tr:AdjustSpeed(tr.Speed * timeScale)
+				end
+				d.AnimationPlayed:Connect(function(tr: AnimationTrack)
+					task.defer(function()
+						tr:AdjustSpeed(tr.Speed * timeScale)
+					end)
+				end)
+			elseif d:IsA("Humanoid") and not Players:GetPlayerFromCharacter(d.Parent) then
+				slowed[d] = true
+				d.WalkSpeed = d.WalkSpeed * timeScale
+			end
+		end
+		for _, d in workspace:GetDescendants() do
+			slow(d)
+		end
+		workspace.DescendantAdded:Connect(slow)
+	end
+
 	local legs = PromoConfig.Legs
 	local shots = PromoConfig.Shots
 	local takeLen = legs[#legs].T1
-	local cycle = takeLen + PromoConfig.LoopGap
+	local cycle = takeLen + PromoConfig.LoopGap * timeScale -- take time; the black gap stays LoopGap real seconds
 	local t0 = os.clock() + PromoConfig.StartDelay
 	local yawOff = math.rad(PromoConfig.YawOffset)
 	local lastTake = -2
@@ -173,7 +232,7 @@ local function run()
 			StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.All, false)
 		end)
 		for _, g in player.PlayerGui:GetChildren() do
-			if (g:IsA("ScreenGui") and g ~= black) or g:IsA("BillboardGui") then
+			if (g:IsA("ScreenGui") and g ~= black and g ~= stampGui) or g:IsA("BillboardGui") then
 				(g :: any).Enabled = false
 			end
 		end
@@ -186,7 +245,15 @@ local function run()
 		end
 		Lighting.ClockTime = PromoConfig.ClockTime
 
-		local now = os.clock() - t0
+		local now = (os.clock() - t0) * timeScale
+		if stampOn then
+			-- take time in ms, 24 bits, most significant first; negative (before the first take) = 0
+			local code = math.max(math.floor(now * 1000 + 0.5), 0)
+			for i = #stampBits, 1, -1 do
+				stampBits[i].BackgroundColor3 = if code % 2 == 1 then Color3.new(1, 1, 1) else Color3.new(0, 0, 0)
+				code //= 2
+			end
+		end
 		local t = if now < 0 then -1 else now % cycle
 		local take = if now < 0 then -1 else now // cycle
 		if take ~= lastTake then
@@ -263,7 +330,11 @@ local function run()
 		end
 	end)
 	print(
-		"[Promo] cinematic armed: take starts in " .. PromoConfig.StartDelay .. " s, " .. takeLen .. " s long, repeats"
+		"[Promo] cinematic armed: take starts in "
+			.. PromoConfig.StartDelay
+			.. " s, "
+			.. takeLen / timeScale
+			.. " s long (real time), repeats"
 	)
 end
 
