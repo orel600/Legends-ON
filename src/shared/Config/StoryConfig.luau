@@ -94,10 +94,13 @@ local StoryConfig = {
 	-- The Tyrant the story calls is tuned for one hero at chapter 6's level (Studio 30.11: the world-boss
 	-- numbers downed a solo hero at once). The timed world boss keeps its own numbers (WildEliteConfig).
 	BossCall = {
-		HealthScale = 0.3, -- x W10's 1500 for one player (world boss: 0.4); +0.3 per extra player as usual
-		DamageScale = 0.55, -- its swing, leap, charge and powers (world boss: 1)
-		Affixes = { "Blazing" }, -- one power, telegraphed fire pools (world boss: Storm + Blazing)
-		MinionCount = 2, -- helpers per roar (world boss: 3)
+		-- Studio 30.11 (lvl 11 Warrior, 120 HP): at 0.3 / 0.55 / Blazing it died in 9 s, the fire pool
+		-- alone took ~60 HP, a kill needed ~27 s. Now: ~20 s to kill, ~12 swings (each with its 0.8 s
+		-- wind-up) to down you, no fire pools. Its own leap and charge (W10 phases) are what you learn.
+		HealthScale = 0.22, -- x W10's 1500 for one player = 330 (world boss: 0.4); +0.3 per extra player
+		DamageScale = 0.4, -- its swing, leap and charge: 10 per swing (world boss: 1)
+		Affixes = {}, -- no extra powers (world boss: Storm + Blazing)
+		MinionCount = 2, -- helpers at each W10 phase (its first phase is at 2/3 health)
 	},
 	BossCallCooldown = 30, -- per player: no spamming the call
 	ChatCooldown = 2.5, -- per player: idle lines from the story NPC
