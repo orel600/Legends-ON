@@ -276,7 +276,12 @@ local WildEliteConfig = {
 				DeathSeconds = 1.1, -- knees buckle, it falls on its back
 				ClipFade = 0.1, -- the walk / roar fade out this fast when an attack starts
 				AuthoredArmDropDegrees = 53, -- the arm rest the motion was written for (zone monsters)
+				CorpseFadeDelay = 1.2, -- seconds: the corpse turns see-through only after the fall
 			},
+			-- Studio shots 30.11: the boss aura (green light 2 / range 22) tinted the whole model green.
+			ModelAura = { LightBrightness = 0.5, LightRange = 10, ParticleRate = 10 },
+			-- The attack warning fills the model this see-through (the arena 0.35 hid the texture).
+			WindupFillTransparency = 0.8,
 		},
 		Look = {
 			Body = C(74, 60, 46),

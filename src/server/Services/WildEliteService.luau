@@ -551,6 +551,19 @@ local function dressBoss(model: Model)
 		local def = WaveConfig.CreatureTypes[BossCfg.Type]
 		if ModelSwap.applyCreature(model, BossCfg.Type, def.Role, root, visual.Template, visual.Size) then
 			model:SetAttribute("BossVisual", visual.Template)
+			-- The real model shows its own colours: a softer aura (the full one washed the body green)
+			-- and the corpse fades only after the death fall.
+			model:SetAttribute("CorpseFadeDelay", visual.Motion.CorpseFadeDelay)
+			model:SetAttribute("WindupFillTransparency", visual.WindupFillTransparency)
+			local light = root:FindFirstChild("EliteLight")
+			if light and light:IsA("PointLight") then
+				light.Brightness = visual.ModelAura.LightBrightness
+				light.Range = visual.ModelAura.LightRange
+			end
+			local emitter = root:FindFirstChild("EliteAura")
+			if emitter and emitter:IsA("ParticleEmitter") then
+				emitter.Rate = visual.ModelAura.ParticleRate
+			end
 			-- The model is taller than the hit box: lift the health bar above its head. HealthBars
 			-- reads this attribute where it supports it, and ignores it where it does not.
 			local worn = model:FindFirstChild(ModelSwapConfig.VisualName)

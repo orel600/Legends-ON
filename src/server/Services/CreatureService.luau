@@ -1559,13 +1559,28 @@ local function onDied(combatant: Combatant)
 			CreatureService.spawn(split.Type, spot, creature.wave, creature.runId, 1, creature.room)
 		end
 	end
+	-- A real model with a death fall (attribute CorpseFadeDelay, seconds) fades only after the fall.
+	local fadeDelay = creature.model:GetAttribute("CorpseFadeDelay")
+	local corpseParts: { BasePart } = {}
 	for _, part in creature.model:GetDescendants() do
 		if part:IsA("BasePart") then
 			if part.Transparency < 1 then -- a hidden placeholder stays hidden under a real model
-				part.Transparency = 0.6
+				table.insert(corpseParts, part)
 			end
 			part.CanQuery = false
 		end
+	end
+	local function fadeCorpse()
+		for _, part in corpseParts do
+			if part.Parent then
+				part.Transparency = 0.6
+			end
+		end
+	end
+	if type(fadeDelay) == "number" and fadeDelay > 0 then
+		task.delay(fadeDelay, fadeCorpse)
+	else
+		fadeCorpse()
 	end
 	local model = creature.model
 	task.delay(Limits.CorpseDespawnSeconds, function()
