@@ -996,15 +996,17 @@ local function buildArmory(parent: Instance)
 		local spacing = (rack :: any).Spacing or armory.Spacing
 		local width = count * spacing
 		-- a low wall behind the rack with the category sign
+		local wallH = (rack :: any).WallHeight or 4
 		TownProps.part(
 			folder,
 			"RackWall",
-			V3(width + 1, 4, 0.8),
-			base * CFrame.new(0, 2, 2),
+			V3(width + 1, wallH, 0.8),
+			base * CFrame.new(0, wallH / 2, 2),
 			TownConfig.Palette.WoodDark,
 			Enum.Material.WoodPlanks
 		)
-		TownProps.sign(folder, base * CFrame.new(0, 5, 1.5), rack.Label, math.min(width, 8))
+		local signY = (rack :: any).SignHeight or 5
+		TownProps.sign(folder, base * CFrame.new(0, signY, 1.5), rack.Label, math.min(width, 8))
 		for i, id in rack.Items do
 			local item = Items[id]
 			if item then

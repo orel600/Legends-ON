@@ -145,6 +145,9 @@ local GearConfig = {
 				-- the showcase weapon alone in the yard, facing the gate (thread "Henry 2", 30.11).
 				-- >= 7 studs from every other display, so no prompt overlaps. To verify in Studio.
 				Label = "Legendary",
+				-- sign above the 4.2-stud blade (at 5 the sword hid the word, Asta 3, 30.11), on a taller wall
+				SignHeight = 7.4,
+				WallHeight = 8.4,
 				Origin = V(-46, 0, 33),
 				Yaw = 0,
 				Items = { "CindermawJaw" },
