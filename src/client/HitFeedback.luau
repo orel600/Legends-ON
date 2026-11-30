@@ -149,7 +149,7 @@ local function showMiss(at: Vector3)
 	anchor.WorldPosition = at
 	anchor.Parent = workspace.Terrain
 	local gui = Instance.new("BillboardGui")
-	gui.Size = UDim2.fromOffset(80, 30)
+	gui.Size = UDim2.fromOffset(110, 40) -- Asta 30.11: was too small to read on a phone
 	gui.AlwaysOnTop = true
 	gui.Adornee = anchor
 	gui.Parent = anchor
@@ -158,13 +158,18 @@ local function showMiss(at: Vector3)
 	label.BackgroundTransparency = 1
 	label.Text = Assist.MissText
 	label.TextColor3 = Assist.MissColor
-	label.TextStrokeTransparency = 0.4
-	label.Font = Enum.Font.GothamBold
+	label.TextStrokeColor3 = Color3.new(0, 0, 0)
+	label.TextStrokeTransparency = 0
+	label.Font = Enum.Font.GothamBlack
 	label.TextScaled = true
 	label.Parent = gui
-	TweenService:Create(anchor, TweenInfo.new(0.5), { WorldPosition = at + Vector3.new(0, 1.5, 0) }):Play()
-	TweenService:Create(label, TweenInfo.new(0.5), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
-	Debris:AddItem(anchor, 0.6)
+	TweenService:Create(anchor, TweenInfo.new(0.7), { WorldPosition = at + Vector3.new(0, 1.5, 0) }):Play()
+	TweenService:Create(
+		label,
+		TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 0.35),
+		{ TextTransparency = 1, TextStrokeTransparency = 1 }
+	):Play()
+	Debris:AddItem(anchor, 0.8)
 end
 
 local function watchMiss(actionId: string, aim: any)

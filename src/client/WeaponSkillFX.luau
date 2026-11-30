@@ -255,15 +255,17 @@ end
 
 local function ignite(at: Vector3, radius: number)
 	local flat = CFrame.new(at) * CFrame.Angles(0, 0, math.rad(90))
-	local ring = neon(Vector3.new(0.3, 2, 2), flat, Ember.EdgeColor, 0.1, Enum.PartType.Cylinder)
+	-- Asta 30.11 (iPhone): the old white-hot ball + strong light flooded a third of the screen.
+	-- Now: an orange ring along the ground, a small short ball, a softer light.
+	local ring = neon(Vector3.new(0.3, 2, 2), flat, Ember.EdgeColor, 0.35, Enum.PartType.Cylinder)
 	tween(ring, Fx.IgniteRingSeconds, { Size = Vector3.new(0.3, radius * 2, radius * 2), Transparency = 1 })
 	Debris:AddItem(ring, Fx.IgniteRingSeconds + 0.05)
-	local ball = neon(Vector3.one * 2, CFrame.new(at), Ember.CoreColor, 0.05, Enum.PartType.Ball)
-	tween(ball, 0.3, { Size = Vector3.one * radius * 1.1, Transparency = 1 })
-	Debris:AddItem(ball, 0.35)
-	burst(at, "Flame", 28, NumberRange.new(10, 20), 180)
-	burst(at, "Ember", 40, NumberRange.new(14, 26), 180)
-	lightPulse(at, 8, radius * 3, 0.6)
+	local ball = neon(Vector3.one * 1.5, CFrame.new(at), Ember.EmberColor, 0.45, Enum.PartType.Ball)
+	tween(ball, 0.2, { Size = Vector3.one * radius * 0.45, Transparency = 1 })
+	Debris:AddItem(ball, 0.25)
+	burst(at, "Flame", 14, NumberRange.new(8, 16), 180)
+	burst(at, "Ember", 30, NumberRange.new(14, 26), 180)
+	lightPulse(at, 3, radius * 2, 0.45)
 	playSound("Slam", at, 1.15, 1)
 end
 
@@ -482,8 +484,6 @@ local function startHud()
 			if button and button:IsA("TextButton") then
 				touchButton = button
 				touchShade, touchSeconds = makeCooldownOverlay(button)
-				button.BackgroundColor3 = Color3.fromRGB(90, 30, 10)
-				button.Text = "Fire"
 			end
 		end
 		if not def then

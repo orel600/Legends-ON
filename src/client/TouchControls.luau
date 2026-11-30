@@ -28,7 +28,7 @@ local function makeButton(spec: ControlsConfig.TouchButton, parent: Instance): T
 	button.BackgroundTransparency = Touch.BackgroundTransparency
 	button.Text = spec.Label
 	button.TextColor3 = Touch.TextColor
-	button.Font = Enum.Font.GothamBold
+	button.Font = Touch.IconFont
 	button.TextScaled = true
 	button.Visible = false
 
@@ -147,9 +147,23 @@ function TouchControls.start(
 		end)
 	end
 
+	-- Arc buttons: the visible ones take the arc's slots in list order (no gaps, no overlaps).
 	local function refresh()
-		for intent, button in buttons do
-			button.Visible = shouldShow(intent)
+		local slot = 0
+		for _, spec in Touch.Buttons do
+			local button = buttons[spec.Intent]
+			if button then
+				local show = shouldShow(spec.Intent)
+				if show and spec.Arc then
+					slot += 1
+					local angles = Touch.Arc.AnglesDegrees
+					local angle = math.rad(angles[math.min(slot, #angles)])
+					local centre = Touch.Arc.Center + Vector2.new(math.cos(angle), -math.sin(angle)) * Touch.Arc.Radius
+					button.Position = UDim2.fromOffset(centre.X, centre.Y)
+					show = slot <= #angles
+				end
+				button.Visible = show
+			end
 		end
 	end
 

@@ -72,6 +72,9 @@ local LevelConfig = {
 		Position = UDim2.new(0.5, 0, 1, -166),
 		Anchor = Vector2.new(0.5, 1),
 		Size = UDim2.fromOffset(300, 24),
+		-- Gauche 3: phones get a lower, thinner bar (with the coins and health it covered the fight).
+		CompactPosition = UDim2.new(0.5, 0, 1, -42),
+		CompactSize = UDim2.fromOffset(260, 18),
 		FillColor = Color3.fromRGB(120, 200, 255),
 		MaxColor = Color3.fromRGB(255, 205, 70),
 		FillSeconds = 0.35,

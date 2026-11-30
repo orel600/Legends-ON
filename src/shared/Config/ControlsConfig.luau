@@ -8,30 +8,40 @@ export type Intent = string
 
 export type TouchButton = {
 	Intent: Intent,
-	Label: string, -- short player-facing text (English)
+	Label: string, -- the button's face: one icon (emoji), no words (Nir 30.11: no text clutter)
 	-- Offset = the button CENTRE, measured from the bottom-right screen corner, in pixels,
 	-- before UIScale. Roblox's own jump button sits in the corner, so the cluster wraps around it.
+	-- Arc buttons ignore Offset: the VISIBLE ones fill Touch.Arc's slots in list order.
 	Offset: Vector2,
 	Size: number, -- pixels (round button), before UIScale
+	Arc: boolean?,
 }
 
 local ControlsConfig = {
 	Touch = {
 		Enabled = true, -- shown only on touch devices (UserInputService.TouchEnabled) with a kit
-		-- BOB PLACEHOLDER layout: thumb arc to the left of / above the jump button.
+		-- Gauche 3 (Nir 30.11: "too many buttons around Attack, confusing"): ONE big Attack button,
+		-- and small icon buttons on an arc around it, shown only when they apply. Heavy has no button
+		-- any more: HOLD Attack to charge it (CombatInput: HoldToChargeSeconds).
+		-- Arc slots fill in list order, so with 2-3 buttons they sit in the easiest thumb spots.
 		Buttons = {
-			{ Intent = "Basic", Label = "Attack", Offset = Vector2.new(-150, -30), Size = 96 },
-			{ Intent = "Charge", Label = "Heavy", Offset = Vector2.new(-255, -40), Size = 76 }, -- hold
-			{ Intent = "Special", Label = "Special", Offset = Vector2.new(-200, -135), Size = 76 },
-			-- QUINN: was (-100, -175) and overlapped the iPad jump button (~25 px); now above it.
-			{ Intent = "Guard", Label = "Guard", Offset = Vector2.new(-90, -215), Size = 76 }, -- hold
-			{ Intent = "Escape", Label = "Dodge", Offset = Vector2.new(-290, -140), Size = 64 }, -- kits with an escape
-			-- QUINN: was (-30, -270): hit the "1st" camera toggle on phones and the right edge. Now at the
-			-- low left end of the cluster; shown only while a Downed ally is in revive range.
-			{ Intent = "Revive", Label = "Revive", Offset = Vector2.new(-355, -50), Size = 60 }, -- hold
-			-- Gauche 3: the weapon skill (only while your Armory weapon carries one); cooldown shown on it.
-			{ Intent = "Skill", Label = "Skill", Offset = Vector2.new(-185, -240), Size = 72 },
+			{ Intent = "Basic", Label = "⚔️", Offset = Vector2.new(-150, -45), Size = 104 }, -- tap / hold = heavy
+			{ Intent = "Special", Label = "✨", Offset = Vector2.zero, Size = 58, Arc = true },
+			{ Intent = "Guard", Label = "🛡️", Offset = Vector2.zero, Size = 58, Arc = true }, -- hold; not the archer
+			{ Intent = "Escape", Label = "💨", Offset = Vector2.zero, Size = 58, Arc = true }, -- kits with an escape
+			{ Intent = "Skill", Label = "🔥", Offset = Vector2.zero, Size = 58, Arc = true }, -- weapon skill only
+			-- Shown only while a Downed ally is in revive range: away from the arc, low left.
+			{ Intent = "Revive", Label = "❤️", Offset = Vector2.new(-355, -45), Size = 58 }, -- hold
 		} :: { TouchButton },
+		-- The arc around Attack (same pixels-before-UIScale as Offset). Clear of the jump button on
+		-- phone and iPad (it sits right / above-right of Attack).
+		Arc = {
+			Center = Vector2.new(-150, -45), -- = the Attack button's centre
+			Radius = 118,
+			AnglesDegrees = { 180, 148, 116, 84 }, -- 180 = straight left, 90 = straight up
+		},
+		HoldToChargeSeconds = 0.3, -- holding Attack this long starts the heavy (charge) attack
+		IconFont = Enum.Font.GothamBold,
 		-- Scales the whole cluster with the screen's short side: ReferenceShortSide pixels = scale 1.
 		ReferenceShortSide = 500,
 		RefreshSeconds = 0.25, -- how often button visibility is re-checked (Revive: a Downed ally nearby)

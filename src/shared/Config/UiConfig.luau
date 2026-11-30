@@ -35,6 +35,9 @@ local UiConfig = {
 		Position = UDim2.new(0.5, 0, 1, -120),
 		Anchor = Vector2.new(0.5, 1),
 		Size = UDim2.fromOffset(140, 38),
+		-- Gauche 3 (Asta 30.11, iPhone): the bottom stack covered the fight. Phones: a low, thin stack.
+		CompactPosition = UDim2.new(0.5, 0, 1, -66),
+		CompactSize = UDim2.fromOffset(112, 28),
 		CountUpSeconds = 0.6, -- the number rolls up to the new value
 		PopScale = 1.25, -- the panel bumps when coins come in
 		GainSeconds = 1.2, -- "+N" floats up this long

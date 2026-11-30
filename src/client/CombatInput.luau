@@ -83,6 +83,10 @@ local function assistTarget(): Model?
 		return nil
 	end
 	local reference = flat(look) or flat(root.CFrame.LookVector) or Vector3.new(0, 0, -1)
+	-- Asta 30.11: a monster in front of the CHARACTER (or where you walk) but outside the camera's
+	-- cone was ignored. The cone now counts from whichever of those three it is closest to.
+	local humanoid = ownHumanoid()
+	local others = { flat(root.CFrame.LookVector), if humanoid then flat(humanoid.MoveDirection) else nil }
 	local cone = if touchOnly then Assist.TouchConeDegrees else Assist.ConeDegrees
 	local minDot = math.cos(math.rad(math.min(cone, 360) / 2))
 	local best: Model? = nil
@@ -100,6 +104,11 @@ local function assistTarget(): Model?
 			local distance = flatOffset.Magnitude
 			if distance <= Assist.Range and math.abs(offset.Y) <= Assist.Range then
 				local dot = if distance < 0.5 then 1 else flatOffset.Unit:Dot(reference)
+				for _, other in others do
+					if other and distance >= 0.5 then
+						dot = math.max(dot, flatOffset.Unit:Dot(other))
+					end
+				end
 				if cone >= 360 or dot >= minDot then
 					local score = distance * (1 + Assist.BehindPenalty * (1 - dot))
 					if score < bestScore then
@@ -224,19 +233,34 @@ function CombatInput.start()
 		return states ~= nil and state ~= nil and table.find(states, state) ~= nil
 	end
 
+	-- Two requests never leave closer than MIN_GAP apart (a flush and a tap in the same frame sent
+	-- both and the second was refused as "windup"): the later one waits as the buffered press.
+	local MIN_GAP = 0.12
+	local lastSent = -math.huge
+	local flushPending: () -> ()
 	local function runOrBuffer(actionId: string, run: () -> ())
+		local now = os.clock()
 		if busy() and not cancelsNow(actionId) then
-			pending = { run = run, at = os.clock() }
+			pending = { run = run, at = now }
+		elseif now - lastSent < MIN_GAP then
+			pending = { run = run, at = now }
+			task.delay(MIN_GAP - (now - lastSent), function()
+				if not busy() then
+					flushPending()
+				end
+			end)
 		else
 			pending = nil
+			lastSent = now
 			run()
 		end
 	end
 
-	local function flushPending()
+	function flushPending()
 		local entry = pending
 		pending = nil
 		if entry and os.clock() - entry.at <= Assist.BufferSeconds then
+			lastSent = os.clock()
 			entry.run()
 		end
 	end
@@ -272,9 +296,11 @@ function CombatInput.start()
 	-- Holding Attack (touch button, mouse, F, gamepad) keeps attacking: no need to mash.
 	local basicHeld = false
 	local holdToken = 0
+	local heldSince = 0
 	local function basicPress()
 		basic()
 		basicHeld = true
+		heldSince = os.clock()
 		holdToken += 1
 		local token = holdToken
 		task.spawn(function()
@@ -292,6 +318,11 @@ function CombatInput.start()
 		end)
 	end
 	local function basicRelease()
+		-- After a real hold, drop the swing it left buffered (no extra swing after letting go);
+		-- a quick tap keeps its buffered press (that is what makes combos chain).
+		if basicHeld and os.clock() - heldSince > Assist.HoldRepeatSeconds then
+			pending = nil
+		end
 		basicHeld = false
 	end
 	-- A release lost to alt-tab / the Roblox menu must not leave you swinging forever.
@@ -565,7 +596,41 @@ function CombatInput.start()
 	end)
 
 	-- ---------- touch buttons (touch devices only)
-	TouchControls.start(intents, function(intent: ControlsConfig.Intent): boolean
+	-- Touch: ONE Attack button. Tap = attack (buffered, so tapping chains the combo); HOLD it =
+	-- the heavy (charge) attack, released when the finger lifts. (Nir 30.11: fewer buttons.)
+	local touchToken = 0
+	local touchCharging = false
+	local function touchAttackPress()
+		touchToken += 1
+		local token = touchToken
+		touchCharging = false
+		basic()
+		task.delay(ControlsConfig.Touch.HoldToChargeSeconds, function()
+			local kit = currentKit()
+			if touchToken ~= token or not kit then
+				return
+			end
+			touchCharging = true
+			local chargeId = kit.Bindings.Charge
+			runOrBuffer(chargeId, function()
+				if touchToken == token and touchCharging then
+					chargeStart()
+				end
+			end)
+		end)
+	end
+	local function touchAttackRelease()
+		touchToken += 1
+		if touchCharging then
+			touchCharging = false
+			pending = nil
+			chargeRelease()
+		end
+	end
+	local touchIntents = table.clone(intents)
+	touchIntents.Basic = { press = touchAttackPress, release = touchAttackRelease }
+
+	TouchControls.start(touchIntents, function(intent: ControlsConfig.Intent): boolean
 		local kit = currentKit()
 		if not kit then
 			return false

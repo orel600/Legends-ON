@@ -540,7 +540,7 @@ local CombatConfig = {
 			HoldRepeatSeconds = 0.12, -- holding Attack (button, mouse or F) keeps attacking
 			MissText = "miss", -- shown when your swing hits nothing while an enemy was close
 			MissCheckRadius = 16, -- studs: "close" for the miss text
-			MissColor = Color3.fromRGB(200, 200, 200),
+			MissColor = Color3.fromRGB(235, 235, 235),
 		},
 
 		FlashSeconds = 0.1, -- QUINN Stage 1: <= 0.1, and one flash per model (rapid fire re-arms it)
@@ -561,6 +561,7 @@ local CombatConfig = {
 		ScreenBarWidth = 260, -- pixels, own bar at the bottom of the screen
 		ScreenBarHeight = 22,
 		ScreenBarBottomOffset = 90,
+		CompactScreenBarBottomOffset = 14, -- Gauche 3: phones (UiKit.compact): health sits at the very bottom
 	},
 }
 

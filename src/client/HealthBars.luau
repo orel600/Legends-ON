@@ -10,6 +10,7 @@ local TweenService = game:GetService("TweenService")
 
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
+local UiKit = require(script.Parent.UiKit)
 
 local ClientConfig = CombatConfig.Client
 local OwnLook = UiConfig.HealthBar -- your own bar: smooth fill, chip trail, colour by health left
@@ -154,7 +155,10 @@ local function buildScreenBar(): (Frame, TextLabel, Frame)
 	screenGui.ResetOnSpawn = false
 	local holder = Instance.new("Frame")
 	holder.AnchorPoint = Vector2.new(0.5, 1)
-	holder.Position = UDim2.new(0.5, 0, 1, -ClientConfig.ScreenBarBottomOffset)
+	local bottom = if UiKit.compact()
+		then ClientConfig.CompactScreenBarBottomOffset
+		else ClientConfig.ScreenBarBottomOffset
+	holder.Position = UDim2.new(0.5, 0, 1, -bottom)
 	holder.Size = UDim2.fromOffset(ClientConfig.ScreenBarWidth, ClientConfig.ScreenBarHeight)
 	holder.BackgroundTransparency = 1
 	holder.Parent = screenGui

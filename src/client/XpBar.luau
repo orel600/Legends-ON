@@ -101,7 +101,10 @@ end
 
 function XpBar.start()
 	local gui = UiKit.screen("XpBar")
-	local panel = UiKit.panel(gui, Bar.Size, Bar.Position, Bar.Anchor)
+	local compact = UiKit.compact()
+	local barSize = if compact then Bar.CompactSize else Bar.Size
+	local barPosition = if compact then Bar.CompactPosition else Bar.Position
+	local panel = UiKit.panel(gui, barSize, barPosition, Bar.Anchor)
 	panel.Visible = false
 	local pop = UiKit.scaler(panel)
 
@@ -141,7 +144,7 @@ function XpBar.start()
 		local text = UiKit.label(gui, `+{UiKit.thousands(gain)} XP`, 20)
 		text.AnchorPoint = Vector2.new(0, 1)
 		text.Size = UDim2.fromOffset(120, 24)
-		text.Position = Bar.Position + UDim2.fromOffset(Bar.Size.X.Offset / 2 + 6, 0)
+		text.Position = barPosition + UDim2.fromOffset(barSize.X.Offset / 2 + 6, 0)
 		text.TextXAlignment = Enum.TextXAlignment.Left
 		text.TextColor3 = Bar.FillColor
 		local info = TweenInfo.new(Bar.GainSeconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
