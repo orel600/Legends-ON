@@ -126,6 +126,9 @@ local function addEye(part: BasePart, height: number, color: Color3)
 		NumberSequenceKeypoint.new(0.4, GearConfig.Eye.GlintSize),
 		NumberSequenceKeypoint.new(1, 0),
 	})
+	glint.Brightness = GearConfig.Eye.GlintBrightness
+	-- the eye sits inside the blade: draw the glint in front of the surface, seen from either side
+	glint.ZOffset = math.min(part.Size.X, part.Size.Y, part.Size.Z) / 2 + 0.1
 	glint.Parent = eye
 end
 

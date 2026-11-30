@@ -371,7 +371,8 @@ local GearConfig = {
 	-- camera: -25 verified (Asta 3, 30.11: visible from behind at rest and on every swing; +25 hid it).
 	HeldRotationDegrees = Vector3.new(-30, 0, -25),
 	-- Look.EyeAt: a small light + a soft glint at that point of the blade (rack and hand).
-	Eye = { Range = 5, Brightness = 2.5, GlintRate = 2, GlintSize = 0.45 },
+	-- Stronger after the phone night check (Asta 3, 30.11: the first glint was too small to see).
+	Eye = { Range = 7, Brightness = 4, GlintRate = 4, GlintSize = 0.8, GlintBrightness = 3 },
 	-- Rack models: the name label floats this many studs above the model's top.
 	LabelGap = 1.2,
 	-- Where the shield model sits on the back (from the torso centre; +Z = behind the hero).
@@ -389,8 +390,9 @@ local GearConfig = {
 		Stormcaller = { Length = 3.8, GripShare = 0.15, Emissive = 0.2 },
 		Dawnbreaker = { Length = 3.8, GripShare = 0.13, Emissive = 0.3 },
 		-- showcase greatsword: longer; dark stone blade, so the lava cracks can glow strongly
-		-- RackYawDegrees 90: from the gate the blade showed edge-on, a thin dark stick (Asta 3, 30.11)
-		CindermawJaw = { Length = 4.2, GripShare = 0.19, Emissive = 0.8, EyeAt = 0.38, RackYawDegrees = 90 },
+		-- the imported mesh (no PrimaryPart) already shows its flat face to the gate: no RackYawDegrees
+		-- (90 turned it edge-on, Asta 3 re-check 30.11)
+		CindermawJaw = { Length = 4.2, GripShare = 0.19, Emissive = 0.8, EyeAt = 0.38 },
 		OakBuckler = { Length = 2.4, Out = 0.44, Emissive = 0.15 },
 		StoneWard = { Length = 2.4, Out = 0.24, Emissive = 0.25 },
 		StormAegis = { Length = 2.4, Out = 0.25, Emissive = 0.3 },
