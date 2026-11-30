@@ -42,7 +42,7 @@ local FriendConfig = {
 	},
 	Badge = {
 		Text = "Friend bonus +10%",
-		Position = UDim2.fromOffset(326, 108),
+		Position = UDim2.fromOffset(434, 70), -- right of the Invite button, same row (clear of the XP bar on small phones)
 		Size = UDim2.fromOffset(160, 24),
 	},
 }
