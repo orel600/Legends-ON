@@ -60,6 +60,7 @@ export type Look = {
 	Emissive: number?,
 	RotationDegrees: Vector3?, -- extra turn if the auto-upright guessed wrong
 	EyeAt: number?, -- swords: a glowing point (the eye in the guard), share of the length from the pommel
+	RackYawDegrees: number?, -- rack only: turn around the upright axis so the flat face meets the viewer
 }
 
 local C = Color3.fromRGB
@@ -388,7 +389,8 @@ local GearConfig = {
 		Stormcaller = { Length = 3.8, GripShare = 0.15, Emissive = 0.2 },
 		Dawnbreaker = { Length = 3.8, GripShare = 0.13, Emissive = 0.3 },
 		-- showcase greatsword: longer; dark stone blade, so the lava cracks can glow strongly
-		CindermawJaw = { Length = 4.2, GripShare = 0.19, Emissive = 0.8, EyeAt = 0.38 },
+		-- RackYawDegrees 90: from the gate the blade showed edge-on, a thin dark stick (Asta 3, 30.11)
+		CindermawJaw = { Length = 4.2, GripShare = 0.19, Emissive = 0.8, EyeAt = 0.38, RackYawDegrees = 90 },
 		OakBuckler = { Length = 2.4, Out = 0.44, Emissive = 0.15 },
 		StoneWard = { Length = 2.4, Out = 0.24, Emissive = 0.25 },
 		StormAegis = { Length = 2.4, Out = 0.25, Emissive = 0.3 },

@@ -782,7 +782,7 @@ local function modelOn(m: Model, top: CFrame, id: string, item: Item): BasePart?
 	local lift = if item.Slot == "Weapon"
 		then (look.GripShare or 0.15) * look.Length + 0.25 -- pommel just above the pedestal
 		else look.Length / 2 + 0.2
-	model:PivotTo(top * CFrame.new(0, lift, 0))
+	model:PivotTo(top * CFrame.new(0, lift, 0) * CFrame.Angles(0, math.rad(look.RackYawDegrees or 0), 0))
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") then
 			d.Anchored = true
