@@ -55,6 +55,7 @@ local LevelService = require(Services.LevelService)
 local PrefsService = require(Services.PrefsService)
 local NpcService = require(Services.NpcService)
 local WorldPerf = require(Services.WorldPerf)
+local KeeperLookService = require(Services.KeeperLookService)
 local CombatDebug = require(Services.CombatDebug)
 
 Remotes.init()
@@ -130,6 +131,7 @@ PrefsService.start() -- saved settings + tutorial step; registers onLoaded and t
 LevelService.start() -- hero levels + XP (after RewardService); registers onLoaded
 TownService.start() -- the starting town around the start area; day/night, drawbridge, Zone attribute
 ZoneMonsterService.start() -- rigged monster looks for zone-camp creatures (before WildService spawns any)
+KeeperLookService.start() -- rigged 3D looks for some shopkeepers (after TownService; no template = greybox)
 WildService.start() -- creature camps in the forest outside the walls (after ArenaService + CreatureService)
 WorldZonesService.start() -- Frostfang Peaks + Ember Wastes past the meadow (ground, props, lava, Zone attribute)
 WildGearService.start() -- bounty gear worn on the character; registers onLoaded

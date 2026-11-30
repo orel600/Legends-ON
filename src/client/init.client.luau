@@ -27,6 +27,7 @@ local SoundFX = require(script.SoundFX)
 local TownLife = require(script.TownLife)
 local ZoneLook = require(script.ZoneLook)
 local ZoneMonsterAnimator = require(script.ZoneMonsterAnimator)
+local KeeperAnimator = require(script.KeeperAnimator)
 -- Gauche HUD + game feel (cosmetic, client only)
 local CoinCounter = require(script.CoinCounter)
 local DamageVignette = require(script.DamageVignette)
@@ -91,6 +92,7 @@ CreatureRim.start()
 TownLife.start()
 ZoneLook.start() -- world zones: light, weather and name banner
 ZoneMonsterAnimator.start() -- zone monsters: bones posed from code
+KeeperAnimator.start() -- calm idle for shopkeepers that wear a rigged 3D model
 CoinCounter.start()
 DamageVignette.start()
 BossBar.start()
