@@ -453,7 +453,7 @@ function TownProps.building(parent: Instance, def: TownConfig.Building, index: n
 	end
 
 	if def.Sign then
-		TownProps.sign(m, cf * CFrame.new(0, 1 + doorH + 1.8, -d / 2 - 0.35), def.Sign, math.min(w - 2, 10))
+		TownProps.sign(m, cf * CFrame.new(0, 1 + doorH + 1.8, -d / 2 - 0.35), def.Sign, math.min(w - 2, 8))
 	end
 
 	-- a hanging lantern by the door
@@ -466,7 +466,10 @@ function TownProps.building(parent: Instance, def: TownConfig.Building, index: n
 		Enum.Material.Neon,
 		DECOR
 	)
-	addLight(lantern, 12, 1, TownConfig.Lamp.Color, true)
+	-- (phones: only named buildings get a real light; house lanterns just glow)
+	if def.Sign then
+		addLight(lantern, 12, 1, TownConfig.Lamp.Color, true)
+	end
 
 	-- the town hall gets banners and wide steps
 	if def.Kind == "Hall" then
@@ -818,7 +821,9 @@ function TownProps.stall(parent: Instance, def: TownConfig.Stall, index: number)
 		Enum.Material.Wood,
 		DECOR
 	)
-	part(
+	-- the cloth over the counter front carries the goods name (Studio 30.11: a board over the awning sat
+	-- under the keepers' "!" markers and hid the shop signs behind)
+	local cloth = part(
 		m,
 		"Cloth",
 		Vector3.new(w * 0.6, 1.5, 0.08),
@@ -827,6 +832,22 @@ function TownProps.stall(parent: Instance, def: TownConfig.Stall, index: number)
 		Enum.Material.Fabric,
 		DECOR
 	)
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Front
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 40
+	gui.LightInfluence = 1
+	gui.Parent = cloth
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 0.8)
+	label.Position = UDim2.fromScale(0, 0.05)
+	label.BackgroundTransparency = 1
+	label.Text = GOODS_LABEL[def.Goods] or def.Goods
+	label.Font = Enum.Font.Fantasy
+	label.TextScaled = true
+	label.TextColor3 = Pal.Gold
+	label.TextStrokeTransparency = 0.4
+	label.Parent = gui
 	part(
 		m,
 		"Fringe",
@@ -883,8 +904,6 @@ function TownProps.stall(parent: Instance, def: TownConfig.Stall, index: number)
 			DECOR_NOCOLLIDE
 		)
 	end
-	-- the goods name on a board over the awning's back
-	TownProps.sign(m, cf * CFrame.new(0, 9.4, d / 2 - 0.1), GOODS_LABEL[def.Goods] or def.Goods, 4.6)
 	-- rail under the awning front with hanging goods
 	part(
 		m,
@@ -934,7 +953,6 @@ function TownProps.stall(parent: Instance, def: TownConfig.Stall, index: number)
 		Enum.Material.Metal,
 		DECOR
 	)
-	addLight(lantern, 11, 0.8, TownConfig.Lamp.Color, true)
 	-- crates, a sack and a basket beside the stall
 	TownProps.crate(m, cf * CFrame.new(w / 2 + 1, 0, 1), 1.6)
 	TownProps.crate(m, cf * CFrame.new(w / 2 + 1.1, 1.6, 1.1) * CFrame.Angles(0, 0.35, 0), 1.2)

@@ -36,7 +36,7 @@ end
 
 local bloom: BloomEffect? = nil
 local rays: SunRaysEffect? = nil
-local glowOn: boolean? = nil
+local glowLevel: number? = nil -- last bloom intensity we faded to
 
 local function ensureGlow()
 	if bloom and bloom.Parent then
@@ -55,19 +55,22 @@ local function ensureGlow()
 	r.Spread = Glow.SunRays.Spread
 	r.Parent = Lighting
 	rays = r
-	glowOn = nil
+	glowLevel = nil
 end
 
-local function updateGlow()
+local function updateGlow(night: number)
 	ensureGlow()
 	local on = inGlowZone()
-	if on == glowOn then
+	-- after dark the bloom drops to NightShare (white plaster under lamps blew out)
+	local share = if night >= 0.5 then Glow.Bloom.NightShare else 1
+	local level = if on then Glow.Bloom.Intensity * share else 0
+	if level == glowLevel then
 		return
 	end
-	glowOn = on
+	glowLevel = level
 	local info = TweenInfo.new(Glow.FadeSeconds)
 	if bloom then
-		TweenService:Create(bloom, info, { Intensity = if on then Glow.Bloom.Intensity else 0 }):Play()
+		TweenService:Create(bloom, info, { Intensity = level }):Play()
 	end
 	if rays then
 		TweenService:Create(rays, info, { Intensity = if on then Glow.SunRays.Intensity else 0 }):Play()
@@ -79,7 +82,7 @@ local function update()
 	local here = inGlowZone()
 	setEmitters("TownDayFx", here and night < 0.5)
 	setEmitters("TownNightFx", here and night >= 0.5)
-	updateGlow()
+	updateGlow(night)
 end
 
 local function startFlicker()

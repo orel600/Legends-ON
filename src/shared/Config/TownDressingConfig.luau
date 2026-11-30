@@ -13,6 +13,29 @@ export type Clutter = { Kind: string, Position: Vector3, Yaw: number }
 
 local TownDressingConfig = {
 	Enabled = true,
+	-- Phones (Studio 30.11: town had 889 shadow casters): dressing never casts shadows except roofs; wall
+	-- pieces under this size (studs, largest side) stop casting too.
+	ShadowMinStuds = 8,
+	-- Town pieces (any builder) that never cast shadows; forest leaves past the moat don't either.
+	NoShadowNames = {
+		"Trunk",
+		"Stair",
+		"Step",
+		"Steps",
+		"Footing",
+		"Post",
+		"FencePost",
+		"FenceRail",
+		"Bank",
+		"Rim",
+		"Bar",
+		"Street",
+		"HayBale",
+		"Pedestal",
+		"Bowl",
+		"Counter",
+		"Pole",
+	},
 	-- One knob for phones: scales every random count (stones, moss, streaks). 1 = as tuned below.
 	Density = 1,
 	Seed = 30,
@@ -20,8 +43,10 @@ local TownDressingConfig = {
 	-- The big wall faces: the old flat slab becomes stone (material + shades), and gets a sloped stone
 	-- foot, single stones that stand out, a corbelled parapet, drain streaks, moss and putlog holes.
 	Wall = {
-		Material = Enum.Material.Cobblestone,
-		TowerMaterial = Enum.Material.Cobblestone,
+		-- Studio 30.11: Cobblestone read as busy crazy paving on 26-stud walls -> calm Slate; the single
+		-- stones below carry the "built from blocks" look.
+		Material = Enum.Material.Slate,
+		TowerMaterial = Enum.Material.Slate,
 		Color = C(138, 131, 120),
 		TowerColor = C(116, 111, 104),
 		StoneShades = { C(150, 143, 130), C(124, 118, 109), C(162, 154, 138), C(110, 104, 98) },
@@ -31,18 +56,17 @@ local TownDressingConfig = {
 			CourseHeight = 2.2,
 			Width = NumberRange.new(2.2, 4.6),
 			Protrude = 0.28,
-			OuterPerArea = 1 / 55, -- stones per square stud of wall face
-			InnerPerArea = 1 / 90,
+			OuterPerArea = 1 / 80, -- stones per square stud of wall face
+			InnerPerArea = 1 / 150,
 			Material = Enum.Material.Slate,
 		},
-		Corbels = { Step = 4, Size = Vector3.new(1.2, 1.6, 1.5), Drop = 2.7, Embed = 0.5 },
+		Corbels = { Step = 6, Size = Vector3.new(1.2, 1.6, 1.5), Drop = 2.7, Embed = 0.5 },
 		Ledge = { Height = 0.9, Protrude = 0.9, Drop = 1.35 },
-		MerlonCap = { Height = 0.45, Overhang = 0.3, SlitEvery = 2 },
-		Putlogs = { Step = 7, Size = 0.7, HeightShare = 0.55 },
+		MerlonCap = { Height = 0.45, Overhang = 0.3, SlitEvery = 3, GateSideReach = 12 },
 		Streaks = { PerLength = 1 / 26, Width = NumberRange.new(0.6, 1.1), Length = NumberRange.new(5, 11) },
 		StreakColor = C(84, 82, 76),
 		Moss = {
-			PerLength = 1 / 9,
+			PerLength = 1 / 20,
 			Colors = { C(70, 96, 48), C(84, 112, 54), C(58, 82, 44) },
 			MerlonChance = 0.3,
 		},
@@ -50,8 +74,8 @@ local TownDressingConfig = {
 
 	Tower = {
 		Plinth = { Height = 5.5, Depth = 2.6 },
-		Quoin = { Row = 2.4, Long = 2.9, Short = 1.6, Protrude = 0.18, Color = C(168, 160, 146) },
-		Corbels = 4, -- per side, under the top ledge
+		Quoin = { Row = 3.2, Long = 2.9, Short = 1.6, Protrude = 0.18, Color = C(168, 160, 146) },
+		Corbels = 3, -- per side, under the top ledge
 		-- Pointed slate roofs on the corner towers and the two gate towers (the middle towers keep an
 		-- open top for their guards). The flag moves up onto the peak.
 		Roof = {
@@ -65,7 +89,6 @@ local TownDressingConfig = {
 
 	Gate = {
 		Banner = { Size = Vector2.new(4.4, 12), TopY = 31, InsetX = 0 }, -- on each gate tower's outer face
-		Torch = { OffsetX = 7.6, Y = 10, Range = 18, Brightness = 1.5 },
 		Arch = { Radius = 5.2, Stones = 11, StoneSize = Vector3.new(1.15, 1.9, 0.7) },
 		CrestY = 19.6,
 	},
@@ -90,6 +113,7 @@ local TownDressingConfig = {
 		["General Goods"] = "General",
 		["The Golden Loaf"] = "Bakery",
 	} :: { [string]: string },
+	HangingSign = { Scale = 1.5 }, -- Studio 30.11: the icons were too small to read
 	FlowerBoxEvery = 2, -- houses: every Nth house gets flower boxes (shops always do)
 	FlowerColors = { C(232, 84, 120), C(250, 214, 70), C(240, 240, 236), C(150, 110, 220), C(240, 130, 60) },
 
@@ -122,14 +146,15 @@ local TownDressingConfig = {
 		},
 		Sparks = { Position = Vector3.new(-18, 3.6, 12) },
 		DustRate = 5,
-		FireflyRate = 6,
+		FireflyRate = 15,
 	},
 
 	-- Client glow while your Zone is the town (or the meadow around it); off everywhere else, so the
 	-- arena and the wild zones keep their own look.
 	Glow = {
 		Zones = { "Town", "Meadow" },
-		Bloom = { Intensity = 0.35, Size = 28, Threshold = 1.4 },
+		-- Studio 30.11: white plaster blew out at night -> higher threshold, and NightShare of it after dark.
+		Bloom = { Intensity = 0.35, Size = 28, Threshold = 1.8, NightShare = 0.4 },
 		SunRays = { Intensity = 0.05, Spread = 0.7 },
 		FadeSeconds = 2,
 		TorchFlicker = 0.18, -- +- share of a torch light's brightness (PC only)

@@ -1052,7 +1052,7 @@ local function buildPeople()
 			landmark(building, def.Sign, if def.Kind == "Tavern" or def.Kind == "Shop" then "Shop" else "Other")
 		end
 		if def.Keeper then
-			local cf = yawCFrame(def.Position, def.Yaw) * CFrame.new(-3.2, 0.2, -def.Size.Z / 2 - 2.6)
+			local cf = yawCFrame(def.Position, def.Yaw) * CFrame.new(-5.2, 0.2, -def.Size.Z / 2 - 3)
 			TownProps.person(p, def.Keeper.Name, cf, "Townsfolk", def.Roof, def.Keeper.Lines, i)
 		end
 	end
