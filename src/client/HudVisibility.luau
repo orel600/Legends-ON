@@ -42,7 +42,15 @@ local function keepDuringModal(gui: Instance, screen: ScreenGui): boolean
 	return panel ~= nil and panel:IsA("GuiObject") and panel.Visible
 end
 
+local started = false
+
+-- Safe to call more than once (TitleScreen calls it early, so nothing shows over the title while
+-- the rest of the client is still starting).
 function HudVisibility.start()
+	if started then
+		return
+	end
+	started = true
 	local gui = Players.LocalPlayer:WaitForChild("PlayerGui")
 	-- Everything else this hid while a modal was up (touch combat buttons, the camera toggle, Roblox's
 	-- jump button, the Menu button, any new HUD), switched back on when it closes (audit 30.11: the
