@@ -223,6 +223,13 @@ local CombatConfig = {
 	-- Both still collide with the world (Default).
 	CollisionGroups = { Players = "Players", Creatures = "Creatures" },
 	RangeTolerance = 4, -- extra studs allowed between user and target centre (big models, latency)
+	-- Gauche 3 (Nir 30.11: "most of the time I felt I wasn't hitting"): PLAYERS' melee box shapes are a
+	-- little wider and longer than the kit numbers, so a swing that visibly touches an enemy counts.
+	-- Server-side, server positions only (no client trust). Creatures never get this.
+	PlayerHitAssist = {
+		BoxExtraWidth = 2, -- studs added to a Box's width (1 each side)
+		BoxExtraRange = 1.5, -- studs added to a Box's reach (and to the range check)
+	},
 	LineOfSightHeight = 1.5, -- LOS rays start this far above the user's root
 
 	-- Default guard for combatants without a kit (kits bring their own GuardDef).
@@ -518,6 +525,23 @@ local CombatConfig = {
 		GuardKey = Enum.KeyCode.X, -- hold
 		ReviveKey = Enum.KeyCode.V, -- hold near a Downed ally
 		LockOnMinFacingDot = 0.5, -- target must be roughly in front of the camera
+
+		-- Gauche 3: soft aim assist + input feel. Client only: it only picks the aim DIRECTION it sends;
+		-- the server still decides every hit from its own positions.
+		AttackAssist = {
+			Enabled = true,
+			Range = 14, -- studs: a living enemy this close is auto-aimed (nearest, front preferred)
+			ConeDegrees = 150, -- mouse/keyboard: only enemies inside this cone around the camera
+			TouchConeDegrees = 360, -- phone: any direction (no camera aiming on a phone)
+			BehindPenalty = 0.6, -- score = distance x (1 + penalty x (1 - facing dot)); front wins ties
+			FaceAim = true, -- turn your character to the aim at once, so the swing goes where it hits
+			FaceHoldExtraSeconds = 0.1, -- keep facing that way this long after the hit moment
+			BufferSeconds = 0.35, -- a press while busy runs as soon as you are free (combos chain)
+			HoldRepeatSeconds = 0.12, -- holding Attack (button, mouse or F) keeps attacking
+			MissText = "miss", -- shown when your swing hits nothing while an enemy was close
+			MissCheckRadius = 16, -- studs: "close" for the miss text
+			MissColor = Color3.fromRGB(200, 200, 200),
+		},
 
 		FlashSeconds = 0.1, -- QUINN Stage 1: <= 0.1, and one flash per model (rapid fire re-arms it)
 		FlashFillTransparency = 0.6, -- was 0.3: rapid hits no longer read as solid red

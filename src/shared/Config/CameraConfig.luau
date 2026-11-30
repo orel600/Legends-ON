@@ -39,7 +39,7 @@ local CameraConfig = {
 		Enabled = true, -- master toggle
 		Scale = 0.5, -- x the preset magnitude (subtle)
 		Cooldown = 0.4, -- seconds between two shakes; a STRONGER kind may still override inside it
-		Priority = { Hit = 1, Bump = 2, Explosion = 3 }, -- MAX 17.11: Explosion > Bump > Hit
+		Priority = { Light = 0, Hit = 1, Bump = 2, Explosion = 3 }, -- MAX 17.11: Explosion > Bump > Hit
 		-- "Hit" shakes only for YOUR charged actions that deal damage themselves (lingering wall ticks
 		-- never: their action has Damage 0) and these NAMED finishers (MAX 17.11), never for every
 		-- kit's last basic combo step:
@@ -50,7 +50,17 @@ local CameraConfig = {
 		ExplosionRadius = 30, -- studs: a slam / leap landing this close to you shakes your camera
 		-- "Explosion" landings (besides the warrior's combo finisher, Skybreaker):
 		ExplosionActions = { "TankEarthBreaker", "W9_Leap", "MageCollapse" },
+		-- Gauche 3 (Nir 30.11: hits felt like nothing): a tiny tap on EVERY hit YOU land (basic too).
+		LightOnEveryHit = true,
 		Kinds = {
+			Light = {
+				Magnitude = 0.6,
+				Roughness = 8,
+				FadeIn = 0,
+				FadeOut = 0.15,
+				Position = Vector3.new(0.05, 0.05, 0.05),
+				Rotation = Vector3.new(0.6, 0.4, 0.4),
+			},
 			-- landing YOUR charged hit or a combo finisher (preset "Hit")
 			Hit = {
 				Magnitude = 1,
@@ -86,6 +96,7 @@ local CameraConfig = {
 	HitStop = {
 		Enabled = true,
 		Seconds = 0.05,
+		LightSeconds = 0.03, -- Gauche 3: a shorter pause on every other hit you land
 	},
 }
 
