@@ -4,7 +4,8 @@
 -- and gives a small bonus: more coins, XP or gathered wood / stone (server, via Boosts).
 -- Saved in PlayerData: Pets = { [PetId] = count hatched }, Pet = equipped id ("" = none).
 -- Models: a template at ServerStorage.Models.Pets.<PetId> is used when present (real 3D later);
--- otherwise a simple placeholder built from parts (PetService). All numbers are PROPOSALS: tune after playtests.
+-- otherwise a simple placeholder built from parts (PetService). 3D models (hyper3d-lowpoly, 30.11) are
+-- scaled to Height, their pivot moved to the bottom centre and turned by ModelYaw (a GLB faces +Z). All numbers are PROPOSALS: tune after playtests.
 
 export type Bonus = { Coins: number?, Xp: number?, Gather: number? } -- extra share, 0.1 = +10%
 
@@ -17,6 +18,8 @@ export type Pet = {
 	Color: Color3, -- main body colour
 	Accent: Color3, -- leaf / ears / glow / horns
 	Hover: number, -- studs above the ground (0 = walks on it)
+	Height: number, -- 3D model only: scaled to this many studs tall
+	Glow: Color3?, -- 3D model only: a soft light on the pet (the placeholders have their own)
 }
 
 export type Egg = {
@@ -34,6 +37,7 @@ local C = Color3.fromRGB
 local PetConfig = {
 	-- The nest stands on the fountain square, opposite the notice board, facing the fountain.
 	Nest = { Position = Vector3.new(-11, 0, -40), Yaw = -48, Sign = "Pet Nest" },
+	ModelYaw = 180, -- degrees added to an imported pet model so its face looks forward (check in Studio)
 	SlotSpacing = 3, -- between egg pedestals, along the nest front
 	PromptDistance = 8,
 	PromptHoldSeconds = 0.6,
@@ -59,6 +63,7 @@ local PetConfig = {
 			Color = C(98, 150, 70),
 			Accent = C(170, 220, 90),
 			Hover = 0,
+			Height = 2.2,
 		} :: Pet,
 		Rimepup = {
 			Name = "Rimepup",
@@ -69,6 +74,7 @@ local PetConfig = {
 			Color = C(236, 242, 250),
 			Accent = C(120, 190, 240),
 			Hover = 0,
+			Height = 2.4,
 		} :: Pet,
 		Cinderkit = {
 			Name = "Cinderkit",
@@ -79,6 +85,8 @@ local PetConfig = {
 			Color = C(60, 44, 40),
 			Accent = C(255, 120, 30),
 			Hover = 0,
+			Height = 1.2,
+			Glow = C(255, 120, 30),
 		} :: Pet,
 		Gnarlet = {
 			Name = "Gnarlet",
@@ -89,6 +97,8 @@ local PetConfig = {
 			Color = C(120, 84, 58),
 			Accent = C(235, 220, 180),
 			Hover = 0,
+			Height = 2.6,
+			Glow = C(255, 190, 40),
 		} :: Pet,
 	} :: { [string]: Pet },
 

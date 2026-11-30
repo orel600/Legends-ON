@@ -327,7 +327,22 @@ local function spawnPet(player: Player)
 				d.Massless = true
 			end
 		end
+		-- Any size / pivot from the import: scale to Height, pivot at the bottom centre, face forward.
+		local box, size = m:GetBoundingBox()
+		if size.Y > 0 then
+			m:ScaleTo(m:GetScale() * pet.Height / size.Y)
+			box, size = m:GetBoundingBox()
+		end
+		m.WorldPivot = CFrame.new(box.Position - Vector3.new(0, size.Y / 2, 0))
+			* CFrame.Angles(0, math.rad(PetConfig.ModelYaw), 0)
 		tag = m.PrimaryPart or m:FindFirstChildWhichIsA("BasePart", true) :: BasePart
+		if pet.Glow and tag then
+			local glow = Instance.new("PointLight")
+			glow.Color = pet.Glow
+			glow.Range = 7
+			glow.Brightness = 1
+			glow.Parent = tag
+		end
 	else
 		m = Instance.new("Model")
 		tag = buildPlaceholder(m, pet)
