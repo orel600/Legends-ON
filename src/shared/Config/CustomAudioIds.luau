@@ -55,6 +55,18 @@ local CustomAudioIds = {
 	lo_kill_pop = 89946595852280,
 	lo_kill_big = 140385899723395,
 	lo_coin_pickup = 81772202660703,
+	-- Story voices (Gordon 4, 1.12): Elder Maren = designed ElevenLabs voice, Hunter Bram = stock ElevenLabs "Austin".
+	-- Files and checks: creativeclaw/game-assets/story-voices-log.md. 0 = not uploaded yet (the card shows silently).
+	lo_vo_maren_hero = 0,
+	lo_vo_maren_horns = 0,
+	lo_vo_maren_armour = 0,
+	lo_vo_maren_care = 0,
+	lo_vo_maren_warden = 0,
+	lo_vo_bram_sent = 0,
+	lo_vo_bram_horns = 0,
+	lo_vo_bram_tracks = 0,
+	lo_vo_bram_peaks = 0,
+	lo_vo_bram_friends = 0,
 } :: { [string]: number }
 
 local Ids = {}
