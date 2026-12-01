@@ -527,7 +527,7 @@ local function trophy(parent: Instance, def: any)
 	if l then
 		local frontZ = def.Center.Z - scaled.Z / 2 - l.Forward
 		local y = def.Center.Y + l.Above
-		local armTop = y + l.Size.Y / 2 + 0.15
+		local armTop = y + l.Size.Y / 2 + 0.2
 		part(
 			parent,
 			"TrophyArm",
@@ -546,6 +546,17 @@ local function trophy(parent: Instance, def: any)
 			Enum.Material.SmoothPlastic,
 			DECOR_NOCOLLIDE
 		)
+		for _, dy in { 1, -1 } do
+			part(
+				parent,
+				"TrophyLanternFrame",
+				Vector3.new(l.Size.X + 0.14, 0.1, l.Size.Z + 0.14),
+				cf * CFrame.new(0, y + dy * (l.Size.Y / 2 + 0.05), frontZ),
+				Pal.Iron,
+				Enum.Material.Metal,
+				DECOR_NOCOLLIDE
+			)
+		end
 		TownProps.nightGlow(glass, l.NightColor)
 		TownProps.addLight(glass, l.Light.Range, l.Light.Brightness, TownConfig.Lamp.Color, true)
 	end
