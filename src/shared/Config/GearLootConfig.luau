@@ -170,8 +170,8 @@ local GearLootConfig = {
 		WornLife = 1.6,
 		WornRise = 1.6, -- studs per second upward
 		WornLight = { Range = 7, Brightness = 0.7 },
-		DropRate = 7,
-		DropSize = 0.28,
+		DropRate = 10,
+		DropSize = 0.4,
 		DropLife = 1.8,
 		DropRise = 2.2,
 		DropBox = Vector3.new(2.6, 3, 2.6), -- motes spawn in this box round the floating piece

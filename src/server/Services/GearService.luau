@@ -629,6 +629,61 @@ local function enchantWeapon(character: Model, item: Item?, id: string?)
 	light.Parent = biggest
 end
 
+-- Phone budget (Asta 3, 01.12: a full Legendary hero had 5 lights + 5 emitters): gear keeps ONE
+-- light per hero (the weapon's eye first, then the weapon glow, then the aura) and at most the
+-- aura + one weapon emitter. Only gear effects are touched (worn pieces, gear folder, class weapon).
+local function capFx(character: Model)
+	local lights: { Light } = {}
+	local emitters: { ParticleEmitter } = {}
+	for _, name in { FOLDER, GearConfig.WornFolder, "KitWeapon" } do
+		local holder = character:FindFirstChild(name)
+		if holder then
+			for _, d in holder:GetDescendants() do
+				if d:IsA("Light") then
+					table.insert(lights, d)
+				elseif d:IsA("ParticleEmitter") then
+					table.insert(emitters, d)
+				end
+			end
+		end
+	end
+	local function lightRank(l: Light): number
+		local parent = l.Parent
+		if parent and parent.Name == "Eye" then
+			return 3
+		elseif l.Name == WEAPON_FX then
+			return 2
+		end
+		return 1
+	end
+	local keep: Light? = nil
+	for _, l in lights do
+		if not keep or lightRank(l) > lightRank(keep :: Light) then
+			keep = l
+		end
+	end
+	for _, l in lights do
+		if l ~= keep then
+			l:Destroy()
+		end
+	end
+	local aura, glint = false, false
+	for _, e in emitters do
+		aura = aura or e.Name == "LegendAura"
+		glint = glint or (e.Parent ~= nil and (e.Parent :: Instance).Name == "Eye")
+	end
+	for _, e in emitters do
+		local inEye = e.Parent ~= nil and (e.Parent :: Instance).Name == "Eye"
+		if e.Name == "LegendAura" or inEye then
+			continue
+		end
+		-- the aura replaces the small piece sparkles; an eye glint replaces the weapon sparks
+		if (aura and e.Name == "LootSparkle") or (glint and e.Name == WEAPON_FX) or (aura and glint) then
+			e:Destroy()
+		end
+	end
+end
+
 wear = function(player: Player)
 	local character = player.Character
 	local gear = gearOf(player)
@@ -694,6 +749,7 @@ wear = function(player: Player)
 		barrier[player] = { points = max, brokeAt = 0 }
 	end
 	player:SetAttribute("Barrier", math.min(barrier[player].points, max))
+	capFx(character)
 end
 
 -- ===== Powers =====

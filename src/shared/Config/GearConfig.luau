@@ -705,10 +705,13 @@ local GearConfig = {
 		-- into 3D by hyper3d-lowpoly. Each one is the weapon of a legend set's monster / the town's Warden.
 		-- Grip and eye points measured on the concept art (share of the length from the pommel).
 		L_Fang_Legendary = { Length = 4.2, GripShare = 0.17, Emissive = 0.3, EyeAt = 0.38 }, -- amber gem
+		-- its flat face points the other way from the other two (thin from the side, Asta 3 01.12):
+		-- turned a quarter; longer; less night glow (it washed out white)
 		L_Titan_Legendary = {
-			Length = 4.2,
+			Length = 4.6,
 			GripShare = 0.16,
-			Emissive = 0.25,
+			Emissive = 0.1,
+			RotationDegrees = V(0, 90, 0),
 			EyeAt = 0.36, -- the stone face's teal eyes
 			EyeColor = C(60, 230, 210),
 		},

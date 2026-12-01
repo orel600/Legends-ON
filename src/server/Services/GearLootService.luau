@@ -174,12 +174,15 @@ local function spawnDrop(at: Vector3, id: string, owner: Player)
 	end
 	-- one light per drop: a real model with its own eye light needs no second one (review, PR #79)
 	local light = Instance.new("PointLight")
-	light.Enabled = not (model and model:FindFirstChildWhichIsA("Light", true))
 	light.Color = look.Color
 	light.Range = 6 + look.Rank * 2
 	light.Brightness = if item.Rarity == "Legendary" then GearLootConfig.LegendFx.DropLightBrightness else 1.5
 	light.Shadows = false
-	light.Parent = host
+	if model and model:FindFirstChildWhichIsA("Light", true) then
+		light:Destroy() -- the model's own eye light is enough
+	else
+		light.Parent = host
+	end
 	if item.Rarity == "Legendary" then
 		-- rising gold motes round the floating piece (Nir 1.12), one emitter per drop
 		local fx = GearLootConfig.LegendFx
