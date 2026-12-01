@@ -70,7 +70,7 @@ function DailyCard.start()
 	local card, pop = UiKit.window(
 		gui,
 		UDim2.fromOffset(440, 220),
-		UDim2.fromScale(0.5, 0.45),
+		UDim2.fromScale(0.5, 0.52), -- clear of the chapter quest line above
 		Vector2.new(0.5, 0.5),
 		{ title = Text.Title, gem = Theme.Gold, name = "Card" }
 	)
