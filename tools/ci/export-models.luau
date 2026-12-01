@@ -10,8 +10,8 @@ local roblox = require("@lune/roblox")
 
 local outDir = process.args[1]
 assert(outDir and #process.args >= 2, "usage: lune run tools/ci/export-models <out folder> <place.rbxl> ...")
--- Only these groups are read by the game (ModelSwap, GearModels, KeeperLook, pets). Others are skipped.
-local GROUPS = { "Creatures", "Characters", "Weapons", "Projectiles", "Gear", "Keepers", "Pets" }
+-- Only these groups are read by the game (ModelSwap, GearModels, KeeperLook, pets, MarketDressing trophies). Others are skipped.
+local GROUPS = { "Creatures", "Characters", "Weapons", "Projectiles", "Gear", "Keepers", "Pets", "Props" }
 
 local combined = {}
 for i = 2, #process.args do
