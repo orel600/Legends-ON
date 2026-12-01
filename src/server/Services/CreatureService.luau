@@ -298,6 +298,24 @@ function CreatureService.spawn(
 	return model
 end
 
+-- Moves a creature's home (where it walks back to when it has no target; its leash centre). Used by
+-- WildPackService to let an idle pack roam its camp. Ground point, like spawn()'s.
+function CreatureService.setHome(model: Model, groundPosition: Vector3)
+	local creature = creatures[model]
+	if not creature or not creature.alive then
+		return
+	end
+	creature.spawnPosition = if creature.def.Role == "Flyer"
+		then groundPosition + Vector3.yAxis * hoverHeight(creature.def)
+		else groundPosition
+end
+
+-- Is this creature chasing or fighting someone right now?
+function CreatureService.hasTarget(model: Model): boolean
+	local creature = creatures[model]
+	return creature ~= nil and creature.alive and creature.target ~= nil
+end
+
 -- Living creatures, optionally only those of one run / wave. Open-world creatures (negative runId,
 -- WildService) only count when their runId is asked for, so they never fill an arena wave's cap.
 function CreatureService.aliveCount(runId: number?, wave: number?): number

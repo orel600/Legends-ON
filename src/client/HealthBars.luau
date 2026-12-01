@@ -116,6 +116,51 @@ local function attachOverhead(instance: Instance)
 	billboard.Adornee = holder
 	billboard.Parent = holder
 
+	-- Rarity tag (WildPackService, RarityConfig): "Rare Biter" / "♛ Epic Biter Leader" in the tier's
+	-- colour, just above the bar. Shares the bar's attachment, so it costs no extra per-frame work.
+	local tierTag: BillboardGui? = nil
+	local function placeTier()
+		local text = model:GetAttribute("TierName")
+		if type(text) ~= "string" or text == "" then
+			if tierTag then
+				tierTag.Enabled = false
+			end
+			return
+		end
+		local tag = tierTag
+		if not tag then
+			local created = Instance.new("BillboardGui")
+			created.Name = "TierTag"
+			created.Size = UDim2.fromOffset(ClientConfig.TierTagWidth, ClientConfig.TierTagHeight)
+			created.LightInfluence = 0
+			created.AlwaysOnTop = ClientConfig.OverheadAlwaysOnTop
+			local label = Instance.new("TextLabel")
+			label.Name = "Text"
+			label.BackgroundTransparency = 1
+			label.Size = UDim2.fromScale(1, 1)
+			label.Font = Enum.Font.GothamBlack
+			label.TextScaled = true
+			label.TextStrokeTransparency = 0.15
+			label.Parent = created
+			created.Adornee = holder
+			created.Parent = holder
+			tierTag = created
+			tag = created
+		end
+		local t = tag :: BillboardGui
+		local label = t:FindFirstChild("Text") :: TextLabel
+		label.Text = text
+		local color = model:GetAttribute("TierColor")
+		label.TextColor3 = if typeof(color) == "Color3" then color else Color3.new(1, 1, 1)
+		local distance = model:GetAttribute("TierTagDistance")
+		t.MaxDistance = if type(distance) == "number" then distance else ClientConfig.BarMaxDistance
+		local ownOffset = model:GetAttribute("BarOffsetY")
+		local y = if type(ownOffset) == "number" then ownOffset else ClientConfig.BarOffsetY
+		t.StudsOffset = Vector3.new(0, y + ClientConfig.TierTagGap, 0)
+		t.Enabled = billboard.Enabled
+	end
+	placeTier()
+
 	local entry: OverheadEntry = { billboard = billboard, holder = holder, anchor = nil, connections = {} }
 	overheadBars[model] = entry
 
@@ -124,6 +169,9 @@ local function attachOverhead(instance: Instance)
 		local anchor = findAnchor(model)
 		entry.anchor = anchor
 		billboard.Enabled = anchor ~= nil
+		if tierTag then
+			tierTag.Enabled = anchor ~= nil and type(model:GetAttribute("TierName")) == "string"
+		end
 		if anchor then
 			holder.WorldPosition = anchor.Position
 		end
@@ -143,6 +191,9 @@ local function attachOverhead(instance: Instance)
 	table.insert(connections, model:GetAttributeChangedSignal(CombatConfig.MaxHealthAttribute):Connect(update))
 	table.insert(connections, model:GetAttributeChangedSignal(CombatConfig.ActionStateAttribute):Connect(update))
 	table.insert(connections, model:GetAttributeChangedSignal("BarOffsetY"):Connect(placeBar))
+	table.insert(connections, model:GetAttributeChangedSignal("BarOffsetY"):Connect(placeTier))
+	table.insert(connections, model:GetAttributeChangedSignal("TierName"):Connect(placeTier))
+	table.insert(connections, model:GetAttributeChangedSignal("TierColor"):Connect(placeTier))
 end
 
 local function detachOverhead(instance: Instance)

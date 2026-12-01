@@ -9,6 +9,7 @@
 --   2. every Config module returns a table
 --   3. the server services start in the game's real order without an error
 --   4. the imported models are in the place (a warning only, the game has placeholders)
+--   5. a phone performance census of the built world (PERF lines in the log; never fails)
 -- Server scripts do not run by themselves in a cloud task, so step 3 starts them here.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -126,6 +127,130 @@ if models and #models:GetChildren() > 0 then
 	pass()
 else
 	warnWith("ServerStorage.Models is missing or empty: creatures and gear will show placeholders")
+end
+
+-- 5: phone performance census (numbers only, never fails). The world is built by code, so this is
+-- the one place its real size can be read without Studio. Server-built content only: client weather,
+-- town life and monsters (camps spawn only near players) are not in it.
+local CENSUS_WAIT = 12 -- seconds: late builders (shops, trader, dressing) finish first
+if os.clock() - testStarted < TIME_BUDGET - CENSUS_WAIT - 5 then
+	local censusOk, censusErr = pcall(function()
+		task.wait(CENSUS_WAIT)
+		local function blank()
+			return {
+				parts = 0,
+				meshes = 0,
+				unions = 0,
+				shadows = 0,
+				lights = 0,
+				lightShadows = 0,
+				emitters = 0,
+				particles = 0,
+				sounds = 0,
+				loops = 0,
+				highlights = 0,
+				beams = 0,
+				decals = 0,
+				surfaces = 0,
+				humanoids = 0,
+				instances = 0,
+			}
+		end
+		local function add(c, d)
+			c.instances += 1
+			if d:IsA("BasePart") then
+				c.parts += 1
+				if d:IsA("MeshPart") then
+					c.meshes += 1
+				elseif d:IsA("UnionOperation") then
+					c.unions += 1
+				end
+				if d.CastShadow and d.Transparency < 1 then
+					c.shadows += 1
+				end
+			elseif d:IsA("Light") then
+				c.lights += 1
+				if d.Enabled and d.Shadows then
+					c.lightShadows += 1
+				end
+			elseif d:IsA("ParticleEmitter") then
+				c.emitters += 1
+				if d.Enabled then
+					c.particles += d.Rate * d.Lifetime.Max -- particles alive at once, roughly
+				end
+			elseif d:IsA("Sound") then
+				c.sounds += 1
+				if d.Looped then
+					c.loops += 1
+				end
+			elseif d:IsA("Highlight") then
+				c.highlights += 1
+			elseif d:IsA("Beam") or d:IsA("Trail") then
+				c.beams += 1
+			elseif d:IsA("Decal") or d:IsA("Texture") then
+				c.decals += 1
+			elseif d:IsA("SurfaceAppearance") then
+				c.surfaces += 1
+			elseif d:IsA("Humanoid") then
+				c.humanoids += 1
+			end
+		end
+		local function line(name, c)
+			return string.format(
+				"PERF %-16s inst %6d | parts %5d (mesh %4d, union %3d) shadow %5d | lights %3d (shadow %2d) | emitters %3d ~%4d live | sounds %3d (loop %2d) | highlight %2d beam %2d decal %3d sa %2d hum %2d",
+				name,
+				c.instances,
+				c.parts,
+				c.meshes,
+				c.unions,
+				c.shadows,
+				c.lights,
+				c.lightShadows,
+				c.emitters,
+				math.floor(c.particles),
+				c.sounds,
+				c.loops,
+				c.highlights,
+				c.beams,
+				c.decals,
+				c.surfaces,
+				c.humanoids
+			)
+		end
+		local total = blank()
+		local rows = {}
+		for _, child in workspace:GetChildren() do
+			if child:IsA("Terrain") or child:IsA("Camera") then
+				continue
+			end
+			local c = blank()
+			add(c, child)
+			add(total, child)
+			for _, d in child:GetDescendants() do
+				add(c, d)
+				add(total, d)
+			end
+			table.insert(rows, { name = child.Name, c = c })
+		end
+		table.sort(rows, function(a, b)
+			return a.c.parts > b.c.parts
+		end)
+		for _, row in rows do
+			if row.c.instances >= 20 then
+				print(line(row.name, row.c))
+			end
+		end
+		print(line("TOTAL", total))
+		local lighting = game:GetService("Lighting")
+		print(
+			`PERF settings: StreamingEnabled={workspace.StreamingEnabled} Technology={lighting.Technology} GlobalShadows={lighting.GlobalShadows} SoundService sounds={#game
+				:GetService("SoundService")
+				:GetDescendants()}`
+		)
+	end)
+	if not censusOk then
+		print(`PERF census skipped: {censusErr}`)
+	end
 end
 
 print(`cloud smoke: {passed} passed, {failed} failed, {warnings} warnings`)

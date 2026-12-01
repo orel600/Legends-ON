@@ -49,6 +49,7 @@ local ZoneMonsterService = require(Services.ZoneMonsterService)
 local WildBountyService = require(Services.WildBountyService)
 local WildGearService = require(Services.WildGearService)
 local WildEliteService = require(Services.WildEliteService)
+local WildPackService = require(Services.WildPackService)
 local HitReactService = require(Services.HitReactService)
 local ShopService = require(Services.ShopService)
 local ErrandService = require(Services.ErrandService)
@@ -157,6 +158,7 @@ WorldZonesService.start() -- Frostfang Peaks + Ember Wastes past the meadow (gro
 CampLairs.start() -- camp lairs: tents, story props, leader's dais (look only; after WildService + WorldZones props)
 WildGearService.start() -- bounty gear worn on the character; registers onLoaded
 WildBountyService.start() -- the hunter's camp bounties; registers onLoaded, so before PlayerData.start()
+WildPackService.start() -- monster packs + rarity tiers (after WildService + LevelService; before WildElite: its camp-woke listener runs first)
 WildEliteService.start() -- elites, the world mini-boss, trophy drops (after WildService); registers onLoaded
 HitReactService.start() -- Magna 7: wild creatures get pushed back a little by your hits
 GatherService.start() -- trees and rocks to gather outside the walls + the trader (after TownService); registers onLoaded
