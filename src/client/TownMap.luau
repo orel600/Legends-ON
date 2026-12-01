@@ -39,6 +39,17 @@ function TownMap.setErrandTarget(position: Vector3?)
 	errandTarget = position
 end
 
+-- The goal the compass points at now (tutorial first, then errand), for the world map.
+function TownMap.goal(): Vector3?
+	return target or errandTarget
+end
+
+-- Set by WorldMap: a tap on the compass strip opens the full map.
+local openWorldMap: (() -> ())? = nil
+function TownMap.onCompassTap(callback: () -> ())
+	openWorldMap = callback
+end
+
 local function builtin(): { Landmark }
 	return {
 		{ label = "Forge", kind = "Forge", position = HubConfig.Forge.Position },
@@ -157,6 +168,19 @@ function TownMap.start()
 		})
 	end
 	local compassMarks: { TextLabel } = {}
+	-- The whole strip is a button: tap it for the full world map.
+	local tap = Instance.new("TextButton")
+	tap.Name = "OpenWorldMap"
+	tap.BackgroundTransparency = 1
+	tap.Text = ""
+	tap.Size = UDim2.fromScale(1, 1)
+	tap.ZIndex = 10
+	tap.Parent = strip
+	tap.Activated:Connect(function()
+		if openWorldMap then
+			openWorldMap()
+		end
+	end)
 
 	-- Minimap (not on phones: the thumbstick lives bottom-left).
 	local map: Frame? = nil
