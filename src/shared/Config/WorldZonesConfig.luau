@@ -80,6 +80,7 @@ local WorldZonesConfig = {
 	-- straddling its edge (Width studs: half outside, half inside), not on a timer (Kat + Claude,
 	-- 1.12). HazeDip thins the haze at the band's middle, where its colour switches.
 	BorderBand = { Width = 40, HazeDip = 0.6 },
+	SettleSeconds = 0.5, -- after a stage run, wait this long before re-reading the server's light
 	FollowSeconds = 0.8, -- the on-screen weight catches up with a jump (waystone travel) this fast
 	PhoneFogScale = 0.7, -- touch devices: zone haze density x this (heavy fog renders darker on phones)
 	BannerSeconds = 3.5,

@@ -36,13 +36,24 @@ for id, lobby in WorldZonesConfig.Lobby do
 	atmosById[id] = { Id = id, Layers = lobby.Layers }
 end
 
-local function skyBusy(): boolean
+local busyCache = false
+local busyCheckIn = 0
+
+-- Checked 4x a second, not every frame (GetAttributes builds a table).
+local function skyBusy(dt: number): boolean
+	busyCheckIn -= dt
+	if busyCheckIn > 0 then
+		return busyCache
+	end
+	busyCheckIn = 0.25
+	busyCache = false
 	for name, value in ReplicatedStorage:GetAttributes() do
 		if string.sub(name, -6) == "_State" and value ~= nil and value ~= "Idle" then
-			return true
+			busyCache = true
+			break
 		end
 	end
-	return false
+	return busyCache
 end
 
 -- ── light ──────────────────────────────────────────────────────────────
@@ -88,11 +99,33 @@ local function mix(a: number, b: number, t: number): number
 	return a + (b - a) * t
 end
 
+-- What we wrote and what the server had there, so a stage run can get its light back clean.
+type Written = { inst: Instance, prop: string, value: any, base: any }
+local written: { [string]: Written } = {}
+
 -- Writes only when the value really changes (cheap, and no needless re-render of the haze).
-local function set(inst: Instance, prop: string, value: any)
+local function set(inst: Instance, prop: string, value: any, base: any)
 	if (inst :: any)[prop] ~= value then
 		(inst :: any)[prop] = value
 	end
+	local key = inst.Name .. "." .. prop
+	local w = written[key]
+	if w and w.inst == inst then
+		w.value, w.base = value, base
+	else
+		written[key] = { inst = inst, prop = prop, value = value, base = base }
+	end
+end
+
+-- Puts back the server's value wherever ours is still on screen (a value the server rewrote since
+-- is left alone), then forgets.
+local function revert()
+	for _, w in written do
+		if w.inst.Parent and (w.inst :: any)[w.prop] == w.value then
+			(w.inst :: any)[w.prop] = w.base
+		end
+	end
+	table.clear(written)
 end
 
 -- The light at weight w between the server's light (0) and a zone's Look (1). Ambient, exposure,
@@ -100,28 +133,33 @@ end
 -- (Roblox re-shades the sky on each change, DevForum), so they switch once at the middle of the
 -- border band, where the haze density dips (BorderBand.HazeDip) so the switch is not visible.
 local function apply(base: Look, zone: Look, w: number, fogScale: number)
-	set(Lighting, "Brightness", mix(base.Brightness, zone.Brightness, w))
-	set(Lighting, "Ambient", base.Ambient:Lerp(zone.Ambient, w))
-	set(Lighting, "OutdoorAmbient", base.OutdoorAmbient:Lerp(zone.OutdoorAmbient, w))
-	set(Lighting, "ColorShift_Top", base.ColorShift_Top:Lerp(zone.ColorShift_Top, w))
-	set(Lighting, "ExposureCompensation", mix(base.ExposureCompensation, zone.ExposureCompensation, w))
+	set(Lighting, "Brightness", mix(base.Brightness, zone.Brightness, w), base.Brightness)
+	set(Lighting, "Ambient", base.Ambient:Lerp(zone.Ambient, w), base.Ambient)
+	set(Lighting, "OutdoorAmbient", base.OutdoorAmbient:Lerp(zone.OutdoorAmbient, w), base.OutdoorAmbient)
+	set(Lighting, "ColorShift_Top", base.ColorShift_Top:Lerp(zone.ColorShift_Top, w), base.ColorShift_Top)
+	set(
+		Lighting,
+		"ExposureCompensation",
+		mix(base.ExposureCompensation, zone.ExposureCompensation, w),
+		base.ExposureCompensation
+	)
 	local haze = hazeOf()
 	if haze then
 		local dip = 1 - WorldZonesConfig.BorderBand.HazeDip * (1 - math.abs(2 * w - 1))
-		set(haze, "Density", mix(base.Haze.Density, zone.Haze.Density * fogScale, w) * dip)
-		set(haze, "Offset", mix(base.Haze.Offset, zone.Haze.Offset, w))
-		set(haze, "Glare", mix(base.Haze.Glare, zone.Haze.Glare, w))
+		set(haze, "Density", mix(base.Haze.Density, zone.Haze.Density * fogScale, w) * dip, base.Haze.Density)
+		set(haze, "Offset", mix(base.Haze.Offset, zone.Haze.Offset, w), base.Haze.Offset)
+		set(haze, "Glare", mix(base.Haze.Glare, zone.Haze.Glare, w), base.Haze.Glare)
 		local side = if w >= 0.5 then zone.Haze else base.Haze
-		set(haze, "Color", side.Color)
-		set(haze, "Decay", side.Decay)
-		set(haze, "Haze", side.Haze)
+		set(haze, "Color", side.Color, base.Haze.Color)
+		set(haze, "Decay", side.Decay, base.Haze.Decay)
+		set(haze, "Haze", side.Haze, base.Haze.Haze)
 	end
 	local grade = gradeOf()
 	if grade then
-		set(grade, "Brightness", mix(base.Grade.Brightness, zone.Grade.Brightness, w))
-		set(grade, "Contrast", mix(base.Grade.Contrast, zone.Grade.Contrast, w))
-		set(grade, "Saturation", mix(base.Grade.Saturation, zone.Grade.Saturation, w))
-		set(grade, "TintColor", base.Grade.TintColor:Lerp(zone.Grade.TintColor, w))
+		set(grade, "Brightness", mix(base.Grade.Brightness, zone.Grade.Brightness, w), base.Grade.Brightness)
+		set(grade, "Contrast", mix(base.Grade.Contrast, zone.Grade.Contrast, w), base.Grade.Contrast)
+		set(grade, "Saturation", mix(base.Grade.Saturation, zone.Grade.Saturation, w), base.Grade.Saturation)
+		set(grade, "TintColor", base.Grade.TintColor:Lerp(zone.Grade.TintColor, w), base.Grade.TintColor)
 	end
 end
 
@@ -197,6 +235,7 @@ end
 -- ── banner ─────────────────────────────────────────────────────────────
 
 local banner: { title: TextLabel, sub: TextLabel }? = nil
+local bannerShown = 0 -- a later banner cancels an earlier one's fade-out
 
 local function showBanner(zone: Zone)
 	if not banner then
@@ -219,12 +258,14 @@ local function showBanner(zone: Zone)
 	b.title.Text = string.upper(zone.Name)
 	b.sub.Text = zone.Tagline
 	local seconds = WorldZonesConfig.BannerSeconds
+	bannerShown += 1
+	local mine = bannerShown
 	for _, label in { b.title, b.sub } do
 		label.TextTransparency = 1
 		label.TextStrokeTransparency = 1
 		TweenService:Create(label, TweenInfo.new(0.6), { TextTransparency = 0, TextStrokeTransparency = 0.5 }):Play()
 		task.delay(seconds, function()
-			if label.Text ~= "" then
+			if bannerShown == mine then
 				TweenService:Create(label, TweenInfo.new(1), { TextTransparency = 1, TextStrokeTransparency = 1 })
 					:Play()
 			end
@@ -269,6 +310,8 @@ function ZoneLook.start()
 	local refreshIn = 0
 	local weights: { [string]: number } = {} -- on-screen weight per atmos id (light + weather)
 	local lastZone: any = nil
+	local calm = 0 -- seconds since a stage run last owned the sky
+	local lastCamera: Camera? = nil
 
 	localPlayer:GetAttributeChangedSignal("Zone"):Connect(function()
 		local id = localPlayer:GetAttribute("Zone")
@@ -280,7 +323,8 @@ function ZoneLook.start()
 	end)
 
 	RunService.Heartbeat:Connect(function(dt: number)
-		local busy = skyBusy()
+		local busy = skyBusy(dt)
+		calm = if busy then 0 else calm + dt
 		local zoneAttr = localPlayer:GetAttribute("Zone")
 		local at = standingAt()
 		local follow = dt / WorldZonesConfig.FollowSeconds
@@ -302,6 +346,9 @@ function ZoneLook.start()
 
 		-- light: zones never overlap, so at most one world zone has weight
 		if busy then
+			if showing then
+				revert() -- give back what we changed; the run's own values stay
+			end
 			showing, shown, baseline = nil, 0, nil -- a run owns the sky: hands off, re-read after
 		else
 			local top: Zone? = nil
@@ -310,9 +357,9 @@ function ZoneLook.start()
 					top = zone
 				end
 			end
-			if not showing and not top then
+			if not showing and calm >= WorldZonesConfig.SettleSeconds then
 				refreshIn -= dt
-				if not baseline or refreshIn <= 0 then
+				if not baseline or (not top and refreshIn <= 0) then
 					refreshIn = 2
 					baseline = capture() -- none of ours on screen: exactly the server's light
 				end
@@ -329,6 +376,7 @@ function ZoneLook.start()
 					end
 				elseif showing then
 					apply(base, showing.Look, 0, fogScale) -- exactly what the server had set
+					table.clear(written)
 					showing, shown = nil, 0
 				end
 			end
@@ -338,6 +386,16 @@ function ZoneLook.start()
 		local camera = workspace.CurrentCamera
 		if not camera then
 			return
+		end
+		if camera ~= lastCamera then
+			-- a new camera: the old one took our emitter parts with it
+			for _, list in emitters do
+				for _, em in list do
+					em.part:Destroy()
+				end
+			end
+			table.clear(emitters)
+			lastCamera = camera
 		end
 		local eye = camera.CFrame.Position
 		local night = TownClock.nightAmount(Lighting.ClockTime)
@@ -353,7 +411,9 @@ function ZoneLook.start()
 				local layer = em.layer
 				local scale = if phone then layer.PhoneScale or WorldZonesConfig.PhoneRateScale else 1
 				local rate = layer.Rate * w * scale * timeWeight(layer, night)
-				em.emitter.Rate = rate
+				if em.emitter.Rate ~= rate then
+					em.emitter.Rate = rate
+				end
 				if rate <= 0 then
 					continue
 				end
