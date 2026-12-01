@@ -256,7 +256,8 @@ local WorldZonesConfig = {
 				Patch = C(92, 64, 52),
 				PatchMaterial = Enum.Material.CrackedLava,
 			},
-			Cliff = { Color = C(42, 36, 36), Material = Enum.Material.Basalt },
+			-- (Noelle 4: 42,36,36 read as a pure black silhouette at noon)
+			Cliff = { Color = C(72, 62, 60), Material = Enum.Material.Basalt },
 			Props = { Seed = 77, Trees = 26, Rocks = 40, Crystals = 18 },
 			Look = {
 				Brightness = 1.7,

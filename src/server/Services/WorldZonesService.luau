@@ -160,7 +160,7 @@ local function buildCliffs(parent: Instance, zone: Zone, rng: Random)
 			local scf = CFrame.new(at - outward * (w * 0.42) + Vector3.new(0, sh / 2 - 2.5 - sw * 0.3, 0)) -- sunk by its tilt: no air under a corner
 				* CFrame.Angles(0, detail:NextNumber(0, math.pi * 2), 0)
 				* CFrame.Angles(detail:NextNumber(0.12, 0.3), 0, detail:NextNumber(-0.2, 0.2))
-			part(
+			local shoulder = part(
 				parent,
 				"CliffShoulder",
 				Vector3.new(sw * 1.3, sh, sw),
@@ -171,7 +171,7 @@ local function buildCliffs(parent: Instance, zone: Zone, rng: Random)
 			)
 			if zone.Cliff.Cap then
 				part(
-					parent,
+					shoulder, -- child: removed with it (unburyProps)
 					"CliffCap",
 					Vector3.new(sw * 1.1, 1.2, sw * 0.8),
 					scf * CFrame.new(0, sh / 2, 0),
@@ -702,6 +702,32 @@ local function buildMeadowFence(parent: Instance)
 	end)
 end
 
+-- Cliff shoulders reach into the zone; drop any that would swallow a tree, rock or crystal.
+local PROPS = { Pine = true, BurntTree = true, Rock = true, Crystal = true, Basalt = true, Vent = true }
+local function unburyProps(zoneFolder: Instance)
+	local spots: { Vector3 } = {}
+	for _, child in zoneFolder:GetChildren() do
+		if PROPS[child.Name] then
+			if child:IsA("Model") then
+				table.insert(spots, child:GetPivot().Position)
+			elseif child:IsA("BasePart") then
+				table.insert(spots, child.Position)
+			end
+		end
+	end
+	for _, child in zoneFolder:GetChildren() do
+		if child.Name == "CliffShoulder" and child:IsA("BasePart") then
+			local reach = math.max(child.Size.X, child.Size.Z) * 0.6 + 3
+			for _, p in spots do
+				if Vector3.new(p.X - child.Position.X, 0, p.Z - child.Position.Z).Magnitude < reach then
+					child:Destroy()
+					break
+				end
+			end
+		end
+	end
+end
+
 function WorldZonesService.start()
 	local folder = Instance.new("Folder")
 	folder.Name = WorldZonesConfig.FolderName
@@ -723,6 +749,7 @@ function WorldZonesService.start()
 		if zone.Kind == "Frost" then
 			buildFrost(m, zone, rng)
 		end
+		unburyProps(m)
 	end
 	Players.PlayerRemoving:Connect(function(player: Player)
 		lastWarn[player] = nil
