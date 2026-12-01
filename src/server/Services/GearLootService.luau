@@ -11,6 +11,7 @@
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local ArenaConfig = require(ReplicatedStorage.Shared.Config.ArenaConfig)
 local GearConfig = require(ReplicatedStorage.Shared.Config.GearConfig)
@@ -272,12 +273,72 @@ local function validEquip(id: any): boolean
 	return type(id) == "string" and #id <= 64 and GearConfig.Items[id] ~= nil
 end
 
+-- Studio only (testers set these on workspace from the command bar / MCP; cleared after use):
+--   Test_GearDrop = "<id>" | "<Tier>"  -- a drop in front of every player (a tier = a random item of it)
+--   Test_GearGive = "<id>" | "<Tier>" | "all"  -- straight into every player's bag (worn if better)
+--   Test_GearWear = "<id>"             -- every player who owns it wears / takes it off
+local function testHooks()
+	if not RunService:IsStudio() then
+		return
+	end
+	local function idsFor(value: string): { string }
+		if GearConfig.Items[value] then
+			return { value }
+		end
+		local out: { string } = {}
+		for _, baseId in GearLootConfig.BaseOrder do
+			for _, tier in GearLootConfig.Tiers do
+				if value == "all" or value == tier then
+					table.insert(out, GearLootConfig.id(baseId, tier))
+				end
+			end
+		end
+		return out
+	end
+	local function on(name: string, handler: (string) -> ())
+		workspace:GetAttributeChangedSignal(name):Connect(function()
+			local value = workspace:GetAttribute(name)
+			if type(value) ~= "string" then
+				return
+			end
+			local ok, err = pcall(handler, value)
+			if not ok then
+				warn(`GearLoot {name}: {err}`)
+			end
+			workspace:SetAttribute(name, nil)
+		end)
+	end
+	on("Test_GearDrop", function(value)
+		local ids = idsFor(value)
+		for _, player in Players:GetPlayers() do
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			if root and root:IsA("BasePart") and #ids > 0 then
+				local id = if GearConfig.Items[value] then value else ids[rng:NextInteger(1, #ids)]
+				spawnDrop(root.Position + root.CFrame.LookVector * 8, id, player)
+			end
+		end
+	end)
+	on("Test_GearGive", function(value)
+		for _, player in Players:GetPlayers() do
+			for _, id in idsFor(value) do
+				GearService.give(player, id)
+			end
+		end
+	end)
+	on("Test_GearWear", function(value)
+		for _, player in Players:GetPlayers() do
+			GearService.toggle(player, value)
+		end
+	end)
+end
+
 function GearLootService.start()
 	local f = Instance.new("Folder")
 	f.Name = FOLDER
 	f.Parent = workspace
 	folder = f
 	HealthService.onDied(onDied)
+	testHooks()
 	Remotes.onEvent("GearEquip", validEquip, function(player: Player, id: string)
 		local line = GearService.toggle(player, id)
 		if line then
