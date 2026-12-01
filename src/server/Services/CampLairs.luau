@@ -6,7 +6,8 @@
 --   * low-poly parts, no shadows on small pieces, no PointLights (torches glow at night through the
 --     client's TownNightGlow tag), at most one small ParticleEmitter per zone camp
 --   * nothing collidable inside CampLairConfig.FightRing; low clutter where the idle pack roams
---     (6..16 studs) is non-collidable, so creatures and players never snag on it
+--     (6..16 studs) is non-collidable; only tents, torch posts, the dais and a few big pieces are
+--     solid there, with open ground around each, so creatures and players never get trapped
 --   * leader's spot contract (Lucky 2): camp Model attribute LeaderSpot (Vector3, top of the dais) and
 --     a dais Part tagged "CampLeaderSpot" (attribute CampId). WildPackService sets LeaderRarity on it
 --     at each wake; the glow ring takes that tier's colour (RarityConfig if present, else our table).
@@ -68,9 +69,25 @@ type Ctx = {
 }
 
 -- a ground point at angle (degrees) and radius around the camp centre
-local function at(ctx: Ctx, yaw: number, r: number, y: number?): Vector3
+local function rawAt(ctx: Ctx, yaw: number, r: number, y: number?): Vector3
 	local a = math.rad(yaw)
 	return ctx.g + Vector3.new(math.cos(a) * r, y or 0, math.sin(a) * r)
+end
+
+-- Story pieces keep out of the two tents (yaw TentYaws, r 9..17): a spot inside one slides sideways
+-- past the tent's edge, so no prop pokes through a tent roof (review 1.12).
+local TENT_YAWS = { 35, 160 }
+local TENT_R = 12.5
+local function at(ctx: Ctx, yaw: number, r: number, y: number?): Vector3
+	if r > TENT_R - 4 and r < TENT_R + 4.5 then
+		for _, ty in TENT_YAWS do
+			local d = ((yaw - ty + 180) % 360) - 180
+			if math.abs(d) < 24 then
+				yaw = ty + (if d >= 0 then 26 else -26)
+			end
+		end
+	end
+	return rawAt(ctx, yaw, r, y)
 end
 
 -- a frame standing at p, facing the camp centre
@@ -113,15 +130,15 @@ local function bone(ctx: Ctx, p: Vector3, len: number, color: Color3?)
 	local c = color or P.Bone
 	part(ctx.m, "Bone", Vector3.new(0.28, 0.28, len), cf, c, M.SmoothPlastic, LOW)
 	-- knobbed ends
-	for _, x in { -0.13, 0.13 } do
-		part(ctx.m, "BoneEnd", Vector3.new(0.36, 0.36, 0.36), cf * CFrame.new(x, 0, len / 2), c, M.SmoothPlastic, {
+	for _, x in { 0 } do
+		part(ctx.m, "BoneEnd", Vector3.new(0.44, 0.44, 0.44), cf * CFrame.new(x, 0, len / 2), c, M.SmoothPlastic, {
 			decor = true,
 			collide = false,
 			shape = Enum.PartType.Ball,
 		})
 	end
-	for _, x in { -0.13, 0.13 } do
-		part(ctx.m, "BoneEnd", Vector3.new(0.36, 0.36, 0.36), cf * CFrame.new(x, 0, -len / 2), c, M.SmoothPlastic, {
+	for _, x in { 0 } do
+		part(ctx.m, "BoneEnd", Vector3.new(0.44, 0.44, 0.44), cf * CFrame.new(x, 0, -len / 2), c, M.SmoothPlastic, {
 			decor = true,
 			collide = false,
 			shape = Enum.PartType.Ball,
@@ -426,7 +443,7 @@ Stories.Den = function(ctx)
 		"LogDark",
 		7.6,
 		3.2,
-		cf * CFrame.new(0, 2, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		cf * CFrame.new(0, 2, 0) * CFrame.Angles(math.rad(90), 0, 0),
 		C3(30, 24, 20),
 		M.Wood,
 		SOLID
@@ -538,7 +555,7 @@ end
 Stories.Caravan = function(ctx)
 	local cp = at(ctx, 110, 16.5)
 	local cf = facing(ctx, cp) * CFrame.Angles(0, math.rad(80), 0)
-	local bed = cf * CFrame.new(0, 1.4, 0) * CFrame.Angles(0, 0, math.rad(18))
+	local bed = cf * CFrame.new(0, 0.95, 0) * CFrame.Angles(0, 0, math.rad(18))
 	part(ctx.m, "CartBed", Vector3.new(4, 0.4, 7), bed, P.Wood, M.WoodPlanks, SOLID)
 	part(ctx.m, "CartSide", Vector3.new(0.3, 1.2, 7), bed * CFrame.new(1.9, 0.8, 0), P.WoodDark, M.WoodPlanks, SOLID)
 	part(ctx.m, "CartSide", Vector3.new(0.3, 1.2, 7), bed * CFrame.new(-1.9, 0.8, 0), P.WoodDark, M.WoodPlanks, SOLID)
@@ -601,7 +618,7 @@ Stories.Caravan = function(ctx)
 	end
 	-- the ridge itself: a wall of boulders on the far side, with tusk trophies
 	for i = 0, 4 do
-		rock(ctx, at(ctx, 190 + i * 18, 19 + (i % 2)), 3 + (i % 3) * 0.8, P.StoneDark)
+		rock(ctx, at(ctx, 190 + i * 18, 17.5 + (i % 2)), 3 + (i % 3) * 0.8, P.StoneDark)
 	end
 	for _, yaw in { 205, 240 } do
 		local p = at(ctx, yaw, 17)
@@ -645,6 +662,18 @@ Stories.Ritual = function(ctx)
 	end
 	-- the cage on a rope from the longest branch, toward the camp
 	local hang = (facing(ctx, tp) * CFrame.new(0, 0, -3.3)).Position
+	-- the branch the cage hangs from: from the trunk out over the rope (toward the camp)
+	local from = tp + Vector3.new(0, 7.6, 0)
+	local to = hang + Vector3.new(0, 9.2, 0)
+	part(
+		ctx.m,
+		"CageBranch",
+		Vector3.new(0.45, 0.45, (to - from).Magnitude + 0.6),
+		CFrame.lookAt((from + to) / 2, to),
+		C3(70, 60, 56),
+		M.Wood,
+		LOW
+	)
 	part(
 		ctx.m,
 		"Rope",
@@ -1343,8 +1372,8 @@ local function rebuildCampsite(ctx: Ctx, campModel: Model, theme: CampLairConfig
 	end
 	-- the same two directions WildService used (yaw 35 and 160), pushed out from 9 to 12.5 studs so
 	-- the spawn ring (r 9) stays clear, doors facing the fire
-	for i, yaw in { 35, 160 } do
-		local p = at(ctx, yaw, 12.5)
+	for i, yaw in TENT_YAWS do
+		local p = rawAt(ctx, yaw, TENT_R)
 		local base = facing(ctx, p)
 		tent(ctx, base, tentColors[i] or (if i == 1 then C3(120, 100, 76) else C3(98, 84, 66)))
 	end
