@@ -395,7 +395,7 @@ local function flyPieces(from: Vector2, to: Vector2, count: number, isCoin: bool
 					piece:Destroy()
 					livePieces -= 1
 					if isCoin and i == 1 then
-						MusicDirector.playUi("Coins")
+						MusicDirector.playUi("CoinPickup")
 					end
 				end)
 			end)
