@@ -38,6 +38,8 @@ export type Item = {
 	ChainTargets: number?,
 	ChainShare: number?, -- share of the hit each jump deals
 	SplashShare: number?, -- every hit: this share to other creatures within SplashRadius
+	BiteEvery: number?, -- every Nth hit: the weapon bites again for BiteShare of the hit
+	BiteShare: number?,
 	-- Armor
 	DamageTaken: number?, -- multiplier on creature damage (0.9 = -10%)
 	Thorns: number?, -- share of the damage taken dealt back to the creature
@@ -57,6 +59,8 @@ export type Look = {
 	Out: number?, -- shields only
 	Emissive: number?,
 	RotationDegrees: Vector3?, -- extra turn if the auto-upright guessed wrong
+	EyeAt: number?, -- swords: a glowing point (the eye in the guard), share of the length from the pommel
+	RackYawDegrees: number?, -- rack only: turn around the upright axis so the flat face meets the viewer
 }
 
 local C = Color3.fromRGB
@@ -137,6 +141,17 @@ local GearConfig = {
 				Yaw = 90,
 				Items = { "OakBuckler", "StoneWard", "StormAegis" },
 			},
+			{
+				-- the showcase weapon alone in the yard, facing the gate (thread "Henry 2", 30.11).
+				-- >= 7 studs from every other display, so no prompt overlaps. To verify in Studio.
+				Label = "Legendary",
+				-- sign above the 4.2-stud blade (at 5 the sword hid the word, Asta 3, 30.11), on a taller wall
+				SignHeight = 7.4,
+				WallHeight = 8.4,
+				Origin = V(-46, 0, 33),
+				Yaw = 0,
+				Items = { "CindermawJaw" },
+			},
 		},
 	},
 
@@ -197,6 +212,25 @@ local GearConfig = {
 				Wood = 40,
 				Stone = 40,
 				Trophies = { WardenHeart = 1, EmberCore = 2, StormHorn = 2 },
+				Materials = { Crystal = 2 },
+			},
+		} :: Item,
+
+		CindermawJaw = {
+			Slot = "Weapon",
+			Name = "Cindermaw's Jaw",
+			Rarity = "Legendary",
+			Color = C(255, 90, 20),
+			Accent = C(255, 200, 40), -- the eye
+			Text = "Burns on every hit. Every 3rd hit the Jaw bites again",
+			BurnShare = 0.25,
+			BiteEvery = 3,
+			BiteShare = 0.8,
+			Cost = {
+				Coins = 450,
+				Wood = 40,
+				Stone = 40,
+				Trophies = { EmberCore = 4, WardenHeart = 1 },
 				Materials = { Crystal = 2 },
 			},
 		} :: Item,
@@ -339,6 +373,9 @@ local GearConfig = {
 	-- it along the head and backward mid-swing). Z swings it out sideways so it shows from the behind
 	-- camera: -25 verified (Asta 3, 30.11: visible from behind at rest and on every swing; +25 hid it).
 	HeldRotationDegrees = Vector3.new(-30, 0, -25),
+	-- Look.EyeAt: a small light + a soft glint at that point of the blade (rack and hand).
+	-- Stronger after the phone night check (Asta 3, 30.11: the first glint was too small to see).
+	Eye = { Range = 7, Brightness = 4, GlintRate = 4, GlintSize = 0.8, GlintBrightness = 3 },
 	-- Rack models: the name label floats this many studs above the model's top.
 	LabelGap = 1.2,
 	-- Where the shield model sits on the back (from the torso centre; +Z = behind the hero).
@@ -355,6 +392,10 @@ local GearConfig = {
 		Bloodfang = { Length = 3.8, GripShare = 0.15, Emissive = 0.2 },
 		Stormcaller = { Length = 3.8, GripShare = 0.15, Emissive = 0.2 },
 		Dawnbreaker = { Length = 3.8, GripShare = 0.13, Emissive = 0.3 },
+		-- showcase greatsword: longer; dark stone blade, so the lava cracks can glow strongly
+		-- the imported mesh (no PrimaryPart) already shows its flat face to the gate: no RackYawDegrees
+		-- (90 turned it edge-on, Asta 3 re-check 30.11)
+		CindermawJaw = { Length = 4.2, GripShare = 0.19, Emissive = 0.8, EyeAt = 0.38 },
 		OakBuckler = { Length = 2.4, Out = 0.44, Emissive = 0.15 },
 		StoneWard = { Length = 2.4, Out = 0.24, Emissive = 0.25 },
 		StormAegis = { Length = 2.4, Out = 0.25, Emissive = 0.3 },
