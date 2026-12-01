@@ -172,7 +172,9 @@ local function spawnDrop(at: Vector3, id: string, owner: Player)
 		weld.Parent = handle
 		model.Parent = host
 	end
+	-- one light per drop: a real model with its own eye light needs no second one (review, PR #79)
 	local light = Instance.new("PointLight")
+	light.Enabled = not (model and model:FindFirstChildWhichIsA("Light", true))
 	light.Color = look.Color
 	light.Range = 6 + look.Rank * 2
 	light.Brightness = if item.Rarity == "Legendary" then GearLootConfig.LegendFx.DropLightBrightness else 1.5
