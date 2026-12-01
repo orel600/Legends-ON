@@ -72,8 +72,11 @@ local MarketConfig = {
 		PoleOffset = Vector3.new(-5.3, 0, -3.2),
 		PoleHeight = 8.4,
 		Arm = 1.7,
-		Board = Vector3.new(0.16, 1.4, 1.6), -- thin across the street, so both sides show the icon
+		Board = Vector3.new(0.16, 1.4, 1.6), -- faces up and down the street; the icon shows on both faces
 		BoardColor = C(150, 108, 66),
+		-- stalls whose sign stands at the other counter corner (+x): Stall4's left corner holds its
+		-- ShopService item display (ShopConfig.StallDisplayOffset), Stall1's is close to a lamp post
+		OtherCorner = { [1] = true, [4] = true } :: { [number]: boolean },
 	},
 }
 

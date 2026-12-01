@@ -408,7 +408,11 @@ end
 local function stallSign(parent: Instance, def: TownConfig.Stall, index: number)
 	local s = Cfg.StallSign
 	local m = model(parent, `StallSign{index}`)
-	local cf = TownProps.yawCFrame(def.Position, def.Yaw) * CFrame.new(s.PoleOffset)
+	local offset = s.PoleOffset
+	if s.OtherCorner[index] then
+		offset = Vector3.new(-offset.X, offset.Y, offset.Z)
+	end
+	local cf = TownProps.yawCFrame(def.Position, def.Yaw) * CFrame.new(offset)
 	part(
 		m,
 		"SignPost",
