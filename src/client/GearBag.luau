@@ -131,14 +131,16 @@ function GearBag.start()
 	empty.TextWrapped = true
 
 	local current = "Weapon"
-	local seen = #owned(player) -- items owned when you last looked
+	-- items owned when you last looked; nil until the saved bag has arrived (no +N for old gear)
+	local seen: number? = if player:GetAttribute("GearOwned") ~= nil then #owned(player) else nil
 	local tabButtons: { [string]: TextButton } = {}
 	local render: () -> ()
 
 	for index, slot in TABS do
 		local tab = button(tabs, GearLootConfig.SlotNames[slot] or slot, UDim2.fromOffset(76, 38), UDim2.new())
 		tab.LayoutOrder = index
-		tab.TextSize = 14
+		tab.TextSize = 13
+		tab.LineHeight = 0.9
 		tab.Activated:Connect(function()
 			current = slot
 			render()
@@ -147,7 +149,10 @@ function GearBag.start()
 	end
 
 	local function badge()
-		local n = #owned(player) - seen
+		if seen == nil then
+			seen = #owned(player)
+		end
+		local n = #owned(player) - (seen :: number)
 		open.Text = if n > 0 then `Gear +{n}` else "Gear"
 	end
 
@@ -160,7 +165,7 @@ function GearBag.start()
 		end
 		for slot, tab in tabButtons do
 			local n = counts[slot] or 0
-			tab.Text = `{GearLootConfig.SlotNames[slot] or slot} {n}`
+			tab.Text = `{GearLootConfig.SlotNames[slot] or slot}\n{n}` -- count on a 2nd line: fits 76 px
 			tab.BackgroundColor3 = if slot == current then Theme.PanelColor else DIM
 		end
 		total.Text = `{#ids} pieces found`

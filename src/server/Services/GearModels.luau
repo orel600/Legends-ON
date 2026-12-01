@@ -221,7 +221,8 @@ end
 
 function GearModels.has(id: string): boolean
 	if prepared[id] == nil then
-		prepared[id] = prepare(id) or false
+		local item = GearConfig.Items[id]
+		prepared[id] = prepare(id) or (if item and item.Base then GearLootLooks.held(id, item) else nil) or false
 	end
 	return prepared[id] ~= false
 end

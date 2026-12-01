@@ -19,6 +19,7 @@ local TownConfig = require(ReplicatedStorage.Shared.Config.TownConfig)
 local WildConfig = require(ReplicatedStorage.Shared.Config.WildConfig)
 local StormrendConfig = require(ReplicatedStorage.Shared.Config.StormrendConfig)
 local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
+local WeaponSkillConfig = require(ReplicatedStorage.Shared.Config.WeaponSkillConfig)
 local GatherService = require(script.Parent.GatherService)
 local GearModels = require(script.Parent.GearModels)
 local GearWorn = require(script.Parent.GearWorn)
@@ -1300,6 +1301,11 @@ end
 
 -- ===== For the loot drops + the bag (thread "Gauche 5") =====
 
+-- Bag swaps work anywhere, so a changed shield starts EMPTY and refills after its Recharge.
+local function emptyBarrier(player: Player)
+	barrier[player] = { points = 0, brokeAt = os.clock() }
+end
+
 local function rankOf(item: Item?): number
 	return if item then (LOOT_RANK[item.Rarity] or 1) else 0
 end
@@ -1317,11 +1323,13 @@ function GearService.give(player: Player, id: string): (string?, boolean)
 	end
 	gear.Owned[id] = true
 	local worn = equipped(player, item.Slot)
-	local put = rankOf(item) > rankOf(worn)
+	-- never auto-swap a legend-set piece (its set bonus) or a weapon that carries a skill
+	local keep = worn ~= nil and (worn.Set ~= nil or WeaponSkillConfig.ByWeapon[gear.Equipped[item.Slot] or ""] ~= nil)
+	local put = not keep and rankOf(item) > rankOf(worn)
 	if put then
 		gear.Equipped[item.Slot] = id
 		if item.Slot == "Shield" then
-			barrier[player] = nil
+			emptyBarrier(player)
 		end
 	end
 	mirror(player)
@@ -1347,7 +1355,7 @@ function GearService.toggle(player: Player, id: string): string?
 		line = (string.gsub(GearConfig.Text.Equipped, "{name}", item.Name))
 	end
 	if item.Slot == "Shield" then
-		barrier[player] = nil
+		emptyBarrier(player) -- a swap anywhere refills only after Recharge (no tap-to-refill)
 	end
 	mirror(player)
 	wear(player)

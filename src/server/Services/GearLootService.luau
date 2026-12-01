@@ -137,11 +137,14 @@ local function spawnDrop(at: Vector3, id: string, owner: Player)
 	host.CanQuery = false
 	host.CanTouch = false
 	host.CFrame = CFrame.new(base + Vector3.new(0, 1.6, 0))
+	host:SetAttribute("NoTilt", true) -- WildEliteFx: spin upright, no gem tilt
 	host.Parent = parent
 	local model = GearLootLooks.any(id, item)
 	if model then
 		fitSize(model, if item.Slot == "Ring" or item.Slot == "Amulet" then 0.9 else 1.8)
-		model:PivotTo(host.CFrame)
+		-- spin round the piece's middle (not its grip / hinge)
+		local centre = model:GetBoundingBox()
+		model:PivotTo(host.CFrame * centre:Inverse() * model:GetPivot())
 		local handle = model.PrimaryPart :: BasePart
 		local weld = Instance.new("WeldConstraint")
 		weld.Part0 = host
@@ -251,8 +254,13 @@ local function onDied(target: HealthService.Combatant, info: HealthService.Damag
 	if inArena(at, model) then
 		return
 	end
+	-- the tier from thread "Lucky 2"; until it is in the game, elites count as Epic and the world boss as Boss
 	local tierAttr = model:GetAttribute("Tier")
-	local tier = if type(tierAttr) == "string" and Drops.Weights[tierAttr] then tierAttr else "Common"
+	local tier = if type(tierAttr) == "string" and Drops.Weights[tierAttr]
+		then tierAttr
+		elseif model:GetAttribute("WildBoss") == true then "Boss"
+		elseif model:GetAttribute("EliteAffix") ~= nil then "Epic"
+		else "Common"
 	local count = dry[player] or (Drops.PityKills - Drops.FirstDropKills)
 	count += 1
 	local chance = Drops.Chance[tier] or Drops.Chance.Common

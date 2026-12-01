@@ -488,7 +488,7 @@ function GearLootConfig.describe(stats: { [string]: number }): string
 		add(`-{pct(1 - stats.DamageTaken)}% damage taken`)
 	end
 	if stats.BarrierShare then
-		add(`barrier soaks {pct(stats.BarrierShare)} damage, refills in {stats.Recharge or 10} s`)
+		add(`barrier of {pct(stats.BarrierShare)}% of your health, refills in {stats.Recharge or 10} s`)
 	end
 	if stats.BreakBlast and stats.BreakBlast > 0 then
 		add(`blasts {stats.BreakBlast} when it breaks`)
