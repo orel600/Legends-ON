@@ -1,0 +1,61 @@
+# After every push to the test branch: check, build, and SAVE the game into Nir's test place, then
+# run the cloud smoke test on the saved version. Saved only: players never see it.
+# Publishing is a separate, manual workflow (publish-live.yml).
+#
+# Which branch: repository variable TEST_PLACE_BRANCH (default: the bundle branch). Switch it to
+# "main" once the bundle is merged. Studio-only content (ServerStorage.Models etc.) is kept: the
+# current place is downloaded and only the Rojo code folders are replaced (tools/ci/merge-place.luau).
+name: save test place
+
+on:
+  push:
+    branches:
+      - main
+      - claude/project-thread-kiy6gk
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: roblox-test-place
+  cancel-in-progress: false
+
+jobs:
+  save:
+    if: github.ref_name == (vars.TEST_PLACE_BRANCH || 'claude/project-thread-kiy6gk')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
+      UNIVERSE_ID: ${{ vars.ROBLOX_UNIVERSE_ID || '10778958192' }}
+      TEST_PLACE_ID: ${{ vars.ROBLOX_TEST_PLACE_ID || '76422502174850' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tools
+        run: tools/ci/install-tools.sh
+      - name: Checks before saving (Lune tests, StyLua, Selene)
+        run: |
+          lune run tests/run
+          stylua --check src tests
+          selene src
+      - name: Build
+        run: rojo build -o code.rbxl
+      - name: Keep the place's models, swap in the new code
+        run: |
+          python3 tools/ci/roblox_cloud.py download "$TEST_PLACE_ID" base.rbxl
+          # models/ = the imported models, exported from Nir's local places (tools/ci/export-models.luau).
+          lune run tools/ci/merge-place base.rbxl code.rbxl merged.rbxl --models models --require-models
+      - name: Save to Nir's test place (never published)
+        id: save
+        run: python3 tools/ci/roblox_cloud.py save "$UNIVERSE_ID" "$TEST_PLACE_ID" merged.rbxl
+      - name: Smoke test in Roblox's cloud
+        run: python3 tools/ci/roblox_cloud.py smoke "$UNIVERSE_ID" "$TEST_PLACE_ID" "${{ steps.save.outputs.version }}"
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### Test place"
+            echo "Saved version: ${{ steps.save.outputs.version || 'not saved' }} (commit ${GITHUB_SHA::7})"
+            echo "Players see nothing until someone runs the manual 'publish live' workflow."
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,50 @@
+# MANUAL ONLY. Publishes the test place's saved version to players.
+# It never runs by itself: someone must open Actions > "publish live" > Run workflow and type PUBLISH.
+# It uses its own secret, ROBLOX_PUBLISH_API_KEY; without it nothing can be published.
+# It publishes exactly a saved version that the "save test place" run already tested (no new build).
+name: publish live
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Type PUBLISH to send the saved test place live to players"
+        required: true
+      version:
+        description: "Saved version number to publish (shown in the 'save test place' run summary)"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: roblox-test-place
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    # Protect the "live" environment in Settings > Environments: required reviewer (Nir) and
+    # deployment branches = main only. Keep ROBLOX_PUBLISH_API_KEY as a secret OF THAT ENVIRONMENT
+    # (not a repository secret), so no other workflow or branch can ever read it.
+    if: inputs.confirm == 'PUBLISH'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: live
+    env:
+      ROBLOX_API_KEY: ${{ secrets.ROBLOX_PUBLISH_API_KEY }}
+      UNIVERSE_ID: ${{ vars.ROBLOX_UNIVERSE_ID || '10778958192' }}
+      TEST_PLACE_ID: ${{ vars.ROBLOX_TEST_PLACE_ID || '76422502174850' }}
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the version number
+        run: |
+          case "$VERSION" in
+            ''|*[!0-9]*) echo "::error::Version must be a number from a 'save test place' run"; exit 1 ;;
+          esac
+      - name: Download that version
+        run: python3 tools/ci/roblox_cloud.py download "$TEST_PLACE_ID" live.rbxl "$VERSION"
+      - name: Publish
+        env:
+          ALLOW_PUBLISH: "yes"
+        run: python3 tools/ci/roblox_cloud.py publish "$UNIVERSE_ID" "$TEST_PLACE_ID" live.rbxl
