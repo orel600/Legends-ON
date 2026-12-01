@@ -60,6 +60,10 @@ local UiConfig = {
 		CompactForgeY = 0.44, -- the tall forge card sits a bit higher, clear of the coin counter
 	},
 
+	-- Server notices / hints (StageHud hint line: gear drops, world boss, forge...). Phones: narrower and
+	-- wrapped, so a long line never runs under the camera and skill buttons on the right.
+	Notices = { CompactMaxWidth = 420, CompactTextSize = 18, CompactHeight = 72 },
+
 	-- Every HUD ScreenGui gets a UIScale: screen short side / ReferenceShortSide, clamped, times the
 	-- player's UI size setting. A phone in landscape (~390 px short side) lands near MinScale.
 	Scaling = {

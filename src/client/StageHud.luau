@@ -12,6 +12,7 @@ local UserInputService = game:GetService("UserInputService")
 local LevelConfig = require(ReplicatedStorage.Shared.Config.LevelConfig)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
+local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
 
 local BANNER_SECONDS = 3
@@ -58,6 +59,11 @@ function StageHud.start()
 		-- The Ready button (y 82-122) takes the banner's old spot: banner and hint move down under it.
 		banner.Position = UDim2.new(0.5, 0, 0, 126)
 		hint.Position = UDim2.new(0.5, 0, 0, 178)
+		-- Long notices (gear drops, world boss) wrap in a narrow column, clear of the right-side buttons.
+		local notices = UiConfig.Notices
+		hint.TextSize = notices.CompactTextSize
+		hint.Size = UDim2.new(0.9, 0, 0, notices.CompactHeight)
+		hintWidth.MaxSize = Vector2.new(notices.CompactMaxWidth, notices.CompactHeight)
 	end
 	local readyButton = Instance.new("TextButton")
 	readyButton.AnchorPoint = Vector2.new(0.5, 0)
