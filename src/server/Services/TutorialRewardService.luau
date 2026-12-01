@@ -49,7 +49,10 @@ local function newcomerDamage(target: HealthService.Combatant, amount: number, i
 		return amount
 	end
 	if TutorialRewardService.isNewcomer(player) then
-		return amount * Tutorial.NewcomerDamageScale
+		-- Studio 1.12: 6 night biters still beat an idle Lv1 hero at x0.3, so a newcomer also never
+		-- drops below NewcomerMinHealth: the first fight can hurt, but never ends in a walk back
+		local floor = math.max(0, target.health - Tutorial.NewcomerMinHealth)
+		return math.min(amount * Tutorial.NewcomerDamageScale, floor)
 	end
 	return amount
 end

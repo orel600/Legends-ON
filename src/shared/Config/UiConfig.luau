@@ -211,6 +211,7 @@ local UiConfig = {
 		-- up to NewcomerMaxLevel, so skipping the gather step can't keep the shield forever).
 		NewcomerDamageScale = 0.3, -- Studio 1.12: at 0.5 an idle Lv1 hero still fell to the night den (6 biters) in ~25 s
 		NewcomerMaxLevel = 3,
+		NewcomerMinHealth = 1, -- wild hits never take a newcomer below this (no death before the first win)
 		-- At night the drawbridge lowers by itself while a tutorial player is this close to the gate.
 		NewcomerGateStuds = 45,
 		-- The class picker that opens on a new player's arrival closes itself this long after a pick.
