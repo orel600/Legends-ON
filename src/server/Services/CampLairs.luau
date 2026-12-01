@@ -836,23 +836,27 @@ Stories.Ritual = function(ctx)
 	-- graves of those who came before
 	for i, yaw in { 60, 80 } do
 		local gp = at(ctx, yaw, 18 + i)
+		-- headstone with a rounded top, leaning a little, on a heaped earth mound
+		local stone = facing(ctx, gp) * CFrame.Angles(math.rad(-8 * i), 0, math.rad(6))
+		local grey = C3(140, 138, 130)
+		part(ctx.m, "Grave", Vector3.new(1.4, 1.5, 0.4), stone * CFrame.new(0, 0.75, 0), grey, M.Slate, SOLID)
 		part(
 			ctx.m,
-			"Grave",
-			Vector3.new(1.4, 2, 0.4),
-			facing(ctx, gp) * CFrame.new(0, 0.9, 0) * CFrame.Angles(math.rad(-8 * i), 0, math.rad(6)),
-			C3(130, 128, 120),
+			"GraveTop",
+			Vector3.new(0.4, 1.4, 1.4),
+			stone * CFrame.new(0, 1.5, 0) * CFrame.Angles(0, math.rad(90), 0),
+			grey,
 			M.Slate,
-			SOLID
+			{ decor = true, collide = false, shape = Enum.PartType.Cylinder }
 		)
 		part(
 			ctx.m,
 			"Mound",
-			Vector3.new(1.6, 0.5, 2.6),
-			facing(ctx, gp) * CFrame.new(0, 0.2, -1.6),
-			C3(82, 64, 46),
+			Vector3.new(1.8, 0.7, 2.8),
+			facing(ctx, gp) * CFrame.new(0, 0.1, -1.6),
+			C3(92, 72, 50),
 			M.Ground,
-			LOW
+			{ decor = true, collide = false, shape = Enum.PartType.Ball }
 		)
 	end
 	for _, s in { { 160, 13 }, { 340, 15 }, { 20, 18 } } do
@@ -878,26 +882,39 @@ Stories.Arena = function(ctx)
 		if math.abs(((yaw - ctx.lair.LeaderYaw + 180) % 360) - 180) > 30 then
 			local p = at(ctx, yaw, 19.5)
 			local hgt = 6 + (i % 3) * 1.5
+			-- a menhir: a wide rough base, a narrower upper stone set a little askew, a slanted top.
+			-- Light grey and no green cap (Studio 1.12: dark slabs with moss read as tree trunks).
+			local base = facing(ctx, p)
+				* CFrame.Angles(math.rad(ctx.rng:NextNumber(-4, 4)), 0, math.rad(ctx.rng:NextNumber(-5, 5)))
+			local grey = P.Stone:Lerp(Color3.new(1, 1, 1), 0.08 * (i % 3))
 			part(
 				ctx.m,
 				"StandingStone",
-				Vector3.new(2.2, hgt, 1.4),
-				facing(ctx, p)
-					* CFrame.new(0, hgt / 2, 0)
-					* CFrame.Angles(math.rad(ctx.rng:NextNumber(-5, 5)), 0, math.rad(ctx.rng:NextNumber(-6, 6))),
-				P.StoneDark,
+				Vector3.new(2.8, hgt * 0.6, 1.9),
+				base * CFrame.new(0, hgt * 0.3, 0),
+				grey,
 				M.Slate,
-				LOW -- walk-through: solid stones blocked the way in (Studio 1.12)
+				LOW
 			)
 			part(
 				ctx.m,
-				"Lichen",
-				Vector3.new(2.3, 0.8, 1.5),
-				facing(ctx, p) * CFrame.new(0, hgt - 0.3, 0),
-				P.Moss,
-				M.Grass,
+				"StoneUpper",
+				Vector3.new(2.1, hgt * 0.45, 1.5),
+				base * CFrame.new(0.15, hgt * 0.75, 0) * CFrame.Angles(0, math.rad(12), math.rad(4)),
+				grey:Lerp(Color3.new(0, 0, 0), 0.06),
+				M.Slate,
 				LOW
 			)
+			part(
+				ctx.m,
+				"StoneTop",
+				Vector3.new(1.7, 0.9, 1.3),
+				base * CFrame.new(-0.1, hgt * 0.98, 0) * CFrame.Angles(0, math.rad(30), math.rad(20)),
+				grey,
+				M.Slate,
+				LOW
+			)
+			rock(ctx, p + (facing(ctx, p).RightVector * 1.8), 1.1)
 		end
 	end
 	-- the chain post where prisoners were made to fight
@@ -1569,7 +1586,47 @@ local function dress(campModel: Model, def: WildConfig.Camp)
 	m.Parent = campModel -- parent last: one replication burst, WorldPerf picks up the parts
 end
 
+-- WorldZonesService scatters crystals (as close as 15 studs to a camp centre), basalt pillars and
+-- dead trees at random: clear the ones standing inside a lair (Studio 1.12: red slabs leaning into
+-- Cinder Nest / Magma Throne). Same names WorldDiscoveryService clears at its landmarks.
+local CLEARABLE =
+	{ Pine = true, BurntTree = true, Rock = true, RockCap = true, Crystal = true, Basalt = true, Vent = true }
+
+local function clearZoneProps()
+	local zones = workspace:FindFirstChild("WorldZones")
+	if not zones then
+		return
+	end
+	local removed = 0
+	for _, zoneFolder in zones:GetChildren() do
+		for _, child in zoneFolder:GetChildren() do
+			if CLEARABLE[child.Name] then
+				local pos = if child:IsA("Model")
+					then child:GetPivot().Position
+					elseif child:IsA("BasePart") then child.Position
+					else nil
+				if pos then
+					for _, def in WildConfig.Camps do
+						if
+							Vector3.new(pos.X - def.Position.X, 0, pos.Z - def.Position.Z).Magnitude
+							< Cfg.MaxRadius + 3
+						then
+							child:Destroy()
+							removed += 1
+							break
+						end
+					end
+				end
+			end
+		end
+	end
+	if removed > 0 then
+		print(`[CampLairs] cleared {removed} zone props from the camp lairs`)
+	end
+end
+
 function CampLairs.start()
+	clearZoneProps()
 	local folder = workspace:FindFirstChild(WildConfig.FolderName)
 	if not folder then
 		warn("CampLairs: no WildLands folder (start after WildService)")

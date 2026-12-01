@@ -152,8 +152,8 @@ TownService.start() -- the starting town around the start area; day/night, drawb
 ZoneMonsterService.start() -- rigged monster looks for zone-camp creatures (before WildService spawns any)
 KeeperLookService.start() -- rigged 3D looks for some shopkeepers (after TownService; no template = greybox)
 WildService.start() -- creature camps in the forest outside the walls (after ArenaService + CreatureService)
-CampLairs.start() -- camp lairs: tents, story props, leader's dais (look only; after WildService builds the camps)
 WorldZonesService.start() -- Frostfang Peaks + Ember Wastes past the meadow (ground, props, lava, Zone attribute)
+CampLairs.start() -- camp lairs: tents, story props, leader's dais (look only; after WildService + WorldZones props)
 WildGearService.start() -- bounty gear worn on the character; registers onLoaded
 WildBountyService.start() -- the hunter's camp bounties; registers onLoaded, so before PlayerData.start()
 WildEliteService.start() -- elites, the world mini-boss, trophy drops (after WildService); registers onLoaded
