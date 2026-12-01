@@ -604,19 +604,29 @@ function WorldMap.start()
 	end)
 
 	-- Show each wanted label unless a better one already sits there or it pokes out of the sheet.
+	-- Rects come from the layout numbers, not AbsolutePosition: Roblox stops updating a hidden
+	-- object's Absolute* values, so a label hidden once would never come back (Studio 1.12).
+	local function textWidth(label: TextLabel): number
+		local text = label.Text
+		local per = if string.upper(text) == text then 0.74 else 0.6 -- Merriweather Bold, roughly
+		return #text * label.TextSize * per
+	end
 	local function declutter()
-		local scale = popScale()
-		local lo0 = sheet.AbsolutePosition
-		local hi0 = lo0 + sheet.AbsoluteSize
+		local view = viewSize()
+		local boardPos = Vector2.new(board.Position.X.Offset, board.Position.Y.Offset)
+		local boardSz = Vector2.new(board.Size.X.Offset, board.Size.Y.Offset)
+		local scroll = sheet.CanvasPosition
 		local taken: { { Vector2 } } = {}
 		for _, entry in ordered do
 			local label = entry.label
 			local show = want[label] == true and label.Text ~= ""
 			if show then
-				local c = label.AbsolutePosition + label.AbsoluteSize / 2
-				local h = (label.TextBounds / 2 + Vector2.new(3, 1)) * scale
+				local at2 = Vector2.new(label.Position.X.Scale, label.Position.Y.Scale) * boardSz + boardPos - scroll
+				local size = Vector2.new(label.Size.X.Offset, label.Size.Y.Offset)
+				local c = at2 - label.AnchorPoint * size + size / 2
+				local h = Vector2.new(textWidth(label) / 2 + 3, label.TextSize / 2 + 1)
 				local lo, hi = c - h, c + h
-				if lo.X < lo0.X or lo.Y < lo0.Y or hi.X > hi0.X or hi.Y > hi0.Y then
+				if lo.X < 0 or lo.Y < 0 or hi.X > view.X or hi.Y > view.Y then
 					show = false
 				else
 					for _, r in taken do
@@ -803,8 +813,9 @@ function WorldMap.start()
 			refresh()
 			panel.Visible = true
 			-- Every open starts fresh: phones closer in, all centred on you. (Asked now, not at
-			-- start: Studio's device emulator and rotating a tablet change it.)
-			local startZoom = if UiKit.compact() then Config.CompactStartZoom else Config.StartZoom
+			-- start: Studio's device emulator changes it.)
+			-- Touch screens only: a small PC window still opens on the whole world (Studio 1.12).
+			local startZoom = if UiKit.isTouch() then Config.CompactStartZoom else Config.StartZoom
 			task.defer(function()
 				-- after the layout settles (AbsoluteSize is real now)
 				zoom = startZoom
