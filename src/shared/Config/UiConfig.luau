@@ -55,7 +55,10 @@ local UiConfig = {
 
 	-- Shop / forge item cards. Phones: on the left, but right of the Menu button and the Quests chip
 	-- (Asta 3, 1.12: at x 16 they covered both).
-	PromptCards = { CompactLeft = 150 },
+	PromptCards = {
+		CompactLeft = 150,
+		CompactForgeY = 0.44, -- the tall forge card sits a bit higher, clear of the coin counter
+	},
 
 	-- Every HUD ScreenGui gets a UIScale: screen short side / ReferenceShortSide, clamped, times the
 	-- player's UI size setting. A phone in landscape (~390 px short side) lands near MinScale.
