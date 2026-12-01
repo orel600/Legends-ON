@@ -185,9 +185,9 @@ local WorldRoadsConfig = {
 		Spacing = 130,
 		Side = 1, -- +1 = right of the walking direction
 		Offset = 2.2, -- studs beyond the road edge
-		KeepFrom = 22, -- no milestone this close to a landmark spot
-		RuneDay = C(120, 130, 140),
-		RuneNight = C(130, 190, 255), -- the Warden blue, after dusk
+		KeepFrom = 24, -- no milestone this close to a landmark spot
+		RuneDay = C(82, 118, 160), -- carved Warden blue, visible by day
+		RuneNight = C(150, 215, 255), -- the Warden blue, after dusk
 	},
 
 	-- Border dressing (meadow side mostly, a little onto the zone): flat patches, denser nearer the zone.

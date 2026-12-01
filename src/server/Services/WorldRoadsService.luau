@@ -421,6 +421,9 @@ local function landmarkSpots(): { Vector3 }
 	for _, l in Cfg.Landmarks do
 		table.insert(out, l.Position)
 	end
+	for _, zone in WorldZonesConfig.Zones do
+		table.insert(out, zone.Gate) -- no milestone inside a zone gate
+	end
 	return out
 end
 
