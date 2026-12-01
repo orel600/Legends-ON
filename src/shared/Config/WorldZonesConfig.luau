@@ -20,7 +20,13 @@ export type Look = {
 	Haze: { Density: number, Offset: number, Color: Color3, Decay: Color3, Glare: number, Haze: number },
 	Grade: { Brightness: number, Contrast: number, Saturation: number, TintColor: Color3 },
 	-- Optional night lift (blended in by TownClock.nightAmount) so a dark zone stays readable.
-	Night: { Ambient: Color3, OutdoorAmbient: Color3, ExposureCompensation: number }?,
+	Night: {
+		Ambient: Color3,
+		OutdoorAmbient: Color3,
+		ExposureCompensation: number,
+		HazeDensity: number?, -- thinner haze at night (dense haze turns black in the dark)
+		GradeBrightness: number?,
+	}?,
 }
 
 -- One particle layer of a zone's weather (client ZoneLook). The emitter is a flat box that follows
@@ -186,13 +192,13 @@ local WorldZonesConfig = {
 					Rate = 70,
 					Lifetime = NumberRange.new(5, 7),
 					Speed = NumberRange.new(6, 10),
-					Size = NumberSequence.new(0.5),
+					Size = NumberSequence.new(0.6),
 					LightInfluence = 0.35,
-					PhoneScale = 0.8,
+					PhoneScale = 1, -- still too sparse on a phone at 0.8 (Studio retest 1.12)
 					RotSpeed = NumberRange.new(-60, 60),
 					Anchor = "Sky",
 					Height = 35,
-					Spread = 110,
+					Spread = 70, -- tighter box = denser snow near the camera
 				},
 				{ -- a gust now and then: flakes blown sideways past the camera
 					Name = "Gust",
@@ -269,9 +275,11 @@ local WorldZonesConfig = {
 				Grade = { Brightness = -0.02, Contrast = 0.16, Saturation = 0.08, TintColor = C(255, 218, 196) },
 				-- Studio 1.12: at night the basalt went almost black away from the lava
 				Night = {
-					Ambient = C(150, 96, 76),
-					OutdoorAmbient = C(160, 104, 84),
-					ExposureCompensation = 0.3,
+					Ambient = C(170, 112, 90),
+					OutdoorAmbient = C(178, 118, 96),
+					ExposureCompensation = 0.5,
+					HazeDensity = 0.28,
+					GradeBrightness = 0.05,
 				},
 			},
 			HazeDip = 0.85, -- the orange haze is a big jump from the meadow's (Studio 1.12)

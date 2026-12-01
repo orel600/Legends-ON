@@ -134,11 +134,14 @@ end
 -- border band, where the haze density dips (BorderBand.HazeDip) so the switch is not visible.
 local function apply(base: Look, zone: Look, w: number, fogScale: number, hazeDip: number, night: number)
 	local ambient, outdoor, exposure = zone.Ambient, zone.OutdoorAmbient, zone.ExposureCompensation
+	local hazeDensity, gradeBrightness = zone.Haze.Density, zone.Grade.Brightness
 	local lift = zone.Night
 	if lift and night > 0 then
 		ambient = ambient:Lerp(lift.Ambient, night)
 		outdoor = outdoor:Lerp(lift.OutdoorAmbient, night)
 		exposure = mix(exposure, lift.ExposureCompensation, night)
+		hazeDensity = mix(hazeDensity, lift.HazeDensity or hazeDensity, night)
+		gradeBrightness = mix(gradeBrightness, lift.GradeBrightness or gradeBrightness, night)
 	end
 	set(Lighting, "Brightness", mix(base.Brightness, zone.Brightness, w), base.Brightness)
 	set(Lighting, "Ambient", base.Ambient:Lerp(ambient, w), base.Ambient)
@@ -148,7 +151,7 @@ local function apply(base: Look, zone: Look, w: number, fogScale: number, hazeDi
 	local haze = hazeOf()
 	if haze then
 		local dip = 1 - hazeDip * (1 - math.abs(2 * w - 1))
-		set(haze, "Density", mix(base.Haze.Density, zone.Haze.Density * fogScale, w) * dip, base.Haze.Density)
+		set(haze, "Density", mix(base.Haze.Density, hazeDensity * fogScale, w) * dip, base.Haze.Density)
 		set(haze, "Offset", mix(base.Haze.Offset, zone.Haze.Offset, w), base.Haze.Offset)
 		set(haze, "Glare", mix(base.Haze.Glare, zone.Haze.Glare, w), base.Haze.Glare)
 		local side = if w >= 0.5 then zone.Haze else base.Haze
@@ -158,7 +161,7 @@ local function apply(base: Look, zone: Look, w: number, fogScale: number, hazeDi
 	end
 	local grade = gradeOf()
 	if grade then
-		set(grade, "Brightness", mix(base.Grade.Brightness, zone.Grade.Brightness, w), base.Grade.Brightness)
+		set(grade, "Brightness", mix(base.Grade.Brightness, gradeBrightness, w), base.Grade.Brightness)
 		set(grade, "Contrast", mix(base.Grade.Contrast, zone.Grade.Contrast, w), base.Grade.Contrast)
 		set(grade, "Saturation", mix(base.Grade.Saturation, zone.Grade.Saturation, w), base.Grade.Saturation)
 		set(grade, "TintColor", base.Grade.TintColor:Lerp(zone.Grade.TintColor, w), base.Grade.TintColor)
