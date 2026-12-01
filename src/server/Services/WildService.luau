@@ -381,6 +381,8 @@ local function dress(model: Model)
 		head.Color = look.Head
 	end
 	if look.HideBody then
+		-- a piece-built creature: a light windup fill (like the real models) keeps its look readable
+		model:SetAttribute("WindupFillTransparency", 0.8)
 		root.Transparency = 1
 		if head and head:IsA("BasePart") then
 			head.Transparency = 1
