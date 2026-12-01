@@ -133,7 +133,7 @@ local GearConfig = {
 	-- Hero level needed to CRAFT (thread "Luck 3"). Only used when hero levels exist in the game
 	-- (LevelConfig from thread "Asta 2", PR #13); without them nothing is locked. Gear you already own
 	-- is never locked. An item can override this with its own MinLevel.
-	MinLevelByRarity = { Common = 1, Uncommon = 2, Rare = 3, Epic = 6, Legendary = 10 } :: { [string]: number },
+	MinLevelByRarity = { Common = 1, Rare = 3, Epic = 6, Legendary = 10 } :: { [string]: number },
 
 	Rarities = {
 		-- same names + colours as the monster tiers (RarityConfig, thread "Lucky 2"; Gauche 5)

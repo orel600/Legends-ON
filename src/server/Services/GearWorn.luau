@@ -17,13 +17,15 @@ local ServerStorage = game:GetService("ServerStorage")
 local GearConfig = require(ReplicatedStorage.Shared.Config.GearConfig)
 local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
 local BoneMount = require(script.Parent.BoneMount)
+local GearLootConfig = require(ReplicatedStorage.Shared.Config.GearLootConfig)
+local GearLootLooks = require(script.Parent.GearLootLooks)
 
 type Item = GearConfig.Item
 
 local GearWorn = {}
 
 local V3 = Vector3.new
-local WORN_SLOTS = { "Helmet", "Armor", "Cape" }
+local WORN_SLOTS = { "Helmet", "Armor", "Cape", "Amulet" } -- Amulet: loot only (thread "Gauche 5")
 local FANG = Color3.fromRGB(230, 220, 195)
 
 local function makeVisual(part: BasePart, anchored: boolean)
@@ -352,7 +354,10 @@ function GearWorn.piece(id: string): Model?
 		return nil
 	end
 	local set = if item.Set then GearConfig.Sets[item.Set] else nil
-	local model = fromImport(id, item) or standIn(id, item, set)
+	-- loot gear (thread "Gauche 5") is built in code by GearLootLooks unless a model was imported
+	local model = fromImport(id, item)
+		or (if item.Base then GearLootLooks.worn(id, item) else nil)
+		or standIn(id, item, set)
 	-- one soft light per set on the chest (the heart / eye): a single light per hero on phones
 	if item.Slot == "Armor" and set then
 		local look = GearConfig.WornLooks[id]
@@ -372,10 +377,11 @@ end
 -- ===== On the hero =====
 
 -- Rest pose of a slot's pivot: the anchor point in the hero's facing frame, scaled per class.
-local function fitFor(kit: string?, slot: string): (number, Vector3)
+local function fitFor(kit: string?, slot: string, loot: boolean?): (number, Vector3)
 	local fits = GearConfig.Fits[kit or ""] or GearConfig.Fits.Default
 	if kit == nil then
-		fits = GearConfig.Fits.Avatar -- no hero body: the plain Roblox avatar
+		-- no hero body: the plain Roblox avatar (code-built loot pieces have their own avatar fit)
+		fits = if loot then GearLootConfig.AvatarFits :: any else GearConfig.Fits.Avatar
 	end
 	local fit = fits[slot]
 	local scale = if fit and fit.Scale then fit.Scale else 1
@@ -411,7 +417,7 @@ local function wearOne(character: Model, container: Model, id: string, item: Ite
 	local visual = visualOf(character)
 	local bone = BoneMount.find(visual, anchor.Bone)
 	-- on a hero body: that class's fit; on the plain avatar (no hero bodies in the place): Avatar
-	local scale, nudge = fitFor(if bone then kit or "Default" else nil, item.Slot)
+	local scale, nudge = fitFor(if bone then kit or "Default" else nil, item.Slot, item.Base ~= nil)
 	local look = GearConfig.WornLooks[id]
 	local extra = if look and look.Offset then look.Offset else Vector3.zero
 	scaleModel(model, scale)
@@ -471,7 +477,7 @@ function GearWorn.dress(character: Model, ids: { [string]: string? }, kit: strin
 	for _, slot in WORN_SLOTS do
 		local id = ids[slot]
 		local item = if id then GearConfig.Items[id] else nil
-		if id and item and item.Set then
+		if id and item and (item.Set or item.Base) then
 			wearOne(character, container, id, item, kit)
 			any = true
 		end

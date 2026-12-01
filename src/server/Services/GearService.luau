@@ -32,6 +32,7 @@ type Item = GearConfig.Item
 type Combatant = HealthService.Combatant
 
 local Items = GearConfig.Items
+local LOOT_RANK = { Common = 1, Uncommon = 2, Rare = 3, Epic = 4, Legendary = 5 }
 local FOLDER = "SpecialGear"
 local WEAPON_FX = "GearWeaponFx"
 local DECOR: TownProps.PartOpts = { decor = true }
@@ -43,6 +44,7 @@ local V3 = Vector3.new
 local C3 = Color3.fromRGB
 
 local hitCount: { [Player]: number } = {}
+local HIT_SLOTS = { "Helmet", "Armor", "Cape", "Amulet", "Ring" }
 local lastHurt: { [Player]: number } = {}
 local barrier: { [Player]: { points: number, brokeAt: number } } = {}
 
@@ -107,7 +109,7 @@ end
 -- Every worn piece's defence (chest, helmet, cape) plus the full-set bonus.
 local function wornDefence(player: Player): { Item }
 	local out: { Item } = {}
-	for _, slot in { "Armor", "Helmet", "Cape" } do
+	for _, slot in { "Armor", "Helmet", "Cape", "Amulet", "Ring" } do
 		local item = equipped(player, slot)
 		if item then
 			table.insert(out, item)
@@ -574,13 +576,22 @@ local function enchantWeapon(character: Model, item: Item?, id: string?)
 	local fx = Instance.new("Attachment")
 	fx.Name = WEAPON_FX
 	fx.Parent = biggest
-	local e = emitter(fx, item.Color, if item.Rarity == "Legendary" then 14 else 9, 0.3, 1.5, 0.6)
+	-- loot weapons glow by tier (thread "Gauche 5"): Common none, Uncommon faint ... Legendary full
+	local rank = if item.Loot then (LOOT_RANK[item.Rarity] or 1) else 5
+	if rank < 2 then
+		return
+	end
+	local rate = if item.Rarity == "Legendary" then 14 elseif rank >= 4 then 9 else rank * 2
+	local e = emitter(fx, item.Color, rate, 0.3, 1.5, 0.6)
 	e.Name = WEAPON_FX
+	if rank < 3 then
+		return
+	end
 	local light = Instance.new("PointLight")
 	light.Name = WEAPON_FX
 	light.Color = item.Color
 	light.Range = 7
-	light.Brightness = 1.2
+	light.Brightness = if rank >= 4 then 1.2 else 0.6
 	light.Parent = biggest
 end
 
@@ -608,7 +619,7 @@ wear = function(player: Player)
 	local shield = equipped(player, "Shield")
 	local skin = equipped(player, "Skin")
 	if torso and torso:IsA("BasePart") then
-		if armor and not armor.Set then
+		if armor and not armor.Set and not armor.Base then
 			buildArmor(folder, torso, armor) -- the old chest pieces keep their plate look
 		end
 		if shield then
@@ -799,7 +810,15 @@ local function onHit(target: Combatant, amount: number, info: HealthService.Dama
 	end
 	local item = equipped(player, "Weapon")
 	local set = fullSet(player)
-	if (not item and not set) or not powersOn(target.model) then
+	-- loot gear (thread "Gauche 5"): helmets, capes, amulets and rings can carry hit powers too
+	local extras: { Item } = {}
+	for _, slot in HIT_SLOTS do
+		local piece = equipped(player, slot)
+		if piece and piece.Loot then
+			table.insert(extras, piece)
+		end
+	end
+	if (not item and not set and #extras == 0) or not powersOn(target.model) then
 		return
 	end
 	hitCount[player] = (hitCount[player] or 0) + 1
@@ -807,13 +826,32 @@ local function onHit(target: Combatant, amount: number, info: HealthService.Dama
 	if item then
 		powers(item, target, amount, player, n)
 	end
+	for _, piece in extras do
+		powers(piece, target, amount, player, n)
+	end
 	if set then
 		powers(set.Bonus, target, amount, player, n)
 	end
 end
 
 -- Armor (less damage + thorns) and the shield barrier, against creature hits only.
+-- Might (loot gear, thread "Gauche 5"): every worn piece's multiplier on your direct hits.
+local function might(player: Player): number
+	local m = 1
+	for _, slot in GearConfig.SlotOrder do
+		local piece = equipped(player, slot)
+		if piece and piece.Might then
+			m *= piece.Might
+		end
+	end
+	return m
+end
+
 local function defend(target: Combatant, amount: number, info: HealthService.DamageInfo): number
+	local attacker = info.attackerPlayer
+	if attacker and not target.player and info.direct and amount > 0 and powersOn(target.model) then
+		return amount * might(attacker)
+	end
 	local player = target.player
 	if not player or info.attackerPlayer or not info.attacker or amount <= 0 then
 		return amount
@@ -1257,6 +1295,62 @@ local function listUnlocks()
 			(LevelService :: any).addUnlock(level, (string.gsub(GearConfig.Text.Unlock, "{rarity}", rarityName)))
 		end
 	end
+end
+
+-- ===== For the loot drops + the bag (thread "Gauche 5") =====
+
+local function rankOf(item: Item?): number
+	return if item then (LOOT_RANK[item.Rarity] or 1) else 0
+end
+
+-- Gives a found item. Returns "new" (and whether it was put on: an empty slot, or a better tier
+-- than what is worn), "duplicate", or nil (not loaded / unknown id).
+function GearService.give(player: Player, id: string): (string?, boolean)
+	local item = Items[id]
+	local gear = gearOf(player)
+	if not item or not gear then
+		return nil, false
+	end
+	if gear.Owned[id] then
+		return "duplicate", false
+	end
+	gear.Owned[id] = true
+	local worn = equipped(player, item.Slot)
+	local put = rankOf(item) > rankOf(worn)
+	if put then
+		gear.Equipped[item.Slot] = id
+		if item.Slot == "Shield" then
+			barrier[player] = nil
+		end
+	end
+	mirror(player)
+	if put then
+		wear(player)
+	end
+	return "new", put
+end
+
+-- The bag's tap: wear an owned item, or take it off if it is worn. Returns the player-facing line.
+function GearService.toggle(player: Player, id: string): string?
+	local item = Items[id]
+	local gear = gearOf(player)
+	if not item or not gear or not gear.Owned[id] or item.Slot == "" then
+		return nil
+	end
+	local line: string
+	if gear.Equipped[item.Slot] == id then
+		gear.Equipped[item.Slot] = nil
+		line = (string.gsub(GearConfig.Text.Removed, "{name}", item.Name))
+	else
+		gear.Equipped[item.Slot] = id
+		line = (string.gsub(GearConfig.Text.Equipped, "{name}", item.Name))
+	end
+	if item.Slot == "Shield" then
+		barrier[player] = nil
+	end
+	mirror(player)
+	wear(player)
+	return line
 end
 
 function GearService.start()
