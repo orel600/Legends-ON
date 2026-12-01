@@ -5,6 +5,7 @@
 --   moving            -> the creature root's own movement
 --   attack            -> the ActionState attribute turning "Windup" (the blow lands with the damage)
 --   death             -> the Health attribute reaching 0
+--   flinch            -> a CombatEvent "Hit" on it while alive (Magna 7, KillJuiceConfig.Flinch)
 -- A pose is a rotation delta D per bone in the model frame; with R = the bone's rest rotation in
 -- that frame, Bone.Transform = R^-1 * D * R, so parent deltas carry down the chain.
 
@@ -17,6 +18,8 @@ local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
 local MonsterMotion = require(ReplicatedStorage.Shared.MonsterMotion)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
 local ZoneMonsterConfig = require(ReplicatedStorage.Shared.Config.ZoneMonsterConfig)
+local KillJuiceConfig = require(ReplicatedStorage.Shared.Config.KillJuiceConfig)
+local Net = require(ReplicatedStorage.Shared.Net)
 local UiKit = require(script.Parent.UiKit)
 
 type BoneRig = { bone: Bone, name: string, rest: CFrame, restInverse: CFrame, at: Vector3, fix: Vector3 }
@@ -36,11 +39,15 @@ type Tracked = {
 	wasWindup: boolean,
 	attackStart: number?,
 	deathStart: number?,
+	flinchStart: number?, -- Magna 7: a hit landed (KillJuiceConfig.Flinch)
 	distance: number,
 	direction: number, -- 1 walking forwards, -1 backing off
 }
 
 local ZoneMonsterAnimator = {}
+
+local Flinch = KillJuiceConfig.Flinch
+local flinchDeltas = MonsterMotion.flinch(Flinch)
 
 local tracked: { [Model]: Tracked } = {}
 local pending: { [Model]: boolean } = {}
@@ -143,6 +150,7 @@ local function track(model: Model)
 			wasWindup = false,
 			attackStart = nil,
 			deathStart = nil,
+			flinchStart = nil,
 			distance = math.huge,
 			direction = 1,
 		}
@@ -209,6 +217,23 @@ local function pose(entry: Tracked, now: number, dt: number)
 			result = MonsterMotion.blend(result, MonsterMotion.attack(entry.attack, u), weight)
 		end
 	end
+	local flinchStart = entry.flinchStart
+	if flinchStart then
+		local u = (now - flinchStart) / Flinch.Seconds
+		if u >= 1 then
+			entry.flinchStart = nil
+		else
+			-- Snaps back fast (first 20%), eases forward again.
+			local weight = if u < 0.2 then u / 0.2 else (1 - u) / 0.8
+			local r: { [string]: Vector3 } = table.clone(result.r)
+			for bone, delta in flinchDeltas do
+				if r[bone] then
+					r[bone] += delta * weight
+				end
+			end
+			result = { hips = result.hips, r = r }
+		end
+	end
 	local deathStart = entry.deathStart
 	if deathStart then
 		local u = math.min(1, (now - deathStart) / ZoneMonsterConfig.DeathSeconds)
@@ -272,6 +297,17 @@ function ZoneMonsterAnimator.start()
 	CollectionService:GetInstanceRemovedSignal(ZoneMonsterConfig.Tag):Connect(function(instance: Instance)
 		if instance:IsA("Model") then
 			tracked[instance] = nil
+		end
+	end)
+	-- Magna 7: a blow on a living zone monster makes it flinch (burns and wall ticks do not).
+	Net.getEvent("CombatEvent").OnClientEvent:Connect(function(kind: any, payload: any)
+		if kind ~= "Hit" or type(payload) ~= "table" or payload.lingering then
+			return
+		end
+		local target = payload.target
+		local entry = if typeof(target) == "Instance" and target:IsA("Model") then tracked[target] else nil
+		if entry and not entry.deathStart and type(payload.health) == "number" and payload.health > 0 then
+			entry.flinchStart = os.clock()
 		end
 	end)
 	RunService.RenderStepped:Connect(update)

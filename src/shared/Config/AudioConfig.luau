@@ -113,8 +113,9 @@ local AudioConfig = {
 		},
 		Trophy = { Ids = {}, Volume = 0.7, Custom = "lo_trophy", CustomVolume = 0.7, Range = 120 },
 		-- KillJuice (Magna 7): YOUR wild kill. Pop = every kill, Big = Rare and up (elites / boss keep their own).
-		KillPop = { Ids = {}, Volume = 0.5, Custom = "lo_crit", CustomVolume = 0.55, Range = 90 },
-		KillBig = { Ids = {}, Volume = 0.6, Custom = "lo_rock_burst", CustomVolume = 0.6, Range = 120 },
+		-- Our own kill files (Magna 7) once uploaded; until then Ids = our lo_crit / lo_rock_burst.
+		KillPop = { Ids = { 97210482521098 }, Volume = 0.55, Custom = "lo_kill_pop", CustomVolume = 0.45, Range = 90 },
+		KillBig = { Ids = { 124598123483910 }, Volume = 0.6, Custom = "lo_kill_big", CustomVolume = 0.6, Range = 120 },
 	} :: { [string]: Track },
 	-- Boss death = no file of its own (the generated one was distorted): slam + crack now, trophy after.
 	BossDeathTrophyDelay = 0.8,
@@ -123,6 +124,13 @@ local AudioConfig = {
 
 	Ui = {
 		Coins = { Ids = { 9116394545, 9116394876 }, Volume = 0.5, Custom = "lo_coins", CustomVolume = 0.6 },
+		-- Magna 7: the kill coins landing in the counter (falls back to the coin sound until uploaded).
+		CoinPickup = {
+			Ids = { 75307311522641, 9116394545 },
+			Volume = 0.5,
+			Custom = "lo_coin_pickup",
+			CustomVolume = 0.55,
+		},
 		ForgeUp = { Ids = { 9113445305, 9113447467 }, Volume = 0.8 }, -- anvil hit
 		LevelUp = { Ids = { 1839901345 }, Volume = 0.6, Custom = "lo_levelup", CustomVolume = 0.7 }, -- Powered Up Chimes
 		QuestDone = { Ids = { 1839901345 }, Volume = 0.6, Custom = "lo_quest_done", CustomVolume = 0.7 },
