@@ -46,6 +46,12 @@ end
 
 -- Content that only exists on this PC (not uploaded to Roblox) would be missing in the cloud place.
 local CONTENT_PROPS = {
+	"MeshContent",
+	"TextureContent",
+	"ColorMapContent",
+	"NormalMapContent",
+	"MetalnessMapContent",
+	"RoughnessMapContent",
 	"MeshId",
 	"TextureID",
 	"TextureId",
@@ -64,16 +70,17 @@ for name, folder in combined do
 			local ok, value = pcall(function()
 				return inst[prop]
 			end)
+			local text = if ok and value ~= nil then tostring(value) else ""
 			if
-				ok
-				and type(value) == "string"
-				and value ~= ""
-				and not string.match(value, "^rbxassetid://%d+$")
-				and not string.match(value, "^https?://www%.roblox%.com/asset/%?id=%d+$")
+				text ~= ""
+				and text ~= "Content(None)"
+				and not string.match(text, "rbxassetid://%d+")
+				and not string.match(text, "^rbxasset://")
+				and not string.match(text, "roblox%.com/asset/%?id=%d+")
 			then
 				problems += 1
 				if problems <= 20 then
-					print(`LOCAL CONTENT {inst:GetFullName()}.{prop} = {value}`)
+					print(`LOCAL CONTENT {inst:GetFullName()}.{prop} = {text}`)
 				end
 			end
 		end
