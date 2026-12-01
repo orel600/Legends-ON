@@ -26,6 +26,8 @@ export type Look = {
 		ExposureCompensation: number,
 		HazeDensity: number?, -- thinner haze at night (dense haze turns black in the dark)
 		GradeBrightness: number?,
+		HazeColor: Color3?, -- night haze colours, switched once mid-dusk (colours do not blend well)
+		HazeDecay: Color3?,
 	}?,
 }
 
@@ -257,7 +259,8 @@ local WorldZonesConfig = {
 				PatchMaterial = Enum.Material.CrackedLava,
 			},
 			-- (Noelle 4: 42,36,36 read as a pure black silhouette at noon)
-			Cliff = { Color = C(72, 62, 60), Material = Enum.Material.Basalt },
+			-- (Studio 1.12: 72,62,60 Basalt still read pure black in shade at noon; Rock takes ambient better)
+			Cliff = { Color = C(112, 90, 82), Material = Enum.Material.Rock },
 			Props = { Seed = 77, Trees = 26, Rocks = 40, Crystals = 18 },
 			Look = {
 				Brightness = 1.7,
@@ -283,6 +286,9 @@ local WorldZonesConfig = {
 					OutdoorAmbient = C(150, 92, 72),
 					ExposureCompensation = 0.4,
 					HazeDensity = 0.22, -- 0.28 washed the cliffs pale, 0.17 left the far horizon bare grey
+					-- the day's orange haze turned the far horizon a flat pale grey at night: smoky ember red
+					HazeColor = C(96, 40, 28),
+					HazeDecay = C(40, 14, 12),
 					GradeBrightness = 0.03,
 				},
 			},
