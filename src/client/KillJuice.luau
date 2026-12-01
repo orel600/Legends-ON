@@ -13,7 +13,6 @@
 -- Phone-light: anchored tweened parts only, a live-part cap, nothing beyond Range. Numbers:
 -- Shared.Config.KillJuiceConfig.
 
-local Debris = game:GetService("Debris")
 local GuiService = game:GetService("GuiService")
 local HapticService = game:GetService("HapticService")
 local Players = game:GetService("Players")
@@ -308,9 +307,15 @@ end
 local function punch(rank: number)
 	local character = localPlayer.Character
 	if character and CameraConfig.HitStop.Enabled then
+		-- HitFeedback's light stop already froze this swing; a second stop now would end with it.
+		-- So the kill's freeze starts the moment that one ends: one longer pause in a row.
 		local seconds = Punch.HitStopSeconds + Punch.HitStopPerRank * (rank - 1)
-		StormrendFX.hitStop(character, seconds)
-		CharacterAnimator.hitStop(character, seconds)
+		task.delay(CameraConfig.HitStop.LightSeconds, function()
+			if character.Parent then
+				StormrendFX.hitStop(character, seconds)
+				CharacterAnimator.hitStop(character, seconds)
+			end
+		end)
 	end
 	if Settings.get().Shake then
 		local degrees = Punch.FovDegrees + Punch.FovPerRank * (rank - 1)
@@ -346,13 +351,17 @@ local function targetOf(name: string): Vector2?
 	return nil
 end
 
+local livePieces = 0
+
 local function flyPieces(from: Vector2, to: Vector2, count: number, isCoin: boolean)
 	local screen = gui
 	if not screen then
 		return
 	end
 	local size = Loot.Size * (if UiKit.compact() then 0.8 else 1)
+	count = math.min(count, Loot.MaxPieces - livePieces)
 	for i = 1, count do
+		livePieces += 1
 		task.delay((i - 1) * Loot.Stagger, function()
 			local piece = Instance.new("Frame")
 			piece.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -384,6 +393,7 @@ local function flyPieces(from: Vector2, to: Vector2, count: number, isCoin: bool
 				}, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 				task.delay(Loot.FlySeconds, function()
 					piece:Destroy()
+					livePieces -= 1
 					if isCoin and i == 1 then
 						MusicDirector.playUi("Coins")
 					end
@@ -437,6 +447,8 @@ local function makeBanner(y: number, textSize: number): (TextLabel, UIScale)
 	return label, scale
 end
 
+local fades: { [TextLabel]: Tween } = {}
+
 local function show(
 	label: TextLabel,
 	scale: UIScale,
@@ -446,6 +458,11 @@ local function show(
 	token: number,
 	getToken: () -> number
 )
+	local fading = fades[label]
+	if fading then
+		fading:Cancel() -- a new kill inside the old banner's fade: show it fully again
+		fades[label] = nil
+	end
 	label.Text = text
 	label.TextColor3 = colour
 	label.TextTransparency = 0
@@ -454,7 +471,13 @@ local function show(
 	tween(scale, 0.28, { Scale = 1 }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 	task.delay(seconds, function()
 		if getToken() == token then
-			tween(label, 0.3, { TextTransparency = 1, TextStrokeTransparency = 1 })
+			local fade = TweenService:Create(
+				label,
+				TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+				{ TextTransparency = 1, TextStrokeTransparency = 1 }
+			)
+			fades[label] = fade
+			fade:Play()
 		end
 	end)
 end
@@ -466,7 +489,7 @@ local function onMyKill(model: Model, rank: number, colour: Color3)
 	local label, scale = streakLabel, streakScale
 	if streakCount >= 2 and label and scale then
 		local n = streakCount
-		local text = Cfg.Streak.Words[n] or string.gsub(Cfg.Streak.More, "{n}", tostring(n))
+		local text = Cfg.Streak.Words[n] or (string.gsub(Cfg.Streak.More, "{n}", tostring(n)))
 		local tint = Cfg.Streak.Colors[math.min(n, 5)]
 		streakToken += 1
 		show(label, scale, text, tint, Cfg.Streak.Seconds, streakToken, function()
@@ -478,7 +501,7 @@ local function onMyKill(model: Model, rank: number, colour: Color3)
 		local slainScale = slain:FindFirstChildOfClass("UIScale")
 		if slainScale then
 			slainToken += 1
-			local text = string.gsub(Cfg.Slain.Text, "{name}", nameOf(model))
+			local text = (string.gsub(Cfg.Slain.Text, "{name}", (string.gsub(nameOf(model), "%%", "%%%%"))))
 			show(slain, slainScale, text, colour, Cfg.Slain.Seconds, slainToken, function()
 				return slainToken
 			end)
@@ -504,13 +527,18 @@ function KillJuice.start()
 
 	-- The camera zoom punch: undo last frame's offset, apply this frame's (plays well with any other
 	-- script that sets the field of view).
+	workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
+		fovApplied = 0 -- a new camera never had our offset
+	end)
 	RunService:BindToRenderStep("KillJuiceFov", Enum.RenderPriority.Camera.Value + 3, function()
 		local camera = workspace.CurrentCamera
 		if not camera then
 			return
 		end
 		local left = fovPunchUntil - os.clock()
-		local offset = if left > 0 then fovPunchDegrees * math.sin(math.pi * (1 - left / Punch.FovSeconds)) else 0
+		local offset = if left > 0
+			then fovPunchDegrees * math.sin(math.pi * math.sqrt(1 - left / Punch.FovSeconds))
+			else 0
 		if offset ~= fovApplied then
 			camera.FieldOfView = camera.FieldOfView + fovApplied - offset
 			fovApplied = offset
@@ -525,7 +553,11 @@ function KillJuice.start()
 		if typeof(target) ~= "Instance" or not target:IsA("Model") or not isWild(target) then
 			return
 		end
-		if type(payload.health) ~= "number" or payload.health > 0 or seen[target] then
+		if type(payload.health) == "number" and payload.health > 0 then
+			seen[target] = nil -- alive again (never expected, but then it can die again)
+			return
+		end
+		if type(payload.health) ~= "number" or seen[target] then
 			return
 		end
 		seen[target] = true

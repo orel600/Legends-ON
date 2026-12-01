@@ -113,6 +113,7 @@ local KillJuiceConfig = {
 		BurstSeconds = 0.18,
 		FlySeconds = 0.42,
 		Stagger = 0.035, -- between two pieces leaving
+		MaxPieces = 60, -- never more flying pieces on screen at once
 	},
 
 	-- Several kills in a row (each within Window seconds of the last).
