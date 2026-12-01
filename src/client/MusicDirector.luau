@@ -129,6 +129,40 @@ function MusicDirector.playUi(name: string)
 	end)
 end
 
+-- A spoken story line (asset id) on the UI group, ducking the music like a sting. Returns the playing
+-- Sound once it loaded (so the caller can wait for or stop it), or nil (not started / did not load).
+function MusicDirector.playVoice(id: number, volume: number): Sound?
+	local g = uiGroup
+	if not g then
+		return nil
+	end
+	local sound = Instance.new("Sound")
+	sound.SoundId = `rbxassetid://{id}`
+	sound.Volume = volume
+	sound.SoundGroup = g
+	local loaded = false
+	pcall(function()
+		ContentProvider:PreloadAsync({ sound }, function(_, status: Enum.AssetFetchStatus)
+			loaded = status == Enum.AssetFetchStatus.Success
+		end)
+	end)
+	if not loaded then
+		sound:Destroy()
+		return nil
+	end
+	sound.Parent = g
+	sound.Ended:Once(function()
+		sound:Destroy()
+	end)
+	-- a tap that stops the line early lets the music back up at once
+	sound.Stopped:Once(function()
+		duckUntil = math.min(duckUntil, os.clock())
+	end)
+	sound:Play()
+	duckUntil = math.max(duckUntil, os.clock() + math.max(sound.TimeLength, 2))
+	return sound
+end
+
 -- A sting over the music (ducks it while it plays). Safe to call before start (does nothing).
 function MusicDirector.sting(name: string)
 	local track = AudioConfig.Stings[name]

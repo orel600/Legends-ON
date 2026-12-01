@@ -12,7 +12,7 @@
 --   StoryLocked = hero level the next chapter needs (nil when not waiting for a level)
 --   StoryTarget = Vector3 where the arrow points (nil = no arrow)
 --   StoryNpc    = Npcs key to mark with "!"    StoryObject = Objects key whose prompt is yours now
--- Remote StoryEvent (server -> one client): ("Chapter", n, title) | ("Say", who, text) |
+-- Remote StoryEvent (server -> one client): ("Chapter", n, title) | ("Say", who, text, voice?) |
 -- ("Done", n, title, rewardText) | ("End", text).
 
 local CollectionService = game:GetService("CollectionService")
@@ -21,6 +21,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Cfg = require(ReplicatedStorage.Shared.Config.StoryConfig)
+local CustomAudioIds = require(ReplicatedStorage.Shared.Config.CustomAudioIds)
 local GatherConfig = require(ReplicatedStorage.Shared.Config.GatherConfig)
 local ShopConfig = require(ReplicatedStorage.Shared.Config.ShopConfig)
 local TownConfig = require(ReplicatedStorage.Shared.Config.TownConfig)
@@ -240,7 +241,7 @@ end
 
 local function say(player: Player, lines: { Cfg.Line }?)
 	for _, line in lines or {} do
-		Remotes.fireClient("StoryEvent", player, "Say", line.Who, line.Text)
+		Remotes.fireClient("StoryEvent", player, "Say", line.Who, line.Text, line.Voice)
 	end
 end
 
@@ -821,6 +822,17 @@ local function check()
 			end
 			if bad then
 				warn(`StoryConfig: step {step.Id} ({step.Kind}) has a missing or unknown {bad}`)
+			end
+		end
+		local lines = table.clone(chapter.Intro or {})
+		for _, step in chapter.Steps do
+			for _, l in step.Say or {} do
+				table.insert(lines, l)
+			end
+		end
+		for _, l in lines do
+			if l.Voice and CustomAudioIds.All[l.Voice] == nil then
+				warn(`StoryConfig: chapter {chapter.Id} line voice {l.Voice} is not in CustomAudioIds`)
 			end
 		end
 		local gear = chapter.Reward.Gear

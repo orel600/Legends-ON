@@ -27,7 +27,8 @@
 -- Lines: { Who, Text }. Who = the speaker's name on the card. Player-facing text is English.
 -- All numbers are PROPOSALS: tune after a phone playtest.
 
-export type Line = { Who: string, Text: string }
+-- Voice: optional name of a recorded line in Config.CustomAudioIds (0 there = silent, the card still shows).
+export type Line = { Who: string, Text: string, Voice: string? }
 
 export type Reward = {
 	Coins: number,
@@ -122,6 +123,10 @@ local StoryConfig = {
 		MarkerOffset = 4.8, -- "!" over the story NPC (above its body centre)
 		CardY = 0.4, -- dialogue card: share of the screen height (Studio 30.11: 0.6 covered the HP bar)
 		CardWidth = 440,
+		-- Voiced lines: volume per speaker, set from measured loudness (Maren -16 dB, Bram -21.5 dB RMS).
+		-- A voiced card stays up at least as long as its line plus VoiceTail seconds.
+		VoiceVolume = { [ELDER] = 0.6, [BRAM] = 1.1 } :: { [string]: number },
+		VoiceTail = 0.5,
 		CardSecondsPerChar = 0.055, -- how long a line stays: by its length, within these bounds
 		CardMinSeconds = 2.8,
 		CardMaxSeconds = 7,
@@ -190,6 +195,7 @@ local StoryConfig = {
 						{
 							Who = ELDER,
 							Text = "So you're the new hero. Good. Our walls keep the beasts out, but they keep us in, too.",
+							Voice = "lo_vo_maren_hero",
 						},
 						{ Who = ELDER, Text = "Find Hunter Bram outside the gate. Nobody knows the forest better." },
 					},
@@ -201,7 +207,11 @@ local StoryConfig = {
 					Radius = 14,
 					Text = "Find Hunter Bram outside the gate",
 					Say = {
-						{ Who = BRAM, Text = "The Elder sent you? Then show me. Biters nest south-west of the gate." },
+						{
+							Who = BRAM,
+							Text = "The Elder sent you? Then show me. Biters nest south-west of the gate.",
+							Voice = "lo_vo_bram_sent",
+						},
 						{ Who = BRAM, Text = "Clear the den, and we'll talk." },
 					},
 				},
@@ -222,6 +232,7 @@ local StoryConfig = {
 						{
 							Who = BRAM,
 							Text = "Something big is pushing them out of the deep forest. Something with horns.",
+							Voice = "lo_vo_bram_horns",
 						},
 					},
 				},
@@ -235,7 +246,7 @@ local StoryConfig = {
 			Title = "The Watcher's Fire",
 			MinLevel = 3,
 			Intro = {
-				{ Who = ELDER, Text = "Horns, Bram said? Then the old stories are true." },
+				{ Who = ELDER, Text = "Horns, Bram said? Then the old stories are true.", Voice = "lo_vo_maren_horns" },
 				{
 					Who = ELDER,
 					Text = "Read the Gate Stone, then go east to the Watcher's Tower. Someone still keeps its fire.",
@@ -281,7 +292,11 @@ local StoryConfig = {
 			Title = "The Tyrant's Trail",
 			MinLevel = 5,
 			Intro = {
-				{ Who = BRAM, Text = "You saw the tracks too? I've been following them for a week." },
+				{
+					Who = BRAM,
+					Text = "You saw the tracks too? I've been following them for a week.",
+					Voice = "lo_vo_bram_tracks",
+				},
 				{ Who = BRAM, Text = "They pass the Ridge, then the Hollow, then go north. Let's see where." },
 			},
 			Steps = {
@@ -311,6 +326,7 @@ local StoryConfig = {
 						{
 							Who = BRAM,
 							Text = "It isn't eating them. It's looking for something. The tracks go up into the peaks.",
+							Voice = "lo_vo_bram_peaks",
 						},
 					},
 				},
@@ -324,7 +340,11 @@ local StoryConfig = {
 			Title = "The Frozen Titan",
 			MinLevel = 7,
 			Intro = {
-				{ Who = ELDER, Text = "Warden armour, cracked at the chest... It hunts Warden Hearts." },
+				{
+					Who = ELDER,
+					Text = "Warden armour, cracked at the chest... It hunts Warden Hearts.",
+					Voice = "lo_vo_maren_armour",
+				},
 				{
 					Who = ELDER,
 					Text = "One Warden is said to still kneel in Frostfang Peaks, north of the meadow. Find him.",
@@ -376,7 +396,7 @@ local StoryConfig = {
 					Who = ELDER,
 					Text = "The Ashen Forge, in the Ember Wastes, west of the meadow. Nobody comes back from there.",
 				},
-				{ Who = ELDER, Text = "Take stone for the anvil. And take care, hero." },
+				{ Who = ELDER, Text = "Take stone for the anvil. And take care, hero.", Voice = "lo_vo_maren_care" },
 			},
 			Steps = {
 				{
@@ -424,7 +444,7 @@ local StoryConfig = {
 					Who = ELDER,
 					Text = "The Warden's Flame! Light it on the old altar west of the Old Stones. It will call the Tyrant to you.",
 				},
-				{ Who = BRAM, Text = "Bring friends. I'm serious." },
+				{ Who = BRAM, Text = "Bring friends. I'm serious.", Voice = "lo_vo_bram_friends" },
 			},
 			Steps = {
 				{
@@ -447,6 +467,7 @@ local StoryConfig = {
 						{
 							Who = ELDER,
 							Text = "Wear this. It belonged to the last Watcher. From today, you are a Warden of this town.",
+							Voice = "lo_vo_maren_warden",
 						},
 					},
 				},

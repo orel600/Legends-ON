@@ -16,6 +16,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Net = require(ReplicatedStorage.Shared.Net)
+local CustomAudioIds = require(ReplicatedStorage.Shared.Config.CustomAudioIds)
 local StoryConfig = require(ReplicatedStorage.Shared.Config.StoryConfig)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 local WorldZones = require(ReplicatedStorage.Shared.WorldZones)
@@ -433,9 +434,24 @@ local function startCards()
 		if item.kind == "Say" then
 			who.Text = item.a
 			line.Text = item.b
+			local seconds = math.clamp(#item.b * Ui.CardSecondsPerChar, Ui.CardMinSeconds, Ui.CardMaxSeconds)
 			card.Visible = true
 			cardPop:pop(0.9, 0.2)
-			wait(math.clamp(#item.b * Ui.CardSecondsPerChar, Ui.CardMinSeconds, Ui.CardMaxSeconds))
+			-- a recorded line (Config.CustomAudioIds, 0 = none yet): the card waits for the voice; a tap stops both.
+			-- The card shows first, so a slow download never holds it back.
+			local shownAt = os.clock()
+			local voiceId = if item.c then CustomAudioIds.get(item.c) else nil
+			local voice = if voiceId then MusicDirector.playVoice(voiceId, Ui.VoiceVolume[item.a] or 1) else nil
+			if voice and voice.TimeLength > 0 then
+				seconds = math.max(seconds, os.clock() - shownAt + voice.TimeLength + Ui.VoiceTail)
+			elseif voice then
+				seconds = Ui.CardMaxSeconds
+			end
+			wait(math.max(seconds - (os.clock() - shownAt), 0))
+			if voice and voice.Parent then
+				voice:Stop()
+				voice:Destroy()
+			end
 			card.Visible = false
 			task.wait(0.12)
 		else
@@ -470,7 +486,7 @@ local function startCards()
 
 	Net.getEvent("StoryEvent").OnClientEvent:Connect(function(kind: any, a: any, b: any, c: any)
 		if kind == "Say" then
-			push({ kind = "Say", a = tostring(a), b = tostring(b) })
+			push({ kind = "Say", a = tostring(a), b = tostring(b), c = if type(c) == "string" then c else nil })
 		elseif kind == "Chapter" then
 			push({ kind = "Chapter", a = `CHAPTER {a}`, b = tostring(b) })
 		elseif kind == "Done" then
@@ -483,7 +499,32 @@ end
 
 ---------------------------------------------------------------------------------------------------
 
+-- Fetch the recorded story lines early, so a voiced card never waits for its download.
+local function preloadVoices()
+	local content = {}
+	for _, chapter in StoryConfig.Chapters do
+		local lines = table.clone(chapter.Intro or {})
+		for _, step in chapter.Steps do
+			for _, l in step.Say or {} do
+				table.insert(lines, l)
+			end
+		end
+		for _, l in lines do
+			local id = if l.Voice then CustomAudioIds.get(l.Voice) else nil
+			if id then
+				table.insert(content, `rbxassetid://{id}`)
+			end
+		end
+	end
+	if #content > 0 then
+		pcall(function()
+			game:GetService("ContentProvider"):PreloadAsync(content)
+		end)
+	end
+end
+
 function Story.start()
+	task.spawn(preloadVoices)
 	startLine()
 	startBeam()
 	startCards()
