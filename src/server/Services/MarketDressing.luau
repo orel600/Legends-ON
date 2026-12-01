@@ -501,11 +501,24 @@ local function trophy(parent: Instance, def: any)
 	-- the model's front (-Z, Roblox's forward) faces the customer, who stands at the stall's -z side
 	m:PivotTo(cf * CFrame.new(def.Center) * turned)
 	m.Parent = parent
+	local _, scaled = m:GetBoundingBox()
+	local backZ = def.Center.Z + scaled.Z / 2 + def.Mount.Thick / 2
 	part(
 		parent,
 		"TrophyBar",
 		def.Bar.Size,
-		cf * CFrame.new(0, def.Bar.Y, def.Center.Z + 0.3),
+		cf * CFrame.new(0, def.Bar.Y, backZ),
+		def.Bar.Color,
+		Enum.Material.Wood,
+		DECOR_NOCOLLIDE
+	)
+	local top = def.Center.Y + def.Mount.AboveCenter
+	local bottom = def.Bar.Y
+	part(
+		parent,
+		"TrophyMount",
+		Vector3.new(def.Mount.Width, top - bottom, def.Mount.Thick),
+		cf * CFrame.new(0, (top + bottom) / 2, backZ),
 		def.Bar.Color,
 		Enum.Material.Wood,
 		DECOR_NOCOLLIDE

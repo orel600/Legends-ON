@@ -88,10 +88,12 @@ local MarketConfig = {
 		{
 			StallGoods = "Trophies", -- the first TownConfig.Stalls entry with these goods (Huntress Wren)
 			Template = "GnarlhornTrophy",
-			Center = Vector3.new(0, 9.5, 2.15), -- centre of the model's box, above the awning (Studio 1.12: under it the valance and Wren hid it)
+			Center = Vector3.new(0, 9.5, 1.95), -- centre of the model's box, above the awning (Studio 1.12: under it the valance and Wren hid it)
 			Width = 3.0, -- horn tip to horn tip, studs
 			Turn = 0, -- extra yaw (degrees); 0 = the imported GLB faces the customer (Studio 1.12)
 			Bar = { Y = 8.75, Size = Vector3.new(7.6, 0.3, 0.3), Color = C(70, 48, 32) }, -- crossbar on top of the back posts, under the trophy
+			-- upright plank from the crossbar up behind the plaque, so it never floats seen from the side
+			Mount = { Width = 0.7, Thick = 0.25, AboveCenter = 0.5 },
 		},
 	},
 }
