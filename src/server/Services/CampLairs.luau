@@ -839,12 +839,12 @@ Stories.Ritual = function(ctx)
 		-- headstone with a rounded top, leaning a little, on a heaped earth mound
 		local stone = facing(ctx, gp) * CFrame.Angles(math.rad(-8 * i), 0, math.rad(6))
 		local grey = C3(140, 138, 130)
-		part(ctx.m, "Grave", Vector3.new(1.4, 1.5, 0.4), stone * CFrame.new(0, 0.75, 0), grey, M.Slate, SOLID)
+		part(ctx.m, "Grave", Vector3.new(1.6, 1.8, 0.45), stone * CFrame.new(0, 0.9, 0), grey, M.Slate, SOLID)
 		part(
 			ctx.m,
 			"GraveTop",
-			Vector3.new(0.4, 1.4, 1.4),
-			stone * CFrame.new(0, 1.5, 0) * CFrame.Angles(0, math.rad(90), 0),
+			Vector3.new(0.45, 1.6, 1.6),
+			stone * CFrame.new(0, 1.8, 0) * CFrame.Angles(0, math.rad(90), 0),
 			grey,
 			M.Slate,
 			{ decor = true, collide = false, shape = Enum.PartType.Cylinder }
@@ -852,8 +852,8 @@ Stories.Ritual = function(ctx)
 		part(
 			ctx.m,
 			"Mound",
-			Vector3.new(1.8, 0.7, 2.8),
-			facing(ctx, gp) * CFrame.new(0, 0.1, -1.6),
+			Vector3.new(2, 1.2, 3),
+			facing(ctx, gp) * CFrame.new(0, 0.3, -1.7),
 			C3(92, 72, 50),
 			M.Ground,
 			{ decor = true, collide = false, shape = Enum.PartType.Ball }
