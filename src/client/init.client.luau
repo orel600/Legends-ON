@@ -45,6 +45,7 @@ local ForgeCard = require(script.ForgeCard)
 local QuestTracker = require(script.QuestTracker)
 local BountyLine = require(script.BountyLine)
 local Errands = require(script.Errands)
+local Story = require(script.Story)
 local GatherFx = require(script.GatherFx)
 local GatherBag = require(script.GatherBag)
 local GatherJuice = require(script.GatherJuice)
@@ -118,6 +119,7 @@ ForgeCard.start()
 QuestTracker.start()
 BountyLine.start()
 Errands.start() -- town errand line + "!"/"?" over givers + find beacons
+Story.start() -- the main story: top line + arrow, light column, "!" on the Elder, chapter cards
 GatherFx.start() -- chopping / mining show in the open world
 GatherBag.start() -- wood + stone counter next to the coins
 GatherJuice.start() -- gathering sounds, lucky hits, Frenzy, golden nodes, rare finds, tool upgrades

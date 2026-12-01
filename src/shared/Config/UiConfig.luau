@@ -151,6 +151,8 @@ local UiConfig = {
 			"ComboCounter",
 			"ZoneBanner",
 			"Tutorial",
+			"StoryLine",
+			"StoryCard",
 			"ForgeCard",
 			"PortalCountdown",
 			"BountyLine",

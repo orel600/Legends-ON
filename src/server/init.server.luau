@@ -61,6 +61,7 @@ local FriendBonusService = require(Services.FriendBonusService)
 local PrefsService = require(Services.PrefsService)
 local NpcService = require(Services.NpcService)
 local WorldDiscoveryService = require(Services.WorldDiscoveryService)
+local StoryService = require(Services.StoryService)
 local WorldPerf = require(Services.WorldPerf)
 local KeeperLookService = require(Services.KeeperLookService)
 local CombatDebug = require(Services.CombatDebug)
@@ -153,6 +154,7 @@ ShopService.start() -- shop displays in town (after TownService); registers onLo
 WorldDiscoveryService.start() -- landmarks, waystones, secrets, caches, lore (after WorldZones + Gather); registers onLoaded
 WorldPerf.start() -- phone performance sweep of the open-world folders (after the world builders)
 ErrandService.start() -- town errands from the shopkeepers (after Town/Wild/Gather/Shop); registers onLoaded
+StoryService.start() -- the main story (after Town/Wild/WildElite/Gather/Shop/WorldDiscovery); registers onLoaded
 GearService.start() -- the Armory: craft + equip special weapons, armor, shields, skins; registers onLoaded
 WeaponSkillService.start() -- Gauche 3: weapon skills' rules (Ember Slash stacks / ignite)
 ClassSkillService.start() -- Gauche 4: level-unlocked class skills + the 2 skill buttons; registers onLoaded
