@@ -20,7 +20,7 @@ export type Cost = {
 }
 
 export type Item = {
-	Slot: string, -- "Weapon" | "Armor" (chest) | "Shield" | "Skin" | "Helmet" | "Cape"
+	Slot: string, -- "Weapon" | "Armor" (chest) | "Shield" | "Skin" | "Helmet" | "Cape" | "Amulet" | "Ring"
 	Set: string?, -- a Sets key: this piece belongs to that legend set (thread "Luck 5")
 	Name: string, -- player-facing
 	Rarity: string, -- a Rarities key
@@ -50,6 +50,11 @@ export type Item = {
 	Recharge: number?, -- seconds after it breaks / was last hit until it is full again
 	BreakBlast: number?, -- damage to creatures near you when the barrier breaks
 	-- Skin
+	-- Loot gear (GearLootConfig, thread "Gauche 5"): found on monsters, built in code
+	Base: string?, -- a GearLootConfig.Bases key
+	Shape: string?, -- GearLootLooks builder
+	Loot: boolean?,
+	Might: number?, -- multiplier on your direct hits on monsters (1.05 = +5%)
 	Aura: string?, -- "Leaves" | "Embers" | "Snow" | "Sparks" | "Gold"
 }
 
@@ -128,13 +133,15 @@ local GearConfig = {
 	-- Hero level needed to CRAFT (thread "Luck 3"). Only used when hero levels exist in the game
 	-- (LevelConfig from thread "Asta 2", PR #13); without them nothing is locked. Gear you already own
 	-- is never locked. An item can override this with its own MinLevel.
-	MinLevelByRarity = { Common = 1, Rare = 3, Epic = 6, Legendary = 10 } :: { [string]: number },
+	MinLevelByRarity = { Common = 1, Uncommon = 2, Rare = 3, Epic = 6, Legendary = 10 } :: { [string]: number },
 
 	Rarities = {
-		Common = { Label = "Common", Color = C(200, 200, 200) },
-		Rare = { Label = "Rare", Color = C(80, 150, 255) },
-		Epic = { Label = "Epic", Color = C(190, 90, 255) },
-		Legendary = { Label = "Legendary", Color = C(255, 190, 40) },
+		-- same names + colours as the monster tiers (RarityConfig, thread "Lucky 2"; Gauche 5)
+		Common = { Label = "Common", Color = C(215, 215, 215) },
+		Uncommon = { Label = "Uncommon", Color = C(95, 225, 95) },
+		Rare = { Label = "Rare", Color = C(80, 160, 255) },
+		Epic = { Label = "Epic", Color = C(195, 105, 255) },
+		Legendary = { Label = "Legendary", Color = C(255, 165, 40) },
 	},
 
 	-- Trophy names (ids from thread "Noelle 2": WildEliteService / data.WildTrophies).
@@ -544,7 +551,7 @@ local GearConfig = {
 		} :: Item,
 	} :: { [string]: Item },
 
-	SlotOrder = { "Weapon", "Armor", "Shield", "Skin", "Helmet", "Cape" },
+	SlotOrder = { "Weapon", "Armor", "Shield", "Skin", "Helmet", "Cape", "Amulet", "Ring" },
 
 	-- ===== Legend sets (thread "Luck 5", 30.11) =====
 	-- Shown on the "Legend Sets" rack as dressed stands: hold = craft the next missing piece, then
@@ -605,6 +612,8 @@ local GearConfig = {
 		Armor = { Bone = "UpperTorso", Offset = V(0, 0.42, 0.02), Part = "UpperTorso", PartOffset = V(0, 0.1, -0.05) },
 		-- the cape's pivot is its top edge (the hinge), just behind the neck
 		Cape = { Bone = "UpperTorso", Offset = V(0, 1.05, 0.45), Part = "UpperTorso", PartOffset = V(0, 0.75, 0.55) },
+		-- loot amulets (Gauche 5): a pendant in front of the chest, clear of any chest armor
+		Amulet = { Bone = "UpperTorso", Offset = V(0, 0.62, -0.62), Part = "UpperTorso", PartOffset = V(0, 0.3, -0.6) },
 	} :: { [string]: Anchor },
 	-- Per class (KitName): Scale and Offset per slot. Tank: 5.75 studs and much wider shoulders.
 	-- Default + Tank measured on the real hero bodies with the Cindermaw models (fit renders, 30.11);
@@ -629,7 +638,7 @@ local GearConfig = {
 	} :: { [string]: { [string]: Fit } },
 	-- The plain stand-in size per slot when no model is imported yet (and the size a model is scaled
 	-- to when it has no WornLooks entry): helmet width, chest width, cape height.
-	WornSizes = { Helmet = 1.5, Armor = 2.1, Cape = 3.1 } :: { [string]: number },
+	WornSizes = { Helmet = 1.5, Armor = 2.1, Cape = 3.1, Amulet = 0.5 } :: { [string]: number },
 	-- Imported models (ServerStorage.Models.Gear.<id>): the GLBs face +Z, heroes face -Z, so 180.
 	WornLooks = {
 		CindermawHelm = { Size = 2.0, RotationDegrees = V(0, 180, 0) }, -- skull mask + horns
@@ -727,5 +736,8 @@ function GearConfig.levelFor(item: Item): number?
 	local need = item.MinLevel or GearConfig.MinLevelByRarity[item.Rarity] or 1
 	return if need > 1 then need else nil
 end
+
+-- the 170 loot items (thread "Gauche 5") join the crafted ones
+require(script.Parent.GearLootConfig).inject(GearConfig.Items :: any)
 
 return GearConfig
