@@ -144,7 +144,9 @@ local GearLootConfig = {
 		-- the dropped item on the ground
 		-- walk ONTO it (a kill drop lands at the monster, inside melee range: 7 took it at once, Asta 3)
 		PickupRange = 3.5,
-		ShowSeconds = 1.5, -- it stays at least this long, so you see what dropped
+		ShowSeconds = 2.5, -- it stays at least this long, so you see what dropped
+		MinDistance = 5, -- studs from the killer (a melee kill dropped it at your feet, Asta 3)
+		WeaponLean = 60, -- degrees a dropped weapon leans over
 		Size = 2.8, -- studs across the dropped piece (1.8 read as 0.5-1 on a phone)
 		SmallSize = 1.4, -- rings and amulets
 		FlySeconds = 10, -- collected anyway after this

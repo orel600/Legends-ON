@@ -126,7 +126,18 @@ local function spawnDrop(at: Vector3, id: string, owner: Player)
 		return
 	end
 	local spread = Vector3.new(rng:NextNumber(-1.5, 1.5), 0, rng:NextNumber(-1.5, 1.5))
-	local base = ground(at + spread)
+	local spot = at + spread
+	-- never at the player's feet (a melee kill is right next to you): push it out to MinDistance
+	local character = owner.Character
+	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+	if root and root:IsA("BasePart") then
+		local flat = Vector3.new(spot.X - root.Position.X, 0, spot.Z - root.Position.Z)
+		if flat.Magnitude < Drops.MinDistance then
+			local dir = if flat.Magnitude > 0.1 then flat.Unit else root.CFrame.LookVector
+			spot = Vector3.new(root.Position.X, spot.Y, root.Position.Z) + dir * Drops.MinDistance
+		end
+	end
+	local base = ground(spot)
 	local host = Instance.new("Part")
 	host.Name = id
 	host.Size = Vector3.one * 0.4
@@ -144,7 +155,9 @@ local function spawnDrop(at: Vector3, id: string, owner: Player)
 		fitSize(model, if item.Slot == "Ring" or item.Slot == "Amulet" then Drops.SmallSize else Drops.Size)
 		-- spin round the piece's middle (not its grip / hinge)
 		local centre = model:GetBoundingBox()
-		model:PivotTo(host.CFrame * centre:Inverse() * model:GetPivot())
+		-- weapons lean over, so the spin shows the flat of the blade (upright, only its edge showed)
+		local lean = if item.Slot == "Weapon" then CFrame.Angles(0, 0, math.rad(Drops.WeaponLean)) else CFrame.identity
+		model:PivotTo(host.CFrame * lean * centre:Inverse() * model:GetPivot())
 		local handle = model.PrimaryPart :: BasePart
 		local weld = Instance.new("WeldConstraint")
 		weld.Part0 = host
@@ -177,17 +190,21 @@ local function spawnDrop(at: Vector3, id: string, owner: Player)
 		beam.Parent = host
 	end
 	-- the name in its tier colour
+	-- set up like the Armory labels, which render on phones (Asta 3: the AlwaysOnTop / scale-sized
+	-- one never showed): offset size, explicit Adornee, above the piece's top
 	local gui = Instance.new("BillboardGui")
-	gui.Size = UDim2.fromScale(7, 1.1) -- in studs, so it reads on phones too (offset size did not show)
-	gui.StudsOffsetWorldSpace = Vector3.new(0, 1.6, 0)
-	gui.AlwaysOnTop = true
+	gui.Name = "LootName"
+	gui.Adornee = host
+	gui.Size = UDim2.fromOffset(200, 34)
+	gui.StudsOffsetWorldSpace = Vector3.new(0, Drops.Size / 2 + 1, 0)
 	gui.MaxDistance = Drops.LabelDistance
 	gui.LightInfluence = 0
 	local text = Instance.new("TextLabel")
 	text.Size = UDim2.fromScale(1, 1)
 	text.BackgroundTransparency = 1
-	text.Font = Enum.Font.GothamBold
+	text.Font = Enum.Font.FredokaOne
 	text.TextScaled = true
+	text.TextWrapped = true
 	text.TextColor3 = look.Color
 	text.TextStrokeTransparency = 0.3
 	text.Text = item.Name
