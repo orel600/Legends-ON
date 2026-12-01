@@ -361,7 +361,9 @@ local function placement(entry: ModelSwapConfig.WeaponEntry, character: Model, v
 		end
 		local grip = findGrip(hand, entry.Grip)
 		if grip then
-			return grip.WorldCFrame * correction, hand
+			-- R15GripRotationDegrees: the correction points +Y up along the hanging arm (into the shoulder).
+			local turn = if entry.R15GripRotationDegrees then degrees(entry.R15GripRotationDegrees) else correction
+			return grip.WorldCFrame * turn, hand
 		end
 		return hand.CFrame, hand
 	end
