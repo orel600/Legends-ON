@@ -449,6 +449,31 @@ end
 
 local fades: { [TextLabel]: Tween } = {}
 
+-- The LEVEL UP card (XpBar) sits mid-screen: while it shows, both banners move above it.
+local watchedCard: GuiObject? = nil
+local function placeBanners()
+	local card = watchedCard
+	local over = card ~= nil and card.Visible
+	if streakLabel then
+		streakLabel.Position = UDim2.fromScale(0.5, if over then Cfg.Streak.YOverCard else Cfg.Streak.Y)
+	end
+	if slainLabel then
+		slainLabel.Position = UDim2.fromScale(0.5, if over then Cfg.Slain.YOverCard else Cfg.Slain.Y)
+	end
+end
+local function watchLevelCard()
+	if watchedCard then
+		return
+	end
+	local playerGui = localPlayer:FindFirstChildOfClass("PlayerGui")
+	local xpBar = playerGui and playerGui:FindFirstChild("XpBar")
+	local card = xpBar and xpBar:FindFirstChild("LevelUpCard", true)
+	if card and card:IsA("GuiObject") then
+		watchedCard = card
+		card:GetPropertyChangedSignal("Visible"):Connect(placeBanners)
+	end
+end
+
 local function show(
 	label: TextLabel,
 	scale: UIScale,
@@ -484,6 +509,11 @@ end
 
 local function onMyKill(model: Model, rank: number, colour: Color3)
 	local now = os.clock()
+	watchLevelCard()
+	placeBanners()
+	if gui then
+		gui:SetAttribute("HoldNoticesUntil", now + Cfg.HoldNoticesSeconds)
+	end
 	streakCount = if now - lastKillAt <= Cfg.Streak.Window then streakCount + 1 else 1
 	lastKillAt = now
 	local label, scale = streakLabel, streakScale
