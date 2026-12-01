@@ -126,6 +126,7 @@ local KillJuiceConfig = {
 		},
 		Seconds = 1.3,
 		Y = 0.26, -- screen height share of the banner centre
+		YOverCard = 0.1, -- while the LEVEL UP card shows (its top is at 0.22): above it
 	},
 
 	-- Rare and up (YOUR kill): "<Name> slain!" in the tier colour, under the streak line.
@@ -133,6 +134,7 @@ local KillJuiceConfig = {
 		Text = "{name} slain!",
 		Seconds = 1.8,
 		Y = 0.32,
+		YOverCard = 0.16,
 	},
 
 	-- Hit reaction (every hit a PLAYER lands on a living wild creature):
@@ -153,6 +155,10 @@ local KillJuiceConfig = {
 		HeadDegrees = -18,
 		ArmDegrees = -25,
 	},
+
+	-- After YOUR kill, server notices on the hint line (e.g. "New in your Legends Book") wait this
+	-- long, so they never cover the burst (StageHud reads the KillJuice gui's HoldNoticesUntil).
+	HoldNoticesSeconds = 0.9,
 
 	-- The finishing blow's damage number: bigger, gold and with a "!" (CombatFeedback).
 	KillNumberScale = 1.4,

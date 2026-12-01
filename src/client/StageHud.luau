@@ -147,8 +147,15 @@ function StageHud.start()
 			local xpBar = if xpGui then xpGui:FindFirstChild("XpBar") else nil
 			local card = if xpBar then xpBar:FindFirstChild("LevelUpCard", true) else nil
 			local text = payload.text
+			-- Magna 7: right after YOUR kill it also waits for the death burst (KillJuice).
+			local juice = if xpGui then xpGui:FindFirstChild("KillJuice") else nil
+			local holdUntil = if juice then juice:GetAttribute("HoldNoticesUntil") else nil
+			local burstWait = if type(holdUntil) == "number" then math.max(0, holdUntil - os.clock()) else 0
 			task.delay(
-				if card and card:IsA("GuiObject") and card.Visible then LevelConfig.Bar.PopupSeconds + 0.1 else 0,
+				math.max(
+					if card and card:IsA("GuiObject") and card.Visible then LevelConfig.Bar.PopupSeconds + 0.1 else 0,
+					burstWait
+				),
 				function()
 					table.insert(hintQueue, 1, text)
 					hintUntil = 0
