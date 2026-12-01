@@ -28,6 +28,7 @@ export type Look = {
 		GradeBrightness: number?,
 		HazeColor: Color3?, -- night haze colours, switched once mid-dusk (colours do not blend well)
 		HazeDecay: Color3?,
+		TintColor: Color3?, -- night grade tint (blends with the night amount)
 	}?,
 }
 
@@ -283,13 +284,16 @@ local WorldZonesConfig = {
 				-- and a little less lift keep them dark red-black against the glow; the near ground stays readable.
 				Night = {
 					Ambient = C(158, 98, 78),
-					OutdoorAmbient = C(150, 92, 72),
-					ExposureCompensation = 0.4,
+					-- Studio 1.12 (raycast): the far Rock cliffs lit by 150,92,72 at +0.4 read as a pale stone
+					-- band against the black sky. Less sky light, less exposure, and a red night tint.
+					OutdoorAmbient = C(124, 70, 52),
+					ExposureCompensation = 0.28,
 					HazeDensity = 0.22, -- 0.28 washed the cliffs pale, 0.17 left the far horizon bare grey
 					-- the day's orange haze turned the far horizon a flat pale grey at night: smoky ember red
 					HazeColor = C(96, 40, 28),
 					HazeDecay = C(40, 14, 12),
 					GradeBrightness = 0.03,
+					TintColor = C(255, 196, 174),
 				},
 			},
 			HazeDip = 0.85, -- the orange haze is a big jump from the meadow's (Studio 1.12)

@@ -135,6 +135,7 @@ end
 local function apply(base: Look, zone: Look, w: number, fogScale: number, hazeDip: number, night: number)
 	local ambient, outdoor, exposure = zone.Ambient, zone.OutdoorAmbient, zone.ExposureCompensation
 	local hazeDensity, gradeBrightness = zone.Haze.Density, zone.Grade.Brightness
+	local tint = zone.Grade.TintColor
 	local lift = zone.Night
 	if lift and night > 0 then
 		ambient = ambient:Lerp(lift.Ambient, night)
@@ -142,6 +143,7 @@ local function apply(base: Look, zone: Look, w: number, fogScale: number, hazeDi
 		exposure = mix(exposure, lift.ExposureCompensation, night)
 		hazeDensity = mix(hazeDensity, lift.HazeDensity or hazeDensity, night)
 		gradeBrightness = mix(gradeBrightness, lift.GradeBrightness or gradeBrightness, night)
+		tint = tint:Lerp(lift.TintColor or tint, night)
 	end
 	set(Lighting, "Brightness", mix(base.Brightness, zone.Brightness, w), base.Brightness)
 	set(Lighting, "Ambient", base.Ambient:Lerp(ambient, w), base.Ambient)
@@ -170,7 +172,7 @@ local function apply(base: Look, zone: Look, w: number, fogScale: number, hazeDi
 		set(grade, "Brightness", mix(base.Grade.Brightness, gradeBrightness, w), base.Grade.Brightness)
 		set(grade, "Contrast", mix(base.Grade.Contrast, zone.Grade.Contrast, w), base.Grade.Contrast)
 		set(grade, "Saturation", mix(base.Grade.Saturation, zone.Grade.Saturation, w), base.Grade.Saturation)
-		set(grade, "TintColor", base.Grade.TintColor:Lerp(zone.Grade.TintColor, w), base.Grade.TintColor)
+		set(grade, "TintColor", base.Grade.TintColor:Lerp(tint, w), base.Grade.TintColor)
 	end
 end
 
