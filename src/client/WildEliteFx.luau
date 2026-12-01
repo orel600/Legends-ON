@@ -120,9 +120,12 @@ function WildEliteFx.start()
 		local t = os.clock()
 		for gem, base in gems do
 			if gem.Parent and (base.Position - eye).Magnitude <= RANGE then
+				local tilt = if gem:GetAttribute("NoTilt") == true -- gear loot drops (thread "Gauche 5")
+					then CFrame.identity
+					else CFrame.Angles(math.rad(45), 0, math.rad(45))
 				gem.CFrame = CFrame.new(base.Position + Vector3.new(0, math.sin(t * BOB_SPEED) * BOB, 0))
 					* CFrame.Angles(0, t * SPIN, 0)
-					* CFrame.Angles(math.rad(45), 0, math.rad(45))
+					* tilt
 			end
 		end
 	end)

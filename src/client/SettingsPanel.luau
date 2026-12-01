@@ -10,6 +10,7 @@ local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 local CharacterSelect = require(script.Parent.CharacterSelect)
 local ControlsHints = require(script.Parent.ControlsHints)
 local LegendsBook = require(script.Parent.LegendsBook)
+local GearBag = require(script.Parent.GearBag)
 local MusicDirector = require(script.Parent.MusicDirector)
 local PartyHud = require(script.Parent.PartyHud)
 local QuestTracker = require(script.Parent.QuestTracker)
@@ -108,6 +109,12 @@ function SettingsPanel.start()
 				end,
 			},
 			{
+				text = "Gear", -- Gauche 5: the gear bag
+				run = function()
+					GearBag.toggle()
+				end,
+			},
+			{
 				text = "Book",
 				run = function()
 					LegendsBook.toggle()
@@ -115,7 +122,7 @@ function SettingsPanel.start()
 			},
 			{ text = "Settings", run = SettingsPanel.open },
 		}
-		-- Two columns so 7 entries still fit a landscape phone (375 tall) under the Menu button.
+		-- Two columns so 8 entries still fit a landscape phone (375 tall) under the Menu button.
 		local rows = math.ceil(#entries / 2)
 		local sheet = UiKit.panel(gui, UDim2.fromOffset(328, rows * 56 + 12), UDim2.fromOffset(12, 112), Vector2.zero)
 		sheet.Name = "MenuSheet"

@@ -52,6 +52,7 @@ local GatherFx = require(script.GatherFx)
 local GatherBag = require(script.GatherBag)
 local GatherJuice = require(script.GatherJuice)
 local GearPrompt = require(script.GearPrompt)
+local CapeSway = require(script.CapeSway)
 local WildEliteFx = require(script.WildEliteFx)
 local BossAnimator = require(script.BossAnimator)
 local WildSounds = require(script.WildSounds)
@@ -71,6 +72,7 @@ local KillJuice = require(script.KillJuice)
 local XpBar = require(script.XpBar)
 local DailyCard = require(script.DailyCard)
 local LegendsBook = require(script.LegendsBook)
+local GearBag = require(script.GearBag)
 local PetFollow = require(script.PetFollow)
 local StatsPanel = require(script.StatsPanel)
 
@@ -155,3 +157,5 @@ XpBar.start() -- hero level, XP bar, level-up popup + burst
 GearPrompt.start() -- Armory prompts show your own costs / equipped state
 DailyCard.start() -- daily login streak reward card (after the tutorial is done)
 LegendsBook.start() -- the Legends Book: creatures, places, gear, trophies and their titles
+GearBag.start() -- the gear bag: everything you found, tap to wear (thread "Gauche 5")
+CapeSway.start() -- legend-set capes lean back as heroes run (thread "Luck 5")
