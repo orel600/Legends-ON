@@ -215,6 +215,9 @@ local UiConfig = {
 		NewcomerGateStuds = 45,
 		-- The class picker that opens on a new player's arrival closes itself this long after a pick.
 		PickCloseSeconds = 0.8,
+		-- After the last step, the story picks up (StoryConfig DoneByTutorial steps) this much later, so
+		-- its first lines come after the tutorial's 7 s "You're ready" card.
+		StoryHandoffSeconds = 8,
 		-- Phones: HUD ScreenGuis hidden until the tutorial is done, so one goal is all you see.
 		HideOnPhoneUntilDone = { "QuestTracker", "BountyLine", "PartyHud" },
 	},

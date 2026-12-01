@@ -54,6 +54,9 @@ export type Step = {
 	Item: string?,
 	Lair: string?, -- Boss: WildEliteConfig.Boss.Lairs Name it is called to
 	Say: { Line }?, -- shown when this step is done
+	-- Done by itself (its Say still plays) once the player FINISHED the first-time tutorial (not a
+	-- skip): the tutorial already took them out of town, so no walk back just to hear this.
+	DoneByTutorial: boolean?,
 }
 
 export type Chapter = {
@@ -181,6 +184,7 @@ local StoryConfig = {
 					Id = "Ch1Elder",
 					Kind = "Talk",
 					Npc = "Elder",
+					DoneByTutorial = true, -- Asta 5: no 300-stud walk back to town after the tutorial
 					Text = "Talk to Elder Maren at the Town Hall",
 					Say = {
 						{
