@@ -380,6 +380,12 @@ local function dress(model: Model)
 	if head and head:IsA("BasePart") then
 		head.Color = look.Head
 	end
+	if look.HideBody then
+		root.Transparency = 1
+		if head and head:IsA("BasePart") then
+			head.Transparency = 1
+		end
+	end
 	model:SetAttribute("DisplayName", look.Name)
 	local skin = Instance.new("Folder")
 	skin.Name = "ForestSkin"
