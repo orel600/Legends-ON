@@ -750,6 +750,8 @@ local function buildTrader(parent: Instance)
 			Enum.Material.Wood
 		)
 	end
+	-- A lamp, so he can be found at night (Noelle 4: nearly invisible after dusk).
+	TownProps.lampPost(parent, (cf * CFrame.new(-4.2, 0, -1.6)).Position)
 	-- A pile of stones (one pale box read as a floating crate, Noelle 4).
 	local pileAt = cf * CFrame.new(3.2, 0, 2.6)
 	for i, stone in
