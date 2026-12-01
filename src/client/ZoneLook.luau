@@ -132,20 +132,22 @@ end
 -- grade and haze density blend smoothly; the haze's colour and Haze amount do not blend well
 -- (Roblox re-shades the sky on each change, DevForum), so they switch once at the middle of the
 -- border band, where the haze density dips (BorderBand.HazeDip) so the switch is not visible.
-local function apply(base: Look, zone: Look, w: number, fogScale: number)
+local function apply(base: Look, zone: Look, w: number, fogScale: number, hazeDip: number, night: number)
+	local ambient, outdoor, exposure = zone.Ambient, zone.OutdoorAmbient, zone.ExposureCompensation
+	local lift = zone.Night
+	if lift and night > 0 then
+		ambient = ambient:Lerp(lift.Ambient, night)
+		outdoor = outdoor:Lerp(lift.OutdoorAmbient, night)
+		exposure = mix(exposure, lift.ExposureCompensation, night)
+	end
 	set(Lighting, "Brightness", mix(base.Brightness, zone.Brightness, w), base.Brightness)
-	set(Lighting, "Ambient", base.Ambient:Lerp(zone.Ambient, w), base.Ambient)
-	set(Lighting, "OutdoorAmbient", base.OutdoorAmbient:Lerp(zone.OutdoorAmbient, w), base.OutdoorAmbient)
+	set(Lighting, "Ambient", base.Ambient:Lerp(ambient, w), base.Ambient)
+	set(Lighting, "OutdoorAmbient", base.OutdoorAmbient:Lerp(outdoor, w), base.OutdoorAmbient)
 	set(Lighting, "ColorShift_Top", base.ColorShift_Top:Lerp(zone.ColorShift_Top, w), base.ColorShift_Top)
-	set(
-		Lighting,
-		"ExposureCompensation",
-		mix(base.ExposureCompensation, zone.ExposureCompensation, w),
-		base.ExposureCompensation
-	)
+	set(Lighting, "ExposureCompensation", mix(base.ExposureCompensation, exposure, w), base.ExposureCompensation)
 	local haze = hazeOf()
 	if haze then
-		local dip = 1 - WorldZonesConfig.BorderBand.HazeDip * (1 - math.abs(2 * w - 1))
+		local dip = 1 - hazeDip * (1 - math.abs(2 * w - 1))
 		set(haze, "Density", mix(base.Haze.Density, zone.Haze.Density * fogScale, w) * dip, base.Haze.Density)
 		set(haze, "Offset", mix(base.Haze.Offset, zone.Haze.Offset, w), base.Haze.Offset)
 		set(haze, "Glare", mix(base.Haze.Glare, zone.Haze.Glare, w), base.Haze.Glare)
@@ -292,6 +294,14 @@ local function standingAt(): Vector3?
 	return if camera then camera.Focus.Position else nil
 end
 
+local function dipOf(zone: Zone): number
+	return zone.HazeDip or WorldZonesConfig.BorderBand.HazeDip
+end
+
+local function nightNow(): number
+	return TownClock.nightAmount(Lighting.ClockTime)
+end
+
 local function approach(value: number, goal: number, step: number): number
 	if value < goal then
 		return math.min(value + step, goal)
@@ -371,11 +381,11 @@ function ZoneLook.start()
 					refreshIn -= dt
 					if top ~= showing or math.abs(w - shown) > 0.002 or refreshIn <= 0 then
 						refreshIn = 1 -- also keeps the look if the server rewrites a value
-						apply(base, top.Look, w, fogScale)
+						apply(base, top.Look, w, fogScale, dipOf(top), nightNow())
 						showing, shown = top, w
 					end
 				elseif showing then
-					apply(base, showing.Look, 0, fogScale) -- exactly what the server had set
+					apply(base, showing.Look, 0, fogScale, 0, 0) -- exactly what the server had set
 					table.clear(written)
 					showing, shown = nil, 0
 				end

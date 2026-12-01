@@ -19,6 +19,8 @@ export type Look = {
 	ExposureCompensation: number,
 	Haze: { Density: number, Offset: number, Color: Color3, Decay: Color3, Glare: number, Haze: number },
 	Grade: { Brightness: number, Contrast: number, Saturation: number, TintColor: Color3 },
+	-- Optional night lift (blended in by TownClock.nightAmount) so a dark zone stays readable.
+	Night: { Ambient: Color3, OutdoorAmbient: Color3, ExposureCompensation: number }?,
 }
 
 -- One particle layer of a zone's weather (client ZoneLook). The emitter is a flat box that follows
@@ -62,6 +64,7 @@ export type Zone = {
 	Cliff: { Color: Color3, Cap: Color3?, Material: Enum.Material },
 	Props: { Seed: number, Trees: number, Rocks: number, Crystals: number },
 	Look: Look,
+	HazeDip: number?, -- overrides BorderBand.HazeDip (a stronger dip hides a bigger haze colour jump)
 	Layers: { Layer },
 }
 
@@ -177,11 +180,15 @@ local WorldZonesConfig = {
 				{
 					Name = "Snow",
 					Texture = "rbxasset://textures/particles/sparkles_main.dds",
-					Color = ColorSequence.new(C(255, 255, 255)),
+					-- a cool blue-white, a touch bigger: pure white flakes vanished against the snow
+					-- ground on a phone (Studio 1.12)
+					Color = ColorSequence.new(C(206, 222, 246)),
 					Rate = 70,
 					Lifetime = NumberRange.new(5, 7),
 					Speed = NumberRange.new(6, 10),
-					Size = NumberSequence.new(0.35),
+					Size = NumberSequence.new(0.5),
+					LightInfluence = 0.35,
+					PhoneScale = 0.8,
 					RotSpeed = NumberRange.new(-60, 60),
 					Anchor = "Sky",
 					Height = 35,
@@ -260,7 +267,14 @@ local WorldZonesConfig = {
 					Haze = 2.6,
 				},
 				Grade = { Brightness = -0.02, Contrast = 0.16, Saturation = 0.08, TintColor = C(255, 218, 196) },
+				-- Studio 1.12: at night the basalt went almost black away from the lava
+				Night = {
+					Ambient = C(150, 96, 76),
+					OutdoorAmbient = C(160, 104, 84),
+					ExposureCompensation = 0.3,
+				},
 			},
+			HazeDip = 0.85, -- the orange haze is a big jump from the meadow's (Studio 1.12)
 			Layers = {
 				{
 					Name = "Embers",
