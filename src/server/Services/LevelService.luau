@@ -29,6 +29,7 @@ local PlayerData = require(script.Parent.PlayerData)
 local Remotes = require(script.Parent.Remotes)
 local RewardService = require(script.Parent.RewardService)
 local WildService = require(script.Parent.WildService)
+local Boosts = require(script.Parent.Boosts)
 
 local LevelService = {}
 
@@ -153,6 +154,7 @@ function LevelService.addXp(player: Player, amount: number, source: string): num
 		return 0
 	end
 	amount = FriendBonusService.apply(player, "xp", source, amount) -- +10% with a friend (open world only)
+	amount = Boosts.apply(player, "Xp", amount) -- pet bonus
 	local oldLevel = data.Level
 	local xp = data.Xp + amount
 	local level = oldLevel

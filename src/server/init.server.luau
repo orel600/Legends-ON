@@ -54,6 +54,7 @@ local GearService = require(Services.GearService)
 local WeaponSkillService = require(Services.WeaponSkillService)
 local ClassSkillService = require(Services.ClassSkillService)
 local BookService = require(Services.BookService)
+local PetService = require(Services.PetService)
 local GatherService = require(Services.GatherService)
 local PerkService = require(Services.PerkService)
 local QuestService = require(Services.QuestService)
@@ -156,6 +157,7 @@ WildEliteService.start() -- elites, the world mini-boss, trophy drops (after Wil
 GatherService.start() -- trees and rocks to gather outside the walls + the trader (after TownService); registers onLoaded
 ShopService.start() -- shop displays in town (after TownService); registers onLoaded
 WorldDiscoveryService.start() -- landmarks, waystones, secrets, caches, lore (after WorldZones + Gather); registers onLoaded
+PetService.start() -- the Pet Nest: eggs, pets that follow you + their bonus (after Town/Gather); registers onLoaded
 WorldPerf.start() -- phone performance sweep of the open-world folders (after the world builders)
 ErrandService.start() -- town errands from the shopkeepers (after Town/Wild/Gather/Shop); registers onLoaded
 StoryService.start() -- the main story (after Town/Wild/WildElite/Gather/Shop/WorldDiscovery); registers onLoaded
