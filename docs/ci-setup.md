@@ -53,6 +53,14 @@ Name `TEST_PLACE_BRANCH`, Value `main`.
 1. ב-Creator Hub, בחוויה של ניר: Places > Add place (ריק). להעתיק את ה-Place ID.
 2. אורל מוסיף Variable: Name `ROBLOX_CI_PLACE_ID`, Value: המספר.
 
+## הדגמים (מפלצות, נשקים, דמויות)
+
+הדגמים המיובאים לא נמצאים בקוד אלא בקבצי מקום מקומיים אצל ניר. לכן הם נשמרים בריפו בתיקייה `models/`
+(קובץ `.rbxm` לכל קבוצה: Creatures, Gear, Keepers, Pets), והעדכון האוטומטי מכניס אותם למקום הבדיקה.
+כל עוד `models/` ריק, העדכון האוטומטי **לא שומר** (כדי לא לשמור מקום בלי דגמים).
+ייצוא מחדש אחרי ייבוא דגם חדש ב-Studio: `lune run tools/ci/export-models models <קובץ1.rbxl> <קובץ2.rbxl>`.
+הדגמים לא נכנסים ל-`default.project.json`, כדי ש-`rojo serve` של אורל לא ייגע בדגמים במקום שלו.
+
 ## טוב לדעת
 
 - **Studio פתוח על מקום הבדיקה?** אם תשמור מ-Studio אחרי שהעדכון רץ, תדרוס אותו עם הגרסה הישנה.

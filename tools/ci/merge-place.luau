@@ -1,6 +1,10 @@
 --!nocheck
 -- Merges a fresh Rojo build into the current test place, so Studio-only content is kept.
--- Usage: lune run tools/ci/merge-place <base.rbxl> <code.rbxl> <out.rbxl>
+-- Usage: lune run tools/ci/merge-place <base.rbxl> <code.rbxl> <out.rbxl> [--models <dir>] [--require-models]
+--   --models <dir>     put every <dir>/<Group>.rbxm into ServerStorage.Models.<Group> (model by model,
+--                      same name replaced, others kept). The repo's models/ folder, exported with
+--                      tools/ci/export-models.luau from the local place files that hold the imported models.
+--   --require-models   stop if the result has no models at all, so a place without them is never saved.
 --
 -- Why: real models (Meshy monsters, weapons, NPCs) are imported into the PLACE (ServerStorage.Models),
 -- not into Rojo. Saving a plain `rojo build` would wipe them. So we take the place as it is now and
@@ -12,9 +16,22 @@ local roblox = require("@lune/roblox")
 local serde = require("@lune/serde")
 
 local basePath, codePath, outPath = process.args[1], process.args[2], process.args[3]
--- Pass "--allow-no-models" only on purpose: by default a place without ServerStorage.Models is refused,
--- because saving it would mean the download gave us the wrong (or an empty) place.
-local allowNoModels = process.args[4] == "--allow-no-models"
+local modelsDir, requireModels = nil, false
+do
+	local i = 4
+	while process.args[i] do
+		local arg = process.args[i]
+		if arg == "--models" then
+			modelsDir = process.args[i + 1]
+			i += 2
+		elseif arg == "--require-models" then
+			requireModels = true
+			i += 1
+		else
+			error(`unknown option {arg}`)
+		end
+	end
+end
 if not (basePath and codePath and outPath) then
 	error("usage: lune run tools/ci/merge-place <base.rbxl> <code.rbxl> <out.rbxl>")
 end
@@ -91,19 +108,51 @@ for _, names in mounts do
 	print(`replaced {label} (old copies removed: {removed})`)
 end
 
--- Report what Studio-only content was kept, so the log shows models were not lost.
+-- Models from the repo: ServerStorage.Models.<Group>.<model>, replacing same-name models only.
+if modelsDir then
+	assert(fs.isDir(modelsDir), `no {modelsDir}/ folder: export the models first (tools/ci/export-models.luau)`)
+	local serverStorage = base:GetService("ServerStorage")
+	local root = serverStorage:FindFirstChild("Models")
+	if root == nil then
+		root = roblox.Instance.new("Folder")
+		root.Name = "Models"
+		root.Parent = serverStorage
+	end
+	for _, file in fs.readDir(modelsDir) do
+		if string.match(file, "%.rbxm$") then
+			for _, source in roblox.deserializeModel(fs.readFile(`{modelsDir}/{file}`)) do
+				local group = root:FindFirstChild(source.Name)
+				if group == nil then
+					group = roblox.Instance.new("Folder")
+					group.Name = source.Name
+					group.Parent = root
+				end
+				for _, model in source:GetChildren() do
+					local old = group:FindFirstChild(model.Name)
+					if old then
+						old:Destroy()
+					end
+					model:Clone().Parent = group
+				end
+				print(`added models from {file}: Models.{source.Name} ({#source:GetChildren()})`)
+			end
+		end
+	end
+end
+
+-- Report the models in the result, so the log shows nothing was lost.
 local models = base:GetService("ServerStorage"):FindFirstChild("Models")
-if models then
+if models and #models:GetChildren() > 0 then
 	local groups = {}
 	for _, group in models:GetChildren() do
 		table.insert(groups, `{group.Name}({#group:GetChildren()})`)
 	end
 	table.sort(groups)
-	print(`kept ServerStorage.Models: {table.concat(groups, ", ")}`)
-elseif allowNoModels then
-	print("WARNING: the current place has no ServerStorage.Models; creatures and gear will use placeholders")
+	print(`ServerStorage.Models: {table.concat(groups, ", ")}`)
+elseif requireModels then
+	error("no ServerStorage.Models in the place or in models/; stopping so a place without models is not saved")
 else
-	error("the downloaded place has no ServerStorage.Models; stopping so the imported models are not lost")
+	print("WARNING: no ServerStorage.Models; creatures and gear will use placeholders")
 end
 
 fs.writeFile(outPath, roblox.serializePlace(base))
