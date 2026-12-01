@@ -3,7 +3,7 @@
 set -euo pipefail
 mkdir -p "$HOME/bin"
 cd "$(mktemp -d)"
-get() { curl -sSfL --retry 3 -o tool.zip "$1" && unzip -o -q tool.zip -d "$HOME/bin" && rm tool.zip; }
+get() { curl -sSfL --retry 5 --retry-delay 5 --retry-all-errors -o tool.zip "$1" && unzip -o -q tool.zip -d "$HOME/bin" && rm tool.zip; }
 get https://github.com/rojo-rbx/rojo/releases/download/v7.7.1/rojo-7.7.1-linux-x86_64.zip
 get https://github.com/Kampfkarren/selene/releases/download/0.32.0/selene-0.32.0-linux.zip
 get https://github.com/JohnnyMorganz/StyLua/releases/download/v2.6.0/stylua-linux-x86_64.zip
