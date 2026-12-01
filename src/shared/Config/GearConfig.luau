@@ -105,6 +105,7 @@ export type Look = {
 	Emissive: number?,
 	RotationDegrees: Vector3?, -- extra turn if the auto-upright guessed wrong
 	EyeAt: number?, -- swords: a glowing point (the eye in the guard), share of the length from the pommel
+	EyeColor: Color3?, -- colour of that point (default: the item accent)
 	RackYawDegrees: number?, -- rack only: turn around the upright axis so the flat face meets the viewer
 }
 
@@ -700,6 +701,24 @@ local GearConfig = {
 		-- the imported mesh (no PrimaryPart) already shows its flat face to the gate: no RackYawDegrees
 		-- (90 turned it edge-on, Asta 3 re-check 30.11)
 		CindermawJaw = { Length = 4.2, GripShare = 0.19, Emissive = 0.8, EyeAt = 0.38 },
+		-- 3 Legendary loot swords (thread "Gauche 5", 1.12): CreativeClaw nano-banana-2 concepts (30.11) made
+		-- into 3D by hyper3d-lowpoly. Each one is the weapon of a legend set's monster / the town's Warden.
+		-- Grip and eye points measured on the concept art (share of the length from the pommel).
+		L_Fang_Legendary = { Length = 4.2, GripShare = 0.17, Emissive = 0.3, EyeAt = 0.38 }, -- amber gem
+		L_Titan_Legendary = {
+			Length = 4.2,
+			GripShare = 0.16,
+			Emissive = 0.25,
+			EyeAt = 0.36, -- the stone face's teal eyes
+			EyeColor = C(60, 230, 210),
+		},
+		L_Frost_Legendary = {
+			Length = 4.2,
+			GripShare = 0.19,
+			Emissive = 0.3,
+			EyeAt = 0.45, -- the frozen heart
+			EyeColor = C(150, 235, 255),
+		},
 		OakBuckler = { Length = 2.4, Out = 0.44, Emissive = 0.15 },
 		StoneWard = { Length = 2.4, Out = 0.24, Emissive = 0.25 },
 		StormAegis = { Length = 2.4, Out = 0.25, Emissive = 0.3 },

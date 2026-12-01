@@ -14,6 +14,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GearConfig = require(ReplicatedStorage.Shared.Config.GearConfig)
+local GearLootConfig = require(ReplicatedStorage.Shared.Config.GearLootConfig)
 local ArenaConfig = require(ReplicatedStorage.Shared.Config.ArenaConfig)
 local TownConfig = require(ReplicatedStorage.Shared.Config.TownConfig)
 local WildConfig = require(ReplicatedStorage.Shared.Config.WildConfig)
@@ -455,6 +456,37 @@ local function buildShield(folder: Instance, torso: BasePart, item: Item, id: st
 	end
 end
 
+-- Legendary glow (Nir 1.12): one invisible box round the torso emits rising gold motes, more for
+-- each Legendary piece worn; a soft light only when the weapon has none (one light per hero).
+local function legendAura(folder: Instance, torso: BasePart, count: number, lit: boolean)
+	if count < 1 then
+		return
+	end
+	local fx = GearLootConfig.LegendFx
+	local box = piece(folder, torso, "LegendAura", V3(2.2, 2.6, 1.4), CFrame.new(0, -0.3, 0), fx.Color)
+	box.Transparency = 1
+	box.CastShadow = false
+	local rate = math.min(fx.WornRate + (count - 1) * fx.WornRatePerPiece, fx.WornRateMax)
+	local e = emitter(box, fx.Color, rate, fx.WornSize, 0.3, fx.WornLife)
+	e.Name = "LegendAura"
+	e.Shape = Enum.ParticleEmitterShape.Box
+	e.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
+	e.SpreadAngle = Vector2.new(15, 15)
+	e.EmissionDirection = Enum.NormalId.Top
+	e.Acceleration = V3(0, fx.WornRise, 0)
+	e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	e.LightInfluence = 0
+	if not lit then
+		local light = Instance.new("PointLight")
+		light.Name = "LegendAura"
+		light.Color = fx.Color
+		light.Range = fx.WornLight.Range
+		light.Brightness = fx.WornLight.Brightness
+		light.Shadows = false
+		light.Parent = box
+	end
+end
+
 local function buildAura(folder: Instance, root: BasePart, item: Item)
 	local look = GearConfig.Auras[item.Aura or ""]
 	if not look then
@@ -633,7 +665,20 @@ wear = function(player: Player)
 	if root and root:IsA("BasePart") and skin then
 		buildAura(folder, root, skin)
 	end
-	enchantWeapon(character, equipped(player, "Weapon"), gear.Equipped.Weapon)
+	local weaponItem = equipped(player, "Weapon")
+	enchantWeapon(character, weaponItem, gear.Equipped.Weapon)
+	if torso and torso:IsA("BasePart") then
+		local legends = 0
+		for _, slot in { "Weapon", "Shield", "Helmet", "Armor", "Cape", "Amulet", "Ring" } do
+			local worn = equipped(player, slot)
+			if worn and worn.Rarity == "Legendary" then
+				legends += 1
+			end
+		end
+		-- enchantWeapon lights every crafted weapon and loot weapons from Rare up
+		local lit = weaponItem ~= nil and (not weaponItem.Loot or (LOOT_RANK[weaponItem.Rarity] or 1) >= 3)
+		legendAura(folder, torso, legends, lit)
+	end
 	local kit = player:GetAttribute("Class")
 	GearWorn.dress(character, {
 		Helmet = gear.Equipped.Helmet,
