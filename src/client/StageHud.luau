@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
+local LevelConfig = require(ReplicatedStorage.Shared.Config.LevelConfig)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
@@ -140,8 +141,19 @@ function StageHud.start()
 		elseif kind == "Notice" and type(payload.text) == "string" then
 			-- server message for this player only (forge, run summary): shown at once on the hint line,
 			-- so a banner sent at the same moment (e.g. "Stage 1 cleared!") does not hide it
-			table.insert(hintQueue, 1, payload.text)
-			hintUntil = 0
+			-- A notice sent with a level up (e.g. a "reach level N" feat) waits until the LEVEL UP card
+			-- is gone, so it never covers the card's "+1 stat point" line (Asta test 30.11).
+			local xpGui = Players.LocalPlayer:FindFirstChild("PlayerGui")
+			local xpBar = if xpGui then xpGui:FindFirstChild("XpBar") else nil
+			local card = if xpBar then xpBar:FindFirstChild("LevelUpCard", true) else nil
+			local text = payload.text
+			task.delay(
+				if card and card:IsA("GuiObject") and card.Visible then LevelConfig.Bar.PopupSeconds + 0.1 else 0,
+				function()
+					table.insert(hintQueue, 1, text)
+					hintUntil = 0
+				end
+			)
 		end
 	end)
 

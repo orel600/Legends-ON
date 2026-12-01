@@ -48,6 +48,8 @@ function PlayerDataSchema.template(): Data
 		Pets = {}, -- hatched pets { [PetId] = count } (PetService)
 		Pet = "", -- equipped pet id ("" = none)
 		PetPity = {}, -- hatches in a row without each rarity { Epic = n, Legendary = n } (PetConfig.Pity)
+		-- stat points (HeroStatsService / StatsConfig); its own Version refunds points when the system changes
+		HeroStats = { Version = 1, Spent = {}, Respecs = 0 },
 	}
 end
 
