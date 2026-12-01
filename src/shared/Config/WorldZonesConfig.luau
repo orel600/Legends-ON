@@ -275,12 +275,14 @@ local WorldZonesConfig = {
 				},
 				Grade = { Brightness = -0.02, Contrast = 0.16, Saturation = 0.08, TintColor = C(255, 218, 196) },
 				-- Studio 1.12: at night the basalt went almost black away from the lava
+				-- Noelle 4 (1.12 tour): the far cliffs washed out pale in the orange night haze. Thinner haze
+				-- and a little less lift keep them dark red-black against the glow; the near ground stays readable.
 				Night = {
-					Ambient = C(170, 112, 90),
-					OutdoorAmbient = C(178, 118, 96),
-					ExposureCompensation = 0.5,
-					HazeDensity = 0.28,
-					GradeBrightness = 0.05,
+					Ambient = C(158, 98, 78),
+					OutdoorAmbient = C(150, 92, 72),
+					ExposureCompensation = 0.4,
+					HazeDensity = 0.17,
+					GradeBrightness = 0.03,
 				},
 			},
 			HazeDip = 0.85, -- the orange haze is a big jump from the meadow's (Studio 1.12)
