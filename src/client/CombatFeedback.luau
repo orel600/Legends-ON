@@ -14,6 +14,7 @@ local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local TankKitConfig = require(ReplicatedStorage.Shared.Config.TankKitConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
+local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 
 local ClientConfig = CombatConfig.Client
 
@@ -237,15 +238,25 @@ local function damageNumber(model: Model, amount: number)
 	billboard.Name = "DamageNumber"
 	billboard.Adornee = anchor
 	billboard.AlwaysOnTop = true
-	billboard.Size = UDim2.fromOffset(80, 40)
+	-- Gauche: bigger hits = bigger numbers that pop in; damage YOU take is red.
+	local look = UiConfig.DamageNumbers
+	local onMe = model == Players.LocalPlayer.Character
+	local weight = math.clamp(amount / look.BigHit, 0, 1)
+	local scale = 1 + (look.MaxScale - 1) * weight
+	local finalSize = UDim2.fromOffset(look.BaseSize.X * scale, look.BaseSize.Y * scale)
+	billboard.Size = UDim2.fromOffset(finalSize.X.Offset * 0.5, finalSize.Y.Offset * 0.5)
 	billboard.StudsOffset = Vector3.new((math.random() - 0.5) * 2, 2, 0)
+	TweenService:Create(billboard, TweenInfo.new(look.PopSeconds, Enum.EasingStyle.Back), { Size = finalSize }):Play()
 
 	local label = Instance.new("TextLabel")
 	label.BackgroundTransparency = 1
 	label.Size = UDim2.fromScale(1, 1)
-	label.Font = Enum.Font.GothamBold
+	label.Font = Enum.Font.GothamBlack
 	label.TextScaled = true
-	label.TextColor3 = ClientConfig.DamageNumberColor
+	label.TextColor3 = if onMe
+		then look.OwnDamageColor
+		elseif weight >= 1 then look.BigHitColor
+		else ClientConfig.DamageNumberColor
 	label.TextStrokeTransparency = 0.3
 	label.Text = tostring(math.round(amount))
 	label.Parent = billboard
@@ -311,7 +322,9 @@ local function windupTell(attacker: Model, seconds: number)
 	local h = highlight :: Highlight
 	local oldColor, oldFill = h.FillColor, h.FillTransparency
 	h.FillColor = tell.Color
-	h.FillTransparency = tell.FillTransparency
+	-- A real animated model (the wild boss) already shows its windup: a lighter fill keeps its texture.
+	local modelFill = attacker:GetAttribute("WindupFillTransparency")
+	h.FillTransparency = if type(modelFill) == "number" then modelFill else tell.FillTransparency
 	task.delay(seconds, function()
 		if temporary then
 			h:Destroy()

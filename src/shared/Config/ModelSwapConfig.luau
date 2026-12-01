@@ -24,6 +24,10 @@ export type WeaponEntry = {
 	-- hand weapons on a RIGGED visual: an extra turn after GripCorrectionDegrees at the grip
 	-- (rest = grip * correction * this). nil = none. The static path never reads it.
 	RigGripRotationDegrees: Vector3?,
+	-- hand weapons on the PLAIN R15 hand (no swapped model, e.g. a Rojo-built test place): the turn at
+	-- the hand's grip attachment instead of GripCorrectionDegrees. (90, 0, 0) = +Y straight up along the
+	-- hanging arm (through the shoulder); 0 = straight ahead; 45 = ahead and up. nil = the correction.
+	R15GripRotationDegrees: Vector3?,
 	-- true: ONE Weld ("WeaponGrip") from the holder to the weapon's PrimaryPart (its parts must be
 	-- welded to it already), so the client can swing the whole weapon (Stormrend).
 	Swing: boolean?,
@@ -119,6 +123,7 @@ local ModelSwapConfig = {
 				Grip = "LeftGripAttachment",
 				BodyOffset = Vector3.new(-1.2, 2.2, 0), -- QUINN (left hand = -X); 2.2 for the Stormstring bow at 0.8
 				BodyRotationDegrees = Vector3.zero,
+				R15GripRotationDegrees = Vector3.new(60, 0, 0), -- plain R15: bow up, tilted 30 deg ahead of the arm
 			},
 			{
 				Weapon = "Quiver",
@@ -138,6 +143,7 @@ local ModelSwapConfig = {
 				-- Rigged rest grip (Orel yes 19.11, ARI measured in Studio on SwordFighterRig): blade forward
 				-- and 45 deg down, edges front / back; the attack clips are authored for it.
 				RigGripRotationDegrees = Vector3.new(44.59, -90, 0),
+				R15GripRotationDegrees = Vector3.new(45, 0, 0), -- plain R15: blade ahead and up, clear of the arm
 				Swing = true,
 			},
 		},
@@ -150,6 +156,7 @@ local ModelSwapConfig = {
 				-- Crystal Staff's pivot is its grip centre too); was 2.6 for ARI's staff.
 				BodyOffset = Vector3.new(1.5, 2.2, 0),
 				BodyRotationDegrees = Vector3.zero,
+				R15GripRotationDegrees = Vector3.new(70, 0, 0), -- plain R15: staff up, leaning 20 deg ahead of the arm
 				-- One grip weld only, so the staff's own crystal / shard welds stay free for the client
 				-- spin (CrystalStaffSpin). Nothing swings it (StormrendFX only drives Stormrend).
 				Swing = true,
@@ -166,6 +173,7 @@ local ModelSwapConfig = {
 				Grip = "RightGripAttachment",
 				BodyOffset = Vector3.new(1.3, 1.8, 0), -- QUINN (right hand = +X): the Twin Hooks grip at the hand
 				BodyRotationDegrees = Vector3.new(180, 0, 0), -- blade down (if it reads badly: -90 = forward)
+				R15GripRotationDegrees = Vector3.zero, -- plain R15: blade straight ahead
 			},
 			{
 				Weapon = "BladeR",
@@ -173,6 +181,7 @@ local ModelSwapConfig = {
 				Grip = "LeftGripAttachment",
 				BodyOffset = Vector3.new(-1.3, 1.8, 0), -- QUINN (left hand = -X): the Twin Hooks grip at the hand
 				BodyRotationDegrees = Vector3.new(180, 0, 0), -- blade down (if it reads badly: -90 = forward)
+				R15GripRotationDegrees = Vector3.zero, -- plain R15: blade straight ahead
 			},
 		},
 		-- Storm Maces (StormMacesBuilder) CROSSED ON THE BACK (Orel's standing order for the tank).
@@ -228,6 +237,29 @@ local ModelSwapConfig = {
 		W9 = Vector3.new(3.4, 1.4, 3.4),
 		W10 = Vector3.new(6, 5.5, 4.5),
 	} :: { [string]: Vector3 },
+
+	-- Stage 2 (Nir 24.11): a slot with no model of its own wears its stage 1 cousin's model, fitted to its
+	-- own (bigger) BodySize. A model named after the slot itself (e.g. Creatures.W11) always wins.
+	CreatureVisualOf = {
+		W11 = "W1",
+		W12 = "W2",
+		W13 = "W3",
+		W14 = "W4",
+		W15 = "W6",
+		W16 = "W8",
+		W17 = "W7",
+		W18 = "W9",
+		W19 = "W10",
+		W20 = "W1", -- stage 3
+		W21 = "W2",
+		W22 = "W5",
+		W23 = "W8",
+		W24 = "W6",
+		W25 = "W9",
+		W26 = "W1",
+		W27 = "W10",
+		W28 = "W7",
+	} :: { [string]: string },
 
 	-- Optional per kit: a character model's height (studs). Not set = CharacterHeight.
 	--   Tank = 6,

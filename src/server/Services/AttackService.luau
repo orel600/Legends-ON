@@ -44,6 +44,14 @@ type ComboRecord = { root: string, nextId: string, expires: number }
 local AttackService = {}
 
 local charges: { [Model]: ChargeRecord } = {}
+
+-- Gauche 4: listeners told when any action starts (after the server accepted it), e.g. class
+-- skills' self-buffs. (model, actionId, aim, lockTarget, activeAtSeconds)
+type StartedListener = (Model, string, Vector3, Model?, number) -> ()
+local startedListeners: { StartedListener } = {}
+-- Listeners told where an area action (AreaPulses) landed: (model, actionId, point).
+type AreaListener = (Model, string, Vector3) -> ()
+local areaListeners: { AreaListener } = {}
 local slowed: { [Model]: number } = {} -- models whose walk speed an action changed (by token)
 
 -- Gives back the normal walk speed after an action that changed it.
@@ -279,14 +287,39 @@ local function resolveArea(model: Model, token: number, actionId: string, aim: V
 	if not ActionState.isCurrent(model, token) or not action or not area or not root or not attacker then
 		return
 	end
+	local reach = area.Range
+	if area.ToNearest then
+		-- Gauche 4: land on the nearest enemy roughly in front (within Range), so a close monster
+		-- isn't skipped by an area that always lands Range studs away.
+		local flatAim = Vector3.new(aim.X, 0, aim.Z)
+		local best = math.huge
+		for _, tagged in CollectionService:GetTagged(CombatConfig.Tag) do
+			local other = if tagged:IsA("Model") and tagged ~= model then HealthService.get(tagged) else nil
+			if other and other.alive and not other.downed and HealthService.canHurt(attacker, other) then
+				local offset = tagged:GetPivot().Position - root.Position
+				local flat = Vector3.new(offset.X, 0, offset.Z)
+				local d = flat.Magnitude
+				local facing = d < 0.5 or flatAim.Magnitude < 0.01 or flat.Unit:Dot(flatAim.Unit) >= 0.5
+				if d <= area.Range and facing and d < best then
+					best = d
+				end
+			end
+		end
+		if best < math.huge then
+			reach = best
+		end
+	end
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = CollectionService:GetTagged(CombatConfig.Tag)
-	local hit = workspace:Raycast(root.Position, aim * area.Range, params)
-	local point = if hit then hit.Position else root.Position + aim * area.Range
+	local hit = workspace:Raycast(root.Position, aim * reach, params)
+	local point = if hit then hit.Position else root.Position + aim * reach
 	local ground = MovementService.groundY(point + Vector3.yAxis * 2)
 	if ground then
 		point = Vector3.new(point.X, ground, point.Z)
+	end
+	for _, listener in areaListeners do
+		task.spawn(listener, model, actionId, point)
 	end
 	Remotes.fireAll("CombatEvent", "AreaMarker", {
 		position = point,
@@ -453,6 +486,9 @@ local function resolveThrow(model: Model, token: number, actionId: string, aim: 
 end
 
 -- Runs an action now (all checks already passed). multiplier scales damage (charge).
+-- Gauche 3: dodge i-frames (model -> ActionState.now() until which creature hits do nothing).
+local dodgeUntil: { [Model]: number } = {}
+
 local function perform(
 	model: Model,
 	actionId: string,
@@ -467,6 +503,9 @@ local function perform(
 	local idleAt = recoveryAt + action.Recovery
 
 	local token = ActionState.begin(model, "Windup", idleAt, actionId)
+	if table.find(CombatConfig.DodgeIFrames.Actions, actionId) then
+		dodgeUntil[model] = ActionState.now() + CombatConfig.DodgeIFrames.Seconds
+	end
 	ActionState.startCooldown(model, actionId, action.Cooldown)
 	spendAmmo(model, action)
 	ActionState.after(model, token, activeAt, "Active")
@@ -563,6 +602,9 @@ local function perform(
 		aim = aim,
 		target = lockTarget,
 	})
+	for _, listener in startedListeners do
+		task.spawn(listener, model, actionId, aim, lockTarget, activeAt)
+	end
 	if action.Smoke then
 		local mode = action.Smoke
 		local Smoke = AssassinKitConfig.Smoke
@@ -604,6 +646,14 @@ local function perform(
 	elseif action.Shape then
 		task.delay(activeAt, resolveHits, model, token, actionId, aim, multiplier, lockTarget)
 	end
+end
+
+function AttackService.onActionStarted(listener: StartedListener)
+	table.insert(startedListeners, listener)
+end
+
+function AttackService.onAreaLanded(listener: AreaListener)
+	table.insert(areaListeners, listener)
 end
 
 -- Shared checks for starting any action. Returns a rejection reason or nil.
@@ -807,6 +857,21 @@ end
 
 -- Call after Remotes.init(), before Remotes.publish().
 function AttackService.start()
+	HealthService.addDamageModifier(
+		"dodge",
+		function(target: Combatant, amount: number, info: HealthService.DamageInfo): number
+			local untilTime = dodgeUntil[target.model]
+			if not untilTime then
+				return amount
+			end
+			if ActionState.now() >= untilTime then
+				dodgeUntil[target.model] = nil
+				return amount
+			end
+			-- only creatures' hits are dodged (never your own lingering effects or other players)
+			return if info.attackerPlayer == nil and info.attacker ~= nil then 0 else amount
+		end
+	)
 	ActionState.onInterrupt(function(model: Model)
 		charges[model] = nil
 		combos[model] = nil

@@ -1,5 +1,6 @@
 --!strict
--- Builds the stage 1 greybox from ArenaConfig once at server start: 4 rooms in a line along -Z,
+-- Builds the arena greybox from ArenaConfig once at server start: every room (stage 1 = 1-4, stage 2 =
+-- 5-8) in one line along -Z,
 -- each with floor, walls, platforms/steps/gaps and dead trees, joined by short corridors with a
 -- gate. Gates open when the director unlocks a room. Dark lighting + mist while a run is on.
 
@@ -14,7 +15,7 @@ local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
 
 local ArenaService = {}
 
-local ROOM_COUNT = 4
+local ROOM_COUNT = #ArenaConfig.Rooms -- 8: stage 1 (1-4) + stage 2 (5-8)
 local ROOM_COUNT_INTERNAL = ROOM_COUNT
 local STAND_HEIGHT = 3.5 -- root height above the floor for a standing character
 local walkable: { Instance } = {} -- floors, blocks, steps: what a player can be placed on
@@ -44,20 +45,33 @@ local function part(name: string, size: Vector3, cframe: CFrame, color: Color3, 
 	return p
 end
 
+-- Extra leash areas outside the arena (open-world camps, WildService): flat boxes with their own
+-- room ids (WildConfig.FirstRoomId and up, never 1..ROOM_COUNT). Arena rooms never read this table.
+type Region = { center: Vector3, half: Vector3, height: number }
+local regions: { [number]: Region } = {}
+
+function ArenaService.setRegion(room: number, center: Vector3, halfSize: number, height: number)
+	assert(room > ROOM_COUNT, "ArenaService.setRegion: arena room ids are reserved")
+	regions[room] = { center = center, half = Vector3.new(halfSize, 0, halfSize), height = height }
+end
+
 -- Centre of room n's floor surface.
 function ArenaService.roomCenter(room: number): Vector3
+	local region = regions[room]
+	if region then
+		return region.center
+	end
 	return ArenaConfig.Origin + Vector3.new(0, 0, -(room - 1) * ArenaConfig.RoomSpacing)
 end
 
 -- Is `position` inside room n (its floor area, from FallDepth below the floor up to the barrier)?
 function ArenaService.isInRoom(room: number, position: Vector3, fallDepth: number): boolean
 	local center = ArenaService.roomCenter(room)
-	local half = ArenaConfig.RoomSize / 2
+	local region = regions[room]
+	local half = if region then region.half else ArenaConfig.RoomSize / 2
+	local top = if region then region.height else ArenaConfig.BarrierHeight
 	local offset = position - center
-	return math.abs(offset.X) <= half.X
-		and math.abs(offset.Z) <= half.Z
-		and offset.Y >= -fallDepth
-		and offset.Y <= ArenaConfig.BarrierHeight
+	return math.abs(offset.X) <= half.X and math.abs(offset.Z) <= half.Z and offset.Y >= -fallDepth and offset.Y <= top
 end
 
 -- Is `position` anywhere a player may legally be in the arena (rooms and corridors), above the fall depth?
@@ -98,6 +112,9 @@ local surfaceCount = -1 -- walkable parts in surfaceParams (rebuilt only when th
 
 function ArenaService.surfaceY(room: number, position: Vector3): number
 	local center = ArenaService.roomCenter(room)
+	if regions[room] then
+		return center.Y -- open-world camps sit on flat meadow ground
+	end
 	if surfaceCount ~= #walkable then
 		surfaceParams.FilterDescendantsInstances = walkable
 		surfaceCount = #walkable
@@ -111,10 +128,12 @@ end
 -- `position` pulled inside room n's walls (margin studs in) and under the barrier top.
 function ArenaService.clampToRoom(room: number, position: Vector3, margin: number): Vector3
 	local center = ArenaService.roomCenter(room)
-	local half = ArenaConfig.RoomSize / 2
+	local region = regions[room]
+	local half = if region then region.half else ArenaConfig.RoomSize / 2
+	local top = if region then region.height else ArenaConfig.BarrierHeight
 	return Vector3.new(
 		math.clamp(position.X, center.X - half.X + margin, center.X + half.X - margin),
-		math.clamp(position.Y, center.Y, center.Y + ArenaConfig.BarrierHeight - margin),
+		math.clamp(position.Y, center.Y, center.Y + top - margin),
 		math.clamp(position.Z, center.Z - half.Z + margin, center.Z + half.Z - margin)
 	)
 end
@@ -680,7 +699,7 @@ local function buildCorridor(room: number, parent: Instance)
 	model.Parent = parent
 end
 
--- Opens (or closes) the gate leading INTO `room` (rooms 2..4).
+-- Opens (or closes) the gate leading INTO `room` (rooms 2..ROOM_COUNT).
 function ArenaService.setRoomOpen(room: number, open: boolean)
 	local gate = gates[room - 1]
 	if gate then

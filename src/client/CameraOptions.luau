@@ -11,10 +11,26 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local CameraConfig = require(ReplicatedStorage.Shared.Config.CameraConfig)
+local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 
 local localPlayer = Players.LocalPlayer
 
 local CameraOptions = {}
+
+-- Gauche 3 (full-game audit 30.11): phones start closer (CompactStartZoom / CompactMaxZoom); same
+-- "phone" rule as UiKit.compact (touch-only, or a short screen side under UiConfig's limit).
+local function compact(): boolean
+	local camera = workspace.CurrentCamera
+	local short = if camera then math.min(camera.ViewportSize.X, camera.ViewportSize.Y) else 1000
+	return (UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled)
+		or short < UiConfig.Scaling.CompactShortSide
+end
+local function startZoom(): number
+	return if compact() then CameraConfig.CompactStartZoom else CameraConfig.ThirdPersonStartZoom
+end
+local function maxZoom(): number
+	return if compact() then CameraConfig.CompactMaxZoom else CameraConfig.ThirdPersonMaxZoom
+end
 
 local firstPerson = false
 local touchButton: TextButton? = nil
@@ -27,7 +43,7 @@ end
 local function applyThirdPerson()
 	localPlayer.CameraMode = Enum.CameraMode.Classic
 	localPlayer.CameraMinZoomDistance = CameraConfig.ThirdPersonMinZoom
-	localPlayer.CameraMaxZoomDistance = CameraConfig.ThirdPersonMaxZoom
+	localPlayer.CameraMaxZoomDistance = maxZoom()
 end
 
 local function applyFirstPerson()
@@ -38,9 +54,18 @@ end
 -- (remembered here, switched back on when the fade ends).
 local switchedOff: { [Instance]: boolean } = {}
 
+-- Hidden on purpose by an Armory sword model (GearService / StormrendFX): never switch back on here.
+local function hiddenByGear(effect: Instance): boolean
+	if effect:GetAttribute("GearSavedOn") ~= nil then
+		return true
+	end
+	local model = effect:FindFirstAncestorWhichIsA("Model")
+	return model ~= nil and model:GetAttribute("GearLook") ~= nil
+end
+
 local function restoreEffects()
 	for effect in switchedOff do
-		if effect.Parent then
+		if effect.Parent and not hiddenByGear(effect) then
 			(effect :: any).Enabled = true
 		end
 	end
@@ -110,7 +135,7 @@ end
 local function currentZoom(): number
 	local camera = workspace.CurrentCamera
 	if not camera then
-		return CameraConfig.ThirdPersonStartZoom
+		return startZoom()
 	end
 	return (camera.CFrame.Position - camera.Focus.Position).Magnitude
 end
@@ -135,9 +160,9 @@ function CameraOptions.setFirstPerson(on: boolean)
 		-- Leave first person, then zoom out smoothly to StartZoom (from wherever the zoom is now, which
 		-- may be mid-way if B was pressed during the zoom-in).
 		localPlayer.CameraMode = Enum.CameraMode.Classic
-		local from = math.min(currentZoom(), CameraConfig.ThirdPersonStartZoom)
+		local from = math.min(currentZoom(), startZoom())
 		task.spawn(function()
-			easeZoom(from, CameraConfig.ThirdPersonStartZoom, token)
+			easeZoom(from, startZoom(), token)
 			if switchToken == token and not firstPerson then
 				applyThirdPerson()
 			end
@@ -197,8 +222,25 @@ local function buildTouchButton()
 	touchButton = button
 end
 
+-- Each spawn: ease the third-person camera out to StartZoom (Roblox spawns it at ~12.5 studs).
+local function startZoomOnSpawn()
+	task.wait(0.3) -- let the default camera attach to the new character first
+	if firstPerson or not isNormalCamera() then
+		return
+	end
+	switchToken += 1
+	easeZoom(currentZoom(), startZoom(), switchToken)
+	applyThirdPerson()
+end
+
 function CameraOptions.start()
 	applyThirdPerson()
+	localPlayer.CharacterAdded:Connect(function()
+		task.spawn(startZoomOnSpawn)
+	end)
+	if localPlayer.Character then
+		task.spawn(startZoomOnSpawn)
+	end
 
 	UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
 		if not processed and input.KeyCode == CameraConfig.ToggleKey then
@@ -226,7 +268,7 @@ function CameraOptions.start()
 			and (
 				localPlayer.CameraMode ~= Enum.CameraMode.Classic
 				or localPlayer.CameraMinZoomDistance ~= CameraConfig.ThirdPersonMinZoom
-				or localPlayer.CameraMaxZoomDistance ~= CameraConfig.ThirdPersonMaxZoom
+				or localPlayer.CameraMaxZoomDistance ~= maxZoom()
 			)
 		then
 			applyThirdPerson()

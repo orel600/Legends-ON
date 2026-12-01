@@ -98,6 +98,16 @@ local SoundConfig = {
 
 	-- AttackStarted -> sound, first matching rule wins (ids: src/shared/Kits).
 	ActionRules = {
+		-- Gauche 4 class skills (ClassSkillConfig ids); existing sounds only, no uploads.
+		{ Pattern = "^ClassTankQuake$", Sound = "Slam", AtStrike = true },
+		{ Pattern = "^ClassTankTitan$", Sound = "Slam", AtStrike = true },
+		{ Pattern = "^ClassTankBulwark$", Sound = "Zap", AtStrike = true },
+		{ Pattern = "^ClassWarriorWhirl$", Sound = "Swing", AtStrike = true },
+		{ Pattern = "^ClassWarriorCry$", Sound = "Thunder", AtStrike = true },
+		{ Pattern = "^ClassWarriorSkyfall$", Sound = "Thunder", AtStrike = true },
+		{ Pattern = "^ClassArcher", Sound = "ArrowRelease", AtStrike = true },
+		{ Pattern = "^ClassMage", Sound = "MageCast", AtStrike = false },
+		{ Pattern = "^ClassAssassin", Sound = "Swing", AtStrike = true },
 		{ Pattern = "^WarriorCombo%d+$", Sound = "Swing", FinisherSound = "Thunder", AtStrike = true },
 		{ Pattern = "^WarriorSpecial$", Sound = "Zap", AtStrike = true },
 		{ Pattern = "^WarriorCharge$", Sound = "Zap", AtStrike = true },

@@ -18,6 +18,14 @@ local function onCharacter(player: Player, character: Model)
 		warn(`CharacterService: no Humanoid for {player.Name}; not a combatant`)
 		return
 	end
+	-- CharacterAdded can fire before Roblox parents the character to the workspace (seen in a
+	-- Studio Play 25.11: Parent still nil after the Humanoid arrived), so wait for the parent
+	-- instead of giving up; otherwise the player never becomes a combatant (HUD "HP 0 / 1",
+	-- the stage pad never sees them, they cannot fight).
+	local deadline = os.clock() + CombatConfig.CharacterLoadSeconds
+	while character.Parent == nil and player.Character == character and os.clock() < deadline do
+		task.wait()
+	end
 	if player.Character ~= character or character.Parent == nil then
 		return -- replaced or removed while we waited
 	end

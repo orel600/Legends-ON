@@ -16,7 +16,11 @@
 --   Fall: below FallDepth or outside the arena -> PlayerFallDamage and back to the room entry.
 --   Lose = nobody living (all Downed or Dead), checked every tick in waves AND pauses, except for a
 --   short grace after anything that respawns players (run start, retry, wave start, skip) -> retry from the last milestone (first wave of its room: 1/4/7/10) or wave 1 (RetryMode).
---   Win = wave 10 cleared -> back to the lobby.
+--   Stages (WaveConfig.Stages): stage 1 = waves 1-10, stage 2 = waves 11-20. Each stage has its own
+--   lobby pad; a run starts at the first wave of the pad's stage. Clearing a stage's last wave goes
+--   straight on to the next stage (gate opens, full heal, a longer pause) when the party may enter it
+--   (MinPlayers, ignored in Studio); otherwise the run is won -> back to the lobby.
+--   Stage 2's pad: everyone on it must have cleared stage 1 (saved Stage1Clears, or this server).
 -- State for clients: ReplicatedStorage attributes Stage_* + StageEvent announcements.
 
 local Players = game:GetService("Players")
@@ -35,6 +39,11 @@ local HealthService = require(script.Parent.HealthService)
 local KitService = require(script.Parent.KitService)
 local MovementService = require(script.Parent.MovementService)
 local Remotes = require(script.Parent.Remotes)
+local RewardService = require(script.Parent.RewardService)
+local DifficultyService = require(script.Parent.DifficultyService)
+local BalanceService = require(script.Parent.BalanceService)
+local PartyService = require(script.Parent.PartyService)
+local PartyConfig = require(ReplicatedStorage.Shared.Config.PartyConfig)
 
 type StageState = "Idle" | "Pause" | "Wave" | "Lost" | "Won"
 type Pending = { typeId: string, dueAt: number, tag: string, healthScale: number, speedScale: number? }
@@ -43,12 +52,27 @@ local Limits = WaveConfig.Limits
 local Between = WaveConfig.BetweenWaves
 local RunSettings = WaveConfig.Run
 local WAVE_COUNT = #WaveConfig.Waves
+local STAGES = WaveConfig.Stages
+
+-- The stage (index into WaveConfig.Stages) wave n belongs to.
+local function stageOf(n: number): number
+	for index, stage in STAGES do
+		if n >= stage.FirstWave and n <= stage.LastWave then
+			return index
+		end
+	end
+	return 1
+end
 local TICK = 0.25
 
 local WaveDirector = {}
 
 local state: StageState = "Idle"
-local startPad: BasePart? = nil
+local pads: { BasePart } = {} -- pads[i] starts stage i
+local padStage = 1 -- the stage of the pad the countdown runs on
+local clearedHere: { [Player]: { [number]: boolean } } = {} -- stages cleared in this server (not saved)
+local roster: { [Player]: boolean }? = nil -- PartyOnly: who the starting pad's run is for
+local partyWaitSince = 0 -- when the pad began waiting for party members still in the lobby (0 = not)
 local countdownEndsAt = 0 -- 0 = no countdown running
 local participants: { [Player]: boolean } = {} -- who is in the run (used when PullAllPlayersIntoRun is off)
 
@@ -87,6 +111,7 @@ local waveStartedAt = 0
 local lostAt = 0
 local graceUntil = 0 -- no fail check before this (players respawning after run start / retry / wave start)
 local wonAt = 0
+local runStartedAt = 0 -- for the run time on a win (retries count, it is the whole run)
 local lastMilestone = 1
 local playerCount = 1
 local playerCountOverride: number? = nil -- Studio /dbg players: scale waves as if n players
@@ -107,6 +132,13 @@ local function publish()
 	ReplicatedStorage:SetAttribute("Stage_State", state)
 	ReplicatedStorage:SetAttribute("Stage_Wave", wave)
 	ReplicatedStorage:SetAttribute("Stage_WaveCount", WAVE_COUNT)
+	-- Stage the wave belongs to (HUD: "Stage 2 - Wave 3/10"); in the lobby, the stage of the active pad.
+	local stageIndex = if wave > 0 then stageOf(wave) else padStage
+	local stage = STAGES[stageIndex]
+	ReplicatedStorage:SetAttribute("Stage_Number", stageIndex)
+	ReplicatedStorage:SetAttribute("Stage_Name", stage.Name)
+	ReplicatedStorage:SetAttribute("Stage_FirstWave", stage.FirstWave)
+	ReplicatedStorage:SetAttribute("Stage_LastWave", stage.LastWave)
 	ReplicatedStorage:SetAttribute("Stage_Room", if wave > 0 then WaveConfig.Waves[wave].Room else 0)
 	ReplicatedStorage:SetAttribute(
 		"Stage_Alive",
@@ -117,9 +149,26 @@ local function publish()
 	ReplicatedStorage:SetAttribute("Stage_PadCount", padCount)
 end
 
--- Is this player's living character standing on (or just above) the start pad?
-function WaveDirector.isOnPad(player: Player): boolean
-	local pad = startPad
+-- Is this player's living character standing on (or just above) a start pad (any stage, or only
+-- stage `stageIndex`'s)?
+function WaveDirector.isOnPad(player: Player, stageIndex: number?): boolean
+	if stageIndex then
+		return WaveDirector.padOf(player) == stageIndex
+	end
+	return WaveDirector.padOf(player) ~= nil
+end
+
+-- The stage whose pad this player stands on, or nil.
+function WaveDirector.padOf(player: Player): number?
+	for index, pad in pads do
+		if WaveDirector.isOnPadPart(player, pad) then
+			return index
+		end
+	end
+	return nil
+end
+
+function WaveDirector.isOnPadPart(player: Player, pad: BasePart?): boolean
 	local character = player.Character
 	if not pad or not character then
 		return false
@@ -132,21 +181,100 @@ function WaveDirector.isOnPad(player: Player): boolean
 		and offset.Y <= CharacterSelectConfig.PadHeight
 end
 
+-- Has this player cleared stage `stageIndex` (saved: Stage1Clears; or in this server)?
+local function hasCleared(player: Player, stageIndex: number): boolean
+	local here = clearedHere[player]
+	if here and here[stageIndex] then
+		return true
+	end
+	return RewardService.clears(player, stageIndex) > 0 -- saved Stage<n>Clears (stage 1 counts Nightmare too)
+end
+
+-- Why the players on stage `stageIndex`'s pad may not start it (player-facing), or nil. Stage 1 is
+-- always open. Later stages: at least MinPlayers, and everyone has cleared the stage before.
+-- Studio skips both (solo tests).
+local function stageBlock(stageIndex: number, onPad: { Player }): string?
+	if stageIndex <= 1 or RunService:IsStudio() then
+		return nil
+	end
+	local stage = STAGES[stageIndex]
+	if #onPad < stage.MinPlayers and not BalanceService.soloAllowed() then
+		return `{stage.Name} needs at least {stage.MinPlayers} players on its pad`
+	end
+	local previous = STAGES[stageIndex - 1]
+	for _, player in onPad do
+		if not hasCleared(player, stageIndex - 1) then
+			return `{player.DisplayName} must clear {previous.Name} first`
+		end
+	end
+	return nil
+end
+
 -- Lobby countdown: runs while at least one living player stands on the pad. Re-checked every tick,
 -- so someone leaving, dying or quitting is noticed at once; an empty pad cancels it. When it ends
 -- the run starts (every player already has a class: KitService falls back to DefaultKit).
 local function padTick()
-	local onPad: { Player } = {}
+	-- Who stands on which pad. Only one pad counts down at a time: the one somebody stepped on first
+	-- (a running countdown keeps its pad while anyone is on it).
+	local byPad: { [number]: { Player } } = {}
+	local firstAt: { [number]: number } = {}
 	for _, player in Players:GetPlayers() do
 		local character = player.Character
 		local combatant = if character then HealthService.get(character) else nil
-		if combatant and combatant.alive and not combatant.downed and WaveDirector.isOnPad(player) then
-			table.insert(onPad, player)
+		local index = if combatant and combatant.alive and not combatant.downed then WaveDirector.padOf(player) else nil
+		player:SetAttribute("OnPad", index or 0) -- UI: ready = standing on a stage pad (its stage, 0 = none)
+		if index then
+			local list = byPad[index] or {}
+			byPad[index] = list
+			table.insert(list, player)
 			padSince[player] = padSince[player] or now()
+			firstAt[index] = math.min(firstAt[index] or math.huge, padSince[player])
 		else
 			padSince[player] = nil
 			player:SetAttribute("PadBlocked", nil)
 		end
+	end
+	local active: number? = if countdownEndsAt > 0 and byPad[padStage] then padStage else nil
+	if not active then
+		for index, since in firstAt do
+			if active == nil or since < firstAt[active] then
+				active = index
+			end
+		end
+	end
+	if active and active ~= padStage then
+		countdownEndsAt = 0 -- another pad took over
+	end
+	padStage = active or 1
+	for index, list in byPad do
+		if index ~= active then
+			for _, player in list do
+				player:SetAttribute("PadBlocked", `{STAGES[padStage].Name}'s pad is starting: join it or wait`)
+			end
+		end
+	end
+	local onPad: { Player } = if active then byPad[active] else {}
+	-- PartyOnly: the pad belongs to the party of whoever stepped on first; the rest wait.
+	roster = nil
+	if active and PartyConfig.Mode == "PartyOnly" and #onPad > 0 then
+		local first = onPad[1]
+		for _, player in onPad do
+			if (padSince[player] or 0) < (padSince[first] or 0) then
+				first = player
+			end
+		end
+		local kept: { Player } = {}
+		local set: { [Player]: boolean } = {}
+		for _, player in onPad do
+			if PartyService.sameParty(first, player) then
+				table.insert(kept, player)
+				set[player] = true
+			else
+				player:SetAttribute("PadBlocked", `{first.DisplayName}'s party has this pad: wait for the next run`)
+			end
+		end
+		onPad = kept
+		roster = set
 	end
 	local count = #onPad
 	padCount = count
@@ -179,6 +307,38 @@ local function padTick()
 			player:SetAttribute("PadBlocked", nil)
 		end
 	end
+	local reason = if active and not blocked then stageBlock(active, onPad) else nil
+	if reason then
+		blocked = true
+		for _, player in onPad do
+			player:SetAttribute("PadBlocked", reason)
+		end
+	end
+	-- Ready-up: a party on the pad waits (up to WaitForPartySeconds) for its members still in the lobby.
+	local missing: Player? = nil
+	if active and not blocked then
+		for _, player in onPad do
+			for _, member in PartyService.members(player) do
+				if member.Parent and not WaveDirector.isOnPad(member, active) then
+					missing = member
+				end
+			end
+		end
+	end
+	if missing then
+		if partyWaitSince == 0 then
+			partyWaitSince = now()
+		end
+		local left = math.ceil(PartyConfig.WaitForPartySeconds - (now() - partyWaitSince))
+		if left > 0 then
+			blocked = true
+			for _, player in onPad do
+				player:SetAttribute("PadBlocked", `Waiting for {missing.DisplayName} (your party) - {left}s`)
+			end
+		end
+	else
+		partyWaitSince = 0
+	end
 
 	if count == 0 or blocked then
 		countdownEndsAt = 0
@@ -187,7 +347,7 @@ local function padTick()
 	elseif now() >= countdownEndsAt then
 		countdownEndsAt = 0
 		padCount = 0
-		WaveDirector.startRun()
+		WaveDirector.startRun(padStage)
 	end
 end
 
@@ -310,6 +470,8 @@ local function startWave()
 	waveStartedAt = now()
 	playerCount = playerCountOverride or math.max(1, #runPlayers()) -- fixed for this wave
 	CreatureService.setPlayerCount(playerCount) -- per-player-count AI rules (the flyer dive gap)
+	local waveStage = stageOf(wave)
+	BalanceService.setWave(waveStage, playerCount) -- BalanceConfig: damage to players this wave
 	if data.IsMilestone then
 		lastMilestone = wave
 	end
@@ -338,13 +500,15 @@ local function startWave()
 			continue
 		end
 		local counts = group.CountByPlayers
-		local count = counts[math.min(playerCount, #counts)]
+		local count = BalanceService.count(counts[math.min(playerCount, #counts)], waveStage, playerCount)
 		local def = WaveConfig.CreatureTypes[group.Type]
 		local scale = 1 + group.HealthScalePerExtraPlayer * (playerCount - 1)
 		local healths = group.MaxHealthByPlayers
 		if healths and playerCount <= #healths then
 			scale = healths[playerCount] / def.MaxHealth -- explicit health for this player count
 		end
+		scale *= DifficultyService.healthScale() -- Nightmare: tougher creatures (HubConfig.Difficulty)
+		scale *= BalanceService.healthScale(waveStage, playerCount) -- BalanceConfig (stage, party size, solo)
 		local speeds = group.MoveSpeedScaleByPlayers
 		local speed = if speeds and #speeds > 0 then speeds[math.min(playerCount, #speeds)] else nil
 		for _ = 1, count do
@@ -447,7 +611,8 @@ end
 local function waveCleared()
 	local duration = now() - waveStartedAt
 	print(`[Wave] {wave}/{WAVE_COUNT} cleared in {string.format("%.1f", duration)}s`)
-	announce("WaveCleared", { wave = wave })
+	local coins = RewardService.onWaveCleared(runPlayers(), runId, wave)
+	announce("WaveCleared", { wave = wave, coins = coins })
 	-- Order (doc): revive the Downed (stops their bleedout), then heal, then the pause.
 	if Between.ReviveDownedAtWaveEnd then
 		for _, player in runPlayers() do
@@ -463,10 +628,40 @@ local function waveCleared()
 	for _, player in runPlayers() do
 		KitService.refillAmmo(player) -- limited arrows come back between waves
 	end
-	if wave >= WAVE_COUNT then
+	local stageIndex = stageOf(wave)
+	local stage = STAGES[stageIndex]
+	if wave >= stage.LastWave or wave >= WAVE_COUNT then
+		for _, player in runPlayers() do
+			local here = clearedHere[player] or {}
+			clearedHere[player] = here
+			here[stageIndex] = true
+		end
+		if stageIndex == 1 then
+			RewardService.onStageWon(runPlayers(), now() - runStartedAt)
+		else
+			RewardService.onStageCleared(runPlayers(), now() - runStartedAt, stageIndex)
+		end
+		-- Straight on to the next stage when the party may enter it (Studio: always, for solo tests).
+		local nextStage = STAGES[stageIndex + 1]
+		local enough = nextStage ~= nil
+			and (#runPlayers() >= nextStage.MinPlayers or RunService:IsStudio() or BalanceService.soloAllowed())
+		if nextStage and enough and RunSettings.ContinueToNextStage then
+			print(`[Wave] {stage.Name} cleared; on to {nextStage.Name}`)
+			announce("StageCleared", { stage = stageIndex, name = stage.Name, nextName = nextStage.Name })
+			runStartedAt = now() -- each stage's own time
+			beginPause(nextStage.FirstWave)
+			pauseEndsAt = now() + RunSettings.StageTransitionPauseSeconds
+			publish()
+			return
+		end
 		state = "Won"
 		wonAt = now()
-		announce("RunWon", {})
+		announce("RunWon", {
+			stage = stageIndex,
+			name = stage.Name,
+			-- why the run did not go on (shown under the banner), nil when there is no next stage
+			nextLocked = if nextStage then `{nextStage.Name} needs at least {nextStage.MinPlayers} players` else nil,
+		})
 		publish()
 		return
 	end
@@ -476,7 +671,7 @@ end
 local function retry()
 	CreatureService.clearAll()
 	table.clear(pending)
-	local retryWave = if RunSettings.RetryMode == "Milestone" then lastMilestone else 1
+	local retryWave = if RunSettings.RetryMode == "Milestone" then lastMilestone else STAGES[stageOf(wave)].FirstWave
 	local room = WaveConfig.Waves[retryWave].Room
 	ArenaService.closeAllGates()
 	for r = 2, room do
@@ -588,15 +783,19 @@ local function tick()
 	publish()
 end
 
--- Starts a run for everyone in the server (no-op if one is running).
-function WaveDirector.startRun(): boolean
+-- Starts a run at the first wave of stage `stageIndex` (default 1) for everyone in the server
+-- (no-op if one is running).
+function WaveDirector.startRun(stageIndex: number?): boolean
 	if state ~= "Idle" then
 		return false
 	end
+	local index = math.clamp(math.floor(stageIndex or 1), 1, #STAGES)
+	local firstWave = STAGES[index].FirstWave
+	local room = WaveConfig.Waves[firstWave].Room
 	runId += 1
 	table.clear(participants)
 	for _, player in Players:GetPlayers() do
-		if WaveDirector.isOnPad(player) then
+		if WaveDirector.isOnPad(player, index) and (roster == nil or roster[player]) then
 			participants[player] = true
 		end
 	end
@@ -605,17 +804,20 @@ function WaveDirector.startRun(): boolean
 			participants[player] = true
 		end
 	end
-	unlockedRoom = 1
-	lastMilestone = 1
+	unlockedRoom = room
+	lastMilestone = firstWave
+	runStartedAt = now()
 	ArenaService.closeAllGates()
 	ArenaService.setDark(true)
-	ArenaService.applyRoomLook(1)
+	ArenaService.applyRoomLook(room)
 	Players.CharacterAutoLoads = false
 	graceUntil = now() + RunSettings.LoseGraceSeconds
-	teleportAll(1)
-	respawnMissing(1, 1)
-	print(`[Wave] run {runId} started`)
-	beginPause(1)
+	teleportAll(room)
+	respawnMissing(room, 1)
+	print(`[Wave] run {runId} started: {STAGES[index].Name} ({DifficultyService.get()})`)
+	beginPause(firstWave)
+	pauseEndsAt = now() + Between.PauseSeconds -- a fresh start is not a room transition
+	publish()
 	return true
 end
 
@@ -688,30 +890,37 @@ local function validateReady(...: any): boolean
 	return select("#", ...) == 0
 end
 
--- Lobby pad: a player stepping on it starts a run for everyone.
-local function buildStartPad()
+-- Lobby pads, one per stage: a player stepping on one starts a run of that stage for everyone.
+-- Stage 1's keeps its old name and place (the hub's portal frames it).
+local function buildStartPad(index: number)
+	local stage = STAGES[index]
 	local pad = Instance.new("Part")
-	pad.Name = "StageStartPad"
+	pad.Name = if index == 1 then "StageStartPad" else `Stage{index}StartPad`
 	pad.Anchored = true
 	pad.Size = RunSettings.StartPadSize
-	pad.Position = RunSettings.StartPadPosition
-	pad.Color = Color3.fromRGB(120, 40, 40)
+	pad.Position = if index == 1 then RunSettings.StartPadPosition else stage.PadPosition
+	pad.Color = stage.PadColor
 	pad.Material = Enum.Material.Neon
 	local gui = Instance.new("BillboardGui")
-	gui.Size = UDim2.fromOffset(200, 40)
+	-- Sized in studs (scale = studs on a BillboardGui) so far pads shrink instead of piling up on
+	-- a phone screen; hidden beyond 40 studs and behind walls. Pads stand 14+ studs apart.
+	gui.Size = UDim2.fromScale(10, 2)
 	gui.StudsOffset = Vector3.new(0, 4, 0)
-	gui.AlwaysOnTop = true
+	gui.AlwaysOnTop = false
+	gui.MaxDistance = 40
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundTransparency = 1
 	label.Font = Enum.Font.GothamBold
 	label.TextScaled = true
 	label.TextColor3 = Color3.new(1, 1, 1)
-	label.Text = "Stage 1: stand here"
+	label.Text = if stage.MinPlayers > 1
+		then `{stage.Name}: stand here ({stage.MinPlayers}+ players)`
+		else `{stage.Name}: stand here`
 	label.Parent = gui
 	gui.Parent = pad
 	pad.Parent = workspace
-	startPad = pad
+	pads[index] = pad
 end
 
 -- With PullAllPlayersIntoRun off, players outside the run must still respawn in the lobby while
@@ -740,7 +949,9 @@ end
 
 function WaveDirector.start()
 	ReplicatedStorage:SetAttribute("Stage_State", "Idle")
-	buildStartPad()
+	for index in STAGES do
+		buildStartPad(index)
+	end
 	Players.PlayerAdded:Connect(keepOutsidersAlive)
 	for _, player in Players:GetPlayers() do
 		keepOutsidersAlive(player)
@@ -760,6 +971,7 @@ function WaveDirector.start()
 	Players.PlayerRemoving:Connect(function(player: Player)
 		ready[player] = nil
 		participants[player] = nil
+		clearedHere[player] = nil
 		padSince[player] = nil
 		local others = 0
 		for _, other in runPlayers() do

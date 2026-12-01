@@ -1,5 +1,5 @@
 --!strict
--- Stage 1 arena GREYBOX, after Orel's approved direction (NOVA reference, 16.11): 4 open-roof ruined
+-- Stage 1 + 2 arena GREYBOX (stage 2 = rooms 5-8, same line, Nir 24.11). Stage 1, after Orel's approved direction (NOVA reference, 16.11): 4 open-roof ruined
 -- stone courtyards in a line along -Z. Each has a big flat fighting floor, raised terraces with
 -- stairs along the edges, broken walls and pillars, and an archway exit (north, -Z) that opens after
 -- the room's waves. Room 2: a stone bridge across. Room 3: stepped side platforms. Room 4: a round
@@ -145,6 +145,181 @@ local ArenaConfig = {
 				Vector3.new(30, 0, -60),
 			},
 			Trees = { Vector3.new(-60, 0, 58), Vector3.new(60, 0, 58) },
+			PlayerStart = Vector3.new(0, 0, 55),
+		},
+		-- ── STAGE 2 (rooms 5-8, waves 11-20). Same rules: every raised spot has stairs (steps = height,
+		-- run 1.5 each), nothing above 10 (the spawn ground probe), the centre stays open.
+		-- Room 5 (waves 11-13), "ember causeway": two long ridges (4 up) on the east and west sides, two
+		-- stairs each, broken low walls in the middle as cover from the spitters.
+		{
+			Blocks = {
+				{ Offset = Vector3.new(-50, 2, -10), Size = Vector3.new(24, 4, 90) }, -- west ridge (x -62..-38)
+				{ Offset = Vector3.new(50, 2, -10), Size = Vector3.new(24, 4, 90) }, -- east ridge
+				{ Offset = Vector3.new(-12, 1.5, -5), Size = Vector3.new(10, 3, 2) }, -- broken low walls
+				{ Offset = Vector3.new(14, 1.5, 15), Size = Vector3.new(2, 3, 10) },
+				{ Offset = Vector3.new(4, 1.5, -40), Size = Vector3.new(12, 3, 2) },
+			},
+			Stairs = {
+				stairs(Vector3.new(-32, 0, 22), W, 8, 4), -- floor -> west ridge
+				stairs(Vector3.new(-32, 0, -42), W, 8, 4),
+				stairs(Vector3.new(32, 0, 22), E, 8, 4),
+				stairs(Vector3.new(32, 0, -42), E, 8, 4),
+			},
+			Pillars = {
+				Vector3.new(-25, 0, -58),
+				Vector3.new(25, 0, -60),
+				Vector3.new(-22, 0, 42),
+				Vector3.new(26, 0, 44),
+			},
+			Trees = { Vector3.new(-60, 0, 58), Vector3.new(60, 0, 58) },
+			PlayerStart = Vector3.new(0, 0, 55),
+		},
+		-- Room 6 (waves 14-16), "twin towers": two towers (10 up) in the north corners joined by a bridge;
+		-- the "Far" spawns sit on the towers (sniper perches). Two low terraces (6 up) in the south.
+		{
+			Blocks = {
+				{ Offset = Vector3.new(-45, 5, -40), Size = Vector3.new(24, 10, 24) }, -- NW tower (z -52..-28)
+				{ Offset = Vector3.new(45, 5, -40), Size = Vector3.new(24, 10, 24) }, -- NE tower
+				{ Offset = Vector3.new(0, 9, -40), Size = Vector3.new(66, 2, 8) }, -- bridge (top 10)
+				{ Offset = Vector3.new(-14, 4, -40), Size = Vector3.new(3, 8, 3) }, -- bridge supports
+				{ Offset = Vector3.new(14, 4, -40), Size = Vector3.new(3, 8, 3) },
+				{ Offset = Vector3.new(-50, 3, 35), Size = Vector3.new(30, 6, 30) }, -- SW terrace (x -65..-35)
+				{ Offset = Vector3.new(50, 3, 35), Size = Vector3.new(30, 6, 30) }, -- SE terrace
+			},
+			Stairs = {
+				stairs(Vector3.new(-45, 0, -13), N, 8, 10), -- floor -> NW tower, going north into its south face
+				stairs(Vector3.new(45, 0, -13), N, 8, 10),
+				stairs(Vector3.new(-26, 0, 35), W, 8, 6), -- SW terrace
+				stairs(Vector3.new(26, 0, 35), E, 8, 6),
+			},
+			Pillars = { Vector3.new(-25, 0, 10), Vector3.new(25, 0, 10), Vector3.new(0, 0, -62) },
+			Trees = { Vector3.new(-20, 0, 60), Vector3.new(20, 0, 60) },
+			PlayerStart = Vector3.new(0, 0, 55),
+		},
+		-- Room 7 (waves 17-19), "the plateau": a square plateau (4 up) in the middle with stairs on all
+		-- four sides, and two high ledges (8 up) where the "High" spawns wait (the Champion leaps in).
+		{
+			Blocks = {
+				{ Offset = Vector3.new(0, 2, -10), Size = Vector3.new(40, 4, 40) }, -- plateau (x -20..20, z -30..10)
+				{ Offset = Vector3.new(-62, 4, -20), Size = Vector3.new(14, 8, 30) }, -- west ledge (x -69..-55)
+				{ Offset = Vector3.new(62, 4, 20), Size = Vector3.new(14, 8, 30) }, -- east ledge (x 55..69)
+			},
+			Stairs = {
+				stairs(Vector3.new(0, 0, 16), N, 10, 4), -- plateau, all four sides
+				stairs(Vector3.new(0, 0, -36), S, 10, 4),
+				stairs(Vector3.new(26, 0, -10), W, 10, 4),
+				stairs(Vector3.new(-26, 0, -10), E, 10, 4),
+				stairs(Vector3.new(-43, 0, -20), W, 6, 8), -- floor -> west ledge
+				stairs(Vector3.new(43, 0, 20), E, 6, 8),
+			},
+			Pillars = {
+				Vector3.new(-40, 0, 40),
+				Vector3.new(40, 0, -40),
+				Vector3.new(-30, 0, -55),
+				Vector3.new(30, 0, 50),
+			},
+			Trees = { Vector3.new(-60, 0, 58), Vector3.new(60, 0, -60) },
+			PlayerStart = Vector3.new(0, 0, 55),
+		},
+		-- Room 8 (wave 20, the stage 2 boss), "ashen throne": a wide open floor with four low platforms
+		-- (5 up) as places to catch a breath; the boss walks their stairs (GapCloseMaxRise).
+		{
+			Blocks = {
+				{ Offset = Vector3.new(-40, 2.5, -40), Size = Vector3.new(18, 5, 18) }, -- NW (x -49..-31)
+				{ Offset = Vector3.new(40, 2.5, -40), Size = Vector3.new(18, 5, 18) }, -- NE
+				{ Offset = Vector3.new(-40, 2.5, 22), Size = Vector3.new(18, 5, 18) }, -- SW
+				{ Offset = Vector3.new(40, 2.5, 22), Size = Vector3.new(18, 5, 18) }, -- SE
+			},
+			Stairs = {
+				stairs(Vector3.new(-23.5, 0, -40), W, 8, 5), -- from the centre side of each platform
+				stairs(Vector3.new(23.5, 0, -40), E, 8, 5),
+				stairs(Vector3.new(-23.5, 0, 22), W, 8, 5),
+				stairs(Vector3.new(23.5, 0, 22), E, 8, 5),
+			},
+			Pillars = {
+				Vector3.new(-60, 0, -60),
+				Vector3.new(60, 0, -60),
+				Vector3.new(-62, 0, 48),
+				Vector3.new(62, 0, 48),
+				Vector3.new(0, 0, -62),
+			},
+			Trees = { Vector3.new(-30, 0, 62), Vector3.new(30, 0, 62) },
+			PlayerStart = Vector3.new(0, 0, 55),
+		},
+		-- ── STAGE 3 (rooms 9-12, waves 21-30), "the sinking citadel". Rooms 9, 10 and 12 have hazards
+		-- (HazardConfig), so their floors stay wide open.
+		-- Room 9 (waves 21-23), "lava court": two side terraces (4 up), open floor for the lava vents.
+		{
+			Blocks = {
+				{ Offset = Vector3.new(-55, 2, 5), Size = Vector3.new(24, 4, 50) }, -- west terrace (x -67..-43)
+				{ Offset = Vector3.new(55, 2, 5), Size = Vector3.new(24, 4, 50) }, -- east terrace
+				{ Offset = Vector3.new(-14, 1.5, -30), Size = Vector3.new(2, 3, 10) }, -- broken low walls
+				{ Offset = Vector3.new(16, 1.5, 20), Size = Vector3.new(10, 3, 2) },
+			},
+			Stairs = {
+				stairs(Vector3.new(-37, 0, 5), W, 8, 4),
+				stairs(Vector3.new(37, 0, 5), E, 8, 4),
+			},
+			Pillars = {
+				Vector3.new(-30, 0, -55),
+				Vector3.new(30, 0, -55),
+				Vector3.new(-35, 0, 45),
+				Vector3.new(35, 0, 45),
+			},
+			Trees = { Vector3.new(-60, 0, 58), Vector3.new(60, 0, 58) },
+			PlayerStart = Vector3.new(0, 0, 55),
+		},
+		-- Room 10 (waves 24-26), "fire lines": a long open hall with low cover walls; two corner platforms
+		-- (6 up) in the north where the mortars ("Far" spawns) stand.
+		{
+			Blocks = {
+				{ Offset = Vector3.new(-45, 3, -50), Size = Vector3.new(26, 6, 24) }, -- NW platform (z -62..-38)
+				{ Offset = Vector3.new(45, 3, -50), Size = Vector3.new(26, 6, 24) }, -- NE platform
+				{ Offset = Vector3.new(-30, 1.5, -15), Size = Vector3.new(16, 3, 2) }, -- cover walls
+				{ Offset = Vector3.new(30, 1.5, 10), Size = Vector3.new(16, 3, 2) },
+				{ Offset = Vector3.new(0, 1.5, 30), Size = Vector3.new(14, 3, 2) },
+			},
+			Stairs = {
+				stairs(Vector3.new(-45, 0, -29), N, 8, 6), -- floor -> NW platform (south face at z -38)
+				stairs(Vector3.new(45, 0, -29), N, 8, 6),
+			},
+			Pillars = { Vector3.new(-60, 0, 20), Vector3.new(60, 0, -20), Vector3.new(0, 0, -62) },
+			Trees = { Vector3.new(-25, 0, 62), Vector3.new(25, 0, 62) },
+			PlayerStart = Vector3.new(0, 0, 55),
+		},
+		-- Room 11 (waves 27-29), "broken bridges": three platforms (6 up) in a row in the north with 4-stud
+		-- jumps between them, and two high ledges (8 up) for the "High" spawns.
+		{
+			Blocks = {
+				{ Offset = Vector3.new(-30, 3, -40), Size = Vector3.new(26, 6, 20) }, -- x -43..-17, z -50..-30
+				{ Offset = Vector3.new(0, 3, -40), Size = Vector3.new(26, 6, 20) }, -- x -13..13 (gaps 4 = safe jumps)
+				{ Offset = Vector3.new(30, 3, -40), Size = Vector3.new(26, 6, 20) }, -- x 17..43
+				{ Offset = Vector3.new(-62, 4, -10), Size = Vector3.new(14, 8, 30) }, -- west ledge (x -69..-55, z -25..5)
+				{ Offset = Vector3.new(62, 4, 20), Size = Vector3.new(14, 8, 30) }, -- east ledge (z 5..35)
+			},
+			Stairs = {
+				stairs(Vector3.new(-30, 0, -21), N, 8, 6), -- each platform from the south
+				stairs(Vector3.new(0, 0, -21), N, 8, 6),
+				stairs(Vector3.new(30, 0, -21), N, 8, 6),
+				stairs(Vector3.new(-43, 0, -10), W, 6, 8),
+				stairs(Vector3.new(43, 0, 20), E, 6, 8),
+			},
+			Pillars = { Vector3.new(-30, 0, 40), Vector3.new(30, 0, 45) },
+			Trees = { Vector3.new(-60, 0, 58), Vector3.new(60, 0, 58) },
+			PlayerStart = Vector3.new(0, 0, 55),
+		},
+		-- Room 12 (wave 30, the twins), "the closing ring": flat and open; a ring of fire closes in during
+		-- the fight (HazardConfig), so nothing raised to hide on.
+		{
+			Blocks = {},
+			Stairs = {},
+			Pillars = {
+				Vector3.new(-25, 0, -30),
+				Vector3.new(25, 0, -30),
+				Vector3.new(-25, 0, 20),
+				Vector3.new(25, 0, 20),
+			},
+			Trees = { Vector3.new(-62, 0, 62), Vector3.new(62, 0, 62) },
 			PlayerStart = Vector3.new(0, 0, 55),
 		},
 	} :: { Room },

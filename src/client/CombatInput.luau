@@ -13,11 +13,16 @@ local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local Kits = require(ReplicatedStorage.Shared.Kits)
 local ControlsConfig = require(ReplicatedStorage.Shared.Config.ControlsConfig)
+local ClassSkillConfig = require(ReplicatedStorage.Shared.Config.ClassSkillConfig)
+local SkillSlots = require(ReplicatedStorage.Shared.Combat.SkillSlots)
 local Net = require(ReplicatedStorage.Shared.Net)
 local TouchControls = require(script.Parent.TouchControls)
 
 local ClientConfig = CombatConfig.Client
+local Assist = ClientConfig.AttackAssist
 local localPlayer = Players.LocalPlayer
+-- A phone/tablet with no keyboard: no camera aiming, so the assist looks all around you.
+local touchOnly = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 
 local CombatInput = {}
 
@@ -59,6 +64,129 @@ local function isAlive(model: Model): boolean
 	return state ~= "Dead" and state ~= "Downed"
 end
 
+local function flat(v: Vector3): Vector3?
+	local f = Vector3.new(v.X, 0, v.Z)
+	return if f.Magnitude > 0.01 then f.Unit else nil
+end
+
+local function ownHumanoid(): Humanoid?
+	local character = localPlayer.Character
+	return if character then character:FindFirstChildOfClass("Humanoid") else nil
+end
+
+-- Gauche 3 soft aim assist: the best living ENEMY (never another player) within Assist.Range,
+-- nearest first with a penalty for being off to the side / behind. Mouse/keyboard: only inside a
+-- cone around the camera; phone: all around.
+local function assistTarget(): Model?
+	local root = ownRoot()
+	local look = aim()
+	if not root or not look then
+		return nil
+	end
+	local reference = flat(look) or flat(root.CFrame.LookVector) or Vector3.new(0, 0, -1)
+	-- Asta 30.11: a monster in front of the CHARACTER (or where you walk) but outside the camera's
+	-- cone was ignored. The cone now counts from whichever of those three it is closest to.
+	local humanoid = ownHumanoid()
+	local others = { flat(root.CFrame.LookVector), if humanoid then flat(humanoid.MoveDirection) else nil }
+	local cone = if touchOnly then Assist.TouchConeDegrees else Assist.ConeDegrees
+	local minDot = math.cos(math.rad(math.min(cone, 360) / 2))
+	local best: Model? = nil
+	local bestScore = math.huge
+	for _, instance in CollectionService:GetTagged(CombatConfig.Tag) do
+		if
+			instance:IsA("Model")
+			and instance ~= localPlayer.Character
+			and instance:GetAttribute(CombatConfig.TeamAttribute) ~= "Players"
+			and Players:GetPlayerFromCharacter(instance) == nil
+			and isAlive(instance)
+		then
+			local offset = instance:GetPivot().Position - root.Position
+			local flatOffset = Vector3.new(offset.X, 0, offset.Z)
+			local distance = flatOffset.Magnitude
+			if distance <= Assist.Range and math.abs(offset.Y) <= Assist.Range then
+				local dot = if distance < 0.5 then 1 else flatOffset.Unit:Dot(reference)
+				for _, other in others do
+					if other and distance >= 0.5 then
+						dot = math.max(dot, flatOffset.Unit:Dot(other))
+					end
+				end
+				if cone >= 360 or dot >= minDot then
+					local score = distance * (1 + Assist.BehindPenalty * (1 - dot))
+					if score < bestScore then
+						best, bestScore = instance, score
+					end
+				end
+			end
+		end
+	end
+	return best
+end
+
+-- The aim an attack is sent with: toward the assisted enemy if there is one; otherwise the camera
+-- (mouse/keyboard) or, on a phone, where you walk / face. The server still decides every hit.
+local function attackAim(): Vector3?
+	local look = aim()
+	local root = ownRoot()
+	if not look or not root then
+		return look
+	end
+	if Assist.Enabled then
+		local target = assistTarget()
+		if target then
+			local offset = target:GetPivot().Position - root.Position
+			if offset.Magnitude > 0.01 then
+				return offset.Unit
+			end
+		end
+	end
+	if touchOnly then
+		local humanoid = ownHumanoid()
+		local move = if humanoid then flat(humanoid.MoveDirection) else nil
+		return move or flat(root.CFrame.LookVector) or look
+	end
+	return look
+end
+
+-- Turn your character to the aim at once (and hold it there through the swing), so the swing you
+-- SEE goes where the server hits. Your own character's physics is yours, so this replicates.
+local faceToken = 0
+local facing = false
+local restoreAutoRotate = true
+local function faceToward(direction: Vector3, actionId: string)
+	if not Assist.FaceAim then
+		return
+	end
+	local root = ownRoot()
+	local humanoid = ownHumanoid()
+	local f = flat(direction)
+	if not root or not humanoid or not f then
+		return
+	end
+	local character = localPlayer.Character
+	local state = if character then character:GetAttribute(CombatConfig.ActionStateAttribute) else nil
+	if state ~= nil and state ~= "Idle" and state ~= "Windup" and state ~= "Recovery" and state ~= "Charging" then
+		return -- stunned, grabbed, guarding...: the server will refuse, so don't turn either
+	end
+	root.CFrame = CFrame.lookAt(root.Position, root.Position + f)
+	faceToken += 1
+	if faceToken == 1 or not facing then
+		restoreAutoRotate = humanoid.AutoRotate -- keep shift-lock / camera scripts' own choice
+	end
+	facing = true
+	humanoid.AutoRotate = false
+	local token = faceToken
+	local action = Actions.get(actionId)
+	local seconds = (if action then action.Windup + action.Active else 0.25) + Assist.FaceHoldExtraSeconds
+	task.delay(seconds, function()
+		if faceToken == token then
+			facing = false
+			if humanoid.Parent then
+				humanoid.AutoRotate = restoreAutoRotate
+			end
+		end
+	end)
+end
+
 local function isDowned(model: Model): boolean
 	return model:GetAttribute(CombatConfig.ActionStateAttribute) == "Downed"
 end
@@ -85,22 +213,132 @@ function CombatInput.start()
 	-- ---------- intents (the only place requests are sent from)
 	local charging = false
 
-	local function basic()
-		local direction = aim()
-		if not direction then
-			return
-		end
-		local kit = currentKit()
-		attackRequest:FireServer(if kit then kit.Bindings.Basic else ClientConfig.TestMouseAction, direction)
+	-- Gauche 3 input buffer: a press while you are still busy (mid-swing, recovery) is kept for
+	-- Assist.BufferSeconds and runs the moment you are free, so mashing chains the combo instead of
+	-- being silently dropped by the server. Only the LAST press is kept.
+	local pending: { run: () -> (), at: number }? = nil
+
+	-- Only your own swing timeline is buffered; a press while guarding, charging, grabbing or stunned
+	-- goes straight to the server as before (no surprise attack when a guard ends).
+	local BUFFERABLE = { Windup = true, Active = true, Recovery = true }
+	local function busy(): boolean
+		local state = ownState()
+		return state ~= nil and BUFFERABLE[state] == true
 	end
+
+	-- True when this action may cut your current state short (server CancelsOwnStates): no waiting.
+	local function cancelsNow(actionId: string): boolean
+		local action = Actions.get(actionId)
+		local states = if action then action.CancelsOwnStates else nil
+		local state = ownState()
+		return states ~= nil and state ~= nil and table.find(states, state) ~= nil
+	end
+
+	-- Two requests never leave closer than MIN_GAP apart (a flush and a tap in the same frame sent
+	-- both and the second was refused as "windup"): the later one waits as the buffered press.
+	local MIN_GAP = 0.12
+	local lastSent = -math.huge
+	local flushPending: () -> ()
+	local function runOrBuffer(actionId: string, run: () -> ())
+		local now = os.clock()
+		if busy() and not cancelsNow(actionId) then
+			pending = { run = run, at = now }
+		elseif now - lastSent < MIN_GAP then
+			pending = { run = run, at = now }
+			task.delay(MIN_GAP - (now - lastSent), function()
+				if not busy() then
+					flushPending()
+				end
+			end)
+		else
+			pending = nil
+			lastSent = now
+			run()
+		end
+	end
+
+	function flushPending()
+		local entry = pending
+		pending = nil
+		if entry and os.clock() - entry.at <= Assist.BufferSeconds then
+			lastSent = os.clock()
+			entry.run()
+		end
+	end
+
+	local function watchState(character: Model)
+		character:GetAttributeChangedSignal(CombatConfig.ActionStateAttribute):Connect(function()
+			if character == localPlayer.Character and not busy() then
+				flushPending()
+			end
+		end)
+	end
+	if localPlayer.Character then
+		watchState(localPlayer.Character)
+	end
+	localPlayer.CharacterAdded:Connect(function(character: Model)
+		pending = nil
+		watchState(character)
+	end)
+
+	local function basic()
+		local kit = currentKit()
+		local actionId = if kit then kit.Bindings.Basic else ClientConfig.TestMouseAction
+		runOrBuffer(actionId, function()
+			local direction = attackAim()
+			if not direction then
+				return
+			end
+			faceToward(direction, actionId)
+			attackRequest:FireServer(actionId, direction)
+		end)
+	end
+
+	-- Holding Attack (touch button, mouse, F, gamepad) keeps attacking: no need to mash.
+	local basicHeld = false
+	local holdToken = 0
+	local heldSince = 0
+	local function basicPress()
+		basic()
+		basicHeld = true
+		heldSince = os.clock()
+		holdToken += 1
+		local token = holdToken
+		task.spawn(function()
+			while true do
+				task.wait(Assist.HoldRepeatSeconds)
+				if not basicHeld or holdToken ~= token then
+					return
+				end
+				if not currentKit() then
+					basicHeld = false -- died / no kit: stop
+					return
+				end
+				basic()
+			end
+		end)
+	end
+	local function basicRelease()
+		-- After a real hold, drop the swing it left buffered (no extra swing after letting go);
+		-- a quick tap keeps its buffered press (that is what makes combos chain).
+		if basicHeld and os.clock() - heldSince > Assist.HoldRepeatSeconds then
+			pending = nil
+		end
+		basicHeld = false
+	end
+	-- A release lost to alt-tab / the Roblox menu must not leave you swinging forever.
+	UserInputService.WindowFocusReleased:Connect(basicRelease)
 
 	local chargeToken = 0
 	local chargeAction: string? = nil -- the action of the charge being held (nil = none)
 
 	local function chargeRelease()
-		local direction = aim()
+		local direction = attackAim()
 		if charging and direction then
 			charging = false
+			if chargeAction then
+				faceToward(direction, chargeAction)
+			end
 			chargeRequest:FireServer("Release", direction)
 		end
 	end
@@ -130,7 +368,7 @@ function CombatInput.start()
 				if not charging or chargeToken ~= token then
 					return
 				end
-				local current = aim()
+				local current = attackAim()
 				if current then
 					chargeRequest:FireServer("Aim", current)
 				end
@@ -139,9 +377,10 @@ function CombatInput.start()
 	end
 
 	local function chargeStart()
-		local direction = aim()
+		local direction = attackAim()
 		local kit = currentKit()
 		if direction and kit then
+			faceToward(direction, kit.Bindings.Charge)
 			beginCharge(kit.Bindings.Charge, direction)
 		end
 	end
@@ -172,9 +411,16 @@ function CombatInput.start()
 		if bindings.Throw and ownState() == "Grabbing" then
 			attackRequest:FireServer(bindings.Throw, direction)
 		else
-			local action = Actions.get(bindings.Special)
-			local target = if action and action.LockOn then pickTarget(action.Range, true, isAlive) else nil
-			attackRequest:FireServer(bindings.Special, direction, target)
+			local specialId = bindings.Special
+			runOrBuffer(specialId, function()
+				local action = Actions.get(specialId)
+				local target = if action and action.LockOn then pickTarget(action.Range, true, isAlive) else nil
+				local specialAim = (if target then nil else attackAim()) or direction
+				if not target then
+					faceToward(specialAim, specialId)
+				end
+				attackRequest:FireServer(specialId, specialAim, target)
+			end)
 		end
 	end
 
@@ -199,6 +445,72 @@ function CombatInput.start()
 		attackRequest:FireServer(kit.Bindings.Escape, escapeAim)
 	end
 
+	-- Gauche 4: the skill on button `slot` (server attribute SkillSlot1/2: a class skill or the
+	-- equipped weapon's skill), or nil when there is none or it can't be used here (class skills
+	-- stay out of the arena). The server re-checks all of it.
+	local function slotInfo(slot: number): SkillSlots.SlotInfo?
+		local info = SkillSlots.info(
+			localPlayer:GetAttribute(SkillSlots.ATTRIBUTE_PREFIX .. slot),
+			localPlayer:GetAttribute("Gear_Weapon")
+		)
+		if not info then
+			return nil
+		end
+		if not info.IsWeapon then
+			local root = ownRoot()
+			local kit = currentKit()
+			local skill = SkillSlots.get(info.Id)
+			if not root or not kit or not skill or skill.Class ~= kit.Name then
+				return nil
+			end
+			if not SkillSlots.classSkillsHere(root.Position) then
+				return nil
+			end
+		end
+		return info
+	end
+
+	local function useSkill(slot: number)
+		local info = slotInfo(slot)
+		if not info or not currentKit() then
+			return
+		end
+		local actionId = info.ActionId
+		runOrBuffer(actionId, function()
+			local action = Actions.get(actionId)
+			local target: Model? = nil
+			if action and action.LockOn then
+				-- Lock-on skills (Skyfall Blade, Death Mark) go to the monster the assist picks.
+				local root = ownRoot()
+				local assisted = assistTarget()
+				if assisted and root and (assisted:GetPivot().Position - root.Position).Magnitude <= action.Range then
+					target = assisted
+				else
+					target = pickTarget(action.Range, true, function(model: Model): boolean
+						return isAlive(model)
+							and model:GetAttribute(CombatConfig.TeamAttribute) ~= "Players"
+							and Players:GetPlayerFromCharacter(model) == nil
+					end)
+				end
+				if not target then
+					return -- nothing in reach: no wasted cooldown
+				end
+			end
+			local direction = if target
+				then (function(): Vector3?
+					local root = ownRoot()
+					local offset = if root then (target :: Model):GetPivot().Position - root.Position else nil
+					return if offset and offset.Magnitude > 0.01 then offset.Unit else attackAim()
+				end)()
+				else attackAim()
+			if not direction then
+				return
+			end
+			faceToward(direction, actionId)
+			attackRequest:FireServer(actionId, direction, target)
+		end)
+	end
+
 	local function guardStart()
 		guardRequest:FireServer("Start")
 	end
@@ -220,12 +532,22 @@ function CombatInput.start()
 
 	-- intent -> { press, release? }: shared by the gamepad and touch buttons
 	local intents: { [ControlsConfig.Intent]: TouchControls.Handler } = {
-		Basic = { press = basic },
+		Basic = { press = basicPress, release = basicRelease },
 		Charge = { press = chargeStart, release = chargeRelease },
 		Special = { press = special, release = specialRelease },
 		Guard = { press = guardStart, release = guardStop },
 		Escape = { press = escape },
 		Revive = { press = reviveStart, release = reviveStop },
+		Skill1 = {
+			press = function()
+				useSkill(1)
+			end,
+		},
+		Skill2 = {
+			press = function()
+				useSkill(2)
+			end,
+		},
 	}
 
 	-- ---------- keyboard / mouse (unchanged keys)
@@ -252,7 +574,7 @@ function CombatInput.start()
 		local kit = currentKit()
 		if kit then
 			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.KeyCode == keys.Basic then
-				basic()
+				basicPress()
 				return
 			elseif input.KeyCode == keys.Charge then
 				chargeStart()
@@ -264,9 +586,14 @@ function CombatInput.start()
 				escape()
 				return
 			end
+			local slot = table.find(ClassSkillConfig.Keys, input.KeyCode)
+			if slot and slotInfo(slot) then
+				useSkill(slot)
+				return
+			end
 		end
 		if input.UserInputType == Enum.UserInputType.MouseButton1 then
-			basic()
+			basicPress()
 			return
 		end
 		if input.KeyCode == ClientConfig.GuardKey then
@@ -293,6 +620,12 @@ function CombatInput.start()
 	end)
 
 	UserInputService.InputEnded:Connect(function(input: InputObject)
+		if
+			input.UserInputType == Enum.UserInputType.MouseButton1
+			or (currentKit() and input.KeyCode == ClientConfig.KitKeys.Basic)
+		then
+			basicRelease()
+		end
 		local padIntent = ControlsConfig.Gamepad[input.KeyCode]
 		if padIntent then
 			local release = intents[padIntent].release
@@ -318,7 +651,41 @@ function CombatInput.start()
 	end)
 
 	-- ---------- touch buttons (touch devices only)
-	TouchControls.start(intents, function(intent: ControlsConfig.Intent): boolean
+	-- Touch: ONE Attack button. Tap = attack (buffered, so tapping chains the combo); HOLD it =
+	-- the heavy (charge) attack, released when the finger lifts. (Nir 30.11: fewer buttons.)
+	local touchToken = 0
+	local touchCharging = false
+	local function touchAttackPress()
+		touchToken += 1
+		local token = touchToken
+		touchCharging = false
+		basic()
+		task.delay(ControlsConfig.Touch.HoldToChargeSeconds, function()
+			local kit = currentKit()
+			if touchToken ~= token or not kit then
+				return
+			end
+			touchCharging = true
+			local chargeId = kit.Bindings.Charge
+			runOrBuffer(chargeId, function()
+				if touchToken == token and touchCharging then
+					chargeStart()
+				end
+			end)
+		end)
+	end
+	local function touchAttackRelease()
+		touchToken += 1
+		if touchCharging then
+			touchCharging = false
+			pending = nil
+			chargeRelease()
+		end
+	end
+	local touchIntents = table.clone(intents)
+	touchIntents.Basic = { press = touchAttackPress, release = touchAttackRelease }
+
+	TouchControls.start(touchIntents, function(intent: ControlsConfig.Intent): boolean
 		local kit = currentKit()
 		if not kit then
 			return false
@@ -326,11 +693,19 @@ function CombatInput.start()
 			return kit.Bindings.Escape ~= nil
 		elseif intent == "Guard" then
 			return kit.CanGuard ~= false
+		elseif intent == "Skill1" then
+			return slotInfo(1) ~= nil
+		elseif intent == "Skill2" then
+			return slotInfo(2) ~= nil
 		elseif intent == "Revive" then
 			-- Only while a Downed ally is within revive range (the server still checks it all).
 			return pickTarget(CombatConfig.Downed.ReviveRange, false, isDowned) ~= nil
 		end
 		return true
+	end, function(intent: ControlsConfig.Intent): string?
+		local slot = if intent == "Skill1" then 1 elseif intent == "Skill2" then 2 else nil
+		local info = if slot then slotInfo(slot) else nil
+		return if info then info.Icon else nil
 	end)
 end
 

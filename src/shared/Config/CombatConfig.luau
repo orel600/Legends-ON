@@ -81,6 +81,8 @@ export type AreaPulsesDef = {
 	Delay: number, -- after the Active start
 	Pulses: number,
 	Interval: number,
+	-- Gauche 4: land on the nearest enemy in front (within Range) instead of always at Range.
+	ToNearest: boolean?,
 }
 
 export type GrabDef = {
@@ -223,6 +225,19 @@ local CombatConfig = {
 	-- Both still collide with the world (Default).
 	CollisionGroups = { Players = "Players", Creatures = "Creatures" },
 	RangeTolerance = 4, -- extra studs allowed between user and target centre (big models, latency)
+	-- Gauche 3 (Nir 30.11: "most of the time I felt I wasn't hitting"): PLAYERS' melee box shapes are a
+	-- little wider and longer than the kit numbers, so a swing that visibly touches an enemy counts.
+	-- Server-side, server positions only (no client trust). Creatures never get this.
+	-- Gauche 3 (audit 30.11): a dodge makes a PLAYER untouchable by creatures for its first Seconds
+	-- (server-side, from the action's start). Only these escape actions.
+	DodgeIFrames = {
+		Seconds = 0.25,
+		Actions = { "ArcherEscape", "AssassinDash" },
+	},
+	PlayerHitAssist = {
+		BoxExtraWidth = 2, -- studs added to a Box's width (1 each side)
+		BoxExtraRange = 1.5, -- studs added to a Box's reach (and to the range check)
+	},
 	LineOfSightHeight = 1.5, -- LOS rays start this far above the user's root
 
 	-- Default guard for combatants without a kit (kits bring their own GuardDef).
@@ -266,6 +281,11 @@ local CombatConfig = {
 		ReviveHealthFraction = 0.3, -- tuning-v1: an ALLY's revive mid-wave (a rescue under fire)
 		WaveEndReviveHealthFraction = 0.5, -- tuning-v1: the automatic revive at wave end (a reset)
 		CheckSeconds = 0.1, -- how often a revive in progress is re-checked
+		-- Open world only: with no standing player within SoloAllyRange, bleed out after this instead
+		-- (a solo player is not left frozen for 20 s with nobody to revive them).
+		SoloAllyRange = 80,
+		SoloBleedoutSeconds = 3,
+		ReviveGraceSeconds = 1.5, -- no damage for this long after any revive
 	},
 
 	-- Projectiles spawn SpawnOffset ahead; enemies between the shooter's chest and that point (QUINN:
@@ -469,10 +489,10 @@ local CombatConfig = {
 		--   /dbg ping <ms> | ping off      pretend your measured ping is <ms> (tests the guard rewind cap)
 		--   /dbg kit <name> | kit none     give yourself a kit (respawns you)
 		--   /dbg kit show                  print the tank's 5 picks in force
-		--   /dbg stage start | stage stop  start / end a stage 1 run (or step on the lobby pad)
+		--   /dbg stage start [n] | stop    start (stage n, default 1) / end a run (or step on a lobby pad)
 		--   /dbg wave <n>                  skip to the pause before wave n
 		--   /dbg killall | freeze          remove all creatures | freeze director + creature AI
-		--   /dbg spawn <W1..W10> [n]       spawn creatures in the current room
+		--   /dbg spawn <W1..W19> [n]       spawn creatures in the current room
 		--   /dbg room <n>                  teleport yourself to room n
 		--   /dbg kit <Pick> <value>        change one tank pick for everyone (Studio only, respawns tanks)
 		--   /dbg kit <warrior|archer|...> show | kit <kit> <Pick> <value>   same for the other kits
@@ -519,6 +539,23 @@ local CombatConfig = {
 		ReviveKey = Enum.KeyCode.V, -- hold near a Downed ally
 		LockOnMinFacingDot = 0.5, -- target must be roughly in front of the camera
 
+		-- Gauche 3: soft aim assist + input feel. Client only: it only picks the aim DIRECTION it sends;
+		-- the server still decides every hit from its own positions.
+		AttackAssist = {
+			Enabled = true,
+			Range = 14, -- studs: a living enemy this close is auto-aimed (nearest, front preferred)
+			ConeDegrees = 150, -- mouse/keyboard: only enemies inside this cone around the camera
+			TouchConeDegrees = 360, -- phone: any direction (no camera aiming on a phone)
+			BehindPenalty = 0.6, -- score = distance x (1 + penalty x (1 - facing dot)); front wins ties
+			FaceAim = true, -- turn your character to the aim at once, so the swing goes where it hits
+			FaceHoldExtraSeconds = 0.1, -- keep facing that way this long after the hit moment
+			BufferSeconds = 0.35, -- a press while busy runs as soon as you are free (combos chain)
+			HoldRepeatSeconds = 0.12, -- holding Attack (button, mouse or F) keeps attacking
+			MissText = "miss", -- shown when your swing hits nothing while an enemy was close
+			MissCheckRadius = 16, -- studs: "close" for the miss text
+			MissColor = Color3.fromRGB(235, 235, 235),
+		},
+
 		FlashSeconds = 0.1, -- QUINN Stage 1: <= 0.1, and one flash per model (rapid fire re-arms it)
 		FlashFillTransparency = 0.6, -- was 0.3: rapid hits no longer read as solid red
 		FlashColor = Color3.fromRGB(255, 80, 80),
@@ -530,6 +567,9 @@ local CombatConfig = {
 		BarHeight = 10,
 		BarOffsetY = 3.5, -- studs above the model's root part
 		BarMaxDistance = 120,
+		-- Asta 30.11 (phone captures): overhead bars and skill pips with AlwaysOnTop never showed, while
+		-- the NPC "!" markers (AlwaysOnTop off, LightInfluence 0) always did. Off = drawn in the world.
+		OverheadAlwaysOnTop = false,
 		BarFillColor = Color3.fromRGB(90, 220, 110),
 		BarBackColor = Color3.fromRGB(40, 40, 40),
 		StateLabelHeight = 16, -- pixels, ActionState text under the overhead bar (hidden when Idle)
@@ -537,6 +577,7 @@ local CombatConfig = {
 		ScreenBarWidth = 260, -- pixels, own bar at the bottom of the screen
 		ScreenBarHeight = 22,
 		ScreenBarBottomOffset = 90,
+		CompactScreenBarBottomOffset = 14, -- Gauche 3: phones (UiKit.compact): health sits at the very bottom
 	},
 }
 

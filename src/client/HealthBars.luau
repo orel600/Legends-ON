@@ -6,15 +6,28 @@ local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
+local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
+local UiKit = require(script.Parent.UiKit)
 
 local ClientConfig = CombatConfig.Client
+local OwnLook = UiConfig.HealthBar -- your own bar: smooth fill, chip trail, colour by health left
 local localPlayer = Players.LocalPlayer
 
 local HealthBars = {}
 
-type OverheadEntry = { billboard: BillboardGui, connections: { RBXScriptConnection } }
+-- Gauche 3 (Asta pass 4): bars adorned straight to a server monster part never showed in Studio
+-- captures, while the "miss" text (a client Attachment in Terrain) always did. So each bar now hangs
+-- on its own Terrain attachment that follows the anchor part every Heartbeat.
+type OverheadEntry = {
+	billboard: BillboardGui,
+	holder: Attachment,
+	anchor: BasePart?,
+	connections: { RBXScriptConnection },
+}
 
 local overheadBars: { [Model]: OverheadEntry } = {}
 
@@ -73,8 +86,16 @@ local function attachOverhead(instance: Instance)
 	billboard.Name = "HealthBar"
 	billboard.Size = UDim2.fromOffset(ClientConfig.BarWidth, ClientConfig.BarHeight + ClientConfig.StateLabelHeight)
 	billboard.StudsOffset = Vector3.new(0, ClientConfig.BarOffsetY, 0)
+	-- A model taller than its hit box (zone monsters, world boss) may carry its own bar height.
+	local function placeBar()
+		local ownOffset = model:GetAttribute("BarOffsetY")
+		local y = if type(ownOffset) == "number" then ownOffset else ClientConfig.BarOffsetY
+		billboard.StudsOffset = Vector3.new(0, y, 0)
+	end
+	placeBar()
 	billboard.MaxDistance = ClientConfig.BarMaxDistance
-	billboard.AlwaysOnTop = true
+	billboard.AlwaysOnTop = ClientConfig.OverheadAlwaysOnTop
+	billboard.LightInfluence = 0
 	local back, fill = makeBar(billboard)
 	back.Size = UDim2.new(1, 0, 0, ClientConfig.BarHeight)
 
@@ -89,14 +110,23 @@ local function attachOverhead(instance: Instance)
 	stateLabel.TextColor3 = Color3.new(1, 1, 1)
 	stateLabel.TextStrokeTransparency = 0.4
 	stateLabel.Parent = billboard
-	billboard.Parent = playerGui
+	local holder = Instance.new("Attachment")
+	holder.Name = "HealthBarAnchor"
+	holder.Parent = workspace.Terrain
+	billboard.Adornee = holder
+	billboard.Parent = holder
 
-	local entry: OverheadEntry = { billboard = billboard, connections = {} }
+	local entry: OverheadEntry = { billboard = billboard, holder = holder, anchor = nil, connections = {} }
 	overheadBars[model] = entry
 
 	local function refreshAnchor()
-		-- nil (not streamed in yet) hides the bar; the type definitions don't allow nil, the engine does.
-		billboard.Adornee = findAnchor(model) :: any
+		-- no anchor (not streamed in yet) hides the bar
+		local anchor = findAnchor(model)
+		entry.anchor = anchor
+		billboard.Enabled = anchor ~= nil
+		if anchor then
+			holder.WorldPosition = anchor.Position
+		end
 	end
 	local function update()
 		fill.Size = UDim2.fromScale((ratio(model)), 1)
@@ -112,6 +142,7 @@ local function attachOverhead(instance: Instance)
 	table.insert(connections, model:GetAttributeChangedSignal(CombatConfig.HealthAttribute):Connect(update))
 	table.insert(connections, model:GetAttributeChangedSignal(CombatConfig.MaxHealthAttribute):Connect(update))
 	table.insert(connections, model:GetAttributeChangedSignal(CombatConfig.ActionStateAttribute):Connect(update))
+	table.insert(connections, model:GetAttributeChangedSignal("BarOffsetY"):Connect(placeBar))
 end
 
 local function detachOverhead(instance: Instance)
@@ -121,23 +152,54 @@ local function detachOverhead(instance: Instance)
 			for _, connection in entry.connections do
 				connection:Disconnect()
 			end
-			entry.billboard:Destroy()
+			entry.holder:Destroy() -- the bar is inside it
 			overheadBars[instance] = nil
 		end
 	end
 end
 
-local function buildScreenBar(): (Frame, TextLabel)
+-- Green above MidRatio, yellow down to LowRatio, red below.
+local function healthColor(r: number): Color3
+	if r > OwnLook.MidRatio then
+		return OwnLook.HighColor
+	elseif r > OwnLook.LowRatio then
+		return OwnLook.MidColor
+	end
+	return OwnLook.LowColor
+end
+
+local function buildScreenBar(): (Frame, TextLabel, Frame)
 	local screenGui = Instance.new("ScreenGui")
 	screenGui.Name = "OwnHealth"
 	screenGui.ResetOnSpawn = false
 	local holder = Instance.new("Frame")
 	holder.AnchorPoint = Vector2.new(0.5, 1)
-	holder.Position = UDim2.new(0.5, 0, 1, -ClientConfig.ScreenBarBottomOffset)
+	local bottom = if UiKit.compact()
+		then ClientConfig.CompactScreenBarBottomOffset
+		else ClientConfig.ScreenBarBottomOffset
+	holder.Position = UDim2.new(0.5, 0, 1, -bottom)
 	holder.Size = UDim2.fromOffset(ClientConfig.ScreenBarWidth, ClientConfig.ScreenBarHeight)
 	holder.BackgroundTransparency = 1
 	holder.Parent = screenGui
-	local _, fill = makeBar(holder)
+	local back, fill = makeBar(holder)
+	back.ClipsDescendants = true
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 6)
+	corner.Parent = back
+	local stroke = Instance.new("UIStroke")
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	stroke.Color = Color3.new(1, 1, 1)
+	stroke.Transparency = 0.6
+	stroke.Thickness = 2
+	stroke.Parent = back
+	-- The chip trail sits behind the fill and slides down after a hit.
+	local chip = Instance.new("Frame")
+	chip.Name = "Chip"
+	chip.Size = UDim2.fromScale(1, 1)
+	chip.BackgroundColor3 = OwnLook.ChipColor
+	chip.BorderSizePixel = 0
+	chip.Parent = back
+	fill.ZIndex = 2
 
 	local label = Instance.new("TextLabel")
 	label.BackgroundTransparency = 1
@@ -150,7 +212,7 @@ local function buildScreenBar(): (Frame, TextLabel)
 	label.Parent = holder
 
 	screenGui.Parent = localPlayer:WaitForChild("PlayerGui")
-	return fill, label
+	return fill, label, chip
 end
 
 function HealthBars.start()
@@ -158,24 +220,63 @@ function HealthBars.start()
 		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Health, false)
 	end)
 
+	RunService.Heartbeat:Connect(function()
+		for _, entry in overheadBars do
+			local anchor = entry.anchor
+			if anchor and anchor.Parent then
+				entry.holder.WorldPosition = anchor.Position
+			end
+		end
+	end)
 	CollectionService:GetInstanceAddedSignal(CombatConfig.Tag):Connect(attachOverhead)
 	CollectionService:GetInstanceRemovedSignal(CombatConfig.Tag):Connect(detachOverhead)
 	for _, instance in CollectionService:GetTagged(CombatConfig.Tag) do
 		attachOverhead(instance)
 	end
 
-	local fill, label = buildScreenBar()
+	local fill, label, chip = buildScreenBar()
 	local connections: { RBXScriptConnection } = {}
+	local chipTween: Tween? = nil
 	local function bind(character: Model)
 		for _, connection in connections do
 			connection:Disconnect()
 		end
 		table.clear(connections)
 		detachOverhead(character) -- in case the tag arrived before Character was set
+		local lastRatio = (ratio(character))
+		fill.Size = UDim2.fromScale(lastRatio, 1)
+		chip.Size = fill.Size
 		local function update()
 			local r, h, m = ratio(character)
-			fill.Size = UDim2.fromScale(r, 1)
+			-- Gauche: no bar ("HP 0 / 1") until the server gave this character its health.
+			local barHolder = label.Parent :: Frame
+			barHolder.Visible = type(character:GetAttribute(CombatConfig.MaxHealthAttribute)) == "number"
+			fill.BackgroundColor3 = healthColor(r)
+			TweenService:Create(fill, TweenInfo.new(OwnLook.FillTweenSeconds), { Size = UDim2.fromScale(r, 1) }):Play()
+			if chipTween then
+				chipTween:Cancel()
+			end
+			if r < lastRatio then
+				local info = TweenInfo.new(
+					OwnLook.ChipTweenSeconds,
+					Enum.EasingStyle.Quad,
+					Enum.EasingDirection.In,
+					0,
+					false,
+					OwnLook.ChipDelaySeconds
+				)
+				local tween = TweenService:Create(chip, info, { Size = UDim2.fromScale(r, 1) })
+				tween:Play()
+				chipTween = tween
+			else
+				chip.Size = UDim2.fromScale(r, 1)
+			end
+			lastRatio = r
 			local arrows = localPlayer:GetAttribute("Arrows")
+			if character:GetAttribute(CombatConfig.ActionStateAttribute) == "Downed" then
+				label.Text = "DOWNED" -- an ally can revive you; alone, you're back in town in a moment
+				return
+			end
 			label.Text = if type(arrows) == "number"
 				then `HP {math.ceil(h)} / {math.ceil(m)}   Arrows {arrows}`
 				else `HP {math.ceil(h)} / {math.ceil(m)}`
@@ -184,6 +285,10 @@ function HealthBars.start()
 		table.insert(connections, character:GetAttributeChangedSignal(CombatConfig.HealthAttribute):Connect(update))
 		table.insert(connections, character:GetAttributeChangedSignal(CombatConfig.MaxHealthAttribute):Connect(update))
 		table.insert(connections, localPlayer:GetAttributeChangedSignal("Arrows"):Connect(update))
+		table.insert(
+			connections,
+			character:GetAttributeChangedSignal(CombatConfig.ActionStateAttribute):Connect(update)
+		)
 	end
 	localPlayer.CharacterAdded:Connect(bind)
 	if localPlayer.Character then

@@ -279,6 +279,20 @@ function HealthService.setHealth(model: Model, health: number)
 	sync(combatant)
 end
 
+-- Changes a combatant's max health and scales its current health with it (same fraction).
+function HealthService.setMaxHealth(model: Model, maxHealth: number)
+	local combatant = combatants[model]
+	if not combatant or maxHealth <= 0 or combatant.maxHealth == maxHealth then
+		return
+	end
+	local fraction = combatant.health / combatant.maxHealth
+	combatant.maxHealth = maxHealth
+	if combatant.alive and not combatant.downed then
+		combatant.health = math.clamp(maxHealth * fraction, 1, maxHealth)
+	end
+	sync(combatant)
+end
+
 function HealthService.setInvulnerable(model: Model, on: boolean)
 	local combatant = combatants[model]
 	if combatant then

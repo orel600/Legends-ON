@@ -195,6 +195,13 @@ local function checkCreatures()
 			end
 		end
 		positive(where, def, "GapCloseMaxRise", true, true)
+		local spawner = def.Spawner
+		if spawner and not types[spawner.Type] then
+			warnLine(`{where}.Spawner: Type "{tostring(spawner.Type)}" is no creature type`)
+		end
+		if def.PartnerGroup and not def.Enrage then
+			warnLine(`{where}: PartnerGroup without Enrage (it never reacts to its partner)`)
+		end
 		local phases = def.Phases
 		if phases then
 			local previous = 1
@@ -213,6 +220,10 @@ local function checkCreatures()
 				if phase.EnableCharge and not def.Charge then
 					warnLine(`{pw}: EnableCharge but the type has no Charge`)
 				end
+				local summon = phase.Summon
+				if summon and not types[summon.Type] then
+					warnLine(`{pw}: Summon.Type "{tostring(summon.Type)}" is no creature type`)
+				end
 				local interval = phase.AttackInterval
 				if interval ~= nil and isNumber(def.AttackWindup) then
 					-- same floor as every creature: windup + active 0.1 + recovery 0.4
@@ -227,6 +238,24 @@ local function checkCreatures()
 		if not types[typeId] then
 			warnLine(`ModelSwapConfig.CreatureVisualSize.{typeId}: no such creature type`)
 		end
+	end
+	for typeId, cousin in ModelSwapConfig.CreatureVisualOf :: { [string]: string } do
+		if not types[typeId] or not types[cousin] then
+			warnLine(`ModelSwapConfig.CreatureVisualOf.{typeId} = {cousin}: no such creature type`)
+		end
+	end
+	-- Stages: in order, back to back, covering every wave exactly once.
+	local expected = 1
+	for i, stage in WaveConfig.Stages do
+		if stage.FirstWave ~= expected or stage.LastWave < stage.FirstWave then
+			warnLine(
+				`WaveConfig.Stages[{i}]: waves {stage.FirstWave}-{stage.LastWave}, expected to start at {expected}`
+			)
+		end
+		expected = stage.LastWave + 1
+	end
+	if expected ~= #WaveConfig.Waves + 1 then
+		warnLine(`WaveConfig.Stages end at wave {expected - 1}, but there are {#WaveConfig.Waves} waves`)
 	end
 end
 

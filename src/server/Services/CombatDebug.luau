@@ -24,6 +24,7 @@ local NpcService = require(script.Parent.NpcService)
 local Perf = require(script.Parent.Perf)
 local ArenaService = require(script.Parent.ArenaService)
 local CreatureService = require(script.Parent.CreatureService)
+local ClassSkillService = require(script.Parent.ClassSkillService)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
 local WaveDirector = require(script.Parent.WaveDirector)
 
@@ -230,11 +231,12 @@ local function run(player: Player, text: string)
 	elseif command == "stage" then
 		local action = string.lower(args[3] or "")
 		if action == "start" then
-			print(`[Debug] stage start: {WaveDirector.startRun()}`)
+			local stage = finite(args[4]) -- optional: /dbg stage start 2
+			print(`[Debug] stage start: {WaveDirector.startRun(if stage then math.floor(stage) else nil)}`)
 		elseif action == "stop" then
 			WaveDirector.stopRun()
 		else
-			warn("[Debug] usage: /dbg stage start|stop")
+			warn("[Debug] usage: /dbg stage start [stage]|stop")
 		end
 	elseif command == "wave" then
 		local n = finite(args[3])
@@ -276,7 +278,7 @@ local function run(player: Player, text: string)
 		if WaveConfig.CreatureTypes[typeId] then
 			print(`[Debug] spawned {WaveDirector.forceSpawn(typeId, count)} x {typeId}`)
 		else
-			warn("[Debug] usage: /dbg spawn <W1..W10|W5Half> [count]")
+			warn("[Debug] usage: /dbg spawn <W1..W19|W5Half> [count]")
 		end
 	elseif command == "room" then
 		local n = finite(args[3])
@@ -428,6 +430,8 @@ local function run(player: Player, text: string)
 		else
 			warn(`[Debug] unknown kit "{name}"`)
 		end
+	elseif command == "skill" then
+		ClassSkillService.debug(player, { table.unpack(args, 3) })
 	elseif command == "dummystop" then
 		loopGeneration += 1
 		print("[Debug] dummy loops stopped")
@@ -437,6 +441,7 @@ local function run(player: Player, text: string)
 				.. " | dummyguard | dummyattack <action> | dummyloop <action> <s> | dummystop | ping <ms>|off | kit <name>|none"
 				.. " | kit show | kit <ChainLength|Combo|EarthBreaker|HookMode|Guard> <value>"
 				.. " | stage start|stop | wave <n> | killall | freeze | spawn <W1..W10> [n] | room <n>"
+				.. " | skill list|set|use|state|arena|weapon"
 		)
 	end
 end

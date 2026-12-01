@@ -11,6 +11,9 @@ local StarterPlayer = game:GetService("StarterPlayer")
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local Kits = require(ReplicatedStorage.Shared.Kits)
 local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
+local WeaponSkillConfig = require(ReplicatedStorage.Shared.Config.WeaponSkillConfig)
+local ClassSkillConfig = require(ReplicatedStorage.Shared.Config.ClassSkillConfig)
+local SkillSlots = require(ReplicatedStorage.Shared.Combat.SkillSlots)
 local ArmorMount = require(script.Parent.ArmorMount)
 local KitVisuals = require(script.Parent.KitVisuals)
 local ModelSwap = require(script.Parent.ModelSwap)
@@ -41,10 +44,14 @@ function KitService.maxHealth(player: Player): number
 	return if kit then kit.MaxHealth else CombatConfig.PlayerMaxHealth
 end
 
--- Normal walking speed for this model (kit multiplier applied). NPCs: their Humanoid's or 0.
+-- Normal walking speed for this model (kit multiplier and Swiftness stat points applied).
+-- SpeedScale is a server-set player attribute (HeroStatsService); missing = 1.
 function KitService.walkSpeed(model: Model): number
-	local kit = KitService.getKitForModel(model)
-	return StarterPlayer.CharacterWalkSpeed * (if kit then kit.WalkSpeedMultiplier else 1)
+	local player = Players:GetPlayerFromCharacter(model)
+	local kit = if player then KitService.getKit(player) else nil
+	local scale = if player then player:GetAttribute("SpeedScale") else nil
+	local stat = if type(scale) == "number" and scale == scale then math.clamp(scale, 1, 2) else 1
+	return StarterPlayer.CharacterWalkSpeed * (if kit then kit.WalkSpeedMultiplier else 1) * stat
 end
 
 function KitService.guardFor(model: Model): CombatConfig.GuardDef
@@ -61,6 +68,37 @@ function KitService.inLoadout(player: Player, actionId: string): boolean
 	end
 	if table.find(CombatConfig.StarterLoadout, actionId) then
 		return kit == nil or RunService:IsStudio()
+	end
+	-- Class skill (Gauche 4): only while it sits on one of the player's skill buttons (the server
+	-- writes SkillSlot1/2 from the hero level), it is this kit's, and not inside the arena.
+	local classSkill = SkillSlots.get(actionId)
+	if classSkill then
+		local character = player.Character
+		if not kit or classSkill.Class ~= kit.Name or not character then
+			return false
+		end
+		if not SkillSlots.classSkillsHere(character:GetPivot().Position) then
+			return false
+		end
+		for i = 1, ClassSkillConfig.Slots do
+			if player:GetAttribute(SkillSlots.ATTRIBUTE_PREFIX .. i) == actionId then
+				return true
+			end
+		end
+		return false
+	end
+	-- Weapon skill (Gauche 3): allowed while the equipped Armory weapon carries it (server attribute).
+	local weapon = player:GetAttribute("Gear_Weapon")
+	local skillId = if type(weapon) == "string" then WeaponSkillConfig.ByWeapon[weapon] else nil
+	local skill = if skillId then (WeaponSkillConfig.Skills :: any)[skillId] else nil
+	if kit == nil or skill == nil or skill.ActionId ~= actionId then
+		return false
+	end
+	-- Gauche 4: only while the weapon skill sits on one of the skill buttons.
+	for i = 1, ClassSkillConfig.Slots do
+		if player:GetAttribute(SkillSlots.ATTRIBUTE_PREFIX .. i) == ClassSkillConfig.WeaponSlotId then
+			return true
+		end
 	end
 	return false
 end

@@ -1,0 +1,113 @@
+--!strict
+-- Zone monsters: rigged 3D monsters (Meshy rigs, 24 bones) that replace the greybox body of some
+-- creatures in the world-zone camps. Looks only: hit boxes, AI, damage and pathing do not change.
+--   ServerStorage.Models.Creatures.<Template>  -> the rigged model, imported into the place
+-- A missing template is normal: the creature then keeps its usual look.
+-- The motion (idle, walk, attack, death) is written in code (shared MonsterMotion), so no animation
+-- is uploaded: every client poses the bones itself.
+
+export type Monster = {
+	Template: string, -- model name in ServerStorage.Models.Creatures
+	DisplayName: string,
+	Height: number, -- studs, feet to top of the model's box
+	Attack: "Slam" | "Swipe",
+	Glow: Glow?, -- optional light carried by one bone (for glowing parts the texture lost)
+}
+
+export type Glow = {
+	Bone: string, -- bone name in the Meshy rig, e.g. "Head"
+	Color: Color3,
+	Brightness: number,
+	Range: number, -- studs
+}
+
+local ZoneMonsterConfig = {
+	Tag = "ZoneMonster", -- CollectionService tag on a creature that wears a zone monster
+	MonsterAttribute = "ZoneMonster", -- on the creature: the Monsters key
+	HeightAttribute = "ZoneMonsterHeight", -- on the creature: the fitted height in studs
+	BarOffsetAttribute = "BarOffsetY", -- on the creature: read by the client HealthBars
+	BarGap = 0.8, -- studs between the top of the monster and its health bar
+	-- Windup warning fill on a real model: lighter than the greybox default so the texture still shows
+	-- (read by the client CombatFeedback, same fix as the wild boss).
+	WindupFillTransparency = 0.8,
+	-- Invisible hit box sized to the dressed model, so arrows and spells hitting the visible body
+	-- (head, arms) count. Fraction of the model's box; a little smaller so melee still feels fair.
+	HitBoxName = "ZoneMonsterHitBox",
+	HitBoxWidthScale = 0.8, -- width and depth
+	HitBoxHeightScale = 0.95,
+	FrameAttribute = "ZoneMonsterFrame", -- on each visual part that owns Bones: the model frame in part space
+
+	Monsters = {
+		Rimeclaw = {
+			Template = "Rimeclaw",
+			DisplayName = "Rimeclaw",
+			Height = 6, -- first Studio test: 5 read as player-sized
+			Attack = "Swipe",
+		},
+		Cindermaw = {
+			Template = "Cindermaw",
+			DisplayName = "Cindermaw",
+			Height = 6.5,
+			Attack = "Slam",
+		},
+		-- Forest camps (wild lands)
+		MossbackBrute = {
+			Template = "MossbackBrute",
+			DisplayName = "Mossback Brute",
+			Height = 7.5, -- the hardest forest camp: bigger than the zone monsters
+			Attack = "Slam",
+			-- the dark stone body hides in the forest: a soft moss-green light from the eyes
+			Glow = { Bone = "Head", Color = Color3.fromRGB(190, 255, 120), Brightness = 1.2, Range = 9 },
+		},
+		ThornhideCharger = {
+			Template = "ThornhideCharger",
+			DisplayName = "Thornhide Charger",
+			Height = 6,
+			Attack = "Swipe",
+		},
+		Bogspitter = {
+			Template = "Bogspitter",
+			DisplayName = "Bogspitter",
+			Height = 5.5,
+			Attack = "Swipe",
+			-- the throat pouch lost its glow in the 3D model: a toxic-green light under the jaw
+			Glow = { Bone = "Head", Color = Color3.fromRGB(120, 255, 90), Brightness = 0.8, Range = 5 },
+		},
+	} :: { [string]: Monster },
+
+	-- Camp id (WildConfig.Camps) -> creature type -> { monster, height scale }.
+	Camps = {
+		Icehowl = { W6 = { Monster = "Rimeclaw", Scale = 1 } },
+		FrozenSpire = { W7 = { Monster = "Rimeclaw", Scale = 1.1 } },
+		CinderNest = { W6 = { Monster = "Cindermaw", Scale = 1 } },
+		Bog = { W2 = { Monster = "Bogspitter", Scale = 1 } },
+		Ridge = { W3 = { Monster = "ThornhideCharger", Scale = 1 } },
+		Hollow = {
+			W9 = { Monster = "MossbackBrute", Scale = 1 },
+			W3 = { Monster = "ThornhideCharger", Scale = 1 }, -- night extra
+		},
+		MagmaThrone = {
+			W9 = { Monster = "Cindermaw", Scale = 1.2 },
+			W6 = { Monster = "Cindermaw", Scale = 0.9 },
+		},
+	} :: { [string]: { [string]: { Monster: string, Scale: number } } },
+
+	-- Client animation
+	AnimateMaxDistance = 110, -- studs from the camera; farther monsters hold their last pose
+	AnimateMaxDistanceTouch = 80, -- phones
+	MaxAnimated = 6, -- nearest monsters posed per frame
+	MaxAnimatedTouch = 4,
+	WalkSpeedThreshold = 0.8, -- studs / s: slower than this is standing
+	StridePerHeight = 1.15, -- one full walk cycle covers this many body heights
+	WalkBlendPerSecond = 6, -- how fast idle and walk cross-fade
+	AttackBlendPortion = 0.1, -- of the attack: blending in from / out to the walk or idle pose
+	AttackMinSeconds = 0.75, -- the whole attack motion never plays faster than this
+	DefaultWindupSeconds = 0.45, -- only if the creature type has no AttackWindup
+	DeathSeconds = 0.9,
+	BoneWaitTries = 40, -- a model still streaming in: look for its bones again this many times
+	BoneWaitSeconds = 0.25,
+	AuthoredArmDropDegrees = 53, -- measured on both rigs the motion was written on (arms below level)
+	BackwardsDot = -0.4, -- moving against its facing more than this: the walk cycle runs in reverse
+}
+
+return ZoneMonsterConfig
