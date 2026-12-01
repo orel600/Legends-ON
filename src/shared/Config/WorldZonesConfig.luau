@@ -351,6 +351,23 @@ local WorldZonesConfig = {
 		{ Center = Vector3.new(-400, 0, 115), Size = Vector2.new(70, 8), Yaw = -35 },
 	} :: { LavaStrip },
 
+	-- Shape polish (Noelle 4, 1.12): no lone flat slabs or bare cubes. The lava burn area stays the
+	-- strip box above; these only change how things look.
+	Shapes = {
+		Lava = {
+			SegmentLength = 12, -- a river is built from short overlapping pieces, each a little turned
+			WidthMin = 0.7, -- piece width = strip width x this .. WidthMax (never wider than the burn box)
+			WidthMax = 0.95,
+			Meander = 0.9, -- studs a piece's middle may drift sideways
+			Rim = 0.8, -- studs of dark crust bed showing on each side (follows the bends)
+			BankRocks = 1, -- loose dark rocks per piece along each bank (was one long straight bar)
+			CrustPlates = 3, -- cooled basalt plates floating on each river
+		},
+		CliffShoulder = 0.55, -- every cliff gets a lower leaning rock this big (x its width) on the inner side
+		RockChunks = 2, -- Frostfang boulders: extra smaller chunks around the main rock
+		CrystalTip = 0.8, -- crystal shards end in a point (a turned cube, x the shard width)
+	},
+
 	Text = {
 		Burning = "Lava! Get out!",
 	},
