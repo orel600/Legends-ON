@@ -18,6 +18,7 @@ local GearConfig = require(ReplicatedStorage.Shared.Config.GearConfig)
 local GearLootConfig = require(ReplicatedStorage.Shared.Config.GearLootConfig)
 local WildConfig = require(ReplicatedStorage.Shared.Config.WildConfig)
 local GearLootLooks = require(script.Parent.GearLootLooks)
+local GearModels = require(script.Parent.GearModels)
 local GearService = require(script.Parent.GearService)
 local HealthService = require(script.Parent.HealthService)
 local MovementService = require(script.Parent.MovementService)
@@ -150,7 +151,9 @@ local function spawnDrop(at: Vector3, id: string, owner: Player)
 	host.CFrame = CFrame.new(base + Vector3.new(0, Drops.FloatHeight, 0))
 	host:SetAttribute("NoTilt", true) -- WildEliteFx: spin upright, no gem tilt
 	host.Parent = parent
-	local model = GearLootLooks.any(id, item)
+	-- a weapon with a real 3D model (GearConfig.Looks) drops as that model, else the code-built look
+	local model = (if item.Slot == "Weapon" and GearConfig.Looks[id] then GearModels.get(id) else nil)
+		or GearLootLooks.any(id, item)
 	if model then
 		local size = if item.Slot == "Ring" or item.Slot == "Amulet"
 			then Drops.SmallSize
@@ -169,12 +172,49 @@ local function spawnDrop(at: Vector3, id: string, owner: Player)
 		weld.Parent = handle
 		model.Parent = host
 	end
+	-- one light per drop: a real model with its own eye light needs no second one (review, PR #79)
 	local light = Instance.new("PointLight")
 	light.Color = look.Color
 	light.Range = 6 + look.Rank * 2
-	light.Brightness = 1.5
+	light.Brightness = if item.Rarity == "Legendary" then GearLootConfig.LegendFx.DropLightBrightness else 1.5
 	light.Shadows = false
-	light.Parent = host
+	if model and model:FindFirstChildWhichIsA("Light", true) then
+		light:Destroy() -- the model's own eye light is enough
+	else
+		light.Parent = host
+	end
+	if item.Rarity == "Legendary" then
+		-- rising gold motes round the floating piece (Nir 1.12), one emitter per drop
+		local fx = GearLootConfig.LegendFx
+		local box = Instance.new("Part")
+		box.Name = "LegendFx"
+		box.Size = fx.DropBox
+		box.Transparency = 1
+		box.Anchored = true
+		box.CanCollide = false
+		box.CanQuery = false
+		box.CanTouch = false
+		box.CastShadow = false
+		box.CFrame = host.CFrame
+		box.Parent = host
+		local e = Instance.new("ParticleEmitter")
+		e.Name = "LegendFx"
+		e.Shape = Enum.ParticleEmitterShape.Box
+		e.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
+		e.EmissionDirection = Enum.NormalId.Top
+		e.SpreadAngle = Vector2.new(15, 15)
+		e.Color = ColorSequence.new(fx.Color)
+		e.LightEmission = 1
+		e.LightInfluence = 0
+		e.Rate = fx.DropRate
+		e.Lifetime = NumberRange.new(fx.DropLife * 0.6, fx.DropLife)
+		e.Speed = NumberRange.new(0.2, 0.5)
+		e.Acceleration = Vector3.new(0, fx.DropRise, 0)
+		e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, fx.DropSize), NumberSequenceKeypoint.new(1, 0) })
+		e.Transparency = NumberSequence.new(0.1, 1)
+		e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		e.Parent = box
+	end
 	-- the beam: taller for better tiers (none for Common)
 	local height = Drops.BeamHeight[item.Rarity] or 0
 	if height > 0 then

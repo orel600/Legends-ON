@@ -157,6 +157,26 @@ local GearLootConfig = {
 		LabelDistance = 45,
 	},
 
+	-- Legendary effects (Nir 1.12: glow + particles, worn and on drops; light enough for phones).
+	-- Worn: ONE emitter per hero (rising gold motes round the body), more motes per Legendary piece
+	-- worn, and one soft light only when the weapon brings none (at most one light per hero).
+	-- Drops: a Legendary drop also gets rising motes and a brighter light.
+	LegendFx = {
+		Color = C(255, 190, 70),
+		WornRate = 2, -- motes per second with one Legendary piece
+		WornRatePerPiece = 1.5, -- each extra Legendary piece
+		WornRateMax = 9,
+		WornSize = 0.16,
+		WornLife = 1.6,
+		WornRise = 1.6, -- studs per second upward
+		WornLight = { Range = 7, Brightness = 0.7 },
+		DropRate = 10,
+		DropSize = 0.4,
+		DropLife = 1.8,
+		DropRise = 2.2,
+		DropBox = Vector3.new(2.6, 3, 2.6), -- motes spawn in this box round the floating piece
+		DropLightBrightness = 2.6, -- other tiers 1.5
+	},
 	Text = {
 		-- short: the toast sits near the skill buttons on phones
 		Found = "{tier} {slot}: {name}!",
@@ -197,14 +217,14 @@ GearLootConfig.Bases = {
 		Slot = "Weapon",
 		Shape = "Crystal",
 		Element = C(120, 210, 255),
-		Names = { "Chill", "Frostkiss", "Rimekeeper", "Glacier's Bite", "Frostfang's Breath" },
+		Names = { "Chill", "Frostkiss", "Rimekeeper", "Glacier's Bite", "Rimeclaw's Heart" },
 		Stats = { Might = T(1.03, 1.05, 1.08, 1.11, 1.15), SlowSeconds = T(0.5, 0.8, 1.2, 1.6, 2) },
 	},
 	Fang = {
 		Slot = "Weapon",
 		Shape = "Saber",
 		Element = C(220, 30, 60),
-		Names = { "Notch", "Hunter's Fang", "Bloodletter", "Night Fang", "Gnarlhorn's Thirst" },
+		Names = { "Notch", "Hunter's Fang", "Bloodletter", "Night Fang", "Gnarlhorn's Wrath" },
 		Stats = { Might = T(1.03, 1.05, 1.08, 1.11, 1.15), LifeSteal = T(0.02, 0.04, 0.06, 0.08, 0.11) },
 	},
 	Storm = {
@@ -234,7 +254,7 @@ GearLootConfig.Bases = {
 		Slot = "Weapon",
 		Shape = "Cleaver",
 		Element = C(235, 225, 200),
-		Names = { "Heavy Hand", "Ironfall", "Wallbreaker", "Warden's Wrath", "The Mountain" },
+		Names = { "Heavy Hand", "Ironfall", "Wallbreaker", "Warden's Wrath", "Warden's Oath" },
 		Stats = {
 			Might = T(1.06, 1.1, 1.15, 1.21, 1.28),
 			BiteEvery = T(0, 0, 0, 4, 4),
