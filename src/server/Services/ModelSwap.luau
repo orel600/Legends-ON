@@ -31,7 +31,10 @@ end
 -- Purely visual: massless, no collision, no touch, no queries, never anchored (it rides the weld).
 local function makeVisual(model: Model)
 	for _, descendant in model:GetDescendants() do
-		if descendant:IsA("BasePart") then
+		-- looks only: a model never runs code (free store models can hide scripts)
+		if descendant:IsA("LuaSourceContainer") then
+			descendant:Destroy()
+		elseif descendant:IsA("BasePart") then
 			descendant.Anchored = false
 			descendant.CanCollide = false
 			descendant.CanTouch = false

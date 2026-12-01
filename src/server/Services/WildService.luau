@@ -23,6 +23,7 @@ local WildLooksConfig = require(ReplicatedStorage.Shared.Config.WildLooksConfig)
 local ArenaService = require(script.Parent.ArenaService)
 local CreatureService = require(script.Parent.CreatureService)
 local HealthService = require(script.Parent.HealthService)
+local ModelSwap = require(script.Parent.ModelSwap)
 local RewardService = require(script.Parent.RewardService)
 local TownProps = require(script.Parent.TownProps)
 local WildLooks = require(script.Parent.WildLooks)
@@ -361,6 +362,7 @@ end
 
 -- Forest skin on a wild camp creature's greybox body (WildLooksConfig.Creatures). A place with a
 -- real creature model (ModelSwap's Visual, added right after parenting) keeps that model as it is.
+-- A look with its own Model (and the place has it) wears that model instead of the pieces.
 local function dress(model: Model)
 	local room = model:GetAttribute("Room")
 	local typeId = model:GetAttribute("Creature")
@@ -371,6 +373,15 @@ local function dress(model: Model)
 	local root = model:FindFirstChild("HumanoidRootPart")
 	if not look or not root or not root:IsA("BasePart") or model:FindFirstChild(ModelSwapConfig.VisualName) then
 		return
+	end
+	-- A real model for this look (wild only): replaces the greybox and the pieces.
+	local def = WaveConfig.CreatureTypes[typeId]
+	if look.Model and def and ModelSwap.hasCreatureTemplate(look.Model) then
+		if ModelSwap.applyCreature(model, typeId, def.Role, root, look.Model, look.ModelSize) then
+			model:SetAttribute("WindupFillTransparency", 0.8) -- keeps the model readable in the windup flash
+			model:SetAttribute("DisplayName", look.Name)
+			return
+		end
 	end
 	root.Color = look.Body
 	if look.BodyMaterial then
