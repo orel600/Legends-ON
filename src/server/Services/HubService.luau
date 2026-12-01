@@ -236,6 +236,32 @@ local function buildForge(parent: Instance)
 	light.Range = 14
 	light.Brightness = 3
 	light.Parent = fire
+	-- A fire pit, not a glowing floor tile (Noelle 4): a ring of stones and two coal lumps on the glow.
+	local pit = base + Vector3.new(4.5, 0, 0)
+	for i = 0, 5 do
+		local a = i * math.pi / 3 + 0.3
+		local stone = part(
+			"PitStone",
+			Vector3.new(0.9, 0.7, 0.7),
+			CFrame.new(pit + Vector3.new(math.cos(a) * 1.55, 0.3, math.sin(a) * 1.55))
+				* CFrame.Angles(0.15 * (i % 2 * 2 - 1), -a, 0.1),
+			Color3.fromRGB(78, 74, 70),
+			Enum.Material.Slate,
+			model
+		)
+		stone.CanCollide = false
+	end
+	for i, off in { Vector3.new(-0.35, 0.65, 0.2), Vector3.new(0.4, 0.6, -0.3) } do
+		local coal = part(
+			"Coal",
+			Vector3.new(0.7, 0.45, 0.6),
+			CFrame.new(pit + off) * CFrame.Angles(0.3, i * 1.1, 0.2),
+			Color3.fromRGB(34, 28, 26),
+			Enum.Material.Basalt,
+			model
+		)
+		coal.CanCollide = false
+	end
 	-- Armor stand: a post with a chest plate, on the other side of the block.
 	local standBase = base + Vector3.new(-7, 0, 0)
 	part(

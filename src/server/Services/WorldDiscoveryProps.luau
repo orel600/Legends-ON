@@ -889,6 +889,48 @@ function WorldDiscoveryProps.moltenIsle(
 		{ decor = true, collide = false, shape = Enum.PartType.Cylinder }
 	)
 	light(lava, 30, 1.8, C(255, 140, 60))
+	-- cooled plates drifting on the lava and loose rocks on the rim, so the pool is not flat paint
+	local rng = Random.new(31)
+	local walk = math.rad(bridgeYaw)
+	local walkDir = Vector3.new(-math.sin(walk), 0, -math.cos(walk)) -- from the island out along the causeway
+	local function onWalk(a: number): boolean
+		return Vector3.new(math.cos(a), 0, math.sin(a)):Dot(walkDir) > 0.93
+	end
+	for i = 1, 7 do
+		local a = i * math.pi * 2 / 7 + rng:NextNumber(-0.3, 0.3)
+		local r = rng:NextNumber(islandR + 2.5, outerR - 2)
+		if onWalk(a) then
+			continue
+		end
+		part(
+			m,
+			"Crust",
+			Vector3.new(rng:NextNumber(1.8, 3.4), 0.35, rng:NextNumber(1.3, 2.4)),
+			CFrame.new(center + Vector3.new(math.cos(a) * r, 0.95, math.sin(a) * r))
+				* CFrame.Angles(0, rng:NextNumber(0, math.pi), 0),
+			CHAR,
+			Enum.Material.Basalt,
+			{ decor = true, collide = false }
+		)
+	end
+	for i = 1, 14 do
+		local a = i * math.pi * 2 / 14 + rng:NextNumber(-0.15, 0.15)
+		local r = outerR + rng:NextNumber(0.6, 1.6)
+		local s = rng:NextNumber(1.2, 2.2)
+		if onWalk(a) then
+			continue
+		end
+		part(
+			m,
+			"RimRock",
+			Vector3.new(s * 1.3, s * 0.7, s),
+			CFrame.new(center + Vector3.new(math.cos(a) * r, 0.8, math.sin(a) * r))
+				* CFrame.Angles(rng:NextNumber(-0.2, 0.2), rng:NextNumber(0, math.pi * 2), rng:NextNumber(-0.2, 0.2)),
+			if i % 2 == 0 then CHAR else BASALT,
+			Enum.Material.Basalt,
+			{ decor = true, collide = false }
+		)
+	end
 	part(
 		m,
 		"Island",

@@ -750,14 +750,26 @@ local function buildTrader(parent: Instance)
 			Enum.Material.Wood
 		)
 	end
-	TownProps.part(
-		parent,
-		"StonePile",
-		Vector3.new(2.4, 1.6, 2.2),
-		cf * CFrame.new(3.2, 0.8, 2.6) * CFrame.Angles(0, 0.4, 0),
-		Color3.fromRGB(132, 126, 116),
-		Enum.Material.SmoothPlastic
-	)
+	-- A pile of stones (one pale box read as a floating crate, Noelle 4).
+	local pileAt = cf * CFrame.new(3.2, 0, 2.6)
+	for i, stone in
+		{
+			{ Vector3.new(1.6, 1, 1.4), Vector3.new(-0.5, 0.45, 0.2), 0.4 },
+			{ Vector3.new(1.4, 0.9, 1.3), Vector3.new(0.7, 0.4, -0.3), 1.3 },
+			{ Vector3.new(1.3, 0.8, 1.1), Vector3.new(0.3, 0.35, 0.9), 2.1 },
+			{ Vector3.new(1.1, 0.8, 1), Vector3.new(0.1, 1.15, 0.1), 0.9 },
+		}
+	do
+		TownProps.part(
+			parent,
+			"StonePile",
+			stone[1] :: Vector3,
+			pileAt * CFrame.new(stone[2] :: Vector3) * CFrame.Angles(0.12, stone[3] :: number, -0.1),
+			Color3.fromRGB(132, 126, 116):Lerp(Color3.fromRGB(96, 92, 86), (i - 1) / 4),
+			Enum.Material.Slate,
+			{ decor = true, collide = false }
+		)
+	end
 
 	-- One button (like Hunter Bram): his Talk prompt is replaced by Sell.
 	for _, child in m:GetDescendants() do
