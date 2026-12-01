@@ -435,15 +435,19 @@ local function startCards()
 			who.Text = item.a
 			line.Text = item.b
 			local seconds = math.clamp(#item.b * Ui.CardSecondsPerChar, Ui.CardMinSeconds, Ui.CardMaxSeconds)
-			-- a recorded line (Config.CustomAudioIds, 0 = none yet): the card waits for the voice; a tap stops both
-			local voiceId = if item.c then CustomAudioIds.get(item.c) else nil
-			local voice = if voiceId then MusicDirector.playVoice(voiceId, Ui.VoiceVolume[item.a] or 1) else nil
-			if voice then
-				seconds = math.max(seconds, voice.TimeLength + Ui.VoiceTail)
-			end
 			card.Visible = true
 			cardPop:pop(0.9, 0.2)
-			wait(seconds)
+			-- a recorded line (Config.CustomAudioIds, 0 = none yet): the card waits for the voice; a tap stops both.
+			-- The card shows first, so a slow download never holds it back.
+			local shownAt = os.clock()
+			local voiceId = if item.c then CustomAudioIds.get(item.c) else nil
+			local voice = if voiceId then MusicDirector.playVoice(voiceId, Ui.VoiceVolume[item.a] or 1) else nil
+			if voice and voice.TimeLength > 0 then
+				seconds = math.max(seconds, os.clock() - shownAt + voice.TimeLength + Ui.VoiceTail)
+			elseif voice then
+				seconds = Ui.CardMaxSeconds
+			end
+			wait(math.max(seconds - (os.clock() - shownAt), 0))
 			if voice and voice.Parent then
 				voice:Stop()
 				voice:Destroy()

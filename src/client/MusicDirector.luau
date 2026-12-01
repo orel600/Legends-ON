@@ -154,8 +154,12 @@ function MusicDirector.playVoice(id: number, volume: number): Sound?
 	sound.Ended:Once(function()
 		sound:Destroy()
 	end)
+	-- a tap that stops the line early lets the music back up at once
+	sound.Stopped:Once(function()
+		duckUntil = math.min(duckUntil, os.clock())
+	end)
 	sound:Play()
-	duckUntil = os.clock() + math.max(sound.TimeLength, 2)
+	duckUntil = math.max(duckUntil, os.clock() + math.max(sound.TimeLength, 2))
 	return sound
 end
 
