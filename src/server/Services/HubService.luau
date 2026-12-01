@@ -250,6 +250,9 @@ local function buildForge(parent: Instance)
 			model
 		)
 		stone.CanCollide = false
+		stone.CastShadow = false
+		stone.CanQuery = false
+		stone.CanTouch = false
 	end
 	for i, off in { Vector3.new(-0.35, 0.65, 0.2), Vector3.new(0.4, 0.6, -0.3) } do
 		local coal = part(
@@ -261,6 +264,9 @@ local function buildForge(parent: Instance)
 			model
 		)
 		coal.CanCollide = false
+		coal.CastShadow = false
+		coal.CanQuery = false
+		coal.CanTouch = false
 	end
 	-- Armor stand: a post with a chest plate, on the other side of the block.
 	local standBase = base + Vector3.new(-7, 0, 0)

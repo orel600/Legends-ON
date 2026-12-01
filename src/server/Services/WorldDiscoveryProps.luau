@@ -924,7 +924,7 @@ function WorldDiscoveryProps.moltenIsle(
 			m,
 			"RimRock",
 			Vector3.new(s * 1.3, s * 0.7, s),
-			CFrame.new(center + Vector3.new(math.cos(a) * r, 0.8, math.sin(a) * r))
+			CFrame.new(center + Vector3.new(math.cos(a) * r, math.max(s * 0.25, 0.45), math.sin(a) * r))
 				* CFrame.Angles(rng:NextNumber(-0.2, 0.2), rng:NextNumber(0, math.pi * 2), rng:NextNumber(-0.2, 0.2)),
 			if i % 2 == 0 then CHAR else BASALT,
 			Enum.Material.Basalt,
