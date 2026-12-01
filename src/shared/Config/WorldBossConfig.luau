@@ -18,6 +18,7 @@
 export type Boss = {
 	Id: string,
 	Name: string, -- player-facing
+	Short: string, -- in the toast lines (phones: the long name ran under the skill buttons)
 	Place: string, -- where, player-facing: "Frostfang Peaks"
 	Monster: string, -- ZoneMonsterConfig.Monsters key: the rigged model it wears
 	Height: number, -- studs (a hero is about 5.5)
@@ -71,6 +72,7 @@ local WorldBossConfig = {
 		{
 			Id = "Mossback",
 			Name = "Old Mossback, the Walking Hill",
+			Short = "Old Mossback",
 			Place = "the north meadow",
 			Monster = "MossbackBrute",
 			Height = 16,
@@ -82,6 +84,7 @@ local WorldBossConfig = {
 		{
 			Id = "Hoarfang",
 			Name = "Hoarfang, Queen of the Peaks",
+			Short = "Hoarfang",
 			Place = "Frostfang Peaks",
 			Monster = "Rimeclaw",
 			Height = 15,
@@ -93,6 +96,7 @@ local WorldBossConfig = {
 		{
 			Id = "Cindervault",
 			Name = "Cindervault, the Forge Titan",
+			Short = "Cindervault",
 			Place = "the Ember Wastes",
 			Monster = "Cindermaw",
 			Height = 16,
@@ -113,14 +117,14 @@ local WorldBossConfig = {
 	},
 	Tag = "WorldBoss", -- attribute on the boss creature (true)
 
-	Text = {
-		Coming = "WORLD BOSS: {name} wakes in {minutes} minutes in {place}! Follow the compass.",
-		Reminder = "WORLD BOSS: {name} wakes in 1 minute in {place}!",
-		Awake = "WORLD BOSS: {name} has woken in {place}! Everyone who fights shares the loot.",
-		Phase = "{name} roars and calls its brood!",
-		Slain = "{name} has fallen!  +{coins} coins",
-		TopDamage = "Most damage! +1 extra gear piece",
-		Left = "{name} went back to sleep. It returns next hour.",
+	Text = { -- toast lines: short, they must fit a phone screen
+		Coming = "☠ World boss {name} in {minutes} min: {place}!",
+		Reminder = "☠ {name} wakes in 1 minute!",
+		Awake = "☠ {name} is awake in {place}! Fight for loot!",
+		Phase = "{name} calls its brood!",
+		Slain = "{name} beaten!  +{coins} coins",
+		TopDamage = "Most damage! +1 gear piece",
+		Left = "{name} went back to sleep.",
 		-- client
 		CountdownLine = "☠ World boss in {time} · {place}",
 		AwakeLine = "☠ {name} is awake · {place}",

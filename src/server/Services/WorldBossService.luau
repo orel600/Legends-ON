@@ -234,7 +234,7 @@ local function onBossDied(boss: WorldBossConfig.Boss, model: Model, info: Health
 	for _, player in owners do
 		RewardService.addCoins(player, Cfg.Coins, "world boss")
 		WildEliteService.addXp(player, Cfg.Xp)
-		RewardService.notify(player, fill(Cfg.Text.Slain, { name = boss.Name, coins = Cfg.Coins }))
+		RewardService.notify(player, fill(Cfg.Text.Slain, { name = boss.Short, coins = Cfg.Coins }))
 		local count = Cfg.GearCount + (if player == top then Cfg.TopDamageGear else 0)
 		GearLootService.dropFor(player, Cfg.GearTier, floor, count)
 		if player == top and Cfg.TopDamageGear > 0 and #owners > 1 then
@@ -318,7 +318,7 @@ local function wake()
 		placeMarker(boss)
 	end
 	setClientState("Awake", boss, os.time())
-	notifyAll(fill(Cfg.Text.Awake, { name = boss.Name, place = boss.Place }))
+	notifyAll(fill(Cfg.Text.Awake, { name = boss.Short, place = boss.Place }))
 	print(`[WorldBoss] {boss.Id} woke for {playerCount} player(s), health x{scale}`)
 end
 
@@ -326,7 +326,7 @@ local function leave()
 	local boss = s.boss
 	clearRoom()
 	if boss then
-		notifyAll(fill(Cfg.Text.Left, { name = boss.Name }))
+		notifyAll(fill(Cfg.Text.Left, { name = boss.Short }))
 	end
 	finish()
 end
@@ -345,7 +345,7 @@ local function tick()
 			placeMarker(boss)
 			setClientState("Coming", boss, s.wakeAt)
 			local minutes = math.max(1, math.ceil((s.wakeAt - now) / 60))
-			notifyAll(fill(Cfg.Text.Coming, { name = boss.Name, minutes = minutes, place = boss.Place }))
+			notifyAll(fill(Cfg.Text.Coming, { name = boss.Short, minutes = minutes, place = boss.Place }))
 		end
 		return
 	end
@@ -353,7 +353,7 @@ local function tick()
 		local boss = s.boss :: WorldBossConfig.Boss
 		if not s.reminded and now >= s.wakeAt - Cfg.ReminderSeconds then
 			s.reminded = true
-			notifyAll(fill(Cfg.Text.Reminder, { name = boss.Name, place = boss.Place }))
+			notifyAll(fill(Cfg.Text.Reminder, { name = boss.Short, place = boss.Place }))
 		end
 		if now >= s.wakeAt then
 			wake()
@@ -390,7 +390,7 @@ local function tick()
 		local boss = s.boss :: WorldBossConfig.Boss
 		spawnMinions(boss, root.Position)
 		for _, player in playersNear(root.Position, Cfg.ActiveRange) do
-			RewardService.notify(player, fill(Cfg.Text.Phase, { name = boss.Name }))
+			RewardService.notify(player, fill(Cfg.Text.Phase, { name = boss.Short }))
 		end
 	end
 end

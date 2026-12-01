@@ -123,6 +123,7 @@ local GearLootConfig = {
 		-- after the first drop about 1 in 10 Common kills (Nir wants plenty); pity caps the dry spell
 		Chance = { Common = 0.1, Uncommon = 0.14, Rare = 0.2, Epic = 0.45, Legendary = 0.8, Boss = 1 },
 		Count = { Boss = 2 } :: { [string]: number }, -- items per drop (default 1)
+		RingSpread = 5, -- studs: several pieces for one player (world boss) land this far apart
 		-- item tier weights (Common, Uncommon, Rare, Epic, Legendary) by monster tier
 		Weights = {
 			Common = { 78, 19, 3, 0, 0 },

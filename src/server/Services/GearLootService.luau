@@ -314,10 +314,14 @@ function GearLootService.dropFor(player: Player, tier: string, at: Vector3, coun
 	if player.Parent == nil or not PlayerData.get(player) then
 		return
 	end
-	for _ = 1, count do
+	-- several pieces land on a ring, so their name labels do not overlap (Studio 1.12)
+	local turn = rng:NextNumber(0, math.pi * 2)
+	for i = 1, count do
 		local id = rollItem(tier)
 		if id then
-			spawnDrop(at, id, player)
+			local a = turn + (i / count) * math.pi * 2
+			local ring = if count > 1 then Vector3.new(math.cos(a), 0, math.sin(a)) * Drops.RingSpread else Vector3.zero
+			spawnDrop(at + ring, id, player)
 		end
 	end
 end
