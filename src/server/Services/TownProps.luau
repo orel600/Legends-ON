@@ -472,10 +472,11 @@ function TownProps.building(parent: Instance, def: TownConfig.Building, index: n
 		"Lantern",
 		Vector3.new(0.7, 0.9, 0.7),
 		cf * CFrame.new(2.6, 1 + doorH - 0.4, -d / 2 - 0.6),
-		Pal.WindowNight,
-		Enum.Material.Neon,
+		LANTERN_DAY,
+		Enum.Material.SmoothPlastic,
 		DECOR
 	)
+	nightGlow(lantern, Pal.WindowNight) -- (Studio 1.12: looked lit at noon)
 	-- (phones: only named buildings get a real light; house lanterns just glow)
 	if def.Sign then
 		addLight(lantern, 12, 1, TownConfig.Lamp.Color, true)
