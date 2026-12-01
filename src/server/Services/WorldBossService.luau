@@ -430,14 +430,19 @@ local function clearSpots()
 	local removed = 0
 	for _, inst in candidates do
 		if CLEAR_PROPS[inst.Name] then
-			local pos = if inst:IsA("Model")
-				then inst:GetPivot().Position
-				elseif inst:IsA("BasePart") then inst.Position
-				else nil
+			-- a script-made Model's pivot can sit at the world origin (Studio 1.12: the Frostfang pines
+			-- were missed): use its bounding box, and count its reach (a wide pine crown)
+			local pos: Vector3?, reach = nil, 0
+			if inst:IsA("Model") then
+				local box, size = inst:GetBoundingBox()
+				pos, reach = box.Position, math.max(size.X, size.Z) / 2
+			elseif inst:IsA("BasePart") then
+				pos, reach = inst.Position, math.max(inst.Size.X, inst.Size.Z) / 2
+			end
 			if pos then
 				for _, boss in Cfg.Bosses do
 					local d = Vector3.new(pos.X - boss.Position.X, 0, pos.Z - boss.Position.Z)
-					if d.Magnitude < Cfg.ClearRadius then
+					if d.Magnitude - reach < Cfg.ClearRadius then
 						inst:Destroy()
 						removed += 1
 						break

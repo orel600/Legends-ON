@@ -71,10 +71,10 @@ local WorldBossConfig = {
 		{
 			Id = "Mossback",
 			Name = "Old Mossback, the Walking Hill",
-			Place = "the east meadow",
+			Place = "the north meadow",
 			Monster = "MossbackBrute",
 			Height = 16,
-			Position = V(190, 0, -175),
+			Position = V(-90, 0, 192), -- Studio 1.12: (190,-175) was inside the gathering quarry
 			Color = C(150, 255, 110),
 			Affixes = { "Storm", "Vampiric" },
 			Minions = { Type = "W3", Monster = "ThornhideCharger", Height = 6, Count = 3 },
@@ -85,7 +85,7 @@ local WorldBossConfig = {
 			Place = "Frostfang Peaks",
 			Monster = "Rimeclaw",
 			Height = 15,
-			Position = V(92, 0, 305),
+			Position = V(100, 0, 295), -- a little off the Frozen Lake edge (Studio 1.12)
 			Color = C(140, 215, 255),
 			Affixes = { "Frost", "Storm" },
 			Minions = { Type = "W6", Monster = "Rimeclaw", Height = 6, Count = 3 },

@@ -61,8 +61,10 @@ function WorldBossHud.start()
 	local bannerGui = UiKit.screen("WorldBossBanner")
 	local banner = Instance.new("Frame")
 	banner.AnchorPoint = Vector2.new(0.5, 0.5)
-	banner.Position = UDim2.fromScale(0.5, 0.32)
-	banner.Size = UDim2.fromOffset(560, 110)
+	-- phones: narrower and higher, clear of the skill buttons on the right (Studio 1.12)
+	local touch = UiKit.isTouch()
+	banner.Position = UDim2.fromScale(0.5, if touch then 0.26 else 0.32)
+	banner.Size = if touch then UDim2.new(0.5, 0, 0, 96) else UDim2.fromOffset(560, 110)
 	banner.BackgroundTransparency = 1
 	banner.Visible = false
 	banner.Parent = bannerGui
