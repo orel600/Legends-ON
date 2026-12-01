@@ -13,6 +13,7 @@ local KillJuiceConfig = require(ReplicatedStorage.Shared.Config.KillJuiceConfig)
 local ActionState = require(script.Parent.ActionState)
 local HealthService = require(script.Parent.HealthService)
 local MovementService = require(script.Parent.MovementService)
+local QueryParams = require(script.Parent.QueryParams)
 
 local Cfg = KillJuiceConfig.Knockback
 
@@ -66,7 +67,7 @@ local function push(model: Model, attacker: Model, charged: boolean)
 	end
 	lastPush[model] = now
 	-- Our own short slide (MovementService.moveTo would turn the creature to face away): it keeps
-	-- facing the player, stops at walls, keeps its height over the ground, never over a void.
+	-- facing the player, stops at walls and other combatants, never down a ledge or over a void.
 	local direction = flat.Unit
 	studs = math.min(studs, MovementService.wallClearance(model, direction, studs, 0))
 	local startPivot = model:GetPivot()
@@ -77,10 +78,27 @@ local function push(model: Model, attacker: Model, charged: boolean)
 	if studs < 0.1 or not ground or not startGround then
 		return
 	end
-	local finish = Vector3.new(candidate.X, ground + (start.Y - startGround), candidate.Z)
+	-- Never down a ledge or up a step: the ground at the middle and the end must be about level.
+	local midGround = MovementService.groundY(start + direction * studs * 0.5)
+	if
+		not midGround
+		or math.abs(ground - startGround) > Cfg.MaxStep
+		or math.abs(midGround - startGround) > Cfg.MaxStep
+	then
+		return
+	end
+	-- Never into another creature or a player standing behind it.
+	local landing = Vector3.new(candidate.X, start.Y, candidate.Z)
+	for _, part in workspace:GetPartBoundsInRadius(landing, Cfg.ClearRadius, QueryParams.combatantsOnly()) do
+		if not part:IsDescendantOf(model) then
+			return
+		end
+	end
+	local offset = Vector3.new(candidate.X, ground + (start.Y - startGround), candidate.Z) - start
 	local token = ActionState.token(model)
 	MovementService.exempt(model, Cfg.Seconds + 0.3) -- same as any server move (stuck / speed checks)
 	local elapsed = 0
+	local applied = 0 -- share of the push already applied
 	local connection: RBXScriptConnection
 	connection = RunService.Heartbeat:Connect(function(dt: number)
 		elapsed += dt
@@ -94,9 +112,13 @@ local function push(model: Model, attacker: Model, charged: boolean)
 			connection:Disconnect()
 			return
 		end
+		-- The push is ADDED to wherever the creature's own walking takes it this frame (no snapping
+		-- back to a fixed path, no jump when the push ends).
 		local eased = 1 - (1 - alpha) * (1 - alpha) -- fast out, soft stop
-		local position = start:Lerp(finish, eased)
-		model:PivotTo(CFrame.new(position) * model:GetPivot().Rotation)
+		local pivot = model:GetPivot()
+		local step = offset * (eased - applied)
+		applied = eased
+		model:PivotTo(pivot + step)
 		root.AssemblyLinearVelocity = Vector3.zero
 		if alpha >= 1 then
 			connection:Disconnect()
@@ -109,10 +131,11 @@ function HitReactService.start()
 		if target.team ~= "Creatures" or target.health <= 0 or info.lingering then
 			return
 		end
-		local attacker = info.attacker
-		if not info.attackerPlayer or not attacker or attacker.Parent == nil then
+		local maybeAttacker = info.attacker
+		if not info.attackerPlayer or not maybeAttacker or maybeAttacker.Parent == nil then
 			return
 		end
+		local attacker: Model = maybeAttacker
 		local model = target.model
 		local room = model:GetAttribute("Room")
 		if type(room) ~= "number" or room < KillJuiceConfig.FirstRoomId then

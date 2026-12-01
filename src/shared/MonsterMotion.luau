@@ -232,18 +232,25 @@ function MonsterMotion.death(u: number): Pose
 	return p
 end
 
--- Jerks back from a blow (Magna 7): the whole body leans away, head snaps back, arms fling up.
--- Degrees come from the caller (KillJuiceConfig.Flinch); blend it in and out over a moment.
-function MonsterMotion.flinch(
-	d: { HipsDegrees: number, SpineDegrees: number, HeadDegrees: number, ArmDegrees: number }
-): Pose
-	local p = stance()
-	add(p, "Hips", v(d.HipsDegrees, 0, 0))
-	spine(p, v(d.SpineDegrees, 0, 0))
-	add(p, "Head", v(d.HeadDegrees, 0, 0))
-	add(p, "LeftArm", v(d.ArmDegrees, 0, 6))
-	add(p, "RightArm", v(d.ArmDegrees, 0, -6))
-	return p
+-- Jerks back from a blow (Magna 7): ADDED on top of whatever plays (walk, attack), so legs keep
+-- walking and a swing keeps swinging. Upper body only: leans back, head snaps back, arms fling up.
+-- Degrees come from the caller (KillJuiceConfig.Flinch). Returns bone -> extra rotation (degrees).
+function MonsterMotion.flinch(d: {
+	HipsDegrees: number,
+	SpineDegrees: number,
+	HeadDegrees: number,
+	ArmDegrees: number,
+}): { [string]: Vector3 }
+	local deltas: { [string]: Vector3 } = {
+		Hips = v(d.HipsDegrees, 0, 0),
+		Head = v(d.HeadDegrees, 0, 0),
+		LeftArm = v(d.ArmDegrees, 0, 6),
+		RightArm = v(d.ArmDegrees, 0, -6),
+	}
+	for _, bone in SPINE do
+		deltas[bone] = v(d.SpineDegrees / #SPINE, 0, 0)
+	end
+	return deltas
 end
 
 -- a at k = 0, b at k = 1.

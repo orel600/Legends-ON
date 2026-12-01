@@ -47,7 +47,7 @@ type Tracked = {
 local ZoneMonsterAnimator = {}
 
 local Flinch = KillJuiceConfig.Flinch
-local flinchPose = MonsterMotion.flinch(Flinch)
+local flinchDeltas = MonsterMotion.flinch(Flinch)
 
 local tracked: { [Model]: Tracked } = {}
 local pending: { [Model]: boolean } = {}
@@ -225,7 +225,13 @@ local function pose(entry: Tracked, now: number, dt: number)
 		else
 			-- Snaps back fast (first 20%), eases forward again.
 			local weight = if u < 0.2 then u / 0.2 else (1 - u) / 0.8
-			result = MonsterMotion.blend(result, flinchPose, weight)
+			local r: { [string]: Vector3 } = table.clone(result.r)
+			for bone, delta in flinchDeltas do
+				if r[bone] then
+					r[bone] += delta * weight
+				end
+			end
+			result = { hips = result.hips, r = r }
 		end
 	end
 	local deathStart = entry.deathStart

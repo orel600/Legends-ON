@@ -143,6 +143,8 @@ local KillJuiceConfig = {
 		ChargedScale = 1.8, -- charged hits / finishers push further
 		Seconds = 0.12, -- how long the push takes
 		Cooldown = 0.3, -- per creature, so fast hits never slide it across the camp
+		MaxStep = 1.5, -- studs of ground height change allowed along the push (no ledges)
+		ClearRadius = 1.5, -- studs: no push when another combatant stands where it would land
 	},
 	Flinch = {
 		Seconds = 0.22,
