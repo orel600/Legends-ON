@@ -21,15 +21,31 @@ export type Look = {
 	Grade: { Brightness: number, Contrast: number, Saturation: number, TintColor: Color3 },
 }
 
-export type Weather = {
+-- One particle layer of a zone's weather (client ZoneLook). The emitter is a flat box that follows
+-- the camera: "Sky" layers hang Height studs above the camera, "Ground" layers sit Height studs above
+-- the zone's ground. Alive particles ~= Rate x Lifetime: keep that small (phones get PhoneRateScale).
+export type Layer = {
+	Name: string,
 	Texture: string,
 	Color: ColorSequence,
-	Rate: number, -- particles per second at full blend (phone: keep low)
+	Rate: number, -- particles per second at full blend on PC
 	Lifetime: NumberRange,
 	Speed: NumberRange,
 	Size: NumberSequence,
-	Rise: boolean?, -- particles drift up (embers) instead of falling (snow)
+	Transparency: NumberSequence?, -- default: fade in, hold, fade out
+	Direction: ("Down" | "Up")?, -- default "Down"
+	Acceleration: Vector3?, -- drift / wind (default a light breeze)
+	Drag: number?,
+	SpreadAngle: number?, -- degrees off the direction (default 18)
+	RotSpeed: NumberRange?, -- spin (flakes, leaves)
+	LightEmission: number?,
+	LightInfluence: number?, -- default 0.6
+	Anchor: "Sky" | "Ground",
+	Height: number,
+	Thickness: number?, -- emitter box height (default 1)
 	Spread: number, -- emitter square width around the camera, studs
+	Time: ("Day" | "Night")?, -- only by day / by night (fades with the dusk/dawn hour)
+	PhoneScale: number?, -- overrides PhoneRateScale for this layer
 }
 
 export type Zone = {
@@ -46,7 +62,7 @@ export type Zone = {
 	Cliff: { Color: Color3, Cap: Color3?, Material: Enum.Material },
 	Props: { Seed: number, Trees: number, Rocks: number, Crystals: number },
 	Look: Look,
-	Weather: Weather,
+	Layers: { Layer },
 }
 
 export type LavaStrip = { Center: Vector3, Size: Vector2, Yaw: number }
@@ -61,6 +77,51 @@ local WorldZonesConfig = {
 	PropClear = 22, -- props keep this far from camp centres and the gate
 	BlendSeconds = 2.5, -- client: light fades this long into / out of a zone
 	BannerSeconds = 3.5,
+	PhoneRateScale = 0.5, -- touch devices: weather particle rates x this
+
+	-- Lobby areas (player attribute Zone = Town / Meadow, set by TownService) can have weather too.
+	-- Look = nil keeps the server's light (TownConfig.Lighting). The town's own dust and fireflies
+	-- are TownAmbience's (PR #31), so Town has no layers here.
+	Lobby = {
+		Meadow = {
+			Look = nil,
+			Layers = {
+				{ -- golden pollen hanging in the sunlight
+					Name = "Pollen",
+					Texture = "rbxasset://textures/particles/sparkles_main.dds",
+					Color = ColorSequence.new(C(255, 236, 150)),
+					Rate = 10,
+					Lifetime = NumberRange.new(6, 9),
+					Speed = NumberRange.new(0.2, 0.8),
+					Size = NumberSequence.new(0.18),
+					Direction = "Up",
+					Acceleration = Vector3.new(0.6, 0.1, 0.3),
+					SpreadAngle = 180,
+					LightEmission = 0.4,
+					Anchor = "Ground",
+					Height = 2,
+					Thickness = 8,
+					Spread = 60,
+					Time = "Day",
+				},
+				{ -- the odd leaf tumbling down
+					Name = "Leaves",
+					Texture = "rbxasset://textures/particles/sparkles_main.dds",
+					Color = ColorSequence.new(C(140, 168, 70), C(200, 150, 60)),
+					Rate = 4,
+					Lifetime = NumberRange.new(5, 7),
+					Speed = NumberRange.new(2, 3),
+					Size = NumberSequence.new(0.4),
+					RotSpeed = NumberRange.new(-180, 180),
+					Acceleration = Vector3.new(2.5, 0, 1),
+					LightInfluence = 1,
+					Anchor = "Sky",
+					Height = 18,
+					Spread = 70,
+				},
+			},
+		},
+	} :: { [string]: { Look: Look?, Layers: { Layer } } },
 
 	-- Ember Wastes lava: stand in it and it burns (server, players only).
 	Lava = {
@@ -106,14 +167,58 @@ local WorldZonesConfig = {
 				},
 				Grade = { Brightness = 0.03, Contrast = 0.06, Saturation = -0.12, TintColor = C(226, 238, 255) },
 			},
-			Weather = {
-				Texture = "rbxasset://textures/particles/sparkles_main.dds",
-				Color = ColorSequence.new(C(255, 255, 255)),
-				Rate = 70,
-				Lifetime = NumberRange.new(5, 7),
-				Speed = NumberRange.new(6, 10),
-				Size = NumberSequence.new(0.35),
-				Spread = 110,
+			Layers = {
+				{
+					Name = "Snow",
+					Texture = "rbxasset://textures/particles/sparkles_main.dds",
+					Color = ColorSequence.new(C(255, 255, 255)),
+					Rate = 70,
+					Lifetime = NumberRange.new(5, 7),
+					Speed = NumberRange.new(6, 10),
+					Size = NumberSequence.new(0.35),
+					RotSpeed = NumberRange.new(-60, 60),
+					Anchor = "Sky",
+					Height = 35,
+					Spread = 110,
+				},
+				{ -- a gust now and then: flakes blown sideways past the camera
+					Name = "Gust",
+					Texture = "rbxasset://textures/particles/sparkles_main.dds",
+					Color = ColorSequence.new(C(240, 248, 255)),
+					Rate = 14,
+					Lifetime = NumberRange.new(2, 3),
+					Speed = NumberRange.new(1, 3),
+					Size = NumberSequence.new(0.25),
+					Acceleration = Vector3.new(26, -2, 9),
+					Drag = 0.4,
+					SpreadAngle = 60,
+					Anchor = "Ground",
+					Height = 6,
+					Thickness = 8,
+					Spread = 70,
+				},
+				{ -- low drifting snow mist around your feet
+					Name = "Mist",
+					Texture = "rbxasset://textures/particles/smoke_main.dds",
+					Color = ColorSequence.new(C(236, 244, 255)),
+					Rate = 3,
+					Lifetime = NumberRange.new(7, 10),
+					Speed = NumberRange.new(0.5, 1.5),
+					Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 10), NumberSequenceKeypoint.new(1, 16) }),
+					Transparency = NumberSequence.new({
+						NumberSequenceKeypoint.new(0, 1),
+						NumberSequenceKeypoint.new(0.3, 0.82),
+						NumberSequenceKeypoint.new(0.7, 0.85),
+						NumberSequenceKeypoint.new(1, 1),
+					}),
+					Direction = "Up",
+					Acceleration = Vector3.new(3, 0, 1),
+					SpreadAngle = 80,
+					Anchor = "Ground",
+					Height = 1.5,
+					Spread = 90,
+					PhoneScale = 0.35,
+				},
 			},
 		},
 		{
@@ -150,15 +255,62 @@ local WorldZonesConfig = {
 				},
 				Grade = { Brightness = -0.02, Contrast = 0.16, Saturation = 0.08, TintColor = C(255, 218, 196) },
 			},
-			Weather = {
-				Texture = "rbxasset://textures/particles/sparkles_main.dds",
-				Color = ColorSequence.new(C(255, 150, 60), C(110, 100, 96)),
-				Rate = 45,
-				Lifetime = NumberRange.new(4, 6),
-				Speed = NumberRange.new(2, 5),
-				Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(1, 0.1) }),
-				Rise = true,
-				Spread = 90,
+			Layers = {
+				{
+					Name = "Embers",
+					Texture = "rbxasset://textures/particles/sparkles_main.dds",
+					Color = ColorSequence.new(C(255, 150, 60), C(110, 100, 96)),
+					Rate = 45,
+					Lifetime = NumberRange.new(4, 6),
+					Speed = NumberRange.new(2, 5),
+					Size = NumberSequence.new({
+						NumberSequenceKeypoint.new(0, 0.3),
+						NumberSequenceKeypoint.new(1, 0.1),
+					}),
+					Direction = "Up",
+					Acceleration = Vector3.new(2, 1, 1),
+					LightEmission = 0.6,
+					Anchor = "Ground",
+					Height = 0.5,
+					Spread = 90,
+				},
+				{ -- grey ash flakes falling slowly from the smoky sky
+					Name = "Ash",
+					Texture = "rbxasset://textures/particles/smoke_main.dds",
+					Color = ColorSequence.new(C(92, 86, 84), C(140, 132, 126)),
+					Rate = 26,
+					Lifetime = NumberRange.new(6, 8),
+					Speed = NumberRange.new(2, 4),
+					Size = NumberSequence.new(0.45),
+					RotSpeed = NumberRange.new(-90, 90),
+					Acceleration = Vector3.new(3, 0, 1.5),
+					LightInfluence = 1,
+					Anchor = "Sky",
+					Height = 30,
+					Spread = 100,
+				},
+				{ -- dark smoke rolling low over the basalt
+					Name = "Smoke",
+					Texture = "rbxasset://textures/particles/smoke_main.dds",
+					Color = ColorSequence.new(C(70, 58, 54), C(120, 84, 66)),
+					Rate = 2.5,
+					Lifetime = NumberRange.new(8, 11),
+					Speed = NumberRange.new(0.5, 1.5),
+					Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 12), NumberSequenceKeypoint.new(1, 20) }),
+					Transparency = NumberSequence.new({
+						NumberSequenceKeypoint.new(0, 1),
+						NumberSequenceKeypoint.new(0.3, 0.84),
+						NumberSequenceKeypoint.new(0.7, 0.86),
+						NumberSequenceKeypoint.new(1, 1),
+					}),
+					Direction = "Up",
+					Acceleration = Vector3.new(2, 0.3, 1),
+					SpreadAngle = 80,
+					Anchor = "Ground",
+					Height = 2,
+					Spread = 90,
+					PhoneScale = 0.35,
+				},
 			},
 		},
 	} :: { Zone },
