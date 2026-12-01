@@ -104,27 +104,20 @@ function WorldRoadsProps.milestone(parent: Instance, face: CFrame, rng: Random)
 		Enum.Material.Slate,
 		NC
 	)
-	local rune = part(
-		m,
-		"Rune",
-		Vector3.new(0.18, 1.3, 0.06),
-		cf * CFrame.new(0, 1.9, -0.42),
-		Cfg.Milestone.RuneDay,
-		Enum.Material.SmoothPlastic,
-		NC
-	)
-	TownProps.nightGlow(rune, Cfg.Milestone.RuneNight)
-	for k = -1, 1, 2 do
-		local tick = part(
-			m,
-			"Rune",
-			Vector3.new(0.6, 0.16, 0.06),
-			cf * CFrame.new(0, 1.9 + k * 0.35, -0.42) * CFrame.Angles(0, 0, k * 0.5),
-			Cfg.Milestone.RuneDay,
-			Enum.Material.SmoothPlastic,
-			NC
-		)
-		TownProps.nightGlow(tick, Cfg.Milestone.RuneNight)
+	-- the Warden rune, carved on both faces and standing proud of the stone so it reads from the road
+	-- (Studio 1.12: the first thin rune was lost in the grey); Warden blue by day, glowing after dusk
+	for _, side in { -1, 1 } do
+		local face = cf * CFrame.new(0, 1.9, side * 0.44) * CFrame.Angles(0, if side < 0 then 0 else math.pi, 0)
+		local bits = {
+			{ Vector3.new(0.3, 1.6, 0.1), CFrame.new() },
+			{ Vector3.new(0.8, 0.24, 0.1), CFrame.new(0, 0.42, -0.015) * CFrame.Angles(0, 0, 0.5) },
+			{ Vector3.new(0.8, 0.24, 0.1), CFrame.new(0, -0.42, -0.015) * CFrame.Angles(0, 0, -0.5) },
+			{ Vector3.new(0.5, 0.5, 0.1), CFrame.new(0, 0, -0.03) * CFrame.Angles(0, 0, math.rad(45)) },
+		}
+		for _, b in bits do
+			local rune = part(m, "Rune", b[1], face * b[2], Cfg.Milestone.RuneDay, Enum.Material.SmoothPlastic, NC)
+			TownProps.nightGlow(rune, Cfg.Milestone.RuneNight)
+		end
 	end
 	part(
 		m,
@@ -231,7 +224,7 @@ function WorldRoadsProps.Crossroads(parent: Instance, cf: CFrame, _rng: Random)
 		m,
 		"Notice",
 		Vector3.new(1.5, 1.9, 0.05),
-		cf * CFrame.new(0, 3.2, -0.44) * CFrame.Angles(0, 0, math.rad(4)),
+		cf * CFrame.new(0, 2.2, -0.44) * CFrame.Angles(0, 0, math.rad(4)), -- below the TOWN arrow
 		C(222, 204, 160),
 		Enum.Material.SmoothPlastic,
 		NC
