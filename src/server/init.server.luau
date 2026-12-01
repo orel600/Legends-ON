@@ -55,6 +55,7 @@ local ShopService = require(Services.ShopService)
 local ErrandService = require(Services.ErrandService)
 local GearService = require(Services.GearService)
 local GearLootService = require(Services.GearLootService)
+local WorldBossService = require(Services.WorldBossService)
 local WeaponSkillService = require(Services.WeaponSkillService)
 local ClassSkillService = require(Services.ClassSkillService)
 local BookService = require(Services.BookService)
@@ -172,6 +173,7 @@ ErrandService.start() -- town errands from the shopkeepers (after Town/Wild/Gath
 StoryService.start() -- the main story (after Town/Wild/WildElite/Gather/Shop/WorldDiscovery); registers onLoaded
 GearService.start() -- the Armory: craft + equip special weapons, armor, shields, skins; registers onLoaded
 GearLootService.start() -- gear drops from open-world monsters + the bag's equip remote (thread "Gauche 5")
+WorldBossService.start() -- the hourly world boss (after the world builders, WildElite and GearLoot)
 WeaponSkillService.start() -- Gauche 3: weapon skills' rules (Ember Slash stacks / ignite)
 ClassSkillService.start() -- Gauche 4: level-unlocked class skills + the 2 skill buttons; registers onLoaded
 GameAnalytics.start() -- Roblox Analytics funnel + first-time events (after Prefs/Errand/Level); registers onLoaded

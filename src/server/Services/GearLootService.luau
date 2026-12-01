@@ -274,6 +274,9 @@ local function onDied(target: HealthService.Combatant, info: HealthService.Damag
 	if not player or target.player or target.team ~= "Creatures" or not model then
 		return
 	end
+	if model:GetAttribute("WorldBoss") == true then
+		return -- the hourly world boss shares its loot with everyone who fought (WorldBossService.dropFor)
+	end
 	if not PlayerData.get(player) then
 		return
 	end
@@ -298,6 +301,20 @@ local function onDied(target: HealthService.Combatant, info: HealthService.Damag
 	end
 	dry[player] = 0
 	for _ = 1, Drops.Count[tier] or 1 do
+		local id = rollItem(tier)
+		if id then
+			spawnDrop(at, id, player)
+		end
+	end
+end
+
+-- `count` gear drops of a `tier` kill for `player` at `at` (only they can take them). Used by the
+-- hourly world boss so every fighter gets their own loot, not just the one who landed the last hit.
+function GearLootService.dropFor(player: Player, tier: string, at: Vector3, count: number)
+	if player.Parent == nil or not PlayerData.get(player) then
+		return
+	end
+	for _ = 1, count do
 		local id = rollItem(tier)
 		if id then
 			spawnDrop(at, id, player)
