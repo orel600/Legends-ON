@@ -12,8 +12,10 @@ local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local AnalyticsConfig = require(ReplicatedStorage.Shared.Config.AnalyticsConfig)
+local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 local LevelService = require(script.Parent.LevelService)
+local ArenaService = require(script.Parent.ArenaService)
 local HealthService = require(script.Parent.HealthService)
 local PlayerData = require(script.Parent.PlayerData)
 local PrefsService = require(script.Parent.PrefsService)
@@ -41,8 +43,9 @@ local function newcomerDamage(target: HealthService.Combatant, amount: number, i
 	if not player or info.attackerPlayer ~= nil then
 		return amount
 	end
-	local state = ReplicatedStorage:GetAttribute("Stage_State")
-	if state ~= nil and state ~= "Idle" then
+	-- the hit player's own spot, not the server-wide run state: another party's run must not turn
+	-- the shield off for a newcomer out in the meadow
+	if ArenaService.isInArena(target.model:GetPivot().Position, WaveConfig.Limits.FallDepth) then
 		return amount
 	end
 	if TutorialRewardService.isNewcomer(player) then

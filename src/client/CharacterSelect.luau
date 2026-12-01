@@ -136,6 +136,7 @@ function CharacterSelect.start()
 	-- Asta 5: the picker that opens on a NEW player's arrival closes itself after the first pick, so
 	-- one tap starts the game (no extra "Done"). Opened later from the Menu, it stays open as before.
 	local arrivalPick = false
+	local openCount = 0 -- bumped on every open/close, so a late auto-close never hides a newer open
 	local cardOrder: { TextButton } = {}
 	local cardStrokes: { [string]: UIStroke } = {}
 	local busy = false
@@ -192,8 +193,11 @@ function CharacterSelect.start()
 				message.Text = `You are now: {info.Name}`
 				if arrivalPick then
 					arrivalPick = false
+					local token = openCount
 					task.delay(UiConfig.Tutorial.PickCloseSeconds, function()
-						panel.Visible = false
+						if token == openCount then
+							panel.Visible = false
+						end
 					end)
 				end
 			elseif ok and type(answer) == "table" and type(answer.reason) == "string" then
@@ -237,6 +241,7 @@ function CharacterSelect.start()
 
 	local function toggle()
 		arrivalPick = false
+		openCount += 1
 		panel.Visible = not panel.Visible and canOpen()
 		message.Text = ""
 		fitWidth()
@@ -245,6 +250,7 @@ function CharacterSelect.start()
 	openButton.Activated:Connect(toggle)
 	close.Activated:Connect(function()
 		arrivalPick = false
+		openCount += 1
 		panel.Visible = false
 	end)
 
@@ -269,6 +275,8 @@ function CharacterSelect.start()
 	-- Studio test hook (server StudioTestHooks): open / close the picker without a tap.
 	if RunService:IsStudio() then
 		localPlayer:GetAttributeChangedSignal("Test_ClassPicker"):Connect(function()
+			arrivalPick = false
+			openCount += 1
 			panel.Visible = localPlayer:GetAttribute("Test_ClassPicker") == true and canOpen()
 		end)
 	end
