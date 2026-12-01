@@ -75,16 +75,21 @@ local WorldZonesConfig = {
 	CliffHeight = NumberRange.new(28, 46),
 	CliffStep = 16, -- studs between cliff rocks along an edge
 	PropClear = 22, -- props keep this far from camp centres and the gate
-	BlendSeconds = 2.5, -- client: light fades this long into / out of a zone
+	BlendSeconds = 2.5, -- client: lobby weather (meadow) fades this long in / out
+	-- Client: a world zone's light and weather grow with how deep you walk in, across a band
+	-- straddling its edge (Width studs: half outside, half inside), not on a timer (Kat + Claude,
+	-- 1.12). HazeDip thins the haze at the band's middle, where its colour switches.
+	BorderBand = { Width = 40, HazeDip = 0.6 },
+	FollowSeconds = 0.8, -- the on-screen weight catches up with a jump (waystone travel) this fast
+	PhoneFogScale = 0.7, -- touch devices: zone haze density x this (heavy fog renders darker on phones)
 	BannerSeconds = 3.5,
-	PhoneRateScale = 0.5, -- touch devices: weather particle rates x this
+	PhoneRateScale = 0.6, -- touch devices: weather particle rates x this (PhoneScale per layer wins)
 
-	-- Lobby areas (player attribute Zone = Town / Meadow, set by TownService) can have weather too.
-	-- Look = nil keeps the server's light (TownConfig.Lighting). The town's own dust and fireflies
-	-- are TownAmbience's (PR #31), so Town has no layers here.
+	-- Lobby areas (player attribute Zone = Town / Meadow, set by TownService) can have weather too;
+	-- their light stays the server's (TownConfig.Lighting). The town's own dust and fireflies are
+	-- TownAmbience's (PR #31), so Town has no layers here.
 	Lobby = {
 		Meadow = {
-			Look = nil,
 			Layers = {
 				{ -- golden pollen hanging in the sunlight
 					Name = "Pollen",
@@ -121,7 +126,7 @@ local WorldZonesConfig = {
 				},
 			},
 		},
-	} :: { [string]: { Look: Look?, Layers: { Layer } } },
+	} :: { [string]: { Layers: { Layer } } },
 
 	-- Ember Wastes lava: stand in it and it burns (server, players only).
 	Lava = {
@@ -217,7 +222,7 @@ local WorldZonesConfig = {
 					Anchor = "Ground",
 					Height = 1.5,
 					Spread = 90,
-					PhoneScale = 0.35,
+					PhoneScale = 0, -- big soft sprites cost the most on phone GPUs: PC only
 				},
 			},
 		},
@@ -309,7 +314,7 @@ local WorldZonesConfig = {
 					Anchor = "Ground",
 					Height = 2,
 					Spread = 90,
-					PhoneScale = 0.35,
+					PhoneScale = 0, -- big soft sprites cost the most on phone GPUs: PC only
 				},
 			},
 		},

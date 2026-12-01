@@ -1,11 +1,11 @@
 --!strict
--- Zone atmosphere (client only, cosmetic; WorldZonesConfig). Every area can have its own light
--- (Lighting + the town's TownHaze / TownGrade, written locally) and its own weather layers (snow,
--- gusts and mist in Frostfang, embers, ash and smoke in the Ember Wastes, pollen and leaves in the
--- meadow). Crossing from one area to another crossfades both: the light blends from whatever is on
--- screen to the new area's light (or back to what the server set), and each area's particles fade
--- out while the next one's fade in. A world zone's name shows once as you walk in.
--- While a stage run owns the sky (ReplicatedStorage "<Name>_State" not Idle) nothing is written.
+-- Zone atmosphere (client only, cosmetic; WorldZonesConfig; plan agreed with Kat 1.12). Each world
+-- zone has its own light (Lighting + the town's TownHaze / TownGrade, written locally) and weather
+-- layers (snow, gusts and mist in Frostfang; embers, ash and smoke in the Ember Wastes); the meadow
+-- has pollen and leaves. A zone grows stronger the deeper you walk past its edge (BorderBand), so
+-- walking back and forth fades it smoothly both ways; weather rates follow the same weight.
+-- A world zone's name shows once as you walk in. While a stage run owns the sky (ReplicatedStorage
+-- "<Name>_State" not Idle) the light is left alone.
 
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
@@ -22,22 +22,18 @@ type Zone = WorldZonesConfig.Zone
 type Look = WorldZonesConfig.Look
 type Layer = WorldZonesConfig.Layer
 
--- What one area brings: its light (nil = the server's) and its weather.
-type Atmos = { Id: string, Look: Look?, Layers: { Layer } }
+-- What one area brings to the weather.
+type Atmos = { Id: string, Layers: { Layer } }
 
 local localPlayer = Players.LocalPlayer
 local ZoneLook = {}
 
 local atmosById: { [string]: Atmos } = {}
 for _, zone in WorldZonesConfig.Zones do
-	atmosById[zone.Id] = { Id = zone.Id, Look = zone.Look, Layers = zone.Layers }
+	atmosById[zone.Id] = { Id = zone.Id, Layers = zone.Layers }
 end
 for id, lobby in WorldZonesConfig.Lobby do
-	atmosById[id] = { Id = id, Look = lobby.Look, Layers = lobby.Layers }
-end
-
-local function atmosFor(zoneId: any): Atmos?
-	return if type(zoneId) == "string" then atmosById[zoneId] else nil
+	atmosById[id] = { Id = id, Layers = lobby.Layers }
 end
 
 local function skyBusy(): boolean
@@ -47,10 +43,6 @@ local function skyBusy(): boolean
 		end
 	end
 	return false
-end
-
-local function smooth(t: number): number
-	return t * t * (3 - 2 * t)
 end
 
 -- ── light ──────────────────────────────────────────────────────────────
@@ -96,27 +88,40 @@ local function mix(a: number, b: number, t: number): number
 	return a + (b - a) * t
 end
 
-local function apply(from: Look, to: Look, t: number)
-	Lighting.Brightness = mix(from.Brightness, to.Brightness, t)
-	Lighting.Ambient = from.Ambient:Lerp(to.Ambient, t)
-	Lighting.OutdoorAmbient = from.OutdoorAmbient:Lerp(to.OutdoorAmbient, t)
-	Lighting.ColorShift_Top = from.ColorShift_Top:Lerp(to.ColorShift_Top, t)
-	Lighting.ExposureCompensation = mix(from.ExposureCompensation, to.ExposureCompensation, t)
+-- Writes only when the value really changes (cheap, and no needless re-render of the haze).
+local function set(inst: Instance, prop: string, value: any)
+	if (inst :: any)[prop] ~= value then
+		(inst :: any)[prop] = value
+	end
+end
+
+-- The light at weight w between the server's light (0) and a zone's Look (1). Ambient, exposure,
+-- grade and haze density blend smoothly; the haze's colour and Haze amount do not blend well
+-- (Roblox re-shades the sky on each change, DevForum), so they switch once at the middle of the
+-- border band, where the haze density dips (BorderBand.HazeDip) so the switch is not visible.
+local function apply(base: Look, zone: Look, w: number, fogScale: number)
+	set(Lighting, "Brightness", mix(base.Brightness, zone.Brightness, w))
+	set(Lighting, "Ambient", base.Ambient:Lerp(zone.Ambient, w))
+	set(Lighting, "OutdoorAmbient", base.OutdoorAmbient:Lerp(zone.OutdoorAmbient, w))
+	set(Lighting, "ColorShift_Top", base.ColorShift_Top:Lerp(zone.ColorShift_Top, w))
+	set(Lighting, "ExposureCompensation", mix(base.ExposureCompensation, zone.ExposureCompensation, w))
 	local haze = hazeOf()
 	if haze then
-		haze.Density = mix(from.Haze.Density, to.Haze.Density, t)
-		haze.Offset = mix(from.Haze.Offset, to.Haze.Offset, t)
-		haze.Color = from.Haze.Color:Lerp(to.Haze.Color, t)
-		haze.Decay = from.Haze.Decay:Lerp(to.Haze.Decay, t)
-		haze.Glare = mix(from.Haze.Glare, to.Haze.Glare, t)
-		haze.Haze = mix(from.Haze.Haze, to.Haze.Haze, t)
+		local dip = 1 - WorldZonesConfig.BorderBand.HazeDip * (1 - math.abs(2 * w - 1))
+		set(haze, "Density", mix(base.Haze.Density, zone.Haze.Density * fogScale, w) * dip)
+		set(haze, "Offset", mix(base.Haze.Offset, zone.Haze.Offset, w))
+		set(haze, "Glare", mix(base.Haze.Glare, zone.Haze.Glare, w))
+		local side = if w >= 0.5 then zone.Haze else base.Haze
+		set(haze, "Color", side.Color)
+		set(haze, "Decay", side.Decay)
+		set(haze, "Haze", side.Haze)
 	end
 	local grade = gradeOf()
 	if grade then
-		grade.Brightness = mix(from.Grade.Brightness, to.Grade.Brightness, t)
-		grade.Contrast = mix(from.Grade.Contrast, to.Grade.Contrast, t)
-		grade.Saturation = mix(from.Grade.Saturation, to.Grade.Saturation, t)
-		grade.TintColor = from.Grade.TintColor:Lerp(to.Grade.TintColor, t)
+		set(grade, "Brightness", mix(base.Grade.Brightness, zone.Grade.Brightness, w))
+		set(grade, "Contrast", mix(base.Grade.Contrast, zone.Grade.Contrast, w))
+		set(grade, "Saturation", mix(base.Grade.Saturation, zone.Grade.Saturation, w))
+		set(grade, "TintColor", base.Grade.TintColor:Lerp(zone.Grade.TintColor, w))
 	end
 end
 
@@ -227,17 +232,42 @@ local function showBanner(zone: Zone)
 	end
 end
 
+-- ── where you stand ───────────────────────────────────────────────────
+
+-- 0..1 how far into a world zone p is: 0 at BorderBand.Width/2 outside its box, 1 that far inside.
+local function depthInto(zone: Zone, p: Vector3): number
+	local inside = math.min(p.X - zone.Min.X, zone.Max.X - p.X, p.Z - zone.Min.Y, zone.Max.Y - p.Z)
+	local band = WorldZonesConfig.BorderBand.Width
+	return math.clamp((inside + band / 2) / band, 0, 1)
+end
+
+local function standingAt(): Vector3?
+	local character = localPlayer.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if root and root:IsA("BasePart") then
+		return root.Position
+	end
+	local camera = workspace.CurrentCamera
+	return if camera then camera.Focus.Position else nil
+end
+
+local function approach(value: number, goal: number, step: number): number
+	if value < goal then
+		return math.min(value + step, goal)
+	end
+	return math.max(value - step, goal)
+end
+
 -- ── loop ───────────────────────────────────────────────────────────────
 
 function ZoneLook.start()
 	local phone = UiKit.isTouch()
-	local current: Atmos? = nil -- the area you are in now (nil = no atmosphere of its own)
-	local baseline: Look? = nil -- the server's light, re-read while nothing of ours is on screen
-	local from: Look? = nil -- what was on screen when the current blend started
-	local t = 1 -- light blend progress 0..1 toward current (or baseline)
-	local onScreen: Look? = nil -- the light we are showing or blending to (nil = the server's own)
+	local fogScale = if phone then WorldZonesConfig.PhoneFogScale else 1
+	local baseline: Look? = nil -- the server's light, re-read while none of ours is on screen
+	local showing: Zone? = nil -- the zone whose light is (partly) on screen
+	local shown = 0 -- the weight last written for it
 	local refreshIn = 0
-	local weights: { [string]: number } = {} -- weather fade per atmos id
+	local weights: { [string]: number } = {} -- on-screen weight per atmos id (light + weather)
 	local lastZone: any = nil
 
 	localPlayer:GetAttributeChangedSignal("Zone"):Connect(function()
@@ -251,76 +281,86 @@ function ZoneLook.start()
 
 	RunService.Heartbeat:Connect(function(dt: number)
 		local busy = skyBusy()
-		local want = if busy then nil else atmosFor(localPlayer:GetAttribute("Zone"))
+		local zoneAttr = localPlayer:GetAttribute("Zone")
+		local at = standingAt()
+		local follow = dt / WorldZonesConfig.FollowSeconds
 
-		-- light ------------------------------------------------------------
+		-- weights: world zones by depth past their border, lobby areas by the Zone attribute
+		local worldSum = 0
+		for _, zone in WorldZonesConfig.Zones do
+			local goal = if busy or not at then 0 else depthInto(zone, at :: Vector3)
+			local w = approach(weights[zone.Id] or 0, goal, follow)
+			weights[zone.Id] = w
+			worldSum += w
+		end
+		local overworld = WorldZones.isOverworld(zoneAttr)
+		for id in WorldZonesConfig.Lobby do
+			local inIt = not busy and (zoneAttr == id or (overworld and WorldZones.isWorldZone(zoneAttr)))
+			local w = approach(weights[id] or 0, if inIt then 1 else 0, dt / WorldZonesConfig.BlendSeconds)
+			weights[id] = w
+		end
+
+		-- light: zones never overlap, so at most one world zone has weight
 		if busy then
-			-- a run owns the sky: hands off, and read the server's light afresh afterwards
-			current, from, onScreen, baseline, t = want, nil, nil, nil, 1
+			showing, shown, baseline = nil, 0, nil -- a run owns the sky: hands off, re-read after
 		else
-			if onScreen == nil and t >= 1 then
-				refreshIn -= dt
-				if baseline == nil or refreshIn <= 0 then
-					refreshIn = 2
-					baseline = capture() -- nothing of ours on screen: this is exactly the server's light
+			local top: Zone? = nil
+			for _, zone in WorldZonesConfig.Zones do
+				if (weights[zone.Id] or 0) > 0 and (not top or weights[zone.Id] > weights[top.Id]) then
+					top = zone
 				end
 			end
-			if want ~= current then
-				local wasLook = if current then current.Look else nil
-				local nextLook = if want then want.Look else nil
-				current = want
-				if wasLook ~= nextLook and baseline then
-					from = capture() -- whatever is on screen now, even halfway through another blend
-					onScreen = nextLook
-					t = 0
+			if not showing and not top then
+				refreshIn -= dt
+				if not baseline or refreshIn <= 0 then
+					refreshIn = 2
+					baseline = capture() -- none of ours on screen: exactly the server's light
 				end
 			end
 			local base = baseline
-			if base and from and t < 1 then
-				t = math.min(t + dt / WorldZonesConfig.BlendSeconds, 1)
-				local target = (if current and current.Look then current.Look else base) :: Look
-				apply(from, target, smooth(t))
-				if t >= 1 then
-					from = nil
-					refreshIn = 1
-				end
-			elseif onScreen and t >= 1 then
-				refreshIn -= dt
-				if refreshIn <= 0 then
-					refreshIn = 1 -- keep the look even if the server rewrites a value
-					apply(onScreen, onScreen, 1)
+			if base then
+				if top then
+					local w = weights[top.Id]
+					refreshIn -= dt
+					if top ~= showing or math.abs(w - shown) > 0.002 or refreshIn <= 0 then
+						refreshIn = 1 -- also keeps the look if the server rewrites a value
+						apply(base, top.Look, w, fogScale)
+						showing, shown = top, w
+					end
+				elseif showing then
+					apply(base, showing.Look, 0, fogScale) -- exactly what the server had set
+					showing, shown = nil, 0
 				end
 			end
 		end
 
-		-- weather ----------------------------------------------------------
-		local step = dt / WorldZonesConfig.BlendSeconds
-		if want then
-			emittersFor(want) -- build on first visit
-			weights[want.Id] = weights[want.Id] or 0
-		end
+		-- weather: every layer's rate follows its area's weight
 		local camera = workspace.CurrentCamera
 		if not camera then
 			return
 		end
-		local at = camera.CFrame.Position
+		local eye = camera.CFrame.Position
 		local night = TownClock.nightAmount(Lighting.ClockTime)
-		for id, list in emitters do
-			local w = weights[id] or 0
-			w = math.clamp(w + (if want and want.Id == id then step else -step), 0, 1)
-			weights[id] = w
-			for _, em in list do
+		for id, w in weights do
+			local atmos = atmosById[id]
+			if WorldZonesConfig.Lobby[id] then
+				w *= math.max(1 - worldSum, 0) -- the meadow's weather gives way to a zone's
+			end
+			if w <= 0 and not emitters[id] then
+				continue
+			end
+			for _, em in emittersFor(atmos) do
 				local layer = em.layer
-				if w <= 0 then
-					em.emitter.Rate = 0
+				local scale = if phone then layer.PhoneScale or WorldZonesConfig.PhoneRateScale else 1
+				local rate = layer.Rate * w * scale * timeWeight(layer, night)
+				em.emitter.Rate = rate
+				if rate <= 0 then
 					continue
 				end
-				local scale = if phone then layer.PhoneScale or WorldZonesConfig.PhoneRateScale else 1
-				em.emitter.Rate = layer.Rate * w * scale * timeWeight(layer, night)
 				local y = if layer.Anchor == "Ground"
 					then WorldZonesConfig.GroundTop + layer.Height + (layer.Thickness or 1) / 2
-					else at.Y + layer.Height
-				em.part.CFrame = CFrame.new(at.X, y, at.Z)
+					else eye.Y + layer.Height
+				em.part.CFrame = CFrame.new(eye.X, y, eye.Z)
 				if em.part.Parent ~= camera then
 					em.part.Parent = camera
 				end
