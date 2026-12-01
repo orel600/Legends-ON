@@ -32,7 +32,9 @@ function ForgeCard.start()
 	local gui = UiKit.screen("ForgeCard")
 	-- Phones: on the left, clear of the touch buttons.
 	local compact = UiKit.compact()
-	local shownAt = if compact then UDim2.new(0, 16, 0.5, 0) else UDim2.new(1, -16, 0.55, 0)
+	local shownAt = if compact
+		then UDim2.new(0, UiConfig.PromptCards.CompactLeft, 0.5, 0)
+		else UDim2.new(1, -16, 0.55, 0)
 	local hiddenAt = if compact then UDim2.new(0, -WIDTH, 0.5, 0) else UDim2.new(1, WIDTH, 0.55, 0)
 	local panel = UiKit.panel(
 		gui,

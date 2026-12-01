@@ -45,7 +45,9 @@ function ShopCard.start()
 	local compact = UiKit.compact()
 
 	-- Item card (right side, or left on phones, like the forge card).
-	local shownAt = if compact then UDim2.new(0, 16, 0.5, 0) else UDim2.new(1, -16, 0.55, 0)
+	local shownAt = if compact
+		then UDim2.new(0, UiConfig.PromptCards.CompactLeft, 0.5, 0)
+		else UDim2.new(1, -16, 0.55, 0)
 	local card = UiKit.panel(
 		gui,
 		UDim2.fromOffset(WIDTH, 150),
