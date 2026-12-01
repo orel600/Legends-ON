@@ -79,6 +79,21 @@ local MarketConfig = {
 		-- ShopService item display (ShopConfig.StallDisplayOffset), Stall1's is close to a lamp post
 		OtherCorner = { [1] = true, [4] = true } :: { [number]: boolean },
 	},
+
+	-- Imported trophy models hung on the back of a stall, facing the customer (thread "Henry 4": the
+	-- Gnarlhorn skull, made with CreativeClaw: Nano Banana 2 views -> Hyper3D Low Poly). The model is
+	-- ServerStorage.Models.Props.<Template> (imported in Studio, exported to models/Props.rbxm for CI);
+	-- without it nothing is built. Offsets are stall-local (x along the counter, -z towards the customer).
+	Trophies = {
+		{
+			StallGoods = "Trophies", -- the first TownConfig.Stalls entry with these goods (Huntress Wren)
+			Template = "GnarlhornTrophy",
+			Center = Vector3.new(0, 6.9, 2.15), -- centre of the model's box (back posts stand at z 2.5)
+			Width = 3.0, -- horn tip to horn tip, studs
+			Turn = 180, -- extra yaw (degrees): the GLB faces +Z (glTF), Roblox forward is -Z. Check in Studio.
+			Bar = { Y = 8.1, Size = Vector3.new(7.6, 0.3, 0.3), Color = C(70, 48, 32) }, -- crossbar it hangs from
+		},
+	},
 }
 
 local function deepFreeze(t: { [any]: any })

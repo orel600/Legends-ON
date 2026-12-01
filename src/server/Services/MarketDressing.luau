@@ -5,6 +5,7 @@
 -- Cosmetic only: no gameplay, no remotes. All small pieces are decor (no shadow, touch or query).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
 
 local MarketConfig = require(ReplicatedStorage.Shared.Config.MarketConfig)
 local TownConfig = require(ReplicatedStorage.Shared.Config.TownConfig)
@@ -448,6 +449,70 @@ local function stallSign(parent: Instance, def: TownConfig.Stall, index: number)
 end
 
 ---------------------------------------------------------------------------------------------------
+-- Imported trophy models (MarketConfig.Trophies): hung from a crossbar between a stall's back posts
+
+local function findTemplate(name: string): Instance?
+	local models = ServerStorage:FindFirstChild("Models")
+	local props = models and models:FindFirstChild("Props")
+	return props and props:FindFirstChild(name)
+end
+
+local function trophy(parent: Instance, def: any)
+	local template = findTemplate(def.Template)
+	if template == nil or not (template:IsA("Model") or template:IsA("BasePart")) then
+		return -- not imported into this place: the stall stays as it was
+	end
+	local stall: TownConfig.Stall? = nil
+	for _, s in TownConfig.Stalls do
+		if s.Goods == def.StallGoods then
+			stall = s
+			break
+		end
+	end
+	if stall == nil then
+		return
+	end
+	local m: Model
+	if template:IsA("Model") then
+		m = template:Clone()
+	else
+		m = Instance.new("Model")
+		template:Clone().Parent = m
+	end
+	m.Name = def.Template
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Anchored = true
+			d.CanCollide = false
+			d.CanTouch = false
+			d.CanQuery = false
+			d.CastShadow = false
+		end
+	end
+	m.WorldPivot = m:GetBoundingBox()
+	local _, size = m:GetBoundingBox()
+	local turned = CFrame.Angles(0, math.rad(def.Turn), 0)
+	local width = math.abs(turned:VectorToWorldSpace(Vector3.new(size.X, 0, 0)).X)
+		+ math.abs(turned:VectorToWorldSpace(Vector3.new(0, 0, size.Z)).X)
+	if width > 0 then
+		m:ScaleTo(m:GetScale() * def.Width / width)
+	end
+	local cf = TownProps.yawCFrame(stall.Position, stall.Yaw)
+	-- the model's front (-Z, Roblox's forward) faces the customer, who stands at the stall's -z side
+	m:PivotTo(cf * CFrame.new(def.Center) * turned)
+	m.Parent = parent
+	part(
+		parent,
+		"TrophyBar",
+		def.Bar.Size,
+		cf * CFrame.new(0, def.Bar.Y, def.Center.Z + 0.3),
+		def.Bar.Color,
+		Enum.Material.Wood,
+		DECOR_NOCOLLIDE
+	)
+end
+
+---------------------------------------------------------------------------------------------------
 
 function MarketDressing.apply(town: Instance)
 	if not Cfg.Enabled then
@@ -468,6 +533,10 @@ function MarketDressing.apply(town: Instance)
 	local signs = model(out, "StallSigns")
 	for i, def in TownConfig.Stalls do
 		stallSign(signs, def, i)
+	end
+	local trophies = model(out, "Trophies")
+	for _, def in Cfg.Trophies do
+		trophy(trophies, def)
 	end
 	-- phones: nothing here casts a shadow except the arch's posts and beam
 	for _, d in out:GetDescendants() do
