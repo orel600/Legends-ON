@@ -306,16 +306,7 @@ function WorldRoadsProps.Rest(parent: Instance, cf: CFrame, rng: Random)
 	-- two log benches
 	for k = -1, 1, 2 do
 		local seat = cf * CFrame.new(k * 3.8, 0.5, 0.6) * CFrame.Angles(0, math.rad(90 + k * 10), 0)
-		cylinder(
-			m,
-			"Bench",
-			4,
-			1,
-			seat * CFrame.Angles(0, math.rad(90), 0) * CFrame.Angles(0, 0, math.rad(90)),
-			WOOD,
-			Enum.Material.Wood,
-			DECOR
-		)
+		cylinder(m, "Bench", 4, 1, seat * CFrame.Angles(0, 0, math.rad(-90)), WOOD, Enum.Material.Wood, DECOR)
 	end
 	-- a lean-to behind the fire (away from the road)
 	local tent = cf * CFrame.new(0, 0, 5.5)
@@ -324,7 +315,7 @@ function WorldRoadsProps.Rest(parent: Instance, cf: CFrame, rng: Random)
 			m,
 			"Canvas",
 			Vector3.new(0.12, 4.4, 4.6),
-			tent * CFrame.new(k * 1.5, 1.6, 0) * CFrame.Angles(0, 0, k * math.rad(-38)),
+			tent * CFrame.new(k * 1.5, 1.6, 0) * CFrame.Angles(0, 0, k * math.rad(38)),
 			if k < 0 then CANVAS else C(196, 176, 140),
 			Enum.Material.Fabric,
 			DECOR
@@ -533,7 +524,7 @@ function WorldRoadsProps.Watchpost(parent: Instance, cf: CFrame, rng: Random)
 		m,
 		"Platform",
 		Vector3.new(4.8, 0.35, 5),
-		post * CFrame.new(0, 4.6, 0.6) * CFrame.Angles(math.rad(-42), 0, 0),
+		post * CFrame.new(0, 4.6, 0.6) * CFrame.Angles(math.rad(42), 0, 0),
 		CHAR_LIGHT,
 		Enum.Material.WoodPlanks
 	)
@@ -700,7 +691,7 @@ function WorldRoadsProps.Arch(parent: Instance, cf: CFrame, rng: Random)
 			"Ivy",
 			Vector3.new(1.4, 1.8, 0.1),
 			cf
-				* CFrame.new(-span + rng:NextNumber(-0.4, 0.4), i * 2.2, -1.15)
+				* CFrame.new(-span + rng:NextNumber(-0.4, 0.4), i * 2.2, -1.46)
 				* CFrame.Angles(0, 0, rng:NextNumber(-0.4, 0.4)),
 			if i % 2 == 0 then MOSS else C(70, 108, 46),
 			Enum.Material.Grass,

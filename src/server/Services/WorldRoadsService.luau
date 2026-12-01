@@ -8,6 +8,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Cfg = require(ReplicatedStorage.Shared.Config.WorldRoadsConfig)
 local WorldZonesConfig = require(ReplicatedStorage.Shared.Config.WorldZonesConfig)
+local WorldDiscoveryConfig = require(ReplicatedStorage.Shared.Config.WorldDiscoveryConfig)
+local WildConfig = require(ReplicatedStorage.Shared.Config.WildConfig)
+local ErrandConfig = require(ReplicatedStorage.Shared.Config.ErrandConfig)
 local TownProps = require(script.Parent.TownProps)
 local WorldRoadsProps = require(script.Parent.WorldRoadsProps)
 
@@ -150,11 +153,12 @@ local function edgePiece(parent: Instance, kind: string, at: Vector3, outward: V
 			local base = CFrame.lookAt(at, at + along) * CFrame.Angles(0, rng:NextNumber(-0.6, 0.6), 0)
 			local green = if rng:NextNumber() < 0.5 then Color3.fromRGB(86, 128, 52) else Color3.fromRGB(122, 158, 70)
 			for i = -1, 1, 2 do
+				local h = rng:NextNumber(0.9, 1.5)
 				part(
 					parent,
 					"Tuft",
-					Vector3.new(0.4, rng:NextNumber(0.9, 1.5), 1.2),
-					base * CFrame.new(i * 0.25, 0.6, 0) * CFrame.Angles(0, i * 0.5, 0),
+					Vector3.new(0.4, h, 1.2),
+					base * CFrame.new(i * 0.25, h / 2, 0) * CFrame.Angles(0, i * 0.5, 0),
 					green,
 					Enum.Material.Grass,
 					{ decor = true, collide = false, wedge = true }
@@ -247,78 +251,139 @@ local function edgePiece(parent: Instance, kind: string, at: Vector3, outward: V
 	end
 end
 
-local function buildRoad(parent: Instance, road: any, rng: Random)
+-- The parts of segment a..b outside every break circle (the bridge): { {a, b} }.
+local function clipToBreaks(a: Vector3, b: Vector3): { { Vector3 } }
+	local pieces = { { a, b } }
+	for _, br in breaks do
+		local out = {}
+		local c = flat(br.at)
+		for _, seg in pieces do
+			local p, q = seg[1], seg[2]
+			local d = q - p
+			local f = p - c
+			local A = d:Dot(d)
+			local B = 2 * f:Dot(d)
+			local Cc = f:Dot(f) - br.r * br.r
+			local disc = B * B - 4 * A * Cc
+			if A < 1e-6 or disc <= 0 then
+				table.insert(out, seg)
+			else
+				local sq = math.sqrt(disc)
+				local t1 = (-B - sq) / (2 * A)
+				local t2 = (-B + sq) / (2 * A)
+				if t1 >= 1 or t2 <= 0 then
+					table.insert(out, seg)
+				else
+					if t1 > 0 then
+						table.insert(out, { p, p + d * t1 })
+					end
+					if t2 < 1 then
+						table.insert(out, { p + d * t2, q })
+					end
+				end
+			end
+		end
+		pieces = out
+	end
+	return pieces
+end
+
+-- Each road lies on its own thin layer so roads that meet (crossroads, gates) never flicker; pieces
+-- reach down into the ground so a raised layer shows no gap underneath.
+local LAYER = 0.05
+local ALTERNATE = 0.015
+local JOINT_DROP = 0.02
+
+local function slab(
+	parent: Instance,
+	name: string,
+	width: number,
+	topY: number,
+	cf: CFrame,
+	len: number,
+	color: Color3,
+	material: Enum.Material
+): BasePart
+	local depth = topY - 0.05
+	return part(
+		parent,
+		name,
+		Vector3.new(width, depth, len),
+		cf * CFrame.new(0, (0.05 + topY) / 2 - cf.Position.Y, 0),
+		color,
+		material,
+		FLAT
+	)
+end
+
+local function buildRoad(parent: Instance, road: any, line: Line, layer: number, rng: Random)
 	local style: Cfg.Style = Cfg.Styles[road.Style]
 	local folder = Instance.new("Model")
 	folder.Name = road.Id
 	folder.Parent = parent
 	local half = road.Width / 2
-	local line = lines[#lines] -- registered by WorldRoadsService.start (same order)
 	local js = joints(line.points)
-	local top = Cfg.Top
+	local top = Cfg.Top + layer * LAYER
 	-- discs at the joints fill the gaps between turned pieces and round the ends
 	for i, j in js do
 		if not inBreak(j) and not (style.Gaps and rng:NextNumber() < (style.Gaps :: number) * 0.7) then
+			local jt = top - JOINT_DROP
 			cylinder(
 				folder,
 				"Joint",
-				0.1,
+				jt - 0.05,
 				road.Width,
-				CFrame.new(j.X, top - 0.055, j.Z),
+				CFrame.new(j.X, (jt + 0.05) / 2, j.Z),
 				jitter(rng, style.Color, style.Jitter * 0.5),
 				style.Material,
 				FLAT
 			)
 		end
-		local a = j
 		local b = js[i + 1]
-		if b and not inBreak((a + b) / 2) and not (style.Gaps and rng:NextNumber() < (style.Gaps :: number)) then
-			local len = (b - a).Magnitude
-			local mid = (a + b) / 2
-			-- alternate the height a hair so overlapping pieces never flicker
-			local y = top - 0.05 + (if i % 2 == 0 then 0.008 else 0)
+		if b and not (style.Gaps and rng:NextNumber() < (style.Gaps :: number)) then
 			local width = road.Width
 			if style.Gaps then
 				width *= rng:NextNumber(0.75, 1)
 			end
-			local cf = CFrame.lookAt(Vector3.new(mid.X, y, mid.Z), Vector3.new(b.X, y, b.Z))
-			part(
-				folder,
-				"Road",
-				Vector3.new(width, 0.1, len),
-				cf,
-				jitter(rng, style.Color, style.Jitter),
-				style.Material,
-				FLAT
-			)
-			local ruts = style.Ruts
-			if ruts then
-				for side = -1, 1, 2 do
-					part(
-						folder,
-						"Rut",
-						Vector3.new(ruts.Width, 0.04, len + 0.6),
-						cf * CFrame.new(side * half * ruts.Offset, 0.06, 0),
-						ruts.Color,
-						style.Material,
-						FLAT
-					)
-				end
-			end
-			local crack = style.Crack
-			if crack and i % crack.Every == 0 and len > 6 then
-				-- a zigzag of glowing cracks between the flagstones
-				local off = rng:NextNumber(-half * 0.4, half * 0.4)
-				for k = -1, 1, 2 do
-					part(
-						folder,
-						"Crack",
-						Vector3.new(0.3, 0.04, len * 0.32),
-						cf * CFrame.new(off + k * 0.5, 0.06, k * len * 0.15) * CFrame.Angles(0, k * 0.45, 0),
-						crack.Color,
-						Enum.Material.Neon,
-						FLAT
-					)
+			for _, piece in clipToBreaks(j, b) do
+				local pa, pb = piece[1], piece[2]
+				local len = (pb - pa).Magnitude
+				if len > 0.3 then
+					local mid = (pa + pb) / 2
+					-- alternate the height a little so overlapping pieces never flicker
+					local y = top + (if i % 2 == 0 then ALTERNATE else 0)
+					local cf = CFrame.lookAt(Vector3.new(mid.X, y, mid.Z), Vector3.new(pb.X, y, pb.Z))
+					slab(folder, "Road", width, y, cf, len, jitter(rng, style.Color, style.Jitter), style.Material)
+					local ruts = style.Ruts
+					if ruts then
+						for side = -1, 1, 2 do
+							part(
+								folder,
+								"Rut",
+								Vector3.new(ruts.Width, 0.04, len + 0.6),
+								cf * CFrame.new(side * half * ruts.Offset, 0.01, 0),
+								ruts.Color,
+								style.Material,
+								FLAT
+							)
+						end
+					end
+					local crack = style.Crack
+					if crack and i % crack.Every == 0 and len > 6 then
+						-- a zigzag of glowing cracks between the flagstones
+						local off = rng:NextNumber(-half * 0.4, half * 0.4)
+						for k = -1, 1, 2 do
+							part(
+								folder,
+								"Crack",
+								Vector3.new(0.3, 0.04, len * 0.32),
+								cf * CFrame.new(off + k * 0.5, 0.01, k * len * 0.15) * CFrame.Angles(0, k * 0.45, 0),
+								crack.Color,
+								Enum.Material.Neon,
+								FLAT
+							)
+						end
+					end
 				end
 			end
 		end
@@ -405,6 +470,18 @@ end
 
 -- ── borders ────────────────────────────────────────────────────────────
 
+-- Spots border rocks and stumps stay away from (gates, landmarks, discovery, camps, errand finds).
+local keepOut: { { at: Vector3, r: number } } = {}
+
+local function inKeepOut(p: Vector3): boolean
+	for _, k in keepOut do
+		if (flat(p) - flat(k.at)).Magnitude < k.r then
+			return true
+		end
+	end
+	return false
+end
+
 local function buildBorder(parent: Instance, border: any, rng: Random)
 	local folder = Instance.new("Model")
 	folder.Name = border.Id
@@ -451,7 +528,7 @@ local function buildBorder(parent: Instance, border: any, rng: Random)
 					FLAT
 				)
 			end
-			if not snow and rng:NextNumber() < look.EmberShare then
+			if not snow and rng:NextNumber() < look.EmberShare and not onAnyRoad(center, 0.5) then
 				part(
 					folder,
 					"Ember",
@@ -472,7 +549,7 @@ local function buildBorder(parent: Instance, border: any, rng: Random)
 		local x = rng:NextNumber(min.X, max.X)
 		local z = rng:NextNumber(min.Y, max.Y)
 		local at = Vector3.new(x, 0.1, z)
-		if toward(x, z) > 0.3 and not onAnyRoad(at, 4) then
+		if toward(x, z) > 0.3 and not onAnyRoad(at, 4) and not inKeepOut(at) then
 			placed += 1
 			if snow then
 				WorldRoadsProps.frostRock(folder, at, rng)
@@ -530,7 +607,11 @@ local function clearPath(extraSpots: { { at: Vector3, r: number } })
 	for _, inst in candidates do
 		local pos = pivotOf(inst)
 		if pos then
-			local hit = onAnyRoad(pos, Cfg.ClearMargin)
+			-- a flat ground patch goes when any part of its disc reaches a road
+			local reach = if string.sub(inst.Name, 1, 5) == "Patch" and inst:IsA("BasePart")
+				then math.max(inst.Size.Y, inst.Size.Z) / 2
+				else Cfg.ClearMargin
+			local hit = onAnyRoad(pos, reach)
 			if not hit then
 				for _, s in extraSpots do
 					if (flat(pos) - flat(s.at)).Magnitude < s.r then
@@ -608,20 +689,35 @@ function WorldRoadsService.start()
 	local roadsFolder = Instance.new("Folder")
 	roadsFolder.Name = "Roads"
 	roadsFolder.Parent = folder
-	-- buildRoad reads lines[#lines] as its own: rebuild the list in step with the roads
-	local all = lines
-	lines = {}
 	for i, road in Cfg.Roads do
-		table.insert(lines, all[i])
-		buildRoad(roadsFolder, road, rng)
+		buildRoad(roadsFolder, road, lines[i], i - 1, rng)
 	end
-	lines = all
 
 	local mileFolder = Instance.new("Folder")
 	mileFolder.Name = "Milestones"
 	mileFolder.Parent = folder
 	buildMilestones(mileFolder, rng)
 
+	for _, s in spots do
+		table.insert(keepOut, s)
+	end
+	for _, place in WorldDiscoveryConfig.Places do
+		table.insert(keepOut, { at = place.Center, r = 14 })
+		table.insert(keepOut, { at = place.Waystone, r = 8 })
+	end
+	for _, list in { WorldDiscoveryConfig.Lore, WorldDiscoveryConfig.Caches, WorldDiscoveryConfig.Secrets } do
+		for _, item in list :: { any } do
+			if item.Position.Magnitude > 0 then
+				table.insert(keepOut, { at = item.Position, r = 7 })
+			end
+		end
+	end
+	for _, camp in WildConfig.Camps do
+		table.insert(keepOut, { at = camp.Position, r = 22 })
+	end
+	for _, find in ErrandConfig.Finds do
+		table.insert(keepOut, { at = find.Position, r = 6 })
+	end
 	for _, border in Cfg.Borders do
 		buildBorder(folder, border, rng)
 	end

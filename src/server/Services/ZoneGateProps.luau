@@ -115,7 +115,7 @@ function ZoneGateProps.frost(m: Model, base: CFrame): number
 			m,
 			"Banner",
 			Vector3.new(2.4, 6, 0.1),
-			p * CFrame.new(0, 8.6, -2.3),
+			p * CFrame.new(0, 8.6, -2.8),
 			C(200, 222, 240),
 			Enum.Material.Fabric,
 			NC
@@ -124,7 +124,7 @@ function ZoneGateProps.frost(m: Model, base: CFrame): number
 			m,
 			"BannerStripe",
 			Vector3.new(0.5, 6, 0.12),
-			p * CFrame.new(0, 8.6, -2.32),
+			p * CFrame.new(0, 8.6, -2.82),
 			C(96, 140, 190),
 			Enum.Material.Fabric,
 			NC
@@ -133,7 +133,7 @@ function ZoneGateProps.frost(m: Model, base: CFrame): number
 			m,
 			"BannerTip",
 			Vector3.new(2.4, 1.2, 0.1),
-			p * CFrame.new(0, 5, -2.3) * CFrame.Angles(0, 0, math.rad(45)),
+			p * CFrame.new(0, 5, -2.8) * CFrame.Angles(0, 0, math.rad(45)),
 			C(200, 222, 240),
 			Enum.Material.Fabric,
 			NC

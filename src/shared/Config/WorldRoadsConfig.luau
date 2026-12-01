@@ -90,7 +90,7 @@ local WorldRoadsConfig = {
 			Id = "GateRoad",
 			Style = "Dirt",
 			Width = 12,
-			Points = { V(0, -276), V(0, -292) },
+			Points = { V(0, -280), V(0, -292) },
 		},
 		{ -- east around the walls, past the woodcutters and the quarry, Watcher's Tower, up to the peaks
 			Id = "EastRoad",
@@ -104,8 +104,9 @@ local WorldRoadsConfig = {
 				V(212, -236),
 				V(244, -170),
 				V(250, -96),
-				V(222, -18),
-				V(199, 44),
+				V(222, -30),
+				V(188, 30),
+				V(186, 66),
 				V(168, 92),
 				V(146, 158),
 				V(98, 214),
@@ -124,8 +125,9 @@ local WorldRoadsConfig = {
 				V(-102, -302),
 				V(-138, -290),
 				V(-162, -254),
-				V(-192, -224),
-				V(-210, -180),
+				V(-196, -226),
+				V(-216, -206),
+				V(-224, -176),
 				V(-235, -118),
 				V(-248, -64),
 				V(-250, -22),
@@ -159,7 +161,7 @@ local WorldRoadsConfig = {
 				V(-6, 382),
 				V(7, 420),
 				V(-28, 458),
-				V(-56, 472),
+				V(-46, 480),
 			},
 		},
 		{ -- through the Ember gate, south of the Cinder Nest, to the Ashen Forge
@@ -168,7 +170,8 @@ local WorldRoadsConfig = {
 			Width = 8,
 			Points = {
 				V(-262, 0),
-				V(-280, -14),
+				V(-272, -2),
+				V(-284, -16),
 				V(-284, -54),
 				V(-310, -124),
 				V(-370, -132),
@@ -221,8 +224,8 @@ local WorldRoadsConfig = {
 	-- Landmarks. Position = ground point; Yaw in degrees, the front faces -Z turned by Yaw.
 	-- Clear = forest trees / zone props inside this radius are removed.
 	Landmarks = {
-		Crossroads = { Position = Vector3.new(0, 0, -302), Yaw = 180, Clear = 12 },
-		Rest = { Position = Vector3.new(-226, 0, -208), Yaw = -70, Clear = 16 },
+		Crossroads = { Position = Vector3.new(0, 0, -302), Yaw = 0, Clear = 12 },
+		Rest = { Position = Vector3.new(-229, 0, -222), Yaw = -70, Clear = 16 },
 		Cart = { Position = Vector3.new(262, 0, -124), Yaw = 15, Clear = 12 },
 		Watchpost = { Position = Vector3.new(-232, 0, -40), Yaw = -100, Clear = 14 },
 		Arch = { Position = Vector3.new(-212, 0, 136), Yaw = 0, Clear = 14 }, -- straddles the old road
