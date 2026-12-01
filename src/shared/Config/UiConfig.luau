@@ -206,6 +206,15 @@ local UiConfig = {
 			[4] = { Coins = 15, Xp = 20, Text = "First loot!" },
 		} :: { [number]: { Coins: number, Xp: number, Text: string } },
 		GateProofStuds = 24, -- server: how close to the Gate landmark counts as "at the gate"
+		-- Asta 5 (first minute): a new hero should never die or hit a locked gate before their first win.
+		-- Wild creatures deal this x damage to a player still in the tutorial (open world only, and only
+		-- up to NewcomerMaxLevel, so skipping the gather step can't keep the shield forever).
+		NewcomerDamageScale = 0.5,
+		NewcomerMaxLevel = 3,
+		-- At night the drawbridge lowers by itself while a tutorial player is this close to the gate.
+		NewcomerGateStuds = 45,
+		-- The class picker that opens on a new player's arrival closes itself this long after a pick.
+		PickCloseSeconds = 0.8,
 		-- Phones: HUD ScreenGuis hidden until the tutorial is done, so one goal is all you see.
 		HideOnPhoneUntilDone = { "QuestTracker", "BountyLine", "PartyHud" },
 	},

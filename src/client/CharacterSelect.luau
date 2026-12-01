@@ -133,6 +133,9 @@ function CharacterSelect.start()
 	close.Parent = panel
 
 	local buttons: { [string]: TextButton } = {}
+	-- Asta 5: the picker that opens on a NEW player's arrival closes itself after the first pick, so
+	-- one tap starts the game (no extra "Done"). Opened later from the Menu, it stays open as before.
+	local arrivalPick = false
 	local cardOrder: { TextButton } = {}
 	local cardStrokes: { [string]: UIStroke } = {}
 	local busy = false
@@ -187,6 +190,12 @@ function CharacterSelect.start()
 			busy = false
 			if ok and type(answer) == "table" and answer.ok then
 				message.Text = `You are now: {info.Name}`
+				if arrivalPick then
+					arrivalPick = false
+					task.delay(UiConfig.Tutorial.PickCloseSeconds, function()
+						panel.Visible = false
+					end)
+				end
 			elseif ok and type(answer) == "table" and type(answer.reason) == "string" then
 				message.Text = answer.reason
 			else
@@ -227,6 +236,7 @@ function CharacterSelect.start()
 	watchCamera()
 
 	local function toggle()
+		arrivalPick = false
 		panel.Visible = not panel.Visible and canOpen()
 		message.Text = ""
 		fitWidth()
@@ -234,6 +244,7 @@ function CharacterSelect.start()
 	CharacterSelect.toggle = toggle
 	openButton.Activated:Connect(toggle)
 	close.Activated:Connect(function()
+		arrivalPick = false
 		panel.Visible = false
 	end)
 
@@ -249,6 +260,8 @@ function CharacterSelect.start()
 		local last = localPlayer:GetAttribute("LastClass")
 		local returning = type(last) == "string" and last ~= ""
 		if not returning and canOpen() then
+			arrivalPick = true
+			message.Text = "Tap one to start. You can switch later."
 			panel.Visible = true
 		end
 	end)

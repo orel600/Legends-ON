@@ -14,6 +14,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local AnalyticsConfig = require(ReplicatedStorage.Shared.Config.AnalyticsConfig)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 local LevelService = require(script.Parent.LevelService)
+local HealthService = require(script.Parent.HealthService)
 local PlayerData = require(script.Parent.PlayerData)
 local PrefsService = require(script.Parent.PrefsService)
 local RewardService = require(script.Parent.RewardService)
@@ -21,6 +22,34 @@ local RewardService = require(script.Parent.RewardService)
 local Tutorial = UiConfig.Tutorial
 
 local TutorialRewardService = {}
+
+-- A player still learning: tutorial not finished or skipped, and a low level (so leaving the last
+-- step undone can't keep the newcomer shield forever).
+function TutorialRewardService.isNewcomer(player: Player): boolean
+	local step = player:GetAttribute("TutorialStep")
+	if type(step) ~= "number" or step >= Tutorial.DoneStep then
+		return false
+	end
+	local level = player:GetAttribute("Level")
+	return type(level) ~= "number" or level <= Tutorial.NewcomerMaxLevel
+end
+
+-- Asta 5 (first minute): creatures hit a newcomer softer in the open world, so the first fight is a
+-- win, not a death and a long walk back. Arena runs are untouched.
+local function newcomerDamage(target: HealthService.Combatant, amount: number, info: HealthService.DamageInfo): number
+	local player = target.player
+	if not player or info.attackerPlayer ~= nil then
+		return amount
+	end
+	local state = ReplicatedStorage:GetAttribute("Stage_State")
+	if state ~= nil and state ~= "Idle" then
+		return amount
+	end
+	if TutorialRewardService.isNewcomer(player) then
+		return amount * Tutorial.NewcomerDamageScale
+	end
+	return amount
+end
 
 local function atGate(player: Player): boolean
 	local character = player.Character
@@ -75,6 +104,7 @@ end
 
 function TutorialRewardService.start()
 	PrefsService.onTutorialStep(onStep)
+	HealthService.addDamageModifier("newcomer", newcomerDamage)
 end
 
 return TutorialRewardService
