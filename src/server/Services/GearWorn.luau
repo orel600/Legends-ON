@@ -487,6 +487,27 @@ function GearWorn.dress(character: Model, ids: { [string]: string? }, kit: strin
 	else
 		container:Destroy()
 	end
+	-- the plain avatar's hair / hats hid most helmets (Asta 3, 01.12): hide them under a helmet
+	local helmetId = ids.Helmet
+	local helmet = if helmetId then GearConfig.Items[helmetId] else nil
+	local hide = helmet ~= nil and (helmet.Set ~= nil or helmet.Base ~= nil) and visualOf(character) == nil
+	for _, accessory in character:GetChildren() do
+		if accessory:IsA("Accessory") then
+			local kind = accessory.AccessoryType
+			local onHead = kind == Enum.AccessoryType.Hair or kind == Enum.AccessoryType.Hat
+			local handle = accessory:FindFirstChild("Handle")
+			if onHead and handle and handle:IsA("BasePart") then
+				local saved = handle:GetAttribute("GearHairT")
+				if hide and saved == nil then
+					handle:SetAttribute("GearHairT", handle.Transparency)
+					handle.Transparency = 1
+				elseif not hide and type(saved) == "number" then
+					handle.Transparency = saved
+					handle:SetAttribute("GearHairT", nil)
+				end
+			end
+		end
+	end
 end
 
 -- ===== On the Armory stand =====

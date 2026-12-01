@@ -330,14 +330,15 @@ local armors: { [string]: (Model, Item, TierLook) -> BasePart } = {}
 
 local function shell(model: Model, color: Color3, mat: Enum.Material, long: number?): Part
 	local drop = long or 0
-	local front = part(model, "Front", V3(1.45, 1.3 + drop, 0.24), CF(0, -drop / 2, -0.4), color, mat)
-	part(model, "Back", V3(1.4, 1.25 + drop, 0.2), CF(0, 0.02 - drop / 2, 0.41), color, mat)
+	-- 1.1 tall, a bit below the chest centre: clear of the chin (Asta 3, 01.12: 1.3 reached the mouth)
+	local front = part(model, "Front", V3(1.45, 1.1 + drop, 0.24), CF(0, -0.1 - drop / 2, -0.4), color, mat)
+	part(model, "Back", V3(1.4, 1.08 + drop, 0.2), CF(0, -0.08 - drop / 2, 0.41), color, mat)
 	return front
 end
 
 local function pauldrons(model: Model, look: TierLook, size: number, color: Color3?, mat: Enum.Material?)
 	for _, x in { -1, 1 } do
-		local pad = CF(x * 0.88, 0.5, 0) * ANG(0, 0, R(-x * 22))
+		local pad = CF(x * 0.88, 0.38, 0) * ANG(0, 0, R(-x * 22))
 		part(
 			model,
 			"Pauldron",
@@ -479,6 +480,7 @@ capes.Fur = function(model, _item, look)
 		then Color3.fromRGB(150, 120, 90)
 		elseif look.Rank == 2 then Color3.fromRGB(140, 140, 145)
 		elseif look.Rank == 4 then Color3.fromRGB(40, 36, 44)
+		elseif look.Rank == 5 then Color3.fromRGB(250, 228, 170)
 		else Color3.fromRGB(240, 238, 232)
 	for i = -2, 2 do
 		local s = 0.42 - math.abs(i) * 0.04
@@ -987,6 +989,16 @@ function GearLootLooks.held(id: string, item: Item): Model?
 	end
 	if look.Sparkle and item.Slot == "Weapon" then
 		sparkle(main, look.Gem)
+	end
+	if item.Slot == "Weapon" then
+		-- built flat in X; in the hand that showed the edge to the camera (Asta 3, 01.12: "a thin
+		-- skewer" from the front), so turn the blade a quarter round its length
+		local turn = ANG(0, R(90), 0)
+		for _, d in model:GetDescendants() do
+			if d:IsA("BasePart") and d ~= model.PrimaryPart then
+				d.CFrame = turn * d.CFrame
+			end
+		end
 	end
 	weldAll(model)
 	return model

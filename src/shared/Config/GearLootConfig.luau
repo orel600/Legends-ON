@@ -142,15 +142,20 @@ local GearLootConfig = {
 		-- a duplicate becomes coins (by item tier)
 		SalvageCoins = { Common = 3, Uncommon = 6, Rare = 12, Epic = 25, Legendary = 60 } :: { [string]: number },
 		-- the dropped item on the ground
-		PickupRange = 7,
+		-- walk ONTO it (a kill drop lands at the monster, inside melee range: 7 took it at once, Asta 3)
+		PickupRange = 3.5,
+		ShowSeconds = 1.5, -- it stays at least this long, so you see what dropped
+		Size = 2.8, -- studs across the dropped piece (1.8 read as 0.5-1 on a phone)
+		SmallSize = 1.4, -- rings and amulets
 		FlySeconds = 10, -- collected anyway after this
 		BeamHeight = { Common = 0, Uncommon = 4, Rare = 7, Epic = 10, Legendary = 16 } :: { [string]: number },
 		LabelDistance = 45,
 	},
 
 	Text = {
-		Found = "New {tier} {slot}: {name}!",
-		FoundWorn = "New {tier} {slot}: {name}! Now wearing it",
+		-- short: the toast sits near the skill buttons on phones
+		Found = "{tier} {slot}: {name}!",
+		FoundWorn = "Wearing {name}! ({tier})",
 		Salvaged = "{name} again: +{coins} coins",
 		Equipped = "Wearing {name}",
 		Removed = "Took off {name}",
@@ -160,7 +165,8 @@ local GearLootConfig = {
 	-- Avatar fit for code-built pieces on the PLAIN Roblox avatar (no hero bodies in the place).
 	-- The avatar head is 1.6x a hero head; the pieces are built for hero size (GearLootLooks).
 	AvatarFits = {
-		Helmet = { Scale = 1.6, Offset = Vector3.new(0, 0.02, 0) },
+		-- a bit bigger than the head ratio so it reads at phone size (hair is hidden under a helmet)
+		Helmet = { Scale = 1.75, Offset = Vector3.new(0, 0.05, 0) },
 		Armor = { Scale = 1.45, Offset = Vector3.new(0, 0, 0) },
 		Cape = { Scale = 1, Offset = Vector3.new(0, 0, 0.2) },
 		Amulet = { Scale = 1.3, Offset = Vector3.new(0, 0, -0.1) },

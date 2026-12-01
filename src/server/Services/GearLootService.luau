@@ -31,7 +31,7 @@ local FOLDER = "GearLootDrops"
 
 local GearLootService = {}
 
-type Drop = { host: BasePart, model: Model, id: string, owner: Player, expiresAt: number }
+type Drop = { host: BasePart, model: Model, id: string, owner: Player, shownAt: number, expiresAt: number }
 
 local rng = Random.new()
 local drops: { Drop } = {}
@@ -136,12 +136,12 @@ local function spawnDrop(at: Vector3, id: string, owner: Player)
 	host.CanCollide = false
 	host.CanQuery = false
 	host.CanTouch = false
-	host.CFrame = CFrame.new(base + Vector3.new(0, 1.6, 0))
+	host.CFrame = CFrame.new(base + Vector3.new(0, 2, 0))
 	host:SetAttribute("NoTilt", true) -- WildEliteFx: spin upright, no gem tilt
 	host.Parent = parent
 	local model = GearLootLooks.any(id, item)
 	if model then
-		fitSize(model, if item.Slot == "Ring" or item.Slot == "Amulet" then 0.9 else 1.8)
+		fitSize(model, if item.Slot == "Ring" or item.Slot == "Amulet" then Drops.SmallSize else Drops.Size)
 		-- spin round the piece's middle (not its grip / hinge)
 		local centre = model:GetBoundingBox()
 		model:PivotTo(host.CFrame * centre:Inverse() * model:GetPivot())
@@ -178,7 +178,7 @@ local function spawnDrop(at: Vector3, id: string, owner: Player)
 	end
 	-- the name in its tier colour
 	local gui = Instance.new("BillboardGui")
-	gui.Size = UDim2.fromOffset(220, 40)
+	gui.Size = UDim2.fromScale(7, 1.1) -- in studs, so it reads on phones too (offset size did not show)
 	gui.StudsOffsetWorldSpace = Vector3.new(0, 1.6, 0)
 	gui.AlwaysOnTop = true
 	gui.MaxDistance = Drops.LabelDistance
@@ -194,10 +194,14 @@ local function spawnDrop(at: Vector3, id: string, owner: Player)
 	text.Parent = gui
 	gui.Parent = host
 	CollectionService:AddTag(host, LOOT_TAG)
-	table.insert(
-		drops,
-		{ host = host, model = model :: any, id = id, owner = owner, expiresAt = os.clock() + Drops.FlySeconds }
-	)
+	table.insert(drops, {
+		host = host,
+		model = model :: any,
+		id = id,
+		owner = owner,
+		shownAt = os.clock(),
+		expiresAt = os.clock() + Drops.FlySeconds,
+	})
 end
 
 local function collect(drop: Drop)
@@ -229,6 +233,7 @@ local function update()
 		local gone = player.Parent == nil
 		local near = root
 			and root:IsA("BasePart")
+			and now >= drop.shownAt + Drops.ShowSeconds
 			and (root.Position - drop.host.Position).Magnitude <= Drops.PickupRange
 		if gone or near or now >= drop.expiresAt then
 			if not gone then
@@ -322,7 +327,7 @@ local function testHooks()
 			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 			if root and root:IsA("BasePart") and #ids > 0 then
 				local id = if GearConfig.Items[value] then value else ids[rng:NextInteger(1, #ids)]
-				spawnDrop(root.Position + root.CFrame.LookVector * 8, id, player)
+				spawnDrop(root.Position + root.CFrame.LookVector * 12, id, player)
 			end
 		end
 	end)

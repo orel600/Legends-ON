@@ -415,14 +415,14 @@ local function buildArmor(folder: Instance, torso: BasePart, item: Item)
 end
 
 -- The real shield model on the back (GearModels), welded to the torso. False = no model imported.
-local function shieldModel(folder: Instance, torso: BasePart, id: string): boolean
+local function shieldModel(folder: Instance, torso: BasePart, id: string, extra: number): boolean
 	local model = GearModels.get(id)
 	if not model then
 		return false
 	end
 	local spot = GearConfig.ShieldBack
 	local look = GearConfig.Looks[id]
-	local out = if look then look.Out or 0 else 0
+	local out = (if look then look.Out or 0 else 0) + extra
 	local cf = torso.CFrame
 		* CFrame.new(spot.Offset + Vector3.new(0, 0, out))
 		* CFrame.Angles(0, 0, math.rad(spot.RollDegrees))
@@ -437,12 +437,13 @@ local function shieldModel(folder: Instance, torso: BasePart, id: string): boole
 	return true
 end
 
-local function buildShield(folder: Instance, torso: BasePart, item: Item, id: string)
-	if shieldModel(folder, torso, id) then
+-- `extra` = studs farther out (over a worn cape, GearConfig.ShieldOverCape)
+local function buildShield(folder: Instance, torso: BasePart, item: Item, id: string, extra: number)
+	if shieldModel(folder, torso, id, extra) then
 		return
 	end
 	local accent = item.Accent or item.Color
-	local back = CFrame.new(0.25, -0.1, 0.75) * CFrame.Angles(0, 0, math.rad(12))
+	local back = CFrame.new(0.25, -0.1, 0.75 + extra) * CFrame.Angles(0, 0, math.rad(12))
 	piece(folder, torso, "Shield", V3(1.7, 2.1, 0.22), back, item.Color, Enum.Material.WoodPlanks)
 	piece(folder, torso, "Rim", V3(1.85, 0.2, 0.26), back * CFrame.new(0, 1.0, 0), accent, Enum.Material.Metal)
 	piece(folder, torso, "Rim", V3(1.85, 0.2, 0.26), back * CFrame.new(0, -1.0, 0), accent, Enum.Material.Metal)
@@ -624,7 +625,9 @@ wear = function(player: Player)
 			buildArmor(folder, torso, armor) -- the old chest pieces keep their plate look
 		end
 		if shield then
-			buildShield(folder, torso, shield, gear.Equipped.Shield)
+			-- over the cape, not hidden under it (Asta 3, 01.12)
+			local extra = if gear.Equipped.Cape then GearConfig.ShieldOverCape else 0
+			buildShield(folder, torso, shield, gear.Equipped.Shield, extra)
 		end
 	end
 	if root and root:IsA("BasePart") and skin then
@@ -1276,6 +1279,27 @@ local function onCharacter(player: Player, character: Model)
 			if player.Character == character and character.Parent then
 				wear(player)
 			end
+		elseif child:IsA("Accessory") and child:FindFirstChild("Handle") == nil then
+			return
+		elseif child:IsA("Accessory") then
+			-- hair that loads after the helmet: hide it too (thread "Gauche 5")
+			task.defer(function()
+				local gear = gearOf(player)
+				if gear and gear.Equipped.Helmet and player.Character == character then
+					local handle = child:FindFirstChild("Handle")
+					if handle and handle:IsA("BasePart") and handle:GetAttribute("GearHairT") == nil then
+						local kind = child.AccessoryType
+						if kind == Enum.AccessoryType.Hair or kind == Enum.AccessoryType.Hat then
+							local item = Items[gear.Equipped.Helmet]
+							local rigged = character:FindFirstChild(ModelSwapConfig.VisualName) ~= nil
+							if item and (item.Set or item.Base) and not rigged then
+								handle:SetAttribute("GearHairT", handle.Transparency)
+								handle.Transparency = 1
+							end
+						end
+					end
+				end
+			end)
 		end
 	end)
 end
