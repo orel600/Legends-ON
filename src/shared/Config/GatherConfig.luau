@@ -129,6 +129,7 @@ local GatherConfig = {
 		Sold = "Sold {parts} for {coins} coins",
 		Nothing = "Bring me wood or stone. The grove and the quarry are east of the road.",
 		TooFew = "That's not enough yet: {need}",
+		Kept = "I left you {parts} for your task.", -- what an active errand or bounty needs is never sold
 	},
 }
 
