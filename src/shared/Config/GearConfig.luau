@@ -582,6 +582,13 @@ local GearConfig = {
 			Armor = { Scale = 1.2, Offset = V(0, -0.12, -0.04) },
 			Cape = { Scale = 1.25, Offset = V(0, -0.1, 0.15) },
 		},
+		-- No hero body (a place without ServerStorage.Models.Characters): the plain R15 avatar, its
+		-- Head / UpperTorso parts. Its head (1.2) is much bigger than the heroes' (0.75), the torso flat.
+		Avatar = {
+			Helmet = { Scale = 1.6, Offset = V(0, 0.12, -0.45) }, -- a demon mask over the face
+			Armor = { Scale = 1.45, Offset = V(0, 0, 0) },
+			Cape = { Scale = 1, Offset = V(0, 0, 0.2) }, -- clears the bigger chest's back
+		},
 		Archer = { Armor = { Scale = 0.9 }, Cape = { Scale = 0.95 } },
 		Assassin = { Armor = { Scale = 0.92 }, Cape = { Scale = 0.95 } },
 		Mage = { Armor = { Scale = 0.95 } },

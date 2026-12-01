@@ -310,9 +310,15 @@ local function fromImport(id: string, item: Item): Model?
 	part.CastShadow = false
 	makeVisual(part, false)
 	part.Parent = model
-	if look and look.Emissive then
-		for _, d in part:GetDescendants() do
-			if d:IsA("SurfaceAppearance") then
+	for _, d in part:GetDescendants() do
+		if d:IsA("SurfaceAppearance") then
+			-- The CreativeClaw GLBs are "unlit" exports: the importer turns their only texture into an
+			-- emissive mask pointing at a missing asset, so the whole SurfaceAppearance fails (flat brown
+			-- by day, white at night). Clearing the mask fixes it (Asta 3, 01.12); Emissive opts back in.
+			pcall(function()
+				(d :: any).EmissiveMaskContent = (Content :: any).none
+			end)
+			if look and look.Emissive then
 				pcall(function()
 					(d :: any).EmissiveStrength = look.Emissive
 				end)
@@ -368,6 +374,9 @@ end
 -- Rest pose of a slot's pivot: the anchor point in the hero's facing frame, scaled per class.
 local function fitFor(kit: string?, slot: string): (number, Vector3)
 	local fits = GearConfig.Fits[kit or ""] or GearConfig.Fits.Default
+	if kit == nil then
+		fits = GearConfig.Fits.Avatar -- no hero body: the plain Roblox avatar
+	end
 	local fit = fits[slot]
 	local scale = if fit and fit.Scale then fit.Scale else 1
 	local offset = if fit and fit.Offset then fit.Offset else Vector3.zero
@@ -399,13 +408,14 @@ local function wearOne(character: Model, container: Model, id: string, item: Ite
 	if not model then
 		return
 	end
-	local scale, nudge = fitFor(kit, item.Slot)
+	local visual = visualOf(character)
+	local bone = BoneMount.find(visual, anchor.Bone)
+	-- on a hero body: that class's fit; on the plain avatar (no hero bodies in the place): Avatar
+	local scale, nudge = fitFor(if bone then kit or "Default" else nil, item.Slot)
 	local look = GearConfig.WornLooks[id]
 	local extra = if look and look.Offset then look.Offset else Vector3.zero
 	scaleModel(model, scale)
 	local facing = root.CFrame.Rotation
-	local visual = visualOf(character)
-	local bone = BoneMount.find(visual, anchor.Bone)
 	local rest: CFrame
 	local host: BasePart?
 	if bone then
