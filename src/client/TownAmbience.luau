@@ -15,6 +15,7 @@ local UserInputService = game:GetService("UserInputService")
 local TownClock = require(ReplicatedStorage.Shared.TownClock)
 local TownConfig = require(ReplicatedStorage.Shared.Config.TownConfig)
 local TownDressingConfig = require(ReplicatedStorage.Shared.Config.TownDressingConfig)
+local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 local UiKit = require(script.Parent.UiKit)
 
 local Glow = TownDressingConfig.Glow
@@ -144,7 +145,10 @@ local function watchGate()
 			return
 		end
 		local zone = localPlayer:GetAttribute("Zone")
-		if not shown and zone == "Town" then
+		-- Asta 5: a hero still in the tutorial gets the bridge lowered for them, so no lever talk
+		local step = localPlayer:GetAttribute("TutorialStep")
+		local learning = type(step) == "number" and step < UiConfig.Tutorial.DoneStep
+		if not shown and zone == "Town" and not learning then
 			shown = true
 			showGateMessage()
 		end

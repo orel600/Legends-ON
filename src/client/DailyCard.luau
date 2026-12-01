@@ -50,9 +50,15 @@ local function busy(): boolean
 	return state ~= nil and state ~= "Idle"
 end
 
+-- Asta 5 (Studio 1.12): a tutorial finished THIS session holds the card back a while, so the
+-- "You're ready" card and the Elder's story lines (they follow it) are seen first.
+local finishedAt: number? = nil
 local function tutorialDone(): boolean
 	local step = Players.LocalPlayer:GetAttribute("TutorialStep")
-	return type(step) == "number" and step >= UiConfig.Tutorial.DoneStep
+	if type(step) ~= "number" or step < UiConfig.Tutorial.DoneStep then
+		return false
+	end
+	return finishedAt == nil or os.clock() - finishedAt >= UiConfig.Tutorial.DailyAfterSeconds
 end
 
 function DailyCard.start()
@@ -166,6 +172,19 @@ function DailyCard.start()
 		pop:pop(1.08, 0.25)
 		task.delay(1.6, close)
 	end)
+
+	local function watchTutorial()
+		local step = player:GetAttribute("TutorialStep")
+		if type(step) == "number" and step < UiConfig.Tutorial.DoneStep then
+			finishedAt = -1 -- learning now: the finish below sets the real time
+		elseif type(step) == "number" and step == UiConfig.Tutorial.DoneStep and finishedAt == -1 then
+			finishedAt = os.clock()
+		elseif finishedAt == -1 then
+			finishedAt = nil -- skipped: no story lines follow, so no wait
+		end
+	end
+	player:GetAttributeChangedSignal("TutorialStep"):Connect(watchTutorial)
+	watchTutorial()
 
 	-- A new day while online: allow the card again.
 	player:GetAttributeChangedSignal("DailyClaimable"):Connect(function()

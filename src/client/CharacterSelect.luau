@@ -242,6 +242,7 @@ function CharacterSelect.start()
 	local function toggle()
 		arrivalPick = false
 		openCount += 1
+		close.Visible = true
 		panel.Visible = not panel.Visible and canOpen()
 		message.Text = ""
 		fitWidth()
@@ -251,6 +252,7 @@ function CharacterSelect.start()
 	close.Activated:Connect(function()
 		arrivalPick = false
 		openCount += 1
+		close.Visible = true
 		panel.Visible = false
 	end)
 
@@ -267,6 +269,7 @@ function CharacterSelect.start()
 		local returning = type(last) == "string" and last ~= ""
 		if not returning and canOpen() then
 			arrivalPick = true
+			close.Visible = false -- the first pick closes it (Studio 1.12: Done was redundant here)
 			message.Text = "Tap one to start. You can switch later."
 			panel.Visible = true
 		end
@@ -277,6 +280,7 @@ function CharacterSelect.start()
 		localPlayer:GetAttributeChangedSignal("Test_ClassPicker"):Connect(function()
 			arrivalPick = false
 			openCount += 1
+			close.Visible = true
 			panel.Visible = localPlayer:GetAttribute("Test_ClassPicker") == true and canOpen()
 		end)
 	end
