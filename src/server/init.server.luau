@@ -63,6 +63,7 @@ local FriendBonusService = require(Services.FriendBonusService)
 local PrefsService = require(Services.PrefsService)
 local NpcService = require(Services.NpcService)
 local WorldDiscoveryService = require(Services.WorldDiscoveryService)
+local WorldRoadsService = require(Services.WorldRoadsService)
 local StoryService = require(Services.StoryService)
 local WorldPerf = require(Services.WorldPerf)
 local KeeperLookService = require(Services.KeeperLookService)
@@ -157,6 +158,7 @@ WildEliteService.start() -- elites, the world mini-boss, trophy drops (after Wil
 GatherService.start() -- trees and rocks to gather outside the walls + the trader (after TownService); registers onLoaded
 ShopService.start() -- shop displays in town (after TownService); registers onLoaded
 WorldDiscoveryService.start() -- landmarks, waystones, secrets, caches, lore (after WorldZones + Gather); registers onLoaded
+WorldRoadsService.start() -- roads between the zones, border dressing, roadside landmarks (after Town/Zones/Gather/Discovery: clears trees in its way)
 PetService.start() -- the Pet Nest: eggs, pets that follow you + their bonus (after Town/Gather); registers onLoaded
 WorldPerf.start() -- phone performance sweep of the open-world folders (after the world builders)
 ErrandService.start() -- town errands from the shopkeepers (after Town/Wild/Gather/Shop); registers onLoaded

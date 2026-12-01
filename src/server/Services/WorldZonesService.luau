@@ -17,6 +17,7 @@ local WorldZones = require(ReplicatedStorage.Shared.WorldZones)
 local HealthService = require(script.Parent.HealthService)
 local RewardService = require(script.Parent.RewardService)
 local TownProps = require(script.Parent.TownProps)
+local ZoneGateProps = require(script.Parent.ZoneGateProps)
 
 type Zone = WorldZonesConfig.Zone
 
@@ -179,21 +180,9 @@ local function buildGate(parent: Instance, zone: Zone)
 	m.Name = "Gate"
 	m.Parent = parent
 	local base = CFrame.new(zone.Gate) * CFrame.Angles(0, math.rad(zone.GateYaw), 0)
-	local stone = zone.Cliff.Color
-	for _, side in { -1, 1 } do
-		part(m, "Pillar", Vector3.new(4, 18, 4), base * CFrame.new(side * 11, 9, 0), stone, zone.Cliff.Material)
-		part(
-			m,
-			"PillarTop",
-			Vector3.new(5, 1.5, 5),
-			base * CFrame.new(side * 11, 18.75, 0),
-			zone.Cliff.Cap or zone.Ground.Patch,
-			zone.Cliff.Material,
-			DECOR
-		)
-	end
-	part(m, "Lintel", Vector3.new(28, 3, 4), base * CFrame.new(0, 19.5, 0), stone, zone.Cliff.Material, DECOR)
-	TownProps.sign(m, base * CFrame.new(0, 15.5, -2.2), zone.Name, 16)
+	-- each zone has its own gate (ZoneGateProps, Nero 3); the name sign hangs under its arch
+	local signY = if zone.Kind == "Frost" then ZoneGateProps.frost(m, base) else ZoneGateProps.ember(m, base)
+	TownProps.sign(m, base * CFrame.new(0, signY, -2.2), zone.Name, 16)
 	m:SetAttribute("Label", zone.Name)
 	m:SetAttribute("Kind", "Region")
 	CollectionService:AddTag(m, "Landmark")
