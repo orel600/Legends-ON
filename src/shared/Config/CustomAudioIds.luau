@@ -51,10 +51,10 @@ local CustomAudioIds = {
 	lo_mus_ember = 90892611234287,
 	lo_mus_boss = 113031658131856,
 
-	-- Kill juice (Magna 7, 1.12): generated, not uploaded yet (files: creativeclaw/game-assets/kill-sounds-log.md)
-	lo_kill_pop = 0,
-	lo_kill_big = 0,
-	lo_coin_pickup = 0,
+	-- Kill juice (Magna 7, 1.12): uploaded 1.12 from RonRonNoa29 (files: creativeclaw/game-assets/kill-sounds-log.md)
+	lo_kill_pop = 89946595852280,
+	lo_kill_big = 140385899723395,
+	lo_coin_pickup = 81772202660703,
 } :: { [string]: number }
 
 local Ids = {}
