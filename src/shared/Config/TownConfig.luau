@@ -25,7 +25,7 @@ export type Stall = {
 	Position: Vector3,
 	Yaw: number,
 	Awning: Color3,
-	Goods: string, -- "Fruit" | "Fish" | "Cloth" | "Pottery" | "Bread" | "Flowers"
+	Goods: string, -- "Fruit" | "Fish" | "Cloth" | "Pottery" | "Bread" | "Flowers" | "Trophies" | "Crystals" | "Herbs" | "Supplies"
 	Keeper: { Name: string, Lines: { string } }?,
 }
 
@@ -530,6 +530,60 @@ local TownConfig = {
 		},
 		{ Position = Vector3.new(-14, 0, -130), Yaw = -90, Awning = C(62, 140, 90), Goods = "Pottery" },
 		{ Position = Vector3.new(14, 0, -136), Yaw = 90, Awning = C(214, 110, 150), Goods = "Flowers" },
+		-- The gate market (forecourt): travelling traders who sell what heroes bring back from the wild.
+		-- New stalls go at the END of this list (townsfolk vendors and shop items use stall numbers).
+		{
+			Position = Vector3.new(-17, 0, -176),
+			Yaw = -90,
+			Awning = C(150, 92, 52),
+			Goods = "Trophies",
+			Keeper = {
+				Name = "Huntress Wren",
+				Lines = {
+					"A Gnarlhorn antler? Bring me one and we'll talk.",
+					"Every pelt has a story. Most of them end with me running.",
+				},
+			},
+		},
+		{
+			Position = Vector3.new(17, 0, -176),
+			Yaw = 90,
+			Awning = C(46, 70, 120),
+			Goods = "Crystals",
+			Keeper = {
+				Name = "Old Sable",
+				Lines = {
+					"Frost shards from the Peaks. Cold to the touch, even in summer.",
+					"Ember stones from the Wastes. Don't keep them in your pocket.",
+				},
+			},
+		},
+		{
+			Position = Vector3.new(-17, 0, -160),
+			Yaw = -90,
+			Awning = C(96, 132, 70),
+			Goods = "Herbs",
+			Keeper = {
+				Name = "Herbalist Fen",
+				Lines = {
+					"Moonpetal only shines at night. Pick it then.",
+					"Red caps cure nothing. They just look nice.",
+				},
+			},
+		},
+		{
+			Position = Vector3.new(17, 0, -160),
+			Yaw = 90,
+			Awning = C(176, 128, 56),
+			Goods = "Supplies",
+			Keeper = {
+				Name = "Tobin the Pedlar",
+				Lines = {
+					"Rope, maps, lanterns. Everything a hero forgets.",
+					"The wild gets dark fast. Take a light.",
+				},
+			},
+		},
 	} :: { Stall },
 
 	-- Guards: Position is the ground (or wall-top) point; they are props, not fighters.
