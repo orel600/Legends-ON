@@ -78,6 +78,7 @@ local function capture(): Look
 		OutdoorAmbient = Lighting.OutdoorAmbient,
 		ColorShift_Top = Lighting.ColorShift_Top,
 		ExposureCompensation = Lighting.ExposureCompensation,
+		FogColor = Lighting.FogColor,
 		Haze = {
 			Density = if haze then haze.Density else 0,
 			Offset = if haze then haze.Offset else 0,
@@ -137,6 +138,8 @@ local function apply(base: Look, zone: Look, w: number, fogScale: number, hazeDi
 	local hazeDensity, gradeBrightness = zone.Haze.Density, zone.Grade.Brightness
 	local tint = zone.Grade.TintColor
 	local brightness = zone.Brightness
+	local baseFog = base.FogColor or Lighting.FogColor
+	local fog = zone.FogColor or baseFog
 	local lift = zone.Night
 	if lift and night > 0 then
 		ambient = ambient:Lerp(lift.Ambient, night)
@@ -146,8 +149,10 @@ local function apply(base: Look, zone: Look, w: number, fogScale: number, hazeDi
 		gradeBrightness = mix(gradeBrightness, lift.GradeBrightness or gradeBrightness, night)
 		tint = tint:Lerp(lift.TintColor or tint, night)
 		brightness = mix(brightness, lift.Brightness or brightness, night)
+		fog = fog:Lerp(lift.FogColor or fog, night)
 	end
 	set(Lighting, "Brightness", mix(base.Brightness, brightness, w), base.Brightness)
+	set(Lighting, "FogColor", baseFog:Lerp(fog, w), baseFog)
 	set(Lighting, "Ambient", base.Ambient:Lerp(ambient, w), base.Ambient)
 	set(Lighting, "OutdoorAmbient", base.OutdoorAmbient:Lerp(outdoor, w), base.OutdoorAmbient)
 	set(Lighting, "ColorShift_Top", base.ColorShift_Top:Lerp(zone.ColorShift_Top, w), base.ColorShift_Top)

@@ -19,6 +19,8 @@ export type Look = {
 	ExposureCompensation: number,
 	Haze: { Density: number, Offset: number, Color: Color3, Decay: Color3, Glare: number, Haze: number },
 	Grade: { Brightness: number, Contrast: number, Saturation: number, TintColor: Color3 },
+	-- Legacy Lighting fog colour (Studio 1.12: the town's beige fog still showed far off in a zone)
+	FogColor: Color3?,
 	-- Optional night lift (blended in by TownClock.nightAmount) so a dark zone stays readable.
 	Night: {
 		Ambient: Color3,
@@ -30,6 +32,7 @@ export type Look = {
 		HazeDecay: Color3?,
 		TintColor: Color3?, -- night grade tint (blends with the night amount)
 		Brightness: number?, -- night sun/moon brightness (blends with the night amount)
+		FogColor: Color3?, -- night fog colour (blends with the night amount)
 	}?,
 }
 
@@ -280,6 +283,8 @@ local WorldZonesConfig = {
 					Haze = 2.6,
 				},
 				Grade = { Brightness = -0.02, Contrast = 0.16, Saturation = 0.08, TintColor = C(255, 218, 196) },
+				-- Studio 1.12 (Asta, fog test): the pale far band at night was the town's beige legacy fog
+				FogColor = C(150, 84, 60),
 				-- Studio 1.12: at night the basalt went almost black away from the lava
 				-- Noelle 4 (1.12 tour): the far cliffs washed out pale in the orange night haze. Thinner haze
 				-- and a little less lift keep them dark red-black against the glow; the near ground stays readable.
@@ -297,6 +302,7 @@ local WorldZonesConfig = {
 					HazeDecay = C(40, 14, 12),
 					GradeBrightness = 0.03,
 					TintColor = C(255, 184, 160),
+					FogColor = C(40, 14, 12),
 				},
 			},
 			HazeDip = 0.85, -- the orange haze is a big jump from the meadow's (Studio 1.12)
