@@ -12,6 +12,7 @@ local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
 local ArenaConfig = require(ReplicatedStorage.Shared.Config.ArenaConfig)
 local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
+local KillJuiceConfig = require(ReplicatedStorage.Shared.Config.KillJuiceConfig)
 local TankKitConfig = require(ReplicatedStorage.Shared.Config.TankKitConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
@@ -228,7 +229,7 @@ local function watchGuardBreaks(instance: Instance)
 	end
 end
 
-local function damageNumber(model: Model, amount: number)
+local function damageNumber(model: Model, amount: number, killing: boolean?)
 	local anchor = anchorOf(model)
 	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
 	if not anchor or not playerGui then
@@ -242,7 +243,7 @@ local function damageNumber(model: Model, amount: number)
 	local look = UiConfig.DamageNumbers
 	local onMe = model == Players.LocalPlayer.Character
 	local weight = math.clamp(amount / look.BigHit, 0, 1)
-	local scale = 1 + (look.MaxScale - 1) * weight
+	local scale = (1 + (look.MaxScale - 1) * weight) * (if killing then KillJuiceConfig.KillNumberScale else 1)
 	local finalSize = UDim2.fromOffset(look.BaseSize.X * scale, look.BaseSize.Y * scale)
 	billboard.Size = UDim2.fromOffset(finalSize.X.Offset * 0.5, finalSize.Y.Offset * 0.5)
 	billboard.StudsOffset = Vector3.new((math.random() - 0.5) * 2, 2, 0)
@@ -255,10 +256,11 @@ local function damageNumber(model: Model, amount: number)
 	label.TextScaled = true
 	label.TextColor3 = if onMe
 		then look.OwnDamageColor
+		elseif killing then KillJuiceConfig.KillNumberColor
 		elseif weight >= 1 then look.BigHitColor
 		else ClientConfig.DamageNumberColor
 	label.TextStrokeTransparency = 0.3
-	label.Text = tostring(math.round(amount))
+	label.Text = if killing then `{math.round(amount)}!` else tostring(math.round(amount))
 	label.Parent = billboard
 	billboard.Parent = playerGui
 
@@ -512,7 +514,13 @@ function CombatFeedback.start()
 		local amount = payload.amount
 		if typeof(target) == "Instance" and target:IsA("Model") and type(amount) == "number" then
 			flash(target)
-			damageNumber(target, amount)
+			-- Magna 7: the finishing blow on a wild creature gets a bigger gold number.
+			local room = target:GetAttribute("Room")
+			local killing = type(payload.health) == "number"
+				and payload.health <= 0
+				and type(room) == "number"
+				and room >= KillJuiceConfig.FirstRoomId
+			damageNumber(target, amount, killing)
 		end
 	end)
 end

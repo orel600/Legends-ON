@@ -220,11 +220,7 @@ local WildConfig = {
 		KickDegrees = 0.8, -- your camera nods this much when YOUR hit lands on a wild creature
 		KickSeconds = 0.09,
 		KillKickDegrees = 2,
-		Shards = 8, -- low-poly chunks that burst from a wild creature when it dies
-		ShardSize = 0.7,
-		ShardSpeed = 14,
-		ShardSeconds = 0.7,
-		CoinPopSeconds = 1.1, -- the floating "+N" over a creature you finished
+		-- The death burst and coins moved to KillJuiceConfig (Magna 7).
 	},
 
 	Text = {

@@ -19,6 +19,8 @@ export type Look = {
 	ExposureCompensation: number,
 	Haze: { Density: number, Offset: number, Color: Color3, Decay: Color3, Glare: number, Haze: number },
 	Grade: { Brightness: number, Contrast: number, Saturation: number, TintColor: Color3 },
+	-- Legacy Lighting fog colour (Studio 1.12: the town's beige fog still showed far off in a zone)
+	FogColor: Color3?,
 	-- Optional night lift (blended in by TownClock.nightAmount) so a dark zone stays readable.
 	Night: {
 		Ambient: Color3,
@@ -26,6 +28,11 @@ export type Look = {
 		ExposureCompensation: number,
 		HazeDensity: number?, -- thinner haze at night (dense haze turns black in the dark)
 		GradeBrightness: number?,
+		HazeColor: Color3?, -- night haze colours, switched once mid-dusk (colours do not blend well)
+		HazeDecay: Color3?,
+		TintColor: Color3?, -- night grade tint (blends with the night amount)
+		Brightness: number?, -- night sun/moon brightness (blends with the night amount)
+		FogColor: Color3?, -- night fog colour (blends with the night amount)
 	}?,
 }
 
@@ -256,14 +263,17 @@ local WorldZonesConfig = {
 				Patch = C(92, 64, 52),
 				PatchMaterial = Enum.Material.CrackedLava,
 			},
-			Cliff = { Color = C(42, 36, 36), Material = Enum.Material.Basalt },
+			-- (Noelle 4: 42,36,36 read as a pure black silhouette at noon)
+			-- (Studio 1.12: 72,62,60 Basalt still read pure black in shade at noon; Rock takes ambient better)
+			Cliff = { Color = C(112, 90, 82), Material = Enum.Material.Rock },
 			Props = { Seed = 77, Trees = 26, Rocks = 40, Crystals = 18 },
 			Look = {
 				Brightness = 1.7,
-				Ambient = C(112, 64, 48),
-				OutdoorAmbient = C(152, 88, 62),
+				-- (Noelle 4, Studio 1.12: cliff faces turned away from the sun were pure black at noon)
+				Ambient = C(140, 84, 64),
+				OutdoorAmbient = C(178, 108, 78),
 				ColorShift_Top = C(255, 152, 92),
-				ExposureCompensation = -0.05,
+				ExposureCompensation = 0.05,
 				Haze = {
 					Density = 0.46,
 					Offset = 0.08,
@@ -273,13 +283,26 @@ local WorldZonesConfig = {
 					Haze = 2.6,
 				},
 				Grade = { Brightness = -0.02, Contrast = 0.16, Saturation = 0.08, TintColor = C(255, 218, 196) },
+				-- Studio 1.12 (Asta, fog test): the pale far band at night was the town's beige legacy fog
+				FogColor = C(150, 84, 60),
 				-- Studio 1.12: at night the basalt went almost black away from the lava
+				-- Noelle 4 (1.12 tour): the far cliffs washed out pale in the orange night haze. Thinner haze
+				-- and a little less lift keep them dark red-black against the glow; the near ground stays readable.
 				Night = {
-					Ambient = C(170, 112, 90),
-					OutdoorAmbient = C(178, 118, 96),
-					ExposureCompensation = 0.5,
-					HazeDensity = 0.28,
-					GradeBrightness = 0.05,
+					-- Studio 1.12 (ccffbd3): Ambient 158,98,78 and moonlight at 1.7 still lit the far cliffs pale
+					Ambient = C(100, 56, 44),
+					Brightness = 1.0,
+					-- Studio 1.12 (raycast): the far Rock cliffs lit by 150,92,72 at +0.4 read as a pale stone
+					-- band against the black sky. Less sky light, less exposure, and a red night tint.
+					OutdoorAmbient = C(124, 70, 52),
+					ExposureCompensation = 0.28,
+					HazeDensity = 0.22, -- 0.28 washed the cliffs pale, 0.17 left the far horizon bare grey
+					-- the day's orange haze turned the far horizon a flat pale grey at night: smoky ember red
+					HazeColor = C(96, 40, 28),
+					HazeDecay = C(40, 14, 12),
+					GradeBrightness = 0.03,
+					TintColor = C(255, 184, 160),
+					FogColor = C(40, 14, 12),
 				},
 			},
 			HazeDip = 0.85, -- the orange haze is a big jump from the meadow's (Studio 1.12)
@@ -350,6 +373,23 @@ local WorldZonesConfig = {
 		{ Center = Vector3.new(-505, 0, -95), Size = Vector2.new(60, 8), Yaw = 60 },
 		{ Center = Vector3.new(-400, 0, 115), Size = Vector2.new(70, 8), Yaw = -35 },
 	} :: { LavaStrip },
+
+	-- Shape polish (Noelle 4, 1.12): no lone flat slabs or bare cubes. The lava burn area stays the
+	-- strip box above; these only change how things look.
+	Shapes = {
+		Lava = {
+			SegmentLength = 12, -- a river is built from short overlapping pieces, each a little turned
+			WidthMin = 0.7, -- piece width = strip width x this .. WidthMax (never wider than the burn box)
+			WidthMax = 0.95,
+			Meander = 0.9, -- studs a piece's middle may drift sideways
+			Rim = 0.8, -- studs of dark crust bed showing on each side (follows the bends)
+			BankRocks = 1, -- loose dark rocks per piece along each bank (was one long straight bar)
+			CrustPlates = 3, -- cooled basalt plates floating on each river
+		},
+		CliffShoulder = 0.55, -- every cliff gets a lower leaning rock this big (x its width) on the inner side
+		RockChunks = 2, -- Frostfang boulders: extra smaller chunks around the main rock
+		CrystalTip = 0.8, -- crystal shards end in a point (a turned cube, x the shard width)
+	},
 
 	Text = {
 		Burning = "Lava! Get out!",

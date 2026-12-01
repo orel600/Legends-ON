@@ -17,6 +17,7 @@ local WorldZones = require(ReplicatedStorage.Shared.WorldZones)
 local HealthService = require(script.Parent.HealthService)
 local RewardService = require(script.Parent.RewardService)
 local TownProps = require(script.Parent.TownProps)
+local ZoneGateProps = require(script.Parent.ZoneGateProps)
 
 type Zone = WorldZonesConfig.Zone
 
@@ -26,10 +27,14 @@ local DECOR_NOCOLLIDE: TownProps.PartOpts = { decor = true, collide = false }
 local C = Color3.fromRGB
 local TOP = WorldZonesConfig.GroundTop
 local Lava = WorldZonesConfig.Lava
+local Shapes = WorldZonesConfig.Shapes
 
 local WorldZonesService = {}
 
 local lavaFrames: { { cf: CFrame, half: Vector2 } } = {}
+-- Shape-detail randoms come from their own generator, so the zones' old prop layout (positions from
+-- `rng`) stays exactly as tested; it is reseeded per zone in start().
+local detail = Random.new(1)
 
 -- ── placement helpers ──────────────────────────────────────────────────
 
@@ -149,6 +154,32 @@ local function buildCliffs(parent: Instance, zone: Zone, rng: Random)
 					DECOR_NOCOLLIDE
 				)
 			end
+			-- A lower rock leaning in front, so the edge reads as a broken rock face, not a row of boxes.
+			local sw = w * Shapes.CliffShoulder
+			local sh = height * detail:NextNumber(0.3, 0.45)
+			local scf = CFrame.new(at - outward * (w * 0.42) + Vector3.new(0, sh / 2 - 2.5 - sw * 0.3, 0)) -- sunk by its tilt: no air under a corner
+				* CFrame.Angles(0, detail:NextNumber(0, math.pi * 2), 0)
+				* CFrame.Angles(detail:NextNumber(0.12, 0.3), 0, detail:NextNumber(-0.2, 0.2))
+			local shoulder = part(
+				parent,
+				"CliffShoulder",
+				Vector3.new(sw * 1.3, sh, sw),
+				scf,
+				zone.Cliff.Color:Lerp(Color3.new(), 0.08),
+				zone.Cliff.Material,
+				DECOR_NOCOLLIDE -- looks only: the cliff behind it blocks the way, no pockets to get stuck in
+			)
+			if zone.Cliff.Cap then
+				part(
+					shoulder, -- child: removed with it (unburyProps)
+					"CliffCap",
+					Vector3.new(sw * 1.1, 1.2, sw * 0.8),
+					scf * CFrame.new(0, sh / 2, 0),
+					zone.Cliff.Cap,
+					Enum.Material.Snow,
+					DECOR_NOCOLLIDE
+				)
+			end
 		end
 		local wall = part(
 			parent,
@@ -179,21 +210,9 @@ local function buildGate(parent: Instance, zone: Zone)
 	m.Name = "Gate"
 	m.Parent = parent
 	local base = CFrame.new(zone.Gate) * CFrame.Angles(0, math.rad(zone.GateYaw), 0)
-	local stone = zone.Cliff.Color
-	for _, side in { -1, 1 } do
-		part(m, "Pillar", Vector3.new(4, 18, 4), base * CFrame.new(side * 11, 9, 0), stone, zone.Cliff.Material)
-		part(
-			m,
-			"PillarTop",
-			Vector3.new(5, 1.5, 5),
-			base * CFrame.new(side * 11, 18.75, 0),
-			zone.Cliff.Cap or zone.Ground.Patch,
-			zone.Cliff.Material,
-			DECOR
-		)
-	end
-	part(m, "Lintel", Vector3.new(28, 3, 4), base * CFrame.new(0, 19.5, 0), stone, zone.Cliff.Material, DECOR)
-	TownProps.sign(m, base * CFrame.new(0, 15.5, -2.2), zone.Name, 16)
+	-- each zone has its own gate (ZoneGateProps, Nero 3); the name sign hangs under its arch
+	local signY = if zone.Kind == "Frost" then ZoneGateProps.frost(m, base) else ZoneGateProps.ember(m, base)
+	TownProps.sign(m, base * CFrame.new(0, signY, -2.2), zone.Name, 16)
 	m:SetAttribute("Label", zone.Name)
 	m:SetAttribute("Kind", "Region")
 	CollectionService:AddTag(m, "Landmark")
@@ -237,19 +256,53 @@ local function pine(parent: Instance, ground: Vector3, rng: Random)
 	end
 end
 
+-- A boulder: a wide base rock, a smaller turned rock on top (the snow sits on that one) and a couple
+-- of loose chunks at its foot. One plain box read as a grey cube from every side.
+-- Every piece is named Rock / RockCap so WorldDiscoveryService can clear them from landmark spots.
 local function snowRock(parent: Instance, ground: Vector3, rng: Random, color: Color3, cap: Color3?)
 	local s = rng:NextNumber(2.5, 7)
-	local cf = CFrame.new(ground + Vector3.new(0, s * 0.35, 0))
-		* CFrame.Angles(rng:NextNumber(-0.4, 0.4), rng:NextNumber(0, math.pi * 2), rng:NextNumber(-0.4, 0.4))
-	part(parent, "Rock", Vector3.new(s, s * 0.8, s * 1.1), cf, color, Enum.Material.Slate)
+	local cf = CFrame.new(ground + Vector3.new(0, s * 0.28, 0))
+		* CFrame.Angles(rng:NextNumber(-0.2, 0.2), rng:NextNumber(0, math.pi * 2), rng:NextNumber(-0.2, 0.2))
+	-- the extra pieces are children of the base rock, so clearing it (WorldDiscoveryService) takes them too
+	local base = part(parent, "Rock", Vector3.new(s * 1.15, s * 0.7, s), cf, color, Enum.Material.Slate)
+	local topCf = cf
+		* CFrame.new(detail:NextNumber(-0.12, 0.12) * s, s * 0.42, detail:NextNumber(-0.12, 0.12) * s)
+		* CFrame.Angles(detail:NextNumber(-0.3, 0.3), math.rad(detail:NextNumber(30, 60)), detail:NextNumber(-0.3, 0.3))
+	part(
+		base,
+		"Rock",
+		Vector3.new(s * 0.75, s * 0.5, s * 0.7),
+		topCf,
+		color:Lerp(Color3.new(1, 1, 1), 0.06),
+		Enum.Material.Slate
+	)
 	if cap then
 		part(
-			parent,
+			base,
 			"RockCap",
-			Vector3.new(s * 0.8, 0.6, s * 0.9),
-			cf * CFrame.new(0, s * 0.42, 0),
+			Vector3.new(s * 0.62, 0.5, s * 0.58),
+			topCf * CFrame.new(0, s * 0.25, 0),
 			cap,
 			Enum.Material.Snow,
+			DECOR_NOCOLLIDE
+		)
+	end
+	for _ = 1, Shapes.RockChunks do
+		local c = s * detail:NextNumber(0.25, 0.4)
+		local a = detail:NextNumber(0, math.pi * 2)
+		local at = ground + Vector3.new(math.cos(a), 0, math.sin(a)) * (s * 0.62 + c * 0.2)
+		part(
+			base,
+			"Rock",
+			Vector3.new(c * 1.2, c * 0.75, c),
+			CFrame.new(at + Vector3.new(0, c * 0.05, 0))
+				* CFrame.Angles(
+					detail:NextNumber(-0.2, 0.2),
+					detail:NextNumber(0, math.pi * 2),
+					detail:NextNumber(-0.2, 0.2)
+				),
+			color:Lerp(Color3.new(), 0.1),
+			Enum.Material.Slate,
 			DECOR_NOCOLLIDE
 		)
 	end
@@ -271,6 +324,18 @@ local function crystalCluster(parent: Instance, ground: Vector3, rng: Random, co
 		)
 		p.Transparency = 0.15
 		p.Reflectance = 0.15
+		-- the point: a cube stood on its corner on top of the shard (a flat-topped box read as a slab)
+		local t = h * 0.28 * Shapes.CrystalTip
+		-- (child of the shard, so it is cleared with it; solid Ice: glass on glass is the dearest on phones)
+		part(
+			p,
+			"Crystal",
+			Vector3.new(t, t, t),
+			p.CFrame * CFrame.new(0, h / 2, 0) * CFrame.Angles(math.rad(35.26), 0, math.rad(45)),
+			color:Lerp(Color3.new(1, 1, 1), 0.2),
+			Enum.Material.Ice,
+			DECOR_NOCOLLIDE
+		)
 		if glow and i == 1 then
 			local light = Instance.new("PointLight")
 			light.Range = 14
@@ -378,33 +443,118 @@ local function basaltPillars(parent: Instance, ground: Vector3, rng: Random, col
 	end
 end
 
+-- A river is short overlapping pieces that turn a little and change width, with round pools at the
+-- joins, loose dark rocks along the banks and a few cooled plates drifting on it. One flat neon
+-- rectangle with two straight bars read as a placeholder (Noelle 4). The burn box is unchanged
+-- (lavaFrames), and the glow never reaches past it.
 local function lavaRiver(parent: Instance, strip: WorldZonesConfig.LavaStrip)
 	local cf = CFrame.new(strip.Center.X, TOP, strip.Center.Z) * CFrame.Angles(0, math.rad(strip.Yaw), 0)
-	local lava = part(
-		parent,
-		"Lava",
-		Vector3.new(strip.Size.X, 0.3, strip.Size.Y),
-		cf * CFrame.new(0, 0.1, 0),
-		Lava.Color,
-		Enum.Material.Neon,
-		DECOR_NOCOLLIDE
-	)
-	for _, side in { -1, 1 } do
+	local L = Shapes.Lava
+	local length, width = strip.Size.X, strip.Size.Y
+	local n = math.max(2, math.ceil(length / L.SegmentLength))
+	local reach = length / 2 - width * L.WidthMax / 2 -- the end pools stay inside the burn box
+	local points: { { p: Vector3, w: number } } = {}
+	for i = 0, n do
+		local drift = if i == 0 or i == n then 0 else detail:NextNumber(-L.Meander, L.Meander)
+		table.insert(points, {
+			p = Vector3.new(-reach + i * (2 * reach / n), 0, drift),
+			-- never past the burn box: glowing lava that does not burn would feel broken
+			w = math.min(width * detail:NextNumber(L.WidthMin, L.WidthMax), width - 2 * math.abs(drift)),
+		})
+	end
+	local pieces: { BasePart } = {}
+	for i = 1, n do
+		local a, b = points[i], points[i + 1]
+		local dir = b.p - a.p
+		local mid = (a.p + b.p) / 2
+		local w = math.min(a.w, b.w)
+		local piece = part(
+			parent,
+			"Lava",
+			Vector3.new(dir.Magnitude + 0.2, 0.3, w),
+			cf * CFrame.new(mid + Vector3.new(0, 0.1, 0)) * CFrame.Angles(0, math.atan2(-dir.Z, dir.X), 0),
+			Lava.Color,
+			Enum.Material.Neon,
+			DECOR_NOCOLLIDE
+		)
+		table.insert(pieces, piece)
+		-- the dark bed under it shows as a rim that follows every bend
 		part(
 			parent,
 			"Crust",
-			Vector3.new(strip.Size.X + 2, 0.6, 1.6),
-			cf * CFrame.new(0, 0.2, side * (strip.Size.Y / 2 + 0.6)),
+			Vector3.new(dir.Magnitude + 0.2, 0.3, width + L.Rim * 2), -- covers the whole burn box
+			cf * CFrame.new(mid + Vector3.new(0, 0.03, 0)) * CFrame.Angles(0, math.atan2(-dir.Z, dir.X), 0),
 			CHAR,
 			Enum.Material.Basalt,
-			DECOR
+			DECOR_NOCOLLIDE
+		)
+		-- bank rocks, both sides, spread along the piece
+		for _, side in { -1, 1 } do
+			for k = 1, L.BankRocks do
+				local along = (k - 0.5) / L.BankRocks - 0.5 + detail:NextNumber(-0.15, 0.15)
+				local at = mid
+					+ dir * along
+					+ Vector3.new(0, 0, side * (width / 2 + L.Rim + detail:NextNumber(-0.3, 0.4)))
+				local r = detail:NextNumber(1.2, 2.2)
+				part(
+					parent,
+					"Crust",
+					Vector3.new(r * 1.3, r * detail:NextNumber(0.6, 0.9), r),
+					cf
+						* CFrame.new(at + Vector3.new(0, r * 0.15, 0))
+						* CFrame.Angles(
+							detail:NextNumber(-0.25, 0.25),
+							detail:NextNumber(0, math.pi * 2),
+							detail:NextNumber(-0.25, 0.25)
+						),
+					if detail:NextNumber() < 0.5 then CHAR else CHAR:Lerp(Color3.new(), 0.3),
+					Enum.Material.Basalt,
+					DECOR_NOCOLLIDE
+				)
+			end
+		end
+	end
+	for _, pt in points do
+		local disc = CFrame.Angles(0, 0, math.rad(90))
+		part(
+			parent,
+			"Lava",
+			Vector3.new(0.3, pt.w, pt.w),
+			cf * CFrame.new(pt.p + Vector3.new(0, 0.1, 0)) * disc,
+			Lava.Color,
+			Enum.Material.Neon,
+			{ decor = true, collide = false, shape = Enum.PartType.Cylinder }
+		)
+		local rim = width + L.Rim * 2
+		part(
+			parent,
+			"Crust",
+			Vector3.new(0.3, rim, rim),
+			cf * CFrame.new(pt.p + Vector3.new(0, 0.03, 0)) * disc,
+			CHAR,
+			Enum.Material.Basalt,
+			{ decor = true, collide = false, shape = Enum.PartType.Cylinder }
+		)
+	end
+	for _ = 1, L.CrustPlates do
+		local x = detail:NextNumber(-reach * 0.8, reach * 0.8)
+		part(
+			parent,
+			"Crust",
+			Vector3.new(detail:NextNumber(1.6, 3.2), 0.3, detail:NextNumber(1.2, 2.2)),
+			cf
+				* CFrame.new(x, 0.3, detail:NextNumber(-width * 0.15, width * 0.15))
+				* CFrame.Angles(0, detail:NextNumber(0, math.pi), 0),
+			CHAR,
+			Enum.Material.Basalt,
+			DECOR_NOCOLLIDE
 		)
 	end
 	-- two glows per river (lights are costly on phones)
-	for _, along in { -0.25, 0.25 } do
+	for _, along in { 0.25, 0.75 } do
 		local a = Instance.new("Attachment")
-		a.Position = Vector3.new(strip.Size.X * along, 2, 0)
-		a.Parent = lava
+		a.Position = Vector3.new(0, 2, 0)
+		a.Parent = pieces[math.clamp(math.ceil(#pieces * along), 1, #pieces)]
 		local light = Instance.new("PointLight")
 		light.Range = 22
 		light.Brightness = 1.6
@@ -508,6 +658,12 @@ local function buildMeadowFence(parent: Instance)
 			table.insert(gaps.West, { zone.Min.Y, zone.Max.Y })
 		end
 	end
+	-- the extra grass south of the meadow (TownConfig.Ground.South: the gate road, the crossroads, the
+	-- south loop of the world roads) is walkable too: open the south side there and fence it round
+	local south = TownConfig.Ground.South
+	local sx0, sx1 = south.Center.X - south.Size.X / 2, south.Center.X + south.Size.X / 2
+	local sz = south.Center.Y - south.Size.Y / 2
+	table.insert(gaps.South, { sx0, sx1 })
 	local function wall(from: Vector3, to: Vector3)
 		local length = (to - from).Magnitude
 		if length < 1 then
@@ -544,12 +700,41 @@ local function buildMeadowFence(parent: Instance)
 	side("South", function(t: number): Vector3
 		return Vector3.new(t, 0, -m - 2)
 	end)
+	wall(Vector3.new(sx0 - 2, 0, -m - 2), Vector3.new(sx0 - 2, 0, sz - 2))
+	wall(Vector3.new(sx0 - 2, 0, sz - 2), Vector3.new(sx1 + 2, 0, sz - 2))
+	wall(Vector3.new(sx1 + 2, 0, sz - 2), Vector3.new(sx1 + 2, 0, -m - 2))
 	side("East", function(t: number): Vector3
 		return Vector3.new(m + 2, 0, t)
 	end)
 	side("West", function(t: number): Vector3
 		return Vector3.new(-m - 2, 0, t)
 	end)
+end
+
+-- Cliff shoulders reach into the zone; drop any that would swallow a tree, rock or crystal.
+local PROPS = { Pine = true, BurntTree = true, Rock = true, Crystal = true, Basalt = true, Vent = true }
+local function unburyProps(zoneFolder: Instance)
+	local spots: { Vector3 } = {}
+	for _, child in zoneFolder:GetChildren() do
+		if PROPS[child.Name] then
+			if child:IsA("Model") then
+				table.insert(spots, child:GetPivot().Position)
+			elseif child:IsA("BasePart") then
+				table.insert(spots, child.Position)
+			end
+		end
+	end
+	for _, child in zoneFolder:GetChildren() do
+		if child.Name == "CliffShoulder" and child:IsA("BasePart") then
+			local reach = math.max(child.Size.X, child.Size.Z) * 0.5 + 1
+			for _, p in spots do
+				if Vector3.new(p.X - child.Position.X, 0, p.Z - child.Position.Z).Magnitude < reach then
+					child:Destroy()
+					break
+				end
+			end
+		end
+	end
 end
 
 function WorldZonesService.start()
@@ -563,6 +748,7 @@ function WorldZonesService.start()
 		m.Name = zone.Id
 		m.Parent = folder
 		local rng = Random.new(zone.Props.Seed)
+		detail = Random.new(zone.Props.Seed + 7919)
 		if zone.Kind == "Ember" then
 			buildEmber(m, zone, rng) -- lava first: ground patches and props keep off it
 		end
@@ -572,6 +758,7 @@ function WorldZonesService.start()
 		if zone.Kind == "Frost" then
 			buildFrost(m, zone, rng)
 		end
+		unburyProps(m)
 	end
 	Players.PlayerRemoving:Connect(function(player: Player)
 		lastWarn[player] = nil

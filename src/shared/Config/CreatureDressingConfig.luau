@@ -24,6 +24,8 @@ export type Dressing = {
 	Pieces: { Piece },
 	-- Optional glow (a PointLight on the body). Kept to a few slots: lights cost on phones.
 	Light: { Color: Color3, Range: number, Brightness: number }?,
+	-- Only when the place has no real model for this slot (a greybox body). The model wins.
+	OnlyWithoutModel: boolean?,
 }
 
 local EMBER = Color3.fromRGB(255, 120, 40)

@@ -43,12 +43,14 @@ local RewardService = require(Services.RewardService)
 local HubService = require(Services.HubService)
 local TownService = require(Services.TownService)
 local WildService = require(Services.WildService)
+local CampLairs = require(Services.CampLairs)
 local WorldZonesService = require(Services.WorldZonesService)
 local ZoneMonsterService = require(Services.ZoneMonsterService)
 local WildBountyService = require(Services.WildBountyService)
 local WildGearService = require(Services.WildGearService)
 local WildEliteService = require(Services.WildEliteService)
 local WildPackService = require(Services.WildPackService)
+local HitReactService = require(Services.HitReactService)
 local ShopService = require(Services.ShopService)
 local ErrandService = require(Services.ErrandService)
 local GearService = require(Services.GearService)
@@ -64,6 +66,7 @@ local FriendBonusService = require(Services.FriendBonusService)
 local PrefsService = require(Services.PrefsService)
 local NpcService = require(Services.NpcService)
 local WorldDiscoveryService = require(Services.WorldDiscoveryService)
+local WorldRoadsService = require(Services.WorldRoadsService)
 local StoryService = require(Services.StoryService)
 local WorldPerf = require(Services.WorldPerf)
 local KeeperLookService = require(Services.KeeperLookService)
@@ -152,13 +155,16 @@ ZoneMonsterService.start() -- rigged monster looks for zone-camp creatures (befo
 KeeperLookService.start() -- rigged 3D looks for some shopkeepers (after TownService; no template = greybox)
 WildService.start() -- creature camps in the forest outside the walls (after ArenaService + CreatureService)
 WorldZonesService.start() -- Frostfang Peaks + Ember Wastes past the meadow (ground, props, lava, Zone attribute)
+CampLairs.start() -- camp lairs: tents, story props, leader's dais (look only; after WildService + WorldZones props)
 WildGearService.start() -- bounty gear worn on the character; registers onLoaded
 WildBountyService.start() -- the hunter's camp bounties; registers onLoaded, so before PlayerData.start()
 WildPackService.start() -- monster packs + rarity tiers (after WildService + LevelService; before WildElite: its camp-woke listener runs first)
 WildEliteService.start() -- elites, the world mini-boss, trophy drops (after WildService); registers onLoaded
+HitReactService.start() -- Magna 7: wild creatures get pushed back a little by your hits
 GatherService.start() -- trees and rocks to gather outside the walls + the trader (after TownService); registers onLoaded
 ShopService.start() -- shop displays in town (after TownService); registers onLoaded
 WorldDiscoveryService.start() -- landmarks, waystones, secrets, caches, lore (after WorldZones + Gather); registers onLoaded
+WorldRoadsService.start() -- roads between the zones, border dressing, roadside landmarks (after Town/Zones/Gather/Discovery: clears trees in its way)
 PetService.start() -- the Pet Nest: eggs, pets that follow you + their bonus (after Town/Gather); registers onLoaded
 WorldPerf.start() -- phone performance sweep of the open-world folders (after the world builders)
 ErrandService.start() -- town errands from the shopkeepers (after Town/Wild/Gather/Shop); registers onLoaded

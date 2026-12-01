@@ -22,6 +22,7 @@ export type CreatureLook = {
 	Body: Color3,
 	BodyMaterial: Enum.Material?,
 	Head: Color3,
+	HideBody: boolean?, -- hide the greybox body and head: the pieces build the whole creature
 	Pieces: { Piece },
 }
 
@@ -138,6 +139,45 @@ local WildLooksConfig = {
 				}
 			),
 		},
+		W4 = { -- flyer -> Swooper (Frozen Spire, 1.12 Secre 3): an ice bird; the name matches its Book entry.
+			-- The upright greybox is hidden: the pieces build a level bird body with spread wings.
+			Name = "Swooper",
+			Body = C(160, 205, 240),
+			Head = C(225, 242, 255),
+			HideBody = true,
+			Pieces = join(
+				pairX({ -- spread wings
+					Shape = "Wedge",
+					Size = V(0.12, 0.7, 2.0),
+					At = V(1.15, 0.55, 0.1),
+					Angles = V(0, 0, -75),
+					Color = C(150, 205, 245),
+					Material = Enum.Material.Ice,
+				}),
+				pairX({ Shape = "Ball", Size = V(0.16, 0.16, 0.16), At = V(0.25, 0.85, -1.35), Color = C(20, 40, 70) }),
+				{
+					{ Shape = "Block", Size = V(1.0, 0.9, 1.8), At = V(0, 0.3, 0), Color = C(160, 205, 240) }, -- body
+					{ Shape = "Block", Size = V(0.8, 0.12, 1.4), At = V(0, -0.2, -0.05), Color = C(235, 245, 255) }, -- belly
+					{ Shape = "Block", Size = V(0.75, 0.7, 0.75), At = V(0, 0.75, -1.15), Color = C(225, 242, 255) }, -- head
+					{ Shape = "Wedge", Size = V(0.25, 0.2, 0.5), At = V(0, 0.65, -1.75), Color = C(60, 105, 165) }, -- beak
+					{
+						Shape = "Wedge",
+						Size = V(0.1, 0.4, 0.6),
+						At = V(0, 1.25, -1.05),
+						Color = C(150, 210, 250),
+						Material = Enum.Material.Ice,
+					}, -- crest
+					{
+						Shape = "Wedge",
+						Size = V(0.8, 0.1, 0.9),
+						At = V(0, 0.4, 1.3),
+						Angles = V(180, 0, 0),
+						Color = C(150, 205, 245),
+						Material = Enum.Material.Ice,
+					}, -- tail fan
+				}
+			),
+		},
 		W5 = { -- splitter -> rot crawler
 			Name = "Rot Crawler",
 			Body = C(110, 80, 110),
@@ -161,6 +201,85 @@ local WildLooksConfig = {
 			Pieces = join(eyes(0.15, 0.22, 0.9, -0.75, C(140, 255, 90)), {
 				{ Shape = "Cylinder", Size = V(0.3, 1.2, 1.2), At = V(0, 0.95, 0.1), Color = C(170, 60, 60) },
 			}),
+		},
+		W8 = { -- buffer -> lava warder (Magma Throne, 1.12 Secre 3): a hunched basalt golem with lava cracks and
+			-- a fire bowl on its back. The crate-shaped greybox is hidden; the pieces build the body.
+			-- No glowing eyes: small Neon balls bloom into a yellow blob (Studio 1.12).
+			Name = "Warder", -- matches its Legends Book entry
+			Body = C(46, 36, 34),
+			BodyMaterial = Enum.Material.Basalt,
+			Head = C(58, 42, 36),
+			HideBody = true,
+			Pieces = join(
+				pairX({ -- legs
+					Shape = "Block",
+					Size = V(0.75, 1.0, 0.75),
+					At = V(0.6, -1.1, 0.1),
+					Color = C(40, 31, 30),
+					Material = Enum.Material.Basalt,
+				}),
+				pairX({ -- arms hanging forward
+					Shape = "Block",
+					Size = V(0.6, 1.7, 0.6),
+					At = V(1.45, -0.15, -0.3),
+					Angles = V(-15, 0, 0),
+					Color = C(46, 36, 34),
+					Material = Enum.Material.Basalt,
+				}),
+				pairX({ -- shoulder rocks
+					Shape = "Ball",
+					Size = V(1.0, 1.0, 1.0),
+					At = V(1.3, 0.95, 0),
+					Color = C(55, 42, 40),
+					Material = Enum.Material.Basalt,
+				}),
+				pairX({ -- horns
+					Shape = "Wedge",
+					Size = V(0.3, 0.9, 0.4),
+					At = V(0.45, 2.0, -0.6),
+					Angles = V(0, 0, -25),
+					Color = C(30, 25, 25),
+				}),
+				pairX({ -- lava cracks
+					Shape = "Block",
+					Size = V(0.12, 1.3, 0.06),
+					At = V(0.45, 0.3, -0.83),
+					Angles = V(0, 0, 15),
+					Color = C(255, 110, 30),
+					Glow = true,
+				}),
+				{
+					{
+						Shape = "Block",
+						Size = V(2.2, 1.8, 1.6),
+						At = V(0, 0.3, 0),
+						Angles = V(12, 0, 0),
+						Color = C(46, 36, 34),
+						Material = Enum.Material.Basalt,
+					}, -- hunched torso
+					{
+						Shape = "Block",
+						Size = V(1.0, 0.85, 1.0),
+						At = V(0, 1.45, -0.75),
+						Color = C(58, 42, 36),
+						Material = Enum.Material.Basalt,
+					}, -- head
+					{
+						Shape = "Block",
+						Size = V(0.7, 0.12, 0.06),
+						At = V(0, 1.55, -1.26),
+						Color = C(255, 110, 30),
+						Glow = true,
+					}, -- eye slit
+					{ Shape = "Cylinder", Size = V(0.4, 1.1, 1.1), At = V(0, 1.4, 0.75), Color = C(60, 40, 35) }, -- fire bowl
+					{
+						Shape = "Ball",
+						Size = V(0.45, 0.45, 0.45),
+						At = V(0, 1.65, 0.75),
+						Color = C(200, 70, 30),
+					}, -- embers (no Neon: Bloom made a dome)
+				}
+			),
 		},
 		W9 = { -- elite -> moss brute
 			Name = "Moss Brute",
