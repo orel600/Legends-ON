@@ -11,6 +11,14 @@ export type Monster = {
 	DisplayName: string,
 	Height: number, -- studs, feet to top of the model's box
 	Attack: "Slam" | "Swipe",
+	Glow: Glow?, -- optional light carried by one bone (for glowing parts the texture lost)
+}
+
+export type Glow = {
+	Bone: string, -- bone name in the Meshy rig, e.g. "Head"
+	Color: Color3,
+	Brightness: number,
+	Range: number, -- studs
 }
 
 local ZoneMonsterConfig = {
@@ -19,6 +27,14 @@ local ZoneMonsterConfig = {
 	HeightAttribute = "ZoneMonsterHeight", -- on the creature: the fitted height in studs
 	BarOffsetAttribute = "BarOffsetY", -- on the creature: read by the client HealthBars
 	BarGap = 0.8, -- studs between the top of the monster and its health bar
+	-- Windup warning fill on a real model: lighter than the greybox default so the texture still shows
+	-- (read by the client CombatFeedback, same fix as the wild boss).
+	WindupFillTransparency = 0.8,
+	-- Invisible hit box sized to the dressed model, so arrows and spells hitting the visible body
+	-- (head, arms) count. Fraction of the model's box; a little smaller so melee still feels fair.
+	HitBoxName = "ZoneMonsterHitBox",
+	HitBoxWidthScale = 0.8, -- width and depth
+	HitBoxHeightScale = 0.95,
 	FrameAttribute = "ZoneMonsterFrame", -- on each visual part that owns Bones: the model frame in part space
 
 	Monsters = {
@@ -34,6 +50,29 @@ local ZoneMonsterConfig = {
 			Height = 6.5,
 			Attack = "Slam",
 		},
+		-- Forest camps (wild lands)
+		MossbackBrute = {
+			Template = "MossbackBrute",
+			DisplayName = "Mossback Brute",
+			Height = 7.5, -- the hardest forest camp: bigger than the zone monsters
+			Attack = "Slam",
+			-- the dark stone body hides in the forest: a soft moss-green light from the eyes
+			Glow = { Bone = "Head", Color = Color3.fromRGB(190, 255, 120), Brightness = 1.2, Range = 9 },
+		},
+		ThornhideCharger = {
+			Template = "ThornhideCharger",
+			DisplayName = "Thornhide Charger",
+			Height = 6,
+			Attack = "Swipe",
+		},
+		Bogspitter = {
+			Template = "Bogspitter",
+			DisplayName = "Bogspitter",
+			Height = 5.5,
+			Attack = "Swipe",
+			-- the throat pouch lost its glow in the 3D model: a toxic-green light under the jaw
+			Glow = { Bone = "Head", Color = Color3.fromRGB(120, 255, 90), Brightness = 0.8, Range = 5 },
+		},
 	} :: { [string]: Monster },
 
 	-- Camp id (WildConfig.Camps) -> creature type -> { monster, height scale }.
@@ -41,6 +80,12 @@ local ZoneMonsterConfig = {
 		Icehowl = { W6 = { Monster = "Rimeclaw", Scale = 1 } },
 		FrozenSpire = { W7 = { Monster = "Rimeclaw", Scale = 1.1 } },
 		CinderNest = { W6 = { Monster = "Cindermaw", Scale = 1 } },
+		Bog = { W2 = { Monster = "Bogspitter", Scale = 1 } },
+		Ridge = { W3 = { Monster = "ThornhideCharger", Scale = 1 } },
+		Hollow = {
+			W9 = { Monster = "MossbackBrute", Scale = 1 },
+			W3 = { Monster = "ThornhideCharger", Scale = 1 }, -- night extra
+		},
 		MagmaThrone = {
 			W9 = { Monster = "Cindermaw", Scale = 1.2 },
 			W6 = { Monster = "Cindermaw", Scale = 0.9 },
