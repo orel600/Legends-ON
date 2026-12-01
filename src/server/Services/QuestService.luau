@@ -139,7 +139,10 @@ function QuestService.start()
 			if today() ~= day then
 				day = today()
 				for _, player in game:GetService("Players"):GetPlayers() do
-					current(player)
+					local ok, err = pcall(current, player)
+					if not ok then
+						warn(`QuestService daily reset failed: {err}`)
+					end
 				end
 			end
 		end

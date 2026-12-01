@@ -20,13 +20,11 @@ local GatherBag = {}
 function GatherBag.start()
 	local player = Players.LocalPlayer
 	local gui = UiKit.screen("GatherBag")
-	-- Same row as the coins (bottom centre), just right of them. On a phone that spot is under the
-	-- attack buttons, so the bag sits centred just above the coins instead (Grey 2).
-	local compact = UiKit.compact()
-	local position = if compact
-		then Coins.Position - UDim2.fromOffset(0, Coins.Size.Y.Offset + GAP)
-		else Coins.Position + UDim2.fromOffset(Coins.Size.X.Offset / 2 + GAP, 0)
-	local anchor = if compact then Vector2.new(0.5, 1) else Vector2.new(0, 1)
+	-- Same row as the coins (bottom centre), just right of them, on every screen. (Phones used to stack
+	-- it above the coins, right on top of the XP bar and the supplies strip: audit 30.11. The touch
+	-- buttons start well right of this spot.)
+	local position = Coins.Position + UDim2.fromOffset(Coins.Size.X.Offset / 2 + GAP, 0)
+	local anchor = Vector2.new(0, 1)
 	local panel = UiKit.panel(gui, UDim2.fromOffset(0, HEIGHT), position, anchor)
 	panel.AutomaticSize = Enum.AutomaticSize.X
 	panel.Visible = false

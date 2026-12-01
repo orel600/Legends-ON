@@ -10,6 +10,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
+local HudVisibility = require(script.Parent.HudVisibility)
 local MusicDirector = require(script.Parent.MusicDirector)
 local SettingsPanel = require(script.Parent.SettingsPanel)
 local UiKit = require(script.Parent.UiKit)
@@ -115,6 +116,7 @@ function TitleScreen.start()
 
 	local gui = UiKit.screen("TitleScreen", 20)
 	gui.IgnoreGuiInset = true
+	HudVisibility.start() -- hide the HUD (camera toggle, touch buttons...) from the first frame
 	local shade = Instance.new("Frame")
 	shade.Size = UDim2.fromScale(1, 1)
 	shade.BackgroundColor3 = Color3.fromRGB(10, 8, 20)

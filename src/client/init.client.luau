@@ -20,8 +20,13 @@ local CharacterAnimator = require(script.CharacterAnimator)
 local RigGripFollow = require(script.RigGripFollow)
 local ArmorCapFollow = require(script.ArmorCapFollow)
 local StormrendFX = require(script.StormrendFX)
+local R15AttackPose = require(script.R15AttackPose)
 local CombatVFX = require(script.CombatVFX)
 local HitFeedback = require(script.HitFeedback)
+local WeaponSkillFX = require(script.WeaponSkillFX)
+local ClassSkillFX = require(script.ClassSkillFX)
+local SkillBar = require(script.SkillBar)
+local SkillLoadout = require(script.SkillLoadout)
 local CrystalStaffSpin = require(script.CrystalStaffSpin)
 local SoundFX = require(script.SoundFX)
 local TownLife = require(script.TownLife)
@@ -79,8 +84,13 @@ end
 HealthBars.start()
 CombatFeedback.start()
 StormrendFX.start()
+R15AttackPose.start() -- arm poses for plain R15 avatars (no rigged visual = no attack clips)
 CombatVFX.start()
 HitFeedback.start()
+WeaponSkillFX.start() -- Gauche 3: weapon skill looks, scorch pips
+ClassSkillFX.start() -- Gauche 4: class skill looks + exposed / marked / poison / shield / fury marks
+SkillBar.start() -- Gauche 4: both skill buttons' cooldowns
+SkillLoadout.start() -- Gauche 4: the Skills screen + "NEW SKILL" card
 CrystalStaffSpin.start()
 SoundFX.start()
 CombatInput.start()

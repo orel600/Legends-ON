@@ -3,33 +3,51 @@
 -- keyboard / mouse (CombatInput): the server validates everything as before.
 -- Keyboard keys stay in CombatConfig.Client (KitKeys, GuardKey, ReviveKey).
 
--- One of: "Basic", "Charge" (hold), "Special", "Guard" (hold), "Escape", "Revive" (hold).
+-- One of: "Basic", "Charge" (hold), "Special", "Guard" (hold), "Escape", "Revive" (hold),
+-- "Skill1", "Skill2" (the two skill buttons, Gauche 4).
 export type Intent = string
 
 export type TouchButton = {
 	Intent: Intent,
-	Label: string, -- short player-facing text (English)
+	Label: string, -- the button's face: one icon (emoji), no words (Nir 30.11: no text clutter)
 	-- Offset = the button CENTRE, measured from the bottom-right screen corner, in pixels,
 	-- before UIScale. Roblox's own jump button sits in the corner, so the cluster wraps around it.
+	-- Arc buttons ignore Offset: the VISIBLE ones fill Touch.Arc's slots in list order.
 	Offset: Vector2,
 	Size: number, -- pixels (round button), before UIScale
+	Arc: boolean?,
 }
 
 local ControlsConfig = {
 	Touch = {
 		Enabled = true, -- shown only on touch devices (UserInputService.TouchEnabled) with a kit
-		-- BOB PLACEHOLDER layout: thumb arc to the left of / above the jump button.
+		-- Gauche 3 (Nir 30.11: "too many buttons around Attack, confusing"): ONE big Attack button,
+		-- and small icon buttons on an arc around it, shown only when they apply. Heavy has no button
+		-- any more: HOLD Attack to charge it (CombatInput: HoldToChargeSeconds).
+		-- Arc slots fill in list order, so with 2-3 buttons they sit in the easiest thumb spots.
 		Buttons = {
-			{ Intent = "Basic", Label = "Attack", Offset = Vector2.new(-150, -30), Size = 96 },
-			{ Intent = "Charge", Label = "Heavy", Offset = Vector2.new(-255, -40), Size = 76 }, -- hold
-			{ Intent = "Special", Label = "Special", Offset = Vector2.new(-200, -135), Size = 76 },
-			-- QUINN: was (-100, -175) and overlapped the iPad jump button (~25 px); now above it.
-			{ Intent = "Guard", Label = "Guard", Offset = Vector2.new(-90, -215), Size = 76 }, -- hold
-			{ Intent = "Escape", Label = "Dodge", Offset = Vector2.new(-290, -140), Size = 64 }, -- kits with an escape
-			-- QUINN: was (-30, -270): hit the "1st" camera toggle on phones and the right edge. Now at the
-			-- low left end of the cluster; shown only while a Downed ally is in revive range.
-			{ Intent = "Revive", Label = "Revive", Offset = Vector2.new(-355, -50), Size = 60 }, -- hold
+			-- Nir 30.11: no jump for now (default.project.json StarterPlayer CharacterJumpPower 0), so the
+			-- Roblox jump button is gone and Attack takes the thumb's home spot in the corner.
+			{ Intent = "Basic", Label = "⚔️", Offset = Vector2.new(-115, -80), Size = 104 }, -- tap / hold = heavy
+			{ Intent = "Special", Label = "✨", Offset = Vector2.zero, Size = 66, Arc = true },
+			{ Intent = "Guard", Label = "🛡️", Offset = Vector2.zero, Size = 66, Arc = true }, -- hold; not the archer
+			{ Intent = "Escape", Label = "💨", Offset = Vector2.zero, Size = 74, Arc = true }, -- kits with an escape
+			-- Gauche 4: two skill buttons; their icon is the skill on them (Skills screen / SkillSlots).
+			-- Every kit shows Special + Guard OR Dodge + these 2 = never more than 4 small icons.
+			{ Intent = "Skill1", Label = "✦", Offset = Vector2.zero, Size = 70, Arc = true },
+			{ Intent = "Skill2", Label = "✦", Offset = Vector2.zero, Size = 70, Arc = true },
+			-- Shown only while a Downed ally is in revive range: away from the arc, low left.
+			{ Intent = "Revive", Label = "❤️", Offset = Vector2.new(-355, -45), Size = 58 }, -- hold
 		} :: { TouchButton },
+		-- The arc around Attack (same pixels-before-UIScale as Offset). Clear of the jump button on
+		-- phone and iPad (it sits right / above-right of Attack).
+		Arc = {
+			Center = Vector2.new(-115, -80), -- = the Attack button's centre
+			Radius = 124, -- Kat 30.11 (phone research): bigger, well-spaced buttons; dodge not tiny
+			AnglesDegrees = { 180, 145, 110, 75 }, -- 180 = straight left, 90 = straight up
+		},
+		HoldToChargeSeconds = 0.3, -- holding Attack this long starts the heavy (charge) attack
+		IconFont = Enum.Font.GothamBold,
 		-- Scales the whole cluster with the screen's short side: ReferenceShortSide pixels = scale 1.
 		ReferenceShortSide = 500,
 		RefreshSeconds = 0.25, -- how often button visibility is re-checked (Revive: a Downed ally nearby)
@@ -55,6 +73,8 @@ local ControlsConfig = {
 		[Enum.KeyCode.ButtonY] = "Special",
 		[Enum.KeyCode.ButtonB] = "Escape",
 		[Enum.KeyCode.ButtonR1] = "Revive",
+		[Enum.KeyCode.ButtonL1] = "Skill1", -- Gauche 4: skill buttons (keys: ClassSkillConfig)
+		[Enum.KeyCode.DPadUp] = "Skill2",
 	} :: { [Enum.KeyCode]: Intent },
 }
 

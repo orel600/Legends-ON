@@ -1198,13 +1198,19 @@ function TownService.start()
 
 	task.spawn(function()
 		while true do
-			tickSky()
+			local ok, err = pcall(tickSky)
+			if not ok then
+				warn(`TownService sky tick failed: {err}`)
+			end
 			task.wait(TownConfig.DayNight.UpdateSeconds)
 		end
 	end)
 	task.spawn(function()
 		while true do
-			tickZones()
+			local ok, err = pcall(tickZones)
+			if not ok then
+				warn(`TownService zone tick failed: {err}`)
+			end
 			task.wait(TownConfig.ZoneCheckSeconds)
 		end
 	end)

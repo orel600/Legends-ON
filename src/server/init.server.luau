@@ -18,6 +18,9 @@ local DownedService = require(Services.DownedService)
 local MovementService = require(Services.MovementService)
 local CoopService = require(Services.CoopService)
 local KitService = require(Services.KitService)
+local LevelPower = require(Services.LevelPower)
+local FeatService = require(Services.FeatService)
+local StudioTestHooks = require(Services.StudioTestHooks)
 local StormrendBuilder = require(Services.StormrendBuilder)
 local StormstringBuilder = require(Services.StormstringBuilder)
 local StormMacesBuilder = require(Services.StormMacesBuilder)
@@ -48,6 +51,8 @@ local WildEliteService = require(Services.WildEliteService)
 local ShopService = require(Services.ShopService)
 local ErrandService = require(Services.ErrandService)
 local GearService = require(Services.GearService)
+local WeaponSkillService = require(Services.WeaponSkillService)
+local ClassSkillService = require(Services.ClassSkillService)
 local GatherService = require(Services.GatherService)
 local PerkService = require(Services.PerkService)
 local QuestService = require(Services.QuestService)
@@ -107,6 +112,9 @@ StormMacesBuilder.start() -- the tank's maces; before KitService
 CrystalStaffBuilder.start() -- the mage's staff; before KitService
 TwinHooksBuilder.start() -- the assassin's blades; before KitService
 KitService.start()
+LevelPower.start() -- hero levels 11+: a little more health and damage (hooks only; reads LevelService)
+FeatService.start() -- achievements + secrets (+ Roblox badges); hooks only, registers onLoaded
+StudioTestHooks.start() -- Studio only: workspace Test_* attributes drive errands / tutorial / boss / class picker
 ModelSwap.start()
 GrabService.start()
 DownedService.start()
@@ -142,6 +150,8 @@ ShopService.start() -- shop displays in town (after TownService); registers onLo
 WorldPerf.start() -- phone performance sweep of the open-world folders (after the world builders)
 ErrandService.start() -- town errands from the shopkeepers (after Town/Wild/Gather/Shop); registers onLoaded
 GearService.start() -- the Armory: craft + equip special weapons, armor, shields, skins; registers onLoaded
+WeaponSkillService.start() -- Gauche 3: weapon skills' rules (Ember Slash stacks / ignite)
+ClassSkillService.start() -- Gauche 4: level-unlocked class skills + the 2 skill buttons; registers onLoaded
 
 -- Once, after everything started: one warning per config / model problem, then a summary line.
 task.spawn(Validator.run, ArenaService.ROOM_COUNT)

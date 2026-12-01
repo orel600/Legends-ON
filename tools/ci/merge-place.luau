@@ -124,6 +124,22 @@ for _, names in mounts do
 	print(`replaced {label} (old copies removed: {removed})`)
 end
 
+-- Service properties from default.project.json ("$properties" on a top-level service), e.g. StarterPlayer
+-- CharacterJumpPower = 0 (no jump, Nir 30.11). Only these services, so Studio-tuned Lighting etc. stay.
+local PROPERTY_SERVICES = { "StarterPlayer" }
+for _, serviceName in PROPERTY_SERVICES do
+	local node = project.tree[serviceName]
+	local props = node and node["$properties"]
+	if props then
+		local fresh = code:GetService(serviceName)
+		local target = base:GetService(serviceName)
+		for prop in props do
+			target[prop] = fresh[prop]
+			print(`{serviceName}.{prop} = {tostring(fresh[prop])}`)
+		end
+	end
+end
+
 -- Models from the repo: ServerStorage.Models.<Group>.<model>, replacing same-name models only.
 if modelsDir then
 	assert(fs.isDir(modelsDir), `no {modelsDir}/ folder: export the models first (tools/ci/export-models.luau)`)

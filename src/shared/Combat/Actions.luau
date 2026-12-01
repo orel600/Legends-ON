@@ -7,6 +7,8 @@ local Shared = script.Parent.Parent
 local CombatConfig = require(Shared.Config.CombatConfig)
 local Creatures = require(Shared.Creatures)
 local Kits = require(Shared.Kits)
+local WeaponSkillConfig = require(Shared.Config.WeaponSkillConfig)
+local ClassSkillConfig = require(Shared.Config.ClassSkillConfig)
 
 local Actions = {}
 
@@ -23,6 +25,16 @@ local function rebuild()
 			assert(nextAll[id] == nil, `Actions: "{id}" from kit {kitName} already exists`)
 			nextAll[id] = def
 		end
+	end
+	-- Weapon skills (Gauche 3): one action per skill, usable when your Armory weapon carries it.
+	for _, skill in WeaponSkillConfig.Skills do
+		assert(nextAll[skill.ActionId] == nil, `Actions: skill "{skill.ActionId}" already exists`)
+		nextAll[skill.ActionId] = skill.Action
+	end
+	-- Class skills (Gauche 4): unlocked by hero level, usable from a skill button (SkillSlots).
+	for _, skill in ClassSkillConfig.Skills do
+		assert(nextAll[skill.Id] == nil, `Actions: class skill "{skill.Id}" already exists`)
+		nextAll[skill.Id] = skill.Action
 	end
 	local nextFollowUps: { [string]: boolean } = {}
 	for _, def in nextAll do

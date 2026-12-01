@@ -18,7 +18,10 @@ local CoinCounter = {}
 
 function CoinCounter.start()
 	local gui = UiKit.screen("CoinCounter")
-	local panel = UiKit.panel(gui, Config.Size, Config.Position, Config.Anchor)
+	local compact = UiKit.compact()
+	local panelSize = if compact then Config.CompactSize else Config.Size
+	local panelPosition = if compact then Config.CompactPosition else Config.Position
+	local panel = UiKit.panel(gui, panelSize, panelPosition, Config.Anchor)
 	panel.Visible = false
 	local pop = UiKit.scaler(panel)
 
@@ -50,7 +53,7 @@ function CoinCounter.start()
 		local text = UiKit.label(gui, `+{UiKit.thousands(gain)}`, 26)
 		text.AnchorPoint = Vector2.new(0, 1)
 		text.Size = UDim2.fromOffset(120, 30)
-		text.Position = Config.Position + UDim2.fromOffset(Config.Size.X.Offset / 2 + 6, 0)
+		text.Position = panelPosition + UDim2.fromOffset(panelSize.X.Offset / 2 + 6, 0)
 		text.TextXAlignment = Enum.TextXAlignment.Left
 		text.TextColor3 = Theme.Gold
 		local info = TweenInfo.new(Config.GainSeconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)

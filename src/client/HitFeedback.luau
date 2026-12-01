@@ -9,7 +9,10 @@
 --   * Hit-stop: ~0.05 s freeze of YOUR OWN weapon swing + its emitters when YOUR charged hit / finisher
 --     lands (StormrendFX.hitStop). Never the server, input or any other player.
 
+local CollectionService = game:GetService("CollectionService")
+local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
@@ -23,6 +26,7 @@ local Settings = require(script.Parent.Settings) -- Gauche: the player can turn 
 
 local Shake = CameraConfig.CameraShake
 local HitStop = CameraConfig.HitStop
+local Assist = CombatConfig.Client.AttackAssist
 local localPlayer = Players.LocalPlayer
 
 local HitFeedback = {}
@@ -30,6 +34,8 @@ local HitFeedback = {}
 local shaker: any = nil
 local lastShake = -math.huge
 local lastPriority = 0
+local lastLightStop = -math.huge -- light hit-stop at most every 0.12 s (multi-hits, ticks)
+local lastOwnHit = -math.huge -- os.clock() of the last Hit event YOU caused (miss text)
 
 local function shake(kind: string, strength: number?)
 	if not shaker or not Shake.Enabled or not Settings.get().Shake then
@@ -92,7 +98,24 @@ end
 local function onHit(payload: { [string]: any })
 	local character = localPlayer.Character
 	local attacker, actionId = payload.attacker, payload.actionId
-	if not character or attacker ~= character or type(actionId) ~= "string" or not isHeavy(actionId) then
+	if not character or attacker ~= character or type(actionId) ~= "string" then
+		return
+	end
+	if payload.lingering then
+		return -- burns / wall ticks: no tap, no pause, and they don't count as "your swing hit"
+	end
+	lastOwnHit = os.clock()
+	if not isHeavy(actionId) then
+		-- Gauche 3: every hit you land gets a small tap + micro pause, so you FEEL it connect.
+		if Shake.LightOnEveryHit then
+			shake("Light")
+		end
+		local now = os.clock()
+		if HitStop.Enabled and HitStop.LightSeconds > 0 and now - lastLightStop >= 0.12 then
+			lastLightStop = now
+			StormrendFX.hitStop(character, HitStop.LightSeconds)
+			CharacterAnimator.hitStop(character, HitStop.LightSeconds)
+		end
 		return
 	end
 	shake("Hit")
@@ -102,10 +125,85 @@ local function onHit(payload: { [string]: any })
 	end
 end
 
+-- Gauche 3 miss text: your melee swing hit nothing while an enemy was close -> a small grey "miss"
+-- in front of you, so a whiff reads as a whiff (not as a broken game).
+local function enemyNear(root: BasePart, radius: number): boolean
+	for _, instance in CollectionService:GetTagged(CombatConfig.Tag) do
+		if
+			instance:IsA("Model")
+			and instance ~= localPlayer.Character
+			and instance:GetAttribute(CombatConfig.TeamAttribute) ~= "Players"
+			and Players:GetPlayerFromCharacter(instance) == nil
+		then
+			local state = instance:GetAttribute(CombatConfig.ActionStateAttribute)
+			if state ~= "Dead" and (instance:GetPivot().Position - root.Position).Magnitude <= radius then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+local function showMiss(at: Vector3)
+	local anchor = Instance.new("Attachment")
+	anchor.WorldPosition = at
+	anchor.Parent = workspace.Terrain
+	local gui = Instance.new("BillboardGui")
+	gui.Size = UDim2.fromOffset(110, 40) -- Asta 30.11: was too small to read on a phone
+	gui.AlwaysOnTop = true
+	gui.Adornee = anchor
+	gui.Parent = anchor
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.Text = Assist.MissText
+	label.TextColor3 = Assist.MissColor
+	label.TextStrokeColor3 = Color3.new(0, 0, 0)
+	label.TextStrokeTransparency = 0
+	label.Font = Enum.Font.GothamBlack
+	label.TextScaled = true
+	label.Parent = gui
+	TweenService:Create(anchor, TweenInfo.new(0.7), { WorldPosition = at + Vector3.new(0, 1.5, 0) }):Play()
+	TweenService:Create(
+		label,
+		TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 0.35),
+		{ TextTransparency = 1, TextStrokeTransparency = 1 }
+	):Play()
+	Debris:AddItem(anchor, 0.8)
+end
+
+local function watchMiss(actionId: string, aim: any)
+	local action = Actions.get(actionId)
+	-- Melee shape hits only (projectiles / areas land later and report on their own).
+	if
+		not action
+		or not action.Shape
+		or action.Damage <= 0
+		or action.Projectile
+		or action.AreaPulses
+		or action.Charge
+	then
+		return
+	end
+	local startedAt = os.clock()
+	task.delay(action.Windup + action.Active + 0.2, function()
+		local root = myRoot()
+		if not root or lastOwnHit >= startedAt or not enemyNear(root, Assist.MissCheckRadius) then
+			return
+		end
+		local forward = if typeof(aim) == "Vector3" then Vector3.new(aim.X, 0, aim.Z) else Vector3.zero
+		local offset = if forward.Magnitude > 0.01 then forward.Unit * 4 else Vector3.zero
+		showMiss(root.Position + offset + Vector3.new(0, 2, 0))
+	end)
+end
+
 local function onAttackStarted(payload: { [string]: any })
 	local attacker, actionId = payload.attacker, payload.actionId
 	if typeof(attacker) ~= "Instance" or not attacker:IsA("Model") or type(actionId) ~= "string" then
 		return
+	end
+	if attacker == localPlayer.Character then
+		watchMiss(actionId, payload.aim)
 	end
 	if not isExplosion(actionId) then
 		return

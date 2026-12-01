@@ -29,6 +29,7 @@ function PlayerDataSchema.template(): Data
 		Stage3Clears = 0,
 		BestStage3Seconds = 0,
 		Perks = {}, -- { ["Tank.Bulwark"] = true } (PerkConfig)
+		Feats = { Done = {}, Count = {} }, -- achievements + secrets (FeatService / FeatConfig)
 		Quests = { Day = 0, Ids = {}, Progress = {}, Claimed = {} }, -- today's daily quests (QuestConfig)
 		Settings = {}, -- client settings (PrefsService): Music, Effects, Shake, UiSize
 		TutorialStep = 0, -- first-time tutorial progress (PrefsService); filled in by migrate() for old saves
@@ -39,6 +40,9 @@ function PlayerDataSchema.template(): Data
 		GatherTool = 1, -- gathering tool tier (GatherFunConfig.Tools); missing on old saves = 1
 		Level = 1, -- hero level 1-50 (LevelService); filled in by migrate() for old saves
 		Xp = 0, -- XP inside the current level (LevelService)
+		-- Skill buttons per class (ClassSkillService, Gauche 4). V = ClassSkillConfig.SaveVersion: the
+		-- sub-record carries its own version so it upgrades without touching the others.
+		SkillLoadout = { V = 1, ByClass = {} },
 	}
 end
 
