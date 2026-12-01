@@ -635,6 +635,7 @@ wear = function(player: Player)
 		Helmet = gear.Equipped.Helmet,
 		Armor = gear.Equipped.Armor,
 		Cape = gear.Equipped.Cape,
+		Amulet = gear.Equipped.Amulet,
 	}, if type(kit) == "string" then kit else nil)
 	local combatant = HealthService.get(character)
 	local maxHealth = if combatant then combatant.maxHealth else 100
