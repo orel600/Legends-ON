@@ -887,7 +887,7 @@ shields.Tower = function(model, _item, look)
 end
 
 shields.Spiked = function(model, _item, look)
-	local disc = shields.Round(model, item, look)
+	local disc = shields.Round(model, _item, look)
 	local spikes = 5 + look.Rank
 	local col = if look.Rank <= 2 then BONE else look.Trim
 	for i = 1, spikes do
