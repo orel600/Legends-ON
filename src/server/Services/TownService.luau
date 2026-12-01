@@ -18,6 +18,8 @@ local TownDressing = require(script.Parent.TownDressing)
 local MarketDressing = require(script.Parent.MarketDressing)
 local TownOutline = require(ReplicatedStorage.Shared.TownOutline)
 local TownProps = require(script.Parent.TownProps)
+local TutorialRewardService = require(script.Parent.TutorialRewardService)
+local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 
 local Pal = TownConfig.Palette
 local Wall = TownConfig.Wall
@@ -1180,6 +1182,23 @@ local function skyBusy(): boolean
 	return false
 end
 
+-- Asta 5 (first minute): a tutorial player near the gate at night gets the bridge lowered for them
+-- (as if they pulled the lever), so a new hero's first walk out never stops at a raised gate.
+local function newcomerAtGate(): boolean
+	local reach = UiConfig.Tutorial.NewcomerGateStuds
+	for _, player in Players:GetPlayers() do
+		local character = player.Character
+		local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+		if root and root:IsA("BasePart") and TutorialRewardService.isNewcomer(player) then
+			local flat = Vector3.new(root.Position.X, 0, root.Position.Z - GATE_Z)
+			if flat.Magnitude <= reach then
+				return true
+			end
+		end
+	end
+	return false
+end
+
 local function tickSky()
 	local busy = skyBusy()
 	if haze then
@@ -1193,6 +1212,9 @@ local function tickSky()
 	end
 	local clock = TownClock.clockTime(workspace:GetServerTimeNow())
 	Lighting.ClockTime = clock
+	if TownClock.isNight(clock) and newcomerAtGate() then
+		callDownUntil = math.max(callDownUntil, os.clock() + Bridge.CallDownSeconds)
+	end
 	local wantRaised = TownClock.isNight(clock) and os.clock() >= callDownUntil
 	if wantRaised ~= bridgeRaised and not bridgeAnimating then
 		moveGate(wantRaised, false)

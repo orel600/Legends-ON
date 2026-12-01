@@ -12,8 +12,11 @@ local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local AnalyticsConfig = require(ReplicatedStorage.Shared.Config.AnalyticsConfig)
+local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 local LevelService = require(script.Parent.LevelService)
+local ArenaService = require(script.Parent.ArenaService)
+local HealthService = require(script.Parent.HealthService)
 local PlayerData = require(script.Parent.PlayerData)
 local PrefsService = require(script.Parent.PrefsService)
 local RewardService = require(script.Parent.RewardService)
@@ -21,6 +24,38 @@ local RewardService = require(script.Parent.RewardService)
 local Tutorial = UiConfig.Tutorial
 
 local TutorialRewardService = {}
+
+-- A player still learning: tutorial not finished or skipped, and a low level (so leaving the last
+-- step undone can't keep the newcomer shield forever).
+function TutorialRewardService.isNewcomer(player: Player): boolean
+	local step = player:GetAttribute("TutorialStep")
+	if type(step) ~= "number" or step >= Tutorial.DoneStep then
+		return false
+	end
+	local level = player:GetAttribute("Level")
+	return type(level) ~= "number" or level <= Tutorial.NewcomerMaxLevel
+end
+
+-- Asta 5 (first minute): creatures hit a newcomer softer in the open world, so the first fight is a
+-- win, not a death and a long walk back. Arena runs are untouched.
+local function newcomerDamage(target: HealthService.Combatant, amount: number, info: HealthService.DamageInfo): number
+	local player = target.player
+	if not player or info.attackerPlayer ~= nil then
+		return amount
+	end
+	-- the hit player's own spot, not the server-wide run state: another party's run must not turn
+	-- the shield off for a newcomer out in the meadow
+	if ArenaService.isInArena(target.model:GetPivot().Position, WaveConfig.Limits.FallDepth) then
+		return amount
+	end
+	if TutorialRewardService.isNewcomer(player) then
+		-- Studio 1.12: 6 night biters still beat an idle Lv1 hero at x0.3, so a newcomer also never
+		-- drops below NewcomerMinHealth: the first fight can hurt, but never ends in a walk back
+		local floor = math.max(0, target.health - Tutorial.NewcomerMinHealth)
+		return math.min(amount * Tutorial.NewcomerDamageScale, floor)
+	end
+	return amount
+end
 
 local function atGate(player: Player): boolean
 	local character = player.Character
@@ -75,6 +110,7 @@ end
 
 function TutorialRewardService.start()
 	PrefsService.onTutorialStep(onStep)
+	HealthService.addDamageModifier("newcomer", newcomerDamage)
 end
 
 return TutorialRewardService

@@ -54,20 +54,16 @@ local function here(): Vector3?
 	return if root and root:IsA("BasePart") then root.Position else nil
 end
 
--- The tutorial's centre welcome card is up (its step 0 and its big panel visible). Checked on the
--- screen itself, so a card closed or removed any way releases the story's lines at once.
-local function welcomeShown(): boolean
-	if player:GetAttribute("TutorialStep") ~= 0 then
-		return false
-	end
+-- The daily reward card is up (it sits above the story cards).
+local function dailyShown(): boolean
 	local gui = player:FindFirstChildOfClass("PlayerGui")
-	local screen = gui and gui:FindFirstChild("Tutorial")
+	local screen = gui and gui:FindFirstChild("DailyCard")
 	if not screen or not screen:IsA("ScreenGui") or not screen.Enabled then
 		return false
 	end
 	for _, child in screen:GetChildren() do
-		if child:IsA("Frame") and child.Visible and child.Size.Y.Offset >= 200 then
-			return true -- the welcome panel (220 tall); the objective card is 78
+		if child:IsA("GuiObject") and child.Visible then
+			return true
 		end
 	end
 	return false
@@ -425,9 +421,8 @@ local function startCards()
 	end
 
 	local function show(item: Card)
-		-- never under the title screen, a menu or the tutorial's welcome card (its step 0)
-		local waitedFor = os.clock()
-		while HudVisibility.modalOpen() or (welcomeShown() and os.clock() - waitedFor < 30) do
+		-- never under the title screen, a menu or the daily reward card
+		while HudVisibility.modalOpen() or dailyShown() do
 			task.wait(0.25)
 		end
 		-- the tutorial owns the top of the screen: a chapter banner then is dropped, never waited for

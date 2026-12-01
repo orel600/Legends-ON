@@ -206,6 +206,22 @@ local UiConfig = {
 			[4] = { Coins = 15, Xp = 20, Text = "First loot!" },
 		} :: { [number]: { Coins: number, Xp: number, Text: string } },
 		GateProofStuds = 24, -- server: how close to the Gate landmark counts as "at the gate"
+		-- Asta 5 (first minute): a new hero should never die or hit a locked gate before their first win.
+		-- Wild creatures deal this x damage to a player still in the tutorial (open world only, and only
+		-- up to NewcomerMaxLevel, so skipping the gather step can't keep the shield forever).
+		NewcomerDamageScale = 0.3, -- Studio 1.12: at 0.5 an idle Lv1 hero still fell to the night den (6 biters) in ~25 s
+		NewcomerMaxLevel = 3,
+		NewcomerMinHealth = 1, -- wild hits never take a newcomer below this (no death before the first win)
+		-- At night the drawbridge lowers by itself while a tutorial player is this close to the gate.
+		NewcomerGateStuds = 45,
+		-- The class picker that opens on a new player's arrival closes itself this long after a pick.
+		PickCloseSeconds = 0.8,
+		-- After the last step, the story picks up (StoryConfig DoneByTutorial steps) this much later, so
+		-- its first lines come after the tutorial's 7 s "You're ready" card.
+		StoryHandoffSeconds = 8,
+		-- The daily reward card waits this long after a tutorial finished this session (ready card 7 s,
+		-- then the Elder's lines from StoryHandoffSeconds on).
+		DailyAfterSeconds = 26,
 		-- Phones: HUD ScreenGuis hidden until the tutorial is done, so one goal is all you see.
 		HideOnPhoneUntilDone = { "QuestTracker", "BountyLine", "PartyHud" },
 	},

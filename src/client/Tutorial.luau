@@ -1,11 +1,11 @@
 --!strict
--- First-time tutorial (Gauche; Asta 4 30.11: now leads into the open world): gate -> first wild
--- kill -> first gather. Starts once the title screen
+-- First-time tutorial (Gauche; Asta 4 30.11: now leads into the open world; Asta 5 1.12: no welcome
+-- card, step 1 starts by itself): gate -> first wild kill -> first gather. Starts once the title screen
 -- and the class select are closed, for a player whose saved TutorialStep (PrefsService) is below
 -- Tutorial.DoneStep. Each step: an objective card at the top, a floating marker over the goal, and
 -- the goal on the compass/minimap (TownMap.setTarget). Progress is sent to the server, so a player
 -- who leaves halfway resumes there. "Skip" ends it for good.
---   0 welcome card  ->  1 walk out of the gate  ->  2 defeat a creature outside (server attribute
+--   0 not started  ->  1 walk out of the gate  ->  2 defeat a creature outside (server attribute
 --   WildKills, GameAnalytics)  ->  3 gather wood / stone (Wood / Stone attributes)  ->  4 done.
 -- The done card points at the Forge and the arena Portal, so the arena path stays one tap away.
 -- "Skip" saves UiConfig.Tutorial.SkipStep (counts as done) so analytics can tell skips apart.
@@ -35,7 +35,7 @@ local STEPS: { Step } = {
 	{
 		title = "Head Outside",
 		text = "Monsters roam beyond the walls. Follow the GOAL to the gate.",
-		nightText = "It's night: the bridge is up. At the gate, pull the lever to lower it.",
+		nightText = "It's night, but the guards lower the bridge for new heroes. Follow the GOAL to the gate.",
 		kind = "Gate",
 		done = "reach",
 	},
@@ -137,42 +137,6 @@ function Tutorial.start()
 	UiKit.corner(skip, 6)
 	skip.Parent = card
 
-	-- Welcome card, centre.
-	local welcome = UiKit.panel(gui, UDim2.fromOffset(440, 220), UDim2.fromScale(0.5, 0.45), Vector2.new(0.5, 0.5))
-	welcome.Visible = false
-	welcome.BackgroundTransparency = 0.05
-	local welcomePop = UiKit.scaler(welcome)
-	local wTitle = UiKit.label(welcome, "Welcome, hero!", 30)
-	wTitle.Size = UDim2.new(1, 0, 0, 44)
-	wTitle.Position = UDim2.fromOffset(0, 16)
-	wTitle.TextColor3 = Theme.Gold
-	local wBody = UiKit.label(
-		welcome,
-		"Beasts roam outside the town walls. Head out, defeat one and grab some loot!",
-		17,
-		Theme.BodyFont
-	)
-	wBody.Size = UDim2.new(1, -40, 0, 70)
-	wBody.Position = UDim2.fromOffset(20, 66)
-	wBody.TextWrapped = true
-	local go = Instance.new("TextButton")
-	go.AnchorPoint = Vector2.new(0.5, 1)
-	go.Position = UDim2.new(0.5, -70, 1, -18)
-	go.Size = UDim2.fromOffset(150, 46)
-	go.BackgroundColor3 = Color3.fromRGB(200, 140, 30)
-	go.Font = Theme.Font
-	go.TextSize = 20
-	go.TextColor3 = Theme.TextColor
-	go.Text = "Let's go!"
-	UiKit.corner(go, 10)
-	go.Parent = welcome
-	local later = go:Clone()
-	later.Position = UDim2.new(0.5, 90, 1, -18)
-	later.Size = UDim2.fromOffset(110, 46)
-	later.BackgroundColor3 = Color3.fromRGB(60, 60, 72)
-	later.Text = "Skip"
-	later.Parent = welcome
-
 	-- A floating marker over the current goal (a local, invisible anchor part).
 	local anchor = Instance.new("Part")
 	anchor.Name = "TutorialMarker"
@@ -231,7 +195,6 @@ function Tutorial.start()
 
 	local function show(value: number)
 		step = value
-		welcome.Visible = false
 		card.Visible = false
 		anchor.Parent = nil
 		TownMap.setTarget(nil)
@@ -239,7 +202,7 @@ function Tutorial.start()
 			return
 		end
 		if value == 0 then
-			return -- the welcome card waits for blocked() to clear (see Heartbeat)
+			return -- step 1 starts as soon as blocked() clears (see Heartbeat)
 		end
 		local def = STEPS[value]
 		stepKills, stepGathered = kills, gathered
@@ -274,13 +237,6 @@ function Tutorial.start()
 		show(value)
 	end
 
-	go.Activated:Connect(function()
-		advance(1)
-	end)
-	later.Activated:Connect(function()
-		send(Config.SkipStep)
-		show(Config.SkipStep)
-	end)
 	skip.Activated:Connect(function()
 		send(Config.SkipStep)
 		show(Config.SkipStep)
@@ -306,17 +262,16 @@ function Tutorial.start()
 		local inRun = stageState ~= nil and stageState ~= "Idle"
 		-- Only in the lobby / open world: nothing shows or advances during a run (it waits for the next Idle).
 		if inRun or blocked() then
-			welcome.Visible = false
 			card.Visible = false
 			anchor.Parent = nil
 			TownMap.setTarget(nil)
 			return
 		end
 		if step == 0 then
-			if not welcome.Visible then
-				welcome.Visible = true
-				welcomePop:pop(0.7, 0.35)
-			end
+			-- Asta 5: no welcome card to tap through. The first goal appears the moment the title and
+			-- the class pick are gone, so a new player is moving within seconds (Skip is on the card).
+			send(1)
+			show(1)
 			return
 		end
 		card.Visible = true

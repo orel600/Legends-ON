@@ -27,11 +27,13 @@ local TownConfig = require(ReplicatedStorage.Shared.Config.TownConfig)
 local WildConfig = require(ReplicatedStorage.Shared.Config.WildConfig)
 local WildEliteConfig = require(ReplicatedStorage.Shared.Config.WildEliteConfig)
 local WildLooksConfig = require(ReplicatedStorage.Shared.Config.WildLooksConfig)
+local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 local WorldDiscoveryConfig = require(ReplicatedStorage.Shared.Config.WorldDiscoveryConfig)
 local GatherService = require(script.Parent.GatherService)
 local HealthService = require(script.Parent.HealthService)
 local LevelService = require(script.Parent.LevelService)
 local PlayerData = require(script.Parent.PlayerData)
+local PrefsService = require(script.Parent.PrefsService)
 local Remotes = require(script.Parent.Remotes)
 local RewardService = require(script.Parent.RewardService)
 local ShopService = require(script.Parent.ShopService)
@@ -294,6 +296,9 @@ local advance: (player: Player) -> ()
 
 -- Steps already true when they start (a landmark found, a stone read before the story got there).
 local function alreadyDone(player: Player, step: Step): boolean
+	if step.DoneByTutorial and player:GetAttribute("TutorialStep") == UiConfig.Tutorial.DoneStep then
+		return true
+	end
 	if step.Kind == "Discover" and step.Place then
 		return hasIn(player:GetAttribute("DiscPlaces"), step.Place)
 	elseif step.Kind == "Lore" and step.Lore then
@@ -855,6 +860,16 @@ function StoryService.start()
 	-- deferred: a chapter reward can level you up while advance is still paying it out
 	LevelService.onLevelUp(function(player: Player)
 		task.defer(advance, player)
+	end)
+	-- Asta 5: a finished tutorial completes DoneByTutorial steps; wait until its "You're ready" card is gone
+	PrefsService.onTutorialStep(function(player: Player, _old: number, new: number)
+		if new == UiConfig.Tutorial.DoneStep then
+			task.delay(UiConfig.Tutorial.StoryHandoffSeconds, function()
+				if player.Parent then
+					advance(player)
+				end
+			end)
+		end
 	end)
 	for i, chapter in Cfg.Chapters do
 		if chapter.MinLevel > 1 then
