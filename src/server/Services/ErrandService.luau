@@ -43,6 +43,14 @@ local DECOR: TownProps.PartOpts = { decor = true }
 
 local ErrandService = {}
 
+-- Errand-done listeners (GameAnalytics): called after an errand is paid.
+type DoneListener = (player: Player, errandId: string) -> ()
+local doneListeners: { DoneListener } = {}
+
+function ErrandService.onDone(listener: DoneListener)
+	table.insert(doneListeners, listener)
+end
+
 -- Hero XP (LevelService, Asta 2's PR #13): optional, so this works merged before or after it.
 local levelModule = script.Parent:FindFirstChild("LevelService")
 local LevelService: any = if levelModule and levelModule:IsA("ModuleScript") then require(levelModule) :: any else nil
@@ -166,6 +174,9 @@ local function pay(player: Player, s: Saved, errand: Errand, by: Giver)
 		reward ..= fill(Text.ItemGot, { item = if item then item.Label else errand.Item })
 	end
 	RewardService.notify(player, `{shortName(by)}: "{errand.Thanks}"  {reward}`)
+	for _, listener in doneListeners do
+		task.spawn(listener, player, errand.Id)
+	end
 end
 
 local lastBusyTap: { [Player]: { giver: string, at: number } } = {}
@@ -470,6 +481,14 @@ function ErrandService.debugTalk(player: Player, giverId: string): boolean
 end
 
 function ErrandService.start()
+	-- The trader keeps back what the active Gather errand still needs.
+	GatherService.onReserve(function(player: Player, item: string): number
+		local _, errand = activeOf(player)
+		if errand and errand.Kind == "Gather" and errand.Gather == item then
+			return errand.Goal
+		end
+		return 0
+	end)
 	for _, giver in ErrandConfig.Givers do
 		if not hookGiver(giver) then
 			warn(`ErrandService: no townsperson named "{giver.Name}" for giver {giver.Id}`)

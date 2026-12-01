@@ -272,6 +272,33 @@ end
 
 local windowsLit: boolean? = nil
 
+-- Market lanterns, lantern strings, moonpetals (tag "TownNightGlow"): Neon NightColor after dusk, their
+-- own colour and material by day.
+local function setGlow(g: Instance, lit: boolean)
+	if not g:IsA("BasePart") then
+		return
+	end
+	if g:GetAttribute("DayColor") == nil then
+		g:SetAttribute("DayColor", g.Color)
+		g:SetAttribute("DayMaterial", g.Material.Name)
+	end
+	local nightColor = g:GetAttribute("NightColor")
+	local dayColor = g:GetAttribute("DayColor")
+	local dayMaterial = g:GetAttribute("DayMaterial")
+	if lit and typeof(nightColor) == "Color3" then
+		g.Color = nightColor
+		g.Material = Enum.Material.Neon
+	elseif typeof(dayColor) == "Color3" and type(dayMaterial) == "string" then
+		g.Color = dayColor
+		g.Material = (Enum.Material :: any)[dayMaterial]
+	end
+end
+
+-- (parts that stream in later pick up the current look)
+CollectionService:GetInstanceAddedSignal("TownNightGlow"):Connect(function(g)
+	setGlow(g, windowsLit == true)
+end)
+
 local function updateLights()
 	local night = TownClock.nightAmount(Lighting.ClockTime)
 	local scale = TownConfig.Lamp.DayScale + (1 - TownConfig.Lamp.DayScale) * night
@@ -291,6 +318,9 @@ local function updateLights()
 				w.Color = if lit then Pal.WindowNight else Pal.WindowDay
 				w.Material = if lit then Enum.Material.Neon else Enum.Material.SmoothPlastic
 			end
+		end
+		for _, g in CollectionService:GetTagged("TownNightGlow") do
+			setGlow(g, lit)
 		end
 	end
 end
@@ -416,7 +446,8 @@ local function updateSounds()
 	local night = TownClock.isNight(Lighting.ClockTime)
 	for _, a in ambients do
 		local when = a.def.When
-		local on = inLobby and (when == "Always" or (when == "Night") == night)
+		local here = if a.def.TownOnly then zone == "Town" else inLobby
+		local on = here and (when == "Always" or (when == "Night") == night)
 		local goal = if on then a.def.Volume else 0
 		a.sound.Volume += (goal - a.sound.Volume) * 0.25
 	end

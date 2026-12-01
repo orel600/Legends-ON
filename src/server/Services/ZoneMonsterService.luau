@@ -162,6 +162,30 @@ local function dress(model: Model)
 			hold.Parent = descendant
 		end
 	end
+	-- Hit box: the creature's own root is smaller than the dressed model, so shots at the head or
+	-- arms would pass through. One invisible part that only answers hit queries.
+	local fitted, fittedSize = visual:GetBoundingBox()
+	local hitBox = Instance.new("Part")
+	hitBox.Name = ZoneMonsterConfig.HitBoxName
+	hitBox.Size = Vector3.new(
+		fittedSize.X * ZoneMonsterConfig.HitBoxWidthScale,
+		fittedSize.Y * ZoneMonsterConfig.HitBoxHeightScale,
+		fittedSize.Z * ZoneMonsterConfig.HitBoxWidthScale
+	)
+	hitBox.CFrame = fitted -- same orientation as the box, so the size axes line up
+	hitBox.Transparency = 1
+	hitBox.Anchored = false
+	hitBox.CanCollide = false
+	hitBox.CanTouch = false
+	hitBox.CanQuery = true
+	hitBox.Massless = true
+	hitBox.CastShadow = false
+	local hold = Instance.new("WeldConstraint")
+	hold.Part0 = root
+	hold.Part1 = hitBox
+	hold.Parent = hitBox
+	hitBox.Parent = model
+
 	local weld = Instance.new("WeldConstraint")
 	weld.Name = "ZoneMonsterWeld"
 	weld.Part0 = root
@@ -176,6 +200,20 @@ local function dress(model: Model)
 		end
 	end
 
+	local glow = monster.Glow
+	if glow then
+		local bone = findBone(visual, glow.Bone)
+		if bone then
+			local light = Instance.new("PointLight")
+			light.Name = "ZoneMonsterGlow"
+			light.Color = glow.Color
+			light.Brightness = glow.Brightness
+			light.Range = glow.Range
+			light.Shadows = false
+			light.Parent = bone -- a Bone is an Attachment: the light follows the posed bone
+		end
+	end
+
 	visual.Parent = model
 	root.Transparency = 1
 	local head = model:FindFirstChild("Head")
@@ -187,6 +225,7 @@ local function dress(model: Model)
 	-- The health bar floats over the monster's head, not over the (lower) hit box.
 	model:SetAttribute(ZoneMonsterConfig.BarOffsetAttribute, height - root.Size.Y / 2 + ZoneMonsterConfig.BarGap)
 	model:SetAttribute(ZoneMonsterConfig.MonsterAttribute, entry.Monster)
+	model:SetAttribute("WindupFillTransparency", ZoneMonsterConfig.WindupFillTransparency)
 	CollectionService:AddTag(model, ZoneMonsterConfig.Tag)
 end
 

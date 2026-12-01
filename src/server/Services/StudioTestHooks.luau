@@ -8,11 +8,17 @@
 --   workspace:SetAttribute("Test_WakeBoss", true)     -- the open-world boss wakes on the next tick
 --   workspace:SetAttribute("Test_ClassPicker", true)  -- opens (false: closes) every player's class
 --                                                     -- picker (client CharacterSelect reads it)
+--   workspace:SetAttribute("Test_GiveXp", 5000)      -- every player gains that much XP (levels up)
+--   workspace:SetAttribute("Test_StatsPanel", true)   -- opens (false: closes) the hero stats screen
+--   workspace:SetAttribute("Test_Stat", "Might")      -- every player spends 1 point there (like "+")
+--   workspace:SetAttribute("Test_StatReset", true)    -- every player resets points (pays like the button)
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local ErrandService = require(script.Parent.ErrandService)
+local HeroStatsService = require(script.Parent.HeroStatsService)
+local LevelService = require(script.Parent.LevelService)
 local PlayerData = require(script.Parent.PlayerData)
 local WildEliteService = require(script.Parent.WildEliteService)
 
@@ -30,7 +36,7 @@ local function on(name: string, handler: (value: any) -> ())
 		if not ok then
 			warn(`StudioTestHooks {name}: {err}`)
 		end
-		if name ~= "Test_ClassPicker" then
+		if name ~= "Test_ClassPicker" and name ~= "Test_StatsPanel" then
 			workspace:SetAttribute(name, nil)
 		end
 	end)
@@ -59,6 +65,29 @@ function StudioTestHooks.start()
 	end)
 	on("Test_WakeBoss", function()
 		WildEliteService.debugWakeBoss()
+	end)
+	on("Test_GiveXp", function(amount: any)
+		for _, player in Players:GetPlayers() do
+			LevelService.addXp(player, tonumber(amount) or 0, "studio test")
+		end
+	end)
+	on("Test_StatsPanel", function(open: any)
+		for _, player in Players:GetPlayers() do
+			player:SetAttribute("Test_StatsPanel", open == true)
+		end
+	end)
+	on("Test_Stat", function(statId: any)
+		for _, player in Players:GetPlayers() do
+			print(
+				`StudioTestHooks: {player.Name} +1 {statId}:`,
+				HeroStatsService.request(player, "Add", tostring(statId))
+			)
+		end
+	end)
+	on("Test_StatReset", function()
+		for _, player in Players:GetPlayers() do
+			print(`StudioTestHooks: {player.Name} stat reset:`, HeroStatsService.request(player, "Reset"))
+		end
 	end)
 	on("Test_ClassPicker", function(open: any)
 		for _, player in Players:GetPlayers() do

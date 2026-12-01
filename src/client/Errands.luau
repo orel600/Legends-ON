@@ -94,7 +94,7 @@ local function startLine()
 		end
 		if ready and wasReady == false then
 			pop:pop(1.2, 0.3)
-			MusicDirector.playUi("LevelUp")
+			MusicDirector.playUi("QuestDone")
 		end
 		wasReady = ready
 	end
@@ -153,8 +153,10 @@ local function addGiver(instance: Instance)
 	end
 	local board = Instance.new("BillboardGui")
 	board.Name = "ErrandMark"
-	board.Size = UDim2.fromScale(2.2, 2.2) -- studs: stays small on phones
-	board.StudsOffsetWorldSpace = Vector3.new(0, ErrandConfig.MarkerOffset, 0)
+	board.Size = UDim2.fromScale(2.6, 2.6) -- studs: stays small on phones (30.11: 2.2 read weakly)
+	local offset = instance:GetAttribute("MarkerOffset") -- e.g. stall keepers: above the awning
+	board.StudsOffsetWorldSpace =
+		Vector3.new(0, if type(offset) == "number" then offset else ErrandConfig.MarkerOffset, 0)
 	board.MaxDistance = 140
 	board.LightInfluence = 0
 	board.Enabled = false
@@ -165,6 +167,13 @@ local function addGiver(instance: Instance)
 	mark.Font = Enum.Font.FredokaOne
 	mark.TextScaled = true
 	mark.TextStrokeTransparency = 0.2
+	-- a thick dark outline so the mark reads on light walls too (Studio 30.11: cream tavern wall)
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = Color3.fromRGB(20, 16, 12)
+	stroke.Thickness = 3
+	stroke.Transparency = 0.1
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+	stroke.Parent = mark
 	mark.Text = ""
 	mark.Parent = board
 	board.Parent = root

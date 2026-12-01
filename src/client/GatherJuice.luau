@@ -16,6 +16,7 @@ local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
 
 local GatherConfig = require(ReplicatedStorage.Shared.Config.GatherConfig)
+local CustomAudioIds = require(ReplicatedStorage.Shared.Config.CustomAudioIds)
 local GatherFunConfig = require(ReplicatedStorage.Shared.Config.GatherFunConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
 
@@ -27,7 +28,31 @@ local GatherJuice = {}
 -- ===== Sounds =====
 
 local group: SoundGroup = nil :: any
-local templates: { [string]: Sound } = {}
+local templates: { [string]: { Sound } } = {} -- our own sounds: all that loaded; else one fallback
+local customLoaded: { [string]: boolean } = {}
+
+local function makeSound(name: string, content: string, volume: number, range: number): Sound?
+	local sound = Instance.new("Sound")
+	sound.Name = name
+	sound.SoundId = content
+	sound.Volume = volume
+	sound.RollOffMode = Enum.RollOffMode.InverseTapered
+	sound.RollOffMinDistance = 10
+	sound.RollOffMaxDistance = range
+	sound.SoundGroup = group
+	local loaded = false
+	pcall(function()
+		ContentProvider:PreloadAsync({ sound }, function(_, status: Enum.AssetFetchStatus)
+			loaded = status == Enum.AssetFetchStatus.Success
+		end)
+	end)
+	if loaded then
+		sound.Parent = group
+		return sound
+	end
+	sound:Destroy()
+	return nil
+end
 
 local function loadSounds()
 	group = Instance.new("SoundGroup")
@@ -36,27 +61,25 @@ local function loadSounds()
 	group.Parent = SoundService
 	for name, def in GatherFunConfig.Sounds do
 		task.spawn(function()
-			for _, id in def.Ids do
-				local sound = Instance.new("Sound")
-				sound.Name = name
-				sound.SoundId = id
-				sound.Volume = def.Volume
-				sound.RollOffMode = Enum.RollOffMode.InverseTapered
-				sound.RollOffMinDistance = 10
-				sound.RollOffMaxDistance = def.Range
-				sound.SoundGroup = group
-				local loaded = false
-				pcall(function()
-					ContentProvider:PreloadAsync({ sound }, function(_, status: Enum.AssetFetchStatus)
-						loaded = status == Enum.AssetFetchStatus.Success
-					end)
-				end)
-				if loaded then
-					sound.Parent = group
-					templates[name] = sound
+			local mine: { Sound } = {}
+			for _, custom in def.Custom or {} do
+				local id = CustomAudioIds.get(custom.Name)
+				local sound = if id then makeSound(name, `rbxassetid://{id}`, custom.Volume, def.Range) else nil
+				if sound then
+					table.insert(mine, sound)
+				end
+			end
+			if #mine > 0 then
+				templates[name] = mine
+				customLoaded[name] = true
+				return
+			end
+			for _, content in def.Ids do
+				local sound = makeSound(name, content, def.Volume, def.Range)
+				if sound then
+					templates[name] = { sound }
 					return
 				end
-				sound:Destroy()
 			end
 		end)
 	end
@@ -85,15 +108,16 @@ local function near(position: Vector3, who: Player?): boolean
 end
 
 local function play(name: string, at: Vector3, delaySeconds: number?)
-	local template = templates[name]
+	local list = templates[name]
 	local def = GatherFunConfig.Sounds[name]
-	if not template or not def then
+	if not list or not def then
 		return
 	end
+	local pitch = if customLoaded[name] then def.CustomPitch or GatherFunConfig.CustomPitch else def.Pitch
 	local function go()
 		local anchor = anchorAt(at, 4)
-		local sound = template:Clone()
-		sound.PlaybackSpeed = def.Pitch[1] + math.random() * (def.Pitch[2] - def.Pitch[1])
+		local sound = list[math.random(#list)]:Clone()
+		sound.PlaybackSpeed = pitch[1] + math.random() * (pitch[2] - pitch[1])
 		sound.Parent = anchor
 		sound:Play()
 	end

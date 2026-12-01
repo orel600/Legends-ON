@@ -3,12 +3,14 @@
 -- the HUD ScreenGuis in UiConfig.Hud.HideWhileModal are switched off, so nothing overlaps the
 -- panel on small screens. They come back when the panel closes. The only writer of their Enabled.
 -- Every other ScreenGui is also switched off while the modal is up, and back on after.
+-- Phones also hide UiConfig.Tutorial.HideOnPhoneUntilDone until the first-time tutorial is done.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
+local UiKit = require(script.Parent.UiKit)
 
 local HudVisibility = {}
 
@@ -28,6 +30,8 @@ function HudVisibility.modalOpen(): boolean
 		or shown(gui, "CharacterSelect", "Panel")
 		or shown(gui, "SettingsPanel", "Panel")
 		or shown(gui, "SkillLoadout", "Panel")
+		or shown(gui, "LegendsBook", "Panel")
+		or shown(gui, "StatsPanel", "Panel")
 end
 
 -- Guis that stay on while a modal is up: the modal itself (any ScreenGui whose "Panel" is showing),
@@ -52,15 +56,22 @@ function HudVisibility.start()
 		return
 	end
 	started = true
-	local gui = Players.LocalPlayer:WaitForChild("PlayerGui")
+	local player = Players.LocalPlayer
+	local gui = player:WaitForChild("PlayerGui")
+	local hideUntilDone: { [string]: boolean } = {}
+	for _, name in UiConfig.Tutorial.HideOnPhoneUntilDone do
+		hideUntilDone[name] = true
+	end
 	-- Everything else this hid while a modal was up (touch combat buttons, the camera toggle, Roblox's
 	-- jump button, the Menu button, any new HUD), switched back on when it closes (audit 30.11: the
 	-- buttons drew over the class cards on phones).
 	local hiddenByModal: { [ScreenGui]: boolean } = {}
 	RunService.RenderStepped:Connect(function()
 		local modal = HudVisibility.modalOpen()
-		local wanted = not modal
+		local step = player:GetAttribute("TutorialStep")
+		local learning = UiKit.compact() and type(step) == "number" and step < UiConfig.Tutorial.DoneStep
 		for _, name in UiConfig.Hud.HideWhileModal do
+			local wanted = not modal and not (learning and hideUntilDone[name])
 			local screen = gui:FindFirstChild(name)
 			if screen and screen:IsA("ScreenGui") and screen.Enabled ~= wanted then
 				screen.Enabled = wanted

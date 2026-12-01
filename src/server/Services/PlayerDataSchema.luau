@@ -43,6 +43,13 @@ function PlayerDataSchema.template(): Data
 		-- Skill buttons per class (ClassSkillService, Gauche 4). V = ClassSkillConfig.SaveVersion: the
 		-- sub-record carries its own version so it upgrades without touching the others.
 		SkillLoadout = { V = 1, ByClass = {} },
+		Daily = { LastDay = 0, Streak = 0 }, -- daily login streak (DailyService); filled in by migrate() for old saves
+		Firsts = {}, -- analytics "first time" events already sent { [eventName] = true } (GameAnalytics)
+		Pets = {}, -- hatched pets { [PetId] = count } (PetService)
+		Pet = "", -- equipped pet id ("" = none)
+		PetPity = {}, -- hatches in a row without each rarity { Epic = n, Legendary = n } (PetConfig.Pity)
+		-- stat points (HeroStatsService / StatsConfig); its own Version refunds points when the system changes
+		HeroStats = { Version = 1, Spent = {}, Respecs = 0 },
 	}
 end
 

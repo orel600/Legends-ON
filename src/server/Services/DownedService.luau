@@ -12,6 +12,7 @@ local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local ActionState = require(script.Parent.ActionState)
 local CombatLog = require(script.Parent.CombatLog)
 local HealthService = require(script.Parent.HealthService)
+local KitService = require(script.Parent.KitService)
 local Remotes = require(script.Parent.Remotes)
 local WorldZones = require(ReplicatedStorage.Shared.WorldZones)
 
@@ -65,7 +66,10 @@ local function unfreeze(model: Model)
 	local saved = savedMovement[model]
 	local humanoid = model:FindFirstChildOfClass("Humanoid")
 	if saved and humanoid then
-		humanoid.WalkSpeed = saved.walkSpeed
+		-- Heroes get their current normal speed (stat points may have changed while downed).
+		humanoid.WalkSpeed = if game:GetService("Players"):GetPlayerFromCharacter(model)
+			then KitService.walkSpeed(model)
+			else saved.walkSpeed
 		humanoid.JumpPower = saved.jumpPower
 		humanoid.JumpHeight = saved.jumpHeight
 	end

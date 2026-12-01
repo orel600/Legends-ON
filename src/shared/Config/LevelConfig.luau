@@ -37,12 +37,10 @@ local LevelConfig = {
 		StageWon = 250, -- any arena stage cleared (Normal, Nightmare, 2, 3)
 	} :: { [string]: number },
 
-	-- Hero power (Nir 30.11): from FromLevel on, every level adds a little max health and damage to
-	-- creatures (LevelPower). Levels 1-10 stay flat, so the early arena balance is untouched;
-	-- level 50 = +40% of each.
-	Power = { FromLevel = 11, HealthPerLevel = 0.01, DamagePerLevel = 0.01 },
+	-- Hero power: stat points the player spends (StatsConfig / HeroStatsService, Nir 30.11).
+	-- Replaced the automatic +1% health / damage per level from 11 on.
 
-	-- Milestones. Auras are cosmetic; the stats come from Power above.
+	-- Milestones. Auras are cosmetic; the stats come from stat points (StatsConfig).
 	Unlocks = {
 		[5] = { Text = "Aura: Ember", Aura = "Ember" },
 		[10] = { Text = "Aura: Frost", Aura = "Frost" },

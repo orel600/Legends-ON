@@ -2,18 +2,20 @@
 -- Settings panel (Gauche): music and effects volume steppers, camera shake on/off, UI size, and a
 -- button that shows the controls card. Opened from the Menu button (top-left, always there) or the
 -- title screen. Big buttons for phones. On phones (UiKit.compact) Menu opens a small sheet instead:
--- Class / Skills / Party / Quests / Settings, so one button replaces the row of three. Values live in Settings (this session only).
+-- Class / Skills / Party / Quests / Hero (stat points) / Book / Settings, so one button replaces the row of three. Values live in Settings (this session only).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 local CharacterSelect = require(script.Parent.CharacterSelect)
 local ControlsHints = require(script.Parent.ControlsHints)
+local LegendsBook = require(script.Parent.LegendsBook)
 local MusicDirector = require(script.Parent.MusicDirector)
 local PartyHud = require(script.Parent.PartyHud)
 local QuestTracker = require(script.Parent.QuestTracker)
 local Settings = require(script.Parent.Settings)
 local SkillLoadout = require(script.Parent.SkillLoadout)
+local StatsPanel = require(script.Parent.StatsPanel)
 local UiKit = require(script.Parent.UiKit)
 
 local Theme = UiConfig.Theme
@@ -73,11 +75,6 @@ function SettingsPanel.start()
 
 	-- Phones: Menu opens a sheet under it.
 	if UiKit.compact() then
-		local sheet = UiKit.panel(gui, UDim2.fromOffset(200, 5 * 56 + 12), UDim2.fromOffset(12, 112), Vector2.zero)
-		sheet.Name = "MenuSheet"
-		sheet.BackgroundTransparency = 0.08
-		sheet.Visible = false
-		local sheetPop = UiKit.scaler(sheet)
 		-- Looked up on tap: these modules set their toggles when they start (some after this one).
 		local entries: { { text: string, run: () -> () } } = {
 			{
@@ -104,10 +101,32 @@ function SettingsPanel.start()
 					QuestTracker.toggle()
 				end,
 			},
+			{
+				text = "Hero",
+				run = function()
+					StatsPanel.open()
+				end,
+			},
+			{
+				text = "Book",
+				run = function()
+					LegendsBook.toggle()
+				end,
+			},
 			{ text = "Settings", run = SettingsPanel.open },
 		}
+		-- Two columns so 7 entries still fit a landscape phone (375 tall) under the Menu button.
+		local rows = math.ceil(#entries / 2)
+		local sheet = UiKit.panel(gui, UDim2.fromOffset(328, rows * 56 + 12), UDim2.fromOffset(12, 112), Vector2.zero)
+		sheet.Name = "MenuSheet"
+		sheet.BackgroundTransparency = 0.08
+		sheet.Visible = false
+		local sheetPop = UiKit.scaler(sheet)
 		for index, entry in entries do
-			local item = button(sheet, entry.text, UDim2.new(1, -16, 0, 48), UDim2.fromOffset(8, 8 + (index - 1) * 56))
+			local column = (index - 1) % 2
+			local row = (index - 1) // 2
+			local item =
+				button(sheet, entry.text, UDim2.fromOffset(152, 48), UDim2.fromOffset(8 + column * 160, 8 + row * 56))
 			item.TextSize = 22
 			item.Activated:Connect(function()
 				sheet.Visible = false

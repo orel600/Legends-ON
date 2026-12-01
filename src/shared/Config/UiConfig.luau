@@ -138,6 +138,7 @@ local UiConfig = {
 	Hud = {
 		HideWhileModal = {
 			"PartyHud",
+			"FriendInvite",
 			"OwnHealth",
 			"CoinCounter",
 			"QuestTracker",
@@ -150,6 +151,8 @@ local UiConfig = {
 			"ComboCounter",
 			"ZoneBanner",
 			"Tutorial",
+			"StoryLine",
+			"StoryCard",
 			"ForgeCard",
 			"PortalCountdown",
 			"BountyLine",
@@ -158,6 +161,7 @@ local UiConfig = {
 			"TouchCombat", -- Gauche 3: the phone combat cluster drew over the title at 812x375
 			"SkillBarHud", -- Gauche 4: both skill buttons' cooldown cards (PC)
 			"SkillToast", -- Gauche 4: the "NEW SKILL" card
+			"DailyCard",
 		},
 	},
 
@@ -188,6 +192,22 @@ local UiConfig = {
 	Tutorial = {
 		ReachStuds = 12, -- this close to a target completes a "visit" step
 		DoneStep = 4,
+		-- "Skip" saves this instead of DoneStep (still counts as done), so analytics can tell a
+		-- skip from a finish. Must be > DoneStep and <= PrefsService's max (20).
+		SkipStep = 20,
+		Top = 220, -- objective card top (px), under the stage status / banner lines
+		CompactTop = 80, -- phones: under the compass + bounty / errand lines, clear of the HP bar
+		-- A small win at every step (Kat's onboarding research 30.11: first reward within ~20 s, before
+		-- any risk). Key = the step just reached. Paid once, by the server, only with proof
+		-- (TutorialRewardService): 2 = stood at the gate, 3 = a wild kill, 4 = gathered something.
+		Rewards = {
+			[2] = { Coins = 10, Xp = 20, Text = "Out the gate!" },
+			[3] = { Coins = 25, Xp = 40, Text = "First beast down!" },
+			[4] = { Coins = 15, Xp = 20, Text = "First loot!" },
+		} :: { [number]: { Coins: number, Xp: number, Text: string } },
+		GateProofStuds = 24, -- server: how close to the Gate landmark counts as "at the gate"
+		-- Phones: HUD ScreenGuis hidden until the tutorial is done, so one goal is all you see.
+		HideOnPhoneUntilDone = { "QuestTracker", "BountyLine", "PartyHud" },
 	},
 
 	-- First-time controls card. Shown on your first kit, hides on its own; H brings it back.

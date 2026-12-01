@@ -30,6 +30,8 @@ local SkillLoadout = require(script.SkillLoadout)
 local CrystalStaffSpin = require(script.CrystalStaffSpin)
 local SoundFX = require(script.SoundFX)
 local TownLife = require(script.TownLife)
+local TownAmbience = require(script.TownAmbience)
+local Townsfolk = require(script.Townsfolk)
 local ZoneLook = require(script.ZoneLook)
 local ZoneMonsterAnimator = require(script.ZoneMonsterAnimator)
 local KeeperAnimator = require(script.KeeperAnimator)
@@ -45,22 +47,31 @@ local ForgeCard = require(script.ForgeCard)
 local QuestTracker = require(script.QuestTracker)
 local BountyLine = require(script.BountyLine)
 local Errands = require(script.Errands)
+local Story = require(script.Story)
 local GatherFx = require(script.GatherFx)
 local GatherBag = require(script.GatherBag)
 local GatherJuice = require(script.GatherJuice)
 local GearPrompt = require(script.GearPrompt)
 local WildEliteFx = require(script.WildEliteFx)
 local BossAnimator = require(script.BossAnimator)
+local WildSounds = require(script.WildSounds)
 local SettingsPanel = require(script.SettingsPanel)
 local TitleScreen = require(script.TitleScreen)
 local TownMap = require(script.TownMap)
+local WorldLife = require(script.WorldLife)
+local WorldDiscoveryUi = require(script.WorldDiscoveryUi)
 local Tutorial = require(script.Tutorial)
 local PortalCountdown = require(script.PortalCountdown)
 local HudVisibility = require(script.HudVisibility)
 local PartyHud = require(script.PartyHud)
+local FriendInvite = require(script.FriendInvite)
 local ShopCard = require(script.ShopCard)
 local WildFeel = require(script.WildFeel)
 local XpBar = require(script.XpBar)
+local DailyCard = require(script.DailyCard)
+local LegendsBook = require(script.LegendsBook)
+local PetFollow = require(script.PetFollow)
+local StatsPanel = require(script.StatsPanel)
 
 -- Camera needs nothing from the server, so it starts first.
 CameraOptions.start()
@@ -100,9 +111,12 @@ Spectate.start()
 CharacterSelect.start()
 CreatureRim.start()
 TownLife.start()
+TownAmbience.start() -- town particles by day/night, torch flicker, warm glow in town
+task.spawn(Townsfolk.start) -- (own thread: an error here never stops the rest) townsfolk, kids, dog and cat living in the town (cosmetic, client only)
 ZoneLook.start() -- world zones: light, weather and name banner
 ZoneMonsterAnimator.start() -- zone monsters: bones posed from code
 KeeperAnimator.start() -- calm idle for shopkeepers that wear a rigged 3D model
+PetFollow.start() -- pets trot after their owners (cosmetic)
 CoinCounter.start()
 DamageVignette.start()
 BossBar.start()
@@ -114,20 +128,28 @@ ForgeCard.start()
 QuestTracker.start()
 BountyLine.start()
 Errands.start() -- town errand line + "!"/"?" over givers + find beacons
+Story.start() -- the main story: top line + arrow, light column, "!" on the Elder, chapter cards
 GatherFx.start() -- chopping / mining show in the open world
 GatherBag.start() -- wood + stone counter next to the coins
 GatherJuice.start() -- gathering sounds, lucky hits, Frenzy, golden nodes, rare finds, tool upgrades
 WildEliteFx.start() -- elite / boss power tells fill up, trophy gems spin and sparkle
 BossAnimator.start() -- the wild boss's own walk and roar clips on its real model
+WildSounds.start() -- boss / elite / trophy sounds (our own files, silent until uploaded)
 SettingsPanel.start()
 TitleScreen.start()
 TownMap.start()
+WorldLife.start() -- open world ambient life: birds, butterflies, fireflies, aurora, lava bursts
+WorldDiscoveryUi.start() -- discovery banner, waystone + lore cards, local chest states
 Tutorial.start()
 PortalCountdown.start()
 PartyHud.start()
+FriendInvite.start() -- Roblox friend-invite button + friend bonus badge
 HudVisibility.start()
 ShopCard.start()
 CreatureTelegraphs.start()
 WildFeel.start() -- extra hit feel on wild-camp creatures only
+StatsPanel.start() -- hero stat points screen (opened from the XP bar / Menu)
 XpBar.start() -- hero level, XP bar, level-up popup + burst
 GearPrompt.start() -- Armory prompts show your own costs / equipped state
+DailyCard.start() -- daily login streak reward card (after the tutorial is done)
+LegendsBook.start() -- the Legends Book: creatures, places, gear, trophies and their titles

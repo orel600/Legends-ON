@@ -60,7 +60,7 @@ local WildConfig = {
 		{
 			Id = "WolfDen",
 			Name = "Biter Den",
-			Position = Vector3.new(-60, 0, -218),
+			Position = Vector3.new(-110, 0, -240), -- > 90 from the gate, bell and Hunter (Carcassonne wall, 30.11)
 			Groups = { { Type = "W1", Count = 4 } },
 			NightExtra = { Type = "W1", Count = 2 },
 			HealthScale = 1,
@@ -92,7 +92,7 @@ local WildConfig = {
 		{
 			Id = "Grove",
 			Name = "Rotting Grove",
-			Position = Vector3.new(50, 0, 175),
+			Position = Vector3.new(215, 0, 125), -- > 90 from the town, Frostfang gate and errands (Carcassonne wall, 30.11)
 			Groups = { { Type = "W5", Count = 1 }, { Type = "W2", Count = 2 } },
 			NightExtra = { Type = "W5", Count = 1 },
 			HealthScale = 1,
@@ -159,7 +159,7 @@ local WildConfig = {
 	Hunter = {
 		Name = "Hunter Rowan", -- was "Bram", the same name as the town merchant (audit 30.11)
 		-- east of the road past the bridge, > 90 studs from Biter Den so visiting him never wakes it (Asta 25.11)
-		Position = Vector3.new(40, 0, -186),
+		Position = Vector3.new(34, 0, -248), -- moved out with the gate (Carcassonne wall, 30.11)
 		Yaw = -90, -- faces the road (-X)
 		Lines = {
 			"The woods are crawling with them. I pay for every camp you clear.",

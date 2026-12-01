@@ -266,6 +266,47 @@ local WildLooksConfig = {
 				{ Shape = "Block", Size = V(1.8, 0.25, 0.4), At = V(0, 0.75, 0.45), Color = C(60, 64, 100) },
 			},
 		},
+		-- The main story's last reward (StoryConfig, chapter 6): stone shoulder guards with the
+		-- Wardens' green glow, and a short sash down the back. Sits clear of the Night Cape.
+		WardenMantle = {
+			Name = "Warden's Mantle",
+			Attach = "UpperTorso",
+			Pieces = join(
+				pairX({
+					Shape = "Block",
+					Size = V(1, 0.4, 1.15),
+					At = V(1.05, 0.82, 0),
+					Angles = V(0, 0, -18),
+					Color = C(120, 124, 132),
+					Material = Enum.Material.Slate,
+				}),
+				pairX({
+					Shape = "Block",
+					Size = V(0.95, 0.12, 0.16),
+					At = V(1.08, 1.04, -0.5),
+					Angles = V(0, 0, -18),
+					Color = C(110, 255, 140),
+					Glow = true,
+				}),
+				{
+					{
+						Shape = "Ball",
+						Size = V(0.32, 0.32, 0.32),
+						At = V(0, 0.55, -0.58),
+						Color = C(110, 255, 140),
+						Glow = true,
+					},
+					{
+						Shape = "Block",
+						Size = V(0.5, 1.9, 0.1),
+						At = V(0.35, -0.2, 0.8),
+						Angles = V(6, 0, -6),
+						Color = C(46, 92, 60),
+						Material = Enum.Material.Fabric,
+					},
+				}
+			),
+		},
 		BruteCrown = {
 			Name = "Brute Crown",
 			Attach = "Head",

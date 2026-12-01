@@ -48,7 +48,7 @@ local ErrandConfig = {
 	SwitchSeconds = 5, -- tap a second giver again within this to drop your errand and help them
 	GoalRefreshSeconds = 3, -- client: re-pick the nearest camp / grove for the compass GOAL
 	BeamHeight = 60, -- the light over an active find spot (client Errands)
-	MarkerOffset = 4.8, -- the "!" / "?" this far above a giver's body centre (just over the head)
+	MarkerOffset = 5.6, -- the "!" / "?" this far above a giver's body centre (just over the head)
 
 	Givers = {
 		{ Id = "Hilda", Name = "Barkeep Hilda", Errands = { "HildaWood", "HildaDen" } },
