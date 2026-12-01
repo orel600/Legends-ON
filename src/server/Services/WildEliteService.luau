@@ -930,6 +930,16 @@ function WildEliteService.reportKill(player: Player, affixId: string)
 	end
 end
 
+-- Puts an awake Gnarlhorn back to sleep (the hourly world boss is coming: one boss at a time).
+function WildEliteService.sleepBoss()
+	if boss.state ~= "Awake" then
+		return
+	end
+	clearBossRoom()
+	notifyAll(fill(Cfg.Text.BossSleep, { name = BossCfg.Name }))
+	endBoss(BossCfg.IntervalSeconds)
+end
+
 -- Gnarlhorn does not wake while `blocked()` answers true (it tries again a minute later).
 function WildEliteService.setBossBlocked(blocked: () -> boolean)
 	bossBlocked = blocked

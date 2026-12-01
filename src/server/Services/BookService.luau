@@ -282,7 +282,7 @@ function BookService.start()
 
 	HealthService.onDied(onDied)
 	WildEliteService.onEliteKilled(function(player: Player, affixId: string, isBoss: boolean)
-		if player.Parent then
+		if player.Parent and affixId ~= "WorldBoss" then -- the "Boss" entry is Gnarlhorn
 			record(player, "Elite", if isBoss then "Boss" else affixId, true)
 		end
 	end)

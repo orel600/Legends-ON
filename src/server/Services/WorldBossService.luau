@@ -18,6 +18,7 @@ local WildConfig = require(ReplicatedStorage.Shared.Config.WildConfig)
 local WildEliteConfig = require(ReplicatedStorage.Shared.Config.WildEliteConfig)
 local WorldBossConfig = require(ReplicatedStorage.Shared.Config.WorldBossConfig)
 local WorldZonesConfig = require(ReplicatedStorage.Shared.Config.WorldZonesConfig)
+local WorldZones = require(ReplicatedStorage.Shared.WorldZones)
 local ArenaService = require(script.Parent.ArenaService)
 local CreatureService = require(script.Parent.CreatureService)
 local GearLootService = require(script.Parent.GearLootService)
@@ -261,8 +262,14 @@ end
 
 local function wake()
 	local boss = s.boss or bossFor(s.wakeAt)
-	local playerCount = #Players:GetPlayers()
-	if playerCount == 0 then
+	-- health counts only players in the open world (not those in an arena run)
+	local playerCount = 0
+	for _, player in Players:GetPlayers() do
+		if WorldZones.isOverworld(player:GetAttribute("Zone")) then
+			playerCount += 1
+		end
+	end
+	if #Players:GetPlayers() == 0 then
 		finish()
 		return
 	end
@@ -288,6 +295,13 @@ local function wake()
 		if model.Parent then
 			ZoneMonsterService.wear(model, boss.Monster, boss.Height)
 			model:SetAttribute("DisplayName", boss.Name) -- wear() sets the monster's own name
+			-- the name tag was put on the small body's head: lift it over the giant
+			local root = rootOf(model)
+			local tag = model:FindFirstChild("EliteTag", true)
+			if root and tag and tag:IsA("BillboardGui") then
+				tag.Parent = root
+				tag.StudsOffset = Vector3.new(0, boss.Height - root.Size.Y / 2 + 3, 0)
+			end
 		end
 	end)
 	WildEliteService.adopt(model, boss.Name, boss.Affixes, boss.Color, Cfg.DamageScale, function(info)
@@ -300,7 +314,9 @@ local function wake()
 	s.awakeAt = os.clock()
 	s.lastNearAt = os.clock()
 	table.clear(s.damage)
-	placeMarker(boss)
+	if not s.marker then -- placed at the warning already (one horn, not two)
+		placeMarker(boss)
+	end
 	setClientState("Awake", boss, os.time())
 	notifyAll(fill(Cfg.Text.Awake, { name = boss.Name, place = boss.Place }))
 	print(`[WorldBoss] {boss.Id} woke for {playerCount} player(s), health x{scale}`)
@@ -325,6 +341,7 @@ local function tick()
 			s.state = "Coming"
 			s.boss = boss
 			s.reminded = s.wakeAt - now <= Cfg.ReminderSeconds
+			WildEliteService.sleepBoss() -- one boss at a time
 			placeMarker(boss)
 			setClientState("Coming", boss, s.wakeAt)
 			local minutes = math.max(1, math.ceil((s.wakeAt - now) / 60))
