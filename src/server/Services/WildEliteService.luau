@@ -488,7 +488,8 @@ local function onCampWoke(info: WildService.WokeInfo)
 	model:SetAttribute("EliteAffix", affixId)
 	model:SetAttribute("EliteDamageScale", Cfg.EliteDamageScale)
 	aura(model, affix.Color, false)
-	nameTag(model, `★ {name}`, affix.Color, false)
+	model:SetAttribute("Tier", "Epic") -- rarity tier (RarityConfig): elites are Epic
+	nameTag(model, `★ Epic {name}`, affix.Color, false)
 	elites[model] = { model = model, name = name, powers = powersOf({ affixId }), isBoss = false, night = info.night }
 	for _, player in playersNear(info.position, WildConfig.ActivateRange) do
 		RewardService.notify(player, fill(Cfg.Text.EliteAppears, { name = name }))
@@ -632,6 +633,7 @@ local function wakeBoss()
 		return
 	end
 	model:SetAttribute("WildBoss", true)
+	model:SetAttribute("Tier", "Boss") -- rarity tier (RarityConfig)
 	model:SetAttribute("BossName", BossCfg.Name)
 	model:SetAttribute("DisplayName", BossCfg.Name)
 	model:SetAttribute("EliteAffix", "Boss")

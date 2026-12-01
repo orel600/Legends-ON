@@ -567,6 +567,10 @@ local CombatConfig = {
 		BarHeight = 10,
 		BarOffsetY = 3.5, -- studs above the model's root part
 		BarMaxDistance = 120,
+		-- Rarity tag above a wild creature's bar (RarityConfig tiers, WildPackService)
+		TierTagWidth = 170, -- pixels
+		TierTagHeight = 18,
+		TierTagGap = 0.9, -- studs above the bar
 		-- Asta 30.11 (phone captures): overhead bars and skill pips with AlwaysOnTop never showed, while
 		-- the NPC "!" markers (AlwaysOnTop off, LightInfluence 0) always did. Off = drawn in the world.
 		OverheadAlwaysOnTop = false,
