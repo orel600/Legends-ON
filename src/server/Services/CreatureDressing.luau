@@ -55,12 +55,13 @@ local function place(root: BasePart, body: Vector3, piece: CreatureDressingConfi
 end
 
 -- Adds the slot's dressing to `model` (no-op for slots without one, or when switched off).
-function CreatureDressing.apply(model: Model, typeId: string, root: BasePart, body: Vector3)
+-- hasModel: the place gave it a real model (ModelSwap); slots marked OnlyWithoutModel then skip.
+function CreatureDressing.apply(model: Model, typeId: string, root: BasePart, body: Vector3, hasModel: boolean?)
 	if not CreatureDressingConfig.Enabled then
 		return
 	end
 	local dressing = CreatureDressingConfig.Slots[typeId]
-	if not dressing or not dressing.Enabled then
+	if not dressing or not dressing.Enabled or (dressing.OnlyWithoutModel and hasModel) then
 		return
 	end
 	local folder = Instance.new("Model")

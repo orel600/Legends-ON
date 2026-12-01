@@ -371,7 +371,10 @@ function TownProps.building(parent: Instance, def: TownConfig.Building, index: n
 					m,
 					"Brace",
 					Vector3.new(0.4, h * 0.5, 0.25),
-					cf * CFrame.new(sx * w * 0.3, h * 0.76, sz * (d / 2 + 0.1)) * CFrame.Angles(0, 0, math.rad(sx * 35)),
+					-- d / 2 + 0.05: just behind the window glass, so the two faces do not flicker
+					cf
+						* CFrame.new(sx * w * 0.3, h * 0.76, sz * (d / 2 + 0.05))
+						* CFrame.Angles(0, 0, math.rad(sx * 35)),
 					Pal.WoodDark,
 					Enum.Material.Wood,
 					DECOR
@@ -386,7 +389,7 @@ function TownProps.building(parent: Instance, def: TownConfig.Building, index: n
 		m,
 		"Door",
 		Vector3.new(3.2, doorH, 0.3),
-		cf * CFrame.new(0, 1 + doorH / 2, -d / 2 - 0.1),
+		cf * CFrame.new(0, 1 + doorH / 2, -d / 2 - 0.16), -- in front of the floor band (same face flickered)
 		Pal.Wood,
 		Enum.Material.Wood,
 		DECOR

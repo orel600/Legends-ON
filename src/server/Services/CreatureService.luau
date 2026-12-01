@@ -245,8 +245,8 @@ function CreatureService.spawn(
 	if not root.Anchored then
 		root:SetNetworkOwner(nil) -- server owns creature physics
 	end
-	ModelSwap.applyCreature(model, typeId, def.Role, root) -- real model if the place has one
-	CreatureDressing.apply(model, typeId, root, def.BodySize) -- stage 2 look-only pieces (horns, crowns...)
+	local hasModel = ModelSwap.applyCreature(model, typeId, def.Role, root) -- real model if the place has one
+	CreatureDressing.apply(model, typeId, root, def.BodySize, hasModel) -- look-only pieces (horns, crowns...)
 
 	local creature: Creature = {
 		model = model,
