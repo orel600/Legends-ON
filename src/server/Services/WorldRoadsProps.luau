@@ -75,7 +75,7 @@ local function label(board: BasePart, text: string, color: Color3, faces: { Enum
 		gui.LightInfluence = 1
 		gui.Parent = board
 		local t = Instance.new("TextLabel")
-		t.Size = UDim2.new(0.9, 0, 0.8, 0)
+		t.Size = UDim2.fromScale(0.9, 0.8)
 		t.Position = UDim2.fromScale(0.05, 0.1)
 		t.BackgroundTransparency = 1
 		t.Text = text
