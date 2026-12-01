@@ -5,6 +5,8 @@
 --                      same name replaced, others kept). The repo's models/ folder, exported with
 --                      tools/ci/export-models.luau from the local place files that hold the imported models.
 --   --require-models   stop if the result has no models at all, so a place without them is never saved.
+--   --workspace-attribute <Name>=<true|false|number|text>   set an attribute on Workspace (per-place switches,
+--                      e.g. SoloLaterStages=true on Nir's test place only).
 --
 -- Why: real models (Meshy monsters, weapons, NPCs) are imported into the PLACE (ServerStorage.Models),
 -- not into Rojo. Saving a plain `rojo build` would wipe them. So we take the place as it is now and
@@ -17,6 +19,7 @@ local serde = require("@lune/serde")
 
 local basePath, codePath, outPath = process.args[1], process.args[2], process.args[3]
 local modelsDir, requireModels = nil, false
+local attributes = {}
 do
 	local i = 4
 	while process.args[i] do
@@ -27,6 +30,19 @@ do
 		elseif arg == "--require-models" then
 			requireModels = true
 			i += 1
+		elseif arg == "--workspace-attribute" then
+			local name, raw = string.match(process.args[i + 1] or "", "^([%w_]+)=(.*)$")
+			assert(name, "--workspace-attribute needs Name=value")
+			local value: any = raw
+			if raw == "true" then
+				value = true
+			elseif raw == "false" then
+				value = false
+			elseif tonumber(raw) then
+				value = tonumber(raw)
+			end
+			attributes[name] = value
+			i += 2
 		else
 			error(`unknown option {arg}`)
 		end
@@ -138,6 +154,11 @@ if modelsDir then
 			end
 		end
 	end
+end
+
+for name, value in attributes do
+	base:GetService("Workspace"):SetAttribute(name, value)
+	print(`Workspace attribute {name} = {tostring(value)}`)
 end
 
 -- Report the models in the result, so the log shows nothing was lost.

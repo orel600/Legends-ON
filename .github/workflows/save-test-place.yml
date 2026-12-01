@@ -45,7 +45,8 @@ jobs:
         run: |
           python3 tools/ci/roblox_cloud.py download "$TEST_PLACE_ID" base.rbxl
           # models/ = the imported models, exported from Nir's local places (tools/ci/export-models.luau).
-          lune run tools/ci/merge-place base.rbxl code.rbxl merged.rbxl --models models --require-models
+          lune run tools/ci/merge-place base.rbxl code.rbxl merged.rbxl --models models --require-models \
+            --workspace-attribute SoloLaterStages=true # Nir's test place only: solo play in arena stages 2-3
       - name: Save to Nir's test place (never published)
         id: save
         run: python3 tools/ci/roblox_cloud.py save "$UNIVERSE_ID" "$TEST_PLACE_ID" merged.rbxl

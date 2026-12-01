@@ -20,13 +20,19 @@ local function pick(list: { number }, players: number): number
 	return list[math.clamp(players, 1, #list)]
 end
 
+-- On in BalanceConfig, or for this place only via a Workspace attribute (Nir's test place).
+local function soloEnabled(): boolean
+	return BalanceConfig.SoloLaterStages.Enabled
+		or workspace:GetAttribute(BalanceConfig.SoloLaterStages.PlaceAttribute) == true
+end
+
 local function solo(stage: number, players: number): boolean
-	return BalanceConfig.SoloLaterStages.Enabled and stage >= 2 and players <= 1
+	return soloEnabled() and stage >= 2 and players <= 1
 end
 
 -- May a party this small enter / continue into a stage that asks for more players?
 function BalanceService.soloAllowed(): boolean
-	return BalanceConfig.SoloLaterStages.Enabled
+	return soloEnabled()
 end
 
 local function scaleOf(stage: number, players: number, field: "Health" | "Damage" | "Count"): number

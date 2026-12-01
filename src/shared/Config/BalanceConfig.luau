@@ -18,8 +18,11 @@ local BalanceConfig = {
 	-- SOLO PLAY IN STAGES 2-3 (default OFF: Orel's rule is 2+ players from stage 2).
 	-- On: one player may start or continue into stages 2-3 (their pads and the stage-to-stage
 	-- continue ignore MinPlayers), and a SOLO wave in stage 2+ gets these extra multipliers.
+	-- A single place can also turn it on with a Workspace attribute of this name set to true:
+	-- the "save test place" workflow sets it on Nir's test place only, so Orel's place is unchanged.
 	SoloLaterStages = {
 		Enabled = false,
+		PlaceAttribute = "SoloLaterStages",
 		Health = 0.7,
 		Damage = 0.75,
 		Count = 0.75,
