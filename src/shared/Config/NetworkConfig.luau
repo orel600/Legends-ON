@@ -39,6 +39,8 @@ local NetworkConfig = {
 		PartyRequest = { Kind = "Event", MaxRequests = 4, WindowSeconds = 1 } :: RemoteSpec,
 		-- Server -> one client: their party and pending invites (PartyService).
 		PartyState = { Kind = "Event", MaxRequests = 0, WindowSeconds = 1 } :: RemoteSpec,
+		-- Client -> server: travel to this waystone (place id, WorldDiscoveryConfig). Server checks it all.
+		WaystoneTravel = { Kind = "Event", MaxRequests = 2, WindowSeconds = 1 } :: RemoteSpec,
 		-- Client -> server: "I want this class" (class id). Answers { ok, reason }.
 		KitSelect = { Kind = "Function", MaxRequests = 2, WindowSeconds = 1 } :: RemoteSpec,
 		-- Client -> server: save one setting (key, value); PrefsService validates. Cosmetic only.

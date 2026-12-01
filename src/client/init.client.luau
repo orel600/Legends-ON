@@ -55,6 +55,8 @@ local WildSounds = require(script.WildSounds)
 local SettingsPanel = require(script.SettingsPanel)
 local TitleScreen = require(script.TitleScreen)
 local TownMap = require(script.TownMap)
+local WorldLife = require(script.WorldLife)
+local WorldDiscoveryUi = require(script.WorldDiscoveryUi)
 local Tutorial = require(script.Tutorial)
 local PortalCountdown = require(script.PortalCountdown)
 local HudVisibility = require(script.HudVisibility)
@@ -125,6 +127,8 @@ WildSounds.start() -- boss / elite / trophy sounds (our own files, silent until 
 SettingsPanel.start()
 TitleScreen.start()
 TownMap.start()
+WorldLife.start() -- open world ambient life: birds, butterflies, fireflies, aurora, lava bursts
+WorldDiscoveryUi.start() -- discovery banner, waystone + lore cards, local chest states
 Tutorial.start()
 PortalCountdown.start()
 PartyHud.start()

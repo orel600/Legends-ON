@@ -1,0 +1,595 @@
+--!strict
+-- World discovery (WorldDiscoveryConfig): landmarks, waystones (fast travel), secret chests, supply
+-- caches and lore stones across the open world. Server only, authoritative for every reward.
+--   * Walk near a landmark once: "Discovered" + its waystone is attuned (saved).
+--   * Waystone "Travel" prompt: the client shows the list; it sends WaystoneTravel(id). The server checks
+--     the target is attuned, you stand at a waystone, you are alive and in the open world, then moves you.
+--   * Secret chests: once per player (saved), riskier regions pay more, some give that region's trophy.
+--   * Supply caches: per player, again after a cooldown (saved as a ready time).
+--   * Lore stones: first read pays a little; all of them pay a Warden Heart.
+-- Saved as data.Discovery = { Places, Secrets, Lore, Caches } (made on load, no schema bump).
+-- Mirrored to player attributes for the client: DiscPlaces / DiscSecrets / DiscLore (comma lists)
+-- and Cache_<id> (unix time it is ready again).
+
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Cfg = require(ReplicatedStorage.Shared.Config.WorldDiscoveryConfig)
+local WorldZonesConfig = require(ReplicatedStorage.Shared.Config.WorldZonesConfig)
+local WorldZones = require(ReplicatedStorage.Shared.WorldZones)
+local TownClock = require(ReplicatedStorage.Shared.TownClock)
+local PlayerData = require(script.Parent.PlayerData)
+local Remotes = require(script.Parent.Remotes)
+local Validate = require(script.Parent.Validate)
+local RewardService = require(script.Parent.RewardService)
+local LevelService = require(script.Parent.LevelService)
+local GatherService = require(script.Parent.GatherService)
+local WildEliteService = require(script.Parent.WildEliteService)
+local HealthService = require(script.Parent.HealthService)
+local Props = require(script.Parent.WorldDiscoveryProps)
+local ActionState = require(script.Parent.ActionState)
+
+type Place = Cfg.Place
+type Secret = Cfg.Secret
+type Reward = Cfg.Reward
+
+local TOP = Cfg.GroundTop
+
+local WorldDiscoveryService = {}
+
+local placeById: { [string]: Place } = {}
+local waystoneAt: { [string]: Vector3 } = {} -- place id -> stone ground point
+local secretSpot: { [string]: Vector3 } = {} -- where each secret chest really stands (after the builds)
+local cacheById: { [string]: Cfg.Cache } = {}
+local lastTravel: { [Player]: number } = {}
+local lastBurnWarn: { [Player]: number } = {}
+
+-- ── saved data ─────────────────────────────────────────────────────────
+
+type Disc = {
+	Places: { [string]: boolean },
+	Secrets: { [string]: boolean },
+	Lore: { [string]: boolean },
+	Caches: { [string]: number },
+}
+
+local function disc(player: Player): Disc?
+	local data = PlayerData.get(player)
+	if not data then
+		return nil
+	end
+	local d = data.Discovery
+	if type(d) ~= "table" then
+		d = {}
+		data.Discovery = d
+	end
+	for _, key in { "Places", "Secrets", "Lore", "Caches" } do
+		if type(d[key]) ~= "table" then
+			d[key] = {}
+		end
+	end
+	return d :: Disc
+end
+
+local function list(set: { [string]: any }): string
+	local ids = {}
+	for id in set do
+		table.insert(ids, id)
+	end
+	table.sort(ids)
+	return table.concat(ids, ",")
+end
+
+local function mirror(player: Player, d: Disc)
+	player:SetAttribute("DiscPlaces", list(d.Places))
+	player:SetAttribute("DiscSecrets", list(d.Secrets))
+	player:SetAttribute("DiscLore", list(d.Lore))
+	for id, readyAt in d.Caches do
+		if cacheById[id] then
+			player:SetAttribute(`Cache_{id}`, readyAt)
+		end
+	end
+end
+
+-- ── rewards ────────────────────────────────────────────────────────────
+
+local function fill(text: string, values: { [string]: any }): string
+	return (
+		string.gsub(text, "{(%w+)}", function(key: string)
+			local v = values[key]
+			return if v ~= nil then tostring(v) else ""
+		end)
+	)
+end
+
+local function grant(player: Player, reward: Reward, source: string)
+	if reward.Coins > 0 then
+		RewardService.addCoins(player, reward.Coins, source)
+	end
+	if reward.Xp > 0 then
+		LevelService.addXp(player, reward.Xp, source)
+	end
+	if reward.Wood and reward.Wood > 0 then
+		GatherService.add(player, "Wood", reward.Wood)
+	end
+	if reward.Stone and reward.Stone > 0 then
+		GatherService.add(player, "Stone", reward.Stone)
+	end
+	if reward.Trophy then
+		WildEliteService.grant(player, reward.Trophy, reward.TrophyCount or 1)
+	end
+end
+
+local function rootOf(player: Player): BasePart?
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	return if root and root:IsA("BasePart") then root else nil
+end
+
+local function alive(player: Player): boolean
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	return humanoid ~= nil and humanoid.Health > 0
+end
+
+-- In the open world (not in an arena run)?
+local function inWorld(player: Player): boolean
+	return WorldZones.isOverworld(player:GetAttribute("Zone"))
+end
+
+local function near(player: Player, at: Vector3, range: number): boolean
+	local root = rootOf(player)
+	return root ~= nil and (root.Position - at).Magnitude <= range
+end
+
+local function isNight(): boolean
+	return TownClock.isNight(TownClock.clockTime(workspace:GetServerTimeNow()))
+end
+
+-- ── discovery ──────────────────────────────────────────────────────────
+
+local function discover(player: Player, place: Place)
+	local d = disc(player)
+	if not d or d.Places[place.Id] then
+		return
+	end
+	d.Places[place.Id] = true
+	mirror(player, d)
+	grant(player, Cfg.DiscoverReward, "Discovery")
+	RewardService.notify(
+		player,
+		`{fill(Cfg.Text.Discovered, { name = place.Name })}  +{Cfg.DiscoverReward.Coins} coins`
+	)
+end
+
+-- ── prompts ────────────────────────────────────────────────────────────
+
+local function prompt(parent: BasePart, name: string, action: string, object: string, hold: number): ProximityPrompt
+	local p = Instance.new("ProximityPrompt")
+	p.Name = name
+	p.ActionText = action
+	p.ObjectText = object
+	p.HoldDuration = hold
+	p.MaxActivationDistance = Cfg.PromptDistance
+	p.RequiresLineOfSight = false
+	p.Exclusivity = Enum.ProximityPromptExclusivity.OneGlobally
+	p.Parent = parent
+	return p
+end
+
+-- Also checks height: a chest up a climb (tower top, Titan's palm) can't be opened from the ground.
+local function canReach(player: Player, at: Vector3): boolean
+	local root = rootOf(player)
+	if not root or not alive(player) then
+		return false
+	end
+	local d = root.Position - at
+	return Vector3.new(d.X, 0, d.Z).Magnitude <= Cfg.PromptDistance + Cfg.ServerReachSlack
+		and math.abs(d.Y - 3) <= Cfg.ServerReachHeight
+end
+
+local function openSecret(player: Player, secret: Secret)
+	local at = secretSpot[secret.Id]
+	if not at or not canReach(player, at) then
+		return
+	end
+	if secret.NightOnly and not isNight() then
+		RewardService.notify(player, Cfg.Text.NightOnly)
+		return
+	end
+	local d = disc(player)
+	if not d or d.Secrets[secret.Id] then
+		return
+	end
+	d.Secrets[secret.Id] = true
+	mirror(player, d)
+	grant(player, secret.Reward, "Secret")
+	local extra = if secret.Reward.Trophy then "  +trophy" else ""
+	RewardService.notify(
+		player,
+		`{fill(Cfg.Text.SecretFound, { name = secret.Name })}  +{secret.Reward.Coins} coins{extra}`
+	)
+end
+
+local rng = Random.new()
+
+local function openCache(player: Player, cache: Cfg.Cache)
+	if not canReach(player, cache.Position) then
+		return
+	end
+	local d = disc(player)
+	if not d then
+		return
+	end
+	local now = os.time()
+	if (d.Caches[cache.Id] or 0) > now then
+		RewardService.notify(player, Cfg.Text.CacheEmpty)
+		return
+	end
+	local readyAt = now + Cfg.Cache.CooldownSeconds
+	d.Caches[cache.Id] = readyAt
+	player:SetAttribute(`Cache_{cache.Id}`, readyAt)
+	local range = Cfg.Cache.Coins[cache.Region]
+	local coins = rng:NextInteger(range.Min, range.Max)
+	local res = rng:NextInteger(Cfg.Cache.Resources.Min, Cfg.Cache.Resources.Max)
+	grant(player, {
+		Coins = coins,
+		Xp = Cfg.Cache.Xp,
+		Wood = if rng:NextNumber() < 0.5 then res else nil,
+		Stone = if rng:NextNumber() >= 0.5 then res else nil,
+	}, "Cache")
+	RewardService.notify(player, fill(Cfg.Text.CacheOpened, { coins = coins }))
+end
+
+local function readLore(player: Player, lore: Cfg.Lore)
+	if not canReach(player, lore.Position) then
+		return
+	end
+	local d = disc(player)
+	if not d or d.Lore[lore.Id] then
+		return -- the client shows the text again; only the first read pays
+	end
+	d.Lore[lore.Id] = true
+	mirror(player, d)
+	grant(player, Cfg.LoreReward, "Lore")
+	local all = true
+	for _, l in Cfg.Lore do
+		if not d.Lore[l.Id] then
+			all = false
+			break
+		end
+	end
+	if all then
+		grant(player, Cfg.LoreCompleteReward, "LoreComplete")
+		RewardService.notify(player, Cfg.Text.LoreAll)
+	end
+end
+
+-- ── travel ─────────────────────────────────────────────────────────────
+
+local function arrivePoint(placeId: string): CFrame
+	local stone = waystoneAt[placeId]
+	local place = placeById[placeId]
+	local yaw = math.rad(place.Yaw)
+	local base = CFrame.new(stone + Vector3.new(0, TOP, 0)) * CFrame.Angles(0, yaw, 0)
+	return base * CFrame.new(Cfg.Waystone.ArriveOffset)
+end
+
+local function travel(player: Player, id: any)
+	local place = placeById[id]
+	if not place then
+		return
+	end
+	local d = disc(player)
+	if not d or not d.Places[place.Id] then
+		RewardService.notify(player, Cfg.Text.TravelLocked)
+		return
+	end
+	local now = os.clock()
+	local character = player.Character
+	local downed = character ~= nil and ActionState.get(character) == "Downed"
+	if
+		downed
+		or not alive(player)
+		or not inWorld(player)
+		or now - (lastTravel[player] or -math.huge) < Cfg.Waystone.TravelCooldown
+	then
+		RewardService.notify(player, Cfg.Text.TravelBusy)
+		return
+	end
+	local atStone = false
+	for placeId, stone in waystoneAt do
+		if d.Places[placeId] and near(player, stone, Cfg.Waystone.UseRange) then
+			atStone = true
+			break
+		end
+	end
+	if not atStone then
+		RewardService.notify(player, Cfg.Text.TravelFar)
+		return
+	end
+	lastTravel[player] = now
+	if character then
+		character:PivotTo(arrivePoint(place.Id))
+	end
+end
+
+-- ── building ───────────────────────────────────────────────────────────
+
+-- WorldZones scatters trees, rocks and crystals at random; clear the ones standing in our builds.
+local CLEARABLE = {
+	Pine = true,
+	BurntTree = true,
+	Rock = true,
+	RockCap = true,
+	Crystal = true,
+	Basalt = true,
+	Vent = true,
+}
+
+local function clearZoneProps(spots: { { at: Vector3, r: number } })
+	local zones = workspace:FindFirstChild(WorldZonesConfig.FolderName)
+	if not zones then
+		return
+	end
+	local removed = 0
+	for _, zoneFolder in zones:GetChildren() do
+		for _, child in zoneFolder:GetChildren() do
+			local isPatch = string.sub(child.Name, 1, 5) == "Patch"
+			if CLEARABLE[child.Name] or isPatch then
+				local pos = if child:IsA("Model")
+					then child:GetPivot().Position
+					elseif child:IsA("BasePart") then child.Position
+					else nil
+				if pos then
+					for _, s in spots do
+						local flat = Vector3.new(pos.X - s.at.X, 0, pos.Z - s.at.Z)
+						if flat.Magnitude < s.r then
+							child:Destroy()
+							removed += 1
+							break
+						end
+					end
+				end
+			end
+		end
+	end
+	if removed > 0 then
+		print(`[WorldDiscovery] cleared {removed} zone props from landmark spots`)
+	end
+end
+
+local function tagLandmark(inst: Instance, label: string, kind: string)
+	inst:SetAttribute("Label", label)
+	inst:SetAttribute("Kind", kind)
+	CollectionService:AddTag(inst, "Landmark")
+end
+
+local function build(folder: Folder)
+	local rng = Random.new(2026)
+	local ground = function(p: Vector3): Vector3
+		return Vector3.new(p.X, TOP, p.Z)
+	end
+
+	-- clear WorldZones props first (landmarks, waystones, lore stones, caches in the zones)
+	local spots: { { at: Vector3, r: number } } = {}
+	for _, place in Cfg.Places do
+		if place.Clear > 0 then
+			table.insert(spots, { at = place.Center, r = place.Clear })
+		end
+		table.insert(spots, { at = place.Waystone, r = 9 })
+	end
+	for _, lore in Cfg.Lore do
+		table.insert(spots, { at = lore.Position, r = 6 })
+	end
+	for _, cache in Cfg.Caches do
+		table.insert(spots, { at = cache.Position, r = 6 })
+	end
+	for _, secret in Cfg.Secrets do
+		if secret.Position.Magnitude > 0 then
+			table.insert(spots, { at = secret.Position, r = 8 })
+		end
+	end
+	local isle = Cfg.MoltenIsle
+	table.insert(spots, { at = isle.Center, r = isle.LavaOuterRadius + 6 })
+	clearZoneProps(spots)
+
+	-- landmarks
+	for _, place in Cfg.Places do
+		local m: Model? = nil
+		if place.Build == "Tower" then
+			m = Props.tower(folder, ground(place.Center), rng)
+		elseif place.Build == "Titan" then
+			local titan, palm = Props.titan(folder, ground(place.Center), place.Yaw)
+			m = titan
+			secretSpot.TitanPalm = palm
+		elseif place.Build == "Forge" then
+			local forge, hoard = Props.forge(folder, ground(place.Center), place.Yaw, rng)
+			m = forge
+			secretSpot.ForgeVault = hoard
+		end
+		if m then
+			m:SetAttribute("PlaceId", place.Id)
+		end
+		-- the waystone faces the landmark's way; the compass shows it with the place's name
+		local stoneModel, stone = Props.waystone(folder, ground(place.Waystone), place.Yaw)
+		stoneModel:SetAttribute("PlaceId", place.Id)
+		tagLandmark(stoneModel, place.Name, "Waystone")
+		waystoneAt[place.Id] = place.Waystone
+		local p = prompt(stone, "WaystonePrompt", "Travel", "Waystone", 0)
+		p:SetAttribute("PlaceId", place.Id)
+		p.Triggered:Connect(function(player: Player)
+			-- discovery happens by walking close; touching the stone also counts (e.g. after a respawn)
+			if near(player, place.Waystone, Cfg.Waystone.UseRange) then
+				discover(player, place)
+			end
+		end)
+	end
+
+	-- secret sets
+	for _, secret in Cfg.Secrets do
+		if secret.Id == "FairyRing" then
+			Props.fairyRing(folder, ground(secret.Position), rng)
+			secretSpot[secret.Id] = secret.Position
+		elseif secret.Id == "HollowLog" then
+			secretSpot[secret.Id] = Props.hollowLog(folder, ground(secret.Position), secret.Yaw)
+		elseif secret.Id == "MoltenIsle" then
+			Props.moltenIsle(
+				folder,
+				ground(isle.Center),
+				isle.IslandRadius,
+				isle.LavaOuterRadius,
+				isle.BridgeYaw,
+				isle.BridgeWidth
+			)
+			secretSpot[secret.Id] = secret.Position
+		elseif secret.Position.Magnitude > 0 then
+			secretSpot[secret.Id] = secret.Position
+		end
+	end
+	for _, secret in Cfg.Secrets do
+		local at = secretSpot[secret.Id]
+		if at then
+			local chest = Props.chest(folder, at, secret.Yaw, "Secret")
+			chest:SetAttribute("SecretId", secret.Id)
+			if secret.NightOnly then
+				chest:SetAttribute("NightOnly", true)
+			end
+			local hold = 0.5
+			if secret.Frozen then
+				local ice = Props.iceBlock(chest, at)
+				ice:SetAttribute("SecretIce", true)
+				hold = 1.6
+			end
+			local p = prompt(
+				chest.PrimaryPart :: BasePart,
+				"SecretPrompt",
+				if secret.Frozen then "Break ice" else "Open",
+				secret.Name,
+				hold
+			)
+			p:SetAttribute("SecretId", secret.Id)
+			p.Triggered:Connect(function(player: Player)
+				openSecret(player, secret)
+			end)
+		end
+	end
+
+	-- supply caches
+	for _, cache in Cfg.Caches do
+		local chest = Props.chest(folder, ground(cache.Position), cache.Yaw, "Cache")
+		chest:SetAttribute("CacheId", cache.Id)
+		local p = prompt(chest.PrimaryPart :: BasePart, "CachePrompt", "Open", "Supply cache", 0.3)
+		p:SetAttribute("CacheId", cache.Id)
+		p.Triggered:Connect(function(player: Player)
+			openCache(player, cache)
+		end)
+	end
+
+	-- lore stones
+	for _, lore in Cfg.Lore do
+		local _, slab = Props.loreStone(folder, ground(lore.Position), lore.Yaw)
+		local p = prompt(slab, "LorePrompt", "Read", lore.Title, 0)
+		p:SetAttribute("LoreId", lore.Id)
+		p.Triggered:Connect(function(player: Player)
+			readLore(player, lore)
+		end)
+	end
+end
+
+-- ── per-player checks ──────────────────────────────────────────────────
+
+local function onIsleLava(p: Vector3): boolean
+	local isle = Cfg.MoltenIsle
+	local flat = Vector3.new(p.X - isle.Center.X, 0, p.Z - isle.Center.Z).Magnitude
+	if flat <= isle.IslandRadius or flat >= isle.LavaOuterRadius then
+		return false
+	end
+	-- on the causeway (in its local space: x across, -z out from the island)?
+	local along = CFrame.new(isle.Center) * CFrame.Angles(0, math.rad(isle.BridgeYaw), 0)
+	local o = along:PointToObjectSpace(Vector3.new(p.X, isle.Center.Y, p.Z))
+	if math.abs(o.X) <= isle.BridgeWidth / 2 + 0.4 and o.Z < 0 then
+		return false
+	end
+	return true
+end
+
+local function tick()
+	for _, player in Players:GetPlayers() do
+		local root = rootOf(player)
+		local d = if root then disc(player) else nil
+		if root and d and inWorld(player) then
+			local p = root.Position
+			for _, place in Cfg.Places do
+				if not d.Places[place.Id] and place.DiscoverRadius > 0 then
+					local flat = Vector3.new(p.X - place.Center.X, 0, p.Z - place.Center.Z)
+					if flat.Magnitude <= place.DiscoverRadius then
+						discover(player, place)
+					end
+				end
+			end
+			-- the Molten Isle's lava burns like the Wastes' rivers (the causeway is safe)
+			local lava = WorldZonesConfig.Lava
+			if p.Y < lava.RootHeight and onIsleLava(p) then
+				local character = player.Character
+				if character then
+					HealthService.applyDamage(character, lava.Damage, { lingering = true })
+					local now = os.clock()
+					if now - (lastBurnWarn[player] or 0) > 3 then
+						lastBurnWarn[player] = now
+						RewardService.notify(player, WorldZonesConfig.Text.Burning)
+					end
+				end
+			end
+		end
+	end
+end
+
+local function validateTravel(id: any, ...: any): boolean
+	return select("#", ...) == 0 and Validate.isString(id, 32) and placeById[id] ~= nil
+end
+
+function WorldDiscoveryService.start()
+	for _, place in Cfg.Places do
+		placeById[place.Id] = place
+	end
+	for _, cache in Cfg.Caches do
+		cacheById[cache.Id] = cache
+	end
+
+	local folder = Instance.new("Folder")
+	folder.Name = Cfg.FolderName
+	folder:SetAttribute("PerfSweep", true) -- WorldPerf: small static parts lose shadows, no touch events
+	folder.Parent = workspace
+	build(folder)
+
+	PlayerData.onLoaded(function(player: Player)
+		local d = disc(player)
+		if not d then
+			return
+		end
+		for _, place in Cfg.Places do
+			if place.DiscoverRadius <= 0 then
+				d.Places[place.Id] = true -- the town's waystone is attuned from the start
+			end
+		end
+		mirror(player, d)
+	end)
+	Players.PlayerRemoving:Connect(function(player: Player)
+		lastTravel[player] = nil
+		lastBurnWarn[player] = nil
+	end)
+
+	Remotes.onEvent("WaystoneTravel", validateTravel, travel)
+
+	task.spawn(function()
+		while true do
+			tick()
+			task.wait(Cfg.CheckSeconds)
+		end
+	end)
+	print(`World discovery built ({#folder:GetDescendants()} instances)`)
+end
+
+return WorldDiscoveryService
