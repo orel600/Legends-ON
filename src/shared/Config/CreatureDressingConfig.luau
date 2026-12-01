@@ -36,66 +36,6 @@ local BONE = Color3.fromRGB(215, 205, 180)
 local CreatureDressingConfig = {
 	Enabled = true, -- master switch
 	Slots = {
-		W4 = { -- Swooper (1.12, Secre 3): an ice-feathered shell over the bare purple greybox flyer, so
-			-- the Frozen Spire flyers stop reading as floating pills. Places with a real W4 model keep it.
-			Enabled = true,
-			OnlyWithoutModel = true,
-			Pieces = {
-				{ -- feathered body shell (covers the body box)
-					Shape = "Ball",
-					Size = Vector3.new(1.3, 1.08, 1.3),
-					Offset = Vector3.new(0, 0, 0),
-					Color = Color3.fromRGB(205, 232, 250),
-					Material = Enum.Material.Ice,
-				},
-				{ -- hood over the head
-					Shape = "Ball",
-					Size = Vector3.new(1.05, 0.47, 1.1),
-					Offset = Vector3.new(0, 0.5, 0.05),
-					Color = Color3.fromRGB(225, 242, 255),
-					Material = Enum.Material.Ice,
-				},
-				{ -- beak
-					Shape = "Wedge",
-					Size = Vector3.new(0.22, 0.1, 0.4),
-					Offset = Vector3.new(0, 0.47, 0.6),
-					Color = Color3.fromRGB(60, 105, 165),
-				},
-				{ -- glowing eyes
-					Shape = "Ball",
-					Size = Vector3.new(0.14, 0.055, 0.14),
-					Offset = Vector3.new(0.2, 0.55, 0.48),
-					Color = Color3.fromRGB(120, 230, 255),
-					Material = Enum.Material.Neon,
-					Mirror = true,
-				},
-				{ -- ice crest
-					Shape = "Wedge",
-					Size = Vector3.new(0.08, 0.22, 0.45),
-					Offset = Vector3.new(0, 0.78, 0),
-					Color = Color3.fromRGB(150, 210, 250),
-					Material = Enum.Material.Ice,
-				},
-				{ -- wings
-					Shape = "Wedge",
-					Size = Vector3.new(0.1, 0.45, 1.4),
-					Offset = Vector3.new(0.95, 0.15, -0.05),
-					Rotation = Vector3.new(0, 0, -65),
-					Color = Color3.fromRGB(150, 205, 245),
-					Material = Enum.Material.Ice,
-					Mirror = true,
-				},
-				{ -- tail fan
-					Shape = "Wedge",
-					Size = Vector3.new(0.45, 0.08, 0.55),
-					Offset = Vector3.new(0, -0.38, -0.62),
-					Rotation = Vector3.new(180, 0, 0),
-					Color = Color3.fromRGB(150, 205, 245),
-					Material = Enum.Material.Ice,
-				},
-			},
-			Light = { Color = Color3.fromRGB(140, 220, 255), Range = 6, Brightness = 0.6 },
-		},
 		W11 = { -- ember swarm: a row of glowing back spikes
 			Enabled = true,
 			Pieces = {

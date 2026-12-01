@@ -138,6 +138,41 @@ local WildLooksConfig = {
 				}
 			),
 		},
+		W4 = { -- flyer -> Swooper (Frozen Spire, 1.12 Secre 3): an ice bird; the name matches its Book entry
+			Name = "Swooper",
+			Body = C(160, 205, 240),
+			Head = C(225, 242, 255),
+			Pieces = join(
+				pairX({
+					Shape = "Wedge",
+					Size = V(0.12, 0.6, 1.6),
+					At = V(1.0, 0.5, 0.1),
+					Angles = V(0, 0, -65),
+					Color = C(150, 205, 245),
+					Material = Enum.Material.Ice,
+				}),
+				eyes(0.2, 0.25, 1.45, -0.56, C(120, 230, 255)),
+				{
+					{ Shape = "Block", Size = V(0.9, 1.6, 0.1), At = V(0, 0, -0.56), Color = C(235, 245, 255) },
+					{ Shape = "Wedge", Size = V(0.25, 0.2, 0.45), At = V(0, 1.2, -0.75), Color = C(60, 105, 165) },
+					{
+						Shape = "Wedge",
+						Size = V(0.1, 0.4, 0.6),
+						At = V(0, 1.95, 0.05),
+						Color = C(150, 210, 250),
+						Material = Enum.Material.Ice,
+					},
+					{
+						Shape = "Wedge",
+						Size = V(0.6, 0.1, 0.7),
+						At = V(0, -1.0, 0.75),
+						Angles = V(180, 0, 0),
+						Color = C(150, 205, 245),
+						Material = Enum.Material.Ice,
+					},
+				}
+			),
+		},
 		W5 = { -- splitter -> rot crawler
 			Name = "Rot Crawler",
 			Body = C(110, 80, 110),
