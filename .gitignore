@@ -32,3 +32,5 @@ desktop.ini
 
 .claude/team/.sessions/
 __pycache__/
+# Imported models for the test place (tools/ci/export-models.luau)
+!models/*.rbxm
