@@ -64,6 +64,16 @@ local function collect(parts: { BasePart }, attacker: Model): { Combatant }
 	return list
 end
 
+-- Gauche 3: players' melee boxes are a little more forgiving (CombatConfig.PlayerHitAssist).
+local function assistFor(attacker: Model): (number, number)
+	local self = HealthService.get(attacker)
+	if self and self.player then
+		local assist = CombatConfig.PlayerHitAssist
+		return assist.BoxExtraWidth, assist.BoxExtraRange
+	end
+	return 0, 0
+end
+
 -- Returns living combatants inside the action's shape, nearest first, at most MaxTargets.
 local function query(attacker: Model, root: BasePart, action: ActionDef, aim: Vector3): { Combatant }
 	local origin = HitQuery.originFor(root, action, aim)
@@ -76,8 +86,10 @@ local function query(attacker: Model, root: BasePart, action: ActionDef, aim: Ve
 	if shape.Kind == "Box" then
 		local flat = Vector3.new(aim.X, 0, aim.Z)
 		local forward = if flat.Magnitude > 0.01 then flat.Unit else root.CFrame.LookVector
-		local cframe = CFrame.lookAt(origin, origin + forward) * CFrame.new(0, 0, -action.Range / 2)
-		local size = Vector3.new(shape.Width, shape.Height, action.Range)
+		local extraWidth, extraRange = assistFor(attacker)
+		local reach = action.Range + extraRange
+		local cframe = CFrame.lookAt(origin, origin + forward) * CFrame.new(0, 0, -reach / 2)
+		local size = Vector3.new(shape.Width + extraWidth, shape.Height, reach)
 		found = collect(workspace:GetPartBoundsInBox(cframe, size, combatantParams()), attacker)
 		if showShapes then
 			showShape(Enum.PartType.Block, cframe, size)
@@ -171,6 +183,13 @@ end
 function HitQuery.inRange(root: BasePart, target: Combatant, action: ActionDef, aim: Vector3?): boolean
 	local reach = action.Range + CombatConfig.RangeTolerance
 	local shape = action.Shape
+	if shape and shape.Kind == "Box" then
+		local owner = root.Parent
+		if owner and owner:IsA("Model") then
+			local _, extraRange = assistFor(owner)
+			reach += extraRange
+		end
+	end
 	if shape and shape.Kind == "Sphere" then
 		reach += shape.Radius
 	end

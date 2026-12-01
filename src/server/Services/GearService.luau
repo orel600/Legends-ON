@@ -780,6 +780,10 @@ local function powers(item: Item, target: Combatant, amount: number, player: Pla
 			end
 		end
 	end
+	if item.BiteEvery and n % item.BiteEvery == 0 and at then
+		flash(at, item.Accent or item.Color, 3, 0.2)
+		task.defer(extraHit, model, amount * (item.BiteShare or 0.5), player)
+	end
 	if item.SplashShare and at then
 		flash(at, item.Accent or item.Color, GearConfig.SplashRadius * 0.6, 0.15)
 		for _, other in nearbyCreatures(model, GearConfig.SplashRadius, 6) do
@@ -905,7 +909,7 @@ local function modelOn(m: Model, top: CFrame, id: string, item: Item): BasePart?
 	local lift = if item.Slot == "Weapon"
 		then (look.GripShare or 0.15) * look.Length + 0.25 -- pommel just above the pedestal
 		else look.Length / 2 + 0.2
-	model:PivotTo(top * CFrame.new(0, lift, 0))
+	model:PivotTo(top * CFrame.new(0, lift, 0) * CFrame.Angles(0, math.rad(look.RackYawDegrees or 0), 0))
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") then
 			d.Anchored = true
@@ -1183,15 +1187,17 @@ local function buildArmory(parent: Instance)
 		local spacing = (rack :: any).Spacing or armory.Spacing
 		local width = count * spacing
 		-- a low wall behind the rack with the category sign
+		local wallH = (rack :: any).WallHeight or 4
 		TownProps.part(
 			folder,
 			"RackWall",
-			V3(width + 1, 4, 0.8),
-			base * CFrame.new(0, 2, 2),
+			V3(width + 1, wallH, 0.8),
+			base * CFrame.new(0, wallH / 2, 2),
 			TownConfig.Palette.WoodDark,
 			Enum.Material.WoodPlanks
 		)
-		TownProps.sign(folder, base * CFrame.new(0, 5, 1.5), rack.Label, math.min(width, 8))
+		local signY = (rack :: any).SignHeight or 5
+		TownProps.sign(folder, base * CFrame.new(0, signY, 1.5), rack.Label, math.min(width, 8))
 		for i, id in rack.Items do
 			local item = Items[id]
 			if item then
@@ -1279,7 +1285,10 @@ function GearService.start()
 	task.spawn(function()
 		while true do
 			task.wait(1)
-			tick()
+			local ok, err = pcall(tick)
+			if not ok then
+				warn(`GearService tick failed: {err}`)
+			end
 		end
 	end)
 end

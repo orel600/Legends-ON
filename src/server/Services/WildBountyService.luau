@@ -217,6 +217,15 @@ local function buildHunter(parent: Instance)
 end
 
 function WildBountyService.start()
+	-- The trader keeps back what the current gather bounty needs.
+	GatherService.onReserve(function(player: Player, item: string): number
+		local b = saved(player)
+		local bounty = if b then Bounties[b.Index] else nil
+		if b and b.Accepted and bounty and bounty.Gather == item then
+			return bounty.Goal
+		end
+		return 0
+	end)
 	local folder = workspace:FindFirstChild(WildConfig.FolderName) or workspace
 	buildHunter(folder)
 	WildService.onCampCleared(onCampCleared)

@@ -22,7 +22,7 @@ local UiConfig = {
 	-- player's UI size setting. A phone in landscape (~390 px short side) lands near MinScale.
 	Scaling = {
 		ReferenceShortSide = 720,
-		MinScale = 0.62,
+		MinScale = 0.75, -- 0.62 made phone text ~8 px (audit 30.11)
 		MaxScale = 1.2,
 		SizeSteps = { Small = 0.85, Normal = 1, Large = 1.2 } :: { [string]: number },
 		CompactShortSide = 600, -- below this the HUD uses its phone layout (UiKit.compact)
@@ -35,6 +35,9 @@ local UiConfig = {
 		Position = UDim2.new(0.5, 0, 1, -120),
 		Anchor = Vector2.new(0.5, 1),
 		Size = UDim2.fromOffset(140, 38),
+		-- Gauche 3 (Asta 30.11, iPhone): the bottom stack covered the fight. Phones: a low, thin stack.
+		CompactPosition = UDim2.new(0.5, 0, 1, -66),
+		CompactSize = UDim2.fromOffset(112, 28),
 		CountUpSeconds = 0.6, -- the number rolls up to the new value
 		PopScale = 1.25, -- the panel bumps when coins come in
 		GainSeconds = 1.2, -- "+N" floats up this long
@@ -89,12 +92,16 @@ local UiConfig = {
 		Width = 520,
 		Height = 22,
 		Top = 0, -- very top, above the stage status line (y 50)
+		OverworldTop = 78, -- open world: under the compass, bounty and errand lines, not on them
 		Names = { W10 = "The Ashen Warden" } :: { [string]: string }, -- creature type -> shown name
 		DefaultName = "Boss",
 		FillColor = Color3.fromRGB(200, 50, 60),
 		ChipColor = Color3.fromRGB(255, 220, 160),
 		WildBossTagName = "EliteTag", -- the wild boss's overhead name, hidden while this bar shows it
 	},
+
+	-- Only players this close to the Stage 1 pad see the big countdown (not someone out in the wild).
+	PortalCountdown = { NearPadStuds = 90 },
 
 	-- Victory / defeat panel.
 	RunScreens = {
@@ -131,6 +138,7 @@ local UiConfig = {
 	Hud = {
 		HideWhileModal = {
 			"PartyHud",
+			"FriendInvite",
 			"OwnHealth",
 			"CoinCounter",
 			"QuestTracker",
@@ -138,12 +146,22 @@ local UiConfig = {
 			"StageHud",
 			"ShopCard",
 			"ControlsHints",
+			"ErrandLine",
+			"BossBar",
+			"ComboCounter",
+			"ZoneBanner",
 			"Tutorial",
+			"StoryLine",
+			"StoryCard",
 			"ForgeCard",
 			"PortalCountdown",
 			"BountyLine",
 			"GatherBag",
 			"XpBar",
+			"TouchCombat", -- Gauche 3: the phone combat cluster drew over the title at 812x375
+			"SkillBarHud", -- Gauche 4: both skill buttons' cooldown cards (PC)
+			"SkillToast", -- Gauche 4: the "NEW SKILL" card
+			"DailyCard",
 		},
 	},
 
@@ -174,6 +192,38 @@ local UiConfig = {
 	Tutorial = {
 		ReachStuds = 12, -- this close to a target completes a "visit" step
 		DoneStep = 4,
+		-- "Skip" saves this instead of DoneStep (still counts as done), so analytics can tell a
+		-- skip from a finish. Must be > DoneStep and <= PrefsService's max (20).
+		SkipStep = 20,
+		Top = 220, -- objective card top (px), under the stage status / banner lines
+		CompactTop = 80, -- phones: under the compass + bounty / errand lines, clear of the HP bar
+		-- A small win at every step (Kat's onboarding research 30.11: first reward within ~20 s, before
+		-- any risk). Key = the step just reached. Paid once, by the server, only with proof
+		-- (TutorialRewardService): 2 = stood at the gate, 3 = a wild kill, 4 = gathered something.
+		Rewards = {
+			[2] = { Coins = 10, Xp = 20, Text = "Out the gate!" },
+			[3] = { Coins = 25, Xp = 40, Text = "First beast down!" },
+			[4] = { Coins = 15, Xp = 20, Text = "First loot!" },
+		} :: { [number]: { Coins: number, Xp: number, Text: string } },
+		GateProofStuds = 24, -- server: how close to the Gate landmark counts as "at the gate"
+		-- Asta 5 (first minute): a new hero should never die or hit a locked gate before their first win.
+		-- Wild creatures deal this x damage to a player still in the tutorial (open world only, and only
+		-- up to NewcomerMaxLevel, so skipping the gather step can't keep the shield forever).
+		NewcomerDamageScale = 0.3, -- Studio 1.12: at 0.5 an idle Lv1 hero still fell to the night den (6 biters) in ~25 s
+		NewcomerMaxLevel = 3,
+		NewcomerMinHealth = 1, -- wild hits never take a newcomer below this (no death before the first win)
+		-- At night the drawbridge lowers by itself while a tutorial player is this close to the gate.
+		NewcomerGateStuds = 45,
+		-- The class picker that opens on a new player's arrival closes itself this long after a pick.
+		PickCloseSeconds = 0.8,
+		-- After the last step, the story picks up (StoryConfig DoneByTutorial steps) this much later, so
+		-- its first lines come after the tutorial's 7 s "You're ready" card.
+		StoryHandoffSeconds = 8,
+		-- The daily reward card waits this long after a tutorial finished this session (ready card 7 s,
+		-- then the Elder's lines from StoryHandoffSeconds on).
+		DailyAfterSeconds = 26,
+		-- Phones: HUD ScreenGuis hidden until the tutorial is done, so one goal is all you see.
+		HideOnPhoneUntilDone = { "QuestTracker", "BountyLine", "PartyHud" },
 	},
 
 	-- First-time controls card. Shown on your first kit, hides on its own; H brings it back.

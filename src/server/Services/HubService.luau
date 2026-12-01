@@ -60,7 +60,7 @@ end
 local function levelOf(player: Player, track: HubConfig.Track): number
 	local data = PlayerData.get(player)
 	local level = if data then data[track.DataKey] else 0
-	return if type(level) == "number" then math.clamp(level, 0, #track.LevelCosts) else 0
+	return if type(level) == "number" then math.clamp(level, 0, HubConfig.maxLevel(track)) else 0
 end
 
 local function showLevels(player: Player)
@@ -74,12 +74,12 @@ local function tryUpgrade(player: Player, track: HubConfig.Track)
 		return
 	end
 	local level = levelOf(player, track)
-	if level >= #track.LevelCosts then
+	local cost = HubConfig.costOf(track, level)
+	if not cost then
 		RewardService.notify(player, `{track.Label} is at max level`)
 		return
 	end
-	local cost = track.LevelCosts[level + 1]
-	local materials = if track.LevelMaterials then track.LevelMaterials[level + 1] else nil
+	local materials = HubConfig.materialsOf(track, level)
 	-- Check both before taking either: coins, then gathered wood / stone (GatherService).
 	if (data.Coins or 0) < cost then
 		local extra = if materials then ` + {GatherService.describe(materials)}` else ""
@@ -110,7 +110,7 @@ local function tryUpgrade(player: Player, track: HubConfig.Track)
 	data[track.DataKey] = level + 1
 	showLevels(player)
 	RewardService.report(player, "Upgrade", 1)
-	local percent = math.round((level + 1) * track.PercentPerLevel * 100)
+	local percent = math.round(HubConfig.bonusAt(track, level + 1) * 1000) / 10
 	local effect = if track == Armor then `-{percent}% damage taken` else `+{percent}% damage`
 	RewardService.notify(player, `{track.Label} level {level + 1}! {effect}`)
 end
@@ -268,12 +268,12 @@ end
 local function forgeDamage(target: HealthService.Combatant, amount: number, info: HealthService.DamageInfo): number
 	local attacker = info.attackerPlayer
 	if attacker and target.player == nil then
-		return amount * (1 + levelOf(attacker, Weapon) * Weapon.PercentPerLevel)
+		return amount * (1 + HubConfig.bonusAt(Weapon, levelOf(attacker, Weapon)))
 	end
 	if target.player and attacker == nil and info.attacker then
 		local source = HealthService.get(info.attacker)
 		if source and source.team ~= "Players" then
-			return amount * (1 - levelOf(target.player, Armor) * Armor.PercentPerLevel)
+			return amount * (1 - HubConfig.bonusAt(Armor, levelOf(target.player, Armor)))
 		end
 	end
 	return amount

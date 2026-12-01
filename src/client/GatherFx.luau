@@ -56,8 +56,8 @@ local function anchorAt(position: Vector3, lifetime: number): Part
 end
 
 -- A copy of a piece of the tree, as the server described it.
-local function copyOf(piece: { [string]: any }): Part
-	local part = Instance.new("Part")
+local function copyOf(piece: { [string]: any }): BasePart
+	local part: BasePart = if piece.wedge then Instance.new("WedgePart") else Instance.new("Part")
 	part.Anchored = true
 	part.CanCollide = false
 	part.CanQuery = false
@@ -65,7 +65,7 @@ local function copyOf(piece: { [string]: any }): Part
 	part.Size = piece.size
 	part.Color = piece.color
 	part.Material = piece.material
-	if piece.ball then
+	if piece.ball and part:IsA("Part") then
 		part.Shape = Enum.PartType.Ball
 	end
 	part.CFrame = piece.cframe
@@ -485,9 +485,21 @@ local function chunksOf(piece: { [string]: any }, rock: boolean): { BasePart }
 		table.insert(result, chunk)
 	end
 
-	if rock then
-		-- A rock part breaks into 5 rough, crooked blocks of different sizes.
-		for _ = 1, 5 do
+	if piece.chunk == "Skip" then
+		-- A small mark or band (GatherModels): it just goes with the rest, no chunks of its own.
+		return result
+	elseif piece.chunk == "Leaf" then
+		-- A leaf blob or moss breaks into two leafy bits, a pine's needle wedge into one
+		-- (the leaf burst does the rest).
+		for _ = 1, if piece.wedge then 1 else 2 do
+			local offset = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * size * 0.5
+			local d = math.clamp(math.min(size.X, size.Z) * 0.3, 0.8, 2.2)
+			local turn = CFrame.Angles(math.random() * 6, math.random() * 6, math.random() * 6)
+			make((cframe * CFrame.new(offset)).Position, Vector3.new(d, d * 0.8, d), false, turn)
+		end
+	elseif rock then
+		-- A rock part breaks into rough, crooked blocks of different sizes (fewer for small facets).
+		for _ = 1, if size.Magnitude > 8 then 5 else 3 do
 			local offset = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * size * 0.5
 			local chunkSize = Vector3.new(
 				size.X * (0.3 + math.random() * 0.2),
@@ -505,9 +517,11 @@ local function chunksOf(piece: { [string]: any }, rock: boolean): { BasePart }
 			make(cframe.Position + offset, Vector3.new(d, d, d), true)
 		end
 	else
-		-- The trunk breaks into small logs along its length, each lying in its own direction.
-		for i = 1, LOG_COUNT do
-			local along = (i - 0.5) / LOG_COUNT - 0.5
+		-- The trunk breaks into small logs along its length, each lying in its own direction
+		-- (a short branch into fewer).
+		local logs = math.clamp(math.round(size.Y / 2.1), 1, LOG_COUNT)
+		for i = 1, logs do
+			local along = (i - 0.5) / logs - 0.5
 			local position = (cframe * CFrame.new(0, along * size.Y, 0)).Position
 			local facing = CFrame.new(position) * CFrame.Angles(0, math.random() * math.pi * 2, 0)
 			local log = makeLog(facing, LOG_LENGTH, LOG_WIDTH, shade(piece.color), false)
@@ -708,12 +722,16 @@ end
 -- and where its parts rest, so they always end up back in place.
 type TreeShow = {
 	rest: { [BasePart]: CFrame },
+	sizes: { [BasePart]: Vector3 }?, -- set when the show also squashes parts
 }
 local shows: { [Model]: TreeShow } = {}
 
 local function putBack(show: TreeShow)
 	for part, cframe in show.rest do
 		part.CFrame = cframe
+	end
+	for part, size in show.sizes or {} do
+		part.Size = size
 	end
 end
 
@@ -738,45 +756,160 @@ local function hingeOf(model: Model, away: Vector3): Vector3?
 	return Vector3.new(stump.Position.X, cutTop, stump.Position.Z) + away * (stump.Size.X / 2)
 end
 
--- A small shudder of the tree on every hit.
+-- Nero 2 (30.11): the hit "feel" numbers. A hit is a springy, fading wiggle (not a stiff tilt):
+-- the tree rocks away and back while its leaves puff out; the rock squashes down and springs back.
+local HIT = {
+	TreeAngle = math.rad(3.2), -- the first lean away from the axe
+	TreeSeconds = 0.55,
+	TreeFreq = 20, -- how fast it rocks (radians per second)
+	TreeDamp = 6.5, -- how fast the rocking dies down
+	LeafPuff = 0.08, -- leaves grow up to 8% and back
+	RockSeconds = 0.4,
+	RockFreq = 26,
+	RockDamp = 8,
+	RockSquash = 0.07, -- the rock gets 7% lower (and a little wider) on the hit
+	RockJitter = 0.18, -- studs of shake on top
+	FlashSeconds = 0.16,
+	FlashStrength = 0.55, -- how far the colours go toward white on a hit
+	FlashColor = Color3.fromRGB(255, 250, 235),
+}
+
+-- Plays `onStep(t)` every frame for `seconds`, then `onDone`. Stops early when the show is replaced.
+local function runShow(model: Model, show: TreeShow, seconds: number, onStep: (number) -> ())
+	local started = os.clock()
+	local connection: RBXScriptConnection
+	connection = RunService.RenderStepped:Connect(function()
+		if shows[model] ~= show then
+			connection:Disconnect()
+			return
+		end
+		local t = os.clock() - started
+		if t >= seconds then
+			connection:Disconnect()
+			stopShow(model)
+			return
+		end
+		onStep(t)
+	end)
+end
+
+-- A springy wiggle of the tree on every hit: it rocks away and back, and its leaves puff.
 local function wobble(model: Model, away: Vector3)
 	local top = model:FindFirstChild("Top")
 	local hinge = hingeOf(model, away)
 	if shows[model] or not (top and hinge) then
 		return
 	end
-	local rest = {}
+	local rest: { [BasePart]: CFrame } = {}
+	local sizes: { [BasePart]: Vector3 } = {}
+	local leafParts: { BasePart } = {}
+	local center = Vector3.zero
 	for _, part in top:GetChildren() do
 		if part:IsA("BasePart") then
 			rest[part] = part.CFrame
+			if part:GetAttribute("Chunk") == "Leaf" then
+				sizes[part] = part.Size
+				table.insert(leafParts, part)
+				center += part.Position
+			end
 		end
 	end
-	local show = { rest = rest }
+	center /= math.max(#leafParts, 1)
+	local show: TreeShow = { rest = rest, sizes = sizes }
 	shows[model] = show
 
-	local info = TweenInfo.new(0.09, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, true)
-	local tween = animate(0, math.rad(2), info, function(angle)
-		if shows[model] == show then
-			local turn = turnAround(hinge, away, angle)
-			for part, cframe in rest do
+	runShow(model, show, HIT.TreeSeconds, function(t)
+		local fade = math.exp(-HIT.TreeDamp * t)
+		local turn = turnAround(hinge, away, HIT.TreeAngle * fade * math.sin(HIT.TreeFreq * t))
+		local puff = 1 + HIT.LeafPuff * fade * math.sin(HIT.TreeFreq * t)
+		for part, cframe in rest do
+			local size = sizes[part]
+			if size then
+				part.Size = size * puff
+				part.CFrame = turn * (CFrame.new(center + (cframe.Position - center) * puff) * cframe.Rotation)
+			else
 				part.CFrame = turn * cframe
 			end
 		end
 	end)
-	tween.Completed:Connect(function()
-		if shows[model] == show then
-			stopShow(model)
-		end
-	end)
 end
 
--- A short, hard shake of a rock on every hit: the core and the shell pieces still standing.
-local function shudder(model: Model)
+-- Crack lines on the rock's core: one more on every hit, on the side the miner is hitting
+-- (the shell that just came off shows that side). Gone when it bursts or grows back.
+local cracks: { [Model]: { BasePart } } = setmetatable({}, { __mode = "k" }) :: any
+local CRACK_COLOR = Color3.fromRGB(44, 40, 38)
+
+local function clearCracks(model: Model)
+	for _, line in cracks[model] or {} do
+		line:Destroy()
+	end
+	cracks[model] = nil
+end
+
+local function addCrack(model: Model, toPlayer: Vector3)
 	local top = model:FindFirstChild("Top")
-	if shows[model] or not top then
+	if not top then
 		return
 	end
-	local rest = {}
+	local lines: { BasePart } = {}
+	for _, line in cracks[model] or {} do
+		if line.Parent then -- the safety timer may have removed old ones
+			table.insert(lines, line)
+		end
+	end
+	cracks[model] = lines
+	local stage = #lines // 3 + 1 -- every crack is 3 short lines
+	-- The first cracks go on the big core, later ones on the peak too.
+	local target = top:FindFirstChild(if stage >= 3 and math.random() < 0.5 then "Peak" else "Crown")
+	if not (target and target:IsA("BasePart")) then
+		return
+	end
+	local cf, size = target.CFrame, target.Size
+	-- The face of the part that looks most toward the miner (sides only).
+	local seen = cf:VectorToObjectSpace(toPlayer)
+	local normal = if math.abs(seen.X) > math.abs(seen.Z)
+		then Vector3.new(math.sign(seen.X), 0, 0)
+		else Vector3.new(0, 0, math.sign(seen.Z))
+	local across = Vector3.new(normal.Z, 0, normal.X) -- along the face, sideways
+	local depth = math.abs(normal:Dot(size)) / 2 + 0.04
+	local width = math.abs(across:Dot(size))
+	-- A zigzag running down from near the top of the face.
+	local point = across * (math.random() - 0.5) * width * 0.6
+		+ Vector3.new(0, size.Y * (0.2 + math.random() * 0.25), 0)
+	for _ = 1, 3 do
+		local length = size.Y * (0.18 + math.random() * 0.12)
+		local tilt = (math.random() - 0.5) * 1.4
+		local step = (Vector3.new(0, -math.cos(tilt), 0) + across * math.sin(tilt)) * length
+		local mid = point + step / 2
+		local line = Instance.new("Part")
+		line.Name = "Crack"
+		line.Anchored = true
+		line.CanCollide = false
+		line.CanQuery = false
+		line.CanTouch = false
+		line.CastShadow = false
+		line.Material = Enum.Material.SmoothPlastic
+		line.Color = CRACK_COLOR
+		line.Size = Vector3.new(0.22 + 0.06 * stage, length + 0.1, 0.08)
+		-- Local space of the part: lying on the face, along `step`.
+		local look = CFrame.fromMatrix(normal * depth + mid, step.Unit:Cross(normal), step.Unit, normal)
+		line.CFrame = cf * look
+		line.Parent = workspace
+		Debris:AddItem(line, 60) -- safety; normally cleared on the burst
+		table.insert(lines, line)
+		point += step
+	end
+end
+
+-- A hard, springy squash of a rock on every hit: the core, the shells still standing and the cracks.
+local function shudder(model: Model)
+	local top = model:FindFirstChild("Top")
+	local stump = model:FindFirstChild("Stump")
+	if shows[model] or not (top and stump and stump:IsA("BasePart")) then
+		return
+	end
+	local rest: { [BasePart]: CFrame } = {}
+	local sizes: { [BasePart]: Vector3 } = {}
 	local folders: { Instance } = { top }
 	local cut = model:FindFirstChild("Cut")
 	if cut then
@@ -786,23 +919,135 @@ local function shudder(model: Model)
 		for _, part in folder:GetChildren() do
 			if part:IsA("BasePart") then
 				rest[part] = part.CFrame
+				sizes[part] = part.Size
 			end
 		end
 	end
-	local show = { rest = rest }
+	for _, line in cracks[model] or {} do
+		rest[line] = line.CFrame
+	end
+	local show: TreeShow = { rest = rest, sizes = sizes }
 	shows[model] = show
+	local ground = stump.Position - Vector3.new(0, stump.Size.Y / 2, 0)
 
-	local tween = animate(0.35, 0, TweenInfo.new(0.18), function(strength)
-		if shows[model] == show then
-			local shake = Vector3.new(math.random() - 0.5, 0, math.random() - 0.5) * strength
-			for part, cframe in rest do
-				part.CFrame = cframe + shake
+	runShow(model, show, HIT.RockSeconds, function(t)
+		local fade = math.exp(-HIT.RockDamp * t)
+		local wave = fade * math.cos(HIT.RockFreq * t) -- starts squashed, springs back past and settles
+		local down = 1 - HIT.RockSquash * wave
+		local wide = 1 + HIT.RockSquash * 0.6 * wave
+		local jitter = Vector3.new(math.random() - 0.5, 0, math.random() - 0.5) * HIT.RockJitter * fade
+		for part, cframe in rest do
+			local offset = cframe.Position - ground
+			local moved = ground + Vector3.new(offset.X * wide, offset.Y * down, offset.Z * wide) + jitter
+			part.CFrame = CFrame.new(moved) * cframe.Rotation
+			local size = sizes[part]
+			if size then
+				part.Size = Vector3.new(size.X * wide, size.Y * down, size.Z * wide)
 			end
 		end
 	end)
-	tween.Completed:Connect(function()
-		if shows[model] == show then
-			stopShow(model)
+end
+
+-- A quick white flash over the whole node on a hit, so every hit reads at a glance.
+local flashing: { [Model]: boolean } = {}
+local function flash(model: Model, strength: number)
+	if flashing[model] then
+		return
+	end
+	local colors: { [BasePart]: Color3 } = {}
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") and part.Transparency < 1 then
+			colors[part] = part.Color
+		end
+	end
+	flashing[model] = true
+	local info = TweenInfo.new(HIT.FlashSeconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	animate(strength, 0, info, function(amount)
+		for part, color in colors do
+			part.Color = color:Lerp(HIT.FlashColor, amount)
+		end
+	end).Completed:Connect(function()
+		for part, color in colors do
+			part.Color = color
+		end
+		flashing[model] = nil
+	end)
+end
+
+-- ===== Trees breathe: the leaves sway a little in the wind (only near the camera) =====
+
+local SWAY = {
+	Range = 100, -- studs from the camera
+	Degrees = 0.9, -- the main sway
+	Speed = 1.1,
+	FlutterDegrees = 0.3, -- a quicker small sway on top
+	FlutterSpeed = 2.6,
+	Wind = Vector3.new(1, 0, 0.35).Unit, -- the direction the wind blows
+	Step = 1 / 30, -- seconds between updates
+}
+
+type Sway = { leaves: { [BasePart]: CFrame }, pivot: Vector3, phase: number }
+local sways: { [Model]: Sway } = setmetatable({}, { __mode = "k" }) :: any
+
+local function swayOf(model: Model): Sway?
+	local found = sways[model]
+	if found then
+		return found
+	end
+	local top = model:FindFirstChild("Top")
+	local trunk = top and top:FindFirstChild("Trunk")
+	if not (top and trunk and trunk:IsA("BasePart")) then
+		return nil
+	end
+	local leafRest: { [BasePart]: CFrame } = {}
+	for _, part in top:GetChildren() do
+		if part:IsA("BasePart") and part:GetAttribute("Chunk") == "Leaf" then
+			leafRest[part] = part.CFrame
+		end
+	end
+	local pivot = (trunk.CFrame * CFrame.new(0, trunk.Size.Y * 0.3, 0)).Position
+	local made = { leaves = leafRest, pivot = pivot, phase = (pivot.X * 0.37 + pivot.Z * 0.61) % (math.pi * 2) }
+	sways[model] = made
+	return made
+end
+
+local function startSway()
+	local axis = UP:Cross(SWAY.Wind)
+	local last = 0
+	RunService.Heartbeat:Connect(function()
+		local now = os.clock()
+		if now - last < SWAY.Step then
+			return
+		end
+		last = now
+		local root = workspace:FindFirstChild(GatherConfig.FolderName)
+		local trees = root and root:FindFirstChild("Trees")
+		local camera = workspace.CurrentCamera
+		if not (trees and camera) then
+			return
+		end
+		local eye = camera.CFrame.Position
+		for _, model in trees:GetChildren() do
+			-- A tree in a show (hit, regrow) or not yet set up is left alone.
+			if model:IsA("Model") and not shows[model] and model:GetAttribute("Look") ~= nil then
+				local stump = model:FindFirstChild("Stump")
+				local top = model:FindFirstChild("Top")
+				local crown = top and top:FindFirstChild("Crown")
+				local standing = crown ~= nil and crown:IsA("BasePart") and crown.Transparency < 1
+				if standing and stump and stump:IsA("BasePart") and (stump.Position - eye).Magnitude < SWAY.Range then
+					local sway = swayOf(model)
+					if sway then
+						local angle = math.rad(SWAY.Degrees) * math.sin(now * SWAY.Speed + sway.phase)
+							+ math.rad(SWAY.FlutterDegrees) * math.sin(now * SWAY.FlutterSpeed + sway.phase * 1.7)
+						local turn = CFrame.new(sway.pivot)
+							* CFrame.fromAxisAngle(axis, angle)
+							* CFrame.new(-sway.pivot)
+						for part, cframe in sway.leaves do
+							part.CFrame = turn * cframe
+						end
+					end
+				end
+			end
 		end
 	end)
 end
@@ -815,6 +1060,7 @@ local function onRegrow(data: { [string]: any })
 		return
 	end
 	stopShow(model)
+	clearCracks(model)
 	-- Too far to see: leave the model exactly as the server has it (full size, in place).
 	if tooFar(model:GetPivot().Position, nil) then
 		return
@@ -840,6 +1086,16 @@ local function onRegrow(data: { [string]: any })
 			model:ScaleTo(full * math.max(scale, 0.05))
 		end
 	end)
+	-- A small puff where it sprouts.
+	local stump = model:FindFirstChild("Stump")
+	local base = if stump and stump:IsA("BasePart") then stump.Position else model:GetPivot().Position
+	local topFolder = model:FindFirstChild("Top")
+	local rock = topFolder ~= nil and topFolder:FindFirstChild("Trunk") == nil
+	if rock then
+		stoneDust(base, 4)
+	else
+		dust(base, 4)
+	end
 	grow.Completed:Connect(function()
 		model:ScaleTo(full)
 		for part, size in sizes do
@@ -849,6 +1105,23 @@ local function onRegrow(data: { [string]: any })
 		if shows[model] == show then
 			shows[model] = nil
 		end
+		-- Ready again: a pop of leaves (trees) or grit (rocks) and a little sparkle.
+		local crown = topFolder and topFolder:FindFirstChild("Crown")
+		local at = if crown and crown:IsA("BasePart") then crown.Position else base
+		if rock then
+			stoneChips(at, 10, 14)
+		else
+			leaves(at, 16, 9)
+		end
+		burst(at, {
+			colors = { Color3.fromRGB(255, 255, 220), Color3.fromRGB(255, 230, 140) },
+			size = { 0.5, 0 },
+			lifetime = { 0.4, 0.8 },
+			speed = { 4, 10 },
+			spread = 180,
+			gravity = -2,
+			count = 10,
+		})
 	end)
 end
 
@@ -1085,7 +1358,7 @@ local FLING_REST = 0.7 -- it lies on the ground this long before it fades
 -- A tree piece flies as a short thick log, a rock piece as a big grey chunk.
 local function flingSlice(piece: { [string]: any }, toward: Vector3, log: boolean, ground: number)
 	local size: Vector3 = piece.size
-	local flying: Part
+	local flying: BasePart
 	local start: CFrame
 	local lying: CFrame -- how it is turned when it lies on the ground
 	local height: number -- how high its middle is when it lies
@@ -1172,8 +1445,13 @@ local function onHit(data: { [string]: any })
 	if data.quiet then
 		return -- one of many slices a blast knocks off: one loud hit already shows the total
 	end
+	if data.model then
+		flash(data.model, HIT.FlashStrength)
+	end
 	if data.item == "Stone" then
 		if data.model then
+			stopShow(data.model) -- read the rock at rest, so the new crack sits on it and joins the squash
+			addCrack(data.model, data.toPlayer)
 			shudder(data.model)
 		end
 		stoneChips(position, 26, 30)
@@ -1255,7 +1533,7 @@ end
 -- A copy between the camera and the player slowly turns see-through, so a falling
 -- tree or a crumbling rock never swallows the screen, and fades back once it's out of the way.
 -- Returns a function to call on every step, after the copies have moved.
-local function viewFader(copies: { Part }): () -> ()
+local function viewFader(copies: { BasePart }): () -> ()
 	local lastStep = os.clock()
 	return function()
 		local eye = workspace.CurrentCamera.CFrame.Position
@@ -1292,7 +1570,7 @@ local function onFall(data: { [string]: any })
 
 	-- Safety: even if something breaks mid-fall, the copies don't stay forever.
 	local lifetime = data.creakSeconds + data.fallSeconds + DROP_SECONDS + data.shatterDelay + 2
-	local copies: { Part } = {}
+	local copies: { BasePart } = {}
 	for _, piece in pieces do
 		local copy = copyOf(piece)
 		Debris:AddItem(copy, lifetime)
@@ -1387,6 +1665,7 @@ local function onCrumble(data: { [string]: any })
 	local model: Model? = data.model
 	if model then
 		stopShow(model)
+		clearCracks(model)
 	end
 	local pieces: { { [string]: any } } = data.pieces
 	local rumbleSeconds: number = data.rumbleSeconds
@@ -1395,7 +1674,7 @@ local function onCrumble(data: { [string]: any })
 	end
 
 	-- Safety: even if something breaks mid-rumble, the copies don't stay forever.
-	local copies: { Part } = {}
+	local copies: { BasePart } = {}
 	for _, piece in pieces do
 		local copy = copyOf(piece)
 		Debris:AddItem(copy, rumbleSeconds + data.shatterDelay + 2)
@@ -1466,6 +1745,7 @@ end
 
 function Fx.start()
 	baseFov = workspace.CurrentCamera.FieldOfView
+	startSway()
 	Net.getEvent("GatherFx").OnClientEvent:Connect(function(kind: string, data: { [string]: any })
 		if kind == "swing" then
 			onSwing(data)

@@ -25,6 +25,7 @@ local PlayerData = require(script.Parent.PlayerData)
 local Remotes = require(script.Parent.Remotes)
 local RewardService = require(script.Parent.RewardService)
 local TownProps = require(script.Parent.TownProps)
+local Boosts = require(script.Parent.Boosts)
 
 local DROP_SECONDS = 0.12 -- the fallen tree drops the last bit onto the ground (clients draw it)
 local COOLDOWN_MARGIN = 0.02 -- seconds a swing may come early and still count
@@ -89,7 +90,7 @@ function GatherService.add(player: Player, item: string, amount: number)
 	if not resources or not GatherConfig.Items[item] or amount <= 0 or not player.Parent then
 		return
 	end
-	resources[item] = (resources[item] or 0) + math.floor(amount)
+	resources[item] = (resources[item] or 0) + Boosts.apply(player, "Gather", math.floor(amount)) -- pet bonus
 	mirror(player)
 end
 
@@ -120,6 +121,26 @@ function GatherService.spend(player: Player, costs: { [string]: number }): boole
 	end
 	mirror(player)
 	return true
+end
+
+-- What a player must keep for an errand or bounty they are on: the trader never sells it.
+-- Errands and bounties register a function (they require this module, so it can't require them).
+type Reserve = (player: Player, item: string) -> number
+local reserves: { Reserve } = {}
+
+function GatherService.onReserve(reserve: Reserve)
+	table.insert(reserves, reserve)
+end
+
+local function reserved(player: Player, item: string): number
+	local keep = 0
+	for _, reserve in reserves do
+		local ok, amount = pcall(reserve, player, item)
+		if ok and type(amount) == "number" then
+			keep += math.max(amount, 0)
+		end
+	end
+	return keep
 end
 
 -- "10 wood, 5 stone" for a cost table, in the bag's order (player-facing).
@@ -179,6 +200,8 @@ local function describe(part: BasePart, cframe: CFrame): { [string]: any }
 		color = part.Color,
 		material = part.Material,
 		ball = part:IsA("Part") and part.Shape == Enum.PartType.Ball,
+		wedge = part:IsA("WedgePart"),
+		chunk = part:GetAttribute("Chunk"), -- "Leaf" / "Skip" / nil (GatherModels)
 	}
 end
 
@@ -220,6 +243,34 @@ local function cutSlice(node: Node, slice: BasePart, chopper: Player, toPlayer: 
 	hide(slice)
 end
 
+-- The box around a node's solid parts (stump, cut pieces, top), turned with the node, without its
+-- dressing (roots, grass, pebbles: GatherModels makes dressing that can't be queried).
+local function coreBounds(model: Model): (CFrame, Vector3)
+	local pivot = model:GetPivot()
+	local low = Vector3.new(math.huge, math.huge, math.huge)
+	local high = -low
+	for _, part in model:GetDescendants() do
+		if
+			part:IsA("BasePart")
+			and (part.CanQuery or part.Transparency >= 1)
+			and part:GetAttribute("Chunk") ~= "Skip"
+		then
+			local half = part.Size / 2
+			for _, x in { -1, 1 } do
+				for _, y in { -1, 1 } do
+					for _, z in { -1, 1 } do
+						local corner =
+							pivot:PointToObjectSpace(part.CFrame:PointToWorldSpace(Vector3.new(x, y, z) * half))
+						low = low:Min(corner)
+						high = high:Max(corner)
+					end
+				end
+			end
+		end
+	end
+	return pivot * CFrame.new((low + high) / 2), high - low
+end
+
 -- The characters standing where the node will grow back.
 local function inTheWay(node: Node): { Model }
 	local characters: { Instance } = {}
@@ -235,7 +286,7 @@ local function inTheWay(node: Node): { Model }
 	local onlyPlayers = OverlapParams.new()
 	onlyPlayers.FilterType = Enum.RaycastFilterType.Include
 	onlyPlayers.FilterDescendantsInstances = characters
-	local box, size = node.model:GetBoundingBox()
+	local box, size = coreBounds(node.model)
 	for _, part in workspace:GetPartBoundsInBox(box, size, onlyPlayers) do
 		local character = part:FindFirstAncestorOfClass("Model")
 		while character and not Players:GetPlayerFromCharacter(character) do
@@ -579,12 +630,15 @@ local function placeClusters()
 				continue
 			end
 
-			local node = if cluster.Type == "Tree" then GatherModels.tree() else GatherModels.rock()
+			-- Each spot picks its own look from its own seed, so the layout stays as it was.
+			local looks = Random.new(GatherConfig.Seed * 1000 + tries)
+			local node = if cluster.Type == "Tree" then GatherModels.tree(looks) else GatherModels.rock(looks)
 			node.WorldPivot = CFrame.new()
 			node:ScaleTo(scale)
 			node:PivotTo(CFrame.new(spot) * CFrame.Angles(0, yaw, 0))
 			-- Only the bottom part (trunk / boulder) must be free; a crown may overlap a forest tree's leaves.
-			local box, size = node:GetBoundingBox()
+			-- The loose dressing (roots, grass, pebbles) never counts.
+			local box, size = coreBounds(node)
 			local footprint = Vector3.new(size.X * 0.6, 6, size.Z * 0.6)
 			if blocked(CFrame.new(box.Position.X, 4, box.Position.Z), footprint, params) then
 				node:Destroy()
@@ -634,27 +688,39 @@ local function onSell(player: Player)
 	local coins = 0
 	local sold: { string } = {}
 	local short: { string } = {}
+	local kept: { string } = {}
 	for _, item in GatherConfig.ItemOrder do
 		local info = GatherConfig.Items[item]
-		local have = if info.Keep then 0 else resources[item] or 0 -- rare finds are kept for upgrades
+		local owned = resources[item] or 0
+		-- Rare finds are kept for upgrades; what an active errand or bounty needs is kept too.
+		local keep = if info.Keep then owned else math.min(owned, reserved(player, item))
+		if keep > 0 and not info.Keep then
+			table.insert(kept, `{keep} {info.Name}`)
+		end
+		local have = owned - keep
 		local lots = have // info.PerCoin
 		if lots > 0 then
-			resources[item] = have - lots * info.PerCoin -- the leftover stays in the bag
+			resources[item] = owned - lots * info.PerCoin -- the leftover and the kept part stay in the bag
 			coins += lots
 			table.insert(sold, `{lots * info.PerCoin} {info.Name}`)
 		elseif have > 0 then
 			table.insert(short, `{info.PerCoin} {info.Name} = 1 coin`)
 		end
 	end
+	local keptNote = if #kept > 0
+		then " " .. fill(GatherConfig.Text.Kept, { parts = table.concat(kept, " and ") })
+		else ""
 	if coins > 0 then
 		mirror(player)
 		RewardService.addCoins(player, coins, "trade")
 		RewardService.notify(
 			player,
-			fill(GatherConfig.Text.Sold, { parts = table.concat(sold, " and "), coins = tostring(coins) })
+			fill(GatherConfig.Text.Sold, { parts = table.concat(sold, " and "), coins = tostring(coins) }) .. keptNote
 		)
 	elseif #short > 0 then
-		RewardService.notify(player, fill(GatherConfig.Text.TooFew, { need = table.concat(short, ", ") }))
+		RewardService.notify(player, fill(GatherConfig.Text.TooFew, { need = table.concat(short, ", ") }) .. keptNote)
+	elseif #kept > 0 then
+		RewardService.notify(player, string.sub(keptNote, 2))
 	else
 		RewardService.notify(player, GatherConfig.Text.Nothing)
 	end

@@ -37,7 +37,8 @@ local function parse(raw: any): { Quest }
 	return quests
 end
 
--- Phones: the panel stays closed until opened from the Menu sheet (set in start).
+-- Phones: the panel stays closed until opened from the Menu sheet or the small "Quests" chip
+-- top-left (set in start).
 function QuestTracker.toggle() end
 
 function QuestTracker.start()
@@ -49,7 +50,7 @@ function QuestTracker.start()
 	local panel = UiKit.panel(
 		gui,
 		UDim2.fromOffset(WIDTH, 30),
-		if compact then UDim2.fromOffset(16, 112) else UDim2.new(1, -16, 0.2, 0),
+		if compact then UDim2.fromOffset(16, 148) else UDim2.new(1, -16, 0.2, 0),
 		if compact then Vector2.zero else Vector2.new(1, 0)
 	)
 	panel.AutomaticSize = Enum.AutomaticSize.Y
@@ -72,6 +73,23 @@ function QuestTracker.start()
 	header.TextColor3 = Theme.Gold
 	header.LayoutOrder = 0
 
+	-- Phones: a small tappable chip ("Quests 1/3") so the daily quests are never invisible
+	-- (Asta 4 audit 30.11). It sits where the panel used to start; the panel opens under it.
+	local chip = Instance.new("TextButton")
+	chip.Name = "QuestChip"
+	chip.Position = UDim2.fromOffset(16, 112)
+	chip.Size = UDim2.fromOffset(120, 30)
+	chip.BackgroundColor3 = Theme.PanelColor
+	chip.BackgroundTransparency = Theme.PanelTransparency
+	chip.Font = Theme.BodyFont
+	chip.TextSize = 15
+	chip.TextColor3 = Theme.Gold
+	chip.Visible = false
+	UiKit.corner(chip, 8)
+	UiKit.stroke(chip, Theme.Gold, 0.5, 1)
+	UiKit.scaler(chip)
+	chip.Parent = gui
+
 	local rows: { Frame } = {}
 	local lastDone: { [string]: boolean } = {}
 
@@ -82,6 +100,14 @@ function QuestTracker.start()
 		end
 		table.clear(rows)
 		panel.Visible = #quests > 0 and (not compact or openOnPhone)
+		local doneCount = 0
+		for _, quest in quests do
+			if quest.done then
+				doneCount += 1
+			end
+		end
+		chip.Visible = compact and #quests > 0
+		chip.Text = `Quests {doneCount}/{#quests} {if openOnPhone then "▲" else "▼"}`
 		local newlyDone = false
 		for index, quest in quests do
 			local row = Instance.new("Frame")
@@ -122,7 +148,7 @@ function QuestTracker.start()
 		end
 		if newlyDone then
 			pop:pop(1.15, 0.3)
-			MusicDirector.playUi("LevelUp")
+			MusicDirector.playUi("QuestDone")
 			if compact and not openOnPhone then
 				-- Closed on a phone: show it for a few seconds so the completed quest is seen.
 				panel.Visible = true
@@ -139,6 +165,10 @@ function QuestTracker.start()
 		openOnPhone = not openOnPhone
 		refresh()
 	end
+
+	chip.Activated:Connect(function()
+		QuestTracker.toggle()
+	end)
 
 	player:GetAttributeChangedSignal("Quests"):Connect(refresh)
 	refresh()

@@ -9,6 +9,7 @@
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local BookConfig = require(ReplicatedStorage.Shared.Config.BookConfig)
 local ShopConfig = require(ReplicatedStorage.Shared.Config.ShopConfig)
 local TownConfig = require(ReplicatedStorage.Shared.Config.TownConfig)
 local HealthService = require(script.Parent.HealthService)
@@ -40,6 +41,16 @@ local function inventory(player: Player): ({ [string]: number }?, { [string]: bo
 	return data.Items, data.Titles, data
 end
 
+-- A title's text: a shop title (ShopConfig) or a Legends Book title (BookConfig.Titles).
+local function titleText(id: string): string?
+	local item = ShopConfig.Items[id]
+	if item and item.Kind == "Title" then
+		return item.Text
+	end
+	local bookTitle = BookConfig.Titles[id]
+	return if bookTitle then bookTitle.Text else nil
+end
+
 local function publish(player: Player)
 	local items, _, data = inventory(player)
 	if not items or not data then
@@ -51,8 +62,7 @@ local function publish(player: Player)
 			player:SetAttribute(`Item_{id}`, if type(count) == "number" then count else 0)
 		end
 	end
-	local equipped = ShopConfig.Items[data.Title]
-	player:SetAttribute("Title", if equipped and equipped.Text then equipped.Text else "")
+	player:SetAttribute("Title", titleText(data.Title) or "")
 end
 
 local function buy(player: Player, id: string)
@@ -111,6 +121,34 @@ function ShopService.give(player: Player, id: string): boolean
 	items[id] = count + 1
 	publish(player)
 	return true
+end
+
+-- Gives a title (Legends Book page rewards) and wears it. False if unknown or already owned.
+function ShopService.grantTitle(player: Player, id: string): boolean
+	local _, titles, data = inventory(player)
+	if not titles or not data or not titleText(id) or titles[id] then
+		return false
+	end
+	titles[id] = true
+	data.Title = id
+	publish(player)
+	return true
+end
+
+-- Wears an owned title ("" = none). False if the player does not own it.
+function ShopService.equipTitle(player: Player, id: string): boolean
+	local _, titles, data = inventory(player)
+	if not titles or not data or (id ~= "" and (not titles[id] or not titleText(id))) then
+		return false
+	end
+	data.Title = id
+	publish(player)
+	return true
+end
+
+-- Text of a title id, or nil (Legends Book UI messages).
+function ShopService.titleText(id: string): string?
+	return titleText(id)
 end
 
 -- Consumables, best first (Priority).

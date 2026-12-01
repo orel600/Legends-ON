@@ -37,12 +37,13 @@ function ForgePrompt.start()
 			local prompt = prompts[key]
 			if prompt then
 				local level = number(track.DataKey)
-				if level >= #track.LevelCosts then
+				local cost = HubConfig.costOf(track, level)
+				if not cost then
 					prompt.ObjectText = `{track.Label} level {level} (max)`
 					prompt.ActionText = "Max level"
 				else
 					prompt.ObjectText = `{track.Label} level {level}`
-					local materials = if track.LevelMaterials then track.LevelMaterials[level + 1] else nil
+					local materials = HubConfig.materialsOf(track, level)
 					local extra = ""
 					if materials then
 						for _, item in GatherConfig.ItemOrder do
@@ -51,7 +52,7 @@ function ForgePrompt.start()
 							end
 						end
 					end
-					prompt.ActionText = `Upgrade: {track.LevelCosts[level + 1]} coins{extra}`
+					prompt.ActionText = `Upgrade: {cost} coins{extra}`
 				end
 			end
 		end

@@ -40,6 +40,7 @@ type CampState = {
 	readyAt: number, -- os.clock(): Cleared -> Idle
 	lastNearAt: number,
 	kills: number, -- creatures of this camp finished since it woke
+	lastKiller: Player?, -- credited for the clear even if they went down / died right after
 	night: boolean, -- woke at night (pays NightCoinScale)
 }
 
@@ -258,6 +259,7 @@ local function wake(camp: CampState, near: { Player })
 	local def = camp.def
 	camp.night = isNight()
 	camp.kills = 0
+	camp.lastKiller = nil
 	local groups = table.clone(def.Groups)
 	if camp.night and def.NightExtra then
 		table.insert(groups, def.NightExtra)
@@ -328,6 +330,10 @@ local function tick()
 		elseif camp.state == "Awake" then
 			local living = livingIn(camp.room)
 			if #living == 0 then
+				local killer = camp.lastKiller
+				if #near == 0 and killer and killer.Parent then
+					near = { killer } -- the last blow landed, then they fell: still their clear
+				end
 				if camp.kills > 0 and #near > 0 then
 					local coins = camp.def.ClearCoins * (if camp.night then WildConfig.NightCoinScale else 1)
 					local text = if camp.night then WildConfig.Text.ClearedNight else WildConfig.Text.Cleared
@@ -415,16 +421,20 @@ function WildService.start()
 		campByRoom[room] = camp
 	end
 
-	local creatures = workspace:WaitForChild("Creatures")
-	creatures.ChildAdded:Connect(function(child: Instance)
-		if child:IsA("Model") then
-			task.defer(function() -- after ModelSwap.applyCreature (same frame as parenting)
-				if child.Parent then
-					dress(child)
-				end
-			end)
-		end
-	end)
+	local creatures = workspace:FindFirstChild("Creatures") or workspace:WaitForChild("Creatures", 30)
+	if creatures then
+		creatures.ChildAdded:Connect(function(child: Instance)
+			if child:IsA("Model") then
+				task.defer(function() -- after ModelSwap.applyCreature (same frame as parenting)
+					if child.Parent then
+						dress(child)
+					end
+				end)
+			end
+		end)
+	else
+		warn("WildService: workspace.Creatures missing, creature dressing off")
+	end
 
 	-- Kill coins go to the player whose hit finished a camp creature (server-side credit only).
 	HealthService.onDied(function(target: HealthService.Combatant, info: HealthService.DamageInfo?)
@@ -435,6 +445,9 @@ function WildService.start()
 		end
 		camp.kills += 1
 		local player = if info then info.attackerPlayer else nil
+		if player then
+			camp.lastKiller = player
+		end
 		if player then
 			RewardService.addCoins(
 				player,

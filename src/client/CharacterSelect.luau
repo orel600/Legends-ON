@@ -66,6 +66,7 @@ function CharacterSelect.start()
 	local screenGui = Instance.new("ScreenGui")
 	screenGui.Name = "CharacterSelect"
 	screenGui.ResetOnSpawn = false
+	screenGui.DisplayOrder = 10 -- above the HUD (4) and the touch buttons (5) while open
 
 	local openButton = Instance.new("TextButton")
 	openButton.Name = "OpenClass"
@@ -132,6 +133,10 @@ function CharacterSelect.start()
 	close.Parent = panel
 
 	local buttons: { [string]: TextButton } = {}
+	-- Asta 5: the picker that opens on a NEW player's arrival closes itself after the first pick, so
+	-- one tap starts the game (no extra "Done"). Opened later from the Menu, it stays open as before.
+	local arrivalPick = false
+	local openCount = 0 -- bumped on every open/close, so a late auto-close never hides a newer open
 	local cardOrder: { TextButton } = {}
 	local cardStrokes: { [string]: UIStroke } = {}
 	local busy = false
@@ -186,6 +191,15 @@ function CharacterSelect.start()
 			busy = false
 			if ok and type(answer) == "table" and answer.ok then
 				message.Text = `You are now: {info.Name}`
+				if arrivalPick then
+					arrivalPick = false
+					local token = openCount
+					task.delay(UiConfig.Tutorial.PickCloseSeconds, function()
+						if token == openCount then
+							panel.Visible = false
+						end
+					end)
+				end
 			elseif ok and type(answer) == "table" and type(answer.reason) == "string" then
 				message.Text = answer.reason
 			else
@@ -226,6 +240,9 @@ function CharacterSelect.start()
 	watchCamera()
 
 	local function toggle()
+		arrivalPick = false
+		openCount += 1
+		close.Visible = true
 		panel.Visible = not panel.Visible and canOpen()
 		message.Text = ""
 		fitWidth()
@@ -233,14 +250,39 @@ function CharacterSelect.start()
 	CharacterSelect.toggle = toggle
 	openButton.Activated:Connect(toggle)
 	close.Activated:Connect(function()
+		arrivalPick = false
+		openCount += 1
+		close.Visible = true
 		panel.Visible = false
 	end)
 
 	screenGui.Parent = localPlayer:WaitForChild("PlayerGui")
 
-	-- Open once on arrival, in the start area.
-	if canOpen() then
-		panel.Visible = true
+	-- Open once on arrival, in the start area, for a NEW player only. A returning player keeps the
+	-- class they played last (LastClass, set when their data loads) and opens this from the button.
+	task.spawn(function()
+		local waited = 0
+		while localPlayer:GetAttribute("LastClass") == nil and waited < 6 do
+			waited += task.wait(0.25)
+		end
+		local last = localPlayer:GetAttribute("LastClass")
+		local returning = type(last) == "string" and last ~= ""
+		if not returning and canOpen() then
+			arrivalPick = true
+			close.Visible = false -- the first pick closes it (Studio 1.12: Done was redundant here)
+			message.Text = "Tap one to start. You can switch later."
+			panel.Visible = true
+		end
+	end)
+
+	-- Studio test hook (server StudioTestHooks): open / close the picker without a tap.
+	if RunService:IsStudio() then
+		localPlayer:GetAttributeChangedSignal("Test_ClassPicker"):Connect(function()
+			arrivalPick = false
+			openCount += 1
+			close.Visible = true
+			panel.Visible = localPlayer:GetAttribute("Test_ClassPicker") == true and canOpen()
+		end)
 	end
 
 	local compact = UiKit.compact()

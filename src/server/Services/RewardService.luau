@@ -8,7 +8,10 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local RewardConfig = require(ReplicatedStorage.Shared.Config.RewardConfig)
+local PetConfig = require(ReplicatedStorage.Shared.Config.PetConfig)
+local Boosts = require(script.Parent.Boosts)
 local DifficultyService = require(script.Parent.DifficultyService)
+local FriendBonusService = require(script.Parent.FriendBonusService)
 local PlayerData = require(script.Parent.PlayerData)
 local Remotes = require(script.Parent.Remotes)
 
@@ -29,6 +32,20 @@ function RewardService.report(player: Player, kind: string, amount: number)
 		if not ok then
 			warn(`RewardService: progress listener failed: {err}`)
 		end
+	end
+end
+
+-- Coin-change listeners (GameAnalytics economy events): delta > 0 earned, < 0 spent.
+type CoinsListener = (player: Player, delta: number, balance: number, reason: string) -> ()
+local coinsListeners: { CoinsListener } = {}
+
+function RewardService.onCoins(listener: CoinsListener)
+	table.insert(coinsListeners, listener)
+end
+
+local function coinsChanged(player: Player, delta: number, balance: number, reason: string)
+	for _, listener in coinsListeners do
+		task.spawn(listener, player, delta, balance, reason)
 	end
 end
 
@@ -72,10 +89,15 @@ function RewardService.addCoins(player: Player, amount: number, reason: string):
 	if not data or amount <= 0 then
 		return 0
 	end
+	amount = FriendBonusService.apply(player, "coins", reason, amount) -- +10% with a friend (open world only)
+	if not PetConfig.NoBoostReasons[reason] then
+		amount = Boosts.apply(player, "Coins", amount) -- pet bonus
+	end
 	data.Coins = (data.Coins or 0) + amount
 	runEarned[player] = (runEarned[player] or 0) + amount
 	showBalance(player, data.Coins)
 	print(`[Reward] {player.Name} +{amount} {RewardConfig.CurrencyName} ({reason}), now {data.Coins}`)
+	coinsChanged(player, amount, data.Coins, reason)
 	if reason ~= "quest" then
 		RewardService.report(player, "CoinsEarned", amount) -- quest rewards do not count toward quests
 	end
@@ -91,6 +113,7 @@ function RewardService.spendCoins(player: Player, amount: number, reason: string
 	data.Coins -= amount
 	showBalance(player, data.Coins)
 	print(`[Reward] {player.Name} -{amount} {RewardConfig.CurrencyName} ({reason}), now {data.Coins}`)
+	coinsChanged(player, -amount, data.Coins, reason)
 	return true
 end
 

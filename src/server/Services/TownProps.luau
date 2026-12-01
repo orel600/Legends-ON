@@ -68,6 +68,16 @@ local part = TownProps.part
 local DECOR: PartOpts = { decor = true }
 local DECOR_NOCOLLIDE: PartOpts = { decor = true, collide = false }
 
+local LANTERN_DAY = Color3.fromRGB(150, 120, 80) -- unlit lantern glass
+
+-- A part that glows only at night: the client (TownLife) swaps it to Neon NightColor after dusk and back
+-- to its own colour and material at dawn. No PointLight (phones).
+local function nightGlow(p: BasePart, nightColor: Color3)
+	p:SetAttribute("NightColor", nightColor)
+	CollectionService:AddTag(p, "TownNightGlow")
+end
+TownProps.nightGlow = nightGlow
+
 function TownProps.yawCFrame(position: Vector3, yaw: number): CFrame
 	return CFrame.new(position) * CFrame.Angles(0, math.rad(yaw), 0)
 end
@@ -453,7 +463,7 @@ function TownProps.building(parent: Instance, def: TownConfig.Building, index: n
 	end
 
 	if def.Sign then
-		TownProps.sign(m, cf * CFrame.new(0, 1 + doorH + 1.8, -d / 2 - 0.35), def.Sign, math.min(w - 2, 10))
+		TownProps.sign(m, cf * CFrame.new(0, 1 + doorH + 1.8, -d / 2 - 0.35), def.Sign, math.min(w - 2, 8))
 	end
 
 	-- a hanging lantern by the door
@@ -462,11 +472,15 @@ function TownProps.building(parent: Instance, def: TownConfig.Building, index: n
 		"Lantern",
 		Vector3.new(0.7, 0.9, 0.7),
 		cf * CFrame.new(2.6, 1 + doorH - 0.4, -d / 2 - 0.6),
-		Pal.WindowNight,
-		Enum.Material.Neon,
+		LANTERN_DAY,
+		Enum.Material.SmoothPlastic,
 		DECOR
 	)
-	addLight(lantern, 12, 1, TownConfig.Lamp.Color, true)
+	nightGlow(lantern, Pal.WindowNight) -- (Studio 1.12: looked lit at noon)
+	-- (phones: only named buildings get a real light; house lanterns just glow)
+	if def.Sign then
+		addLight(lantern, 12, 1, TownConfig.Lamp.Color, true)
+	end
 
 	-- the town hall gets banners and wide steps
 	if def.Kind == "Hall" then
@@ -502,7 +516,7 @@ function TownProps.building(parent: Instance, def: TownConfig.Building, index: n
 	return m
 end
 
-function TownProps.lampPost(parent: Instance, ground: Vector3)
+function TownProps.lampPost(parent: Instance, ground: Vector3, withLight: boolean?)
 	local m = model(parent, "LampPost")
 	local cf = CFrame.new(ground)
 	part(m, "Base", Vector3.new(1.2, 0.6, 1.2), cf * CFrame.new(0, 0.3, 0), Pal.StoneDark, Enum.Material.Slate)
@@ -513,11 +527,15 @@ function TownProps.lampPost(parent: Instance, ground: Vector3)
 		"Glow",
 		Vector3.new(0.9, 1.1, 0.9),
 		cf * CFrame.new(0, 8.6, 0),
-		Pal.WindowNight,
-		Enum.Material.Neon,
+		LANTERN_DAY,
+		Enum.Material.SmoothPlastic,
 		DECOR
 	)
-	addLight(glow, TownConfig.Lamp.Range, TownConfig.Lamp.Brightness, TownConfig.Lamp.Color, true)
+	-- (Studio 1.12: the heads looked lit at noon) glass by day, Neon after dusk (client TownLife)
+	nightGlow(glow, Pal.WindowNight)
+	if withLight ~= false then
+		addLight(glow, TownConfig.Lamp.Range, TownConfig.Lamp.Brightness, TownConfig.Lamp.Color, true)
+	end
 end
 
 function TownProps.brazier(parent: Instance, ground: Vector3)
@@ -626,20 +644,398 @@ local GOODS_COLORS: { [string]: { Color3 } } = {
 	Cloth = { Color3.fromRGB(120, 70, 150), Color3.fromRGB(60, 104, 172), Color3.fromRGB(196, 48, 52) },
 	Pottery = { Color3.fromRGB(176, 100, 60), Color3.fromRGB(150, 84, 52) },
 	Flowers = { Color3.fromRGB(230, 90, 140), Color3.fromRGB(250, 220, 80), Color3.fromRGB(150, 110, 220) },
+	-- gate market (travelling traders, goods from the wild zones)
+	Trophies = { Color3.fromRGB(122, 84, 54), Color3.fromRGB(218, 224, 234), Color3.fromRGB(92, 88, 96) },
+	Crystals = { Color3.fromRGB(150, 220, 255), Color3.fromRGB(255, 120, 40), Color3.fromRGB(110, 190, 250) },
+	Herbs = { Color3.fromRGB(205, 228, 255), Color3.fromRGB(196, 50, 46), Color3.fromRGB(86, 140, 62) },
+	Supplies = { Color3.fromRGB(150, 110, 70), Color3.fromRGB(232, 214, 170), Color3.fromRGB(255, 196, 110) },
+}
+local IVORY = Color3.fromRGB(236, 226, 200)
+local MOONPETAL_NIGHT = Color3.fromRGB(150, 210, 255)
+
+-- Market stall: a plank counter with a cloth and a top board, four posts, a striped sloping awning with
+-- a scalloped edge, a shelf at the back, goods heaped in tilted display crates, goods hanging from a rail
+-- under the awning, a lantern, sacks and crates around it, and an optional keeper.
+local GOODS_LABEL: { [string]: string } = {
+	Fruit = "FRUIT",
+	Fish = "FRESH FISH",
+	Bread = "BREAD",
+	Cloth = "CLOTH",
+	Pottery = "POTS",
+	Flowers = "FLOWERS",
+	Trophies = "TROPHIES",
+	Crystals = "FROST & EMBER",
+	Herbs = "HERBS",
+	Supplies = "SUPPLIES",
 }
 
--- Market stall: counter, four posts, a striped sloping awning, goods on the counter, an optional keeper.
+-- One goods item at cf (sitting on its bottom), by kind.
+local function goodsItem(parent: Instance, kind: string, cf: CFrame, color: Color3)
+	if kind == "Fruit" then
+		part(parent, "Goods", Vector3.new(0.6, 0.6, 0.6), cf * CFrame.new(0, 0.3, 0), color, nil, {
+			decor = true,
+			shape = Enum.PartType.Ball,
+		})
+	elseif kind == "Flowers" then
+		part(parent, "Stem", Vector3.new(0.12, 0.9, 0.12), cf * CFrame.new(0, 0.45, 0), Pal.Leaves[1], nil, DECOR)
+		part(parent, "Goods", Vector3.new(0.55, 0.55, 0.55), cf * CFrame.new(0, 1, 0), color, nil, {
+			decor = true,
+			shape = Enum.PartType.Ball,
+		})
+	elseif kind == "Fish" then
+		part(
+			parent,
+			"Goods",
+			Vector3.new(0.4, 0.3, 1.3),
+			cf * CFrame.new(0, 0.15, 0),
+			color,
+			Enum.Material.Metal,
+			DECOR
+		)
+		part(
+			parent,
+			"FishTail",
+			Vector3.new(0.1, 0.45, 0.4),
+			cf * CFrame.new(0, 0.2, 0.75),
+			color,
+			Enum.Material.Metal,
+			DECOR
+		)
+	elseif kind == "Pottery" then
+		cylinder(parent, "Goods", 0.8, 0.6, cf * CFrame.new(0, 0.4, 0), color, Enum.Material.Slate, DECOR)
+		part(
+			parent,
+			"PotBelly",
+			Vector3.new(0.75, 0.75, 0.75),
+			cf * CFrame.new(0, 0.45, 0),
+			color,
+			Enum.Material.Slate,
+			{
+				decor = true,
+				shape = Enum.PartType.Ball,
+			}
+		)
+	elseif kind == "Bread" then
+		part(parent, "Goods", Vector3.new(0.9, 0.45, 0.55), cf * CFrame.new(0, 0.22, 0), color, nil, DECOR)
+		part(
+			parent,
+			"Crust",
+			Vector3.new(0.7, 0.1, 0.12),
+			cf * CFrame.new(0, 0.48, 0),
+			Color3.fromRGB(236, 200, 140),
+			nil,
+			DECOR
+		)
+	elseif kind == "Trophies" then
+		-- a folded pelt with a curved horn on top (Gnarlhorn country)
+		part(
+			parent,
+			"Goods",
+			Vector3.new(1.1, 0.3, 0.8),
+			cf * CFrame.new(0, 0.15, 0),
+			color,
+			Enum.Material.Fabric,
+			DECOR
+		)
+		local horn = cf * CFrame.new(-0.25, 0.4, 0) * CFrame.Angles(0, 0, math.rad(-55))
+		part(parent, "Horn", Vector3.new(0.22, 0.5, 0.22), horn, IVORY, nil, DECOR)
+		part(
+			parent,
+			"HornTip",
+			Vector3.new(0.14, 0.4, 0.14),
+			horn * CFrame.new(0, 0.3, 0) * CFrame.Angles(0, 0, math.rad(40)) * CFrame.new(0, 0.15, 0),
+			IVORY,
+			nil,
+			DECOR
+		)
+	elseif kind == "Crystals" then
+		-- frost shards (Frostfang Peaks, icy glass) or ember stones (Ember Wastes, always glowing)
+		local hot = color.R > color.B
+		for i, a in { -18, 0, 22 } do
+			local h = if i == 2 then 1.1 else 0.7
+			local shard = part(
+				parent,
+				"Goods",
+				Vector3.new(0.28, h, 0.28),
+				cf * CFrame.new((i - 2) * 0.22, h / 2, 0) * CFrame.Angles(0, math.rad(45), math.rad(a)),
+				color,
+				if hot then Enum.Material.Neon else Enum.Material.Glass,
+				DECOR
+			)
+			if not hot then
+				shard.Transparency = 0.15
+			end
+		end
+	elseif kind == "Herbs" then
+		if color.B > 200 then -- moonpetal: pale by day, softly glowing at night
+			part(parent, "Stem", Vector3.new(0.1, 0.8, 0.1), cf * CFrame.new(0, 0.4, 0), Pal.Leaves[1], nil, DECOR)
+			local petal = part(parent, "Goods", Vector3.new(0.5, 0.5, 0.5), cf * CFrame.new(0, 0.9, 0), color, nil, {
+				decor = true,
+				shape = Enum.PartType.Ball,
+			})
+			nightGlow(petal, MOONPETAL_NIGHT)
+		elseif color.R > color.G then -- a red-capped mushroom
+			cylinder(parent, "Stem", 0.35, 0.22, cf * CFrame.new(0, 0.18, 0), IVORY, nil, DECOR)
+			cylinder(parent, "Goods", 0.22, 0.7, cf * CFrame.new(0, 0.42, 0), color, nil, DECOR)
+		else -- a tied bundle of herbs
+			part(
+				parent,
+				"Goods",
+				Vector3.new(0.4, 0.9, 0.4),
+				cf * CFrame.new(0, 0.45, 0),
+				color,
+				Enum.Material.Grass,
+				DECOR
+			)
+			part(parent, "Tie", Vector3.new(0.44, 0.12, 0.44), cf * CFrame.new(0, 0.35, 0), Pal.Wood, nil, DECOR)
+		end
+	elseif kind == "Supplies" then
+		if color.R > 250 then -- a small travel lantern
+			local glass =
+				part(parent, "Goods", Vector3.new(0.4, 0.5, 0.4), cf * CFrame.new(0, 0.25, 0), color, nil, DECOR)
+			nightGlow(glass, Pal.WindowNight)
+			part(
+				parent,
+				"Cap",
+				Vector3.new(0.5, 0.12, 0.5),
+				cf * CFrame.new(0, 0.56, 0),
+				Pal.Iron,
+				Enum.Material.Metal,
+				DECOR
+			)
+		elseif color.G > 200 then -- a rolled map
+			part(
+				parent,
+				"Goods",
+				Vector3.new(1.1, 0.26, 0.26),
+				cf * CFrame.new(0, 0.13, 0) * CFrame.Angles(0, 0, math.rad(90)),
+				color,
+				nil,
+				{ decor = true, shape = Enum.PartType.Cylinder }
+			)
+		else -- a coil of rope
+			cylinder(parent, "Goods", 0.3, 0.9, cf * CFrame.new(0, 0.15, 0), color, Enum.Material.Fabric, DECOR)
+			cylinder(parent, "Coil", 0.32, 0.4, cf * CFrame.new(0, 0.16, 0), Pal.WoodDark, nil, DECOR)
+		end
+	else -- Cloth: folded stacks
+		for i = 0, 2 do
+			part(
+				parent,
+				"Goods",
+				Vector3.new(1, 0.22, 0.75),
+				cf * CFrame.new(0, 0.11 + i * 0.23, 0),
+				if i == 1 then Pal.Plaster else color,
+				Enum.Material.Fabric,
+				DECOR
+			)
+		end
+	end
+end
+
+-- Something hanging from the rail under the awning, by kind.
+local function hangingGoods(parent: Instance, kind: string, cf: CFrame, color: Color3)
+	part(
+		parent,
+		"String",
+		Vector3.new(0.06, 0.7, 0.06),
+		cf * CFrame.new(0, -0.35, 0),
+		Pal.WoodDark,
+		nil,
+		DECOR_NOCOLLIDE
+	)
+	local at = cf * CFrame.new(0, -0.7, 0)
+	if kind == "Cloth" then
+		part(
+			parent,
+			"Drape",
+			Vector3.new(0.9, 2.4, 0.08),
+			at * CFrame.new(0, -1.2, 0),
+			color,
+			Enum.Material.Fabric,
+			DECOR_NOCOLLIDE
+		)
+	elseif kind == "Fish" then
+		part(
+			parent,
+			"Hanging",
+			Vector3.new(0.3, 1.3, 0.45),
+			at * CFrame.new(0, -0.65, 0),
+			color,
+			Enum.Material.Metal,
+			DECOR_NOCOLLIDE
+		)
+	elseif kind == "Flowers" then
+		cylinder(parent, "Basket", 0.6, 1, at * CFrame.new(0, -0.5, 0), Pal.Wood, Enum.Material.Fabric, DECOR_NOCOLLIDE)
+		part(parent, "Hanging", Vector3.new(1, 0.6, 1), at * CFrame.new(0, -0.05, 0), color, nil, {
+			decor = true,
+			collide = false,
+			shape = Enum.PartType.Ball,
+		})
+	elseif kind == "Bread" then
+		part(parent, "Hanging", Vector3.new(0.9, 0.9, 0.25), at * CFrame.new(0, -0.45, 0), color, nil, DECOR_NOCOLLIDE)
+	elseif kind == "Pottery" then
+		cylinder(parent, "Hanging", 0.5, 0.8, at * CFrame.new(0, -0.3, 0), color, Enum.Material.Slate, DECOR_NOCOLLIDE)
+	elseif kind == "Trophies" then -- a short hanging pelt (Studio 1.12: long ones hid the keeper's face)
+		part(
+			parent,
+			"Drape",
+			Vector3.new(0.8, 1.1, 0.1),
+			at * CFrame.new(0, -0.55, 0),
+			color,
+			Enum.Material.Fabric,
+			DECOR_NOCOLLIDE
+		)
+		part(
+			parent,
+			"Tail",
+			Vector3.new(0.2, 0.45, 0.12),
+			at * CFrame.new(0, -1.3, 0),
+			color,
+			Enum.Material.Fabric,
+			DECOR_NOCOLLIDE
+		)
+	elseif kind == "Crystals" then -- a crystal pendant
+		local hot = color.R > color.B
+		part(
+			parent,
+			"Hanging",
+			Vector3.new(0.3, 0.7, 0.3),
+			at * CFrame.new(0, -0.35, 0) * CFrame.Angles(0, math.rad(45), 0),
+			color,
+			if hot then Enum.Material.Neon else Enum.Material.Glass,
+			DECOR_NOCOLLIDE
+		)
+	elseif kind == "Herbs" then -- drying herbs, heads down
+		for i = -1, 1 do
+			part(
+				parent,
+				"Hanging",
+				Vector3.new(0.25, 1.1, 0.25),
+				at * CFrame.new(i * 0.2, -0.55, 0) * CFrame.Angles(0, 0, math.rad(i * 10)),
+				if i == 0 then Pal.Leaves[2] else color,
+				Enum.Material.Grass,
+				DECOR_NOCOLLIDE
+			)
+		end
+	elseif kind == "Supplies" then -- a lantern for sale (glows at night)
+		local glass = part(
+			parent,
+			"Hanging",
+			Vector3.new(0.5, 0.65, 0.5),
+			at * CFrame.new(0, -0.33, 0),
+			LANTERN_DAY,
+			nil,
+			DECOR_NOCOLLIDE
+		)
+		nightGlow(glass, Pal.WindowNight)
+		part(
+			parent,
+			"Cap",
+			Vector3.new(0.62, 0.14, 0.62),
+			at * CFrame.new(0, 0.02, 0),
+			Pal.Iron,
+			Enum.Material.Metal,
+			DECOR_NOCOLLIDE
+		)
+	else -- Fruit: a string of onions / garlic
+		for i = 0, 2 do
+			part(
+				parent,
+				"Hanging",
+				Vector3.new(0.45, 0.45, 0.45),
+				at * CFrame.new(0, -0.25 - i * 0.42, 0),
+				if i % 2 == 0 then Color3.fromRGB(236, 226, 200) else Color3.fromRGB(176, 110, 60),
+				nil,
+				{
+					decor = true,
+					collide = false,
+					shape = Enum.PartType.Ball,
+				}
+			)
+		end
+	end
+end
+
+-- A display crate tilted towards the customer, heaped with goods. cf = crate bottom centre.
+local function displayCrate(parent: Instance, kind: string, cf: CFrame, colors: { Color3 }, seed: number)
+	local w, d = 2.2, 1.3
+	local tilt = cf * CFrame.Angles(math.rad(-14), 0, 0)
+	part(
+		parent,
+		"DisplayCrate",
+		Vector3.new(w, 0.5, d),
+		tilt * CFrame.new(0, 0.25, 0),
+		Pal.Wood,
+		Enum.Material.WoodPlanks,
+		DECOR
+	)
+	local few = kind == "Fish" or kind == "Cloth" or kind == "Trophies"
+	local n = if kind == "Fish" or kind == "Trophies" then 3 elseif kind == "Cloth" then 2 else 6
+	for i = 0, n - 1 do
+		local cols = if few then n else 3
+		local row = math.floor(i / cols)
+		local x = -w / 2 + (i % cols + 0.5) * (w / cols)
+		local z = -d / 2 + (row + 0.5) * (d / 2)
+		local item = tilt * CFrame.new(x, 0.45 + row * 0.12, if few then 0 else z)
+		if kind == "Fish" then
+			item *= CFrame.Angles(0, math.rad(20 * ((i % 2) * 2 - 1)), 0)
+		end
+		goodsItem(parent, kind, item, colors[(i + seed) % #colors + 1])
+	end
+end
+
 function TownProps.stall(parent: Instance, def: TownConfig.Stall, index: number)
 	local m = model(parent, `Stall{index}`)
 	local cf = TownProps.yawCFrame(def.Position, def.Yaw)
 	local w, d = 8, 5
+	local colors = GOODS_COLORS[def.Goods] or GOODS_COLORS.Fruit
+	local front = -d / 2 + 0.8
+	-- counter: plank body, a lighter top board, a cloth with a fringe over the front
+	part(m, "Counter", Vector3.new(w, 2.8, 1.6), cf * CFrame.new(0, 1.4, front), Pal.Wood, Enum.Material.WoodPlanks)
 	part(
 		m,
-		"Counter",
-		Vector3.new(w, 3, 1.6),
-		cf * CFrame.new(0, 1.5, -d / 2 + 0.8),
-		Pal.Wood,
-		Enum.Material.WoodPlanks
+		"CounterTop",
+		Vector3.new(w + 0.3, 0.25, 1.9),
+		cf * CFrame.new(0, 2.92, front),
+		Color3.fromRGB(150, 108, 66),
+		Enum.Material.Wood,
+		DECOR
+	)
+	-- the cloth over the counter front carries the goods name (Studio 30.11: a board over the awning sat
+	-- under the keepers' "!" markers and hid the shop signs behind)
+	local cloth = part(
+		m,
+		"Cloth",
+		Vector3.new(w * 0.6, 1.5, 0.08),
+		cf * CFrame.new(0, 2.1, front - 0.85),
+		def.Awning,
+		Enum.Material.Fabric,
+		DECOR
+	)
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Front
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 40
+	gui.LightInfluence = 1
+	gui.Parent = cloth
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 0.8)
+	label.Position = UDim2.fromScale(0, 0.05)
+	label.BackgroundTransparency = 1
+	label.Text = GOODS_LABEL[def.Goods] or def.Goods
+	label.Font = Enum.Font.Fantasy
+	label.TextScaled = true
+	label.TextColor3 = Pal.Gold
+	label.TextStrokeTransparency = 0.4
+	label.Parent = gui
+	part(
+		m,
+		"Fringe",
+		Vector3.new(w * 0.6, 0.2, 0.1),
+		cf * CFrame.new(0, 1.3, front - 0.86),
+		Pal.Gold,
+		Enum.Material.Fabric,
+		DECOR
 	)
 	for _, sx in { -1, 1 } do
 		part(
@@ -661,52 +1057,114 @@ function TownProps.stall(parent: Instance, def: TownConfig.Stall, index: number)
 			DECOR
 		)
 	end
-	-- awning: stripes across the width, tilted down towards the front
+	-- awning: stripes across the width, tilted down towards the front, with a scalloped edge
 	local slope = math.atan2(1.5, d)
 	local stripes = 6
+	local depth = d + 1.6
 	for i = 1, stripes do
 		local x = -w / 2 - 0.5 + (i - 0.5) * ((w + 1) / stripes)
+		local color = if i % 2 == 0 then Pal.Plaster else def.Awning
 		part(
 			m,
 			"Awning",
-			Vector3.new((w + 1) / stripes, 0.2, d + 1.6),
+			Vector3.new((w + 1) / stripes, 0.2, depth),
 			cf * CFrame.new(x, 7.85, 0) * CFrame.Angles(-slope, 0, 0),
-			if i % 2 == 0 then Pal.Plaster else def.Awning,
+			color,
+			Enum.Material.Fabric,
+			DECOR_NOCOLLIDE
+		)
+		local edge = cf * CFrame.new(x, 7.85, 0) * CFrame.Angles(-slope, 0, 0) * CFrame.new(0, 0, -depth / 2)
+		part(
+			m,
+			"Valance",
+			Vector3.new((w + 1) / stripes - 0.1, 0.7, 0.08),
+			CFrame.new(edge.Position + Vector3.new(0, -0.4, 0)) * (cf - cf.Position),
+			color,
 			Enum.Material.Fabric,
 			DECOR_NOCOLLIDE
 		)
 	end
-	local colors = GOODS_COLORS[def.Goods] or GOODS_COLORS.Fruit
-	for i = 0, 6 do
-		local color = colors[(i % #colors) + 1]
-		local x = -w / 2 + 0.9 + i * 1.05
-		if def.Goods == "Fruit" or def.Goods == "Flowers" then
-			part(
-				m,
-				"Goods",
-				Vector3.new(0.8, 0.8, 0.8),
-				cf * CFrame.new(x, 3.4, -d / 2 + 0.8),
-				color,
-				nil,
-				{ decor = true, shape = Enum.PartType.Ball }
-			)
-		elseif def.Goods == "Pottery" then
-			cylinder(m, "Goods", 1.1, 0.8, cf * CFrame.new(x, 3.55, -d / 2 + 0.8), color, nil, DECOR)
-		else
-			part(
-				m,
-				"Goods",
-				Vector3.new(0.9, 0.5, 1.2),
-				cf * CFrame.new(x, 3.25, -d / 2 + 0.8),
-				color,
-				Enum.Material.Fabric,
-				DECOR
-			)
-		end
+	-- rail under the awning front with hanging goods
+	part(
+		m,
+		"Rail",
+		Vector3.new(w - 0.4, 0.2, 0.2),
+		cf * CFrame.new(0, 6.5, -d / 2),
+		Pal.WoodDark,
+		Enum.Material.Wood,
+		DECOR
+	)
+	-- (only towards the posts, so the keeper's face stays clear)
+	for i, x in { -3.1, -2.2, 2.2, 3.1 } do
+		hangingGoods(m, def.Goods, cf * CFrame.new(x, 6.4, -d / 2), colors[i % #colors + 1])
 	end
+	-- two display crates on the counter, a back shelf with more goods
+	for i, x in { -1.9, 1.9 } do
+		displayCrate(m, def.Goods, cf * CFrame.new(x, 3.05, front), colors, i)
+	end
+	part(
+		m,
+		"Shelf",
+		Vector3.new(w - 1, 0.25, 1),
+		cf * CFrame.new(0, 3.6, d / 2 - 0.5),
+		Pal.Wood,
+		Enum.Material.WoodPlanks,
+		DECOR
+	)
+	for i = 0, 4 do
+		goodsItem(m, def.Goods, cf * CFrame.new(-2.8 + i * 1.4, 3.72, d / 2 - 0.5), colors[(i + 1) % #colors + 1])
+	end
+	-- a lantern on the front left post
+	local lantern = part(
+		m,
+		"Lantern",
+		Vector3.new(0.55, 0.75, 0.55),
+		cf * CFrame.new(-w / 2 + 0.2, 5.6, -d / 2 - 0.45),
+		LANTERN_DAY,
+		Enum.Material.SmoothPlastic,
+		DECOR
+	)
+	nightGlow(lantern, Pal.WindowNight) -- lit after dusk
+	part(
+		m,
+		"LanternCap",
+		Vector3.new(0.75, 0.2, 0.75),
+		lantern.CFrame * CFrame.new(0, 0.47, 0),
+		Pal.Iron,
+		Enum.Material.Metal,
+		DECOR
+	)
+	-- crates, a sack and a basket beside the stall
 	TownProps.crate(m, cf * CFrame.new(w / 2 + 1, 0, 1), 1.6)
+	TownProps.crate(m, cf * CFrame.new(w / 2 + 1.1, 1.6, 1.1) * CFrame.Angles(0, 0.35, 0), 1.2)
+	part(
+		m,
+		"Sack",
+		Vector3.new(1.2, 1.5, 1),
+		cf * CFrame.new(-w / 2 - 0.9, 0.75, 1.2) * CFrame.Angles(0, 0.4, math.rad(6)),
+		Color3.fromRGB(200, 182, 140),
+		Enum.Material.Fabric
+	)
+	cylinder(
+		m,
+		"Basket",
+		0.9,
+		1.4,
+		cf * CFrame.new(w / 2 + 1, 0.45, -1.2),
+		Color3.fromRGB(170, 128, 72),
+		Enum.Material.Fabric,
+		DECOR
+	)
+	for i = 0, 2 do
+		goodsItem(
+			m,
+			def.Goods,
+			cf * CFrame.new(w / 2 + 0.7 + i * 0.3, 0.75, -1.2 + (i % 2) * 0.3),
+			colors[i % #colors + 1]
+		)
+	end
 	if def.Keeper then
-		TownProps.person(
+		local keeper = TownProps.person(
 			m,
 			def.Keeper.Name,
 			cf * CFrame.new(0, 0, 1.2),
@@ -715,6 +1173,8 @@ function TownProps.stall(parent: Instance, def: TownConfig.Stall, index: number)
 			def.Keeper.Lines,
 			index
 		)
+		-- the errand "!" floats above the awning, not under it (Studio 30.11, Tamsin)
+		keeper:SetAttribute("MarkerOffset", TownConfig.StallMarkerOffset)
 	end
 end
 

@@ -4,6 +4,7 @@
 --   * XP bar above the coin counter: "Lv 12" badge, smooth fill, "+N XP" float on gains.
 --   * "LEVEL UP" card with the unlock lines (StageEvent "LevelUp" { level, unlocks }).
 --   * Level-up burst at ANY hero whose Level rises (ring + sparks + light), so friends see it too.
+--   * Tap / click the bar to open the hero stats screen (StatsPanel); "+N" shows unspent points.
 -- Numbers in LevelConfig.Bar / LevelConfig.Burst.
 
 local Debris = game:GetService("Debris")
@@ -15,6 +16,8 @@ local LevelConfig = require(ReplicatedStorage.Shared.Config.LevelConfig)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
 local MusicDirector = require(script.Parent.MusicDirector)
+local StatsPanel = require(script.Parent.StatsPanel)
+local StatsConfig = require(ReplicatedStorage.Shared.Config.StatsConfig)
 local UiKit = require(script.Parent.UiKit)
 
 local Bar = LevelConfig.Bar
@@ -101,7 +104,10 @@ end
 
 function XpBar.start()
 	local gui = UiKit.screen("XpBar")
-	local panel = UiKit.panel(gui, Bar.Size, Bar.Position, Bar.Anchor)
+	local compact = UiKit.compact()
+	local barSize = if compact then Bar.CompactSize else Bar.Size
+	local barPosition = if compact then Bar.CompactPosition else Bar.Position
+	local panel = UiKit.panel(gui, barSize, barPosition, Bar.Anchor)
 	panel.Visible = false
 	local pop = UiKit.scaler(panel)
 
@@ -137,11 +143,52 @@ function XpBar.start()
 	xpText.TextXAlignment = Enum.TextXAlignment.Right
 	xpText.Visible = false -- shown briefly after a gain, so the bar stays small on phones
 
+	-- The whole bar is a button for the stats screen (no extra HUD button, Nir 30.11).
+	local open = Instance.new("TextButton")
+	open.Name = "OpenStats"
+	open.BackgroundTransparency = 1
+	open.Text = ""
+	open.Size = UDim2.new(1, 22, 1, 12) -- taller than the bar and covers the "+N" badge: easier on phones
+	open.Position = UDim2.fromOffset(0, -6)
+	open.ZIndex = 5
+	open.Parent = panel
+	open.Activated:Connect(StatsPanel.toggle)
+
+	-- "+N" on the bar's right end while stat points wait to be spent.
+	local pointsBadge = Instance.new("TextLabel")
+	pointsBadge.Name = "StatPointsBadge"
+	pointsBadge.AnchorPoint = Vector2.new(0.5, 0.5)
+	pointsBadge.Position = UDim2.new(1, 2, 0, 0)
+	pointsBadge.Size = UDim2.fromOffset(34, 22)
+	pointsBadge.BackgroundColor3 = StatsConfig.BadgeColor
+	pointsBadge.BorderSizePixel = 0
+	pointsBadge.Font = Theme.Font
+	pointsBadge.TextSize = 15
+	pointsBadge.TextColor3 = Theme.PanelColor
+	pointsBadge.ZIndex = 4
+	pointsBadge.Visible = false
+	UiKit.corner(pointsBadge, 11)
+	pointsBadge.Parent = panel
+	local badgeScale = Instance.new("UIScale") -- own pop only: the bar's Fit scale already applies
+	badgeScale.Parent = pointsBadge
+	local function refreshBadge()
+		local points = StatsPanel.points()
+		local was = pointsBadge.Visible
+		pointsBadge.Visible = points > 0
+		pointsBadge.Text = `+{points}`
+		if points > 0 and not was then
+			badgeScale.Scale = 1.6
+			TweenService:Create(badgeScale, TweenInfo.new(0.4, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		end
+	end
+	localPlayer:GetAttributeChangedSignal("StatPoints"):Connect(refreshBadge)
+	refreshBadge()
+
 	local function floatGain(gain: number)
 		local text = UiKit.label(gui, `+{UiKit.thousands(gain)} XP`, 20)
 		text.AnchorPoint = Vector2.new(0, 1)
 		text.Size = UDim2.fromOffset(120, 24)
-		text.Position = Bar.Position + UDim2.fromOffset(Bar.Size.X.Offset / 2 + 6, 0)
+		text.Position = barPosition + UDim2.fromOffset(barSize.X.Offset / 2 + 6, 0)
 		text.TextXAlignment = Enum.TextXAlignment.Left
 		text.TextColor3 = Bar.FillColor
 		local info = TweenInfo.new(Bar.GainSeconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
@@ -205,6 +252,7 @@ function XpBar.start()
 
 	-- "LEVEL UP" card, top centre, with what the level unlocked.
 	local card = UiKit.panel(gui, UDim2.fromOffset(320, 0), UDim2.fromScale(0.5, 0.22), Vector2.new(0.5, 0))
+	card.Name = "LevelUpCard" -- StageHud holds its notices back while this shows
 	card.AutomaticSize = Enum.AutomaticSize.Y
 	card.Visible = false
 	local cardPop = UiKit.scaler(card)
@@ -237,9 +285,23 @@ function XpBar.start()
 				table.insert(lines, line)
 			end
 		end
+		if StatsConfig.PointsPerLevel > 0 then -- every level gives points
+			local hint = UiKit.label(
+				card,
+				if UiKit.isTouch() then "Tap the XP bar to spend points" else "Click the XP bar to spend points",
+				14,
+				Theme.BodyFont
+			)
+			hint.Size = UDim2.new(1, -16, 0, 18)
+			hint.TextColor3 = StatsConfig.BadgeColor
+			table.insert(lines, hint)
+		end
 		card.Visible = true
 		cardPop:pop(1.4, 0.35)
 		MusicDirector.playUi("LevelUp")
+		if #lines > 0 then
+			task.delay(0.6, MusicDirector.playUi, "Unlock")
+		end
 		local shownAt = os.clock()
 		cardShownAt = shownAt
 		task.delay(Bar.PopupSeconds, function()

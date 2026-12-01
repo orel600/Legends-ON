@@ -39,14 +39,27 @@ local NetworkConfig = {
 		PartyRequest = { Kind = "Event", MaxRequests = 4, WindowSeconds = 1 } :: RemoteSpec,
 		-- Server -> one client: their party and pending invites (PartyService).
 		PartyState = { Kind = "Event", MaxRequests = 0, WindowSeconds = 1 } :: RemoteSpec,
+		-- Client -> server: travel to this waystone (place id, WorldDiscoveryConfig). Server checks it all.
+		WaystoneTravel = { Kind = "Event", MaxRequests = 2, WindowSeconds = 1 } :: RemoteSpec,
+		-- Client -> server: stat points ("Add", statId) | ("Reset"). Returns { ok, message } (HeroStatsService).
+		StatRequest = { Kind = "Function", MaxRequests = 8, WindowSeconds = 1 } :: RemoteSpec,
 		-- Client -> server: "I want this class" (class id). Answers { ok, reason }.
 		KitSelect = { Kind = "Function", MaxRequests = 2, WindowSeconds = 1 } :: RemoteSpec,
 		-- Client -> server: save one setting (key, value); PrefsService validates. Cosmetic only.
 		SettingsSave = { Kind = "Event", MaxRequests = 8, WindowSeconds = 1 } :: RemoteSpec,
 		-- Client -> server: the first-time tutorial reached this step (number). Cosmetic only.
 		TutorialStep = { Kind = "Event", MaxRequests = 2, WindowSeconds = 1 } :: RemoteSpec,
+		-- Client -> server: claim today's daily login reward (no arguments). DailyService checks the day.
+		DailyClaim = { Kind = "Event", MaxRequests = 2, WindowSeconds = 1 } :: RemoteSpec,
+		-- Client -> server: wear an owned title from the Legends Book (title id, "" = none). BookService.
+		BookTitle = { Kind = "Event", MaxRequests = 2, WindowSeconds = 1 } :: RemoteSpec,
 		-- Server -> clients only: gathering show (swing / hit / fall / crumble / regrow), GatherService.
 		GatherFx = { Kind = "Event", MaxRequests = 0, WindowSeconds = 1 } :: RemoteSpec,
+		-- Gauche 4: client -> server (slot 1-2, slot id) to change a skill button (validated against
+		-- the hero's level and class); the result comes back as player attributes SkillSlot1/2.
+		SkillLoadout = { Kind = "Event", MaxRequests = 6, WindowSeconds = 1 } :: RemoteSpec,
+		-- Server -> one client only: the main story's cards and lines (StoryService).
+		StoryEvent = { Kind = "Event", MaxRequests = 0, WindowSeconds = 1 } :: RemoteSpec,
 	} :: { [string]: RemoteSpec },
 }
 

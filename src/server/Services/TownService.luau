@@ -14,14 +14,19 @@ local RunService = game:GetService("RunService")
 
 local TownConfig = require(ReplicatedStorage.Shared.Config.TownConfig)
 local TownClock = require(ReplicatedStorage.Shared.TownClock)
+local TownDressing = require(script.Parent.TownDressing)
+local MarketDressing = require(script.Parent.MarketDressing)
+local TownOutline = require(ReplicatedStorage.Shared.TownOutline)
 local TownProps = require(script.Parent.TownProps)
+local TutorialRewardService = require(script.Parent.TutorialRewardService)
+local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 
 local Pal = TownConfig.Palette
-local Bounds = TownConfig.Bounds
 local Wall = TownConfig.Wall
 local Gate = TownConfig.Gate
 local Moat = TownConfig.Moat
 local Bridge = TownConfig.Bridge
+local Outline = TownConfig.Outline
 local part = TownProps.part
 local yawCFrame = TownProps.yawCFrame
 
@@ -33,14 +38,16 @@ local folder: Folder = nil :: any
 local bridgePart: BasePart? = nil
 local portcullis: Model? = nil
 local gatePrompts: { ProximityPrompt } = {}
+local gateHints: { BillboardGui } = {} -- night-only "how to open the gate" signs, both sides
 local bridgeRaised = false
 local bridgeAnimating = false
 local callDownUntil = 0
 local haze: Atmosphere? = nil
 local grade: ColorCorrectionEffect? = nil
 
-local GATE_FACE_Z = Bounds.MinZ - TownConfig.Tower.Size / 2 -- outer face of the gate towers (bridge hinge)
-local GATE_INNER_Z = Bounds.MinZ + TownConfig.Tower.Size / 2
+local GATE_Z = TownOutline.GateZ -- the gate's wall line (x = 0)
+local GATE_FACE_Z = GATE_Z - TownConfig.Tower.Size / 2 -- outer face of the gate towers (bridge hinge)
+local GATE_INNER_Z = GATE_Z + TownConfig.Tower.Size / 2
 local GATE_TOWER_X = Gate.Width / 2 + TownConfig.Tower.Size / 2
 
 -- Landmarks: Gauche's compass / minimap reads this tag (Label = short name, Kind = icon group).
@@ -83,6 +90,15 @@ local function buildGround()
 		"Grass",
 		Vector3.new(G.Size, 1, G.Size),
 		CFrame.new(0, G.GrassTop - 0.5, 0),
+		Pal.Grass,
+		Enum.Material.Grass,
+		{ decor = false }
+	)
+	part(
+		g,
+		"Grass",
+		Vector3.new(G.South.Size.X, 1, G.South.Size.Y),
+		CFrame.new(G.South.Center.X, G.GrassTop - 0.5, G.South.Center.Y),
 		Pal.Grass,
 		Enum.Material.Grass,
 		{ decor = false }
@@ -173,18 +189,19 @@ local function merlonRow(parent: Instance, from: Vector3, to: Vector3, outward: 
 end
 
 local function nearTower(p: Vector3): boolean
-	local half = TownConfig.Tower.Size / 2 + 1.5
-	for _, t in TownConfig.Tower.Positions do
-		if math.abs(p.X - t.X) < half and math.abs(p.Z - t.Z) < half then
+	local reach = Outline.TowerRadius + 1.5
+	for _, t in TownOutline.Towers do
+		if (Vector3.new(p.X, 0, p.Z) - t).Magnitude < reach then
 			return true
 		end
 	end
-	if math.abs(p.Z - Bounds.MinZ) < 1 and math.abs(p.X) < GATE_TOWER_X + TownConfig.Tower.Size / 2 + 1.5 then
+	if math.abs(p.Z - GATE_Z) < 4 and math.abs(p.X) < GATE_TOWER_X + TownConfig.Tower.Size / 2 + 1.5 then
 		return true
 	end
 	return false
 end
 
+-- The two square gate towers.
 local function tower(parent: Instance, base: Vector3, size: number, height: number, flag: boolean)
 	local m = Instance.new("Model")
 	m.Name = "Tower"
@@ -233,103 +250,129 @@ local function tower(parent: Instance, base: Vector3, size: number, height: numb
 	end
 end
 
+-- A round wall tower (Carcassonne style). `outward` points away from the town (slits face that way).
+-- TownDressing gives it its pointed roof.
+local function roundTower(parent: Instance, base: Vector3, outward: Vector3, flag: boolean)
+	local r, h = Outline.TowerRadius, Outline.TowerHeight
+	local m = Instance.new("Model")
+	m.Name = "RoundTower"
+	m.Parent = parent
+	TownProps.cylinder(
+		m,
+		"Body",
+		h,
+		r * 2,
+		CFrame.new(base + Vector3.new(0, h / 2, 0)),
+		Pal.StoneDark,
+		Enum.Material.Slate
+	)
+	TownProps.cylinder(
+		m,
+		"Ledge",
+		1,
+		r * 2 + 1.2,
+		CFrame.new(base + Vector3.new(0, h - 0.5, 0)),
+		Pal.Stone,
+		Enum.Material.Slate,
+		DECOR
+	)
+	for i = 0, 5 do
+		local a = i * math.pi / 3
+		local dir = Vector3.new(math.cos(a), 0, math.sin(a))
+		local p = base + dir * (r - 0.4) + Vector3.new(0, h + 1.5, 0)
+		part(m, "Merlon", Vector3.new(2.6, 3, 1.2), CFrame.lookAt(p, p + dir), Pal.Stone, Enum.Material.Slate)
+	end
+	-- arrow slits: straight out and to both sides
+	for _, deg in { 0, 55, -55 } do
+		local dir = CFrame.Angles(0, math.rad(deg), 0):VectorToWorldSpace(outward)
+		local p = base + dir * (r + 0.02) + Vector3.new(0, h * 0.55, 0)
+		part(m, "Slit", Vector3.new(0.6, 2.6, 0.2), CFrame.lookAt(p, p + dir), Color3.fromRGB(28, 26, 26), nil, DECOR)
+	end
+	if flag then
+		TownProps.flag(m, base + Vector3.new(0, h, 0))
+	end
+end
+
+-- Outward direction at a point on the wall line (the nearest edge's normal; corners: the average).
+local function outwardAt(p: Vector3): Vector3
+	local sum = Vector3.zero
+	for _, e in TownOutline.Edges do
+		local t = math.clamp((p - e.a):Dot(e.along), 0, e.length)
+		if (p - (e.a + e.along * t)).Magnitude < 0.5 then
+			sum += e.normal
+		end
+	end
+	return if sum.Magnitude > 0 then sum.Unit else -Vector3.zAxis
+end
+
+-- Frame on the wall line: X along the edge, Y up.
+local function edgeFrame(pos: Vector3, along: Vector3): CFrame
+	return CFrame.fromMatrix(pos, along, Vector3.yAxis)
+end
+
 local function buildWalls()
 	local w = sub("Walls")
 	local H, T = Wall.Height, Wall.Thickness
-	local lenX = Bounds.MaxX - Bounds.MinX
-	local lenZ = Bounds.MaxZ - Bounds.MinZ
-	local midZ = (Bounds.MinZ + Bounds.MaxZ) / 2
 	local stone, mat = Pal.Stone, Enum.Material.Slate
-	part(w, "WallWest", Vector3.new(T, H, lenZ + T), CFrame.new(Bounds.MinX, H / 2, midZ), stone, mat)
-	part(w, "WallEast", Vector3.new(T, H, lenZ + T), CFrame.new(Bounds.MaxX, H / 2, midZ), stone, mat)
-	part(w, "WallNorth", Vector3.new(lenX + T, H, T), CFrame.new(0, H / 2, Bounds.MaxZ), stone, mat)
-	local southLen = (lenX + T) / 2 - Gate.Width / 2
-	for _, side in { -1, 1 } do
-		part(
-			w,
-			"WallSouth",
-			Vector3.new(southLen, H, T),
-			CFrame.new(side * (Gate.Width / 2 + southLen / 2), H / 2, Bounds.MinZ),
-			stone,
-			mat
-		)
-	end
-	-- lintel over the gate opening
-	part(
-		w,
-		"GateLintel",
-		Vector3.new(Gate.Width, H - Gate.Height, T),
-		CFrame.new(0, Gate.Height + (H - Gate.Height) / 2, Bounds.MinZ),
-		Pal.StoneDark,
-		mat
-	)
-	part(
-		w,
-		"GateArch",
-		Vector3.new(Gate.Width, 1.2, T + 1),
-		CFrame.new(0, Gate.Height + 0.6, Bounds.MinZ),
-		Pal.Stone,
-		mat,
-		DECOR
-	)
-	-- a stone band along the wall top (inner and outer edge)
-	for _, z in { Bounds.MinZ, Bounds.MaxZ } do
-		part(w, "Cap", Vector3.new(lenX + T + 1, 0.8, T + 1), CFrame.new(0, H - 0.4, z), Pal.StoneDark, mat, DECOR)
-	end
-	for _, x in { Bounds.MinX, Bounds.MaxX } do
-		part(w, "Cap", Vector3.new(T + 1, 0.8, lenZ + T + 1), CFrame.new(x, H - 0.4, midZ), Pal.StoneDark, mat, DECOR)
-	end
-
-	-- merlons on the outer edges
-	merlonRow(
-		w,
-		Vector3.new(Bounds.MinX, 0, Bounds.MinZ),
-		Vector3.new(Bounds.MaxX, 0, Bounds.MinZ),
-		-Vector3.zAxis,
-		nearTower
-	)
-	merlonRow(
-		w,
-		Vector3.new(Bounds.MinX, 0, Bounds.MaxZ),
-		Vector3.new(Bounds.MaxX, 0, Bounds.MaxZ),
-		Vector3.zAxis,
-		nearTower
-	)
-	merlonRow(
-		w,
-		Vector3.new(Bounds.MinX, 0, Bounds.MinZ),
-		Vector3.new(Bounds.MinX, 0, Bounds.MaxZ),
-		-Vector3.xAxis,
-		nearTower
-	)
-	merlonRow(
-		w,
-		Vector3.new(Bounds.MaxX, 0, Bounds.MinZ),
-		Vector3.new(Bounds.MaxX, 0, Bounds.MaxZ),
-		Vector3.xAxis,
-		nearTower
-	)
-
-	for i, pos in TownConfig.Tower.Positions do
-		tower(w, pos, TownConfig.Tower.Size, TownConfig.Tower.Height, i <= 4)
-	end
-	for _, side in { -1, 1 } do
-		tower(w, Vector3.new(side * GATE_TOWER_X, 0, Bounds.MinZ), TownConfig.Tower.Size, Gate.TowerHeight, true)
-	end
-
-	-- stairs up to the wall walk, inside the south wall, both sides of the gate
-	local run = Wall.StairStepRun
-	local z = Bounds.MinZ + T / 2 + Wall.StairWidth / 2
-	for _, side in { -1, 1 } do
-		for i = 1, H do
+	for _, e in TownOutline.Edges do
+		local mid = (e.a + e.b) / 2
+		if e.gate then
+			-- lintel over the gate opening
 			part(
 				w,
-				"Stair",
-				Vector3.new(run, i, Wall.StairWidth),
-				CFrame.new(side * (Wall.StairStartX + (i - 0.5) * run), i / 2, z),
+				"GateLintel",
+				Vector3.new(e.length, H - Gate.Height, T),
+				edgeFrame(mid + Vector3.new(0, Gate.Height + (H - Gate.Height) / 2, 0), e.along),
 				Pal.StoneDark,
 				mat
 			)
+			part(
+				w,
+				"GateArch",
+				Vector3.new(Gate.Width, 1.2, T + 1),
+				CFrame.new(0, Gate.Height + 0.6, GATE_Z),
+				Pal.Stone,
+				mat,
+				DECOR
+			)
+		else
+			part(w, "Wall", Vector3.new(e.length, H, T), edgeFrame(mid + Vector3.new(0, H / 2, 0), e.along), stone, mat)
+			merlonRow(w, e.a, e.b, e.normal, nearTower)
+		end
+		-- a stone band along the wall top
+		part(
+			w,
+			"Cap",
+			Vector3.new(e.length, 0.8, T + 1),
+			edgeFrame(mid + Vector3.new(0, H - 0.4, 0), e.along),
+			Pal.StoneDark,
+			mat,
+			DECOR
+		)
+	end
+	-- corners without a tower: a round pillar hides the joint
+	for _, p in TownOutline.Joints do
+		TownProps.cylinder(w, "Joint", H, T, CFrame.new(p + Vector3.new(0, H / 2, 0)), stone, mat)
+	end
+	for _, p in TownOutline.Towers do
+		local corner = false
+		for _, q in TownOutline.Points do
+			corner = corner or (q - p).Magnitude < 0.1
+		end
+		roundTower(w, p, outwardAt(p), corner)
+	end
+	for _, side in { -1, 1 } do
+		tower(w, Vector3.new(side * GATE_TOWER_X, 0, GATE_Z), TownConfig.Tower.Size, Gate.TowerHeight, true)
+	end
+
+	-- stairs up to the wall walk, on the inner face
+	local run = Wall.StairStepRun
+	for _, st in Outline.Stairs do
+		local e = TownOutline.Edges[st.Edge]
+		local inner = -e.normal * (T / 2 + Wall.StairWidth / 2)
+		for i = 1, H do
+			local pos = e.a + e.along * (st.At + (i - 0.5) * run) + inner + Vector3.new(0, i / 2, 0)
+			part(w, "Stair", Vector3.new(run, i, Wall.StairWidth), edgeFrame(pos, e.along), Pal.StoneDark, mat)
 		end
 	end
 end
@@ -337,70 +380,55 @@ end
 ---------------------------------------------------------------------------------------------------
 -- Moat, gate threshold, drawbridge, portcullis, bell + lever
 
-local function buildMoat()
-	local m = sub("Moat")
-	local inner = Moat.Gap
-	local outer = Moat.Gap + Moat.Width
-	local x0, x1 = Bounds.MinX - outer, Bounds.MaxX + outer
-	local z0, z1 = Bounds.MinZ - outer, Bounds.MaxZ + outer
-	local y = Moat.WaterTop - 0.5
-	local strips = {
-		{ Vector3.new((x0 + x1) / 2, y, Bounds.MinZ - (inner + outer) / 2), Vector3.new(x1 - x0, 1, Moat.Width) },
-		{ Vector3.new((x0 + x1) / 2, y, Bounds.MaxZ + (inner + outer) / 2), Vector3.new(x1 - x0, 1, Moat.Width) },
-		{
-			Vector3.new(Bounds.MinX - (inner + outer) / 2, y, (z0 + z1) / 2),
-			Vector3.new(Moat.Width, 1, z1 - z0 - Moat.Width * 2),
-		},
-		{
-			Vector3.new(Bounds.MaxX + (inner + outer) / 2, y, (z0 + z1) / 2),
-			Vector3.new(Moat.Width, 1, z1 - z0 - Moat.Width * 2),
-		},
-	}
-	for _, s in strips do
-		local water = part(m, "Water", s[2], CFrame.new(s[1]), Moat.WaterColor, Enum.Material.Glass)
-		water.Reflectance = 0.15
-		water.Transparency = 0.08
-	end
-	-- stone banks (inner + outer rectangles)
-	local bh = Moat.BankHeight
-	for _, off in { inner - 0.5, outer + 0.5 } do
-		local ax0, ax1 = Bounds.MinX - off, Bounds.MaxX + off
-		local az0, az1 = Bounds.MinZ - off, Bounds.MaxZ + off
+-- Thin parts along a closed outline (one per edge, a little longer to close the corners).
+local function ring(parent: Instance, name: string, pts: { Vector3 }, size: Vector2, y: number, extra: number)
+	for i, a in pts do
+		local b = pts[i % #pts + 1]
+		local d = b - a
 		part(
-			m,
-			"Bank",
-			Vector3.new(ax1 - ax0 + 1, bh, 1),
-			CFrame.new((ax0 + ax1) / 2, bh / 2, az0),
-			Pal.StoneDark,
-			Enum.Material.Slate
-		)
-		part(
-			m,
-			"Bank",
-			Vector3.new(ax1 - ax0 + 1, bh, 1),
-			CFrame.new((ax0 + ax1) / 2, bh / 2, az1),
-			Pal.StoneDark,
-			Enum.Material.Slate
-		)
-		part(
-			m,
-			"Bank",
-			Vector3.new(1, bh, az1 - az0),
-			CFrame.new(ax0, bh / 2, (az0 + az1) / 2),
-			Pal.StoneDark,
-			Enum.Material.Slate
-		)
-		part(
-			m,
-			"Bank",
-			Vector3.new(1, bh, az1 - az0),
-			CFrame.new(ax1, bh / 2, (az0 + az1) / 2),
+			parent,
+			name,
+			Vector3.new(d.Magnitude + extra, size.Y, size.X),
+			edgeFrame((a + b) / 2 + Vector3.new(0, y, 0), d.Unit),
 			Pal.StoneDark,
 			Enum.Material.Slate
 		)
 	end
 end
 
+local function buildMoat()
+	local m = sub("Moat")
+	local mid = Moat.Gap + Moat.Width / 2
+	local centre = TownOutline.offset(mid)
+	local y = Moat.WaterTop - 0.5
+	local function water(size: Vector3, cf: CFrame)
+		local p = part(m, "Water", size, cf, Moat.WaterColor, Moat.WaterMaterial)
+		p.Reflectance = Moat.WaterReflectance
+		p.CastShadow = false
+		return p
+	end
+	for i, a in centre do
+		local b = centre[i % #centre + 1]
+		local d = b - a
+		water(Vector3.new(d.Magnitude, 1, Moat.Width), edgeFrame((a + b) / 2 + Vector3.new(0, y, 0), d.Unit))
+		-- round pool under each corner closes the gap between two strips (a hair lower: no flicker)
+		local pool = TownProps.cylinder(
+			m,
+			"Water",
+			1,
+			Moat.Width,
+			CFrame.new(a + Vector3.new(0, y - 0.03, 0)),
+			Moat.WaterColor,
+			Moat.WaterMaterial
+		)
+		pool.Reflectance = Moat.WaterReflectance
+		pool.CastShadow = false
+	end
+	-- stone banks (inner + outer)
+	local bh = Moat.BankHeight
+	ring(m, "Bank", TownOutline.offset(Moat.Gap - 0.5), Vector2.new(1, bh), bh / 2, 1)
+	ring(m, "Bank", TownOutline.offset(Moat.Gap + Moat.Width + 0.5), Vector2.new(1, bh), bh / 2, 1)
+end
 local function bridgeCFrame(angle: number): CFrame
 	return CFrame.new(0, Gate.ThresholdTop, GATE_FACE_Z)
 		* CFrame.Angles(angle, 0, 0)
@@ -497,7 +525,7 @@ local function buildGate()
 	pc.Name = "Portcullis"
 	pc.Parent = g
 	local cfg = Gate.Portcullis
-	local z = Bounds.MinZ -- inside the wall: lifted, it hides in the lintel
+	local z = GATE_Z -- inside the wall: lifted, it hides in the lintel
 	local bars = math.floor(Gate.Width / cfg.BarStep)
 	local h = Gate.Height - 0.5
 	local root = part(
@@ -576,7 +604,7 @@ local function buildGate()
 		1.4,
 		1.4,
 		CFrame.new(bellBase + Vector3.new(-1.8, 6.9, 0)),
-		Pal.Gold,
+		Color3.fromRGB(128, 92, 52), -- bronze: gold read as a second, unlit lantern (Studio 30.11)
 		Enum.Material.Metal,
 		DECOR
 	)
@@ -604,16 +632,40 @@ local function buildGate()
 		prompt.Name = "GatePrompt"
 		prompt.ObjectText = entry[2]
 		prompt.ActionText = entry[3]
-		prompt.MaxActivationDistance = 10
+		prompt.MaxActivationDistance = TownConfig.GateHint.PromptDistance
 		prompt.HoldDuration = 0.3
 		prompt.RequiresLineOfSight = false
 		prompt.Enabled = false
 		prompt.Parent = entry[1]
 		prompt.Triggered:Connect(function()
 			callDownUntil = os.clock() + Bridge.CallDownSeconds
-			playSound(TownConfig.BellSoundIds, bell, 0.8)
+			playSound(TownConfig.BellSoundIds, bell, TownConfig.BellVolume)
 		end)
 		table.insert(gatePrompts, prompt)
+	end
+
+	-- Audit 30.11: at night the gate shut with no word and the lever was easy to miss. A glowing hint
+	-- floats on each side of the gate while it is up, pointing to the lever (inside) / bell (outside).
+	local hint = TownConfig.GateHint
+	for _, side in { { lever, hint.InsideText }, { bell, hint.OutsideText } } do
+		local board = Instance.new("BillboardGui")
+		board.Name = "GateHint"
+		board.Size = UDim2.fromScale(hint.Size.X, hint.Size.Y)
+		board.StudsOffsetWorldSpace = Vector3.new(0, hint.Height, 0)
+		board.MaxDistance = hint.MaxDistance
+		board.LightInfluence = 0
+		board.Enabled = false
+		local label = Instance.new("TextLabel")
+		label.Size = UDim2.fromScale(1, 1)
+		label.BackgroundTransparency = 1
+		label.Font = Enum.Font.FredokaOne
+		label.TextScaled = true
+		label.TextColor3 = Color3.fromRGB(255, 214, 120)
+		label.TextStrokeTransparency = 0.1
+		label.Text = side[2]
+		label.Parent = board
+		board.Parent = side[1]
+		table.insert(gateHints, board)
 	end
 end
 
@@ -632,6 +684,10 @@ local function moveGate(raise: boolean, instant: boolean)
 	for _, prompt in gatePrompts do
 		prompt.Enabled = raise
 	end
+	for _, board in gateHints do
+		board.Enabled = raise
+	end
+	workspace:SetAttribute(TownConfig.GateHint.Attribute, raise) -- the client tells players in town
 	local fromAngle = if raise then 0 else math.rad(90)
 	local toAngle = if raise then math.rad(90) else 0
 	-- the portcullis comes down while the bridge goes up, and the other way round
@@ -642,7 +698,7 @@ local function moveGate(raise: boolean, instant: boolean)
 		return
 	end
 	if bridgePart then
-		playSound(TownConfig.BridgeSoundIds, bridgePart, 0.8)
+		playSound(TownConfig.BridgeSoundIds, bridgePart, TownConfig.BridgeVolume)
 	end
 	bridgeAnimating = true
 	task.spawn(function()
@@ -998,9 +1054,9 @@ local function buildTrees()
 		tries += 1
 		local x = rng:NextNumber(-half, half)
 		local z = rng:NextNumber(-half, half)
-		local out =
-			math.max(Bounds.MinX - edge - x, x - Bounds.MaxX - edge, Bounds.MinZ - edge - z, z - Bounds.MaxZ - edge)
-		local onRoad = math.abs(x) < cfg.RoadClear and z < Bounds.MinZ
+		local p = Vector3.new(x, 0, z)
+		local out = if TownOutline.contains(p) then -1 else TownOutline.distance(p) - edge
+		local onRoad = math.abs(x) < cfg.RoadClear and z < GATE_Z
 		if out > cfg.ForestInner and out < cfg.ForestOuter and not onRoad then
 			TownProps.tree(t, Vector3.new(x, 0, z), rng)
 			placed += 1
@@ -1010,8 +1066,9 @@ end
 
 local function buildStreetLife()
 	local d = sub("Decor")
-	for _, pos in TownConfig.LampPosts do
-		TownProps.lampPost(d, pos)
+	for i, pos in TownConfig.LampPosts do
+		-- zigzag across the street pairs: (1, 4, 5, 8, ...) when LightEvery = 2
+		TownProps.lampPost(d, pos, (i + (i - 1) // 2) % TownConfig.Lamp.LightEvery == 1)
 	end
 	for _, pos in TownConfig.Braziers do
 		TownProps.brazier(d, pos)
@@ -1051,7 +1108,7 @@ local function buildPeople()
 			landmark(building, def.Sign, if def.Kind == "Tavern" or def.Kind == "Shop" then "Shop" else "Other")
 		end
 		if def.Keeper then
-			local cf = yawCFrame(def.Position, def.Yaw) * CFrame.new(-3.2, 0.2, -def.Size.Z / 2 - 2.6)
+			local cf = yawCFrame(def.Position, def.Yaw) * CFrame.new(-5.2, 0.2, -def.Size.Z / 2 - 3)
 			TownProps.person(p, def.Keeper.Name, cf, "Townsfolk", def.Roof, def.Keeper.Lines, i)
 		end
 	end
@@ -1125,6 +1182,23 @@ local function skyBusy(): boolean
 	return false
 end
 
+-- Asta 5 (first minute): a tutorial player near the gate at night gets the bridge lowered for them
+-- (as if they pulled the lever), so a new hero's first walk out never stops at a raised gate.
+local function newcomerAtGate(): boolean
+	local reach = UiConfig.Tutorial.NewcomerGateStuds
+	for _, player in Players:GetPlayers() do
+		local character = player.Character
+		local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+		if root and root:IsA("BasePart") and TutorialRewardService.isNewcomer(player) then
+			local flat = Vector3.new(root.Position.X, 0, root.Position.Z - GATE_Z)
+			if flat.Magnitude <= reach then
+				return true
+			end
+		end
+	end
+	return false
+end
+
 local function tickSky()
 	local busy = skyBusy()
 	if haze then
@@ -1138,6 +1212,9 @@ local function tickSky()
 	end
 	local clock = TownClock.clockTime(workspace:GetServerTimeNow())
 	Lighting.ClockTime = clock
+	if TownClock.isNight(clock) and newcomerAtGate() then
+		callDownUntil = math.max(callDownUntil, os.clock() + Bridge.CallDownSeconds)
+	end
 	local wantRaised = TownClock.isNight(clock) and os.clock() >= callDownUntil
 	if wantRaised ~= bridgeRaised and not bridgeAnimating then
 		moveGate(wantRaised, false)
@@ -1148,8 +1225,7 @@ end
 -- Zones
 
 local function zoneAt(p: Vector3): string?
-	local T = Wall.Thickness / 2
-	if p.X > Bounds.MinX + T and p.X < Bounds.MaxX - T and p.Z > Bounds.MinZ + T and p.Z < Bounds.MaxZ - T then
+	if TownOutline.contains(p, Wall.Thickness / 2) then
 		return "Town"
 	end
 	local m = TownConfig.MeadowHalfSize
@@ -1190,6 +1266,8 @@ function TownService.start()
 	buildStreetLife()
 	buildPeople()
 	buildTrees()
+	TownDressing.apply(folder)
+	MarketDressing.apply(folder)
 	applyLook()
 
 	local clock = TownClock.clockTime(workspace:GetServerTimeNow())
@@ -1198,13 +1276,19 @@ function TownService.start()
 
 	task.spawn(function()
 		while true do
-			tickSky()
+			local ok, err = pcall(tickSky)
+			if not ok then
+				warn(`TownService sky tick failed: {err}`)
+			end
 			task.wait(TownConfig.DayNight.UpdateSeconds)
 		end
 	end)
 	task.spawn(function()
 		while true do
-			tickZones()
+			local ok, err = pcall(tickZones)
+			if not ok then
+				warn(`TownService zone tick failed: {err}`)
+			end
 			task.wait(TownConfig.ZoneCheckSeconds)
 		end
 	end)

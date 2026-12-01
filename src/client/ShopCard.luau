@@ -157,17 +157,19 @@ function ShopCard.start()
 		end
 	end)
 
-	-- Supplies strip: one chip per consumable you carry, above the coin counter.
+	-- Supplies strip: one chip per consumable you carry, on the coin row, just left of the coins (the
+	-- gather bag sits just right of them; above was the XP bar's spot: audit 30.11).
+	local coins = UiConfig.Coins
 	local strip = Instance.new("Frame")
-	strip.AnchorPoint = Vector2.new(0.5, 1)
-	strip.Position = UDim2.new(0.5, 0, 1, -164)
+	strip.AnchorPoint = Vector2.new(1, 1)
+	strip.Position = coins.Position - UDim2.fromOffset(coins.Size.X.Offset / 2 + 8, 0)
 	strip.Size = UDim2.fromOffset(300, 26)
 	strip.BackgroundTransparency = 1
 	strip.Parent = gui
 	local stripPop = UiKit.scaler(strip)
 	local stripLayout = Instance.new("UIListLayout")
 	stripLayout.FillDirection = Enum.FillDirection.Horizontal
-	stripLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	stripLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
 	stripLayout.Padding = UDim.new(0, 6)
 	stripLayout.Parent = strip
 

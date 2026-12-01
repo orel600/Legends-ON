@@ -28,7 +28,7 @@ local function makeButton(spec: ControlsConfig.TouchButton, parent: Instance): T
 	button.BackgroundTransparency = Touch.BackgroundTransparency
 	button.Text = spec.Label
 	button.TextColor3 = Touch.TextColor
-	button.Font = Enum.Font.GothamBold
+	button.Font = Touch.IconFont
 	button.TextScaled = true
 	button.Visible = false
 
@@ -54,9 +54,11 @@ local function makeButton(spec: ControlsConfig.TouchButton, parent: Instance): T
 end
 
 -- `shouldShow(intent)` decides per button (e.g. Dodge only for kits with an escape).
+-- `labelFor(intent)` (optional) gives a button its current icon (the skill buttons, Gauche 4).
 function TouchControls.start(
 	intents: { [ControlsConfig.Intent]: Handler },
-	shouldShow: (ControlsConfig.Intent) -> boolean
+	shouldShow: (ControlsConfig.Intent) -> boolean,
+	labelFor: ((ControlsConfig.Intent) -> string?)?
 )
 	if not Touch.Enabled or not UserInputService.TouchEnabled then
 		return
@@ -147,9 +149,27 @@ function TouchControls.start(
 		end)
 	end
 
+	-- Arc buttons: the visible ones take the arc's slots in list order (no gaps, no overlaps).
 	local function refresh()
-		for intent, button in buttons do
-			button.Visible = shouldShow(intent)
+		local slot = 0
+		for _, spec in Touch.Buttons do
+			local button = buttons[spec.Intent]
+			if button then
+				local show = shouldShow(spec.Intent)
+				if show and spec.Arc then
+					slot += 1
+					local angles = Touch.Arc.AnglesDegrees
+					local angle = math.rad(angles[math.min(slot, #angles)])
+					local centre = Touch.Arc.Center + Vector2.new(math.cos(angle), -math.sin(angle)) * Touch.Arc.Radius
+					button.Position = UDim2.fromOffset(centre.X, centre.Y)
+					show = slot <= #angles
+				end
+				button.Visible = show
+				local label = if show and labelFor then labelFor(spec.Intent) else nil
+				if label and button.Text ~= label then
+					button.Text = label
+				end
+			end
 		end
 	end
 

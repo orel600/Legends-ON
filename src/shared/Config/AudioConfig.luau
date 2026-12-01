@@ -3,16 +3,27 @@
 -- (DistrokidOfficial / APMOfficial / ProSoundEffects / Roblox), found in the Creator Store 24.11.
 -- Each entry lists CANDIDATE ids: the first that loads is used; none = silent (never an error).
 -- Placeholder picks: audition in Studio and swap freely.
+-- Custom = our own CreativeClaw sound (a Config.CustomAudioIds name, Zora 3). It is tried FIRST once
+-- its id is filled in; until then (id 0) the library Ids play exactly as before. CustomVolume is
+-- its own volume (measured per file, sounds-manifest.md); LoopEnd (seconds) = where our music file
+-- stops being music: MusicDirector starts a fresh copy LoopOverlap seconds before it and crossfades.
 
 export type Track = {
 	Ids: { number },
 	Volume: number,
+	Custom: string?,
+	CustomVolume: number?,
+	LoopEnd: number?, -- our music only
+	Start: number?, -- our one-shots only: skip this many seconds of silence at the start
+	Range: number?, -- 3D one-shots (Creatures): heard up to this many studs
 }
 
 local AudioConfig = {
 	MusicVolume = 0.35, -- the "Music" SoundGroup
 	UiVolume = 0.6, -- the "UiSFX" SoundGroup
 	CrossfadeSeconds = 2.5,
+	LoopOverlap = 3, -- seconds two copies of one of our music files overlap at its LoopEnd
+	AmbienceVolume = 1, -- the "Ambience" SoundGroup (zone beds; not muted with the music)
 	MuteKey = Enum.KeyCode.M, -- toggles the music on/off (UI sounds stay)
 	-- Between waves the fight track keeps playing, a bit quieter.
 	PauseVolumeScale = 0.6,
@@ -21,12 +32,40 @@ local AudioConfig = {
 	-- walls, "Meadow" outside); Town turns TownNight at night (Shared.TownClock, when present).
 	-- In a run: Stage1 / Stage2, and Boss while a Boss-role creature lives.
 	Music = {
-		Town = { Ids = { 121655004195658, 105576319104998, 128687420936677 }, Volume = 0.8 }, -- Peaceful Kingdom
-		TownNight = { Ids = { 136852274854349, 116720741626448 }, Volume = 0.7 }, -- Medieval Twilight
-		Meadow = { Ids = { 99458479340541, 73373485844370 }, Volume = 0.7 }, -- Leaves on the Old Bridge
+		Town = {
+			Ids = { 121655004195658, 105576319104998, 128687420936677 }, -- Peaceful Kingdom
+			Volume = 0.8,
+			Custom = "lo_mus_town",
+			CustomVolume = 0.35,
+			LoopEnd = 60, -- no clean loop point in this file: the crossfade hides it
+		},
+		TownNight = {
+			Ids = { 136852274854349, 116720741626448 }, -- Medieval Twilight
+			Volume = 0.7,
+			Custom = "lo_mus_town_night",
+			CustomVolume = 0.35,
+			LoopEnd = 87.25,
+		},
+		Meadow = {
+			Ids = { 99458479340541, 73373485844370 }, -- Leaves on the Old Bridge
+			Volume = 0.7,
+			Custom = "lo_mus_meadow",
+			CustomVolume = 0.35,
+			LoopEnd = 76.25,
+		},
+		-- World zones (Sekke): silent until our files are uploaded, then the Meadow track stops
+		-- standing in for them.
+		Frostfang = { Ids = {}, Volume = 0.35, Custom = "lo_mus_frost", CustomVolume = 0.35, LoopEnd = 64 },
+		Ember = { Ids = {}, Volume = 0.35, Custom = "lo_mus_ember", CustomVolume = 0.35, LoopEnd = 66 },
 		Stage1 = { Ids = { 139247281102583, 1837301451, 78682881927243 }, Volume = 0.7 }, -- Battle
 		Stage2 = { Ids = { 136767646038064, 114620767725107, 73256241787367 }, Volume = 0.7 }, -- Chaos Engine
-		Boss = { Ids = { 128007000574959, 132347366936691, 139997523791273 }, Volume = 0.85 }, -- Epic Boss Battle
+		Boss = {
+			Ids = { 128007000574959, 132347366936691, 139997523791273 }, -- Epic Boss Battle
+			Volume = 0.85,
+			Custom = "lo_mus_boss",
+			CustomVolume = 0.4,
+			LoopEnd = 44.5,
+		},
 	} :: { [string]: Track },
 	-- Stage number (ReplicatedStorage Stage_Number) -> zone; anything else = Stage1.
 	StageZones = { [1] = "Stage1", [2] = "Stage2" } :: { [number]: string },
@@ -35,13 +74,56 @@ local AudioConfig = {
 	Stings = {
 		Victory = { Ids = { 1836473422, 1836473398 }, Volume = 0.9 }, -- Victory Fanfare Sting
 		Defeat = { Ids = { 9042992801, 9048278630 }, Volume = 0.8 }, -- Are You Sad? (sting)
+		ZoneFrostfang = { Ids = {}, Volume = 0.7, Custom = "lo_zone_frost", CustomVolume = 0.7 },
+		ZoneEmber = { Ids = {}, Volume = 0.7, Custom = "lo_zone_ember", CustomVolume = 0.7 },
+		BossAppear = { Ids = {}, Volume = 0.6, Custom = "lo_boss_horn", CustomVolume = 0.6 }, -- world boss wakes
 	} :: { [string]: Track },
+	-- Entering one of these zones (player "Zone" attribute) plays its sting once.
+	ZoneStings = { Frostfang = "ZoneFrostfang", Ember = "ZoneEmber" } :: { [string]: string },
+
+	-- Looped zone beds under the music (the town has its own, TownConfig.Sounds). Not in a run.
+	-- Volumes measured 30.11: our music plays at about -33 dB (file RMS -15 x 0.35 x group 0.35);
+	-- each bed is set to about -42 dB, ~9 dB under it. Volume = 10^((-42 - file RMS dB) / 20).
+	Ambience = {
+		Meadow = { Ids = {}, Volume = 1.15, Custom = "lo_amb_meadow", CustomVolume = 1.15 },
+		Frostfang = { Ids = {}, Volume = 0.14, Custom = "lo_amb_frost_wind", CustomVolume = 0.14 },
+		Ember = { Ids = {}, Volume = 0.08, Custom = "lo_amb_lava", CustomVolume = 0.08 }, -- bass rumble, weak on phones: ~3 dB hotter
+	} :: { [string]: Track },
+
+	-- 3D one-shots on the wild lands' special monsters (client WildSounds). Range in studs.
+	Creatures = {
+		BossRoar = { Ids = {}, Volume = 0.5, Custom = "lo_boss_roar", CustomVolume = 0.5, Range = 220 },
+		BossSlam = { Ids = {}, Volume = 0.6, Custom = "lo_boss_slam", CustomVolume = 0.6, Range = 180 },
+		-- the slam file is bass only (silent on phones): this crack is layered on top
+		SlamCrack = {
+			Ids = {},
+			Volume = 0.6,
+			Custom = "lo_rock_burst",
+			CustomVolume = 0.6,
+			Range = 180,
+		},
+		EliteSpawn = { Ids = {}, Volume = 0.4, Custom = "lo_elite_spawn", CustomVolume = 0.4, Range = 150 },
+		EliteDeath = {
+			Ids = {},
+			Volume = 0.5,
+			Custom = "lo_elite_death",
+			CustomVolume = 0.5,
+			Start = 0.5, -- the thud lands at 0.57 s
+			Range = 150,
+		},
+		Trophy = { Ids = {}, Volume = 0.7, Custom = "lo_trophy", CustomVolume = 0.7, Range = 120 },
+	} :: { [string]: Track },
+	-- Boss death = no file of its own (the generated one was distorted): slam + crack now, trophy after.
+	BossDeathTrophyDelay = 0.8,
+	TrophyCooldown = 1, -- seconds: loot gems dropping together chime once
 	StingDuckVolume = 0.15, -- music scale while a sting plays
 
 	Ui = {
-		Coins = { Ids = { 9116394545, 9116394876 }, Volume = 0.5 }, -- soft magic chime
+		Coins = { Ids = { 9116394545, 9116394876 }, Volume = 0.5, Custom = "lo_coins", CustomVolume = 0.6 },
 		ForgeUp = { Ids = { 9113445305, 9113447467 }, Volume = 0.8 }, -- anvil hit
-		LevelUp = { Ids = { 1839901345 }, Volume = 0.6 }, -- Powered Up Chimes
+		LevelUp = { Ids = { 1839901345 }, Volume = 0.6, Custom = "lo_levelup", CustomVolume = 0.7 }, -- Powered Up Chimes
+		QuestDone = { Ids = { 1839901345 }, Volume = 0.6, Custom = "lo_quest_done", CustomVolume = 0.7 },
+		Unlock = { Ids = {}, Volume = 0.8, Custom = "lo_unlock", CustomVolume = 0.8 }, -- level-up card lists an unlock
 		Whoosh = { Ids = { 15675024286, 15675028888 }, Volume = 0.4 }, -- panels opening
 		Wave = { Ids = { 9119751240, 9119750762 }, Volume = 0.6 }, -- sword whip at wave start
 	} :: { [string]: Track },

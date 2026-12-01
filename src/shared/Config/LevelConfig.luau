@@ -26,18 +26,21 @@ local LevelConfig = {
 
 	-- XP per source. LevelService.addXp(player, amount, source) uses these via LevelService.reward().
 	Xp = {
-		Gather = 2, -- per wood / stone gathered (one hit = one item)
+		Gather = 1, -- per wood / stone gathered (one hit = one item); 2 made chopping out-level fighting (audit 30.11)
 		CreatureKill = 10, -- the player whose hit finished a creature (arena and wild)
 		BossKill = 150, -- instead of CreatureKill when the creature is a boss
 		CampClear = 40, -- every player near a wild camp when it is cleared
 		CampNightScale = 1.5, -- camp clear at night
-		Bounty = 120, -- Hunter Bram bounty paid
+		Bounty = 120, -- the hunter's bounty paid
 		Quest = 80, -- daily quest done
 		WaveCleared = 20, -- arena wave cleared (first time in the run)
 		StageWon = 250, -- any arena stage cleared (Normal, Nightmare, 2, 3)
 	} :: { [string]: number },
 
-	-- Milestones. Auras are cosmetic only (no stats), so the arena's balance is untouched.
+	-- Hero power: stat points the player spends (StatsConfig / HeroStatsService, Nir 30.11).
+	-- Replaced the automatic +1% health / damage per level from 11 on.
+
+	-- Milestones. Auras are cosmetic; the stats come from stat points (StatsConfig).
 	Unlocks = {
 		[5] = { Text = "Aura: Ember", Aura = "Ember" },
 		[10] = { Text = "Aura: Frost", Aura = "Frost" },
@@ -72,6 +75,9 @@ local LevelConfig = {
 		Position = UDim2.new(0.5, 0, 1, -166),
 		Anchor = Vector2.new(0.5, 1),
 		Size = UDim2.fromOffset(300, 24),
+		-- Gauche 3: phones get a lower, thinner bar (with the coins and health it covered the fight).
+		CompactPosition = UDim2.new(0.5, 0, 1, -42),
+		CompactSize = UDim2.fromOffset(260, 18),
 		FillColor = Color3.fromRGB(120, 200, 255),
 		MaxColor = Color3.fromRGB(255, 205, 70),
 		FillSeconds = 0.35,
