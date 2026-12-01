@@ -149,9 +149,15 @@ local function grow(model: Model, scale: number)
 		if model.Parent == nil then
 			return
 		end
+		local humanoid = model:FindFirstChildOfClass("Humanoid")
+		local hip = if humanoid then humanoid.HipHeight else 0
 		pcall(function()
 			model:ScaleTo(model:GetScale() * scale)
 		end)
+		-- keep the feet on the ground whether or not ScaleTo scaled the hip height itself
+		if humanoid and hip > 0 and math.abs(humanoid.HipHeight - hip * scale) > 0.01 then
+			humanoid.HipHeight = hip * scale
+		end
 		for _, name in { ZoneMonsterConfig.BarOffsetAttribute, ZoneMonsterConfig.HeightAttribute } do
 			local value = model:GetAttribute(name)
 			if type(value) == "number" then
@@ -232,6 +238,7 @@ end
 local function groundParams(): RaycastParams
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.RespectCanCollide = true -- walk-through camp clutter (CampLairs decor) is not ground
 	local exclude: { Instance } = {}
 	local creatures = workspace:FindFirstChild("Creatures")
 	if creatures then
