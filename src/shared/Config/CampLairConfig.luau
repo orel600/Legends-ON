@@ -94,7 +94,7 @@ local CampLairConfig = {
 		Grove = { Theme = "Forest", Story = { "Ritual" }, LeaderYaw = 290 },
 		Hollow = { Theme = "Forest", Story = { "Arena" }, LeaderYaw = 290, Loot = true },
 		Icehowl = { Theme = "Frost", Story = { "IcePack" }, LeaderYaw = 290 },
-		FrozenSpire = { Theme = "Frost", Story = { "Spire" }, LeaderYaw = 290, Loot = true },
+		FrozenSpire = { Theme = "Frost", Story = { "Spire" }, LeaderYaw = 70, Loot = true }, -- other side than Icehowl (Studio 1.12: the two looked alike)
 		CinderNest = { Theme = "Lava", Story = { "Cinder" }, LeaderYaw = 290 },
 		MagmaThrone = { Theme = "Lava", Story = { "Throne" }, LeaderYaw = 290, Loot = true },
 	} :: { [string]: Lair },

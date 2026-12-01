@@ -781,7 +781,7 @@ Stories.Arena = function(ctx)
 					* CFrame.Angles(math.rad(ctx.rng:NextNumber(-5, 5)), 0, math.rad(ctx.rng:NextNumber(-6, 6))),
 				P.StoneDark,
 				M.Slate,
-				SOLID
+				LOW -- walk-through: solid stones blocked the way in (Studio 1.12)
 			)
 			part(
 				ctx.m,
@@ -1051,13 +1051,13 @@ Stories.Spire = function(ctx)
 			transparency = 0.55,
 		}
 	)
-	for _, s in { { 40, 18, 1.6 }, { 250, 15, 1.2 }, { 160, 19, 1.4 }, { 340, 18, 1.8 } } do
+	for _, s in { { 15, 18, 1.6 }, { 250, 15, 1.2 }, { 160, 19, 1.4 }, { 340, 18, 1.8 } } do
 		crystal(ctx, at(ctx, s[1], s[2]), s[3])
 	end
-	for _, s in { { 80, 15, 1.8 }, { 220, 19, 2.2 }, { 10, 15, 1.5 } } do
+	for _, s in { { 275, 15, 1.8 }, { 220, 19, 2.2 }, { 10, 15, 1.5 } } do
 		drift(ctx, at(ctx, s[1], s[2]), s[3])
 	end
-	bonePile(ctx, at(ctx, 60, 13.5), 5)
+	bonePile(ctx, at(ctx, 300, 13.5), 5)
 	snowAir(ctx)
 end
 
