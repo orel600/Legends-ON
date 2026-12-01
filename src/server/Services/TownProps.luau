@@ -68,6 +68,16 @@ local part = TownProps.part
 local DECOR: PartOpts = { decor = true }
 local DECOR_NOCOLLIDE: PartOpts = { decor = true, collide = false }
 
+local LANTERN_DAY = Color3.fromRGB(150, 120, 80) -- unlit lantern glass
+
+-- A part that glows only at night: the client (TownLife) swaps it to Neon NightColor after dusk and back
+-- to its own colour and material at dawn. No PointLight (phones).
+local function nightGlow(p: BasePart, nightColor: Color3)
+	p:SetAttribute("NightColor", nightColor)
+	CollectionService:AddTag(p, "TownNightGlow")
+end
+TownProps.nightGlow = nightGlow
+
 function TownProps.yawCFrame(position: Vector3, yaw: number): CFrame
 	return CFrame.new(position) * CFrame.Angles(0, math.rad(yaw), 0)
 end
@@ -516,10 +526,12 @@ function TownProps.lampPost(parent: Instance, ground: Vector3, withLight: boolea
 		"Glow",
 		Vector3.new(0.9, 1.1, 0.9),
 		cf * CFrame.new(0, 8.6, 0),
-		Pal.WindowNight,
-		Enum.Material.Neon,
+		LANTERN_DAY,
+		Enum.Material.SmoothPlastic,
 		DECOR
 	)
+	-- (Studio 1.12: the heads looked lit at noon) glass by day, Neon after dusk (client TownLife)
+	nightGlow(glow, Pal.WindowNight)
 	if withLight ~= false then
 		addLight(glow, TownConfig.Lamp.Range, TownConfig.Lamp.Brightness, TownConfig.Lamp.Color, true)
 	end
@@ -638,16 +650,7 @@ local GOODS_COLORS: { [string]: { Color3 } } = {
 	Supplies = { Color3.fromRGB(150, 110, 70), Color3.fromRGB(232, 214, 170), Color3.fromRGB(255, 196, 110) },
 }
 local IVORY = Color3.fromRGB(236, 226, 200)
-local LANTERN_DAY = Color3.fromRGB(150, 120, 80) -- unlit lantern glass
 local MOONPETAL_NIGHT = Color3.fromRGB(150, 210, 255)
-
--- A part that glows only at night: the client (TownLife) swaps it to Neon NightColor after dusk and back
--- to its own colour and material at dawn. No PointLight (phones).
-local function nightGlow(p: BasePart, nightColor: Color3)
-	p:SetAttribute("NightColor", nightColor)
-	CollectionService:AddTag(p, "TownNightGlow")
-end
-TownProps.nightGlow = nightGlow
 
 -- Market stall: a plank counter with a cloth and a top board, four posts, a striped sloping awning with
 -- a scalloped edge, a shelf at the back, goods heaped in tilted display crates, goods hanging from a rail
@@ -871,12 +874,12 @@ local function hangingGoods(parent: Instance, kind: string, cf: CFrame, color: C
 		part(parent, "Hanging", Vector3.new(0.9, 0.9, 0.25), at * CFrame.new(0, -0.45, 0), color, nil, DECOR_NOCOLLIDE)
 	elseif kind == "Pottery" then
 		cylinder(parent, "Hanging", 0.5, 0.8, at * CFrame.new(0, -0.3, 0), color, Enum.Material.Slate, DECOR_NOCOLLIDE)
-	elseif kind == "Trophies" then -- a hanging pelt
+	elseif kind == "Trophies" then -- a short hanging pelt (Studio 1.12: long ones hid the keeper's face)
 		part(
 			parent,
 			"Drape",
-			Vector3.new(1, 1.8, 0.1),
-			at * CFrame.new(0, -0.9, 0),
+			Vector3.new(0.8, 1.1, 0.1),
+			at * CFrame.new(0, -0.55, 0),
 			color,
 			Enum.Material.Fabric,
 			DECOR_NOCOLLIDE
@@ -884,8 +887,8 @@ local function hangingGoods(parent: Instance, kind: string, cf: CFrame, color: C
 		part(
 			parent,
 			"Tail",
-			Vector3.new(0.25, 0.8, 0.12),
-			at * CFrame.new(0, -2.1, 0),
+			Vector3.new(0.2, 0.45, 0.12),
+			at * CFrame.new(0, -1.3, 0),
 			color,
 			Enum.Material.Fabric,
 			DECOR_NOCOLLIDE

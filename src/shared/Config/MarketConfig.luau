@@ -44,13 +44,14 @@ local MarketConfig = {
 	},
 	PoleHeight = 11,
 
-	-- Paper lantern strings. Market street: straight across between the lamp posts (under the bunting).
+	-- Paper lantern strings. Market street: straight across between the lamp-post heads (Studio 1.12: raised
+	-- 1 stud, the lowest lantern hung 5.8 over the street).
 	-- Gate square: arch -> south poles, crossing, plus one across the south.
 	LanternStrings = {
-		{ From = Vector3.new(-10.5, 7.8, -140), To = Vector3.new(10.5, 7.8, -140), Sag = 0.7, Lanterns = 5 },
-		{ From = Vector3.new(-10.5, 7.8, -119), To = Vector3.new(10.5, 7.8, -119), Sag = 0.7, Lanterns = 5 },
-		{ From = Vector3.new(-10.5, 7.8, -98), To = Vector3.new(10.5, 7.8, -98), Sag = 0.7, Lanterns = 5 },
-		{ From = Vector3.new(-10.5, 7.8, -77), To = Vector3.new(10.5, 7.8, -77), Sag = 0.7, Lanterns = 5 },
+		{ From = Vector3.new(-10.5, 8.9, -140), To = Vector3.new(10.5, 8.9, -140), Sag = 0.6, Lanterns = 5 },
+		{ From = Vector3.new(-10.5, 8.9, -119), To = Vector3.new(10.5, 8.9, -119), Sag = 0.6, Lanterns = 5 },
+		{ From = Vector3.new(-10.5, 8.9, -98), To = Vector3.new(10.5, 8.9, -98), Sag = 0.6, Lanterns = 5 },
+		{ From = Vector3.new(-10.5, 8.9, -77), To = Vector3.new(10.5, 8.9, -77), Sag = 0.6, Lanterns = 5 },
 		{ From = Vector3.new(-9.6, 11.6, -149.5), To = Vector3.new(12.5, 10.6, -186), Sag = 1.6, Lanterns = 8 },
 		{ From = Vector3.new(9.6, 11.6, -149.5), To = Vector3.new(-12.5, 10.6, -186), Sag = 1.6, Lanterns = 8 },
 		{ From = Vector3.new(-12.5, 10.6, -186), To = Vector3.new(12.5, 10.6, -186), Sag = 1.2, Lanterns = 6 },

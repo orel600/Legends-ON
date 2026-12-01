@@ -553,7 +553,10 @@ local function bubble(head: BasePart?, text: string, small: boolean?)
 	activeBubbles += 1
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "AmbientBubble"
-	gui.Size = if small then UDim2.fromOffset(90, 40) else UDim2.fromOffset(240, 64)
+	-- sized in studs (scale), so far-away bubbles shrink instead of covering signs and roofs
+	-- (Studio 1.12: fixed-pixel bubbles overlapped and hid the MARKET arch)
+	local size = if small then Cfg.Bubbles.SmallSize else Cfg.Bubbles.Size
+	gui.Size = UDim2.fromScale(size.X, size.Y)
 	gui.StudsOffset = Vector3.new(0, 2.2, 0)
 	gui.MaxDistance = Cfg.Bubbles.Range
 	gui.Adornee = head

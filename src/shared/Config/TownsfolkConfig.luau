@@ -112,6 +112,8 @@ local TownsfolkConfig = {
 		ChatEvery = { 7, 13 },
 		HawkEvery = { 9, 17 },
 		KidEvery = { 10, 18 },
+		Size = Vector2.new(6, 1.6), -- studs (wide, tall)
+		SmallSize = Vector2.new(2.4, 1.1),
 	},
 
 	-- Sound hooks (one-shots, 3D at the speaker). Ids EMPTY = silent: pick free library sounds in
