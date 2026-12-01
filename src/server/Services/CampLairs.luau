@@ -108,10 +108,6 @@ local function opts(ctx: Ctx, p: Vector3, tall: boolean?): TownProps.PartOpts
 	return LOW
 end
 
-local function spin(rng: Random): CFrame
-	return CFrame.Angles(rng:NextNumber(-0.25, 0.25), rng:NextNumber(0, math.pi * 2), rng:NextNumber(-0.25, 0.25))
-end
-
 -- A boulder of four overlapping chunks turned on all axes (one big core, three smaller pushed into
 -- it), in slightly different greys: the corners poke out at different angles, so it reads as a
 -- faceted low-poly rock and not a tilted box (Noelle 4 sweep, 1.12). Only the core collides.
