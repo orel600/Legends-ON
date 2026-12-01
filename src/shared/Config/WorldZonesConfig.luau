@@ -29,6 +29,7 @@ export type Look = {
 		HazeColor: Color3?, -- night haze colours, switched once mid-dusk (colours do not blend well)
 		HazeDecay: Color3?,
 		TintColor: Color3?, -- night grade tint (blends with the night amount)
+		Brightness: number?, -- night sun/moon brightness (blends with the night amount)
 	}?,
 }
 
@@ -283,7 +284,9 @@ local WorldZonesConfig = {
 				-- Noelle 4 (1.12 tour): the far cliffs washed out pale in the orange night haze. Thinner haze
 				-- and a little less lift keep them dark red-black against the glow; the near ground stays readable.
 				Night = {
-					Ambient = C(158, 98, 78),
+					-- Studio 1.12 (ccffbd3): Ambient 158,98,78 and moonlight at 1.7 still lit the far cliffs pale
+					Ambient = C(100, 56, 44),
+					Brightness = 1.0,
 					-- Studio 1.12 (raycast): the far Rock cliffs lit by 150,92,72 at +0.4 read as a pale stone
 					-- band against the black sky. Less sky light, less exposure, and a red night tint.
 					OutdoorAmbient = C(124, 70, 52),
@@ -293,7 +296,7 @@ local WorldZonesConfig = {
 					HazeColor = C(96, 40, 28),
 					HazeDecay = C(40, 14, 12),
 					GradeBrightness = 0.03,
-					TintColor = C(255, 196, 174),
+					TintColor = C(255, 184, 160),
 				},
 			},
 			HazeDip = 0.85, -- the orange haze is a big jump from the meadow's (Studio 1.12)
