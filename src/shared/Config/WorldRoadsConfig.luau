@@ -102,8 +102,8 @@ local WorldRoadsConfig = {
 				V(96, -280),
 				V(146, -262),
 				V(212, -236),
-				V(244, -170),
-				V(250, -96),
+				V(238, -170),
+				V(242, -96),
 				V(222, -30),
 				V(188, 30),
 				V(186, 66),
@@ -226,7 +226,7 @@ local WorldRoadsConfig = {
 	Landmarks = {
 		Crossroads = { Position = Vector3.new(0, 0, -302), Yaw = 0, Clear = 12 },
 		Rest = { Position = Vector3.new(-229, 0, -222), Yaw = -70, Clear = 16 },
-		Cart = { Position = Vector3.new(262, 0, -124), Yaw = 15, Clear = 12 },
+		Cart = { Position = Vector3.new(229, 0, -104), Yaw = 15, Clear = 12 },
 		Watchpost = { Position = Vector3.new(-232, 0, -40), Yaw = -100, Clear = 14 },
 		Arch = { Position = Vector3.new(-212, 0, 136), Yaw = 0, Clear = 14 }, -- straddles the old road
 		FrozenStream = { Position = Vector3.new(-4, 0, 340), Yaw = 0, Clear = 18 }, -- bridge on the trail

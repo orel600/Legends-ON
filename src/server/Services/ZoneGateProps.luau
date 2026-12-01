@@ -4,7 +4,7 @@
 --   * Frostfang Peaks: stepped stone towers crowned with ice crystals, a pointed arch with an ice
 --     keystone, snow on every ledge and icicles under the arch.
 --   * Ember Wastes: clustered basalt columns veined with glowing cracks, braziers burning on top, a
---     jagged lintel with horn spikes and the skull of a great fire beast over the road.
+--     jagged lintel with horn spikes and a great fire bowl between beast horns over the road.
 -- Same footprint as before: pillar centres 11 studs from the middle (the opening stays 18 wide and the
 -- road runs through it). Each returns the height for the zone's name sign. base = ground point turned by the zone's GateYaw; its front (-Z) faces the
 -- meadow. Server only, anchored parts.
@@ -217,7 +217,6 @@ end
 local E_BASALT = C(48, 42, 42)
 local E_BASALT_LIGHT = C(66, 58, 56)
 local E_CRACK = C(255, 112, 36)
-local E_BONE = C(214, 200, 176)
 local E_IRON = C(54, 50, 52)
 
 function ZoneGateProps.ember(m: Model, base: CFrame): number
@@ -265,10 +264,6 @@ function ZoneGateProps.ember(m: Model, base: CFrame): number
 		fire.Color = C(255, 140, 50)
 		fire.SecondaryColor = C(255, 50, 20)
 		fire.Parent = coals
-		if side < 0 then
-			-- one light per gate (phones)
-			TownProps.addLight(coals, 26, 2.4, C(255, 130, 60), true)
-		end
 		-- embers smouldering at the foot
 		part(
 			m,
@@ -319,36 +314,66 @@ function ZoneGateProps.ember(m: Model, base: CFrame): number
 			WEDGE_NC
 		)
 	end
-	-- the skull of a great fire beast over the road, eyes still burning
-	local skull = base * CFrame.new(0, 24.4, -1.4)
-	part(m, "Skull", Vector3.new(5.4, 4, 4.4), skull, E_BONE, Enum.Material.SmoothPlastic, DECOR)
+	-- the great fire bowl over the road, between two beast horns (Studio 1.12: the bone skull read as
+	-- a plain block): an iron bowl on a stepped basalt stand, heaped embers, flames, the gate's light
+	local crown = base * CFrame.new(0, 22.7, 0)
 	part(
 		m,
-		"Snout",
-		Vector3.new(3.6, 2.4, 2.8),
-		skull * CFrame.new(0, -1.2, -2.8),
-		E_BONE,
-		Enum.Material.SmoothPlastic,
-		NC
+		"BowlStand",
+		Vector3.new(3.6, 1, 3.6),
+		crown * CFrame.new(0, 0.5, 0),
+		E_BASALT_LIGHT,
+		Enum.Material.Basalt,
+		DECOR
 	)
-	for k = -1, 1, 2 do
+	cylinder(m, "FireBowl", 1.6, 5.2, crown * CFrame.new(0, 1.8, 0), E_IRON, Enum.Material.Metal, DECOR)
+	cylinder(m, "BowlRim", 0.4, 5.8, crown * CFrame.new(0, 2.7, 0), C(36, 32, 34), Enum.Material.Metal, NC)
+	for k = 0, 3 do
+		-- iron claws holding the bowl
+		local a = k * math.pi / 2 + math.pi / 4
 		part(
 			m,
-			"Eye",
-			Vector3.new(1.1, 0.8, 0.1),
-			skull * CFrame.new(k * 1.3, 0.4, -2.22),
-			E_CRACK,
-			Enum.Material.Neon,
+			"BowlClaw",
+			Vector3.new(0.5, 2.4, 0.5),
+			crown
+				* CFrame.new(math.cos(a) * 2.7, 1.9, math.sin(a) * 2.7)
+				* CFrame.Angles(math.sin(a) * 0.4, 0, -math.cos(a) * 0.4),
+			E_IRON,
+			Enum.Material.Metal,
 			NC
 		)
-		-- horns sweep out and up in two pieces
-		local h1 = skull * CFrame.new(k * 3.2, 1.4, 0) * CFrame.Angles(0, 0, -k * 1.1)
-		part(m, "Horn", Vector3.new(1.3, 4, 1.3), h1, C(70, 60, 54), Enum.Material.SmoothPlastic, NC)
+	end
+	local heap =
+		part(m, "Embers", Vector3.new(4.2, 0.6, 4.2), crown * CFrame.new(0, 2.85, 0), E_CRACK, Enum.Material.Neon, NC)
+	for k = 0, 2 do
+		local a = k * 2.1
+		part(
+			m,
+			"Coal",
+			Vector3.new(1, 0.7, 1),
+			crown * CFrame.new(math.cos(a) * 1.1, 3.2, math.sin(a) * 1.1) * CFrame.Angles(0.3, a, 0.4),
+			C(40, 30, 28),
+			Enum.Material.Basalt,
+			NC
+		)
+	end
+	local fire = Instance.new("Fire")
+	fire.Size = 8
+	fire.Heat = 12
+	fire.Color = C(255, 140, 50)
+	fire.SecondaryColor = C(255, 50, 20)
+	fire.Parent = heap
+	TownProps.smoke(heap)
+	TownProps.addLight(heap, 30, 2.6, C(255, 130, 60), true) -- one light per gate (phones)
+	for k = -1, 1, 2 do
+		-- beast horns either side of the bowl, sweeping out and up in two pieces
+		local h1 = crown * CFrame.new(k * 4.4, 2.2, 0) * CFrame.Angles(0, 0, -k * 0.9)
+		part(m, "Horn", Vector3.new(1.4, 4.4, 1.4), h1, C(70, 60, 54), Enum.Material.SmoothPlastic, DECOR)
 		part(
 			m,
 			"HornTip",
-			Vector3.new(0.9, 3.2, 0.9),
-			h1 * CFrame.new(0, 3.1, 0) * CFrame.Angles(0, 0, k * 0.8),
+			Vector3.new(0.9, 3.4, 0.9),
+			h1 * CFrame.new(0, 3.4, 0) * CFrame.Angles(0, 0, k * 0.8),
 			C(40, 34, 32),
 			Enum.Material.SmoothPlastic,
 			NC
@@ -364,15 +389,6 @@ function ZoneGateProps.ember(m: Model, base: CFrame): number
 			NC
 		)
 	end
-	part(
-		m,
-		"Jaw",
-		Vector3.new(3, 0.7, 2.2),
-		skull * CFrame.new(0, -2.7, -1.9) * CFrame.Angles(-0.35, 0, 0),
-		E_BONE,
-		Enum.Material.SmoothPlastic,
-		NC
-	)
 	return 17.2
 end
 
