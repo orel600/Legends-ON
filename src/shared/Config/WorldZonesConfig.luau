@@ -261,10 +261,11 @@ local WorldZonesConfig = {
 			Props = { Seed = 77, Trees = 26, Rocks = 40, Crystals = 18 },
 			Look = {
 				Brightness = 1.7,
-				Ambient = C(112, 64, 48),
-				OutdoorAmbient = C(152, 88, 62),
+				-- (Noelle 4, Studio 1.12: cliff faces turned away from the sun were pure black at noon)
+				Ambient = C(140, 84, 64),
+				OutdoorAmbient = C(178, 108, 78),
 				ColorShift_Top = C(255, 152, 92),
-				ExposureCompensation = -0.05,
+				ExposureCompensation = 0.05,
 				Haze = {
 					Density = 0.46,
 					Offset = 0.08,
@@ -281,7 +282,7 @@ local WorldZonesConfig = {
 					Ambient = C(158, 98, 78),
 					OutdoorAmbient = C(150, 92, 72),
 					ExposureCompensation = 0.4,
-					HazeDensity = 0.17,
+					HazeDensity = 0.22, -- 0.28 washed the cliffs pale, 0.17 left the far horizon bare grey
 					GradeBrightness = 0.03,
 				},
 			},
