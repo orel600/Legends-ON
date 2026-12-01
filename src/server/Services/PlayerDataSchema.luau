@@ -43,6 +43,8 @@ function PlayerDataSchema.template(): Data
 		-- Skill buttons per class (ClassSkillService, Gauche 4). V = ClassSkillConfig.SaveVersion: the
 		-- sub-record carries its own version so it upgrades without touching the others.
 		SkillLoadout = { V = 1, ByClass = {} },
+		Daily = { LastDay = 0, Streak = 0 }, -- daily login streak (DailyService); filled in by migrate() for old saves
+		Firsts = {}, -- analytics "first time" events already sent { [eventName] = true } (GameAnalytics)
 	}
 end
 

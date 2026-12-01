@@ -11,6 +11,14 @@ local Remotes = require(script.Parent.Remotes)
 
 local PrefsService = {}
 
+-- Tutorial-step listeners (GameAnalytics): called after a new, higher step is saved.
+type StepListener = (player: Player, oldStep: number, newStep: number) -> ()
+local stepListeners: { StepListener } = {}
+
+function PrefsService.onTutorialStep(listener: StepListener)
+	table.insert(stepListeners, listener)
+end
+
 local TUTORIAL_MAX_STEP = 20
 local UI_SIZES = { Small = true, Normal = true, Large = true }
 
@@ -76,9 +84,13 @@ function PrefsService.start()
 	-- Tutorial progress only moves forward (a step the player already passed is ignored).
 	Remotes.onEvent("TutorialStep", validateStep, function(player: Player, step: any)
 		local data = PlayerData.get(player)
-		if data and step > (data.TutorialStep or 0) then
+		local old = if data then data.TutorialStep or 0 else 0
+		if data and step > old then
 			data.TutorialStep = step
 			player:SetAttribute("TutorialStep", step)
+			for _, listener in stepListeners do
+				task.spawn(listener, player, old, step)
+			end
 		end
 	end)
 end
