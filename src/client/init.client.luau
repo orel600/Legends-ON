@@ -30,6 +30,7 @@ local SkillLoadout = require(script.SkillLoadout)
 local CrystalStaffSpin = require(script.CrystalStaffSpin)
 local SoundFX = require(script.SoundFX)
 local TownLife = require(script.TownLife)
+local TownAmbience = require(script.TownAmbience)
 local ZoneLook = require(script.ZoneLook)
 local ZoneMonsterAnimator = require(script.ZoneMonsterAnimator)
 local KeeperAnimator = require(script.KeeperAnimator)
@@ -108,6 +109,7 @@ Spectate.start()
 CharacterSelect.start()
 CreatureRim.start()
 TownLife.start()
+TownAmbience.start() -- town particles by day/night, torch flicker, warm glow in town
 ZoneLook.start() -- world zones: light, weather and name banner
 ZoneMonsterAnimator.start() -- zone monsters: bones posed from code
 KeeperAnimator.start() -- calm idle for shopkeepers that wear a rigged 3D model

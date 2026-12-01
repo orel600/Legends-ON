@@ -48,12 +48,52 @@ local TownConfig = {
 	-- Ground layers (thin parts over the baseplate; everything else in the lobby stays at y = 0).
 	Ground = {
 		Size = 520, -- grass square around the origin
+		-- extra grass south of it (the Carcassonne gate moved south: the road, Hunter Bram and the
+		-- Timber Trader stood near the edge). Centre x/z, size x/z.
+		South = { Center = Vector2.new(0, -320), Size = Vector2.new(320, 120) },
 		GrassTop = 0.1,
 		StreetTop = 0.2,
 	},
 
-	-- Wall centre lines. The gate sits in the south wall at x = 0.
-	Bounds = { MinX = -95, MaxX = 95, MinZ = -150, MaxZ = 75 },
+	-- The town wall follows the real outline of Carcassonne's Cite (France; Nir 30.11 picked it), traced
+	-- from OpenStreetMap tower positions, scaled ~0.73 stud/m (x stretched 1.25), turned to fit our town.
+	-- Points are the wall centre line in order (x, z). Every corner gets a round tower, and long walls get
+	-- extra towers every TowerEvery studs. The gate front is the flat piece at GateZ around x = 0: the gate
+	-- towers sit at +-GateTowerX (TownService), the corners at +-GateFrontX get no round tower.
+	-- Between the gate and the market lies a forecourt (Streets has its road).
+	Outline = {
+		Name = "Carcassonne",
+		GateZ = -198,
+		GateFrontX = 26,
+		Points = {
+			Vector2.new(94, -41),
+			Vector2.new(109, -136),
+			Vector2.new(87, -165),
+			Vector2.new(54, -188),
+			Vector2.new(26, -198),
+			Vector2.new(13, -198),
+			Vector2.new(-13, -198),
+			Vector2.new(-26, -198),
+			Vector2.new(-48, -177),
+			Vector2.new(-95, -149),
+			Vector2.new(-113, -96),
+			Vector2.new(-117, -41),
+			Vector2.new(-125, 25),
+			Vector2.new(-109, 65),
+			Vector2.new(-82, 93),
+			Vector2.new(-29, 130),
+			Vector2.new(19, 155),
+			Vector2.new(72, 175),
+			Vector2.new(97, 127),
+			Vector2.new(94, 44),
+		},
+		TowerRadius = 7.5,
+		TowerHeight = 31,
+		TowerEvery = 60, -- an edge longer than this gets towers spread along it
+		-- Wall-walk stairs on the inner face: { Edge = index of the edge starting at Points[Edge], At = studs
+		-- from that point where the bottom step starts }.
+		Stairs = { { Edge = 9, At = 8 }, { Edge = 16, At = 8 } },
+	},
 	-- The "Town" zone (player attribute Zone) is inside the walls; "Meadow" is the rest of the lobby.
 	MeadowHalfSize = 260,
 	ZoneCheckSeconds = 0.5,
@@ -65,21 +105,12 @@ local TownConfig = {
 		MerlonStep = 5, -- one merlon every N studs along the outer edge
 		StairWidth = 5,
 		StairStepRun = 1.5, -- each step is 1 stud high and this deep
-		StairStartX = 22, -- stairs up to the wall walk start this far from the gate, both sides
 	},
 
 	Tower = {
 		Size = 14,
 		Height = 34,
-		-- corner towers + the middle of each side wall
-		Positions = {
-			Vector3.new(-95, 0, -150),
-			Vector3.new(95, 0, -150),
-			Vector3.new(-95, 0, 75),
-			Vector3.new(95, 0, 75),
-			Vector3.new(-95, 0, -37),
-			Vector3.new(95, 0, -37),
-		},
+		-- the two square gate towers (the rest of the wall has round towers, see Outline)
 	},
 
 	Gate = {
@@ -91,20 +122,23 @@ local TownConfig = {
 	},
 
 	Moat = {
-		Gap = 8, -- grass between the wall's centre line and the moat's inner bank
+		Gap = 10, -- grass between the wall's centre line and the moat's inner bank (clears round tower feet)
 		Width = 18,
 		WaterTop = 0.4,
 		WaterColor = C(46, 92, 118),
+		-- Studio 30.11: Glass refracted the wall into dark bars and shaded strips unevenly -> SmoothPlastic
+		WaterMaterial = Enum.Material.SmoothPlastic,
+		WaterReflectance = 0.2,
 		BankHeight = 1.0,
 	},
 
 	Bridge = {
-		Length = 22, -- hinge at the gate towers' outer face, reaches over the moat
+		Length = 24, -- hinge at the gate towers' outer face, reaches over the moat
 		Width = 12,
 		Thickness = 1,
 		RaiseSeconds = 5,
 		CallDownSeconds = 30, -- at night, the bell / lever lowers it for this long
-		RoadLength = 80, -- dirt road beyond the bridge
+		RoadLength = 50, -- dirt road beyond the bridge
 	},
 
 	-- Day/night, shared by server (bridge, sky) and client (lamps, windows, music). See Shared.TownClock.
@@ -145,7 +179,7 @@ local TownConfig = {
 		Dirt = C(134, 104, 72),
 		Stone = C(132, 126, 116),
 		StoneDark = C(98, 94, 90),
-		Plaster = C(234, 222, 196),
+		Plaster = C(222, 210, 186), -- (30.11: a little darker, it blew out in the night glow)
 		Wood = C(118, 80, 48),
 		WoodDark = C(72, 50, 34),
 		Iron = C(58, 58, 64),
@@ -159,7 +193,8 @@ local TownConfig = {
 	},
 
 	-- Lamps: their PointLights are tagged "TownLamp"; the client scales them by time of day.
-	Lamp = { Range = 20, Brightness = 1.6, DayScale = 0.15, Color = C(255, 180, 100) },
+	-- Phones: only every LightEvery-th lamp post gets a real light (the others just glow).
+	Lamp = { Range = 20, Brightness = 1.6, DayScale = 0.15, Color = C(255, 180, 100), LightEvery = 2 },
 	LampPosts = {
 		-- market street, both sides
 		Vector3.new(-10.5, 0, -140),
@@ -190,6 +225,7 @@ local TownConfig = {
 	-- Streets (cobble rectangles: centre x/z, size x/z) and round squares.
 	Streets = {
 		{ Center = Vector3.new(0, 0, -102), Size = Vector2.new(18, 96) }, -- market street, gate -> fountain
+		{ Center = Vector3.new(0, 0, -172), Size = Vector2.new(12, 48) }, -- forecourt road, gate -> market
 		{ Center = Vector3.new(0, 0, -31), Size = Vector2.new(10, 20) }, -- fountain -> plaza (beside the yard)
 		{ Center = Vector3.new(10, 0, 33), Size = Vector2.new(80, 22) }, -- portal shrine
 		{ Center = Vector3.new(0, 0, 46), Size = Vector2.new(14, 8) }, -- up to the hall
@@ -502,7 +538,7 @@ local TownConfig = {
 	-- Guards: Position is the ground (or wall-top) point; they are props, not fighters.
 	Guards = {
 		{
-			Position = Vector3.new(-9, 0.2, -141),
+			Position = Vector3.new(-9, 0.2, -189),
 			Yaw = 180,
 			Lines = {
 				"Halt! ...Oh, a hero. Carry on.",
@@ -510,17 +546,30 @@ local TownConfig = {
 			},
 		},
 		{
-			Position = Vector3.new(9, 0.2, -141),
+			Position = Vector3.new(9, 0.2, -189),
 			Yaw = 180,
 			Lines = { "Keep your weapon sheathed in the market, friend.", "Quiet day. Too quiet." },
 		},
-		{ Position = Vector3.new(-30, 26, -150), Yaw = 0 },
-		{ Position = Vector3.new(30, 26, -150), Yaw = 0 },
-		{ Position = Vector3.new(-95, 34, -37), Yaw = 90 }, -- looks out (west)
-		{ Position = Vector3.new(95, 34, -37), Yaw = -90 }, -- looks out (east)
+		{ Position = Vector3.new(-23, 26, -196), Yaw = 0 }, -- gate front wall walk (gate towers end at 20)
+		{ Position = Vector3.new(23, 26, -196), Yaw = 0 },
+		{ Position = Vector3.new(-115, 26, -68), Yaw = 90 }, -- west wall walk, looks out
+		{ Position = Vector3.new(94, 26, 2), Yaw = -90 }, -- east wall walk, looks out
 	},
-	BellPost = Vector3.new(9, 0, -186), -- outside, at the end of the bridge
-	Lever = Vector3.new(-5.2, 1.0, -144), -- inside the gate passage
+	StallMarkerOffset = 6.6, -- errand "!" over a stall keeper: clears the awning (body centre + this)
+	-- At night (gate up): floating hints over the lever and the bell, and a short message to players in
+	-- town (client TownAmbience reads the workspace attribute).
+	GateHint = {
+		Attribute = "TownGateRaised",
+		InsideText = "Gate shut for the night - pull the lever",
+		OutsideText = "Ring the bell to lower the bridge",
+		Message = "Night falls: the gate is shut. Pull the lever by the gate to open it for a while.",
+		Size = Vector2.new(9, 2.2), -- studs
+		Height = 4.5,
+		MaxDistance = 120,
+		PromptDistance = 14,
+	},
+	BellPost = Vector3.new(9, 0, -234), -- outside, at the end of the bridge
+	Lever = Vector3.new(-5.2, 1.0, -192), -- inside the gate passage
 
 	Farmyard = {
 		Coop = { Position = Vector3.new(66, 0, -28), Yaw = 90 },
