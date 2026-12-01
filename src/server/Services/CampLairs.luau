@@ -112,16 +112,38 @@ local function spin(rng: Random): CFrame
 	return CFrame.Angles(rng:NextNumber(-0.25, 0.25), rng:NextNumber(0, math.pi * 2), rng:NextNumber(-0.25, 0.25))
 end
 
+-- A boulder of four overlapping chunks turned on all axes (one big core, three smaller pushed into
+-- it), in slightly different greys: the corners poke out at different angles, so it reads as a
+-- faceted low-poly rock and not a tilted box (Noelle 4 sweep, 1.12). Only the core collides.
 local function rock(ctx: Ctx, p: Vector3, s: number, color: Color3?, material: Enum.Material?)
+	local c = color or P.Stone
+	local mat = material or M.Slate
+	local function turn(k: number): CFrame
+		return CFrame.Angles(ctx.rng:NextNumber(-k, k), ctx.rng:NextNumber(0, math.pi * 2), ctx.rng:NextNumber(-k, k))
+	end
 	part(
 		ctx.m,
 		"Rock",
-		Vector3.new(s * 1.3, s * 0.8, s),
-		CFrame.new(p + Vector3.new(0, s * 0.3, 0)) * spin(ctx.rng),
-		color or P.Stone,
-		material or M.Slate,
-		opts(ctx, p, s * 0.8 > 3)
+		Vector3.new(s * 1.1, s * 0.75, s * 0.9),
+		CFrame.new(p + Vector3.new(0, s * 0.28, 0)) * turn(0.35),
+		c,
+		mat,
+		opts(ctx, p, s * 0.75 > 3)
 	)
+	local yaw = ctx.rng:NextNumber(0, math.pi * 2)
+	for i, k in { 0.8, 0.65, 0.5 } do
+		local a = yaw + i * 2.1
+		local off = Vector3.new(math.cos(a) * s * 0.3, s * (0.15 + (i % 2) * 0.2), math.sin(a) * s * 0.3)
+		part(
+			ctx.m,
+			"RockChunk",
+			Vector3.new(s * k, s * k * 0.8, s * k * 0.85),
+			CFrame.new(p + off + Vector3.new(0, s * k * 0.2, 0)) * turn(0.7),
+			c:Lerp(if i % 2 == 1 then Color3.new(1, 1, 1) else Color3.new(0, 0, 0), 0.05 + i * 0.03),
+			mat,
+			LOW
+		)
+	end
 end
 
 local function bone(ctx: Ctx, p: Vector3, len: number, color: Color3?)
@@ -393,18 +415,106 @@ local function dais(ctx: Ctx, campModel: Model)
 
 	-- the seat back: a standing slab behind the leader (away from the fire) with the camp's banner
 	local back = cf * CFrame.new(0, 0, d * 0.45)
-	part(ctx.m, "ThroneBack", Vector3.new(4.2, 6, 1), back * CFrame.new(0, 3, 0), stone, mat, SOLID)
-	part(ctx.m, "ThroneCap", Vector3.new(4.8, 0.7, 1.4), back * CFrame.new(0, 6.2, 0), cap, mat, LOW)
+	-- the seat back is a fan of five pieces, tallest in the middle (no flat slab, Noelle 4 sweep):
+	-- forest = lashed logs between two piled-stone pillars, frost = ice shards, lava = obsidian shards
+	for i = -2, 2 do
+		local hgt = 6.4 * (1 - math.abs(i) * 0.16)
+		local tilt = math.rad(i * -9)
+		local piece = back * CFrame.new(i * 0.82, 0, 0) * CFrame.Angles(math.rad(-6), 0, tilt)
+		if theme == "Forest" then
+			cylinder(
+				ctx.m,
+				if i == 0 then "ThroneBack" else "ThroneLog",
+				hgt,
+				0.8,
+				piece * CFrame.new(0, hgt / 2, 0),
+				if i % 2 == 0 then P.Wood else P.WoodDark,
+				M.Wood,
+				if i == 0 then SOLID else LOW
+			)
+			-- sharpened tip
+			part(
+				ctx.m,
+				"LogTip",
+				Vector3.new(0.55, 0.55, 0.55),
+				piece * CFrame.new(0, hgt + 0.1, 0) * CFrame.Angles(0, math.rad(45), math.rad(45)),
+				P.Wood,
+				M.Wood,
+				LOW
+			)
+		else
+			local shard = part(
+				ctx.m,
+				if i == 0 then "ThroneBack" else "ThroneShard",
+				Vector3.new(0.9, hgt, 0.7),
+				piece * CFrame.new(0, hgt / 2, 0) * CFrame.Angles(0, math.rad(20 + i * 15), 0),
+				if theme == "Frost" then (if i % 2 == 0 then P.IceDeep else P.Ice) else P.Obsidian,
+				if theme == "Frost" then M.Glass else M.Basalt,
+				if i == 0 then SOLID else LOW
+			)
+			if theme == "Frost" then
+				shard.Transparency = 0.15
+			end
+			part(
+				ctx.m,
+				"ShardTip",
+				Vector3.new(0.6, 0.9, 0.5),
+				piece * CFrame.new(0, hgt + 0.2, 0) * CFrame.Angles(0, math.rad(45), math.rad(40)),
+				if theme == "Frost" then P.Ice else P.Obsidian,
+				M.Glass,
+				LOW
+			)
+			if theme == "Lava" and i ~= 0 then
+				part(
+					ctx.m,
+					"Seam",
+					Vector3.new(0.08, hgt * 0.55, 0.2),
+					piece * CFrame.new(0.42, hgt * 0.35, -0.2),
+					P.Ember,
+					M.Neon,
+					LOW
+				)
+			end
+		end
+	end
+	if theme == "Forest" then
+		-- lashing rope and two piled-stone pillars
+		part(
+			ctx.m,
+			"Lashing",
+			Vector3.new(4.4, 0.25, 0.9),
+			back * CFrame.new(0, 3.6, 0),
+			C3(150, 130, 90),
+			M.Fabric,
+			LOW
+		)
+		for _, x in { -1, 1 } do
+			for k = 0, 2 do
+				local sz = 1.5 - k * 0.25
+				part(
+					ctx.m,
+					"PillarStone",
+					Vector3.new(sz, sz * 0.8, sz),
+					back
+						* CFrame.new(x * 2.6, 0.4 + k * 1.05, 0)
+						* CFrame.Angles(0, math.rad(k * 37 + x * 20), math.rad(k * 5)),
+					stone:Lerp(Color3.new(1, 1, 1), k * 0.06),
+					mat,
+					LOW
+				)
+			end
+		end
+	end
 	part(
 		ctx.m,
 		"ThroneBanner",
 		Vector3.new(2.6, 3.6, 0.12),
-		back * CFrame.new(0, 3.4, -0.58),
+		back * CFrame.new(0, 3.2, -0.62),
 		ctx.def.Color,
 		M.Fabric,
 		LOW
 	)
-	skull(ctx, back * CFrame.new(0, 6.9, -0.2), 1.3)
+	skull(ctx, back * CFrame.new(0, 5.6, -0.75), 1.3)
 	-- tusks / horns flanking the seat
 	for _, x in { -1, 1 } do
 		part(
