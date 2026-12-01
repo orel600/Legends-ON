@@ -125,7 +125,8 @@ function SettingsPanel.start()
 		for index, entry in entries do
 			local column = (index - 1) % 2
 			local row = (index - 1) // 2
-			local item = button(sheet, entry.text, UDim2.fromOffset(152, 48), UDim2.fromOffset(8 + column * 160, 8 + row * 56))
+			local item =
+				button(sheet, entry.text, UDim2.fromOffset(152, 48), UDim2.fromOffset(8 + column * 160, 8 + row * 56))
 			item.TextSize = 22
 			item.Activated:Connect(function()
 				sheet.Visible = false
