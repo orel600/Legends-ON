@@ -274,11 +274,10 @@ local WildLooksConfig = {
 					{ Shape = "Cylinder", Size = V(0.4, 1.1, 1.1), At = V(0, 1.4, 0.75), Color = C(60, 40, 35) }, -- fire bowl
 					{
 						Shape = "Ball",
-						Size = V(0.6, 0.6, 0.6),
-						At = V(0, 1.7, 0.75),
-						Color = C(255, 120, 40),
-						Glow = true,
-					}, -- embers
+						Size = V(0.45, 0.45, 0.45),
+						At = V(0, 1.65, 0.75),
+						Color = C(200, 70, 30),
+					}, -- embers (no Neon: Bloom made a dome)
 				}
 			),
 		},
