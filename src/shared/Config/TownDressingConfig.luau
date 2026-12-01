@@ -124,7 +124,7 @@ local TownDressingConfig = {
 
 	-- Extra life on the streets: carts, wood piles, sacks, barrels by the walls.
 	Clutter = {
-		{ Kind = "Cart", Position = Vector3.new(-14, 0, -146), Yaw = 70 },
+		{ Kind = "Cart", Position = Vector3.new(-15.5, 0, -146), Yaw = 70 }, -- (clear of the MARKET arch)
 		{ Kind = "Woodpile", Position = Vector3.new(-40, 0, -88), Yaw = 0 },
 		{ Kind = "Sacks", Position = Vector3.new(22.5, 0, -132), Yaw = 20 },
 		{ Kind = "Barrels", Position = Vector3.new(-42, 0, -145), Yaw = 0 },
@@ -134,6 +134,11 @@ local TownDressingConfig = {
 		{ Kind = "Cart", Position = Vector3.new(30, 0, -58), Yaw = -20 },
 		{ Kind = "Sacks", Position = Vector3.new(-23.5, 0, -64), Yaw = -10 },
 		{ Kind = "Well", Position = Vector3.new(-30, 0, -30), Yaw = 0 },
+		-- the gate market (forecourt): the traders' carts and stock behind their stalls
+		{ Kind = "Cart", Position = Vector3.new(-29, 0, -167), Yaw = 100 },
+		{ Kind = "Barrels", Position = Vector3.new(27, 0, -181), Yaw = 0 },
+		{ Kind = "Sacks", Position = Vector3.new(26.5, 0, -165), Yaw = 30 },
+		{ Kind = "Barrels", Position = Vector3.new(-26, 0, -182), Yaw = 90 },
 	} :: { Clutter },
 
 	-- Signposts (audit 30.11: nothing told players where the new zones are). Direction is where the

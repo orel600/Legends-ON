@@ -112,6 +112,8 @@ local TownsfolkConfig = {
 		ChatEvery = { 7, 13 },
 		HawkEvery = { 9, 17 },
 		KidEvery = { 10, 18 },
+		Size = Vector2.new(6, 1.6), -- studs (wide, tall)
+		SmallSize = Vector2.new(2.4, 1.1),
 	},
 
 	-- Sound hooks (one-shots, 3D at the speaker). Ids EMPTY = silent: pick free library sounds in
@@ -232,6 +234,11 @@ local TownsfolkConfig = {
 		Cloth = { Kind = "Browse", At = "S2", Pos = V(9.5, 0, -115.5), Face = V(14, 0, -115.5) },
 		Pottery = { Kind = "Browse", At = "S1", Pos = V(-9.5, 0, -130), Face = V(-14, 0, -130) },
 		Flowers = { Kind = "Browse", At = "S1", Pos = V(9.5, 0, -135), Face = V(14, 0, -135) },
+		-- the gate market in the forecourt (stalls at x +-17, counters face the road)
+		Trophies = { Kind = "Browse", At = "G", Pos = V(-12.2, 0, -176), Face = V(-17, 0, -176) },
+		Crystals = { Kind = "Browse", At = "G", Pos = V(12.2, 0, -175), Face = V(17, 0, -175) },
+		Herbs = { Kind = "Browse", At = "G", Pos = V(-12.2, 0, -161), Face = V(-17, 0, -161) },
+		Supplies = { Kind = "Browse", At = "G", Pos = V(12.2, 0, -159), Face = V(17, 0, -159) },
 		Tavern = { Kind = "Browse", At = "TV", Pos = V(-21, 0, -76), Face = V(-30, 0, -76) },
 		Goods = { Kind = "Browse", At = "GG", Pos = V(-21, 0, -112), Face = V(-30, 0, -112) },
 		Potions = { Kind = "Browse", At = "PO", Pos = V(22, 0, -80), Face = V(30, 0, -80) },
@@ -524,6 +531,10 @@ local TownsfolkConfig = {
 		Cloth = { "Wool cloaks for the cold peaks!", "Warm scarves, fine wool!" },
 		Pottery = { "Pots! Jugs! Barely cracked!", "Handmade, hero-proof!" },
 		Flowers = { "Frostbloom, fresh today!", "Flowers for luck!" },
+		Trophies = { "Pelts! Horns! Fangs!", "Trophies from the wild!" },
+		Crystals = { "Frost shards! Ember stones!", "Straight from the Peaks!" },
+		Herbs = { "Moonpetal, picked by moonlight!", "Herbs for every wound!" },
+		Supplies = { "Rope and lanterns for the road!", "Maps of the wild lands!" },
 	} :: { [string]: { string } },
 	KidShouts = { "You're it!", "Can't catch me!", "No fair!", "Biscuit, come on!" },
 	DogBark = "Woof!",
