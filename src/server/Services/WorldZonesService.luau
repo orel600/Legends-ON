@@ -717,7 +717,7 @@ local function unburyProps(zoneFolder: Instance)
 	end
 	for _, child in zoneFolder:GetChildren() do
 		if child.Name == "CliffShoulder" and child:IsA("BasePart") then
-			local reach = math.max(child.Size.X, child.Size.Z) * 0.6 + 3
+			local reach = math.max(child.Size.X, child.Size.Z) * 0.5 + 1
 			for _, p in spots do
 				if Vector3.new(p.X - child.Position.X, 0, p.Z - child.Position.Z).Magnitude < reach then
 					child:Destroy()
