@@ -40,6 +40,7 @@ local ZoneMonsterConfig = {
 	Camps = {
 		Icehowl = { W6 = { Monster = "Rimeclaw", Scale = 1 } },
 		FrozenSpire = { W7 = { Monster = "Rimeclaw", Scale = 1.1 } },
+		CinderNest = { W6 = { Monster = "Cindermaw", Scale = 1 } },
 		MagmaThrone = {
 			W9 = { Monster = "Cindermaw", Scale = 1.2 },
 			W6 = { Monster = "Cindermaw", Scale = 0.9 },

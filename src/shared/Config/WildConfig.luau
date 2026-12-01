@@ -129,7 +129,8 @@ local WildConfig = {
 			Id = "CinderNest",
 			Name = "Cinder Nest",
 			Position = Vector3.new(-350, 0, -70), -- Ember Wastes
-			Groups = { { Type = "W4", Count = 2 }, { Type = "W2", Count = 2 } },
+			-- 1.12: an armored W6 (wears Cindermaw) replaces the two flyers, so the camp has a real monster
+			Groups = { { Type = "W6", Count = 1 }, { Type = "W2", Count = 2 } },
 			NightExtra = { Type = "W2", Count = 1 },
 			HealthScale = 1.2,
 			ClearCoins = 55,
