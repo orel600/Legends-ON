@@ -367,6 +367,7 @@ function UiKit.window(
 		shine.Parent = text
 		UiKit.gem(plaque, UDim2.new(0, -26, 0.5, 0), Theme.Gold, 9).ZIndex = 6
 		UiKit.gem(plaque, UDim2.new(1, 26, 0.5, 0), Theme.Gold, 9).ZIndex = 6
+		plaque.Parent = frame
 	end
 
 	if opts.onClose then
