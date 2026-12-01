@@ -57,6 +57,7 @@ local GatherService = require(Services.GatherService)
 local PerkService = require(Services.PerkService)
 local QuestService = require(Services.QuestService)
 local LevelService = require(Services.LevelService)
+local FriendBonusService = require(Services.FriendBonusService)
 local PrefsService = require(Services.PrefsService)
 local NpcService = require(Services.NpcService)
 local WorldPerf = require(Services.WorldPerf)
@@ -136,6 +137,7 @@ HubService.start() -- start area: portal + forge; also registers onLoaded
 PerkService.start() -- trainer in the start area (after HubService); registers onLoaded
 QuestService.start() -- daily quests; registers onLoaded
 PrefsService.start() -- saved settings + tutorial step; registers onLoaded and two remotes
+FriendBonusService.start() -- +10% coins/XP with a friend in the server (open world only)
 LevelService.start() -- hero levels + XP (after RewardService); registers onLoaded
 TownService.start() -- the starting town around the start area; day/night, drawbridge, Zone attribute
 ZoneMonsterService.start() -- rigged monster looks for zone-camp creatures (before WildService spawns any)
