@@ -241,11 +241,19 @@ if os.clock() - testStarted < TIME_BUDGET - CENSUS_WAIT - 5 then
 			end
 		end
 		print(line("TOTAL", total))
+		-- some settings are not readable from a cloud task script: each one is tried on its own
+		local function read(instance, property)
+			local ok, value = pcall(function()
+				return instance[property]
+			end)
+			return if ok then tostring(value) else "?"
+		end
 		local lighting = game:GetService("Lighting")
 		print(
-			`PERF settings: StreamingEnabled={workspace.StreamingEnabled} Technology={lighting.Technology} GlobalShadows={lighting.GlobalShadows} SoundService sounds={#game
-				:GetService("SoundService")
-				:GetDescendants()}`
+			`PERF settings: StreamingEnabled={read(workspace, "StreamingEnabled")} Technology={read(
+				lighting,
+				"Technology"
+			)} GlobalShadows={read(lighting, "GlobalShadows")}`
 		)
 	end)
 	if not censusOk then
