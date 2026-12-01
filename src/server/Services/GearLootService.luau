@@ -147,12 +147,16 @@ local function spawnDrop(at: Vector3, id: string, owner: Player)
 	host.CanCollide = false
 	host.CanQuery = false
 	host.CanTouch = false
-	host.CFrame = CFrame.new(base + Vector3.new(0, 2, 0))
+	host.CFrame = CFrame.new(base + Vector3.new(0, Drops.FloatHeight, 0))
 	host:SetAttribute("NoTilt", true) -- WildEliteFx: spin upright, no gem tilt
 	host.Parent = parent
 	local model = GearLootLooks.any(id, item)
 	if model then
-		fitSize(model, if item.Slot == "Ring" or item.Slot == "Amulet" then Drops.SmallSize else Drops.Size)
+		local size = if item.Slot == "Ring" or item.Slot == "Amulet"
+			then Drops.SmallSize
+			elseif item.Slot == "Weapon" then Drops.WeaponSize
+			else Drops.Size
+		fitSize(model, size)
 		-- spin round the piece's middle (not its grip / hinge)
 		local centre = model:GetBoundingBox()
 		-- weapons lean over, so the spin shows the flat of the blade (upright, only its edge showed)
@@ -177,11 +181,13 @@ local function spawnDrop(at: Vector3, id: string, owner: Player)
 		local beam = Instance.new("Part")
 		beam.Name = "Beam"
 		beam.Shape = Enum.PartType.Cylinder
-		beam.Size = Vector3.new(height, 0.3 + look.Rank * 0.05, 0.3 + look.Rank * 0.05)
-		beam.CFrame = CFrame.new(base + Vector3.new(0, height / 2, 0)) * CFrame.Angles(0, 0, math.rad(90))
+		-- the beam starts ABOVE the floating piece, so it never hides it (Asta 3 round 3)
+		local start = Drops.FloatHeight + Drops.WeaponSize / 2 + 0.3
+		beam.Size = Vector3.new(height, 0.2 + look.Rank * 0.04, 0.2 + look.Rank * 0.04)
+		beam.CFrame = CFrame.new(base + Vector3.new(0, start + height / 2, 0)) * CFrame.Angles(0, 0, math.rad(90))
 		beam.Material = Enum.Material.Neon
 		beam.Color = look.Color
-		beam.Transparency = 0.45
+		beam.Transparency = 0.5
 		beam.Anchored = true
 		beam.CanCollide = false
 		beam.CanQuery = false
@@ -196,7 +202,7 @@ local function spawnDrop(at: Vector3, id: string, owner: Player)
 	gui.Name = "LootName"
 	gui.Adornee = host
 	gui.Size = UDim2.fromOffset(200, 34)
-	gui.StudsOffsetWorldSpace = Vector3.new(0, Drops.Size / 2 + 1, 0)
+	gui.StudsOffsetWorldSpace = Vector3.new(0, Drops.WeaponSize / 2 + 0.8, 0)
 	gui.MaxDistance = Drops.LabelDistance
 	gui.LightInfluence = 0
 	local text = Instance.new("TextLabel")

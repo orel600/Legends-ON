@@ -120,7 +120,8 @@ local GearLootConfig = {
 	-- ===== Drops (GearLootService) =====
 	Drops = {
 		-- chance that a kill drops one item, by monster tier (creature attribute "Tier"; none = Common)
-		Chance = { Common = 0.07, Uncommon = 0.12, Rare = 0.2, Epic = 0.45, Legendary = 0.8, Boss = 1 },
+		-- after the first drop about 1 in 10 Common kills (Nir wants plenty); pity caps the dry spell
+		Chance = { Common = 0.1, Uncommon = 0.14, Rare = 0.2, Epic = 0.45, Legendary = 0.8, Boss = 1 },
 		Count = { Boss = 2 } :: { [string]: number }, -- items per drop (default 1)
 		-- item tier weights (Common, Uncommon, Rare, Epic, Legendary) by monster tier
 		Weights = {
@@ -136,7 +137,7 @@ local GearLootConfig = {
 			[string]: number,
 		},
 		-- no drop for this many kills in a row = the next kill drops for sure (per session)
-		PityKills = 12,
+		PityKills = 10,
 		-- a new hero's first drop comes after about this many kills (pity starts part-filled)
 		FirstDropKills = 3,
 		-- a duplicate becomes coins (by item tier)
@@ -147,6 +148,8 @@ local GearLootConfig = {
 		ShowSeconds = 2.5, -- it stays at least this long, so you see what dropped
 		MinDistance = 5, -- studs from the killer (a melee kill dropped it at your feet, Asta 3)
 		WeaponLean = 60, -- degrees a dropped weapon leans over
+		WeaponSize = 4.2, -- weapons a bit bigger: a blade is thin (round 3: 2.8 read as a sliver)
+		FloatHeight = 3, -- studs above the ground (the piece's middle)
 		Size = 2.8, -- studs across the dropped piece (1.8 read as 0.5-1 on a phone)
 		SmallSize = 1.4, -- rings and amulets
 		FlySeconds = 10, -- collected anyway after this
