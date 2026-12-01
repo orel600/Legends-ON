@@ -1,6 +1,8 @@
 --!strict
 -- Small shared builders for the HUD widgets (Gauche): one ScreenGui per widget, rounded panels,
 -- bold labels. Look numbers live in Shared.Config.UiConfig.Theme.
+-- Menus style (1.12): dark oak panels, gold trim, serif text, jewel buttons. New menus use
+-- UiKit.window + UiKit.button + UiKit.inset; every UiKit.panel already gets the trim.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -58,6 +60,38 @@ function UiKit.compact(): boolean
 	return UiKit.isTouch() or math.min(size.X, size.Y) < UiConfig.Scaling.CompactShortSide
 end
 
+-- Widget code asks for Theme.Font / Theme.BodyFont (Gotham); inside a UiKit screen those become
+-- the serif faces. A text object with attribute KeepFont = true is left alone.
+local FONT_SWAP: { [Enum.Font]: Font } = {
+	[Enum.Font.GothamBlack] = Theme.TitleFace,
+	[Enum.Font.GothamBold] = Theme.BodyFace,
+	[Enum.Font.GothamMedium] = Theme.BodyFace,
+	[Enum.Font.Gotham] = Theme.BodyFace,
+}
+local function dress(object: Instance)
+	if object:IsA("TextLabel") or object:IsA("TextButton") or object:IsA("TextBox") then
+		local text = object :: TextLabel
+		local face = FONT_SWAP[text.Font]
+		if face and text:GetAttribute("KeepFont") ~= true then
+			text.FontFace = face
+		end
+	end
+end
+local function watchText(object: Instance)
+	if object:IsA("TextLabel") or object:IsA("TextButton") or object:IsA("TextBox") then
+		dress(object)
+		object:GetPropertyChangedSignal("FontFace"):Connect(function()
+			dress(object)
+		end)
+	end
+end
+function UiKit.dressFonts(root: Instance)
+	for _, object in root:GetDescendants() do
+		watchText(object)
+	end
+	root.DescendantAdded:Connect(watchText)
+end
+
 -- A ScreenGui for one widget. Size it with UiKit.scaler on the widget's top frame.
 function UiKit.screen(name: string, displayOrder: number?): ScreenGui
 	local gui = Instance.new("ScreenGui")
@@ -66,6 +100,7 @@ function UiKit.screen(name: string, displayOrder: number?): ScreenGui
 	gui.IgnoreGuiInset = false
 	gui.DisplayOrder = displayOrder or Theme.DisplayOrder
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	UiKit.dressFonts(gui)
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 	return gui
 end
@@ -95,9 +130,104 @@ function UiKit.panel(parent: Instance, size: UDim2, position: UDim2, anchor: Vec
 	frame.BackgroundTransparency = Theme.PanelTransparency
 	frame.BorderSizePixel = 0
 	UiKit.corner(frame)
-	UiKit.stroke(frame)
+	UiKit.shade(frame, Theme.PanelShade)
+	UiKit.sheen(UiKit.stroke(frame))
 	frame.Parent = parent
 	return frame
+end
+
+-- Top-to-bottom light on a frame: full colour at the top, x `bottom` at the bottom. It multiplies
+-- the frame's own colour, so code that recolours the frame keeps working.
+function UiKit.shade(parent: GuiObject, bottom: number?): UIGradient
+	local b = bottom or Theme.PanelShade
+	local gradient = Instance.new("UIGradient")
+	gradient.Name = "Shade"
+	gradient.Rotation = 90
+	gradient.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.new(b, b, b))
+	gradient.Parent = parent
+	return gradient
+end
+
+-- Metal shine on a stroke (gold trim): bright, darker band, bright. Multiplies the stroke colour.
+function UiKit.sheen(stroke: UIStroke): UIStroke
+	local gradient = Instance.new("UIGradient")
+	gradient.Name = "Sheen"
+	gradient.Rotation = 90
+	gradient.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
+		ColorSequenceKeypoint.new(0.5, Color3.new(0.62, 0.62, 0.62)),
+		ColorSequenceKeypoint.new(1, Color3.new(0.92, 0.92, 0.92)),
+	})
+	gradient.Parent = stroke
+	return stroke
+end
+
+-- A dark inset well for one row inside a panel (thin bronze edge).
+function UiKit.inset(frame: GuiObject, color: Color3?): GuiObject
+	frame.BackgroundColor3 = color or Theme.RowColor
+	frame.BackgroundTransparency = 0.25
+	frame.BorderSizePixel = 0
+	if not frame:FindFirstChildOfClass("UICorner") then
+		UiKit.corner(frame, 4)
+	end
+	if not frame:FindFirstChildOfClass("UIStroke") then
+		UiKit.stroke(frame, Theme.Bronze, 0.35, 1)
+	end
+	return frame
+end
+
+export type ButtonStyle = "Plain" | "Gold" | "Good" | "Danger" | "Off"
+
+-- Paints a button in one of Theme.Buttons: jewel fill with a top light, gold rim, readable text.
+function UiKit.style(b: GuiButton, style: ButtonStyle)
+	b.BackgroundColor3 = Theme.Buttons[style] or Theme.Buttons.Plain
+	b.BackgroundTransparency = 0
+	b.AutoButtonColor = style ~= "Off"
+	if b:IsA("TextButton") then
+		b.TextColor3 = if style == "Gold" then Theme.Ink elseif style == "Off" then Theme.MutedText else Theme.TextColor
+		b.TextStrokeTransparency = if style == "Gold" then 1 else 0.6
+	end
+	local stroke = b:FindFirstChildOfClass("UIStroke")
+	if stroke then
+		stroke.Color = if style == "Off" then Theme.Bronze else Theme.StrokeColor
+		stroke.Transparency = if style == "Off" then 0.4 else 0.15
+	end
+end
+
+-- A menu button. Style defaults to Plain; restyle later with UiKit.style.
+function UiKit.button(parent: Instance, text: string, size: UDim2, position: UDim2, style: ButtonStyle?): TextButton
+	local b = Instance.new("TextButton")
+	b.Size = size
+	b.Position = position
+	b.BorderSizePixel = 0
+	b.Font = Theme.Font
+	b.TextSize = 18
+	b.Text = text
+	UiKit.corner(b, 6)
+	UiKit.shade(b, 0.7)
+	UiKit.sheen(UiKit.stroke(b, Theme.StrokeColor, 0.15, 1.5))
+	UiKit.style(b, style or "Plain")
+	b.Parent = parent
+	return b
+end
+
+-- A small diamond gem (rotated square, gold rim) centred on `position`.
+function UiKit.gem(parent: Instance, position: UDim2, color: Color3?, size: number?): Frame
+	local s = size or Theme.Window.GemSize
+	local gem = Instance.new("Frame")
+	gem.Name = "Gem"
+	gem.Size = UDim2.fromOffset(s, s)
+	gem.AnchorPoint = Vector2.new(0.5, 0.5)
+	gem.Position = position
+	gem.Rotation = 45
+	gem.BackgroundColor3 = color or Theme.Ruby
+	gem.BorderSizePixel = 0
+	gem.ZIndex = 6
+	UiKit.corner(gem, 2)
+	UiKit.shade(gem, 0.55)
+	UiKit.sheen(UiKit.stroke(gem, Theme.StrokeColor, 0, 1.5))
+	gem.Parent = parent
+	return gem
 end
 
 function UiKit.label(parent: Instance, text: string, textSize: number, font: Enum.Font?): TextLabel
@@ -118,23 +248,180 @@ export type Scaler = { pop: (self: Scaler, from: number, seconds: number?) -> ()
 -- Fits a widget's top frame to the screen (it scales around its AnchorPoint) and lets it "pop":
 -- scaler:pop(1.3) jumps to 1.3x and springs back.
 function UiKit.scaler(parent: GuiObject): Scaler
+	local scaler = UiKit.scalerWithValue(parent)
+	return scaler
+end
+
+-- Same as UiKit.scaler, plus the pop NumberValue (1 = rest) for custom tweens. noFit: pop only,
+-- no screen fit (for frames that size themselves).
+function UiKit.scalerWithValue(parent: GuiObject, noFit: boolean?): (Scaler, NumberValue)
 	local ui = Instance.new("UIScale")
 	ui.Name = "Fit"
 	ui.Parent = parent
 	local popValue = Instance.new("NumberValue")
 	popValue.Value = 1
-	local entry: Scaled = { ui = ui, pop = popValue }
-	table.insert(scaled, entry)
-	ui.Scale = fit
-	popValue.Changed:Connect(function(value: number)
-		ui.Scale = fit * value
-	end)
+	if noFit then
+		ui.Name = "Pop"
+		popValue.Changed:Connect(function(value: number)
+			ui.Scale = value
+		end)
+	else
+		local entry: Scaled = { ui = ui, pop = popValue }
+		table.insert(scaled, entry)
+		ui.Scale = fit
+		popValue.Changed:Connect(function(value: number)
+			ui.Scale = fit * value
+		end)
+	end
 	local scaler = {}
 	function scaler.pop(_self: Scaler, from: number, seconds: number?)
 		popValue.Value = from
 		TweenService:Create(popValue, TweenInfo.new(seconds or 0.25, Enum.EasingStyle.Back), { Value = 1 }):Play()
 	end
-	return scaler :: any
+	return scaler :: any, popValue
+end
+
+export type WindowOptions = {
+	title: string?, -- shown on a gold plaque across the top edge
+	onClose: (() -> ())?, -- adds the ruby close gem (top-right corner)
+	gem: Color3?, -- corner gem colour (default ruby)
+	name: string?, -- default "Panel" (HudVisibility looks for it)
+	fit: boolean?, -- false: keep its pixel size (it sizes itself to the screen); still pops
+}
+type WindowState = { pop: NumberValue, closing: number }
+local windows: { [GuiObject]: WindowState } = {}
+
+-- A big menu: a panel with an inner bronze line, corner gems, an optional title plaque and close
+-- gem, fitted to the screen, and a small pop each time it becomes Visible. Close it with
+-- UiKit.hide(frame) to get the shrink-out (setting Visible = false directly still works).
+-- Returns the frame and its scaler (for extra pops).
+function UiKit.window(
+	parent: Instance,
+	size: UDim2,
+	position: UDim2,
+	anchor: Vector2,
+	options: WindowOptions?
+): (Frame, Scaler)
+	local opts: WindowOptions = options or {}
+	local look = Theme.Window
+	local frame = UiKit.panel(parent, size, position, anchor)
+	frame.Name = opts.name or "Panel"
+	frame.BackgroundTransparency = 0.04
+	local stroke = frame:FindFirstChildOfClass("UIStroke")
+	if stroke then
+		stroke.Thickness = 3
+		stroke.Transparency = 0
+	end
+
+	local bevel = Instance.new("Frame")
+	bevel.Name = "Bevel"
+	bevel.BackgroundTransparency = 1
+	bevel.Size = UDim2.new(1, -10, 1, -10)
+	bevel.Position = UDim2.fromOffset(5, 5)
+	bevel.Active = false
+	UiKit.corner(bevel, 3)
+	UiKit.stroke(bevel, Theme.Bronze, 0.1, 1)
+	bevel.Parent = frame
+
+	local gemColor = opts.gem or Theme.Ruby
+	UiKit.gem(frame, UDim2.fromScale(0, 0), gemColor)
+	UiKit.gem(frame, UDim2.fromScale(0, 1), gemColor)
+	UiKit.gem(frame, UDim2.fromScale(1, 1), gemColor)
+	if not opts.onClose then
+		UiKit.gem(frame, UDim2.fromScale(1, 0), gemColor)
+	end
+
+	if opts.title then
+		local plaque = Instance.new("Frame")
+		plaque.Name = "Plaque"
+		plaque.AnchorPoint = Vector2.new(0.5, 0.5)
+		plaque.Position = UDim2.fromScale(0.5, 0)
+		plaque.Size = UDim2.fromOffset(0, look.PlaqueHeight)
+		plaque.AutomaticSize = Enum.AutomaticSize.X
+		plaque.BackgroundColor3 = look.PlaqueColor
+		plaque.BorderSizePixel = 0
+		plaque.ZIndex = 5
+		UiKit.corner(plaque, 4)
+		UiKit.shade(plaque, 0.55)
+		UiKit.sheen(UiKit.stroke(plaque, Theme.StrokeColor, 0, 2))
+		if size.X.Offset > 0 and size.X.Scale == 0 then
+			local cap = Instance.new("UISizeConstraint")
+			cap.MaxSize = Vector2.new(math.max(120, size.X.Offset - 70), look.PlaqueHeight)
+			cap.Parent = plaque
+		end
+		local pad = Instance.new("UIPadding")
+		pad.PaddingLeft = UDim.new(0, 26)
+		pad.PaddingRight = UDim.new(0, 26)
+		pad.Parent = plaque
+		local text = UiKit.label(plaque, opts.title, 20)
+		text.Name = "Title"
+		text.AutomaticSize = Enum.AutomaticSize.X
+		text.Size = UDim2.fromScale(0, 1)
+		text.TextColor3 = Theme.Gold
+		text.TextStrokeTransparency = 0.3
+		text.TextTruncate = Enum.TextTruncate.AtEnd
+		text.ZIndex = 5
+		local shine = Instance.new("UIGradient")
+		shine.Rotation = 90
+		shine.Color = ColorSequence.new(Color3.new(1, 1, 0.92), Color3.new(0.8, 0.68, 0.45))
+		shine.Parent = text
+		UiKit.gem(plaque, UDim2.new(0, -26, 0.5, 0), Theme.Gold, 9).ZIndex = 6
+		UiKit.gem(plaque, UDim2.new(1, 26, 0.5, 0), Theme.Gold, 9).ZIndex = 6
+	end
+
+	if opts.onClose then
+		local onClose = opts.onClose
+		local close = UiKit.button(frame, "X", UDim2.fromOffset(38, 38), UDim2.new(1, -2, 0, 2), "Danger")
+		close.Name = "Close"
+		close.AnchorPoint = Vector2.new(0.5, 0.5)
+		close.TextSize = 18
+		close.ZIndex = 7
+		local corner = close:FindFirstChildOfClass("UICorner")
+		if corner then
+			corner.CornerRadius = UDim.new(1, 0)
+		end
+		local closeStroke = close:FindFirstChildOfClass("UIStroke")
+		if closeStroke then
+			closeStroke.Thickness = 2
+			closeStroke.Transparency = 0
+		end
+		close.Activated:Connect(onClose)
+	end
+
+	local scaler, pop = UiKit.scalerWithValue(frame, opts.fit == false)
+	local state: WindowState = { pop = pop, closing = 0 }
+	windows[frame] = state
+	frame:GetPropertyChangedSignal("Visible"):Connect(function()
+		if frame.Visible then
+			state.closing += 1
+			scaler:pop(look.OpenFrom, look.OpenSeconds)
+		end
+	end)
+	return frame, scaler
+end
+
+-- Shrinks a UiKit.window away, then hides it. Anything else just hides.
+function UiKit.hide(frame: GuiObject)
+	local state = windows[frame]
+	if not state or not frame.Visible then
+		frame.Visible = false
+		return
+	end
+	state.closing += 1
+	local token = state.closing
+	local look = Theme.Window
+	local tween = TweenService:Create(
+		state.pop,
+		TweenInfo.new(look.CloseSeconds, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+		{ Value = look.CloseTo }
+	)
+	tween.Completed:Connect(function()
+		if state.closing == token then
+			frame.Visible = false
+			state.pop.Value = 1
+		end
+	end)
+	tween:Play()
 end
 
 -- "12,345"

@@ -28,7 +28,7 @@ local Ui = StoryConfig.Ui
 local Theme = UiConfig.Theme
 local GOLD = Theme.Gold
 local DONE_COLOR = Color3.fromRGB(110, 220, 120)
-local MUTED = Color3.fromRGB(200, 200, 200)
+local MUTED = UiConfig.Theme.MutedText
 
 local Story = {}
 
@@ -90,7 +90,7 @@ local function startLine()
 	local stroke = panel:FindFirstChildWhichIsA("UIStroke")
 	if stroke then
 		stroke.Color = GOLD
-		stroke.Transparency = 0.35
+		stroke.Transparency = 0.1
 	end
 	local pop = UiKit.scaler(panel)
 	local padding = Instance.new("UIPadding")
@@ -344,7 +344,8 @@ local function startCards()
 	cap.MaxSize = Vector2.new(Ui.CardWidth, math.huge)
 	cap.Parent = card
 	UiKit.corner(card)
-	UiKit.stroke(card, GOLD, 0.4)
+	UiKit.shade(card)
+	UiKit.sheen(UiKit.stroke(card, GOLD, 0.05, 2))
 	card.Parent = gui
 	local cardPop = UiKit.scaler(card)
 	local pad = Instance.new("UIPadding")

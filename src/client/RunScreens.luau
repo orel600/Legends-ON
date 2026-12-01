@@ -65,13 +65,17 @@ function RunScreens.start()
 	dim.Parent = gui
 	gui.IgnoreGuiInset = true
 
-	local panel = UiKit.panel(dim, UDim2.fromOffset(420, 300), UDim2.fromScale(0.5, 0.45), Vector2.new(0.5, 0.5))
-	panel.BackgroundTransparency = 0.1
+	local panel, pop = UiKit.window(
+		dim,
+		UDim2.fromOffset(420, 300),
+		UDim2.fromScale(0.5, 0.45),
+		Vector2.new(0.5, 0.5),
+		{ name = "Card" }
+	)
 	local fit = Instance.new("UISizeConstraint")
 	fit.MaxSize = Vector2.new(420, 300)
 	fit.Parent = panel
 	panel.Size = UDim2.new(0.92, 0, 0, 300)
-	local pop = UiKit.scaler(panel)
 
 	local title = UiKit.label(panel, "", 44)
 	title.Size = UDim2.new(1, 0, 0, 60)
@@ -88,7 +92,7 @@ function RunScreens.start()
 	local footer = UiKit.label(panel, "", 16, Theme.BodyFont)
 	footer.Size = UDim2.new(1, 0, 0, 24)
 	footer.Position = UDim2.new(0, 0, 1, -34)
-	footer.TextColor3 = Color3.fromRGB(200, 200, 210)
+	footer.TextColor3 = Theme.MutedText
 
 	local shownKind: string? = nil
 	local hideAt = math.huge

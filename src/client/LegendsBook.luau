@@ -16,10 +16,10 @@ local UiKit = require(script.Parent.UiKit)
 local Theme = UiConfig.Theme
 local WIDTH, HEIGHT = 640, 380
 local TAB_W = 176
-local CARD = Vector2.new(206, 70)
-local DIM = Color3.fromRGB(50, 50, 64)
-local FOUND = Color3.fromRGB(46, 74, 52)
-local DONE = Color3.fromRGB(120, 92, 24)
+local CARD = Vector2.new(200, 70)
+-- The page is parchment with ink lettering; found entries are bright vellum, unknown ones sepia.
+local FOUND = Color3.fromRGB(250, 238, 206)
+local UNKNOWN = Color3.fromRGB(196, 172, 128)
 
 local LegendsBook = {}
 
@@ -47,18 +47,7 @@ local function parseDone(text: any): { [string]: boolean }
 end
 
 local function button(parent: Instance, text: string, size: UDim2, position: UDim2): TextButton
-	local b = Instance.new("TextButton")
-	b.Size = size
-	b.Position = position
-	b.BackgroundColor3 = DIM
-	b.AutoButtonColor = true
-	b.Font = Theme.Font
-	b.TextSize = 18
-	b.TextColor3 = Theme.TextColor
-	b.Text = text
-	UiKit.corner(b, 8)
-	b.Parent = parent
-	return b
+	return UiKit.button(parent, text, size, position)
 end
 
 local function text(parent: Instance, value: string, size: number, font: Enum.Font?): TextLabel
@@ -85,35 +74,30 @@ function LegendsBook.start()
 
 	local open = button(gui, "Book", UDim2.fromOffset(90, 44), UDim2.fromOffset(326, 112)) -- under Invite (FriendInvite), right of the Party panel
 	open.Name = "OpenBook"
-	open.BackgroundColor3 = Theme.PanelColor
-	open.BackgroundTransparency = 0.2
 	open.Visible = not compact -- phones: Book lives in the Menu sheet
-	UiKit.stroke(open)
 
-	local panel = UiKit.panel(gui, UDim2.fromOffset(WIDTH, HEIGHT), UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5))
-	panel.Name = "Panel" -- HudVisibility looks for it
-	panel.BackgroundTransparency = 0.08
+	local setOpen: (boolean) -> ()
+	-- Named "Panel": HudVisibility looks for it.
+	local panel = UiKit.window(gui, UDim2.fromOffset(WIDTH, HEIGHT), UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5), {
+		title = "Legends Book",
+		onClose = function()
+			setOpen(false)
+		end,
+		gem = Theme.Emerald,
+	})
 	panel.Visible = false
-	local pop = UiKit.scaler(panel)
 
-	local heading = text(panel, "LEGENDS BOOK", 26)
-	heading.Size = UDim2.fromOffset(260, 36)
-	heading.Position = UDim2.fromOffset(16, 8)
-	local total = text(panel, "", 18, Theme.BodyFont)
-	total.Size = UDim2.fromOffset(220, 36)
-	total.Position = UDim2.fromOffset(280, 8)
+	local total = text(panel, "", 16, Theme.BodyFont)
+	total.Size = UDim2.fromOffset(TAB_W, 22)
+	total.Position = UDim2.fromOffset(14, 22)
 	total.TextColor3 = Theme.Gold
-
-	local close = button(panel, "X", UDim2.fromOffset(44, 40), UDim2.new(1, -52, 0, 6))
-	close.Name = "Close"
-	close.BackgroundColor3 = Theme.Red
 
 	-- Page tabs (left)
 	local tabs = Instance.new("ScrollingFrame")
 	tabs.Name = "Tabs"
 	tabs.BackgroundTransparency = 1
 	tabs.BorderSizePixel = 0
-	tabs.Position = UDim2.fromOffset(10, 52)
+	tabs.Position = UDim2.fromOffset(12, 50)
 	tabs.Size = UDim2.new(0, TAB_W, 1, -62)
 	tabs.ScrollBarThickness = 4
 	tabs.AutomaticCanvasSize = Enum.AutomaticSize.Y
@@ -127,17 +111,28 @@ function LegendsBook.start()
 	-- Page (right)
 	local right = Instance.new("Frame")
 	right.Name = "Page"
-	right.BackgroundTransparency = 1
-	right.Position = UDim2.fromOffset(TAB_W + 20, 52)
-	right.Size = UDim2.new(1, -(TAB_W + 30), 1, -62)
+	right.BackgroundColor3 = Theme.Parchment
+	right.BorderSizePixel = 0
+	right.Position = UDim2.fromOffset(TAB_W + 20, 26)
+	right.Size = UDim2.new(1, -(TAB_W + 32), 1, -38)
+	UiKit.corner(right, 4)
+	UiKit.shade(right, 0.86)
+	UiKit.stroke(right, Theme.Bronze, 0, 2)
+	local pagePad = Instance.new("UIPadding")
+	pagePad.PaddingTop = UDim.new(0, 10)
+	pagePad.PaddingBottom = UDim.new(0, 8)
+	pagePad.PaddingLeft = UDim.new(0, 10)
+	pagePad.PaddingRight = UDim.new(0, 8)
+	pagePad.Parent = right
 	right.Parent = panel
 
 	local reward = text(right, "", 16, Theme.BodyFont)
 	reward.Size = UDim2.new(1, -110, 0, 40)
 	reward.TextWrapped = true
 	reward.TextTruncate = Enum.TextTruncate.None
-	reward.TextColor3 = Theme.Gold
-	local wear = button(right, "Wear", UDim2.fromOffset(100, 40), UDim2.new(1, -100, 0, 0))
+	reward.TextColor3 = Color3.fromRGB(128, 30, 24) -- red ink
+	reward.TextStrokeTransparency = 1
+	local wear = UiKit.button(right, "Wear", UDim2.fromOffset(100, 40), UDim2.new(1, -100, 0, 0), "Gold")
 	wear.Name = "Wear"
 	wear.TextSize = 16
 
@@ -188,8 +183,7 @@ function LegendsBook.start()
 			have += n
 			local tab = tabButtons[index]
 			tab.Text = `{page.Name}  {n}/{#page.Entries}`
-			tab.BackgroundColor3 = if done[page.Id] then DONE elseif index == current then Theme.PanelColor else DIM
-			tab.BorderSizePixel = 0
+			UiKit.style(tab, if index == current then "Gold" elseif done[page.Id] then "Good" else "Plain")
 		end
 		total.Text = `{have} / {all} found`
 
@@ -216,19 +210,24 @@ function LegendsBook.start()
 			local n = found[entry.Id]
 			local card = Instance.new("Frame")
 			card.LayoutOrder = index
-			card.BackgroundColor3 = if n then FOUND else DIM
+			card.BackgroundColor3 = if n then FOUND else UNKNOWN
 			card.BorderSizePixel = 0
-			UiKit.corner(card, 8)
+			UiKit.corner(card, 4)
+			UiKit.stroke(card, if n then Theme.Emerald else Theme.Bronze, if n then 0.2 else 0.5, if n then 2 else 1)
 			card.Parent = grid
 			local name = text(card, if n then entry.Name else "???", 18)
 			name.Size = UDim2.new(1, -16, 0, 30)
 			name.Position = UDim2.fromOffset(8, 6)
+			name.TextColor3 = Theme.Ink
+			name.TextStrokeTransparency = 1
 			local line = text(card, if n then countLine(entry.Kind, n) else entry.Hint, 14, Theme.BodyFont)
 			line.Size = UDim2.new(1, -16, 0, 28)
 			line.Position = UDim2.fromOffset(8, 36)
 			line.TextWrapped = true
 			line.TextTruncate = Enum.TextTruncate.None
-			line.TextTransparency = if n then 0 else 0.3
+			line.TextColor3 = if n then Theme.Emerald:Lerp(Theme.Ink, 0.4) else Theme.Ink
+			line.TextStrokeTransparency = 1
+			line.TextTransparency = if n then 0 else 0.25
 		end
 	end
 
@@ -239,21 +238,19 @@ function LegendsBook.start()
 		end
 	end)
 
-	local function setOpen(on: boolean)
-		panel.Visible = on
+	setOpen = function(on: boolean)
 		if on then
+			panel.Visible = true
 			render()
-			pop:pop(0.85, 0.2)
 			MusicDirector.playUi("Whoosh")
+		else
+			UiKit.hide(panel)
 		end
 	end
 	LegendsBook.toggle = function()
 		setOpen(not panel.Visible)
 	end
 	open.Activated:Connect(LegendsBook.toggle)
-	close.Activated:Connect(function()
-		setOpen(false)
-	end)
 
 	for _, attribute in { BookConfig.Attribute, BookConfig.DoneAttribute, "Title" } do
 		player:GetAttributeChangedSignal(attribute):Connect(function()

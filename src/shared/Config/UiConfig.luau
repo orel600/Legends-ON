@@ -3,18 +3,53 @@
 -- Gauche placeholders: tune freely, nothing here changes gameplay.
 
 local UiConfig = {
-	-- Shared look: chunky low-poly panels.
+	-- Shared look (Nir 1.12, "like Heroes of Might and Magic"): dark oak panels with gold trim,
+	-- serif lettering, jewel accents. Our own art: only gradients, strokes and built-in fonts.
 	Theme = {
+		-- Font / BodyFont are what widget code asks for; every UiKit screen dresses them in the
+		-- serif faces below (UiKit.screen), so old and new widgets look the same.
 		Font = Enum.Font.GothamBlack,
 		BodyFont = Enum.Font.GothamBold,
-		PanelColor = Color3.fromRGB(24, 24, 32),
-		PanelTransparency = 0.25,
-		StrokeColor = Color3.fromRGB(255, 255, 255),
-		StrokeTransparency = 0.75,
-		CornerRadius = 10,
-		TextColor = Color3.fromRGB(255, 255, 255),
-		Gold = Color3.fromRGB(255, 205, 70),
-		Red = Color3.fromRGB(235, 70, 70),
+		TitleFace = Font.new("rbxasset://fonts/families/Merriweather.json", Enum.FontWeight.Heavy),
+		BodyFace = Font.new("rbxasset://fonts/families/Merriweather.json", Enum.FontWeight.Bold),
+		LogoFace = Font.new("rbxasset://fonts/families/GrenzeGotisch.json", Enum.FontWeight.Heavy),
+		PanelColor = Color3.fromRGB(44, 32, 24), -- dark oak / leather
+		PanelTransparency = 0.12,
+		PanelShade = 0.62, -- bottom of the panel gradient (1 = flat)
+		StrokeColor = Color3.fromRGB(206, 160, 78), -- gold trim
+		StrokeTransparency = 0.1,
+		CornerRadius = 6,
+		TextColor = Color3.fromRGB(250, 238, 212), -- warm parchment white
+		MutedText = Color3.fromRGB(196, 178, 146),
+		Gold = Color3.fromRGB(246, 202, 92),
+		Red = Color3.fromRGB(226, 78, 66),
+		Green = Color3.fromRGB(132, 222, 120),
+		Bronze = Color3.fromRGB(120, 80, 42),
+		Parchment = Color3.fromRGB(234, 216, 174),
+		Ink = Color3.fromRGB(54, 34, 18),
+		RowColor = Color3.fromRGB(22, 16, 12), -- inset wells inside a panel
+		Ruby = Color3.fromRGB(170, 34, 44),
+		Emerald = Color3.fromRGB(38, 140, 78),
+		Sapphire = Color3.fromRGB(44, 90, 176),
+		Amethyst = Color3.fromRGB(124, 62, 168),
+		-- Buttons (UiKit.button): fill colour per style; text is dark on Gold, light on the rest.
+		Buttons = {
+			Plain = Color3.fromRGB(74, 52, 34),
+			Gold = Color3.fromRGB(232, 182, 72),
+			Good = Color3.fromRGB(46, 128, 70),
+			Danger = Color3.fromRGB(150, 42, 40),
+			Off = Color3.fromRGB(52, 44, 38),
+		} :: { [string]: Color3 },
+		-- Big menus (UiKit.window): gold plaque title, corner gems, a small pop on open / close.
+		Window = {
+			PlaqueHeight = 34,
+			PlaqueColor = Color3.fromRGB(110, 26, 30),
+			GemSize = 12,
+			OpenFrom = 0.86,
+			OpenSeconds = 0.24,
+			CloseTo = 0.9,
+			CloseSeconds = 0.1,
+		},
 		DisplayOrder = 4, -- under touch buttons (5)
 	},
 

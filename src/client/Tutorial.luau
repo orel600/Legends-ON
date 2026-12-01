@@ -129,12 +129,13 @@ function Tutorial.start()
 	skip.AnchorPoint = Vector2.new(1, 0)
 	skip.Position = UDim2.new(1, -8, 0, 8)
 	skip.Size = UDim2.fromOffset(70, 26)
-	skip.BackgroundColor3 = Color3.fromRGB(60, 60, 72)
+	skip.BackgroundColor3 = Theme.Buttons.Plain
 	skip.Font = Theme.BodyFont
 	skip.TextSize = 14
 	skip.TextColor3 = Theme.TextColor
 	skip.Text = "Skip"
 	UiKit.corner(skip, 6)
+	UiKit.sheen(UiKit.stroke(skip, Theme.StrokeColor, 0.2, 1.5))
 	skip.Parent = card
 
 	-- A floating marker over the current goal (a local, invisible anchor part).

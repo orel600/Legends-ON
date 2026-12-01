@@ -73,7 +73,7 @@ function ShopCard.start()
 	kindLabel.Size = UDim2.new(1, -24, 0, 16)
 	kindLabel.Position = UDim2.fromOffset(12, 40)
 	kindLabel.TextXAlignment = Enum.TextXAlignment.Left
-	kindLabel.TextColor3 = Color3.fromRGB(180, 180, 195)
+	kindLabel.TextColor3 = Theme.MutedText
 	local info = UiKit.label(card, "", 15, Theme.BodyFont)
 	info.Size = UDim2.new(1, -24, 0, 40)
 	info.Position = UDim2.fromOffset(12, 60)
@@ -116,7 +116,7 @@ function ShopCard.start()
 			-- Owned titles toggle for free; the prompt's own text says which.
 			if isEquipped then
 				price.Text = "Equipped (use again to remove)"
-				price.TextColor3 = Color3.fromRGB(120, 230, 120)
+				price.TextColor3 = Theme.Green
 			else
 				price.Text = `{UiKit.thousands(cost)} coins (free if you own it)`
 				price.TextColor3 = if coins >= cost then Theme.Gold else Theme.Red
@@ -132,10 +132,10 @@ function ShopCard.start()
 				else `You carry {carry}.`
 			if max and carry >= max then
 				price.Text = "You can't carry more"
-				price.TextColor3 = Color3.fromRGB(180, 180, 195)
+				price.TextColor3 = Theme.MutedText
 			else
 				price.Text = `{UiKit.thousands(cost)} coins  (you have {UiKit.thousands(coins)})`
-				price.TextColor3 = if coins >= cost then Color3.fromRGB(120, 230, 120) else Theme.Red
+				price.TextColor3 = if coins >= cost then Theme.Green else Theme.Red
 			end
 		end
 		card.Visible = true
