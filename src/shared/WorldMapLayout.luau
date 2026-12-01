@@ -68,7 +68,7 @@ function WorldMapLayout.staticLabels(compact: boolean): { Spec }
 		kind = "Town",
 		text = string.upper(Config.Text.Zones.Town),
 		x = 0,
-		z = -110,
+		z = -165, -- the forecourt: clear of the market's shop dots
 		textSize = 15,
 		anchor = centre,
 		minZoom = 0,
@@ -102,7 +102,7 @@ function WorldMapLayout.staticLabels(compact: boolean): { Spec }
 			x = camp.Position.X,
 			z = camp.Position.Z,
 			textSize = 12,
-			anchor = Vector2.new(0.5, -0.45), -- under the diamond
+			anchor = Vector2.new(0.5, -0.65), -- under the diamond, clear of it
 			minZoom = if compact then Config.CompactCampLabelZoom else 0,
 			priority = 3,
 		})
@@ -115,7 +115,7 @@ function WorldMapLayout.staticLabels(compact: boolean): { Spec }
 			x = place.Waystone.X,
 			z = place.Waystone.Z,
 			textSize = 12,
-			anchor = Vector2.new(0.5, 1.4), -- over the stone
+			anchor = Vector2.new(0.5, 1.65), -- over the stone, clear of it
 			minZoom = 0,
 			priority = 2,
 		})

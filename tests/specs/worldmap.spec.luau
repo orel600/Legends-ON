@@ -62,7 +62,13 @@ return function(T)
 
 	local CASES = {
 		{ name = "PC full HD", view = Vector2.new(790, 682), zoom = 1, compact = false, minShare = 0.8 },
-		{ name = "small Studio window", view = Vector2.new(1020, 355), zoom = 1, compact = false, minShare = 0.6 },
+		{
+			name = "small Studio window (Asta 1.12)",
+			view = Vector2.new(816, 283),
+			zoom = 1,
+			compact = false,
+			minShare = 0.45,
+		},
 		{ name = "phone overview", view = Vector2.new(595, 267), zoom = 1, compact = true, minShare = 0.6 },
 		{ name = "phone opening zoom", view = Vector2.new(595, 267), zoom = 1.8, compact = true, minShare = 0.3 },
 	}

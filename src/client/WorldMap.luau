@@ -544,9 +544,11 @@ function WorldMap.start()
 		return (sheet.CanvasPosition + view / 2 - offset) / size
 	end
 
+	local loggedOpen = false -- the [WorldMap] label-count line is printed once per open / zoom
 	local function applyZoom(z: number, focus: Vector2?)
 		local keep = focus or viewCenter()
 		zoom = math.clamp(z, Config.MinZoom, Config.MaxZoom)
+		loggedOpen = false -- print the label count again after a zoom
 		local size, canvas = boardSize(zoom)
 		local offset = (canvas - size) / 2
 		board.Size = UDim2.fromOffset(size.X, size.Y)
@@ -591,7 +593,6 @@ function WorldMap.start()
 	-- Show each wanted label unless a better one already sits there or it pokes out of the sheet
 	-- (WorldMapLayout.declutter, unit tested).
 	local items: { WorldMapLayout.Item } = {}
-	local loggedOpen = false
 	local function declutter()
 		local view = viewSize()
 		local boardPos = Vector2.new(board.Position.X.Offset, board.Position.Y.Offset)
@@ -623,7 +624,7 @@ function WorldMap.start()
 			end
 		end
 		if not loggedOpen and boardSz.X > 0 then
-			loggedOpen = true -- one line per open, for Studio checks
+			loggedOpen = true -- one line per open / zoom, for Studio checks
 			print(
 				`[WorldMap] zoom {string.format("%.2f", zoom)} view {math.floor(view.X)}x{math.floor(view.Y)}: {count}/{#ordered} labels shown`
 			)
