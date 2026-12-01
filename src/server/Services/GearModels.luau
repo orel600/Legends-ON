@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
 local GearConfig = require(ReplicatedStorage.Shared.Config.GearConfig)
+local GearLootLooks = require(script.Parent.GearLootLooks)
 local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
 
 local GearModels = {}
@@ -210,7 +211,9 @@ end
 function GearModels.get(id: string): Model?
 	local cached = prepared[id]
 	if cached == nil then
-		cached = prepare(id) or false
+		local item = GearConfig.Items[id]
+		-- loot gear (thread "Gauche 5"): an imported model wins, else the code-built look
+		cached = prepare(id) or (if item and item.Base then GearLootLooks.held(id, item) else nil) or false
 		prepared[id] = cached
 	end
 	return if cached then (cached :: Model):Clone() else nil
@@ -218,7 +221,8 @@ end
 
 function GearModels.has(id: string): boolean
 	if prepared[id] == nil then
-		prepared[id] = prepare(id) or false
+		local item = GearConfig.Items[id]
+		prepared[id] = prepare(id) or (if item and item.Base then GearLootLooks.held(id, item) else nil) or false
 	end
 	return prepared[id] ~= false
 end

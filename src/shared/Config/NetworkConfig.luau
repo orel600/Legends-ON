@@ -47,6 +47,8 @@ local NetworkConfig = {
 		KitSelect = { Kind = "Function", MaxRequests = 2, WindowSeconds = 1 } :: RemoteSpec,
 		-- Client -> server: save one setting (key, value); PrefsService validates. Cosmetic only.
 		SettingsSave = { Kind = "Event", MaxRequests = 8, WindowSeconds = 1 } :: RemoteSpec,
+		-- Client -> server: the gear bag's tap (item id): wear it, or take it off (GearLootService).
+		GearEquip = { Kind = "Event", MaxRequests = 6, WindowSeconds = 1 } :: RemoteSpec,
 		-- Client -> server: the first-time tutorial reached this step (number). Cosmetic only.
 		TutorialStep = { Kind = "Event", MaxRequests = 2, WindowSeconds = 1 } :: RemoteSpec,
 		-- Client -> server: claim today's daily login reward (no arguments). DailyService checks the day.

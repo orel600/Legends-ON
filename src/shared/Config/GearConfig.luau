@@ -20,7 +20,8 @@ export type Cost = {
 }
 
 export type Item = {
-	Slot: string, -- "Weapon" | "Armor" | "Shield" | "Skin"
+	Slot: string, -- "Weapon" | "Armor" (chest) | "Shield" | "Skin" | "Helmet" | "Cape" | "Amulet" | "Ring"
+	Set: string?, -- a Sets key: this piece belongs to that legend set (thread "Luck 5")
 	Name: string, -- player-facing
 	Rarity: string, -- a Rarities key
 	Color: Color3, -- main colour (glow, display, aura)
@@ -49,7 +50,51 @@ export type Item = {
 	Recharge: number?, -- seconds after it breaks / was last hit until it is full again
 	BreakBlast: number?, -- damage to creatures near you when the barrier breaks
 	-- Skin
+	-- Loot gear (GearLootConfig, thread "Gauche 5"): found on monsters, built in code
+	Base: string?, -- a GearLootConfig.Bases key
+	Shape: string?, -- GearLootLooks builder
+	Loot: boolean?,
+	Might: number?, -- multiplier on your direct hits on monsters (1.05 = +5%)
 	Aura: string?, -- "Leaves" | "Embers" | "Snow" | "Sparks" | "Gold"
+}
+
+-- A legend set (thread "Luck 5", 30.11): helmet + chest + cape born from one creature of the world,
+-- matching one hero sword. Each piece is crafted on its own; all three worn = the set bonus.
+export type Set = {
+	Name: string, -- player-facing
+	Story: string, -- one short player-facing line
+	Rarity: string,
+	Color: Color3,
+	Accent: Color3,
+	Glow: Color3, -- eyes / gems / embers (lights and Neon on the plain fallback pieces)
+	Pieces: { Helmet: string, Armor: string, Cape: string }, -- item ids
+	BonusText: string,
+	Bonus: Item, -- only Color + its power fields are read (hit powers + DamageTaken / Thorns / Regen)
+}
+
+-- Where a worn piece sits (thread "Luck 5"). Offsets are studs in the HERO'S facing frame
+-- (X right, Y up, Z back), measured from the rig Bone's rest position (rigged heroes) or the hidden
+-- R15 part's centre (fallback). Every hero rig has its neck (Head bone) at 0.85 of its height and
+-- the chest (UpperTorso bone) at 0.64 (art/char/rig_joint_notes.md), 5.5 studs tall (tank 5.75).
+export type Anchor = {
+	Bone: string,
+	Offset: Vector3,
+	Part: string, -- the hidden R15 part when the hero has no rig
+	PartOffset: Vector3,
+}
+
+-- Per hero class: a scale + a nudge per slot, tuned in Studio (Asta). Missing = Default.
+export type Fit = { Scale: number?, Offset: Vector3? }
+
+-- A worn piece's imported model (ServerStorage.Models.Gear.<id>, the MeshPart as imported).
+-- Kept as imported (no auto-upright): RotationDegrees turns it so its front faces the hero's front
+-- (-Z). Size = studs across its widest side (X) after the turn, or for capes its height (Y).
+export type WornLook = {
+	Size: number,
+	RotationDegrees: Vector3?,
+	Offset: Vector3?, -- extra nudge in the hero's frame after Fit
+	Emissive: number?,
+	GlowAt: Vector3?, -- a point light here (piece space, studs, after scaling), e.g. the ember eye
 }
 
 export type Look = {
@@ -91,10 +136,12 @@ local GearConfig = {
 	MinLevelByRarity = { Common = 1, Rare = 3, Epic = 6, Legendary = 10 } :: { [string]: number },
 
 	Rarities = {
-		Common = { Label = "Common", Color = C(200, 200, 200) },
-		Rare = { Label = "Rare", Color = C(80, 150, 255) },
-		Epic = { Label = "Epic", Color = C(190, 90, 255) },
-		Legendary = { Label = "Legendary", Color = C(255, 190, 40) },
+		-- same names + colours as the monster tiers (RarityConfig, thread "Lucky 2"; Gauche 5)
+		Common = { Label = "Common", Color = C(215, 215, 215) },
+		Uncommon = { Label = "Uncommon", Color = C(95, 225, 95) },
+		Rare = { Label = "Rare", Color = C(80, 160, 255) },
+		Epic = { Label = "Epic", Color = C(195, 105, 255) },
+		Legendary = { Label = "Legendary", Color = C(255, 165, 40) },
 	},
 
 	-- Trophy names (ids from thread "Noelle 2": WildEliteService / data.WildTrophies).
@@ -129,10 +176,13 @@ local GearConfig = {
 				Items = { "SkinForest", "SkinEmber", "SkinFrost", "SkinStorm", "SkinGold" },
 			},
 			{
-				Label = "Armor",
+				-- thread "Luck 5": the old chest pieces (Leafguard, Hornplate, Warden's Plate) still work
+				-- for players who own them; the rack now shows the 4 legend sets as dressed stands.
+				Label = "Legend Sets",
 				Origin = V(-37, 0, 34.5),
 				Yaw = 90,
-				Items = { "Leafguard", "Hornplate", "WardenPlate" },
+				Items = {},
+				Sets = { "Gnarlhorn", "Cindermaw", "Rimeclaw", "Warden" },
 			},
 			{
 				Label = "Shields",
@@ -353,9 +403,261 @@ local GearConfig = {
 			Aura = "Gold",
 			Cost = { Coins = 500, Trophies = { WardenHeart = 1 }, Materials = { Crystal = 1 } },
 		} :: Item,
+		-- ===== Legend sets (thread "Luck 5"): helmet + chest + cape, one creature each =====
+		-- Gnarlhorn, the Forest Tyrant (world boss): Warden's Heart + Blood Fang
+		GnarlhornHelm = {
+			Slot = "Helmet",
+			Set = "Gnarlhorn",
+			Name = "Tyrant's Crown",
+			Rarity = "Legendary",
+			Color = C(225, 215, 190),
+			Accent = C(255, 170, 40),
+			Text = "Gnarlhorn's antlered skull. -5% damage",
+			DamageTaken = 0.95,
+			Cost = { Coins = 220, Wood = 30, Trophies = { WardenHeart = 1, BloodFang = 2 } },
+		} :: Item,
+		GnarlhornPlate = {
+			Slot = "Armor",
+			Set = "Gnarlhorn",
+			Name = "Heartwood Plate",
+			Rarity = "Legendary",
+			Color = C(110, 80, 55),
+			Accent = C(255, 170, 40),
+			Text = "Living bark around an amber heart. -15% damage, spikes",
+			DamageTaken = 0.85,
+			Thorns = 0.2,
+			Cost = { Coins = 300, Wood = 60, Trophies = { WardenHeart = 1, BloodFang = 3 }, Materials = { Amber = 1 } },
+		} :: Item,
+		GnarlhornCape = {
+			Slot = "Cape",
+			Set = "Gnarlhorn",
+			Name = "Mossback Cloak",
+			Rarity = "Legendary",
+			Color = C(95, 120, 55),
+			Accent = C(110, 80, 55),
+			Text = "Moss and hide from the deep forest. -5% damage",
+			DamageTaken = 0.95,
+			Cost = { Coins = 180, Wood = 50, Trophies = { BloodFang = 2 } },
+		} :: Item,
+
+		-- Cindermaw, the lava demon of the Ember Wastes: Ember Cores
+		CindermawHelm = {
+			Slot = "Helmet",
+			Set = "Cindermaw",
+			Name = "Maw Helm",
+			Rarity = "Epic",
+			Color = C(40, 34, 34),
+			Accent = C(255, 110, 30),
+			Text = "Cindermaw's fanged skull. -5% damage",
+			DamageTaken = 0.95,
+			Cost = { Coins = 140, Stone = 25, Trophies = { EmberCore = 2 } },
+		} :: Item,
+		CindermawPlate = {
+			Slot = "Armor",
+			Set = "Cindermaw",
+			Name = "Ember Eye Plate",
+			Rarity = "Epic",
+			Color = C(40, 34, 34),
+			Accent = C(255, 110, 30),
+			Text = "Obsidian with the beast's living eye. -15% damage",
+			DamageTaken = 0.85,
+			Cost = { Coins = 200, Stone = 40, Trophies = { EmberCore = 3 } },
+		} :: Item,
+		CindermawCape = {
+			Slot = "Cape",
+			Set = "Cindermaw",
+			Name = "Scorched Mantle",
+			Rarity = "Epic",
+			Color = C(30, 26, 26),
+			Accent = C(255, 120, 30),
+			Text = "Its hem never stops burning. -5% damage",
+			DamageTaken = 0.95,
+			Cost = { Coins = 120, Wood = 20, Trophies = { EmberCore = 2 } },
+		} :: Item,
+
+		-- Rimeclaw, the ice beast of Frostfang Peaks: Frost Shards
+		RimeclawHelm = {
+			Slot = "Helmet",
+			Set = "Rimeclaw",
+			Name = "Rimeclaw Hood",
+			Rarity = "Epic",
+			Color = C(235, 240, 245),
+			Accent = C(120, 210, 255),
+			Text = "The beast's pelt with its crown of ice. -5% damage",
+			DamageTaken = 0.95,
+			Cost = { Coins = 140, Wood = 20, Trophies = { FrostShard = 2 } },
+		} :: Item,
+		RimeclawPlate = {
+			Slot = "Armor",
+			Set = "Rimeclaw",
+			Name = "Frozen Heart Plate",
+			Rarity = "Epic",
+			Color = C(140, 200, 240),
+			Accent = C(235, 240, 245),
+			Text = "Glacier ice that never melts. -15% damage",
+			DamageTaken = 0.85,
+			Cost = { Coins = 200, Stone = 40, Trophies = { FrostShard = 3 } },
+		} :: Item,
+		RimeclawCape = {
+			Slot = "Cape",
+			Set = "Rimeclaw",
+			Name = "Rimepelt Mantle",
+			Rarity = "Epic",
+			Color = C(235, 240, 245),
+			Accent = C(120, 210, 255),
+			Text = "White fur hung with icicles. -5% damage",
+			DamageTaken = 0.95,
+			Cost = { Coins = 120, Wood = 30, Trophies = { FrostShard = 2 } },
+		} :: Item,
+
+		-- The Warden, the ancient stone guardian of the town: Warden's Heart + Storm Horn
+		WardenHelm = {
+			Slot = "Helmet",
+			Set = "Warden",
+			Name = "Warden's Visage",
+			Rarity = "Legendary",
+			Color = C(200, 195, 180),
+			Accent = C(60, 230, 200),
+			Text = "The guardian's carved face watches over you. -5% damage",
+			DamageTaken = 0.95,
+			Cost = { Coins = 220, Stone = 40, Trophies = { WardenHeart = 1, StormHorn = 2 } },
+		} :: Item,
+		WardenChest = {
+			Slot = "Armor",
+			Set = "Warden",
+			Name = "Oathstone Plate",
+			Rarity = "Legendary",
+			Color = C(200, 195, 180),
+			Accent = C(230, 180, 70),
+			Text = "Stone wings and the Warden's Heart. -20% damage",
+			DamageTaken = 0.8,
+			Cost = {
+				Coins = 320,
+				Stone = 70,
+				Trophies = { WardenHeart = 1, StormHorn = 2 },
+				Materials = { Crystal = 1 },
+			},
+		} :: Item,
+		WardenCape = {
+			Slot = "Cape",
+			Set = "Warden",
+			Name = "Banner of the Walls",
+			Rarity = "Legendary",
+			Color = C(35, 60, 160),
+			Accent = C(230, 180, 70),
+			Text = "The town's banner on your back. -5% damage",
+			DamageTaken = 0.95,
+			Cost = { Coins = 180, Wood = 30, Trophies = { StormHorn = 2 } },
+		} :: Item,
 	} :: { [string]: Item },
 
-	SlotOrder = { "Weapon", "Armor", "Shield", "Skin" },
+	SlotOrder = { "Weapon", "Armor", "Shield", "Skin", "Helmet", "Cape", "Amulet", "Ring" },
+
+	-- ===== Legend sets (thread "Luck 5", 30.11) =====
+	-- Shown on the "Legend Sets" rack as dressed stands: hold = craft the next missing piece, then
+	-- wear / take off the whole set. All numbers are PROPOSALS: tune after a playtest.
+	SetOrder = { "Gnarlhorn", "Cindermaw", "Rimeclaw", "Warden" },
+	Sets = {
+		Gnarlhorn = {
+			Name = "Tyrant's Wrath",
+			Story = "Worn by the one who felled Gnarlhorn",
+			Rarity = "Legendary",
+			Color = C(225, 215, 190),
+			Accent = C(95, 120, 55),
+			Glow = C(255, 170, 40),
+			Pieces = { Helmet = "GnarlhornHelm", Armor = "GnarlhornPlate", Cape = "GnarlhornCape" },
+			BonusText = "Full set: spikes hurt attackers, heals you out of a fight",
+			Bonus = { Color = C(255, 170, 40), Thorns = 0.25, Regen = 0.02 } :: any,
+		} :: Set,
+		Cindermaw = {
+			Name = "Maw of Embers",
+			Story = "Forged from Cindermaw's obsidian hide",
+			Rarity = "Epic",
+			Color = C(40, 34, 34),
+			Accent = C(140, 30, 30),
+			Glow = C(255, 110, 30),
+			Pieces = { Helmet = "CindermawHelm", Armor = "CindermawPlate", Cape = "CindermawCape" },
+			BonusText = "Full set: your hits set monsters on fire",
+			Bonus = { Color = C(255, 110, 30), BurnShare = 0.3 } :: any,
+		} :: Set,
+		Rimeclaw = {
+			Name = "Heart of Rime",
+			Story = "Cut from Rimeclaw's frozen pelt",
+			Rarity = "Epic",
+			Color = C(235, 240, 245),
+			Accent = C(140, 200, 240),
+			Glow = C(120, 220, 255),
+			Pieces = { Helmet = "RimeclawHelm", Armor = "RimeclawPlate", Cape = "RimeclawCape" },
+			BonusText = "Full set: hits slow monsters, every 5th freezes them",
+			Bonus = { Color = C(120, 220, 255), SlowSeconds = 1.5, FreezeEvery = 5, FreezeSeconds = 1 } :: any,
+		} :: Set,
+		Warden = {
+			Name = "Oath of the Walls",
+			Story = "The town's ancient guardian chose you",
+			Rarity = "Legendary",
+			Color = C(200, 195, 180),
+			Accent = C(35, 60, 160),
+			Glow = C(60, 230, 200),
+			Pieces = { Helmet = "WardenHelm", Armor = "WardenChest", Cape = "WardenCape" },
+			BonusText = "Full set: -10% more damage, heals you out of a fight",
+			Bonus = { Color = C(60, 230, 200), DamageTaken = 0.9, Regen = 0.02 } :: any,
+		} :: Set,
+	} :: { [string]: Set },
+	SetPieceOrder = { "Helmet", "Armor", "Cape" }, -- the order the stand crafts them in
+
+	-- Where each worn slot sits (see the Anchor type). Rigged heroes: Head bone = the neck,
+	-- UpperTorso bone = mid chest. Fallback = the hidden R15 part's centre.
+	Anchors = {
+		Helmet = { Bone = "Head", Offset = V(0, 0.43, -0.08), Part = "Head", PartOffset = V(0, 0.05, 0) },
+		Armor = { Bone = "UpperTorso", Offset = V(0, 0.42, 0.02), Part = "UpperTorso", PartOffset = V(0, 0.1, -0.05) },
+		-- the cape's pivot is its top edge (the hinge), just behind the neck
+		Cape = { Bone = "UpperTorso", Offset = V(0, 1.05, 0.45), Part = "UpperTorso", PartOffset = V(0, 0.75, 0.55) },
+		-- loot amulets (Gauche 5): a pendant in front of the chest, clear of any chest armor
+		Amulet = { Bone = "UpperTorso", Offset = V(0, 0.62, -0.62), Part = "UpperTorso", PartOffset = V(0, 0.3, -0.6) },
+	} :: { [string]: Anchor },
+	-- Per class (KitName): Scale and Offset per slot. Tank: 5.75 studs and much wider shoulders.
+	-- Default + Tank measured on the real hero bodies with the Cindermaw models (fit renders, 30.11);
+	-- Archer/Assassin/Mage are still guesses until the Studio check.
+	Fits = {
+		Default = {},
+		Tank = {
+			Helmet = { Scale = 1, Offset = V(0, 0.06, -0.03) },
+			Armor = { Scale = 1.2, Offset = V(0, -0.12, -0.04) },
+			Cape = { Scale = 1.25, Offset = V(0, -0.1, 0.15) },
+		},
+		-- No hero body (a place without ServerStorage.Models.Characters): the plain R15 avatar, its
+		-- Head / UpperTorso parts. Its head (1.2) is much bigger than the heroes' (0.75), the torso flat.
+		Avatar = {
+			Helmet = { Scale = 1.6, Offset = V(0, 0.12, -0.45) }, -- a demon mask over the face
+			Armor = { Scale = 1.45, Offset = V(0, 0, 0) },
+			Cape = { Scale = 1, Offset = V(0, 0, 0.2) }, -- clears the bigger chest's back
+		},
+		Archer = { Armor = { Scale = 0.9 }, Cape = { Scale = 0.95 } },
+		Assassin = { Armor = { Scale = 0.92 }, Cape = { Scale = 0.95 } },
+		Mage = { Armor = { Scale = 0.95 } },
+	} :: { [string]: { [string]: Fit } },
+	-- The plain stand-in size per slot when no model is imported yet (and the size a model is scaled
+	-- to when it has no WornLooks entry): helmet width, chest width, cape height.
+	WornSizes = { Helmet = 1.5, Armor = 2.1, Cape = 3.1, Amulet = 0.5 } :: { [string]: number },
+	-- Imported models (ServerStorage.Models.Gear.<id>): the GLBs face +Z, heroes face -Z, so 180.
+	WornLooks = {
+		CindermawHelm = { Size = 2.0, RotationDegrees = V(0, 180, 0) }, -- skull mask + horns
+		CindermawPlate = { Size = 3.4, RotationDegrees = V(0, 180, 0), GlowAt = V(0, 0.15, -0.75) }, -- the eye
+		CindermawCape = { Size = 3.1, RotationDegrees = V(0, 180, 0) },
+	} :: { [string]: WornLook },
+
+	-- The cape swings back as you move (client CapeSway): degrees.
+	Cape = {
+		RestTilt = 6, -- standing still, the cape leans this far out from the back
+		RunTilt = 38, -- extra at full run speed
+		RunSpeed = 16, -- studs/s that counts as full run
+		SwayDegrees = 2.5, -- gentle idle sway
+		SwaySpeed = 1.6,
+		Smooth = 6, -- higher = follows speed changes faster
+		MaxDistance = 120, -- studs from the camera; farther capes stop moving
+	},
+	WornFolder = "WornGear", -- the Model inside the character holding helmet, chest, cape (hidden in 1st person)
+	CapeTag = "GearCapeHinge", -- CollectionService tag on each cape's hinge weld (client sways it)
 
 	-- ===== Real 3D models (thread "Henry 3", 30.11) =====
 	-- Imported models live in ServerStorage.Models.<ModelsFolder>.<item id>, e.g. Models.Gear.EmberEdge.
@@ -380,6 +682,8 @@ local GearConfig = {
 	LabelGap = 1.2,
 	-- Where the shield model sits on the back (from the torso centre; +Z = behind the hero).
 	ShieldBack = { Offset = Vector3.new(0.25, -0.1, 0.6), RollDegrees = 12 },
+	-- with a cape on, the shield sits this much farther out, over the cape (thread "Gauche 5")
+	ShieldOverCape = 0.65,
 	-- Per item. Length = studs along the longest side (swords 3.8, Asta 29.11; shields 2.4).
 	-- GripShare = where the grip centre is, as a share of the length from the pommel (13-17%).
 	-- Flip = the import came in upside down; RotationDegrees = a turn around the upright axis only
@@ -419,6 +723,9 @@ local GearConfig = {
 		NeedLevel = "Reach hero level {level} to craft {name}",
 		Unlock = "Armory: {rarity} gear",
 		BarrierUp = "Barrier ready",
+		SetOn = "Wearing {name}! {bonus}",
+		SetOff = "Took off {name}",
+		SetDone = "{name} complete! {bonus}",
 	},
 }
 
@@ -431,5 +738,8 @@ function GearConfig.levelFor(item: Item): number?
 	local need = item.MinLevel or GearConfig.MinLevelByRarity[item.Rarity] or 1
 	return if need > 1 then need else nil
 end
+
+-- the 170 loot items (thread "Gauche 5") join the crafted ones
+require(script.Parent.GearLootConfig).inject(GearConfig.Items :: any)
 
 return GearConfig
