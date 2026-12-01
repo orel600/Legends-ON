@@ -658,6 +658,12 @@ local function buildMeadowFence(parent: Instance)
 			table.insert(gaps.West, { zone.Min.Y, zone.Max.Y })
 		end
 	end
+	-- the extra grass south of the meadow (TownConfig.Ground.South: the gate road, the crossroads, the
+	-- south loop of the world roads) is walkable too: open the south side there and fence it round
+	local south = TownConfig.Ground.South
+	local sx0, sx1 = south.Center.X - south.Size.X / 2, south.Center.X + south.Size.X / 2
+	local sz = south.Center.Y - south.Size.Y / 2
+	table.insert(gaps.South, { sx0, sx1 })
 	local function wall(from: Vector3, to: Vector3)
 		local length = (to - from).Magnitude
 		if length < 1 then
@@ -694,6 +700,9 @@ local function buildMeadowFence(parent: Instance)
 	side("South", function(t: number): Vector3
 		return Vector3.new(t, 0, -m - 2)
 	end)
+	wall(Vector3.new(sx0 - 2, 0, -m - 2), Vector3.new(sx0 - 2, 0, sz - 2))
+	wall(Vector3.new(sx0 - 2, 0, sz - 2), Vector3.new(sx1 + 2, 0, sz - 2))
+	wall(Vector3.new(sx1 + 2, 0, sz - 2), Vector3.new(sx1 + 2, 0, -m - 2))
 	side("East", function(t: number): Vector3
 		return Vector3.new(m + 2, 0, t)
 	end)
