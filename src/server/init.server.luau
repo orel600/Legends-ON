@@ -53,6 +53,7 @@ local ErrandService = require(Services.ErrandService)
 local GearService = require(Services.GearService)
 local WeaponSkillService = require(Services.WeaponSkillService)
 local ClassSkillService = require(Services.ClassSkillService)
+local BookService = require(Services.BookService)
 local GatherService = require(Services.GatherService)
 local PerkService = require(Services.PerkService)
 local QuestService = require(Services.QuestService)
@@ -164,6 +165,7 @@ ClassSkillService.start() -- Gauche 4: level-unlocked class skills + the 2 skill
 GameAnalytics.start() -- Roblox Analytics funnel + first-time events (after Prefs/Errand/Level); registers onLoaded
 DailyService.start() -- daily login streak reward (after GameAnalytics); registers onLoaded + a remote
 TutorialRewardService.start() -- coins + XP at each first-time tutorial step, server-checked proof
+BookService.start() -- the Legends Book: creatures, places, gear, trophies -> titles (after Shop/WildElite); registers onLoaded + BookTitle
 
 -- Once, after everything started: one warning per config / model problem, then a summary line.
 task.spawn(Validator.run, ArenaService.ROOM_COUNT)

@@ -49,6 +49,8 @@ local NetworkConfig = {
 		TutorialStep = { Kind = "Event", MaxRequests = 2, WindowSeconds = 1 } :: RemoteSpec,
 		-- Client -> server: claim today's daily login reward (no arguments). DailyService checks the day.
 		DailyClaim = { Kind = "Event", MaxRequests = 2, WindowSeconds = 1 } :: RemoteSpec,
+		-- Client -> server: wear an owned title from the Legends Book (title id, "" = none). BookService.
+		BookTitle = { Kind = "Event", MaxRequests = 2, WindowSeconds = 1 } :: RemoteSpec,
 		-- Server -> clients only: gathering show (swing / hit / fall / crumble / regrow), GatherService.
 		GatherFx = { Kind = "Event", MaxRequests = 0, WindowSeconds = 1 } :: RemoteSpec,
 		-- Gauche 4: client -> server (slot 1-2, slot id) to change a skill button (validated against
