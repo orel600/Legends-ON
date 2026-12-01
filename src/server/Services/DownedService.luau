@@ -5,6 +5,7 @@
 -- re-checks range, the reviver's state and the target every CheckSeconds.
 
 local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
@@ -12,6 +13,7 @@ local ActionState = require(script.Parent.ActionState)
 local CombatLog = require(script.Parent.CombatLog)
 local HealthService = require(script.Parent.HealthService)
 local Remotes = require(script.Parent.Remotes)
+local WorldZones = require(ReplicatedStorage.Shared.WorldZones)
 
 local Settings = CombatConfig.Downed
 
@@ -73,14 +75,38 @@ local function unfreeze(model: Model)
 	savedMovement[model] = nil
 end
 
+-- Out in the open world with no standing player close enough to help, waiting out the full
+-- bleedout is just a frozen screen: go down for a short beat, then respawn in town.
+local function bleedoutFor(model: Model): number
+	local player = Players:GetPlayerFromCharacter(model)
+	if not player or not WorldZones.isOverworld(player:GetAttribute("Zone")) then
+		return Settings.BleedoutSeconds -- arena runs keep the normal rules (wave-end revive)
+	end
+	local here = model:GetPivot().Position
+	for _, other in Players:GetPlayers() do
+		local character = other.Character
+		local ally = if character and character ~= model then HealthService.get(character) else nil
+		if
+			ally
+			and ally.alive
+			and not ally.downed
+			and ((character :: Model):GetPivot().Position - here).Magnitude <= Settings.SoloAllyRange
+		then
+			return Settings.BleedoutSeconds
+		end
+	end
+	return Settings.SoloBleedoutSeconds
+end
+
 local function onDowned(combatant: Combatant)
 	local model = combatant.model
 	stampCounter += 1
 	local stamp = stampCounter
 	downedSince[model] = stamp
 	freeze(model)
-	CombatLog.line(nil, model, "downed", 0, `downed (bleedout {Settings.BleedoutSeconds}s)`)
-	task.delay(Settings.BleedoutSeconds, function()
+	local bleedout = bleedoutFor(model)
+	CombatLog.line(nil, model, "downed", 0, `downed (bleedout {bleedout}s)`)
+	task.delay(bleedout, function()
 		if downedSince[model] == stamp then
 			downedSince[model] = nil
 			CombatLog.line(nil, model, "downed", 0, "bled out")
@@ -102,6 +128,13 @@ function DownedService.reviveNow(model: Model, fraction: number?): boolean
 	downedSince[model] = nil
 	unfreeze(model)
 	ActionState.begin(model, "Idle", 0, "revived")
+	-- A short grace so a revived player is not chain-hit while standing up.
+	if not combatant.invulnerable then
+		HealthService.setInvulnerable(model, true)
+		task.delay(Settings.ReviveGraceSeconds, function()
+			HealthService.setInvulnerable(model, false)
+		end)
+	end
 	return true
 end
 

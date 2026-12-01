@@ -15,6 +15,10 @@ local CreatureTelegraphConfig = {
 		W19 = true,
 		W27 = true, -- stage 3
 	} :: { [string]: boolean },
+	-- The open-world boss (WildBoss attribute, the Gnarlhorn) always shows its leap / charge and also
+	-- a ring for its slam: Kat's boss research (Nir 30.11), at least two cues per big hit.
+	WildBoss = true,
+	SlamColor = Color3.fromRGB(255, 110, 60),
 	LeapColor = Color3.fromRGB(255, 70, 50),
 	ChargeColor = Color3.fromRGB(255, 160, 40),
 	Transparency = 0.55, -- at the start; fades in to FinalTransparency as the hit nears

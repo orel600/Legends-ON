@@ -281,6 +281,11 @@ local CombatConfig = {
 		ReviveHealthFraction = 0.3, -- tuning-v1: an ALLY's revive mid-wave (a rescue under fire)
 		WaveEndReviveHealthFraction = 0.5, -- tuning-v1: the automatic revive at wave end (a reset)
 		CheckSeconds = 0.1, -- how often a revive in progress is re-checked
+		-- Open world only: with no standing player within SoloAllyRange, bleed out after this instead
+		-- (a solo player is not left frozen for 20 s with nobody to revive them).
+		SoloAllyRange = 80,
+		SoloBleedoutSeconds = 3,
+		ReviveGraceSeconds = 1.5, -- no damage for this long after any revive
 	},
 
 	-- Projectiles spawn SpawnOffset ahead; enemies between the shooter's chest and that point (QUINN:

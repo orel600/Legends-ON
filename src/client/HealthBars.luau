@@ -273,6 +273,10 @@ function HealthBars.start()
 			end
 			lastRatio = r
 			local arrows = localPlayer:GetAttribute("Arrows")
+			if character:GetAttribute(CombatConfig.ActionStateAttribute) == "Downed" then
+				label.Text = "DOWNED" -- an ally can revive you; alone, you're back in town in a moment
+				return
+			end
 			label.Text = if type(arrows) == "number"
 				then `HP {math.ceil(h)} / {math.ceil(m)}   Arrows {arrows}`
 				else `HP {math.ceil(h)} / {math.ceil(m)}`
@@ -281,6 +285,10 @@ function HealthBars.start()
 		table.insert(connections, character:GetAttributeChangedSignal(CombatConfig.HealthAttribute):Connect(update))
 		table.insert(connections, character:GetAttributeChangedSignal(CombatConfig.MaxHealthAttribute):Connect(update))
 		table.insert(connections, localPlayer:GetAttributeChangedSignal("Arrows"):Connect(update))
+		table.insert(
+			connections,
+			character:GetAttributeChangedSignal(CombatConfig.ActionStateAttribute):Connect(update)
+		)
 	end
 	localPlayer.CharacterAdded:Connect(bind)
 	if localPlayer.Character then

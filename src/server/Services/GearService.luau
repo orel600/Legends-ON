@@ -1084,7 +1084,10 @@ function GearService.start()
 	task.spawn(function()
 		while true do
 			task.wait(1)
-			tick()
+			local ok, err = pcall(tick)
+			if not ok then
+				warn(`GearService tick failed: {err}`)
+			end
 		end
 	end)
 end

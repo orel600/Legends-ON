@@ -26,18 +26,23 @@ local LevelConfig = {
 
 	-- XP per source. LevelService.addXp(player, amount, source) uses these via LevelService.reward().
 	Xp = {
-		Gather = 2, -- per wood / stone gathered (one hit = one item)
+		Gather = 1, -- per wood / stone gathered (one hit = one item); 2 made chopping out-level fighting (audit 30.11)
 		CreatureKill = 10, -- the player whose hit finished a creature (arena and wild)
 		BossKill = 150, -- instead of CreatureKill when the creature is a boss
 		CampClear = 40, -- every player near a wild camp when it is cleared
 		CampNightScale = 1.5, -- camp clear at night
-		Bounty = 120, -- Hunter Bram bounty paid
+		Bounty = 120, -- the hunter's bounty paid
 		Quest = 80, -- daily quest done
 		WaveCleared = 20, -- arena wave cleared (first time in the run)
 		StageWon = 250, -- any arena stage cleared (Normal, Nightmare, 2, 3)
 	} :: { [string]: number },
 
-	-- Milestones. Auras are cosmetic only (no stats), so the arena's balance is untouched.
+	-- Hero power (Nir 30.11): from FromLevel on, every level adds a little max health and damage to
+	-- creatures (LevelPower). Levels 1-10 stay flat, so the early arena balance is untouched;
+	-- level 50 = +40% of each.
+	Power = { FromLevel = 11, HealthPerLevel = 0.01, DamagePerLevel = 0.01 },
+
+	-- Milestones. Auras are cosmetic; the stats come from Power above.
 	Unlocks = {
 		[5] = { Text = "Aura: Ember", Aura = "Ember" },
 		[10] = { Text = "Aura: Frost", Aura = "Frost" },

@@ -21,6 +21,7 @@ local ArenaConfig = require(ReplicatedStorage.Shared.Config.ArenaConfig)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local Creatures = require(ReplicatedStorage.Shared.Creatures)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
+local WildConfig = require(ReplicatedStorage.Shared.Config.WildConfig)
 local ActionState = require(script.Parent.ActionState)
 local ArenaService = require(script.Parent.ArenaService)
 local CreatureDressing = require(script.Parent.CreatureDressing)
@@ -76,6 +77,9 @@ export type Creature = {
 	spawnPosition: Vector3,
 	progressPosition: Vector3, -- for the stuck check
 	progressAt: number,
+	leashedUntil: number?, -- os.clock(): walking home after the leash, no new target until then
+	provoker: Model?, -- wild only: the player who last hurt it (may stand outside the camp box)
+	provokedUntil: number?,
 	target: Model?,
 	pathState: PathState?,
 	pathProgressAt: number, -- os.clock() of the last waypoint reached (or path start); replans keep it
@@ -440,6 +444,19 @@ local function selectTarget(creature: Creature): Model?
 			if distance < bestDistance then
 				best, bestDistance = character, distance
 			end
+		end
+	end
+	-- Wild camps: whoever just hurt it from outside the camp box (an archer, a mage) is answered too,
+	-- within ProvokeReach of its spawn, so a camp can't be shot down risk-free from the edge.
+	local provoker = creature.provoker
+	if not best and provoker and os.clock() < (creature.provokedUntil or 0) and validTarget(provoker) then
+		local provokerRoot = getRoot(provoker)
+		if
+			provokerRoot
+			and (provokerRoot.Position - creature.spawnPosition).Magnitude <= WildConfig.ProvokeReach
+			and SmokeService.canTarget(provoker, position, provokerRoot.Position)
+		then
+			return provoker
 		end
 	end
 	local current = creature.target
@@ -1123,7 +1140,9 @@ local function think(creature: Creature)
 		return
 	end
 
-	local target = selectTarget(creature)
+	-- Just leashed: walk home a moment before picking a target again (no jitter at the leash edge).
+	local leashed = creature.leashedUntil ~= nil and os.clock() < creature.leashedUntil
+	local target = if leashed then nil else selectTarget(creature)
 	creature.target = target
 	local targetRoot = if target then getRoot(target) else nil
 	if not target or not targetRoot then
@@ -1136,6 +1155,7 @@ local function think(creature: Creature)
 	end
 	if (root.Position - creature.spawnPosition).Magnitude > def.LeashRange then
 		creature.target = nil
+		creature.leashedUntil = os.clock() + 2
 		moveToward(creature, creature.spawnPosition)
 		return
 	end
@@ -1697,6 +1717,14 @@ function CreatureService.start()
 
 	HealthService.addDamageModifier("creature roles", modifyDamage)
 	HealthService.onDied(onDied)
+	HealthService.onDamaged(function(target: Combatant, _amount: number, info: HealthService.DamageInfo)
+		local creature = creatures[target.model]
+		local attacker = info.attackerPlayer
+		if creature and creature.runId == WildConfig.RunId and attacker and attacker.Character then
+			creature.provoker = attacker.Character
+			creature.provokedUntil = os.clock() + WildConfig.ProvokeSeconds
+		end
+	end)
 	HealthService.onRemoved(function(combatant: Combatant)
 		local creature = creatures[combatant.model]
 		if creature then

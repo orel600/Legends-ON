@@ -28,9 +28,15 @@ type Candidate = { text: string, color: Color3, x: number, distance: number }
 local TownMap = {}
 
 local target: Vector3? = nil
+local errandTarget: Vector3? = nil
 
 function TownMap.setTarget(position: Vector3?)
 	target = position
+end
+
+-- Where your errand / bounty sends you (Errands). The tutorial's target wins while it has one.
+function TownMap.setErrandTarget(position: Vector3?)
+	errandTarget = position
 end
 
 local function builtin(): { Landmark }
@@ -235,8 +241,9 @@ function TownMap.start()
 				distance = (position - here).Magnitude - priority,
 			})
 		end
-		if target then
-			consider("GOAL", Theme.Gold, target, math.huge)
+		local goal = target or errandTarget
+		if goal then
+			consider("GOAL", Theme.Gold, goal, math.huge)
 		end
 		-- Phones: the strip is small, so only N/E/S/W, the GOAL and an awake world boss (Kind "Boss",
 		-- WildEliteService); the other landmarks are on the minimap/PC.
@@ -320,9 +327,10 @@ function TownMap.start()
 				mapDot(root.Position, Color3.fromRGB(90, 170, 255), 8)
 			end
 		end
-		if target then
+		local dot = target or errandTarget
+		if dot then
 			local pulse = 12 + 4 * math.sin(os.clock() * 6)
-			mapDot(target, Theme.Gold, pulse)
+			mapDot(dot, Theme.Gold, pulse)
 		end
 		for i = used + 1, #mapDots do
 			mapDots[i].Visible = false

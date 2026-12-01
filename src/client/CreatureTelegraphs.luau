@@ -72,7 +72,9 @@ local function shows(attacker: Model): boolean
 	if type(typeId) ~= "string" then
 		return false
 	end
-	return Config.AllCreatures or Config.Slots[typeId] == true
+	return Config.AllCreatures
+		or Config.Slots[typeId] == true
+		or (Config.WildBoss and attacker:GetAttribute("WildBoss") == true)
 end
 
 -- Gauche 3: the creature's real melee hit shape on the ground during its windup (open world).
@@ -161,6 +163,15 @@ local function onAttack(payload: { [string]: any })
 	local actionId = payload.actionId
 	local action = if type(actionId) == "string" then Actions.get(actionId) else nil
 	local movement = action and action.Movement
+	if action and not movement and attacker:GetAttribute("WildBoss") == true then
+		-- The open-world boss's slam: a ring on the ground for its windup (a second cue next to the
+		-- body's warning fill), sized to its reach around it.
+		local from = attacker:GetPivot().Position
+		local reach = (action.Range or 8) * 2
+		local y = groundY(from, attacker) + Config.HeightAboveGround
+		marker(Vector3.new(reach, 0, reach), CFrame.new(from.X, y, from.Z), Config.SlamColor, action.Windup, true)
+		return
+	end
 	if not action or not movement then
 		return
 	end

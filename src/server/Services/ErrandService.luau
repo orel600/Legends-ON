@@ -458,6 +458,17 @@ local function hookGiver(giver: Giver): boolean
 end
 
 -- Call after TownService, WildService, GatherService and ShopService start; before PlayerData.start().
+-- Studio test hook (StudioTestHooks): as if the player tapped this giver's Quest/Talk prompt.
+function ErrandService.debugTalk(player: Player, giverId: string): boolean
+	for _, giver in ErrandConfig.Givers do
+		if giver.Id == giverId then
+			onGiverPrompt(player, giver)
+			return true
+		end
+	end
+	return false
+end
+
 function ErrandService.start()
 	for _, giver in ErrandConfig.Givers do
 		if not hookGiver(giver) then

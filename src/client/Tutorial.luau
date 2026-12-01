@@ -236,7 +236,9 @@ function Tutorial.start()
 	-- The saved step arrives with the player's data.
 	local function fromServer()
 		local saved = player:GetAttribute("TutorialStep")
-		if type(saved) == "number" and step < 0 then
+		-- First value, or the server moved it ahead (a finished / skipped tutorial on another device,
+		-- a Studio test hook): never leave an old card up.
+		if type(saved) == "number" and (step < 0 or saved > step) then
 			show(saved)
 		end
 	end

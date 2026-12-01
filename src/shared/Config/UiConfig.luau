@@ -22,7 +22,7 @@ local UiConfig = {
 	-- player's UI size setting. A phone in landscape (~390 px short side) lands near MinScale.
 	Scaling = {
 		ReferenceShortSide = 720,
-		MinScale = 0.62,
+		MinScale = 0.75, -- 0.62 made phone text ~8 px (audit 30.11)
 		MaxScale = 1.2,
 		SizeSteps = { Small = 0.85, Normal = 1, Large = 1.2 } :: { [string]: number },
 		CompactShortSide = 600, -- below this the HUD uses its phone layout (UiKit.compact)
@@ -92,12 +92,16 @@ local UiConfig = {
 		Width = 520,
 		Height = 22,
 		Top = 0, -- very top, above the stage status line (y 50)
+		OverworldTop = 78, -- open world: under the compass, bounty and errand lines, not on them
 		Names = { W10 = "The Ashen Warden" } :: { [string]: string }, -- creature type -> shown name
 		DefaultName = "Boss",
 		FillColor = Color3.fromRGB(200, 50, 60),
 		ChipColor = Color3.fromRGB(255, 220, 160),
 		WildBossTagName = "EliteTag", -- the wild boss's overhead name, hidden while this bar shows it
 	},
+
+	-- Only players this close to the Stage 1 pad see the big countdown (not someone out in the wild).
+	PortalCountdown = { NearPadStuds = 90 },
 
 	-- Victory / defeat panel.
 	RunScreens = {
@@ -141,6 +145,10 @@ local UiConfig = {
 			"StageHud",
 			"ShopCard",
 			"ControlsHints",
+			"ErrandLine",
+			"BossBar",
+			"ComboCounter",
+			"ZoneBanner",
 			"Tutorial",
 			"ForgeCard",
 			"PortalCountdown",
