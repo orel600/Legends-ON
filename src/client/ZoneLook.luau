@@ -155,8 +155,14 @@ local function apply(base: Look, zone: Look, w: number, fogScale: number, hazeDi
 		set(haze, "Offset", mix(base.Haze.Offset, zone.Haze.Offset, w), base.Haze.Offset)
 		set(haze, "Glare", mix(base.Haze.Glare, zone.Haze.Glare, w), base.Haze.Glare)
 		local side = if w >= 0.5 then zone.Haze else base.Haze
-		set(haze, "Color", side.Color, base.Haze.Color)
-		set(haze, "Decay", side.Decay, base.Haze.Decay)
+		local color, decay = side.Color, side.Decay
+		-- A zone's own night haze colour, switched once in the middle of dusk (same no-blend rule).
+		if w >= 0.5 and lift and night >= 0.5 then
+			color = lift.HazeColor or color
+			decay = lift.HazeDecay or decay
+		end
+		set(haze, "Color", color, base.Haze.Color)
+		set(haze, "Decay", decay, base.Haze.Decay)
 		set(haze, "Haze", side.Haze, base.Haze.Haze)
 	end
 	local grade = gradeOf()
