@@ -6,10 +6,12 @@ local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
+local UiKit = require(script.Parent.UiKit)
 
 local ClientConfig = CombatConfig.Client
 local OwnLook = UiConfig.HealthBar -- your own bar: smooth fill, chip trail, colour by health left
@@ -17,7 +19,15 @@ local localPlayer = Players.LocalPlayer
 
 local HealthBars = {}
 
-type OverheadEntry = { billboard: BillboardGui, connections: { RBXScriptConnection } }
+-- Gauche 3 (Asta pass 4): bars adorned straight to a server monster part never showed in Studio
+-- captures, while the "miss" text (a client Attachment in Terrain) always did. So each bar now hangs
+-- on its own Terrain attachment that follows the anchor part every Heartbeat.
+type OverheadEntry = {
+	billboard: BillboardGui,
+	holder: Attachment,
+	anchor: BasePart?,
+	connections: { RBXScriptConnection },
+}
 
 local overheadBars: { [Model]: OverheadEntry } = {}
 
@@ -84,7 +94,8 @@ local function attachOverhead(instance: Instance)
 	end
 	placeBar()
 	billboard.MaxDistance = ClientConfig.BarMaxDistance
-	billboard.AlwaysOnTop = true
+	billboard.AlwaysOnTop = ClientConfig.OverheadAlwaysOnTop
+	billboard.LightInfluence = 0
 	local back, fill = makeBar(billboard)
 	back.Size = UDim2.new(1, 0, 0, ClientConfig.BarHeight)
 
@@ -99,14 +110,23 @@ local function attachOverhead(instance: Instance)
 	stateLabel.TextColor3 = Color3.new(1, 1, 1)
 	stateLabel.TextStrokeTransparency = 0.4
 	stateLabel.Parent = billboard
-	billboard.Parent = playerGui
+	local holder = Instance.new("Attachment")
+	holder.Name = "HealthBarAnchor"
+	holder.Parent = workspace.Terrain
+	billboard.Adornee = holder
+	billboard.Parent = holder
 
-	local entry: OverheadEntry = { billboard = billboard, connections = {} }
+	local entry: OverheadEntry = { billboard = billboard, holder = holder, anchor = nil, connections = {} }
 	overheadBars[model] = entry
 
 	local function refreshAnchor()
-		-- nil (not streamed in yet) hides the bar; the type definitions don't allow nil, the engine does.
-		billboard.Adornee = findAnchor(model) :: any
+		-- no anchor (not streamed in yet) hides the bar
+		local anchor = findAnchor(model)
+		entry.anchor = anchor
+		billboard.Enabled = anchor ~= nil
+		if anchor then
+			holder.WorldPosition = anchor.Position
+		end
 	end
 	local function update()
 		fill.Size = UDim2.fromScale((ratio(model)), 1)
@@ -132,7 +152,7 @@ local function detachOverhead(instance: Instance)
 			for _, connection in entry.connections do
 				connection:Disconnect()
 			end
-			entry.billboard:Destroy()
+			entry.holder:Destroy() -- the bar is inside it
 			overheadBars[instance] = nil
 		end
 	end
@@ -154,7 +174,10 @@ local function buildScreenBar(): (Frame, TextLabel, Frame)
 	screenGui.ResetOnSpawn = false
 	local holder = Instance.new("Frame")
 	holder.AnchorPoint = Vector2.new(0.5, 1)
-	holder.Position = UDim2.new(0.5, 0, 1, -ClientConfig.ScreenBarBottomOffset)
+	local bottom = if UiKit.compact()
+		then ClientConfig.CompactScreenBarBottomOffset
+		else ClientConfig.ScreenBarBottomOffset
+	holder.Position = UDim2.new(0.5, 0, 1, -bottom)
 	holder.Size = UDim2.fromOffset(ClientConfig.ScreenBarWidth, ClientConfig.ScreenBarHeight)
 	holder.BackgroundTransparency = 1
 	holder.Parent = screenGui
@@ -197,6 +220,14 @@ function HealthBars.start()
 		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Health, false)
 	end)
 
+	RunService.Heartbeat:Connect(function()
+		for _, entry in overheadBars do
+			local anchor = entry.anchor
+			if anchor and anchor.Parent then
+				entry.holder.WorldPosition = anchor.Position
+			end
+		end
+	end)
 	CollectionService:GetInstanceAddedSignal(CombatConfig.Tag):Connect(attachOverhead)
 	CollectionService:GetInstanceRemovedSignal(CombatConfig.Tag):Connect(detachOverhead)
 	for _, instance in CollectionService:GetTagged(CombatConfig.Tag) do

@@ -39,6 +39,9 @@ function PlayerDataSchema.template(): Data
 		GatherTool = 1, -- gathering tool tier (GatherFunConfig.Tools); missing on old saves = 1
 		Level = 1, -- hero level 1-50 (LevelService); filled in by migrate() for old saves
 		Xp = 0, -- XP inside the current level (LevelService)
+		-- Skill buttons per class (ClassSkillService, Gauche 4). V = ClassSkillConfig.SaveVersion: the
+		-- sub-record carries its own version so it upgrades without touching the others.
+		SkillLoadout = { V = 1, ByClass = {} },
 	}
 end
 

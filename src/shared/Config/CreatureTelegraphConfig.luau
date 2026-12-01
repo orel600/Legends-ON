@@ -21,6 +21,22 @@ local CreatureTelegraphConfig = {
 	FinalTransparency = 0.25,
 	Thickness = 0.2,
 	HeightAboveGround = 0.15,
+	-- Gauche 3 (full-game audit 30.11: only 6 creature types warned): every OPEN-WORLD creature melee
+	-- hit with at least MeleeMinWindup of windup draws its real hit shape on the ground in the one
+	-- danger colour (LeapColor) for the windup. Arena slots keep Orel's tuning (Slots above).
+	Melee = {
+		Enabled = true,
+		OpenWorldOnly = true, -- the arena (Room <= WildConfig.FirstRoomId) is Orel's area
+		MinWindup = 0.25, -- seconds: faster jabs would only flicker
+		-- Asta pass 3 (not seen on the phone): a short melee lane is mostly under the monster, so it
+		-- is drawn bolder and a little higher than the leap/charge marks.
+		Transparency = 0.35,
+		FinalTransparency = 0.05,
+		HeightAboveGround = 0.3,
+		MinWidth = 4.5, -- studs: thin bodies still get a lane you can see
+		MinReach = 5, -- studs the lane always shows PAST the body's front edge (pass 4: it hid underfoot)
+		PulseSeconds = 0.14, -- blink speed during the windup
+	},
 }
 
 return table.freeze(CreatureTelegraphConfig)

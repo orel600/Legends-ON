@@ -156,10 +156,10 @@ local GearConfig = {
 			Name = "Frostbite",
 			Rarity = "Epic",
 			Color = C(120, 210, 255),
-			Text = "Hits slow monsters, every 4th hit freezes them",
+			-- Gauche 3: freezing moved to the Frost Lance skill's chill stacks (3 chills = frozen, then a
+			-- thaw immunity), so the two never stun-lock together.
+			Text = "Hits chill and slow monsters: 3 chills freeze them",
 			SlowSeconds = 2,
-			FreezeEvery = 4,
-			FreezeSeconds = 1.4,
 			Cost = { Coins = 150, Wood = 20, Stone = 20, Trophies = { FrostShard = 3 } },
 		} :: Item,
 		Bloodfang = {

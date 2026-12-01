@@ -48,6 +48,8 @@ local WildEliteService = require(Services.WildEliteService)
 local ShopService = require(Services.ShopService)
 local ErrandService = require(Services.ErrandService)
 local GearService = require(Services.GearService)
+local WeaponSkillService = require(Services.WeaponSkillService)
+local ClassSkillService = require(Services.ClassSkillService)
 local GatherService = require(Services.GatherService)
 local PerkService = require(Services.PerkService)
 local QuestService = require(Services.QuestService)
@@ -142,6 +144,8 @@ ShopService.start() -- shop displays in town (after TownService); registers onLo
 WorldPerf.start() -- phone performance sweep of the open-world folders (after the world builders)
 ErrandService.start() -- town errands from the shopkeepers (after Town/Wild/Gather/Shop); registers onLoaded
 GearService.start() -- the Armory: craft + equip special weapons, armor, shields, skins; registers onLoaded
+WeaponSkillService.start() -- Gauche 3: weapon skills' rules (Ember Slash stacks / ignite)
+ClassSkillService.start() -- Gauche 4: level-unlocked class skills + the 2 skill buttons; registers onLoaded
 
 -- Once, after everything started: one warning per config / model problem, then a summary line.
 task.spawn(Validator.run, ArenaService.ROOM_COUNT)
