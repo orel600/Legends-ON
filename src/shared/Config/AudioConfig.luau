@@ -112,6 +112,9 @@ local AudioConfig = {
 			Range = 150,
 		},
 		Trophy = { Ids = {}, Volume = 0.7, Custom = "lo_trophy", CustomVolume = 0.7, Range = 120 },
+		-- KillJuice (Magna 7): YOUR wild kill. Pop = every kill, Big = Rare and up (elites / boss keep their own).
+		KillPop = { Ids = {}, Volume = 0.5, Custom = "lo_crit", CustomVolume = 0.55, Range = 90 },
+		KillBig = { Ids = {}, Volume = 0.6, Custom = "lo_rock_burst", CustomVolume = 0.6, Range = 120 },
 	} :: { [string]: Track },
 	-- Boss death = no file of its own (the generated one was distorted): slam + crack now, trophy after.
 	BossDeathTrophyDelay = 0.8,
