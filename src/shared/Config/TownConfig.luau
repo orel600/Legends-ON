@@ -35,7 +35,10 @@ export type AmbientSound = {
 	When: string, -- "Day" | "Night" | "Always"
 	Position: Vector3?, -- nil = heard everywhere in town; else a 3D sound at this point
 	RollOff: number?, -- studs, for positioned sounds
+	TownOnly: boolean?, -- true = only inside the walls (the Meadow has its own ambience, AudioConfig)
 }
+
+local Custom = require(script.Parent.CustomAudioIds)
 
 local C = Color3.fromRGB
 
@@ -580,19 +583,35 @@ local TownConfig = {
 		{ Vector3.new(10.5, 9, -98), Vector3.new(-10.5, 9, -77) },
 	},
 
-	-- Client ambience. Ids are left EMPTY on purpose: pick free library sounds in Studio's Toolbox
-	-- (no uploads needed) and paste their numbers here; an empty list stays silent.
+	-- Client ambience. Our own sounds (Config.CustomAudioIds, Zora 3) where we have one; the rest
+	-- stay EMPTY: pick free library sounds in Studio's Toolbox and paste their numbers. Empty = silent.
+	-- Volumes for our own files come from their measured loudness: beds ~9 dB under the music,
+	-- fountain / forge a little louder up close (AudioConfig.Ambience has the formula).
 	Sounds = {
-		Birds = { Ids = {}, Volume = 0.35, When = "Day" },
-		Crickets = { Ids = {}, Volume = 0.3, When = "Night" },
+		Birds = { Ids = Custom.list("lo_amb_town_day"), Volume = 0.72, When = "Day", TownOnly = true },
+		Crickets = { Ids = Custom.list("lo_amb_town_night"), Volume = 0.08, When = "Night" },
 		Market = { Ids = {}, Volume = 0.4, When = "Day", Position = Vector3.new(0, 4, -100), RollOff = 70 },
-		Fountain = { Ids = {}, Volume = 0.5, When = "Always", Position = Vector3.new(0, 3, -50), RollOff = 35 },
-		Forge = { Ids = {}, Volume = 0.5, When = "Always", Position = Vector3.new(-18, 3, 12), RollOff = 35 },
+		Fountain = {
+			Ids = Custom.list("lo_amb_fountain"),
+			Volume = 0.7,
+			When = "Always",
+			Position = Vector3.new(0, 3, -50),
+			RollOff = 35,
+		},
+		Forge = {
+			Ids = Custom.list("lo_amb_forge"),
+			Volume = 0.45,
+			When = "Always",
+			Position = Vector3.new(-18, 3, 12),
+			RollOff = 35,
+		},
 		Chickens = { Ids = {}, Volume = 0.45, When = "Day", Position = Vector3.new(56, 2, -22), RollOff = 45 },
 	} :: { [string]: AmbientSound },
 	-- One-shot sounds the server plays at the gate (empty = silent).
-	BridgeSoundIds = {} :: { number },
-	BellSoundIds = {} :: { number },
+	BridgeSoundIds = Custom.list("lo_bridge"),
+	BellSoundIds = Custom.list("lo_bell"),
+	BridgeVolume = 0.5,
+	BellVolume = 0.6,
 
 	Talk = {
 		PromptDistance = 10,

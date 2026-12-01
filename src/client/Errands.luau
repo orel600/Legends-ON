@@ -94,7 +94,7 @@ local function startLine()
 		end
 		if ready and wasReady == false then
 			pop:pop(1.2, 0.3)
-			MusicDirector.playUi("LevelUp")
+			MusicDirector.playUi("QuestDone")
 		end
 		wasReady = ready
 	end
