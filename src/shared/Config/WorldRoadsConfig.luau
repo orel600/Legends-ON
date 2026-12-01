@@ -67,7 +67,7 @@ local WorldRoadsConfig = {
 			EdgeEvery = 22,
 		},
 		Ash = {
-			Color = C(78, 68, 66), -- basalt flagstones, lighter than the scorched ground
+			Color = C(122, 108, 100), -- worn basalt flagstones, clearly lighter than the scorched ground (Studio 1.12)
 			Material = Enum.Material.Slate,
 			Jitter = 10,
 			Crack = { Color = C(255, 118, 40), Every = 3 },
