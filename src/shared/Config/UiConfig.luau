@@ -246,7 +246,7 @@ local UiConfig = {
 		ZoomStep = 1.6, -- per tap of + / -
 		StartZoom = 1,
 		CompactStartZoom = 1.8, -- phones open closer in, centred on you
-		LabelZoom = 1.7, -- town buildings and other players get labels from this zoom up
+		LabelZoom = 2.4, -- town buildings and other players get labels from this zoom up
 		CompactCampLabelZoom = 1.5, -- phones: camp names from this zoom up (the overview is small)
 		RoadStep = 12, -- studs between road curve samples
 		RoadThickness = { Dirt = 4, Old = 3, Snow = 3, Ash = 3 } :: { [string]: number },

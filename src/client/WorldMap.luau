@@ -206,7 +206,8 @@ end
 ---------------------------------------------------------------------------------------------------
 -- The static drawing (built once, the first time the map opens).
 
-type Labelled = { label: TextLabel, minZoom: number }
+-- priority: lower wins when two labels overlap (declutter in WorldMap.start).
+type Labelled = { label: TextLabel, minZoom: number, priority: number }
 
 local function drawWorld(board: Frame, labels: { Labelled }, compact: boolean)
 	-- Faint grid, like a surveyor's sheet.
@@ -236,13 +237,14 @@ local function drawWorld(board: Frame, labels: { Labelled }, compact: boolean)
 		UiKit.stroke(f, Colors.Ink, 0.15, 2)
 		local mid = (zone.Min + zone.Max) / 2
 		local name = ink(board, string.upper(zone.Name), if compact then 13 else 16, Colors.Ink, 7)
-		name.Position = at(mid.X, zone.Min.Y + (zone.Max.Y - zone.Min.Y) * 0.12)
+		-- near the far edge, away from the gate's waystone and lair labels
+		name.Position = at(mid.X, zone.Min.Y + (zone.Max.Y - zone.Min.Y) * 0.92)
 		name.TextTransparency = 0.1
-		table.insert(labels, { label = name, minZoom = 0 })
+		table.insert(labels, { label = name, minZoom = 0, priority = 1 })
 	end
 	local meadowName = ink(board, string.upper(Text.Zones.Meadow), 14, Colors.InkSoft, 7)
-	meadowName.Position = at(150, -215)
-	table.insert(labels, { label = meadowName, minZoom = 0 })
+	meadowName.Position = at(-80, 195)
+	table.insert(labels, { label = meadowName, minZoom = 0, priority = 5 })
 
 	-- The town: filled with thin strips (scanlines through the wall outline), then the wall itself.
 	local edges = TownOutline.Edges
@@ -282,7 +284,7 @@ local function drawWorld(board: Frame, labels: { Labelled }, compact: boolean)
 	end
 	local townName = ink(board, string.upper(Text.Zones.Town), 15, Colors.Ink, 7)
 	townName.Position = at(0, -110)
-	table.insert(labels, { label = townName, minZoom = 0 })
+	table.insert(labels, { label = townName, minZoom = 0, priority = 1 })
 
 	-- Roads.
 	for _, road in WorldRoadsConfig.Roads do
@@ -296,7 +298,7 @@ local function drawWorld(board: Frame, labels: { Labelled }, compact: boolean)
 	local rest = WorldRoadsConfig.Landmarks.Rest.Position
 	local restName = ink(board, WorldRoadsConfig.Text.Rest, 11, Colors.InkSoft, 7)
 	restName.Position = at(rest.X, rest.Z - 14)
-	table.insert(labels, { label = restName, minZoom = Config.LabelZoom })
+	table.insert(labels, { label = restName, minZoom = Config.LabelZoom, priority = 5 })
 
 	-- Monster lairs: a red diamond and the camp's name.
 	for _, camp in WildConfig.Camps do
@@ -311,7 +313,10 @@ local function drawWorld(board: Frame, labels: { Labelled }, compact: boolean)
 		local name = ink(board, camp.Name, 12, Colors.Lair, 7)
 		name.Position = at(p.X, p.Z)
 		name.AnchorPoint = Vector2.new(0.5, -0.45)
-		table.insert(labels, { label = name, minZoom = if compact then Config.CompactCampLabelZoom else 0 })
+		table.insert(
+			labels,
+			{ label = name, minZoom = if compact then Config.CompactCampLabelZoom else 0, priority = 3 }
+		)
 	end
 end
 
@@ -464,21 +469,33 @@ function WorldMap.start()
 	local youRing = disc(board, 30, Colors.You, Colors.You, 19)
 	youRing.BackgroundTransparency = 0.8
 
+	-- Labels that want to show (zoom / marker state); declutter() decides which really do.
+	local want: { [TextLabel]: boolean } = {}
+	local ordered: { Labelled } = {} -- every label, best priority first
+	local function register(entry: Labelled)
+		table.insert(labels, entry)
+		table.insert(ordered, entry)
+		table.sort(ordered, function(a: Labelled, b: Labelled): boolean
+			return a.priority < b.priority
+		end)
+	end
+
 	type Marker = { dot: Frame, label: TextLabel }
-	local function newMarker(color: Color3, size: number, z: number): Marker
+	local function newMarker(color: Color3, size: number, z: number, priority: number): Marker
 		local d = disc(board, size, color, Colors.Ink, z)
 		local l = ink(board, "", 11, Colors.Ink, z + 1)
 		l.AnchorPoint = Vector2.new(0.5, -0.5)
 		d.Visible = false
 		l.Visible = false
+		register({ label = l, minZoom = math.huge, priority = priority })
 		return { dot = d, label = l }
 	end
-	local quest = newMarker(Colors.Quest, 18, 16)
+	local quest = newMarker(Colors.Quest, 18, 16, 0)
 	local questMark = UiKit.label(quest.dot, "!", 14)
 	questMark.TextColor3 = Colors.Ink
 	questMark.TextStrokeTransparency = 1
 	questMark.ZIndex = 17
-	local bounty = newMarker(Colors.Quest, 16, 15)
+	local bounty = newMarker(Colors.Quest, 16, 15, 0)
 	local bountyMark = UiKit.label(bounty.dot, "!", 12)
 	bountyMark.TextColor3 = Colors.Ink
 	bountyMark.TextStrokeTransparency = 1
@@ -491,7 +508,11 @@ function WorldMap.start()
 			return
 		end
 		built = true
-		drawWorld(board, labels, compact)
+		local drawn: { Labelled } = {}
+		drawWorld(board, drawn, compact)
+		for _, entry in drawn do
+			register(entry)
+		end
 		for _, place in WorldDiscoveryConfig.Places do
 			local p = place.Waystone
 			local dot = disc(board, 14, Colors.WaystoneOff, Colors.Ink, 8)
@@ -500,20 +521,23 @@ function WorldMap.start()
 			name.Position = at(p.X, p.Z)
 			name.AnchorPoint = Vector2.new(0.5, 1.4)
 			table.insert(stones, { id = place.Id, dot = dot, name = name })
-			table.insert(labels, { label = name, minZoom = 0 })
+			register({ label = name, minZoom = 0, priority = 2 })
 		end
 	end
 
 	-- Zoom / layout --------------------------------------------------------------------------------
-	local zoom = if compact then Config.CompactStartZoom else Config.StartZoom
+	local zoom = Config.StartZoom
 
-	-- The sheet's size in layout px, from the screen (AbsoluteSize would include the window's
-	-- open "pop" scale while it animates).
+	-- The window's open "pop" scale (1 at rest).
+	local function popScale(): number
+		local pop = panel:FindFirstChild("Pop")
+		return if pop and pop:IsA("UIScale") and pop.Scale > 0 then pop.Scale else 1
+	end
+
+	-- The sheet's size in layout px (its measured size without the pop scale).
 	local function viewSize(): Vector2
-		local screen = gui.AbsoluteSize
-		local w = math.min(screen.X * Config.ScreenShare.X, Config.MaxSize.X)
-		local h = math.min(screen.Y * Config.ScreenShare.Y, Config.MaxSize.Y)
-		return Vector2.new(math.max(40, w - (side + 34)), math.max(40, h - 38))
+		local size = sheet.AbsoluteSize / popScale()
+		return Vector2.new(math.max(40, size.X), math.max(40, size.Y))
 	end
 
 	local function boardSize(z: number): (Vector2, Vector2)
@@ -550,7 +574,9 @@ function WorldMap.start()
 			math.clamp(want.Y, 0, math.max(0, canvas.Y - view.Y))
 		)
 		for _, entry in labels do
-			entry.label.Visible = zoom >= entry.minZoom - 1e-3
+			if entry.minZoom ~= math.huge then
+				want[entry.label] = zoom >= entry.minZoom - 1e-3
+			end
 		end
 		zoomIn.AutoButtonColor = zoom < Config.MaxZoom
 		zoomOut.AutoButtonColor = zoom > Config.MinZoom
@@ -571,11 +597,42 @@ function WorldMap.start()
 		end
 	end
 
-	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-		if panel.Visible then
+	sheet:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		if panel.Visible and math.abs(popScale() - 1) < 1e-3 then
 			applyZoom(zoom)
 		end
 	end)
+
+	-- Show each wanted label unless a better one already sits there or it pokes out of the sheet.
+	local function declutter()
+		local scale = popScale()
+		local lo0 = sheet.AbsolutePosition
+		local hi0 = lo0 + sheet.AbsoluteSize
+		local taken: { { Vector2 } } = {}
+		for _, entry in ordered do
+			local label = entry.label
+			local show = want[label] == true and label.Text ~= ""
+			if show then
+				local c = label.AbsolutePosition + label.AbsoluteSize / 2
+				local h = (label.TextBounds / 2 + Vector2.new(3, 1)) * scale
+				local lo, hi = c - h, c + h
+				if lo.X < lo0.X or lo.Y < lo0.Y or hi.X > hi0.X or hi.Y > hi0.Y then
+					show = false
+				else
+					for _, r in taken do
+						if lo.X < r[2].X and hi.X > r[1].X and lo.Y < r[2].Y and hi.Y > r[1].Y then
+							show = false
+							break
+						end
+					end
+				end
+				if show then
+					table.insert(taken, { lo, hi })
+				end
+			end
+			label.Visible = show
+		end
+	end
 	zoomIn.Activated:Connect(function()
 		applyZoom(zoom * Config.ZoomStep)
 		MusicDirector.playUi("Coins")
@@ -650,7 +707,7 @@ function WorldMap.start()
 
 	local function place(marker: Marker, position: Vector3?, text: string?)
 		marker.dot.Visible = position ~= nil
-		marker.label.Visible = position ~= nil and text ~= nil
+		want[marker.label] = position ~= nil and text ~= nil
 		if position then
 			local spot = at(position.X, position.Z)
 			marker.dot.Position = spot
@@ -702,7 +759,7 @@ function WorldMap.start()
 				used += 1
 				local marker = allies[used]
 				if not marker then
-					marker = newMarker(Colors.Ally, 10, 12)
+					marker = newMarker(Colors.Ally, 10, 12, 4)
 					allies[used] = marker
 				end
 				place(marker, root.Position, if zoom >= Config.LabelZoom then other.DisplayName else nil)
@@ -718,7 +775,7 @@ function WorldMap.start()
 			n += 1
 			local marker = spots[n]
 			if not marker then
-				marker = newMarker(Colors.Ink, 9, 10)
+				marker = newMarker(Colors.Ink, 9, 10, 6)
 				spots[n] = marker
 			end
 			local boss = spot.kind == "Boss"
@@ -731,6 +788,8 @@ function WorldMap.start()
 		for i = n + 1, #spots do
 			place(spots[i], nil)
 		end
+
+		declutter()
 	end)
 
 	-- Open / close ---------------------------------------------------------------------------------
@@ -743,10 +802,20 @@ function WorldMap.start()
 			refreshAt = 0
 			refresh()
 			panel.Visible = true
+			-- Every open starts fresh: phones closer in, all centred on you. (Asked now, not at
+			-- start: Studio's device emulator and rotating a tablet change it.)
+			local startZoom = if UiKit.compact() then Config.CompactStartZoom else Config.StartZoom
 			task.defer(function()
 				-- after the layout settles (AbsoluteSize is real now)
+				zoom = startZoom
 				applyZoom(zoom)
 				centerOnMe()
+			end)
+			task.delay(Theme.Window.OpenSeconds + 0.05, function()
+				-- again once the pop has settled (sizes measured mid-pop are a little small)
+				if panel.Visible then
+					applyZoom(zoom)
+				end
 			end)
 			MusicDirector.playUi("Whoosh")
 		else
