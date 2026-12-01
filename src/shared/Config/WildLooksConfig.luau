@@ -162,6 +162,54 @@ local WildLooksConfig = {
 				{ Shape = "Cylinder", Size = V(0.3, 1.2, 1.2), At = V(0, 0.95, 0.1), Color = C(170, 60, 60) },
 			}),
 		},
+		W8 = { -- buffer -> lava warder (Magma Throne, 1.12 Secre 3): basalt body, lava cracks, a fire bowl
+			Name = "Warder", -- matches its Legends Book entry
+			Body = C(46, 36, 34),
+			BodyMaterial = Enum.Material.Basalt,
+			Head = C(58, 42, 36),
+			Pieces = join(
+				pairX({
+					Shape = "Block",
+					Size = V(0.15, 2.2, 0.08),
+					At = V(0.5, -0.1, -1.22),
+					Angles = V(0, 0, 15),
+					Color = C(255, 120, 40),
+					Glow = true,
+				}),
+				pairX({
+					Shape = "Wedge",
+					Size = V(0.3, 1.0, 0.4),
+					At = V(0.7, 2.6, -0.3),
+					Angles = V(0, 0, -25),
+					Color = C(30, 25, 25),
+				}),
+				pairX({
+					Shape = "Ball",
+					Size = V(0.9, 0.9, 0.9),
+					At = V(1.3, 1.2, 0),
+					Color = C(55, 42, 40),
+					Material = Enum.Material.Basalt,
+				}),
+				eyes(0.28, 0.35, 1.8, -1.22, C(255, 180, 60)),
+				{
+					{
+						Shape = "Block",
+						Size = V(1.6, 0.15, 0.08),
+						At = V(0, 0.4, -1.22),
+						Color = C(255, 120, 40),
+						Glow = true,
+					},
+					{ Shape = "Cylinder", Size = V(0.4, 1.2, 1.2), At = V(0, 1.85, 0.8), Color = C(60, 40, 35) },
+					{
+						Shape = "Ball",
+						Size = V(0.7, 0.7, 0.7),
+						At = V(0, 2.2, 0.8),
+						Color = C(255, 140, 50),
+						Glow = true,
+					},
+				}
+			),
+		},
 		W9 = { -- elite -> moss brute
 			Name = "Moss Brute",
 			Body = C(80, 84, 78),
