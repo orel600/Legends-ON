@@ -135,6 +135,23 @@ local KillJuiceConfig = {
 		Y = 0.32,
 	},
 
+	-- Hit reaction (every hit a PLAYER lands on a living wild creature):
+	-- Knockback = the server pushes it back a little (HitReactService); bigger tiers barely move, the
+	-- world boss never. Flinch = rigged zone monsters jerk back for a moment (ZoneMonsterAnimator).
+	Knockback = {
+		Studs = { 1.6, 1.4, 1.1, 0.7, 0.5, 0 }, -- by rank (Common .. Boss); a pack leader = one rank up
+		ChargedScale = 1.8, -- charged hits / finishers push further
+		Seconds = 0.12, -- how long the push takes
+		Cooldown = 0.3, -- per creature, so fast hits never slide it across the camp
+	},
+	Flinch = {
+		Seconds = 0.22,
+		HipsDegrees = -12, -- leans back (negative = backwards, like the death fall)
+		SpineDegrees = -10,
+		HeadDegrees = -18,
+		ArmDegrees = -25,
+	},
+
 	-- The finishing blow's damage number: bigger, gold and with a "!" (CombatFeedback).
 	KillNumberScale = 1.4,
 	KillNumberColor = C(255, 225, 90),
