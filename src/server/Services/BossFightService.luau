@@ -45,6 +45,7 @@ type LeaderState = {
 local bosses: { [Model]: BossState } = {}
 local leaders: { [Model]: LeaderState } = {}
 local fxFolder: Folder
+local liveTells: { [Model]: { [Part]: boolean } } = {} -- cleared at once when their owner dies
 
 -- ── helpers ────────────────────────────────────────────────────────────
 
@@ -174,7 +175,11 @@ local function groundSlam(
 	CreatureService.pause(model, tellSeconds + 0.35)
 	local at = ground(root.Position)
 	local tell = disc(at, radius, color, tellSeconds)
+	local mine = liveTells[model] or {}
+	liveTells[model] = mine
+	mine[tell] = true
 	task.delay(tellSeconds, function()
+		mine[tell] = nil
 		tell:Destroy()
 		if not isAlive(model) or CreatureService.isFrozen() then
 			return -- dead, or a story freeze began during the warning
@@ -341,6 +346,14 @@ local function onDied(target: HealthService.Combatant, _info: HealthService.Dama
 	if target.team ~= "Creatures" then
 		return
 	end
+	-- its circles go with it (Asta 2.12: a cut-short Cataclysm left "MOVE!" over VICTORY)
+	local tells = liveTells[model]
+	if tells then
+		liveTells[model] = nil
+		for tell in tells do
+			tell:Destroy()
+		end
+	end
 	local root = rootOf(model)
 	local at = if root then root.Position else model:GetPivot().Position
 	if model:GetAttribute("WildBoss") == true then
@@ -363,12 +376,71 @@ local function onDied(target: HealthService.Combatant, _info: HealthService.Dama
 	end
 end
 
+-- Studio only (Asta's retest): workspace attribute Test_BossFight =
+--   "leaders"   -> prints every living pack leader (name, tier, position) and outlines them gold
+--   "killleader" -> kills the living pack leader nearest to the first player (its death burst)
+--   "hurtleader" -> drops that leader to 40% health (keeps it fighting: watch its slams)
+local function testHooks()
+	if not game:GetService("RunService"):IsStudio() then
+		return
+	end
+	local function nearestLeader(): Model?
+		local player = Players:GetPlayers()[1]
+		local root = player and rootOf(player.Character)
+		local best: Model?, bestDistance = nil, math.huge
+		for model in leaders do
+			local r = rootOf(model)
+			if r and isAlive(model) then
+				local d = if root then (r.Position - root.Position).Magnitude else 0
+				if d < bestDistance then
+					best, bestDistance = model, d
+				end
+			end
+		end
+		return best
+	end
+	workspace:GetAttributeChangedSignal("Test_BossFight"):Connect(function()
+		local value = workspace:GetAttribute("Test_BossFight")
+		if type(value) ~= "string" then
+			return
+		end
+		workspace:SetAttribute("Test_BossFight", nil)
+		if value == "leaders" then
+			for model in leaders do
+				local r = rootOf(model)
+				print(`[BossFight] leader {nameOf(model, "?")} at {if r then tostring(r.Position) else "?"}`)
+				if not model:FindFirstChild("TestOutline") then
+					local h = Instance.new("Highlight")
+					h.Name = "TestOutline"
+					h.FillTransparency = 1
+					h.OutlineColor = Color3.fromRGB(255, 210, 60)
+					h.Parent = model
+				end
+			end
+			return
+		end
+		local leader = nearestLeader()
+		if not leader then
+			print("[BossFight] no living pack leader (wake a camp first)")
+			return
+		end
+		local combatant = HealthService.get(leader)
+		if value == "killleader" then
+			print(`[BossFight] killing {nameOf(leader, "?")}`)
+			HealthService.kill(leader)
+		elseif value == "hurtleader" and combatant then
+			HealthService.setHealth(leader, combatant.maxHealth * 0.4)
+		end
+	end)
+end
+
 -- Call after CreatureService, WildEliteService and WildPackService.
 function BossFightService.start()
 	fxFolder = Instance.new("Folder")
 	fxFolder.Name = "BossFightFx"
 	fxFolder.Parent = workspace
 	HealthService.onDied(onDied)
+	testHooks()
 	task.spawn(function()
 		while true do
 			task.wait(Cfg.TickSeconds)

@@ -97,6 +97,12 @@ local BossFightConfig = {
 		DangerText = "⚠ MOVE!",
 		DangerCheckSeconds = 0.1,
 		LeaderBillboardSeconds = 1.6,
+		TitleY = 0.36, -- the name / ENRAGED / VICTORY line (PC); under the boss bar
+		TitleYTouch = 0.42, -- phones (Asta 2.12: at 0.30 it sat on the boss bar's title)
+		SeeThrough = 0.7, -- how see-through a boss gets while it blocks your view (YOU only)
+		SeeThroughWidth = 0.35, -- x its height: the body's half width for the check
+		SeeThroughRange = 60, -- studs from your hero
+		SeeThroughFadeSeconds = 0.2,
 	},
 
 	Event = "BossFx", -- CombatEvent kind (server -> clients)

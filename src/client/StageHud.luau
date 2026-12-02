@@ -70,6 +70,13 @@ function StageHud.start()
 		hint.Size = UDim2.new(0.9, 0, 0, notices.CompactHeight)
 		hintWidth.MaxSize = Vector2.new(notices.CompactMaxWidth, notices.CompactHeight)
 	end
+	-- Magna 8 (Asta 2.12: a long "Achievement: ...!" notice ran off both screen edges on a phone):
+	-- long lines shrink to fit the box instead, never above the chosen size.
+	local hintFit = Instance.new("UITextSizeConstraint")
+	hintFit.MaxTextSize = hint.TextSize
+	hintFit.MinTextSize = 11
+	hintFit.Parent = hint
+	hint.TextScaled = true
 	local readyButton = Instance.new("TextButton")
 	readyButton.AnchorPoint = Vector2.new(0.5, 0)
 	readyButton.Position = UDim2.new(0.5, 0, 0, 82)

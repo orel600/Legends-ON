@@ -159,6 +159,7 @@ local function buildScreen(): Screen
 	-- bars: under the HUD (lower DisplayOrder), full screen (ignore the top bar inset)
 	local barsGui = UiKit.screen("BossFightBars", Theme.DisplayOrder - 1)
 	barsGui.IgnoreGuiInset = true
+	barsGui.ScreenInsets = Enum.ScreenInsets.None -- Asta 2.12: notch phones left a gap at both ends
 	local function bar(top: boolean): Frame
 		local f = Instance.new("Frame")
 		f.BackgroundColor3 = Color3.new(0, 0, 0)
@@ -176,7 +177,8 @@ local function buildScreen(): Screen
 	local holder = Instance.new("Frame")
 	holder.AnchorPoint = Vector2.new(0.5, 0.5)
 	local touch = UiKit.isTouch()
-	holder.Position = UDim2.fromScale(0.5, if touch then 0.3 else 0.33)
+	-- Asta 2.12: under the boss bar and its "WORLD BOSS · name" title (y 78+), above the notices (y 200)
+	holder.Position = UDim2.fromScale(0.5, if touch then Fx.TitleYTouch else Fx.TitleY)
 	holder.Size = if touch then UDim2.new(0.6, 0, 0, 90) else UDim2.fromOffset(620, 100)
 	holder.BackgroundTransparency = 1
 	holder.Parent = gui
@@ -371,6 +373,82 @@ local function watchRage(instance: Instance)
 	check()
 end
 
+local dangerShown = false
+local dangerQuietUntil = 0 -- os.clock(): no "MOVE!" until then (right after a boss falls)
+
+-- ── see-through boss (Asta 2.12) ───────────────────────────────────────
+-- A 16-stud giant fills a phone screen: with the camera close behind your hero the camera sat
+-- inside its body. While the camera is inside it, or it stands between the camera and your hero,
+-- the boss turns see-through for YOU (LocalTransparencyModifier; the camera itself is untouched).
+
+type Faded = { parts: { BasePart }, amount: number }
+local faded: { [Model]: Faded } = {}
+
+local function fadeParts(model: Model): { BasePart }
+	local list = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and d.Transparency < 1 then
+			table.insert(list, d)
+		end
+	end
+	return list
+end
+
+local function blocksView(model: Model, root: BasePart, camera: Camera, hero: BasePart): boolean
+	local height = model:GetAttribute("ZoneMonsterHeight")
+	local size = if type(height) == "number" then height else root.Size.Y * 2
+	local half = math.max(size * Fx.SeeThroughWidth, 3)
+	local cam = camera.CFrame.Position
+	local base = root.Position
+	-- the camera inside the body (an upright capsule around the root)
+	local flat = Vector3.new(cam.X - base.X, 0, cam.Z - base.Z).Magnitude
+	if flat <= half and cam.Y >= base.Y - size and cam.Y <= base.Y + size then
+		return true
+	end
+	-- the body between the camera and your hero (flat distance from its axis to that line)
+	local a, b = Vector3.new(cam.X, 0, cam.Z), Vector3.new(hero.Position.X, 0, hero.Position.Z)
+	local p = Vector3.new(base.X, 0, base.Z)
+	local ab = b - a
+	local t = if ab.Magnitude > 0.01 then math.clamp((p - a):Dot(ab) / ab:Dot(ab), 0, 1) else 0
+	return t > 0.05 and t < 0.95 and (a + ab * t - p).Magnitude <= half
+end
+
+local function updateSeeThrough(dt: number)
+	local camera = workspace.CurrentCamera
+	local hero = myRoot()
+	local creatures = workspace:FindFirstChild("Creatures")
+	if not camera or not creatures then
+		return
+	end
+	local step = math.min(1, dt / Fx.SeeThroughFadeSeconds)
+	for _, model in creatures:GetChildren() do
+		if model:IsA("Model") and model:GetAttribute("WildBoss") == true and not faded[model] then
+			faded[model] = { parts = fadeParts(model), amount = 0 }
+		end
+	end
+	for model, entry in faded do
+		local root = rootOf(model)
+		if model.Parent == nil or not root then
+			faded[model] = nil
+			continue
+		end
+		local near = hero ~= nil and (root.Position - hero.Position).Magnitude <= Fx.SeeThroughRange
+		local want = if near and hero and blocksView(model, root, camera, hero) then Fx.SeeThrough else 0
+		if want == entry.amount then
+			continue
+		end
+		if #entry.parts == 0 or math.random() < 0.05 then
+			entry.parts = fadeParts(model) -- the rigged look arrives / streams in a little later
+		end
+		entry.amount = if want > entry.amount
+			then math.min(want, entry.amount + step)
+			else math.max(want, entry.amount - step)
+		for _, part in entry.parts do
+			part.LocalTransparencyModifier = entry.amount
+		end
+	end
+end
+
 -- ── events ─────────────────────────────────────────────────────────────
 
 local function onIntro(p: { [string]: any })
@@ -488,6 +566,10 @@ local function onDeath(p: { [string]: any })
 	if typeof(at) ~= "Vector3" or typeof(color) ~= "Color3" then
 		return
 	end
+	-- a power circle cut short by the fall must not leave "MOVE!" over the VICTORY card
+	dangerQuietUntil = os.clock() + 2
+	dangerShown = false
+	screen.danger.Visible = false
 	myHitStop(Fx.BossKillStop)
 	drain(Fx.DrainSeconds, Fx.DrainSaturation, Fx.FlashBrightness)
 	shakeNear(at, Cfg.Death.AudienceRange, "Explosion", 1.2)
@@ -578,11 +660,10 @@ end
 
 -- ── "MOVE!" ────────────────────────────────────────────────────────────
 
-local dangerShown = false
 local function checkDanger()
 	local root = myRoot()
 	local inside = false
-	if root then
+	if root and os.clock() >= dangerQuietUntil then
 		local me = root.Position
 		for _, part in CollectionService:GetTagged("WildTell") do
 			if part:IsA("BasePart") and part.Parent then
@@ -607,6 +688,7 @@ end
 
 function BossFightFx.start()
 	screen = buildScreen()
+	game:GetService("RunService").RenderStepped:Connect(updateSeeThrough)
 	-- the pulse of the "MOVE!" line
 	TweenService:Create(
 		screen.danger,
