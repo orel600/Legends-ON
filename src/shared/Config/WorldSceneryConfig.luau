@@ -85,7 +85,7 @@ local WorldSceneryConfig = {
 		} :: { [Sector]: { Color: Color3, Material: Enum.Material } },
 		EdgeMargin = 6, -- a hill/peak's half width stays this far short of the walkable edge
 		SnowCap = { Color = C(222, 230, 242), MinHeight = 90, Share = 0.36 }, -- top share of a peak
-		AshCap = { Color = C(255, 120, 40), Every = 7, Share = 0.1 }, -- every Nth Ash peak glows (a crater)
+		AshCap = { Color = C(200, 70, 24), Every = 7, Share = 0.1 }, -- every Nth Ash peak glows (a crater)
 	},
 
 	Meadow = {
