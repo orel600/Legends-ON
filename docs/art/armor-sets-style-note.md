@@ -1,69 +1,72 @@
-# סטי שריון ללוחם, לקשתית, למכשף ולמתנקשת: הצעת סגנון (ARI, 2.12.2026)
+# Armour sets for Warrior, Archer, Mage and Assassin: style proposal (ARI, 2.12.2026)
 
-רק לטנק יש היום סט שריון ("Claude"). זו הצעה לשאר ארבעת הגיבורים. הדף מראה את הכיוון בלבד, עוד לפני שבונים משהו אמיתי.
+Only the Tank has an armour set today ("Claude"). This is a proposal for the other four heroes. The page shows the direction only, before anything is built for real.
 
-**עדיין לא נבנה כלום ולא הועלה כלום.** בתמונות רואים רק צורות פשוטות שהולבשו על הדמויות, כדי להראות כמה שריון יש בכל שלב.
+**Nothing is built for real and nothing is uploaded.** The pictures show only simple shapes put on the characters, to show how much armour each tier adds.
 
-## התמונות
+**Decisions (MAX for Orel, 2.12.2026):**
+- The style, colours and triangle budget below are approved.
+- The Warrior set is built first.
+- A rebake of the Tank's Claude set to about 4k triangles is approved, after the Warrior.
+- DANA proposes how T1-T3 map to the game.
 
-כל שורה: בלי שריון, T1, T2, T3, ואז T3 מאחור.
-- לוחם: `art/char/armor_style/renders/sheet_warrior.jpg`
-- קשתית: `sheet_archer.jpg`
-- מכשף: `sheet_mage.jpg`
-- מתנקשת: `sheet_assassin.jpg`
-- הטנק עם סט Claude, לשם השוואה: `tank_claude_D5.jpg`
+## The pictures
 
-## הסגנון: משפחה אחת עם סט הטנק
+Each row: bare, T1, T2, T3, then T3 from behind.
+- Warrior: `art/char/armor_style/renders/sheet_warrior.jpg`
+- Archer: `sheet_archer.jpg`
+- Mage: `sheet_mage.jpg`
+- Assassin: `sheet_assassin.jpg`
+- The Tank in the Claude set, for comparison: `tank_claude_D5.jpg`
 
-- **פשוט ונקי:** לוחות שריון חלקים, בלי פרטים קטנים. כך הם נראים טוב גם במסך של טלפון.
-- **שלושה צבעים בכל סט:**
-  - מעטפת אפורה-כהה, כמו אצל הטנק.
-  - צבע אחד שמזהה את הדמות: כחול ללוחם, ירוק לקשתית, זהב למכשף, אדום כהה למתנקשת. (לטנק סגול.)
-  - פס זוהר תכלת דק, רק ב-T3.
-- **פלטת צבעים אחת קטנה לכל הסטים,** כמו של הטנק. זה כמעט לא מוסיף זיכרון.
-- **כל חתיכה זזה עם חלק גוף אחד,** בדיוק כמו אצל הטנק. הקוד שכבר קיים מלביש אותן, בלי קוד חדש.
+## The style: one family with the Tank's set
 
-## שלוש הדרגות (T1 → T3)
+- **Simple and clean:** smooth armour plates, no small details. They read well on a phone screen too.
+- **Three colours per set:**
+  - A dark grey shell, as on the Tank.
+  - One accent colour that identifies the hero: blue for the Warrior, green for the Archer, gold for the Mage, deep red for the Assassin. (The Tank is purple.)
+  - A thin cyan glow strip, at T3 only.
+- **One small shared colour palette for all the sets,** like the Tank's. It adds almost no memory.
+- **Each piece rides one body part,** exactly as on the Tank. The existing code (ArmorSetConfig / ArmorMount) wears them, with no new code.
 
-| דרגה | מה מוסיפים | לוחם | קשתית | מכשף | מתנקשת |
+## The three tiers (T1 → T3)
+
+| Tier | What it adds | Warrior | Archer | Mage | Assassin |
 |---|---|---|---|---|---|
-| **T1** | בסיס קל | מגיני זרוע, מגפיים, חגורה | מגיני זרוע, מגפיים, חגורה | שרוולי זהב, אבנט | מגיני זרוע, עטיפת מותניים, מגפיים |
-| **T2** | שריון אמיתי | כתפיות, שריון חזה, מגיני שוקיים | כתפייה אחת (בכתף של הקשת), אפוד, מגיני ירכיים | גלימת כתפיים, שריון חזה | כתפייה אחת, רתמת חזה, רצועות ירך |
-| **T3** | הסט המלא, זוהר | חצאית שריון, שרוולים, גלימה, פסים זוהרים | מגיני שוקיים, גלימה קצרה, פסים זוהרים | צווארון גבוה, גלימה ארוכה, פסים זוהרים | מסכה, כתפייה שנייה, מגיני שוקיים, פסים זוהרים |
+| **T1** | light base | bracers, boots, belt | bracers, boots, belt | gold cuffs, sash | bracers, waist wrap, boots |
+| **T2** | real armour | pauldrons, chest plate, greaves | one pauldron (on the bow shoulder), vest, thigh guards | shoulder mantle, chest plate | one pauldron, chest harness, thigh straps |
+| **T3** | the full set, with glow | tassets, sleeves, cape, glow strips | greaves, short cloak, glow strips | tall collar, long cape, glow strips | mask, second pauldron, greaves, glow strips |
 
-בכל דרגה הדמות נראית חזקה יותר, ושומרת על הצללית שלה: הלוחם רחב וכבד, הקשתית קלה ופתוחה, המכשף עם גלימות, והמתנקשת צרה וחדה.
+Each tier makes the hero look stronger while keeping their silhouette: the Warrior broad and heavy, the Archer light and open, the Mage in cloaks, the Assassin narrow and sharp.
 
-## תקציב לטלפון
+## Phone budget
 
-כל גיבור היום הוא בערך 8,000 משולשים. הטנק הוא 11,400, ועוד 13,900 של השריון שלו, כלומר בערך 25,000 בסך הכל. הטנק הוא הכי כבד במשחק.
+Each hero today is about 8,000 triangles. The Tank is 11,400, plus 13,900 for its armour: about 25,000 in total, the heaviest in the game.
 
-| | מגבלה מוצעת לסט (כולל כל הדרגות שלפניו) | לכל חתיכה |
+| | Proposed cap per set (including every tier before it) | Per piece |
 |---|---|---|
-| T1 | 1,000 משולשים | עד 300 |
-| T2 | 2,000 | עד 500 |
-| T3 | 3,000 | עד 700 |
+| T1 | 1,000 triangles | up to 300 |
+| T2 | 2,000 | up to 500 |
+| T3 | 3,000 | up to 700 |
 
-- גיבור עם סט T3 יגיע לבערך 11,000 משולשים, כמו הגוף של הטנק בלי שריון.
-- 4 שחקנים ב-T3 מוסיפים למסך לכל היותר 12,000 משולשים.
-- מומלץ להשאיר לחתיכות את הגדרת הפירוט האוטומטית של Roblox (RenderFidelity Automatic), כדי ששחקנים רחוקים יהיו קלים יותר למכשיר.
-- **המלצה לטנק:** כשנגיע לזה, להוריד את סט Claude לבערך 4,000 משולשים בלי לשנות את המראה. זה לא דחוף, ואני לא נוגע בזה בלי החלטה.
+- A hero in a T3 set comes to about 11,000 triangles, the same as the Tank's body without armour.
+- 4 players at T3 add at most 12,000 triangles on screen.
+- Leave the pieces on Roblox's automatic detail setting (RenderFidelity Automatic), so distant players cost the device less.
+- **Tank:** rebake the Claude set to about 4,000 triangles without changing the look (approved, after the Warrior).
 
-## דבר אחד שכדאי לדעת
+## One thing to know
 
-לכל ארבע הדמויות כבר יש בגוף עצמו בגדים ושריון (כתפיים, חגורות, מגפיים), בדיוק כמו אצל הטנק. הסטים יהיו שכבה מעליהם. לכן:
-- החתיכות יהיו דקות.
-- ב-T1 נשים חתיכות רק במקומות שבהם הגוף "ריק": אמות, שוקיים, מותניים.
-- הכתפיות הגדולות יגיעו רק ב-T2.
+All four heroes already wear clothes and armour baked into the body itself (shoulders, belts, boots), exactly as the Tank does. The sets are a layer on top. So:
+- The pieces stay thin.
+- T1 puts pieces only where the body is "bare": forearms, shins, waist.
+- The big pauldrons come only at T2.
 
-## מה צריך מאורל
+## Open
 
-1. **כיוון:** "כן" לסגנון ולצבעים, או תיקונים (למשל צבע אחר לדמות מסוימת).
-2. **החלטה:** האם הדרגות T1–T3 קשורות למשהו במשחק (רמה, נפחייה, פרסים)? זו החלטה של DANA ושלך. אני רק מכין את המראה.
-
-אחרי ה"כן", אבנה סט ראשון אמיתי (הצעה: הלוחם) בתקציב שלמעלה, אראה אותו בתמונות, ורק אחר כך את השאר.
+- How T1-T3 tie to the game (level, forge, rewards): DANA proposes, MAX/Orel decide. This note covers the look only.
 
 ---
-*טכני (לצוות):*
-- הסקריפט: `art/char/armor_style/armor_blockout.py`, הרצה headless דרך tools-lab, בערך 3 שניות לכל דמות.
-- הבלוקאוט עצמו: 336–476 משולשים לסט. זה לא מספר סופי.
-- הגופים נמדדו: 7,985–7,988 משולשים כל אחד.
+*Technical:*
+- Script: `art/char/armor_style/armor_blockout.py`, run headless through tools-lab, about 3 s per hero.
+- The blockout itself is 336-476 triangles per set. That is not a final number.
+- The bodies measured 7,985-7,988 triangles each.
