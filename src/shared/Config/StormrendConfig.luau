@@ -87,6 +87,21 @@ local StormrendConfig = {
 	},
 	MaxFxParts = 160, -- client cap on live burst parts (cheap under spam)
 
+	-- Open world (outside Orel's arena): a smooth crescent follows the blade tip on every strike
+	-- (client SlashArc) instead of the angular Trail and the VFXSlash sprite that hung on the hero's
+	-- body (Asta 2.12). The arena keeps its VFX Studio slash + trail.
+	Crescent = {
+		Color = Color3.fromRGB(63, 196, 255), -- storm blue glow
+		CoreColor = Color3.fromRGB(235, 250, 255), -- white-hot edge
+		Width = 1.3, -- studs at the blade
+		CoreWidth = 0.32,
+		Life = 0.17, -- each point fades this long after the blade passed
+		Substeps = 4,
+		MaxPoints = 90,
+		TipInset = 0.4, -- studs in from the tip: the crescent covers the outer blade
+		ExtraSeconds = 0.07, -- keep following this long into the follow-through
+	},
+
 	-- VFX Studio effects (Orel: "VFX Studio ONLY for effects"; MAX 17.11). The emitters live,
 	-- unchanged from Studio, in ReplicatedStorage.Shared.VFX.CombatKit (src/shared/VFX/
 	-- CombatKit.model.json, shared by every weapon); the client clones one onto the sword's VFX_* hook

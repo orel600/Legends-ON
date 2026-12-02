@@ -6,6 +6,7 @@
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
@@ -16,32 +17,50 @@ local SkillSlots = require(ReplicatedStorage.Shared.Combat.SkillSlots)
 local FistFX = {}
 
 local PATTERN = "^TankCombo(%d+)$"
-local COLOR = Color3.fromRGB(255, 214, 150)
-local RING_FROM, RING_TO = 0.8, 4.2 -- studs across
+local COLOR = Color3.fromRGB(255, 140, 40) -- warm orange
+local HOT = Color3.fromRGB(255, 235, 190) -- white-hot
+local RING_SEGMENTS = 14
+local RING_FROM, RING_TO = 1, 4.6 -- studs across
 local RING_SECONDS = 0.2
 local AHEAD = 1.6 -- studs in front of the fist
 local SPARKS = "rbxasset://textures/particles/sparkles_main.dds"
 
+-- A hollow shockwave ring (Asta 2.12: a Cylinder part read as a filled pale oval): RING_SEGMENTS
+-- short neon bars on a circle around the punch axis, growing and fading, plus a white-hot flash
+-- at the fist and warm sparks along the punch.
 local function ring(at: CFrame)
-	local part = Instance.new("Part")
-	part.Name = "PunchWave"
-	part.Shape = Enum.PartType.Cylinder -- its axis (X) points along the punch
-	part.Size = Vector3.new(0.15, RING_FROM, RING_FROM)
-	part.CFrame = at
-	part.Material = Enum.Material.Neon
-	part.Color = COLOR
-	part.Transparency = 0.15
-	part.Anchored = true
-	part.CanCollide = false
-	part.CanQuery = false
-	part.CanTouch = false
-	part.CastShadow = false
-	part.Parent = workspace
+	local bars: { Part } = {}
+	for i = 1, RING_SEGMENTS do
+		local bar = Instance.new("Part")
+		bar.Name = "PunchWave"
+		bar.Material = Enum.Material.Neon
+		bar.Color = if i % 2 == 0 then COLOR else HOT
+		bar.Anchored = true
+		bar.CanCollide = false
+		bar.CanQuery = false
+		bar.CanTouch = false
+		bar.CastShadow = false
+		bar.Parent = workspace
+		table.insert(bars, bar)
+	end
+	local flash = Instance.new("Part")
+	flash.Name = "PunchFlash"
+	flash.Shape = Enum.PartType.Ball
+	flash.Material = Enum.Material.Neon
+	flash.Color = HOT
+	flash.Size = Vector3.one * 0.6
+	flash.CFrame = at * CFrame.new(-0.6, 0, 0)
+	flash.Anchored = true
+	flash.CanCollide = false
+	flash.CanQuery = false
+	flash.CanTouch = false
+	flash.CastShadow = false
+	flash.Parent = workspace
 	local holder = Instance.new("Attachment")
-	holder.Parent = part
+	holder.Parent = flash
 	local e = Instance.new("ParticleEmitter")
 	e.Texture = SPARKS
-	e.Color = ColorSequence.new(Color3.new(1, 1, 1), COLOR)
+	e.Color = ColorSequence.new(HOT, COLOR)
 	e.LightEmission = 1
 	e.Rate = 0
 	e.Speed = NumberRange.new(8, 16)
@@ -51,13 +70,33 @@ local function ring(at: CFrame)
 	e.Size = NumberSequence.new(0.35, 0)
 	e.Drag = 6
 	e.Parent = holder
-	e:Emit(10)
-	TweenService:Create(part, TweenInfo.new(RING_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-		Size = Vector3.new(0.05, RING_TO, RING_TO),
+	e:Emit(12)
+	TweenService:Create(flash, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Size = Vector3.one * 1.4,
 		Transparency = 1,
-		CFrame = at * CFrame.new(1.2, 0, 0),
 	}):Play()
-	Debris:AddItem(part, 0.5)
+	Debris:AddItem(flash, 0.5)
+	local started = os.clock()
+	local connection: RBXScriptConnection
+	connection = RunService.Heartbeat:Connect(function()
+		local t = math.clamp((os.clock() - started) / RING_SECONDS, 0, 1)
+		local ease = 1 - (1 - t) * (1 - t) -- quad out
+		local radius = (RING_FROM + (RING_TO - RING_FROM) * ease) / 2
+		local centre = at * CFrame.new(1.2 * ease, 0, 0)
+		local length = 2 * math.pi * radius / RING_SEGMENTS * 0.8
+		for i, bar in bars do
+			local angle = (i / RING_SEGMENTS) * math.pi * 2
+			bar.Size = Vector3.new(0.14, 0.22 * (1 - 0.5 * t), length) -- X along the punch, Z along the ring
+			bar.CFrame = centre * CFrame.Angles(angle, 0, 0) * CFrame.new(0, radius, 0)
+			bar.Transparency = 0.05 + 0.95 * t
+		end
+		if t >= 1 then
+			connection:Disconnect()
+			for _, bar in bars do
+				bar:Destroy()
+			end
+		end
+	end)
 end
 
 local function onAttack(attacker: Model, actionId: string)
