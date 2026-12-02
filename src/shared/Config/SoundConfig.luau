@@ -15,6 +15,8 @@ export type SoundDef = {
 	FadeOut: number?, -- seconds of that fade (default 0.25)
 	-- Per-candidate overrides, used when THAT id is the one that loaded.
 	Overrides: { [number]: { Volume: number?, MaxDuration: number? } }?,
+	Custom: string?, -- our own sound (CustomAudioIds name): tried FIRST once its id is filled in
+	CustomVolume: number?, -- its volume (default Volume)
 }
 
 export type ActionRule = {
@@ -23,6 +25,20 @@ export type ActionRule = {
 	FinisherSound: string?, -- played instead when the action is the LAST combo step
 	AtStrike: boolean?, -- true = wait the action's windup (the hit moment), false = at once
 }
+
+-- Per-weapon impact (Combat feel 2.12): until our own file is uploaded the placeholder tick plays,
+-- exactly as before. Pitch ranges differ per weapon so even the placeholder reads a little apart.
+local function impact(custom: string, volume: number, pitch: { number }): SoundDef
+	return {
+		Ids = { 92090867642655 }, -- PLACEHOLDER: the zap tick HitConfirm uses
+		Volume = volume,
+		RollOffMaxDistance = 70,
+		PlaybackSpeed = pitch,
+		Cooldown = 0.05,
+		Custom = custom,
+		CustomVolume = volume,
+	}
+end
 
 local SoundConfig = {
 	MaxSimultaneous = 12, -- live combat sounds on this client; more are skipped
@@ -94,7 +110,24 @@ local SoundConfig = {
 			PlaybackSpeed = { 1.4, 1.4 },
 			Cooldown = 0.07,
 		},
+		HitBlade = impact("lo_hit_blade", 0.5, { 0.95, 1.1 }), -- sword / daggers: a meaty slash
+		HitBlunt = impact("lo_hit_blunt", 0.6, { 0.85, 1.0 }), -- the tank's maces / fists: a heavy thud
+		HitMagic = impact("lo_hit_magic", 0.45, { 1.0, 1.15 }), -- mage bolts / bursts: a crackling pop
 	} :: { [string]: SoundDef },
+
+	-- Hit (damage landed) -> impact sound by the ATTACK's action id, first match wins; no match =
+	-- HitConfirm. Archer arrows keep ArrowHit (matched by position). Burn / wall ticks (lingering)
+	-- stay on the quiet HitConfirm so a DoT never sounds like a swing landing.
+	HitRules = {
+		{ Pattern = "^ClassWarrior", Sound = "HitBlade" },
+		{ Pattern = "^ClassAssassin", Sound = "HitBlade" },
+		{ Pattern = "^ClassTank", Sound = "HitBlunt" },
+		{ Pattern = "^ClassMage", Sound = "HitMagic" },
+		{ Pattern = "^Warrior", Sound = "HitBlade" },
+		{ Pattern = "^Assassin", Sound = "HitBlade" },
+		{ Pattern = "^Tank", Sound = "HitBlunt" },
+		{ Pattern = "^Mage", Sound = "HitMagic" },
+	} :: { { Pattern: string, Sound: string } },
 
 	-- AttackStarted -> sound, first matching rule wins (ids: src/shared/Kits).
 	ActionRules = {
