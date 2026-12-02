@@ -461,27 +461,18 @@ function TreasureProps.Falls(parent: Instance, ground: Vector3, yaw: number, rng
 	crag(m, base * CFrame.new(-7.8, 5.5, 1) * rot(0, 8, 0), Vector3.new(6.4, 11, 10), MOSSY_ROCK, M.Slate, rng, MOSS)
 	crag(m, base * CFrame.new(7.8, 5, 1) * rot(0, -6, 0), Vector3.new(6.4, 10, 10), MOSSY_ROCK, M.Slate, rng, MOSS)
 	-- Noelle 7 (2.12 audit: from the sides and back it was a bare wall of rock): the rock mass now sits
-	-- in a grassy hill that slopes down behind and beside it (kept inside the meadow's 260 edge), with a few boulders and bushes on the
-	-- slope. Fixed shapes, no rng draws (the other treasures' random details stay as they were).
+	-- in a grassy hill that slopes down behind it (kept inside the meadow's 260 edge), boulders and
+	-- bushes on the slope and at its sides (Studio 2.12: side slopes read as flat green triangles). Fixed shapes, no rng draws (the other treasures' random details stay as they were).
 	-- Wedge: full-height face at +Z, sloping down to -Z.
 	part(m, "HillBack", Vector3.new(20, 12, 16), base * CFrame.new(0, 6, 17) * rot(0, 180, 0), HILL, M.Grass, WEDGE)
-	part(
-		m,
-		"HillLeft",
-		Vector3.new(12, 8.5, 11),
-		base * CFrame.new(-15.6, 4.25, 1.5) * rot(0, 90, 0),
-		HILL,
-		M.Grass,
-		WEDGE
-	)
-	part(m, "HillRight", Vector3.new(12, 8, 11), base * CFrame.new(15.6, 4, 1.5) * rot(0, -90, 0), HILL, M.Grass, WEDGE)
 	for _, b in
 		{
 			{ -6, 7.6, 17, 4.2, 3, 3.6, 20 },
 			{ 7, 3.8, 21.5, 3.4, 2.6, 3, -35 },
 			{ -1, 2.8, 22.5, 2.6, 2, 2.4, 60 },
-			{ -14.5, 4.2, -1, 2.8, 2.2, 2.6, 15 },
-			{ 15, 3.2, 4.5, 2.4, 1.8, 2.2, -50 },
+			{ -12.6, 1.2, 3, 3.6, 2.8, 3.2, 15 },
+			{ 12.8, 1, 5.5, 3, 2.4, 2.8, -50 },
+			{ -11.8, 0.9, 7.5, 2.4, 1.8, 2.2, 40 },
 		}
 	do
 		part(
@@ -494,7 +485,15 @@ function TreasureProps.Falls(parent: Instance, ground: Vector3, yaw: number, rng
 			DECOR
 		)
 	end
-	for _, b in { { 3, 9, 14.5, 3.2 }, { -8, 2.3, 23, 2.6 }, { 7, 3.2, 22, 2.8 }, { 16.5, 2, -2.5, 2.4 } } do
+	for _, b in
+		{
+			{ 3, 9, 14.5, 3.2 },
+			{ -8, 2.3, 23, 2.6 },
+			{ 7, 3.2, 22, 2.8 },
+			{ 12.6, 1.2, 1.5, 2.4 },
+			{ -13, 1.3, 6, 2.6 },
+		}
+	do
 		part(
 			m,
 			"Bush",
