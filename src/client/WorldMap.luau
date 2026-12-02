@@ -6,6 +6,9 @@
 --   waystones (WorldDiscoveryConfig). Live while open: you (arrow = where the camera looks), your
 --   party, the quest goal (TownMap.goal), the bounty camp / hunter, town buildings and an awake
 --   world boss (tagged landmarks), waystones you have found.
+--   Fog of war (Rill 3, 2.12): land you have not walked yet is covered in blank, browned parchment
+--   (cells from the server's FogSeen attribute, shared WorldFog), fading out at its edge; lairs,
+--   waystones and gather spots under it stay hidden. The side shows how much you have mapped.
 --   Up = the compass's N (-Z), right = E (+X). Zoom with + / -, a pinch, and drag to move.
 -- Numbers and colours: UiConfig.WorldMap.
 --
@@ -27,6 +30,7 @@ local WorldDiscoveryConfig = require(ReplicatedStorage.Shared.Config.WorldDiscov
 local WorldRoadsConfig = require(ReplicatedStorage.Shared.Config.WorldRoadsConfig)
 local WorldZonesConfig = require(ReplicatedStorage.Shared.Config.WorldZonesConfig)
 local TownOutline = require(ReplicatedStorage.Shared.TownOutline)
+local WorldFog = require(ReplicatedStorage.Shared.WorldFog)
 local WorldMapLayout = require(ReplicatedStorage.Shared.WorldMapLayout)
 local WorldZones = require(ReplicatedStorage.Shared.WorldZones)
 local MusicDirector = require(script.Parent.MusicDirector)
@@ -384,7 +388,8 @@ function WorldMap.start()
 	local legend = Instance.new("Frame")
 	legend.Name = "Legend"
 	legend.Position = UDim2.fromOffset(0, buttonY + 48)
-	legend.Size = UDim2.new(1, 0, 0, #Text.Legend * 22 + 10)
+	local row = if compact then 18 else 22 -- legend row height (phones: the side column is short)
+	legend.Size = UDim2.new(1, 0, 0, #Text.Legend * row + 10)
 	UiKit.inset(legend)
 	legend.Parent = column
 	local legendColors: { [string]: Color3 } = {
@@ -393,16 +398,17 @@ function WorldMap.start()
 		Lair = Colors.Lair,
 		Waystone = Colors.Waystone,
 		WaystoneOff = Colors.WaystoneOff,
+		Fog = Colors.Fog,
 	}
 	for index, entry in Text.Legend do
-		local y = 5 + (index - 1) * 22 + 11
+		local y = 5 + (index - 1) * row + row / 2
 		local icon = frame(legend, legendColors[entry.Kind] or Colors.Ink)
 		icon.AnchorPoint = Vector2.new(0.5, 0.5)
 		icon.Position = UDim2.fromOffset(16, y)
 		icon.Size = UDim2.fromOffset(11, 11)
 		if entry.Kind == "Lair" then
 			icon.Rotation = 45
-		else
+		elseif entry.Kind ~= "Fog" then
 			UiKit.corner(icon, 11)
 		end
 		UiKit.stroke(icon, Theme.Parchment, 0.2, 1)
@@ -418,13 +424,102 @@ function WorldMap.start()
 	end
 
 	local found = UiKit.label(column, "", 13, Theme.BodyFont)
-	found.Position = UDim2.fromOffset(0, buttonY + 48 + #Text.Legend * 22 + 16)
+	found.Position = UDim2.fromOffset(0, buttonY + 48 + #Text.Legend * row + 16)
 	found.Size = UDim2.new(1, 0, 0, 18)
 	found.TextColor3 = Theme.MutedText
+	local mapped = UiKit.label(column, "", 13, Theme.BodyFont)
+	mapped.Position = UDim2.fromOffset(0, buttonY + 48 + #Text.Legend * row + 36)
+	mapped.Size = UDim2.new(1, 0, 0, 18)
+	mapped.TextColor3 = Theme.Gold
+	mapped.TextScaled = true
+	local mappedSize = Instance.new("UITextSizeConstraint")
+	mappedSize.MaxTextSize = 13
+	mappedSize.Parent = mapped
 
 	-- Board pieces --------------------------------------------------------------------------------
 	local labels: { Labelled } = {}
 	local built = false
+
+	-- Fog of war: the cells you have seen, and the grid cell under each lair / waystone name.
+	local seen: WorldFog.Seen = WorldFog.decode(player:GetAttribute("FogSeen"))
+	local fogDirty = true -- redraw the fog next time the map shows
+	local cellOf: { [TextLabel]: number } = {}
+	local fogLayer = frame(board, Colors.Fog, 1)
+	fogLayer.Name = "Fog"
+	fogLayer.Size = UDim2.fromScale(1, 1)
+	fogLayer.ZIndex = 9 -- over the land, lairs and waystones; under names (10) and live markers
+	fogLayer.ClipsDescendants = true -- the grid runs a little past the sheet's edge
+	local fogPieces: { Frame } = {}
+
+	local function fogged(x: number, z: number): boolean
+		local i = WorldFog.index(x, z)
+		return i ~= nil and not seen[i]
+	end
+
+	-- Cells from the nearest seen cell (1 = touching it), up to #FogFade + 1 (= deep fog).
+	local fade = Config.FogFade
+	local function fogStep(col: number, r: number): number
+		local reach = #fade
+		local best = reach + 1
+		for dr = -reach, reach do
+			local rr = r + dr
+			if rr >= 0 and rr < WorldFog.Rows then
+				for dc = -reach, reach do
+					local cc = col + dc
+					if cc >= 0 and cc < WorldFog.Cols and seen[rr * WorldFog.Cols + cc + 1] then
+						best = math.min(best, math.max(math.abs(dr), math.abs(dc)))
+					end
+				end
+			end
+		end
+		return best
+	end
+
+	-- Redraws the fog as runs of same-shade cells per row (a few hundred frames at most, reused).
+	local function drawFog()
+		fogDirty = false
+		local used = 0
+		local cell = WorldFog.Cell
+		local w, h = cell / SPAN.X, cell / SPAN.Y
+		for r = 0, WorldFog.Rows - 1 do
+			local col = 0
+			while col < WorldFog.Cols do
+				if seen[r * WorldFog.Cols + col + 1] then
+					col += 1
+				else
+					local step = fogStep(col, r)
+					local first = col
+					col += 1
+					while col < WorldFog.Cols and not seen[r * WorldFog.Cols + col + 1] and fogStep(col, r) == step do
+						col += 1
+					end
+					used += 1
+					local piece = fogPieces[used]
+					if not piece then
+						piece = frame(fogLayer, Colors.Fog)
+						piece.ZIndex = 9
+						fogPieces[used] = piece
+					end
+					local deep = step > #fade
+					piece.BackgroundTransparency = if deep then Config.FogDeep else fade[step]
+					piece.Position = UDim2.fromScale(first * w, r * h)
+					-- deep fog overlaps its neighbours by a pixel (no seams); faded cells must not
+					-- (an overlap of two see-through pieces shows as a dark line)
+					local pad = if deep then 1 else 0
+					piece.Size = UDim2.new((col - first) * w, pad, h, pad)
+					piece.Visible = true
+				end
+			end
+		end
+		for i = used + 1, #fogPieces do
+			fogPieces[i].Visible = false
+		end
+	end
+
+	player:GetAttributeChangedSignal("FogSeen"):Connect(function()
+		seen = WorldFog.decode(player:GetAttribute("FogSeen"))
+		fogDirty = true
+	end)
 
 	-- Waystones (look changes when you find one).
 	type Stone = { id: string, dot: Frame, name: TextLabel }
@@ -500,8 +595,11 @@ function WorldMap.start()
 			Waystone = Colors.Waystone,
 		}
 		for _, spec in WorldMapLayout.staticLabels(compact) do
-			local label = ink(board, spec.text, spec.textSize, colors[spec.kind] or Colors.Ink, 9)
+			local label = ink(board, spec.text, spec.textSize, colors[spec.kind] or Colors.Ink, 10)
 			label.Position = at(spec.x, spec.z)
+			if spec.kind == "Lair" or spec.kind == "Waystone" or spec.kind == "Rest" then
+				cellOf[label] = WorldFog.index(spec.x, spec.z) -- hidden while that ground is unexplored
+			end
 			label.AnchorPoint = spec.anchor
 			if spec.kind == "Zone" then
 				label.TextTransparency = 0.1
@@ -610,7 +708,14 @@ function WorldMap.start()
 				boardSz,
 				scroll
 			)
-			items[i] = { lo = lo, hi = hi, want = want[label] == true and label.Text ~= "", priority = entry.priority }
+			local cell = cellOf[label]
+			local hidden = cell ~= nil and not seen[cell]
+			items[i] = {
+				lo = lo,
+				hi = hi,
+				want = want[label] == true and label.Text ~= "" and not hidden,
+				priority = entry.priority,
+			}
 		end
 		for i = #ordered + 1, #items do
 			items[i] = nil
@@ -678,6 +783,16 @@ function WorldMap.start()
 			stone.name.TextColor3 = if on then Colors.Waystone else Colors.WaystoneOff
 		end
 		found.Text = `Waystones {count}/{#stones}`
+		local world = math.floor(WorldFog.total(seen) * 100)
+		local p = here()
+		local region = if p then WorldFog.regionAt(p.X, p.Z) else nil
+		mapped.Text = if region
+			then (string.gsub(
+				string.gsub(Text.MappedHere, "{world}", tostring(world)),
+				"{here}",
+				tostring(math.floor(WorldFog.share(region, seen) * 100))
+			))
+			else (string.gsub(Text.Mapped, "{world}", tostring(world)))
 		goals.quest = TownMap.goal()
 		goals.bounty = bountyGoal()
 		table.clear(live)
@@ -718,6 +833,9 @@ function WorldMap.start()
 			return
 		end
 		local now = os.clock()
+		if fogDirty and built then
+			drawFog()
+		end
 		if now >= refreshAt then
 			refreshAt = now + Config.RefreshSeconds
 			refresh()
@@ -776,11 +894,16 @@ function WorldMap.start()
 				spots[n] = marker
 			end
 			local boss = spot.kind == "Boss"
+			local hidden = not boss and fogged(spot.position.X, spot.position.Z) -- an awake boss always shows
 			local size = if boss then 16 * beat else 9
 			marker.dot.Size = UDim2.fromOffset(size, size)
 			marker.dot.BackgroundColor3 = if boss then Colors.Boss else (KindColors[spot.kind] or KindColors.Other)
 			marker.label.TextColor3 = if boss then Colors.Boss else Colors.Ink
-			place(marker, spot.position, if boss or zoom >= Config.LabelZoom then spot.label else nil)
+			place(
+				marker,
+				if hidden then nil else spot.position,
+				if boss or zoom >= Config.LabelZoom then spot.label else nil
+			)
 		end
 		for i = n + 1, #spots do
 			place(spots[i], nil)
