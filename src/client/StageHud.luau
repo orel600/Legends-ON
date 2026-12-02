@@ -13,6 +13,7 @@ local LevelConfig = require(ReplicatedStorage.Shared.Config.LevelConfig)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
+local UiKit = require(script.Parent.UiKit)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
 
 local BANNER_SECONDS = 3
@@ -58,9 +59,12 @@ function StageHud.start()
 		status.TextSize = 18
 		-- The Ready button (y 82-122) takes the banner's old spot: banner and hint move down under it.
 		banner.Position = UDim2.new(0.5, 0, 0, 126)
-		-- Asta 6 (2.12): y 200, under the phone tutorial card (y 112-196 at the left), not beside it
+	end
+	-- Small screens, also touch + keyboard ones (Asta 6, 2.12): notices at y 200, under the phone
+	-- tutorial card (y 112-196 at the left) instead of beside it, in a narrow column clear of the
+	-- right-side buttons (gear drops, world boss, Legends Book).
+	if touch or UiKit.compact() then
 		hint.Position = UDim2.new(0.5, 0, 0, 200)
-		-- Long notices (gear drops, world boss) wrap in a narrow column, clear of the right-side buttons.
 		local notices = UiConfig.Notices
 		hint.TextSize = notices.CompactTextSize
 		hint.Size = UDim2.new(0.9, 0, 0, notices.CompactHeight)

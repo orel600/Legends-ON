@@ -63,21 +63,6 @@ for _, npc in StoryConfig.Npcs do
 end
 speakerAt[StoryConfig.HunterSpeaker] = WildConfig.Hunter.Position
 
--- The daily reward card is up (it sits above the story cards).
-local function dailyShown(): boolean
-	local gui = player:FindFirstChildOfClass("PlayerGui")
-	local screen = gui and gui:FindFirstChild("DailyCard")
-	if not screen or not screen:IsA("ScreenGui") or not screen.Enabled then
-		return false
-	end
-	for _, child in screen:GetChildren() do
-		if child:IsA("GuiObject") and child.Visible then
-			return true
-		end
-	end
-	return false
-end
-
 -- Another top line showing? (BountyLine / Errands: their panel is the ScreenGui's first Frame)
 local function lineShown(gui: Instance, name: string): boolean
 	local screen = gui:FindFirstChild(name)
@@ -134,7 +119,7 @@ local function startLine()
 			-- "chapter n|chapter title|step text|progress|goal" (the title is for the banner only)
 			n, step, progress, goal = string.match(raw, "^(%d+)|[^|]*|(.*)|(%d+)|(%d+)$")
 		end
-		if not step or not inWorld() or inTutorial() then
+		if not step or not inWorld() or inTutorial() or UiKit.guiShown("BossBar") then
 			panel.Visible = false
 			return
 		end
@@ -158,6 +143,18 @@ local function startLine()
 		player:GetAttributeChangedSignal(name):Connect(refresh)
 	end
 	refresh()
+	-- Asta 6 (2.12): at a boss, the boss bar alone sits under the compass (the story waits)
+	task.spawn(function()
+		local bossUp = false
+		while gui.Parent do
+			local now = UiKit.guiShown("BossBar")
+			if now ~= bossUp then
+				bossUp = now
+				refresh()
+			end
+			task.wait(0.5)
+		end
+	end)
 
 	-- every frame: the slot under the other lines, the arrow's turn, the distance
 	RunService.RenderStepped:Connect(function()
@@ -428,8 +425,9 @@ local function startCards()
 	end
 
 	local function show(item: Card)
-		-- never under the title screen, a menu or the daily reward card
-		while HudVisibility.modalOpen() or dailyShown() do
+		-- never under the title screen or a menu. Asta 6 (2.12): the story no longer waits for the daily
+		-- card; the card waits for the story instead (StoryCard's Busy attribute, see DailyCard.busy)
+		while HudVisibility.modalOpen() do
 			task.wait(0.25)
 		end
 		-- the tutorial owns the top of the screen: a chapter banner then is dropped, never waited for
@@ -486,11 +484,13 @@ local function startCards()
 			return
 		end
 		running = true
+		gui:SetAttribute("Busy", true)
 		task.spawn(function()
 			while #queue > 0 do
 				show(table.remove(queue, 1) :: Card)
 			end
 			running = false
+			gui:SetAttribute("Busy", false)
 		end)
 	end
 

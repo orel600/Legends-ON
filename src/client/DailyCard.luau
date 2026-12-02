@@ -48,6 +48,9 @@ local function busy(): boolean
 	end
 	-- Asta 6 (phone test 2.12): the card covered Elder Maren's dialogue. Story lines first.
 	local storyCard = gui:FindFirstChild("StoryCard")
+	if storyCard and storyCard:GetAttribute("Busy") == true then
+		return true
+	end
 	if storyCard then
 		for _, child in storyCard:GetChildren() do
 			if child:IsA("GuiObject") and child.Visible then

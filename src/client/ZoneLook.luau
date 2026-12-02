@@ -275,6 +275,9 @@ local function showBanner(zone: Zone)
 		banner = { title = title, sub = sub }
 	end
 	local b = banner :: { title: TextLabel, sub: TextLabel }
+	-- Asta 6 (2.12): arriving at a world boss, the zone name drew over the boss bar: go under it
+	local frame = b.title.Parent :: Frame
+	frame.Position = UDim2.fromScale(0.5, if UiKit.guiShown("BossBar") then 0.38 else 0.2)
 	b.title.Text = string.upper(zone.Name)
 	b.sub.Text = zone.Tagline
 	local seconds = WorldZonesConfig.BannerSeconds
