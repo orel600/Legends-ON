@@ -470,6 +470,7 @@ local WorldDiscoveryConfig = {
 	Text = {
 		Discovered = "Discovered: {name}",
 		Attuned = "Waystone attuned",
+		RespawnAt = "You wake at the {name} waystone",
 		SecretFound = "Secret found: {name}!",
 		CacheOpened = "Supply cache  +{coins} coins",
 		CacheEmpty = "Empty. Come back later.",

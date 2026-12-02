@@ -327,6 +327,62 @@ local function travel(player: Player, id: any)
 	end
 end
 
+-- ── respawn at the nearest waystone ────────────────────────────────────
+-- Dying out in a world zone brings you back at the closest attuned waystone instead of the
+-- town plaza (a long walk back from the Wastes). The town gate's stone = the normal town spawn.
+local respawnAt: { [Player]: string } = {}
+
+local function nearestStone(player: Player, at: Vector3): string?
+	local d = disc(player)
+	if not d then
+		return nil
+	end
+	local best, bestDistance = nil, math.huge
+	for placeId, stone in waystoneAt do
+		local distance = (stone - at).Magnitude
+		if d.Places[placeId] and distance < bestDistance then
+			best, bestDistance = placeId, distance
+		end
+	end
+	local place = if best then placeById[best] else nil
+	if not place or place.DiscoverRadius <= 0 then
+		return nil -- the town's own stone: the plaza spawn is closer to everything there
+	end
+	return best
+end
+
+local function watchRespawn(player: Player)
+	player.CharacterAdded:Connect(function(character: Model)
+		local placeId = respawnAt[player]
+		respawnAt[player] = nil
+		if placeId then
+			task.spawn(function()
+				-- CharacterAdded can fire before the character is in the workspace
+				for _ = 1, 50 do
+					if character.Parent then
+						break
+					end
+					task.wait(0.1)
+				end
+				if character.Parent and player.Character == character then
+					character:PivotTo(arrivePoint(placeId))
+					RewardService.notify(player, fill(Cfg.Text.RespawnAt, { name = placeById[placeId].Name }))
+				end
+			end)
+		end
+		local humanoid = character:WaitForChild("Humanoid", 10)
+		if not humanoid or not humanoid:IsA("Humanoid") then
+			return
+		end
+		humanoid.Died:Connect(function()
+			if not WorldZones.isWorldZone(player:GetAttribute("Zone")) then
+				return -- town, meadow and arena runs keep their own respawn
+			end
+			respawnAt[player] = nearestStone(player, character:GetPivot().Position)
+		end)
+	end)
+end
+
 -- ── building ───────────────────────────────────────────────────────────
 
 -- WorldZones scatters trees, rocks and crystals at random; clear the ones standing in our builds.
@@ -618,7 +674,12 @@ function WorldDiscoveryService.start()
 	Players.PlayerRemoving:Connect(function(player: Player)
 		lastTravel[player] = nil
 		lastBurnWarn[player] = nil
+		respawnAt[player] = nil
 	end)
+	Players.PlayerAdded:Connect(watchRespawn)
+	for _, player in Players:GetPlayers() do
+		watchRespawn(player)
+	end
 
 	Remotes.onEvent("WaystoneTravel", validateTravel, travel)
 
