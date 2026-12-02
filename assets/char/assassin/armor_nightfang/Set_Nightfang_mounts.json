@@ -28,13 +28,14 @@
    "Mask",
    "PadLeft",
    "PadRight",
+   "Scarf",
    "Wrap"
   ]
  },
  "tris_cumulative": {
   "1": 752,
   "2": 1196,
-  "3": 1632
+  "3": 1808
  },
  "pieces": {
   "Bracer_L": {
@@ -165,7 +166,20 @@
     -0.0
    ],
    "cap_follow": false,
-   "tris": 92
+   "tris": 140
+  },
+  "PadGlow_R": {
+   "item": "PadRight",
+   "tier": 3,
+   "mount_bone": "RightUpperArm",
+   "joint_bone": "RightUpperArm",
+   "pivot_rig_roblox": [
+    0.6429,
+    1.54,
+    -0.0
+   ],
+   "cap_follow": false,
+   "tris": 68
   },
   "Mask": {
    "item": "Mask",
@@ -179,6 +193,19 @@
    ],
    "cap_follow": false,
    "tris": 104
+  },
+  "Scarf": {
+   "item": "Scarf",
+   "tier": 3,
+   "mount_bone": "UpperTorso",
+   "joint_bone": "UpperTorso",
+   "pivot_rig_roblox": [
+    -0.0,
+    0.66,
+    -0.0
+   ],
+   "cap_follow": false,
+   "tris": 60
   },
   "BracerGlow_L": {
    "item": "Glow",
