@@ -37,7 +37,10 @@ The phase times are copied from `TankKitConfig` as it stands on `integrate/unify
   - The same method applied to SwordFighterRig reproduces the Studio-measured warrior file to 6e-7.
 - **Round trip** (exported Transforms re-applied through the Roblox bone chain versus Blender's pose): 0 position error and 0° rotation error on every clip.
 - **Renders:** `renders/strip_<clip>.jpg` shows every authored key pose. The top row is the front three-quarter view; the bottom row is the side view.
-- **NOT TESTED in Studio yet.** The next step is a Studio-only playback through KeyframeSequenceProvider (no upload), like the warrior's, which needs the Studio lock.
+- **Studio check (2.12.2026, no upload, nothing saved):** a temporary clone of `TankRig` (ARI_TankPreview, removed afterwards) played
+  locally registered KeyframeSequences (`kfs_to_luau.py` data). Combo1 at the strike (0.30 s) and the Earth Breaker slam (0.25 s)
+  match the Blender poses: `renders/STUDIO_Combo1_strike.jpg`, `renders/STUDIO_EarthBreaker_slam.jpg`. Combo1 RightHand bone
+  lands 2.8 studs in front and 1.7 up from the root, as authored. Edit mode needs `Animator:StepAnimations` to show a pose.
 
 ## Known limits of this pass
 
