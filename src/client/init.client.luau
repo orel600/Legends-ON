@@ -23,6 +23,7 @@ local StormrendFX = require(script.StormrendFX)
 local HeroPose = require(script.HeroPose)
 local CombatVFX = require(script.CombatVFX)
 local MageSpellFX = require(script.MageSpellFX)
+local AssassinSmokeFX = require(script.AssassinSmokeFX)
 local HitFeedback = require(script.HitFeedback)
 local WeaponSkillFX = require(script.WeaponSkillFX)
 local ClassSkillFX = require(script.ClassSkillFX)
@@ -115,6 +116,7 @@ HeroPose.start() -- carry pose + full-body swings for plain R15 avatars (no rigg
 CombatVFX.start()
 FistFX.start() -- the tank's punch shockwaves (open world)
 MageSpellFX.start() -- the mage's arcane bolts + Cold Burst (open world)
+AssassinSmokeFX.start() -- the assassin's smoke bomb + vanish ghost (open world)
 HitFeedback.start()
 WeaponSkillFX.start() -- Gauche 3: weapon skill looks, scorch pips
 ClassSkillFX.start() -- Gauche 4: class skill looks + exposed / marked / poison / shield / fury marks
