@@ -123,8 +123,8 @@ function Tutorial.start()
 		stroke.Transparency = 0.2
 	end
 	local pop = UiKit.scaler(card)
-	local title = UiKit.label(card, "", if compact then 17 else 20)
-	title.Size = UDim2.new(1, -90, 0, 26)
+	local title = UiKit.label(card, "", if compact then 15 else 20)
+	title.Size = UDim2.new(1, if compact then -74 else -90, 0, 26)
 	title.Position = UDim2.fromOffset(if compact then 10 else 14, 8)
 	title.TextXAlignment = Enum.TextXAlignment.Left
 	title.TextColor3 = Theme.Gold
@@ -236,7 +236,8 @@ function Tutorial.start()
 			title.Text = "You're ready, hero!"
 			body.Text = "Coins, wood and stone upgrade your gear at the Forge. Team battles: the Portal."
 			skip.Visible = false
-			task.delay(7, function()
+			-- phones: shorter, the quest chip / party / bounty lines come back to that corner now
+			task.delay(if compact then 4 else 7, function()
 				if step >= Config.DoneStep then
 					card.Visible = false
 				end

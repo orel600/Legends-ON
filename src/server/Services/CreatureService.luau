@@ -484,10 +484,12 @@ local function selectTarget(creature: Creature): Model?
 			and validTarget(character)
 			and ArenaService.isInRoom(creature.room, root.Position, Limits.FallDepth)
 			and SmokeService.canTarget(character, position, root.Position)
-			and (creature.target == character or not newcomerCrowded(creature, player, character, root.Position))
 		then
 			local distance = (root.Position - position).Magnitude
-			if distance < bestDistance then
+			if
+				distance < bestDistance
+				and (creature.target == character or not newcomerCrowded(creature, player, character, root.Position))
+			then
 				best, bestDistance = character, distance
 			end
 		end
@@ -502,7 +504,15 @@ local function selectTarget(creature: Creature): Model?
 			and (provokerRoot.Position - creature.spawnPosition).Magnitude <= WildConfig.ProvokeReach
 			and SmokeService.canTarget(provoker, position, provokerRoot.Position)
 		then
-			return provoker
+			-- the newcomer cap holds here too (a sweep into a camp must not pull the whole pack)
+			local provokerPlayer = Players:GetPlayerFromCharacter(provoker)
+			if
+				creature.target == provoker
+				or not provokerPlayer
+				or not newcomerCrowded(creature, provokerPlayer, provoker, provokerRoot.Position)
+			then
+				return provoker
+			end
 		end
 	end
 	local current = creature.target

@@ -144,10 +144,10 @@ function TitleScreen.start()
 	-- Asta 6 (phone test 2.12): the tagline sat at a screen share of its own and was squeezed between
 	-- the red rules on phones. It now rides inside the logo, right under the ON plate, so both scale together.
 	local holder = logo(gui)
-	local tagline = UiKit.label(holder, Config.Tagline, 18, Theme.BodyFont)
+	local tagline = UiKit.label(holder, Config.Tagline, 17, Theme.BodyFont)
 	tagline.AnchorPoint = Vector2.new(0.5, 0)
-	tagline.Size = UDim2.fromOffset(600, 22)
-	tagline.Position = UDim2.new(0.5, 0, 0, 180)
+	tagline.Size = UDim2.fromOffset(600, 18)
+	tagline.Position = UDim2.new(0.5, 0, 0, 176)
 	tagline.TextColor3 = Theme.Parchment
 
 	local play = bigButton(gui, "PLAY", 0, true)

@@ -288,8 +288,12 @@ function TownMap.start()
 		end)
 		local placed: { number } = {}
 		local count = 0
+		-- keep the whole label inside the strip at its edges (it was clipped in half); the gap check
+		-- uses the clamped spot, so two edge labels can't land on each other
+		local halfLabel = (Config.CompassLabelGap * 0.5) - 2 / Config.CompassWidth
 		for _, candidate in candidates do
 			local free = true
+			candidate.x = math.clamp(candidate.x, halfLabel, 1 - halfLabel)
 			for _, x in placed do
 				if math.abs(x - candidate.x) < Config.CompassLabelGap then
 					free = false
@@ -309,9 +313,7 @@ function TownMap.start()
 				label.TextTruncate = Enum.TextTruncate.AtEnd
 				label.Size = UDim2.fromOffset(Config.CompassWidth * Config.CompassLabelGap - 4, 20)
 				label.Visible = true
-				-- keep the whole label inside the strip at its edges (it was clipped in half)
-				local halfLabel = (Config.CompassLabelGap * 0.5) - 2 / Config.CompassWidth
-				label.Position = UDim2.fromScale(math.clamp(candidate.x, halfLabel, 1 - halfLabel), 0.5)
+				label.Position = UDim2.fromScale(candidate.x, 0.5)
 			end
 		end
 		for i = count + 1, #compassMarks do
