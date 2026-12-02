@@ -1746,6 +1746,10 @@ local WaveConfig = {
 		-- Leap / non-Charger charge: skipped (the creature walks its path instead) when a wall or step would
 		-- cut the move to less than this (QUINN fix/boss-dais-reach: W10 leapt and charged into the dais
 		-- stairs, cut to 0 each time). Same sweep the move itself uses (MovementService.wallClearance).
+		-- A gap-closer shortened by the ring (RingLimit.maxTravel) below this is not worth doing: a
+		-- 3-stud charge is a stumble, not a charge, and the creature is better off walking. Above it
+		-- the move simply travels less far than its config says.
+		GapCloseMinUsefulStuds = 6,
 		GapCloseMinClearStuds = 2, -- BOB, tunable
 		-- DANA archer-kite-fix-options option 3, the companion to the doorway shutters: a BOSS in an
 		-- arena room that has NO target holds its ground instead of walking back to its spawn. Walking

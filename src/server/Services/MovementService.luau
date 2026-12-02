@@ -270,7 +270,16 @@ function MovementService.climbTo(model: Model, destination: Vector3, duration: n
 end
 
 -- Moves `model` as an action's Movement says, along the flattened aim (dash / leap).
-function MovementService.perform(model: Model, def: MovementDef, aim: Vector3, token: number, target: Model?)
+-- distanceCap: a per-cast ceiling on how far this move travels, under its config Distance. The
+-- closing ring uses it to shorten a creature's leap or charge rather than cancel it (CreatureService).
+function MovementService.perform(
+	model: Model,
+	def: MovementDef,
+	aim: Vector3,
+	token: number,
+	target: Model?,
+	distanceCap: number?
+)
 	-- ToTarget: aim at where the target stands NOW (the action's start), so moving during the tell
 	-- dodges it; never further than Distance.
 	local distance = def.Distance
@@ -281,6 +290,9 @@ function MovementService.perform(model: Model, def: MovementDef, aim: Vector3, t
 			aim = flatOffset.Unit
 			distance = math.min(flatOffset.Magnitude, def.Distance)
 		end
+	end
+	if distanceCap then
+		distance = math.min(distance, distanceCap)
 	end
 	local flat = Vector3.new(aim.X, 0, aim.Z)
 	if def.Direction == "Backward" then

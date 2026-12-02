@@ -1235,6 +1235,20 @@ local function think(creature: Creature)
 		return
 	end
 
+	-- THE RING WINS, FOR EVERY ROLE, before any of them decides anything (QUINN 2.12: the Seer
+	-- WALKED out, stood 10.6 studs beyond the wall and went Idle for 34 s). The ring SHRINKS, so a
+	-- creature standing legally at 40 studs is suddenly outside without having moved - and every
+	-- role ends its turn the same way, by stopping once its target is in reach. A spitter's reach is
+	-- 55, so from out there it simply stood and shot. My first pass put this rule inside the melee
+	-- branch, which a spitter never enters: that was the bug.
+	-- Walking back in comes before leaping, charging, shooting or standing off.
+	if RingLimit.outside(root.Position) then
+		creature.progressAt = os.clock() -- coming back in is progress, not a stall
+		face(creature, targetRoot.Position)
+		moveToward(creature, targetRoot.Position) -- clamped: the nearest spot inside the ring
+		return
+	end
+
 	local toTarget = targetRoot.Position - root.Position
 	local distance = toTarget.Magnitude
 	-- Flat unit direction to the target; a target straight above / below (zero flat vector) keeps the
@@ -1257,20 +1271,30 @@ local function think(creature: Creature)
 	if leap and leapId and creature.leapOpen and not targetTooHigh then
 		local flatDistance = flatToTarget.Magnitude
 		local inLeapRange = flatDistance >= leap.MinRange and flatDistance <= leap.MaxRange
+		local leapTravel = math.min(flatDistance, leap.MaxDistance)
+		local leapAllowed = math.min(leapTravel, RingLimit.maxTravel(root.Position, facing))
 		if
 			inLeapRange
-			and MovementService.wallClearance(model, facing, math.min(flatDistance, leap.MaxDistance), leap.Height) >= Ai.GapCloseMinClearStuds
+			-- SHORTENED BY THE RING, not refused by it (QUINN: W27 used neither its leap nor its
+			-- charge once in a 257 s wave, because a flight that long cannot fit a 24-stud limit in
+			-- any direction, so a yes/no test said no every time). The flight travels as far as the
+			-- ring allows, and only one shortened below GapCloseMinUsefulStuds is dropped - a 3-stud
+			-- charge is a stumble, not a charge. Yanking a creature back mid-air is still never done.
+			and leapAllowed >= Ai.GapCloseMinUsefulStuds
+			and MovementService.wallClearance(model, facing, leapAllowed, leap.Height) >= Ai.GapCloseMinClearStuds
 			and ActionState.cooldownReady(model, leapId)
 			and HitQuery.hasLineOfSight(root, HealthService.get(target) :: Combatant)
-			-- A leap is a fixed flight: one that would LAND outside the ring does not start. Refusing
-			-- it is the only honest option - yanking a creature back mid-air reads as a broken game,
-			-- and QUINN measured these exits at 18.9 studs past the wall, about 82 ring damage to a
-			-- melee player who follows.
-			and not RingLimit.outside(root.Position + facing * math.min(flatDistance, leap.MaxDistance))
 		then
 			stopMoving(creature)
 			face(creature, targetRoot.Position)
-			local reason = AttackService.tryStartAction(model, leapId, facing, target, 1)
+			local reason = AttackService.tryStartAction(
+				model,
+				leapId,
+				facing,
+				target,
+				1,
+				if leapAllowed < leapTravel then leapAllowed else nil
+			)
 			if reason and reason ~= "on cooldown" then
 				CombatLog.line(model, target, leapId, 0, `rejected:{reason}`)
 			end
@@ -1291,6 +1315,7 @@ local function think(creature: Creature)
 	-- A non-Charger's charge (W10 phase 3), after the leap on purpose: only inside its range band.
 	local charge = def.Charge
 	local chargeId = creature.chargeId
+	local chargeAllowed = if charge then math.min(charge.Distance, RingLimit.maxTravel(root.Position, facing)) else 0
 	if
 		charge
 		and chargeId
@@ -1300,12 +1325,19 @@ local function think(creature: Creature)
 		and distance <= charge.MaxRange
 		and ActionState.cooldownReady(model, chargeId)
 		and HitQuery.hasLineOfSight(root, targetCombatant)
-		and MovementService.wallClearance(model, facing, charge.Distance, 0) >= Ai.GapCloseMinClearStuds
-		and not RingLimit.outside(root.Position + facing * charge.Distance) -- same rule as the leap
+		and chargeAllowed >= Ai.GapCloseMinUsefulStuds -- shortened by the ring, not refused
+		and MovementService.wallClearance(model, facing, chargeAllowed, 0) >= Ai.GapCloseMinClearStuds
 	then
 		stopMoving(creature)
 		face(creature, targetRoot.Position)
-		local reason = AttackService.tryStartAction(model, chargeId, facing, target, 1)
+		local reason = AttackService.tryStartAction(
+			model,
+			chargeId,
+			facing,
+			target,
+			1,
+			if chargeAllowed < charge.Distance then chargeAllowed else nil
+		)
 		if reason and reason ~= "on cooldown" then
 			CombatLog.line(model, target, chargeId, 0, `rejected:{reason}`)
 		end
@@ -1386,17 +1418,7 @@ local function think(creature: Creature)
 		local reachFrom = if origin
 			then (CFrame.lookAt(root.Position, root.Position + facing) * CFrame.new(origin.X, origin.Y, -origin.Z)).Position
 			else root.Position
-		-- THE RING WINS OVER THE ATTACK HOLD (QUINN 2.12: W27 sat on her at the entrance, 21.8 studs
-		-- past the wall, for 91 s). Clamping goals was not enough, because a creature IN REACH of its
-		-- target stops moving and never asks for a goal again - so a target standing outside the ring
-		-- kept a twin out there with it. A creature outside the ring now walks back in first, whatever
-		-- is in reach: the ring is the arena, and a boss you can only fight from inside the fire is
-		-- the same unwinnable fight in the other direction.
-		if RingLimit.outside(root.Position) then
-			creature.progressAt = os.clock()
-			face(creature, targetRoot.Position)
-			moveToward(creature, targetRoot.Position) -- clamped: the nearest spot inside the ring
-		elseif (targetRoot.Position - reachFrom).Magnitude <= def.AttackRange then
+		if (targetRoot.Position - reachFrom).Magnitude <= def.AttackRange then
 			creature.progressAt = os.clock()
 			creature.unreachableSince = nil
 			creature.repathed = false
