@@ -527,7 +527,7 @@ local function deadTree(parent: Instance, ground: Vector3, rng: Random)
 	local cf = CFrame.new(ground) * CFrame.Angles(rng:NextNumber(-0.1, 0.1), rng:NextNumber(0, math.pi * 2), 0)
 	local r = treeRng
 	-- root flares: wedges sloping down from the trunk foot
-	local roots = r:NextInteger(3, 4)
+	local roots = 3
 	for i = 1, roots do
 		local a = (i / roots) * math.pi * 2 + r:NextNumber(-0.3, 0.3)
 		local len = r:NextNumber(2, 3) * s
@@ -547,10 +547,24 @@ local function deadTree(parent: Instance, ground: Vector3, rng: Random)
 	local at = cf
 	local width = 1.6 * s
 	local tops: { CFrame } = {}
+	local foot, footWidth = cf, width
 	for k = 1, 3 do
 		local h = (if k == 3 then 2.6 else 3.4) * s
 		local piece = at * CFrame.Angles(0, 0, lean) * CFrame.Angles(0, r:NextNumber(0, 1.2), 0)
-		part(m, "Trunk", Vector3.new(width, h, width), piece * CFrame.new(0, h / 2, 0), CHAR, Enum.Material.Wood)
+		-- only the foot blocks you and casts the shadow; the upper pieces are cheap decor
+		part(
+			m,
+			"Trunk",
+			Vector3.new(width, h, width),
+			piece * CFrame.new(0, h / 2, 0),
+			CHAR,
+			Enum.Material.Wood,
+			if k == 1 then nil else DECOR_NOCOLLIDE
+		)
+		if k == 1 then
+			foot = piece
+			footWidth = width
+		end
 		at = piece * CFrame.new(0, h - 0.15 * s, 0)
 		table.insert(tops, at)
 		width *= 0.8
@@ -576,7 +590,10 @@ local function deadTree(parent: Instance, ground: Vector3, rng: Random)
 		local dir = from * CFrame.Angles(0, yaw, 0) * CFrame.Angles(up, 0, 0) -- +X turn tips -Z upward
 		local b = dir * CFrame.new(0, 0, -len / 2)
 		part(m, "Branch", Vector3.new(thick, thick, len), b, CHAR, Enum.Material.Wood, DECOR_NOCOLLIDE)
-		-- a twig forking off the branch end, bending further up
+		-- a twig forking off every other branch end, bending further up
+		if i % 2 == 1 then
+			continue
+		end
 		local tipAt = dir * CFrame.new(0, 0, -len + 0.2)
 		local twig = r:NextNumber(1.2, 2) * s
 		local fork = tipAt
@@ -592,22 +609,21 @@ local function deadTree(parent: Instance, ground: Vector3, rng: Random)
 			DECOR_NOCOLLIDE
 		)
 	end
-	-- ember glow living in the bark: two thin seams on the lower trunk
-	for k = 1, 2 do
-		local a = r:NextNumber(0, math.pi * 2)
-		part(
-			m,
-			"Glow",
-			Vector3.new(0.3 * s, r:NextNumber(1.2, 2.2) * s, 0.2),
-			cf
-				* CFrame.Angles(0, a, 0)
-				* CFrame.new(0, (0.8 + k * 0.9) * s, -0.78 * s)
-				* CFrame.Angles(0, 0, r:NextNumber(-0.3, 0.3)),
-			EMBER,
-			Enum.Material.Neon,
-			DECOR_NOCOLLIDE
-		)
-	end
+	-- ember glow living in the bark: one thin seam on a face of the trunk foot (its own frame, so it
+	-- sits on the bark whatever the lean and turn)
+	local face = r:NextInteger(0, 3) * math.pi / 2
+	part(
+		m,
+		"Glow",
+		Vector3.new(0.3 * s, r:NextNumber(1.4, 2.2) * s, 0.2),
+		foot
+			* CFrame.Angles(0, face, 0)
+			* CFrame.new(0, 1.6 * s, -footWidth / 2 - 0.05)
+			* CFrame.Angles(0, 0, r:NextNumber(-0.3, 0.3)),
+		EMBER,
+		Enum.Material.Neon,
+		DECOR_NOCOLLIDE
+	)
 end
 
 local function basaltPillars(parent: Instance, ground: Vector3, rng: Random, color: Color3)
