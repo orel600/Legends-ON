@@ -154,7 +154,11 @@ local GearLootConfig = {
 		Size = 2.8, -- studs across the dropped piece (1.8 read as 0.5-1 on a phone)
 		SmallSize = 1.4, -- rings and amulets
 		FlySeconds = 10, -- collected anyway after this
-		BeamHeight = { Common = 0, Uncommon = 4, Rare = 7, Epic = 10, Legendary = 16 } :: { [string]: number },
+		-- Common gets a short beam too: without one a grey cloak on the grass read as a sheet of paper
+		-- (Nir's phone video 2.12, Magna 9 / Zora 2)
+		BeamHeight = { Common = 3, Uncommon = 4, Rare = 7, Epic = 10, Legendary = 16 } :: { [string]: number },
+		-- a glowing ring on the ground under every drop, in its tier colour: reads as "loot here" from afar
+		GroundRing = { Diameter = 3.4, Thickness = 0.06, Transparency = 0.35, InnerDiameter = 2.6 },
 		LabelDistance = 45,
 		-- Asta 6 (Nir via Yami 2.12): helmets and chest armor lean toward your class. ClassBias of the
 		-- time the roll picks a base that fits your class (Fits, by player attribute "Class"); the rest

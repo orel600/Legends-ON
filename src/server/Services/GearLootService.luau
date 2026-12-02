@@ -231,7 +231,25 @@ local function spawnDrop(at: Vector3, id: string, owner: Player)
 		e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
 		e.Parent = box
 	end
-	-- the beam: taller for better tiers (none for Common)
+	-- the ground ring: a bright rim with a darker middle, so it reads as a halo (not a plate)
+	local ringLook = Drops.GroundRing
+	for i, d in { ringLook.Diameter, ringLook.InnerDiameter } do
+		local ring = Instance.new("Part")
+		ring.Name = if i == 1 then "Ring" else "RingInner"
+		ring.Shape = Enum.PartType.Cylinder
+		ring.Size = Vector3.new(ringLook.Thickness * i, d, d)
+		ring.CFrame = CFrame.new(base + Vector3.new(0, 0.05 + 0.01 * i, 0)) * CFrame.Angles(0, 0, math.rad(90))
+		ring.Material = if i == 1 then Enum.Material.Neon else Enum.Material.SmoothPlastic
+		ring.Color = if i == 1 then look.Color else look.Color:Lerp(Color3.new(0, 0, 0), 0.7)
+		ring.Transparency = if i == 1 then ringLook.Transparency else 0.45
+		ring.Anchored = true
+		ring.CanCollide = false
+		ring.CanQuery = false
+		ring.CanTouch = false
+		ring.CastShadow = false
+		ring.Parent = host
+	end
+	-- the beam: taller for better tiers
 	local height = Drops.BeamHeight[item.Rarity] or 0
 	if height > 0 then
 		local beam = Instance.new("Part")
