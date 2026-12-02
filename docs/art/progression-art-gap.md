@@ -153,6 +153,35 @@ Nir's `.rbxm` files hold mesh ids, not meshes:
 
 Their triangle counts need either Studio, with the lock, reading `MeshPart` render data, or Nir's source FBX. None of them are on the stage 2-3 wave list, so they are not on the critical path.
 
+### Open-world creatures from Nir's merge (added 2.12.2026, main @1755ae7)
+
+QUINN's server start now warns: `ServerStorage.Models.Creatures.Gnarlhorn is missing: the placeholder look is used instead`. The warning comes from `ModelSwap.template`, through `ModelInventory.note`.
+
+| | Gnarlhorn, "the Forest Tyrant" |
+|---|---|
+| **What it is** | The open-world mini-boss (`WildEliteConfig.Boss`, run by `WildEliteService`). It wakes at a random lair every few minutes, and it is the story's boss step, a Book entry and the "Defeat the Gnarlhorn" feat. **It is not on the stage 2-3 wave path.** |
+| **Model the code wants** | `ServerStorage.Models.Creatures.Gnarlhorn` (`Visual.Template`), scaled to fit 14 × 11 × 8 studs. It is a rigged model with two clips, Walk and Roar. Attack and death are posed in code. |
+| **Look today without it** | The W10 boss **greybox body**: `Type = "W10"` for the hit box and phases, dressed in the "Gnarlhorn skin" parts (`WildEliteConfig`, about line 43). It does **not** borrow the W10 brute mesh. |
+| **Does a model exist?** | **Yes, Nir has one, and it is already in git.** `models/Creatures.rbxm` on main holds `Gnarlhorn`: a Model with 1 skinned MeshPart, an `InitialPoses` folder and an AnimationController, 113 instances. The same file also holds Rimeclaw, Cindermaw, ThornhideCharger, Bogspitter, MossbackBrute, Thornfang, BogToad, RotCrawler and RotSprout. |
+| **Why it is "missing"** | `models/*.rbxm` reach a place only through Nir's CI (`merge-place --models models`) into **his** test place. `rojo serve` into Orel's dev place does not mount `models/`, so Orel's place has none of Nir's creatures. **This is not an art gap.** |
+| **Second catch: the clips** | `GnarlhornWalk` 126029122216831 and `GnarlhornRoar` 115293784600710 were uploaded by Nir's account, RonRonNoa29. The config itself says "they play only in places owned by that account". In Orel's place the Gnarlhorn would stand without walk or roar, even with the model present. The mesh ids are also Nir's uploads, so whether they load in Orel's place has not been tested. |
+| **Triangles** | Not measurable offline: the file holds mesh ids only. |
+
+What fixes it, cheapest first (nothing here is ARI uploading):
+1. **Bring Nir's `Creatures.rbxm` models into Orel's dev place.** The models are already in git, so this is an import of a repo file, not a new asset. Possible routes:
+   - a `merge-place` run (needs Lune);
+   - a Studio "Insert from File" of `models/Creatures.rbxm` into `ServerStorage.Models.Creatures`, keeping Orel's W models.
+   This is MAX's or Orel's call: it changes Orel's place, and the meshes are assets on Nir's account.
+2. **The clips in Orel's place:** either Orel's account re-uploads the two KeyframeSequences (2 uploads, Orel's yes, `AssetIds` changes), or the game is published from Nir's account. In Studio only, the `BossClips` KeyframeSequences play without any upload.
+3. Only if Nir has no usable model: ARI builds one in Blender, rigged to the existing clip skeleton. That is days of work plus uploads. Not recommended while Nir's model exists.
+
+## Questions for Nir (art), for MAX's list
+
+1. **Gnarlhorn and the other creatures in `models/Creatures.rbxm`:** are their meshes public, or at least loadable in a place Orel owns? May we import the file into Orel's dev place?
+2. **Gnarlhorn clips:** can the walk and roar KeyframeSequences, or their source FBX, go into the repo, so that Orel's account can upload them for Orel's place?
+3. **Legend worn sets** (Cindermaw, Gnarlhorn, Rimeclaw and Warden helmets, chests and capes, 12 pieces): do the models exist in his place? Can they be exported to `models/Gear.rbxm`?
+4. **Triangle counts** of his creatures, especially Thornfang (4 meshes, 232 instances) and BogToad (4 meshes). They are wanted for the phone budget; his source FBX files would let ARI measure them.
+
 ## Plan (ARI, no uploads)
 
 1. **Decimate W2, W3, W4, W5, W6, W7 and W9 to ~3.4k** with the tools-lab toolchain: Decimate, OpenCV silhouette score against the 6.8k original, and an FBX with the embedded texture. Work goes in `C:\Orel claude\tools-lab`, with results and scores in `art/progression/`.
