@@ -46,10 +46,13 @@ local AssassinKitConfig = {
 		FourStabs = { Damage = { 6, 6, 6, 6 } }, -- doc
 		LatchFourth = { Damage = { 5, 5, 5, 6 } }, -- doc
 		-- doc: 0.25 s between stabs = windup + 0.1 + recovery
-		Windup = 0.1, -- BOB PLACEHOLDER
-		Recovery = 0.05, -- BOB PLACEHOLDER
+		-- 0.05 is 1.5 frames, far under her 0.12 s phone floor ON PURPOSE: the four stabs are one
+		-- continuous motion, so the recovery is a hand-off and not a settle. The clips are cut from a
+		-- single take and the loader hands a chained step over with no fade (CharacterAnimator).
+		Windup = 0.1, -- doc (DANA kit-timings-final, signed 2.12)
+		Recovery = 0.05, -- doc (DANA kit-timings-final, signed 2.12)
 		BehindDistance = 2.5, -- BOB PLACEHOLDER: where the latching 4th hit puts you behind the target
-		RepositionSeconds = 0.2, -- BOB PLACEHOLDER
+		RepositionSeconds = 0.2, -- doc (DANA kit-timings-final, signed 2.12): the latch version's move-behind, inside the 4th stab
 	},
 
 	Backstab = {
@@ -61,7 +64,7 @@ local AssassinKitConfig = {
 		Recovery = 0.5, -- doc
 		Cooldown = 4, -- doc
 		Width = 3, -- BOB PLACEHOLDER (same as the stabs)
-		Windup = 0.1, -- BOB PLACEHOLDER
+		Windup = 0.1, -- doc (DANA kit-timings-final, signed 2.12)
 		WeakPointSeconds = 4, -- doc
 		WeakPointMultiplier = 1.5, -- doc: another player's charged hit consumes it for x1.5
 	},
@@ -70,17 +73,19 @@ local AssassinKitConfig = {
 		Radius = 10, -- doc
 		Seconds = 2, -- doc
 		Cooldown = 12, -- doc
-		Windup = 0.1, -- BOB PLACEHOLDER
-		Recovery = 0.2, -- BOB PLACEHOLDER
+		-- Under the phone floor on purpose: a panic button that takes a quarter-second to start gets
+		-- the player killed, so the VFX carries the read, not the pose.
+		Windup = 0.1, -- doc (DANA kit-timings-final, signed 2.12)
+		Recovery = 0.2, -- doc (DANA kit-timings-final, signed 2.12)
 	},
 
 	Escape = {
 		Distance = 10, -- doc
 		Cooldown = 3, -- doc
 		LatchMaxRise = 8, -- doc
-		Seconds = 0.2, -- BOB PLACEHOLDER
-		ClimbSeconds = 0.25, -- BOB PLACEHOLDER
-		Recovery = 0.1, -- BOB PLACEHOLDER
+		Seconds = 0.2, -- doc (DANA kit-timings-final, signed 2.12): the middle of blink 0.15 -> dash 0.20 -> roll 0.25
+		ClimbSeconds = 0.25, -- doc (DANA kit-timings-final, signed 2.12)
+		Recovery = 0.1, -- doc (DANA kit-timings-final, signed 2.12): the shortest recovery of any escape - it is his only defence
 	},
 
 	-- Placeholder look: two curved blades on the back (NOVA/ARI replace them).
