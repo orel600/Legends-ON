@@ -48,6 +48,34 @@ local function tintHorizon()
 	end
 end
 
+-- Night sky per area (WorldSceneryConfig.SkyLook): star count switches, moon and sun sizes glide.
+local Look = WorldSceneryConfig.SkyLook
+local sky: Sky? = nil
+local moon, sun = Look.Default.Moon, Look.Default.Sun
+
+local function skyStep(zone: any, t: number)
+	if sky == nil or sky.Parent ~= Lighting then
+		local found = Lighting:FindFirstChildOfClass("Sky")
+		if not found then
+			local made = Instance.new("Sky") -- default textures; only the stars and sizes are ours
+			made.Name = "WorldSky"
+			made.Parent = Lighting
+			found = made
+		end
+		sky = found
+	end
+	local s = sky :: Sky
+	local goal = if type(zone) == "string" and Look.Zones[zone] then Look.Zones[zone] else Look.Default
+	if s.StarCount ~= goal.Stars then
+		s.StarCount = goal.Stars
+	end
+	if math.abs(moon - goal.Moon) + math.abs(sun - goal.Sun) > 0.05 then
+		moon += (goal.Moon - moon) * t
+		sun += (goal.Sun - sun) * t
+		s.MoonAngularSize, s.SunAngularSize = moon, sun
+	end
+end
+
 function SkyClouds.start()
 	local terrain = workspace.Terrain
 	local clouds = terrain:FindFirstChildOfClass("Clouds")
@@ -77,6 +105,9 @@ function SkyClouds.start()
 				c.Enabled = on
 			end
 			goal = if type(zone) == "string" and Cfg.Zones[zone] then Cfg.Zones[zone] else Cfg.Default
+			if on then
+				skyStep(zone, 0.25)
+			end
 		end
 		if not c.Enabled then
 			return

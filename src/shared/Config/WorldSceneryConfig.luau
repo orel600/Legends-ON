@@ -189,6 +189,17 @@ local WorldSceneryConfig = {
 	-- NightShare x the night amount.
 	HorizonNight = { NightColor = C(18, 22, 38), NightShare = 0.72, CheckSeconds = 3 },
 
+	-- Night sky (client SkyClouds; a Sky with the default textures is made if the place has none): stars
+	-- and moon per area. Clear crisp stars over Frostfang, a big storybook moon over the meadow and town,
+	-- few stars through the Ember smoke. Sizes blend with the clouds.
+	SkyLook = {
+		Default = { Stars = 3500, Moon = 16, Sun = 18 },
+		Zones = {
+			Frostfang = { Stars = 5000, Moon = 13, Sun = 16 },
+			Ember = { Stars = 700, Moon = 9, Sun = 22 },
+		} :: { [string]: { Stars: number, Moon: number, Sun: number } },
+	},
+
 	-- Roblox dynamic clouds (client SkyClouds), blended by area. Phones keep them (Roblox lowers cloud
 	-- quality on low graphics levels by itself).
 	Clouds = {
