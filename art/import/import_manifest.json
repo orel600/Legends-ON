@@ -1,0 +1,1892 @@
+[
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/archer/armor_wildwatch/Set_Wildwatch_Belt.fbx",
+  "object": "Set_Wildwatch_Belt",
+  "kind": "armor",
+  "set": "Wildwatch",
+  "piece": "Belt",
+  "target": "ServerStorage.Models.ArmorSets.Wildwatch.Belt",
+  "tris": 144,
+  "size": [
+   0.897,
+   0.122,
+   0.984
+  ],
+  "centre": [
+   0.041,
+   0.304,
+   -0.031
+  ],
+  "texture": "Set_Wildwatch_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/archer/armor_wildwatch/Set_Wildwatch_Boots.fbx",
+  "object": "Set_Wildwatch_Boot_L",
+  "kind": "armor",
+  "set": "Wildwatch",
+  "piece": "Boot_L",
+  "target": "ServerStorage.Models.ArmorSets.Wildwatch.Boot_L",
+  "tris": 160,
+  "size": [
+   0.597,
+   0.52,
+   0.661
+  ],
+  "centre": [
+   -0.64,
+   -2.291,
+   0.113
+  ],
+  "texture": "Set_Wildwatch_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/archer/armor_wildwatch/Set_Wildwatch_Boots.fbx",
+  "object": "Set_Wildwatch_Boot_R",
+  "kind": "armor",
+  "set": "Wildwatch",
+  "piece": "Boot_R",
+  "target": "ServerStorage.Models.ArmorSets.Wildwatch.Boot_R",
+  "tris": 160,
+  "size": [
+   0.597,
+   0.52,
+   0.661
+  ],
+  "centre": [
+   0.64,
+   -2.291,
+   0.113
+  ],
+  "texture": "Set_Wildwatch_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/archer/armor_wildwatch/Set_Wildwatch_Bracers.fbx",
+  "object": "Set_Wildwatch_Bracer_L",
+  "kind": "armor",
+  "set": "Wildwatch",
+  "piece": "Bracer_L",
+  "target": "ServerStorage.Models.ArmorSets.Wildwatch.Bracer_L",
+  "tris": 160,
+  "size": [
+   0.549,
+   0.484,
+   0.581
+  ],
+  "centre": [
+   -1.155,
+   0.095,
+   -0.081
+  ],
+  "texture": "Set_Wildwatch_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/archer/armor_wildwatch/Set_Wildwatch_Bracers.fbx",
+  "object": "Set_Wildwatch_Bracer_R",
+  "kind": "armor",
+  "set": "Wildwatch",
+  "piece": "Bracer_R",
+  "target": "ServerStorage.Models.ArmorSets.Wildwatch.Bracer_R",
+  "tris": 160,
+  "size": [
+   0.549,
+   0.484,
+   0.581
+  ],
+  "centre": [
+   1.155,
+   0.095,
+   -0.081
+  ],
+  "texture": "Set_Wildwatch_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/archer/armor_wildwatch/Set_Wildwatch_Cloak.fbx",
+  "object": "Set_Wildwatch_Cloak",
+  "kind": "armor",
+  "set": "Wildwatch",
+  "piece": "Cloak",
+  "target": "ServerStorage.Models.ArmorSets.Wildwatch.Cloak",
+  "tris": 120,
+  "size": [
+   1.523,
+   1.9,
+   0.434
+  ],
+  "centre": [
+   0.0,
+   0.566,
+   0.965
+  ],
+  "texture": "Set_Wildwatch_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/archer/armor_wildwatch/Set_Wildwatch_Glow.fbx",
+  "object": "Set_Wildwatch_BracerGlow_L",
+  "kind": "armor",
+  "set": "Wildwatch",
+  "piece": "BracerGlow_L",
+  "target": "ServerStorage.Models.ArmorSets.Wildwatch.BracerGlow_L",
+  "tris": 80,
+  "size": [
+   0.465,
+   0.212,
+   0.552
+  ],
+  "centre": [
+   -1.147,
+   0.1,
+   -0.045
+  ],
+  "texture": "Set_Wildwatch_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/archer/armor_wildwatch/Set_Wildwatch_Glow.fbx",
+  "object": "Set_Wildwatch_BracerGlow_R",
+  "kind": "armor",
+  "set": "Wildwatch",
+  "piece": "BracerGlow_R",
+  "target": "ServerStorage.Models.ArmorSets.Wildwatch.BracerGlow_R",
+  "tris": 80,
+  "size": [
+   0.465,
+   0.212,
+   0.552
+  ],
+  "centre": [
+   1.147,
+   0.1,
+   -0.045
+  ],
+  "texture": "Set_Wildwatch_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/archer/armor_wildwatch/Set_Wildwatch_Glow.fbx",
+  "object": "Set_Wildwatch_VestGlow",
+  "kind": "armor",
+  "set": "Wildwatch",
+  "piece": "VestGlow",
+  "target": "ServerStorage.Models.ArmorSets.Wildwatch.VestGlow",
+  "tris": 92,
+  "size": [
+   1.04,
+   0.033,
+   0.552
+  ],
+  "centre": [
+   0.052,
+   1.192,
+   -0.319
+  ],
+  "texture": "Set_Wildwatch_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/archer/armor_wildwatch/Set_Wildwatch_Greaves.fbx",
+  "object": "Set_Wildwatch_Greave_L",
+  "kind": "armor",
+  "set": "Wildwatch",
+  "piece": "Greave_L",
+  "target": "ServerStorage.Models.ArmorSets.Wildwatch.Greave_L",
+  "tris": 80,
+  "size": [
+   0.379,
+   0.443,
+   0.133
+  ],
+  "centre": [
+   -0.538,
+   -1.75,
+   -0.184
+  ],
+  "texture": "Set_Wildwatch_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/archer/armor_wildwatch/Set_Wildwatch_Greaves.fbx",
+  "object": "Set_Wildwatch_Greave_R",
+  "kind": "armor",
+  "set": "Wildwatch",
+  "piece": "Greave_R",
+  "target": "ServerStorage.Models.ArmorSets.Wildwatch.Greave_R",
+  "tris": 80,
+  "size": [
+   0.379,
+   0.443,
+   0.133
+  ],
+  "centre": [
+   0.538,
+   -1.75,
+   -0.184
+  ],
+  "texture": "Set_Wildwatch_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/archer/armor_wildwatch/Set_Wildwatch_Pauldron.fbx",
+  "object": "Set_Wildwatch_Pauldron_L",
+  "kind": "armor",
+  "set": "Wildwatch",
+  "piece": "Pauldron_L",
+  "target": "ServerStorage.Models.ArmorSets.Wildwatch.Pauldron_L",
+  "tris": 104,
+  "size": [
+   0.59,
+   0.491,
+   1.217
+  ],
+  "centre": [
+   -0.633,
+   1.392,
+   0.064
+  ],
+  "texture": "Set_Wildwatch_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/archer/armor_wildwatch/Set_Wildwatch_ThighGuards.fbx",
+  "object": "Set_Wildwatch_ThighGuard_L",
+  "kind": "armor",
+  "set": "Wildwatch",
+  "piece": "ThighGuard_L",
+  "target": "ServerStorage.Models.ArmorSets.Wildwatch.ThighGuard_L",
+  "tris": 80,
+  "size": [
+   0.754,
+   0.536,
+   0.743
+  ],
+  "centre": [
+   -0.473,
+   -0.491,
+   -0.213
+  ],
+  "texture": "Set_Wildwatch_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/archer/armor_wildwatch/Set_Wildwatch_ThighGuards.fbx",
+  "object": "Set_Wildwatch_ThighGuard_R",
+  "kind": "armor",
+  "set": "Wildwatch",
+  "piece": "ThighGuard_R",
+  "target": "ServerStorage.Models.ArmorSets.Wildwatch.ThighGuard_R",
+  "tris": 80,
+  "size": [
+   0.627,
+   0.52,
+   0.566
+  ],
+  "centre": [
+   0.501,
+   -0.488,
+   -0.138
+  ],
+  "texture": "Set_Wildwatch_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/archer/armor_wildwatch/Set_Wildwatch_Vest.fbx",
+  "object": "Set_Wildwatch_Vest",
+  "kind": "armor",
+  "set": "Wildwatch",
+  "piece": "Vest",
+  "target": "ServerStorage.Models.ArmorSets.Wildwatch.Vest",
+  "tris": 188,
+  "size": [
+   0.94,
+   0.681,
+   0.528
+  ],
+  "centre": [
+   0.001,
+   1.088,
+   -0.281
+  ],
+  "texture": "Set_Wildwatch_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/assassin/armor_nightfang/Set_Nightfang_Boots.fbx",
+  "object": "Set_Nightfang_Boot_L",
+  "kind": "armor",
+  "set": "Nightfang",
+  "piece": "Boot_L",
+  "target": "ServerStorage.Models.ArmorSets.Nightfang.Boot_L",
+  "tris": 144,
+  "size": [
+   0.637,
+   0.528,
+   0.923
+  ],
+  "centre": [
+   -0.655,
+   -2.299,
+   0.032
+  ],
+  "texture": "Set_Nightfang_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/assassin/armor_nightfang/Set_Nightfang_Boots.fbx",
+  "object": "Set_Nightfang_Boot_R",
+  "kind": "armor",
+  "set": "Nightfang",
+  "piece": "Boot_R",
+  "target": "ServerStorage.Models.ArmorSets.Nightfang.Boot_R",
+  "tris": 144,
+  "size": [
+   0.631,
+   0.523,
+   0.875
+  ],
+  "centre": [
+   0.664,
+   -2.299,
+   0.059
+  ],
+  "texture": "Set_Nightfang_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/assassin/armor_nightfang/Set_Nightfang_Bracers.fbx",
+  "object": "Set_Nightfang_Bracer_L",
+  "kind": "armor",
+  "set": "Nightfang",
+  "piece": "Bracer_L",
+  "target": "ServerStorage.Models.ArmorSets.Nightfang.Bracer_L",
+  "tris": 144,
+  "size": [
+   0.564,
+   0.588,
+   0.562
+  ],
+  "centre": [
+   -1.239,
+   0.196,
+   0.081
+  ],
+  "texture": "Set_Nightfang_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/assassin/armor_nightfang/Set_Nightfang_Bracers.fbx",
+  "object": "Set_Nightfang_Bracer_R",
+  "kind": "armor",
+  "set": "Nightfang",
+  "piece": "Bracer_R",
+  "target": "ServerStorage.Models.ArmorSets.Nightfang.Bracer_R",
+  "tris": 144,
+  "size": [
+   0.632,
+   0.619,
+   0.592
+  ],
+  "centre": [
+   1.259,
+   0.21,
+   0.103
+  ],
+  "texture": "Set_Nightfang_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/assassin/armor_nightfang/Set_Nightfang_Glow.fbx",
+  "object": "Set_Nightfang_BracerGlow_L",
+  "kind": "armor",
+  "set": "Nightfang",
+  "piece": "BracerGlow_L",
+  "target": "ServerStorage.Models.ArmorSets.Nightfang.BracerGlow_L",
+  "tris": 72,
+  "size": [
+   0.428,
+   0.273,
+   0.537
+  ],
+  "centre": [
+   -1.241,
+   0.21,
+   0.065
+  ],
+  "texture": "Set_Nightfang_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/assassin/armor_nightfang/Set_Nightfang_Glow.fbx",
+  "object": "Set_Nightfang_BracerGlow_R",
+  "kind": "armor",
+  "set": "Nightfang",
+  "piece": "BracerGlow_R",
+  "target": "ServerStorage.Models.ArmorSets.Nightfang.BracerGlow_R",
+  "tris": 72,
+  "size": [
+   0.476,
+   0.292,
+   0.521
+  ],
+  "centre": [
+   1.253,
+   0.216,
+   0.054
+  ],
+  "texture": "Set_Nightfang_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/assassin/armor_nightfang/Set_Nightfang_Glow.fbx",
+  "object": "Set_Nightfang_HarnessGlow",
+  "kind": "armor",
+  "set": "Nightfang",
+  "piece": "HarnessGlow",
+  "target": "ServerStorage.Models.ArmorSets.Nightfang.HarnessGlow",
+  "tris": 96,
+  "size": [
+   1.057,
+   0.028,
+   1.267
+  ],
+  "centre": [
+   -0.026,
+   1.08,
+   0.083
+  ],
+  "texture": "Set_Nightfang_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/assassin/armor_nightfang/Set_Nightfang_Greaves.fbx",
+  "object": "Set_Nightfang_Greave_L",
+  "kind": "armor",
+  "set": "Nightfang",
+  "piece": "Greave_L",
+  "target": "ServerStorage.Models.ArmorSets.Nightfang.Greave_L",
+  "tris": 80,
+  "size": [
+   0.36,
+   0.476,
+   0.112
+  ],
+  "centre": [
+   -0.545,
+   -1.787,
+   -0.179
+  ],
+  "texture": "Set_Nightfang_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/assassin/armor_nightfang/Set_Nightfang_Greaves.fbx",
+  "object": "Set_Nightfang_Greave_R",
+  "kind": "armor",
+  "set": "Nightfang",
+  "piece": "Greave_R",
+  "target": "ServerStorage.Models.ArmorSets.Nightfang.Greave_R",
+  "tris": 80,
+  "size": [
+   0.367,
+   0.477,
+   0.099
+  ],
+  "centre": [
+   0.549,
+   -1.787,
+   -0.172
+  ],
+  "texture": "Set_Nightfang_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/assassin/armor_nightfang/Set_Nightfang_Harness.fbx",
+  "object": "Set_Nightfang_Harness",
+  "kind": "armor",
+  "set": "Nightfang",
+  "piece": "Harness",
+  "target": "ServerStorage.Models.ArmorSets.Nightfang.Harness",
+  "tris": 192,
+  "size": [
+   1.032,
+   0.333,
+   1.261
+  ],
+  "centre": [
+   -0.012,
+   1.071,
+   0.109
+  ],
+  "texture": "Set_Nightfang_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/assassin/armor_nightfang/Set_Nightfang_Mask.fbx",
+  "object": "Set_Nightfang_Mask",
+  "kind": "armor",
+  "set": "Nightfang",
+  "piece": "Mask",
+  "target": "ServerStorage.Models.ArmorSets.Nightfang.Mask",
+  "tris": 104,
+  "size": [
+   0.829,
+   0.245,
+   0.323
+  ],
+  "centre": [
+   0.026,
+   1.982,
+   -0.22
+  ],
+  "texture": "Set_Nightfang_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/assassin/armor_nightfang/Set_Nightfang_PadLeft.fbx",
+  "object": "Set_Nightfang_Pad_L",
+  "kind": "armor",
+  "set": "Nightfang",
+  "piece": "Pad_L",
+  "target": "ServerStorage.Models.ArmorSets.Nightfang.Pad_L",
+  "tris": 92,
+  "size": [
+   0.579,
+   0.425,
+   0.914
+  ],
+  "centre": [
+   -0.703,
+   1.423,
+   0.256
+  ],
+  "texture": "Set_Nightfang_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/assassin/armor_nightfang/Set_Nightfang_PadRight.fbx",
+  "object": "Set_Nightfang_PadGlow_R",
+  "kind": "armor",
+  "set": "Nightfang",
+  "piece": "PadGlow_R",
+  "target": "ServerStorage.Models.ArmorSets.Nightfang.PadGlow_R",
+  "tris": 68,
+  "size": [
+   0.735,
+   0.275,
+   1.227
+  ],
+  "centre": [
+   0.71,
+   1.391,
+   0.136
+  ],
+  "texture": "Set_Nightfang_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/assassin/armor_nightfang/Set_Nightfang_PadRight.fbx",
+  "object": "Set_Nightfang_Pad_R",
+  "kind": "armor",
+  "set": "Nightfang",
+  "piece": "Pad_R",
+  "target": "ServerStorage.Models.ArmorSets.Nightfang.Pad_R",
+  "tris": 140,
+  "size": [
+   0.912,
+   0.568,
+   1.424
+  ],
+  "centre": [
+   0.606,
+   1.388,
+   0.195
+  ],
+  "texture": "Set_Nightfang_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/assassin/armor_nightfang/Set_Nightfang_Scarf.fbx",
+  "object": "Set_Nightfang_Scarf",
+  "kind": "armor",
+  "set": "Nightfang",
+  "piece": "Scarf",
+  "target": "ServerStorage.Models.ArmorSets.Nightfang.Scarf",
+  "tris": 60,
+  "size": [
+   0.525,
+   1.7,
+   0.415
+  ],
+  "centre": [
+   0.0,
+   0.677,
+   0.96
+  ],
+  "texture": "Set_Nightfang_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/assassin/armor_nightfang/Set_Nightfang_Wrap.fbx",
+  "object": "Set_Nightfang_Wrap",
+  "kind": "armor",
+  "set": "Nightfang",
+  "piece": "Wrap",
+  "target": "ServerStorage.Models.ArmorSets.Nightfang.Wrap",
+  "tris": 176,
+  "size": [
+   0.899,
+   0.156,
+   0.974
+  ],
+  "centre": [
+   -0.019,
+   0.313,
+   -0.008
+  ],
+  "texture": "Set_Nightfang_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/mage/armor_starmantle/Set_Starmantle_Cape.fbx",
+  "object": "Set_Starmantle_Cape",
+  "kind": "armor",
+  "set": "Starmantle",
+  "piece": "Cape",
+  "target": "ServerStorage.Models.ArmorSets.Starmantle.Cape",
+  "tris": 120,
+  "size": [
+   1.523,
+   3.2,
+   0.434
+  ],
+  "centre": [
+   0.0,
+   -0.062,
+   0.987
+  ],
+  "texture": "Set_Starmantle_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/mage/armor_starmantle/Set_Starmantle_Chest.fbx",
+  "object": "Set_Starmantle_Chest",
+  "kind": "armor",
+  "set": "Starmantle",
+  "piece": "Chest",
+  "target": "ServerStorage.Models.ArmorSets.Starmantle.Chest",
+  "tris": 172,
+  "size": [
+   1.057,
+   0.563,
+   0.356
+  ],
+  "centre": [
+   0.0,
+   1.167,
+   -0.327
+  ],
+  "texture": "Set_Starmantle_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/mage/armor_starmantle/Set_Starmantle_Collar.fbx",
+  "object": "Set_Starmantle_Collar",
+  "kind": "armor",
+  "set": "Starmantle",
+  "piece": "Collar",
+  "target": "ServerStorage.Models.ArmorSets.Starmantle.Collar",
+  "tris": 140,
+  "size": [
+   1.06,
+   0.225,
+   0.811
+  ],
+  "centre": [
+   -0.0,
+   1.673,
+   -0.117
+  ],
+  "texture": "Set_Starmantle_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/mage/armor_starmantle/Set_Starmantle_Cuffs.fbx",
+  "object": "Set_Starmantle_Cuff_L",
+  "kind": "armor",
+  "set": "Starmantle",
+  "piece": "Cuff_L",
+  "target": "ServerStorage.Models.ArmorSets.Starmantle.Cuff_L",
+  "tris": 120,
+  "size": [
+   0.472,
+   0.383,
+   0.513
+  ],
+  "centre": [
+   -1.322,
+   0.083,
+   -0.122
+  ],
+  "texture": "Set_Starmantle_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/mage/armor_starmantle/Set_Starmantle_Cuffs.fbx",
+  "object": "Set_Starmantle_Cuff_R",
+  "kind": "armor",
+  "set": "Starmantle",
+  "piece": "Cuff_R",
+  "target": "ServerStorage.Models.ArmorSets.Starmantle.Cuff_R",
+  "tris": 120,
+  "size": [
+   0.472,
+   0.383,
+   0.513
+  ],
+  "centre": [
+   1.322,
+   0.083,
+   -0.122
+  ],
+  "texture": "Set_Starmantle_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/mage/armor_starmantle/Set_Starmantle_Glow.fbx",
+  "object": "Set_Starmantle_ChestGlow",
+  "kind": "armor",
+  "set": "Starmantle",
+  "piece": "ChestGlow",
+  "target": "ServerStorage.Models.ArmorSets.Starmantle.ChestGlow",
+  "tris": 84,
+  "size": [
+   0.99,
+   0.034,
+   0.279
+  ],
+  "centre": [
+   -0.0,
+   1.274,
+   -0.37
+  ],
+  "texture": "Set_Starmantle_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/mage/armor_starmantle/Set_Starmantle_Glow.fbx",
+  "object": "Set_Starmantle_CuffGlow_L",
+  "kind": "armor",
+  "set": "Starmantle",
+  "piece": "CuffGlow_L",
+  "target": "ServerStorage.Models.ArmorSets.Starmantle.CuffGlow_L",
+  "tris": 80,
+  "size": [
+   0.493,
+   0.285,
+   0.492
+  ],
+  "centre": [
+   -1.307,
+   0.104,
+   -0.09
+  ],
+  "texture": "Set_Starmantle_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/mage/armor_starmantle/Set_Starmantle_Glow.fbx",
+  "object": "Set_Starmantle_CuffGlow_R",
+  "kind": "armor",
+  "set": "Starmantle",
+  "piece": "CuffGlow_R",
+  "target": "ServerStorage.Models.ArmorSets.Starmantle.CuffGlow_R",
+  "tris": 80,
+  "size": [
+   0.493,
+   0.285,
+   0.492
+  ],
+  "centre": [
+   1.307,
+   0.104,
+   -0.09
+  ],
+  "texture": "Set_Starmantle_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/mage/armor_starmantle/Set_Starmantle_Mantle.fbx",
+  "object": "Set_Starmantle_Mantle_L",
+  "kind": "armor",
+  "set": "Starmantle",
+  "piece": "Mantle_L",
+  "target": "ServerStorage.Models.ArmorSets.Starmantle.Mantle_L",
+  "tris": 104,
+  "size": [
+   0.866,
+   0.494,
+   1.408
+  ],
+  "centre": [
+   -0.697,
+   1.429,
+   0.183
+  ],
+  "texture": "Set_Starmantle_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/mage/armor_starmantle/Set_Starmantle_Mantle.fbx",
+  "object": "Set_Starmantle_Mantle_R",
+  "kind": "armor",
+  "set": "Starmantle",
+  "piece": "Mantle_R",
+  "target": "ServerStorage.Models.ArmorSets.Starmantle.Mantle_R",
+  "tris": 104,
+  "size": [
+   0.866,
+   0.494,
+   1.408
+  ],
+  "centre": [
+   0.697,
+   1.429,
+   0.183
+  ],
+  "texture": "Set_Starmantle_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/mage/armor_starmantle/Set_Starmantle_Sash.fbx",
+  "object": "Set_Starmantle_Sash",
+  "kind": "armor",
+  "set": "Starmantle",
+  "piece": "Sash",
+  "target": "ServerStorage.Models.ArmorSets.Starmantle.Sash",
+  "tris": 192,
+  "size": [
+   0.917,
+   0.147,
+   0.926
+  ],
+  "centre": [
+   0.0,
+   0.33,
+   -0.007
+  ],
+  "texture": "Set_Starmantle_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/tank/armor_claude/Set_Claude_Back.fbx",
+  "object": "Set_Claude_Back",
+  "kind": "armor",
+  "set": "Claude",
+  "piece": "Back",
+  "target": "ServerStorage.Models.ArmorSets.Claude.Back",
+  "tris": 310,
+  "size": [
+   2.069,
+   1.364,
+   0.866
+  ],
+  "centre": [
+   -0.001,
+   1.274,
+   0.833
+  ],
+  "texture": "Set_Claude_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/tank/armor_claude/Set_Claude_Boot.fbx",
+  "object": "Set_Claude_Boot_L",
+  "kind": "armor",
+  "set": "Claude",
+  "piece": "Boot_L",
+  "target": "ServerStorage.Models.ArmorSets.Claude.Boot_L",
+  "tris": 163,
+  "size": [
+   1.021,
+   0.403,
+   2.317
+  ],
+  "centre": [
+   -1.038,
+   -2.439,
+   0.023
+  ],
+  "texture": "Set_Claude_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/tank/armor_claude/Set_Claude_Boot.fbx",
+  "object": "Set_Claude_Boot_R",
+  "kind": "armor",
+  "set": "Claude",
+  "piece": "Boot_R",
+  "target": "ServerStorage.Models.ArmorSets.Claude.Boot_R",
+  "tris": 163,
+  "size": [
+   1.021,
+   0.403,
+   2.317
+  ],
+  "centre": [
+   1.038,
+   -2.439,
+   0.023
+  ],
+  "texture": "Set_Claude_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/tank/armor_claude/Set_Claude_Chest.fbx",
+  "object": "Set_Claude_Chest",
+  "kind": "armor",
+  "set": "Claude",
+  "piece": "Chest",
+  "target": "ServerStorage.Models.ArmorSets.Claude.Chest",
+  "tris": 1029,
+  "size": [
+   2.276,
+   1.762,
+   1.752
+  ],
+  "centre": [
+   -0.005,
+   1.172,
+   -0.076
+  ],
+  "texture": "Set_Claude_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/tank/armor_claude/Set_Claude_Forearm.fbx",
+  "object": "Set_Claude_Forearm_L",
+  "kind": "armor",
+  "set": "Claude",
+  "piece": "Forearm_L",
+  "target": "ServerStorage.Models.ArmorSets.Claude.Forearm_L",
+  "tris": 133,
+  "size": [
+   1.147,
+   0.925,
+   1.198
+  ],
+  "centre": [
+   -1.681,
+   0.359,
+   0.111
+  ],
+  "texture": "Set_Claude_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/tank/armor_claude/Set_Claude_Forearm.fbx",
+  "object": "Set_Claude_Forearm_R",
+  "kind": "armor",
+  "set": "Claude",
+  "piece": "Forearm_R",
+  "target": "ServerStorage.Models.ArmorSets.Claude.Forearm_R",
+  "tris": 133,
+  "size": [
+   1.19,
+   0.926,
+   1.188
+  ],
+  "centre": [
+   1.67,
+   0.357,
+   0.115
+  ],
+  "texture": "Set_Claude_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/tank/armor_claude/Set_Claude_Hip.fbx",
+  "object": "Set_Claude_Hip_L",
+  "kind": "armor",
+  "set": "Claude",
+  "piece": "Hip_L",
+  "target": "ServerStorage.Models.ArmorSets.Claude.Hip_L",
+  "tris": 173,
+  "size": [
+   0.926,
+   0.596,
+   0.956
+  ],
+  "centre": [
+   -0.586,
+   0.226,
+   -0.266
+  ],
+  "texture": "Set_Claude_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/tank/armor_claude/Set_Claude_Hip.fbx",
+  "object": "Set_Claude_Hip_R",
+  "kind": "armor",
+  "set": "Claude",
+  "piece": "Hip_R",
+  "target": "ServerStorage.Models.ArmorSets.Claude.Hip_R",
+  "tris": 172,
+  "size": [
+   0.921,
+   0.596,
+   0.961
+  ],
+  "centre": [
+   0.584,
+   0.226,
+   -0.269
+  ],
+  "texture": "Set_Claude_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/tank/armor_claude/Set_Claude_Knee.fbx",
+  "object": "Set_Claude_Knee_L",
+  "kind": "armor",
+  "set": "Claude",
+  "piece": "Knee_L",
+  "target": "ServerStorage.Models.ArmorSets.Claude.Knee_L",
+  "tris": 135,
+  "size": [
+   1.155,
+   0.566,
+   0.656
+  ],
+  "centre": [
+   -1.004,
+   -1.034,
+   -0.197
+  ],
+  "texture": "Set_Claude_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/tank/armor_claude/Set_Claude_Knee.fbx",
+  "object": "Set_Claude_Knee_R",
+  "kind": "armor",
+  "set": "Claude",
+  "piece": "Knee_R",
+  "target": "ServerStorage.Models.ArmorSets.Claude.Knee_R",
+  "tris": 135,
+  "size": [
+   1.156,
+   0.566,
+   0.656
+  ],
+  "centre": [
+   1.004,
+   -1.034,
+   -0.197
+  ],
+  "texture": "Set_Claude_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/tank/armor_claude/Set_Claude_Shin.fbx",
+  "object": "Set_Claude_Shin_L",
+  "kind": "armor",
+  "set": "Claude",
+  "piece": "Shin_L",
+  "target": "ServerStorage.Models.ArmorSets.Claude.Shin_L",
+  "tris": 167,
+  "size": [
+   1.041,
+   0.8,
+   1.118
+  ],
+  "centre": [
+   -0.897,
+   -2.016,
+   0.168
+  ],
+  "texture": "Set_Claude_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/tank/armor_claude/Set_Claude_Shin.fbx",
+  "object": "Set_Claude_Shin_R",
+  "kind": "armor",
+  "set": "Claude",
+  "piece": "Shin_R",
+  "target": "ServerStorage.Models.ArmorSets.Claude.Shin_R",
+  "tris": 167,
+  "size": [
+   1.032,
+   0.805,
+   1.11
+  ],
+  "centre": [
+   0.904,
+   -2.017,
+   0.163
+  ],
+  "texture": "Set_Claude_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/tank/armor_claude/Set_Claude_Shoulder.fbx",
+  "object": "Set_Claude_Shoulder_L",
+  "kind": "armor",
+  "set": "Claude",
+  "piece": "Shoulder_L",
+  "target": "ServerStorage.Models.ArmorSets.Claude.Shoulder_L",
+  "tris": 294,
+  "size": [
+   1.468,
+   1.857,
+   1.81
+  ],
+  "centre": [
+   -1.26,
+   1.456,
+   0.182
+  ],
+  "texture": "Set_Claude_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/tank/armor_claude/Set_Claude_Shoulder.fbx",
+  "object": "Set_Claude_Shoulder_R",
+  "kind": "armor",
+  "set": "Claude",
+  "piece": "Shoulder_R",
+  "target": "ServerStorage.Models.ArmorSets.Claude.Shoulder_R",
+  "tris": 294,
+  "size": [
+   1.445,
+   1.85,
+   1.742
+  ],
+  "centre": [
+   1.267,
+   1.453,
+   0.173
+  ],
+  "texture": "Set_Claude_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/tank/armor_claude/Set_Claude_ShoulderCap.fbx",
+  "object": "Set_Claude_ShoulderCap_L",
+  "kind": "armor",
+  "set": "Claude",
+  "piece": "ShoulderCap_L",
+  "target": "ServerStorage.Models.ArmorSets.Claude.ShoulderCap_L",
+  "tris": 130,
+  "size": [
+   1.257,
+   0.785,
+   1.782
+  ],
+  "centre": [
+   -1.161,
+   2.029,
+   0.176
+  ],
+  "texture": "Set_Claude_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/tank/armor_claude/Set_Claude_ShoulderCap.fbx",
+  "object": "Set_Claude_ShoulderCap_R",
+  "kind": "armor",
+  "set": "Claude",
+  "piece": "ShoulderCap_R",
+  "target": "ServerStorage.Models.ArmorSets.Claude.ShoulderCap_R",
+  "tris": 130,
+  "size": [
+   1.225,
+   0.766,
+   1.723
+  ],
+  "centre": [
+   1.162,
+   2.029,
+   0.176
+  ],
+  "texture": "Set_Claude_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/tank/armor_claude/Set_Claude_Thigh.fbx",
+  "object": "Set_Claude_Thigh_L",
+  "kind": "armor",
+  "set": "Claude",
+  "piece": "Thigh_L",
+  "target": "ServerStorage.Models.ArmorSets.Claude.Thigh_L",
+  "tris": 128,
+  "size": [
+   0.971,
+   0.913,
+   1.104
+  ],
+  "centre": [
+   -0.871,
+   -0.425,
+   -0.149
+  ],
+  "texture": "Set_Claude_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/tank/armor_claude/Set_Claude_Thigh.fbx",
+  "object": "Set_Claude_Thigh_R",
+  "kind": "armor",
+  "set": "Claude",
+  "piece": "Thigh_R",
+  "target": "ServerStorage.Models.ArmorSets.Claude.Thigh_R",
+  "tris": 126,
+  "size": [
+   0.99,
+   0.894,
+   1.105
+  ],
+  "centre": [
+   0.854,
+   -0.41,
+   -0.15
+  ],
+  "texture": "Set_Claude_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/warrior/armor_stormguard/Set_Stormguard_Belt.fbx",
+  "object": "Set_Stormguard_Belt",
+  "kind": "armor",
+  "set": "Stormguard",
+  "piece": "Belt",
+  "target": "ServerStorage.Models.ArmorSets.Stormguard.Belt",
+  "tris": 224,
+  "size": [
+   0.961,
+   0.174,
+   1.12
+  ],
+  "centre": [
+   -0.0,
+   0.325,
+   -0.101
+  ],
+  "texture": "Set_Stormguard_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/warrior/armor_stormguard/Set_Stormguard_Boots.fbx",
+  "object": "Set_Stormguard_Boot_L",
+  "kind": "armor",
+  "set": "Stormguard",
+  "piece": "Boot_L",
+  "target": "ServerStorage.Models.ArmorSets.Stormguard.Boot_L",
+  "tris": 192,
+  "size": [
+   0.856,
+   0.469,
+   1.102
+  ],
+  "centre": [
+   -0.755,
+   -2.321,
+   -0.024
+  ],
+  "texture": "Set_Stormguard_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/warrior/armor_stormguard/Set_Stormguard_Boots.fbx",
+  "object": "Set_Stormguard_Boot_R",
+  "kind": "armor",
+  "set": "Stormguard",
+  "piece": "Boot_R",
+  "target": "ServerStorage.Models.ArmorSets.Stormguard.Boot_R",
+  "tris": 192,
+  "size": [
+   0.856,
+   0.469,
+   1.102
+  ],
+  "centre": [
+   0.755,
+   -2.321,
+   -0.024
+  ],
+  "texture": "Set_Stormguard_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/warrior/armor_stormguard/Set_Stormguard_Bracers.fbx",
+  "object": "Set_Stormguard_Bracer_L",
+  "kind": "armor",
+  "set": "Stormguard",
+  "piece": "Bracer_L",
+  "target": "ServerStorage.Models.ArmorSets.Stormguard.Bracer_L",
+  "tris": 160,
+  "size": [
+   0.727,
+   0.526,
+   0.781
+  ],
+  "centre": [
+   -1.334,
+   0.138,
+   -0.118
+  ],
+  "texture": "Set_Stormguard_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/warrior/armor_stormguard/Set_Stormguard_Bracers.fbx",
+  "object": "Set_Stormguard_Bracer_R",
+  "kind": "armor",
+  "set": "Stormguard",
+  "piece": "Bracer_R",
+  "target": "ServerStorage.Models.ArmorSets.Stormguard.Bracer_R",
+  "tris": 160,
+  "size": [
+   0.706,
+   0.524,
+   0.782
+  ],
+  "centre": [
+   1.345,
+   0.137,
+   -0.118
+  ],
+  "texture": "Set_Stormguard_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/warrior/armor_stormguard/Set_Stormguard_Cape.fbx",
+  "object": "Set_Stormguard_Cape",
+  "kind": "armor",
+  "set": "Stormguard",
+  "piece": "Cape",
+  "target": "ServerStorage.Models.ArmorSets.Stormguard.Cape",
+  "tris": 120,
+  "size": [
+   1.523,
+   2.8,
+   0.434
+  ],
+  "centre": [
+   0.0,
+   0.15,
+   1.049
+  ],
+  "texture": "Set_Stormguard_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/warrior/armor_stormguard/Set_Stormguard_Chest.fbx",
+  "object": "Set_Stormguard_Chest",
+  "kind": "armor",
+  "set": "Stormguard",
+  "piece": "Chest",
+  "target": "ServerStorage.Models.ArmorSets.Stormguard.Chest",
+  "tris": 256,
+  "size": [
+   1.162,
+   0.867,
+   0.789
+  ],
+  "centre": [
+   -0.0,
+   1.139,
+   -0.293
+  ],
+  "texture": "Set_Stormguard_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/warrior/armor_stormguard/Set_Stormguard_Glow.fbx",
+  "object": "Set_Stormguard_BracerGlow_L",
+  "kind": "armor",
+  "set": "Stormguard",
+  "piece": "BracerGlow_L",
+  "target": "ServerStorage.Models.ArmorSets.Stormguard.BracerGlow_L",
+  "tris": 96,
+  "size": [
+   0.519,
+   0.174,
+   0.64
+  ],
+  "centre": [
+   -1.312,
+   0.19,
+   -0.076
+  ],
+  "texture": "Set_Stormguard_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/warrior/armor_stormguard/Set_Stormguard_Glow.fbx",
+  "object": "Set_Stormguard_BracerGlow_R",
+  "kind": "armor",
+  "set": "Stormguard",
+  "piece": "BracerGlow_R",
+  "target": "ServerStorage.Models.ArmorSets.Stormguard.BracerGlow_R",
+  "tris": 96,
+  "size": [
+   0.532,
+   0.174,
+   0.64
+  ],
+  "centre": [
+   1.314,
+   0.188,
+   -0.076
+  ],
+  "texture": "Set_Stormguard_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/warrior/armor_stormguard/Set_Stormguard_Glow.fbx",
+  "object": "Set_Stormguard_ChestGlow",
+  "kind": "armor",
+  "set": "Stormguard",
+  "piece": "ChestGlow",
+  "target": "ServerStorage.Models.ArmorSets.Stormguard.ChestGlow",
+  "tris": 100,
+  "size": [
+   0.862,
+   0.04,
+   0.761
+  ],
+  "centre": [
+   0.132,
+   1.364,
+   -0.354
+  ],
+  "texture": "Set_Stormguard_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/warrior/armor_stormguard/Set_Stormguard_Greaves.fbx",
+  "object": "Set_Stormguard_Greave_L",
+  "kind": "armor",
+  "set": "Stormguard",
+  "piece": "Greave_L",
+  "target": "ServerStorage.Models.ArmorSets.Stormguard.Greave_L",
+  "tris": 140,
+  "size": [
+   0.706,
+   0.598,
+   0.277
+  ],
+  "centre": [
+   -0.644,
+   -1.785,
+   -0.201
+  ],
+  "texture": "Set_Stormguard_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/warrior/armor_stormguard/Set_Stormguard_Greaves.fbx",
+  "object": "Set_Stormguard_Greave_R",
+  "kind": "armor",
+  "set": "Stormguard",
+  "piece": "Greave_R",
+  "target": "ServerStorage.Models.ArmorSets.Stormguard.Greave_R",
+  "tris": 140,
+  "size": [
+   0.706,
+   0.598,
+   0.277
+  ],
+  "centre": [
+   0.644,
+   -1.785,
+   -0.201
+  ],
+  "texture": "Set_Stormguard_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/warrior/armor_stormguard/Set_Stormguard_Pauldrons.fbx",
+  "object": "Set_Stormguard_Pauldron_L",
+  "kind": "armor",
+  "set": "Stormguard",
+  "piece": "Pauldron_L",
+  "target": "ServerStorage.Models.ArmorSets.Stormguard.Pauldron_L",
+  "tris": 216,
+  "size": [
+   0.41,
+   0.532,
+   0.863
+  ],
+  "centre": [
+   -0.966,
+   1.637,
+   0.102
+  ],
+  "texture": "Set_Stormguard_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/warrior/armor_stormguard/Set_Stormguard_Pauldrons.fbx",
+  "object": "Set_Stormguard_Pauldron_R",
+  "kind": "armor",
+  "set": "Stormguard",
+  "piece": "Pauldron_R",
+  "target": "ServerStorage.Models.ArmorSets.Stormguard.Pauldron_R",
+  "tris": 216,
+  "size": [
+   0.907,
+   0.846,
+   1.484
+  ],
+  "centre": [
+   1.231,
+   1.626,
+   0.126
+  ],
+  "texture": "Set_Stormguard_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/warrior/armor_stormguard/Set_Stormguard_Sleeves.fbx",
+  "object": "Set_Stormguard_Sleeve_L",
+  "kind": "armor",
+  "set": "Stormguard",
+  "piece": "Sleeve_L",
+  "target": "ServerStorage.Models.ArmorSets.Stormguard.Sleeve_L",
+  "tris": 120,
+  "size": [
+   0.767,
+   0.608,
+   0.734
+  ],
+  "centre": [
+   -0.852,
+   1.01,
+   0.098
+  ],
+  "texture": "Set_Stormguard_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/warrior/armor_stormguard/Set_Stormguard_Sleeves.fbx",
+  "object": "Set_Stormguard_Sleeve_R",
+  "kind": "armor",
+  "set": "Stormguard",
+  "piece": "Sleeve_R",
+  "target": "ServerStorage.Models.ArmorSets.Stormguard.Sleeve_R",
+  "tris": 120,
+  "size": [
+   0.977,
+   0.792,
+   1.13
+  ],
+  "centre": [
+   0.956,
+   1.088,
+   0.196
+  ],
+  "texture": "Set_Stormguard_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/warrior/armor_stormguard/Set_Stormguard_Tassets.fbx",
+  "object": "Set_Stormguard_Tasset_L",
+  "kind": "armor",
+  "set": "Stormguard",
+  "piece": "Tasset_L",
+  "target": "ServerStorage.Models.ArmorSets.Stormguard.Tasset_L",
+  "tris": 92,
+  "size": [
+   1.057,
+   0.552,
+   0.897
+  ],
+  "centre": [
+   -0.539,
+   -0.239,
+   -0.223
+  ],
+  "texture": "Set_Stormguard_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/warrior/armor_stormguard/Set_Stormguard_Tassets.fbx",
+  "object": "Set_Stormguard_Tasset_R",
+  "kind": "armor",
+  "set": "Stormguard",
+  "piece": "Tasset_R",
+  "target": "ServerStorage.Models.ArmorSets.Stormguard.Tasset_R",
+  "tris": 92,
+  "size": [
+   1.032,
+   0.546,
+   0.897
+  ],
+  "centre": [
+   0.552,
+   -0.236,
+   -0.223
+  ],
+  "texture": "Set_Stormguard_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/crown/Set_Crown_Archer.fbx",
+  "object": "Set_Crown_Crown_Archer",
+  "kind": "armor",
+  "set": "Crown",
+  "piece": "Crown_Archer",
+  "target": "ServerStorage.Models.ArmorSets.Crown.Crown_Archer",
+  "tris": 248,
+  "size": [
+   0.846,
+   0.585,
+   1.03
+  ],
+  "centre": [
+   -0.019,
+   2.568,
+   -0.04
+  ],
+  "texture": "Set_Crown_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/crown/Set_Crown_Assassin.fbx",
+  "object": "Set_Crown_Crown_Assassin",
+  "kind": "armor",
+  "set": "Crown",
+  "piece": "Crown_Assassin",
+  "target": "ServerStorage.Models.ArmorSets.Crown.Crown_Assassin",
+  "tris": 248,
+  "size": [
+   0.852,
+   0.586,
+   0.994
+  ],
+  "centre": [
+   0.057,
+   2.576,
+   0.009
+  ],
+  "texture": "Set_Crown_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/crown/Set_Crown_Mage.fbx",
+  "object": "Set_Crown_Crown_Mage",
+  "kind": "armor",
+  "set": "Crown",
+  "piece": "Crown_Mage",
+  "target": "ServerStorage.Models.ArmorSets.Crown.Crown_Mage",
+  "tris": 248,
+  "size": [
+   0.739,
+   0.587,
+   0.829
+  ],
+  "centre": [
+   0.0,
+   2.583,
+   -0.032
+  ],
+  "texture": "Set_Crown_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/crown/Set_Crown_Tank.fbx",
+  "object": "Set_Crown_Crown_Tank",
+  "kind": "armor",
+  "set": "Crown",
+  "piece": "Crown_Tank",
+  "target": "ServerStorage.Models.ArmorSets.Crown.Crown_Tank",
+  "tris": 248,
+  "size": [
+   0.866,
+   0.597,
+   0.96
+  ],
+  "centre": [
+   -0.0,
+   3.005,
+   -0.038
+  ],
+  "texture": "Set_Crown_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "ArmorSets",
+  "file": "assets/char/crown/Set_Crown_Warrior.fbx",
+  "object": "Set_Crown_Crown_Warrior",
+  "kind": "armor",
+  "set": "Crown",
+  "piece": "Crown_Warrior",
+  "target": "ServerStorage.Models.ArmorSets.Crown.Crown_Warrior",
+  "tris": 248,
+  "size": [
+   0.824,
+   0.588,
+   0.933
+  ],
+  "centre": [
+   0.039,
+   2.591,
+   -0.013
+  ],
+  "texture": "Set_Crown_palette.png (next to the FBX)"
+ },
+ {
+  "batch": "Creatures",
+  "file": "C:/Orel claude/tools-lab/out/creatures/w2_lowpoly.fbx",
+  "object": "W2_Serpent",
+  "kind": "creature",
+  "set": "W2",
+  "piece": "W2_Serpent",
+  "target": "ServerStorage.Models.Creatures.W2.W2_Serpent",
+  "tris": 3400,
+  "size": [
+   0.341,
+   0.424,
+   0.56
+  ],
+  "centre": [
+   -0.0,
+   0.212,
+   0.0
+  ],
+  "texture": "embedded in the FBX"
+ },
+ {
+  "batch": "Creatures",
+  "file": "C:/Orel claude/tools-lab/out/creatures/w3_lowpoly.fbx",
+  "object": "W3_Charger",
+  "kind": "creature",
+  "set": "W3",
+  "piece": "W3_Charger",
+  "target": "ServerStorage.Models.Creatures.W3.W3_Charger",
+  "tris": 3399,
+  "size": [
+   0.537,
+   0.63,
+   0.896
+  ],
+  "centre": [
+   -0.0,
+   0.315,
+   -0.0
+  ],
+  "texture": "embedded in the FBX"
+ },
+ {
+  "batch": "Creatures",
+  "file": "C:/Orel claude/tools-lab/out/creatures/w4_lowpoly.fbx",
+  "object": "W4_Siren",
+  "kind": "creature",
+  "set": "W4",
+  "piece": "W4_Siren",
+  "target": "ServerStorage.Models.Creatures.W4.W4_Siren",
+  "tris": 3397,
+  "size": [
+   0.716,
+   0.728,
+   0.301
+  ],
+  "centre": [
+   0.006,
+   -0.0,
+   -0.0
+  ],
+  "texture": "embedded in the FBX"
+ },
+ {
+  "batch": "Creatures",
+  "file": "C:/Orel claude/tools-lab/out/creatures/w5_lowpoly.fbx",
+  "object": "W5_Quill",
+  "kind": "creature",
+  "set": "W5",
+  "piece": "W5_Quill",
+  "target": "ServerStorage.Models.Creatures.W5.W5_Quill",
+  "tris": 3399,
+  "size": [
+   0.329,
+   0.409,
+   0.728
+  ],
+  "centre": [
+   -0.0,
+   0.205,
+   0.0
+  ],
+  "texture": "embedded in the FBX"
+ },
+ {
+  "batch": "Creatures",
+  "file": "C:/Orel claude/tools-lab/out/creatures/w6_lowpoly.fbx",
+  "object": "W6_Armored",
+  "kind": "creature",
+  "set": "W6",
+  "piece": "W6_Armored",
+  "target": "ServerStorage.Models.Creatures.W6.W6_Armored",
+  "tris": 3398,
+  "size": [
+   0.513,
+   0.551,
+   0.952
+  ],
+  "centre": [
+   -0.0,
+   0.276,
+   -0.0
+  ],
+  "texture": "embedded in the FBX"
+ },
+ {
+  "batch": "Creatures",
+  "file": "C:/Orel claude/tools-lab/out/creatures/w7_lowpoly.fbx",
+  "object": "W7_Root",
+  "kind": "creature",
+  "set": "W7",
+  "piece": "W7_Root",
+  "target": "ServerStorage.Models.Creatures.W7.W7_Root",
+  "tris": 3399,
+  "size": [
+   0.674,
+   0.771,
+   0.427
+  ],
+  "centre": [
+   0.0,
+   0.386,
+   0.0
+  ],
+  "texture": "embedded in the FBX"
+ },
+ {
+  "batch": "Creatures",
+  "file": "C:/Orel claude/tools-lab/out/creatures/w9_lowpoly.fbx",
+  "object": "W9_Jaw",
+  "kind": "creature",
+  "set": "W9",
+  "piece": "W9_Jaw",
+  "target": "ServerStorage.Models.Creatures.W9.W9_Jaw",
+  "tris": 3398,
+  "size": [
+   0.962,
+   0.399,
+   0.84
+  ],
+  "centre": [
+   -0.0,
+   0.2,
+   -0.0
+  ],
+  "texture": "embedded in the FBX"
+ }
+]
