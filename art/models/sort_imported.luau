@@ -24,6 +24,9 @@ for _, root in roots do
 	local target = Models:FindFirstChild(root.Name)
 	table.insert(lines, `root {root:GetFullName()} ({#root:GetChildren()} models) -> Models.{root.Name}{if target then "" else " (new group folder)"}`)
 	for _, model in root:GetChildren() do
+		if model:IsA("Folder") and GROUPS[model.Name] then
+			continue -- a nested import root (Insert from File into a selected folder), handled on its own
+		end
 		local existing = target and target:FindFirstChild(model.Name)
 		if existing then
 			clashes += 1
@@ -41,10 +44,7 @@ for _, root in roots do
 			moved += 1
 		end
 	end
-	if not DRY_RUN and #root:GetChildren() == 0 then
-		root.Parent = nil -- the empty import container only (it held nothing of the place's own)
-		table.insert(lines, `  empty import folder {root.Name} taken out`)
-	end
+	-- Empty import folders are LEFT in place: removing them is a delete (CLAUDE.md rule 10, Orel's yes).
 end
 if not DRY_RUN then
 	game:GetService("ChangeHistoryService"):SetWaypoint("ARI: sort imported models into ServerStorage.Models")
