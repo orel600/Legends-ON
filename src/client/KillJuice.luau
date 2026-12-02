@@ -527,7 +527,8 @@ local function onMyKill(model: Model, rank: number, colour: Color3)
 		end)
 	end
 	local slain = slainLabel
-	if rank >= Cfg.BigRank and slain then
+	-- the world boss / Gnarlhorn get BossFightFx's VICTORY banner in the same spot instead
+	if rank >= Cfg.BigRank and slain and model:GetAttribute("WildBoss") ~= true then
 		local slainScale = slain:FindFirstChildOfClass("UIScale")
 		if slainScale then
 			slainToken += 1
@@ -605,6 +606,15 @@ function KillJuice.start()
 			onMyKill(target, rank, colour)
 		end
 	end)
+end
+
+-- Coins and XP sparks flying from a world point into the counters (also used by TreasureJuice when a
+-- treasure chest opens). Holds the server's notices for a moment, like a kill does.
+function KillJuice.flyLoot(at: Vector3, rank: number)
+	if gui then
+		gui:SetAttribute("HoldNoticesUntil", os.clock() + Cfg.HoldNoticesSeconds)
+	end
+	lootFly(at, rank)
 end
 
 return KillJuice

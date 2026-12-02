@@ -123,6 +123,7 @@ local GearLootConfig = {
 		-- after the first drop about 1 in 10 Common kills (Nir wants plenty); pity caps the dry spell
 		Chance = { Common = 0.1, Uncommon = 0.14, Rare = 0.2, Epic = 0.45, Legendary = 0.8, Boss = 1 },
 		Count = { Boss = 2 } :: { [string]: number }, -- items per drop (default 1)
+		RingSpread = 5, -- studs: several pieces for one player (world boss) land this far apart
 		-- item tier weights (Common, Uncommon, Rare, Epic, Legendary) by monster tier
 		Weights = {
 			Common = { 78, 19, 3, 0, 0 },
@@ -155,6 +156,18 @@ local GearLootConfig = {
 		FlySeconds = 10, -- collected anyway after this
 		BeamHeight = { Common = 0, Uncommon = 4, Rare = 7, Epic = 10, Legendary = 16 } :: { [string]: number },
 		LabelDistance = 45,
+		-- Asta 6 (Nir via Yami 2.12): helmets and chest armor lean toward your class. ClassBias of the
+		-- time the roll picks a base that fits your class (Fits, by player attribute "Class"); the rest
+		-- is any base, so off-class pieces still turn up. Bases not listed for any class (weapons,
+		-- shields, capes, amulets, rings) fit everyone. Off-class gear is never put on by itself.
+		ClassBias = 0.75,
+		Fits = {
+			Tank = { "Plate", "Chain", "Scale", "Nasal", "Horned" },
+			Warrior = { "Chain", "Scale", "Plate", "Nasal", "Winged", "Horned" },
+			Archer = { "Vest", "Scale", "Cap", "Hood", "Winged" },
+			Mage = { "Robe", "Vest", "Hood", "Crown" },
+			Assassin = { "Vest", "Robe", "Hood", "Cap" },
+		} :: { [string]: { string } },
 	},
 
 	-- Legendary effects (Nir 1.12: glow + particles, worn and on drops; light enough for phones).
@@ -370,7 +383,7 @@ GearLootConfig.Bases = {
 	Robe = {
 		Slot = "Armor",
 		Shape = "Robe",
-		Names = { "Linen Robe", "Apprentice Robe", "Mage Robe", "Shadow Robe", "Robe of the Stars" },
+		Names = { "Linen Robe", "Apprentice Robe", "Runed Robe", "Shadow Robe", "Robe of the Stars" },
 		Stats = { DamageTaken = T(0.98, 0.97, 0.95, 0.93, 0.9), Might = T(1.02, 1.03, 1.05, 1.07, 1.09) },
 	},
 
@@ -589,6 +602,24 @@ function GearLootConfig.inject(items: { [string]: any })
 			items[GearLootConfig.id(baseId, tier)] = item
 		end
 	end
+end
+
+-- Does a loot base suit a class? Bases that no class lists fit everyone (see Drops.Fits).
+local fitsByClass: { [string]: { [string]: boolean } } = {}
+local classBound: { [string]: boolean } = {}
+for class, bases in GearLootConfig.Drops.Fits do
+	fitsByClass[class] = {}
+	for _, baseId in bases do
+		fitsByClass[class][baseId] = true
+		classBound[baseId] = true
+	end
+end
+function GearLootConfig.fits(baseId: string?, class: string?): boolean
+	if not baseId or not classBound[baseId] then
+		return true
+	end
+	local list = if class then fitsByClass[class] else nil
+	return list == nil or list[baseId] == true
 end
 
 return GearLootConfig

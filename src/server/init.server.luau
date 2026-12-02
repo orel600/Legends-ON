@@ -51,11 +51,13 @@ local WildBountyService = require(Services.WildBountyService)
 local WildGearService = require(Services.WildGearService)
 local WildEliteService = require(Services.WildEliteService)
 local WildPackService = require(Services.WildPackService)
+local BossFightService = require(Services.BossFightService)
 local HitReactService = require(Services.HitReactService)
 local ShopService = require(Services.ShopService)
 local ErrandService = require(Services.ErrandService)
 local GearService = require(Services.GearService)
 local GearLootService = require(Services.GearLootService)
+local WorldBossService = require(Services.WorldBossService)
 local WeaponSkillService = require(Services.WeaponSkillService)
 local ClassSkillService = require(Services.ClassSkillService)
 local BookService = require(Services.BookService)
@@ -69,14 +71,19 @@ local FriendBonusService = require(Services.FriendBonusService)
 local PrefsService = require(Services.PrefsService)
 local NpcService = require(Services.NpcService)
 local WorldDiscoveryService = require(Services.WorldDiscoveryService)
+local WorldFogService = require(Services.WorldFogService)
 local WorldRoadsService = require(Services.WorldRoadsService)
 local StoryService = require(Services.StoryService)
+local WorldScenery = require(Services.WorldScenery)
 local WorldPerf = require(Services.WorldPerf)
+local PerfProbeService = require(Services.PerfProbeService)
 local KeeperLookService = require(Services.KeeperLookService)
 local CombatDebug = require(Services.CombatDebug)
 local GameAnalytics = require(Services.GameAnalytics)
 local DailyService = require(Services.DailyService)
 local TutorialRewardService = require(Services.TutorialRewardService)
+local RestRegen = require(Services.RestRegen)
+local CameraZoneService = require(Services.CameraZoneService)
 
 Remotes.init()
 
@@ -180,20 +187,30 @@ startService("HitReactService", HitReactService.start) -- Magna 7: wild creature
 startService("GatherService", GatherService.start) -- trees and rocks to gather outside the walls + the trader (after TownService); registers onLoaded
 startService("ShopService", ShopService.start) -- shop displays in town (after TownService); registers onLoaded
 startService("WorldDiscoveryService", WorldDiscoveryService.start) -- landmarks, waystones, secrets, caches, lore (after WorldZones + Gather); registers onLoaded
+startService("WorldFogService", WorldFogService.start) -- fog of war on the world map, saved per player (after WorldDiscovery: reads its Places on load); registers onLoaded
 startService("WorldRoadsService", WorldRoadsService.start) -- roads between the zones, border dressing, roadside landmarks (after Town/Zones/Gather/Discovery: clears trees in its way)
 startService("PetService", PetService.start) -- the Pet Nest: eggs, pets that follow you + their bonus (after Town/Gather); registers onLoaded
+-- Own thread, as Nir wrote it: this cosmetic builder yields a lot, and nothing after it should
+-- wait for it (startService still reports if it throws). Ground past the edges, horizon hills and
+-- peaks, meadow dressing - after every world builder, because it keeps clear of them.
+task.spawn(startService, "WorldScenery", WorldScenery.start)
 startService("WorldPerf", WorldPerf.start) -- phone performance sweep of the open-world folders (after the world builders)
 startService("ErrandService", ErrandService.start) -- town errands from the shopkeepers (after Town/Wild/Gather/Shop); registers onLoaded
 startService("StoryService", StoryService.start) -- the main story (after Town/Wild/WildElite/Gather/Shop/WorldDiscovery); registers onLoaded
 startService("GearService", GearService.start) -- the Armory: craft + equip special weapons, armor, shields, skins; registers onLoaded
 startService("GearLootService", GearLootService.start) -- gear drops from open-world monsters + the bag's equip remote (thread "Gauche 5")
+startService("WorldBossService", WorldBossService.start) -- the hourly world boss (after the world builders, WildElite and GearLoot)
+startService("BossFightService", BossFightService.start) -- Magna 8: boss / pack-leader intros, rage, telegraphed slams, slow-motion deaths
 startService("WeaponSkillService", WeaponSkillService.start) -- Gauche 3: weapon skills' rules (Ember Slash stacks / ignite)
 startService("ClassSkillService", ClassSkillService.start) -- Gauche 4: level-unlocked class skills + the 2 skill buttons; registers onLoaded
 startService("GameAnalytics", GameAnalytics.start) -- Roblox Analytics funnel + first-time events (after Prefs/Errand/Level); registers onLoaded
 startService("DailyService", DailyService.start) -- daily login streak reward (after GameAnalytics); registers onLoaded + a remote
 startService("TutorialRewardService", TutorialRewardService.start) -- coins + XP at each first-time tutorial step, server-checked proof
+startService("RestRegen", RestRegen.start) -- open world: HP refills slowly out of combat (Asta 6)
+startService("CameraZoneService", CameraZoneService.start) -- open world: trees fade for the camera (Invisicam), town keeps Zoom
 startService("StartOverService", StartOverService.start) -- test-place save reset; registers onLoaded + StartOverRequest
 startService("BookService", BookService.start) -- the Legends Book: creatures, places, gear, trophies -> titles (after Shop/WildElite); registers onLoaded + BookTitle
+startService("PerfProbeService", PerfProbeService.start) -- real-device frame rate + memory samples from clients, kept for the smoke log (Lucky 3)
 
 -- Once, after everything started (the weapon builders included): one warning per config or
 -- model problem, a summary line, and the model inventory's one line about the place's models.

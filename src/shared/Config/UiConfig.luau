@@ -3,20 +3,66 @@
 -- Gauche placeholders: tune freely, nothing here changes gameplay.
 
 local UiConfig = {
-	-- Shared look: chunky low-poly panels.
+	-- Shared look (Nir 1.12, "like Heroes of Might and Magic"): dark oak panels with gold trim,
+	-- serif lettering, jewel accents. Our own art: only gradients, strokes and built-in fonts.
 	Theme = {
+		-- Font / BodyFont are what widget code asks for; every UiKit screen dresses them in the
+		-- serif faces below (UiKit.screen), so old and new widgets look the same.
 		Font = Enum.Font.GothamBlack,
 		BodyFont = Enum.Font.GothamBold,
-		PanelColor = Color3.fromRGB(24, 24, 32),
-		PanelTransparency = 0.25,
-		StrokeColor = Color3.fromRGB(255, 255, 255),
-		StrokeTransparency = 0.75,
-		CornerRadius = 10,
-		TextColor = Color3.fromRGB(255, 255, 255),
-		Gold = Color3.fromRGB(255, 205, 70),
-		Red = Color3.fromRGB(235, 70, 70),
+		TitleFace = Font.new("rbxasset://fonts/families/Merriweather.json", Enum.FontWeight.Heavy),
+		BodyFace = Font.new("rbxasset://fonts/families/Merriweather.json", Enum.FontWeight.Bold),
+		LogoFace = Font.new("rbxasset://fonts/families/GrenzeGotisch.json", Enum.FontWeight.Heavy),
+		PanelColor = Color3.fromRGB(44, 32, 24), -- dark oak / leather
+		PanelTransparency = 0.12,
+		PanelShade = 0.62, -- bottom of the panel gradient (1 = flat)
+		StrokeColor = Color3.fromRGB(206, 160, 78), -- gold trim
+		StrokeTransparency = 0.1,
+		CornerRadius = 6,
+		TextColor = Color3.fromRGB(250, 238, 212), -- warm parchment white
+		MutedText = Color3.fromRGB(196, 178, 146),
+		Gold = Color3.fromRGB(246, 202, 92),
+		Red = Color3.fromRGB(226, 78, 66),
+		Green = Color3.fromRGB(132, 222, 120),
+		Bronze = Color3.fromRGB(120, 80, 42),
+		Parchment = Color3.fromRGB(234, 216, 174),
+		Ink = Color3.fromRGB(54, 34, 18),
+		RowColor = Color3.fromRGB(22, 16, 12), -- inset wells inside a panel
+		Ruby = Color3.fromRGB(170, 34, 44),
+		Emerald = Color3.fromRGB(38, 140, 78),
+		Sapphire = Color3.fromRGB(44, 90, 176),
+		Amethyst = Color3.fromRGB(124, 62, 168),
+		-- Buttons (UiKit.button): fill colour per style; text is dark on Gold, light on the rest.
+		Buttons = {
+			Plain = Color3.fromRGB(74, 52, 34),
+			Gold = Color3.fromRGB(232, 182, 72),
+			Good = Color3.fromRGB(46, 128, 70),
+			Danger = Color3.fromRGB(150, 42, 40),
+			Off = Color3.fromRGB(52, 44, 38),
+		} :: { [string]: Color3 },
+		-- Big menus (UiKit.window): gold plaque title, corner gems, a small pop on open / close.
+		Window = {
+			PlaqueHeight = 34,
+			PlaqueColor = Color3.fromRGB(110, 26, 30),
+			GemSize = 12,
+			OpenFrom = 0.86,
+			OpenSeconds = 0.24,
+			CloseTo = 0.9,
+			CloseSeconds = 0.1,
+		},
 		DisplayOrder = 4, -- under touch buttons (5)
 	},
+
+	-- Shop / forge item cards. Phones: on the left, but right of the Menu button and the Quests chip
+	-- (Asta 3, 1.12: at x 16 they covered both).
+	PromptCards = {
+		CompactLeft = 150,
+		CompactForgeY = 0.44, -- the tall forge card sits a bit higher, clear of the coin counter
+	},
+
+	-- Server notices / hints (StageHud hint line: gear drops, world boss, forge...). Phones: narrower and
+	-- wrapped, so a long line never runs under the camera and skill buttons on the right.
+	Notices = { CompactMaxWidth = 420, CompactTextSize = 18, CompactHeight = 72 },
 
 	-- Every HUD ScreenGui gets a UIScale: screen short side / ReferenceShortSide, clamped, times the
 	-- player's UI size setting. A phone in landscape (~390 px short side) lands near MinScale.
@@ -98,6 +144,7 @@ local UiConfig = {
 		FillColor = Color3.fromRGB(200, 50, 60),
 		ChipColor = Color3.fromRGB(255, 220, 160),
 		WildBossTagName = "EliteTag", -- the wild boss's overhead name, hidden while this bar shows it
+		WorldBossPrefix = "WORLD BOSS · ", -- before the hourly world boss's name (WorldBossService)
 	},
 
 	-- Only players this close to the Stage 1 pad see the big countdown (not someone out in the wild).
@@ -188,6 +235,86 @@ local UiConfig = {
 		} :: { [string]: Color3 },
 	},
 
+	-- Full world map (Nir 1.12): a parchment map of the whole open world, opened from Menu > Map,
+	-- the Map button / M (PC) or a tap on the compass. Drawn from the configs (zones, roads, town
+	-- wall, camps, waystones) plus live markers (you, party, quest goal, bounty, world boss).
+	-- Up on the map = the compass's N (-Z), right = E (+X), so the map never disagrees with the compass.
+	WorldMap = {
+		Min = Vector2.new(-600, -410), -- x/z corner of the drawn world (top-left)
+		Max = Vector2.new(320, 600), -- bottom-right (room for labels at the meadow edge)
+		ScreenShare = Vector2.new(0.96, 0.9), -- window share of the screen
+		MaxSize = Vector2.new(1000, 720), -- window cap on big screens (px)
+		SideWidth = 176, -- right column: where you are, zoom, legend
+		CompactSideWidth = 150,
+		MinZoom = 1, -- 1 = the whole world fits
+		MaxZoom = 4,
+		ZoomStep = 1.6, -- per tap of + / -
+		StartZoom = 1,
+		PhoneHeight = 450, -- a screen this short (px) opens closer in like a phone (Studio emulator)
+		CloseRoom = 44, -- window width kept free for the close gem on its corner (px)
+		CompactStartZoom = 1.8, -- phones open closer in, centred on you
+		LabelZoom = 2.4, -- town buildings and other players get labels from this zoom up
+		CompactCampLabelZoom = 1.5, -- phones: camp names from this zoom up (the overview is small)
+		RoadStep = 12, -- studs between road curve samples
+		RoadThickness = { Dirt = 4, Old = 3, Snow = 3, Ash = 3 } :: { [string]: number },
+		GridEvery = 100, -- faint ink grid (studs)
+		TownStrips = 36, -- the town is filled with this many thin strips (no polygons in Roblox UI)
+		RefreshSeconds = 1, -- waystones, quest goal, live landmarks
+		Colors = {
+			Paper = Color3.fromRGB(232, 212, 166),
+			PaperEdge = Color3.fromRGB(186, 152, 98), -- the old, browned rim of the sheet
+			Ink = Color3.fromRGB(58, 38, 22),
+			InkSoft = Color3.fromRGB(120, 88, 56),
+			Meadow = Color3.fromRGB(170, 180, 110),
+			Town = Color3.fromRGB(214, 196, 150),
+			Wall = Color3.fromRGB(74, 54, 36),
+			Lair = Color3.fromRGB(156, 36, 32),
+			Waystone = Color3.fromRGB(44, 96, 186),
+			WaystoneOff = Color3.fromRGB(140, 126, 102),
+			Quest = Color3.fromRGB(222, 164, 28),
+			You = Color3.fromRGB(196, 30, 36),
+			Ally = Color3.fromRGB(44, 96, 186),
+			Boss = Color3.fromRGB(210, 26, 26),
+			Fog = Color3.fromRGB(150, 118, 78), -- unexplored land: old, browned, blank parchment
+			Treasure = Color3.fromRGB(246, 200, 64), -- hidden treasure not looted yet ("?")
+			Looted = Color3.fromRGB(92, 150, 70), -- hidden treasure looted (check mark)
+			Roads = {
+				Dirt = Color3.fromRGB(128, 90, 54),
+				Old = Color3.fromRGB(116, 104, 86),
+				Snow = Color3.fromRGB(110, 134, 168),
+				Ash = Color3.fromRGB(86, 62, 54),
+			} :: { [string]: Color3 },
+		},
+		ZoneTint = 0.45, -- zone fill = paper blended this far towards the zone's ground colour
+		-- Fog of war (WorldFogConfig): transparency of a fog cell by how many cells it is from land you
+		-- have seen (1 = touching it), so the edge fades out softly; further away = FogDeep.
+		-- The fog's shade steps every FogBand studs away from land you have seen (1 = nearest),
+		-- FogDeep past the last step.
+		FogFade = { 0.72, 0.5, 0.3, 0.14 } :: { number },
+		FogDeep = 0.03,
+		FogBand = 16,
+		Text = { -- player-facing
+			Title = "World Map",
+			Button = "Map",
+			Here = "You are in",
+			Quest = "Quest",
+			Bounty = "Bounty",
+			Legend = {
+				{ Kind = "You", Text = "You" },
+				{ Kind = "Quest", Text = "Quest goal" },
+				{ Kind = "Lair", Text = "Monster lair" },
+				{ Kind = "Waystone", Text = "Waystone" },
+				{ Kind = "WaystoneOff", Text = "Not found yet" },
+				{ Kind = "Treasure", Text = "Hidden treasure" },
+				{ Kind = "Fog", Text = "Unexplored" },
+			},
+			Zones = { Town = "Town", Meadow = "The Meadow" } :: { [string]: string },
+			Center = "Me",
+			Mapped = "Mapped {world}%", -- the whole land
+			MappedHere = "Mapped {world}% · here {here}%",
+		},
+	},
+
 	-- First-time tutorial: town -> trainer -> forge -> portal. Saved step (PrefsService); 4 = done.
 	Tutorial = {
 		ReachStuds = 12, -- this close to a target completes a "visit" step
@@ -196,7 +323,11 @@ local UiConfig = {
 		-- skip from a finish. Must be > DoneStep and <= PrefsService's max (20).
 		SkipStep = 20,
 		Top = 220, -- objective card top (px), under the stage status / banner lines
-		CompactTop = 80, -- phones: under the compass + bounty / errand lines, clear of the HP bar
+		-- Phones (Asta 6, 2.12): left edge under the Menu button (12, 60, 44 tall), not top centre
+		-- where it hid the fight. Joystick and HP bar stay clear below.
+		CompactTop = 112,
+		CompactLeft = 12,
+		CompactWidth = 270,
 		-- A small win at every step (Kat's onboarding research 30.11: first reward within ~20 s, before
 		-- any risk). Key = the step just reached. Paid once, by the server, only with proof
 		-- (TutorialRewardService): 2 = stood at the gate, 3 = a wild kill, 4 = gathered something.
@@ -211,6 +342,7 @@ local UiConfig = {
 		-- up to NewcomerMaxLevel, so skipping the gather step can't keep the shield forever).
 		NewcomerDamageScale = 0.3, -- Studio 1.12: at 0.5 an idle Lv1 hero still fell to the night den (6 biters) in ~25 s
 		NewcomerMaxLevel = 3,
+		NewcomerMaxAttackers = 2, -- Asta 6: at most this many wild creatures chase a newcomer at once
 		NewcomerMinHealth = 1, -- wild hits never take a newcomer below this (no death before the first win)
 		-- At night the drawbridge lowers by itself while a tutorial player is this close to the gate.
 		NewcomerGateStuds = 45,

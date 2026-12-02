@@ -14,6 +14,7 @@
 --   "Camp":     the player stands within CampVisitRadius of a WildConfig camp (Keys = camp ids).
 --   "Gear":     owned Armory gear (data.Gear.Owned) or bounty gear (data.WildGear).
 --   "Trophy":   a trophy was ever held (data.WildTrophies).
+--   "Secret":   a secret chest / hidden treasure was opened (data.Discovery.Secrets; Rill 4).
 
 export type Entry = {
 	Id: string,
@@ -60,6 +61,7 @@ local BookConfig = {
 		BookPlaces = { Text = "the Wayfarer" },
 		BookGear = { Text = "the Armsmaster" },
 		BookTrophies = { Text = "the Trophy Hunter" },
+		BookTreasures = { Text = "the Treasure Seeker" },
 		BookMaster = { Text = "Keeper of Legends" },
 	} :: { [string]: { Text: string } },
 
@@ -163,6 +165,34 @@ local BookConfig = {
 				e("BloodFang", "Blood Fang", "Trophy", { "BloodFang" }, "Dropped by bloodthirsty beasts"),
 				e("StormHorn", "Storm Horn", "Trophy", { "StormHorn" }, "Dropped by storm beasts"),
 				e("WardenHeart", "Warden Heart", "Trophy", { "WardenHeart" }, "Dropped by the Forest Tyrant"),
+			},
+		},
+		{
+			-- Rill 4 (2.12): every secret chest and hidden treasure (WorldDiscoveryConfig.Secrets).
+			Id = "Treasures",
+			Name = "Hidden Treasures",
+			Title = "BookTreasures",
+			Coins = 200,
+			Entries = {
+				e("WatcherStash", "Watcher's Stash", "Secret", { "WatcherStash" }, "High up in the meadow"),
+				e("FairyRing", "Fairy Ring", "Secret", { "FairyRing" }, "In the meadow, only at night"),
+				e("HollowLog", "Hollow Log", "Secret", { "HollowLog" }, "In the meadow"),
+				e("WardenShrine", "Warden's Fallen Shrine", "Secret", { "WardenShrine" }, "In the meadow woods"),
+				e("BramStump", "Bram's Old Stump", "Secret", { "BramStump" }, "In the meadow woods"),
+				e("MossyFalls", "Behind the Mossy Falls", "Secret", { "MossyFalls" }, "In a corner of the meadow"),
+				e("BogBoat", "Sunken Boat", "Secret", { "BogBoat" }, "By a forest camp"),
+				e("LakeHeart", "Heart of the Lake", "Secret", { "LakeHeart" }, "In Frostfang Peaks"),
+				e("TitanPalm", "Titan's Palm", "Secret", { "TitanPalm" }, "In Frostfang Peaks, up high"),
+				e("FrozenFalls", "Behind the Frozen Falls", "Secret", { "FrozenFalls" }, "In Frostfang Peaks"),
+				e("LostClimber", "Lost Climber's Camp", "Secret", { "LostClimber" }, "In Frostfang Peaks"),
+				e("WolfHoard", "Icehowl Hoard", "Secret", { "WolfHoard" }, "By a Frostfang camp"),
+				e("CrystalHeart", "Crystal Heart", "Secret", { "CrystalHeart" }, "Deep in Frostfang Peaks"),
+				e("MoltenIsle", "Molten Isle", "Secret", { "MoltenIsle" }, "In the Ember Wastes, past lava"),
+				e("ForgeVault", "Smith's Hoard", "Secret", { "ForgeVault" }, "In the Ember Wastes"),
+				e("DragonRibs", "Dragon's Ribcage", "Secret", { "DragonRibs" }, "Far in the Ember Wastes"),
+				e("Firefall", "Behind the Firefall", "Secret", { "Firefall" }, "In the Ember Wastes"),
+				e("BurntCaravan", "Burnt Caravan", "Secret", { "BurntCaravan" }, "In the Ember Wastes"),
+				e("CinderClutch", "Cindermaw Clutch", "Secret", { "CinderClutch" }, "By an Ember camp"),
 			},
 		},
 	} :: { Page },

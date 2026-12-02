@@ -21,9 +21,9 @@ local CharacterSelect = {}
 
 local BUTTON_SIZE = Vector2.new(150, 110)
 local MIN_CARD = 96 -- narrowest card on small phones (px)
-local SELECTED = Color3.fromRGB(48, 44, 30)
-local NORMAL = Color3.fromRGB(35, 35, 42)
-local DISABLED = Color3.fromRGB(25, 25, 28)
+local SELECTED = Color3.fromRGB(78, 56, 30) -- warm gold-lit wood
+local NORMAL = UiConfig.Theme.RowColor
+local DISABLED = Color3.fromRGB(16, 12, 10)
 
 local function text(parent: Instance, value: string, size: UDim2, position: UDim2, textSize: number): TextLabel
 	local label = Instance.new("TextLabel")
@@ -33,7 +33,8 @@ local function text(parent: Instance, value: string, size: UDim2, position: UDim
 	label.Font = Enum.Font.GothamBold
 	label.TextSize = textSize
 	label.TextWrapped = true
-	label.TextColor3 = Color3.new(1, 1, 1)
+	label.TextColor3 = UiConfig.Theme.TextColor
+	label.TextStrokeTransparency = 0.5
 	label.Text = value
 	label.Parent = parent
 	return label
@@ -67,32 +68,21 @@ function CharacterSelect.start()
 	screenGui.Name = "CharacterSelect"
 	screenGui.ResetOnSpawn = false
 	screenGui.DisplayOrder = 10 -- above the HUD (4) and the touch buttons (5) while open
+	UiKit.dressFonts(screenGui)
 
-	local openButton = Instance.new("TextButton")
+	-- right of the Menu button (SettingsPanel)
+	local openButton = UiKit.button(screenGui, "Class", UDim2.fromOffset(120, 44), UDim2.fromOffset(90, 60))
 	openButton.Name = "OpenClass"
-	openButton.AnchorPoint = Vector2.new(0, 0)
-	openButton.Position = UDim2.fromOffset(90, 60) -- right of the Menu button (SettingsPanel)
-	openButton.Size = UDim2.fromOffset(120, 44)
-	openButton.BackgroundColor3 = NORMAL
-	openButton.TextColor3 = Color3.new(1, 1, 1)
-	openButton.Font = Enum.Font.GothamBold
-	openButton.TextSize = 18
-	openButton.Text = "Class"
-	UiKit.corner(openButton, 8)
-	UiKit.stroke(openButton)
-	openButton.Parent = screenGui
 
-	local panel = Instance.new("Frame")
-	panel.Name = "Panel"
-	panel.AnchorPoint = Vector2.new(0.5, 0.5)
-	panel.Position = UDim2.fromScale(0.5, 0.5)
-	panel.Size = UDim2.fromOffset(5 * (BUTTON_SIZE.X + 10) + 20, BUTTON_SIZE.Y + 184)
-	panel.BackgroundColor3 = Color3.fromRGB(15, 15, 20)
-	panel.BackgroundTransparency = 0.15
+	-- Sizes itself to the screen (fitWidth below), so no UiKit fit scale; it still pops open.
+	local panel = UiKit.window(
+		screenGui,
+		UDim2.fromOffset(5 * (BUTTON_SIZE.X + 10) + 20, BUTTON_SIZE.Y + 184),
+		UDim2.fromScale(0.5, 0.5),
+		Vector2.new(0.5, 0.5),
+		{ title = "Choose Your Class", fit = false }
+	)
 	panel.Visible = false
-	UiKit.corner(panel, 14)
-	UiKit.stroke(panel, UiConfig.Theme.Gold, 0.4, 2)
-	panel.Parent = screenGui
 	-- Narrow (phone) screens: the panel narrows and the cards scroll sideways at full size, so the
 	-- text stays readable (no shrinking).
 	local strip = Instance.new("ScrollingFrame")
@@ -106,9 +96,6 @@ function CharacterSelect.start()
 	strip.ScrollBarThickness = 6
 	strip.Parent = panel
 
-	local heading = text(panel, "CHOOSE YOUR CLASS", UDim2.new(1, 0, 0, 36), UDim2.fromOffset(0, 8), 26)
-	heading.Font = UiConfig.Theme.Font
-	heading.TextColor3 = UiConfig.Theme.Gold
 	-- The party line can get long: it wraps and shrinks to fit its box (never cut off).
 	local party = text(panel, "", UDim2.new(1, -20, 0, 40), UDim2.fromOffset(10, BUTTON_SIZE.Y + 58), 16)
 	party.TextScaled = true
@@ -117,20 +104,10 @@ function CharacterSelect.start()
 	partyLimit.MinTextSize = 9
 	partyLimit.Parent = party
 	local message = text(panel, "", UDim2.new(1, -20, 0, 24), UDim2.fromOffset(10, BUTTON_SIZE.Y + 100), 18)
-	message.TextColor3 = Color3.fromRGB(255, 200, 120)
+	message.TextColor3 = UiConfig.Theme.Gold
 
-	local close = Instance.new("TextButton")
+	local close = UiKit.button(panel, "Done", UDim2.fromOffset(160, 40), UDim2.new(0.5, 0, 1, -12), "Gold")
 	close.AnchorPoint = Vector2.new(0.5, 1)
-	close.Position = UDim2.new(0.5, 0, 1, -10)
-	close.Size = UDim2.fromOffset(160, 40)
-	close.BackgroundColor3 = NORMAL
-	close.TextColor3 = Color3.new(1, 1, 1)
-	close.Font = Enum.Font.GothamBold
-	close.TextSize = 18
-	close.Text = "Done"
-	close.BackgroundColor3 = Color3.fromRGB(150, 110, 30)
-	UiKit.corner(close, 8)
-	close.Parent = panel
 
 	local buttons: { [string]: TextButton } = {}
 	-- Asta 5: the picker that opens on a NEW player's arrival closes itself after the first pick, so
@@ -149,8 +126,9 @@ function CharacterSelect.start()
 		button.AutoButtonColor = info.Available
 		button.Text = ""
 		button.Parent = strip
-		UiKit.corner(button, 10)
-		cardStrokes[info.Id] = UiKit.stroke(button)
+		UiKit.corner(button, 6)
+		UiKit.shade(button, 0.7)
+		cardStrokes[info.Id] = UiKit.sheen(UiKit.stroke(button, UiConfig.Theme.Bronze, 0.2, 2))
 		-- A band in the class colour along the top of the card.
 		local band = Instance.new("Frame")
 		band.BorderSizePixel = 0
@@ -160,7 +138,7 @@ function CharacterSelect.start()
 		band.Parent = button
 		local nameLabel = text(button, info.Name, UDim2.new(1, -8, 0, 30), UDim2.fromOffset(4, 10), 20)
 		nameLabel.Font = UiConfig.Theme.Font
-		nameLabel.TextColor3 = UiConfig.ClassColors[info.Id] or Color3.new(1, 1, 1)
+		nameLabel.TextColor3 = UiConfig.ClassColors[info.Id] or UiConfig.Theme.TextColor
 		local blurb = text(
 			button,
 			if info.Available then info.Blurb else "Coming soon",
@@ -253,7 +231,7 @@ function CharacterSelect.start()
 		arrivalPick = false
 		openCount += 1
 		close.Visible = true
-		panel.Visible = false
+		UiKit.hide(panel)
 	end)
 
 	screenGui.Parent = localPlayer:WaitForChild("PlayerGui")
@@ -310,8 +288,8 @@ function CharacterSelect.start()
 				button.BackgroundColor3 = if id == marked then SELECTED else NORMAL
 				local stroke = cardStrokes[id]
 				if stroke then
-					stroke.Color = if id == marked then UiConfig.Theme.Gold else UiConfig.Theme.StrokeColor
-					stroke.Transparency = if id == marked then 0 else UiConfig.Theme.StrokeTransparency
+					stroke.Color = if id == marked then UiConfig.Theme.Gold else UiConfig.Theme.Bronze
+					stroke.Transparency = if id == marked then 0 else 0.2
 					stroke.Thickness = if id == marked then 3 else 2
 				end
 			end
@@ -333,7 +311,8 @@ function CharacterSelect.start()
 		local warning = if duplicate and SelectChoices.get().Duplicates == "AllowedWithWarning"
 			then "   (same class twice: your party may lack an answer to some creatures)"
 			else ""
-		party.Text = `Party - {table.concat(names, ", ")}{warning}`
+		-- Asta 6: alone, "Party - You: Tank" read like a class already picked for you. Only with others.
+		party.Text = if #Players:GetPlayers() > 1 then `Party - {table.concat(names, ", ")}{warning}` else ""
 	end)
 end
 

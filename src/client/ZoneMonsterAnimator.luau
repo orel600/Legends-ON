@@ -6,6 +6,8 @@
 --   attack            -> the ActionState attribute turning "Windup" (the blow lands with the damage)
 --   death             -> the Health attribute reaching 0
 --   flinch            -> a CombatEvent "Hit" on it while alive (Magna 7, KillJuiceConfig.Flinch)
+--   roar              -> the server bumping the boss roar attribute (Magna 8: boss intro / rage,
+--                        a pack leader's war cry); a model attribute DeathSeconds slows its fall
 -- A pose is a rotation delta D per bone in the model frame; with R = the bone's rest rotation in
 -- that frame, Bone.Transform = R^-1 * D * R, so parent deltas carry down the chain.
 
@@ -13,10 +15,12 @@ local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local BossFightConfig = require(ReplicatedStorage.Shared.Config.BossFightConfig)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
 local MonsterMotion = require(ReplicatedStorage.Shared.MonsterMotion)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
+local WildEliteConfig = require(ReplicatedStorage.Shared.Config.WildEliteConfig)
 local ZoneMonsterConfig = require(ReplicatedStorage.Shared.Config.ZoneMonsterConfig)
 local KillJuiceConfig = require(ReplicatedStorage.Shared.Config.KillJuiceConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
@@ -40,6 +44,8 @@ type Tracked = {
 	attackStart: number?,
 	deathStart: number?,
 	flinchStart: number?, -- Magna 7: a hit landed (KillJuiceConfig.Flinch)
+	roarStart: number?, -- Magna 8: the roar attribute changed
+	lastRoar: any,
 	distance: number,
 	direction: number, -- 1 walking forwards, -1 backing off
 }
@@ -47,6 +53,8 @@ type Tracked = {
 local ZoneMonsterAnimator = {}
 
 local Flinch = KillJuiceConfig.Flinch
+local ROAR_ATTRIBUTE: string = WildEliteConfig.Boss.Visual.RoarAttribute
+local ROAR_SECONDS = BossFightConfig.RoarSeconds
 local flinchDeltas = MonsterMotion.flinch(Flinch)
 
 local tracked: { [Model]: Tracked } = {}
@@ -151,6 +159,8 @@ local function track(model: Model)
 			attackStart = nil,
 			deathStart = nil,
 			flinchStart = nil,
+			roarStart = nil,
+			lastRoar = model:GetAttribute(ROAR_ATTRIBUTE), -- no roar for one that already roared
 			distance = math.huge,
 			direction = 1,
 		}
@@ -191,6 +201,13 @@ local function step(entry: Tracked, now: number, dt: number)
 		entry.attackStart = now
 	end
 	entry.wasWindup = windup
+	local roar = entry.model:GetAttribute(ROAR_ATTRIBUTE)
+	if roar ~= entry.lastRoar then
+		entry.lastRoar = roar
+		if not entry.deathStart and roar ~= nil then
+			entry.roarStart = now
+		end
+	end
 end
 
 local function pose(entry: Tracked, now: number, dt: number)
@@ -217,6 +234,16 @@ local function pose(entry: Tracked, now: number, dt: number)
 			result = MonsterMotion.blend(result, MonsterMotion.attack(entry.attack, u), weight)
 		end
 	end
+	local roarStart = entry.roarStart
+	if roarStart then
+		local u = (now - roarStart) / ROAR_SECONDS
+		local attackStart = entry.attackStart
+		if u >= 1 or entry.deathStart or (attackStart and attackStart > roarStart) then
+			entry.roarStart = nil -- a NEW attack or the fall takes over
+		else
+			result = MonsterMotion.blend(result, MonsterMotion.roar(u), math.min(1, u / 0.12, (1 - u) / 0.12))
+		end
+	end
 	local flinchStart = entry.flinchStart
 	if flinchStart then
 		local u = (now - flinchStart) / Flinch.Seconds
@@ -236,7 +263,9 @@ local function pose(entry: Tracked, now: number, dt: number)
 	end
 	local deathStart = entry.deathStart
 	if deathStart then
-		local u = math.min(1, (now - deathStart) / ZoneMonsterConfig.DeathSeconds)
+		local slow = entry.model:GetAttribute("DeathSeconds") -- a boss / leader falls slower (Magna 8)
+		local seconds = if type(slow) == "number" and slow > 0 then slow else ZoneMonsterConfig.DeathSeconds
+		local u = math.min(1, (now - deathStart) / seconds)
 		result = MonsterMotion.blend(result, MonsterMotion.death(u), math.min(1, u * 8))
 	end
 	apply(entry, result)

@@ -15,6 +15,7 @@ local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local BossFightConfig = require(ReplicatedStorage.Shared.Config.BossFightConfig)
 local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
 local WildConfig = require(ReplicatedStorage.Shared.Config.WildConfig)
@@ -26,6 +27,7 @@ local HealthService = require(script.Parent.HealthService)
 local MovementService = require(script.Parent.MovementService)
 local ModelSwap = require(script.Parent.ModelSwap)
 local PlayerData = require(script.Parent.PlayerData)
+local Remotes = require(script.Parent.Remotes)
 local RewardService = require(script.Parent.RewardService)
 local WildLooks = require(script.Parent.WildLooks)
 local WildService = require(script.Parent.WildService)
@@ -44,6 +46,8 @@ type Elite = {
 	powers: { Power },
 	isBoss: boolean,
 	night: boolean,
+	-- set by WildEliteService.adopt (the hourly world boss): its own death rewards replace these
+	onDeath: ((info: HealthService.DamageInfo?) -> ())?,
 }
 type Loot = { part: BasePart, trophy: string, owners: { [Player]: boolean }, expiresAt: number }
 
@@ -216,6 +220,20 @@ local function hitArea(attacker: Model, center: Vector3, radius: number, damage:
 	end
 end
 
+-- A boss power landing: nearby clients shake (BossFightFx "Impact"). Elites stay quiet.
+local function bossImpact(elite: Elite, at: Vector3, radius: number, color: Color3)
+	if not elite.isBoss then
+		return
+	end
+	local payload = { kind = "Impact", at = at, radius = radius, color = color, big = false }
+	for _, player in Players:GetPlayers() do
+		local root = rootOf(player.Character)
+		if root and (root.Position - at).Magnitude <= BossFightConfig.Fx.ImpactShakeRange + radius then
+			Remotes.fireClient("CombatEvent", player, BossFightConfig.Event, payload)
+		end
+	end
+end
+
 -- ── powers ─────────────────────────────────────────────────────────────
 
 local function nearestTarget(elite: Elite, range: number): BasePart?
@@ -255,6 +273,7 @@ local function usePower(elite: Elite, affix: WildEliteConfig.Affix): boolean
 				return
 			end
 			local pool = disc(at, affix.Radius, affix.Color, 0, 0.25)
+			bossImpact(elite, at, affix.Radius, affix.Color)
 			local fire = Instance.new("Fire")
 			fire.Size = affix.Radius * 1.2
 			fire.Heat = 4
@@ -284,6 +303,7 @@ local function usePower(elite: Elite, affix: WildEliteConfig.Affix): boolean
 			end
 			flash(at + Vector3.new(0, 1, 0), Vector3.new(affix.Radius * 2, 2, affix.Radius * 2), affix.Color, 0.2)
 			hitArea(model, at, affix.Radius, affix.Damage, "WildFrostNova")
+			bossImpact(elite, at, affix.Radius, affix.Color)
 		end)
 		return true
 	elseif affix.Power == "Lightning" then
@@ -309,6 +329,7 @@ local function usePower(elite: Elite, affix: WildEliteConfig.Affix): boolean
 						0.12
 					)
 					hitArea(model, at, affix.Radius, affix.Damage, "WildLightning")
+					bossImpact(elite, at, affix.Radius, affix.Color)
 				end)
 			end
 		end
@@ -687,10 +708,14 @@ local function bossPhases(): { number }
 end
 local PHASES = bossPhases()
 
+local bossBlocked: (() -> boolean)? = nil -- WorldBossService: Gnarlhorn waits while the world boss is up
+
 local function updateBoss()
 	local now = os.clock()
 	if boss.state == "Waiting" then
-		if now >= boss.nextAt then
+		if now >= boss.nextAt and bossBlocked and bossBlocked() then
+			boss.nextAt = now + 60 -- the hourly world boss is coming or awake: one boss at a time
+		elseif now >= boss.nextAt then
 			wakeBoss()
 		end
 		return
@@ -761,12 +786,15 @@ local function reward(elite: Elite, info: HealthService.DamageInfo?)
 			addXp(player, BossCfg.Xp)
 			RewardService.notify(player, fill(Cfg.Text.BossSlain, { name = elite.name, coins = BossCfg.Coins }))
 		end
-		for _, trophy in BossCfg.Trophies do
-			dropGem(at, trophy, owners)
-		end
-		for _ = 1, BossCfg.BonusTrophies do
-			dropGem(at, Cfg.CommonTrophies[rng:NextInteger(1, #Cfg.CommonTrophies)], owners)
-		end
+		-- Magna 8: the gems land after the slow-motion fall and the loot fountain (BossFightFx)
+		task.delay(BossFightConfig.Death.BossLootDelaySeconds, function()
+			for _, trophy in BossCfg.Trophies do
+				dropGem(at, trophy, owners)
+			end
+			for _ = 1, BossCfg.BonusTrophies do
+				dropGem(at, Cfg.CommonTrophies[rng:NextInteger(1, #Cfg.CommonTrophies)], owners)
+			end
+		end)
 		for _, player in owners do
 			for _, listener in killedListeners do
 				task.spawn(listener, player, "Boss", true)
@@ -810,7 +838,12 @@ local function onDied(target: HealthService.Combatant, info: HealthService.Damag
 			emitter:Emit(40)
 			emitter.Enabled = false
 		end
-		local ok, err = pcall(reward, elite, info)
+		local ok, err
+		if elite.onDeath then
+			ok, err = pcall(elite.onDeath, info)
+		else
+			ok, err = pcall(reward, elite, info)
+		end
 		if not ok then
 			warn(`WildEliteService: reward failed: {err}`)
 		end
@@ -838,7 +871,14 @@ local function tick()
 				if now >= power.nextAt and power.affix.Power ~= "Lifesteal" then
 					local used = usePower(elite, power.affix)
 					-- not used (nobody in range): try again soon instead of waiting a whole cooldown
-					power.nextAt = now + (if used then power.affix.Cooldown + rng:NextNumber(0, 1) else 1)
+					-- an enraged boss (BossFightService) uses its powers more often
+					local cooldown = power.affix.Cooldown
+						* (
+							if model:GetAttribute(BossFightConfig.EnragedAttribute) == true
+								then BossFightConfig.Enrage.PowerCooldownScale
+								else 1
+						)
+					power.nextAt = now + (if used then cooldown + rng:NextNumber(0, 1) else 1)
 				end
 			end
 		end
@@ -872,6 +912,66 @@ function WildEliteService.bossPosition(): Vector3?
 		return nil
 	end
 	return model:GetPivot().Position
+end
+
+-- ── shared with the hourly world boss (WorldBossService) ────────────────
+
+-- Makes `model` a special monster: big aura + name tag in `color`, the powers `affixIds` (telegraphed,
+-- same as an elite's), its damage x `damageScale`. On death `onDeath` runs instead of elite rewards.
+function WildEliteService.adopt(
+	model: Model,
+	name: string,
+	affixIds: { string },
+	color: Color3,
+	damageScale: number,
+	onDeath: (info: HealthService.DamageInfo?) -> ()
+)
+	model:SetAttribute("EliteDamageScale", damageScale)
+	aura(model, color, true)
+	nameTag(model, `☠ {name}`, color, true)
+	elites[model] = {
+		model = model,
+		name = name,
+		powers = powersOf(affixIds),
+		isBoss = true,
+		night = false,
+		onDeath = onDeath,
+	}
+end
+
+-- Drops one trophy gem at `at` for each of `owners` (walk near it, or it flies to them later).
+function WildEliteService.dropTrophy(at: Vector3, trophy: string, owners: { Player })
+	dropGem(at, trophy, owners)
+end
+
+function WildEliteService.randomCommonTrophy(): string
+	return Cfg.CommonTrophies[rng:NextInteger(1, #Cfg.CommonTrophies)]
+end
+
+function WildEliteService.addXp(player: Player, amount: number)
+	addXp(player, amount)
+end
+
+-- The elite / boss kill listeners (Book, Feats, Story) for a world boss kill.
+function WildEliteService.reportKill(player: Player, affixId: string)
+	for _, listener in killedListeners do
+		task.spawn(listener, player, affixId, true)
+	end
+end
+
+-- Puts an awake Gnarlhorn back to sleep (the hourly world boss is coming: one boss at a time).
+function WildEliteService.sleepBoss()
+	if boss.state ~= "Awake" then
+		return
+	end
+	clearBossRoom()
+	notifyAll(fill(Cfg.Text.BossSleep, { name = BossCfg.Name }))
+	endBoss(BossCfg.IntervalSeconds)
+end
+
+-- Gnarlhorn does not wake while `blocked()` answers true (it tries again a minute later).
+function WildEliteService.setBossBlocked(blocked: () -> boolean)
+	bossBlocked = blocked
 end
 
 -- Call after WildService.start() and before PlayerData.start() (mirrors trophies on load).

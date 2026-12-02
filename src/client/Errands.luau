@@ -23,7 +23,7 @@ local UiKit = require(script.Parent.UiKit)
 local Theme = UiConfig.Theme
 local DONE_COLOR = Color3.fromRGB(110, 220, 120)
 local OFFER_COLOR = Color3.fromRGB(255, 210, 70)
-local WAIT_COLOR = Color3.fromRGB(190, 190, 190)
+local WAIT_COLOR = UiConfig.Theme.MutedText
 local BEAM_COLOR = Color3.fromRGB(255, 225, 120)
 local HEIGHT = 18
 local TOP = 32 -- same slot as BountyLine (under the compass)
@@ -61,12 +61,9 @@ local function startLine()
 	padding.PaddingLeft = UDim.new(0, 12)
 	padding.PaddingRight = UDim.new(0, 12)
 	padding.Parent = panel
-	local label = UiKit.label(panel, "", 14, Theme.BodyFont)
-	label.AutomaticSize = Enum.AutomaticSize.X
+	local label = UiKit.label(panel, "", 13, Theme.BodyFont)
 	label.Size = UDim2.fromScale(0, 1)
-	local sizeCap = Instance.new("UITextSizeConstraint")
-	sizeCap.MaxTextSize = 13
-	sizeCap.Parent = label
+	UiKit.fitWidth(label) -- Asta 6: measured width (AutomaticSize ran words together on phones)
 
 	local wasReady: boolean? = nil
 	local function refresh()

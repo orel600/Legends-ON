@@ -63,6 +63,10 @@ function BossBar.start()
 	fill.BackgroundColor3 = Config.FillColor
 	fill.Size = UDim2.fromScale(1, 1)
 	fill.Parent = back
+	-- Asta 6 (2.12): the bar had no number, so a hit's effect on a big world boss was hard to read.
+	local amount = UiKit.label(back, "", 14, UiConfig.Theme.BodyFont)
+	amount.ZIndex = 4
+	amount.TextStrokeTransparency = 0.2
 
 	local ticks: { Frame } = {}
 	local boss: Model? = nil
@@ -98,6 +102,9 @@ function BossBar.start()
 		boss = model
 		local custom = model:GetAttribute("BossName") -- the open world's mini-boss (WildEliteService)
 		nameLabel.Text = if type(custom) == "string" then custom else Config.Names[typeId] or Config.DefaultName
+		if model:GetAttribute("WorldBoss") == true then -- the hourly world boss (WorldBossService)
+			nameLabel.Text = `{Config.WorldBossPrefix}{nameLabel.Text}`
+		end
 		-- Open-world boss: sit under the compass / bounty / errand lines instead of over them.
 		local top = if model:GetAttribute("WildBoss") then Config.OverworldTop else Config.Top
 		holder.Position = UDim2.new(0.5, 0, 0, top)
@@ -128,6 +135,7 @@ function BossBar.start()
 			local m = if type(maxHealth) == "number" and maxHealth > 0 then maxHealth else 1
 			local r = math.clamp(h / m, 0, 1)
 			holder.Visible = r > 0
+			amount.Text = `{math.ceil(math.max(0, h))} / {math.ceil(m)}`
 			TweenService:Create(fill, TweenInfo.new(HealthLook.FillTweenSeconds), { Size = UDim2.fromScale(r, 1) })
 				:Play()
 			if r < lastRatio then
@@ -193,7 +201,12 @@ function BossBar.start()
 
 	-- The open world's mini-boss (attribute WildBoss): its bar shows only while you are near it, and
 	-- never replaces an arena boss's bar.
+	-- The hourly world boss carries its own (bigger) range in the attribute BarRange.
 	local WILD_SHOW, WILD_HIDE = 150, 200
+	local function showRange(model: Instance): number
+		local range = model:GetAttribute("BarRange")
+		return if type(range) == "number" then range else WILD_SHOW
+	end
 	task.spawn(function()
 		while true do
 			task.wait(1)
@@ -201,7 +214,10 @@ function BossBar.start()
 			local root = character and character:FindFirstChild("HumanoidRootPart")
 			if root and root:IsA("BasePart") then
 				if boss and boss:GetAttribute("WildBoss") then
-					if (boss:GetPivot().Position - root.Position).Magnitude > WILD_HIDE then
+					if
+						(boss:GetPivot().Position - root.Position).Magnitude
+						> showRange(boss) + WILD_HIDE - WILD_SHOW
+					then
 						clear()
 					end
 				elseif not boss then
@@ -209,7 +225,7 @@ function BossBar.start()
 						if
 							instance:IsA("Model")
 							and instance:GetAttribute("WildBoss")
-							and (instance:GetPivot().Position - root.Position).Magnitude <= WILD_SHOW
+							and (instance:GetPivot().Position - root.Position).Magnitude <= showRange(instance)
 						then
 							track(instance)
 							break

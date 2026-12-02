@@ -1,7 +1,7 @@
 --!strict
 -- The main story: "The Last Warden" (Nir 30.11: the player needs one big goal). Six chapters lead
 -- from the town, through the meadow camps, Frostfang Peaks and the Ember Wastes, to the Gnarlhorn.
--- It reuses what is already in the world: Hunter Bram, the camps, the landmarks, waystones and lore
+-- It reuses what is already in the world: Hunter Rowan, the camps, the landmarks, waystones and lore
 -- stones (WorldDiscoveryConfig), the world boss (WildEliteConfig). Open world only (Nir's area).
 --
 -- EVERYTHING ABOUT THE STORY IS IN THIS FILE: text, order, goals, rewards, level gates, places.
@@ -16,7 +16,7 @@
 --
 -- Step kinds (what makes the step done; the server counts all of it):
 --   "Talk"     tap the story NPC Npc (Npcs key)
---   "Reach"    walk within Radius studs of At (or of Hunter Bram, wherever WildConfig puts him: AtHunter)
+--   "Reach"    walk within Radius studs of At (or of Hunter Rowan, wherever WildConfig puts him: AtHunter)
 --   "Camp"     clear wild camp Camp (WildConfig.Camps Id) Goal times (default 1)
 --   "Kill"     finish Goal wild creatures whose type is in Creatures; Camp = where the arrow points
 --   "Discover" find landmark Place (WorldDiscoveryConfig.Places Id); done at once if already found
@@ -28,7 +28,8 @@
 -- All numbers are PROPOSALS: tune after a phone playtest.
 
 -- Voice: optional name of a recorded line in Config.CustomAudioIds (0 there = silent, the card still shows).
-export type Line = { Who: string, Text: string, Voice: string? }
+-- Near: false = voiced wherever you are (the speaker is with you); default = only within Ui.VoiceRange.
+export type Line = { Who: string, Text: string, Voice: string?, Near: boolean? }
 
 export type Reward = {
 	Coins: number,
@@ -45,7 +46,7 @@ export type Step = {
 	Goal: number?, -- Camp / Kill / Bring count (default 1)
 	Npc: string?,
 	At: Vector3?,
-	AtHunter: boolean?, -- Reach: Hunter Bram's spot (WildConfig.Hunter.Position), follows it if he moves
+	AtHunter: boolean?, -- Reach: Hunter Rowan's spot (WildConfig.Hunter.Position), follows it if he moves
 	Radius: number?,
 	Camp: string?,
 	Creatures: { string }?,
@@ -64,6 +65,9 @@ export type Chapter = {
 	Id: string, -- saved: never rename (see Renamed) or reuse
 	Title: string,
 	MinLevel: number, -- hero level needed to start it (the tracker says so until then)
+	-- Zora 2 (2.12): while the hero is below MinLevel, the tracker and arrow point at the nearest
+	-- ready camp from this list (camps the story already took you to), never a dead "reach level N".
+	GrindCamps: { string }?,
 	Intro: { Line }?, -- shown when the chapter starts
 	Steps: { Step },
 	Reward: Reward,
@@ -83,9 +87,10 @@ local C = Color3.fromRGB
 local V = Vector3.new
 
 local ELDER = "Elder Maren"
-local BRAM = "Hunter Bram"
+local BRAM = "Hunter Rowan" -- WildConfig.Hunter (was "Bram", the merchant's name; renamed 30.11)
 
 local StoryConfig = {
+	HunterSpeaker = BRAM, -- the speaker name whose voice comes from WildConfig.Hunter's spot
 	Version = 1,
 	FolderName = "Story", -- workspace folder for the story NPC and objects
 	CheckSeconds = 0.5, -- how often Reach steps and the boss arrow are checked
@@ -123,10 +128,11 @@ local StoryConfig = {
 		MarkerOffset = 4.8, -- "!" over the story NPC (above its body centre)
 		CardY = 0.4, -- dialogue card: share of the screen height (Studio 30.11: 0.6 covered the HP bar)
 		CardWidth = 440,
-		-- Voiced lines: volume per speaker, set from measured loudness (Maren -16 dB, Bram -21.5 dB RMS).
+		-- Voiced lines: volume per speaker, set from measured loudness (Maren -16 dB, Rowan -21.5 dB RMS).
 		-- A voiced card stays up at least as long as its line plus VoiceTail seconds.
 		VoiceVolume = { [ELDER] = 0.6, [BRAM] = 1.1 } :: { [string]: number },
 		VoiceTail = 0.5,
+		VoiceRange = 60, -- studs: farther from the speaker, the card shows without the voice
 		CardSecondsPerChar = 0.055, -- how long a line stays: by its length, within these bounds
 		CardMinSeconds = 2.8,
 		CardMaxSeconds = 7,
@@ -197,7 +203,7 @@ local StoryConfig = {
 							Text = "So you're the new hero. Good. Our walls keep the beasts out, but they keep us in, too.",
 							Voice = "lo_vo_maren_hero",
 						},
-						{ Who = ELDER, Text = "Find Hunter Bram outside the gate. Nobody knows the forest better." },
+						{ Who = ELDER, Text = "Find Hunter Rowan outside the gate. Nobody knows the forest better." },
 					},
 				},
 				{
@@ -205,11 +211,11 @@ local StoryConfig = {
 					Kind = "Reach",
 					AtHunter = true,
 					Radius = 14,
-					Text = "Find Hunter Bram outside the gate",
+					Text = "Find Hunter Rowan outside the gate",
 					Say = {
 						{
 							Who = BRAM,
-							Text = "The Elder sent you? Then show me. Biters nest south-west of the gate.",
+							Text = "The Elder sent you? Then show me. Biters nest north-west of the gate.",
 							Voice = "lo_vo_bram_sent",
 						},
 						{ Who = BRAM, Text = "Clear the den, and we'll talk." },
@@ -226,7 +232,7 @@ local StoryConfig = {
 					Kind = "Reach",
 					AtHunter = true,
 					Radius = 14,
-					Text = "Go back to Hunter Bram",
+					Text = "Go back to Hunter Rowan",
 					Say = {
 						{ Who = BRAM, Text = "Not bad. But biters don't pack up like that on their own." },
 						{
@@ -245,8 +251,13 @@ local StoryConfig = {
 			Id = "Ch2",
 			Title = "The Watcher's Fire",
 			MinLevel = 3,
+			GrindCamps = { "WolfDen", "Bog" },
 			Intro = {
-				{ Who = ELDER, Text = "Horns, Bram said? Then the old stories are true.", Voice = "lo_vo_maren_horns" },
+				{
+					Who = ELDER,
+					Text = "Horns, Rowan said? Then the old stories are true.",
+					Voice = "lo_vo_maren_horns",
+				},
 				{
 					Who = ELDER,
 					Text = "Read the Gate Stone, then go east to the Watcher's Tower. Someone still keeps its fire.",
@@ -273,7 +284,7 @@ local StoryConfig = {
 							Who = "The Beacon",
 							Text = "The fire roars up. In its light you see hoofprints, bigger than a cart.",
 						},
-						{ Who = "The Beacon", Text = "They lead north, past the Rotting Grove." },
+						{ Who = "The Beacon", Text = "They lead south, past the Rotting Grove." },
 					},
 				},
 				{
@@ -291,13 +302,14 @@ local StoryConfig = {
 			Id = "Ch3",
 			Title = "The Tyrant's Trail",
 			MinLevel = 5,
+			GrindCamps = { "WolfDen", "Bog", "Grove", "Ridge" },
 			Intro = {
 				{
 					Who = BRAM,
 					Text = "You saw the tracks too? I've been following them for a week.",
 					Voice = "lo_vo_bram_tracks",
 				},
-				{ Who = BRAM, Text = "They pass the Ridge, then the Hollow, then go north. Let's see where." },
+				{ Who = BRAM, Text = "They pass the Ridge, then the Hollow, then go south. Let's see where." },
 			},
 			Steps = {
 				{
@@ -310,14 +322,14 @@ local StoryConfig = {
 					Id = "Ch3Hollow",
 					Kind = "Camp",
 					Camp = "Hollow",
-					Text = "Clear Brute's Hollow (far north-east)",
+					Text = "Clear Brute's Hollow (far south-east)",
 				},
 				{
 					Id = "Ch3Bones",
 					Kind = "Reach",
 					At = V(-40, 0, 240),
 					Radius = 22,
-					Text = "Follow the trail to the Bone Field (north)",
+					Text = "Follow the trail to the Bone Field (south)",
 					Say = {
 						{
 							Who = "You",
@@ -327,6 +339,7 @@ local StoryConfig = {
 							Who = BRAM,
 							Text = "It isn't eating them. It's looking for something. The tracks go up into the peaks.",
 							Voice = "lo_vo_bram_peaks",
+							Near = false,
 						},
 					},
 				},
@@ -338,7 +351,10 @@ local StoryConfig = {
 		{
 			Id = "Ch4",
 			Title = "The Frozen Titan",
-			MinLevel = 7,
+			-- Zora 2 (2.12): 7 -> 6. A story-only hero ends Ch3 at ~1,320 XP (Lv6 = 1,128, Lv7 = 1,716):
+			-- level 7 meant ~5 repeat camps right at the 20-minute mark, the first "stuck and bored" wall.
+			MinLevel = 6,
+			GrindCamps = { "Ridge", "Grove", "Hollow", "Bog" },
 			Intro = {
 				{
 					Who = ELDER,
@@ -347,7 +363,7 @@ local StoryConfig = {
 				},
 				{
 					Who = ELDER,
-					Text = "One Warden is said to still kneel in Frostfang Peaks, north of the meadow. Find him.",
+					Text = "One Warden is said to still kneel in Frostfang Peaks, south of the meadow. Find him.",
 				},
 			},
 			Steps = {
@@ -391,6 +407,7 @@ local StoryConfig = {
 			Id = "Ch5",
 			Title = "The Smiths' Last Fire",
 			MinLevel = 9,
+			GrindCamps = { "Icehowl", "FrozenSpire", "Hollow", "Grove" },
 			Intro = {
 				{
 					Who = ELDER,
@@ -439,6 +456,7 @@ local StoryConfig = {
 			Id = "Ch6",
 			Title = "The Forest Tyrant",
 			MinLevel = 11,
+			GrindCamps = { "CinderNest", "MagmaThrone", "Icehowl", "FrozenSpire" },
 			Intro = {
 				{
 					Who = ELDER,
@@ -486,6 +504,8 @@ local StoryConfig = {
 		Line = "{text}", -- tracker line
 		Locked = "Reach hero level {level} for the next chapter",
 		LockedHint = "Next chapter at hero level {level}. Clear camps and help the townsfolk!",
+		-- the tracker while waiting for a level, with the arrow on {camp} (Zora 2)
+		LockedGoal = "Hero level {level} next ({xp} XP): clear {camp}",
 		ChapterStart = "Chapter {n}",
 		ChapterDone = "Chapter {n} complete!",
 		Unlock = "Story: Chapter {n}, {title}", -- line in the level-up popup

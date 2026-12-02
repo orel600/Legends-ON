@@ -28,6 +28,11 @@ local SHOW_DISTANCE = GatherConfig.ShowDistance -- a show farther than this from
 
 local Fx = {}
 
+-- Parts that fade on this screen while they block the view (see watchFades).
+-- A strong table on purpose (Asta 3, 2.12): with weak Instance keys Luau dropped the stumps' cut faces
+-- (their Lua handles were collected while the parts lived on). Parts leave it when unparented.
+local fadeables: { [BasePart]: boolean } = {}
+
 -- Is this show too far away to bother drawing? Skipping it is safe:
 -- the server has already put the real parts where they belong.
 local function tooFar(position: Vector3, chopper: Player?): boolean
@@ -70,6 +75,7 @@ local function copyOf(piece: { [string]: any }): BasePart
 	end
 	part.CFrame = piece.cframe
 	part.Parent = workspace
+	fadeables[part] = true -- instant see-through while it blocks the view (Asta 6)
 	return part
 end
 
@@ -103,6 +109,68 @@ local function blocksView(part: BasePart, eye: Vector3, target: Vector3): boolea
 		return enter <= leave
 	end
 	return clip(from.X, step.X, half.X) and clip(from.Y, step.Y, half.Y) and clip(from.Z, step.Z, half.Z)
+end
+
+-- Asta 6 (phone test 2.12): parts the camera can't see through on its own (no-query parts: the
+-- stump's cut face, the logs and their round ends) fade on this screen while they block the view
+-- from the camera to you. Logs register themselves; cut faces are found under the gather folder.
+local FADE_NEAR = 40 -- studs from the camera: farther parts are skipped (cheap on phones)
+-- A cut stump sits below the camera-to-hero line, so it never "blocks" it, yet right in front of a
+-- low camera it covered the legs and the coin counter (Asta 3, 2.12): within this many studs of the
+-- camera, stumps and their cut faces fade too.
+local CLOSE_FADE = 13 -- Asta 3: at the default phone zoom the camera ends ~10 studs from it
+local closeFade: { [BasePart]: boolean } = {}
+
+local function watchFades()
+	local function addCutFace(object: Instance)
+		if object:IsA("BasePart") and (object.Name == "CutFace" or object.Name == "Stump") then
+			fadeables[object] = true
+			closeFade[object] = true
+		end
+	end
+	task.spawn(function()
+		local folder = workspace:WaitForChild(GatherConfig.FolderName, 60)
+		if folder then
+			for _, object in folder:GetDescendants() do
+				addCutFace(object)
+			end
+			folder.DescendantAdded:Connect(addCutFace)
+		end
+	end)
+	local tick = 0
+	RunService.RenderStepped:Connect(function(dt: number)
+		tick += dt
+		if tick < 1 / 15 then
+			return
+		end
+		tick = 0
+		local camera = workspace.CurrentCamera
+		local character = localPlayer.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if not camera or not root then
+			return
+		end
+		local eye = camera.CFrame.Position
+		local target = root.Position
+		for part in fadeables do
+			if part.Parent == nil then
+				fadeables[part] = nil
+				closeFade[part] = nil
+			else
+				local distance = (part.Position - eye).Magnitude
+				local blocking = distance <= FADE_NEAR and blocksView(part, eye, target)
+					or (
+						closeFade[part] == true
+						and distance <= CLOSE_FADE
+						and distance < (target - eye).Magnitude -- nearer the camera than you are
+					)
+				local goal = if blocking then SEE_THROUGH else 0
+				if part.LocalTransparencyModifier ~= goal then
+					part.LocalTransparencyModifier = goal
+				end
+			end
+		end
+	end)
 end
 
 -- Turns things around the hinge by `angle` (radians), tipping them toward `away`.
@@ -451,6 +519,10 @@ local function makeLog(cframe: CFrame, length: number, width: number, color: Col
 		end
 	end
 	log.Parent = workspace
+	fadeables[log] = true
+	for _, disc in ends do
+		fadeables[disc] = true
+	end
 	return log
 end
 
@@ -1745,6 +1817,7 @@ end
 
 function Fx.start()
 	baseFov = workspace.CurrentCamera.FieldOfView
+	watchFades()
 	startSway()
 	Net.getEvent("GatherFx").OnClientEvent:Connect(function(kind: string, data: { [string]: any })
 		if kind == "swing" then

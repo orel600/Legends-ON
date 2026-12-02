@@ -33,6 +33,7 @@ function HudVisibility.modalOpen(): boolean
 		or shown(gui, "LegendsBook", "Panel")
 		or shown(gui, "GearBag", "Panel")
 		or shown(gui, "StatsPanel", "Panel")
+		or shown(gui, "WorldMap", "Panel")
 end
 
 -- Guis that stay on while a modal is up: the modal itself (any ScreenGui whose "Panel" is showing),

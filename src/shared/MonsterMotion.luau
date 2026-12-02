@@ -212,6 +212,35 @@ function MonsterMotion.attack(kind: "Slam" | "Swipe", u: number): Pose
 	return if kind == "Slam" then slam(u) else swipe(u)
 end
 
+-- A roar (Magna 8: boss intro / rage, a pack leader's war cry): it rears back, chest up, head
+-- thrown back, arms flung wide, shakes with the cry, then settles. u = 0..1.
+function MonsterMotion.roar(u: number): Pose
+	local p = stance()
+	local k
+	if u < 0.22 then
+		k = ease(u / 0.22)
+	elseif u < 0.8 then
+		k = 1
+	else
+		k = 1 - ease((u - 0.8) / 0.2)
+	end
+	local shake = if u >= 0.22 and u < 0.8 then math.sin(u * 90) * 2.5 else 0
+	spine(p, v(-24 * k, 0, shake))
+	add(p, "Hips", v(-6 * k, 0, 0))
+	p.hips += Vector3.new(0, -0.02 * k, 0)
+	add(p, "neck", v(-10 * k, 0, 0))
+	add(p, "Head", v(-26 * k + shake, 0, 0))
+	add(p, "LeftArm", v(-35 * k, 0, 62 * k))
+	add(p, "RightArm", v(-35 * k, 0, -62 * k))
+	add(p, "LeftForeArm", v(10 * k, 0, 0))
+	add(p, "RightForeArm", v(10 * k, 0, 0))
+	add(p, "LeftUpLeg", v(-8 * k, 0, 6 * k))
+	add(p, "RightUpLeg", v(-8 * k, 0, -6 * k))
+	add(p, "LeftLeg", v(14 * k, 0, 0))
+	add(p, "RightLeg", v(14 * k, 0, 0))
+	return p
+end
+
 -- Knees buckle, arms flail forward, then it topples onto its back. u = 0..1.
 function MonsterMotion.death(u: number): Pose
 	local p = stance()

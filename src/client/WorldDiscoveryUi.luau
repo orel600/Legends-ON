@@ -7,6 +7,7 @@
 --     show open until they refill, the Fairy Ring chest only appears at night.
 --   * Lore card when you read a lore stone; waystone card (travel list + secrets/lore count + a hint
 --     for the next secret) when you use a waystone.
+--   * Near an unopened treasure: thicker sparkles, a faint gold glow and a soft shimmer (Cfg.Near).
 
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
@@ -17,6 +18,8 @@ local Cfg = require(ReplicatedStorage.Shared.Config.WorldDiscoveryConfig)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 local TownClock = require(ReplicatedStorage.Shared.TownClock)
 local Net = require(ReplicatedStorage.Shared.Net)
+local MusicDirector = require(script.Parent.MusicDirector)
+local TreasureJuice = require(script.Parent.TreasureJuice)
 local UiKit = require(script.Parent.UiKit)
 
 local Theme = UiConfig.Theme
@@ -216,6 +219,68 @@ local function refreshChests()
 	end
 end
 
+-- ── near an unopened treasure (Rill 4) ─────────────────────────────────
+
+local Near = Cfg.Near
+local nearInside: { [Model]: boolean } = {}
+local nearChimedAt: { [Model]: number } = {}
+
+local function setNearLook(lid: BasePart, on: boolean)
+	local sparkle = lid:FindFirstChild("Sparkle")
+	if sparkle and sparkle:IsA("ParticleEmitter") then
+		sparkle.Rate = if on then Near.SparkleRate else Near.FarRate
+	end
+	local glow = lid:FindFirstChild("NearGlow")
+	if not glow and on then
+		local light = Instance.new("PointLight")
+		light.Name = "NearGlow"
+		light.Color = Cfg.Juice.Gold
+		light.Range = Near.GlowRange
+		light.Brightness = 0
+		light.Shadows = false
+		light.Parent = lid
+		glow = light
+	end
+	if glow and glow:IsA("PointLight") then
+		TweenService:Create(glow, TweenInfo.new(0.6), { Brightness = if on then Near.GlowBrightness else 0 }):Play()
+	end
+end
+
+-- Thicker sparkles + glow while you're within Near.Range of an unopened, visible secret chest; one soft
+-- shimmer when you walk into range (again only after walking Near.Leave away and the cooldown).
+local function refreshNear()
+	local folder = workspace:FindFirstChild(Cfg.FolderName)
+	local character = localPlayer.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not (folder and root and root:IsA("BasePart")) then
+		return
+	end
+	local secrets = set("DiscSecrets")
+	local now = os.clock()
+	for _, chest in folder:GetChildren() do
+		local secretId = chest:GetAttribute("SecretId")
+		if chest:IsA("Model") and type(secretId) == "string" then
+			local body = chest.PrimaryPart
+			local lid = chest:FindFirstChild("Lid")
+			if body and lid and lid:IsA("BasePart") then
+				local d = (body.Position - root.Position).Magnitude
+				local live = secrets[secretId] ~= true and chest:GetAttribute("LocalVisible") ~= false
+				local wasIn = nearInside[chest] == true
+				local isIn = live and (d <= Near.Range or (wasIn and d <= Near.Leave))
+				if isIn ~= wasIn then
+					nearInside[chest] = isIn or nil
+					setNearLook(lid, isIn)
+					local last = nearChimedAt[chest]
+					if isIn and (last == nil or now - last >= Near.SoundCooldown) then
+						nearChimedAt[chest] = now
+						MusicDirector.playAt("TreasureNear", lid)
+					end
+				end
+			end
+		end
+	end
+end
+
 -- ── cards ──────────────────────────────────────────────────────────────
 
 local cardGui: ScreenGui? = nil
@@ -235,31 +300,14 @@ local function newCard(title: string, height: number, anchor: Vector3): Frame
 	if not cardGui then
 		cardGui = UiKit.screen("DiscoveryCard", Theme.DisplayOrder + 2)
 	end
-	local frame = UiKit.panel(
+	local frame, scaler = UiKit.window(
 		cardGui :: ScreenGui,
 		UDim2.fromOffset(420, height),
 		UDim2.fromScale(0.5, 0.5),
-		Vector2.new(0.5, 0.5)
+		Vector2.new(0.5, 0.5),
+		{ title = title, onClose = closeCard, gem = Theme.Sapphire, name = "Card" }
 	)
-	frame.BackgroundTransparency = 0.12
-	local scaler = UiKit.scaler(frame)
-	scaler:pop(0.85)
-	local head = UiKit.label(frame, title, 24)
-	head.Size = UDim2.new(1, -60, 0, 36)
-	head.Position = UDim2.fromOffset(16, 10)
-	head.TextXAlignment = Enum.TextXAlignment.Left
-	head.TextColor3 = Theme.Gold
-	local close = Instance.new("TextButton")
-	close.Size = UDim2.fromOffset(40, 40)
-	close.Position = UDim2.new(1, -48, 0, 8)
-	close.BackgroundColor3 = Color3.fromRGB(60, 60, 72)
-	close.Text = "X"
-	close.Font = Theme.Font
-	close.TextSize = 20
-	close.TextColor3 = Theme.TextColor
-	UiKit.corner(close, 8)
-	close.Parent = frame
-	close.Activated:Connect(closeCard)
+	scaler:pop(Theme.Window.OpenFrom, Theme.Window.OpenSeconds)
 	cardFrame = frame
 	cardAnchor = anchor
 	return frame
@@ -330,8 +378,8 @@ local function showWaystones(hereId: string, anchor: Vector3)
 		row.Position = UDim2.fromOffset(16, 50 + (i - 1) * 54)
 		row.BackgroundColor3 = if here
 			then Color3.fromRGB(40, 70, 90)
-			elseif unlocked then Color3.fromRGB(52, 56, 70)
-			else Color3.fromRGB(34, 34, 40)
+			elseif unlocked then Color3.fromRGB(70, 50, 32)
+			else Theme.RowColor
 		row.Text = ""
 		UiKit.corner(row, 8)
 		row.Parent = frame
@@ -339,7 +387,7 @@ local function showWaystones(hereId: string, anchor: Vector3)
 		name.Size = UDim2.new(0.6, -8, 1, 0)
 		name.Position = UDim2.fromOffset(12, 0)
 		name.TextXAlignment = Enum.TextXAlignment.Left
-		name.TextColor3 = if unlocked then Theme.TextColor else Color3.fromRGB(140, 140, 150)
+		name.TextColor3 = if unlocked then Theme.TextColor else Theme.MutedText
 		local tag = UiKit.label(
 			row,
 			if here then "You are here" elseif unlocked then REGION_NAMES[place.Region] else "Not found yet",
@@ -349,7 +397,7 @@ local function showWaystones(hereId: string, anchor: Vector3)
 		tag.Size = UDim2.new(0.4, -12, 1, 0)
 		tag.Position = UDim2.fromScale(0.6, 0)
 		tag.TextXAlignment = Enum.TextXAlignment.Right
-		tag.TextColor3 = if here then Cfg.Waystone.RuneColor else Color3.fromRGB(190, 190, 200)
+		tag.TextColor3 = if here then Cfg.Waystone.RuneColor else Theme.MutedText
 		if unlocked and not here then
 			row.Activated:Connect(function()
 				closeCard()
@@ -386,7 +434,7 @@ local function showWaystones(hereId: string, anchor: Vector3)
 	hint.Size = UDim2.new(1, -32, 0, 34)
 	hint.TextWrapped = true
 	hint.TextXAlignment = Enum.TextXAlignment.Left
-	hint.TextColor3 = Color3.fromRGB(220, 220, 230)
+	hint.TextColor3 = Theme.Parchment
 end
 
 -- ── start ──────────────────────────────────────────────────────────────
@@ -409,7 +457,32 @@ function WorldDiscoveryUi.start()
 	end
 	localPlayer:GetAttributeChangedSignal("DiscPlaces"):Connect(onPlaces)
 	onPlaces()
-	localPlayer:GetAttributeChangedSignal("DiscSecrets"):Connect(refreshChests)
+	-- a newly opened secret: the treasure juice (old finds from the save get none)
+	local opened: { [string]: boolean }? = if localPlayer:GetAttribute("DiscSecrets") ~= nil
+		then set("DiscSecrets")
+		else nil
+	localPlayer:GetAttributeChangedSignal("DiscSecrets"):Connect(function()
+		local now = set("DiscSecrets")
+		local before = opened
+		opened = now
+		refreshChests()
+		if not before then
+			return -- the first value is the saved state
+		end
+		local folder = workspace:FindFirstChild(Cfg.FolderName)
+		if not folder then
+			return
+		end
+		for _, secret in Cfg.Secrets do
+			if now[secret.Id] and not before[secret.Id] then
+				for _, chest in folder:GetChildren() do
+					if chest:IsA("Model") and chest:GetAttribute("SecretId") == secret.Id then
+						TreasureJuice.play(chest, secret.Name)
+					end
+				end
+			end
+		end
+	end)
 
 	ProximityPromptService.PromptTriggered:Connect(function(prompt: ProximityPrompt, player: Player)
 		if player ~= localPlayer then
@@ -433,6 +506,13 @@ function WorldDiscoveryUi.start()
 					showWaystones(id, anchor)
 				end)
 			end
+		end
+	end)
+
+	task.spawn(function()
+		while true do
+			refreshNear()
+			task.wait(Near.Tick)
 		end
 	end)
 

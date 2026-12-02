@@ -65,7 +65,7 @@ end
 
 function SkillLoadout.close()
 	if panel then
-		panel.Visible = false
+		UiKit.hide(panel)
 	end
 end
 
@@ -78,18 +78,7 @@ function SkillLoadout.toggle()
 end
 
 local function textButton(parent: Instance, text: string, size: UDim2, position: UDim2): TextButton
-	local b = Instance.new("TextButton")
-	b.Size = size
-	b.Position = position
-	b.BackgroundColor3 = Color3.fromRGB(50, 50, 64)
-	b.AutoButtonColor = true
-	b.Font = Theme.Font
-	b.TextSize = 18
-	b.TextColor3 = Theme.TextColor
-	b.Text = text
-	UiKit.corner(b, 8)
-	b.Parent = parent
-	return b
+	return UiKit.button(parent, text, size, position)
 end
 
 local function label(parent: Instance, text: string, size: number, font: Enum.Font?): TextLabel
@@ -127,8 +116,9 @@ local function showUnlocked(gui: ScreenGui, id: string)
 	local card = Instance.new("TextButton")
 	card.Name = "NewSkill"
 	card.Size = UDim2.fromScale(1, 1)
-	card.BackgroundColor3 = Color3.fromRGB(20, 18, 28)
-	card.BackgroundTransparency = 0.1
+	card.BackgroundColor3 = Theme.PanelColor
+	card.BackgroundTransparency = 0.05
+	UiKit.shade(card)
 	card.AutoButtonColor = true
 	card.Text = ""
 	UiKit.corner(card, 12)
@@ -172,9 +162,6 @@ function SkillLoadout.start()
 	if not UiKit.compact() then
 		local open = textButton(gui, "Skills", UDim2.fromOffset(110, 44), UDim2.fromOffset(218, 60))
 		open.Name = "OpenSkills"
-		open.BackgroundColor3 = Theme.PanelColor
-		open.BackgroundTransparency = 0.2
-		UiKit.stroke(open)
 		open.Activated:Connect(SkillLoadout.toggle)
 	end
 	UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
@@ -183,25 +170,20 @@ function SkillLoadout.start()
 		end
 	end)
 
-	local p = UiKit.panel(gui, UDim2.fromOffset(WIDTH, HEIGHT), UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5))
-	p.Name = "Panel" -- HudVisibility looks for it
-	p.BackgroundTransparency = 0.05
+	-- Named "Panel": HudVisibility looks for it.
+	local p = UiKit.window(
+		gui,
+		UDim2.fromOffset(WIDTH, HEIGHT),
+		UDim2.fromScale(0.5, 0.5),
+		Vector2.new(0.5, 0.5),
+		{ title = "Skills", onClose = SkillLoadout.close, gem = Theme.Amethyst }
+	)
 	p.Visible = false
-	UiKit.scaler(p)
 	panel = p
-
-	local title = label(p, "SKILLS", 26)
-	title.TextColor3 = Theme.Gold
-	title.Size = UDim2.new(1, -80, 0, 36)
-	title.Position = UDim2.fromOffset(16, 8)
-	local close = textButton(p, "X", UDim2.fromOffset(44, 36), UDim2.new(1, -52, 0, 8))
-	close.BackgroundColor3 = Color3.fromRGB(110, 50, 50)
-	close.Activated:Connect(SkillLoadout.close)
 
 	-- The 2 buttons
 	local selected = 1
 	local slotButtons: { TextButton } = {}
-	local slotStrokes: { UIStroke } = {}
 	local slotWidth = (WIDTH - 16 * 2 - 10) / ClassSkillConfig.Slots
 	for slot = 1, ClassSkillConfig.Slots do
 		local b =
@@ -210,7 +192,6 @@ function SkillLoadout.start()
 		b.TextSize = 17
 		b.TextWrapped = true
 		slotButtons[slot] = b
-		slotStrokes[slot] = UiKit.stroke(b, Theme.Gold, 1, 3)
 		b.Activated:Connect(function()
 			selected = slot
 			if rebuild then
@@ -222,7 +203,7 @@ function SkillLoadout.start()
 	local hint = label(p, "", 13, Theme.BodyFont)
 	hint.Size = UDim2.new(1, -32, 0, 18)
 	hint.Position = UDim2.fromOffset(16, 110)
-	hint.TextColor3 = Color3.fromRGB(200, 200, 210)
+	hint.TextColor3 = Theme.MutedText
 
 	local list = Instance.new("ScrollingFrame")
 	list.Name = "List"
@@ -255,7 +236,7 @@ function SkillLoadout.start()
 		c.Name = info.id
 		c.LayoutOrder = order
 		c.Size = UDim2.new(1, -10, 0, CARD_HEIGHT)
-		c.BackgroundColor3 = Color3.fromRGB(36, 34, 46)
+		c.BackgroundColor3 = Theme.RowColor
 		c.BackgroundTransparency = if info.locked then 0.5 else 0.1
 		c.AutoButtonColor = not info.locked
 		c.Text = ""
@@ -269,19 +250,17 @@ function SkillLoadout.start()
 		local name = label(c, info.name, 18)
 		name.Size = UDim2.new(1, -150, 0, 22)
 		name.Position = UDim2.fromOffset(62, 5)
-		name.TextColor3 = if info.locked
-			then Color3.fromRGB(150, 150, 160)
-			else info.color:Lerp(Color3.new(1, 1, 1), 0.4)
+		name.TextColor3 = if info.locked then Theme.MutedText else info.color:Lerp(Color3.new(1, 1, 1), 0.4)
 		local tag = UiKit.label(c, if on then `ON BUTTON {on}` else info.tag, 13, Theme.BodyFont)
 		tag.TextXAlignment = Enum.TextXAlignment.Right
 		tag.Size = UDim2.fromOffset(90, 20)
 		tag.Position = UDim2.new(1, -98, 0, 6)
-		tag.TextColor3 = if on then Theme.Gold else Color3.fromRGB(190, 190, 200)
+		tag.TextColor3 = if on then Theme.Gold else Theme.MutedText
 		local text = label(c, info.text, 13, Theme.BodyFont)
 		text.Size = UDim2.new(1, -70, 0, 36)
 		text.Position = UDim2.fromOffset(62, 27)
 		text.TextYAlignment = Enum.TextYAlignment.Top
-		text.TextColor3 = if info.locked then Color3.fromRGB(140, 140, 150) else Color3.fromRGB(225, 225, 232)
+		text.TextColor3 = if info.locked then Theme.MutedText else Theme.TextColor
 		if not info.locked then
 			c.Activated:Connect(function()
 				remote:FireServer(selected, info.id)
@@ -304,7 +283,7 @@ function SkillLoadout.start()
 			local keyCode = ClassSkillConfig.Keys[slot]
 			local key = if UiKit.isTouch() or not keyCode then `{slot}` else keyCode.Name
 			slotButtons[slot].Text = if info then `[{key}]  {info.Icon} {info.DisplayName}` else `[{key}]  empty`
-			slotStrokes[slot].Transparency = if slot == selected then 0 else 1
+			UiKit.style(slotButtons[slot], if slot == selected then "Gold" else "Plain")
 		end
 		local class = className()
 		if not class then

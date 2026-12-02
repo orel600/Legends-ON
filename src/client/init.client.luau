@@ -33,12 +33,15 @@ local TownLife = require(script.TownLife)
 local TownAmbience = require(script.TownAmbience)
 local Townsfolk = require(script.Townsfolk)
 local ZoneLook = require(script.ZoneLook)
+local SkyClouds = require(script.SkyClouds)
 local ZoneMonsterAnimator = require(script.ZoneMonsterAnimator)
+local WildCreatureAnimator = require(script.WildCreatureAnimator)
 local KeeperAnimator = require(script.KeeperAnimator)
 -- Gauche HUD + game feel (cosmetic, client only)
 local CoinCounter = require(script.CoinCounter)
 local DamageVignette = require(script.DamageVignette)
 local BossBar = require(script.BossBar)
+local WorldBossHud = require(script.WorldBossHud)
 local ComboCounter = require(script.ComboCounter)
 local RunScreens = require(script.RunScreens)
 local ControlsHints = require(script.ControlsHints)
@@ -53,6 +56,7 @@ local GatherBag = require(script.GatherBag)
 local GatherJuice = require(script.GatherJuice)
 local GearPrompt = require(script.GearPrompt)
 local CapeSway = require(script.CapeSway)
+local PerfProbe = require(script.PerfProbe)
 local WildEliteFx = require(script.WildEliteFx)
 local BossAnimator = require(script.BossAnimator)
 local WildSounds = require(script.WildSounds)
@@ -60,6 +64,7 @@ local SettingsPanel = require(script.SettingsPanel)
 local TitleScreen = require(script.TitleScreen)
 local TownMap = require(script.TownMap)
 local WorldLife = require(script.WorldLife)
+local ViewFade = require(script.ViewFade)
 local WorldDiscoveryUi = require(script.WorldDiscoveryUi)
 local Tutorial = require(script.Tutorial)
 local PortalCountdown = require(script.PortalCountdown)
@@ -69,6 +74,7 @@ local FriendInvite = require(script.FriendInvite)
 local ShopCard = require(script.ShopCard)
 local WildFeel = require(script.WildFeel)
 local KillJuice = require(script.KillJuice)
+local BossFightFx = require(script.BossFightFx)
 local XpBar = require(script.XpBar)
 local DailyCard = require(script.DailyCard)
 local LegendsBook = require(script.LegendsBook)
@@ -76,6 +82,7 @@ local GearBag = require(script.GearBag)
 local PetFollow = require(script.PetFollow)
 local StartOver = require(script.StartOver)
 local StatsPanel = require(script.StatsPanel)
+local WorldMap = require(script.WorldMap)
 
 -- Camera needs nothing from the server, so it starts first.
 -- One screen that fails to start must not take the rest of the HUD with it: this chain used to
@@ -129,12 +136,15 @@ startModule("TownLife", TownLife.start)
 startModule("TownAmbience", TownAmbience.start) -- town particles by day/night, torch flicker, warm glow in town
 task.spawn(Townsfolk.start) -- (own thread: an error here never stops the rest) townsfolk, kids, dog and cat living in the town (cosmetic, client only)
 startModule("ZoneLook", ZoneLook.start) -- world zones: light, weather and name banner
+startModule("SkyClouds", SkyClouds.start) -- dynamic clouds, a mood per area (Noelle 5)
 startModule("ZoneMonsterAnimator", ZoneMonsterAnimator.start) -- zone monsters: bones posed from code
+startModule("WildCreatureAnimator", WildCreatureAnimator.start) -- free CC0 wild creatures (wolf, toad, blobs): bones posed from code
 startModule("KeeperAnimator", KeeperAnimator.start) -- calm idle for shopkeepers that wear a rigged 3D model
 startModule("PetFollow", PetFollow.start) -- pets trot after their owners (cosmetic)
 startModule("CoinCounter", CoinCounter.start)
 startModule("DamageVignette", DamageVignette.start)
 startModule("BossBar", BossBar.start)
+startModule("WorldBossHud", WorldBossHud.start) -- the hourly world boss: countdown line + wake banner
 startModule("ComboCounter", ComboCounter.start)
 startModule("RunScreens", RunScreens.start)
 startModule("ControlsHints", ControlsHints.start)
@@ -145,6 +155,7 @@ startModule("BountyLine", BountyLine.start)
 startModule("Errands", Errands.start) -- town errand line + "!"/"?" over givers + find beacons
 startModule("Story", Story.start) -- the main story: top line + arrow, light column, "!" on the Elder, chapter cards
 startModule("GatherFx", GatherFx.start) -- chopping / mining show in the open world
+startModule("ViewFade", ViewFade.start) -- props the camera can't see turn see-through while they block your view
 startModule("GatherBag", GatherBag.start) -- wood + stone counter next to the coins
 startModule("GatherJuice", GatherJuice.start) -- gathering sounds, lucky hits, Frenzy, golden nodes, rare finds, tool upgrades
 startModule("WildEliteFx", WildEliteFx.start) -- elite / boss power tells fill up, trophy gems spin and sparkle
@@ -165,10 +176,15 @@ startModule("ShopCard", ShopCard.start)
 startModule("CreatureTelegraphs", CreatureTelegraphs.start)
 startModule("WildFeel", WildFeel.start) -- extra hit feel on wild-camp creatures only
 startModule("KillJuice", KillJuice.start) -- open-world kills: burst per zone, finishing punch, flying coins, streaks
+startModule("BossFightFx", BossFightFx.start) -- Magna 8: boss / leader intros, rage, "MOVE!", big-hit shake, slow-motion deaths
 startModule("StatsPanel", StatsPanel.start) -- hero stat points screen (opened from the XP bar / Menu)
 startModule("XpBar", XpBar.start) -- hero level, XP bar, level-up popup + burst
 startModule("GearPrompt", GearPrompt.start) -- Armory prompts show your own costs / equipped state
 startModule("DailyCard", DailyCard.start) -- daily login streak reward card (after the tutorial is done)
 startModule("LegendsBook", LegendsBook.start) -- the Legends Book: creatures, places, gear, trophies and their titles
 startModule("GearBag", GearBag.start) -- the gear bag: everything you found, tap to wear (thread "Gauche 5")
+startModule("WorldMap", WorldMap.start) -- the full world map: Menu > Map, the Map button / M, or tap the compass
 startModule("CapeSway", CapeSway.start) -- legend-set capes lean back as heroes run (thread "Luck 5")
+-- Own thread, as Nir wrote it: it samples once a minute forever, so nothing waits for it
+-- (startModule still reports if it throws). Real-device frame rate + memory (thread "Lucky 3").
+task.spawn(startModule, "PerfProbe", PerfProbe.start)

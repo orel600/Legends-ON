@@ -52,6 +52,7 @@ local AnalyticsConfig = {
 			{ Pattern = "^wave", Sku = "ArenaWave", Type = "Gameplay" },
 			{ Pattern = "Stage", Sku = "ArenaStageClear", Type = "Gameplay" },
 			{ Pattern = "^wild kill", Sku = "WildKill", Type = "Gameplay" },
+			{ Pattern = "^world boss", Sku = "WorldBoss", Type = "Gameplay" },
 			{ Pattern = "^wild camp", Sku = "WildCamp", Type = "Gameplay" },
 			{ Pattern = "^wild elite", Sku = "WildElite", Type = "Gameplay" },
 			{ Pattern = "^wild boss", Sku = "WildBoss", Type = "Gameplay" },

@@ -23,6 +23,11 @@ export type CreatureLook = {
 	BodyMaterial: Enum.Material?,
 	Head: Color3,
 	HideBody: boolean?, -- hide the greybox body and head: the pieces build the whole creature
+	-- Optional real model (1.12, free CC0 / CC-BY meshes): ServerStorage.Models.Creatures.<Model>. In the
+	-- wild only (the arena keeps its own W look). When the place has it, it replaces the greybox AND the
+	-- pieces; when it is missing, the pieces are used as before.
+	Model: string?,
+	ModelSize: Vector3?, -- the box the model fits in (studs); nil = ModelSwapConfig.CreatureVisualSize / BodySize
 	Pieces: { Piece },
 }
 
@@ -74,6 +79,8 @@ local WildLooksConfig = {
 	Creatures = {
 		W1 = { -- biter -> thornfang wolf
 			Name = "Thornfang",
+			Model = "Thornfang",
+			ModelSize = V(2, 2.4, 3.6), -- wolf: a bit over the hit box so it reads at phone size
 			Body = C(78, 84, 70),
 			Head = C(62, 66, 56),
 			Pieces = join(
@@ -102,6 +109,8 @@ local WildLooksConfig = {
 		},
 		W2 = { -- spitter -> bog toad
 			Name = "Bog Toad",
+			Model = "BogToad",
+			ModelSize = V(2.6, 2.4, 2.6), -- the W2 hit box is thin: a toad fitted into it came out ~1.5 studs
 			Body = C(86, 104, 52),
 			Head = C(70, 90, 44),
 			Pieces = join(
@@ -180,6 +189,8 @@ local WildLooksConfig = {
 		},
 		W5 = { -- splitter -> rot crawler
 			Name = "Rot Crawler",
+			Model = "RotCrawler",
+			ModelSize = V(2.8, 2.6, 2.8), -- round blob: fitted by its width, so give it a wide box
 			Body = C(110, 80, 110),
 			Head = C(90, 60, 90),
 			Pieces = join(
@@ -196,6 +207,8 @@ local WildLooksConfig = {
 		},
 		W5Half = {
 			Name = "Rot Sprout",
+			Model = "RotSprout",
+			ModelSize = V(1.7, 1.6, 1.7),
 			Body = C(110, 80, 110),
 			Head = C(90, 60, 90),
 			Pieces = join(eyes(0.15, 0.22, 0.9, -0.75, C(140, 255, 90)), {

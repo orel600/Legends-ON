@@ -39,6 +39,17 @@ function TownMap.setErrandTarget(position: Vector3?)
 	errandTarget = position
 end
 
+-- The goal the compass points at now (tutorial first, then errand), for the world map.
+function TownMap.goal(): Vector3?
+	return target or errandTarget
+end
+
+-- Set by WorldMap: a tap on the compass strip opens the full map.
+local openWorldMap: (() -> ())? = nil
+function TownMap.onCompassTap(callback: () -> ())
+	openWorldMap = callback
+end
+
 local function builtin(): { Landmark }
 	return {
 		{ label = "Forge", kind = "Forge", position = HubConfig.Forge.Position },
@@ -157,6 +168,19 @@ function TownMap.start()
 		})
 	end
 	local compassMarks: { TextLabel } = {}
+	-- The whole strip is a button: tap it for the full world map.
+	local tap = Instance.new("TextButton")
+	tap.Name = "OpenWorldMap"
+	tap.BackgroundTransparency = 1
+	tap.Text = ""
+	tap.Size = UDim2.fromScale(1, 1)
+	tap.ZIndex = 10
+	tap.Parent = strip
+	tap.Activated:Connect(function()
+		if openWorldMap then
+			openWorldMap()
+		end
+	end)
 
 	-- Minimap (not on phones: the thumbstick lives bottom-left).
 	local map: Frame? = nil
@@ -251,7 +275,8 @@ function TownMap.start()
 			if not compact or landmark.kind == "Boss" then
 				local priority = if landmark.kind == "Boss" then 1e6 else 0
 				consider(
-					landmark.label,
+					-- Asta 6: a long boss name ("Hoarfang, Queen of the Peaks") was cut to "Hoarfa..." on phones
+					if compact and landmark.kind == "Boss" then "☠ BOSS" else landmark.label,
 					Config.KindColors[landmark.kind] or Config.KindColors.Other,
 					landmark.position,
 					priority
@@ -263,8 +288,12 @@ function TownMap.start()
 		end)
 		local placed: { number } = {}
 		local count = 0
+		-- keep the whole label inside the strip at its edges (it was clipped in half); the gap check
+		-- uses the clamped spot, so two edge labels can't land on each other
+		local halfLabel = (Config.CompassLabelGap * 0.5) - 2 / Config.CompassWidth
 		for _, candidate in candidates do
 			local free = true
+			candidate.x = math.clamp(candidate.x, halfLabel, 1 - halfLabel)
 			for _, x in placed do
 				if math.abs(x - candidate.x) < Config.CompassLabelGap then
 					free = false

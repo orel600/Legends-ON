@@ -21,6 +21,7 @@ local ArenaConfig = require(ReplicatedStorage.Shared.Config.ArenaConfig)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local Creatures = require(ReplicatedStorage.Shared.Creatures)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
+local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 local WildConfig = require(ReplicatedStorage.Shared.Config.WildConfig)
 local ActionState = require(script.Parent.ActionState)
 local ArenaService = require(script.Parent.ArenaService)
@@ -437,6 +438,32 @@ local function validTarget(model: Model?): boolean
 	return combatant ~= nil and combatant.alive and not combatant.downed and combatant.player ~= nil
 end
 
+-- Asta 6 (first-minute phone test 2.12): a whole 5-wolf pack jumped a Lv1 hero on the tutorial's
+-- "defeat a creature" step (120 -> 1 HP in ~20 s). A newcomer out in the open world is chased by at
+-- most Tutorial.NewcomerMaxAttackers creatures at once; the rest of the pack waits its turn.
+-- Same newcomer rule as TutorialRewardService.isNewcomer (read from attributes: no require cycle).
+local Tutorial = UiConfig.Tutorial
+local function newcomerCrowded(creature: Creature, player: Player, character: Model, at: Vector3): boolean
+	local step = player:GetAttribute("TutorialStep")
+	local level = player:GetAttribute("Level")
+	if type(step) ~= "number" or step >= Tutorial.DoneStep then
+		return false
+	end
+	if type(level) == "number" and level > Tutorial.NewcomerMaxLevel then
+		return false
+	end
+	if ArenaService.isInArena(at, Limits.FallDepth) then
+		return false
+	end
+	local count = 0
+	for _, other in creatures do
+		if other ~= creature and other.alive and other.target == character then
+			count += 1
+		end
+	end
+	return count >= Tutorial.NewcomerMaxAttackers
+end
+
 -- Nearest living, standing player within AggroRange and inside the creature's room (keeps the
 -- current target unless another is much closer). Creatures never follow players into another room.
 local function selectTarget(creature: Creature): Model?
@@ -454,7 +481,10 @@ local function selectTarget(creature: Creature): Model?
 			and SmokeService.canTarget(character, position, root.Position)
 		then
 			local distance = (root.Position - position).Magnitude
-			if distance < bestDistance then
+			if
+				distance < bestDistance
+				and (creature.target == character or not newcomerCrowded(creature, player, character, root.Position))
+			then
 				best, bestDistance = character, distance
 			end
 		end
@@ -469,7 +499,15 @@ local function selectTarget(creature: Creature): Model?
 			and (provokerRoot.Position - creature.spawnPosition).Magnitude <= WildConfig.ProvokeReach
 			and SmokeService.canTarget(provoker, position, provokerRoot.Position)
 		then
-			return provoker
+			-- the newcomer cap holds here too (a sweep into a camp must not pull the whole pack)
+			local provokerPlayer = Players:GetPlayerFromCharacter(provoker)
+			if
+				creature.target == provoker
+				or not provokerPlayer
+				or not newcomerCrowded(creature, provokerPlayer, provoker, provokerRoot.Position)
+			then
+				return provoker
+			end
 		end
 	end
 	local current = creature.target
@@ -1716,12 +1754,27 @@ local function onDied(combatant: Combatant)
 		fadeCorpse()
 	end
 	local model = creature.model
-	task.delay(Limits.CorpseDespawnSeconds, function()
+	-- a boss's slow-motion fall (BossFightService) keeps its body a little longer
+	local keep = model:GetAttribute("CorpseSeconds")
+	task.delay(if type(keep) == "number" and keep > 0 then keep else Limits.CorpseDespawnSeconds, function()
 		if creatures[model] == creature then
 			creatures[model] = nil
 			model:Destroy()
 		end
 	end)
+end
+
+-- Stands `model` still for `seconds`: no walking, no new attack (an attack already running ends
+-- first). For a boss roar, a war cry or a big telegraphed move (BossFightService).
+function CreatureService.pause(model: Model, seconds: number)
+	local creature = creatures[model]
+	if not creature or not creature.alive then
+		return
+	end
+	creature.phasePauseUntil = math.max(creature.phasePauseUntil, os.clock() + seconds)
+	if creature.humanoid then
+		stopMoving(creature)
+	end
 end
 
 function CreatureService.start()

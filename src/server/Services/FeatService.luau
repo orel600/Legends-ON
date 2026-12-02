@@ -66,7 +66,12 @@ local function award(player: Player, feat: Feat)
 		return
 	end
 	feats.Done[feat.Id] = true
-	RewardService.notify(player, fill(if feat.Secret then FeatConfig.Text.Secret else FeatConfig.Text.Earned, feat))
+	local Text = FeatConfig.Text
+	local line = fill(if feat.Secret then Text.Secret else Text.Earned, feat)
+	if #line > Text.MaxNoticeLength then
+		line = fill(if feat.Secret then Text.SecretShort else Text.EarnedShort, feat)
+	end
+	RewardService.notify(player, line)
 	giveBadge(player, feat)
 end
 
