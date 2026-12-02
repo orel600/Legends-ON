@@ -57,8 +57,6 @@ end
 
 -- ── apron ─────────────────────────────────────────────────────────────
 
--- The ground outside the walkable boxes, cut into rectangles on the boxes' own edge lines, each row
--- merged where its cells share a sector.
 -- Discs of both grounds along every line where two sectors meet (one side may be walkable ground,
 -- never both: those borders have gates and cliffs). Own Random: nothing else's layout moves.
 local function softenSeams(parent: Instance, gridX: { number }, gridZ: { number }): number
@@ -94,12 +92,14 @@ local function softenSeams(parent: Instance, gridX: { number }, gridZ: { number 
 			local g = Cfg.Apron.Ground[if fromLeft then left else right]
 			-- a left disc reaches over into the right side and the other way round
 			local shift = rng:NextNumber(0, S.Spread) * (if fromLeft then 1 else -1)
+			-- a Cylinder part is always round (diameter = min of Y, Z): same draws as before, one size
 			local w = rng:NextNumber(S.Size.Min, S.Size.Max)
+			local d = w * rng:NextNumber(0.55, 0.9)
 			n += 1
 			part(
 				parent,
 				"SeamDrift",
-				Vector3.new(0.1, w, w * rng:NextNumber(0.55, 0.9)),
+				Vector3.new(0.1, d, d),
 				-- odd thousandths: never level with a meadow GrassPatch (0.020 + k * 0.004), no z-fighting
 				CFrame.new(p.X + across.X * shift, Cfg.Apron.Top + 0.022 + (n % 5) * 0.004, p.Z + across.Z * shift)
 					* CFrame.Angles(0, rng:NextNumber(0, math.pi), 0)
@@ -136,6 +136,8 @@ local function softenSeams(parent: Instance, gridX: { number }, gridZ: { number 
 	return n
 end
 
+-- The ground outside the walkable boxes, cut into rectangles on the boxes' own edge lines, each row
+-- merged where its cells share a sector.
 local function buildApron(parent: Instance)
 	local A = Cfg.Apron
 	local x0, x1, z0, z1 = bounds()
