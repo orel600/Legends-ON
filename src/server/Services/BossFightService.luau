@@ -176,8 +176,8 @@ local function groundSlam(
 	local tell = disc(at, radius, color, tellSeconds)
 	task.delay(tellSeconds, function()
 		tell:Destroy()
-		if not isAlive(model) then
-			return
+		if not isAlive(model) or CreatureService.isFrozen() then
+			return -- dead, or a story freeze began during the warning
 		end
 		hitArea(model, at, radius, damage, actionId)
 		fireNear(at, Cfg.Death.AudienceRange, { kind = "Impact", at = at, radius = radius, color = color, big = big })

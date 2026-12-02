@@ -237,8 +237,9 @@ local function pose(entry: Tracked, now: number, dt: number)
 	local roarStart = entry.roarStart
 	if roarStart then
 		local u = (now - roarStart) / ROAR_SECONDS
-		if u >= 1 or entry.deathStart or entry.attackStart then
-			entry.roarStart = nil -- an attack or the fall takes over
+		local attackStart = entry.attackStart
+		if u >= 1 or entry.deathStart or (attackStart and attackStart > roarStart) then
+			entry.roarStart = nil -- a NEW attack or the fall takes over
 		else
 			result = MonsterMotion.blend(result, MonsterMotion.roar(u), math.min(1, u / 0.12, (1 - u) / 0.12))
 		end

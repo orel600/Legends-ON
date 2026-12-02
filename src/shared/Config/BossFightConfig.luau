@@ -73,6 +73,7 @@ local BossFightConfig = {
 		BossDeathSeconds = 2.6,
 		BossCorpseFadeDelay = 2.9,
 		BossCorpseSeconds = 5, -- the body stays this long (the arena default is 3)
+		BossLootDelaySeconds = 1.2, -- Gnarlhorn's gems land after the fall (world boss: WorldBossConfig)
 		LeaderDeathSeconds = 1.4,
 		LeaderAudienceRange = 80,
 	},

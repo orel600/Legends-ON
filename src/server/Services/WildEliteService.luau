@@ -786,12 +786,15 @@ local function reward(elite: Elite, info: HealthService.DamageInfo?)
 			addXp(player, BossCfg.Xp)
 			RewardService.notify(player, fill(Cfg.Text.BossSlain, { name = elite.name, coins = BossCfg.Coins }))
 		end
-		for _, trophy in BossCfg.Trophies do
-			dropGem(at, trophy, owners)
-		end
-		for _ = 1, BossCfg.BonusTrophies do
-			dropGem(at, Cfg.CommonTrophies[rng:NextInteger(1, #Cfg.CommonTrophies)], owners)
-		end
+		-- Magna 8: the gems land after the slow-motion fall and the loot fountain (BossFightFx)
+		task.delay(BossFightConfig.Death.BossLootDelaySeconds, function()
+			for _, trophy in BossCfg.Trophies do
+				dropGem(at, trophy, owners)
+			end
+			for _ = 1, BossCfg.BonusTrophies do
+				dropGem(at, Cfg.CommonTrophies[rng:NextInteger(1, #Cfg.CommonTrophies)], owners)
+			end
+		end)
 		for _, player in owners do
 			for _, listener in killedListeners do
 				task.spawn(listener, player, "Boss", true)

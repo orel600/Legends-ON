@@ -527,7 +527,8 @@ local function onMyKill(model: Model, rank: number, colour: Color3)
 		end)
 	end
 	local slain = slainLabel
-	if rank >= Cfg.BigRank and slain then
+	-- the world boss / Gnarlhorn get BossFightFx's VICTORY banner in the same spot instead
+	if rank >= Cfg.BigRank and slain and model:GetAttribute("WildBoss") ~= true then
 		local slainScale = slain:FindFirstChildOfClass("UIScale")
 		if slainScale then
 			slainToken += 1

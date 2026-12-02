@@ -342,11 +342,33 @@ local function rageGlow(model: Model, color: Color3)
 	light.Range = 18
 	light.Brightness = 1.2
 	light.Parent = root
-	TweenService:Create(
+	local pulse = TweenService:Create(
 		light,
 		TweenInfo.new(0.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
 		{ Brightness = 2.6 }
-	):Play()
+	)
+	pulse:Play()
+	light.Destroying:Connect(function()
+		pulse:Cancel() -- an endless tween keeps its light alive otherwise
+	end)
+end
+
+-- Late comers (streamed in after the rage event): the glow comes from the attribute too.
+local function watchRage(instance: Instance)
+	if not instance:IsA("Model") then
+		return
+	end
+	local model = instance
+	local function check()
+		if model:GetAttribute("WildBoss") == true and model:GetAttribute(Cfg.EnragedAttribute) == true then
+			local health = model:GetAttribute("Health")
+			if type(health) ~= "number" or health > 0 then
+				rageGlow(model, Cfg.Enrage.Color)
+			end
+		end
+	end
+	model:GetAttributeChangedSignal(Cfg.EnragedAttribute):Connect(check)
+	check()
 end
 
 -- ── events ─────────────────────────────────────────────────────────────
@@ -614,6 +636,15 @@ function BossFightFx.start()
 			elseif which == "LeaderDeath" then
 				onLeaderDeath(payload)
 			end
+		end
+	end)
+	task.spawn(function()
+		local creatures = workspace:WaitForChild("Creatures", 30)
+		if creatures then
+			for _, child in creatures:GetChildren() do
+				watchRage(child)
+			end
+			creatures.ChildAdded:Connect(watchRage)
 		end
 	end)
 	task.spawn(function()
