@@ -59,7 +59,7 @@ local UiConfig = {
 	-- what is in the bag?"). Left: your hero in 3D with the 8 worn-gear sockets around it. Right: the
 	-- bag as picture tiles, rarity coloured. Tap a tile = a details card with stats vs what you wear.
 	GearBag = {
-		Size = Vector2.new(740, 410), -- design size; the screen fit scales it (0.75 on phones)
+		Size = Vector2.new(740, 396), -- design size; the screen fit scales it (0.75 on phones; 410 touched the bottom at 874x402)
 		IconFolder = "GearIcons", -- ReplicatedStorage folder the server fills (GearIcons)
 		ClassWeaponWait = 2, -- seconds before the server copies the class weapons in
 		Tile = 76,
@@ -89,7 +89,8 @@ local UiConfig = {
 		Worse = Color3.fromRGB(236, 96, 80),
 		-- dark well behind each picture, lit towards the top by the rarity colour
 		TileBase = Color3.fromRGB(20, 15, 12),
-		TileGlow = 0.55, -- 0..1: how strong the rarity colour lights the tile
+		TileGlow = 0.42, -- 0..1: how strong the rarity colour lights the tile (0.55: gold gear vanished on Legendary)
+		NeonDarken = 0.25, -- Neon parts in pictures become metal this much darker (Neon is flat in a ViewportFrame)
 	},
 
 	PromptCards = {

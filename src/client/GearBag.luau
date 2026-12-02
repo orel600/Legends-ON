@@ -195,6 +195,7 @@ local function template(id: string): Model?
 				d.Anchored = true
 			end
 		end
+		tame(model)
 		templates[id] = model
 	elseif fromServer == nil and iconFolder == nil then
 		-- the server folder has not arrived yet: try again next time
@@ -203,6 +204,17 @@ local function template(id: string): Model?
 		templates[id] = false
 	end
 	return model
+end
+
+-- Neon has no glow inside a ViewportFrame: it renders as flat, glaring colour (Asta 3, 2.12, the
+-- Legendary trim). In pictures it becomes polished metal of a slightly deeper colour instead.
+local function tame(root: Instance)
+	for _, d in root:GetDescendants() do
+		if d:IsA("BasePart") and d.Material == Enum.Material.Neon then
+			d.Material = Enum.Material.Metal
+			d.Color = d.Color:Lerp(Color3.new(0, 0, 0), Look.NeonDarken)
+		end
+	end
 end
 
 -- Frames the model in a square ViewportFrame: turned IconYaw, seen from IconPitch above.
@@ -291,7 +303,7 @@ end
 
 -- ===== Tiles =====
 
--- A rarity-lit well: dark at the bottom, the rarity colour glowing at the top, rarity rim.
+-- A rarity-lit well: dark at the top, the rarity colour glowing up from the bottom, rarity rim.
 local function well(parent: Instance, size: UDim2, position: UDim2, color: Color3, thick: number): Frame
 	local f = Instance.new("Frame")
 	f.Size = size
@@ -301,7 +313,7 @@ local function well(parent: Instance, size: UDim2, position: UDim2, color: Color
 	UiKit.corner(f, 6)
 	local g = Instance.new("UIGradient")
 	g.Rotation = 90
-	g.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.new(0.28, 0.28, 0.28))
+	g.Color = ColorSequence.new(Color3.new(0.42, 0.42, 0.42), Color3.new(1, 1, 1))
 	g.Parent = f
 	UiKit.sheen(UiKit.stroke(f, color, 0, thick))
 	f.Parent = parent
@@ -597,6 +609,7 @@ function GearBag.start()
 				d.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 			end
 		end
+		tame(copy)
 		copy.Parent = heroWorld
 		heroCopy = copy
 		placeHero()
@@ -698,16 +711,9 @@ function GearBag.start()
 		hit.Parent = w
 		hit.Activated:Connect(function()
 			MusicDirector.playUi("Click")
-			if id then
-				showDetails(id)
-				filter = slot
-			elseif slot == "Weapon" then
-				showDetails("Class")
-				filter = slot
-			else
-				filter = if filter == slot then nil else slot
-				details.Visible = false
-			end
+			-- one tap = only that kind in the bag (Asta 3: opening the card first took 2 taps)
+			filter = if filter == slot then nil else slot
+			details.Visible = false
 			render()
 		end)
 	end
@@ -749,15 +755,39 @@ function GearBag.start()
 		sumText.Text = if #parts > 0 then table.concat(parts, "   ") else "Nothing yet: wear gear to get stronger."
 	end
 
+	-- Pictures are made only for tiles that scroll into view (a full bag is 170 pieces; phones).
+	local waiting: { { well: Frame, id: string } } = {}
+	local function fillVisible()
+		if #waiting == 0 or not grid.Visible then
+			return
+		end
+		local top = grid.AbsolutePosition.Y - Look.Tile * 2
+		local bottom = grid.AbsolutePosition.Y + grid.AbsoluteSize.Y + Look.Tile * 2
+		for i = #waiting, 1, -1 do
+			local entry = waiting[i]
+			local y = entry.well.AbsolutePosition.Y
+			if entry.well.Parent == nil then
+				table.remove(waiting, i)
+			elseif y >= top and y <= bottom then
+				table.remove(waiting, i)
+				local item = GearConfig.Items[entry.id]
+				if not picture(entry.well, entry.id) then
+					letter(entry.well, item.Slot, rarityColor(item.Rarity))
+				end
+			end
+		end
+	end
+	grid:GetPropertyChangedSignal("CanvasPosition"):Connect(fillVisible)
+	grid:GetPropertyChangedSignal("AbsoluteSize"):Connect(fillVisible)
+	grid:GetPropertyChangedSignal("Visible"):Connect(fillVisible)
+
 	local function tile(id: string, order: number, isNew: boolean, worn: boolean)
 		local item = GearConfig.Items[id]
 		local color = rarityColor(item.Rarity)
 		local holder = frame(grid, UDim2.new(), UDim2.new())
 		holder.LayoutOrder = order
 		local w = well(holder, UDim2.fromScale(1, 1), UDim2.new(), color, if worn then 3 else 2)
-		if not picture(w, id) then
-			letter(w, item.Slot, color)
-		end
+		table.insert(waiting, { well = w, id = id })
 		if worn then
 			wornRibbon(w)
 		end
@@ -809,6 +839,7 @@ function GearBag.start()
 		end
 		summary()
 		clear(grid)
+		table.clear(waiting)
 		local ids = owned(player)
 		local wornSet: { [string]: boolean } = {}
 		for _, slot in Look.SlotOrder do
@@ -852,6 +883,7 @@ function GearBag.start()
 		end
 		local label = if filter then (GearLootConfig.SlotNames[filter] or filter) else "Bag"
 		head.Text = `{label}  ({#list})`
+		task.defer(fillVisible) -- after the grid layout has placed the new tiles
 		showAll.Visible = filter ~= nil and not details.Visible
 		empty.Visible = #list == 0 and filter ~= "Weapon" and not details.Visible
 		empty.Text = if filter == "Skin"
@@ -960,7 +992,9 @@ function GearBag.start()
 			status.Text = `Wearing now: {other.Name}`
 			status.TextColor3 = rarityColor(other.Rarity)
 		else
-			status.Text = `Nothing worn there yet`
+			status.Text = if item and item.Slot == "Weapon"
+				then `Not on: your {classItemText(kit)} has no enchant yet`
+				else `Nothing worn there yet`
 			status.TextColor3 = Theme.MutedText
 		end
 
