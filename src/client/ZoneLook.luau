@@ -133,7 +133,15 @@ end
 -- grade and haze density blend smoothly; the haze's colour and Haze amount do not blend well
 -- (Roblox re-shades the sky on each change, DevForum), so they switch once at the middle of the
 -- border band, where the haze density dips (BorderBand.HazeDip) so the switch is not visible.
-local function apply(base: Look, zone: Look, w: number, fogScale: number, hazeDip: number, night: number)
+local function apply(
+	base: Look,
+	zone: Look,
+	w: number,
+	fogScale: number,
+	hazeDip: number,
+	night: number,
+	orig: Look -- the server's own light: what revert() puts back
+)
 	local ambient, outdoor, exposure = zone.Ambient, zone.OutdoorAmbient, zone.ExposureCompensation
 	local hazeDensity, gradeBrightness = zone.Haze.Density, zone.Grade.Brightness
 	local tint = zone.Grade.TintColor
@@ -151,18 +159,18 @@ local function apply(base: Look, zone: Look, w: number, fogScale: number, hazeDi
 		brightness = mix(brightness, lift.Brightness or brightness, night)
 		fog = fog:Lerp(lift.FogColor or fog, night)
 	end
-	set(Lighting, "Brightness", mix(base.Brightness, brightness, w), base.Brightness)
-	set(Lighting, "FogColor", baseFog:Lerp(fog, w), baseFog)
-	set(Lighting, "Ambient", base.Ambient:Lerp(ambient, w), base.Ambient)
-	set(Lighting, "OutdoorAmbient", base.OutdoorAmbient:Lerp(outdoor, w), base.OutdoorAmbient)
-	set(Lighting, "ColorShift_Top", base.ColorShift_Top:Lerp(zone.ColorShift_Top, w), base.ColorShift_Top)
-	set(Lighting, "ExposureCompensation", mix(base.ExposureCompensation, exposure, w), base.ExposureCompensation)
+	set(Lighting, "Brightness", mix(base.Brightness, brightness, w), orig.Brightness)
+	set(Lighting, "FogColor", baseFog:Lerp(fog, w), orig.FogColor or baseFog)
+	set(Lighting, "Ambient", base.Ambient:Lerp(ambient, w), orig.Ambient)
+	set(Lighting, "OutdoorAmbient", base.OutdoorAmbient:Lerp(outdoor, w), orig.OutdoorAmbient)
+	set(Lighting, "ColorShift_Top", base.ColorShift_Top:Lerp(zone.ColorShift_Top, w), orig.ColorShift_Top)
+	set(Lighting, "ExposureCompensation", mix(base.ExposureCompensation, exposure, w), orig.ExposureCompensation)
 	local haze = hazeOf()
 	if haze then
 		local dip = 1 - hazeDip * (1 - math.abs(2 * w - 1))
-		set(haze, "Density", mix(base.Haze.Density, hazeDensity * fogScale, w) * dip, base.Haze.Density)
-		set(haze, "Offset", mix(base.Haze.Offset, zone.Haze.Offset, w), base.Haze.Offset)
-		set(haze, "Glare", mix(base.Haze.Glare, zone.Haze.Glare, w), base.Haze.Glare)
+		set(haze, "Density", mix(base.Haze.Density, hazeDensity * fogScale, w) * dip, orig.Haze.Density)
+		set(haze, "Offset", mix(base.Haze.Offset, zone.Haze.Offset, w), orig.Haze.Offset)
+		set(haze, "Glare", mix(base.Haze.Glare, zone.Haze.Glare, w), orig.Haze.Glare)
 		local side = if w >= 0.5 then zone.Haze else base.Haze
 		local color, decay = side.Color, side.Decay
 		-- A zone's own night haze colour, switched once in the middle of dusk (same no-blend rule).
@@ -170,16 +178,16 @@ local function apply(base: Look, zone: Look, w: number, fogScale: number, hazeDi
 			color = lift.HazeColor or color
 			decay = lift.HazeDecay or decay
 		end
-		set(haze, "Color", color, base.Haze.Color)
-		set(haze, "Decay", decay, base.Haze.Decay)
-		set(haze, "Haze", side.Haze, base.Haze.Haze)
+		set(haze, "Color", color, orig.Haze.Color)
+		set(haze, "Decay", decay, orig.Haze.Decay)
+		set(haze, "Haze", side.Haze, orig.Haze.Haze)
 	end
 	local grade = gradeOf()
 	if grade then
-		set(grade, "Brightness", mix(base.Grade.Brightness, gradeBrightness, w), base.Grade.Brightness)
-		set(grade, "Contrast", mix(base.Grade.Contrast, zone.Grade.Contrast, w), base.Grade.Contrast)
-		set(grade, "Saturation", mix(base.Grade.Saturation, zone.Grade.Saturation, w), base.Grade.Saturation)
-		set(grade, "TintColor", base.Grade.TintColor:Lerp(tint, w), base.Grade.TintColor)
+		set(grade, "Brightness", mix(base.Grade.Brightness, gradeBrightness, w), orig.Grade.Brightness)
+		set(grade, "Contrast", mix(base.Grade.Contrast, zone.Grade.Contrast, w), orig.Grade.Contrast)
+		set(grade, "Saturation", mix(base.Grade.Saturation, zone.Grade.Saturation, w), orig.Grade.Saturation)
+		set(grade, "TintColor", base.Grade.TintColor:Lerp(tint, w), orig.Grade.TintColor)
 	end
 end
 
@@ -332,12 +340,43 @@ end
 
 -- ── loop ───────────────────────────────────────────────────────────────
 
+-- The lobby's (town + meadow) look at this night amount: its haze and fog turn dark by night
+-- (Noelle 5, Studio 2.12: the day's cream haze painted the far horizon peaks pale against the black
+-- sky). Colours switch once at the middle of dusk (they do not blend well), density and fog blend.
+local function lobbyAt(base: Look, night: number): Look
+	local N = WorldZonesConfig.LobbyNight
+	if night <= 0 then
+		return base
+	end
+	local dark = night >= 0.5
+	local h = base.Haze
+	return {
+		Brightness = base.Brightness,
+		Ambient = base.Ambient,
+		OutdoorAmbient = base.OutdoorAmbient,
+		ColorShift_Top = base.ColorShift_Top,
+		ExposureCompensation = base.ExposureCompensation,
+		FogColor = (base.FogColor or Lighting.FogColor):Lerp(N.FogColor, night),
+		Haze = {
+			Density = mix(h.Density, N.HazeDensity, night),
+			Offset = h.Offset,
+			Color = if dark then N.HazeColor else h.Color,
+			Decay = if dark then N.HazeDecay else h.Decay,
+			Glare = mix(h.Glare, 0, night),
+			Haze = if dark then N.Haze else h.Haze,
+		},
+		Grade = base.Grade,
+	}
+end
+
 function ZoneLook.start()
 	local phone = UiKit.isTouch()
 	local fogScale = if phone then WorldZonesConfig.PhoneFogScale else 1
 	local baseline: Look? = nil -- the server's light, re-read while none of ours is on screen
 	local showing: Zone? = nil -- the zone whose light is (partly) on screen
 	local shown = 0 -- the weight last written for it
+	local lobbyOn = false -- our lobby night look is on screen
+	local lobbyIn = 0
 	local refreshIn = 0
 	local weights: { [string]: number } = {} -- on-screen weight per atmos id (light + weather)
 	local lastZone: any = nil
@@ -380,7 +419,7 @@ function ZoneLook.start()
 			if showing then
 				revert() -- give back what we changed; the run's own values stay
 			end
-			showing, shown, baseline = nil, 0, nil -- a run owns the sky: hands off, re-read after
+			showing, shown, baseline, lobbyOn = nil, 0, nil, false -- a run owns the sky: hands off, re-read after
 		else
 			local top: Zone? = nil
 			for _, zone in WorldZonesConfig.Zones do
@@ -388,7 +427,7 @@ function ZoneLook.start()
 					top = zone
 				end
 			end
-			if not showing and calm >= WorldZonesConfig.SettleSeconds then
+			if not showing and not lobbyOn and calm >= WorldZonesConfig.SettleSeconds then
 				refreshIn -= dt
 				if not baseline or (not top and refreshIn <= 0) then
 					refreshIn = 2
@@ -397,18 +436,29 @@ function ZoneLook.start()
 			end
 			local base = baseline
 			if base then
+				local night = nightNow()
 				if top then
 					local w = weights[top.Id]
 					refreshIn -= dt
 					if top ~= showing or math.abs(w - shown) > 0.002 or refreshIn <= 0 then
 						refreshIn = 1 -- also keeps the look if the server rewrites a value
-						apply(base, top.Look, w, fogScale, dipOf(top), nightNow())
+						-- blends from the lobby's look at this hour, so crossing a gate by night has no pale flash
+						apply(lobbyAt(base, night), top.Look, w, fogScale, dipOf(top), night, base)
 						showing, shown = top, w
+						lobbyOn = night > 0
 					end
-				elseif showing then
-					apply(base, showing.Look, 0, fogScale, 0, 0) -- exactly what the server had set
-					table.clear(written)
+				else
 					showing, shown = nil, 0
+					lobbyIn -= dt
+					if night > 0 and (lobbyIn <= 0 or not lobbyOn) then
+						lobbyIn = 0.5
+						apply(base, lobbyAt(base, night), 1, 1, 0, 0, base)
+						lobbyOn = true
+					elseif night <= 0 and (lobbyOn or next(written) ~= nil) then
+						apply(base, base, 1, 1, 0, 0, base) -- exactly what the server had set
+						table.clear(written)
+						lobbyOn = false
+					end
 				end
 			end
 		end

@@ -145,6 +145,16 @@ local WorldZonesConfig = {
 		},
 	} :: { [string]: { Layers: { Layer } } },
 
+	-- The lobby's (town + meadow) night haze and fog, applied by ZoneLook (Noelle 5, Studio 2.12: the
+	-- day's cream haze 214,200,176 painted the far horizon peaks pale cream against the black sky).
+	LobbyNight = {
+		HazeColor = C(34, 40, 62), -- deep night blue
+		HazeDecay = C(18, 20, 34),
+		HazeDensity = 0.3,
+		Haze = 1.2,
+		FogColor = C(22, 26, 40),
+	},
+
 	-- Ember Wastes lava: stand in it and it burns (server, players only).
 	Lava = {
 		TickSeconds = 0.5,
