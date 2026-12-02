@@ -236,18 +236,25 @@ local function onBossDied(boss: WorldBossConfig.Boss, model: Model, info: Health
 		WildEliteService.addXp(player, Cfg.Xp)
 		RewardService.notify(player, fill(Cfg.Text.Slain, { name = boss.Short, coins = Cfg.Coins }))
 		local count = Cfg.GearCount + (if player == top then Cfg.TopDamageGear else 0)
-		GearLootService.dropFor(player, Cfg.GearTier, floor, count)
+		-- Magna 8: the gear lands after the slow-motion fall and the loot fountain (BossFightFx)
+		task.delay(Cfg.LootDelaySeconds, function()
+			if player.Parent then
+				GearLootService.dropFor(player, Cfg.GearTier, floor, count)
+			end
+		end)
 		if player == top and Cfg.TopDamageGear > 0 and #owners > 1 then
 			RewardService.notify(player, Cfg.Text.TopDamage)
 		end
 		WildEliteService.reportKill(player, "WorldBoss")
 	end
-	for _, trophy in Cfg.Trophies do
-		WildEliteService.dropTrophy(at, trophy, owners)
-	end
-	for _ = 1, Cfg.BonusTrophies do
-		WildEliteService.dropTrophy(at, WildEliteService.randomCommonTrophy(), owners)
-	end
+	task.delay(Cfg.LootDelaySeconds, function()
+		for _, trophy in Cfg.Trophies do
+			WildEliteService.dropTrophy(at, trophy, owners)
+		end
+		for _ = 1, Cfg.BonusTrophies do
+			WildEliteService.dropTrophy(at, WildEliteService.randomCommonTrophy(), owners)
+		end
+	end)
 	print(`[WorldBoss] {boss.Id} beaten by {#owners} player(s)`)
 	finish()
 	-- its helpers go a minute later (time to finish them and pick up the loot)
