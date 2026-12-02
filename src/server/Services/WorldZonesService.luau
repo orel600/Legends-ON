@@ -36,6 +36,10 @@ local lavaFrames: { { cf: CFrame, half: Vector2 } } = {}
 -- Shape-detail randoms come from their own generator, so the zones' old prop layout (positions from
 -- `rng`) stays exactly as tested; it is reseeded per zone in start().
 local detail = Random.new(1)
+-- Cliff tier shapes (Noelle 6) have their own generator too, so `detail`'s draws stay as before.
+local cliffRng = Random.new(2)
+local wavePhase = Vector2.zero
+local Tiers = Shapes.CliffTiers
 
 -- ── placement helpers ──────────────────────────────────────────────────
 
@@ -173,27 +177,84 @@ local function buildCliffs(parent: Instance, zone: Zone, rng: Random)
 		local n = math.max(1, math.floor(length / step))
 		for i = 0, n do
 			local at = a + dir * (i * length / n) + outward * rng:NextNumber(-2, 4)
-			local height = rng:NextNumber(h.Min, h.Max)
+			local rolled = rng:NextNumber(h.Min, h.Max)
 			local w = rng:NextNumber(step * 1.1, step * 1.7)
-			local cf = CFrame.new(at + Vector3.new(0, height / 2 - 3, 0))
-				* CFrame.Angles(
-					rng:NextNumber(-0.15, 0.15),
-					rng:NextNumber(0, math.pi * 2),
-					rng:NextNumber(-0.15, 0.15)
+			local turn =
+				CFrame.Angles(rng:NextNumber(-0.15, 0.15), rng:NextNumber(0, math.pi * 2), rng:NextNumber(-0.15, 0.15))
+			-- slow height wave along the edge (same value at a shared corner): massifs and saddles
+			local t = at.X + at.Z
+			local wave = 0.5
+				+ 0.3 * math.sin(t / Tiers.Wave.Long + wavePhase.X)
+				+ 0.2 * math.sin(t / Tiers.Wave.Short + wavePhase.Y)
+			local height = (h.Min + (h.Max - h.Min) * wave) * Tiers.Wave.Mix + rolled * (1 - Tiers.Wave.Mix)
+			local d = w * 0.8
+			-- stacked tiers: share of the height, each narrower, turned, leaning back and set back outward
+			local shares = Tiers.Share
+			local count = if height >= Tiers.ThreeAbove then 3 else 2
+			local total = 0
+			for k = 1, count do
+				total += shares[k]
+			end
+			local base = height - 3 -- the old single box: sunk 3 studs, so its top was height - 3 above ground
+			local y = -3
+			local tcf = CFrame.new(at) * turn
+			local tw, td = w, d
+			local top: CFrame = tcf
+			for k = 1, count do
+				local th = base * shares[k] / total + (if k == 1 then 3 else 0)
+				if k > 1 then
+					tw *= (1 - Tiers.Shrink) * cliffRng:NextNumber(0.92, 1.05)
+					td *= (1 - Tiers.Shrink) * cliffRng:NextNumber(0.9, 1.05)
+					local back = outward * (d * Tiers.Setback * cliffRng:NextNumber(0.6, 1.2))
+					local side = dir * cliffRng:NextNumber(-0.12, 0.12) * w
+					local _, yaw = tcf:ToEulerAnglesYXZ()
+					tcf = CFrame.new(Vector3.new(tcf.Position.X, 0, tcf.Position.Z) + back + side)
+						* CFrame.Angles(0, yaw + cliffRng:NextNumber(-Tiers.Turn, Tiers.Turn), 0)
+						* CFrame.Angles(
+							cliffRng:NextNumber(-Tiers.Lean, Tiers.Lean),
+							0,
+							cliffRng:NextNumber(-Tiers.Lean, Tiers.Lean)
+						)
+				end
+				local overlap = if k > 1 then 3 else 0 -- sink into the tier below: no gap under a leaning tier
+				local partCf = CFrame.new(tcf.Position.X, y - overlap + (th + overlap) / 2, tcf.Position.Z)
+					* (tcf - tcf.Position)
+				local shade = if k % 2 == 0 then Color3.new(1, 1, 1) else Color3.new()
+				part(
+					parent,
+					"Cliff",
+					Vector3.new(tw, th + overlap, td),
+					partCf,
+					zone.Cliff.Color:Lerp(shade, Tiers.Shade * (if k == 1 then 1.4 else 1)),
+					zone.Cliff.Material,
+					DECOR
 				)
-			part(parent, "Cliff", Vector3.new(w, height, w * 0.8), cf, zone.Cliff.Color, zone.Cliff.Material, DECOR)
+				y += th
+				top = partCf * CFrame.new(0, (th + overlap) / 2, 0)
+				if k < count then
+					-- the ledge: snow on Frostfang, a dark seam on Ember (looks only)
+					local lw, ld = tw * 1.03, td * 1.03 -- the whole tier top, a hair wider: a lip you see from below
+					part(
+						parent,
+						"CliffLedge",
+						Vector3.new(lw, Tiers.Ledge, ld),
+						top * CFrame.new(0, Tiers.Ledge * 0.2, 0),
+						zone.Cliff.Cap or zone.Cliff.Band or zone.Cliff.Color,
+						if zone.Cliff.Cap then Enum.Material.Snow else zone.Cliff.Material,
+						DECOR_NOCOLLIDE
+					)
+				end
+			end
 			-- a jagged ridge on top: the skyline reads as peaks, not a row of flat-topped boxes
 			local T = Shapes.CliffTop
 			local rh = detail:NextNumber(T.Height.Min, T.Height.Max)
 			ridge(
 				parent,
 				"CliffTop",
-				cf
-					* CFrame.new(0, height / 2 - 0.3, 0)
-					* CFrame.Angles(0, if detail:NextNumber() < 0.5 then 0 else math.pi / 2, 0),
-				w * T.Length,
+				top * CFrame.new(0, -0.3, 0) * CFrame.Angles(0, if detail:NextNumber() < 0.5 then 0 else math.pi / 2, 0),
+				tw * T.Length,
 				rh,
-				w * 0.8 * T.Depth,
+				td * T.Depth,
 				zone.Cliff.Cap or zone.Cliff.Color,
 				if zone.Cliff.Cap then Enum.Material.Snow else zone.Cliff.Material
 			)
@@ -201,8 +262,8 @@ local function buildCliffs(parent: Instance, zone: Zone, rng: Random)
 				part(
 					parent,
 					"CliffCap",
-					Vector3.new(w * 0.85, 2, w * 0.65),
-					cf * CFrame.new(0, height / 2, 0),
+					Vector3.new(tw * 0.85, 2, td * 0.8),
+					top,
 					zone.Cliff.Cap,
 					Enum.Material.Snow,
 					DECOR_NOCOLLIDE
@@ -809,6 +870,8 @@ function WorldZonesService.start()
 		m.Parent = folder
 		local rng = Random.new(zone.Props.Seed)
 		detail = Random.new(zone.Props.Seed + 7919)
+		cliffRng = Random.new(zone.Props.Seed + 4241)
+		wavePhase = Vector2.new(cliffRng:NextNumber(0, math.pi * 2), cliffRng:NextNumber(0, math.pi * 2))
 		if zone.Kind == "Ember" then
 			buildEmber(m, zone, rng) -- lava first: ground patches and props keep off it
 		end
