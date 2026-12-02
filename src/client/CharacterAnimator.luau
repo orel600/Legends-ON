@@ -342,7 +342,13 @@ local function playAttack(rig: Rig, actionId: string)
 				else
 					track:AdjustSpeed(speed)
 				end
-				track.TimePosition = splits[i] -- the exact boundary, whatever the waits drifted by
+				-- Only ever forward. task.wait is coarse, so a segment can overshoot its boundary by a
+				-- frame; correcting that FORWARD keeps the hit frame honest, but correcting it
+				-- BACKWARD is a visible snap - QUINN measured the backflip running to 0.27 and
+				-- jumping back to 0.25 before its zero-length hold. A frame of overshoot is invisible.
+				if splits[i] > track.TimePosition then
+					track.TimePosition = splits[i]
+				end
 			else
 				local first = if chained then AnimationConfig.PhaseFade else AnimationConfig.FadeIn
 				track:Play(if i == 1 then first else AnimationConfig.PhaseFade, 1, speed)
