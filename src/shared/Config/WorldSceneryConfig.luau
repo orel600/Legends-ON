@@ -33,7 +33,10 @@ local WorldSceneryConfig = {
 
 	Apron = {
 		Reach = 820, -- studs past the walkable box on every side (the Distant peaks reach ~640 + half their width)
-		Top = -0.15, -- just under the walkable ground (top 0.1): never seen next to it
+		-- level with the walkable ground (top 0.1). It sat 0.25 lower: the step's side face showed as a
+		-- thin dark line along every meadow edge (Asta, 2.12, Mossy Falls). Cells never overlap a walkable
+		-- box, so there is no z-fighting.
+		Top = 0.1,
 		Depth = 2,
 		Band = 60, -- studs: strips this wide along every walkable edge take the sector of the box they border
 		Ground = {
