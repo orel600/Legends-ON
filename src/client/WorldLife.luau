@@ -387,7 +387,10 @@ local function updateMeadowBugs(
 				b.pos = spot(me)
 				b.target = b.pos
 			end
-			if (b.target - b.pos).Magnitude < 1 or inView(b.target) then
+			-- passing close to the hero AND still heading at them: turn away (Asta 3 saw one at 2 studs)
+			local nearHero = Vector3.new(b.pos.X - me.X, 0, b.pos.Z - me.Z).Magnitude < fly.MinStuds * 0.6
+				and (b.target - b.pos):Dot(me - b.pos) > 0
+			if (b.target - b.pos).Magnitude < 1 or inView(b.target) or nearHero then
 				b.target = spot(me)
 			end
 			local dir = (b.target - b.pos).Unit

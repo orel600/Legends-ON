@@ -13,8 +13,11 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 
+local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local GatherConfig = require(ReplicatedStorage.Shared.Config.GatherConfig)
+local Kits = require(ReplicatedStorage.Shared.Kits)
 local Net = require(ReplicatedStorage.Shared.Net)
 local TownClock = require(ReplicatedStorage.Shared.TownClock)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
@@ -41,7 +44,7 @@ local STEPS: { Step } = {
 	},
 	{
 		title = "Defeat a Creature",
-		text = "Find the beast camp and defeat one creature for coins!",
+		text = "Defeat a creature at the beast camp. {attack}",
 		kind = "Camp",
 		done = "kill",
 	},
@@ -51,6 +54,28 @@ local STEPS: { Step } = {
 		kind = "Gather",
 		done = "gather",
 	},
+}
+
+-- Zora 2 (Studio 2.12: a new phone player was never told how to fight): the fight step names the
+-- real buttons, and two one-time tips take over the card text for TIP_SECONDS: guard (or dash) on the
+-- first hit taken, then the special a little later.
+local TIP_SECONDS = 6
+local SPECIAL_AFTER = 14 -- s into the fight step (or right after the guard tip) the special tip shows
+local touch = UserInputService.TouchEnabled
+local keys = CombatConfig.Client.KitKeys
+local TIPS = {
+	attack = if touch
+		then "Tap ⚔️ to attack, hold it for a heavy hit."
+		else `Click to attack, hold {keys.Charge.Name} for a heavy hit.`,
+	guard = if touch
+		then "It hits back! Hold 🛡️ to guard and take less damage."
+		else `It hits back! Hold {CombatConfig.Client.GuardKey.Name} to guard and take less damage.`,
+	dash = if touch
+		then "It hits back! Tap 💨 to dash away."
+		else `It hits back! Press {keys.Escape.Name} to dash away.`,
+	special = if touch
+		then "Tap ✨ for your special attack. It recharges after each use."
+		else `Press {keys.Special.Name} for your special attack. It recharges after each use.`,
 }
 
 local Tutorial = {}
@@ -166,6 +191,40 @@ function Tutorial.start()
 	arrow.TextStrokeTransparency = 0
 
 	local step = -1 -- not known yet
+
+	-- One-time fight tips (see TIPS).
+	local tipText: string? = nil
+	local tipUntil = 0
+	local guardTold, specialTold = false, false
+	local fightSince: number? = nil
+	local function tip(text: string)
+		tipText = text
+		tipUntil = os.clock() + TIP_SECONDS
+		pop:pop(1.1, 0.25)
+		MusicDirector.playUi("Whoosh")
+	end
+	local function watchHits(character: Model)
+		local humanoid = character:WaitForChild("Humanoid", 10)
+		if not (humanoid and humanoid:IsA("Humanoid")) then
+			return
+		end
+		local last = humanoid.Health
+		humanoid.HealthChanged:Connect(function(health: number)
+			if health < last and not guardTold and step == 2 and card.Visible then
+				guardTold = true
+				local kit = character:GetAttribute("Kit")
+				local def = if type(kit) == "string" then Kits.get(kit) :: any else nil
+				local canGuard = def == nil or def.CanGuard ~= false
+				tip(if canGuard then TIPS.guard else TIPS.dash)
+				fightSince = os.clock() - SPECIAL_AFTER + TIP_SECONDS + 2 -- the special right after
+			end
+			last = health
+		end)
+	end
+	if player.Character then
+		task.spawn(watchHits, player.Character)
+	end
+	player.CharacterAdded:Connect(watchHits)
 
 	-- Kill / gather counters (only real increases count, not the first value arriving on load).
 	local kills, gathered = 0, 0
@@ -289,6 +348,21 @@ function Tutorial.start()
 		local def = STEPS[step]
 		local night = TownClock.isNight(TownClock.clockTime(workspace:GetServerTimeNow()))
 		local text = if night and def.nightText then def.nightText else def.text
+		text = string.gsub(text, "{attack}", TIPS.attack)
+		local now = os.clock()
+		if step == 2 then
+			fightSince = fightSince or now
+			if not specialTold and now - (fightSince :: number) >= SPECIAL_AFTER and now >= tipUntil then
+				specialTold = true
+				tip(TIPS.special)
+			end
+		elseif step == 3 and not specialTold then
+			specialTold = true -- the first kill came fast: tell it now
+			tip(TIPS.special)
+		end
+		if tipText and now < tipUntil then
+			text = tipText :: string
+		end
 		if body.Text ~= text then
 			body.Text = text
 		end
