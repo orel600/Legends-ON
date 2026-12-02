@@ -115,6 +115,11 @@ function SkyClouds.start()
 			local on = WorldZones.isOverworld(zone)
 			if c.Enabled ~= on then
 				c.Enabled = on
+				if not on then
+					-- Studio 2.12: the arena showed the open world's cover; clear it (it fades back in later)
+					cover, density = 0, 0
+					c.Cover, c.Density = 0, 0
+				end
 			end
 			goal = if type(zone) == "string" and Cfg.Zones[zone] then Cfg.Zones[zone] else Cfg.Default
 			skyStep(zone, 0.25, on)
