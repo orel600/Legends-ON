@@ -111,7 +111,7 @@ local FeatConfig = {
 		-- drops the description (the Legends Book still shows it).
 		EarnedShort = "Achievement: {name}!",
 		SecretShort = "Secret found: {name}!",
-		MaxNoticeLength = 46,
+		MaxNoticeLength = 32, -- "Achievement: Hornbreaker! Defeat the Gnarlhorn" (46) still overflowed
 	},
 }
 
