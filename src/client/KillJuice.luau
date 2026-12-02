@@ -607,4 +607,13 @@ function KillJuice.start()
 	end)
 end
 
+-- Coins and XP sparks flying from a world point into the counters (also used by TreasureJuice when a
+-- treasure chest opens). Holds the server's notices for a moment, like a kill does.
+function KillJuice.flyLoot(at: Vector3, rank: number)
+	if gui then
+		gui:SetAttribute("HoldNoticesUntil", os.clock() + Cfg.HoldNoticesSeconds)
+	end
+	lootFly(at, rank)
+end
+
 return KillJuice

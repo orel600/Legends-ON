@@ -217,7 +217,7 @@ local function onDied(target: HealthService.Combatant, info: HealthService.Damag
 	end
 end
 
--- Places, gear and trophies: read from the server's own saved state and the Zone attribute.
+-- Places, gear, trophies and secrets: read from the server's own saved state and the Zone attribute.
 local function poll(player: Player)
 	local data = PlayerData.get(player)
 	if not data then
@@ -249,6 +249,14 @@ local function poll(player: Player)
 		for id, owned in data.WildGear do
 			if owned and type(id) == "string" then
 				record(player, "Gear", id, false)
+			end
+		end
+	end
+	local discovery = data.Discovery
+	if type(discovery) == "table" and type(discovery.Secrets) == "table" then
+		for id, found in discovery.Secrets do
+			if found and type(id) == "string" then
+				record(player, "Secret", id, false)
 			end
 		end
 	end
