@@ -19,7 +19,7 @@ local WIDTH = 380
 
 local StartOver = {}
 
-type Card = { dim: Frame, body: TextLabel, yes: TextButton, no: TextButton }
+type Card = { gui: ScreenGui, dim: Frame, body: TextLabel, yes: TextButton, no: TextButton }
 
 local listeners: { (boolean) -> () } = {}
 local request: RemoteEvent? = nil
@@ -57,6 +57,10 @@ local function panel(): Card
 	end
 	local gui = UiKit.screen("StartOverCard", 60) -- above the settings panel (25)
 	local dim = Instance.new("Frame")
+	-- "Panel", because that is the name HudVisibility looks for to leave a gui alone while a modal
+	-- (the title screen, the settings panel) is up. Without it the card was switched off from the
+	-- title screen: the server had issued its token and nothing appeared (QUINN).
+	dim.Name = "Panel"
 	dim.Size = UDim2.fromScale(1, 1)
 	dim.BackgroundColor3 = Color3.new(0, 0, 0)
 	dim.BackgroundTransparency = 0.45
@@ -98,7 +102,7 @@ local function panel(): Card
 		StartOver.close()
 	end)
 
-	made = { dim = dim, body = body, yes = yes, no = no }
+	made = { gui = gui, dim = dim, body = body, yes = yes, no = no }
 	card = made
 	return made
 end
@@ -109,6 +113,10 @@ local function show(text: string, withYes: boolean)
 	made.yes.Visible = withYes
 	made.no.Text = if withYes then StartOverConfig.NoText else "Close"
 	made.dim.Visible = true
+	-- HudVisibility switches every other gui off while a modal is up and only switches them back
+	-- when the modal closes, so making the frame visible is not enough: the gui itself has to come
+	-- back on here. From the next frame "Panel" above keeps it on.
+	made.gui.Enabled = true
 	MusicDirector.playUi("Whoosh")
 end
 
