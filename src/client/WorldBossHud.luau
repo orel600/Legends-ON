@@ -109,6 +109,19 @@ function WorldBossHud.start()
 
 	local lastState: string? = workspace:GetAttribute(Attr.State) :: string?
 
+	local function bossBarShown(): boolean
+		local playerGui = player:FindFirstChildOfClass("PlayerGui")
+		local bar = if playerGui then playerGui:FindFirstChild("BossBar") else nil
+		if bar then
+			for _, child in bar:GetChildren() do
+				if child:IsA("GuiObject") and child.Visible then
+					return true
+				end
+			end
+		end
+		return false
+	end
+
 	local function refresh()
 		local state = workspace:GetAttribute(Attr.State)
 		local name = workspace:GetAttribute(Attr.Name)
@@ -118,6 +131,12 @@ function WorldBossHud.start()
 		local zone = player:GetAttribute("Zone")
 		local ok = type(name) == "string" and type(place) == "string" and type(at) == "number"
 		if not ok or not WorldZones.isOverworld(zone) or (state ~= "Coming" and state ~= "Awake") then
+			panel.Visible = false
+			return
+		end
+		-- Asta 6 (phone test 2.12): next to the boss, three rows stacked under the compass. While the
+		-- boss bar shows (it names the boss), this line steps aside.
+		if state == "Awake" and bossBarShown() then
 			panel.Visible = false
 			return
 		end
