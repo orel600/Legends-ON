@@ -794,6 +794,17 @@ local function tick()
 	publish()
 end
 
+-- An outsider whose `dead` character (or none) is still there a moment after the respawn time gets a
+-- new one, whatever the run state did meanwhile (audit 2.12: a death just before a run started, or a
+-- run that ended during the wait, could leave them with no character).
+local function reviveOutsider(player: Player, dead: Model?)
+	task.delay(Players.RespawnTime + 0.5, function()
+		if player.Parent and player.Character == dead and not WaveDirector.isInRun(player) then
+			player:LoadCharacterAsync()
+		end
+	end)
+end
+
 -- Starts a run at the first wave of stage `stageIndex` (default 1) for everyone in the server
 -- (no-op if one is running).
 function WaveDirector.startRun(stageIndex: number?): boolean
@@ -823,6 +834,16 @@ function WaveDirector.startRun(stageIndex: number?): boolean
 	ArenaService.setDark(true)
 	ArenaService.applyRoomLook(room)
 	Players.CharacterAutoLoads = false
+	-- outsiders who are dead right now (their auto respawn is now off): bring them back in town
+	for _, player in Players:GetPlayers() do
+		if not WaveDirector.isInRun(player) then
+			local character = player.Character
+			local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
+			if not humanoid or humanoid.Health <= 0 then
+				reviveOutsider(player, character)
+			end
+		end
+	end
 	graceUntil = now() + RunSettings.LoseGraceSeconds
 	teleportAll(room)
 	respawnMissing(room, 1)
@@ -947,12 +968,8 @@ local function keepOutsidersAlive(player: Player)
 		local humanoid = character:WaitForChild("Humanoid", 10)
 		if humanoid and humanoid:IsA("Humanoid") then
 			humanoid.Died:Connect(function()
-				if state ~= "Idle" and not pullAll() and not participants[player] then
-					task.delay(Players.RespawnTime, function()
-						if player.Parent and WaveDirector.getState() ~= "Idle" then -- re-read after the delay
-							player:LoadCharacterAsync()
-						end
-					end)
+				if not pullAll() and not participants[player] or state == "Idle" then
+					reviveOutsider(player, character)
 				end
 			end)
 		end

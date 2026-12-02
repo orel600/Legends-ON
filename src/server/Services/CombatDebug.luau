@@ -246,7 +246,7 @@ local function run(player: Player, text: string)
 		end
 	elseif command == "killall" then
 		CreatureService.clearAll()
-		print("[Debug] all creatures removed")
+		print("[Debug] all arena creatures removed")
 	elseif command == "movelog" then
 		local on = string.lower(args[3] or "on") ~= "off"
 		MovementService.setLogCuts(on)

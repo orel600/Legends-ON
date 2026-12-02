@@ -24,6 +24,7 @@ local CreatureService = require(script.Parent.CreatureService)
 local GearLootService = require(script.Parent.GearLootService)
 local HealthService = require(script.Parent.HealthService)
 local MovementService = require(script.Parent.MovementService)
+local PlayerService = require(script.Parent.PlayerService)
 local RewardService = require(script.Parent.RewardService)
 local WildEliteService = require(script.Parent.WildEliteService)
 local ZoneMonsterService = require(script.Parent.ZoneMonsterService)
@@ -218,6 +219,21 @@ end
 
 -- ── rewards ────────────────────────────────────────────────────────────
 
+-- Gear still waiting for the loot fountain (LootDelaySeconds): leaving (or a shutdown) in that
+-- window puts it straight into the bag instead of losing it (audit 2.12).
+local pendingGear: { [Player]: number } = {}
+local function keepPendingGear(only: Player?)
+	for player, count in pendingGear do
+		if only == nil or player == only then
+			pendingGear[player] = nil
+			local ok, err = pcall(GearLootService.giveNow, player, Cfg.GearTier, count)
+			if not ok then
+				warn(`WorldBossService: keeping pending gear failed: {err}`)
+			end
+		end
+	end
+end
+
 local function onBossDied(boss: WorldBossConfig.Boss, model: Model, info: HealthService.DamageInfo?)
 	local root = rootOf(model)
 	local at = if root then root.Position else model:GetPivot().Position
@@ -250,9 +266,12 @@ local function onBossDied(boss: WorldBossConfig.Boss, model: Model, info: Health
 		RewardService.notify(player, fill(Cfg.Text.Slain, { name = boss.Short, coins = Cfg.Coins }))
 		local count = Cfg.GearCount + (if player == top then Cfg.TopDamageGear else 0)
 		-- Magna 8: the gear lands after the slow-motion fall and the loot fountain (BossFightFx)
+		pendingGear[player] = (pendingGear[player] or 0) + count
 		task.delay(Cfg.LootDelaySeconds, function()
-			if player.Parent then
-				GearLootService.dropFor(player, Cfg.GearTier, floor, count)
+			local left = pendingGear[player]
+			pendingGear[player] = nil
+			if left and player.Parent then
+				GearLootService.dropFor(player, Cfg.GearTier, floor, left)
 			end
 		end)
 		if player == top and Cfg.TopDamageGear > 0 and #owners > 1 then
@@ -551,6 +570,13 @@ function WorldBossService.start()
 		if victim and s.model and info.attacker == s.model then
 			s.hurt[victim] = true
 		end
+	end)
+	-- registered before PlayerData.start(): runs before its leave / shutdown save
+	PlayerService.onLeave(function(player: Player)
+		keepPendingGear(player)
+	end)
+	game:BindToClose(function()
+		keepPendingGear(nil)
 	end)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		s.damage[player] = nil

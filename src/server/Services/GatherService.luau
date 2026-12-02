@@ -85,13 +85,16 @@ local function mirror(player: Player)
 end
 
 -- Adds gathered items to a loaded player (nothing if the data is not loaded yet).
-function GatherService.add(player: Player, item: string, amount: number)
+-- Answers how many went in (after the pet bonus).
+function GatherService.add(player: Player, item: string, amount: number): number
 	local resources = bag(player)
 	if not resources or not GatherConfig.Items[item] or amount <= 0 or not player.Parent then
-		return
+		return 0
 	end
-	resources[item] = (resources[item] or 0) + Boosts.apply(player, "Gather", math.floor(amount)) -- pet bonus
+	local added = Boosts.apply(player, "Gather", math.floor(amount)) -- pet bonus
+	resources[item] = (resources[item] or 0) + added
 	mirror(player)
+	return added
 end
 
 function GatherService.count(player: Player, item: string): number
@@ -448,8 +451,8 @@ local function strike(player: Player, node: Node, root: BasePart)
 	local slice = table.remove(node.slices, bestIndex) :: BasePart
 
 	local amount, crit = GatherFun.rollHit(player, node.config)
-	GatherService.add(player, node.config.Item, amount)
-	RewardService.report(player, "Gathered", amount) -- daily quests
+	local added = GatherService.add(player, node.config.Item, amount)
+	RewardService.report(player, "Gathered", added) -- daily quests (what really went in the bag)
 	LevelService.reward(player, "Gather", amount) -- hero XP per item gathered
 	cutSlice(node, slice, player, toPlayer, amount, crit)
 

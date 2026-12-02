@@ -526,6 +526,7 @@ type BossState = {
 	lair: WildEliteConfig.Lair?,
 	lastLair: number,
 	lastNearAt: number,
+	lastHitAt: number, -- os.clock() a player last hit it (a real fight, not someone standing near)
 	phase: number, -- WaveConfig W10 phases passed
 	marker: BasePart?,
 }
@@ -536,11 +537,13 @@ local boss: BossState = {
 	lair = nil,
 	lastLair = 0,
 	lastNearAt = 0,
+	lastHitAt = 0,
 	phase = 0,
 	marker = nil,
 }
 
 local calledLair: number? = nil -- set by WildEliteService.callBoss: the next wake uses this lair
+local calledBy: Player? = nil -- who called it (told if the world boss blocks the call)
 -- Story-called wake: its own (fairer) numbers. The timed world-boss wake keeps BossCfg's.
 export type CallTuning = { HealthScale: number, DamageScale: number, Affixes: { string }, MinionCount: number }
 local calledTuning: CallTuning? = nil
@@ -715,6 +718,15 @@ local function updateBoss()
 	if boss.state == "Waiting" then
 		if now >= boss.nextAt and bossBlocked and bossBlocked() then
 			boss.nextAt = now + 60 -- the hourly world boss is coming or awake: one boss at a time
+			if calledLair then
+				-- the world boss turned up during the call's countdown: the call fades (never a silent wait)
+				calledLair, calledTuning = nil, nil
+				local caller = calledBy
+				calledBy = nil
+				if caller and caller.Parent then
+					RewardService.notify(caller, Cfg.Text.BossCallFaded)
+				end
+			end
 		elseif now >= boss.nextAt then
 			wakeBoss()
 		end
@@ -890,7 +902,7 @@ end
 -- Story (StoryService): wake the world boss at the lair named `lairName` (WildEliteConfig.Boss.Lairs
 -- Name) in `delaySeconds`. Answers "Called", "Awake" (it is already up somewhere) or "NoLair".
 -- `tuning` (optional) replaces its health / damage / powers / helpers for that one wake.
-function WildEliteService.callBoss(lairName: string, delaySeconds: number, tuning: CallTuning?): string
+function WildEliteService.callBoss(lairName: string, delaySeconds: number, tuning: CallTuning?, caller: Player?): string
 	if boss.state == "Awake" then
 		return "Awake"
 	end
@@ -901,6 +913,7 @@ function WildEliteService.callBoss(lairName: string, delaySeconds: number, tunin
 		if lair.Name == lairName then
 			calledLair = i
 			calledTuning = tuning
+			calledBy = caller
 			boss.nextAt = math.min(boss.nextAt, os.clock() + delaySeconds)
 			return "Called"
 		end
@@ -962,9 +975,11 @@ function WildEliteService.reportKill(player: Player, affixId: string)
 	end
 end
 
--- True while an awake Gnarlhorn has players near it (a fight is on): the world boss waits.
+-- True while players are really fighting an awake Gnarlhorn (a hit in the last FightSeconds):
+-- the world boss waits. Standing near it is not enough.
+local FIGHT_SECONDS = 30
 function WildEliteService.isBossFighting(): boolean
-	return boss.state == "Awake" and os.clock() - boss.lastNearAt < BossCfg.SleepSeconds
+	return boss.state == "Awake" and os.clock() - boss.lastHitAt < FIGHT_SECONDS
 end
 
 -- Puts an awake Gnarlhorn back to sleep (the hourly world boss is coming: one boss at a time).
@@ -1003,6 +1018,13 @@ function WildEliteService.start()
 	HealthService.addDamageModifier("wildElite", function(_target, amount, info)
 		local scale = if info.attacker then info.attacker:GetAttribute("EliteDamageScale") else nil
 		return if type(scale) == "number" then amount * scale else amount
+	end)
+
+	-- a player hit on the awake Gnarlhorn: a real fight (isBossFighting)
+	HealthService.onDamaged(function(target, _amount, info)
+		if info.attackerPlayer and boss.model and target.model == boss.model then
+			boss.lastHitAt = os.clock()
+		end
 	end)
 
 	-- Bloodthirsty elites heal from the damage they deal

@@ -383,6 +383,19 @@ function GearLootService.dropFor(player: Player, tier: string, at: Vector3, coun
 	end
 end
 
+-- Straight into the bag, no drop on the ground (a player leaving before their loot landed).
+function GearLootService.giveNow(player: Player, tier: string, count: number)
+	if not PlayerData.get(player) then
+		return
+	end
+	for _ = 1, count do
+		local id = rollItem(tier, classOf(player))
+		if id then
+			GearService.give(player, id)
+		end
+	end
+end
+
 local function validEquip(id: any): boolean
 	return type(id) == "string" and #id <= 64 and GearConfig.Items[id] ~= nil
 end

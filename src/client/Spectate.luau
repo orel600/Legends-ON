@@ -34,7 +34,10 @@ function Spectate.start()
 						or currentHumanoid.Parent == localPlayer.Character
 					then
 						for _, other in Players:GetPlayers() do
-							local humanoid = if other ~= localPlayer then livingHumanoid(other) else nil
+							-- only a teammate in the same run (never someone out in town)
+							local humanoid = if other ~= localPlayer and other:GetAttribute("InRun") == true
+								then livingHumanoid(other)
+								else nil
 							if humanoid then
 								camera.CameraSubject = humanoid
 								break

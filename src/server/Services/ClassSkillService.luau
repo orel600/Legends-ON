@@ -803,7 +803,14 @@ function ClassSkillService.start()
 		end
 	end)
 
-	-- Poison ticks + expiry, shield expiry, clean-up of removed models.
+	-- Poison ticks + expiry, shield expiry, clean-up of removed models. Each entry in its own pcall:
+	-- one bad entry never skips the clean-up of all the others (audit 2.12).
+	local function safe(f: (...any) -> ...any, ...: any)
+		local ok, err = pcall(f, ...)
+		if not ok then
+			warn(`[ClassSkillTicks] entry failed: {err}`)
+		end
+	end
 	task.spawn(function()
 		local def = VENOM and VENOM.Effects.Poison
 		local tickEvery = if def then def.TickSeconds else 1
@@ -816,15 +823,15 @@ function ClassSkillService.start()
 						continue
 					end
 					if not model.Parent or clock >= record.expires then
-						setPoison(model, 0, record.player)
+						safe(setPoison, model, 0, record.player)
 					elseif def and record.player.Parent then
-						extraHit(model, record.stacks * def.DamagePerStack, record.player, "ClassSkillPoison")
+						safe(extraHit, model, record.stacks * def.DamagePerStack, record.player, "ClassSkillPoison")
 					end
 				end
 				for character, record in shields do
 					if not character.Parent or clock >= record.expires then
 						if character.Parent then
-							setShield(character, nil)
+							safe(setShield, character, nil)
 						else
 							shields[character] = nil
 						end
@@ -832,7 +839,7 @@ function ClassSkillService.start()
 				end
 				for model in exposedBy do
 					if model.Parent then
-						showExposed(model) -- drops sources that ran out
+						safe(showExposed, model) -- drops sources that ran out
 					else
 						exposedBy[model] = nil
 					end
@@ -844,7 +851,7 @@ function ClassSkillService.start()
 				end
 				for model in marks do
 					if not model.Parent then
-						clearMark(model)
+						safe(clearMark, model)
 					end
 				end
 			end)

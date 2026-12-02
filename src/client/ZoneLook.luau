@@ -4,8 +4,8 @@
 -- layers (snow, gusts and mist in Frostfang; embers, ash and smoke in the Ember Wastes); the meadow
 -- has pollen and leaves. A zone grows stronger the deeper you walk past its edge (BorderBand), so
 -- walking back and forth fades it smoothly both ways; weather rates follow the same weight.
--- A world zone's name shows once as you walk in. While a stage run owns the sky (ReplicatedStorage
--- "<Name>_State" not Idle) the light is left alone.
+-- A world zone's name shows once as you walk in. While this player is in an arena run (RunView;
+-- ArenaLook draws the run's darkness) the light is left alone.
 
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")

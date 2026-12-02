@@ -395,7 +395,11 @@ function WeaponSkillService.start()
 				for element, list in stacks do
 					for model, entry in list do
 						if now >= entry.expires or not model.Parent then
-							setStacks(element, model, 0)
+							-- each entry alone: one bad entry never skips the rest (audit 2.12)
+							local ok, err = pcall(setStacks, element, model, 0)
+							if not ok then
+								warn(`[WeaponStacks] entry failed: {err}`)
+							end
 						end
 					end
 				end
