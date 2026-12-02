@@ -96,14 +96,14 @@ local HeroPoseConfig = {
 						RightWrist = V(-30, 0, 0),
 						Waist = V(0, 35, 0),
 					},
-					Strike = {
-						RightShoulder = V(0, 30, 95),
+					Strike = { -- ends at shoulder height: higher, the crescent crossed the face from the front (Asta 2.12)
+						RightShoulder = V(0, 30, 80),
 						RightElbow = V(5, 0, 0),
 						RightWrist = V(-20, 0, 0),
 						Waist = V(0, -25, 0),
 					},
 					Follow = {
-						RightShoulder = V(0, 0, 105),
+						RightShoulder = V(0, 0, 88),
 						RightElbow = V(10, 0, 0),
 						RightWrist = V(-40, 0, 0),
 						Waist = V(0, -32, 0),

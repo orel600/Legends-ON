@@ -22,12 +22,14 @@ export type Style = {
 	Width: number, -- studs, the glow at the blade
 	CoreWidth: number,
 	Life: number, -- seconds a sample stays before it is gone
-	MinRadius: number, -- studs from the pivot: the arc stays at least this far out (off the body)
+	MinRadius: number, -- studs from the chest: the arc stays at least this far out (off the body)
+	HeadRadius: number, -- studs from the head: the arc stays off the face
 	Segments: number, -- beam segments per gap (smoothness)
 	MaxGaps: number, -- safety cap per arc
 }
 
-type Sample = { at: Vector3, pivot: Vector3, born: number }
+type Sample = { at: Vector3, born: number }
+export type Ball = { centre: Vector3, radius: number }
 type Gap = { a0: Attachment, a1: Attachment, glow: Beam, core: Beam }
 
 local holder: Part? = nil
@@ -63,48 +65,57 @@ local function beam(a0: Attachment, a1: Attachment, color: Color3, segments: num
 	return b
 end
 
--- Lays one gap from sample `p` to sample `q` as a circular arc round their mean pivot.
-local function fit(gap: Gap, p: Sample, q: Sample, minRadius: number)
-	local pivot = (p.pivot + q.pivot) / 2
-	local ra, rb = p.at - pivot, q.at - pivot
-	-- keep the arc off the body: push both ends out to MinRadius (same direction)
-	if ra.Magnitude < minRadius and ra.Magnitude > 1e-3 then
-		ra = ra.Unit * minRadius
+-- Tangent at `b` of the circle through a, b, c (unit, pointing the way the blade travels a -> c).
+local function circleTangent(a: Vector3, b: Vector3, c: Vector3, atEnd: boolean): Vector3
+	local u, v = a - b, c - b
+	local n = u:Cross(v)
+	local chord = c - a
+	local fallback = if chord.Magnitude > 1e-4 then chord.Unit else Vector3.xAxis
+	if n.Magnitude < 1e-4 then
+		return fallback -- (nearly) a straight line
 	end
-	if rb.Magnitude < minRadius and rb.Magnitude > 1e-3 then
-		rb = rb.Unit * minRadius
+	-- centre of the circle, relative to b
+	local o = ((v * u:Dot(u) - u * v:Dot(v)):Cross(n)) / (2 * n:Dot(n))
+	local at = if atEnd then o - v else o -- radius vector to the point we want the tangent at
+	local t = n.Unit:Cross(at)
+	if t.Magnitude < 1e-4 then
+		return fallback
 	end
-	local a, b = pivot + ra, pivot + rb
-	local normal = ra:Cross(rb)
-	local angle = if ra.Magnitude > 1e-3 and rb.Magnitude > 1e-3
-		then math.acos(math.clamp(ra.Unit:Dot(rb.Unit), -1, 1))
-		else 0
-	if normal.Magnitude < 1e-4 or angle < math.rad(2) then
-		-- (nearly) straight: a plain beam
-		local along = b - a
-		local x = if along.Magnitude > 1e-4 then along.Unit else Vector3.xAxis
-		local up = if math.abs(x.Y) < 0.95 then Vector3.yAxis else Vector3.zAxis
-		local y = (up - x * up:Dot(x)).Unit
-		gap.a0.CFrame = CFrame.fromMatrix(a, x, y)
-		gap.a1.CFrame = CFrame.fromMatrix(b, x, y)
-		gap.glow.CurveSize0, gap.glow.CurveSize1 = 0, 0
-		gap.core.CurveSize0, gap.core.CurveSize1 = 0, 0
-		return
+	t = t.Unit
+	return if t:Dot(chord) < 0 then -t else t
+end
+
+-- One gap p -> q as a cubic Bezier with the given end tangents: handles fitted to a circle arc
+-- (4/3 tan(angle/4) r), so neighbouring gaps share tangents and the band has no kinks.
+local function fit(gap: Gap, p: Vector3, q: Vector3, tp: Vector3, tq: Vector3)
+	local chord = (q - p).Magnitude
+	local angle = math.acos(math.clamp(tp:Dot(tq), -1, 1))
+	local handle = if angle < 1e-3 then chord / 3 else 4 / 3 * math.tan(angle / 4) * chord / (2 * math.sin(angle / 2))
+	handle = math.min(handle, chord) -- a near-reversal must not loop
+	local function frame(at: Vector3, t: Vector3): CFrame
+		local up = if math.abs(t.Y) < 0.95 then Vector3.yAxis else Vector3.zAxis
+		return CFrame.fromMatrix(at, t, (up - t * up:Dot(t)).Unit)
 	end
-	local n = normal.Unit
-	local ta = n:Cross(ra).Unit -- turning from ra towards rb
-	local tb = n:Cross(rb).Unit
-	local radius = (ra.Magnitude + rb.Magnitude) / 2
-	local handle = 4 / 3 * math.tan(angle / 4) * radius
-	-- Beam control points: Attachment0 + CurveSize0 * Axis0 and Attachment1 - CurveSize1 * Axis1
-	gap.a0.CFrame = CFrame.fromMatrix(a, ta, n)
-	gap.a1.CFrame = CFrame.fromMatrix(b, tb, n)
+	-- Beam control points: Attachment0 + CurveSize0 * X0 and Attachment1 - CurveSize1 * X1
+	gap.a0.CFrame = frame(p, tp)
+	gap.a1.CFrame = frame(q, tq)
 	gap.glow.CurveSize0, gap.glow.CurveSize1 = handle, handle
 	gap.core.CurveSize0, gap.core.CurveSize1 = handle, handle
 end
 
--- Follows `sample()` (tip and pivot in world space, nil = stop) for `seconds`, starting now.
-function SlashArc.follow(sample: () -> (Vector3?, Vector3?), seconds: number, style: Style)
+-- Keeps a point off the hero: out of the chest cylinder-ish ball and the head ball.
+local function clear(at: Vector3, avoid: { { centre: Vector3, radius: number } }): Vector3
+	for _, ball in avoid do
+		local off = at - ball.centre
+		if off.Magnitude < ball.radius and off.Magnitude > 1e-3 then
+			at = ball.centre + off.Unit * ball.radius
+		end
+	end
+	return at
+end
+
+-- Follows `sample()` (tip, chest and head in world space, nil = stop) for `seconds`, starting now.
+function SlashArc.follow(sample: () -> (Vector3?, Vector3?, Vector3?), seconds: number, style: Style)
 	local root = anchor()
 	local folder = Instance.new("Folder")
 	folder.Name = "SlashArc"
@@ -115,27 +126,54 @@ function SlashArc.follow(sample: () -> (Vector3?, Vector3?), seconds: number, st
 	local sampling = true
 	local connection: RBXScriptConnection? = nil
 
-	local function addSample(at: Vector3, pivot: Vector3, now: number)
+	local tangents: { Vector3 } = {}
+	local function tangentAt(i: number): Vector3
+		local n = #samples
+		local here = samples[i].at
+		if n < 2 then
+			return Vector3.xAxis
+		elseif n == 2 then
+			local d = samples[2].at - samples[1].at
+			return if d.Magnitude > 1e-4 then d.Unit else Vector3.xAxis
+		elseif i == 1 then
+			return -circleTangent(samples[3].at, samples[2].at, here, true) -- at the first point, forwards
+		elseif i == n then
+			return circleTangent(samples[n - 2].at, samples[n - 1].at, here, true)
+		end
+		return circleTangent(samples[i - 1].at, here, samples[i + 1].at, false)
+	end
+
+	local function addSample(at: Vector3, chest: Vector3, head: Vector3, now: number)
+		at = clear(at, { { centre = chest, radius = style.MinRadius }, { centre = head, radius = style.HeadRadius } })
 		local last = samples[#samples]
 		if last and (last.at - at).Magnitude < 0.05 then
 			return
 		end
-		table.insert(samples, { at = at, pivot = pivot, born = now })
-		if #samples < 2 or #gaps >= style.MaxGaps then
+		table.insert(samples, { at = at, born = now })
+		local n = #samples
+		if n < 2 or #gaps >= style.MaxGaps then
 			return
 		end
 		local a0 = Instance.new("Attachment")
 		a0.Parent = root
 		local a1 = Instance.new("Attachment")
 		a1.Parent = root
-		local gap: Gap = {
+		table.insert(gaps, {
 			a0 = a0,
 			a1 = a1,
 			glow = beam(a0, a1, style.Color, style.Segments, folder),
 			core = beam(a0, a1, style.CoreColor, style.Segments, folder),
-		}
-		table.insert(gaps, gap)
-		fit(gap, samples[#samples - 1], samples[#samples], style.MinRadius)
+		})
+		-- tangents from the circle through neighbouring samples; refit the last two gaps
+		for i = math.max(1, n - 2), n do
+			tangents[i] = tangentAt(i)
+		end
+		for g = math.max(1, n - 2), n - 1 do
+			local gap = gaps[g]
+			if gap then
+				fit(gap, samples[g].at, samples[g + 1].at, tangents[g], tangents[g + 1])
+			end
+		end
 	end
 
 	local function draw(now: number)
@@ -172,12 +210,12 @@ function SlashArc.follow(sample: () -> (Vector3?, Vector3?), seconds: number, st
 	connection = RunService.Heartbeat:Connect(function()
 		local now = os.clock()
 		if sampling then
-			local at, pivot = nil, nil
+			local at, chest, head = nil, nil, nil
 			if folder.Parent then
-				at, pivot = sample()
+				at, chest, head = sample()
 			end
-			if at and pivot and now - started <= seconds then
-				addSample(at, pivot, now)
+			if at and chest and head and now - started <= seconds then
+				addSample(at, chest, head, now)
 			else
 				sampling = false
 			end

@@ -96,6 +96,7 @@ local StormrendConfig = {
 		Width = 1.3, -- studs at the blade
 		CoreWidth = 0.32,
 		Life = 0.17, -- each point fades this long after the blade passed
+		HeadRadius = 2.6, -- studs from the head: off the face (Asta 2.12: hit 2 crossed the chin seen from the front)
 		MinRadius = 3.5, -- studs from the chest: the arc stays this far out (Asta 2.12: it crossed the chest / face)
 		Segments = 10, -- per gap: each frame gap is one curved beam (a true circle arc round the chest)
 		MaxGaps = 40,
