@@ -1,0 +1,256 @@
+{
+ "set": "Starmantle",
+ "version": "first pass (2.12.2026)",
+ "rig": "assets/char/warrior/char_warrior_rig.fbx",
+ "frame": "Roblox/FBX: Y up, front -Z, wearer-left -X, studs; rig space = warrior rig at rest, hips at 0,0,0",
+ "texture": "Set_Starmantle_palette.png (one shared palette, one material per piece; the glow cell is the T3 trims - real glow = Neon / VFX at runtime)",
+ "mount_rule": "as the Tank Claude set (ArmorSetConfig): rigid per bone; pieces with cap_follow ride UpperTorso with the ArmorCapFollow rule, pivot = the UpperArm head",
+ "tiers": {
+  "1": [
+   "Cuffs",
+   "Sash"
+  ],
+  "2": [
+   "Chest",
+   "Cuffs",
+   "Mantle",
+   "Sash"
+  ],
+  "3": [
+   "Cape",
+   "Chest",
+   "Collar",
+   "Cuffs",
+   "Glow",
+   "Mantle",
+   "Sash"
+  ]
+ },
+ "tris_cumulative": {
+  "1": 432,
+  "2": 812,
+  "3": 1316
+ },
+ "pieces": {
+  "Cuff_L": {
+   "item": "Cuffs",
+   "tier": 1,
+   "mount_bone": "LeftLowerArm",
+   "joint_bone": "LeftLowerArm",
+   "pivot_rig_roblox": [
+    -1.0357,
+    0.605,
+    0.0357
+   ],
+   "cap_follow": false,
+   "tris": 120
+  },
+  "Cuff_R": {
+   "item": "Cuffs",
+   "tier": 1,
+   "mount_bone": "RightLowerArm",
+   "joint_bone": "RightLowerArm",
+   "pivot_rig_roblox": [
+    1.0357,
+    0.605,
+    0.0357
+   ],
+   "cap_follow": false,
+   "tris": 120
+  },
+  "Sash": {
+   "item": "Sash",
+   "tier": 1,
+   "mount_bone": "LowerTorso",
+   "joint_bone": "LowerTorso",
+   "pivot_rig_roblox": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "cap_follow": false,
+   "tris": 192
+  },
+  "Mantle_L": {
+   "item": "Mantle",
+   "tier": 2,
+   "mount_bone": "LeftUpperArm",
+   "joint_bone": "LeftUpperArm",
+   "pivot_rig_roblox": [
+    -0.6786,
+    1.54,
+    -0.0
+   ],
+   "cap_follow": false,
+   "tris": 104
+  },
+  "Mantle_R": {
+   "item": "Mantle",
+   "tier": 2,
+   "mount_bone": "RightUpperArm",
+   "joint_bone": "RightUpperArm",
+   "pivot_rig_roblox": [
+    0.6786,
+    1.54,
+    -0.0
+   ],
+   "cap_follow": false,
+   "tris": 104
+  },
+  "Chest": {
+   "item": "Chest",
+   "tier": 2,
+   "mount_bone": "UpperTorso",
+   "joint_bone": "UpperTorso",
+   "pivot_rig_roblox": [
+    -0.0,
+    0.66,
+    -0.0
+   ],
+   "cap_follow": false,
+   "tris": 172
+  },
+  "Collar": {
+   "item": "Collar",
+   "tier": 3,
+   "mount_bone": "UpperTorso",
+   "joint_bone": "UpperTorso",
+   "pivot_rig_roblox": [
+    -0.0,
+    0.66,
+    -0.0
+   ],
+   "cap_follow": false,
+   "tris": 140
+  },
+  "Cape": {
+   "item": "Cape",
+   "tier": 3,
+   "mount_bone": "UpperTorso",
+   "joint_bone": "UpperTorso",
+   "pivot_rig_roblox": [
+    -0.0,
+    0.66,
+    -0.0
+   ],
+   "cap_follow": false,
+   "tris": 120
+  },
+  "CuffGlow_L": {
+   "item": "Glow",
+   "tier": 3,
+   "mount_bone": "LeftLowerArm",
+   "joint_bone": "LeftLowerArm",
+   "pivot_rig_roblox": [
+    -1.0357,
+    0.605,
+    0.0357
+   ],
+   "cap_follow": false,
+   "tris": 80
+  },
+  "CuffGlow_R": {
+   "item": "Glow",
+   "tier": 3,
+   "mount_bone": "RightLowerArm",
+   "joint_bone": "RightLowerArm",
+   "pivot_rig_roblox": [
+    1.0357,
+    0.605,
+    0.0357
+   ],
+   "cap_follow": false,
+   "tris": 80
+  },
+  "ChestGlow": {
+   "item": "Glow",
+   "tier": 3,
+   "mount_bone": "UpperTorso",
+   "joint_bone": "UpperTorso",
+   "pivot_rig_roblox": [
+    -0.0,
+    0.66,
+    -0.0
+   ],
+   "cap_follow": false,
+   "tris": 84
+  }
+ },
+ "rig_bone_heads_roblox": {
+  "LowerTorso": [
+   -0.0,
+   0.0,
+   0.0
+  ],
+  "UpperTorso": [
+   -0.0,
+   0.66,
+   -0.0
+  ],
+  "Head": [
+   -0.0,
+   1.815,
+   -0.0
+  ],
+  "LeftUpperArm": [
+   -0.6786,
+   1.54,
+   -0.0
+  ],
+  "LeftLowerArm": [
+   -1.0357,
+   0.605,
+   0.0357
+  ],
+  "LeftHand": [
+   -1.3929,
+   -0.11,
+   -0.1429
+  ],
+  "RightUpperArm": [
+   0.6786,
+   1.54,
+   -0.0
+  ],
+  "RightLowerArm": [
+   1.0357,
+   0.605,
+   0.0357
+  ],
+  "RightHand": [
+   1.3929,
+   -0.11,
+   -0.1429
+  ],
+  "LeftUpperLeg": [
+   -0.3571,
+   -0.0,
+   0.0
+  ],
+  "LeftLowerLeg": [
+   -0.5,
+   -1.32,
+   -0.0357
+  ],
+  "LeftFoot": [
+   -0.6071,
+   -2.53,
+   0.0357
+  ],
+  "RightUpperLeg": [
+   0.3571,
+   -0.0,
+   0.0
+  ],
+  "RightLowerLeg": [
+   0.5,
+   -1.32,
+   -0.0357
+  ],
+  "RightFoot": [
+   0.6071,
+   -2.53,
+   0.0357
+  ]
+ }
+}

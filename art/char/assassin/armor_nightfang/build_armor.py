@@ -15,7 +15,7 @@ PALETTE = [
 ]
 CELL = {n: i for i, (n, _) in enumerate(PALETTE)}
 THICK = 0.045
-JOINT.update({'Pad': 'UpperArm'})
+JOINT.update({'Pad': 'UpperArm', 'PadGlow': 'UpperArm'})
 
 
 def build_set():
@@ -40,8 +40,13 @@ def build_set():
     tube('Harness', 'UpperTorso', [0.22, 0.30, 0.44, 0.52], 2, banded(['steel', 'accent', 'steel']), n=12,
          gap=0.04, bones=('UpperTorso',), thick=THICK)
     # T3: the right pad, a half-mask over the lower face, glow strips on the bracers and the harness
-    tube('Pad_R', 'RightUpperArm', [0.0, 0.14, 0.30], 3, banded(['accent', 'steel']), n=8, arc=(65, 295),
-         flare=[1.08, 1.04, 1.0], gap=0.04, thick=THICK)
+    # T3 identity that survives a found helmet hiding the mask (MAX / DANA 3066e7b): a bold right pauldron (steel over
+    # crimson, flared, its own glow ring) and a crimson scarf trailing from the neck down her back.
+    tube('Pad_R', 'RightUpperArm', [0.0, 0.10, 0.22, 0.34], 3, banded(['steel', 'accent', 'steel']), n=9,
+         arc=(55, 305), flare=[1.34, 1.20, 1.08, 1.0], gap=0.04, thick=THICK)
+    tube('PadGlow_R', 'RightUpperArm', [0.16, 0.19], 3, banded(['glow']), n=9, arc=(60, 300), gap=0.06,
+         flare=[1.13, 1.12], thick=0.02)
+    cape('Scarf', 3, length=1.7, cols=3, rows_n=5, width=0.42, flare=0.25)
     tube('Mask', 'Head', [0.04, 0.14, 0.26], 3, banded(['leather', 'accent']), n=9, arc=(15, 165),
          gap=0.03, flare=[1.0, 1.0, 0.98], bones=('Head',), thick=0.035)
     for side in ('Left', 'Right'):
@@ -54,6 +59,6 @@ def build_set():
 ITEMS = {
     'Bracers': (1, ['Bracer_L', 'Bracer_R']), 'Boots': (1, ['Boot_L', 'Boot_R']), 'Wrap': (1, ['Wrap']),
     'PadLeft': (2, ['Pad_L']), 'Harness': (2, ['Harness']), 'Greaves': (2, ['Greave_L', 'Greave_R']),
-    'PadRight': (3, ['Pad_R']), 'Mask': (3, ['Mask']),
+    'PadRight': (3, ['Pad_R', 'PadGlow_R']), 'Mask': (3, ['Mask']), 'Scarf': (3, ['Scarf']),
     'Glow': (3, ['BracerGlow_L', 'BracerGlow_R', 'HarnessGlow']),
 }

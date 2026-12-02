@@ -205,14 +205,14 @@ def cap(name, side, tier, lats, lon_arc, n=11, gap=0.07, scale=None, band=None, 
     return new_obj(name, v, fc, cl, 'UpperTorso', tier, follow=True)
 
 
-def cape(name, tier, length=2.6, cols=5, rows_n=6):
+def cape(name, tier, length=2.6, cols=5, rows_n=6, width=1.05, flare=0.45, cell='accent'):
     """a two-sided cloth panel hanging from the shoulder blades (UpperTorso), flaring towards the hem"""
     hU, u, x, f, L = frame('UpperTorso')
     top_t = 0.78; back = max(body_r('UpperTorso', top_t, -90.0, dt=0.2, cone=40), 0.4) + 0.10
-    half = max(body_r('UpperTorso', 0.5, 0.0, dt=0.3, cone=20), 0.5) * 1.05
+    half = max(body_r('UpperTorso', 0.5, 0.0, dt=0.3, cone=20), 0.5) * width
     verts, faces, cells = [], [], []
     for r in range(rows_n + 1):
-        s = r / rows_n; w = half * (1.0 + 0.45 * s)
+        s = r / rows_n; w = half * (1.0 + flare * s)
         z = hU.z + L * top_t - length * s
         yb = hU.y + back + 0.30 * s * s
         for c in range(cols + 1):
@@ -224,7 +224,7 @@ def cape(name, tier, length=2.6, cols=5, rows_n=6):
     for r in range(rows_n):
         for c in range(cols):
             a, b, cc, d = r * W + c, r * W + c + 1, (r + 1) * W + c + 1, (r + 1) * W + c
-            faces.append((a, d, cc, b)); cells.append(CELL['accent'])         # outer (back side) faces +Y
+            faces.append((a, d, cc, b)); cells.append(CELL[cell])         # outer (back side) faces +Y
             faces.append((n0 + a, n0 + b, n0 + cc, n0 + d)); cells.append(CELL['leather'])   # lining faces the body
     return new_obj(name, verts, faces, cells, 'UpperTorso', tier)
 

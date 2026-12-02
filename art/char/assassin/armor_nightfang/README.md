@@ -21,7 +21,7 @@ The Twin Hooks ride the hands in a reverse grip, so the bracers stop short of th
 |---|---|---|
 | T1 | Bracers (144 ×2), Boots (144 ×2), Wrap (176) | **752** |
 | T2 | + PadLeft (92), Harness (192), Greaves (80 ×2) | **1,196** |
-| T3 | + PadRight (92), Mask (104), Glow (bracer strips 72 ×2 + harness strip 96) | **1,632** |
+| T3 | + PadRight (bold pad + its glow ring), Mask (104), Scarf, Glow (bracer strips 72 ×2 + harness strip 96) | **1,808** |
 
 The poke check is **0 %** on every piece.
 
@@ -29,15 +29,21 @@ The poke check is **0 %** on every piece.
 - Her baked skirt flaps belong to the UpperLeg segment, so a body-conformed strap became a wide hoop around the skirt (render, 2.12).
 - So T2 got the greaves instead, and T3 is the second pad, the mask and the glow.
 
+**T3 must survive a found helmet** (MAX / DANA 3066e7b). Helmets are common loot, and a worn helmet takes the Head slot, which hides the mask. So T3 now has two more reads that a helmet can't cover:
+- **Right pauldron:** a bold piece, bigger and flared, steel over crimson, with its own cyan ring (`PadGlow_R`, in the PadRight item).
+- **Scarf:** a crimson strip trailing from the neck down her back, on the UpperTorso.
+
+The mask stays.
+
 ## Pieces and mounts
 
 The per-piece table is in `assets/char/assassin/armor_nightfang/Set_Nightfang_mounts.json`, in the same export format as Stormguard and Wildwatch.
 
-- Pad_L / Pad_R → `<Side>UpperArm`.
+- Pad_L / Pad_R, PadGlow_R → `<Side>UpperArm`.
 - Bracer, BracerGlow → `<Side>LowerArm`.
 - Boot, Greave → `<Side>LowerLeg`.
 - Wrap → `LowerTorso`.
-- Harness, HarnessGlow → `UpperTorso`.
+- Harness, HarnessGlow, Scarf → `UpperTorso`.
 - **Mask → `Head`.**
 
 ## Renders
