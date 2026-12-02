@@ -514,6 +514,12 @@ local WorldDiscoveryConfig = {
 		Butterflies = {
 			Count = 6,
 			Range = 28,
+			MinStuds = 8, -- never closer to the hero than this (they used to circle the hero's head)
+			LowStuds = -1.5, -- flight height relative to the hero's root: knee to chest, below the camera
+			HighStuds = 1.5,
+			CameraClearStuds = 12, -- never chosen this close to the camera
+			SightLineClearStuds = 5, -- nor this close to the camera -> hero line
+			Speed = 2.5, -- studs/s (was 4: darting blobs)
 			Colors = { C(255, 210, 80), C(255, 150, 200), C(160, 210, 255), C(255, 255, 255) },
 		},
 		Fireflies = { Rate = 6, Range = 40, Color = C(220, 255, 120) },
