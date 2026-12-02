@@ -4,10 +4,12 @@
 -- DailyClaimable), only after the first-time tutorial, out of arena runs and with no title /
 -- class select open. One big Claim button (phone-friendly), a row of the 7 days, then it closes.
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local DailyConfig = require(ReplicatedStorage.Shared.Config.DailyConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
@@ -68,7 +70,26 @@ local function busy(): boolean
 		end
 	end
 	local state = ReplicatedStorage:GetAttribute("Stage_State")
-	return state ~= nil and state ~= "Idle"
+	if state ~= nil and state ~= "Idle" then
+		return true
+	end
+	-- Zora 2 (Asta's run 2.12: the card opened in the middle of the Biter Den fight at night):
+	-- never while a living creature is close
+	local character = Players.LocalPlayer.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if root and root:IsA("BasePart") then
+		for _, model in CollectionService:GetTagged(CombatConfig.Tag) do
+			if model ~= character and model:IsA("Model") and not Players:GetPlayerFromCharacter(model) then
+				local body = model.PrimaryPart
+				local health = model:GetAttribute(CombatConfig.HealthAttribute)
+				local alive = type(health) ~= "number" or health > 0
+				if alive and body and (body.Position - root.Position).Magnitude < DailyConfig.FightRange then
+					return true
+				end
+			end
+		end
+	end
+	return false
 end
 
 -- Asta 5 (Studio 1.12): a tutorial finished THIS session holds the card back a while, so the

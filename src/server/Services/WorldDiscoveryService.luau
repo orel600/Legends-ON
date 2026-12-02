@@ -161,10 +161,8 @@ local function discover(player: Player, place: Place)
 	d.Places[place.Id] = true
 	mirror(player, d)
 	grant(player, Cfg.DiscoverReward, "Discovery")
-	RewardService.notify(
-		player,
-		`{fill(Cfg.Text.Discovered, { name = place.Name })}  +{Cfg.DiscoverReward.Coins} coins`
-	)
+	-- no notice line: the client's DISCOVERED banner shows the name and the coins (Zora 2, Asta's run
+	-- 2.12: the banner and the notice sat on top of each other)
 end
 
 -- ── prompts ────────────────────────────────────────────────────────────
@@ -325,6 +323,51 @@ local function travel(player: Player, id: any)
 	if character then
 		character:PivotTo(arrivePoint(place.Id))
 	end
+end
+
+-- ── respawn at the nearest attuned waystone ────────────────────────────
+
+local fellAt: { [Player]: Vector3 } = {}
+
+local function watchDeaths(player: Player)
+	player.CharacterAdded:Connect(function(character: Model)
+		local spot = fellAt[player]
+		fellAt[player] = nil
+		local humanoid = character:WaitForChild("Humanoid", 10)
+		if humanoid and humanoid:IsA("Humanoid") then
+			humanoid.Died:Connect(function()
+				local root = character:FindFirstChild("HumanoidRootPart")
+				local zone = player:GetAttribute("Zone")
+				-- open world only, never in town or an arena run (those keep their own spawns)
+				if root and root:IsA("BasePart") and zone ~= "Town" and inWorld(player) then
+					fellAt[player] = root.Position
+				end
+			end)
+		end
+		local d = disc(player)
+		if not spot or not d then
+			return
+		end
+		local best, bestDistance = nil, math.huge
+		for placeId, stone in waystoneAt do
+			local distance = (Vector3.new(stone.X, 0, stone.Z) - Vector3.new(spot.X, 0, spot.Z)).Magnitude
+			if d.Places[placeId] and distance < bestDistance then
+				best, bestDistance = placeId, distance
+			end
+		end
+		if not best then
+			return
+		end
+		-- after the spawn location placed the character (and its own scripts ran)
+		task.defer(function()
+			local root = character:WaitForChild("HumanoidRootPart", 5)
+			if root and character.Parent and alive(player) then
+				character:PivotTo(arrivePoint(best))
+				lastTravel[player] = os.clock()
+				RewardService.notify(player, fill(Cfg.Text.RespawnAt, { name = placeById[best].Name }))
+			end
+		end)
+	end)
 end
 
 -- ── building ───────────────────────────────────────────────────────────
@@ -615,8 +658,15 @@ function WorldDiscoveryService.start()
 		end
 		mirror(player, d)
 	end)
+	if Cfg.Waystone.RespawnAtNearest then
+		Players.PlayerAdded:Connect(watchDeaths)
+		for _, player in Players:GetPlayers() do
+			watchDeaths(player)
+		end
+	end
 	Players.PlayerRemoving:Connect(function(player: Player)
 		lastTravel[player] = nil
+		fellAt[player] = nil
 		lastBurnWarn[player] = nil
 	end)
 
