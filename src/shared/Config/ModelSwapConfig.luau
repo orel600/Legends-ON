@@ -156,6 +156,16 @@ local ModelSwapConfig = {
 				-- Crystal Staff's pivot is its grip centre too); was 2.6 for ARI's staff.
 				BodyOffset = Vector3.new(1.5, 2.2, 0),
 				BodyRotationDegrees = Vector3.zero,
+				-- Rigged rest grip (MAX 2.12: the staff lay along the forearm with the crystal toward
+				-- the ELBOW, because this entry had no rigged turn at all and fell back to the bare
+				-- grip correction). Every weapon here is built with its handle at the origin and its
+				-- business end along +Y (CrystalStaffBuilder: pommel at -1.96, crystal collar at
+				-- +1.52), so the staff can reuse the frame ARI measured in Studio for Stormrend on
+				-- this rig - (44.59, -90, 0), "blade forward and 45 deg down". The -90 on Y is the
+				-- measured half: it turns the weapon's long axis out of the hand. The X is mirrored,
+				-- so +Y points forward and 45 deg UP instead of down: crystal up and out.
+				-- DERIVED, NOT MEASURED - QUINN's Studio look confirms it, and the X is the one knob.
+				RigGripRotationDegrees = Vector3.new(-44.59, -90, 0),
 				R15GripRotationDegrees = Vector3.new(70, 0, 0), -- plain R15: staff up, leaning 20 deg ahead of the arm
 				-- One grip weld only, so the staff's own crystal / shard welds stay free for the client
 				-- spin (CrystalStaffSpin). Nothing swings it (StormrendFX only drives Stormrend).
