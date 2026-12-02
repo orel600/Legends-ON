@@ -195,8 +195,22 @@ local finds: { FindView } = {}
 local function refreshFinds()
 	local active = player:GetAttribute("ErrandFind")
 	local ready = player:GetAttribute("ErrandReady") == true
-	for _, view in finds do
+	for i = #finds, 1, -1 do
+		local view = finds[i]
+		-- Streaming: a find model comes and goes as the player walks, and every arrival adds a view.
+		-- Drop the ones whose model has left the world, or the list grows all session and we keep
+		-- writing Enabled on prompts inside models that are not there any more.
+		if not view.model:IsDescendantOf(workspace) then
+			table.remove(finds, i)
+			continue
+		end
 		local on = active ~= nil and view.model:GetAttribute("FindId") == active and not ready
+		-- Resolve the prompt HERE rather than once on arrival: with StreamingEnabled the model and
+		-- its CollectionService tag can replicate before their descendants, so the lookup at arrival
+		-- can come back empty - and that find's prompt would then never be enabled again all session.
+		if not view.prompt or not view.prompt:IsDescendantOf(view.model) then
+			view.prompt = view.model:FindFirstChild("ErrandFindPrompt", true) :: ProximityPrompt?
+		end
 		if view.prompt then
 			view.prompt.Enabled = on
 		end
@@ -229,11 +243,25 @@ local function addFind(instance: Instance)
 	if not instance:IsA("Model") then
 		return
 	end
-	table.insert(finds, {
+	local view: FindView = {
 		model = instance,
 		prompt = instance:FindFirstChild("ErrandFindPrompt", true) :: ProximityPrompt?,
-	})
+	}
+	table.insert(finds, view)
 	refreshFinds()
+	if not view.prompt then
+		-- The model arrived before its descendants (streaming). Wait for the prompt itself instead of
+		-- leaving this find unmanaged until the next time an errand attribute happens to change.
+		local connection: RBXScriptConnection? = nil
+		connection = instance.DescendantAdded:Connect(function(child: Instance)
+			if child:IsA("ProximityPrompt") then
+				if connection then
+					connection:Disconnect()
+				end
+				refreshFinds()
+			end
+		end)
+	end
 end
 
 ---------------------------------------------------------------------------------------------------
