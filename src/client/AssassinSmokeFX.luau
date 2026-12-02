@@ -97,10 +97,9 @@ local ghosts: { [Model]: number } = {}
 
 local function ghostParts(character: Model, amount: number)
 	for _, d in character:GetDescendants() do
-		if d:IsA("BasePart") and d.Name ~= "HumanoidRootPart" then
-			d.LocalTransparencyModifier = math.max(d.LocalTransparencyModifier, amount)
-		elseif d:IsA("Decal") then
-			d.LocalTransparencyModifier = math.max(d.LocalTransparencyModifier, amount)
+		if (d:IsA("BasePart") and d.Name ~= "HumanoidRootPart") or d:IsA("Decal") then
+			local item = d :: any
+			item.LocalTransparencyModifier = math.max(item.LocalTransparencyModifier, amount)
 		end
 	end
 end
