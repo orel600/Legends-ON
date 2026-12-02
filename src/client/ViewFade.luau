@@ -40,6 +40,9 @@ local function wanted(part: BasePart): boolean
 	if part.CanQuery and part.CanCollide then
 		return false -- the Roblox camera already handles it
 	end
+	if part:GetAttribute("NoFade") == true then
+		return false -- a big shape you stand against (a hill) would vanish round you
+	end
 	local s = part.Size
 	local big = math.max(s.X, s.Y, s.Z)
 	return big >= Cfg.MinSize and big <= Cfg.MaxSize

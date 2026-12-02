@@ -469,12 +469,13 @@ function TreasureProps.Falls(parent: Instance, ground: Vector3, yaw: number, rng
 	local dome = Instance.new("SpecialMesh")
 	dome.MeshType = Enum.MeshType.Sphere
 	dome.Parent = hill
+	hill:SetAttribute("NoFade", true) -- client ViewFade: the hill you stand against stays solid
 	-- an invisible round wall just inside the dome's foot keeps players out of it (Studio 2.12: walking
 	-- in, the dome vanished round you and its boulders hung in the air)
 	part(
 		m,
 		"HillBlocker",
-		Vector3.new(12, 21, 21), -- cylinder: X = height, Y/Z = the diameter
+		Vector3.new(12, 23, 23), -- cylinder: X = height, Y/Z = the diameter (the dome is 24 x 22: covers its long side too)
 		base * CFrame.new(0, 6, 14) * rot(0, 0, 90),
 		HILL,
 		M.SmoothPlastic,
