@@ -101,7 +101,7 @@ function SkyClouds.start()
 	c.Cover, c.Density, c.Color = cover, density, color
 	local checkIn = 0
 	local tintIn = 0
-	local goal = Cfg.Default
+	local goal: WorldSceneryConfig.CloudLook = Cfg.Default
 	RunService.Heartbeat:Connect(function(dt: number)
 		tintIn -= dt
 		if tintIn <= 0 then
@@ -121,7 +121,21 @@ function SkyClouds.start()
 					c.Cover, c.Density = 0, 0
 				end
 			end
-			goal = if type(zone) == "string" and Cfg.Zones[zone] then Cfg.Zones[zone] else Cfg.Default
+			local look: WorldSceneryConfig.CloudLook = if type(zone) == "string" and Cfg.Zones[zone]
+				then Cfg.Zones[zone]
+				else Cfg.Default
+			local nightLook = look.Night
+			if nightLook then
+				-- rounded, so the goal only moves in small steps as the night deepens
+				local n = math.floor(TownClock.nightAmount(Lighting.ClockTime) * 20 + 0.5) / 20
+				goal = {
+					Cover = look.Cover + (nightLook.Cover - look.Cover) * n,
+					Density = look.Density + (nightLook.Density - look.Density) * n,
+					Color = look.Color,
+				}
+			else
+				goal = look
+			end
 			skyStep(zone, 0.25, on)
 		end
 		if not c.Enabled then
