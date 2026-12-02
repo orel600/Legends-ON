@@ -38,6 +38,8 @@ local lavaFrames: { { cf: CFrame, half: Vector2 } } = {}
 local detail = Random.new(1)
 -- Cliff tier shapes (Noelle 6) have their own generator too, so `detail`'s draws stay as before.
 local cliffRng = Random.new(2)
+-- Burnt tree shapes (Noelle 7) too.
+local treeRng = Random.new(3)
 local wavePhase = Vector2.zero
 local Tiers = Shapes.CliffTiers
 
@@ -513,32 +515,111 @@ end
 local CHAR = C(34, 28, 28)
 local EMBER = C(255, 120, 40)
 
+-- A burnt tree (Noelle 7, 2.12 audit: the old one was a box with two sticks): a tapering, slightly
+-- bent trunk in three pieces, root flares, three or four forked branches reaching up, a snapped top
+-- and ember glow in the bark. Shape draws come from treeRng, so `rng` (prop positions) and
+-- `detail` keep their old sequences.
 local function deadTree(parent: Instance, ground: Vector3, rng: Random)
 	local m = Instance.new("Model")
 	m.Name = "BurntTree"
 	m.Parent = parent
 	local s = rng:NextNumber(0.9, 1.5)
 	local cf = CFrame.new(ground) * CFrame.Angles(rng:NextNumber(-0.1, 0.1), rng:NextNumber(0, math.pi * 2), 0)
-	local h = 9 * s
-	part(m, "Trunk", Vector3.new(1.3 * s, h, 1.3 * s), cf * CFrame.new(0, h / 2, 0), CHAR, Enum.Material.Wood)
-	for i = 1, 2 do
-		local side = if i == 1 then 1 else -1
+	local r = treeRng
+	-- root flares: wedges sloping down from the trunk foot
+	local roots = 3
+	for i = 1, roots do
+		local a = (i / roots) * math.pi * 2 + r:NextNumber(-0.3, 0.3)
+		local len = r:NextNumber(2, 3) * s
+		local h = r:NextNumber(1.2, 1.8) * s
 		part(
 			m,
-			"Branch",
-			Vector3.new(0.6 * s, 4.5 * s, 0.6 * s),
-			cf * CFrame.new(side * 1.2 * s, h * (0.55 + i * 0.12), 0) * CFrame.Angles(0, 0, math.rad(-side * 50)),
+			"Root",
+			Vector3.new(0.8 * s, h, len),
+			cf * CFrame.Angles(0, a, 0) * CFrame.new(0, h / 2 - 0.1, -len / 2 - 0.3 * s), -- tall face (+Z) at the trunk
 			CHAR,
 			Enum.Material.Wood,
-			DECOR
+			WEDGE
 		)
 	end
-	-- a glowing ember crack near the base
+	-- trunk: three pieces, each thinner, each joint leaning a little further the same way
+	local lean = r:NextNumber(0.03, 0.08) -- per joint: about 5-14 degrees over the whole trunk
+	local at = cf
+	local width = 1.6 * s
+	local tops: { CFrame } = {}
+	local foot, footWidth = cf, width
+	for k = 1, 3 do
+		local h = (if k == 3 then 2.6 else 3.4) * s
+		local piece = at * CFrame.Angles(0, 0, lean) * CFrame.Angles(0, r:NextNumber(0, 1.2), 0)
+		-- only the foot blocks you and casts the shadow; the upper pieces are cheap decor
+		part(
+			m,
+			"Trunk",
+			Vector3.new(width, h, width),
+			piece * CFrame.new(0, h / 2, 0),
+			CHAR,
+			Enum.Material.Wood,
+			if k == 1 then nil else DECOR_NOCOLLIDE
+		)
+		if k == 1 then
+			foot = piece
+			footWidth = width
+		end
+		at = piece * CFrame.new(0, h - 0.15 * s, 0)
+		table.insert(tops, at)
+		width *= 0.8
+	end
+	-- snapped top: a sharp wedge splinter
+	part(
+		m,
+		"Splinter",
+		Vector3.new(width, 1.4 * s, width),
+		at * CFrame.new(0, 0.7 * s, 0) * CFrame.Angles(0, r:NextNumber(0, math.pi * 2), 0),
+		CHAR,
+		Enum.Material.Wood,
+		WEDGE
+	)
+	-- forked branches from the upper two joints, reaching up and out
+	local branches = r:NextInteger(3, 4)
+	for i = 1, branches do
+		local from = tops[if i % 2 == 0 then 2 else 3] -- the two upper joints, alternating
+		local yaw = (i / branches) * math.pi * 2 + r:NextNumber(-0.4, 0.4)
+		local up = math.rad(r:NextNumber(35, 60))
+		local len = r:NextNumber(2.6, 4) * s
+		local thick = 0.5 * s
+		local dir = from * CFrame.Angles(0, yaw, 0) * CFrame.Angles(up, 0, 0) -- +X turn tips -Z upward
+		local b = dir * CFrame.new(0, 0, -len / 2)
+		part(m, "Branch", Vector3.new(thick, thick, len), b, CHAR, Enum.Material.Wood, DECOR_NOCOLLIDE)
+		-- a twig forking off every other branch end, bending further up
+		if i % 2 == 1 then
+			continue
+		end
+		local tipAt = dir * CFrame.new(0, 0, -len + 0.2)
+		local twig = r:NextNumber(1.2, 2) * s
+		local fork = tipAt
+			* CFrame.Angles(0, r:NextNumber(-0.6, 0.6), 0)
+			* CFrame.Angles(math.rad(r:NextNumber(15, 35)), 0, 0)
+		part(
+			m,
+			"Twig",
+			Vector3.new(thick * 0.6, thick * 0.6, twig),
+			fork * CFrame.new(0, 0, -twig / 2),
+			CHAR,
+			Enum.Material.Wood,
+			DECOR_NOCOLLIDE
+		)
+	end
+	-- ember glow living in the bark: one thin seam on a face of the trunk foot (its own frame, so it
+	-- sits on the bark whatever the lean and turn)
+	local face = r:NextInteger(0, 3) * math.pi / 2
 	part(
 		m,
 		"Glow",
-		Vector3.new(0.4 * s, 2 * s, 0.25),
-		cf * CFrame.new(0, 1.2 * s, -0.6 * s),
+		Vector3.new(0.3 * s, r:NextNumber(1.4, 2.2) * s, 0.2),
+		foot
+			* CFrame.Angles(0, face, 0)
+			* CFrame.new(0, 1.6 * s, -footWidth / 2 - 0.05)
+			* CFrame.Angles(0, 0, r:NextNumber(-0.3, 0.3)),
 		EMBER,
 		Enum.Material.Neon,
 		DECOR_NOCOLLIDE
@@ -871,6 +952,7 @@ function WorldZonesService.start()
 		local rng = Random.new(zone.Props.Seed)
 		detail = Random.new(zone.Props.Seed + 7919)
 		cliffRng = Random.new(zone.Props.Seed + 4241)
+		treeRng = Random.new(zone.Props.Seed + 6151)
 		wavePhase = Vector2.new(cliffRng:NextNumber(0, math.pi * 2), cliffRng:NextNumber(0, math.pi * 2))
 		if zone.Kind == "Ember" then
 			buildEmber(m, zone, rng) -- lava first: ground patches and props keep off it
