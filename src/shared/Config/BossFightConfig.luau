@@ -94,6 +94,7 @@ local BossFightConfig = {
 		VictoryTitle = "VICTORY",
 		VictoryLine = "{name} defeated",
 		VictorySeconds = 3.2,
+		VictoryMaxWait = 14, -- seconds: VICTORY waits this long at most behind LEVEL UP / NEW SKILL
 		DangerText = "⚠ MOVE!",
 		DangerCheckSeconds = 0.1,
 		LeaderBillboardSeconds = 1.6,

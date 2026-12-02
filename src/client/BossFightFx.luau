@@ -266,6 +266,65 @@ local function showTitle(text: string, sub: string, color: Color3, seconds: numb
 	end)
 end
 
+-- Cards that come with a boss kill and sit in the same middle spot (Asta 2.12): the LEVEL UP card
+-- (XpBar) and the NEW SKILL card (SkillLoadout). VICTORY steps aside while one shows.
+local function cardShowing(): boolean
+	local playerGui = localPlayer:FindFirstChildOfClass("PlayerGui")
+	local xpBar = playerGui and playerGui:FindFirstChild("XpBar")
+	local card = xpBar and xpBar:FindFirstChild("LevelUpCard", true)
+	if card and card:IsA("GuiObject") and card.Visible then
+		return true
+	end
+	return UiKit.guiShown("SkillToast")
+end
+
+-- VICTORY: shown for Fx.VictorySeconds of its own screen time, hidden while a card shows (it comes
+-- back after), given up after Fx.VictoryMaxWait.
+local function showVictory(line: string)
+	titleToken += 1
+	local token = titleToken
+	local title, subtitle = screen.title, screen.subtitle
+	title.Text = Fx.VictoryTitle
+	title.TextColor3 = Color3.fromRGB(255, 215, 90)
+	subtitle.Text = line
+	subtitle.TextColor3 = Color3.fromRGB(235, 225, 210)
+	title.TextTransparency, title.TextStrokeTransparency = 0, 0.15
+	subtitle.TextTransparency, subtitle.TextStrokeTransparency = 0, 0.5
+	task.spawn(function()
+		local shownFor, started, wasShown = 0, os.clock(), false
+		local clearSince = os.clock() - 1 -- nothing in the way at the start: show at once
+		while token == titleToken and shownFor < Fx.VictorySeconds and os.clock() - started < Fx.VictoryMaxWait do
+			-- after a card it waits a moment: NEW SKILL follows LEVEL UP 0.3 s later
+			if cardShowing() then
+				clearSince = math.huge
+			elseif clearSince == math.huge then
+				clearSince = os.clock()
+			end
+			local blocked = os.clock() - clearSince < 0.5
+			title.Visible = not blocked
+			subtitle.Visible = not blocked
+			if not blocked and not wasShown then
+				screen.titleScale:pop(1.5, 0.5)
+			end
+			wasShown = not blocked
+			local dt = task.wait(0.1)
+			if not blocked then
+				shownFor += dt
+			end
+		end
+		if token ~= titleToken then
+			return
+		end
+		tween(title, 0.5, { TextTransparency = 1, TextStrokeTransparency = 1 })
+		tween(subtitle, 0.5, { TextTransparency = 1, TextStrokeTransparency = 1 })
+		task.wait(0.5)
+		if token == titleToken then
+			title.Visible = false
+			subtitle.Visible = false
+		end
+	end)
+end
+
 -- The colour drain: a flash, then the world loses its colour and slowly gets it back.
 local function drain(seconds: number, saturation: number, flash: number)
 	local cc = Instance.new("ColorCorrectionEffect")
@@ -596,7 +655,7 @@ local function onDeath(p: { [string]: any })
 		local name = (splitName(p.name))
 		task.delay(0.4, function()
 			local line = string.gsub(Fx.VictoryLine, "{name}", name)
-			showTitle(Fx.VictoryTitle, line, Color3.fromRGB(255, 215, 90), Fx.VictorySeconds)
+			showVictory(line)
 		end)
 	end
 end
