@@ -1,0 +1,2140 @@
+{
+"count": 19,
+"items": [
+{
+"attrs": [],
+"class": "Folder",
+"i": 1,
+"name": "Claude",
+"parent": 0,
+"props": [],
+"tags": []
+},
+{
+"attrs": [],
+"class": "MeshPart",
+"i": 2,
+"name": "ShoulderCap_L",
+"parent": 1,
+"props": {
+"Anchored": {
+"t": "boolean",
+"v": true
+},
+"CFrame": {
+"t": "CFrame",
+"v": [
+-1.1606438159942627,
+2.027805805206299,
+0.17630353569984436,
+1,
+0,
+0,
+0,
+1,
+0,
+0,
+0,
+1
+]
+},
+"CanCollide": {
+"t": "boolean",
+"v": true
+},
+"CanQuery": {
+"t": "boolean",
+"v": true
+},
+"CanTouch": {
+"t": "boolean",
+"v": true
+},
+"CastShadow": {
+"t": "boolean",
+"v": true
+},
+"CollisionFidelity": {
+"n": "Enum.CollisionFidelity.Default",
+"t": "Enum",
+"v": 0
+},
+"Color": {
+"t": "Color3",
+"v": [
+0.6392157077789307,
+0.6352941393852234,
+0.6470588445663452
+]
+},
+"DoubleSided": {
+"t": "boolean",
+"v": false
+},
+"Locked": {
+"t": "boolean",
+"v": false
+},
+"Massless": {
+"t": "boolean",
+"v": false
+},
+"Material": {
+"n": "Enum.Material.Plastic",
+"t": "Enum",
+"v": 256
+},
+"MaterialVariant": {
+"t": "string",
+"v": ""
+},
+"MeshContent": {
+"t": "Content",
+"v": "rbxassetid://80066853577902"
+},
+"MeshSize": {
+"t": "Vector3",
+"v": [
+1.2562611103057861,
+0.7831357717514038,
+1.7800002098083496
+]
+},
+"Reflectance": {
+"t": "number",
+"v": 0
+},
+"RenderFidelity": {
+"n": "Enum.RenderFidelity.Automatic",
+"t": "Enum",
+"v": 0
+},
+"Size": {
+"t": "Vector3",
+"v": [
+1.2562611103057861,
+0.7831357717514038,
+1.7800002098083496
+]
+},
+"TextureContent": {
+"t": "Content",
+"v": "rbxassetid://134410953248399"
+},
+"Transparency": {
+"t": "number",
+"v": 0
+}
+},
+"tags": []
+},
+{
+"attrs": [],
+"class": "MeshPart",
+"i": 3,
+"name": "ShoulderCap_R",
+"parent": 1,
+"props": {
+"Anchored": {
+"t": "boolean",
+"v": true
+},
+"CFrame": {
+"t": "CFrame",
+"v": [
+1.1612478494644165,
+2.0288686752319336,
+0.1763094961643219,
+1,
+0,
+0,
+0,
+1,
+0,
+0,
+0,
+1
+]
+},
+"CanCollide": {
+"t": "boolean",
+"v": true
+},
+"CanQuery": {
+"t": "boolean",
+"v": true
+},
+"CanTouch": {
+"t": "boolean",
+"v": true
+},
+"CastShadow": {
+"t": "boolean",
+"v": true
+},
+"CollisionFidelity": {
+"n": "Enum.CollisionFidelity.Default",
+"t": "Enum",
+"v": 0
+},
+"Color": {
+"t": "Color3",
+"v": [
+0.6392157077789307,
+0.6352941393852234,
+0.6470588445663452
+]
+},
+"DoubleSided": {
+"t": "boolean",
+"v": false
+},
+"Locked": {
+"t": "boolean",
+"v": false
+},
+"Massless": {
+"t": "boolean",
+"v": false
+},
+"Material": {
+"n": "Enum.Material.Plastic",
+"t": "Enum",
+"v": 256
+},
+"MaterialVariant": {
+"t": "string",
+"v": ""
+},
+"MeshContent": {
+"t": "Content",
+"v": "rbxassetid://126621810682554"
+},
+"MeshSize": {
+"t": "Vector3",
+"v": [
+1.2240326404571533,
+0.7649868726730347,
+1.7212250232696533
+]
+},
+"Reflectance": {
+"t": "number",
+"v": 0
+},
+"RenderFidelity": {
+"n": "Enum.RenderFidelity.Automatic",
+"t": "Enum",
+"v": 0
+},
+"Size": {
+"t": "Vector3",
+"v": [
+1.2240326404571533,
+0.7649868726730347,
+1.7212250232696533
+]
+},
+"TextureContent": {
+"t": "Content",
+"v": "rbxassetid://134410953248399"
+},
+"Transparency": {
+"t": "number",
+"v": 0
+}
+},
+"tags": []
+},
+{
+"attrs": [],
+"class": "MeshPart",
+"i": 4,
+"name": "Chest",
+"parent": 1,
+"props": {
+"Anchored": {
+"t": "boolean",
+"v": true
+},
+"CFrame": {
+"t": "CFrame",
+"v": [
+0,
+1.1717875003814697,
+-0.07514721155166626,
+1,
+0,
+0,
+0,
+1,
+0,
+0,
+0,
+1
+]
+},
+"CanCollide": {
+"t": "boolean",
+"v": true
+},
+"CanQuery": {
+"t": "boolean",
+"v": true
+},
+"CanTouch": {
+"t": "boolean",
+"v": true
+},
+"CastShadow": {
+"t": "boolean",
+"v": true
+},
+"CollisionFidelity": {
+"n": "Enum.CollisionFidelity.Default",
+"t": "Enum",
+"v": 0
+},
+"Color": {
+"t": "Color3",
+"v": [
+0.6392157077789307,
+0.6352941393852234,
+0.6470588445663452
+]
+},
+"DoubleSided": {
+"t": "boolean",
+"v": false
+},
+"Locked": {
+"t": "boolean",
+"v": false
+},
+"Massless": {
+"t": "boolean",
+"v": false
+},
+"Material": {
+"n": "Enum.Material.Plastic",
+"t": "Enum",
+"v": 256
+},
+"MaterialVariant": {
+"t": "string",
+"v": ""
+},
+"MeshContent": {
+"t": "Content",
+"v": "rbxassetid://118708868811551"
+},
+"MeshSize": {
+"t": "Vector3",
+"v": [
+2.2679998874664307,
+1.7623752355575562,
+1.749599814414978
+]
+},
+"Reflectance": {
+"t": "number",
+"v": 0
+},
+"RenderFidelity": {
+"n": "Enum.RenderFidelity.Automatic",
+"t": "Enum",
+"v": 0
+},
+"Size": {
+"t": "Vector3",
+"v": [
+2.2679998874664307,
+1.7623752355575562,
+1.749599814414978
+]
+},
+"TextureContent": {
+"t": "Content",
+"v": "rbxassetid://134410953248399"
+},
+"Transparency": {
+"t": "number",
+"v": 0
+}
+},
+"tags": []
+},
+{
+"attrs": [],
+"class": "MeshPart",
+"i": 5,
+"name": "Back",
+"parent": 1,
+"props": {
+"Anchored": {
+"t": "boolean",
+"v": true
+},
+"CFrame": {
+"t": "CFrame",
+"v": [
+0,
+1.2736003398895264,
+0.8300316333770752,
+1,
+0,
+0,
+0,
+1,
+0,
+0,
+0,
+1
+]
+},
+"CanCollide": {
+"t": "boolean",
+"v": true
+},
+"CanQuery": {
+"t": "boolean",
+"v": true
+},
+"CanTouch": {
+"t": "boolean",
+"v": true
+},
+"CastShadow": {
+"t": "boolean",
+"v": true
+},
+"CollisionFidelity": {
+"n": "Enum.CollisionFidelity.Default",
+"t": "Enum",
+"v": 0
+},
+"Color": {
+"t": "Color3",
+"v": [
+0.6392157077789307,
+0.6352941393852234,
+0.6470588445663452
+]
+},
+"DoubleSided": {
+"t": "boolean",
+"v": false
+},
+"Locked": {
+"t": "boolean",
+"v": false
+},
+"Massless": {
+"t": "boolean",
+"v": false
+},
+"Material": {
+"n": "Enum.Material.Plastic",
+"t": "Enum",
+"v": 256
+},
+"MaterialVariant": {
+"t": "string",
+"v": ""
+},
+"MeshContent": {
+"t": "Content",
+"v": "rbxassetid://138362592833797"
+},
+"MeshSize": {
+"t": "Vector3",
+"v": [
+2.052000045776367,
+1.3640002012252808,
+0.8600625991821289
+]
+},
+"Reflectance": {
+"t": "number",
+"v": 0
+},
+"RenderFidelity": {
+"n": "Enum.RenderFidelity.Automatic",
+"t": "Enum",
+"v": 0
+},
+"Size": {
+"t": "Vector3",
+"v": [
+2.052000045776367,
+1.3640002012252808,
+0.8600625991821289
+]
+},
+"TextureContent": {
+"t": "Content",
+"v": "rbxassetid://134410953248399"
+},
+"Transparency": {
+"t": "number",
+"v": 0
+}
+},
+"tags": []
+},
+{
+"attrs": [],
+"class": "MeshPart",
+"i": 6,
+"name": "Hip_L",
+"parent": 1,
+"props": {
+"Anchored": {
+"t": "boolean",
+"v": true
+},
+"CFrame": {
+"t": "CFrame",
+"v": [
+-0.5835114121437073,
+0.22549982368946075,
+-0.26732006669044495,
+1,
+0,
+0,
+0,
+1,
+0,
+0,
+0,
+1
+]
+},
+"CanCollide": {
+"t": "boolean",
+"v": true
+},
+"CanQuery": {
+"t": "boolean",
+"v": true
+},
+"CanTouch": {
+"t": "boolean",
+"v": true
+},
+"CastShadow": {
+"t": "boolean",
+"v": true
+},
+"CollisionFidelity": {
+"n": "Enum.CollisionFidelity.Default",
+"t": "Enum",
+"v": 0
+},
+"Color": {
+"t": "Color3",
+"v": [
+0.6392157077789307,
+0.6352941393852234,
+0.6470588445663452
+]
+},
+"DoubleSided": {
+"t": "boolean",
+"v": false
+},
+"Locked": {
+"t": "boolean",
+"v": false
+},
+"Massless": {
+"t": "boolean",
+"v": false
+},
+"Material": {
+"n": "Enum.Material.Plastic",
+"t": "Enum",
+"v": 256
+},
+"MaterialVariant": {
+"t": "string",
+"v": ""
+},
+"MeshContent": {
+"t": "Content",
+"v": "rbxassetid://80477216493648"
+},
+"MeshSize": {
+"t": "Vector3",
+"v": [
+0.9192665815353394,
+0.5961999893188477,
+0.956688642501831
+]
+},
+"Reflectance": {
+"t": "number",
+"v": 0
+},
+"RenderFidelity": {
+"n": "Enum.RenderFidelity.Automatic",
+"t": "Enum",
+"v": 0
+},
+"Size": {
+"t": "Vector3",
+"v": [
+0.9192665815353394,
+0.5961999893188477,
+0.956688642501831
+]
+},
+"TextureContent": {
+"t": "Content",
+"v": "rbxassetid://134410953248399"
+},
+"Transparency": {
+"t": "number",
+"v": 0
+}
+},
+"tags": []
+},
+{
+"attrs": [],
+"class": "MeshPart",
+"i": 7,
+"name": "Hip_R",
+"parent": 1,
+"props": {
+"Anchored": {
+"t": "boolean",
+"v": true
+},
+"CFrame": {
+"t": "CFrame",
+"v": [
+0.5835114121437073,
+0.22550000250339508,
+-0.26732006669044495,
+1,
+0,
+0,
+0,
+1,
+0,
+0,
+0,
+1
+]
+},
+"CanCollide": {
+"t": "boolean",
+"v": true
+},
+"CanQuery": {
+"t": "boolean",
+"v": true
+},
+"CanTouch": {
+"t": "boolean",
+"v": true
+},
+"CastShadow": {
+"t": "boolean",
+"v": true
+},
+"CollisionFidelity": {
+"n": "Enum.CollisionFidelity.Default",
+"t": "Enum",
+"v": 0
+},
+"Color": {
+"t": "Color3",
+"v": [
+0.6392157077789307,
+0.6352941393852234,
+0.6470588445663452
+]
+},
+"DoubleSided": {
+"t": "boolean",
+"v": false
+},
+"Locked": {
+"t": "boolean",
+"v": false
+},
+"Massless": {
+"t": "boolean",
+"v": false
+},
+"Material": {
+"n": "Enum.Material.Plastic",
+"t": "Enum",
+"v": 256
+},
+"MaterialVariant": {
+"t": "string",
+"v": ""
+},
+"MeshContent": {
+"t": "Content",
+"v": "rbxassetid://78616643483774"
+},
+"MeshSize": {
+"t": "Vector3",
+"v": [
+0.9192666411399841,
+0.5961999893188477,
+0.956688642501831
+]
+},
+"Reflectance": {
+"t": "number",
+"v": 0
+},
+"RenderFidelity": {
+"n": "Enum.RenderFidelity.Automatic",
+"t": "Enum",
+"v": 0
+},
+"Size": {
+"t": "Vector3",
+"v": [
+0.9192666411399841,
+0.5961999893188477,
+0.956688642501831
+]
+},
+"TextureContent": {
+"t": "Content",
+"v": "rbxassetid://134410953248399"
+},
+"Transparency": {
+"t": "number",
+"v": 0
+}
+},
+"tags": []
+},
+{
+"attrs": [],
+"class": "MeshPart",
+"i": 8,
+"name": "Thigh_L",
+"parent": 1,
+"props": {
+"Anchored": {
+"t": "boolean",
+"v": true
+},
+"CFrame": {
+"t": "CFrame",
+"v": [
+-0.8469728827476501,
+-0.42350849509239197,
+-0.1435893476009369,
+1,
+0,
+0,
+0,
+1,
+0,
+0,
+0,
+1
+]
+},
+"CanCollide": {
+"t": "boolean",
+"v": true
+},
+"CanQuery": {
+"t": "boolean",
+"v": true
+},
+"CanTouch": {
+"t": "boolean",
+"v": true
+},
+"CastShadow": {
+"t": "boolean",
+"v": true
+},
+"CollisionFidelity": {
+"n": "Enum.CollisionFidelity.Default",
+"t": "Enum",
+"v": 0
+},
+"Color": {
+"t": "Color3",
+"v": [
+0.6392157077789307,
+0.6352941393852234,
+0.6470588445663452
+]
+},
+"DoubleSided": {
+"t": "boolean",
+"v": false
+},
+"Locked": {
+"t": "boolean",
+"v": false
+},
+"Massless": {
+"t": "boolean",
+"v": false
+},
+"Material": {
+"n": "Enum.Material.Plastic",
+"t": "Enum",
+"v": 256
+},
+"MaterialVariant": {
+"t": "string",
+"v": ""
+},
+"MeshContent": {
+"t": "Content",
+"v": "rbxassetid://123060296464794"
+},
+"MeshSize": {
+"t": "Vector3",
+"v": [
+0.9855762720108032,
+0.9156253933906555,
+1.093012809753418
+]
+},
+"Reflectance": {
+"t": "number",
+"v": 0
+},
+"RenderFidelity": {
+"n": "Enum.RenderFidelity.Automatic",
+"t": "Enum",
+"v": 0
+},
+"Size": {
+"t": "Vector3",
+"v": [
+0.9855762720108032,
+0.9156253933906555,
+1.093012809753418
+]
+},
+"TextureContent": {
+"t": "Content",
+"v": "rbxassetid://134410953248399"
+},
+"Transparency": {
+"t": "number",
+"v": 0
+}
+},
+"tags": []
+},
+{
+"attrs": [],
+"class": "MeshPart",
+"i": 9,
+"name": "Thigh_R",
+"parent": 1,
+"props": {
+"Anchored": {
+"t": "boolean",
+"v": true
+},
+"CFrame": {
+"t": "CFrame",
+"v": [
+0.8469728827476501,
+-0.41444844007492065,
+-0.1435893177986145,
+1,
+0,
+0,
+0,
+1,
+0,
+0,
+0,
+1
+]
+},
+"CanCollide": {
+"t": "boolean",
+"v": true
+},
+"CanQuery": {
+"t": "boolean",
+"v": true
+},
+"CanTouch": {
+"t": "boolean",
+"v": true
+},
+"CastShadow": {
+"t": "boolean",
+"v": true
+},
+"CollisionFidelity": {
+"n": "Enum.CollisionFidelity.Default",
+"t": "Enum",
+"v": 0
+},
+"Color": {
+"t": "Color3",
+"v": [
+0.6392157077789307,
+0.6352941393852234,
+0.6470588445663452
+]
+},
+"DoubleSided": {
+"t": "boolean",
+"v": false
+},
+"Locked": {
+"t": "boolean",
+"v": false
+},
+"Massless": {
+"t": "boolean",
+"v": false
+},
+"Material": {
+"n": "Enum.Material.Plastic",
+"t": "Enum",
+"v": 256
+},
+"MaterialVariant": {
+"t": "string",
+"v": ""
+},
+"MeshContent": {
+"t": "Content",
+"v": "rbxassetid://136171070337797"
+},
+"MeshSize": {
+"t": "Vector3",
+"v": [
+0.985575795173645,
+0.8975054025650024,
+1.0930122137069702
+]
+},
+"Reflectance": {
+"t": "number",
+"v": 0
+},
+"RenderFidelity": {
+"n": "Enum.RenderFidelity.Automatic",
+"t": "Enum",
+"v": 0
+},
+"Size": {
+"t": "Vector3",
+"v": [
+0.985575795173645,
+0.8975054025650024,
+1.0930122137069702
+]
+},
+"TextureContent": {
+"t": "Content",
+"v": "rbxassetid://134410953248399"
+},
+"Transparency": {
+"t": "number",
+"v": 0
+}
+},
+"tags": []
+},
+{
+"attrs": [],
+"class": "MeshPart",
+"i": 10,
+"name": "Knee_L",
+"parent": 1,
+"props": {
+"Anchored": {
+"t": "boolean",
+"v": true
+},
+"CFrame": {
+"t": "CFrame",
+"v": [
+-1.002327799797058,
+-1.0337398052215576,
+-0.19517159461975098,
+1,
+0,
+0,
+0,
+1,
+0,
+0,
+0,
+1
+]
+},
+"CanCollide": {
+"t": "boolean",
+"v": true
+},
+"CanQuery": {
+"t": "boolean",
+"v": true
+},
+"CanTouch": {
+"t": "boolean",
+"v": true
+},
+"CastShadow": {
+"t": "boolean",
+"v": true
+},
+"CollisionFidelity": {
+"n": "Enum.CollisionFidelity.Default",
+"t": "Enum",
+"v": 0
+},
+"Color": {
+"t": "Color3",
+"v": [
+0.6392157077789307,
+0.6352941393852234,
+0.6470588445663452
+]
+},
+"DoubleSided": {
+"t": "boolean",
+"v": false
+},
+"Locked": {
+"t": "boolean",
+"v": false
+},
+"Massless": {
+"t": "boolean",
+"v": false
+},
+"Material": {
+"n": "Enum.Material.Plastic",
+"t": "Enum",
+"v": 256
+},
+"MaterialVariant": {
+"t": "string",
+"v": ""
+},
+"MeshContent": {
+"t": "Content",
+"v": "rbxassetid://114016051170018"
+},
+"MeshSize": {
+"t": "Vector3",
+"v": [
+1.1437275409698486,
+0.5657832622528076,
+0.6535086631774902
+]
+},
+"Reflectance": {
+"t": "number",
+"v": 0
+},
+"RenderFidelity": {
+"n": "Enum.RenderFidelity.Automatic",
+"t": "Enum",
+"v": 0
+},
+"Size": {
+"t": "Vector3",
+"v": [
+1.1437275409698486,
+0.5657832622528076,
+0.6535086631774902
+]
+},
+"TextureContent": {
+"t": "Content",
+"v": "rbxassetid://134410953248399"
+},
+"Transparency": {
+"t": "number",
+"v": 0
+}
+},
+"tags": []
+},
+{
+"attrs": [],
+"class": "MeshPart",
+"i": 11,
+"name": "Knee_R",
+"parent": 1,
+"props": {
+"Anchored": {
+"t": "boolean",
+"v": true
+},
+"CFrame": {
+"t": "CFrame",
+"v": [
+1.002327799797058,
+-1.0337398052215576,
+-0.1951715648174286,
+1,
+0,
+0,
+0,
+1,
+0,
+0,
+0,
+1
+]
+},
+"CanCollide": {
+"t": "boolean",
+"v": true
+},
+"CanQuery": {
+"t": "boolean",
+"v": true
+},
+"CanTouch": {
+"t": "boolean",
+"v": true
+},
+"CastShadow": {
+"t": "boolean",
+"v": true
+},
+"CollisionFidelity": {
+"n": "Enum.CollisionFidelity.Default",
+"t": "Enum",
+"v": 0
+},
+"Color": {
+"t": "Color3",
+"v": [
+0.6392157077789307,
+0.6352941393852234,
+0.6470588445663452
+]
+},
+"DoubleSided": {
+"t": "boolean",
+"v": false
+},
+"Locked": {
+"t": "boolean",
+"v": false
+},
+"Massless": {
+"t": "boolean",
+"v": false
+},
+"Material": {
+"n": "Enum.Material.Plastic",
+"t": "Enum",
+"v": 256
+},
+"MaterialVariant": {
+"t": "string",
+"v": ""
+},
+"MeshContent": {
+"t": "Content",
+"v": "rbxassetid://109725963048579"
+},
+"MeshSize": {
+"t": "Vector3",
+"v": [
+1.143727421760559,
+0.5657833218574524,
+0.6535086035728455
+]
+},
+"Reflectance": {
+"t": "number",
+"v": 0
+},
+"RenderFidelity": {
+"n": "Enum.RenderFidelity.Automatic",
+"t": "Enum",
+"v": 0
+},
+"Size": {
+"t": "Vector3",
+"v": [
+1.143727421760559,
+0.5657833218574524,
+0.6535086035728455
+]
+},
+"TextureContent": {
+"t": "Content",
+"v": "rbxassetid://134410953248399"
+},
+"Transparency": {
+"t": "number",
+"v": 0
+}
+},
+"tags": []
+},
+{
+"attrs": [],
+"class": "MeshPart",
+"i": 12,
+"name": "Shin_L",
+"parent": 1,
+"props": {
+"Anchored": {
+"t": "boolean",
+"v": true
+},
+"CFrame": {
+"t": "CFrame",
+"v": [
+-0.8947960138320923,
+-2.016071081161499,
+0.1688355803489685,
+1,
+0,
+0,
+0,
+1,
+0,
+0,
+0,
+1
+]
+},
+"CanCollide": {
+"t": "boolean",
+"v": true
+},
+"CanQuery": {
+"t": "boolean",
+"v": true
+},
+"CanTouch": {
+"t": "boolean",
+"v": true
+},
+"CastShadow": {
+"t": "boolean",
+"v": true
+},
+"CollisionFidelity": {
+"n": "Enum.CollisionFidelity.Default",
+"t": "Enum",
+"v": 0
+},
+"Color": {
+"t": "Color3",
+"v": [
+0.6392157077789307,
+0.6352941393852234,
+0.6470588445663452
+]
+},
+"DoubleSided": {
+"t": "boolean",
+"v": false
+},
+"Locked": {
+"t": "boolean",
+"v": false
+},
+"Massless": {
+"t": "boolean",
+"v": false
+},
+"Material": {
+"n": "Enum.Material.Plastic",
+"t": "Enum",
+"v": 256
+},
+"MaterialVariant": {
+"t": "string",
+"v": ""
+},
+"MeshContent": {
+"t": "Content",
+"v": "rbxassetid://136512268359504"
+},
+"MeshSize": {
+"t": "Vector3",
+"v": [
+1.04929780960083,
+0.808502197265625,
+1.1232444047927856
+]
+},
+"Reflectance": {
+"t": "number",
+"v": 0
+},
+"RenderFidelity": {
+"n": "Enum.RenderFidelity.Automatic",
+"t": "Enum",
+"v": 0
+},
+"Size": {
+"t": "Vector3",
+"v": [
+1.04929780960083,
+0.808502197265625,
+1.1232444047927856
+]
+},
+"TextureContent": {
+"t": "Content",
+"v": "rbxassetid://134410953248399"
+},
+"Transparency": {
+"t": "number",
+"v": 0
+}
+},
+"tags": []
+},
+{
+"attrs": [],
+"class": "MeshPart",
+"i": 13,
+"name": "Shin_R",
+"parent": 1,
+"props": {
+"Anchored": {
+"t": "boolean",
+"v": true
+},
+"CFrame": {
+"t": "CFrame",
+"v": [
+0.8978500366210938,
+-2.015885591506958,
+0.16884218156337738,
+1,
+0,
+0,
+0,
+1,
+0,
+0,
+0,
+1
+]
+},
+"CanCollide": {
+"t": "boolean",
+"v": true
+},
+"CanQuery": {
+"t": "boolean",
+"v": true
+},
+"CanTouch": {
+"t": "boolean",
+"v": true
+},
+"CastShadow": {
+"t": "boolean",
+"v": true
+},
+"CollisionFidelity": {
+"n": "Enum.CollisionFidelity.Default",
+"t": "Enum",
+"v": 0
+},
+"Color": {
+"t": "Color3",
+"v": [
+0.6392157077789307,
+0.6352941393852234,
+0.6470588445663452
+]
+},
+"DoubleSided": {
+"t": "boolean",
+"v": false
+},
+"Locked": {
+"t": "boolean",
+"v": false
+},
+"Massless": {
+"t": "boolean",
+"v": false
+},
+"Material": {
+"n": "Enum.Material.Plastic",
+"t": "Enum",
+"v": 256
+},
+"MaterialVariant": {
+"t": "string",
+"v": ""
+},
+"MeshContent": {
+"t": "Content",
+"v": "rbxassetid://137279396939241"
+},
+"MeshSize": {
+"t": "Vector3",
+"v": [
+1.0492980480194092,
+0.8085020780563354,
+1.1232446432113647
+]
+},
+"Reflectance": {
+"t": "number",
+"v": 0
+},
+"RenderFidelity": {
+"n": "Enum.RenderFidelity.Automatic",
+"t": "Enum",
+"v": 0
+},
+"Size": {
+"t": "Vector3",
+"v": [
+1.0492980480194092,
+0.8085020780563354,
+1.1232446432113647
+]
+},
+"TextureContent": {
+"t": "Content",
+"v": "rbxassetid://134410953248399"
+},
+"Transparency": {
+"t": "number",
+"v": 0
+}
+},
+"tags": []
+},
+{
+"attrs": [],
+"class": "MeshPart",
+"i": 14,
+"name": "Boot_L",
+"parent": 1,
+"props": {
+"Anchored": {
+"t": "boolean",
+"v": true
+},
+"CFrame": {
+"t": "CFrame",
+"v": [
+-1.0381038188934326,
+-2.4382874965667725,
+0.023649871349334717,
+1,
+0,
+0,
+0,
+1,
+0,
+0,
+0,
+1
+]
+},
+"CanCollide": {
+"t": "boolean",
+"v": true
+},
+"CanQuery": {
+"t": "boolean",
+"v": true
+},
+"CanTouch": {
+"t": "boolean",
+"v": true
+},
+"CastShadow": {
+"t": "boolean",
+"v": true
+},
+"CollisionFidelity": {
+"n": "Enum.CollisionFidelity.Default",
+"t": "Enum",
+"v": 0
+},
+"Color": {
+"t": "Color3",
+"v": [
+0.6392157077789307,
+0.6352941393852234,
+0.6470588445663452
+]
+},
+"DoubleSided": {
+"t": "boolean",
+"v": false
+},
+"Locked": {
+"t": "boolean",
+"v": false
+},
+"Massless": {
+"t": "boolean",
+"v": false
+},
+"Material": {
+"n": "Enum.Material.Plastic",
+"t": "Enum",
+"v": 256
+},
+"MaterialVariant": {
+"t": "string",
+"v": ""
+},
+"MeshContent": {
+"t": "Content",
+"v": "rbxassetid://85224146648018"
+},
+"MeshSize": {
+"t": "Vector3",
+"v": [
+1.0260448455810547,
+0.4034276008605957,
+2.3377685546875
+]
+},
+"Reflectance": {
+"t": "number",
+"v": 0
+},
+"RenderFidelity": {
+"n": "Enum.RenderFidelity.Automatic",
+"t": "Enum",
+"v": 0
+},
+"Size": {
+"t": "Vector3",
+"v": [
+1.0260448455810547,
+0.4034276008605957,
+2.3377685546875
+]
+},
+"TextureContent": {
+"t": "Content",
+"v": "rbxassetid://134410953248399"
+},
+"Transparency": {
+"t": "number",
+"v": 0
+}
+},
+"tags": []
+},
+{
+"attrs": [],
+"class": "MeshPart",
+"i": 15,
+"name": "Boot_R",
+"parent": 1,
+"props": {
+"Anchored": {
+"t": "boolean",
+"v": true
+},
+"CFrame": {
+"t": "CFrame",
+"v": [
+1.0381038188934326,
+-2.4382872581481934,
+0.02364981174468994,
+1,
+0,
+0,
+0,
+1,
+0,
+0,
+0,
+1
+]
+},
+"CanCollide": {
+"t": "boolean",
+"v": true
+},
+"CanQuery": {
+"t": "boolean",
+"v": true
+},
+"CanTouch": {
+"t": "boolean",
+"v": true
+},
+"CastShadow": {
+"t": "boolean",
+"v": true
+},
+"CollisionFidelity": {
+"n": "Enum.CollisionFidelity.Default",
+"t": "Enum",
+"v": 0
+},
+"Color": {
+"t": "Color3",
+"v": [
+0.6392157077789307,
+0.6352941393852234,
+0.6470588445663452
+]
+},
+"DoubleSided": {
+"t": "boolean",
+"v": false
+},
+"Locked": {
+"t": "boolean",
+"v": false
+},
+"Massless": {
+"t": "boolean",
+"v": false
+},
+"Material": {
+"n": "Enum.Material.Plastic",
+"t": "Enum",
+"v": 256
+},
+"MaterialVariant": {
+"t": "string",
+"v": ""
+},
+"MeshContent": {
+"t": "Content",
+"v": "rbxassetid://135376196960272"
+},
+"MeshSize": {
+"t": "Vector3",
+"v": [
+1.0260448455810547,
+0.4034271240234375,
+2.337768077850342
+]
+},
+"Reflectance": {
+"t": "number",
+"v": 0
+},
+"RenderFidelity": {
+"n": "Enum.RenderFidelity.Automatic",
+"t": "Enum",
+"v": 0
+},
+"Size": {
+"t": "Vector3",
+"v": [
+1.0260448455810547,
+0.4034271240234375,
+2.337768077850342
+]
+},
+"TextureContent": {
+"t": "Content",
+"v": "rbxassetid://134410953248399"
+},
+"Transparency": {
+"t": "number",
+"v": 0
+}
+},
+"tags": []
+},
+{
+"attrs": [],
+"class": "MeshPart",
+"i": 16,
+"name": "Forearm_L",
+"parent": 1,
+"props": {
+"Anchored": {
+"t": "boolean",
+"v": true
+},
+"CFrame": {
+"t": "CFrame",
+"v": [
+-1.6894617080688477,
+0.35633984208106995,
+0.117989182472229,
+1,
+0,
+0,
+0,
+1,
+0,
+0,
+0,
+1
+]
+},
+"CanCollide": {
+"t": "boolean",
+"v": true
+},
+"CanQuery": {
+"t": "boolean",
+"v": true
+},
+"CanTouch": {
+"t": "boolean",
+"v": true
+},
+"CastShadow": {
+"t": "boolean",
+"v": true
+},
+"CollisionFidelity": {
+"n": "Enum.CollisionFidelity.Default",
+"t": "Enum",
+"v": 0
+},
+"Color": {
+"t": "Color3",
+"v": [
+0.6392157077789307,
+0.6352941393852234,
+0.6470588445663452
+]
+},
+"DoubleSided": {
+"t": "boolean",
+"v": false
+},
+"Locked": {
+"t": "boolean",
+"v": false
+},
+"Massless": {
+"t": "boolean",
+"v": false
+},
+"Material": {
+"n": "Enum.Material.Plastic",
+"t": "Enum",
+"v": 256
+},
+"MaterialVariant": {
+"t": "string",
+"v": ""
+},
+"MeshContent": {
+"t": "Content",
+"v": "rbxassetid://87714679532922"
+},
+"MeshSize": {
+"t": "Vector3",
+"v": [
+1.197543740272522,
+0.9318622946739197,
+1.2140120267868042
+]
+},
+"Reflectance": {
+"t": "number",
+"v": 0
+},
+"RenderFidelity": {
+"n": "Enum.RenderFidelity.Automatic",
+"t": "Enum",
+"v": 0
+},
+"Size": {
+"t": "Vector3",
+"v": [
+1.197543740272522,
+0.9318622946739197,
+1.2140120267868042
+]
+},
+"TextureContent": {
+"t": "Content",
+"v": "rbxassetid://134410953248399"
+},
+"Transparency": {
+"t": "number",
+"v": 0
+}
+},
+"tags": []
+},
+{
+"attrs": [],
+"class": "MeshPart",
+"i": 17,
+"name": "Forearm_R",
+"parent": 1,
+"props": {
+"Anchored": {
+"t": "boolean",
+"v": true
+},
+"CFrame": {
+"t": "CFrame",
+"v": [
+1.6894619464874268,
+0.35633862018585205,
+0.11803874373435974,
+1,
+0,
+0,
+0,
+1,
+0,
+0,
+0,
+1
+]
+},
+"CanCollide": {
+"t": "boolean",
+"v": true
+},
+"CanQuery": {
+"t": "boolean",
+"v": true
+},
+"CanTouch": {
+"t": "boolean",
+"v": true
+},
+"CastShadow": {
+"t": "boolean",
+"v": true
+},
+"CollisionFidelity": {
+"n": "Enum.CollisionFidelity.Default",
+"t": "Enum",
+"v": 0
+},
+"Color": {
+"t": "Color3",
+"v": [
+0.6392157077789307,
+0.6352941393852234,
+0.6470588445663452
+]
+},
+"DoubleSided": {
+"t": "boolean",
+"v": false
+},
+"Locked": {
+"t": "boolean",
+"v": false
+},
+"Massless": {
+"t": "boolean",
+"v": false
+},
+"Material": {
+"n": "Enum.Material.Plastic",
+"t": "Enum",
+"v": 256
+},
+"MaterialVariant": {
+"t": "string",
+"v": ""
+},
+"MeshContent": {
+"t": "Content",
+"v": "rbxassetid://99131495563916"
+},
+"MeshSize": {
+"t": "Vector3",
+"v": [
+1.1975440979003906,
+0.9318628311157227,
+1.2140121459960938
+]
+},
+"Reflectance": {
+"t": "number",
+"v": 0
+},
+"RenderFidelity": {
+"n": "Enum.RenderFidelity.Automatic",
+"t": "Enum",
+"v": 0
+},
+"Size": {
+"t": "Vector3",
+"v": [
+1.1975440979003906,
+0.9318628311157227,
+1.2140121459960938
+]
+},
+"TextureContent": {
+"t": "Content",
+"v": "rbxassetid://134410953248399"
+},
+"Transparency": {
+"t": "number",
+"v": 0
+}
+},
+"tags": []
+},
+{
+"attrs": [],
+"class": "MeshPart",
+"i": 18,
+"name": "Shoulder_L",
+"parent": 1,
+"props": {
+"Anchored": {
+"t": "boolean",
+"v": true
+},
+"CFrame": {
+"t": "CFrame",
+"v": [
+-1.2734191417694092,
+1.4471139907836914,
+0.17657554149627686,
+1,
+0,
+0,
+0,
+1,
+0,
+0,
+0,
+1
+]
+},
+"CanCollide": {
+"t": "boolean",
+"v": true
+},
+"CanQuery": {
+"t": "boolean",
+"v": true
+},
+"CanTouch": {
+"t": "boolean",
+"v": true
+},
+"CastShadow": {
+"t": "boolean",
+"v": true
+},
+"CollisionFidelity": {
+"n": "Enum.CollisionFidelity.Default",
+"t": "Enum",
+"v": 0
+},
+"Color": {
+"t": "Color3",
+"v": [
+0.6392157077789307,
+0.6352941393852234,
+0.6470588445663452
+]
+},
+"DoubleSided": {
+"t": "boolean",
+"v": false
+},
+"Locked": {
+"t": "boolean",
+"v": false
+},
+"Massless": {
+"t": "boolean",
+"v": false
+},
+"Material": {
+"n": "Enum.Material.Plastic",
+"t": "Enum",
+"v": 256
+},
+"MaterialVariant": {
+"t": "string",
+"v": ""
+},
+"MeshContent": {
+"t": "Content",
+"v": "rbxassetid://80314752745340"
+},
+"MeshSize": {
+"t": "Vector3",
+"v": [
+1.4901032447814941,
+1.858809471130371,
+1.8248884677886963
+]
+},
+"Reflectance": {
+"t": "number",
+"v": 0
+},
+"RenderFidelity": {
+"n": "Enum.RenderFidelity.Automatic",
+"t": "Enum",
+"v": 0
+},
+"Size": {
+"t": "Vector3",
+"v": [
+1.4901032447814941,
+1.858809471130371,
+1.8248884677886963
+]
+},
+"TextureContent": {
+"t": "Content",
+"v": "rbxassetid://134410953248399"
+},
+"Transparency": {
+"t": "number",
+"v": 0
+}
+},
+"tags": []
+},
+{
+"attrs": [],
+"class": "MeshPart",
+"i": 19,
+"name": "Shoulder_R",
+"parent": 1,
+"props": {
+"Anchored": {
+"t": "boolean",
+"v": true
+},
+"CFrame": {
+"t": "CFrame",
+"v": [
+1.2818372249603271,
+1.4433318376541138,
+0.17656925320625305,
+1,
+0,
+0,
+0,
+1,
+0,
+0,
+0,
+1
+]
+},
+"CanCollide": {
+"t": "boolean",
+"v": true
+},
+"CanQuery": {
+"t": "boolean",
+"v": true
+},
+"CanTouch": {
+"t": "boolean",
+"v": true
+},
+"CastShadow": {
+"t": "boolean",
+"v": true
+},
+"CollisionFidelity": {
+"n": "Enum.CollisionFidelity.Default",
+"t": "Enum",
+"v": 0
+},
+"Color": {
+"t": "Color3",
+"v": [
+0.6392157077789307,
+0.6352941393852234,
+0.6470588445663452
+]
+},
+"DoubleSided": {
+"t": "boolean",
+"v": false
+},
+"Locked": {
+"t": "boolean",
+"v": false
+},
+"Massless": {
+"t": "boolean",
+"v": false
+},
+"Material": {
+"n": "Enum.Material.Plastic",
+"t": "Enum",
+"v": 256
+},
+"MaterialVariant": {
+"t": "string",
+"v": ""
+},
+"MeshContent": {
+"t": "Content",
+"v": "rbxassetid://98496579831215"
+},
+"MeshSize": {
+"t": "Vector3",
+"v": [
+1.4732670783996582,
+1.851245641708374,
+1.7646417617797852
+]
+},
+"Reflectance": {
+"t": "number",
+"v": 0
+},
+"RenderFidelity": {
+"n": "Enum.RenderFidelity.Automatic",
+"t": "Enum",
+"v": 0
+},
+"Size": {
+"t": "Vector3",
+"v": [
+1.4732670783996582,
+1.851245641708374,
+1.7646417617797852
+]
+},
+"TextureContent": {
+"t": "Content",
+"v": "rbxassetid://134410953248399"
+},
+"Transparency": {
+"t": "number",
+"v": 0
+}
+},
+"tags": []
+}
+],
+"path": "ArmorSets.Claude",
+"unknownClasses": []
+}

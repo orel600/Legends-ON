@@ -1,0 +1,156 @@
+{
+"count": 2,
+"items": [
+{
+"attrs": [],
+"class": "Model",
+"i": 1,
+"name": "DeadTree",
+"parent": 0,
+"props": {
+"PrimaryPart": {
+"t": "Ref",
+"v": 2
+},
+"WorldPivot": {
+"t": "CFrame",
+"v": [
+0,
+0,
+0,
+1,
+0,
+0,
+0,
+1,
+0,
+0,
+0,
+1
+]
+}
+},
+"tags": []
+},
+{
+"attrs": [],
+"class": "MeshPart",
+"i": 2,
+"name": "Tree",
+"parent": 1,
+"props": {
+"Anchored": {
+"t": "boolean",
+"v": true
+},
+"CFrame": {
+"t": "CFrame",
+"v": [
+-0.34368896484375,
+8.755852699279785,
+-3.526987075805664,
+1,
+0,
+0,
+0,
+1,
+0,
+0,
+0,
+1
+]
+},
+"CanCollide": {
+"t": "boolean",
+"v": false
+},
+"CanQuery": {
+"t": "boolean",
+"v": false
+},
+"CanTouch": {
+"t": "boolean",
+"v": false
+},
+"CastShadow": {
+"t": "boolean",
+"v": true
+},
+"CollisionFidelity": {
+"n": "Enum.CollisionFidelity.Default",
+"t": "Enum",
+"v": 0
+},
+"Color": {
+"t": "Color3",
+"v": [
+0.13725490868091583,
+0.10980392247438431,
+0.0941176488995552
+]
+},
+"DoubleSided": {
+"t": "boolean",
+"v": false
+},
+"Locked": {
+"t": "boolean",
+"v": false
+},
+"Massless": {
+"t": "boolean",
+"v": false
+},
+"Material": {
+"n": "Enum.Material.Wood",
+"t": "Enum",
+"v": 512
+},
+"MaterialVariant": {
+"t": "string",
+"v": ""
+},
+"MeshContent": {
+"t": "Content",
+"v": "rbxassetid://138622780883221"
+},
+"MeshSize": {
+"t": "Vector3",
+"v": [
+11.824234008789062,
+18.063974380493164,
+12.035640716552734
+]
+},
+"Reflectance": {
+"t": "number",
+"v": 0
+},
+"RenderFidelity": {
+"n": "Enum.RenderFidelity.Automatic",
+"t": "Enum",
+"v": 0
+},
+"Size": {
+"t": "Vector3",
+"v": [
+11.824234008789062,
+18.063974380493164,
+12.035640716552734
+]
+},
+"TextureContent": {
+"t": "Content",
+"v": ""
+},
+"Transparency": {
+"t": "number",
+"v": 0
+}
+},
+"tags": []
+}
+],
+"path": "Props.DeadTree",
+"unknownClasses": []
+}

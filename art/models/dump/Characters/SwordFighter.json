@@ -1,0 +1,165 @@
+{
+"count": 2,
+"items": [
+{
+"attrs": {
+"HasOwnWeapons": {
+"t": "boolean",
+"v": false
+},
+"RBX_ReimportId": {
+"t": "string",
+"v": "20bd6b24-12d8-4874-b68f-e112971cb016"
+}
+},
+"class": "Model",
+"i": 1,
+"name": "SwordFighter",
+"parent": 0,
+"props": {
+"PrimaryPart": {
+"t": "Ref",
+"v": 2
+},
+"WorldPivot": {
+"t": "CFrame",
+"v": [
+8,
+0,
+-41.333335876464844,
+1,
+0,
+0,
+0,
+1,
+0,
+0,
+0,
+1
+]
+}
+},
+"tags": []
+},
+{
+"attrs": [],
+"class": "MeshPart",
+"i": 2,
+"name": "WarriorBody",
+"parent": 1,
+"props": {
+"Anchored": {
+"t": "boolean",
+"v": true
+},
+"CFrame": {
+"t": "CFrame",
+"v": [
+8,
+2.75,
+-41.27642822265625,
+1,
+0,
+0,
+0,
+1,
+0,
+0,
+0,
+1
+]
+},
+"CanCollide": {
+"t": "boolean",
+"v": false
+},
+"CanQuery": {
+"t": "boolean",
+"v": false
+},
+"CanTouch": {
+"t": "boolean",
+"v": false
+},
+"CastShadow": {
+"t": "boolean",
+"v": true
+},
+"CollisionFidelity": {
+"n": "Enum.CollisionFidelity.Default",
+"t": "Enum",
+"v": 0
+},
+"Color": {
+"t": "Color3",
+"v": [
+0.6392157077789307,
+0.6352941393852234,
+0.6470588445663452
+]
+},
+"DoubleSided": {
+"t": "boolean",
+"v": false
+},
+"Locked": {
+"t": "boolean",
+"v": false
+},
+"Massless": {
+"t": "boolean",
+"v": false
+},
+"Material": {
+"n": "Enum.Material.Plastic",
+"t": "Enum",
+"v": 256
+},
+"MaterialVariant": {
+"t": "string",
+"v": ""
+},
+"MeshContent": {
+"t": "Content",
+"v": "rbxassetid://99210423301037"
+},
+"MeshSize": {
+"t": "Vector3",
+"v": [
+0.903164267539978,
+1.5399999618530273,
+0.3836182653903961
+]
+},
+"Reflectance": {
+"t": "number",
+"v": 0
+},
+"RenderFidelity": {
+"n": "Enum.RenderFidelity.Automatic",
+"t": "Enum",
+"v": 0
+},
+"Size": {
+"t": "Vector3",
+"v": [
+3.2255868911743164,
+5.5,
+1.3700653314590454
+]
+},
+"TextureContent": {
+"t": "Content",
+"v": "rbxassetid://98970826529466"
+},
+"Transparency": {
+"t": "number",
+"v": 0
+}
+},
+"tags": []
+}
+],
+"path": "Characters.SwordFighter",
+"unknownClasses": []
+}
