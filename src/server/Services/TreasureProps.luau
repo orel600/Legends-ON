@@ -469,6 +469,17 @@ function TreasureProps.Falls(parent: Instance, ground: Vector3, yaw: number, rng
 	local dome = Instance.new("SpecialMesh")
 	dome.MeshType = Enum.MeshType.Sphere
 	dome.Parent = hill
+	-- an invisible round wall just inside the dome's foot keeps players out of it (Studio 2.12: walking
+	-- in, the dome vanished round you and its boulders hung in the air)
+	part(
+		m,
+		"HillBlocker",
+		Vector3.new(12, 21, 21), -- cylinder: X = height, Y/Z = the diameter
+		base * CFrame.new(0, 6, 14) * rot(0, 0, 90),
+		HILL,
+		M.SmoothPlastic,
+		{ shape = Enum.PartType.Cylinder, transparency = 1, decor = true }
+	)
 	for _, b in
 		{
 			{ -6, 9.8, 17, 4.2, 3, 3.6, 20 },
