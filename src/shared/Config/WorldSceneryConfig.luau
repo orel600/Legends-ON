@@ -44,6 +44,15 @@ local WorldSceneryConfig = {
 			Snow = { Color = C(226, 234, 244), Material = Enum.Material.Snow },
 			Ash = { Color = C(54, 44, 42), Material = Enum.Material.Basalt },
 		} :: { [Sector]: { Color: Color3, Material: Enum.Material } },
+		-- Where two sectors meet (snow by grass, ash by grass) the ground changed on a ruler-straight
+		-- line (Asta, 2.12, Frostfang east edge). Flat discs of both grounds straddle every such seam,
+		-- so the line wanders. Only within MaxDistance of walkable ground (farther is under the hills).
+		Seams = {
+			Step = 9, -- studs between discs along a seam
+			Size = NumberRange.new(7, 18), -- disc diameter
+			Spread = 5, -- max offset across the seam
+			MaxDistance = 150,
+		},
 	},
 
 	-- Rings of hills and peaks, by distance past the nearest walkable edge (studs).

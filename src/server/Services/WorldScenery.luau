@@ -59,6 +59,83 @@ end
 
 -- The ground outside the walkable boxes, cut into rectangles on the boxes' own edge lines, each row
 -- merged where its cells share a sector.
+-- Discs of both grounds along every line where two sectors meet (one side may be walkable ground,
+-- never both: those borders have gates and cliffs). Own Random: nothing else's layout moves.
+local function softenSeams(parent: Instance, gridX: { number }, gridZ: { number }): number
+	local S = Cfg.Apron.Seams
+	-- the sorted grid lines without repeats: no zero-width cell sits between two real neighbours
+	local function unique(list: { number }): { number }
+		local out = {}
+		for _, v in list do
+			if #out == 0 or v - out[#out] >= 0.5 then
+				table.insert(out, v)
+			end
+		end
+		return out
+	end
+	local xs, zs = unique(gridX), unique(gridZ)
+	local rng = Random.new(Cfg.Seed + 7)
+	local n = 0
+	local function side(x: number, z: number): (Sector, boolean)
+		local d, sector = nearest(x, z)
+		return sector, d <= 0
+	end
+	-- a seam from a to b (a straight grid line); left/right = the two sectors, across = unit normal
+	local function seam(a: Vector3, b: Vector3, left: Sector, right: Sector, across: Vector3)
+		local along = b - a
+		local steps = math.floor(along.Magnitude / S.Step)
+		for k = 0, steps do
+			local p = a + along * ((k + rng:NextNumber(0.2, 0.8)) / math.max(steps + 1, 1))
+			local d = nearest(p.X, p.Z)
+			if d > S.MaxDistance then
+				continue
+			end
+			local fromLeft = rng:NextNumber() < 0.5
+			local g = Cfg.Apron.Ground[if fromLeft then left else right]
+			-- a left disc reaches over into the right side and the other way round
+			local shift = rng:NextNumber(0, S.Spread) * (if fromLeft then 1 else -1)
+			local w = rng:NextNumber(S.Size.Min, S.Size.Max)
+			n += 1
+			part(
+				parent,
+				"SeamDrift",
+				Vector3.new(0.1, w, w * rng:NextNumber(0.55, 0.9)),
+				-- odd thousandths: never level with a meadow GrassPatch (0.020 + k * 0.004), no z-fighting
+				CFrame.new(p.X + across.X * shift, Cfg.Apron.Top + 0.022 + (n % 5) * 0.004, p.Z + across.Z * shift)
+					* CFrame.Angles(0, rng:NextNumber(0, math.pi), 0)
+					* CFrame.Angles(0, 0, math.rad(90)),
+				g.Color,
+				g.Material,
+				{ decor = true, collide = false, shape = Enum.PartType.Cylinder }
+			)
+		end
+	end
+	for j = 1, #zs - 1 do
+		local za, zb = zs[j], zs[j + 1]
+		for i = 1, #xs - 1 do
+			local xa, xb = xs[i], xs[i + 1]
+			local s0, w0 = side((xa + xb) / 2, (za + zb) / 2)
+			-- the cell to the east (+X) and to the north (+Z)
+			for _, nb in { { i + 1, j, true }, { i, j + 1, false } } do
+				local ni, nj, east = nb[1] :: number, nb[2] :: number, nb[3] :: boolean
+				if ni > #xs - 1 or nj > #zs - 1 then
+					continue
+				end
+				local s1, w1 = side((xs[ni] + xs[ni + 1]) / 2, (zs[nj] + zs[nj + 1]) / 2)
+				if s0 == s1 or (w0 and w1) then
+					continue
+				end
+				if east then
+					seam(Vector3.new(xb, 0, za), Vector3.new(xb, 0, zb), s0, s1, Vector3.xAxis)
+				else
+					seam(Vector3.new(xa, 0, zb), Vector3.new(xb, 0, zb), s0, s1, Vector3.zAxis)
+				end
+			end
+		end
+	end
+	return n
+end
+
 local function buildApron(parent: Instance)
 	local A = Cfg.Apron
 	local x0, x1, z0, z1 = bounds()
@@ -119,7 +196,7 @@ local function buildApron(parent: Instance)
 		end
 		flush(xs[#xs])
 	end
-	return n
+	return n + softenSeams(parent, xs, zs)
 end
 
 -- ── hills and peaks ───────────────────────────────────────────────────
