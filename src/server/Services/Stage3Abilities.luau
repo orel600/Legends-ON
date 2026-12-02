@@ -17,6 +17,7 @@ local CreatureService = require(script.Parent.CreatureService)
 local HealthService = require(script.Parent.HealthService)
 local MovementService = require(script.Parent.MovementService)
 local Remotes = require(script.Parent.Remotes)
+local RingLimit = require(script.Parent.RingLimit)
 
 type Creature = CreatureService.Creature
 
@@ -203,7 +204,10 @@ local function blink(creature: Creature, state: State)
 			local direction = if away.Magnitude > 0.01 then away.Unit else Vector3.new(0, 0, -1)
 			goal = from + direction * jump.Distance
 		end
-		local inside = ArenaService.clampToRoom(creature.room, goal, 5)
+		-- A blink is a teleport, so the ring has to be applied to the DESTINATION: "Away" from a
+		-- player standing at the ring's edge used to put W28 outside the fire, 28 studs at a time
+		-- (QUINN 2.12). Clamped before the room clamp, so the room still has the last word.
+		local inside = ArenaService.clampToRoom(creature.room, RingLimit.clamp(goal), 5)
 		local ground = groundAt(creature.room, inside)
 		local spot = Vector3.new(inside.X, ground + def.BodySize.Y / 2 + 0.2, inside.Z)
 		local look = Vector3.new(targetPosition.X, spot.Y, targetPosition.Z)

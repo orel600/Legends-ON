@@ -19,7 +19,6 @@ local StarterPlayer = game:GetService("StarterPlayer")
 
 local ArenaConfig = require(ReplicatedStorage.Shared.Config.ArenaConfig)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
-local HazardConfig = require(ReplicatedStorage.Shared.Config.HazardConfig)
 local Creatures = require(ReplicatedStorage.Shared.Creatures)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
@@ -40,6 +39,7 @@ local StatusService = require(script.Parent.StatusService)
 local KitService = require(script.Parent.KitService)
 local Perf = require(script.Parent.Perf)
 local QueryParams = require(script.Parent.QueryParams)
+local RingLimit = require(script.Parent.RingLimit)
 local Remotes = require(script.Parent.Remotes)
 
 type CreatureType = WaveConfig.CreatureType
@@ -682,27 +682,9 @@ local function walkTo(creature: Creature, humanoid: Humanoid, point: Vector3)
 end
 
 -- Ground creatures walk/jump toward `goal`; flyers just get a new fly goal.
--- While a closing ring is up (room 12), nothing walks or flies out of it: the goal is pulled back
--- to RingCreatureMargin inside the current radius. Read from the attributes HazardService
--- publishes, because requiring that service here would close a cycle through WaveDirector.
--- A creature already outside (a leap, a knockback) gets a goal INSIDE, so it comes back.
-local function insideRing(goal: Vector3): Vector3
-	local centre = ReplicatedStorage:GetAttribute(HazardConfig.RingCentreAttribute)
-	local radius = ReplicatedStorage:GetAttribute(HazardConfig.RingRadiusAttribute)
-	if typeof(centre) ~= "Vector3" or type(radius) ~= "number" then
-		return goal
-	end
-	local limit = math.max(radius - HazardConfig.RingCreatureMargin, 1)
-	local offset = Vector3.new(goal.X - centre.X, 0, goal.Z - centre.Z)
-	if offset.Magnitude <= limit then
-		return goal
-	end
-	local pulled = centre + offset.Unit * limit
-	return Vector3.new(pulled.X, goal.Y, pulled.Z)
-end
-
 local function moveToward(creature: Creature, goal: Vector3)
-	goal = insideRing(goal)
+	-- While a closing ring is up (room 12), nothing walks or flies out of it (RingLimit).
+	goal = RingLimit.clamp(goal)
 	local humanoid = creature.humanoid
 	if not humanoid then
 		creature.flyGoal = goal
@@ -1280,6 +1262,11 @@ local function think(creature: Creature)
 			and MovementService.wallClearance(model, facing, math.min(flatDistance, leap.MaxDistance), leap.Height) >= Ai.GapCloseMinClearStuds
 			and ActionState.cooldownReady(model, leapId)
 			and HitQuery.hasLineOfSight(root, HealthService.get(target) :: Combatant)
+			-- A leap is a fixed flight: one that would LAND outside the ring does not start. Refusing
+			-- it is the only honest option - yanking a creature back mid-air reads as a broken game,
+			-- and QUINN measured these exits at 18.9 studs past the wall, about 82 ring damage to a
+			-- melee player who follows.
+			and not RingLimit.outside(root.Position + facing * math.min(flatDistance, leap.MaxDistance))
 		then
 			stopMoving(creature)
 			face(creature, targetRoot.Position)
@@ -1314,6 +1301,7 @@ local function think(creature: Creature)
 		and ActionState.cooldownReady(model, chargeId)
 		and HitQuery.hasLineOfSight(root, targetCombatant)
 		and MovementService.wallClearance(model, facing, charge.Distance, 0) >= Ai.GapCloseMinClearStuds
+		and not RingLimit.outside(root.Position + facing * charge.Distance) -- same rule as the leap
 	then
 		stopMoving(creature)
 		face(creature, targetRoot.Position)
@@ -1398,7 +1386,17 @@ local function think(creature: Creature)
 		local reachFrom = if origin
 			then (CFrame.lookAt(root.Position, root.Position + facing) * CFrame.new(origin.X, origin.Y, -origin.Z)).Position
 			else root.Position
-		if (targetRoot.Position - reachFrom).Magnitude <= def.AttackRange then
+		-- THE RING WINS OVER THE ATTACK HOLD (QUINN 2.12: W27 sat on her at the entrance, 21.8 studs
+		-- past the wall, for 91 s). Clamping goals was not enough, because a creature IN REACH of its
+		-- target stops moving and never asks for a goal again - so a target standing outside the ring
+		-- kept a twin out there with it. A creature outside the ring now walks back in first, whatever
+		-- is in reach: the ring is the arena, and a boss you can only fight from inside the fire is
+		-- the same unwinnable fight in the other direction.
+		if RingLimit.outside(root.Position) then
+			creature.progressAt = os.clock()
+			face(creature, targetRoot.Position)
+			moveToward(creature, targetRoot.Position) -- clamped: the nearest spot inside the ring
+		elseif (targetRoot.Position - reachFrom).Magnitude <= def.AttackRange then
 			creature.progressAt = os.clock()
 			creature.unreachableSince = nil
 			creature.repathed = false
