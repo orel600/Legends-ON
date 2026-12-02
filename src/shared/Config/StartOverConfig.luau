@@ -21,7 +21,9 @@ local StartOverConfig = {
 	-- Extra players allowed besides the owner and Studio. Nir's user id goes here when Orel gives
 	-- it; an id written here is allowed on the live game too, so nothing else belongs in this list.
 	-- A group-owned experience has no user owner, so there this list is the only way in.
-	AllowedUserIds = {} :: { number },
+	AllowedUserIds = {
+		11983118048, -- RonRonNoa29 (Nir). Orel approved his access 2026-12-02, through MAX.
+	} :: { number },
 
 	-- Set on the Player when the server allows them the button, so the Settings row can appear
 	-- without a message that could be sent before the client is listening.
