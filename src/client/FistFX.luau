@@ -70,6 +70,9 @@ local function onAttack(attacker: Model, actionId: string)
 	if not action or not root or not root:IsA("BasePart") or SkillSlots.inArena(root.Position) then
 		return
 	end
+	if not HeroPose.drives(attacker, actionId) then
+		return -- a rigged tank: its clip moves other hands than the hidden R15 ones
+	end
 	-- odd steps punch with the right fist, even steps with the left (HeroPose mirrors them)
 	local handName = if step % 2 == 0 then "LeftHand" else "RightHand"
 	task.delay(action.Windup + HeroPose.midStrikeDelay(attacker, actionId) * 1.6, function()

@@ -470,6 +470,9 @@ local function drawProjectile(payload: { [string]: any })
 			end
 			return
 		end
+		if stopAt then
+			return -- the hit ended the flight: hold where it struck until the minimum time is up
+		end
 		local position = origin + direction * speed * t
 		arrow:PivotTo(CFrame.lookAt(position, position + direction))
 	end)

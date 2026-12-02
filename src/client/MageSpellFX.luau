@@ -182,10 +182,16 @@ local function onAttack(caster: Model, actionId: string)
 	local action = Actions.get(actionId)
 	local root = caster:FindFirstChild("HumanoidRootPart")
 	if not action or not root or not root:IsA("BasePart") or not allowedAt(root.Position) then
+		casts[caster] = nil -- an arena cast must not reuse an older open-world one
 		return
 	end
 	local cast: Cast = { hit = false, at = os.clock() }
 	casts[caster] = cast
+	task.delay(action.Windup + action.Active + 1, function()
+		if casts[caster] == cast then
+			casts[caster] = nil -- no stale entries (and no kept characters)
+		end
+	end)
 	task.delay(action.Windup + Bolt.WaitForHitSeconds, function()
 		if cast.hit or casts[caster] ~= cast or not caster.Parent then
 			return

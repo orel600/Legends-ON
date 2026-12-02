@@ -110,6 +110,10 @@ end
 local function heroOf(character: Model): Hero?
 	local existing = heroes[character]
 	if existing then
+		if rigged(character) then
+			heroes[character] = nil -- the rigged visual arrived after the entry was made: clips own it
+			return nil
+		end
 		return existing
 	end
 	local kitName = character:GetAttribute("Kit")
@@ -251,6 +255,10 @@ local function step()
 		end
 		local humanoid = character:FindFirstChildOfClass("Humanoid")
 		if not humanoid or humanoid.Health <= 0 then
+			continue
+		end
+		if rigged(character) then
+			heroes[character] = nil -- a rigged visual replicated late: its clips own the body
 			continue
 		end
 		-- advance the queue
