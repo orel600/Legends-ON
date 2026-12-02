@@ -40,3 +40,18 @@ The earlier desktop "stuck attack" in a multiplayer client (fixed by one click) 
 | Behind the dais pillar the poke must not land | **PASS**: archer at (968, -573) behind the Pillar (970, -570); while it blocked the line (boss 49 → 22 studs, inside the 40 range) **no poke was started**. The only attempt came once the boss had walked round (16 studs, clear line). One `rejected:lock-on target not visible` was also seen in the kite run | — |
 | Melee waves 9-10 no worse | **PASS**: up close only W10_Attack, 25 per hit, about 2.55 s apart (the same as before); one W10_Ranged while closing in from beyond 10 studs. Wave 9 only start/clear | — |
 | Archer survives by using the pillar | — | **YES, but she can't shoot**: a policy that only keeps the pillar between archer and boss (re-placed every 0.2 s) survived 40 s with **0 damage**, the boss as close as 6.7 studs. Worth DANA's look: a pillar dance makes the boss harmless (my server logger missed its start flag, so no action counts; HP is the evidence) |
+
+## fix/moat-softlock @bb61670 (surface test + 0.5 s confirm), re-run 19:40-20:00
+
+Server-side counter on `[Town] … was in the moat` for the whole session: **exactly 2 rescues, both from the two deliberate water drops**. No other position fired one.
+
+| # | Check | Result | Evidence |
+|---|---|---|---|
+| 4a | Outer bank, bridge up, x 0 and x 20, 10 s | **PASS** | On Moat.Bank (floor Slate), max move 0.0 in 10 s, no rescue. (A first x 0 try landed on the raised Drawbridge and slid off it: a test-placement artefact, no rescue) |
+| 4b | Inner bank, bridge up, x 0 and x 20, 10 s | **PASS** | Max move 0.0, no rescue |
+| 4c | Bank beside the lowered deck (deck x -6…6, z -229…-205, top 1.0), at x ±7 | **PASS** | On Bank, max move 0.0 in 6 s, no rescue |
+| 4d | Walk the deck's very edge end to end (x ±5.5), 2 laps per side | **PASS** | Lowest root y 3.9-4.1, sideways drift ≤ 0.5, bridge down throughout, no rescue |
+| 1 | Night, tutorial ended outside (real gate step, then Skip at z -300), fast walk back | **PASS** | Bridge already down; town reached in 8.1 s, lowest root y 3.2 |
+| 2 | Water drop with the bridge up, on the bridge line and 20 studs to the side | **PASS** | On the road (0, 3.8, -232) after **1.18 s** and **1.03 s**; HP 120 → 120 |
+| 3 | Slow crossing (WalkSpeed 4) of the lowered bridge | **PASS** | z -188 → -236 in 13 s, lowest root y 3.3, no rescue |
+| 5 | Daytime run through the gate | **NOT RE-RUN** | It was night throughout and MAX needed the lock at 20:10. Passed on 851d4c1; the new commit only changes the in-water test, and 3 + 4d cover walking over the deck |
