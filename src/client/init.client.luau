@@ -55,6 +55,7 @@ local GatherBag = require(script.GatherBag)
 local GatherJuice = require(script.GatherJuice)
 local GearPrompt = require(script.GearPrompt)
 local CapeSway = require(script.CapeSway)
+local PerfProbe = require(script.PerfProbe)
 local WildEliteFx = require(script.WildEliteFx)
 local BossAnimator = require(script.BossAnimator)
 local WildSounds = require(script.WildSounds)
@@ -165,3 +166,4 @@ LegendsBook.start() -- the Legends Book: creatures, places, gear, trophies and t
 GearBag.start() -- the gear bag: everything you found, tap to wear (thread "Gauche 5")
 WorldMap.start() -- the full world map: Menu > Map, the Map button / M, or tap the compass
 CapeSway.start() -- legend-set capes lean back as heroes run (thread "Luck 5")
+task.spawn(PerfProbe.start) -- real-device frame rate + memory, one sample a minute (thread "Lucky 3")

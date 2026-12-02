@@ -110,9 +110,12 @@ def boot_order():
     source = open("src/server/init.server.luau", encoding="utf-8").read()
     modules = dict(re.findall(r"^local (\w+) = require\(Services\.(\w+)\)", source, re.M))
     steps = []
-    for var, method in re.findall(r"^(\w+)\.(start|init)\(\)", source, re.M):
+    # "Module.start()" and "task.spawn(Module.start)" (a builder on its own thread, e.g. WorldScenery:
+    # before Lucky 3 it was never started here, so its parts were missing from the PERF census).
+    for spawned, var, method in re.findall(r"^(task\.spawn\()?(\w+)\.(start|init)(?:\(\)|\))", source, re.M):
         if var in modules:
-            steps.append(f'{{ "{modules[var]}", "{method}" }}')
+            flag = ", true" if spawned else ""
+            steps.append(f'{{ "{modules[var]}", "{method}"{flag} }}')
     if len(steps) < 3:
         fail("smoke: could not read the start order from init.server.luau")
     return "local BOOT = {\n\t" + ",\n\t".join(steps) + ",\n}\n"

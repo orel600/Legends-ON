@@ -28,6 +28,23 @@ local PerfConfig = {
 		-- Town chickens animate only when the camera is this close (PC: TownConfig.Chickens.UpdateRange).
 		ChickenUpdateRange = 120,
 	},
+
+	-- Real-device numbers (Lucky 3). Studio on a PC can't tell how a phone runs, so every client
+	-- measures its own frame rate and memory and sends one small sample per window. The server
+	-- prints it ([PerfProbe] in the server log) and keeps the last ones in a DataStore; the cloud
+	-- smoke test prints them (PHONE lines in the save-test-place log). No names are stored.
+	Probe = {
+		Enabled = true,
+		FirstAfterSeconds = 45, -- skip the join (loading, building the world) before the first window
+		WindowSeconds = 60, -- one sample per minute of play
+		HitchSeconds = 0.1, -- a frame longer than this counts as a hitch (a visible stutter)
+		PauseSeconds = 1, -- a frame longer than this is the app paused / in the background: not counted
+		-- Server side
+		StoreName = "PerfProbe_v1",
+		Key = "recent",
+		Keep = 80, -- newest samples kept in the store
+		FlushSeconds = 180, -- at most one DataStore write per server this often (+ one on shutdown)
+	},
 }
 
 return PerfConfig

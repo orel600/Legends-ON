@@ -10,6 +10,7 @@
 --   3. the server services start in the game's real order without an error
 --   4. the imported models are in the place (a warning only, the game has placeholders)
 --   5. a phone performance census of the built world (PERF lines in the log; never fails)
+--   6. real-device samples players' clients sent (PHONE lines, PerfProbeService; never fails)
 -- Server scripts do not run by themselves in a cloud task, so step 3 starts them here.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -107,13 +108,16 @@ if services then
 		elseif type(api) ~= "table" or type(api[method]) ~= "function" then
 			failWith(`{moduleName}.{method}() is missing (init.server.luau calls it)`)
 		else
-			local result = within(8, function()
+			-- a builder the game starts on its own thread (task.spawn) gets more time: stopping it
+			-- half way would leave half a world in the census below
+			local limit = if step[3] then 30 else 8
+			local result = within(limit, function()
 				api[method]()
 			end)
 			if result == "ok" then
 				pass()
 			elseif result == "timeout" then
-				warnWith(`{moduleName}.{method}() is still running after 8s`)
+				warnWith(`{moduleName}.{method}() is still running after {limit}s`)
 			else
 				failWith(`{moduleName}.{method}() crashed: {result}`)
 			end
@@ -259,6 +263,66 @@ if os.clock() - testStarted < TIME_BUDGET - CENSUS_WAIT - 5 then
 	if not censusOk then
 		print(`PERF census skipped: {censusErr}`)
 	end
+end
+
+-- 6: real-device numbers (Lucky 3). Players' clients send one sample a minute (client PerfProbe);
+-- the live servers keep the newest in a DataStore. Printed here so they can be read without a phone.
+-- within(): a DataStore call that never answers in a cloud task must not use up the task's time
+local probeResult = within(20, function()
+	local PerfConfig = require(ReplicatedStorage.Shared.Config.PerfConfig)
+	local Probe = PerfConfig.Probe
+	local store = game:GetService("DataStoreService"):GetDataStore(Probe.StoreName)
+	local list = store:GetAsync(Probe.Key)
+	if type(list) ~= "table" or #list == 0 then
+		print("PHONE no samples yet (play the published test place for 2+ minutes)")
+		return
+	end
+	local byDevice = {}
+	for _, r in list do
+		local d = byDevice[r.d] or { n = 0, fps = 0, low = math.huge, mem = 0, hitches = 0 }
+		byDevice[r.d] = d
+		d.n += 1
+		d.fps += r.f
+		d.low = math.min(d.low, r.l)
+		d.mem = math.max(d.mem, r.m)
+		d.hitches += r.h
+	end
+	for name, d in byDevice do
+		print(
+			string.format(
+				"PHONE summary %-6s %3d samples | avg %.0f fps | worst 5%%-low %.0f fps | max memory %d MB | %.1f hitches/min",
+				name,
+				d.n,
+				d.fps / d.n,
+				d.low,
+				d.mem,
+				d.hitches / d.n
+			)
+		)
+	end
+	for i = math.max(1, #list - 24), #list do
+		local r = list[i]
+		print(
+			string.format(
+				"PHONE %s v%d %-6s %4dpx q%-2d | %5.1f fps (5%% low %5.1f) %3d hitches | %5d MB %6d parts | %d players | %s",
+				os.date("!%m-%d %H:%M", r.t),
+				r.v,
+				r.d,
+				r.w,
+				r.q,
+				r.f,
+				r.l,
+				r.h,
+				r.m,
+				r.p,
+				r.n,
+				r.z
+			)
+		)
+	end
+end)
+if probeResult ~= "ok" then
+	print(`PHONE samples not readable here: {probeResult}`)
 end
 
 print(`cloud smoke: {passed} passed, {failed} failed, {warnings} warnings`)
