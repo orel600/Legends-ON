@@ -1888,5 +1888,68 @@
    -0.0
   ],
   "texture": "embedded in the FBX"
+ },
+ {
+  "batch": "Creatures",
+  "file": "assets/creatures/w16_kitbash.fbx",
+  "object": "W16_Warden",
+  "kind": "newcreature",
+  "set": "W16",
+  "piece": "W16_Warden",
+  "target": "ServerStorage.Models.Creatures.W16.W16_Warden",
+  "tris": 976,
+  "size": [
+   0.672,
+   0.813,
+   0.318
+  ],
+  "centre": [
+   -0.0,
+   0.407,
+   -0.0
+  ],
+  "texture": "embedded in the FBX (the W8 palette)"
+ },
+ {
+  "batch": "Creatures",
+  "file": "assets/creatures/w18_kitbash.fbx",
+  "object": "W18_Champion",
+  "kind": "newcreature",
+  "set": "W18",
+  "piece": "W18_Champion",
+  "target": "ServerStorage.Models.Creatures.W18.W18_Champion",
+  "tris": 3770,
+  "size": [
+   0.962,
+   0.559,
+   0.84
+  ],
+  "centre": [
+   -0.0,
+   0.277,
+   -0.0
+  ],
+  "texture": "embedded in the FBX (recoloured W9 texture, image name still W9_Jaw_color)"
+ },
+ {
+  "batch": "Creatures",
+  "file": "assets/creatures/w25_kitbash.fbx",
+  "object": "W25_BroodMother",
+  "kind": "newcreature",
+  "set": "W25",
+  "piece": "W25_BroodMother",
+  "target": "ServerStorage.Models.Creatures.W25.W25_BroodMother",
+  "tris": 3938,
+  "size": [
+   0.962,
+   0.601,
+   0.872
+  ],
+  "centre": [
+   -0.0,
+   0.301,
+   0.016
+  ],
+  "texture": "embedded in the FBX (recoloured W9 texture, image name still W9_Jaw_color)"
  }
 ]
