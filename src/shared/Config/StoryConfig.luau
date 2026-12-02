@@ -67,7 +67,7 @@ export type Chapter = {
 	MinLevel: number, -- hero level needed to start it (the tracker says so until then)
 	-- Zora 2 (2.12): while the hero is below MinLevel, the tracker and arrow point at the nearest
 	-- ready camp from this list (camps the story already took you to), never a dead "reach level N".
-	GrindCamps: { string }?,
+	GrindCamps: { string }?, -- easiest first (the "too tough" tip names the first ready one)
 	Intro: { Line }?, -- shown when the chapter starts
 	Steps: { Step },
 	Reward: Reward,

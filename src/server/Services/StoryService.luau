@@ -236,7 +236,7 @@ local function lockedGoal(player: Player, chapter: Chapter): (string, Vector3?)
 end
 
 -- Zora 2: died near the camp your story step sends you to? After the respawn, name an easier camp
--- from the chapter's GrindCamps (or the one before it), nearest to that step's camp.
+-- from the chapter's GrindCamps (the first one that is ready: the list goes easiest first).
 local tooToughHint: { [Player]: string } = {}
 
 local function onHeroDied(player: Player, at: Vector3)
@@ -252,15 +252,14 @@ local function onHeroDied(player: Player, at: Vector3)
 	if not target or (Vector3.new(at.X - target.X, 0, at.Z - target.Z)).Magnitude > Cfg.Text.TooToughRange then
 		return
 	end
-	local bestName: string?, bestStuds = nil, math.huge
+	-- GrindCamps lists the easiest camp first (Asta R3: the nearest one, the Spitter Bog, killed a
+	-- level 4 hero too; the Biter Den was beatable)
+	local bestName: string? = nil
 	for _, campId in chapter.GrindCamps or {} do
-		local campPos = WildService.readyCampAt(campId)
 		local name = campNames[campId]
-		if campId ~= step.Camp and campPos and name then
-			local studs = (Vector3.new(campPos.X - target.X, 0, campPos.Z - target.Z)).Magnitude
-			if studs < bestStuds then
-				bestName, bestStuds = name, studs
-			end
+		if campId ~= step.Camp and name and WildService.readyCampAt(campId) then
+			bestName = name
+			break
 		end
 	end
 	if bestName then
