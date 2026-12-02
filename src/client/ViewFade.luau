@@ -130,14 +130,14 @@ local function setFade(part: BasePart, amount: number)
 end
 
 function ViewFade.start()
-	task.spawn(function()
-		for _, name in Cfg.Folders do
+	for _, name in Cfg.Folders do
+		task.spawn(function() -- each on its own: one missing folder never holds up the others
 			local folder = workspace:WaitForChild(name, 120)
 			if folder then
 				watch(folder)
 			end
-		end
-	end)
+		end)
+	end
 
 	local tick = 0
 	RunService.RenderStepped:Connect(function(dt: number)
