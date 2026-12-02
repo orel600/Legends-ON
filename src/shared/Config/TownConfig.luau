@@ -138,6 +138,11 @@ local TownConfig = {
 		Thickness = 1,
 		RaiseSeconds = 5,
 		CallDownSeconds = 30, -- at night, the bell / lever lowers it for this long
+		-- Zora 2 (Asta's run 2.12: the night sign hid behind the phone buttons, and a hero in the gateway
+		-- was trapped between the bars and the raised bridge for 2 minutes): at night the gate opens by
+		-- itself while ANY hero is this close to it (both sides), and stays open while one stands there.
+		-- The lever and the bell still work. 0 = only tutorial players (old rule).
+		AutoOpenStuds = 40,
 		RoadLength = 50, -- dirt road beyond the bridge
 	},
 
@@ -596,7 +601,7 @@ local TownConfig = {
 			Yaw = 180,
 			Lines = {
 				"Halt! ...Oh, a hero. Carry on.",
-				"At nightfall we raise the bridge. Ring the bell if you're caught outside.",
+				"At nightfall we raise the bridge. Just walk up, we'll let you in.",
 			},
 		},
 		{
@@ -614,9 +619,9 @@ local TownConfig = {
 	-- town (client TownAmbience reads the workspace attribute).
 	GateHint = {
 		Attribute = "TownGateRaised",
-		InsideText = "Gate shut for the night - pull the lever",
-		OutsideText = "Ring the bell to lower the bridge",
-		Message = "Night falls: the gate is shut. Pull the lever by the gate to open it for a while.",
+		InsideText = "Gate shut for the night - walk up and it opens",
+		OutsideText = "Walk up and the bridge comes down",
+		Message = "Night falls: the gate is shut. Walk up to it and the guards open it for you.",
 		Size = Vector2.new(9, 2.2), -- studs
 		Height = 4.5,
 		MaxDistance = 120,

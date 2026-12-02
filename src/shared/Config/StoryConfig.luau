@@ -506,6 +506,9 @@ local StoryConfig = {
 		LockedHint = "Next chapter at hero level {level}. Clear camps and help the townsfolk!",
 		-- the tracker while waiting for a level, with the arrow on {camp} (Zora 2)
 		LockedGoal = "Hero level {level} next ({xp} XP): clear {camp}",
+		-- Zora 2 (Asta's run 2.12: two deaths at the Rotting Grove and nothing said "get stronger")
+		TooTough = "Too tough for now? Get stronger first: clear the {camp}, then come back.",
+		TooToughRange = 80, -- studs: a death this close to the step's camp counts
 		ChapterStart = "Chapter {n}",
 		ChapterDone = "Chapter {n} complete!",
 		Unlock = "Story: Chapter {n}, {title}", -- line in the level-up popup

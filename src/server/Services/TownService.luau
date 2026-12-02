@@ -1184,14 +1184,17 @@ end
 
 -- Asta 5 (first minute): a tutorial player near the gate at night gets the bridge lowered for them
 -- (as if they pulled the lever), so a new hero's first walk out never stops at a raised gate.
+-- Zora 2: any hero this close (Bridge.AutoOpenStuds) does the same.
 local function newcomerAtGate(): boolean
-	local reach = UiConfig.Tutorial.NewcomerGateStuds
 	for _, player in Players:GetPlayers() do
 		local character = player.Character
 		local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
-		if root and root:IsA("BasePart") and TutorialRewardService.isNewcomer(player) then
+		if root and root:IsA("BasePart") then
+			local reach = if TutorialRewardService.isNewcomer(player)
+				then math.max(UiConfig.Tutorial.NewcomerGateStuds, Bridge.AutoOpenStuds)
+				else Bridge.AutoOpenStuds
 			local flat = Vector3.new(root.Position.X, 0, root.Position.Z - GATE_Z)
-			if flat.Magnitude <= reach then
+			if reach > 0 and flat.Magnitude <= reach then
 				return true
 			end
 		end

@@ -457,7 +457,7 @@ local function hookGiver(giver: Giver): boolean
 			prompt.MaxActivationDistance = ErrandConfig.PromptDistance
 			prompt.RequiresLineOfSight = false
 			prompt.HoldDuration = 0
-			prompt.Exclusivity = Enum.ProximityPromptExclusivity.AlwaysShow
+			prompt.Exclusivity = Enum.ProximityPromptExclusivity.OnePerButton -- one E button at a time
 			prompt.Parent = body
 			prompt.Triggered:Connect(function(player: Player)
 				onGiverPrompt(player, giver)
