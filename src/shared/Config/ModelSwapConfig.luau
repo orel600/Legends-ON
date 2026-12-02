@@ -158,14 +158,17 @@ local ModelSwapConfig = {
 				BodyRotationDegrees = Vector3.zero,
 				-- Rigged rest grip (MAX 2.12: the staff lay along the forearm with the crystal toward
 				-- the ELBOW, because this entry had no rigged turn at all and fell back to the bare
-				-- grip correction). Every weapon here is built with its handle at the origin and its
-				-- business end along +Y (CrystalStaffBuilder: pommel at -1.96, crystal collar at
-				-- +1.52), so the staff can reuse the frame ARI measured in Studio for Stormrend on
-				-- this rig - (44.59, -90, 0), "blade forward and 45 deg down". The -90 on Y is the
-				-- measured half: it turns the weapon's long axis out of the hand. The X is mirrored,
-				-- so +Y points forward and 45 deg UP instead of down: crystal up and out.
-				-- DERIVED, NOT MEASURED - QUINN's Studio look confirms it, and the X is the one knob.
-				RigGripRotationDegrees = Vector3.new(-44.59, -90, 0),
+				-- grip correction). The -90 on Y is the half ARI measured in Studio for Stormrend on
+				-- this rig: it turns the weapon's long axis out of the hand.
+				-- The X is the pitch, and my first try had it the wrong way round. I mirrored
+				-- Stormrend's +44.59 to -44.59 reasoning that "down" became "up"; QUINN measured the
+				-- result and the crystal pointed DOWN AND BACK instead - handle to crystal in body
+				-- space (0.03, -0.76, 0.64), the crystal 1.74 studs BELOW the hand. Flipping that
+				-- measured direction's Y and Z is a half turn about X, so +180: -44.59 -> 135.41.
+				-- STILL DERIVED, from her measurement rather than from Stormrend: the flip is exact
+				-- only where the grip's own X axis is body-aligned, so if the crystal now sits up and
+				-- out but a little off, the residual is that tilt and X is the one knob.
+				RigGripRotationDegrees = Vector3.new(135.41, -90, 0),
 				R15GripRotationDegrees = Vector3.new(70, 0, 0), -- plain R15: staff up, leaning 20 deg ahead of the arm
 				-- One grip weld only, so the staff's own crystal / shard welds stay free for the client
 				-- spin (CrystalStaffSpin). Nothing swings it (StormrendFX only drives Stormrend).
