@@ -130,6 +130,8 @@ local function onAttack(attacker: Model, actionId: string)
 end
 
 -- VFXImpact at the target: a short-lived Attachment on Terrain carrying a clone.
+local impactAt: (Model) -> ()
+
 local function onHit(payload: { [string]: any })
 	local attacker, target = payload.attacker, payload.target
 	if
@@ -142,6 +144,12 @@ local function onHit(payload: { [string]: any })
 	then
 		return
 	end
+	HeroPose.atImpact(payload, function()
+		impactAt(target)
+	end)
+end
+
+impactAt = function(target: Model)
 	local def = CombatVFXConfig.Impact
 	local source = template(def.Emitter)
 	if not source then

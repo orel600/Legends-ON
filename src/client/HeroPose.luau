@@ -51,6 +51,7 @@ type Hero = {
 	busyUntil: number, -- an attack plays until then
 	state: string?,
 	token: number,
+	actionId: string?, -- the attack being swung (impact timing)
 	rigged: boolean, -- posing the rigged visual's bones (not the hidden R15's joints)
 	yieldUntil: number, -- a clip plays this attack until then: hands off
 	frozenUntil: number, -- hit-stop: the pose holds still until then
@@ -159,6 +160,7 @@ local function heroOf(character: Model): Hero?
 		busyUntil = 0,
 		state = nil,
 		token = 0,
+		actionId = nil,
 		rigged = rigged(character),
 		yieldUntil = 0,
 		frozenUntil = 0,
@@ -244,6 +246,7 @@ local function onAttack(character: Model, actionId: string)
 		return
 	end
 	hero.yieldUntil = 0
+	hero.actionId = actionId
 	local function pose(p: HeroPoseConfig.Pose): Resolved
 		return resolve(hero.kit, if mirror then mirrored(p) else p)
 	end
@@ -431,6 +434,44 @@ function HeroPose.midStrikeDelay(character: Model, actionId: string): number
 		return 0
 	end
 	return 0.5 * math.max(action.Active, HeroPoseConfig.StrikeMinSeconds)
+end
+
+-- Seconds from now until this hero's blade is ImpactAt through the strike of `actionId` (0 when it
+-- is not swinging that attack, or the blade is already past). Hit feel waits this long so the
+-- freeze, flash and sound land with the blade, not at the end of the windup.
+function HeroPose.impactDelay(character: Model, actionId: string?): number
+	local hero = heroes[character]
+	if not hero or actionId == nil or hero.actionId ~= actionId then
+		return 0
+	end
+	local windup, strike = hero.segments[1], hero.segments[2]
+	if not windup or not strike or hero.index > 2 then
+		return 0
+	end
+	local elapsed = os.clock() - hero.startedAt
+	local untilImpact = if hero.index == 1
+		then (windup.seconds - elapsed) + strike.seconds * HeroPoseConfig.ImpactAt
+		else strike.seconds * HeroPoseConfig.ImpactAt - elapsed
+	return math.clamp(untilImpact, 0, HeroPoseConfig.ImpactMaxDelay)
+end
+
+-- Runs fn at the blade's impact moment for a Hit payload (at once for anything else).
+function HeroPose.atImpact(payload: { [string]: any }, fn: () -> ())
+	local attacker, actionId = payload.attacker, payload.actionId
+	local delay = 0
+	if
+		payload.lingering ~= true
+		and typeof(attacker) == "Instance"
+		and attacker:IsA("Model")
+		and type(actionId) == "string"
+	then
+		delay = HeroPose.impactDelay(attacker, actionId)
+	end
+	if delay > 0 then
+		task.delay(delay, fn)
+	else
+		fn()
+	end
 end
 
 -- Hit-stop (HitFeedback): the swing freezes for `seconds`, then carries on where it was.
