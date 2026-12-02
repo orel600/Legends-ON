@@ -2,13 +2,24 @@
 
 **Written for QUINN, in English, deliberately.** It is a measurement protocol, not a page for Orel. The Hebrew question it serves is in `solo-kits-options.md`; the options it prices are in `archer-kite-fix-options.md`.
 
-**STATUS (2.12): PENDING, QUEUED AFTER QUINN'S UNIFY QA ROUND.** Not parked - the fix choice is on
-Monday's agenda (MAX, 2.12), so this measurement still has to happen. It runs when the unify round
-frees the Studio lock, and not before.
+**STATUS (2.12): RUN AND ANSWERED. Do not spend the Studio lock on this again.**
+Results: `tests/studio/archer-kite/results-2026-12-02.md` (item 1 and the control run) and
+`tests/studio/doorway-kite/results-2026-12-02.md` (the follow-up on ordinary waves).
+**Headline: the boss died at 82.8 s and 59.6 s, zero damage taken, zero boss wind-ups - and the cause
+is not what this protocol assumed.** The same trick clears wave 5 in 43.4 s, so it is an arena-wide
+problem, not the archer's.
+**Item 2 (the three kits through waves 1-9) is still deferred and still unrun.** That is the open half.
 
-**Where:** Studio, on the unified branch (`integrate/unify-1202`, `7d8a91e` or later), **one player**.
-**Needs the Studio lock.** Orel's own boss run (`boss-run-card.md`) can happen before or after; it
-answers a different question.
+**What this protocol got right, and what it got wrong - kept here on purpose, because the gap is the
+lesson.** Right: the ~90 s prediction (82.8 s actual), the 40 and 44-stud policy floors, the Net
+whiffing as "net skipped:immune", and the demand that the clock be measured from wave start. Wrong:
+**the question it was built on.** It assumed the hole was the boss's attack bands and asked how much
+room she needed. She needed a 6 x 20-stud strip, and the real mechanism is `ArenaService.isInRoom`
+inside `CreatureService.selectTarget` - a player past the room edge is not a valid target at all.
+**A protocol can be executed perfectly and still measure the wrong thing; what saved it was recording
+the closest approach and the room used, which is where the real cause showed up.**
+
+**Where it ran:** Studio, `integrate/unify-1202` (`c377fd9`), one player, Orel's profile.
 
 **Everything below survived the unify merge, and I checked instead of assuming:** the boss's whole W10
 block is byte-for-byte unchanged (1500 health / 600 solo, damage 25, swing range 8, walk scale 0.7,
