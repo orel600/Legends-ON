@@ -455,12 +455,18 @@ local WaveConfig = {
 			-- about 1.6 damage a second, so standing exposed costs roughly a minute of a level-5
 			-- archer's health: enough that distance is not free, slow enough that breaking line of
 			-- sight at the dais pillar is the skill rather than a reflex. The tell did not change.
+			-- ROUND 4 (DANA archer-kite-fix-options.md, 3.12): the reach now matches the archer's
+			-- charged shot (90), so the 41-60 ring where she stood safe at 40 is closed - standing
+			-- off is no longer free anywhere in the room. Damage went down in the same change: 5
+			-- every 8 s at the measured ~80% hit rate is ~0.5 a second, about 80 of her 90 HP over
+			-- a 164 s fight. Standing exposed now costs her almost everything instead of killing
+			-- her, and one pillar cycle or one potion buys the margin. W19 untouched (stage 2 frozen).
 			Ranged = {
 				MinRange = 10, -- inside this it swings (AttackRange 8) or closes
-				MaxRange = 40,
+				MaxRange = 90, -- was 40: the archer's charged-shot range
 				TellSeconds = 0.7,
-				Damage = 8, -- was 13: see above
-				Cooldown = 5, -- was 3.5
+				Damage = 5, -- was 8 (and 13 before that): see above
+				Cooldown = 8, -- was 5 (and 3.5 before that)
 			},
 			GapCloseMaxRise = 3, -- BOB, tunable (QUINN fix/boss-dais-reach: the room-4 dais is 5 up; stairs are 1 per step)
 			Phases = {
