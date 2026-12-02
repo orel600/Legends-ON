@@ -196,7 +196,7 @@ local function prepare(id: string): Model?
 	else
 		local mesh = if found:IsA("MeshPart") then found else found:FindFirstChildWhichIsA("MeshPart", true)
 		if mesh then
-			model = fromMesh(id, mesh :: MeshPart, look, item.Slot, item.Accent or item.Color)
+			model = fromMesh(id, mesh :: MeshPart, look, item.Slot, look.EyeColor or item.Accent or item.Color)
 		end
 	end
 	if not model then
