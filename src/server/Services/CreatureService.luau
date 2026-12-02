@@ -530,15 +530,27 @@ local function pathLogging(creature: Creature): boolean
 end
 
 -- Debug: which creature types print path timing ("all", "off", or one type id).
-function CreatureService.setPathLog(which: string)
+-- Returns what is watched after the change, so /dbg can say it back (QUINN: a command that
+-- silently does nothing costs a whole timed run).
+function CreatureService.setPathLog(which: string): string
 	if which == "off" then
 		pathLogAll = false
 		table.clear(pathLogTypes)
 	elseif which == "all" then
 		pathLogAll = true
 	else
+		pathLogAll = false -- narrowing down after "all": stop printing for everything else
 		pathLogTypes[which] = true
 	end
+	if pathLogAll then
+		return "every creature type"
+	end
+	local watched: { string } = {}
+	for typeId in pathLogTypes do
+		table.insert(watched, typeId)
+	end
+	table.sort(watched)
+	return if #watched == 0 then "nothing (off)" else table.concat(watched, ", ")
 end
 
 local function computePath(creature: Creature, goal: Vector3, reason: string)

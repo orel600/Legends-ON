@@ -475,7 +475,8 @@ local CombatConfig = {
 		--   /dbg dummy                     spawn a training dummy in front of you
 		--   /dbg perf on|off               server timing report every Perf.ReportSeconds (AI, hits, shots)
 		--   /dbg movelog on|off            a line when a server move (dash, leap, lunge) is cut short, and why
-		--   /dbg pathlog <type>|all|off    "[Wave] path" timing lines for that creature type (W10 if none given)
+		--   /dbg pathlog <type>|all|off    "[Wave] path" timing lines for that creature type (W10 if
+		--                                  none given; any case; it answers what it watches)
 		--   /dbg players <n>|off           waves scale as if n players (stress test solo); off = real count
 		--   /dbg hp <n> | dummyhp <n>      set your health | every NPC's health (0 = Downed for players)
 		--   /dbg god                       toggle your god mode (no damage)
