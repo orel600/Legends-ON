@@ -272,8 +272,19 @@ end
 -- covers it. Big ground slabs and invisible walls don't count.
 type Grid = { cell: number, x0: number, z0: number, nx: number, nz: number, taken: { [number]: boolean } }
 
+local function newGridRect(x0: number, x1: number, z0: number, z1: number): Grid
+	local cell = Cfg.Meadow.Cell
+	return {
+		cell = cell,
+		x0 = x0,
+		z0 = z0,
+		nx = math.ceil((x1 - x0) / cell),
+		nz = math.ceil((z1 - z0) / cell),
+		taken = {},
+	}
+end
+
 local function newGrid(only: Sector): Grid
-	local M = Cfg.Meadow
 	local x0, x1, z0, z1 = math.huge, -math.huge, math.huge, -math.huge
 	for _, box in Cfg.Walkable do
 		if box.Sector == only then
@@ -281,14 +292,7 @@ local function newGrid(only: Sector): Grid
 			z0, z1 = math.min(z0, box.Z.Min), math.max(z1, box.Z.Max)
 		end
 	end
-	return {
-		cell = M.Cell,
-		x0 = x0,
-		z0 = z0,
-		nx = math.ceil((x1 - x0) / M.Cell),
-		nz = math.ceil((z1 - z0) / M.Cell),
-		taken = {},
-	}
+	return newGridRect(x0, x1, z0, z1)
 end
 
 local function mark(g: Grid, ax: number, az: number, bx: number, bz: number)
@@ -319,9 +323,11 @@ local function isFree(g: Grid, x: number, z: number, r: number): boolean
 	return true
 end
 
-local function markParts(g: Grid, clear: number)
+-- exact: an upright part marks only the cells its turned box really covers (a long slanted wall's
+-- square bounds would swallow the yards beside it); otherwise the square bounds are marked.
+local function markParts(g: Grid, clear: number, skip: ((BasePart) -> boolean)?, exact: boolean?)
 	for _, inst in workspace:GetDescendants() do
-		if not inst:IsA("BasePart") or inst.Transparency >= 1 then
+		if not inst:IsA("BasePart") or inst.Transparency >= 1 or (skip and skip(inst :: BasePart)) then
 			continue
 		end
 		local s = inst.Size
@@ -344,13 +350,31 @@ local function markParts(g: Grid, clear: number)
 		if hx ~= hx or hz ~= hz or p.X ~= p.X or p.Z ~= p.Z then
 			continue -- a broken (NaN) frame would mark the whole meadow
 		end
-		mark(g, p.X - hx - clear, p.Z - hz - clear, p.X + hx + clear, p.Z + hz + clear)
+		if exact and math.abs(cf.UpVector.Y) > 0.98 then
+			local right = Vector3.new(cf.RightVector.X, 0, cf.RightVector.Z).Unit
+			local back = Vector3.new(cf.LookVector.X, 0, cf.LookVector.Z).Unit
+			local ex, ez = s.X / 2 + clear + g.cell * 0.5, s.Z / 2 + clear + g.cell * 0.5
+			local i0 = math.max(0, math.floor((p.X - hx - clear - g.x0) / g.cell))
+			local i1 = math.min(g.nx - 1, math.floor((p.X + hx + clear - g.x0) / g.cell))
+			local j0 = math.max(0, math.floor((p.Z - hz - clear - g.z0) / g.cell))
+			local j1 = math.min(g.nz - 1, math.floor((p.Z + hz + clear - g.z0) / g.cell))
+			for i = i0, i1 do
+				for j = j0, j1 do
+					local d = Vector3.new(g.x0 + (i + 0.5) * g.cell - p.X, 0, g.z0 + (j + 0.5) * g.cell - p.Z)
+					if math.abs(d:Dot(right)) <= ex and math.abs(d:Dot(back)) <= ez then
+						g.taken[j * g.nx + i] = true
+					end
+				end
+			end
+		else
+			mark(g, p.X - hx - clear, p.Z - hz - clear, p.X + hx + clear, p.Z + hz + clear)
+		end
 	end
 end
 
 -- Every Vector3 in the shared configs near the ground (errand finds, quest spots, NPCs, camps...).
-local function markConfigPoints(g: Grid)
-	local r = Cfg.Meadow.PointClear
+local function markConfigPoints(g: Grid, clear: number?)
+	local r = clear or Cfg.Meadow.PointClear
 	local seen: { [any]: boolean } = {}
 	local function walk(t: any, depth: number)
 		if depth > 6 or seen[t] then
@@ -765,6 +789,293 @@ local function buildZoneGround(parent: Instance, rng: Random): number
 	return #parent:GetDescendants() - before
 end
 
+-- ── town yards (pass 3) ───────────────────────────────────────────────
+
+local function townSpot(g: Grid, rng: Random, r: number): Vector3?
+	local T = Cfg.Town
+	for _ = 1, 50 do
+		local x = g.x0 + rng:NextNumber(0, g.nx * g.cell)
+		local z = g.z0 + rng:NextNumber(0, g.nz * g.cell)
+		local p = Vector3.new(x, TOP, z)
+		if TownOutline.contains(p, T.WallClear + r) and isFree(g, x, z, r) then
+			mark(g, x - r, z - r, x + r, z + r)
+			return p
+		end
+	end
+	return nil
+end
+
+-- A vegetable plot: a dark soil bed with rows of round sprouts and a low rail on two sides.
+local function garden(parent: Instance, at: Vector3, yaw: number, rng: Random)
+	local T = Cfg.Town.Gardens
+	local m = Instance.new("Model")
+	m.Name = "Garden"
+	m.Parent = parent
+	local w, d = rng:NextNumber(T.Width.Min, T.Width.Max), rng:NextNumber(T.Depth.Min, T.Depth.Max)
+	local cf = CFrame.new(at) * CFrame.Angles(0, yaw, 0)
+	part(m, "Soil", Vector3.new(w, 0.3, d), cf * CFrame.new(0, 0.1, 0), T.Soil, Enum.Material.Ground, LOOK)
+	local rows = math.max(2, math.floor(d / 2.2))
+	local crop = T.Crops[rng:NextInteger(1, #T.Crops)]
+	for r = 1, rows do
+		local z = -d / 2 + (r - 0.5) * d / rows
+		local n = math.max(2, math.floor(w / 1.8))
+		for k = 1, n do
+			local x = -w / 2 + (k - 0.5) * w / n
+			local s = rng:NextNumber(1, 1.4)
+			part(m, "Crop", Vector3.new(s, s * 0.8, s), cf * CFrame.new(x, 0.5, z), crop, Enum.Material.Grass, {
+				decor = true,
+				collide = false,
+				shape = Enum.PartType.Ball,
+			})
+		end
+	end
+	-- a low rail along the back and one side
+	part(
+		m,
+		"Rail",
+		Vector3.new(w + 0.6, 0.3, 0.3),
+		cf * CFrame.new(0, 1.2, d / 2 + 0.3),
+		T.Rail,
+		Enum.Material.Wood,
+		LOOK
+	)
+	part(
+		m,
+		"Rail",
+		Vector3.new(0.3, 0.3, d + 0.6),
+		cf * CFrame.new(w / 2 + 0.3, 1.2, 0),
+		T.Rail,
+		Enum.Material.Wood,
+		LOOK
+	)
+	for _, c in { Vector3.new(-w / 2, 0, d / 2), Vector3.new(w / 2, 0, d / 2), Vector3.new(w / 2, 0, -d / 2) } do
+		part(
+			m,
+			"Post",
+			Vector3.new(0.4, 1.6, 0.4),
+			cf * CFrame.new(c.X + (if c.X > 0 then 0.3 else -0), 0.8, c.Z + (if c.Z > 0 then 0.3 else 0)),
+			T.Rail,
+			Enum.Material.Wood,
+			LOOK
+		)
+	end
+end
+
+-- A woodpile: logs stacked in a little pyramid, ends out, and a chopping block with an axe-head.
+local function woodpile(parent: Instance, at: Vector3, yaw: number, rng: Random)
+	local T = Cfg.Town.Woodpiles
+	local m = Instance.new("Model")
+	m.Name = "Woodpile"
+	m.Parent = parent
+	local cf = CFrame.new(at) * CFrame.Angles(0, yaw, 0)
+	local r, len = 0.9, rng:NextNumber(3.5, 5)
+	local rows = { 3, 2, 1 }
+	for i, n in rows do
+		for k = 1, n do
+			local x = (k - (n + 1) / 2) * r * 1.05
+			part(
+				m,
+				"Log",
+				Vector3.new(len, r, r),
+				cf * CFrame.new(x, r * 0.5 + (i - 1) * r * 0.88, 0) * CFrame.Angles(0, math.pi / 2, 0),
+				T.Log,
+				Enum.Material.Wood,
+				{ decor = true, collide = false, shape = Enum.PartType.Cylinder }
+			)
+		end
+	end
+	local block = cf * CFrame.new(3.2, 0.6, rng:NextNumber(-1, 1))
+	part(m, "Block", Vector3.new(1.2, 1.6, 1.6), block * CFrame.Angles(0, 0, math.pi / 2), T.Log, Enum.Material.Wood, {
+		decor = true,
+		collide = false,
+		shape = Enum.PartType.Cylinder,
+	})
+	part(
+		m,
+		"Axe",
+		Vector3.new(0.15, 1.6, 0.15),
+		block * CFrame.new(0, 1.2, 0) * CFrame.Angles(0, 0, 0.35),
+		T.Log:Lerp(Color3.new(), 0.3),
+		Enum.Material.Wood,
+		LOOK
+	)
+end
+
+-- A lean-to shed against the inner wall: two posts, a sloping plank roof, crates and a barrel under it.
+local function shed(parent: Instance, cf: CFrame, rng: Random)
+	local T = Cfg.Town.Sheds
+	local m = Instance.new("Model")
+	m.Name = "WallShed"
+	m.Parent = parent
+	local w = rng:NextNumber(T.Width.Min, T.Width.Max)
+	local depth, h, rise = 5, 8.5, 2.6 -- the roof runs from h at the wall down by `rise` at the front
+	local front = h - rise - 0.3
+	-- cf: on the ground at the wall's inner face, looking away from the wall (into town)
+	for _, sx in { -w / 2 + 0.3, w / 2 - 0.3 } do
+		part(
+			m,
+			"Post",
+			Vector3.new(0.5, front, 0.5),
+			cf * CFrame.new(sx, front / 2, -depth + 0.3),
+			T.Wood,
+			Enum.Material.Wood,
+			LOOK
+		)
+		-- a beam from the post back to the wall under the roof
+		part(
+			m,
+			"Beam",
+			Vector3.new(0.4, 0.4, depth),
+			cf * CFrame.new(sx, front - 0.1 + rise / 2, -depth / 2) * CFrame.Angles(-math.atan2(rise, depth), 0, 0),
+			T.Wood,
+			Enum.Material.Wood,
+			LOOK
+		)
+	end
+	local slope = math.atan2(rise, depth)
+	part(
+		m,
+		"Roof",
+		Vector3.new(w + 0.8, 0.35, depth / math.cos(slope) + 0.8),
+		cf * CFrame.new(0, h - rise / 2 + 0.1, -depth / 2) * CFrame.Angles(-slope, 0, 0), -- high at the wall
+		T.Roof[rng:NextInteger(1, #T.Roof)],
+		Enum.Material.WoodPlanks,
+		LOOK
+	)
+	part(
+		m,
+		"Fascia",
+		Vector3.new(w + 0.8, 0.5, 0.25),
+		cf * CFrame.new(0, front + 0.05, -depth - 0.35),
+		T.Wood,
+		Enum.Material.Wood,
+		LOOK
+	)
+	-- goods under it
+	local inner = cf * CFrame.new(0, 0, -depth * 0.45)
+	TownProps.crate(m, inner * CFrame.new(-w * 0.25, 0.9, 0) * CFrame.Angles(0, rng:NextNumber(-0.3, 0.3), 0), 1.8)
+	TownProps.crate(
+		m,
+		inner * CFrame.new(-w * 0.25 + 0.2, 2.5, 0.1) * CFrame.Angles(0, rng:NextNumber(-0.4, 0.4), 0),
+		1.3
+	)
+	TownProps.barrel(m, (inner * CFrame.new(w * 0.22, 0, 0)).Position)
+end
+
+local function buildTown(parent: Instance, rng: Random): number
+	local T = Cfg.Town
+	local x0, x1, z0, z1 = math.huge, -math.huge, math.huge, -math.huge
+	for _, p in TownOutline.Points do
+		x0, x1 = math.min(x0, p.X), math.max(x1, p.X)
+		z0, z1 = math.min(z0, p.Z), math.max(z1, p.Z)
+	end
+	local g = newGridRect(x0, x1, z0, z1)
+	markParts(g, T.Clear, nil, true)
+	markConfigPoints(g, T.PointClear)
+	local before = #parent:GetDescendants()
+
+	-- lean-to sheds along the inner face of the wall (stairs, towers and the gate stay clear): their
+	-- own grid where the wall itself doesn't count
+	local wallGrid = newGridRect(x0, x1, z0, z1)
+	-- the long straight wall pieces (their slanted boxes would cover the whole strip) and their
+	-- face detail; stairs, towers and the gate arch still count
+	markParts(wallGrid, 2, function(p: BasePart): boolean
+		local parent = p.Parent
+		if parent == nil then
+			return false
+		end
+		return parent.Name == "WallDetail" or (parent.Name == "Walls" and p.Name ~= "Stair" and p.Name ~= "GateArch")
+	end, true)
+	markConfigPoints(wallGrid, T.PointClear)
+	local half = TownConfig.Wall.Thickness / 2
+	local made = 0
+	for _, e in TownOutline.Edges do
+		if e.gate or e.length < 30 or made >= count(T.Sheds.Count) then
+			continue
+		end
+		for _ = 1, 4 do -- a few tries along each edge
+			local s = rng:NextNumber(12, e.length - 12)
+			local foot = e.a + e.along * s - e.normal * (half + 0.2)
+			local w = T.Sheds.Width.Max
+			local ground = Vector3.new(foot.X, TOP, foot.Z)
+			-- looking into town: forward = -normal, so the shed's back (+Z local) is at the wall
+			local cf = CFrame.lookAt(ground, ground - e.normal)
+			local free = true
+			for _, x in { -w / 2, 0, w / 2 } do
+				for _, d in { 0.8, 2.6, 4.6 } do -- the roof is 4.5 deep
+					local q = (cf * CFrame.new(x, 0, -d)).Position
+					free = free and isFree(wallGrid, q.X, q.Z, 1)
+				end
+			end
+			if free then
+				shed(parent, cf, rng)
+				for _, x in { -w / 2, 0, w / 2 } do
+					local q = (cf * CFrame.new(x, 0, -2.5)).Position
+					mark(g, q.X - 3, q.Z - 3, q.X + 3, q.Z + 3)
+				end
+				made += 1
+				break
+			end
+			if made >= count(T.Sheds.Count) then
+				break
+			end
+		end
+	end
+
+	for _ = 1, count(T.Gardens.Count) do
+		local p = townSpot(g, rng, 5)
+		if p then
+			garden(parent, p, rng:NextInteger(0, 3) * math.pi / 2 + rng:NextNumber(-0.15, 0.15), rng)
+		end
+	end
+	for _ = 1, count(T.Woodpiles.Count) do
+		local p = townSpot(g, rng, 3.5)
+		if p then
+			woodpile(parent, p, rng:NextNumber(0, math.pi * 2), rng)
+		end
+	end
+	for _ = 1, count(T.Hedges.Count) do
+		local len = rng:NextNumber(T.Hedges.Length.Min, T.Hedges.Length.Max)
+		local p = townSpot(g, rng, len / 2)
+		if p then
+			-- a row of overlapping round clumps (a box read as a green brick)
+			local m = Instance.new("Model")
+			m.Name = "Hedge"
+			m.Parent = parent
+			local cf = CFrame.new(p) * CFrame.Angles(0, rng:NextNumber(0, math.pi), 0)
+			local n = math.max(3, math.floor(len / 1.8))
+			for k = 1, n do
+				local r = rng:NextNumber(2.2, 2.8)
+				part(
+					m,
+					"Leaves",
+					Vector3.new(r, r * 0.85, r),
+					cf * CFrame.new(-len / 2 + (k - 0.5) * len / n, r * 0.36, rng:NextNumber(-0.2, 0.2)),
+					T.Hedges.Color:Lerp(Color3.new(), rng:NextNumber(0, 0.1)),
+					Enum.Material.Grass,
+					{ decor = true, collide = false, shape = Enum.PartType.Ball }
+				)
+			end
+		end
+	end
+	for _ = 1, count(T.Patches.Count) do
+		local w = rng:NextNumber(T.Patches.Size.Min, T.Patches.Size.Max)
+		local p = townSpot(g, rng, w * 0.5)
+		if p then
+			part(
+				parent,
+				"TrodGround",
+				Vector3.new(0.1, w, w),
+				CFrame.new(p + Vector3.new(0, 0.03, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+				T.Patches.Colors[rng:NextInteger(1, #T.Patches.Colors)],
+				Enum.Material.Ground,
+				{ decor = true, collide = false, shape = Enum.PartType.Cylinder }
+			)
+		end
+	end
+	return #parent:GetDescendants() - before
+end
+
 function WorldScenery.start()
 	local folder = Instance.new("Folder")
 	folder.Name = Cfg.FolderName
@@ -790,8 +1101,12 @@ function WorldScenery.start()
 	zones.Parent = folder
 	-- own random: the meadow and horizon layout above stays exactly as Studio-tested
 	local zoneParts = buildZoneGround(zones, Random.new(Cfg.Seed + 1))
+	local yards = Instance.new("Folder")
+	yards.Name = "TownYards"
+	yards.Parent = folder
+	local townParts = buildTown(yards, Random.new(Cfg.Seed + 2))
 	print(
-		`World scenery built ({slabs} apron slabs, {peaks} hills/peaks, {dressed} meadow, {zoneParts} zone ground instances)`
+		`World scenery built ({slabs} apron slabs, {peaks} hills/peaks, {dressed} meadow, {zoneParts} zone ground, {townParts} town yard instances)`
 	)
 end
 
