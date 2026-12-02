@@ -274,6 +274,22 @@ function UiKit.fitWidth(label: TextLabel, extra: number?)
 	fit()
 end
 
+-- True while the player's ScreenGui `name` is enabled and one of its top widgets is visible
+-- (e.g. "BossBar"): lets widgets step aside for each other without requiring one another.
+function UiKit.guiShown(name: string): boolean
+	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	local screen = if playerGui then playerGui:FindFirstChild(name) else nil
+	if not screen or not screen:IsA("ScreenGui") or not screen.Enabled then
+		return false
+	end
+	for _, child in screen:GetChildren() do
+		if child:IsA("GuiObject") and child.Visible then
+			return true
+		end
+	end
+	return false
+end
+
 export type Scaler = { pop: (self: Scaler, from: number, seconds: number?) -> () }
 
 -- Fits a widget's top frame to the screen (it scales around its AnchorPoint) and lets it "pop":
