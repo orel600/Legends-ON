@@ -193,7 +193,7 @@ local WorldDiscoveryConfig = {
 			Region = "Ember",
 			Position = Vector3.new(-310, 1.3, 105),
 			Yaw = 0,
-			Hint = "A chest sits on an island ringed by lava in the north of the Wastes. One path crosses.",
+			Hint = "A chest sits on an island ringed by lava in the south of the Wastes. One path crosses.",
 			Reward = { Coins = 110, Xp = 140, Trophy = "EmberCore", TrophyCount = 2 },
 		},
 		{

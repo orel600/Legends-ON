@@ -234,6 +234,70 @@ local UiConfig = {
 		} :: { [string]: Color3 },
 	},
 
+	-- Full world map (Nir 1.12): a parchment map of the whole open world, opened from Menu > Map,
+	-- the Map button / M (PC) or a tap on the compass. Drawn from the configs (zones, roads, town
+	-- wall, camps, waystones) plus live markers (you, party, quest goal, bounty, world boss).
+	-- Up on the map = the compass's N (-Z), right = E (+X), so the map never disagrees with the compass.
+	WorldMap = {
+		Min = Vector2.new(-600, -410), -- x/z corner of the drawn world (top-left)
+		Max = Vector2.new(320, 600), -- bottom-right (room for labels at the meadow edge)
+		ScreenShare = Vector2.new(0.96, 0.9), -- window share of the screen
+		MaxSize = Vector2.new(1000, 720), -- window cap on big screens (px)
+		SideWidth = 176, -- right column: where you are, zoom, legend
+		CompactSideWidth = 150,
+		MinZoom = 1, -- 1 = the whole world fits
+		MaxZoom = 4,
+		ZoomStep = 1.6, -- per tap of + / -
+		StartZoom = 1,
+		CompactStartZoom = 1.8, -- phones open closer in, centred on you
+		LabelZoom = 2.4, -- town buildings and other players get labels from this zoom up
+		CompactCampLabelZoom = 1.5, -- phones: camp names from this zoom up (the overview is small)
+		RoadStep = 12, -- studs between road curve samples
+		RoadThickness = { Dirt = 4, Old = 3, Snow = 3, Ash = 3 } :: { [string]: number },
+		GridEvery = 100, -- faint ink grid (studs)
+		TownStrips = 36, -- the town is filled with this many thin strips (no polygons in Roblox UI)
+		RefreshSeconds = 1, -- waystones, quest goal, live landmarks
+		Colors = {
+			Paper = Color3.fromRGB(232, 212, 166),
+			PaperEdge = Color3.fromRGB(186, 152, 98), -- the old, browned rim of the sheet
+			Ink = Color3.fromRGB(58, 38, 22),
+			InkSoft = Color3.fromRGB(120, 88, 56),
+			Meadow = Color3.fromRGB(170, 180, 110),
+			Town = Color3.fromRGB(214, 196, 150),
+			Wall = Color3.fromRGB(74, 54, 36),
+			Lair = Color3.fromRGB(156, 36, 32),
+			Waystone = Color3.fromRGB(44, 96, 186),
+			WaystoneOff = Color3.fromRGB(140, 126, 102),
+			Quest = Color3.fromRGB(222, 164, 28),
+			You = Color3.fromRGB(196, 30, 36),
+			Ally = Color3.fromRGB(44, 96, 186),
+			Boss = Color3.fromRGB(210, 26, 26),
+			Roads = {
+				Dirt = Color3.fromRGB(128, 90, 54),
+				Old = Color3.fromRGB(116, 104, 86),
+				Snow = Color3.fromRGB(110, 134, 168),
+				Ash = Color3.fromRGB(86, 62, 54),
+			} :: { [string]: Color3 },
+		},
+		ZoneTint = 0.45, -- zone fill = paper blended this far towards the zone's ground colour
+		Text = { -- player-facing
+			Title = "World Map",
+			Button = "Map",
+			Here = "You are in",
+			Quest = "Quest",
+			Bounty = "Bounty",
+			Legend = {
+				{ Kind = "You", Text = "You" },
+				{ Kind = "Quest", Text = "Quest goal" },
+				{ Kind = "Lair", Text = "Monster lair" },
+				{ Kind = "Waystone", Text = "Waystone" },
+				{ Kind = "WaystoneOff", Text = "Not found yet" },
+			},
+			Zones = { Town = "Town", Meadow = "The Meadow" } :: { [string]: string },
+			Center = "Me",
+		},
+	},
+
 	-- First-time tutorial: town -> trainer -> forge -> portal. Saved step (PrefsService); 4 = done.
 	Tutorial = {
 		ReachStuds = 12, -- this close to a target completes a "visit" step

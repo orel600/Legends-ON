@@ -2,7 +2,7 @@
 -- Settings panel (Gauche): music and effects volume steppers, camera shake on/off, UI size, and a
 -- button that shows the controls card. Opened from the Menu button (top-left, always there) or the
 -- title screen. Big buttons for phones. On phones (UiKit.compact) Menu opens a small sheet instead:
--- Class / Skills / Party / Quests / Hero (stat points) / Book / Settings, so one button replaces the row of three. Values live in Settings (this session only).
+-- Class / Skills / Party / Quests / Hero (stat points) / Gear / Map / Book / Settings, so one button replaces the row of three. Values live in Settings (this session only).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -18,6 +18,7 @@ local Settings = require(script.Parent.Settings)
 local SkillLoadout = require(script.Parent.SkillLoadout)
 local StatsPanel = require(script.Parent.StatsPanel)
 local UiKit = require(script.Parent.UiKit)
+local WorldMap = require(script.Parent.WorldMap)
 
 local Theme = UiConfig.Theme
 local WIDTH = 340
@@ -101,6 +102,12 @@ function SettingsPanel.start()
 				end,
 			},
 			{
+				text = "Map", -- the full world map
+				run = function()
+					WorldMap.open()
+				end,
+			},
+			{
 				text = "Book",
 				run = function()
 					LegendsBook.toggle()
@@ -108,16 +115,22 @@ function SettingsPanel.start()
 			},
 			{ text = "Settings", run = SettingsPanel.open },
 		}
-		-- Two columns so 8 entries still fit a landscape phone (375 tall) under the Menu button.
-		local rows = math.ceil(#entries / 2)
-		local sheet = UiKit.panel(gui, UDim2.fromOffset(328, rows * 56 + 12), UDim2.fromOffset(12, 112), Vector2.zero)
+		-- Three columns so 9 entries still fit a landscape phone (375 tall) under the Menu button.
+		local columns = 3
+		local rows = math.ceil(#entries / columns)
+		local sheet = UiKit.panel(
+			gui,
+			UDim2.fromOffset(columns * 160 + 8, rows * 56 + 12),
+			UDim2.fromOffset(12, 112),
+			Vector2.zero
+		)
 		sheet.Name = "MenuSheet"
 		sheet.BackgroundTransparency = 0.08
 		sheet.Visible = false
 		local sheetPop = UiKit.scaler(sheet)
 		for index, entry in entries do
-			local column = (index - 1) % 2
-			local row = (index - 1) // 2
+			local column = (index - 1) % columns
+			local row = (index - 1) // columns
 			local item =
 				button(sheet, entry.text, UDim2.fromOffset(152, 48), UDim2.fromOffset(8 + column * 160, 8 + row * 56))
 			item.TextSize = 22

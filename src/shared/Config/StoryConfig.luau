@@ -209,7 +209,7 @@ local StoryConfig = {
 					Say = {
 						{
 							Who = BRAM,
-							Text = "The Elder sent you? Then show me. Biters nest south-west of the gate.",
+							Text = "The Elder sent you? Then show me. Biters nest north-west of the gate.",
 							Voice = "lo_vo_bram_sent",
 						},
 						{ Who = BRAM, Text = "Clear the den, and we'll talk." },
@@ -273,7 +273,7 @@ local StoryConfig = {
 							Who = "The Beacon",
 							Text = "The fire roars up. In its light you see hoofprints, bigger than a cart.",
 						},
-						{ Who = "The Beacon", Text = "They lead north, past the Rotting Grove." },
+						{ Who = "The Beacon", Text = "They lead south, past the Rotting Grove." },
 					},
 				},
 				{
@@ -297,7 +297,7 @@ local StoryConfig = {
 					Text = "You saw the tracks too? I've been following them for a week.",
 					Voice = "lo_vo_bram_tracks",
 				},
-				{ Who = BRAM, Text = "They pass the Ridge, then the Hollow, then go north. Let's see where." },
+				{ Who = BRAM, Text = "They pass the Ridge, then the Hollow, then go south. Let's see where." },
 			},
 			Steps = {
 				{
@@ -310,14 +310,14 @@ local StoryConfig = {
 					Id = "Ch3Hollow",
 					Kind = "Camp",
 					Camp = "Hollow",
-					Text = "Clear Brute's Hollow (far north-east)",
+					Text = "Clear Brute's Hollow (far south-east)",
 				},
 				{
 					Id = "Ch3Bones",
 					Kind = "Reach",
 					At = V(-40, 0, 240),
 					Radius = 22,
-					Text = "Follow the trail to the Bone Field (north)",
+					Text = "Follow the trail to the Bone Field (south)",
 					Say = {
 						{
 							Who = "You",
@@ -347,7 +347,7 @@ local StoryConfig = {
 				},
 				{
 					Who = ELDER,
-					Text = "One Warden is said to still kneel in Frostfang Peaks, north of the meadow. Find him.",
+					Text = "One Warden is said to still kneel in Frostfang Peaks, south of the meadow. Find him.",
 				},
 			},
 			Steps = {

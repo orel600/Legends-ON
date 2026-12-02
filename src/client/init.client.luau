@@ -75,6 +75,7 @@ local LegendsBook = require(script.LegendsBook)
 local GearBag = require(script.GearBag)
 local PetFollow = require(script.PetFollow)
 local StatsPanel = require(script.StatsPanel)
+local WorldMap = require(script.WorldMap)
 
 -- Camera needs nothing from the server, so it starts first.
 CameraOptions.start()
@@ -158,4 +159,5 @@ GearPrompt.start() -- Armory prompts show your own costs / equipped state
 DailyCard.start() -- daily login streak reward card (after the tutorial is done)
 LegendsBook.start() -- the Legends Book: creatures, places, gear, trophies and their titles
 GearBag.start() -- the gear bag: everything you found, tap to wear (thread "Gauche 5")
+WorldMap.start() -- the full world map: Menu > Map, the Map button / M, or tap the compass
 CapeSway.start() -- legend-set capes lean back as heroes run (thread "Luck 5")
