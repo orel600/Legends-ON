@@ -19,21 +19,26 @@ local localPlayer = Players.LocalPlayer
 local ViewFade = {}
 
 type Cell = { [BasePart]: boolean }
-local cells: { [Vector2]: Cell } = {}
-local cellsOf: { [BasePart]: { Vector2 } } = {}
+-- number keys (a Vector2 key is userdata: two equal Vector2s are two different table keys)
+local cells: { [number]: Cell } = {}
+local cellsOf: { [BasePart]: { number } } = {}
 local faded: { [BasePart]: number } = {}
+local now: { [BasePart]: boolean } = {}
+local seen: { [BasePart]: boolean } = {}
 
-local function key(x: number, z: number): Vector2
-	return Vector2.new(math.floor(x / Cfg.Cell), math.floor(z / Cfg.Cell))
+local function cellIndex(v: number): number
+	return math.floor(v / Cfg.Cell)
+end
+
+local function key(cx: number, cz: number): number
+	return cx * 100000 + cz
 end
 
 -- Only what the Roblox camera can't see on its own, big enough to block a view.
+-- (static decor: position and size are read once; transparency is read every check)
 local function wanted(part: BasePart): boolean
 	if part.CanQuery and part.CanCollide then
 		return false -- the Roblox camera already handles it
-	end
-	if part.Transparency >= 0.9 then
-		return false
 	end
 	local s = part.Size
 	local big = math.max(s.X, s.Y, s.Z)
@@ -47,10 +52,9 @@ local function add(object: Instance)
 	-- every cell its flat bounding circle touches, so a long part is found from any of them
 	local p, r = object.Position, object.Size.Magnitude / 2
 	local list = {}
-	local a, b = key(p.X - r, p.Z - r), key(p.X + r, p.Z + r)
-	for cx = a.X, b.X do
-		for cz = a.Y, b.Y do
-			local k = Vector2.new(cx, cz)
+	for cx = cellIndex(p.X - r), cellIndex(p.X + r) do
+		for cz = cellIndex(p.Z - r), cellIndex(p.Z + r) do
+			local k = key(cx, cz)
 			local cell = cells[k]
 			if not cell then
 				cell = {}
@@ -77,7 +81,10 @@ local function remove(object: Instance)
 			end
 		end
 	end
-	faded[object] = nil
+	if faded[object] then
+		faded[object] = nil
+		object.LocalTransparencyModifier = 0 -- a streamed-out part comes back solid
+	end
 end
 
 local function watch(folder: Instance)
@@ -88,22 +95,25 @@ local function watch(folder: Instance)
 	folder.DescendantRemoving:Connect(remove)
 end
 
+-- Slab clip of the line (start + move * s) against [-size, size] on one axis, narrowing [enter, leave].
+local enter, leave = 0, 1
+local function clip(start: number, move: number, size: number): boolean
+	if math.abs(move) < 1e-6 then
+		return math.abs(start) <= size
+	end
+	local a, b = (-size - start) / move, (size - start) / move
+	enter = math.max(enter, math.min(a, b))
+	leave = math.min(leave, math.max(a, b))
+	return enter <= leave
+end
+
 -- Does the part's box (grown by the margin) touch the line from eye to target, or hold the eye?
 local function blocks(part: BasePart, eye: Vector3, target: Vector3): boolean
 	local from = part.CFrame:PointToObjectSpace(eye)
 	local step = part.CFrame:PointToObjectSpace(target) - from
 	local m = Cfg.Margin
 	local half = part.Size / 2 + Vector3.new(m, m, m)
-	local enter, leave = 0, Cfg.LineShare -- stop short of the hero: what you stand in stays solid
-	local function clip(start: number, move: number, size: number): boolean
-		if math.abs(move) < 1e-6 then
-			return math.abs(start) <= size
-		end
-		local a, b = (-size - start) / move, (size - start) / move
-		enter = math.max(enter, math.min(a, b))
-		leave = math.min(leave, math.max(a, b))
-		return enter <= leave
-	end
+	enter, leave = 0, Cfg.LineShare -- stop short of the hero: what you stand in stays solid
 	return clip(from.X, step.X, half.X) and clip(from.Y, step.Y, half.Y) and clip(from.Z, step.Z, half.Z)
 end
 
@@ -135,21 +145,32 @@ function ViewFade.start()
 		local head = character and character:FindFirstChild("Head") :: BasePart?
 		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 		local target = if head then head.Position elseif root then root.Position else nil
-		local now: { [BasePart]: boolean } = {}
+		table.clear(now)
+		table.clear(seen)
 		if camera and target then
 			local eye = camera.CFrame.Position
 			local length = (target - eye).Magnitude
+			-- Invisicam (open world) already fades parts its raycasts can hit: leave those to it, or the
+			-- two would fight over the same LocalTransparencyModifier. Zoom (town) ignores no-collide parts.
+			local invisicam = localPlayer.DevCameraOcclusionMode == Enum.DevCameraOcclusionMode.Invisicam
 			-- first person / camera at the head: nothing to clear
 			if length > 1 and length < Cfg.MaxCameraDistance then
 				local m = Cfg.Margin
-				local a = key(math.min(eye.X, target.X) - m, math.min(eye.Z, target.Z) - m)
-				local b = key(math.max(eye.X, target.X) + m, math.max(eye.Z, target.Z) + m)
-				for cx = a.X, b.X do
-					for cz = a.Y, b.Y do
-						local cell = cells[Vector2.new(cx, cz)]
+				for cx = cellIndex(math.min(eye.X, target.X) - m), cellIndex(math.max(eye.X, target.X) + m) do
+					for cz = cellIndex(math.min(eye.Z, target.Z) - m), cellIndex(math.max(eye.Z, target.Z) + m) do
+						local cell = cells[key(cx, cz)]
 						if cell then
 							for part in cell do
-								if not now[part] and part.Parent ~= nil and blocks(part, eye, target) then
+								if seen[part] then
+									continue
+								end
+								seen[part] = true
+								if
+									part.Parent ~= nil
+									and not (invisicam and part.CanQuery)
+									and part.Transparency < 0.9
+									and blocks(part, eye, target)
+								then
 									now[part] = true
 								end
 							end
@@ -160,7 +181,7 @@ function ViewFade.start()
 		end
 		for part in now do
 			faded[part] = Cfg.SeeThrough
-			setFade(part, Cfg.SeeThrough)
+			setFade(part, Cfg.SeeThrough) -- every tick: nothing else may have reset it
 		end
 		for part in faded do
 			if not now[part] then
