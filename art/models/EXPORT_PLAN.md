@@ -50,6 +50,21 @@ Orel's dev place has no local file (only the cloud place). Two ways:
 - Nothing in the place changes: no `save_place`, no upload, no `insert_asset`.
 - It is slower, and anything the dump misses (a SurfaceAppearance map, a bone attribute) is lost silently. So each model is compared by instance count against the place.
 
+## Tools (on this branch)
+
+| Route | Tool | What it does |
+|---|---|---|
+| A | `art/models/export_orel_models.luau` | `lune run art/models/export_orel_models <out> <copy.rbxl>`: our groups only, by expected name. Per-model descendant counts, local-content check, list of what is not in the place. |
+| B | `art/models/dump_model.luau` | Pasted into a read-only `execute_luau` (set `TARGET`). Prints one model as typed JSON and refuses nothing silently: classes without a property list are reported. |
+| B | `art/models/rbxmx_from_dump.py` | `python art/models/rbxmx_from_dump.py <Group> <out.rbxmx> dumps...`, then `rojo build` packs `models/Orel_<Group>.rbxm`. Checks instance counts. |
+
+Route B round trip, tested 2.12 (dump → rbxmx → rojo → rbxm → read back): these all survive:
+- Model, MeshPart, Bone and SurfaceAppearance
+- PrimaryPart, WorldPivot, MeshId/TextureID, MeshSize, ColorMap
+- attributes, tags, colour and material
+
+**Known loss on route B:** `CollisionFidelity` and the mesh physics data are not written by Rojo. MeshParts load as Box collision. That is fine for visuals with CanCollide off (character, creature and weapon visuals, armour, the dead tree). Route A keeps them.
+
 ## Checks before commit
 
 1. **Asset ids only.** The export's local-content check must report 0: every mesh and texture must be an `rbxassetid` (uploaded), with no local paths.
