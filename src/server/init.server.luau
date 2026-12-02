@@ -61,6 +61,7 @@ local WorldBossService = require(Services.WorldBossService)
 local WeaponSkillService = require(Services.WeaponSkillService)
 local ClassSkillService = require(Services.ClassSkillService)
 local BookService = require(Services.BookService)
+local ServiceState = require(Services.ServiceState)
 local StartOverService = require(Services.StartOverService)
 local PetService = require(Services.PetService)
 local GatherService = require(Services.GatherService)
@@ -127,10 +128,17 @@ end)
 -- players joined blank, progress never saved, and nothing said a word (code review, 2.12).
 -- PlayerData.start() must still come AFTER every service, because 25 of them register
 -- PlayerData.onLoaded inside start() and that call asserts it is registered before start().
+-- ...and a service that threw HALFWAY is recorded, not just logged: anything it registered before
+-- the error (its remotes above all) is half-built, so ServiceState lets those handlers refuse
+-- instead of running against state that was never finished. The name is set around the call, which
+-- is how a handler learns who owns it without any call site saying so.
 local function startService(name: string, start: () -> ...any)
+	ServiceState.beginStart(name)
 	local ok, err = pcall(start)
+	ServiceState.endStart()
 	if not ok then
 		warn(`[Server] {name}.start() FAILED, the game runs on without it: {err}`)
+		ServiceState.markFailed(name, tostring(err))
 	end
 end
 
@@ -230,6 +238,10 @@ end)
 -- PlayerData and CharacterService hook into PlayerService, so they start first.
 PlayerData.start()
 PlayerService.start()
+
+-- One line naming anything that failed to start (silent when nothing did), right before the remotes
+-- go live: that is the moment the list is complete and the moment it starts to matter.
+ServiceState.report()
 
 -- Last: only now can clients see the remotes, so no call arrives before the server is ready.
 Remotes.publish()
