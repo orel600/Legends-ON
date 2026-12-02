@@ -51,3 +51,6 @@ Chain: idea -> concept (DANA) -> Orel approves -> build (BOB) / art (ARI) -> QA 
 ## Reading rules
 
 Read small: the top entries of `docs/project-state.md`, `docs/repo-map.md` for "where does X live", then only the one or two files it points to. Multi-file reads are delegated to the session that owns the area.
+
+## gstack
+Use /browse from gstack for all web browsing. Never use mcp__claude-in-chrome__* tools.
