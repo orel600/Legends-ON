@@ -1734,13 +1734,20 @@ function CreatureService.start()
 			CombatLog.line(nil, target, "shatter", 0, "armor broken")
 		end
 	end)
+	-- Collision groups (the whole game's matrix lives here, because this is where it started):
+	--   Players x Creatures = off: no riding flyers, no standing on swarms.
+	--   Shots x Decor = off: a cast that belongs to "Shots" passes straight through decor props, which
+	--     a raycast does NOT do by CanQuery alone (see CombatConfig.CollisionGroups). Registered
+	--     before TownService / WildService / CampLairs build anything, so no part is ever given an
+	--     unregistered group.
 	local groups = CombatConfig.CollisionGroups
-	for _, name in { groups.Players, groups.Creatures } do
+	for _, name in { groups.Players, groups.Creatures, groups.Decor, groups.Shots } do
 		if not PhysicsService:IsCollisionGroupRegistered(name) then
 			PhysicsService:RegisterCollisionGroup(name)
 		end
 	end
 	PhysicsService:CollisionGroupSetCollidable(groups.Players, groups.Creatures, false)
+	PhysicsService:CollisionGroupSetCollidable(groups.Shots, groups.Decor, false)
 
 	local newFolder = Instance.new("Folder")
 	newFolder.Name = CreatureService.FOLDER_NAME

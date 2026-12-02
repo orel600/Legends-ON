@@ -223,7 +223,17 @@ local CombatConfig = {
 	TeamAttribute = "Team",
 	-- Physics: creatures never collide with player characters (no riding flyers, no standing on swarms).
 	-- Both still collide with the world (Default).
-	CollisionGroups = { Players = "Players", Creatures = "Creatures" },
+	--
+	-- Decor / Shots exist because CanQuery = false does NOT keep a part out of a raycast in this
+	-- engine - it only keeps it out of the overlap queries (GetPartBoundsInBox and friends). Every
+	-- prop built through TownProps with { decor = true } is CanQuery = false and most are collidable,
+	-- so arrows and lines of sight were stopped by tents, log staves and bone piles (QUINN 2.12: an
+	-- arrow "stopped by the world" on WildLands.WolfDen.Lair.TentPanel, a part the server reports as
+	-- CanQuery false; WildPackService's ground cast had already worked around the same surprise with
+	-- RespectCanCollide). So: decor parts join "Decor", combat casts belong to "Shots", and those two
+	-- do not collide. Nothing physical uses "Shots", and Decor still collides with Default, so players
+	-- walk into tents exactly as before.
+	CollisionGroups = { Players = "Players", Creatures = "Creatures", Decor = "Decor", Shots = "Shots" },
 	RangeTolerance = 4, -- extra studs allowed between user and target centre (big models, latency)
 	-- Gauche 3 (Nir 30.11: "most of the time I felt I wasn't hitting"): PLAYERS' melee box shapes are a
 	-- little wider and longer than the kit numbers, so a swing that visibly touches an enemy counts.
