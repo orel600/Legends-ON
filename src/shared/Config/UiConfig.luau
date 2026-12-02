@@ -88,8 +88,8 @@ local UiConfig = {
 		Better = Color3.fromRGB(120, 230, 110),
 		Worse = Color3.fromRGB(236, 96, 80),
 		-- dark well behind each picture, lit towards the top by the rarity colour
-		TileBase = Color3.fromRGB(20, 15, 12),
-		TileGlow = 0.42, -- 0..1: how strong the rarity colour lights the tile (0.55: gold gear vanished on Legendary)
+		TileBase = Color3.fromRGB(24, 24, 30), -- near-black slate so the item art pops (reviewer 2.12)
+		TileGlow = 0.2, -- 0..1: rarity tint in the dark slot (0.55 hid gold gear; the rim + gem carry the rarity)
 		NeonDarken = 0.25, -- Neon parts in pictures become metal this much darker (Neon is flat in a ViewportFrame)
 	},
 

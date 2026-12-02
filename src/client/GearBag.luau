@@ -171,6 +171,65 @@ local function skinOrb(item: Item): Model
 	return model
 end
 
+-- Puts a character copy in its rest pose (the copy keeps the frame of the animation it was cloned in:
+-- a hero stuck mid-stride). Motor6D joints go back to C0 * C1^-1; gear welded on keeps its place
+-- on its body part. Call it while the copy is outside the world (no joint solving).
+local function restPose(model: Model)
+	local root = model.PrimaryPart
+	if not root then
+		return
+	end
+	type Edge = { other: BasePart, rel: CFrame }
+	local edges: { [BasePart]: { Edge } } = {}
+	local function link(a: BasePart?, b: BasePart?, rel: CFrame)
+		if not a or not b or a == b then
+			return
+		end
+		edges[a] = edges[a] or {}
+		table.insert(edges[a], { other = b, rel = rel })
+		edges[b] = edges[b] or {}
+		table.insert(edges[b], { other = a, rel = rel:Inverse() })
+	end
+	for _, d in model:GetDescendants() do
+		if d:IsA("Motor6D") then
+			link(d.Part0, d.Part1, d.C0 * d.C1:Inverse())
+		elseif d:IsA("JointInstance") and d.Part0 and d.Part1 then
+			link(d.Part0, d.Part1, d.Part0.CFrame:ToObjectSpace(d.Part1.CFrame))
+		elseif d:IsA("WeldConstraint") and d.Part0 and d.Part1 then
+			link(d.Part0, d.Part1, d.Part0.CFrame:ToObjectSpace(d.Part1.CFrame))
+		elseif d:IsA("RigidConstraint") and d.Attachment0 and d.Attachment1 then
+			local a = d.Attachment0.Parent
+			local b = d.Attachment1.Parent
+			if a and b and a:IsA("BasePart") and b:IsA("BasePart") then
+				link(a, b, a.CFrame:ToObjectSpace(b.CFrame))
+			end
+		end
+	end
+	local done: { [BasePart]: boolean } = { [root] = true }
+	local queue: { BasePart } = { root }
+	while #queue > 0 do
+		local part = table.remove(queue, 1) :: BasePart
+		for _, edge in edges[part] or {} do
+			if not done[edge.other] then
+				done[edge.other] = true
+				edge.other.CFrame = part.CFrame * edge.rel
+				table.insert(queue, edge.other)
+			end
+		end
+	end
+end
+
+-- Neon has no glow inside a ViewportFrame: it renders as flat, glaring colour (Asta 3, 2.12, the
+-- Legendary trim). In pictures it becomes polished metal of a slightly deeper colour instead.
+local function tame(root: Instance)
+	for _, d in root:GetDescendants() do
+		if d:IsA("BasePart") and d.Material == Enum.Material.Neon then
+			d.Material = Enum.Material.Metal
+			d.Color = d.Color:Lerp(Color3.new(0, 0, 0), Look.NeonDarken)
+		end
+	end
+end
+
 local function template(id: string): Model?
 	local cached = templates[id]
 	if cached ~= nil then
@@ -204,17 +263,6 @@ local function template(id: string): Model?
 		templates[id] = false
 	end
 	return model
-end
-
--- Neon has no glow inside a ViewportFrame: it renders as flat, glaring colour (Asta 3, 2.12, the
--- Legendary trim). In pictures it becomes polished metal of a slightly deeper colour instead.
-local function tame(root: Instance)
-	for _, d in root:GetDescendants() do
-		if d:IsA("BasePart") and d.Material == Enum.Material.Neon then
-			d.Material = Enum.Material.Metal
-			d.Color = d.Color:Lerp(Color3.new(0, 0, 0), Look.NeonDarken)
-		end
-	end
 end
 
 -- Frames the model in a square ViewportFrame: turned IconYaw, seen from IconPitch above.
@@ -316,6 +364,8 @@ local function well(parent: Instance, size: UDim2, position: UDim2, color: Color
 	g.Color = ColorSequence.new(Color3.new(0.42, 0.42, 0.42), Color3.new(1, 1, 1))
 	g.Parent = f
 	UiKit.sheen(UiKit.stroke(f, color, 0, thick))
+	local gem = UiKit.gem(f, UDim2.new(1, -8, 1, -8), color, 9)
+	gem.ZIndex = 3
 	f.Parent = parent
 	return f
 end
@@ -327,25 +377,28 @@ local function letter(parent: Instance, slot: string, color: Color3)
 end
 
 -- a green "WORN" ribbon along the bottom of a tile
-local function wornRibbon(parent: Instance)
+-- a green check badge in the top-right corner of what you wear
+local function wornBadge(parent: Instance)
 	local b = Instance.new("Frame")
-	b.Size = UDim2.new(1, -6, 0, 17)
-	b.AnchorPoint = Vector2.new(0.5, 1)
-	b.Position = UDim2.new(0.5, 0, 1, -3)
+	b.Name = "Worn"
+	b.Size = UDim2.fromOffset(22, 22)
+	b.AnchorPoint = Vector2.new(1, 0)
+	b.Position = UDim2.new(1, -3, 0, 3)
 	b.BackgroundColor3 = Theme.Emerald
 	b.BorderSizePixel = 0
 	b.ZIndex = 4
-	UiKit.corner(b, 4)
-	UiKit.stroke(b, Theme.Gold, 0.2, 1)
-	local t = UiKit.label(b, "WORN", 12)
+	UiKit.corner(b, 11)
+	UiKit.stroke(b, Theme.TextColor, 0, 1.5)
+	local t = UiKit.label(b, "\u{2714}", 15)
 	t.ZIndex = 4
-	t.TextStrokeTransparency = 0.3
+	t.TextStrokeTransparency = 1
 	b.Parent = parent
 end
 
 local function newDot(parent: Instance)
 	local d = Instance.new("Frame")
-	d.Size = UDim2.fromOffset(11, 11)
+	d.Name = "NewDot"
+	d.Size = UDim2.fromOffset(12, 12)
 	d.Position = UDim2.fromOffset(5, 5)
 	d.BackgroundColor3 = Look.NewDot
 	d.BorderSizePixel = 0
@@ -392,7 +445,7 @@ function GearBag.start()
 	stage.Name = "Hero"
 	stage.Size = UDim2.new(1, -2 * (Look.Socket + 10), 0, 4 * Look.Socket + 3 * 8)
 	stage.Position = UDim2.fromOffset(Look.Socket + 10, 8)
-	stage.BackgroundColor3 = Color3.fromRGB(58, 40, 26)
+	stage.BackgroundColor3 = Color3.fromRGB(96, 74, 52)
 	stage.BorderSizePixel = 0
 	UiKit.corner(stage, 8)
 	local stageLight = Instance.new("UIGradient")
@@ -421,31 +474,37 @@ function GearBag.start()
 	local heroYaw = Look.HeroYaw
 	local heroCopy: Model? = nil
 
-	local dragHint = text(heroCol, "Drag to turn", 13, Theme.BodyFont)
+	local dragHint = text(heroCol, "Drag to turn", 15, Theme.BodyFont)
 	dragHint.TextXAlignment = Enum.TextXAlignment.Center
 	dragHint.TextColor3 = Theme.MutedText
 	dragHint.Position = UDim2.fromOffset(Look.Socket + 10, 8 + stage.Size.Y.Offset + 2)
-	dragHint.Size = UDim2.new(1, -2 * (Look.Socket + 10), 0, 14)
+	dragHint.Size = UDim2.new(1, -2 * (Look.Socket + 10), 0, 17)
 
 	-- what everything you wear adds up to
 	local sumBox = Instance.new("Frame")
-	sumBox.Size = UDim2.new(1, 0, 0, 62)
-	sumBox.Position = UDim2.new(0, 0, 1, -62)
+	sumBox.Size = UDim2.new(1, 0, 0, 66)
+	sumBox.Position = UDim2.new(0, 0, 1, -66)
 	UiKit.inset(sumBox)
 	sumBox.Parent = heroCol
-	local sumTitle = text(sumBox, "Your gear gives", 13, Theme.BodyFont)
+	local sumTitle = text(sumBox, "Your gear gives", 15, Theme.BodyFont)
 	sumTitle.TextColor3 = Theme.Gold
-	sumTitle.Size = UDim2.new(1, -16, 0, 16)
+	sumTitle.Size = UDim2.new(1, -16, 0, 18)
 	sumTitle.Position = UDim2.fromOffset(8, 4)
-	local sumText = text(sumBox, "", 14, Theme.BodyFont)
-	sumText.Size = UDim2.new(1, -16, 0, 38)
-	sumText.Position = UDim2.fromOffset(8, 21)
+	local sumText = text(sumBox, "", 16, Theme.BodyFont)
+	sumText.Size = UDim2.new(1, -16, 0, 40)
+	sumText.Position = UDim2.fromOffset(8, 22)
 	sumText.TextWrapped = true
+	sumText.TextScaled = true -- many powers: shrink a little rather than spill out of the box
+	local sumCap = Instance.new("UITextSizeConstraint")
+	sumCap.MaxTextSize = 16
+	sumCap.MinTextSize = 11
+	sumCap.Parent = sumText
 	sumText.TextYAlignment = Enum.TextYAlignment.Top
 
 	-- the sockets
 	local sockets: { [string]: Frame } = {}
 	local filter: string? = nil -- nil = all; else a slot
+	local bagEmpty = false
 	local render: () -> ()
 	local showDetails: (string) -> ()
 	local function socketAt(slot: string, x: number, y: number)
@@ -610,6 +669,10 @@ function GearBag.start()
 			end
 		end
 		tame(copy)
+		local ok2 = pcall(restPose, copy)
+		if not ok2 then
+			warn("[GearBag] hero rest pose failed; showing the copy as cloned")
+		end
 		copy.Parent = heroWorld
 		heroCopy = copy
 		placeHero()
@@ -696,8 +759,8 @@ function GearBag.start()
 		if not shown then
 			letter(w, slot, if item then color else Theme.Bronze)
 		end
-		local caption = UiKit.label(w, slotName(slot), 12, Theme.BodyFont)
-		caption.Size = UDim2.new(1, 0, 0, 14)
+		local caption = UiKit.label(w, slotName(slot), 13, Theme.BodyFont)
+		caption.Size = UDim2.new(1, 0, 0, 16)
 		caption.AnchorPoint = Vector2.new(0, 1)
 		caption.Position = UDim2.fromScale(0, 1)
 		caption.TextColor3 = if item then Theme.TextColor else Theme.MutedText
@@ -758,7 +821,7 @@ function GearBag.start()
 	-- Pictures are made only for tiles that scroll into view (a full bag is 170 pieces; phones).
 	local waiting: { { well: Frame, id: string } } = {}
 	local function fillVisible()
-		if #waiting == 0 or not grid.Visible then
+		if #waiting == 0 or not grid.Visible or grid.AbsoluteSize.Y < 1 then
 			return
 		end
 		local top = grid.AbsolutePosition.Y - Look.Tile * 2
@@ -780,6 +843,7 @@ function GearBag.start()
 	grid:GetPropertyChangedSignal("CanvasPosition"):Connect(fillVisible)
 	grid:GetPropertyChangedSignal("AbsoluteSize"):Connect(fillVisible)
 	grid:GetPropertyChangedSignal("Visible"):Connect(fillVisible)
+	layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(fillVisible)
 
 	local function tile(id: string, order: number, isNew: boolean, worn: boolean)
 		local item = GearConfig.Items[id]
@@ -789,7 +853,7 @@ function GearBag.start()
 		local w = well(holder, UDim2.fromScale(1, 1), UDim2.new(), color, if worn then 3 else 2)
 		table.insert(waiting, { well = w, id = id })
 		if worn then
-			wornRibbon(w)
+			wornBadge(w)
 		end
 		if isNew then
 			newDot(w)
@@ -803,6 +867,10 @@ function GearBag.start()
 		hit.Activated:Connect(function()
 			MusicDirector.playUi("Click")
 			seenIds[id] = true
+			local dot = w:FindFirstChild("NewDot")
+			if dot then
+				dot:Destroy()
+			end
 			showDetails(id)
 			badge()
 		end)
@@ -885,7 +953,8 @@ function GearBag.start()
 		head.Text = `{label}  ({#list})`
 		task.defer(fillVisible) -- after the grid layout has placed the new tiles
 		showAll.Visible = filter ~= nil and not details.Visible
-		empty.Visible = #list == 0 and filter ~= "Weapon" and not details.Visible
+		bagEmpty = #list == 0 and filter ~= "Weapon"
+		empty.Visible = bagEmpty and not details.Visible
 		empty.Text = if filter == "Skin"
 			then "Skins are made at the Armory in town."
 			elseif
@@ -903,7 +972,7 @@ function GearBag.start()
 		local kit = className(player)
 		local color = if item then rarityColor(item.Rarity) else Theme.Gold
 
-		local big = well(details, UDim2.fromOffset(150, 150), UDim2.fromOffset(12, 12), color, 3)
+		local big = well(details, UDim2.fromOffset(176, 176), UDim2.fromOffset(12, 12), color, 3)
 		local shown = false
 		if isClass then
 			if kit and iconFolder and iconFolder:FindFirstChild(`Class_{kit}`) then
@@ -916,15 +985,15 @@ function GearBag.start()
 			letter(big, if item then item.Slot else "Weapon", color)
 		end
 
-		local x = 176
-		local name = text(details, if item then item.Name else classItemText(kit), 20)
+		local x = 202
+		local name = text(details, if item then item.Name else classItemText(kit), 22)
 		name.TextColor3 = color
 		name.Size = UDim2.new(1, -x - 10, 0, 26)
 		name.Position = UDim2.fromOffset(x, 12)
 		local sub = text(
 			details,
 			if item then `{item.Rarity} {slotName(item.Slot)}` else "Your class weapon",
-			14,
+			16,
 			Theme.BodyFont
 		)
 		sub.TextColor3 = Theme.MutedText
@@ -940,22 +1009,22 @@ function GearBag.start()
 				local v = stat.value(item)
 				local was = if other then stat.value(other) else nil
 				if v or (was and not isWorn) then
-					local row = frame(details, UDim2.new(1, -x - 10, 0, 20), UDim2.fromOffset(x, y))
-					local l = text(row, stat.label, 15, Theme.BodyFont)
+					local row = frame(details, UDim2.new(1, -x - 10, 0, 22), UDim2.fromOffset(x, y))
+					local l = text(row, stat.label, 17, Theme.BodyFont)
 					l.Size = UDim2.fromScale(0.5, 1)
-					local val = text(row, `{fmt(v or 0)}{stat.unit}`, 15)
+					local val = text(row, `{fmt(v or 0)}{stat.unit}`, 17)
 					val.Size = UDim2.fromScale(0.25, 1)
 					val.Position = UDim2.fromScale(0.5, 0)
 					if not isWorn then
 						local diff = (v or 0) - (was or 0)
 						if math.abs(diff) > 0.05 then
-							local d = text(row, if diff > 0 then `+{fmt(diff)}` else `-{fmt(-diff)}`, 15)
+							local d = text(row, if diff > 0 then `+{fmt(diff)}` else `-{fmt(-diff)}`, 17)
 							d.Size = UDim2.fromScale(0.25, 1)
 							d.Position = UDim2.fromScale(0.75, 0)
 							d.TextColor3 = if diff > 0 then Look.Better else Look.Worse
 						end
 					end
-					y += 21
+					y += 23
 				end
 			end
 		end
@@ -971,14 +1040,14 @@ function GearBag.start()
 				lineText ..= `\nSet: {set.Name}. {set.BonusText}`
 			end
 		end
-		local line = text(details, lineText, 14, Theme.BodyFont)
+		local line = text(details, lineText, 16, Theme.BodyFont)
 		line.TextWrapped = true
-		line.TextTruncate = Enum.TextTruncate.None
+		line.TextTruncate = Enum.TextTruncate.AtEnd
 		line.TextYAlignment = Enum.TextYAlignment.Top
 		line.Size = UDim2.new(1, -x - 10, 0, math.max(40, (H - TOP - 12) - y - 96))
 		line.Position = UDim2.fromOffset(x, y + 4)
 
-		local status = text(details, "", 14, Theme.BodyFont)
+		local status = text(details, "", 16, Theme.BodyFont)
 		status.Size = UDim2.new(1, -24, 0, 18)
 		status.Position = UDim2.new(0, 12, 1, -82)
 		if isClass then
@@ -1032,9 +1101,8 @@ function GearBag.start()
 		end
 		grid.Visible = not details.Visible
 		head.Visible = not details.Visible
-		if panel.Visible then
-			render()
-		end
+		showAll.Visible = filter ~= nil and not details.Visible
+		empty.Visible = bagEmpty and not details.Visible
 	end)
 
 	setOpen = function(on: boolean)

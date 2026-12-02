@@ -48,10 +48,14 @@ local function add(folder: Folder, name: string, model: Model?)
 end
 
 -- The class weapons are built by their builders at server start (maybe after us): wait a little.
-local function classWeapons(folder: Folder)
+local function classWeapons(folder: Folder): number
 	local root = ServerStorage:FindFirstChild(ModelSwapConfig.RootFolder)
 	local weapons = if root then root:FindFirstChild(ModelSwapConfig.WeaponsFolder) else nil
+	local missing = 0
 	for kit, mounts in ModelSwapConfig.WeaponAttach do
+		if folder:FindFirstChild(`Class_{kit}`) then
+			continue
+		end
 		local first = (mounts :: { any })[1]
 		local name = if first then first.Weapon else nil
 		local found = if weapons and name then weapons:FindFirstChild(name) else nil
@@ -65,8 +69,11 @@ local function classWeapons(folder: Folder)
 				copy.Parent = model
 			end
 			add(folder, `Class_{kit}`, model)
+		else
+			missing += 1
 		end
 	end
+	return missing
 end
 
 function GearIcons.start()
@@ -89,8 +96,13 @@ function GearIcons.start()
 	end
 	folder.Parent = ReplicatedStorage
 	task.spawn(function()
-		task.wait(UiConfig.GearBag.ClassWeaponWait)
-		classWeapons(folder)
+		-- builders can be slow on a busy server start: keep trying for a while
+		for _ = 1, 15 do
+			task.wait(UiConfig.GearBag.ClassWeaponWait)
+			if classWeapons(folder) == 0 then
+				break
+			end
+		end
 	end)
 end
 
