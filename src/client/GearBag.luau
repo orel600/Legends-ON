@@ -251,6 +251,44 @@ local function picture(parent: Instance, id: string): boolean
 	return true
 end
 
+-- An empty socket shows a dim grey outline of that kind of gear (like the silhouettes in RPG menus).
+local ghostIds: { [string]: string | false } = {}
+local function ghost(parent: Instance, slot: string): boolean
+	local pick = ghostIds[slot]
+	if pick == nil then
+		pick = false
+		for id, item in GearConfig.Items do
+			if item.Slot == slot and (item.Base ~= nil or slot == "Skin") and item.Rarity == "Common" then
+				pick = id
+				break
+			end
+		end
+		if not pick then
+			for id, item in GearConfig.Items do
+				if item.Slot == slot and (item.Base ~= nil or slot == "Skin") then
+					pick = id
+					break
+				end
+			end
+		end
+		ghostIds[slot] = pick
+	end
+	if not pick or not picture(parent, pick :: string) then
+		return false
+	end
+	local viewport = parent:FindFirstChildOfClass("ViewportFrame")
+	if viewport then
+		for _, d in viewport:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.Color = Color3.fromRGB(150, 130, 105)
+				d.Material = Enum.Material.SmoothPlastic
+			end
+		end
+		viewport.ImageTransparency = 0.55
+	end
+	return true
+end
+
 -- ===== Tiles =====
 
 -- A rarity-lit well: dark at the bottom, the rarity colour glowing at the top, rarity rim.
@@ -638,6 +676,9 @@ function GearBag.start()
 				templates[`Class_{kit}`] = nil
 				shown = picture(w, `Class_{kit}`)
 			end
+		end
+		if not shown and not item then
+			shown = ghost(w, slot)
 		end
 		if not shown then
 			letter(w, slot, if item then color else Theme.Bronze)
