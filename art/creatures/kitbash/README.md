@@ -85,3 +85,23 @@ It is set apart from W27 Ashblade (same W10 body): **red** magma and horns, agai
 
 **After the import (BOB):** remove W19 from `CreatureVisualOf`, and set its dressing (burning crown, shoulder horns, red glow) to `Enabled = false`. The red glow light can stay if wanted.
 
+## W11-W17: the stage-2 regulars, recolour only (added 2.12.2026, MAX)
+
+Each stage-2 regular wore its stage-1 cousin's model with only the code dressing. Each now gets **its own texture on the same mesh**, the way W21 and W24 do. Their role dressing (back spikes, iron plate, shoulder plates, fists...) stays, so no kitbash was needed: the role reads from the dressing, and the identity from the colour. W16 already has its own model (above).
+
+| Slot | Cousin mesh | Preset | Look | Texture |
+|---|---|---|---|---|
+| W11 ember swarm | W1 (688) | `ember` | burning orange with yellow glow | `assets/creatures/w11_ember_color.png` (192² palette) |
+| W12 shield spitter | W2 | `iron` | gunmetal-grey serpent, red eyes (W2 is teal, W21 cream) | `w12_shieldspitter_color.png` (128² palette) |
+| W13 leaping charger | W3 | `dusk` | dusk purple with gold | `w13_leapingcharger_color.png` (1024²) |
+| W14 storm flyer | W4 | `storm` | storm blue with cyan eyes (W4 is near-black) | `w14_stormflyer_color.png` (1024²) |
+| W15 juggernaut | W6 | `juggernaut` | oxblood-red plates (W6 is grey, W24 bronze) | `w15_juggernaut_color.png` (1024²) |
+| W17 crusher | W7 | `crusher` | grey stone bark, the moss turned to rust | `w17_crusher_color.png` (1024²) |
+
+- **Render:** `stage2_regulars_compare.jpg`, rows W11 W12 / W13 W14 / W15 W17. In each, the top is the cousin and the bottom the recolour.
+- **Two retries:**
+  - W14: W4 is almost black, so the first try barely changed. The presets now brighten (value × 1.6-1.9).
+  - W15: dark steel read too close to W6's grey, so it went oxblood.
+- **Uploads:** 6 images.
+- **BOB:** the same per-slot texture override as W21 / W24, i.e. set the clone's MeshPart `TextureID` for W11, W12, W13, W14, W15 and W17. No mesh uploads.
+

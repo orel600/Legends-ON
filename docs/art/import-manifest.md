@@ -214,3 +214,16 @@ The images inside are recoloured W10 / W7 textures (still named `W10_Brute_color
 
 **BOB:** `CreatureVisualSize.W19 = Vector3.new(7, 7.75, 5.4)`. The horns make it height-bound inside BodySize 7 × 6.5 × 5.4, which would shrink it 16 %. With the override it keeps W10's body scale.
 
+### Images only: 6 more recoloured textures (the stage-2 regulars, added 2.12.2026)
+
+| # | File | For | Size |
+|---|---|---|---|
+| 67 | `assets/creatures/w11_ember_color.png` | W11 (W1 mesh) | 192² |
+| 68 | `assets/creatures/w12_shieldspitter_color.png` | W12 (W2 mesh) | 128² |
+| 69 | `assets/creatures/w13_leapingcharger_color.png` | W13 (W3 mesh) | 1024² |
+| 70 | `assets/creatures/w14_stormflyer_color.png` | W14 (W4 mesh) | 1024² |
+| 71 | `assets/creatures/w15_juggernaut_color.png` | W15 (W6 mesh) | 1024² |
+| 72 | `assets/creatures/w17_crusher_color.png` | W17 (W7 mesh) | 1024² |
+
+**Mesh caveat:** W12-W17 recolour the low-poly UVs. Decimation keeps the UVs, so the same textures also fit the original meshes.
+

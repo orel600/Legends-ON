@@ -63,6 +63,14 @@ PRESETS = {
     # W19 stage-2 boss (W10 stone brute): dark red basalt, the rust seams turned red-hot magma
     "magma": dict(body=(0.01, 0.45, 0.55), dark=(0.0, 0.30, 0.25), light=(0.04, 0.25, 0.80), hot=(0.03, 1.0, 1.40),
                   sat=(0.02, 1.0, 1.70), sat_hue=(0.0, 0.12)),
+    # stage-2 regulars, recolour only (MAX 2.12): each its own read on its stage-1 cousin's mesh
+    "ember": dict(body=(0.06, 0.90, 1.30), dark=(0.0, 0.55, 0.40), light=(0.12, 0.55, 1.40), hot=(0.13, 0.90, 1.50)),      # W11 on W1
+    "iron": dict(body=(0.60, 0.18, 0.75), dark=(0.62, 0.30, 0.40), light=(0.58, 0.08, 1.00), hot=(0.0, 0.90, 1.20)),        # W12 on W2
+    "dusk": dict(body=(0.78, 0.40, 0.85), dark=(0.80, 0.50, 0.45), light=(0.13, 0.55, 1.10), hot=(0.13, 0.90, 1.30)),       # W13 on W3
+    "storm": dict(body=(0.60, 0.65, 1.90), dark=(0.66, 0.70, 1.60), light=(0.52, 0.30, 1.60), hot=(0.50, 0.90, 1.60)),      # W14 on W4
+    "juggernaut": dict(body=(0.98, 0.50, 0.70), dark=(0.98, 0.55, 0.40), light=(0.0, 0.40, 0.95), hot=(0.13, 0.90, 1.30)),   # oxblood plates  # W15 on W6
+    "crusher": dict(body=(0.08, 0.06, 0.80), dark=(0.05, 0.20, 0.40), light=(0.08, 0.10, 1.05), hot=(0.08, 0.90, 1.20),
+                    sat=(0.04, 0.60, 0.75), sat_hue=(0.15, 0.45)),                                                       # W17 on W7
     "sickly": dict(body=(0.24, 0.26, 1.40), dark=(0.80, 0.35, 0.80), light=(0.16, 0.18, 1.10), hot=(0.15, 0.95, 1.15)),
 }
 recol = args.get("recolor") or ""
