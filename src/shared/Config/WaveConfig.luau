@@ -439,17 +439,21 @@ local WaveConfig = {
 			-- Ranged poke (DANA archer-kite 2.12, Orel yes): the boss's other three tools all commit to
 			-- a point and arrive late, so 15 attacks missed a moving archer and safety never moved
 			-- even after the reach went to 30. This one is a lock-on ray like the spitter's spit: it
-			-- lands where the target is. 13 damage is well under the 25 swing, so standing off costs
-			-- something without becoming the way to die, and the 0.7 s tell is the whole windup.
+			-- lands where the target is, and the 0.7 s tell is the whole windup.
 			-- DELIBERATELY NOT PHASE-GATED, unlike the leap (66%) and the charge (33%): in phase 1 the
 			-- boss has only its 8-stud swing, which is exactly where the free ride was. Gating it
 			-- would fix two thirds of the fight again, which is what the reach change already did.
+			-- TUNED DOWN after QUINN's first run (MAX 2.12): at 13 every 3.5 s, 9 of 13 pokes landed
+			-- and the kiting archer was DOWN at 40 s - 0 risk became a short fight. 8 every 5 s is
+			-- about 1.6 damage a second, so standing exposed costs roughly a minute of a level-5
+			-- archer's health: enough that distance is not free, slow enough that breaking line of
+			-- sight at the dais pillar is the skill rather than a reflex. The tell did not change.
 			Ranged = {
 				MinRange = 10, -- inside this it swings (AttackRange 8) or closes
 				MaxRange = 40,
 				TellSeconds = 0.7,
-				Damage = 13,
-				Cooldown = 3.5,
+				Damage = 8, -- was 13: see above
+				Cooldown = 5, -- was 3.5
 			},
 			GapCloseMaxRise = 3, -- BOB, tunable (QUINN fix/boss-dais-reach: the room-4 dais is 5 up; stairs are 1 per step)
 			Phases = {
