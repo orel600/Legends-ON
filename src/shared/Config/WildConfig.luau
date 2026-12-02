@@ -30,6 +30,7 @@ export type Camp = {
 	Groups: { Group },
 	NightExtra: Group?, -- added on top at night
 	HealthScale: number, -- x the creature type's MaxHealth
+	DamageScale: number?, -- x the damage its creatures deal (default 1)
 	ClearCoins: number, -- paid to every player near the camp when its last creature falls
 	Color: Color3, -- the camp's banner
 }
@@ -96,6 +97,7 @@ local WildConfig = {
 			Groups = { { Type = "W5", Count = 1 }, { Type = "W2", Count = 2 } },
 			NightExtra = { Type = "W5", Count = 1 },
 			HealthScale = 0.8, -- Zora 2 (Asta's run 2.12): chapter 2's first real camp was a wall at level 4
+			DamageScale = 0.6, -- Asta R3: still 10-20 HP/s at level 4 (dead in 6-8 s); now ~6-12
 			ClearCoins = 25,
 			Color = C(120, 70, 140),
 		},

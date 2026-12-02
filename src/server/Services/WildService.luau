@@ -278,7 +278,17 @@ local function wake(camp: CampState, near: { Player })
 				local a = (index / total) * math.pi * 2
 				local spot = def.Position
 					+ Vector3.new(math.cos(a) * WildConfig.SpawnRadius, 0, math.sin(a) * WildConfig.SpawnRadius)
-				CreatureService.spawn(group.Type, spot, WildConfig.Wave, WildConfig.RunId, def.HealthScale, camp.room)
+				local model = CreatureService.spawn(
+					group.Type,
+					spot,
+					WildConfig.Wave,
+					WildConfig.RunId,
+					def.HealthScale,
+					camp.room
+				)
+				if model and def.DamageScale and def.DamageScale ~= 1 then
+					model:SetAttribute("CampDamageScale", def.DamageScale)
+				end
 			end
 		else
 			warn(`WildService: camp {def.Id} names unknown creature type "{group.Type}"`)
@@ -473,6 +483,11 @@ function WildService.start()
 	end
 
 	-- Kill coins go to the player whose hit finished a camp creature (server-side credit only).
+	-- Zora 2: a camp's DamageScale (Rotting Grove for chapter 2 heroes); split halves keep it
+	HealthService.addDamageModifier("wildCamp", function(_target, amount, info)
+		local scale = if info.attacker then info.attacker:GetAttribute("CampDamageScale") else nil
+		return if type(scale) == "number" then amount * scale else amount
+	end)
 	HealthService.onDied(function(target: HealthService.Combatant, info: HealthService.DamageInfo?)
 		local room = target.model:GetAttribute("Room")
 		local camp = if type(room) == "number" then campByRoom[room] else nil

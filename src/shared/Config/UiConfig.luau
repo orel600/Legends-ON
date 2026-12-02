@@ -104,7 +104,7 @@ local UiConfig = {
 	-- (order: Class, Skills, Party / Quests, Hero, Gear / Map, Book, Settings). Roblox stores a
 	-- 1536 px upload at 1024, so a cell is 1024 / 3. Image "" = plain name buttons.
 	MenuSheet = {
-		Image = "",
+		Image = "rbxassetid://117718318573560", -- 3x3 icon sheet (CreativeClaw, cleaned edges), uploaded 2.12
 		Cell = 1024 / 3,
 		Inset = 12, -- px trimmed off each cell edge (the icons keep a wide transparent gap)
 		TileWidth = 96,

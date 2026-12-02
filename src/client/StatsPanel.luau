@@ -219,7 +219,7 @@ function StatsPanel.start()
 	hint.Size = UDim2.new(1, -24, 0, 18)
 	hint.Position = UDim2.fromOffset(12, bottom + 80)
 	hint.TextTransparency = 0.35
-	hint.Text = if UiKit.isTouch()
+	hint.Text = if game:GetService("UserInputService").TouchEnabled -- phones (Studio's emulator has a keyboard too)
 		then "Level up to earn points. Open this by tapping the XP bar."
 		else `Level up to earn points. Open: click the XP bar or press {StatsConfig.OpenKey.Name}.`
 
