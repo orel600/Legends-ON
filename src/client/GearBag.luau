@@ -220,7 +220,31 @@ function GearBag.start()
 	setOpen = function(on: boolean)
 		if on then
 			panel.Visible = true
-			seen = #owned(player)
+			-- Zora 2 (Nir's phone video 2.12): the bag opened on an empty Weapons tab ("Nothing yet")
+			-- while his first find sat under Shields. Open on the newest find's tab when there is
+			-- something new, else stay, unless the current tab is empty and another one isn't.
+			local ids = owned(player)
+			local newest = ids[#ids]
+			local before = seen or #ids
+			local function has(slot: string): boolean
+				for _, id in ids do
+					if GearConfig.Items[id].Slot == slot then
+						return true
+					end
+				end
+				return false
+			end
+			if newest and #ids > before then
+				current = GearConfig.Items[newest].Slot
+			elseif not has(current) then
+				for _, slot in TABS do
+					if has(slot) then
+						current = slot
+						break
+					end
+				end
+			end
+			seen = #ids
 			badge()
 			render()
 			MusicDirector.playUi("Whoosh")
