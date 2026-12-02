@@ -17,6 +17,7 @@ local WorldZonesConfig = require(ReplicatedStorage.Shared.Config.WorldZonesConfi
 local WorldZones = require(ReplicatedStorage.Shared.WorldZones)
 local TownClock = require(ReplicatedStorage.Shared.TownClock)
 local UiKit = require(script.Parent.UiKit)
+local RunView = require(script.Parent.RunView)
 
 type Zone = WorldZonesConfig.Zone
 type Look = WorldZonesConfig.Look
@@ -46,13 +47,7 @@ local function skyBusy(dt: number): boolean
 		return busyCache
 	end
 	busyCheckIn = 0.25
-	busyCache = false
-	for name, value in ReplicatedStorage:GetAttributes() do
-		if string.sub(name, -6) == "_State" and value ~= nil and value ~= "Idle" then
-			busyCache = true
-			break
-		end
-	end
+	busyCache = RunView.inRun() -- a run this player is in: ArenaLook owns the sky (audit 2.12)
 	return busyCache
 end
 

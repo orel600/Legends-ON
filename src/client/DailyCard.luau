@@ -13,6 +13,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 local MusicDirector = require(script.Parent.MusicDirector)
 local UiKit = require(script.Parent.UiKit)
+local RunView = require(script.Parent.RunView)
 
 local Theme = UiConfig.Theme
 local Text = DailyConfig.Text
@@ -67,8 +68,7 @@ local function busy(): boolean
 			end
 		end
 	end
-	local state = ReplicatedStorage:GetAttribute("Stage_State")
-	return state ~= nil and state ~= "Idle"
+	return RunView.inRun()
 end
 
 -- Asta 5 (Studio 1.12): a tutorial finished THIS session holds the card back a while, so the

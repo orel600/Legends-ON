@@ -15,12 +15,16 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 local UiKit = require(script.Parent.UiKit)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
+local RunView = require(script.Parent.RunView)
 
 local BANNER_SECONDS = 3
 
 local StageHud = {}
 
 local function attr(name: string): any
+	if name == "Stage_State" then
+		return RunView.state() -- a run only shows for its own players (audit 2.12)
+	end
 	return ReplicatedStorage:GetAttribute(name)
 end
 

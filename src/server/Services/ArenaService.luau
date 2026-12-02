@@ -4,7 +4,6 @@
 -- each with floor, walls, platforms/steps/gaps and dead trees, joined by short corridors with a
 -- gate. Gates open when the director unlocks a room. Dark lighting + mist while a run is on.
 
-local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
@@ -25,8 +24,6 @@ local gates: { [number]: BasePart } = {} -- gates[n] blocks the way from room n 
 local brokenPillar: (number, Vector3, Vector3, number, any, Instance) -> ()
 local addRubble: (number, Vector3, any, Instance) -> ()
 local addTrees: (number, Vector3, Instance) -> ()
-local savedLighting: { [string]: any }? = nil
-local atmosphere: Atmosphere? = nil
 
 local function part(name: string, size: Vector3, cframe: CFrame, color: Color3, parent: Instance): Part
 	local p = Instance.new("Part")
@@ -715,71 +712,21 @@ function ArenaService.closeAllGates()
 	end
 end
 
+-- The run's dark lighting. It is NOT written into the server's Lighting any more (that darkened
+-- the whole server, audit 2.12 #1): ReplicatedStorage attributes Arena_Dark / Arena_Room tell the
+-- run players' clients (client ArenaLook) to draw ArenaConfig.Lighting + the room's look locally.
 function ArenaService.setDark(on: boolean)
-	local settings = ArenaConfig.Lighting
-	if on and not savedLighting then
-		savedLighting = {
-			ClockTime = Lighting.ClockTime,
-			Brightness = Lighting.Brightness,
-			Ambient = Lighting.Ambient,
-			OutdoorAmbient = Lighting.OutdoorAmbient,
-			FogColor = Lighting.FogColor,
-			FogStart = Lighting.FogStart,
-			FogEnd = Lighting.FogEnd,
-			ColorShift_Top = Lighting.ColorShift_Top,
-			ColorShift_Bottom = Lighting.ColorShift_Bottom,
-			ExposureCompensation = Lighting.ExposureCompensation,
-		}
-		Lighting.ClockTime = settings.ClockTime
-		Lighting.Brightness = settings.Brightness
-		Lighting.Ambient = settings.Ambient
-		Lighting.OutdoorAmbient = settings.OutdoorAmbient
-		Lighting.FogColor = settings.FogColor
-		Lighting.FogStart = settings.FogStart
-		Lighting.FogEnd = settings.FogEnd
-		local mist = Instance.new("Atmosphere")
-		mist.Name = "ArenaMist"
-		mist.Density = settings.AtmosphereDensity
-		mist.Color = settings.AtmosphereColor
-		mist.Parent = Lighting
-		atmosphere = mist
-	elseif not on and savedLighting then
-		for key, value in savedLighting do
-			(Lighting :: any)[key] = value
-		end
-		savedLighting = nil
-		if atmosphere then
-			atmosphere:Destroy()
-			atmosphere = nil
-		end
+	ReplicatedStorage:SetAttribute("Arena_Dark", if on then true else nil)
+	if not on then
+		ReplicatedStorage:SetAttribute("Arena_Room", nil)
 	end
 end
 
--- The room's own lighting / fog / mist (RoomLookConfig), while a run's dark lighting is on. FogStart
--- stays ArenaConfig's; FogEnd never below FogEndMin. Called by the wave director per wave (idempotent).
+-- The room's own lighting / fog / mist (RoomLookConfig) while a run's dark lighting is on.
+-- Called by the wave director per wave (idempotent).
 function ArenaService.applyRoomLook(room: number)
-	local look = RoomLookConfig.Rooms[room]
-	if not look or not savedLighting then
-		return
-	end
-	local settings = look.Lighting
-	local moon = RoomLookConfig.Moon
-	Lighting.Brightness = moon.Brightness * settings.MoonScale -- the moon key (ClockTime 0)
-	Lighting.ColorShift_Top = moon.ColorShiftTop
-	Lighting.ColorShift_Bottom = moon.ColorShiftBottom
-	Lighting.ExposureCompensation = moon.ExposureCompensation
-	Lighting.Ambient = settings.Ambient
-	Lighting.OutdoorAmbient = settings.OutdoorAmbient
-	Lighting.FogColor = settings.FogColor
-	Lighting.FogEnd = math.max(settings.FogEnd, RoomLookConfig.FogEndMin)
-	if atmosphere then
-		atmosphere.Density = settings.AtmosphereDensity
-		atmosphere.Color = settings.AtmosphereColor
-		-- horizon glow (the run's own Atmosphere: destroyed with the dark lighting, nothing to restore)
-		atmosphere.Haze = settings.Horizon.Haze
-		atmosphere.Glare = settings.Horizon.Glare
-		atmosphere.Decay = settings.Horizon.Decay
-		atmosphere.Offset = settings.Horizon.Offset
+	if ReplicatedStorage:GetAttribute("Arena_Dark") == true and RoomLookConfig.Rooms[room] then
+		ReplicatedStorage:SetAttribute("Arena_Room", room)
 	end
 end
 

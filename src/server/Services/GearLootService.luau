@@ -463,16 +463,26 @@ function GearLootService.start()
 		dry[player] = nil
 	end)
 	-- Leaving (or shutdown) with gear still on the ground: it goes into the bag first.
-	-- Registered before PlayerData.start(), so this runs before the leave save (audit 2.12 #11).
-	PlayerService.onLeave(function(player: Player)
+	-- Both are registered before PlayerData.start(), so they run before its leave / shutdown save
+	-- (audit 2.12 #11).
+	local function keepDrops(player: Player?)
 		for i = #drops, 1, -1 do
 			local drop = drops[i]
-			if drop.owner == player then
-				collect(drop)
+			if player == nil or drop.owner == player then
+				local ok, err = pcall(collect, drop)
+				if not ok then
+					warn(`GearLootService: keeping a drop failed: {err}`)
+				end
 				drop.host:Destroy()
 				table.remove(drops, i)
 			end
 		end
+	end
+	PlayerService.onLeave(function(player: Player)
+		keepDrops(player)
+	end)
+	game:BindToClose(function()
+		keepDrops(nil)
 	end)
 	task.spawn(function()
 		while true do

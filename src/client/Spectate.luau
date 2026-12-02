@@ -3,7 +3,8 @@
 -- camera follows a living teammate. Only changes CameraSubject on the normal Custom camera.
 
 local Players = game:GetService("Players")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local RunView = require(script.Parent.RunView)
 
 local CHECK_SECONDS = 0.5
 
@@ -22,7 +23,7 @@ function Spectate.start()
 		while true do
 			task.wait(CHECK_SECONDS)
 			local camera = workspace.CurrentCamera
-			local state = ReplicatedStorage:GetAttribute("Stage_State")
+			local state = RunView.state()
 			if camera and camera.CameraType == Enum.CameraType.Custom and state ~= nil and state ~= "Idle" then
 				if not livingHumanoid(localPlayer) then
 					local current = camera.CameraSubject

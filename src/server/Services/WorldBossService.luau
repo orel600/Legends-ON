@@ -45,6 +45,7 @@ type State = {
 	marker: BasePart?,
 	damage: { [Player]: number },
 	minionCount: number,
+	postponed: number, -- seconds the next wake was pushed back for a Gnarlhorn fight
 }
 
 local s: State = {
@@ -59,7 +60,9 @@ local s: State = {
 	marker = nil,
 	damage = {},
 	minionCount = 0,
+	postponed = 0,
 }
+local MAX_POSTPONE_SECONDS = 600 -- a Gnarlhorn fight delays the world boss at most this long
 
 local forced: number? = nil -- Studio test hook: this rotation index wakes next
 
@@ -178,6 +181,7 @@ local function finish()
 	forced = nil
 	setClientState(nil, nil, nil)
 	s.wakeAt = nextWake(os.time())
+	s.postponed = 0
 end
 
 -- ── phases ─────────────────────────────────────────────────────────────
@@ -343,8 +347,14 @@ end
 local function tick()
 	local now = os.time()
 	if s.state == "Idle" then
-		if now >= s.wakeAt - Cfg.WarnSeconds and WildEliteService.isBossFighting() then
-			s.wakeAt += 60 -- a Gnarlhorn fight is on: never cut it short, come a minute later
+		if
+			now >= s.wakeAt - Cfg.WarnSeconds
+			and WildEliteService.isBossFighting()
+			and s.postponed < MAX_POSTPONE_SECONDS
+		then
+			-- a Gnarlhorn fight is on: don't cut it short, come a minute later (at most 10 minutes)
+			s.wakeAt += 60
+			s.postponed += 60
 		elseif now >= s.wakeAt - Cfg.WarnSeconds then
 			local boss = bossFor(s.wakeAt)
 			s.state = "Coming"
@@ -517,6 +527,7 @@ end
 function WorldBossService.start()
 	clearSpots()
 	s.wakeAt = nextWake(os.time())
+	s.postponed = 0
 	WildEliteService.setBossBlocked(function()
 		return s.state ~= "Idle"
 	end)

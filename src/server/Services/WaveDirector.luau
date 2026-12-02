@@ -101,6 +101,13 @@ local function runPlayers(): { Player }
 	end
 	return list
 end
+-- Player attribute InRun: true while this player takes part in a run. Clients use it (RunView)
+-- so the arena's HUD, music, darkness and class lock only reach the run's own players.
+local function markInRun(on: boolean)
+	for _, player in Players:GetPlayers() do
+		player:SetAttribute("InRun", if on and table.find(runPlayers(), player) then true else nil)
+	end
+end
 local padCount = 0
 local padSince: { [Player]: number } = {} -- when each player stepped on the pad (first come keeps a class)
 local runId = 0
@@ -124,8 +131,11 @@ local function now(): number
 	return workspace:GetServerTimeNow()
 end
 
+-- Run events go to the run's players only (others in town / the open world never see them).
 local function announce(kind: string, payload: { [string]: any })
-	Remotes.fireAll("StageEvent", kind, payload)
+	for _, player in runPlayers() do
+		Remotes.fireClient("StageEvent", player, kind, payload)
+	end
 end
 
 local function publish()
@@ -606,6 +616,7 @@ local function finishRun()
 			player:LoadCharacterAsync()
 		end)
 	end
+	markInRun(false)
 end
 
 local function waveCleared()
@@ -804,6 +815,7 @@ function WaveDirector.startRun(stageIndex: number?): boolean
 			participants[player] = true
 		end
 	end
+	markInRun(true)
 	unlockedRoom = room
 	lastMilestone = firstWave
 	runStartedAt = now()
@@ -870,6 +882,11 @@ end
 
 function WaveDirector.getState(): StageState
 	return state
+end
+
+-- True while a run is on and this player takes part in it (everyone when PullAllPlayersIntoRun).
+function WaveDirector.isInRun(player: Player): boolean
+	return state ~= "Idle" and table.find(runPlayers(), player) ~= nil
 end
 
 -- The pause before the first wave of a new room (Q3 = B allows a class switch there).

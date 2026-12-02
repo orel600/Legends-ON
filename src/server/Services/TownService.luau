@@ -1166,14 +1166,10 @@ local function applyLook()
 	grade = cc
 end
 
--- Another system owns the sky while any "<Name>_State" attribute on ReplicatedStorage is not Idle
--- (Stage 1 / Stage 2 runs), or while someone else's Atmosphere is in Lighting.
+-- Another system owns the sky while someone else's Atmosphere is in Lighting. Arena runs no longer
+-- do: their darkness is drawn on the run players' own screens (client ArenaLook, audit 2.12 #1),
+-- so day/night keeps going for the open world.
 local function skyBusy(): boolean
-	for name, value in ReplicatedStorage:GetAttributes() do
-		if string.sub(name, -6) == "_State" and value ~= nil and value ~= "Idle" then
-			return true
-		end
-	end
 	for _, child in Lighting:GetChildren() do
 		if child:IsA("Atmosphere") and child ~= haze then
 			return true

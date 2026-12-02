@@ -340,11 +340,14 @@ function CreatureService.bossAlive(runId: number, wave: number): boolean
 	return false
 end
 
--- Removes every creature (alive or corpse) right away.
+-- Removes every arena run creature (alive or corpse) right away. Open-world creatures (negative
+-- runId: camps, packs, elites, Gnarlhorn, the world boss) are never touched (audit 2.12 #1).
 function CreatureService.clearAll()
-	for model in creatures do
-		creatures[model] = nil
-		model:Destroy()
+	for model, creature in creatures do
+		if creature.runId >= 0 then
+			creatures[model] = nil
+			model:Destroy()
+		end
 	end
 end
 

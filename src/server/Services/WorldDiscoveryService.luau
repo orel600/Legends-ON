@@ -32,6 +32,7 @@ local Props = require(script.Parent.WorldDiscoveryProps)
 local TreasureProps = require(script.Parent.TreasureProps)
 local GearLootService = require(script.Parent.GearLootService)
 local ActionState = require(script.Parent.ActionState)
+local MovementService = require(script.Parent.MovementService)
 
 type Place = Cfg.Place
 type Secret = Cfg.Secret
@@ -330,14 +331,15 @@ end
 -- ── respawn at the nearest waystone ────────────────────────────────────
 -- Dying out in a world zone brings you back at the closest attuned waystone instead of the
 -- town plaza (a long walk back from the Wastes). The town gate's stone = the normal town spawn.
-local respawnAt: { [Player]: string } = {}
+type Respawn = { placeId: string, diedAt: number }
+local respawnAt: { [Player]: Respawn } = {}
 
 local function nearestStone(player: Player, at: Vector3): string?
 	local d = disc(player)
 	if not d then
 		return nil
 	end
-	local best, bestDistance = nil, math.huge
+	local best: string?, bestDistance = nil, math.huge
 	for placeId, stone in waystoneAt do
 		local distance = (stone - at).Magnitude
 		if d.Places[placeId] and distance < bestDistance then
@@ -351,36 +353,59 @@ local function nearestStone(player: Player, at: Vector3): string?
 	return best
 end
 
+-- A run player (attribute InRun, WaveDirector) is placed by the arena, never by us.
+local function inRun(player: Player): boolean
+	return player:GetAttribute("InRun") == true
+end
+
+local function hookCharacter(player: Player, character: Model)
+	local pending = respawnAt[player]
+	respawnAt[player] = nil
+	-- only the respawn right after that death (a later class switch respawn keeps the normal spawn)
+	if pending and os.clock() - pending.diedAt <= Players.RespawnTime + 6 and not inRun(player) then
+		local placeId = pending.placeId
+		task.spawn(function()
+			-- CharacterAdded can fire before the character is in the workspace
+			for _ = 1, 50 do
+				if character.Parent then
+					break
+				end
+				task.wait(0.1)
+			end
+			-- twice: Roblox's own spawn placement can land after the first move (as in WaveDirector)
+			for i = 1, 2 do
+				if not character.Parent or player.Character ~= character or inRun(player) then
+					return
+				end
+				MovementService.exempt(character, 2)
+				character:PivotTo(arrivePoint(placeId))
+				if i == 1 then
+					RewardService.notify(player, fill(Cfg.Text.RespawnAt, { name = placeById[placeId].Name }))
+					task.wait(0.5)
+				end
+			end
+		end)
+	end
+	local humanoid = character:WaitForChild("Humanoid", 10)
+	if not humanoid or not humanoid:IsA("Humanoid") then
+		return
+	end
+	humanoid.Died:Connect(function()
+		if inRun(player) or not WorldZones.isWorldZone(player:GetAttribute("Zone")) then
+			return -- town, meadow and arena runs keep their own respawn
+		end
+		local placeId = nearestStone(player, character:GetPivot().Position)
+		respawnAt[player] = if placeId then { placeId = placeId, diedAt = os.clock() } else nil
+	end)
+end
+
 local function watchRespawn(player: Player)
 	player.CharacterAdded:Connect(function(character: Model)
-		local placeId = respawnAt[player]
-		respawnAt[player] = nil
-		if placeId then
-			task.spawn(function()
-				-- CharacterAdded can fire before the character is in the workspace
-				for _ = 1, 50 do
-					if character.Parent then
-						break
-					end
-					task.wait(0.1)
-				end
-				if character.Parent and player.Character == character then
-					character:PivotTo(arrivePoint(placeId))
-					RewardService.notify(player, fill(Cfg.Text.RespawnAt, { name = placeById[placeId].Name }))
-				end
-			end)
-		end
-		local humanoid = character:WaitForChild("Humanoid", 10)
-		if not humanoid or not humanoid:IsA("Humanoid") then
-			return
-		end
-		humanoid.Died:Connect(function()
-			if not WorldZones.isWorldZone(player:GetAttribute("Zone")) then
-				return -- town, meadow and arena runs keep their own respawn
-			end
-			respawnAt[player] = nearestStone(player, character:GetPivot().Position)
-		end)
+		hookCharacter(player, character)
 	end)
+	if player.Character then
+		task.spawn(hookCharacter, player, player.Character)
+	end
 end
 
 -- ── building ───────────────────────────────────────────────────────────

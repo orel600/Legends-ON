@@ -14,6 +14,7 @@ local HudVisibility = require(script.Parent.HudVisibility)
 local MusicDirector = require(script.Parent.MusicDirector)
 local SettingsPanel = require(script.Parent.SettingsPanel)
 local UiKit = require(script.Parent.UiKit)
+local RunView = require(script.Parent.RunView)
 
 local Config = UiConfig.Title
 local Theme = UiConfig.Theme
@@ -122,8 +123,7 @@ local function bigButton(parent: Instance, text: string, y: number, primary: boo
 end
 
 function TitleScreen.start()
-	local state = ReplicatedStorage:GetAttribute("Stage_State")
-	if state ~= nil and state ~= "Idle" then
+	if RunView.inRun() then
 		return -- joined mid-run: straight into the action
 	end
 
@@ -224,10 +224,9 @@ function TitleScreen.start()
 
 	play.Activated:Connect(finish)
 	settings.Activated:Connect(SettingsPanel.open)
-	-- If a run starts while the title is still up (someone else started it), get out of the way.
-	ReplicatedStorage:GetAttributeChangedSignal("Stage_State"):Connect(function()
-		local now = ReplicatedStorage:GetAttribute("Stage_State")
-		if now ~= nil and now ~= "Idle" then
+	-- If a run this player is in starts while the title is still up, get out of the way.
+	RunView.onChanged(function()
+		if RunView.inRun() then
 			finish()
 		end
 	end)

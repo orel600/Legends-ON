@@ -4,6 +4,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Net = require(ReplicatedStorage.Shared.Net)
+local ArenaLook = require(script.ArenaLook)
 local CameraOptions = require(script.CameraOptions)
 local CombatInput = require(script.CombatInput)
 local CombatFeedback = require(script.CombatFeedback)
@@ -93,6 +94,7 @@ end
 
 -- Camera needs nothing from the server, so it starts first.
 safeStart("CameraOptions", CameraOptions.start)
+safeStart("ArenaLook", ArenaLook.start) -- the arena run's darkness, on the run players' screens only
 safeStart("PlayerLight", PlayerLight.start)
 safeStart("CharacterNightFill", CharacterNightFill.start)
 safeStart("CharacterAnimator", CharacterAnimator.start)
