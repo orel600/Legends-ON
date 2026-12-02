@@ -74,15 +74,15 @@ COLD = [
     # a slow churning frost mist filling the wall, glints of ice, and fine snow drifting down off it
     emitter('WallFrost', HAZE, rate=40, life=(1.0, 1.4), speed=(0.6, 1.4),
             size=ns((0, 2.0, 0.4), (1, 3.0, 0.4)),
-            transp=ns((0, 1, 0), (0.25, 0.55, 0), (0.75, 0.6, 0), (1, 1, 0)),
-            color=cs((0, (200, 235, 255)), (1, (150, 200, 255))), light_emission=0.4, rotspeed=(-15, 15),
+            transp=ns((0, 1, 0), (0.25, 0.3, 0), (0.75, 0.4, 0), (1, 1, 0)),           # Studio look 2.12: denser
+            color=cs((0, (235, 248, 255)), (1, (170, 215, 255))), light_emission=0.6, rotspeed=(-15, 15),
             spread=(40, 40), burst=30),
     emitter('WallGlints', SPARKS, rate=40, life=(0.4, 0.8), speed=(0, 0.5),
-            size=ns((0, 0.0, 0), (0.3, 0.45, 0.15), (1, 0.0, 0)),
+            size=ns((0, 0.0, 0), (0.3, 0.75, 0.2), (1, 0.0, 0)),                     # Studio look 2.12: bigger
             transp=ns((0, 0, 0), (1, 0.3, 0)),
             color=cs((0, (230, 250, 255)), (1, (150, 210, 255))), rotspeed=(-90, 90), burst=20),
     emitter('WallSnow', EMBERS, rate=30, life=(1.0, 1.4), speed=(0.5, 1.5),
-            size=ns((0, 0.18, 0.05), (1, 0.12, 0.05)),
+            size=ns((0, 0.26, 0.05), (1, 0.18, 0.05)),
             transp=ns((0, 0.1, 0), (0.85, 0.3, 0), (1, 1, 0)),
             color=cs((0, (240, 250, 255)), (1, (200, 230, 255))), light_emission=0.6,
             accel=(0, -2, 0), direction=4, spread=(30, 30), rotspeed=(-60, 60)),
