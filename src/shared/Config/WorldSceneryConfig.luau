@@ -193,10 +193,10 @@ local WorldSceneryConfig = {
 	-- and moon per area. Clear crisp stars over Frostfang, a big storybook moon over the meadow and town,
 	-- few stars through the Ember smoke. Sizes blend with the clouds.
 	SkyLook = {
-		Default = { Stars = 3500, Moon = 16, Sun = 18 },
+		Default = { Stars = 3500, Moon = 16, Sun = 21 },
 		Zones = {
-			Frostfang = { Stars = 5000, Moon = 13, Sun = 16 },
-			Ember = { Stars = 700, Moon = 9, Sun = 22 },
+			Frostfang = { Stars = 5000, Moon = 13, Sun = 21 },
+			Ember = { Stars = 700, Moon = 9, Sun = 25 },
 		} :: { [string]: { Stars: number, Moon: number, Sun: number } },
 	},
 
