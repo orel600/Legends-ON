@@ -365,7 +365,8 @@ function WildMotion.solve(rig: Rig, pose: Pose): ({ [string]: CFrame }, { [strin
 		local around = pose.about[name]
 		if around and delta then
 			local centre = pivot + whole * (around * unit) + shift
-			posOf[name] = centre + turn * (posOf[name] - centre)
+			-- the turn is in the parent's posed axes (its rotation is parentRot * turn)
+			posOf[name] = centre + (parentRot * turn * parentRot:Inverse()) * (posOf[name] - centre)
 		end
 		if extra then
 			posOf[name] += extra * unit
@@ -431,6 +432,8 @@ local function step(p: number, duty: number, stride: number, lift: number): (num
 	return lerp(-half, half, swing), lift * math.sin(math.pi * s)
 end
 
+local WOLF_TAIL = { "Tail1", "Tail2", "Tail3", "Tail4", "Tail5" }
+
 local function wolf(rig: Rig, s: State): Pose
 	local c = WildMotionConfig.Wolf
 	local pose = newPose()
@@ -455,7 +458,7 @@ local function wolf(rig: Rig, s: State): Pose
 	add(rot, "Ear1.R", V(0, 0, -window((t * 0.27 + 0.5) % 1, 0, 0.05, 0.02) * 14))
 
 	-- Tail: wags slowly standing, swings with the stride walking, streams out running.
-	for index, name in { "Tail1", "Tail2", "Tail3", "Tail4", "Tail5" } do
+	for index, name in WOLF_TAIL do
 		local lagged = (p - index * 0.07) * TAU
 		local sway = math.sin(lagged) * lerp(8, 4, run) * w
 		local wave = math.cos(lagged * 2) * 5 * run * w

@@ -5,6 +5,7 @@
 -- Missing models are normal (they live in the place, not in Rojo): then nothing happens.
 -- Studio-only "/dbg models on|off" (ReplicatedStorage attribute "ModelsEnabled") compares both.
 
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
@@ -130,6 +131,8 @@ function ModelSwap.hasCreatureTemplate(name: string): boolean
 end
 
 function ModelSwap.removeCreature(model: Model)
+	-- a removed visual takes the wild creatures' code-motion tag with it (WildCreatureAnimator)
+	CollectionService:RemoveTag(model, "WildRig")
 	local visual = model:FindFirstChild(ModelSwapConfig.VisualName)
 	if visual then
 		visual:Destroy()

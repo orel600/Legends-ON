@@ -108,8 +108,16 @@ local function track(model: Model)
 	end
 	pending[model] = true
 	task.spawn(function()
-		local visual = model:WaitForChild(ModelSwapConfig.VisualName, 10)
-		local root = model:WaitForChild("HumanoidRootPart", 10)
+		-- No give-up: a creature streamed out for a while keeps waiting until it is back or gone.
+		local visual, root
+		while model.Parent ~= nil and CollectionService:HasTag(model, WildMotionConfig.Tag) do
+			visual = model:FindFirstChild(ModelSwapConfig.VisualName)
+			root = model:FindFirstChild("HumanoidRootPart")
+			if visual and root then
+				break
+			end
+			task.wait(1)
+		end
 		pending[model] = nil
 		if not visual or not root or not root:IsA("BasePart") or model.Parent == nil then
 			return
@@ -152,7 +160,10 @@ local function track(model: Model)
 			wasWindup = false,
 			attackStart = nil,
 			flinchStart = nil,
-			deathStart = nil,
+			-- already dead when (re)tracked (streamed back in): lie still, no second fall
+			deathStart = if (tonumber(model:GetAttribute(CombatConfig.HealthAttribute)) or 1) <= 0
+				then os.clock() - 60
+				else nil,
 			roarStart = nil,
 			lastRoar = model:GetAttribute(ROAR_ATTRIBUTE), -- no cry for one that already cried
 			settled = false,
@@ -298,7 +309,7 @@ local function update(dt: number)
 		entry.distance = (entry.root.Position - origin).Magnitude
 		if entry.distance <= maxDistance then
 			if entry.deathStart then
-				pose(entry, now) -- a fall is never skipped by the cap
+				pcall(pose, entry, now) -- a fall is never skipped by the cap
 			else
 				table.insert(near, entry)
 			end
@@ -312,7 +323,11 @@ local function update(dt: number)
 	for index = 1, math.min(#near, maxCount) do
 		local entry = near[index]
 		if entry.distance <= WildMotionConfig.HalfRateDistance or (frameCount + entry.frame) % 2 == 0 then
-			pose(entry, now)
+			local ok, err = pcall(pose, entry, now)
+			if not ok then
+				tracked[entry.model] = nil -- one bad rig never stops the others (or the profiler label)
+				warn(`WildCreatureAnimator: {entry.model.Name}: {err}`)
+			end
 		end
 	end
 	debug.profileend()
