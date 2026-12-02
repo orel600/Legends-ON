@@ -250,6 +250,8 @@ local UiConfig = {
 		MaxZoom = 4,
 		ZoomStep = 1.6, -- per tap of + / -
 		StartZoom = 1,
+		PhoneHeight = 450, -- a screen this short (px) opens closer in like a phone (Studio emulator)
+		CloseRoom = 44, -- window width kept free for the close gem on its corner (px)
 		CompactStartZoom = 1.8, -- phones open closer in, centred on you
 		LabelZoom = 2.4, -- town buildings and other players get labels from this zoom up
 		CompactCampLabelZoom = 1.5, -- phones: camp names from this zoom up (the overview is small)
@@ -284,8 +286,11 @@ local UiConfig = {
 		ZoneTint = 0.45, -- zone fill = paper blended this far towards the zone's ground colour
 		-- Fog of war (WorldFogConfig): transparency of a fog cell by how many cells it is from land you
 		-- have seen (1 = touching it), so the edge fades out softly; further away = FogDeep.
-		FogFade = { 0.6, 0.32, 0.12 } :: { number },
+		-- The fog's shade steps every FogBand studs away from land you have seen (1 = nearest),
+		-- FogDeep past the last step.
+		FogFade = { 0.72, 0.5, 0.3, 0.14 } :: { number },
 		FogDeep = 0.03,
+		FogBand = 16,
 		Text = { -- player-facing
 			Title = "World Map",
 			Button = "Map",

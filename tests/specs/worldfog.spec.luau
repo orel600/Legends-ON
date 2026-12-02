@@ -8,8 +8,8 @@ return function(T)
 	local Cfg = T.require("src/shared/Config/WorldFogConfig")
 
 	describe("world fog grid", function()
-		it("covers the map sheet with a few hundred cells", function()
-			expect(F.Count > 100 and F.Count < 2000).toBe(true)
+		it("covers the map sheet with a few thousand cells at most", function()
+			expect(F.Count > 100 and F.Count < 4000).toBe(true)
 		end)
 		it("index and centre agree", function()
 			for _, i in { 1, 2, F.Cols, F.Cols + 1, math.floor(F.Count / 2), F.Count } do

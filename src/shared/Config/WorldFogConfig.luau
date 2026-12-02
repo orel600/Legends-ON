@@ -4,7 +4,7 @@
 -- The grid covers the world map's sheet (UiConfig.WorldMap.Min..Max).
 
 return {
-	Cell = 40, -- studs per grid cell (square)
+	Cell = 20, -- studs per grid cell (square); small enough that the fog's edge looks round
 	RevealRadius = 75, -- cells whose centre is this close to you clear
 	CheckSeconds = 1, -- server check per player
 	OpenMargin = 30, -- the town is mapped from the start, plus this many studs round its wall

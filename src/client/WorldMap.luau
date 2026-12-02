@@ -211,7 +211,8 @@ end
 -- A label on the board. priority: lower wins when two overlap (WorldMapLayout.declutter).
 type Labelled = { label: TextLabel, minZoom: number, priority: number }
 
-local function drawWorld(board: Frame)
+local function drawWorld(board: Frame): { { item: GuiObject, x: number, z: number } }
+	local gems: { { item: GuiObject, x: number, z: number } } = {}
 	-- Faint grid, like a surveyor's sheet.
 	local every = Config.GridEvery
 	local x = math.ceil(MIN.X / every) * every
@@ -296,7 +297,9 @@ local function drawWorld(board: Frame)
 		gem.Position = at(p.X, p.Z)
 		gem.ZIndex = 6
 		UiKit.stroke(gem, Colors.Ink, 0, 1.5)
+		table.insert(gems, { item = gem, x = p.X, z = p.Z })
 	end
+	return gems
 end
 
 ---------------------------------------------------------------------------------------------------
@@ -313,7 +316,8 @@ function WorldMap.start()
 	local setOpen: (boolean) -> ()
 	local panel = UiKit.window(
 		gui,
-		UDim2.fromScale(Config.ScreenShare.X, Config.ScreenShare.Y),
+		-- minus room for the close gem that sits on the top-right corner (phones cut it off, 2.12)
+		UDim2.new(Config.ScreenShare.X, -Config.CloseRoom, Config.ScreenShare.Y, 0),
 		UDim2.fromScale(0.5, 0.5),
 		Vector2.new(0.5, 0.5),
 		{
@@ -456,43 +460,113 @@ function WorldMap.start()
 		return i ~= nil and not seen[i]
 	end
 
-	-- Cells from the nearest seen cell (1 = touching it), up to #FogFade + 1 (= deep fog).
+	-- Each fog cell's shade comes from its distance (studs) to the nearest land you have seen, so
+	-- the edge fades out in FogFade steps with rounded corners. Pieces are runs of same-shade cells
+	-- per row, laid out in whole pixels that share their edges exactly (no gaps, no overlaps:
+	-- Studio 2.12 showed 1px seams with scale sizes).
 	local fade = Config.FogFade
-	local function fogStep(col: number, r: number): number
-		local reach = #fade
-		local best = reach + 1
-		for dr = -reach, reach do
-			local rr = r + dr
-			if rr >= 0 and rr < WorldFog.Rows then
-				for dc = -reach, reach do
-					local cc = col + dc
-					if cc >= 0 and cc < WorldFog.Cols and seen[rr * WorldFog.Cols + cc + 1] then
-						best = math.min(best, math.max(math.abs(dr), math.abs(dc)))
+	local cols, rows = WorldFog.Cols, WorldFog.Rows
+	local sub = WorldFog.Cell -- studs per piece side
+	local band = Config.FogBand -- studs per fade step
+	type Run = { row: number, from: number, to: number, piece: Frame }
+	local runs: { Run } = {}
+	local dist: { number } = table.create(WorldFog.Count, 0)
+
+	-- Distance (in cells, centre to centre) from every cell to the nearest seen one: a two-pass
+	-- chamfer sweep, a few thousand steps (cheap enough to redo whenever the fog changes).
+	local DIAG = math.sqrt(2)
+	local FAR = 1e6
+	local function sweep()
+		for i = 1, WorldFog.Count do
+			dist[i] = if seen[i] then 0 else FAR
+		end
+		local function relax(i: number, j: number, cost: number)
+			local v = dist[j] + cost
+			if v < dist[i] then
+				dist[i] = v
+			end
+		end
+		for r = 0, rows - 1 do
+			for c = 0, cols - 1 do
+				local i = r * cols + c + 1
+				if c > 0 then
+					relax(i, i - 1, 1)
+				end
+				if r > 0 then
+					relax(i, i - cols, 1)
+					if c > 0 then
+						relax(i, i - cols - 1, DIAG)
+					end
+					if c < cols - 1 then
+						relax(i, i - cols + 1, DIAG)
 					end
 				end
 			end
 		end
-		return best
+		for r = rows - 1, 0, -1 do
+			for c = cols - 1, 0, -1 do
+				local i = r * cols + c + 1
+				if c < cols - 1 then
+					relax(i, i + 1, 1)
+				end
+				if r < rows - 1 then
+					relax(i, i + cols, 1)
+					if c < cols - 1 then
+						relax(i, i + cols + 1, DIAG)
+					end
+					if c > 0 then
+						relax(i, i + cols - 1, DIAG)
+					end
+				end
+			end
+		end
 	end
 
-	-- Redraws the fog as runs of same-shade cells per row (a few hundred frames at most, reused).
+	-- Shade step of a cell: 0 = clear, 1..#fade = fading, #fade + 1 = deep fog.
+	local function shade(c: number, r: number): number
+		local d = dist[r * cols + c + 1]
+		if d <= 0 then
+			return 0
+		end
+		return math.min(#fade + 1, math.floor((d * sub - sub / 2) / band) + 1)
+	end
+
+	-- Places every run in whole pixels for the board's size now (after a redraw or a zoom).
+	local function layoutFog()
+		local width = board.Size.X.Offset
+		if width <= 0 then
+			return
+		end
+		local perStud = width / SPAN.X
+		local function px(stud: number): number
+			return math.floor(stud * perStud + 0.5)
+		end
+		for _, run in runs do
+			local x0, x1 = px(run.from * sub), px(run.to * sub)
+			local y0, y1 = px(run.row * sub), px((run.row + 1) * sub)
+			run.piece.Position = UDim2.fromOffset(x0, y0)
+			run.piece.Size = UDim2.fromOffset(x1 - x0, y1 - y0)
+		end
+	end
+
+	-- Hidden under fog: lair diamonds and waystone dots (the names go through cellOf + declutter).
+	local fogHidden: { { item: GuiObject, cell: number } } = {}
+
 	local function drawFog()
 		fogDirty = false
+		table.clear(runs)
+		sweep()
 		local used = 0
-		local cell = WorldFog.Cell
-		local w, h = cell / SPAN.X, cell / SPAN.Y
-		for r = 0, WorldFog.Rows - 1 do
-			local col = 0
-			while col < WorldFog.Cols do
-				if seen[r * WorldFog.Cols + col + 1] then
-					col += 1
-				else
-					local step = fogStep(col, r)
-					local first = col
-					col += 1
-					while col < WorldFog.Cols and not seen[r * WorldFog.Cols + col + 1] and fogStep(col, r) == step do
-						col += 1
-					end
+		for sr = 0, rows - 1 do
+			local sc = 0
+			while sc < cols do
+				local step = shade(sc, sr)
+				local first = sc
+				sc += 1
+				while sc < cols and shade(sc, sr) == step do
+					sc += 1
+				end
+				if step > 0 then
 					used += 1
 					local piece = fogPieces[used]
 					if not piece then
@@ -500,20 +574,20 @@ function WorldMap.start()
 						piece.ZIndex = 9
 						fogPieces[used] = piece
 					end
-					local deep = step > #fade
-					piece.BackgroundTransparency = if deep then Config.FogDeep else fade[step]
-					piece.Position = UDim2.fromScale(first * w, r * h)
-					-- deep fog overlaps its neighbours by a pixel (no seams); faded cells must not
-					-- (an overlap of two see-through pieces shows as a dark line)
-					local pad = if deep then 1 else 0
-					piece.Size = UDim2.new((col - first) * w, pad, h, pad)
+					piece.BackgroundTransparency = if step > #fade then Config.FogDeep else fade[step]
 					piece.Visible = true
+					table.insert(runs, { row = sr, from = first, to = sc, piece = piece })
 				end
 			end
 		end
 		for i = used + 1, #fogPieces do
 			fogPieces[i].Visible = false
 		end
+		layoutFog()
+		for _, entry in fogHidden do
+			entry.item.Visible = seen[entry.cell] == true
+		end
+		print(`[WorldMap] fog redrawn: {used} pieces`)
 	end
 
 	player:GetAttributeChangedSignal("FogSeen"):Connect(function()
@@ -578,14 +652,24 @@ function WorldMap.start()
 			return
 		end
 		built = true
-		drawWorld(board)
+		for _, gem in drawWorld(board) do
+			local cell = WorldFog.index(gem.x, gem.z)
+			if cell then
+				table.insert(fogHidden, { item = gem.item, cell = cell })
+			end
+		end
 		local stoneDots: { [string]: Frame } = {}
 		for _, place in WorldDiscoveryConfig.Places do
 			local p = place.Waystone
 			local dot = disc(board, 14, Colors.WaystoneOff, Colors.Ink, 8)
 			dot.Position = at(p.X, p.Z)
 			stoneDots[place.Id] = dot
+			local cell = WorldFog.index(p.X, p.Z)
+			if cell then
+				table.insert(fogHidden, { item = dot, cell = cell })
+			end
 		end
+		fogDirty = true
 		local colors: { [string]: Color3 } = {
 			Zone = Colors.Ink,
 			Town = Colors.Ink,
@@ -648,7 +732,7 @@ function WorldMap.start()
 		zoom = math.clamp(z, Config.MinZoom, Config.MaxZoom)
 		loggedOpen = false -- print the label count again after a zoom
 		local size, canvas = boardSize(zoom)
-		local offset = (canvas - size) / 2
+		local offset = Vector2.new(math.floor((canvas.X - size.X) / 2), math.floor((canvas.Y - size.Y) / 2))
 		board.Size = UDim2.fromOffset(size.X, size.Y)
 		board.Position = UDim2.fromOffset(offset.X, offset.Y)
 		sheet.CanvasSize = UDim2.fromOffset(canvas.X, canvas.Y)
@@ -663,6 +747,7 @@ function WorldMap.start()
 				want[entry.label] = zoom >= entry.minZoom - 1e-3
 			end
 		end
+		layoutFog()
 		zoomIn.AutoButtonColor = zoom < Config.MaxZoom
 		zoomOut.AutoButtonColor = zoom > Config.MinZoom
 		UiKit.style(zoomIn, if zoom < Config.MaxZoom - 1e-3 then "Plain" else "Off")
@@ -717,7 +802,15 @@ function WorldMap.start()
 				priority = entry.priority,
 			}
 		end
-		for i = #ordered + 1, #items do
+		-- Your arrow: no name may sit on it (Studio 2.12: "Biter Den" / "Town Gate" under it).
+		local youAt = Vector2.new(you.Position.X.Scale, you.Position.Y.Scale) * boardSz + boardPos - scroll
+		items[#ordered + 1] = {
+			lo = youAt - Vector2.new(13, 13),
+			hi = youAt + Vector2.new(13, 13),
+			want = you.Visible,
+			priority = -math.huge,
+		}
+		for i = #ordered + 2, #items do
 			items[i] = nil
 		end
 		local shown = WorldMapLayout.declutter(items, view)
@@ -814,7 +907,7 @@ function WorldMap.start()
 				end
 			end
 		end
-		hereName.Text = zoneName(player:GetAttribute("Zone")) or "?"
+		hereName.Text = zoneName(player:GetAttribute("Zone")) or (if region then region.name else nil) or "?"
 	end
 
 	local function place(marker: Marker, position: Vector3?, text: string?)
@@ -925,7 +1018,10 @@ function WorldMap.start()
 			-- Every open starts fresh: phones closer in, all centred on you. (Asked now, not at
 			-- start: Studio's device emulator changes it.)
 			-- Touch screens only: a small PC window still opens on the whole world (Studio 1.12).
-			local startZoom = if UiKit.isTouch() then Config.CompactStartZoom else Config.StartZoom
+			-- (or a phone-high screen: Studio's phone emulator has a keyboard, so isTouch is false there)
+			local camera = workspace.CurrentCamera
+			local phone = UiKit.isTouch() or (camera ~= nil and camera.ViewportSize.Y <= Config.PhoneHeight)
+			local startZoom = if phone then Config.CompactStartZoom else Config.StartZoom
 			task.defer(function()
 				-- after the layout settles (AbsoluteSize is real now)
 				zoom = startZoom
