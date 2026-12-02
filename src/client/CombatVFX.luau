@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
 local CombatVFXConfig = require(ReplicatedStorage.Shared.Config.CombatVFXConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
+local HeroPose = require(script.Parent.HeroPose)
 
 local CombatVFX = {}
 
@@ -101,7 +102,7 @@ local function onAttack(attacker: Model, actionId: string)
 	if not action then
 		return
 	end
-	task.delay(action.Windup, function()
+	task.delay(action.Windup + HeroPose.midStrikeDelay(attacker, actionId), function() -- blade in front
 		if not attacker.Parent then
 			return
 		end

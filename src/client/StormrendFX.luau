@@ -20,6 +20,7 @@ local TweenService = game:GetService("TweenService")
 
 local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
 local CharacterAnimator = require(script.Parent.CharacterAnimator)
+local HeroPose = require(script.Parent.HeroPose)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
 local StormrendConfig = require(ReplicatedStorage.Shared.Config.StormrendConfig)
@@ -506,7 +507,7 @@ function chargeStateChanged(sword: Sword)
 	if sword.swing then
 		sword.swing:Cancel()
 	end
-	if charging and CharacterAnimator.playsState(sword.owner, "Charging") then
+	if charging and (CharacterAnimator.playsState(sword.owner, "Charging") or HeroPose.drives(sword.owner)) then
 		sword.surgeUntil = math.huge -- the arcs surge; the charge clip moves the arm, no weld wind-back
 		weld.C0 = sword.restC0
 		return
@@ -663,8 +664,8 @@ local function onAttack(attacker: Model, actionId: string)
 			end
 		end)
 	end
-	if CharacterAnimator.playsAttack(attacker, actionId) then
-		-- The attack clip swings the arm (ARI: the clips assume no extra swing): the blade stays at its
+	if CharacterAnimator.playsAttack(attacker, actionId) or HeroPose.drives(attacker, actionId) then
+		-- The attack clip (or HeroPose on the plain R15 avatar) swings the arm (ARI: the clips assume no extra swing): the blade stays at its
 		-- grip rest; only the trail follows the strike.
 		sword.swingToken += 1
 		sword.swingLive = nil
@@ -696,7 +697,7 @@ local function onAttack(attacker: Model, actionId: string)
 	local root = ownerRoot(sword)
 	local start = if root then root.Position else nil
 	local run = BURSTS[flavour]
-	task.delay(windup, function()
+	task.delay(windup + HeroPose.midStrikeDelay(attacker, actionId), function() -- blade in front
 		if swords[sword.model] and not gearOn(sword) then
 			if VFX.CodeBursts then
 				run(sword, start)

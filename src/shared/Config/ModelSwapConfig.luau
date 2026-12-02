@@ -123,7 +123,7 @@ local ModelSwapConfig = {
 				Grip = "LeftGripAttachment",
 				BodyOffset = Vector3.new(-1.2, 2.2, 0), -- QUINN (left hand = -X); 2.2 for the Stormstring bow at 0.8
 				BodyRotationDegrees = Vector3.zero,
-				R15GripRotationDegrees = Vector3.new(60, 0, 0), -- plain R15: bow up, tilted 30 deg ahead of the arm
+				R15GripRotationDegrees = Vector3.zero, -- plain R15: along the thumb (HeroPoseConfig holds it upright)
 			},
 			{
 				Weapon = "Quiver",
@@ -143,7 +143,7 @@ local ModelSwapConfig = {
 				-- Rigged rest grip (Orel yes 19.11, ARI measured in Studio on SwordFighterRig): blade forward
 				-- and 45 deg down, edges front / back; the attack clips are authored for it.
 				RigGripRotationDegrees = Vector3.new(44.59, -90, 0),
-				R15GripRotationDegrees = Vector3.new(45, 0, 0), -- plain R15: blade ahead and up, clear of the arm
+				R15GripRotationDegrees = Vector3.zero, -- plain R15: blade out of the fist along the thumb (HeroPoseConfig)
 				Swing = true,
 			},
 		},
@@ -156,7 +156,7 @@ local ModelSwapConfig = {
 				-- Crystal Staff's pivot is its grip centre too); was 2.6 for ARI's staff.
 				BodyOffset = Vector3.new(1.5, 2.2, 0),
 				BodyRotationDegrees = Vector3.zero,
-				R15GripRotationDegrees = Vector3.new(70, 0, 0), -- plain R15: staff up, leaning 20 deg ahead of the arm
+				R15GripRotationDegrees = Vector3.zero, -- plain R15: along the thumb, upright in the HeroPoseConfig hold
 				-- One grip weld only, so the staff's own crystal / shard welds stay free for the client
 				-- spin (CrystalStaffSpin). Nothing swings it (StormrendFX only drives Stormrend).
 				Swing = true,
@@ -173,7 +173,7 @@ local ModelSwapConfig = {
 				Grip = "RightGripAttachment",
 				BodyOffset = Vector3.new(1.3, 1.8, 0), -- QUINN (right hand = +X): the Twin Hooks grip at the hand
 				BodyRotationDegrees = Vector3.new(180, 0, 0), -- blade down (if it reads badly: -90 = forward)
-				R15GripRotationDegrees = Vector3.zero, -- plain R15: blade straight ahead
+				R15GripRotationDegrees = Vector3.new(200, 0, 0), -- plain R15: reverse grip, blade down past the little finger
 			},
 			{
 				Weapon = "BladeR",
@@ -181,7 +181,7 @@ local ModelSwapConfig = {
 				Grip = "LeftGripAttachment",
 				BodyOffset = Vector3.new(-1.3, 1.8, 0), -- QUINN (left hand = -X): the Twin Hooks grip at the hand
 				BodyRotationDegrees = Vector3.new(180, 0, 0), -- blade down (if it reads badly: -90 = forward)
-				R15GripRotationDegrees = Vector3.zero, -- plain R15: blade straight ahead
+				R15GripRotationDegrees = Vector3.new(200, 0, 0), -- plain R15: reverse grip, blade down past the little finger
 			},
 		},
 		-- Storm Maces (StormMacesBuilder) CROSSED ON THE BACK (Orel's standing order for the tank).
