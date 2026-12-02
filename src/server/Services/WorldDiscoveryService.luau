@@ -329,21 +329,28 @@ end
 
 local fellAt: { [Player]: Vector3 } = {}
 
+local function hookDeath(player: Player, character: Model)
+	local humanoid = character:WaitForChild("Humanoid", 10)
+	if humanoid and humanoid:IsA("Humanoid") then
+		humanoid.Died:Connect(function()
+			local root = character:FindFirstChild("HumanoidRootPart")
+			local zone = player:GetAttribute("Zone")
+			-- open world only, never in town or an arena run (those keep their own spawns)
+			if root and root:IsA("BasePart") and zone ~= "Town" and inWorld(player) then
+				fellAt[player] = root.Position
+			end
+		end)
+	end
+end
+
 local function watchDeaths(player: Player)
+	if player.Character then
+		task.spawn(hookDeath, player, player.Character)
+	end
 	player.CharacterAdded:Connect(function(character: Model)
 		local spot = fellAt[player]
 		fellAt[player] = nil
-		local humanoid = character:WaitForChild("Humanoid", 10)
-		if humanoid and humanoid:IsA("Humanoid") then
-			humanoid.Died:Connect(function()
-				local root = character:FindFirstChild("HumanoidRootPart")
-				local zone = player:GetAttribute("Zone")
-				-- open world only, never in town or an arena run (those keep their own spawns)
-				if root and root:IsA("BasePart") and zone ~= "Town" and inWorld(player) then
-					fellAt[player] = root.Position
-				end
-			end)
-		end
+		task.spawn(hookDeath, player, character)
 		local d = disc(player)
 		if not spot or not d then
 			return
@@ -355,7 +362,8 @@ local function watchDeaths(player: Player)
 				best, bestDistance = placeId, distance
 			end
 		end
-		if not best then
+		-- only when that stone is nearer than the town spawn (the plaza, x 0 z 0)
+		if not best or bestDistance >= Vector3.new(spot.X, 0, spot.Z).Magnitude then
 			return
 		end
 		-- after the spawn location placed the character (and its own scripts ran)
@@ -363,7 +371,6 @@ local function watchDeaths(player: Player)
 			local root = character:WaitForChild("HumanoidRootPart", 5)
 			if root and character.Parent and alive(player) then
 				character:PivotTo(arrivePoint(best))
-				lastTravel[player] = os.clock()
 				RewardService.notify(player, fill(Cfg.Text.RespawnAt, { name = placeById[best].Name }))
 			end
 		end)

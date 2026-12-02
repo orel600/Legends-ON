@@ -78,12 +78,18 @@ local function busy(): boolean
 	local character = Players.LocalPlayer.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	if root and root:IsA("BasePart") then
+		local here = root.Position
+		local range = DailyConfig.FightRange
 		for _, model in CollectionService:GetTagged(CombatConfig.Tag) do
-			if model ~= character and model:IsA("Model") and not Players:GetPlayerFromCharacter(model) then
-				local body = model.PrimaryPart
+			-- wild creatures only (they carry "Creature"; players and training dummies don't count)
+			local body = if model:IsA("Model") then model.PrimaryPart else nil
+			if body and math.abs(body.Position.X - here.X) < range and math.abs(body.Position.Z - here.Z) < range then
 				local health = model:GetAttribute(CombatConfig.HealthAttribute)
-				local alive = type(health) ~= "number" or health > 0
-				if alive and body and (body.Position - root.Position).Magnitude < DailyConfig.FightRange then
+				if
+					model:GetAttribute("Creature") ~= nil
+					and (type(health) ~= "number" or health > 0)
+					and (body.Position - here).Magnitude < range
+				then
 					return true
 				end
 			end

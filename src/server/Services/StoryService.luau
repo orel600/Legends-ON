@@ -268,7 +268,22 @@ local function onHeroDied(player: Player, at: Vector3)
 	end
 end
 
+local function hookHero(player: Player, character: Model)
+	local humanoid = character:WaitForChild("Humanoid", 10)
+	if humanoid and humanoid:IsA("Humanoid") then
+		humanoid.Died:Connect(function()
+			local root = character:FindFirstChild("HumanoidRootPart")
+			if root and root:IsA("BasePart") then
+				onHeroDied(player, root.Position)
+			end
+		end)
+	end
+end
+
 local function watchHero(player: Player)
+	if player.Character then
+		task.spawn(hookHero, player, player.Character)
+	end
 	player.CharacterAdded:Connect(function(character: Model)
 		local hint = tooToughHint[player]
 		tooToughHint[player] = nil
@@ -279,15 +294,7 @@ local function watchHero(player: Player)
 				end
 			end)
 		end
-		local humanoid = character:WaitForChild("Humanoid", 10)
-		if humanoid and humanoid:IsA("Humanoid") then
-			humanoid.Died:Connect(function()
-				local root = rootOf(player)
-				if root then
-					onHeroDied(player, root.Position)
-				end
-			end)
-		end
+		task.spawn(hookHero, player, character)
 	end)
 end
 
