@@ -175,6 +175,37 @@ What fixes it, cheapest first (nothing here is ARI uploading):
 2. **The clips in Orel's place:** either Orel's account re-uploads the two KeyframeSequences (2 uploads, Orel's yes, `AssetIds` changes), or the game is published from Nir's account. In Studio only, the `BossClips` KeyframeSequences play without any upload.
 3. Only if Nir has no usable model: ARI builds one in Blender, rigged to the existing clip skeleton. That is days of work plus uploads. Not recommended while Nir's model exists.
 
+## W16 / W18 / W25: placeholders QUINN saw in use (added 2.12.2026, integrate @345dacf)
+
+**What they wear today:**
+
+| Slot | Role | Borrowed model (`ModelSwapConfig.CreatureVisualOf`) | Code dressing (`CreatureDressingConfig`) | Why it still reads as a placeholder |
+|---|---|---|---|---|
+| W16 warden | buffer, shields every creature near it | W8 (720 tris) | a floating gold halo | the W8 core with a halo on top: the right job, but obviously a W8 |
+| W18 champion | elite, stage 2 (guard, leap, charge from half health) | W9 (6.8k; 3.4k after the low-poly import) | a spiked crown and a red cape | a W9 wearing parts. It is the elite players fight alone, so the sameness shows most |
+| W25 brood mother | elite, stage 3 (big, slow, hatches W26 broodlings) | W9, the same as W18 | egg sacs on the back | the second W9 elite; also shares the body with W18 and W9 |
+
+**Nir's models: none fit.**
+- His 10 open-world creatures (Rimeclaw, Cindermaw, Gnarlhorn, ThornhideCharger, Bogspitter, MossbackBrute, Thornfang, BogToad, RotCrawler, RotSprout) each already have their own identity in the world and the Book (`BookConfig`).
+- Reusing one for a wave slot would show players the same creature with a different job. That's worse than a cousin with dressing.
+- None was made for a buffer, a guarded champion or a spawner.
+
+**Plan, cheapest first:**
+
+| Step | What | Cost | Who | Fixes |
+|---|---|---|---|---|
+| 0 | Code dressing | free | BOB (done) | already live. Keeps the role readable, not the identity |
+| 1 | **Recolour texture** on the same mesh: a hue and value shift of the cousin's 1024 texture (W18: iron and blood red; W25: pale, sickly green) | 1 image upload per slot, no credits | ARI (Blender / OpenCV, local) | W18 and W25 stop looking like W9 at a glance; the dressing stays on top |
+| 2 | **Kitbash mesh** in Blender on the low-poly cousin (3.4k base, ≤ 4k result): W18 gets armour plates and horns fused into the body; W25 gets a swollen abdomen with egg growths; W16 gets shield rings around the W8 core (≤ 1k) | 1 mesh upload per slot (+ the step-1 texture), no credits | ARI | a real silhouette of their own; the matching dressing pieces can then be switched off (`Enabled = false`) |
+| 3 | A new model (Tripo through Orel's account, or NOVA) | Tripo credits or NOVA time; the upload | NOVA / ARI clean-up | unique creatures. Only if Orel wants it after seeing step 2 |
+
+**Recommended order:**
+1. **W18** step 1 then step 2. It is the stage 2 elite and is seen alone.
+2. **W25**, the same steps. Stage 3.
+3. **W16** step 2 only. The halo already gives the warden its identity, and the W8 body is tiny.
+
+**Cost:** steps 1-2 for all three = 3 images + 3 meshes to upload, no credits, about one ARI session.
+
 ## Questions for Nir (art), for MAX's list
 
 1. **Gnarlhorn and the other creatures in `models/Creatures.rbxm`:** are their meshes public, or at least loadable in a place Orel owns? May we import the file into Orel's dev place?
