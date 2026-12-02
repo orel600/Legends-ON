@@ -12,6 +12,7 @@ local GatherFunConfig = require(ReplicatedStorage.Shared.Config.GatherFunConfig)
 local PlayerData = require(script.Parent.PlayerData)
 local Remotes = require(script.Parent.Remotes)
 local RewardService = require(script.Parent.RewardService)
+local PromptGuard = require(script.Parent.PromptGuard)
 
 local FX = "GatherFx"
 local Tools = GatherFunConfig.Tools
@@ -118,7 +119,11 @@ function GatherFun.addUpgradePrompt(part: BasePart, objectText: string, distance
 	prompt.UIOffset = Vector2.new(0, 90) -- under the Sell button with a clear gap (Asta 29.11: 70 touched it)
 	prompt.Exclusivity = Enum.ProximityPromptExclusivity.AlwaysShow
 	prompt.Parent = part
-	prompt.Triggered:Connect(onUpgrade)
+	prompt.Triggered:Connect(function(player: Player)
+		if PromptGuard.allow(player, prompt) then
+			onUpgrade(player)
+		end
+	end)
 end
 
 -- ===== Frenzy and lucky hits =====

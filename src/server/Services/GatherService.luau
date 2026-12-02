@@ -26,6 +26,7 @@ local Remotes = require(script.Parent.Remotes)
 local RewardService = require(script.Parent.RewardService)
 local TownProps = require(script.Parent.TownProps)
 local Boosts = require(script.Parent.Boosts)
+local PromptGuard = require(script.Parent.PromptGuard)
 
 local DROP_SECONDS = 0.12 -- the fallen tree drops the last bit onto the ground (clients draw it)
 local COOLDOWN_MARGIN = 0.02 -- seconds a swing may come early and still count
@@ -789,7 +790,11 @@ local function buildTrader(parent: Instance)
 	prompt.HoldDuration = 0
 	prompt.Exclusivity = Enum.ProximityPromptExclusivity.AlwaysShow
 	prompt.Parent = m.PrimaryPart
-	prompt.Triggered:Connect(onSell)
+	prompt.Triggered:Connect(function(player: Player)
+		if PromptGuard.allow(player, prompt) then
+			onSell(player)
+		end
+	end)
 	GatherFun.addUpgradePrompt(m.PrimaryPart :: BasePart, trader.Name, trader.PromptDistance)
 end
 
