@@ -20,6 +20,7 @@ local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
 local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
 local WildConfig = require(ReplicatedStorage.Shared.Config.WildConfig)
 local WildLooksConfig = require(ReplicatedStorage.Shared.Config.WildLooksConfig)
+local WildMotionConfig = require(ReplicatedStorage.Shared.Config.WildMotionConfig)
 local ArenaService = require(script.Parent.ArenaService)
 local CreatureService = require(script.Parent.CreatureService)
 local HealthService = require(script.Parent.HealthService)
@@ -380,6 +381,12 @@ local function dress(model: Model)
 		if ModelSwap.applyCreature(model, typeId, def.Role, root, look.Model, look.ModelSize) then
 			model:SetAttribute("WindupFillTransparency", 0.8) -- keeps the model readable in the windup flash
 			model:SetAttribute("DisplayName", look.Name)
+			-- Secre 5: its bones are posed by each client (WildCreatureAnimator); the corpse fades
+			-- only after the fall (a leader's slower fall keeps its own, longer delay)
+			if model:GetAttribute("CorpseFadeDelay") == nil then
+				model:SetAttribute("CorpseFadeDelay", WildMotionConfig.DeathSeconds)
+			end
+			CollectionService:AddTag(model, WildMotionConfig.Tag)
 			return
 		end
 	end
