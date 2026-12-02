@@ -18,6 +18,12 @@ local MageSpellFXConfig = {
 		Speed = 120, -- studs / second (a 10 stud cone hit lands in under 0.1 s)
 		MinSeconds = 0.13, -- even point blank the bolt is seen leaving the staff (Asta: invisible when wolves touch the hero)
 		Arc = 0.8, -- studs of sideways curve at the middle (alternates per bolt: reads as magic)
+		-- Closer than CloseRange the flight loops up and out (Asta 2.12: with wolves touching the hero
+		-- the bolt was only a violet puff). At 0 studs: +CloseLift up, +CloseSide sideways, +CloseExtraSeconds.
+		CloseRange = 7,
+		CloseLift = 3,
+		CloseSide = 1.5,
+		CloseExtraSeconds = 0.09,
 		TrailSeconds = 0.18,
 		LightRange = 10,
 		LightBrightness = 3,

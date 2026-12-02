@@ -145,14 +145,18 @@ local function flyBolt(from: Vector3, getTarget: () -> Vector3, fizzle: boolean)
 	connection = RunService.RenderStepped:Connect(function()
 		local target = getTarget()
 		local distance = (target - from).Magnitude
-		local seconds = math.max(distance / Bolt.Speed, Bolt.MinSeconds)
+		-- point blank (wolves touching the hero): the bolt loops up and over instead of a 2 stud hop
+		local close = math.clamp((Bolt.CloseRange - distance) / Bolt.CloseRange, 0, 1)
+		local seconds = math.max(distance / Bolt.Speed, Bolt.MinSeconds + close * Bolt.CloseExtraSeconds)
 		local t = math.clamp((os.clock() - started) / seconds, 0, 1)
 		local direction = if distance > 1e-3 then (target - from).Unit else Vector3.zAxis
 		local sideways = direction:Cross(Vector3.yAxis)
 		if sideways.Magnitude < 1e-3 then
 			sideways = Vector3.xAxis
 		end
-		local bend = sideways.Unit * side * Bolt.Arc * math.sin(math.pi * t)
+		local arc = math.sin(math.pi * t)
+		local bend = sideways.Unit * side * (Bolt.Arc + close * Bolt.CloseSide) * arc
+			+ Vector3.yAxis * close * Bolt.CloseLift * arc
 		local position = from:Lerp(target, t) + bend
 		core.CFrame = CFrame.new(position)
 		glow.CFrame = core.CFrame
