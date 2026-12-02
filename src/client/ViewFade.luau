@@ -117,6 +117,12 @@ local function blocks(part: BasePart, eye: Vector3, target: Vector3): boolean
 	return clip(from.X, step.X, half.X) and clip(from.Y, step.Y, half.Y) and clip(from.Z, step.Z, half.Z)
 end
 
+-- Flat ground pieces (worn grass, patches) lie at knee-line height: never faded for the knee line.
+local function solid(part: BasePart): boolean
+	local s = part.Size
+	return math.min(s.X, s.Y, s.Z) >= Cfg.KneeMinThickness
+end
+
 local function setFade(part: BasePart, amount: number)
 	if part.LocalTransparencyModifier ~= amount then
 		part.LocalTransparencyModifier = amount
@@ -145,6 +151,9 @@ function ViewFade.start()
 		local head = character and character:FindFirstChild("Head") :: BasePart?
 		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 		local target = if head then head.Position elseif root then root.Position else nil
+		-- Asta (2.12): a low tent in front of you never crossed the line to your head, yet its slope
+		-- hid your legs at the bottom of the screen: the line to your knees counts too
+		local knees = if root then root.Position - Vector3.new(0, Cfg.KneeDrop, 0) else nil
 		table.clear(now)
 		table.clear(seen)
 		if camera and target then
@@ -169,7 +178,10 @@ function ViewFade.start()
 									part.Parent ~= nil
 									and not (invisicam and part.CanQuery)
 									and part.Transparency < 0.9
-									and blocks(part, eye, target)
+									and (
+										blocks(part, eye, target)
+										or (knees ~= nil and solid(part) and blocks(part, eye, knees))
+									)
 								then
 									now[part] = true
 								end
