@@ -397,7 +397,7 @@ local function wornBadge(parent: Instance)
 	b.ZIndex = 4
 	UiKit.corner(b, 11)
 	UiKit.stroke(b, Theme.TextColor, 0, 1.5)
-	local t = UiKit.label(b, "\u{2714}", 15)
+	local t = UiKit.label(b, "✔", 15)
 	t.ZIndex = 4
 	t.TextStrokeTransparency = 1
 	b.Parent = parent
