@@ -1167,7 +1167,9 @@ local function applyLook()
 end
 
 -- Another system owns the sky while any "<Name>_State" attribute on ReplicatedStorage is not Idle
--- (Stage 1 / Stage 2 runs), or while someone else's Atmosphere is in Lighting.
+-- (Stage 1 / Stage 2 runs), or while a run's own Atmosphere is in Lighting
+-- (TownConfig.Lighting.RunAtmosphereNames). An Atmosphere we do not know is left alone: the place
+-- file's own one is not a sky owner, and treating it as one stopped the town clock for good.
 local function skyBusy(): boolean
 	for name, value in ReplicatedStorage:GetAttributes() do
 		if string.sub(name, -6) == "_State" and value ~= nil and value ~= "Idle" then
@@ -1175,7 +1177,7 @@ local function skyBusy(): boolean
 		end
 	end
 	for _, child in Lighting:GetChildren() do
-		if child:IsA("Atmosphere") and child ~= haze then
+		if child:IsA("Atmosphere") and child ~= haze and TownConfig.Lighting.RunAtmosphereNames[child.Name] then
 			return true
 		end
 	end
