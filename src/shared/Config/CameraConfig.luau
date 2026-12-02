@@ -125,8 +125,10 @@ local CameraConfig = {
 	-- emitters when YOUR charged hit / combo finisher connects. Never the server, input or anyone else.
 	HitStop = {
 		Enabled = true,
-		Seconds = 0.05,
-		LightSeconds = 0.03, -- Gauche 3: a shorter pause on every other hit you land
+		-- Combat feel 2.12: 0.03 s was 2 frames at 60 fps, too short to feel (Asta 3); top action RPGs
+		-- sit around 4-5 frames on a normal hit.
+		Seconds = 0.08,
+		LightSeconds = 0.06, -- Gauche 3: a shorter pause on every other hit you land
 	},
 }
 
