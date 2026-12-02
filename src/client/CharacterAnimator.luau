@@ -42,6 +42,7 @@ type Rig = {
 	clips: { [string]: AnimationTrack }, -- attack / state clips by clip name (loaded once)
 	attackToken: number, -- bumps on every new attack / interrupt (a running chain stops)
 	attackTrack: AnimationTrack?, -- the phase clip playing now
+	attackActionId: string?, -- what played last, so a chained combo step can hand over with no fade
 	attackSpeed: number,
 	stopDebt: number, -- hit-stop seconds the attack chain still has to wait out
 	stateName: string?, -- the ActionState the state clips were last set for
@@ -299,6 +300,13 @@ end
 
 local function playAttack(rig: Rig, actionId: string)
 	local plan = readyAttack(rig, actionId)
+	-- A step that CONTINUES the combo the last one started hands over with no fade at all, so four
+	-- stabs cut from one take read as one motion instead of four clips (ARI / DANA 2.12: at 0.25 s a
+	-- stab, a 0.06 s fade-in is a quarter of the clip and reads as a stutter). Anything else - a new
+	-- chain, another action - still fades in normally.
+	local previousAction = Actions.get(rig.attackActionId or "")
+	local chained = previousAction ~= nil and previousAction.ComboNext == actionId
+	rig.attackActionId = actionId
 	stopAttack(rig, AnimationConfig.PhaseFade) -- any attack (clip or not) ends the previous chain
 	local action = Actions.get(actionId)
 	if not plan or not action then
@@ -330,13 +338,14 @@ local function playAttack(rig: Rig, actionId: string)
 			track.Looped = false
 			if splits then
 				if i == 1 then
-					track:Play(AnimationConfig.FadeIn, 1, speed)
+					track:Play(if chained then AnimationConfig.PhaseFade else AnimationConfig.FadeIn, 1, speed)
 				else
 					track:AdjustSpeed(speed)
 				end
 				track.TimePosition = splits[i] -- the exact boundary, whatever the waits drifted by
 			else
-				track:Play(if i == 1 then AnimationConfig.FadeIn else AnimationConfig.PhaseFade, 1, speed)
+				local first = if chained then AnimationConfig.PhaseFade else AnimationConfig.FadeIn
+				track:Play(if i == 1 then first else AnimationConfig.PhaseFade, 1, speed)
 				if previous and previous ~= track then
 					previous:Stop(AnimationConfig.PhaseFade)
 				end

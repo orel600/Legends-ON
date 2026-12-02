@@ -46,14 +46,14 @@ local ArcherKitConfig = {
 		Three = {
 			Damage = { 8, 8, 8 }, -- doc
 			-- doc: 0.45 s, 0.45 s, then 0.3 s between shots = windup + 0.1 active + recovery
-			Windup = { 0.15, 0.15, 0.1 }, -- BOB PLACEHOLDER (split of the doc's gaps)
-			Recovery = { 0.2, 0.2, 0.1 }, -- BOB PLACEHOLDER
+			Windup = { 0.15, 0.15, 0.1 }, -- doc (DANA kit-timings-final, signed 2.12): the burst accelerates (shot 3 is faster, not bigger)
+			Recovery = { 0.2, 0.2, 0.1 }, -- doc (DANA kit-timings-final, signed 2.12)
 			MoveSpeedMultiplier = 0, -- doc: stands still while shooting
 		},
 		TwoMoving = {
 			Damage = { 7, 7 }, -- doc
-			Windup = { 0.15, 0.15 }, -- BOB PLACEHOLDER (doc: 0.5 s between shots)
-			Recovery = { 0.25, 0.25 }, -- BOB PLACEHOLDER
+			Windup = { 0.15, 0.15 }, -- doc (DANA kit-timings-final, signed 2.12)
+			Recovery = { 0.25, 0.25 }, -- doc (DANA kit-timings-final, signed 2.12): the longer settle is the price of shooting while moving
 			MoveSpeedMultiplier = 0.8, -- doc
 		},
 	},
@@ -65,16 +65,16 @@ local ArcherKitConfig = {
 		Range = 90, -- doc
 		Recovery = 0.5, -- doc
 		MarkSeconds = 5, -- doc: leaves "Marked" (the assassin's opener)
-		Windup = 0.1, -- BOB PLACEHOLDER
-		Cooldown = 1, -- BOB PLACEHOLDER
+		Windup = 0.1, -- doc (DANA kit-timings-final, signed 2.12)
+		Cooldown = 1, -- BOB PLACEHOLDER (cooldowns are not in her table)
 	},
 
 	Net = {
 		RootSeconds = 1.5, -- doc: the target can't move but still attacks
 		Range = 40, -- doc
 		Cooldown = 10, -- doc
-		Windup = 0.2, -- BOB PLACEHOLDER
-		Recovery = 0.3, -- BOB PLACEHOLDER
+		Windup = 0.2, -- doc (DANA kit-timings-final, signed 2.12): the wind-up reads as a commitment (10 s cooldown)
+		Recovery = 0.3, -- doc (DANA kit-timings-final, signed 2.12)
 	},
 
 	Rain = {
@@ -84,17 +84,21 @@ local ArcherKitConfig = {
 		Radius = 8, -- doc
 		Range = 50, -- doc
 		Cooldown = 10, -- doc
-		LandDelaySeconds = 0.6, -- BOB PLACEHOLDER: shot goes up, lands this much later
-		Windup = 0.2, -- BOB PLACEHOLDER
-		Recovery = 0.3, -- BOB PLACEHOLDER
+		LandDelaySeconds = 0.6, -- doc (DANA kit-timings-final, signed 2.12): arrows land this long after the hit frame
+		-- 0.20 -> 0.25, the ONE value her sign-off changed: it is aimed upward at the ground, the
+		-- aim-up pose needs frames, and 0.25 matches the mage's Cold Burst so the two share a rhythm.
+		Windup = 0.25, -- doc (DANA kit-timings-final, signed 2.12)
+		Recovery = 0.3, -- doc (DANA kit-timings-final, signed 2.12)
 	},
 
 	Escape = {
 		Distance = 12, -- doc
 		BackCooldown = 4, -- doc
 		AnyDirectionCooldown = 6, -- doc
-		Seconds = 0.25, -- BOB PLACEHOLDER
-		Recovery = 0.15, -- BOB PLACEHOLDER
+		-- The escape order across the kits is deliberate and must be kept if any of them changes:
+		-- blink 0.15 -> dash 0.20 -> roll 0.25. The more physical the escape, the longer its windup.
+		Seconds = 0.25, -- doc (DANA kit-timings-final, signed 2.12)
+		Recovery = 0.15, -- doc (DANA kit-timings-final, signed 2.12)
 	},
 
 	Ammo = {
