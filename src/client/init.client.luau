@@ -65,6 +65,7 @@ local SettingsPanel = require(script.SettingsPanel)
 local TitleScreen = require(script.TitleScreen)
 local TownMap = require(script.TownMap)
 local WorldLife = require(script.WorldLife)
+local ViewFade = require(script.ViewFade)
 local WorldDiscoveryUi = require(script.WorldDiscoveryUi)
 local Tutorial = require(script.Tutorial)
 local PortalCountdown = require(script.PortalCountdown)
@@ -85,9 +86,11 @@ local WorldMap = require(script.WorldMap)
 
 -- Each start() runs in its own pcall: one failing system warns instead of stopping every
 -- system after it (audit 2.12 #5). pcall can yield, so starts that wait still work.
+local failedStarts: { string } = {}
 local function safeStart(name: string, start: () -> ())
 	local ok, err = pcall(start)
 	if not ok then
+		table.insert(failedStarts, name)
 		warn(`[init] {name}.start failed: {err}`)
 	end
 end
@@ -153,6 +156,7 @@ safeStart("BountyLine", BountyLine.start)
 safeStart("Errands", Errands.start) -- town errand line + "!"/"?" over givers + find beacons
 safeStart("Story", Story.start) -- the main story: top line + arrow, light column, "!" on the Elder, chapter cards
 safeStart("GatherFx", GatherFx.start) -- chopping / mining show in the open world
+safeStart("ViewFade", ViewFade.start) -- props the camera can't see turn see-through while they block your view
 safeStart("GatherBag", GatherBag.start) -- wood + stone counter next to the coins
 safeStart("GatherJuice", GatherJuice.start) -- gathering sounds, lucky hits, Frenzy, golden nodes, rare finds, tool upgrades
 safeStart("WildEliteFx", WildEliteFx.start) -- elite / boss power tells fill up, trophy gems spin and sparkle
@@ -182,3 +186,8 @@ safeStart("GearBag", GearBag.start) -- the gear bag: everything you found, tap t
 safeStart("WorldMap", WorldMap.start) -- the full world map: Menu > Map, the Map button / M, or tap the compass
 safeStart("CapeSway", CapeSway.start) -- legend-set capes lean back as heroes run (thread "Luck 5")
 task.spawn(PerfProbe.start) -- real-device frame rate + memory, one sample a minute (thread "Lucky 3")
+
+-- One clear line when anything failed to start (the game runs on without it: look here first).
+if #failedStarts > 0 then
+	warn(`[init] {#failedStarts} system(s) failed to start: {table.concat(failedStarts, ", ")}`)
+end

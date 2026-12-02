@@ -121,9 +121,11 @@ HealthService.onDamaged(function(target: HealthService.Combatant, amount: number
 end)
 -- Each start() runs in its own pcall: one failing system warns instead of stopping every
 -- system after it (audit 2.12 #5). pcall can yield, so starts that wait still work.
+local failedStarts: { string } = {}
 local function safeStart(name: string, start: () -> ())
 	local ok, err = pcall(start)
 	if not ok then
+		table.insert(failedStarts, name)
 		warn(`[init] {name}.start failed: {err}`)
 	end
 end
@@ -208,6 +210,11 @@ task.spawn(Validator.run, ArenaService.ROOM_COUNT)
 -- PlayerData and CharacterService hook into PlayerService, so they start first.
 PlayerData.start()
 PlayerService.start()
+
+-- One clear line when anything failed to start (the game runs on without it: look here first).
+if #failedStarts > 0 then
+	warn(`[init] {#failedStarts} system(s) failed to start: {table.concat(failedStarts, ", ")}`)
+end
 
 -- Last: only now can clients see the remotes, so no call arrives before the server is ready.
 Remotes.publish()

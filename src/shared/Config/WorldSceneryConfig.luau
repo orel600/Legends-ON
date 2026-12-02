@@ -153,26 +153,17 @@ local WorldSceneryConfig = {
 				Height = NumberRange.new(0.7, 1.8),
 				Colors = { C(70, 62, 60), C(84, 74, 70), C(60, 52, 50) },
 			},
-			-- deep orange (pale glows bloom to white); thin and flush with the ground: no one mistakes
-			-- them for lava
-			Cracks = { Count = 30, Color = C(210, 80, 26) },
 			Rocks = { Count = 26, Color = C(48, 40, 40) },
 		},
 	},
 
 	-- Town yards (pass 3): the grass between the town's houses and the bare inner wall get gardens,
-	-- woodpiles, hedges, trodden ground and lean-to sheds. Same occupancy grid (kept off streets,
+	-- woodpiles, hedges and trodden ground. Same occupancy grid (kept off streets,
 	-- doors, stalls, lamps, NPC spots and the wall stairs).
 	Town = {
 		Clear = 3, -- studs kept free round anything already built
 		PointClear = 5, -- round every config position (NPC spots, lamps, quest marks): the town is full of them
 		WallClear = 9, -- yard items keep this far in from the wall's centre line
-		Sheds = {
-			Count = 10,
-			Width = NumberRange.new(6, 9),
-			Wood = C(96, 66, 42),
-			Roof = { C(110, 78, 50), C(92, 70, 52) },
-		},
 		Gardens = {
 			Count = 12,
 			Width = NumberRange.new(6, 9),
