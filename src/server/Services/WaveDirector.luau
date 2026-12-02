@@ -561,7 +561,24 @@ local function tooCloseToPlayers(position: Vector3): boolean
 	return false
 end
 
--- A ground point for a spawn tag in a room, or nil if every candidate is too close to a player.
+-- How far the nearest player is from `position` (huge when nobody is alive).
+local function nearestPlayerDistance(position: Vector3): number
+	local best = math.huge
+	for _, player in Players:GetPlayers() do
+		local character = characterOf(player)
+		if character then
+			best = math.min(best, (character:GetPivot().Position - position).Magnitude)
+		end
+	end
+	return best
+end
+
+-- A ground point for a spawn tag in a room. It prefers a spot at least MinSpawnDistanceFromPlayer
+-- from everyone, and when no candidate manages that it returns the FARTHEST one it found rather
+-- than nil - because nil used to mean "this creature never spawns while you stand there", which in
+-- wave 26 meant a wave that produced nothing for 274.9 s and nearly lost the run (QUINN 2.12).
+-- Spawning a creature closer than we would like is a worse fight; spawning none is a soft-lock.
+-- nil now means only "there is no ground under any candidate", which is a config error.
 local function pickSpawn(tag: string, room: number): Vector3?
 	local points = WaveConfig.SpawnPoints[tag]
 	if not points or #points == 0 then
@@ -570,6 +587,8 @@ local function pickSpawn(tag: string, room: number): Vector3?
 	end
 	local center = ArenaService.roomCenter(room)
 	local start = math.random(1, #points)
+	local fallback: Vector3? = nil
+	local fallbackDistance = -1
 	for i = 0, #points - 1 do
 		local point = points[(start + i - 1) % #points + 1]
 		for _ = 1, 3 do
@@ -584,10 +603,21 @@ local function pickSpawn(tag: string, room: number): Vector3?
 				if not tooCloseToPlayers(spot) then
 					return spot
 				end
+				-- Keep the least bad one, in case every candidate is crowded.
+				local distance = nearestPlayerDistance(spot)
+				if distance > fallbackDistance then
+					fallback, fallbackDistance = spot, distance
+				end
 			end
 		end
 	end
-	return nil
+	if fallback then
+		warn(
+			`[Wave] no clear spawn for "{tag}" in room {room}: using the farthest spot found `
+				.. `({math.round(fallbackDistance)} studs from the nearest player, wanted {Limits.MinSpawnDistanceFromPlayer})`
+		)
+	end
+	return fallback
 end
 
 local function spawnTick()
@@ -600,15 +630,22 @@ local function spawnTick()
 	local cap = data.MaxAliveOverride or Limits.MaxAliveTotal
 	local spawned = 0
 	local index = 1
+	-- Tags that found no ground at all this tick. A failure is per TAG - one crowded or misconfigured
+	-- spawn ring says nothing about the others - so the rest of the queue carries on. It used to
+	-- `break`, which meant one unspawnable creature froze everything queued behind it (QUINN 2.12:
+	-- the W22 behind a blocked W25 never spawned either).
+	local noGround: { [string]: boolean } = {}
 	while index <= #pending and spawned < Limits.MaxSpawnsPerTick do
 		local entry = pending[index]
-		if entry.dueAt > t or CreatureService.aliveCount() >= cap then
+		if entry.dueAt > t or CreatureService.aliveCount() >= cap or noGround[entry.tag] then
 			index += 1
 			continue
 		end
 		local spot = pickSpawn(entry.tag, data.Room)
 		if not spot then
-			break -- everything too close to players this tick; try again next tick
+			noGround[entry.tag] = true -- no ground under this tag's points: skip its entries this tick
+			index += 1
+			continue
 		end
 		CreatureService.spawn(entry.typeId, spot, wave, runId, entry.healthScale, data.Room, entry.speedScale)
 		table.remove(pending, index)
