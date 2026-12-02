@@ -199,6 +199,8 @@ function MageService.cold(owner: Model, aim: Vector3): string?
 		radius = Cold.Radius,
 		duration = 0.5,
 		color = MageKitConfig.Visuals.IceWallColor,
+		fx = "ColdBurst", -- clients draw the frost orb + burst (MageSpellFX) instead of the flat disc
+		caster = owner,
 	})
 	local seen: { [Model]: boolean } = {}
 	for _, part in workspace:GetPartBoundsInRadius(point, Cold.Radius, combatantParams()) do

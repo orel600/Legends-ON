@@ -16,6 +16,7 @@ local KillJuiceConfig = require(ReplicatedStorage.Shared.Config.KillJuiceConfig)
 local TankKitConfig = require(ReplicatedStorage.Shared.Config.TankKitConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
+local MageSpellFX = require(script.Parent.MageSpellFX)
 
 local ClientConfig = CombatConfig.Client
 
@@ -431,6 +432,9 @@ end
 
 -- Visual only: a ring on the ground where an area attack (arrow rain) will land.
 local function drawArea(payload: { [string]: any })
+	if MageSpellFX.drawsArea(payload) then
+		return -- the Cold Burst has its own look
+	end
 	local position, radius, duration = payload.position, payload.radius, payload.duration
 	if typeof(position) ~= "Vector3" or type(radius) ~= "number" or type(duration) ~= "number" then
 		return
