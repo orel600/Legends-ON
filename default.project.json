@@ -1,6 +1,11 @@
 {
   "name": "roblox-game",
-  "globIgnorePaths": ["art/char/warrior/anims/kfs/*.md", "art/char/warrior/anims/kfs/*.json"],
+  "globIgnorePaths": [
+    "art/char/warrior/anims/kfs/*.md",
+    "art/char/warrior/anims/kfs/*.json",
+    "art/char/tank/anims/kfs/*.md",
+    "art/char/tank/anims/kfs/*.json"
+  ],
   "tree": {
     "$className": "DataModel",
 
@@ -10,6 +15,9 @@
       },
       "WarriorClips": {
         "$path": "art/char/warrior/anims/kfs"
+      },
+      "TankClips": {
+        "$path": "art/char/tank/anims/kfs"
       }
     },
 
