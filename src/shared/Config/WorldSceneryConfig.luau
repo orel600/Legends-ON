@@ -1,0 +1,150 @@
+--!strict
+-- World scenery (Noelle 5, 2.12): what you see around and between the places you can walk.
+--   * Apron: ground that runs on past every walkable edge, so the world never ends in a bright void
+--     line (Asta 6, 2.12: a long white line across the night sky outside the town gate).
+--   * Horizon: rolling hills and far mountains all round the world. Green hills and grey peaks
+--     round the meadow, tall snowy peaks behind Frostfang, dark volcanic peaks behind the Ember Wastes.
+--   * Meadow: grass colour patches, flowers, tall grass, bushes, stones and small groves, so the big
+--     meadow stops reading as one flat green sheet.
+--   * Clouds (client SkyClouds): Roblox dynamic clouds, a mood per area.
+-- Server WorldScenery builds the parts once (all anchored, no collision, no shadows, no queries);
+-- nothing here changes gameplay. Density scales every random count (phones: lower it if needed).
+
+local C = Color3.fromRGB
+
+export type Sector = "Green" | "Snow" | "Ash"
+
+export type CloudLook = { Cover: number, Density: number, Color: Color3 }
+
+local WorldSceneryConfig = {
+	FolderName = "WorldScenery",
+	Seed = 2512,
+	Density = 1,
+
+	-- Walkable ground (x0, x1, z0, z1), everything else is apron. Matches TownConfig.Ground
+	-- (meadow + the south grass) and WorldZonesConfig.Zones.
+	Walkable = {
+		{ X = NumberRange.new(-260, 260), Z = NumberRange.new(-260, 260), Sector = "Green" },
+		{ X = NumberRange.new(-160, 160), Z = NumberRange.new(-380, -260), Sector = "Green" },
+		{ X = NumberRange.new(-150, 150), Z = NumberRange.new(260, 560), Sector = "Snow" },
+		{ X = NumberRange.new(-560, -260), Z = NumberRange.new(-150, 150), Sector = "Ash" },
+	} :: { { X: NumberRange, Z: NumberRange, Sector: Sector } },
+
+	Apron = {
+		Reach = 560, -- studs past the walkable box on every side
+		Top = -0.15, -- just under the walkable ground (top 0.1): never seen next to it
+		Depth = 2,
+		Ground = {
+			Green = { Color = C(104, 146, 66), Material = Enum.Material.Grass }, -- = the meadow grass: no seam
+			Snow = { Color = C(226, 234, 244), Material = Enum.Material.Snow },
+			Ash = { Color = C(54, 44, 42), Material = Enum.Material.Basalt },
+		} :: { [Sector]: { Color: Color3, Material: Enum.Material } },
+	},
+
+	-- Rings of hills and peaks, by distance past the nearest walkable edge (studs).
+	-- Spacing = grid step of the candidate spots (bigger = fewer parts). A hill is one sunk ellipsoid;
+	-- a peak is two crossed ridges (4 wedges) + a cap of 4 more when it is tall enough.
+	Horizon = {
+		Hills = { -- low rolling green hills just past the meadow's open edges (sunk ellipsoids)
+			Distance = NumberRange.new(30, 130),
+			Spacing = 46,
+			Height = NumberRange.new(10, 26), -- top above the ground
+			Width = NumberRange.new(70, 130),
+			Sectors = { Green = true },
+			Colors = { C(98, 140, 62), C(110, 150, 68), C(88, 128, 58) },
+			Material = Enum.Material.Grass,
+		},
+		Near = { -- peaks right behind the zone cliffs (cliffs are 28-46 tall)
+			Distance = NumberRange.new(45, 120),
+			Spacing = 54,
+			Height = NumberRange.new(60, 110),
+			Width = NumberRange.new(60, 100),
+			Sectors = { Snow = true, Ash = true },
+		},
+		Far = { -- the big skyline behind the snow and the ash (close: the zones are walled by cliffs)
+			Distance = NumberRange.new(170, 360),
+			Spacing = 84,
+			Height = NumberRange.new(110, 210),
+			Width = NumberRange.new(120, 200),
+			Sectors = { Snow = true, Ash = true },
+		},
+		Distant = { -- round the meadow the peaks stand much further off, so it stays wide and open
+			Distance = NumberRange.new(300, 520),
+			Spacing = 90,
+			Height = NumberRange.new(90, 180),
+			Width = NumberRange.new(130, 220),
+			Sectors = { Green = true },
+		},
+		Rock = {
+			Green = { Color = C(118, 124, 136), Material = Enum.Material.Slate },
+			Snow = { Color = C(128, 140, 160), Material = Enum.Material.Slate },
+			Ash = { Color = C(78, 60, 56), Material = Enum.Material.Basalt },
+		} :: { [Sector]: { Color: Color3, Material: Enum.Material } },
+		SnowCap = { Color = C(240, 245, 252), MinHeight = 90, Share = 0.36 }, -- top share of a peak
+		AshCap = { Color = C(255, 120, 40), Every = 7, Share = 0.1 }, -- every Nth Ash peak glows (a crater)
+	},
+
+	Meadow = {
+		Clear = 6, -- studs kept free around anything already built (roads, camps, trees, props)
+		PointClear = 14, -- studs kept free around every config position (errand finds, spots, NPCs)
+		TownClear = 34, -- studs past the town wall's outline (moat + banks + the forest's inner edge)
+		Cell = 4, -- occupancy grid cell
+		-- configs whose ground positions stay clear (plain data modules only: none of them may yield)
+		PointConfigs = {
+			"TownConfig",
+			"WildConfig",
+			"CampLairConfig",
+			"GatherConfig",
+			"ErrandConfig",
+			"StoryConfig",
+			"QuestConfig",
+			"DailyConfig",
+			"WorldDiscoveryConfig",
+			"WorldRoadsConfig",
+			"WorldBossConfig",
+			"PetConfig",
+			"NpcConfig",
+			"TownsfolkConfig",
+			"HubConfig",
+			"MarketConfig",
+		},
+		Patches = {
+			Count = 70,
+			Size = NumberRange.new(14, 38),
+			Colors = { C(118, 158, 70), C(88, 128, 56), C(126, 150, 74), C(110, 98, 66) }, -- light, dark, dry, dirt
+			Materials = { Enum.Material.Grass, Enum.Material.Grass, Enum.Material.Grass, Enum.Material.Ground },
+		},
+		Flowers = {
+			Count = 46,
+			PerCluster = NumberRange.new(3, 6),
+			Colors = { C(250, 246, 236), C(250, 214, 70), C(176, 120, 220), C(232, 84, 84), C(120, 170, 255) },
+		},
+		Grass = { Count = 60 }, -- tall grass tufts (3 blades)
+		Bushes = { Count = 42, Colors = { C(70, 118, 52), C(84, 132, 58), C(62, 104, 48) } },
+		Stones = { Count = 34, Color = C(136, 132, 124) },
+		Groves = { Count = 9, Trees = NumberRange.new(3, 6), Spread = 16 },
+	},
+
+	-- Roblox dynamic clouds (client SkyClouds), blended by area. Phones keep them (Roblox lowers cloud
+	-- quality on low graphics levels by itself).
+	Clouds = {
+		BlendSeconds = 4,
+		Default = { Cover = 0.55, Density = 0.4, Color = C(255, 255, 255) },
+		Zones = {
+			Frostfang = { Cover = 0.72, Density = 0.55, Color = C(226, 234, 246) },
+			Ember = { Cover = 0.68, Density = 0.7, Color = C(110, 74, 64) },
+		} :: { [string]: CloudLook },
+	},
+}
+
+local function deepFreeze(t: { [any]: any })
+	for _, value in t do
+		if type(value) == "table" and not table.isfrozen(value) then
+			deepFreeze(value)
+		end
+	end
+	table.freeze(t)
+end
+
+deepFreeze(WorldSceneryConfig)
+return WorldSceneryConfig

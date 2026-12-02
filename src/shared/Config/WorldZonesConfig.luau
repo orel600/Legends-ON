@@ -389,6 +389,19 @@ local WorldZonesConfig = {
 		CliffShoulder = 0.55, -- every cliff gets a lower leaning rock this big (x its width) on the inner side
 		RockChunks = 2, -- Frostfang boulders: extra smaller chunks around the main rock
 		CrystalTip = 0.8, -- crystal shards end in a point (a turned cube, x the shard width)
+		-- Noelle 5 (2.12): every cliff gets a pointed ridge on top (snow on Frostfang), x the cliff width
+		CliffTop = { Height = NumberRange.new(5, 13), Length = 0.8, Depth = 0.85 },
+		-- Frostfang pines: three pointed tiers (crossed ridges) instead of stacked boxes. Studs x tree scale.
+		Pine = {
+			Base = 2.6, -- first tier's bottom
+			Rise = 2.7, -- each tier starts this much higher
+			Width = 8.6, -- tier i base width = Width - WidthStep x i
+			WidthStep = 2.1,
+			Height = 5.4, -- tier i height = Height - HeightStep x i
+			HeightStep = 0.5,
+			Length = 0.5, -- ridge length x width (the crossed fins' thickness)
+			SnowShare = 0.4, -- top share of the top tier under snow
+		},
 	},
 
 	Text = {
