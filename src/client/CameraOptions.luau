@@ -12,7 +12,6 @@ local UserInputService = game:GetService("UserInputService")
 
 local CameraConfig = require(ReplicatedStorage.Shared.Config.CameraConfig)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
-local WorldZones = require(ReplicatedStorage.Shared.WorldZones)
 
 local localPlayer = Players.LocalPlayer
 
@@ -251,20 +250,7 @@ end
 function CameraOptions.start()
 	applyThirdPerson()
 
-	-- Asta 6 (phone test 2.12): chopping a tree, the camera got pulled in next to the trunk and the
-	-- hero vanished behind it. Out in the open world, trees between you and the camera fade instead.
-	local function applyOcclusion()
-		local zone = localPlayer:GetAttribute("Zone")
-		local outside = zone ~= "Town" and WorldZones.isOverworld(zone)
-		local mode = if outside then CameraConfig.OverworldOcclusion else CameraConfig.TownOcclusion
-		if localPlayer.DevCameraOcclusionMode ~= mode then
-			pcall(function()
-				localPlayer.DevCameraOcclusionMode = mode
-			end)
-		end
-	end
-	localPlayer:GetAttributeChangedSignal("Zone"):Connect(applyOcclusion)
-	applyOcclusion()
+	-- (Open-world camera occlusion is set per player on the server: CameraZoneService.)
 	localPlayer.CharacterAdded:Connect(function()
 		task.spawn(startZoomOnSpawn)
 	end)
