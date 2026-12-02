@@ -1,0 +1,313 @@
+{
+ "set": "Wildwatch",
+ "version": "first pass (2.12.2026)",
+ "rig": "assets/char/warrior/char_warrior_rig.fbx",
+ "frame": "Roblox/FBX: Y up, front -Z, wearer-left -X, studs; rig space = warrior rig at rest, hips at 0,0,0",
+ "texture": "Set_Wildwatch_palette.png (one shared palette, one material per piece; the glow cell is the T3 trims - real glow = Neon / VFX at runtime)",
+ "mount_rule": "as the Tank Claude set (ArmorSetConfig): rigid per bone; pieces with cap_follow ride UpperTorso with the ArmorCapFollow rule, pivot = the UpperArm head",
+ "tiers": {
+  "1": [
+   "Belt",
+   "Boots",
+   "Bracers"
+  ],
+  "2": [
+   "Belt",
+   "Boots",
+   "Bracers",
+   "Pauldron",
+   "ThighGuards",
+   "Vest"
+  ],
+  "3": [
+   "Belt",
+   "Boots",
+   "Bracers",
+   "Cloak",
+   "Glow",
+   "Greaves",
+   "Pauldron",
+   "ThighGuards",
+   "Vest"
+  ]
+ },
+ "tris_cumulative": {
+  "1": 784,
+  "2": 1236,
+  "3": 1768
+ },
+ "pieces": {
+  "Bracer_L": {
+   "item": "Bracers",
+   "tier": 1,
+   "mount_bone": "LeftLowerArm",
+   "joint_bone": "LeftLowerArm",
+   "pivot_rig_roblox": [
+    -0.9286,
+    0.605,
+    0.0357
+   ],
+   "cap_follow": false,
+   "tris": 160
+  },
+  "Bracer_R": {
+   "item": "Bracers",
+   "tier": 1,
+   "mount_bone": "RightLowerArm",
+   "joint_bone": "RightLowerArm",
+   "pivot_rig_roblox": [
+    0.9286,
+    0.605,
+    0.0357
+   ],
+   "cap_follow": false,
+   "tris": 160
+  },
+  "Boot_L": {
+   "item": "Boots",
+   "tier": 1,
+   "mount_bone": "LeftLowerLeg",
+   "joint_bone": "LeftLowerLeg",
+   "pivot_rig_roblox": [
+    -0.5,
+    -1.32,
+    -0.0357
+   ],
+   "cap_follow": false,
+   "tris": 160
+  },
+  "Boot_R": {
+   "item": "Boots",
+   "tier": 1,
+   "mount_bone": "RightLowerLeg",
+   "joint_bone": "RightLowerLeg",
+   "pivot_rig_roblox": [
+    0.5,
+    -1.32,
+    -0.0357
+   ],
+   "cap_follow": false,
+   "tris": 160
+  },
+  "Belt": {
+   "item": "Belt",
+   "tier": 1,
+   "mount_bone": "LowerTorso",
+   "joint_bone": "LowerTorso",
+   "pivot_rig_roblox": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "cap_follow": false,
+   "tris": 144
+  },
+  "Pauldron_L": {
+   "item": "Pauldron",
+   "tier": 2,
+   "mount_bone": "LeftUpperArm",
+   "joint_bone": "LeftUpperArm",
+   "pivot_rig_roblox": [
+    -0.6071,
+    1.54,
+    -0.0
+   ],
+   "cap_follow": false,
+   "tris": 104
+  },
+  "Vest": {
+   "item": "Vest",
+   "tier": 2,
+   "mount_bone": "UpperTorso",
+   "joint_bone": "UpperTorso",
+   "pivot_rig_roblox": [
+    -0.0,
+    0.66,
+    -0.0
+   ],
+   "cap_follow": false,
+   "tris": 188
+  },
+  "ThighGuard_L": {
+   "item": "ThighGuards",
+   "tier": 2,
+   "mount_bone": "LeftUpperLeg",
+   "joint_bone": "LeftUpperLeg",
+   "pivot_rig_roblox": [
+    -0.3214,
+    -0.0,
+    0.0
+   ],
+   "cap_follow": false,
+   "tris": 80
+  },
+  "ThighGuard_R": {
+   "item": "ThighGuards",
+   "tier": 2,
+   "mount_bone": "RightUpperLeg",
+   "joint_bone": "RightUpperLeg",
+   "pivot_rig_roblox": [
+    0.3214,
+    -0.0,
+    0.0
+   ],
+   "cap_follow": false,
+   "tris": 80
+  },
+  "Greave_L": {
+   "item": "Greaves",
+   "tier": 3,
+   "mount_bone": "LeftLowerLeg",
+   "joint_bone": "LeftLowerLeg",
+   "pivot_rig_roblox": [
+    -0.5,
+    -1.32,
+    -0.0357
+   ],
+   "cap_follow": false,
+   "tris": 80
+  },
+  "Greave_R": {
+   "item": "Greaves",
+   "tier": 3,
+   "mount_bone": "RightLowerLeg",
+   "joint_bone": "RightLowerLeg",
+   "pivot_rig_roblox": [
+    0.5,
+    -1.32,
+    -0.0357
+   ],
+   "cap_follow": false,
+   "tris": 80
+  },
+  "Cloak": {
+   "item": "Cloak",
+   "tier": 3,
+   "mount_bone": "UpperTorso",
+   "joint_bone": "UpperTorso",
+   "pivot_rig_roblox": [
+    -0.0,
+    0.66,
+    -0.0
+   ],
+   "cap_follow": false,
+   "tris": 120
+  },
+  "BracerGlow_L": {
+   "item": "Glow",
+   "tier": 3,
+   "mount_bone": "LeftLowerArm",
+   "joint_bone": "LeftLowerArm",
+   "pivot_rig_roblox": [
+    -0.9286,
+    0.605,
+    0.0357
+   ],
+   "cap_follow": false,
+   "tris": 80
+  },
+  "BracerGlow_R": {
+   "item": "Glow",
+   "tier": 3,
+   "mount_bone": "RightLowerArm",
+   "joint_bone": "RightLowerArm",
+   "pivot_rig_roblox": [
+    0.9286,
+    0.605,
+    0.0357
+   ],
+   "cap_follow": false,
+   "tris": 80
+  },
+  "VestGlow": {
+   "item": "Glow",
+   "tier": 3,
+   "mount_bone": "UpperTorso",
+   "joint_bone": "UpperTorso",
+   "pivot_rig_roblox": [
+    -0.0,
+    0.66,
+    -0.0
+   ],
+   "cap_follow": false,
+   "tris": 92
+  }
+ },
+ "rig_bone_heads_roblox": {
+  "LowerTorso": [
+   -0.0,
+   0.0,
+   0.0
+  ],
+  "UpperTorso": [
+   -0.0,
+   0.66,
+   -0.0
+  ],
+  "Head": [
+   -0.0,
+   1.815,
+   -0.0
+  ],
+  "LeftUpperArm": [
+   -0.6071,
+   1.54,
+   -0.0
+  ],
+  "LeftLowerArm": [
+   -0.9286,
+   0.605,
+   0.0357
+  ],
+  "LeftHand": [
+   -1.2143,
+   -0.11,
+   -0.0
+  ],
+  "RightUpperArm": [
+   0.6071,
+   1.54,
+   -0.0
+  ],
+  "RightLowerArm": [
+   0.9286,
+   0.605,
+   0.0357
+  ],
+  "RightHand": [
+   1.2143,
+   -0.11,
+   -0.0
+  ],
+  "LeftUpperLeg": [
+   -0.3214,
+   -0.0,
+   0.0
+  ],
+  "LeftLowerLeg": [
+   -0.5,
+   -1.32,
+   -0.0357
+  ],
+  "LeftFoot": [
+   -0.6071,
+   -2.53,
+   0.0357
+  ],
+  "RightUpperLeg": [
+   0.3214,
+   -0.0,
+   0.0
+  ],
+  "RightLowerLeg": [
+   0.5,
+   -1.32,
+   -0.0357
+  ],
+  "RightFoot": [
+   0.6071,
+   -2.53,
+   0.0357
+  ]
+ }
+}
