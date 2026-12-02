@@ -561,6 +561,11 @@ function Story.say(who: string, text: string): boolean
 	if not push then
 		return false
 	end
+	local playerGui = player:FindFirstChildOfClass("PlayerGui")
+	local cards = playerGui and playerGui:FindFirstChild("StoryCard")
+	if cards and cards:GetAttribute("Busy") == true then
+		return true -- a card is up: a tap doesn't queue small talk behind it
+	end
 	push({ kind = "Say", a = who, b = text, anywhere = true })
 	return true
 end
