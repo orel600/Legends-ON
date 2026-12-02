@@ -35,6 +35,7 @@ local Townsfolk = require(script.Townsfolk)
 local ZoneLook = require(script.ZoneLook)
 local SkyClouds = require(script.SkyClouds)
 local ZoneMonsterAnimator = require(script.ZoneMonsterAnimator)
+local WildCreatureAnimator = require(script.WildCreatureAnimator)
 local KeeperAnimator = require(script.KeeperAnimator)
 -- Gauche HUD + game feel (cosmetic, client only)
 local CoinCounter = require(script.CoinCounter)
@@ -124,6 +125,7 @@ task.spawn(Townsfolk.start) -- (own thread: an error here never stops the rest) 
 ZoneLook.start() -- world zones: light, weather and name banner
 SkyClouds.start() -- dynamic clouds, a mood per area (Noelle 5)
 ZoneMonsterAnimator.start() -- zone monsters: bones posed from code
+WildCreatureAnimator.start() -- free CC0 wild creatures (wolf, toad, blobs): bones posed from code
 KeeperAnimator.start() -- calm idle for shopkeepers that wear a rigged 3D model
 PetFollow.start() -- pets trot after their owners (cosmetic)
 CoinCounter.start()
