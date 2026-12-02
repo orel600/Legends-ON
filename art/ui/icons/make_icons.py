@@ -245,6 +245,19 @@ if __name__ == '__main__':
     for group in (KINDS, STREAK):
         for n, fn in group.items():
             make(n, fn)
+    # day 7's wider tile (MAX 2.12: ~1.5x): a 3:2 variant - the chest centred, a coin stack each side - so ScaleType
+    # Fit fills ~48 x 32 px instead of leaving the sides empty
+    side = Icon(); big_coins(side, 2)
+    c7 = Icon(); chest(c7, big=True)
+    wide = np.zeros((S, S * 3 // 2, 4), np.uint8)
+    def paste(dst, src, x0, scale):
+        sm = cv2.resize(src, (int(S * scale), int(S * scale)), interpolation=cv2.INTER_AREA)
+        y0 = (S - sm.shape[0]) // 2 + int(S * 0.08 * (1 - scale) / 0.4); h, w = sm.shape[:2]
+        a_ = sm[..., 3:4].astype(float) / 255; reg = dst[y0:y0 + h, x0:x0 + w]
+        reg[..., :3] = (sm[..., :3] * a_ + reg[..., :3] * (1 - a_)).astype(np.uint8); reg[..., 3] = np.maximum(reg[..., 3], sm[..., 3])
+    paste(wide, side.img, 0, 0.52); paste(wide, side.img, S * 3 // 2 - int(S * 0.52), 0.52); paste(wide, c7.img, S // 4, 1.0)
+    ICONS['streak_day7_wide'] = cv2.resize(wide, (384, 256), interpolation=cv2.INTER_AREA)
+    cv2.imwrite(os.path.join(OUT, 'streak_day7_wide.png'), ICONS['streak_day7_wide'])
     # what the phone shows: kinds at 24 px, streak days at 32 px, on the dark-oak panel, enlarged 5x (nearest)
     def tile(im, px):
         a = cv2.resize(im, (px, px), interpolation=cv2.INTER_AREA); al = a[..., 3:4].astype(float) / 255
@@ -252,7 +265,7 @@ if __name__ == '__main__':
     Z = 5
     rows = [(list(KINDS), 24), (list(STREAK), 32)]
     W = max(len(r) for r, _ in rows) * (32 * Z + 20)
-    sheet = np.full((sum(px * Z + 50 for _, px in rows) + 300, W, 3), OAK[::-1], np.uint8)
+    sheet = np.full((sum(px * Z + 50 for _, px in rows) + 32 * Z + 340, W, 3), OAK[::-1], np.uint8)
     y = 10
     for names, px in rows:
         for i, n in enumerate(names):
@@ -260,6 +273,11 @@ if __name__ == '__main__':
             x = i * (32 * Z + 20) + 10; sheet[y:y + px * Z, x:x + px * Z] = t
             cv2.putText(sheet, '%s @%dpx' % (n.split('_', 1)[1], px), (x, y + px * Z + 22), cv2.FONT_HERSHEY_SIMPLEX, 0.5, WHITE[::-1], 1, cv2.LINE_AA)
         y += px * Z + 50
+    wt = ICONS['streak_day7_wide']; w48 = cv2.resize(wt, (48, 32), interpolation=cv2.INTER_AREA); al = w48[..., 3:4].astype(float) / 255
+    w48 = (w48[..., :3] * al + np.full((32, 48, 3), OAK[::-1]) * (1 - al)).astype(np.uint8)
+    sheet[y:y + 32 * Z, 10:10 + 48 * Z] = cv2.resize(w48, (48 * Z, 32 * Z), interpolation=cv2.INTER_NEAREST)
+    cv2.putText(sheet, 'day7_wide @48x32px', (10, y + 32 * Z + 22), cv2.FONT_HERSHEY_SIMPLEX, 0.5, WHITE[::-1], 1, cv2.LINE_AA)
+    y += 32 * Z + 40
     for i, n in enumerate(list(KINDS) + list(STREAK)):           # and the 256 masters, small row
         im = ICONS[n]; t = cv2.resize(tile(im, 64), (64, 64)); x = 10 + i * 70
         if x + 64 < W:

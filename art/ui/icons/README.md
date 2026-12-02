@@ -22,9 +22,13 @@ There are **13 icons**: 6 quest **kinds** and 7 streak **days**. They're drawn p
 | Day 1 → 6 | a gold coin stack that grows every two days (1, 1, 2, 2, 3, 3 coins); even days carry an emerald on the top coin |
 | Day 7 | a treasure chest with a sapphire and gold rays. The tile is the same 54 px as the others, so day 7 stands out by design, not size. Widening that tile is DANA's call |
 
+## Day 7 wide (MAX 2.12: the day-7 tile is about 1.5× wide)
+
+`assets/ui/icons/streak_day7_wide.png` is 384 × 256 (3:2): the same chest, centred, with a coin stack on each side. With ScaleType Fit it fills a slot of about 48 × 32 px instead of leaving the sides empty. `streak_day7.png` (square) stays as the fallback, if the wide tile is ever dropped.
+
 ## Checks
 
-`preview_phone_sizes_x5.png` shows each icon at its real slot size on the panel colour, enlarged 5× with no smoothing: the kinds at 24 px, the days at 32 px. All 13 read.
+`preview_phone_sizes_x5.png` shows each icon at its real slot size on the panel colour, enlarged 5× with no smoothing: the kinds at 24 px, the days at 32 px, and the wide day 7 at 48 × 32. All read.
 
 ## History
 
