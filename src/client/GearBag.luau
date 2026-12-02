@@ -412,7 +412,7 @@ function GearBag.start()
 	local dragHint = text(heroCol, "Drag to turn", 13, Theme.BodyFont)
 	dragHint.TextXAlignment = Enum.TextXAlignment.Center
 	dragHint.TextColor3 = Theme.MutedText
-	dragHint.Position = UDim2.new(0, Look.Socket + 10, 0, 8 + stage.Size.Y.Offset + 2)
+	dragHint.Position = UDim2.fromOffset(Look.Socket + 10, 8 + stage.Size.Y.Offset + 2)
 	dragHint.Size = UDim2.new(1, -2 * (Look.Socket + 10), 0, 14)
 
 	-- what everything you wear adds up to
@@ -910,15 +910,15 @@ function GearBag.start()
 				if v or (was and not isWorn) then
 					local row = frame(details, UDim2.new(1, -x - 10, 0, 20), UDim2.fromOffset(x, y))
 					local l = text(row, stat.label, 15, Theme.BodyFont)
-					l.Size = UDim2.new(0.5, 0, 1, 0)
+					l.Size = UDim2.fromScale(0.5, 1)
 					local val = text(row, `{fmt(v or 0)}{stat.unit}`, 15)
-					val.Size = UDim2.new(0.25, 0, 1, 0)
+					val.Size = UDim2.fromScale(0.25, 1)
 					val.Position = UDim2.fromScale(0.5, 0)
 					if not isWorn then
 						local diff = (v or 0) - (was or 0)
 						if math.abs(diff) > 0.05 then
 							local d = text(row, if diff > 0 then `+{fmt(diff)}` else `-{fmt(-diff)}`, 15)
-							d.Size = UDim2.new(0.25, 0, 1, 0)
+							d.Size = UDim2.fromScale(0.25, 1)
 							d.Position = UDim2.fromScale(0.75, 0)
 							d.TextColor3 = if diff > 0 then Look.Better else Look.Worse
 						end
