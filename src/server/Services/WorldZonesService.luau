@@ -233,7 +233,7 @@ local function buildCliffs(parent: Instance, zone: Zone, rng: Random)
 				top = partCf * CFrame.new(0, (th + overlap) / 2, 0)
 				if k < count then
 					-- the ledge: snow on Frostfang, a dark seam on Ember (looks only)
-					local lw, ld = tw * 1.03, td * 1.03 -- the whole tier top, a hair wider: a lip you see from below
+					local lw, ld = tw * 0.98, td * 0.98 -- the tier top, a hair inside its faces (Studio 2.12: a wider lip stuck out of a tilted face)
 					part(
 						parent,
 						"CliffLedge",
