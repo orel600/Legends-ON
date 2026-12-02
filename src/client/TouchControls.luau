@@ -166,6 +166,17 @@ function TouchControls.start(
 				finish()
 			end
 		end)
+		-- And the one that does not depend on where the finger is: the GuiObject's own InputEnded
+		-- only fires if the input ends OVER the button, so a finger dragged off and released
+		-- elsewhere (or an emulated tap whose state never changes) never reached the two paths
+		-- above. UserInputService sees every release, wherever it happens (QUINN 2.12: if the
+		-- emulator leaves a hold at Begin and the button's InputEnded never fires, the button stays
+		-- dead - this is that hole).
+		UserInputService.InputEnded:Connect(function(input: InputObject)
+			if held == input then
+				finish()
+			end
+		end)
 	end
 
 	-- Arc buttons: the visible ones take the arc's slots in list order (no gaps, no overlaps).
