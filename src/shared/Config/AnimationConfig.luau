@@ -35,11 +35,14 @@ export type AttackAnim = AttackClips | FullClip
 -- (the Tank's EarthBreaker leaps in one variant and slams in the other, so it needs two clips).
 export type ActionAnim = AttackAnim | { Pick: string, ByChoice: { [string]: AttackAnim } }
 export type StateClips = { Enter: string, Loop: string }
+-- A state's clips: by the pick that owns the state, or directly when the state has no pick to key
+-- on (the archer's charge is always Piercing; the warrior's is Spin or Overhead).
+export type StateAnim = StateClips | { Pick: string, ByChoice: { [string]: StateClips } }
 
 local AnimationConfig = {
 	StudioLocalClips = true, -- Studio: register the KeyframeSequences locally (false = Studio acts live)
 	-- ReplicatedStorage.<each of these> (default.project.json mounts one folder per kit).
-	StudioClipsFolders = { "WarriorClips", "TankClips" },
+	StudioClipsFolders = { "WarriorClips", "TankClips", "ArcherClips" },
 	AssetIds = {} :: { [string]: number }, -- clip name -> uploaded id (Orel's yes first)
 	LoadTimeoutSeconds = 5, -- a clip still at Length 0 after this is treated as missing
 	FadeIn = 0.06, -- into the windup / a state's entry
@@ -98,6 +101,44 @@ local AnimationConfig = {
 						Partial = { Enter = "Warrior_Guard_Raise", Loop = "Warrior_Guard_Loop" },
 					} :: { [string]: StateClips },
 				},
+			},
+		},
+
+		-- ARCHER (ARI, art/archer-attacks). Her action ids are not the generic ones - the combo is
+		-- ArcherShot1..3 and the charge is ArcherPierce - so ComboId names the combo's prefix and the
+		-- charge is listed by id. Splits checked against ARI's splits.json, and each attack's three
+		-- segments equal the action's own Windup / Active / Recovery in ArcherKitConfig.
+		-- NOTE: those seconds are still "BOB PLACEHOLDER" in that config, not tuned - if DANA changes
+		-- the RATIOS these clips have to be re-exported, not just re-numbered here (MAX knows).
+		Archer = {
+			ComboId = "ArcherShot",
+			Combo = {
+				-- the default pick, 3 shots standing still; "TwoMoving" has no clips yet
+				Three = {
+					{ Full = "Archer_Combo1", WindupEnd = 0.15, ActiveEnd = 0.25 }, -- 0.15 / 0.10 / 0.20
+					{ Full = "Archer_Combo2", WindupEnd = 0.15, ActiveEnd = 0.25 }, -- 0.15 / 0.10 / 0.20
+					{ Full = "Archer_Combo3", WindupEnd = 0.1, ActiveEnd = 0.2 }, -- 0.10 / 0.10 / 0.10
+				},
+			} :: { [string]: { AttackAnim } },
+			Special = {
+				-- "Rain" has no clips yet: that pick falls back
+				Net = { Full = "Archer_Net", WindupEnd = 0.2, ActiveEnd = 0.3 }, -- 0.20 / 0.10 / 0.30
+			} :: { [string]: AttackAnim },
+			ByAction = {
+				-- The charged pierce: this is the RELEASE; the draw is the Charging state below.
+				ArcherPierce = { Full = "Archer_Pierce_Release", WindupEnd = 0.1, ActiveEnd = 0.2 },
+				-- The backflip has NO active phase (Active = 0, the 12-stud dash is its windup), so
+				-- ActiveEnd == WindupEnd on purpose: a zero-length strike segment, which the player
+				-- holds for one MinPhaseSeconds instead of scrubbing.
+				ArcherEscape = { Full = "Archer_Escape_Back", WindupEnd = 0.25, ActiveEnd = 0.25 },
+			} :: { [string]: ActionAnim },
+			States = {
+				-- No pick: her charge is always Piercing, so the clips are given directly.
+				Charging = {
+					Enter = "Archer_Pierce_ChargeStart",
+					Loop = "Archer_Pierce_ChargeHold",
+				} :: StateAnim,
+				-- No Guarding: the archer cannot guard at all (CanGuard = false in her kit).
 			},
 		},
 

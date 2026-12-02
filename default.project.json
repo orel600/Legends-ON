@@ -4,7 +4,9 @@
     "art/char/warrior/anims/kfs/*.md",
     "art/char/warrior/anims/kfs/*.json",
     "art/char/tank/anims/kfs/*.md",
-    "art/char/tank/anims/kfs/*.json"
+    "art/char/tank/anims/kfs/*.json",
+    "art/char/archer/anims/kfs/*.md",
+    "art/char/archer/anims/kfs/*.json"
   ],
   "tree": {
     "$className": "DataModel",
@@ -18,6 +20,9 @@
       },
       "TankClips": {
         "$path": "art/char/tank/anims/kfs"
+      },
+      "ArcherClips": {
+        "$path": "art/char/archer/anims/kfs"
       }
     },
 
