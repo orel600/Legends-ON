@@ -28,6 +28,9 @@ local SHOW_DISTANCE = GatherConfig.ShowDistance -- a show farther than this from
 
 local Fx = {}
 
+-- Parts that fade on this screen while they block the view (see watchFades).
+local fadeables: { [BasePart]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+
 -- Is this show too far away to bother drawing? Skipping it is safe:
 -- the server has already put the real parts where they belong.
 local function tooFar(position: Vector3, chopper: Player?): boolean
@@ -70,6 +73,7 @@ local function copyOf(piece: { [string]: any }): BasePart
 	end
 	part.CFrame = piece.cframe
 	part.Parent = workspace
+	fadeables[part] = true -- instant see-through while it blocks the view (Asta 6)
 	return part
 end
 
@@ -103,6 +107,55 @@ local function blocksView(part: BasePart, eye: Vector3, target: Vector3): boolea
 		return enter <= leave
 	end
 	return clip(from.X, step.X, half.X) and clip(from.Y, step.Y, half.Y) and clip(from.Z, step.Z, half.Z)
+end
+
+-- Asta 6 (phone test 2.12): parts the camera can't see through on its own (no-query parts: the
+-- stump's cut face, the logs and their round ends) fade on this screen while they block the view
+-- from the camera to you. Logs register themselves; cut faces are found under the gather folder.
+local FADE_NEAR = 40 -- studs from the camera: farther parts are skipped (cheap on phones)
+
+local function watchFades()
+	local function addCutFace(object: Instance)
+		if object:IsA("BasePart") and object.Name == "CutFace" then
+			fadeables[object] = true
+		end
+	end
+	task.spawn(function()
+		local folder = workspace:WaitForChild(GatherConfig.FolderName, 60)
+		if folder then
+			for _, object in folder:GetDescendants() do
+				addCutFace(object)
+			end
+			folder.DescendantAdded:Connect(addCutFace)
+		end
+	end)
+	local tick = 0
+	RunService.RenderStepped:Connect(function(dt: number)
+		tick += dt
+		if tick < 1 / 15 then
+			return
+		end
+		tick = 0
+		local camera = workspace.CurrentCamera
+		local character = localPlayer.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if not camera or not root then
+			return
+		end
+		local eye = camera.CFrame.Position
+		local target = root.Position
+		for part in fadeables do
+			if part.Parent == nil then
+				fadeables[part] = nil
+			else
+				local blocking = (part.Position - eye).Magnitude <= FADE_NEAR and blocksView(part, eye, target)
+				local goal = if blocking then SEE_THROUGH else 0
+				if part.LocalTransparencyModifier ~= goal then
+					part.LocalTransparencyModifier = goal
+				end
+			end
+		end
+	end)
 end
 
 -- Turns things around the hinge by `angle` (radians), tipping them toward `away`.
@@ -451,6 +504,10 @@ local function makeLog(cframe: CFrame, length: number, width: number, color: Col
 		end
 	end
 	log.Parent = workspace
+	fadeables[log] = true
+	for _, disc in ends do
+		fadeables[disc] = true
+	end
 	return log
 end
 
@@ -1745,6 +1802,7 @@ end
 
 function Fx.start()
 	baseFov = workspace.CurrentCamera.FieldOfView
+	watchFades()
 	startSway()
 	Net.getEvent("GatherFx").OnClientEvent:Connect(function(kind: string, data: { [string]: any })
 		if kind == "swing" then
