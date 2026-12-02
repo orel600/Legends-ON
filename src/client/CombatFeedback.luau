@@ -349,8 +349,10 @@ local arrowStops: { [PVInstance]: number } = {}
 local ARROW_MIN_SECONDS = 0.12 -- an arrow stays on screen at least this long, even point blank
 local glowArrows: { [PVInstance]: boolean } = {} -- open-world archer arrows (they get an impact burst)
 
--- Where an archer arrow stops: a white-cyan burst drawn IN FRONT of whatever it hit (ZOffset), so a
--- point-blank shot into a wolf touching the hero is still seen (Asta 2.12: the arrow hid inside it).
+-- Where an archer arrow stops: a cyan flash + ring drawn ON TOP of everything (BillboardGui
+-- AlwaysOnTop), so a point-blank shot into a wolf touching the hero is still seen (Asta 2.12: the
+-- arrow hid inside the wolf, and a particle burst was drawn behind the wolf's body).
+local IMPACT_CYAN = Color3.fromRGB(90, 220, 255)
 local function arrowImpact(at: Vector3)
 	local part = Instance.new("Part")
 	part.Name = "ArrowImpact"
@@ -361,35 +363,42 @@ local function arrowImpact(at: Vector3)
 	part.Transparency = 1
 	part.Size = Vector3.one * 0.2
 	part.CFrame = CFrame.new(at)
-	local holder = Instance.new("Attachment")
-	holder.Parent = part
-	local sparks = Instance.new("ParticleEmitter")
-	sparks.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-	sparks.Color = ColorSequence.new(Color3.fromRGB(255, 250, 220), Color3.fromRGB(120, 230, 255))
-	sparks.LightEmission = 1
-	sparks.Rate = 0
-	sparks.Speed = NumberRange.new(10, 18)
-	sparks.SpreadAngle = Vector2.new(180, 180)
-	sparks.Lifetime = NumberRange.new(0.18, 0.32)
-	sparks.Size = NumberSequence.new(0.45, 0)
-	sparks.Drag = 5
-	sparks.ZOffset = 3
-	sparks.Parent = holder
-	local flash = Instance.new("ParticleEmitter")
-	flash.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-	flash.Color = ColorSequence.new(Color3.fromRGB(235, 250, 255))
-	flash.LightEmission = 1
-	flash.Rate = 0
-	flash.Speed = NumberRange.new(0)
-	flash.Lifetime = NumberRange.new(0.12)
-	flash.Size = NumberSequence.new(2.6, 0.4)
-	flash.Transparency = NumberSequence.new(0, 1)
-	flash.ZOffset = 3
-	flash.Parent = holder
 	part.Parent = workspace
-	sparks:Emit(14)
-	flash:Emit(1)
-	Debris:AddItem(part, 0.6)
+	local board = Instance.new("BillboardGui")
+	board.AlwaysOnTop = true
+	board.LightInfluence = 0
+	board.Size = UDim2.fromScale(4, 4) -- studs
+	board.Adornee = part
+	board.Parent = part
+	local glow = Instance.new("Frame") -- a bright disc (a plain circle: no image asset to load)
+	glow.BackgroundColor3 = Color3.fromRGB(200, 245, 255)
+	glow.BackgroundTransparency = 0.05
+	glow.BorderSizePixel = 0
+	local round = Instance.new("UICorner")
+	round.CornerRadius = UDim.new(0.5, 0)
+	round.Parent = glow
+	glow.AnchorPoint = Vector2.new(0.5, 0.5)
+	glow.Position = UDim2.fromScale(0.5, 0.5)
+	glow.Size = UDim2.fromScale(0.35, 0.35)
+	glow.Parent = board
+	local ring = Instance.new("Frame")
+	ring.BackgroundTransparency = 1
+	ring.AnchorPoint = Vector2.new(0.5, 0.5)
+	ring.Position = UDim2.fromScale(0.5, 0.5)
+	ring.Size = UDim2.fromScale(0.2, 0.2)
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0.5, 0)
+	corner.Parent = ring
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = IMPACT_CYAN
+	stroke.Thickness = 3
+	stroke.Parent = ring
+	ring.Parent = board
+	local info = TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	TweenService:Create(glow, info, { Size = UDim2.fromScale(0.6, 0.6), BackgroundTransparency = 1 }):Play()
+	TweenService:Create(ring, info, { Size = UDim2.fromScale(0.9, 0.9) }):Play()
+	TweenService:Create(stroke, info, { Transparency = 1 }):Play()
+	Debris:AddItem(part, 0.3)
 end
 
 -- A glowing streak + light on an arrow (any arrow model or the placeholder part).

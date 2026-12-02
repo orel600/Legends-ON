@@ -645,7 +645,12 @@ local function crescent(sword: Sword, seconds: number)
 	if camera and (camera.CFrame.Position - sword.handle.Position).Magnitude > c.MaxDistance then
 		return -- too far to read on a phone: skip the beams
 	end
-	local inset = if sword.tip.Magnitude > 0 then sword.tip.Unit * c.TipInset else Vector3.zero
+	-- a found sword's longer blade swept a wider band across the face (Asta 2.12): the band follows the
+	-- worn blade's direction at Stormrend's own length
+	local reach = if sword.tip.Magnitude > 0
+		then sword.tip.Unit * math.min(sword.tip.Magnitude, sword.tipRest.Magnitude)
+		else sword.tip
+	local inset = if reach.Magnitude > 0 then reach.Unit * c.TipInset else Vector3.zero
 	SlashArc.follow(function(): (Vector3?, Vector3?, Vector3?)
 		if not swords[sword.model] or not sword.handle.Parent then
 			return nil, nil, nil
@@ -661,7 +666,7 @@ local function crescent(sword: Sword, seconds: number)
 			then headPart.Position
 			elseif pivot then pivot + Vector3.yAxis * 1.5
 			else nil
-		return sword.handle.CFrame * (sword.tip - inset), pivot, head
+		return sword.handle.CFrame * (reach - inset), pivot, head
 	end, seconds + c.ExtraSeconds, c)
 end
 
@@ -836,7 +841,8 @@ local function onAttack(attacker: Model, actionId: string)
 				run(sword, start)
 			end
 			local studio = STUDIO_FOR[flavour]
-			if studio and not (open and studio == VFX.Slash) then -- the crescent is the slash out here
+			-- out here the crescent is the slash; a found sword skips the bolt sprite (it hung ~0.4 s, Asta)
+			if studio and not (open and (studio == VFX.Slash or (studio == VFX.Bolt and gearOn(sword)))) then
 				emitOnHook(sword, studio)
 			end
 			-- The strike's burst (any flavour): sparks, haze and embers on top of their faint rest rate.
