@@ -74,8 +74,13 @@ local function pick(weights: { [string]: number } | { number }, keys: { string }
 	return order[#order]
 end
 
--- Rolls one item id for a kill of `tier`.
-local function rollItem(tier: string): string?
+local function classOf(player: Player): string?
+	local class = player:GetAttribute("Class")
+	return if type(class) == "string" then class else nil
+end
+
+-- Rolls one item id for a kill of `tier`, leaning toward `class`'s helmets / armor (Drops.ClassBias).
+local function rollItem(tier: string, class: string?): string?
 	local weights = Drops.Weights[tier] or Drops.Weights.Common
 	local byTier: { [string]: number } = {}
 	for i, t in GearLootConfig.Tiers do
@@ -94,6 +99,17 @@ local function rollItem(tier: string): string?
 	end
 	if #bases == 0 then
 		return nil
+	end
+	if class and rng:NextNumber() < Drops.ClassBias then
+		local fitting: { string } = {}
+		for _, baseId in bases do
+			if GearLootConfig.fits(baseId, class) then
+				table.insert(fitting, baseId)
+			end
+		end
+		if #fitting > 0 then
+			bases = fitting
+		end
 	end
 	return GearLootConfig.id(bases[rng:NextInteger(1, #bases)], itemTier)
 end
@@ -341,7 +357,7 @@ local function onDied(target: HealthService.Combatant, info: HealthService.Damag
 	end
 	dry[player] = 0
 	for _ = 1, Drops.Count[tier] or 1 do
-		local id = rollItem(tier)
+		local id = rollItem(tier, classOf(player))
 		if id then
 			spawnDrop(at, id, player)
 		end
@@ -357,7 +373,7 @@ function GearLootService.dropFor(player: Player, tier: string, at: Vector3, coun
 	-- several pieces land on a ring, so their name labels do not overlap (Studio 1.12)
 	local turn = rng:NextNumber(0, math.pi * 2)
 	for i = 1, count do
-		local id = rollItem(tier)
+		local id = rollItem(tier, classOf(player))
 		if id then
 			local a = turn + (i / count) * math.pi * 2
 			local ring = if count > 1 then Vector3.new(math.cos(a), 0, math.sin(a)) * Drops.RingSpread else Vector3.zero

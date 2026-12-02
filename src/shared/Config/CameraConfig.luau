@@ -33,6 +33,10 @@ local CameraConfig = {
 	TouchButtonOffset = Vector2.new(-16, 90), -- from the top-right corner (below Roblox's top bar)
 	TouchButtonTextFirst = "1st",
 	TouchButtonTextThird = "3rd",
+	-- Camera vs walls / trees: in the open world obstacles fade (Invisicam), in town and the arena the
+	-- camera zooms in front of walls as before (Asta 6, 2.12).
+	OverworldOcclusion = Enum.DevCameraOcclusionMode.Invisicam,
+	TownOcclusion = Enum.DevCameraOcclusionMode.Zoom,
 	TouchButtonColor = Color3.fromRGB(52, 36, 26), -- dark wood, like the Menu button
 	TouchButtonTextColor = Color3.fromRGB(245, 232, 205),
 	TouchButtonRimColor = Color3.fromRGB(214, 172, 92), -- gold rim
