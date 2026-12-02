@@ -178,6 +178,9 @@ end
 
 local function buildHorizon(parent: Instance, rng: Random): number
 	local H = Cfg.Horizon
+	if Cfg.Density <= 0 then
+		return 0
+	end
 	local x0, x1, z0, z1 = bounds()
 	local made = 0
 	local ashCount = 0
@@ -193,7 +196,12 @@ local function buildHorizon(parent: Instance, rng: Random): number
 				local d, sector = nearest(px, pz)
 				if d >= b.Distance.Min and d <= b.Distance.Max and b.Sectors[sector] then
 					local height = rng:NextNumber(b.Height.Min, b.Height.Max)
-					local width = rng:NextNumber(b.Width.Min, b.Width.Max)
+					-- never wider than the gap to the walkable edge: nothing spills onto roads or camps
+					local width = math.min(rng:NextNumber(b.Width.Min, b.Width.Max), (d - H.EdgeMargin) * 2)
+					if width < b.Width.Min * 0.5 then
+						z += step
+						continue
+					end
 					local yaw = rng:NextNumber(0, math.pi)
 					local ground = Vector3.new(px, -2, pz)
 					if name == "Hills" then
@@ -398,7 +406,7 @@ local function buildMeadow(parent: Instance, rng: Random): number
 			part(
 				parent,
 				"GrassPatch",
-				Vector3.new(0.1, w, w * rng:NextNumber(0.55, 0.9)),
+				Vector3.new(0.1, w, w), -- a Cylinder part is always round (diameter = min of Y, Z)
 				CFrame.new(p + Vector3.new(0, 0.02 + (i % 7) * 0.004, 0))
 					* CFrame.Angles(0, rng:NextNumber(0, math.pi), 0)
 					* CFrame.Angles(0, 0, math.rad(90)),
@@ -416,7 +424,9 @@ local function buildMeadow(parent: Instance, rng: Random): number
 			for _ = 1, rng:NextInteger(M.Groves.Trees.Min, M.Groves.Trees.Max) do
 				local p = c
 					+ Vector3.new(rng:NextNumber(-1, 1) * M.Groves.Spread, 0, rng:NextNumber(-1, 1) * M.Groves.Spread)
-				if isFree(g, p.X, p.Z, 3) then
+				local inMeadow = nearest(p.X, p.Z) <= 0
+				local clearOfTown = not TownOutline.contains(p) and TownOutline.distance(p) >= M.TownClear
+				if inMeadow and clearOfTown and isFree(g, p.X, p.Z, 3) then
 					TownProps.tree(parent, Vector3.new(p.X, 0, p.Z), rng)
 					mark(g, p.X - 6, p.Z - 6, p.X + 6, p.Z + 6)
 				end

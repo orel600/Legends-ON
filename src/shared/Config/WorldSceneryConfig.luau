@@ -31,7 +31,7 @@ local WorldSceneryConfig = {
 	} :: { { X: NumberRange, Z: NumberRange, Sector: Sector } },
 
 	Apron = {
-		Reach = 560, -- studs past the walkable box on every side
+		Reach = 720, -- studs past the walkable box on every side (the Distant peaks reach ~520 + half their width)
 		Top = -0.15, -- just under the walkable ground (top 0.1): never seen next to it
 		Depth = 2,
 		Ground = {
@@ -80,6 +80,7 @@ local WorldSceneryConfig = {
 			Snow = { Color = C(128, 140, 160), Material = Enum.Material.Slate },
 			Ash = { Color = C(78, 60, 56), Material = Enum.Material.Basalt },
 		} :: { [Sector]: { Color: Color3, Material: Enum.Material } },
+		EdgeMargin = 6, -- a hill/peak's half width stays this far short of the walkable edge
 		SnowCap = { Color = C(240, 245, 252), MinHeight = 90, Share = 0.36 }, -- top share of a peak
 		AshCap = { Color = C(255, 120, 40), Every = 7, Share = 0.1 }, -- every Nth Ash peak glows (a crater)
 	},

@@ -172,7 +172,7 @@ WorldDiscoveryService.start() -- landmarks, waystones, secrets, caches, lore (af
 WorldFogService.start() -- fog of war on the world map, saved per player (after WorldDiscovery: reads its Places on load); registers onLoaded
 WorldRoadsService.start() -- roads between the zones, border dressing, roadside landmarks (after Town/Zones/Gather/Discovery: clears trees in its way)
 PetService.start() -- the Pet Nest: eggs, pets that follow you + their bonus (after Town/Gather); registers onLoaded
-WorldScenery.start() -- ground past the edges, horizon hills/peaks, meadow dressing (after every world builder: keeps clear of them)
+task.spawn(WorldScenery.start) -- (own thread: an error in this cosmetic builder never stops the rest) ground past the edges, horizon hills/peaks, meadow dressing (after every world builder: keeps clear of them)
 WorldPerf.start() -- phone performance sweep of the open-world folders (after the world builders)
 ErrandService.start() -- town errands from the shopkeepers (after Town/Wild/Gather/Shop); registers onLoaded
 StoryService.start() -- the main story (after Town/Wild/WildElite/Gather/Shop/WorldDiscovery); registers onLoaded
