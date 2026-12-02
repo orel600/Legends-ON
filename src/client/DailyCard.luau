@@ -46,6 +46,15 @@ local function busy(): boolean
 	if panel and panel:IsA("GuiObject") and panel.Visible then
 		return true
 	end
+	-- Asta 6 (phone test 2.12): the card covered Elder Maren's dialogue. Story lines first.
+	local storyCard = gui:FindFirstChild("StoryCard")
+	if storyCard then
+		for _, child in storyCard:GetChildren() do
+			if child:IsA("GuiObject") and child.Visible then
+				return true
+			end
+		end
+	end
 	-- Asta 6 (phone test 2.12): the card popped up over the world boss banner. Wait for it.
 	local bossBanner = gui:FindFirstChild("WorldBossBanner")
 	if bossBanner then

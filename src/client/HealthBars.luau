@@ -32,6 +32,11 @@ type OverheadEntry = {
 local overheadBars: { [Model]: OverheadEntry } = {}
 
 -- The part a bar sits on: the character root, else the model's PrimaryPart, else any part.
+local function titleShown(): boolean
+	local playerGui = localPlayer:FindFirstChildOfClass("PlayerGui")
+	return playerGui ~= nil and playerGui:FindFirstChild("TitleScreen") ~= nil
+end
+
 local function findAnchor(model: Model): BasePart?
 	local root = model:FindFirstChild("HumanoidRootPart")
 	if root and root:IsA("BasePart") then
@@ -168,7 +173,7 @@ local function attachOverhead(instance: Instance)
 		-- no anchor (not streamed in yet) hides the bar
 		local anchor = findAnchor(model)
 		entry.anchor = anchor
-		billboard.Enabled = anchor ~= nil
+		billboard.Enabled = anchor ~= nil and not titleShown()
 		if tierTag then
 			tierTag.Enabled = anchor ~= nil and type(model:GetAttribute("TierName")) == "string"
 		end
@@ -271,7 +276,18 @@ function HealthBars.start()
 		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Health, false)
 	end)
 
+	-- Asta 6 (phone test 2.12): town NPCs' green bars showed through the title screen next to PLAY.
+	-- While the title is up, overhead bars are off; they come back with it gone.
+	local titleHidden = false
 	RunService.Heartbeat:Connect(function()
+		local playerGui = localPlayer:FindFirstChildOfClass("PlayerGui")
+		local title = playerGui ~= nil and playerGui:FindFirstChild("TitleScreen") ~= nil
+		if title ~= titleHidden then
+			titleHidden = title
+			for _, entry in overheadBars do
+				entry.billboard.Enabled = not title and entry.anchor ~= nil
+			end
+		end
 		for _, entry in overheadBars do
 			local anchor = entry.anchor
 			if anchor and anchor.Parent then

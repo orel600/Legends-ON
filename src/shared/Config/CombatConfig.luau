@@ -594,6 +594,15 @@ local function deepFreeze(t: { [any]: any })
 	table.freeze(t)
 end
 
+-- Asta 6 (phone test 2.12): out in the open world a hero's HP never came back (24/120 after
+-- minutes), so a new player limped on or walked home. Out of combat it now refills slowly.
+-- Arena runs are untouched (RestRegen checks ArenaService.isInArena). Potions still matter mid-fight.
+CombatConfig.RestRegen = {
+	DelaySeconds = 6, -- no damage taken for this long ...
+	FractionPerSecond = 0.04, -- ... then this share of max HP per second (full in ~25 s)
+	TickSeconds = 1,
+}
+
 deepFreeze(CombatConfig)
 
 return CombatConfig

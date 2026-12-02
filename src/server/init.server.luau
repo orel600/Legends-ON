@@ -76,6 +76,7 @@ local CombatDebug = require(Services.CombatDebug)
 local GameAnalytics = require(Services.GameAnalytics)
 local DailyService = require(Services.DailyService)
 local TutorialRewardService = require(Services.TutorialRewardService)
+local RestRegen = require(Services.RestRegen)
 
 Remotes.init()
 
@@ -179,6 +180,7 @@ ClassSkillService.start() -- Gauche 4: level-unlocked class skills + the 2 skill
 GameAnalytics.start() -- Roblox Analytics funnel + first-time events (after Prefs/Errand/Level); registers onLoaded
 DailyService.start() -- daily login streak reward (after GameAnalytics); registers onLoaded + a remote
 TutorialRewardService.start() -- coins + XP at each first-time tutorial step, server-checked proof
+RestRegen.start() -- open world: HP refills slowly out of combat (Asta 6)
 BookService.start() -- the Legends Book: creatures, places, gear, trophies -> titles (after Shop/WildElite); registers onLoaded + BookTitle
 
 -- Once, after everything started: one warning per config / model problem, then a summary line.
