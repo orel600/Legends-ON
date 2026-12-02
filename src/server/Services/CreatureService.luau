@@ -19,7 +19,6 @@ local StarterPlayer = game:GetService("StarterPlayer")
 
 local ArenaConfig = require(ReplicatedStorage.Shared.Config.ArenaConfig)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
-local HazardConfig = require(ReplicatedStorage.Shared.Config.HazardConfig)
 local Creatures = require(ReplicatedStorage.Shared.Creatures)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
@@ -40,6 +39,7 @@ local StatusService = require(script.Parent.StatusService)
 local KitService = require(script.Parent.KitService)
 local Perf = require(script.Parent.Perf)
 local QueryParams = require(script.Parent.QueryParams)
+local RingLimit = require(script.Parent.RingLimit)
 local Remotes = require(script.Parent.Remotes)
 
 type CreatureType = WaveConfig.CreatureType
@@ -682,27 +682,9 @@ local function walkTo(creature: Creature, humanoid: Humanoid, point: Vector3)
 end
 
 -- Ground creatures walk/jump toward `goal`; flyers just get a new fly goal.
--- While a closing ring is up (room 12), nothing walks or flies out of it: the goal is pulled back
--- to RingCreatureMargin inside the current radius. Read from the attributes HazardService
--- publishes, because requiring that service here would close a cycle through WaveDirector.
--- A creature already outside (a leap, a knockback) gets a goal INSIDE, so it comes back.
-local function insideRing(goal: Vector3): Vector3
-	local centre = ReplicatedStorage:GetAttribute(HazardConfig.RingCentreAttribute)
-	local radius = ReplicatedStorage:GetAttribute(HazardConfig.RingRadiusAttribute)
-	if typeof(centre) ~= "Vector3" or type(radius) ~= "number" then
-		return goal
-	end
-	local limit = math.max(radius - HazardConfig.RingCreatureMargin, 1)
-	local offset = Vector3.new(goal.X - centre.X, 0, goal.Z - centre.Z)
-	if offset.Magnitude <= limit then
-		return goal
-	end
-	local pulled = centre + offset.Unit * limit
-	return Vector3.new(pulled.X, goal.Y, pulled.Z)
-end
-
 local function moveToward(creature: Creature, goal: Vector3)
-	goal = insideRing(goal)
+	-- While a closing ring is up (room 12), nothing walks or flies out of it (RingLimit).
+	goal = RingLimit.clamp(goal)
 	local humanoid = creature.humanoid
 	if not humanoid then
 		creature.flyGoal = goal
@@ -1253,6 +1235,20 @@ local function think(creature: Creature)
 		return
 	end
 
+	-- THE RING WINS, FOR EVERY ROLE, before any of them decides anything (QUINN 2.12: the Seer
+	-- WALKED out, stood 10.6 studs beyond the wall and went Idle for 34 s). The ring SHRINKS, so a
+	-- creature standing legally at 40 studs is suddenly outside without having moved - and every
+	-- role ends its turn the same way, by stopping once its target is in reach. A spitter's reach is
+	-- 55, so from out there it simply stood and shot. My first pass put this rule inside the melee
+	-- branch, which a spitter never enters: that was the bug.
+	-- Walking back in comes before leaping, charging, shooting or standing off.
+	if RingLimit.outside(root.Position) then
+		creature.progressAt = os.clock() -- coming back in is progress, not a stall
+		face(creature, targetRoot.Position)
+		moveToward(creature, targetRoot.Position) -- clamped: the nearest spot inside the ring
+		return
+	end
+
 	local toTarget = targetRoot.Position - root.Position
 	local distance = toTarget.Magnitude
 	-- Flat unit direction to the target; a target straight above / below (zero flat vector) keeps the
@@ -1275,15 +1271,30 @@ local function think(creature: Creature)
 	if leap and leapId and creature.leapOpen and not targetTooHigh then
 		local flatDistance = flatToTarget.Magnitude
 		local inLeapRange = flatDistance >= leap.MinRange and flatDistance <= leap.MaxRange
+		local leapTravel = math.min(flatDistance, leap.MaxDistance)
+		local leapAllowed = math.min(leapTravel, RingLimit.maxTravel(root.Position, facing))
 		if
 			inLeapRange
-			and MovementService.wallClearance(model, facing, math.min(flatDistance, leap.MaxDistance), leap.Height) >= Ai.GapCloseMinClearStuds
+			-- SHORTENED BY THE RING, not refused by it (QUINN: W27 used neither its leap nor its
+			-- charge once in a 257 s wave, because a flight that long cannot fit a 24-stud limit in
+			-- any direction, so a yes/no test said no every time). The flight travels as far as the
+			-- ring allows, and only one shortened below GapCloseMinUsefulStuds is dropped - a 3-stud
+			-- charge is a stumble, not a charge. Yanking a creature back mid-air is still never done.
+			and leapAllowed >= Ai.GapCloseMinUsefulStuds
+			and MovementService.wallClearance(model, facing, leapAllowed, leap.Height) >= Ai.GapCloseMinClearStuds
 			and ActionState.cooldownReady(model, leapId)
 			and HitQuery.hasLineOfSight(root, HealthService.get(target) :: Combatant)
 		then
 			stopMoving(creature)
 			face(creature, targetRoot.Position)
-			local reason = AttackService.tryStartAction(model, leapId, facing, target, 1)
+			local reason = AttackService.tryStartAction(
+				model,
+				leapId,
+				facing,
+				target,
+				1,
+				if leapAllowed < leapTravel then leapAllowed else nil
+			)
 			if reason and reason ~= "on cooldown" then
 				CombatLog.line(model, target, leapId, 0, `rejected:{reason}`)
 			end
@@ -1304,6 +1315,7 @@ local function think(creature: Creature)
 	-- A non-Charger's charge (W10 phase 3), after the leap on purpose: only inside its range band.
 	local charge = def.Charge
 	local chargeId = creature.chargeId
+	local chargeAllowed = if charge then math.min(charge.Distance, RingLimit.maxTravel(root.Position, facing)) else 0
 	if
 		charge
 		and chargeId
@@ -1313,11 +1325,19 @@ local function think(creature: Creature)
 		and distance <= charge.MaxRange
 		and ActionState.cooldownReady(model, chargeId)
 		and HitQuery.hasLineOfSight(root, targetCombatant)
-		and MovementService.wallClearance(model, facing, charge.Distance, 0) >= Ai.GapCloseMinClearStuds
+		and chargeAllowed >= Ai.GapCloseMinUsefulStuds -- shortened by the ring, not refused
+		and MovementService.wallClearance(model, facing, chargeAllowed, 0) >= Ai.GapCloseMinClearStuds
 	then
 		stopMoving(creature)
 		face(creature, targetRoot.Position)
-		local reason = AttackService.tryStartAction(model, chargeId, facing, target, 1)
+		local reason = AttackService.tryStartAction(
+			model,
+			chargeId,
+			facing,
+			target,
+			1,
+			if chargeAllowed < charge.Distance then chargeAllowed else nil
+		)
 		if reason and reason ~= "on cooldown" then
 			CombatLog.line(model, target, chargeId, 0, `rejected:{reason}`)
 		end
