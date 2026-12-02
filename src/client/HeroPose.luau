@@ -308,15 +308,25 @@ end
 
 local function watch(character: Model)
 	-- the hold eases in from the stock pose once the Kit attribute is there
+	-- (Asta 3: the Kit attribute is often set ~40 ms BEFORE the Humanoid replicates; heroOf needs the
+	-- Humanoid, so wait for it rather than give up.)
 	local function begin()
-		local hero = heroOf(character)
-		if hero then
-			hero.joints = findJoints(character)
-			play(hero, { { pose = heldPose(hero), seconds = HeroPoseConfig.SpawnBlendSeconds, ease = quadOut } })
-		end
+		task.spawn(function()
+			if not character:FindFirstChildOfClass("Humanoid") then
+				character:WaitForChild("Humanoid", 10)
+			end
+			if character.Parent == nil then
+				return
+			end
+			local hero = heroOf(character)
+			if hero then
+				hero.joints = findJoints(character)
+				play(hero, { { pose = heldPose(hero), seconds = HeroPoseConfig.SpawnBlendSeconds, ease = quadOut } })
+			end
+		end)
 	end
 	if character:GetAttribute("Kit") ~= nil then
-		task.defer(begin)
+		begin()
 	end
 	character:GetAttributeChangedSignal("Kit"):Connect(function()
 		heroes[character] = nil
