@@ -269,7 +269,7 @@ function StormrendBuilder.build(scale: number): Model
 		a.Parent = handle
 		return a
 	end
-	local trailBase = att("TrailBase", v(0, 2.6))
+	local trailBase = att("TrailBase", v(0, 4.1)) -- the outer half only: a crisp arc, not a sheet
 	local trailTip = att("TrailTip", v(0, 5.6))
 	local coreAtt = att("CoreAttachment", v(0, 2.18))
 	local lightAtt = att("BladeLight", v(0, 3.9))
@@ -358,8 +358,13 @@ function StormrendBuilder.build(scale: number): Model
 	trail.Attachment0 = trailBase
 	trail.Attachment1 = trailTip
 	trail.Color = ColorSequence.new(COL.Plasma, COL.Core)
-	trail.Transparency = NS(0.05, 1)
-	trail.Lifetime = 0.22
+	trail.Transparency = NumberSequence.new({ -- bright edge that fades fast (Asta: a hard white sheet)
+		NumberSequenceKeypoint.new(0, 0.25),
+		NumberSequenceKeypoint.new(0.3, 0.6),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	trail.WidthScale = NS(1, 0.2)
+	trail.Lifetime = 0.16
 	trail.LightEmission = 1
 	trail.LightInfluence = 0
 	trail.MinLength = 0.05

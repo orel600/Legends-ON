@@ -239,7 +239,7 @@ local function spike(centre: Vector3, angle: number, distance: number, height: n
 	local outward = Vector3.new(math.cos(angle), 0, math.sin(angle))
 	local tilt = if distance > 0.5 then 0.35 else 0.1
 	local up = (Vector3.yAxis + outward * tilt).Unit
-	local part = Instance.new("Part")
+	local part = Instance.new("CornerWedgePart") -- a leaning pyramid: reads as a sharp ice shard
 	part.Name = "IceSpike"
 	part.Anchored = true
 	part.CanCollide = false
@@ -277,19 +277,26 @@ local function spike(centre: Vector3, angle: number, distance: number, height: n
 end
 
 local function coldBurstAt(centre: Vector3, radius: number)
-	-- frosted ground: the slowed area stays readable
-	local frost = fxPart("ColdFrost", Enum.PartType.Cylinder, Vector3.new(0.12, 0.5, 0.5), Cold.IceColor)
-	frost.Material = Enum.Material.Neon
-	frost.Transparency = Cold.FrostTransparency
-	frost.CFrame = CFrame.new(centre + Vector3.yAxis * 0.06) * CFrame.Angles(0, 0, math.rad(90))
-	frost.Parent = workspace
-	TweenService:Create(frost, TweenInfo.new(Cold.RingSeconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-		Size = Vector3.new(0.12, radius * 2, radius * 2),
-	}):Play()
-	task.delay(Cold.FrostSeconds, function()
-		TweenService:Create(frost, TweenInfo.new(0.5), { Transparency = 1 }):Play()
-	end)
-	Debris:AddItem(frost, Cold.FrostSeconds + 0.6)
+	-- frosted ground: scattered ice patches (not one flat disc: Nir called the old disc "a weird
+	-- circle"), so the slowed area reads as frozen ground; they spread out with the shockwave
+	for _ = 1, Cold.FrostPatches do
+		local angle = math.random() * math.pi * 2
+		local distance = radius * math.sqrt(math.random()) * 0.95
+		local spot = centre + Vector3.new(math.cos(angle) * distance, 0.05, math.sin(angle) * distance)
+		local size = Cold.FrostPatchSize[1] + math.random() * (Cold.FrostPatchSize[2] - Cold.FrostPatchSize[1])
+		local patch = fxPart("ColdFrost", Enum.PartType.Block, Vector3.new(size, 0.08, size * 0.6), Cold.IceColor)
+		patch.Transparency = 1
+		patch.CFrame = CFrame.new(spot) * CFrame.Angles(0, math.random() * math.pi, 0)
+		patch.Parent = workspace
+		local delay = Cold.RingSeconds * distance / radius
+		task.delay(delay, function()
+			TweenService:Create(patch, TweenInfo.new(0.08), { Transparency = Cold.FrostTransparency }):Play()
+			task.delay(Cold.FrostSeconds, function()
+				TweenService:Create(patch, TweenInfo.new(0.5), { Transparency = 1 }):Play()
+			end)
+		end)
+		Debris:AddItem(patch, delay + Cold.FrostSeconds + 0.6)
+	end
 
 	-- the shockwave: a bright thin ring racing out to the edge
 	local ring = fxPart("ColdRing", Enum.PartType.Cylinder, Vector3.new(Cold.RingThickness, 1, 1), Cold.Color)
