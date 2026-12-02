@@ -35,4 +35,8 @@ DANA signed Thickness 2 / Height 6 in b6d1fb9. Nothing here bakes those numbers.
 ## Checks
 
 - `rojo build` of a test project mounting the file: OK.
-- **Not yet seen in Studio.** A look needs the Studio lock: a temporary 12 × 6 × 2 part with the emitters in Edit mode, and a capture. After that, tuning is a one-line change per number in `make_wall_fx.py`.
+- **Studio look (2.12, Edit mode, QUINN's lock):** two temporary 12 × 6 × 2 walls with a dark backdrop, then removed, with no save and no Play. See `renders/STUDIO_edit_spawnframe_*.jpg`.
+  - **Edit mode shows only the spawn frame:** `Emit()` bursts, with no particle motion. Motion still needs a Play capture once BOB wires it (asked of QUINN).
+  - **Fire:** reads clearly as flame across the whole wall.
+  - **Cold:** the frost mist barely showed on the pale Neon ice box. Frost was made denser and whiter, and the glints and snow larger (applied in the script and the JSON). The Cold wall's identity is the Neon box plus glints, and the snow drifting off it.
+  - **Rates:** `RatePerArea` × Size worked as intended on the preview parts.
