@@ -474,9 +474,9 @@ local function updateSeeThrough(dt: number)
 		if model:GetAttribute("WildBoss") == true then
 			faded[model] = { parts = fadeParts(model), amount = 0 }
 		elseif hero and clock - (measured[model] or -math.huge) >= Fx.SeeThroughMeasureSeconds then
-			measured[model] = clock
 			local root = rootOf(model)
 			if root and (root.Position - hero.Position).Magnitude <= Fx.SeeThroughRange then
+				measured[model] = clock -- measured the moment it comes near (Asta: the fade started ~2 s late)
 				local height = model:GetExtentsSize().Y
 				if height >= Fx.SeeThroughMinHeight then
 					faded[model] = { parts = fadeParts(model), amount = 0, height = height }
