@@ -2,7 +2,23 @@
 
 **Written for QUINN, in English, deliberately.** It is a measurement protocol, not a page for Orel. The Hebrew question it serves is in `solo-kits-options.md`; the options it prices are in `archer-kite-fix-options.md`.
 
-**Where:** Studio, **main `9f9adc7`** (docs-only since `feebe34`, so the game code is the same), **one player**. **Needs the Studio lock**, so this queues **after Orel's own boss run** (`boss-run-card.md`).
+**STATUS (2.12): PENDING, QUEUED AFTER QUINN'S UNIFY QA ROUND.** Not parked - the fix choice is on
+Monday's agenda (MAX, 2.12), so this measurement still has to happen. It runs when the unify round
+frees the Studio lock, and not before.
+
+**Where:** Studio, on the unified branch (`integrate/unify-1202`, `7d8a91e` or later), **one player**.
+**Needs the Studio lock.** Orel's own boss run (`boss-run-card.md`) can happen before or after; it
+answers a different question.
+
+**Everything below survived the unify merge, and I checked instead of assuming:** the boss's whole W10
+block is byte-for-byte unchanged (1500 health / 600 solo, damage 25, swing range 8, walk scale 0.7,
+leap 10-24 with TellSeconds 0.8 and WaitSeconds 0, charge telegraph 0.9 at 2.2x), `WaveTimeoutSeconds`
+is still 300, the solo heals still land after waves 3, 5, 6, 8 and 9, and `ArcherKitConfig` did not
+change at all. **So every number, every policy threshold and every prediction in this document still
+holds.** What changed around it: stage 2 and 3 creatures now live in the same file, and the game opens
+in a town inside an open world - so pressing play no longer puts you at the arena. Reach the boss the
+same way (`/dbg stage start`, then `/dbg wave 10`), just expect the town first.
+
 **Change nothing.** No config edits, no tuning. This run only prices a hole we found ourselves.
 
 **Reaching the boss:** `/dbg stage start`, then `/dbg wave 10` (clears the wave, opens rooms, teleports to room 4, 2 s pause). Solo boss health is 600, its damage 25.
