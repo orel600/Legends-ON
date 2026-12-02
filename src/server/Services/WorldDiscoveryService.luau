@@ -209,6 +209,7 @@ local function openSecret(player: Player, secret: Secret)
 	end
 	d.Secrets[secret.Id] = true
 	mirror(player, d)
+	RewardService.report(player, "Treasure", 1) -- daily quests
 	grant(player, secret.Reward, "Secret")
 	if secret.Gear then
 		-- the piece lands in front of the chest (its lock side), for this player only
@@ -242,6 +243,7 @@ local function openCache(player: Player, cache: Cfg.Cache)
 	end
 	local readyAt = now + Cfg.Cache.CooldownSeconds
 	d.Caches[cache.Id] = readyAt
+	RewardService.report(player, "Treasure", 1) -- daily quests
 	player:SetAttribute(`Cache_{cache.Id}`, readyAt)
 	local range = Cfg.Cache.Coins[cache.Region]
 	local coins = rng:NextInteger(range.Min, range.Max)

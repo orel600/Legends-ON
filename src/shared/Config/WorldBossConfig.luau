@@ -58,7 +58,7 @@ local WorldBossConfig = {
 	BarRange = 260, -- its big health bar shows this close (client BossBar)
 
 	-- ── rewards (each fighter) ──────────────────────────────────────
-	RewardRange = 160, -- standing this close when it falls counts as fighting (healers, late comers)
+	RewardRange = 160, -- this close when it falls AND hit it or was hit by it (audit 2.12: standing by is not enough)
 	Coins = 300,
 	Xp = 600, -- extra hero XP (only if LevelService is in the place)
 	Trophies = { "WardenHeart" }, -- each fighter...

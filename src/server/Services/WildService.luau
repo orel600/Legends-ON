@@ -342,6 +342,7 @@ local function tick()
 					for _, player in near do
 						RewardService.addCoins(player, coins, "wild camp")
 						RewardService.notify(player, fill(text, camp.def.Name, coins))
+						RewardService.report(player, "CampCleared", 1) -- daily quests
 						for _, listener in clearedListeners do
 							local ok, err = pcall(listener, player, camp.def.Id, camp.night)
 							if not ok then

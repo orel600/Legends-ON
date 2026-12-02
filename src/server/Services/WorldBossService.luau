@@ -5,7 +5,7 @@
 -- and again when it wakes. It leaves if nobody comes near for LeaveSeconds, or after MaxAwakeSeconds.
 -- The boss is an ordinary CreatureService creature (W10 body, its AI, telegraphs and hit feel),
 -- dressed as a giant zone monster (ZoneMonsterService.wear), with powers from WildEliteService.adopt.
--- Rewards are shared: every player who hit it, or stood within RewardRange when it fell, gets coins,
+-- Rewards are shared: every player who hit it, or was in the fight within RewardRange when it fell, gets coins,
 -- XP, trophies and their own gear drops (GearLootService.dropFor). Decided here on the server only.
 
 local CollectionService = game:GetService("CollectionService")
@@ -44,6 +44,7 @@ type State = {
 	reminded: boolean,
 	marker: BasePart?,
 	damage: { [Player]: number },
+	hurt: { [Player]: boolean }, -- hit BY the boss (tanking counts as fighting)
 	minionCount: number,
 	postponed: number, -- seconds the next wake was pushed back for a Gnarlhorn fight
 }
@@ -59,6 +60,7 @@ local s: State = {
 	reminded = false,
 	marker = nil,
 	damage = {},
+	hurt = {},
 	minionCount = 0,
 	postponed = 0,
 }
@@ -178,6 +180,7 @@ local function finish()
 	s.boss = nil
 	s.reminded = false
 	table.clear(s.damage)
+	table.clear(s.hurt)
 	forced = nil
 	setClientState(nil, nil, nil)
 	s.wakeAt = nextWake(os.time())
@@ -218,7 +221,13 @@ end
 local function onBossDied(boss: WorldBossConfig.Boss, model: Model, info: HealthService.DamageInfo?)
 	local root = rootOf(model)
 	local at = if root then root.Position else model:GetPivot().Position
-	local owners = playersNear(at, Cfg.RewardRange)
+	-- near it when it fell AND in the fight (hit it or got hit by it): standing by is not enough
+	local owners: { Player } = {}
+	for _, player in playersNear(at, Cfg.RewardRange) do
+		if s.damage[player] or s.hurt[player] then
+			table.insert(owners, player)
+		end
+	end
 	for player in s.damage do
 		if player.Parent and not table.find(owners, player) then
 			table.insert(owners, player)
@@ -250,6 +259,7 @@ local function onBossDied(boss: WorldBossConfig.Boss, model: Model, info: Health
 			RewardService.notify(player, Cfg.Text.TopDamage)
 		end
 		WildEliteService.reportKill(player, "WorldBoss")
+		RewardService.report(player, "WorldBoss", 1) -- daily quests
 	end
 	task.delay(Cfg.LootDelaySeconds, function()
 		for _, trophy in Cfg.Trophies do
@@ -325,6 +335,7 @@ local function wake()
 	s.awakeAt = os.clock()
 	s.lastNearAt = os.clock()
 	table.clear(s.damage)
+	table.clear(s.hurt)
 	if not s.marker then -- placed at the warning already (one horn, not two)
 		placeMarker(boss)
 	end
@@ -536,9 +547,14 @@ function WorldBossService.start()
 		if player and s.model and target.model == s.model then
 			s.damage[player] = (s.damage[player] or 0) + amount
 		end
+		local victim = target.player
+		if victim and s.model and info.attacker == s.model then
+			s.hurt[victim] = true
+		end
 	end)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		s.damage[player] = nil
+		s.hurt[player] = nil
 	end)
 	testHooks()
 	task.spawn(function()

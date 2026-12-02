@@ -449,6 +449,7 @@ local function strike(player: Player, node: Node, root: BasePart)
 
 	local amount, crit = GatherFun.rollHit(player, node.config)
 	GatherService.add(player, node.config.Item, amount)
+	RewardService.report(player, "Gathered", amount) -- daily quests
 	LevelService.reward(player, "Gather", amount) -- hero XP per item gathered
 	cutSlice(node, slice, player, toPlayer, amount, crit)
 
