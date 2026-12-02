@@ -35,6 +35,7 @@ local WorldSceneryConfig = {
 		Reach = 820, -- studs past the walkable box on every side (the Distant peaks reach ~640 + half their width)
 		Top = -0.15, -- just under the walkable ground (top 0.1): never seen next to it
 		Depth = 2,
+		Band = 60, -- studs: strips this wide along every walkable edge take the sector of the box they border
 		Ground = {
 			Green = { Color = C(104, 146, 66), Material = Enum.Material.Grass }, -- = the meadow grass: no seam
 			Snow = { Color = C(226, 234, 244), Material = Enum.Material.Snow },
