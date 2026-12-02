@@ -376,12 +376,31 @@ end
 
 armors.Vest = function(model, _item, look)
 	local front = shell(model, look.Cloth, CLOTH)
+	local shade = look.Cloth:Lerp(Color3.new(0, 0, 0), 0.25)
+	-- rounded sides join front and back: a body-hugging vest, not two boards
+	for _, x in { -1, 1 } do
+		part(model, "Side", V3(0.24, 1.0, 0.7), CF(x * 0.66, -0.12, 0) * ANG(0, R(x * 8), 0), look.Cloth, CLOTH)
+		-- shoulder straps over the top, front to back
+		part(model, "Strap", V3(0.3, 0.12, 0.96), CF(x * 0.5, 0.5, 0), look.Trim, look.TrimMaterial)
+	end
+	-- a dark neck opening with a trim edge
+	part(model, "Neck", V3(0.5, 0.26, 0.05), CF(0, 0.34, -0.53), shade, CLOTH)
+	for _, x in { -1, 1 } do
+		part(
+			model,
+			"NeckEdge",
+			V3(0.07, 0.34, 0.06),
+			CF(x * 0.27, 0.32, -0.54) * ANG(0, 0, R(x * 18)),
+			look.Trim,
+			look.TrimMaterial
+		)
+	end
 	-- padded rows
-	for i = 0, 2 do
-		part(model, "Pad", V3(1.4, 0.06, 0.05), CF(0, 0.35 - i * 0.3, -0.53), look.Trim, look.TrimMaterial)
+	for i = 0, 1 do
+		part(model, "Pad", V3(1.4, 0.06, 0.05), CF(0, 0.08 - i * 0.28, -0.53), look.Trim, look.TrimMaterial)
 	end
 	belt(model, look, -0.52)
-	frontGem(model, look, 0.42, -0.54, 0.16)
+	frontGem(model, look, -0.06, -0.54, 0.16)
 	return front
 end
 
