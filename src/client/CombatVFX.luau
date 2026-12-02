@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
 local CombatVFXConfig = require(ReplicatedStorage.Shared.Config.CombatVFXConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
+local HeroPose = require(script.Parent.HeroPose)
 
 local CombatVFX = {}
 
@@ -101,7 +102,7 @@ local function onAttack(attacker: Model, actionId: string)
 	if not action then
 		return
 	end
-	task.delay(action.Windup, function()
+	task.delay(action.Windup + HeroPose.midStrikeDelay(attacker, actionId), function() -- blade in front
 		if not attacker.Parent then
 			return
 		end
@@ -129,6 +130,8 @@ local function onAttack(attacker: Model, actionId: string)
 end
 
 -- VFXImpact at the target: a short-lived Attachment on Terrain carrying a clone.
+local impactAt: (Model) -> ()
+
 local function onHit(payload: { [string]: any })
 	local attacker, target = payload.attacker, payload.target
 	if
@@ -141,6 +144,12 @@ local function onHit(payload: { [string]: any })
 	then
 		return
 	end
+	HeroPose.atImpact(payload, function()
+		impactAt(target)
+	end)
+end
+
+impactAt = function(target: Model)
 	local def = CombatVFXConfig.Impact
 	local source = template(def.Emitter)
 	if not source then

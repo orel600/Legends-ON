@@ -13,7 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
 local GearConfig = require(ReplicatedStorage.Shared.Config.GearConfig)
-local GearLootLooks = require(script.Parent.GearLootLooks)
+local GearLootLooks = require(ReplicatedStorage.Shared.GearLootLooks)
 local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
 
 local GearModels = {}

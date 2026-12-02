@@ -64,8 +64,8 @@ function StageHud.start()
 	-- tutorial card (y 112-196 at the left) instead of beside it, in a narrow column clear of the
 	-- right-side buttons (gear drops, world boss, Legends Book).
 	if touch or UiKit.compact() then
-		hint.Position = UDim2.new(0.5, 0, 0, 200)
 		local notices = UiConfig.Notices
+		hint.Position = UDim2.new(0.5, 0, 0, notices.CompactTop)
 		hint.TextSize = notices.CompactTextSize
 		hint.Size = UDim2.new(0.9, 0, 0, notices.CompactHeight)
 		hintWidth.MaxSize = Vector2.new(notices.CompactMaxWidth, notices.CompactHeight)

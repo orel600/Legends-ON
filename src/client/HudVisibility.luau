@@ -4,6 +4,7 @@
 -- panel on small screens. They come back when the panel closes. The only writer of their Enabled.
 -- Every other ScreenGui is also switched off while the modal is up, and back on after.
 -- Phones also hide UiConfig.Tutorial.HideOnPhoneUntilDone until the first-time tutorial is done.
+-- Quest lines (Hud.HideUnderTopBanner) step aside while the boss bar or a chapter banner shows.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -60,6 +61,10 @@ function HudVisibility.start()
 	started = true
 	local player = Players.LocalPlayer
 	local gui = player:WaitForChild("PlayerGui")
+	local underBanner: { [string]: boolean } = {}
+	for _, name in UiConfig.Hud.HideUnderTopBanner do
+		underBanner[name] = true
+	end
 	local hideUntilDone: { [string]: boolean } = {}
 	for _, name in UiConfig.Tutorial.HideOnPhoneUntilDone do
 		hideUntilDone[name] = true
@@ -72,8 +77,9 @@ function HudVisibility.start()
 		local modal = HudVisibility.modalOpen()
 		local step = player:GetAttribute("TutorialStep")
 		local learning = UiKit.compact() and type(step) == "number" and step < UiConfig.Tutorial.DoneStep
+		local banner = UiKit.guiShown("BossBar") or shown(gui, "StoryCard", "Banner")
 		for _, name in UiConfig.Hud.HideWhileModal do
-			local wanted = not modal and not (learning and hideUntilDone[name])
+			local wanted = not modal and not (learning and hideUntilDone[name]) and not (banner and underBanner[name])
 			local screen = gui:FindFirstChild(name)
 			if screen and screen:IsA("ScreenGui") and screen.Enabled ~= wanted then
 				screen.Enabled = wanted

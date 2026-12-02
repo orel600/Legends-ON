@@ -1752,7 +1752,11 @@ local function onDied(combatant: Combatant)
 			local offset = Ai.SplitSpawnOffset
 			local spot =
 				Vector3.new(position.X + math.cos(angle) * offset, ground, position.Z + math.sin(angle) * offset)
-			CreatureService.spawn(split.Type, spot, creature.wave, creature.runId, 1, creature.room)
+			local half = CreatureService.spawn(split.Type, spot, creature.wave, creature.runId, 1, creature.room)
+			local campDamage = creature.model:GetAttribute("CampDamageScale")
+			if half and campDamage ~= nil then
+				half:SetAttribute("CampDamageScale", campDamage)
+			end
 		end
 	end
 	-- A real model with a death fall (attribute CorpseFadeDelay, seconds) fades only after the fall.

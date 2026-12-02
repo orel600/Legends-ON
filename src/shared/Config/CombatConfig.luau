@@ -528,7 +528,7 @@ local CombatConfig = {
 			{ Key = Enum.KeyCode.F, Action = "TestStrike", Mode = "Tap" },
 			{ Key = Enum.KeyCode.C, Action = "TestCharge", Mode = "Charge" },
 			{ Key = Enum.KeyCode.Q, Action = "TestDash", Mode = "Tap" },
-			{ Key = Enum.KeyCode.E, Action = "TestLeap", Mode = "Tap" },
+			-- (E is the talk / pick-up key: no hidden TestLeap on it; Zora 2, Asta's run 2.12)
 			{ Key = Enum.KeyCode.R, Action = "TestBackstab", Mode = "Tap" },
 			{ Key = Enum.KeyCode.T, Action = "TestLockOn", Mode = "LockOn" },
 			{ Key = Enum.KeyCode.G, Action = "TestGrab", Mode = "Tap" },

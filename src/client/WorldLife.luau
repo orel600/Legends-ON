@@ -68,23 +68,88 @@ end
 
 -- ── birds ──────────────────────────────────────────────────────────────
 
-type Bird = { body: BasePart, left: BasePart, right: BasePart, span: number, flap: number }
+type Bird = {
+	body: BasePart,
+	left: BasePart,
+	right: BasePart,
+	head: BasePart?,
+	beak: BasePart?,
+	tail: BasePart?,
+	span: number,
+	flap: number,
+	headAt: CFrame,
+	beakAt: CFrame,
+}
 
+-- Zora 2 (Asta Part B 2.12, Nir's phone screenshot): ground birds were a brown block with two 2-stud
+-- wings hanging down into the grass and read as broken wooden stakes. Small birds are now a round
+-- body with a head and an orange beak, and on the ground the wings fold flat along the back.
 local BIRD_LOOK = {
-	Small = { body = Vector3.new(0.8, 0.7, 1.7), wing = Vector3.new(2, 0.1, 0.9), color = C(70, 56, 46), flap = 12 }, -- big enough to read against the sky on a phone
+	Small = {
+		body = Vector3.new(1, 1, 1),
+		ball = true,
+		wing = Vector3.new(1.6, 0.1, 0.8),
+		color = C(150, 112, 74),
+		head = 0.62,
+		headColor = C(96, 70, 50),
+		flap = 12,
+	}, -- big enough to read against the sky on a phone
 	Hawk = { body = Vector3.new(1, 0.8, 2.6), wing = Vector3.new(3.6, 0.12, 1.3), color = C(120, 96, 70), flap = 4 },
 	Crow = { body = Vector3.new(0.6, 0.5, 1.3), wing = Vector3.new(1.5, 0.08, 0.7), color = C(28, 26, 30), flap = 10 },
 }
+local BEAK = C(240, 170, 60)
 
 local function newBird(kind: string): Bird
-	local look = BIRD_LOOK[kind] or BIRD_LOOK.Small
+	local look: any = BIRD_LOOK[kind] or BIRD_LOOK.Small
 	local body = newPart("Bird", look.body, look.color)
+	if look.ball then
+		local round = body :: Part
+		round.Shape = Enum.PartType.Ball
+	end
 	local left = newPart("Wing", look.wing, look.color)
 	local right = newPart("Wing", look.wing, look.color)
-	return { body = body, left = left, right = right, span = look.wing.X, flap = look.flap }
+	local head: BasePart? = nil
+	local beak: BasePart? = nil
+	local tail: BasePart? = nil
+	local headAt, beakAt = CFrame.identity, CFrame.identity
+	if look.head then
+		local h = newPart("BirdHead", Vector3.new(look.head, look.head, look.head), look.headColor)
+		local round = h :: Part
+		round.Shape = Enum.PartType.Ball
+		head = h
+		beak = newPart("Beak", Vector3.new(0.16, 0.16, 0.38), BEAK)
+		tail = newPart("Tail", Vector3.new(0.45, 0.08, 0.6), look.headColor)
+		local r = look.body.Z / 2
+		headAt = CFrame.new(0, r * 0.55, -r * 0.85)
+		beakAt = CFrame.new(0, r * 0.5, -r * 0.85 - look.head * 0.55)
+	end
+	return {
+		body = body,
+		left = left,
+		right = right,
+		head = head,
+		beak = beak,
+		tail = tail,
+		span = look.wing.X,
+		flap = look.flap,
+		headAt = headAt,
+		beakAt = beakAt,
+	}
 end
 
--- Writes the bird's 3 CFrames into the batch lists.
+local function poseHead(bird: Bird, cf: CFrame, parts: { BasePart }, cfs: { CFrame })
+	if bird.head and bird.beak and bird.tail then
+		table.insert(parts, bird.head)
+		table.insert(cfs, cf * bird.headAt)
+		table.insert(parts, bird.beak)
+		table.insert(cfs, cf * bird.beakAt)
+		table.insert(parts, bird.tail)
+		table.insert(cfs, cf * CFrame.new(0, 0.2, 0.6) * CFrame.Angles(math.rad(-25), 0, 0))
+	end
+end
+local HIDDEN = CFrame.new(0, -500, 0)
+
+-- Writes the bird's CFrames into the batch lists.
 local function poseBird(bird: Bird, cf: CFrame, flapAngle: number, parts: { BasePart }, cfs: { CFrame })
 	local half = bird.span / 2
 	table.insert(parts, bird.body)
@@ -93,6 +158,18 @@ local function poseBird(bird: Bird, cf: CFrame, flapAngle: number, parts: { Base
 	table.insert(cfs, cf * CFrame.Angles(0, 0, flapAngle) * CFrame.new(-half, 0, 0))
 	table.insert(parts, bird.right)
 	table.insert(cfs, cf * CFrame.Angles(0, 0, -flapAngle) * CFrame.new(half, 0, 0))
+	poseHead(bird, cf, parts, cfs)
+end
+
+-- On the ground: a round bird pecking (wings tucked away; at 1.6 studs they read as stakes).
+local function poseBirdFolded(bird: Bird, cf: CFrame, parts: { BasePart }, cfs: { CFrame })
+	table.insert(parts, bird.body)
+	table.insert(cfs, cf)
+	table.insert(parts, bird.left)
+	table.insert(cfs, HIDDEN)
+	table.insert(parts, bird.right)
+	table.insert(cfs, HIDDEN)
+	poseHead(bird, cf, parts, cfs)
 end
 
 type Flock = { def: any, birds: { Bird }, phases: { number } }
@@ -147,7 +224,7 @@ local function buildGroundBirds()
 	local rng = Random.new(7)
 	for _, spot in Life.GroundBirds.Positions do
 		for _ = 1, scaled(Life.GroundBirds.Count) do
-			local home = spot + Vector3.new(rng:NextNumber(-4, 4), Cfg.GroundTop + 0.25, rng:NextNumber(-4, 4))
+			local home = spot + Vector3.new(rng:NextNumber(-4, 4), Cfg.GroundTop + 0.5, rng:NextNumber(-4, 4))
 			table.insert(groundBirds, {
 				bird = newBird("Small"),
 				home = home,
@@ -190,7 +267,7 @@ local function updateGroundBirds(
 					local cf = CFrame.new(gb.home + Vector3.new(0, peck * 0.15, 0))
 						* CFrame.Angles(0, gb.yaw, 0)
 						* CFrame.Angles(-peck * 0.6, 0, 0)
-					poseBird(gb.bird, cf, math.rad(-70), parts, cfs) -- wings folded down
+					poseBirdFolded(gb.bird, cf, parts, cfs)
 				end
 			end
 			if gb.state == "Fly" then
@@ -223,8 +300,9 @@ local fireflies: ParticleEmitter? = nil
 local function buildButterflies()
 	for i = 1, scaled(Life.Butterflies.Count) do
 		local color = Life.Butterflies.Colors[(i - 1) % #Life.Butterflies.Colors + 1]
-		local left = newPart("Butterfly", Vector3.new(0.5, 0.05, 0.55), color, Enum.Material.Neon)
-		local right = newPart("Butterfly", Vector3.new(0.5, 0.05, 0.55), color, Enum.Material.Neon)
+		-- SmoothPlastic, not Neon: glowing flat squares read as a rendering glitch on a phone
+		local left = newPart("Butterfly", Vector3.new(0.5, 0.05, 0.55), color, Enum.Material.SmoothPlastic)
+		local right = newPart("Butterfly", Vector3.new(0.5, 0.05, 0.55), color, Enum.Material.SmoothPlastic)
 		table.insert(
 			butterflies,
 			{ left = left, right = right, pos = Vector3.zero, target = Vector3.zero, phase = i * 1.3 }
@@ -265,24 +343,58 @@ local function updateMeadowBugs(
 )
 	local inMeadow = me ~= nil and zone() == "Meadow"
 	local showFlies = inMeadow and not night
-	local range = Life.Butterflies.Range
+	local fly = Life.Butterflies
+	local range = fly.Range
+	local camera = workspace.CurrentCamera
+	local camPos = if camera then camera.CFrame.Position else nil
+	-- Too close to the lens, or on the line from the camera to the hero: a butterfly there fills the
+	-- phone screen as a flat colour blob (Nir: "looks like a glitch"). Such spots are never chosen.
+	local function inView(p: Vector3): boolean
+		if not camPos or not me then
+			return false
+		end
+		if (p - camPos).Magnitude < fly.CameraClearStuds then
+			return true
+		end
+		local line = me - camPos
+		local along = math.clamp((p - camPos):Dot(line) / math.max(line:Dot(line), 1e-3), 0, 1)
+		return (p - (camPos + line * along)).Magnitude < fly.SightLineClearStuds
+	end
+	local function spot(around: Vector3): Vector3
+		local p = around
+		for _ = 1, 8 do
+			local a = math.random() * math.pi * 2
+			local r = fly.MinStuds + math.random() * (range - fly.MinStuds)
+			p = around
+				+ Vector3.new(
+					math.cos(a) * r,
+					fly.LowStuds + math.random() * (fly.HighStuds - fly.LowStuds),
+					math.sin(a) * r
+				)
+			if not inView(p) then
+				break
+			end
+		end
+		return p
+	end
 	for _, b in butterflies do
 		if showFlies and me then
-			if (b.pos - me).Magnitude > range * 1.4 or b.pos == Vector3.zero then
-				local a = math.random() * math.pi * 2
-				b.pos = me + Vector3.new(math.cos(a) * range * 0.8, 2 + math.random() * 2, math.sin(a) * range * 0.8)
+			if
+				(b.pos - me).Magnitude > range * 1.4
+				or b.pos == Vector3.zero
+				or (camPos and (b.pos - camPos).Magnitude < fly.CameraClearStuds * 0.6)
+			then
+				b.pos = spot(me)
 				b.target = b.pos
 			end
-			if (b.target - b.pos).Magnitude < 1 then
-				b.target = me
-					+ Vector3.new(
-						(math.random() - 0.5) * range * 1.6,
-						1.5 + math.random() * 3,
-						(math.random() - 0.5) * range * 1.6
-					)
+			-- passing close to the hero AND still heading at them: turn away (Asta 3 saw one at 2 studs)
+			local nearHero = Vector3.new(b.pos.X - me.X, 0, b.pos.Z - me.Z).Magnitude < fly.MinStuds * 0.6
+				and (b.target - b.pos):Dot(me - b.pos) > 0
+			if (b.target - b.pos).Magnitude < 1 or inView(b.target) or nearHero then
+				b.target = spot(me)
 			end
 			local dir = (b.target - b.pos).Unit
-			b.pos += dir * 4 * dt + Vector3.new(0, math.sin(t * 6 + b.phase) * 1.5 * dt, 0)
+			b.pos += dir * fly.Speed * dt + Vector3.new(0, math.sin(t * 6 + b.phase) * 1.5 * dt, 0)
 			local cf = CFrame.lookAt(b.pos, b.pos + dir)
 			local flap = math.abs(math.sin(t * 16 + b.phase)) * math.rad(70)
 			table.insert(parts, b.left)

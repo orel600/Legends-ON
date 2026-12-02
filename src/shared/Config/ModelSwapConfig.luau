@@ -54,6 +54,19 @@ local ModelSwapConfig = {
 	CharacterAttachPartNames = { "UpperTorso", "Torso", "Chest" },
 	CharacterHeight = 5.5, -- studs: character models are scaled to this height (feet on the ground)
 
+	-- HERO BODIES ON NIR'S TEST PLACE (2.12): per class, wear Orel's hero model (true) or stay the
+	-- plain R15 avatar (false). Plain R15 gets HeroPose's full-body swings, which passed QA on the
+	-- phone; a rigged body only animates its attacks with UPLOADED clips (none yet live, and Archer,
+	-- Mage and Assassin have no clips at all). Turn a class on only after its uploaded clips pass a
+	-- phone-size check in the live place. false = no hero visual at all for that class.
+	HeroVisuals = {
+		Warrior = false,
+		Tank = false,
+		Archer = false,
+		Mage = false,
+		Assassin = false,
+	} :: { [string]: boolean },
+
 	-- RIGGED visual-only models (docs/tech/rigged-visuals.md). Per kit; ALL ON (Orel 17.11, after
 	-- QUINN's per-kit runs); off for a kit = its static model again. A rig (any Bone + a MeshPart)
 	-- gets an AnimationController + Animator, ONE Weld from its root Part to the character's root,
@@ -123,7 +136,7 @@ local ModelSwapConfig = {
 				Grip = "LeftGripAttachment",
 				BodyOffset = Vector3.new(-1.2, 2.2, 0), -- QUINN (left hand = -X); 2.2 for the Stormstring bow at 0.8
 				BodyRotationDegrees = Vector3.zero,
-				R15GripRotationDegrees = Vector3.new(60, 0, 0), -- plain R15: bow up, tilted 30 deg ahead of the arm
+				R15GripRotationDegrees = Vector3.zero, -- plain R15: along the thumb (HeroPoseConfig holds it upright)
 			},
 			{
 				Weapon = "Quiver",
@@ -143,7 +156,7 @@ local ModelSwapConfig = {
 				-- Rigged rest grip (Orel yes 19.11, ARI measured in Studio on SwordFighterRig): blade forward
 				-- and 45 deg down, edges front / back; the attack clips are authored for it.
 				RigGripRotationDegrees = Vector3.new(44.59, -90, 0),
-				R15GripRotationDegrees = Vector3.new(45, 0, 0), -- plain R15: blade ahead and up, clear of the arm
+				R15GripRotationDegrees = Vector3.zero, -- plain R15: blade out of the fist along the thumb (HeroPoseConfig)
 				Swing = true,
 			},
 		},
@@ -169,7 +182,12 @@ local ModelSwapConfig = {
 				-- only where the grip's own X axis is body-aligned, so if the crystal now sits up and
 				-- out but a little off, the residual is that tilt and X is the one knob.
 				RigGripRotationDegrees = Vector3.new(135.41, -90, 0),
-				R15GripRotationDegrees = Vector3.new(70, 0, 0), -- plain R15: staff up, leaning 20 deg ahead of the arm
+				-- The plain-R15 line is NIR's (PR #131), not the 70 this branch carried: his change makes
+				-- every class the plain R15 hero until its clips pass a phone check, so this is the
+				-- line players see, and zero is what the sword entry above uses for the same hold.
+				-- Mine was never measured - if the staff reads wrong on the R15 hero, 70 on X is the
+				-- value to come back to.
+				R15GripRotationDegrees = Vector3.zero, -- plain R15: along the thumb, upright in the HeroPoseConfig hold
 				-- One grip weld only, so the staff's own crystal / shard welds stay free for the client
 				-- spin (CrystalStaffSpin). Nothing swings it (StormrendFX only drives Stormrend).
 				Swing = true,
@@ -186,7 +204,7 @@ local ModelSwapConfig = {
 				Grip = "RightGripAttachment",
 				BodyOffset = Vector3.new(1.3, 1.8, 0), -- QUINN (right hand = +X): the Twin Hooks grip at the hand
 				BodyRotationDegrees = Vector3.new(180, 0, 0), -- blade down (if it reads badly: -90 = forward)
-				R15GripRotationDegrees = Vector3.zero, -- plain R15: blade straight ahead
+				R15GripRotationDegrees = Vector3.new(200, 0, 0), -- plain R15: reverse grip, blade down past the little finger
 			},
 			{
 				Weapon = "BladeR",
@@ -194,7 +212,7 @@ local ModelSwapConfig = {
 				Grip = "LeftGripAttachment",
 				BodyOffset = Vector3.new(-1.3, 1.8, 0), -- QUINN (left hand = -X): the Twin Hooks grip at the hand
 				BodyRotationDegrees = Vector3.new(180, 0, 0), -- blade down (if it reads badly: -90 = forward)
-				R15GripRotationDegrees = Vector3.zero, -- plain R15: blade straight ahead
+				R15GripRotationDegrees = Vector3.new(200, 0, 0), -- plain R15: reverse grip, blade down past the little finger
 			},
 		},
 		-- Storm Maces (StormMacesBuilder) CROSSED ON THE BACK (Orel's standing order for the tank).

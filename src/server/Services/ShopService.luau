@@ -288,7 +288,9 @@ local function display(parent: Instance, cf: CFrame, id: string, item: Item)
 	prompt.MaxActivationDistance = ShopConfig.PromptDistance
 	prompt.HoldDuration = ShopConfig.PromptHoldSeconds
 	prompt.RequiresLineOfSight = false
-	prompt.Exclusivity = Enum.ProximityPromptExclusivity.AlwaysShow -- never hides a shopkeeper's Talk
+	-- Zora 2 (Asta's run 2.12: one E press bought a draught AND took Orrin's quest): only the nearest
+	-- button per key shows, like the talk prompts
+	prompt.Exclusivity = Enum.ProximityPromptExclusivity.OnePerButton
 	prompt:SetAttribute("ItemId", id)
 	prompt:SetAttribute("Price", item.Price)
 	prompt:SetAttribute("Label", item.Label)

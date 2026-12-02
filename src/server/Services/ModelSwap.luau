@@ -282,6 +282,9 @@ function ModelSwap.applyCharacter(character: Model, kitName: string): Model?
 	if existing and existing:IsA("Model") then
 		return existing
 	end
+	if (ModelSwapConfig.HeroVisuals :: { [string]: boolean })[kitName] == false then
+		return nil -- this class stays the plain R15 avatar (HeroVisuals)
+	end
 	local modelName = (ModelSwapConfig.CharacterModelNames :: { [string]: string })[kitName]
 	local source = if modelName then template(ModelSwapConfig.CharactersFolder, modelName) else nil
 	-- Rig template (flag on): its own name; missing = the static template above.

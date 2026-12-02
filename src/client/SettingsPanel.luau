@@ -116,29 +116,103 @@ function SettingsPanel.start()
 			},
 			{ text = "Settings", run = SettingsPanel.open },
 		}
-		-- Three columns so 9 entries still fit a landscape phone (375 tall) under the Menu button.
+		-- Zora 2 (2.12, Nir: "a plain grid of brown buttons"): a framed sheet of icon tiles, a painted
+		-- icon over a short name, 3 columns so 9 still fit a landscape phone under the Menu button.
+		-- Icons come from one uploaded sheet (UiConfig.MenuSheet), cut with ImageRect; no id = names only.
+		local M = UiConfig.MenuSheet
+		local hasIcons = M.Image ~= ""
 		local columns = 3
 		local rows = math.ceil(#entries / columns)
+		local tileW, tileH = M.TileWidth, if hasIcons then M.TileHeight else 48
+		local pad, gap = M.Padding, M.Gap
 		local sheet = UiKit.panel(
 			gui,
-			UDim2.fromOffset(columns * 160 + 8, rows * 56 + 12),
+			UDim2.fromOffset(pad * 2 + columns * tileW + (columns - 1) * gap, pad * 2 + rows * tileH + (rows - 1) * gap),
 			UDim2.fromOffset(12, 112),
 			Vector2.zero
 		)
 		sheet.Name = "MenuSheet"
-		sheet.BackgroundTransparency = 0.08
+		sheet.BackgroundTransparency = 0.04
 		sheet.Visible = false
+		-- corner gems, like the windows (UiKit.window)
+		for _, at in { Vector2.new(0, 0), Vector2.new(1, 0), Vector2.new(0, 1), Vector2.new(1, 1) } do
+			UiKit.gem(sheet, UDim2.fromScale(at.X, at.Y), Theme.Ruby, 10)
+		end
 		local sheetPop = UiKit.scaler(sheet)
+		-- Zora 2 (667x375 check): the bottom row ran off the screen. Short screens shrink the tiles.
+		local fullH = sheet.Size.Y.Offset
+		local tiles: { { item: GuiButton, icon: ImageLabel?, name: TextLabel?, column: number, row: number } } = {}
+		local function layout(k: number)
+			local w, h = math.floor(tileW * k), math.floor(tileH * k)
+			local p, g = math.floor(pad * k), math.max(2, math.floor(gap * k))
+			sheet.Size = UDim2.fromOffset(p * 2 + columns * w + (columns - 1) * g, p * 2 + rows * h + (rows - 1) * g)
+			for _, t in tiles do
+				t.item.Size = UDim2.fromOffset(w, h)
+				t.item.Position = UDim2.fromOffset(p + t.column * (w + g), p + t.row * (h + g))
+				if t.icon then
+					local size = math.floor(M.IconSize * k)
+					t.icon.Size = UDim2.fromOffset(size, size)
+				end
+				if t.name then
+					local text = math.max(11, math.floor(M.TextSize * k))
+					t.name.TextSize = text
+					t.name.Size = UDim2.new(1, -4, 0, text + 2)
+				end
+			end
+		end
+		local function fitToScreen()
+			local fitScale = sheet:FindFirstChildOfClass("UIScale")
+			local scale = if fitScale then fitScale.Scale else 1
+			local room = gui.AbsoluteSize.Y - sheet.AbsolutePosition.Y + gui.AbsolutePosition.Y - 6
+			local k = if room > 0 then math.clamp(room / (fullH * scale), 0.6, 1) else 1
+			layout(k)
+		end
 		for index, entry in entries do
 			local column = (index - 1) % columns
 			local row = (index - 1) // columns
-			local item =
-				button(sheet, entry.text, UDim2.fromOffset(152, 48), UDim2.fromOffset(8 + column * 160, 8 + row * 56))
-			item.TextSize = 22
+			local item = button(
+				sheet,
+				if hasIcons then "" else entry.text,
+				UDim2.fromOffset(tileW, tileH),
+				UDim2.fromOffset(pad + column * (tileW + gap), pad + row * (tileH + gap))
+			)
+			item.Name = entry.text
+			item.TextSize = 16
+			local icon: ImageLabel?, name: TextLabel? = nil, nil
+			if hasIcons then
+				local cell = M.Cell
+				local image = Instance.new("ImageLabel")
+				icon = image
+				image.Name = "Icon"
+				image.BackgroundTransparency = 1
+				image.Image = M.Image
+				image.ImageRectOffset =
+					Vector2.new(math.round(column * cell + M.Inset), math.round(row * cell + M.Inset))
+				image.ImageRectSize = Vector2.new(cell - M.Inset * 2, cell - M.Inset * 2)
+				image.Size = UDim2.fromOffset(M.IconSize, M.IconSize)
+				image.AnchorPoint = Vector2.new(0.5, 0)
+				image.Position = UDim2.new(0.5, 0, 0, 4)
+				image.ScaleType = Enum.ScaleType.Fit
+				image.Parent = item
+				local caption = UiKit.label(item, entry.text, M.TextSize, Theme.Font)
+				name = caption
+				caption.Size = UDim2.new(1, -4, 0, M.TextSize + 2)
+				caption.AnchorPoint = Vector2.new(0.5, 1)
+				caption.Position = UDim2.new(0.5, 0, 1, -3)
+				caption.TextColor3 = Theme.TextColor
+				caption.TextStrokeTransparency = 0.4
+			end
 			item.Activated:Connect(function()
 				sheet.Visible = false
 				entry.run()
 			end)
+			table.insert(tiles, {
+				item = item,
+				icon = icon,
+				name = name,
+				column = column,
+				row = row,
+			})
 		end
 		gear.Activated:Connect(function()
 			if panel and panel.Visible then
@@ -147,6 +221,7 @@ function SettingsPanel.start()
 			end
 			sheet.Visible = not sheet.Visible
 			if sheet.Visible then
+				fitToScreen() -- before the pop: the Fit scale is at rest now
 				sheetPop:pop(0.85, 0.2)
 				MusicDirector.playUi("Whoosh")
 			end

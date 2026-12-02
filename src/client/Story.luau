@@ -330,6 +330,9 @@ end
 
 type Card = { kind: string, a: string, b: string, c: string?, anywhere: boolean? }
 
+-- set once the cards run: Story.say() puts a townsfolk line on the same dialogue card
+local pushCard: ((Card) -> ())? = nil
+
 local function startCards()
 	local gui = UiKit.screen("StoryCard") -- under the touch buttons: never eats a thumb's tap
 
@@ -497,6 +500,7 @@ local function startCards()
 			gui:SetAttribute("Busy", false)
 		end)
 	end
+	pushCard = push
 
 	Net.getEvent("StoryEvent").OnClientEvent:Connect(function(kind: any, a: any, b: any, c: any, d: any)
 		if kind == "Say" then
@@ -548,6 +552,22 @@ local function preloadVoices()
 	for _, sound in content do
 		sound:Destroy()
 	end
+end
+
+-- Zora 2 (Asta Part B 2.12): stall keepers' small talk was a bubble over their head, hidden by the
+-- awning and the quest lines at the top of a phone screen. It now uses the dialogue card.
+function Story.say(who: string, text: string): boolean
+	local push = pushCard
+	if not push then
+		return false
+	end
+	local playerGui = player:FindFirstChildOfClass("PlayerGui")
+	local cards = playerGui and playerGui:FindFirstChild("StoryCard")
+	if cards and cards:GetAttribute("Busy") == true then
+		return true -- a card is up: a tap doesn't queue small talk behind it
+	end
+	push({ kind = "Say", a = who, b = text, anywhere = true })
+	return true
 end
 
 function Story.start()

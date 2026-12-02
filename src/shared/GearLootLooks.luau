@@ -26,6 +26,8 @@ local R = math.rad
 local M = Enum.Material
 
 local H = 0.75 -- hero head
+-- Cloth is smooth: Roblox's Fabric texture read as bark / planks at drop size (Asta 3, 2.12)
+local CLOTH = M.SmoothPlastic
 local BONE = Color3.fromRGB(235, 225, 200)
 local LEATHER = Color3.fromRGB(96, 66, 42)
 
@@ -173,7 +175,7 @@ end
 local helmets: { [string]: (Model, Item, TierLook) -> BasePart } = {}
 
 helmets.Cap = function(model, _item, look)
-	local top = dome(model, look, if look.Rank <= 2 then LEATHER:Lerp(look.Cloth, 0.4) else look.Cloth, M.Fabric)
+	local top = dome(model, look, if look.Rank <= 2 then LEATHER:Lerp(look.Cloth, 0.4) else look.Cloth, CLOTH)
 	part(
 		model,
 		"Visor",
@@ -307,10 +309,10 @@ end
 
 helmets.Hood = function(model, _item, look)
 	local cloth = look.Cloth
-	local top = egg(model, "Hood", V3(1.28 * H, 1.12 * H, 1.3 * H), CF(0, 0.2 * H, 0.2 * H), cloth, M.Fabric)
+	local top = egg(model, "Hood", V3(1.28 * H, 1.12 * H, 1.3 * H), CF(0, 0.2 * H, 0.2 * H), cloth, CLOTH)
 	-- the pointed back + a drape over the neck
-	spike(model, "Point", CF(0, 0.55 * H, 0.62 * H) * ANG(R(-60), 0, 0), 0.5 * H, 0.55 * H, 0.2 * H, cloth, M.Fabric)
-	part(model, "Drape", V3(0.95 * H, 0.6 * H, 0.18 * H), CF(0, -0.42 * H, 0.5 * H), cloth, M.Fabric)
+	spike(model, "Point", CF(0, 0.55 * H, 0.62 * H) * ANG(R(-60), 0, 0), 0.5 * H, 0.55 * H, 0.2 * H, cloth, CLOTH)
+	part(model, "Drape", V3(0.95 * H, 0.6 * H, 0.18 * H), CF(0, -0.42 * H, 0.5 * H), cloth, CLOTH)
 	-- the rim round the face
 	part(
 		model,
@@ -361,7 +363,7 @@ local function pauldrons(model: Model, look: TierLook, size: number, color: Colo
 end
 
 local function belt(model: Model, look: TierLook, y: number)
-	part(model, "Belt", V3(1.5, 0.16, 0.9), CF(0, y, 0), LEATHER, M.Fabric)
+	part(model, "Belt", V3(1.5, 0.16, 0.9), CF(0, y, 0), LEATHER, CLOTH)
 	part(
 		model,
 		"Buckle",
@@ -373,13 +375,42 @@ local function belt(model: Model, look: TierLook, y: number)
 end
 
 armors.Vest = function(model, _item, look)
-	local front = shell(model, look.Cloth, M.Fabric)
+	local front = shell(model, look.Cloth, CLOTH)
+	local shade = look.Cloth:Lerp(Color3.new(0, 0, 0), 0.25)
+	-- the back hugs the body: narrower than the front (a full-width back read as a board, Asta 3 2.12)
+	local back = model:FindFirstChild("Back") :: BasePart?
+	if back then
+		back.Size = V3(1.2, back.Size.Y, back.Size.Z)
+	end
+	-- slim sides join front and back, set in so nothing sticks out wider than the body
+	for _, x in { -1, 1 } do
+		part(model, "Side", V3(0.16, 1.0, 0.66), CF(x * 0.62, -0.12, 0) * ANG(0, R(x * 8), 0), look.Cloth, CLOTH)
+		-- flat shoulder straps hugging the top, front to back
+		part(model, "Strap", V3(0.26, 0.08, 0.9), CF(x * 0.46, 0.47, 0), look.Trim, look.TrimMaterial)
+	end
+	-- the back the player sees most: same seams as the front plus a centre seam
+	for i = 0, 1 do
+		part(model, "BackPad", V3(1.16, 0.06, 0.05), CF(0, 0.08 - i * 0.28, 0.53), look.Trim, look.TrimMaterial)
+	end
+	part(model, "BackSeam", V3(0.06, 0.96, 0.04), CF(0, -0.08, 0.53), shade, CLOTH)
+	-- a dark neck opening with a trim edge
+	part(model, "Neck", V3(0.5, 0.26, 0.05), CF(0, 0.34, -0.53), shade, CLOTH)
+	for _, x in { -1, 1 } do
+		part(
+			model,
+			"NeckEdge",
+			V3(0.07, 0.34, 0.06),
+			CF(x * 0.27, 0.32, -0.54) * ANG(0, 0, R(x * 18)),
+			look.Trim,
+			look.TrimMaterial
+		)
+	end
 	-- padded rows
-	for i = 0, 2 do
-		part(model, "Pad", V3(1.4, 0.06, 0.05), CF(0, 0.35 - i * 0.3, -0.53), look.Trim, look.TrimMaterial)
+	for i = 0, 1 do
+		part(model, "Pad", V3(1.4, 0.06, 0.05), CF(0, 0.08 - i * 0.28, -0.53), look.Trim, look.TrimMaterial)
 	end
 	belt(model, look, -0.52)
-	frontGem(model, look, 0.42, -0.54, 0.16)
+	frontGem(model, look, -0.06, -0.54, 0.16)
 	return front
 end
 
@@ -433,7 +464,7 @@ armors.Plate = function(model, _item, look)
 end
 
 armors.Robe = function(model, _item, look)
-	local front = shell(model, look.Cloth, M.Fabric, 0.45)
+	local front = shell(model, look.Cloth, CLOTH, 0.45)
 	-- a sash across the chest and a high collar
 	part(model, "Sash", V3(0.22, 1.7, 0.05), CF(0, 0.05, -0.54) * ANG(0, 0, R(32)), look.Trim, look.TrimMaterial)
 	part(model, "Collar", V3(1.1, 0.24, 1.0), CF(0, 0.66, 0.02), look.Trim, look.TrimMaterial)
@@ -455,7 +486,19 @@ local CAPE_W = 1.5
 
 local function cloth(model: Model, look: TierLook, h: number?): Part
 	local height = h or CAPE_H
-	local c = part(model, "Cloth", V3(CAPE_W, height, 0.08), CF(0, -height / 2, 0.05), look.Cloth, M.Fabric)
+	local c = part(model, "Cloth", V3(CAPE_W, height, 0.08), CF(0, -height / 2, 0.05), look.Cloth, CLOTH)
+	-- side drapes folded back and flaring out at the bottom: a cloak, not a flat board
+	local shade = look.Cloth:Lerp(Color3.new(0, 0, 0), 0.22)
+	for _, x in { -1, 1 } do
+		part(
+			model,
+			"Drape",
+			V3(0.42, height * 0.96, 0.07),
+			CF(x * (CAPE_W / 2 + 0.1), -height / 2 - 0.02, 0.15) * ANG(0, R(-x * 32), 0) * ANG(0, 0, R(x * 7)),
+			shade,
+			CLOTH
+		)
+	end
 	part(model, "Collar", V3(1.6, 0.22, 0.3), CF(0, -0.05, 0), look.Trim, look.TrimMaterial)
 	return c
 end
@@ -484,7 +527,7 @@ capes.Fur = function(model, _item, look)
 		else Color3.fromRGB(240, 238, 232)
 	for i = -2, 2 do
 		local s = 0.42 - math.abs(i) * 0.04
-		part(model, "Fur", V3(s, s, s), CF(i * 0.36, 0.02, 0.06), fur, M.Fabric, Enum.PartType.Ball)
+		part(model, "Fur", V3(s, s, s), CF(i * 0.36, 0.02, 0.06), fur, CLOTH, Enum.PartType.Ball)
 	end
 	hem(model, look, CAPE_H * 0.9)
 	return c
@@ -522,12 +565,12 @@ capes.Feather = function(model, _item, look)
 			0.55,
 			0.06,
 			plume,
-			if look.Rank >= 4 then look.TrimMaterial else M.Fabric
+			if look.Rank >= 4 then look.TrimMaterial else CLOTH
 		)
 	end
 	-- a feathered collar
 	for i = -3, 3 do
-		spike(model, "Collar", CF(i * 0.22, -0.1, -0.02) * ANG(R(20), 0, R(i * 10)), 0.22, 0.32, 0.05, plume, M.Fabric)
+		spike(model, "Collar", CF(i * 0.22, -0.1, -0.02) * ANG(R(20), 0, R(i * 10)), 0.22, 0.32, 0.05, plume, CLOTH)
 	end
 	return c
 end
@@ -633,7 +676,7 @@ end
 local SWORD_L = 3.8
 
 local function hilt(model: Model, look: TierLook, element: Color3, guardW: number): Part
-	local grip = part(model, "Grip", V3(0.16, 0.7, 0.16), CF(0, 0, 0), LEATHER, M.Fabric)
+	local grip = part(model, "Grip", V3(0.16, 0.7, 0.16), CF(0, 0, 0), LEATHER, CLOTH)
 	part(model, "Pommel", V3(0.24, 0.24, 0.24), CF(0, -0.42, 0), look.Trim, look.TrimMaterial, Enum.PartType.Ball)
 	part(model, "Guard", V3(guardW, 0.14, 0.22), CF(0, 0.4, 0), look.Metal, look.MetalMaterial)
 	if look.Rank >= 2 then
@@ -914,7 +957,7 @@ shields.Heater = function(model, _item, look)
 	local top = part(model, "Board", V3(1.7, 1.0, SH_T), CF(0, 0.55, -SH_T / 2), c, m)
 	spike(model, "Point", CF(0, 0.05, -SH_T / 2) * ANG(0, 0, R(180)), 1.7, 1.1, SH_T, c, m)
 	-- the crest: two halves in the tier cloth colour + an emblem
-	part(model, "Field", V3(0.8, 0.95, 0.04), CF(-0.42, 0.55, -SH_T - 0.02), look.Cloth, M.Fabric)
+	part(model, "Field", V3(0.8, 0.95, 0.04), CF(-0.42, 0.55, -SH_T - 0.02), look.Cloth, CLOTH)
 	part(
 		model,
 		"Emblem",

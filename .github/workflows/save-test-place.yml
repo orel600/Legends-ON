@@ -4,8 +4,8 @@
 # a push whose head commit message contains "[publish]", or a manual run with publish = true, also
 # publishes the version it just saved and smoke-tested. Same key: universe-places:write covers both.
 #
-# Which branch: repository variable TEST_PLACE_BRANCH (default: the bundle branch). Switch it to
-# "main" once the bundle is merged. Studio-only content (ServerStorage.Models etc.) is kept: the
+# Which branch: main only. Main is the one shared branch for Orel's team and Nir's threads; the old
+# bundle branch (claude/project-thread-kiy6gk) is retired. Studio-only content (ServerStorage.Models etc.) is kept: the
 # current place is downloaded and only the Rojo code folders are replaced (tools/ci/merge-place.luau).
 name: save test place
 
@@ -13,7 +13,6 @@ on:
   push:
     branches:
       - main
-      - claude/project-thread-kiy6gk
   workflow_dispatch:
     inputs:
       publish:
@@ -30,7 +29,7 @@ concurrency:
 
 jobs:
   save:
-    if: github.ref_name == (vars.TEST_PLACE_BRANCH || 'claude/project-thread-kiy6gk')
+    if: github.ref_name == 'main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -52,7 +51,9 @@ jobs:
         run: |
           python3 tools/ci/roblox_cloud.py download "$TEST_PLACE_ID" base.rbxl
           # models/ = the imported models, exported from Nir's local places (tools/ci/export-models.luau).
-          lune run tools/ci/merge-place base.rbxl code.rbxl merged.rbxl --models models --require-models \
+          # --skip-models Orel_: Orel's models use meshes his account owns; RonRonNoa29's place may not
+          # load them (Asta 3, 2.12: rig + weapon meshes refused = invisible). Drop it once they are shared.
+          lune run tools/ci/merge-place base.rbxl code.rbxl merged.rbxl --models models --require-models --skip-models Orel_ \
             --workspace-attribute SoloLaterStages=true # Nir's test place only: solo play in arena stages 2-3
       - name: Save to Nir's test place (never published)
         id: save
