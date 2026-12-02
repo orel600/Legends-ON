@@ -52,7 +52,7 @@ local function resolve(event: string)
 	if custom then
 		table.insert(candidates, 1, custom) -- our own file first; the library ids stay the fallback
 	end
-	for _, id in candidates do
+	for index, id in candidates do
 		local sound = makeSound(event, id)
 		local loaded = false
 		pcall(function()
@@ -62,6 +62,17 @@ local function resolve(event: string)
 				end
 			end)
 		end)
+		if loaded and index < #candidates then
+			-- PreloadAsync can say Success for a sound Roblox then refuses (403: an upload the game
+			-- may not use - Asta 3, v126 arrow hit went silent). Trust it only once it really loaded.
+			sound.Parent = group
+			local deadline = os.clock() + SoundConfig.LoadTimeout
+			while not (sound.IsLoaded and sound.TimeLength > 0) and os.clock() < deadline do
+				task.wait(0.1)
+			end
+			loaded = sound.IsLoaded and sound.TimeLength > 0 -- (the last candidate keeps the old rule:
+			-- a slow phone never loses its only sound)
+		end
 		if loaded then
 			local def = SoundConfig.Events[event]
 			local override = def.Overrides and def.Overrides[id]

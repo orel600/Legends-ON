@@ -48,6 +48,8 @@ local SoundConfig = {
 	-- A "Hit" this close (studs) to a tracked archer arrow's current point is THAT arrow's hit: it plays
 	-- ArrowHit there instead of HitConfirm (one sound per hit, MAX 17.11).
 	ArrowHitMatchRadius = 6,
+	-- Seconds a sound may take to really load before the next candidate is tried.
+	LoadTimeout = 6,
 
 	Events = {
 		Swing = { -- warrior Storm Slash (combo steps)
