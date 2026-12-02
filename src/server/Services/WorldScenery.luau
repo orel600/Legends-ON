@@ -171,8 +171,13 @@ local function peak(
 		local k = cap
 		local lift = Vector3.new(0, H * (1 - k) + 0.05, 0)
 		local cm = capMat or Enum.Material.Snow
-		ridge(m, "Cap", base + lift, L1 + 0.4, H * k, D1 * k * 1.04, capColor, cm)
-		ridge(m, "Cap", cross + lift, L2 + 0.4, H * k, D2 * k * 1.04, capColor, cm)
+		-- a glowing crater is a short point at the apex, not the ridge's whole length (Studio 2.12: at
+		-- night the dark peak vanishes and a long glow strip floated in the sky like a red bar)
+		local glow = cm == Enum.Material.Neon
+		local c1 = if glow then math.min(L1, D1 * k) * 0.8 else L1 + 0.4
+		local c2 = if glow then math.min(L2, D2 * k) * 0.8 else L2 + 0.4
+		ridge(m, "Cap", base + lift, c1, H * k, D1 * k * 1.04, capColor, cm)
+		ridge(m, "Cap", cross + lift, c2, H * k, D2 * k * 1.04, capColor, cm)
 	end
 end
 
