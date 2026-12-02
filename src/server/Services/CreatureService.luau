@@ -19,6 +19,7 @@ local StarterPlayer = game:GetService("StarterPlayer")
 
 local ArenaConfig = require(ReplicatedStorage.Shared.Config.ArenaConfig)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
+local HazardConfig = require(ReplicatedStorage.Shared.Config.HazardConfig)
 local Creatures = require(ReplicatedStorage.Shared.Creatures)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
@@ -681,7 +682,27 @@ local function walkTo(creature: Creature, humanoid: Humanoid, point: Vector3)
 end
 
 -- Ground creatures walk/jump toward `goal`; flyers just get a new fly goal.
+-- While a closing ring is up (room 12), nothing walks or flies out of it: the goal is pulled back
+-- to RingCreatureMargin inside the current radius. Read from the attributes HazardService
+-- publishes, because requiring that service here would close a cycle through WaveDirector.
+-- A creature already outside (a leap, a knockback) gets a goal INSIDE, so it comes back.
+local function insideRing(goal: Vector3): Vector3
+	local centre = ReplicatedStorage:GetAttribute(HazardConfig.RingCentreAttribute)
+	local radius = ReplicatedStorage:GetAttribute(HazardConfig.RingRadiusAttribute)
+	if typeof(centre) ~= "Vector3" or type(radius) ~= "number" then
+		return goal
+	end
+	local limit = math.max(radius - HazardConfig.RingCreatureMargin, 1)
+	local offset = Vector3.new(goal.X - centre.X, 0, goal.Z - centre.Z)
+	if offset.Magnitude <= limit then
+		return goal
+	end
+	local pulled = centre + offset.Unit * limit
+	return Vector3.new(pulled.X, goal.Y, pulled.Z)
+end
+
 local function moveToward(creature: Creature, goal: Vector3)
+	goal = insideRing(goal)
 	local humanoid = creature.humanoid
 	if not humanoid then
 		creature.flyGoal = goal
