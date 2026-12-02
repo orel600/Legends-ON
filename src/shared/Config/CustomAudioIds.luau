@@ -71,7 +71,7 @@ local CustomAudioIds = {
 	lo_hit_blade = 121498117316659,
 	lo_hit_blunt = 82951848449921,
 	lo_hit_magic = 87416172469968,
-	lo_hit_arrow = 0, -- arrow thwack, generated 2.12; 0 until uploaded (the placeholder plays)
+	lo_hit_arrow = 75041634978325, -- arrow thwack (2.12); if it does not load, the placeholder plays
 } :: { [string]: number }
 
 local Ids = {}
