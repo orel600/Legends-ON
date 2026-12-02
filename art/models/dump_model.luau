@@ -1,14 +1,16 @@
 -- Route B of art/models/EXPORT_PLAN.md: READ-ONLY dump of one model under ServerStorage.Models, printed
--- as JSON (paste this into a read-only execute_luau with the Studio lock; set TARGET first).
+-- as JSON lines (paste into a read-only execute_luau with the Studio lock; set TARGETS first).
 -- It changes nothing in the place: no writes, no Parent changes, no save. Output -> art/models/dump/<Group>/<Name>.json,
 -- then art/models/rbxmx_from_dump.py turns it into .rbxmx and rojo packs models/Orel_<Group>.rbxm.
 -- Every value is tagged with its type so the converter needs no guessing. Unknown classes are reported
 -- (with their property list left empty) so nothing is lost silently.
-local TARGET = { "Creatures", "W1" } -- ServerStorage.Models.<...>
+local TARGETS = { { "Creatures", "W1" } } -- each = path under ServerStorage.Models
+local SIZE_ONLY = false -- true: return only the JSON length per model (to plan the read)
 
 local HttpService = game:GetService("HttpService")
 local CollectionService = game:GetService("CollectionService")
 
+local function dumpOne(TARGET: { string }): any
 local node: Instance = game:GetService("ServerStorage"):WaitForChild("Models")
 for _, n in TARGET do
 	node = node:FindFirstChild(n) :: Instance
@@ -115,9 +117,21 @@ local unknownList = {}
 for k in unknown do
 	table.insert(unknownList, k)
 end
-print(HttpService:JSONEncode({
+return {
 	path = table.concat(TARGET, "."),
 	count = #list,
 	unknownClasses = unknownList,
 	items = out,
-}))
+}
+end
+
+local results = {}
+for _, t in TARGETS do
+	local d = dumpOne(t)
+	if SIZE_ONLY then
+		table.insert(results, d.path .. " " .. #HttpService:JSONEncode(d))
+	else
+		table.insert(results, HttpService:JSONEncode(d))
+	end
+end
+return table.concat(results, string.char(10)) -- one JSON object per line

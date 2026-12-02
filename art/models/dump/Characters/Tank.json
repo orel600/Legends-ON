@@ -1,0 +1,519 @@
+{
+"count": 5,
+"items": [
+{
+"attrs": {
+"HasOwnWeapons": {
+"t": "boolean",
+"v": true
+},
+"RBX_ReimportId": {
+"t": "string",
+"v": "176cb86b-13e2-4aa0-996b-b2f0856ef73f"
+}
+},
+"class": "Model",
+"i": 1,
+"name": "Tank",
+"parent": 0,
+"props": {
+"PrimaryPart": {
+"t": "Ref",
+"v": 2
+},
+"WorldPivot": {
+"t": "CFrame",
+"v": [
+8.000000953674316,
+-7.05718994140625e-05,
+-18.968791961669922,
+1,
+0,
+1.7484555314695172e-07,
+0,
+1,
+0,
+-1.7484555314695172e-07,
+0,
+1
+]
+}
+},
+"tags": []
+},
+{
+"attrs": [],
+"class": "MeshPart",
+"i": 2,
+"name": "TankBody",
+"parent": 1,
+"props": {
+"Anchored": {
+"t": "boolean",
+"v": true
+},
+"CFrame": {
+"t": "CFrame",
+"v": [
+8.000000953674316,
+2.874929428100586,
+-19.041933059692383,
+-1,
+0,
+-1.7484555314695172e-07,
+0,
+1,
+0,
+1.7484555314695172e-07,
+0,
+-1
+]
+},
+"CanCollide": {
+"t": "boolean",
+"v": false
+},
+"CanQuery": {
+"t": "boolean",
+"v": true
+},
+"CanTouch": {
+"t": "boolean",
+"v": true
+},
+"CastShadow": {
+"t": "boolean",
+"v": true
+},
+"CollisionFidelity": {
+"n": "Enum.CollisionFidelity.Default",
+"t": "Enum",
+"v": 0
+},
+"Color": {
+"t": "Color3",
+"v": [
+0.6392157077789307,
+0.6352941393852234,
+0.6470588445663452
+]
+},
+"DoubleSided": {
+"t": "boolean",
+"v": false
+},
+"Locked": {
+"t": "boolean",
+"v": false
+},
+"Massless": {
+"t": "boolean",
+"v": false
+},
+"Material": {
+"n": "Enum.Material.Plastic",
+"t": "Enum",
+"v": 256
+},
+"MaterialVariant": {
+"t": "string",
+"v": ""
+},
+"MeshContent": {
+"t": "Content",
+"v": "rbxassetid://107906773812158"
+},
+"MeshSize": {
+"t": "Vector3",
+"v": [
+1.1121917963027954,
+1.6100000143051147,
+0.48835620284080505
+]
+},
+"Reflectance": {
+"t": "number",
+"v": 0
+},
+"RenderFidelity": {
+"n": "Enum.RenderFidelity.Automatic",
+"t": "Enum",
+"v": 0
+},
+"Size": {
+"t": "Vector3",
+"v": [
+3.972113609313965,
+5.75,
+1.7441293001174927
+]
+},
+"TextureContent": {
+"t": "Content",
+"v": "rbxassetid://73589846535600"
+},
+"Transparency": {
+"t": "number",
+"v": 0
+}
+},
+"tags": []
+},
+{
+"attrs": [],
+"class": "MeshPart",
+"i": 3,
+"name": "TankChain",
+"parent": 1,
+"props": {
+"Anchored": {
+"t": "boolean",
+"v": true
+},
+"CFrame": {
+"t": "CFrame",
+"v": [
+7.998492240905762,
+2.3102893829345703,
+-19.881481170654297,
+-1,
+0,
+-1.7484555314695172e-07,
+0,
+1,
+0,
+1.7484555314695172e-07,
+0,
+-1
+]
+},
+"CanCollide": {
+"t": "boolean",
+"v": false
+},
+"CanQuery": {
+"t": "boolean",
+"v": true
+},
+"CanTouch": {
+"t": "boolean",
+"v": true
+},
+"CastShadow": {
+"t": "boolean",
+"v": true
+},
+"CollisionFidelity": {
+"n": "Enum.CollisionFidelity.Default",
+"t": "Enum",
+"v": 0
+},
+"Color": {
+"t": "Color3",
+"v": [
+0.23529411852359772,
+0.23529411852359772,
+0.24705882370471954
+]
+},
+"DoubleSided": {
+"t": "boolean",
+"v": false
+},
+"Locked": {
+"t": "boolean",
+"v": false
+},
+"Massless": {
+"t": "boolean",
+"v": false
+},
+"Material": {
+"n": "Enum.Material.Plastic",
+"t": "Enum",
+"v": 256
+},
+"MaterialVariant": {
+"t": "string",
+"v": ""
+},
+"MeshContent": {
+"t": "Content",
+"v": "rbxassetid://74040511314657"
+},
+"MeshSize": {
+"t": "Vector3",
+"v": [
+0.6804678440093994,
+0.24412453174591064,
+0.13547876477241516
+]
+},
+"Reflectance": {
+"t": "number",
+"v": 0
+},
+"RenderFidelity": {
+"n": "Enum.RenderFidelity.Automatic",
+"t": "Enum",
+"v": 0
+},
+"Size": {
+"t": "Vector3",
+"v": [
+2.4302423000335693,
+0.8718733191490173,
+0.48385271430015564
+]
+},
+"TextureContent": {
+"t": "Content",
+"v": ""
+},
+"Transparency": {
+"t": "number",
+"v": 0
+}
+},
+"tags": []
+},
+{
+"attrs": [],
+"class": "MeshPart",
+"i": 4,
+"name": "TankWeaponL",
+"parent": 1,
+"props": {
+"Anchored": {
+"t": "boolean",
+"v": true
+},
+"CFrame": {
+"t": "CFrame",
+"v": [
+7.30285120010376,
+4.452994346618652,
+-20.77894401550293,
+-1,
+0,
+-1.7484555314695172e-07,
+0,
+1,
+0,
+1.7484555314695172e-07,
+0,
+-1
+]
+},
+"CanCollide": {
+"t": "boolean",
+"v": false
+},
+"CanQuery": {
+"t": "boolean",
+"v": true
+},
+"CanTouch": {
+"t": "boolean",
+"v": true
+},
+"CastShadow": {
+"t": "boolean",
+"v": true
+},
+"CollisionFidelity": {
+"n": "Enum.CollisionFidelity.Default",
+"t": "Enum",
+"v": 0
+},
+"Color": {
+"t": "Color3",
+"v": [
+0.48627451062202454,
+0.3803921639919281,
+0.6941176652908325
+]
+},
+"DoubleSided": {
+"t": "boolean",
+"v": false
+},
+"Locked": {
+"t": "boolean",
+"v": false
+},
+"Massless": {
+"t": "boolean",
+"v": false
+},
+"Material": {
+"n": "Enum.Material.Plastic",
+"t": "Enum",
+"v": 256
+},
+"MaterialVariant": {
+"t": "string",
+"v": ""
+},
+"MeshContent": {
+"t": "Content",
+"v": "rbxassetid://138639072813257"
+},
+"MeshSize": {
+"t": "Vector3",
+"v": [
+1.1579498052597046,
+1.1348952054977417,
+0.5886654257774353
+]
+},
+"Reflectance": {
+"t": "number",
+"v": 0
+},
+"RenderFidelity": {
+"n": "Enum.RenderFidelity.Automatic",
+"t": "Enum",
+"v": 0
+},
+"Size": {
+"t": "Vector3",
+"v": [
+4.135534763336182,
+4.053196907043457,
+2.1023764610290527
+]
+},
+"TextureContent": {
+"t": "Content",
+"v": ""
+},
+"Transparency": {
+"t": "number",
+"v": 0
+}
+},
+"tags": []
+},
+{
+"attrs": [],
+"class": "MeshPart",
+"i": 5,
+"name": "TankWeaponR",
+"parent": 1,
+"props": {
+"Anchored": {
+"t": "boolean",
+"v": true
+},
+"CFrame": {
+"t": "CFrame",
+"v": [
+8.697150230407715,
+4.452994346618652,
+-20.475372314453125,
+-1,
+0,
+-1.7484555314695172e-07,
+0,
+1,
+0,
+1.7484555314695172e-07,
+0,
+-1
+]
+},
+"CanCollide": {
+"t": "boolean",
+"v": false
+},
+"CanQuery": {
+"t": "boolean",
+"v": true
+},
+"CanTouch": {
+"t": "boolean",
+"v": true
+},
+"CastShadow": {
+"t": "boolean",
+"v": true
+},
+"CollisionFidelity": {
+"n": "Enum.CollisionFidelity.Default",
+"t": "Enum",
+"v": 0
+},
+"Color": {
+"t": "Color3",
+"v": [
+0.48627451062202454,
+0.3803921639919281,
+0.6941176652908325
+]
+},
+"DoubleSided": {
+"t": "boolean",
+"v": false
+},
+"Locked": {
+"t": "boolean",
+"v": false
+},
+"Massless": {
+"t": "boolean",
+"v": false
+},
+"Material": {
+"n": "Enum.Material.Plastic",
+"t": "Enum",
+"v": 256
+},
+"MaterialVariant": {
+"t": "string",
+"v": ""
+},
+"MeshContent": {
+"t": "Content",
+"v": "rbxassetid://132501600581165"
+},
+"MeshSize": {
+"t": "Vector3",
+"v": [
+1.1579495668411255,
+1.1348952054977417,
+0.5886660814285278
+]
+},
+"Reflectance": {
+"t": "number",
+"v": 0
+},
+"RenderFidelity": {
+"n": "Enum.RenderFidelity.Automatic",
+"t": "Enum",
+"v": 0
+},
+"Size": {
+"t": "Vector3",
+"v": [
+4.135534286499023,
+4.053196907043457,
+2.1023788452148438
+]
+},
+"TextureContent": {
+"t": "Content",
+"v": ""
+},
+"Transparency": {
+"t": "number",
+"v": 0
+}
+},
+"tags": []
+}
+],
+"path": "Characters.Tank",
+"unknownClasses": []
+}

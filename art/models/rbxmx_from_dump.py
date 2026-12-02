@@ -112,6 +112,10 @@ def model_xml(dump, prefix):
         kids.setdefault(it['parent'], []).append(it)
 
     def item(it):
+        for key in ('props', 'attrs'):
+            if isinstance(it[key], list):   # Luau's JSONEncode writes an empty table as []
+                assert not it[key], it
+                it[key] = {}
         what = f"{dump['path']}#{it['i']}"
         cls = it['class']
         base = 'BasePart' if 'CFrame' in it['props'] and 'Anchored' in it['props'] else cls

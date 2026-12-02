@@ -78,3 +78,27 @@ Route B round trip, tested 2.12 (dump → rbxmx → rojo → rbxm → read back)
 - **Sharing with Nir.** CI saves into Nir's test place, so these models (assets in Orel's account) would appear there. CLAUDE.md rule 7 (no sharing with Nir without Orel's yes) applies to the push.
   - **Load risk.** Meshes and images uploaded by Orel normally load in another creator's place, but private assets may not. One check in the test place after the first run.
 - **Clips.** The warrior's 24 clips stay Studio-only, and nothing in this plan changes that.
+
+## Result, 2.12.2026 (route B, Studio lock from MAX, place "Legends ON" 108001518232213, read-only)
+
+- **Read:** 28 models were read from `ServerStorage.Models` with read-only `execute_luau`. Nothing in the place changed. The dumps are in `art/models/dump/<Group>/<Name>.json`.
+- **Instance counts:** every dump equals the place: the model plus its descendants, 1,001 instances in all.
+  - Rigs: 156 each.
+  - Tank static: 5.
+  - Claude: 19 (18 pieces).
+  - Every other model: 2.
+- **Content:** 48 MeshContent and 48 TextureContent values. All of them are `rbxassetid` or empty, with no local paths.
+- **Files written:**
+  - `models/Orel_Creatures.rbxm`: W1–W10
+  - `models/Orel_Characters.rbxm`: 5 statics + 5 Rigs
+  - `models/Orel_Weapons.rbxm`: Bow, Quiver, Staff, BladeL, BladeR
+  - `models/Orel_Projectiles.rbxm`: Arrow
+  - `models/Orel_ArmorSets.rbxm`: Claude, all 18 config pieces present
+  - `models/Orel_Props.rbxm`: DeadTree
+  - 31 KB in total.
+- **Read-back check** (`art/models/verify_export.py`): 1,927 values compared, 0 differences.
+  - The only loss is the known one: `CollisionFidelity` (Default) on 48 MeshParts. The code turns collision off on all of them at use (ModelSwap, ArmorMount, BoneMount).
+- **Not in Orel's place:**
+  - Weapons Stormrend, MaceL and MaceR are built at server start by their builders.
+  - Creatures W5Half and W11–W18 borrow W5 or W1–W9 through `CreatureVisualOf`.
+  - `ModelInventory` does not know about borrowing, so a server start would print `[Models] MISSING 9 of 57` (W5Half, W11–W18) even though the game shows the borrowed looks. This is a BOB fix in ModelInventory, not an art gap.
