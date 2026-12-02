@@ -1,0 +1,39 @@
+# W16 / W18 / W25: recolour + kitbash (ARI, 2.12.2026; MAX: steps 1-2, no credits, local only)
+
+These are the placeholder plan in `docs/art/progression-art-gap.md` (W16 / W18 / W25 section), steps 1 and 2. Each slot gets its own model, so it no longer wears a W8 or W9 cousin. Nothing is uploaded: the three meshes join the pending import decision.
+
+| Slot | Base | Step 1: recolour (texture) | Step 2: kitbash (fused into the mesh) | Tris | File |
+|---|---|---|---|---|---|
+| **W18 champion** | W9 low-poly (3,398) | `iron_blood`: iron-grey body, blood-red patches, bone belly, burning red eyes | two bone horns sweeping up and back, a brow helm, three iron / red / iron back plates wrapping the flanks, four red ridge spikes | 3,770 | `assets/creatures/w18_kitbash.fbx` (object `W18_Champion`) |
+| **W25 brood mother** | W9 low-poly | `sickly`: pale sickly green body, bruised patches, pale belly, yellow eyes | a dark egg sac on the back with ten pale eggs bulging out of it | 3,938 | `assets/creatures/w25_kitbash.fbx` (object `W25_BroodMother`) |
+| **W16 warden** | W8 core (720), copy in tools-lab | none (the plan's step 2 only) | two gold gyroscope rings around the core | 976 | `assets/creatures/w16_kitbash.fbx` (object `W16_Warden`) |
+
+**How it's built:** `kitbash_creature.py` (headless through tools-lab, args `fbx`, `out`, `tag`, `name`, `recolor`, `build`).
+
+- **Recolour:** per texel in HSV. The script splits the texture into body, dark patches, cream belly and the orange / red eyes and mouth, and recolours each group. The UV layout is unchanged.
+- **New pieces:** shells conformed over the body by raycast, cones and blobs.
+  - They are fused into the creature's single mesh, with its single material and texture.
+  - Each piece samples one flat texel of the recoloured texture (iron, red, bone, egg, gold) for its colour.
+  - The Tripo atlas has no free UV space, so this needs no texture layout change.
+- **Export:** FBX with the texture embedded, the same settings as the low-poly creatures.
+- **Renders:** `*_compare.jpg` per slot. The top row is the base and the bottom row the new model; columns are front 3/4, side and back.
+
+## For BOB: fit sizes (important)
+
+`ModelSwap` fits a model uniformly **inside** its BodySize, using the smallest ratio. The horns and the egg clutch make W18 and W25 taller than the W9 toad, so without an override the whole body would shrink about 27 %.
+
+Add to `ModelSwapConfig.CreatureVisualSize`. The heights below keep the body at W9's scale; the extra height is the horns or the clutch, which may overhang the hit box (DANA's rule 1):
+- `W18 = Vector3.new(4, 2.35, 4)`: BodySize 4 × 1.7 × 4, model 0.962 × 0.559 × 0.84 (Roblox X × Y × Z).
+- `W25 = Vector3.new(4.4, 2.75, 4.4)`: BodySize 4.4 × 2 × 4.4, model 0.962 × 0.601 × 0.872.
+
+W16 needs no override. Its rings stay inside the W8 core's own width (0.672), so the fit is unchanged. A first try with wider rings shrank the core 26 %.
+
+Once these models are imported as `ServerStorage.Models.Creatures.W16 / W18 / W25`:
+- remove the slots from `CreatureVisualOf`;
+- set `CreatureDressingConfig` W16 / W18 / W25 to `Enabled = false`, since the halo, crown, cape and egg sacs are now in the meshes.
+
+## Import
+
+- **Uploads:** 3 meshes and 2 recoloured textures. W16 keeps W8's palette.
+- **Size:** about 1.5 MB per W18 / W25 FBX (1024² texture embedded) and 43 KB for W16. They are in `assets/creatures/` on this branch; merging them is MAX's call (large binaries).
+- **Process:** same as the import manifest. Add the three rows to `art/import/import_manifest.json` when they're scheduled.
