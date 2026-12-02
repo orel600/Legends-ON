@@ -853,6 +853,7 @@ function WorldMap.start()
 			hi = youAt + Vector2.new(13, 13),
 			want = you.Visible,
 			priority = -math.huge, -- goal labels still go first: they come earlier in the list
+			blocker = true,
 		}
 		-- Zora 2 (Studio 2.12: the Story "!" sat on "Town Gate"): goal dots also keep names off them.
 		local extra = #ordered + 1
@@ -865,6 +866,7 @@ function WorldMap.start()
 				hi = dotAt + Vector2.new(11, 7), -- its own name starts 8.5 px below the centre
 				want = dot.Visible,
 				priority = -math.huge,
+				blocker = true,
 			}
 		end
 		for i = extra + 1, #items do

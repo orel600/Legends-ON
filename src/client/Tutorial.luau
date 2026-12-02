@@ -276,7 +276,7 @@ function Tutorial.start()
 		local def = STEPS[value]
 		stepKills, stepGathered = kills, gathered
 		title.Text = `{value}/{#STEPS}  {def.title}`
-		body.Text = def.text
+		body.Text = (string.gsub(def.text, "{attack}", TIPS.attack)) -- never show the raw "{attack}"
 		card.Visible = true
 		pop:pop(1.15, 0.3)
 		MusicDirector.playUi("Whoosh")
