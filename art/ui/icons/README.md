@@ -41,7 +41,7 @@ The sword, the chevrons and the skull got a thick pass for this:
 
 ## History
 
-v1 (21 icons keyed by quest id, with number badges, at 48 px, plus medallion variants) is kept in `_superseded_v1/`. BOB's measurement replaced it:
+v1 (21 icons keyed by quest id, with number badges, at 48 px, plus medallion variants) is **no longer in the repo**: it was untracked so that nobody imports it by mistake (the streak file names are the same). It is kept outside git in ARI's scratch. BOB's measurement replaced it:
 - the real slots are 24 and 32 px;
 - the UI supplies the text, so the images carry none;
 - kind keys survive balance passes.

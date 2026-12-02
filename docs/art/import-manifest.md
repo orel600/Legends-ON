@@ -230,8 +230,8 @@ The images inside are recoloured W10 / W7 textures (still named `W10_Brute_color
 ### Images only: 13 daily-system UI icons (v2, branch art/ui-icons; replaces the earlier 21-icon list)
 
 **Upload source: `assets/ui/icons/` at art/ui-icons @9497f12 or later (the thick pass for 15 px).**
-- **Never** upload from `art/ui/icons/_superseded_v1/`.
-- `streak_day1` … `streak_day7` have the **same file names** in v1, the thin pass and the thick pass. Only the commit tells them apart, so check that `git log -1 -- assets/ui/icons` shows 9497f12 or a later commit before uploading.
+- The superseded v1 set is **no longer in the repo**: it was untracked and moved to ARI's scratch, not deleted.
+- `streak_day1` … `streak_day7` keep the **same file names** across v1, the thin pass and the thick pass, so a copy from an older checkout looks identical by name. Check that `git log -1 -- assets/ui/icons` shows 9497f12 or a later commit before uploading.
 
 These are 256² transparent PNGs, 13 image uploads (14 with the wide day 7). BOB maps them in `QuestConfig.Icons` (by quest kind) and `DailyConfig.Icons` (by day). Details are in `art/ui/icons/README.md`.
 
