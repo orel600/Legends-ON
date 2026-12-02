@@ -272,11 +272,11 @@ end
 -- covers it. Big ground slabs and invisible walls don't count.
 type Grid = { cell: number, x0: number, z0: number, nx: number, nz: number, taken: { [number]: boolean } }
 
-local function newGrid(): Grid
+local function newGrid(only: Sector): Grid
 	local M = Cfg.Meadow
 	local x0, x1, z0, z1 = math.huge, -math.huge, math.huge, -math.huge
 	for _, box in Cfg.Walkable do
-		if box.Sector == "Green" then
+		if box.Sector == only then
 			x0, x1 = math.min(x0, box.X.Min), math.max(x1, box.X.Max)
 			z0, z1 = math.min(z0, box.Z.Min), math.max(z1, box.Z.Max)
 		end
@@ -319,15 +319,16 @@ local function isFree(g: Grid, x: number, z: number, r: number): boolean
 	return true
 end
 
-local function markParts(g: Grid)
-	local clear = Cfg.Meadow.Clear
+local function markParts(g: Grid, clear: number)
 	for _, inst in workspace:GetDescendants() do
 		if not inst:IsA("BasePart") or inst.Transparency >= 1 then
 			continue
 		end
 		local s = inst.Size
-		if s.X * s.Z > 3000 or s.X * s.Y > 3000 or s.Y * s.Z > 3000 then
-			continue -- ground slabs (Grass, zone ground, apron)
+		-- ground slabs only (Grass, zone ground, apron: 300+ studs wide); camp clearings (~60 wide)
+		-- count (Studio 2.12: an ash dune sat on the Cinder Nest clearing)
+		if s.X * s.Z > 20000 or s.X * s.Y > 20000 or s.Y * s.Z > 20000 then
+			continue
 		end
 		local cf = inst.CFrame
 		local p = cf.Position
@@ -397,8 +398,8 @@ end
 
 local function buildMeadow(parent: Instance, rng: Random): number
 	local M = Cfg.Meadow
-	local g = newGrid()
-	markParts(g)
+	local g = newGrid("Green")
+	markParts(g, Cfg.Meadow.Clear)
 	markConfigPoints(g)
 	local before = #parent:GetDescendants()
 
@@ -555,6 +556,215 @@ local function buildMeadow(parent: Instance, rng: Random): number
 	return #parent:GetDescendants() - before
 end
 
+-- ── zone ground dressing (pass 2) ─────────────────────────────────────
+
+local function sunkEllipsoid(
+	parent: Instance,
+	name: string,
+	at: Vector3,
+	w: number,
+	d: number,
+	h: number,
+	yaw: number,
+	color: Color3,
+	mat: Enum.Material
+)
+	-- only the top h studs show; the rest is under the ground (a low, soft mound)
+	local below = h * 3 -- a flat dome (a deep ellipsoid shows only its gentle top)
+	local p = part(
+		parent,
+		name,
+		Vector3.new(w, h + below, d),
+		CFrame.new(at.X, TOP + h - (h + below) / 2, at.Z) * CFrame.Angles(0, yaw, 0),
+		color,
+		mat,
+		LOOK
+	)
+	local mesh = Instance.new("SpecialMesh")
+	mesh.MeshType = Enum.MeshType.Sphere
+	mesh.Parent = p
+end
+
+-- A free spot r studs round (then taken); `edge` keeps a big mound inside the zone box.
+local function zoneSpot(g: Grid, rng: Random, r: number, edge: number?): Vector3?
+	local e = math.max(r, edge or 0)
+	for _ = 1, 40 do
+		local x = g.x0 + rng:NextNumber(e, g.nx * g.cell - e)
+		local z = g.z0 + rng:NextNumber(e, g.nz * g.cell - e)
+		if isFree(g, x, z, r) then
+			mark(g, x - r, z - r, x + r, z + r)
+			return Vector3.new(x, TOP, z)
+		end
+	end
+	return nil
+end
+
+local function buildZoneGround(parent: Instance, rng: Random): number
+	local Z = Cfg.Zones
+	local before = #parent:GetDescendants()
+	-- Frostfang Peaks: soft snow drifts, frosted shrubs, fallen snowy logs
+	local F = Z.Frost
+	local g = newGrid("Snow")
+	markParts(g, Cfg.Zones.Clear)
+	markConfigPoints(g)
+	for _ = 1, count(F.Drifts.Count) do
+		local w = rng:NextNumber(F.Drifts.Width.Min, F.Drifts.Width.Max)
+		local p = zoneSpot(g, rng, w * 0.4, w * 0.5) -- (Studio 2.12: 0.22 let a drift touch the Frozen Titan)
+		if p then
+			local h = rng:NextNumber(F.Drifts.Height.Min, F.Drifts.Height.Max)
+			sunkEllipsoid(
+				parent,
+				"Drift",
+				p,
+				w,
+				w * rng:NextNumber(0.4, 0.7),
+				h,
+				rng:NextNumber(0, math.pi),
+				F.Drifts.Color,
+				Enum.Material.Snow
+			)
+			mark(g, p.X - w / 2, p.Z - w / 2, p.X + w / 2, p.Z + w / 2) -- nothing smaller gets buried in it
+		end
+	end
+	for _ = 1, count(F.Shrubs.Count) do
+		local p = zoneSpot(g, rng, 2.5)
+		if p then
+			local m = Instance.new("Model")
+			m.Name = "FrostShrub"
+			m.Parent = parent
+			local s = rng:NextNumber(0.8, 1.3)
+			for k = 1, 2 do
+				local r = (2.8 - k * 0.6) * s
+				local at = p + Vector3.new(rng:NextNumber(-0.8, 0.8) * s, r * 0.35, rng:NextNumber(-0.8, 0.8) * s)
+				part(m, "Leaves", Vector3.new(r, r * 0.8, r), CFrame.new(at), F.Shrubs.Color, Enum.Material.Grass, {
+					decor = true,
+					collide = false,
+					shape = Enum.PartType.Ball,
+				})
+				part(
+					m,
+					"Frost",
+					Vector3.new(r * 0.7, r * 0.3, r * 0.7),
+					CFrame.new(at + Vector3.new(0, r * 0.32, 0)),
+					F.Drifts.Color,
+					Enum.Material.Snow,
+					{
+						decor = true,
+						collide = false,
+						shape = Enum.PartType.Ball,
+					}
+				)
+			end
+		end
+	end
+	for _ = 1, count(F.Logs.Count) do
+		local p = zoneSpot(g, rng, 3.5)
+		if p then
+			local m = Instance.new("Model")
+			m.Name = "SnowLog"
+			m.Parent = parent
+			local len = rng:NextNumber(6, 10)
+			local r = rng:NextNumber(1.1, 1.6)
+			local cf = CFrame.new(p + Vector3.new(0, r * 0.4, 0)) * CFrame.Angles(0, rng:NextNumber(0, math.pi), 0)
+			part(m, "Log", Vector3.new(len, r, r), cf, F.Logs.Color, Enum.Material.Wood, {
+				decor = true,
+				collide = false,
+				shape = Enum.PartType.Cylinder,
+			})
+			part(
+				m,
+				"Snow",
+				Vector3.new(len * 0.85, 0.35, r * 0.7),
+				cf * CFrame.new(0, r * 0.48, 0),
+				F.Drifts.Color,
+				Enum.Material.Snow,
+				LOOK
+			)
+		end
+	end
+
+	-- Ember Wastes: ash dunes, glowing ground cracks, charred rocks
+	local E = Z.Ember
+	g = newGrid("Ash")
+	markParts(g, Cfg.Zones.Clear)
+	markConfigPoints(g)
+	for _ = 1, count(E.Dunes.Count) do
+		local w = rng:NextNumber(E.Dunes.Width.Min, E.Dunes.Width.Max)
+		local p = zoneSpot(g, rng, w * 0.4, w * 0.5) -- (Studio 2.12: 0.22 let a drift touch the Frozen Titan)
+		if p then
+			local h = rng:NextNumber(E.Dunes.Height.Min, E.Dunes.Height.Max)
+			local c = E.Dunes.Colors[rng:NextInteger(1, #E.Dunes.Colors)]
+			sunkEllipsoid(
+				parent,
+				"AshDune",
+				p,
+				w,
+				w * rng:NextNumber(0.4, 0.7),
+				h,
+				rng:NextNumber(0, math.pi),
+				c,
+				Enum.Material.Sand
+			)
+			mark(g, p.X - w / 2, p.Z - w / 2, p.X + w / 2, p.Z + w / 2) -- nothing smaller gets buried in it
+		end
+	end
+	for _ = 1, count(E.Cracks.Count) do
+		local p = zoneSpot(g, rng, 7) -- the zigzag runs up to ~13 studs
+		if p then
+			local m = Instance.new("Model")
+			m.Name = "GlowCrack"
+			m.Parent = parent
+			-- a zigzag of two or three thin glowing slivers lying in the ground
+			local at = p
+			local yaw = rng:NextNumber(0, math.pi * 2)
+			for _ = 1, rng:NextInteger(2, 3) do
+				local len = rng:NextNumber(2.5, 4.5)
+				local dir = Vector3.new(math.cos(yaw), 0, math.sin(yaw))
+				local mid = at + dir * len / 2
+				part(
+					m,
+					"Crack",
+					Vector3.new(len, 0.12, rng:NextNumber(0.25, 0.4)),
+					CFrame.lookAt(mid + Vector3.new(0, 0.03, 0), mid + Vector3.new(0, 0.03, 0) + dir)
+						* CFrame.Angles(0, math.pi / 2, 0),
+					E.Cracks.Color,
+					Enum.Material.Neon,
+					LOOK
+				)
+				at += dir * len
+				yaw += rng:NextNumber(-0.9, 0.9)
+			end
+		end
+	end
+	for _ = 1, count(E.Rocks.Count) do
+		local p = zoneSpot(g, rng, 2.5)
+		if p then
+			local m = Instance.new("Model")
+			m.Name = "CharredRock"
+			m.Parent = parent
+			local s = rng:NextNumber(1.4, 3)
+			for k = 1, 2 do
+				local f = if k == 1 then 1 else 0.5
+				part(
+					m,
+					"Rock",
+					Vector3.new(s * 1.3 * f, s * f, s * f),
+					CFrame.new(p + Vector3.new((k - 1) * s * 0.9, s * f * 0.3, 0))
+						* CFrame.Angles(
+							rng:NextNumber(-0.4, 0.4),
+							rng:NextNumber(0, math.pi),
+							rng:NextNumber(-0.4, 0.4)
+						),
+					E.Rocks.Color,
+					Enum.Material.Basalt,
+					LOOK
+				)
+			end
+		end
+	end
+	return #parent:GetDescendants() - before
+end
+
 function WorldScenery.start()
 	local folder = Instance.new("Folder")
 	folder.Name = Cfg.FolderName
@@ -575,7 +785,14 @@ function WorldScenery.start()
 	local dressed = buildMeadow(meadow, rng)
 	local slabs = buildApron(apron)
 	local peaks = buildHorizon(horizon, rng)
-	print(`World scenery built ({slabs} apron slabs, {peaks} hills/peaks, {dressed} meadow instances)`)
+	local zones = Instance.new("Folder")
+	zones.Name = "ZoneGround"
+	zones.Parent = folder
+	-- own random: the meadow and horizon layout above stays exactly as Studio-tested
+	local zoneParts = buildZoneGround(zones, Random.new(Cfg.Seed + 1))
+	print(
+		`World scenery built ({slabs} apron slabs, {peaks} hills/peaks, {dressed} meadow, {zoneParts} zone ground instances)`
+	)
 end
 
 return WorldScenery

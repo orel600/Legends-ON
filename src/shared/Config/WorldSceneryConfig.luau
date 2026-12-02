@@ -129,6 +129,34 @@ local WorldSceneryConfig = {
 		Groves = { Count = 9, Trees = NumberRange.new(3, 6), Spread = 16 },
 	},
 
+	-- Zone ground dressing (pass 2): the flat snow and basalt floors get mounds and small props.
+	-- Kept clear of everything built (same occupancy grid as the meadow).
+	Zones = {
+		Clear = 2.5, -- the zones are full of trees, rocks and pillars: a tighter gap than the meadow's
+		Frost = {
+			Drifts = {
+				Count = 46,
+				Width = NumberRange.new(14, 30),
+				Height = NumberRange.new(0.6, 1.5),
+				Color = C(238, 244, 252),
+			},
+			Shrubs = { Count = 26, Color = C(70, 98, 92) },
+			Logs = { Count = 10, Color = C(84, 62, 48) },
+		},
+		Ember = {
+			Dunes = {
+				Count = 40,
+				Width = NumberRange.new(12, 28),
+				Height = NumberRange.new(0.7, 1.8),
+				Colors = { C(70, 62, 60), C(84, 74, 70), C(60, 52, 50) },
+			},
+			-- deep orange (pale glows bloom to white); thin and flush with the ground: no one mistakes
+			-- them for lava
+			Cracks = { Count = 30, Color = C(210, 80, 26) },
+			Rocks = { Count = 26, Color = C(48, 40, 40) },
+		},
+	},
+
 	-- Client SkyClouds also darkens the horizon peaks and hills by night (Studio 2.12: lit by the
 	-- constant outdoor ambient they glowed pale against the black sky). Colour -> NightColor by
 	-- NightShare x the night amount.
