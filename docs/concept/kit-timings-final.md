@@ -35,7 +35,7 @@
 
 | action | total | windup | active | recovery | hit at | note |
 |---|---|---|---|---|---|---|
-| Staff Shock / Arcane Bolt ×3 | 0.50 | 0.20 | 0.10 | 0.20 | 40% | equal push and settle: a two-beat rhythm, the slowest basic of the three kits |
+| Staff Shock / Arcane Bolt **×2** | 0.50 | 0.20 | 0.10 | 0.20 | 40% | equal push and settle: a two-beat rhythm, the slowest basic of the three kits. **Corrected 2.12: this page first said ×3. It is `Steps = 2` and always was — a slip of mine, not a gameplay change. ARI's two clips are right.** |
 | Staff Wall | 1.0 charge + 0.70 | 0.20 | 0.10 | 0.40 | — | her strongest tool, so the longest recovery of her kit. **Two clips**, like Piercing |
 | Cold Burst | 0.65 | 0.25 | 0.10 | 0.30 | 38% | aimed at a spot 20 studs out; same rhythm as Arrow Rain |
 | Collapse | 2.0 charge + 0.60 | **0** | 0.10 | 0.50 | — | **windup 0 is correct and deliberate: the 2 s charge IS the tell.** Author as a 2 s loop plus a 0.6 s release. Push lasts 0.15 |
@@ -58,7 +58,14 @@
 ## What I did NOT set, and what it means for ARI
 
 These are still `BOB PLACEHOLDER` and they are **geometry or damage, not timing** — they do not block a single clip: `Net.Range`, `Rain.Radius`, `Wall.Thickness`/`Height`, `Cold.Range`, `Blink.TrailRadius`, `Backstab.Width`, `Combo.BehindDistance`, `Ammo.MaxArrows`, the mage's burn/chill numbers.
-**One exception worth a glance:** `Wall.Thickness = 2` and `Height = 6` decide how big the wall VFX is. **If ARI is building the wall effect, that is the only geometry on this page he should confirm with BOB first.**
+## Signed off for the wall VFX (2026-12-02): `Thickness = 2`, `Height = 6`
+
+ARI is building the wall effect, so these two stop being placeholders. **Both confirmed as they stand**, against `Length = 12` (which was already final):
+
+- **Height 6** against a character's ~5 studs: just over head height, so it reads as something you can neither see over nor step over. 5 would be ambiguous and 8 would hide the fight behind it on a phone.
+- **Thickness 2** against length 12 is a **1:6 ratio — a pane of force, not a block of masonry.** That is what a magic wall should look like, it is the cheapest of the options in VFX, and it does not eat the floor of the room.
+
+⚠ **And the consequence, so that nobody "fixes" it later:** at thickness 2, a creature walking through at ~12.8 studs/s is inside for about **0.16 s**, and `TickSeconds = 0.5` — **so a creature crossing the wall will usually not take a single damage tick.** `DamagePerSecond = 8` therefore only lands on something that *stops* inside: a target slowed by her own Cold Burst, or rooted by the archer's Net. **That is a designed synergy, not a bug.** If someone later decides the wall's damage-over-time feels weak, **the answer is not to thicken the wall** — that changes its footprint and its zoning, which is the actual point of the ability. The answer is `TickSeconds`, or nothing at all.
 
 ---
 
