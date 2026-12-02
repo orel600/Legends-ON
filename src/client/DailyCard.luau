@@ -204,7 +204,14 @@ function DailyCard.start()
 		end
 	end)
 
-	RunService.Heartbeat:Connect(function()
+	-- Lucky 3 (Studio profile 2.12): busy() walks several GUIs; 20 checks a second is plenty.
+	local checkIn = 0
+	RunService.Heartbeat:Connect(function(dt: number)
+		checkIn -= dt
+		if checkIn > 0 then
+			return
+		end
+		checkIn = 0.05
 		if open then
 			if busy() then
 				card.Visible = false -- comes back when the run / menu is gone
