@@ -370,8 +370,8 @@ local function arrowImpact(at: Vector3)
 	board.Adornee = part
 	board.Parent = part
 	local glow = Instance.new("Frame") -- a bright disc (a plain circle: no image asset to load)
-	glow.BackgroundColor3 = Color3.fromRGB(200, 245, 255)
-	glow.BackgroundTransparency = 0.05
+	glow.BackgroundColor3 = IMPACT_CYAN -- strong cyan: a near-white disc read as a pale patch (Asta 2.12)
+	glow.BackgroundTransparency = 0
 	glow.BorderSizePixel = 0
 	local round = Instance.new("UICorner")
 	round.CornerRadius = UDim.new(0.5, 0)
@@ -380,6 +380,16 @@ local function arrowImpact(at: Vector3)
 	glow.Position = UDim2.fromScale(0.5, 0.5)
 	glow.Size = UDim2.fromScale(0.35, 0.35)
 	glow.Parent = board
+	local core = Instance.new("Frame") -- a small white-hot centre
+	core.BackgroundColor3 = Color3.new(1, 1, 1)
+	core.BorderSizePixel = 0
+	core.AnchorPoint = Vector2.new(0.5, 0.5)
+	core.Position = UDim2.fromScale(0.5, 0.5)
+	core.Size = UDim2.fromScale(0.4, 0.4)
+	local coreRound = Instance.new("UICorner")
+	coreRound.CornerRadius = UDim.new(0.5, 0)
+	coreRound.Parent = core
+	core.Parent = glow
 	local ring = Instance.new("Frame")
 	ring.BackgroundTransparency = 1
 	ring.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -390,14 +400,19 @@ local function arrowImpact(at: Vector3)
 	corner.Parent = ring
 	local stroke = Instance.new("UIStroke")
 	stroke.Color = IMPACT_CYAN
-	stroke.Thickness = 3
+	stroke.Thickness = 5
 	stroke.Parent = ring
 	ring.Parent = board
-	local info = TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-	TweenService:Create(glow, info, { Size = UDim2.fromScale(0.6, 0.6), BackgroundTransparency = 1 }):Play()
-	TweenService:Create(ring, info, { Size = UDim2.fromScale(0.9, 0.9) }):Play()
-	TweenService:Create(stroke, info, { Transparency = 1 }):Play()
-	Debris:AddItem(part, 0.3)
+	-- grows fast, stays solid, then fades late (Quad In): about 0.3 s on screen (Asta 2.12: 0.18 s was
+	-- too short to catch)
+	local grow = TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	local fade = TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	TweenService:Create(glow, grow, { Size = UDim2.fromScale(0.65, 0.65) }):Play()
+	TweenService:Create(glow, fade, { BackgroundTransparency = 1 }):Play()
+	TweenService:Create(core, fade, { BackgroundTransparency = 1 }):Play()
+	TweenService:Create(ring, grow, { Size = UDim2.fromScale(1, 1) }):Play()
+	TweenService:Create(stroke, fade, { Transparency = 1 }):Play()
+	Debris:AddItem(part, 0.4)
 end
 
 -- A glowing streak + light on an arrow (any arrow model or the placeholder part).

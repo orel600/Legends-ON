@@ -12,6 +12,7 @@
 -- Flavours: WarriorCombo1..n-1 = Storm Slash, the last combo step = Skybreaker (the finisher),
 -- WarriorSpecial = Thunder Lunge, WarriorCharge = Arc Cyclone.
 
+local ContentProvider = game:GetService("ContentProvider")
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -663,8 +664,8 @@ local function crescent(sword: Sword, seconds: number)
 			else nil
 		local headPart = sword.owner:FindFirstChild("Head")
 		local head = if headPart and headPart:IsA("BasePart")
-			then headPart.Position
-			elseif pivot then pivot + Vector3.yAxis * 1.5
+			then headPart.Position + Vector3.yAxis * 0.4 -- a bit up: the hat too (Asta 2.12)
+			elseif pivot then pivot + Vector3.yAxis * 1.9
 			else nil
 		return sword.handle.CFrame * (reach - inset), pivot, head
 	end, seconds + c.ExtraSeconds, c)
@@ -931,6 +932,15 @@ function StormrendFX.hitStop(owner: Model, seconds: number)
 end
 
 function StormrendFX.start()
+	-- load the VFX Studio textures up front: a texture still loading draws its particles as big white
+	-- squares on the first hits (Asta 2.12 film, found sword)
+	local vfx = ReplicatedStorage.Shared:FindFirstChild("VFX")
+	local kit = if vfx then vfx:FindFirstChild(VFX.Kit) else nil
+	if kit then
+		task.spawn(function()
+			ContentProvider:PreloadAsync(kit:GetChildren())
+		end)
+	end
 	local folder = Instance.new("Folder")
 	folder.Name = "StormrendFXLocal" -- created by this client: nobody else sees these parts
 	local bursts = Instance.new("Folder")

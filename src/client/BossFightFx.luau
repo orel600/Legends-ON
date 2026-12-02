@@ -476,10 +476,14 @@ local function updateSeeThrough(dt: number)
 		elseif hero and clock - (measured[model] or -math.huge) >= Fx.SeeThroughMeasureSeconds then
 			local root = rootOf(model)
 			if root and (root.Position - hero.Position).Magnitude <= Fx.SeeThroughRange then
-				measured[model] = clock -- measured the moment it comes near (Asta: the fade started ~2 s late)
+				-- measured the moment it comes near (Asta: the fade started ~2 s late). Too small: its
+				-- look may still be streaming in, so look again soon, not after the full wait (Asta 2.12)
 				local height = model:GetExtentsSize().Y
 				if height >= Fx.SeeThroughMinHeight then
+					measured[model] = clock
 					faded[model] = { parts = fadeParts(model), amount = 0, height = height }
+				else
+					measured[model] = clock - Fx.SeeThroughMeasureSeconds + Fx.SeeThroughRetrySeconds
 				end
 			end
 		end

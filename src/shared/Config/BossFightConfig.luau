@@ -106,6 +106,7 @@ local BossFightConfig = {
 		SeeThroughFadeSeconds = 0.2,
 		SeeThroughMinHeight = 5.5, -- studs: any creature this tall fades too (a Charger hid the tank; Asta 2.12)
 		SeeThroughMeasureSeconds = 3, -- how often an unseen creature's size is measured
+		SeeThroughRetrySeconds = 0.3, -- a near creature that measured too small (still loading) is re-measured this soon
 	},
 
 	Event = "BossFx", -- CombatEvent kind (server -> clients)

@@ -188,10 +188,25 @@ function SlashArc.follow(sample: () -> (Vector3?, Vector3?, Vector3?), seconds: 
 			if step.Magnitude < 0.05 then
 				return true
 			end
-			if lastStep and #samples >= 3 and step:Dot(lastStep) < 0 then
-				return false
+			if lastStep and step:Dot(lastStep) < 0 then
+				if now - started >= seconds * 0.45 then
+					return false -- late: the follow-through flick, the arc is done
+				end
+				-- early: the blade was still settling out of the windup (the band came in from above
+				-- and turned back in a point, Asta 2.12): start the arc again from here
+				for _, gap in gaps do
+					gap.a0:Destroy()
+					gap.a1:Destroy()
+					gap.glow:Destroy()
+					gap.core:Destroy()
+				end
+				table.clear(gaps)
+				table.clear(samples)
+				table.clear(tangents)
+				lastStep = nil
+			else
+				lastStep = step
 			end
-			lastStep = step
 		end
 		lastRaw = at
 		local avoid = { { centre = chest, radius = style.MinRadius }, { centre = head, radius = style.HeadRadius } }
