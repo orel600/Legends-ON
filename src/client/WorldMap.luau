@@ -468,7 +468,7 @@ function WorldMap.start()
 	local cols, rows = WorldFog.Cols, WorldFog.Rows
 	local sub = WorldFog.Cell -- studs per piece side
 	local band = Config.FogBand -- studs per fade step
-	type Run = { row: number, from: number, to: number, piece: Frame }
+	type Run = { row: number, from: number, to: number, piece: Frame, deep: boolean }
 	local runs: { Run } = {}
 	local dist: { number } = table.create(WorldFog.Count, 0)
 
@@ -545,7 +545,10 @@ function WorldMap.start()
 			local x0, x1 = px(run.from * sub), px(run.to * sub)
 			local y0, y1 = px(run.row * sub), px((run.row + 1) * sub)
 			run.piece.Position = UDim2.fromOffset(x0, y0)
-			run.piece.Size = UDim2.fromOffset(x1 - x0, y1 - y0)
+			-- deep fog also covers a pixel of its neighbours (hides any rounding seam; it is near
+			-- opaque, so the overlap does not show)
+			local pad = if run.deep then 1 else 0
+			run.piece.Size = UDim2.fromOffset(x1 - x0 + pad, y1 - y0 + pad)
 		end
 	end
 
@@ -576,7 +579,7 @@ function WorldMap.start()
 					end
 					piece.BackgroundTransparency = if step > #fade then Config.FogDeep else fade[step]
 					piece.Visible = true
-					table.insert(runs, { row = sr, from = first, to = sc, piece = piece })
+					table.insert(runs, { row = sr, from = first, to = sc, piece = piece, deep = step > #fade })
 				end
 			end
 		end
@@ -739,8 +742,9 @@ function WorldMap.start()
 		local view = viewSize()
 		local goal = offset + keep * size - view / 2 -- (not "want": that is the label table)
 		sheet.CanvasPosition = Vector2.new(
-			math.clamp(goal.X, 0, math.max(0, canvas.X - view.X)),
-			math.clamp(goal.Y, 0, math.max(0, canvas.Y - view.Y))
+			-- whole pixels: the fog's pieces then land on whole screen pixels (no faint seams)
+			math.floor(math.clamp(goal.X, 0, math.max(0, canvas.X - view.X))),
+			math.floor(math.clamp(goal.Y, 0, math.max(0, canvas.Y - view.Y)))
 		)
 		for _, entry in labels do
 			if entry.minZoom ~= math.huge then
