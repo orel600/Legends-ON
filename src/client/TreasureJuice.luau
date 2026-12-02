@@ -131,6 +131,7 @@ local function showBanner(name: string)
 		end
 	end
 	task.spawn(function()
+		task.wait(0.2) -- the level-up XP lands with the reward: let its card show first (no one-frame overlap)
 		local shownFor = 0
 		local visible = false
 		local waited = 0
