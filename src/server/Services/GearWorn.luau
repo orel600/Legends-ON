@@ -18,7 +18,7 @@ local GearConfig = require(ReplicatedStorage.Shared.Config.GearConfig)
 local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
 local BoneMount = require(script.Parent.BoneMount)
 local GearLootConfig = require(ReplicatedStorage.Shared.Config.GearLootConfig)
-local GearLootLooks = require(script.Parent.GearLootLooks)
+local GearLootLooks = require(ReplicatedStorage.Shared.GearLootLooks)
 
 type Item = GearConfig.Item
 
