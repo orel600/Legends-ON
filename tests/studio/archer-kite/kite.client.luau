@@ -1,4 +1,5 @@
 --!nocheck
+-- selene: allow(global_usage) -- _G is the hand-off between separate execute_luau calls
 -- QUINN, 2.12.2026. Archer kite CONTROLLER (not a bot): a fixed, stated policy from
 -- docs/concept/test-request-archer-kite.md (DANA v3). Run from the CLIENT window (execute_luau, "Client")
 -- in a solo Play session, with the player on the Archer kit, inside a running wave 10

@@ -1,4 +1,5 @@
 --!nocheck
+-- selene: allow(global_usage) -- _G is the hand-off between separate execute_luau calls
 -- QUINN, 2.12.2026. Server-side logger for the archer kite run (execute_luau, "Server").
 -- Start it right after "/dbg wave 10"; it notes the moment wave 10 starts (Stage_State = "Wave",
 -- Stage_Wave = 10), samples the boss's health every second, and counts every boss action start from
