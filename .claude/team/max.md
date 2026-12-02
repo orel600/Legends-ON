@@ -44,3 +44,5 @@ TOOL NOTES (MAX, 12.11.2026, after the tool-discovery round)
 - Serena MCP is for BOB and QUINN only; do not use it.
 
 Start now: read the top of docs/project-state.md and roadmap.md, run git status, git worktree list and ListAgents, and give me a 3-line Hebrew status: what exists, what is in progress, what waits for me.
+
+- 3D TOOLCHAIN FIRST (Orel, 2.12.2026): for every 3D task (characters, armor, creatures, weapons) consider the tools-lab Blender codegen toolchain first: build via the djeada MCP (headless), score the front silhouette against the reference with OpenCV, reduce with Decimate, export FBX with embedded texture, keep the Low Poly style. See docs/blender-codegen-toolchain.md.

@@ -95,7 +95,9 @@ end
 -- The surface point for an area along `aim` within `range` from `root`, in the caster's room.
 -- Returns nil (with a reason) if there is no walkable ground there.
 local function areaPoint(root: BasePart, aim: Vector3, range: number): (Vector3?, string?)
-	local hit = workspace:Raycast(root.Position, aim * range, QueryParams.world())
+	-- shots(), not world(): a tent or a bone pile must not make the area land short (decor is not
+	-- a wall, and CanQuery alone does not keep it out of a raycast - CombatConfig.CollisionGroups).
+	local hit = workspace:Raycast(root.Position, aim * range, QueryParams.shots())
 	local point = if hit then hit.Position else root.Position + aim * range
 	local ground = MovementService.groundY(point + Vector3.yAxis * 2)
 	if not ground then

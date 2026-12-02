@@ -223,7 +223,17 @@ local CombatConfig = {
 	TeamAttribute = "Team",
 	-- Physics: creatures never collide with player characters (no riding flyers, no standing on swarms).
 	-- Both still collide with the world (Default).
-	CollisionGroups = { Players = "Players", Creatures = "Creatures" },
+	--
+	-- Decor / Shots exist because CanQuery = false does NOT keep a part out of a raycast in this
+	-- engine - it only keeps it out of the overlap queries (GetPartBoundsInBox and friends). Every
+	-- prop built through TownProps with { decor = true } is CanQuery = false and most are collidable,
+	-- so arrows and lines of sight were stopped by tents, log staves and bone piles (QUINN 2.12: an
+	-- arrow "stopped by the world" on WildLands.WolfDen.Lair.TentPanel, a part the server reports as
+	-- CanQuery false; WildPackService's ground cast had already worked around the same surprise with
+	-- RespectCanCollide). So: decor parts join "Decor", combat casts belong to "Shots", and those two
+	-- do not collide. Nothing physical uses "Shots", and Decor still collides with Default, so players
+	-- walk into tents exactly as before.
+	CollisionGroups = { Players = "Players", Creatures = "Creatures", Decor = "Decor", Shots = "Shots" },
 	RangeTolerance = 4, -- extra studs allowed between user and target centre (big models, latency)
 	-- Gauche 3 (Nir 30.11: "most of the time I felt I wasn't hitting"): PLAYERS' melee box shapes are a
 	-- little wider and longer than the kit numbers, so a swing that visibly touches an enemy counts.
@@ -475,7 +485,8 @@ local CombatConfig = {
 		--   /dbg dummy                     spawn a training dummy in front of you
 		--   /dbg perf on|off               server timing report every Perf.ReportSeconds (AI, hits, shots)
 		--   /dbg movelog on|off            a line when a server move (dash, leap, lunge) is cut short, and why
-		--   /dbg pathlog <type>|all|off    "[Wave] path" timing lines for that creature type (W10 if none given)
+		--   /dbg pathlog <type>|all|off    "[Wave] path" timing lines for that creature type (W10 if
+		--                                  none given; any case; it answers what it watches)
 		--   /dbg players <n>|off           waves scale as if n players (stress test solo); off = real count
 		--   /dbg hp <n> | dummyhp <n>      set your health | every NPC's health (0 = Downed for players)
 		--   /dbg god                       toggle your god mode (no damage)

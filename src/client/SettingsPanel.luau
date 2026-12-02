@@ -16,6 +16,7 @@ local PartyHud = require(script.Parent.PartyHud)
 local QuestTracker = require(script.Parent.QuestTracker)
 local Settings = require(script.Parent.Settings)
 local SkillLoadout = require(script.Parent.SkillLoadout)
+local StartOver = require(script.Parent.StartOver)
 local StatsPanel = require(script.Parent.StatsPanel)
 local UiKit = require(script.Parent.UiKit)
 local WorldMap = require(script.Parent.WorldMap)
@@ -313,6 +314,32 @@ function SettingsPanel.start()
 		show.Activated:Connect(function()
 			SettingsPanel.close()
 			ControlsHints.show()
+		end)
+	end
+
+	-- A sixth row that exists only where the server allows it (StartOverConfig: Studio, or the
+	-- owner's own game): it erases this player's save, for the weekly fresh-eyes session. Hidden
+	-- for everyone else, and the server refuses the remote anyway.
+	do
+		local y = 56 + 5 * ROW
+		local label = UiKit.label(p, "Fresh save", 18, Theme.BodyFont)
+		label.Size = UDim2.new(0.45, -16, 0, ROW - 8)
+		label.Position = UDim2.fromOffset(16, y)
+		label.TextXAlignment = Enum.TextXAlignment.Left
+		label.Visible = false
+		local reset = button(p, "Start over", UDim2.fromOffset(140, ROW - 8), UDim2.new(1, -16 - 140, 0, y))
+		UiKit.style(reset, "Danger") -- Nir's button styles (UiKit.style), not a hand-set colour
+		reset.TextSize = 16
+		reset.Visible = false
+		reset.Activated:Connect(function()
+			SettingsPanel.close()
+			StartOver.ask()
+		end)
+		StartOver.onAvailable(function(allowed: boolean)
+			label.Visible = allowed
+			reset.Visible = allowed
+			-- The panel grows by one row, so the Done button (anchored to the bottom) moves with it.
+			p.Size = UDim2.fromOffset(WIDTH, 60 + ROW * (if allowed then 6 else 5) + 60)
 		end)
 	end
 

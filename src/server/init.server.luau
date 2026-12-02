@@ -32,6 +32,7 @@ local ProjectileService = require(Services.ProjectileService)
 local MageService = require(Services.MageService)
 local ArenaService = require(Services.ArenaService)
 local Validator = require(Services.Validator)
+local ModelInventory = require(Services.ModelInventory)
 local CreatureService = require(Services.CreatureService)
 local Stage3Abilities = require(Services.Stage3Abilities)
 local HazardService = require(Services.HazardService)
@@ -61,6 +62,7 @@ local WorldBossService = require(Services.WorldBossService)
 local WeaponSkillService = require(Services.WeaponSkillService)
 local ClassSkillService = require(Services.ClassSkillService)
 local BookService = require(Services.BookService)
+local StartOverService = require(Services.StartOverService)
 local PetService = require(Services.PetService)
 local GatherService = require(Services.GatherService)
 local PerkService = require(Services.PerkService)
@@ -120,83 +122,112 @@ HealthService.onDamaged(function(target: HealthService.Combatant, amount: number
 		lingering = info.lingering, -- burns / wall ticks: clients skip the hit impact VFX
 	})
 end)
--- ActionState first: its death/Downed/spawn hooks run before the others' cleanup hooks.
-ActionState.start()
-AttackService.start()
-GuardService.start()
-ProjectileService.start()
-MageService.start()
-CoopService.start()
-StormrendBuilder.start() -- before any character gets its weapons
-StormstringBuilder.start() -- bow + quiver + arrow; before KitService and ModelSwap.start
-StormMacesBuilder.start() -- the tank's maces; before KitService
-CrystalStaffBuilder.start() -- the mage's staff; before KitService
-TwinHooksBuilder.start() -- the assassin's blades; before KitService
-KitService.start()
-FeatService.start() -- achievements + secrets (+ Roblox badges); hooks only, registers onLoaded
-StudioTestHooks.start() -- Studio only: workspace Test_* attributes drive errands / tutorial / boss / class picker
-ModelSwap.start()
-GrabService.start()
-DownedService.start()
-MovementService.start()
-CharacterService.start()
-NpcService.start()
-ArenaService.start()
-CreatureService.start()
-WaveDirector.start()
-Stage3Abilities.start() -- stage 3 creature abilities (after CreatureService)
-HazardService.start() -- stage 3 room hazards (reads the director's Stage_* attributes)
-KitSelectService.start()
-CombatDebug.start()
-DifficultyService.start()
-BalanceService.start() -- BalanceConfig: per stage / party size damage to players
-PartyService.start() -- parties: invite / accept / leave (PartyConfig)
-RewardService.start() -- registers PlayerData.onLoaded, so before PlayerData.start()
-HubService.start() -- start area: portal + forge; also registers onLoaded
-PerkService.start() -- trainer in the start area (after HubService); registers onLoaded
-QuestService.start() -- daily quests; registers onLoaded
-PrefsService.start() -- saved settings + tutorial step; registers onLoaded and two remotes
-FriendBonusService.start() -- +10% coins/XP with a friend in the server (open world only)
-LevelService.start() -- hero levels + XP (after RewardService); registers onLoaded
-HeroStatsService.start() -- stat points per level (after LevelService); registers onLoaded + StatRequest
-TownService.start() -- the starting town around the start area; day/night, drawbridge, Zone attribute
-ZoneMonsterService.start() -- rigged monster looks for zone-camp creatures (before WildService spawns any)
-KeeperLookService.start() -- rigged 3D looks for some shopkeepers (after TownService; no template = greybox)
-WildService.start() -- creature camps in the forest outside the walls (after ArenaService + CreatureService)
-WorldZonesService.start() -- Frostfang Peaks + Ember Wastes past the meadow (ground, props, lava, Zone attribute)
-CampLairs.start() -- camp lairs: tents, story props, leader's dais (look only; after WildService + WorldZones props)
-WildGearService.start() -- bounty gear worn on the character; registers onLoaded
-WildBountyService.start() -- the hunter's camp bounties; registers onLoaded, so before PlayerData.start()
-WildPackService.start() -- monster packs + rarity tiers (after WildService + LevelService; before WildElite: its camp-woke listener runs first)
-WildEliteService.start() -- elites, the world mini-boss, trophy drops (after WildService); registers onLoaded
-HitReactService.start() -- Magna 7: wild creatures get pushed back a little by your hits
-GatherService.start() -- trees and rocks to gather outside the walls + the trader (after TownService); registers onLoaded
-ShopService.start() -- shop displays in town (after TownService); registers onLoaded
-WorldDiscoveryService.start() -- landmarks, waystones, secrets, caches, lore (after WorldZones + Gather); registers onLoaded
-WorldFogService.start() -- fog of war on the world map, saved per player (after WorldDiscovery: reads its Places on load); registers onLoaded
-WorldRoadsService.start() -- roads between the zones, border dressing, roadside landmarks (after Town/Zones/Gather/Discovery: clears trees in its way)
-PetService.start() -- the Pet Nest: eggs, pets that follow you + their bonus (after Town/Gather); registers onLoaded
-task.spawn(WorldScenery.start) -- (own thread: an error in this cosmetic builder never stops the rest) ground past the edges, horizon hills/peaks, meadow dressing (after every world builder: keeps clear of them)
-WorldPerf.start() -- phone performance sweep of the open-world folders (after the world builders)
-ErrandService.start() -- town errands from the shopkeepers (after Town/Wild/Gather/Shop); registers onLoaded
-StoryService.start() -- the main story (after Town/Wild/WildElite/Gather/Shop/WorldDiscovery); registers onLoaded
-GearService.start() -- the Armory: craft + equip special weapons, armor, shields, skins; registers onLoaded
-GearIcons.start() -- item pictures for the gear bag that the client cannot build itself (thread "Gauche 6")
-GearLootService.start() -- gear drops from open-world monsters + the bag's equip remote (thread "Gauche 5")
-WorldBossService.start() -- the hourly world boss (after the world builders, WildElite and GearLoot)
-BossFightService.start() -- Magna 8: boss / pack-leader intros, rage, telegraphed slams, slow-motion deaths
-WeaponSkillService.start() -- Gauche 3: weapon skills' rules (Ember Slash stacks / ignite)
-ClassSkillService.start() -- Gauche 4: level-unlocked class skills + the 2 skill buttons; registers onLoaded
-GameAnalytics.start() -- Roblox Analytics funnel + first-time events (after Prefs/Errand/Level); registers onLoaded
-DailyService.start() -- daily login streak reward (after GameAnalytics); registers onLoaded + a remote
-TutorialRewardService.start() -- coins + XP at each first-time tutorial step, server-checked proof
-RestRegen.start() -- open world: HP refills slowly out of combat (Asta 6)
-CameraZoneService.start() -- open world: trees fade for the camera (Invisicam), town keeps Zoom
-BookService.start() -- the Legends Book: creatures, places, gear, trophies -> titles (after Shop/WildElite); registers onLoaded + BookTitle
-PerfProbeService.start() -- real-device frame rate + memory samples from clients, kept for the smoke log (Lucky 3)
+-- One service that fails to start must not take the others down with it, and above all must not
+-- stop PlayerData / PlayerService at the end of this file: this chain used to run unguarded, so a
+-- single error anywhere in it meant no player data was ever loaded or saved on that server -
+-- players joined blank, progress never saved, and nothing said a word (code review, 2.12).
+-- PlayerData.start() must still come AFTER every service, because 25 of them register
+-- PlayerData.onLoaded inside start() and that call asserts it is registered before start().
+local function startService(name: string, start: () -> ...any)
+	local ok, err = pcall(start)
+	if not ok then
+		warn(`[Server] {name}.start() FAILED, the game runs on without it: {err}`)
+	end
+end
 
--- Once, after everything started: one warning per config / model problem, then a summary line.
-task.spawn(Validator.run, ArenaService.ROOM_COUNT)
+-- ActionState first: its death/Downed/spawn hooks run before the others' cleanup hooks.
+startService("ActionState", ActionState.start)
+startService("AttackService", AttackService.start)
+startService("GuardService", GuardService.start)
+startService("ProjectileService", ProjectileService.start)
+startService("MageService", MageService.start)
+startService("CoopService", CoopService.start)
+startService("StormrendBuilder", StormrendBuilder.start) -- before any character gets its weapons
+startService("StormstringBuilder", StormstringBuilder.start) -- bow + quiver + arrow; before KitService and ModelSwap.start
+startService("StormMacesBuilder", StormMacesBuilder.start) -- the tank's maces; before KitService
+startService("CrystalStaffBuilder", CrystalStaffBuilder.start) -- the mage's staff; before KitService
+startService("TwinHooksBuilder", TwinHooksBuilder.start) -- the assassin's blades; before KitService
+startService("KitService", KitService.start)
+startService("FeatService", FeatService.start) -- achievements + secrets (+ Roblox badges); hooks only, registers onLoaded
+startService("StudioTestHooks", StudioTestHooks.start) -- Studio only: workspace Test_* attributes drive errands / tutorial / boss / class picker
+startService("ModelSwap", ModelSwap.start)
+startService("GrabService", GrabService.start)
+startService("DownedService", DownedService.start)
+startService("MovementService", MovementService.start)
+startService("CharacterService", CharacterService.start)
+startService("NpcService", NpcService.start)
+startService("ArenaService", ArenaService.start)
+startService("CreatureService", CreatureService.start)
+startService("WaveDirector", WaveDirector.start)
+startService("Stage3Abilities", Stage3Abilities.start) -- stage 3 creature abilities (after CreatureService)
+startService("HazardService", HazardService.start) -- stage 3 room hazards (reads the director's Stage_* attributes)
+startService("KitSelectService", KitSelectService.start)
+startService("CombatDebug", CombatDebug.start)
+startService("DifficultyService", DifficultyService.start)
+startService("BalanceService", BalanceService.start) -- BalanceConfig: per stage / party size damage to players
+startService("PartyService", PartyService.start) -- parties: invite / accept / leave (PartyConfig)
+startService("RewardService", RewardService.start) -- registers PlayerData.onLoaded, so before PlayerData.start()
+startService("HubService", HubService.start) -- start area: portal + forge; also registers onLoaded
+startService("PerkService", PerkService.start) -- trainer in the start area (after HubService); registers onLoaded
+startService("QuestService", QuestService.start) -- daily quests; registers onLoaded
+startService("PrefsService", PrefsService.start) -- saved settings + tutorial step; registers onLoaded and two remotes
+startService("FriendBonusService", FriendBonusService.start) -- +10% coins/XP with a friend in the server (open world only)
+startService("LevelService", LevelService.start) -- hero levels + XP (after RewardService); registers onLoaded
+startService("HeroStatsService", HeroStatsService.start) -- stat points per level (after LevelService); registers onLoaded + StatRequest
+startService("TownService", TownService.start) -- the starting town around the start area; day/night, drawbridge, Zone attribute
+startService("ZoneMonsterService", ZoneMonsterService.start) -- rigged monster looks for zone-camp creatures (before WildService spawns any)
+startService("KeeperLookService", KeeperLookService.start) -- rigged 3D looks for some shopkeepers (after TownService; no template = greybox)
+startService("WildService", WildService.start) -- creature camps in the forest outside the walls (after ArenaService + CreatureService)
+startService("WorldZonesService", WorldZonesService.start) -- Frostfang Peaks + Ember Wastes past the meadow (ground, props, lava, Zone attribute)
+startService("CampLairs", CampLairs.start) -- camp lairs: tents, story props, leader's dais (look only; after WildService + WorldZones props)
+startService("WildGearService", WildGearService.start) -- bounty gear worn on the character; registers onLoaded
+startService("WildBountyService", WildBountyService.start) -- the hunter's camp bounties; registers onLoaded, so before PlayerData.start()
+startService("WildPackService", WildPackService.start) -- monster packs + rarity tiers (after WildService + LevelService; before WildElite: its camp-woke listener runs first)
+startService("WildEliteService", WildEliteService.start) -- elites, the world mini-boss, trophy drops (after WildService); registers onLoaded
+startService("HitReactService", HitReactService.start) -- Magna 7: wild creatures get pushed back a little by your hits
+startService("GatherService", GatherService.start) -- trees and rocks to gather outside the walls + the trader (after TownService); registers onLoaded
+startService("ShopService", ShopService.start) -- shop displays in town (after TownService); registers onLoaded
+startService("WorldDiscoveryService", WorldDiscoveryService.start) -- landmarks, waystones, secrets, caches, lore (after WorldZones + Gather); registers onLoaded
+startService("WorldFogService", WorldFogService.start) -- fog of war on the world map, saved per player (after WorldDiscovery: reads its Places on load); registers onLoaded
+startService("WorldRoadsService", WorldRoadsService.start) -- roads between the zones, border dressing, roadside landmarks (after Town/Zones/Gather/Discovery: clears trees in its way)
+startService("PetService", PetService.start) -- the Pet Nest: eggs, pets that follow you + their bonus (after Town/Gather); registers onLoaded
+-- Own thread, as Nir wrote it: this cosmetic builder yields a lot, and nothing after it should
+-- wait for it (startService still reports if it throws). Ground past the edges, horizon hills and
+-- peaks, meadow dressing - after every world builder, because it keeps clear of them.
+task.spawn(startService, "WorldScenery", WorldScenery.start)
+startService("WorldPerf", WorldPerf.start) -- phone performance sweep of the open-world folders (after the world builders)
+startService("ErrandService", ErrandService.start) -- town errands from the shopkeepers (after Town/Wild/Gather/Shop); registers onLoaded
+startService("StoryService", StoryService.start) -- the main story (after Town/Wild/WildElite/Gather/Shop/WorldDiscovery); registers onLoaded
+startService("GearService", GearService.start) -- the Armory: craft + equip special weapons, armor, shields, skins; registers onLoaded
+startService("GearIcons", GearIcons.start) -- item pictures for the gear bag that the client cannot build itself (thread "Gauche 6")
+startService("GearLootService", GearLootService.start) -- gear drops from open-world monsters + the bag's equip remote (thread "Gauche 5")
+startService("WorldBossService", WorldBossService.start) -- the hourly world boss (after the world builders, WildElite and GearLoot)
+startService("BossFightService", BossFightService.start) -- Magna 8: boss / pack-leader intros, rage, telegraphed slams, slow-motion deaths
+startService("WeaponSkillService", WeaponSkillService.start) -- Gauche 3: weapon skills' rules (Ember Slash stacks / ignite)
+startService("ClassSkillService", ClassSkillService.start) -- Gauche 4: level-unlocked class skills + the 2 skill buttons; registers onLoaded
+startService("GameAnalytics", GameAnalytics.start) -- Roblox Analytics funnel + first-time events (after Prefs/Errand/Level); registers onLoaded
+startService("DailyService", DailyService.start) -- daily login streak reward (after GameAnalytics); registers onLoaded + a remote
+startService("TutorialRewardService", TutorialRewardService.start) -- coins + XP at each first-time tutorial step, server-checked proof
+startService("RestRegen", RestRegen.start) -- open world: HP refills slowly out of combat (Asta 6)
+startService("CameraZoneService", CameraZoneService.start) -- open world: trees fade for the camera (Invisicam), town keeps Zoom
+startService("StartOverService", StartOverService.start) -- test-place save reset; registers onLoaded + StartOverRequest
+startService("BookService", BookService.start) -- the Legends Book: creatures, places, gear, trophies -> titles (after Shop/WildElite); registers onLoaded + BookTitle
+startService("PerfProbeService", PerfProbeService.start) -- real-device frame rate + memory samples from clients, kept for the smoke log (Lucky 3)
+
+-- Once, after everything started (the weapon builders included): one warning per config or
+-- model problem, a summary line, and the model inventory's one line about the place's models.
+-- Each is on its own: the line whose whole job is to stop a silent failure must not be skipped
+-- because the other one threw, and if either dies it says so (QUINN).
+task.spawn(function()
+	local validated, validatorError = pcall(Validator.run, ArenaService.ROOM_COUNT)
+	if not validated then
+		warn(`[Validator] crashed before finishing: {validatorError} (the model inventory still runs)`)
+	end
+	local reported, reportError = pcall(ModelInventory.report)
+	if not reported then
+		warn(`[Models] the model inventory itself crashed: {reportError}`)
+	end
+end)
 
 -- PlayerData and CharacterService hook into PlayerService, so they start first.
 PlayerData.start()

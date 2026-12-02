@@ -33,6 +33,12 @@ local NetworkConfig = {
 		CombatEvent = { Kind = "Event", MaxRequests = 0, WindowSeconds = 1 } :: RemoteSpec,
 		-- Server -> clients only: wave started/cleared, room unlocked, run lost/won.
 		StageEvent = { Kind = "Event", MaxRequests = 0, WindowSeconds = 1 } :: RemoteSpec,
+		-- Client -> server: ("Ask") | ("Confirm", token). The test-place "Start over" button, which
+		-- resets THIS player's save (StartOverService decides who may, and issues the token).
+		StartOverRequest = { Kind = "Event", MaxRequests = 3, WindowSeconds = 5 } :: RemoteSpec,
+		-- Server -> one client: the one-time confirm token, or the refusal to show on the card.
+		-- (Whether the button may show at all is a Player attribute, StartOverConfig.AllowedAttribute.)
+		StartOverState = { Kind = "Event", MaxRequests = 0, WindowSeconds = 1 } :: RemoteSpec,
 		-- Client -> server: "I'm ready" during the pause between waves (no arguments).
 		ReadyRequest = { Kind = "Event", MaxRequests = 2, WindowSeconds = 1 } :: RemoteSpec,
 		-- Client -> server: party ("Invite"/"Accept"/"Decline"/"Kick", userId) | ("Leave") | ("Sync").

@@ -39,3 +39,5 @@ TOOL NOTES (MAX, 12.11.2026, after the tool-discovery round)
 - ARI extra: use the live Blender MCP tools, not the *_for_cli ones (blender.exe is not on PATH). npx @gltf-transform/cli@4 inspect/validate is allowed (free download, nothing uploaded). Hugging Face Hub reading (hf_fs, repo search/details) is fine for reference.
 
 Start now: read the top of docs/project-state.md, check that Blender is reachable (get_objects_summary), and report to MAX in English which art tasks are waiting.
+
+- 3D TOOLCHAIN FIRST (Orel, 2.12.2026): for every 3D task (characters, armor, creatures, weapons) consider the tools-lab Blender codegen toolchain first: build via the djeada MCP (headless), score the front silhouette against the reference with OpenCV, reduce with Decimate, export FBX with embedded texture, keep the Low Poly style. See docs/blender-codegen-toolchain.md.

@@ -189,11 +189,49 @@ end
 type FindView = { model: Model, prompt: ProximityPrompt?, beam: BasePart? }
 local finds: { FindView } = {}
 
+-- The beacon lives in OUR OWN folder, never inside the find model: that model is the server's and
+-- the engine streams it in and out as the player walks, so a 60-stud part of ours inside it is a
+-- local instance in the middle of a subtree neither side owns.
+-- It is NOT the cause of the Find prompt failure of 3.12, which was my guess and is disproven:
+-- QUINN reproduced that build with the beacon still inside the model and the prompt showed fine, so
+-- that failure was environmental (Studio auto-updated between her runs). This stands on practice
+-- alone. The cost of owning the part is that it no longer dies with the model, so a view losing its
+-- model has to take its beacon with it - see the prune in refreshFinds and the watch in addFind.
+local beamFolder: Folder? = nil
+
+local function beamParent(): Folder
+	local folder = beamFolder
+	if not folder or not folder:IsDescendantOf(workspace) then
+		folder = Instance.new("Folder")
+		folder.Name = "ErrandBeams"
+		folder.Parent = workspace
+		beamFolder = folder
+	end
+	return folder
+end
+
 local function refreshFinds()
 	local active = player:GetAttribute("ErrandFind")
 	local ready = player:GetAttribute("ErrandReady") == true
-	for _, view in finds do
+	for i = #finds, 1, -1 do
+		local view = finds[i]
+		-- Streaming: a find model comes and goes as the player walks, and every arrival adds a view.
+		-- Drop the ones whose model has left the world, or the list grows all session and we keep
+		-- writing Enabled on prompts inside models that are not there any more.
+		if not view.model:IsDescendantOf(workspace) then
+			if view.beam then
+				view.beam:Destroy() -- ours now, so it no longer goes away with the model
+			end
+			table.remove(finds, i)
+			continue
+		end
 		local on = active ~= nil and view.model:GetAttribute("FindId") == active and not ready
+		-- Resolve the prompt HERE rather than once on arrival: with StreamingEnabled the model and
+		-- its CollectionService tag can replicate before their descendants, so the lookup at arrival
+		-- can come back empty - and that find's prompt would then never be enabled again all session.
+		if not view.prompt or not view.prompt:IsDescendantOf(view.model) then
+			view.prompt = view.model:FindFirstChild("ErrandFindPrompt", true) :: ProximityPrompt?
+		end
 		if view.prompt then
 			view.prompt.Enabled = on
 		end
@@ -213,7 +251,7 @@ local function refreshFinds()
 			beam.Size = Vector3.new(h, 1.2, 1.2)
 			beam.CFrame = CFrame.new(view.model:GetPivot().Position + Vector3.new(0, h / 2, 0))
 				* CFrame.Angles(0, 0, math.rad(90))
-			beam.Parent = view.model
+			beam.Parent = beamParent()
 			view.beam = beam
 		elseif not on and view.beam then
 			view.beam:Destroy()
@@ -226,11 +264,34 @@ local function addFind(instance: Instance)
 	if not instance:IsA("Model") then
 		return
 	end
-	table.insert(finds, {
+	local view: FindView = {
 		model = instance,
 		prompt = instance:FindFirstChild("ErrandFindPrompt", true) :: ProximityPrompt?,
-	})
+	}
+	table.insert(finds, view)
+	-- The beacon is ours now, so it no longer dies with the model: when the engine streams this find
+	-- out, nothing else would notice until the model came back or an errand attribute changed, and a
+	-- beam would stand over an empty spot in the meantime (QUINN found this by reading, 3.12).
+	-- refreshFinds drops a view whose model has left and destroys its beacon, so one call is enough.
+	instance.AncestryChanged:Connect(function()
+		if not instance:IsDescendantOf(workspace) then
+			refreshFinds()
+		end
+	end)
 	refreshFinds()
+	if not view.prompt then
+		-- The model arrived before its descendants (streaming). Wait for the prompt itself instead of
+		-- leaving this find unmanaged until the next time an errand attribute happens to change.
+		local connection: RBXScriptConnection? = nil
+		connection = instance.DescendantAdded:Connect(function(child: Instance)
+			if child:IsA("ProximityPrompt") then
+				if connection then
+					connection:Disconnect()
+				end
+				refreshFinds()
+			end
+		end)
+	end
 end
 
 ---------------------------------------------------------------------------------------------------
