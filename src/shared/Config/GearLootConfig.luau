@@ -156,6 +156,18 @@ local GearLootConfig = {
 		FlySeconds = 10, -- collected anyway after this
 		BeamHeight = { Common = 0, Uncommon = 4, Rare = 7, Epic = 10, Legendary = 16 } :: { [string]: number },
 		LabelDistance = 45,
+		-- Asta 6 (Nir via Yami 2.12): helmets and chest armor lean toward your class. ClassBias of the
+		-- time the roll picks a base that fits your class (Fits, by player attribute "Class"); the rest
+		-- is any base, so off-class pieces still turn up. Bases not listed for any class (weapons,
+		-- shields, capes, amulets, rings) fit everyone. Off-class gear is never put on by itself.
+		ClassBias = 0.75,
+		Fits = {
+			Tank = { "Plate", "Chain", "Scale", "Nasal", "Horned" },
+			Warrior = { "Chain", "Scale", "Plate", "Nasal", "Winged", "Horned" },
+			Archer = { "Vest", "Scale", "Cap", "Hood", "Winged" },
+			Mage = { "Robe", "Vest", "Hood", "Crown" },
+			Assassin = { "Vest", "Robe", "Hood", "Cap" },
+		} :: { [string]: { string } },
 	},
 
 	-- Legendary effects (Nir 1.12: glow + particles, worn and on drops; light enough for phones).
@@ -590,6 +602,24 @@ function GearLootConfig.inject(items: { [string]: any })
 			items[GearLootConfig.id(baseId, tier)] = item
 		end
 	end
+end
+
+-- Does a loot base suit a class? Bases that no class lists fit everyone (see Drops.Fits).
+local fitsByClass: { [string]: { [string]: boolean } } = {}
+local classBound: { [string]: boolean } = {}
+for class, bases in GearLootConfig.Drops.Fits do
+	fitsByClass[class] = {}
+	for _, baseId in bases do
+		fitsByClass[class][baseId] = true
+		classBound[baseId] = true
+	end
+end
+function GearLootConfig.fits(baseId: string?, class: string?): boolean
+	if not baseId or not classBound[baseId] then
+		return true
+	end
+	local list = if class then fitsByClass[class] else nil
+	return list == nil or list[baseId] == true
 end
 
 return GearLootConfig
