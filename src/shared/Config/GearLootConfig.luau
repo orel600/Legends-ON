@@ -205,7 +205,7 @@ local GearLootConfig = {
 	AvatarFits = {
 		-- a bit bigger than the head ratio so it reads at phone size (hair is hidden under a helmet)
 		Helmet = { Scale = 1.75, Offset = Vector3.new(0, 0.05, 0) },
-		Armor = { Scale = 1.45, Offset = Vector3.new(0, 0, 0) },
+		Armor = { Scale = 1.45, Offset = Vector3.new(0, -0.12, 0) }, -- -0.12: the collar covered the mouth (Asta 3, 2.12)
 		Cape = { Scale = 1, Offset = Vector3.new(0, 0, 0.2) },
 		Amulet = { Scale = 1.3, Offset = Vector3.new(0, 0, -0.1) },
 	} :: { [string]: { Scale: number?, Offset: Vector3? } },
