@@ -44,6 +44,8 @@ type Elite = {
 	powers: { Power },
 	isBoss: boolean,
 	night: boolean,
+	-- set by WildEliteService.adopt (the hourly world boss): its own death rewards replace these
+	onDeath: ((info: HealthService.DamageInfo?) -> ())?,
 }
 type Loot = { part: BasePart, trophy: string, owners: { [Player]: boolean }, expiresAt: number }
 
@@ -687,10 +689,14 @@ local function bossPhases(): { number }
 end
 local PHASES = bossPhases()
 
+local bossBlocked: (() -> boolean)? = nil -- WorldBossService: Gnarlhorn waits while the world boss is up
+
 local function updateBoss()
 	local now = os.clock()
 	if boss.state == "Waiting" then
-		if now >= boss.nextAt then
+		if now >= boss.nextAt and bossBlocked and bossBlocked() then
+			boss.nextAt = now + 60 -- the hourly world boss is coming or awake: one boss at a time
+		elseif now >= boss.nextAt then
 			wakeBoss()
 		end
 		return
@@ -810,7 +816,12 @@ local function onDied(target: HealthService.Combatant, info: HealthService.Damag
 			emitter:Emit(40)
 			emitter.Enabled = false
 		end
-		local ok, err = pcall(reward, elite, info)
+		local ok, err
+		if elite.onDeath then
+			ok, err = pcall(elite.onDeath, info)
+		else
+			ok, err = pcall(reward, elite, info)
+		end
 		if not ok then
 			warn(`WildEliteService: reward failed: {err}`)
 		end
@@ -872,6 +883,66 @@ function WildEliteService.bossPosition(): Vector3?
 		return nil
 	end
 	return model:GetPivot().Position
+end
+
+-- ── shared with the hourly world boss (WorldBossService) ────────────────
+
+-- Makes `model` a special monster: big aura + name tag in `color`, the powers `affixIds` (telegraphed,
+-- same as an elite's), its damage x `damageScale`. On death `onDeath` runs instead of elite rewards.
+function WildEliteService.adopt(
+	model: Model,
+	name: string,
+	affixIds: { string },
+	color: Color3,
+	damageScale: number,
+	onDeath: (info: HealthService.DamageInfo?) -> ()
+)
+	model:SetAttribute("EliteDamageScale", damageScale)
+	aura(model, color, true)
+	nameTag(model, `☠ {name}`, color, true)
+	elites[model] = {
+		model = model,
+		name = name,
+		powers = powersOf(affixIds),
+		isBoss = true,
+		night = false,
+		onDeath = onDeath,
+	}
+end
+
+-- Drops one trophy gem at `at` for each of `owners` (walk near it, or it flies to them later).
+function WildEliteService.dropTrophy(at: Vector3, trophy: string, owners: { Player })
+	dropGem(at, trophy, owners)
+end
+
+function WildEliteService.randomCommonTrophy(): string
+	return Cfg.CommonTrophies[rng:NextInteger(1, #Cfg.CommonTrophies)]
+end
+
+function WildEliteService.addXp(player: Player, amount: number)
+	addXp(player, amount)
+end
+
+-- The elite / boss kill listeners (Book, Feats, Story) for a world boss kill.
+function WildEliteService.reportKill(player: Player, affixId: string)
+	for _, listener in killedListeners do
+		task.spawn(listener, player, affixId, true)
+	end
+end
+
+-- Puts an awake Gnarlhorn back to sleep (the hourly world boss is coming: one boss at a time).
+function WildEliteService.sleepBoss()
+	if boss.state ~= "Awake" then
+		return
+	end
+	clearBossRoom()
+	notifyAll(fill(Cfg.Text.BossSleep, { name = BossCfg.Name }))
+	endBoss(BossCfg.IntervalSeconds)
+end
+
+-- Gnarlhorn does not wake while `blocked()` answers true (it tries again a minute later).
+function WildEliteService.setBossBlocked(blocked: () -> boolean)
+	bossBlocked = blocked
 end
 
 -- Call after WildService.start() and before PlayerData.start() (mirrors trophies on load).

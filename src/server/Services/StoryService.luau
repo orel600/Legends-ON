@@ -514,8 +514,8 @@ local function onCampCleared(player: Player, campId: string, _night: boolean)
 	end
 end
 
-local function onEliteKilled(player: Player, _affix: string, isBoss: boolean)
-	if not isBoss then
+local function onEliteKilled(player: Player, affix: string, isBoss: boolean)
+	if not isBoss or affix ~= "Boss" then -- the story's boss step is Gnarlhorn (not the hourly world boss)
 		return
 	end
 	local s, step = stepFor(player, "Boss")

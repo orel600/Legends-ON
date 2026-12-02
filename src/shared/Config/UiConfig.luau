@@ -144,6 +144,7 @@ local UiConfig = {
 		FillColor = Color3.fromRGB(200, 50, 60),
 		ChipColor = Color3.fromRGB(255, 220, 160),
 		WildBossTagName = "EliteTag", -- the wild boss's overhead name, hidden while this bar shows it
+		WorldBossPrefix = "WORLD BOSS · ", -- before the hourly world boss's name (WorldBossService)
 	},
 
 	-- Only players this close to the Stage 1 pad see the big countdown (not someone out in the wild).
