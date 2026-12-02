@@ -75,6 +75,7 @@ Scripts run inside Blender get an `args` dict and return results by setting `__r
 | 2-3. Script change: v2 proportions measured from the reference silhouette (`measure_ref.py`), rebuild | IoU **0.649** (+0.109). Shape match got worse (0.503): the measured hand height (0.30) came from the skirt tip and made the arms too long. |
 | 4. Decimate collapse 0.45 on the real warrior via MCP | **7,759 → 3,491 tris**, silhouette IoU vs original **0.987**, under 20k per mesh. Static mesh, no bone influences. |
 | 4b. FBX export (embedded texture) and re-import check via MCP | 1.95 MB, 1 PNG embedded, re-imports at 3,491 tris and height 1.54 |
+| 4b2. Textured renders, front and 3/4 (`scripts/textured_render.py`) | PASS: no visible texture smear; mean pixel difference vs original 1.33 (front) and 1.26 (3/4) out of 255. `out/warrior_textured_compare.png` |
 | 4c. Import in Roblox Studio | **NOT TESTED.** The Studio 3D Importer uploads the mesh to Roblox (rule 7: needs Orel's yes), and the Studio lock was with QUINN. |
 
 Files: `out/proof_sheet.png`, `out/score_log.csv`, `out/overlay_*.png`, `out/warrior_lowpoly_dec45.fbx`.
