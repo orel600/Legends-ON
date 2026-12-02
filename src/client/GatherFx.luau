@@ -116,7 +116,7 @@ local FADE_NEAR = 40 -- studs from the camera: farther parts are skipped (cheap 
 -- A cut stump sits below the camera-to-hero line, so it never "blocks" it, yet right in front of a
 -- low camera it covered the legs and the coin counter (Asta 3, 2.12): within this many studs of the
 -- camera, stumps and their cut faces fade too.
-local CLOSE_FADE = 9
+local CLOSE_FADE = 13 -- Asta 3: at the default phone zoom the camera ends ~10 studs from it
 local closeFade: { [BasePart]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 
 local function watchFades()
@@ -156,7 +156,11 @@ local function watchFades()
 			else
 				local distance = (part.Position - eye).Magnitude
 				local blocking = distance <= FADE_NEAR and blocksView(part, eye, target)
-					or (closeFade[part] == true and distance <= CLOSE_FADE)
+					or (
+						closeFade[part] == true
+						and distance <= CLOSE_FADE
+						and distance < (target - eye).Magnitude -- nearer the camera than you are
+					)
 				local goal = if blocking then SEE_THROUGH else 0
 				if part.LocalTransparencyModifier ~= goal then
 					part.LocalTransparencyModifier = goal
