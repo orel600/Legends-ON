@@ -852,7 +852,20 @@ function WorldMap.start()
 			want = you.Visible,
 			priority = -math.huge,
 		}
-		for i = #ordered + 2, #items do
+		-- Zora 2 (Studio 2.12: the Story "!" sat on "Town Gate"): goal dots also keep names off them.
+		local extra = #ordered + 1
+		for _, marker in { quest, story, bounty } do
+			local dot = marker.dot
+			extra += 1
+			local dotAt = Vector2.new(dot.Position.X.Scale, dot.Position.Y.Scale) * boardSz + boardPos - scroll
+			items[extra] = {
+				lo = dotAt - Vector2.new(11, 11),
+				hi = dotAt + Vector2.new(11, 7), -- its own name starts 8.5 px below the centre
+				want = dot.Visible,
+				priority = -math.huge,
+			}
+		end
+		for i = extra + 1, #items do
 			items[i] = nil
 		end
 		local shown = WorldMapLayout.declutter(items, view)
