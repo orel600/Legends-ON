@@ -20,6 +20,7 @@ local TownOutline = require(ReplicatedStorage.Shared.TownOutline)
 local TownProps = require(script.Parent.TownProps)
 local TutorialRewardService = require(script.Parent.TutorialRewardService)
 local PromptGuard = require(script.Parent.PromptGuard)
+local MovementService = require(script.Parent.MovementService)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 
 local Pal = TownConfig.Palette
@@ -1248,12 +1249,41 @@ local function zoneAt(p: Vector3): string?
 	return nil
 end
 
+-- Is this position inside the moat's water band (outside the wall line, between the two banks)?
+-- TownOutline.distance is unsigned, so the contains test is what tells the band from the same
+-- distance measured inside the town.
+local function inMoatBand(position: Vector3): boolean
+	if TownOutline.contains(position) then
+		return false
+	end
+	local slack = Moat.Rescue.BandSlackStuds
+	local distance = TownOutline.distance(position)
+	return distance >= Moat.Gap - slack and distance <= Moat.Gap + Moat.Width + slack
+end
+
+-- In the water and unable to get out (no jump in this game, and the banks are a stud high): put
+-- them on the road just beyond the bridge's outer end, facing the gate. No damage - this is our
+-- geometry, not a fall they chose - and no cooldown: still in the water next tick, out again.
+local function rescueFromMoat(player: Player, character: Model, root: BasePart)
+	if root.Position.Y > Moat.WaterTop + Moat.Rescue.HeightStuds or not inMoatBand(root.Position) then
+		return
+	end
+	local z = GATE_FACE_Z - Bridge.Length - Moat.Rescue.RoadOffsetStuds
+	local spot = Vector3.new(0, Moat.BankHeight + Moat.Rescue.StandHeight, z)
+	MovementService.exempt(character, 2) -- a server move, so the movement check is told
+	character:PivotTo(CFrame.lookAt(spot, spot + Vector3.new(0, 0, 1)))
+	print(`[Town] {player.Name} was in the moat; lifted out onto the road`)
+end
+
 local function tickZones()
 	for _, player in Players:GetPlayers() do
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
 		local current = player:GetAttribute("Zone")
 		if root and root:IsA("BasePart") then
+			if character then
+				rescueFromMoat(player, character, root)
+			end
 			local zone = zoneAt(root.Position)
 			-- The gate help's hold: it starts while they are in the tutorial and ends the first time
 			-- they are inside the town after it (see gateHelpHeld).

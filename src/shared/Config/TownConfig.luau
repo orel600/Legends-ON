@@ -130,6 +130,20 @@ local TownConfig = {
 		WaterMaterial = Enum.Material.SmoothPlastic,
 		WaterReflectance = 0.2,
 		BankHeight = 1.0,
+		-- A player who ends up in the water cannot get out by themselves: there is no jump in this
+		-- game (CharacterJumpPower 0) and the banks are a stud high, so the Humanoid wedges between
+		-- the water and the bank with FloorMaterial Air (QUINN 2.12: a soft-lock with no way out but
+		-- a reset). The server lifts them out instead.
+		Rescue = {
+			-- In the water: at or below WaterTop + this. The lowered drawbridge's deck top is 1.0, so
+			-- 0.3 (= 0.7) never catches someone walking across the bridge.
+			HeightStuds = 0.3,
+			BandSlackStuds = 1, -- a stud outside the water band still counts as in it
+			-- Where they come out: on the dirt road, this far beyond the bridge's outer end. One
+			-- known-flat spot on the gate axis, which is where anyone crossing was heading anyway.
+			RoadOffsetStuds = 3,
+			StandHeight = 3.5, -- root height above the bank for a standing character (as ArenaService)
+		},
 	},
 
 	Bridge = {
