@@ -311,11 +311,25 @@ function XpBar.start()
 		end)
 	end
 
+	-- Zora 2 (Asta's run 2.12): LEVEL UP covered Hunter Rowan's lines every time. While a story line
+	-- is on screen the card waits for it (at most 12 s); the XP bar itself still fills at once.
+	local function storyLineShown(): boolean
+		local storyGui = gui.Parent and gui.Parent:FindFirstChild("StoryCard")
+		local line = storyGui and storyGui:FindFirstChild("Line")
+		return line ~= nil and line:IsA("GuiObject") and line.Visible
+	end
 	Net.getEvent("StageEvent").OnClientEvent:Connect(function(kind: any, payload: any)
 		if kind ~= "LevelUp" or type(payload) ~= "table" or type(payload.level) ~= "number" then
 			return
 		end
-		showCard(payload.level, if type(payload.unlocks) == "table" then payload.unlocks else {})
+		local unlocks = if type(payload.unlocks) == "table" then payload.unlocks else {}
+		task.spawn(function()
+			local waitUntil = os.clock() + 12
+			while storyLineShown() and os.clock() < waitUntil do
+				task.wait(0.25)
+			end
+			showCard(payload.level, unlocks)
+		end)
 	end)
 
 	-- Level, Xp and XpNext change together on the server: refresh once, after all of them arrived.

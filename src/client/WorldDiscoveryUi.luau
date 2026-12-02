@@ -83,7 +83,10 @@ local function showDiscovered(name: string)
 	local b = bannerGui :: { small: TextLabel, title: TextLabel, sub: TextLabel }
 	b.small.Text = "DISCOVERED"
 	b.title.Text = string.upper(name)
-	b.sub.Text = Cfg.Text.Attuned
+	local coins = Cfg.DiscoverReward.Coins
+	b.sub.Text = if type(coins) == "number" and coins > 0
+		then `{Cfg.Text.Attuned}   +{coins} coins`
+		else Cfg.Text.Attuned
 	bannerToken += 1
 	local token = bannerToken
 	for _, label in { b.small, b.title, b.sub } do
