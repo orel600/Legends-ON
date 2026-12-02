@@ -124,7 +124,7 @@ startModule("CombatFeedback", CombatFeedback.start)
 startModule("StormrendFX", StormrendFX.start)
 startModule("ReadyFeedback", ReadyFeedback.start) -- "not ready" on specials / skills + the phone Special button's cooldown sweep
 startModule("CameraNudge", CameraNudge.start) -- camera kicks / shakes that never drift the camera (undone every frame)
-startModule("HeroPose", HeroPose.start) -- carry pose + full-body swings for plain R15 avatars (no rigged visual = no attack clips)
+startModule("HeroPose", HeroPose.start) -- carry pose + full-body swings: plain R15 avatars, and rigged heroes whenever no attack clip plays
 startModule("CombatVFX", CombatVFX.start)
 startModule("FistFX", FistFX.start) -- the tank's punch shockwaves (open world)
 startModule("MageSpellFX", MageSpellFX.start) -- the mage's arcane bolts + Cold Burst (open world)
