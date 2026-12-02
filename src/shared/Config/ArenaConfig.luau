@@ -51,6 +51,16 @@ local ArenaConfig = {
 	WallThickness = 3,
 	FloorThickness = 4,
 	PillarSize = Vector3.new(3, 12, 3), -- height varies per pillar (broken tops)
+	-- Wave doorways (DANA archer-kite-fix-options, option 1): every archway in a room's OWN wall has a
+	-- shutter that closes while a wave runs, so nobody can stand in the ~13-stud corridor strip just
+	-- outside the room box - where a creature cannot pick them as a target at all (CreatureService
+	-- selectTarget gates on ArenaService.isInRoom). Open at every other time. The corridor Gate
+	-- (mid-corridor, room unlock) is a separate part and keeps its own rule.
+	Doorway = {
+		-- A player closer than this to a doorway plane is moved to the room entry before it shuts, so
+		-- nobody is caught inside a closing door: the shutter's own half thickness plus a body.
+		ClearMarginStuds = 4,
+	},
 
 	SafeJumpRise = 5, -- documentation of the rule used in the layouts below
 	SafeJumpGap = 5,

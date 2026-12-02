@@ -1623,7 +1623,9 @@ local WaveConfig = {
 		SpawnTickSeconds = 0.5, -- tuning-v1
 		MinSpawnDistanceFromPlayer = 20, -- doc
 		CorpseDespawnSeconds = 3, -- tuning-v1
-		WaveTimeoutSeconds = 300, -- doc: safety net; leftovers removed and the wave ends normally
+		-- doc: safety net. A wave still running after this is LOST (no payout, no clear) and the run
+		-- retries from its last milestone - for a boss wave and for every other wave alike.
+		WaveTimeoutSeconds = 300,
 		StuckDespawnSeconds = 15, -- doc: a creature that makes no progress this long despawns
 		StuckMoveStuds = 2, -- tuning-v1: "progress" = moved at least this far
 		PlayerFallDamage = 10, -- doc
@@ -1698,6 +1700,12 @@ local WaveConfig = {
 		-- cut the move to less than this (QUINN fix/boss-dais-reach: W10 leapt and charged into the dais
 		-- stairs, cut to 0 each time). Same sweep the move itself uses (MovementService.wallClearance).
 		GapCloseMinClearStuds = 2, -- BOB, tunable
+		-- DANA archer-kite-fix-options option 3, the companion to the doorway shutters: a BOSS in an
+		-- arena room that has NO target holds its ground instead of walking back to its spawn. Walking
+		-- home is what turned "no target" into a 90-stud shooting gallery - the boss retreated to its
+		-- dais while a ranged player shot it from the doorway. A leash recall still walks it home, and
+		-- open-world camp creatures (their own room ids) keep Nir's behaviour.
+		BossHoldsGroundMidWave = true,
 		-- WAYPOINT STALL (QUINN fix/walk-path-timing: W10's 6-wide body wedged on the side of the room-4
 		-- stair foot; the navmesh plans for a 4-wide agent, every replan gave the same path, 15 s lost).
 		-- A ground creature following a path that reaches no waypoint for WaypointStallSeconds (replans

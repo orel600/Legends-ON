@@ -1181,7 +1181,14 @@ local function think(creature: Creature)
 	creature.target = target
 	local targetRoot = if target then getRoot(target) else nil
 	if not target or not targetRoot then
-		if (root.Position - creature.spawnPosition).Magnitude > 4 then
+		-- No target: walk home - except an arena BOSS, which holds its ground (Ai.BossHoldsGroundMidWave).
+		-- A leash recall (leashed) still walks it home, and camp creatures (room ids above the arena's,
+		-- ArenaService.setRegion) are untouched. "No target" is already exempt from the stuck clock.
+		local holdsGround = Ai.BossHoldsGroundMidWave
+			and def.Role == "Boss"
+			and not leashed
+			and creature.room <= ArenaService.ROOM_COUNT
+		if not holdsGround and (root.Position - creature.spawnPosition).Magnitude > 4 then
 			moveToward(creature, creature.spawnPosition)
 		else
 			stopMoving(creature)
