@@ -645,7 +645,7 @@ local function toad(rig: Rig, s: State): Pose
 	return pose
 end
 
-local function blob(rig: Rig, s: State): Pose
+local function blob(_rig: Rig, s: State): Pose
 	local c = WildMotionConfig.Blob
 	local pose = newPose()
 	local rot, move = pose.rot, pose.move
