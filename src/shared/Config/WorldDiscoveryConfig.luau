@@ -273,7 +273,7 @@ local WorldDiscoveryConfig = {
 			Yaw = 90, -- the ice faces W, the cliff is behind it (E)
 			Hint = "A waterfall froze solid on the east cliffs of Frostfang. There is a gap at its side.",
 			Build = "IceFalls",
-			Clear = 16,
+			Clear = 18,
 			Gear = "Rare",
 			Reward = { Coins = 90, Xp = 110, Trophy = "FrostShard", TrophyCount = 1 },
 		},
@@ -321,7 +321,7 @@ local WorldDiscoveryConfig = {
 			Yaw = -90, -- the skull looks E, back toward the gate; the tail runs W toward the cliffs
 			Hint = "The bones of a great dragon lie in the far west of the Wastes. Look inside its ribs.",
 			Build = "Ribs",
-			Clear = 24,
+			Clear = 30,
 			Gear = "Epic",
 			Reward = { Coins = 110, Xp = 140, Trophy = "EmberCore", TrophyCount = 1 },
 		},
@@ -333,7 +333,7 @@ local WorldDiscoveryConfig = {
 			Yaw = -90, -- faces E, the cliff is behind it (W)
 			Hint = "Lava pours off the west cliffs of the Wastes. A ledge runs behind it.",
 			Build = "Firefall",
-			Clear = 16,
+			Clear = 18,
 			Gear = "Epic",
 			Reward = { Coins = 120, Xp = 150, Trophy = "EmberCore", TrophyCount = 2 },
 		},

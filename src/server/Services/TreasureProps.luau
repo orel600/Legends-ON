@@ -361,8 +361,8 @@ function TreasureProps.Stump(parent: Instance, ground: Vector3, yaw: number, rng
 	end
 	disc(m, "Soil", base * CFrame.new(0, 0.12, 0), radius * 2 - 0.6, 0.2, C(66, 48, 32), M.Ground)
 	-- roots
-	for i = 0, 5 do
-		local a = math.rad(15 + i * 60)
+	for _, deg in { 0, 55, 110, 250, 305 } do -- none across the doorway (front = 180 here)
+		local a = math.rad(deg)
 		local dir = Vector3.new(math.sin(a), 0, math.cos(a))
 		local from = (base * CFrame.new(dir * (radius - 0.4) + Vector3.new(0, 1.4, 0))).Position
 		local to = (base * CFrame.new(dir * (radius + 3.6) + Vector3.new(0, -0.3, 0))).Position
@@ -464,7 +464,7 @@ function TreasureProps.Falls(parent: Instance, ground: Vector3, yaw: number, rng
 	)
 	-- the pond in front
 	disc(m, "Pond", base * CFrame.new(0, 0.13, -6.4), 13, 0.12, C(72, 140, 190), M.Glass, false, 0.2)
-	for i = 0, 11 do
+	for i = 2, 10 do -- not the back of the ring (that is the alcove's mouth)
 		local a = math.rad(i * 30 + rng:NextNumber(-8, 8))
 		local s = rng:NextNumber(1.1, 2)
 		part(
@@ -492,7 +492,7 @@ function TreasureProps.Falls(parent: Instance, ground: Vector3, yaw: number, rng
 		Enum.NormalId.Top,
 		40
 	)
-	return (base * CFrame.new(0, 0.2, 0.6)).Position, yaw
+	return (base * CFrame.new(0, 0.2, 0.1)).Position, yaw
 end
 
 local BOG = C(58, 78, 44)
@@ -675,7 +675,7 @@ function TreasureProps.IceFalls(parent: Instance, ground: Vector3, yaw: number, 
 		)
 	end
 	disc(m, "FrozenPool", base * CFrame.new(-1, 0.13, -8), 12, 0.12, C(205, 235, 250), M.Ice)
-	for i = 1, 6 do
+	for _ = 1, 6 do
 		local a = rng:NextNumber(0, math.pi * 2)
 		local s = rng:NextNumber(0.6, 1.4)
 		part(
@@ -692,7 +692,7 @@ function TreasureProps.IceFalls(parent: Instance, ground: Vector3, yaw: number, 
 	end
 	local glow = anchor(m, base * CFrame.new(-1, 3, 1.2))
 	light(glow, 14, 1.2, C(140, 210, 255))
-	return (base * CFrame.new(-1.2, 0.2, 0.9)).Position, yaw
+	return (base * CFrame.new(-1.2, 0.2, 0.4)).Position, yaw
 end
 
 local CLOTH = C(176, 62, 50)
@@ -817,7 +817,7 @@ function TreasureProps.Hoard(parent: Instance, ground: Vector3, yaw: number, rng
 			GHOST
 		)
 	end
-	part(m, "Drift", Vector3.new(4.4, 1.5, 3), base * CFrame.new(-2.6, 0.5, -1.2) * rot(0, 22, 0), SNOW, M.Snow)
+	part(m, "Drift", Vector3.new(4.4, 1.5, 3), base * CFrame.new(-4.4, 0.5, -1.4) * rot(0, 22, 0), SNOW, M.Snow)
 	-- bones and skulls
 	for _ = 1, 8 do
 		local x, z = rng:NextNumber(-6, 6), rng:NextNumber(-6, 0)
@@ -1170,7 +1170,7 @@ function TreasureProps.Firefall(parent: Instance, ground: Vector3, yaw: number, 
 	end
 	local glow = anchor(m, base * CFrame.new(-3, 4, -4.5))
 	light(glow, 22, 2, C(255, 130, 50))
-	return (base * CFrame.new(-1.6, 0.2, 0.9)).Position, yaw
+	return (base * CFrame.new(-1.6, 0.2, 0.4)).Position, yaw
 end
 
 local CHAR = C(46, 36, 30)
@@ -1360,7 +1360,7 @@ function TreasureProps.Clutch(parent: Instance, ground: Vector3, yaw: number, rn
 	end
 	-- eggs round the chest (not in front of it)
 	for i, a in { 70, 130, 200, 255, 300 } do
-		local cf = base * rot(0, a, 0) * CFrame.new(0, 0, -3.7)
+		local cf = base * rot(0, a, 0) * CFrame.new(0, 0, -4.2)
 		if i == 3 then
 			-- the hatched one: shell shards
 			for k = 0, 3 do

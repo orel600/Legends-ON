@@ -212,7 +212,9 @@ local function openSecret(player: Player, secret: Secret)
 	if secret.Gear then
 		-- the piece lands in front of the chest (its lock side), for this player only
 		local yaw = math.rad(secretYaw[secret.Id] or secret.Yaw)
-		local front = Vector3.new(-math.sin(yaw), 0, -math.cos(yaw)) * 3.5
+		-- (past the ice columns at the Frozen Falls)
+		local ahead = if secret.Build == "IceFalls" then 7 else 3.5
+		local front = Vector3.new(-math.sin(yaw), 0, -math.cos(yaw)) * ahead
 		GearLootService.dropFor(player, secret.Gear, at + front + Vector3.new(0, 1.5, 0), 1)
 	end
 	local extra = if secret.Reward.Trophy then "  +trophy" else ""
@@ -339,10 +341,6 @@ local CLEARABLE = {
 }
 
 local function clearZoneProps(spots: { { at: Vector3, r: number } }, treeSpots: { { at: Vector3, r: number } })
-	local zones = workspace:FindFirstChild(WorldZonesConfig.FolderName)
-	if not zones then
-		return
-	end
 	local removed = 0
 	-- forest trees (TownService) only where a hidden treasure is built
 	local town = workspace:FindFirstChild("Town")
@@ -360,6 +358,10 @@ local function clearZoneProps(spots: { { at: Vector3, r: number } }, treeSpots: 
 				end
 			end
 		end
+	end
+	local zones = workspace:FindFirstChild(WorldZonesConfig.FolderName)
+	if not zones then
+		return
 	end
 	for _, zoneFolder in zones:GetChildren() do
 		for _, child in zoneFolder:GetChildren() do
