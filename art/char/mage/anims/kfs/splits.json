@@ -1,0 +1,16 @@
+{
+ "Mage_Combo1": {
+  "Length": 0.5,
+  "Loop": false,
+  "UpperBodyOnly": true,
+  "WindupEnd": 0.2,
+  "ActiveEnd": 0.3
+ },
+ "Mage_Combo2": {
+  "Length": 0.5,
+  "Loop": false,
+  "UpperBodyOnly": true,
+  "WindupEnd": 0.2,
+  "ActiveEnd": 0.3
+ }
+}
