@@ -197,3 +197,12 @@ Upload these through the Asset Manager / bulk import as Images. Then BOB maps th
 | 62 | `assets/creatures/w21_mender_color.png` | W21 mender (W2 mesh) | 128² |
 | 63 | `assets/creatures/w24_bulwark_color.png` | W24 bulwark (W6 mesh) | 1024² |
 
+### The twins: 2 FBX → new `ServerStorage.Models.Creatures.W27 / W28` (added 2.12.2026)
+
+The images inside are recoloured W10 / W7 textures (still named `W10_Brute_color` / `W7_Root_color`), so they upload as new images. `sort_and_verify.luau` builds the two Models like W16 / W18 / W25.
+
+| # | File | MeshPart | Tris | Size X×Y×Z |
+|---|---|---|---|---|
+| 64 | `assets/creatures/w27_kitbash.fbx` | `W27_Ashblade` | 7,062 | 1.680×1.676×1.169 |
+| 65 | `assets/creatures/w28_kitbash.fbx` | `W28_CinderSeer` | 7,061 | 0.672×0.918×0.427 |
+

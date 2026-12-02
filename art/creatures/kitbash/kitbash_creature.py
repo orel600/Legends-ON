@@ -54,6 +54,12 @@ PRESETS = {
     "mender": dict(body=(0.13, 0.28, 1.45), dark=(0.33, 0.60, 0.80), light=(0.30, 0.30, 1.15), hot=(0.33, 0.90, 1.20)),   # cream-gold healer, green trim
     # W24 bulwark (W6 armored): stone-grey body, bronze patches, pale stone belly, amber eyes
     "bulwark": dict(body=(0.07, 0.55, 1.05), dark=(0.02, 0.65, 0.65), light=(0.08, 0.50, 1.10), hot=(0.10, 0.95, 1.10)),   # bronze plates, rust
+    # W27 Ashblade (W10 stone brute): ash-black stone, the rust seams turned to glowing embers
+    "ashblade": dict(body=(0.05, 0.12, 0.45), dark=(0.0, 0.20, 0.30), light=(0.05, 0.10, 0.75), hot=(0.08, 1.0, 1.40),
+                     sat=(0.06, 0.95, 1.60), sat_hue=(0.0, 0.12)),
+    # W28 Cinder Seer (W7 root): charred bark, the moss turned to lava glow
+    "seer": dict(body=(0.05, 0.25, 0.50), dark=(0.0, 0.30, 0.35), light=(0.07, 0.30, 0.90), hot=(0.10, 1.0, 1.40),
+                 sat=(0.05, 0.95, 1.50), sat_hue=(0.15, 0.45)),        # only the green moss turns to lava
     "sickly": dict(body=(0.24, 0.26, 1.40), dark=(0.80, 0.35, 0.80), light=(0.16, 0.18, 1.10), hot=(0.15, 0.95, 1.15)),
 }
 recol = args.get("recolor") or ""
@@ -62,9 +68,12 @@ if recol:
     hot = (s > 0.6) & (v > 0.35) & ((h < 0.11) | (h > 0.95))          # orange / red eyes and mouth
     light = (s < 0.28) & (v > 0.38) & ~hot                             # cream belly
     dark = (v < 0.12) & ~hot & ~light                                  # dark spots
-    body = ~(hot | light | dark)
+    hmin, hmax = P.get("sat_hue", (0.0, 1.0))
+    sat = (s > 0.35) & (h >= hmin) & (h <= hmax) & ~hot & ~dark & ~light if "sat" in P else np.zeros_like(hot)
+    body = ~(hot | light | dark | sat)
     nh, ns, nv = h.copy(), s.copy(), v.copy()
-    for mask, (th, ts, tv) in ((body, P["body"]), (dark, P["dark"]), (light, P["light"]), (hot, P["hot"])):
+    groups = [(body, P["body"]), (dark, P["dark"]), (light, P["light"]), (hot, P["hot"])] + ([(sat, P["sat"])] if "sat" in P else [])
+    for mask, (th, ts, tv) in groups:
         nh[mask] = th; ns[mask] = np.clip(s[mask] * 0.0 + ts, 0, 1); nv[mask] = np.clip(v[mask] * tv, 0, 1)
     rgb = rgb_img(nh, ns, nv); px[..., :3] = rgb
     img.pixels = px.ravel().tolist(); img.update()
@@ -146,6 +155,26 @@ def ring(c, R, r, n, m, uv, tilt=(0, 0, 0)):
             F.append((a, b2, c2, d))
     bm_new.append((V, F, uv))
 
+def blade(p0, p1, width, thick, uv, side=Vector((1, 0, 0))):
+    """a flat tapered blade from p0 (hilt) to p1 (tip): 2 x 4-vertex sections + tip, closed"""
+    ax = (p1 - p0).normalized(); w = (side - ax * side.dot(ax)).normalized(); t = ax.cross(w)
+    secs = []
+    for f, sw in ((0.0, 1.0), (0.78, 0.9)):
+        c = p0 + (p1 - p0) * f
+        secs.append([c + w * width * sw / 2, c + t * thick / 2, c - w * width * sw / 2, c - t * thick / 2])
+    V = secs[0] + secs[1] + [p1]; F = []
+    for i in range(4):
+        j = (i + 1) % 4; F.append((i, j, 4 + j, 4 + i)); F.append((4 + i, 4 + j, 8))
+    F.append((3, 2, 1, 0))
+    bm_new.append((V, F, uv))
+def mesh_top(region):
+    """the highest vertex (world) among the vertices that pass region(v) - e.g. the head top at the front"""
+    best = None
+    for v in me.vertices:
+        p = MW @ v.co
+        if region(p) and (best is None or p.z > best.z):
+            best = p
+    return best
 lo, hi = world_bbox([ob]); size = hi - lo
 uvs = {}; c1 = c2 = c3 = None              # build "none" = recolour only
 build = args["build"]
@@ -164,6 +193,29 @@ if build == "champion":                               # W18: helm + horns + back
     for k, f in enumerate((0.45, 0.58, 0.71, 0.84)):     # ridge spikes along the spine
         y = lo.y + size.y * f; z = (surface_z(0, y) or hi.z) + 0.05
         cone(Vector((0, y, z - 0.01)), Vector((0, y + size.y * 0.04, z + size.z * (0.28 - 0.04 * k))), size.x * 0.03, 6, uvs["red"])
+elif build == "ashblade":                            # W27: two great blades crossed on the back + a black spiked crown
+    uvs["ember"], c1 = texel_uv((1.0, 0.45, 0.08)); uvs["ash"], c2 = texel_uv((0.03, 0.03, 0.03)); uvs["steel"], c3 = texel_uv((0.55, 0.55, 0.58))
+    head = mesh_top(lambda p: p.y < lo.y + size.y * 0.40) or Vector((0, lo.y + size.y * 0.2, hi.z))
+    back = mesh_top(lambda p: p.y > lo.y + size.y * 0.55) or Vector((0, hi.y - size.y * 0.3, hi.z))
+    for sgn in (-1, 1):                               # crossed blades: hilts low on the back, tips up and out over the shoulders
+        hilt = Vector((-sgn * size.x * 0.10, back.y + size.y * 0.02, back.z - size.z * 0.18))
+        tip = Vector((sgn * size.x * 0.42, back.y + size.y * 0.10, hi.z + size.z * 0.10))
+        blade(hilt, tip, size.x * 0.16, size.x * 0.025, uvs["steel"], side=Vector((0, 1, 0)))
+        blade(hilt - (tip - hilt).normalized() * size.z * 0.10, hilt, size.x * 0.035, size.x * 0.035, uvs["ember"])   # grip
+    for k in range(6):                                # black crown: a ring of spikes on the head, the front one tallest
+        a = 2 * math.pi * k / 6 - math.pi / 2; r = size.x * 0.10
+        base = head + Vector((math.cos(a) * r, math.sin(a) * r * 0.8, -size.z * 0.01))
+        cone(base, base + Vector((math.cos(a) * r * 0.25, math.sin(a) * r * 0.2, size.z * (0.16 if k == 0 else 0.11))), size.x * 0.025, 5, uvs["ash"])
+    ring(head + Vector((0, 0, size.z * 0.005)), size.x * 0.10, size.x * 0.012, 12, 4, uvs["ember"])
+elif build == "seer":                                # W28: a burning orb above the head, a halo ring and three ember shards
+    uvs["lava"], c1 = texel_uv((1.0, 0.55, 0.10)); uvs["char"], c2 = texel_uv((0.03, 0.025, 0.02)); c3 = None
+    head = mesh_top(lambda p: abs(p.x) < size.x * 0.25) or Vector((0, 0, hi.z))
+    orb_c = Vector((0, head.y, hi.z + size.z * 0.07)); orb_r = size.z * 0.07
+    blob(orb_c, orb_r, 6, 10, uvs["lava"])
+    ring(orb_c, orb_r * 1.7, orb_r * 0.12, 14, 4, uvs["char"], tilt=(75, 0, 0))
+    for k in range(3):
+        a = 2 * math.pi * k / 3; p = orb_c + Vector((math.cos(a) * orb_r * 2.4, math.sin(a) * orb_r * 2.4, -orb_r * 0.6))
+        cone(p, p + Vector((0, 0, orb_r * 1.4)), orb_r * 0.35, 5, uvs["lava"])
 elif build == "brood":                               # W25: swollen egg-sac abdomen on the back + egg clusters
     uvs["sac"], c1 = texel_uv((0.35, 0.55, 0.22)); uvs["egg"], c2 = texel_uv((0.85, 0.82, 0.55)); uvs["vein"], c3 = texel_uv((0.20, 0.08, 0.22))
     cy = lo.y + size.y * 0.68; cz = (surface_z(0, cy) or hi.z)

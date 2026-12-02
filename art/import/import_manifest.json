@@ -1951,5 +1951,47 @@
    0.016
   ],
   "texture": "embedded in the FBX (recoloured W9 texture, image name still W9_Jaw_color)"
+ },
+ {
+  "batch": "Creatures",
+  "file": "assets/creatures/w27_kitbash.fbx",
+  "object": "W27_Ashblade",
+  "kind": "newcreature",
+  "set": "W27",
+  "piece": "W27_Ashblade",
+  "target": "ServerStorage.Models.Creatures.W27.W27_Ashblade",
+  "tris": 7062,
+  "size": [
+   1.68,
+   1.676,
+   1.169
+  ],
+  "centre": [
+   -0.0,
+   0.838,
+   -0.0
+  ],
+  "texture": "embedded (recoloured W10 texture)"
+ },
+ {
+  "batch": "Creatures",
+  "file": "assets/creatures/w28_kitbash.fbx",
+  "object": "W28_CinderSeer",
+  "kind": "newcreature",
+  "set": "W28",
+  "piece": "W28_CinderSeer",
+  "target": "ServerStorage.Models.Creatures.W28.W28_CinderSeer",
+  "tris": 7061,
+  "size": [
+   0.672,
+   0.918,
+   0.427
+  ],
+  "centre": [
+   -0.0,
+   0.459,
+   -0.0
+  ],
+  "texture": "embedded (recoloured W7 texture)"
  }
 ]

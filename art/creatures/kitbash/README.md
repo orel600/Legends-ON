@@ -54,3 +54,22 @@ The renders are `w21_compare.jpg` and `w24_compare.jpg`.
 - BOB: a per-slot texture override in `ModelSwap`, setting the clone's MeshPart `TextureID` (or `TextureContent`) for W21 and W24 after cloning the borrowed W2 / W6 model.
 - The dressing stays: the mender's halo and gem, the bulwark's tower shield.
 
+## W27 / W28: the twins, stage 3 finale (added 2.12.2026, MAX)
+
+Each is built from the **full** cousin (6.8k; boss cap 10k) with the same script.
+
+| Slot | Base | Recolour | Kitbash | Tris | File |
+|---|---|---|---|---|---|
+| **W27 "Ashblade"** | W10 stone brute | `ashblade`: ash-black stone; the rust seams become glowing embers (hue-limited "sat" class) | two great steel blades crossed on the back with ember grips; a black six-spike crown with an ember ring | 7,062 | `assets/creatures/w27_kitbash.fbx` (`W27_Ashblade`) |
+| **W28 "Cinder Seer"** | W7 root | `seer`: charred bark; **only the green moss** becomes lava glow | a burning orb floating above the head, a dark halo ring and three ember shards around it | 7,061 | `assets/creatures/w28_kitbash.fbx` (`W28_CinderSeer`) |
+
+The renders are `w27_compare.jpg` and `w28_compare.jpg`. On the first try every saturated texel turned to lava and W28 came out all orange. The `sat_hue` limits fix that.
+
+**Fit:** no `CreatureVisualSize` override is needed. Both models are width-bound, and the new height stays inside the BodySize height:
+- W27: 1.676 × 2.98 = 5.0 ≤ 5.5.
+- W28: 0.918 × 4.46 = 4.1 ≤ 5.
+
+**After the import (BOB):**
+- remove W27 / W28 from `CreatureVisualOf`;
+- set their `CreatureDressingConfig` entries (crown and blades; orb) to `Enabled = false`.
+
