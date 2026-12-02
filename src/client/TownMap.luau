@@ -275,7 +275,8 @@ function TownMap.start()
 			if not compact or landmark.kind == "Boss" then
 				local priority = if landmark.kind == "Boss" then 1e6 else 0
 				consider(
-					landmark.label,
+					-- Asta 6: a long boss name ("Hoarfang, Queen of the Peaks") was cut to "Hoarfa..." on phones
+					if compact and landmark.kind == "Boss" then "☠ BOSS" else landmark.label,
 					Config.KindColors[landmark.kind] or Config.KindColors.Other,
 					landmark.position,
 					priority
@@ -308,7 +309,9 @@ function TownMap.start()
 				label.TextTruncate = Enum.TextTruncate.AtEnd
 				label.Size = UDim2.fromOffset(Config.CompassWidth * Config.CompassLabelGap - 4, 20)
 				label.Visible = true
-				label.Position = UDim2.fromScale(candidate.x, 0.5)
+				-- keep the whole label inside the strip at its edges (it was clipped in half)
+				local halfLabel = (Config.CompassLabelGap * 0.5) - 2 / Config.CompassWidth
+				label.Position = UDim2.fromScale(math.clamp(candidate.x, halfLabel, 1 - halfLabel), 0.5)
 			end
 		end
 		for i = count + 1, #compassMarks do

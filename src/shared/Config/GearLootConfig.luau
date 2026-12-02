@@ -371,7 +371,7 @@ GearLootConfig.Bases = {
 	Robe = {
 		Slot = "Armor",
 		Shape = "Robe",
-		Names = { "Linen Robe", "Apprentice Robe", "Mage Robe", "Shadow Robe", "Robe of the Stars" },
+		Names = { "Linen Robe", "Apprentice Robe", "Runed Robe", "Shadow Robe", "Robe of the Stars" },
 		Stats = { DamageTaken = T(0.98, 0.97, 0.95, 0.93, 0.9), Might = T(1.02, 1.03, 1.05, 1.07, 1.09) },
 	},
 

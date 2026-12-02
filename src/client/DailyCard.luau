@@ -46,6 +46,15 @@ local function busy(): boolean
 	if panel and panel:IsA("GuiObject") and panel.Visible then
 		return true
 	end
+	-- Asta 6 (phone test 2.12): the card popped up over the world boss banner. Wait for it.
+	local bossBanner = gui:FindFirstChild("WorldBossBanner")
+	if bossBanner then
+		for _, child in bossBanner:GetChildren() do
+			if child:IsA("GuiObject") and child.Visible then
+				return true
+			end
+		end
+	end
 	local state = ReplicatedStorage:GetAttribute("Stage_State")
 	return state ~= nil and state ~= "Idle"
 end

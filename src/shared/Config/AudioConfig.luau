@@ -24,7 +24,7 @@ local AudioConfig = {
 	CrossfadeSeconds = 2.5,
 	LoopOverlap = 3, -- seconds two copies of one of our music files overlap at its LoopEnd
 	AmbienceVolume = 1, -- the "Ambience" SoundGroup (zone beds; not muted with the music)
-	MuteKey = Enum.KeyCode.M, -- toggles the music on/off (UI sounds stay)
+	MuteKey = Enum.KeyCode.N, -- toggles the music on/off (UI sounds stay); M is the world map (Asta 6)
 	-- Between waves the fight track keeps playing, a bit quieter.
 	PauseVolumeScale = 0.6,
 

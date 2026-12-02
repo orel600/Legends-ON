@@ -288,7 +288,7 @@ function XpBar.start()
 		if StatsConfig.PointsPerLevel > 0 then -- every level gives points
 			local hint = UiKit.label(
 				card,
-				if UiKit.isTouch() then "Tap the XP bar to spend points" else "Click the XP bar to spend points",
+				if UiKit.compact() then "Tap the XP bar to spend points" else "Click the XP bar to spend points",
 				14,
 				Theme.BodyFont
 			)

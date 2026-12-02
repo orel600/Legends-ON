@@ -33,6 +33,9 @@ local CameraConfig = {
 	TouchButtonOffset = Vector2.new(-16, 90), -- from the top-right corner (below Roblox's top bar)
 	TouchButtonTextFirst = "1st",
 	TouchButtonTextThird = "3rd",
+	TouchButtonColor = Color3.fromRGB(52, 36, 26), -- dark wood, like the Menu button
+	TouchButtonTextColor = Color3.fromRGB(245, 232, 205),
+	TouchButtonRimColor = Color3.fromRGB(214, 172, 92), -- gold rim
 
 	-- Camera shake (Orel's approved hit-feedback reference; MAX 17.11). Client only, YOUR camera,
 	-- only on YOUR impactful moments (never on every basic hit). Uses the vendored VFX Studio

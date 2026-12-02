@@ -116,13 +116,10 @@ local function startLine()
 	arrow.Size = UDim2.fromOffset(16, 16)
 	arrow.TextColor3 = GOLD
 	arrow.LayoutOrder = 1
-	local label = UiKit.label(panel, "", 14, Theme.BodyFont)
-	label.AutomaticSize = Enum.AutomaticSize.X
+	local label = UiKit.label(panel, "", 13, Theme.BodyFont)
 	label.Size = UDim2.fromScale(0, 1)
 	label.LayoutOrder = 2
-	local sizeCap = Instance.new("UITextSizeConstraint")
-	sizeCap.MaxTextSize = 13
-	sizeCap.Parent = label
+	UiKit.fitWidth(label) -- Asta 6: measured width (AutomaticSize ran words together: "Bramoutside")
 	local distance = UiKit.label(panel, "", 12, Theme.BodyFont)
 	distance.AutomaticSize = Enum.AutomaticSize.X
 	distance.Size = UDim2.fromScale(0, 1)
