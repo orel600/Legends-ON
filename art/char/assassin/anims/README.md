@@ -17,9 +17,22 @@ The format is the same as the Tank, Archer and Mage: one Full clip per action, p
 | `Assassin_Stab4` | AssassinStab4 | 0.25 | 0.10 | 0.20 | closer: both blades scissor out through an X |
 
 - **Upper body only:** nothing in her kit slows her, so she keeps her full 1.15× walk under the clips.
-- **Timings:** BOB's resolved list for the default pick, FourStabs. They are still placeholders until DANA confirms them.
+- **Timings:** final (DANA): 0.10 / 0.10 / 0.05 per stab.
 - **Short clips:** 15 frames each, with contact at frames 6–12. That's enough for these fast cuts.
 - **Not made:** the LatchFourth pick and the other assassin actions.
+
+## One continuous take (DANA 2.12, BOB fix/final-kit-timings @4b3449f)
+
+The final timings (`docs/concept/kit-timings-final.md`) keep 0.10 / 0.10 / 0.05 per stab. DANA wants the four stabs to read as **one 1.0 s motion with four hit frames**.
+
+So the four clips are cut from one chained take:
+- **Exact joins:** each clip ends exactly on the pose the next one starts from. The junction pose sits halfway between stab n's strike end and stab n+1's windup.
+- **No stop at the joins:** the segments into and out of each junction are linear, so the motion carries through.
+- **Ends:** Stab1 starts from idle. Only Stab4 settles back to idle.
+- **Join check:** across the exported KeyframeSequences, the Stab1→2, 2→3 and 3→4 joins differ by 0 on every Pose CFrame, and Stab4 ends exactly at rest.
+- **Hand-off:** BOB's runtime hands a chained combo step over with a 0 s fade, so the joins are invisible. A chain that stops early settles from the junction pose.
+
+The names and splits are unchanged.
 
 ## The blades
 

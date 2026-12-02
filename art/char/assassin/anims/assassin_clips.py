@@ -161,8 +161,57 @@ X_CUT = [
     (0.25, P()),
 ]
 
+# ------------------------------------------------------------------ ONE continuous 1.0 s take (DANA 2.12, BOB 4b3449f)
+# The four stabs read as one motion with four hit frames: each clip ends exactly on the pose the next one starts
+# from (BOB chains combo steps with a 0 s fade). Junction J_n = halfway between stab n's strike end and stab n+1's
+# windup, reached in the 0.05 s recovery; the segments into and out of a junction are linear, so the motion carries
+# through it. Stab1 starts from idle; only Stab4 settles back to idle (a chain that stops early settles in BOB's
+# runtime from the junction pose).
+
+
+def mix(p, q, t=0.5):
+    out = dict(p)
+    for k in set(p) | set(q):
+        a, b = p.get(k), q.get(k)
+        if isinstance(a, (int, float)) and isinstance(b, (int, float)):
+            out[k] = a + (b - a) * t
+        elif a is not None and b is not None and not isinstance(a, (int, float)):
+            out[k] = tuple(x + (y - x) * t for x, y in zip(a, b))
+        else:
+            out[k] = a if a is not None else b
+    if out.get('rb') is None:
+        for k in ('rbw', 'rbmax'):
+            out.pop(k, None)
+    return out
+
+
+def _k(keys, t):
+    return [k for k in keys if abs(k[0] - t) < 1e-6][0][1]
+
+
+J1 = mix(_k(SLASH_R, 0.20), _k(SLASH_L, 0.10))
+J2 = mix(_k(SLASH_L, 0.20), _k(STAB_DOWN, 0.10))
+J3 = mix(_k(STAB_DOWN, 0.20), _k(X_CUT, 0.10))
+
+
+def chain(keys, start, end):
+    """the same strike keys, starting at `start` (None = idle) and ending at `end` (None = idle)"""
+    ks = [list(k) for k in keys]
+    if start is not None:
+        ks[0] = [0.0, start, 'lin']
+    if end is not None:
+        ks[-1] = [0.25, end]
+        ks[-2] = ks[-2][:2] + ['lin']
+    return [tuple(k) for k in ks]
+
+
+SLASH_R = chain(SLASH_R, None, J1)
+SLASH_L = chain(SLASH_L, J1, J2)
+STAB_DOWN = chain(STAB_DOWN, J2, J3)
+X_CUT = chain(X_CUT, J3, None)
+
 # name: keys; split = (WindupEnd, ActiveEnd); clip instance name = 'Assassin_' + name (BOB's keys).
-# PLACEHOLDER TIMINGS (BOB, not yet signed off by DANA): all of 0.10 / 0.10 / 0.05.
+# Timings FINAL (DANA, docs/concept/kit-timings-final.md): 0.10 / 0.10 / 0.05 per stab.
 CLIPS = {
     'Stab1': dict(keys=SLASH_R, split=(0.10, 0.20), bones=UPPER),
     'Stab2': dict(keys=SLASH_L, split=(0.10, 0.20), bones=UPPER),
