@@ -29,7 +29,9 @@ local SHOW_DISTANCE = GatherConfig.ShowDistance -- a show farther than this from
 local Fx = {}
 
 -- Parts that fade on this screen while they block the view (see watchFades).
-local fadeables: { [BasePart]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+-- A strong table on purpose (Asta 3, 2.12): with weak Instance keys Luau dropped the stumps' cut faces
+-- (their Lua handles were collected while the parts lived on). Parts leave it when unparented.
+local fadeables: { [BasePart]: boolean } = {}
 
 -- Is this show too far away to bother drawing? Skipping it is safe:
 -- the server has already put the real parts where they belong.
@@ -117,7 +119,7 @@ local FADE_NEAR = 40 -- studs from the camera: farther parts are skipped (cheap 
 -- low camera it covered the legs and the coin counter (Asta 3, 2.12): within this many studs of the
 -- camera, stumps and their cut faces fade too.
 local CLOSE_FADE = 13 -- Asta 3: at the default phone zoom the camera ends ~10 studs from it
-local closeFade: { [BasePart]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+local closeFade: { [BasePart]: boolean } = {}
 
 local function watchFades()
 	local function addCutFace(object: Instance)
@@ -153,6 +155,7 @@ local function watchFades()
 		for part in fadeables do
 			if part.Parent == nil then
 				fadeables[part] = nil
+				closeFade[part] = nil
 			else
 				local distance = (part.Position - eye).Magnitude
 				local blocking = distance <= FADE_NEAR and blocksView(part, eye, target)
