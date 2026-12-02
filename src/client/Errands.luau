@@ -192,10 +192,14 @@ end
 type FindView = { model: Model, prompt: ProximityPrompt?, beam: BasePart? }
 local finds: { FindView } = {}
 
--- The beacon lives in OUR OWN folder, never inside the find model. That model is the server's and
--- the engine streams it in and out as the player walks; a 60-stud part of ours inside it is a local
--- instance in the middle of a subtree neither we nor the server control, and on 19552db no prompt
--- would show on the one model that had just been given one (QUINN, 3.12). Our folder, our part.
+-- The beacon lives in OUR OWN folder, never inside the find model: that model is the server's and
+-- the engine streams it in and out as the player walks, so a 60-stud part of ours inside it is a
+-- local instance in the middle of a subtree neither side owns.
+-- It is NOT the cause of the Find prompt failure of 3.12, which was my guess and is disproven:
+-- QUINN reproduced that build with the beacon still inside the model and the prompt showed fine, so
+-- that failure was environmental (Studio auto-updated between her runs). This stands on practice
+-- alone. The cost of owning the part is that it no longer dies with the model, so a view losing its
+-- model has to take its beacon with it - see the prune in refreshFinds and the watch in addFind.
 local beamFolder: Folder? = nil
 
 local function beamParent(): Folder
@@ -268,6 +272,15 @@ local function addFind(instance: Instance)
 		prompt = instance:FindFirstChild("ErrandFindPrompt", true) :: ProximityPrompt?,
 	}
 	table.insert(finds, view)
+	-- The beacon is ours now, so it no longer dies with the model: when the engine streams this find
+	-- out, nothing else would notice until the model came back or an errand attribute changed, and a
+	-- beam would stand over an empty spot in the meantime (QUINN found this by reading, 3.12).
+	-- refreshFinds drops a view whose model has left and destroys its beacon, so one call is enough.
+	instance.AncestryChanged:Connect(function()
+		if not instance:IsDescendantOf(workspace) then
+			refreshFinds()
+		end
+	end)
 	refreshFinds()
 	if not view.prompt then
 		-- The model arrived before its descendants (streaming). Wait for the prompt itself instead of
