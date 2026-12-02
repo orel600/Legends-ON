@@ -18,6 +18,7 @@ local UserInputService = game:GetService("UserInputService")
 local TownConfig = require(ReplicatedStorage.Shared.Config.TownConfig)
 local TownClock = require(ReplicatedStorage.Shared.TownClock)
 local PerfConfig = require(ReplicatedStorage.Shared.Config.PerfConfig)
+local Story = require(script.Parent.Story)
 
 local localPlayer = Players.LocalPlayer
 local Pal = TownConfig.Palette
@@ -339,6 +340,11 @@ local function showBubble(model: Model)
 	local lines = string.split(raw, "|")
 	local index = (lineIndex[model] or 0) % #lines + 1
 	lineIndex[model] = index
+	local prompt = model:FindFirstChild("TalkPrompt", true)
+	local who = if prompt and prompt:IsA("ProximityPrompt") then prompt.ObjectText else model.Name
+	if Story.say(who, lines[index]) then
+		return
+	end
 
 	local old = head:FindFirstChild("TalkBubble")
 	if old then

@@ -658,6 +658,11 @@ function WorldMap.start()
 	questMark.TextColor3 = Colors.Ink
 	questMark.TextStrokeTransparency = 1
 	questMark.ZIndex = 17
+	local story = newMarker(Colors.Quest, 18, 16, 0)
+	local storyMark = UiKit.label(story.dot, "!", 14)
+	storyMark.TextColor3 = Colors.Ink
+	storyMark.TextStrokeTransparency = 1
+	storyMark.ZIndex = 17
 	local bounty = newMarker(Colors.Quest, 16, 15, 0)
 	local bountyMark = UiKit.label(bounty.dot, "!", 12)
 	bountyMark.TextColor3 = Colors.Ink
@@ -898,7 +903,7 @@ function WorldMap.start()
 
 	-- Live update ----------------------------------------------------------------------------------
 	local refreshAt = 0
-	local goals: { quest: Vector3?, bounty: Vector3? } = {}
+	local goals: { quest: Vector3?, bounty: Vector3?, story: Vector3? } = {}
 	local live: { { position: Vector3, kind: string, label: string } } = {}
 
 	local function refresh()
@@ -936,6 +941,8 @@ function WorldMap.start()
 			else (string.gsub(Text.Mapped, "{world}", tostring(world)))
 		goals.quest = TownMap.goal()
 		goals.bounty = bountyGoal()
+		local storyAt = player:GetAttribute("StoryTarget")
+		goals.story = if typeof(storyAt) == "Vector3" then storyAt else nil
 		table.clear(live)
 		for _, instance in CollectionService:GetTagged(UiConfig.Map.Tag) do
 			local kind = instance:GetAttribute("Kind")
@@ -1005,6 +1012,12 @@ function WorldMap.start()
 			b = nil -- same spot: one marker is enough
 		end
 		place(bounty, b, Text.Bounty)
+		local st = goals.story
+		if st and ((goals.quest and (st - goals.quest).Magnitude < 20) or (b and (st - b).Magnitude < 20)) then
+			st = nil
+		end
+		place(story, st, Text.Story)
+		story.dot.Size = UDim2.fromOffset(18 * beat, 18 * beat)
 
 		-- Party / other players.
 		local used = 0

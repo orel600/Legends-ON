@@ -242,6 +242,10 @@ local UiConfig = {
 
 	-- HUD ScreenGuis hidden while the title, the class select or settings is open (HudVisibility).
 	Hud = {
+		-- Zora 2 (Asta Part B 2.12): the compass, the quest lines, the boss bar and the chapter banner all
+		-- stacked in the top middle of a phone. While the boss bar or a chapter banner shows, these quest
+		-- lines step aside (they must also be in HideWhileModal: HudVisibility is their one writer).
+		HideUnderTopBanner = { "StoryLine", "BountyLine", "ErrandLine" },
 		HideWhileModal = {
 			"PartyHud",
 			"FriendInvite",
@@ -358,6 +362,7 @@ local UiConfig = {
 			Here = "You are in",
 			Quest = "Quest",
 			Bounty = "Bounty",
+			Story = "Story", -- Zora 2 (Asta Part B): the story goal had no mark
 			Legend = {
 				{ Kind = "You", Text = "You" },
 				{ Kind = "Quest", Text = "Quest goal" },
