@@ -325,8 +325,10 @@ local function markParts(g: Grid, clear: number)
 			continue
 		end
 		local s = inst.Size
-		if s.X * s.Z > 3000 or s.X * s.Y > 3000 or s.Y * s.Z > 3000 then
-			continue -- ground slabs (Grass, zone ground, apron)
+		-- ground slabs only (Grass, zone ground, apron: 300+ studs wide); camp clearings (~60 wide)
+		-- count (Studio 2.12: an ash dune sat on the Cinder Nest clearing)
+		if s.X * s.Z > 20000 or s.X * s.Y > 20000 or s.Y * s.Z > 20000 then
+			continue
 		end
 		local cf = inst.CFrame
 		local p = cf.Position
@@ -607,7 +609,7 @@ local function buildZoneGround(parent: Instance, rng: Random): number
 	markConfigPoints(g)
 	for _ = 1, count(F.Drifts.Count) do
 		local w = rng:NextNumber(F.Drifts.Width.Min, F.Drifts.Width.Max)
-		local p = zoneSpot(g, rng, w * 0.22, w * 0.5) -- low mounds may run under a pine or a pillar
+		local p = zoneSpot(g, rng, w * 0.4, w * 0.5) -- (Studio 2.12: 0.22 let a drift touch the Frozen Titan)
 		if p then
 			local h = rng:NextNumber(F.Drifts.Height.Min, F.Drifts.Height.Max)
 			sunkEllipsoid(
@@ -688,7 +690,7 @@ local function buildZoneGround(parent: Instance, rng: Random): number
 	markConfigPoints(g)
 	for _ = 1, count(E.Dunes.Count) do
 		local w = rng:NextNumber(E.Dunes.Width.Min, E.Dunes.Width.Max)
-		local p = zoneSpot(g, rng, w * 0.22, w * 0.5) -- low mounds may run under a pine or a pillar
+		local p = zoneSpot(g, rng, w * 0.4, w * 0.5) -- (Studio 2.12: 0.22 let a drift touch the Frozen Titan)
 		if p then
 			local h = rng:NextNumber(E.Dunes.Height.Min, E.Dunes.Height.Max)
 			local c = E.Dunes.Colors[rng:NextInteger(1, #E.Dunes.Colors)]
