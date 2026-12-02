@@ -193,9 +193,7 @@ local function restPose(model: Model)
 	for _, d in model:GetDescendants() do
 		if d:IsA("Motor6D") then
 			link(d.Part0, d.Part1, d.C0 * d.C1:Inverse())
-		elseif d:IsA("JointInstance") and d.Part0 and d.Part1 then
-			link(d.Part0, d.Part1, d.Part0.CFrame:ToObjectSpace(d.Part1.CFrame))
-		elseif d:IsA("WeldConstraint") and d.Part0 and d.Part1 then
+		elseif (d:IsA("JointInstance") or d:IsA("WeldConstraint")) and d.Part0 and d.Part1 then
 			link(d.Part0, d.Part1, d.Part0.CFrame:ToObjectSpace(d.Part1.CFrame))
 		elseif d:IsA("AnimationConstraint") and d.Attachment0 and d.Attachment1 then
 			-- the plain avatar's joints (Asta 3, 2.12: 15 of these, no Motor6D): rest = the attachments meet
