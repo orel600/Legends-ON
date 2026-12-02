@@ -99,7 +99,9 @@ local function play(event: string, at: BasePart | Vector3)
 	lastPlayed[event] = now
 
 	local sound = template:Clone()
-	local range = def.PlaybackSpeed
+	local custom = if def.Custom then CustomAudioIds.get(def.Custom) else nil
+	local isCustom = custom ~= nil and custom > 0 and sound.SoundId == `rbxassetid://{custom}`
+	local range = if isCustom and def.CustomPitch then def.CustomPitch else def.PlaybackSpeed
 	sound.PlaybackSpeed = range[1] + math.random() * (range[2] - range[1])
 	local holder: Instance
 	if typeof(at) == "Vector3" then
