@@ -30,8 +30,8 @@ local WildPackConfig = {
 		LegendaryChanceNight = 0.08,
 		Scale = 1.2, -- bigger than its pack
 		SpawnOffset = 4.5, -- studs from the campfire (members stand on WildConfig.SpawnRadius)
-		Crown = "♛",
-		Suffix = "Leader", -- "♛ Rare Biter Leader"
+		Crown = "", -- Zora 2 (Asta Part B): "♛" drew as an empty box in Gotham on phones
+		Suffix = "Leader", -- "Rare Biter Leader"
 		BonusCoins = 5, -- on top of the tier's reward, to whoever finishes it
 	},
 

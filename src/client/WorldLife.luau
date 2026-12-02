@@ -68,23 +68,88 @@ end
 
 -- ── birds ──────────────────────────────────────────────────────────────
 
-type Bird = { body: BasePart, left: BasePart, right: BasePart, span: number, flap: number }
+type Bird = {
+	body: BasePart,
+	left: BasePart,
+	right: BasePart,
+	head: BasePart?,
+	beak: BasePart?,
+	tail: BasePart?,
+	span: number,
+	flap: number,
+	headAt: CFrame,
+	beakAt: CFrame,
+}
 
+-- Zora 2 (Asta Part B 2.12, Nir's phone screenshot): ground birds were a brown block with two 2-stud
+-- wings hanging down into the grass and read as broken wooden stakes. Small birds are now a round
+-- body with a head and an orange beak, and on the ground the wings fold flat along the back.
 local BIRD_LOOK = {
-	Small = { body = Vector3.new(0.8, 0.7, 1.7), wing = Vector3.new(2, 0.1, 0.9), color = C(70, 56, 46), flap = 12 }, -- big enough to read against the sky on a phone
+	Small = {
+		body = Vector3.new(1, 1, 1),
+		ball = true,
+		wing = Vector3.new(1.6, 0.1, 0.8),
+		color = C(150, 112, 74),
+		head = 0.62,
+		headColor = C(96, 70, 50),
+		flap = 12,
+	}, -- big enough to read against the sky on a phone
 	Hawk = { body = Vector3.new(1, 0.8, 2.6), wing = Vector3.new(3.6, 0.12, 1.3), color = C(120, 96, 70), flap = 4 },
 	Crow = { body = Vector3.new(0.6, 0.5, 1.3), wing = Vector3.new(1.5, 0.08, 0.7), color = C(28, 26, 30), flap = 10 },
 }
+local BEAK = C(240, 170, 60)
 
 local function newBird(kind: string): Bird
-	local look = BIRD_LOOK[kind] or BIRD_LOOK.Small
+	local look: any = BIRD_LOOK[kind] or BIRD_LOOK.Small
 	local body = newPart("Bird", look.body, look.color)
+	if look.ball then
+		local round = body :: Part
+		round.Shape = Enum.PartType.Ball
+	end
 	local left = newPart("Wing", look.wing, look.color)
 	local right = newPart("Wing", look.wing, look.color)
-	return { body = body, left = left, right = right, span = look.wing.X, flap = look.flap }
+	local head: BasePart? = nil
+	local beak: BasePart? = nil
+	local tail: BasePart? = nil
+	local headAt, beakAt = CFrame.identity, CFrame.identity
+	if look.head then
+		local h = newPart("BirdHead", Vector3.new(look.head, look.head, look.head), look.headColor)
+		local round = h :: Part
+		round.Shape = Enum.PartType.Ball
+		head = h
+		beak = newPart("Beak", Vector3.new(0.16, 0.16, 0.38), BEAK)
+		tail = newPart("Tail", Vector3.new(0.45, 0.08, 0.6), look.headColor)
+		local r = look.body.Z / 2
+		headAt = CFrame.new(0, r * 0.55, -r * 0.85)
+		beakAt = CFrame.new(0, r * 0.5, -r * 0.85 - look.head * 0.55)
+	end
+	return {
+		body = body,
+		left = left,
+		right = right,
+		head = head,
+		beak = beak,
+		tail = tail,
+		span = look.wing.X,
+		flap = look.flap,
+		headAt = headAt,
+		beakAt = beakAt,
+	}
 end
 
--- Writes the bird's 3 CFrames into the batch lists.
+local function poseHead(bird: Bird, cf: CFrame, parts: { BasePart }, cfs: { CFrame })
+	if bird.head and bird.beak and bird.tail then
+		table.insert(parts, bird.head)
+		table.insert(cfs, cf * bird.headAt)
+		table.insert(parts, bird.beak)
+		table.insert(cfs, cf * bird.beakAt)
+		table.insert(parts, bird.tail)
+		table.insert(cfs, cf * CFrame.new(0, 0.2, 0.6) * CFrame.Angles(math.rad(-25), 0, 0))
+	end
+end
+local HIDDEN = CFrame.new(0, -500, 0)
+
+-- Writes the bird's CFrames into the batch lists.
 local function poseBird(bird: Bird, cf: CFrame, flapAngle: number, parts: { BasePart }, cfs: { CFrame })
 	local half = bird.span / 2
 	table.insert(parts, bird.body)
@@ -93,6 +158,18 @@ local function poseBird(bird: Bird, cf: CFrame, flapAngle: number, parts: { Base
 	table.insert(cfs, cf * CFrame.Angles(0, 0, flapAngle) * CFrame.new(-half, 0, 0))
 	table.insert(parts, bird.right)
 	table.insert(cfs, cf * CFrame.Angles(0, 0, -flapAngle) * CFrame.new(half, 0, 0))
+	poseHead(bird, cf, parts, cfs)
+end
+
+-- On the ground: a round bird pecking (wings tucked away; at 1.6 studs they read as stakes).
+local function poseBirdFolded(bird: Bird, cf: CFrame, parts: { BasePart }, cfs: { CFrame })
+	table.insert(parts, bird.body)
+	table.insert(cfs, cf)
+	table.insert(parts, bird.left)
+	table.insert(cfs, HIDDEN)
+	table.insert(parts, bird.right)
+	table.insert(cfs, HIDDEN)
+	poseHead(bird, cf, parts, cfs)
 end
 
 type Flock = { def: any, birds: { Bird }, phases: { number } }
@@ -147,7 +224,7 @@ local function buildGroundBirds()
 	local rng = Random.new(7)
 	for _, spot in Life.GroundBirds.Positions do
 		for _ = 1, scaled(Life.GroundBirds.Count) do
-			local home = spot + Vector3.new(rng:NextNumber(-4, 4), Cfg.GroundTop + 0.25, rng:NextNumber(-4, 4))
+			local home = spot + Vector3.new(rng:NextNumber(-4, 4), Cfg.GroundTop + 0.5, rng:NextNumber(-4, 4))
 			table.insert(groundBirds, {
 				bird = newBird("Small"),
 				home = home,
@@ -190,7 +267,7 @@ local function updateGroundBirds(
 					local cf = CFrame.new(gb.home + Vector3.new(0, peck * 0.15, 0))
 						* CFrame.Angles(0, gb.yaw, 0)
 						* CFrame.Angles(-peck * 0.6, 0, 0)
-					poseBird(gb.bird, cf, math.rad(-70), parts, cfs) -- wings folded down
+					poseBirdFolded(gb.bird, cf, parts, cfs)
 				end
 			end
 			if gb.state == "Fly" then

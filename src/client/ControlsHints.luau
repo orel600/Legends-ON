@@ -51,7 +51,9 @@ end
 
 function ControlsHints.start()
 	local gui = UiKit.screen("ControlsHints")
-	local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+	-- Zora 2 (Asta Part B): any touch screen gets the short touch card, even one that also reports a
+	-- keyboard (the phone view showed every keyboard key)
+	local touch = UserInputService.TouchEnabled
 
 	local panel = UiKit.panel(gui, UDim2.fromOffset(Config.Width, 40), UDim2.new(0, 16, 0.5, 0), Vector2.new(0, 0.5))
 	panel.Visible = false

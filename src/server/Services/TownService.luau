@@ -1235,6 +1235,15 @@ local function zoneAt(p: Vector3): string?
 	if math.abs(p.X) <= m and math.abs(p.Z) <= m then
 		return "Meadow"
 	end
+	-- Zora 2 (Asta Part B 2.12): the walkable grass past the gate road (Ground.South, to z ~-380) is
+	-- meadow too; there the Zone went empty and every quest line vanished (the Gate Stone sits on z -260)
+	local south = TownConfig.Ground.South
+	if
+		math.abs(p.X - south.Center.X) <= south.Size.X / 2
+		and math.abs(p.Z - south.Center.Y) <= south.Size.Y / 2 + 2
+	then
+		return "Meadow"
+	end
 	return nil
 end
 

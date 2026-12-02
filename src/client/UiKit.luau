@@ -402,8 +402,9 @@ function UiKit.window(
 		pad.Parent = plaque
 		local text = UiKit.label(plaque, opts.title, 20)
 		text.Name = "Title"
-		text.AutomaticSize = Enum.AutomaticSize.X
 		text.Size = UDim2.fromScale(0, 1)
+		-- measured width: AutomaticSize cut short titles on phones ("The Watcher's...", Asta Part B)
+		UiKit.fitWidth(text)
 		text.TextColor3 = Theme.Gold
 		text.TextStrokeTransparency = 0.3
 		text.TextTruncate = Enum.TextTruncate.AtEnd
