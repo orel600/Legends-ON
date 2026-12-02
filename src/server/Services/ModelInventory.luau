@@ -9,7 +9,9 @@
 --   at use   : ModelInventory.note(key, message) warns the FIRST time something really falls back
 --              while playing, never once per spawn.
 -- The expected list is built from the configs that already name these models, so it cannot drift:
--- WaveConfig.CreatureTypes, ModelSwapConfig (characters, rigged visuals, weapons, the arrow),
+-- WaveConfig.CreatureTypes minus the types that wear a cousin's model (ModelSwapConfig
+-- .CreatureVisualOf: an OPTIONAL own model is not a missing one), ModelSwapConfig (characters,
+-- rigged visuals, weapons, the arrow),
 -- ArmorSetConfig (every worn set's pieces) and RoomLookConfig (the dead-tree prop). Validator reads
 -- the same list for its structural checks (class, PrimaryPart, feet pivot), so names live only here.
 -- It must run AFTER the five weapon builders (they create their weapon at server start when the
@@ -70,8 +72,16 @@ end
 local function build(): { Entry }
 	local list: { Entry } = {}
 
-	-- Creatures: every type the waves can spawn (ModelSwap looks them up by type id).
+	-- Creatures: the types that need a model of their OWN (ModelSwap looks them up by type id).
+	-- A stage 2 / 3 type listed in ModelSwapConfig.CreatureVisualOf wears its stage 1 cousin's model
+	-- on purpose, and that cousin is already in this list, so its own model is optional: expecting one
+	-- put 18 permanent "MISSING" entries in the one line whose whole job is to make a REAL fallback
+	-- visible (Nir's W11-W28, 2.12). A model named after the type itself still wins when it is there.
+	local cousinOf = ModelSwapConfig.CreatureVisualOf :: { [string]: string }
 	for _, typeId in sortedKeys(WaveConfig.CreatureTypes :: any) do
+		if cousinOf[typeId] then
+			continue
+		end
 		table.insert(
 			list,
 			entry(
