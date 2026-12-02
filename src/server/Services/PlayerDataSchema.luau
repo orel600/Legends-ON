@@ -2,7 +2,11 @@
 -- The shape of saved player data and how old saves are upgraded.
 -- v2 (character select): LastClass ("" = none yet) and UnlockedClasses (all five in v1).
 -- v3 (rewards): Coins, forge levels, clears and best times (seconds, 0 = none yet), Perks, Quests.
--- When the shape changes: bump VERSION, add migrations[old] that turns version old into old + 1.
+-- When a field CHANGES MEANING: bump VERSION, add migrations[old] that turns version old into old + 1.
+-- ADDING a field needs no bump and must not get one: migrate() fills every template key a save is
+-- missing (see the loop at the end), and a save written under a higher VERSION is REFUSED by any
+-- server still running the lower one ("saved version is newer"), which kicks the player. So a bump
+-- for a new field would only break the older build, Nir's test place included.
 
 export type Data = { [string]: any }
 
@@ -50,6 +54,25 @@ function PlayerDataSchema.template(): Data
 		PetPity = {}, -- hatches in a row without each rarity { Epic = n, Legendary = n } (PetConfig.Pity)
 		-- stat points (HeroStatsService / StatsConfig); its own Version refunds points when the system changes
 		HeroStats = { Version = 1, Spent = {}, Respecs = 0 },
+		-- Nir's open-world records. Each service still checks and fills its own fields on EVERY access
+		-- (they are self-healing), so these defaults only declare the shape in one place and make the
+		-- record exist before any service touches it. Empty values only: a default that looks like real
+		-- progress would pass a service's own guard and be believed (see WildBounty below).
+		Gear = { Owned = {}, Equipped = {} }, -- Armory: { [id] = true } / { [slot] = id } (GearService)
+		WildGear = {}, -- bounty gear worn on the character { [gearId] = true } (WildGearService)
+		WildTrophies = {}, -- elite trophies { [id] = count } (WildEliteService / GearService)
+		-- the main story (StoryService): Chapters / Steps / Seen = { [Id] = true }, StepId "" = none,
+		-- Progress 0. No V here on purpose: StoryService writes StoryConfig.Version itself after it has
+		-- applied its renames, and a V we invented would make it skip them.
+		Story = { Chapters = {}, Seen = {}, Steps = {}, StepId = "", Progress = 0 },
+		Errands = { Active = "", Progress = 0, Done = {} }, -- town errands (ErrandService); "" = none
+		-- landmarks, waystones, secrets, caches, lore found (WorldDiscoveryService)
+		Discovery = { Places = {}, Secrets = {}, Lore = {}, Caches = {} },
+		Collection = { Found = {}, Done = {} }, -- the Legends Book's pages (BookService)
+		-- the hunter's camp bounty (WildBountyService). Deliberately EMPTY: the first bounty's Id comes
+		-- from WildConfig.Bounties, which only that service reads, and its guard replaces a record that
+		-- has neither Id nor Index. A placeholder Id = "" would be a string, pass that guard, and stick.
+		WildBounty = {},
 	}
 end
 
