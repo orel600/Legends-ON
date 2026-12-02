@@ -2,7 +2,8 @@
 -- Builds the arena greybox from ArenaConfig once at server start: every room (stage 1 = 1-4,
 -- stage 2 = 5-8, stage 3 = 9-12) in one line along -Z,
 -- each with floor, walls, platforms/steps/gaps and dead trees, joined by short corridors with a
--- gate. Gates open when the director unlocks a room. Dark lighting + mist while a run is on.
+-- gate. Gates open when the director unlocks a room. Each room's own archways have a shutter that
+-- the director seals while a wave runs (sealRoom). Dark lighting + mist while a run is on.
 
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -23,6 +24,8 @@ local walkable: { Instance } = {} -- floors, blocks, steps: what a player can be
 local Colors = ArenaConfig.Colors
 
 local gates: { [number]: BasePart } = {} -- gates[n] blocks the way from room n to room n + 1
+local doorways: { [number]: { BasePart } } = {} -- doorways[n]: the shutters in room n's own archways
+local sealedRoom: number? = nil -- the one room whose archways are shut (a wave is running in it)
 local brokenPillar: (number, Vector3, Vector3, number, any, Instance) -> ()
 local addRubble: (number, Vector3, any, Instance) -> ()
 local addTrees: (number, Vector3, Instance) -> ()
@@ -595,6 +598,32 @@ local function buildRoom(room: number, parent: Instance)
 	wallX(center, -size.Z / 2, room < ROOM_COUNT, model)
 	wallX(center, size.Z / 2, room > 1, model)
 
+	-- One wave shutter per archway, in the room's own wall plane, filling the opening exactly. Built
+	-- open (no collision, invisible, ignored by the camera); the director seals the room for a wave.
+	local shutters: { BasePart } = {}
+	local doorZ: { number } = {}
+	if room < ROOM_COUNT then
+		table.insert(doorZ, -size.Z / 2)
+	end
+	if room > 1 then
+		table.insert(doorZ, size.Z / 2)
+	end
+	for _, z in doorZ do
+		local shutter = part(
+			"Doorway",
+			Vector3.new(ArenaConfig.DoorWidth, ArenaConfig.DoorHeight, t),
+			CFrame.new(center + Vector3.new(0, ArenaConfig.DoorHeight / 2, z)),
+			Colors.Gate,
+			model
+		)
+		shutter.Material = Enum.Material.Metal
+		shutter.CanCollide = false
+		shutter.CanQuery = false
+		shutter.Transparency = 1
+		table.insert(shutters, shutter)
+	end
+	doorways[room] = shutters
+
 	-- Invisible barrier above the broken walls: keeps everyone in; fully transparent, so the camera
 	-- ignores it and never gets stuck on it.
 	local barrierHeight = ArenaConfig.BarrierHeight - size.Y
@@ -721,6 +750,46 @@ function ArenaService.closeAllGates()
 	for room = 2, ROOM_COUNT do
 		ArenaService.setRoomOpen(room, false)
 	end
+end
+
+-- Shuts (or opens) the wave shutters in room n's own archways.
+function ArenaService.setRoomSealed(room: number, sealed: boolean)
+	local shutters = doorways[room]
+	if not shutters then
+		return
+	end
+	for _, shutter in shutters do
+		shutter.CanCollide = sealed
+		shutter.CanQuery = sealed
+		shutter.Transparency = if sealed then 0 else 1
+	end
+end
+
+-- Seals ONE room (DANA archer-kite-fix-options option 1: the doorway closes while a wave runs) and
+-- opens whatever was sealed before; nil opens everything. The corridor gates are not touched.
+function ArenaService.sealRoom(room: number?)
+	if sealedRoom and sealedRoom ~= room then
+		ArenaService.setRoomSealed(sealedRoom, false)
+	end
+	sealedRoom = room
+	if room then
+		ArenaService.setRoomSealed(room, true)
+	end
+end
+
+-- Is `position` in the band room n's shutters fill (either side of a wall plane, within the opening
+-- and under its lintel)? Checked before sealing, so a closing doorway never shuts on a player.
+function ArenaService.inDoorway(room: number, position: Vector3): boolean
+	if not doorways[room] then
+		return false
+	end
+	local center = ArenaService.roomCenter(room)
+	local half = ArenaConfig.RoomSize / 2
+	local margin = ArenaConfig.Doorway.ClearMarginStuds
+	local offset = position - center
+	return math.abs(offset.X) <= ArenaConfig.DoorWidth / 2 + margin
+		and math.abs(offset.Z) >= half.Z - margin
+		and offset.Y <= ArenaConfig.DoorHeight
 end
 
 function ArenaService.setDark(on: boolean)
