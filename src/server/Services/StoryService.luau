@@ -12,7 +12,7 @@
 --   StoryLocked = hero level the next chapter needs (nil when not waiting for a level)
 --   StoryTarget = Vector3 where the arrow points (nil = no arrow)
 --   StoryNpc    = Npcs key to mark with "!"    StoryObject = Objects key whose prompt is yours now
--- Remote StoryEvent (server -> one client): ("Chapter", n, title) | ("Say", who, text, voice?) |
+-- Remote StoryEvent (server -> one client): ("Chapter", n, title) | ("Say", who, text, voice?, anywhere) |
 -- ("Done", n, title, rewardText) | ("End", text).
 
 local CollectionService = game:GetService("CollectionService")
@@ -241,7 +241,7 @@ end
 
 local function say(player: Player, lines: { Cfg.Line }?)
 	for _, line in lines or {} do
-		Remotes.fireClient("StoryEvent", player, "Say", line.Who, line.Text, line.Voice)
+		Remotes.fireClient("StoryEvent", player, "Say", line.Who, line.Text, line.Voice, line.Near == false)
 	end
 end
 

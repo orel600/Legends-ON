@@ -19,6 +19,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local CustomAudioIds = require(ReplicatedStorage.Shared.Config.CustomAudioIds)
 local StoryConfig = require(ReplicatedStorage.Shared.Config.StoryConfig)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
+local WildConfig = require(ReplicatedStorage.Shared.Config.WildConfig)
 local WorldZones = require(ReplicatedStorage.Shared.WorldZones)
 local HudVisibility = require(script.Parent.HudVisibility)
 local MusicDirector = require(script.Parent.MusicDirector)
@@ -54,6 +55,13 @@ local function here(): Vector3?
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	return if root and root:IsA("BasePart") then root.Position else nil
 end
+
+-- Where each voiced speaker stands (story NPCs from StoryConfig, the hunter from WildConfig).
+local speakerAt: { [string]: Vector3 } = {}
+for _, npc in StoryConfig.Npcs do
+	speakerAt[npc.Name] = npc.Position
+end
+speakerAt[StoryConfig.HunterSpeaker] = WildConfig.Hunter.Position
 
 -- The daily reward card is up (it sits above the story cards).
 local function dailyShown(): boolean
@@ -322,7 +330,7 @@ end
 ---------------------------------------------------------------------------------------------------
 -- 5. Cards (one at a time, in the order the server sent them)
 
-type Card = { kind: string, a: string, b: string, c: string? }
+type Card = { kind: string, a: string, b: string, c: string?, anywhere: boolean? }
 
 local function startCards()
 	local gui = UiKit.screen("StoryCard") -- under the touch buttons: never eats a thumb's tap
@@ -441,7 +449,11 @@ local function startCards()
 			-- a recorded line (Config.CustomAudioIds, 0 = none yet): the card waits for the voice; a tap stops both.
 			-- The card shows first, so a slow download never holds it back.
 			local shownAt = os.clock()
-			local voiceId = if item.c then CustomAudioIds.get(item.c) else nil
+			-- spoken only when you stand near the speaker; a line that reaches you from afar stays a silent card
+			local from = speakerAt[item.a]
+			local me = here()
+			local near = item.anywhere or not from or (me ~= nil and (me - from).Magnitude <= Ui.VoiceRange)
+			local voiceId = if item.c and near then CustomAudioIds.get(item.c) else nil
 			local voice = if voiceId then MusicDirector.playVoice(voiceId, Ui.VoiceVolume[item.a] or 1) else nil
 			if voice and voice.TimeLength > 0 then
 				seconds = math.max(seconds, os.clock() - shownAt + voice.TimeLength + Ui.VoiceTail)
@@ -485,9 +497,15 @@ local function startCards()
 		end)
 	end
 
-	Net.getEvent("StoryEvent").OnClientEvent:Connect(function(kind: any, a: any, b: any, c: any)
+	Net.getEvent("StoryEvent").OnClientEvent:Connect(function(kind: any, a: any, b: any, c: any, d: any)
 		if kind == "Say" then
-			push({ kind = "Say", a = tostring(a), b = tostring(b), c = if type(c) == "string" then c else nil })
+			push({
+				kind = "Say",
+				a = tostring(a),
+				b = tostring(b),
+				c = if type(c) == "string" then c else nil,
+				anywhere = d == true,
+			})
 		elseif kind == "Chapter" then
 			push({ kind = "Chapter", a = `CHAPTER {a}`, b = tostring(b) })
 		elseif kind == "Done" then
@@ -502,7 +520,7 @@ end
 
 -- Fetch the recorded story lines early, so a voiced card never waits for its download.
 local function preloadVoices()
-	local content = {}
+	local content: { Sound } = {}
 	for _, chapter in StoryConfig.Chapters do
 		local lines = table.clone(chapter.Intro or {})
 		for _, step in chapter.Steps do
@@ -513,7 +531,11 @@ local function preloadVoices()
 		for _, l in lines do
 			local id = if l.Voice then CustomAudioIds.get(l.Voice) else nil
 			if id then
-				table.insert(content, `rbxassetid://{id}`)
+				-- a Sound, not a bare "rbxassetid://" string: a string is fetched as an image and fails
+				-- with "Asset type does not match requested type" (playtest 2.12)
+				local sound = Instance.new("Sound")
+				sound.SoundId = `rbxassetid://{id}`
+				table.insert(content, sound)
 			end
 		end
 	end
@@ -521,6 +543,9 @@ local function preloadVoices()
 		pcall(function()
 			game:GetService("ContentProvider"):PreloadAsync(content)
 		end)
+	end
+	for _, sound in content do
+		sound:Destroy()
 	end
 end
 
