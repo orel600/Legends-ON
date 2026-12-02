@@ -315,7 +315,7 @@ function XpBar.start()
 	end
 
 	-- Zora 2 (Asta's run 2.12): LEVEL UP covered Hunter Rowan's lines every time. While a story line
-	-- is on screen the card waits for it (at most 12 s); the XP bar itself still fills at once.
+	-- is on screen the card waits for it (at most 30 s); the XP bar itself still fills at once.
 	-- Asta R4: also the "CHAPTER 1 COMPLETE" banner (any story card on screen, or queued: Busy).
 	local function storyLineShown(): boolean
 		local storyGui = gui.Parent and gui.Parent:FindFirstChild("StoryCard")
@@ -340,8 +340,20 @@ function XpBar.start()
 		task.spawn(function()
 			-- a chapter reward's level up arrives with its banner: give the story cards a moment to start
 			task.wait(0.4)
-			local waitUntil = os.clock() + 12
-			while storyLineShown() and os.clock() < waitUntil do
+			local waitUntil = os.clock() + 30 -- a chapter's banners and lines run ~16 s (coordinator 2.12)
+			-- free for 1.5 s in a row: the next chapter's lines can follow a short gap after its banner
+			local freeSince: number? = nil
+			local sawBusy = false -- nothing on screen: show at once
+			while os.clock() < waitUntil do
+				if storyLineShown() then
+					sawBusy = true
+					freeSince = nil
+				else
+					freeSince = freeSince or os.clock()
+					if os.clock() - (freeSince :: number) >= (if sawBusy then 1.5 else 0) then
+						break
+					end
+				end
 				task.wait(0.25)
 			end
 			showCard(payload.level, unlocks)
