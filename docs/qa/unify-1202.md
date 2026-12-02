@@ -68,3 +68,69 @@ QUINN, 2.12.2026. Orel's dev place "Legends ON" (placeId 108001518232213), synce
 7. **Minor:** the training dummies at (-2..14, -20) block the straight walk from spawn to the market street; the player must walk around them.
 8. **Note:** a newcomer at the Wolf Den dropped from 120 to 1 HP within seconds while 5 W1s attacked. HP then stayed at 1, which looks like the newcomer floor. Worth a look by DANA for the first fight.
 9. **Note:** asset 203785492 "Asset type does not match requested type" at every start.
+
+## Retest: BOB's batch on fix/unify-1202 @19552db
+
+Commits covered:
+- 895958d: guarded starts
+- 28e4f0e: PromptGuard
+- 4e5c342: revive holds the bleedout
+- 55de31a: party wait reset
+- a875061: leak and refund fixes
+- 19552db: follow-ups
+
+The gate is clean: build OK, StyLua clean, Selene 0/0/0. Scripts used:
+- `tests/studio/unify-1202/prompt-pass.client.luau`
+- `tests/studio/unify-1202/far-prompt.client.luau`
+
+### Prompt pass
+
+Each prompt was held from 70 studs with the client copy's range hacked, and then honestly up close.
+
+| Prompt | Far (hacked, 70 studs) | Honest, standing there | Result |
+|---|---|---|---|
+| Buy: Honey Bread | nothing | −15 coins, +1 bread (at 4.0 and at the 7.7-stud edge) | PASS |
+| Sell: Timber Trader | nothing (also tried from 40 studs) | wood 10 → 2, coins +2; on the retest a notice | PASS |
+| Tool upgrade: Timber Trader | nothing | notice | PASS |
+| Craft: Armory, Oak Buckler | nothing | notice (not enough wood) | PASS |
+| Forge: weapon anvil | nothing | "Need 3 wood, 10 stone more" | PASS |
+| Perk: Trainer slot 1 | nothing | bought, −120 coins, notice | PASS |
+| Pet hatch: egg | nothing | notice | PASS |
+| Pet swap | nothing | notice | PASS |
+| Bounty: Hunter Rowan | nothing | notice | PASS |
+| Story NPC: Elder Maren | nothing | StoryEvent "Say" | PASS |
+| Errand hand-in: Hilda | nothing | +35 coins, errand cleared | PASS |
+| Errand take: Tamsin | nothing | errand "Find the apple basket" started | PASS |
+| Errand find: Basket | nothing | **nothing**: the client never shows the prompt (see finding A) | **NOT TESTED** (client issue, not the guard) |
+| Story object: Warden's Anvil | — | prompt disabled at this story step | NOT TESTED |
+| Gate bell and lever | — | prompts disabled in daytime | NOT TESTED (the honest lever passed on 017d6d7, before the guard) |
+
+**PromptGuard, direct call on the server (shop: range 8, slack 8):**
+- true at 2, 8, 15.5 flat, and at 9 up;
+- false at 16.5, 40 and 200 flat, and at 12 up.
+
+**Far exploit probe (`far-prompt.client.luau`):**
+- Before the fix (be41bd6): hacked holds at 18 / 40 / 73 studs changed nothing.
+- After the fix: also nothing; the honest buys at 4.0 and 7.7 studs work.
+
+Studio can't run an executor's `fireproximityprompt`. So the "before" side never showed the exploit working, and the guard is proven by the direct call plus the code review: every server `Triggered` handler is guarded, and WorldDiscovery uses its own `canReach`.
+
+### Other checks
+
+| # | Check | Result | Evidence |
+|---|---|---|---|
+| 3 | Solo downed with an ally at 81 studs; the revive completes | PASS | 0.0 s: downed, "bleedout 3s". 1.4 s: Player2 starts the revive. 3.0 s: "bleedout held: a revive is in progress". 4.5 s: "revived", HP 36. (First try: the revive was rejected as out of range because the client-side teleport hadn't replicated; that was a test artifact, so the server moved Player2 on the retry.) |
+| 4 | Ready-up on two runs in a row | PASS | Party Player1 + Player2, Player1 on the pad. Run A: "Waiting for Player2 (your party) - 20s" counts down, the run starts at 25.4 s. Run B: the same, again from 20 s, start at 25.4 s |
+| 5 | Server boot log | PASS | `[Models] MISSING 1 of 49` (W5Half only). No "[Server] … FAILED", no "[Client] … FAILED". The only other warning is the old asset 203785492 |
+| — | Leak fix (dodge table) and refund without pet bonus (a875061) | Code review only | Small and correct; not measured |
+
+### Findings
+
+- **A (Major, probably existing before this batch): the errand Find prompt never shows on the client.**
+  - In the dev place (StreamingEnabled), with the Tamsin "basket" errand active, `ErrandFind` = "Basket" and the prompt Enabled on both server and client.
+  - Standing 3.7 studs from `Find_Basket.Basket` there is no PromptShown, and InputHoldBegin does nothing.
+  - A new local prompt parented to the same Basket part doesn't show either. A local test part 6 studs away shows its prompt normally.
+  - So the problem is that part or its model (worth checking streaming / LevelOfDetail), not PromptGuard: the server never gets a trigger.
+  - Players can't finish Find errands, so this needs BOB.
+- **B (Minor):** the "Fan Volley" skill card shows a missing-glyph box before the name.
+- **Note:** a modal card (Daily Reward) hides every prompt while it is open; that is by design.
