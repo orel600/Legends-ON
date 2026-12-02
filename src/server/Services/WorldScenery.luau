@@ -953,13 +953,22 @@ local function shed(parent: Instance, cf: CFrame, rng: Random)
 	)
 	-- goods under it
 	local inner = cf * CFrame.new(0, 0, -depth * 0.45)
-	TownProps.crate(m, inner * CFrame.new(-w * 0.25, 0.9, 0) * CFrame.Angles(0, rng:NextNumber(-0.3, 0.3), 0), 1.8)
+	TownProps.crate(m, inner * CFrame.new(-w * 0.25, 0, 0) * CFrame.Angles(0, rng:NextNumber(-0.3, 0.3), 0), 1.8)
 	TownProps.crate(
 		m,
-		inner * CFrame.new(-w * 0.25 + 0.2, 2.5, 0.1) * CFrame.Angles(0, rng:NextNumber(-0.4, 0.4), 0),
+		inner * CFrame.new(-w * 0.25 + 0.2, 1.8, 0.1) * CFrame.Angles(0, rng:NextNumber(-0.4, 0.4), 0),
 		1.3
 	)
 	TownProps.barrel(m, (inner * CFrame.new(w * 0.22, 0, 0)).Position)
+	-- TownProps goods are solid props: here they are looks only (no bumping, no shadows on phones)
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.CanCollide = false
+			d.CanQuery = false
+			d.CanTouch = false
+			d.CastShadow = false
+		end
+	end
 end
 
 local function buildTown(parent: Instance, rng: Random): number
