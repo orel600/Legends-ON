@@ -30,6 +30,15 @@ There are **13 icons**: 6 quest **kinds** and 7 streak **days**. They're drawn p
 
 `preview_phone_sizes_x5.png` shows each icon at its real slot size on the panel colour, enlarged 5× with no smoothing: the kinds at 24 px, the days at 32 px, and the wide day 7 at 48 × 32. All read.
 
+**Worst case (BOB 2.12):** the UI scale floors at 0.75, and the "Small" setting multiplies by another 0.85, giving 0.64. At that scale quest icons are **15 px** and streak icons 20 px.
+
+The sword, the chevrons and the skull got a thick pass for this:
+- a wide blade and a broad guard;
+- fatter chevron bars with a clear gap;
+- bigger eye sockets.
+
+`preview_worstcase_15px.png` shows the six kinds at 15 px (top) and 24 px (bottom). All read.
+
 ## History
 
 v1 (21 icons keyed by quest id, with number badges, at 48 px, plus medallion variants) is kept in `_superseded_v1/`. BOB's measurement replaced it:

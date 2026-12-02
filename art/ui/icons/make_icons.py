@@ -138,8 +138,8 @@ def skull(ic, cx=470, cy=470, horns=True, col=BONE):
             ic.faceted([(cx + s * 150, cy - 120), (cx + s * 340, cy - 330), (cx + s * 300, cy - 110), (cx + s * 210, cy - 40)], shade(BONE_D, 0.75))
     ic.faceted([(cx - 230, cy - 60), (cx - 160, cy - 230), (cx, cy - 280), (cx + 160, cy - 230), (cx + 230, cy - 60),
                 (cx + 170, cy + 110), (cx + 110, cy + 210), (cx - 110, cy + 210), (cx - 170, cy + 110)], col)
-    for s in (-1, 1):
-        ic.poly([(cx + s * 40, cy - 10), (cx + s * 150, cy - 50), (cx + s * 170, cy + 40), (cx + s * 70, cy + 70)], INK, outline=False)
+    for s in (-1, 1):                                 # big eye sockets: they are what reads as "skull" at 15 px
+        ic.poly([(cx + s * 25, cy - 30), (cx + s * 175, cy - 80), (cx + s * 195, cy + 50), (cx + s * 60, cy + 90)], INK, outline=False)
     ic.poly([(cx, cy + 60), (cx + 35, cy + 130), (cx - 35, cy + 130)], INK, outline=False)
     for x in (-80, 0, 80):
         ic.poly([(cx + x - 22, cy + 160), (cx + x + 22, cy + 160), (cx + x + 22, cy + 230), (cx + x - 22, cy + 230)], INK, outline=False)
@@ -199,14 +199,21 @@ def hammer(ic):
 
 
 def big_sword(ic):
-    sword(ic, cx=530, cy=500, k=1.45)
+    """thick pass for 15 px (BOB 2.12: UI scale floors at 0.64): a wide blade, a broad guard"""
+    ang = math.radians(-45); ca, sa = math.cos(ang), math.sin(ang); cx, cy = 520, 520; k = 1.45
+    R = lambda x, y: (cx + (x * ca - y * sa) * k, cy + (x * sa + y * ca) * k)
+    ic.poly([R(-80, 60), R(-70, -230), R(0, -330), R(70, -230), R(80, 60)], STEEL)
+    ic.poly([R(0, -330), R(70, -230), R(80, 60), R(0, 60)], STEEL_D, outline=False)
+    ic.poly([R(-170, 50), R(170, 50), R(170, 130), R(-170, 130)], GOLD)
+    ic.poly([R(-45, 130), R(45, 130), R(45, 250), R(-45, 250)], BRONZE)
+    ic.circle(R(0, 285), 70 * k, GOLD)
 
 
 def chevrons2(ic):
     """WaveCleared: two bold rising chevrons (fewer, thicker bars survive 24 px)"""
-    for i, y in enumerate((620, 360)):
+    for i, y in enumerate((640, 330)):                # thick pass: fatter bars, a clear gap between them
         col = (SAPH, shade(SAPH, 1.45))[i]
-        ic.faceted([(140, y + 120), (512, y - 90), (884, y + 120), (884, y + 280), (512, y + 70), (140, y + 280)], col)
+        ic.faceted([(110, y + 110), (512, y - 120), (914, y + 110), (914, y + 300), (512, y + 80), (110, y + 300)], col)
 
 
 def big_skull(ic):
