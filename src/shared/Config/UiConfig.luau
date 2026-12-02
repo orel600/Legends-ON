@@ -426,6 +426,7 @@ local UiConfig = {
 	Hints = {
 		ToggleKey = Enum.KeyCode.H,
 		ShowSeconds = 14,
+		TouchShowSeconds = 7, -- phones: shorter, it covers the left-side buttons (tap closes it too)
 		Width = 300,
 	},
 }
