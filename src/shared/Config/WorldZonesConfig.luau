@@ -411,8 +411,8 @@ local WorldZonesConfig = {
 			Share = { 0.46, 0.32, 0.22 }, -- each tier's share of the cliff height (2 tiers: first two, rescaled)
 			Shrink = 0.16, -- each tier is this much narrower (x the tier below)
 			Setback = 0.24, -- each tier sits this far back, away from the zone (x the cliff depth)
-			Turn = 0.3, -- radians: each tier turns up to this much from the one below
-			Lean = 0.1, -- radians: tiers lean back up to this much
+			Turn = 0.45, -- radians: each tier turns up to this much from the one below
+			Lean = 0.16, -- radians: tiers lean back up to this much
 			Shade = 0.07, -- tier colours alternate darker / lighter by this much: rock strata
 			Ledge = 1.1, -- snow / seam slab on each ledge, studs thick
 			Wave = { Long = 70, Short = 26, Mix = 0.7 }, -- height wave lengths (studs) and its share vs the old random

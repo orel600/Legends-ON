@@ -199,9 +199,9 @@ local function buildCliffs(parent: Instance, zone: Zone, rng: Random)
 			local y = -3
 			local tcf = CFrame.new(at) * turn
 			local tw, td = w, d
-			local top: CFrame = tcf
+			local top: CFrame
 			for k = 1, count do
-				local th = base * shares[k] / total + (if k == 1 then 3 else 0)
+				local th = base * shares[k] / total * cliffRng:NextNumber(0.85, 1.15) + (if k == 1 then 3 else 0)
 				if k > 1 then
 					tw *= (1 - Tiers.Shrink) * cliffRng:NextNumber(0.92, 1.05)
 					td *= (1 - Tiers.Shrink) * cliffRng:NextNumber(0.9, 1.05)
@@ -216,7 +216,7 @@ local function buildCliffs(parent: Instance, zone: Zone, rng: Random)
 							cliffRng:NextNumber(-Tiers.Lean, Tiers.Lean)
 						)
 				end
-				local overlap = if k > 1 then 3 else 0 -- sink into the tier below: no gap under a leaning tier
+				local overlap = if k > 1 then 5 else 0 -- sink into the tier below: no gap under a leaning tier
 				local partCf = CFrame.new(tcf.Position.X, y - overlap + (th + overlap) / 2, tcf.Position.Z)
 					* (tcf - tcf.Position)
 				local shade = if k % 2 == 0 then Color3.new(1, 1, 1) else Color3.new()
