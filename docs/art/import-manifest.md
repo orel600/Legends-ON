@@ -188,3 +188,12 @@ The script builds a Model `<Wn>` with the part as its PrimaryPart. An existing `
 - remove W16, W18 and W25 from `CreatureVisualOf`,
 - set their `CreatureDressingConfig` entries to `Enabled = false`.
 
+### Images only (no 3D Importer): 2 recoloured textures for borrowed meshes
+
+Upload these through the Asset Manager / bulk import as Images. Then BOB maps the two ids in a per-slot texture override (`art/creatures/kitbash/README.md`).
+
+| # | File | For | Size |
+|---|---|---|---|
+| 62 | `assets/creatures/w21_mender_color.png` | W21 mender (W2 mesh) | 128² |
+| 63 | `assets/creatures/w24_bulwark_color.png` | W24 bulwark (W6 mesh) | 1024² |
+

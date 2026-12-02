@@ -37,3 +37,20 @@ Once these models are imported as `ServerStorage.Models.Creatures.W16 / W18 / W2
 - **Uploads:** 3 meshes and 2 recoloured textures. W16 keeps W8's palette.
 - **Size:** about 1.5 MB per W18 / W25 FBX (1024² texture embedded) and 43 KB for W16. They are in `assets/creatures/` on this branch; merging them is MAX's call (large binaries).
 - **Process:** same as the import manifest. Add the three rows to `art/import/import_manifest.json` when they're scheduled.
+
+## W21 / W24: recolour only (added 2.12.2026, the gap doc's "visual sameness" item)
+
+W21 (mender) wore the same teal W2 serpent as W12. W24 (bulwark) wore the same grey W6 as W15. Each now has its own **texture** on the **same mesh**, with the same `kitbash_creature.py` (build `none`):
+
+| Slot | Mesh (unchanged) | Recolour | Texture file |
+|---|---|---|---|
+| **W21 mender** | W2 low-poly | `mender`: cream-gold healer body, green trim | `assets/creatures/w21_mender_color.png` (128² palette, as W2's) |
+| **W24 bulwark** | W6 low-poly | `bulwark`: bronze plates, rust patches | `assets/creatures/w24_bulwark_color.png` (1024², as W6's) |
+
+The renders are `w21_compare.jpg` and `w24_compare.jpg`.
+
+**No new meshes:**
+- 2 image uploads (Orel's yes).
+- BOB: a per-slot texture override in `ModelSwap`, setting the clone's MeshPart `TextureID` (or `TextureContent`) for W21 and W24 after cloning the borrowed W2 / W6 model.
+- The dressing stays: the mender's halo and gem, the bulwark's tower shield.
+

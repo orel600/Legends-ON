@@ -50,6 +50,10 @@ PRESETS = {
     # W18 champion: iron body, blood-red dark patches, bone belly, burning red eyes
     "iron_blood": dict(body=(0.60, 0.12, 0.62), dark=(0.99, 0.75, 0.55), light=(0.10, 0.10, 1.00), hot=(0.01, 0.95, 1.15)),
     # W25 brood mother: pale sickly green body, bruised purple patches, pale yellow belly, yellow eyes
+    # W21 mender (W2 serpent): soft healing teal body, deep green patches, white belly, bright green eyes
+    "mender": dict(body=(0.13, 0.28, 1.45), dark=(0.33, 0.60, 0.80), light=(0.30, 0.30, 1.15), hot=(0.33, 0.90, 1.20)),   # cream-gold healer, green trim
+    # W24 bulwark (W6 armored): stone-grey body, bronze patches, pale stone belly, amber eyes
+    "bulwark": dict(body=(0.07, 0.55, 1.05), dark=(0.02, 0.65, 0.65), light=(0.08, 0.50, 1.10), hot=(0.10, 0.95, 1.10)),   # bronze plates, rust
     "sickly": dict(body=(0.24, 0.26, 1.40), dark=(0.80, 0.35, 0.80), light=(0.16, 0.18, 1.10), hot=(0.15, 0.95, 1.15)),
 }
 recol = args.get("recolor") or ""
@@ -143,7 +147,7 @@ def ring(c, R, r, n, m, uv, tilt=(0, 0, 0)):
     bm_new.append((V, F, uv))
 
 lo, hi = world_bbox([ob]); size = hi - lo
-uvs = {}
+uvs = {}; c1 = c2 = c3 = None              # build "none" = recolour only
 build = args["build"]
 if build == "champion":                               # W18: helm + horns + back armour + ridge spikes
     uvs["iron"], c1 = texel_uv((0.08, 0.085, 0.10)); uvs["red"], c2 = texel_uv((0.30, 0.02, 0.02)); uvs["bone"], c3 = texel_uv((0.75, 0.72, 0.62))
