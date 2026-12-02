@@ -48,6 +48,46 @@ local function tintHorizon()
 	end
 end
 
+-- Night sky per area (WorldSceneryConfig.SkyLook): star count switches, moon and sun sizes glide.
+local Look = WorldSceneryConfig.SkyLook
+local sky: Sky? = nil
+local moon, sun = 0, 0
+local orig = { Stars = 3000, Moon = 11, Sun = 21 } -- the place's own sky, given back outside the open world
+
+local function skyStep(zone: any, t: number, on: boolean)
+	if sky == nil or sky.Parent ~= Lighting then
+		local found = Lighting:FindFirstChildOfClass("Sky")
+		if not found then
+			local made = Instance.new("Sky") -- default textures; only the stars and sizes are ours
+			made.Name = "WorldSky"
+			made.Parent = Lighting
+			found = made
+		end
+		sky = found
+		orig = { Stars = found.StarCount, Moon = found.MoonAngularSize, Sun = found.SunAngularSize }
+		moon, sun = found.MoonAngularSize, found.SunAngularSize
+	end
+	local s = sky :: Sky
+	local goal = if not on
+		then orig
+		elseif type(zone) == "string" and Look.Zones[zone] then Look.Zones[zone]
+		else Look.Default
+	if s.StarCount ~= goal.Stars then
+		s.StarCount = goal.Stars
+	end
+	if not on then
+		t = 1 -- stage runs and the arena get their own sky back at once
+	end
+	if math.abs(moon - goal.Moon) + math.abs(sun - goal.Sun) > 0.05 then
+		moon += (goal.Moon - moon) * t
+		sun += (goal.Sun - sun) * t
+		s.MoonAngularSize, s.SunAngularSize = moon, sun
+	elseif s.MoonAngularSize ~= goal.Moon or s.SunAngularSize ~= goal.Sun then
+		moon, sun = goal.Moon, goal.Sun
+		s.MoonAngularSize, s.SunAngularSize = moon, sun
+	end
+end
+
 function SkyClouds.start()
 	local terrain = workspace.Terrain
 	local clouds = terrain:FindFirstChildOfClass("Clouds")
@@ -75,8 +115,14 @@ function SkyClouds.start()
 			local on = WorldZones.isOverworld(zone)
 			if c.Enabled ~= on then
 				c.Enabled = on
+				if not on then
+					-- Studio 2.12: the arena showed the open world's cover; clear it (it fades back in later)
+					cover, density = 0, 0
+					c.Cover, c.Density = 0, 0
+				end
 			end
 			goal = if type(zone) == "string" and Cfg.Zones[zone] then Cfg.Zones[zone] else Cfg.Default
+			skyStep(zone, 0.25, on)
 		end
 		if not c.Enabled then
 			return
