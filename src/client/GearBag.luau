@@ -193,8 +193,11 @@ local function restPose(model: Model)
 	for _, d in model:GetDescendants() do
 		if d:IsA("Motor6D") then
 			link(d.Part0, d.Part1, d.C0 * d.C1:Inverse())
-		elseif (d:IsA("JointInstance") or d:IsA("WeldConstraint")) and d.Part0 and d.Part1 then
-			link(d.Part0, d.Part1, d.Part0.CFrame:ToObjectSpace(d.Part1.CFrame))
+		elseif d:IsA("JointInstance") or d:IsA("WeldConstraint") then -- welds: keep the parts as placed
+			local p0: BasePart?, p1: BasePart? = (d :: any).Part0, (d :: any).Part1
+			if p0 and p1 then
+				link(p0, p1, p0.CFrame:ToObjectSpace(p1.CFrame))
+			end
 		elseif d:IsA("AnimationConstraint") and d.Attachment0 and d.Attachment1 then
 			-- the plain avatar's joints (Asta 3, 2.12: 15 of these, no Motor6D): rest = the attachments meet
 			local a = d.Attachment0.Parent
@@ -394,7 +397,7 @@ local function wornBadge(parent: Instance)
 	b.ZIndex = 4
 	UiKit.corner(b, 11)
 	UiKit.stroke(b, Theme.TextColor, 0, 1.5)
-	local t = UiKit.label(b, "\u{2714}", 15)
+	local t = UiKit.label(b, "✔", 15)
 	t.ZIndex = 4
 	t.TextStrokeTransparency = 1
 	b.Parent = parent

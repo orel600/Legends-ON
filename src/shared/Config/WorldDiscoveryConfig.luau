@@ -92,6 +92,10 @@ local WorldDiscoveryConfig = {
 		TravelCooldown = 6, -- seconds between two travels
 		UseRange = 16, -- you must stand this close to a waystone to travel from it
 		ArriveOffset = Vector3.new(0, 3.5, -7), -- in front of the destination stone
+		-- Zora 2 (Asta's run 2.12: every death sent you to the town centre, 250-480 studs from the fight,
+		-- often behind the shut night gate): dying outside the town wakes you at the attuned waystone
+		-- nearest to where you fell (the Town Gate stone counts, so you are never behind the night gate).
+		RespawnAtNearest = true,
 		RuneColor = C(120, 220, 255),
 		Stone = C(118, 116, 128),
 	},
@@ -476,6 +480,7 @@ local WorldDiscoveryConfig = {
 		LoreAll = "You know the whole story!  +1 Warden Heart",
 		TravelLocked = "Find that waystone first.",
 		TravelFar = "Stand next to a waystone to travel.",
+		RespawnAt = "You wake at the {name} waystone.",
 		TravelBusy = "Not now.",
 		NightOnly = "The ring sleeps. Come back at night.",
 	},

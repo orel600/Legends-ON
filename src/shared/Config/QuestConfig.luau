@@ -24,7 +24,7 @@ local QuestConfig = {
 		{ Id = "boss1", Kind = "BossKill", Goal = 1, Coins = 60, Text = "Defeat a boss" },
 		{ Id = "win1", Kind = "StageWon", Goal = 1, Coins = 80, Text = "Clear Stage 1" },
 		{ Id = "upgrade1", Kind = "Upgrade", Goal = 1, Coins = 30, Text = "Buy an upgrade at the forge or trainer" },
-		{ Id = "earn300", Kind = "CoinsEarned", Goal = 300, Coins = 60, Text = "Earn {goal} coins in runs" },
+		{ Id = "earn300", Kind = "CoinsEarned", Goal = 300, Coins = 60, Text = "Earn {goal} coins" },
 		{
 			Id = "nightmare1",
 			Kind = "NightmareWon",
