@@ -1707,7 +1707,36 @@ local WaveConfig = {
 		PathRecomputeSeconds = 1, -- tuning-v1
 		DirectChaseRange = 40, -- skip pathfinding when the target is this close, on the same level and visible
 		WaypointReachStuds = 3,
-		SwarmRingRadius = 3, -- swarm biters spread around the target at this radius
+		-- SwarmRingRadius is no longer read: the chase ring below spreads EVERY ground melee
+		-- creature, not only biters, and at every distance rather than only beyond twice its reach.
+		-- Kept because DANA's swarm notes cite it.
+		SwarmRingRadius = 3,
+		-- THE CHASE RING (DANA stage23-balance-notes, Orel yes 2.12). A ground melee creature does not
+		-- walk at its target's feet: it takes a slot on a ring around it and stops there.
+		--   ring = clamp(AttackRange x RangeShare, BodySize.X / 2 + BodyGap, AttackRange - RangeSlack)
+		-- The lower bound is the body: nothing stands closer than its own half-width plus some air.
+		-- The upper bound keeps the ring INSIDE its reach, so a creature standing on its ring can
+		-- always attack from there - the formula would be useless otherwise.
+		-- W19 (reach 9, half-body 3.0) stops at 5.5; W10 the same; W16 (reach 4.5, half-body 1.4) 3.9.
+		ChaseRingRangeShare = 0.6,
+		ChaseRingBodyGap = 2.5,
+		ChaseRingRangeSlack = 0.5,
+		-- The re-approach band: it stops inside the ring and chases again only once the target is
+		-- past ring + this. Without the band it shivers between "stop" and "chase" every tick (at
+		-- TickSeconds 0.2 and a player at 16.8 studs/s one tick is 3.4 studs, so 2 is responsive
+		-- without the shiver).
+		ChaseReapproachStuds = 2,
+		-- FOUR slots on the inner ring at any player count; everyone else waits a ring further out.
+		-- Four and not six because a warrior's guard covers ONE direction: with four the player can
+		-- face one, two at the sides and one behind - a perimeter you can read, learn and answer with
+		-- your back to a wall (a wall removes two). At six, guarding is decoration.
+		-- Four of the twelve angles the reposition picker already uses: every third one.
+		ChaseInnerSlots = 4,
+		ChaseOuterRingStuds = 3,
+		-- A creature waiting on the outer ring CIRCLES at this rate instead of standing frozen: a
+		-- frozen body reads as a broken game, and the flyers already hover for that reason. BOB's
+		-- number, not DANA's - slow enough to read as menace rather than a dance.
+		ChaseOuterCircleRadians = 0.5,
 		FlyerDiveTriggerRange = 12, -- tuning-v1: horizontal distance that starts a dive
 		MaxHoverHeight = 12, -- DANA: flyers never hover higher above the surface (tank hook range)
 		FlyerRingRadius = 6, -- BOB: flyers hover around the target on a ring this wide, not all on one point

@@ -146,6 +146,28 @@ local function checkCreatures()
 			end
 		end
 		positiveSize(`{where}.BodySize`, def.BodySize)
+		-- The chase ring's two bounds (DANA 2.12): a body needs room inside the creature's own reach.
+		-- When they cannot both hold, the formula has nothing to say and the creature would stand at
+		-- the edge of its reach with its body overlapping the player. That is a config error, said
+		-- by name at boot rather than silently clamped away.
+		local chase = WaveConfig.Ai
+		if
+			def.Role ~= "Spitter"
+			and def.Role ~= "Flyer"
+			and isNumber(def.AttackRange)
+			and typeof(def.BodySize) == "Vector3"
+		then
+			local floor = def.BodySize.X / 2 + chase.ChaseRingBodyGap
+			local ceiling = def.AttackRange - chase.ChaseRingRangeSlack
+			if floor >= ceiling then
+				warnLine(
+					`{where}: this creature's reach has no room for its body - it stops no closer than `
+						.. `{string.format("%.1f", floor)} (half-body + {chase.ChaseRingBodyGap}) but must stand inside `
+						.. `{string.format("%.1f", ceiling)} (AttackRange {def.AttackRange} - {chase.ChaseRingRangeSlack}). `
+						.. `Raise AttackRange or narrow BodySize.X.`
+				)
+			end
+		end
 		if def.AttackOrigin ~= nil and typeof(def.AttackOrigin) ~= "Vector3" then
 			warnLine(`{where}: AttackOrigin must be a Vector3`)
 		end
