@@ -28,7 +28,7 @@ export type ActionRule = {
 
 -- Per-weapon impact (Combat feel 2.12): until our own file is uploaded the placeholder tick plays,
 -- exactly as before. Pitch ranges differ per weapon so even the placeholder reads a little apart.
-local function impact(custom: string, volume: number, pitch: { number }): SoundDef
+local function impact(custom: string, volume: number, customVolume: number, pitch: { number }): SoundDef
 	return {
 		Ids = { 92090867642655 }, -- PLACEHOLDER: the zap tick HitConfirm uses
 		Volume = volume,
@@ -36,7 +36,7 @@ local function impact(custom: string, volume: number, pitch: { number }): SoundD
 		PlaybackSpeed = pitch,
 		Cooldown = 0.05,
 		Custom = custom,
-		CustomVolume = volume,
+		CustomVolume = customVolume,
 	}
 end
 
@@ -110,9 +110,11 @@ local SoundConfig = {
 			PlaybackSpeed = { 1.4, 1.4 },
 			Cooldown = 0.07,
 		},
-		HitBlade = impact("lo_hit_blade", 0.5, { 0.95, 1.1 }), -- sword / daggers: a meaty slash
-		HitBlunt = impact("lo_hit_blunt", 0.6, { 0.85, 1.0 }), -- the tank's maces / fists: a heavy thud
-		HitMagic = impact("lo_hit_magic", 0.45, { 1.0, 1.15 }), -- mage bolts / bursts: a crackling pop
+		-- Our files' volumes are evened out by Asta 3's measured loudness (2.12): blade -22.1 dB, blunt
+		-- -9.7 dB (12.4 dB hotter: x0.24, then a touch more weight), magic -23.7 dB (x1.2).
+		HitBlade = impact("lo_hit_blade", 0.5, 0.5, { 0.95, 1.1 }), -- sword / daggers: a meaty slash
+		HitBlunt = impact("lo_hit_blunt", 0.6, 0.14, { 0.9, 1.0 }), -- the tank's maces / fists: a heavy thud
+		HitMagic = impact("lo_hit_magic", 0.45, 0.6, { 1.0, 1.1 }), -- mage bolts / bursts: a crackling pop
 	} :: { [string]: SoundDef },
 
 	-- Hit (damage landed) -> impact sound by the ATTACK's action id, first match wins; no match =
