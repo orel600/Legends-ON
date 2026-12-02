@@ -367,7 +367,11 @@ local function poseStep()
 			and (camera.CFrame.Position - rig.root.Position).Magnitude <= Visual.AnimateMaxDistance
 		local deathStart, attackStart = rig.deathStart, rig.attackStart
 		if deathStart then
-			local u = math.min(1, (now - deathStart) / Motion.DeathSeconds)
+			local slow = model:GetAttribute("DeathSeconds") -- Magna 8: the slow-motion fall
+			local u = math.min(
+				1,
+				(now - deathStart) / (if type(slow) == "number" and slow > 0 then slow else Motion.DeathSeconds)
+			)
 			applyPose(rig, bones, MonsterMotion.death(u), math.min(1, u * 8))
 		elseif attackStart then
 			local u = (now - attackStart) / rig.attackSeconds

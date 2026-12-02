@@ -1740,12 +1740,27 @@ local function onDied(combatant: Combatant)
 		fadeCorpse()
 	end
 	local model = creature.model
-	task.delay(Limits.CorpseDespawnSeconds, function()
+	-- a boss's slow-motion fall (BossFightService) keeps its body a little longer
+	local keep = model:GetAttribute("CorpseSeconds")
+	task.delay(if type(keep) == "number" and keep > 0 then keep else Limits.CorpseDespawnSeconds, function()
 		if creatures[model] == creature then
 			creatures[model] = nil
 			model:Destroy()
 		end
 	end)
+end
+
+-- Stands `model` still for `seconds`: no walking, no new attack (an attack already running ends
+-- first). For a boss roar, a war cry or a big telegraphed move (BossFightService).
+function CreatureService.pause(model: Model, seconds: number)
+	local creature = creatures[model]
+	if not creature or not creature.alive then
+		return
+	end
+	creature.phasePauseUntil = math.max(creature.phasePauseUntil, os.clock() + seconds)
+	if creature.humanoid then
+		stopMoving(creature)
+	end
 end
 
 function CreatureService.start()

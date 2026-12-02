@@ -66,6 +66,7 @@ local WorldBossConfig = {
 	GearTier = "Boss", -- GearLootConfig.Drops.Weights row: Rare 20% / Epic 50% / Legendary 30%
 	GearCount = 2, -- gear pieces each
 	TopDamageGear = 1, -- extra pieces for the player who dealt the most damage
+	LootDelaySeconds = 1.2, -- gear and trophies land after the slow-motion fall (BossFightConfig)
 
 	-- ── the rotation (hour number % 3) ──────────────────────────────
 	Bosses = {

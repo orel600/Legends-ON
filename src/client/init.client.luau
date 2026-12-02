@@ -72,6 +72,7 @@ local FriendInvite = require(script.FriendInvite)
 local ShopCard = require(script.ShopCard)
 local WildFeel = require(script.WildFeel)
 local KillJuice = require(script.KillJuice)
+local BossFightFx = require(script.BossFightFx)
 local XpBar = require(script.XpBar)
 local DailyCard = require(script.DailyCard)
 local LegendsBook = require(script.LegendsBook)
@@ -158,6 +159,7 @@ ShopCard.start()
 CreatureTelegraphs.start()
 WildFeel.start() -- extra hit feel on wild-camp creatures only
 KillJuice.start() -- open-world kills: burst per zone, finishing punch, flying coins, streaks
+BossFightFx.start() -- Magna 8: boss / leader intros, rage, "MOVE!", big-hit shake, slow-motion deaths
 StatsPanel.start() -- hero stat points screen (opened from the XP bar / Menu)
 XpBar.start() -- hero level, XP bar, level-up popup + burst
 GearPrompt.start() -- Armory prompts show your own costs / equipped state

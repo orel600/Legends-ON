@@ -15,6 +15,7 @@ local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local BossFightConfig = require(ReplicatedStorage.Shared.Config.BossFightConfig)
 local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
 local WildConfig = require(ReplicatedStorage.Shared.Config.WildConfig)
@@ -26,6 +27,7 @@ local HealthService = require(script.Parent.HealthService)
 local MovementService = require(script.Parent.MovementService)
 local ModelSwap = require(script.Parent.ModelSwap)
 local PlayerData = require(script.Parent.PlayerData)
+local Remotes = require(script.Parent.Remotes)
 local RewardService = require(script.Parent.RewardService)
 local WildLooks = require(script.Parent.WildLooks)
 local WildService = require(script.Parent.WildService)
@@ -218,6 +220,20 @@ local function hitArea(attacker: Model, center: Vector3, radius: number, damage:
 	end
 end
 
+-- A boss power landing: nearby clients shake (BossFightFx "Impact"). Elites stay quiet.
+local function bossImpact(elite: Elite, at: Vector3, radius: number, color: Color3)
+	if not elite.isBoss then
+		return
+	end
+	local payload = { kind = "Impact", at = at, radius = radius, color = color, big = false }
+	for _, player in Players:GetPlayers() do
+		local root = rootOf(player.Character)
+		if root and (root.Position - at).Magnitude <= BossFightConfig.Fx.ImpactShakeRange + radius then
+			Remotes.fireClient("CombatEvent", player, BossFightConfig.Event, payload)
+		end
+	end
+end
+
 -- ── powers ─────────────────────────────────────────────────────────────
 
 local function nearestTarget(elite: Elite, range: number): BasePart?
@@ -257,6 +273,7 @@ local function usePower(elite: Elite, affix: WildEliteConfig.Affix): boolean
 				return
 			end
 			local pool = disc(at, affix.Radius, affix.Color, 0, 0.25)
+			bossImpact(elite, at, affix.Radius, affix.Color)
 			local fire = Instance.new("Fire")
 			fire.Size = affix.Radius * 1.2
 			fire.Heat = 4
@@ -286,6 +303,7 @@ local function usePower(elite: Elite, affix: WildEliteConfig.Affix): boolean
 			end
 			flash(at + Vector3.new(0, 1, 0), Vector3.new(affix.Radius * 2, 2, affix.Radius * 2), affix.Color, 0.2)
 			hitArea(model, at, affix.Radius, affix.Damage, "WildFrostNova")
+			bossImpact(elite, at, affix.Radius, affix.Color)
 		end)
 		return true
 	elseif affix.Power == "Lightning" then
@@ -311,6 +329,7 @@ local function usePower(elite: Elite, affix: WildEliteConfig.Affix): boolean
 						0.12
 					)
 					hitArea(model, at, affix.Radius, affix.Damage, "WildLightning")
+					bossImpact(elite, at, affix.Radius, affix.Color)
 				end)
 			end
 		end
@@ -849,7 +868,14 @@ local function tick()
 				if now >= power.nextAt and power.affix.Power ~= "Lifesteal" then
 					local used = usePower(elite, power.affix)
 					-- not used (nobody in range): try again soon instead of waiting a whole cooldown
-					power.nextAt = now + (if used then power.affix.Cooldown + rng:NextNumber(0, 1) else 1)
+					-- an enraged boss (BossFightService) uses its powers more often
+					local cooldown = power.affix.Cooldown
+						* (
+							if model:GetAttribute(BossFightConfig.EnragedAttribute) == true
+								then BossFightConfig.Enrage.PowerCooldownScale
+								else 1
+						)
+					power.nextAt = now + (if used then cooldown + rng:NextNumber(0, 1) else 1)
 				end
 			end
 		end
