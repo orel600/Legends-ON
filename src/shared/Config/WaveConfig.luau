@@ -107,6 +107,19 @@ export type CreatureType = {
 		Damage: number,
 		Cooldown: number,
 	}?,
+	-- A RANGED POKE as a second (or third) attack, modelled on the Spitter role: a lock-on ray, so it
+	-- lands where the target IS when it goes off, not where they were when it started. That is the
+	-- whole point of it (DANA archer-kite 2.12: the leap, the charge and the swing all commit to a
+	-- point and arrive late, so a target that keeps walking is never hit by any of them). Fires only
+	-- between MinRange and MaxRange, with its own cooldown; the target's height does not matter, so it
+	-- reaches someone standing on the dais. Not gated by a phase: see W10's own comment.
+	Ranged: {
+		MinRange: number, -- closer than this it swings instead
+		MaxRange: number,
+		TellSeconds: number, -- the whole windup, lit with the shared tell before the hit lands
+		Damage: number,
+		Cooldown: number,
+	}?,
 	-- Health phases (boss-phases-v1). In order, highest AtFraction first; AtFraction is a fraction of the
 	-- max health the creature spawned with (solo 600 -> 396 / 198). Crossing one: the creature finishes
 	-- what it is doing, then does nothing for PauseSeconds with the shared windup tell lit, then the phase
@@ -429,6 +442,25 @@ local WaveConfig = {
 				MaxRange = 30,
 				Damage = 25, -- boss-phases-v1
 				Cooldown = 10, -- boss-phases-v1
+			},
+			-- Ranged poke (DANA archer-kite 2.12, Orel yes): the boss's other three tools all commit to
+			-- a point and arrive late, so 15 attacks missed a moving archer and safety never moved
+			-- even after the reach went to 30. This one is a lock-on ray like the spitter's spit: it
+			-- lands where the target is, and the 0.7 s tell is the whole windup.
+			-- DELIBERATELY NOT PHASE-GATED, unlike the leap (66%) and the charge (33%): in phase 1 the
+			-- boss has only its 8-stud swing, which is exactly where the free ride was. Gating it
+			-- would fix two thirds of the fight again, which is what the reach change already did.
+			-- TUNED DOWN after QUINN's first run (MAX 2.12): at 13 every 3.5 s, 9 of 13 pokes landed
+			-- and the kiting archer was DOWN at 40 s - 0 risk became a short fight. 8 every 5 s is
+			-- about 1.6 damage a second, so standing exposed costs roughly a minute of a level-5
+			-- archer's health: enough that distance is not free, slow enough that breaking line of
+			-- sight at the dais pillar is the skill rather than a reflex. The tell did not change.
+			Ranged = {
+				MinRange = 10, -- inside this it swings (AttackRange 8) or closes
+				MaxRange = 40,
+				TellSeconds = 0.7,
+				Damage = 8, -- was 13: see above
+				Cooldown = 5, -- was 3.5
 			},
 			GapCloseMaxRise = 3, -- BOB, tunable (QUINN fix/boss-dais-reach: the room-4 dais is 5 up; stairs are 1 per step)
 			Phases = {

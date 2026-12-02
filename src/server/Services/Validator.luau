@@ -198,6 +198,28 @@ local function checkCreatures()
 				warnLine(`{cw}: a Charger already charges (its attack); Charge is for other roles`)
 			end
 		end
+		local ranged = def.Ranged
+		if ranged then
+			local rw = `{where}.Ranged`
+			for _, field in { "MaxRange", "TellSeconds", "Cooldown" } do
+				positive(rw, ranged, field)
+			end
+			for _, field in { "MinRange", "Damage" } do
+				positive(rw, ranged, field, false, true)
+			end
+			if isNumber(ranged.MinRange) and isNumber(ranged.MaxRange) and ranged.MinRange >= ranged.MaxRange then
+				warnLine(`{rw}: MinRange ({ranged.MinRange}) must be < MaxRange ({ranged.MaxRange})`)
+			end
+			-- Inside its own swing's reach the poke would REPLACE the swing instead of covering distance.
+			if isNumber(ranged.MinRange) and isNumber(def.AttackRange) and ranged.MinRange < def.AttackRange then
+				warnLine(
+					`{rw}: MinRange ({ranged.MinRange}) is inside AttackRange ({def.AttackRange}): it would poke instead of swinging`
+				)
+			end
+			if def.Role == "Spitter" then
+				warnLine(`{rw}: a Spitter already shoots (its attack); Ranged is for other roles`)
+			end
+		end
 		positive(where, def, "GapCloseMaxRise", true, true)
 		local spawner = def.Spawner
 		if spawner and not types[spawner.Type] then

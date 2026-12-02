@@ -67,6 +67,7 @@ export type Creature = {
 	attackId: string,
 	leapId: string?,
 	chargeId: string?, -- a non-Charger's charge (W10 phase 3)
+	rangedId: string?, -- a ranged poke (W10), def.Ranged
 	leapOpen: boolean, -- Phases: closed until a phase opens it
 	chargeOpen: boolean,
 	phase: number, -- index into def.Phases of the last phase entered (0 = none yet)
@@ -263,6 +264,7 @@ function CreatureService.spawn(
 		attackId = Creatures.attackId(typeId),
 		leapId = if def.Leap then Creatures.leapId(typeId) else nil,
 		chargeId = if def.Charge then Creatures.chargeId(typeId) else nil,
+		rangedId = if def.Ranged then Creatures.rangedId(typeId) else nil,
 		leapOpen = not phaseOpens(def, "EnableLeap"),
 		chargeOpen = not phaseOpens(def, "EnableCharge"),
 		phase = 0,
@@ -1299,6 +1301,29 @@ local function think(creature: Creature)
 			CombatLog.line(model, target, chargeId, 0, `rejected:{reason}`)
 		end
 		creature.progressAt = os.clock()
+		return
+	end
+
+	-- A ranged poke (W10), after the leap and the charge on purpose: those two close the gap, and
+	-- this one is what makes standing off cost something while they cool. No height check, unlike
+	-- them - a ray reaches the dais, which is the point - and no phase gate (WaveConfig).
+	local ranged = def.Ranged
+	local rangedId = creature.rangedId
+	if
+		ranged
+		and rangedId
+		and distance >= ranged.MinRange
+		and distance <= ranged.MaxRange
+		and ActionState.cooldownReady(model, rangedId)
+		and HitQuery.hasLineOfSight(root, targetCombatant)
+	then
+		stopMoving(creature)
+		face(creature, targetRoot.Position)
+		local reason = AttackService.tryStartAction(model, rangedId, facing, target, 1)
+		if reason and reason ~= "on cooldown" then
+			CombatLog.line(model, target, rangedId, 0, `rejected:{reason}`)
+		end
+		creature.progressAt = os.clock() -- standing still to shoot is not "stuck"
 		return
 	end
 

@@ -118,6 +118,34 @@ function Creatures.chargeId(typeId: string): string
 	return `{typeId}_Charge`
 end
 
+-- A ranged poke (W10): the spitter's lock-on ray as a second attack, on its own cooldown.
+function Creatures.rangedId(typeId: string): string
+	return `{typeId}_Ranged`
+end
+
+for typeId, def in WaveConfig.CreatureTypes do
+	local ranged = def.Ranged
+	if ranged then
+		local base = actions[Creatures.attackId(typeId)]
+		actions[Creatures.rangedId(typeId)] = {
+			DisplayName = `{typeId} ranged`,
+			-- Windup IS the tell: nothing moves, the tell is lit, then the ray lands.
+			Windup = ranged.TellSeconds,
+			TellSeconds = ranged.TellSeconds,
+			Active = 0.1,
+			Recovery = CREATURE_RECOVERY,
+			Cooldown = ranged.Cooldown,
+			Damage = ranged.Damage,
+			Range = ranged.MaxRange,
+			MaxTargets = 1,
+			Shape = { Kind = "Ray" }, -- the spitter's shape: it hits where the target is now
+			Guardable = true,
+			LockOn = true, -- re-checked on release: the target must still be in range and visible
+			OriginOffset = base.OriginOffset,
+		}
+	end
+end
+
 -- The swing a phase with its own AttackInterval uses (same attack, another cooldown). `index` is the
 -- position in def.Phases; the id carries the GAME phase number (Phases[1] = phase 2, as in the logs).
 function Creatures.phaseAttackId(typeId: string, index: number): string
