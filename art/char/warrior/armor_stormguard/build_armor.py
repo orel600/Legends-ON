@@ -178,12 +178,12 @@ def tube(name, bone, ts, tier, band, n=12, flare=None, gap=GAP, arc=None, bones=
     return new_obj(name, v, fc, c, bone, tier, follow)
 
 
-def cap(name, side, tier, lats, lon_arc, n=11, gap=0.07, scale=None, band=None):
+def cap(name, side, tier, lats, lon_arc, n=11, gap=0.07, scale=None, band=None, reach=1.6, min_r=0.25):
     """pauldron: a conformed spherical cap over the shoulder joint, outward half; rows by latitude (deg)"""
     sb = side + 'UpperArm'; h = SEGS[sb][0]
     out = Vector((1 if side == 'Left' else -1, 0, 0)); up = Vector((0, 0, 1)); fw = Vector((0, -1, 0))
     c = h + out * 0.05 + up * 0.05
-    pts = [p for b in ('UpperTorso', sb) for p, _ in PTS[b] if (p - c).length < 1.6]
+    pts = [p for b in ('UpperTorso', sb) for p, _ in PTS[b] if (p - c).length < reach]
     rows = []
     for i, lat in enumerate(lats):
         row = []
@@ -191,7 +191,7 @@ def cap(name, side, tier, lats, lon_arc, n=11, gap=0.07, scale=None, band=None):
             lon = lon_arc[0] + (lon_arc[1] - lon_arc[0]) * j / (n - 1)
             d = (out * (math.cos(math.radians(lat)) * math.cos(math.radians(lon)))
                  + fw * (math.cos(math.radians(lat)) * math.sin(math.radians(lon))) + up * math.sin(math.radians(lat)))
-            best = 0.25
+            best = min_r
             for p in pts:
                 q = p - c; r = q.length
                 if r > 1e-4 and q.dot(d) / r > math.cos(math.radians(20)):
