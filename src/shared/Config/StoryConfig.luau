@@ -503,6 +503,7 @@ local StoryConfig = {
 		BossAwake = "The Tyrant is already awake! Follow the arrow.",
 		BossCalled = "The ground shakes... the Tyrant wakes at the Old Stones in 10 seconds. Get ready!",
 		BossWait = "The altar is still cooling. Try again in a moment.",
+		BossBlocked = "A world boss roams the land. The altar stays silent until it falls.",
 		NotYet = "Not now.",
 	},
 }

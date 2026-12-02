@@ -23,6 +23,7 @@ local GearService = require(script.Parent.GearService)
 local HealthService = require(script.Parent.HealthService)
 local MovementService = require(script.Parent.MovementService)
 local PlayerData = require(script.Parent.PlayerData)
+local PlayerService = require(script.Parent.PlayerService)
 local Remotes = require(script.Parent.Remotes)
 local RewardService = require(script.Parent.RewardService)
 
@@ -460,6 +461,18 @@ function GearLootService.start()
 	end)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		dry[player] = nil
+	end)
+	-- Leaving (or shutdown) with gear still on the ground: it goes into the bag first.
+	-- Registered before PlayerData.start(), so this runs before the leave save (audit 2.12 #11).
+	PlayerService.onLeave(function(player: Player)
+		for i = #drops, 1, -1 do
+			local drop = drops[i]
+			if drop.owner == player then
+				collect(drop)
+				drop.host:Destroy()
+				table.remove(drops, i)
+			end
+		end
 	end)
 	task.spawn(function()
 		while true do

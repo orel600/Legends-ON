@@ -483,6 +483,8 @@ local function onObject(player: Player, objectId: string)
 		})
 		if result == "Awake" then
 			RewardService.notify(player, Cfg.Text.BossAwake)
+		elseif result == "Blocked" then
+			RewardService.notify(player, Cfg.Text.BossBlocked)
 		elseif result == "Called" then
 			lastCall[player] = now
 			RewardService.notify(player, Cfg.Text.BossCalled)

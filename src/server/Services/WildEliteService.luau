@@ -894,6 +894,9 @@ function WildEliteService.callBoss(lairName: string, delaySeconds: number, tunin
 	if boss.state == "Awake" then
 		return "Awake"
 	end
+	if bossBlocked and bossBlocked() then
+		return "Blocked" -- the hourly world boss is coming or awake: one boss at a time
+	end
 	for i, lair in BossCfg.Lairs do
 		if lair.Name == lairName then
 			calledLair = i
@@ -959,9 +962,15 @@ function WildEliteService.reportKill(player: Player, affixId: string)
 	end
 end
 
+-- True while an awake Gnarlhorn has players near it (a fight is on): the world boss waits.
+function WildEliteService.isBossFighting(): boolean
+	return boss.state == "Awake" and os.clock() - boss.lastNearAt < BossCfg.SleepSeconds
+end
+
 -- Puts an awake Gnarlhorn back to sleep (the hourly world boss is coming: one boss at a time).
+-- Never during a fight: WorldBossService waits for isBossFighting() to end first.
 function WildEliteService.sleepBoss()
-	if boss.state ~= "Awake" then
+	if boss.state ~= "Awake" or WildEliteService.isBossFighting() then
 		return
 	end
 	clearBossRoom()

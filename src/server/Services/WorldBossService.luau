@@ -343,7 +343,9 @@ end
 local function tick()
 	local now = os.time()
 	if s.state == "Idle" then
-		if now >= s.wakeAt - Cfg.WarnSeconds then
+		if now >= s.wakeAt - Cfg.WarnSeconds and WildEliteService.isBossFighting() then
+			s.wakeAt += 60 -- a Gnarlhorn fight is on: never cut it short, come a minute later
+		elseif now >= s.wakeAt - Cfg.WarnSeconds then
 			local boss = bossFor(s.wakeAt)
 			s.state = "Coming"
 			s.boss = boss
