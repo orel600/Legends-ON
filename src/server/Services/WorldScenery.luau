@@ -64,10 +64,15 @@ local function buildApron(parent: Instance)
 	local x0, x1, z0, z1 = bounds()
 	local xs, zs = { x0 - A.Reach, x1 + A.Reach }, { z0 - A.Reach, z1 + A.Reach }
 	for _, box in Cfg.Walkable do
-		table.insert(xs, box.X.Min)
-		table.insert(xs, box.X.Max)
-		table.insert(zs, box.Z.Min)
-		table.insert(zs, box.Z.Max)
+		-- each edge, plus a line Band studs out on both sides of it: a cell's sector is its centre's
+		-- nearest box, so a narrow strip along an edge goes to the box it borders (Studio 2.12: the
+		-- 300-stud snow cell north of the meadow's corners started right at the grass, a hard cream wall)
+		for _, d in { -A.Band, 0, A.Band } do
+			table.insert(xs, box.X.Min + d)
+			table.insert(xs, box.X.Max + d)
+			table.insert(zs, box.Z.Min + d)
+			table.insert(zs, box.Z.Max + d)
+		end
 	end
 	table.sort(xs)
 	table.sort(zs)
