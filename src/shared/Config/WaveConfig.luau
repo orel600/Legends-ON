@@ -399,9 +399,14 @@ local WaveConfig = {
 			-- anything else freezes the boss in phase 1 while it cannot leap (boss-phases-v1).
 			Leap = {
 				MinRange = 10, -- boss-phases-v1
-				MaxRange = 24, -- boss-phases-v1
+				-- 24 -> 30 (DANA archer-kite-fix-options option 1, Orel yes 2.12): every tool the boss
+				-- had stopped at 24 studs while it walks at 0.7 (11.2 vs an archer's 16.8), so anyone
+				-- who kept walking past 24 could not be touched at all. The tell is NOT shortened and
+				-- the walk speed is NOT changed. NOTE: FlightSeconds stays 0.6, so the longest leap now
+				-- covers 30 studs in that time instead of 24 - the same warning, a faster flight.
+				MaxRange = 30,
 				TellSeconds = 0.8, -- the shared tell, do not shorten
-				MaxDistance = 24, -- boss-phases-v1
+				MaxDistance = 30,
 				Height = 7, -- boss-phases-v1
 				FlightSeconds = 0.6, -- boss-phases-v1
 				ImpactSize = Vector3.new(12, 6, 12), -- boss-phases-v1
@@ -419,7 +424,9 @@ local WaveConfig = {
 				SpeedScale = 2.2, -- boss-phases-v1
 				Distance = 30, -- boss-phases-v1
 				MinRange = 12, -- boss-phases-v1: no point-blank charge after a parry push (4 / 6 studs)
-				MaxRange = 24, -- boss-phases-v1
+				-- 24 -> 30, with the same reason as the leap above. Internally consistent: the charge
+				-- already TRAVELS 30 studs (Distance), so the band it opens in now matches its reach.
+				MaxRange = 30,
 				Damage = 25, -- boss-phases-v1
 				Cooldown = 10, -- boss-phases-v1
 			},
