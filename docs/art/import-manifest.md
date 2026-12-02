@@ -246,3 +246,4 @@ These are 256² transparent PNGs, 13 image uploads. BOB maps them in `QuestConfi
 | 83 | `assets/ui/icons/streak_day5.png` | streak tile, 32 px (DailyConfig.Icons) |
 | 84 | `assets/ui/icons/streak_day6.png` | streak tile, 32 px (DailyConfig.Icons) |
 | 85 | `assets/ui/icons/streak_day7.png` | streak tile, 32 px (DailyConfig.Icons) |
+| 86 | `assets/ui/icons/streak_day7_wide.png` | the wider day-7 tile, about 48 × 32 px (3:2). Upload it if BOB uses the wide tile; 85 is the square fallback |
