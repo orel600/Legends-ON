@@ -42,6 +42,7 @@ local TownProps = require(script.Parent.TownProps)
 local WildEliteService = require(script.Parent.WildEliteService)
 local WildGearService = require(script.Parent.WildGearService)
 local WildService = require(script.Parent.WildService)
+local PromptGuard = require(script.Parent.PromptGuard)
 
 type Chapter = Cfg.Chapter
 type Step = Cfg.Step
@@ -625,6 +626,9 @@ local function buildNpc(folder: Instance, id: string, npc: Cfg.Npc)
 	local body = m.PrimaryPart :: BasePart
 	local prompt = addPrompt(body, "StoryNpcPrompt", npc.Name, "Talk")
 	prompt.Triggered:Connect(function(player: Player)
+		if not PromptGuard.allow(player, prompt) then
+			return
+		end
 		onNpc(player, id)
 	end)
 	npcModels[id] = m
@@ -720,6 +724,9 @@ local function buildObject(folder: Instance, id: string, object: Cfg.Object)
 	CollectionService:AddTag(m, "StoryObject")
 	local prompt = addPrompt(base, "StoryObjectPrompt", object.Name, object.Action)
 	prompt.Triggered:Connect(function(player: Player)
+		if not PromptGuard.allow(player, prompt) then
+			return
+		end
 		onObject(player, id)
 	end)
 	m.Parent = folder

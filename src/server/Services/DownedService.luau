@@ -29,6 +29,16 @@ local savedMovement: { [Model]: SavedMovement } = {}
 local revives: { [Model]: Revive } = {} -- reviver -> revive in progress
 local stampCounter = 0
 
+-- Is someone mid-channel on this player right now?
+local function beingRevived(model: Model): boolean
+	for _, revive in revives do
+		if revive.target == model then
+			return true
+		end
+	end
+	return false
+end
+
 -- While Downed the SERVER holds the position: the root is put on the ground and anchored, so a
 -- client WalkSpeed override cannot crawl. WalkSpeed/Jump are zeroed too. Undone on revive or death.
 local function freeze(model: Model)
@@ -110,13 +120,26 @@ local function onDowned(combatant: Combatant)
 	freeze(model)
 	local bleedout = bleedoutFor(model)
 	CombatLog.line(nil, model, "downed", 0, `downed (bleedout {bleedout}s)`)
-	task.delay(bleedout, function()
-		if downedSince[model] == stamp then
-			downedSince[model] = nil
-			CombatLog.line(nil, model, "downed", 0, "bled out")
-			HealthService.kill(model, nil)
+	-- The solo bleedout out in the world (SoloBleedoutSeconds) is as short as a revive channel
+	-- (ReviveSeconds), and the ally check happens ONCE, when you go down: with a teammate just
+	-- outside SoloAllyRange at that moment, they could run over, start reviving, and you still died
+	-- mid-channel, every time (code review, 2.12). So when the timer comes up and a rescue is
+	-- actually in progress, it gets the time it needs instead of dying under the reviver's hands.
+	-- Nothing else changes: with no revive running, the bleedout is exactly as long as before.
+	local function bleedOut()
+		if downedSince[model] ~= stamp then
+			return -- revived, or already dead
 		end
-	end)
+		if beingRevived(model) then
+			CombatLog.line(nil, model, "downed", 0, "bleedout held: a revive is in progress")
+			task.delay(Settings.ReviveSeconds, bleedOut)
+			return
+		end
+		downedSince[model] = nil
+		CombatLog.line(nil, model, "downed", 0, "bled out")
+		HealthService.kill(model, nil)
+	end
+	task.delay(bleedout, bleedOut)
 end
 
 -- Ends Downed right now with `fraction` (default ReviveHealthFraction) of max health.

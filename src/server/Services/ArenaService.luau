@@ -1,6 +1,6 @@
 --!strict
--- Builds the arena greybox from ArenaConfig once at server start: every room (stage 1 = 1-4, stage 2 =
--- 5-8) in one line along -Z,
+-- Builds the arena greybox from ArenaConfig once at server start: every room (stage 1 = 1-4,
+-- stage 2 = 5-8, stage 3 = 9-12) in one line along -Z,
 -- each with floor, walls, platforms/steps/gaps and dead trees, joined by short corridors with a
 -- gate. Gates open when the director unlocks a room. Dark lighting + mist while a run is on.
 
@@ -16,7 +16,7 @@ local ModelInventory = require(script.Parent.ModelInventory)
 
 local ArenaService = {}
 
-local ROOM_COUNT = #ArenaConfig.Rooms -- 8: stage 1 (1-4) + stage 2 (5-8)
+local ROOM_COUNT = #ArenaConfig.Rooms -- 12 today: stage 1 (1-4), stage 2 (5-8), stage 3 (9-12)
 local ROOM_COUNT_INTERNAL = ROOM_COUNT
 local STAND_HEIGHT = 3.5 -- root height above the floor for a standing character
 local walkable: { Instance } = {} -- floors, blocks, steps: what a player can be placed on

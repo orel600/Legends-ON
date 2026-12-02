@@ -29,6 +29,7 @@ local PlayerData = require(script.Parent.PlayerData)
 local RewardService = require(script.Parent.RewardService)
 local StatusService = require(script.Parent.StatusService)
 local TownProps = require(script.Parent.TownProps)
+local PromptGuard = require(script.Parent.PromptGuard)
 
 type Item = GearConfig.Item
 type Combatant = HealthService.Combatant
@@ -1231,6 +1232,9 @@ local function display(parent: Instance, cf: CFrame, id: string, item: Item)
 	prompt.Parent = shown
 	CollectionService:AddTag(prompt, "GearPrompt")
 	prompt.Triggered:Connect(function(player: Player)
+		if not PromptGuard.allow(player, prompt) then
+			return
+		end
 		onPrompt(player, id)
 	end)
 end
@@ -1294,6 +1298,9 @@ local function displaySet(parent: Instance, cf: CFrame, setId: string)
 	prompt.Parent = body
 	CollectionService:AddTag(prompt, "GearPrompt")
 	prompt.Triggered:Connect(function(player: Player)
+		if not PromptGuard.allow(player, prompt) then
+			return
+		end
 		onSetPrompt(player, setId)
 	end)
 end

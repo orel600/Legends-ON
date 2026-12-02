@@ -171,6 +171,12 @@ local TownConfig = {
 			Haze = 1.4,
 		},
 		Grade = { Brightness = 0.02, Contrast = 0.08, Saturation = 0.12, TintColor = C(255, 246, 232) },
+		-- The Atmospheres OUR OWN stage run parents to Lighting (ArenaService's "ArenaMist"): while one
+		-- of these is there, the town hands the sky over. Anything else in Lighting is not a sky owner.
+		-- A place file's own template Atmosphere (Orel's dev place has one simply called "Atmosphere")
+		-- counted as one before, and then the clock, the gate, the lever, the bell and the newcomer
+		-- call-down stopped for the whole server (QUINN, 2.12). A new sky system adds its name here.
+		RunAtmosphereNames = { ArenaMist = true } :: { [string]: boolean },
 	},
 
 	Palette = {

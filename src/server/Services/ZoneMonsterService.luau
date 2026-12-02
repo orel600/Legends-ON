@@ -13,6 +13,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
 local WildConfig = require(ReplicatedStorage.Shared.Config.WildConfig)
 local ZoneMonsterConfig = require(ReplicatedStorage.Shared.Config.ZoneMonsterConfig)
+local CreatureService = require(script.Parent.CreatureService)
 
 local ZoneMonsterService = {}
 
@@ -235,7 +236,20 @@ function ZoneMonsterService.start()
 			campIdByRoom[WildConfig.FirstRoomId + i] = def.Id
 		end
 	end
-	local creatures = workspace:WaitForChild("Creatures")
+	-- CreatureService.start() makes this folder and runs before us (server/init.server), and the name
+	-- comes from CreatureService itself: ModelSwapConfig.CreaturesFolder names the TEMPLATE folder in
+	-- ServerStorage, which only happens to be spelled the same. A plain WaitForChild would wait for
+	-- ever if the order ever changed, and because start() is called straight through, every service
+	-- after this one would never start - gear, gather, shop, story, pets, errands, the lot.
+	local name = CreatureService.FOLDER_NAME
+	local creatures = workspace:WaitForChild(name, ZoneMonsterConfig.FolderWaitSeconds)
+	if not creatures then
+		warn(
+			`[ZoneMonster] no workspace.{name} after {ZoneMonsterConfig.FolderWaitSeconds}s:`
+				.. " zone monsters keep the placeholder look (CreatureService must start first)"
+		)
+		return
+	end
 	creatures.ChildAdded:Connect(function(child: Instance)
 		if child:IsA("Model") then
 			task.defer(function() -- after ModelSwap.applyCreature (same frame as parenting)

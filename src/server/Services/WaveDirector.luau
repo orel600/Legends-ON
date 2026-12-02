@@ -340,6 +340,13 @@ local function padTick()
 		partyWaitSince = 0
 	end
 
+	if count == 0 then
+		-- Pad empty: forget the party wait, so the next group gets its full WaitForPartySeconds.
+		-- Without this the latch kept the timestamp of the first wait that ran out (it is only
+		-- cleared above when nobody is missing), so every later run read a long-expired deadline
+		-- and waited for nobody: ready-up worked exactly once per server (code review, 2.12).
+		partyWaitSince = 0
+	end
 	if count == 0 or blocked then
 		countdownEndsAt = 0
 	elseif countdownEndsAt == 0 then
@@ -347,6 +354,7 @@ local function padTick()
 	elseif now() >= countdownEndsAt then
 		countdownEndsAt = 0
 		padCount = 0
+		partyWaitSince = 0 -- this run is going: the next one waits for its own party from scratch
 		WaveDirector.startRun(padStage)
 	end
 end

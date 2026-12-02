@@ -19,6 +19,7 @@ local MarketDressing = require(script.Parent.MarketDressing)
 local TownOutline = require(ReplicatedStorage.Shared.TownOutline)
 local TownProps = require(script.Parent.TownProps)
 local TutorialRewardService = require(script.Parent.TutorialRewardService)
+local PromptGuard = require(script.Parent.PromptGuard)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 
 local Pal = TownConfig.Palette
@@ -637,7 +638,10 @@ local function buildGate()
 		prompt.RequiresLineOfSight = false
 		prompt.Enabled = false
 		prompt.Parent = entry[1]
-		prompt.Triggered:Connect(function()
+		prompt.Triggered:Connect(function(player: Player)
+			if not PromptGuard.allow(player, prompt) then
+				return -- the bell and the lever stand AT the gate: no calling the bridge down from afar
+			end
 			callDownUntil = os.clock() + Bridge.CallDownSeconds
 			playSound(TownConfig.BellSoundIds, bell, TownConfig.BellVolume)
 		end)
@@ -1167,7 +1171,9 @@ local function applyLook()
 end
 
 -- Another system owns the sky while any "<Name>_State" attribute on ReplicatedStorage is not Idle
--- (Stage 1 / Stage 2 runs), or while someone else's Atmosphere is in Lighting.
+-- (Stage 1 / Stage 2 runs), or while a run's own Atmosphere is in Lighting
+-- (TownConfig.Lighting.RunAtmosphereNames). An Atmosphere we do not know is left alone: the place
+-- file's own one is not a sky owner, and treating it as one stopped the town clock for good.
 local function skyBusy(): boolean
 	for name, value in ReplicatedStorage:GetAttributes() do
 		if string.sub(name, -6) == "_State" and value ~= nil and value ~= "Idle" then
@@ -1175,7 +1181,7 @@ local function skyBusy(): boolean
 		end
 	end
 	for _, child in Lighting:GetChildren() do
-		if child:IsA("Atmosphere") and child ~= haze then
+		if child:IsA("Atmosphere") and child ~= haze and TownConfig.Lighting.RunAtmosphereNames[child.Name] then
 			return true
 		end
 	end
