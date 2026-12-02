@@ -134,3 +134,12 @@ Studio can't run an executor's `fireproximityprompt`. So the "before" side never
   - Players can't finish Find errands, so this needs BOB.
 - **B (Minor):** the "Fan Volley" skill card shows a missing-glyph box before the name.
 - **Note:** a modal card (Daily Reward) hides every prompt while it is open; that is by design.
+
+## Errand Find diagnosis (fix/errand-find, 2-3.12)
+
+| Build | Result |
+|---|---|
+| 19552db, first session (old Studio version) | Basket find prompt never shown. A fresh local prompt on the Basket part (RequiresLineOfSight = false) didn't show either; a local part 6 studs away showed its prompt |
+| 97d9527 (after the Studio auto-update) | Checks 1 and 3: Enabled, 4.15 studs, parent Find_Basket.Basket, exists on the client, shown. Picked up and handed in (+20). Fan Volley shows 🏹 |
+| 19552db again, new Studio version, Nell net errand | Checks 1 and 3: Enabled, 5.21 studs, parent Find_Net.Net, present, **PromptShown fired**, picked up (1/1). The beacon sat INSIDE the model (Find_Net.ErrandBeam) and still didn't block the prompt. **The first failure does not reproduce:** neither the beacon nor the view bookkeeping is proven as the cause; the most likely cause is environmental (old Studio build or session state) |
+| 4d5d82f | Beacon in workspace.ErrandBeams at the spindle, the same tall glow. Shown, picked up (beacon gone), Ida hand-in +25, no beam left anywhere. Stray beam after a stream-out: **NOT TESTED**. StreamOutBehavior = Opportunistic, radius 1024; the find model was still the same instance after 30 s at about 1,600 studs |
