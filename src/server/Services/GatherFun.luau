@@ -22,7 +22,7 @@ type ToolTier = GatherFunConfig.ToolTier
 
 -- What GatherFun needs from GatherService (passed in by init, so the two never require each other).
 type Bag = {
-	add: (player: Player, item: string, amount: number) -> (),
+	add: (player: Player, item: string, amount: number, reason: string?) -> (),
 	spend: (player: Player, costs: { [string]: number }) -> boolean,
 	count: (player: Player, item: string) -> number,
 	describe: (costs: { [string]: number }) -> string,
@@ -95,7 +95,7 @@ local function onUpgrade(player: Player)
 	end
 	if nextTier.Coins > 0 and not RewardService.spendCoins(player, nextTier.Coins, "tool upgrade") then
 		for item, amount in nextTier.Cost do
-			bagApi.add(player, item, amount) -- give the items back
+			bagApi.add(player, item, amount, "refund") -- exactly what was taken: no pet bonus on a refund
 		end
 		return
 	end
