@@ -1634,8 +1634,16 @@ local WaveConfig = {
 			{ Offset = Vector3.new(-60, 0, 0), Radius = 4 },
 			{ Offset = Vector3.new(60, 0, 0), Radius = 4 },
 		},
+		-- Four points, not one (QUINN 2.12): with a single 2-stud point at the room centre, a player
+		-- standing near it blocked the spawn for as long as they stood there - wave 26 spawned nothing
+		-- for 274.9 s and cleared 2 s before the run-losing timeout. A ring of candidates means
+		-- "in the middle" no longer means "exactly here", and pickSpawn's last-resort fallback
+		-- (WaveDirector) covers even the case where a player stands on all four.
 		Center = {
-			{ Offset = Vector3.new(0, 0, -20), Radius = 2 },
+			{ Offset = Vector3.new(0, 0, -20), Radius = 4 },
+			{ Offset = Vector3.new(-16, 0, -20), Radius = 4 },
+			{ Offset = Vector3.new(16, 0, -20), Radius = 4 },
+			{ Offset = Vector3.new(0, 0, -36), Radius = 4 },
 		},
 		-- On the raised levels (room 3: the two top platforms, 8 up). The ground probe finds the top.
 		High = {
