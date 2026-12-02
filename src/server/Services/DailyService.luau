@@ -87,6 +87,10 @@ end
 
 -- Register before PlayerData.start() and before Remotes.publish().
 function DailyService.start()
+	-- TEST BRANCH ONLY, NEVER MERGE (test/failed-service-probe, for QUINN on feat/failed-service-flag):
+	-- a deliberate failure in the middle of a service's start, so the flag, the summary line, the
+	-- ServerFailedServices attribute and the refused remote can all be seen at once.
+	error("test/failed-service-probe: deliberate DailyService failure")
 	PlayerData.onLoaded(function(player: Player, _data)
 		publish(player)
 	end)
