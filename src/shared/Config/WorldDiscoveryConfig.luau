@@ -382,8 +382,8 @@ local WorldDiscoveryConfig = {
 	-- shimmer sound (AudioConfig.Creatures.TreasureNear) so explorers notice it. Cosmetic only.
 	Near = {
 		Range = 25, -- studs from your character to the chest
-		Leave = 32, -- must walk this far away before it can chime again (no chiming on the edge)
-		SoundCooldown = 45, -- seconds between chimes of the same chest
+		Leave = 40, -- walk this far away and back in to chime again (no chiming on the edge)
+		SoundCooldown = 3, -- spam guard only: every new entry chimes
 		SparkleRate = 16, -- the lid's sparkles while you're near (5 when far)
 		FarRate = 5,
 		GlowBrightness = 1.2,
