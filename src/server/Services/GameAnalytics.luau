@@ -20,6 +20,7 @@ local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 local WildConfig = require(ReplicatedStorage.Shared.Config.WildConfig)
 local ErrandService = require(script.Parent.ErrandService)
 local HealthService = require(script.Parent.HealthService)
+local KillCredit = require(script.Parent.KillCredit)
 local LevelService = require(script.Parent.LevelService)
 local PlayerData = require(script.Parent.PlayerData)
 local PlayerService = require(script.Parent.PlayerService)
@@ -179,14 +180,15 @@ function GameAnalytics.start()
 	PrefsService.onTutorialStep(onTutorialStep)
 
 	HealthService.onDied(function(target: HealthService.Combatant, info: HealthService.DamageInfo?)
-		local player = if info then info.attackerPlayer else nil
-		if not player or target.team ~= "Creatures" then
+		if target.team ~= "Creatures" then
 			return
 		end
-		GameAnalytics.first(player, Firsts.Kill)
-		if target.model:GetAttribute("RunId") == WildConfig.RunId then
-			local kills = player:GetAttribute("WildKills")
-			player:SetAttribute("WildKills", (if type(kills) == "number" then kills else 0) + 1)
+		for _, player in KillCredit.credited(target, info) do -- wild helpers count too
+			GameAnalytics.first(player, Firsts.Kill)
+			if target.model:GetAttribute("RunId") == WildConfig.RunId then
+				local kills = player:GetAttribute("WildKills")
+				player:SetAttribute("WildKills", (if type(kills) == "number" then kills else 0) + 1)
+			end
 		end
 	end)
 

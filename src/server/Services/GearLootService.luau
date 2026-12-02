@@ -21,6 +21,7 @@ local GearLootLooks = require(script.Parent.GearLootLooks)
 local GearModels = require(script.Parent.GearModels)
 local GearService = require(script.Parent.GearService)
 local HealthService = require(script.Parent.HealthService)
+local KillCredit = require(script.Parent.KillCredit)
 local MovementService = require(script.Parent.MovementService)
 local PlayerData = require(script.Parent.PlayerData)
 local Remotes = require(script.Parent.Remotes)
@@ -325,15 +326,15 @@ local function update()
 end
 
 local function onDied(target: HealthService.Combatant, info: HealthService.DamageInfo?)
-	local player = if info then info.attackerPlayer else nil
 	local model = target.model
-	if not player or target.player or target.team ~= "Creatures" or not model then
+	if target.player or target.team ~= "Creatures" or not model then
 		return
 	end
 	if model:GetAttribute("WorldBoss") == true then
 		return -- the hourly world boss shares its loot with everyone who fought (WorldBossService.dropFor)
 	end
-	if not PlayerData.get(player) then
+	local credited = KillCredit.credited(target, info) -- the killer + wild helpers: each rolls their own drop
+	if #credited == 0 then
 		return
 	end
 	local root = model:FindFirstChild("HumanoidRootPart")
@@ -348,18 +349,24 @@ local function onDied(target: HealthService.Combatant, info: HealthService.Damag
 		elseif model:GetAttribute("WildBoss") == true then "Boss"
 		elseif model:GetAttribute("EliteAffix") ~= nil then "Epic"
 		else "Common"
-	local count = dry[player] or (Drops.PityKills - Drops.FirstDropKills)
-	count += 1
-	local chance = Drops.Chance[tier] or Drops.Chance.Common
-	if count < Drops.PityKills and rng:NextNumber() > chance then
-		dry[player] = count
-		return
-	end
-	dry[player] = 0
-	for _ = 1, Drops.Count[tier] or 1 do
-		local id = rollItem(tier, classOf(player))
-		if id then
-			spawnDrop(at, id, player)
+	for i, player in credited do
+		-- helpers' drops land on a small ring around the killer's, so name labels don't overlap
+		local spot = if i == 1 then at else at + Vector3.new(math.cos(i * 2.1), 0, math.sin(i * 2.1)) * Drops.RingSpread
+		if PlayerData.get(player) then
+			local count = dry[player] or (Drops.PityKills - Drops.FirstDropKills)
+			count += 1
+			local chance = Drops.Chance[tier] or Drops.Chance.Common
+			if count < Drops.PityKills and rng:NextNumber() > chance then
+				dry[player] = count
+			else
+				dry[player] = 0
+				for _ = 1, Drops.Count[tier] or 1 do
+					local id = rollItem(tier, classOf(player))
+					if id then
+						spawnDrop(spot, id, player)
+					end
+				end
+			end
 		end
 	end
 end

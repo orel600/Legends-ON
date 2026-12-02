@@ -58,7 +58,7 @@ local WorldBossConfig = {
 	BarRange = 260, -- its big health bar shows this close (client BossBar)
 
 	-- ── rewards (each fighter) ──────────────────────────────────────
-	RewardRange = 160, -- standing this close when it falls counts as fighting (healers, late comers)
+	RewardRange = 160, -- unused since Vera 2.12: only players who hit the boss share its reward
 	Coins = 300,
 	Xp = 600, -- extra hero XP (only if LevelService is in the place)
 	Trophies = { "WardenHeart" }, -- each fighter...

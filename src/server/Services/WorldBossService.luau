@@ -5,7 +5,7 @@
 -- and again when it wakes. It leaves if nobody comes near for LeaveSeconds, or after MaxAwakeSeconds.
 -- The boss is an ordinary CreatureService creature (W10 body, its AI, telegraphs and hit feel),
 -- dressed as a giant zone monster (ZoneMonsterService.wear), with powers from WildEliteService.adopt.
--- Rewards are shared: every player who hit it, or stood within RewardRange when it fell, gets coins,
+-- Rewards are shared: every player who hit it (Vera 2.12: standing near no longer counts) gets coins,
 -- XP, trophies and their own gear drops (GearLootService.dropFor). Decided here on the server only.
 
 local CollectionService = game:GetService("CollectionService")
@@ -214,9 +214,10 @@ end
 local function onBossDied(boss: WorldBossConfig.Boss, model: Model, info: HealthService.DamageInfo?)
 	local root = rootOf(model)
 	local at = if root then root.Position else model:GetPivot().Position
-	local owners = playersNear(at, Cfg.RewardRange)
-	for player in s.damage do
-		if player.Parent and not table.find(owners, player) then
+	-- Vera 2.12: only players who hit it share the reward (standing within RewardRange paid out before)
+	local owners: { Player } = {}
+	for player, amount in s.damage do
+		if player.Parent and amount > 0 and not table.find(owners, player) then
 			table.insert(owners, player)
 		end
 	end

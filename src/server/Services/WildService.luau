@@ -24,6 +24,7 @@ local WildMotionConfig = require(ReplicatedStorage.Shared.Config.WildMotionConfi
 local ArenaService = require(script.Parent.ArenaService)
 local CreatureService = require(script.Parent.CreatureService)
 local HealthService = require(script.Parent.HealthService)
+local KillCredit = require(script.Parent.KillCredit)
 local ModelSwap = require(script.Parent.ModelSwap)
 local RewardService = require(script.Parent.RewardService)
 local TownProps = require(script.Parent.TownProps)
@@ -43,6 +44,7 @@ type CampState = {
 	lastNearAt: number,
 	kills: number, -- creatures of this camp finished since it woke
 	lastKiller: Player?, -- credited for the clear even if they went down / died right after
+	fighters: { [Player]: boolean }, -- got kill credit here since it woke (KillCredit): only they get the clear
 	night: boolean, -- woke at night (pays NightCoinScale)
 }
 
@@ -262,6 +264,7 @@ local function wake(camp: CampState, near: { Player })
 	camp.night = isNight()
 	camp.kills = 0
 	camp.lastKiller = nil
+	camp.fighters = {}
 	local groups = table.clone(def.Groups)
 	if camp.night and def.NightExtra then
 		table.insert(groups, def.NightExtra)
@@ -339,7 +342,14 @@ local function tick()
 				if camp.kills > 0 and #near > 0 then
 					local coins = camp.def.ClearCoins * (if camp.night then WildConfig.NightCoinScale else 1)
 					local text = if camp.night then WildConfig.Text.ClearedNight else WildConfig.Text.Cleared
+					-- only players who fought here get the clear (Vera 2.12: standing near paid out before)
+					local fought: { Player } = {}
 					for _, player in near do
+						if camp.fighters[player] then
+							table.insert(fought, player)
+						end
+					end
+					for _, player in fought do
 						RewardService.addCoins(player, coins, "wild camp")
 						RewardService.notify(player, fill(text, camp.def.Name, coins))
 						for _, listener in clearedListeners do
@@ -441,6 +451,7 @@ function WildService.start()
 			readyAt = 0,
 			lastNearAt = 0,
 			kills = 0,
+			fighters = {},
 			night = false,
 		}
 		table.insert(camps, camp)
@@ -474,9 +485,11 @@ function WildService.start()
 		if player then
 			camp.lastKiller = player
 		end
-		if player then
+		-- the killer and everyone who helped (KillCredit) get the kill coins and count as fighters
+		for _, credited in KillCredit.credited(target, info) do
+			camp.fighters[credited] = true
 			RewardService.addCoins(
-				player,
+				credited,
 				WildConfig.KillCoins * (if camp.night then WildConfig.NightCoinScale else 1),
 				"wild kill"
 			)
