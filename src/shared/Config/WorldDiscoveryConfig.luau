@@ -367,6 +367,7 @@ local WorldDiscoveryConfig = {
 	Juice = {
 		Banner = "TREASURE FOUND!",
 		BannerSeconds = 2.6,
+		QueueMaxSeconds = 6, -- the banner waits at most this long behind the LEVEL UP card
 		BeamHeight = 26,
 		BeamSeconds = 1.4,
 		Coins = 12, -- gold coins that spring out of the chest (anchored, tweened)

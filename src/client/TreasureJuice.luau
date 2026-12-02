@@ -10,6 +10,7 @@
 -- WorldDiscoveryConfig.Juice.
 
 local HapticService = game:GetService("HapticService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -97,6 +98,16 @@ local function makeBanner()
 	subtitle = s
 end
 
+-- Is the LEVEL UP card (XpBar) on screen? It sits mid-screen where the banner goes.
+local function levelCardShowing(): boolean
+	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	local xpBar = playerGui and playerGui:FindFirstChild("XpBar")
+	local card = xpBar and xpBar:FindFirstChild("LevelUpCard", true)
+	return card ~= nil and card:IsA("GuiObject") and card.Visible
+end
+
+-- The banner queues behind the LEVEL UP card (the first treasure often levels you up, Studio 2.12):
+-- it hides while the card shows and pops back for the rest of its time once the card is gone.
 local function showBanner(name: string)
 	makeBanner()
 	local t, s = title, subtitle
@@ -105,20 +116,40 @@ local function showBanner(name: string)
 	end
 	token += 1
 	local mine = token
-	-- the subtitle sits under the title (title height + a gap), wherever the title is
-	s.Position = UDim2.new(0.5, 0, 0.26, 44)
+	s.Position = UDim2.new(0.5, 0, 0.26, 44) -- under the title (title height + a gap)
 	t.Text = Juice.Banner
 	s.Text = name
-	t.TextTransparency = 0
-	t.TextStrokeTransparency = 0.1
-	s.TextTransparency = 0
-	s.TextStrokeTransparency = 0.3
-	local scale = t:FindFirstChildOfClass("UIScale")
-	if scale then
-		scale.Scale = 1.8
-		tween(scale, 0.35, { Scale = 1 }, Enum.EasingStyle.Back)
+	local function setShown(on: boolean)
+		t.TextTransparency = if on then 0 else 1
+		t.TextStrokeTransparency = if on then 0.1 else 1
+		s.TextTransparency = if on then 0 else 1
+		s.TextStrokeTransparency = if on then 0.3 else 1
+		local scale = t:FindFirstChildOfClass("UIScale")
+		if on and scale then
+			scale.Scale = 1.8
+			tween(scale, 0.35, { Scale = 1 }, Enum.EasingStyle.Back)
+		end
 	end
-	task.delay(Juice.BannerSeconds, function()
+	task.spawn(function()
+		local shownFor = 0
+		local visible = false
+		local waited = 0
+		while token == mine and shownFor < Juice.BannerSeconds do
+			if levelCardShowing() and waited < Juice.QueueMaxSeconds then
+				if visible then
+					setShown(false)
+					visible = false
+				end
+				waited += 0.1
+			else
+				if not visible then
+					setShown(true)
+					visible = true
+				end
+				shownFor += 0.1
+			end
+			task.wait(0.1)
+		end
 		if token == mine then
 			tween(t, 0.4, { TextTransparency = 1, TextStrokeTransparency = 1 })
 			tween(s, 0.4, { TextTransparency = 1, TextStrokeTransparency = 1 })

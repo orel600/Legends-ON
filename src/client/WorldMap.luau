@@ -392,7 +392,8 @@ function WorldMap.start()
 	local legend = Instance.new("Frame")
 	legend.Name = "Legend"
 	legend.Position = UDim2.fromOffset(0, buttonY + 48)
-	local row = if compact then 18 else 22 -- legend row height (phones: the side column is short)
+	-- legend row height (phones: the side column is short; 15 keeps the 7 rows inside it, Studio 2.12)
+	local row = if compact then 15 else 22
 	legend.Size = UDim2.new(1, 0, 0, #Text.Legend * row + 10)
 	UiKit.inset(legend)
 	legend.Parent = column
@@ -416,11 +417,18 @@ function WorldMap.start()
 		elseif entry.Kind ~= "Fog" then
 			UiKit.corner(icon, 11)
 		end
+		if entry.Kind == "Treasure" then
+			local q = UiKit.label(icon, "?", 10)
+			q:SetAttribute("KeepFont", true)
+			q.Font = Enum.Font.GothamBlack
+			q.TextColor3 = Colors.Ink
+			q.TextStrokeTransparency = 1
+		end
 		UiKit.stroke(icon, Theme.Parchment, 0.2, 1)
 		local t = UiKit.label(legend, entry.Text, 13, Theme.BodyFont)
 		t.AnchorPoint = Vector2.new(0, 0.5)
 		t.Position = UDim2.fromOffset(30, y)
-		t.Size = UDim2.new(1, -34, 0, 18)
+		t.Size = UDim2.new(1, -34, 0, math.min(18, row))
 		t.TextXAlignment = Enum.TextXAlignment.Left
 		t.TextScaled = true
 		local tc = Instance.new("UITextSizeConstraint")
