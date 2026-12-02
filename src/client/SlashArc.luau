@@ -66,7 +66,9 @@ local function beam(a0: Attachment, a1: Attachment, color: Color3, segments: num
 end
 
 -- Tangent at `b` of the circle through a, b, c (unit, pointing the way the blade travels a -> c).
-local function circleTangent(a: Vector3, b: Vector3, c: Vector3, atEnd: boolean): Vector3
+-- `way`: the direction of travel near that point (orients the tangent; a 3-point chord can flip
+-- when the samples span more than half a circle).
+local function circleTangent(a: Vector3, b: Vector3, c: Vector3, atEnd: boolean, way: Vector3): Vector3
 	local u, v = a - b, c - b
 	local n = u:Cross(v)
 	local chord = c - a
@@ -82,7 +84,7 @@ local function circleTangent(a: Vector3, b: Vector3, c: Vector3, atEnd: boolean)
 		return fallback
 	end
 	t = t.Unit
-	return if t:Dot(chord) < 0 then -t else t
+	return if t:Dot(way) < 0 then -t else t
 end
 
 -- One gap p -> q as a cubic Bezier with the given end tangents: handles fitted to a circle arc
@@ -136,11 +138,12 @@ function SlashArc.follow(sample: () -> (Vector3?, Vector3?, Vector3?), seconds: 
 			local d = samples[2].at - samples[1].at
 			return if d.Magnitude > 1e-4 then d.Unit else Vector3.xAxis
 		elseif i == 1 then
-			return -circleTangent(samples[3].at, samples[2].at, here, true) -- at the first point, forwards
+			local way = samples[2].at - here
+			return -circleTangent(samples[3].at, samples[2].at, here, true, -way) -- at the first point, forwards
 		elseif i == n then
-			return circleTangent(samples[n - 2].at, samples[n - 1].at, here, true)
+			return circleTangent(samples[n - 2].at, samples[n - 1].at, here, true, here - samples[n - 1].at)
 		end
-		return circleTangent(samples[i - 1].at, here, samples[i + 1].at, false)
+		return circleTangent(samples[i - 1].at, here, samples[i + 1].at, false, samples[i + 1].at - samples[i - 1].at)
 	end
 
 	local function addSample(at: Vector3, chest: Vector3, head: Vector3, now: number)

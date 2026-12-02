@@ -91,23 +91,48 @@ local function puff(at: Vector3)
 	Debris:AddItem(part, 1.2)
 end
 
--- The vanished hero turns ghostly until UntargetableUntil passes (camera scripts reset the local
--- player's own modifier each frame, so it is re-applied after the camera every frame).
+-- The vanished hero turns ghostly until UntargetableUntil passes. The camera scripts write the local
+-- player's modifier only when their own value changes, so each part's value from before the ghost
+-- is saved and given back at the end (a hard 0 would show your own body in first person; review).
+-- The class weapon (KitWeapon) is left alone: its glow and the Stormrend first-person check read it.
 local ghosts: { [Model]: number } = {}
+local saved: { [Model]: { [Instance]: number } } = {}
+
+local function ghostable(character: Model, d: Instance): boolean
+	if not ((d:IsA("BasePart") and d.Name ~= "HumanoidRootPart") or d:IsA("Decal")) then
+		return false
+	end
+	local weapon = character:FindFirstChild("KitWeapon")
+	return not (weapon and d:IsDescendantOf(weapon))
+end
 
 local function ghostParts(character: Model, amount: number)
+	local before = saved[character]
+	if not before then
+		before = {}
+		saved[character] = before
+	end
 	for _, d in character:GetDescendants() do
-		if (d:IsA("BasePart") and d.Name ~= "HumanoidRootPart") or d:IsA("Decal") then
+		if ghostable(character, d) then
 			local item = d :: any
+			if before[d] == nil then
+				before[d] = item.LocalTransparencyModifier
+			end
 			item.LocalTransparencyModifier = math.max(item.LocalTransparencyModifier, amount)
 		end
 	end
 end
 
-local function clearGhost(character: Model)
-	for _, d in character:GetDescendants() do
-		if d:IsA("BasePart") or d:IsA("Decal") then
-			d.LocalTransparencyModifier = 0
+local function clearGhost(character: Model, amount: number)
+	local before = saved[character]
+	saved[character] = nil
+	if not before then
+		return
+	end
+	for d, value in before do
+		local item = d :: any
+		if d.Parent and math.abs(item.LocalTransparencyModifier - amount) < 1e-3 then -- untouched since (a float32 read)
+			item.LocalTransparencyModifier = value
 		end
 	end
 end
@@ -169,8 +194,11 @@ function AssassinSmokeFX.start()
 			end
 			if not character.Parent or now >= untilTime then
 				ghosts[character] = nil
+				if not character.Parent then
+					saved[character] = nil
+				end
 				if character.Parent then
-					clearGhost(character)
+					clearGhost(character, GHOST)
 					local root = character:FindFirstChild("HumanoidRootPart")
 					if root and root:IsA("BasePart") then
 						puff(root.Position - Vector3.new(0, 1.5, 0))
