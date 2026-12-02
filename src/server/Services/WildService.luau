@@ -419,6 +419,16 @@ function WildService.campIdForRoom(room: number): string?
 	return if camp then camp.def.Id else nil
 end
 
+-- A camp that is up now (not in its cleared cooldown): its position, or nil (StoryService's level-gate goal).
+function WildService.readyCampAt(campId: string): Vector3?
+	for _, camp in camps do
+		if camp.def.Id == campId then
+			return if camp.state ~= "Cleared" then camp.def.Position else nil
+		end
+	end
+	return nil
+end
+
 -- Did the camp of this room wake at night?
 function WildService.isNightRoom(room: number): boolean
 	local camp = campByRoom[room]
