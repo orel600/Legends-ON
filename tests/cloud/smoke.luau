@@ -268,59 +268,61 @@ end
 -- 6: real-device numbers (Lucky 3). Players' clients send one sample a minute (client PerfProbe);
 -- the live servers keep the newest in a DataStore. Printed here so they can be read without a phone.
 -- within(): a DataStore call that never answers in a cloud task must not use up the task's time
-local probeResult = within(20, function()
-	local PerfConfig = require(ReplicatedStorage.Shared.Config.PerfConfig)
-	local Probe = PerfConfig.Probe
-	local store = game:GetService("DataStoreService"):GetDataStore(Probe.StoreName)
-	local list = store:GetAsync(Probe.Key)
-	if type(list) ~= "table" or #list == 0 then
-		print("PHONE no samples yet (play the published test place for 2+ minutes)")
-		return
-	end
-	local byDevice = {}
-	for _, r in list do
-		local d = byDevice[r.d] or { n = 0, fps = 0, low = math.huge, mem = 0, hitches = 0 }
-		byDevice[r.d] = d
-		d.n += 1
-		d.fps += r.f
-		d.low = math.min(d.low, r.l)
-		d.mem = math.max(d.mem, r.m)
-		d.hitches += r.h
-	end
-	for name, d in byDevice do
-		print(
-			string.format(
-				"PHONE summary %-6s %3d samples | avg %.0f fps | worst 5%%-low %.0f fps | max memory %d MB | %.1f hitches/min",
-				name,
-				d.n,
-				d.fps / d.n,
-				d.low,
-				d.mem,
-				d.hitches / d.n
+local probeResult = if os.clock() - testStarted > TIME_BUDGET
+	then "skipped (time budget used up)"
+	else within(20, function()
+		local PerfConfig = require(ReplicatedStorage.Shared.Config.PerfConfig)
+		local Probe = PerfConfig.Probe
+		local store = game:GetService("DataStoreService"):GetDataStore(Probe.StoreName)
+		local list = store:GetAsync(Probe.Key)
+		if type(list) ~= "table" or #list == 0 then
+			print("PHONE no samples yet (play the published test place for 2+ minutes)")
+			return
+		end
+		local byDevice = {}
+		for _, r in list do
+			local d = byDevice[r.d] or { n = 0, fps = 0, low = math.huge, mem = 0, hitches = 0 }
+			byDevice[r.d] = d
+			d.n += 1
+			d.fps += r.f
+			d.low = math.min(d.low, r.l)
+			d.mem = math.max(d.mem, r.m)
+			d.hitches += r.h
+		end
+		for name, d in byDevice do
+			print(
+				string.format(
+					"PHONE summary %-6s %3d samples | avg %.0f fps | worst 5%%-low %.0f fps | max memory %d MB | %.1f hitches/min",
+					name,
+					d.n,
+					d.fps / d.n,
+					d.low,
+					d.mem,
+					d.hitches / d.n
+				)
 			)
-		)
-	end
-	for i = math.max(1, #list - 24), #list do
-		local r = list[i]
-		print(
-			string.format(
-				"PHONE %s v%d %-6s %4dpx q%-2d | %5.1f fps (5%% low %5.1f) %3d hitches | %5d MB %6d parts | %d players | %s",
-				os.date("!%m-%d %H:%M", r.t),
-				r.v,
-				r.d,
-				r.w,
-				r.q,
-				r.f,
-				r.l,
-				r.h,
-				r.m,
-				r.p,
-				r.n,
-				r.z
+		end
+		for i = math.max(1, #list - 24), #list do
+			local r = list[i]
+			print(
+				string.format(
+					"PHONE %s v%d %-6s %4dpx q%-2d | %5.1f fps (5%% low %5.1f) %3d hitches | %5d MB %6d parts | %d players | %s",
+					os.date("!%m-%d %H:%M", r.t),
+					r.v,
+					r.d,
+					r.w,
+					r.q,
+					r.f,
+					r.l,
+					r.h,
+					r.m,
+					r.p,
+					r.n,
+					r.z
+				)
 			)
-		)
-	end
-end)
+		end
+	end)
 if probeResult ~= "ok" then
 	print(`PHONE samples not readable here: {probeResult}`)
 end

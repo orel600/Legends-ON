@@ -320,8 +320,14 @@ function HealthBars.start()
 			local anchor = entry.anchor
 			if anchor and anchor.Parent then
 				local at = anchor.Position
-				if not eye or (at - eye).Magnitude < entry.reach then
-					entry.holder.WorldPosition = at
+				-- (the parked spot counts too: a bar must never show where its model no longer is)
+				local holder = entry.holder
+				if
+					not eye
+					or (at - eye).Magnitude < entry.reach
+					or (holder.WorldPosition - eye).Magnitude < entry.reach
+				then
+					holder.WorldPosition = at
 				end
 			end
 		end
