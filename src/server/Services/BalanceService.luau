@@ -4,6 +4,7 @@
 -- players for that wave.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local BalanceConfig = require(ReplicatedStorage.Shared.Config.BalanceConfig)
 local HealthService = require(script.Parent.HealthService)
@@ -20,10 +21,15 @@ local function pick(list: { number }, players: number): number
 	return list[math.clamp(players, 1, #list)]
 end
 
--- On in BalanceConfig, or for this place only via a Workspace attribute (Nir's test place).
+-- On in BalanceConfig (everywhere, live included: kept false), in Studio (StudioAlways: a dev
+-- place), or for one place via a Workspace attribute (the "save test place" workflow sets it on
+-- Nir's test place). Read per call, so a place attribute set after start still counts.
 local function soloEnabled(): boolean
-	return BalanceConfig.SoloLaterStages.Enabled
-		or workspace:GetAttribute(BalanceConfig.SoloLaterStages.PlaceAttribute) == true
+	local solo = BalanceConfig.SoloLaterStages
+	if solo.Enabled or (solo.StudioAlways and RunService:IsStudio()) then
+		return true
+	end
+	return workspace:GetAttribute(solo.PlaceAttribute) == true
 end
 
 local function solo(stage: number, players: number): boolean

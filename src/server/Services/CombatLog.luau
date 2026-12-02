@@ -23,6 +23,12 @@ function CombatLog.line(attacker: Instance?, target: Instance?, move: string, da
 	end
 end
 
+-- Are hit lines on? For callers that would otherwise build a string (or walk the tree) only to
+-- throw it away on a live server.
+function CombatLog.hitsOn(): boolean
+	return ENABLED
+end
+
 -- One line per ActionState change.
 function CombatLog.state(model: Instance, from: string, to: string, cause: string?)
 	if STATES_ENABLED then

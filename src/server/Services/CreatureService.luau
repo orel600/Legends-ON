@@ -352,16 +352,6 @@ function CreatureService.clearAll()
 	end
 end
 
--- Removes the living creatures of one wave (wave timeout safety net).
-function CreatureService.clearWave(runId: number, wave: number)
-	for model, creature in creatures do
-		if creature.runId == runId and creature.wave == wave then
-			creatures[model] = nil
-			model:Destroy()
-		end
-	end
-end
-
 function CreatureService.setFrozen(on: boolean)
 	frozen = on
 	if on then

@@ -5,9 +5,11 @@
 -- the room's waves. Room 2: a stone bridge across. Room 3: stepped side platforms. Room 4: a round
 -- central dais with stairs. Placeholder layout only; NOVA/ARI own the real look.
 --
--- JUMP CALIBRATION (Roblox default JumpHeight 7.2, walk 16; the tank walks 13.6):
---   every raised spot is reachable by STAIRS (1-stud steps, walkable by players and pathfinding);
---   optional jumps stay within SafeJumpRise (up) and SafeJumpGap (across), with flat landings.
+-- REACHABILITY (players cannot jump at all: CharacterJumpPower 0, Nir 30.11; creatures still can,
+-- WaveConfig.Ai.JumpHeight 7.2. Walk 16; the tank walks 13.6):
+--   every raised spot a PLAYER needs must be reachable by STAIRS (1-stud steps, walkable by players
+--   and by pathfinding), or by a bridge flush with the surface. SafeJumpRise / SafeJumpGap below now
+--   describe creature hops only - never a route a player is expected to take.
 -- Offsets are from the room's floor centre; +Y up, -Z toward the exit.
 
 export type Block = {
@@ -116,7 +118,7 @@ local ArenaConfig = {
 			PlayerStart = Vector3.new(0, 0, 55),
 		},
 		-- Room 3 (waves 7-9): stepped side platforms (4 up, then 8 up) on both sides, with stairs;
-		-- each 4-stud level step is also a safe jump.
+		-- each 4-stud level step is also a creature hop (not a player route: no jump, see the top).
 		{
 			Blocks = {
 				{ Offset = Vector3.new(-56, 2, 0), Size = Vector3.new(28, 4, 90) }, -- west level 1
@@ -297,13 +299,19 @@ local ArenaConfig = {
 			Trees = { Vector3.new(-25, 0, 62), Vector3.new(25, 0, 62) },
 			PlayerStart = Vector3.new(0, 0, 55),
 		},
-		-- Room 11 (waves 27-29), "broken bridges": three platforms (6 up) in a row in the north with 4-stud
-		-- jumps between them, and two high ledges (8 up) for the "High" spawns.
+		-- Room 11 (waves 27-29), "broken bridges": three platforms (6 up) in a row in the north, joined by
+		-- two narrow bridges (the game has no jump: CharacterJumpPower 0), and two high ledges (8 up) for
+		-- the "High" spawns. Each platform also has its own stairs from the south, so the bridges are a
+		-- shortcut, never the only way up.
 		{
 			Blocks = {
 				{ Offset = Vector3.new(-30, 3, -40), Size = Vector3.new(26, 6, 20) }, -- x -43..-17, z -50..-30
-				{ Offset = Vector3.new(0, 3, -40), Size = Vector3.new(26, 6, 20) }, -- x -13..13 (gaps 4 = safe jumps)
+				{ Offset = Vector3.new(0, 3, -40), Size = Vector3.new(26, 6, 20) }, -- x -13..13
 				{ Offset = Vector3.new(30, 3, -40), Size = Vector3.new(26, 6, 20) }, -- x 17..43
+				-- the two bridges across the 4-stud gaps, flush with the platform tops (y 6): narrow on purpose,
+				-- 6 of the platforms' 20 studs of depth, so the crossing still reads as a bridge
+				{ Offset = Vector3.new(-15, 5.5, -40), Size = Vector3.new(4, 1, 6) }, -- x -17..-13, z -43..-37
+				{ Offset = Vector3.new(15, 5.5, -40), Size = Vector3.new(4, 1, 6) }, -- x 13..17, z -43..-37
 				{ Offset = Vector3.new(-62, 4, -10), Size = Vector3.new(14, 8, 30) }, -- west ledge (x -69..-55, z -25..5)
 				{ Offset = Vector3.new(62, 4, 20), Size = Vector3.new(14, 8, 30) }, -- east ledge (z 5..35)
 			},

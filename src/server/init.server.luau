@@ -59,6 +59,7 @@ local GearLootService = require(Services.GearLootService)
 local WeaponSkillService = require(Services.WeaponSkillService)
 local ClassSkillService = require(Services.ClassSkillService)
 local BookService = require(Services.BookService)
+local StartOverService = require(Services.StartOverService)
 local PetService = require(Services.PetService)
 local GatherService = require(Services.GatherService)
 local PerkService = require(Services.PerkService)
@@ -191,6 +192,7 @@ startService("ClassSkillService", ClassSkillService.start) -- Gauche 4: level-un
 startService("GameAnalytics", GameAnalytics.start) -- Roblox Analytics funnel + first-time events (after Prefs/Errand/Level); registers onLoaded
 startService("DailyService", DailyService.start) -- daily login streak reward (after GameAnalytics); registers onLoaded + a remote
 startService("TutorialRewardService", TutorialRewardService.start) -- coins + XP at each first-time tutorial step, server-checked proof
+startService("StartOverService", StartOverService.start) -- test-place save reset; registers onLoaded + StartOverRequest
 startService("BookService", BookService.start) -- the Legends Book: creatures, places, gear, trophies -> titles (after Shop/WildElite); registers onLoaded + BookTitle
 
 -- Once, after everything started (the weapon builders included): one warning per config or

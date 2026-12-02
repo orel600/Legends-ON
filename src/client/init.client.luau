@@ -74,6 +74,7 @@ local DailyCard = require(script.DailyCard)
 local LegendsBook = require(script.LegendsBook)
 local GearBag = require(script.GearBag)
 local PetFollow = require(script.PetFollow)
+local StartOver = require(script.StartOver)
 local StatsPanel = require(script.StatsPanel)
 
 -- Camera needs nothing from the server, so it starts first.
@@ -149,6 +150,7 @@ startModule("GatherJuice", GatherJuice.start) -- gathering sounds, lucky hits, F
 startModule("WildEliteFx", WildEliteFx.start) -- elite / boss power tells fill up, trophy gems spin and sparkle
 startModule("BossAnimator", BossAnimator.start) -- the wild boss's own walk and roar clips on its real model
 startModule("WildSounds", WildSounds.start) -- boss / elite / trophy sounds (our own files, silent until uploaded)
+startModule("StartOver", StartOver.start) -- the test-place "Start over" card; before SettingsPanel, which shows its row
 startModule("SettingsPanel", SettingsPanel.start)
 startModule("TitleScreen", TitleScreen.start)
 startModule("TownMap", TownMap.start)
