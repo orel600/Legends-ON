@@ -50,13 +50,14 @@ return function(T)
 			end
 		end)
 		it("is short (6 cells a letter)", function()
-			expect(#F.encode({})).toBe(math.ceil(F.Count / 6))
+			expect(#F.encode({})).toBe(math.ceil(F.Count / 6) + #`{F.Cols}x{F.Rows}:`)
 		end)
 		it("bad saves load as nothing seen, without errors", function()
 			expect(next(F.decode(nil))).toBe(nil)
 			expect(next(F.decode(42))).toBe(nil)
 			expect(next(F.decode("!!!"))).toBe(nil)
-			local long = F.decode(string.rep("_", 5000))
+			expect(next(F.decode("1x1:___"))).toBe(nil) -- a save from another grid
+			local long = F.decode(`{F.Cols}x{F.Rows}:` .. string.rep("_", 5000))
 			local n = 0
 			for i in long do
 				expect(i <= F.Count).toBe(true)

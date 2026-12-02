@@ -154,15 +154,20 @@ function WorldFog.regionAt(x: number, z: number): Region?
 	return if i then regionOf[i] else nil
 end
 
--- Text form: 6 cells per letter (URL-safe base64 letters), Count / 6 letters long.
+-- Text form: the grid's shape, then 6 cells per letter (URL-safe base64 letters).
 local ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
 local VALUE: { [string]: number } = {}
 for k = 1, #ALPHABET do
 	VALUE[string.sub(ALPHABET, k, k)] = k - 1
 end
 
+-- Saves start with the grid's shape ("23x26:"); a save from another grid (Cell or the sheet changed)
+-- would land on the wrong cells, so it loads as nothing seen instead.
+local PREFIX = `{WorldFog.Cols}x{WorldFog.Rows}:`
+
 function WorldFog.encode(seen: Seen): string
 	local out = table.create(math.ceil(WorldFog.Count / 6))
+	table.insert(out, PREFIX)
 	for start = 1, WorldFog.Count, 6 do
 		local v = 0
 		for bit = 0, 5 do
@@ -175,12 +180,13 @@ function WorldFog.encode(seen: Seen): string
 	return table.concat(out)
 end
 
--- Bad letters and anything past the grid are ignored (an old save from a smaller grid still loads).
+-- Bad letters and anything past the grid are ignored.
 function WorldFog.decode(text: any): Seen
 	local seen: Seen = {}
-	if type(text) ~= "string" then
+	if type(text) ~= "string" or string.sub(text, 1, #PREFIX) ~= PREFIX then
 		return seen
 	end
+	text = string.sub(text, #PREFIX + 1)
 	for k = 1, math.min(#text, math.ceil(WorldFog.Count / 6)) do
 		local v = VALUE[string.sub(text, k, k)]
 		if v then
