@@ -121,7 +121,7 @@ function QuestService.start()
 		end
 	end)
 	RewardService.onProgress(QuestService.progress)
-	-- Kill credit: the player whose hit finished a wave creature (not training dummies).
+	-- Kill credit: the player whose hit finished a creature (not training dummies), plus wild helpers.
 	HealthService.onDied(function(target: HealthService.Combatant, info: HealthService.DamageInfo?)
 		if target.team ~= "Creatures" then
 			return

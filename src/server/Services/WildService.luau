@@ -44,7 +44,7 @@ type CampState = {
 	lastNearAt: number,
 	kills: number, -- creatures of this camp finished since it woke
 	lastKiller: Player?, -- credited for the clear even if they went down / died right after
-	fighters: { [Player]: boolean }, -- got kill credit here since it woke (KillCredit): only they get the clear
+	fighters: { [Player]: boolean }, -- hit one of its creatures since it woke: only they get the clear
 	night: boolean, -- woke at night (pays NightCoinScale)
 }
 
@@ -473,7 +473,16 @@ function WildService.start()
 		warn("WildService: workspace.Creatures missing, creature dressing off")
 	end
 
-	-- Kill coins go to the player whose hit finished a camp creature (server-side credit only).
+	-- Anyone who hits a camp creature fights there (the clear is theirs too, even support players).
+	HealthService.onDamaged(function(target: HealthService.Combatant, amount: number, info: HealthService.DamageInfo)
+		local room = target.model:GetAttribute("Room")
+		local camp = if type(room) == "number" then campByRoom[room] else nil
+		if camp and info.attackerPlayer and amount > 0 and target.team == "Creatures" then
+			camp.fighters[info.attackerPlayer] = true
+		end
+	end)
+
+	-- Kill coins go to the player whose hit finished a camp creature and to its helpers (KillCredit).
 	HealthService.onDied(function(target: HealthService.Combatant, info: HealthService.DamageInfo?)
 		local room = target.model:GetAttribute("Room")
 		local camp = if type(room) == "number" then campByRoom[room] else nil
@@ -485,9 +494,8 @@ function WildService.start()
 		if player then
 			camp.lastKiller = player
 		end
-		-- the killer and everyone who helped (KillCredit) get the kill coins and count as fighters
+		-- the killer and everyone who helped (KillCredit) get the kill coins
 		for _, credited in KillCredit.credited(target, info) do
-			camp.fighters[credited] = true
 			RewardService.addCoins(
 				credited,
 				WildConfig.KillCoins * (if camp.night then WildConfig.NightCoinScale else 1),

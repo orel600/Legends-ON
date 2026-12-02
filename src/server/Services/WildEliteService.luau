@@ -817,9 +817,9 @@ local function reward(elite: Elite, info: HealthService.DamageInfo?)
 	end
 	local affixId = elite.model:GetAttribute("EliteAffix")
 	local affix = if type(affixId) == "string" then Cfg.Affixes[affixId] else nil
-	local owners = fighters(playersNear(at, WildConfig.CampHalfSize + 10))
-	local credited: { Player } = if target then KillCredit.credited(target, info) elseif killer then { killer } else {}
-	for _, player in credited do -- the killer and everyone who helped
+	-- coins, XP, the trophy gem and the kill listeners all go to the killer and the helpers
+	local owners: { Player } = if target then KillCredit.credited(target, info) elseif killer then { killer } else {}
+	for _, player in owners do -- the killer and everyone who helped
 		local coins = Cfg.EliteCoins * (if elite.night then WildConfig.NightCoinScale else 1)
 		RewardService.addCoins(player, coins, "wild elite")
 		addXp(player, Cfg.EliteXp)

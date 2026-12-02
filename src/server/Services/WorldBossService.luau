@@ -216,8 +216,10 @@ local function onBossDied(boss: WorldBossConfig.Boss, model: Model, info: Health
 	local at = if root then root.Position else model:GetPivot().Position
 	-- Vera 2.12: only players who hit it share the reward (standing within RewardRange paid out before)
 	local owners: { Player } = {}
+	local combatant = HealthService.get(model)
+	local need = if combatant then WildConfig.KillCredit.BossMinShare * combatant.maxHealth else 1
 	for player, amount in s.damage do
-		if player.Parent and amount > 0 and not table.find(owners, player) then
+		if player.Parent and amount >= need and not table.find(owners, player) then
 			table.insert(owners, player)
 		end
 	end
