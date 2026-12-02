@@ -113,11 +113,17 @@ end
 -- stump's cut face, the logs and their round ends) fade on this screen while they block the view
 -- from the camera to you. Logs register themselves; cut faces are found under the gather folder.
 local FADE_NEAR = 40 -- studs from the camera: farther parts are skipped (cheap on phones)
+-- A cut stump sits below the camera-to-hero line, so it never "blocks" it, yet right in front of a
+-- low camera it covered the legs and the coin counter (Asta 3, 2.12): within this many studs of the
+-- camera, stumps and their cut faces fade too.
+local CLOSE_FADE = 9
+local closeFade: { [BasePart]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 
 local function watchFades()
 	local function addCutFace(object: Instance)
-		if object:IsA("BasePart") and object.Name == "CutFace" then
+		if object:IsA("BasePart") and (object.Name == "CutFace" or object.Name == "Stump") then
 			fadeables[object] = true
+			closeFade[object] = true
 		end
 	end
 	task.spawn(function()
@@ -148,7 +154,9 @@ local function watchFades()
 			if part.Parent == nil then
 				fadeables[part] = nil
 			else
-				local blocking = (part.Position - eye).Magnitude <= FADE_NEAR and blocksView(part, eye, target)
+				local distance = (part.Position - eye).Magnitude
+				local blocking = distance <= FADE_NEAR and blocksView(part, eye, target)
+					or (closeFade[part] == true and distance <= CLOSE_FADE)
 				local goal = if blocking then SEE_THROUGH else 0
 				if part.LocalTransparencyModifier ~= goal then
 					part.LocalTransparencyModifier = goal
