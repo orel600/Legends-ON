@@ -24,6 +24,7 @@ type Zone = WorldZonesConfig.Zone
 local part = TownProps.part
 local DECOR: TownProps.PartOpts = { decor = true }
 local DECOR_NOCOLLIDE: TownProps.PartOpts = { decor = true, collide = false }
+local WEDGE: TownProps.PartOpts = { decor = true, collide = false, wedge = true }
 local C = Color3.fromRGB
 local TOP = WorldZonesConfig.GroundTop
 local Lava = WorldZonesConfig.Lava
@@ -37,6 +38,44 @@ local lavaFrames: { { cf: CFrame, half: Vector2 } } = {}
 local detail = Random.new(1)
 
 -- ── placement helpers ──────────────────────────────────────────────────
+
+-- A ridge: two wedges back to back along local X (length L), height H, base depth D; cf = base centre.
+-- Two of them crossed make a pointed peak / pine tier that reads as a cone from every side.
+local function ridge(
+	parent: Instance,
+	name: string,
+	cf: CFrame,
+	L: number,
+	H: number,
+	D: number,
+	color: Color3,
+	mat: Enum.Material
+)
+	part(parent, name, Vector3.new(L, H, D / 2), cf * CFrame.new(0, H / 2, -D / 4), color, mat, WEDGE)
+	part(
+		parent,
+		name,
+		Vector3.new(L, H, D / 2),
+		cf * CFrame.new(0, H / 2, D / 4) * CFrame.Angles(0, math.pi, 0),
+		color,
+		mat,
+		WEDGE
+	)
+end
+
+local function crossed(
+	parent: Instance,
+	name: string,
+	cf: CFrame,
+	L: number,
+	H: number,
+	D: number,
+	color: Color3,
+	mat: Enum.Material
+)
+	ridge(parent, name, cf, L, H, D, color, mat)
+	ridge(parent, name, cf * CFrame.Angles(0, math.pi / 2, 0), L, H, D, color, mat)
+end
 
 local function inZone(zone: Zone, x: number, z: number, margin: number): boolean
 	return x >= zone.Min.X + margin
@@ -143,6 +182,21 @@ local function buildCliffs(parent: Instance, zone: Zone, rng: Random)
 					rng:NextNumber(-0.15, 0.15)
 				)
 			part(parent, "Cliff", Vector3.new(w, height, w * 0.8), cf, zone.Cliff.Color, zone.Cliff.Material, DECOR)
+			-- a jagged ridge on top: the skyline reads as peaks, not a row of flat-topped boxes
+			local T = Shapes.CliffTop
+			local rh = detail:NextNumber(T.Height.Min, T.Height.Max)
+			ridge(
+				parent,
+				"CliffTop",
+				cf
+					* CFrame.new(0, height / 2 - 0.3, 0)
+					* CFrame.Angles(0, if detail:NextNumber() < 0.5 then 0 else math.pi / 2, 0),
+				w * T.Length,
+				rh,
+				w * 0.8 * T.Depth,
+				zone.Cliff.Cap or zone.Cliff.Color,
+				if zone.Cliff.Cap then Enum.Material.Snow else zone.Cliff.Material
+			)
 			if zone.Cliff.Cap then
 				part(
 					parent,
@@ -239,20 +293,26 @@ local function pine(parent: Instance, ground: Vector3, rng: Random)
 		Enum.Material.Wood
 	)
 	local green = PINE[rng:NextInteger(1, #PINE)]
+	-- three pointed tiers (crossed ridges, Noelle 5: stacked boxes read as cubes), snow on the top one
+	local P = Shapes.Pine
 	for i = 1, 3 do
-		local w = (8.5 - i * 2.2) * s
-		local y = (3 + i * 3) * s
-		local tier = cf * CFrame.new(0, y, 0) * CFrame.Angles(0, math.rad(45 * i), 0)
-		part(m, "Needles", Vector3.new(w, 3.4 * s, w), tier, green, Enum.Material.SmoothPlastic, DECOR)
-		part(
-			m,
-			"Snow",
-			Vector3.new(w * 0.8, 0.7 * s, w * 0.8),
-			tier * CFrame.new(0, 1.9 * s, 0),
-			SNOW,
-			Enum.Material.Snow,
-			DECOR_NOCOLLIDE
-		)
+		local D = (P.Width - P.WidthStep * i) * s
+		local h = (P.Height - P.HeightStep * i) * s
+		local tier = cf * CFrame.new(0, (P.Base + P.Rise * (i - 1)) * s, 0) * CFrame.Angles(0, math.rad(30 * i), 0)
+		crossed(m, "Needles", tier, D * P.Length, h, D, green, Enum.Material.SmoothPlastic)
+		if i == 3 then
+			local k = P.SnowShare
+			crossed(
+				m,
+				"Snow",
+				tier + Vector3.new(0, h * (1 - k) + 0.04, 0),
+				D * P.Length + 0.15,
+				h * k,
+				D * k * 1.06,
+				SNOW,
+				Enum.Material.Snow
+			)
+		end
 	end
 end
 

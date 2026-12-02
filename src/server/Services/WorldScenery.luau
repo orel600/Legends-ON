@@ -1,0 +1,576 @@
+--!strict
+-- World scenery (WorldSceneryConfig, Noelle 5): ground apron past every walkable edge, a horizon of
+-- hills and mountains, and meadow dressing (grass patches, flowers, tall grass, bushes, stones, groves).
+-- Server only, built once after the other world builders (it keeps clear of everything they placed).
+-- Looks only: every part is anchored, non-colliding, unqueryable and casts no shadow, except grove
+-- tree trunks (TownProps.tree, the same trees as the town forest).
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local TownConfig = require(ReplicatedStorage.Shared.Config.TownConfig)
+local WorldSceneryConfig = require(ReplicatedStorage.Shared.Config.WorldSceneryConfig)
+local TownOutline = require(ReplicatedStorage.Shared.TownOutline)
+local TownProps = require(script.Parent.TownProps)
+
+type Sector = WorldSceneryConfig.Sector
+
+local Cfg = WorldSceneryConfig
+local part = TownProps.part
+local LOOK: TownProps.PartOpts = { decor = true, collide = false }
+local WEDGE: TownProps.PartOpts = { decor = true, collide = false, wedge = true }
+local TOP = TownConfig.Ground.GrassTop
+
+local WorldScenery = {}
+
+local function count(n: number): number
+	return math.max(0, math.floor(n * Cfg.Density + 0.5))
+end
+
+-- ── walkable boxes ────────────────────────────────────────────────────
+
+local function boxDistance(box, x: number, z: number): number
+	local dx = math.max(box.X.Min - x, 0, x - box.X.Max)
+	local dz = math.max(box.Z.Min - z, 0, z - box.Z.Max)
+	return math.sqrt(dx * dx + dz * dz)
+end
+
+-- Distance to the nearest walkable box (0 inside one) and that box's sector.
+local function nearest(x: number, z: number): (number, Sector)
+	local best, sector = math.huge, "Green" :: Sector
+	for _, box in Cfg.Walkable do
+		local d = boxDistance(box, x, z)
+		if d < best then
+			best, sector = d, box.Sector
+		end
+	end
+	return best, sector
+end
+
+local function bounds(): (number, number, number, number)
+	local x0, x1, z0, z1 = math.huge, -math.huge, math.huge, -math.huge
+	for _, box in Cfg.Walkable do
+		x0, x1 = math.min(x0, box.X.Min), math.max(x1, box.X.Max)
+		z0, z1 = math.min(z0, box.Z.Min), math.max(z1, box.Z.Max)
+	end
+	return x0, x1, z0, z1
+end
+
+-- ── apron ─────────────────────────────────────────────────────────────
+
+-- The ground outside the walkable boxes, cut into rectangles on the boxes' own edge lines, each row
+-- merged where its cells share a sector.
+local function buildApron(parent: Instance)
+	local A = Cfg.Apron
+	local x0, x1, z0, z1 = bounds()
+	local xs, zs = { x0 - A.Reach, x1 + A.Reach }, { z0 - A.Reach, z1 + A.Reach }
+	for _, box in Cfg.Walkable do
+		table.insert(xs, box.X.Min)
+		table.insert(xs, box.X.Max)
+		table.insert(zs, box.Z.Min)
+		table.insert(zs, box.Z.Max)
+	end
+	table.sort(xs)
+	table.sort(zs)
+	local function cellSector(cx: number, cz: number): Sector?
+		local d, sector = nearest(cx, cz)
+		return if d <= 0 then nil else sector
+	end
+	local n = 0
+	for j = 1, #zs - 1 do
+		local za, zb = zs[j], zs[j + 1]
+		if zb - za < 0.5 then
+			continue
+		end
+		local runStart: number? = nil
+		local runSector: Sector? = nil
+		local function flush(xEnd: number)
+			if runStart and runSector then
+				local g = A.Ground[runSector]
+				n += 1
+				part(
+					parent,
+					"Apron",
+					Vector3.new(xEnd - runStart, A.Depth, zb - za),
+					CFrame.new((runStart + xEnd) / 2, A.Top - A.Depth / 2, (za + zb) / 2),
+					g.Color,
+					g.Material,
+					LOOK
+				)
+			end
+			runStart, runSector = nil, nil
+		end
+		for i = 1, #xs - 1 do
+			local xa, xb = xs[i], xs[i + 1]
+			if xb - xa < 0.5 then
+				continue
+			end
+			local s = cellSector((xa + xb) / 2, (za + zb) / 2)
+			if s ~= runSector then
+				flush(xa)
+				if s then
+					runStart, runSector = xa, s
+				end
+			end
+		end
+		flush(xs[#xs])
+	end
+	return n
+end
+
+-- ── hills and peaks ───────────────────────────────────────────────────
+
+-- A ridge: two wedges back to back along local X (length L), height H, base depth D; cf = base centre.
+local function ridge(
+	parent: Instance,
+	name: string,
+	cf: CFrame,
+	L: number,
+	H: number,
+	D: number,
+	color: Color3,
+	mat: Enum.Material
+)
+	part(parent, name, Vector3.new(L, H, D / 2), cf * CFrame.new(0, H / 2, -D / 4), color, mat, WEDGE)
+	part(
+		parent,
+		name,
+		Vector3.new(L, H, D / 2),
+		cf * CFrame.new(0, H / 2, D / 4) * CFrame.Angles(0, math.pi, 0),
+		color,
+		mat,
+		WEDGE
+	)
+end
+
+-- Two crossed ridges sharing one apex: reads as a peak from every side. `cap` (0..1) is the top
+-- share recoloured (snow, a glowing crater).
+local function peak(
+	parent: Instance,
+	ground: Vector3,
+	yaw: number,
+	H: number,
+	D1: number,
+	L1: number,
+	D2: number,
+	L2: number,
+	color: Color3,
+	mat: Enum.Material,
+	cap: number?,
+	capColor: Color3?,
+	capMat: Enum.Material?
+)
+	local m = Instance.new("Model")
+	m.Name = "Peak"
+	m.Parent = parent
+	local base = CFrame.new(ground) * CFrame.Angles(0, yaw, 0)
+	local cross = base * CFrame.Angles(0, math.pi / 2, 0)
+	ridge(m, "Rock", base, L1, H, D1, color, mat)
+	ridge(m, "Rock", cross, L2, H, D2, color, mat)
+	if cap and capColor then
+		-- the top of a ridge is the same ridge scaled down: same apex, same slope, a hair proud
+		local k = cap
+		local lift = Vector3.new(0, H * (1 - k) + 0.05, 0)
+		local cm = capMat or Enum.Material.Snow
+		ridge(m, "Cap", base + lift, L1 + 0.4, H * k, D1 * k * 1.04, capColor, cm)
+		ridge(m, "Cap", cross + lift, L2 + 0.4, H * k, D2 * k * 1.04, capColor, cm)
+	end
+end
+
+local function buildHorizon(parent: Instance, rng: Random): number
+	local H = Cfg.Horizon
+	if Cfg.Density <= 0 then
+		return 0
+	end
+	local x0, x1, z0, z1 = bounds()
+	local made = 0
+	local ashCount = 0
+	local function band(name: string, b)
+		local reach = b.Distance.Max
+		local step = b.Spacing / math.sqrt(Cfg.Density)
+		local x = x0 - reach
+		while x <= x1 + reach do
+			local z = z0 - reach
+			while z <= z1 + reach do
+				local px = x + rng:NextNumber(-0.4, 0.4) * step
+				local pz = z + rng:NextNumber(-0.4, 0.4) * step
+				local d, sector = nearest(px, pz)
+				if d >= b.Distance.Min and d <= b.Distance.Max and b.Sectors[sector] then
+					local height = rng:NextNumber(b.Height.Min, b.Height.Max)
+					-- never wider than the gap to the walkable edge: nothing spills onto roads or camps
+					local width = math.min(rng:NextNumber(b.Width.Min, b.Width.Max), (d - H.EdgeMargin) * 2)
+					if width < b.Width.Min * 0.5 then
+						z += step
+						continue
+					end
+					local yaw = rng:NextNumber(0, math.pi)
+					local ground = Vector3.new(px, -2, pz)
+					if name == "Hills" then
+						-- a sunk ellipsoid: only its gentle top shows (a pointed ridge read as a tent)
+						local depthBelow = height * 1.6
+						local hill = part(
+							parent,
+							"Hill",
+							Vector3.new(width, height + depthBelow, width * rng:NextNumber(0.55, 0.9)),
+							CFrame.new(px, height - (height + depthBelow) / 2, pz) * CFrame.Angles(0, yaw, 0),
+							b.Colors[rng:NextInteger(1, #b.Colors)],
+							b.Material,
+							LOOK
+						)
+						local mesh = Instance.new("SpecialMesh")
+						mesh.MeshType = Enum.MeshType.Sphere
+						mesh.Scale = Vector3.one -- the part has the real size (a tiny part + big scale gets culled early)
+						mesh.Parent = hill
+					else
+						local rock = H.Rock[sector]
+						local cap, capColor, capMat = nil, nil, nil
+						if sector == "Ash" then
+							ashCount += 1
+							if ashCount % H.AshCap.Every == 0 then
+								cap, capColor, capMat = H.AshCap.Share, H.AshCap.Color, Enum.Material.Neon
+							end
+						elseif height >= H.SnowCap.MinHeight then
+							cap, capColor = H.SnowCap.Share, H.SnowCap.Color
+						end
+						peak(
+							parent,
+							ground,
+							yaw,
+							height,
+							width,
+							width * rng:NextNumber(0.25, 0.7),
+							width * rng:NextNumber(0.7, 1),
+							width * rng:NextNumber(0.2, 0.5),
+							rock.Color:Lerp(Color3.new(), rng:NextNumber(0, 0.12)),
+							rock.Material,
+							cap,
+							capColor,
+							capMat
+						)
+					end
+					made += 1
+				end
+				z += step
+			end
+			x += step
+		end
+	end
+	band("Hills", H.Hills)
+	band("Near", H.Near)
+	band("Far", H.Far)
+	band("Distant", H.Distant)
+	return made
+end
+
+-- ── meadow dressing ───────────────────────────────────────────────────
+
+-- Occupancy grid over the meadow: a cell is taken when any built part's footprint (plus Clear)
+-- covers it. Big ground slabs and invisible walls don't count.
+type Grid = { cell: number, x0: number, z0: number, nx: number, nz: number, taken: { [number]: boolean } }
+
+local function newGrid(): Grid
+	local M = Cfg.Meadow
+	local x0, x1, z0, z1 = math.huge, -math.huge, math.huge, -math.huge
+	for _, box in Cfg.Walkable do
+		if box.Sector == "Green" then
+			x0, x1 = math.min(x0, box.X.Min), math.max(x1, box.X.Max)
+			z0, z1 = math.min(z0, box.Z.Min), math.max(z1, box.Z.Max)
+		end
+	end
+	return {
+		cell = M.Cell,
+		x0 = x0,
+		z0 = z0,
+		nx = math.ceil((x1 - x0) / M.Cell),
+		nz = math.ceil((z1 - z0) / M.Cell),
+		taken = {},
+	}
+end
+
+local function mark(g: Grid, ax: number, az: number, bx: number, bz: number)
+	local i0 = math.max(0, math.floor((ax - g.x0) / g.cell))
+	local i1 = math.min(g.nx - 1, math.floor((bx - g.x0) / g.cell))
+	local j0 = math.max(0, math.floor((az - g.z0) / g.cell))
+	local j1 = math.min(g.nz - 1, math.floor((bz - g.z0) / g.cell))
+	for i = i0, i1 do
+		for j = j0, j1 do
+			g.taken[j * g.nx + i] = true
+		end
+	end
+end
+
+local function isFree(g: Grid, x: number, z: number, r: number): boolean
+	local i0, i1 = math.floor((x - r - g.x0) / g.cell), math.floor((x + r - g.x0) / g.cell)
+	local j0, j1 = math.floor((z - r - g.z0) / g.cell), math.floor((z + r - g.z0) / g.cell)
+	if i0 < 0 or j0 < 0 or i1 >= g.nx or j1 >= g.nz then
+		return false
+	end
+	for i = i0, i1 do
+		for j = j0, j1 do
+			if g.taken[j * g.nx + i] then
+				return false
+			end
+		end
+	end
+	return true
+end
+
+local function markParts(g: Grid)
+	local clear = Cfg.Meadow.Clear
+	for _, inst in workspace:GetDescendants() do
+		if not inst:IsA("BasePart") or inst.Transparency >= 1 then
+			continue
+		end
+		local s = inst.Size
+		if s.X * s.Z > 3000 or s.X * s.Y > 3000 or s.Y * s.Z > 3000 then
+			continue -- ground slabs (Grass, zone ground, apron)
+		end
+		local cf = inst.CFrame
+		local p = cf.Position
+		if p.Y - s.Magnitude / 2 > 30 then
+			continue -- high up (arena rooms, sky things)
+		end
+		-- world-space footprint of the rotated box
+		local r = cf.RightVector * s.X / 2
+		local u = cf.UpVector * s.Y / 2
+		local b = cf.LookVector * s.Z / 2
+		local hx = math.abs(r.X) + math.abs(u.X) + math.abs(b.X)
+		local hz = math.abs(r.Z) + math.abs(u.Z) + math.abs(b.Z)
+		if hx ~= hx or hz ~= hz or p.X ~= p.X or p.Z ~= p.Z then
+			continue -- a broken (NaN) frame would mark the whole meadow
+		end
+		mark(g, p.X - hx - clear, p.Z - hz - clear, p.X + hx + clear, p.Z + hz + clear)
+	end
+end
+
+-- Every Vector3 in the shared configs near the ground (errand finds, quest spots, NPCs, camps...).
+local function markConfigPoints(g: Grid)
+	local r = Cfg.Meadow.PointClear
+	local seen: { [any]: boolean } = {}
+	local function walk(t: any, depth: number)
+		if depth > 6 or seen[t] then
+			return
+		end
+		seen[t] = true
+		for _, v in t do
+			if typeof(v) == "Vector3" then
+				if math.abs(v.Y) < 30 then
+					mark(g, v.X - r, v.Z - r, v.X + r, v.Z + r)
+				end
+			elseif type(v) == "table" then
+				walk(v, depth + 1)
+			end
+		end
+	end
+	local folder = ReplicatedStorage.Shared.Config
+	for _, name in Cfg.Meadow.PointConfigs do
+		local mod = folder:FindFirstChild(name)
+		if mod and mod:IsA("ModuleScript") then
+			local cfg = (require :: any)(mod)
+			if type(cfg) == "table" then
+				walk(cfg, 0)
+			end
+		end
+	end
+end
+
+local function meadowSpot(g: Grid, rng: Random, r: number): Vector3?
+	local M = Cfg.Meadow
+	for _ = 1, 40 do
+		local x = g.x0 + rng:NextNumber(0, g.nx * g.cell)
+		local z = g.z0 + rng:NextNumber(0, g.nz * g.cell)
+		local p = Vector3.new(x, TOP, z)
+		local d = nearest(x, z)
+		if d > 0 or TownOutline.contains(p) or TownOutline.distance(p) < M.TownClear then
+			continue
+		end
+		if isFree(g, x, z, r) then
+			return p
+		end
+	end
+	return nil
+end
+
+local function buildMeadow(parent: Instance, rng: Random): number
+	local M = Cfg.Meadow
+	local g = newGrid()
+	markParts(g)
+	markConfigPoints(g)
+	local before = #parent:GetDescendants()
+
+	-- grass colour patches (flat discs just above the grass, under roads and camp clearings)
+	for i = 1, count(M.Patches.Count) do
+		local w = rng:NextNumber(M.Patches.Size.Min, M.Patches.Size.Max)
+		local p = meadowSpot(g, rng, w * 0.3)
+		if p then
+			local k = rng:NextInteger(1, #M.Patches.Colors)
+			part(
+				parent,
+				"GrassPatch",
+				Vector3.new(0.1, w, w), -- a Cylinder part is always round (diameter = min of Y, Z)
+				CFrame.new(p + Vector3.new(0, 0.02 + (i % 7) * 0.004, 0))
+					* CFrame.Angles(0, rng:NextNumber(0, math.pi), 0)
+					* CFrame.Angles(0, 0, math.rad(90)),
+				M.Patches.Colors[k],
+				M.Patches.Materials[k],
+				{ decor = true, collide = false, shape = Enum.PartType.Cylinder }
+			)
+		end
+	end
+
+	-- small groves of the town forest's trees (taken cells, so nothing below lands in them)
+	for _ = 1, count(M.Groves.Count) do
+		local c = meadowSpot(g, rng, M.Groves.Spread)
+		if c then
+			for _ = 1, rng:NextInteger(M.Groves.Trees.Min, M.Groves.Trees.Max) do
+				local p = c
+					+ Vector3.new(rng:NextNumber(-1, 1) * M.Groves.Spread, 0, rng:NextNumber(-1, 1) * M.Groves.Spread)
+				local inMeadow = nearest(p.X, p.Z) <= 0
+				local clearOfTown = not TownOutline.contains(p) and TownOutline.distance(p) >= M.TownClear
+				if inMeadow and clearOfTown and isFree(g, p.X, p.Z, 3) then
+					TownProps.tree(parent, Vector3.new(p.X, 0, p.Z), rng)
+					mark(g, p.X - 6, p.Z - 6, p.X + 6, p.Z + 6)
+				end
+			end
+		end
+	end
+
+	-- bushes: two or three round clumps
+	for _ = 1, count(M.Bushes.Count) do
+		local p = meadowSpot(g, rng, 3)
+		if p then
+			local m = Instance.new("Model")
+			m.Name = "Bush"
+			m.Parent = parent
+			local s = rng:NextNumber(0.8, 1.4)
+			for k = 1, rng:NextInteger(2, 3) do
+				local r = (3.4 - k * 0.5) * s
+				local off = Vector3.new(rng:NextNumber(-1.2, 1.2) * s, r * 0.32, rng:NextNumber(-1.2, 1.2) * s)
+				part(
+					m,
+					"Leaves",
+					Vector3.new(r, r * 0.8, r),
+					CFrame.new(p + off),
+					M.Bushes.Colors[rng:NextInteger(1, #M.Bushes.Colors)],
+					Enum.Material.Grass,
+					{ decor = true, collide = false, shape = Enum.PartType.Ball }
+				)
+			end
+			mark(g, p.X - 3, p.Z - 3, p.X + 3, p.Z + 3)
+		end
+	end
+
+	-- stones: a sunk rock and a chip beside it
+	for _ = 1, count(M.Stones.Count) do
+		local p = meadowSpot(g, rng, 2)
+		if p then
+			local m = Instance.new("Model")
+			m.Name = "Stone"
+			m.Parent = parent
+			local s = rng:NextNumber(1.2, 2.6)
+			local color = M.Stones.Color:Lerp(Color3.new(), rng:NextNumber(0, 0.15))
+			part(
+				m,
+				"Rock",
+				Vector3.new(s * 1.4, s, s * 1.1),
+				CFrame.new(p + Vector3.new(0, s * 0.25, 0))
+					* CFrame.Angles(rng:NextNumber(-0.4, 0.4), rng:NextNumber(0, math.pi), rng:NextNumber(-0.4, 0.4)),
+				color,
+				Enum.Material.Slate,
+				LOOK
+			)
+			part(
+				m,
+				"Rock",
+				Vector3.new(s * 0.6, s * 0.45, s * 0.5),
+				CFrame.new(p + Vector3.new(s * 0.9, s * 0.12, rng:NextNumber(-0.5, 0.5) * s))
+					* CFrame.Angles(rng:NextNumber(-0.5, 0.5), rng:NextNumber(0, math.pi), 0),
+				color,
+				Enum.Material.Slate,
+				LOOK
+			)
+		end
+	end
+
+	-- tall grass tufts: three thin leaning blades
+	for _ = 1, count(M.Grass.Count) do
+		local p = meadowSpot(g, rng, 1)
+		if p then
+			local m = Instance.new("Model")
+			m.Name = "Tuft"
+			m.Parent = parent
+			local green = M.Patches.Colors[rng:NextInteger(1, 3)]
+			for k = 1, 3 do
+				local h = rng:NextNumber(1.6, 2.6)
+				local a = k * 2.1 + rng:NextNumber(-0.3, 0.3)
+				part(
+					m,
+					"Blade",
+					Vector3.new(0.25, h, 0.6),
+					CFrame.new(p + Vector3.new(math.cos(a) * 0.35, h / 2 - 0.1, math.sin(a) * 0.35))
+						* CFrame.Angles(0, -a, 0)
+						* CFrame.Angles(0, 0, rng:NextNumber(0.15, 0.4)),
+					green,
+					Enum.Material.Grass,
+					LOOK
+				)
+			end
+		end
+	end
+
+	-- flower clusters: small heads on a stalk-less dot, one colour per cluster (two for some)
+	for _ = 1, count(M.Flowers.Count) do
+		local c = meadowSpot(g, rng, 3)
+		if c then
+			local m = Instance.new("Model")
+			m.Name = "Flowers"
+			m.Parent = parent
+			local colors = M.Flowers.Colors
+			local a, b = colors[rng:NextInteger(1, #colors)], colors[rng:NextInteger(1, #colors)]
+			for k = 1, rng:NextInteger(M.Flowers.PerCluster.Min, M.Flowers.PerCluster.Max) do
+				local s = rng:NextNumber(0.5, 0.8)
+				part(
+					m,
+					"Bloom",
+					Vector3.new(s, s * 0.7, s),
+					CFrame.new(
+						c
+							+ Vector3.new(
+								rng:NextNumber(-2.5, 2.5),
+								0.45 + rng:NextNumber(0, 0.5),
+								rng:NextNumber(-2.5, 2.5)
+							)
+					),
+					if k % 3 == 0 then b else a,
+					Enum.Material.SmoothPlastic,
+					{ decor = true, collide = false, shape = Enum.PartType.Ball }
+				)
+			end
+		end
+	end
+	return #parent:GetDescendants() - before
+end
+
+function WorldScenery.start()
+	local folder = Instance.new("Folder")
+	folder.Name = Cfg.FolderName
+	folder:SetAttribute("PerfSweep", true)
+	folder.Parent = workspace
+	local rng = Random.new(Cfg.Seed)
+	local apron = Instance.new("Folder")
+	apron.Name = "Apron"
+	apron.Parent = folder
+	local horizon = Instance.new("Folder")
+	horizon.Name = "Horizon"
+	horizon.Parent = folder
+	local meadow = Instance.new("Folder")
+	meadow.Name = "Meadow"
+	meadow.Parent = folder
+	-- meadow first: the occupancy grid must not see our own horizon/apron parts (they are outside it
+	-- anyway, but this keeps the scan small)
+	local dressed = buildMeadow(meadow, rng)
+	local slabs = buildApron(apron)
+	local peaks = buildHorizon(horizon, rng)
+	print(`World scenery built ({slabs} apron slabs, {peaks} hills/peaks, {dressed} meadow instances)`)
+end
+
+return WorldScenery

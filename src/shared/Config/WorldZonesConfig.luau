@@ -290,12 +290,13 @@ local WorldZonesConfig = {
 				-- and a little less lift keep them dark red-black against the glow; the near ground stays readable.
 				Night = {
 					-- Studio 1.12 (ccffbd3): Ambient 158,98,78 and moonlight at 1.7 still lit the far cliffs pale
-					Ambient = C(100, 56, 44),
+					-- Noelle 5 (Studio 2.12): night very dark away from the lava -> a little more lift
+					Ambient = C(116, 66, 52),
 					Brightness = 1.0,
 					-- Studio 1.12 (raycast): the far Rock cliffs lit by 150,92,72 at +0.4 read as a pale stone
 					-- band against the black sky. Less sky light, less exposure, and a red night tint.
 					OutdoorAmbient = C(124, 70, 52),
-					ExposureCompensation = 0.28,
+					ExposureCompensation = 0.4,
 					HazeDensity = 0.22, -- 0.28 washed the cliffs pale, 0.17 left the far horizon bare grey
 					-- the day's orange haze turned the far horizon a flat pale grey at night: smoky ember red
 					HazeColor = C(96, 40, 28),
@@ -389,6 +390,19 @@ local WorldZonesConfig = {
 		CliffShoulder = 0.55, -- every cliff gets a lower leaning rock this big (x its width) on the inner side
 		RockChunks = 2, -- Frostfang boulders: extra smaller chunks around the main rock
 		CrystalTip = 0.8, -- crystal shards end in a point (a turned cube, x the shard width)
+		-- Noelle 5 (2.12): every cliff gets a pointed ridge on top (snow on Frostfang), x the cliff width
+		CliffTop = { Height = NumberRange.new(5, 13), Length = 0.8, Depth = 0.85 },
+		-- Frostfang pines: three pointed tiers (crossed ridges) instead of stacked boxes. Studs x tree scale.
+		Pine = {
+			Base = 2.6, -- first tier's bottom
+			Rise = 2.7, -- each tier starts this much higher
+			Width = 8.6, -- tier i base width = Width - WidthStep x i
+			WidthStep = 2.1,
+			Height = 5.4, -- tier i height = Height - HeightStep x i
+			HeightStep = 0.5,
+			Length = 0.5, -- ridge length x width (the crossed fins' thickness)
+			SnowShare = 0.4, -- top share of the top tier under snow
+		},
 	},
 
 	Text = {
