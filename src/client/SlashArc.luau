@@ -146,8 +146,7 @@ function SlashArc.follow(sample: () -> (Vector3?, Vector3?, Vector3?), seconds: 
 		return circleTangent(samples[i - 1].at, here, samples[i + 1].at, false, samples[i + 1].at - samples[i - 1].at)
 	end
 
-	local function addSample(at: Vector3, chest: Vector3, head: Vector3, now: number)
-		at = clear(at, { { centre = chest, radius = style.MinRadius }, { centre = head, radius = style.HeadRadius } })
+	local function addPoint(at: Vector3, now: number)
 		local last = samples[#samples]
 		if last and (last.at - at).Magnitude < 0.05 then
 			return
@@ -177,6 +176,40 @@ function SlashArc.follow(sample: () -> (Vector3?, Vector3?, Vector3?), seconds: 
 				fit(gap, samples[g].at, samples[g + 1].at, tangents[g], tangents[g + 1])
 			end
 		end
+	end
+
+	-- The raw tip path: when the blade turns back on itself (the wrist flick of the follow-through)
+	-- the arc ends there, or it folds back into a hook (Asta 2.12, hit 1 from behind).
+	local lastRaw: Vector3? = nil
+	local lastStep: Vector3? = nil
+	local function addSample(at: Vector3, chest: Vector3, head: Vector3, now: number): boolean
+		if lastRaw then
+			local step = at - lastRaw
+			if step.Magnitude < 0.05 then
+				return true
+			end
+			if lastStep and #samples >= 3 and step:Dot(lastStep) < 0 then
+				return false
+			end
+			lastStep = step
+		end
+		lastRaw = at
+		local avoid = { { centre = chest, radius = style.MinRadius }, { centre = head, radius = style.HeadRadius } }
+		local cleared = clear(at, avoid)
+		-- between two samples the band can still cut through the face (both ends cleared, the chord
+		-- not): put cleared points in between where the straight path dips into a ball (Asta 2.12)
+		local prev = samples[#samples]
+		if prev then
+			for k = 1, 3 do
+				local mid = prev.at:Lerp(cleared, k / 4)
+				local pushed = clear(mid, avoid)
+				if (pushed - mid).Magnitude > 0.05 then
+					addPoint(pushed, now)
+				end
+			end
+		end
+		addPoint(cleared, now)
+		return true
 	end
 
 	local function draw(now: number)
@@ -217,9 +250,7 @@ function SlashArc.follow(sample: () -> (Vector3?, Vector3?, Vector3?), seconds: 
 			if folder.Parent then
 				at, chest, head = sample()
 			end
-			if at and chest and head and now - started <= seconds then
-				addSample(at, chest, head, now)
-			else
+			if not (at and chest and head and now - started <= seconds and addSample(at, chest, head, now)) then
 				sampling = false
 			end
 		end

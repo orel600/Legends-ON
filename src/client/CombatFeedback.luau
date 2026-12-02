@@ -347,7 +347,6 @@ local arrows: { [number]: PVInstance } = {}
 local arrowStarts: { [PVInstance]: number } = {}
 local arrowStops: { [PVInstance]: number } = {}
 local ARROW_MIN_SECONDS = 0.12 -- an arrow stays on screen at least this long, even point blank
-local glowArrows: { [PVInstance]: boolean } = {} -- open-world archer arrows (they get an impact burst)
 
 -- Where an archer arrow stops: a cyan flash + ring drawn ON TOP of everything (BillboardGui
 -- AlwaysOnTop), so a point-blank shot into a wolf touching the hero is still seen (Asta 2.12: the
@@ -506,7 +505,6 @@ local function drawProjectile(payload: { [string]: any })
 	arrow:PivotTo(CFrame.lookAt(origin, origin + direction))
 	if isArrow and not SkillSlots.inArena(origin) then
 		addArrowGlow(arrow) -- open world: a bright streak + light so every shot is seen (Asta: 1 frame)
-		glowArrows[arrow] = true
 	end
 	arrow.Parent = workspace
 	arrows[id] = arrow
@@ -519,7 +517,6 @@ local function drawProjectile(payload: { [string]: any })
 		if t >= lifetime or (stopAt and os.clock() >= stopAt) or (arrows[id] ~= arrow and not stopAt) then
 			arrowStops[arrow] = nil
 			arrowStarts[arrow] = nil
-			glowArrows[arrow] = nil
 			connection:Disconnect()
 			arrow:Destroy()
 			if arrows[id] == arrow then
@@ -585,9 +582,6 @@ function CombatFeedback.start()
 				arrows[payload.id] = nil -- the draw loop sees this and removes it
 				-- ...but never before the eye caught it: a point-blank shot ended in 1-2 frames
 				local started = arrowStarts[arrow]
-				if glowArrows[arrow] then
-					arrowImpact(arrow:GetPivot().Position)
-				end
 				if started then
 					arrowStops[arrow] = math.max(os.clock(), started + ARROW_MIN_SECONDS)
 				end
@@ -642,6 +636,25 @@ function CombatFeedback.start()
 				and type(room) == "number"
 				and room >= KillJuiceConfig.FirstRoomId
 			damageNumber(target, amount, killing)
+			-- an archer arrow's hit: the on-top flash at the side facing the archer. From the Hit, not
+			-- ProjectileEnd: a piercing arrow flies on through a point-blank wolf and never "ends" there
+			local attacker, actionId = payload.attacker, payload.actionId
+			if
+				type(actionId) == "string"
+				and string.sub(actionId, 1, 6) == "Archer"
+				and not payload.lingering
+				and typeof(attacker) == "Instance"
+				and attacker:IsA("Model")
+			then
+				local at = anchorOf(target)
+				local from = anchorOf(attacker)
+				if at and from and not SkillSlots.inArena(at.Position) then
+					local toward = from.Position - at.Position
+					local flat = Vector3.new(toward.X, 0, toward.Z)
+					local face = if flat.Magnitude > 0.1 then flat.Unit else Vector3.zero
+					arrowImpact(at.Position + face * 1.2 + Vector3.new(0, 0.5, 0))
+				end
+			end
 		end
 	end)
 end
