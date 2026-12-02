@@ -46,6 +46,10 @@ local CameraConfig = {
 		MaxSize = 60, -- studs: ground slabs and horizon pieces are never faded
 		Cell = 24, -- studs: flat grid; a part sits in every cell its bounding circle touches
 		Margin = 0.8, -- studs round a part that still count as blocking
+		-- Zora 2 (Nir's phone video 2.12, 1.9 s): swinging the camera in town brushed a stall awning; it
+		-- was not between the camera and the hero, so it never faded and filled the screen. Any of these
+		-- parts this close to the camera lens fades too.
+		NearCamera = 2.5, -- studs from the camera to the part's box
 		KneeDrop = 1.8, -- studs below the root: a second line to your knees (low tents in front of you)
 		KneeMinThickness = 0.6, -- studs: thinner pieces (flat ground patches) never fade for the knee line
 		LineShare = 0.9, -- check the camera-to-head line only this far: what you stand in stays solid
