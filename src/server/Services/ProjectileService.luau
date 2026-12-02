@@ -137,7 +137,8 @@ function ProjectileService.fire(
 	-- Spawn point: root + offset in a frame facing the aim, pulled back if that point is in a wall.
 	local frame = CFrame.lookAt(root.Position, root.Position + aim)
 	local origin = (frame * CFrame.new(def.SpawnOffset)).Position
-	if workspace:Raycast(root.Position, origin - root.Position, QueryParams.world()) then
+	-- ...a WALL between the root and the muzzle, that is: decor does not count (QueryParams.shots).
+	if workspace:Raycast(root.Position, origin - root.Position, QueryParams.shots()) then
 		origin = root.Position
 	end
 
@@ -153,6 +154,9 @@ function ProjectileService.fire(
 	local shotParams = RaycastParams.new()
 	shotParams.FilterType = Enum.RaycastFilterType.Exclude
 	shotParams.FilterDescendantsInstances = ignore
+	-- The arrow's own sweep belongs to "Shots", so decor never stops it. This is the fix for
+	-- QUINN's camp finding (2.12): the tent panels are CanQuery = false, which a raycast ignores.
+	shotParams.CollisionGroup = CombatConfig.CollisionGroups.Shots
 
 	-- Per-player cap: over it, the oldest goes.
 	local list = byOwner[owner]
