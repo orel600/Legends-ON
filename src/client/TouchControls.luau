@@ -123,7 +123,24 @@ function TouchControls.start(
 
 		button.InputBegan:Connect(function(input: InputObject)
 			local kind = input.UserInputType
-			if held or (kind ~= Enum.UserInputType.Touch and kind ~= Enum.UserInputType.MouseButton1) then
+			if kind ~= Enum.UserInputType.Touch and kind ~= Enum.UserInputType.MouseButton1 then
+				return
+			end
+			-- A held input whose End never reached us leaves the button DEAD: every later tap used to
+			-- return here. It happens (QUINN 2.12: the attack button latched on, and an emulated tap
+			-- fired nothing afterwards while the F key still worked), so a stale hold is dropped
+			-- before a new press instead of blocking it.
+			local stale = held
+			if
+				stale
+				and (
+					stale.UserInputState == Enum.UserInputState.End
+					or stale.UserInputState == Enum.UserInputState.Cancel
+				)
+			then
+				finish()
+			end
+			if held then
 				return
 			end
 			held = input
@@ -141,9 +158,11 @@ function TouchControls.start(
 				end
 			end)
 		end)
-		-- Fallback: a mouse click (Studio) whose InputObject is reused may not fire the state change.
+		-- Fallback: an InputObject whose UserInputState change never fires (a reused mouse click in
+		-- Studio, an emulated tap). It used to cover MouseButton1 only, which is why a click cleared
+		-- a latched button and a tap did not.
 		button.InputEnded:Connect(function(input: InputObject)
-			if held == input and input.UserInputType == Enum.UserInputType.MouseButton1 then
+			if held == input then
 				finish()
 			end
 		end)
