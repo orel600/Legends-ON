@@ -76,6 +76,7 @@ local byOwner: { [Model]: Sword } = {}
 local chargeStateChanged: (Sword) -> ()
 local emitOnHook: (Sword, StudioDef) -> ()
 local restEmitter: (Sword, StudioDef) -> ()
+local openWorld: (Sword) -> boolean
 local fxFolder: Folder -- bursts (counted against MaxFxParts)
 local arcFolder: Folder -- the swords' pooled arc parts (not counted)
 
@@ -331,10 +332,36 @@ local function register(model: Model, owner: Model)
 		applyGearLook(sword)
 	end)
 	-- the server parents the worn model just after setting the attribute: re-fit when it lands / goes
+	-- (and again as the look's parts stream in: a partial box would fit the hooks to a stub blade)
+	local refitQueued = false
+	local function refit()
+		if not refitQueued then
+			refitQueued = true
+			task.delay(0.1, function()
+				refitQueued = false
+				if swords[sword.model] then
+					applyGearLook(sword)
+				end
+			end)
+		end
+	end
+	local lookParts: RBXScriptConnection? = nil
 	local function lookChanged(child: Instance)
 		if child.Name == GEAR_LOOK then
-			task.defer(applyGearLook, sword)
+			if lookParts then
+				lookParts:Disconnect()
+				lookParts = nil
+			end
+			if child.Parent == model then
+				lookParts = child.DescendantAdded:Connect(refit)
+				table.insert(sword.lookConnections, lookParts :: RBXScriptConnection)
+			end
+			refit()
 		end
+	end
+	local existingLook = model:FindFirstChild(GEAR_LOOK)
+	if existingLook then
+		lookChanged(existingLook)
 	end
 	table.insert(sword.lookConnections, model.ChildAdded:Connect(lookChanged))
 	table.insert(sword.lookConnections, model.ChildRemoved:Connect(lookChanged))
@@ -607,13 +634,17 @@ local function tipWorld(sword: Sword): Vector3
 end
 
 -- Outside Orel's arena the crescent (SlashArc) replaces the Trail and the VFXSlash sprite.
-local function openWorld(sword: Sword): boolean
+function openWorld(sword: Sword): boolean
 	local root = ownerRoot(sword)
 	return root ~= nil and not SkillSlots.inArena(root.Position)
 end
 
 local function crescent(sword: Sword, seconds: number)
 	local c = StormrendConfig.Crescent
+	local camera = workspace.CurrentCamera
+	if camera and (camera.CFrame.Position - sword.handle.Position).Magnitude > c.MaxDistance then
+		return -- too far to read on a phone: skip the beams
+	end
 	local inset = if sword.tip.Magnitude > 0 then sword.tip.Unit * c.TipInset else Vector3.zero
 	SlashArc.follow(function(): Vector3?
 		if not swords[sword.model] or not sword.handle.Parent then

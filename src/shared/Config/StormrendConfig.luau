@@ -96,8 +96,9 @@ local StormrendConfig = {
 		Width = 1.3, -- studs at the blade
 		CoreWidth = 0.32,
 		Life = 0.17, -- each point fades this long after the blade passed
-		Substeps = 4,
-		MaxPoints = 90,
+		Substeps = 2, -- curve points per frame gap (review: 4 doubled the beams for no visible gain)
+		MaxPoints = 48,
+		MaxDistance = 90, -- studs from the camera; farther warriors get no crescent (phone budget)
 		TipInset = 0.4, -- studs in from the tip: the crescent covers the outer blade
 		ExtraSeconds = 0.07, -- keep following this long into the follow-through
 	},

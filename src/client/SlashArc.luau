@@ -144,6 +144,9 @@ function SlashArc.follow(sample: () -> Vector3?, seconds: number, style: Style)
 			local keepA, keepB = 1 - fadeA, 1 - fadeB
 			glow.Enabled = keepB > 0
 			core.Enabled = keepB > 0
+			if keepB <= 0 then
+				continue -- gone: no new sequences for it
+			end
 			glow.Width0, glow.Width1 = style.Width * keepA, style.Width * keepB
 			core.Width0, core.Width1 = style.CoreWidth * keepA, style.CoreWidth * keepB
 			glow.Transparency = NumberSequence.new(0.35 + 0.65 * fadeA, 0.35 + 0.65 * fadeB)
