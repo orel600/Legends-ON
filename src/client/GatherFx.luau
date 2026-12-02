@@ -319,7 +319,6 @@ local function cameraShake(strength: number, duration: number)
 		return
 	end
 	strength *= SHAKE_SCALE
-	local camera = workspace.CurrentCamera
 	local started = os.clock()
 	local connection: RBXScriptConnection
 	connection = RunService.RenderStepped:Connect(function()
@@ -1769,7 +1768,6 @@ local function onCrumble(data: { [string]: any })
 
 	-- 1. Rumble: the rock jitters, harder and harder, and dust leaks out at its foot.
 	local fadeCopies = viewFader(copies)
-	local camera = workspace.CurrentCamera
 	local character = localPlayer.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local near = root ~= nil and (root.Position - base).Magnitude < 60
