@@ -3,8 +3,11 @@
 -- v2 (character select): LastClass ("" = none yet) and UnlockedClasses (all five in v1).
 -- v3 (rewards): Coins, forge levels, clears and best times (seconds, 0 = none yet), Perks, Quests.
 -- When a field CHANGES MEANING: bump VERSION, add migrations[old] that turns version old into old + 1.
--- ADDING a field needs no bump and must not get one: migrate() fills every template key a save is
--- missing (see the loop at the end), and a save written under a higher VERSION is REFUSED by any
+-- ADDING a TOP-LEVEL field needs no bump and must not get one: migrate() fills every top-level
+-- template key a save is missing (see the loop at the end). That loop does NOT go deeper, so a new
+-- field INSIDE one of these records never reaches an existing save - the service that owns the
+-- record fills its own fields, which is why each of them re-checks them on every access.
+-- A save written under a higher VERSION is also REFUSED by any
 -- server still running the lower one ("saved version is newer"), which kicks the player. So a bump
 -- for a new field would only break the older build, Nir's test place included.
 
