@@ -252,9 +252,9 @@ local function mirror(player: Player)
 	end
 	if not step then
 		local text, target = lockedGoal(player, chapter)
-		player:SetAttribute("StoryLine", `{index}|{chapter.Title}|{text}|0|1`)
+		player:SetAttribute("StoryTarget", target) -- before the line, so the client never flashes it muted
 		player:SetAttribute("StoryLocked", chapter.MinLevel)
-		player:SetAttribute("StoryTarget", target)
+		player:SetAttribute("StoryLine", `{index}|{chapter.Title}|{text}|0|1`)
 		player:SetAttribute("StoryNpc", nil)
 		player:SetAttribute("StoryObject", nil)
 		return
