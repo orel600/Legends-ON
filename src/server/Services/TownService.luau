@@ -1265,7 +1265,19 @@ end
 -- them on the road just beyond the bridge's outer end, facing the gate. No damage - this is our
 -- geometry, not a fall they chose - and no cooldown: still in the water next tick, out again.
 local function rescueFromMoat(player: Player, character: Model, root: BasePart)
-	if root.Position.Y > Moat.WaterTop + Moat.Rescue.HeightStuds or not inMoatBand(root.Position) then
+	local position = root.Position
+	if not inMoatBand(position) then
+		return
+	end
+	-- How high still counts as "in the water" depends on whether a deck could be under their feet.
+	-- The lowered bridge's deck top (1.0) is only 0.6 above the water, so height alone cannot tell a
+	-- player crossing the bridge from one standing in the moat: the bridge's own footprint does.
+	-- On the deck's line with the bridge DOWN, only a body at the water line counts (0.7). Anywhere
+	-- else in the band - off to the side, or the whole width while the bridge is up - an upright
+	-- player counts too.
+	local onDeckLine = not bridgeRaised and math.abs(position.X) <= Bridge.Width / 2 + 1
+	local ceiling = Moat.WaterTop + (if onDeckLine then Moat.Rescue.HeightStuds else Moat.Rescue.StandingStuds)
+	if position.Y > ceiling then
 		return
 	end
 	local z = GATE_FACE_Z - Bridge.Length - Moat.Rescue.RoadOffsetStuds

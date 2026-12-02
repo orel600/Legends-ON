@@ -138,6 +138,12 @@ local TownConfig = {
 			-- In the water: at or below WaterTop + this. The lowered drawbridge's deck top is 1.0, so
 			-- 0.3 (= 0.7) never catches someone walking across the bridge.
 			HeightStuds = 0.3,
+			-- ...and when there is no deck to stand on (the bridge is up, or they are off to its
+			-- side), anyone whose root is this far above the water or less is IN the moat, standing
+			-- or not: a standing character's root sits about 3.5 above its feet (QUINN 2.12: her
+			-- stuck player's root was at the water line, but a player who gets in while the bridge
+			-- is up can be upright and just as trapped).
+			StandingStuds = 4,
 			BandSlackStuds = 1, -- a stud outside the water band still counts as in it
 			-- Where they come out: on the dirt road, this far beyond the bridge's outer end. One
 			-- known-flat spot on the gate axis, which is where anyone crossing was heading anyway.
