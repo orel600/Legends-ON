@@ -21,6 +21,8 @@ local TweenService = game:GetService("TweenService")
 
 local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
 local BossFightConfig = require(ReplicatedStorage.Shared.Config.BossFightConfig)
+local ClassSkillConfig = require(ReplicatedStorage.Shared.Config.ClassSkillConfig)
+local LevelConfig = require(ReplicatedStorage.Shared.Config.LevelConfig)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
 local CharacterAnimator = require(script.Parent.CharacterAnimator)
@@ -267,60 +269,35 @@ local function showTitle(text: string, sub: string, color: Color3, seconds: numb
 end
 
 -- Cards that come with a boss kill and sit in the same middle spot (Asta 2.12): the LEVEL UP card
--- (XpBar) and the NEW SKILL card (SkillLoadout). VICTORY steps aside while one shows.
-local function cardShowing(): boolean
-	local playerGui = localPlayer:FindFirstChildOfClass("PlayerGui")
-	local xpBar = playerGui and playerGui:FindFirstChild("XpBar")
-	local card = xpBar and xpBar:FindFirstChild("LevelUpCard", true)
-	if card and card:IsA("GuiObject") and card.Visible then
-		return true
+-- (XpBar, LevelConfig.Bar.PopupSeconds) and the NEW SKILL cards (SkillLoadout: after the level card,
+-- one after another). Timed from the same server events those scripts use, so VICTORY queues
+-- behind them instead of reading their (fading) frames.
+local cardsBusyUntil = 0 -- os.clock()
+local skillQueueEnd = 0
+
+local function onStageEvent(kind: any)
+	local now = os.clock()
+	if kind == "LevelUp" then
+		cardsBusyUntil = math.max(cardsBusyUntil, now + LevelConfig.Bar.PopupSeconds + 0.2)
+	elseif kind == "SkillUnlocked" then
+		local at = math.max(now + LevelConfig.Bar.PopupSeconds + 0.3, skillQueueEnd)
+		skillQueueEnd = at + ClassSkillConfig.Fx.NewSkillToastSeconds + 0.2
+		cardsBusyUntil = math.max(cardsBusyUntil, skillQueueEnd)
 	end
-	return UiKit.guiShown("SkillToast")
 end
 
--- VICTORY: shown for Fx.VictorySeconds of its own screen time, hidden while a card shows (it comes
--- back after), given up after Fx.VictoryMaxWait.
+-- VICTORY: waits until those cards are done (at most Fx.VictoryMaxWait), then shows.
 local function showVictory(line: string)
 	titleToken += 1
 	local token = titleToken
-	local title, subtitle = screen.title, screen.subtitle
-	title.Text = Fx.VictoryTitle
-	title.TextColor3 = Color3.fromRGB(255, 215, 90)
-	subtitle.Text = line
-	subtitle.TextColor3 = Color3.fromRGB(235, 225, 210)
-	title.TextTransparency, title.TextStrokeTransparency = 0, 0.15
-	subtitle.TextTransparency, subtitle.TextStrokeTransparency = 0, 0.5
 	task.spawn(function()
-		local shownFor, started, wasShown = 0, os.clock(), false
-		local clearSince = os.clock() - 1 -- nothing in the way at the start: show at once
-		while token == titleToken and shownFor < Fx.VictorySeconds and os.clock() - started < Fx.VictoryMaxWait do
-			-- after a card it waits a moment: NEW SKILL follows LEVEL UP 0.3 s later
-			if cardShowing() then
-				clearSince = math.huge
-			elseif clearSince == math.huge then
-				clearSince = os.clock()
-			end
-			local blocked = os.clock() - clearSince < 0.5
-			title.Visible = not blocked
-			subtitle.Visible = not blocked
-			if not blocked and not wasShown then
-				screen.titleScale:pop(1.5, 0.5)
-			end
-			wasShown = not blocked
-			local dt = task.wait(0.1)
-			if not blocked then
-				shownFor += dt
-			end
+		local started = os.clock()
+		task.wait(0.3) -- the level-up events arrive with the kill rewards
+		while token == titleToken and os.clock() < cardsBusyUntil and os.clock() - started < Fx.VictoryMaxWait do
+			task.wait(0.2)
 		end
-		if token ~= titleToken then
-			return
-		end
-		tween(title, 0.5, { TextTransparency = 1, TextStrokeTransparency = 1 })
-		tween(subtitle, 0.5, { TextTransparency = 1, TextStrokeTransparency = 1 })
-		task.wait(0.5)
 		if token == titleToken then
-			title.Visible = false
-			subtitle.Visible = false
+			showTitle(Fx.VictoryTitle, line, Color3.fromRGB(255, 215, 90), Fx.VictorySeconds)
 		end
 	end)
 end
@@ -754,6 +731,7 @@ function BossFightFx.start()
 		TweenInfo.new(0.18, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
 		{ TextTransparency = 0.35 }
 	):Play()
+	Net.getEvent("StageEvent").OnClientEvent:Connect(onStageEvent)
 	Net.getEvent("CombatEvent").OnClientEvent:Connect(function(kind: any, payload: any)
 		if type(payload) ~= "table" then
 			return
