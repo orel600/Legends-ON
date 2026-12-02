@@ -624,7 +624,12 @@ function WorldDiscoveryService.start()
 
 	task.spawn(function()
 		while true do
-			tick()
+			local ok, err = pcall(function()
+				tick()
+			end)
+			if not ok then
+				warn(`[WorldDiscovery] tick failed: {err}`)
+			end
 			task.wait(Cfg.CheckSeconds)
 		end
 	end)

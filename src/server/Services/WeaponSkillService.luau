@@ -390,23 +390,28 @@ function WeaponSkillService.start()
 	task.spawn(function()
 		while true do
 			task.wait(0.5)
-			local now = os.clock()
-			for element, list in stacks do
-				for model, entry in list do
-					if now >= entry.expires or not model.Parent then
-						setStacks(element, model, 0)
+			local ok, err = pcall(function()
+				local now = os.clock()
+				for element, list in stacks do
+					for model, entry in list do
+						if now >= entry.expires or not model.Parent then
+							setStacks(element, model, 0)
+						end
 					end
 				end
-			end
-			for model, untilTime in chillImmuneUntil do
-				if untilTime <= now or not model.Parent then
-					chillImmuneUntil[model] = nil
+				for model, untilTime in chillImmuneUntil do
+					if untilTime <= now or not model.Parent then
+						chillImmuneUntil[model] = nil
+					end
 				end
-			end
-			for model, untilTime in overloadImmuneUntil do
-				if untilTime <= now or not model.Parent then
-					overloadImmuneUntil[model] = nil
+				for model, untilTime in overloadImmuneUntil do
+					if untilTime <= now or not model.Parent then
+						overloadImmuneUntil[model] = nil
+					end
 				end
+			end)
+			if not ok then
+				warn(`[WeaponStacks] tick failed: {err}`)
 			end
 		end
 	end)

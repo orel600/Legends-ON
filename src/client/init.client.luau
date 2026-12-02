@@ -82,13 +82,22 @@ local PetFollow = require(script.PetFollow)
 local StatsPanel = require(script.StatsPanel)
 local WorldMap = require(script.WorldMap)
 
+-- Each start() runs in its own pcall: one failing system warns instead of stopping every
+-- system after it (audit 2.12 #5). pcall can yield, so starts that wait still work.
+local function safeStart(name: string, start: () -> ())
+	local ok, err = pcall(start)
+	if not ok then
+		warn(`[init] {name}.start failed: {err}`)
+	end
+end
+
 -- Camera needs nothing from the server, so it starts first.
-CameraOptions.start()
-PlayerLight.start()
-CharacterNightFill.start()
-CharacterAnimator.start()
-RigGripFollow.start()
-ArmorCapFollow.start()
+safeStart("CameraOptions", CameraOptions.start)
+safeStart("PlayerLight", PlayerLight.start)
+safeStart("CharacterNightFill", CharacterNightFill.start)
+safeStart("CharacterAnimator", CharacterAnimator.start)
+safeStart("RigGripFollow", RigGripFollow.start)
+safeStart("ArmorCapFollow", ArmorCapFollow.start)
 
 local ok, serverTime = pcall(function(): any
 	return Net.getFunction("Ping"):InvokeServer()
@@ -101,73 +110,73 @@ else
 end
 
 -- Ping returning means the server published its remotes, so these find them right away.
-HealthBars.start()
-CombatFeedback.start()
-StormrendFX.start()
-R15AttackPose.start() -- arm poses for plain R15 avatars (no rigged visual = no attack clips)
-CombatVFX.start()
-HitFeedback.start()
-WeaponSkillFX.start() -- Gauche 3: weapon skill looks, scorch pips
-ClassSkillFX.start() -- Gauche 4: class skill looks + exposed / marked / poison / shield / fury marks
-SkillBar.start() -- Gauche 4: both skill buttons' cooldowns
-SkillLoadout.start() -- Gauche 4: the Skills screen + "NEW SKILL" card
-CrystalStaffSpin.start()
-SoundFX.start()
-CombatInput.start()
-StageHud.start()
-ForgePrompt.start()
-Spectate.start()
-CharacterSelect.start()
-CreatureRim.start()
-TownLife.start()
-TownAmbience.start() -- town particles by day/night, torch flicker, warm glow in town
+safeStart("HealthBars", HealthBars.start)
+safeStart("CombatFeedback", CombatFeedback.start)
+safeStart("StormrendFX", StormrendFX.start)
+safeStart("R15AttackPose", R15AttackPose.start) -- arm poses for plain R15 avatars (no rigged visual = no attack clips)
+safeStart("CombatVFX", CombatVFX.start)
+safeStart("HitFeedback", HitFeedback.start)
+safeStart("WeaponSkillFX", WeaponSkillFX.start) -- Gauche 3: weapon skill looks, scorch pips
+safeStart("ClassSkillFX", ClassSkillFX.start) -- Gauche 4: class skill looks + exposed / marked / poison / shield / fury marks
+safeStart("SkillBar", SkillBar.start) -- Gauche 4: both skill buttons' cooldowns
+safeStart("SkillLoadout", SkillLoadout.start) -- Gauche 4: the Skills screen + "NEW SKILL" card
+safeStart("CrystalStaffSpin", CrystalStaffSpin.start)
+safeStart("SoundFX", SoundFX.start)
+safeStart("CombatInput", CombatInput.start)
+safeStart("StageHud", StageHud.start)
+safeStart("ForgePrompt", ForgePrompt.start)
+safeStart("Spectate", Spectate.start)
+safeStart("CharacterSelect", CharacterSelect.start)
+safeStart("CreatureRim", CreatureRim.start)
+safeStart("TownLife", TownLife.start)
+safeStart("TownAmbience", TownAmbience.start) -- town particles by day/night, torch flicker, warm glow in town
 task.spawn(Townsfolk.start) -- (own thread: an error here never stops the rest) townsfolk, kids, dog and cat living in the town (cosmetic, client only)
-ZoneLook.start() -- world zones: light, weather and name banner
-SkyClouds.start() -- dynamic clouds, a mood per area (Noelle 5)
-ZoneMonsterAnimator.start() -- zone monsters: bones posed from code
-WildCreatureAnimator.start() -- free CC0 wild creatures (wolf, toad, blobs): bones posed from code
-KeeperAnimator.start() -- calm idle for shopkeepers that wear a rigged 3D model
-PetFollow.start() -- pets trot after their owners (cosmetic)
-CoinCounter.start()
-DamageVignette.start()
-BossBar.start()
-WorldBossHud.start() -- the hourly world boss: countdown line + wake banner
-ComboCounter.start()
-RunScreens.start()
-ControlsHints.start()
-MusicDirector.start()
-ForgeCard.start()
-QuestTracker.start()
-BountyLine.start()
-Errands.start() -- town errand line + "!"/"?" over givers + find beacons
-Story.start() -- the main story: top line + arrow, light column, "!" on the Elder, chapter cards
-GatherFx.start() -- chopping / mining show in the open world
-GatherBag.start() -- wood + stone counter next to the coins
-GatherJuice.start() -- gathering sounds, lucky hits, Frenzy, golden nodes, rare finds, tool upgrades
-WildEliteFx.start() -- elite / boss power tells fill up, trophy gems spin and sparkle
-BossAnimator.start() -- the wild boss's own walk and roar clips on its real model
-WildSounds.start() -- boss / elite / trophy sounds (our own files, silent until uploaded)
-SettingsPanel.start()
-TitleScreen.start()
-TownMap.start()
-WorldLife.start() -- open world ambient life: birds, butterflies, fireflies, aurora, lava bursts
-WorldDiscoveryUi.start() -- discovery banner, waystone + lore cards, local chest states
-Tutorial.start()
-PortalCountdown.start()
-PartyHud.start()
-FriendInvite.start() -- Roblox friend-invite button + friend bonus badge
-HudVisibility.start()
-ShopCard.start()
-CreatureTelegraphs.start()
-WildFeel.start() -- extra hit feel on wild-camp creatures only
-KillJuice.start() -- open-world kills: burst per zone, finishing punch, flying coins, streaks
-BossFightFx.start() -- Magna 8: boss / leader intros, rage, "MOVE!", big-hit shake, slow-motion deaths
-StatsPanel.start() -- hero stat points screen (opened from the XP bar / Menu)
-XpBar.start() -- hero level, XP bar, level-up popup + burst
-GearPrompt.start() -- Armory prompts show your own costs / equipped state
-DailyCard.start() -- daily login streak reward card (after the tutorial is done)
-LegendsBook.start() -- the Legends Book: creatures, places, gear, trophies and their titles
-GearBag.start() -- the gear bag: everything you found, tap to wear (thread "Gauche 5")
-WorldMap.start() -- the full world map: Menu > Map, the Map button / M, or tap the compass
-CapeSway.start() -- legend-set capes lean back as heroes run (thread "Luck 5")
+safeStart("ZoneLook", ZoneLook.start) -- world zones: light, weather and name banner
+safeStart("SkyClouds", SkyClouds.start) -- dynamic clouds, a mood per area (Noelle 5)
+safeStart("ZoneMonsterAnimator", ZoneMonsterAnimator.start) -- zone monsters: bones posed from code
+safeStart("WildCreatureAnimator", WildCreatureAnimator.start) -- free CC0 wild creatures (wolf, toad, blobs): bones posed from code
+safeStart("KeeperAnimator", KeeperAnimator.start) -- calm idle for shopkeepers that wear a rigged 3D model
+safeStart("PetFollow", PetFollow.start) -- pets trot after their owners (cosmetic)
+safeStart("CoinCounter", CoinCounter.start)
+safeStart("DamageVignette", DamageVignette.start)
+safeStart("BossBar", BossBar.start)
+safeStart("WorldBossHud", WorldBossHud.start) -- the hourly world boss: countdown line + wake banner
+safeStart("ComboCounter", ComboCounter.start)
+safeStart("RunScreens", RunScreens.start)
+safeStart("ControlsHints", ControlsHints.start)
+safeStart("MusicDirector", MusicDirector.start)
+safeStart("ForgeCard", ForgeCard.start)
+safeStart("QuestTracker", QuestTracker.start)
+safeStart("BountyLine", BountyLine.start)
+safeStart("Errands", Errands.start) -- town errand line + "!"/"?" over givers + find beacons
+safeStart("Story", Story.start) -- the main story: top line + arrow, light column, "!" on the Elder, chapter cards
+safeStart("GatherFx", GatherFx.start) -- chopping / mining show in the open world
+safeStart("GatherBag", GatherBag.start) -- wood + stone counter next to the coins
+safeStart("GatherJuice", GatherJuice.start) -- gathering sounds, lucky hits, Frenzy, golden nodes, rare finds, tool upgrades
+safeStart("WildEliteFx", WildEliteFx.start) -- elite / boss power tells fill up, trophy gems spin and sparkle
+safeStart("BossAnimator", BossAnimator.start) -- the wild boss's own walk and roar clips on its real model
+safeStart("WildSounds", WildSounds.start) -- boss / elite / trophy sounds (our own files, silent until uploaded)
+safeStart("SettingsPanel", SettingsPanel.start)
+safeStart("TitleScreen", TitleScreen.start)
+safeStart("TownMap", TownMap.start)
+safeStart("WorldLife", WorldLife.start) -- open world ambient life: birds, butterflies, fireflies, aurora, lava bursts
+safeStart("WorldDiscoveryUi", WorldDiscoveryUi.start) -- discovery banner, waystone + lore cards, local chest states
+safeStart("Tutorial", Tutorial.start)
+safeStart("PortalCountdown", PortalCountdown.start)
+safeStart("PartyHud", PartyHud.start)
+safeStart("FriendInvite", FriendInvite.start) -- Roblox friend-invite button + friend bonus badge
+safeStart("HudVisibility", HudVisibility.start)
+safeStart("ShopCard", ShopCard.start)
+safeStart("CreatureTelegraphs", CreatureTelegraphs.start)
+safeStart("WildFeel", WildFeel.start) -- extra hit feel on wild-camp creatures only
+safeStart("KillJuice", KillJuice.start) -- open-world kills: burst per zone, finishing punch, flying coins, streaks
+safeStart("BossFightFx", BossFightFx.start) -- Magna 8: boss / leader intros, rage, "MOVE!", big-hit shake, slow-motion deaths
+safeStart("StatsPanel", StatsPanel.start) -- hero stat points screen (opened from the XP bar / Menu)
+safeStart("XpBar", XpBar.start) -- hero level, XP bar, level-up popup + burst
+safeStart("GearPrompt", GearPrompt.start) -- Armory prompts show your own costs / equipped state
+safeStart("DailyCard", DailyCard.start) -- daily login streak reward card (after the tutorial is done)
+safeStart("LegendsBook", LegendsBook.start) -- the Legends Book: creatures, places, gear, trophies and their titles
+safeStart("GearBag", GearBag.start) -- the gear bag: everything you found, tap to wear (thread "Gauche 5")
+safeStart("WorldMap", WorldMap.start) -- the full world map: Menu > Map, the Map button / M, or tap the compass
+safeStart("CapeSway", CapeSway.start) -- legend-set capes lean back as heroes run (thread "Luck 5")
 task.spawn(PerfProbe.start) -- real-device frame rate + memory, one sample a minute (thread "Lucky 3")

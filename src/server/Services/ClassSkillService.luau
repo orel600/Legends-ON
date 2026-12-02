@@ -809,42 +809,47 @@ function ClassSkillService.start()
 		local tickEvery = if def then def.TickSeconds else 1
 		while true do
 			task.wait(tickEvery)
-			local clock = os.clock()
-			for model, record in table.clone(poison) do -- a kill spreads poison mid-loop
-				if poison[model] ~= record then
-					continue
-				end
-				if not model.Parent or clock >= record.expires then
-					setPoison(model, 0, record.player)
-				elseif def and record.player.Parent then
-					extraHit(model, record.stacks * def.DamagePerStack, record.player, "ClassSkillPoison")
-				end
-			end
-			for character, record in shields do
-				if not character.Parent or clock >= record.expires then
-					if character.Parent then
-						setShield(character, nil)
-					else
-						shields[character] = nil
+			local ok, err = pcall(function()
+				local clock = os.clock()
+				for model, record in table.clone(poison) do -- a kill spreads poison mid-loop
+					if poison[model] ~= record then
+						continue
+					end
+					if not model.Parent or clock >= record.expires then
+						setPoison(model, 0, record.player)
+					elseif def and record.player.Parent then
+						extraHit(model, record.stacks * def.DamagePerStack, record.player, "ClassSkillPoison")
 					end
 				end
-			end
-			for model in exposedBy do
-				if model.Parent then
-					showExposed(model) -- drops sources that ran out
-				else
-					exposedBy[model] = nil
+				for character, record in shields do
+					if not character.Parent or clock >= record.expires then
+						if character.Parent then
+							setShield(character, nil)
+						else
+							shields[character] = nil
+						end
+					end
 				end
-			end
-			for model in thornsReadyAt do
-				if not model.Parent then
-					thornsReadyAt[model] = nil
+				for model in exposedBy do
+					if model.Parent then
+						showExposed(model) -- drops sources that ran out
+					else
+						exposedBy[model] = nil
+					end
 				end
-			end
-			for model in marks do
-				if not model.Parent then
-					clearMark(model)
+				for model in thornsReadyAt do
+					if not model.Parent then
+						thornsReadyAt[model] = nil
+					end
 				end
+				for model in marks do
+					if not model.Parent then
+						clearMark(model)
+					end
+				end
+			end)
+			if not ok then
+				warn(`[ClassSkillTicks] tick failed: {err}`)
 			end
 		end
 	end)
