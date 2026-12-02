@@ -6,6 +6,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TextService = game:GetService("TextService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
@@ -241,6 +242,36 @@ function UiKit.label(parent: Instance, text: string, textSize: number, font: Enu
 	label.Text = text
 	label.Parent = parent
 	return label
+end
+
+-- Asta 6 (phone test 2.12): a one-line label sized with AutomaticSize X was measured too narrow
+-- once the serif face swapped in, so words ran together on phones ("Bramoutside", "Worldboss").
+-- This sizes the label's width to its text, measured for the real font, on every text / font change.
+function UiKit.fitWidth(label: TextLabel, extra: number?)
+	label.AutomaticSize = Enum.AutomaticSize.None
+	label.TextWrapped = false
+	local pad = extra or 6
+	local measureId = 0
+	local function fit()
+		measureId += 1
+		local id = measureId
+		task.spawn(function()
+			local params = Instance.new("GetTextBoundsParams")
+			params.Text = label.Text
+			params.Font = label.FontFace
+			params.Size = label.TextSize
+			params.Width = 4000
+			local ok, bounds = pcall(TextService.GetTextBoundsAsync, TextService, params)
+			if id == measureId then
+				local width = if ok then bounds.X else (utf8.len(label.Text) or #label.Text) * label.TextSize * 0.55
+				label.Size = UDim2.new(0, math.ceil(width) + pad, label.Size.Y.Scale, label.Size.Y.Offset)
+			end
+		end)
+	end
+	label:GetPropertyChangedSignal("Text"):Connect(fit)
+	label:GetPropertyChangedSignal("FontFace"):Connect(fit)
+	label:GetPropertyChangedSignal("TextSize"):Connect(fit)
+	fit()
 end
 
 export type Scaler = { pop: (self: Scaler, from: number, seconds: number?) -> () }

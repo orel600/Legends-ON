@@ -63,6 +63,10 @@ function BossBar.start()
 	fill.BackgroundColor3 = Config.FillColor
 	fill.Size = UDim2.fromScale(1, 1)
 	fill.Parent = back
+	-- Asta 6 (2.12): the bar had no number, so a hit's effect on a big world boss was hard to read.
+	local amount = UiKit.label(back, "", 14, UiConfig.Theme.BodyFont)
+	amount.ZIndex = 4
+	amount.TextStrokeTransparency = 0.2
 
 	local ticks: { Frame } = {}
 	local boss: Model? = nil
@@ -131,6 +135,7 @@ function BossBar.start()
 			local m = if type(maxHealth) == "number" and maxHealth > 0 then maxHealth else 1
 			local r = math.clamp(h / m, 0, 1)
 			holder.Visible = r > 0
+			amount.Text = `{math.ceil(math.max(0, h))} / {math.ceil(m)}`
 			TweenService:Create(fill, TweenInfo.new(HealthLook.FillTweenSeconds), { Size = UDim2.fromScale(r, 1) })
 				:Play()
 			if r < lastRatio then

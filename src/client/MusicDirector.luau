@@ -4,7 +4,7 @@
 -- (Stage_Number, from AudioConfig.StageZones), else the player's Zone (Town / TownNight / Meadow). Tracks crossfade; between waves the fight
 -- track plays quieter; a sting ducks the music while it plays.
 -- UI sounds: MusicDirector.playUi(name) for other HUD modules, plus coin gains, forge levels and
--- wave starts heard here from the server's attributes / StageEvents. M mutes the music.
+-- wave starts heard here from the server's attributes / StageEvents. N (AudioConfig.MuteKey) mutes the music.
 -- Our own sounds (Zora 3): a track's Custom id (Config.CustomAudioIds) is tried before its library
 -- ids. Our music files have a LoopEnd: a fresh copy starts LoopOverlap seconds before it and the
 -- two crossfade, so no file ever loops on its own seam. Zone beds (AudioConfig.Ambience) loop under
@@ -266,7 +266,7 @@ function MusicDirector.start()
 		task.spawn(resolve, track, ui, false)
 	end
 
-	-- M mutes / unmutes the music (UI sounds stay), through Settings so the settings panel agrees.
+	-- AudioConfig.MuteKey (N) mutes / unmutes the music (UI sounds stay), through Settings so the settings panel agrees.
 	local mutedLevel = 7
 	UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
 		if not processed and input.KeyCode == AudioConfig.MuteKey then

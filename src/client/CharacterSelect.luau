@@ -311,7 +311,8 @@ function CharacterSelect.start()
 		local warning = if duplicate and SelectChoices.get().Duplicates == "AllowedWithWarning"
 			then "   (same class twice: your party may lack an answer to some creatures)"
 			else ""
-		party.Text = `Party - {table.concat(names, ", ")}{warning}`
+		-- Asta 6: alone, "Party - You: Tank" read like a class already picked for you. Only with others.
+		party.Text = if #Players:GetPlayers() > 1 then `Party - {table.concat(names, ", ")}{warning}` else ""
 	end)
 end
 

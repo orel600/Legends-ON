@@ -307,7 +307,11 @@ local UiConfig = {
 		-- skip from a finish. Must be > DoneStep and <= PrefsService's max (20).
 		SkipStep = 20,
 		Top = 220, -- objective card top (px), under the stage status / banner lines
-		CompactTop = 80, -- phones: under the compass + bounty / errand lines, clear of the HP bar
+		-- Phones (Asta 6, 2.12): left edge under the Menu button (12, 60, 44 tall), not top centre
+		-- where it hid the fight. Joystick and HP bar stay clear below.
+		CompactTop = 112,
+		CompactLeft = 12,
+		CompactWidth = 270,
 		-- A small win at every step (Kat's onboarding research 30.11: first reward within ~20 s, before
 		-- any risk). Key = the step just reached. Paid once, by the server, only with proof
 		-- (TutorialRewardService): 2 = stood at the gate, 3 = a wild kill, 4 = gathered something.
@@ -322,6 +326,7 @@ local UiConfig = {
 		-- up to NewcomerMaxLevel, so skipping the gather step can't keep the shield forever).
 		NewcomerDamageScale = 0.3, -- Studio 1.12: at 0.5 an idle Lv1 hero still fell to the night den (6 biters) in ~25 s
 		NewcomerMaxLevel = 3,
+		NewcomerMaxAttackers = 2, -- Asta 6: at most this many wild creatures chase a newcomer at once
 		NewcomerMinHealth = 1, -- wild hits never take a newcomer below this (no death before the first win)
 		-- At night the drawbridge lowers by itself while a tutorial player is this close to the gate.
 		NewcomerGateStuds = 45,

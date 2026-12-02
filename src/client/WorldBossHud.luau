@@ -51,11 +51,8 @@ function WorldBossHud.start()
 	padding.PaddingRight = UDim.new(0, 12)
 	padding.Parent = panel
 	local label = UiKit.label(panel, "", 14, Theme.BodyFont)
-	label.AutomaticSize = Enum.AutomaticSize.X
 	label.Size = UDim2.fromScale(0, 1)
-	local sizeCap = Instance.new("UITextSizeConstraint")
-	sizeCap.MaxTextSize = 14
-	sizeCap.Parent = label
+	UiKit.fitWidth(label) -- Asta 6: measured width (AutomaticSize ran words together on phones)
 
 	-- the banner
 	local bannerGui = UiKit.screen("WorldBossBanner")

@@ -63,7 +63,7 @@ local StatsConfig = {
 	Respec = { Base = 50, PerLevel = 10, FreeRespecs = 1 },
 
 	-- Screen: opened by tapping the XP bar, the phone Menu ("Hero"), or this key on PC.
-	OpenKey = Enum.KeyCode.K, -- C is the charge key
+	OpenKey = Enum.KeyCode.P, -- C is the charge key; K opens the Skills screen (Asta 6: was K, clashed)
 	BadgeColor = Color3.fromRGB(255, 205, 70), -- "+N" on the XP bar while points wait
 }
 

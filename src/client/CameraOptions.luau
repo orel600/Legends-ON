@@ -34,6 +34,7 @@ end
 
 local firstPerson = false
 local touchButton: TextButton? = nil
+local viewText: (which: string) -> string -- the touch toggle's face (defined below)
 
 local function isNormalCamera(): boolean
 	local camera = workspace.CurrentCamera
@@ -171,7 +172,7 @@ function CameraOptions.setFirstPerson(on: boolean)
 	setWeaponsHidden(on)
 	if touchButton then
 		-- The button shows the view you switch TO.
-		touchButton.Text = if on then CameraConfig.TouchButtonTextThird else CameraConfig.TouchButtonTextFirst
+		touchButton.Text = viewText(if on then CameraConfig.TouchButtonTextThird else CameraConfig.TouchButtonTextFirst)
 	end
 end
 
@@ -195,6 +196,11 @@ local function buildHint()
 	screenGui.Parent = localPlayer:WaitForChild("PlayerGui")
 end
 
+-- The toggle's face: an eye, and the view it switches to ("1ST" / "3RD") with "VIEW" under it.
+function viewText(which: string): string
+	return `<font size="22">👁</font>\n{string.upper(which)} VIEW`
+end
+
 -- On-screen toggle for touch devices (phones, tablets).
 local function buildTouchButton()
 	local screenGui = Instance.new("ScreenGui")
@@ -205,15 +211,23 @@ local function buildTouchButton()
 	button.AnchorPoint = Vector2.new(1, 0)
 	button.Position = UDim2.new(1, CameraConfig.TouchButtonOffset.X, 0, CameraConfig.TouchButtonOffset.Y)
 	button.Size = UDim2.fromOffset(CameraConfig.TouchButtonSize, CameraConfig.TouchButtonSize)
-	button.BackgroundColor3 = Color3.fromRGB(20, 20, 25)
-	button.BackgroundTransparency = 0.35
-	button.TextColor3 = Color3.new(1, 1, 1)
+	-- Asta 6 (2.12): a bare big "1st" read like a race rank. Now an eye over a small "1ST VIEW"
+	-- label, in the Menu button's dark wood + gold rim.
+	button.BackgroundColor3 = CameraConfig.TouchButtonColor
+	button.BackgroundTransparency = 0.15
+	button.TextColor3 = CameraConfig.TouchButtonTextColor
 	button.Font = Enum.Font.GothamBold
-	button.TextScaled = true
-	button.Text = CameraConfig.TouchButtonTextFirst
+	button.TextSize = 11
+	button.RichText = true
+	button.Text = viewText(CameraConfig.TouchButtonTextFirst)
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0.5, 0)
 	corner.Parent = button
+	local rim = Instance.new("UIStroke")
+	rim.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	rim.Color = CameraConfig.TouchButtonRimColor
+	rim.Thickness = 1.5
+	rim.Parent = button
 	button.Parent = screenGui
 	button.Activated:Connect(function()
 		CameraOptions.setFirstPerson(not firstPerson)

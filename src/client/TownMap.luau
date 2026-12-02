@@ -275,7 +275,8 @@ function TownMap.start()
 			if not compact or landmark.kind == "Boss" then
 				local priority = if landmark.kind == "Boss" then 1e6 else 0
 				consider(
-					landmark.label,
+					-- Asta 6: a long boss name ("Hoarfang, Queen of the Peaks") was cut to "Hoarfa..." on phones
+					if compact and landmark.kind == "Boss" then "☠ BOSS" else landmark.label,
 					Config.KindColors[landmark.kind] or Config.KindColors.Other,
 					landmark.position,
 					priority
@@ -287,8 +288,12 @@ function TownMap.start()
 		end)
 		local placed: { number } = {}
 		local count = 0
+		-- keep the whole label inside the strip at its edges (it was clipped in half); the gap check
+		-- uses the clamped spot, so two edge labels can't land on each other
+		local halfLabel = (Config.CompassLabelGap * 0.5) - 2 / Config.CompassWidth
 		for _, candidate in candidates do
 			local free = true
+			candidate.x = math.clamp(candidate.x, halfLabel, 1 - halfLabel)
 			for _, x in placed do
 				if math.abs(x - candidate.x) < Config.CompassLabelGap then
 					free = false
