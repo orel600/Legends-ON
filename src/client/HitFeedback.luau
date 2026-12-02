@@ -60,6 +60,12 @@ local function shake(kind: string, strength: number?)
 	shaker:Shake(instance)
 end
 
+-- Other client feel scripts (BossFightFx, Magna 8) shake through the same shaker, cooldown and
+-- Shake setting. kind = a CameraConfig.CameraShake.Kinds key; strength scales it (default 1).
+function HitFeedback.shake(kind: string, strength: number?)
+	shake(kind, strength)
+end
+
 -- Skybreaker: the warrior's LAST combo step (WarriorCombo3 or 4, by the kit choice).
 local function isSkybreaker(actionId: string): boolean
 	local action = Actions.get(actionId)

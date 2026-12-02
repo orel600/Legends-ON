@@ -32,8 +32,12 @@ function ForgeCard.start()
 	local gui = UiKit.screen("ForgeCard")
 	-- Phones: on the left, clear of the touch buttons.
 	local compact = UiKit.compact()
-	local shownAt = if compact then UDim2.new(0, 16, 0.5, 0) else UDim2.new(1, -16, 0.55, 0)
-	local hiddenAt = if compact then UDim2.new(0, -WIDTH, 0.5, 0) else UDim2.new(1, WIDTH, 0.55, 0)
+	local shownAt = if compact
+		then UDim2.new(0, UiConfig.PromptCards.CompactLeft, UiConfig.PromptCards.CompactForgeY, 0)
+		else UDim2.new(1, -16, 0.55, 0)
+	local hiddenAt = if compact
+		then UDim2.new(0, -WIDTH, UiConfig.PromptCards.CompactForgeY, 0)
+		else UDim2.new(1, WIDTH, 0.55, 0)
 	local panel = UiKit.panel(
 		gui,
 		UDim2.fromOffset(WIDTH, 40),
@@ -45,8 +49,8 @@ function ForgeCard.start()
 	panel.Visible = false
 	local stroke = panel:FindFirstChildOfClass("UIStroke")
 	if stroke then
-		stroke.Color = Theme.Gold
-		stroke.Transparency = 0.3
+		stroke.Thickness = 3
+		stroke.Transparency = 0
 	end
 	local padding = Instance.new("UIPadding")
 	padding.PaddingTop = UDim.new(0, 10)
@@ -59,7 +63,7 @@ function ForgeCard.start()
 	layout.Padding = UDim.new(0, 8)
 	layout.Parent = panel
 
-	local header = UiKit.label(panel, "THE FORGE", 22)
+	local header = UiKit.label(panel, "The Forge", 22)
 	header.Size = UDim2.new(1, 0, 0, 26)
 	header.TextColor3 = Theme.Gold
 	header.LayoutOrder = 0
@@ -75,12 +79,9 @@ function ForgeCard.start()
 			continue
 		end
 		local box = Instance.new("Frame")
-		box.BackgroundColor3 = Color3.fromRGB(40, 40, 52)
-		box.BackgroundTransparency = 0.2
-		box.BorderSizePixel = 0
 		box.Size = UDim2.new(1, 0, 0, 84)
 		box.LayoutOrder = 1 + index
-		UiKit.corner(box, 8)
+		UiKit.inset(box)
 		box.Parent = panel
 
 		local name = UiKit.label(box, track.Label:upper(), 18)
@@ -109,7 +110,7 @@ function ForgeCard.start()
 		now.Size = UDim2.new(1, -20, 0, 16)
 		now.Position = UDim2.fromOffset(10, 46)
 		now.TextXAlignment = Enum.TextXAlignment.Left
-		now.TextColor3 = Color3.fromRGB(200, 200, 210)
+		now.TextColor3 = Theme.MutedText
 		local nextLine = UiKit.label(box, "", 14, Theme.BodyFont)
 		nextLine.Size = UDim2.new(1, -20, 0, 16)
 		nextLine.Position = UDim2.fromOffset(10, 64)
@@ -134,7 +135,7 @@ function ForgeCard.start()
 				then `Level {level} / {maxLevel}  (Mastery)`
 				else `Level {level} / {#track.LevelCosts}`
 			for i, pip in row.pips do
-				pip.BackgroundColor3 = if i <= level then Theme.Gold else Color3.fromRGB(70, 70, 82)
+				pip.BackgroundColor3 = if i <= level then Theme.Gold else Color3.fromRGB(64, 48, 34)
 			end
 			row.now.Text = if level > 0
 				then `Now: {effectText(key, HubConfig.bonusAt(track, level))}`
@@ -160,7 +161,7 @@ function ForgeCard.start()
 				row.nextLine.Text = `Next: {effectText(key, HubConfig.bonusAt(track, level + 1))}  for {UiKit.thousands(
 					cost
 				)} coins{extra}`
-				row.nextLine.TextColor3 = if enough then Color3.fromRGB(120, 230, 120) else Theme.Red
+				row.nextLine.TextColor3 = if enough then Theme.Green else Theme.Red
 			end
 		end
 	end

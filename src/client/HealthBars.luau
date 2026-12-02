@@ -26,12 +26,28 @@ type OverheadEntry = {
 	billboard: BillboardGui,
 	holder: Attachment,
 	anchor: BasePart?,
+	reach: number, -- studs: past this from the camera the bar and tag are hidden anyway (no follow)
 	connections: { RBXScriptConnection },
 }
 
 local overheadBars: { [Model]: OverheadEntry } = {}
+local REACH_MARGIN = 40 -- studs past a bar's show distance where it still follows its model
+
+-- How far from the camera a bar (and its tier tag) can show. MaxDistance 0 means "no limit".
+local function reachOf(tagDistance: number): number
+	local bar = ClientConfig.BarMaxDistance
+	if bar <= 0 or tagDistance <= 0 then
+		return math.huge
+	end
+	return math.max(bar, tagDistance) + REACH_MARGIN
+end
 
 -- The part a bar sits on: the character root, else the model's PrimaryPart, else any part.
+local function titleShown(): boolean
+	local playerGui = localPlayer:FindFirstChildOfClass("PlayerGui")
+	return playerGui ~= nil and playerGui:FindFirstChild("TitleScreen") ~= nil
+end
+
 local function findAnchor(model: Model): BasePart?
 	local root = model:FindFirstChild("HumanoidRootPart")
 	if root and root:IsA("BasePart") then
@@ -99,7 +115,7 @@ local function attachOverhead(instance: Instance)
 	local back, fill = makeBar(billboard)
 	back.Size = UDim2.new(1, 0, 0, ClientConfig.BarHeight)
 
-	-- ActionState under the bar (hidden while Idle), so testers can see Guarding, Stunned, Downed...
+	-- ActionState under the bar, only the player-facing ones (ClientConfig.StateLabelText): Guarding, Stunned, Downed...
 	local stateLabel = Instance.new("TextLabel")
 	stateLabel.Name = "State"
 	stateLabel.BackgroundTransparency = 1
@@ -154,6 +170,10 @@ local function attachOverhead(instance: Instance)
 		label.TextColor3 = if typeof(color) == "Color3" then color else Color3.new(1, 1, 1)
 		local distance = model:GetAttribute("TierTagDistance")
 		t.MaxDistance = if type(distance) == "number" then distance else ClientConfig.BarMaxDistance
+		local entry = overheadBars[model]
+		if entry then
+			entry.reach = reachOf(t.MaxDistance)
+		end
 		local ownOffset = model:GetAttribute("BarOffsetY")
 		local y = if type(ownOffset) == "number" then ownOffset else ClientConfig.BarOffsetY
 		t.StudsOffset = Vector3.new(0, y + ClientConfig.TierTagGap, 0)
@@ -161,14 +181,23 @@ local function attachOverhead(instance: Instance)
 	end
 	placeTier()
 
-	local entry: OverheadEntry = { billboard = billboard, holder = holder, anchor = nil, connections = {} }
+	local entry: OverheadEntry = {
+		billboard = billboard,
+		holder = holder,
+		anchor = nil,
+		reach = reachOf(ClientConfig.BarMaxDistance),
+		connections = {},
+	}
 	overheadBars[model] = entry
+	if tierTag then
+		entry.reach = reachOf(tierTag.MaxDistance)
+	end
 
 	local function refreshAnchor()
 		-- no anchor (not streamed in yet) hides the bar
 		local anchor = findAnchor(model)
 		entry.anchor = anchor
-		billboard.Enabled = anchor ~= nil
+		billboard.Enabled = anchor ~= nil and not titleShown()
 		if tierTag then
 			tierTag.Enabled = anchor ~= nil and type(model:GetAttribute("TierName")) == "string"
 		end
@@ -179,7 +208,7 @@ local function attachOverhead(instance: Instance)
 	local function update()
 		fill.Size = UDim2.fromScale((ratio(model)), 1)
 		local state = model:GetAttribute(CombatConfig.ActionStateAttribute)
-		stateLabel.Text = if type(state) == "string" and state ~= "Idle" then state else ""
+		stateLabel.Text = if type(state) == "string" then ClientConfig.StateLabelText[state] or "" else ""
 	end
 	refreshAnchor()
 	update()
@@ -271,11 +300,35 @@ function HealthBars.start()
 		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Health, false)
 	end)
 
+	-- Asta 6 (phone test 2.12): town NPCs' green bars showed through the title screen next to PLAY.
+	-- While the title is up, overhead bars are off; they come back with it gone.
+	local titleHidden = false
 	RunService.Heartbeat:Connect(function()
+		local playerGui = localPlayer:FindFirstChildOfClass("PlayerGui")
+		local title = playerGui ~= nil and playerGui:FindFirstChild("TitleScreen") ~= nil
+		if title ~= titleHidden then
+			titleHidden = title
+			for _, entry in overheadBars do
+				entry.billboard.Enabled = not title and entry.anchor ~= nil
+			end
+		end
+		-- Lucky 3: bars far past their show distance are hidden by Roblox anyway, so they don't follow
+		-- (the margin lets a bar catch up before it can show again).
+		local camera = workspace.CurrentCamera
+		local eye = if camera then camera.CFrame.Position else nil
 		for _, entry in overheadBars do
 			local anchor = entry.anchor
 			if anchor and anchor.Parent then
-				entry.holder.WorldPosition = anchor.Position
+				local at = anchor.Position
+				-- (the parked spot counts too: a bar must never show where its model no longer is)
+				local holder = entry.holder
+				if
+					not eye
+					or (at - eye).Magnitude < entry.reach
+					or (holder.WorldPosition - eye).Magnitude < entry.reach
+				then
+					holder.WorldPosition = at
+				end
 			end
 		end
 	end)

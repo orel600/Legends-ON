@@ -48,6 +48,13 @@ export type Secret = {
 	Hint: string, -- player-facing, shown on the waystone card while not found
 	NightOnly: boolean?, -- the chest only shows (and opens) at night
 	Frozen: boolean?, -- sealed in ice: "Break ice" (longer hold)
+	-- Hidden treasures (Rill 4, 2.12): a dressed hiding spot built by TreasureProps.<Build>; the chest
+	-- stands where that build says (Position = the build's ground point). Clear = trees / zone props
+	-- removed in this radius first.
+	Build: string?,
+	Clear: number?,
+	Gear: string?, -- also drops gear rolled like a kill of this monster tier (GearLootConfig.Drops)
+	MapAt: Vector3?, -- world map mark when Position is set by a landmark build (Titan's palm, Forge)
 	Reward: Reward,
 }
 
@@ -183,6 +190,7 @@ local WorldDiscoveryConfig = {
 			Name = "Titan's Palm",
 			Region = "Frostfang",
 			Position = Vector3.zero, -- set by the Titan build (in its open hand): walk up the ice ramp
+			MapAt = Vector3.new(-95, 0, 505),
 			Yaw = 0,
 			Hint = "The Frozen Titan holds something in its open hand. Its ice slope leads up.",
 			Reward = { Coins = 90, Xp = 120, Trophy = "FrostShard", TrophyCount = 2 },
@@ -193,7 +201,7 @@ local WorldDiscoveryConfig = {
 			Region = "Ember",
 			Position = Vector3.new(-310, 1.3, 105),
 			Yaw = 0,
-			Hint = "A chest sits on an island ringed by lava in the north of the Wastes. One path crosses.",
+			Hint = "A chest sits on an island ringed by lava in the south of the Wastes. One path crosses.",
 			Reward = { Coins = 110, Xp = 140, Trophy = "EmberCore", TrophyCount = 2 },
 		},
 		{
@@ -201,11 +209,187 @@ local WorldDiscoveryConfig = {
 			Name = "Smith's Hoard",
 			Region = "Ember",
 			Position = Vector3.zero, -- set by the Forge build (behind the anvil)
+			MapAt = Vector3.new(-440, 0, -105),
 			Yaw = 0,
 			Hint = "The old smiths hid their pay somewhere behind the Ashen Forge.",
 			Reward = { Coins = 80, Xp = 100, Trophy = "EmberCore", TrophyCount = 1, Stone = 8 },
 		},
+		-- ── hidden treasures (Rill 4, 2.12): a handful per region, each in its own dressed spot ──
+		-- Map "?" once the fog there is gone, a check mark once looted. Riskier = more coins + gear.
+		-- Player text: compass N = -Z (the town gate side), S = +Z (Frostfang), E = +X, W = -X.
+		{
+			Id = "WardenShrine",
+			Name = "Warden's Fallen Shrine",
+			Region = "Meadow",
+			Position = Vector3.new(-165, 0.1, 130),
+			Yaw = 97, -- the altar faces W, toward the old road's Warden arch
+			Hint = "Broken pillars stand in the woods near the Warden arch. Look under the fallen altar.",
+			Build = "Shrine",
+			Clear = 14,
+			Gear = "Uncommon",
+			Reward = { Coins = 50, Xp = 70, Stone = 6 },
+		},
+		{
+			Id = "BramStump",
+			Name = "Bram's Old Stump",
+			Region = "Meadow",
+			Position = Vector3.new(-160, 0.1, -200),
+			Yaw = -90, -- the opening faces E, toward the town gate
+			Hint = "Hunter Bram hid his first pay in a giant hollow stump west of the town gate.",
+			Build = "Stump",
+			Clear = 12,
+			Gear = "Uncommon",
+			Reward = { Coins = 40, Xp = 60, Wood = 8 },
+		},
+		{
+			Id = "MossyFalls",
+			Name = "Behind the Mossy Falls",
+			Region = "Meadow",
+			Position = Vector3.new(236, 0.1, 232),
+			Yaw = 45, -- the falls face the town; the rocks fill the meadow's corner
+			Hint = "A little waterfall pours off mossy rocks in the far corner past Brute's Hollow. Walk through it.",
+			Build = "Falls",
+			Clear = 16,
+			Gear = "Rare",
+			Reward = { Coins = 60, Xp = 80, Stone = 6 },
+		},
+		{
+			Id = "BogBoat",
+			Name = "Sunken Boat",
+			Region = "Meadow",
+			Position = Vector3.new(200, 0.1, -92),
+			Yaw = -70,
+			Hint = "A rowboat sank at the edge of the Spitter Bog. The spitters do not like visitors.",
+			Build = "Bog",
+			Clear = 12,
+			Gear = "Rare",
+			Reward = { Coins = 55, Xp = 70, Wood = 6 },
+		},
+		{
+			Id = "FrozenFalls",
+			Name = "Behind the Frozen Falls",
+			Region = "Frostfang",
+			Position = Vector3.new(116, 0.1, 420),
+			Yaw = 90, -- the ice faces W, the cliff is behind it (E)
+			Hint = "A waterfall froze solid on the east cliffs of Frostfang. There is a gap at its side.",
+			Build = "IceFalls",
+			Clear = 18,
+			Gear = "Rare",
+			Reward = { Coins = 90, Xp = 110, Trophy = "FrostShard", TrophyCount = 1 },
+		},
+		{
+			Id = "LostClimber",
+			Name = "Lost Climber's Camp",
+			Region = "Frostfang",
+			Position = Vector3.new(-118, 0.1, 300),
+			Yaw = -60,
+			Hint = "A climber never came home from the west side of Frostfang. The camp is still there.",
+			Build = "Climber",
+			Clear = 13,
+			Gear = "Rare",
+			Reward = { Coins = 75, Xp = 100, Wood = 6 },
+		},
+		{
+			Id = "WolfHoard",
+			Name = "Icehowl Hoard",
+			Region = "Frostfang",
+			Position = Vector3.new(-97, 0.1, 390),
+			Yaw = -40, -- faces the wolves' camp
+			Hint = "The Icehowl wolves drag shiny things to the edge of their camp. Bring friends.",
+			Build = "Hoard",
+			Clear = 11,
+			Gear = "Rare",
+			Reward = { Coins = 80, Xp = 100, Trophy = "FrostShard", TrophyCount = 1 },
+		},
+		{
+			Id = "CrystalHeart",
+			Name = "Crystal Heart",
+			Region = "Frostfang",
+			Position = Vector3.new(80, 0.1, 528),
+			Yaw = 20, -- the narrow way in faces the Frozen Spire
+			Hint = "Far past the Frozen Spire, ice crystals grow in a ring. One gap lets you in.",
+			Build = "Geode",
+			Clear = 14,
+			Gear = "Epic",
+			Reward = { Coins = 100, Xp = 130, Trophy = "FrostShard", TrophyCount = 2 },
+		},
+		{
+			Id = "DragonRibs",
+			Name = "Dragon's Ribcage",
+			Region = "Ember",
+			Position = Vector3.new(-500, 0.1, 5),
+			Yaw = -90, -- the skull looks E, back toward the gate; the tail runs W toward the cliffs
+			Hint = "The bones of a great dragon lie in the far west of the Wastes. Look inside its ribs.",
+			Build = "Ribs",
+			Clear = 30,
+			Gear = "Epic",
+			Reward = { Coins = 110, Xp = 140, Trophy = "EmberCore", TrophyCount = 1 },
+		},
+		{
+			Id = "Firefall",
+			Name = "Behind the Firefall",
+			Region = "Ember",
+			Position = Vector3.new(-524, 0.1, 100),
+			Yaw = -90, -- faces E, the cliff is behind it (W)
+			Hint = "Lava pours off the west cliffs of the Wastes. A ledge runs behind it.",
+			Build = "Firefall",
+			Clear = 18,
+			Gear = "Epic",
+			Reward = { Coins = 120, Xp = 150, Trophy = "EmberCore", TrophyCount = 2 },
+		},
+		{
+			Id = "BurntCaravan",
+			Name = "Burnt Caravan",
+			Region = "Ember",
+			Position = Vector3.new(-322, 0.1, -106),
+			Yaw = 30,
+			Hint = "A merchant's wagon burned beside the ash trail. Its strongbox might still be there.",
+			Build = "Caravan",
+			Clear = 12,
+			Gear = "Rare",
+			Reward = { Coins = 90, Xp = 110, Stone = 8 },
+		},
+		{
+			Id = "CinderClutch",
+			Name = "Cindermaw Clutch",
+			Region = "Ember",
+			Position = Vector3.new(-340, 0.1, -38),
+			Yaw = 160,
+			Hint = "Cindermaws keep a nest of huge eggs near the Cinder Nest. Something else is in it.",
+			Build = "Clutch",
+			Clear = 11,
+			Gear = "Epic",
+			Reward = { Coins = 100, Xp = 130, Trophy = "EmberCore", TrophyCount = 1 },
+		},
 	} :: { Secret },
+
+	-- Opening a secret (client TreasureJuice, Rill 4): gold beam, coin fountain, banner. Phone-light.
+	Juice = {
+		Banner = "TREASURE FOUND!",
+		BannerSeconds = 2.6,
+		QueueMaxSeconds = 6, -- the banner waits at most this long behind the LEVEL UP card
+		BeamHeight = 26,
+		BeamSeconds = 1.4,
+		Coins = 12, -- gold coins that spring out of the chest (anchored, tweened)
+		CoinSeconds = 0.9,
+		FlashRange = 22,
+		LootRank = 4, -- coins / XP sparks into the counters like a kill of this rank (KillJuice)
+		Gold = C(255, 200, 60),
+		MaxDistance = 60, -- studs from the camera: farther opens get no effect
+	},
+
+	-- Walking near an unopened treasure (client, Rill 4): its sparkles thicken, a faint gold glow and a soft
+	-- shimmer sound (AudioConfig.Creatures.TreasureNear) so explorers notice it. Cosmetic only.
+	Near = {
+		Range = 25, -- studs from your character to the chest
+		Leave = 40, -- walk this far away and back in to chime again (no chiming on the edge)
+		SoundCooldown = 3, -- spam guard only: every new entry chimes
+		SparkleRate = 16, -- the lid's sparkles while you're near (5 when far)
+		FarRate = 5,
+		GlowBrightness = 1.2,
+		GlowRange = 10,
+		Tick = 0.25, -- seconds between checks
+	},
 
 	-- The Molten Isle: a ring of lava around a basalt island (burns like the Wastes' rivers).
 	MoltenIsle = {

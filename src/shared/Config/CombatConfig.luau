@@ -578,6 +578,16 @@ local CombatConfig = {
 		BarFillColor = Color3.fromRGB(90, 220, 110),
 		BarBackColor = Color3.fromRGB(40, 40, 40),
 		StateLabelHeight = 16, -- pixels, ActionState text under the overhead bar (hidden when Idle)
+		-- Only states a player can act on are written under the bar (2.12 quality audit: raw words like
+		-- "Windup" / "Recovery" showed on every bar and read as debug text). Others stay blank.
+		StateLabelText = {
+			Guarding = "Guarding",
+			Stunned = "Stunned",
+			KnockedDown = "Knocked down",
+			Frozen = "Frozen",
+			Grabbed = "Grabbed",
+			Downed = "Downed",
+		} :: { [string]: string },
 
 		ScreenBarWidth = 260, -- pixels, own bar at the bottom of the screen
 		ScreenBarHeight = 22,
@@ -594,6 +604,15 @@ local function deepFreeze(t: { [any]: any })
 	end
 	table.freeze(t)
 end
+
+-- Asta 6 (phone test 2.12): out in the open world a hero's HP never came back (24/120 after
+-- minutes), so a new player limped on or walked home. Out of combat it now refills slowly.
+-- Arena runs are untouched (RestRegen checks ArenaService.isInArena). Potions still matter mid-fight.
+CombatConfig.RestRegen = {
+	DelaySeconds = 6, -- no damage taken for this long ...
+	FractionPerSecond = 0.04, -- ... then this share of max HP per second (full in ~25 s)
+	TickSeconds = 1,
+}
 
 deepFreeze(CombatConfig)
 

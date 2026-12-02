@@ -59,51 +59,64 @@ local function logo(parent: Instance)
 	word.TextStrokeTransparency = 1
 	local gradient = Instance.new("UIGradient")
 	gradient.Rotation = 90
-	gradient.Color = ColorSequence.new(Color3.fromRGB(255, 240, 200), Color3.fromRGB(230, 150, 40))
+	gradient.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 244, 205)),
+		ColorSequenceKeypoint.new(0.55, Color3.fromRGB(240, 186, 74)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(176, 110, 34)),
+	})
 	gradient.Parent = word
-	UiKit.stroke(word, Color3.fromRGB(60, 30, 10), 0, 5).ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+	UiKit.stroke(word, Color3.fromRGB(46, 22, 8), 0, 5).ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
 
-	-- "ON" on a gold low-poly plate: a diamond on each side.
+	-- "ON" on a ruby plaque with gold trim, a gold rule and a gem on each side (heraldic banner).
+	for _, side in { -1, 1 } do
+		local rule = Instance.new("Frame")
+		rule.AnchorPoint = Vector2.new(if side < 0 then 1 else 0, 0.5)
+		rule.Position = UDim2.new(0.5, side * 92, 0, 143)
+		rule.Size = UDim2.fromOffset(150, 4)
+		rule.BackgroundColor3 = Theme.Gold
+		rule.BorderSizePixel = 0
+		local ruleFade = Instance.new("UIGradient")
+		ruleFade.Transparency = if side < 0 then NumberSequence.new(1, 0) else NumberSequence.new(0, 1)
+		ruleFade.Parent = rule
+		rule.Parent = holder
+		UiKit.gem(holder, UDim2.new(0.5, side * 112, 0, 143), Theme.Ruby, 24)
+	end
 	local plate = Instance.new("Frame")
 	plate.AnchorPoint = Vector2.new(0.5, 0)
 	plate.Position = UDim2.new(0.5, 0, 0, 112)
 	plate.Size = UDim2.fromOffset(150, 62)
-	plate.BackgroundColor3 = Theme.Gold
+	plate.BackgroundColor3 = Theme.Window.PlaqueColor
 	plate.BorderSizePixel = 0
 	UiKit.corner(plate, 6)
-	UiKit.stroke(plate, Color3.fromRGB(90, 50, 10), 0, 4)
+	UiKit.shade(plate, 0.55)
+	UiKit.sheen(UiKit.stroke(plate, Theme.StrokeColor, 0, 4))
 	plate.Parent = holder
 	local on = UiKit.label(plate, "ON", 52)
-	on.TextColor3 = Color3.fromRGB(50, 25, 10)
-	on.TextStrokeTransparency = 1
-	for _, side in { -1, 1 } do
-		local gem = Instance.new("Frame")
-		gem.AnchorPoint = Vector2.new(0.5, 0.5)
-		gem.Position = UDim2.new(0.5, side * 112, 0, 143)
-		gem.Size = UDim2.fromOffset(26, 26)
-		gem.Rotation = 45
-		gem.BackgroundColor3 = Theme.Gold
-		gem.BorderSizePixel = 0
-		UiKit.stroke(gem, Color3.fromRGB(90, 50, 10), 0, 3)
-		gem.Parent = holder
-	end
+	on.TextColor3 = Theme.Gold
+	on.TextStrokeTransparency = 0.4
+	local onShine = Instance.new("UIGradient")
+	onShine.Rotation = 90
+	onShine.Color = ColorSequence.new(Color3.new(1, 1, 0.9), Color3.new(0.82, 0.66, 0.4))
+	onShine.Parent = on
 	return holder
 end
 
 local function bigButton(parent: Instance, text: string, y: number, primary: boolean): TextButton
-	local b = Instance.new("TextButton")
+	local b = UiKit.button(
+		parent,
+		text,
+		UDim2.fromOffset(260, 62),
+		UDim2.new(0.5, 0, 0.62, y),
+		if primary then "Gold" else "Plain"
+	)
 	b.AnchorPoint = Vector2.new(0.5, 0.5)
-	b.Position = UDim2.new(0.5, 0, 0.62, y)
-	b.Size = UDim2.fromOffset(260, 62)
-	b.BackgroundColor3 = if primary then Color3.fromRGB(200, 140, 30) else Theme.PanelColor
-	b.BackgroundTransparency = if primary then 0 else 0.15
-	b.Font = Theme.Font
 	b.TextSize = 28
-	b.TextColor3 = Theme.TextColor
-	b.Text = text
-	UiKit.corner(b, 12)
-	UiKit.stroke(b, Color3.new(1, 1, 1), if primary then 0.3 else 0.7, 3)
-	b.Parent = parent
+	local stroke = b:FindFirstChildOfClass("UIStroke")
+	if stroke then
+		stroke.Thickness = 3
+	end
+	UiKit.gem(b, UDim2.fromScale(0, 0.5), if primary then Theme.Ruby else Theme.Sapphire, 16)
+	UiKit.gem(b, UDim2.fromScale(1, 0.5), if primary then Theme.Ruby else Theme.Sapphire, 16)
 	UiKit.scaler(b)
 	return b
 end
@@ -119,7 +132,7 @@ function TitleScreen.start()
 	HudVisibility.start() -- hide the HUD (camera toggle, touch buttons...) from the first frame
 	local shade = Instance.new("Frame")
 	shade.Size = UDim2.fromScale(1, 1)
-	shade.BackgroundColor3 = Color3.fromRGB(10, 8, 20)
+	shade.BackgroundColor3 = Color3.fromRGB(16, 10, 6)
 	shade.BackgroundTransparency = 0.35
 	shade.BorderSizePixel = 0
 	shade.Parent = gui
@@ -128,13 +141,14 @@ function TitleScreen.start()
 	fade.Transparency = NumberSequence.new(0.6, 0)
 	fade.Parent = shade
 
-	logo(gui)
-	local tagline = UiKit.label(gui, Config.Tagline, 20, Theme.BodyFont)
-	tagline.AnchorPoint = Vector2.new(0.5, 0.5)
-	tagline.Size = UDim2.fromOffset(600, 30)
-	tagline.Position = UDim2.fromScale(0.5, 0.49)
-	tagline.TextColor3 = Color3.fromRGB(230, 220, 255)
-	UiKit.scaler(tagline)
+	-- Asta 6 (phone test 2.12): the tagline sat at a screen share of its own and was squeezed between
+	-- the red rules on phones. It now rides inside the logo, right under the ON plate, so both scale together.
+	local holder = logo(gui)
+	local tagline = UiKit.label(holder, Config.Tagline, 17, Theme.BodyFont)
+	tagline.AnchorPoint = Vector2.new(0.5, 0)
+	tagline.Size = UDim2.fromOffset(600, 18)
+	tagline.Position = UDim2.new(0.5, 0, 0, 176)
+	tagline.TextColor3 = Theme.Parchment
 
 	local play = bigButton(gui, "PLAY", 0, true)
 	local settings = bigButton(gui, "SETTINGS", 76, false)

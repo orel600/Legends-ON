@@ -217,7 +217,7 @@ local function onDied(target: HealthService.Combatant, info: HealthService.Damag
 	end
 end
 
--- Places, gear and trophies: read from the server's own saved state and the Zone attribute.
+-- Places, gear, trophies and secrets: read from the server's own saved state and the Zone attribute.
 local function poll(player: Player)
 	local data = PlayerData.get(player)
 	if not data then
@@ -252,6 +252,14 @@ local function poll(player: Player)
 			end
 		end
 	end
+	local discovery = data.Discovery
+	if type(discovery) == "table" and type(discovery.Secrets) == "table" then
+		for id, found in discovery.Secrets do
+			if found and type(id) == "string" then
+				record(player, "Secret", id, false)
+			end
+		end
+	end
 	if type(data.WildTrophies) == "table" then
 		for id, n in data.WildTrophies do
 			if type(id) == "string" and type(n) == "number" and n > 0 then
@@ -282,7 +290,7 @@ function BookService.start()
 
 	HealthService.onDied(onDied)
 	WildEliteService.onEliteKilled(function(player: Player, affixId: string, isBoss: boolean)
-		if player.Parent then
+		if player.Parent and affixId ~= "WorldBoss" then -- the "Boss" entry is Gnarlhorn
 			record(player, "Elite", if isBoss then "Boss" else affixId, true)
 		end
 	end)

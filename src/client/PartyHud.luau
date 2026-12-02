@@ -165,7 +165,7 @@ function PartyHud.start()
 
 	local function row(order: number): Frame
 		local frame = Instance.new("Frame")
-		frame.BackgroundColor3 = Color3.fromRGB(40, 40, 52)
+		frame.BackgroundColor3 = Theme.RowColor
 		frame.BackgroundTransparency = 0.2
 		frame.BorderSizePixel = 0
 		frame.Size = UDim2.new(1, 0, 0, 34)
@@ -214,7 +214,7 @@ function PartyHud.start()
 			local tick = UiKit.label(r, if ready then "READY" else "in town", 12)
 			tick.Size = UDim2.fromOffset(60, 34)
 			tick.Position = UDim2.new(1, -100, 0, 0)
-			tick.TextColor3 = if ready then READY else Color3.fromRGB(170, 170, 180)
+			tick.TextColor3 = if ready then READY else Theme.MutedText
 			if iLead and member.userId ~= localPlayer.UserId then
 				local kick = button(r, "Kick", Color3.fromRGB(110, 50, 50), UDim2.fromOffset(40, 24))
 				kick.Position = UDim2.new(1, -44, 0, 5)
@@ -267,7 +267,7 @@ function PartyHud.start()
 				SocialService:PromptGameInvite(localPlayer)
 			end)
 		end)
-		local close = button(panel, "Close", Color3.fromRGB(60, 60, 72), UDim2.new(1, 0, 0, 30))
+		local close = button(panel, "Close", Theme.Buttons.Plain, UDim2.new(1, 0, 0, 30))
 		close.LayoutOrder = nextOrder()
 		close.Activated:Connect(function()
 			panel.Visible = false

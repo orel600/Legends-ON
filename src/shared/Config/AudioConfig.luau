@@ -24,7 +24,7 @@ local AudioConfig = {
 	CrossfadeSeconds = 2.5,
 	LoopOverlap = 3, -- seconds two copies of one of our music files overlap at its LoopEnd
 	AmbienceVolume = 1, -- the "Ambience" SoundGroup (zone beds; not muted with the music)
-	MuteKey = Enum.KeyCode.M, -- toggles the music on/off (UI sounds stay)
+	MuteKey = Enum.KeyCode.N, -- toggles the music on/off (UI sounds stay); M is the world map (Asta 6)
 	-- Between waves the fight track keeps playing, a bit quieter.
 	PauseVolumeScale = 0.6,
 
@@ -112,6 +112,8 @@ local AudioConfig = {
 			Range = 150,
 		},
 		Trophy = { Ids = {}, Volume = 0.7, Custom = "lo_trophy", CustomVolume = 0.7, Range = 120 },
+		-- Hidden treasure near (Rill 4): a soft gold shimmer when you walk within Near.Range of an unopened one.
+		TreasureNear = { Ids = {}, Volume = 1.2, Custom = "lo_golden", CustomVolume = 1.2, Range = 40 },
 		-- KillJuice (Magna 7): YOUR wild kill. Pop = every kill, Big = Rare and up (elites / boss keep their own).
 		-- Our own kill files (Magna 7) once uploaded; until then Ids = our lo_crit / lo_rock_burst.
 		KillPop = { Ids = { 97210482521098 }, Volume = 0.55, Custom = "lo_kill_pop", CustomVolume = 0.45, Range = 90 },
@@ -139,6 +141,7 @@ local AudioConfig = {
 		Wave = { Ids = { 9119751240, 9119750762 }, Volume = 0.6 }, -- sword whip at wave start
 	} :: { [string]: Track },
 	UiCooldown = 0.12, -- seconds between two plays of the same UI sound
+	VoiceLoadSeconds = 4, -- a story voice line that has not loaded by then is skipped (the card still shows)
 }
 
 return AudioConfig

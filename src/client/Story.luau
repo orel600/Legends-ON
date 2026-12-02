@@ -19,6 +19,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local CustomAudioIds = require(ReplicatedStorage.Shared.Config.CustomAudioIds)
 local StoryConfig = require(ReplicatedStorage.Shared.Config.StoryConfig)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
+local WildConfig = require(ReplicatedStorage.Shared.Config.WildConfig)
 local WorldZones = require(ReplicatedStorage.Shared.WorldZones)
 local HudVisibility = require(script.Parent.HudVisibility)
 local MusicDirector = require(script.Parent.MusicDirector)
@@ -28,7 +29,7 @@ local Ui = StoryConfig.Ui
 local Theme = UiConfig.Theme
 local GOLD = Theme.Gold
 local DONE_COLOR = Color3.fromRGB(110, 220, 120)
-local MUTED = Color3.fromRGB(200, 200, 200)
+local MUTED = UiConfig.Theme.MutedText
 
 local Story = {}
 
@@ -55,20 +56,12 @@ local function here(): Vector3?
 	return if root and root:IsA("BasePart") then root.Position else nil
 end
 
--- The daily reward card is up (it sits above the story cards).
-local function dailyShown(): boolean
-	local gui = player:FindFirstChildOfClass("PlayerGui")
-	local screen = gui and gui:FindFirstChild("DailyCard")
-	if not screen or not screen:IsA("ScreenGui") or not screen.Enabled then
-		return false
-	end
-	for _, child in screen:GetChildren() do
-		if child:IsA("GuiObject") and child.Visible then
-			return true
-		end
-	end
-	return false
+-- Where each voiced speaker stands (story NPCs from StoryConfig, the hunter from WildConfig).
+local speakerAt: { [string]: Vector3 } = {}
+for _, npc in StoryConfig.Npcs do
+	speakerAt[npc.Name] = npc.Position
 end
+speakerAt[StoryConfig.HunterSpeaker] = WildConfig.Hunter.Position
 
 -- Another top line showing? (BountyLine / Errands: their panel is the ScreenGui's first Frame)
 local function lineShown(gui: Instance, name: string): boolean
@@ -90,7 +83,7 @@ local function startLine()
 	local stroke = panel:FindFirstChildWhichIsA("UIStroke")
 	if stroke then
 		stroke.Color = GOLD
-		stroke.Transparency = 0.35
+		stroke.Transparency = 0.1
 	end
 	local pop = UiKit.scaler(panel)
 	local padding = Instance.new("UIPadding")
@@ -108,13 +101,10 @@ local function startLine()
 	arrow.Size = UDim2.fromOffset(16, 16)
 	arrow.TextColor3 = GOLD
 	arrow.LayoutOrder = 1
-	local label = UiKit.label(panel, "", 14, Theme.BodyFont)
-	label.AutomaticSize = Enum.AutomaticSize.X
+	local label = UiKit.label(panel, "", 13, Theme.BodyFont)
 	label.Size = UDim2.fromScale(0, 1)
 	label.LayoutOrder = 2
-	local sizeCap = Instance.new("UITextSizeConstraint")
-	sizeCap.MaxTextSize = 13
-	sizeCap.Parent = label
+	UiKit.fitWidth(label) -- Asta 6: measured width (AutomaticSize ran words together: "Bramoutside")
 	local distance = UiKit.label(panel, "", 12, Theme.BodyFont)
 	distance.AutomaticSize = Enum.AutomaticSize.X
 	distance.Size = UDim2.fromScale(0, 1)
@@ -129,7 +119,7 @@ local function startLine()
 			-- "chapter n|chapter title|step text|progress|goal" (the title is for the banner only)
 			n, step, progress, goal = string.match(raw, "^(%d+)|[^|]*|(.*)|(%d+)|(%d+)$")
 		end
-		if not step or not inWorld() or inTutorial() then
+		if not step or not inWorld() or inTutorial() or UiKit.guiShown("BossBar") then
 			panel.Visible = false
 			return
 		end
@@ -141,18 +131,34 @@ local function startLine()
 			text ..= `  {p}/{g}`
 		end
 		label.Text = text
-		label.TextColor3 = if locked then MUTED else Theme.TextColor
-		if step ~= lastStep then
+		-- Zora 2: a level gate with a camp to clear is a real goal (arrow + white); muted only with none
+		local waiting = locked and player:GetAttribute("StoryTarget") == nil
+		label.TextColor3 = if waiting then MUTED else Theme.TextColor
+		-- a level-gate line changes with every XP gain / nearest camp: pop only when the gate starts
+		local key = if locked then `locked{n}` else step
+		if key ~= lastStep then
 			if lastStep ~= "" then
 				pop:pop(1.25, 0.3)
 			end
-			lastStep = step
+			lastStep = key
 		end
 	end
-	for _, name in { "StoryLine", "StoryLocked", "Zone", "TutorialStep" } do
+	for _, name in { "StoryLine", "StoryLocked", "StoryTarget", "Zone", "TutorialStep" } do
 		player:GetAttributeChangedSignal(name):Connect(refresh)
 	end
 	refresh()
+	-- Asta 6 (2.12): at a boss, the boss bar alone sits under the compass (the story waits)
+	task.spawn(function()
+		local bossUp = false
+		while gui.Parent do
+			local now = UiKit.guiShown("BossBar")
+			if now ~= bossUp then
+				bossUp = now
+				refresh()
+			end
+			task.wait(0.5)
+		end
+	end)
 
 	-- every frame: the slot under the other lines, the arrow's turn, the distance
 	RunService.RenderStepped:Connect(function()
@@ -322,7 +328,7 @@ end
 ---------------------------------------------------------------------------------------------------
 -- 5. Cards (one at a time, in the order the server sent them)
 
-type Card = { kind: string, a: string, b: string, c: string? }
+type Card = { kind: string, a: string, b: string, c: string?, anywhere: boolean? }
 
 local function startCards()
 	local gui = UiKit.screen("StoryCard") -- under the touch buttons: never eats a thumb's tap
@@ -344,7 +350,8 @@ local function startCards()
 	cap.MaxSize = Vector2.new(Ui.CardWidth, math.huge)
 	cap.Parent = card
 	UiKit.corner(card)
-	UiKit.stroke(card, GOLD, 0.4)
+	UiKit.shade(card)
+	UiKit.sheen(UiKit.stroke(card, GOLD, 0.05, 2))
 	card.Parent = gui
 	local cardPop = UiKit.scaler(card)
 	local pad = Instance.new("UIPadding")
@@ -422,8 +429,9 @@ local function startCards()
 	end
 
 	local function show(item: Card)
-		-- never under the title screen, a menu or the daily reward card
-		while HudVisibility.modalOpen() or dailyShown() do
+		-- never under the title screen or a menu. Asta 6 (2.12): the story no longer waits for the daily
+		-- card; the card waits for the story instead (StoryCard's Busy attribute, see DailyCard.busy)
+		while HudVisibility.modalOpen() do
 			task.wait(0.25)
 		end
 		-- the tutorial owns the top of the screen: a chapter banner then is dropped, never waited for
@@ -440,7 +448,11 @@ local function startCards()
 			-- a recorded line (Config.CustomAudioIds, 0 = none yet): the card waits for the voice; a tap stops both.
 			-- The card shows first, so a slow download never holds it back.
 			local shownAt = os.clock()
-			local voiceId = if item.c then CustomAudioIds.get(item.c) else nil
+			-- spoken only when you stand near the speaker; a line that reaches you from afar stays a silent card
+			local from = speakerAt[item.a]
+			local me = here()
+			local near = item.anywhere or not from or (me ~= nil and (me - from).Magnitude <= Ui.VoiceRange)
+			local voiceId = if item.c and near then CustomAudioIds.get(item.c) else nil
 			local voice = if voiceId then MusicDirector.playVoice(voiceId, Ui.VoiceVolume[item.a] or 1) else nil
 			if voice and voice.TimeLength > 0 then
 				seconds = math.max(seconds, os.clock() - shownAt + voice.TimeLength + Ui.VoiceTail)
@@ -476,17 +488,25 @@ local function startCards()
 			return
 		end
 		running = true
+		gui:SetAttribute("Busy", true)
 		task.spawn(function()
 			while #queue > 0 do
 				show(table.remove(queue, 1) :: Card)
 			end
 			running = false
+			gui:SetAttribute("Busy", false)
 		end)
 	end
 
-	Net.getEvent("StoryEvent").OnClientEvent:Connect(function(kind: any, a: any, b: any, c: any)
+	Net.getEvent("StoryEvent").OnClientEvent:Connect(function(kind: any, a: any, b: any, c: any, d: any)
 		if kind == "Say" then
-			push({ kind = "Say", a = tostring(a), b = tostring(b), c = if type(c) == "string" then c else nil })
+			push({
+				kind = "Say",
+				a = tostring(a),
+				b = tostring(b),
+				c = if type(c) == "string" then c else nil,
+				anywhere = d == true,
+			})
 		elseif kind == "Chapter" then
 			push({ kind = "Chapter", a = `CHAPTER {a}`, b = tostring(b) })
 		elseif kind == "Done" then
@@ -501,7 +521,7 @@ end
 
 -- Fetch the recorded story lines early, so a voiced card never waits for its download.
 local function preloadVoices()
-	local content = {}
+	local content: { Sound } = {}
 	for _, chapter in StoryConfig.Chapters do
 		local lines = table.clone(chapter.Intro or {})
 		for _, step in chapter.Steps do
@@ -512,7 +532,11 @@ local function preloadVoices()
 		for _, l in lines do
 			local id = if l.Voice then CustomAudioIds.get(l.Voice) else nil
 			if id then
-				table.insert(content, `rbxassetid://{id}`)
+				-- a Sound, not a bare "rbxassetid://" string: a string is fetched as an image and fails
+				-- with "Asset type does not match requested type" (playtest 2.12)
+				local sound = Instance.new("Sound")
+				sound.SoundId = `rbxassetid://{id}`
+				table.insert(content, sound)
 			end
 		end
 	end
@@ -520,6 +544,9 @@ local function preloadVoices()
 		pcall(function()
 			game:GetService("ContentProvider"):PreloadAsync(content)
 		end)
+	end
+	for _, sound in content do
+		sound:Destroy()
 	end
 end
 

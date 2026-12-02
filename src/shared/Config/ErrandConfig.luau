@@ -78,7 +78,7 @@ local ErrandConfig = {
 			Goal = 1,
 			Coins = 35,
 			Text = "Clear the Biter Den for Hilda",
-			Ask = "Biters from the den south-west of the gate keep scaring my customers. Clear them out!",
+			Ask = "Biters from the den north-west of the gate keep scaring my customers. Clear them out!",
 			Thanks = "My customers are back! You're welcome at the Tankard any time.",
 		},
 		MiraBread = {
@@ -161,8 +161,8 @@ local ErrandConfig = {
 			Goal = 1,
 			Coins = 45,
 			Item = "HealingDraught",
-			Text = "Pick a moonpetal at night (north-west, behind the walls)",
-			Ask = "A moonpetal grows north-west, behind the town walls. It only opens at night. Bring me one.",
+			Text = "Pick a moonpetal at night (south-west, behind the walls)",
+			Ask = "A moonpetal grows south-west, behind the town walls. It only opens at night. Bring me one.",
 			Thanks = "It glows! My finest brew yet. One for you, of course.",
 		},
 		IdaSpindle = {
@@ -171,8 +171,8 @@ local ErrandConfig = {
 			Find = "Spindle",
 			Goal = 1,
 			Coins = 25,
-			Text = "Find Ida's golden spindle (far south-west)",
-			Ask = "A thief dropped my golden spindle as he ran, far to the south-west, past the Biter Den.",
+			Text = "Find Ida's golden spindle (far north-west)",
+			Ask = "A thief dropped my golden spindle as he ran, far to the north-west, past the Biter Den.",
 			Thanks = "My spindle! Now I can weave again.",
 		},
 		IdaSplitters = {
@@ -182,7 +182,7 @@ local ErrandConfig = {
 			Goal = 2,
 			Coins = 40,
 			Text = "Defeat 2 splitters in the Rotting Grove for Ida",
-			Ask = "Splitter silk is the softest thread there is. The Rotting Grove, north of town, is full of them.",
+			Ask = "Splitter silk is the softest thread there is. The Rotting Grove, south of town, is full of them.",
 			Thanks = "Soft as a cloud. This will make a cloak fit for a king.",
 		},
 		IdaBrute = {
@@ -193,7 +193,7 @@ local ErrandConfig = {
 			Coins = 80,
 			Item = "HealingDraught",
 			Text = "Defeat the brute of Brute's Hollow for Ida",
-			Ask = "Last thing, the brute in the far north-east hollow wears a wool cloak he stole from me. Take it back!",
+			Ask = "Last thing, the brute in the far south-east hollow wears a wool cloak he stole from me. Take it back!",
 			Thanks = "You beat the brute?! The whole town will hear of this, hero.",
 		},
 	} :: { [string]: Errand },

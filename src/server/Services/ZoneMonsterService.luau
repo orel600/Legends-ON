@@ -72,27 +72,21 @@ local function rigFrame(visual: Model): CFrame?
 	return CFrame.fromMatrix(Vector3.zero, left, up, left:Cross(up))
 end
 
-local function dress(model: Model)
-	local room = model:GetAttribute("Room")
-	local typeId = model:GetAttribute("Creature")
-	local campId = if type(room) == "number" then campIdByRoom[room] else nil
-	if not campId or type(typeId) ~= "string" then
-		return
-	end
-	local byType = ZoneMonsterConfig.Camps[campId]
-	local entry = if byType then byType[typeId] else nil
-	local monster = if entry then ZoneMonsterConfig.Monsters[entry.Monster] else nil
+-- Dresses `model` as zone monster `monsterId` (ZoneMonsterConfig.Monsters key), `height` studs
+-- tall. Answers whether it did (false = no template in the place, or no rig bones).
+local function wear(model: Model, monsterId: string, height: number): boolean
+	local monster = ZoneMonsterConfig.Monsters[monsterId]
 	local root = model:FindFirstChild("HumanoidRootPart")
-	if not entry or not monster or not root or not root:IsA("BasePart") then
-		return
+	if not monster or not root or not root:IsA("BasePart") then
+		return false
 	end
 	local source = template(monster.Template)
 	if not source then
-		return
+		return false
 	end
 	if not rigFrame(source) then -- checked before the old look is taken off
 		warn(`ZoneMonsterService: template {monster.Template} has no Hips / Head / LeftArm / RightArm bones`)
-		return
+		return false
 	end
 
 	-- Whatever look the creature got first (its wave model or the forest skin) makes way.
@@ -121,7 +115,7 @@ local function dress(model: Model)
 	local hang = visualRoot(visual)
 	if not hang then
 		visual:Destroy()
-		return
+		return false
 	end
 
 	-- Turn its front to the creature's facing (Roblox faces -Z; the poses are written for a model
@@ -129,10 +123,9 @@ local function dress(model: Model)
 	local frame = rigFrame(visual)
 	if not frame then
 		visual:Destroy()
-		return
+		return false
 	end
 	local modelFrame = root.CFrame.Rotation * CFrame.Angles(0, math.pi, 0)
-	local height = monster.Height * entry.Scale
 	visual:PivotTo(modelFrame * frame:Inverse() + visual:GetPivot().Position)
 	local _, size = visual:GetBoundingBox()
 	if size.Y > 0.01 then
@@ -225,9 +218,31 @@ local function dress(model: Model)
 	model:SetAttribute(ZoneMonsterConfig.HeightAttribute, height)
 	-- The health bar floats over the monster's head, not over the (lower) hit box.
 	model:SetAttribute(ZoneMonsterConfig.BarOffsetAttribute, height - root.Size.Y / 2 + ZoneMonsterConfig.BarGap)
-	model:SetAttribute(ZoneMonsterConfig.MonsterAttribute, entry.Monster)
+	model:SetAttribute(ZoneMonsterConfig.MonsterAttribute, monsterId)
 	model:SetAttribute("WindupFillTransparency", ZoneMonsterConfig.WindupFillTransparency)
 	CollectionService:AddTag(model, ZoneMonsterConfig.Tag)
+	return true
+end
+
+local function dress(model: Model)
+	local room = model:GetAttribute("Room")
+	local typeId = model:GetAttribute("Creature")
+	local campId = if type(room) == "number" then campIdByRoom[room] else nil
+	if not campId or type(typeId) ~= "string" then
+		return
+	end
+	local byType = ZoneMonsterConfig.Camps[campId]
+	local entry = if byType then byType[typeId] else nil
+	local monster = if entry then ZoneMonsterConfig.Monsters[entry.Monster] else nil
+	if entry and monster then
+		wear(model, entry.Monster, monster.Height * entry.Scale)
+	end
+end
+
+-- Other systems (the world boss, WorldBossService) dress their own creatures as a zone monster at
+-- any height. Call it after the creature is parented (and after ModelSwap.applyCreature).
+function ZoneMonsterService.wear(model: Model, monsterId: string, height: number): boolean
+	return wear(model, monsterId, height)
 end
 
 function ZoneMonsterService.start()

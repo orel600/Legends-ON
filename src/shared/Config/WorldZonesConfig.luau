@@ -74,7 +74,7 @@ export type Zone = {
 	Gate: Vector3, -- ground point of the entrance arch (on the meadow edge)
 	GateYaw: number, -- degrees about +Y; 0 = the arch's sign faces -Z (south, toward the meadow)
 	Ground: { Color: Color3, Material: Enum.Material, Patch: Color3, PatchMaterial: Enum.Material },
-	Cliff: { Color: Color3, Cap: Color3?, Material: Enum.Material },
+	Cliff: { Color: Color3, Cap: Color3?, Band: Color3?, Material: Enum.Material }, -- Band: rock seam between tiers (no Cap)
 	Props: { Seed: number, Trees: number, Rocks: number, Crystals: number },
 	Look: Look,
 	HazeDip: number?, -- overrides BorderBand.HazeDip (a stronger dip hides a bigger haze colour jump)
@@ -144,6 +144,16 @@ local WorldZonesConfig = {
 			},
 		},
 	} :: { [string]: { Layers: { Layer } } },
+
+	-- The lobby's (town + meadow) night haze and fog, applied by ZoneLook (Noelle 5, Studio 2.12: the
+	-- day's cream haze 214,200,176 painted the far horizon peaks pale cream against the black sky).
+	LobbyNight = {
+		HazeColor = C(34, 40, 62), -- deep night blue
+		HazeDecay = C(18, 20, 34),
+		HazeDensity = 0.3,
+		Haze = 1.2,
+		FogColor = C(22, 26, 40),
+	},
 
 	-- Ember Wastes lava: stand in it and it burns (server, players only).
 	Lava = {
@@ -265,7 +275,7 @@ local WorldZonesConfig = {
 			},
 			-- (Noelle 4: 42,36,36 read as a pure black silhouette at noon)
 			-- (Studio 1.12: 72,62,60 Basalt still read pure black in shade at noon; Rock takes ambient better)
-			Cliff = { Color = C(112, 90, 82), Material = Enum.Material.Rock },
+			Cliff = { Color = C(112, 90, 82), Band = C(74, 56, 52), Material = Enum.Material.Rock },
 			Props = { Seed = 77, Trees = 26, Rocks = 40, Crystals = 18 },
 			Look = {
 				Brightness = 1.7,
@@ -290,12 +300,13 @@ local WorldZonesConfig = {
 				-- and a little less lift keep them dark red-black against the glow; the near ground stays readable.
 				Night = {
 					-- Studio 1.12 (ccffbd3): Ambient 158,98,78 and moonlight at 1.7 still lit the far cliffs pale
-					Ambient = C(100, 56, 44),
+					-- Noelle 5 (Studio 2.12): night very dark away from the lava -> a little more lift
+					Ambient = C(116, 66, 52),
 					Brightness = 1.0,
 					-- Studio 1.12 (raycast): the far Rock cliffs lit by 150,92,72 at +0.4 read as a pale stone
 					-- band against the black sky. Less sky light, less exposure, and a red night tint.
 					OutdoorAmbient = C(124, 70, 52),
-					ExposureCompensation = 0.28,
+					ExposureCompensation = 0.4,
 					HazeDensity = 0.22, -- 0.28 washed the cliffs pale, 0.17 left the far horizon bare grey
 					-- the day's orange haze turned the far horizon a flat pale grey at night: smoky ember red
 					HazeColor = C(96, 40, 28),
@@ -389,6 +400,34 @@ local WorldZonesConfig = {
 		CliffShoulder = 0.55, -- every cliff gets a lower leaning rock this big (x its width) on the inner side
 		RockChunks = 2, -- Frostfang boulders: extra smaller chunks around the main rock
 		CrystalTip = 0.8, -- crystal shards end in a point (a turned cube, x the shard width)
+		-- Noelle 5 (2.12): every cliff gets a pointed ridge on top (snow on Frostfang), x the cliff width
+		CliffTop = { Height = NumberRange.new(5, 13), Length = 0.8, Depth = 0.85 },
+		-- Noelle 6 (2.12): a cliff is 2-3 stacked rock tiers, each narrower, turned a little and set back
+		-- away from the zone, with snow (Frostfang) or a dark seam (Ember) on every ledge, so the wall
+		-- reads as layered natural rock instead of a row of tall boxes. Heights follow a slow wave along
+		-- each edge (high massifs, low saddles) instead of a fresh random per rock.
+		CliffTiers = {
+			ThreeAbove = 34, -- cliffs at least this tall get 3 tiers, lower ones 2
+			Share = { 0.46, 0.32, 0.22 }, -- each tier's share of the cliff height (2 tiers: first two, rescaled)
+			Shrink = 0.16, -- each tier is this much narrower (x the tier below)
+			Setback = 0.24, -- each tier sits this far back, away from the zone (x the cliff depth)
+			Turn = 0.45, -- radians: each tier turns up to this much from the one below
+			Lean = 0.16, -- radians: tiers lean back up to this much
+			Shade = 0.07, -- tier colours alternate darker / lighter by this much: rock strata
+			Ledge = 1.1, -- snow / seam slab on each ledge, studs thick
+			Wave = { Long = 70, Short = 26, Mix = 0.7 }, -- height wave lengths (studs) and its share vs the old random
+		},
+		-- Frostfang pines: three pointed tiers (crossed ridges) instead of stacked boxes. Studs x tree scale.
+		Pine = {
+			Base = 2.6, -- first tier's bottom
+			Rise = 2.7, -- each tier starts this much higher
+			Width = 8.6, -- tier i base width = Width - WidthStep x i
+			WidthStep = 2.1,
+			Height = 5.4, -- tier i height = Height - HeightStep x i
+			HeightStep = 0.5,
+			Length = 0.5, -- ridge length x width (the crossed fins' thickness)
+			SnowShare = 0.4, -- top share of the top tier under snow
+		},
 	},
 
 	Text = {

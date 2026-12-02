@@ -1457,7 +1457,11 @@ function GearService.give(player: Player, id: string): (string?, boolean)
 	local worn = equipped(player, item.Slot)
 	-- never auto-swap a legend-set piece (its set bonus) or a weapon that carries a skill
 	local keep = worn ~= nil and (worn.Set ~= nil or WeaponSkillConfig.ByWeapon[gear.Equipped[item.Slot] or ""] ~= nil)
-	local put = not keep and rankOf(item) > rankOf(worn)
+	-- Asta 6 (2.12): a Warrior auto-wore a robe. Found gear that does not suit your class goes in the
+	-- bag only (you can still wear it from there).
+	local class = player:GetAttribute("Class")
+	local suits = GearLootConfig.fits(item.Base, if type(class) == "string" then class else nil)
+	local put = not keep and suits and rankOf(item) > rankOf(worn)
 	if put then
 		gear.Equipped[item.Slot] = id
 		if item.Slot == "Shield" then

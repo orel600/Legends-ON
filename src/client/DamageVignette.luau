@@ -38,6 +38,7 @@ end
 function DamageVignette.start()
 	local gui = UiKit.screen("DamageVignette", 1)
 	gui.IgnoreGuiInset = true
+	gui.ScreenInsets = Enum.ScreenInsets.None -- Asta 6: on notch phones the red edges stopped short of the screen edge
 	local t = Config.Thickness
 	local edges = {
 		edge(gui, UDim2.fromScale(t, 1), UDim2.fromScale(0, 0), Vector2.zero, 0), -- left

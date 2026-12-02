@@ -5,6 +5,7 @@
 -- Missing models are normal (they live in the place, not in Rojo): then nothing happens.
 -- Studio-only "/dbg models on|off" (ReplicatedStorage attribute "ModelsEnabled") compares both.
 
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
@@ -41,7 +42,10 @@ end
 -- Purely visual: massless, no collision, no touch, no queries, never anchored (it rides the weld).
 local function makeVisual(model: Model)
 	for _, descendant in model:GetDescendants() do
-		if descendant:IsA("BasePart") then
+		-- looks only: a model never runs code (free store models can hide scripts)
+		if descendant:IsA("LuaSourceContainer") then
+			descendant:Destroy()
+		elseif descendant:IsA("BasePart") then
 			descendant.Anchored = false
 			descendant.CanCollide = false
 			descendant.CanTouch = false
@@ -137,6 +141,8 @@ function ModelSwap.hasCreatureTemplate(name: string): boolean
 end
 
 function ModelSwap.removeCreature(model: Model)
+	-- a removed visual takes the wild creatures' code-motion tag with it (WildCreatureAnimator)
+	CollectionService:RemoveTag(model, "WildRig")
 	local visual = model:FindFirstChild(ModelSwapConfig.VisualName)
 	if visual then
 		visual:Destroy()

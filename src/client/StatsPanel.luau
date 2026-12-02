@@ -21,7 +21,7 @@ local Theme = UiConfig.Theme
 local localPlayer = Players.LocalPlayer
 local WIDTH = 360
 local ROW = 64
-local TOP = 92
+local TOP = 76
 
 local StatsPanel = {}
 
@@ -39,18 +39,7 @@ local function percent(share: number): string
 end
 
 local function button(parent: Instance, text: string, size: UDim2, position: UDim2): TextButton
-	local b = Instance.new("TextButton")
-	b.Size = size
-	b.Position = position
-	b.BackgroundColor3 = Color3.fromRGB(50, 50, 64)
-	b.AutoButtonColor = true
-	b.Font = Theme.Font
-	b.TextSize = 18
-	b.TextColor3 = Theme.TextColor
-	b.Text = text
-	UiKit.corner(b, 8)
-	b.Parent = parent
-	return b
+	return UiKit.button(parent, text, size, position)
 end
 
 -- Unspent points (0 until the server has sent them).
@@ -74,7 +63,7 @@ end
 
 function StatsPanel.close()
 	if panel then
-		panel.Visible = false
+		UiKit.hide(panel)
 	end
 end
 
@@ -89,29 +78,20 @@ end
 function StatsPanel.start()
 	local gui = UiKit.screen("StatsPanel", 24)
 	local rows = #StatsConfig.Stats
-	local p = UiKit.panel(
+	-- Named "Panel": HudVisibility hides the HUD while it shows.
+	local p = UiKit.window(
 		gui,
 		UDim2.fromOffset(WIDTH, TOP + ROW * rows + 104),
 		UDim2.fromScale(0.5, 0.5),
-		Vector2.new(0.5, 0.5)
+		Vector2.new(0.5, 0.5),
+		{ title = "Hero Stats", onClose = StatsPanel.close, gem = Theme.Sapphire }
 	)
-	p.Name = "Panel" -- HudVisibility hides the HUD while it shows
-	p.BackgroundTransparency = 0.05
 	p.Visible = false
-	UiKit.scaler(p)
 	panel = p
-
-	local title = UiKit.label(p, "HERO STATS", 26)
-	title.Size = UDim2.new(1, 0, 0, 36)
-	title.Position = UDim2.fromOffset(0, 8)
-	title.TextColor3 = Theme.Gold
 
 	local pointsText = UiKit.label(p, "", 18, Theme.BodyFont)
 	pointsText.Size = UDim2.new(1, -24, 0, 24)
-	pointsText.Position = UDim2.fromOffset(12, 46)
-
-	local closeX = button(p, "X", UDim2.fromOffset(40, 40), UDim2.new(1, -48, 0, 8))
-	closeX.Activated:Connect(StatsPanel.close)
+	pointsText.Position = UDim2.fromOffset(12, 40)
 
 	type Row = { stat: StatsConfig.Stat, value: TextLabel, effect: TextLabel, plus: TextButton, fill: Frame }
 	local rowList: { Row } = {}
@@ -120,7 +100,7 @@ function StatsPanel.start()
 
 	local function say(text: string, good: boolean)
 		message.Text = text
-		message.TextColor3 = if good then Color3.fromRGB(150, 230, 150) else Theme.Red
+		message.TextColor3 = if good then Theme.Green else Theme.Red
 		local shown = text
 		task.delay(2.5, function()
 			if message.Text == shown then
@@ -151,9 +131,7 @@ function StatsPanel.start()
 		local holder = Instance.new("Frame")
 		holder.Size = UDim2.new(1, -24, 0, ROW - 8)
 		holder.Position = UDim2.fromOffset(12, y)
-		holder.BackgroundColor3 = Color3.fromRGB(40, 40, 52)
-		holder.BorderSizePixel = 0
-		UiKit.corner(holder, 8)
+		UiKit.inset(holder)
 		holder.Parent = p
 
 		local stripe = Instance.new("Frame")
@@ -218,7 +196,7 @@ function StatsPanel.start()
 		local cost = number("StatRespecCost")
 		local price = if cost > 0 then `{UiKit.thousands(cost)} coins` else "free"
 		resetButton.Text = if confirming then `Tap again to reset ({price})` else `Reset points ({price})`
-		resetButton.BackgroundColor3 = if confirming then Color3.fromRGB(150, 60, 50) else Color3.fromRGB(50, 50, 64)
+		UiKit.style(resetButton, if confirming then "Danger" else "Plain")
 	end
 	resetButton.Activated:Connect(function()
 		if not confirming then
@@ -260,8 +238,7 @@ function StatsPanel.start()
 			local canAdd = points > 0 and not maxed
 			row.plus.Text = if maxed then "MAX" else "+"
 			row.plus.TextSize = if maxed then 14 else 30
-			row.plus.AutoButtonColor = canAdd
-			row.plus.BackgroundColor3 = if canAdd then Color3.fromRGB(70, 140, 80) else Color3.fromRGB(50, 50, 64)
+			UiKit.style(row.plus, if canAdd then "Good" else "Off")
 		end
 		resetLabel()
 	end

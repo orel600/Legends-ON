@@ -4,7 +4,7 @@
 -- (Stage_Number, from AudioConfig.StageZones), else the player's Zone (Town / TownNight / Meadow). Tracks crossfade; between waves the fight
 -- track plays quieter; a sting ducks the music while it plays.
 -- UI sounds: MusicDirector.playUi(name) for other HUD modules, plus coin gains, forge levels and
--- wave starts heard here from the server's attributes / StageEvents. M mutes the music.
+-- wave starts heard here from the server's attributes / StageEvents. N (AudioConfig.MuteKey) mutes the music.
 -- Our own sounds (Zora 3): a track's Custom id (Config.CustomAudioIds) is tried before its library
 -- ids. Our music files have a LoopEnd: a fresh copy starts LoopOverlap seconds before it and the
 -- two crossfade, so no file ever loops on its own seam. Zone beds (AudioConfig.Ambience) loop under
@@ -134,23 +134,27 @@ end
 function MusicDirector.playVoice(id: number, volume: number): Sound?
 	local g = uiGroup
 	if not g then
+		warn("[Story voice] MusicDirector not started: no UI sound group")
 		return nil
 	end
+	-- No PreloadAsync callback here: for an asset already preloaded (Story preloads every line) the
+	-- callback did not report Success, so every line was dropped (Asta 3, 2.12). Play, then wait for load.
 	local sound = Instance.new("Sound")
 	sound.SoundId = `rbxassetid://{id}`
 	sound.Volume = volume
 	sound.SoundGroup = g
-	local loaded = false
-	pcall(function()
-		ContentProvider:PreloadAsync({ sound }, function(_, status: Enum.AssetFetchStatus)
-			loaded = status == Enum.AssetFetchStatus.Success
-		end)
-	end)
-	if not loaded then
+	sound.Parent = g
+	if not sound.IsLoaded then
+		local untilAt = os.clock() + AudioConfig.VoiceLoadSeconds
+		while not sound.IsLoaded and os.clock() < untilAt do
+			task.wait(0.05)
+		end
+	end
+	if not sound.IsLoaded then
+		warn(`[Story voice] {id} did not load in {AudioConfig.VoiceLoadSeconds} s`)
 		sound:Destroy()
 		return nil
 	end
-	sound.Parent = g
 	sound.Ended:Once(function()
 		sound:Destroy()
 	end)
@@ -266,7 +270,7 @@ function MusicDirector.start()
 		task.spawn(resolve, track, ui, false)
 	end
 
-	-- M mutes / unmutes the music (UI sounds stay), through Settings so the settings panel agrees.
+	-- AudioConfig.MuteKey (N) mutes / unmutes the music (UI sounds stay), through Settings so the settings panel agrees.
 	local mutedLevel = 7
 	UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
 		if not processed and input.KeyCode == AudioConfig.MuteKey then

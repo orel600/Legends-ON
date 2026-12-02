@@ -18,8 +18,8 @@ local UiKit = require(script.Parent.UiKit)
 local Theme = UiConfig.Theme
 local WIDTH, HEIGHT = 660, 380
 local CARD = Vector2.new(200, 92)
-local DIM = Color3.fromRGB(46, 46, 58)
-local WORN = Color3.fromRGB(40, 70, 52)
+local DIM = Theme.RowColor
+local WORN = Color3.fromRGB(34, 66, 44) -- emerald-lit well
 local TABS = { "Weapon", "Shield", "Helmet", "Armor", "Cape", "Amulet", "Ring", "Skin" }
 
 local GearBag = {}
@@ -27,18 +27,7 @@ local GearBag = {}
 function GearBag.toggle() end
 
 local function button(parent: Instance, text: string, size: UDim2, position: UDim2): TextButton
-	local b = Instance.new("TextButton")
-	b.Size = size
-	b.Position = position
-	b.BackgroundColor3 = DIM
-	b.AutoButtonColor = true
-	b.Font = Theme.Font
-	b.TextSize = 18
-	b.TextColor3 = Theme.TextColor
-	b.Text = text
-	UiKit.corner(b, 8)
-	b.Parent = parent
-	return b
+	return UiKit.button(parent, text, size, position)
 end
 
 local function text(parent: Instance, value: string, size: number, font: Enum.Font?): TextLabel
@@ -79,25 +68,23 @@ function GearBag.start()
 
 	local open = button(gui, "Gear", UDim2.fromOffset(90, 44), UDim2.fromOffset(422, 112)) -- right of Book
 	open.Name = "OpenGear"
-	open.BackgroundColor3 = Theme.PanelColor
-	open.BackgroundTransparency = 0.2
 	open.Visible = not compact -- phones: Gear lives in the Menu sheet
-	UiKit.stroke(open)
 
-	local panel = UiKit.panel(gui, UDim2.fromOffset(WIDTH, HEIGHT), UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5))
-	panel.Name = "Panel" -- HudVisibility looks for it
-	panel.BackgroundTransparency = 0.08
+	local setOpen: (boolean) -> ()
+	-- Named "Panel": HudVisibility looks for it.
+	local panel = UiKit.window(gui, UDim2.fromOffset(WIDTH, HEIGHT), UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5), {
+		title = "Gear",
+		onClose = function()
+			setOpen(false)
+		end,
+		gem = Theme.Ruby,
+	})
 	panel.Visible = false
-	local pop = UiKit.scaler(panel)
 
-	local heading = text(panel, "GEAR", 26)
-	heading.Size = UDim2.fromOffset(120, 36)
-	heading.Position = UDim2.fromOffset(16, 8)
-	local total = text(panel, "", 16, Theme.BodyFont)
-	total.Size = UDim2.fromOffset(300, 36)
-	total.Position = UDim2.fromOffset(130, 8)
-	local close = button(panel, "X", UDim2.fromOffset(44, 40), UDim2.new(1, -52, 0, 6))
-	close.Name = "Close"
+	local total = text(panel, "", 15, Theme.BodyFont)
+	total.Size = UDim2.fromOffset(220, 22)
+	total.Position = UDim2.fromOffset(16, 20)
+	total.TextColor3 = Theme.Gold
 
 	local tabs = Instance.new("Frame")
 	tabs.BackgroundTransparency = 1
@@ -166,7 +153,7 @@ function GearBag.start()
 		for slot, tab in tabButtons do
 			local n = counts[slot] or 0
 			tab.Text = `{GearLootConfig.SlotNames[slot] or slot}\n{n}` -- count on a 2nd line: fits 76 px
-			tab.BackgroundColor3 = if slot == current then Theme.PanelColor else DIM
+			UiKit.style(tab, if slot == current then "Gold" else "Plain")
 		end
 		total.Text = `{#ids} pieces found`
 
@@ -205,8 +192,9 @@ function GearBag.start()
 			card.LayoutOrder = index
 			card.BackgroundColor3 = if isWorn then WORN else DIM
 			card.BorderSizePixel = 0
-			UiKit.corner(card, 8)
-			UiKit.stroke(card, rarityColor(item.Rarity), 0, if isWorn then 3 else 2)
+			UiKit.corner(card, 4)
+			UiKit.shade(card, 0.7)
+			UiKit.sheen(UiKit.stroke(card, rarityColor(item.Rarity), 0, if isWorn then 3 else 2))
 			card.Parent = grid
 			local name = text(card, item.Name, 17)
 			name.Size = UDim2.new(1, -14, 0, 24)
@@ -229,23 +217,21 @@ function GearBag.start()
 		end
 	end
 
-	local function setOpen(on: boolean)
-		panel.Visible = on
+	setOpen = function(on: boolean)
 		if on then
+			panel.Visible = true
 			seen = #owned(player)
 			badge()
 			render()
-			pop:pop(0.85, 0.2)
 			MusicDirector.playUi("Whoosh")
+		else
+			UiKit.hide(panel)
 		end
 	end
 	GearBag.toggle = function()
 		setOpen(not panel.Visible)
 	end
 	open.Activated:Connect(GearBag.toggle)
-	close.Activated:Connect(function()
-		setOpen(false)
-	end)
 
 	local function changed()
 		if panel.Visible then
