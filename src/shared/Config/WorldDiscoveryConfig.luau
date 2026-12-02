@@ -378,6 +378,19 @@ local WorldDiscoveryConfig = {
 		MaxDistance = 60, -- studs from the camera: farther opens get no effect
 	},
 
+	-- Walking near an unopened treasure (client, Rill 4): its sparkles thicken, a faint gold glow and a soft
+	-- shimmer sound (AudioConfig.Creatures.TreasureNear) so explorers notice it. Cosmetic only.
+	Near = {
+		Range = 25, -- studs from your character to the chest
+		Leave = 32, -- must walk this far away before it can chime again (no chiming on the edge)
+		SoundCooldown = 45, -- seconds between chimes of the same chest
+		SparkleRate = 16, -- the lid's sparkles while you're near (5 when far)
+		FarRate = 5,
+		GlowBrightness = 1.2,
+		GlowRange = 10,
+		Tick = 0.25, -- seconds between checks
+	},
+
 	-- The Molten Isle: a ring of lava around a basalt island (burns like the Wastes' rivers).
 	MoltenIsle = {
 		Center = Vector3.new(-310, 0, 105),

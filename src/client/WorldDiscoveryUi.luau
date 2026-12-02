@@ -7,6 +7,7 @@
 --     show open until they refill, the Fairy Ring chest only appears at night.
 --   * Lore card when you read a lore stone; waystone card (travel list + secrets/lore count + a hint
 --     for the next secret) when you use a waystone.
+--   * Near an unopened treasure: thicker sparkles, a faint gold glow and a soft shimmer (Cfg.Near).
 
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
@@ -17,6 +18,7 @@ local Cfg = require(ReplicatedStorage.Shared.Config.WorldDiscoveryConfig)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 local TownClock = require(ReplicatedStorage.Shared.TownClock)
 local Net = require(ReplicatedStorage.Shared.Net)
+local MusicDirector = require(script.Parent.MusicDirector)
 local TreasureJuice = require(script.Parent.TreasureJuice)
 local UiKit = require(script.Parent.UiKit)
 
@@ -211,6 +213,68 @@ local function refreshChests()
 				setOpen(chest, empty)
 				if p then
 					p.Enabled = not empty
+				end
+			end
+		end
+	end
+end
+
+-- ── near an unopened treasure (Rill 4) ─────────────────────────────────
+
+local Near = Cfg.Near
+local nearInside: { [Model]: boolean } = {}
+local nearChimedAt: { [Model]: number } = {}
+
+local function setNearLook(lid: BasePart, on: boolean)
+	local sparkle = lid:FindFirstChild("Sparkle")
+	if sparkle and sparkle:IsA("ParticleEmitter") then
+		sparkle.Rate = if on then Near.SparkleRate else Near.FarRate
+	end
+	local glow = lid:FindFirstChild("NearGlow")
+	if not glow and on then
+		local light = Instance.new("PointLight")
+		light.Name = "NearGlow"
+		light.Color = Cfg.Juice.Gold
+		light.Range = Near.GlowRange
+		light.Brightness = 0
+		light.Shadows = false
+		light.Parent = lid
+		glow = light
+	end
+	if glow and glow:IsA("PointLight") then
+		TweenService:Create(glow, TweenInfo.new(0.6), { Brightness = if on then Near.GlowBrightness else 0 }):Play()
+	end
+end
+
+-- Thicker sparkles + glow while you're within Near.Range of an unopened, visible secret chest; one soft
+-- shimmer when you walk into range (again only after walking Near.Leave away and the cooldown).
+local function refreshNear()
+	local folder = workspace:FindFirstChild(Cfg.FolderName)
+	local character = localPlayer.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not (folder and root and root:IsA("BasePart")) then
+		return
+	end
+	local secrets = set("DiscSecrets")
+	local now = os.clock()
+	for _, chest in folder:GetChildren() do
+		local secretId = chest:GetAttribute("SecretId")
+		if chest:IsA("Model") and type(secretId) == "string" then
+			local body = chest.PrimaryPart
+			local lid = chest:FindFirstChild("Lid")
+			if body and lid and lid:IsA("BasePart") then
+				local d = (body.Position - root.Position).Magnitude
+				local live = secrets[secretId] ~= true and chest:GetAttribute("LocalVisible") ~= false
+				local wasIn = nearInside[chest] == true
+				local isIn = live and (d <= Near.Range or (wasIn and d <= Near.Leave))
+				if isIn ~= wasIn then
+					nearInside[chest] = isIn or nil
+					setNearLook(lid, isIn)
+					local last = nearChimedAt[chest]
+					if isIn and (last == nil or now - last >= Near.SoundCooldown) then
+						nearChimedAt[chest] = now
+						MusicDirector.playAt("TreasureNear", lid)
+					end
 				end
 			end
 		end
@@ -442,6 +506,13 @@ function WorldDiscoveryUi.start()
 					showWaystones(id, anchor)
 				end)
 			end
+		end
+	end)
+
+	task.spawn(function()
+		while true do
+			refreshNear()
+			task.wait(Near.Tick)
 		end
 	end)
 
