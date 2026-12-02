@@ -47,6 +47,8 @@ access.
 
 ## Scripts
 
-`save-lock.edit.luau` (Edit DataModel): `_G.qaSnap()`, `_G.qaSeed(userId, patch)`, `_G.qaRead(userId)`,
+Note (measured 2.12): the Edit DataModel is refused DataStore access ("Access forbidden"). So run every helper
+in the test **server** window. Snapshot before any player loads the key, and restore after the players leave.
+`save-lock.edit.luau` (written for Edit; paste its functions into the server window): `_G.qaSnap()`, `_G.qaSeed(userId, patch)`, `_G.qaRead(userId)`,
 `_G.qaRestore()`. `seed-release.server.luau` (test server DataModel): helpers for C2 and C5.
 Results: `results-<date>.md` in this folder.
