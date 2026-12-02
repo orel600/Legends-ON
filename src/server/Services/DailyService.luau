@@ -87,14 +87,15 @@ end
 
 -- Register before PlayerData.start() and before Remotes.publish().
 function DailyService.start()
-	-- TEST BRANCH ONLY, NEVER MERGE (test/failed-service-probe, for QUINN on feat/failed-service-flag):
-	-- a deliberate failure in the middle of a service's start, so the flag, the summary line, the
-	-- ServerFailedServices attribute and the refused remote can all be seen at once.
-	error("test/failed-service-probe: deliberate DailyService failure")
 	PlayerData.onLoaded(function(player: Player, _data)
 		publish(player)
 	end)
 	Remotes.onEvent("DailyClaim", noArgs, claim)
+	-- TEST BRANCH ONLY, NEVER MERGE (test/failed-service-probe, for QUINN on feat/failed-service-flag).
+	-- MAX 2.12: the failure sits AFTER the remote is registered, which is the case worth testing - a
+	-- service that half-started and left a live remote behind. The flag has to refuse that remote on
+	-- the service's behalf; before the registration there was nothing to refuse.
+	error("test/failed-service-probe: deliberate DailyService failure, after DailyClaim is registered")
 	-- A server that stays up past midnight (UTC) offers everyone the next day's reward.
 	task.spawn(function()
 		local day = today()
