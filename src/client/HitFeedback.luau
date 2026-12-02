@@ -103,6 +103,8 @@ local function myRoot(): BasePart?
 	return if root and root:IsA("BasePart") then root else nil
 end
 
+local feelHit: (Model, string) -> ()
+
 local function onHit(payload: { [string]: any })
 	local character = localPlayer.Character
 	local attacker, actionId = payload.attacker, payload.actionId
@@ -113,6 +115,13 @@ local function onHit(payload: { [string]: any })
 		return -- burns / wall ticks: no tap, no pause, and they don't count as "your swing hit"
 	end
 	lastOwnHit = os.clock()
+	HeroPose.atImpact(payload, function()
+		feelHit(character, actionId)
+	end)
+end
+
+-- The tap / micro pause (light) or shake + hit-stop (heavy), at the blade's impact moment.
+feelHit = function(character: Model, actionId: string)
 	if not isHeavy(actionId) then
 		-- Gauche 3: every hit you land gets a small tap + micro pause, so you FEEL it connect.
 		if Shake.LightOnEveryHit then

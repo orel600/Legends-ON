@@ -33,6 +33,11 @@ local V = Vector3.new
 local HeroPoseConfig = {
 	Enabled = true,
 	StrikeMinSeconds = 0.09, -- a strike never plays faster than this (the eye must catch the arc)
+	-- Impact moment (combat feel 2.12, Asta 3): the server's Hit lands at the END of the windup, while
+	-- the blade is still raised, so the freeze / flash / sound read as a longer windup. Clients hold
+	-- them until the blade is this far through its strike, capped at ImpactMaxDelay seconds.
+	ImpactAt = 0.5, -- mid-cut: the blade bites (0.7 read as a stop at the END of the cut, Asta 3 on v121)
+	ImpactMaxDelay = 0.15,
 	FollowSeconds = 0.12, -- strike pose -> follow-through pose
 	RecoverMinSeconds = 0.18, -- follow-through -> hold, at least this long
 	ReturnSeconds = 0.2, -- into / out of a held state (charge, guard)

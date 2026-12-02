@@ -152,6 +152,23 @@ local function attackAim(): Vector3?
 	return look
 end
 
+-- A lock-on action's target (Chain Hook, Skyfall Blade, Death Mark): the monster the aim assist
+-- picks if it is in reach, else the nearest one in front. Asta 3 (v123): the Tank's hook used only
+-- the camera-facing pick, so with the camera turned away it did nothing - no swing, no cooldown -
+-- even with a monster 2.8 studs away; on a phone the button looked dead.
+local function lockOnTarget(range: number): Model?
+	local root = ownRoot()
+	local assisted = assistTarget()
+	if assisted and root and (assisted:GetPivot().Position - root.Position).Magnitude <= range then
+		return assisted
+	end
+	return pickTarget(range, true, function(model: Model): boolean
+		return isAlive(model)
+			and model:GetAttribute(CombatConfig.TeamAttribute) ~= "Players"
+			and Players:GetPlayerFromCharacter(model) == nil
+	end)
+end
+
 -- Turn your character to the aim at once (and hold it there through the swing), so the swing you
 -- SEE goes where the server hits. Your own character's physics is yours, so this replicates.
 local faceToken = 0
@@ -425,7 +442,7 @@ function CombatInput.start()
 			end
 			runOrBuffer(specialId, function()
 				local action = Actions.get(specialId)
-				local target = if action and action.LockOn then pickTarget(action.Range, true, isAlive) else nil
+				local target = if action and action.LockOn then lockOnTarget(action.Range) else nil
 				local specialAim = (if target then nil else attackAim()) or direction
 				if not target then
 					faceToward(specialAim, specialId)
@@ -502,17 +519,7 @@ function CombatInput.start()
 			local target: Model? = nil
 			if action and action.LockOn then
 				-- Lock-on skills (Skyfall Blade, Death Mark) go to the monster the assist picks.
-				local root = ownRoot()
-				local assisted = assistTarget()
-				if assisted and root and (assisted:GetPivot().Position - root.Position).Magnitude <= action.Range then
-					target = assisted
-				else
-					target = pickTarget(action.Range, true, function(model: Model): boolean
-						return isAlive(model)
-							and model:GetAttribute(CombatConfig.TeamAttribute) ~= "Players"
-							and Players:GetPlayerFromCharacter(model) == nil
-					end)
-				end
+				target = lockOnTarget(action.Range)
 				if not target then
 					return -- nothing in reach: no wasted cooldown
 				end
@@ -633,7 +640,15 @@ function CombatInput.start()
 			beginCharge(binding.Action, direction)
 		elseif binding.Mode == "LockOn" then
 			local action = Actions.get(binding.Action)
-			local target = if action then pickTarget(action.Range, true, isAlive) else nil
+			local target = if action then lockOnTarget(action.Range) else nil
+			if target then
+				local root = ownRoot()
+				local offset = if root then target:GetPivot().Position - root.Position else nil
+				if offset and offset.Magnitude > 0.01 then
+					direction = offset.Unit
+					faceToward(direction, binding.Action) -- the swing you see goes at the monster
+				end
+			end
 			attackRequest:FireServer(binding.Action, direction, target)
 		else
 			attackRequest:FireServer(binding.Action, direction)

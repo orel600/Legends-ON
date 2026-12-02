@@ -19,6 +19,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local SkillSlots = require(ReplicatedStorage.Shared.Combat.SkillSlots)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 local AssassinSmokeFX = require(script.Parent.AssassinSmokeFX)
+local HeroPose = require(script.Parent.HeroPose)
 local MageSpellFX = require(script.Parent.MageSpellFX)
 
 local ClientConfig = CombatConfig.Client
@@ -628,7 +629,9 @@ function CombatFeedback.start()
 		local target = payload.target
 		local amount = payload.amount
 		if typeof(target) == "Instance" and target:IsA("Model") and type(amount) == "number" then
-			flash(target)
+			HeroPose.atImpact(payload, function()
+				flash(target) -- with the blade, not at the end of the windup (HeroPose.ImpactAt)
+			end)
 			-- Magna 7: the finishing blow on a wild creature gets a bigger gold number.
 			local room = target:GetAttribute("Room")
 			local killing = type(payload.health) == "number"
