@@ -402,6 +402,7 @@ function WorldMap.start()
 		Lair = Colors.Lair,
 		Waystone = Colors.Waystone,
 		WaystoneOff = Colors.WaystoneOff,
+		Treasure = Colors.Treasure,
 		Fog = Colors.Fog,
 	}
 	for index, entry in Text.Legend do
@@ -431,6 +432,10 @@ function WorldMap.start()
 	found.Position = UDim2.fromOffset(0, buttonY + 48 + #Text.Legend * row + 16)
 	found.Size = UDim2.new(1, 0, 0, 18)
 	found.TextColor3 = Theme.MutedText
+	found.TextScaled = true -- waystones + treasures on one line (phones: the side column is narrow)
+	local foundSize = Instance.new("UITextSizeConstraint")
+	foundSize.MaxTextSize = 13
+	foundSize.Parent = found
 	local mapped = UiKit.label(column, "", 13, Theme.BodyFont)
 	mapped.Position = UDim2.fromOffset(0, buttonY + 48 + #Text.Legend * row + 36)
 	mapped.Size = UDim2.new(1, 0, 0, 18)
@@ -601,6 +606,9 @@ function WorldMap.start()
 	-- Waystones (look changes when you find one).
 	type Stone = { id: string, dot: Frame, name: TextLabel }
 	local stones: { Stone } = {}
+	-- Hidden treasures (Rill 4): "?" once the fog there is gone, a check mark once looted.
+	type Treasure = { id: string, dot: Frame, glyph: TextLabel }
+	local treasures: { Treasure } = {}
 
 	-- Live markers (reused).
 	local you = UiKit.label(board, "▲", 22)
@@ -667,6 +675,23 @@ function WorldMap.start()
 			local dot = disc(board, 14, Colors.WaystoneOff, Colors.Ink, 8)
 			dot.Position = at(p.X, p.Z)
 			stoneDots[place.Id] = dot
+			local cell = WorldFog.index(p.X, p.Z)
+			if cell then
+				table.insert(fogHidden, { item = dot, cell = cell })
+			end
+		end
+		for _, secret in WorldDiscoveryConfig.Secrets do
+			local p = secret.MapAt or secret.Position
+			local dot = disc(board, 16, Colors.Treasure, Colors.Ink, 8)
+			dot.Name = "Treasure"
+			dot.Position = at(p.X, p.Z)
+			local glyph = UiKit.label(dot, "?", 13)
+			glyph:SetAttribute("KeepFont", true)
+			glyph.Font = Enum.Font.GothamBlack
+			glyph.TextColor3 = Colors.Ink
+			glyph.TextStrokeTransparency = 1
+			glyph.ZIndex = 8
+			table.insert(treasures, { id = secret.Id, dot = dot, glyph = glyph })
 			local cell = WorldFog.index(p.X, p.Z)
 			if cell then
 				table.insert(fogHidden, { item = dot, cell = cell })
@@ -879,7 +904,18 @@ function WorldMap.start()
 			stone.dot.BackgroundColor3 = if on then Colors.Waystone else Colors.WaystoneOff
 			stone.name.TextColor3 = if on then Colors.Waystone else Colors.WaystoneOff
 		end
-		found.Text = `Waystones {count}/{#stones}`
+		local looted = commaSet("DiscSecrets")
+		local opened = 0
+		for _, t in treasures do
+			local done = looted[t.id] == true
+			if done then
+				opened += 1
+			end
+			t.dot.BackgroundColor3 = if done then Colors.Looted else Colors.Treasure
+			t.glyph.Text = if done then "✓" else "?"
+			t.glyph.TextColor3 = if done then Color3.new(1, 1, 1) else Colors.Ink
+		end
+		found.Text = `Waystones {count}/{#stones} · Treasures {opened}/{#WorldDiscoveryConfig.Secrets}`
 		local world = math.floor(WorldFog.total(seen) * 100)
 		local p = here()
 		local region = if p then WorldFog.regionAt(p.X, p.Z) else nil

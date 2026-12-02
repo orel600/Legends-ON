@@ -17,6 +17,7 @@ local Cfg = require(ReplicatedStorage.Shared.Config.WorldDiscoveryConfig)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 local TownClock = require(ReplicatedStorage.Shared.TownClock)
 local Net = require(ReplicatedStorage.Shared.Net)
+local TreasureJuice = require(script.Parent.TreasureJuice)
 local UiKit = require(script.Parent.UiKit)
 
 local Theme = UiConfig.Theme
@@ -392,7 +393,32 @@ function WorldDiscoveryUi.start()
 	end
 	localPlayer:GetAttributeChangedSignal("DiscPlaces"):Connect(onPlaces)
 	onPlaces()
-	localPlayer:GetAttributeChangedSignal("DiscSecrets"):Connect(refreshChests)
+	-- a newly opened secret: the treasure juice (old finds from the save get none)
+	local opened: { [string]: boolean }? = if localPlayer:GetAttribute("DiscSecrets") ~= nil
+		then set("DiscSecrets")
+		else nil
+	localPlayer:GetAttributeChangedSignal("DiscSecrets"):Connect(function()
+		local now = set("DiscSecrets")
+		local before = opened
+		opened = now
+		refreshChests()
+		if not before then
+			return -- the first value is the saved state
+		end
+		local folder = workspace:FindFirstChild(Cfg.FolderName)
+		if not folder then
+			return
+		end
+		for _, secret in Cfg.Secrets do
+			if now[secret.Id] and not before[secret.Id] then
+				for _, chest in folder:GetChildren() do
+					if chest:IsA("Model") and chest:GetAttribute("SecretId") == secret.Id then
+						TreasureJuice.play(chest, secret.Name)
+					end
+				end
+			end
+		end
+	end)
 
 	ProximityPromptService.PromptTriggered:Connect(function(prompt: ProximityPrompt, player: Player)
 		if player ~= localPlayer then

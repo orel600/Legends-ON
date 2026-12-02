@@ -5,6 +5,7 @@
 --   * Waystone "Travel" prompt: the client shows the list; it sends WaystoneTravel(id). The server checks
 --     the target is attuned, you stand at a waystone, you are alive and in the open world, then moves you.
 --   * Secret chests: once per player (saved), riskier regions pay more, some give that region's trophy.
+--     Hidden treasures (Rill 4) are secrets with a dressed spot (TreasureProps) and a gear drop.
 --   * Supply caches: per player, again after a cooldown (saved as a ready time).
 --   * Lore stones: first read pays a little; all of them pay a Warden Heart.
 -- Saved as data.Discovery = { Places, Secrets, Lore, Caches } (made on load, no schema bump).
@@ -28,6 +29,8 @@ local GatherService = require(script.Parent.GatherService)
 local WildEliteService = require(script.Parent.WildEliteService)
 local HealthService = require(script.Parent.HealthService)
 local Props = require(script.Parent.WorldDiscoveryProps)
+local TreasureProps = require(script.Parent.TreasureProps)
+local GearLootService = require(script.Parent.GearLootService)
 local ActionState = require(script.Parent.ActionState)
 
 type Place = Cfg.Place
@@ -41,6 +44,7 @@ local WorldDiscoveryService = {}
 local placeById: { [string]: Place } = {}
 local waystoneAt: { [string]: Vector3 } = {} -- place id -> stone ground point
 local secretSpot: { [string]: Vector3 } = {} -- where each secret chest really stands (after the builds)
+local secretYaw: { [string]: number } = {} -- which way it faces (a treasure build may turn it)
 local cacheById: { [string]: Cfg.Cache } = {}
 local lastTravel: { [Player]: number } = {}
 local lastBurnWarn: { [Player]: number } = {}
@@ -205,6 +209,12 @@ local function openSecret(player: Player, secret: Secret)
 	d.Secrets[secret.Id] = true
 	mirror(player, d)
 	grant(player, secret.Reward, "Secret")
+	if secret.Gear then
+		-- the piece lands in front of the chest (its lock side), for this player only
+		local yaw = math.rad(secretYaw[secret.Id] or secret.Yaw)
+		local front = Vector3.new(-math.sin(yaw), 0, -math.cos(yaw)) * 3.5
+		GearLootService.dropFor(player, secret.Gear, at + front + Vector3.new(0, 1.5, 0), 1)
+	end
 	local extra = if secret.Reward.Trophy then "  +trophy" else ""
 	RewardService.notify(
 		player,
@@ -328,12 +338,29 @@ local CLEARABLE = {
 	Vent = true,
 }
 
-local function clearZoneProps(spots: { { at: Vector3, r: number } })
+local function clearZoneProps(spots: { { at: Vector3, r: number } }, treeSpots: { { at: Vector3, r: number } })
 	local zones = workspace:FindFirstChild(WorldZonesConfig.FolderName)
 	if not zones then
 		return
 	end
 	local removed = 0
+	-- forest trees (TownService) only where a hidden treasure is built
+	local town = workspace:FindFirstChild("Town")
+	local trees = town and town:FindFirstChild("Trees")
+	if trees then
+		for _, tree in trees:GetChildren() do
+			local pos = if tree:IsA("Model") then tree:GetPivot().Position else nil
+			if tree.Name == "Tree" and pos then
+				for _, s in treeSpots do
+					if Vector3.new(pos.X - s.at.X, 0, pos.Z - s.at.Z).Magnitude < s.r then
+						tree:Destroy()
+						removed += 1
+						break
+					end
+				end
+			end
+		end
+	end
 	for _, zoneFolder in zones:GetChildren() do
 		for _, child in zoneFolder:GetChildren() do
 			local isPatch = string.sub(child.Name, 1, 5) == "Patch"
@@ -386,14 +413,19 @@ local function build(folder: Folder)
 	for _, cache in Cfg.Caches do
 		table.insert(spots, { at = cache.Position, r = 6 })
 	end
+	local treeSpots: { { at: Vector3, r: number } } = {}
 	for _, secret in Cfg.Secrets do
 		if secret.Position.Magnitude > 0 then
-			table.insert(spots, { at = secret.Position, r = 8 })
+			local spot = { at = secret.Position, r = secret.Clear or 8 }
+			table.insert(spots, spot)
+			if secret.Build then
+				table.insert(treeSpots, spot)
+			end
 		end
 	end
 	local isle = Cfg.MoltenIsle
 	table.insert(spots, { at = isle.Center, r = isle.LavaOuterRadius + 6 })
-	clearZoneProps(spots)
+	clearZoneProps(spots, treeSpots)
 
 	-- landmarks
 	for _, place in Cfg.Places do
@@ -429,7 +461,12 @@ local function build(folder: Folder)
 
 	-- secret sets
 	for _, secret in Cfg.Secrets do
-		if secret.Id == "FairyRing" then
+		local builder = if secret.Build then (TreasureProps :: any)[secret.Build] else nil
+		if builder then
+			local at, yaw = (builder :: TreasureProps.Builder)(folder, ground(secret.Position), secret.Yaw, rng)
+			secretSpot[secret.Id] = at
+			secretYaw[secret.Id] = yaw
+		elseif secret.Id == "FairyRing" then
 			Props.fairyRing(folder, ground(secret.Position), rng)
 			secretSpot[secret.Id] = secret.Position
 		elseif secret.Id == "HollowLog" then
@@ -451,7 +488,7 @@ local function build(folder: Folder)
 	for _, secret in Cfg.Secrets do
 		local at = secretSpot[secret.Id]
 		if at then
-			local chest = Props.chest(folder, at, secret.Yaw, "Secret")
+			local chest = Props.chest(folder, at, secretYaw[secret.Id] or secret.Yaw, "Secret")
 			chest:SetAttribute("SecretId", secret.Id)
 			if secret.NightOnly then
 				chest:SetAttribute("NightOnly", true)

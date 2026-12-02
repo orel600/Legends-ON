@@ -276,6 +276,8 @@ local UiConfig = {
 			Ally = Color3.fromRGB(44, 96, 186),
 			Boss = Color3.fromRGB(210, 26, 26),
 			Fog = Color3.fromRGB(150, 118, 78), -- unexplored land: old, browned, blank parchment
+			Treasure = Color3.fromRGB(246, 200, 64), -- hidden treasure not looted yet ("?")
+			Looted = Color3.fromRGB(92, 150, 70), -- hidden treasure looted (check mark)
 			Roads = {
 				Dirt = Color3.fromRGB(128, 90, 54),
 				Old = Color3.fromRGB(116, 104, 86),
@@ -303,6 +305,7 @@ local UiConfig = {
 				{ Kind = "Lair", Text = "Monster lair" },
 				{ Kind = "Waystone", Text = "Waystone" },
 				{ Kind = "WaystoneOff", Text = "Not found yet" },
+				{ Kind = "Treasure", Text = "Hidden treasure" },
 				{ Kind = "Fog", Text = "Unexplored" },
 			},
 			Zones = { Town = "Town", Meadow = "The Meadow" } :: { [string]: string },
