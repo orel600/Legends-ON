@@ -359,6 +359,16 @@ function HeroPose.drives(character: Model, actionId: string?): boolean
 	return swing ~= nil
 end
 
+-- Extra delay after the windup until the blade is in front (mid-strike), for effects emitted on a
+-- weapon hook: at the windup's end the HeroPose blade is still cocked back at the side.
+function HeroPose.midStrikeDelay(character: Model, actionId: string): number
+	local action = Actions.get(actionId)
+	if not action or not HeroPose.drives(character, actionId) then
+		return 0
+	end
+	return 0.5 * math.max(action.Active, HeroPoseConfig.StrikeMinSeconds)
+end
+
 function HeroPose.start()
 	if not HeroPoseConfig.Enabled then
 		return

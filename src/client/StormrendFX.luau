@@ -697,7 +697,7 @@ local function onAttack(attacker: Model, actionId: string)
 	local root = ownerRoot(sword)
 	local start = if root then root.Position else nil
 	local run = BURSTS[flavour]
-	task.delay(windup, function()
+	task.delay(windup + HeroPose.midStrikeDelay(attacker, actionId), function() -- blade in front
 		if swords[sword.model] and not gearOn(sword) then
 			if VFX.CodeBursts then
 				run(sword, start)

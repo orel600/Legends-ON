@@ -246,10 +246,9 @@ local function spike(centre: Vector3, angle: number, distance: number, height: n
 	part.CanQuery = false
 	part.CanTouch = false
 	part.CastShadow = false
-	part.Material = Enum.Material.Glass
+	part.Material = Enum.Material.Neon -- glowing ice: reads blue in daylight too
 	part.Color = Cold.IceColor
-	part.Transparency = 0.15
-	part.Reflectance = 0.2
+	part.Transparency = 0.2
 	local width = Cold.SpikeWidth * (0.8 + math.random() * 0.5)
 	part.Size = Vector3.new(width, height, width)
 	local spin = math.random() * math.pi * 2
@@ -280,7 +279,7 @@ end
 local function coldBurstAt(centre: Vector3, radius: number)
 	-- frosted ground: the slowed area stays readable
 	local frost = fxPart("ColdFrost", Enum.PartType.Cylinder, Vector3.new(0.12, 0.5, 0.5), Cold.IceColor)
-	frost.Material = Enum.Material.Ice
+	frost.Material = Enum.Material.Neon
 	frost.Transparency = Cold.FrostTransparency
 	frost.CFrame = CFrame.new(centre + Vector3.yAxis * 0.06) * CFrame.Angles(0, 0, math.rad(90))
 	frost.Parent = workspace

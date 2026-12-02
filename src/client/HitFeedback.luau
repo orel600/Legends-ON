@@ -23,6 +23,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local CharacterAnimator = require(script.Parent.CharacterAnimator)
 local StormrendFX = require(script.Parent.StormrendFX)
 local Settings = require(script.Parent.Settings) -- Gauche: the player can turn shake off
+local CameraNudge = require(script.Parent.CameraNudge)
 
 local Shake = CameraConfig.CameraShake
 local HitStop = CameraConfig.HitStop
@@ -240,7 +241,7 @@ function HitFeedback.start()
 	shaker = CameraShaker.new(Enum.RenderPriority.Camera.Value + 1, function(offset: CFrame)
 		local camera = workspace.CurrentCamera
 		if camera then
-			camera.CFrame *= offset
+			CameraNudge.add(offset) -- undone next frame (no drift)
 		end
 	end)
 	shaker:Start()
