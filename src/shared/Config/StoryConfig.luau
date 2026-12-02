@@ -28,7 +28,8 @@
 -- All numbers are PROPOSALS: tune after a phone playtest.
 
 -- Voice: optional name of a recorded line in Config.CustomAudioIds (0 there = silent, the card still shows).
-export type Line = { Who: string, Text: string, Voice: string? }
+-- Near: false = voiced wherever you are (the speaker is with you); default = only within Ui.VoiceRange.
+export type Line = { Who: string, Text: string, Voice: string?, Near: boolean? }
 
 export type Reward = {
 	Coins: number,
@@ -86,6 +87,7 @@ local ELDER = "Elder Maren"
 local BRAM = "Hunter Bram"
 
 local StoryConfig = {
+	HunterSpeaker = BRAM, -- the speaker name whose voice comes from WildConfig.Hunter's spot
 	Version = 1,
 	FolderName = "Story", -- workspace folder for the story NPC and objects
 	CheckSeconds = 0.5, -- how often Reach steps and the boss arrow are checked
@@ -127,6 +129,7 @@ local StoryConfig = {
 		-- A voiced card stays up at least as long as its line plus VoiceTail seconds.
 		VoiceVolume = { [ELDER] = 0.6, [BRAM] = 1.1 } :: { [string]: number },
 		VoiceTail = 0.5,
+		VoiceRange = 60, -- studs: farther from the speaker, the card shows without the voice
 		CardSecondsPerChar = 0.055, -- how long a line stays: by its length, within these bounds
 		CardMinSeconds = 2.8,
 		CardMaxSeconds = 7,
@@ -327,6 +330,7 @@ local StoryConfig = {
 							Who = BRAM,
 							Text = "It isn't eating them. It's looking for something. The tracks go up into the peaks.",
 							Voice = "lo_vo_bram_peaks",
+							Near = false,
 						},
 					},
 				},
