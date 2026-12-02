@@ -62,6 +62,8 @@ local NetworkConfig = {
 		SkillLoadout = { Kind = "Event", MaxRequests = 6, WindowSeconds = 1 } :: RemoteSpec,
 		-- Server -> one client only: the main story's cards and lines (StoryService).
 		StoryEvent = { Kind = "Event", MaxRequests = 0, WindowSeconds = 1 } :: RemoteSpec,
+		-- Lucky 3: client -> server, one frame rate / memory sample per minute (PerfProbe, PerfConfig.Probe).
+		PerfSample = { Kind = "Event", MaxRequests = 1, WindowSeconds = 45 } :: RemoteSpec,
 	} :: { [string]: RemoteSpec },
 }
 

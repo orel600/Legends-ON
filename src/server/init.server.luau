@@ -73,6 +73,7 @@ local WorldRoadsService = require(Services.WorldRoadsService)
 local StoryService = require(Services.StoryService)
 local WorldScenery = require(Services.WorldScenery)
 local WorldPerf = require(Services.WorldPerf)
+local PerfProbeService = require(Services.PerfProbeService)
 local KeeperLookService = require(Services.KeeperLookService)
 local CombatDebug = require(Services.CombatDebug)
 local GameAnalytics = require(Services.GameAnalytics)
@@ -188,6 +189,7 @@ TutorialRewardService.start() -- coins + XP at each first-time tutorial step, se
 RestRegen.start() -- open world: HP refills slowly out of combat (Asta 6)
 CameraZoneService.start() -- open world: trees fade for the camera (Invisicam), town keeps Zoom
 BookService.start() -- the Legends Book: creatures, places, gear, trophies -> titles (after Shop/WildElite); registers onLoaded + BookTitle
+PerfProbeService.start() -- real-device frame rate + memory samples from clients, kept for the smoke log (Lucky 3)
 
 -- Once, after everything started: one warning per config / model problem, then a summary line.
 task.spawn(Validator.run, ArenaService.ROOM_COUNT)
