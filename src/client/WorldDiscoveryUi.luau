@@ -235,31 +235,14 @@ local function newCard(title: string, height: number, anchor: Vector3): Frame
 	if not cardGui then
 		cardGui = UiKit.screen("DiscoveryCard", Theme.DisplayOrder + 2)
 	end
-	local frame = UiKit.panel(
+	local frame, scaler = UiKit.window(
 		cardGui :: ScreenGui,
 		UDim2.fromOffset(420, height),
 		UDim2.fromScale(0.5, 0.5),
-		Vector2.new(0.5, 0.5)
+		Vector2.new(0.5, 0.5),
+		{ title = title, onClose = closeCard, gem = Theme.Sapphire, name = "Card" }
 	)
-	frame.BackgroundTransparency = 0.12
-	local scaler = UiKit.scaler(frame)
-	scaler:pop(0.85)
-	local head = UiKit.label(frame, title, 24)
-	head.Size = UDim2.new(1, -60, 0, 36)
-	head.Position = UDim2.fromOffset(16, 10)
-	head.TextXAlignment = Enum.TextXAlignment.Left
-	head.TextColor3 = Theme.Gold
-	local close = Instance.new("TextButton")
-	close.Size = UDim2.fromOffset(40, 40)
-	close.Position = UDim2.new(1, -48, 0, 8)
-	close.BackgroundColor3 = Color3.fromRGB(60, 60, 72)
-	close.Text = "X"
-	close.Font = Theme.Font
-	close.TextSize = 20
-	close.TextColor3 = Theme.TextColor
-	UiKit.corner(close, 8)
-	close.Parent = frame
-	close.Activated:Connect(closeCard)
+	scaler:pop(Theme.Window.OpenFrom, Theme.Window.OpenSeconds)
 	cardFrame = frame
 	cardAnchor = anchor
 	return frame
@@ -330,8 +313,8 @@ local function showWaystones(hereId: string, anchor: Vector3)
 		row.Position = UDim2.fromOffset(16, 50 + (i - 1) * 54)
 		row.BackgroundColor3 = if here
 			then Color3.fromRGB(40, 70, 90)
-			elseif unlocked then Color3.fromRGB(52, 56, 70)
-			else Color3.fromRGB(34, 34, 40)
+			elseif unlocked then Color3.fromRGB(70, 50, 32)
+			else Theme.RowColor
 		row.Text = ""
 		UiKit.corner(row, 8)
 		row.Parent = frame
@@ -339,7 +322,7 @@ local function showWaystones(hereId: string, anchor: Vector3)
 		name.Size = UDim2.new(0.6, -8, 1, 0)
 		name.Position = UDim2.fromOffset(12, 0)
 		name.TextXAlignment = Enum.TextXAlignment.Left
-		name.TextColor3 = if unlocked then Theme.TextColor else Color3.fromRGB(140, 140, 150)
+		name.TextColor3 = if unlocked then Theme.TextColor else Theme.MutedText
 		local tag = UiKit.label(
 			row,
 			if here then "You are here" elseif unlocked then REGION_NAMES[place.Region] else "Not found yet",
@@ -349,7 +332,7 @@ local function showWaystones(hereId: string, anchor: Vector3)
 		tag.Size = UDim2.new(0.4, -12, 1, 0)
 		tag.Position = UDim2.fromScale(0.6, 0)
 		tag.TextXAlignment = Enum.TextXAlignment.Right
-		tag.TextColor3 = if here then Cfg.Waystone.RuneColor else Color3.fromRGB(190, 190, 200)
+		tag.TextColor3 = if here then Cfg.Waystone.RuneColor else Theme.MutedText
 		if unlocked and not here then
 			row.Activated:Connect(function()
 				closeCard()
@@ -386,7 +369,7 @@ local function showWaystones(hereId: string, anchor: Vector3)
 	hint.Size = UDim2.new(1, -32, 0, 34)
 	hint.TextWrapped = true
 	hint.TextXAlignment = Enum.TextXAlignment.Left
-	hint.TextColor3 = Color3.fromRGB(220, 220, 230)
+	hint.TextColor3 = Theme.Parchment
 end
 
 -- ── start ──────────────────────────────────────────────────────────────

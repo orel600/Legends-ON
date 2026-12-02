@@ -129,7 +129,7 @@ function QuestTracker.start()
 
 			local back = Instance.new("Frame")
 			back.BorderSizePixel = 0
-			back.BackgroundColor3 = Color3.fromRGB(60, 60, 72)
+			back.BackgroundColor3 = Theme.Buttons.Plain
 			back.Size = UDim2.new(1, 0, 0, 6)
 			back.Position = UDim2.fromOffset(0, 20)
 			UiKit.corner(back, 3)

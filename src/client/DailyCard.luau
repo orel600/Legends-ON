@@ -66,30 +66,25 @@ function DailyCard.start()
 	local claimRemote = Net.getEvent("DailyClaim")
 	local gui = UiKit.screen("DailyCard", 9)
 
-	local card = UiKit.panel(gui, UDim2.fromOffset(440, 230), UDim2.fromScale(0.5, 0.45), Vector2.new(0.5, 0.5))
+	-- Not named "Panel": it is not a modal (HudVisibility).
+	local card, pop = UiKit.window(
+		gui,
+		UDim2.fromOffset(440, 220),
+		UDim2.fromScale(0.5, 0.52), -- clear of the chapter quest line above
+		Vector2.new(0.5, 0.5),
+		{ title = Text.Title, gem = Theme.Gold, name = "Card" }
+	)
 	card.Visible = false
-	card.BackgroundTransparency = 0.05
-	local stroke = card:FindFirstChildOfClass("UIStroke")
-	if stroke then
-		stroke.Color = Theme.Gold
-		stroke.Transparency = 0.2
-	end
-	local pop = UiKit.scaler(card)
-
-	local title = UiKit.label(card, Text.Title, 26)
-	title.Size = UDim2.new(1, 0, 0, 36)
-	title.Position = UDim2.fromOffset(0, 10)
-	title.TextColor3 = Theme.Gold
 
 	local streakLine = UiKit.label(card, "", 15, Theme.BodyFont)
 	streakLine.Size = UDim2.new(1, -30, 0, 22)
-	streakLine.Position = UDim2.fromOffset(15, 44)
+	streakLine.Position = UDim2.fromOffset(15, 30)
 
 	-- The row of days: today's tile is gold, claimed ones dim.
 	local row = Instance.new("Frame")
 	row.BackgroundTransparency = 1
 	row.Size = UDim2.new(1, -24, 0, 66)
-	row.Position = UDim2.fromOffset(12, 72)
+	row.Position = UDim2.fromOffset(12, 60)
 	row.Parent = card
 	local layout = Instance.new("UIListLayout")
 	layout.FillDirection = Enum.FillDirection.Horizontal
@@ -101,10 +96,8 @@ function DailyCard.start()
 	for i, reward in Rewards do
 		local tile = Instance.new("Frame")
 		tile.Size = UDim2.fromOffset(tileWidth, 66)
-		tile.BackgroundColor3 = Color3.fromRGB(50, 50, 62)
-		tile.BorderSizePixel = 0
 		tile.LayoutOrder = i
-		UiKit.corner(tile, 8)
+		UiKit.inset(tile)
 		local dayLabel = UiKit.label(tile, fill(Text.Day, { day = tostring(i) }), 12, Theme.BodyFont)
 		dayLabel.Size = UDim2.new(1, 0, 0, 20)
 		dayLabel.Position = UDim2.fromOffset(0, 4)
@@ -116,17 +109,9 @@ function DailyCard.start()
 		tiles[i] = tile
 	end
 
-	local claim = Instance.new("TextButton")
+	local claim = UiKit.button(card, Text.Claim, UDim2.fromOffset(190, 50), UDim2.new(0.5, 0, 1, -16), "Gold")
 	claim.AnchorPoint = Vector2.new(0.5, 1)
-	claim.Position = UDim2.new(0.5, 0, 1, -14)
-	claim.Size = UDim2.fromOffset(190, 50)
-	claim.BackgroundColor3 = Color3.fromRGB(200, 140, 30)
-	claim.Font = Theme.Font
 	claim.TextSize = 22
-	claim.TextColor3 = Theme.TextColor
-	claim.Text = Text.Claim
-	UiKit.corner(claim, 10)
-	claim.Parent = card
 
 	local open = false
 	local claimedOnce = false
@@ -137,15 +122,18 @@ function DailyCard.start()
 		local streak = player:GetAttribute("DailyStreak")
 		local today = if type(day) == "number" then day else 1
 		for i, tile in tiles do
+			local edge = tile:FindFirstChildOfClass("UIStroke")
 			if i == today then
-				tile.BackgroundColor3 = Color3.fromRGB(200, 140, 30)
+				tile.BackgroundColor3 = Color3.fromRGB(110, 74, 28) -- lit by the gold edge
 				tile.BackgroundTransparency = 0
-			elseif i < today then
-				tile.BackgroundColor3 = Color3.fromRGB(50, 50, 62)
-				tile.BackgroundTransparency = 0.5
 			else
-				tile.BackgroundColor3 = Color3.fromRGB(50, 50, 62)
-				tile.BackgroundTransparency = 0
+				tile.BackgroundColor3 = Theme.RowColor
+				tile.BackgroundTransparency = if i < today then 0.6 else 0.25
+			end
+			if edge then
+				edge.Color = if i == today then Theme.Gold else Theme.Bronze
+				edge.Thickness = if i == today then 3 else 1
+				edge.Transparency = if i == today then 0 else 0.35
 			end
 		end
 		streakLine.Text = fill(Text.Streak, { days = tostring(if type(streak) == "number" then streak else 1) })
@@ -153,7 +141,7 @@ function DailyCard.start()
 
 	local function close()
 		open = false
-		card.Visible = false
+		UiKit.hide(card)
 	end
 
 	claim.Activated:Connect(function()
@@ -168,7 +156,7 @@ function DailyCard.start()
 		end)
 		MusicDirector.playUi("Coins")
 		claim.Text = fill(Text.Claimed, { coins = tostring(reward and reward.Coins or 0) })
-		claim.AutoButtonColor = false
+		UiKit.style(claim, "Off")
 		pop:pop(1.08, 0.25)
 		task.delay(1.6, close)
 	end)
@@ -191,7 +179,7 @@ function DailyCard.start()
 		if player:GetAttribute("DailyClaimable") == true and not open then
 			claimedOnce = false
 			claim.Text = Text.Claim
-			claim.AutoButtonColor = true
+			UiKit.style(claim, "Gold")
 		end
 	end)
 
