@@ -270,8 +270,16 @@ local function step()
 			target = heldPose(hero)
 			t = 1
 		end
+		-- The avatar's appearance swaps limb parts after spawn: a lost joint means look again.
+		for _, joint in hero.joints do
+			if not joint:IsDescendantOf(character) then
+				hero.joints = findJoints(character)
+				hero.written = {}
+				break
+			end
+		end
 		for name, joint in hero.joints do
-			if not joint.Parent then
+			if not joint:IsDescendantOf(character) then
 				continue
 			end
 			local goal = target[name]
@@ -319,7 +327,7 @@ local function watch(character: Model)
 	end)
 	-- the avatar's appearance can swap the limb parts after spawn: find the joints again
 	character.DescendantAdded:Connect(function(item)
-		if item:IsA("Motor6D") and JOINT_PART[item.Name] then
+		if (item:IsA("Motor6D") or item:IsA("AnimationConstraint")) and JOINT_PART[item.Name] then
 			local hero = heroes[character]
 			if hero then
 				hero.joints = findJoints(character)
