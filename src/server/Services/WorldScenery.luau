@@ -433,6 +433,7 @@ local function buildMeadow(parent: Instance, rng: Random): number
 		local w = rng:NextNumber(M.Patches.Size.Min, M.Patches.Size.Max)
 		local p = meadowSpot(g, rng, w * 0.3)
 		local k = if p then rng:NextInteger(1, #M.Patches.Colors) else 0 -- same draws as before: layout below unchanged
+		local ang = if p then rng:NextNumber(0, math.pi) else 0 -- drawn even for a skipped patch
 		-- Noelle 6: overlapping discs looked blotchy from a high camera; a patch that would cover much of
 		-- another is skipped
 		if p then
@@ -453,7 +454,7 @@ local function buildMeadow(parent: Instance, rng: Random): number
 				"GrassPatch",
 				Vector3.new(0.1, w, w), -- a Cylinder part is always round (diameter = min of Y, Z)
 				CFrame.new(p + Vector3.new(0, 0.02 + (i % 7) * 0.004, 0))
-					* CFrame.Angles(0, rng:NextNumber(0, math.pi), 0)
+					* CFrame.Angles(0, ang, 0)
 					* CFrame.Angles(0, 0, math.rad(90)),
 				M.Patches.Colors[k],
 				M.Patches.Materials[k],
