@@ -62,7 +62,9 @@ local UiConfig = {
 
 	-- Server notices / hints (StageHud hint line: gear drops, world boss, forge...). Phones: narrower and
 	-- wrapped, so a long line never runs under the camera and skill buttons on the right.
-	Notices = { CompactMaxWidth = 420, CompactTextSize = 18, CompactHeight = 72 },
+	-- Zora 2 (2.12, Nir's phone video): at y 200 a two-line notice (72 tall) ran onto the coin counter.
+	-- CompactTop = px from the top (StageHud has no UIScale), height = two lines of 18.
+	Notices = { CompactMaxWidth = 400, CompactTextSize = 18, CompactHeight = 48, CompactTop = 160 },
 
 	-- Every HUD ScreenGui gets a UIScale: screen short side / ReferenceShortSide, clamped, times the
 	-- player's UI size setting. A phone in landscape (~390 px short side) lands near MinScale.
@@ -129,6 +131,10 @@ local UiConfig = {
 		WindowSeconds = 2.2,
 		MinToShow = 3,
 		Position = UDim2.new(1, -24, 0.42, 0), -- right side, anchored right
+		-- Phones (Zora 2, Nir's video 2.12): top-right under the compass row, smaller. At the centre
+		-- (0.3) it sat on the kill banners and the creatures' name tags.
+		CompactPosition = UDim2.new(1, -16, 0.2, 0),
+		CompactTextSize = 28,
 		PopScale = 1.3,
 		Milestones = { [10] = "Nice!", [25] = "Great!", [50] = "UNSTOPPABLE!" },
 	},

@@ -311,8 +311,9 @@ function TownProps.person(
 		prompt.MaxActivationDistance = TownConfig.Talk.PromptDistance
 		prompt.RequiresLineOfSight = false
 		prompt.HoldDuration = 0 -- one tap
-		-- AlwaysShow: a nearby shop or forge prompt must not hide this one (default shows one per key)
-		prompt.Exclusivity = Enum.ProximityPromptExclusivity.AlwaysShow
+		-- Small talk: one at a time among townsfolk (Zora 2, two Talk cards stacked on phones). Shops,
+		-- quests and the story keep AlwaysShow, so those still show next to it.
+		prompt.Exclusivity = Enum.ProximityPromptExclusivity.OnePerButton
 		prompt.Parent = body
 	end
 	return m
