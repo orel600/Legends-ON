@@ -3,6 +3,7 @@
 -- Driven only by the server's "Hit" events.
 
 local CollectionService = game:GetService("CollectionService")
+local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -17,6 +18,7 @@ local TankKitConfig = require(ReplicatedStorage.Shared.Config.TankKitConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
 local SkillSlots = require(ReplicatedStorage.Shared.Combat.SkillSlots)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
+local AssassinSmokeFX = require(script.Parent.AssassinSmokeFX)
 local MageSpellFX = require(script.Parent.MageSpellFX)
 
 local ClientConfig = CombatConfig.Client
@@ -345,6 +347,50 @@ local arrows: { [number]: PVInstance } = {}
 local arrowStarts: { [PVInstance]: number } = {}
 local arrowStops: { [PVInstance]: number } = {}
 local ARROW_MIN_SECONDS = 0.12 -- an arrow stays on screen at least this long, even point blank
+local glowArrows: { [PVInstance]: boolean } = {} -- open-world archer arrows (they get an impact burst)
+
+-- Where an archer arrow stops: a white-cyan burst drawn IN FRONT of whatever it hit (ZOffset), so a
+-- point-blank shot into a wolf touching the hero is still seen (Asta 2.12: the arrow hid inside it).
+local function arrowImpact(at: Vector3)
+	local part = Instance.new("Part")
+	part.Name = "ArrowImpact"
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.Transparency = 1
+	part.Size = Vector3.one * 0.2
+	part.CFrame = CFrame.new(at)
+	local holder = Instance.new("Attachment")
+	holder.Parent = part
+	local sparks = Instance.new("ParticleEmitter")
+	sparks.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	sparks.Color = ColorSequence.new(Color3.fromRGB(255, 250, 220), Color3.fromRGB(120, 230, 255))
+	sparks.LightEmission = 1
+	sparks.Rate = 0
+	sparks.Speed = NumberRange.new(10, 18)
+	sparks.SpreadAngle = Vector2.new(180, 180)
+	sparks.Lifetime = NumberRange.new(0.18, 0.32)
+	sparks.Size = NumberSequence.new(0.45, 0)
+	sparks.Drag = 5
+	sparks.ZOffset = 3
+	sparks.Parent = holder
+	local flash = Instance.new("ParticleEmitter")
+	flash.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	flash.Color = ColorSequence.new(Color3.fromRGB(235, 250, 255))
+	flash.LightEmission = 1
+	flash.Rate = 0
+	flash.Speed = NumberRange.new(0)
+	flash.Lifetime = NumberRange.new(0.12)
+	flash.Size = NumberSequence.new(2.6, 0.4)
+	flash.Transparency = NumberSequence.new(0, 1)
+	flash.ZOffset = 3
+	flash.Parent = holder
+	part.Parent = workspace
+	sparks:Emit(14)
+	flash:Emit(1)
+	Debris:AddItem(part, 0.6)
+end
 
 -- A glowing streak + light on an arrow (any arrow model or the placeholder part).
 local function addArrowGlow(arrow: PVInstance)
@@ -451,6 +497,7 @@ local function drawProjectile(payload: { [string]: any })
 	arrow:PivotTo(CFrame.lookAt(origin, origin + direction))
 	if isArrow and not SkillSlots.inArena(origin) then
 		addArrowGlow(arrow) -- open world: a bright streak + light so every shot is seen (Asta: 1 frame)
+		glowArrows[arrow] = true
 	end
 	arrow.Parent = workspace
 	arrows[id] = arrow
@@ -463,6 +510,7 @@ local function drawProjectile(payload: { [string]: any })
 		if t >= lifetime or (stopAt and os.clock() >= stopAt) or (arrows[id] ~= arrow and not stopAt) then
 			arrowStops[arrow] = nil
 			arrowStarts[arrow] = nil
+			glowArrows[arrow] = nil
 			connection:Disconnect()
 			arrow:Destroy()
 			if arrows[id] == arrow then
@@ -480,6 +528,10 @@ end
 
 -- Visual only: a ring on the ground where an area attack (arrow rain) will land.
 local function drawArea(payload: { [string]: any })
+	if AssassinSmokeFX.drawsArea(payload) then
+		AssassinSmokeFX.onArea(payload) -- the smoke bomb replaces the disc out here
+		return
+	end
 	if MageSpellFX.drawsArea(payload) then
 		return -- the Cold Burst has its own look
 	end
@@ -524,6 +576,9 @@ function CombatFeedback.start()
 				arrows[payload.id] = nil -- the draw loop sees this and removes it
 				-- ...but never before the eye caught it: a point-blank shot ended in 1-2 frames
 				local started = arrowStarts[arrow]
+				if glowArrows[arrow] then
+					arrowImpact(arrow:GetPivot().Position)
+				end
 				if started then
 					arrowStops[arrow] = math.max(os.clock(), started + ARROW_MIN_SECONDS)
 				end
