@@ -58,7 +58,7 @@ local CustomAudioIds = {
 	-- Story voices (Gordon 4, 1.12): Elder Maren = designed ElevenLabs voice, Hunter Bram = stock ElevenLabs "Austin".
 	-- Files and checks: creativeclaw/game-assets/story-voices-log.md. Uploaded 1.12 from RonRonNoa29.
 	lo_vo_maren_hero = 121588958755083,
-	lo_vo_maren_horns = 76738639697843,
+	lo_vo_maren_horns = 0, -- re-recorded 2.12 as "Horns, Rowan said?": waiting for upload (old id 76738639697843 said "Bram")
 	lo_vo_maren_armour = 108564996039359,
 	lo_vo_maren_care = 120560053133048,
 	lo_vo_maren_warden = 78156809423529,
