@@ -12,6 +12,7 @@ local TweenService = game:GetService("TweenService")
 local Net = require(ReplicatedStorage.Shared.Net)
 local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
 local SoundConfig = require(ReplicatedStorage.Shared.Config.SoundConfig)
+local HeroPose = require(script.Parent.HeroPose)
 local CustomAudioIds = require(ReplicatedStorage.Shared.Config.CustomAudioIds)
 
 local SoundFX = {}
@@ -279,7 +280,9 @@ function SoundFX.start()
 				local root = rootOf(target)
 				if root then
 					local actionId = if type(payload.actionId) == "string" then payload.actionId else nil
-					onHit(root.Position, actionId, payload.lingering == true)
+					HeroPose.atImpact(payload, function() -- with the blade (HeroPose.ImpactAt)
+						onHit(root.Position, actionId, payload.lingering == true)
+					end)
 				end
 			end
 		end
