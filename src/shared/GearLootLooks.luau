@@ -386,7 +386,7 @@ armors.Vest = function(model, _item, look)
 	end
 	-- slim sides join front and back, set in so nothing sticks out wider than the body
 	for _, x in { -1, 1 } do
-		part(model, "Side", V3(0.16, 1.0, 0.66), CF(x * 0.62, -0.12, 0) * ANG(0, R(x * 8), 0), look.Cloth, CLOTH)
+		part(model, "Side", V3(0.16, 1.0, 0.74), CF(x * 0.62, -0.12, 0.02) * ANG(0, R(x * 8), 0), look.Cloth, CLOTH)
 		-- flat shoulder straps hugging the top, front to back
 		part(model, "Strap", V3(0.26, 0.08, 0.9), CF(x * 0.46, 0.47, 0), look.Trim, look.TrimMaterial)
 	end
