@@ -408,6 +408,22 @@ function WildService.isNightRoom(room: number): boolean
 end
 
 function WildService.start()
+	-- A folder with this name ALREADY in the place is leftover saved geometry from an older build
+	-- (CLAUDE.md rule 13: an instance no file recreates). We build a second one beside it, and from
+	-- then on workspace:FindFirstChild picks whichever comes first - while the stale props still
+	-- answer raycasts, so arrows and line-of-sight checks hit them. Nothing is removed here: what
+	-- is saved in someone's place is not ours to delete. One loud line instead (QUINN 2.12: a
+	-- client raycast into Biter Den hit WildLands.WolfDen.Lair.LogStave, a part this code builds
+	-- with CanQuery = false, so the part it hit cannot be the one this code built).
+	local leftover = workspace:FindFirstChild(WildConfig.FolderName)
+	if leftover then
+		warn(
+			`WildService: the place already has a "{WildConfig.FolderName}" folder `
+				.. `({#leftover:GetDescendants()} descendants). It is not built by this code: remove it `
+				.. "in Studio and save the place. Until then its props block shots and line of sight, and "
+				.. "the camp dressing may be applied to it instead of to ours."
+		)
+	end
 	local folder = Instance.new("Folder")
 	folder.Name = WildConfig.FolderName
 	folder.Parent = workspace
