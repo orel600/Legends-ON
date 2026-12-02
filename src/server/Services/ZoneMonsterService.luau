@@ -235,7 +235,18 @@ function ZoneMonsterService.start()
 			campIdByRoom[WildConfig.FirstRoomId + i] = def.Id
 		end
 	end
-	local creatures = workspace:WaitForChild("Creatures")
+	-- CreatureService.start() makes this folder and runs before us (server/init.server). A plain
+	-- WaitForChild here would wait for ever if that ever stopped being true, and because start() is
+	-- called straight through, every service after this one would never start at all - gear, gather,
+	-- shop, story, pets, errands, the lot - with one "infinite yield possible" line as the only clue.
+	local creatures = workspace:WaitForChild(ModelSwapConfig.CreaturesFolder, ZoneMonsterConfig.FolderWaitSeconds)
+	if not creatures then
+		warn(
+			`[ZoneMonster] no workspace.{ModelSwapConfig.CreaturesFolder} after {ZoneMonsterConfig.FolderWaitSeconds}s:`
+				.. " zone monsters keep the placeholder look (CreatureService must start first)"
+		)
+		return
+	end
 	creatures.ChildAdded:Connect(function(child: Instance)
 		if child:IsA("Model") then
 			task.defer(function() -- after ModelSwap.applyCreature (same frame as parenting)

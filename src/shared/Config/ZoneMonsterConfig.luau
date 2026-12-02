@@ -22,6 +22,9 @@ export type Glow = {
 }
 
 local ZoneMonsterConfig = {
+	-- How long start() waits for workspace.Creatures (CreatureService makes it, and starts first).
+	-- An uncapped wait would stall every service started after this one, so it gives up and says so.
+	FolderWaitSeconds = 10,
 	Tag = "ZoneMonster", -- CollectionService tag on a creature that wears a zone monster
 	MonsterAttribute = "ZoneMonster", -- on the creature: the Monsters key
 	HeightAttribute = "ZoneMonsterHeight", -- on the creature: the fitted height in studs
