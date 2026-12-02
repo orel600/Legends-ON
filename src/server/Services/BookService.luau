@@ -11,6 +11,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BookConfig = require(ReplicatedStorage.Shared.Config.BookConfig)
+local GearConfig = require(ReplicatedStorage.Shared.Config.GearConfig)
 local WildConfig = require(ReplicatedStorage.Shared.Config.WildConfig)
 local ZoneMonsterConfig = require(ReplicatedStorage.Shared.Config.ZoneMonsterConfig)
 local HealthService = require(script.Parent.HealthService)
@@ -242,6 +243,10 @@ local function poll(player: Player)
 		for id, owned in gear.Owned do
 			if owned and type(id) == "string" then
 				record(player, "Gear", id, false)
+				local item = GearConfig.Items[id]
+				if item and item.Loot then
+					record(player, "Loot", item.Rarity, false)
+				end
 			end
 		end
 	end

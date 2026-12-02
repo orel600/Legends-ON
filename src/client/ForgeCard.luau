@@ -71,7 +71,7 @@ function ForgeCard.start()
 	coinsLine.Size = UDim2.new(1, 0, 0, 18)
 	coinsLine.LayoutOrder = 1
 
-	type Row = { level: TextLabel, now: TextLabel, nextLine: TextLabel, pips: { Frame } }
+	type Row = { level: TextLabel, now: TextLabel, nextLine: TextLabel, costLine: TextLabel, pips: { Frame } }
 	local rows: { [string]: Row } = {}
 	for index, key in ORDER do
 		local track = HubConfig.Forge.Tracks[key]
@@ -79,7 +79,7 @@ function ForgeCard.start()
 			continue
 		end
 		local box = Instance.new("Frame")
-		box.Size = UDim2.new(1, 0, 0, 84)
+		box.Size = UDim2.new(1, 0, 0, 102) -- 2 lines for "next": the price ran out of the card (Asta 3, 2.12)
 		box.LayoutOrder = 1 + index
 		UiKit.inset(box)
 		box.Parent = panel
@@ -115,7 +115,12 @@ function ForgeCard.start()
 		nextLine.Size = UDim2.new(1, -20, 0, 16)
 		nextLine.Position = UDim2.fromOffset(10, 64)
 		nextLine.TextXAlignment = Enum.TextXAlignment.Left
-		rows[key] = { level = level, now = now, nextLine = nextLine, pips = pips }
+		local costLine = UiKit.label(box, "", 14, Theme.BodyFont)
+		costLine.Size = UDim2.new(1, -20, 0, 16)
+		costLine.Position = UDim2.fromOffset(10, 82)
+		costLine.TextXAlignment = Enum.TextXAlignment.Left
+		costLine.TextTruncate = Enum.TextTruncate.AtEnd
+		rows[key] = { level = level, now = now, nextLine = nextLine, costLine = costLine, pips = pips }
 	end
 
 	local function number(name: string): number
@@ -144,6 +149,7 @@ function ForgeCard.start()
 			if level >= maxLevel or not cost then
 				row.nextLine.Text = "MAX LEVEL"
 				row.nextLine.TextColor3 = Theme.Gold
+				row.costLine.Text = ""
 			else
 				-- Nir 25.11: levels also cost gathered wood / stone (HubConfig LevelMaterials)
 				local materials = HubConfig.materialsOf(track, level)
@@ -158,10 +164,10 @@ function ForgeCard.start()
 						end
 					end
 				end
-				row.nextLine.Text = `Next: {effectText(key, HubConfig.bonusAt(track, level + 1))}  for {UiKit.thousands(
-					cost
-				)} coins{extra}`
+				row.nextLine.Text = `Next: {effectText(key, HubConfig.bonusAt(track, level + 1))}`
+				row.costLine.Text = `Cost: {UiKit.thousands(cost)} coins{extra}`
 				row.nextLine.TextColor3 = if enough then Theme.Green else Theme.Red
+				row.costLine.TextColor3 = row.nextLine.TextColor3
 			end
 		end
 	end
