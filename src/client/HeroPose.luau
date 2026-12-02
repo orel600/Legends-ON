@@ -55,6 +55,7 @@ type Hero = {
 	rigged: boolean, -- posing the rigged visual's bones (not the hidden R15's joints)
 	yieldUntil: number, -- a clip plays this attack until then: hands off
 	frozenUntil: number, -- hit-stop: the pose holds still until then
+	stoppedToken: number, -- the swing that already froze (one freeze per swing)
 }
 
 local heroes: { [Model]: Hero } = {}
@@ -164,6 +165,7 @@ local function heroOf(character: Model): Hero?
 		rigged = rigged(character),
 		yieldUntil = 0,
 		frozenUntil = 0,
+		stoppedToken = -1,
 	}
 	heroes[character] = hero
 	return hero
@@ -480,6 +482,12 @@ function HeroPose.hitStop(character: Model, seconds: number)
 	if not hero or seconds <= 0 or #hero.segments == 0 then
 		return
 	end
+	-- One freeze per swing. Asta 3 (v123): the Sword Fighter's spin hits several monsters, and each
+	-- hit stacked its own stop - the hand stuck for 0.11-0.13 s, then jumped 3-4 studs to catch up.
+	if hero.stoppedToken == hero.token then
+		return
+	end
+	hero.stoppedToken = hero.token
 	local now = os.clock()
 	local added = math.max(now + seconds - math.max(hero.frozenUntil, now), 0)
 	hero.frozenUntil = math.max(hero.frozenUntil, now + seconds)
