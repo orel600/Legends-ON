@@ -1,0 +1,116 @@
+{
+ "set": "Crown",
+ "version": "first pass (2.12.2026)",
+ "rig": "assets/char/warrior/char_warrior_rig.fbx",
+ "frame": "Roblox/FBX: Y up, front -Z, wearer-left -X, studs; rig space = warrior rig at rest, hips at 0,0,0",
+ "texture": "Set_Crown_palette.png (one shared palette, one material per piece; the glow cell is the T3 trims - real glow = Neon / VFX at runtime)",
+ "mount_rule": "as the Tank Claude set (ArmorSetConfig): rigid per bone; pieces with cap_follow ride UpperTorso with the ArmorCapFollow rule, pivot = the UpperArm head",
+ "tiers": {
+  "1": [
+   "Assassin"
+  ],
+  "2": [
+   "Assassin"
+  ],
+  "3": [
+   "Assassin"
+  ]
+ },
+ "tris_cumulative": {
+  "1": 248,
+  "2": 248,
+  "3": 248
+ },
+ "pieces": {
+  "Crown_Assassin": {
+   "item": "Assassin",
+   "tier": 1,
+   "mount_bone": "Head",
+   "joint_bone": "Head",
+   "pivot_rig_roblox": [
+    -0.0,
+    1.815,
+    -0.0
+   ],
+   "cap_follow": false,
+   "tris": 248
+  }
+ },
+ "rig_bone_heads_roblox": {
+  "LowerTorso": [
+   -0.0,
+   0.0,
+   0.0
+  ],
+  "UpperTorso": [
+   -0.0,
+   0.66,
+   -0.0
+  ],
+  "Head": [
+   -0.0,
+   1.815,
+   -0.0
+  ],
+  "LeftUpperArm": [
+   -0.6429,
+   1.54,
+   -0.0
+  ],
+  "LeftLowerArm": [
+   -0.9643,
+   0.605,
+   0.0357
+  ],
+  "LeftHand": [
+   -1.3929,
+   -0.11,
+   -0.0
+  ],
+  "RightUpperArm": [
+   0.6429,
+   1.54,
+   -0.0
+  ],
+  "RightLowerArm": [
+   0.9643,
+   0.605,
+   0.0357
+  ],
+  "RightHand": [
+   1.3929,
+   -0.11,
+   -0.0
+  ],
+  "LeftUpperLeg": [
+   -0.3214,
+   -0.0,
+   0.0
+  ],
+  "LeftLowerLeg": [
+   -0.4857,
+   -1.32,
+   -0.0357
+  ],
+  "LeftFoot": [
+   -0.6429,
+   -2.53,
+   0.0357
+  ],
+  "RightUpperLeg": [
+   0.3214,
+   -0.0,
+   0.0
+  ],
+  "RightLowerLeg": [
+   0.4857,
+   -1.32,
+   -0.0357
+  ],
+  "RightFoot": [
+   0.6429,
+   -2.53,
+   0.0357
+  ]
+ }
+}
