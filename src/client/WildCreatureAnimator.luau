@@ -168,7 +168,7 @@ local function track(model: Model)
 			lastRoar = model:GetAttribute(ROAR_ATTRIBUTE), -- no cry for one that already cried
 			settled = false,
 			distance = math.huge,
-			frame = math.random(0, 1),
+			frame = math.random(0, 5),
 		}
 	end)
 end
@@ -322,7 +322,11 @@ local function update(dt: number)
 	end
 	for index = 1, math.min(#near, maxCount) do
 		local entry = near[index]
-		if entry.distance <= WildMotionConfig.HalfRateDistance or (frameCount + entry.frame) % 2 == 0 then
+		local every = if entry.distance <= WildMotionConfig.FullRateDistance
+			then 1
+			elseif entry.distance <= WildMotionConfig.HalfRateDistance then 2
+			else 3
+		if (frameCount + entry.frame) % every == 0 then
 			local ok, err = pcall(pose, entry, now)
 			if not ok then
 				tracked[entry.model] = nil -- one bad rig never stops the others (or the profiler label)

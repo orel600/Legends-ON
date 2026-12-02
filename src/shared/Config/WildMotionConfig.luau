@@ -9,9 +9,10 @@ local WildMotionConfig = {
 	-- Client limits (same budget idea as ZoneMonsterConfig): only the nearest are posed.
 	AnimateMaxDistance = 100, -- studs from the camera; farther ones hold their last pose
 	AnimateMaxDistanceTouch = 70,
-	MaxAnimated = 8, -- nearest creatures posed per frame (wolves come in packs)
-	MaxAnimatedTouch = 5,
-	HalfRateDistance = 45, -- beyond this, posed every other frame
+	MaxAnimated = 6, -- nearest creatures posed per frame (wolves come in packs)
+	MaxAnimatedTouch = 4,
+	FullRateDistance = 22, -- studs: posed every frame inside this (the fight you are in)
+	HalfRateDistance = 50, -- every 2nd frame inside this, every 3rd frame beyond (Asta 2.12: ~0.27 ms)
 	BoneWaitTries = 40,
 	BoneWaitSeconds = 0.25,
 
