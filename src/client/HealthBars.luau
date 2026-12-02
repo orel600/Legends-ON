@@ -115,7 +115,7 @@ local function attachOverhead(instance: Instance)
 	local back, fill = makeBar(billboard)
 	back.Size = UDim2.new(1, 0, 0, ClientConfig.BarHeight)
 
-	-- ActionState under the bar (hidden while Idle), so testers can see Guarding, Stunned, Downed...
+	-- ActionState under the bar, only the player-facing ones (ClientConfig.StateLabelText): Guarding, Stunned, Downed...
 	local stateLabel = Instance.new("TextLabel")
 	stateLabel.Name = "State"
 	stateLabel.BackgroundTransparency = 1
@@ -208,7 +208,7 @@ local function attachOverhead(instance: Instance)
 	local function update()
 		fill.Size = UDim2.fromScale((ratio(model)), 1)
 		local state = model:GetAttribute(CombatConfig.ActionStateAttribute)
-		stateLabel.Text = if type(state) == "string" and state ~= "Idle" then state else ""
+		stateLabel.Text = if type(state) == "string" then ClientConfig.StateLabelText[state] or "" else ""
 	end
 	refreshAnchor()
 	update()

@@ -64,6 +64,7 @@ local SettingsPanel = require(script.SettingsPanel)
 local TitleScreen = require(script.TitleScreen)
 local TownMap = require(script.TownMap)
 local WorldLife = require(script.WorldLife)
+local ViewFade = require(script.ViewFade)
 local WorldDiscoveryUi = require(script.WorldDiscoveryUi)
 local Tutorial = require(script.Tutorial)
 local PortalCountdown = require(script.PortalCountdown)
@@ -142,6 +143,7 @@ BountyLine.start()
 Errands.start() -- town errand line + "!"/"?" over givers + find beacons
 Story.start() -- the main story: top line + arrow, light column, "!" on the Elder, chapter cards
 GatherFx.start() -- chopping / mining show in the open world
+ViewFade.start() -- props the camera can't see turn see-through while they block your view
 GatherBag.start() -- wood + stone counter next to the coins
 GatherJuice.start() -- gathering sounds, lucky hits, Frenzy, golden nodes, rare finds, tool upgrades
 WildEliteFx.start() -- elite / boss power tells fill up, trophy gems spin and sparkle

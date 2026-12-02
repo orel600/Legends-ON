@@ -37,6 +37,22 @@ local CameraConfig = {
 	-- camera zooms in front of walls as before (Asta 6, 2.12).
 	OverworldOcclusion = Enum.DevCameraOcclusionMode.Invisicam,
 	TownOcclusion = Enum.DevCameraOcclusionMode.Zoom,
+	-- Noelle 7 (2.12 quality audit): props the Roblox camera can't see (CanQuery or CanCollide off: camp
+	-- tents, trunks, treasure rocks, pines) turn see-through for you while they block the view
+	-- (client ViewFade). Only parts inside these workspace folders.
+	PropFade = {
+		Folders = { "WildLands", "WorldDiscovery", "WorldZones", "WorldScenery", "WorldRoads", "Town" },
+		MinSize = 1.5, -- studs (largest side): smaller bits never block a view
+		MaxSize = 60, -- studs: ground slabs and horizon pieces are never faded
+		Cell = 24, -- studs: flat grid; a part sits in every cell its bounding circle touches
+		Margin = 0.8, -- studs round a part that still count as blocking
+		KneeDrop = 1.8, -- studs below the root: a second line to your knees (low tents in front of you)
+		KneeMinThickness = 0.6, -- studs: thinner pieces (flat ground patches) never fade for the knee line
+		LineShare = 0.9, -- check the camera-to-head line only this far: what you stand in stays solid
+		MaxCameraDistance = 60, -- studs
+		SeeThrough = 0.75, -- same as the falling tree pieces (GatherFx)
+		CheckSeconds = 1 / 15,
+	},
 	TouchButtonColor = Color3.fromRGB(52, 36, 26), -- dark wood, like the Menu button
 	TouchButtonTextColor = Color3.fromRGB(245, 232, 205),
 	TouchButtonRimColor = Color3.fromRGB(214, 172, 92), -- gold rim

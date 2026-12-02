@@ -723,7 +723,8 @@ local function buildZoneGround(parent: Instance, rng: Random): number
 		end
 	end
 
-	-- Ember Wastes: ash dunes, glowing ground cracks, charred rocks
+	-- Ember Wastes: ash dunes and charred rocks (the thin glowing cracks were cut in the 2.12 quality audit:
+	-- they read as a stray debug line)
 	local E = Z.Ember
 	g = newGrid("Ash")
 	markParts(g, Cfg.Zones.Clear)
@@ -746,34 +747,6 @@ local function buildZoneGround(parent: Instance, rng: Random): number
 				Enum.Material.Sand
 			)
 			mark(g, p.X - w / 2, p.Z - w / 2, p.X + w / 2, p.Z + w / 2) -- nothing smaller gets buried in it
-		end
-	end
-	for _ = 1, count(E.Cracks.Count) do
-		local p = zoneSpot(g, rng, 7) -- the zigzag runs up to ~13 studs
-		if p then
-			local m = Instance.new("Model")
-			m.Name = "GlowCrack"
-			m.Parent = parent
-			-- a zigzag of two or three thin glowing slivers lying in the ground
-			local at = p
-			local yaw = rng:NextNumber(0, math.pi * 2)
-			for _ = 1, rng:NextInteger(2, 3) do
-				local len = rng:NextNumber(2.5, 4.5)
-				local dir = Vector3.new(math.cos(yaw), 0, math.sin(yaw))
-				local mid = at + dir * len / 2
-				part(
-					m,
-					"Crack",
-					Vector3.new(len, 0.12, rng:NextNumber(0.25, 0.4)),
-					CFrame.lookAt(mid + Vector3.new(0, 0.03, 0), mid + Vector3.new(0, 0.03, 0) + dir)
-						* CFrame.Angles(0, math.pi / 2, 0),
-					E.Cracks.Color,
-					Enum.Material.Neon,
-					LOOK
-				)
-				at += dir * len
-				yaw += rng:NextNumber(-0.9, 0.9)
-			end
 		end
 	end
 	for _ = 1, count(E.Rocks.Count) do
@@ -917,76 +890,6 @@ local function woodpile(parent: Instance, at: Vector3, yaw: number, rng: Random)
 	)
 end
 
--- A lean-to shed against the inner wall: two posts, a sloping plank roof, crates and a barrel under it.
-local function shed(parent: Instance, cf: CFrame, rng: Random)
-	local T = Cfg.Town.Sheds
-	local m = Instance.new("Model")
-	m.Name = "WallShed"
-	m.Parent = parent
-	local w = rng:NextNumber(T.Width.Min, T.Width.Max)
-	local depth, h, rise = 5, 8.5, 2.6 -- the roof runs from h at the wall down by `rise` at the front
-	local front = h - rise - 0.3
-	-- cf: on the ground at the wall's inner face, looking away from the wall (into town)
-	for _, sx in { -w / 2 + 0.3, w / 2 - 0.3 } do
-		part(
-			m,
-			"Post",
-			Vector3.new(0.5, front, 0.5),
-			cf * CFrame.new(sx, front / 2, -depth + 0.3),
-			T.Wood,
-			Enum.Material.Wood,
-			LOOK
-		)
-		-- a beam from the post back to the wall under the roof
-		part(
-			m,
-			"Beam",
-			Vector3.new(0.4, 0.4, depth),
-			cf * CFrame.new(sx, front - 0.1 + rise / 2, -depth / 2) * CFrame.Angles(-math.atan2(rise, depth), 0, 0),
-			T.Wood,
-			Enum.Material.Wood,
-			LOOK
-		)
-	end
-	local slope = math.atan2(rise, depth)
-	part(
-		m,
-		"Roof",
-		Vector3.new(w + 0.8, 0.35, depth / math.cos(slope) + 0.8),
-		cf * CFrame.new(0, h - rise / 2 + 0.1, -depth / 2) * CFrame.Angles(-slope, 0, 0), -- high at the wall
-		T.Roof[rng:NextInteger(1, #T.Roof)],
-		Enum.Material.WoodPlanks,
-		LOOK
-	)
-	part(
-		m,
-		"Fascia",
-		Vector3.new(w + 0.8, 0.5, 0.25),
-		cf * CFrame.new(0, front + 0.05, -depth - 0.35),
-		T.Wood,
-		Enum.Material.Wood,
-		LOOK
-	)
-	-- goods under it
-	local inner = cf * CFrame.new(0, 0, -depth * 0.45)
-	TownProps.crate(m, inner * CFrame.new(-w * 0.25, 0, 0) * CFrame.Angles(0, rng:NextNumber(-0.3, 0.3), 0), 1.8)
-	TownProps.crate(
-		m,
-		inner * CFrame.new(-w * 0.25 + 0.2, 1.8, 0.1) * CFrame.Angles(0, rng:NextNumber(-0.4, 0.4), 0),
-		1.3
-	)
-	TownProps.barrel(m, (inner * CFrame.new(w * 0.22, 0, 0)).Position)
-	-- TownProps goods are solid props: here they are looks only (no bumping, no shadows on phones)
-	for _, d in m:GetDescendants() do
-		if d:IsA("BasePart") then
-			d.CanCollide = false
-			d.CanQuery = false
-			d.CanTouch = false
-			d.CastShadow = false
-		end
-	end
-end
-
 local function buildTown(parent: Instance, rng: Random): number
 	local T = Cfg.Town
 	local x0, x1, z0, z1 = math.huge, -math.huge, math.huge, -math.huge
@@ -999,53 +902,7 @@ local function buildTown(parent: Instance, rng: Random): number
 	markConfigPoints(g, T.PointClear)
 	local before = #parent:GetDescendants()
 
-	-- lean-to sheds along the inner face of the wall (stairs, towers and the gate stay clear): their
-	-- own grid where the wall itself doesn't count
-	local wallGrid = newGridRect(x0, x1, z0, z1)
-	-- the long straight wall pieces (their slanted boxes would cover the whole strip) and their
-	-- face detail; stairs, towers and the gate arch still count
-	markParts(wallGrid, 2, function(p: BasePart): boolean
-		local parent = p.Parent
-		if parent == nil then
-			return false
-		end
-		return parent.Name == "WallDetail" or (parent.Name == "Walls" and p.Name ~= "Stair" and p.Name ~= "GateArch")
-	end, true)
-	markConfigPoints(wallGrid, T.PointClear)
-	local half = TownConfig.Wall.Thickness / 2
-	local made = 0
-	for _, e in TownOutline.Edges do
-		if e.gate or e.length < 30 or made >= count(T.Sheds.Count) then
-			continue
-		end
-		for _ = 1, 4 do -- a few tries along each edge
-			local s = rng:NextNumber(12, e.length - 12)
-			local foot = e.a + e.along * s - e.normal * (half + 0.2)
-			local w = T.Sheds.Width.Max
-			local ground = Vector3.new(foot.X, TOP, foot.Z)
-			-- looking into town: forward = -normal, so the shed's back (+Z local) is at the wall
-			local cf = CFrame.lookAt(ground, ground - e.normal)
-			local free = true
-			for _, x in { -w / 2, 0, w / 2 } do
-				for _, d in { 0.8, 2.6, 4.6 } do -- the roof is 4.5 deep
-					local q = (cf * CFrame.new(x, 0, -d)).Position
-					free = free and isFree(wallGrid, q.X, q.Z, 1)
-				end
-			end
-			if free then
-				shed(parent, cf, rng)
-				for _, x in { -w / 2, 0, w / 2 } do
-					local q = (cf * CFrame.new(x, 0, -2.5)).Position
-					mark(g, q.X - 3, q.Z - 3, q.X + 3, q.Z + 3)
-				end
-				made += 1
-				break
-			end
-			if made >= count(T.Sheds.Count) then
-				break
-			end
-		end
-	end
+	-- (the lean-to wall sheds were cut in the 2.12 quality audit: they read as dark slabs on the wall)
 
 	for _ = 1, count(T.Gardens.Count) do
 		local p = townSpot(g, rng, 5)
