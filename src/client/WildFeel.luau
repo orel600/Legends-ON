@@ -12,6 +12,7 @@ local RunService = game:GetService("RunService")
 
 local Net = require(ReplicatedStorage.Shared.Net)
 local WildConfig = require(ReplicatedStorage.Shared.Config.WildConfig)
+local CameraNudge = require(script.Parent.CameraNudge)
 
 local Feel = WildConfig.Feel
 local localPlayer = Players.LocalPlayer
@@ -43,7 +44,7 @@ function WildFeel.start()
 		local camera = workspace.CurrentCamera
 		if camera then
 			local amount = math.rad(kickDegrees) * (left / Feel.KickSeconds)
-			camera.CFrame = camera.CFrame * CFrame.Angles(amount, 0, 0)
+			CameraNudge.add(CFrame.Angles(amount, 0, 0)) -- undone next frame (no drift)
 		end
 	end)
 

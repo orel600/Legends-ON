@@ -136,7 +136,11 @@ local function applyTier(model: Model, tier: TierId, leader: boolean)
 		end
 		local name = `{def.Name} {baseName(model, if type(typeId) == "string" then typeId else "")}`
 		if leader then
-			name = `{Cfg.Leader.Crown} {name} {Cfg.Leader.Suffix}`
+			name = if Cfg.Leader.Crown ~= ""
+				then `{Cfg.Leader.Crown} {name} {Cfg.Leader.Suffix}`
+				else `{name} {Cfg.Leader.Suffix}`
+		elseif tier == "Common" and not Cfg.TagCommon then
+			return -- a plain member: just its bar (TagCommon)
 		end
 		model:SetAttribute("TierName", name)
 	end)

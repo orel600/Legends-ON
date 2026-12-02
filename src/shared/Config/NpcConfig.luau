@@ -17,6 +17,22 @@ export type NpcSpawn = { Type: string, Position: Vector3, Yaw: number }
 local NpcConfig = {
 	FolderName = "Npcs", -- Workspace folder the server puts NPCs in
 	FaceColor = Color3.fromRGB(30, 30, 30), -- small marker on an NPC's front, so testers see where it faces
+	-- Zora 2 (2.12): straw dummies on a post instead of tan boxes (NpcService.strawLook). The Body box
+	-- stays as the invisible hit box. nil = the old test boxes.
+	Look = {
+		Wood = Color3.fromRGB(120, 82, 50),
+		WoodDark = Color3.fromRGB(86, 58, 36),
+		Straw = Color3.fromRGB(214, 180, 96),
+		StrawDark = Color3.fromRGB(184, 148, 70),
+		Rope = Color3.fromRGB(110, 78, 46),
+		Sack = Color3.fromRGB(200, 170, 120),
+		Target = { -- painted rings, outside in
+			{ Size = 0.52, Color = Color3.fromRGB(235, 230, 215) },
+			{ Size = 0.38, Color = Color3.fromRGB(196, 52, 46) },
+			{ Size = 0.22, Color = Color3.fromRGB(235, 230, 215) },
+			{ Size = 0.09, Color = Color3.fromRGB(196, 52, 46) },
+		},
+	},
 
 	Types = {
 		TrainingDummy = {

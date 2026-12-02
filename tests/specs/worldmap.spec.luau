@@ -37,6 +37,15 @@ return function(T)
 			expect(shown[1]).toBe(false)
 			expect(shown[2]).toBe(true)
 		end)
+		it("a blocker (goal dot) always blocks names, even when it overlaps an earlier mark", function()
+			local arrow = item(0, 0, 20, 20, -math.huge)
+			arrow.blocker = true
+			local dot = item(10, 10, 20, 20, -math.huge)
+			dot.blocker = true
+			local shown = L.declutter({ arrow, dot, item(22, 22, 30, 10, 1) }, Vector2.new(100, 100))
+			expect(shown[2]).toBe(true)
+			expect(shown[3]).toBe(false)
+		end)
 	end)
 
 	-- The same maths the client runs: board at a zoom, view centred on a point (as "Me" does).

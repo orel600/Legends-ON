@@ -29,25 +29,26 @@ end
 function ComboCounter.start()
 	local gui = UiKit.screen("ComboCounter")
 	local holder = Instance.new("Frame")
-	-- Phones: centre-top, clear of the touch buttons on the right.
+	-- Phones: top-right, above the 1ST VIEW button, out of the centre lane (kill banners, name tags).
 	local compact = UiKit.compact()
-	holder.AnchorPoint = if compact then Vector2.new(0.5, 0.5) else Vector2.new(1, 0.5)
-	holder.Position = if compact then UDim2.fromScale(0.5, 0.3) else Config.Position
-	holder.Size = UDim2.fromOffset(200, 80)
+	holder.AnchorPoint = Vector2.new(1, 0.5)
+	holder.Position = if compact then Config.CompactPosition else Config.Position
+	holder.Size = if compact then UDim2.fromOffset(150, 52) else UDim2.fromOffset(200, 80)
 	holder.BackgroundTransparency = 1
 	holder.Visible = false
 	holder.Parent = gui
 	local pop = UiKit.scaler(holder)
 
-	local count = UiKit.label(holder, "", 44)
-	count.Size = UDim2.new(1, 0, 0, 48)
-	count.TextXAlignment = if compact then Enum.TextXAlignment.Center else Enum.TextXAlignment.Right
+	local countSize = if compact then Config.CompactTextSize else 44
+	local count = UiKit.label(holder, "", countSize)
+	count.Size = UDim2.new(1, 0, 0, countSize + 4)
+	count.TextXAlignment = Enum.TextXAlignment.Right
 	count.TextColor3 = Theme.Gold
 	count.TextStrokeTransparency = 0.2
-	local word = UiKit.label(holder, "", 22)
-	word.Size = UDim2.new(1, 0, 0, 26)
-	word.Position = UDim2.fromOffset(0, 48)
-	word.TextXAlignment = if compact then Enum.TextXAlignment.Center else Enum.TextXAlignment.Right
+	local word = UiKit.label(holder, "", if compact then 16 else 22)
+	word.Size = UDim2.new(1, 0, 0, if compact then 18 else 26)
+	word.Position = UDim2.fromOffset(0, countSize + 4)
+	word.TextXAlignment = Enum.TextXAlignment.Right
 
 	local combo = 0
 	local lastHit = -math.huge

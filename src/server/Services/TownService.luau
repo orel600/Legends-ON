@@ -1200,15 +1200,18 @@ local moatSince: { [Player]: number } = {}
 
 -- Asta 5 (first minute): a tutorial player near the gate at night gets the bridge lowered for them
 -- (as if they pulled the lever), so a new hero's first walk out never stops at a raised gate.
+-- Zora 2: any hero this close (Bridge.AutoOpenStuds) does the same.
 local function newcomerAtGate(): boolean
-	local reach = UiConfig.Tutorial.NewcomerGateStuds
 	for _, player in Players:GetPlayers() do
 		local character = player.Character
 		local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
 		local helped = TutorialRewardService.isNewcomer(player) or gateHelpHeld[player] == true
-		if root and root:IsA("BasePart") and helped then
+		if root and root:IsA("BasePart") then
+			local reach = if helped
+				then math.max(UiConfig.Tutorial.NewcomerGateStuds, Bridge.AutoOpenStuds)
+				else Bridge.AutoOpenStuds
 			local flat = Vector3.new(root.Position.X, 0, root.Position.Z - GATE_Z)
-			if flat.Magnitude <= reach then
+			if reach > 0 and flat.Magnitude <= reach then
 				return true
 			end
 		end
@@ -1247,6 +1250,15 @@ local function zoneAt(p: Vector3): string?
 	end
 	local m = TownConfig.MeadowHalfSize
 	if math.abs(p.X) <= m and math.abs(p.Z) <= m then
+		return "Meadow"
+	end
+	-- Zora 2 (Asta Part B 2.12): the walkable grass past the gate road (Ground.South, to z ~-380) is
+	-- meadow too; there the Zone went empty and every quest line vanished (the Gate Stone sits on z -260)
+	local south = TownConfig.Ground.South
+	if
+		math.abs(p.X - south.Center.X) <= south.Size.X / 2
+		and math.abs(p.Z - south.Center.Y) <= south.Size.Y / 2 + 2
+	then
 		return "Meadow"
 	end
 	return nil

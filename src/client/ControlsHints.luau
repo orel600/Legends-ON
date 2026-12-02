@@ -51,7 +51,9 @@ end
 
 function ControlsHints.start()
 	local gui = UiKit.screen("ControlsHints")
-	local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+	-- Zora 2 (Asta Part B): any touch screen gets the short touch card, even one that also reports a
+	-- keyboard (the phone view showed every keyboard key)
+	local touch = UserInputService.TouchEnabled
 
 	local panel = UiKit.panel(gui, UDim2.fromOffset(Config.Width, 40), UDim2.new(0, 16, 0.5, 0), Vector2.new(0, 0.5))
 	panel.Visible = false
@@ -94,7 +96,11 @@ function ControlsHints.start()
 		header.Size = UDim2.new(1, 0, 0, 24)
 		header.LayoutOrder = 0
 		if touch then
-			local text = UiKit.label(panel, "Use the buttons on the right.\nHold Heavy or Guard.", 15, Theme.BodyFont)
+			-- Zora 2: there is no Heavy button on phones; holding the sword button charges it.
+			local line = if canGuard
+				then "Hold ⚔️ for a heavy hit, hold 🛡️ to guard."
+				else "Hold ⚔️ for a heavy hit."
+			local text = UiKit.label(panel, "Use the buttons on the right.\n" .. line, 15, Theme.BodyFont)
 			text.Size = UDim2.new(1, 0, 0, 40)
 			text.TextWrapped = true
 			text.LayoutOrder = 1
@@ -124,8 +130,18 @@ function ControlsHints.start()
 
 	build(false, true) -- a default card until a kit arrives
 	showNow = function()
-		showFor(Config.ShowSeconds)
+		showFor(if touch then Config.TouchShowSeconds else Config.ShowSeconds)
 	end
+	-- Zora 2: on phones a tap on the card closes it (it sits over the left-side buttons).
+	panel.InputBegan:Connect(function(input: InputObject)
+		if
+			input.UserInputType == Enum.UserInputType.Touch
+			or input.UserInputType == Enum.UserInputType.MouseButton1
+		then
+			hideToken += 1
+			panel.Visible = false
+		end
+	end)
 
 	local shownOnce = false
 	local function onKit(character: Model)
@@ -138,7 +154,7 @@ function ControlsHints.start()
 		build(bindings ~= nil and bindings.Escape ~= nil, def == nil or def.CanGuard ~= false)
 		-- Touch screens and phone-size screens show their own buttons: no automatic card there
 		-- (it covered the Menu button; Menu > Settings > Show still opens it).
-		if not shownOnce and not UiKit.isTouch() and not UiKit.compact() then
+		if not shownOnce and not touch and not UiKit.isTouch() and not UiKit.compact() then
 			shownOnce = true
 			showFor(Config.ShowSeconds)
 		end

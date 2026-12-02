@@ -26,6 +26,7 @@ local LevelConfig = require(ReplicatedStorage.Shared.Config.LevelConfig)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
 local CharacterAnimator = require(script.Parent.CharacterAnimator)
+local HeroPose = require(script.Parent.HeroPose)
 local HitFeedback = require(script.Parent.HitFeedback)
 local MusicDirector = require(script.Parent.MusicDirector)
 local StormrendFX = require(script.Parent.StormrendFX)
@@ -129,6 +130,7 @@ local function myHitStop(seconds: number)
 	if character and seconds > 0 then
 		StormrendFX.hitStop(character, seconds)
 		CharacterAnimator.hitStop(character, seconds)
+		HeroPose.hitStop(character, seconds)
 	end
 end
 
@@ -417,8 +419,11 @@ local dangerQuietUntil = 0 -- os.clock(): no "MOVE!" until then (right after a b
 -- inside its body. While the camera is inside it, or it stands between the camera and your hero,
 -- the boss turns see-through for YOU (LocalTransparencyModifier; the camera itself is untouched).
 
-type Faded = { parts: { BasePart }, amount: number }
+-- Also any BIG creature (Asta 2.12: a Thornhide Charger hid the tank completely): one at least
+-- Fx.SeeThroughMinHeight studs tall, measured from its bounding box now and then (looks stream in).
+type Faded = { parts: { BasePart }, amount: number, height: number? }
 local faded: { [Model]: Faded } = {}
+local measured: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any -- os.clock() of the last size check
 
 local function fadeParts(model: Model): { BasePart }
 	local list = {}
@@ -430,9 +435,15 @@ local function fadeParts(model: Model): { BasePart }
 	return list
 end
 
-local function blocksView(model: Model, root: BasePart, camera: Camera, hero: BasePart): boolean
+local function blocksView(
+	model: Model,
+	root: BasePart,
+	camera: Camera,
+	hero: BasePart,
+	measuredHeight: number?
+): boolean
 	local height = model:GetAttribute("ZoneMonsterHeight")
-	local size = if type(height) == "number" then height else root.Size.Y * 2
+	local size = if type(height) == "number" then height elseif measuredHeight then measuredHeight else root.Size.Y * 2
 	local half = math.max(size * Fx.SeeThroughWidth, 3)
 	local cam = camera.CFrame.Position
 	local base = root.Position
@@ -457,9 +468,22 @@ local function updateSeeThrough(dt: number)
 		return
 	end
 	local step = math.min(1, dt / Fx.SeeThroughFadeSeconds)
+	local clock = os.clock()
 	for _, model in creatures:GetChildren() do
-		if model:IsA("Model") and model:GetAttribute("WildBoss") == true and not faded[model] then
+		if not model:IsA("Model") or faded[model] then
+			continue
+		end
+		if model:GetAttribute("WildBoss") == true then
 			faded[model] = { parts = fadeParts(model), amount = 0 }
+		elseif hero and clock - (measured[model] or -math.huge) >= Fx.SeeThroughMeasureSeconds then
+			local root = rootOf(model)
+			if root and (root.Position - hero.Position).Magnitude <= Fx.SeeThroughRange then
+				measured[model] = clock -- measured the moment it comes near (Asta: the fade started ~2 s late)
+				local height = model:GetExtentsSize().Y
+				if height >= Fx.SeeThroughMinHeight then
+					faded[model] = { parts = fadeParts(model), amount = 0, height = height }
+				end
+			end
 		end
 	end
 	for model, entry in faded do
@@ -469,7 +493,7 @@ local function updateSeeThrough(dt: number)
 			continue
 		end
 		local near = hero ~= nil and (root.Position - hero.Position).Magnitude <= Fx.SeeThroughRange
-		local want = if near and hero and blocksView(model, root, camera, hero) then Fx.SeeThrough else 0
+		local want = if near and hero and blocksView(model, root, camera, hero, entry.height) then Fx.SeeThrough else 0
 		if want == entry.amount then
 			continue
 		end

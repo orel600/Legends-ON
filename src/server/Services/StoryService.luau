@@ -236,6 +236,68 @@ local function lockedGoal(player: Player, chapter: Chapter): (string, Vector3?)
 	return fill(Cfg.Text.LockedGoal, { level = chapter.MinLevel, xp = xp, camp = bestName }), best
 end
 
+-- Zora 2: died near the camp your story step sends you to? After the respawn, name an easier camp
+-- from the chapter's GrindCamps (the first one that is ready: the list goes easiest first).
+local tooToughHint: { [Player]: string } = {}
+
+local function onHeroDied(player: Player, at: Vector3)
+	local s = saved(player)
+	if not s then
+		return
+	end
+	local step, chapter = activeStep(player, s)
+	if not step or not chapter or not step.Camp or not (step.Kind == "Camp" or step.Kind == "Kill") then
+		return
+	end
+	local target = campAt[step.Camp]
+	if not target or (Vector3.new(at.X - target.X, 0, at.Z - target.Z)).Magnitude > Cfg.Text.TooToughRange then
+		return
+	end
+	-- GrindCamps lists the easiest camp first (Asta R3: the nearest one, the Spitter Bog, killed a
+	-- level 4 hero too; the Biter Den was beatable)
+	local bestName: string? = nil
+	for _, campId in chapter.GrindCamps or {} do
+		local name = campNames[campId]
+		if campId ~= step.Camp and name and WildService.readyCampAt(campId) then
+			bestName = name
+			break
+		end
+	end
+	if bestName then
+		tooToughHint[player] = fill(Cfg.Text.TooTough, { camp = bestName })
+	end
+end
+
+local function hookHero(player: Player, character: Model)
+	local humanoid = character:WaitForChild("Humanoid", 10)
+	if humanoid and humanoid:IsA("Humanoid") then
+		humanoid.Died:Connect(function()
+			local root = character:FindFirstChild("HumanoidRootPart")
+			if root and root:IsA("BasePart") then
+				onHeroDied(player, root.Position)
+			end
+		end)
+	end
+end
+
+local function watchHero(player: Player)
+	if player.Character then
+		task.spawn(hookHero, player, player.Character)
+	end
+	player.CharacterAdded:Connect(function(character: Model)
+		local hint = tooToughHint[player]
+		tooToughHint[player] = nil
+		if hint then
+			task.delay(3, function() -- after the respawn's own notices
+				if player.Parent then
+					RewardService.notify(player, hint)
+				end
+			end)
+		end
+		task.spawn(hookHero, player, character)
+	end)
+end
+
 local function mirror(player: Player)
 	local s = saved(player)
 	if not s then
@@ -919,6 +981,13 @@ function StoryService.start()
 	check()
 
 	HealthService.onDied(onDied)
+	Players.PlayerAdded:Connect(watchHero)
+	for _, player in Players:GetPlayers() do
+		watchHero(player)
+	end
+	Players.PlayerRemoving:Connect(function(player: Player)
+		tooToughHint[player] = nil
+	end)
 	WildService.onCampCleared(onCampCleared)
 	WildEliteService.onEliteKilled(onEliteKilled)
 	-- deferred: a chapter reward can level you up while advance is still paying it out
