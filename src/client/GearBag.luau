@@ -197,6 +197,13 @@ local function restPose(model: Model)
 			link(d.Part0, d.Part1, d.Part0.CFrame:ToObjectSpace(d.Part1.CFrame))
 		elseif d:IsA("WeldConstraint") and d.Part0 and d.Part1 then
 			link(d.Part0, d.Part1, d.Part0.CFrame:ToObjectSpace(d.Part1.CFrame))
+		elseif d:IsA("AnimationConstraint") and d.Attachment0 and d.Attachment1 then
+			-- the plain avatar's joints (Asta 3, 2.12: 15 of these, no Motor6D): rest = the attachments meet
+			local a = d.Attachment0.Parent
+			local b = d.Attachment1.Parent
+			if a and b and a:IsA("BasePart") and b:IsA("BasePart") then
+				link(a, b, d.Attachment0.CFrame * d.Attachment1.CFrame:Inverse())
+			end
 		elseif d:IsA("RigidConstraint") and d.Attachment0 and d.Attachment1 then
 			local a = d.Attachment0.Parent
 			local b = d.Attachment1.Parent
@@ -497,7 +504,7 @@ function GearBag.start()
 	sumText.TextScaled = true -- many powers: shrink a little rather than spill out of the box
 	local sumCap = Instance.new("UITextSizeConstraint")
 	sumCap.MaxTextSize = 16
-	sumCap.MinTextSize = 11
+	sumCap.MinTextSize = 10
 	sumCap.Parent = sumText
 	sumText.TextYAlignment = Enum.TextYAlignment.Top
 
@@ -505,6 +512,7 @@ function GearBag.start()
 	local sockets: { [string]: Frame } = {}
 	local filter: string? = nil -- nil = all; else a slot
 	local bagEmpty = false
+	local shownFilter: string? = "none"
 	local render: () -> ()
 	local showDetails: (string) -> ()
 	local function socketAt(slot: string, x: number, y: number)
@@ -782,8 +790,7 @@ function GearBag.start()
 	end
 
 	local function summary()
-		local might, protect, barrier = 1, 1, 0
-		local extras: { string } = {}
+		local might, protect, barrier, steal, regen, thorns = 1, 1, 0, 0, 0, 0
 		for _, slot in Look.SlotOrder do
 			local id = wornId(player, slot)
 			local item = if id then GearConfig.Items[id] else nil
@@ -791,31 +798,35 @@ function GearBag.start()
 				might *= item.Might or 1
 				protect *= item.DamageTaken or 1
 				barrier += item.BarrierShare or 0
-				if item.LifeSteal then
-					table.insert(extras, `Life steal {fmt(item.LifeSteal * 100)}%`)
-				end
-				if item.Regen then
-					table.insert(extras, `Regen {fmt(item.Regen * 100)}%/s`)
-				end
-				if item.Thorns then
-					table.insert(extras, `Thorns {fmt(item.Thorns * 100)}%`)
-				end
+				steal += item.LifeSteal or 0
+				regen += item.Regen or 0
+				thorns += item.Thorns or 0
 			end
 		end
+		local function pct(n: number): number
+			return math.floor(n * 100 + 0.5)
+		end
+		-- whole numbers and one entry per power, so it fits two lines on a phone (Asta 3: it was cut)
 		local parts: { string } = {}
 		if might > 1.0001 then
-			table.insert(parts, `Damage +{fmt((might - 1) * 100)}%`)
+			table.insert(parts, `Damage +{pct(might - 1)}%`)
 		end
 		if protect < 0.9999 then
-			table.insert(parts, `Protection +{fmt((1 - protect) * 100)}%`)
+			table.insert(parts, `Protection +{pct(1 - protect)}%`)
 		end
 		if barrier > 0 then
-			table.insert(parts, `Barrier {fmt(barrier * 100)}% HP`)
+			table.insert(parts, `Barrier {pct(barrier)}%`)
 		end
-		for _, e in extras do
-			table.insert(parts, e)
+		if steal > 0 then
+			table.insert(parts, `Life steal {pct(steal)}%`)
 		end
-		sumText.Text = if #parts > 0 then table.concat(parts, "   ") else "Nothing yet: wear gear to get stronger."
+		if regen > 0 then
+			table.insert(parts, `Regen {fmt(regen * 100)}%/s`)
+		end
+		if thorns > 0 then
+			table.insert(parts, `Thorns {pct(thorns)}%`)
+		end
+		sumText.Text = if #parts > 0 then table.concat(parts, ",  ") else "Nothing yet: wear gear to get stronger."
 	end
 
 	-- Pictures are made only for tiles that scroll into view (a full bag is 170 pieces; phones).
@@ -908,6 +919,10 @@ function GearBag.start()
 		summary()
 		clear(grid)
 		table.clear(waiting)
+		if filter ~= shownFilter then
+			grid.CanvasPosition = Vector2.zero -- a new list starts at the top (Asta 3: opened at the bottom)
+			shownFilter = filter
+		end
 		local ids = owned(player)
 		local wornSet: { [string]: boolean } = {}
 		for _, slot in Look.SlotOrder do
