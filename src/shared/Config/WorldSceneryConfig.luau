@@ -157,6 +157,33 @@ local WorldSceneryConfig = {
 		},
 	},
 
+	-- Town yards (pass 3): the grass between the town's houses and the bare inner wall get gardens,
+	-- woodpiles, hedges, trodden ground and lean-to sheds. Same occupancy grid (kept off streets,
+	-- doors, stalls, lamps, NPC spots and the wall stairs).
+	Town = {
+		Clear = 3, -- studs kept free round anything already built
+		PointClear = 5, -- round every config position (NPC spots, lamps, quest marks): the town is full of them
+		WallClear = 9, -- yard items keep this far in from the wall's centre line
+		Sheds = {
+			Count = 10,
+			Width = NumberRange.new(6, 9),
+			Wood = C(96, 66, 42),
+			Roof = { C(110, 78, 50), C(92, 70, 52) },
+		},
+		Gardens = {
+			Count = 12,
+			Width = NumberRange.new(6, 9),
+			Depth = NumberRange.new(4, 6),
+			Soil = C(86, 62, 44),
+			Rail = C(104, 74, 48),
+			Crops = { C(86, 150, 58), C(120, 160, 60), C(200, 120, 50), C(150, 60, 70) }, -- greens, carrots, beets
+		},
+		Woodpiles = { Count = 10, Log = C(122, 88, 56) },
+		Hedges = { Count = 12, Length = NumberRange.new(6, 11), Color = C(70, 116, 54) },
+		-- worn grass by the yards (close to the grass colour: strong brown read as stains)
+		Patches = { Count = 14, Size = NumberRange.new(7, 12), Colors = { C(122, 132, 76), C(126, 120, 80) } },
+	},
+
 	-- Client SkyClouds also darkens the horizon peaks and hills by night (Studio 2.12: lit by the
 	-- constant outdoor ambient they glowed pale against the black sky). Colour -> NightColor by
 	-- NightShare x the night amount.
