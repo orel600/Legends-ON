@@ -300,8 +300,9 @@ local fireflies: ParticleEmitter? = nil
 local function buildButterflies()
 	for i = 1, scaled(Life.Butterflies.Count) do
 		local color = Life.Butterflies.Colors[(i - 1) % #Life.Butterflies.Colors + 1]
-		local left = newPart("Butterfly", Vector3.new(0.5, 0.05, 0.55), color, Enum.Material.Neon)
-		local right = newPart("Butterfly", Vector3.new(0.5, 0.05, 0.55), color, Enum.Material.Neon)
+		-- SmoothPlastic, not Neon: glowing flat squares read as a rendering glitch on a phone
+		local left = newPart("Butterfly", Vector3.new(0.5, 0.05, 0.55), color, Enum.Material.SmoothPlastic)
+		local right = newPart("Butterfly", Vector3.new(0.5, 0.05, 0.55), color, Enum.Material.SmoothPlastic)
 		table.insert(
 			butterflies,
 			{ left = left, right = right, pos = Vector3.zero, target = Vector3.zero, phase = i * 1.3 }
@@ -342,24 +343,58 @@ local function updateMeadowBugs(
 )
 	local inMeadow = me ~= nil and zone() == "Meadow"
 	local showFlies = inMeadow and not night
-	local range = Life.Butterflies.Range
+	local fly = Life.Butterflies
+	local range = fly.Range
+	local camera = workspace.CurrentCamera
+	local camPos = if camera then camera.CFrame.Position else nil
+	-- Too close to the lens, or on the line from the camera to the hero: a butterfly there fills the
+	-- phone screen as a flat colour blob (Nir: "looks like a glitch"). Such spots are never chosen.
+	local function inView(p: Vector3): boolean
+		if not camPos or not me then
+			return false
+		end
+		if (p - camPos).Magnitude < fly.CameraClearStuds then
+			return true
+		end
+		local line = me - camPos
+		local along = math.clamp((p - camPos):Dot(line) / math.max(line:Dot(line), 1e-3), 0, 1)
+		return (p - (camPos + line * along)).Magnitude < fly.SightLineClearStuds
+	end
+	local function spot(around: Vector3): Vector3
+		local p = around
+		for _ = 1, 8 do
+			local a = math.random() * math.pi * 2
+			local r = fly.MinStuds + math.random() * (range - fly.MinStuds)
+			p = around
+				+ Vector3.new(
+					math.cos(a) * r,
+					fly.LowStuds + math.random() * (fly.HighStuds - fly.LowStuds),
+					math.sin(a) * r
+				)
+			if not inView(p) then
+				break
+			end
+		end
+		return p
+	end
 	for _, b in butterflies do
 		if showFlies and me then
-			if (b.pos - me).Magnitude > range * 1.4 or b.pos == Vector3.zero then
-				local a = math.random() * math.pi * 2
-				b.pos = me + Vector3.new(math.cos(a) * range * 0.8, 2 + math.random() * 2, math.sin(a) * range * 0.8)
+			if
+				(b.pos - me).Magnitude > range * 1.4
+				or b.pos == Vector3.zero
+				or (camPos and (b.pos - camPos).Magnitude < fly.CameraClearStuds * 0.6)
+			then
+				b.pos = spot(me)
 				b.target = b.pos
 			end
-			if (b.target - b.pos).Magnitude < 1 then
-				b.target = me
-					+ Vector3.new(
-						(math.random() - 0.5) * range * 1.6,
-						1.5 + math.random() * 3,
-						(math.random() - 0.5) * range * 1.6
-					)
+			-- passing close to the hero AND still heading at them: turn away (Asta 3 saw one at 2 studs)
+			local nearHero = Vector3.new(b.pos.X - me.X, 0, b.pos.Z - me.Z).Magnitude < fly.MinStuds * 0.6
+				and (b.target - b.pos):Dot(me - b.pos) > 0
+			if (b.target - b.pos).Magnitude < 1 or inView(b.target) or nearHero then
+				b.target = spot(me)
 			end
 			local dir = (b.target - b.pos).Unit
-			b.pos += dir * 4 * dt + Vector3.new(0, math.sin(t * 6 + b.phase) * 1.5 * dt, 0)
+			b.pos += dir * fly.Speed * dt + Vector3.new(0, math.sin(t * 6 + b.phase) * 1.5 * dt, 0)
 			local cf = CFrame.lookAt(b.pos, b.pos + dir)
 			local flap = math.abs(math.sin(t * 16 + b.phase)) * math.rad(70)
 			table.insert(parts, b.left)

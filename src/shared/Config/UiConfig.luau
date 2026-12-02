@@ -409,7 +409,18 @@ local UiConfig = {
 		NewcomerMaxAttackers = 2, -- Asta 6: at most this many wild creatures chase a newcomer at once
 		NewcomerMinHealth = 1, -- wild hits never take a newcomer below this (no death before the first win)
 		-- At night the drawbridge lowers by itself while a tutorial player is this close to the gate.
-		NewcomerGateStuds = 45,
+		-- It has to START early enough for the bridge to be DOWN when they arrive: the bridge takes
+		-- TownConfig.Bridge.RaiseSeconds (5) to move and the town clock ticks every
+		-- DayNight.UpdateSeconds (1), so a player walking at about 16.8 studs/s covers about 100
+		-- studs in that time. At 45 they reached the water first and fell in (QUINN 2.12). 110 covers
+		-- it with a little room, and it only ever applies to a player in the tutorial or held after
+		-- it (HoldGateHelpUntilHome), so nobody else sees the bridge move for them.
+		NewcomerGateStuds = 110,
+		-- ...and the help is HELD after the tutorial ends, until that player has been inside the town
+		-- once (DANA 2.12): the last step is finished OUTSIDE the gate, so a player who finishes at
+		-- night used to turn around to a shut gate with the help already switched off. Only players
+		-- who were in the tutorial this session are held; it ends the moment they are home.
+		HoldGateHelpUntilHome = true,
 		-- The class picker that opens on a new player's arrival closes itself this long after a pick.
 		PickCloseSeconds = 0.8,
 		-- After the last step, the story picks up (StoryConfig DoneByTutorial steps) this much later, so

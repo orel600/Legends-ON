@@ -20,8 +20,14 @@ local BalanceConfig = {
 	-- continue ignore MinPlayers), and a SOLO wave in stage 2+ gets these extra multipliers.
 	-- A single place can also turn it on with a Workspace attribute of this name set to true:
 	-- the "save test place" workflow sets it on Nir's test place only, so Orel's place is unchanged.
+	-- Enabled stays false on purpose: it is the one switch that would also reach the live game.
 	SoloLaterStages = {
 		Enabled = false,
+		-- Studio counts as a dev place. Studio already lets a lone player into stages 2-3
+		-- (WaveDirector.stageBlock returns nil there); this adds the three multipliers below, so a
+		-- solo test in Orel's own place fights the same waves as the published test place, instead
+		-- of party-sized ones. It can never affect a live server: there is no Studio there.
+		StudioAlways = true,
 		PlaceAttribute = "SoloLaterStages",
 		Health = 0.7,
 		Damage = 0.75,

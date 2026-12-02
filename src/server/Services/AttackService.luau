@@ -883,6 +883,10 @@ function AttackService.start()
 		charges[combatant.model] = nil
 		combos[combatant.model] = nil
 		slowed[combatant.model] = nil
+		-- dodgeUntil holds the Model as a strong key and was otherwise cleared only lazily, when a
+		-- later hit happened to land on that same model: every dodge followed by a respawn or a
+		-- disconnect kept that character in memory for the server's lifetime (code review, 2.12).
+		dodgeUntil[combatant.model] = nil
 	end)
 
 	Remotes.onEvent("AttackRequest", validateAttack, function(player: Player, actionId: any, aim: any, target: any)

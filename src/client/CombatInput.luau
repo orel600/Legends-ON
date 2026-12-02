@@ -141,9 +141,13 @@ local function attackAim(): Vector3?
 		end
 	end
 	if touchOnly then
+		-- Phone, no assist target: the joystick is the aim while you WALK. Standing still, it is the
+		-- flattened CAMERA forward - the finger-dragged camera is the only aim a phone has, and the
+		-- body's facing is just wherever the last walk left it (Orel 2.12: "you can't aim with the
+		-- bow"). The body still turns to the aim (Assist.FaceAim), so the shot goes where you look.
 		local humanoid = ownHumanoid()
 		local move = if humanoid then flat(humanoid.MoveDirection) else nil
-		return move or flat(root.CFrame.LookVector) or look
+		return move or flat(look) or flat(root.CFrame.LookVector) or look
 	end
 	return look
 end

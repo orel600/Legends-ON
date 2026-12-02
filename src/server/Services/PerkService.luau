@@ -12,6 +12,7 @@ local HealthService = require(script.Parent.HealthService)
 local KitService = require(script.Parent.KitService)
 local PlayerData = require(script.Parent.PlayerData)
 local RewardService = require(script.Parent.RewardService)
+local PromptGuard = require(script.Parent.PromptGuard)
 
 local PerkService = {}
 
@@ -219,6 +220,9 @@ local function buildTrainer()
 		prompt.UIOffset = Vector2.new(0, (slot - 1) * 70) -- two prompts on screen, not on top of each other
 		prompt.Parent = scroll
 		prompt.Triggered:Connect(function(player: Player)
+			if not PromptGuard.allow(player, prompt) then
+				return
+			end
 			tryBuy(player, slot)
 		end)
 	end

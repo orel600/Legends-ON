@@ -67,6 +67,7 @@ export type Creature = {
 	attackId: string,
 	leapId: string?,
 	chargeId: string?, -- a non-Charger's charge (W10 phase 3)
+	rangedId: string?, -- a ranged poke (W10), def.Ranged
 	leapOpen: boolean, -- Phases: closed until a phase opens it
 	chargeOpen: boolean,
 	phase: number, -- index into def.Phases of the last phase entered (0 = none yet)
@@ -112,6 +113,11 @@ local FLYER_ROOM_MARGIN = 4 -- studs a flyer keeps from its room's walls and bar
 local Limits = WaveConfig.Limits
 
 local CreatureService = {}
+
+-- The workspace folder every live creature sits in. Other services watch it (ZoneMonsterService), so
+-- the name lives here, beside the code that creates it, and is written down nowhere else. It is NOT
+-- ModelSwapConfig.CreaturesFolder: that one names the TEMPLATE folder inside ServerStorage.Models.
+CreatureService.FOLDER_NAME = "Creatures"
 
 local creatures: { [Model]: Creature } = {} -- every creature model still in the world (alive or corpse)
 local diedCallbacks: { DiedCallback } = {}
@@ -258,6 +264,7 @@ function CreatureService.spawn(
 		attackId = Creatures.attackId(typeId),
 		leapId = if def.Leap then Creatures.leapId(typeId) else nil,
 		chargeId = if def.Charge then Creatures.chargeId(typeId) else nil,
+		rangedId = if def.Ranged then Creatures.rangedId(typeId) else nil,
 		leapOpen = not phaseOpens(def, "EnableLeap"),
 		chargeOpen = not phaseOpens(def, "EnableCharge"),
 		phase = 0,
@@ -345,16 +352,6 @@ function CreatureService.clearAll()
 	for model in creatures do
 		creatures[model] = nil
 		model:Destroy()
-	end
-end
-
--- Removes the living creatures of one wave (wave timeout safety net).
-function CreatureService.clearWave(runId: number, wave: number)
-	for model, creature in creatures do
-		if creature.runId == runId and creature.wave == wave then
-			creatures[model] = nil
-			model:Destroy()
-		end
 	end
 end
 
@@ -568,15 +565,27 @@ local function pathLogging(creature: Creature): boolean
 end
 
 -- Debug: which creature types print path timing ("all", "off", or one type id).
-function CreatureService.setPathLog(which: string)
+-- Returns what is watched after the change, so /dbg can say it back (QUINN: a command that
+-- silently does nothing costs a whole timed run).
+function CreatureService.setPathLog(which: string): string
 	if which == "off" then
 		pathLogAll = false
 		table.clear(pathLogTypes)
 	elseif which == "all" then
 		pathLogAll = true
 	else
+		pathLogAll = false -- narrowing down after "all": stop printing for everything else
 		pathLogTypes[which] = true
 	end
+	if pathLogAll then
+		return "every creature type"
+	end
+	local watched: { string } = {}
+	for typeId in pathLogTypes do
+		table.insert(watched, typeId)
+	end
+	table.sort(watched)
+	return if #watched == 0 then "nothing (off)" else table.concat(watched, ", ")
 end
 
 local function computePath(creature: Creature, goal: Vector3, reason: string)
@@ -1202,7 +1211,14 @@ local function think(creature: Creature)
 	creature.target = target
 	local targetRoot = if target then getRoot(target) else nil
 	if not target or not targetRoot then
-		if (root.Position - creature.spawnPosition).Magnitude > 4 then
+		-- No target: walk home - except an arena BOSS, which holds its ground (Ai.BossHoldsGroundMidWave).
+		-- A leash recall (leashed) still walks it home, and camp creatures (room ids above the arena's,
+		-- ArenaService.setRegion) are untouched. "No target" is already exempt from the stuck clock.
+		local holdsGround = Ai.BossHoldsGroundMidWave
+			and def.Role == "Boss"
+			and not leashed
+			and creature.room <= ArenaService.ROOM_COUNT
+		if not holdsGround and (root.Position - creature.spawnPosition).Magnitude > 4 then
 			moveToward(creature, creature.spawnPosition)
 		else
 			stopMoving(creature)
@@ -1285,6 +1301,29 @@ local function think(creature: Creature)
 			CombatLog.line(model, target, chargeId, 0, `rejected:{reason}`)
 		end
 		creature.progressAt = os.clock()
+		return
+	end
+
+	-- A ranged poke (W10), after the leap and the charge on purpose: those two close the gap, and
+	-- this one is what makes standing off cost something while they cool. No height check, unlike
+	-- them - a ray reaches the dais, which is the point - and no phase gate (WaveConfig).
+	local ranged = def.Ranged
+	local rangedId = creature.rangedId
+	if
+		ranged
+		and rangedId
+		and distance >= ranged.MinRange
+		and distance <= ranged.MaxRange
+		and ActionState.cooldownReady(model, rangedId)
+		and HitQuery.hasLineOfSight(root, targetCombatant)
+	then
+		stopMoving(creature)
+		face(creature, targetRoot.Position)
+		local reason = AttackService.tryStartAction(model, rangedId, facing, target, 1)
+		if reason and reason ~= "on cooldown" then
+			CombatLog.line(model, target, rangedId, 0, `rejected:{reason}`)
+		end
+		creature.progressAt = os.clock() -- standing still to shoot is not "stuck"
 		return
 	end
 
@@ -1777,16 +1816,23 @@ function CreatureService.start()
 			CombatLog.line(nil, target, "shatter", 0, "armor broken")
 		end
 	end)
+	-- Collision groups (the whole game's matrix lives here, because this is where it started):
+	--   Players x Creatures = off: no riding flyers, no standing on swarms.
+	--   Shots x Decor = off: a cast that belongs to "Shots" passes straight through decor props, which
+	--     a raycast does NOT do by CanQuery alone (see CombatConfig.CollisionGroups). Registered
+	--     before TownService / WildService / CampLairs build anything, so no part is ever given an
+	--     unregistered group.
 	local groups = CombatConfig.CollisionGroups
-	for _, name in { groups.Players, groups.Creatures } do
+	for _, name in { groups.Players, groups.Creatures, groups.Decor, groups.Shots } do
 		if not PhysicsService:IsCollisionGroupRegistered(name) then
 			PhysicsService:RegisterCollisionGroup(name)
 		end
 	end
 	PhysicsService:CollisionGroupSetCollidable(groups.Players, groups.Creatures, false)
+	PhysicsService:CollisionGroupSetCollidable(groups.Shots, groups.Decor, false)
 
 	local newFolder = Instance.new("Folder")
-	newFolder.Name = "Creatures"
+	newFolder.Name = CreatureService.FOLDER_NAME
 	newFolder.Parent = workspace
 	folder = newFolder
 

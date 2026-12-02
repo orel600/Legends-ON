@@ -3,14 +3,20 @@
 -- shoulder-only R15AttackPose: a carry pose that keeps the weapon in front of the body at rest and
 -- while walking, and full-body attacks (chest twist, shoulder, elbow, wrist) with a windup, a fast
 -- strike and a follow-through. Every client, purely visual: it overwrites joint Transforms right
--- after the stock animations each frame (RunService.Stepped). Rigged visuals (AnimationConfig clips)
--- are skipped. Driven by the server's AttackStarted events and the replicated ActionState.
+-- after the stock animations each frame (RunService.Stepped). Driven by the server's AttackStarted
+-- events and the replicated ActionState.
+--
+-- RIGGED visuals (Orel's heroes): their bones carry R15 part names and play the same stock tracks
+-- (CharacterAnimator mirrors them), so the same pose values work on Bone.Transform. HeroPose poses
+-- those bones for every attack that has NO playable clip (live: nothing is uploaded yet; Archer,
+-- Mage and Assassin have no clips at all), and steps aside while a clip or a state clip plays.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
+local CharacterAnimator = require(script.Parent.CharacterAnimator)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local HeroPoseConfig = require(ReplicatedStorage.Shared.Config.HeroPoseConfig)
 local Kits = require(ReplicatedStorage.Shared.Kits)
@@ -30,7 +36,7 @@ local JOINT_PART = {
 	LeftWrist = "LeftHand",
 }
 
-type Joint = Motor6D | AnimationConstraint
+type Joint = Motor6D | AnimationConstraint | Bone
 type Resolved = { [string]: CFrame } -- a pose as CFrames; a missing joint = the stock animation
 type Segment = { pose: Resolved, seconds: number, ease: (number) -> number }
 
@@ -45,6 +51,9 @@ type Hero = {
 	busyUntil: number, -- an attack plays until then
 	state: string?,
 	token: number,
+	rigged: boolean, -- posing the rigged visual's bones (not the hidden R15's joints)
+	yieldUntil: number, -- a clip plays this attack until then: hands off
+	frozenUntil: number, -- hit-stop: the pose holds still until then
 }
 
 local heroes: { [Model]: Hero } = {}
@@ -96,6 +105,17 @@ end
 
 local function findJoints(character: Model): { [string]: Joint }
 	local joints = {}
+	local visual = character:FindFirstChild(ModelSwapConfig.VisualName)
+	if visual and rigged(character) then
+		-- bones are named after the R15 part they stand for (LeftUpperArm, ...)
+		for name, partName in JOINT_PART do
+			local bone = visual:FindFirstChild(partName, true)
+			if bone and bone:IsA("Bone") then
+				joints[name] = bone
+			end
+		end
+		return joints
+	end
 	for name, partName in JOINT_PART do
 		local part = character:FindFirstChild(partName)
 		local joint = if part then part:FindFirstChild(name) else nil
@@ -110,14 +130,17 @@ end
 local function heroOf(character: Model): Hero?
 	local existing = heroes[character]
 	if existing then
-		if rigged(character) then
-			heroes[character] = nil -- the rigged visual arrived after the entry was made: clips own it
-			return nil
+		if existing.rigged ~= rigged(character) then
+			-- the rigged visual arrived (or left) after the entry was made: pose the other skeleton
+			existing.rigged = rigged(character)
+			existing.joints = findJoints(character)
+			existing.written = {}
+			existing.from = {}
 		end
 		return existing
 	end
 	local kitName = character:GetAttribute("Kit")
-	if type(kitName) ~= "string" or rigged(character) then
+	if type(kitName) ~= "string" then
 		return nil
 	end
 	local kit = (HeroPoseConfig.Kits :: { [string]: HeroPoseConfig.KitPoses })[kitName]
@@ -136,6 +159,9 @@ local function heroOf(character: Model): Hero?
 		busyUntil = 0,
 		state = nil,
 		token = 0,
+		rigged = rigged(character),
+		yieldUntil = 0,
+		frozenUntil = 0,
 	}
 	heroes[character] = hero
 	return hero
@@ -206,10 +232,18 @@ local function onAttack(character: Model, actionId: string)
 	if kitDef and kitDef.Bindings.Escape == actionId then
 		return -- dashes / blinks move the body, not the arms
 	end
+	if hero.rigged and CharacterAnimator.playsAttack(character, actionId) then
+		-- the attack clip plays this one: hands off until it is over
+		hero.yieldUntil = os.clock() + action.Windup + action.Active + action.Recovery
+		hero.segments = {}
+		hero.busyUntil = 0
+		return
+	end
 	local swing, mirror = swingFor(hero, actionId)
 	if not swing then
 		return
 	end
+	hero.yieldUntil = 0
 	local function pose(p: HeroPoseConfig.Pose): Resolved
 		return resolve(hero.kit, if mirror then mirrored(p) else p)
 	end
@@ -257,8 +291,27 @@ local function step()
 		if not humanoid or humanoid.Health <= 0 then
 			continue
 		end
-		if rigged(character) then
-			heroes[character] = nil -- a rigged visual replicated late: its clips own the body
+		if hero.rigged ~= rigged(character) then
+			heroOf(character) -- the visual changed: re-target the other skeleton
+		end
+		local state = character:GetAttribute(CombatConfig.ActionStateAttribute)
+		if
+			hero.rigged
+			and (now < hero.yieldUntil or (type(state) == "string" and CharacterAnimator.playsState(character, state)))
+		then
+			-- a clip owns the bones right now: write nothing, start from the stock pose afterwards
+			hero.written = {}
+			hero.from = {}
+			continue
+		end
+		if now < hero.frozenUntil then
+			-- hit-stop: hold the last written pose (the Animator rewrote the joints this frame)
+			for name, value in hero.written do
+				local joint = hero.joints[name]
+				if joint and joint.Parent then
+					joint.Transform = value
+				end
+			end
 			continue
 		end
 		-- advance the queue
@@ -363,6 +416,9 @@ function HeroPose.drives(character: Model, actionId: string?): boolean
 	if actionId == nil then
 		return true
 	end
+	if hero.rigged and CharacterAnimator.playsAttack(character, actionId) then
+		return false -- the clip swings this one
+	end
 	local swing = swingFor(hero, actionId)
 	return swing ~= nil
 end
@@ -375,6 +431,19 @@ function HeroPose.midStrikeDelay(character: Model, actionId: string): number
 		return 0
 	end
 	return 0.5 * math.max(action.Active, HeroPoseConfig.StrikeMinSeconds)
+end
+
+-- Hit-stop (HitFeedback): the swing freezes for `seconds`, then carries on where it was.
+function HeroPose.hitStop(character: Model, seconds: number)
+	local hero = heroes[character]
+	if not hero or seconds <= 0 or #hero.segments == 0 then
+		return
+	end
+	local now = os.clock()
+	local added = math.max(now + seconds - math.max(hero.frozenUntil, now), 0)
+	hero.frozenUntil = math.max(hero.frozenUntil, now + seconds)
+	hero.startedAt += added
+	hero.busyUntil += added
 end
 
 function HeroPose.start()

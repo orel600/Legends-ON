@@ -54,6 +54,19 @@ local ModelSwapConfig = {
 	CharacterAttachPartNames = { "UpperTorso", "Torso", "Chest" },
 	CharacterHeight = 5.5, -- studs: character models are scaled to this height (feet on the ground)
 
+	-- HERO BODIES ON NIR'S TEST PLACE (2.12): per class, wear Orel's hero model (true) or stay the
+	-- plain R15 avatar (false). Plain R15 gets HeroPose's full-body swings, which passed QA on the
+	-- phone; a rigged body only animates its attacks with UPLOADED clips (none yet live, and Archer,
+	-- Mage and Assassin have no clips at all). Turn a class on only after its uploaded clips pass a
+	-- phone-size check in the live place. false = no hero visual at all for that class.
+	HeroVisuals = {
+		Warrior = false,
+		Tank = false,
+		Archer = false,
+		Mage = false,
+		Assassin = false,
+	} :: { [string]: boolean },
+
 	-- RIGGED visual-only models (docs/tech/rigged-visuals.md). Per kit; ALL ON (Orel 17.11, after
 	-- QUINN's per-kit runs); off for a kit = its static model again. A rig (any Bone + a MeshPart)
 	-- gets an AnimationController + Animator, ONE Weld from its root Part to the character's root,
@@ -241,6 +254,9 @@ local ModelSwapConfig = {
 	-- Stage 2 (Nir 24.11): a slot with no model of its own wears its stage 1 cousin's model, fitted to its
 	-- own (bigger) BodySize. A model named after the slot itself (e.g. Creatures.W11) always wins.
 	CreatureVisualOf = {
+		-- Stage 1: the splitter's halves wear the splitter's own model, fitted to their smaller
+		-- BodySize (ARI progression-art-gap: W5Half was the only [Models] MISSING line left).
+		W5Half = "W5",
 		W11 = "W1",
 		W12 = "W2",
 		W13 = "W3",

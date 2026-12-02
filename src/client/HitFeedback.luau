@@ -21,6 +21,7 @@ local CameraShaker = require(ReplicatedStorage.Shared.Vendor.CameraShaker) :: an
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
 local CharacterAnimator = require(script.Parent.CharacterAnimator)
+local HeroPose = require(script.Parent.HeroPose)
 local StormrendFX = require(script.Parent.StormrendFX)
 local Settings = require(script.Parent.Settings) -- Gauche: the player can turn shake off
 local CameraNudge = require(script.Parent.CameraNudge)
@@ -122,6 +123,7 @@ local function onHit(payload: { [string]: any })
 			lastLightStop = now
 			StormrendFX.hitStop(character, HitStop.LightSeconds)
 			CharacterAnimator.hitStop(character, HitStop.LightSeconds)
+			HeroPose.hitStop(character, HitStop.LightSeconds)
 		end
 		return
 	end
@@ -129,6 +131,7 @@ local function onHit(payload: { [string]: any })
 	if HitStop.Enabled then
 		StormrendFX.hitStop(character, HitStop.Seconds)
 		CharacterAnimator.hitStop(character, HitStop.Seconds) -- the attack clip, when one plays
+		HeroPose.hitStop(character, HitStop.Seconds) -- the code swing, when no clip plays
 	end
 end
 

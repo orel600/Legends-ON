@@ -26,6 +26,7 @@ local LevelConfig = require(ReplicatedStorage.Shared.Config.LevelConfig)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
 local CharacterAnimator = require(script.Parent.CharacterAnimator)
+local HeroPose = require(script.Parent.HeroPose)
 local HitFeedback = require(script.Parent.HitFeedback)
 local MusicDirector = require(script.Parent.MusicDirector)
 local StormrendFX = require(script.Parent.StormrendFX)
@@ -129,6 +130,7 @@ local function myHitStop(seconds: number)
 	if character and seconds > 0 then
 		StormrendFX.hitStop(character, seconds)
 		CharacterAnimator.hitStop(character, seconds)
+		HeroPose.hitStop(character, seconds)
 	end
 end
 

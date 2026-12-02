@@ -20,6 +20,7 @@ local PlayerData = require(script.Parent.PlayerData)
 local RewardService = require(script.Parent.RewardService)
 local TownConfig = require(ReplicatedStorage.Shared.Config.TownConfig)
 local TownProps = require(script.Parent.TownProps)
+local PromptGuard = require(script.Parent.PromptGuard)
 
 type Pet = PetConfig.Pet
 type Egg = PetConfig.Egg
@@ -595,6 +596,9 @@ local function eggDisplay(parent: Model, cf: CFrame, id: string, egg: Egg)
 	pp.Name = "PetEggPrompt"
 	pp:SetAttribute("EggId", id)
 	pp.Triggered:Connect(function(player: Player)
+		if not PromptGuard.allow(player, pp) then
+			return
+		end
 		hatch(player, id)
 	end)
 end
@@ -626,7 +630,11 @@ local function buildNest()
 	local sign = TownProps.sign(m, back * CFrame.new(0, 4.4, -0.3), n.Sign, 4.8)
 	local pp = prompt(sign, "Your pets", "Swap pet")
 	pp.Name = "PetSwapPrompt"
-	pp.Triggered:Connect(swap)
+	pp.Triggered:Connect(function(player: Player)
+		if PromptGuard.allow(player, pp) then
+			swap(player)
+		end
+	end)
 end
 
 -- Call after GatherService / TownService and before PlayerData.start() (registers onLoaded).
