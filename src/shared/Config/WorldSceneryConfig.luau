@@ -14,7 +14,8 @@ local C = Color3.fromRGB
 
 export type Sector = "Green" | "Snow" | "Ash"
 
-export type CloudLook = { Cover: number, Density: number, Color: Color3 }
+-- Night (optional): cover and density at full night; blends in with TownClock.nightAmount
+export type CloudLook = { Cover: number, Density: number, Color: Color3, Night: { Cover: number, Density: number }? }
 
 local WorldSceneryConfig = {
 	FolderName = "WorldScenery",
@@ -115,7 +116,9 @@ local WorldSceneryConfig = {
 		Patches = {
 			Count = 70,
 			Size = NumberRange.new(14, 38),
-			Colors = { C(118, 158, 70), C(88, 128, 56), C(126, 150, 74), C(110, 98, 66) }, -- light, dark, dry, dirt
+			-- Noelle 6: softer (closer to the grass 104,146,66) and no big overlaps: the high camera saw blotches
+			Colors = { C(114, 154, 70), C(94, 136, 60), C(122, 148, 74), C(120, 116, 74) }, -- light, dark, dry, dirt
+			Overlap = 0.8, -- skip a patch whose centre is closer than this x the two radii summed
 			Materials = { Enum.Material.Grass, Enum.Material.Grass, Enum.Material.Grass, Enum.Material.Ground },
 		},
 		Flowers = {
@@ -196,7 +199,7 @@ local WorldSceneryConfig = {
 		Default = { Stars = 3500, Moon = 16, Sun = 21 },
 		Zones = {
 			Frostfang = { Stars = 5000, Moon = 13, Sun = 21 },
-			Ember = { Stars = 700, Moon = 9, Sun = 25 },
+			Ember = { Stars = 900, Moon = 12, Sun = 25 }, -- Noelle 6: a bigger moon hint through the opened night lid
 		} :: { [string]: { Stars: number, Moon: number, Sun: number } },
 	},
 
@@ -208,7 +211,9 @@ local WorldSceneryConfig = {
 		Zones = {
 			Frostfang = { Cover = 0.72, Density = 0.55, Color = C(226, 234, 246) },
 			-- Studio 2.12: at 0.68 the red layer had plain blue holes; a closed smoky lid instead
-			Ember = { Cover = 0.9, Density = 0.8, Color = C(96, 62, 54) },
+			-- Noelle 6 (2.12): by night the lid opens a little, so the moon and a few stars show through
+			-- (night holes are dark, not the plain blue that looked bad by day)
+			Ember = { Cover = 0.9, Density = 0.8, Color = C(96, 62, 54), Night = { Cover = 0.64, Density = 0.6 } },
 		} :: { [string]: CloudLook },
 	},
 }

@@ -428,11 +428,26 @@ local function buildMeadow(parent: Instance, rng: Random): number
 	local before = #parent:GetDescendants()
 
 	-- grass colour patches (flat discs just above the grass, under roads and camp clearings)
+	local placedPatches: { Vector3 } = {}
 	for i = 1, count(M.Patches.Count) do
 		local w = rng:NextNumber(M.Patches.Size.Min, M.Patches.Size.Max)
 		local p = meadowSpot(g, rng, w * 0.3)
+		local k = if p then rng:NextInteger(1, #M.Patches.Colors) else 0 -- same draws as before: layout below unchanged
+		-- Noelle 6: overlapping discs looked blotchy from a high camera; a patch that would cover much of
+		-- another is skipped
 		if p then
-			local k = rng:NextInteger(1, #M.Patches.Colors)
+			for _, q in placedPatches do
+				if
+					(Vector3.new(q.X, 0, q.Z) - Vector3.new(p.X, 0, p.Z)).Magnitude
+					< (q.Y + w) * 0.5 * M.Patches.Overlap
+				then
+					p = nil
+					break
+				end
+			end
+		end
+		if p then
+			table.insert(placedPatches, Vector3.new(p.X, w, p.Z)) -- Y holds the width
 			part(
 				parent,
 				"GrassPatch",
