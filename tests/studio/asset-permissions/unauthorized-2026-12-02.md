@@ -7,10 +7,10 @@ of a Studio test session. Each ID is mapped by scanning ServerStorage, Workspace
 MeshPart (MeshId / TextureID), SurfaceAppearance (Color/Normal/Roughness/Metalness map), Decal/Texture,
 SpecialMesh or Sound that uses it.
 
-**36 distinct IDs: 22 mapped to a model, 14 unmapped (probably audio).** Owner per MAX: Nir. Fix: Nir grants
+**36 distinct IDs: 20 mapped to a model slot, 16 unmapped (probably audio).** Owner per MAX: Nir. Fix: Nir grants
 universe 10776313596 use of these assets (Creator Hub), or they are re-uploaded under Orel's account.
 
-## Mapped (22)
+## Mapped (20)
 
 | Asset ID | Log lines | Model | Slot |
 |---|---|---|---|
@@ -40,7 +40,7 @@ universe 10776313596 use of these assets (Creator Hub), or they are re-uploaded 
 In the world these appear as Workspace.Town.People."Alchemist Orrin".KeeperVisual, Workspace.Town.People."Barkeep Hilda".KeeperVisual and
 Workspace.Town.MarketDressing.Trophies.GnarlhornTrophy. ServerStorage.Models.Creatures.Gnarlhorn itself (mesh 128766262102729, texture 84416657368695) is NOT in the failing list.
 
-## Unmapped (14), probably audio (the known unshared audio set)
+## Unmapped (16), probably audio (the known unshared audio set)
 
 121798896723770, 121996180224286, 122304760901968, 127335175852230, 132082837905149, 133394274000120,
 133895126011974, 135985194924233, 70884952127857, 71544869709761, 71856779595094, 73589235944429,
