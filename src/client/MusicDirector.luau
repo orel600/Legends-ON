@@ -134,23 +134,27 @@ end
 function MusicDirector.playVoice(id: number, volume: number): Sound?
 	local g = uiGroup
 	if not g then
+		warn("[Story voice] MusicDirector not started: no UI sound group")
 		return nil
 	end
+	-- No PreloadAsync callback here: for an asset already preloaded (Story preloads every line) the
+	-- callback did not report Success, so every line was dropped (Asta 3, 2.12). Play, then wait for load.
 	local sound = Instance.new("Sound")
 	sound.SoundId = `rbxassetid://{id}`
 	sound.Volume = volume
 	sound.SoundGroup = g
-	local loaded = false
-	pcall(function()
-		ContentProvider:PreloadAsync({ sound }, function(_, status: Enum.AssetFetchStatus)
-			loaded = status == Enum.AssetFetchStatus.Success
-		end)
-	end)
-	if not loaded then
+	sound.Parent = g
+	if not sound.IsLoaded then
+		local untilAt = os.clock() + AudioConfig.VoiceLoadSeconds
+		while not sound.IsLoaded and os.clock() < untilAt do
+			task.wait(0.05)
+		end
+	end
+	if not sound.IsLoaded then
+		warn(`[Story voice] {id} did not load in {AudioConfig.VoiceLoadSeconds} s`)
 		sound:Destroy()
 		return nil
 	end
-	sound.Parent = g
 	sound.Ended:Once(function()
 		sound:Destroy()
 	end)
