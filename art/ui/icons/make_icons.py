@@ -15,7 +15,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 OUT = os.path.join(ROOT, 'assets', 'ui', 'icons')
 S = 1024                      # draw size; exported at 256
-INK_W = 34                    # outline width at 1024 (~8.5 px at 256, ~1.6 px at 48)
+INK_W = 44                    # outline width at 1024 (~1 px at 24): separates facets; the bright fill carries the silhouette on dark oak
 
 # UiConfig.luau palette (RGB)
 INK = (54, 34, 18); GOLD = (246, 202, 92); GOLD_D = (206, 160, 78); PARCH = (234, 216, 174)
@@ -78,9 +78,11 @@ class Icon:
         cv2.putText(self.img, text, org, cv2.FONT_HERSHEY_DUPLEX, fs, (*INK[::-1], 255), 44, cv2.LINE_AA)
         cv2.putText(self.img, text, org, cv2.FONT_HERSHEY_DUPLEX, fs, (*WHITE[::-1], 255), 22, cv2.LINE_AA)
 
-    def save(self, name):
+    def save(self, name, medal=True):
         small = cv2.resize(self.img, (256, 256), interpolation=cv2.INTER_AREA)
         cv2.imwrite(os.path.join(OUT, name + '.png'), small)
+        if not medal:
+            return small
         # medallion variant: leather disc + gold rim behind the symbol
         m = np.zeros((S, S, 4), np.uint8)
         cv2.circle(m, (S // 2, S // 2), 486, (*INK[::-1], 255), -1, cv2.LINE_AA)
@@ -112,15 +114,15 @@ def waves(ic):
         ic.faceted([(170, y + 90), (470, y - 60), (770, y + 90), (770, y + 190), (470, y + 40), (170, y + 190)], col)
 
 
-def coins(ic, n=3, cx=470, base=720):
+def coins(ic, n=3, cx=470, base=720, k=1.0):
     for i in range(n):
-        y = base - i * 105
-        pts = [(cx - 240, y), (cx - 170, y - 70), (cx, y - 95), (cx + 170, y - 70), (cx + 240, y), (cx + 170, y + 70),
-               (cx, y + 95), (cx - 170, y + 70)]
-        ic.poly([(x, yy + 55) for x, yy in pts], GOLD_D)                               # coin edge
+        y = base - i * 105 * k
+        pts = [(cx + dx * k, y + dy * k) for dx, dy in ((-240, 0), (-170, -70), (0, -95), (170, -70), (240, 0), (170, 70), (0, 95), (-170, 70))]
+        ic.poly([(x, yy + 55 * k) for x, yy in pts], GOLD_D)                           # coin edge
         ic.faceted(pts, GOLD)
-    top = base - (n - 1) * 105
-    ic.poly([(cx - 60, top - 20), (cx, top - 55), (cx + 60, top - 20), (cx, top + 15)], shade(GOLD, 1.25), outline=False)
+    top = base - (n - 1) * 105 * k
+    ic.poly([(cx - 60 * k, top - 20 * k), (cx, top - 55 * k), (cx + 60 * k, top - 20 * k), (cx, top + 15 * k)], shade(GOLD, 1.25), outline=False)
+    return top
 
 
 def anvil_up(ic):
@@ -175,67 +177,92 @@ def chest(ic, big=False):
                      (cx + 400 * math.cos(t + 0.06), cy - 60 + 400 * math.sin(t + 0.06))], GOLD, outline=False)
 
 
-# ------------------------------------------------------------------ the set
+# ------------------------------------------------------------------ the set (v2, BOB 2.12: measured slots)
+# Quest rows (QuestTracker): a 24 x 24 px slot, keyed by quest KIND (ids carry re-tunable numbers).
+# Streak tiles (DailyCard): a 32 x 32 px slot, keyed by day 1..7; day 7 stands out by design, not size.
+# Transparent, ScaleType Fit, NO text (the rows and tiles carry their own labels), one silhouette + one accent
+# each, bright on the dark-oak panel (44, 32, 24).
 ICONS = {}
 
 
 def make(name, fn):
-    ic = Icon(); fn(ic); ICONS[name] = ic.save(name)
+    ic = Icon(); fn(ic); ICONS[name] = ic.save(name, medal=False)
 
 
-SHORT = {
-    'quest_kill10': lambda ic: (sword(ic), ic.badge('10')),
-    'quest_kill15': lambda ic: (sword(ic), ic.badge('15')),
-    'quest_waves3': lambda ic: (waves(ic), ic.badge('3', color=SAPH)),
-    'quest_waves4': lambda ic: (waves(ic), ic.badge('4', color=SAPH)),
-    'quest_upgrade1': lambda ic: anvil_up(ic),
-    'quest_coins100': lambda ic: (coins(ic, 3), ic.badge('100', c=(660, 800), color=EMER)),
-}
-LONG = {
-    'quest_kill40': lambda ic: (sword(ic), ic.badge('40')),
-    'quest_kill100': lambda ic: (sword(ic), ic.badge('100', c=(660, 800))),
-    'quest_waves10': lambda ic: (waves(ic), ic.badge('10', color=SAPH)),
-    'quest_boss1': lambda ic: skull(ic),
-    'quest_win1': lambda ic: (flag(ic, RUBY), ic.badge('1', color=EMER)),
-    'quest_stage2': lambda ic: (flag(ic, SAPH), ic.badge('2', color=EMER)),
-    'quest_coins300': lambda ic: (coins(ic, 4), ic.badge('300', c=(660, 800), color=EMER)),
-    'quest_nightmare1': lambda ic: (moon(ic), skull(ic, cx=560, cy=600, horns=False, col=BONE)) if False else moon_skull(ic),
-}
+def hammer(ic):
+    """Upgrade: a forge hammer, head up-right (one silhouette; the steel head is the read)"""
+    ang = math.radians(-40); ca, sa = math.cos(ang), math.sin(ang); cx, cy = 470, 520
+    R = lambda x, y: (cx + x * ca - y * sa, cy + x * sa + y * ca)
+    ic.poly([R(-45, -120), R(45, -120), R(45, 380), R(-45, 380)], BRONZE)                  # handle
+    ic.faceted([R(-250, -330), R(250, -330), R(250, -110), R(-250, -110)], STEEL)          # head
+    ic.poly([R(-250, -330), R(250, -330), R(250, -270), R(-250, -270)], shade(STEEL, 1.15), outline=False)
 
 
-def moon_skull(ic):
-    moon(ic)
-    ic.badge('1', color=AMETH)
+def big_sword(ic):
+    sword(ic, cx=530, cy=500, k=1.45)
 
 
-STREAK = {}
-for d in range(1, 7):
-    STREAK['streak_day%d' % d] = (lambda n: (lambda ic: (coins(ic, min(1 + (n - 1) // 2, 3) + 0), ic.badge(str(n), color=EMER))))(d)
-STREAK['streak_day7'] = lambda ic: (chest(ic, big=True), ic.badge('7', color=RUBY))
+def chevrons2(ic):
+    """WaveCleared: two bold rising chevrons (fewer, thicker bars survive 24 px)"""
+    for i, y in enumerate((620, 360)):
+        col = (SAPH, shade(SAPH, 1.45))[i]
+        ic.faceted([(140, y + 120), (512, y - 90), (884, y + 120), (884, y + 280), (512, y + 70), (140, y + 280)], col)
+
+
+def big_skull(ic):
+    skull(ic, cx=512, cy=560)
+
+
+def big_flag(ic):
+    ic.poly([(230, 110), (300, 110), (300, 900), (230, 900)], BRONZE)
+    ic.circle((265, 100), 60, GOLD)
+    ic.faceted([(300, 150), (880, 250), (700, 400), (880, 560), (300, 600)], RUBY)
+
+
+def big_coins(ic, n=3):
+    """a coin stack scaled to fill the frame and centred vertically (24 / 32 px slots have no room to waste)"""
+    k = 1.55; h = (n - 1) * 105 * k
+    return coins(ic, n, cx=512, base=512 + h / 2 + 10, k=k)
+
+
+def streak(n):
+    def f(ic):
+        if n == 7:
+            chest(ic, big=True)
+        else:
+            top = big_coins(ic, (1, 1, 2, 2, 3, 3)[n - 1])
+            if n % 2 == 0:                                   # even days: a gem set ON the top coin (2/4/6 > 1/3/5)
+                ic.gem((512, top - 40), 105, EMER)
+    return f
+
+
+KINDS = {'quest_Kill': big_sword, 'quest_WaveCleared': chevrons2, 'quest_BossKill': big_skull,
+         'quest_StageWon': big_flag, 'quest_Upgrade': hammer, 'quest_CoinsEarned': big_coins}
+STREAK = {'streak_day%d' % d: streak(d) for d in range(1, 8)}
 
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
-    for group in (SHORT, LONG, STREAK):
+    for group in (KINDS, STREAK):
         for n, fn in group.items():
             make(n, fn)
-    # preview: every icon at 256 and at 48 px (the phone size), on the panel colour
-    names = list(ICONS)
-    cols = 7; rows = (len(names) + cols - 1) // cols
-    sheet = np.full((rows * (256 + 70), cols * 256, 3), OAK[::-1], np.uint8)
-    for i, n in enumerate(names):
-        r, c = divmod(i, cols); y, x = r * (256 + 70), c * 256
-        im = ICONS[n]; a = im[..., 3:4].astype(float) / 255
-        sheet[y:y + 256, x:x + 256] = (im[..., :3] * a + sheet[y:y + 256, x:x + 256] * (1 - a)).astype(np.uint8)
-        s48 = cv2.resize(im, (48, 48), interpolation=cv2.INTER_AREA); a48 = s48[..., 3:4].astype(float) / 255
-        sheet[y + 262:y + 310, x + 104:x + 152] = (s48[..., :3] * a48 + sheet[y + 262:y + 310, x + 104:x + 152] * (1 - a48)).astype(np.uint8)
-        cv2.putText(sheet, n.replace('quest_', '').replace('streak_', ''), (x + 6, y + 318), cv2.FONT_HERSHEY_SIMPLEX, 0.45, WHITE[::-1], 1, cv2.LINE_AA)
-    cv2.imwrite(os.path.join(HERE, 'preview_sheet.jpg'), sheet, [cv2.IMWRITE_JPEG_QUALITY, 90])
-    # what a phone shows: each icon at 48 px, enlarged 3x with nearest-neighbour so the real pixels are visible
-    z = np.full((rows * 160, cols * 160, 3), OAK[::-1], np.uint8)
-    for i, n in enumerate(names):
-        r, c = divmod(i, cols); im = cv2.resize(ICONS[n], (48, 48), interpolation=cv2.INTER_AREA)
-        a48 = im[..., 3:4].astype(float) / 255
-        tile = (im[..., :3] * a48 + np.full((48, 48, 3), OAK[::-1]) * (1 - a48)).astype(np.uint8)
-        z[r * 160 + 8:r * 160 + 152, c * 160 + 8:c * 160 + 152] = cv2.resize(tile, (144, 144), interpolation=cv2.INTER_NEAREST)
-    cv2.imwrite(os.path.join(HERE, 'preview_48px_x3.png'), z)
-    print('wrote', len(ICONS), 'icons x 2 variants to', OUT)
+    # what the phone shows: kinds at 24 px, streak days at 32 px, on the dark-oak panel, enlarged 5x (nearest)
+    def tile(im, px):
+        a = cv2.resize(im, (px, px), interpolation=cv2.INTER_AREA); al = a[..., 3:4].astype(float) / 255
+        return (a[..., :3] * al + np.full((px, px, 3), OAK[::-1]) * (1 - al)).astype(np.uint8)
+    Z = 5
+    rows = [(list(KINDS), 24), (list(STREAK), 32)]
+    W = max(len(r) for r, _ in rows) * (32 * Z + 20)
+    sheet = np.full((sum(px * Z + 50 for _, px in rows) + 300, W, 3), OAK[::-1], np.uint8)
+    y = 10
+    for names, px in rows:
+        for i, n in enumerate(names):
+            t = cv2.resize(tile(ICONS[n], px), (px * Z, px * Z), interpolation=cv2.INTER_NEAREST)
+            x = i * (32 * Z + 20) + 10; sheet[y:y + px * Z, x:x + px * Z] = t
+            cv2.putText(sheet, '%s @%dpx' % (n.split('_', 1)[1], px), (x, y + px * Z + 22), cv2.FONT_HERSHEY_SIMPLEX, 0.5, WHITE[::-1], 1, cv2.LINE_AA)
+        y += px * Z + 50
+    for i, n in enumerate(list(KINDS) + list(STREAK)):           # and the 256 masters, small row
+        im = ICONS[n]; t = cv2.resize(tile(im, 64), (64, 64)); x = 10 + i * 70
+        if x + 64 < W:
+            sheet[y:y + 64, x:x + 64] = t
+    cv2.imwrite(os.path.join(HERE, 'preview_phone_sizes_x5.png'), sheet)
+    print('wrote', len(ICONS), 'icons to', OUT)
