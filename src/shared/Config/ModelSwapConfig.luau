@@ -241,6 +241,9 @@ local ModelSwapConfig = {
 	-- Stage 2 (Nir 24.11): a slot with no model of its own wears its stage 1 cousin's model, fitted to its
 	-- own (bigger) BodySize. A model named after the slot itself (e.g. Creatures.W11) always wins.
 	CreatureVisualOf = {
+		-- Stage 1: the splitter's halves wear the splitter's own model, fitted to their smaller
+		-- BodySize (ARI progression-art-gap: W5Half was the only [Models] MISSING line left).
+		W5Half = "W5",
 		W11 = "W1",
 		W12 = "W2",
 		W13 = "W3",
