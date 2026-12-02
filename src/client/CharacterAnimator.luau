@@ -173,7 +173,7 @@ local function kitOfAction(actionId: string): string?
 end
 
 -- The attack clips for `actionId` under the kit's live picks, or nil.
-local function attackClips(actionId: string): AnimationConfig.AttackClips?
+local function attackClips(actionId: string): AnimationConfig.AttackAnim?
 	local kit = kitOfAction(actionId)
 	if not kit then
 		return nil
@@ -228,26 +228,56 @@ local function stopClips(rig: Rig)
 	rig.stateName = nil -- a state clip restarts when the rig comes back in range
 end
 
--- All three phase clips of `actionId` loaded on this rig (else nil: the caller falls back).
-local function readyAttack(rig: Rig, actionId: string): { AnimationTrack }?
+-- One bad pair of split times warns once, not once per swing.
+local warnedSplits: { [string]: boolean } = {}
+
+-- What to play for `actionId` on this rig, or nil (not loaded, or the splits do not fit: the caller
+-- falls back). `splits` is set only for the one-clip shape: { 0, windupEnd, activeEnd, length } in
+-- CLIP seconds, so the player can fit each segment to the action's own seconds.
+type Plan = { tracks: { AnimationTrack }, splits: { number }? }
+
+local function readyAttack(rig: Rig, actionId: string): Plan?
 	local clips = attackClips(actionId)
 	if not clips or not rig.near then
 		return nil
 	end
-	local windup = clipTrack(rig, clips.Windup)
-	local strike = clipTrack(rig, clips.Strike)
-	local recover = clipTrack(rig, clips.Recover)
+	local full = (clips :: any).Full
+	if type(full) == "string" then
+		local one = clipTrack(rig, full)
+		if not one then
+			return nil
+		end
+		local entry = clips :: AnimationConfig.FullClip
+		local splits = { 0, entry.WindupEnd, entry.ActiveEnd, one.Length }
+		for i = 2, 4 do
+			if splits[i] <= splits[i - 1] or splits[i] > one.Length + 1e-3 then
+				if not warnedSplits[full] then
+					warnedSplits[full] = true
+					warn(
+						`[Anim] {full}: WindupEnd {entry.WindupEnd} / ActiveEnd {entry.ActiveEnd} do not fit `
+							.. `a clip of {string.format("%.2f", one.Length)}s; the action falls back`
+					)
+				end
+				return nil
+			end
+		end
+		return { tracks = { one }, splits = splits }
+	end
+	local three = clips :: AnimationConfig.AttackClips
+	local windup = clipTrack(rig, three.Windup)
+	local strike = clipTrack(rig, three.Strike)
+	local recover = clipTrack(rig, three.Recover)
 	if windup and strike and recover then
-		return { windup, strike, recover }
+		return { tracks = { windup, strike, recover } }
 	end
 	return nil
 end
 
 local function playAttack(rig: Rig, actionId: string)
-	local tracks = readyAttack(rig, actionId)
+	local plan = readyAttack(rig, actionId)
 	stopAttack(rig, AnimationConfig.PhaseFade) -- any attack (clip or not) ends the previous chain
 	local action = Actions.get(actionId)
-	if not tracks or not action then
+	if not plan or not action then
 		return
 	end
 	-- QUINN: a stun in the same server frame as the attack start reaches the client BEFORE AttackStarted
@@ -258,18 +288,32 @@ local function playAttack(rig: Rig, actionId: string)
 	end
 	local token = rig.attackToken
 	local seconds = { action.Windup, action.Active, action.Recovery }
+	local splits = plan.splits
 	task.spawn(function()
 		local previous: AnimationTrack? = nil
-		for i, track in tracks do
+		for i = 1, 3 do
 			if rig.attackToken ~= token then
 				return
 			end
+			-- One clip: segment i of the same timeline. Three clips: clip i, as before. Either way the
+			-- segment is sped to fit the action's own phase seconds, so the strike lands on time.
+			local track = if splits then plan.tracks[1] else plan.tracks[i]
 			local phase = math.max(seconds[i], AnimationConfig.MinPhaseSeconds)
-			local speed = track.Length / phase
+			local span = if splits then splits[i + 1] - splits[i] else track.Length
+			local speed = span / phase
 			track.Looped = false
-			track:Play(if i == 1 then AnimationConfig.FadeIn else AnimationConfig.PhaseFade, 1, speed)
-			if previous and previous ~= track then
-				previous:Stop(AnimationConfig.PhaseFade)
+			if splits then
+				if i == 1 then
+					track:Play(AnimationConfig.FadeIn, 1, speed)
+				else
+					track:AdjustSpeed(speed)
+				end
+				track.TimePosition = splits[i] -- the exact boundary, whatever the waits drifted by
+			else
+				track:Play(if i == 1 then AnimationConfig.FadeIn else AnimationConfig.PhaseFade, 1, speed)
+				if previous and previous ~= track then
+					previous:Stop(AnimationConfig.PhaseFade)
+				end
 			end
 			rig.attackTrack = track
 			rig.attackSpeed = speed

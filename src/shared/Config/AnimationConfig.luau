@@ -11,10 +11,26 @@
 --     no id (live) does not play: the action falls back to today's behaviour (the Stormrend grip-weld
 --     swing, the stock movement only).
 --
--- Clip names = ARI's file names (kfs/README.md). Each attack has three phase clips that join without a
--- pose jump; they are played back to back, each sped to fit the action's Windup / Active / Recovery.
+-- Clip names = ARI's file names (kfs/README.md). An attack is written in ONE of two shapes:
+--   * AttackClips: three phase clips that must join without a pose jump, played back to back.
+--   * FullClip (ARI 2.12, about 150 clips down to about 55): one clip for the whole attack, plus the
+--     two split times IN CLIP SECONDS. The player fits each segment to the action's Windup / Active /
+--     Recovery exactly as it fits three clips, so a balance change never desyncs the strike, and
+--     there are no seams to author. Markers are not used: AnimationTrack says when a marker is
+--     PASSED but never where it is, so a segment's speed cannot be computed from markers alone.
+-- Both shapes work at once, per attack, so a kit can be converted on its own.
+--
+-- The split times describe the CLIP, not the balance: if ARI re-exports a clip with different
+-- internal timing, these two numbers move with it. A pair that does not fit the clip is ignored
+-- with one warning and the action falls back (nothing plays), so a wrong number never half-plays.
 
 export type AttackClips = { Windup: string, Strike: string, Recover: string }
+export type FullClip = {
+	Full: string,
+	WindupEnd: number, -- clip seconds: where the windup ends and the strike begins
+	ActiveEnd: number, -- clip seconds: where the strike ends and the recovery begins
+}
+export type AttackAnim = AttackClips | FullClip
 export type StateClips = { Enter: string, Loop: string }
 
 local AnimationConfig = {
@@ -49,21 +65,21 @@ local AnimationConfig = {
 						Recover = "Warrior_Combo3_Hit3_Recover",
 					},
 				},
-			} :: { [string]: { AttackClips } },
+			} :: { [string]: { AttackAnim } },
 			Special = {
 				Lunge = {
 					Windup = "Warrior_Lunge_Windup",
 					Strike = "Warrior_Lunge_Strike",
 					Recover = "Warrior_Lunge_Recover",
 				},
-			} :: { [string]: AttackClips },
+			} :: { [string]: AttackAnim },
 			Charge = { -- the release (WarriorCharge's AttackStarted)
 				Spin = {
 					Windup = "Warrior_Whirlwind_Release_Windup",
 					Strike = "Warrior_Whirlwind_Release_Strike",
 					Recover = "Warrior_Whirlwind_Release_Recover",
 				},
-			} :: { [string]: AttackClips },
+			} :: { [string]: AttackAnim },
 			-- ActionState loops, by state, then by the pick that owns the state.
 			States = {
 				Charging = {
