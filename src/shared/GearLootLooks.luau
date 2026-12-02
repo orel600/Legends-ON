@@ -381,6 +381,8 @@ armors.Vest = function(model, _item, look)
 	local back = model:FindFirstChild("Back") :: BasePart?
 	if back then
 		back.Size = V3(1.2, back.Size.Y, back.Size.Z)
+		-- a touch further out so the torso doesn't show through on a twist or a run (Asta 3, 2.12)
+		back.CFrame = back.CFrame * CF(0, 0, 0.05)
 	end
 	-- slim sides join front and back, set in so nothing sticks out wider than the body
 	for _, x in { -1, 1 } do
@@ -390,9 +392,9 @@ armors.Vest = function(model, _item, look)
 	end
 	-- the back the player sees most: same seams as the front plus a centre seam
 	for i = 0, 1 do
-		part(model, "BackPad", V3(1.16, 0.06, 0.05), CF(0, 0.08 - i * 0.28, 0.53), look.Trim, look.TrimMaterial)
+		part(model, "BackPad", V3(1.16, 0.06, 0.05), CF(0, 0.08 - i * 0.28, 0.58), look.Trim, look.TrimMaterial)
 	end
-	part(model, "BackSeam", V3(0.06, 0.96, 0.04), CF(0, -0.08, 0.53), shade, CLOTH)
+	part(model, "BackSeam", V3(0.06, 0.96, 0.04), CF(0, -0.08, 0.58), shade, CLOTH)
 	-- a dark neck opening with a trim edge
 	part(model, "Neck", V3(0.5, 0.26, 0.05), CF(0, 0.34, -0.53), shade, CLOTH)
 	for _, x in { -1, 1 } do
