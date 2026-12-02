@@ -583,10 +583,12 @@ local function sunkEllipsoid(
 	mesh.Parent = p
 end
 
-local function zoneSpot(g: Grid, rng: Random, r: number): Vector3?
+-- A free spot r studs round (then taken); `edge` keeps a big mound inside the zone box.
+local function zoneSpot(g: Grid, rng: Random, r: number, edge: number?): Vector3?
+	local e = math.max(r, edge or 0)
 	for _ = 1, 40 do
-		local x = g.x0 + rng:NextNumber(r, g.nx * g.cell - r)
-		local z = g.z0 + rng:NextNumber(r, g.nz * g.cell - r)
+		local x = g.x0 + rng:NextNumber(e, g.nx * g.cell - e)
+		local z = g.z0 + rng:NextNumber(e, g.nz * g.cell - e)
 		if isFree(g, x, z, r) then
 			mark(g, x - r, z - r, x + r, z + r)
 			return Vector3.new(x, TOP, z)
@@ -605,7 +607,7 @@ local function buildZoneGround(parent: Instance, rng: Random): number
 	markConfigPoints(g)
 	for _ = 1, count(F.Drifts.Count) do
 		local w = rng:NextNumber(F.Drifts.Width.Min, F.Drifts.Width.Max)
-		local p = zoneSpot(g, rng, w * 0.22) -- low mounds may run under a pine or a pillar
+		local p = zoneSpot(g, rng, w * 0.22, w * 0.5) -- low mounds may run under a pine or a pillar
 		if p then
 			local h = rng:NextNumber(F.Drifts.Height.Min, F.Drifts.Height.Max)
 			sunkEllipsoid(
@@ -619,6 +621,7 @@ local function buildZoneGround(parent: Instance, rng: Random): number
 				F.Drifts.Color,
 				Enum.Material.Snow
 			)
+			mark(g, p.X - w / 2, p.Z - w / 2, p.X + w / 2, p.Z + w / 2) -- nothing smaller gets buried in it
 		end
 	end
 	for _ = 1, count(F.Shrubs.Count) do
@@ -685,7 +688,7 @@ local function buildZoneGround(parent: Instance, rng: Random): number
 	markConfigPoints(g)
 	for _ = 1, count(E.Dunes.Count) do
 		local w = rng:NextNumber(E.Dunes.Width.Min, E.Dunes.Width.Max)
-		local p = zoneSpot(g, rng, w * 0.22) -- low mounds may run under a pine or a pillar
+		local p = zoneSpot(g, rng, w * 0.22, w * 0.5) -- low mounds may run under a pine or a pillar
 		if p then
 			local h = rng:NextNumber(E.Dunes.Height.Min, E.Dunes.Height.Max)
 			local c = E.Dunes.Colors[rng:NextInteger(1, #E.Dunes.Colors)]
@@ -700,10 +703,11 @@ local function buildZoneGround(parent: Instance, rng: Random): number
 				c,
 				Enum.Material.Sand
 			)
+			mark(g, p.X - w / 2, p.Z - w / 2, p.X + w / 2, p.Z + w / 2) -- nothing smaller gets buried in it
 		end
 	end
 	for _ = 1, count(E.Cracks.Count) do
-		local p = zoneSpot(g, rng, 4)
+		local p = zoneSpot(g, rng, 7) -- the zigzag runs up to ~13 studs
 		if p then
 			local m = Instance.new("Model")
 			m.Name = "GlowCrack"
