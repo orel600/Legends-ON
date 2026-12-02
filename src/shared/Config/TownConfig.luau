@@ -135,15 +135,15 @@ local TownConfig = {
 		-- the water and the bank with FloorMaterial Air (QUINN 2.12: a soft-lock with no way out but
 		-- a reset). The server lifts them out instead.
 		Rescue = {
-			-- In the water: at or below WaterTop + this. The lowered drawbridge's deck top is 1.0, so
-			-- 0.3 (= 0.7) never catches someone walking across the bridge.
-			HeightStuds = 0.3,
-			-- ...and when there is no deck to stand on (the bridge is up, or they are off to its
-			-- side), anyone whose root is this far above the water or less is IN the moat, standing
-			-- or not: a standing character's root sits about 3.5 above its feet (QUINN 2.12: her
-			-- stuck player's root was at the water line, but a player who gets in while the bridge
-			-- is up can be upright and just as trapped).
-			StandingStuds = 4,
+			-- What is UNDER them decides it, not how high their root is (QUINN 2.12: a root-height
+			-- rule rescued players standing ON the outer bank). The banks and the bridge deck both
+			-- top out at BankHeight (1.0) and the water at WaterTop (0.4), so a surface at or below
+			-- this is the water or the mud under it, and anything higher is something to stand on.
+			SurfaceStuds = 0.7,
+			-- ...and it has to hold this long before they are moved. One tick of insurance against a
+			-- single misread - a down-ray slipping past the deck's edge mid-crossing, say - at the
+			-- cost of half a second for someone genuinely stuck.
+			ConfirmSeconds = 0.5,
 			BandSlackStuds = 1, -- a stud outside the water band still counts as in it
 			-- Where they come out: on the dirt road, this far beyond the bridge's outer end. One
 			-- known-flat spot on the gate axis, which is where anyone crossing was heading anyway.

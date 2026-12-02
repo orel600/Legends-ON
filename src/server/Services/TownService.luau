@@ -1194,6 +1194,9 @@ end
 -- the walk BACK needs the same help as the walk out. Set and cleared in tickZones; session only -
 -- a rejoining player spawns in town anyway, so there is nothing to save.
 local gateHelpHeld: { [Player]: boolean } = {}
+-- When each player was first seen in the moat's water, so one misread cannot teleport anyone
+-- (Moat.Rescue.ConfirmSeconds). Cleared the moment they are out of it.
+local moatSince: { [Player]: number } = {}
 
 -- Asta 5 (first minute): a tutorial player near the gate at night gets the bridge lowered for them
 -- (as if they pulled the lever), so a new hero's first walk out never stops at a raised gate.
@@ -1266,20 +1269,32 @@ end
 -- geometry, not a fall they chose - and no cooldown: still in the water next tick, out again.
 local function rescueFromMoat(player: Player, character: Model, root: BasePart)
 	local position = root.Position
-	if not inMoatBand(position) then
+	-- WHAT IS UNDER THEM decides it, not how high their root is. The banks and the lowered deck both
+	-- top out at BankHeight (1.0) and the water at WaterTop (0.4), so one surface test separates
+	-- "standing on something" from "in the water" for every case at once: a body wedged at the water
+	-- line, someone upright in the water, someone on a bank, someone crossing the bridge. The root's
+	-- own height cannot: a player on the outer bank has a root at 3.7-4.0, exactly where an upright
+	-- player in the water is too (QUINN 2.12, the false rescue on the bank). No surface at all under
+	-- them - her stuck body reported FloorMaterial Air - counts as in it.
+	local inWater = inMoatBand(position)
+	if inWater then
+		local surface = MovementService.groundY(position)
+		inWater = surface == nil or surface <= Moat.Rescue.SurfaceStuds
+	end
+	if not inWater then
+		moatSince[player] = nil
 		return
 	end
-	-- How high still counts as "in the water" depends on whether a deck could be under their feet.
-	-- The lowered bridge's deck top (1.0) is only 0.6 above the water, so height alone cannot tell a
-	-- player crossing the bridge from one standing in the moat: the bridge's own footprint does.
-	-- On the deck's line with the bridge DOWN, only a body at the water line counts (0.7). Anywhere
-	-- else in the band - off to the side, or the whole width while the bridge is up - an upright
-	-- player counts too.
-	local onDeckLine = not bridgeRaised and math.abs(position.X) <= Bridge.Width / 2 + 1
-	local ceiling = Moat.WaterTop + (if onDeckLine then Moat.Rescue.HeightStuds else Moat.Rescue.StandingStuds)
-	if position.Y > ceiling then
+	-- And it has to hold for a tick before anyone is moved: insurance against a single misread.
+	local since = moatSince[player]
+	if not since then
+		moatSince[player] = os.clock()
 		return
 	end
+	if os.clock() - since < Moat.Rescue.ConfirmSeconds then
+		return
+	end
+	moatSince[player] = nil
 	local z = GATE_FACE_Z - Bridge.Length - Moat.Rescue.RoadOffsetStuds
 	local spot = Vector3.new(0, Moat.BankHeight + Moat.Rescue.StandHeight, z)
 	MovementService.exempt(character, 2) -- a server move, so the movement check is told
@@ -1358,6 +1373,7 @@ function TownService.start()
 	end)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		gateHelpHeld[player] = nil -- the hold is per session; do not keep a left player here
+		moatSince[player] = nil
 	end)
 	print(`Town built ({#folder:GetDescendants()} instances)`)
 end
