@@ -1,7 +1,7 @@
 --!strict
 -- The main story: "The Last Warden" (Nir 30.11: the player needs one big goal). Six chapters lead
 -- from the town, through the meadow camps, Frostfang Peaks and the Ember Wastes, to the Gnarlhorn.
--- It reuses what is already in the world: Hunter Bram, the camps, the landmarks, waystones and lore
+-- It reuses what is already in the world: Hunter Rowan, the camps, the landmarks, waystones and lore
 -- stones (WorldDiscoveryConfig), the world boss (WildEliteConfig). Open world only (Nir's area).
 --
 -- EVERYTHING ABOUT THE STORY IS IN THIS FILE: text, order, goals, rewards, level gates, places.
@@ -16,7 +16,7 @@
 --
 -- Step kinds (what makes the step done; the server counts all of it):
 --   "Talk"     tap the story NPC Npc (Npcs key)
---   "Reach"    walk within Radius studs of At (or of Hunter Bram, wherever WildConfig puts him: AtHunter)
+--   "Reach"    walk within Radius studs of At (or of Hunter Rowan, wherever WildConfig puts him: AtHunter)
 --   "Camp"     clear wild camp Camp (WildConfig.Camps Id) Goal times (default 1)
 --   "Kill"     finish Goal wild creatures whose type is in Creatures; Camp = where the arrow points
 --   "Discover" find landmark Place (WorldDiscoveryConfig.Places Id); done at once if already found
@@ -46,7 +46,7 @@ export type Step = {
 	Goal: number?, -- Camp / Kill / Bring count (default 1)
 	Npc: string?,
 	At: Vector3?,
-	AtHunter: boolean?, -- Reach: Hunter Bram's spot (WildConfig.Hunter.Position), follows it if he moves
+	AtHunter: boolean?, -- Reach: Hunter Rowan's spot (WildConfig.Hunter.Position), follows it if he moves
 	Radius: number?,
 	Camp: string?,
 	Creatures: { string }?,
@@ -84,7 +84,7 @@ local C = Color3.fromRGB
 local V = Vector3.new
 
 local ELDER = "Elder Maren"
-local BRAM = "Hunter Bram"
+local BRAM = "Hunter Rowan" -- WildConfig.Hunter (was "Bram", the merchant's name; renamed 30.11)
 
 local StoryConfig = {
 	HunterSpeaker = BRAM, -- the speaker name whose voice comes from WildConfig.Hunter's spot
@@ -125,7 +125,7 @@ local StoryConfig = {
 		MarkerOffset = 4.8, -- "!" over the story NPC (above its body centre)
 		CardY = 0.4, -- dialogue card: share of the screen height (Studio 30.11: 0.6 covered the HP bar)
 		CardWidth = 440,
-		-- Voiced lines: volume per speaker, set from measured loudness (Maren -16 dB, Bram -21.5 dB RMS).
+		-- Voiced lines: volume per speaker, set from measured loudness (Maren -16 dB, Rowan -21.5 dB RMS).
 		-- A voiced card stays up at least as long as its line plus VoiceTail seconds.
 		VoiceVolume = { [ELDER] = 0.6, [BRAM] = 1.1 } :: { [string]: number },
 		VoiceTail = 0.5,
@@ -200,7 +200,7 @@ local StoryConfig = {
 							Text = "So you're the new hero. Good. Our walls keep the beasts out, but they keep us in, too.",
 							Voice = "lo_vo_maren_hero",
 						},
-						{ Who = ELDER, Text = "Find Hunter Bram outside the gate. Nobody knows the forest better." },
+						{ Who = ELDER, Text = "Find Hunter Rowan outside the gate. Nobody knows the forest better." },
 					},
 				},
 				{
@@ -208,7 +208,7 @@ local StoryConfig = {
 					Kind = "Reach",
 					AtHunter = true,
 					Radius = 14,
-					Text = "Find Hunter Bram outside the gate",
+					Text = "Find Hunter Rowan outside the gate",
 					Say = {
 						{
 							Who = BRAM,
@@ -229,7 +229,7 @@ local StoryConfig = {
 					Kind = "Reach",
 					AtHunter = true,
 					Radius = 14,
-					Text = "Go back to Hunter Bram",
+					Text = "Go back to Hunter Rowan",
 					Say = {
 						{ Who = BRAM, Text = "Not bad. But biters don't pack up like that on their own." },
 						{
@@ -249,7 +249,11 @@ local StoryConfig = {
 			Title = "The Watcher's Fire",
 			MinLevel = 3,
 			Intro = {
-				{ Who = ELDER, Text = "Horns, Bram said? Then the old stories are true.", Voice = "lo_vo_maren_horns" },
+				{
+					Who = ELDER,
+					Text = "Horns, Rowan said? Then the old stories are true.",
+					Voice = "lo_vo_maren_horns",
+				},
 				{
 					Who = ELDER,
 					Text = "Read the Gate Stone, then go east to the Watcher's Tower. Someone still keeps its fire.",
