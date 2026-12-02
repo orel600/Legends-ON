@@ -97,35 +97,36 @@ function WorldDiscoveryProps.waystone(parent: Instance, ground: Vector3, yaw: nu
 		Enum.Material.Slate,
 		DECOR
 	)
-	-- glowing runes down the front and back
+	-- runes down the front and back: a column of small glyphs (a stem and a slanted tick each), painted
+	-- by day and glowing after dark (NightGlow). Zora 2 (Nir's phone video 2.12): one long neon bar with
+	-- two crossbars read as a glowing sword outline / a glitch up close.
 	for _, z in { -1.12, 1.12 } do
-		part(
-			m,
-			"Rune",
-			Vector3.new(0.35, 6, 0.1),
-			base * CFrame.new(0, 6.3, z),
-			RUNE,
-			Enum.Material.Neon,
-			DECOR_NOCOLLIDE
-		)
-		part(
-			m,
-			"Rune",
-			Vector3.new(1.6, 0.3, 0.1),
-			base * CFrame.new(0, 8, z),
-			RUNE,
-			Enum.Material.Neon,
-			DECOR_NOCOLLIDE
-		)
-		part(
-			m,
-			"Rune",
-			Vector3.new(1.2, 0.3, 0.1),
-			base * CFrame.new(0, 5, z),
-			RUNE,
-			Enum.Material.Neon,
-			DECOR_NOCOLLIDE
-		)
+		for i = 0, 3 do
+			local y = 4.1 + i * 1.45
+			local side = if i % 2 == 0 then 1 else -1
+			nightGlow(
+				part(
+					m,
+					"Rune",
+					Vector3.new(0.26, 0.95, 0.1),
+					base * CFrame.new(0, y, z),
+					RUNE,
+					Enum.Material.SmoothPlastic,
+					DECOR_NOCOLLIDE
+				)
+			)
+			nightGlow(
+				part(
+					m,
+					"Rune",
+					Vector3.new(0.62, 0.2, 0.1),
+					base * CFrame.new(side * 0.32, y + 0.18, z) * CFrame.Angles(0, 0, math.rad(side * 35)),
+					RUNE,
+					Enum.Material.SmoothPlastic,
+					DECOR_NOCOLLIDE
+				)
+			)
+		end
 	end
 	-- a floating crystal above the cap (WorldLife bobs and spins it on the client)
 	local crystal = part(
@@ -220,15 +221,20 @@ function WorldDiscoveryProps.loreStone(parent: Instance, ground: Vector3, yaw: n
 		C(150, 146, 136),
 		Enum.Material.Slate
 	)
-	for i = 0, 3 do
-		part(
-			m,
-			"Line",
-			Vector3.new(2.8 - (i % 2) * 0.8, 0.18, 0.08),
-			slab.CFrame * CFrame.new(0, 1.4 - i * 0.8, -0.52),
-			C(255, 214, 120),
-			Enum.Material.Neon,
-			DECOR_NOCOLLIDE
+	-- carved lines of text, gold-painted by day and glowing after dark (NightGlow). Zora 2 (Nir's
+	-- phone video 2.12): four thick neon bars read as yellow glitch streaks next to the stone.
+	local widths = { 2.9, 2.5, 2.8, 1.9, 2.6, 1.4 }
+	for i, width in widths do
+		nightGlow(
+			part(
+				m,
+				"Line",
+				Vector3.new(width, 0.12, 0.06),
+				slab.CFrame * CFrame.new((width - 2.9) / 2, 1.7 - (i - 1) * 0.55, -0.51),
+				C(206, 172, 108),
+				Enum.Material.SmoothPlastic,
+				DECOR_NOCOLLIDE
+			)
 		)
 	end
 	m.PrimaryPart = slab
