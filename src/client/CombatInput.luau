@@ -17,6 +17,7 @@ local ClassSkillConfig = require(ReplicatedStorage.Shared.Config.ClassSkillConfi
 local SkillSlots = require(ReplicatedStorage.Shared.Combat.SkillSlots)
 local Net = require(ReplicatedStorage.Shared.Net)
 local TouchControls = require(script.Parent.TouchControls)
+local ReadyFeedback = require(script.Parent.ReadyFeedback)
 
 local ClientConfig = CombatConfig.Client
 local Assist = ClientConfig.AttackAssist
@@ -331,6 +332,7 @@ function CombatInput.start()
 
 	local chargeToken = 0
 	local chargeAction: string? = nil -- the action of the charge being held (nil = none)
+	local chargeStartedAt = 0
 
 	local function chargeRelease()
 		local direction = attackAim()
@@ -349,6 +351,7 @@ function CombatInput.start()
 	local function beginCharge(actionId: string, direction: Vector3)
 		charging = true
 		chargeAction = actionId
+		chargeStartedAt = os.clock()
 		chargeToken += 1
 		local token = chargeToken
 		chargeRequest:FireServer("Start", actionId, direction)
@@ -412,6 +415,10 @@ function CombatInput.start()
 			attackRequest:FireServer(bindings.Throw, direction)
 		else
 			local specialId = bindings.Special
+			if ReadyFeedback.blocked(specialId) then
+				ReadyFeedback.notReady(specialId, "Special") -- on cooldown: say so instead of nothing
+				return
+			end
 			runOrBuffer(specialId, function()
 				local action = Actions.get(specialId)
 				local target = if action and action.LockOn then pickTarget(action.Range, true, isAlive) else nil
@@ -427,6 +434,12 @@ function CombatInput.start()
 	local function specialRelease()
 		local kit = currentKit()
 		if kit and charging and chargeAction ~= nil and chargeAction == kit.Bindings.SpecialHold then
+			-- a TAP (released before the hold's charge time) runs the normal special: on cooldown, say so
+			local hold = Actions.get(chargeAction)
+			local tap = hold ~= nil and hold.Charge ~= nil and os.clock() - chargeStartedAt < hold.Charge.MinSeconds
+			if tap and kit.Bindings.Special and ReadyFeedback.blocked(kit.Bindings.Special) then
+				ReadyFeedback.notReady(kit.Bindings.Special, "Special")
+			end
 			chargeRelease()
 		end
 	end
@@ -476,6 +489,10 @@ function CombatInput.start()
 			return
 		end
 		local actionId = info.ActionId
+		if ReadyFeedback.blocked(actionId) then
+			ReadyFeedback.notReady(actionId, `Skill{slot}`)
+			return
+		end
 		runOrBuffer(actionId, function()
 			local action = Actions.get(actionId)
 			local target: Model? = nil

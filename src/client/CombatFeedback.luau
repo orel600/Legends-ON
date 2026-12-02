@@ -15,6 +15,7 @@ local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local KillJuiceConfig = require(ReplicatedStorage.Shared.Config.KillJuiceConfig)
 local TankKitConfig = require(ReplicatedStorage.Shared.Config.TankKitConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
+local SkillSlots = require(ReplicatedStorage.Shared.Combat.SkillSlots)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 local MageSpellFX = require(script.Parent.MageSpellFX)
 
@@ -341,6 +342,43 @@ end
 -- Visual only: an arrow moving along the server's announced line (the server already decides hits).
 local arrows: { [number]: PVInstance } = {}
 
+local arrowStarts: { [PVInstance]: number } = {}
+local arrowStops: { [PVInstance]: number } = {}
+local ARROW_MIN_SECONDS = 0.12 -- an arrow stays on screen at least this long, even point blank
+
+-- A glowing streak + light on an arrow (any arrow model or the placeholder part).
+local function addArrowGlow(arrow: PVInstance)
+	local holder: BasePart? = if arrow:IsA("BasePart")
+		then arrow
+		elseif arrow:IsA("Model") then (arrow.PrimaryPart or arrow:FindFirstChildWhichIsA("BasePart", true))
+		else nil
+	if not holder then
+		return
+	end
+	local length = math.max(holder.Size.Z, 1)
+	local top = Instance.new("Attachment")
+	top.Position = Vector3.new(0, 0.22, length / 2)
+	top.Parent = holder
+	local bottom = Instance.new("Attachment")
+	bottom.Position = Vector3.new(0, -0.22, length / 2)
+	bottom.Parent = holder
+	local trail = Instance.new("Trail")
+	trail.Attachment0 = top
+	trail.Attachment1 = bottom
+	trail.Lifetime = 0.22
+	trail.Color = ColorSequence.new(Color3.fromRGB(255, 250, 220), Color3.fromRGB(120, 230, 255))
+	trail.Transparency = NumberSequence.new(0.1, 1)
+	trail.WidthScale = NumberSequence.new(1, 0.3)
+	trail.LightEmission = 1
+	trail.FaceCamera = true
+	trail.Parent = holder
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(150, 230, 255)
+	light.Range = 8
+	light.Brightness = 2
+	light.Parent = holder
+end
+
 -- ARI's arrow (copied to ReplicatedStorage.ModelAssets.Projectiles by the server), if the place has it.
 local function arrowTemplate(): Model?
 	local assets = ReplicatedStorage:FindFirstChild(ModelSwapConfig.ReplicatedAssets)
@@ -411,13 +449,20 @@ local function drawProjectile(payload: { [string]: any })
 		arrow = part
 	end
 	arrow:PivotTo(CFrame.lookAt(origin, origin + direction))
+	if isArrow and not SkillSlots.inArena(origin) then
+		addArrowGlow(arrow) -- open world: a bright streak + light so every shot is seen (Asta: 1 frame)
+	end
 	arrow.Parent = workspace
 	arrows[id] = arrow
 	local started = os.clock()
+	arrowStarts[arrow] = started
 	local connection: RBXScriptConnection
 	connection = RunService.RenderStepped:Connect(function()
 		local t = os.clock() - started
-		if t >= lifetime or arrows[id] ~= arrow then
+		local stopAt = arrowStops[arrow]
+		if t >= lifetime or (stopAt and os.clock() >= stopAt) or (arrows[id] ~= arrow and not stopAt) then
+			arrowStops[arrow] = nil
+			arrowStarts[arrow] = nil
 			connection:Disconnect()
 			arrow:Destroy()
 			if arrows[id] == arrow then
@@ -474,6 +519,11 @@ function CombatFeedback.start()
 			local arrow = if type(payload.id) == "number" then arrows[payload.id] else nil
 			if arrow then
 				arrows[payload.id] = nil -- the draw loop sees this and removes it
+				-- ...but never before the eye caught it: a point-blank shot ended in 1-2 frames
+				local started = arrowStarts[arrow]
+				if started then
+					arrowStops[arrow] = math.max(os.clock(), started + ARROW_MIN_SECONDS)
+				end
 			end
 			return
 		elseif kind == "CreatureTell" then
