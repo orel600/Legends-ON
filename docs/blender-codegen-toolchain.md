@@ -88,7 +88,10 @@ Files: `out/proof_sheet.png`, `out/score_log.csv`, `out/overlay_*.png`, `out/war
 
 - `blender_python_exec` runs arbitrary Python as the user. The policy limits script and output folders but is not an OS sandbox.
 - The djeada server is new: 38 stars, created 2026-02.
-- Silhouette IoU measures the outline only, not style or detail.
+- Silhouette IoU measures the outline only, not style or detail. ARI's checks after every decimate:
+  - Compare a textured front render and a 3/4 render, because collapsed UV seams can smear the texture while the outline still scores 0.987.
+  - On rig FBX, re-check that no vertex has more than 4 bone influences and that weights are normalised.
+  - Every new or changed mesh is an upload, which is Orel's call per asset (rule 7).
 
 ## Rollback
 
