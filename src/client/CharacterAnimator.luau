@@ -182,7 +182,10 @@ local function attackClips(actionId: string): AnimationConfig.AttackAnim?
 	end
 	local config = (AnimationConfig.Kits :: any)[kit]
 	local choices = Kits.choicesFor(kit)
-	local digits = string.match(actionId, `^{kit}Combo(%d+)$`)
+	-- Kits name their combo differently: WarriorCombo1, TankCombo1, but ArcherShot1 and
+	-- AssassinStab1. ComboId is that prefix when it is not "<Kit>Combo".
+	local comboId = config.ComboId or `{kit}Combo`
+	local digits = string.match(actionId, `^{comboId}(%d+)$`)
 	local step = if digits then tonumber(digits) else nil
 	if step then
 		local combo = config.Combo[choices.Combo]
@@ -214,7 +217,12 @@ local function stateClips(character: Model, state: string): AnimationConfig.Stat
 	if not entry or type(kit) ~= "string" then
 		return nil
 	end
-	return entry.ByChoice[Kits.choicesFor(kit)[entry.Pick]]
+	-- By the pick that owns the state, or the clips directly when the state has no pick to key on
+	-- (the archer's charge is always Piercing).
+	if type(entry.Pick) == "string" then
+		return entry.ByChoice[Kits.choicesFor(kit)[entry.Pick]]
+	end
+	return entry :: AnimationConfig.StateClips
 end
 
 local function stopAttack(rig: Rig, fade: number)
@@ -263,7 +271,10 @@ local function readyAttack(rig: Rig, actionId: string): Plan?
 		local entry = clips :: AnimationConfig.FullClip
 		local splits = { 0, entry.WindupEnd, entry.ActiveEnd, one.Length }
 		for i = 2, 4 do
-			if splits[i] <= splits[i - 1] or splits[i] > one.Length + 1e-3 then
+			-- Equal is allowed: an action with no active phase at all (the archer's backflip, Active
+			-- = 0) has ActiveEnd == WindupEnd, and that segment is simply held. Going BACKWARDS, or
+			-- past the end of the clip, is not.
+			if splits[i] < splits[i - 1] or splits[i] > one.Length + 1e-3 then
 				if not warnedSplits[full] then
 					warnedSplits[full] = true
 					warn(
@@ -313,7 +324,9 @@ local function playAttack(rig: Rig, actionId: string)
 			local track = if splits then plan.tracks[1] else plan.tracks[i]
 			local phase = math.max(seconds[i], AnimationConfig.MinPhaseSeconds)
 			local span = if splits then splits[i + 1] - splits[i] else track.Length
-			local speed = span / phase
+			-- A zero-length segment holds the pose for its phase instead of scrubbing (speed 0); on
+			-- the first segment there would be nothing to hold, so it plays at normal speed.
+			local speed = if span > 0 then span / phase elseif i == 1 then 1 else 0
 			track.Looped = false
 			if splits then
 				if i == 1 then
