@@ -15,6 +15,9 @@ import os
 from mathutils import Matrix, Vector
 
 STAFF = 'StaffProxy'
+# BOB fix/mage-staff-grip @55c77ea: RigGripRotationDegrees (-44.59, -90, 0). QUINN measured the crystal axis at rest
+# (test/doorway-kite @cc1cf96): body space (-0.04, +0.79, -0.61) = up and forward -> Blender (x,y,z) = (0.04, -0.61, 0.79).
+CRYSTAL_REST = Vector((0.04, -0.61, 0.79)).normalized()
 GRIP = Vector((-1.429, -0.143, -0.247))   # RightGrip attachment (RootPart space, Roblox (1.429, -0.247, -0.143))
 
 
@@ -35,7 +38,8 @@ def staff_proxy():
     ob = bpy.data.objects.new(STAFF, me); bpy.context.scene.collection.objects.link(ob)
     mat = bpy.data.materials.new('StaffProxyMat'); mat.diffuse_color = (0.45, 0.75, 1.0, 1); me.materials.append(mat)
     a = arm(); pose = snapshot(); reset_pose()
-    ob.parent = a; ob.parent_type = 'BONE'; ob.parent_bone = 'RightHand'; ob.matrix_world = Matrix.Translation(GRIP)
+    rest = Matrix.Translation(GRIP) @ Vector((0, 0, 1)).rotation_difference(CRYSTAL_REST).to_matrix().to_4x4()
+    ob.parent = a; ob.parent_type = 'BONE'; ob.parent_bone = 'RightHand'; ob.matrix_world = rest
     upd(); apply(pose)
     return ob
 
@@ -46,51 +50,48 @@ def blade_dir():          # warrior_clips' blade term now steers the staff (crys
 
 UPPER = ('UpperTorso', 'Head', 'LeftUpperArm', 'LeftLowerArm', 'LeftHand', 'RightUpperArm', 'RightLowerArm', 'RightHand')
 
-# The rest grip holds the staff ALONG the forearm, crystal towards the elbow (no wrist bend = crystal opposite the
-# forearm). So the sweeps keep the forearm pointing ahead and cock the wrist ~80 deg (wmax 100): the staff stands
-# across the forearm like a club, and the arc is a fast wiper in front of her: out to one side, up through the
-# vertical at contact, over to the other side.
+# SECOND PASS (2.12, new grip): the crystal now sits up and forward out of the fist, so the sweeps are FLAT SIDE ARCS
+# at chest-to-head height: the crystal swings out to one side, across the front, to the other side; the forearm leads
+# and the wrist turns the staff (wmax 70). Upper body only (she keeps walking).
 
-# ------------------------------------------------------------------ Staff Shock 1: forehand arc, right -> up -> left
-# Windup 0.2: chest coiled to her right, staff flat out to the right in front, the free hand raised.
-# Active 0.1: the arc over the top to her left. Recovery 0.2: the staff comes back upright beside her.
+# ------------------------------------------------------------------ Staff Shock 1: forehand sweep, right -> left
 SWEEP1 = [
     (0.00, P()),
-    (0.20, P(chest=-34, lean=-3, head=18, wmax=100,
-             rua=(0.10, -0.80, -0.59), rla=(0.30, -0.95, 0.05), blade=(-0.95, 0.10, 0.30),
+    (0.20, P(chest=-36, lean=-3, head=18, wmax=70,
+             rua=(-0.80, -0.20, -0.56), rla=(-0.75, -0.62, 0.22), blade=(-0.85, 0.30, 0.42),
              lua=(0.45, -0.75, -0.30), lla=(0.10, -0.85, 0.50)), 'lin'),
-    (0.25, P(chest=-2, lean=3, head=0, wmax=100,
-             rua=(-0.05, -0.85, -0.52), rla=(0.0, -0.95, -0.30), blade=(0.0, -0.10, 1.0),
-             lua=(0.55, -0.55, -0.62), lla=(0.30, -0.70, -0.65)), 'lin'),
-    (0.30, P(chest=30, lean=5, head=-16, wmax=100,
-             rua=(0.30, -0.85, -0.43), rla=(-0.25, -0.95, -0.15), blade=(0.95, -0.10, 0.30),
+    (0.25, P(chest=-4, lean=3, head=0, wmax=70,
+             rua=(-0.30, -0.85, -0.43), rla=(0.05, -0.98, 0.20), blade=(-0.10, -0.80, 0.59),
+             lua=(0.60, -0.40, -0.70), lla=(0.40, -0.40, -0.82)), 'lin'),
+    (0.30, P(chest=30, lean=5, head=-16, wmax=70,
+             rua=(0.25, -0.88, -0.40), rla=(0.70, -0.70, 0.12), blade=(0.85, -0.25, 0.46),
              lua=(0.55, 0.10, -0.83), lla=(0.40, 0.20, -0.89))),
-    (0.38, P(chest=32, lean=4, head=-16, wmax=100,
-             rua=(0.30, -0.80, -0.52), rla=(-0.20, -0.90, -0.40), blade=(0.95, 0.05, 0.10),
+    (0.38, P(chest=34, lean=4, head=-16, wmax=70,
+             rua=(0.30, -0.80, -0.52), rla=(0.78, -0.50, -0.10), blade=(0.80, 0.20, 0.30),
              lua=(0.50, 0.05, -0.86), lla=(0.40, 0.10, -0.91))),
     (0.50, P()),
 ]
 
-# ------------------------------------------------------------------ Staff Shock 2: backhand arc, left -> up -> right
+# ------------------------------------------------------------------ Staff Shock 2: backhand sweep, left -> right
 SWEEP2 = [
     (0.00, P()),
-    (0.20, P(chest=30, lean=-2, head=-14, wmax=100,
-             rua=(0.30, -0.80, -0.52), rla=(-0.25, -0.95, -0.15), blade=(0.95, 0.0, 0.30),
+    (0.20, P(chest=32, lean=-2, head=-14, wmax=70,
+             rua=(0.35, -0.80, -0.48), rla=(0.80, -0.30, 0.52), blade=(0.85, 0.25, 0.46),
              lua=(0.50, 0.20, -0.84), lla=(0.30, -0.40, -0.86)), 'lin'),
-    (0.25, P(chest=0, lean=3, head=0, wmax=100,
-             rua=(-0.05, -0.85, -0.52), rla=(0.0, -0.95, -0.30), blade=(0.0, -0.10, 1.0),
+    (0.25, P(chest=0, lean=3, head=0, wmax=70,
+             rua=(-0.10, -0.88, -0.46), rla=(0.0, -0.98, 0.20), blade=(0.10, -0.80, 0.59),
              lua=(0.50, -0.30, -0.81), lla=(0.30, -0.50, -0.81)), 'lin'),
-    (0.30, P(chest=-32, lean=5, head=16, wmax=100,
-             rua=(0.05, -0.85, -0.52), rla=(0.30, -0.95, -0.10), blade=(-0.95, -0.10, 0.30),
+    (0.30, P(chest=-32, lean=5, head=16, wmax=70,
+             rua=(-0.75, -0.50, -0.43), rla=(-0.80, -0.55, 0.20), blade=(-0.85, -0.25, 0.46),
              lua=(0.45, -0.70, -0.55), lla=(0.10, -0.85, 0.50))),
-    (0.38, P(chest=-34, lean=4, head=16, wmax=100,
-             rua=(0.05, -0.80, -0.60), rla=(0.25, -0.90, -0.35), blade=(-0.95, 0.05, 0.10),
+    (0.38, P(chest=-34, lean=4, head=16, wmax=70,
+             rua=(-0.85, -0.30, -0.43), rla=(-0.85, -0.30, -0.10), blade=(-0.80, 0.20, 0.30),
              lua=(0.45, -0.65, -0.60), lla=(0.15, -0.80, 0.55))),
     (0.50, P()),
 ]
 
 # name: keys; split = (WindupEnd, ActiveEnd); clip instance name = 'Mage_' + name (BOB's keys).
-# PLACEHOLDER TIMINGS (BOB, not yet signed off by DANA): the 0.20 windups and 0.20 recoveries.
+# Timings FINAL (DANA, docs/concept/kit-timings-final.md): 0.20 / 0.10 / 0.20.
 CLIPS = {
     'Combo1': dict(keys=SWEEP1, split=(0.20, 0.30), bones=UPPER),
     'Combo2': dict(keys=SWEEP2, split=(0.20, 0.30), bones=UPPER),

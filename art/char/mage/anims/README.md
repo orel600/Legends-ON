@@ -11,25 +11,22 @@ The format is the same as the Tank and the Archer: one Full clip per action, plu
 
 | Clip | Action | Length | WindupEnd | ActiveEnd | Notes |
 |---|---|---|---|---|---|
-| `Mage_Combo1` | MageCombo1, Staff Shock (0.20 / 0.10 / 0.20) | 0.50 | 0.20 | 0.30 | **upper body only**; forehand arc, right → up → left |
-| `Mage_Combo2` | MageCombo2, Staff Shock (0.20 / 0.10 / 0.20) | 0.50 | 0.20 | 0.30 | **upper body only**; backhand arc, left → up → right |
+| `Mage_Combo1` | MageCombo1, Staff Shock (0.20 / 0.10 / 0.20) | 0.50 | 0.20 | 0.30 | **upper body only**; flat forehand sweep, right → front → left |
+| `Mage_Combo2` | MageCombo2, Staff Shock (0.20 / 0.10 / 0.20) | 0.50 | 0.20 | 0.30 | **upper body only**; flat backhand sweep, left → front → right |
 
 - **Upper body only:** she isn't slowed while casting (the combo has no MoveSpeedMultiplier), so the legs and hips are left to the walk or idle.
-- **Timings:** these are BOB's resolved list for the default pick, StaffShock. The windups and recoveries are still placeholders until DANA confirms them.
+- **Timings:** final (DANA, `docs/concept/kit-timings-final.md`): 0.20 / 0.10 / 0.20.
 - **Not made:** the Bolts pick (a thrust and cast) and the other mage actions.
 
-## The staff
+## The staff (second pass, 2.12: the new grip)
 
-The Crystal Staff rides the RightHand bone. The rigged grip is `RightGrip * (90, 0, 0)`: upright along the hanging arm, with the crystal toward the elbow.
+BOB's fix/mage-staff-grip @55c77ea gives the staff a rigged rest turn: `RigGripRotationDegrees` (-44.59, -90, 0). QUINN measured the crystal axis at rest (test/doorway-kite @cc1cf96): body space (-0.04, +0.79, -0.61), so **up and forward**, 1.51 studs above the hand. The preview proxy (`StaffProxy`, 4.5 studs, not exported) is set to exactly that direction.
 
-That means a flat sideways sweep isn't possible with an unbent wrist. So the clips:
-- keep the forearm pointing ahead,
-- cock the wrist about 80° (`wmax` 100),
-- make the arc a fast wiper in front of her: out to one side, up through the vertical at contact, over to the other side.
+With the crystal up and out of the fist, the sweeps are now **flat side arcs** at chest-to-head height. The first pass was an overhead wiper, forced by the old along-the-forearm grip.
+- **Combo1:** crystal out to her right → up through the front at contact → over to her left.
+- **Combo2:** the mirror.
 
-If a flatter, wider swing is wanted later, a rigged rest-grip turn for the staff (`RigGripRotationDegrees`, as the Stormrend got on 19.11) would allow it. That is a config change for BOB, and Orel would need to say yes.
-
-The staff in the strips is a preview proxy (`StaffProxy`, 4.5 studs, crystal at +2.1). It is not exported.
+The forearm leads, and the wrist turns the staff (`wmax` 70).
 
 ## Checks
 
