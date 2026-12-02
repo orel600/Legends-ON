@@ -227,3 +227,30 @@ The images inside are recoloured W10 / W7 textures (still named `W10_Brute_color
 
 **Mesh caveat:** W12-W17 recolour the low-poly UVs. Decimation keeps the UVs, so the same textures also fit the original meshes.
 
+### Images only: 21 daily-system UI icons (added 2.12.2026, branch art/ui-icons @700a67c)
+
+These are 256² RGBA PNGs. Upload **one variant per icon**: the transparent symbol, or the `_medal` version on a leather medallion. BOB decides per UI slot, which makes 21 image uploads, not 42. Details are in `art/ui/icons/README.md`.
+
+| # | Files (pick one) | For |
+|---|---|---|
+| 73 | `assets/ui/icons/quest_kill10.png` / `quest_kill10_medal.png` | Short quest |
+| 74 | `assets/ui/icons/quest_kill15.png` / `quest_kill15_medal.png` | Short quest |
+| 75 | `assets/ui/icons/quest_waves3.png` / `quest_waves3_medal.png` | Short quest |
+| 76 | `assets/ui/icons/quest_waves4.png` / `quest_waves4_medal.png` | Short quest |
+| 77 | `assets/ui/icons/quest_upgrade1.png` / `quest_upgrade1_medal.png` | Short quest |
+| 78 | `assets/ui/icons/quest_coins100.png` / `quest_coins100_medal.png` | Short quest |
+| 79 | `assets/ui/icons/quest_kill40.png` / `quest_kill40_medal.png` | Long quest |
+| 80 | `assets/ui/icons/quest_kill100.png` / `quest_kill100_medal.png` | Long quest |
+| 81 | `assets/ui/icons/quest_waves10.png` / `quest_waves10_medal.png` | Long quest |
+| 82 | `assets/ui/icons/quest_boss1.png` / `quest_boss1_medal.png` | Long quest |
+| 83 | `assets/ui/icons/quest_win1.png` / `quest_win1_medal.png` | Long quest |
+| 84 | `assets/ui/icons/quest_stage2.png` / `quest_stage2_medal.png` | Long quest |
+| 85 | `assets/ui/icons/quest_coins300.png` / `quest_coins300_medal.png` | Long quest |
+| 86 | `assets/ui/icons/quest_nightmare1.png` / `quest_nightmare1_medal.png` | Long quest |
+| 87 | `assets/ui/icons/streak_day1.png` / `streak_day1_medal.png` | Login streak |
+| 88 | `assets/ui/icons/streak_day2.png` / `streak_day2_medal.png` | Login streak |
+| 89 | `assets/ui/icons/streak_day3.png` / `streak_day3_medal.png` | Login streak |
+| 90 | `assets/ui/icons/streak_day4.png` / `streak_day4_medal.png` | Login streak |
+| 91 | `assets/ui/icons/streak_day5.png` / `streak_day5_medal.png` | Login streak |
+| 92 | `assets/ui/icons/streak_day6.png` / `streak_day6_medal.png` | Login streak |
+| 93 | `assets/ui/icons/streak_day7.png` / `streak_day7_medal.png` | Login streak |
