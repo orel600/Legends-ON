@@ -131,15 +131,19 @@ local function startLine()
 			text ..= `  {p}/{g}`
 		end
 		label.Text = text
-		label.TextColor3 = if locked then MUTED else Theme.TextColor
-		if step ~= lastStep then
+		-- Zora 2: a level gate with a camp to clear is a real goal (arrow + white); muted only with none
+		local waiting = locked and player:GetAttribute("StoryTarget") == nil
+		label.TextColor3 = if waiting then MUTED else Theme.TextColor
+		-- a level-gate line changes with every XP gain / nearest camp: pop only when the gate starts
+		local key = if locked then `locked{n}` else step
+		if key ~= lastStep then
 			if lastStep ~= "" then
 				pop:pop(1.25, 0.3)
 			end
-			lastStep = step
+			lastStep = key
 		end
 	end
-	for _, name in { "StoryLine", "StoryLocked", "Zone", "TutorialStep" } do
+	for _, name in { "StoryLine", "StoryLocked", "StoryTarget", "Zone", "TutorialStep" } do
 		player:GetAttributeChangedSignal(name):Connect(refresh)
 	end
 	refresh()

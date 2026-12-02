@@ -65,6 +65,9 @@ export type Chapter = {
 	Id: string, -- saved: never rename (see Renamed) or reuse
 	Title: string,
 	MinLevel: number, -- hero level needed to start it (the tracker says so until then)
+	-- Zora 2 (2.12): while the hero is below MinLevel, the tracker and arrow point at the nearest
+	-- ready camp from this list (camps the story already took you to), never a dead "reach level N".
+	GrindCamps: { string }?,
 	Intro: { Line }?, -- shown when the chapter starts
 	Steps: { Step },
 	Reward: Reward,
@@ -248,6 +251,7 @@ local StoryConfig = {
 			Id = "Ch2",
 			Title = "The Watcher's Fire",
 			MinLevel = 3,
+			GrindCamps = { "WolfDen", "Bog" },
 			Intro = {
 				{
 					Who = ELDER,
@@ -298,6 +302,7 @@ local StoryConfig = {
 			Id = "Ch3",
 			Title = "The Tyrant's Trail",
 			MinLevel = 5,
+			GrindCamps = { "WolfDen", "Bog", "Grove", "Ridge" },
 			Intro = {
 				{
 					Who = BRAM,
@@ -346,7 +351,10 @@ local StoryConfig = {
 		{
 			Id = "Ch4",
 			Title = "The Frozen Titan",
-			MinLevel = 7,
+			-- Zora 2 (2.12): 7 -> 6. A story-only hero ends Ch3 at ~1,320 XP (Lv6 = 1,128, Lv7 = 1,716):
+			-- level 7 meant ~5 repeat camps right at the 20-minute mark, the first "stuck and bored" wall.
+			MinLevel = 6,
+			GrindCamps = { "Ridge", "Grove", "Hollow", "Bog" },
 			Intro = {
 				{
 					Who = ELDER,
@@ -399,6 +407,7 @@ local StoryConfig = {
 			Id = "Ch5",
 			Title = "The Smiths' Last Fire",
 			MinLevel = 9,
+			GrindCamps = { "Icehowl", "FrozenSpire", "Hollow", "Grove" },
 			Intro = {
 				{
 					Who = ELDER,
@@ -447,6 +456,7 @@ local StoryConfig = {
 			Id = "Ch6",
 			Title = "The Forest Tyrant",
 			MinLevel = 11,
+			GrindCamps = { "CinderNest", "MagmaThrone", "Icehowl", "FrozenSpire" },
 			Intro = {
 				{
 					Who = ELDER,
@@ -494,6 +504,8 @@ local StoryConfig = {
 		Line = "{text}", -- tracker line
 		Locked = "Reach hero level {level} for the next chapter",
 		LockedHint = "Next chapter at hero level {level}. Clear camps and help the townsfolk!",
+		-- the tracker while waiting for a level, with the arrow on {camp} (Zora 2)
+		LockedGoal = "Hero level {level} next ({xp} XP): clear {camp}",
 		ChapterStart = "Chapter {n}",
 		ChapterDone = "Chapter {n} complete!",
 		Unlock = "Story: Chapter {n}, {title}", -- line in the level-up popup
