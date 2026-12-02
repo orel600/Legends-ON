@@ -55,6 +55,43 @@ local UiConfig = {
 
 	-- Shop / forge item cards. Phones: on the left, but right of the Menu button and the Quests chip
 	-- (Asta 3, 1.12: at x 16 they covered both).
+	-- The gear screen (thread "Gauche 6", Nir 2.12: "where is the picture, what is on the hero and
+	-- what is in the bag?"). Left: your hero in 3D with the 8 worn-gear sockets around it. Right: the
+	-- bag as picture tiles, rarity coloured. Tap a tile = a details card with stats vs what you wear.
+	GearBag = {
+		Size = Vector2.new(740, 410), -- design size; the screen fit scales it (0.75 on phones)
+		IconFolder = "GearIcons", -- ReplicatedStorage folder the server fills (GearIcons)
+		ClassWeaponWait = 2, -- seconds before the server copies the class weapons in
+		Tile = 76,
+		TileGap = 8,
+		Socket = 58,
+		-- left column of sockets, then right column (paper-doll order)
+		LeftSlots = { "Helmet", "Amulet", "Armor", "Cape" },
+		RightSlots = { "Weapon", "Shield", "Ring", "Skin" },
+		SlotOrder = { "Weapon", "Shield", "Helmet", "Armor", "Cape", "Amulet", "Ring", "Skin" },
+		-- each class's own weapon (it shows in the Weapon socket; found weapons enchant it)
+		ClassWeapons = {
+			Warrior = "Stormrend",
+			Archer = "Stormstring Longbow",
+			Mage = "Crystal Staff",
+			Assassin = "Twin Hooks",
+			Tank = "Storm Maces",
+		} :: { [string]: string },
+		-- the picture camera: degrees turned round / looking down, and the view angle
+		IconYaw = 28,
+		IconPitch = 14,
+		IconFov = 30,
+		HeroYaw = 20, -- the hero preview starts turned this far; drag to turn
+		DragTurn = 0.6, -- degrees per pixel dragged
+		RefreshDelay = 0.35, -- seconds after an equip before the hero preview is re-copied
+		NewDot = Color3.fromRGB(255, 214, 90),
+		Better = Color3.fromRGB(120, 230, 110),
+		Worse = Color3.fromRGB(236, 96, 80),
+		-- dark well behind each picture, lit towards the top by the rarity colour
+		TileBase = Color3.fromRGB(20, 15, 12),
+		TileGlow = 0.55, -- 0..1: how strong the rarity colour lights the tile
+	},
+
 	PromptCards = {
 		CompactLeft = 150,
 		CompactForgeY = 0.44, -- the tall forge card sits a bit higher, clear of the coin counter

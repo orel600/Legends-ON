@@ -25,6 +25,7 @@ local StormrendBuilder = require(Services.StormrendBuilder)
 local StormstringBuilder = require(Services.StormstringBuilder)
 local StormMacesBuilder = require(Services.StormMacesBuilder)
 local CrystalStaffBuilder = require(Services.CrystalStaffBuilder)
+local GearIcons = require(Services.GearIcons)
 local TwinHooksBuilder = require(Services.TwinHooksBuilder)
 local ModelSwap = require(Services.ModelSwap)
 local ProjectileService = require(Services.ProjectileService)
@@ -180,6 +181,7 @@ WorldPerf.start() -- phone performance sweep of the open-world folders (after th
 ErrandService.start() -- town errands from the shopkeepers (after Town/Wild/Gather/Shop); registers onLoaded
 StoryService.start() -- the main story (after Town/Wild/WildElite/Gather/Shop/WorldDiscovery); registers onLoaded
 GearService.start() -- the Armory: craft + equip special weapons, armor, shields, skins; registers onLoaded
+GearIcons.start() -- item pictures for the gear bag that the client cannot build itself (thread "Gauche 6")
 GearLootService.start() -- gear drops from open-world monsters + the bag's equip remote (thread "Gauche 5")
 WorldBossService.start() -- the hourly world boss (after the world builders, WildElite and GearLoot)
 BossFightService.start() -- Magna 8: boss / pack-leader intros, rage, telegraphed slams, slow-motion deaths
