@@ -577,6 +577,16 @@ local CombatConfig = {
 		BarFillColor = Color3.fromRGB(90, 220, 110),
 		BarBackColor = Color3.fromRGB(40, 40, 40),
 		StateLabelHeight = 16, -- pixels, ActionState text under the overhead bar (hidden when Idle)
+		-- Only states a player can act on are written under the bar (2.12 quality audit: raw words like
+		-- "Windup" / "Recovery" showed on every bar and read as debug text). Others stay blank.
+		StateLabelText = {
+			Guarding = "Guarding",
+			Stunned = "Stunned",
+			KnockedDown = "Knocked down",
+			Frozen = "Frozen",
+			Grabbed = "Grabbed",
+			Downed = "Downed",
+		} :: { [string]: string },
 
 		ScreenBarWidth = 260, -- pixels, own bar at the bottom of the screen
 		ScreenBarHeight = 22,
