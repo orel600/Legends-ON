@@ -31,7 +31,7 @@ local WorldSceneryConfig = {
 	} :: { { X: NumberRange, Z: NumberRange, Sector: Sector } },
 
 	Apron = {
-		Reach = 720, -- studs past the walkable box on every side (the Distant peaks reach ~520 + half their width)
+		Reach = 820, -- studs past the walkable box on every side (the Distant peaks reach ~640 + half their width)
 		Top = -0.15, -- just under the walkable ground (top 0.1): never seen next to it
 		Depth = 2,
 		Ground = {
@@ -56,32 +56,35 @@ local WorldSceneryConfig = {
 		},
 		Near = { -- peaks right behind the zone cliffs (cliffs are 28-46 tall)
 			Distance = NumberRange.new(45, 120),
-			Spacing = 54,
+			Spacing = 62,
 			Height = NumberRange.new(60, 110),
 			Width = NumberRange.new(60, 100),
 			Sectors = { Snow = true, Ash = true },
 		},
 		Far = { -- the big skyline behind the snow and the ash (close: the zones are walled by cliffs)
 			Distance = NumberRange.new(170, 360),
-			Spacing = 84,
+			Spacing = 96,
 			Height = NumberRange.new(110, 210),
 			Width = NumberRange.new(120, 200),
 			Sectors = { Snow = true, Ash = true },
 		},
 		Distant = { -- round the meadow the peaks stand much further off, so it stays wide and open
-			Distance = NumberRange.new(300, 520),
-			Spacing = 90,
-			Height = NumberRange.new(90, 180),
-			Width = NumberRange.new(130, 220),
+			-- Studio 2.12 (Asta): 300-520 / up to 180 tall filled the top third of the view
+			Distance = NumberRange.new(420, 640),
+			Spacing = 110,
+			Height = NumberRange.new(80, 150),
+			Width = NumberRange.new(150, 240),
 			Sectors = { Green = true },
 		},
 		Rock = {
-			Green = { Color = C(118, 124, 136), Material = Enum.Material.Slate },
-			Snow = { Color = C(128, 140, 160), Material = Enum.Material.Slate },
+			-- darker blue-grey (Studio 2.12: pale grey peaks glowed against the black night sky; the day
+			-- haze lightens them anyway)
+			Green = { Color = C(92, 100, 118), Material = Enum.Material.Slate },
+			Snow = { Color = C(104, 116, 138), Material = Enum.Material.Slate },
 			Ash = { Color = C(78, 60, 56), Material = Enum.Material.Basalt },
 		} :: { [Sector]: { Color: Color3, Material: Enum.Material } },
 		EdgeMargin = 6, -- a hill/peak's half width stays this far short of the walkable edge
-		SnowCap = { Color = C(240, 245, 252), MinHeight = 90, Share = 0.36 }, -- top share of a peak
+		SnowCap = { Color = C(222, 230, 242), MinHeight = 90, Share = 0.36 }, -- top share of a peak
 		AshCap = { Color = C(255, 120, 40), Every = 7, Share = 0.1 }, -- every Nth Ash peak glows (a crater)
 	},
 
@@ -116,8 +119,8 @@ local WorldSceneryConfig = {
 			Materials = { Enum.Material.Grass, Enum.Material.Grass, Enum.Material.Grass, Enum.Material.Ground },
 		},
 		Flowers = {
-			Count = 46,
-			PerCluster = NumberRange.new(3, 6),
+			Count = 40,
+			PerCluster = NumberRange.new(3, 5),
 			Colors = { C(250, 246, 236), C(250, 214, 70), C(176, 120, 220), C(232, 84, 84), C(120, 170, 255) },
 		},
 		Grass = { Count = 60 }, -- tall grass tufts (3 blades)
@@ -126,6 +129,11 @@ local WorldSceneryConfig = {
 		Groves = { Count = 9, Trees = NumberRange.new(3, 6), Spread = 16 },
 	},
 
+	-- Client SkyClouds also darkens the horizon peaks and hills by night (Studio 2.12: lit by the
+	-- constant outdoor ambient they glowed pale against the black sky). Colour -> NightColor by
+	-- NightShare x the night amount.
+	HorizonNight = { NightColor = C(18, 22, 38), NightShare = 0.72, CheckSeconds = 3 },
+
 	-- Roblox dynamic clouds (client SkyClouds), blended by area. Phones keep them (Roblox lowers cloud
 	-- quality on low graphics levels by itself).
 	Clouds = {
@@ -133,7 +141,8 @@ local WorldSceneryConfig = {
 		Default = { Cover = 0.55, Density = 0.4, Color = C(255, 255, 255) },
 		Zones = {
 			Frostfang = { Cover = 0.72, Density = 0.55, Color = C(226, 234, 246) },
-			Ember = { Cover = 0.68, Density = 0.7, Color = C(110, 74, 64) },
+			-- Studio 2.12: at 0.68 the red layer had plain blue holes; a closed smoky lid instead
+			Ember = { Cover = 0.9, Density = 0.8, Color = C(96, 62, 54) },
 		} :: { [string]: CloudLook },
 	},
 }

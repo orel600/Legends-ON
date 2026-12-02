@@ -290,12 +290,13 @@ local WorldZonesConfig = {
 				-- and a little less lift keep them dark red-black against the glow; the near ground stays readable.
 				Night = {
 					-- Studio 1.12 (ccffbd3): Ambient 158,98,78 and moonlight at 1.7 still lit the far cliffs pale
-					Ambient = C(100, 56, 44),
+					-- Noelle 5 (Studio 2.12): night very dark away from the lava -> a little more lift
+					Ambient = C(116, 66, 52),
 					Brightness = 1.0,
 					-- Studio 1.12 (raycast): the far Rock cliffs lit by 150,92,72 at +0.4 read as a pale stone
 					-- band against the black sky. Less sky light, less exposure, and a red night tint.
 					OutdoorAmbient = C(124, 70, 52),
-					ExposureCompensation = 0.28,
+					ExposureCompensation = 0.4,
 					HazeDensity = 0.22, -- 0.28 washed the cliffs pale, 0.17 left the far horizon bare grey
 					-- the day's orange haze turned the far horizon a flat pale grey at night: smoky ember red
 					HazeColor = C(96, 40, 28),

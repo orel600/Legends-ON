@@ -3,18 +3,50 @@
 -- a mood per area - white fair-weather clouds over the meadow and town, a heavy pale sky over
 -- Frostfang Peaks, dark smoky clouds over the Ember Wastes. The look blends slowly when the player's
 -- Zone attribute changes. Hidden outside the open world (stage runs own their sky).
+-- Also darkens the horizon hills and peaks (WorldScenery) by night, locally (WorldSceneryConfig.HorizonNight).
 
+local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local WorldSceneryConfig = require(ReplicatedStorage.Shared.Config.WorldSceneryConfig)
 local WorldZones = require(ReplicatedStorage.Shared.WorldZones)
+local TownClock = require(ReplicatedStorage.Shared.TownClock)
 
 local Cfg = WorldSceneryConfig.Clouds
 local localPlayer = Players.LocalPlayer
 
 local SkyClouds = {}
+
+-- Horizon night tint: each part's day colour, remembered once; glowing (Neon) craters stay as they are.
+local Night = WorldSceneryConfig.HorizonNight
+local dayColor: { [BasePart]: Color3 } = {}
+local lastNight = -1
+
+local function tintHorizon()
+	local folder = workspace:FindFirstChild(WorldSceneryConfig.FolderName)
+	local horizon = folder and folder:FindFirstChild("Horizon")
+	if not horizon then
+		return
+	end
+	if next(dayColor) == nil then
+		for _, inst in horizon:GetDescendants() do
+			if inst:IsA("BasePart") and inst.Material ~= Enum.Material.Neon then
+				dayColor[inst] = inst.Color
+			end
+		end
+	end
+	local night = TownClock.nightAmount(Lighting.ClockTime)
+	if math.abs(night - lastNight) < 0.02 then
+		return
+	end
+	lastNight = night
+	local t = night * Night.NightShare
+	for p, color in dayColor do
+		p.Color = color:Lerp(Night.NightColor, t)
+	end
+end
 
 function SkyClouds.start()
 	local terrain = workspace.Terrain
@@ -28,8 +60,14 @@ function SkyClouds.start()
 	local cover, density, color = Cfg.Default.Cover, Cfg.Default.Density, Cfg.Default.Color
 	c.Cover, c.Density, c.Color = cover, density, color
 	local checkIn = 0
+	local tintIn = 0
 	local goal = Cfg.Default
 	RunService.Heartbeat:Connect(function(dt: number)
+		tintIn -= dt
+		if tintIn <= 0 then
+			tintIn = Night.CheckSeconds
+			tintHorizon()
+		end
 		checkIn -= dt
 		if checkIn <= 0 then
 			checkIn = 0.25
