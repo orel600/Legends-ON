@@ -653,17 +653,17 @@ function WorldMap.start()
 		register({ label = l, minZoom = math.huge, priority = priority })
 		return { dot = d, label = l }
 	end
-	local quest = newMarker(Colors.Quest, 18, 16, 0)
+	local quest = newMarker(Colors.Quest, 18, 16, -1) -- goals beat every name
 	local questMark = UiKit.label(quest.dot, "!", 14)
 	questMark.TextColor3 = Colors.Ink
 	questMark.TextStrokeTransparency = 1
 	questMark.ZIndex = 17
-	local story = newMarker(Colors.Quest, 18, 16, 0)
+	local story = newMarker(Colors.Quest, 18, 16, -1)
 	local storyMark = UiKit.label(story.dot, "!", 14)
 	storyMark.TextColor3 = Colors.Ink
 	storyMark.TextStrokeTransparency = 1
 	storyMark.ZIndex = 17
-	local bounty = newMarker(Colors.Quest, 16, 15, 0)
+	local bounty = newMarker(Colors.Quest, 16, 15, -1)
 	local bountyMark = UiKit.label(bounty.dot, "!", 12)
 	bountyMark.TextColor3 = Colors.Ink
 	bountyMark.TextStrokeTransparency = 1
