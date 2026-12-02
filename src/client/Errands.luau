@@ -192,6 +192,23 @@ end
 type FindView = { model: Model, prompt: ProximityPrompt?, beam: BasePart? }
 local finds: { FindView } = {}
 
+-- The beacon lives in OUR OWN folder, never inside the find model. That model is the server's and
+-- the engine streams it in and out as the player walks; a 60-stud part of ours inside it is a local
+-- instance in the middle of a subtree neither we nor the server control, and on 19552db no prompt
+-- would show on the one model that had just been given one (QUINN, 3.12). Our folder, our part.
+local beamFolder: Folder? = nil
+
+local function beamParent(): Folder
+	local folder = beamFolder
+	if not folder or not folder:IsDescendantOf(workspace) then
+		folder = Instance.new("Folder")
+		folder.Name = "ErrandBeams"
+		folder.Parent = workspace
+		beamFolder = folder
+	end
+	return folder
+end
+
 local function refreshFinds()
 	local active = player:GetAttribute("ErrandFind")
 	local ready = player:GetAttribute("ErrandReady") == true
@@ -201,6 +218,9 @@ local function refreshFinds()
 		-- Drop the ones whose model has left the world, or the list grows all session and we keep
 		-- writing Enabled on prompts inside models that are not there any more.
 		if not view.model:IsDescendantOf(workspace) then
+			if view.beam then
+				view.beam:Destroy() -- ours now, so it no longer goes away with the model
+			end
 			table.remove(finds, i)
 			continue
 		end
@@ -230,7 +250,7 @@ local function refreshFinds()
 			beam.Size = Vector3.new(h, 1.2, 1.2)
 			beam.CFrame = CFrame.new(view.model:GetPivot().Position + Vector3.new(0, h / 2, 0))
 				* CFrame.Angles(0, 0, math.rad(90))
-			beam.Parent = view.model
+			beam.Parent = beamParent()
 			view.beam = beam
 		elseif not on and view.beam then
 			view.beam:Destroy()
