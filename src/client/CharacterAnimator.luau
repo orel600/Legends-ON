@@ -114,19 +114,21 @@ local function registerClips()
 	if not (RunService:IsStudio() and AnimationConfig.StudioLocalClips) then
 		return -- a live server registers nothing: no id, no clip, the fallback plays
 	end
-	local folder = ReplicatedStorage:FindFirstChild(AnimationConfig.StudioClipsFolder)
-	if not folder then
-		return
-	end
 	local count = 0
-	for _, child in folder:GetChildren() do
-		if child:IsA("KeyframeSequence") and not clipIds[child.Name] then
-			local ok, id = pcall(function(): string
-				return KeyframeSequenceProvider:RegisterKeyframeSequence(child)
-			end)
-			if ok and type(id) == "string" and id ~= "" then
-				clipIds[child.Name] = id
-				count += 1
+	for _, folderName in AnimationConfig.StudioClipsFolders do
+		local folder = ReplicatedStorage:FindFirstChild(folderName)
+		if not folder then
+			continue -- a kit whose clips are not mounted yet
+		end
+		for _, child in folder:GetChildren() do
+			if child:IsA("KeyframeSequence") and not clipIds[child.Name] then
+				local ok, id = pcall(function(): string
+					return KeyframeSequenceProvider:RegisterKeyframeSequence(child)
+				end)
+				if ok and type(id) == "string" and id ~= "" then
+					clipIds[child.Name] = id
+					count += 1
+				end
 			end
 		end
 	end
@@ -185,7 +187,18 @@ local function attackClips(actionId: string): AnimationConfig.AttackAnim?
 	if step then
 		local combo = config.Combo[choices.Combo]
 		return if combo then combo[step] else nil
-	elseif actionId == `{kit}Special` then
+	end
+	-- Actions with their own id (the Tank's EarthBreaker / Hook / Throw): their clips directly, or
+	-- by the pick that changes the swing.
+	local byAction = if config.ByAction then config.ByAction[actionId] else nil
+	if byAction then
+		local pick = (byAction :: any).Pick
+		if type(pick) == "string" then
+			return (byAction :: any).ByChoice[(choices :: any)[pick]]
+		end
+		return byAction :: AnimationConfig.AttackAnim
+	end
+	if actionId == `{kit}Special` then
 		return config.Special[choices.Special]
 	elseif actionId == `{kit}Charge` then
 		return config.Charge[choices.Charge]

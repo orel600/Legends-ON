@@ -31,11 +31,15 @@ export type FullClip = {
 	ActiveEnd: number, -- clip seconds: where the strike ends and the recovery begins
 }
 export type AttackAnim = AttackClips | FullClip
+-- An action that is not part of a combo: its clips directly, or by the pick that changes the SWING
+-- (the Tank's EarthBreaker leaps in one variant and slams in the other, so it needs two clips).
+export type ActionAnim = AttackAnim | { Pick: string, ByChoice: { [string]: AttackAnim } }
 export type StateClips = { Enter: string, Loop: string }
 
 local AnimationConfig = {
 	StudioLocalClips = true, -- Studio: register the KeyframeSequences locally (false = Studio acts live)
-	StudioClipsFolder = "WarriorClips", -- ReplicatedStorage.<this> (default.project.json)
+	-- ReplicatedStorage.<each of these> (default.project.json mounts one folder per kit).
+	StudioClipsFolders = { "WarriorClips", "TankClips" },
 	AssetIds = {} :: { [string]: number }, -- clip name -> uploaded id (Orel's yes first)
 	LoadTimeoutSeconds = 5, -- a clip still at Length 0 after this is treated as missing
 	FadeIn = 0.06, -- into the windup / a state's entry
@@ -92,6 +96,50 @@ local AnimationConfig = {
 					Pick = "Guard",
 					ByChoice = { -- upper body only: the walk plays under it
 						Partial = { Enter = "Warrior_Guard_Raise", Loop = "Warrior_Guard_Loop" },
+					} :: { [string]: StateClips },
+				},
+			},
+		},
+
+		-- TANK (ARI, art/tank-attacks). One clip per attack: the split times are CLIP seconds and
+		-- match the action's own Windup / Active / Recovery one to one today (TankKitConfig), so
+		-- nothing is stretched. Contact frames are keyed on ActiveEnd.
+		Tank = {
+			Combo = {
+				-- the default pick; TwoHeavy has no clips yet, so it falls back
+				ThreeAlternating = {
+					{ Full = "Tank_Combo1", WindupEnd = 0.2, ActiveEnd = 0.3 }, -- 0.20 / 0.10 / 0.20
+					{ Full = "Tank_Combo2", WindupEnd = 0.2, ActiveEnd = 0.3 }, -- 0.20 / 0.10 / 0.20
+					{ Full = "Tank_Combo3", WindupEnd = 0.35, ActiveEnd = 0.45 }, -- 0.35 / 0.10 / 0.50, knockdown
+				},
+			} :: { [string]: { AttackAnim } },
+			-- The Tank's other attacks have their own action ids (TankEarthBreaker, TankHook,
+			-- TankThrow), not the generic Special / Charge, so they are listed by id.
+			ByAction = {
+				TankEarthBreaker = {
+					Pick = "EarthBreaker", -- "Leap" has no clip yet: that variant falls back
+					ByChoice = {
+						InPlace = { Full = "Tank_EarthBreaker_Release", WindupEnd = 0.15, ActiveEnd = 0.25 },
+					} :: { [string]: AttackAnim },
+				},
+				TankHook = { Full = "Tank_Hook", WindupEnd = 0.3, ActiveEnd = 0.4 }, -- 0.30 / 0.10 / 0.30
+				-- Active here is the flight (Throw.Seconds 0.4), not a 0.1 contact: 0.10 / 0.40 / 0.40
+				TankThrow = { Full = "Tank_Throw", WindupEnd = 0.1, ActiveEnd = 0.5 },
+			} :: { [string]: ActionAnim },
+			States = {
+				Charging = {
+					Pick = "EarthBreaker",
+					ByChoice = {
+						InPlace = {
+							Enter = "Tank_EarthBreaker_ChargeStart",
+							Loop = "Tank_EarthBreaker_ChargeHold",
+						},
+					} :: { [string]: StateClips },
+				},
+				Guarding = {
+					Pick = "Guard",
+					ByChoice = { -- upper body only, as the warrior's
+						X = { Enter = "Tank_Guard_Raise", Loop = "Tank_Guard_Loop" },
 					} :: { [string]: StateClips },
 				},
 			},
