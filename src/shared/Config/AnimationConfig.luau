@@ -42,7 +42,7 @@ export type StateAnim = StateClips | { Pick: string, ByChoice: { [string]: State
 local AnimationConfig = {
 	StudioLocalClips = true, -- Studio: register the KeyframeSequences locally (false = Studio acts live)
 	-- ReplicatedStorage.<each of these> (default.project.json mounts one folder per kit).
-	StudioClipsFolders = { "WarriorClips", "TankClips", "ArcherClips" },
+	StudioClipsFolders = { "WarriorClips", "TankClips", "ArcherClips", "MageClips", "AssassinClips" },
 	AssetIds = {} :: { [string]: number }, -- clip name -> uploaded id (Orel's yes first)
 	LoadTimeoutSeconds = 5, -- a clip still at Length 0 after this is treated as missing
 	FadeIn = 0.06, -- into the windup / a state's entry
@@ -102,6 +102,39 @@ local AnimationConfig = {
 					} :: { [string]: StateClips },
 				},
 			},
+		},
+
+		-- MAGE (ARI, art/mage-attacks): the basic attack only, for now. Her combo keeps the generic
+		-- id (MageCombo1..2), so it needs no ComboId. Both clips key ONLY the upper joints, because
+		-- she is not slowed while casting (her combo sets no MoveSpeedMultiplier) - the walk plays
+		-- underneath on its own, which needs no code either way.
+		Mage = {
+			Combo = {
+				-- the default pick, a 90-degree staff sweep at 10 studs; "Bolts" has no clips yet
+				StaffShock = {
+					{ Full = "Mage_Combo1", WindupEnd = 0.2, ActiveEnd = 0.3 }, -- 0.20 / 0.10 / 0.20
+					{ Full = "Mage_Combo2", WindupEnd = 0.2, ActiveEnd = 0.3 }, -- 0.20 / 0.10 / 0.20
+				},
+			} :: { [string]: { AttackAnim } },
+			States = {},
+		},
+
+		-- ASSASSIN (ARI, art/assassin-attacks): the basic attack only, for now. Her ids are
+		-- AssassinStab1..4, hence ComboId. 0.25 s a stab is the fastest chain in the game and she is
+		-- never slowed (no MoveSpeedMultiplier anywhere in her kit, and she walks at 1.15x), so these
+		-- key the upper joints only and her legs keep running.
+		Assassin = {
+			ComboId = "AssassinStab",
+			Combo = {
+				-- the default pick; "LatchFourth" (the 4th stab lands you behind) has no clips yet
+				FourStabs = {
+					{ Full = "Assassin_Stab1", WindupEnd = 0.1, ActiveEnd = 0.2 }, -- 0.10 / 0.10 / 0.05
+					{ Full = "Assassin_Stab2", WindupEnd = 0.1, ActiveEnd = 0.2 },
+					{ Full = "Assassin_Stab3", WindupEnd = 0.1, ActiveEnd = 0.2 },
+					{ Full = "Assassin_Stab4", WindupEnd = 0.1, ActiveEnd = 0.2 },
+				},
+			} :: { [string]: { AttackAnim } },
+			States = {},
 		},
 
 		-- ARCHER (ARI, art/archer-attacks). Her action ids are not the generic ones - the combo is
