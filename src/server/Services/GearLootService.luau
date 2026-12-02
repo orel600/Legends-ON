@@ -231,23 +231,27 @@ local function spawnDrop(at: Vector3, id: string, owner: Player)
 		e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
 		e.Parent = box
 	end
-	-- the ground ring: a bright rim with a darker middle, so it reads as a halo (not a plate)
+	-- the ground ring: short glowing segments round the drop, the middle left open (a halo, not a plate)
 	local ringLook = Drops.GroundRing
-	for i, d in { ringLook.Diameter, ringLook.InnerDiameter } do
-		local ring = Instance.new("Part")
-		ring.Name = if i == 1 then "Ring" else "RingInner"
-		ring.Shape = Enum.PartType.Cylinder
-		ring.Size = Vector3.new(ringLook.Thickness * i, d, d)
-		ring.CFrame = CFrame.new(base + Vector3.new(0, 0.05 + 0.01 * i, 0)) * CFrame.Angles(0, 0, math.rad(90))
-		ring.Material = if i == 1 then Enum.Material.Neon else Enum.Material.SmoothPlastic
-		ring.Color = if i == 1 then look.Color else look.Color:Lerp(Color3.new(0, 0, 0), 0.7)
-		ring.Transparency = if i == 1 then ringLook.Transparency else 0.45
-		ring.Anchored = true
-		ring.CanCollide = false
-		ring.CanQuery = false
-		ring.CanTouch = false
-		ring.CastShadow = false
-		ring.Parent = host
+	local step = 2 * math.pi / ringLook.Segments
+	local length = 2 * ringLook.Radius * math.sin(step / 2) + 0.04
+	for i = 1, ringLook.Segments do
+		local angle = (i - 0.5) * step
+		local seg = Instance.new("Part")
+		seg.Name = "Ring"
+		seg.Size = Vector3.new(length, 0.06, ringLook.Width)
+		seg.CFrame = CFrame.new(base + Vector3.new(0, 0.06, 0))
+			* CFrame.Angles(0, -angle, 0)
+			* CFrame.new(0, 0, -ringLook.Radius)
+		seg.Material = Enum.Material.Neon
+		seg.Color = look.Color
+		seg.Transparency = ringLook.Transparency
+		seg.Anchored = true
+		seg.CanCollide = false
+		seg.CanQuery = false
+		seg.CanTouch = false
+		seg.CastShadow = false
+		seg.Parent = host
 	end
 	-- the beam: taller for better tiers
 	local height = Drops.BeamHeight[item.Rarity] or 0

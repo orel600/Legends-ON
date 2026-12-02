@@ -47,9 +47,9 @@ local GearLootConfig = {
 			Color = C(215, 215, 215),
 			Metal = C(120, 112, 104),
 			MetalMaterial = Enum.Material.Metal,
-			Cloth = C(118, 90, 62),
-			Trim = C(92, 66, 44),
-			TrimMaterial = Enum.Material.Wood,
+			Cloth = C(140, 104, 66), -- lighter: the old brown read as wooden boards on the ground (Asta 3, 2.12)
+			Trim = C(110, 74, 44),
+			TrimMaterial = Enum.Material.Fabric, -- Wood grain made Common cloaks / vests look like planks
 			Gem = C(160, 150, 140),
 			GemNeon = false,
 			Sparkle = false,
@@ -158,8 +158,9 @@ local GearLootConfig = {
 		-- (Nir's phone video 2.12, Magna 9 / Zora 2)
 		BeamHeight = { Common = 3, Uncommon = 4, Rare = 7, Epic = 10, Legendary = 16 } :: { [string]: number },
 		-- a glowing ring on the ground under every drop, in its tier colour: reads as "loot here" from afar
-		GroundRing = { Diameter = 3.4, Thickness = 0.06, Transparency = 0.35, InnerDiameter = 2.6 },
-		LabelDistance = 45,
+		-- (a ring of short glowing segments, so the middle stays open: a full disc read as a plate)
+		GroundRing = { Radius = 1.7, Segments = 14, Width = 0.16, Transparency = 0.15 },
+		LabelDistance = 22, -- names only up close: at 45 several drops' names piled into one line (Asta 3, 2.12)
 		-- Asta 6 (Nir via Yami 2.12): helmets and chest armor lean toward your class. ClassBias of the
 		-- time the roll picks a base that fits your class (Fits, by player attribute "Class"); the rest
 		-- is any base, so off-class pieces still turn up. Bases not listed for any class (weapons,
