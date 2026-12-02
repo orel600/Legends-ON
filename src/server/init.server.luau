@@ -78,6 +78,7 @@ local GameAnalytics = require(Services.GameAnalytics)
 local DailyService = require(Services.DailyService)
 local TutorialRewardService = require(Services.TutorialRewardService)
 local RestRegen = require(Services.RestRegen)
+local CameraZoneService = require(Services.CameraZoneService)
 
 Remotes.init()
 
@@ -183,6 +184,7 @@ GameAnalytics.start() -- Roblox Analytics funnel + first-time events (after Pref
 DailyService.start() -- daily login streak reward (after GameAnalytics); registers onLoaded + a remote
 TutorialRewardService.start() -- coins + XP at each first-time tutorial step, server-checked proof
 RestRegen.start() -- open world: HP refills slowly out of combat (Asta 6)
+CameraZoneService.start() -- open world: trees fade for the camera (Invisicam), town keeps Zoom
 BookService.start() -- the Legends Book: creatures, places, gear, trophies -> titles (after Shop/WildElite); registers onLoaded + BookTitle
 
 -- Once, after everything started: one warning per config / model problem, then a summary line.
