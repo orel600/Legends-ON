@@ -100,6 +100,21 @@ local UiConfig = {
 
 	-- Server notices / hints (StageHud hint line: gear drops, world boss, forge...). Phones: narrower and
 	-- wrapped, so a long line never runs under the camera and skill buttons on the right.
+	-- Phone Menu sheet (SettingsPanel, Zora 2 2.12): icon tiles cut from ONE uploaded 3x3 icon sheet
+	-- (order: Class, Skills, Party / Quests, Hero, Gear / Map, Book, Settings). Roblox stores a
+	-- 1536 px upload at 1024, so a cell is 1024 / 3. Image "" = plain name buttons.
+	MenuSheet = {
+		Image = "",
+		Cell = 1024 / 3,
+		Inset = 12, -- px trimmed off each cell edge (the icons keep a wide transparent gap)
+		TileWidth = 96,
+		TileHeight = 84,
+		IconSize = 54,
+		TextSize = 14,
+		Padding = 10,
+		Gap = 6,
+	},
+
 	-- Zora 2 (2.12, Nir's phone video): at y 200 a two-line notice (72 tall) ran onto the coin counter.
 	-- CompactTop = px from the top (StageHud has no UIScale), height = two lines of 18.
 	Notices = { CompactMaxWidth = 400, CompactTextSize = 18, CompactHeight = 48, CompactTop = 160 },

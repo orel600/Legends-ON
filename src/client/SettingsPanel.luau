@@ -115,25 +115,61 @@ function SettingsPanel.start()
 			},
 			{ text = "Settings", run = SettingsPanel.open },
 		}
-		-- Three columns so 9 entries still fit a landscape phone (375 tall) under the Menu button.
+		-- Zora 2 (2.12, Nir: "a plain grid of brown buttons"): a framed sheet of icon tiles, a painted
+		-- icon over a short name, 3 columns so 9 still fit a landscape phone under the Menu button.
+		-- Icons come from one uploaded sheet (UiConfig.MenuSheet), cut with ImageRect; no id = names only.
+		local M = UiConfig.MenuSheet
+		local hasIcons = M.Image ~= ""
 		local columns = 3
 		local rows = math.ceil(#entries / columns)
+		local tileW, tileH = M.TileWidth, if hasIcons then M.TileHeight else 48
+		local pad, gap = M.Padding, M.Gap
 		local sheet = UiKit.panel(
 			gui,
-			UDim2.fromOffset(columns * 160 + 8, rows * 56 + 12),
+			UDim2.fromOffset(pad * 2 + columns * tileW + (columns - 1) * gap, pad * 2 + rows * tileH + (rows - 1) * gap),
 			UDim2.fromOffset(12, 112),
 			Vector2.zero
 		)
 		sheet.Name = "MenuSheet"
-		sheet.BackgroundTransparency = 0.08
+		sheet.BackgroundTransparency = 0.04
 		sheet.Visible = false
+		-- corner gems, like the windows (UiKit.window)
+		for _, at in { Vector2.new(0, 0), Vector2.new(1, 0), Vector2.new(0, 1), Vector2.new(1, 1) } do
+			UiKit.gem(sheet, UDim2.fromScale(at.X, at.Y), Theme.Ruby, 10)
+		end
 		local sheetPop = UiKit.scaler(sheet)
 		for index, entry in entries do
 			local column = (index - 1) % columns
 			local row = (index - 1) // columns
-			local item =
-				button(sheet, entry.text, UDim2.fromOffset(152, 48), UDim2.fromOffset(8 + column * 160, 8 + row * 56))
-			item.TextSize = 22
+			local item = button(
+				sheet,
+				if hasIcons then "" else entry.text,
+				UDim2.fromOffset(tileW, tileH),
+				UDim2.fromOffset(pad + column * (tileW + gap), pad + row * (tileH + gap))
+			)
+			item.Name = entry.text
+			item.TextSize = 16
+			if hasIcons then
+				local cell = M.Cell
+				local icon = Instance.new("ImageLabel")
+				icon.Name = "Icon"
+				icon.BackgroundTransparency = 1
+				icon.Image = M.Image
+				icon.ImageRectOffset =
+					Vector2.new(math.round(column * cell + M.Inset), math.round(row * cell + M.Inset))
+				icon.ImageRectSize = Vector2.new(cell - M.Inset * 2, cell - M.Inset * 2)
+				icon.Size = UDim2.fromOffset(M.IconSize, M.IconSize)
+				icon.AnchorPoint = Vector2.new(0.5, 0)
+				icon.Position = UDim2.new(0.5, 0, 0, 4)
+				icon.ScaleType = Enum.ScaleType.Fit
+				icon.Parent = item
+				local name = UiKit.label(item, entry.text, M.TextSize, Theme.Font)
+				name.Size = UDim2.new(1, -4, 0, M.TextSize + 2)
+				name.AnchorPoint = Vector2.new(0.5, 1)
+				name.Position = UDim2.new(0.5, 0, 1, -3)
+				name.TextColor3 = Theme.TextColor
+				name.TextStrokeTransparency = 0.4
+			end
 			item.Activated:Connect(function()
 				sheet.Visible = false
 				entry.run()
