@@ -1188,6 +1188,12 @@ local function skyBusy(): boolean
 	return false
 end
 
+-- Players who were in the tutorial this session and have not been inside the town since it ended
+-- (UiConfig.Tutorial.HoldGateHelpUntilHome). The tutorial's last step happens outside the gate, so
+-- the walk BACK needs the same help as the walk out. Set and cleared in tickZones; session only -
+-- a rejoining player spawns in town anyway, so there is nothing to save.
+local gateHelpHeld: { [Player]: boolean } = {}
+
 -- Asta 5 (first minute): a tutorial player near the gate at night gets the bridge lowered for them
 -- (as if they pulled the lever), so a new hero's first walk out never stops at a raised gate.
 local function newcomerAtGate(): boolean
@@ -1195,7 +1201,8 @@ local function newcomerAtGate(): boolean
 	for _, player in Players:GetPlayers() do
 		local character = player.Character
 		local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
-		if root and root:IsA("BasePart") and TutorialRewardService.isNewcomer(player) then
+		local helped = TutorialRewardService.isNewcomer(player) or gateHelpHeld[player] == true
+		if root and root:IsA("BasePart") and helped then
 			local flat = Vector3.new(root.Position.X, 0, root.Position.Z - GATE_Z)
 			if flat.Magnitude <= reach then
 				return true
@@ -1248,6 +1255,15 @@ local function tickZones()
 		local current = player:GetAttribute("Zone")
 		if root and root:IsA("BasePart") then
 			local zone = zoneAt(root.Position)
+			-- The gate help's hold: it starts while they are in the tutorial and ends the first time
+			-- they are inside the town after it (see gateHelpHeld).
+			if UiConfig.Tutorial.HoldGateHelpUntilHome then
+				if TutorialRewardService.isNewcomer(player) then
+					gateHelpHeld[player] = true
+				elseif gateHelpHeld[player] and zone == "Town" then
+					gateHelpHeld[player] = nil
+				end
+			end
 			if zone then
 				if current ~= zone then
 					player:SetAttribute("Zone", zone)
@@ -1297,6 +1313,9 @@ function TownService.start()
 			end
 			task.wait(TownConfig.ZoneCheckSeconds)
 		end
+	end)
+	Players.PlayerRemoving:Connect(function(player: Player)
+		gateHelpHeld[player] = nil -- the hold is per session; do not keep a left player here
 	end)
 	print(`Town built ({#folder:GetDescendants()} instances)`)
 end

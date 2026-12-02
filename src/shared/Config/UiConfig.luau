@@ -214,6 +214,11 @@ local UiConfig = {
 		NewcomerMinHealth = 1, -- wild hits never take a newcomer below this (no death before the first win)
 		-- At night the drawbridge lowers by itself while a tutorial player is this close to the gate.
 		NewcomerGateStuds = 45,
+		-- ...and the help is HELD after the tutorial ends, until that player has been inside the town
+		-- once (DANA 2.12): the last step is finished OUTSIDE the gate, so a player who finishes at
+		-- night used to turn around to a shut gate with the help already switched off. Only players
+		-- who were in the tutorial this session are held; it ends the moment they are home.
+		HoldGateHelpUntilHome = true,
 		-- The class picker that opens on a new player's arrival closes itself this long after a pick.
 		PickCloseSeconds = 0.8,
 		-- After the last step, the story picks up (StoryConfig DoneByTutorial steps) this much later, so
