@@ -139,6 +139,7 @@ local AudioConfig = {
 		Wave = { Ids = { 9119751240, 9119750762 }, Volume = 0.6 }, -- sword whip at wave start
 	} :: { [string]: Track },
 	UiCooldown = 0.12, -- seconds between two plays of the same UI sound
+	VoiceLoadSeconds = 4, -- a story voice line that has not loaded by then is skipped (the card still shows)
 }
 
 return AudioConfig
