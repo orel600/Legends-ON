@@ -34,6 +34,10 @@ export type Entry = {
 	NeedsPrimaryPart: boolean,
 	FeetPivot: boolean, -- its pivot must sit at the bottom of its box (character models)
 	AllowBasePart: boolean, -- a single Part is fine too (props, armour pieces)
+	-- true = the game has another model for this slot by design, so its absence is NOT a miss. It
+	-- stays in the list so that when someone does import it, it is still checked for class, pivot
+	-- and PrimaryPart (Validator) instead of being used unexamined.
+	Optional: boolean,
 }
 
 local ModelInventory = {}
@@ -66,6 +70,7 @@ local function entry(
 		NeedsPrimaryPart = needsPrimaryPart,
 		FeetPivot = feetPivot,
 		AllowBasePart = allowBasePart,
+		Optional = false, -- the caller sets it where a slot has a model of its own by design
 	}
 end
 
@@ -79,21 +84,21 @@ local function build(): { Entry }
 	-- visible (Nir's W11-W28, 2.12). A model named after the type itself still wins when it is there.
 	local cousinOf = ModelSwapConfig.CreatureVisualOf :: { [string]: string }
 	for _, typeId in sortedKeys(WaveConfig.CreatureTypes :: any) do
-		if cousinOf[typeId] then
-			continue
-		end
-		table.insert(
-			list,
-			entry(
-				{ ModelSwapConfig.CreaturesFolder },
-				typeId,
-				`creature {typeId}`,
-				"its placeholder box",
-				false,
-				false,
-				false
-			)
+		local cousin = cousinOf[typeId]
+		local item = entry(
+			{ ModelSwapConfig.CreaturesFolder },
+			typeId,
+			`creature {typeId}`,
+			if cousin then `its cousin {cousin}'s model` else "its placeholder box",
+			false,
+			false,
+			false
 		)
+		-- Optional, not dropped: ModelSwap prefers a model named after the type when one appears, so
+		-- an imported Creatures.W11 must still be checked for class and pivot - it just is not a miss
+		-- while it is absent, which is the normal state.
+		item.Optional = cousin ~= nil
+		table.insert(list, item)
 	end
 
 	-- Characters: the static model per kit, plus its rigged visual where that kit's flag is on.
@@ -254,19 +259,25 @@ end
 -- One line at server start: everything present, or what is missing and what the game uses instead.
 -- Returns how many are missing (0 = all there). Call it AFTER the weapon builders have run.
 function ModelInventory.report(): number
-	local list = ModelInventory.expected()
 	local missing: { string } = {}
-	for _, item in list do
+	-- An Optional entry that is simply absent is not counted at all: it is neither missing nor a
+	-- model the place is expected to have, so it must not swell the "x of y" either.
+	local wanted = 0
+	for _, item in ModelInventory.expected() do
 		local found = ModelInventory.instance(item)
+		if item.Optional and not found then
+			continue
+		end
+		wanted += 1
 		if not found or not ModelInventory.isUsable(item, found) then
 			table.insert(missing, `{ModelInventory.pathText(item)} ({item.Fallback})`)
 		end
 	end
 	if #missing == 0 then
-		print(`{LINE} all {#list} of {#list} expected models are in ServerStorage.{ModelSwapConfig.RootFolder}`)
+		print(`{LINE} all {wanted} of {wanted} expected models are in ServerStorage.{ModelSwapConfig.RootFolder}`)
 	else
 		warn(
-			`{LINE} MISSING {#missing} of {#list} expected models in ServerStorage.{ModelSwapConfig.RootFolder}: {table.concat(
+			`{LINE} MISSING {#missing} of {wanted} expected models in ServerStorage.{ModelSwapConfig.RootFolder}: {table.concat(
 				missing,
 				"; "
 			)}`

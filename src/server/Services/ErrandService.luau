@@ -31,6 +31,7 @@ local RewardService = require(script.Parent.RewardService)
 local ShopService = require(script.Parent.ShopService)
 local TownProps = require(script.Parent.TownProps)
 local WildService = require(script.Parent.WildService)
+local PromptGuard = require(script.Parent.PromptGuard)
 
 type Errand = ErrandConfig.Errand
 type Giver = ErrandConfig.Giver
@@ -429,6 +430,9 @@ local function buildFind(parent: Instance, id: string, find: ErrandConfig.Find)
 	prompt.Enabled = true -- the client turns it off locally unless this is your active find
 	prompt.Parent = base
 	prompt.Triggered:Connect(function(player: Player)
+		if not PromptGuard.allow(player, prompt) then
+			return
+		end
 		onFindPrompt(player, id)
 	end)
 	m.Parent = parent
@@ -460,6 +464,9 @@ local function hookGiver(giver: Giver): boolean
 			prompt.Exclusivity = Enum.ProximityPromptExclusivity.AlwaysShow
 			prompt.Parent = body
 			prompt.Triggered:Connect(function(player: Player)
+				if not PromptGuard.allow(player, prompt) then
+					return
+				end
 				onGiverPrompt(player, giver)
 			end)
 			return true

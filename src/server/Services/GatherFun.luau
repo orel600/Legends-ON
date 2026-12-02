@@ -12,6 +12,7 @@ local GatherFunConfig = require(ReplicatedStorage.Shared.Config.GatherFunConfig)
 local PlayerData = require(script.Parent.PlayerData)
 local Remotes = require(script.Parent.Remotes)
 local RewardService = require(script.Parent.RewardService)
+local PromptGuard = require(script.Parent.PromptGuard)
 
 local FX = "GatherFx"
 local Tools = GatherFunConfig.Tools
@@ -21,7 +22,7 @@ type ToolTier = GatherFunConfig.ToolTier
 
 -- What GatherFun needs from GatherService (passed in by init, so the two never require each other).
 type Bag = {
-	add: (player: Player, item: string, amount: number) -> (),
+	add: (player: Player, item: string, amount: number, reason: string?) -> (),
 	spend: (player: Player, costs: { [string]: number }) -> boolean,
 	count: (player: Player, item: string) -> number,
 	describe: (costs: { [string]: number }) -> string,
@@ -94,7 +95,7 @@ local function onUpgrade(player: Player)
 	end
 	if nextTier.Coins > 0 and not RewardService.spendCoins(player, nextTier.Coins, "tool upgrade") then
 		for item, amount in nextTier.Cost do
-			bagApi.add(player, item, amount) -- give the items back
+			bagApi.add(player, item, amount, "refund") -- exactly what was taken: no pet bonus on a refund
 		end
 		return
 	end
@@ -118,7 +119,11 @@ function GatherFun.addUpgradePrompt(part: BasePart, objectText: string, distance
 	prompt.UIOffset = Vector2.new(0, 90) -- under the Sell button with a clear gap (Asta 29.11: 70 touched it)
 	prompt.Exclusivity = Enum.ProximityPromptExclusivity.AlwaysShow
 	prompt.Parent = part
-	prompt.Triggered:Connect(onUpgrade)
+	prompt.Triggered:Connect(function(player: Player)
+		if PromptGuard.allow(player, prompt) then
+			onUpgrade(player)
+		end
+	end)
 end
 
 -- ===== Frenzy and lucky hits =====

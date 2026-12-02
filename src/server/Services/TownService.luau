@@ -19,6 +19,7 @@ local MarketDressing = require(script.Parent.MarketDressing)
 local TownOutline = require(ReplicatedStorage.Shared.TownOutline)
 local TownProps = require(script.Parent.TownProps)
 local TutorialRewardService = require(script.Parent.TutorialRewardService)
+local PromptGuard = require(script.Parent.PromptGuard)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 
 local Pal = TownConfig.Palette
@@ -637,7 +638,10 @@ local function buildGate()
 		prompt.RequiresLineOfSight = false
 		prompt.Enabled = false
 		prompt.Parent = entry[1]
-		prompt.Triggered:Connect(function()
+		prompt.Triggered:Connect(function(player: Player)
+			if not PromptGuard.allow(player, prompt) then
+				return -- the bell and the lever stand AT the gate: no calling the bridge down from afar
+			end
 			callDownUntil = os.clock() + Bridge.CallDownSeconds
 			playSound(TownConfig.BellSoundIds, bell, TownConfig.BellVolume)
 		end)

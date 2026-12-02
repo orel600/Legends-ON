@@ -23,6 +23,7 @@ local WildService = require(script.Parent.WildService)
 local GatherConfig = require(ReplicatedStorage.Shared.Config.GatherConfig)
 local GatherService = require(script.Parent.GatherService)
 local LevelService = require(script.Parent.LevelService)
+local PromptGuard = require(script.Parent.PromptGuard)
 
 local Hunter = WildConfig.Hunter
 local Bounties = WildConfig.Bounties
@@ -213,7 +214,11 @@ local function buildHunter(parent: Instance)
 	prompt.HoldDuration = 0
 	prompt.Exclusivity = Enum.ProximityPromptExclusivity.AlwaysShow
 	prompt.Parent = m.PrimaryPart
-	prompt.Triggered:Connect(onPrompt)
+	prompt.Triggered:Connect(function(player: Player)
+		if PromptGuard.allow(player, prompt) then
+			onPrompt(player)
+		end
+	end)
 end
 
 function WildBountyService.start()

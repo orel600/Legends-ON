@@ -112,6 +112,11 @@ local Limits = WaveConfig.Limits
 
 local CreatureService = {}
 
+-- The workspace folder every live creature sits in. Other services watch it (ZoneMonsterService), so
+-- the name lives here, beside the code that creates it, and is written down nowhere else. It is NOT
+-- ModelSwapConfig.CreaturesFolder: that one names the TEMPLATE folder inside ServerStorage.Models.
+CreatureService.FOLDER_NAME = "Creatures"
+
 local creatures: { [Model]: Creature } = {} -- every creature model still in the world (alive or corpse)
 local diedCallbacks: { DiedCallback } = {}
 local folder: Folder? = nil
@@ -1741,7 +1746,7 @@ function CreatureService.start()
 	PhysicsService:CollisionGroupSetCollidable(groups.Players, groups.Creatures, false)
 
 	local newFolder = Instance.new("Folder")
-	newFolder.Name = "Creatures"
+	newFolder.Name = CreatureService.FOLDER_NAME
 	newFolder.Parent = workspace
 	folder = newFolder
 
