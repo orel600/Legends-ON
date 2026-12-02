@@ -123,6 +123,9 @@ end
 -- Is the camera within `near` studs of the part's box (or inside it)? Ground pieces under the camera
 -- (top below the lens) never count: a low camera would fade the road under you.
 local function nearEye(part: BasePart, eye: Vector3, near: number): boolean
+	if (part.Position - eye).Magnitude > part.Size.Magnitude / 2 + near then
+		return false -- far from its bounding sphere: skip the box maths (cheap on phones)
+	end
 	local cf = part.CFrame
 	local h = part.Size / 2
 	local reachY = math.abs(cf.RightVector.Y) * h.X + math.abs(cf.UpVector.Y) * h.Y + math.abs(cf.LookVector.Y) * h.Z
@@ -184,7 +187,7 @@ function ViewFade.start()
 			-- first person / camera at the head: nothing to clear
 			if length > 1 and length < Cfg.MaxCameraDistance then
 				-- wide enough for the line's margin and for parts round the camera lens
-				local m = math.max(Cfg.Margin, Cfg.NearCamera)
+				local m = math.max(Cfg.Margin, Cfg.NearCamera * 1.3)
 				for cx = cellIndex(math.min(eye.X, target.X) - m), cellIndex(math.max(eye.X, target.X) + m) do
 					for cz = cellIndex(math.min(eye.Z, target.Z) - m), cellIndex(math.max(eye.Z, target.Z) + m) do
 						local cell = cells[key(cx, cz)]
@@ -200,7 +203,12 @@ function ViewFade.start()
 									and part.Transparency < 0.9
 									and (
 										blocks(part, eye, target)
-										or nearEye(part, eye, Cfg.NearCamera)
+										-- a faded part stays faded a little further out, so it never blinks at the edge
+										or nearEye(
+											part,
+											eye,
+											if faded[part] then Cfg.NearCamera * 1.3 else Cfg.NearCamera
+										)
 										or (knees ~= nil and solid(part) and blocks(part, eye, knees))
 									)
 								then
