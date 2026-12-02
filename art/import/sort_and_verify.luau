@@ -109,7 +109,8 @@ local ROWS = {
 	{ object = "W18_Champion", kind = "newcreature", set = "W18", piece = "W18_Champion", tris = 3770, size = Vector3.new(0.962, 0.559, 0.84), centre = Vector3.new(-0.0, 0.277, -0.0) },
 	{ object = "W25_BroodMother", kind = "newcreature", set = "W25", piece = "W25_BroodMother", tris = 3938, size = Vector3.new(0.962, 0.601, 0.872), centre = Vector3.new(-0.0, 0.301, 0.016) },
 	{ object = "W27_Ashblade", kind = "newcreature", set = "W27", piece = "W27_Ashblade", tris = 7062, size = Vector3.new(1.68, 1.676, 1.169), centre = Vector3.new(-0.0, 0.838, -0.0) },
-	{ object = "W28_CinderSeer", kind = "newcreature", set = "W28", piece = "W28_CinderSeer", tris = 7061, size = Vector3.new(0.672, 0.918, 0.427), centre = Vector3.new(-0.0, 0.459, -0.0) }
+	{ object = "W28_CinderSeer", kind = "newcreature", set = "W28", piece = "W28_CinderSeer", tris = 7061, size = Vector3.new(0.672, 0.918, 0.427), centre = Vector3.new(-0.0, 0.459, -0.0) },
+	{ object = "W19_Warlord", kind = "newcreature", set = "W19", piece = "W19_Warlord", tris = 7050, size = Vector3.new(1.68, 1.856, 1.169), centre = Vector3.new(-0.0, 0.928, -0.0) }
 }
 
 local SS = game:GetService("ServerStorage")

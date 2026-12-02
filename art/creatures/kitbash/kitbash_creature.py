@@ -60,6 +60,9 @@ PRESETS = {
     # W28 Cinder Seer (W7 root): charred bark, the moss turned to lava glow
     "seer": dict(body=(0.05, 0.25, 0.50), dark=(0.0, 0.30, 0.35), light=(0.07, 0.30, 0.90), hot=(0.10, 1.0, 1.40),
                  sat=(0.05, 0.95, 1.50), sat_hue=(0.15, 0.45)),        # only the green moss turns to lava
+    # W19 stage-2 boss (W10 stone brute): dark red basalt, the rust seams turned red-hot magma
+    "magma": dict(body=(0.01, 0.45, 0.55), dark=(0.0, 0.30, 0.25), light=(0.04, 0.25, 0.80), hot=(0.03, 1.0, 1.40),
+                  sat=(0.02, 1.0, 1.70), sat_hue=(0.0, 0.12)),
     "sickly": dict(body=(0.24, 0.26, 1.40), dark=(0.80, 0.35, 0.80), light=(0.16, 0.18, 1.10), hot=(0.15, 0.95, 1.15)),
 }
 recol = args.get("recolor") or ""
@@ -207,6 +210,19 @@ elif build == "ashblade":                            # W27: two great blades cro
         base = head + Vector((math.cos(a) * r, math.sin(a) * r * 0.8, -size.z * 0.01))
         cone(base, base + Vector((math.cos(a) * r * 0.25, math.sin(a) * r * 0.2, size.z * (0.16 if k == 0 else 0.11))), size.x * 0.025, 5, uvs["ash"])
     ring(head + Vector((0, 0, size.z * 0.005)), size.x * 0.10, size.x * 0.012, 12, 4, uvs["ember"])
+elif build == "warlord":                            # W19: great shoulder horns + a burning crown of flame spikes
+    uvs["horn"], c1 = texel_uv((0.05, 0.03, 0.03)); uvs["flame"], c2 = texel_uv((1.0, 0.25, 0.05)); c3 = None
+    head = mesh_top(lambda p: p.y < lo.y + size.y * 0.40) or Vector((0, lo.y + size.y * 0.2, hi.z))
+    for sgn in (-1, 1):
+        sh = mesh_top(lambda p, s_=sgn: s_ * p.x > size.x * 0.22 and s_ * p.x < size.x * 0.42) or Vector((sgn * size.x * 0.3, 0, hi.z))
+        base = sh - Vector((0, 0, size.z * 0.02))
+        cone(base, base + Vector((sgn * size.x * 0.20, size.y * 0.12, size.z * 0.38)), size.x * 0.06, 8, uvs["horn"],
+             bend=Vector((sgn * size.x * 0.10, -size.y * 0.06, size.z * 0.02)))
+    for k in range(5):                               # flame crown: the front spike tallest
+        a = 2 * math.pi * k / 5 - math.pi / 2; r = size.x * 0.09
+        b0 = head + Vector((math.cos(a) * r, math.sin(a) * r * 0.8, -size.z * 0.01))
+        cone(b0, b0 + Vector((0, 0, size.z * (0.17 if k == 0 else 0.12))), size.x * 0.028, 5, uvs["flame"])
+    ring(head + Vector((0, 0, size.z * 0.005)), size.x * 0.09, size.x * 0.014, 12, 4, uvs["horn"])
 elif build == "seer":                                # W28: a burning orb above the head, a halo ring and three ember shards
     uvs["lava"], c1 = texel_uv((1.0, 0.55, 0.10)); uvs["char"], c2 = texel_uv((0.03, 0.025, 0.02)); c3 = None
     head = mesh_top(lambda p: abs(p.x) < size.x * 0.25) or Vector((0, 0, hi.z))

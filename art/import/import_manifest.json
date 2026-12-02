@@ -1993,5 +1993,26 @@
    -0.0
   ],
   "texture": "embedded (recoloured W7 texture)"
+ },
+ {
+  "batch": "Creatures",
+  "file": "assets/creatures/w19_kitbash.fbx",
+  "object": "W19_Warlord",
+  "kind": "newcreature",
+  "set": "W19",
+  "piece": "W19_Warlord",
+  "target": "ServerStorage.Models.Creatures.W19.W19_Warlord",
+  "tris": 7050,
+  "size": [
+   1.68,
+   1.856,
+   1.169
+  ],
+  "centre": [
+   -0.0,
+   0.928,
+   -0.0
+  ],
+  "texture": "embedded (recoloured W10 texture)"
  }
 ]

@@ -73,3 +73,15 @@ The renders are `w27_compare.jpg` and `w28_compare.jpg`. On the first try every 
 - remove W27 / W28 from `CreatureVisualOf`;
 - set their `CreatureDressingConfig` entries (crown and blades; orb) to `Enabled = false`.
 
+## W19: the stage-2 boss (added 2.12.2026)
+
+| Slot | Base | Recolour | Kitbash | Tris | File |
+|---|---|---|---|---|---|
+| **W19 warlord** | W10 stone brute (full) | `magma`: dark red basalt; the rust seams become red-hot magma | two great black horns curving up off the shoulders, a crown of five flame spikes (the front one tallest) on a black ring | 7,050 | `assets/creatures/w19_kitbash.fbx` (`W19_Warlord`) |
+
+It is set apart from W27 Ashblade (same W10 body): **red** magma and horns, against Ashblade's **orange** embers and blades. The render is `w19_compare.jpg`.
+
+**Fit:** `CreatureVisualSize.W19 = (7, 7.75, 5.4)`. Without it the horns make the model height-bound, and it shrinks 16 %.
+
+**After the import (BOB):** remove W19 from `CreatureVisualOf`, and set its dressing (burning crown, shoulder horns, red glow) to `Enabled = false`. The red glow light can stay if wanted.
+

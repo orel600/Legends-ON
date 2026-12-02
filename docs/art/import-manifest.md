@@ -206,3 +206,11 @@ The images inside are recoloured W10 / W7 textures (still named `W10_Brute_color
 | 64 | `assets/creatures/w27_kitbash.fbx` | `W27_Ashblade` | 7,062 | 1.680×1.676×1.169 |
 | 65 | `assets/creatures/w28_kitbash.fbx` | `W28_CinderSeer` | 7,061 | 0.672×0.918×0.427 |
 
+### W19, the stage-2 boss: 1 FBX → new `ServerStorage.Models.Creatures.W19` (added 2.12.2026)
+
+| # | File | MeshPart | Tris | Size X×Y×Z |
+|---|---|---|---|---|
+| 66 | `assets/creatures/w19_kitbash.fbx` | `W19_Warlord` | 7,050 | 1.680×1.856×1.169 |
+
+**BOB:** `CreatureVisualSize.W19 = Vector3.new(7, 7.75, 5.4)`. The horns make it height-bound inside BodySize 7 × 6.5 × 5.4, which would shrink it 16 %. With the override it keeps W10's body scale.
+
