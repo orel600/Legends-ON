@@ -8,6 +8,7 @@
 --   * checks Size against the manifest (1% + 0.005); a permuted size = wrong Forward/Up in the importer (ERROR)
 --   * armour / crown: renames it to <Piece>, places it at its rig-space centre (identity rotation, the template
 --     CFrame ArmorMount reads), parents it to Models.ArmorSets.<Set> (Folder made if missing)
+--   * newcreature (W16 / W18 / W25 own models): a new Model Models.Creatures.<Wn> holding the part (PrimaryPart)
 --   * creature: swaps it into Models.Creatures.<Wn> in place of the same-name MeshPart, copying that part's CFrame,
 --     Size and surface / physics properties; the old part goes to the backup
 --   * counts triangles through EditableMesh where Studio allows it (pcall; "n/a" otherwise)
@@ -103,7 +104,10 @@ local ROWS = {
 	{ object = "W5_Quill", kind = "creature", set = "W5", piece = "W5_Quill", tris = 3399, size = Vector3.new(0.329, 0.409, 0.728), centre = Vector3.new(-0.0, 0.205, 0.0) },
 	{ object = "W6_Armored", kind = "creature", set = "W6", piece = "W6_Armored", tris = 3398, size = Vector3.new(0.513, 0.551, 0.952), centre = Vector3.new(-0.0, 0.276, -0.0) },
 	{ object = "W7_Root", kind = "creature", set = "W7", piece = "W7_Root", tris = 3399, size = Vector3.new(0.674, 0.771, 0.427), centre = Vector3.new(0.0, 0.386, 0.0) },
-	{ object = "W9_Jaw", kind = "creature", set = "W9", piece = "W9_Jaw", tris = 3398, size = Vector3.new(0.962, 0.399, 0.84), centre = Vector3.new(-0.0, 0.2, -0.0) }
+	{ object = "W9_Jaw", kind = "creature", set = "W9", piece = "W9_Jaw", tris = 3398, size = Vector3.new(0.962, 0.399, 0.84), centre = Vector3.new(-0.0, 0.2, -0.0) },
+	{ object = "W16_Warden", kind = "newcreature", set = "W16", piece = "W16_Warden", tris = 976, size = Vector3.new(0.672, 0.813, 0.318), centre = Vector3.new(-0.0, 0.407, -0.0) },
+	{ object = "W18_Champion", kind = "newcreature", set = "W18", piece = "W18_Champion", tris = 3770, size = Vector3.new(0.962, 0.559, 0.84), centre = Vector3.new(-0.0, 0.277, -0.0) },
+	{ object = "W25_BroodMother", kind = "newcreature", set = "W25", piece = "W25_BroodMother", tris = 3938, size = Vector3.new(0.962, 0.601, 0.872), centre = Vector3.new(-0.0, 0.301, 0.016) }
 }
 
 local SS = game:GetService("ServerStorage")
@@ -231,6 +235,27 @@ for _, r in ROWS do
 			part.CanTouch = false
 			part.CanQuery = false
 			part.Parent = setFolder
+		end
+		done += 1
+	elseif r.kind == "newcreature" then -- a slot's own model (W16 / W18 / W25): a new Model under Models.Creatures
+		local creatures = DRY_RUN and Models:FindFirstChild("Creatures") or ensureFolder(Models, "Creatures")
+		local old = creatures and creatures:FindFirstChild(r.set)
+		line(`{if DRY_RUN then "would make" else "made"} Models.Creatures.{r.set} with {r.object} (tris {tris}){if old then " - an existing " .. r.set .. " goes to backup" else ""}`)
+		if not DRY_RUN then
+			if old then
+				old.Parent = backupFolder("Creatures_" .. r.set)
+			end
+			local model = Instance.new("Model")
+			model.Name = r.set
+			part.Name = r.piece
+			part.CFrame = CFrame.new(r.centre)
+			part.Anchored = true
+			part.CanCollide = false
+			part.CanTouch = false
+			part.CanQuery = false
+			part.Parent = model
+			model.PrimaryPart = part
+			model.Parent = creatures
 		end
 		done += 1
 	else -- creature swap

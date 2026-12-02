@@ -1,8 +1,8 @@
 # Import manifest for MAX's Studio slot (ARI, 2.12.2026)
 
 **What this covers:**
-- 58 FBX files: the 4 new armour sets, the Claude 4k rebake, the stage-3 crown and the 7 low-poly creatures.
-- 90 MeshParts in total.
+- 61 FBX files: the 4 new armour sets, the Claude 4k rebake, the stage-3 crown, the 7 low-poly creatures and the 3 new slot models (W16 / W18 / W25).
+- 93 MeshParts in total.
 
 **What it involves:**
 - Each import uploads its meshes and the set's palette (or the creature's texture) to Orel's account. MAX confirmed Orel's yes for these.
@@ -170,3 +170,21 @@ The armour, crown and Claude files were exported exactly like the Claude D3 set 
 | 56 | `C:/Orel claude/tools-lab/out/creatures/w6_lowpoly.fbx` | `W6_Armored` | 3398 | 0.513×0.551×0.952 | W6, W15, W24 |
 | 57 | `C:/Orel claude/tools-lab/out/creatures/w7_lowpoly.fbx` | `W7_Root` | 3399 | 0.674×0.771×0.427 | W7, W17, W28 |
 | 58 | `C:/Orel claude/tools-lab/out/creatures/w9_lowpoly.fbx` | `W9_Jaw` | 3398 | 0.962×0.399×0.840 | W9, W18, W25 |
+
+### New slot models: 3 FBX → a new `ServerStorage.Models.Creatures.<Wn>` each (added 2.12.2026)
+
+From `art/creatures/kitbash/README.md` (recolour + kitbash). Each FBX carries its texture embedded. The W18 and W25 image is the recoloured W9 texture, still named `W9_Jaw_color` inside the FBX, so it uploads as a new image. W16 reuses the W8 palette.
+
+The script builds a Model `<Wn>` with the part as its PrimaryPart. An existing `<Wn>` model would go to the backup; there is none today.
+
+| # | File | MeshPart | Tris | Size X×Y×Z |
+|---|---|---|---|---|
+| 59 | `assets/creatures/w16_kitbash.fbx` | `W16_Warden` | 976 | 0.672×0.813×0.318 |
+| 60 | `assets/creatures/w18_kitbash.fbx` | `W18_Champion` | 3,770 | 0.962×0.559×0.840 |
+| 61 | `assets/creatures/w25_kitbash.fbx` | `W25_BroodMother` | 3,938 | 0.962×0.601×0.872 |
+
+**After this import, BOB's side:**
+- `ModelSwapConfig.CreatureVisualSize` W18 (4, 2.35, 4) and W25 (4.4, 2.75, 4.4),
+- remove W16, W18 and W25 from `CreatureVisualOf`,
+- set their `CreatureDressingConfig` entries to `Enabled = false`.
+
