@@ -17,9 +17,9 @@ local SkillSlots = require(ReplicatedStorage.Shared.Combat.SkillSlots)
 local FistFX = {}
 
 local PATTERN = "^TankCombo(%d+)$"
-local COLOR = Color3.fromRGB(255, 140, 40) -- warm orange
+local COLOR = Color3.fromRGB(255, 120, 30) -- warm orange (one colour: mixed white/yellow read as a dashed hoop)
 local HOT = Color3.fromRGB(255, 235, 190) -- white-hot
-local RING_SEGMENTS = 14
+local RING_SEGMENTS = 20
 local RING_FROM, RING_TO = 1, 4.6 -- studs across
 local RING_SECONDS = 0.2
 local AHEAD = 1.6 -- studs in front of the fist
@@ -30,11 +30,11 @@ local SPARKS = "rbxasset://textures/particles/sparkles_main.dds"
 -- at the fist and warm sparks along the punch.
 local function ring(at: CFrame)
 	local bars: { Part } = {}
-	for i = 1, RING_SEGMENTS do
+	for _ = 1, RING_SEGMENTS do
 		local bar = Instance.new("Part")
 		bar.Name = "PunchWave"
 		bar.Material = Enum.Material.Neon
-		bar.Color = if i % 2 == 0 then COLOR else HOT
+		bar.Color = COLOR
 		bar.Anchored = true
 		bar.CanCollide = false
 		bar.CanQuery = false
@@ -83,10 +83,10 @@ local function ring(at: CFrame)
 		local ease = 1 - (1 - t) * (1 - t) -- quad out
 		local radius = (RING_FROM + (RING_TO - RING_FROM) * ease) / 2
 		local centre = at * CFrame.new(1.2 * ease, 0, 0)
-		local length = 2 * math.pi * radius / RING_SEGMENTS * 0.8
+		local length = 2 * math.pi * radius / RING_SEGMENTS * 1.15 -- overlap: one closed ring, no dashes
 		for i, bar in bars do
 			local angle = (i / RING_SEGMENTS) * math.pi * 2
-			bar.Size = Vector3.new(0.14, 0.22 * (1 - 0.5 * t), length) -- X along the punch, Z along the ring
+			bar.Size = Vector3.new(0.14, 0.3 * (1 - 0.5 * t), length) -- X along the punch, Z along the ring
 			bar.CFrame = centre * CFrame.Angles(angle, 0, 0) * CFrame.new(0, radius, 0)
 			bar.Transparency = 0.05 + 0.95 * t
 		end

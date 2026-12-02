@@ -646,11 +646,17 @@ local function crescent(sword: Sword, seconds: number)
 		return -- too far to read on a phone: skip the beams
 	end
 	local inset = if sword.tip.Magnitude > 0 then sword.tip.Unit * c.TipInset else Vector3.zero
-	SlashArc.follow(function(): Vector3?
+	SlashArc.follow(function(): (Vector3?, Vector3?)
 		if not swords[sword.model] or not sword.handle.Parent then
-			return nil
+			return nil, nil
 		end
-		return sword.handle.CFrame * (sword.tip - inset)
+		local chest = sword.owner:FindFirstChild("UpperTorso") or sword.owner:FindFirstChild("Torso")
+		local root = ownerRoot(sword)
+		local pivot = if chest and chest:IsA("BasePart")
+			then chest.Position
+			elseif root then root.Position + Vector3.yAxis
+			else nil
+		return sword.handle.CFrame * (sword.tip - inset), pivot
 	end, seconds + c.ExtraSeconds, c)
 end
 

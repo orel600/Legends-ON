@@ -2,11 +2,15 @@
 -- A smooth slash crescent that follows a blade tip (Asta 2.12: the Trail is angular and the VFX
 -- Studio slash sprite hung on the hero's body for a second). Client only, purely visual.
 --
--- Each frame of the strike the tip is sampled; between samples the path is filled in with a
--- Catmull-Rom curve, so even a 0.09 s, 140 degree swing (5-6 frames) reads as a round arc. The arc is
--- drawn with camera-facing Beams: a wide coloured glow and a thin white-hot core, widest at the
--- blade and thinning / fading towards the tail. Every point fades out `Life` seconds after it was
--- laid, so the crescent chases the blade and is gone right after the swing.
+-- Each frame of the strike the tip is sampled together with a pivot (the hero's chest). A fast
+-- swing gives only 5-6 samples, often 60-100 degrees apart, so two samples are joined by a true
+-- circular arc round the pivot: one curved Beam whose Bezier handles (CurveSize0/1, the classic
+-- 4/3 tan(angle/4) circle fit) bend it round, Segments smooth it. No straight pieces, no corners,
+-- no gaps between blocks (Asta 2.12 on the first version). Arc points closer to the pivot than
+-- MinRadius are pushed out to it, so the crescent never crosses the hero's chest or face.
+--
+-- Two beams per gap: a wide coloured glow and a thin white-hot core, both camera-facing, widest at
+-- the blade, thinning and fading towards the tail; each sample fades `Life` seconds after it was laid.
 
 local RunService = game:GetService("RunService")
 
@@ -17,12 +21,14 @@ export type Style = {
 	CoreColor: Color3, -- the thin bright centre line
 	Width: number, -- studs, the glow at the blade
 	CoreWidth: number,
-	Life: number, -- seconds a point stays before it is gone
-	Substeps: number, -- curve points between two frame samples
-	MaxPoints: number, -- safety cap per arc
+	Life: number, -- seconds a sample stays before it is gone
+	MinRadius: number, -- studs from the pivot: the arc stays at least this far out (off the body)
+	Segments: number, -- beam segments per gap (smoothness)
+	MaxGaps: number, -- safety cap per arc
 }
 
-type Point = { at: Vector3, born: number }
+type Sample = { at: Vector3, pivot: Vector3, born: number }
+type Gap = { a0: Attachment, a1: Attachment, glow: Beam, core: Beam }
 
 local holder: Part? = nil
 
@@ -44,12 +50,7 @@ local function anchor(): Part
 	return part
 end
 
-local function catmull(p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, t: number): Vector3
-	local t2, t3 = t * t, t * t * t
-	return 0.5 * ((2 * p1) + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (3 * p1 - p0 - 3 * p2 + p3) * t3)
-end
-
-local function beam(a0: Attachment, a1: Attachment, color: Color3, parent: Instance): Beam
+local function beam(a0: Attachment, a1: Attachment, color: Color3, segments: number, parent: Instance): Beam
 	local b = Instance.new("Beam")
 	b.Attachment0 = a0
 	b.Attachment1 = a1
@@ -57,100 +58,102 @@ local function beam(a0: Attachment, a1: Attachment, color: Color3, parent: Insta
 	b.LightEmission = 1
 	b.LightInfluence = 0
 	b.FaceCamera = true
-	b.Segments = 1
+	b.Segments = segments
 	b.Parent = parent
 	return b
 end
 
--- Follows `sample()` (the tip in world space, nil = stop) for `seconds`, starting now.
-function SlashArc.follow(sample: () -> Vector3?, seconds: number, style: Style)
+-- Lays one gap from sample `p` to sample `q` as a circular arc round their mean pivot.
+local function fit(gap: Gap, p: Sample, q: Sample, minRadius: number)
+	local pivot = (p.pivot + q.pivot) / 2
+	local ra, rb = p.at - pivot, q.at - pivot
+	-- keep the arc off the body: push both ends out to MinRadius (same direction)
+	if ra.Magnitude < minRadius and ra.Magnitude > 1e-3 then
+		ra = ra.Unit * minRadius
+	end
+	if rb.Magnitude < minRadius and rb.Magnitude > 1e-3 then
+		rb = rb.Unit * minRadius
+	end
+	local a, b = pivot + ra, pivot + rb
+	local normal = ra:Cross(rb)
+	local angle = if ra.Magnitude > 1e-3 and rb.Magnitude > 1e-3
+		then math.acos(math.clamp(ra.Unit:Dot(rb.Unit), -1, 1))
+		else 0
+	if normal.Magnitude < 1e-4 or angle < math.rad(2) then
+		-- (nearly) straight: a plain beam
+		local along = b - a
+		local x = if along.Magnitude > 1e-4 then along.Unit else Vector3.xAxis
+		local up = if math.abs(x.Y) < 0.95 then Vector3.yAxis else Vector3.zAxis
+		local y = (up - x * up:Dot(x)).Unit
+		gap.a0.CFrame = CFrame.fromMatrix(a, x, y)
+		gap.a1.CFrame = CFrame.fromMatrix(b, x, y)
+		gap.glow.CurveSize0, gap.glow.CurveSize1 = 0, 0
+		gap.core.CurveSize0, gap.core.CurveSize1 = 0, 0
+		return
+	end
+	local n = normal.Unit
+	local ta = n:Cross(ra).Unit -- turning from ra towards rb
+	local tb = n:Cross(rb).Unit
+	local radius = (ra.Magnitude + rb.Magnitude) / 2
+	local handle = 4 / 3 * math.tan(angle / 4) * radius
+	-- Beam control points: Attachment0 + CurveSize0 * Axis0 and Attachment1 - CurveSize1 * Axis1
+	gap.a0.CFrame = CFrame.fromMatrix(a, ta, n)
+	gap.a1.CFrame = CFrame.fromMatrix(b, tb, n)
+	gap.glow.CurveSize0, gap.glow.CurveSize1 = handle, handle
+	gap.core.CurveSize0, gap.core.CurveSize1 = handle, handle
+end
+
+-- Follows `sample()` (tip and pivot in world space, nil = stop) for `seconds`, starting now.
+function SlashArc.follow(sample: () -> (Vector3?, Vector3?), seconds: number, style: Style)
 	local root = anchor()
 	local folder = Instance.new("Folder")
 	folder.Name = "SlashArc"
 	folder.Parent = root
-	local samples: { Point } = {} -- raw frame samples
-	local points: { Point } = {} -- the smoothed curve
-	local attachments: { Attachment } = {}
-	local glows: { Beam } = {}
-	local cores: { Beam } = {}
+	local samples: { Sample } = {}
+	local gaps: { Gap } = {}
 	local started = os.clock()
 	local sampling = true
 	local connection: RBXScriptConnection? = nil
 
-	local function addSample(at: Vector3, now: number)
+	local function addSample(at: Vector3, pivot: Vector3, now: number)
 		local last = samples[#samples]
 		if last and (last.at - at).Magnitude < 0.05 then
 			return
 		end
-		table.insert(samples, { at = at, born = now })
-		local n = #samples
-		if n < 2 then
-			table.insert(points, { at = at, born = now })
+		table.insert(samples, { at = at, pivot = pivot, born = now })
+		if #samples < 2 or #gaps >= style.MaxGaps then
 			return
 		end
-		-- fill the segment samples[n-1] -> samples[n] (the end tangent uses a mirrored next point)
-		local p1, p2 = samples[n - 1], samples[n]
-		local p0 = if n >= 3 then samples[n - 2].at else p1.at - (p2.at - p1.at)
-		local p3 = p2.at + (p2.at - p1.at)
-		for i = 1, style.Substeps do
-			local t = i / style.Substeps
-			table.insert(points, {
-				at = catmull(p0, p1.at, p2.at, p3, t),
-				born = p1.born + (p2.born - p1.born) * t,
-			})
-		end
-		-- the previous segment's end tangent can now use the real next point: refit it
-		if n >= 3 then
-			local q0 = if n >= 4 then samples[n - 3].at else samples[n - 2].at - (samples[n - 1].at - samples[n - 2].at)
-			local q1, q2 = samples[n - 2], samples[n - 1]
-			local first = #points - 2 * style.Substeps + 1
-			for i = 1, style.Substeps do
-				local point = points[first + i - 1]
-				if point then
-					point.at = catmull(q0, q1.at, q2.at, p2.at, i / style.Substeps)
-				end
-			end
-		end
-		while #points > style.MaxPoints do
-			table.remove(points, 1)
-		end
+		local a0 = Instance.new("Attachment")
+		a0.Parent = root
+		local a1 = Instance.new("Attachment")
+		a1.Parent = root
+		local gap: Gap = {
+			a0 = a0,
+			a1 = a1,
+			glow = beam(a0, a1, style.Color, style.Segments, folder),
+			core = beam(a0, a1, style.CoreColor, style.Segments, folder),
+		}
+		table.insert(gaps, gap)
+		fit(gap, samples[#samples - 1], samples[#samples], style.MinRadius)
 	end
 
 	local function draw(now: number)
-		-- one attachment per point, one glow + one core beam per gap
-		while #attachments < #points do
-			local a = Instance.new("Attachment")
-			a.Parent = root
-			table.insert(attachments, a)
-		end
-		while #glows < #points - 1 do
-			local i = #glows + 1
-			table.insert(glows, beam(attachments[i], attachments[i + 1], style.Color, folder))
-			table.insert(cores, beam(attachments[i], attachments[i + 1], style.CoreColor, folder))
-		end
-		for i, point in points do
-			attachments[i].WorldPosition = point.at
-		end
-		for i = 1, #glows do
-			local a, b = points[i], points[i + 1]
-			local glow, core = glows[i], cores[i]
-			if not a or not b then
-				glow.Enabled = false
-				core.Enabled = false
-				continue
-			end
-			local fadeA = math.clamp((now - a.born) / style.Life, 0, 1)
-			local fadeB = math.clamp((now - b.born) / style.Life, 0, 1)
+		for i, gap in gaps do
+			local p, q = samples[i], samples[i + 1]
+			local fadeA = math.clamp((now - p.born) / style.Life, 0, 1)
+			local fadeB = math.clamp((now - q.born) / style.Life, 0, 1)
 			local keepA, keepB = 1 - fadeA, 1 - fadeB
-			glow.Enabled = keepB > 0
-			core.Enabled = keepB > 0
-			if keepB <= 0 then
+			local on = keepB > 0
+			gap.glow.Enabled = on
+			gap.core.Enabled = on
+			if not on then
 				continue -- gone: no new sequences for it
 			end
-			glow.Width0, glow.Width1 = style.Width * keepA, style.Width * keepB
-			core.Width0, core.Width1 = style.CoreWidth * keepA, style.CoreWidth * keepB
-			glow.Transparency = NumberSequence.new(0.35 + 0.65 * fadeA, 0.35 + 0.65 * fadeB)
-			core.Transparency = NumberSequence.new(0.05 + 0.95 * fadeA, 0.05 + 0.95 * fadeB)
+			gap.glow.Width0, gap.glow.Width1 = style.Width * keepA, style.Width * keepB
+			gap.core.Width0, gap.core.Width1 = style.CoreWidth * keepA, style.CoreWidth * keepB
+			gap.glow.Transparency = NumberSequence.new(0.35 + 0.65 * fadeA, 0.35 + 0.65 * fadeB)
+			gap.core.Transparency = NumberSequence.new(0.05 + 0.95 * fadeA, 0.05 + 0.95 * fadeB)
 		end
 	end
 
@@ -159,8 +162,9 @@ function SlashArc.follow(sample: () -> Vector3?, seconds: number, style: Style)
 			connection:Disconnect()
 			connection = nil
 		end
-		for _, a in attachments do
-			a:Destroy()
+		for _, gap in gaps do
+			gap.a0:Destroy()
+			gap.a1:Destroy()
 		end
 		folder:Destroy()
 	end
@@ -168,15 +172,18 @@ function SlashArc.follow(sample: () -> Vector3?, seconds: number, style: Style)
 	connection = RunService.Heartbeat:Connect(function()
 		local now = os.clock()
 		if sampling then
-			local at = if folder.Parent then sample() else nil
-			if at and now - started <= seconds then
-				addSample(at, now)
+			local at, pivot = nil, nil
+			if folder.Parent then
+				at, pivot = sample()
+			end
+			if at and pivot and now - started <= seconds then
+				addSample(at, pivot, now)
 			else
 				sampling = false
 			end
 		end
 		draw(now)
-		local newest = points[#points]
+		local newest = samples[#samples]
 		if not sampling and (not newest or now - newest.born > style.Life) then
 			finish()
 		end
