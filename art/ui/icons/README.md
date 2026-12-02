@@ -1,36 +1,36 @@
-# Daily-system icons (ARI, 2.12.2026, MAX: Retention milestone; local only, not uploaded)
+# Daily-system icons v2 (ARI, 2.12.2026; slots measured by BOB; local only, not uploaded)
 
-There are 21 icons: one per Short quest, one per Long quest (DANA's `docs/concept/quest-pool-v2-brief.md`) and one per login-streak day (`DailyConfig.Rewards`, day 7 the big one).
+There are **13 icons**: 6 quest **kinds** and 7 streak **days**. They're drawn procedurally by `make_icons.py` (numpy + cv2, no credits), as flat low-poly facets in the UiConfig palette. Each is a 256² RGBA PNG with a transparent background, **no text**, and one silhouette plus one accent colour, bright on the dark-oak panel (44, 32, 24).
 
-They are drawn procedurally by `make_icons.py` (numpy + cv2, tools-lab venv):
-- no credits, nothing generated, nothing uploaded;
-- flat low-poly faceted shapes in the **UiConfig palette** (dark oak, gold trim, ruby / emerald / sapphire / amethyst, parchment white);
-- a thick Ink outline, so they read at **48 px** (see `preview_48px_x3.png`: each icon at 48 px, enlarged 3× with no smoothing);
-- drawn at 1024 and exported at **256²** as RGBA PNG.
+## Where they go (BOB, measured in QuestTracker / DailyCard)
 
-**Two variants per icon:**
-- `assets/ui/icons/<name>.png`: the symbol on a transparent background, for a frame that's already styled.
-- `<name>_medal.png`: on a round leather medallion with a gold rim, for places with no frame.
+| UI | Slot | Key | Files |
+|---|---|---|---|
+| Quest rows (QuestTracker): the icon at the row's left | **24 × 24 px**, ScaleType Fit | quest **Kind** (`QuestConfig.Icons`, kind → id) | `assets/ui/icons/quest_Kill.png`, `quest_WaveCleared.png`, `quest_BossKill.png`, `quest_StageWon.png`, `quest_Upgrade.png`, `quest_CoinsEarned.png` |
+| Streak tiles (DailyCard, 7 tiles of 54 × 66) | **32 × 32 px**, ScaleType Fit | day 1..7 (`DailyConfig.Icons`) | `assets/ui/icons/streak_day1.png` … `streak_day7.png` |
 
-BOB picks one variant per slot, and only those get uploaded.
+**Keyed by kind, not by quest id.** Ids carry goal numbers that get re-tuned (kill40 → kill10), so an id-keyed icon would orphan itself. "Kill 10" and "kill 15" share the Kill icon. A per-id override can come later, if ever (BOB).
 
-| Group | Icon | Motif |
-|---|---|---|
-| Short | `quest_kill10`, `quest_kill15` | broadsword + ruby count badge |
-| Short | `quest_waves3`, `quest_waves4` | three rising sapphire chevrons + count |
-| Short | `quest_upgrade1` | anvil + green up arrow (forge / trainer) |
-| Short | `quest_coins100` | coin stack + emerald 100 |
-| Long | `quest_kill40`, `quest_kill100` | broadsword + count |
-| Long | `quest_waves10` | chevrons + 10 |
-| Long | `quest_boss1` | horned skull |
-| Long | `quest_win1`, `quest_stage2` | red flag 1 / blue flag 2 (stage clear) |
-| Long | `quest_coins300` | taller coin stack + 300 |
-| Long | `quest_nightmare1` | amethyst crescent moon + gem, badge 1 |
-| Streak | `streak_day1` … `streak_day6` | a coin stack that grows every two days + the day number |
-| Streak | `streak_day7` | a treasure chest with a sapphire gem and gold rays + ruby 7 (the big one) |
+| Icon | Motif |
+|---|---|
+| Kill | a broadsword, point up-right |
+| WaveCleared | two bold rising sapphire chevrons |
+| BossKill | a horned bone skull |
+| StageWon | a ruby flag on a pole |
+| Upgrade | a forge hammer (steel head) |
+| CoinsEarned | a gold coin stack |
+| Day 1 → 6 | a gold coin stack that grows every two days (1, 1, 2, 2, 3, 3 coins); even days carry an emerald on the top coin |
+| Day 7 | a treasure chest with a sapphire and gold rays. The tile is the same 54 px as the others, so day 7 stands out by design, not size. Widening that tile is DANA's call |
 
-**Key:** the quest icons use DANA's v2 ids (`quest_<Id>`). The `kill10` … `coins100` and `waves10` ids exist only after BOB applies the v2 pool. `earn300` / `waves8` on today's main map to `quest_coins300` / `quest_waves10`, if wanted.
+## Checks
 
-**Not checked in a real UI:** BOB's sizes and slots are pending. The 48 px check is offline (`preview_48px_x3.png`).
+`preview_phone_sizes_x5.png` shows each icon at its real slot size on the panel colour, enlarged 5× with no smoothing: the kinds at 24 px, the days at 32 px. All 13 read.
 
-Re-run `python art/ui/icons/make_icons.py` after any change; it rewrites `assets/ui/icons/` and both previews.
+## History
+
+v1 (21 icons keyed by quest id, with number badges, at 48 px, plus medallion variants) is kept in `_superseded_v1/`. BOB's measurement replaced it:
+- the real slots are 24 and 32 px;
+- the UI supplies the text, so the images carry none;
+- kind keys survive balance passes.
+
+Re-run `python art/ui/icons/make_icons.py` after any change.
