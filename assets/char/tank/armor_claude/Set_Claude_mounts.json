@@ -1,6 +1,6 @@
 {
  "set": "Claude",
- "version": "REV D5 (17.11.2026): sleeve = lames 1-4 + an upper-arm tube (2 overlapping plates + violet band) wrapping the whole biceps; only Set_Claude_Shoulder.fbx changed (D4 kept as Set_Claude_Shoulder_v2.fbx). D4: single-sided winding fixed; ShoulderCap unchanged from D3",
+ "version": "REV D5 (17.11.2026): sleeve = lames 1-4 + an upper-arm tube (2 overlapping plates + violet band) wrapping the whole biceps; only Set_Claude_Shoulder.fbx changed (D4 kept as Set_Claude_Shoulder_v2.fbx). D4: single-sided winding fixed; ShoulderCap unchanged from D3 -> REBAKE 4k (2.12.2026, ARI, MAX approved): welded + collapse-decimated per piece, same names / pivots / palette UVs; D5 kept as *_D5.fbx",
  "frame": "Roblox/FBX: Y up, front -Z, wearer-left -X, studs; rig space = tank rig at rest, hips at 0,0,0",
  "texture": "Set_Claude_palette.png (one shared palette; every piece has ONE material). Cyan cells = glow trims: real glow needs Neon/VFX at runtime.",
  "mount_rule": "Each MeshPart is rigid. At spawn (rig at rest), offset = boneRestWorldCFrame:Inverse() * partRestCFrame, where partRestCFrame is the part's CFrame in the imported model placed at the rig's rest frame (rig space). Each frame: part.CFrame = bone.TransformedWorldCFrame * offset.",
@@ -17,7 +17,7 @@
    "Boot_R"
   ]
  },
- "tris_total": 13894,
+ "tris_total": 3982,
  "pieces": {
   "Back": {
    "object": "Set_Claude_Back",
@@ -28,7 +28,7 @@
     0.92,
     -0.0
    ],
-   "tris": 1160,
+   "tris": 310,
    "file": "Set_Claude_Back.fbx"
   },
   "Boot_L": {
@@ -40,7 +40,7 @@
     -2.3288,
     0.0357
    ],
-   "tris": 520,
+   "tris": 163,
    "file": "Set_Claude_Boot.fbx"
   },
   "Boot_R": {
@@ -52,7 +52,7 @@
     -2.3288,
     0.0357
    ],
-   "tris": 520,
+   "tris": 163,
    "file": "Set_Claude_Boot.fbx"
   },
   "Chest": {
@@ -64,7 +64,7 @@
     0.92,
     -0.0
    ],
-   "tris": 4320,
+   "tris": 1029,
    "file": "Set_Claude_Chest.fbx"
   },
   "Forearm_L": {
@@ -76,7 +76,7 @@
     0.7475,
     0.0357
    ],
-   "tris": 382,
+   "tris": 133,
    "file": "Set_Claude_Forearm.fbx"
   },
   "Forearm_R": {
@@ -88,7 +88,7 @@
     0.7475,
     0.0357
    ],
-   "tris": 382,
+   "tris": 133,
    "file": "Set_Claude_Forearm.fbx"
   },
   "Hip_L": {
@@ -100,7 +100,7 @@
     0.0,
     0.0
    ],
-   "tris": 560,
+   "tris": 173,
    "file": "Set_Claude_Hip.fbx"
   },
   "Hip_R": {
@@ -112,7 +112,7 @@
     0.0,
     0.0
    ],
-   "tris": 560,
+   "tris": 172,
    "file": "Set_Claude_Hip.fbx"
   },
   "Knee_L": {
@@ -124,7 +124,7 @@
     -1.15,
     -0.0357
    ],
-   "tris": 392,
+   "tris": 135,
    "file": "Set_Claude_Knee.fbx"
   },
   "Knee_R": {
@@ -136,7 +136,7 @@
     -1.15,
     -0.0357
    ],
-   "tris": 392,
+   "tris": 135,
    "file": "Set_Claude_Knee.fbx"
   },
   "Shin_L": {
@@ -148,7 +148,7 @@
     -1.15,
     -0.0357
    ],
-   "tris": 536,
+   "tris": 167,
    "file": "Set_Claude_Shin.fbx"
   },
   "Shin_R": {
@@ -160,7 +160,7 @@
     -1.15,
     -0.0357
    ],
-   "tris": 536,
+   "tris": 167,
    "file": "Set_Claude_Shin.fbx"
   },
   "Shoulder_L": {
@@ -172,7 +172,7 @@
     1.84,
     -0.0
    ],
-   "tris": 1088,
+   "tris": 294,
    "file": "Set_Claude_Shoulder.fbx"
   },
   "Shoulder_R": {
@@ -184,7 +184,7 @@
     1.84,
     -0.0
    ],
-   "tris": 1088,
+   "tris": 294,
    "file": "Set_Claude_Shoulder.fbx"
   },
   "Thigh_L": {
@@ -196,7 +196,7 @@
     -0.0,
     0.0
    ],
-   "tris": 366,
+   "tris": 128,
    "file": "Set_Claude_Thigh.fbx"
   },
   "Thigh_R": {
@@ -208,7 +208,7 @@
     -0.0,
     0.0
    ],
-   "tris": 356,
+   "tris": 126,
    "file": "Set_Claude_Thigh.fbx"
   },
   "ShoulderCap_L": {
@@ -220,7 +220,7 @@
     1.84,
     -0.0
    ],
-   "tris": 368,
+   "tris": 130,
    "file": "Set_Claude_ShoulderCap.fbx"
   },
   "ShoulderCap_R": {
@@ -232,7 +232,7 @@
     1.84,
     -0.0
    ],
-   "tris": 368,
+   "tris": 130,
    "file": "Set_Claude_ShoulderCap.fbx"
   }
  },
