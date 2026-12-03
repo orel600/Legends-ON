@@ -15,13 +15,15 @@ HAZE, EMBERS, SPARKS = 'rbxassetid://4510290214', 'rbxassetid://12156297119', 'r
 BOLT, IMPACT = 'rbxassetid://12402856027', 'rbxassetid://12402852980'
 SRC = 'ARI make_guard_hit_fx.py 3.12.2026'
 
-TINTS = {  # class: (A, B, C, D, approved) - saturated 4-colour palettes (Orel 3.12: "not anaemic", little white)
-    'Warrior': ('00D8FF', '7B2BFF', '2A5CFF', 'FF3DF0', True),
-    'Tank': ('FF7A00', 'FF2A00', 'FFC400', 'B30F00', False),
-    'Archer': ('1EFF5A', '00D1A0', 'C8FF00', 'FFE14D', False),
-    'Mage': ('3D7BFF', 'FF3DD8', '9A3DFF', '2EF0FF', False),
-    'Assassin': ('FF1E6E', '7A1EFF', 'FF003C', 'C22BFF', False),
+TINTS = {  # class: (A, B, C, D, approved) - catalogue v4 (Orel 3.12): black, red, white, cyan, blue, purple
+    'Warrior': ('4DE8FF', '1F4BFF', 'FFFFFF', '8A2BFF', True),
+    'Tank': ('FF1A2E', '8A2BFF', 'FFFFFF', 'B0001A', False),
+    'Archer': ('4DE8FF', 'FFFFFF', '1F4BFF', '8A2BFF', False),
+    'Mage': ('8A2BFF', '1F4BFF', '4DE8FF', 'FFFFFF', False),
+    'Assassin': ('FF1A2E', '8A2BFF', 'FFFFFF', 'B0001A', False),
+    'General': ('4DE8FF', 'FF1A2E', '8A2BFF', 'FFFFFF', False),
 }
+BLACK = (5, 5, 10)  # #05050A: the dark accent on every hit (normal blend, LightEmission 0)
 WHITE = (255, 255, 255)
 
 
@@ -43,7 +45,7 @@ def cs(*pts):
 
 def emitter(name, texture, life, speed, size, transp, color, rate=0.0, enabled=False, accel=(0, 0, 0), drag=0.0,
             rot=(0, 360), rotspeed=(-60, 60), spread=(180, 180), shape=0, style=0, locked=False, z=0.0, burst=0,
-            tinted='A', squash=None):
+            tinted='A', squash=None, light_emission=0.7):
     """burst = the attribute EmitCount (code calls :Emit(EmitCount)). tinted = the class colours the code sets:
     one letter ('A'..'D') = that colour; 'A>B' = a ColorSequence from A to B over the lifetime; '' = authored colour."""
     return {
@@ -51,7 +53,7 @@ def emitter(name, texture, life, speed, size, transp, color, rate=0.0, enabled=F
         'properties': {
             'Enabled': enabled, 'Texture': texture, 'Color': color, 'Size': size, 'Transparency': transp,
             'Squash': squash or ns((0, 0, 0), (1, 0, 0)),
-            'LightEmission': 0.7, 'LightInfluence': 0.0, 'Brightness': 1.0, 'ZOffset': z,
+            'LightEmission': light_emission, 'LightInfluence': 0.0, 'Brightness': 1.0, 'ZOffset': z,
             'Lifetime': {'NumberRange': list(life)}, 'Rate': float(rate), 'Speed': {'NumberRange': list(speed)},
             'SpreadAngle': {'Vector2': list(spread)}, 'Rotation': {'NumberRange': list(rot)},
             'RotSpeed': {'NumberRange': list(rotspeed)}, 'Orientation': {'Enum': 0},
@@ -91,6 +93,27 @@ def tints_folder():
         for k, (a, b, c, d, ok) in TINTS.items()]}
 
 
+
+K = cs((0, BLACK), (1, BLACK))
+
+
+def dark_set(smoke, shards, star):
+    """Black on every hit (catalogue v4): a dark normal-blend star behind the flash, black smoke puffs, and
+    dark shards (every 5th spark). Not tinted: the black stays black."""
+    out = []
+    if star:
+        out.append(emitter('DarkStar', BOLT, life=(0.22, 0.22), speed=(0, 0), burst=1, tinted='', light_emission=0.0,
+                           size=ns((0, 2.6, 0), (0.4, 3.6, 0), (1, 4.0, 0)), transp=ns((0, 0.1, 0), (0.5, 0.35, 0), (1, 1, 0)),
+                           color=K, rot=(0, 360), rotspeed=(0, 0), z=-1))
+    out.append(emitter('DarkSmoke', HAZE, life=(0.6, 0.9), speed=(1.5, 3), burst=smoke, tinted='', light_emission=0.0,
+                       drag=2.5, accel=(0, 1.5, 0), size=ns((0, 0.8, 0.2), (1, 2.6, 0.3)),
+                       transp=ns((0, 0.35, 0), (0.6, 0.6, 0), (1, 1, 0)), color=K, z=-0.5))
+    out.append(emitter('DarkShards', SPARKS, life=(0.3, 0.6), speed=(6, 10), burst=shards, tinted='', light_emission=0.0,
+                       accel=(0, -14, 0), drag=2.2, size=ns((0, 0.45, 0.1), (1, 0.05, 0)),
+                       transp=ns((0, 0, 0), (0.8, 0.2, 0), (1, 1, 0)), color=K, squash=ns((0, -0.5, 0), (1, -0.5, 0))))
+    return out
+
+
 W = cs((0, WHITE), (1, WHITE))  # authored white; code multiplies the class colour where Tinted is set
 
 # ---------------- Guard B: energy bubble ----------------
@@ -125,11 +148,12 @@ hit_point = {
         emitter('Ripple', IMPACT, life=(0.8, 0.8), speed=(0, 0), burst=3, tinted='A>B',
                 size=ns((0, 0.3, 0), (0.5, 3.2, 0), (1, 4.8, 0)),
                 transp=ns((0, 0, 0), (0.6, 0.45, 0), (1, 1, 0)), color=W, rotspeed=(0, 0), z=0.5),
-        emitter('BlockSparks', SPARKS, life=(0.3, 0.6), speed=(7, 12), burst=14, tinted='D>B', spread=(35, 35),
+        emitter('BlockSparks', SPARKS, life=(0.3, 0.6), speed=(7, 12), burst=11, tinted='D>B', spread=(35, 35),
                 accel=(0, -18, 0), drag=2.2, size=ns((0, 0.35, 0.1), (1, 0.03, 0)),
                 transp=ns((0, 0, 0), (0.7, 0.2, 0), (1, 1, 0)), color=W,
                 squash=ns((0, -0.6, 0), (1, -0.6, 0))),
         light('Flash', 4, 12),
+        *dark_set(smoke=4, shards=3, star=False),
     ],
 }
 
@@ -164,12 +188,13 @@ hit_burst = {
         emitter('SoftFlash', HAZE, life=(0.3, 0.3), speed=(0, 0), burst=1, tinted='C>B',
                 size=ns((0, 2.5, 0), (0.4, 4.0, 0), (1, 4.5, 0)),
                 transp=ns((0, 0, 0), (0.5, 0.4, 0), (1, 1, 0)), color=W, rotspeed=(0, 0)),
-        emitter('Sparks', SPARKS, life=(0.3, 0.7), speed=(6, 10), burst=25, tinted='D>A', accel=(0, -9, 0), drag=2.2,
+        emitter('Sparks', SPARKS, life=(0.3, 0.7), speed=(6, 10), burst=20, tinted='D>A', accel=(0, -9, 0), drag=2.2,
                 size=ns((0, 0.4, 0.1), (1, 0.02, 0)), transp=ns((0, 0, 0), (0.7, 0.2, 0), (1, 1, 0)), color=W,
                 squash=ns((0, -0.5, 0), (1, -0.5, 0))),
         emitter('BoltFlicker', BOLT, life=(0.06, 0.12), speed=(0, 0), burst=4, tinted='A>D',
                 size=ns((0, 2.2, 0.6), (1, 2.6, 0.6)), transp=ns((0, 0, 0), (1, 0.6, 0)), color=W, rotspeed=(0, 0)),
         light('Flash', 5, 14),
+        *dark_set(smoke=7, shards=5, star=True),
     ],
 }
 
