@@ -24,3 +24,49 @@ Every generation, including takes not kept. Model for all: `sfx/elevenlabs-sound
 | titan_spin.mp3 | Titan Slam spinning alternating swings | 2.0 | 1 | 1 | 75ce4d72 |
 
 Total: 18 credits of the approved 19. Balance after: 2757.
+
+
+## Round 2 (2026-12-03): Tank 3D options, layered mixes
+
+Orel approved 32 credits (via the coordinator, 21:10). Model sfx/elevenlabs-sound-v2 via Creative Claw, prompt_influence 0.5, 2.5 s, one take each, no retakes.
+
+| File | Use | Seconds | Credits | Takes | CDN id |
+|---|---|---|---|---|---|
+| v2/body_TN1.mp3 | body layer, all styles | 2.5 | 1 | 1 | 5bbd3c8f |
+| v2/body_TN2.mp3 | body layer, all styles | 2.5 | 1 | 1 | b21f8f16 |
+| v2/body_TN3.mp3 | body layer, all styles | 2.5 | 1 | 1 | a34c02c9 |
+| v2/body_TN4.mp3 | body layer, all styles | 2.5 | 1 | 1 | 6e0b5358 |
+| v2/body_TN5.mp3 | body layer, all styles | 2.5 | 1 | 1 | 9ef0f7ce |
+| v2/body_TN6.mp3 | body layer, all styles | 2.5 | 1 | 1 | 81a375ff |
+| v2/body_TN7.mp3 | body layer, all styles | 2.5 | 1 | 1 | 43429d42 |
+| v2/body_TN8.mp3 | body layer, all styles | 2.5 | 1 | 1 | 927297b7 |
+| v2/sig_TN1-A.mp3 | signature layer, option TN1-A | 2.5 | 1 | 1 | adf863b6 |
+| v2/sig_TN1-B.mp3 | signature layer, option TN1-B | 2.5 | 1 | 1 | 1287b1f4 |
+| v2/sig_TN1-C.mp3 | signature layer, option TN1-C | 2.5 | 1 | 1 | e69b7e0f |
+| v2/sig_TN2-A.mp3 | signature layer, option TN2-A | 2.5 | 1 | 1 | d3b80ef2 |
+| v2/sig_TN2-B.mp3 | signature layer, option TN2-B | 2.5 | 1 | 1 | 93874a36 |
+| v2/sig_TN2-C.mp3 | signature layer, option TN2-C | 2.5 | 1 | 1 | 963dc4e5 |
+| v2/sig_TN3-A.mp3 | signature layer, option TN3-A | 2.5 | 1 | 1 | f1db83dc |
+| v2/sig_TN3-B.mp3 | signature layer, option TN3-B | 2.5 | 1 | 1 | 3cd651fe |
+| v2/sig_TN3-C.mp3 | signature layer, option TN3-C | 2.5 | 1 | 1 | ea4377ca |
+| v2/sig_TN4-A.mp3 | signature layer, option TN4-A | 2.5 | 1 | 1 | bca02cc6 |
+| v2/sig_TN4-B.mp3 | signature layer, option TN4-B | 2.5 | 1 | 1 | 3940118a |
+| v2/sig_TN4-C.mp3 | signature layer, option TN4-C | 2.5 | 1 | 1 | b12af751 |
+| v2/sig_TN5-A.mp3 | signature layer, option TN5-A | 2.5 | 1 | 1 | 6387cbd1 |
+| v2/sig_TN5-B.mp3 | signature layer, option TN5-B | 2.5 | 1 | 1 | 01ecca9b |
+| v2/sig_TN5-C.mp3 | signature layer, option TN5-C | 2.5 | 1 | 1 | f881e880 |
+| v2/sig_TN6-A.mp3 | signature layer, option TN6-A | 2.5 | 1 | 1 | 7e314052 |
+| v2/sig_TN6-B.mp3 | signature layer, option TN6-B | 2.5 | 1 | 1 | d4e8ffdf |
+| v2/sig_TN6-C.mp3 | signature layer, option TN6-C | 2.5 | 1 | 1 | 54940c50 |
+| v2/sig_TN7-A.mp3 | signature layer, option TN7-A | 2.5 | 1 | 1 | 05fc808c |
+| v2/sig_TN7-B.mp3 | signature layer, option TN7-B | 2.5 | 1 | 1 | cb3accb2 |
+| v2/sig_TN7-C.mp3 | signature layer, option TN7-C | 2.5 | 1 | 1 | 2ae8e977 |
+| v2/sig_TN8-A.mp3 | signature layer, option TN8-A | 2.5 | 1 | 1 | f25fea2c |
+| v2/sig_TN8-B.mp3 | signature layer, option TN8-B | 2.5 | 1 | 1 | cc5939cb |
+| v2/sig_TN8-C.mp3 | signature layer, option TN8-C | 2.5 | 1 | 1 | 92a19cd2 |
+
+Total round 2: 32 credits. Balance after: 2725. Grand total for the Tank: 50 credits.
+
+Mixing: `art/vfx/tank-preview-3d/mix.py` (Python, numpy, ffmpeg, pyloudnorm). Per option (24) it layers the new body + signature clips (aligned by their loudest transient to the move's key frame), the 18 round-1 clips at half gain, Kenney CC0 impacts (punch, metal, plate, mining, bell, chop, cloth), and synthesized layers (click transient, sub thump, sizzle, bell ring, reversed suck). Output: 3 variants per option (pitch +/-6%, +/-12 ms offsets, +/-10% gain), -16 LUFS integrated, true peak <= -1 dBFS (report: `mix_report.json`).
+
+VFX textures (`art/vfx/tank-preview-3d/tex/`): made with Python (Pillow/numpy) by `tex.py`: 4x4 flipbook sheets at 512 px (smoke, flash, ember, wisp, runes), 256 px decals (crack, rune circle), glow and ring gradient. No AI images, no paid assets.
