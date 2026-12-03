@@ -93,7 +93,8 @@ local AnimationConfig = {
 	LoadTimeoutSeconds = 5, -- a clip still at Length 0 after this is treated as missing
 	FadeIn = 0.06, -- into the windup / a state's entry
 	FadeOut = 0.15, -- out of the recover / a state's loop
-	PhaseFade = 0, -- between the phase clips (they join exactly)
+	PhaseFade = 0, -- a chained combo step's first clip (they join exactly)
+	HandOverSeconds = 1 / 60, -- windup -> strike -> recover (and a chained combo step): one-frame cross-fade
 	EndHoldMargin = 0.03, -- the recover clip freezes this long before its end, then fades out (no snap)
 	MinPhaseSeconds = 0.05, -- a phase never plays faster than its clip squeezed into this
 
