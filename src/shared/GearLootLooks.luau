@@ -397,7 +397,12 @@ armors.Vest = function(model, _item, look)
 	part(model, "BackSeam", V3(0.06, 0.96, 0.04), CF(0, -0.08, 0.58), shade, CLOTH)
 	-- a back hem below the panel, flared out a little: the lower torso turns under the vest on a run and
 	-- most of all on the Archer's bow shot, and its back corner poked out low on the back (playtest 3.12)
-	part(model, "BackHem", V3(1.26, 0.3, 0.18), CF(0, -0.72, 0.5) * ANG(R(-10), 0, 0), look.Cloth, CLOTH)
+	-- Asta 3 measured (#143): torso back up to z 0.645 at y -0.35..-0.65 on the bow shot, left leg
+	-- to z 0.69 at y -0.85 on a run. Thin band, outer face ~0.69 (live-tested at 0.18 thick, clean over
+	-- 29 frames), with a trim line on top so it reads as a lower band, not a plate.
+	local hem = CF(0, -0.55, 0.65) * ANG(R(-6), 0, 0)
+	part(model, "BackHem", V3(1.26, 0.5, 0.08), hem, look.Cloth, CLOTH)
+	part(model, "BackHemTrim", V3(1.26, 0.06, 0.05), hem * CF(0, 0.22, 0.035), look.Trim, look.TrimMaterial)
 	-- a dark neck opening with a trim edge
 	part(model, "Neck", V3(0.5, 0.26, 0.05), CF(0, 0.34, -0.53), shade, CLOTH)
 	for _, x in { -1, 1 } do
