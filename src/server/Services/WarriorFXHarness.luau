@@ -133,6 +133,10 @@ local function dummyHits(dummy: Model, character: Model)
 	from = rootOf(dummy) or from
 	local look = flat(to.Position - from.Position)
 	dummy:PivotTo(CFrame.lookAt(dummy:GetPivot().Position, dummy:GetPivot().Position + look))
+	-- the hero faces the dummy right at the swing (QUINN 12.03: after B's Skyfall / lunge, and the
+	-- dummy's move home, the blocked hit landed outside the guard arc)
+	local heroAt = character:GetPivot().Position
+	character:PivotTo(CFrame.lookAt(heroAt, heroAt - look))
 	local reason =
 		AttackService.tryStartAction(dummy, Harness.DummyAction, (to.Position - from.Position).Unit, character, 1)
 	if reason then
