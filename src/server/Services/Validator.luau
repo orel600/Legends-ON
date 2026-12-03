@@ -146,6 +146,32 @@ local function checkCreatures()
 			end
 		end
 		positiveSize(`{where}.BodySize`, def.BodySize)
+		-- The chase ring (DANA 2.12): a body needs room inside the creature's own reach. The preferred
+		-- air gap (ChaseRingBodyGap) may give way to a short reach - small biters just stand a little
+		-- closer - but if even the hard minimum (ChaseRingMinGap) does not fit, the creature would
+		-- stand with its body inside the player. That is a config error, said by name at boot.
+		-- Strictly greater: an exact tie fits (QUINN 3.12, W11 / W20 were flagged at 3.5 vs 3.5).
+		local chase = WaveConfig.Ai
+		if
+			def.Role ~= "Spitter"
+			and def.Role ~= "Flyer"
+			and isNumber(def.AttackRange)
+			and typeof(def.BodySize) == "Vector3"
+		then
+			-- Reach counts from AttackOrigin, which sits ahead of the centre on W3 / W13.
+			local origin = def.AttackOrigin
+			local forward = if typeof(origin) == "Vector3" then math.max(origin.Z, 0) else 0
+			local floor = def.BodySize.X / 2 + chase.ChaseRingMinGap
+			local ceiling = def.AttackRange + forward - chase.ChaseRingRangeSlack
+			if floor > ceiling then
+				warnLine(
+					`{where}: this creature's reach has no room for its body - it stops no closer than `
+						.. `{string.format("%.1f", floor)} (half-body + {chase.ChaseRingMinGap}) but must stand inside `
+						.. `{string.format("%.1f", ceiling)} (AttackRange {def.AttackRange} + forward origin {forward} - {chase.ChaseRingRangeSlack}). `
+						.. `Raise AttackRange or narrow BodySize.X.`
+				)
+			end
+		end
 		if def.AttackOrigin ~= nil and typeof(def.AttackOrigin) ~= "Vector3" then
 			warnLine(`{where}: AttackOrigin must be a Vector3`)
 		end
