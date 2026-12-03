@@ -1,63 +1,121 @@
 --!strict
--- Plays one concept effect (WarriorFlipbookConfig) as a sprite-sheet flipbook on a camera-facing
--- billboard: the concept's own frames, at its timing and scale. Client only. The frame clock is the
--- render step (no task.wait / task.delay); the billboard is gone right after its last frame.
+-- Plays the approved concept effects (WarriorFlipbookConfig, WN1-WN6) as sprite-sheet flipbooks on
+-- a camera-facing billboard: the concept's own frames, at its timing and scale. Client only. The
+-- frame clock is the render step (no task.wait / task.delay); the billboard is gone right after its
+-- last frame, or when the caller stops a looping one (the guard bubble, the charge).
 --
--- Placement: the sheet's AnchorPx (the concept's impact point) sits on `at`; the rest of the
--- picture keeps the concept's layout around it, mirrored when the strike goes to the screen's left.
+-- Placement: the sheet's AnchorPx sits on `at` (the impact point, the feet, the bubble's centre...);
+-- the rest of the picture keeps the concept's layout around it, mirrored when asked (a strike to
+-- the screen's left: the concept faces right).
 
 local ContentProvider = game:GetService("ContentProvider")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local Cfg = require(game:GetService("ReplicatedStorage").Shared.Config.WarriorFlipbookConfig)
+local Cfg = require(ReplicatedStorage.Shared.Config.WarriorFlipbookConfig)
+local Kits = require(ReplicatedStorage.Shared.Kits)
 
 local WarriorFlipbook = {}
 
 export type OnEvent = (event: { [string]: any }) -> ()
+export type Options = {
+	at: Vector3,
+	timeScale: number,
+	mirrored: boolean?,
+	onEvent: OnEvent?, -- the effect's Events (sounds, shake, light...), from its first frame
+	first: number?, -- frame range (0-based), default the whole sheet
+	last: number?,
+	loopFrom: number?, -- past `last`, loop back to this frame until stopped (or `seconds`)
+	seconds: number?, -- stop after this long
+	follow: BasePart?, -- keep the offset to this part as it moves
+}
 
-local function sheetFor(name: string): any
-	local spec = if Cfg.Enabled then Cfg.Effects[name] else nil
-	if not spec or spec.Image == "" then
+local function complete(list: { string }?): boolean
+	if not list or #list == 0 then
+		return false
+	end
+	for _, id in list do
+		if id == "" then
+			return false
+		end
+	end
+	return true
+end
+
+function WarriorFlipbook.spec(name: string?): any
+	local spec = if name and Cfg.Enabled then Cfg.Effects[name] else nil
+	if not spec or not complete(spec.Images) then
 		return nil
 	end
 	return spec
 end
 
--- The effect name for a Warrior action (nil = no flipbook: the hand-built look plays).
-function WarriorFlipbook.forAction(actionId: string, isLast: boolean): string?
-	local step = string.match(actionId, Cfg.Combo.Pattern)
-	if not step then
-		return nil
-	end
-	local name = if isLast
-		then Cfg.Combo.Finisher
-		elseif (tonumber(step) or 1) % 2 == 1 then Cfg.Combo.Odd
-		else Cfg.Combo.Even
-	return if sheetFor(name) then name else nil
+function WarriorFlipbook.has(name: string?): boolean
+	return WarriorFlipbook.spec(name) ~= nil
 end
 
--- Does the strike from `from` towards `at` go to the screen's left? (The concept faces right.)
-local function goesLeft(from: Vector3, at: Vector3): boolean
+-- Studs per concept pixel for this effect (its knight = the hero's height).
+function WarriorFlipbook.studsPerPx(name: string): number
+	local spec = Cfg.Effects[name]
+	return Cfg.KnightStuds / (if spec and spec.KnightPx then spec.KnightPx else Cfg.KnightPx)
+end
+
+local function picked(pick: { Name: string, Value: any }?): boolean
+	return pick == nil or Kits.choicesFor("Warrior")[pick.Name] == pick.Value
+end
+
+-- The effect a Warrior action's strike plays (nil = no flipbook: the hand-built look plays).
+function WarriorFlipbook.forAction(actionId: string, isLast: boolean): string?
+	local step = string.match(actionId, Cfg.Combo.Pattern)
+	local name: string? = nil
+	if step then
+		name = if isLast
+			then Cfg.Combo.Finisher
+			elseif (tonumber(step) or 1) % 2 == 1 then Cfg.Combo.Odd
+			else Cfg.Combo.Even
+	else
+		for _, rule in Cfg.Strikes do
+			if string.match(actionId, rule.Pattern) and picked(rule.Pick) then
+				name = rule.Effect
+				break
+			end
+		end
+	end
+	return if WarriorFlipbook.has(name) then name else nil
+end
+
+-- The effect while holding the charge (the Spin pick), or nil.
+function WarriorFlipbook.chargeEffect(): string?
+	local rule = Cfg.Charge
+	return if picked(rule.Pick) and WarriorFlipbook.has(rule.Effect) then rule.Effect else nil
+end
+
+-- Does `to` lie left of `from` on this screen?
+function WarriorFlipbook.goesLeft(from: Vector3, to: Vector3): boolean
 	local camera = workspace.CurrentCamera
 	if not camera then
 		return false
 	end
 	local a = camera:WorldToViewportPoint(from)
-	local b = camera:WorldToViewportPoint(at)
+	local b = camera:WorldToViewportPoint(to)
 	return b.X < a.X - 2
 end
 
-function WarriorFlipbook.play(name: string, from: Vector3, at: Vector3, timeScale: number, onEvent: OnEvent): boolean
-	local spec = sheetFor(name)
+-- Plays `name`; returns a stop function (nil when the effect has no sheets).
+function WarriorFlipbook.play(name: string, options: Options): (() -> ())?
+	local spec = WarriorFlipbook.spec(name)
 	if not spec then
-		return false
+		return nil
 	end
-	local px = Cfg.KnightStuds / Cfg.KnightPx -- studs per concept pixel
-	local mirror = spec.ImageMirror
-	local mirrored = type(mirror) == "string" and mirror ~= "" and goesLeft(from, at)
+	local px = WarriorFlipbook.studsPerPx(name)
+	local mirrored = options.mirrored == true and complete(spec.Mirrors)
+	local sheets: { string } = if mirrored then spec.Mirrors else spec.Images
 	local w, h = spec.SizePx[1], spec.SizePx[2]
 	local dx = (w / 2 - spec.AnchorPx[1]) * px
 	local dy = (spec.AnchorPx[2] - h / 2) * px
+	local first = options.first or 0
+	local last = options.last or (spec.Frames - 1)
+	local loopFrom = options.loopFrom
 
 	local holder = Instance.new("Part")
 	holder.Name = "WarriorFlipbook_" .. name
@@ -68,12 +126,12 @@ function WarriorFlipbook.play(name: string, from: Vector3, at: Vector3, timeScal
 	holder.CastShadow = false
 	holder.Transparency = 1
 	holder.Size = Vector3.one * 0.2
-	holder.CFrame = CFrame.new(at)
+	holder.CFrame = CFrame.new(options.at)
 
 	local gui = Instance.new("BillboardGui")
 	gui.Size = UDim2.fromScale(w * px, h * px)
 	gui.StudsOffset = Vector3.new(if mirrored then -dx else dx, dy, 0)
-	gui.AlwaysOnTop = true -- the concept draws the effect over both fighters
+	gui.AlwaysOnTop = true -- the concept draws the effect over the fighters
 	gui.LightInfluence = 0
 	gui.MaxDistance = Cfg.MaxDistance
 	gui.ResetOnSpawn = false
@@ -82,45 +140,79 @@ function WarriorFlipbook.play(name: string, from: Vector3, at: Vector3, timeScal
 	local image = Instance.new("ImageLabel")
 	image.BackgroundTransparency = 1
 	image.Size = UDim2.fromScale(1, 1)
-	image.Image = if mirrored then spec.ImageMirror else spec.Image
 	image.ImageRectSize = Vector2.new(spec.CellW, spec.CellH)
-	image.ImageRectOffset = Vector2.zero
-	image.ResampleMode = Enum.ResamplerMode.Default
 	image.Parent = gui
 	gui.Parent = holder
 	holder.Parent = workspace.Terrain
 
+	local follow = options.follow
+	local offset = if follow then options.at - follow.Position else Vector3.zero
 	local fired: { [number]: boolean } = {}
 	local start = os.clock()
+	local shown = -1
 	local connection: RBXScriptConnection
-	connection = RunService.RenderStepped:Connect(function()
-		local elapsed = (os.clock() - start) * timeScale
-		for i, event in spec.Events do
-			if not fired[i] and elapsed >= event.At then
-				fired[i] = true
-				onEvent(event)
+	local function stop()
+		if connection.Connected then
+			connection:Disconnect()
+		end
+		holder:Destroy()
+	end
+	local function step()
+		local elapsed = (os.clock() - start) * options.timeScale
+		if options.onEvent then
+			for i, event in spec.Events do
+				if not fired[i] and elapsed >= event.At then
+					fired[i] = true
+					options.onEvent(event)
+				end
 			end
 		end
-		local frame = math.floor(elapsed * spec.Fps)
-		if frame >= spec.Frames or not holder.Parent then
-			connection:Disconnect()
-			holder:Destroy()
+		local frame = first + math.floor(elapsed * spec.Fps)
+		if frame > last then
+			if loopFrom == nil then
+				stop()
+				return
+			end
+			frame = loopFrom + (frame - loopFrom) % (last - loopFrom + 1)
+		end
+		if (options.seconds and elapsed >= options.seconds) or not holder.Parent then
+			stop()
 			return
 		end
-		image.ImageRectOffset = Vector2.new((frame % spec.Cols) * spec.CellW, (frame // spec.Cols) * spec.CellH)
-	end)
-	return true
+		if follow then
+			if not follow.Parent then
+				stop()
+				return
+			end
+			holder.CFrame = CFrame.new(follow.Position + offset)
+		end
+		if frame ~= shown then
+			shown = frame
+			local sheet = frame // spec.PerSheet
+			local cell = frame % spec.PerSheet
+			image.Image = sheets[sheet + 1]
+			image.ImageRectOffset = Vector2.new((cell % spec.Cols) * spec.CellW, (cell // spec.Cols) * spec.CellH)
+		end
+	end
+	connection = RunService.RenderStepped:Connect(step)
+	step()
+	return stop
 end
 
--- Loads every uploaded sheet once, so the first strike does not show an empty billboard.
+-- Loads every uploaded sheet once, so the first use does not show an empty billboard.
 function WarriorFlipbook.preload()
+	if not Cfg.Enabled then
+		return
+	end
 	local list = {}
 	for _, spec in Cfg.Effects do
-		for _, id in { spec.Image, spec.ImageMirror } do
-			if Cfg.Enabled and type(id) == "string" and id ~= "" then
-				local label = Instance.new("ImageLabel")
-				label.Image = id
-				table.insert(list, label)
+		for _, group in { spec.Images, spec.Mirrors } do
+			for _, id in group do
+				if id ~= "" then
+					local label = Instance.new("ImageLabel")
+					label.Image = id
+					table.insert(list, label)
+				end
 			end
 		end
 	end

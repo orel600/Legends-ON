@@ -51,6 +51,7 @@ local markerHooked: { [AnimationTrack]: boolean } = setmetatable({}, { __mode = 
 local predictedAt: number? = nil -- os.clock() of the local player's whoosh on input
 local currentAction: { [Model]: string } = setmetatable({}, { __mode = "k" }) :: any -- strike in progress
 local flipbookAction: { [Model]: string } = setmetatable({}, { __mode = "k" }) :: any -- its concept flipbook plays
+local stopCharge: (character: Model) -> ()
 
 -- switches ------------------------------------------------------------------
 
@@ -961,6 +962,104 @@ local function lungeTrail(character: Model, root: BasePart, spec: any)
 	end
 end
 
+-- concept flipbooks (WarriorFlipbook) ----------------------------------------
+
+local function feetOf(character: Model, root: BasePart): Vector3
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	return root.Position - Vector3.yAxis * (if humanoid then humanoid.HipHeight + root.Size.Y / 2 else 2.5)
+end
+
+local function pivotOf(model: Instance?): BasePart?
+	if typeof(model) ~= "Instance" or not model:IsA("Model") then
+		return nil
+	end
+	local root = model:FindFirstChild("HumanoidRootPart")
+	if root and root:IsA("BasePart") then
+		return root
+	end
+	return model.PrimaryPart
+end
+
+local playStars: (attacker: Instance?) -> ()
+
+-- A flipbook's Events at `at`: the concept's sounds (this action's budget), shake, light, the
+-- parrier's dim pulse and the stun stars.
+local function flipEvents(at: Vector3, owner: Model?, other: Instance?): Flipbook.OnEvent
+	return function(event)
+		if event.Sound then
+			playLayers({ event.Sound }, at, owner)
+		elseif event.Shake then
+			shake(event.Shake, at)
+		elseif event.Light then
+			local holder = Instance.new("Attachment")
+			holder.Name = "WarriorFlipbookLight"
+			holder.Position = at
+			holder.Parent = workspace.Terrain
+			light(holder, event.Light)
+			Debris:AddItem(holder, event.Light.Seconds / timeScale() + Cfg.Budget.CleanupSlackSeconds)
+		elseif event.Pulse then
+			if owner == Players.LocalPlayer.Character then
+				pulse(event.Pulse) -- (the parrier's own screen only)
+			end
+		elseif event.Stars then
+			playStars(other)
+		end
+	end
+end
+
+-- WN6: the stun stars circling over the attacker's head, following him.
+playStars = function(attacker: Instance?)
+	local part = pivotOf(attacker)
+	local name = FlipCfg.Stars
+	if not part or not Flipbook.has(name) then
+		return
+	end
+	local spec = FlipCfg.Effects[name]
+	Flipbook.play(name, {
+		at = part.Position + Vector3.yAxis * (FlipCfg.StarsUp * FlipCfg.KnightStuds),
+		timeScale = timeScale(),
+		loopFrom = spec.LoopFrom,
+		seconds = spec.Seconds,
+		follow = part,
+	})
+end
+
+-- WN3: the held charge (Spin pick) at the feet, looping until the release or a cancel.
+local charges: { [Model]: () -> () } = setmetatable({}, { __mode = "k" }) :: any
+
+stopCharge = function(character: Model)
+	local stop = charges[character]
+	if stop then
+		charges[character] = nil
+		stop()
+	end
+end
+
+local function onChargeState(character: Model)
+	local charging = character:GetAttribute(CombatConfig.ActionStateAttribute) == "Charging"
+	if not charging then
+		stopCharge(character)
+		return
+	end
+	local name = Flipbook.chargeEffect()
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if charges[character] or not name or kitOf(character) ~= "Warrior" or not WarriorFX.useNew() then
+		return
+	end
+	if not root or not root:IsA("BasePart") then
+		return
+	end
+	actionSounds[character] = { left = Cfg.Budget.SoundLayersPerAction, untilAt = os.clock() + 5 }
+	local at = feetOf(character, root)
+	charges[character] = Flipbook.play(name, {
+		at = at,
+		timeScale = timeScale(),
+		loopFrom = FlipCfg.Effects[name].LoopFrom,
+		follow = root,
+		onEvent = flipEvents(at, character, nil),
+	})
+end
+
 local function onStrike(character: Model, actionId: string)
 	local swingName = recipesFor(actionId)
 	if not swingName then
@@ -975,50 +1074,49 @@ local function onStrike(character: Model, actionId: string)
 		untilAt = os.clock() + (if action then action.Active + action.Recovery else 0.5) / timeScale() + 0.5,
 	}
 	actionSounds[character] = budget
-	-- The approved concept's own frames (WarriorFlipbookConfig), when this action has a sheet: they
-	-- replace the hand-built swing and impact look; the whoosh below still plays.
+	-- The approved concept's own frames (WarriorFlipbookConfig), when this action has sheets: they
+	-- replace the hand-built swing and impact look.
 	local flipped = false
 	local flipName = if action then Flipbook.forAction(actionId, action.ComboNext == nil) else nil
 	local flipRoot = character:FindFirstChild("HumanoidRootPart")
 	if flipName and flipRoot and flipRoot:IsA("BasePart") then
-		local humanoid = character:FindFirstChildOfClass("Humanoid")
-		local feet = flipRoot.Position
-			- Vector3.yAxis * (if humanoid then humanoid.HipHeight + flipRoot.Size.Y / 2 else 2.5)
-		local px = FlipCfg.KnightStuds / FlipCfg.KnightPx
+		local spec = FlipCfg.Effects[flipName]
+		local feet = feetOf(character, flipRoot)
 		local flat = flipRoot.CFrame.LookVector * Vector3.new(1, 0, 1)
 		local look = if flat.Magnitude > 0.01 then flat.Unit else Vector3.zAxis
-		local at = feet + look * (FlipCfg.ImpactAheadPx * px) + Vector3.yAxis * (FlipCfg.ImpactUpPx * px)
-		-- on the target when there is one in front (QUINN 3.12: straight ahead landed beside the dummy)
-		local best = FlipCfg.TargetStuds
-		for _, model in CollectionService:GetTagged(CombatConfig.Tag) do
-			if model ~= character and model:IsA("Model") then
-				local pivot = if model.PrimaryPart then model.PrimaryPart.Position else model:GetPivot().Position
-				local offset = pivot - flipRoot.Position
-				local distance = offset.Magnitude
-				if distance < best and flat:Dot(offset) > 0 then
-					best = distance
-					at = pivot + Vector3.yAxis * FlipCfg.TargetChestUp
+		local at = feet
+		if spec.Anchor == "Impact" then
+			local px = Flipbook.studsPerPx(flipName)
+			at = feet + look * (FlipCfg.ImpactAheadPx * px) + Vector3.yAxis * (FlipCfg.ImpactUpPx * px)
+			-- on the target when there is one in front (QUINN 3.12: straight ahead landed beside the dummy)
+			local best = FlipCfg.TargetStuds
+			for _, model in CollectionService:GetTagged(CombatConfig.Tag) do
+				if model ~= character and model:IsA("Model") then
+					local pivot = if model.PrimaryPart then model.PrimaryPart.Position else model:GetPivot().Position
+					local offset = pivot - flipRoot.Position
+					local distance = offset.Magnitude
+					if distance < best and flat:Dot(offset) > 0 then
+						best = distance
+						at = pivot + Vector3.yAxis * FlipCfg.TargetChestUp
+					end
 				end
 			end
 		end
-		flipped = Flipbook.play(flipName, flipRoot.Position, at, timeScale(), function(event)
-			if event.Sound then
-				playLayers({ event.Sound }, at, character)
-			elseif event.Shake then
-				shake(event.Shake, at)
-			elseif event.Light then
-				local holder = Instance.new("Attachment")
-				holder.Name = "WarriorFlipbookLight"
-				holder.Position = at
-				holder.Parent = workspace.Terrain
-				light(holder, event.Light)
-				Debris:AddItem(holder, event.Light.Seconds / timeScale() + Cfg.Budget.CleanupSlackSeconds)
-			end
-		end)
+		stopCharge(character) -- (the Spin release takes over from the held charge)
+		local stop = Flipbook.play(flipName, {
+			at = at,
+			timeScale = timeScale(),
+			mirrored = Flipbook.goesLeft(flipRoot.Position, flipRoot.Position + look * 5),
+			onEvent = flipEvents(at, character, nil),
+		})
+		flipped = stop ~= nil
 	end
 	flipbookAction[character] = if flipped then actionId else nil
 	if flipped then
 		trailOn(character, swingName, false) -- (the concept has no blade trail)
+		if flipName and FlipCfg.Effects[flipName].OwnSwingSound then
+			swing = nil -- its own whoosh is in the flipbook's events (no recipe whoosh, no cast)
+		end
 	end
 	if swing and not flipped then
 		crescent(character, actionId, swing.Crescent)
@@ -1045,7 +1143,7 @@ local function onStrike(character: Model, actionId: string)
 			end
 		end
 	end
-	if swing and swing.Cast then
+	if swing and swing.Cast and not flipped then
 		-- the cast at the Warrior's feet (the spin's ring, the roar, the landing)
 		local root = character:FindFirstChild("HumanoidRootPart")
 		local humanoid = character:FindFirstChildOfClass("Humanoid")
@@ -1174,6 +1272,11 @@ function WarriorFX.predict(actionId: string)
 	end
 	local swing = Cfg.Swings[swingName]
 	local root = character:FindFirstChild("HumanoidRootPart")
+	local action = Actions.get(actionId)
+	local flipName = if action then Flipbook.forAction(actionId, action.ComboNext == nil) else nil
+	if flipName and FlipCfg.Effects[flipName].OwnSwingSound then
+		return -- the concept flipbook plays its own whoosh at the strike
+	end
 	if swing and root and root:IsA("BasePart") then
 		predictedAt = os.clock()
 		playLayers({ swing.Sound }, root.Position)
@@ -1214,6 +1317,14 @@ local function onHit(payload: { [string]: any })
 		hitFlash(if spec then spec.HitFlash else nil, payload.target)
 		return
 	end
+	if recipe and typeof(hitPos) == "Vector3" and Flipbook.has(FlipCfg.Hit) then
+		-- WN2: the concept's hit, on every other Warrior hit (the action keeps its own swing)
+		local owner = if typeof(attacker) == "Instance" and attacker:IsA("Model") then attacker else nil
+		Flipbook.play(FlipCfg.Hit, { at = hitPos, timeScale = timeScale(), onEvent = flipEvents(hitPos, owner, nil) })
+		local spec = Cfg.Impacts[recipe]
+		hitFlash(if spec then spec.HitFlash else nil, payload.target)
+		return
+	end
 	if recipe then
 		impact(recipe, hitPos, false, { attacker = payload.attacker, target = payload.target })
 	end
@@ -1221,7 +1332,25 @@ end
 
 -- A guard took a hit (GuardService, at the guard's decision): a Warrior's guard, or any guard an
 -- owned Warrior cut hit. Plays even when nothing got through and no "Hit" follows.
+local guardCentreOf: (character: Model, root: BasePart) -> Vector3
+
 local function onGuarded(payload: { [string]: any })
+	local guard = pivotOf(payload.target)
+	local hitter = pivotOf(payload.attacker)
+	if kitOf(payload.target) == "Warrior" and WarriorFX.useNew() and guard and Flipbook.has(FlipCfg.Blocked) then
+		-- WN5: what one blocked hit adds to the bubble, on the attacker's side
+		local target = payload.target :: Model
+		local at = guardCentreOf(target, guard)
+		actionSounds[target] = { left = Cfg.Budget.SoundLayersPerAction, untilAt = os.clock() + 1 }
+		Flipbook.play(FlipCfg.Blocked, {
+			at = at,
+			timeScale = timeScale(),
+			mirrored = hitter ~= nil and Flipbook.goesLeft(guard.Position, hitter.Position),
+			follow = guard,
+			onEvent = flipEvents(at, target, nil),
+		})
+		return
+	end
 	if WarriorFX.ownsHit(payload) then
 		impact("Blocked", payload.hitPos, false, { attacker = payload.attacker, target = payload.target })
 	end
@@ -1230,6 +1359,28 @@ end
 local function onParried(payload: { [string]: any })
 	local target, hitPos = payload.target, payload.hitPos
 	if typeof(hitPos) ~= "Vector3" or kitOf(target) ~= "Warrior" or not WarriorFX.useNew() then
+		return
+	end
+	local parrier = pivotOf(target)
+	local hitter = pivotOf(payload.attacker)
+	if parrier and Flipbook.has(FlipCfg.Parry) then
+		-- WN6: dim, X, star ring and sparks between the two, then the stars over the attacker
+		local name = FlipCfg.Parry
+		local px = Flipbook.studsPerPx(name)
+		local toward = if hitter then (hitter.Position - parrier.Position) * Vector3.new(1, 0, 1) else Vector3.zero
+		local dir = if toward.Magnitude > 0.01 then toward.Unit else parrier.CFrame.LookVector
+		local at = feetOf(target :: Model, parrier)
+			+ dir * (FlipCfg.ParryAheadPx * px)
+			+ Vector3.yAxis * (FlipCfg.ParryUpPx * px)
+		actionSounds[target :: Model] = { left = Cfg.Budget.SoundLayersPerAction, untilAt = os.clock() + 2 }
+		Flipbook.play(name, {
+			at = at,
+			timeScale = timeScale(),
+			mirrored = hitter ~= nil and Flipbook.goesLeft(parrier.Position, hitter.Position),
+			onEvent = flipEvents(at, target :: Model, payload.attacker),
+		})
+		local spec = Cfg.Impacts.Parried
+		hitFlash(if spec then spec.HitFlash else nil, payload.attacker)
 		return
 	end
 	impact("Parried", hitPos, target == Players.LocalPlayer.Character, { attacker = payload.attacker, target = target })
@@ -1266,9 +1417,52 @@ local function bubblePart(root: BasePart, colorName: string, material: Enum.Mate
 	return part
 end
 
+-- WN5 from the concept's frames: the bubble grows, holds while guarding, and shrinks away.
+local guardFlips: { [Model]: () -> () } = setmetatable({}, { __mode = "k" }) :: any
+
+guardCentreOf = function(character: Model, root: BasePart): Vector3
+	return feetOf(character, root) + Vector3.yAxis * (FlipCfg.GuardCentreUp * FlipCfg.KnightStuds)
+end
+
+local function guardFlipbook(character: Model, on: boolean): boolean
+	local name = FlipCfg.Guard
+	local spec = FlipCfg.Effects[name]
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if not Flipbook.has(name) or not root or not root:IsA("BasePart") then
+		return false
+	end
+	local running = guardFlips[character]
+	if on and not running then
+		local at = guardCentreOf(character, root)
+		actionSounds[character] = { left = Cfg.Budget.SoundLayersPerAction, untilAt = os.clock() + 1 }
+		guardFlips[character] = Flipbook.play(name, {
+			at = at,
+			timeScale = timeScale(),
+			last = spec.Raise[2],
+			loopFrom = spec.Raise[2],
+			follow = root,
+			onEvent = flipEvents(at, character, nil),
+		})
+	elseif not on and running then
+		guardFlips[character] = nil
+		running()
+		Flipbook.play(name, {
+			at = guardCentreOf(character, root),
+			timeScale = timeScale(),
+			first = spec.Drop[1],
+			last = spec.Drop[2],
+			follow = root,
+		})
+	end
+	return true
+end
+
 local function onGuardState(character: Model)
 	local state = character:GetAttribute(CombatConfig.ActionStateAttribute)
 	local on = state == "Guarding" and kitOf(character) == "Warrior" and WarriorFX.useNew()
+	if guardFlipbook(character, on) then
+		return
+	end
 	local existing = bubbles[character]
 	if not on then
 		if existing then
@@ -1305,6 +1499,7 @@ local function watchGuard(player: Player)
 	local function hook(character: Model)
 		character:GetAttributeChangedSignal(CombatConfig.ActionStateAttribute):Connect(function()
 			onGuardState(character)
+			onChargeState(character)
 		end)
 	end
 	if player.Character then

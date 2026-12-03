@@ -11,3 +11,11 @@ sheets (played by `src/client/VFX/WarriorFlipbook.luau`, numbers in `WarriorFlip
 
 The packed sheets are kept in `assets/fx/WN1/`. Upload them as group Images and put the image ids
 into WarriorFlipbookConfig (`WN1_Cut1` = cut0, `WN1_Cut2` = cut1, `WN1_Finisher` = cut2).
+
+## WN2-WN6
+
+`jobs.json` lists each layer (which card, time range, partial-draw flags, anchor and knight size).
+`node render_all.js` (from the folder holding render.html) -> frames/<layer>/; `python3 pack_all.py`
+-> sheets/*.png and sheets/layout.json (crop, cells, frames, anchors), kept in `assets/fx/WN2-6/`.
+build_page.py's PATCHES add the partial layers (WN2 without its swing arc, WN5 hit-only, WN6 burst
+vs stars) behind window flags; the drawing code itself is the concept's.

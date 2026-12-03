@@ -1,0 +1,189 @@
+{
+ "WN2_Hit": {
+  "Cols": 3,
+  "CellW": 341,
+  "CellH": 201,
+  "PerSheet": 15,
+  "Frames": 21,
+  "Fps": 30,
+  "Sheets": 2,
+  "SizePx": [
+   1142,
+   674
+  ],
+  "AnchorPx": [
+   630,
+   343.6
+  ],
+  "KnightPx": 368,
+  "Mirror": false,
+  "Files": [
+   "WN2_Hit_0.png",
+   "WN2_Hit_1.png"
+  ]
+ },
+ "WN3_Charge": {
+  "Cols": 5,
+  "CellW": 204,
+  "CellH": 131,
+  "PerSheet": 35,
+  "Frames": 29,
+  "Fps": 30,
+  "Sheets": 1,
+  "SizePx": [
+   734,
+   473
+  ],
+  "AnchorPx": [
+   354,
+   313
+  ],
+  "KnightPx": 336,
+  "Mirror": false,
+  "Files": [
+   "WN3_Charge_0.png"
+  ]
+ },
+ "WN3_Release": {
+  "Cols": 3,
+  "CellW": 341,
+  "CellH": 152,
+  "PerSheet": 18,
+  "Frames": 68,
+  "Fps": 30,
+  "Sheets": 4,
+  "SizePx": [
+   1280,
+   573
+  ],
+  "AnchorPx": [
+   640,
+   413
+  ],
+  "KnightPx": 336,
+  "Mirror": false,
+  "Files": [
+   "WN3_Release_0.png",
+   "WN3_Release_1.png",
+   "WN3_Release_2.png",
+   "WN3_Release_3.png"
+  ]
+ },
+ "WN4_Lunge": {
+  "Cols": 3,
+  "CellW": 341,
+  "CellH": 184,
+  "PerSheet": 15,
+  "Frames": 26,
+  "Fps": 30,
+  "Sheets": 2,
+  "SizePx": [
+   1155,
+   624
+  ],
+  "AnchorPx": [
+   79.8,
+   509
+  ],
+  "KnightPx": 352,
+  "Mirror": true,
+  "Files": [
+   "WN4_Lunge_0.png",
+   "WN4_Lunge_1.png",
+   "WN4_Lunge_0_mirror.png",
+   "WN4_Lunge_1_mirror.png"
+  ]
+ },
+ "WN5_Base": {
+  "Cols": 4,
+  "CellW": 255,
+  "CellH": 255,
+  "PerSheet": 16,
+  "Frames": 14,
+  "Fps": 30,
+  "Sheets": 1,
+  "SizePx": [
+   569,
+   569
+  ],
+  "AnchorPx": [
+   284.8,
+   284.7
+  ],
+  "KnightPx": 336,
+  "Mirror": false,
+  "Files": [
+   "WN5_Base_0.png"
+  ]
+ },
+ "WN5_Hit": {
+  "Cols": 5,
+  "CellW": 204,
+  "CellH": 191,
+  "PerSheet": 25,
+  "Frames": 18,
+  "Fps": 30,
+  "Sheets": 1,
+  "SizePx": [
+   566,
+   532
+  ],
+  "AnchorPx": [
+   105.8,
+   267.7
+  ],
+  "KnightPx": 336,
+  "Mirror": true,
+  "Files": [
+   "WN5_Hit_0.png",
+   "WN5_Hit_0_mirror.png"
+  ]
+ },
+ "WN6_Burst": {
+  "Cols": 3,
+  "CellW": 341,
+  "CellH": 241,
+  "PerSheet": 12,
+  "Frames": 16,
+  "Fps": 30,
+  "Sheets": 2,
+  "SizePx": [
+   1131,
+   800
+  ],
+  "AnchorPx": [
+   565.2,
+   336
+  ],
+  "KnightPx": 352,
+  "Mirror": true,
+  "Files": [
+   "WN6_Burst_0.png",
+   "WN6_Burst_1.png",
+   "WN6_Burst_0_mirror.png",
+   "WN6_Burst_1_mirror.png"
+  ]
+ },
+ "WN6_Stars": {
+  "Cols": 1,
+  "CellW": 130,
+  "CellH": 67,
+  "PerSheet": 15,
+  "Frames": 10,
+  "Fps": 31.831,
+  "Sheets": 1,
+  "SizePx": [
+   218,
+   112
+  ],
+  "AnchorPx": [
+   109.2,
+   55.8
+  ],
+  "KnightPx": 352,
+  "Mirror": false,
+  "Files": [
+   "WN6_Stars_0.png"
+  ]
+ }
+}
