@@ -921,46 +921,39 @@ local function lungeTrail(character: Model, root: BasePart, spec: any)
 	look = if look.Magnitude > 0.01 then look.Unit else Vector3.zAxis
 	local chest = root.Position + Vector3.yAxis * 0.5
 	beamArc(chest - look * spec.Length, chest + look * 2, Vector3.yAxis, 0, spec, seconds)
-	local visual = character:FindFirstChild("SwappedVisual")
-	if not visual or not visual:IsA("Model") or (spec.Afterimages or 0) <= 0 then
+	-- Afterimages (WN4): solid red / black silhouettes of the body behind him. Built from the hidden
+	-- R15 body's parts (their CFrames follow the motion; a clone of the skinned hero did not show).
+	local count = spec.Afterimages or 0
+	if count <= 0 then
 		return
 	end
-	for k = 1, spec.Afterimages do
-		local ghost = visual:Clone()
-		for _, d in ghost:GetDescendants() do
-			if d:IsA("BasePart") then
-				d.Anchored = true
-				d.CanCollide = false
-				d.CanQuery = false
-				d.CanTouch = false
-				d.CastShadow = false
-				d.Material = Enum.Material.SmoothPlastic
-				d.Color = color(spec.GhostColor)
-				d.Transparency = spec.GhostTransparency + (k - 1) * 0.12
-				if d:IsA("MeshPart") then
-					d.TextureID = ""
-				end
-				TweenService:Create(d, TweenInfo.new(seconds), { Transparency = 1 }):Play()
-			elseif
-				d:IsA("JointInstance")
-				or d:IsA("WeldConstraint")
-				or d:IsA("Script")
-				or d:IsA("LocalScript")
-				or d:IsA("AnimationController")
-				or d:IsA("Light")
-				or d:IsA("ParticleEmitter")
-				or d:IsA("Trail")
-				or d:IsA("Beam")
-				or d:IsA("Decal")
-				or d:IsA("SurfaceAppearance")
-			then
-				d:Destroy()
+	local ghostSeconds = (spec.GhostSeconds or spec.Seconds) / timeScale()
+	for k = 1, count do
+		local colorName = spec.GhostColors[(k - 1) % #spec.GhostColors + 1]
+		local offset = -look * spec.Spacing * k
+		for _, limb in character:GetChildren() do
+			if limb:IsA("BasePart") and limb.Name ~= "HumanoidRootPart" and limb.Size.Magnitude > 0.3 then
+				local ghost = Instance.new("Part")
+				ghost.Name = "WarriorAfterimage"
+				ghost.Anchored = true
+				ghost.CanCollide = false
+				ghost.CanQuery = false
+				ghost.CanTouch = false
+				ghost.CastShadow = false
+				ghost.Material = Enum.Material.SmoothPlastic
+				ghost.Color = color(colorName)
+				ghost.Size = limb.Size * spec.GhostScale
+				ghost.CFrame = limb.CFrame + offset
+				ghost.Transparency = spec.GhostTransparency + (k - 1) * spec.GhostFadeStep
+				ghost.Parent = workspace.Terrain
+				TweenService
+					:Create(ghost, TweenInfo.new(ghostSeconds, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+						Transparency = 1,
+					})
+					:Play()
+				Debris:AddItem(ghost, ghostSeconds + Cfg.Budget.CleanupSlackSeconds)
 			end
 		end
-		ghost.Name = "WarriorAfterimage"
-		ghost:PivotTo(visual:GetPivot() - look * spec.Spacing * k)
-		ghost.Parent = workspace.Terrain
-		Debris:AddItem(ghost, seconds + Cfg.Budget.CleanupSlackSeconds)
 	end
 end
 

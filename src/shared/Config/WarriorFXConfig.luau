@@ -236,9 +236,12 @@ local WarriorFXConfig = {
 				Color3 = "Fury",
 				Seconds = 0.3,
 				Afterimages = 3,
-				Spacing = 2.2,
-				GhostColor = "Body",
-				GhostTransparency = 0.5,
+				Spacing = 2.4, -- studs between silhouettes, behind him
+				GhostColors = { "Fury", "Dark", "Body" }, -- solid red / black / deep red (WN4)
+				GhostScale = 1.1,
+				GhostTransparency = 0.15, -- the nearest one; each further one + GhostFadeStep
+				GhostFadeStep = 0.12,
+				GhostSeconds = 0.55,
 			},
 		},
 		Spin = {
