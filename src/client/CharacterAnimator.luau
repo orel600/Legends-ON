@@ -60,16 +60,47 @@ local pending: { [Model]: RBXScriptConnection } = {}
 local PENDING_TIMEOUT = 10 -- seconds; after this a rig that never completes is left (static pose)
 local localPlayer = Players.LocalPlayer
 
+local clipIds: { [string]: string } = {} -- clip name -> AnimationId (filled once at start)
+
+-- The kit's own loop for a stock Animate track (AnimationConfig Kits.<kit>.Locomotion, by the
+-- Animate script's StringValue name: idle / walk / run), as an Animation, or nil (the stock one).
+-- LocomotionWhen names a character attribute that must be true for it (the Tank: only while his
+-- rods are in his fists, KitVisuals' "WeaponDrawn"; the stock walk otherwise).
+local function locomotionFor(character: Model, animation: Animation): Animation?
+	local player = Players:GetPlayerFromCharacter(character)
+	local kit = if player then player:GetAttribute("Class") else nil
+	local config = if type(kit) == "string" then (AnimationConfig.Kits :: any)[kit] else nil
+	local when = if config then config.LocomotionWhen else nil
+	if type(when) == "string" and character:GetAttribute(when) ~= true then
+		return nil
+	end
+	local holder = animation.Parent
+	local name = if config and config.Locomotion and holder then config.Locomotion[holder.Name] else nil
+	local id = if type(name) == "string" then clipIds[name] else nil
+	if not id then
+		return nil
+	end
+	local own = Instance.new("Animation")
+	own.Name = name :: string
+	own.AnimationId = id
+	return own
+end
+
 local function mirrorTrack(rig: Rig, source: AnimationTrack)
 	local animation = source.Animation
 	if rig.plain or not animation or rig.pairs[source] then
 		return
 	end
-	local id = animation.AnimationId
+	local own = locomotionFor(rig.character, animation)
+	local played = own or animation
+	-- (one track per stock Animation: the two idle variants never share, and so never stop each other)
+	local id = if own and animation.Parent
+		then `{own.AnimationId}#{animation.Parent.Name}#{animation.Name}`
+		else played.AnimationId
 	local mirror = rig.loaded[id]
 	if not mirror then
 		local ok, track = pcall(function(): AnimationTrack
-			return rig.visualAnimator:LoadAnimation(animation)
+			return rig.visualAnimator:LoadAnimation(played)
 		end)
 		if not ok or not track then
 			return
@@ -107,8 +138,6 @@ local function startAll(rig: Rig)
 end
 
 -- ── attack / state clips ───────────────────────────────────────────────
-
-local clipIds: { [string]: string } = {} -- clip name -> AnimationId (filled once at start)
 
 -- Uploaded ids first; then, in Studio only, ARI's KeyframeSequences registered on THIS client.
 local function registerClips()
@@ -171,7 +200,8 @@ end
 
 local function kitOfAction(actionId: string): string?
 	for kit: string in AnimationConfig.Kits :: { [string]: any } do
-		if string.sub(actionId, 1, #kit) == kit then
+		-- (the class skills are Class<Kit>..., e.g. ClassWarriorWhirl)
+		if string.sub(actionId, 1, #kit) == kit or string.sub(actionId, 1, 5 + #kit) == `Class{kit}` then
 			return kit
 		end
 	end
@@ -229,6 +259,17 @@ local function stateClips(character: Model, state: string): AnimationConfig.Stat
 	return entry :: AnimationConfig.StateClips
 end
 
+-- Called as each attack phase starts (1 windup, 2 strike, 3 recover) with the track that plays it, so
+-- an effect can sync to the clip itself (WarriorFX: the strike's "Hit" KeyframeMarker) instead of a
+-- timer; phase 0 (actionId "", no track) when an attack clip is stopped early. Purely a
+-- notification: it changes nothing about how the clip plays.
+type PhaseListener = (character: Model, actionId: string, phase: number, track: AnimationTrack?) -> ()
+local phaseListeners: { PhaseListener } = {}
+
+function CharacterAnimator.onPhase(listener: PhaseListener)
+	table.insert(phaseListeners, listener)
+end
+
 local function stopAttack(rig: Rig, fade: number)
 	rig.attackToken += 1
 	rig.stopDebt = 0
@@ -244,6 +285,9 @@ local function stopAttack(rig: Rig, fade: number)
 	rig.fadingTrack = nil
 	if fading and fading ~= track and fading.IsPlaying then
 		fading:Stop(fade)
+	end
+	for _, listener in phaseListeners do
+		task.spawn(listener, rig.character, "", 0, nil)
 	end
 end
 
@@ -381,6 +425,9 @@ local function playAttack(rig: Rig, actionId: string)
 			rig.attackTrack = track
 			rig.attackSpeed = speed
 			previous = track
+			for _, listener in phaseListeners do
+				task.spawn(listener, rig.character, actionId, i, track)
+			end
 			if i == 3 then
 				-- Hold the clip's LAST frame for the fade out: a non-looped clip that reaches its end
 				-- stops at once, so Stop(FadeOut) after it faded nothing and the hand snapped 1.3-1.6
@@ -408,6 +455,22 @@ local function playAttack(rig: Rig, actionId: string)
 			end
 		end
 	end)
+end
+
+-- A parry landed for this owner: the kit's Parry clip once, over the guard loop (upper body). Pure
+-- visual; the stun and push were decided on the server. No clip for the kit = nothing plays.
+local function playParry(rig: Rig)
+	local player = Players:GetPlayerFromCharacter(rig.character)
+	local kit = if player then player:GetAttribute("Class") else nil
+	local config = if type(kit) == "string" then (AnimationConfig.Kits :: any)[kit] else nil
+	local name = if config then config.Parry else nil
+	local track = if type(name) == "string" and rig.near then clipTrack(rig, name) else nil
+	if not track then
+		return
+	end
+	track.Priority = Enum.AnimationPriority.Action2 -- over the guard loop (Action)
+	track.Looped = false
+	track:Play(AnimationConfig.FadeIn)
 end
 
 -- The owner's ActionState changed: interrupts stop the attack; Charging / Guarding play their clips.
@@ -584,6 +647,18 @@ function host(character: Model)
 			end
 		end)
 	)
+	for _, attribute in AnimationConfig.LocomotionAttributes do
+		-- the loops change with it (the Tank's combat stance): mirror the playing tracks again
+		table.insert(
+			rig.connections,
+			character:GetAttributeChangedSignal(attribute):Connect(function()
+				if rig.near then
+					stopAll(rig)
+					startAll(rig)
+				end
+			end)
+		)
+	end
 	table.insert(
 		rig.connections,
 		visual.AncestryChanged:Connect(function()
@@ -705,6 +780,14 @@ function CharacterAnimator.start()
 	end
 	Players.PlayerAdded:Connect(watchPlayer)
 	Net.getEvent("CombatEvent").OnClientEvent:Connect(function(kind: any, payload: any)
+		if kind == "Parried" and type(payload) == "table" then
+			local target = payload.target
+			local rig = if typeof(target) == "Instance" and target:IsA("Model") then rigs[target] else nil
+			if rig then
+				playParry(rig)
+			end
+			return
+		end
 		if kind ~= "AttackStarted" or type(payload) ~= "table" then
 			return
 		end
