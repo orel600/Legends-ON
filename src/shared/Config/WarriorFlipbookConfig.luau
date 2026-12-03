@@ -252,6 +252,10 @@ local WarriorFlipbookConfig = {
 		{ Pattern = "^WarriorCharge$", Pick = { Name = "Charge", Value = "Spin" }, Effect = "WN3_Release" },
 		-- the Whirlwind skill is the same spin (QUINN 12.03: it still drew the old whirl rings)
 		{ Pattern = "^ClassWarriorWhirl$", Effect = "WN3_Release" },
+		-- Battle Cry and Skyfall have no concept card of their own: the concept's hit (WN2) is their
+		-- base, bigger (Cry_Base / Skyfall_Base below), with WarriorLayersConfig.Over on top
+		{ Pattern = "^ClassWarriorCry$", Effect = "Cry_Base" },
+		{ Pattern = "^ClassWarriorSkyfall$", Effect = "Skyfall_Base" },
 	},
 	Charge = { Pick = { Name = "Charge", Value = "Spin" }, Effect = "WN3_Charge" }, -- while "Charging"
 	Hit = "WN2_Hit", -- every other Warrior hit (the skills, Rising Cut, Overhead Break)
@@ -273,5 +277,20 @@ local WarriorFlipbookConfig = {
 	ParryAheadPx = 204.8,
 	ParryUpPx = 162,
 }
+
+-- The skills' bases, from WN2's frames: Battle Cry at the chest, Skyfall on the ground it lands on.
+-- Scale draws them bigger; Up (studs) raises the anchor.
+do
+	local effects = WarriorFlipbookConfig.Effects
+	local cry = table.clone(effects.WN2_Hit)
+	cry.Anchor = "Chest"
+	cry.Scale = 1.6
+	effects.Cry_Base = cry
+	local skyfall = table.clone(effects.WN2_Hit)
+	skyfall.Anchor = "Feet"
+	skyfall.Up = 1.2
+	skyfall.Scale = 1.8
+	effects.Skyfall_Base = skyfall
+end
 
 return WarriorFlipbookConfig

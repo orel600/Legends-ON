@@ -20,6 +20,9 @@
 --   /dbg wfx wn1 <slash> <impact>   the WN1 pilot's systems (slash flipbook|beam|mesh, impact
 --                                   flipbook|particles|mesh; "reset" = the config's pick)
 --   /dbg wfx wn1 samples        every WN1 sample in turn, one combo each, its name on screen
+--   /dbg wfx layers a | b | reset   the layers over WN2-WN6 / Cry / Skyfall: rings by Mesh (a) or
+--                                   by particles plus the Lunge Beam streak (b)
+--   /dbg wfx layers samples     every action in sample A, then in sample B, the name on screen
 --
 -- You must be the Warrior ("/dbg kit warrior"). A dummy is spawned in front of you when none is near.
 -- The switches are ReplicatedStorage attributes, which WarriorFX reads only in Studio.
@@ -28,6 +31,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
+local ActionState = require(script.Parent.ActionState)
 local AttackService = require(script.Parent.AttackService)
 local GuardService = require(script.Parent.GuardService)
 local LayersCfg = require(ReplicatedStorage.Shared.Config.WarriorLayersConfig)
@@ -43,6 +47,7 @@ local Harness = {
 	ComboAction = "WarriorCombo1", -- the server chains it into 2 and 3
 	DummyAction = "TestStrike", -- what the dummy swings at you
 	GuardSeconds = 1.5,
+	DummyHealth = 1000000, -- the harness dummy never dies mid-run (QUINN 12.03: B's Skyfall killed it)
 	BlockedAfterWindowSeconds = 0.2, -- blocked: the hit lands this long after the parry window
 	GapSeconds = 1.2, -- between the steps of "all"
 }
@@ -59,6 +64,16 @@ local function flat(v: Vector3): Vector3
 	return if f.Magnitude > 0.01 then f.Unit else Vector3.zAxis
 end
 
+-- Alive, at full and very high health (the harness dummy must survive every sample).
+local function toughen(dummy: Model)
+	local combatant = HealthService.get(dummy)
+	if combatant and not combatant.alive then
+		HealthService.revive(dummy)
+	end
+	HealthService.setMaxHealth(dummy, Harness.DummyHealth)
+	HealthService.setHealth(dummy, Harness.DummyHealth)
+end
+
 local function dummyFor(character: Model, root: BasePart): Model
 	local best: Model? = nil
 	local bestDistance = Harness.NearDummy
@@ -69,6 +84,10 @@ local function dummyFor(character: Model, root: BasePart): Model
 		end
 	end
 	if best then
+		toughen(best)
+		if typeof(best:GetAttribute("WFXHome")) ~= "CFrame" then
+			best:SetAttribute("WFXHome", best:GetPivot()) -- dummyHits puts it back here
+		end
 		return best
 	end
 	-- to the front-right, not straight ahead: the default camera behind you then sees both of you
@@ -80,7 +99,10 @@ local function dummyFor(character: Model, root: BasePart): Model
 	local front = root.Position + look * Harness.DummyDistance
 	local hit = workspace:Raycast(front + Vector3.yAxis * 5, Vector3.yAxis * -50, params)
 	local yaw = math.deg(math.atan2(look.X, look.Z)) + 180 -- facing you
-	return NpcService.spawn(Harness.DummyType, if hit then hit.Position else front, NpcService.getFolder(), yaw)
+	local dummy = NpcService.spawn(Harness.DummyType, if hit then hit.Position else front, NpcService.getFolder(), yaw)
+	dummy:SetAttribute("WFXHome", dummy:GetPivot()) -- dummyHits puts it back here
+	toughen(dummy)
+	return dummy
 end
 
 local function seconds(actionId: string): number
@@ -94,8 +116,27 @@ local function dummyHits(dummy: Model, character: Model)
 	if not from or not to then
 		return
 	end
+	-- QUINN 12.03: in the layer samples' B pass the dummy never swung. A's parry (and the hero's own
+	-- hits since) left it stunned / busy / knocked away, so reset it first: back home, Idle, no cooldowns.
+	local home = dummy:GetAttribute("WFXHome")
+	if typeof(home) ~= "CFrame" then
+		dummy:SetAttribute("WFXHome", dummy:GetPivot())
+	elseif (home.Position - dummy:GetPivot().Position).Magnitude > 1 then
+		dummy:PivotTo(home)
+	end
+	toughen(dummy)
+	if not ActionState.canAct(dummy) then
+		ActionState.interrupt(dummy, "wfx harness reset", "Idle", 0)
+	end
+	ActionState.resetCooldowns(dummy)
+	task.wait() -- one frame, so the revive / Idle settle before the swing
+	from = rootOf(dummy) or from
 	local look = flat(to.Position - from.Position)
 	dummy:PivotTo(CFrame.lookAt(dummy:GetPivot().Position, dummy:GetPivot().Position + look))
+	-- the hero faces the dummy right at the swing (QUINN 12.03: after B's Skyfall / lunge, and the
+	-- dummy's move home, the blocked hit landed outside the guard arc)
+	local heroAt = character:GetPivot().Position
+	character:PivotTo(CFrame.lookAt(heroAt, heroAt - look))
 	local reason =
 		AttackService.tryStartAction(dummy, Harness.DummyAction, (to.Position - from.Position).Unit, character, 1)
 	if reason then
@@ -331,6 +372,18 @@ function Harness.run(player: Player, character: Model, args: { string })
 			warn("[WFX] usage: /dbg wfx wn1 flipbook|beam|mesh [flipbook|particles|mesh] | reset | samples")
 		end
 		return
+	elseif sub == "layers" and string.lower(args[2] or "") ~= "samples" then
+		local pick = string.upper(args[2] or "")
+		if pick == "A" or pick == "B" then
+			ReplicatedStorage:SetAttribute("LayerSample", pick)
+			print(`[WFX] layers: sample {pick}`)
+		elseif pick == "RESET" then
+			ReplicatedStorage:SetAttribute("LayerSample", nil)
+			print("[WFX] layers: the config's sample")
+		else
+			warn("[WFX] usage: /dbg wfx layers a|b|reset|samples")
+		end
+		return
 	elseif sub == "log" then
 		ReplicatedStorage:SetAttribute("WarriorFXLog", string.lower(args[2] or "") ~= "off")
 		print(`[WFX] log {ReplicatedStorage:GetAttribute("WarriorFXLog")}`)
@@ -338,8 +391,11 @@ function Harness.run(player: Player, character: Model, args: { string })
 	end
 	if sub == "wn1" then
 		sub = "wn1samples"
+	elseif sub == "layers" then
+		sub = "layersamples"
 	end
 	local valid = sub == "wn1samples"
+		or sub == "layersamples"
 		or sub == "combo"
 		or sub == "guard"
 		or sub == "blocked"
@@ -378,6 +434,37 @@ function Harness.run(player: Player, character: Model, args: { string })
 		local ok, err = pcall(function()
 			if sub == "wn1samples" then
 				samples(player, character, root, dummy)
+			end
+			if sub == "layersamples" then
+				-- every layered action in sample A, then B (skill cooldowns apply: a skill still cooling
+				-- down prints its reason and the run goes on)
+				for _, pick in { "A", "B" } do
+					if pick == "B" then
+						task.wait(Harness.GapSeconds) -- let A's last parry stun run out (dummyHits also resets)
+						toughen(dummy)
+					end
+					ReplicatedStorage:SetAttribute("LayerSample", pick)
+					for _, step in LayersCfg.LayerActions do
+						label(player, `Layers sample {pick}: {step}`)
+						print(`[WFX] layers {pick}: {step}`)
+						if step == "combo" then
+							combo(character, root, dummy)
+						elseif step == "special" then
+							cast(character, root, dummy, "WarriorSpecial")
+						elseif step == "charge" then
+							charge(character, root, dummy)
+						elseif step == "blocked" then
+							blocked(character, dummy)
+						elseif step == "parry" then
+							parry(character, dummy)
+						elseif SKILLS[step] then
+							cast(character, root, dummy, SKILLS[step])
+						end
+						task.wait(Harness.GapSeconds)
+					end
+				end
+				label(player, nil)
+				ReplicatedStorage:SetAttribute("LayerSample", nil)
 			end
 			if sub == "combo" or sub == "all" then
 				combo(character, root, dummy)
