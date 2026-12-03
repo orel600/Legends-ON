@@ -167,36 +167,102 @@ local function blocked(a: Vector3, b: Vector3): boolean
 	return crossesRing(a, b, blockRing) or crossesRing(a, b, points)
 end
 
--- Waypoints: the corners round the moat plus both sides of the gate; which pairs see each other is fixed.
-local nodes: { Vector3 } = table.clone(cornerRing)
-table.insert(nodes, gateOut)
-table.insert(nodes, gateIn)
-local sees: { { boolean } } = {}
-for i, a in nodes do
-	sees[i] = {}
-	for j, b in nodes do
-		sees[i][j] = i ~= j and not blocked(a, b)
+export type Avoid = { center: Vector3, radius: number }
+
+-- Waypoints: the corners round the moat, both sides of the gate, and a ring of points round each
+-- avoided camp. Which pairs see each other depends on the camps, so it is cached per set of circles.
+local wallNodes: { Vector3 } = table.clone(cornerRing)
+table.insert(wallNodes, gateOut)
+table.insert(wallNodes, gateIn)
+
+-- Does the flat segment a-b pass within any of the circles?
+local function throughCircle(a: Vector3, b: Vector3, circles: { Avoid }): boolean
+	local ab = b - a
+	local len2 = ab:Dot(ab)
+	for _, circle in circles do
+		local c = circle.center
+		local t = if len2 > 1e-9 then math.clamp((c - a):Dot(ab) / len2, 0, 1) else 0
+		if ((a + ab * t) - c).Magnitude < circle.radius then
+			return true
+		end
 	end
+	return false
+end
+
+type Graph = { nodes: { Vector3 }, sees: { { boolean } }, circles: { Avoid } }
+local cache: { [string]: Graph } = {} -- per set of circles (the goal's own camp drops out of its set)
+local cached = 0
+
+local function graphFor(circles: { Avoid }): Graph
+	local parts = {}
+	for _, circle in circles do
+		table.insert(parts, `{math.floor(circle.center.X)},{math.floor(circle.center.Z)},{circle.radius}`)
+	end
+	local key = table.concat(parts, ";")
+	local hit = cache[key]
+	if hit then
+		return hit
+	end
+	local nodes = table.clone(wallNodes)
+	for _, circle in circles do
+		local wide = circle.radius * R.AvoidWiden
+		for k = 0, R.AvoidPoints - 1 do
+			local a = k / R.AvoidPoints * math.pi * 2
+			local p = circle.center + Vector3.new(math.cos(a), 0, math.sin(a)) * wide
+			if not TownOutline.contains(p) and TownOutline.distance(p) > R.CornerStuds then -- no squeezing past the moat
+				table.insert(nodes, p)
+			end
+		end
+	end
+	local sees: { { boolean } } = {}
+	for i, a in nodes do
+		sees[i] = {}
+		for j, b in nodes do
+			if j < i then
+				sees[i][j] = sees[j][i]
+			else
+				sees[i][j] = i ~= j and not blocked(a, b) and not throughCircle(a, b, circles)
+			end
+		end
+	end
+	local graph = { nodes = nodes, sees = sees, circles = circles }
+	if cached >= 8 then -- a handful of goals at a time; start over rather than grow
+		table.clear(cache)
+		cached = 0
+	end
+	cache[key] = graph
+	cached += 1
+	return graph
 end
 
 -- Where an arrow at `fromWorld` should point on the way to `toWorld`: the goal itself when the straight
--- line is free, else the first waypoint of the shortest way round (through the gate in or out).
--- Cheap enough for a few calls a second (about 30 waypoints).
-function TownOutline.route(fromWorld: Vector3, toWorld: Vector3): Vector3
+-- line is free, else the first waypoint of the shortest way round the town walls (through the gate)
+-- and round the `avoid` circles (other camps, Asta 3.12: the Tower arrow led a level-3 hero through
+-- the Spitter Bog at night). A circle holding the goal, or you, doesn't count. A few calls a second.
+function TownOutline.route(fromWorld: Vector3, toWorld: Vector3, avoid: { Avoid }?): Vector3
 	local from, to = flat(fromWorld), flat(toWorld)
-	if not blocked(from, to) then
+	local circles: { Avoid } = {}
+	for _, circle in avoid or {} do
+		local c = flat(circle.center)
+		if (to - c).Magnitude > circle.radius and (from - c).Magnitude > circle.radius then
+			table.insert(circles, { center = c, radius = circle.radius })
+		end
+	end
+	if not blocked(from, to) and not throughCircle(from, to, circles) then
 		return toWorld
 	end
+	local graph = graphFor(circles)
+	local nodes, sees = graph.nodes, graph.sees
 	local n = #nodes
 	local dist: { number } = {}
 	local first: { number } = {} -- the first waypoint on the best way to each node
 	local done: { boolean } = {}
 	local toSees: { boolean } = {}
 	for i, p in nodes do
-		toSees[i] = not blocked(p, to)
+		toSees[i] = not blocked(p, to) and not throughCircle(p, to, circles)
 		local d = (p - from).Magnitude
 		-- a waypoint you are standing on is passed: never point back at it
-		if d > R.ReachStuds and not blocked(from, p) then
+		if d > R.ReachStuds and not blocked(from, p) and not throughCircle(from, p, circles) then
 			dist[i], first[i] = d, i
 		else
 			dist[i] = math.huge
@@ -227,7 +293,8 @@ function TownOutline.route(fromWorld: Vector3, toWorld: Vector3): Vector3
 		end
 	end
 	if bestFirst == 0 then
-		return toWorld -- no way round found: the plain direction is the best we can say
+		-- no way round the camps: at least keep to the walls' way round
+		return if #circles > 0 then TownOutline.route(fromWorld, toWorld, nil) else toWorld
 	end
 	local p = nodes[bestFirst]
 	return Vector3.new(p.X, toWorld.Y, p.Z)

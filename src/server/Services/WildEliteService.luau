@@ -490,6 +490,9 @@ local function rollAffix(campId: string): string?
 end
 
 local function onCampWoke(info: WildService.WokeInfo)
+	if info.gentle then
+		return -- no elite on a gentle wake (WildConfig GentleUntilStep)
+	end
 	local chance = if info.night then Cfg.EliteChanceNight else Cfg.EliteChanceDay
 	if rng:NextNumber() >= chance then
 		return

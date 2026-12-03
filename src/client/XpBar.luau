@@ -270,9 +270,21 @@ function XpBar.start()
 	local subtitle = UiKit.label(card, "", 20, Theme.BodyFont)
 	subtitle.Size = UDim2.new(1, 0, 0, 24)
 	local lines: { TextLabel } = {}
-	local cardShownAt = 0
+	local cardShownAt = -math.huge
 
+	local lastUnlocks: { any } = {}
 	local function showCard(level: number, unlocks: { any })
+		-- #153 run: two level ups 5 s apart gave two full cards. One soon after the last one updates
+		-- it quietly instead: same card, the newest level, all unlocks, no new pop or fanfare.
+		local quiet = os.clock() - cardShownAt < Bar.MergeSeconds
+		if quiet then
+			local all = table.clone(lastUnlocks)
+			for _, text in unlocks do
+				table.insert(all, text)
+			end
+			unlocks = all
+		end
+		lastUnlocks = table.clone(unlocks)
 		for _, line in lines do
 			line:Destroy()
 		end
@@ -300,10 +312,12 @@ function XpBar.start()
 			table.insert(lines, hint)
 		end
 		card.Visible = true
-		cardPop:pop(1.4, 0.35)
-		MusicDirector.playUi("LevelUp")
-		if #lines > 0 then
-			task.delay(0.6, MusicDirector.playUi, "Unlock")
+		if not quiet then
+			cardPop:pop(1.4, 0.35)
+			MusicDirector.playUi("LevelUp")
+			if #lines > 0 then
+				task.delay(0.6, MusicDirector.playUi, "Unlock")
+			end
 		end
 		local shownAt = os.clock()
 		cardShownAt = shownAt

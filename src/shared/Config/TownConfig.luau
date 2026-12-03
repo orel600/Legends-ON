@@ -129,6 +129,9 @@ local TownConfig = {
 		GateInside = 25, -- the waypoint inside the gate (town side)
 		GateOutside = 45, -- ...and outside it, past the bridge
 		ReachStuds = 14, -- this close to a waypoint = on to the next one
+		AvoidWiden = 1.25, -- skirt an avoided camp this many times its radius from its centre
+		AvoidPoints = 10, -- waypoints round each avoided camp
+		AvoidWithin = 300, -- studs from the town centre: only camps this close are skirted (the forest ones)
 	},
 
 	Moat = {

@@ -31,6 +31,7 @@ export type Camp = {
 	NightExtra: Group?, -- added on top at night
 	HealthScale: number, -- x the creature type's MaxHealth
 	DamageScale: number?, -- x the damage its creatures deal (default 1)
+	GentleUntilStep: string?, -- story step Id: until a waking player has done it, no night extra / leader / elite
 	ClearCoins: number, -- paid to every player near the camp when its last creature falls
 	Color: Color3, -- the camp's banner
 }
@@ -118,7 +119,10 @@ local WildConfig = {
 			Position = Vector3.new(200, 0, 205),
 			Groups = { { Type = "W9", Count = 1 }, { Type = "W1", Count = 2 } },
 			NightExtra = { Type = "W3", Count = 1 },
-			HealthScale = 0.6, -- a solo player can take the brute
+			-- Asta 3.12 (#153 run): first step of Ch3 now, and never cleared in 5 tries: 2-3 brutes (180 /
+			-- 288 / 540 HP with leader + elite) vs ~14 DPS. 0.45, and gentle until the story step is done.
+			HealthScale = 0.45,
+			GentleUntilStep = "Ch3Hollow",
 			-- Asta 3.12: two brutes (leader + member) took a level-6 hero from full HP to dead in 10 s, after
 			-- 7-11 s camps. Now chapter 3's first step, so it hits softer: a hard fight, not a wall.
 			DamageScale = 0.55,
@@ -248,7 +252,7 @@ local WildConfig = {
 		GearEarned = "New gear: {gear}",
 		BountyAllDone = "You cleared every bounty. The hunter tips his hat to you",
 		-- "2 min" = RespawnSeconds: keep them in step.
-		Cleared = "{name} cleared!  +{coins} coins  (creatures return in 2 min)",
+		Cleared = "{name} cleared!  +{coins} coins. Back in 2 min", -- one short line on a phone (#153 run)
 		ClearedNight = "{name} cleared at night!  +{coins} coins  (creatures return in 2 min)",
 		Entered = "{name}", -- shown once when you walk into a camp's area
 	},

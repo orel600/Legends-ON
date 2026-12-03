@@ -22,6 +22,9 @@ local DailyConfig = {
 	} :: { Reward },
 	ShowDelay = 2, -- seconds after the HUD is free before the card pops (lets the screen settle)
 	FightRange = 45, -- studs: no card while a living creature is this close (Zora 2)
+	-- Asta 3.12: never at low health or right after a hit (it opened at 4 / 120 HP after a fight)
+	MinHealthShare = 0.6,
+	CalmSeconds = 8,
 
 	-- Player-facing English.
 	Text = {

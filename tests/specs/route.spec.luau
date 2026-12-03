@@ -37,13 +37,36 @@ return function(T)
 		return false
 	end
 
-	local function walk(from, to)
+	local function walk(from, to, avoid)
 		local at = from
+		local seen, flips, last = {}, 0, nil
 		for _ = 1, 2000 do
 			if (to - at).Magnitude <= STEP then
 				return true
 			end
-			local next = TownOutline.route(at, to)
+			local next = TownOutline.route(at, to, avoid)
+			for _, c in avoid or {} do
+				local d = Vector3.new(at.X - c.center.X, 0, at.Z - c.center.Z).Magnitude
+				local own = Vector3.new(to.X - c.center.X, 0, to.Z - c.center.Z).Magnitude <= c.radius
+				local start = Vector3.new(from.X - c.center.X, 0, from.Z - c.center.Z).Magnitude <= c.radius * 1.3
+				if not own and not start and d < c.radius * 0.75 then
+					T.fail(`walked into a camp at ({c.center.X}, {c.center.Z}) going to ({to.X}, {to.Z})`)
+					return false
+				end
+			end
+			local key = `{math.floor(next.X)},{math.floor(next.Z)}`
+			if key ~= last then
+				if seen[key] then
+					flips += 1
+					if flips > 2 then
+						T.fail(
+							`the arrow flips between waypoints near ({math.floor(at.X)}, {math.floor(at.Z)}) going to ({to.X}, {to.Z})`
+						)
+						return false
+					end
+				end
+				seen[key], last = true, key
+			end
 			local d = Vector3.new(next.X - at.X, 0, next.Z - at.Z)
 			local moved = at + d.Unit * math.min(STEP, d.Magnitude)
 			if crossesWall(at, moved) then
@@ -93,6 +116,36 @@ return function(T)
 						walk(a, b)
 					end
 				end
+			end
+		end)
+	end)
+	describe("story arrows skirt other camps", function()
+		-- the forest camps (WildConfig), 45 studs round each, as the Story arrow passes them
+		local CAMPS = {
+			Vector3.new(-110, 0, -240),
+			Vector3.new(178, 0, -60),
+			Vector3.new(-170, 0, 30),
+			Vector3.new(215, 0, 125),
+			Vector3.new(200, 0, 205),
+		}
+		local avoid = {}
+		for _, c in CAMPS do
+			table.insert(avoid, { center = c, radius = 45 }) -- leash box half (42) + a little
+		end
+		it("gate -> Watcher's Tower goes round the Spitter Bog", function()
+			walk(Vector3.new(0, 0, -250), Vector3.new(216, 0, 48), avoid)
+		end)
+		it("Watcher's Tower -> Brute's Hollow goes round the Grove", function()
+			walk(Vector3.new(216, 0, 48), Vector3.new(200, 0, 205), avoid)
+		end)
+		it("every camp to every camp, and town to every camp", function()
+			for _, a in CAMPS do
+				for _, b in CAMPS do
+					if a ~= b then
+						walk(a, b, avoid)
+					end
+				end
+				walk(Vector3.new(0, 0, 0), a, avoid)
 			end
 		end)
 	end)

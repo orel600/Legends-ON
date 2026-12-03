@@ -14,6 +14,8 @@ local RunService = game:GetService("RunService")
 
 local HubConfig = require(ReplicatedStorage.Shared.Config.HubConfig)
 local PerkConfig = require(ReplicatedStorage.Shared.Config.PerkConfig)
+local WildConfig = require(ReplicatedStorage.Shared.Config.WildConfig)
+local TownConfig = require(ReplicatedStorage.Shared.Config.TownConfig)
 local TownOutline = require(ReplicatedStorage.Shared.TownOutline)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
@@ -26,6 +28,15 @@ local Theme = UiConfig.Theme
 
 export type Landmark = { label: string, kind: string, position: Vector3 }
 type Candidate = { text: string, color: Color3, x: number, distance: number }
+
+-- Asta 3.12: the goal arrow skirts the other wild camps round the town (their leash box, CampHalfSize,
+-- and a little). The far zone camps stay out: fewer waypoints, and the story leads into them anyway.
+local campCircles: { TownOutline.Avoid } = {}
+for _, camp in WildConfig.Camps do
+	if camp.Position.Magnitude < TownConfig.Route.AvoidWithin then
+		table.insert(campCircles, { center = camp.Position, radius = WildConfig.CampHalfSize + 3 })
+	end
+end
 
 local TownMap = {}
 
@@ -279,7 +290,7 @@ function TownMap.start()
 			-- Asta 3.12: the GOAL mark leads round the walls (through the gate), like the story arrow
 			if os.clock() >= routeAt or routeGoal ~= goal then
 				routeAt, routeGoal = os.clock() + 0.25, goal
-				routed = TownOutline.route(here, goal)
+				routed = TownOutline.route(here, goal, campCircles)
 			end
 			consider("GOAL", Theme.Gold, routed, math.huge, true)
 		end

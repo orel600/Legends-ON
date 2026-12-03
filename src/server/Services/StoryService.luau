@@ -1017,6 +1017,10 @@ function StoryService.start()
 		tooToughHint[player] = nil
 	end)
 	WildService.onCampCleared(onCampCleared)
+	WildService.setStoryCheck(function(player: Player, stepId: string): boolean
+		local s = saved(player)
+		return s == nil or s.Steps[stepId] == true -- not loaded: no special treatment
+	end)
 	WildEliteService.onEliteKilled(onEliteKilled)
 	-- deferred: a chapter reward can level you up while advance is still paying it out
 	LevelService.onLevelUp(function(player: Player)

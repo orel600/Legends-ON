@@ -222,18 +222,30 @@ function StageHud.start()
 		return levelCard ~= nil and levelCard.Visible
 	end
 
+	local wasCardUp = false
 	RunService.RenderStepped:Connect(function(dt: number)
 		-- Asta 3.12: phone notices sat under the tutorial card (left, y 112-196): lower while it shows
 		if compactNotices then
 			local step = Players.LocalPlayer:GetAttribute("TutorialStep")
 			local tutorial = type(step) == "number" and step < UiConfig.Tutorial.DoneStep
-			local top = if tutorial then Notices.TutorialTop else Notices.CompactTop
-			if hint.Position.Y.Offset ~= top then
-				hint.Position = UDim2.new(0.5, 0, 0, top)
+			-- #153 run: under the card, a two-line notice ran into the coin counter on a short phone. While
+			-- the card shows, the notice sits beside it instead, in the gap right of the card.
+			local x = if tutorial then Notices.TutorialShiftX else 0
+			if hint.Position.X.Offset ~= x then
+				hint.Position = UDim2.new(0.5, x, 0, Notices.CompactTop)
+				hintWidth.MaxSize = Vector2.new(
+					if tutorial then Notices.TutorialMaxWidth else Notices.CompactMaxWidth,
+					Notices.CompactHeight
+				)
 			end
 		end
 		local cardUp = levelCardUp()
 		hint.Visible = not cardUp
+		-- #153 run: a notice the LEVEL UP card covered came back for 0.1 s. It gets a fair look after.
+		if wasCardUp and not cardUp and hint.Text ~= "" then
+			hintUntil = math.max(hintUntil, os.clock() + Notices.BusySeconds)
+		end
+		wasCardUp = cardUp
 		if cardUp and hint.Text ~= "" then
 			hintUntil += dt
 		end

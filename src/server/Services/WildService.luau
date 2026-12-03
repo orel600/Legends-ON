@@ -68,9 +68,18 @@ export type WokeInfo = {
 	healthScale: number,
 	damageScale: number, -- the camp's DamageScale (1 = none); the pack leader must carry it too
 	creatureType: string, -- the camp's first group type
+	-- Asta 3.12: a camp with GentleUntilStep, woken by someone whose story hasn't passed that step:
+	-- no night extra, no pack leader, no elite, every member Common (its first real try is a fair fight)
+	gentle: boolean,
 }
 type WokeListener = (info: WokeInfo) -> ()
 local wokeListeners: { WokeListener } = {}
+
+-- StoryService answers "has this player finished story step X?" (it requires us, so it registers).
+local storyStepDone: ((player: Player, stepId: string) -> boolean)? = nil
+function WildService.setStoryCheck(check: (player: Player, stepId: string) -> boolean)
+	storyStepDone = check
+end
 
 function WildService.onCampWoke(listener: WokeListener)
 	table.insert(wokeListeners, listener)
@@ -267,8 +276,18 @@ local function wake(camp: CampState, near: { Player })
 	camp.kills = 0
 	camp.lastKiller = nil
 	camp.fighters = {}
+	local gentle = false
+	local check = storyStepDone
+	if def.GentleUntilStep and check then
+		for _, player in near do
+			if not check(player, def.GentleUntilStep) then
+				gentle = true
+				break
+			end
+		end
+	end
 	local groups = table.clone(def.Groups)
-	if camp.night and def.NightExtra then
+	if camp.night and def.NightExtra and not gentle then
 		table.insert(groups, def.NightExtra)
 	end
 	local total = 0
@@ -308,6 +327,7 @@ local function wake(camp: CampState, near: { Player })
 		healthScale = def.HealthScale,
 		damageScale = def.DamageScale or 1,
 		creatureType = def.Groups[1].Type,
+		gentle = gentle,
 	}
 	for _, listener in wokeListeners do
 		local ok, err = pcall(listener, info)
