@@ -3,7 +3,7 @@ Run headless:  "C:/Program Files/Blender Foundation/Blender 5.3/blender.exe" -b 
 Outputs (paths relative to the repo root):
   assets_src/warrior/blender/warrior_fx.blend          the source scene (all meshes + the render rig)
   assets/vfx/warrior/meshes/<Name>.fbx                 meshes, <= 300 tris each, flat in Roblox XZ (Y up), radius 1 stud
-  (FBX global_scale 100: Roblox read the x1 export at cm scale, MAX 3.12)
+  (FBX global_scale 10: x1 came in at cm scale, x100 overshot and clamped at 2048, MAX 3.12; size is set in code anyway)
   assets_src/warrior/renders/<Name>/frame_XX.png       EEVEE, transparent film, white/grey (Roblox tints by Color)
 Then assets_src/warrior/tools/pack_textures.py packs the 4x4 sheets (512) and singles (256) into assets/vfx/warrior/textures.
 Everything is procedural (no AI, no downloads). Textures are greyscale + alpha so one texture serves every palette."""
@@ -274,7 +274,7 @@ for ob in objs:
     assert tris <= 300, (ob.name, tris)
     report.append(f'{ob.name}: {tris} tris')
     bpy.ops.export_scene.fbx(filepath=os.path.join(MESH, ob.name + '.fbx'), use_selection=True,
-                             axis_forward='-Z', axis_up='Y', apply_unit_scale=True, global_scale=100.0,
+                             axis_forward='-Z', axis_up='Y', apply_unit_scale=True, global_scale=10.0,
                              mesh_smooth_type='FACE', add_leaf_bones=False, bake_anim=False)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(ROOT, 'assets_src', 'warrior', 'blender', 'warrior_fx.blend'))
 print('MESHES', '; '.join(report))
