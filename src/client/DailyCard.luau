@@ -508,6 +508,7 @@ function DailyCard.start()
 		streakLine.Text = fill(Text.Streak, { days = tostring(if type(streak) == "number" then streak else 1) })
 		local reward = Rewards[today]
 		claim.Text = fill(Text.Claim, { coins = tostring(reward and reward.Coins or 0) })
+		claim.Visible = true
 	end
 
 	local function close()
@@ -655,6 +656,13 @@ function DailyCard.start()
 		claim.Text = fill(Text.Claimed, { coins = tostring(reward and reward.Coins or 0) })
 		UiKit.style(claim, "Good")
 		claim.AutoButtonColor = false
+		-- Asta 3.12 (#163): on phones the raised coin counter sits right over the button, so the
+		-- button steps aside once the coins start to fly; the counter's own "+N" says the amount.
+		task.delay(Juice.BurstSeconds, function()
+			if claimedOnce then
+				claim.Visible = false
+			end
+		end)
 		celebrate(today)
 		local nextReward = Rewards[today % count + 1]
 		streakLine.Text = fill(Text.Tomorrow, { coins = tostring(nextReward and nextReward.Coins or 0) })
