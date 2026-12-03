@@ -214,7 +214,12 @@ local CombatConfig = {
 	ChargeReleaseGraceSeconds = 0.15,
 
 	PlayerMaxHealth = 100, -- PLACEHOLDER
-	PlayerRespawnSeconds = 5, -- tuning-v1: LOBBY ONLY (in a run nobody respawns on a timer; the wave director owns returns)
+	-- tuning-v1 was 5: LOBBY ONLY (in a run nobody respawns on a timer; the wave director owns returns).
+	-- Asta's #160 run: after the DOWNED countdown, 5 s plus ~3 s of character loading felt long. 3 s.
+	PlayerRespawnSeconds = 3,
+	-- The new character takes about this long to load and reach the waystone after RespawnTime (Asta's
+	-- #160 run: the wake-up came ~3 s after the countdown hit 0). The client countdown includes it.
+	RespawnLoadSeconds = 3,
 	CharacterLoadSeconds = 10, -- how long the server waits for a new character's Humanoid
 
 	FriendlyFire = false, -- co-op: players never damage players (Orel decides; arenas may change it per match)

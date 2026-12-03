@@ -306,14 +306,66 @@ local function addNpc(instance: Instance)
 	refreshNpcs()
 end
 
-type ObjectView = { model: Model, prompt: ProximityPrompt? }
+type ObjectView = { model: Model, prompt: ProximityPrompt?, lit: boolean? }
 local objects: { ObjectView } = {}
+
+-- Asta's #160 run: the Beacon burned before the wood came. Its fire shows (for you) only once YOUR
+-- Bring step is done (StoryService's StoryLit); lighting it is a moment: a tall flare that settles.
+local Lit = Ui.BeaconLit
+local function isLit(id: any): boolean
+	local raw = player:GetAttribute("StoryLit")
+	return type(raw) == "string" and type(id) == "string" and table.find(string.split(raw, ","), id) ~= nil
+end
+
+local function setFire(view: ObjectView, on: boolean, flare: boolean)
+	local ember = view.model:FindFirstChild("Ember", true)
+	if not ember or not ember:IsA("BasePart") then
+		return -- not a beacon (or streamed out: set again when it streams in)
+	end
+	local fire = ember:FindFirstChildOfClass("Fire")
+	local light = ember:FindFirstChildOfClass("PointLight")
+	ember.LocalTransparencyModifier = if on then 0 else 1
+	if fire then
+		fire.Enabled = on
+	end
+	if light then
+		light.Enabled = on
+	end
+	if not (on and flare and fire and light) then
+		return
+	end
+	local size, range, brightness = fire.Size, light.Range, light.Brightness
+	fire.Size, fire.Heat = Lit.FlareSize, Lit.FlareHeat
+	light.Range, light.Brightness = Lit.FlareRange, Lit.FlareBrightness
+	local sparks = Instance.new("ParticleEmitter")
+	sparks.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	sparks.Color = ColorSequence.new(Color3.fromRGB(255, 200, 90), Color3.fromRGB(255, 110, 40))
+	sparks.LightEmission = 1
+	sparks.Speed = NumberRange.new(10, 22)
+	sparks.SpreadAngle = Vector2.new(35, 35)
+	sparks.Lifetime = NumberRange.new(0.8, 1.4)
+	sparks.Size = NumberSequence.new(0.6, 0)
+	sparks.Rate = 0
+	sparks.Parent = ember
+	sparks:Emit(Lit.Sparks)
+	MusicDirector.playUi("Unlock")
+	local info = TweenInfo.new(Lit.SettleSeconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	TweenService:Create(fire, info, { Size = size, Heat = 6 }):Play()
+	TweenService:Create(light, info, { Range = range, Brightness = brightness }):Play()
+	task.delay(Lit.SettleSeconds + 1.5, sparks.Destroy, sparks)
+end
 
 local function refreshObjects()
 	local wanted = player:GetAttribute("StoryObject")
 	for _, view in objects do
 		if view.prompt then
 			view.prompt.Enabled = wanted ~= nil and view.model:GetAttribute("StoryObject") == wanted
+		end
+		local lit = isLit(view.model:GetAttribute("StoryObject"))
+		if lit ~= view.lit then
+			-- a flare only when it lights while you're here, not when you join with it already lit
+			setFire(view, lit, view.lit == false and lit)
+			view.lit = lit
 		end
 	end
 end
@@ -602,6 +654,7 @@ function Story.start()
 	end)
 	player:GetAttributeChangedSignal("StoryNpc"):Connect(refreshNpcs)
 	player:GetAttributeChangedSignal("StoryObject"):Connect(refreshObjects)
+	player:GetAttributeChangedSignal("StoryLit"):Connect(refreshObjects)
 end
 
 return Story

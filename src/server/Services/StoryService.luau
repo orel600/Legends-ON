@@ -299,11 +299,27 @@ local function watchHero(player: Player)
 	end)
 end
 
+-- Asta's #160 run: the Watcher's Beacon already burned before anyone brought the wood. The fire is
+-- drawn per player (client Story): lit only once YOUR Bring step for it is done. "Id,Id" or "".
+local function litObjects(s: Saved): string
+	local ids = {}
+	for _, chapter in Cfg.Chapters do
+		for _, step in chapter.Steps do
+			local object = if step.Object then Cfg.Objects[step.Object] else nil
+			if step.Kind == "Bring" and object and object.Look == "Beacon" and s.Steps[step.Id] then
+				table.insert(ids, step.Object :: string)
+			end
+		end
+	end
+	return table.concat(ids, ",")
+end
+
 local function mirror(player: Player)
 	local s = saved(player)
 	if not s then
 		return
 	end
+	player:SetAttribute("StoryLit", litObjects(s))
 	local step, chapter = activeStep(player, s)
 	local _, index = currentChapter(s)
 	if not chapter then

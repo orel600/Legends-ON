@@ -357,7 +357,8 @@ function HealthBars.start()
 			return nil
 		end
 		diedAt = diedAt or os.clock()
-		local left = math.ceil(Players.RespawnTime - (os.clock() - (diedAt :: number)))
+		local left =
+			math.ceil(Players.RespawnTime + CombatConfig.RespawnLoadSeconds - (os.clock() - (diedAt :: number)))
 		return if left > 0 then `You fell. Waking at the waystone in {left}` else "Waking at the waystone..."
 	end
 	local fill, label, chip = buildScreenBar()
