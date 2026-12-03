@@ -570,7 +570,7 @@ local CombatConfig = {
 			Seconds = 2.2,
 			Width = 300,
 			Height = 34,
-			Above = 3.5, -- studs over the creature's pivot
+			Above = 5.5, -- studs over the creature's pivot (#172 run: 3.5 touched the hero's head)
 		},
 		AttackAssist = {
 			Enabled = true,

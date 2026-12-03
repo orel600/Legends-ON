@@ -53,10 +53,15 @@ local LOOKS = {
 	Sandstone = { Light = C(214, 180, 128), Mid = C(192, 152, 104), Dark = C(158, 118, 80) },
 	-- Nir 3.12: gathering trees and rocks must look different from the scenery ones, not wear a sign.
 	-- Theirs is vivid and "full of life" (fruit, blossom, cones; ore crystals on rocks); the scenery's
-	-- trees are grey-green (TownConfig.Palette.SceneryLeaves). The bits glow softly, so they read at night.
-	Fruit = { Oak = C(226, 62, 48), Pine = C(232, 150, 64), Birch = C(255, 236, 140) },
-	FruitCount = { Oak = 6, Pine = 5, Birch = 6 },
-	FruitSize = 1.1,
+	-- trees are grey-green (TownConfig.Palette.SceneryLeaves). Fruit sits on the leaf blobs, matte and
+	-- small (#172 run: two big glowing red ones side by side read as eyes at night).
+	Fruit = {
+		Oak = { C(196, 78, 60), C(214, 120, 62), C(180, 64, 56) },
+		Pine = { C(150, 98, 54), C(128, 84, 46) },
+		Birch = { C(246, 210, 222), C(250, 236, 190) },
+	},
+	FruitCount = { Oak = 10, Pine = 8, Birch = 10 },
+	FruitSize = 0.75,
 	Ore = { Granite = C(255, 196, 70), Mossy = C(110, 230, 190), Sandstone = C(255, 150, 90) },
 	-- How often each look is picked (out of the total).
 	TreeOdds = { Oak = 45, Pine = 35, Birch = 20 },
@@ -279,24 +284,61 @@ local function barkDetail(top: Instance, random: Random, groove: Color3, half: n
 end
 
 -- Fruit, blossom or cones on a gathering tree's crown (soft glow: they read at night too).
-local function fruit(top: Instance, random: Random, look: string, center: Vector3, radius: Vector3)
-	for i = 1, LOOKS.FruitCount[look] do
-		local angle = (i / LOOKS.FruitCount[look]) * math.pi * 2 + random:NextNumber(-0.3, 0.3)
-		local at = center
-			+ Vector3.new(
-				math.cos(angle) * radius.X,
-				random:NextNumber(-0.4, 0.4) * radius.Y,
-				math.sin(angle) * radius.Z
+-- Fruit on the outside faces of the leaf blobs (never in the air), hanging sides and undersides,
+-- spread unevenly over the blobs.
+local FACES = { Vector3.xAxis, -Vector3.xAxis, Vector3.zAxis, -Vector3.zAxis, -Vector3.yAxis }
+local function fruit(top: Instance, random: Random, look: string, crowns: { BasePart })
+	local colors = LOOKS.Fruit[look]
+	local placed = 0
+	for _ = 1, LOOKS.FruitCount[look] * 6 do
+		if placed >= LOOKS.FruitCount[look] then
+			break
+		end
+		local blob = crowns[random:NextInteger(1, #crowns)]
+		local face = FACES[random:NextInteger(1, #FACES)]
+		local half = blob.Size / 2
+		local size = LOOKS.FruitSize * random:NextNumber(0.75, 1.2)
+		-- a spot on that face, away from its edges, half the fruit sunk in
+		local spread = (Vector3.one - face:Abs())
+			* Vector3.new(random:NextNumber(-0.7, 0.7), random:NextNumber(-0.7, 0.7), random:NextNumber(-0.7, 0.7))
+		local localAt = face * (half + Vector3.one * size * 0.15) + spread * half
+		local at = blob.CFrame:PointToWorldSpace(localAt)
+		local normal = blob.CFrame:VectorToWorldSpace(face)
+		local out = Vector3.new(at.X, 0, at.Z) -- the tree is built at the origin, then moved
+		-- only faces that look sideways or down and away from the trunk, so the fruit shows
+		if normal.Y < 0.45 and (out.Magnitude < 0.5 or normal:Dot(out.Unit) > 0.1) then
+			local p = part(
+				top,
+				"Fruit",
+				Vector3.one * size,
+				CFrame.new(at),
+				colors[random:NextInteger(1, #colors)],
+				{ chunk = "Skip", deco = true }
 			)
+			p.Shape = Enum.PartType.Ball
+			placed += 1
+		end
+	end
+end
+
+-- Cones hang just under a pine tier's flat bottom.
+local function cones(top: Instance, random: Random, tiers: { { number } }, yaw: number)
+	local colors = LOOKS.Fruit.Pine
+	for i = 1, LOOKS.FruitCount.Pine do
+		local tier = tiers[random:NextInteger(1, #tiers - 1)]
+		local angle = yaw + random:NextNumber(0, math.pi * 2)
+		local r = tier[2] / 2 * random:NextNumber(0.45, 0.8)
+		local size = LOOKS.FruitSize * random:NextNumber(0.85, 1.15)
 		local p = part(
 			top,
 			"Fruit",
-			Vector3.one * LOOKS.FruitSize * random:NextNumber(0.85, 1.15),
-			CFrame.new(at) * CFrame.Angles(random:NextNumber(0, 1), random:NextNumber(0, 6), 0),
-			LOOKS.Fruit[look],
+			Vector3.new(size * 0.8, size * 1.3, size * 0.8),
+			CFrame.new(math.cos(angle) * r, tier[1] - size * 0.55, math.sin(angle) * r)
+				* CFrame.Angles(random:NextNumber(-0.2, 0.2), 0, random:NextNumber(-0.2, 0.2)),
+			colors[(i % #colors) + 1],
 			{ chunk = "Skip", deco = true }
 		)
-		p.Material = Enum.Material.Neon
+		p.Shape = Enum.PartType.Ball
 	end
 end
 
@@ -314,14 +356,16 @@ local function oak(m: Model, random: Random, f: number)
 	local dark, mid, light = jitter(look.Leaves.Dark, f), jitter(look.Leaves.Mid, f), jitter(look.Leaves.Light, f)
 	local leaf: Opts = { chunk = "Leaf" }
 	-- stylua: ignore start
-	part(top, "Crown", Vector3.new(11.5, 9, 11.5), CFrame.new(0, 24, 0) * CFrame.Angles(0.25, 0.35, 0.2), mid, leaf)
-	part(top, "CrownL", Vector3.new(7.5, 6.5, 7.5), CFrame.new(-5.2, 21.5, 1.4) * CFrame.Angles(0.5, 0.9, 0.3), dark, leaf)
-	part(top, "CrownR", Vector3.new(7, 6, 7), CFrame.new(4.8, 21, -2.2) * CFrame.Angles(-0.4, -0.5, 0.45), dark, leaf)
-	part(top, "CrownB", Vector3.new(6.5, 6, 6.5), CFrame.new(0.8, 21.6, 4.6) * CFrame.Angles(0.6, 0.2, -0.3), mid, leaf)
+	local crowns = {
+		part(top, "Crown", Vector3.new(11.5, 9, 11.5), CFrame.new(0, 24, 0) * CFrame.Angles(0.25, 0.35, 0.2), mid, leaf),
+		part(top, "CrownL", Vector3.new(7.5, 6.5, 7.5), CFrame.new(-5.2, 21.5, 1.4) * CFrame.Angles(0.5, 0.9, 0.3), dark, leaf),
+		part(top, "CrownR", Vector3.new(7, 6, 7), CFrame.new(4.8, 21, -2.2) * CFrame.Angles(-0.4, -0.5, 0.45), dark, leaf),
+		part(top, "CrownB", Vector3.new(6.5, 6, 6.5), CFrame.new(0.8, 21.6, 4.6) * CFrame.Angles(0.6, 0.2, -0.3), mid, leaf),
+	}
 	part(top, "CrownT", Vector3.new(6.5, 5.5, 6.5), CFrame.new(0.6, 29, 0.4) * CFrame.Angles(0.4, 1.1, -0.35), light, leaf)
 	part(top, "CrownH", Vector3.new(4.6, 3.6, 4.6), CFrame.new(-2.8, 27.4, -2.6) * CFrame.Angles(0.7, 0.4, 0.6), light, leaf)
 	-- stylua: ignore end
-	fruit(top, random, "Oak", Vector3.new(0, 23, 0), Vector3.new(7.6, 3, 7.6)) -- outside the crown blobs (#172 run: hidden)
+	fruit(top, random, "Oak", crowns)
 end
 
 -- A tall pine: three crossed tents of needles, darker below, and a dark core.
@@ -349,7 +393,7 @@ local function pine(m: Model, random: Random, f: number)
 	part(top, "Crown", Vector3.new(5.5, 5.5, 5.5), CFrame.new(0, 17, 0) * CFrame.Angles(0.6, 0.78, 0.6), shades[1], {
 		chunk = "Leaf",
 	})
-	fruit(top, random, "Pine", Vector3.new(0, 15, 0), Vector3.new(5, 4, 5))
+	cones(top, random, tiers, yaw)
 end
 
 -- A slim birch: a white trunk with dark marks and a tall, light crown.
@@ -374,13 +418,15 @@ local function birch(m: Model, random: Random, f: number)
 	local dark, mid, light = jitter(look.Leaves.Dark, f), jitter(look.Leaves.Mid, f), jitter(look.Leaves.Light, f)
 	local leaf: Opts = { chunk = "Leaf" }
 	-- stylua: ignore start
-	part(top, "Crown", Vector3.new(8.5, 11, 8.5), CFrame.new(0, 24, 0) * CFrame.Angles(0.2, 0.5, 0.15), mid, leaf)
-	part(top, "CrownL", Vector3.new(6, 7, 6), CFrame.new(-3.4, 20.5, 1) * CFrame.Angles(0.45, 0.8, 0.3), dark, leaf)
-	part(top, "CrownR", Vector3.new(5.5, 6.5, 5.5), CFrame.new(3.2, 21.5, -1.4) * CFrame.Angles(-0.35, -0.4, 0.4), dark, leaf)
+	local crowns = {
+		part(top, "Crown", Vector3.new(8.5, 11, 8.5), CFrame.new(0, 24, 0) * CFrame.Angles(0.2, 0.5, 0.15), mid, leaf),
+		part(top, "CrownL", Vector3.new(6, 7, 6), CFrame.new(-3.4, 20.5, 1) * CFrame.Angles(0.45, 0.8, 0.3), dark, leaf),
+		part(top, "CrownR", Vector3.new(5.5, 6.5, 5.5), CFrame.new(3.2, 21.5, -1.4) * CFrame.Angles(-0.35, -0.4, 0.4), dark, leaf),
+	}
 	part(top, "CrownT", Vector3.new(5, 5.5, 5), CFrame.new(0.4, 29.5, 0.2) * CFrame.Angles(0.6, 0.9, 0.5), light, leaf)
 	part(top, "CrownH", Vector3.new(4, 4, 4), CFrame.new(2, 27, 2.2) * CFrame.Angles(0.7, 0.3, 0.6), light, leaf)
 	-- stylua: ignore end
-	fruit(top, random, "Birch", Vector3.new(0, 24, 0), Vector3.new(5.8, 4, 5.8))
+	fruit(top, random, "Birch", crowns)
 end
 
 local TREES: { [string]: (Model, Random, number) -> () } = { Oak = oak, Pine = pine, Birch = birch }
