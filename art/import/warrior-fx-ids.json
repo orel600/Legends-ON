@@ -62,6 +62,18 @@
       "file": "assets/vfx/warrior/textures/T_Glow.png",
       "imageId": "rbxassetid://92499677428140",
       "decalId": "98950662328568"
+    },
+    "LightningFork": {
+      "file": "assets/vfx/warrior/textures/FB_LightningFork.png",
+      "imageId": "rbxassetid://85816136010331",
+      "decalId": "125926547062565",
+      "source": "art/warrior-fx-assets @ 268cf9e"
+    },
+    "HexShell": {
+      "file": "assets/vfx/warrior/textures/T_HexShell.png",
+      "imageId": "rbxassetid://111142168185651",
+      "decalId": "119206158362052",
+      "source": "art/warrior-fx-assets @ 268cf9e"
     }
   },
   "meshes": {
