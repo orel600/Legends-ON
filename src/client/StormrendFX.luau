@@ -19,9 +19,11 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
+local AnimationConfig = require(ReplicatedStorage.Shared.Config.AnimationConfig)
 local CharacterAnimator = require(script.Parent.CharacterAnimator)
 local HeroPose = require(script.Parent.HeroPose)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
+local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
 local SkillSlots = require(ReplicatedStorage.Shared.Combat.SkillSlots)
 local SlashArc = require(script.Parent.SlashArc)
@@ -805,6 +807,24 @@ local function onAttack(attacker: Model, actionId: string)
 		local weld = sword.weld
 		if weld then
 			weld.C0 = sword.restC0
+			local clipGrip = AnimationConfig.PlainClipGrip[sword.owner:GetAttribute("Kit") :: string? or ""]
+			if
+				clipGrip
+				and sword.owner:FindFirstChild(ModelSwapConfig.VisualName) == nil
+				and CharacterAnimator.playsAttack(attacker, actionId)
+			then
+				-- Orel's clips on the plain avatar: hold the blade the way they were authored (blade
+				-- forward and 45 deg down, edges front / back), not the R15 grip HeroPose swings with
+				-- (Asta 3, 3.12: the tip pointed behind the back for the whole cut). Back after the swing.
+				local blade, edge = clipGrip.Blade.Unit, clipGrip.Edge.Unit
+				weld.C0 = CFrame.fromMatrix(sword.restC0.Position, edge, blade, edge:Cross(blade))
+				local token = sword.swingToken
+				task.delay(windup + strike + action.Recovery, function()
+					if sword.swingToken == token and sword.weld == weld then
+						weld.C0 = sword.restC0
+					end
+				end)
+			end
 		end
 		local trail = if openWorld(sword) then nil else sword.trail
 		if trail then

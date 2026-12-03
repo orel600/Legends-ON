@@ -43,6 +43,13 @@ local AnimationConfig = {
 	-- Play the uploaded clips on the PLAIN R15 avatar too (no hero model): Orel's clips use R15 part
 	-- names and fit it (Asta 3, 3.12). false = only rigged hero models play clips (HeroPose swings).
 	PlainAvatarClips = true,
+	-- The weapon's hold while a clip swings it on the PLAIN avatar, in the hand's space: the blade (the
+	-- weapon's +Y) and its edge (+X). The clips were authored with Stormrend blade forward and 45 deg
+	-- down, edges front / back (art/char/warrior/anims/kfs/README.md, measured in RootPart space at
+	-- rest); the R15 hand at rest is aligned with the root. Kits not listed keep their grip.
+	PlainClipGrip = {
+		Warrior = { Blade = Vector3.new(0, -0.712, -0.702), Edge = Vector3.new(0, 0.702, -0.712) },
+	} :: { [string]: { Blade: Vector3, Edge: Vector3 } },
 	StudioLocalClips = true, -- Studio: register the KeyframeSequences locally (false = Studio acts live)
 	-- ReplicatedStorage.<each of these> (default.project.json mounts one folder per kit).
 	StudioClipsFolders = { "WarriorClips", "TankClips", "ArcherClips", "MageClips", "AssassinClips" },
