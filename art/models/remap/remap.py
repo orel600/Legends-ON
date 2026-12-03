@@ -1,5 +1,5 @@
 import sys, struct, re, json
-sys.path.insert(0, '.')
+import os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from rbxm import *
 remap = json.load(open(sys.argv[3]))['orelModels']['remap']
 h, chunks = read(sys.argv[1])
