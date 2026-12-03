@@ -92,17 +92,37 @@ local AnimationConfig = {
 	EndHoldMargin = 0.03, -- the recover clip freezes this long before its end, then fades out (no snap)
 	MinPhaseSeconds = 0.05, -- a phase never plays faster than its clip squeezed into this
 
+	-- Clips padded with their last pose held past the authored end (art/char/warrior/anims/pad_end.py):
+	-- the seconds where the motion ends. A non-looped clip that reached its own end kept fading at
+	-- 0.3-0.6 weight under the next clip and ignored Stop (Asta 3, #170), so these never reach it.
+	ClipEnds = {
+		Warrior_Combo3_Hit1_Windup = 0.15,
+		Warrior_Combo3_Hit1_Strike = 0.1,
+		Warrior_Combo3_Hit1_Recover = 0.15,
+		Warrior_Combo3_Hit2_Windup = 0.15,
+		Warrior_Combo3_Hit2_Strike = 0.1,
+		Warrior_Combo3_Hit2_Recover = 0.15,
+		Warrior_Combo3_Hit3 = 0.7,
+	} :: { [string]: number },
+
 	-- Per kit; attacks are picked by the kit's live Choices (Studio "/dbg kit" included). A pick with
 	-- no entry (e.g. Combo "Four", Charge "Overhead") has no clips: that action uses the fallback.
 	Kits = {
 		Warrior = {
 			Combo = {
-				-- One clip per hit (3.12): the windup / strike / recover clips joined, so a hit has no
-				-- hand-over inside it. Three clips back to back snapped: a clip that reaches its end
-				-- kept fading ~0.25 s under the next one (Asta 3, #170). Splits = the old clip lengths.
+				-- Hits 1-2: three phase clips; hit 3: one clip (Asta 3, #170: the forms that cut best).
+				-- All padded (ClipEnds), so no clip ends under the next one.
 				Three = {
-					{ Full = "Warrior_Combo3_Hit1", WindupEnd = 0.15, ActiveEnd = 0.25 }, -- 0.15 / 0.10 / 0.15
-					{ Full = "Warrior_Combo3_Hit2", WindupEnd = 0.15, ActiveEnd = 0.25 }, -- 0.15 / 0.10 / 0.15
+					{
+						Windup = "Warrior_Combo3_Hit1_Windup",
+						Strike = "Warrior_Combo3_Hit1_Strike",
+						Recover = "Warrior_Combo3_Hit1_Recover",
+					},
+					{
+						Windup = "Warrior_Combo3_Hit2_Windup",
+						Strike = "Warrior_Combo3_Hit2_Strike",
+						Recover = "Warrior_Combo3_Hit2_Recover",
+					},
 					-- Asta 3 (3.12): the hand was behind the head until 0.30 s and the cut passed
 					-- the front at ~0.35-0.40 while the hit lands at 0.25
 					{ Full = "Warrior_Combo3_Hit3", WindupEnd = 0.25, ActiveEnd = 0.35, Lead = 0.1 }, -- 0.25 / 0.10 / 0.35
