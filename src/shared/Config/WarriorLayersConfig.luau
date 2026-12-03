@@ -96,7 +96,7 @@ local WarriorLayersConfig = {
 	-- draw the same layer (the shock rings) there is one sample of each: "A" = Mesh + Tween rings,
 	-- "B" = ParticleEmitter rings plus the Beam streak on WN4. Studio: "/dbg wfx layers a|b|samples".
 	OverEnabled = true,
-	Sample = "A",
+	Sample = "B", -- Orel 12.03 picked B (particle rings + WN4 Beam streak)
 	-- Sizes in studs (the hero is 6.5 tall). Bursts / Rings: Delay in seconds after the base starts.
 	-- Ring.Plane "Camera" = facing the camera at the anchor, "Ground" = flat at the owner's feet.
 	Over = {
