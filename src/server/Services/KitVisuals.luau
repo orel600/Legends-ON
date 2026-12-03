@@ -15,6 +15,7 @@ local AssassinKitConfig = require(ReplicatedStorage.Shared.Config.AssassinKitCon
 local BoneMount = require(script.Parent.BoneMount)
 local ModelSwap = require(script.Parent.ModelSwap)
 local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
+local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 
 local Visuals = TankKitConfig.Visuals
 local TORSO_WAIT_SECONDS = 5 -- a new character's torso may still be loading
@@ -106,6 +107,64 @@ local function weldAll(model: Instance, to: BasePart)
 	end
 end
 
+-- The tank's rods move between the back (out of combat) and the fists (in combat, ARI's v2 clips).
+-- Every rod part has ONE Weld whose Part0 / C0 swap between the two holders: the back holder (the
+-- torso, or on a rig a proxy on its UpperTorso Bone) and its hand holder (a proxy on the rig's hand
+-- Bone at TankKitConfig.Visuals.Hands' grip; plain R15: the hand part).
+local ARMED_POSE = "HandC0"
+local BACK_POSE = "BackC0"
+
+local function setTankArmed(character: Model, armed: boolean)
+	local folder = character:FindFirstChild("KitWeapon")
+	if not folder or folder:GetAttribute("TankRods") ~= true then
+		return
+	end
+	if (character:GetAttribute(Visuals.ArmedAttribute) == true) == armed then
+		return
+	end
+	for _, weld in folder:GetDescendants() do
+		if weld:IsA("Weld") and weld.Name == "RodPose" then
+			local holder = weld:FindFirstChild(if armed then "HandHolder" else "BackHolder")
+			local c0 = weld:GetAttribute(if armed then ARMED_POSE else BACK_POSE)
+			if holder and holder:IsA("ObjectValue") and holder.Value and typeof(c0) == "CFrame" then
+				weld.Part0 = holder.Value :: BasePart
+				weld.C0 = c0
+			end
+		end
+	end
+	local chain = folder:FindFirstChild("Chain")
+	if chain and chain:IsA("BasePart") then
+		chain.Transparency = if armed then 1 else 0
+	end
+	local rope = folder:FindFirstChild("HandChain")
+	if rope and rope:IsA("RopeConstraint") then
+		rope.Enabled = armed
+	end
+	character:SetAttribute(Visuals.ArmedAttribute, if armed then true else nil)
+end
+
+-- In combat = any action state but Idle (attacks, guard, skills, charge, stagger); back on the back
+-- SheathSeconds after the last one.
+local function watchTankCombat(character: Model)
+	local stamp = 0
+	local function update()
+		local state = character:GetAttribute(CombatConfig.ActionStateAttribute)
+		if state ~= nil and state ~= "Idle" then
+			stamp += 1
+			setTankArmed(character, true)
+			return
+		end
+		stamp += 1
+		local mine = stamp
+		task.delay(Visuals.SheathSeconds, function()
+			if stamp == mine and character.Parent then
+				setTankArmed(character, false)
+			end
+		end)
+	end
+	character:GetAttributeChangedSignal(CombatConfig.ActionStateAttribute):Connect(update)
+end
+
 local function attachTank(character: Model)
 	local mount = Visuals.Mount
 	local torso = ModelSwap.characterAttachPart(character)
@@ -115,15 +174,20 @@ local function attachTank(character: Model)
 	if not torso or not torso:IsA("BasePart") or character.Parent == nil then
 		return
 	end
+	local found = character:FindFirstChild(ModelSwapConfig.VisualName)
+	local visual = if found and found:IsA("Model") then found else nil
 	local folder = Instance.new("Model")
 	folder.Name = "KitWeapon"
+	folder:SetAttribute("TankRods", true)
 	local base = torso.CFrame
 	local function placed(offset: Vector3, rollDegrees: number): CFrame
 		return base * CFrame.new(offset) * CFrame.Angles(0, 0, math.rad(rollDegrees))
 	end
 	-- Both rods on the back (TankKitConfig.Visuals.Mount), crossed, balls up behind the shoulders.
-	buildRod("RodRight", placed(mount.RodRight.Offset, mount.RodRight.RollDegrees), folder)
-	buildRod("RodLeft", placed(mount.RodLeft.Offset, mount.RodLeft.RollDegrees), folder)
+	local rods = {
+		Right = buildRod("RodRight", placed(mount.RodRight.Offset, mount.RodRight.RollDegrees), folder),
+		Left = buildRod("RodLeft", placed(mount.RodLeft.Offset, mount.RodLeft.RollDegrees), folder),
+	}
 	-- Chain across the lower back, between the grip rings.
 	local chain = newPart(
 		"Chain",
@@ -134,8 +198,91 @@ local function attachTank(character: Model)
 	)
 	chain.Material = Enum.Material.Metal
 	chain.CFrame = placed(mount.Chain.Offset, mount.Chain.RollDegrees)
-	weldAll(folder, torso)
+
+	-- The back holder: on a rig, a proxy riding its torso Bone (the rods follow the body's animation).
+	local back: BasePart = torso
+	local torsoBone = rigBone(visual, mount.Attach)
+	if torsoBone then
+		back = boneMount(character, torsoBone, torso.CFrame, "MountProxy_TankRods") or torso
+	end
+
+	local ends: { [string]: Attachment } = {}
+	for side, rod in rods do
+		local spec = Visuals.Hands[side]
+		-- the hand holder and the grip's rest pose (the server never animates: rest = now)
+		local hand: BasePart? = nil
+		local rest: CFrame? = nil
+		local bone = rigBone(visual, spec.Bone)
+		if bone then
+			rest = bone.WorldCFrame * spec.Grip
+			hand = boneMount(character, bone, rest :: CFrame, `GripProxy_TankRod{side}`)
+		else
+			local part = character:FindFirstChild(spec.Bone)
+			if part and part:IsA("BasePart") then
+				rest = part.CFrame * spec.Grip
+				hand = part
+			end
+		end
+		local pivot = rod:GetPivot() -- the back pose
+		local inHand = if rest
+			then rest * CFrame.new(0, Visuals.GripFromCentre, 0) * CFrame.Angles(0, 0, math.pi / 2)
+			else nil
+		for _, part in rod:GetDescendants() do
+			if part:IsA("BasePart") then
+				local weld = Instance.new("Weld")
+				weld.Name = "RodPose"
+				weld.Part0 = back
+				weld.Part1 = part
+				weld.C0 = back.CFrame:ToObjectSpace(part.CFrame)
+				weld:SetAttribute(BACK_POSE, weld.C0)
+				local backHolder = Instance.new("ObjectValue")
+				backHolder.Name = "BackHolder"
+				backHolder.Value = back
+				backHolder.Parent = weld
+				if hand and inHand then
+					local world = inHand * pivot:ToObjectSpace(part.CFrame)
+					weld:SetAttribute(ARMED_POSE, hand.CFrame:ToObjectSpace(world))
+					local handHolder = Instance.new("ObjectValue")
+					handHolder.Name = "HandHolder"
+					handHolder.Value = hand
+					handHolder.Parent = weld
+				end
+				weld.Parent = part
+			end
+		end
+		-- the chain's end at this rod's grip ring (the rod's far end from the ball)
+		local holder = rod.PrimaryPart or rod:FindFirstChildWhichIsA("BasePart", true)
+		if holder then
+			local ring = Instance.new("Attachment")
+			ring.Name = "ChainEnd"
+			ring.WorldCFrame = pivot * CFrame.new(-Visuals.RodLength / 2, 0, 0)
+			ring.Parent = holder
+			ends[side] = ring
+		end
+	end
+	weldAll(chain, back)
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = back
+	weld.Part1 = chain
+	weld.Parent = chain
+	-- In the hands: a visible rope between the two rings (slack, or taut at 3.8); off on the back.
+	if ends.Right and ends.Left then
+		local rope = Instance.new("RopeConstraint")
+		rope.Name = "HandChain"
+		rope.Attachment0 = ends.Right
+		rope.Attachment1 = ends.Left
+		rope.Length = Visuals.HandChainLength
+		rope.Visible = true
+		rope.Thickness = Visuals.ChainThickness
+		rope.Color = BrickColor.new(Visuals.ChainColor)
+		rope.Enabled = false
+		rope.Parent = folder
+	end
 	folder.Parent = character
+	if visual then
+		hideBakedWeapons(visual, "Tank")
+	end
+	watchTankCombat(character)
 end
 
 -- Sword fighter placeholder: a two-handed sword diagonally on the back (blade up), from

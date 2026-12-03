@@ -700,6 +700,33 @@ local function onStarted(model: Model, actionId: string, _aim: Vector3, _lockTar
 		end)
 	end
 
+	if e.Lashes then
+		-- hits around you during the windup (Titan Slam's lashes in the leap), before the main hit
+		local def = e.Lashes
+		for _, at in def.Times do
+			task.delay(at, function()
+				if not ActionState.isCurrent(model, token) then
+					return -- stunned or cancelled out of the leap
+				end
+				local root = model:FindFirstChild("HumanoidRootPart")
+				local from = rootPos(model)
+				if not from or not root or not root:IsA("BasePart") then
+					return
+				end
+				local hit = 0
+				for _, other in monstersNear(from, def.Radius) do
+					if hit >= skill.Action.MaxTargets then
+						break
+					end
+					if HitQuery.hasLineOfSight(root :: BasePart, HealthService.get(other) :: Combatant) then
+						hit += 1
+						extraHit(other, def.Damage, player, skill.Id, true)
+					end
+				end
+			end)
+		end
+	end
+
 	if e.Pulses then
 		local def = e.Pulses
 		for i = 1, def.Count do

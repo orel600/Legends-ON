@@ -140,6 +140,43 @@ local TankKitConfig = {
 			-- Chain across the lower back, between the two grip rings.
 			Chain = { Offset = Vector3.new(0, -1.75, 1.15), RollDegrees = 0, Length = 3.8 },
 		},
+
+		-- IN COMBAT (ARI's v2 clips, docs/art/tank-anims/attach-spec.md): one rod in each fist, on the
+		-- rigged visual's hand Bones (plain R15: the hand parts). Grip = the rod's grip centre on the
+		-- hand, +Y toward the ball (the ball end leaves the fist forward and down at rest). Every
+		-- clip assumes exactly these numbers.
+		Hands = {
+			Right = {
+				Bone = "RightHand",
+				Grip = CFrame.new(
+					0,
+					0.394,
+					0,
+					0.9929,
+					0.1145,
+					-0.0328,
+					-0.1019,
+					0.6741,
+					-0.7315,
+					-0.0617,
+					0.7297,
+					0.681
+				),
+			},
+			Left = {
+				Bone = "LeftHand",
+				Grip = CFrame.new(0, 0.394, 0, 0.9929, -0.1145, 0.0328, 0.1019, 0.6741, -0.7315, 0.0617, 0.7297, 0.681),
+			},
+		},
+		-- The grip centre sits this far from the rod's middle toward the ring end (the ball centre is
+		-- 3.425 from the grip: 5.3 / 2 - 1.7 / 2 + 1.625).
+		GripFromCentre = 1.625,
+		-- In the hands the chain hangs between the two rings (a visible rope of this length: slack,
+		-- or taut when the fists are 3.8+ apart). The back's straight chain part hides meanwhile.
+		HandChainLength = 3.8,
+		-- Rods go back on the back this long after the last attack / guard / skill.
+		SheathSeconds = 5,
+		ArmedAttribute = "WeaponDrawn", -- on the character while the rods are in the hands (clients pick clips)
 	},
 }
 

@@ -116,8 +116,9 @@ function KitService.applyCharacter(player: Player, character: Model, humanoid: H
 		-- skipping attach entirely meant the maces never appeared and the baked ones stayed).
 		local visual = ModelSwap.applyCharacter(character, kit.Name)
 		local hasOwn = visual ~= nil and visual:GetAttribute("HasOwnWeapons") == true
-		if not hasOwn or ModelSwapConfig.WeaponAttach[kit.Name] ~= nil then
-			KitVisuals.attach(character, kit.Name, hasOwn)
+		local builds = ModelSwapConfig.BuildKitWeapons[kit.Name] == true -- (the tank's approved rods)
+		if not hasOwn or builds or ModelSwapConfig.WeaponAttach[kit.Name] ~= nil then
+			KitVisuals.attach(character, kit.Name, hasOwn and not builds)
 		end
 		-- Armour set on a rigged visual (ArmorSetConfig.Worn; visual only).
 		ArmorMount.attach(character, kit.Name, visual)
