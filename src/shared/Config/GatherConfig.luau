@@ -101,6 +101,18 @@ local GatherConfig = {
 			Spacing = 14,
 			Scale = NumberRange.new(0.9, 1.25),
 		},
+		{
+			-- Asta's #153 run: chapter 2's Beacon wants wood and the Lumber Grove was 266 studs back.
+			-- East of the Tower, outside the Grove's and the Bog's leash boxes. Last in the list, so the
+			-- clusters above keep their layout (one random stream for all).
+			Type = "Tree",
+			Name = "Watcher's Copse",
+			Center = Vector3.new(264, 0, 36),
+			Count = 4,
+			Radius = 14,
+			Spacing = 10,
+			Scale = NumberRange.new(0.9, 1.1),
+		},
 	} :: { Cluster },
 
 	Items = {

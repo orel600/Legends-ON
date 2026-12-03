@@ -132,6 +132,9 @@ local TownConfig = {
 		AvoidWiden = 1.25, -- skirt an avoided camp this many times its radius from its centre
 		AvoidPoints = 10, -- waypoints round each avoided camp
 		AvoidWithin = 300, -- studs from the town centre: only camps this close are skirted (the forest ones)
+		-- Asta's #153 run: a 45-stud circle left the corners of the 84-stud square leash box out, and the
+		-- daylight walk to the Tower was hit there. The circle now holds the whole box, plus this much.
+		CampMargin = 5,
 	},
 
 	Moat = {

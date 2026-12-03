@@ -239,6 +239,19 @@ end
 -- line is free, else the first waypoint of the shortest way round the town walls (through the gate)
 -- and round the `avoid` circles (other camps, Asta 3.12: the Tower arrow led a level-3 hero through
 -- the Spitter Bog at night). A circle holding the goal, or you, doesn't count. A few calls a second.
+-- Circles for route() round wild camps: each holds the camp's whole square leash box (half size
+-- halfSize; creatures only target a player inside it) plus Route.CampMargin. Only camps within
+-- Route.AvoidWithin of the town: the far zone camps are where the story leads anyway.
+function TownOutline.campCircles(camps: { { Position: Vector3 } }, halfSize: number): { Avoid }
+	local circles: { Avoid } = {}
+	for _, camp in camps do
+		if camp.Position.Magnitude < R.AvoidWithin then
+			table.insert(circles, { center = camp.Position, radius = halfSize * math.sqrt(2) + R.CampMargin })
+		end
+	end
+	return circles
+end
+
 function TownOutline.route(fromWorld: Vector3, toWorld: Vector3, avoid: { Avoid }?): Vector3
 	local from, to = flat(fromWorld), flat(toWorld)
 	local circles: { Avoid } = {}

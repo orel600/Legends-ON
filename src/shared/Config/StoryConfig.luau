@@ -292,9 +292,11 @@ local StoryConfig = {
 					Id = "Ch2Wood",
 					Kind = "Bring",
 					Item = "Wood",
-					Goal = 10,
+					-- Asta's #153 run: players reach the Beacon with ~3 wood and the nearest trees were 266
+					-- studs back (~50 s lost). 5 wood, and the Watcher's Copse grows beside the Tower.
+					Goal = 5,
 					Object = "WatcherBeacon",
-					Text = "Bring 10 wood to the Watcher's Beacon",
+					Text = "Bring 5 wood to the Watcher's Beacon (trees by the Tower)",
 					Say = {
 						{
 							Who = "The Beacon",
