@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Nir's ideas, new style</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&display=swap">
+<style>
+/* VOICE game preview. IDEA a replay wall: each of Nir's combat-effect ideas rebuilt three ways, one per
+   Roblox system that can lead the look. COLOUR night arena #060406; Orel's palette: red, purple, cyan,
+   blue, white, black. TYPE Rubik 800 + Rubik. LAYOUT one column on phone, three on laptop. */
+:root{color-scheme:dark;--bg:#060406;--panel:#120c16;--line:#2e1a34;--ink:#f1edf8;--mut:#a9a2bd;--rd:#ff1a2e;--pu:#8a2bff;--cy:#4de8ff}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,"Segoe UI",Arial,sans-serif;margin:0;overflow-x:clip}
+.wrap{max-width:1400px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header .wrap{padding-block:22px 4px}
+h1{font:800 clamp(28px,6vw,44px)/1.05 Rubik,Arial,sans-serif;margin:0 0 8px;letter-spacing:-.02em}
+header p{margin:0 0 6px;color:var(--mut);max-width:72ch}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px;padding:0;list-style:none}
+.legend li{border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:14px;background:var(--panel)}
+.legend b{margin-inline-end:6px}
+.sA b{color:#ff4a58}.sB b{color:#c06bff}.sC b{color:var(--cy)}
+.move{padding-block:18px 6px;border-top:1px solid var(--line);margin-top:10px}
+.mh{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:start;margin-bottom:12px}
+.mid{font:800 30px/1 Rubik,Arial,sans-serif;color:var(--pu);direction:ltr}
+.mh h2{font:600 20px/1.25 Rubik,Arial,sans-serif;margin:2px 0}
+.mh h2 small{font:400 13px Rubik,Arial,sans-serif;color:var(--mut);margin-inline-start:6px;direction:ltr;display:inline-block}
+.mh p{margin:0;color:var(--mut);font-size:14px;max-width:80ch}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+@media(min-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1100px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:0}
+.fig{position:relative;aspect-ratio:16/10;background:#050305}
+.fig .pc{position:absolute;inset-inline-start:8px;bottom:6px;font-size:12px;color:#cfc8de;background:#0009;padding:2px 8px;border-radius:8px}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cap{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;padding:12px 14px 14px;align-items:start}
+.cap b{font:800 22px/1.1 Rubik,Arial,sans-serif;direction:ltr}
+.cap h3{font:600 17px/1.25 Rubik,Arial,sans-serif;margin:0 0 2px}
+.cap p{margin:0;color:var(--mut);font-size:14px}
+.loading{color:var(--mut);padding:20px 0}
+body.ready .loading{display:none}
+footer .wrap{padding-block:18px 40px;color:var(--mut);font-size:14px;border-top:1px solid var(--line);margin-top:18px}
+footer p{margin:0 0 8px;max-width:80ch}
+</style></head><body>
+<header><div class="wrap">
+<h1>הרעיונות של ניר, בסגנון החדש</h1>
+<p>כל האפקטים הישנים של הקרב יצאו מהמשחק. כאן כל רעיון של ניר נבנה מחדש עם הכלים החדשים, על הדמויות האמיתיות מהמשחק, בצבעים שלך (שחור, אדום, לבן, טורקיז, כחול, סגול, בלי כתום).</p>
+<p>לכל רעיון יש שלוש גרסאות. כל גרסה משתמשת בכמה מערכות של Roblox, אבל מערכת אחת מובילה את המראה, כמו שביקשת: כשכמה מערכות יכולות לעשות את אותו דבר, דוגמה אחת לכל מערכת.</p>
+<ul class="legend">
+<li class="sA"><b>A</b>חלקיקים ו-flipbooks מובילים</li>
+<li class="sB"><b>B</b>מודלים עם Tween מובילים (טבעות, כיפות, גבישים, שברים)</li>
+<li class="sC"><b>C</b>שובלים וקרניים (Trail, Beam) מובילים</li>
+</ul>
+<p>בכל הגרסאות יש גם post-processing (Bloom, צבע, טשטוש קצר) ואור אחד. המונה בפינה מראה כמה חלקיקים יש באותו רגע (תקציב הטלפון: עד 40).</p>
+<p>תבחר קוד לכל רעיון (למשל N1-A, N2-B). מה שתבחר עובר למשחק אחד לאחד.</p>
+</div></header>
+<main class="wrap" id="moves"><p class="loading">טוען את הדמויות...</p></main>
+<footer><div class="wrap">
+<p><b>סאונד:</b> בדף הזה אין עדיין סאונד. אחרי שתבחר, נכין סאונד לכל בחירה (ElevenLabs דרך Creative Claw), ונבקש ממך אישור על הקרדיטים קודם.</p>
+<p><b>האנימציה:</b> הדמויות זזות כאן בתנוחות פשוטות שנבנו בקוד, רק כדי שיהיה אפשר לראות את האפקטים. במשחק האפקטים יוצמדו לאנימציות האמיתיות. האויבים הם בובות פשוטות.</p>
+<p><b>לוחם וטנק:</b> לא כאן. לכל אחד מהם יש כבר סט חדש משלו (WN1-6 של הלוחם, TN1-8 של הטנק).</p>
+<p><b>בסיבוב הבא:</b> כוחות הציוד (קפיאה, ברק שרשרת, צריבה, מגן), פיצוץ ההריגה, אפקטי הבוס, הקו שמחבר מגינים, ההילות של הציוד, ועיגולי הסכנה.</p>
+</div></footer>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script>window.NIR_ASSETS=__ASSETS__;</script>
+__EXTRA__
+<script src="info.js"></script>
+<script type="module" src="page.js"></script>
+</body></html>
