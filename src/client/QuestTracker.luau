@@ -64,23 +64,24 @@ local function confetti(player: Player)
 		-- Up and out first, then drift down a little while it fades.
 		local peak = origin + out * CONFETTI.Speed * 0.25 + Vector3.new(0, CONFETTI.Speed * 0.25 * rise, 0)
 		local up = TweenInfo.new(CONFETTI.Seconds * 0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-		TweenService:Create(piece, up, {
+		local burst = TweenService:Create(piece, up, {
 			CFrame = CFrame.new(peak) * CFrame.Angles(math.random() * 6, math.random() * 6, math.random() * 6),
-		}):Play()
-		local fall = TweenInfo.new(
-			CONFETTI.Seconds * 0.65,
-			Enum.EasingStyle.Sine,
-			Enum.EasingDirection.In,
-			0,
-			false,
-			CONFETTI.Seconds * 0.35
-		)
-		TweenService:Create(piece, fall, {
-			CFrame = CFrame.new(peak + out * 1.5 - Vector3.new(0, 3, 0))
-				* CFrame.Angles(math.random() * 6, math.random() * 6, math.random() * 6),
-			Transparency = 1,
-		}):Play()
-		Debris:AddItem(piece, CONFETTI.Seconds + 0.1)
+		})
+		-- Asta 3.12: a delayed second CFrame tween started at once CANCELS the first (the burst never
+		-- showed), so the fall starts only when the burst has finished.
+		burst.Completed:Connect(function()
+			if not piece.Parent then
+				return
+			end
+			local fall = TweenInfo.new(CONFETTI.Seconds * 0.65, Enum.EasingStyle.Sine, Enum.EasingDirection.In)
+			TweenService:Create(piece, fall, {
+				CFrame = CFrame.new(peak + out * 1.5 - Vector3.new(0, 3, 0))
+					* CFrame.Angles(math.random() * 6, math.random() * 6, math.random() * 6),
+				Transparency = 1,
+			}):Play()
+		end)
+		burst:Play()
+		Debris:AddItem(piece, CONFETTI.Seconds + 0.2)
 	end
 end
 
