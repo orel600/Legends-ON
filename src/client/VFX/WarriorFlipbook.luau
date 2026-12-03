@@ -146,6 +146,9 @@ function WarriorFlipbook.play(name: string, options: Options): (() -> ())?
 	gui.ResetOnSpawn = false
 	gui.Adornee = holder
 	gui.Enabled = options.hidden ~= true
+	if options.hidden then
+		holder.Name = "WarriorFlipbookClock_" .. name -- (no picture: another system draws it)
+	end
 
 	-- Boost: the same cell stacked, so faint concept strokes stay readable over the 3D scene
 	local images: { ImageLabel } = {}
@@ -167,7 +170,7 @@ function WarriorFlipbook.play(name: string, options: Options): (() -> ())?
 			image.ImageRectOffset = rect
 		end
 	end
-	gui.Parent = holder
+	gui.Parent = if options.hidden then nil else holder
 	holder.Parent = workspace.Terrain
 
 	local follow = options.follow

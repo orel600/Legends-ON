@@ -250,6 +250,8 @@ local WarriorFlipbookConfig = {
 	Strikes = {
 		{ Pattern = "^WarriorSpecial$", Pick = { Name = "Special", Value = "Lunge" }, Effect = "WN4_Lunge" },
 		{ Pattern = "^WarriorCharge$", Pick = { Name = "Charge", Value = "Spin" }, Effect = "WN3_Release" },
+		-- the Whirlwind skill is the same spin (QUINN 12.03: it still drew the old whirl rings)
+		{ Pattern = "^ClassWarriorWhirl$", Effect = "WN3_Release" },
 	},
 	Charge = { Pick = { Name = "Charge", Value = "Spin" }, Effect = "WN3_Charge" }, -- while "Charging"
 	Hit = "WN2_Hit", -- every other Warrior hit (the skills, Rising Cut, Overhead Break)

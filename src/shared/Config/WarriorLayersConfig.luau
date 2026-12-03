@@ -13,6 +13,10 @@
 -- (the concept knight = 0.46 H = 368 px; in game the hero is WarriorFlipbookConfig.KnightStuds).
 
 local WarriorLayersConfig = {
+	-- Orel 12.03 (a project rule): no pre-toolkit Warrior effect anywhere while the new effects are
+	-- on. WarriorFX then never draws its old trail, crescent, smear, whirl rings, casts, impact
+	-- recipes or bubble; an action without a new layer yet shows nothing but its sounds.
+	LegacyOff = true,
 	WN1 = {
 		Enabled = true,
 		-- The cut (crescent): "Flipbook" = the concept's own frames (they carry the impact too, so

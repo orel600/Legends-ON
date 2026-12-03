@@ -64,6 +64,12 @@ function WarriorLayers.wn1Impact(): string
 	return choice("WN1Impact", WN1.Impact, { "Flipbook", "Particles", "Mesh" })
 end
 
+-- Orel 12.03: no pre-toolkit Warrior effect at all (trail, crescent, smear, rings, casts, legacy
+-- impacts, the old bubble). An action with no new-toolkit layer yet shows none (its sounds stay).
+function WarriorLayers.legacyOff(): boolean
+	return Cfg.LegacyOff == true
+end
+
 function WarriorLayers.enabled(): boolean
 	return WN1.Enabled == true
 end

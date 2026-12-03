@@ -1077,7 +1077,9 @@ local function onStrike(character: Model, actionId: string)
 	if not swingName then
 		return
 	end
-	trailOn(character, swingName, true)
+	if not Layers.legacyOff() then
+		trailOn(character, swingName, true)
+	end
 	local swing = Cfg.Swings[swingName]
 	local local_ = character == Players.LocalPlayer.Character
 	local action = Actions.get(actionId)
@@ -1147,7 +1149,7 @@ local function onStrike(character: Model, actionId: string)
 			swing = nil -- its own whoosh is in the flipbook's events (no recipe whoosh, no cast)
 		end
 	end
-	if swing and not flipped then
+	if swing and not flipped and not Layers.legacyOff() then
 		crescent(character, actionId, swing.Crescent)
 		local root = character:FindFirstChild("HumanoidRootPart")
 		if root and root:IsA("BasePart") then
@@ -1172,7 +1174,7 @@ local function onStrike(character: Model, actionId: string)
 			end
 		end
 	end
-	if swing and swing.Cast and not flipped then
+	if swing and swing.Cast and not flipped and not Layers.legacyOff() then
 		-- the cast at the Warrior's feet (the spin's ring, the roar, the landing)
 		local root = character:FindFirstChild("HumanoidRootPart")
 		local humanoid = character:FindFirstChildOfClass("Humanoid")
@@ -1416,7 +1418,7 @@ local function onHit(payload: { [string]: any })
 		hitFlash(if spec then spec.HitFlash else nil, payload.target)
 		return
 	end
-	if recipe then
+	if recipe and not Layers.legacyOff() then
 		impact(recipe, hitPos, false, { attacker = payload.attacker, target = payload.target })
 	end
 end
@@ -1455,6 +1457,13 @@ local function onGuarded(payload: { [string]: any })
 		return
 	end
 	if WarriorFX.ownsHit(payload) then
+		if Layers.legacyOff() then
+			-- a Warrior cut on someone else's guard: the concept's hit frames (no pre-toolkit recipe)
+			if typeof(payload.hitPos) == "Vector3" and Flipbook.has(FlipCfg.Hit) then
+				Flipbook.play(FlipCfg.Hit, { at = payload.hitPos, timeScale = timeScale() })
+			end
+			return
+		end
 		impact("Blocked", payload.hitPos, false, { attacker = payload.attacker, target = payload.target })
 	end
 end
@@ -1486,7 +1495,14 @@ local function onParried(payload: { [string]: any })
 		hitFlash(if spec then spec.HitFlash else nil, payload.attacker)
 		return
 	end
-	impact("Parried", hitPos, target == Players.LocalPlayer.Character, { attacker = payload.attacker, target = target })
+	if not Layers.legacyOff() then
+		impact(
+			"Parried",
+			hitPos,
+			target == Players.LocalPlayer.Character,
+			{ attacker = payload.attacker, target = target }
+		)
+	end
 end
 
 -- WN5, the guard bubble: while a Warrior's ActionState is "Guarding", a dark sphere with a red
@@ -1577,7 +1593,7 @@ local function onGuardState(character: Model)
 		return
 	end
 	local root = character:FindFirstChild("HumanoidRootPart")
-	if existing or not root or not root:IsA("BasePart") then
+	if existing or not root or not root:IsA("BasePart") or Layers.legacyOff() then
 		return
 	end
 	local guard = Cfg.Guard
