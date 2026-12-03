@@ -21,6 +21,7 @@ type Profile = {
 	data: Schema.Data,
 	saving: boolean,
 	released: boolean,
+	noSave: boolean?, -- Studio test mode (/dbg nosave or workspace DbgNoSave): never written
 }
 type LoadedCallback = (player: Player, data: Schema.Data) -> ...any
 
@@ -140,6 +141,14 @@ local function saveProfileInner(profile: Profile, release: boolean): ...any
 	if profile.released then
 		return
 	end
+	if profile.noSave then
+		-- Studio test mode: the save is never written; leaving only gives the lock back.
+		if release then
+			profile.released = true
+			releaseLockOnly(profile.key)
+		end
+		return
+	end
 	profile.saving = true
 	local lostLock = false
 	local ok = withRetries(`save {profile.key}`, function()
@@ -231,6 +240,11 @@ local function loadProfileInner(player: Player, key: string): ...any
 	end
 
 	local profile: Profile = { player = player, key = key, data = data, saving = false, released = false }
+	if RunService:IsStudio() and workspace:GetAttribute("DbgNoSave") == true then
+		profile.noSave = true
+		player:SetAttribute("DbgNoSave", true)
+		warn(`PlayerData: {key} in NO-SAVE test mode (workspace DbgNoSave): nothing this session is written`)
+	end
 	if hasLeft(player) or shuttingDown then
 		-- Left (or server closing) while loading: give the lock back right away.
 		saveProfile(profile, true)
@@ -248,6 +262,13 @@ end
 
 local function loadProfile(player: Player)
 	local key = Config.KeyPrefix .. player.UserId
+	-- Studio only: workspace attribute DbgTestSaveKey (e.g. "player_-1") loads / saves that key instead
+	-- of the real one, so tests never touch a real save. Ignored on live servers.
+	local testKey = workspace:GetAttribute("DbgTestSaveKey")
+	if RunService:IsStudio() and type(testKey) == "string" and testKey ~= "" then
+		key = testKey
+		warn(`PlayerData: {player.Name} uses the TEST save key "{key}" (workspace DbgTestSaveKey)`)
+	end
 	-- Same-server rejoin: wait until the previous session's load/release of this key is done.
 	while busyKeys[key] do
 		if hasLeft(player) then
@@ -305,6 +326,24 @@ end
 function PlayerData.onLoaded(callback: LoadedCallback)
 	assert(not started, "PlayerData: register onLoaded before start()")
 	table.insert(loadedCallbacks, callback)
+end
+
+-- Studio test mode: from now on nothing of this player's session is written (rewards, gear, coins
+-- stay in memory only). One way: it cannot be turned off, so test changes never reach the save.
+-- Returns false on live servers or before the data is loaded.
+function PlayerData.setNoSave(player: Player): boolean
+	local profile = profiles[player]
+	if not RunService:IsStudio() or not profile then
+		return false
+	end
+	profile.noSave = true
+	player:SetAttribute("DbgNoSave", true)
+	return true
+end
+
+function PlayerData.isNoSave(player: Player): boolean
+	local profile = profiles[player]
+	return profile ~= nil and profile.noSave == true
 end
 
 function PlayerData.isMemoryMode(): boolean

@@ -1445,6 +1445,30 @@ function GearService.give(player: Player, id: string): (string?, boolean)
 	return "new", put
 end
 
+-- Studio test (/dbg gear equip <id>): wears any item for this session only. Turns the player's
+-- no-save mode on first, so the item never reaches the save. Returns the line to print.
+function GearService.debugEquip(player: Player, id: string): string
+	local item = Items[id]
+	if not item or item.Slot == "" then
+		return `no gear item is called "{id}"`
+	end
+	if not PlayerData.setNoSave(player) then
+		return "not in Studio or data not loaded"
+	end
+	local gear = gearOf(player)
+	if not gear then
+		return "data not loaded"
+	end
+	gear.Owned[id] = true
+	gear.Equipped[item.Slot] = id
+	if item.Slot == "Shield" then
+		barrier[player] = nil -- starts full
+	end
+	mirror(player)
+	wear(player)
+	return `{player.Name} wears {id} ({item.Slot}) for this session; no-save mode is on`
+end
+
 -- The bag's tap: wear an owned item, or take it off if it is worn. Returns the player-facing line.
 function GearService.toggle(player: Player, id: string): string?
 	local item = Items[id]

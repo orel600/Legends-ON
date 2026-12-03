@@ -518,6 +518,10 @@ local CombatConfig = {
 		--   /dbg run pullall true|false    PullAllPlayersIntoRun for the next run (Studio only)
 		--   /dbg select show | select <Pick> <value>   character-select picks (WhenChoose, Duplicates,
 		--                                  WhereSwitch, Remember true|false), Studio only
+		--   /dbg nosave                    QA: nothing of your session is written to your save (rejoin ends it)
+		--   /dbg gear equip <id> | gear list   wear any gear item for this session (turns nosave on)
+		--   Studio, before Play: workspace attribute DbgNoSave = true (every player starts in nosave) or
+		--   DbgTestSaveKey = "player_-1" (load / save that key instead of your real one)
 		CommandAlias = "/dbg",
 		DummyType = "TrainingDummy",
 		DummySpawnDistance = 10,

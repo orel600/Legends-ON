@@ -1515,6 +1515,29 @@ end
 
 -- ===================================================================== danger discs and lanes
 
+-- QA finds these by name in workspace.NirFX: the dark floor part is "NirDangerDisc" / "NirDangerLane"
+-- (attributes Radius or Width + Length, and Seconds), its fill "<name>Fill". Their ring / edge beams
+-- sit on attachments in Terrain named "<name>Edge".
+local function nameDanger(scope: Kit.Scope, name: string, attributes: { [string]: number })
+	for _, item in scope.items do
+		if item:IsA("Attachment") then
+			item.Name = name .. "Edge"
+		end
+	end
+	local floors = 0
+	for _, item in scope.items do
+		if item:IsA("BasePart") then
+			floors += 1
+			item.Name = if floors == 1 then name else name .. "Fill"
+			if floors == 1 then
+				for key, value in attributes do
+					item:SetAttribute(key, value)
+				end
+			end
+		end
+	end
+end
+
 -- A danger circle on the ground (monster leaps, slams, area powers, elite tells): a dark core and a
 -- soft fill in the colour (ground decals), a bright edge ring, an inner ring that grows to the edge
 -- exactly when it hits, and a flash of the edge at the end. `pulse` = seconds per blink (phones).
@@ -1528,6 +1551,7 @@ function NirMore.dangerDisc(at: Vector3, radius: number, color: Color3, seconds:
 	local fill = Kit.ground(scope, "Glow")
 	local edge = Kit.ring(scope)
 	local grow = Kit.ring(scope)
+	nameDanger(scope, "NirDangerDisc", { Radius = radius, Seconds = seconds })
 	local base = at + Vector3.yAxis * 0.08
 	Kit.run(scope, seconds + 0.25, function(age: number)
 		local k = clamp(age / seconds)
@@ -1571,6 +1595,7 @@ function NirMore.dangerLane(
 	local dark = Kit.ground(scope, "Glow")
 	local fill = Kit.ground(scope, "Glow")
 	local left, right, sweep = Kit.line(scope), Kit.line(scope), Kit.line(scope)
+	nameDanger(scope, "NirDangerLane", { Width = width, Length = length, Seconds = seconds })
 	local look = Vector3.new(cframe.LookVector.X, 0, cframe.LookVector.Z)
 	local fwd = if look.Magnitude > 1e-3 then look.Unit else Vector3.zAxis
 	local side = fwd:Cross(Vector3.yAxis)

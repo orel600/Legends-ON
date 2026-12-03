@@ -27,6 +27,9 @@ local CreatureService = require(script.Parent.CreatureService)
 local ClassSkillService = require(script.Parent.ClassSkillService)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
 local WaveDirector = require(script.Parent.WaveDirector)
+local GearConfig = require(ReplicatedStorage.Shared.Config.GearConfig)
+local GearService = require(script.Parent.GearService)
+local PlayerData = require(script.Parent.PlayerData)
 
 local Debug = CombatConfig.Debug
 local TANK_OPTIONS: { [string]: { string } } = TankKitConfig.Options :: any
@@ -448,6 +451,45 @@ local function run(player: Player, text: string)
 		end
 	elseif command == "skill" then
 		ClassSkillService.debug(player, { table.unpack(args, 3) })
+	elseif command == "nosave" then
+		-- QA: nothing of this session is written to your save from now on (rewards, coins, gear)
+		if PlayerData.setNoSave(player) then
+			print(`[Debug] {player.Name}: NO-SAVE mode on for this session (rejoin to end it)`)
+		else
+			warn("[Debug] nosave: your data is not loaded yet")
+		end
+	elseif command == "gear" then
+		local sub = string.lower(args[3] or "")
+		if sub == "equip" and args[4] then
+			-- case-insensitive item id; session only (turns no-save mode on)
+			local wanted = string.lower(args[4])
+			local found: string? = nil
+			for id in GearConfig.Items :: { [string]: any } do
+				if string.lower(id) == wanted then
+					found = id
+				end
+			end
+			print(`[Debug] {GearService.debugEquip(player, found or args[4])}`)
+		elseif sub == "list" then
+			local powers = {}
+			for id, item in GearConfig.Items :: { [string]: any } do
+				if
+					item.BurnShare
+					or item.FreezeEvery
+					or item.LifeSteal
+					or item.ChainEvery
+					or item.BiteEvery
+					or item.SplashShare
+					or item.BreakBlast
+				then
+					table.insert(powers, `{id} ({item.Slot})`)
+				end
+			end
+			table.sort(powers)
+			print(`[Debug] gear with powers: {table.concat(powers, ", ")}`)
+		else
+			warn("[Debug] gear equip <id> | gear list")
+		end
 	elseif command == "dummystop" then
 		loopGeneration += 1
 		print("[Debug] dummy loops stopped")
@@ -457,7 +499,7 @@ local function run(player: Player, text: string)
 				.. " | dummyguard | dummyattack <action> | dummyloop <action> <s> | dummystop | ping <ms>|off | kit <name>|none"
 				.. " | kit show | kit <ChainLength|Combo|EarthBreaker|HookMode|Guard> <value>"
 				.. " | stage start|stop | wave <n> | killall | freeze | spawn <W1..W10> [n] | room <n>"
-				.. " | skill list|set|use|state|arena|weapon"
+				.. " | skill list|set|use|state|arena|weapon | nosave | gear equip <id> | gear list"
 		)
 	end
 end
