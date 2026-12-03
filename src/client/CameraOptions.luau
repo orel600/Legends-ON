@@ -304,7 +304,7 @@ function CameraOptions.start()
 		end
 	end)
 
-	if UserInputService.TouchEnabled then
+	if UserInputService.TouchEnabled and CameraConfig.TouchButtonEnabled then
 		buildTouchButton()
 	elseif CameraConfig.ShowHint then
 		buildHint()
