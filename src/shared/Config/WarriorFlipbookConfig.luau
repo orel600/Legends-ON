@@ -18,6 +18,9 @@ local WarriorFlipbookConfig = {
 	-- the knight's feet, 202 px up). The billboard's AnchorPx goes there.
 	ImpactAheadPx = 358,
 	ImpactUpPx = 202,
+	-- A target in front within TargetStuds takes the impact instead: its root + TargetChestUp.
+	TargetStuds = 14,
+	TargetChestUp = 1,
 
 	Effects = {
 		-- WN1 combo: each cut from its start (frame 0 = the arc starts, the hit lands at +0.08 s).

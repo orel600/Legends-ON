@@ -8,6 +8,7 @@
 --   /dbg wfx new | old          the new effects (WarriorFX) or the legacy ones, this Studio session
 --   /dbg wfx speed 1 | 0.25     effect playback speed (effects only: gameplay keeps its timing)
 --   /dbg wfx log on | off       client output: particles, lights and sounds per effect (on by default)
+--   /dbg wfx side               turn around in place, the dummy with you (films the other side)
 --   /dbg wfx combo              cuts 1-2-3 (the finisher) on the dummy in front of you
 --   /dbg wfx guard              raise your guard for 1.5 s
 --   /dbg wfx blocked            the dummy hits your raised guard (after the parry window)
@@ -228,6 +229,22 @@ function Harness.run(player: Player, character: Model, args: { string })
 			warn("[WFX] usage: /dbg wfx speed 1|0.25")
 		end
 		return
+	elseif sub == "side" then
+		-- the hero turns 180 degrees in place and a near dummy swings round with him, so the same
+		-- camera now films the strike going to the other side of the screen (QA: the mirrored sheets)
+		local root = character:FindFirstChild("HumanoidRootPart")
+		if not root or not root:IsA("BasePart") then
+			return
+		end
+		local turn = CFrame.new(root.Position) * CFrame.Angles(0, math.pi, 0) * CFrame.new(-root.Position)
+		for _, model in NpcService.getAll() do
+			if (model:GetPivot().Position - root.Position).Magnitude <= Harness.NearDummy then
+				model:PivotTo(turn * model:GetPivot())
+			end
+		end
+		character:PivotTo(turn * character:GetPivot())
+		print("[WFX] side: turned around")
+		return
 	elseif sub == "log" then
 		ReplicatedStorage:SetAttribute("WarriorFXLog", string.lower(args[2] or "") ~= "off")
 		print(`[WFX] log {ReplicatedStorage:GetAttribute("WarriorFXLog")}`)
@@ -243,7 +260,7 @@ function Harness.run(player: Player, character: Model, args: { string })
 		or sub == "all"
 	if not valid then
 		warn(
-			"[WFX] usage: /dbg wfx demo [off] | new|old | speed 1|0.25 | log on|off | combo | guard | blocked | parry"
+			"[WFX] usage: /dbg wfx demo [off] | side | new|old | speed 1|0.25 | log on|off | combo | guard | blocked | parry"
 				.. " | special | charge | whirl | cry | skyfall | all"
 		)
 		return

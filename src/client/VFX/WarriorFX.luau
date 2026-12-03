@@ -987,6 +987,22 @@ local function onStrike(character: Model, actionId: string)
 		local flat = flipRoot.CFrame.LookVector * Vector3.new(1, 0, 1)
 		local look = if flat.Magnitude > 0.01 then flat.Unit else Vector3.zAxis
 		local at = feet + look * (FlipCfg.ImpactAheadPx * px) + Vector3.yAxis * (FlipCfg.ImpactUpPx * px)
+		-- on the target when there is one in front (QUINN 3.12: straight ahead landed beside the dummy)
+		local params = OverlapParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		params.FilterDescendantsInstances = { character }
+		local best = FlipCfg.TargetStuds
+		for _, part in workspace:GetPartBoundsInRadius(flipRoot.Position, FlipCfg.TargetStuds, params) do
+			local model = part.Parent
+			if part.Name == "HumanoidRootPart" and model and model:FindFirstChildOfClass("Humanoid") then
+				local offset = part.Position - flipRoot.Position
+				local distance = offset.Magnitude
+				if distance < best and flat:Dot(offset) > 0 then
+					best = distance
+					at = part.Position + Vector3.yAxis * FlipCfg.TargetChestUp
+				end
+			end
+		end
 		flipped = Flipbook.play(flipName, flipRoot.Position, at, timeScale(), function(event)
 			if event.Sound then
 				playLayers({ event.Sound }, at, character)
