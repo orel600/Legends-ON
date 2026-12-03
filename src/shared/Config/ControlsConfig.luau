@@ -22,13 +22,15 @@ local ControlsConfig = {
 	Touch = {
 		Enabled = true, -- shown only on touch devices (UserInputService.TouchEnabled) with a kit
 		-- Gauche 3 (Nir 30.11: "too many buttons around Attack, confusing"): ONE big Attack button,
-		-- and small icon buttons on an arc around it, shown only when they apply. Heavy has no button:
-		-- hold Attack and SLIDE UP to charge it (SlideToChargePixels); a plain hold keeps attacking.
+		-- and small icon buttons on an arc around it, shown only when they apply. A plain hold on Attack
+		-- keeps attacking, and dragging that same finger turns the camera (Nir 3.12). The heavy hit has
+		-- its own 💥 button (Nir 3.12: the old slide-up from Attack was never found).
 		-- Arc slots fill in list order, so with 2-3 buttons they sit in the easiest thumb spots.
 		Buttons = {
 			-- Nir 30.11: no jump for now (default.project.json StarterPlayer CharacterJumpPower 0), so the
 			-- Roblox jump button is gone and Attack takes the thumb's home spot in the corner.
-			{ Intent = "Basic", Label = "⚔️", Offset = Vector2.new(-115, -80), Size = 104 }, -- tap / hold; slide up = heavy
+			{ Intent = "Basic", Label = "⚔️", Offset = Vector2.new(-115, -80), Size = 104 }, -- tap / hold; drag = camera
+			{ Intent = "Charge", Label = "💥", Offset = Vector2.zero, Size = 70, Arc = true }, -- hold = charge, lift = heavy hit
 			{ Intent = "Special", Label = "✨", Offset = Vector2.zero, Size = 66, Arc = true },
 			{ Intent = "Guard", Label = "🛡️", Offset = Vector2.zero, Size = 66, Arc = true }, -- hold; not the archer
 			{ Intent = "Escape", Label = "💨", Offset = Vector2.zero, Size = 74, Arc = true }, -- kits with an escape
@@ -44,11 +46,16 @@ local ControlsConfig = {
 		Arc = {
 			Center = Vector2.new(-115, -80), -- = the Attack button's centre
 			Radius = 124, -- Kat 30.11 (phone research): bigger, well-spaced buttons; dodge not tiny
-			AnglesDegrees = { 180, 145, 110, 75 }, -- 180 = straight left, 90 = straight up
+			-- 180 = straight left, 90 = straight up; 5 slots since the heavy hit has its own button
+			AnglesDegrees = { 190, 155, 120, 85, 50 },
 		},
-		-- Sliding the finger this far UP from where it pressed Attack starts the heavy (charge) attack
-		-- (screen pixels; the button is ~104 px, so about half a button).
-		SlideToChargePixels = 45,
+		-- Nir 3.12: dragging the finger that holds Attack turns the camera, so you can look around
+		-- mid-fight with one thumb. Screen pixels, before UIScale.
+		CameraDrag = {
+			DeadZonePixels = 10, -- a tap that wobbles less than this stays a plain tap
+			RadiansPerPixel = 0.007, -- turn speed
+			MaxPitchDegrees = 75, -- never past looking this far up or down
+		},
 		IconFont = Enum.Font.GothamBold,
 		-- Scales the whole cluster with the screen's short side: ReferenceShortSide pixels = scale 1.
 		ReferenceShortSide = 500,

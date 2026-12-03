@@ -18,6 +18,7 @@ local ClassSkillConfig = require(ReplicatedStorage.Shared.Config.ClassSkillConfi
 local SkillSlots = require(ReplicatedStorage.Shared.Combat.SkillSlots)
 local Net = require(ReplicatedStorage.Shared.Net)
 local TouchControls = require(script.Parent.TouchControls)
+local TouchCameraDrag = require(script.Parent.TouchCameraDrag)
 local ReadyFeedback = require(script.Parent.ReadyFeedback)
 
 local ClientConfig = CombatConfig.Client
@@ -811,41 +812,64 @@ function CombatInput.start()
 
 	-- ---------- touch buttons (touch devices only)
 	-- Touch: ONE Attack button (Nir 30.11: fewer buttons). Tap = attack (buffered, so tapping chains
-	-- the combo); HOLD = keeps attacking, like the mouse; hold and SLIDE UP = the heavy (charge)
-	-- attack, released when the finger lifts. Asta 3 (3.12): with hold = heavy, holding Attack for 5 s
-	-- gave one swing, one spin and then nothing - on a phone the attack "stopped working".
-	local touchCharging = false
+	-- the combo); HOLD = keeps attacking, like the mouse; DRAG that same finger = turn the camera
+	-- (Nir 3.12: holding Attack froze the view mid-fight). The heavy hit has its own 💥 button:
+	-- hold to charge, lift to strike (Nir 3.12: the old slide-up from Attack was never found).
+	local CameraDrag = ControlsConfig.Touch.CameraDrag
+	local dragFrom: Vector2? = nil -- the offset the camera turn counts from (nil = still a tap)
 	local function touchAttackPress()
-		touchCharging = false
+		dragFrom = nil
 		basicPress()
 	end
 	local function touchAttackDrag(offset: Vector2)
+		if not dragFrom then
+			if offset.Magnitude < CameraDrag.DeadZonePixels then
+				return
+			end
+			dragFrom = offset -- start from here: no jump by the dead zone
+		end
+		local from = dragFrom :: Vector2
+		TouchCameraDrag.add(offset - from)
+		dragFrom = offset
+	end
+	local function touchAttackRelease()
+		dragFrom = nil
+		basicRelease()
+	end
+	-- The 💥 button: kept until the swing in progress ends (up to ~0.6 s), not the tap buffer's
+	-- 0.35 s, since the finger is still down (Asta 3, 3.12: it expired mid-swing).
+	local heavyHeld = false
+	local function touchHeavyPress()
 		local kit = currentKit()
-		if touchCharging or not kit or -offset.Y < ControlsConfig.Touch.SlideToChargePixels then
+		if not kit then
 			return
 		end
-		touchCharging = true
-		basicHeld = false -- stop the repeat; the charge takes over
-		pending = nil
-		-- Kept until the swing in progress ends (up to ~0.6 s), not the tap buffer's 0.35 s: the
-		-- finger is still down, so the charge must start (Asta 3, 3.12: it expired mid-swing).
+		if ReadyFeedback.blocked(kit.Bindings.Charge) then
+			ReadyFeedback.notReady(kit.Bindings.Charge, "Charge") -- on cooldown: say so instead of nothing
+			return
+		end
+		heavyHeld = true
+		basicHeld = false -- a held Attack stops repeating; the charge takes over
 		runOrBuffer(kit.Bindings.Charge, function()
-			if touchCharging then
+			if heavyHeld then
 				chargeStart()
 			end
 		end, Assist.ChargeBufferSeconds)
 	end
-	local function touchAttackRelease()
-		if touchCharging then
-			touchCharging = false
-			pending = nil
+	local function touchHeavyRelease()
+		heavyHeld = false
+		if charging then
 			chargeRelease()
 		else
-			basicRelease()
+			pending = nil -- lifted before the charge began: no surprise heavy later
 		end
+	end
+	if UserInputService.TouchEnabled then
+		TouchCameraDrag.start()
 	end
 	local touchIntents = table.clone(intents)
 	touchIntents.Basic = { press = touchAttackPress, release = touchAttackRelease, drag = touchAttackDrag }
+	touchIntents.Charge = { press = touchHeavyPress, release = touchHeavyRelease }
 
 	TouchControls.start(touchIntents, function(intent: ControlsConfig.Intent): boolean
 		local kit = currentKit()
