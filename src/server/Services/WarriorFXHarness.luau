@@ -1,0 +1,234 @@
+--!strict
+-- Studio-only test bench for the rebuilt Warrior effects (Phase 3 of Orel's brief, 3.12.2026).
+-- "/dbg wfx ..." through CombatDebug, which only runs in Studio. It plays real actions through the
+-- real server paths (AttackService, GuardService), so what you see is what players get:
+--
+--   /dbg wfx new | old          the new effects (WarriorFX) or the legacy ones, this Studio session
+--   /dbg wfx speed 1 | 0.25     effect playback speed (effects only: gameplay keeps its timing)
+--   /dbg wfx log on | off       client output: particles, lights and sounds per effect (on by default)
+--   /dbg wfx combo              cuts 1-2-3 (the finisher) on the dummy in front of you
+--   /dbg wfx guard              raise your guard for 1.5 s
+--   /dbg wfx blocked            the dummy hits your raised guard (after the parry window)
+--   /dbg wfx parry              the dummy hits you inside the parry window
+--   /dbg wfx all                combo, guard, blocked, parry, one after another
+--
+-- You must be the Warrior ("/dbg kit warrior"). A dummy is spawned in front of you when none is near.
+-- The switches are ReplicatedStorage attributes, which WarriorFX reads only in Studio.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
+local AttackService = require(script.Parent.AttackService)
+local GuardService = require(script.Parent.GuardService)
+local KitService = require(script.Parent.KitService)
+local NpcService = require(script.Parent.NpcService)
+
+local Harness = {
+	DummyType = "TrainingDummy",
+	DummyDistance = 5, -- inside the Warrior combo's reach
+	NearDummy = 8, -- an NPC this close is reused
+	ComboAction = "WarriorCombo1", -- the server chains it into 2 and 3
+	DummyAction = "TestStrike", -- what the dummy swings at you
+	GuardSeconds = 1.5,
+	BlockedAfterWindowSeconds = 0.2, -- blocked: the hit lands this long after the parry window
+	GapSeconds = 1.2, -- between the steps of "all"
+}
+
+local busy = false
+
+local function rootOf(model: Model): BasePart?
+	local root = model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart
+	return if root and root:IsA("BasePart") then root else nil
+end
+
+local function flat(v: Vector3): Vector3
+	local f = Vector3.new(v.X, 0, v.Z)
+	return if f.Magnitude > 0.01 then f.Unit else Vector3.zAxis
+end
+
+local function dummyFor(character: Model, root: BasePart): Model
+	local best: Model? = nil
+	local bestDistance = Harness.NearDummy
+	for _, model in NpcService.getAll() do
+		local distance = (model:GetPivot().Position - root.Position).Magnitude
+		if distance <= bestDistance then
+			best, bestDistance = model, distance
+		end
+	end
+	if best then
+		return best
+	end
+	local look = flat(root.CFrame.LookVector)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { character }
+	local front = root.Position + look * Harness.DummyDistance
+	local hit = workspace:Raycast(front + Vector3.yAxis * 5, Vector3.yAxis * -50, params)
+	local yaw = math.deg(math.atan2(look.X, look.Z)) + 180 -- facing you
+	return NpcService.spawn(Harness.DummyType, if hit then hit.Position else front, NpcService.getFolder(), yaw)
+end
+
+local function seconds(actionId: string): number
+	local action = Actions.get(actionId)
+	return if action then action.Windup + action.Active + action.Recovery else 0.5
+end
+
+-- The dummy faces you and uses its action on you (the CombatDebug "dummyattack" path).
+local function dummyHits(dummy: Model, character: Model)
+	local from, to = rootOf(dummy), rootOf(character)
+	if not from or not to then
+		return
+	end
+	local look = flat(to.Position - from.Position)
+	dummy:PivotTo(CFrame.lookAt(dummy:GetPivot().Position, dummy:GetPivot().Position + look))
+	local reason =
+		AttackService.tryStartAction(dummy, Harness.DummyAction, (to.Position - from.Position).Unit, character, 1)
+	if reason then
+		warn(`[WFX] the dummy could not swing: {reason}`)
+	end
+end
+
+local function combo(character: Model, root: BasePart, dummy: Model)
+	print("[WFX] combo: cuts 1, 2, 3")
+	local stepId = Harness.ComboAction
+	for step = 1, 3 do
+		local aim = flat(dummy:GetPivot().Position - root.Position)
+		local reason = AttackService.tryStartAction(character, Harness.ComboAction, aim, nil, 1)
+		if reason then
+			warn(`[WFX] cut {step}: {reason}`)
+			return
+		end
+		task.wait(seconds(stepId) + 0.05)
+		local action = Actions.get(stepId)
+		stepId = if action and action.ComboNext then action.ComboNext else Harness.ComboAction
+	end
+end
+
+local function guard(character: Model)
+	print("[WFX] guard")
+	local reason = GuardService.startGuard(character, nil)
+	if reason then
+		warn(`[WFX] guard: {reason}`)
+		return
+	end
+	task.wait(Harness.GuardSeconds)
+	GuardService.stopGuard(character)
+end
+
+-- Raise the guard, then have the dummy's hit land at `landAfter` seconds past the raise.
+local function guardedHit(character: Model, dummy: Model, landAfter: number, label: string)
+	print(`[WFX] {label}`)
+	local profile = KitService.guardFor(character)
+	local action = Actions.get(Harness.DummyAction)
+	local windup = if action then action.Windup else 0
+	local swingAt = profile.RaiseSeconds + landAfter - windup -- seconds after the guard press
+	if swingAt < 0 then
+		dummyHits(dummy, character)
+		task.wait(-swingAt)
+		local reason = GuardService.startGuard(character, nil)
+		if reason then
+			warn(`[WFX] {label}: guard {reason}`)
+		end
+	else
+		local reason = GuardService.startGuard(character, nil)
+		if reason then
+			warn(`[WFX] {label}: guard {reason}`)
+			return
+		end
+		task.wait(swingAt)
+		dummyHits(dummy, character)
+	end
+	task.wait(windup + 0.6)
+	GuardService.stopGuard(character)
+end
+
+local function blocked(character: Model, dummy: Model)
+	local profile = KitService.guardFor(character)
+	guardedHit(character, dummy, profile.ParryWindowSeconds + Harness.BlockedAfterWindowSeconds, "blocked")
+end
+
+local function parry(character: Model, dummy: Model)
+	local profile = KitService.guardFor(character)
+	guardedHit(character, dummy, profile.ParryWindowSeconds * 0.5, "parry")
+end
+
+function Harness.run(player: Player, character: Model, args: { string })
+	if not RunService:IsStudio() then
+		return
+	end
+	local sub = string.lower(args[1] or "")
+	if sub == "new" or sub == "old" then
+		ReplicatedStorage:SetAttribute("WarriorFXUseNew", sub == "new")
+		print(`[WFX] {if sub == "new" then "new (WarriorFX)" else "legacy"} effects`)
+		return
+	elseif sub == "speed" then
+		local value = tonumber(args[2])
+		if value and value > 0 and value <= 1 then
+			ReplicatedStorage:SetAttribute("WarriorFXTimeScale", value)
+			print(`[WFX] effect speed {value}x`)
+		else
+			warn("[WFX] usage: /dbg wfx speed 1|0.25")
+		end
+		return
+	elseif sub == "log" then
+		ReplicatedStorage:SetAttribute("WarriorFXLog", string.lower(args[2] or "") ~= "off")
+		print(`[WFX] log {ReplicatedStorage:GetAttribute("WarriorFXLog")}`)
+		return
+	end
+	local valid = sub == "combo" or sub == "guard" or sub == "blocked" or sub == "parry" or sub == "all"
+	if not valid then
+		warn("[WFX] usage: /dbg wfx new|old | speed 1|0.25 | log on|off | combo | guard | blocked | parry | all")
+		return
+	end
+	if KitService.getKitName(player) ~= "Warrior" then
+		warn("[WFX] be the Warrior first: /dbg kit warrior")
+		return
+	end
+	local root = rootOf(character)
+	if not root then
+		return
+	end
+	if busy then
+		warn("[WFX] still running the last one")
+		return
+	end
+	if ReplicatedStorage:GetAttribute("WarriorFXLog") == nil then
+		ReplicatedStorage:SetAttribute("WarriorFXLog", true)
+	end
+	local mode = if ReplicatedStorage:GetAttribute("WarriorFXUseNew") == true then "new" else "legacy"
+	print(`[WFX] {sub}, {mode} effects (counts print in the client output)`)
+	local dummy = dummyFor(character, root)
+	busy = true
+	task.spawn(function()
+		local ok, err = pcall(function()
+			if sub == "combo" or sub == "all" then
+				combo(character, root, dummy)
+			end
+			if sub == "all" then
+				task.wait(Harness.GapSeconds)
+			end
+			if sub == "guard" or sub == "all" then
+				guard(character)
+			end
+			if sub == "all" then
+				task.wait(Harness.GapSeconds)
+			end
+			if sub == "blocked" or sub == "all" then
+				blocked(character, dummy)
+			end
+			if sub == "all" then
+				task.wait(Harness.GapSeconds)
+			end
+			if sub == "parry" or sub == "all" then
+				parry(character, dummy)
+			end
+		end)
+		busy = false
+		if not ok then
+			warn(`[WFX] {err}`)
+		end
+	end)
+end
+
+return Harness

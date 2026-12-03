@@ -1,0 +1,534 @@
+--!strict
+-- The Warrior's rebuilt effects and sounds (Phase 2 of Orel's brief, 3.12.2026). Client only: no
+-- instance is made on the server, nothing is replicated per frame, nothing is sent back.
+--
+--   * Swing   : at the strike of each combo cut - the clip's "Hit" KeyframeMarker when the clip has
+--               one, else the moment the strike phase starts (CharacterAnimator.onPhase), which is the
+--               same frame (the marker sits at frame 0 of *_Strike). No timers.
+--               The local player's whoosh plays on input (WarriorFX.predict, from CombatInput).
+--   * Impact  : on the server's confirm (CombatEvent "Hit"), at its hitPos, by its hitType.
+--   * Blocked : a "Hit" with hitType "blocked" on a guarding Warrior.
+--   * Parried : CombatEvent "Parried" for a Warrior who parried; a 0.1 s post pulse for that player only.
+-- Budgets (WarriorFXConfig.Budget): particles per effect and for the whole kit, one light per effect
+-- and none at low quality, three sound layers per action and six Warrior sounds at once.
+-- With UseNew off (the default until ARI's assets land) this module does nothing at all, and the
+-- legacy path (StormrendFX, CombatVFX, SoundFX) plays as before.
+
+local Debris = game:GetService("Debris")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+
+local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
+local Cfg = require(ReplicatedStorage.Shared.Config.WarriorFXConfig)
+local Net = require(ReplicatedStorage.Shared.Net)
+local CharacterAnimator = require(script.Parent.Parent.CharacterAnimator)
+
+local WarriorFX = {}
+
+local USE_NEW_ATTRIBUTE = "WarriorFXUseNew" -- Studio override (the /dbg wfx harness)
+local TIME_SCALE_ATTRIBUTE = "WarriorFXTimeScale" -- Studio: 1 or 0.25
+local LOG_ATTRIBUTE = "WarriorFXLog" -- Studio: print counts per effect
+
+local liveParticles = 0 -- this client, all Warriors
+local liveSounds = 0
+local lastVariant: { [string]: string } = {}
+local trails: { [Model]: Trail } = setmetatable({}, { __mode = "k" }) :: any
+local markerHooked: { [AnimationTrack]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+local predictedAt: number? = nil -- os.clock() of the local player's whoosh on input
+local currentAction: { [Model]: string } = setmetatable({}, { __mode = "k" }) :: any -- strike in progress
+
+-- switches ------------------------------------------------------------------
+
+function WarriorFX.useNew(): boolean
+	local override = ReplicatedStorage:GetAttribute(USE_NEW_ATTRIBUTE)
+	if RunService:IsStudio() and type(override) == "boolean" then
+		return override
+	end
+	return Cfg.UseNew
+end
+
+local function timeScale(): number
+	local value = ReplicatedStorage:GetAttribute(TIME_SCALE_ATTRIBUTE)
+	if RunService:IsStudio() and type(value) == "number" and value > 0 then
+		return value
+	end
+	return 1
+end
+
+local function logging(): boolean
+	return RunService:IsStudio() and ReplicatedStorage:GetAttribute(LOG_ATTRIBUTE) == true
+end
+
+local function kitOf(model: Instance?): string?
+	if typeof(model) ~= "Instance" or not model:IsA("Model") then
+		return nil
+	end
+	local kit = model:GetAttribute("Kit")
+	return if type(kit) == "string" then kit else nil
+end
+
+-- The swing and impact recipes of a Warrior action, or nil when WarriorFX does not play it. The
+-- last step of the combo (ComboNext nil: hit 3, or hit 4 with the 4-hit pick) is the finisher.
+local function recipesFor(actionId: unknown): (string?, string?)
+	if type(actionId) ~= "string" then
+		return nil, nil
+	end
+	for _, rule in Cfg.Actions do
+		if string.match(actionId, rule.Pattern) then
+			local action = Actions.get(actionId)
+			local last = action ~= nil and action.ComboNext == nil
+			return if last then rule.FinisherSwing else rule.Swing, if last then rule.FinisherImpact else rule.Impact
+		end
+	end
+	return nil, nil
+end
+
+-- True when WarriorFX plays this Warrior action, so the legacy modules stay quiet for it. Only when
+-- the attacker's clip plays on this client: the swing syncs to its phases, and without a clip
+-- (no rig, or no clip for the action) the legacy path keeps the whole action.
+function WarriorFX.owns(attacker: Instance?, actionId: unknown): boolean
+	local swing = recipesFor(actionId)
+	return swing ~= nil
+		and kitOf(attacker) == "Warrior"
+		and WarriorFX.useNew()
+		and CharacterAnimator.playsAttack(attacker :: Model, actionId :: string)
+end
+
+-- True when WarriorFX plays this CombatEvent "Hit" (the legacy impact and hit sound skip it): an
+-- owned Warrior action, or a blocked hit on a Warrior's guard or by an owned action.
+function WarriorFX.ownsHit(payload: { [string]: any }): boolean
+	if payload.lingering == true or typeof(payload.hitPos) ~= "Vector3" then
+		return false
+	end
+	if WarriorFX.owns(payload.attacker, payload.actionId) then
+		return true
+	end
+	return payload.hitType == "blocked" and kitOf(payload.target) == "Warrior" and WarriorFX.useNew()
+end
+
+local function quality(): (number, boolean)
+	-- "Automatic" (0): phones count as the low tier (no lights), other devices as AutomaticQuality.
+	local phone = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+	local level = if phone then Cfg.AutomaticQualityPhone else Cfg.AutomaticQuality
+	pcall(function()
+		local saved = UserSettings():GetService("UserGameSettings").SavedQualityLevel.Value
+		if type(saved) == "number" and saved > 0 then
+			level = saved
+		end
+	end)
+	for _, tier in Cfg.Quality do
+		if level <= tier.Max then
+			return tier.Scale, tier.Lights
+		end
+	end
+	return 1, true
+end
+
+local function color(name: string): Color3
+	return (Cfg.Colors :: any)[name] or Cfg.Colors.Core
+end
+
+-- sounds -----------------------------------------------------------------------
+
+local function pickVariant(key: string): string?
+	local list = (Cfg.Sounds :: any)[key] :: { string }?
+	if not list or #list == 0 then
+		return nil
+	end
+	if #list == 1 then
+		return list[1]
+	end
+	local choice = list[math.random(#list)]
+	if choice == lastVariant[key] then
+		choice = list[(table.find(list, choice) :: number) % #list + 1] -- never the same take twice
+	end
+	lastVariant[key] = choice
+	return choice
+end
+
+-- Up to SoundLayersPerAction layers at `at`, never above SoundsAtOnce live Warrior sounds.
+local function playLayers(keys: { string }, at: Vector3): number
+	local played = 0
+	local scale = timeScale()
+	for _, key in keys do
+		if played >= Cfg.Budget.SoundLayersPerAction or liveSounds >= Cfg.Budget.SoundsAtOnce then
+			break
+		end
+		local id = pickVariant(key)
+		if id and id ~= "" then
+			local holder = Instance.new("Attachment")
+			holder.Name = "WarriorSound"
+			holder.Parent = workspace.Terrain
+			holder.WorldPosition = at
+			local sound = Instance.new("Sound")
+			sound.SoundId = id
+			sound.Volume = Cfg.SoundVolume
+			sound.PlaybackSpeed = (1 + (math.random() * 2 - 1) * Cfg.PitchJitter) * scale
+			sound.RollOffMode = Enum.RollOffMode.InverseTapered
+			sound.RollOffMinDistance = Cfg.SoundRollOff.Min
+			sound.RollOffMaxDistance = Cfg.SoundRollOff.Max
+			sound.Parent = holder
+			liveSounds += 1
+			local done = false
+			local function finish()
+				if not done then
+					done = true
+					liveSounds -= 1
+					holder:Destroy()
+				end
+			end
+			sound.Ended:Once(finish)
+			sound.Stopped:Once(finish)
+			sound:Play()
+			-- Safety net: a sound that never loads still frees its slot.
+			Debris:AddItem(holder, 5)
+			holder.Destroying:Once(finish)
+			played += 1
+		end
+	end
+	return played
+end
+
+-- particles ----------------------------------------------------------------------
+
+type Layer = { Count: number, Size: number, Color: string, Speed: number?, Lifetime: number }
+
+-- Burst `layer` on `holder`, inside the effect's and the kit's remaining budget. Returns the count.
+local function burst(holder: Attachment, name: string, layer: Layer?, texture: string, room: number): number
+	if not layer then
+		return 0
+	end
+	local scale, _ = quality()
+	local wanted = math.max(1, math.floor(layer.Count * scale + 0.5))
+	local count = math.min(wanted, room, Cfg.Budget.ParticlesWholeKit - liveParticles)
+	if count <= 0 then
+		return 0
+	end
+	local ts = timeScale()
+	local emitter = Instance.new("ParticleEmitter")
+	emitter.Name = name
+	emitter.Enabled = false
+	emitter.Rate = 0
+	if texture ~= "" then
+		emitter.Texture = texture
+	end
+	local c = color(layer.Color)
+	emitter.Color = ColorSequence.new(c)
+	emitter.LightEmission = if layer.Color == "Dark" then 0 else 1
+	emitter.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, layer.Size),
+		NumberSequenceKeypoint.new(1, layer.Size * 0.2),
+	})
+	emitter.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	emitter.Lifetime = NumberRange.new(layer.Lifetime * 0.7, layer.Lifetime)
+	local speed = layer.Speed or 0
+	emitter.Speed = NumberRange.new(speed * 0.5, speed)
+	emitter.SpreadAngle = Vector2.new(180, 180)
+	emitter.Drag = 4
+	emitter.TimeScale = ts
+	emitter.Parent = holder
+	emitter:Emit(count)
+	liveParticles += count
+	task.delay(layer.Lifetime / ts, function()
+		liveParticles -= count
+	end)
+	return count
+end
+
+local function ring(at: Vector3, spec: any)
+	if not spec then
+		return
+	end
+	local ts = timeScale()
+	local part = Instance.new("Part")
+	part.Name = "WarriorRing"
+	part.Shape = Enum.PartType.Cylinder
+	part.Material = Enum.Material.Neon
+	part.Color = color(spec.Color)
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.CastShadow = false
+	part.Size = Vector3.new(0.1, spec.From, spec.From)
+	part.CFrame = CFrame.new(at) * CFrame.Angles(0, 0, math.rad(90)) -- flat on the ground plane
+	part.Transparency = 0.2
+	part.Parent = workspace.Terrain
+	local seconds = spec.Seconds / ts
+	TweenService:Create(part, TweenInfo.new(seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Size = Vector3.new(0.1, spec.To, spec.To),
+		Transparency = 1,
+	}):Play()
+	Debris:AddItem(part, seconds + Cfg.Budget.CleanupSlackSeconds)
+end
+
+local function light(holder: Attachment, spec: any): number
+	local _, lightsOn = quality()
+	if not spec or not lightsOn then
+		return 0
+	end
+	local seconds = spec.Seconds / timeScale()
+	local point = Instance.new("PointLight")
+	point.Color = color(spec.Color)
+	point.Brightness = spec.Brightness
+	point.Range = spec.Range
+	point.Shadows = false
+	point.Parent = holder
+	TweenService:Create(point, TweenInfo.new(seconds), { Brightness = 0 }):Play()
+	return 1
+end
+
+-- The parrier's own screen only, short, then gone: never a permanent Lighting change.
+local function pulse(spec: any)
+	local camera = workspace.CurrentCamera
+	if not spec or not camera then
+		return
+	end
+	local seconds = spec.Seconds / timeScale()
+	local effect = Instance.new("ColorCorrectionEffect")
+	effect.Name = "WarriorParryPulse"
+	effect.Contrast = spec.Contrast
+	effect.Saturation = spec.Saturation
+	effect.TintColor = Color3.new(1, 1, 1):Lerp(color(spec.TintColor), 0.25)
+	effect.Parent = camera
+	TweenService:Create(effect, TweenInfo.new(seconds), {
+		Contrast = 0,
+		Saturation = 0,
+		TintColor = Color3.new(1, 1, 1),
+	}):Play()
+	Debris:AddItem(effect, seconds + Cfg.Budget.CleanupSlackSeconds)
+end
+
+-- Plays one impact recipe at `at`. Returns what it spent, for the harness log.
+local function impact(recipeName: string, at: Vector3, forLocal: boolean): (number, number, number)
+	local recipe = Cfg.Impacts[recipeName]
+	if not recipe then
+		return 0, 0, 0
+	end
+	local holder = Instance.new("Attachment")
+	holder.Name = `WarriorImpact_{recipeName}`
+	holder.Parent = workspace.Terrain
+	holder.WorldPosition = at
+	local room = Cfg.Budget.ParticlesPerEffect
+	local textures = Cfg.Textures
+	local longest = 0
+	for _, entry in
+		{
+			{ "Flash", textures.Flash },
+			{ "Sparks", textures.Spark },
+			{ "Shards", textures.Shard },
+			{ "Smoke", textures.Smoke },
+		}
+	do
+		local layer = recipe[entry[1]]
+		if layer then
+			room -= burst(holder, entry[1], layer, entry[2], room)
+			longest = math.max(longest, layer.Lifetime)
+		end
+	end
+	local particles = Cfg.Budget.ParticlesPerEffect - room
+	local lights = light(holder, recipe.Light)
+	ring(at, recipe.Ring)
+	if forLocal and recipe.Pulse then
+		pulse(recipe.Pulse)
+	end
+	local sounds = playLayers(recipe.Sounds or {}, at)
+	Debris:AddItem(holder, longest / timeScale() + Cfg.Budget.CleanupSlackSeconds)
+	if logging() then
+		print(
+			`[WarriorFX] {recipeName}: {particles} particles (kit live {liveParticles}/{Cfg.Budget.ParticlesWholeKit}), `
+				.. `{lights} light, {sounds} sounds (live {liveSounds}/{Cfg.Budget.SoundsAtOnce})`
+		)
+	end
+	return particles, lights, sounds
+end
+
+-- the swing ---------------------------------------------------------------------
+
+local function swordOf(character: Model): (Attachment?, Attachment?)
+	local folder = character:FindFirstChild("KitWeapon")
+	if not folder then
+		return nil, nil
+	end
+	local from = folder:FindFirstChild(Cfg.Trail.From, true)
+	local to = folder:FindFirstChild(Cfg.Trail.To, true)
+	if from and from:IsA("Attachment") and to and to:IsA("Attachment") then
+		return from, to
+	end
+	return nil, nil
+end
+
+local function trailOn(character: Model, swingName: string, on: boolean)
+	local existing = trails[character]
+	if existing and not existing.Parent then
+		trails[character] = nil
+		existing = nil
+	end
+	if not on then
+		if existing then
+			existing.Enabled = false
+		end
+		return
+	end
+	local swing = Cfg.Swings[swingName]
+	local from, to = swordOf(character)
+	if not swing or not from or not to or not from.Parent then
+		return
+	end
+	local trail = existing
+	if not trail then
+		local made = Instance.new("Trail")
+		made.Name = "WarriorTrail"
+		made.Attachment0 = from
+		made.Attachment1 = to
+		made.FaceCamera = true
+		made.LightEmission = Cfg.Trail.LightEmission
+		made.WidthScale = NumberSequence.new(Cfg.Trail.WidthScale)
+		made.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		if Cfg.Trail.Texture ~= "" then
+			made.Texture = Cfg.Trail.Texture
+		end
+		made.Enabled = false
+		made.Parent = from.Parent
+		trails[character] = made
+		trail = made
+	end
+	local t = trail :: Trail
+	t.Lifetime = Cfg.Trail.Lifetime / timeScale()
+	t.Color = ColorSequence.new(color(swing.TrailColor), color(swing.TrailTip))
+	t.Enabled = true
+end
+
+local function onStrike(character: Model, actionId: string)
+	local swingName = recipesFor(actionId)
+	if not swingName then
+		return
+	end
+	trailOn(character, swingName, true)
+	local swing = Cfg.Swings[swingName]
+	local local_ = character == Players.LocalPlayer.Character
+	local predicted = predictedAt -- (the server may chain Combo1 into 2 or 3: any cut counts)
+	-- The local player heard the whoosh on input already (unless that was long ago, e.g. rejected).
+	if swing and not (local_ and predicted and os.clock() - predicted < 1) then
+		local root = character:FindFirstChild("HumanoidRootPart")
+		if root and root:IsA("BasePart") then
+			local sounds = playLayers({ swing.Sound }, root.Position)
+			if logging() then
+				print(
+					`[WarriorFX] {actionId} swing ({swingName}): trail, {sounds} sounds (live {liveSounds}/{Cfg.Budget.SoundsAtOnce})`
+				)
+			end
+		end
+	end
+	if local_ then
+		predictedAt = nil
+	end
+end
+
+local function onPhase(character: Model, actionId: string, phase: number, track: AnimationTrack?)
+	if phase ~= 2 then
+		-- Windup, recovery, or the clip stopped early (0: stun, a cancel): no strike in progress, so no
+		-- trail and no pending marker, whatever the flag says now.
+		currentAction[character] = nil
+		trailOn(character, "", false)
+		return
+	end
+	if not track or not WarriorFX.owns(character, actionId) then
+		return
+	end
+	-- With Cfg.HitMarkers on (ARI's clips carry a "Hit" marker at frame 0 of *_Strike) the marker
+	-- drives the swing; without it the strike phase start is that same frame. Never both.
+	if Cfg.HitMarkers then
+		currentAction[character] = actionId
+		if not markerHooked[track] then
+			markerHooked[track] = true
+			track:GetMarkerReachedSignal("Hit"):Connect(function()
+				local current = currentAction[character]
+				if current then
+					currentAction[character] = nil -- once per strike, however many markers the clip has
+					onStrike(character, current)
+				end
+			end)
+		end
+	else
+		onStrike(character, actionId)
+	end
+end
+
+-- Called by CombatInput right when the local player presses an attack (prediction, the brief).
+function WarriorFX.predict(actionId: string)
+	local character = Players.LocalPlayer.Character
+	local swingName = recipesFor(actionId)
+	if not character or not swingName or not WarriorFX.owns(character, actionId) then
+		return
+	end
+	local swing = Cfg.Swings[swingName]
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if swing and root and root:IsA("BasePart") then
+		predictedAt = os.clock()
+		playLayers({ swing.Sound }, root.Position)
+	end
+end
+
+-- events --------------------------------------------------------------------------
+
+local function onHit(payload: { [string]: any })
+	local hitPos = payload.hitPos
+	if not WarriorFX.ownsHit(payload) then
+		return
+	end
+	if payload.hitType == "blocked" then
+		impact("Blocked", hitPos, false) -- a guard took it: a Warrior's, or a guard an owned cut hit
+		return
+	end
+	local _, impactName = recipesFor(payload.actionId)
+	local recipe = if payload.hitType == "crit" then "Heavy" else impactName
+	if recipe then
+		impact(recipe, hitPos, false)
+	end
+end
+
+local function onParried(payload: { [string]: any })
+	local target, hitPos = payload.target, payload.hitPos
+	if typeof(hitPos) ~= "Vector3" or kitOf(target) ~= "Warrior" or not WarriorFX.useNew() then
+		return
+	end
+	impact("Parried", hitPos, target == Players.LocalPlayer.Character)
+end
+
+-- Studio harness: plays a recipe in front of the camera without a server round trip.
+function WarriorFX.preview(recipeName: string, at: Vector3): (number, number, number)
+	return impact(recipeName, at, recipeName == "Parried")
+end
+
+function WarriorFX.start()
+	if WarriorFX.useNew() then
+		for key, list in Cfg.Sounds do
+			if #list == 0 then
+				warn(`[WarriorFX] no sound ids for "{key}" yet: that layer is silent (the legacy one is off)`)
+			end
+		end
+	end
+	CharacterAnimator.onPhase(onPhase)
+	Net.getEvent("CombatEvent").OnClientEvent:Connect(function(kind: any, payload: any)
+		if type(payload) ~= "table" then
+			return
+		end
+		if kind == "Hit" then
+			onHit(payload)
+		elseif kind == "Parried" then
+			onParried(payload)
+		end
+	end)
+end
+
+return WarriorFX

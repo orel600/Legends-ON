@@ -228,6 +228,17 @@ local function stateClips(character: Model, state: string): AnimationConfig.Stat
 	return entry :: AnimationConfig.StateClips
 end
 
+-- Called as each attack phase starts (1 windup, 2 strike, 3 recover) with the track that plays it, so
+-- an effect can sync to the clip itself (WarriorFX: the strike's "Hit" KeyframeMarker) instead of a
+-- timer; phase 0 (actionId "", no track) when an attack clip is stopped early. Purely a
+-- notification: it changes nothing about how the clip plays.
+type PhaseListener = (character: Model, actionId: string, phase: number, track: AnimationTrack?) -> ()
+local phaseListeners: { PhaseListener } = {}
+
+function CharacterAnimator.onPhase(listener: PhaseListener)
+	table.insert(phaseListeners, listener)
+end
+
 local function stopAttack(rig: Rig, fade: number)
 	rig.attackToken += 1
 	rig.stopDebt = 0
@@ -235,6 +246,9 @@ local function stopAttack(rig: Rig, fade: number)
 	rig.attackTrack = nil
 	if track then
 		track:Stop(fade)
+	end
+	for _, listener in phaseListeners do
+		task.spawn(listener, rig.character, "", 0, nil)
 	end
 end
 
@@ -364,6 +378,9 @@ local function playAttack(rig: Rig, actionId: string)
 			rig.attackTrack = track
 			rig.attackSpeed = speed
 			previous = track
+			for _, listener in phaseListeners do
+				task.spawn(listener, rig.character, actionId, i, track)
+			end
 			if i == 3 then
 				-- Hold the clip's LAST frame for the fade out: a non-looped clip that reaches its end
 				-- stops at once, so Stop(FadeOut) after it faded nothing and the hand snapped 1.3-1.6
