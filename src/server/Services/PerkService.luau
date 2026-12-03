@@ -5,6 +5,7 @@
 -- Saved in PlayerData.Perks as { ["<Class>.<PerkId>"] = true }. Clients read player attribute
 -- "Perks" (comma-separated keys) and the character's "Kit" attribute.
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local PerkConfig = require(ReplicatedStorage.Shared.Config.PerkConfig)
@@ -229,8 +230,43 @@ local function buildTrainer()
 end
 
 -- Call after HubService.start() and before PlayerData.start().
+-- Asta's fresh run 3.12: 609 coins and nothing to spend them on, while the Trainer's perks (the only
+-- coin-only buy early on) were never mentioned. Once a session, when your coins first cover a perk
+-- you don't have for the class you play, the notice says where to go.
+local nudged: { [Player]: boolean } = {}
+local function nudge(player: Player)
+	if nudged[player] then
+		return
+	end
+	local coins = player:GetAttribute("Coins")
+	local class = KitService.getKitName(player)
+	local list = PerkConfig.Classes[class]
+	if type(coins) ~= "number" or not list then
+		return
+	end
+	local mine = owned(player)
+	for _, perk in list do
+		if not mine[`{class}.{perk.Id}`] and coins >= perk.Cost then
+			nudged[player] = true
+			RewardService.notify(
+				player,
+				(string.gsub(string.gsub(PerkConfig.Nudge, "{coins}", tostring(perk.Cost)), "{perk}", perk.Name))
+			)
+			return
+		end
+	end
+end
+
 function PerkService.start()
 	buildTrainer()
+	Players.PlayerAdded:Connect(function(player: Player)
+		player:GetAttributeChangedSignal("Coins"):Connect(function()
+			nudge(player)
+		end)
+	end)
+	Players.PlayerRemoving:Connect(function(player: Player)
+		nudged[player] = nil
+	end)
 	HealthService.addDamageModifier("perks", perkDamage)
 	HealthService.onDied(onDied)
 	PlayerData.onLoaded(function(player: Player)

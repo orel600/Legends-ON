@@ -312,6 +312,8 @@ local objects: { ObjectView } = {}
 -- Asta's #160 run: the Beacon burned before the wood came. Its fire shows (for you) only once YOUR
 -- Bring step is done (StoryService's StoryLit); lighting it is a moment: a tall flare that settles.
 local Lit = Ui.BeaconLit
+-- Asta's #165 run: on a phone the Beacon's own story card covered the flare. Cards wait for it.
+local holdCardsUntil = 0
 local function isLit(id: any): boolean
 	local raw = player:GetAttribute("StoryLit")
 	return type(raw) == "string" and type(id) == "string" and table.find(string.split(raw, ","), id) ~= nil
@@ -348,6 +350,7 @@ local function setFire(view: ObjectView, on: boolean, flare: boolean)
 	sparks.Rate = 0
 	sparks.Parent = ember
 	sparks:Emit(Lit.Sparks)
+	holdCardsUntil = os.clock() + Lit.HoldCardsSeconds
 	MusicDirector.playUi("Unlock")
 	local info = TweenInfo.new(Lit.SettleSeconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 	TweenService:Create(fire, info, { Size = size, Heat = 6 }):Play()
@@ -508,6 +511,10 @@ local function startCards()
 			return
 		end
 		if item.kind == "Say" then
+			task.wait(0.1) -- the lit Beacon's attribute lands with its lines: let the flare start first
+			while os.clock() < holdCardsUntil do
+				task.wait(0.1)
+			end
 			who.Text = item.a
 			line.Text = item.b
 			local seconds = math.clamp(#item.b * Ui.CardSecondsPerChar, Ui.CardMinSeconds, Ui.CardMaxSeconds)

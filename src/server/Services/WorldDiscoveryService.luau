@@ -357,15 +357,25 @@ local function watchDeaths(player: Player)
 		if not spot or not d then
 			return
 		end
+		-- the region you fell in: a world zone (Frostfang, Ember) or the meadow round the town
+		local zone = WorldZones.zoneAt(spot)
+		local region = if zone then zone.Id else "Meadow"
 		local best, bestDistance = nil, math.huge
 		for placeId, stone in waystoneAt do
 			local distance = (Vector3.new(stone.X, 0, stone.Z) - Vector3.new(spot.X, 0, spot.Z)).Magnitude
-			if d.Places[placeId] and distance < bestDistance then
+			-- Asta's fresh run 3.12: a death in Frostfang or at Charger Ridge before finding their stones
+			-- meant a 47-67 s walk back from the town. Any waystone counts now, found or not.
+			local place = placeById[placeId]
+			local sameRegion = place ~= nil and place.Region == region
+			if sameRegion and (d.Places[placeId] or Cfg.Waystone.RespawnAtUnfound) and distance < bestDistance then
 				best, bestDistance = placeId, distance
 			end
 		end
-		-- only when that stone is nearer than the town spawn (the plaza, x 0 z 0)
-		if not best or bestDistance >= Vector3.new(spot.X, 0, spot.Z).Magnitude then
+		-- Asta's fresh run 3.12: a death at Charger Ridge woke you on the plaza (nearer as the crow flies),
+		-- then a 47-67 s walk out through the gate and round the walls. You fell outside the walls
+		-- (fellAt is never set in town), so the nearest stone, at worst the one outside the gate, is
+		-- always the shorter walk.
+		if not best then
 			return
 		end
 		-- after the spawn location placed the character (and its own scripts ran)

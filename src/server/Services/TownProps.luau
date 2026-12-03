@@ -597,10 +597,10 @@ function TownProps.tree(parent: Instance, ground: Vector3, rng: Random)
 		"Trunk",
 		Vector3.new(1.2, trunkH, 1.2) * Vector3.new(scale, 1, scale),
 		cf * CFrame.new(0, trunkH / 2, 0),
-		Pal.WoodDark,
+		Pal.SceneryBark,
 		Enum.Material.Wood
 	)
-	local leaves = Pal.Leaves
+	local leaves = Pal.SceneryLeaves -- grey-green: only the gathering trees are vivid (Nir 3.12)
 	for i = 1, 3 do
 		local s = (7 - i * 1.4) * scale
 		local crown = part(

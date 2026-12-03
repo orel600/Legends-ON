@@ -1890,6 +1890,7 @@ local function modifyDamage(target: Combatant, amount: number, info: HealthServi
 			CombatLog.line(info.attacker, target.model, info.actionId or "-", amount, "armor broken")
 		else
 			result *= 1 - def.ArmorPercent
+			info.armored = true
 		end
 	end
 

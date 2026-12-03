@@ -137,14 +137,15 @@ end
 
 -- Is the camera within `near` studs of the part's box (or inside it)? Ground pieces under the camera
 -- (top below the lens) never count: a low camera would fade the road under you.
-local function nearEye(part: BasePart, eye: Vector3, near: number): boolean
+local function nearEye(part: BasePart, eye: Vector3, near: number, anyHeight: boolean?): boolean
 	if (part.Position - eye).Magnitude > part.Size.Magnitude / 2 + near then
 		return false -- far from its bounding sphere: skip the box maths (cheap on phones)
 	end
 	local cf = part.CFrame
 	local h = part.Size / 2
 	local reachY = math.abs(cf.RightVector.Y) * h.X + math.abs(cf.UpVector.Y) * h.Y + math.abs(cf.LookVector.Y) * h.Z
-	if cf.Position.Y + reachY < eye.Y then
+	-- (Asta's #172 run: a crown below a high camera is not ground and still fills the view)
+	if not anyHeight and cf.Position.Y + reachY < eye.Y then
 		return false
 	end
 	local p = cf:PointToObjectSpace(eye)
@@ -237,7 +238,8 @@ function ViewFade.start()
 											part,
 											eye,
 											(if crown[part] then Cfg.NearCameraCrown else Cfg.NearCamera)
-												* (if faded[part] then 1.3 else 1)
+												* (if faded[part] then 1.3 else 1),
+											crown[part]
 										)
 										or (knees ~= nil and solid(part) and blocks(part, eye, knees))
 									)

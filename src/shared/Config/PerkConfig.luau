@@ -116,6 +116,9 @@ local PerkConfig = {
 		},
 	} :: { [string]: { Perk } },
 
+	-- Once a session, when your coins first cover a perk (Asta's fresh run 3.12: coins piled up unspent)
+	Nudge = "{coins} coins buys {perk} at the Trainer in town",
+
 	Trainer = {
 		Position = Vector3.new(18, 0, 12), -- start area, opposite the forge
 		PromptDistance = 10,

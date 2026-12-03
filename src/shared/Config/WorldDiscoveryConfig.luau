@@ -96,6 +96,9 @@ local WorldDiscoveryConfig = {
 		-- often behind the shut night gate): dying outside the town wakes you at the attuned waystone
 		-- nearest to where you fell (the Town Gate stone counts, so you are never behind the night gate).
 		RespawnAtNearest = true,
+		-- a death wakes you at the nearest stone of the region you fell in, even if you never found it
+		-- (Asta 3.12). Never another region's: a Charger Ridge death woke at the Ember Wastes' forge.
+		RespawnAtUnfound = true,
 		RuneColor = C(120, 220, 255),
 		Stone = C(118, 116, 128),
 	},
@@ -482,7 +485,7 @@ local WorldDiscoveryConfig = {
 		LoreAll = "You know the whole story!  +1 Warden Heart",
 		TravelLocked = "Find that waystone first.",
 		TravelFar = "Stand next to a waystone to travel.",
-		RespawnAt = "You wake at the {name} waystone.",
+		RespawnAt = "You wake by the waystone: {name}.", -- names may start with "The" (Asta 3.12: "the The Frozen Titan")
 		TravelBusy = "Not now.",
 		NightOnly = "The ring sleeps. Come back at night.",
 	},

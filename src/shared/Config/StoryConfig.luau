@@ -133,6 +133,7 @@ local StoryConfig = {
 			FlareBrightness = 4,
 			Sparks = 60,
 			SettleSeconds = 3,
+			HoldCardsSeconds = 2.5, -- story cards wait this long so the flare is seen (#165 run: the card covered it)
 		},
 		LineTop = 32, -- px: same row as the bounty / errand lines; the story line sits under them
 		LineGap = 4,
@@ -543,7 +544,7 @@ local StoryConfig = {
 		ChapterDone = "Chapter {n} complete!",
 		Unlock = "Story: Chapter {n}, {title}", -- line in the level-up popup
 		StoryDone = "You finished the story! You are a Warden now.",
-		NeedItem = "Bring {goal} {item}. You have {have}.",
+		NeedItem = "Bring {goal} {item}. You have {have}. Walk up to a tree or rock: you gather by yourself.",
 		Brought = "-{goal} {item}",
 		BossAwake = "The Tyrant is already awake! Follow the arrow.",
 		BossCalled = "The ground shakes... the Tyrant wakes at the Old Stones in 10 seconds. Get ready!",
