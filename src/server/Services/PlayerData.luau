@@ -11,6 +11,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config.PlayerDataConfig)
 local PlayerService = require(script.Parent.PlayerService)
 local Schema = require(script.Parent.PlayerDataSchema)
+local ServiceState = require(script.Parent.ServiceState)
 
 type Lock = { jobId: string, time: number }
 type Record = { version: number, data: Schema.Data, lock: Lock? }
@@ -36,7 +37,8 @@ local store: DataStore? = nil
 local memoryMode = false
 local memoryRecords: { [string]: Record } = {} -- memory mode only; lost when the server stops
 local profiles: { [Player]: Profile } = {}
-local loadedCallbacks: { LoadedCallback } = {}
+-- owner = the service whose start() registered it (ServiceState); skipped when that service failed
+local loadedCallbacks: { { fn: LoadedCallback, owner: string? } } = {}
 local pendingOps = 0 -- loads and saves still running; shutdown waits for these
 local busyKeys: { [string]: number } = {} -- keys with a load or final release in flight on this server
 local started = false
@@ -238,10 +240,12 @@ local function loadProfileInner(player: Player, key: string): ...any
 	end
 
 	profiles[player] = profile
-	for _, callback in loadedCallbacks do
-		local ok, err = pcall(callback, player, data)
-		if not ok then
-			warn(`PlayerData: onLoaded callback failed: {err}`)
+	for _, hook in loadedCallbacks do
+		if not ServiceState.skip(hook.owner, "onLoaded") then
+			local ok, err = pcall(hook.fn, player, data)
+			if not ok then
+				warn(`PlayerData: onLoaded callback failed: {err}`)
+			end
 		end
 	end
 end
@@ -304,7 +308,7 @@ end
 -- Runs after a player's data is loaded. Register before start().
 function PlayerData.onLoaded(callback: LoadedCallback)
 	assert(not started, "PlayerData: register onLoaded before start()")
-	table.insert(loadedCallbacks, callback)
+	table.insert(loadedCallbacks, { fn = callback, owner = ServiceState.currentName() })
 end
 
 function PlayerData.isMemoryMode(): boolean
