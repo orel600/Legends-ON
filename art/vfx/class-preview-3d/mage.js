@@ -1,15 +1,16 @@
 // MAGE: crystal staff (right hand), moves from MageKitConfig (Staff Shock, Fire+Cold Wall, Cold Burst, Collapse, Blink)
-// + ClassSkillConfig (Arcane Missiles, Gravity Well, Meteor). Class colour: violet-magenta + white (default set "amethyst").
+// + ClassSkillConfig (Arcane Missiles, Gravity Well, Meteor). Class colour: cold white + black (default set "frost"; purple stays the Tank's).
 // Styles: A arcane geometry, B abyss rift, C starfire. All 5 Roblox systems in every effect.
 let E;
 const ways = {
-  amethyst: { he: 'אמטיסט: שחור-סגול', main: '#9a2bff', hot: '#e070ff', core: '#ffffff', acc: '#ff3ad0', rim: ['#9a2bff', '#ff3ad0'], cells: ['#1c1724', '#4c4658', '#8a2bff', '#f0a0ff', '#2a1040'], glow: '#c060ff', note: 'אמטיסט: קליפה שחורה, לוחות סגולים ופסי זוהר ורוד-סגול. הצבע של המכשף.' },
+  frost: { he: 'אור קר: שחור-לבן', main: '#dff3ff', hot: '#ffffff', core: '#ffffff', acc: '#8fe6ff', rim: ['#ffffff', '#9fdcff'], cells: ['#16181e', '#5a6070', '#d8e2f0', '#ffffff', '#262c38'], glow: '#eaf6ff', note: 'אור קר: קליפה שחורה, לוחות לבנים-כסופים וזוהר לבן קר. הצבע של המכשף.' },
+  amethyst: { he: 'אמטיסט: שחור-סגול', main: '#9a2bff', hot: '#e070ff', core: '#ffffff', acc: '#ff3ad0', rim: ['#9a2bff', '#ff3ad0'], cells: ['#1c1724', '#4c4658', '#8a2bff', '#f0a0ff', '#2a1040'], glow: '#c060ff', note: 'אמטיסט: קליפה שחורה, לוחות סגולים ופסי זוהר ורוד-סגול. המכות נהיות סגולות.' },
   astral: { he: 'אסטרלי: שחור-כחול', main: '#1f4bff', hot: '#6b9bff', core: '#ffffff', acc: '#4de8ff', rim: ['#1f4bff', '#4de8ff'], cells: ['#15171f', '#4a4f5e', '#2a50e0', '#8fe8ff', '#0d1a4a'], glow: '#4de8ff', note: 'אסטרלי: קליפה שחורה, לוחות כחולים ופסי תכלת. המכות נהיות כחולות.' },
   eclipse: { he: 'ליקוי: שחור-אדום', main: '#ff1a2e', hot: '#ff5a8a', core: '#ffffff', acc: '#8a2bff', rim: ['#ff1a2e', '#8a2bff'], cells: ['#140e12', '#3e3a44', '#b0001a', '#ff3a5a', '#2a0610'], glow: '#ff2a4a', note: 'ליקוי: קליפה שחורה, לוחות אדומים וזוהר אדום. המכות נהיות אדומות.' },
 };
 function pals(way) {
   const w = ways[way], C = E.C;
-  const base = { main: C(w.main), hot: C(w.hot), core: C(w.core), acc: C(w.acc), dark: C('#06030a'), smoke: C('#070310'), tint: C(w.main) };
+  const base = { main: C(w.main), hot: C(w.hot), core: C(w.core), acc: C(w.acc), dark: C('#04060a'), smoke: C('#06080e'), tint: C(w.main) };
   return { A: { ...base }, B: { ...base, hot: C(w.hot), core: C(w.hot) }, C: { ...base, main: C(w.hot), hot: C(w.core), acc: C(w.main) }, rim: [C(w.rim[0]), C(w.rim[1])], weapon: C(w.main) };
 }
 const mg = { orb: null };
@@ -223,5 +224,5 @@ const INFO = [
   { id: 'MG7', name: 'באר כבידה', kit: 'Gravity Well (רמה 15)', desc: 'מערבולת שמושכת את האויבים למרכז ומאטה אותם.' },
   { id: 'MG8', name: 'מטאור', kit: 'Meteor (רמה 30)', desc: 'מטאור נופל אחרי שנייה, מכה ענקית, והאדמה ממשיכה לבעור.' },
 ];
-const STYLES = { A: ['גאומטריה קסומה', 'חותמים משושים, רסיסי קריסטל שמסתובבים, עמודי אור דקים ורשת משושים על הכדורים.'], B: ['קרע תהום', 'חור שחור עם שוליים צבעוניים, זרועות אנרגיה שמצליפות, עשן דיו, והצבעים נשאבים מהמסך.'], C: ['אש כוכבים', 'להבות סגולות-לבנות, ניצוצות כמו שביטים, וחותם כוכבים שנשאר בוער על הרצפה.'] };
-export default { key: 'mage', he: 'המכשף', weapons: [{ key: 'staff', scale: 2.2, rough: .4, metal: .5, base: .3 }], placeWeapons, idlePose, aura, windup, pals, ways, defaultWay: 'amethyst', camZoom: .12, MOVES, HITS, INFO, STYLES, setup, glowCell: 3 };
+const STYLES = { A: ['גאומטריה קסומה', 'חותמים משושים, רסיסי קריסטל שמסתובבים, עמודי אור דקים ורשת משושים על הכדורים.'], B: ['קרע תהום', 'חור שחור עם שוליים צבעוניים, זרועות אנרגיה שמצליפות, עשן דיו, והצבעים נשאבים מהמסך.'], C: ['אש כוכבים', 'להבות לבנות קרות, ניצוצות כמו שביטים, וחותם כוכבים שנשאר בוער על הרצפה.'] };
+export default { key: 'mage', he: 'המכשף', weapons: [{ key: 'staff', scale: 2.2, rough: .4, metal: .5, base: .3 }], placeWeapons, idlePose, aura, windup, pals, ways, defaultWay: 'frost', camZoom: .12, MOVES, HITS, INFO, STYLES, setup, glowCell: 3 };

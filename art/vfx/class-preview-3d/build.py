@@ -7,10 +7,10 @@ CH = os.path.join(REPO, 'assets/char')
 CLS = {
  'archer': dict(he='הקשת', title='Archer FX options', accent='#1f4bff', accent2='#7fa6ff', bg='#04050b', panel='#0b0e1a', line='#1c2340', set=('archer/armor_wildwatch', 'Wildwatch'),
    weapons={'bow': 'archer/char_archer_bow.fbx', 'arrow': 'archer/char_archer_arrow.fbx'}, n=8,
-   lead='הקשת: הצבע שלה הוא כחול ספיר עם לבן. לכל מהלך שלושה סגנונות, וכולם באותו צבע, כדי שכל דמות תיראה אחרת: הטנק סגול, הלוחם תכלת, הקשת כחולה, המכשף סגול-ורוד והמתנקש אדום-שחור.'),
- 'mage': dict(he='המכשף', title='Mage FX options', accent='#9a2bff', accent2='#e070ff', bg='#07040b', panel='#120b1a', line='#2c1a40', set=('mage/armor_starmantle', 'Starmantle'),
+   lead='הקשת: הצבע שלה הוא כחול ספיר עם לבן. לכל מהלך שלושה סגנונות, וכולם באותו צבע, כדי שכל דמות תיראה אחרת: הטנק סגול, הלוחם תכלת, הקשת כחולה, המכשף לבן קר והמתנקש אדום-שחור.'),
+ 'mage': dict(he='המכשף', title='Mage FX options', accent='#5d6b80', accent2='#e6f4ff', bg='#040507', panel='#0d0f14', line='#232836', set=('mage/armor_starmantle', 'Starmantle'),
    weapons={'staff': 'mage/char_mage_staff.fbx'}, n=8,
-   lead='המכשף: הצבע שלו הוא סגול עם ורוד ולבן (סגול-ציאן נשאר לטנק). לכל מהלך שלושה סגנונות באותו צבע.'),
+   lead='המכשף: הצבע שלו הוא לבן קר עם שחור, כדי שלא יתבלבל עם הסגול של הטנק, התכלת של הלוחם והכחול של הקשת. לכל מהלך שלושה סגנונות באותו צבע.'),
  'assassin': dict(he='המתנקש', title='Assassin FX options', accent='#ff1a2e', accent2='#ff6070', bg='#070304', panel='#140a0c', line='#3a161c', set=('assassin/armor_nightfang', 'Nightfang'),
    weapons={'bladeL': 'assassin/char_assassin_blade_l.fbx', 'bladeR': 'assassin/char_assassin_blade_r.fbx'}, n=7,
    lead='המתנקש: הצבע שלו הוא אדום ושחור, הכי הרבה שחור ואדום כמו שביקשת. לכל מהלך שלושה סגנונות באותו צבע.'),

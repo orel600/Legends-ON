@@ -9,4 +9,4 @@
 - `picks/index.html` the picks sheet source; `mkinfo.mjs` writes its classes.js.
 
 Published: Archer https://claude.ai/artifact/2u4hBqLDEAGfHJfB8WN1Yg, Mage https://claude.ai/artifact/Lc16TAEc7vLSdNSHzDxGbH, Assassin https://claude.ai/artifact/AR5qc152z6a93XYt3NjcSw, picks https://claude.ai/artifact/EAH4J3ymXjXkCFYnwqcW9y
-Class colours: Tank void purple-cyan, Warrior cyan, Archer sapphire blue + white, Mage violet-magenta + white, Assassin red + black.
+Class colours: Tank void purple-cyan, Warrior cyan, Archer sapphire blue + white, Mage cold white + black (was violet-magenta, too close to the Tank), Assassin red + black.
