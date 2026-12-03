@@ -455,6 +455,15 @@ local function startSounds()
 			else
 				sound.Parent = SoundService
 			end
+			if def.Compress then
+				-- tame loud moments in a busy file so it can play louder overall (the twin copy clones it)
+				local comp = Instance.new("CompressorSoundEffect")
+				comp.Threshold = def.Compress
+				comp.Ratio = 10
+				comp.Attack = 0.005
+				comp.Release = 0.15
+				comp.Parent = sound
+			end
 			local a: Ambient = { sound = sound, twin = nil, def = def, level = 0, fade = -1 }
 			loadFirst(a, def.Ids)
 			table.insert(ambients, a)
