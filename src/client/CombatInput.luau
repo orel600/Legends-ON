@@ -251,8 +251,8 @@ local function stepToward(target: Model)
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = { character }
 	params.RespectCanCollide = true
-	-- the floor you stand on: a ray straight down (root size + HipHeight came out 0.1 low, so a
-	-- 1-stud stair from flat ground read as 1.1+ and blocked; Asta 3 on #151)
+	-- the floor you stand on: a ray straight down (the real floor, whatever the rig's HipHeight;
+	-- root size + HipHeight is only the fallback)
 	local standDepth = root.Size.Y / 2 + humanoid.HipHeight
 	local ground = workspace:Raycast(root.Position, Vector3.new(0, -(standDepth + 1), 0), params)
 	local level = if ground then ground.Position.Y else root.Position.Y - standDepth
