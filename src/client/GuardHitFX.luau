@@ -36,6 +36,7 @@ type Bubble = {
 
 local bubbles: { [Model]: Bubble } = {}
 local liveBursts = 0
+local crackleTokens: { [ParticleEmitter]: number } = setmetatable({}, { __mode = "k" }) :: any
 local fxFolder: Folder? = nil
 
 local function holderFolder(): Folder
@@ -219,10 +220,19 @@ local function updateGuard(character: Model)
 end
 
 -- Follows the torso; a block wobbles the size by a damped sine (WobbleAmplitude over WobbleSeconds).
+local wobbleAmplitude: number? = nil
+local wobbleSeconds = 0.8
 local function stepBubbles()
-	local fx = template(Cfg.Bubble)
-	local amplitude = if fx then num(fx, "WobbleAmplitude", 0.03) else 0.03
-	local seconds = if fx then num(fx, "WobbleSeconds", 0.8) else 0.8
+	if not next(bubbles) then
+		return
+	end
+	if not wobbleAmplitude then
+		local fx = template(Cfg.Bubble)
+		wobbleAmplitude = if fx then num(fx, "WobbleAmplitude", 0.03) else 0.03
+		wobbleSeconds = if fx then num(fx, "WobbleSeconds", 0.8) else 0.8
+	end
+	local amplitude = wobbleAmplitude :: number
+	local seconds = wobbleSeconds
 	local now = os.clock()
 	for character, bubble in bubbles do
 		if not character.Parent or not bubble.torso.Parent then
@@ -232,12 +242,13 @@ local function stepBubbles()
 		end
 		bubble.part.CFrame = bubble.torso.CFrame
 		local t = now - bubble.wobbleStart
-		local scale = 1
 		if t >= 0 and t < seconds then
 			local progress = t / seconds
-			scale = 1 + amplitude * math.sin(progress * Cfg.WobbleCycles * math.pi * 2) * (1 - progress)
+			local scale = 1 + amplitude * math.sin(progress * Cfg.WobbleCycles * math.pi * 2) * (1 - progress)
+			bubble.part.Size = bubble.baseSize * scale
+		elseif bubble.part.Size ~= bubble.baseSize then
+			bubble.part.Size = bubble.baseSize -- one reset after the wobble, then no Size writes
 		end
-		bubble.part.Size = bubble.baseSize * scale
 	end
 end
 
@@ -334,47 +345,19 @@ local function lightningAt(attacker: Model, target: Model)
 	burst.Parent = workspace.Terrain
 	burst.WorldPosition = hit
 	emitAll(burst)
-	flash(burst:FindFirstChild("Flash"), num(fx, "FlashSeconds", 0.3))
 	Debris:AddItem(burst, math.max(longestLifetime(burst), num(fx, "HitSeconds", 0.45)) + 0.5)
 
-	-- The bolts, only while fewer than MaxLightningBursts are alive (README phone budget).
+	-- The bolts AND the light, only while fewer than MaxLightningBursts are alive (README phone
+	-- budget): one spin hitting eight creatures must not light eight PointLights on every client.
 	if liveBursts >= Cfg.MaxLightningBursts then
 		return
 	end
+	flash(burst:FindFirstChild("Flash"), num(fx, "FlashSeconds", 0.3))
 	liveBursts += 1
-	local rng = Random.new()
-	local pieces = math.max(2, math.floor(num(fx, if onPhone() then "BoltPiecesPhone" else "BoltPieces", 6)))
-	local reachMin, reachMax = num(fx, "ReachMin", 1.8), num(fx, "ReachMax", 3.4)
-	local jitter, tipJitter = num(fx, "BoltJitter", 0.5), num(fx, "TipBoltJitter", 0.35)
 	local bolts: { { Attachment } } = {}
-	for _ = 1, math.floor(num(fx, "BoltCount", 5)) do
-		table.insert(bolts, newBolt(fx, pieces, burst, a, b))
-	end
-	local tip = weaponTip(attacker)
-	local tipBolt = if tip then newBolt(fx, pieces, burst, a, b) else nil
-
-	local function reroll()
-		for _, points in bolts do
-			placeBolt(
-				points,
-				hit,
-				hit + randomUnit(rng) * (reachMin + rng:NextNumber() * (reachMax - reachMin)),
-				jitter,
-				rng
-			)
-		end
-		if tipBolt and tip and tip.Parent then
-			placeBolt(tipBolt, tip.WorldPosition, hit, tipJitter, rng)
-		end
-	end
-
-	task.spawn(function()
-		local endsAt = os.clock() + num(fx, "HitSeconds", 0.45)
-		local every = num(fx, "RerollSeconds", 0.04)
-		while os.clock() < endsAt and target.Parent do
-			reroll() -- only moves the points: no new instances per re-roll
-			task.wait(every)
-		end
+	local tipBolt: { Attachment }? = nil
+	-- Always runs, error or not: a stuck counter would end lightning for the session (review 3.12).
+	local function cleanup()
 		for _, points in bolts do
 			for _, point in points do
 				point:Destroy()
@@ -391,7 +374,53 @@ local function lightningAt(attacker: Model, target: Model)
 			end
 		end
 		liveBursts -= 1
+	end
+	local ok, err = pcall(function()
+		local rng = Random.new()
+		local pieces = math.max(2, math.floor(num(fx, if onPhone() then "BoltPiecesPhone" else "BoltPieces", 6)))
+		local reachMin, reachMax = num(fx, "ReachMin", 1.8), num(fx, "ReachMax", 3.4)
+		local jitter, tipJitter = num(fx, "BoltJitter", 0.5), num(fx, "TipBoltJitter", 0.35)
+		for _ = 1, math.floor(num(fx, "BoltCount", 5)) do
+			table.insert(bolts, newBolt(fx, pieces, burst, a, b))
+		end
+		local tip = weaponTip(attacker)
+		tipBolt = if tip then newBolt(fx, pieces, burst, a, b) else nil
+		local tipPoints = tipBolt
+
+		local function reroll()
+			for _, points in bolts do
+				placeBolt(
+					points,
+					hit,
+					hit + randomUnit(rng) * (reachMin + rng:NextNumber() * (reachMax - reachMin)),
+					jitter,
+					rng
+				)
+			end
+			if tipPoints and tip and tip.Parent then
+				placeBolt(tipPoints, tip.WorldPosition, hit, tipJitter, rng)
+			end
+		end
+
+		task.spawn(function()
+			local endsAt = os.clock() + num(fx, "HitSeconds", 0.45)
+			local every = num(fx, "RerollSeconds", 0.04)
+			local looped, loopErr = pcall(function()
+				while os.clock() < endsAt and target.Parent do
+					reroll() -- only moves the points: no new instances per re-roll
+					task.wait(every)
+				end
+			end)
+			cleanup()
+			if not looped then
+				warn(`GuardHitFX: lightning loop failed: {loopErr}`)
+			end
+		end)
 	end)
+	if not ok then
+		cleanup()
+		warn(`GuardHitFX: lightning setup failed: {err}`)
+	end
 end
 
 local function onHit(payload: { [string]: any })
@@ -441,8 +470,14 @@ local function onAttackStarted(attacker: Model, actionId: string)
 	end
 	local emitter = crackle :: ParticleEmitter
 	emitter.Enabled = true
+	-- Only the LATEST windup switches it off: an earlier attack's timer must not cut a newer windup
+	-- short (review 3.12).
+	local token = (crackleTokens[emitter] or 0) + 1
+	crackleTokens[emitter] = token
 	task.delay(action.Windup, function()
-		emitter.Enabled = false
+		if crackleTokens[emitter] == token then
+			emitter.Enabled = false
+		end
 	end)
 end
 

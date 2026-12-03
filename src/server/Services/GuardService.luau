@@ -102,7 +102,10 @@ end
 
 -- Tells every client a guard took a hit (ARI's guard bubble ripple, GuardHitFX). Purely visual:
 -- the damage itself is decided by the modifier below.
-local function announceBlock(target: Model, attacker: Model?, result: string)
+local function announceBlock(target: Model, attacker: Model?, result: string, info: DamageInfo?)
+	if info and info.lingering then
+		return -- lava / burn / wall ticks: no ripple per tick to every client (review 3.12)
+	end
 	Remotes.fireAll("CombatEvent", "Blocked", { target = target, attacker = attacker, result = result })
 end
 
@@ -126,11 +129,11 @@ local function modifyDamage(target: Combatant, amount: number, info: DamageInfo)
 		info.guardResult = "parry"
 		punishAttacker(info.attacker, target.model, profile)
 		CombatLog.line(info.attacker, target.model, info.actionId or "-", 0, "parried")
-		announceBlock(target.model, info.attacker, "parry")
+		announceBlock(target.model, info.attacker, "parry", info)
 		return 0
 	end
 	info.guardResult = "guard"
-	announceBlock(target.model, info.attacker, "guard")
+	announceBlock(target.model, info.attacker, "guard", info)
 	return math.round(amount * profile.DamageMultiplier)
 end
 
