@@ -40,6 +40,8 @@ end
 -- Invisicam never fades one BESIDE the lens: Asta's #160 run had a tree trunk filling the left of a
 -- phone screen at the Biter Den. Those join the grid for the near-the-lens rule only.
 local nearOnly: { [BasePart]: boolean } = {}
+-- Big crowns over your head (attribute FadeNear, TownProps.tree): faded from NearCameraCrown away.
+local crown: { [BasePart]: boolean } = {}
 
 local function wanted(part: BasePart): boolean
 	if part:GetAttribute("NoFade") == true then
@@ -49,6 +51,9 @@ local function wanted(part: BasePart): boolean
 	local big = math.max(s.X, s.Y, s.Z)
 	if big < Cfg.MinSize or big > Cfg.MaxSize then
 		return false
+	end
+	if part:GetAttribute("FadeNear") == true then
+		crown[part] = true
 	end
 	if part.CanQuery and part.CanCollide then
 		nearOnly[part] = true -- the Roblox camera handles it on the line; we handle it at the lens
@@ -93,6 +98,7 @@ local function remove(object: Instance)
 		end
 	end
 	nearOnly[object] = nil
+	crown[object] = nil
 	if faded[object] then
 		faded[object] = nil
 		object.LocalTransparencyModifier = 0 -- a streamed-out part comes back solid
@@ -196,7 +202,7 @@ function ViewFade.start()
 			-- first person / camera at the head: nothing to clear
 			if length > 1 and length < Cfg.MaxCameraDistance then
 				-- wide enough for the line's margin and for parts round the camera lens
-				local m = math.max(Cfg.Margin, Cfg.NearCamera * 1.3, Cfg.NearCameraSolid * 1.3)
+				local m = math.max(Cfg.Margin, Cfg.NearCamera, Cfg.NearCameraSolid, Cfg.NearCameraCrown) * 1.3
 				for cx = cellIndex(math.min(eye.X, target.X) - m), cellIndex(math.max(eye.X, target.X) + m) do
 					for cz = cellIndex(math.min(eye.Z, target.Z) - m), cellIndex(math.max(eye.Z, target.Z) + m) do
 						local cell = cells[key(cx, cz)]
@@ -230,7 +236,8 @@ function ViewFade.start()
 										or nearEye(
 											part,
 											eye,
-											if faded[part] then Cfg.NearCamera * 1.3 else Cfg.NearCamera
+											(if crown[part] then Cfg.NearCameraCrown else Cfg.NearCamera)
+												* (if faded[part] then 1.3 else 1)
 										)
 										or (knees ~= nil and solid(part) and blocks(part, eye, knees))
 									)
