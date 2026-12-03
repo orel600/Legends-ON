@@ -313,6 +313,7 @@ local WildEliteConfig = {
 		BossPhase = "{name} roars and calls the pack!",
 		BossSlain = "{name} is beaten!  +{coins} coins",
 		BossSleep = "{name} went back to sleep.",
+		BossCallFaded = "A world boss stirs and the altar's call fades. Call again after it falls.",
 	},
 }
 

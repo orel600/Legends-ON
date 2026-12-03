@@ -60,8 +60,8 @@ function KitSelectService.refusal(player: Player, id: string): string?
 	if KitService.getKitName(player) == id then
 		return nil -- re-confirming the current class is always fine
 	end
-	local state = WaveDirector.getState()
-	if state ~= "Idle" then
+	-- only the run's own players are held to the run's rules (audit 2.12 #2)
+	if WaveDirector.isInRun(player) then
 		if not (Choices.WhereSwitch == "BetweenRooms" and WaveDirector.isRoomTransitionPause()) then
 			return if Choices.WhereSwitch == "BetweenRooms"
 				then "You can only change class in the start area or between rooms"
@@ -104,7 +104,7 @@ end
 
 -- Applies a class (already checked). Mid-run (Q3 = B) the new character is placed in the room.
 local function apply(player: Player, id: string)
-	local inRun = WaveDirector.getState() ~= "Idle"
+	local inRun = WaveDirector.isInRun(player)
 	KitService.setKit(player, id, true, function(character: Model)
 		if inRun then
 			WaveDirector.placeInActiveRoom(character)
@@ -128,7 +128,7 @@ local function onLoaded(player: Player, data: { [string]: any })
 		return
 	end
 	-- Mid-run joiners have no character yet: just set the class, they spawn with it later.
-	local respawn = WaveDirector.getState() == "Idle"
+	local respawn = not WaveDirector.isInRun(player)
 	KitService.setKit(player, wanted, respawn, nil)
 end
 

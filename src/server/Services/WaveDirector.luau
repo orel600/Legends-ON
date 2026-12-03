@@ -105,6 +105,13 @@ local function runPlayers(): { Player }
 	end
 	return list
 end
+-- Player attribute InRun: true while this player takes part in a run. Clients use it (RunView)
+-- so the arena's HUD, music, darkness and class lock only reach the run's own players.
+local function markInRun(on: boolean)
+	for _, player in Players:GetPlayers() do
+		player:SetAttribute("InRun", if on and table.find(runPlayers(), player) then true else nil)
+	end
+end
 local padCount = 0
 local padSince: { [Player]: number } = {} -- when each player stepped on the pad (first come keeps a class)
 local runId = 0
@@ -128,8 +135,11 @@ local function now(): number
 	return workspace:GetServerTimeNow()
 end
 
+-- Run events go to the run's players only (others in town / the open world never see them).
 local function announce(kind: string, payload: { [string]: any })
-	Remotes.fireAll("StageEvent", kind, payload)
+	for _, player in runPlayers() do
+		Remotes.fireClient("StageEvent", player, kind, payload)
+	end
 end
 
 local function publish()
@@ -668,6 +678,7 @@ local function finishRun()
 			player:LoadCharacterAsync()
 		end)
 	end
+	markInRun(false)
 end
 
 local function waveCleared()
@@ -848,6 +859,17 @@ local function tick()
 	publish()
 end
 
+-- An outsider whose `dead` character (or none) is still there a moment after the respawn time gets a
+-- new one, whatever the run state did meanwhile (audit 2.12: a death just before a run started, or a
+-- run that ended during the wait, could leave them with no character).
+local function reviveOutsider(player: Player, dead: Model?)
+	task.delay(Players.RespawnTime + 0.5, function()
+		if player.Parent and player.Character == dead and not WaveDirector.isInRun(player) then
+			player:LoadCharacterAsync()
+		end
+	end)
+end
+
 -- Starts a run at the first wave of stage `stageIndex` (default 1) for everyone in the server
 -- (no-op if one is running).
 function WaveDirector.startRun(stageIndex: number?): boolean
@@ -869,6 +891,7 @@ function WaveDirector.startRun(stageIndex: number?): boolean
 			participants[player] = true
 		end
 	end
+	markInRun(true)
 	unlockedRoom = room
 	lastMilestone = firstWave
 	runStartedAt = now()
@@ -876,6 +899,16 @@ function WaveDirector.startRun(stageIndex: number?): boolean
 	ArenaService.setDark(true)
 	ArenaService.applyRoomLook(room)
 	Players.CharacterAutoLoads = false
+	-- outsiders who are dead right now (their auto respawn is now off): bring them back in town
+	for _, player in Players:GetPlayers() do
+		if not WaveDirector.isInRun(player) then
+			local character = player.Character
+			local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
+			if not humanoid or humanoid.Health <= 0 then
+				reviveOutsider(player, character)
+			end
+		end
+	end
 	graceUntil = now() + RunSettings.LoseGraceSeconds
 	teleportAll(room)
 	respawnMissing(room, 1)
@@ -937,6 +970,11 @@ function WaveDirector.getState(): StageState
 	return state
 end
 
+-- True while a run is on and this player takes part in it (everyone when PullAllPlayersIntoRun).
+function WaveDirector.isInRun(player: Player): boolean
+	return state ~= "Idle" and table.find(runPlayers(), player) ~= nil
+end
+
 -- The pause before the first wave of a new room (Q3 = B allows a class switch there).
 function WaveDirector.isRoomTransitionPause(): boolean
 	return state == "Pause" and wave > 1 and WaveConfig.Waves[wave].Room ~= WaveConfig.Waves[wave - 1].Room
@@ -995,12 +1033,8 @@ local function keepOutsidersAlive(player: Player)
 		local humanoid = character:WaitForChild("Humanoid", 10)
 		if humanoid and humanoid:IsA("Humanoid") then
 			humanoid.Died:Connect(function()
-				if state ~= "Idle" and not pullAll() and not participants[player] then
-					task.delay(Players.RespawnTime, function()
-						if player.Parent and WaveDirector.getState() ~= "Idle" then -- re-read after the delay
-							player:LoadCharacterAsync()
-						end
-					end)
+				if not pullAll() and not participants[player] or state == "Idle" then
+					reviveOutsider(player, character)
 				end
 			end)
 		end

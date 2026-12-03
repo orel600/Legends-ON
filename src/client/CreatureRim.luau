@@ -10,6 +10,7 @@ local ArenaConfig = require(ReplicatedStorage.Shared.Config.ArenaConfig)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local PerfConfig = require(ReplicatedStorage.Shared.Config.PerfConfig)
 local UiKit = require(script.Parent.UiKit)
+local RunView = require(script.Parent.RunView)
 
 local Settings = ArenaConfig.Readability.CreatureRim
 
@@ -20,8 +21,7 @@ local rims: { [Model]: Highlight } = {}
 -- Phones in the open world get fewer, closer outlines (each Highlight is a render pass). A run
 -- (Orel's arena) keeps the full numbers.
 local function limits(): (number, number)
-	local state = ReplicatedStorage:GetAttribute("Stage_State")
-	local inRun = state ~= nil and state ~= "Idle"
+	local inRun = RunView.inRun()
 	if UiKit.isTouch() and not inRun then
 		return PerfConfig.Phone.RimMaxCount, PerfConfig.Phone.RimRange
 	end

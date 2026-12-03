@@ -579,9 +579,11 @@ local function onObject(player: Player, objectId: string)
 			DamageScale = Cfg.BossCall.DamageScale,
 			Affixes = table.clone(Cfg.BossCall.Affixes),
 			MinionCount = Cfg.BossCall.MinionCount,
-		})
+		}, player)
 		if result == "Awake" then
 			RewardService.notify(player, Cfg.Text.BossAwake)
+		elseif result == "Blocked" then
+			RewardService.notify(player, Cfg.Text.BossBlocked)
 		elseif result == "Called" then
 			lastCall[player] = now
 			RewardService.notify(player, Cfg.Text.BossCalled)

@@ -15,6 +15,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 local MusicDirector = require(script.Parent.MusicDirector)
 local UiKit = require(script.Parent.UiKit)
+local RunView = require(script.Parent.RunView)
 
 local Theme = UiConfig.Theme
 local Text = DailyConfig.Text
@@ -69,8 +70,7 @@ local function busy(): boolean
 			end
 		end
 	end
-	local state = ReplicatedStorage:GetAttribute("Stage_State")
-	if state ~= nil and state ~= "Idle" then
+	if RunView.inRun() then
 		return true
 	end
 	-- Zora 2 (Asta's run 2.12: the card opened in the middle of the Biter Den fight at night):

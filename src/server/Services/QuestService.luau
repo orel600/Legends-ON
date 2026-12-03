@@ -56,7 +56,7 @@ local function current(player: Player): { [string]: any }?
 	local eligible = {}
 	local clears = (data.Stage1Clears or 0) + (data.NightmareClears or 0)
 	for _, quest in QuestConfig.Pool do
-		if quest.NeedsNightmare and clears == 0 then
+		if (quest.NeedsNightmare or quest.NeedsArena) and clears == 0 then
 			continue
 		end
 		-- Stage 2 needs 2+ players live, so only players who already cleared it get this quest.

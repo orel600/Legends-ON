@@ -1697,7 +1697,7 @@ local WaveConfig = {
 		ReadyKey = Enum.KeyCode.Y, -- tuning-v1 (doc says E; E is a Studio test key)
 		-- true = a run takes in EVERYONE in the server (one-server design); false = only the players on
 		-- the start pad when it begins (others stay in the lobby and respawn normally).
-		PullAllPlayersIntoRun = true,
+		PullAllPlayersIntoRun = false, -- audit 2.12 (Nir): only the players on the pad go in; the open world keeps running
 		LoseGraceSeconds = 3, -- no "everyone is down" check this soon after a wave starts (respawns loading)
 		StartPadPosition = Vector3.new(0, 0.5, 30), -- lobby pad: stand on it; a countdown then starts the run
 		StartPadSize = Vector3.new(10, 1, 10),

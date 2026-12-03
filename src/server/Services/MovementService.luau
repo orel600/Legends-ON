@@ -410,11 +410,16 @@ function MovementService.start()
 	task.spawn(function()
 		while true do
 			task.wait(Settings.SampleSeconds)
-			local started = Perf.start()
-			for _, player in Players:GetPlayers() do
-				checkPlayer(player)
+			local ok, err = pcall(function()
+				local started = Perf.start()
+				for _, player in Players:GetPlayers() do
+					checkPlayer(player)
+				end
+				Perf.stop("MoveSanity", started)
+			end)
+			if not ok then
+				warn(`[MoveSanity] tick failed: {err}`)
 			end
-			Perf.stop("MoveSanity", started)
 		end
 	end)
 end

@@ -1171,16 +1171,11 @@ local function applyLook()
 	grade = cc
 end
 
--- Another system owns the sky while any "<Name>_State" attribute on ReplicatedStorage is not Idle
--- (Stage 1 / Stage 2 runs), or while a run's own Atmosphere is in Lighting
--- (TownConfig.Lighting.RunAtmosphereNames). An Atmosphere we do not know is left alone: the place
--- file's own one is not a sky owner, and treating it as one stopped the town clock for good.
+-- Another system owns the sky while a run's own Atmosphere is in Lighting
+-- (TownConfig.Lighting.RunAtmosphereNames). Arena runs no longer do: their darkness is drawn on the
+-- run players' own screens (client ArenaLook, audit 2.12 #1), so day/night keeps going for the open
+-- world. An Atmosphere we do not know is left alone: the place file's own one is not a sky owner.
 local function skyBusy(): boolean
-	for name, value in ReplicatedStorage:GetAttributes() do
-		if string.sub(name, -6) == "_State" and value ~= nil and value ~= "Idle" then
-			return true
-		end
-	end
 	for _, child in Lighting:GetChildren() do
 		if child:IsA("Atmosphere") and child ~= haze and TownConfig.Lighting.RunAtmosphereNames[child.Name] then
 			return true

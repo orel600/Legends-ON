@@ -167,6 +167,7 @@ local function pay(player: Player, s: Saved, errand: Errand, by: Giver)
 	s.Active = ""
 	s.Progress = 0
 	RewardService.addCoins(player, errand.Coins, "errand")
+	RewardService.report(player, "Errand", 1) -- daily quests
 	if LevelService then
 		LevelService.reward(player, "Quest") -- same XP as a daily quest
 	end

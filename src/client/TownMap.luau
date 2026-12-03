@@ -18,6 +18,7 @@ local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
 local WorldZones = require(ReplicatedStorage.Shared.WorldZones)
 local UiKit = require(script.Parent.UiKit)
+local RunView = require(script.Parent.RunView)
 
 local Config = UiConfig.Map
 local Theme = UiConfig.Theme
@@ -108,7 +109,7 @@ local function inTown(): boolean
 	if WorldZones.isOverworld(zone) then
 		return true
 	end
-	local state = ReplicatedStorage:GetAttribute("Stage_State")
+	local state = RunView.state()
 	return state == nil or state == "Idle" or state == "Won"
 end
 
