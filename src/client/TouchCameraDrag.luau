@@ -39,6 +39,10 @@ function TouchCameraDrag.setDragging(on: boolean)
 	end
 end
 
+function TouchCameraDrag.add(delta: Vector2)
+	pending += delta
+end
+
 function TouchCameraDrag.start()
 	if started then
 		return
