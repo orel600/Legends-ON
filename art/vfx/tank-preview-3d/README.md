@@ -21,3 +21,9 @@ Orel: "still missing some depth in the hits", then "crunchy". Free changes only 
 - Peaks are now about 40-80 particles on big hits; the in-game port needs the low-graphics fallback.
 
 `LOOK_SPEC.md` is the spec for matching the Tank's look on this page in Roblox (ARI + BOB).
+
+## Round 4: black cores (Orel: "paint it black wrapped in purple/red, that will be the depth", for the attacks)
+Every `ring()`, `trail()` and `beam()` now draws a dark twin over its centre with normal blending (`RINGD`, `TRAILD`, `BEAMD`), so the colour survives only as a rim. Each hit and the wind-up add a black orb with a coloured fresnel rim (`darkCore`, the sphere `core=1`), plus a fast burst of black smoke. Style A lost its orange/white (hot #ff4a26), flashes use the main colour, and brightness lifts are replaced by a slight darkening and a contrast punch on contact. Roblox: a second Trail/Beam/mesh in black (LightEmission 0, Transparency 0.05-0.2) inside each coloured one.
+
+## Armour-set sample (https://claude.ai/artifact/LpYRv2LureBJsq378kvU7V)
+`loadArmour()` / `setArmour()` in `fx3d.js` mount ARI's Set_Claude pieces (assets/char/tank/armor_claude, mounts json) to the bones at rest and let them follow, the same rule as the game. Colourways (`ways.js`) only swap the 5-cell 40x8 palette; the glow cell gets an emissive mask. Page: `armour.js` + `armour_body.html` (the head adds the three importmap).

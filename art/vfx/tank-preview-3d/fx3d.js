@@ -21,9 +21,9 @@ function kf(t, K) { if (t <= K[0][0]) return K[0][1]; for (let i = 1; i < K.leng
 function rng(seed) { let s = (seed * 2654435761) >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296 } }
 const C = h => new THREE.Color(h);
 const PAL = {
-  A: { main: C('#ff2a10'), hot: C('#ffb070'), core: C('#fff1e0'), dark: C('#120604'), acc: C('#ff1a2e'), smoke: C('#1a0d0a'), tint: C('#ff5a30') },
-  B: { main: C('#8a2bff'), hot: C('#c06bff'), core: C('#efe0ff'), dark: C('#05010a'), acc: C('#4a1bff'), smoke: C('#120420'), tint: C('#7a3bff') },
-  C: { main: C('#ff1a2e'), hot: C('#ffffff'), core: C('#ffffff'), dark: C('#140205'), acc: C('#ff6b7a'), smoke: C('#1a0508'), tint: C('#ff2040') },
+  A: { main: C('#ff2a10'), hot: C('#ff4a26'), core: C('#ffb09a'), dark: C('#120604'), acc: C('#ff1a2e'), smoke: C('#070304'), tint: C('#ff5a30') },
+  B: { main: C('#8a2bff'), hot: C('#c06bff'), core: C('#efe0ff'), dark: C('#05010a'), acc: C('#4a1bff'), smoke: C('#050208'), tint: C('#7a3bff') },
+  C: { main: C('#ff1a2e'), hot: C('#ffffff'), core: C('#ffffff'), dark: C('#140205'), acc: C('#ff6b7a'), smoke: C('#070204'), tint: C('#ff2040') },
 };
 
 /* ---------------- renderer, composer, post (POST) ---------------- */
@@ -136,7 +136,7 @@ const ringMat = () => new THREE.ShaderMaterial({ uniforms: { col: { value: C('#f
   vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader: 'uniform vec3 col;uniform float a,w;varying vec2 vUv;void main(){float r=length(vUv-.5)*2.;float e=exp(-pow((r-.92)/w,2.))+.25*smoothstep(.2,.92,r)*step(r,.92);gl_FragColor=vec4(col*e*a,1.);}' });
 const RING = pool(() => { const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), ringMat()); m.renderOrder = 3; return m }, 10);
-function ring(pos, radius, col, a, w = .12, normal) { const m = RING.get(); m.position.copy(pos); m.scale.setScalar(Math.max(radius, .01)); m.material.uniforms.col.value.copy(col); m.material.uniforms.a.value = a; m.material.uniforms.w.value = w; if (normal) m.lookAt(pos.clone().add(normal)); else m.rotation.set(-Math.PI / 2, 0, 0); }
+function ringG(pos, radius, col, a, w = .12, normal) { const m = RING.get(); m.position.copy(pos); m.scale.setScalar(Math.max(radius, .01)); m.material.uniforms.col.value.copy(col); m.material.uniforms.a.value = a; m.material.uniforms.w.value = w; if (normal) m.lookAt(pos.clone().add(normal)); else m.rotation.set(-Math.PI / 2, 0, 0); }
 const decalMat = tex => new THREE.ShaderMaterial({ uniforms: { map: { value: tex }, col: { value: C('#fff') }, a: { value: 1 }, reveal: { value: 1 }, rot: { value: 0 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
   vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader: 'uniform sampler2D map;uniform vec3 col;uniform float a,reveal,rot;varying vec2 vUv;void main(){vec2 p=vUv-.5;float c=cos(rot),s=sin(rot);p=vec2(p.x*c-p.y*s,p.x*s+p.y*c);float r=length(p)*2.;float m=texture2D(map,p+.5).r;float rv=smoothstep(reveal,reveal-.08,r);if(abs(p.x)>.5||abs(p.y)>.5)m=0.;gl_FragColor=vec4(col*m*a*rv,1.);}' });
@@ -153,7 +153,7 @@ const sphMat = () => new THREE.ShaderMaterial({ uniforms: { col: { value: C('#ff
   void main(){float f=1.-abs(dot(vN,vV));float e=pow(f,2.2);
   vec2 h=vec2(atan(vP.z,vP.x)*3.,vP.y*5.);h.x+=mod(floor(h.y),2.)*.5;vec2 g=abs(fract(h)-.5);float hx=smoothstep(.42,.5,max(g.x,g.y))*hex*(.6+.4*sin(t*6.+vP.y*8.));
   vec3 c=col*(e*1.6+hx)+vec3(1.)*pow(f,6.)*.4;float al=clamp(e*1.2+hx+core,0.,1.)*a;gl_FragColor=vec4(mix(c,vec3(0.),core*(1.-f)),al);}` });
-const SPH = pool(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), sphMat()); m.renderOrder = 2; return m }, 6);
+const SPH = pool(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), sphMat()); m.renderOrder = 2; return m }, 14);
 function sphere(pos, r, col, a, core = 0, hex = 0, t = 0, squash = 1) { const m = SPH.get(); m.position.copy(pos); m.scale.set(r, r * squash, r); const u = m.material.uniforms; u.col.value.copy(col); u.a.value = a; u.core.value = core; u.hex.value = hex; u.t.value = t }
 // rocks: low-poly debris MeshParts
 const rockGeo = new THREE.IcosahedronGeometry(1, 0);
@@ -188,12 +188,12 @@ const trailMat = () => new THREE.ShaderMaterial({ uniforms: { col: { value: C('#
 const TSEG = 28;
 const TRAIL = pool(() => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(TSEG * 2 * 3), 3)); const k = new Float32Array(TSEG * 2), s = new Float32Array(TSEG * 2); for (let i = 0; i < TSEG; i++) { k[i * 2] = k[i * 2 + 1] = i / (TSEG - 1); s[i * 2] = 0; s[i * 2 + 1] = 1 } g.setAttribute('aK', new THREE.BufferAttribute(k, 1)); g.setAttribute('aS', new THREE.BufferAttribute(s, 1)); const idx = []; for (let i = 0; i < TSEG - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2) } g.setIndex(idx); const m = new THREE.Mesh(g, trailMat()); m.frustumCulled = false; m.renderOrder = 6; return m }, 8);
 // trail from a sampler fn(time)->{a:Vector3,b:Vector3} over [t-len, t]
-function trail(t, len, sampler, col, col2, a) { if (a <= .01) return; const m = TRAIL.get(); const pa = m.geometry.attributes.position.array; for (let i = 0; i < TSEG; i++) { const tt = t - len * i / (TSEG - 1); const s = sampler(tt); pa.set([s.a.x, s.a.y, s.a.z], i * 6); pa.set([s.b.x, s.b.y, s.b.z], i * 6 + 3) } m.geometry.attributes.position.needsUpdate = true; m.material.uniforms.col.value.copy(col); m.material.uniforms.col2.value.copy(col2); m.material.uniforms.a.value = a }
+function trailG(t, len, sampler, col, col2, a) { if (a <= .01) return; const m = TRAIL.get(); const pa = m.geometry.attributes.position.array; for (let i = 0; i < TSEG; i++) { const tt = t - len * i / (TSEG - 1); const s = sampler(tt); pa.set([s.a.x, s.a.y, s.a.z], i * 6); pa.set([s.b.x, s.b.y, s.b.z], i * 6 + 3) } m.geometry.attributes.position.needsUpdate = true; m.material.uniforms.col.value.copy(col); m.material.uniforms.col2.value.copy(col2); m.material.uniforms.a.value = a ; return m }
 const beamMat = () => new THREE.ShaderMaterial({ uniforms: { col: { value: C('#fff') }, a: { value: 1 }, t: { value: 0 }, wob: { value: 0 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
   vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader: 'uniform vec3 col;uniform float a,t,wob;varying vec2 vUv;void main(){float y=vUv.y-.5+wob*.25*sin(vUv.x*40.-t*30.)*sin(vUv.x*3.14);float e=exp(-y*y*28.)+exp(-y*y*400.)*.8;float flick=.85+.15*sin(vUv.x*60.-t*50.);gl_FragColor=vec4(col*e*a*flick,1.);}' });
 const BEAM = pool(() => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), beamMat()); m.renderOrder = 6; return m }, 6);
-function beam(p0, p1, w, col, a, t, wob = 0) { const m = BEAM.get(); const mid = p0.clone().add(p1).multiplyScalar(.5); const d = p1.clone().sub(p0); const L = d.length(); m.position.copy(mid); const x = d.clone().normalize(); const toCam = cam.position.clone().sub(mid).normalize(); const z = toCam.clone().sub(x.clone().multiplyScalar(toCam.dot(x))).normalize(); const y = z.clone().cross(x); m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)); m.scale.set(L, w, 1); const u = m.material.uniforms; u.col.value.copy(col); u.a.value = a; u.t.value = t; u.wob.value = wob }
+function beamG(p0, p1, w, col, a, t, wob = 0) { const m = BEAM.get(); const mid = p0.clone().add(p1).multiplyScalar(.5); const d = p1.clone().sub(p0); const L = d.length(); m.position.copy(mid); const x = d.clone().normalize(); const toCam = cam.position.clone().sub(mid).normalize(); const z = toCam.clone().sub(x.clone().multiplyScalar(toCam.dot(x))).normalize(); const y = z.clone().cross(x); m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)); m.scale.set(L, w, 1); const u = m.material.uniforms; u.col.value.copy(col); u.a.value = a; u.t.value = t; u.wob.value = wob }
 // chain links between two points (the real weapon's chain, extended for the hook)
 const LINKS = new THREE.InstancedMesh(new THREE.TorusGeometry(.13, .045, 5, 8), new THREE.MeshStandardMaterial({ color: 0x2a2a30, metalness: .85, roughness: .35, emissive: 0x000000 }), 90); LINKS.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(LINKS); let linkN = 0;
 function chain(p0, p1, sag, t) { const d = p1.clone().sub(p0), L = d.length(); const n = Math.max(3, Math.min(60, Math.round(L / .2))); const dir = d.clone().normalize(); for (let i = 0; i <= n && linkN < 90; i++) { const k = i / n; const p = p0.clone().addScaledVector(d, k); p.y -= sag * 4 * k * (1 - k); _q.setFromUnitVectors(V(0, 0, 1), dir); const tw = new THREE.Quaternion().setFromAxisAngle(dir, (i % 2) * Math.PI / 2); _q.premultiply(tw); _m.compose(p, _q, V(1, 1, 1)); LINKS.setMatrixAt(linkN++, _m) } }
@@ -287,7 +287,7 @@ function boneW(n) { return tank.bones[n] ? tank.bones[n].getWorldPosition(V()) :
 /* ---------------- frame state ---------------- */
 const post = { ca: 0, wob: 0, time: 0, sat: 1, con: 1, bri: 0, tint: C('#fff'), tintAmt: 0, blur: 0, ctr: new THREE.Vector2(.5, .5), bloom: .9, shake: 0, light: 0, lightCol: C('#fff'), lightPos: V(0, 2, 0) };
 function resetFrame() {
-  for (const p of pools) { p.i = 0; for (const m of p.arr) m.visible = false }
+  for (const p of pools) { p.i = 0; for (const m of p.arr) m.visible = false } for (const m of SPH.arr) m.renderOrder = 2;
   for (const k in P) P[k].reset(); rockN = slabN = thornN = linkN = 0; partCount = 0;
   for (const e of enemies) e.visible = false;
   Object.assign(post, { ca: 0, wob: 0, sat: 1, con: 1, bri: 0, tintAmt: 0, blur: 0, bloom: .9, shake: 0, light: 0 }); post.ctr.set(.5, .5);
@@ -311,19 +311,21 @@ function impact(t, t0, pos, st, pw = 1, seed = 1, opt = {}) {
   if (age < 0) return;
   const fl = Math.exp(-age * 9);
   // flash (flipbook) + light
-  burst(t, t0, { n: 1, seed: seed, pos: pos.clone().setY(pos.y + .4), speed: 0, life: .32, s0: 2.2 * pw, s1: 4 * pw, col: st === 'B' ? pl.hot : pl.core, kind: 'flash', frames: 1, a: .8, fadeAt: .6 });
+  burst(t, t0, { n: 1, seed: seed, pos: pos.clone().setY(pos.y + .4), speed: 0, life: .32, s0: 1.8 * pw, s1: 2.8 * pw, col: st === 'C' ? pl.acc : pl.main, kind: 'flash', frames: 1, a: .55, fadeAt: .5 });
   post.light = Math.max(post.light, 28 * pw * fl); post.lightCol.copy(st === 'C' ? pl.core : pl.hot); post.lightPos.copy(pos).setY(pos.y + 1.2);
   post.shake = Math.max(post.shake, .5 * pw * Math.exp(-age * 7)); post.bloom = Math.max(post.bloom, .9 + .45 * pw * fl);
   // shockwave rings (MESH + Tween)
   const k1 = clamp(age / .45); if (k1 < 1) ring(pos.clone().setY(.06), lerp(.5, R, eo(k1)), st === 'C' ? pl.acc : pl.main, 1.4 * ka * (1 - k1), .1);
   const k2 = clamp((age - .06) / .7); if (k2 > 0 && k2 < 1) ring(pos.clone().setY(.08), lerp(.3, R * 1.25, eo(k2)), pl.main, .8 * ka * (1 - k2), .2);
   // extra layers: ground glow, flare, vertical shell, spark streaks, dust ring, distortion
-  { const gk = clamp(age / 1.2); if (gk < 1) P.glow.add(pos.clone().setY(.15), R * 2.2 * (.6 + .4 * eo(gk)), pl.main, .32 * ka * (1 - gk)), partCount++;
+  { const gk = clamp(age / 1.2); if (gk < 1) P.glow.add(pos.clone().setY(.15), R * 2.2 * (.6 + .4 * eo(gk)), pl.main, .16 * ka * (1 - gk)), partCount++;
     const fk = clamp(age / .35); if (fk < 1) { beam(pos.clone().add(V(-R * 1.1 * eo(fk), 1, 0)), pos.clone().add(V(R * 1.1 * eo(fk), 1, 0)), .9 * pw, st === 'A' ? pl.core : pl.hot, .9 * (1 - fk), t); beam(pos.clone().add(V(0, .2, 0)), pos.clone().add(V(0, 1 + 6 * pw * eo(fk), 0)), .7 * pw, pl.main, .9 * (1 - fk), t) }
     const sk = clamp((age - .02) / .35); if (sk > 0 && sk < 1) sphere(pos.clone().setY(.4), lerp(.6, R * .55, eo(sk)), pl.main, .9 * ka * (1 - sk), 0, 0, t, .45);
     burst(t, t0, { n: Math.round(8 * pn), seed: seed + 21, pos: pos.clone().setY(.6), speed: 14 * pw, spread: .95, hemi: true, drag: 3, grav: -6, life: .35, s0: .2, s1: .05, col: pl.core, col2: pl.hot, kind: 'ember', a: 1.6, stretch: 5 });
     const dk = clamp(age / .8); if (dk < 1) for (let i = 0; i < 6; i++) { const an = i / 6 * TAU + seed; const rr = lerp(.6, R * 1.1, eo(dk)); P.smoke.add(pos.clone().add(V(Math.cos(an) * rr, .35 + .3 * dk, Math.sin(an) * rr)), (1 + 1.6 * dk) * pw, pl.smoke, .55 * (1 - dk), Math.min(15, Math.floor(dk * 16)), an); partCount++ }
     post.ca = Math.max(post.ca, .45 * fl); post.wob = Math.max(post.wob, .7 * Math.exp(-age * 5) * (age < .6 ? 1 : 0)); post.ctr.copy(screenOf(pos)) }
+  burst(t, t0, { n: Math.round(10 * pn), seed: seed + 61, pos: pos.clone().setY(.7), speed: 10 * pw, spread: .9, hemi: true, drag: 5, grav: .5, life: .6, s0: .9 * pw, s1: 2.2 * pw, col: C('#030104'), kind: 'smoke', frames: 1, a: 1, fadeAt: .45 });
+  darkCore(t, t0, pos.clone().setY(pos.y + .9), st, 1.6 * pw, .5); darkCore(t, t0 + .04, pos.clone().setY(.15), st, 2.4 * pw, .7);
   // CRUNCH: fast white snap sparks, flying shards, a crack that stays, embers that keep rising
   burst(t, t0, { n: Math.round(10 * pn), seed: seed + 51, pos: pos.clone().setY(.5), speed: 24 * pw, spread: 1, hemi: true, drag: 6, grav: -4, life: .16, s0: .16, s1: .04, col: C('#ffffff'), col2: pl.core, kind: 'ember', a: 2, stretch: 7 });
   rockBurst(t, t0, { n: Math.round(8 * pn), seed: seed + 53, pos, speed: 7 * pw, up: 5 * pw, size: .14 * pw + .06, life: 1.1 });
@@ -367,6 +369,7 @@ function smallHit(t, t0, pos, st, seed, normal) {
   const k = clamp(age / .3); if (k < 1) ring(pos, lerp(.2, 1.6, eo(k)), st === 'C' ? pl.core : pl.main, 1.4 * (1 - k), .14, normal || cam.position.clone().sub(pos));
   const k2 = clamp((age - .03) / .4); if (k2 > 0 && k2 < 1) ring(pos, lerp(.3, 2.4, eo(k2)), pl.main, .9 * (1 - k2), .25, normal || cam.position.clone().sub(pos));
   if (age < .18) { const nn = (normal || V(1, 0, 0)).clone().normalize(); const side = V(0, 1, 0).cross(nn).normalize(); beam(pos.clone().addScaledVector(side, -1.8 * (age / .18 + .3)), pos.clone().addScaledVector(side, 1.8 * (age / .18 + .3)), .6, st === 'B' ? pl.hot : pl.core, 1.2 * (1 - age / .18), t) }
+  darkCore(t, t0, pos, st, 1.1, .32); burst(t, t0, { n: 5, seed: seed + 63, pos, dir: normal || V(0, 1, 0), spread: .9, speed: 7, drag: 6, life: .4, s0: .5, s1: 1.3, col: C('#030104'), kind: 'smoke', frames: 1, a: 1, fadeAt: .4 });
   burst(t, t0, { n: 6, seed: seed + 9, pos, dir: normal || V(0, 1, 0), spread: 1, speed: 20, drag: 7, life: .12, s0: .12, s1: .03, col: C('#ffffff'), kind: 'ember', a: 2, stretch: 6 });
   rockBurst(t, t0, { n: 4, seed: seed + 11, pos: pos.clone().setY(Math.max(0, pos.y - .4)), speed: 5, up: 4, size: .1, life: .9 });
   if (age < .04) post.con = Math.max(post.con, 1 + .25 * (1 - age / .04));
@@ -391,6 +394,29 @@ function arms(t, KR, KL) { const ev = K => K.map(k => k.length ? kf(t, k) : 0); 
 const HITS = { TN1: [[.27, 0], [.64, 0], [1.27, 1]], TN2: [[.69, 0], [1.69, 0]], TN3: [[.53, 1]], TN4: [[1.42, 1]], TN5: [[.55, 0], [2.76, 1]], TN6: [[.42, 1]], TN7: [[.27, 1], [1.55, 0], [2.25, 0]], TN8: [[1.38, 1]] };
 // hit-stop: the action freezes on contact (big .1s, small .05s), then catches up over .22s so it ends in sync with the sound
 function warp(id, t) { let d = 0; for (const [h, b] of HITS[id]) { const fz = b ? .1 : .05, D = fz * .92, a = t - h - .035; if (a <= 0) continue; if (a < fz) d += a * .92; else if (a < fz + .22) d += D * (1 - (a - fz) / .22) } return t - d }
+/* ---------------- black cores wrapped in colour (Orel: "paint it black wrapped in purple/red, that will be the depth") ----
+   Every ring, trail and beam gets a dark twin drawn on top of its centre (normal blending), so the colour survives
+   only at the edges: a black body with a glowing purple/red rim. Roblox: a second Trail/Beam/mesh with a black
+   colour, Transparency 0.05-0.2 and LightEmission 0 inside the coloured one. */
+const DKC = 'vec3(.010,.003,.014)';
+const ringDarkMat = () => new THREE.ShaderMaterial({ uniforms: { a: { value: 1 }, w: { value: .15 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+  vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader: `uniform float a,w;varying vec2 vUv;void main(){float r=length(vUv-.5)*2.;float e=exp(-pow((r-.915)/(w*.62),2.))+.7*smoothstep(.3,.9,r)*step(r,.9);gl_FragColor=vec4(${DKC},clamp(e*a,0.,.96));}` });
+const RINGD = pool(() => { const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), ringDarkMat()); m.renderOrder = 3.5; return m }, 10);
+const trailDarkMat = () => new THREE.ShaderMaterial({ uniforms: { a: { value: 1 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+  vertexShader: 'attribute float aK;attribute float aS;varying float vK,vS;void main(){vK=aK;vS=aS;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader: `uniform float a;varying float vK,vS;void main(){float edge=1.-abs(vS*2.-1.);float e=smoothstep(.15,.55,edge)*pow(1.-vK,.8);gl_FragColor=vec4(${DKC},clamp(e*a*1.6,0.,.97));}` });
+const TRAILD = pool(() => { const m = new THREE.Mesh(TRAIL.arr[0].geometry.clone(), trailDarkMat()); m.frustumCulled = false; m.renderOrder = 6.5; return m }, 8);
+const beamDarkMat = () => new THREE.ShaderMaterial({ uniforms: { a: { value: 1 }, t: { value: 0 }, wob: { value: 0 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+  vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader: `uniform float a,t,wob;varying vec2 vUv;void main(){float y=vUv.y-.5+wob*.25*sin(vUv.x*40.-t*30.)*sin(vUv.x*3.14);float e=exp(-y*y*70.)*smoothstep(0.,.12,vUv.x)*smoothstep(1.,.88,vUv.x);gl_FragColor=vec4(${DKC},clamp(e*a*1.1,0.,.95));}` });
+const BEAMD = pool(() => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), beamDarkMat()); m.renderOrder = 6.5; return m }, 6);
+let DARK = 1;
+function ring(pos, radius, col, a, w = .12, normal) { ringG(pos, radius, col, a * 1.25, w * 1.35, normal); if (DARK <= 0) return; const m = RINGD.get(), g = RING.arr[Math.min(RING.i - 1, RING.arr.length - 1)]; m.position.copy(g.position); m.quaternion.copy(g.quaternion); m.scale.copy(g.scale); m.position.y += normal ? 0 : .004; m.material.uniforms.a.value = Math.min(1, a) * DARK; m.material.uniforms.w.value = w * 1.35 }
+function trail(t, len, sampler, col, col2, a) { const g = trailG(t, len, sampler, col, col2, a * 1.2); if (!g || DARK <= 0) return; const m = TRAILD.get(); m.geometry.attributes.position.array.set(g.geometry.attributes.position.array); m.geometry.attributes.position.needsUpdate = true; m.material.uniforms.a.value = Math.min(1, a) * DARK }
+function beam(p0, p1, w, col, a, t, wob = 0) { beamG(p0, p1, w * 1.3, col, a * 1.2, t, wob); if (DARK <= 0) return; const g = BEAM.arr[Math.min(BEAM.i - 1, BEAM.arr.length - 1)], m = BEAMD.get(); m.position.copy(g.position); m.quaternion.copy(g.quaternion); m.scale.copy(g.scale); const u = m.material.uniforms; u.a.value = Math.min(1, a) * DARK; u.t.value = t; u.wob.value = wob }
+// a black orb wrapped in a coloured rim at the heart of every hit
+function darkCore(t, t0, pos, st, size, life = .45) { const age = t - t0; if (age < 0 || age > life || DARK <= 0) return; const k = age / life; sphere(pos, size * (.35 + .65 * eo(clamp(k * 2.2))), PAL[st].main, (1 - ei(k)) * 1.1, 1, 0, t, .8); SPH.arr[Math.min(SPH.i - 1, SPH.arr.length - 1)].renderOrder = 5.5 }
 const MOVES = {
   TN1: { L: 2.7, cam: [V(-1, 4.6, 13.5), V(.2, 2.2, 0)], pose(t) {
     const K = { // right hook .25, left hook .62, overhead double slam 1.25
@@ -561,7 +587,7 @@ const MOVES = {
 
 function rodAura(t, st) {
   const pl = PAL[st];
-  for (let i = 0; i < 2; i++) { const b = ballPos(i); P.glow.add(b, 1.4 + .2 * Math.sin(t * 7 + i), pl.main, .55); partCount++;
+  for (let i = 0; i < 2; i++) { const b = ballPos(i); P.glow.add(b, 1.2 + .2 * Math.sin(t * 7 + i), pl.main, .38); partCount++;
     if (st === 'A') burst(t, Math.floor(t / .6) * .6, { n: 3, seed: 900 + i + Math.floor(t / .6) * 7, pos: b, dir: V(0, 1, 0), spread: .6, speed: 1.2, grav: 1.5, life: .6, s0: .18, s1: .05, col: pl.hot, col2: pl.main, kind: 'ember', a: 1, floor: false });
     else if (st === 'B') { const an = t * 5 + i * 3; P.wisp.add(b.clone().add(V(Math.cos(an) * .4, Math.sin(an * 1.3) * .3, Math.sin(an) * .4)), .9, pl.hot, .7, Math.floor(t * 20) % 16, an); partCount++ }
     else { const an = t * 3 + i * Math.PI; P.rune.add(b.clone().add(V(Math.cos(an) * .55, .2, Math.sin(an) * .55)), .4, pl.core, .9, (i * 5 + Math.floor(t * 2)) % 16, 0); partCount++ } }
@@ -582,11 +608,12 @@ export function renderCard(id, st, t, ctx2d) {
   }
   if (wind > 0) { // WIND-UP: the rod heads gather light and sparks before contact
     rodMats.M_TankPurple.emissiveIntensity += 1.5 * wind; post.ca = Math.max(post.ca, .12 * wind); post.con = Math.max(post.con, 1 + .12 * wind);
-    for (let i = 0; i < 2; i++) { const b = ballPos(i); P.glow.add(b, .5 + 1.1 * wind, st === 'C' ? pl.core : pl.hot, .3 * wind); P.flash.add(b, .4 + .7 * wind, pl.main, .25 * wind, 2, tw * 5); partCount += 2;
+    for (let i = 0; i < 2; i++) { const b = ballPos(i); P.glow.add(b, .5 + 1.1 * wind, pl.main, .18 * wind); sphere(b, .25 + .55 * wind, pl.main, wind, 1, 0, t, 1); SPH.arr[Math.min(SPH.i - 1, SPH.arr.length - 1)].renderOrder = 5.5; partCount += 2;
       const r = rng(77 + i); for (let j = 0; j < 4; j++) { const an = r() * TAU, el = r() * 2 - 1, d = 1.6 * (1 - ((tw * 3 + j / 4) % 1)); P.ember.add(b.clone().add(V(Math.cos(an) * d, el * d, Math.sin(an) * d)), .14, pl.hot, wind, 0, an, 3); partCount++ } }
   }
   // while frozen, hold a crisp frame: cap bloom and light so the held frame reads sharp, not washed out
   for (const [h, b] of HITS[id]) { const a = t - h; if (a > .02 && a < .035 + (b ? .1 : .05) + .08) { post.bloom = Math.min(post.bloom, 1.15); post.light *= .45; post.ca = Math.max(post.ca, .35) } }
+  post.bri = Math.min(post.bri, 0) - .025 * Math.min(1, zoom * 12); post.con = Math.max(post.con, 1 + 1.0 * zoom); post.bloom = Math.min(post.bloom, 1.2);
   if (zoom > 0) { cam.fov = 38 * (1 - zoom); cam.updateProjectionMatrix() }
   if (kick > 0) { const f = M.cam[1].clone().sub(M.cam[0]).normalize(); cam.position.addScaledVector(f, kick * 1.2).add(V(0, -kick * .35, 0)); cam.lookAt(M.cam[1]) }
   if (post.shake > 0) { const s = post.shake; cam.position.add(V(Math.sin(t * 91) * s, Math.sin(t * 73 + 1) * s * .7, 0)); cam.lookAt(M.cam[1]) }
@@ -596,3 +623,44 @@ export function renderCard(id, st, t, ctx2d) {
 }
 export const MOVE_LIST = MOVES;
 export const ready = loadAssets();
+
+/* ---------------- armour set: a swappable layer over the body ----------------
+   Same rule as the game (Set_Claude_mounts.json mount_rule): each piece is rigid, mounted at rest to one bone,
+   then follows that bone. Colourways swap only the 40x8 palette (5 cells: shell, accent dark, accent, glow, metal). */
+const armour = { pieces: [], tex: {}, glow: {}, cur: null, ok: false, mat: null };
+const b64buf = s => { const bin = atob(s); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer };
+function paletteTex(cells) { const c = document.createElement('canvas'); c.width = 40; c.height = 8; const g = c.getContext('2d'); cells.forEach((h, i) => { g.fillStyle = h; g.fillRect(i * 8, 0, 8, 8) }); const t = new THREE.CanvasTexture(c); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace; return t }
+const glowMask = (() => { const c = document.createElement('canvas'); c.width = 40; c.height = 8; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 40, 8); g.fillStyle = '#fff'; g.fillRect(24, 0, 8, 8); const t = new THREE.CanvasTexture(c); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; return t })();
+export async function loadArmour(files, mounts, ways) {
+  await ready;
+  for (const [n, r] of Object.entries(tank.rest)) { tank.bones[n].quaternion.copy(r.q); tank.bones[n].position.copy(r.p) }
+  tank.root.position.set(0, 0, 0); tank.root.rotation.set(0, 0, 0); tank.root.updateMatrixWorld(true);
+  const holder = tank.rig.parent; const byObj = {}; for (const v of Object.values(mounts)) byObj[v.object] = v;
+  armour.mat = new THREE.MeshStandardMaterial({ roughness: .5, metalness: .35, emissiveMap: glowMask, emissiveIntensity: 1.3 });
+  for (const [name, w] of Object.entries(ways)) { armour.tex[name] = paletteTex(w.cells); armour.glow[name] = C(w.glow || w.cells[3]) }
+  for (const src of Object.values(files)) {
+    const fbx = src.startsWith('data:') || !src.includes('.') ? new FBXLoader().parse(b64buf(src.replace(/^data:[^,]*,/, '')), '') : await new FBXLoader().loadAsync(src);
+    holder.add(fbx); fbx.updateMatrixWorld(true); const meshes = []; fbx.traverse(n => { if (n.isMesh) meshes.push(n) });
+    for (const m of meshes) {
+      const key = byObj[m.name] ? m.name : Object.keys(byObj).filter(o => m.name.startsWith(o)).sort((a, b) => b.length - a.length)[0];
+      const mt = key && byObj[key]; const bone = mt && tank.bones[mt.mount_bone]; if (!bone) { console.log('armour: no mount for', m.name); continue }
+      bone.attach(m); m.material = armour.mat; m.frustumCulled = false; armour.pieces.push(m)
+    }
+    holder.remove(fbx);
+  }
+  armour.ok = true; setArmour(Object.keys(ways)[0]); return armour.pieces.length;
+}
+export function setArmour(name) {
+  armour.cur = name; for (const m of armour.pieces) m.visible = !!name; if (!name) return;
+  armour.mat.map = armour.tex[name]; armour.mat.emissive.copy(armour.glow[name]); armour.mat.needsUpdate = true;
+}
+// idle showcase: combat stance, rods in hand, slow orbit; `st` picks the rod aura style
+export function renderIdle(st, t, ctx2d, orbit = 0, dist = 11.5) {
+  if (!tank.ok) return 0; resetFrame();
+  const br = Math.sin(t * 2.2);
+  poseTank({ pos: V(0, 0, 0), yaw: 0, crouch: .16 + .03 * br, lean: .06, R: [.55 + .03 * br, .28, 1.05, .12], L: [.5 + .03 * br, .3, 1.0, .1], rodR: .75, rodL: .8 });
+  rodAura(t, st); post.time = t;
+  const an = orbit + Math.PI * .12; cam.fov = 38; cam.updateProjectionMatrix();
+  cam.position.set(Math.sin(an) * dist, 3.9, Math.cos(an) * dist); cam.lookAt(0, 2.6, 0); cam.updateMatrixWorld(true);
+  flushFrame(); composer.render(); const c = ctx2d.canvas; ctx2d.drawImage(renderer.domElement, 0, 0, c.width, c.height); return partCount;
+}
