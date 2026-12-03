@@ -827,6 +827,7 @@ function CombatInput.start()
 				return
 			end
 			dragFrom = offset -- start from here: no jump by the dead zone
+			TouchCameraDrag.setDragging(true)
 		end
 		local from = dragFrom :: Vector2
 		TouchCameraDrag.add(offset - from)
@@ -834,6 +835,7 @@ function CombatInput.start()
 	end
 	local function touchAttackRelease()
 		dragFrom = nil
+		TouchCameraDrag.setDragging(false)
 		basicRelease()
 	end
 	-- The 💥 button: kept until the swing in progress ends (up to ~0.6 s), not the tap buffer's

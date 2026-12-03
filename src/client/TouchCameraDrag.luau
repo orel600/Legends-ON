@@ -4,6 +4,7 @@
 -- camera BEFORE the camera scripts run each frame (they build on the current camera.CFrame, so the
 -- turn sticks, the same way CameraNudge relies on it). Client only, purely the view.
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -15,6 +16,26 @@ local TouchCameraDrag = {}
 
 local pending = Vector2.zero -- pixels dragged since the last frame
 local started = false
+local saved: Enum.DevTouchCameraMovementMode? = nil -- the mode to restore after a drag
+
+-- Asta 3 on #175: on touch the default camera is Follow, which turns the yaw straight back the
+-- same frame (only pitch stuck). For the length of a drag the camera is Classic, then whatever it
+-- was before comes back, so walking still swings the camera behind the hero as it always did.
+function TouchCameraDrag.setDragging(on: boolean)
+	local player = Players.LocalPlayer
+	if on and saved == nil then
+		saved = player.DevTouchCameraMode
+		pcall(function()
+			player.DevTouchCameraMode = Enum.DevTouchCameraMovementMode.Classic
+		end)
+	elseif not on and saved ~= nil then
+		local restore = saved
+		saved = nil
+		pcall(function()
+			player.DevTouchCameraMode = restore
+		end)
+	end
+end
 
 function TouchCameraDrag.add(delta: Vector2)
 	pending += delta
