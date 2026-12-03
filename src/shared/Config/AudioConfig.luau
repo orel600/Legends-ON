@@ -57,18 +57,39 @@ local AudioConfig = {
 		-- standing in for them.
 		Frostfang = { Ids = {}, Volume = 0.35, Custom = "lo_mus_frost", CustomVolume = 0.35, LoopEnd = 64 },
 		Ember = { Ids = {}, Volume = 0.35, Custom = "lo_mus_ember", CustomVolume = 0.35, LoopEnd = 66 },
-		Stage1 = { Ids = { 139247281102583, 1837301451, 78682881927243 }, Volume = 0.7 }, -- Battle
-		Stage2 = { Ids = { 136767646038064, 114620767725107, 73256241787367 }, Volume = 0.7 }, -- Chaos Engine
+		-- Combat music (Orel 3.12): our own tracks first, the library ids stay as the fallback.
+		-- LoopEnd ~60 s until the PC operator sends each file's measured length with its id.
+		Stage1 = { -- war drums: the main fight track
+			Ids = { 139247281102583, 1837301451, 78682881927243 }, -- Battle (library fallback)
+			Volume = 0.7,
+			Custom = "lo_mus_war_drums",
+			CustomVolume = 0.35,
+			LoopEnd = 60,
+		},
+		Stage2 = {
+			Ids = { 136767646038064, 114620767725107, 73256241787367 }, -- Chaos Engine (library fallback)
+			Volume = 0.7,
+			Custom = "lo_mus_stage2",
+			CustomVolume = 0.35,
+			LoopEnd = 60,
+		},
+		Stage3 = { -- the spare track
+			Ids = { 136767646038064, 114620767725107, 73256241787367 }, -- as Stage2 until ours loads
+			Volume = 0.7,
+			Custom = "lo_mus_spare",
+			CustomVolume = 0.35,
+			LoopEnd = 60,
+		},
 		Boss = {
 			Ids = { 128007000574959, 132347366936691, 139997523791273 }, -- Epic Boss Battle
 			Volume = 0.85,
 			Custom = "lo_mus_boss",
 			CustomVolume = 0.4,
-			LoopEnd = 44.5,
+			LoopEnd = 44.5, -- the legacy take; the new one's length comes with its id
 		},
 	} :: { [string]: Track },
 	-- Stage number (ReplicatedStorage Stage_Number) -> zone; anything else = Stage1.
-	StageZones = { [1] = "Stage1", [2] = "Stage2" } :: { [number]: string },
+	StageZones = { [1] = "Stage1", [2] = "Stage2", [3] = "Stage3" } :: { [number]: string },
 
 	-- One-shots. Stings duck the music while they play.
 	Stings = {
