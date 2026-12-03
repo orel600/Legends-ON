@@ -130,6 +130,26 @@ local TownConfig = {
 		WaterMaterial = Enum.Material.SmoothPlastic,
 		WaterReflectance = 0.2,
 		BankHeight = 1.0,
+		-- A player who ends up in the water cannot get out by themselves: there is no jump in this
+		-- game (CharacterJumpPower 0) and the banks are a stud high, so the Humanoid wedges between
+		-- the water and the bank with FloorMaterial Air (QUINN 2.12: a soft-lock with no way out but
+		-- a reset). The server lifts them out instead.
+		Rescue = {
+			-- What is UNDER them decides it, not how high their root is (QUINN 2.12: a root-height
+			-- rule rescued players standing ON the outer bank). The banks and the bridge deck both
+			-- top out at BankHeight (1.0) and the water at WaterTop (0.4), so a surface at or below
+			-- this is the water or the mud under it, and anything higher is something to stand on.
+			SurfaceStuds = 0.7,
+			-- ...and it has to hold this long before they are moved. One tick of insurance against a
+			-- single misread - a down-ray slipping past the deck's edge mid-crossing, say - at the
+			-- cost of half a second for someone genuinely stuck.
+			ConfirmSeconds = 0.5,
+			BandSlackStuds = 1, -- a stud outside the water band still counts as in it
+			-- Where they come out: on the dirt road, this far beyond the bridge's outer end. One
+			-- known-flat spot on the gate axis, which is where anyone crossing was heading anyway.
+			RoadOffsetStuds = 3,
+			StandHeight = 3.5, -- root height above the bank for a standing character (as ArenaService)
+		},
 	},
 
 	Bridge = {
@@ -138,6 +158,11 @@ local TownConfig = {
 		Thickness = 1,
 		RaiseSeconds = 5,
 		CallDownSeconds = 30, -- at night, the bell / lever lowers it for this long
+		-- Zora 2 (Asta's run 2.12: the night sign hid behind the phone buttons, and a hero in the gateway
+		-- was trapped between the bars and the raised bridge for 2 minutes): at night the gate opens by
+		-- itself while ANY hero is this close to it (both sides), and stays open while one stands there.
+		-- The lever and the bell still work. 0 = only tutorial players (old rule).
+		AutoOpenStuds = 40,
 		RoadLength = 50, -- dirt road beyond the bridge
 	},
 
@@ -171,6 +196,12 @@ local TownConfig = {
 			Haze = 1.4,
 		},
 		Grade = { Brightness = 0.02, Contrast = 0.08, Saturation = 0.12, TintColor = C(255, 246, 232) },
+		-- The Atmospheres OUR OWN stage run parents to Lighting (ArenaService's "ArenaMist"): while one
+		-- of these is there, the town hands the sky over. Anything else in Lighting is not a sky owner.
+		-- A place file's own template Atmosphere (Orel's dev place has one simply called "Atmosphere")
+		-- counted as one before, and then the clock, the gate, the lever, the bell and the newcomer
+		-- call-down stopped for the whole server (QUINN, 2.12). A new sky system adds its name here.
+		RunAtmosphereNames = { ArenaMist = true } :: { [string]: boolean },
 	},
 
 	Palette = {
@@ -596,7 +627,7 @@ local TownConfig = {
 			Yaw = 180,
 			Lines = {
 				"Halt! ...Oh, a hero. Carry on.",
-				"At nightfall we raise the bridge. Ring the bell if you're caught outside.",
+				"At nightfall we raise the bridge. Just walk up, we'll let you in.",
 			},
 		},
 		{
@@ -614,9 +645,9 @@ local TownConfig = {
 	-- town (client TownAmbience reads the workspace attribute).
 	GateHint = {
 		Attribute = "TownGateRaised",
-		InsideText = "Gate shut for the night - pull the lever",
-		OutsideText = "Ring the bell to lower the bridge",
-		Message = "Night falls: the gate is shut. Pull the lever by the gate to open it for a while.",
+		InsideText = "Gate shut for the night - walk up and it opens",
+		OutsideText = "Walk up and the bridge comes down",
+		Message = "Night falls: the gate is shut. Walk up to it and the guards open it for you.",
 		Size = Vector2.new(9, 2.2), -- studs
 		Height = 4.5,
 		MaxDistance = 120,

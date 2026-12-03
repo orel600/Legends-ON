@@ -150,9 +150,13 @@ local function fill(template: string, values: { [string]: string | number }): st
 	)
 end
 
+-- Open-world news only for players in the open world (attribute Zone: Town, Meadow or a world zone).
+-- Playtest 3.12: "Gnarlhorn has woken..." landed on the screen in the middle of an arena wave.
 local function notifyAll(text: string)
 	for _, player in Players:GetPlayers() do
-		RewardService.notify(player, text)
+		if player:GetAttribute("Zone") ~= nil then
+			RewardService.notify(player, text)
+		end
 	end
 end
 

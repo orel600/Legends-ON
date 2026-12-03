@@ -18,6 +18,7 @@ local HapticService = game:GetService("HapticService")
 local GatherConfig = require(ReplicatedStorage.Shared.Config.GatherConfig)
 local GatherFunConfig = require(ReplicatedStorage.Shared.Config.GatherFunConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
+local CameraNudge = require(script.Parent.CameraNudge)
 local localPlayer = Players.LocalPlayer
 local UP = Vector3.new(0, 1, 0)
 local DROP_SECONDS = 0.12
@@ -318,7 +319,6 @@ local function cameraShake(strength: number, duration: number)
 		return
 	end
 	strength *= SHAKE_SCALE
-	local camera = workspace.CurrentCamera
 	local started = os.clock()
 	local connection: RBXScriptConnection
 	connection = RunService.RenderStepped:Connect(function()
@@ -330,7 +330,7 @@ local function cameraShake(strength: number, duration: number)
 		local fade = (1 - t / duration) ^ 2
 		local x = (math.random() - 0.5) * strength * fade
 		local y = (math.random() - 0.5) * strength * fade
-		camera.CFrame *= CFrame.Angles(math.rad(x), math.rad(y), 0)
+		CameraNudge.add(CFrame.Angles(math.rad(x), math.rad(y), 0)) -- undone next frame (no drift)
 	end)
 end
 
@@ -1768,7 +1768,6 @@ local function onCrumble(data: { [string]: any })
 
 	-- 1. Rumble: the rock jitters, harder and harder, and dust leaks out at its foot.
 	local fadeCopies = viewFader(copies)
-	local camera = workspace.CurrentCamera
 	local character = localPlayer.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local near = root ~= nil and (root.Position - base).Magnitude < 60
@@ -1789,7 +1788,7 @@ local function onCrumble(data: { [string]: any })
 		if near then
 			local x = (math.random() - 0.5) * strength * 2
 			local y = (math.random() - 0.5) * strength * 2
-			camera.CFrame *= CFrame.Angles(math.rad(x), math.rad(y), 0)
+			CameraNudge.add(CFrame.Angles(math.rad(x), math.rad(y), 0)) -- undone next frame (no drift)
 		end
 		if t >= nextPuff then
 			nextPuff += 0.25

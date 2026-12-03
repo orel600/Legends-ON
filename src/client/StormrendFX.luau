@@ -20,8 +20,11 @@ local TweenService = game:GetService("TweenService")
 
 local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
 local CharacterAnimator = require(script.Parent.CharacterAnimator)
+local HeroPose = require(script.Parent.HeroPose)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
+local SkillSlots = require(ReplicatedStorage.Shared.Combat.SkillSlots)
+local SlashArc = require(script.Parent.SlashArc)
 local StormrendConfig = require(ReplicatedStorage.Shared.Config.StormrendConfig)
 
 local COL = StormrendConfig.Colors
@@ -59,6 +62,10 @@ type Sword = {
 	charging: boolean,
 	stateConnection: RBXScriptConnection?,
 	gearConnection: RBXScriptConnection?,
+	lookConnections: { RBXScriptConnection },
+	hookRest: { [Attachment]: CFrame }, -- the handle's attachments as built (restored when the gear look goes)
+	tipRest: Vector3,
+	coreRest: Vector3,
 }
 
 local StormrendFX = {}
@@ -69,17 +76,42 @@ local byOwner: { [Model]: Sword } = {}
 local chargeStateChanged: (Sword) -> ()
 local emitOnHook: (Sword, StudioDef) -> ()
 local restEmitter: (Sword, StudioDef) -> ()
+local openWorld: (Sword) -> boolean
 local fxFolder: Folder -- bursts (counted against MaxFxParts)
 local arcFolder: Folder -- the swords' pooled arc parts (not counted)
 
 -- ── helpers ────────────────────────────────────────────────────────────
 
--- An Armory sword model (GearService, attribute GearLook) replaces Stormrend's look: its rest
--- emitters, strike bursts, arcs and trail stay off while it is on.
+-- An Armory sword model (GearService, attribute GearLook, model GearSwordLook welded to the handle at
+-- GearConfig.HeldRotationDegrees) replaces Stormrend's look. Its REST glow (emitters, lightning arcs)
+-- stays off, but the strike's trail and bursts stay on (Nir 2.12: a found sword swung with no trail
+-- and no slash at all): the handle's hooks and trail points move onto the worn blade, client side only.
 local REST_DEFS = { VFX.Sparks, VFX.Haze, VFX.CoreEmbers, VFX.PommelEmbers }
+local GEAR_LOOK = "GearSwordLook"
 
 local function gearOn(sword: Sword): boolean
 	return sword.model:GetAttribute("GearLook") ~= nil
+end
+
+-- The worn blade in handle space: unit direction grip -> tip and its length (nil: no model yet).
+local function gearBlade(sword: Sword): (Vector3?, number)
+	local look = sword.model:FindFirstChild(GEAR_LOOK)
+	if not look or not look:IsA("Model") then
+		return nil, 0
+	end
+	local cf, size = look:GetBoundingBox()
+	local axis = if size.X >= size.Y and size.X >= size.Z
+		then cf.RightVector * size.X
+		elseif size.Y >= size.Z then cf.UpVector * size.Y
+		else cf.LookVector * size.Z
+	local grip = sword.handle.Position
+	local a, b = cf.Position + axis * 0.5, cf.Position - axis * 0.5
+	local tip = if (a - grip).Magnitude >= (b - grip).Magnitude then a else b
+	local local_ = sword.handle.CFrame:PointToObjectSpace(tip)
+	if local_.Magnitude < 1 then
+		return nil, 0
+	end
+	return local_.Unit, local_.Magnitude
 end
 
 local function applyGearLook(sword: Sword)
@@ -91,9 +123,21 @@ local function applyGearLook(sword: Sword)
 			emitter.Enabled = not on
 		end
 	end
-	if on and sword.trail then
-		sword.trail.Enabled = false
+	-- Stormrend's blade runs +Y from the grip, tipRest long: map that onto the worn blade.
+	local dir, length = gearBlade(sword)
+	local map = CFrame.identity
+	local scale = 1
+	if on and dir then
+		map = CFrame.fromRotationBetweenVectors(Vector3.yAxis, dir)
+		scale = length / math.max(sword.tipRest.Magnitude, 0.5)
 	end
+	for att, rest in sword.hookRest do
+		if att.Parent then
+			att.CFrame = map * (rest - rest.Position + rest.Position * scale)
+		end
+	end
+	sword.tip = map * (sword.tipRest * scale)
+	sword.core = map * (sword.coreRest * scale)
 end
 
 local function fxCount(): number
@@ -265,7 +309,18 @@ local function register(model: Model, owner: Model)
 		charging = false,
 		stateConnection = nil,
 		gearConnection = nil,
+		lookConnections = {},
+		hookRest = {},
+		tipRest = Vector3.zero,
+		coreRest = Vector3.zero,
 	}
+	sword.tipRest = sword.tip
+	sword.coreRest = sword.core
+	for _, d in handle:GetChildren() do
+		if d:IsA("Attachment") then
+			sword.hookRest[d] = d.CFrame
+		end
+	end
 	swords[model] = sword
 	byOwner[owner] = sword
 	-- VFX Studio emitters running at rest on the blade
@@ -276,6 +331,41 @@ local function register(model: Model, owner: Model)
 	sword.gearConnection = model:GetAttributeChangedSignal("GearLook"):Connect(function()
 		applyGearLook(sword)
 	end)
+	-- the server parents the worn model just after setting the attribute: re-fit when it lands / goes
+	-- (and again as the look's parts stream in: a partial box would fit the hooks to a stub blade)
+	local refitQueued = false
+	local function refit()
+		if not refitQueued then
+			refitQueued = true
+			task.delay(0.1, function()
+				refitQueued = false
+				if swords[sword.model] then
+					applyGearLook(sword)
+				end
+			end)
+		end
+	end
+	local lookParts: RBXScriptConnection? = nil
+	local function lookChanged(child: Instance)
+		if child.Name == GEAR_LOOK then
+			if lookParts then
+				lookParts:Disconnect()
+				lookParts = nil
+			end
+			if child.Parent == model then
+				lookParts = child.DescendantAdded:Connect(refit)
+				table.insert(sword.lookConnections, lookParts :: RBXScriptConnection)
+			end
+			refit()
+		end
+	end
+	local existingLook = model:FindFirstChild(GEAR_LOOK)
+	if existingLook then
+		lookChanged(existingLook)
+	end
+	table.insert(sword.lookConnections, model.ChildAdded:Connect(lookChanged))
+	table.insert(sword.lookConnections, model.ChildRemoved:Connect(lookChanged))
+	applyGearLook(sword)
 	-- The charge hold reads the replicated ActionState (no new remotes).
 	sword.stateConnection = owner:GetAttributeChangedSignal(CombatConfig.ActionStateAttribute):Connect(function()
 		chargeStateChanged(sword)
@@ -289,6 +379,9 @@ local function unregister(sword: Sword)
 	end
 	if sword.gearConnection then
 		sword.gearConnection:Disconnect()
+	end
+	for _, c in sword.lookConnections do
+		c:Disconnect()
 	end
 	for _, arc in sword.arcs do
 		for _, p in arc.parts do
@@ -467,7 +560,7 @@ local function swing(sword: Sword, flavour: string, windup: number, strike: numb
 			end
 			return
 		end
-		if sword.trail and not gearOn(sword) then
+		if sword.trail and not openWorld(sword) then
 			sword.trail.Enabled = true
 		end
 		local struck = play(plan.Strike, math.max(strike, StormrendConfig.StrikeMinSeconds), true)
@@ -506,7 +599,7 @@ function chargeStateChanged(sword: Sword)
 	if sword.swing then
 		sword.swing:Cancel()
 	end
-	if charging and CharacterAnimator.playsState(sword.owner, "Charging") then
+	if charging and (CharacterAnimator.playsState(sword.owner, "Charging") or HeroPose.drives(sword.owner)) then
 		sword.surgeUntil = math.huge -- the arcs surge; the charge clip moves the arm, no weld wind-back
 		weld.C0 = sword.restC0
 		return
@@ -538,6 +631,43 @@ end
 
 local function tipWorld(sword: Sword): Vector3
 	return sword.handle.CFrame * sword.tip
+end
+
+-- Outside Orel's arena the crescent (SlashArc) replaces the Trail and the VFXSlash sprite.
+function openWorld(sword: Sword): boolean
+	local root = ownerRoot(sword)
+	return root ~= nil and not SkillSlots.inArena(root.Position)
+end
+
+local function crescent(sword: Sword, seconds: number)
+	local c = StormrendConfig.Crescent
+	local camera = workspace.CurrentCamera
+	if camera and (camera.CFrame.Position - sword.handle.Position).Magnitude > c.MaxDistance then
+		return -- too far to read on a phone: skip the beams
+	end
+	-- a found sword's longer blade swept a wider band across the face (Asta 2.12): the band follows the
+	-- worn blade's direction at Stormrend's own length
+	local reach = if sword.tip.Magnitude > 0
+		then sword.tip.Unit * math.min(sword.tip.Magnitude, sword.tipRest.Magnitude)
+		else sword.tip
+	local inset = if reach.Magnitude > 0 then reach.Unit * c.TipInset else Vector3.zero
+	SlashArc.follow(function(): (Vector3?, Vector3?, Vector3?)
+		if not swords[sword.model] or not sword.handle.Parent then
+			return nil, nil, nil
+		end
+		local chest = sword.owner:FindFirstChild("UpperTorso") or sword.owner:FindFirstChild("Torso")
+		local root = ownerRoot(sword)
+		local pivot = if chest and chest:IsA("BasePart")
+			then chest.Position
+			elseif root then root.Position + Vector3.yAxis
+			else nil
+		local headPart = sword.owner:FindFirstChild("Head")
+		local head = if headPart and headPart:IsA("BasePart")
+			then headPart.Position
+			elseif pivot then pivot + Vector3.yAxis * 1.5
+			else nil
+		return sword.handle.CFrame * (reach - inset), pivot, head
+	end, seconds + c.ExtraSeconds, c)
 end
 
 local BURSTS: { [string]: (Sword, Vector3?) -> () } = {}
@@ -663,8 +793,8 @@ local function onAttack(attacker: Model, actionId: string)
 			end
 		end)
 	end
-	if CharacterAnimator.playsAttack(attacker, actionId) then
-		-- The attack clip swings the arm (ARI: the clips assume no extra swing): the blade stays at its
+	if CharacterAnimator.playsAttack(attacker, actionId) or HeroPose.drives(attacker, actionId) then
+		-- The attack clip (or HeroPose on the plain R15 avatar) swings the arm (ARI: the clips assume no extra swing): the blade stays at its
 		-- grip rest; only the trail follows the strike.
 		sword.swingToken += 1
 		sword.swingLive = nil
@@ -676,11 +806,11 @@ local function onAttack(attacker: Model, actionId: string)
 		if weld then
 			weld.C0 = sword.restC0
 		end
-		local trail = sword.trail
+		local trail = if openWorld(sword) then nil else sword.trail
 		if trail then
 			local token = sword.swingToken
 			task.delay(windup, function()
-				if sword.swingToken == token and not gearOn(sword) then
+				if sword.swingToken == token then
 					trail.Enabled = true
 				end
 			end)
@@ -693,16 +823,26 @@ local function onAttack(attacker: Model, actionId: string)
 	else
 		swing(sword, flavour, windup, strike, mirror) -- fallback: no clip for this action
 	end
+	local open = openWorld(sword)
+	if open then
+		local strikeSeconds = math.max(strike, StormrendConfig.StrikeMinSeconds)
+		task.delay(windup, function()
+			if swords[sword.model] then
+				crescent(sword, strikeSeconds)
+			end
+		end)
+	end
 	local root = ownerRoot(sword)
 	local start = if root then root.Position else nil
 	local run = BURSTS[flavour]
-	task.delay(windup, function()
-		if swords[sword.model] and not gearOn(sword) then
+	task.delay(windup + HeroPose.midStrikeDelay(attacker, actionId), function() -- blade in front
+		if swords[sword.model] then
 			if VFX.CodeBursts then
 				run(sword, start)
 			end
 			local studio = STUDIO_FOR[flavour]
-			if studio then
+			-- out here the crescent is the slash; a found sword skips the bolt sprite (it hung ~0.4 s, Asta)
+			if studio and not (open and (studio == VFX.Slash or (studio == VFX.Bolt and gearOn(sword)))) then
 				emitOnHook(sword, studio)
 			end
 			-- The strike's burst (any flavour): sparks, haze and embers on top of their faint rest rate.
@@ -725,9 +865,6 @@ end
 
 -- One local clone per hook, reused: emitters stay as authored (Enabled off), we only :Emit().
 function emitOnHook(sword: Sword, def: StudioDef)
-	if gearOn(sword) then
-		return
-	end
 	local hook = if def.Hook then sword.handle:FindFirstChild(def.Hook) else nil
 	if not hook or not hook:IsA("Attachment") then
 		return

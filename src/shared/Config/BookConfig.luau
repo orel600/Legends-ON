@@ -13,6 +13,7 @@
 --   "Zone":     the player's Zone attribute is one of Keys ("Town", "Meadow", world zone ids).
 --   "Camp":     the player stands within CampVisitRadius of a WildConfig camp (Keys = camp ids).
 --   "Gear":     owned Armory gear (data.Gear.Owned) or bounty gear (data.WildGear).
+--   "Loot":     a piece of gear found on a monster (loot items in data.Gear.Owned); Keys = its tier.
 --   "Trophy":   a trophy was ever held (data.WildTrophies).
 --   "Secret":   a secret chest / hidden treasure was opened (data.Discovery.Secrets; Rill 4).
 
@@ -60,6 +61,7 @@ local BookConfig = {
 		BookLegends = { Text = "the Tyrant Slayer" },
 		BookPlaces = { Text = "the Wayfarer" },
 		BookGear = { Text = "the Armsmaster" },
+		BookLoot = { Text = "the Gear Seeker" },
 		BookTrophies = { Text = "the Trophy Hunter" },
 		BookTreasures = { Text = "the Treasure Seeker" },
 		BookMaster = { Text = "Keeper of Legends" },
@@ -133,7 +135,7 @@ local BookConfig = {
 		},
 		{
 			Id = "Gear",
-			Name = "Gear",
+			Name = "Armory & Bounties", -- was "Gear": it said 0/15 while you owned found gear (Asta 3, 2.12)
 			Title = "BookGear",
 			Coins = 150,
 			Entries = {
@@ -152,6 +154,20 @@ local BookConfig = {
 				e("OakBuckler", "Oak Buckler", "Gear", { "OakBuckler" }, "Made at the Armory"),
 				e("StoneWard", "Stoneheart Ward", "Gear", { "StoneWard" }, "Made at the Armory"),
 				e("StormAegis", "Storm Aegis", "Gear", { "StormAegis" }, "Made at the Armory"),
+			},
+		},
+		{
+			-- gear found on monsters (thread "Gauche 6", 2.12): one entry per tier
+			Id = "Loot",
+			Name = "Found Gear",
+			Title = "BookLoot",
+			Coins = 150,
+			Entries = {
+				e("LootCommon", "Common Gear", "Loot", { "Common" }, "Any monster can drop gear"),
+				e("LootUncommon", "Uncommon Gear", "Loot", { "Uncommon" }, "Tougher monsters drop better gear"),
+				e("LootRare", "Rare Gear", "Loot", { "Rare" }, "Pack leaders drop rarer gear"),
+				e("LootEpic", "Epic Gear", "Loot", { "Epic" }, "Epic monsters and bosses"),
+				e("LootLegendary", "Legendary Gear", "Loot", { "Legendary" }, "Only the mightiest foes"),
 			},
 		},
 		{

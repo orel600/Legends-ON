@@ -34,6 +34,8 @@ function SmokeService.cast(caster: Model, mode: string, point: Vector3, radius: 
 		radius = radius,
 		duration = seconds,
 		color = Color3.fromRGB(90, 90, 100),
+		fx = "Smoke", -- open world: the client draws a smoke bomb instead of the disc
+		caster = caster,
 	})
 	if mode == "Blind" then
 		table.insert(clouds, { point = point, radius = radius, expires = now() + seconds })

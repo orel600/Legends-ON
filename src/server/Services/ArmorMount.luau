@@ -4,23 +4,22 @@
 -- and query-free, placed at its Bone's rest pose x Offset, and welded to a BoneMount proxy:
 --   a rigid piece -> a RigidConstraint to its Bone;
 --   a Follow piece (shoulder cap) -> a client-driven weld (ArmorCapFollow re-poses it every frame).
--- A missing template / bone skips that piece (Studio warning with debug on); never an error.
+-- A missing template / bone skips that piece (one warning, live servers too); never an error.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
 
 local ArmorSetConfig = require(ReplicatedStorage.Shared.Config.ArmorSetConfig)
-local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
 local BoneMount = require(script.Parent.BoneMount)
+local ModelInventory = require(script.Parent.ModelInventory)
 
 local ArmorMount = {}
 
+-- A missing piece is said once, on live servers too: the armour silently not being worn is
+-- exactly the quiet downgrade of CLAUDE.md rule 13.
 local function note(message: string)
-	if CombatConfig.Debug.Enabled and RunService:IsStudio() then
-		warn(`[ArmorMount] {message}`)
-	end
+	ModelInventory.note(`armor:{message}`, `[ArmorMount] {message}`)
 end
 
 local function prepare(instance: Instance)

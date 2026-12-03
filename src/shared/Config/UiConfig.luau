@@ -55,6 +55,44 @@ local UiConfig = {
 
 	-- Shop / forge item cards. Phones: on the left, but right of the Menu button and the Quests chip
 	-- (Asta 3, 1.12: at x 16 they covered both).
+	-- The gear screen (thread "Gauche 6", Nir 2.12: "where is the picture, what is on the hero and
+	-- what is in the bag?"). Left: your hero in 3D with the 8 worn-gear sockets around it. Right: the
+	-- bag as picture tiles, rarity coloured. Tap a tile = a details card with stats vs what you wear.
+	GearBag = {
+		Size = Vector2.new(740, 396), -- design size; the screen fit scales it (0.75 on phones; 410 touched the bottom at 874x402)
+		IconFolder = "GearIcons", -- ReplicatedStorage folder the server fills (GearIcons)
+		ClassWeaponWait = 2, -- seconds before the server copies the class weapons in
+		Tile = 76,
+		TileGap = 8,
+		Socket = 58,
+		-- left column of sockets, then right column (paper-doll order)
+		LeftSlots = { "Helmet", "Amulet", "Armor", "Cape" },
+		RightSlots = { "Weapon", "Shield", "Ring", "Skin" },
+		SlotOrder = { "Weapon", "Shield", "Helmet", "Armor", "Cape", "Amulet", "Ring", "Skin" },
+		-- each class's own weapon (it shows in the Weapon socket; found weapons enchant it)
+		ClassWeapons = {
+			Warrior = "Stormrend",
+			Archer = "Stormstring Longbow",
+			Mage = "Crystal Staff",
+			Assassin = "Twin Hooks",
+			Tank = "Storm Maces",
+		} :: { [string]: string },
+		-- the picture camera: degrees turned round / looking down, and the view angle
+		IconYaw = 28,
+		IconPitch = 14,
+		IconFov = 30,
+		HeroYaw = 20, -- the hero preview starts turned this far; drag to turn
+		DragTurn = 0.6, -- degrees per pixel dragged
+		RefreshDelay = 0.35, -- seconds after an equip before the hero preview is re-copied
+		NewDot = Color3.fromRGB(255, 214, 90),
+		Better = Color3.fromRGB(120, 230, 110),
+		Worse = Color3.fromRGB(236, 96, 80),
+		-- dark well behind each picture, lit towards the top by the rarity colour
+		TileBase = Color3.fromRGB(24, 24, 30), -- near-black slate so the item art pops (reviewer 2.12)
+		TileGlow = 0.2, -- 0..1: rarity tint in the dark slot (0.55 hid gold gear; the rim + gem carry the rarity)
+		NeonDarken = 0.25, -- Neon parts in pictures become metal this much darker (Neon is flat in a ViewportFrame)
+	},
+
 	PromptCards = {
 		CompactLeft = 150,
 		CompactForgeY = 0.44, -- the tall forge card sits a bit higher, clear of the coin counter
@@ -62,7 +100,24 @@ local UiConfig = {
 
 	-- Server notices / hints (StageHud hint line: gear drops, world boss, forge...). Phones: narrower and
 	-- wrapped, so a long line never runs under the camera and skill buttons on the right.
-	Notices = { CompactMaxWidth = 420, CompactTextSize = 18, CompactHeight = 72 },
+	-- Phone Menu sheet (SettingsPanel, Zora 2 2.12): icon tiles cut from ONE uploaded 3x3 icon sheet
+	-- (order: Class, Skills, Party / Quests, Hero, Gear / Map, Book, Settings). Roblox stores a
+	-- 1536 px upload at 1024, so a cell is 1024 / 3. Image "" = plain name buttons.
+	MenuSheet = {
+		Image = "rbxassetid://117718318573560", -- 3x3 icon sheet (CreativeClaw, cleaned edges), uploaded 2.12
+		Cell = 1024 / 3,
+		Inset = 12, -- px trimmed off each cell edge (the icons keep a wide transparent gap)
+		TileWidth = 96,
+		TileHeight = 84,
+		IconSize = 54,
+		TextSize = 14,
+		Padding = 10,
+		Gap = 6,
+	},
+
+	-- Zora 2 (2.12, Nir's phone video): at y 200 a two-line notice (72 tall) ran onto the coin counter.
+	-- CompactTop = px from the top (StageHud has no UIScale), height = two lines of 18.
+	Notices = { CompactMaxWidth = 400, CompactTextSize = 18, CompactHeight = 48, CompactTop = 160 },
 
 	-- Every HUD ScreenGui gets a UIScale: screen short side / ReferenceShortSide, clamped, times the
 	-- player's UI size setting. A phone in landscape (~390 px short side) lands near MinScale.
@@ -129,6 +184,10 @@ local UiConfig = {
 		WindowSeconds = 2.2,
 		MinToShow = 3,
 		Position = UDim2.new(1, -24, 0.42, 0), -- right side, anchored right
+		-- Phones (Zora 2, Nir's video 2.12): top-right under the compass row, smaller. At the centre
+		-- (0.3) it sat on the kill banners and the creatures' name tags.
+		CompactPosition = UDim2.new(1, -16, 0.2, 0),
+		CompactTextSize = 28,
 		PopScale = 1.3,
 		Milestones = { [10] = "Nice!", [25] = "Great!", [50] = "UNSTOPPABLE!" },
 	},
@@ -145,6 +204,11 @@ local UiConfig = {
 		ChipColor = Color3.fromRGB(255, 220, 160),
 		WildBossTagName = "EliteTag", -- the wild boss's overhead name, hidden while this bar shows it
 		WorldBossPrefix = "WORLD BOSS · ", -- before the hourly world boss's name (WorldBossService)
+		-- The open world's mini-boss bar shows within WildShowRange studs and hides past WildHideRange.
+		-- Playtest 3.12: at 150 it filled the screen while you only gathered far from the fight. Now about
+		-- its leash (55) plus its lightning reach (40): the bar shows when it can actually reach you.
+		WildShowRange = 95,
+		WildHideRange = 125,
 	},
 
 	-- Only players this close to the Stage 1 pad see the big countdown (not someone out in the wild).
@@ -183,6 +247,22 @@ local UiConfig = {
 
 	-- HUD ScreenGuis hidden while the title, the class select or settings is open (HudVisibility).
 	Hud = {
+		-- Zora 2 (Asta Part B 2.12): the compass, the quest lines, the boss bar and the chapter banner all
+		-- stacked in the top middle of a phone. While the boss bar or a chapter banner shows, these quest
+		-- lines step aside (they must also be in HideWhileModal: HudVisibility is their one writer).
+		HideUnderTopBanner = { "StoryLine", "BountyLine", "ErrandLine" },
+		-- Playtest 3.12: at the forge the quest lines covered the card's title and coin count, and the
+		-- daily card sat on its rows. While one of these side cards is open, these step aside too.
+		SideCards = { "ForgeCard", "ShopCard" },
+		-- GatherBag too (Asta 3, PR #142: on phones it overlapped the forge card's ARMOR cost line), and
+		-- the supplies strip (ShopCard.Supplies, hidden by HudVisibility: it lives in the ShopCard gui).
+		HideUnderSideCard = { "StoryLine", "BountyLine", "ErrandLine", "QuestTracker", "DailyCard", "GatherBag" },
+		-- Asta 3 (PR #141): a story line card (StoryCard.Line) peeked out from behind the forge card. A
+		-- story line wins: the side cards step aside while one is spoken, and come back after.
+		HideUnderStoryLine = { "ForgeCard", "ShopCard" },
+		-- ...also under the chapter banner (StoryCard.Banner) and the NEW SKILL toast, and for this long after, so the
+		-- card doesn't flash back between two lines (Asta 3, PR #142: 0.14 s gap).
+		StoryHoldSeconds = 0.3,
 		HideWhileModal = {
 			"PartyHud",
 			"FriendInvite",
@@ -299,6 +379,7 @@ local UiConfig = {
 			Here = "You are in",
 			Quest = "Quest",
 			Bounty = "Bounty",
+			Story = "Story", -- Zora 2 (Asta Part B): the story goal had no mark
 			Legend = {
 				{ Kind = "You", Text = "You" },
 				{ Kind = "Quest", Text = "Quest goal" },
@@ -345,7 +426,18 @@ local UiConfig = {
 		NewcomerMaxAttackers = 2, -- Asta 6: at most this many wild creatures chase a newcomer at once
 		NewcomerMinHealth = 1, -- wild hits never take a newcomer below this (no death before the first win)
 		-- At night the drawbridge lowers by itself while a tutorial player is this close to the gate.
-		NewcomerGateStuds = 45,
+		-- It has to START early enough for the bridge to be DOWN when they arrive: the bridge takes
+		-- TownConfig.Bridge.RaiseSeconds (5) to move and the town clock ticks every
+		-- DayNight.UpdateSeconds (1), so a player walking at about 16.8 studs/s covers about 100
+		-- studs in that time. At 45 they reached the water first and fell in (QUINN 2.12). 110 covers
+		-- it with a little room, and it only ever applies to a player in the tutorial or held after
+		-- it (HoldGateHelpUntilHome), so nobody else sees the bridge move for them.
+		NewcomerGateStuds = 110,
+		-- ...and the help is HELD after the tutorial ends, until that player has been inside the town
+		-- once (DANA 2.12): the last step is finished OUTSIDE the gate, so a player who finishes at
+		-- night used to turn around to a shut gate with the help already switched off. Only players
+		-- who were in the tutorial this session are held; it ends the moment they are home.
+		HoldGateHelpUntilHome = true,
 		-- The class picker that opens on a new player's arrival closes itself this long after a pick.
 		PickCloseSeconds = 0.8,
 		-- After the last step, the story picks up (StoryConfig DoneByTutorial steps) this much later, so
@@ -362,6 +454,7 @@ local UiConfig = {
 	Hints = {
 		ToggleKey = Enum.KeyCode.H,
 		ShowSeconds = 14,
+		TouchShowSeconds = 7, -- phones: shorter, it covers the left-side buttons (tap closes it too)
 		Width = 300,
 	},
 }

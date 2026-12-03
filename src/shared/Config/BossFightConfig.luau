@@ -104,6 +104,8 @@ local BossFightConfig = {
 		SeeThroughWidth = 0.35, -- x its height: the body's half width for the check
 		SeeThroughRange = 60, -- studs from your hero
 		SeeThroughFadeSeconds = 0.2,
+		SeeThroughMinHeight = 5.5, -- studs: any creature this tall fades too (a Charger hid the tank; Asta 2.12)
+		SeeThroughMeasureSeconds = 3, -- how often an unseen creature's size is measured
 	},
 
 	Event = "BossFx", -- CombatEvent kind (server -> clients)

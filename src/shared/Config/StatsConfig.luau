@@ -26,7 +26,7 @@ export type Stat = {
 }
 
 local StatsConfig = {
-	Version = 1, -- bump to refund everybody's points for free (see above)
+	Version = 2, -- 3.12: Vitality now +4% (cap 15): everyone gets their points back once. Bump to refund everybody's points for free (see above)
 
 	PointsPerLevel = 1, -- points for every level gained (level 50 = 49 points)
 
@@ -36,8 +36,8 @@ local StatsConfig = {
 			Id = "Vitality",
 			Name = "Vitality",
 			Blurb = "Max health",
-			PerPoint = 0.02,
-			MaxPoints = 25, -- +50%
+			PerPoint = 0.04, -- playtest 3.12: +2% was +2.4 HP a point at 120 HP, felt like nothing
+			MaxPoints = 15, -- +60%
 			Color = Color3.fromRGB(235, 80, 80),
 		},
 		{

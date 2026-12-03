@@ -399,7 +399,9 @@ local function buildPerson(def: Cfg.Person, seed: number): Rig
 		prompt.MaxActivationDistance = TownConfig.Talk.PromptDistance
 		prompt.RequiresLineOfSight = false
 		prompt.HoldDuration = 0
-		prompt.Exclusivity = Enum.ProximityPromptExclusivity.AlwaysShow
+		-- Zora 2 (Nir's phone video 2.12): two townsfolk "Talk" cards stacked by the fountain.
+		-- Small talk shows one at a time (the nearest); shops, quests and the story stay AlwaysShow.
+		prompt.Exclusivity = Enum.ProximityPromptExclusivity.OnePerButton
 		prompt.Parent = body
 		rig.prompt = prompt
 	end

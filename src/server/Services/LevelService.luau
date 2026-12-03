@@ -201,6 +201,19 @@ function LevelService.getLevel(player: Player): number
 	return if data then data.Level else 1
 end
 
+-- XP still needed to reach `target` level (0 when already there).
+function LevelService.xpTo(player: Player, target: number): number
+	local data = saved(player)
+	if not data or data.Level >= target then
+		return 0
+	end
+	local left = LevelConfig.need(data.Level) - data.Xp
+	for level = data.Level + 1, target - 1 do
+		left += LevelConfig.need(level)
+	end
+	return math.max(0, left)
+end
+
 function LevelService.atLeast(player: Player, level: number): boolean
 	return LevelService.getLevel(player) >= level
 end

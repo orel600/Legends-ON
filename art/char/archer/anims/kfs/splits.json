@@ -1,0 +1,54 @@
+{
+ "Archer_Combo1": {
+  "Length": 0.45,
+  "Loop": false,
+  "UpperBodyOnly": false,
+  "WindupEnd": 0.15,
+  "ActiveEnd": 0.25
+ },
+ "Archer_Combo2": {
+  "Length": 0.45,
+  "Loop": false,
+  "UpperBodyOnly": false,
+  "WindupEnd": 0.15,
+  "ActiveEnd": 0.25
+ },
+ "Archer_Combo3": {
+  "Length": 0.3,
+  "Loop": false,
+  "UpperBodyOnly": false,
+  "WindupEnd": 0.1,
+  "ActiveEnd": 0.2
+ },
+ "Archer_Pierce_ChargeStart": {
+  "Length": 0.25,
+  "Loop": false,
+  "UpperBodyOnly": false
+ },
+ "Archer_Pierce_ChargeHold": {
+  "Length": 0.8,
+  "Loop": true,
+  "UpperBodyOnly": false
+ },
+ "Archer_Pierce_Release": {
+  "Length": 0.7,
+  "Loop": false,
+  "UpperBodyOnly": false,
+  "WindupEnd": 0.1,
+  "ActiveEnd": 0.2
+ },
+ "Archer_Net": {
+  "Length": 0.6,
+  "Loop": false,
+  "UpperBodyOnly": false,
+  "WindupEnd": 0.2,
+  "ActiveEnd": 0.3
+ },
+ "Archer_Escape_Back": {
+  "Length": 0.4,
+  "Loop": false,
+  "UpperBodyOnly": false,
+  "WindupEnd": 0.25,
+  "ActiveEnd": 0.25
+ }
+}

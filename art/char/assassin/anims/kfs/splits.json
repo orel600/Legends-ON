@@ -1,0 +1,30 @@
+{
+ "Assassin_Stab1": {
+  "Length": 0.25,
+  "Loop": false,
+  "UpperBodyOnly": true,
+  "WindupEnd": 0.1,
+  "ActiveEnd": 0.2
+ },
+ "Assassin_Stab2": {
+  "Length": 0.25,
+  "Loop": false,
+  "UpperBodyOnly": true,
+  "WindupEnd": 0.1,
+  "ActiveEnd": 0.2
+ },
+ "Assassin_Stab3": {
+  "Length": 0.25,
+  "Loop": false,
+  "UpperBodyOnly": true,
+  "WindupEnd": 0.1,
+  "ActiveEnd": 0.2
+ },
+ "Assassin_Stab4": {
+  "Length": 0.25,
+  "Loop": false,
+  "UpperBodyOnly": true,
+  "WindupEnd": 0.1,
+  "ActiveEnd": 0.2
+ }
+}

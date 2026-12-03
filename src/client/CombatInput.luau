@@ -17,6 +17,7 @@ local ClassSkillConfig = require(ReplicatedStorage.Shared.Config.ClassSkillConfi
 local SkillSlots = require(ReplicatedStorage.Shared.Combat.SkillSlots)
 local Net = require(ReplicatedStorage.Shared.Net)
 local TouchControls = require(script.Parent.TouchControls)
+local ReadyFeedback = require(script.Parent.ReadyFeedback)
 
 local ClientConfig = CombatConfig.Client
 local Assist = ClientConfig.AttackAssist
@@ -140,11 +141,32 @@ local function attackAim(): Vector3?
 		end
 	end
 	if touchOnly then
+		-- Phone, no assist target: the joystick is the aim while you WALK. Standing still, it is the
+		-- flattened CAMERA forward - the finger-dragged camera is the only aim a phone has, and the
+		-- body's facing is just wherever the last walk left it (Orel 2.12: "you can't aim with the
+		-- bow"). The body still turns to the aim (Assist.FaceAim), so the shot goes where you look.
 		local humanoid = ownHumanoid()
 		local move = if humanoid then flat(humanoid.MoveDirection) else nil
-		return move or flat(root.CFrame.LookVector) or look
+		return move or flat(look) or flat(root.CFrame.LookVector) or look
 	end
 	return look
+end
+
+-- A lock-on action's target (Chain Hook, Skyfall Blade, Death Mark): the monster the aim assist
+-- picks if it is in reach, else the nearest one in front. Asta 3 (v123): the Tank's hook used only
+-- the camera-facing pick, so with the camera turned away it did nothing - no swing, no cooldown -
+-- even with a monster 2.8 studs away; on a phone the button looked dead.
+local function lockOnTarget(range: number): Model?
+	local root = ownRoot()
+	local assisted = assistTarget()
+	if assisted and root and (assisted:GetPivot().Position - root.Position).Magnitude <= range then
+		return assisted
+	end
+	return pickTarget(range, true, function(model: Model): boolean
+		return isAlive(model)
+			and model:GetAttribute(CombatConfig.TeamAttribute) ~= "Players"
+			and Players:GetPlayerFromCharacter(model) == nil
+	end)
 end
 
 -- Turn your character to the aim at once (and hold it there through the swing), so the swing you
@@ -331,6 +353,7 @@ function CombatInput.start()
 
 	local chargeToken = 0
 	local chargeAction: string? = nil -- the action of the charge being held (nil = none)
+	local chargeStartedAt = 0
 
 	local function chargeRelease()
 		local direction = attackAim()
@@ -349,6 +372,7 @@ function CombatInput.start()
 	local function beginCharge(actionId: string, direction: Vector3)
 		charging = true
 		chargeAction = actionId
+		chargeStartedAt = os.clock()
 		chargeToken += 1
 		local token = chargeToken
 		chargeRequest:FireServer("Start", actionId, direction)
@@ -412,13 +436,24 @@ function CombatInput.start()
 			attackRequest:FireServer(bindings.Throw, direction)
 		else
 			local specialId = bindings.Special
+			if ReadyFeedback.blocked(specialId) then
+				ReadyFeedback.notReady(specialId, "Special") -- on cooldown: say so instead of nothing
+				return
+			end
 			runOrBuffer(specialId, function()
 				local action = Actions.get(specialId)
-				local target = if action and action.LockOn then pickTarget(action.Range, true, isAlive) else nil
+				local target = if action and action.LockOn then lockOnTarget(action.Range) else nil
 				local specialAim = (if target then nil else attackAim()) or direction
-				if not target then
-					faceToward(specialAim, specialId)
+				local root = ownRoot()
+				if target and root then
+					-- Asta 3 (v125): the hook grabbed a wolf behind you but you never turned to it.
+					local offset = target:GetPivot().Position - root.Position
+					local flat = Vector3.new(offset.X, 0, offset.Z)
+					if flat.Magnitude > 0.01 then
+						specialAim = flat.Unit
+					end
 				end
+				faceToward(specialAim, specialId)
 				attackRequest:FireServer(specialId, specialAim, target)
 			end)
 		end
@@ -427,6 +462,12 @@ function CombatInput.start()
 	local function specialRelease()
 		local kit = currentKit()
 		if kit and charging and chargeAction ~= nil and chargeAction == kit.Bindings.SpecialHold then
+			-- a TAP (released before the hold's charge time) runs the normal special: on cooldown, say so
+			local hold = Actions.get(chargeAction)
+			local tap = hold ~= nil and hold.Charge ~= nil and os.clock() - chargeStartedAt < hold.Charge.MinSeconds
+			if tap and kit.Bindings.Special and ReadyFeedback.blocked(kit.Bindings.Special) then
+				ReadyFeedback.notReady(kit.Bindings.Special, "Special")
+			end
 			chargeRelease()
 		end
 	end
@@ -476,22 +517,16 @@ function CombatInput.start()
 			return
 		end
 		local actionId = info.ActionId
+		if ReadyFeedback.blocked(actionId) then
+			ReadyFeedback.notReady(actionId, `Skill{slot}`)
+			return
+		end
 		runOrBuffer(actionId, function()
 			local action = Actions.get(actionId)
 			local target: Model? = nil
 			if action and action.LockOn then
 				-- Lock-on skills (Skyfall Blade, Death Mark) go to the monster the assist picks.
-				local root = ownRoot()
-				local assisted = assistTarget()
-				if assisted and root and (assisted:GetPivot().Position - root.Position).Magnitude <= action.Range then
-					target = assisted
-				else
-					target = pickTarget(action.Range, true, function(model: Model): boolean
-						return isAlive(model)
-							and model:GetAttribute(CombatConfig.TeamAttribute) ~= "Players"
-							and Players:GetPlayerFromCharacter(model) == nil
-					end)
-				end
+				target = lockOnTarget(action.Range)
 				if not target then
 					return -- nothing in reach: no wasted cooldown
 				end
@@ -612,7 +647,16 @@ function CombatInput.start()
 			beginCharge(binding.Action, direction)
 		elseif binding.Mode == "LockOn" then
 			local action = Actions.get(binding.Action)
-			local target = if action then pickTarget(action.Range, true, isAlive) else nil
+			local target = if action then lockOnTarget(action.Range) else nil
+			if target then
+				local root = ownRoot()
+				local offset = if root then target:GetPivot().Position - root.Position else nil
+				local flat = if offset then Vector3.new(offset.X, 0, offset.Z) else nil
+				if flat and flat.Magnitude > 0.01 then
+					direction = flat.Unit
+					faceToward(direction, binding.Action) -- the swing you see goes at the monster
+				end
+			end
 			attackRequest:FireServer(binding.Action, direction, target)
 		else
 			attackRequest:FireServer(binding.Action, direction)

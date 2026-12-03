@@ -43,6 +43,7 @@ local TownProps = require(script.Parent.TownProps)
 local WildEliteService = require(script.Parent.WildEliteService)
 local WildGearService = require(script.Parent.WildGearService)
 local WildService = require(script.Parent.WildService)
+local PromptGuard = require(script.Parent.PromptGuard)
 
 type Chapter = Cfg.Chapter
 type Step = Cfg.Step
@@ -64,6 +65,10 @@ local StoryService = {}
 local npcModels: { [string]: Model } = {}
 local objectAt: { [string]: Vector3 } = {}
 local campAt: { [string]: Vector3 } = {}
+local campNames: { [string]: string } = {}
+for _, camp in WildConfig.Camps do
+	campNames[camp.Id] = camp.Name
+end
 local placeAt: { [string]: Vector3 } = {}
 local loreAt: { [string]: Vector3 } = {}
 local lastCall: { [Player]: number } = {}
@@ -203,6 +208,97 @@ local function targetOf(step: Step): Vector3?
 	return nil
 end
 
+local function rootOf(player: Player): BasePart?
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	return if root and root:IsA("BasePart") then root else nil
+end
+
+-- Zora 2 (2.12): waiting for a hero level is a goal too. The tracker names the nearest ready camp from
+-- the chapter's GrindCamps and the XP still to go, and the arrow points at that camp (no dead end).
+local function lockedGoal(player: Player, chapter: Chapter): (string, Vector3?)
+	local root = rootOf(player)
+	local here = if root then root.Position else nil
+	local best: Vector3?, bestName: string?, bestStuds = nil, nil, math.huge
+	for _, campId in chapter.GrindCamps or {} do
+		local at = WildService.readyCampAt(campId)
+		local name = campNames[campId]
+		if at and name then
+			local studs = if here then (Vector3.new(at.X - here.X, 0, at.Z - here.Z)).Magnitude else 0
+			if studs < bestStuds then
+				best, bestName, bestStuds = at, name, studs
+			end
+		end
+	end
+	if not best or not bestName then
+		return fill(Cfg.Text.Locked, { level = chapter.MinLevel }), nil
+	end
+	local xp = LevelService.xpTo(player, chapter.MinLevel)
+	return fill(Cfg.Text.LockedGoal, { level = chapter.MinLevel, xp = xp, camp = bestName }), best
+end
+
+-- Zora 2: died near the camp your story step sends you to? After the respawn, name an easier camp
+-- from the chapter's GrindCamps (the first one that is ready: the list goes easiest first).
+local tooToughHint: { [Player]: string } = {}
+
+local function onHeroDied(player: Player, at: Vector3)
+	local s = saved(player)
+	if not s then
+		return
+	end
+	local step, chapter = activeStep(player, s)
+	if not step or not chapter or not step.Camp or not (step.Kind == "Camp" or step.Kind == "Kill") then
+		return
+	end
+	local target = campAt[step.Camp]
+	if not target or (Vector3.new(at.X - target.X, 0, at.Z - target.Z)).Magnitude > Cfg.Text.TooToughRange then
+		return
+	end
+	-- GrindCamps lists the easiest camp first (Asta R3: the nearest one, the Spitter Bog, killed a
+	-- level 4 hero too; the Biter Den was beatable)
+	local bestName: string? = nil
+	for _, campId in chapter.GrindCamps or {} do
+		local name = campNames[campId]
+		if campId ~= step.Camp and name and WildService.readyCampAt(campId) then
+			bestName = name
+			break
+		end
+	end
+	if bestName then
+		tooToughHint[player] = fill(Cfg.Text.TooTough, { camp = bestName })
+	end
+end
+
+local function hookHero(player: Player, character: Model)
+	local humanoid = character:WaitForChild("Humanoid", 10)
+	if humanoid and humanoid:IsA("Humanoid") then
+		humanoid.Died:Connect(function()
+			local root = character:FindFirstChild("HumanoidRootPart")
+			if root and root:IsA("BasePart") then
+				onHeroDied(player, root.Position)
+			end
+		end)
+	end
+end
+
+local function watchHero(player: Player)
+	if player.Character then
+		task.spawn(hookHero, player, player.Character)
+	end
+	player.CharacterAdded:Connect(function(character: Model)
+		local hint = tooToughHint[player]
+		tooToughHint[player] = nil
+		if hint then
+			task.delay(3, function() -- after the respawn's own notices
+				if player.Parent then
+					RewardService.notify(player, hint)
+				end
+			end)
+		end
+		task.spawn(hookHero, player, character)
+	end)
+end
+
 local function mirror(player: Player)
 	local s = saved(player)
 	if not s then
@@ -219,12 +315,10 @@ local function mirror(player: Player)
 		return
 	end
 	if not step then
-		player:SetAttribute(
-			"StoryLine",
-			`{index}|{chapter.Title}|{fill(Cfg.Text.Locked, { level = chapter.MinLevel })}|0|1`
-		)
+		local text, target = lockedGoal(player, chapter)
+		player:SetAttribute("StoryTarget", target) -- before the line, so the client never flashes it muted
 		player:SetAttribute("StoryLocked", chapter.MinLevel)
-		player:SetAttribute("StoryTarget", nil)
+		player:SetAttribute("StoryLine", `{index}|{chapter.Title}|{text}|0|1`)
 		player:SetAttribute("StoryNpc", nil)
 		player:SetAttribute("StoryObject", nil)
 		return
@@ -294,6 +388,9 @@ end
 
 -- ── moving the story on ────────────────────────────────────────────────
 
+-- Zora 2 (2.12): os.clock() of this player's last clear of each camp (see onCampCleared).
+local recentClears: { [Player]: { [string]: number } } = {}
+
 local advance: (player: Player) -> ()
 
 -- Steps already true when they start (a landmark found, a stone read before the story got there).
@@ -316,7 +413,14 @@ local function completeStep(player: Player, s: Saved, step: Step)
 	s.Steps[step.Id] = true
 	s.StepId = ""
 	s.Progress = 0
-	say(player, step.Say)
+	local lines = step.Say
+	local ifCleared = step.SayIfCleared
+	local clears = recentClears[player]
+	local clearedAt = if ifCleared and clears then clears[ifCleared.Camp] else nil
+	if ifCleared and clearedAt and os.clock() - clearedAt < WildConfig.RespawnSeconds then
+		lines = ifCleared.Say
+	end
+	say(player, lines)
 	advance(player)
 end
 
@@ -395,12 +499,6 @@ local function stepFor(player: Player, kind: string): (Saved?, Step?)
 end
 
 -- ── events ─────────────────────────────────────────────────────────────
-
-local function rootOf(player: Player): BasePart?
-	local character = player.Character
-	local root = character and character:FindFirstChild("HumanoidRootPart")
-	return if root and root:IsA("BasePart") then root else nil
-end
 
 local function within(player: Player, at: Vector3, range: number): boolean
 	local root = rootOf(player)
@@ -511,11 +609,21 @@ local function onDied(target: HealthService.Combatant, info: HealthService.Damag
 	end
 end
 
+-- Zora 2 (2.12): os.clock() of this player's last clear of each camp. A camp step that starts while
+-- that camp is still in its cleared cooldown (RespawnSeconds) counts the recent clear, so a new hero
+-- isn't sent to an empty campfire to wait: the tutorial kill usually clears the Biter Den ~1 min
+-- before Rowan asks for it (Ch1Den), and level-gate grinding can clear Ch3's Charger Ridge.
+-- (declared near the top: completeStep reads it too)
+
 local function onCampCleared(player: Player, campId: string, _night: boolean)
 	local s, step = stepFor(player, "Camp")
 	if s and step and step.Camp == campId then
 		addProgress(player, s, step)
+		return
 	end
+	local clears = recentClears[player] or {}
+	recentClears[player] = clears
+	clears[campId] = os.clock() -- not counted for a step yet: a camp step that starts soon may use it
 end
 
 local function onEliteKilled(player: Player, affix: string, isBoss: boolean)
@@ -534,9 +642,19 @@ local function tick()
 	for _, player in Players:GetPlayers() do
 		local s = saved(player)
 		local step = if s and not busy[player] then activeStep(player, s) else nil
-		if s and step then
+		if s and not step and not busy[player] and player:GetAttribute("StoryLocked") ~= nil then
+			mirror(player) -- the level-gate goal follows XP and the nearest ready camp (Zora 2)
+		elseif s and step then
 			local at = if step.Kind == "Reach" then atOf(step) else nil
+			local clearedAt = if step.Kind == "Camp"
+					and step.Camp
+					and recentClears[player]
+				then recentClears[player][step.Camp]
+				else nil
 			if at and within(player, at, step.Radius or 12) then
+				completeStep(player, s, step)
+			elseif clearedAt and (step.Goal or 1) <= 1 and os.clock() - clearedAt < WildConfig.RespawnSeconds then
+				recentClears[player][step.Camp :: string] = nil -- one clear counts once
 				completeStep(player, s, step)
 			elseif step.Kind == "Boss" then
 				-- the arrow follows the boss while it is awake; just after a call it points at the lair
@@ -629,6 +747,9 @@ local function buildNpc(folder: Instance, id: string, npc: Cfg.Npc)
 	local body = m.PrimaryPart :: BasePart
 	local prompt = addPrompt(body, "StoryNpcPrompt", npc.Name, "Talk")
 	prompt.Triggered:Connect(function(player: Player)
+		if not PromptGuard.allow(player, prompt) then
+			return
+		end
 		onNpc(player, id)
 	end)
 	npcModels[id] = m
@@ -724,6 +845,9 @@ local function buildObject(folder: Instance, id: string, object: Cfg.Object)
 	CollectionService:AddTag(m, "StoryObject")
 	local prompt = addPrompt(base, "StoryObjectPrompt", object.Name, object.Action)
 	prompt.Triggered:Connect(function(player: Player)
+		if not PromptGuard.allow(player, prompt) then
+			return
+		end
 		onObject(player, id)
 	end)
 	m.Parent = folder
@@ -871,6 +995,13 @@ function StoryService.start()
 	check()
 
 	HealthService.onDied(onDied)
+	Players.PlayerAdded:Connect(watchHero)
+	for _, player in Players:GetPlayers() do
+		watchHero(player)
+	end
+	Players.PlayerRemoving:Connect(function(player: Player)
+		tooToughHint[player] = nil
+	end)
 	WildService.onCampCleared(onCampCleared)
 	WildEliteService.onEliteKilled(onEliteKilled)
 	-- deferred: a chapter reward can level you up while advance is still paying it out
@@ -937,6 +1068,7 @@ function StoryService.start()
 		lastChat[player] = nil
 		busy[player] = nil
 		lastTarget[player] = nil
+		recentClears[player] = nil
 	end)
 
 	task.spawn(function()

@@ -342,15 +342,50 @@ function SkillLoadout.start()
 
 	-- A level-up unlocked a skill for this class.
 	local toastGui = UiKit.screen("SkillToast", 23)
-	local nextToastAt = 0
+	-- Zora 2 (2.12): it showed while "CHAPTER 2 COMPLETE" was still up. Now it waits for the story cards
+	-- and the LEVEL UP card (at most 30 s), then shows several unlocks one after another.
+	local playerGui = toastGui.Parent :: Instance
+	local function screenBusy(): boolean
+		local story = playerGui:FindFirstChild("StoryCard")
+		if story and story:GetAttribute("Busy") == true then
+			return true
+		end
+		local xp = playerGui:FindFirstChild("XpBar")
+		local card = xp and xp:FindFirstChild("LevelUpCard", true)
+		return card ~= nil and card:IsA("GuiObject") and card.Visible
+	end
+	local toastQueue: { string } = {}
+	local toastRunning = false
 	Net.getEvent("StageEvent").OnClientEvent:Connect(function(kind: any, payload: any)
 		if kind == "SkillUnlocked" and type(payload) == "table" and type(payload.id) == "string" then
-			-- Wait for the "LEVEL UP" card to finish, and show several unlocks one after another
-			-- (never on top of each other).
-			local now = os.clock()
-			local at = math.max(now + LevelConfig.Bar.PopupSeconds + 0.3, nextToastAt)
-			nextToastAt = at + ClassSkillConfig.Fx.NewSkillToastSeconds + 0.2
-			task.delay(at - now, showUnlocked, toastGui, payload.id)
+			table.insert(toastQueue, payload.id)
+			if toastRunning then
+				return
+			end
+			toastRunning = true
+			task.spawn(function()
+				task.wait(LevelConfig.Bar.PopupSeconds + 0.3) -- the LEVEL UP card comes first
+				while #toastQueue > 0 do
+					local giveUp = os.clock() + 30
+					local freeSince: number? = nil
+					local sawBusy = false -- nothing on screen: show at once
+					while os.clock() < giveUp do
+						if screenBusy() then
+							sawBusy = true
+							freeSince = nil
+						else
+							freeSince = freeSince or os.clock()
+							if os.clock() - (freeSince :: number) >= (if sawBusy then 2.5 else 0) then -- 2.5 > XpBar's 1.5: LEVEL UP first
+								break
+							end
+						end
+						task.wait(0.25)
+					end
+					showUnlocked(toastGui, table.remove(toastQueue, 1) :: string)
+					task.wait(ClassSkillConfig.Fx.NewSkillToastSeconds + 0.2)
+				end
+				toastRunning = false
+			end)
 		end
 	end)
 end

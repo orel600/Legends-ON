@@ -107,6 +107,8 @@ local function lines(room: number, hazard: HazardConfig.Hazard, targets: { Model
 end
 
 local function clearRing()
+	ReplicatedStorage:SetAttribute(HazardConfig.RingCentreAttribute, nil)
+	ReplicatedStorage:SetAttribute(HazardConfig.RingRadiusAttribute, nil)
 	if ringFolder then
 		ringFolder:Destroy()
 	end
@@ -158,6 +160,10 @@ local function ring(room: number, hazard: HazardConfig.Hazard, targets: { Model 
 	local radius = ringRadius(hazard)
 	drawRing(room, hazard, radius)
 	local centre = ArenaService.roomCenter(room) + (hazard.Centre or Vector3.zero)
+	-- Published so creatures can stay inside it without this service being required anywhere
+	-- (HazardConfig: that would be a require cycle). It shrinks every tick, so this is per tick.
+	ReplicatedStorage:SetAttribute(HazardConfig.RingCentreAttribute, centre)
+	ReplicatedStorage:SetAttribute(HazardConfig.RingRadiusAttribute, radius)
 	for _, character in targets do
 		if flatDistance(character:GetPivot().Position, centre) > radius then
 			HealthService.applyDamage(
