@@ -99,6 +99,7 @@ local function extraHit(target: Model, amount: number, player: Player, actionId:
 		attackerPlayer = player,
 		actionId = actionId,
 		lingering = true, -- no "direct": never re-triggers powers or stacks
+		guardable = false, -- a lingering tick is never guarded (MAX 3.12), like MageService's
 	})
 end
 
