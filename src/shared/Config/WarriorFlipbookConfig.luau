@@ -18,7 +18,7 @@ local WarriorFlipbookConfig = {
 	-- the knight's feet, 202 px up). The billboard's AnchorPx goes there.
 	ImpactAheadPx = 358,
 	ImpactUpPx = 202,
-	-- A target in front within TargetStuds takes the impact instead: its root + TargetChestUp.
+	-- A tagged combatant in front within TargetStuds takes the impact instead: its PrimaryPart (or pivot) + TargetChestUp.
 	TargetStuds = 14,
 	TargetChestUp = 1,
 

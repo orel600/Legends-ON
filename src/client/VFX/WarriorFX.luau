@@ -15,6 +15,7 @@
 -- legacy path (StormrendFX, CombatVFX, SoundFX) plays as before.
 
 local AssetService = game:GetService("AssetService")
+local CollectionService = game:GetService("CollectionService")
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -988,18 +989,15 @@ local function onStrike(character: Model, actionId: string)
 		local look = if flat.Magnitude > 0.01 then flat.Unit else Vector3.zAxis
 		local at = feet + look * (FlipCfg.ImpactAheadPx * px) + Vector3.yAxis * (FlipCfg.ImpactUpPx * px)
 		-- on the target when there is one in front (QUINN 3.12: straight ahead landed beside the dummy)
-		local params = OverlapParams.new()
-		params.FilterType = Enum.RaycastFilterType.Exclude
-		params.FilterDescendantsInstances = { character }
 		local best = FlipCfg.TargetStuds
-		for _, part in workspace:GetPartBoundsInRadius(flipRoot.Position, FlipCfg.TargetStuds, params) do
-			local model = part.Parent
-			if part.Name == "HumanoidRootPart" and model and model:FindFirstChildOfClass("Humanoid") then
-				local offset = part.Position - flipRoot.Position
+		for _, model in CollectionService:GetTagged(CombatConfig.Tag) do
+			if model ~= character and model:IsA("Model") then
+				local pivot = if model.PrimaryPart then model.PrimaryPart.Position else model:GetPivot().Position
+				local offset = pivot - flipRoot.Position
 				local distance = offset.Magnitude
 				if distance < best and flat:Dot(offset) > 0 then
 					best = distance
-					at = part.Position + Vector3.yAxis * FlipCfg.TargetChestUp
+					at = pivot + Vector3.yAxis * FlipCfg.TargetChestUp
 				end
 			end
 		end
