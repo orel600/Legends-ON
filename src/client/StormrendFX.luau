@@ -831,7 +831,9 @@ local function onAttack(attacker: Model, actionId: string)
 				gripTweens[sword] = into
 				into:Play()
 				local token = sword.swingToken
-				task.delay(windup + strike + action.Recovery, function()
+				-- Back only once the combo has stopped: the next hit's swing cancels this (token), so a
+				-- chain stays in the hold instead of turning back and forth (Asta 3: hit 2's wrist flick).
+				task.delay(windup + strike + action.Recovery + AnimationConfig.PlainClipGripHoldSeconds, function()
 					if sword.swingToken == token and sword.weld == weld then
 						-- eased back, not snapped (Asta 3, 3.12: the tip jumped 5 studs in one frame)
 						local back = TweenService:Create(weld, TweenInfo.new(blend), { C0 = sword.restC0 })

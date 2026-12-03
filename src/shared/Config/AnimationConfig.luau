@@ -53,6 +53,7 @@ local AnimationConfig = {
 		Warrior = { Blade = Vector3.new(0, -0.712, -0.702), Edge = Vector3.new(0, 0.702, -0.712) },
 	} :: { [string]: { Blade: Vector3, Edge: Vector3 } },
 	PlainClipGripBlendSeconds = 0.1, -- into (at most half the windup) and out of that hold
+	PlainClipGripHoldSeconds = 0.3, -- kept this long after a swing (a combo's next hit continues it)
 	StudioLocalClips = true, -- Studio: register the KeyframeSequences locally (false = Studio acts live)
 	-- ReplicatedStorage.<each of these> (default.project.json mounts one folder per kit).
 	StudioClipsFolders = { "WarriorClips", "TankClips", "ArcherClips", "MageClips", "AssassinClips" },
