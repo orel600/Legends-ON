@@ -814,6 +814,151 @@ local function crescent(character: Model, actionId: string, spec: any)
 	end
 end
 
+-- A camera-facing Beam that bends along an arc from `a` to `b` (bulging along `bulge` by `bend`
+-- studs), narrowing to nothing over `seconds`. The smear over a cut, the Lunge streak.
+local function beamArc(a: Vector3, b: Vector3, bulge: Vector3, bend: number, spec: any, seconds: number)
+	local axis = if bulge.Magnitude > 0.01 then bulge.Unit else Vector3.yAxis
+	local function point(at: Vector3): Attachment
+		local att = Instance.new("Attachment")
+		att.Name = "WarriorBeamEnd"
+		att.Parent = workspace.Terrain
+		-- the attachment's X axis is the beam's curve direction
+		att.WorldCFrame = CFrame.fromMatrix(at, axis, if math.abs(axis.Y) < 0.9 then Vector3.yAxis else Vector3.xAxis)
+		Debris:AddItem(att, seconds + Cfg.Budget.CleanupSlackSeconds)
+		return att
+	end
+	local a0, a1 = point(a), point(b)
+	local beam = Instance.new("Beam")
+	beam.Name = "WarriorBeam"
+	beam.Attachment0 = a0
+	beam.Attachment1 = a1
+	beam.FaceCamera = true
+	beam.Segments = 16
+	beam.CurveSize0 = bend
+	beam.CurveSize1 = -bend
+	beam.Width0 = spec.Width
+	beam.Width1 = spec.Width * (spec.Taper or 1)
+	beam.LightEmission = 1
+	beam.LightInfluence = 0
+	beam.Texture = Cfg.Textures[spec.Texture or "Slash"] or ""
+	beam.TextureMode = Enum.TextureMode.Stretch
+	beam.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, color(spec.Color2 or spec.Color)),
+		ColorSequenceKeypoint.new(0.5, color(spec.Color)),
+		ColorSequenceKeypoint.new(1, color(spec.Color3 or spec.Color)),
+	})
+	beam.Transparency = NumberSequence.new(0)
+	beam.Parent = a0
+	TweenService:Create(beam, TweenInfo.new(seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+		Width0 = 0,
+		Width1 = 0,
+	}):Play()
+end
+
+-- WN1: the smear over a cut, along the crescent's arc (its long side, bulging forward).
+local function smear(root: BasePart, actionId: string, spec: any, crescentSpec: any)
+	if not spec or not crescentSpec then
+		return
+	end
+	local look = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
+	look = if look.Magnitude > 0.01 then look.Unit else Vector3.zAxis
+	local step = tonumber(string.match(actionId, "(%d+)$")) or 1
+	local sign = if step % 2 == 1 then 1 else -1
+	local frame = CFrame.fromMatrix(
+		root.Position + look * crescentSpec.Forward + Vector3.yAxis * crescentSpec.Height,
+		look,
+		Vector3.yAxis
+	) * CFrame.Angles(math.rad(crescentSpec.Tilt * sign), 0, 0)
+	local half = crescentSpec.Length * 0.5
+	beamArc(
+		(frame * CFrame.new(-half * 0.3, 0, -half)).Position,
+		(frame * CFrame.new(-half * 0.3, 0, half)).Position,
+		frame.XVector,
+		half * 0.9,
+		spec,
+		spec.Seconds / timeScale()
+	)
+end
+
+-- WN3: three crescents around the Warrior at 120-degree steps, turning with the spin.
+local function whirlRing(root: BasePart, spec: any)
+	if not spec then
+		return
+	end
+	local seconds = spec.Seconds / timeScale()
+	local center = root.Position + Vector3.yAxis * spec.Height
+	local turn = math.rad(spec.Spin)
+	for k = 0, spec.Count - 1 do
+		local angle = math.rad(360 / spec.Count * k)
+		for _, layer in { { spec.Shadow, 1.14, -0.06 }, { spec.Color, 1, 0 } } do
+			local colorName, size, drop = layer[1], layer[2], layer[3]
+			if colorName then
+				local function at(a: number): CFrame
+					local out = Vector3.new(math.sin(a), 0, math.cos(a))
+					return CFrame.fromMatrix(center + out * spec.Radius, out, Vector3.yAxis) * CFrame.new(0, drop, 0)
+				end
+				local part = meshPart("SlashCrescent", colorName, spec.Length * size * 0.8, at(angle))
+				if part then
+					animateMesh(part, spec.Length * size * 1.1, seconds, 0, at(angle + turn))
+				end
+			end
+		end
+	end
+end
+
+-- WN4: the Lunge - a red streak along the dash and deep red afterimages of the body behind him.
+local function lungeTrail(character: Model, root: BasePart, spec: any)
+	if not spec then
+		return
+	end
+	local seconds = spec.Seconds / timeScale()
+	local look = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
+	look = if look.Magnitude > 0.01 then look.Unit else Vector3.zAxis
+	local chest = root.Position + Vector3.yAxis * 0.5
+	beamArc(chest - look * spec.Length, chest + look * 2, Vector3.yAxis, 0, spec, seconds)
+	local visual = character:FindFirstChild("SwappedVisual")
+	if not visual or not visual:IsA("Model") or (spec.Afterimages or 0) <= 0 then
+		return
+	end
+	for k = 1, spec.Afterimages do
+		local ghost = visual:Clone()
+		for _, d in ghost:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.Anchored = true
+				d.CanCollide = false
+				d.CanQuery = false
+				d.CanTouch = false
+				d.CastShadow = false
+				d.Material = Enum.Material.SmoothPlastic
+				d.Color = color(spec.GhostColor)
+				d.Transparency = spec.GhostTransparency + (k - 1) * 0.12
+				if d:IsA("MeshPart") then
+					d.TextureID = ""
+				end
+				TweenService:Create(d, TweenInfo.new(seconds), { Transparency = 1 }):Play()
+			elseif
+				d:IsA("JointInstance")
+				or d:IsA("WeldConstraint")
+				or d:IsA("Script")
+				or d:IsA("LocalScript")
+				or d:IsA("AnimationController")
+				or d:IsA("Light")
+				or d:IsA("ParticleEmitter")
+				or d:IsA("Trail")
+				or d:IsA("Beam")
+				or d:IsA("Decal")
+				or d:IsA("SurfaceAppearance")
+			then
+				d:Destroy()
+			end
+		end
+		ghost.Name = "WarriorAfterimage"
+		ghost:PivotTo(visual:GetPivot() - look * spec.Spacing * k)
+		ghost.Parent = workspace.Terrain
+		Debris:AddItem(ghost, seconds + Cfg.Budget.CleanupSlackSeconds)
+	end
+end
+
 local function onStrike(character: Model, actionId: string)
 	local swingName = recipesFor(actionId)
 	if not swingName then
@@ -830,6 +975,12 @@ local function onStrike(character: Model, actionId: string)
 	actionSounds[character] = budget
 	if swing then
 		crescent(character, actionId, swing.Crescent)
+		local root = character:FindFirstChild("HumanoidRootPart")
+		if root and root:IsA("BasePart") then
+			smear(root, actionId, swing.Smear, swing.Crescent)
+			whirlRing(root, swing.WhirlRing)
+			lungeTrail(character, root, swing.Streak)
+		end
 	end
 	local predicted = predictedAt -- (the server may chain Combo1 into 2 or 3: any cut counts)
 	-- The local player heard the whoosh on input already (unless that was long ago, e.g. rejected):
