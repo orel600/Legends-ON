@@ -60,12 +60,16 @@ local function buildRod(name: string, cframe: CFrame, parent: Instance): Model
 	if template then
 		local rod = template:Clone()
 		rod.Name = name
+		-- Each part keeps its authored place around the template's origin (the rod's middle), turned by
+		-- TemplateTurn: the export's ball end came out at -X (QUINN 12.03: every rod hung flipped, and
+		-- the Model's own pivot is its bounding box, ~0.19 off the middle).
+		local turn = CFrame.Angles(0, math.rad(Visuals.TemplateTurnDegrees), 0)
 		for _, descendant in rod:GetDescendants() do
 			if descendant:IsA("BasePart") then
 				prepare(descendant)
+				descendant.CFrame = cframe * turn * descendant.CFrame
 			end
 		end
-		rod:PivotTo(cframe)
 		rod.Parent = parent
 		return rod
 	end

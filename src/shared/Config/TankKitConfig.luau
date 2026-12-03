@@ -117,6 +117,9 @@ local TankKitConfig = {
 	Visuals = {
 		-- If ReplicatedStorage has a Model at this path, it is used for each rod instead of the parts below.
 		TemplatePath = { "Assets", "Tank", "Rod" },
+		-- The template turned about its up axis when placed: ARI's Rod.rbxmx has the ball at -X (QUINN
+		-- 12.03: balls down by the hips, ring up in the fists). 0 for a template exported ball at +X.
+		TemplateTurnDegrees = 180,
 		RodLength = 5.3, -- assets/char/tank weapon
 		RodThickness = 0.3,
 		BallDiameter = 1.7, -- assets/char/tank ball
