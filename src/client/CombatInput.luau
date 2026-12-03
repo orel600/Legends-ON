@@ -239,22 +239,25 @@ local function stepToward(target: Model)
 	local radius = math.min(math.max(size.X, size.Z) / 2, 6)
 	local distance = Vector3.new(offset.X, 0, offset.Z).Magnitude
 	local step = math.min(distance - radius - cfg.EdgeGap, cfg.MaxStuds)
-	-- nothing in the way at chest and knee height (the enemy itself counts: stop short of it)
+	if step < cfg.MinStuds then
+		return
+	end
+	-- nothing in the way: a body-wide box swept from just above the floor to the chest (the enemy
+	-- itself counts: stop short of it). Asta 3 on #150: single rays missed a low 1.2-stud fence and a
+	-- pillar just off the line. Walkable slopes (hit facing mostly up) don't stop it.
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = { character }
-	for _, height in { 0, -1.5 } do
+	local floorY = root.Position.Y - root.Size.Y / 2 - humanoid.HipHeight
+	local bottom, top = floorY + cfg.FloorClearance, root.Position.Y + 1
+	local centre = Vector3.new(root.Position.X, (bottom + top) / 2, root.Position.Z)
+	local box = Vector3.new(cfg.BodyWidth, top - bottom, 0.2)
+	local hit = workspace:Blockcast(CFrame.lookAt(centre, centre + direction), box, direction * (step + cfg.WallGap), params)
+	if hit and hit.Instance.CanCollide and hit.Normal.Y < 0.7 then
+		step = hit.Distance - cfg.WallGap
 		if step < cfg.MinStuds then
 			return
 		end
-		local from = root.Position + Vector3.new(0, height, 0)
-		local hit = workspace:Raycast(from, direction * (step + cfg.WallGap), params)
-		if hit and hit.Instance.CanCollide then
-			step = hit.Distance - cfg.WallGap
-		end
-	end
-	if step < cfg.MinStuds then
-		return
 	end
 	-- ground under the landing spot (no sliding off ledges)
 	local below = humanoid.HipHeight + root.Size.Y / 2 + cfg.LedgeDrop
