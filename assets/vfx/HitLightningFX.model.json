@@ -29,7 +29,7 @@
      "className": "Beam",
      "properties": {
       "Enabled": true,
-      "Texture": "rbxassetid://12402856027",
+      "Texture": "",
       "TextureMode": {
        "Enum": 0
       },
@@ -73,19 +73,19 @@
         ]
        }
       },
-      "Width0": 0.12,
-      "Width1": 0.12,
+      "Width0": 0.14,
+      "Width1": 0.14,
       "FaceCamera": true,
       "Segments": 1,
       "CurveSize0": 0.0,
       "CurveSize1": 0.0,
-      "LightEmission": 1.0,
+      "LightEmission": 0.8,
       "LightInfluence": 0.0,
-      "Brightness": 2.0,
+      "Brightness": 1.5,
       "ZOffset": 0.1
      },
      "attributes": {
-      "Tinted": "",
+      "Tinted": "A",
       "Source": "ARI make_guard_hit_fx.py 3.12.2026"
      }
     },
@@ -94,7 +94,7 @@
      "className": "Beam",
      "properties": {
       "Enabled": true,
-      "Texture": "rbxassetid://4510290214",
+      "Texture": "",
       "TextureMode": {
        "Enum": 0
       },
@@ -127,30 +127,30 @@
         "keypoints": [
          {
           "time": 0,
-          "value": 0.35,
+          "value": 0.6,
           "envelope": 0
          },
          {
           "time": 1,
-          "value": 0.35,
+          "value": 0.6,
           "envelope": 0
          }
         ]
        }
       },
-      "Width0": 0.5,
-      "Width1": 0.5,
+      "Width0": 0.45,
+      "Width1": 0.45,
       "FaceCamera": true,
       "Segments": 1,
       "CurveSize0": 0.0,
       "CurveSize1": 0.0,
-      "LightEmission": 1.0,
+      "LightEmission": 0.8,
       "LightInfluence": 0.0,
-      "Brightness": 2.0,
+      "Brightness": 1.5,
       "ZOffset": 0.0
      },
      "attributes": {
-      "Tinted": "A",
+      "Tinted": "B",
       "Source": "ARI make_guard_hit_fx.py 3.12.2026"
      }
     }
@@ -250,7 +250,7 @@
         ]
        }
       },
-      "LightEmission": 1.0,
+      "LightEmission": 0.7,
       "LightInfluence": 0.0,
       "Brightness": 1.0,
       "ZOffset": 0.0,
@@ -316,7 +316,7 @@
      },
      "attributes": {
       "EmitCount": 1,
-      "Tinted": "A",
+      "Tinted": "C>B",
       "Source": "ARI make_guard_hit_fx.py 3.12.2026"
      }
     },
@@ -401,7 +401,7 @@
         ]
        }
       },
-      "LightEmission": 1.0,
+      "LightEmission": 0.7,
       "LightInfluence": 0.0,
       "Brightness": 1.0,
       "ZOffset": 0.0,
@@ -466,8 +466,8 @@
       "TimeScale": 1.0
      },
      "attributes": {
-      "EmitCount": 25,
-      "Tinted": "A",
+      "EmitCount": 20,
+      "Tinted": "D>A",
       "Source": "ARI make_guard_hit_fx.py 3.12.2026"
      }
     },
@@ -547,7 +547,7 @@
         ]
        }
       },
-      "LightEmission": 1.0,
+      "LightEmission": 0.7,
       "LightInfluence": 0.0,
       "Brightness": 1.0,
       "ZOffset": 0.0,
@@ -613,7 +613,7 @@
      },
      "attributes": {
       "EmitCount": 4,
-      "Tinted": "A",
+      "Tinted": "A>D",
       "Source": "ARI make_guard_hit_fx.py 3.12.2026"
      }
     },
@@ -622,7 +622,7 @@
      "className": "PointLight",
      "properties": {
       "Enabled": false,
-      "Brightness": 8,
+      "Brightness": 5,
       "Range": 14,
       "Shadows": false,
       "Color": {
@@ -635,6 +635,464 @@
      },
      "attributes": {
       "Tinted": "A",
+      "Source": "ARI make_guard_hit_fx.py 3.12.2026"
+     }
+    },
+    {
+     "name": "DarkStar",
+     "className": "ParticleEmitter",
+     "properties": {
+      "Enabled": false,
+      "Texture": "rbxassetid://12402856027",
+      "Color": {
+       "ColorSequence": {
+        "keypoints": [
+         {
+          "time": 0,
+          "color": [
+           0.0196,
+           0.0196,
+           0.0392
+          ]
+         },
+         {
+          "time": 1,
+          "color": [
+           0.0196,
+           0.0196,
+           0.0392
+          ]
+         }
+        ]
+       }
+      },
+      "Size": {
+       "NumberSequence": {
+        "keypoints": [
+         {
+          "time": 0,
+          "value": 2.6,
+          "envelope": 0
+         },
+         {
+          "time": 0.4,
+          "value": 3.6,
+          "envelope": 0
+         },
+         {
+          "time": 1,
+          "value": 4.0,
+          "envelope": 0
+         }
+        ]
+       }
+      },
+      "Transparency": {
+       "NumberSequence": {
+        "keypoints": [
+         {
+          "time": 0,
+          "value": 0.1,
+          "envelope": 0
+         },
+         {
+          "time": 0.5,
+          "value": 0.35,
+          "envelope": 0
+         },
+         {
+          "time": 1,
+          "value": 1,
+          "envelope": 0
+         }
+        ]
+       }
+      },
+      "Squash": {
+       "NumberSequence": {
+        "keypoints": [
+         {
+          "time": 0,
+          "value": 0,
+          "envelope": 0
+         },
+         {
+          "time": 1,
+          "value": 0,
+          "envelope": 0
+         }
+        ]
+       }
+      },
+      "LightEmission": 0.0,
+      "LightInfluence": 0.0,
+      "Brightness": 1.0,
+      "ZOffset": -1,
+      "Lifetime": {
+       "NumberRange": [
+        0.22,
+        0.22
+       ]
+      },
+      "Rate": 0.0,
+      "Speed": {
+       "NumberRange": [
+        0,
+        0
+       ]
+      },
+      "SpreadAngle": {
+       "Vector2": [
+        180,
+        180
+       ]
+      },
+      "Rotation": {
+       "NumberRange": [
+        0,
+        360
+       ]
+      },
+      "RotSpeed": {
+       "NumberRange": [
+        0,
+        0
+       ]
+      },
+      "Orientation": {
+       "Enum": 0
+      },
+      "EmissionDirection": {
+       "Enum": 1
+      },
+      "Shape": {
+       "Enum": 0
+      },
+      "ShapeInOut": {
+       "Enum": 0
+      },
+      "ShapeStyle": {
+       "Enum": 0
+      },
+      "ShapePartial": 1.0,
+      "Acceleration": {
+       "Vector3": [
+        0,
+        0,
+        0
+       ]
+      },
+      "Drag": 0.0,
+      "VelocityInheritance": 0.0,
+      "LockedToPart": false,
+      "WindAffectsDrag": false,
+      "TimeScale": 1.0
+     },
+     "attributes": {
+      "EmitCount": 1,
+      "Tinted": "",
+      "Source": "ARI make_guard_hit_fx.py 3.12.2026"
+     }
+    },
+    {
+     "name": "DarkSmoke",
+     "className": "ParticleEmitter",
+     "properties": {
+      "Enabled": false,
+      "Texture": "rbxassetid://4510290214",
+      "Color": {
+       "ColorSequence": {
+        "keypoints": [
+         {
+          "time": 0,
+          "color": [
+           0.0196,
+           0.0196,
+           0.0392
+          ]
+         },
+         {
+          "time": 1,
+          "color": [
+           0.0196,
+           0.0196,
+           0.0392
+          ]
+         }
+        ]
+       }
+      },
+      "Size": {
+       "NumberSequence": {
+        "keypoints": [
+         {
+          "time": 0,
+          "value": 0.8,
+          "envelope": 0.2
+         },
+         {
+          "time": 1,
+          "value": 2.6,
+          "envelope": 0.3
+         }
+        ]
+       }
+      },
+      "Transparency": {
+       "NumberSequence": {
+        "keypoints": [
+         {
+          "time": 0,
+          "value": 0.35,
+          "envelope": 0
+         },
+         {
+          "time": 0.6,
+          "value": 0.6,
+          "envelope": 0
+         },
+         {
+          "time": 1,
+          "value": 1,
+          "envelope": 0
+         }
+        ]
+       }
+      },
+      "Squash": {
+       "NumberSequence": {
+        "keypoints": [
+         {
+          "time": 0,
+          "value": 0,
+          "envelope": 0
+         },
+         {
+          "time": 1,
+          "value": 0,
+          "envelope": 0
+         }
+        ]
+       }
+      },
+      "LightEmission": 0.0,
+      "LightInfluence": 0.0,
+      "Brightness": 1.0,
+      "ZOffset": -0.5,
+      "Lifetime": {
+       "NumberRange": [
+        0.6,
+        0.9
+       ]
+      },
+      "Rate": 0.0,
+      "Speed": {
+       "NumberRange": [
+        1.5,
+        3
+       ]
+      },
+      "SpreadAngle": {
+       "Vector2": [
+        180,
+        180
+       ]
+      },
+      "Rotation": {
+       "NumberRange": [
+        0,
+        360
+       ]
+      },
+      "RotSpeed": {
+       "NumberRange": [
+        -60,
+        60
+       ]
+      },
+      "Orientation": {
+       "Enum": 0
+      },
+      "EmissionDirection": {
+       "Enum": 1
+      },
+      "Shape": {
+       "Enum": 0
+      },
+      "ShapeInOut": {
+       "Enum": 0
+      },
+      "ShapeStyle": {
+       "Enum": 0
+      },
+      "ShapePartial": 1.0,
+      "Acceleration": {
+       "Vector3": [
+        0,
+        1.5,
+        0
+       ]
+      },
+      "Drag": 2.5,
+      "VelocityInheritance": 0.0,
+      "LockedToPart": false,
+      "WindAffectsDrag": false,
+      "TimeScale": 1.0
+     },
+     "attributes": {
+      "EmitCount": 7,
+      "Tinted": "",
+      "Source": "ARI make_guard_hit_fx.py 3.12.2026"
+     }
+    },
+    {
+     "name": "DarkShards",
+     "className": "ParticleEmitter",
+     "properties": {
+      "Enabled": false,
+      "Texture": "rbxassetid://15947089313",
+      "Color": {
+       "ColorSequence": {
+        "keypoints": [
+         {
+          "time": 0,
+          "color": [
+           0.0196,
+           0.0196,
+           0.0392
+          ]
+         },
+         {
+          "time": 1,
+          "color": [
+           0.0196,
+           0.0196,
+           0.0392
+          ]
+         }
+        ]
+       }
+      },
+      "Size": {
+       "NumberSequence": {
+        "keypoints": [
+         {
+          "time": 0,
+          "value": 0.45,
+          "envelope": 0.1
+         },
+         {
+          "time": 1,
+          "value": 0.05,
+          "envelope": 0
+         }
+        ]
+       }
+      },
+      "Transparency": {
+       "NumberSequence": {
+        "keypoints": [
+         {
+          "time": 0,
+          "value": 0,
+          "envelope": 0
+         },
+         {
+          "time": 0.8,
+          "value": 0.2,
+          "envelope": 0
+         },
+         {
+          "time": 1,
+          "value": 1,
+          "envelope": 0
+         }
+        ]
+       }
+      },
+      "Squash": {
+       "NumberSequence": {
+        "keypoints": [
+         {
+          "time": 0,
+          "value": -0.5,
+          "envelope": 0
+         },
+         {
+          "time": 1,
+          "value": -0.5,
+          "envelope": 0
+         }
+        ]
+       }
+      },
+      "LightEmission": 0.0,
+      "LightInfluence": 0.0,
+      "Brightness": 1.0,
+      "ZOffset": 0.0,
+      "Lifetime": {
+       "NumberRange": [
+        0.3,
+        0.6
+       ]
+      },
+      "Rate": 0.0,
+      "Speed": {
+       "NumberRange": [
+        6,
+        10
+       ]
+      },
+      "SpreadAngle": {
+       "Vector2": [
+        180,
+        180
+       ]
+      },
+      "Rotation": {
+       "NumberRange": [
+        0,
+        360
+       ]
+      },
+      "RotSpeed": {
+       "NumberRange": [
+        -60,
+        60
+       ]
+      },
+      "Orientation": {
+       "Enum": 0
+      },
+      "EmissionDirection": {
+       "Enum": 1
+      },
+      "Shape": {
+       "Enum": 0
+      },
+      "ShapeInOut": {
+       "Enum": 0
+      },
+      "ShapeStyle": {
+       "Enum": 0
+      },
+      "ShapePartial": 1.0,
+      "Acceleration": {
+       "Vector3": [
+        0,
+        -14,
+        0
+       ]
+      },
+      "Drag": 2.2,
+      "VelocityInheritance": 0.0,
+      "LockedToPart": false,
+      "WindAffectsDrag": false,
+      "TimeScale": 1.0
+     },
+     "attributes": {
+      "EmitCount": 5,
+      "Tinted": "",
       "Source": "ARI make_guard_hit_fx.py 3.12.2026"
      }
     }
@@ -716,7 +1174,7 @@
       ]
      }
     },
-    "LightEmission": 1.0,
+    "LightEmission": 0.7,
     "LightInfluence": 0.0,
     "Brightness": 1.0,
     "ZOffset": 0.0,
@@ -782,7 +1240,7 @@
    },
    "attributes": {
     "EmitCount": 0,
-    "Tinted": "A",
+    "Tinted": "A>C",
     "Source": "ARI make_guard_hit_fx.py 3.12.2026",
     "Doc": "Windup: parent to the weapon's VFX_* hook, Enabled = true during the windup, false at the strike. Small 0.4-stud arcs along the blade."
    }
@@ -797,15 +1255,29 @@
      "attributes": {
       "A": {
        "Color3": [
-        0.3725,
-        0.8902,
+        0.302,
+        0.9098,
         1.0
        ]
       },
       "B": {
        "Color3": [
-        0.651,
-        0.4824,
+        0.1216,
+        0.2941,
+        1.0
+       ]
+      },
+      "C": {
+       "Color3": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      "D": {
+       "Color3": [
+        0.5412,
+        0.1686,
         1.0
        ]
       },
@@ -819,15 +1291,29 @@
       "A": {
        "Color3": [
         1.0,
-        0.702,
-        0.2784
+        0.102,
+        0.1804
        ]
       },
       "B": {
        "Color3": [
+        0.5412,
+        0.1686,
+        1.0
+       ]
+      },
+      "C": {
+       "Color3": [
         1.0,
-        0.2902,
-        0.1098
+        1.0,
+        1.0
+       ]
+      },
+      "D": {
+       "Color3": [
+        0.6902,
+        0.0,
+        0.102
        ]
       },
       "Approved": false
@@ -839,16 +1325,30 @@
      "attributes": {
       "A": {
        "Color3": [
-        0.5529,
-        1.0,
-        0.6039
+        0.302,
+        0.9098,
+        1.0
        ]
       },
       "B": {
        "Color3": [
-        0.1333,
-        0.8275,
-        0.6275
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      "C": {
+       "Color3": [
+        0.1216,
+        0.2941,
+        1.0
+       ]
+      },
+      "D": {
+       "Color3": [
+        0.5412,
+        0.1686,
+        1.0
        ]
       },
       "Approved": false
@@ -860,15 +1360,29 @@
      "attributes": {
       "A": {
        "Color3": [
-        0.498,
-        0.7216,
+        0.5412,
+        0.1686,
         1.0
        ]
       },
       "B": {
        "Color3": [
-        0.8784,
-        0.4824,
+        0.1216,
+        0.2941,
+        1.0
+       ]
+      },
+      "C": {
+       "Color3": [
+        0.302,
+        0.9098,
+        1.0
+       ]
+      },
+      "D": {
+       "Color3": [
+        1.0,
+        1.0,
         1.0
        ]
       },
@@ -882,14 +1396,63 @@
       "A": {
        "Color3": [
         1.0,
-        0.3608,
-        0.5412
+        0.102,
+        0.1804
        ]
       },
       "B": {
        "Color3": [
-        0.6078,
-        0.3608,
+        0.5412,
+        0.1686,
+        1.0
+       ]
+      },
+      "C": {
+       "Color3": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      "D": {
+       "Color3": [
+        0.6902,
+        0.0,
+        0.102
+       ]
+      },
+      "Approved": false
+     }
+    },
+    {
+     "name": "General",
+     "className": "Configuration",
+     "attributes": {
+      "A": {
+       "Color3": [
+        0.302,
+        0.9098,
+        1.0
+       ]
+      },
+      "B": {
+       "Color3": [
+        1.0,
+        0.102,
+        0.1804
+       ]
+      },
+      "C": {
+       "Color3": [
+        0.5412,
+        0.1686,
+        1.0
+       ]
+      },
+      "D": {
+       "Color3": [
+        1.0,
+        1.0,
         1.0
        ]
       },
