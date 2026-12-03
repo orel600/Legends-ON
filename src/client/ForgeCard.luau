@@ -44,6 +44,7 @@ function ForgeCard.start()
 		shownAt,
 		if compact then Vector2.new(0, 0.5) else Vector2.new(1, 0.5)
 	)
+	panel.Name = "SideCard" -- HudVisibility: quest lines step aside while this shows
 	UiKit.scaler(panel)
 	panel.AutomaticSize = Enum.AutomaticSize.Y
 	panel.Visible = false

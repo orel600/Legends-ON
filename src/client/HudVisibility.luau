@@ -79,8 +79,10 @@ function HudVisibility.start()
 		underCard[name] = true
 	end
 	local function sideCardOpen(): boolean
+		-- only the card frame itself (named "SideCard"): the ShopCard gui also holds the always-on pocket
+		-- tiles (Healing Draught, Honey Bread), which must not count (Asta 3, PR #141)
 		for _, name in UiConfig.Hud.SideCards do
-			if UiKit.guiShown(name) then
+			if shown(gui, name, "SideCard") then
 				return true
 			end
 		end

@@ -54,6 +54,7 @@ function ShopCard.start()
 		shownAt,
 		if compact then Vector2.new(0, 0.5) else Vector2.new(1, 0.5)
 	)
+	card.Name = "SideCard" -- HudVisibility: quest lines step aside while this shows (not the pocket tiles)
 	card.Visible = false
 	local pop = UiKit.scaler(card)
 	local stroke = card:FindFirstChildOfClass("UIStroke")
