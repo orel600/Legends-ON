@@ -92,6 +92,24 @@ for _, service in { "Workspace", "ServerScriptService", "ReplicatedStorage", "Se
 	assert(base:FindFirstChildOfClass(service) ~= nil, `base place has no {service}; refusing to merge`)
 end
 
+-- QA leftovers: test copies a tester drops into the live place (Team Create) are named QA_*. They must
+-- never ride along into a save or a publish (3.12: 8 QA_* copies were briefly in the published place).
+do
+	local leftovers = {}
+	for _, instance in base:GetDescendants() do
+		if string.sub(instance.Name, 1, 3) == "QA_" then
+			table.insert(leftovers, instance)
+		end
+	end
+	for _, instance in leftovers do
+		if instance.Parent ~= nil then
+			print(`removed QA leftover {instance:GetFullName()}`)
+			instance:Destroy()
+		end
+	end
+	print(`QA leftovers removed: {#leftovers}`)
+end
+
 local function find(root, names, upTo)
 	local node = root
 	for i = 1, upTo do
