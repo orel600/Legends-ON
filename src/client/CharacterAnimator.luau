@@ -42,6 +42,7 @@ type Rig = {
 	clips: { [string]: AnimationTrack }, -- attack / state clips by clip name (loaded once)
 	attackToken: number, -- bumps on every new attack / interrupt (a running chain stops)
 	attackTrack: AnimationTrack?, -- the phase clip playing now
+	fadingTrack: AnimationTrack?, -- the last attack's clip, still fading out after its chain ended
 	attackActionId: string?, -- what played last, so a chained combo step can hand over with no fade
 	attackSpeed: number,
 	stopDebt: number, -- hit-stop seconds the attack chain still has to wait out
@@ -236,6 +237,14 @@ local function stopAttack(rig: Rig, fade: number)
 	if track then
 		track:Stop(fade)
 	end
+	-- The previous swing's clip may still be fading out (FadeOut) when the next attack starts: stop it
+	-- with this fade too, or it stays under the new clip at half weight (Asta 3, #170: hit 1 after a
+	-- combo restart turned the forearm 106-114 deg in a frame while hit 3 was still at weight 0.4-0.5).
+	local fading = rig.fadingTrack
+	rig.fadingTrack = nil
+	if fading and fading ~= track and fading.IsPlaying then
+		fading:Stop(fade)
+	end
 end
 
 local function stopState(rig: Rig)
@@ -309,7 +318,8 @@ local function playAttack(rig: Rig, actionId: string)
 	local previousAction = Actions.get(rig.attackActionId or "")
 	local chained = previousAction ~= nil and previousAction.ComboNext == actionId
 	rig.attackActionId = actionId
-	stopAttack(rig, AnimationConfig.PhaseFade) -- any attack (clip or not) ends the previous chain
+	-- any attack (clip or not) ends the previous chain; a new chain cross-fades with what was playing
+	stopAttack(rig, if chained then AnimationConfig.PhaseFade else AnimationConfig.FadeIn)
 	local action = Actions.get(actionId)
 	if not plan or not action then
 		return
@@ -387,6 +397,7 @@ local function playAttack(rig: Rig, actionId: string)
 			rig.attackTrack = nil
 			if previous then
 				previous:Stop(AnimationConfig.FadeOut)
+				rig.fadingTrack = previous
 			end
 		end
 	end)
