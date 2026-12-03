@@ -1,0 +1,138 @@
+{
+ "Tank_Idle": {
+  "Length": 2.0,
+  "Loop": true,
+  "Priority": "Idle",
+  "UpperBodyOnly": false
+ },
+ "Tank_Walk": {
+  "Length": 1.0,
+  "Loop": true,
+  "Priority": "Movement",
+  "UpperBodyOnly": false
+ },
+ "Tank_Run": {
+  "Length": 0.6,
+  "Loop": true,
+  "Priority": "Movement",
+  "UpperBodyOnly": false
+ },
+ "Tank_Combo1": {
+  "Length": 0.5,
+  "WindupEnd": 0.2,
+  "ActiveEnd": 0.3,
+  "UpperBodyOnly": false,
+  "HitTimes": [
+   0.2
+  ]
+ },
+ "Tank_Combo2": {
+  "Length": 0.5,
+  "WindupEnd": 0.2,
+  "ActiveEnd": 0.3,
+  "UpperBodyOnly": false,
+  "HitTimes": [
+   0.2
+  ]
+ },
+ "Tank_Combo3": {
+  "Length": 0.8,
+  "WindupEnd": 0.35,
+  "ActiveEnd": 0.45,
+  "UpperBodyOnly": false,
+  "HitTimes": [
+   0.35
+  ]
+ },
+ "Tank_EarthBreaker_ChargeStart": {
+  "Length": 0.2,
+  "Loop": false,
+  "Priority": "Action",
+  "UpperBodyOnly": false
+ },
+ "Tank_EarthBreaker_ChargeHold": {
+  "Length": 0.8,
+  "Loop": true,
+  "Priority": "Action",
+  "UpperBodyOnly": false
+ },
+ "Tank_EarthBreaker_Release": {
+  "Length": 0.85,
+  "WindupEnd": 0.15,
+  "ActiveEnd": 0.25,
+  "UpperBodyOnly": false,
+  "HitTimes": [
+   0.15
+  ]
+ },
+ "Tank_Guard_Raise": {
+  "Length": 0.15,
+  "Loop": false,
+  "Priority": "Action",
+  "UpperBodyOnly": true
+ },
+ "Tank_Guard_Loop": {
+  "Length": 1.2,
+  "Loop": true,
+  "Priority": "Action",
+  "UpperBodyOnly": true
+ },
+ "Tank_Parry": {
+  "Length": 0.4,
+  "WindupEnd": 0.05,
+  "ActiveEnd": 0.1,
+  "UpperBodyOnly": true,
+  "HitTimes": [
+   0.05
+  ]
+ },
+ "Tank_Hook": {
+  "Length": 0.7,
+  "WindupEnd": 0.3,
+  "ActiveEnd": 0.4,
+  "UpperBodyOnly": false,
+  "HitTimes": [
+   0.3
+  ]
+ },
+ "Tank_Throw": {
+  "Length": 0.9,
+  "WindupEnd": 0.1,
+  "ActiveEnd": 0.5,
+  "UpperBodyOnly": false,
+  "HitTimes": [
+   0.1
+  ]
+ },
+ "Tank_Skill_QuakeStomp": {
+  "Length": 0.8,
+  "WindupEnd": 0.35,
+  "ActiveEnd": 0.45,
+  "UpperBodyOnly": false,
+  "HitTimes": [
+   0.35
+  ]
+ },
+ "Tank_Skill_IronBulwark": {
+  "Length": 0.4,
+  "WindupEnd": 0.15,
+  "ActiveEnd": 0.2,
+  "UpperBodyOnly": false,
+  "HitTimes": [
+   0.15
+  ]
+ },
+ "Tank_Skill_TitanSlam": {
+  "Length": 1.1,
+  "WindupEnd": 0.55,
+  "ActiveEnd": 0.65,
+  "UpperBodyOnly": false,
+  "HitTimes": [
+   0.16666666666666666,
+   0.26666666666666666,
+   0.36666666666666664,
+   0.4666666666666667,
+   0.55
+  ]
+ }
+}
