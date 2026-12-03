@@ -576,6 +576,8 @@ local CombatConfig = {
 				LedgeDrop = 4, -- studs: no ground this far under the landing spot = no step
 				BodyWidth = 2, -- studs: width of the swept box that looks for walls, fences, pillars
 				FloorClearance = 0.4, -- studs: the box starts this far above the floor (steps, ramps)
+				MaxStepUp = 1.1, -- studs: a stair at most this high is climbed; a 1.2-stud fence is not
+				MaxStairs = 3, -- stairs climbed per step at most
 			},
 			ChargeBufferSeconds = 1.0, -- a slide-up charge waits this long for the swing to end (finger still down)
 			MissText = "miss", -- shown when your swing hits nothing while an enemy was close
