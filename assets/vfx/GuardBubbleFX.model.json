@@ -32,8 +32,8 @@
     },
     "Color": {
      "Color3": [
-      0.3725,
-      0.8902,
+      0.0,
+      0.8471,
       1.0
      ]
     },
@@ -136,7 +136,7 @@
         ]
        }
       },
-      "LightEmission": 1.0,
+      "LightEmission": 0.7,
       "LightInfluence": 0.0,
       "Brightness": 1.0,
       "ZOffset": 0.0,
@@ -202,7 +202,7 @@
      },
      "attributes": {
       "EmitCount": 0,
-      "Tinted": "B",
+      "Tinted": "B>D",
       "Source": "ARI make_guard_hit_fx.py 3.12.2026"
      }
     }
@@ -302,7 +302,7 @@
         ]
        }
       },
-      "LightEmission": 1.0,
+      "LightEmission": 0.7,
       "LightInfluence": 0.0,
       "Brightness": 1.0,
       "ZOffset": 1,
@@ -368,7 +368,7 @@
      },
      "attributes": {
       "EmitCount": 1,
-      "Tinted": "",
+      "Tinted": "C>A",
       "Source": "ARI make_guard_hit_fx.py 3.12.2026"
      }
     },
@@ -458,7 +458,7 @@
         ]
        }
       },
-      "LightEmission": 1.0,
+      "LightEmission": 0.7,
       "LightInfluence": 0.0,
       "Brightness": 1.0,
       "ZOffset": 0.5,
@@ -524,7 +524,7 @@
      },
      "attributes": {
       "EmitCount": 3,
-      "Tinted": "A",
+      "Tinted": "A>B",
       "Source": "ARI make_guard_hit_fx.py 3.12.2026"
      }
     },
@@ -609,7 +609,7 @@
         ]
        }
       },
-      "LightEmission": 1.0,
+      "LightEmission": 0.7,
       "LightInfluence": 0.0,
       "Brightness": 1.0,
       "ZOffset": 0.0,
@@ -675,7 +675,7 @@
      },
      "attributes": {
       "EmitCount": 14,
-      "Tinted": "A",
+      "Tinted": "D>B",
       "Source": "ARI make_guard_hit_fx.py 3.12.2026"
      }
     },
@@ -684,7 +684,7 @@
      "className": "PointLight",
      "properties": {
       "Enabled": false,
-      "Brightness": 6,
+      "Brightness": 4,
       "Range": 12,
       "Shadows": false,
       "Color": {
@@ -712,16 +712,30 @@
      "attributes": {
       "A": {
        "Color3": [
-        0.3725,
-        0.8902,
+        0.0,
+        0.8471,
         1.0
        ]
       },
       "B": {
        "Color3": [
-        0.651,
         0.4824,
+        0.1686,
         1.0
+       ]
+      },
+      "C": {
+       "Color3": [
+        0.1647,
+        0.3608,
+        1.0
+       ]
+      },
+      "D": {
+       "Color3": [
+        1.0,
+        0.2392,
+        0.9412
        ]
       },
       "Approved": true
@@ -734,15 +748,29 @@
       "A": {
        "Color3": [
         1.0,
-        0.702,
-        0.2784
+        0.4784,
+        0.0
        ]
       },
       "B": {
        "Color3": [
         1.0,
-        0.2902,
-        0.1098
+        0.1647,
+        0.0
+       ]
+      },
+      "C": {
+       "Color3": [
+        1.0,
+        0.7686,
+        0.0
+       ]
+      },
+      "D": {
+       "Color3": [
+        0.702,
+        0.0588,
+        0.0
        ]
       },
       "Approved": false
@@ -754,16 +782,30 @@
      "attributes": {
       "A": {
        "Color3": [
-        0.5529,
+        0.1176,
         1.0,
-        0.6039
+        0.3529
        ]
       },
       "B": {
        "Color3": [
-        0.1333,
-        0.8275,
+        0.0,
+        0.8196,
         0.6275
+       ]
+      },
+      "C": {
+       "Color3": [
+        0.7843,
+        1.0,
+        0.0
+       ]
+      },
+      "D": {
+       "Color3": [
+        1.0,
+        0.8824,
+        0.302
        ]
       },
       "Approved": false
@@ -775,15 +817,29 @@
      "attributes": {
       "A": {
        "Color3": [
-        0.498,
-        0.7216,
+        0.2392,
+        0.4824,
         1.0
        ]
       },
       "B": {
        "Color3": [
-        0.8784,
-        0.4824,
+        1.0,
+        0.2392,
+        0.8471
+       ]
+      },
+      "C": {
+       "Color3": [
+        0.6039,
+        0.2392,
+        1.0
+       ]
+      },
+      "D": {
+       "Color3": [
+        0.1804,
+        0.9412,
         1.0
        ]
       },
@@ -797,14 +853,28 @@
       "A": {
        "Color3": [
         1.0,
-        0.3608,
-        0.5412
+        0.1176,
+        0.4314
        ]
       },
       "B": {
        "Color3": [
-        0.6078,
-        0.3608,
+        0.4784,
+        0.1176,
+        1.0
+       ]
+      },
+      "C": {
+       "Color3": [
+        1.0,
+        0.0,
+        0.2353
+       ]
+      },
+      "D": {
+       "Color3": [
+        0.7608,
+        0.1686,
         1.0
        ]
       },

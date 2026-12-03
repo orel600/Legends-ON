@@ -15,12 +15,12 @@ HAZE, EMBERS, SPARKS = 'rbxassetid://4510290214', 'rbxassetid://12156297119', 'r
 BOLT, IMPACT = 'rbxassetid://12402856027', 'rbxassetid://12402852980'
 SRC = 'ARI make_guard_hit_fx.py 3.12.2026'
 
-TINTS = {  # class: (A, B, approved)
-    'Warrior': ('5FE3FF', 'A67BFF', True),
-    'Tank': ('FFB347', 'FF4A1C', False),
-    'Archer': ('8DFF9A', '22D3A0', False),
-    'Mage': ('7FB8FF', 'E07BFF', False),
-    'Assassin': ('FF5C8A', '9B5CFF', False),
+TINTS = {  # class: (A, B, C, D, approved) - saturated 4-colour palettes (Orel 3.12: "not anaemic", little white)
+    'Warrior': ('00D8FF', '7B2BFF', '2A5CFF', 'FF3DF0', True),
+    'Tank': ('FF7A00', 'FF2A00', 'FFC400', 'B30F00', False),
+    'Archer': ('1EFF5A', '00D1A0', 'C8FF00', 'FFE14D', False),
+    'Mage': ('3D7BFF', 'FF3DD8', '9A3DFF', '2EF0FF', False),
+    'Assassin': ('FF1E6E', '7A1EFF', 'FF003C', 'C22BFF', False),
 }
 WHITE = (255, 255, 255)
 
@@ -44,14 +44,14 @@ def cs(*pts):
 def emitter(name, texture, life, speed, size, transp, color, rate=0.0, enabled=False, accel=(0, 0, 0), drag=0.0,
             rot=(0, 360), rotspeed=(-60, 60), spread=(180, 180), shape=0, style=0, locked=False, z=0.0, burst=0,
             tinted='A', squash=None):
-    """burst = the attribute EmitCount (code calls :Emit(EmitCount)). tinted = which class colour the code
-    multiplies in ('A', 'B', or '' for none: the authored colour stays)."""
+    """burst = the attribute EmitCount (code calls :Emit(EmitCount)). tinted = the class colours the code sets:
+    one letter ('A'..'D') = that colour; 'A>B' = a ColorSequence from A to B over the lifetime; '' = authored colour."""
     return {
         'name': name, 'className': 'ParticleEmitter',
         'properties': {
             'Enabled': enabled, 'Texture': texture, 'Color': color, 'Size': size, 'Transparency': transp,
             'Squash': squash or ns((0, 0, 0), (1, 0, 0)),
-            'LightEmission': 1.0, 'LightInfluence': 0.0, 'Brightness': 1.0, 'ZOffset': z,
+            'LightEmission': 0.7, 'LightInfluence': 0.0, 'Brightness': 1.0, 'ZOffset': z,
             'Lifetime': {'NumberRange': list(life)}, 'Rate': float(rate), 'Speed': {'NumberRange': list(speed)},
             'SpreadAngle': {'Vector2': list(spread)}, 'Rotation': {'NumberRange': list(rot)},
             'RotSpeed': {'NumberRange': list(rotspeed)}, 'Orientation': {'Enum': 0},
@@ -71,7 +71,7 @@ def beam(name, width, transp, tinted, texture=BOLT, z=0.0):
             'Enabled': True, 'Texture': texture, 'TextureMode': {'Enum': 0}, 'TextureLength': 1.0,
             'TextureSpeed': 0.0, 'Color': cs((0, WHITE), (1, WHITE)), 'Transparency': transp,
             'Width0': width, 'Width1': width, 'FaceCamera': True, 'Segments': 1, 'CurveSize0': 0.0,
-            'CurveSize1': 0.0, 'LightEmission': 1.0, 'LightInfluence': 0.0, 'Brightness': 2.0, 'ZOffset': z,
+            'CurveSize1': 0.0, 'LightEmission': 0.8, 'LightInfluence': 0.0, 'Brightness': 1.5, 'ZOffset': z,
         },
         'attributes': {'Tinted': tinted, 'Source': SRC},
     }
@@ -87,7 +87,8 @@ def light(name, brightness, rng):
 def tints_folder():
     return {'name': 'Tints', 'className': 'Folder', 'children': [
         {'name': k, 'className': 'Configuration',
-         'attributes': {'A': c3(a), 'B': c3(b), 'Approved': ok}} for k, (a, b, ok) in TINTS.items()]}
+         'attributes': {'A': c3(a), 'B': c3(b), 'C': c3(c), 'D': c3(d), 'Approved': ok}}
+        for k, (a, b, c, d, ok) in TINTS.items()]}
 
 
 W = cs((0, WHITE), (1, WHITE))  # authored white; code multiplies the class colour where Tinted is set
@@ -99,7 +100,7 @@ bubble = {
         'Shape': {'Enum': 0},  # Ball
         'Size': {'Vector3': [5.4, 5.4, 5.4]},  # radius 2.7 for the 5.2-tall R15 hero
         'Material': {'Enum': 1584},  # ForceField: clear middle, bright animated rim, shimmer
-        'Color': c3(TINTS['Warrior'][0]),
+        'Color': c3(TINTS['Warrior'][0]),  # code sets A
         'Transparency': 0.0, 'CastShadow': False, 'CanCollide': False, 'CanTouch': False, 'CanQuery': False,
         'Massless': True, 'Anchored': False,
     },
@@ -108,7 +109,7 @@ bubble = {
         # faint shimmer on the surface in colour B: a few motes drifting over the shell
         emitter('Shimmer', HAZE, life=(0.6, 1.0), speed=(0.2, 0.5), rate=10, enabled=True, shape=1, style=1,
                 size=ns((0, 0.25, 0.1), (0.5, 0.45, 0.1), (1, 0.1, 0)),
-                transp=ns((0, 1, 0), (0.3, 0.55, 0), (1, 1, 0)), color=W, locked=True, tinted='B'),
+                transp=ns((0, 1, 0), (0.3, 0.55, 0), (1, 1, 0)), color=W, locked=True, tinted='B>D'),
     ],
 }
 
@@ -117,18 +118,18 @@ hit_point = {
     'attributes': {'Doc': 'Put on the bubble at the hit point (bubble centre + 2.7 x unit vector to the attacker), '
                           'facing the attacker (+Y toward him): sparks fly back at him.', 'Source': SRC},
     'children': [
-        emitter('HitSpot', HAZE, life=(0.25, 0.25), speed=(0, 0), burst=1, tinted='',
+        emitter('HitSpot', HAZE, life=(0.25, 0.25), speed=(0, 0), burst=1, tinted='C>A',
                 size=ns((0, 1.2, 0), (0.3, 2.0, 0), (1, 2.4, 0)),
                 transp=ns((0, 0, 0), (0.4, 0.2, 0), (1, 1, 0)), color=W, rot=(0, 0), rotspeed=(0, 0), z=1),
         # rings rippling out over the shell: ~6 studs/s -> radius 4.8 at 0.8 s; 3 staggered rings
-        emitter('Ripple', IMPACT, life=(0.8, 0.8), speed=(0, 0), burst=3, tinted='A',
+        emitter('Ripple', IMPACT, life=(0.8, 0.8), speed=(0, 0), burst=3, tinted='A>B',
                 size=ns((0, 0.3, 0), (0.5, 3.2, 0), (1, 4.8, 0)),
                 transp=ns((0, 0, 0), (0.6, 0.45, 0), (1, 1, 0)), color=W, rotspeed=(0, 0), z=0.5),
-        emitter('BlockSparks', SPARKS, life=(0.3, 0.6), speed=(7, 12), burst=14, tinted='A', spread=(35, 35),
+        emitter('BlockSparks', SPARKS, life=(0.3, 0.6), speed=(7, 12), burst=14, tinted='D>B', spread=(35, 35),
                 accel=(0, -18, 0), drag=2.2, size=ns((0, 0.35, 0.1), (1, 0.03, 0)),
                 transp=ns((0, 0, 0), (0.7, 0.2, 0), (1, 1, 0)), color=W,
                 squash=ns((0, -0.6, 0), (1, -0.6, 0))),
-        light('Flash', 6, 12),
+        light('Flash', 4, 12),
     ],
 }
 
@@ -151,8 +152,8 @@ bolt_seg = {
     'attributes': {'Doc': 'One piece of a bolt: Core (white) + Glow (class A, 4x wider). Set both Beams\' '
                           'Attachment0/1 to the piece\'s two points.', 'Source': SRC},
     'children': [
-        beam('Core', 0.12, ns((0, 0, 0), (1, 0, 0)), tinted='', z=0.1),
-        beam('Glow', 0.5, ns((0, 0.35, 0), (1, 0.35, 0)), tinted='A', texture=HAZE),
+        beam('Core', 0.12, ns((0, 0, 0), (1, 0, 0)), tinted='A', z=0.1),
+        beam('Glow', 0.5, ns((0, 0.35, 0), (1, 0.35, 0)), tinted='B', texture=HAZE),
     ],
 }
 
@@ -160,19 +161,19 @@ hit_burst = {
     'name': 'HitBurst', 'className': 'Attachment',
     'attributes': {'Doc': 'At the enemy hit point. Emit(EmitCount) each; Flash on for FlashSeconds.', 'Source': SRC},
     'children': [
-        emitter('SoftFlash', HAZE, life=(0.3, 0.3), speed=(0, 0), burst=1, tinted='A',
+        emitter('SoftFlash', HAZE, life=(0.3, 0.3), speed=(0, 0), burst=1, tinted='C>B',
                 size=ns((0, 2.5, 0), (0.4, 4.0, 0), (1, 4.5, 0)),
                 transp=ns((0, 0, 0), (0.5, 0.4, 0), (1, 1, 0)), color=W, rotspeed=(0, 0)),
-        emitter('Sparks', SPARKS, life=(0.3, 0.7), speed=(6, 10), burst=25, tinted='A', accel=(0, -9, 0), drag=2.2,
+        emitter('Sparks', SPARKS, life=(0.3, 0.7), speed=(6, 10), burst=25, tinted='D>A', accel=(0, -9, 0), drag=2.2,
                 size=ns((0, 0.4, 0.1), (1, 0.02, 0)), transp=ns((0, 0, 0), (0.7, 0.2, 0), (1, 1, 0)), color=W,
                 squash=ns((0, -0.5, 0), (1, -0.5, 0))),
-        emitter('BoltFlicker', BOLT, life=(0.06, 0.12), speed=(0, 0), burst=4, tinted='A',
+        emitter('BoltFlicker', BOLT, life=(0.06, 0.12), speed=(0, 0), burst=4, tinted='A>D',
                 size=ns((0, 2.2, 0.6), (1, 2.6, 0.6)), transp=ns((0, 0, 0), (1, 0.6, 0)), color=W, rotspeed=(0, 0)),
-        light('Flash', 8, 14),
+        light('Flash', 5, 14),
     ],
 }
 
-crackle = emitter('Crackle', BOLT, life=(0.05, 0.1), speed=(0, 0), rate=30, enabled=False, tinted='A', shape=0,
+crackle = emitter('Crackle', BOLT, life=(0.05, 0.1), speed=(0, 0), rate=30, enabled=False, tinted='A>C', shape=0,
                   size=ns((0, 0.4, 0.15), (1, 0.4, 0.15)), transp=ns((0, 0, 0), (1, 0.5, 0)), color=W)
 crackle['attributes']['Doc'] = ('Windup: parent to the weapon\'s VFX_* hook, Enabled = true during the windup, '
                                 'false at the strike. Small 0.4-stud arcs along the blade.')
