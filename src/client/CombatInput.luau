@@ -252,7 +252,8 @@ local function stepToward(target: Model)
 	local bottom, top = floorY + cfg.FloorClearance, root.Position.Y + 1
 	local centre = Vector3.new(root.Position.X, (bottom + top) / 2, root.Position.Z)
 	local box = Vector3.new(cfg.BodyWidth, top - bottom, 0.2)
-	local hit = workspace:Blockcast(CFrame.lookAt(centre, centre + direction), box, direction * (step + cfg.WallGap), params)
+	local from = CFrame.lookAt(centre, centre + direction)
+	local hit = workspace:Blockcast(from, box, direction * (step + cfg.WallGap), params)
 	if hit and hit.Instance.CanCollide and hit.Normal.Y < 0.7 then
 		step = hit.Distance - cfg.WallGap
 		if step < cfg.MinStuds then
