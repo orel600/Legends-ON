@@ -394,11 +394,22 @@ end
 ---------------------------------------------------------------------------------------------------
 -- Ambient sounds
 
-type Ambient = { sound: Sound, def: TownConfig.AmbientSound }
+-- Every loop plays as two copies: a few seconds before the playing copy ends, the other one starts
+-- at a random point in the first part of the file and the two crossfade (equal power). No file is
+-- heard wrapping on its own seam, and a stand-out moment (a clang in the market) never repeats on
+-- a fixed beat. Loops shorter than 3 x the overlap just loop.
+type Ambient = {
+	sound: Sound, -- the copy playing now
+	twin: Sound?, -- the copy that takes over (nil until the file has loaded)
+	def: TownConfig.AmbientSound,
+	level: number, -- zone / day-night volume, smoothed
+	fade: number, -- seconds into a crossfade, -1 = none
+}
 local ambients: { Ambient } = {}
 
-local function loadFirst(sound: Sound, ids: { number })
+local function loadFirst(a: Ambient, ids: { number })
 	task.spawn(function()
+		local sound = a.sound
 		for _, id in ids do
 			sound.SoundId = `rbxassetid://{id}`
 			local t0 = os.clock()
@@ -406,6 +417,10 @@ local function loadFirst(sound: Sound, ids: { number })
 				task.wait(0.2)
 			end
 			if sound.IsLoaded then
+				local twin = sound:Clone()
+				twin.Volume = 0
+				twin.Parent = sound.Parent
+				a.twin = twin
 				sound:Play()
 				return
 			end
@@ -440,8 +455,9 @@ local function startSounds()
 			else
 				sound.Parent = SoundService
 			end
-			loadFirst(sound, def.Ids)
-			table.insert(ambients, { sound = sound, def = def })
+			local a: Ambient = { sound = sound, twin = nil, def = def, level = 0, fade = -1 }
+			loadFirst(a, def.Ids)
+			table.insert(ambients, a)
 		end
 	end
 end
@@ -455,7 +471,36 @@ local function updateSounds()
 		local here = if a.def.TownOnly then zone == "Town" else inLobby
 		local on = here and (when == "Always" or (when == "Night") == night)
 		local goal = if on then a.def.Volume else 0
-		a.sound.Volume += (goal - a.sound.Volume) * 0.25
+		a.level += (goal - a.level) * 0.25
+	end
+end
+
+-- Every frame: crossfade gains times the smoothed level.
+local function mixSounds(dt: number)
+	local overlap = TownConfig.AmbientLoopOverlap
+	for _, a in ambients do
+		local sound, twin = a.sound, a.twin
+		local len = sound.TimeLength
+		if twin and len >= overlap * 3 then
+			if a.fade < 0 and sound.Playing and sound.TimePosition >= len - overlap then
+				twin.TimePosition = math.random() * len * TownConfig.AmbientStartSpread
+				twin:Play()
+				a.fade = 0
+			end
+			if a.fade >= 0 then
+				a.fade += dt
+				local t = math.min(1, a.fade / overlap)
+				sound.Volume = a.level * math.cos(t * math.pi / 2)
+				twin.Volume = a.level * math.sin(t * math.pi / 2)
+				if t >= 1 then
+					sound:Stop()
+					a.sound, a.twin = twin, sound
+					a.fade = -1
+				end
+				continue
+			end
+		end
+		sound.Volume = a.level
 	end
 end
 
@@ -473,6 +518,7 @@ function TownLife.start()
 			showBubble(model)
 		end
 	end)
+	RunService.Heartbeat:Connect(mixSounds)
 	task.spawn(function()
 		while true do
 			updateLights()

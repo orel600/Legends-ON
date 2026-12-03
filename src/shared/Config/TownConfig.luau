@@ -724,7 +724,14 @@ local TownConfig = {
 	Sounds = {
 		Birds = { Ids = Custom.list("lo_amb_town_day"), Volume = 0.72, When = "Day", TownOnly = true },
 		Crickets = { Ids = Custom.list("lo_amb_town_night"), Volume = 0.08, When = "Night" },
-		Market = { Ids = {}, Volume = 0.4, When = "Day", Position = Vector3.new(0, 4, -100), RollOff = 70 },
+		-- market crowd: file RMS -28 dB, Volume 0.35 puts it at ~-37 dB like the fountain and forge
+		Market = {
+			Ids = Custom.list("lo_amb_market"),
+			Volume = 0.35,
+			When = "Day",
+			Position = Vector3.new(0, 4, -100),
+			RollOff = 70,
+		},
 		Fountain = {
 			Ids = Custom.list("lo_amb_fountain"),
 			Volume = 0.7,
@@ -739,8 +746,18 @@ local TownConfig = {
 			Position = Vector3.new(-18, 3, 12),
 			RollOff = 35,
 		},
-		Chickens = { Ids = {}, Volume = 0.45, When = "Day", Position = Vector3.new(56, 2, -22), RollOff = 45 },
+		-- coop clucking: file RMS -31 dB (clucks with short gaps), ~-36 dB in game
+		Chickens = {
+			Ids = Custom.list("lo_amb_chickens"),
+			Volume = 0.55,
+			When = "Day",
+			Position = Vector3.new(56, 2, -22),
+			RollOff = 45,
+		},
 	} :: { [string]: AmbientSound },
+	-- Client TownLife plays each loop as two crossfading copies (hides seams and repeats).
+	AmbientLoopOverlap = 3, -- seconds the two copies overlap
+	AmbientStartSpread = 0.4, -- the next copy starts at a random point in this first part of the file
 	-- One-shot sounds the server plays at the gate (empty = silent).
 	BridgeSoundIds = Custom.list("lo_bridge"),
 	BellSoundIds = Custom.list("lo_bell"),

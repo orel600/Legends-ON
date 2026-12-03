@@ -84,6 +84,12 @@ local CustomAudioIds = {
 	-- Arrow thwack: re-uploaded to group LegendsOn 3.12 (the RonRonNoa29 copy 75041634978325 is
 	-- refused in the group game). SoundFX falls back to the placeholder if it ever fails to load.
 	lo_hit_arrow = 80813122099121,
+	-- Town life (3.12): market crowd and chicken coop loops (TownConfig.Sounds), dog bark and cat
+	-- meow one-shots (TownsfolkConfig.Sounds). 0 until uploaded to group LegendsOn.
+	lo_amb_market = 0,
+	lo_amb_chickens = 0,
+	lo_dog_bark = 0,
+	lo_cat_meow = 0,
 } :: { [string]: number }
 
 local Ids = {}
