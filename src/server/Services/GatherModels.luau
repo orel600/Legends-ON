@@ -31,23 +31,30 @@ local LOOKS = {
 	Oak = {
 		Bark = Pal.WoodDark,
 		BarkLight = Pal.Wood,
-		Leaves = { Dark = C(54, 100, 46), Mid = C(76, 130, 56), Light = C(112, 164, 66) },
+		Leaves = { Dark = C(46, 128, 44), Mid = C(70, 162, 52), Light = C(132, 204, 70) },
 	},
 	Pine = {
 		Bark = C(88, 58, 40),
 		BarkLight = C(112, 76, 50),
-		Leaves = { Dark = C(40, 88, 60), Mid = C(52, 108, 68), Light = C(76, 134, 78) },
+		Leaves = { Dark = C(36, 112, 60), Mid = C(48, 138, 70), Light = C(84, 170, 84) },
 	},
 	Birch = {
 		Bark = C(226, 222, 208),
 		BarkLight = C(240, 236, 222),
 		Mark = C(52, 48, 46),
 		Root = C(128, 116, 100), -- the foot of a birch is grey-brown, not white
-		Leaves = { Dark = C(108, 150, 54), Mid = C(138, 176, 62), Light = C(178, 204, 84) },
+		Leaves = { Dark = C(104, 168, 52), Mid = C(140, 196, 60), Light = C(186, 222, 86) },
 	},
 	Granite = { Light = C(160, 156, 148), Mid = Pal.Stone, Dark = Pal.StoneDark },
 	Mossy = { Light = C(140, 142, 128), Mid = C(112, 114, 104), Dark = C(84, 88, 80), Moss = C(88, 136, 58) },
 	Sandstone = { Light = C(214, 180, 128), Mid = C(192, 152, 104), Dark = C(158, 118, 80) },
+	-- Nir 3.12: gathering trees and rocks must look different from the scenery ones, not wear a sign.
+	-- Theirs is vivid and "full of life" (fruit, blossom, cones; ore crystals on rocks); the scenery's
+	-- trees are grey-green (TownConfig.Palette.SceneryLeaves). The bits glow softly, so they read at night.
+	Fruit = { Oak = C(226, 62, 48), Pine = C(232, 150, 64), Birch = C(255, 236, 140) },
+	FruitCount = { Oak = 6, Pine = 5, Birch = 6 },
+	FruitSize = 1.1,
+	Ore = { Granite = C(255, 196, 70), Mossy = C(110, 230, 190), Sandstone = C(255, 150, 90) },
 	-- How often each look is picked (out of the total).
 	TreeOdds = { Oak = 45, Pine = 35, Birch = 20 },
 	RockOdds = { Granite = 45, Mossy = 30, Sandstone = 25 },
@@ -233,6 +240,28 @@ local function trimShadows(m: Model)
 	end
 end
 
+-- Fruit, blossom or cones on a gathering tree's crown (soft glow: they read at night too).
+local function fruit(top: Instance, random: Random, look: string, center: Vector3, radius: Vector3)
+	for i = 1, LOOKS.FruitCount[look] do
+		local angle = (i / LOOKS.FruitCount[look]) * math.pi * 2 + random:NextNumber(-0.3, 0.3)
+		local at = center
+			+ Vector3.new(
+				math.cos(angle) * radius.X,
+				random:NextNumber(-0.4, 0.4) * radius.Y,
+				math.sin(angle) * radius.Z
+			)
+		local p = part(
+			top,
+			"Fruit",
+			Vector3.one * LOOKS.FruitSize * random:NextNumber(0.85, 1.15),
+			CFrame.new(at) * CFrame.Angles(random:NextNumber(0, 1), random:NextNumber(0, 6), 0),
+			LOOKS.Fruit[look],
+			{ chunk = "Skip", deco = true }
+		)
+		p.Material = Enum.Material.Neon
+	end
+end
+
 -- ===== Trees =====
 
 -- A round oak: a thick trunk, one side branch and a cluster of faceted leaf blobs, light on top.
@@ -253,6 +282,7 @@ local function oak(m: Model, random: Random, f: number)
 	part(top, "CrownT", Vector3.new(6.5, 5.5, 6.5), CFrame.new(0.6, 29, 0.4) * CFrame.Angles(0.4, 1.1, -0.35), light, leaf)
 	part(top, "CrownH", Vector3.new(4.6, 3.6, 4.6), CFrame.new(-2.8, 27.4, -2.6) * CFrame.Angles(0.7, 0.4, 0.6), light, leaf)
 	-- stylua: ignore end
+	fruit(top, random, "Oak", Vector3.new(0, 23, 0), Vector3.new(6, 3, 6))
 end
 
 -- A tall pine: three crossed tents of needles, darker below, and a dark core.
@@ -279,6 +309,7 @@ local function pine(m: Model, random: Random, f: number)
 	part(top, "Crown", Vector3.new(5.5, 5.5, 5.5), CFrame.new(0, 17, 0) * CFrame.Angles(0.6, 0.78, 0.6), shades[1], {
 		chunk = "Leaf",
 	})
+	fruit(top, random, "Pine", Vector3.new(0, 15, 0), Vector3.new(5, 4, 5))
 end
 
 -- A slim birch: a white trunk with dark marks and a tall, light crown.
@@ -309,6 +340,7 @@ local function birch(m: Model, random: Random, f: number)
 	part(top, "CrownT", Vector3.new(5, 5.5, 5), CFrame.new(0.4, 29.5, 0.2) * CFrame.Angles(0.6, 0.9, 0.5), light, leaf)
 	part(top, "CrownH", Vector3.new(4, 4, 4), CFrame.new(2, 27, 2.2) * CFrame.Angles(0.7, 0.3, 0.6), light, leaf)
 	-- stylua: ignore end
+	fruit(top, random, "Birch", Vector3.new(0, 24, 0), Vector3.new(4.4, 4, 4.4))
 end
 
 local TREES: { [string]: (Model, Random, number) -> () } = { Oak = oak, Pine = pine, Birch = birch }
@@ -389,6 +421,18 @@ function GatherModels.rock(random: Random?): Model
 			jitter(look.Moss, 0.88),
 			{ chunk = "Leaf" }
 		)
+	end
+	-- Ore crystals through the top (Nir 3.12): a gathering rock shows what it holds.
+	local ore = LOOKS.Ore[lookName]
+	for i, at in
+		{
+			peakAt * CFrame.new(0.8, 1.6, 0.4) * CFrame.Angles(0.3, 0, 0.4),
+			knobAt * CFrame.new(-0.3, 1.3, 0.2) * CFrame.Angles(-0.4, 0.5, -0.3),
+			CFrame.new(2.6, 7.6, -2.4) * CFrame.Angles(0.5, 0.2, -0.6),
+		}
+	do
+		local crystal = part(top, "Ore", Vector3.new(0.9, 2.4 - i * 0.3, 0.9), at, ore, { chunk = "Skip", deco = true })
+		crystal.Material = Enum.Material.Neon
 	end
 	-- Pebbles around the foot.
 	for _ = 1, 2 do

@@ -233,6 +233,9 @@ local TownConfig = {
 		Banner = C(152, 30, 40),
 		Gold = C(214, 170, 62),
 		Leaves = { C(76, 130, 56), C(92, 148, 60), C(64, 112, 52) },
+		-- Nir 3.12: scenery trees grey-green and dull, so the vivid gathering trees (GatherModels) stand out
+		SceneryLeaves = { C(104, 116, 92), C(116, 126, 100), C(92, 104, 84) },
+		SceneryBark = C(84, 74, 66),
 		Skin = { C(234, 196, 160), C(198, 150, 110), C(150, 104, 72) },
 		WindowDay = C(54, 48, 46),
 		WindowNight = C(255, 196, 110),
