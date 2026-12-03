@@ -56,9 +56,10 @@ local CombatVFXConfig = {
 			Assassin = true,
 		} :: { [string]: boolean },
 		-- Use a class tint only once Orel has approved it (Tints/<Class>.Approved); until then that
-		-- class keeps the Warrior's approved colours. false = every class shows its own draft tint.
+		-- class takes FallbackTint. false = every class shows its own draft tint.
 		ApprovedTintsOnly = false,
-		FallbackTint = "Warrior",
+		-- ARI's catalogue v4 "General" palette: a character with no kit, or a kit with no Tints entry.
+		FallbackTint = "General",
 		WobbleCycles = 3, -- BOB PLACEHOLDER: full wobbles inside the template's WobbleSeconds
 		-- README budget: at most this many full lightning bursts alive per client; extra hits play
 		-- only the HitBurst flash and sparks.

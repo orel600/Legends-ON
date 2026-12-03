@@ -66,10 +66,14 @@ local function kitOf(character: Model): string?
 end
 
 -- The class colours A and B from the template's Tints/<Kit>, or the fallback class's.
-local function tintOf(fx: Instance, kit: string?): (Color3?, Color3?)
+type Palette = { [string]: Color3 }
+
+-- The class colours (A..D) from the template's Tints/<Kit>, else the fallback palette (General).
+local function tintOf(fx: Instance, kit: string?): Palette
+	local palette: Palette = {}
 	local tints = fx:FindFirstChild("Tints")
 	if not tints then
-		return nil, nil
+		return palette
 	end
 	local entry = if kit then tints:FindFirstChild(kit) else nil
 	if entry and Cfg.ApprovedTintsOnly and entry:GetAttribute("Approved") ~= true then
@@ -77,26 +81,39 @@ local function tintOf(fx: Instance, kit: string?): (Color3?, Color3?)
 	end
 	entry = entry or tints:FindFirstChild(Cfg.FallbackTint)
 	if not entry then
-		return nil, nil
+		return palette
 	end
-	local a, b = entry:GetAttribute("A"), entry:GetAttribute("B")
-	return (if typeof(a) == "Color3" then a else nil), (if typeof(b) == "Color3" then b else nil)
+	for name, value in entry:GetAttributes() do
+		if typeof(value) == "Color3" then
+			palette[name] = value
+		end
+	end
+	return palette
 end
 
--- Sets each piece's colour from its Tinted attribute ("A" / "B"; "" keeps the authored white).
-local function applyTint(root: Instance, a: Color3?, b: Color3?)
+-- Sets each piece's colour from its Tinted attribute (ARI's catalogue v4):
+--   "A".."D" : that palette colour;
+--   "X>Y"    : a gradient from X to Y over the particle's life (emitters and beams; a Part or a light
+--              takes X);
+--   ""       : keep the authored colour (the Dark* pieces stay black).
+local function applyTint(root: Instance, palette: Palette)
 	local pieces = root:GetDescendants()
 	table.insert(pieces, root)
 	for _, piece in pieces do
 		local which = piece:GetAttribute("Tinted")
-		local color = if which == "A" then a elseif which == "B" then b else nil
-		if not color then
+		if type(which) ~= "string" or which == "" then
 			continue
 		end
+		local fromKey, toKey = string.match(which, "^(%w+)>(%w+)$")
+		local from = palette[fromKey or which]
+		local to = if toKey then palette[toKey] else from
+		if not from or not to then
+			continue -- an unknown key: keep the authored colour rather than guess
+		end
 		if piece:IsA("ParticleEmitter") or piece:IsA("Beam") then
-			piece.Color = ColorSequence.new(color)
+			piece.Color = ColorSequence.new(from, to)
 		elseif piece:IsA("BasePart") or piece:IsA("Light") then
-			piece.Color = color
+			piece.Color = from
 		end
 	end
 end
@@ -303,7 +320,7 @@ local function placeBolt(points: { Attachment }, from: Vector3, to: Vector3, jit
 	end
 end
 
-local function newBolt(fx: Instance, pieces: number, holder: Instance, a: Color3?, b: Color3?): { Attachment }
+local function newBolt(fx: Instance, pieces: number, holder: Instance, palette: Palette): { Attachment }
 	local segment = fx:FindFirstChild("BoltSegment")
 	local points: { Attachment } = {}
 	for k = 0, pieces do
@@ -317,7 +334,7 @@ local function newBolt(fx: Instance, pieces: number, holder: Instance, a: Color3
 			for _, beamSource in segment:GetChildren() do
 				if beamSource:IsA("Beam") then
 					local beam = beamSource:Clone()
-					applyTint(beam, a, b)
+					applyTint(beam, palette)
 					beam.Attachment0 = points[k]
 					beam.Attachment1 = points[k + 1]
 					beam.Parent = holder
@@ -334,12 +351,12 @@ local function lightningAt(attacker: Model, target: Model)
 	if not fx or not burstSource then
 		return
 	end
-	local a, b = tintOf(fx, kitOf(attacker))
+	local palette = tintOf(fx, kitOf(attacker))
 	local hit = target:GetPivot().Position
 
 	-- The flash and sparks, every hit.
 	local burst = burstSource:Clone() :: Attachment
-	applyTint(burst, a, b)
+	applyTint(burst, palette)
 	burst.Parent = workspace.Terrain
 	burst.WorldPosition = hit
 	emitAll(burst)
@@ -379,10 +396,10 @@ local function lightningAt(attacker: Model, target: Model)
 		local reachMin, reachMax = num(fx, "ReachMin", 1.8), num(fx, "ReachMax", 3.4)
 		local jitter, tipJitter = num(fx, "BoltJitter", 0.5), num(fx, "TipBoltJitter", 0.35)
 		for _ = 1, math.floor(num(fx, "BoltCount", 5)) do
-			table.insert(bolts, newBolt(fx, pieces, burst, a, b))
+			table.insert(bolts, newBolt(fx, pieces, burst, palette))
 		end
 		local tip = weaponTip(attacker)
-		tipBolt = if tip then newBolt(fx, pieces, burst, a, b) else nil
+		tipBolt = if tip then newBolt(fx, pieces, burst, palette) else nil
 		local tipPoints = tipBolt
 
 		local function reroll()
@@ -460,8 +477,7 @@ local function onAttackStarted(attacker: Model, actionId: string)
 	local crackle = tip:FindFirstChild("Crackle")
 	if not crackle or not crackle:IsA("ParticleEmitter") then
 		local clone = source:Clone()
-		local a, b = tintOf(fx, kit)
-		applyTint(clone, a, b)
+		applyTint(clone, tintOf(fx, kit))
 		clone.Enabled = false
 		clone.Parent = tip
 		crackle = clone
