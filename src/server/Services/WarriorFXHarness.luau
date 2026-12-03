@@ -31,6 +31,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
+local ActionState = require(script.Parent.ActionState)
 local AttackService = require(script.Parent.AttackService)
 local GuardService = require(script.Parent.GuardService)
 local LayersCfg = require(ReplicatedStorage.Shared.Config.WarriorLayersConfig)
@@ -72,6 +73,9 @@ local function dummyFor(character: Model, root: BasePart): Model
 		end
 	end
 	if best then
+		if typeof(best:GetAttribute("WFXHome")) ~= "CFrame" then
+			best:SetAttribute("WFXHome", best:GetPivot()) -- dummyHits puts it back here
+		end
 		return best
 	end
 	-- to the front-right, not straight ahead: the default camera behind you then sees both of you
@@ -83,7 +87,9 @@ local function dummyFor(character: Model, root: BasePart): Model
 	local front = root.Position + look * Harness.DummyDistance
 	local hit = workspace:Raycast(front + Vector3.yAxis * 5, Vector3.yAxis * -50, params)
 	local yaw = math.deg(math.atan2(look.X, look.Z)) + 180 -- facing you
-	return NpcService.spawn(Harness.DummyType, if hit then hit.Position else front, NpcService.getFolder(), yaw)
+	local dummy = NpcService.spawn(Harness.DummyType, if hit then hit.Position else front, NpcService.getFolder(), yaw)
+	dummy:SetAttribute("WFXHome", dummy:GetPivot()) -- dummyHits puts it back here
+	return dummy
 end
 
 local function seconds(actionId: string): number
@@ -97,6 +103,19 @@ local function dummyHits(dummy: Model, character: Model)
 	if not from or not to then
 		return
 	end
+	-- QUINN 12.03: in the layer samples' B pass the dummy never swung. A's parry (and the hero's own
+	-- hits since) left it stunned / busy / knocked away, so reset it first: back home, Idle, no cooldowns.
+	local home = dummy:GetAttribute("WFXHome")
+	if typeof(home) ~= "CFrame" then
+		dummy:SetAttribute("WFXHome", dummy:GetPivot())
+	elseif (home.Position - dummy:GetPivot().Position).Magnitude > 1 then
+		dummy:PivotTo(home)
+	end
+	if not ActionState.canAct(dummy) then
+		ActionState.interrupt(dummy, "wfx harness reset", "Idle", 0)
+	end
+	ActionState.resetCooldowns(dummy)
+	from = rootOf(dummy) or from
 	local look = flat(to.Position - from.Position)
 	dummy:PivotTo(CFrame.lookAt(dummy:GetPivot().Position, dummy:GetPivot().Position + look))
 	local reason =
@@ -401,6 +420,9 @@ function Harness.run(player: Player, character: Model, args: { string })
 				-- every layered action in sample A, then B (skill cooldowns apply: a skill still cooling
 				-- down prints its reason and the run goes on)
 				for _, pick in { "A", "B" } do
+					if pick == "B" then
+						task.wait(Harness.GapSeconds) -- let A's last parry stun run out (dummyHits also resets)
+					end
 					ReplicatedStorage:SetAttribute("LayerSample", pick)
 					for _, step in LayersCfg.LayerActions do
 						label(player, `Layers sample {pick}: {step}`)
