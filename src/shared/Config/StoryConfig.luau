@@ -126,14 +126,6 @@ local StoryConfig = {
 	Ui = {
 		-- Asta's #160 run: lighting the Beacon was no moment (it already burned). The flare when your
 		-- wood lights it, settling to the normal fire over SettleSeconds.
-		-- Nir 3.12 ("how do you chop trees?"): over the nearest tree while a Bring-wood step wants wood
-		GatherHint = {
-			Text = "Walk up close: you chop by yourself",
-			Range = 60, -- studs: trees farther away get no hint
-			HideWithin = 9, -- studs: this close you are already chopping
-			Height = 12, -- studs above the tree's pivot
-			CheckSeconds = 0.5,
-		},
 		BeaconLit = {
 			FlareSize = 14,
 			FlareHeat = 18,

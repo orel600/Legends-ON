@@ -200,7 +200,38 @@ local function setGlow(model: Model)
 	end
 end
 
+-- Nir 3.12: "does it work with every tree?" Only the gathering trees and rocks do, and they looked
+-- like the forest's. A small chip over each one says which (and what to do), seen from up close.
+local Chip = GatherConfig.NodeChip
+local function addChip(model: Model)
+	local stump = model:FindFirstChild("Stump")
+	if not (stump and stump:IsA("BasePart")) or model:FindFirstChild("GatherChip") then
+		return
+	end
+	local board = Instance.new("BillboardGui")
+	board.Name = "GatherChip"
+	board.Size = UDim2.fromOffset(Chip.Width, Chip.Height)
+	board.StudsOffsetWorldSpace = Vector3.new(0, model:GetExtentsSize().Y + Chip.Above, 0)
+	board.MaxDistance = Chip.MaxDistance
+	board.LightInfluence = 0
+	board.Adornee = stump
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundColor3 = Color3.fromRGB(30, 24, 18)
+	label.BackgroundTransparency = 0.25
+	label.Font = Enum.Font.FredokaOne
+	label.TextScaled = true
+	label.TextColor3 = Chip.Color
+	label.Text = if kindOf(model) == "Tree" then Chip.TreeText else Chip.RockText
+	label.Parent = board
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0.5, 0)
+	corner.Parent = label
+	board.Parent = model
+end
+
 local function watchNode(model: Model)
+	addChip(model)
 	setGlow(model)
 	model:GetAttributeChangedSignal(GatherFunConfig.GoldenAttribute):Connect(function()
 		setGlow(model)

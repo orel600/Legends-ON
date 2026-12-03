@@ -15,7 +15,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
-local GatherConfig = require(ReplicatedStorage.Shared.Config.GatherConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
 local CustomAudioIds = require(ReplicatedStorage.Shared.Config.CustomAudioIds)
 local StoryConfig = require(ReplicatedStorage.Shared.Config.StoryConfig)
@@ -663,65 +662,6 @@ function Story.start()
 	player:GetAttributeChangedSignal("StoryNpc"):Connect(refreshNpcs)
 	player:GetAttributeChangedSignal("StoryObject"):Connect(refreshObjects)
 	player:GetAttributeChangedSignal("StoryLit"):Connect(refreshObjects)
-
-	-- Nir 3.12: "how do you chop trees?" Gathering is automatic (stand close, the hero swings by himself),
-	-- but nothing said so on the Beacon step. While a Bring-wood step wants more wood, the nearest tree
-	-- in range carries a hint.
-	local Hint = Ui.GatherHint
-	local woodGoal: { [string]: number } = {} -- story object id -> wood it wants
-	for _, chapter in StoryConfig.Chapters do
-		for _, step in chapter.Steps do
-			if step.Kind == "Bring" and step.Item == "Wood" and step.Object then
-				woodGoal[step.Object] = step.Goal or 1
-			end
-		end
-	end
-	local hint = Instance.new("BillboardGui")
-	hint.Name = "GatherHint"
-	hint.Size = UDim2.fromOffset(230, 44)
-	hint.StudsOffsetWorldSpace = Vector3.new(0, Hint.Height, 0)
-	hint.AlwaysOnTop = true
-	hint.LightInfluence = 0
-	hint.Enabled = false
-	local hintText = Instance.new("TextLabel")
-	hintText.BackgroundColor3 = Theme.PanelColor
-	hintText.BackgroundTransparency = 0.2
-	hintText.Size = UDim2.fromScale(1, 1)
-	hintText.Font = Theme.Font
-	hintText.TextScaled = true
-	hintText.TextColor3 = GOLD
-	hintText.Text = Hint.Text
-	hintText.Parent = hint
-	UiKit.corner(hintText, 8)
-	hint.Parent = player:WaitForChild("PlayerGui")
-	task.spawn(function()
-		while true do
-			task.wait(Hint.CheckSeconds)
-			local object = player:GetAttribute("StoryObject")
-			local goal = if type(object) == "string" then woodGoal[object] else nil
-			local wood = player:GetAttribute("Wood")
-			local at = here()
-			local best: Model? = nil
-			if goal and at and (type(wood) ~= "number" or wood < goal) then
-				local folder = workspace:FindFirstChild(GatherConfig.FolderName)
-				local bestDistance = Hint.Range
-				for _, node in if folder then folder:GetDescendants() else {} do
-					if node:IsA("Model") and string.match(node.Name, "^Tree%d+$") then
-						local distance = (node:GetPivot().Position - at).Magnitude
-						if distance < bestDistance then
-							best, bestDistance = node, distance
-						end
-					end
-				end
-				-- close enough to be chopping already: the swing says it all
-				if best and bestDistance < Hint.HideWithin then
-					best = nil
-				end
-			end
-			hint.Adornee = best
-			hint.Enabled = best ~= nil
-		end
-	end)
 end
 
 return Story

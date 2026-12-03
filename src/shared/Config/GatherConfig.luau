@@ -51,6 +51,17 @@ local GatherConfig = {
 	RegrowNudgeSeconds = 4, -- after waiting this long, players in the way are stepped out of it
 	NudgeGap = 3, -- studs beyond the node's edge they are put
 	ShowDistance = 150, -- clients skip drawing a show farther than this (the gatherer always sees theirs)
+	-- Nir 3.12 ("does it work with every tree?"): only these nodes gather, and they looked like the
+	-- forest's trees. A chip over each one (client GatherJuice).
+	NodeChip = {
+		TreeText = "CHOP: walk up",
+		RockText = "MINE: walk up",
+		Color = Color3.fromRGB(150, 210, 110),
+		Width = 120,
+		Height = 26,
+		Above = 1.5, -- studs over the node's top
+		MaxDistance = 70,
+	},
 
 	Resources = {
 		Tree = {
