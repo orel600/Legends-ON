@@ -1,0 +1,8 @@
+{
+    "permissions":  {
+                        "allow":  [
+                                      "Bash(agent-desktop *)",
+                                      "PowerShell(agent-desktop *)"
+                                  ]
+                    }
+}
