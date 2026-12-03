@@ -20,7 +20,8 @@ local WarriorFXConfig = {
 
 	-- Which actions WarriorFX owns when UseNew is on (by pattern), and their swing / impact recipes.
 	-- The combo's last step (ComboNext nil: hit 3, or hit 4 with the 4-hit pick) takes the Finisher ones.
-	-- Actions not matched stay on the legacy path (Lunge, Whirlwind and the skills come in steps 5-6).
+	-- The strike is the clip's (CharacterAnimator phases / "Hit" marker) when one plays, else the
+	-- server's ActionState turning "Active" (skills have no clips): never a client timer.
 	Actions = {
 		{
 			Pattern = "^WarriorCombo%d+$",
@@ -29,7 +30,41 @@ local WarriorFXConfig = {
 			FinisherSwing = "Finisher",
 			FinisherImpact = "Heavy",
 		},
-	} :: { { Pattern: string, Swing: string, Impact: string, FinisherSwing: string, FinisherImpact: string } },
+		-- Q3: Piercing Lunge, or Rising Cut (the Launcher pick)
+		{
+			Pattern = "^WarriorSpecial$",
+			Pick = { Name = "Special", Value = "Lunge" },
+			Swing = "Lunge",
+			Impact = "Pierce",
+		},
+		{
+			Pattern = "^WarriorSpecial$",
+			Pick = { Name = "Special", Value = "Launcher" },
+			Swing = "Finisher",
+			Impact = "Hit",
+		},
+		-- Q2: the charged Whirlwind release, or Overhead Break
+		{ Pattern = "^WarriorCharge$", Pick = { Name = "Charge", Value = "Spin" }, Swing = "Spin", Impact = "Hit" },
+		{
+			Pattern = "^WarriorCharge$",
+			Pick = { Name = "Charge", Value = "Overhead" },
+			Swing = "Finisher",
+			Impact = "Heavy",
+		},
+		-- the three class skills
+		{ Pattern = "^ClassWarriorWhirl$", Swing = "Spin", Impact = "Hit" },
+		{ Pattern = "^ClassWarriorCry$", Swing = "Cry", Impact = "Hit" },
+		{ Pattern = "^ClassWarriorSkyfall$", Swing = "Skyfall", Impact = "Heavy" },
+	} :: {
+		{
+			Pattern: string,
+			Pick: { Name: string, Value: string }?, -- only with this kit pick (Kits.choicesFor("Warrior"))
+			Swing: string,
+			Impact: string,
+			FinisherSwing: string?,
+			FinisherImpact: string?,
+		}
+	},
 
 	-- Phase 1 decision 1 (Orel, 3.12). Red ONLY for the parry. No gold anywhere.
 	Colors = {
@@ -56,6 +91,7 @@ local WarriorFXConfig = {
 		ParticlesPerEffect = 40,
 		ParticlesWholeKit = 120, -- live, all Warriors on this client together
 		LightsPerEffect = 1,
+		LightsAtOnce = 2, -- live impact / cast lights on this client (a 10-target spin lights 2)
 		SoundLayersPerAction = 3,
 		SoundsAtOnce = 6,
 		CleanupSlackSeconds = 0.5, -- every instance gone within its lifetime + this
@@ -96,11 +132,16 @@ local WarriorFXConfig = {
 		} :: { [string]: { string } },
 	},
 
-	-- Swing recipes (at the strike: the "Hit" marker, or the strike phase start without one).
+	-- Swing recipes, at the strike. TrailColor nil = no blade trail (Battle Cry is a roar, not a cut).
+	-- Cast = an Impacts recipe played at the Warrior's own feet at the strike (rings, the landing).
 	Swings = {
 		Cut = { TrailColor = "Body", TrailTip = "Edge", Sound = "Swing" },
 		Finisher = { TrailColor = "Energy", TrailTip = "Edge", Sound = "Swing" },
-	} :: { [string]: { TrailColor: string, TrailTip: string, Sound: string } },
+		Lunge = { TrailColor = "Energy", TrailTip = "Core", Sound = "Lunge" }, -- the purple cut line
+		Spin = { TrailColor = "Body", TrailTip = "Edge", Sound = "Spin", Cast = "SpinRing" },
+		Cry = { Sound = "Cry", Cast = "CryRing" },
+		Skyfall = { TrailColor = "Edge", TrailTip = "Core", Sound = "Skyfall", Cast = "SkyfallLand" },
+	} :: { [string]: { TrailColor: string?, TrailTip: string?, Sound: string, Cast: string? } },
 
 	-- Impact recipes, at hitPos on the server's confirm. Counts before the quality scale; each recipe
 	-- must stay within Budget.ParticlesPerEffect at scale 1 (WarriorFX checks and trims).
@@ -142,6 +183,37 @@ local WarriorFXConfig = {
 			-- Client-only post pulse for the PARRIER only, 0.1 s (the brief), never permanent.
 			Pulse = { Seconds = 0.1, Contrast = 0.25, Saturation = -0.3, TintColor = "Parry" },
 		},
+		-- Lunge through one enemy: a thin bright pierce, purple accent.
+		Pierce = {
+			Flash = { Count = 1, Size = 2.6, Color = "Core", Lifetime = 0.12 },
+			Sparks = { Count = 16, Size = 0.3, Color = "Energy", Speed = 36, Lifetime = 0.22 },
+			Shards = { Count = 5, Size = 0.3, Color = "Dark", Speed = 22, Lifetime = 0.3 },
+			Light = { Brightness = 4, Range = 9, Color = "Energy", Seconds = 0.08 },
+			Sounds = { "HitTransient", "HitBody", "HitThump" },
+		},
+		-- Casts (at the Warrior's feet, at the strike).
+		SpinRing = {
+			Sparks = { Count = 16, Size = 0.35, Color = "Edge", Speed = 26, Lifetime = 0.3 },
+			Smoke = { Count = 4, Size = 2.2, Color = "Dark", Speed = 6, Lifetime = 0.5 },
+			Ring = { Color = "Body", From = 2, To = 12, Seconds = 0.3 }, -- <= 2 x ClassSkillConfig.Fx.MaxGroundStuds
+			Sounds = {},
+		},
+		CryRing = {
+			Flash = { Count = 1, Size = 4, Color = "Energy", Lifetime = 0.15 },
+			Sparks = { Count = 18, Size = 0.4, Color = "Energy", Speed = 22, Lifetime = 0.4 },
+			Ring = { Color = "Energy", From = 2, To = 12, Seconds = 0.35 },
+			Light = { Brightness = 4, Range = 14, Color = "Energy", Seconds = 0.15 },
+			Sounds = {},
+		},
+		SkyfallLand = {
+			Flash = { Count = 1, Size = 5, Color = "Core", Lifetime = 0.16 },
+			Sparks = { Count = 18, Size = 0.45, Color = "Edge", Speed = 32, Lifetime = 0.35 },
+			Shards = { Count = 8, Size = 0.45, Color = "Dark", Speed = 24, Lifetime = 0.45 },
+			Smoke = { Count = 6, Size = 3, Color = "Dark", Speed = 6, Lifetime = 0.6 },
+			Ring = { Color = "Edge", From = 2, To = 12, Seconds = 0.3 },
+			Light = { Brightness = 5, Range = 14, Color = "Edge", Seconds = 0.14 },
+			Sounds = {}, -- the Heavy impact on the target carries the landing's sound
+		},
 	} :: { [string]: any },
 
 	-- Sounds: every key is a list of variants (>= 3 for frequent ones), played with a random pitch.
@@ -153,7 +225,27 @@ local WarriorFXConfig = {
 		FinisherBody = {} :: { string },
 		BlockRing = {} :: { string },
 		Parry = {} :: { string },
+		Lunge = {} :: { string },
+		Spin = {} :: { string },
+		Cry = {} :: { string },
+		Skyfall = {} :: { string },
 	},
+	-- PLACEHOLDERS until ARI's takes land (MAX 3.12: placeholders, swap the ids later): Roblox's
+	-- built-in sounds, used for a key whose list above is empty while UsePlaceholderSounds is on.
+	UsePlaceholderSounds = true,
+	SoundPlaceholders = {
+		Swing = { "rbxasset://sounds/swordlunge.wav", "rbxasset://sounds/unsheath.wav" },
+		HitTransient = { "rbxasset://sounds/snap.wav" },
+		HitBody = { "rbxasset://sounds/hit.wav" },
+		HitThump = { "rbxasset://sounds/collide.wav" },
+		FinisherBody = { "rbxasset://sounds/collide.wav", "rbxasset://sounds/hit.wav" },
+		BlockRing = { "rbxasset://sounds/electronicpingshort.wav" },
+		Parry = { "rbxasset://sounds/electronicpingshort.wav", "rbxasset://sounds/snap.wav" },
+		Lunge = { "rbxasset://sounds/swordlunge.wav" },
+		Spin = { "rbxasset://sounds/unsheath.wav", "rbxasset://sounds/swordlunge.wav" },
+		Cry = { "rbxasset://sounds/electronicpingshort.wav" },
+		Skyfall = { "rbxasset://sounds/swordlunge.wav" },
+	} :: { [string]: { string } },
 	SoundVolume = 0.6,
 	PitchJitter = 0.06, -- +-6 %
 	SoundRollOff = { Min = 8, Max = 90 },

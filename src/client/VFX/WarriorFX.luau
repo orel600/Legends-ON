@@ -22,7 +22,9 @@ local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 
 local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
+local Kits = require(ReplicatedStorage.Shared.Kits)
 local Cfg = require(ReplicatedStorage.Shared.Config.WarriorFXConfig)
+local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
 local CharacterAnimator = require(script.Parent.Parent.CharacterAnimator)
 
@@ -34,6 +36,7 @@ local LOG_ATTRIBUTE = "WarriorFXLog" -- Studio: print counts per effect
 
 local liveParticles = 0 -- this client, all Warriors
 local liveSounds = 0
+local liveLights = 0
 local lastVariant: { [string]: string } = {}
 local trails: { [Model]: Trail } = setmetatable({}, { __mode = "k" }) :: any
 local markerHooked: { [AnimationTrack]: boolean } = setmetatable({}, { __mode = "k" }) :: any
@@ -79,22 +82,27 @@ local function recipesFor(actionId: unknown): (string?, string?)
 	for _, rule in Cfg.Actions do
 		if string.match(actionId, rule.Pattern) then
 			local action = Actions.get(actionId)
-			local last = action ~= nil and action.ComboNext == nil
-			return if last then rule.FinisherSwing else rule.Swing, if last then rule.FinisherImpact else rule.Impact
+			local pick = rule.Pick
+			if pick and Kits.choicesFor("Warrior")[pick.Name] ~= pick.Value then
+				continue -- this rule is for the other pick (Overhead / Spin, Launcher / Lunge)
+			end
+			local last = rule.FinisherSwing ~= nil and action ~= nil and action.ComboNext == nil
+			return if last then rule.FinisherSwing else rule.Swing,
+				if last and rule.FinisherImpact then rule.FinisherImpact else rule.Impact
 		end
 	end
 	return nil, nil
 end
 
--- True when WarriorFX plays this Warrior action, so the legacy modules stay quiet for it. Only when
--- the attacker's clip plays on this client: the swing syncs to its phases, and without a clip
--- (no rig, or no clip for the action) the legacy path keeps the whole action.
+-- True when WarriorFX plays this Warrior action, so the legacy modules stay quiet for it. The strike
+-- syncs to the clip's phases when one plays here, else to the server's ActionState ("Active").
 function WarriorFX.owns(attacker: Instance?, actionId: unknown): boolean
 	local swing = recipesFor(actionId)
-	return swing ~= nil
-		and kitOf(attacker) == "Warrior"
-		and WarriorFX.useNew()
-		and CharacterAnimator.playsAttack(attacker :: Model, actionId :: string)
+	return swing ~= nil and kitOf(attacker) == "Warrior" and WarriorFX.useNew()
+end
+
+local function clipPlays(character: Model, actionId: string): boolean
+	return CharacterAnimator.playsAttack(character, actionId)
 end
 
 -- True when WarriorFX plays this CombatEvent "Hit" (the legacy impact and hit sound skip it): an
@@ -144,6 +152,9 @@ end
 
 local function pickVariant(key: string): string?
 	local list = (Cfg.Sounds :: any)[key] :: { string }?
+	if (not list or #list == 0) and Cfg.UsePlaceholderSounds then
+		list = Cfg.SoundPlaceholders[key] -- PLACEHOLDER until ARI's take for this key lands
+	end
 	if not list or #list == 0 then
 		return nil
 	end
@@ -279,11 +290,15 @@ end
 
 local function light(holder: Attachment, spec: any): number
 	local _, lightsOn = quality()
-	if not spec or not lightsOn then
-		return 0
+	if not spec or not lightsOn or liveLights >= Cfg.Budget.LightsAtOnce then
+		return 0 -- (a multi-target hit lights only the first few)
 	end
 	local seconds = spec.Seconds / timeScale()
 	local point = Instance.new("PointLight")
+	liveLights += 1
+	point.Destroying:Once(function()
+		liveLights -= 1
+	end)
 	point.Color = color(spec.Color)
 	point.Brightness = spec.Brightness
 	point.Range = spec.Range
@@ -387,7 +402,10 @@ local function trailOn(character: Model, swingName: string, on: boolean)
 	end
 	local swing = Cfg.Swings[swingName]
 	local from, to = swordOf(character)
-	if not swing or not from or not to or not from.Parent then
+	if not swing or not swing.TrailColor or not from or not to or not from.Parent then
+		if existing then
+			existing.Enabled = false -- this action draws no trail (a roar)
+		end
 		return
 	end
 	local trail = existing
@@ -413,7 +431,7 @@ local function trailOn(character: Model, swingName: string, on: boolean)
 	end
 	local t = trail :: Trail
 	t.Lifetime = Cfg.Trail.Lifetime / timeScale()
-	t.Color = ColorSequence.new(color(swing.TrailColor), color(swing.TrailTip))
+	t.Color = ColorSequence.new(color(swing.TrailColor :: string), color(swing.TrailTip or swing.TrailColor :: string))
 	t.Enabled = true
 end
 
@@ -425,6 +443,15 @@ local function onStrike(character: Model, actionId: string)
 	trailOn(character, swingName, true)
 	local swing = Cfg.Swings[swingName]
 	local local_ = character == Players.LocalPlayer.Character
+	if swing and swing.Cast then
+		-- the cast at the Warrior's feet (the spin's ring, the roar, the landing)
+		local root = character:FindFirstChild("HumanoidRootPart")
+		local humanoid = character:FindFirstChildOfClass("Humanoid")
+		if root and root:IsA("BasePart") then
+			local drop = if humanoid then humanoid.HipHeight + root.Size.Y / 2 else 2.5
+			impact(swing.Cast, root.Position - Vector3.yAxis * drop, false)
+		end
+	end
 	local predicted = predictedAt -- (the server may chain Combo1 into 2 or 3: any cut counts)
 	-- The local player heard the whoosh on input already (unless that was long ago, e.g. rejected).
 	if swing and not (local_ and predicted and os.clock() - predicted < 1) then
@@ -443,7 +470,28 @@ local function onStrike(character: Model, actionId: string)
 	end
 end
 
+local function hookMarker(character: Model, track: AnimationTrack)
+	if markerHooked[track] then
+		return
+	end
+	markerHooked[track] = true
+	track:GetMarkerReachedSignal("Hit"):Connect(function()
+		local current = currentAction[character]
+		if current then
+			currentAction[character] = nil -- once per strike, however many markers the clip has
+			onStrike(character, current)
+		end
+	end)
+end
+
 local function onPhase(character: Model, actionId: string, phase: number, track: AnimationTrack?)
+	if phase == 1 and Cfg.HitMarkers and track and WarriorFX.owns(character, actionId) then
+		-- Armed from the windup: a one-clip action can reach its marker before phase 2 is announced.
+		trailOn(character, "", false)
+		currentAction[character] = actionId
+		hookMarker(character, track)
+		return
+	end
 	if phase ~= 2 then
 		-- Windup, recovery, or the clip stopped early (0: stun, a cancel): no strike in progress, so no
 		-- trail and no pending marker, whatever the flag says now.
@@ -457,19 +505,55 @@ local function onPhase(character: Model, actionId: string, phase: number, track:
 	-- With Cfg.HitMarkers on (ARI's clips carry a "Hit" marker at frame 0 of *_Strike) the marker
 	-- drives the swing; without it the strike phase start is that same frame. Never both.
 	if Cfg.HitMarkers then
-		currentAction[character] = actionId
-		if not markerHooked[track] then
-			markerHooked[track] = true
-			track:GetMarkerReachedSignal("Hit"):Connect(function()
-				local current = currentAction[character]
-				if current then
-					currentAction[character] = nil -- once per strike, however many markers the clip has
-					onStrike(character, current)
-				end
-			end)
-		end
+		hookMarker(character, track) -- (armed at phase 1; a marker already passed has struck)
 	else
 		onStrike(character, actionId)
+	end
+end
+
+-- No clip for this action on this client (the skills, an action with no clip for its pick, a far
+-- rig): the server's ActionState drives the strike instead - "Active" is the strike, anything after
+-- it ends it. Replicated state, not a client timer. One connection per Warrior character.
+local pendingState: { [Model]: string } = setmetatable({}, { __mode = "k" }) :: any -- character -> actionId
+local stateHooked: { [Model]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+
+local function onStateChanged(character: Model)
+	local state = character:GetAttribute(CombatConfig.ActionStateAttribute)
+	local actionId = pendingState[character]
+	if state == "Active" then
+		if actionId then
+			onStrike(character, actionId)
+		end
+	elseif state ~= "Windup" then
+		if actionId then
+			pendingState[character] = nil
+			trailOn(character, "", false)
+		end
+	end
+end
+
+local function onAttackStarted(payload: { [string]: any })
+	local attacker, actionId = payload.attacker, payload.actionId
+	if typeof(attacker) == "Instance" and attacker:IsA("Model") then
+		pendingState[attacker] = nil -- any new action ends the last one's pending strike
+	end
+	if not WarriorFX.owns(attacker, actionId) then
+		return
+	end
+	local character = attacker :: Model
+	if clipPlays(character, actionId) then
+		pendingState[character] = nil -- the clip's phases drive this one
+		return
+	end
+	pendingState[character] = actionId
+	if not stateHooked[character] then
+		stateHooked[character] = true
+		character:GetAttributeChangedSignal(CombatConfig.ActionStateAttribute):Connect(function()
+			onStateChanged(character)
+		end)
+	end
+	if character:GetAttribute(CombatConfig.ActionStateAttribute) == "Active" then
+		onStrike(character, actionId) -- the windup was 0 or the state arrived first
 	end
 end
 
@@ -529,7 +613,7 @@ end
 function WarriorFX.start()
 	if WarriorFX.useNew() then
 		for key, list in Cfg.Sounds do
-			if #list == 0 then
+			if #list == 0 and not (Cfg.UsePlaceholderSounds and Cfg.SoundPlaceholders[key]) then
 				warn(`[WarriorFX] no sound ids for "{key}" yet: that layer is silent (the legacy one is off)`)
 			end
 		end
@@ -541,6 +625,8 @@ function WarriorFX.start()
 		end
 		if kind == "Hit" then
 			onHit(payload)
+		elseif kind == "AttackStarted" then
+			onAttackStarted(payload)
 		elseif kind == "Guarded" then
 			onGuarded(payload)
 		elseif kind == "Parried" then

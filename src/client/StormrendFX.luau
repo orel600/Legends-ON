@@ -598,18 +598,24 @@ function chargeStateChanged(sword: Sword)
 	if not weld then
 		return
 	end
+	-- WarriorFX plays the charge: the blade still winds back (motion), but no legacy arc surge.
+	local surge = not WarriorFX.owns(sword.owner, "WarriorCharge")
 	local hold = StormrendConfig.ChargeHold
 	sword.swingToken += 1
 	if sword.swing then
 		sword.swing:Cancel()
 	end
 	if charging and (CharacterAnimator.playsState(sword.owner, "Charging") or HeroPose.drives(sword.owner)) then
-		sword.surgeUntil = math.huge -- the arcs surge; the charge clip moves the arm, no weld wind-back
+		if surge then
+			sword.surgeUntil = math.huge -- the arcs surge; the charge clip moves the arm, no weld wind-back
+		end
 		weld.C0 = sword.restC0
 		return
 	end
 	if charging then
-		sword.surgeUntil = math.huge
+		if surge then
+			sword.surgeUntil = math.huge
+		end
 		local tween = TweenService:Create(
 			weld,
 			TweenInfo.new(hold.Seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
@@ -790,7 +796,9 @@ local function onAttack(attacker: Model, actionId: string)
 	local windup = action.Windup
 	local strike = action.Active
 	local total = windup + math.max(strike, StormrendConfig.StrikeMinSeconds) + StormrendConfig.ReturnSeconds
-	sword.surgeUntil = os.clock() + total
+	if not quiet then
+		sword.surgeUntil = os.clock() + total
+	end
 	local light = if quiet then nil else sword.light
 	if light then
 		light.Brightness = sword.lightBase * StormrendConfig.SurgeLightMultiplier

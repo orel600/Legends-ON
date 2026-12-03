@@ -497,7 +497,7 @@ local CombatConfig = {
 		--   /dbg dummyattack <action>      nearest NPC uses <action> on you once
 		--   /dbg dummyloop <action> <s>    nearest NPC uses <action> on you every <s> seconds
 		--   /dbg dummystop                 stop all dummy loops
-		--   /dbg wfx new|old|speed|log|combo|guard|blocked|parry|all   Warrior effects bench (WarriorFXHarness)
+		--   /dbg wfx new|old|speed|log|combo|guard|blocked|parry|special|charge|whirl|cry|skyfall|all   Warrior effects bench
 		--   /dbg ping <ms> | ping off      pretend your measured ping is <ms> (tests the guard rewind cap)
 		--   /dbg kit <name> | kit none     give yourself a kit (respawns you)
 		--   /dbg kit show                  print the tank's 5 picks in force

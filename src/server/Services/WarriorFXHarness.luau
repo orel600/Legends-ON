@@ -10,7 +10,10 @@
 --   /dbg wfx guard              raise your guard for 1.5 s
 --   /dbg wfx blocked            the dummy hits your raised guard (after the parry window)
 --   /dbg wfx parry              the dummy hits you inside the parry window
---   /dbg wfx all                combo, guard, blocked, parry, one after another
+--   /dbg wfx special            Q3: Piercing Lunge (or Rising Cut, with that pick)
+--   /dbg wfx charge             Q2: hold and release the charge (Whirlwind or Overhead Break)
+--   /dbg wfx whirl | cry | skyfall   the class skills (cooldowns apply; level is not checked)
+--   /dbg wfx all                combo, guard, blocked, parry, then special, charge and the skills
 --
 -- You must be the Warrior ("/dbg kit warrior"). A dummy is spawned in front of you when none is near.
 -- The switches are ReplicatedStorage attributes, which WarriorFX reads only in Studio.
@@ -90,9 +93,9 @@ local function dummyHits(dummy: Model, character: Model)
 end
 
 local function combo(character: Model, root: BasePart, dummy: Model)
-	print("[WFX] combo: cuts 1, 2, 3")
+	print("[WFX] combo: every cut to the finisher")
 	local stepId = Harness.ComboAction
-	for step = 1, 3 do
+	for step = 1, 6 do -- (3 cuts, or 4 with that pick; the finisher ends it)
 		local aim = flat(dummy:GetPivot().Position - root.Position)
 		local reason = AttackService.tryStartAction(character, Harness.ComboAction, aim, nil, 1)
 		if reason then
@@ -101,7 +104,10 @@ local function combo(character: Model, root: BasePart, dummy: Model)
 		end
 		task.wait(seconds(stepId) + 0.05)
 		local action = Actions.get(stepId)
-		stepId = if action and action.ComboNext then action.ComboNext else Harness.ComboAction
+		if not action or not action.ComboNext then
+			return
+		end
+		stepId = action.ComboNext
 	end
 end
 
@@ -143,6 +149,36 @@ local function guardedHit(character: Model, dummy: Model, landAfter: number, lab
 	GuardService.stopGuard(character)
 end
 
+-- One action at the dummy (Skyfall locks on to it). Waits the action's length.
+local function cast(character: Model, root: BasePart, dummy: Model, actionId: string)
+	print(`[WFX] {actionId}`)
+	local aim = flat(dummy:GetPivot().Position - root.Position)
+	local reason = AttackService.tryStartAction(character, actionId, aim, dummy, 1)
+	if reason then
+		warn(`[WFX] {actionId}: {reason}`)
+		return
+	end
+	task.wait(seconds(actionId) + 0.1)
+end
+
+local function charge(character: Model, root: BasePart, dummy: Model)
+	print("[WFX] WarriorCharge (hold, release)")
+	local action = Actions.get("WarriorCharge")
+	local aim = flat(dummy:GetPivot().Position - root.Position)
+	local reason = AttackService.startCharge(character, "WarriorCharge", aim)
+	if reason or not action or not action.Charge then
+		warn(`[WFX] charge: {reason or "no charge action"}`)
+		return
+	end
+	task.wait(action.Charge.MinSeconds + 0.05)
+	AttackService.releaseCharge(character, aim, "wfx harness")
+	task.wait(seconds("WarriorCharge") + 0.1)
+end
+
+local SKILLS: { [string]: string } =
+	{ whirl = "ClassWarriorWhirl", cry = "ClassWarriorCry", skyfall = "ClassWarriorSkyfall" }
+local SKILL_ORDER = { "whirl", "cry", "skyfall" } -- "all" runs them in this order
+
 local function blocked(character: Model, dummy: Model)
 	local profile = KitService.guardFor(character)
 	guardedHit(character, dummy, profile.ParryWindowSeconds + Harness.BlockedAfterWindowSeconds, "blocked")
@@ -176,9 +212,19 @@ function Harness.run(player: Player, character: Model, args: { string })
 		print(`[WFX] log {ReplicatedStorage:GetAttribute("WarriorFXLog")}`)
 		return
 	end
-	local valid = sub == "combo" or sub == "guard" or sub == "blocked" or sub == "parry" or sub == "all"
+	local valid = sub == "combo"
+		or sub == "guard"
+		or sub == "blocked"
+		or sub == "parry"
+		or sub == "special"
+		or sub == "charge"
+		or SKILLS[sub] ~= nil
+		or sub == "all"
 	if not valid then
-		warn("[WFX] usage: /dbg wfx new|old | speed 1|0.25 | log on|off | combo | guard | blocked | parry | all")
+		warn(
+			"[WFX] usage: /dbg wfx new|old | speed 1|0.25 | log on|off | combo | guard | blocked | parry"
+				.. " | special | charge | whirl | cry | skyfall | all"
+		)
 		return
 	end
 	if KitService.getKitName(player) ~= "Warrior" then
@@ -222,6 +268,27 @@ function Harness.run(player: Player, character: Model, args: { string })
 			end
 			if sub == "parry" or sub == "all" then
 				parry(character, dummy)
+			end
+			if sub == "special" or sub == "all" then
+				if sub == "all" then
+					task.wait(Harness.GapSeconds)
+				end
+				cast(character, root, dummy, "WarriorSpecial")
+			end
+			if sub == "charge" or sub == "all" then
+				if sub == "all" then
+					task.wait(Harness.GapSeconds)
+				end
+				charge(character, root, dummy)
+			end
+			for _, word in SKILL_ORDER do
+				local actionId = SKILLS[word]
+				if sub == word or sub == "all" then
+					if sub == "all" then
+						task.wait(Harness.GapSeconds)
+					end
+					cast(character, root, dummy, actionId)
+				end
 			end
 		end)
 		busy = false
