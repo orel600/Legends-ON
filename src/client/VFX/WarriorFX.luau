@@ -127,6 +127,15 @@ local function quality(): (number, boolean)
 	return 1, true
 end
 
+-- (particle count scale, lights allowed) for this client's graphics quality.
+function WarriorFX.quality(): (number, boolean)
+	return quality()
+end
+
+function WarriorFX.color(name: string): Color3
+	return (Cfg.Colors :: any)[name] or Cfg.Colors.Core
+end
+
 local function color(name: string): Color3
 	return (Cfg.Colors :: any)[name] or Cfg.Colors.Core
 end

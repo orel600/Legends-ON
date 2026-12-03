@@ -81,6 +81,21 @@ local WarriorFXConfig = {
 		Texture = "",
 	},
 
+	-- The sword at rest (step 4), on the client only: the builder makes no lights when UseNew is on.
+	-- Only Warriors within NearStuds of the camera show it; the rest emitters' rate is scaled by
+	-- quality, and the one rest light is skipped at quality <= 3 (Quality[1].Lights).
+	Rest = {
+		NearStuds = 60,
+		ScanSeconds = 0.5, -- how often near / far and the quality are checked (no per-frame work)
+		Light = { Attachment = "BladeLight", Color = "Body", Brightness = 1.8, Range = 9 },
+		-- Tints for the VFX Studio rest emitters (by name), palette keys, start -> end of life.
+		Tints = {
+			VFXSparks = { "Edge", "Body" },
+			VFXHaze = { "Body", "Energy" },
+			VFXEmbers = { "Energy", "Edge" },
+		} :: { [string]: { string } },
+	},
+
 	-- Swing recipes (at the strike: the "Hit" marker, or the strike phase start without one).
 	Swings = {
 		Cut = { TrailColor = "Body", TrailTip = "Edge", Sound = "Swing" },

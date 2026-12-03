@@ -13,6 +13,7 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
 local StormrendConfig = require(ReplicatedStorage.Shared.Config.StormrendConfig)
+local WarriorFXConfig = require(ReplicatedStorage.Shared.Config.WarriorFXConfig)
 
 local StormrendBuilder = {}
 
@@ -287,15 +288,21 @@ function StormrendBuilder.build(scale: number): Model
 	-- Lights (on the sword only).
 	local function light(parent: Instance, color: Color3, settings: { Range: number, Brightness: number })
 		local l = Instance.new("PointLight")
+		l.Name = "StormrendLight" -- WarriorRestFX darkens these (and only these) when WarriorFX is on
 		l.Color = color
 		l.Range = settings.Range
 		l.Brightness = settings.Brightness
 		l.Shadows = false
 		l.Parent = parent
 	end
-	light(lightAtt, COL.Bolt, StormrendConfig.BladeLight)
-	light(coreAtt, COL.Core, StormrendConfig.CoreLight)
-	light(pommelCore, COL.Core, StormrendConfig.PommelLight)
+	-- With the rebuilt Warrior effects on, the rest light is the client's (WarriorRestFX: near
+	-- Warriors only, none at low quality): no light is built here (Phase 2 step 4). The Studio
+	-- /dbg wfx switch does not rebuild the sword: to A/B the legacy look, keep UseNew false here.
+	if not WarriorFXConfig.UseNew then
+		light(lightAtt, COL.Bolt, StormrendConfig.BladeLight)
+		light(coreAtt, COL.Core, StormrendConfig.CoreLight)
+		light(pommelCore, COL.Core, StormrendConfig.PommelLight)
+	end
 
 	-- Particles (built-in textures), rates scaled down.
 	local rate = StormrendConfig.ParticleRateScale
