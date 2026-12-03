@@ -47,6 +47,7 @@ local Harness = {
 	ComboAction = "WarriorCombo1", -- the server chains it into 2 and 3
 	DummyAction = "TestStrike", -- what the dummy swings at you
 	GuardSeconds = 1.5,
+	DummyHealth = 1000000, -- the harness dummy never dies mid-run (QUINN 12.03: B's Skyfall killed it)
 	BlockedAfterWindowSeconds = 0.2, -- blocked: the hit lands this long after the parry window
 	GapSeconds = 1.2, -- between the steps of "all"
 }
@@ -63,6 +64,16 @@ local function flat(v: Vector3): Vector3
 	return if f.Magnitude > 0.01 then f.Unit else Vector3.zAxis
 end
 
+-- Alive, at full and very high health (the harness dummy must survive every sample).
+local function toughen(dummy: Model)
+	local combatant = HealthService.get(dummy)
+	if combatant and not combatant.alive then
+		HealthService.revive(dummy)
+	end
+	HealthService.setMaxHealth(dummy, Harness.DummyHealth)
+	HealthService.setHealth(dummy, Harness.DummyHealth)
+end
+
 local function dummyFor(character: Model, root: BasePart): Model
 	local best: Model? = nil
 	local bestDistance = Harness.NearDummy
@@ -73,6 +84,7 @@ local function dummyFor(character: Model, root: BasePart): Model
 		end
 	end
 	if best then
+		toughen(best)
 		if typeof(best:GetAttribute("WFXHome")) ~= "CFrame" then
 			best:SetAttribute("WFXHome", best:GetPivot()) -- dummyHits puts it back here
 		end
@@ -89,6 +101,7 @@ local function dummyFor(character: Model, root: BasePart): Model
 	local yaw = math.deg(math.atan2(look.X, look.Z)) + 180 -- facing you
 	local dummy = NpcService.spawn(Harness.DummyType, if hit then hit.Position else front, NpcService.getFolder(), yaw)
 	dummy:SetAttribute("WFXHome", dummy:GetPivot()) -- dummyHits puts it back here
+	toughen(dummy)
 	return dummy
 end
 
@@ -111,10 +124,12 @@ local function dummyHits(dummy: Model, character: Model)
 	elseif (home.Position - dummy:GetPivot().Position).Magnitude > 1 then
 		dummy:PivotTo(home)
 	end
+	toughen(dummy)
 	if not ActionState.canAct(dummy) then
 		ActionState.interrupt(dummy, "wfx harness reset", "Idle", 0)
 	end
 	ActionState.resetCooldowns(dummy)
+	task.wait() -- one frame, so the revive / Idle settle before the swing
 	from = rootOf(dummy) or from
 	local look = flat(to.Position - from.Position)
 	dummy:PivotTo(CFrame.lookAt(dummy:GetPivot().Position, dummy:GetPivot().Position + look))
@@ -422,6 +437,7 @@ function Harness.run(player: Player, character: Model, args: { string })
 				for _, pick in { "A", "B" } do
 					if pick == "B" then
 						task.wait(Harness.GapSeconds) -- let A's last parry stun run out (dummyHits also resets)
+						toughen(dummy)
 					end
 					ReplicatedStorage:SetAttribute("LayerSample", pick)
 					for _, step in LayersCfg.LayerActions do
