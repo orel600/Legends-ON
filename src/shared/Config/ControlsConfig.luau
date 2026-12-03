@@ -45,17 +45,19 @@ local ControlsConfig = {
 		-- phone and iPad (it sits right / above-right of Attack).
 		Arc = {
 			Center = Vector2.new(-115, -80), -- = the Attack button's centre
-			-- Kat 30.11 (phone research): bigger, well-spaced buttons; 130 keeps 5 slots apart (#175)
-			Radius = 130,
+			-- Kat 30.11 (phone research): bigger, well-spaced buttons. 136 with 34 degrees between slots
+			-- leaves >= 4 px between neighbours, even the 74 px Escape (Asta 3 on #175: 1.1 px).
+			Radius = 136,
 			-- 180 = straight left, 90 = straight up; 5 slots since the heavy hit has its own button
-			-- 56 (not 50): the last slot had 0 px to the safe-area edge on iPhones (Asta 3 on #175)
-			AnglesDegrees = { 190, 156, 122, 89, 56 },
+			-- the last slot at 58 (not 50): it had 0 px to the safe-area edge on iPhones (Asta 3 on #175)
+			AnglesDegrees = { 194, 160, 126, 92, 58 },
 		},
 		-- Nir 3.12: dragging the finger that holds Attack turns the camera, so you can look around
 		-- mid-fight with one thumb. Screen pixels, before UIScale.
 		CameraDrag = {
 			DeadZonePixels = 10, -- a tap that wobbles less than this stays a plain tap
-			RadiansPerPixel = 0.02, -- turn speed: about 1 degree per pixel, like a drag on empty screen
+			RadiansPerPixel = 0.02, -- left/right turn: about 1 degree per pixel, like a drag on empty screen
+			PitchRadiansPerPixel = 0.01, -- up/down: half (at 0.02 it was 2.3x empty screen, Asta 3 on #175)
 			MaxPitchDegrees = 75, -- never past looking this far up or down
 		},
 		IconFont = Enum.Font.GothamBold,

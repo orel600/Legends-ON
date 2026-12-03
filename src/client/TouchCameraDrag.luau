@@ -81,7 +81,7 @@ function TouchCameraDrag.start()
 		local yaw = -delta.X * Drag.RadiansPerPixel
 		local current = math.asin(math.clamp(cf.LookVector.Y, -1, 1))
 		local limit = math.rad(Drag.MaxPitchDegrees)
-		local pitch = math.clamp(current - delta.Y * Drag.RadiansPerPixel, -limit, limit) - current
+		local pitch = math.clamp(current - delta.Y * Drag.PitchRadiansPerPixel, -limit, limit) - current
 		local around = CFrame.new(focus)
 		cf = around * CFrame.fromAxisAngle(Vector3.yAxis, yaw) * around:Inverse() * cf
 		if math.abs(pitch) > 1e-4 then
