@@ -562,6 +562,19 @@ local CombatConfig = {
 			FaceHoldExtraSeconds = 0.1, -- keep facing that way this long after the hit moment
 			BufferSeconds = 0.35, -- a press while busy runs as soon as you are free (combos chain)
 			HoldRepeatSeconds = 0.12, -- holding Attack (button, mouse or F) keeps attacking
+			-- Nir 3.12 (basic attack must feel good to press many times): each basic swing steps you a
+			-- little toward the assisted enemy, like top action RPGs. Client only (your own character's
+			-- physics); the server still decides every hit. Stops at the enemy's edge, never into a
+			-- wall or off a ledge; no enemy in Range = no step.
+			Step = {
+				Classes = { Warrior = true, Tank = true }, -- kits whose Basic swing steps
+				MaxStuds = 2.5, -- longest step per swing
+				MinStuds = 0.3, -- shorter than this: don't step at all
+				Seconds = 0.12, -- the step is over this long, inside the windup
+				EdgeGap = 1.6, -- studs left between your centre and the enemy's edge
+				WallGap = 1.5, -- studs kept from a wall in front of you
+				LedgeDrop = 4, -- studs: no ground this far under the landing spot = no step
+			},
 			ChargeBufferSeconds = 1.0, -- a slide-up charge waits this long for the swing to end (finger still down)
 			MissText = "miss", -- shown when your swing hits nothing while an enemy was close
 			MissCheckRadius = 16, -- studs: "close" for the miss text

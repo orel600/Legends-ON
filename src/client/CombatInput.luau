@@ -7,6 +7,7 @@
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
@@ -209,6 +210,77 @@ local function faceToward(direction: Vector3, actionId: string)
 	end)
 end
 
+-- Nir 3.12: a basic swing steps you a little toward the assisted enemy (Assist.Step), stopping at
+-- its edge, short of walls, and never off a ledge. Your own character's physics is yours, so this
+-- replicates; the server still decides every hit from its own positions.
+local stepToken = 0
+local function stepToward(target: Model)
+	local cfg = Assist.Step
+	local root = ownRoot()
+	local humanoid = ownHumanoid()
+	local character = localPlayer.Character
+	if not root or not humanoid or not character or humanoid.FloorMaterial == Enum.Material.Air then
+		return
+	end
+	local kit = character:GetAttribute("Kit")
+	if type(kit) ~= "string" or not cfg.Classes[kit] then
+		return
+	end
+	local state = character:GetAttribute(CombatConfig.ActionStateAttribute)
+	if state ~= nil and state ~= "Idle" and state ~= "Windup" and state ~= "Recovery" then
+		return -- stunned, grabbed, guarding...: no step
+	end
+	local offset = target:GetPivot().Position - root.Position
+	local direction = flat(offset)
+	if not direction then
+		return
+	end
+	local size = target:GetExtentsSize()
+	local radius = math.min(math.max(size.X, size.Z) / 2, 6)
+	local distance = Vector3.new(offset.X, 0, offset.Z).Magnitude
+	local step = math.min(distance - radius - cfg.EdgeGap, cfg.MaxStuds)
+	-- nothing in the way at chest and knee height (the enemy itself counts: stop short of it)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { character }
+	for _, height in { 0, -1.5 } do
+		if step < cfg.MinStuds then
+			return
+		end
+		local from = root.Position + Vector3.new(0, height, 0)
+		local hit = workspace:Raycast(from, direction * (step + cfg.WallGap), params)
+		if hit and hit.Instance.CanCollide then
+			step = hit.Distance - cfg.WallGap
+		end
+	end
+	if step < cfg.MinStuds then
+		return
+	end
+	-- ground under the landing spot (no sliding off ledges)
+	local below = humanoid.HipHeight + root.Size.Y / 2 + cfg.LedgeDrop
+	if not workspace:Raycast(root.Position + direction * step, Vector3.new(0, -below, 0), params) then
+		return
+	end
+	stepToken += 1
+	local token = stepToken
+	local moved = 0
+	local started = os.clock()
+	local connection: RBXScriptConnection? = nil
+	connection = RunService.Heartbeat:Connect(function()
+		local done = math.min((os.clock() - started) / cfg.Seconds, 1)
+		local want = step * (1 - (1 - done) * (1 - done)) -- quad out: a quick push that settles
+		if stepToken ~= token or not root.Parent then
+			done = 1
+		elseif want > moved then
+			root.CFrame += direction * (want - moved)
+			moved = want
+		end
+		if done >= 1 and connection then
+			connection:Disconnect()
+		end
+	end)
+end
+
 local function isDowned(model: Model): boolean
 	return model:GetAttribute(CombatConfig.ActionStateAttribute) == "Downed"
 end
@@ -313,6 +385,10 @@ function CombatInput.start()
 			end
 			faceToward(direction, actionId)
 			attackRequest:FireServer(actionId, direction)
+			local target = if Assist.Enabled then assistTarget() else nil
+			if target and Assist.Step then
+				stepToward(target)
+			end
 		end)
 	end
 
