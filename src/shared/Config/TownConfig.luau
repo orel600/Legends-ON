@@ -723,6 +723,9 @@ local TownConfig = {
 		ForestInner = 26, -- studs beyond the moat's outer bank
 		ForestOuter = 120,
 		RoadClear = 16, -- half-width kept clear along the road south of the bridge
+		-- Asta's #172 run: three forest trees stood in the Biter Den's fight ring, their crowns over the
+		-- first fight on a phone. No forest tree this close to a wild camp's centre.
+		CampClear = 30,
 	},
 
 	-- Bunting strings across the market street: { from, to }.

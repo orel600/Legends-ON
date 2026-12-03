@@ -39,6 +39,7 @@ export type DamageInfo = {
 	ignoresGuard: boolean?,
 	crit: boolean?, -- set by CritService: a critical hit (clients show the big gold number)
 	critDamage: number?, -- CritService: the full crit damage (a killing hit only applies the HP left)
+	armored: boolean?, -- CreatureService: an unbroken armor cut this hit (clients say ARMOR to the hitter)
 }
 
 type DamagedCallback = (target: Combatant, amount: number, info: DamageInfo) -> ()

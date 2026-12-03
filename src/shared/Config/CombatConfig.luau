@@ -557,6 +557,18 @@ local CombatConfig = {
 
 		-- Gauche 3: soft aim assist + input feel. Client only: it only picks the aim DIRECTION it sends;
 		-- the server still decides every hit from its own positions.
+		-- Asta's fresh run 3.12 (Icehowl Pack): over a creature whose armor cut YOUR hit. Same words
+		-- as the tutorial's heavy hit.
+		ArmorHint = {
+			TouchText = "ARMOR! Slide up from ⚔️ for a heavy hit",
+			KeyText = "ARMOR! Hold {key} for a heavy hit",
+			Color = Color3.fromRGB(170, 210, 255),
+			EverySeconds = 2.5, -- at most one at a time
+			Seconds = 2.2,
+			Width = 300,
+			Height = 34,
+			Above = 6, -- studs over the creature's pivot
+		},
 		AttackAssist = {
 			Enabled = true,
 			Range = 14, -- studs: a living enemy this close is auto-aimed (nearest, front preferred)

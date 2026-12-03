@@ -286,7 +286,8 @@ local function wake(camp: CampState, near: { Player })
 			end
 		end
 	end
-	local groups = table.clone(def.Groups)
+	-- Asta's fresh run 3.12: a gentle wake may also bring a smaller pack (GentleGroups)
+	local groups = table.clone(if gentle and def.GentleGroups then def.GentleGroups else def.Groups)
 	if camp.night and def.NightExtra and not gentle then
 		table.insert(groups, def.NightExtra)
 	end

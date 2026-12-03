@@ -32,6 +32,7 @@ export type Camp = {
 	HealthScale: number, -- x the creature type's MaxHealth
 	DamageScale: number?, -- x the damage its creatures deal (default 1)
 	GentleUntilStep: string?, -- story step Id: until a waking player has done it, no night extra / leader / elite
+	GentleGroups: { Group }?, -- a gentle wake spawns these instead of Groups (a smaller first pack)
 	ClearCoins: number, -- paid to every player near the camp when its last creature falls
 	Color: Color3, -- the camp's banner
 }
@@ -137,6 +138,10 @@ local WildConfig = {
 			Position = Vector3.new(-70, 0, 360), -- Frostfang Peaks
 			Groups = { { Type = "W6", Count = 2 }, { Type = "W1", Count = 3 } },
 			NightExtra = { Type = "W1", Count = 2 },
+			-- Asta's fresh run 3.12: chapter 4's first fight was a wall (two armored Rimeclaws, normal hits
+			-- did 2-3). Until Ch4Pack is done: one Rimeclaw, no leader, elite or night extra.
+			GentleUntilStep = "Ch4Pack",
+			GentleGroups = { { Type = "W6", Count = 1 }, { Type = "W1", Count = 3 } },
 			HealthScale = 1.1,
 			ClearCoins = 45,
 			Color = C(140, 190, 230),

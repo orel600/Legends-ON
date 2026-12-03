@@ -96,6 +96,7 @@ local WorldDiscoveryConfig = {
 		-- often behind the shut night gate): dying outside the town wakes you at the attuned waystone
 		-- nearest to where you fell (the Town Gate stone counts, so you are never behind the night gate).
 		RespawnAtNearest = true,
+		RespawnAtUnfound = true, -- a death wakes you at the nearest stone even if you never found it (Asta 3.12)
 		RuneColor = C(120, 220, 255),
 		Stone = C(118, 116, 128),
 	},
