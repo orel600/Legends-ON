@@ -54,60 +54,65 @@ local HeroPoseConfig = {
 	-- left and right like a felling notch (GatherAlternate flips every second swing's twist); the pick
 	-- is a bigger overhead arc than real life (readable on a phone) with a deep bow at the waist; a
 	-- short hit pause and eased motion, never linear.
+	-- How the tool points: it runs out of the fist along the thumb, so its angle above "straight ahead"
+	-- is roughly Shoulder X + Elbow X + Wrist X (body bow aside). Wind-ups sum to ~130 (the head up and
+	-- behind the head), strikes to ~45 (the blade still moving forward into the trunk, edge on).
+	-- Both shoulders lean in (Z toward the middle) so the left hand sits by the handle.
+	-- Twists stay small: a big one sent the alternate swing past the trunk (Asta 3 on #174).
 	GatherStrikeSeconds = 0.12,
 	GatherImpactHold = 0.05,
 	GatherAlternate = { Tree = true, Rock = false },
 	Gather = {
 		Tree = {
-			Windup = { -- both hands high over the head, tool head behind it, chest a little turned
-				RightShoulder = V(165, -10, 15),
-				RightElbow = V(45, 0, 0),
-				RightWrist = V(35, 0, 0),
-				LeftShoulder = V(160, 15, -10),
-				LeftElbow = V(50, 0, 0),
-				Waist = V(10, -18, 0),
+			Windup = { -- both hands high over the head, the axe head up behind it
+				RightShoulder = V(165, 0, -10),
+				RightElbow = V(30, 0, 0),
+				RightWrist = V(-65, 0, 0),
+				LeftShoulder = V(160, 0, 18),
+				LeftElbow = V(40, 0, 0),
+				Waist = V(10, -10, 0),
 			},
-			Strike = { -- dropped into the trunk at about 45 degrees, chest turned across, a bow
-				RightShoulder = V(80, 30, 0),
-				RightElbow = V(8, 0, 0),
-				RightWrist = V(-35, 0, 0),
-				LeftShoulder = V(75, 35, 10),
-				LeftElbow = V(18, 0, 0),
-				Waist = V(-14, 25, 0),
+			Strike = { -- dropped into the trunk at shoulder height, cutting in from a little to the side
+				RightShoulder = V(95, 8, -18),
+				RightElbow = V(10, 0, 0),
+				RightWrist = V(-60, 0, 0),
+				LeftShoulder = V(90, 0, 24),
+				LeftElbow = V(22, 0, 0),
+				Waist = V(-10, 12, 0),
 			},
 			Follow = {
-				RightShoulder = V(68, 34, 0),
+				RightShoulder = V(82, 10, -18),
 				RightElbow = V(12, 0, 0),
-				RightWrist = V(-45, 0, 0),
-				LeftShoulder = V(62, 36, 10),
-				LeftElbow = V(22, 0, 0),
-				Waist = V(-18, 28, 0),
+				RightWrist = V(-68, 0, 0),
+				LeftShoulder = V(78, 0, 24),
+				LeftElbow = V(25, 0, 0),
+				Waist = V(-14, 14, 0),
 			},
 		},
 		Rock = {
-			Windup = { -- a big overhead arc, the pick far back behind the head
-				RightShoulder = V(175, 0, 12),
-				RightElbow = V(40, 0, 0),
-				RightWrist = V(40, 0, 0),
-				LeftShoulder = V(168, 15, -8),
-				LeftElbow = V(50, 0, 0),
-				Waist = V(18, 0, 0),
+			Windup = { -- a big overhead arc, the pick head up behind the head
+				RightShoulder = V(170, 0, -10),
+				RightElbow = V(30, 0, 0),
+				RightWrist = V(-70, 0, 0),
+				LeftShoulder = V(165, 0, 18),
+				LeftElbow = V(40, 0, 0),
+				Waist = V(15, 0, 0),
 			},
-			Strike = { -- driven straight down at the rock, a deep bow at the waist
-				RightShoulder = V(55, 10, 0),
+			Strike = { -- driven down onto the rock's face at chest height, a bow at the waist
+				RightShoulder = V(72, 0, -18),
 				RightElbow = V(5, 0, 0),
-				RightWrist = V(-45, 0, 0),
-				LeftShoulder = V(50, 20, 10),
+				RightWrist = V(-30, 0, 0),
+				LeftShoulder = V(68, 0, 24),
 				LeftElbow = V(15, 0, 0),
-				Waist = V(-30, 0, 0),
+				Waist = V(-20, 0, 0),
 			},
 			Follow = {
-				RightShoulder = V(45, 10, 0),
-				RightElbow = V(10, 0, 0),
-				RightWrist = V(-50, 0, 0),
-				LeftShoulder = V(40, 20, 10),
-				LeftElbow = V(20, 0, 0),
-				Waist = V(-32, 0, 0),
+				RightShoulder = V(62, 0, -18),
+				RightElbow = V(8, 0, 0),
+				RightWrist = V(-38, 0, 0),
+				LeftShoulder = V(58, 0, 24),
+				LeftElbow = V(18, 0, 0),
+				Waist = V(-22, 0, 0),
 			},
 		},
 	} :: { [string]: Swing },

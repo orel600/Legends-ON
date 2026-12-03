@@ -15,6 +15,7 @@ local RunService = game:GetService("RunService")
 local Debris = game:GetService("Debris")
 local HapticService = game:GetService("HapticService")
 
+local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local GatherConfig = require(ReplicatedStorage.Shared.Config.GatherConfig)
 local GatherFunConfig = require(ReplicatedStorage.Shared.Config.GatherFunConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
@@ -1218,6 +1219,8 @@ type Ghost = {
 	tier: GatherFunConfig.ToolTier, -- the tool look it was built with (rebuilt after an upgrade)
 	held: boolean, -- welded in the hand and swung by HeroPose (else drawn at the shoulder)
 	hidden: { BasePart }, -- the kit weapon's parts, hidden while the tool is out
+	quiet: { [Instance]: boolean }, -- the kit weapon's emitters and lights switched off (their old Enabled)
+	fight: RBXScriptConnection?, -- drops the tool the moment the hero starts any action
 }
 
 local REST_ANGLE = math.rad(35) -- 0 = tool straight up; positive leans it forward toward the target
@@ -1340,23 +1343,37 @@ local function dropGhost(character: Model)
 		for _, part in ghost.hidden do
 			part.LocalTransparencyModifier = 0
 		end
+		for item, enabled in ghost.quiet do
+			(item :: any).Enabled = enabled
+		end
+		if ghost.fight then
+			ghost.fight:Disconnect()
+		end
 		ghosts[character] = nil
 	end
 end
 
--- The kit weapon's parts (KitVisuals' "KitWeapon"), hidden on this screen while the tool is out.
-local function hideWeapon(character: Model): { BasePart }
-	local hidden = {}
+-- The kit weapon (KitVisuals' "KitWeapon"), hidden on this screen while the tool is out: its parts,
+-- and its glow (Asta 3 on #174: Stormrend's sparks, haze, embers and light floated around the axe).
+local function hideWeapon(character: Model): ({ BasePart }, { [Instance]: boolean })
+	local hidden, quiet = {}, {}
 	local weapon = character:FindFirstChild("KitWeapon")
 	if weapon then
-		for _, part in weapon:GetDescendants() do
-			if part:IsA("BasePart") then
-				part.LocalTransparencyModifier = 1
-				table.insert(hidden, part)
+		for _, item in weapon:GetDescendants() do
+			if item:IsA("BasePart") then
+				item.LocalTransparencyModifier = 1
+				table.insert(hidden, item)
+			elseif item:IsA("ParticleEmitter") or item:IsA("Light") or item:IsA("Beam") or item:IsA("Trail") then
+				local glow = item :: any
+				quiet[item] = glow.Enabled
+				glow.Enabled = false
+				if item:IsA("ParticleEmitter") then
+					item:Clear()
+				end
 			end
 		end
 	end
-	return hidden
+	return hidden, quiet
 end
 
 -- Welds the tool into the right hand at the grip; false when the hand or its grip is missing.
@@ -1464,8 +1481,21 @@ local function onSwing(data: { [string]: any })
 			kind = kind,
 			tier = tier,
 			held = held,
-			hidden = if held then hideWeapon(character) else {},
+			hidden = {},
+			quiet = {},
+			fight = nil,
 		}
+		if held then
+			ghost.hidden, ghost.quiet = hideWeapon(character)
+			-- Any action (an attack, a guard, a dodge) puts the tool away at once and the weapon back
+			-- (Asta 3 on #174: the hero swung the sword attacks with the axe).
+			ghost.fight = character:GetAttributeChangedSignal(CombatConfig.ActionStateAttribute):Connect(function()
+				local state = character:GetAttribute(CombatConfig.ActionStateAttribute)
+				if state ~= nil and state ~= "Idle" then
+					dropGhost(character)
+				end
+			end)
+		end
 		ghosts[character] = ghost
 	end
 	ghost.root = root
