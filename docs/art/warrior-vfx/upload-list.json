@@ -94,9 +94,24 @@
  ],
  "animations": [
   {
+   "file": "art/char/warrior/anims/kfs/Warrior_Combo3_Hit1_Recover.rbxmx",
+   "key": "AnimationConfig.AssetIds.Warrior_Combo3_Hit1_Recover",
+   "legacy": 135769828631809
+  },
+  {
    "file": "art/char/warrior/anims/kfs/Warrior_Combo3_Hit1_Strike.rbxmx",
    "key": "AnimationConfig.AssetIds.Warrior_Combo3_Hit1_Strike",
    "legacy": 129488131279952
+  },
+  {
+   "file": "art/char/warrior/anims/kfs/Warrior_Combo3_Hit1_Windup.rbxmx",
+   "key": "AnimationConfig.AssetIds.Warrior_Combo3_Hit1_Windup",
+   "legacy": 112912949324723
+  },
+  {
+   "file": "art/char/warrior/anims/kfs/Warrior_Combo3_Hit2_Recover.rbxmx",
+   "key": "AnimationConfig.AssetIds.Warrior_Combo3_Hit2_Recover",
+   "legacy": 121128984148442
   },
   {
    "file": "art/char/warrior/anims/kfs/Warrior_Combo3_Hit2_Strike.rbxmx",
@@ -104,9 +119,44 @@
    "legacy": 76787876245030
   },
   {
+   "file": "art/char/warrior/anims/kfs/Warrior_Combo3_Hit2_Windup.rbxmx",
+   "key": "AnimationConfig.AssetIds.Warrior_Combo3_Hit2_Windup",
+   "legacy": 125606210819018
+  },
+  {
+   "file": "art/char/warrior/anims/kfs/Warrior_Combo3_Hit3_Recover.rbxmx",
+   "key": "AnimationConfig.AssetIds.Warrior_Combo3_Hit3_Recover",
+   "legacy": 103995008524591
+  },
+  {
    "file": "art/char/warrior/anims/kfs/Warrior_Combo3_Hit3_Strike.rbxmx",
    "key": "AnimationConfig.AssetIds.Warrior_Combo3_Hit3_Strike",
    "legacy": 75783255305595
+  },
+  {
+   "file": "art/char/warrior/anims/kfs/Warrior_Combo3_Hit3_Windup.rbxmx",
+   "key": "AnimationConfig.AssetIds.Warrior_Combo3_Hit3_Windup",
+   "legacy": 88584570060285
+  },
+  {
+   "file": "art/char/warrior/anims/kfs/Warrior_Guard_Loop.rbxmx",
+   "key": "AnimationConfig.AssetIds.Warrior_Guard_Loop",
+   "legacy": 109083595450893
+  },
+  {
+   "file": "art/char/warrior/anims/kfs/Warrior_Guard_Raise.rbxmx",
+   "key": "AnimationConfig.AssetIds.Warrior_Guard_Raise",
+   "legacy": 137421455399042
+  },
+  {
+   "file": "art/char/warrior/anims/kfs/Warrior_Idle.rbxmx",
+   "key": "AnimationConfig.AssetIds.Warrior_Idle",
+   "legacy": null
+  },
+  {
+   "file": "art/char/warrior/anims/kfs/Warrior_Lunge_Recover.rbxmx",
+   "key": "AnimationConfig.AssetIds.Warrior_Lunge_Recover",
+   "legacy": 136079170579547
   },
   {
    "file": "art/char/warrior/anims/kfs/Warrior_Lunge_Strike.rbxmx",
@@ -114,22 +164,101 @@
    "legacy": 102781329563594
   },
   {
+   "file": "art/char/warrior/anims/kfs/Warrior_Lunge_Windup.rbxmx",
+   "key": "AnimationConfig.AssetIds.Warrior_Lunge_Windup",
+   "legacy": 133003805156182
+  },
+  {
+   "file": "art/char/warrior/anims/kfs/Warrior_Parry_Recover.rbxmx",
+   "key": "AnimationConfig.AssetIds.Warrior_Parry_Recover",
+   "legacy": null
+  },
+  {
+   "file": "art/char/warrior/anims/kfs/Warrior_Parry_Strike.rbxmx",
+   "key": "AnimationConfig.AssetIds.Warrior_Parry_Strike",
+   "legacy": null
+  },
+  {
+   "file": "art/char/warrior/anims/kfs/Warrior_Parry_Windup.rbxmx",
+   "key": "AnimationConfig.AssetIds.Warrior_Parry_Windup",
+   "legacy": null
+  },
+  {
+   "file": "art/char/warrior/anims/kfs/Warrior_Run.rbxmx",
+   "key": "AnimationConfig.AssetIds.Warrior_Run",
+   "legacy": null
+  },
+  {
+   "file": "art/char/warrior/anims/kfs/Warrior_Skill_BattleCry_Recover.rbxmx",
+   "key": "AnimationConfig.AssetIds.Warrior_Skill_BattleCry_Recover",
+   "legacy": null
+  },
+  {
+   "file": "art/char/warrior/anims/kfs/Warrior_Skill_BattleCry_Strike.rbxmx",
+   "key": "AnimationConfig.AssetIds.Warrior_Skill_BattleCry_Strike",
+   "legacy": null
+  },
+  {
+   "file": "art/char/warrior/anims/kfs/Warrior_Skill_BattleCry_Windup.rbxmx",
+   "key": "AnimationConfig.AssetIds.Warrior_Skill_BattleCry_Windup",
+   "legacy": null
+  },
+  {
+   "file": "art/char/warrior/anims/kfs/Warrior_Skill_Skyfall_Recover.rbxmx",
+   "key": "AnimationConfig.AssetIds.Warrior_Skill_Skyfall_Recover",
+   "legacy": null
+  },
+  {
+   "file": "art/char/warrior/anims/kfs/Warrior_Skill_Skyfall_Strike.rbxmx",
+   "key": "AnimationConfig.AssetIds.Warrior_Skill_Skyfall_Strike",
+   "legacy": null
+  },
+  {
+   "file": "art/char/warrior/anims/kfs/Warrior_Skill_Skyfall_Windup.rbxmx",
+   "key": "AnimationConfig.AssetIds.Warrior_Skill_Skyfall_Windup",
+   "legacy": null
+  },
+  {
+   "file": "art/char/warrior/anims/kfs/Warrior_Skill_Whirlwind_Recover.rbxmx",
+   "key": "AnimationConfig.AssetIds.Warrior_Skill_Whirlwind_Recover",
+   "legacy": null
+  },
+  {
+   "file": "art/char/warrior/anims/kfs/Warrior_Skill_Whirlwind_Strike.rbxmx",
+   "key": "AnimationConfig.AssetIds.Warrior_Skill_Whirlwind_Strike",
+   "legacy": null
+  },
+  {
+   "file": "art/char/warrior/anims/kfs/Warrior_Skill_Whirlwind_Windup.rbxmx",
+   "key": "AnimationConfig.AssetIds.Warrior_Skill_Whirlwind_Windup",
+   "legacy": null
+  },
+  {
+   "file": "art/char/warrior/anims/kfs/Warrior_Whirlwind_ChargeHold.rbxmx",
+   "key": "AnimationConfig.AssetIds.Warrior_Whirlwind_ChargeHold",
+   "legacy": 124113847843927
+  },
+  {
+   "file": "art/char/warrior/anims/kfs/Warrior_Whirlwind_ChargeStart.rbxmx",
+   "key": "AnimationConfig.AssetIds.Warrior_Whirlwind_ChargeStart",
+   "legacy": 73603262517426
+  },
+  {
+   "file": "art/char/warrior/anims/kfs/Warrior_Whirlwind_Release_Recover.rbxmx",
+   "key": "AnimationConfig.AssetIds.Warrior_Whirlwind_Release_Recover",
+   "legacy": 96164153097861
+  },
+  {
    "file": "art/char/warrior/anims/kfs/Warrior_Whirlwind_Release_Strike.rbxmx",
    "key": "AnimationConfig.AssetIds.Warrior_Whirlwind_Release_Strike",
    "legacy": 125595146729462
   },
   {
-   "file": "art/char/warrior/anims/kfs/Warrior_Combo3_Hit1_Recover.rbxmx",
-   "key": "AnimationConfig.AssetIds.Warrior_Combo3_Hit1_Recover",
-   "legacy": 135769828631809,
-   "why": "RightHand wrist pop smoothed (kfs_smooth.py)"
-  },
-  {
-   "file": "art/char/warrior/anims/kfs/Warrior_Combo3_Hit2_Recover.rbxmx",
-   "key": "AnimationConfig.AssetIds.Warrior_Combo3_Hit2_Recover",
-   "legacy": 121128984148442,
-   "why": "RightHand wrist pop smoothed (kfs_smooth.py)"
+   "file": "art/char/warrior/anims/kfs/Warrior_Whirlwind_Release_Windup.rbxmx",
+   "key": "AnimationConfig.AssetIds.Warrior_Whirlwind_Release_Windup",
+   "legacy": 119894979694376
   }
  ],
- "note_meshes_v2": "3.12 v2: the meshes are re-exported flat in Roblox XZ and x100 (the first upload came in at cm scale in the XY plane). Re-upload all 5; the expected size is about 2 x 0 x 2 studs (radius 1)."
+ "note_meshes_v2": "3.12 v2: the meshes are re-exported flat in Roblox XZ and x100 (the first upload came in at cm scale in the XY plane). Re-upload all 5; the expected size is about 2 x 0 x 2 studs (radius 1).",
+ "note_animations_v2": "3.12 FINAL clip list (v2, commit 1402e10+): all Warrior clips; upload as Animation from the .rbxmx; \"legacy\" = the old id to keep as *_legacy (null = a new clip). *_Full clips are not uploaded (the game plays phase clips)."
 }
