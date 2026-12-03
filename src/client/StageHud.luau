@@ -147,7 +147,7 @@ function StageHud.start()
 		elseif kind == "RoomUnlocked" then
 			showBanner("A new room is open!")
 		elseif kind == "RunLost" then
-			showBanner("Everyone is down")
+			showBanner(if #Players:GetPlayers() <= 1 then "You are down" else "Everyone is down")
 		elseif kind == "RunWon" then
 			local name = if type(payload.name) == "string" then payload.name else "Stage 1"
 			showBanner(`{name} cleared!`)
@@ -195,7 +195,25 @@ function StageHud.start()
 		end
 	end)
 
-	RunService.RenderStepped:Connect(function()
+	-- Playtest 3.12: a notice already on screen (e.g. "Bounty paid") was covered by a LEVEL UP card that
+	-- popped a moment later. While the card shows, the notice hides and its clock stands still.
+	local levelCard: GuiObject? = nil
+	local function levelCardUp(): boolean
+		if not levelCard or not levelCard.Parent then
+			local playerGui = Players.LocalPlayer:FindFirstChild("PlayerGui")
+			local xpBar = if playerGui then playerGui:FindFirstChild("XpBar") else nil
+			local found = if xpBar then xpBar:FindFirstChild("LevelUpCard", true) else nil
+			levelCard = if found and found:IsA("GuiObject") then found else nil
+		end
+		return levelCard ~= nil and levelCard.Visible
+	end
+
+	RunService.RenderStepped:Connect(function(dt: number)
+		local cardUp = levelCardUp()
+		hint.Visible = not cardUp
+		if cardUp and hint.Text ~= "" then
+			hintUntil += dt
+		end
 		local state = attr("Stage_State")
 		local paused = touch and state == "Pause"
 		if paused and not readyButton.Visible then

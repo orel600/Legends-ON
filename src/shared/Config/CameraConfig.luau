@@ -58,6 +58,10 @@ local CameraConfig = {
 		CheckSeconds = 1 / 15,
 	},
 	TouchButtonColor = Color3.fromRGB(52, 36, 26), -- dark wood, like the Menu button
+	-- Playtest 3.12: entering Stage 1 the camera kept its old angle and looked the hero in the face.
+	-- When your hero is moved this far in one frame (arena start, next room, waystone), the camera
+	-- swings behind the hero, at the same zoom and a slight look-down (client TeleportCamera).
+	TeleportSnap = { Distance = 40, PitchDegrees = 18 },
 	TouchButtonTextColor = Color3.fromRGB(245, 232, 205),
 	TouchButtonRimColor = Color3.fromRGB(214, 172, 92), -- gold rim
 

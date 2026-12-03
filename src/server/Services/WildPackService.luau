@@ -213,6 +213,10 @@ local function onCampWoke(info: WildService.WokeInfo)
 	if leader then
 		applyTier(leader, leaderTier, true)
 		leader:SetAttribute("PackLeader", true)
+		-- playtest 3.12: the leader skipped the camp's softening (Rotting Grove leader hit at full strength)
+		if info.damageScale ~= 1 then
+			leader:SetAttribute("CampDamageScale", info.damageScale)
+		end
 		if campModel then -- CampLairs tints the dais glow ring in the leader's tier colour
 			for _, d in campModel:GetDescendants() do
 				if d:IsA("BasePart") and d:HasTag("CampLeaderSpot") then

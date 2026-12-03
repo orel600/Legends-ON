@@ -555,6 +555,9 @@ function KillJuice.start()
 	streakLabel, streakScale = makeBanner(Cfg.Streak.Y, if compact then 30 else 44)
 	local slain = makeBanner(Cfg.Slain.Y, if compact then 20 else 28)
 	slainLabel = slain
+	-- names HudVisibility looks for: the quest lines step aside while either shows (playtest 3.12)
+	streakLabel.Name = "StreakBanner"
+	slain.Name = "SlainBanner"
 
 	-- The camera zoom punch: undo last frame's offset, apply this frame's (plays well with any other
 	-- script that sets the field of view).

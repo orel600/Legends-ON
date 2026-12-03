@@ -56,6 +56,9 @@ export type Step = {
 	Item: string?,
 	Lair: string?, -- Boss: WildEliteConfig.Boss.Lairs Name it is called to
 	Say: { Line }?, -- shown when this step is done
+	-- Said instead of Say when the player cleared camp `Camp` within its respawn time (WildConfig
+	-- RespawnSeconds), so a line never asks for a camp the hero just cleared (playtest 3.12).
+	SayIfCleared: { Camp: string, Say: { Line } }?,
 	-- Done by itself (its Say still plays) once the player FINISHED the first-time tutorial (not a
 	-- skip): the tutorial already took them out of town, so no walk back just to hear this.
 	DoneByTutorial: boolean?,
@@ -219,6 +222,16 @@ local StoryConfig = {
 							Voice = "lo_vo_bram_sent",
 						},
 						{ Who = BRAM, Text = "Clear the den, and we'll talk." },
+					},
+					-- the tutorial usually cleared the den a minute ago: Ch1Den then counts it at once
+					SayIfCleared = {
+						Camp = "WolfDen",
+						Say = {
+							{
+								Who = BRAM,
+								Text = "The Elder sent you? Then you're the one who just cleared the Biter Den.",
+							},
+						},
 					},
 				},
 				{

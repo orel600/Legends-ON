@@ -387,6 +387,9 @@ end
 
 -- ── moving the story on ────────────────────────────────────────────────
 
+-- Zora 2 (2.12): os.clock() of this player's last clear of each camp (see onCampCleared).
+local recentClears: { [Player]: { [string]: number } } = {}
+
 local advance: (player: Player) -> ()
 
 -- Steps already true when they start (a landmark found, a stone read before the story got there).
@@ -409,7 +412,14 @@ local function completeStep(player: Player, s: Saved, step: Step)
 	s.Steps[step.Id] = true
 	s.StepId = ""
 	s.Progress = 0
-	say(player, step.Say)
+	local lines = step.Say
+	local ifCleared = step.SayIfCleared
+	local clears = recentClears[player]
+	local clearedAt = if ifCleared and clears then clears[ifCleared.Camp] else nil
+	if ifCleared and clearedAt and os.clock() - clearedAt < WildConfig.RespawnSeconds then
+		lines = ifCleared.Say
+	end
+	say(player, lines)
 	advance(player)
 end
 
@@ -599,7 +609,7 @@ end
 -- that camp is still in its cleared cooldown (RespawnSeconds) counts the recent clear, so a new hero
 -- isn't sent to an empty campfire to wait: the tutorial kill usually clears the Biter Den ~1 min
 -- before Rowan asks for it (Ch1Den), and level-gate grinding can clear Ch3's Charger Ridge.
-local recentClears: { [Player]: { [string]: number } } = {}
+-- (declared near the top: completeStep reads it too)
 
 local function onCampCleared(player: Player, campId: string, _night: boolean)
 	local s, step = stepFor(player, "Camp")

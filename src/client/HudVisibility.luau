@@ -4,7 +4,8 @@
 -- panel on small screens. They come back when the panel closes. The only writer of their Enabled.
 -- Every other ScreenGui is also switched off while the modal is up, and back on after.
 -- Phones also hide UiConfig.Tutorial.HideOnPhoneUntilDone until the first-time tutorial is done.
--- Quest lines (Hud.HideUnderTopBanner) step aside while the boss bar or a chapter banner shows.
+-- Quest lines (Hud.HideUnderTopBanner) step aside while the boss bar or a chapter banner shows,
+-- and (Hud.HideUnderSideCard) while the forge or shop card is open.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -19,6 +20,14 @@ local function shown(gui: Instance, guiName: string, childName: string): boolean
 	local screen = gui:FindFirstChild(guiName)
 	local child = if screen then screen:FindFirstChild(childName) else nil
 	return child ~= nil and child:IsA("GuiObject") and child.Visible
+end
+
+-- Playtest 3.12: "DOUBLE KILL" (KillJuice) landed on the quest lines on a phone. Its banners fade by
+-- text transparency, so "showing" = not (nearly) see-through.
+local function juiceBannerShown(gui: Instance, name: string): boolean
+	local screen = gui:FindFirstChild("KillJuice")
+	local label = if screen then screen:FindFirstChild(name) else nil
+	return label ~= nil and label:IsA("TextLabel") and label.Text ~= "" and label.TextTransparency < 0.9
 end
 
 -- True while a panel that should have the screen to itself is open.
@@ -65,6 +74,18 @@ function HudVisibility.start()
 	for _, name in UiConfig.Hud.HideUnderTopBanner do
 		underBanner[name] = true
 	end
+	local underCard: { [string]: boolean } = {}
+	for _, name in UiConfig.Hud.HideUnderSideCard do
+		underCard[name] = true
+	end
+	local function sideCardOpen(): boolean
+		for _, name in UiConfig.Hud.SideCards do
+			if UiKit.guiShown(name) then
+				return true
+			end
+		end
+		return false
+	end
 	local hideUntilDone: { [string]: boolean } = {}
 	for _, name in UiConfig.Tutorial.HideOnPhoneUntilDone do
 		hideUntilDone[name] = true
@@ -77,9 +98,16 @@ function HudVisibility.start()
 		local modal = HudVisibility.modalOpen()
 		local step = player:GetAttribute("TutorialStep")
 		local learning = UiKit.compact() and type(step) == "number" and step < UiConfig.Tutorial.DoneStep
-		local banner = UiKit.guiShown("BossBar") or shown(gui, "StoryCard", "Banner")
+		local banner = UiKit.guiShown("BossBar")
+			or shown(gui, "StoryCard", "Banner")
+			or juiceBannerShown(gui, "StreakBanner")
+			or juiceBannerShown(gui, "SlainBanner")
+		local card = sideCardOpen()
 		for _, name in UiConfig.Hud.HideWhileModal do
-			local wanted = not modal and not (learning and hideUntilDone[name]) and not (banner and underBanner[name])
+			local wanted = not modal
+				and not (learning and hideUntilDone[name])
+				and not (banner and underBanner[name])
+				and not (card and underCard[name])
 			local screen = gui:FindFirstChild(name)
 			if screen and screen:IsA("ScreenGui") and screen.Enabled ~= wanted then
 				screen.Enabled = wanted

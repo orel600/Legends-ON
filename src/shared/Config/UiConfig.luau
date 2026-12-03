@@ -204,6 +204,11 @@ local UiConfig = {
 		ChipColor = Color3.fromRGB(255, 220, 160),
 		WildBossTagName = "EliteTag", -- the wild boss's overhead name, hidden while this bar shows it
 		WorldBossPrefix = "WORLD BOSS · ", -- before the hourly world boss's name (WorldBossService)
+		-- The open world's mini-boss bar shows within WildShowRange studs and hides past WildHideRange.
+		-- Playtest 3.12: at 150 it filled the screen while you only gathered far from the fight. Now about
+		-- its leash (55) plus its lightning reach (40): the bar shows when it can actually reach you.
+		WildShowRange = 95,
+		WildHideRange = 125,
 	},
 
 	-- Only players this close to the Stage 1 pad see the big countdown (not someone out in the wild).
@@ -246,6 +251,10 @@ local UiConfig = {
 		-- stacked in the top middle of a phone. While the boss bar or a chapter banner shows, these quest
 		-- lines step aside (they must also be in HideWhileModal: HudVisibility is their one writer).
 		HideUnderTopBanner = { "StoryLine", "BountyLine", "ErrandLine" },
+		-- Playtest 3.12: at the forge the quest lines covered the card's title and coin count, and the
+		-- daily card sat on its rows. While one of these side cards is open, these step aside too.
+		SideCards = { "ForgeCard", "ShopCard" },
+		HideUnderSideCard = { "StoryLine", "BountyLine", "ErrandLine", "QuestTracker", "DailyCard" },
 		HideWhileModal = {
 			"PartyHud",
 			"FriendInvite",
