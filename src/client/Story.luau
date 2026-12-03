@@ -80,6 +80,7 @@ end
 
 local function startLine()
 	local gui = UiKit.screen("StoryLine")
+	UiKit.topEdge(gui)
 	local playerGui = gui.Parent :: Instance
 	local panel =
 		UiKit.panel(gui, UDim2.fromOffset(0, Ui.LineHeight), UDim2.new(0.5, 0, 0, Ui.LineTop), Vector2.new(0.5, 0))

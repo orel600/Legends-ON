@@ -149,6 +149,7 @@ end
 
 function TownMap.start()
 	local gui = UiKit.screen("TownMap")
+	UiKit.topEdge(gui)
 	local compact = UiKit.compact()
 
 	-- Compass strip.
