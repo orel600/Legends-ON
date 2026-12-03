@@ -18,6 +18,7 @@ local TweenService = game:GetService("TweenService")
 local Net = require(ReplicatedStorage.Shared.Net)
 local CustomAudioIds = require(ReplicatedStorage.Shared.Config.CustomAudioIds)
 local StoryConfig = require(ReplicatedStorage.Shared.Config.StoryConfig)
+local TownOutline = require(ReplicatedStorage.Shared.TownOutline)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 local WildConfig = require(ReplicatedStorage.Shared.Config.WildConfig)
 local WorldZones = require(ReplicatedStorage.Shared.WorldZones)
@@ -30,6 +31,10 @@ local Theme = UiConfig.Theme
 local GOLD = Theme.Gold
 local DONE_COLOR = Color3.fromRGB(110, 220, 120)
 local MUTED = UiConfig.Theme.MutedText
+
+-- Asta 3.12: the goal arrow skirts the other wild camps round the town (their whole leash box,
+-- TownOutline.campCircles). The far zone camps stay out: fewer waypoints, and the story leads into them anyway.
+local campCircles = TownOutline.campCircles(WildConfig.Camps, WildConfig.CampHalfSize)
 
 local Story = {}
 
@@ -75,6 +80,7 @@ end
 
 local function startLine()
 	local gui = UiKit.screen("StoryLine")
+	UiKit.topEdge(gui)
 	local playerGui = gui.Parent :: Instance
 	local panel =
 		UiKit.panel(gui, UDim2.fromOffset(0, Ui.LineHeight), UDim2.new(0.5, 0, 0, Ui.LineTop), Vector2.new(0.5, 0))
@@ -161,6 +167,7 @@ local function startLine()
 	end)
 
 	-- every frame: the slot under the other lines, the arrow's turn, the distance
+	local routed, routeAt, routeGoal = Vector3.zero, 0, nil :: Vector3?
 	RunService.RenderStepped:Connect(function()
 		if not panel.Visible then
 			return
@@ -194,7 +201,13 @@ local function startLine()
 		if fwd.Magnitude < 1e-3 or side.Magnitude < 1e-3 then
 			return
 		end
-		local dir = flat.Unit
+		-- Asta 3.12: point round the walls (through the gate), not straight through them
+		if os.clock() >= routeAt or routeGoal ~= goal then
+			routeAt, routeGoal = os.clock() + 0.25, goal
+			routed = TownOutline.route(at, goal, campCircles)
+		end
+		local way = Vector3.new(routed.X - at.X, 0, routed.Z - at.Z)
+		local dir = if way.Magnitude > 1e-3 then way.Unit else flat.Unit
 		arrow.Rotation = math.deg(math.atan2(dir:Dot(side.Unit), dir:Dot(fwd.Unit)))
 		arrow.Visible = true
 		distance.Text = `{math.floor(studs)}m`

@@ -117,7 +117,18 @@ local UiConfig = {
 
 	-- Zora 2 (2.12, Nir's phone video): at y 200 a two-line notice (72 tall) ran onto the coin counter.
 	-- CompactTop = px from the top (StageHud has no UIScale), height = two lines of 18.
-	Notices = { CompactMaxWidth = 400, CompactTextSize = 18, CompactHeight = 48, CompactTop = 160 },
+	Notices = {
+		CompactMaxWidth = 400,
+		CompactTextSize = 18,
+		CompactHeight = 48,
+		CompactTop = 160,
+		-- phones while the tutorial card shows (left, x 12-282): beside it, not under (#153 run: under
+		-- it, two lines reached the coin counter on a short screen)
+		TutorialShiftX = 110,
+		TutorialMaxWidth = 300,
+		MaxQueued = 3, -- Asta 3.12 (20 notices in 24 s): past this many waiting, the oldest is dropped
+		BusySeconds = 1.8, -- each notice's time on screen while more are waiting (else 4 s)
+	},
 
 	-- Every HUD ScreenGui gets a UIScale: screen short side / ReferenceShortSide, clamped, times the
 	-- player's UI size setting. A phone in landscape (~390 px short side) lands near MinScale.
@@ -455,6 +466,9 @@ local UiConfig = {
 		-- After the last step, the story picks up (StoryConfig DoneByTutorial steps) this much later, so
 		-- its first lines come after the tutorial's 7 s "You're ready" card.
 		StoryHandoffSeconds = 8,
+		-- Daylight held on a tutorial player's own screen (Tutorial.luau): the clock stays within these hours.
+		DayFrom = 8,
+		DayUntil = 17,
 		-- The daily reward card waits this long after a tutorial finished this session (ready card 7 s,
 		-- then the Elder's lines from StoryHandoffSeconds on).
 		DailyAfterSeconds = 26,

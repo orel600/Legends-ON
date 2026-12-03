@@ -8,7 +8,8 @@ Commands:
   download <place_id> <out.rbxl> [version]        current (or a given) place file (to keep Studio-only models)
   save <universe_id> <place_id> <file.rbxl>       saves a version (versionType=Saved, players see nothing)
   publish <universe_id> <place_id> <file.rbxl>    PUBLISHES to players; refuses unless ALLOW_PUBLISH=yes
-  smoke <universe_id> <place_id> <version|latest> runs tests/cloud/smoke.luau in Roblox's cloud
+  smoke <universe_id> <place_id> <version|latest> [--main-code]  runs tests/cloud/smoke.luau in Roblox's cloud
+      (--main-code: the place has main's code, not this PR's; a service new in the PR only warns)
 """
 
 import gzip
@@ -110,19 +111,37 @@ def boot_order():
     source = open("src/server/init.server.luau", encoding="utf-8").read()
     modules = dict(re.findall(r"^local (\w+) = require\(Services\.(\w+)\)", source, re.M))
     steps = []
-    # "Module.start()" and "task.spawn(Module.start)" (a builder on its own thread, e.g. WorldScenery:
-    # before Lucky 3 it was never started here, so its parts were missing from the PERF census).
-    for spawned, var, method in re.findall(r"^(task\.spawn\()?(\w+)\.(start|init)(?:\(\)|\))", source, re.M):
+    # Every form the entry point uses to start a service, in file order:
+    #   Module.start()                                     (Remotes.init, PlayerData/PlayerService.start)
+    #   task.spawn(Module.start)                           (a builder on its own thread)
+    #   startService("Name", Module.start)                 (guarded start, since 2.12)
+    #   task.spawn(startService, "Name", Module.start)     (guarded builder on its own thread)
+    # Until 3.12 only the first two were read, so after the switch to startService() the cloud test
+    # started just 3 of ~77 services and still said "passed" (the world census showed 1 part).
+    pattern = (
+        r"^(task\.spawn\()?"
+        r"(?:startService(?:\(|, )\s*\"\w+\",\s*)?"
+        r"(\w+)\.(start|init)(?:\(\)|\))"
+    )
+    for spawned, var, method in re.findall(pattern, source, re.M):
         if var in modules:
             flag = ", true" if spawned else ""
             steps.append(f'{{ "{modules[var]}", "{method}"{flag} }}')
+    # every "startService(" line must have been understood, or the test would quietly skip services
+    expected = len(re.findall(r"^(?:task\.spawn\()?startService[(,]", source, re.M))
+    found = len([s for s in steps if '"start"' in s or '"init"' in s]) - len(
+        re.findall(r"^(?:task\.spawn\()?\w+\.(?:start|init)(?:\(\)|\))", source, re.M)
+    )
+    if found != expected:
+        fail(f"smoke: read {found} of {expected} startService() lines from init.server.luau; update boot_order()")
     if len(steps) < 3:
         fail("smoke: could not read the start order from init.server.luau")
     return "local BOOT = {\n\t" + ",\n\t".join(steps) + ",\n}\n"
 
 
-def smoke(universe_id, place_id, version):
-    script = boot_order() + open("tests/cloud/smoke.luau", encoding="utf-8").read()
+def smoke(universe_id, place_id, version, main_code=False):
+    prelude = "local MAIN_CODE = true\n" if main_code else ""
+    script = prelude + boot_order() + open("tests/cloud/smoke.luau", encoding="utf-8").read()
     body = json.dumps({"script": script, "timeout": "300s"}).encode()
     where = f"{BASE}/cloud/v2/universes/{universe_id}/places/{place_id}"
     if version != "latest":
@@ -181,6 +200,8 @@ def main():
         upload(args[1], args[2], args[3], "Published", "publish")
     elif command == "smoke" and len(args) == 4:
         smoke(args[1], args[2], args[3])
+    elif command == "smoke" and len(args) == 5 and args[4] == "--main-code":
+        smoke(args[1], args[2], args[3], main_code=True)
     else:
         fail(__doc__)
 

@@ -37,9 +37,11 @@ export type DamageInfo = {
 	lingering: boolean?, -- burns and wall ticks (MageService): no per-tick hit VFX on clients
 	-- ignores a creature's FRONT guard reduction (GuardPercent) without breaking the guard (Collapse)
 	ignoresGuard: boolean?,
-	-- A boosted hit (a backstab, or a charge released above x1): clients show it as hitType "crit".
-	-- Visual only: the damage was already multiplied before it got here (AttackService).
-	crit: boolean?,
+	crit: boolean?, -- set by CritService: a critical hit (clients show the big gold number)
+	critDamage: number?, -- CritService: the full crit damage (a killing hit only applies the HP left)
+	-- A boosted hit (a backstab, or a charge released above x1): clients show it as hitType "crit"
+	-- (WarriorFX's heavy impact). Visual only: the damage was multiplied before it got here.
+	boosted: boolean?,
 }
 
 type DamagedCallback = (target: Combatant, amount: number, info: DamageInfo) -> ()

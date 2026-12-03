@@ -117,6 +117,9 @@ local StoryConfig = {
 	BossCallCooldown = 30, -- per player: no spamming the call
 	ChatCooldown = 2.5, -- per player: idle lines from the story NPC
 	FirstCheckDelay = 4, -- seconds after a player's data loads before the story speaks (client ready)
+	-- Asta 3.12: a camp clear counts for a camp step that starts within this many seconds (was the
+	-- 120 s camp respawn: the tutorial's den clear expired on the walk to Rowan, so it had to be redone).
+	RecentClearSeconds = 360,
 	ChainDelay = 1.2, -- seconds between a step that is done at once (already found) and the next
 
 	-- On screen (client Story). Phone-first: one slim line at the top, cards that never block play.
@@ -165,7 +168,7 @@ local StoryConfig = {
 		WatcherBeacon = {
 			Name = "Watcher's Beacon",
 			Action = "Feed the fire",
-			Position = V(201, 0, 26), -- beside the Watcher's Tower waystone
+			Position = V(186, 0, 38), -- near the Watcher's Tower waystone, past its prompt (Asta 3.12: both on one spot)
 			Yaw = 30,
 			Look = "Beacon",
 		},
@@ -289,9 +292,11 @@ local StoryConfig = {
 					Id = "Ch2Wood",
 					Kind = "Bring",
 					Item = "Wood",
-					Goal = 10,
+					-- Asta's #153 run: players reach the Beacon with ~3 wood and the nearest trees were 266
+					-- studs back (~50 s lost). 5 wood, and the Watcher's Copse grows beside the Tower.
+					Goal = 5,
 					Object = "WatcherBeacon",
-					Text = "Bring 10 wood to the Watcher's Beacon",
+					Text = "Bring 5 wood to the Watcher's Beacon (trees by the Tower)",
 					Say = {
 						{
 							Who = "The Beacon",
@@ -322,20 +327,22 @@ local StoryConfig = {
 					Text = "You saw the tracks too? I've been following them for a week.",
 					Voice = "lo_vo_bram_tracks",
 				},
-				{ Who = BRAM, Text = "They pass the Ridge, then the Hollow, then go south. Let's see where." },
+				{ Who = BRAM, Text = "They pass the Hollow, cut west over the Ridge, then go south. Let's see where." },
 			},
 			Steps = {
+				-- Asta 3.12: the Hollow first. It sits beside the Grove where chapter 2 ends; Ridge-first meant
+				-- 414 m west then 423 m back (half the chapter spent walking).
+				{
+					Id = "Ch3Hollow",
+					Kind = "Camp",
+					Camp = "Hollow",
+					Text = "Clear Brute's Hollow (just past the Grove)",
+				},
 				{
 					Id = "Ch3Ridge",
 					Kind = "Camp",
 					Camp = "Ridge",
 					Text = "Clear Charger Ridge (west)",
-				},
-				{
-					Id = "Ch3Hollow",
-					Kind = "Camp",
-					Camp = "Hollow",
-					Text = "Clear Brute's Hollow (far south-east)",
 				},
 				{
 					Id = "Ch3Bones",

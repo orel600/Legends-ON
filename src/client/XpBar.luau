@@ -172,12 +172,15 @@ function XpBar.start()
 	pointsBadge.Parent = panel
 	local badgeScale = Instance.new("UIScale") -- own pop only: the bar's Fit scale already applies
 	badgeScale.Parent = pointsBadge
+	local shownPoints = 0
 	local function refreshBadge()
 		local points = StatsPanel.points()
-		local was = pointsBadge.Visible
 		pointsBadge.Visible = points > 0
 		pointsBadge.Text = `+{points}`
-		if points > 0 and not was then
+		-- pops on every new point (a quick second level up shows here, not as a second card)
+		local grew = points > shownPoints
+		shownPoints = points
+		if grew then
 			badgeScale.Scale = 1.6
 			TweenService:Create(badgeScale, TweenInfo.new(0.4, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 		end
@@ -270,16 +273,44 @@ function XpBar.start()
 	local subtitle = UiKit.label(card, "", 20, Theme.BodyFont)
 	subtitle.Size = UDim2.new(1, 0, 0, 24)
 	local lines: { TextLabel } = {}
-	local cardShownAt = 0
+	local cardShownAt = -math.huge
 
-	local function showCard(level: number, unlocks: { any })
+	local lastUnlocks: { any } = {}
+	local cardFrom = 0 -- the level before this card's first level up
+	local function showCard(level: number, unlocks: { any }, from: number)
+		-- #153 run: two level ups 5 s apart gave two full cards. One soon after the last one updates
+		-- it quietly instead: same card, the newest level, all unlocks, no new pop or fanfare.
+		-- Asta's #160 run: the card had gone (4 s) when the next level came 5 s later, so the merge
+		-- still showed a second card. Now: card up = update it in place; card just gone = no new card,
+		-- the "+N" badge on the bar pops instead.
+		local quiet = os.clock() - cardShownAt < Bar.MergeSeconds
+		local news = false -- an unlock worth its own card (a chapter, an armory tier), not just a point
+		for _, text in unlocks do
+			if type(text) == "string" and not string.find(text, "stat point", 1, true) then
+				news = true
+			end
+		end
+		if quiet and not card.Visible and not news then
+			return
+		end
+		if quiet then
+			local all = table.clone(lastUnlocks)
+			for _, text in unlocks do
+				table.insert(all, text)
+			end
+			unlocks = all
+			from = math.min(from, cardFrom)
+		end
+		cardFrom = from
+		lastUnlocks = table.clone(unlocks)
 		for _, line in lines do
 			line:Destroy()
 		end
 		table.clear(lines)
 		subtitle.Text = `You are now level {level}`
 		for _, text in unlocks do
-			if type(text) == "string" then
+			-- the server's "+1 stat point" unlock: the points line below counts them all (#160 run)
+			if type(text) == "string" and not string.find(text, "stat point", 1, true) then
 				local line = UiKit.label(card, `Unlocked: {text}`, 16, Theme.BodyFont)
 				line.Size = UDim2.new(1, -16, 0, 20)
 				line.TextColor3 = Bar.FillColor
@@ -287,11 +318,13 @@ function XpBar.start()
 			end
 		end
 		if StatsConfig.PointsPerLevel > 0 then -- every level gives points
+			-- Asta's #153 run: two level ups read "+1" twice. One line counts them all.
+			local points = math.max(1, level - from) * StatsConfig.PointsPerLevel
 			local hint = UiKit.label(
 				card,
-				if UserInputService.TouchEnabled
-					then "Tap the XP bar to spend points"
-					else "Click the XP bar to spend points",
+				`+{points} stat point{if points == 1 then "" else "s"}: {if UserInputService.TouchEnabled
+					then "tap"
+					else "click"} the XP bar to spend`,
 				14,
 				Theme.BodyFont
 			)
@@ -300,13 +333,16 @@ function XpBar.start()
 			table.insert(lines, hint)
 		end
 		card.Visible = true
-		cardPop:pop(1.4, 0.35)
-		MusicDirector.playUi("LevelUp")
-		if #lines > 0 then
-			task.delay(0.6, MusicDirector.playUi, "Unlock")
+		if not quiet then
+			cardPop:pop(1.4, 0.35)
+			MusicDirector.playUi("LevelUp")
+			if #lines > 0 then
+				task.delay(0.6, MusicDirector.playUi, "Unlock")
+			end
 		end
 		local shownAt = os.clock()
 		cardShownAt = shownAt
+		-- a merged card stays up the full time again from now (one card, kept up while it merges)
 		task.delay(Bar.PopupSeconds, function()
 			if cardShownAt == shownAt then
 				card.Visible = false
@@ -332,15 +368,29 @@ function XpBar.start()
 		end
 		return false
 	end
+	local pendingLevel: { level: number, from: number, unlocks: { any } }? = nil
 	Net.getEvent("StageEvent").OnClientEvent:Connect(function(kind: any, payload: any)
 		if kind ~= "LevelUp" or type(payload) ~= "table" or type(payload.level) ~= "number" then
 			return
 		end
 		local unlocks = if type(payload.unlocks) == "table" then payload.unlocks else {}
+		-- Asta 3.12: two level ups in the first fight showed two cards, the second up to 25 s late.
+		-- A level up that arrives while one is still waiting joins it: one card, the newest level.
+		if pendingLevel then
+			pendingLevel.level = math.max(pendingLevel.level, payload.level)
+			pendingLevel.from = math.min(pendingLevel.from, payload.level - 1)
+			for _, text in unlocks do
+				table.insert(pendingLevel.unlocks, text)
+			end
+			return
+		end
+		local pending = { level = payload.level, from = payload.level - 1, unlocks = table.clone(unlocks) }
+		pendingLevel = pending
 		task.spawn(function()
 			-- a chapter reward's level up arrives with its banner: give the story cards a moment to start
 			task.wait(0.4)
-			local waitUntil = os.clock() + 30 -- a chapter's banners and lines run ~16 s (coordinator 2.12)
+			-- a chapter's banners and lines run ~16 s (coordinator 2.12); Asta 3.12: 30 s read as broken
+			local waitUntil = os.clock() + Bar.StoryWaitSeconds
 			-- free for 1.5 s in a row: the next chapter's lines can follow a short gap after its banner
 			local freeSince: number? = nil
 			local sawBusy = false -- nothing on screen: show at once
@@ -356,7 +406,8 @@ function XpBar.start()
 				end
 				task.wait(0.25)
 			end
-			showCard(payload.level, unlocks)
+			pendingLevel = nil
+			showCard(pending.level, pending.unlocks, pending.from)
 		end)
 	end)
 

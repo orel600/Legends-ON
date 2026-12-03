@@ -119,6 +119,8 @@ local function onDowned(combatant: Combatant)
 	downedSince[model] = stamp
 	freeze(model)
 	local bleedout = bleedoutFor(model)
+	-- the downed player's own bar counts this down (Asta 3.12: "DOWNED", then 9 s with no word)
+	model:SetAttribute("DownedEndsAt", workspace:GetServerTimeNow() + bleedout)
 	CombatLog.line(nil, model, "downed", 0, `downed (bleedout {bleedout}s)`)
 	-- The solo bleedout out in the world (SoloBleedoutSeconds) is as short as a revive channel
 	-- (ReviveSeconds), and the ally check happens ONCE, when you go down: with a teammate just

@@ -106,6 +106,13 @@ function UiKit.screen(name: string, displayOrder: number?): ScreenGui
 	return gui
 end
 
+-- Nir 3.12 (phone play): the compass and the lines under it hid too much of the world. These
+-- top-centre HUD rows (compass, story / bounty / errand lines) sit in Roblox's own top bar row,
+-- whose middle is empty (its buttons are in the corners), so their offsets count from the very top.
+function UiKit.topEdge(gui: ScreenGui)
+	gui.IgnoreGuiInset = true
+end
+
 function UiKit.corner(parent: Instance, radius: number?)
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0, radius or Theme.CornerRadius)

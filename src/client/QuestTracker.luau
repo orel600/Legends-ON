@@ -3,8 +3,10 @@
 -- (QuestService: one line per quest, "text|progress|goal|done"). A bar per quest; done quests turn
 -- green with a tick; a quest finishing pops the panel. Hidden while the attribute is missing/empty.
 
+local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local QuestConfig = require(ReplicatedStorage.Shared.Config.QuestConfig)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
@@ -25,6 +27,80 @@ for _, quest in QuestConfig.Pool do
 	if icon and icon ~= "" then
 		iconByText[(string.gsub(quest.Text, "{goal}", tostring(quest.Goal)))] = icon
 	end
+end
+
+-- Nir 3.12 (effects pass): a quest finishing gets a small celebration. Its row flashes gold and
+-- gold confetti bursts from your hero (phones: fewer pieces). The "Quest done +N coins" notice and
+-- sound already exist; this only adds the look.
+local CONFETTI = { Pieces = 14, PiecesPhone = 8, Speed = 18, Seconds = 1.1, Size = 0.45 }
+local CONFETTI_COLORS = {
+	Color3.fromRGB(255, 210, 70),
+	Color3.fromRGB(255, 240, 160),
+	Color3.fromRGB(110, 220, 120),
+	Color3.fromRGB(255, 170, 50),
+}
+
+local function confetti(player: Player)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not root or not root:IsA("BasePart") then
+		return
+	end
+	local count = if UiKit.isTouch() then CONFETTI.PiecesPhone else CONFETTI.Pieces
+	local origin = root.Position + Vector3.new(0, 2.5, 0)
+	for i = 1, count do
+		local piece = Instance.new("Part")
+		piece.Name = "QuestConfetti"
+		piece.Anchored, piece.CanCollide, piece.CanQuery, piece.CanTouch = true, false, false, false
+		piece.CastShadow = false
+		piece.Material = Enum.Material.Neon
+		piece.Color = CONFETTI_COLORS[(i - 1) % #CONFETTI_COLORS + 1]
+		piece.Size = Vector3.new(CONFETTI.Size, CONFETTI.Size * 0.15, CONFETTI.Size * 0.7)
+		local angle = (i / count) * math.pi * 2 + math.random() * 0.4
+		local out = Vector3.new(math.cos(angle), 0, math.sin(angle))
+		local rise = 0.6 + math.random() * 0.6
+		piece.CFrame = CFrame.new(origin) * CFrame.Angles(math.random() * 6, math.random() * 6, 0)
+		piece.Parent = workspace
+		-- Up and out first, then drift down a little while it fades.
+		local peak = origin + out * CONFETTI.Speed * 0.25 + Vector3.new(0, CONFETTI.Speed * 0.25 * rise, 0)
+		local up = TweenInfo.new(CONFETTI.Seconds * 0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+		local burst = TweenService:Create(piece, up, {
+			CFrame = CFrame.new(peak) * CFrame.Angles(math.random() * 6, math.random() * 6, math.random() * 6),
+		})
+		-- Asta 3.12: a delayed second CFrame tween started at once CANCELS the first (the burst never
+		-- showed), so the fall starts only when the burst has finished.
+		burst.Completed:Connect(function()
+			if not piece.Parent then
+				return
+			end
+			local fall = TweenInfo.new(CONFETTI.Seconds * 0.65, Enum.EasingStyle.Sine, Enum.EasingDirection.In)
+			TweenService:Create(piece, fall, {
+				CFrame = CFrame.new(peak + out * 1.5 - Vector3.new(0, 3, 0))
+					* CFrame.Angles(math.random() * 6, math.random() * 6, math.random() * 6),
+				Transparency = 1,
+			}):Play()
+		end)
+		burst:Play()
+		Debris:AddItem(piece, CONFETTI.Seconds + 0.2)
+	end
+end
+
+-- A gold sheet over the row that fades out.
+local function flashRow(row: Frame)
+	local flash = Instance.new("Frame")
+	flash.Name = "DoneFlash"
+	flash.BorderSizePixel = 0
+	flash.BackgroundColor3 = Color3.fromRGB(255, 215, 90)
+	flash.BackgroundTransparency = 0.25
+	flash.Size = UDim2.new(1, 8, 1, 4)
+	flash.Position = UDim2.fromOffset(-4, -2)
+	flash.ZIndex = 5
+	UiKit.corner(flash, 6)
+	flash.Parent = row
+	TweenService:Create(flash, TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		BackgroundTransparency = 1,
+	}):Play()
+	Debris:AddItem(flash, 0.9)
 end
 
 type Quest = { text: string, progress: number, goal: number, done: boolean }
@@ -170,12 +246,14 @@ function QuestTracker.start()
 
 			if quest.done and lastDone[quest.text] == false then
 				newlyDone = true
+				flashRow(row)
 			end
 			lastDone[quest.text] = quest.done
 		end
 		if newlyDone then
 			pop:pop(1.15, 0.3)
 			MusicDirector.playUi("QuestDone")
+			confetti(player)
 			if compact and not openOnPhone then
 				-- Closed on a phone: show it for a few seconds so the completed quest is seen.
 				panel.Visible = true

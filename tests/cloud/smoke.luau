@@ -8,11 +8,14 @@
 --   1. every shared and server module loads without an error
 --   2. every Config module returns a table
 --   3. the server services start in the game's real order without an error
+--   3b. gameplay scenarios: every creature spawns, hits, deaths, heals, the game's own Validator
 --   4. the imported models are in the place (a warning only, the game has placeholders)
 --   5. a phone performance census of the built world (PERF lines in the log; never fails)
 --   6. real-device samples players' clients sent (PHONE lines, PerfProbeService; never fails)
 -- Server scripts do not run by themselves in a cloud task, so step 3 starts them here.
 
+-- MAIN_CODE (set by the runner with --main-code): the place holds main's code, not this PR's.
+local MAIN_CODE = MAIN_CODE == true
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 local ServerStorage = game:GetService("ServerStorage")
@@ -105,6 +108,10 @@ if services then
 		elseif module and api == nil then
 			-- Already reported when it failed or timed out while loading; do not count it twice.
 			continue
+		elseif not module and MAIN_CODE then
+			-- PR without a CI place: the BOOT list is the PR's, the code is main's, so a service the PR
+			-- adds is not in the place yet. Not this PR's fault; the CI place run checks it for real.
+			warnWith(`{moduleName} is new in this PR and not in main's code yet: not started here`)
 		elseif type(api) ~= "table" or type(api[method]) ~= "function" then
 			failWith(`{moduleName}.{method}() is missing (init.server.luau calls it)`)
 		else
@@ -122,6 +129,177 @@ if services then
 				failWith(`{moduleName}.{method}() crashed: {result}`)
 			end
 		end
+	end
+end
+
+-- 3b: gameplay scenarios on the real server code, real configs and real models.
+-- A cloud task has no players and no physics, so these drive the services directly: no movement, no
+-- clicks, nothing keyed to a Player (XP, loot, quests: tests/specs with fakes + the Studio tester).
+-- Each scenario is one pass or one FAIL line, and never stops the others.
+local function scenario(name, fn)
+	if os.clock() - testStarted > TIME_BUDGET then
+		warnWith(`scenario "{name}" skipped: time budget used up`)
+		return
+	end
+	local result = within(15, fn)
+	if result == "ok" then
+		pass()
+		print(`SCENARIO ok   {name}`)
+	elseif result == "timeout" then
+		failWith(`scenario "{name}" did not finish in 15s`)
+	else
+		failWith(`scenario "{name}": {result}`)
+	end
+end
+
+local function api(name)
+	local module = services and services:FindFirstChild(name)
+	local value = module and loaded[module]
+	assert(type(value) == "table", `{name} did not load`)
+	return value
+end
+
+local function waitFor(seconds, check)
+	local started = os.clock()
+	while os.clock() - started < seconds do
+		if check() then
+			return true
+		end
+		task.wait(0.05)
+	end
+	return check()
+end
+
+if services then
+	local HealthService, CreatureService
+	scenario("health and creature services are running", function()
+		HealthService = api("HealthService")
+		CreatureService = api("CreatureService")
+		assert(not CreatureService.isFrozen(), "creatures are frozen after start")
+	end)
+
+	-- a stand-in hero: a plain model with health on the players' team (no Player, no physics)
+	local hero
+	local function makeHero(at)
+		local model = Instance.new("Model")
+		model.Name = "CiHero"
+		local root = Instance.new("Part")
+		root.Name = "HumanoidRootPart"
+		root.Anchored = true
+		root.Size = Vector3.new(2, 2, 1)
+		root.Position = at
+		root.Parent = model
+		model.PrimaryPart = root
+		model.Parent = workspace
+		HealthService.register(model, 100, nil, "Players")
+		return model
+	end
+
+	local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
+	local typeIds = {}
+	for typeId in WaveConfig.CreatureTypes do
+		table.insert(typeIds, typeId)
+	end
+	table.sort(typeIds)
+	local FAR = Vector3.new(0, 500, 20000) -- far from the town and the zones: nothing else reacts
+
+	scenario(`every creature type spawns with its full health ({#typeIds} types)`, function()
+		assert(HealthService and CreatureService, "services missing")
+		local problems = {}
+		for i, typeId in typeIds do
+			local def = WaveConfig.CreatureTypes[typeId]
+			local ok, model = pcall(CreatureService.spawn, typeId, FAR + Vector3.new(i * 40, 0, 0), 1, -1, 1, 0)
+			if not ok then
+				table.insert(problems, `{typeId}: spawn crashed: {model}`)
+				continue
+			end
+			local combatant = model and HealthService.get(model)
+			if not model or not model.Parent then
+				table.insert(problems, `{typeId}: no model`)
+			elseif not combatant then
+				table.insert(problems, `{typeId}: has no health`)
+			elseif combatant.health ~= math.max(1, math.round(def.MaxHealth)) then
+				table.insert(problems, `{typeId}: health {combatant.health}, config says {def.MaxHealth}`)
+			elseif combatant.team ~= "Creatures" then
+				table.insert(problems, `{typeId}: team {combatant.team}`)
+			end
+			if model then
+				model:Destroy() -- leaves the game tree: HealthService unregisters it
+			end
+		end
+		assert(#problems == 0, table.concat(problems, "; "))
+	end)
+
+	scenario("a hero's hit takes the creature's health down by exactly what was dealt", function()
+		hero = hero or makeHero(FAR + Vector3.new(0, 0, -30))
+		local model = assert(CreatureService.spawn(typeIds[1], FAR, 1, -1, 1, 0), "spawn failed")
+		local before = HealthService.get(model).health
+		local dealt = HealthService.applyDamage(model, 7, { attacker = hero, actionId = "CiTest", direct = true })
+		local after = HealthService.get(model).health
+		model:Destroy()
+		assert(dealt > 0, `the hit dealt nothing (health {before})`)
+		assert(after == before - dealt, `health {before} -> {after}, but {dealt} was dealt`)
+	end)
+
+	scenario("a killed creature dies once, tells the game, and leaves no health behind", function()
+		hero = hero or makeHero(FAR + Vector3.new(0, 0, -30))
+		local model = assert(CreatureService.spawn(typeIds[1], FAR, 1, -1, 1, 0), "spawn failed")
+		local deaths = 0
+		CreatureService.onCreatureDied(function(creature)
+			if creature.model == model then
+				deaths += 1
+			end
+		end)
+		local maxHealth = HealthService.get(model).maxHealth
+		HealthService.applyDamage(model, maxHealth * 10, { attacker = hero, actionId = "CiTest", direct = true })
+		assert(
+			waitFor(3, function()
+				return deaths > 0
+			end),
+			"the creature's death was never announced (no kill credit, XP or drops would follow)"
+		)
+		local combatant = HealthService.get(model)
+		assert(not combatant or not combatant.alive, "still alive after a hit 10x its health")
+		local again = HealthService.applyDamage(model, 5, { attacker = hero, actionId = "CiTest" })
+		assert(again == 0, `a dead creature took {again} more damage`)
+		task.wait(0.2)
+		assert(deaths == 1, `death announced {deaths} times`)
+		if model.Parent then
+			model:Destroy()
+		end
+	end)
+
+	scenario("heroes heal, but never past full health", function()
+		hero = hero or makeHero(FAR + Vector3.new(0, 0, -30))
+		local c = HealthService.get(hero)
+		HealthService.setHealth(hero, 40)
+		local healed = HealthService.heal(hero, 1000)
+		assert(c.health == c.maxHealth, `health {c.health} of {c.maxHealth} after a big heal`)
+		assert(healed == c.maxHealth - 40, `heal reported {healed}`)
+	end)
+
+	scenario("a creature's damage reaches a hero", function()
+		hero = hero or makeHero(FAR + Vector3.new(0, 0, -30))
+		local model = assert(CreatureService.spawn(typeIds[1], FAR, 1, -1, 1, 0), "spawn failed")
+		HealthService.setHealth(hero, HealthService.get(hero).maxHealth)
+		local before = HealthService.get(hero).health
+		local dealt = HealthService.applyDamage(hero, 5, { attacker = model, actionId = "CiTest" })
+		model:Destroy()
+		assert(
+			dealt > 0 and HealthService.get(hero).health == before - dealt,
+			`dealt {dealt}, health {before} -> {HealthService.get(hero).health}`
+		)
+	end)
+
+	scenario("the game's own config and model checks (Validator)", function()
+		local count = api("Validator").run(api("ArenaService").ROOM_COUNT)
+		if type(count) == "number" and count > 0 then
+			warnWith(`Validator found {count} config/model problems (its WARN lines are in the log above)`)
+		end
+	end)
+
+	if hero then
+		hero:Destroy()
 	end
 end
 

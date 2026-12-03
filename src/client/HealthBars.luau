@@ -11,6 +11,7 @@ local TweenService = game:GetService("TweenService")
 
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
+local RunView = require(script.Parent.RunView)
 local UiKit = require(script.Parent.UiKit)
 
 local ClientConfig = CombatConfig.Client
@@ -338,6 +339,27 @@ function HealthBars.start()
 		attachOverhead(instance)
 	end
 
+	-- Asta 3.12: "DOWNED", then "HP 0 / 125" for 9 s with nothing said. Now it counts down: the
+	-- bleedout (DownedService's DownedEndsAt), then, out in the world, the wake-up at the waystone.
+	local diedAt: number? = nil
+	local function downText(character: Model, health: number): string?
+		if type(character:GetAttribute(CombatConfig.MaxHealthAttribute)) ~= "number" then
+			return nil -- no health given yet (a fresh character), not a death
+		end
+		local state = character:GetAttribute(CombatConfig.ActionStateAttribute)
+		if state == "Downed" then
+			local ends = character:GetAttribute("DownedEndsAt")
+			local left = if type(ends) == "number" then math.ceil(ends - workspace:GetServerTimeNow()) else 0
+			return if left > 0 and not RunView.inRun() then `DOWNED  {left}` else "DOWNED"
+		end
+		if health > 0 or RunView.inRun() then -- in a run the waves decide when you're back
+			diedAt = nil
+			return nil
+		end
+		diedAt = diedAt or os.clock()
+		local left = math.ceil(Players.RespawnTime - (os.clock() - (diedAt :: number)))
+		return if left > 0 then `You fell. Waking at the waystone in {left}` else "Waking at the waystone..."
+	end
 	local fill, label, chip = buildScreenBar()
 	local connections: { RBXScriptConnection } = {}
 	local chipTween: Tween? = nil
@@ -377,8 +399,9 @@ function HealthBars.start()
 			end
 			lastRatio = r
 			local arrows = localPlayer:GetAttribute("Arrows")
-			if character:GetAttribute(CombatConfig.ActionStateAttribute) == "Downed" then
-				label.Text = "DOWNED" -- an ally can revive you; alone, you're back in town in a moment
+			local down = downText(character, h)
+			if down then
+				label.Text = down
 				return
 			end
 			label.Text = if type(arrows) == "number"
@@ -386,6 +409,20 @@ function HealthBars.start()
 				else `HP {math.ceil(h)} / {math.ceil(m)}`
 		end
 		update()
+		diedAt = nil
+		local nextTick = 0
+		table.insert(
+			connections,
+			RunService.Heartbeat:Connect(function()
+				if
+					os.clock() >= nextTick
+					and (diedAt or character:GetAttribute(CombatConfig.ActionStateAttribute) == "Downed")
+				then
+					nextTick = os.clock() + 0.25
+					update()
+				end
+			end)
+		)
 		table.insert(connections, character:GetAttributeChangedSignal(CombatConfig.HealthAttribute):Connect(update))
 		table.insert(connections, character:GetAttributeChangedSignal(CombatConfig.MaxHealthAttribute):Connect(update))
 		table.insert(connections, localPlayer:GetAttributeChangedSignal("Arrows"):Connect(update))

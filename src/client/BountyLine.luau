@@ -23,6 +23,7 @@ local BountyLine = {}
 function BountyLine.start()
 	local player = Players.LocalPlayer
 	local gui = UiKit.screen("BountyLine")
+	UiKit.topEdge(gui)
 	local panel = UiKit.panel(gui, UDim2.fromOffset(0, HEIGHT), UDim2.new(0.5, 0, 0, TOP), Vector2.new(0.5, 0))
 	panel.AutomaticSize = Enum.AutomaticSize.X
 	panel.Visible = false

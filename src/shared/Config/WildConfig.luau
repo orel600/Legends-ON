@@ -31,6 +31,7 @@ export type Camp = {
 	NightExtra: Group?, -- added on top at night
 	HealthScale: number, -- x the creature type's MaxHealth
 	DamageScale: number?, -- x the damage its creatures deal (default 1)
+	GentleUntilStep: string?, -- story step Id: until a waking player has done it, no night extra / leader / elite
 	ClearCoins: number, -- paid to every player near the camp when its last creature falls
 	Color: Color3, -- the camp's banner
 }
@@ -107,7 +108,7 @@ local WildConfig = {
 			-- WildPackService; one spitter instead of two (spit always lands, from 40 studs).
 			Groups = { { Type = "W5", Count = 1 }, { Type = "W2", Count = 1 } },
 			NightExtra = { Type = "W5", Count = 1 },
-			HealthScale = 0.7, -- Zora 2 (Asta's run 2.12): chapter 2's first real camp was a wall at level 4
+			HealthScale = 0.85, -- Asta 3.12: 0.7 cleared in ~6 s at level 5 (too easy); Zora 2 (Asta's run 2.12): chapter 2's first real camp was a wall at level 4
 			DamageScale = 0.5, -- whole pack, leader and split halves too: ~8-12 HP/s with all three on you
 			ClearCoins = 25,
 			Color = C(120, 70, 140),
@@ -118,7 +119,13 @@ local WildConfig = {
 			Position = Vector3.new(200, 0, 205),
 			Groups = { { Type = "W9", Count = 1 }, { Type = "W1", Count = 2 } },
 			NightExtra = { Type = "W3", Count = 1 },
-			HealthScale = 0.6, -- a solo player can take the brute
+			-- Asta 3.12 (#153 run): first step of Ch3 now, and never cleared in 5 tries: 2-3 brutes (180 /
+			-- 288 / 540 HP with leader + elite) vs ~14 DPS. 0.45, and gentle until the story step is done.
+			HealthScale = 0.45,
+			GentleUntilStep = "Ch3Hollow",
+			-- Asta 3.12: two brutes (leader + member) took a level-6 hero from full HP to dead in 10 s, after
+			-- 7-11 s camps. Now chapter 3's first step, so it hits softer: a hard fight, not a wall.
+			DamageScale = 0.55,
 			ClearCoins = 60,
 			Color = C(60, 60, 70),
 		},
@@ -242,10 +249,12 @@ local WildConfig = {
 		BountyReady = "Bounty done! Return to the hunter by the road.",
 		BountyGatherReady = "You have the {item}! Bring it to the hunter by the road.",
 		BountyPaid = "Bounty paid: +{coins} coins",
-		GearEarned = "New gear: {gear}",
+		-- Asta 3.12: "New gear" sent players to the Gear bag, where bounty trophies are not (they are
+		-- always worn, no stats; the Legends Book lists them)
+		GearEarned = "Trophy: {gear}", -- #160 run: the long line ran to 3 big lines over the hero on a phone
 		BountyAllDone = "You cleared every bounty. The hunter tips his hat to you",
 		-- "2 min" = RespawnSeconds: keep them in step.
-		Cleared = "{name} cleared!  +{coins} coins  (creatures return in 2 min)",
+		Cleared = "{name} cleared!  +{coins} coins. Back in 2 min", -- one short line on a phone (#153 run)
 		ClearedNight = "{name} cleared at night!  +{coins} coins  (creatures return in 2 min)",
 		Entered = "{name}", -- shown once when you walk into a camp's area
 	},

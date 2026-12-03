@@ -185,7 +185,9 @@ local function onCampWoke(info: WildService.WokeInfo)
 			and alive(model)
 			and not model:GetAttribute("Tier")
 		then
-			local tier = roll(if info.night then Cfg.MemberOddsNight else Cfg.MemberOdds)
+			local tier: TierId = if info.gentle
+				then "Common"
+				else roll(if info.night then Cfg.MemberOddsNight else Cfg.MemberOdds)
 			applyTier(model, tier, false)
 			if Tiers[tier].Rank > Tiers[best].Rank then
 				best = tier
@@ -194,6 +196,9 @@ local function onCampWoke(info: WildService.WokeInfo)
 		end
 	end
 
+	if info.gentle then
+		return -- a gentle wake (WildConfig GentleUntilStep): no pack leader, just the members
+	end
 	local leaderTier = RarityConfig.above(best, Cfg.Leader.TierStep, Cfg.Leader.MaxTier)
 	if rng:NextNumber() < (if info.night then Cfg.Leader.LegendaryChanceNight else Cfg.Leader.LegendaryChance) then
 		leaderTier = "Legendary"

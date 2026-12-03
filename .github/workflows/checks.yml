@@ -1,6 +1,10 @@
-# Every pull request: Selene lint + Rojo build, then (when set up) a smoke test in Roblox's cloud.
-# Nothing here touches Nir's test place: the cloud test saves the PR build to a separate CI place
-# (repository variable ROBLOX_CI_PLACE_ID). Without that variable or the secret, the cloud test is skipped.
+# Every pull request: Selene lint + Rojo build, then the cloud test in Roblox's cloud (Luau Execution:
+# the game's server boots on Roblox's servers, then gameplay scenarios run; tests/cloud/smoke.luau).
+# Nothing here changes Nir's test place:
+#   - with a CI place (ROBLOX_CI_PLACE_ID, a separate place in the same experience): the PR's own build
+#     is SAVED there (never published) and tested. Full check of the PR's code.
+#   - without one: this PR's TEST SCRIPT runs on the test place's current version (main's code). Nothing
+#     is saved; a cloud task's changes are thrown away when it ends. Checks the tests, not the PR's code.
 name: checks
 
 on:
@@ -47,9 +51,12 @@ jobs:
       - name: Is the cloud test set up?
         id: ready
         run: |
-          if [ -z "$ROBLOX_API_KEY" ] || [ -z "$CI_PLACE_ID" ]; then
-            echo "::notice::Cloud test skipped: needs the ROBLOX_API_KEY secret and the ROBLOX_CI_PLACE_ID variable."
+          if [ -z "$ROBLOX_API_KEY" ]; then
+            echo "::notice::Cloud test skipped: needs the ROBLOX_API_KEY secret."
             echo "go=no" >> "$GITHUB_OUTPUT"
+          elif [ -z "$CI_PLACE_ID" ]; then
+            echo "::notice::No CI place yet: running this PR's cloud test on the test place's current version (main's code; nothing is saved)."
+            echo "go=main" >> "$GITHUB_OUTPUT"
           elif [ "$CI_PLACE_ID" = "$TEST_PLACE_ID" ]; then
             echo "::error::ROBLOX_CI_PLACE_ID must be a separate place, not Nir's test place."
             exit 1
@@ -75,3 +82,6 @@ jobs:
       - name: Smoke test in Roblox's cloud
         if: steps.ready.outputs.go == 'yes'
         run: python3 tools/ci/roblox_cloud.py smoke "$UNIVERSE_ID" "$CI_PLACE_ID" "${{ steps.save.outputs.version }}"
+      - name: Cloud test on the test place's current version (no CI place; nothing saved)
+        if: steps.ready.outputs.go == 'main'
+        run: python3 tools/ci/roblox_cloud.py smoke "$UNIVERSE_ID" "$TEST_PLACE_ID" latest --main-code

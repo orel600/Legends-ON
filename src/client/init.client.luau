@@ -92,6 +92,7 @@ local PetFollow = require(script.PetFollow)
 local StartOver = require(script.StartOver)
 local StatsPanel = require(script.StatsPanel)
 local WorldMap = require(script.WorldMap)
+local MoveFx = require(script.MoveFx)
 
 -- Camera needs nothing from the server, so it starts first.
 -- One screen that fails to start must not take the rest of the HUD with it: this chain used to
@@ -197,6 +198,7 @@ startModule("KillJuice", KillJuice.start) -- open-world kills: burst per zone, f
 startModule("BossFightFx", BossFightFx.start) -- Magna 8: boss / leader intros, rage, "MOVE!", big-hit shake, slow-motion deaths
 startModule("StatsPanel", StatsPanel.start) -- hero stat points screen (opened from the XP bar / Menu)
 startModule("XpBar", XpBar.start) -- hero level, XP bar, level-up popup + burst
+startModule("MoveFx", MoveFx.start) -- run dust by ground, heal sparkles, spawn light (Nir 3.12)
 startModule("GearPrompt", GearPrompt.start) -- Armory prompts show your own costs / equipped state
 startModule("DailyCard", DailyCard.start) -- daily login streak reward card (after the tutorial is done)
 startModule("LegendsBook", LegendsBook.start) -- the Legends Book: creatures, places, gear, trophies and their titles
