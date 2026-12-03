@@ -991,11 +991,13 @@
         "model": "ServerStorage.Models.Creatures.W6",
         "part": "W6_Armored",
         "oldMeshId": "113211937266824",
-        "newMeshId": "100391969466087",
+        "newMeshId": "104136199919115",
         "oldTextureId": "78424928066905",
         "newTextureId": "120925754855837",
         "source": "w6_armored.fbx",
-        "modelAssetId": "75279763361565"
+        "modelAssetId": "77503322226164",
+        "brokenMeshId": "100391969466087",
+        "note": "first upload processed but never fetched (\"Failed to load mesh asset\"); re-exported through Blender (same geometry, 6790 tris) and re-uploaded"
       },
       {
         "model": "ServerStorage.Models.Creatures.W7",
@@ -1031,11 +1033,13 @@
         "model": "ServerStorage.Models.Creatures.W10",
         "part": "W10_Brute",
         "oldMeshId": "95466017629610",
-        "newMeshId": "87958707919908",
+        "newMeshId": "110387958357123",
         "oldTextureId": "134747279789531",
         "newTextureId": "131436574296938",
         "source": "w10_brute.fbx",
-        "modelAssetId": "130281272942481"
+        "modelAssetId": "98094607134177",
+        "brokenMeshId": "87958707919908",
+        "note": "first upload processed but never fetched (\"Failed to load mesh asset\"); re-exported through Blender (same geometry, 6790 tris) and re-uploaded"
       },
       {
         "model": "ServerStorage.Models.Projectiles.Arrow",
@@ -1312,7 +1316,7 @@
       "75819140833694": "138519119927082",
       "102576694089292": "136576415046965",
       "136821035869366": "83651433868353",
-      "113211937266824": "100391969466087",
+      "113211937266824": "104136199919115",
       "78424928066905": "120925754855837",
       "111410391166464": "92212078962483",
       "109621207069384": "130816834081518",
@@ -1320,7 +1324,7 @@
       "107104334518141": "109150941357631",
       "106407882067877": "70380073925831",
       "115167217441741": "76309613472790",
-      "95466017629610": "87958707919908",
+      "95466017629610": "110387958357123",
       "134747279789531": "131436574296938",
       "120171637554732": "97751222689946",
       "81283968978328": "129320651848618",
