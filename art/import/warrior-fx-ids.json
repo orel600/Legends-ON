@@ -1,0 +1,134 @@
+{
+  "creator": "group 1009357979 (LegendsOn)",
+  "uploaded": "2026-12-03",
+  "source": "art/warrior-fx-assets @ 69f0b61",
+  "images": {
+    "Slash": {
+      "file": "assets/vfx/warrior/textures/T_SlashGradient.png",
+      "imageId": "rbxassetid://120609792590787",
+      "decalId": "87919848962350"
+    },
+    "Smear": {
+      "file": "assets/vfx/warrior/textures/FB_SlashSmear.png",
+      "imageId": "rbxassetid://90038384412735",
+      "decalId": "89135796613147"
+    },
+    "Spark": {
+      "file": "assets/vfx/warrior/textures/T_Spark.png",
+      "imageId": "rbxassetid://114178276793211",
+      "decalId": "73212751473558"
+    },
+    "Shard": {
+      "file": "assets/vfx/warrior/textures/T_Shard.png",
+      "imageId": "rbxassetid://81071048770661",
+      "decalId": "89821763600283"
+    },
+    "Smoke": {
+      "file": "assets/vfx/warrior/textures/T_Smoke.png",
+      "imageId": "rbxassetid://81561408116703",
+      "decalId": "93989283914816"
+    },
+    "Flash": {
+      "file": "assets/vfx/warrior/textures/FB_ImpactFlash.png",
+      "imageId": "rbxassetid://105105543735369",
+      "decalId": "71140130610934"
+    },
+    "StarburstRing": {
+      "file": "assets/vfx/warrior/textures/T_StarBurst.png",
+      "imageId": "rbxassetid://111924641094393",
+      "decalId": "115885613065950"
+    },
+    "CrackDecal": {
+      "file": "assets/vfx/warrior/textures/T_CrackDecal.png",
+      "imageId": "rbxassetid://80224786037909",
+      "decalId": "139730677609377"
+    },
+    "extra:ParryX": {
+      "file": "assets/vfx/warrior/textures/FB_ParryX.png",
+      "imageId": "rbxassetid://71053878790028",
+      "decalId": "120861429105392"
+    },
+    "extra:GuardRipple": {
+      "file": "assets/vfx/warrior/textures/FB_GuardRipple.png",
+      "imageId": "rbxassetid://111870088963743",
+      "decalId": "85208969457734"
+    },
+    "extra:Ring": {
+      "file": "assets/vfx/warrior/textures/T_Ring.png",
+      "imageId": "rbxassetid://84969929417848",
+      "decalId": "71627889025724"
+    },
+    "extra:Glow": {
+      "file": "assets/vfx/warrior/textures/T_Glow.png",
+      "imageId": "rbxassetid://92499677428140",
+      "decalId": "98950662328568"
+    }
+  },
+  "meshes": {
+    "SlashCrescent": {
+      "file": "assets/vfx/warrior/meshes/M_SlashCrescent.fbx",
+      "meshId": "rbxassetid://127416463888308",
+      "modelAssetId": "138443991367025",
+      "importedSize": "83.485,138.005,0.001"
+    },
+    "ShockRing": {
+      "file": "assets/vfx/warrior/meshes/M_ShockRing.fbx",
+      "meshId": "rbxassetid://138226410765266",
+      "modelAssetId": "72988207609561",
+      "importedSize": "200,200,0.001"
+    },
+    "extra:ImpactCrescent": {
+      "file": "assets/vfx/warrior/meshes/M_ImpactCrescent.fbx",
+      "meshId": "rbxassetid://78518870461766",
+      "modelAssetId": "96350545283739",
+      "importedSize": "57.314,83.984,0.001"
+    },
+    "extra:ParryStarRing": {
+      "file": "assets/vfx/warrior/meshes/M_ParryStarRing.fbx",
+      "meshId": "rbxassetid://110575293823086",
+      "modelAssetId": "95365325094425",
+      "importedSize": "229.5,229.5,0.001"
+    },
+    "extra:GroundCrack": {
+      "file": "assets/vfx/warrior/meshes/M_GroundCrack.fbx",
+      "meshId": "rbxassetid://82153238687673",
+      "modelAssetId": "102093577694781",
+      "importedSize": "177.582,183.556,0.001"
+    }
+  },
+  "animations": {
+    "AnimationConfig.AssetIds.Warrior_Combo3_Hit1_Strike": {
+      "file": "art/char/warrior/anims/kfs/Warrior_Combo3_Hit1_Strike.rbxmx",
+      "animationId": "rbxassetid://130015155181483"
+    },
+    "AnimationConfig.AssetIds.Warrior_Combo3_Hit2_Strike": {
+      "file": "art/char/warrior/anims/kfs/Warrior_Combo3_Hit2_Strike.rbxmx",
+      "animationId": "rbxassetid://97450777533472"
+    },
+    "AnimationConfig.AssetIds.Warrior_Combo3_Hit3_Strike": {
+      "file": "art/char/warrior/anims/kfs/Warrior_Combo3_Hit3_Strike.rbxmx",
+      "animationId": "rbxassetid://83764471297002"
+    },
+    "AnimationConfig.AssetIds.Warrior_Lunge_Strike": {
+      "file": "art/char/warrior/anims/kfs/Warrior_Lunge_Strike.rbxmx",
+      "animationId": "rbxassetid://99046776907649"
+    },
+    "AnimationConfig.AssetIds.Warrior_Whirlwind_Release_Strike": {
+      "file": "art/char/warrior/anims/kfs/Warrior_Whirlwind_Release_Strike.rbxmx",
+      "animationId": "rbxassetid://81580264202510"
+    },
+    "AnimationConfig.AssetIds.Warrior_Combo3_Hit1_Recover": {
+      "file": "art/char/warrior/anims/kfs/Warrior_Combo3_Hit1_Recover.rbxmx",
+      "animationId": "rbxassetid://78715650763885"
+    },
+    "AnimationConfig.AssetIds.Warrior_Combo3_Hit2_Recover": {
+      "file": "art/char/warrior/anims/kfs/Warrior_Combo3_Hit2_Recover.rbxmx",
+      "animationId": "rbxassetid://132323207353711"
+    }
+  },
+  "notes": [
+    "Use imageId, not decalId (a Decal id renders blank).",
+    "Meshes import at FBX centimetre scale and lying in the XY plane (Z = 0.001), not XZ: set MeshPart.Size explicitly (e.g. SlashCrescent radius 1 stud) and rotate 90 deg about X.",
+    "Animation Hit1_Strike checked in Studio: 7 keyframes, 1 'Hit' KeyframeMarker."
+  ]
+}
