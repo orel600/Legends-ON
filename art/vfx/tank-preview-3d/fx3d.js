@@ -39,10 +39,11 @@ const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, cam));
 const bloom = new UnrealBloomPass(new THREE.Vector2(RW, RH), .9, .55, .72); composer.addPass(bloom);
 const CC = new ShaderPass({
-  uniforms: { tDiffuse: { value: null }, sat: { value: 1 }, con: { value: 1 }, bri: { value: 0 }, tint: { value: C('#ffffff') }, tintAmt: { value: 0 }, blur: { value: 0 }, ctr: { value: new THREE.Vector2(.5, .5) }, vig: { value: .55 } },
+  uniforms: { tDiffuse: { value: null }, ca: { value: 0 }, wob: { value: 0 }, time: { value: 0 }, sat: { value: 1 }, con: { value: 1 }, bri: { value: 0 }, tint: { value: C('#ffffff') }, tintAmt: { value: 0 }, blur: { value: 0 }, ctr: { value: new THREE.Vector2(.5, .5) }, vig: { value: .55 } },
   vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader: `uniform sampler2D tDiffuse;uniform float sat,con,bri,tintAmt,blur,vig;uniform vec3 tint;uniform vec2 ctr;varying vec2 vUv;
-  void main(){vec2 d=(ctr-vUv);vec4 c=vec4(0.);float w=0.;for(int i=0;i<8;i++){float k=float(i)/7.;float ww=1.-k*.6;c+=texture2D(tDiffuse,vUv+d*k*blur)*ww;w+=ww;}c/=w;
+  fragmentShader: `uniform sampler2D tDiffuse;uniform float sat,con,bri,tintAmt,blur,vig,ca,wob,time;uniform vec3 tint;uniform vec2 ctr;varying vec2 vUv;
+  void main(){vec2 uv=vUv;vec2 dd=uv-ctr;float rr=length(dd);uv+=normalize(dd+1e-5)*wob*sin(rr*60.-time*40.)*exp(-rr*4.)*.012;vec2 d=(ctr-uv);vec4 c=vec4(0.);float w=0.;for(int i=0;i<8;i++){float k=float(i)/7.;float ww=1.-k*.6;c+=texture2D(tDiffuse,uv+d*k*blur)*ww;w+=ww;}c/=w;
+  if(ca>0.){vec2 o=dd*ca*.04;c.r=mix(c.r,texture2D(tDiffuse,uv+o).r,.8);c.b=mix(c.b,texture2D(tDiffuse,uv-o).b,.8);}
   vec3 col=c.rgb;float l=dot(col,vec3(.299,.587,.114));col=mix(vec3(l),col,sat);col=(col-.5)*con+.5+bri;col=mix(col,col*tint*1.6,tintAmt);
   float r=length(vUv-.5);col*=1.-vig*smoothstep(.35,.85,r);gl_FragColor=vec4(max(col,0.),1.);}`
 }); composer.addPass(CC);
@@ -284,18 +285,18 @@ const pommelPos = i => V(0, -.2 * 2.1 - .25 * 2.1, 0).applyMatrix4(tank.rods[i].
 function boneW(n) { return tank.bones[n] ? tank.bones[n].getWorldPosition(V()) : V() }
 
 /* ---------------- frame state ---------------- */
-const post = { sat: 1, con: 1, bri: 0, tint: C('#fff'), tintAmt: 0, blur: 0, ctr: new THREE.Vector2(.5, .5), bloom: .9, shake: 0, light: 0, lightCol: C('#fff'), lightPos: V(0, 2, 0) };
+const post = { ca: 0, wob: 0, time: 0, sat: 1, con: 1, bri: 0, tint: C('#fff'), tintAmt: 0, blur: 0, ctr: new THREE.Vector2(.5, .5), bloom: .9, shake: 0, light: 0, lightCol: C('#fff'), lightPos: V(0, 2, 0) };
 function resetFrame() {
   for (const p of pools) { p.i = 0; for (const m of p.arr) m.visible = false }
   for (const k in P) P[k].reset(); rockN = slabN = thornN = linkN = 0; partCount = 0;
   for (const e of enemies) e.visible = false;
-  Object.assign(post, { sat: 1, con: 1, bri: 0, tintAmt: 0, blur: 0, bloom: .9, shake: 0, light: 0 }); post.ctr.set(.5, .5);
+  Object.assign(post, { ca: 0, wob: 0, sat: 1, con: 1, bri: 0, tintAmt: 0, blur: 0, bloom: .9, shake: 0, light: 0 }); post.ctr.set(.5, .5);
   for (const m of Object.values(rodMats)) m.emissiveIntensity = m === rodMats.M_TankPurple ? .6 : 0;
   rodMats.M_TankPurple.emissive.set(0x2a0a60); rodMats.M_TankIron.emissive.set(0); rodMats.M_TankBlack.emissive.set(0); LINKS.material.emissive.set(0);
 }
 function flushFrame() {
   for (const k in P) P[k].flush(); ROCKS.count = rockN; ROCKS.instanceMatrix.needsUpdate = true; SLABS.count = slabN; SLABS.instanceMatrix.needsUpdate = true; THORNS.count = thornN; THORNS.instanceMatrix.needsUpdate = true; LINKS.count = linkN; LINKS.instanceMatrix.needsUpdate = true;
-  const u = CC.uniforms; u.sat.value = post.sat; u.con.value = post.con; u.bri.value = post.bri; u.tint.value.copy(post.tint); u.tintAmt.value = post.tintAmt; u.blur.value = post.blur; u.ctr.value.copy(post.ctr); bloom.strength = post.bloom;
+  const u = CC.uniforms; u.ca.value = post.ca; u.wob.value = post.wob; u.time.value = post.time; u.sat.value = post.sat; u.con.value = post.con; u.bri.value = post.bri; u.tint.value.copy(post.tint); u.tintAmt.value = post.tintAmt; u.blur.value = post.blur; u.ctr.value.copy(post.ctr); bloom.strength = post.bloom;
   fxLight.intensity = post.light; fxLight.color.copy(post.lightCol); fxLight.position.copy(post.lightPos);
 }
 function screenOf(p) { const v = p.clone().project(cam); return new THREE.Vector2(v.x * .5 + .5, v.y * .5 + .5) }
@@ -304,7 +305,7 @@ function heatRods(st, k) { if (k <= 0) return; const pl = PAL[st]; if (st === 'A
 
 /* ---------------- shared impact recipe (flash + burst + mesh + decal + post + light) ---------------- */
 function impact(t, t0, pos, st, pw = 1, seed = 1, opt = {}) {
-  const pl = PAL[st], age = t - t0, R = (opt.radius || 4) * pw, pn = Math.min(pw, 1);
+  const pl = PAL[st], age = t - t0, R = (opt.radius || 4) * pw, pn = Math.min(pw, 1), ka = st === 'C' ? .55 : 1;
   // B: implosion before the hit
   if (st === 'B' && age > -.32 && age < 0) { const k = (age + .32) / .32; ring(pos.clone().setY(pos.y + .05), lerp(R * .9, .2, eo(k)), pl.hot, .9 * k, .1); burst(t, t0 - .32, { n: Math.round(14 * pn), seed: seed + 3, pos, inward: R * .9, speed: 0, life: .34, s0: 1.4 * pw, s1: .3, col: pl.hot, kind: 'wisp', frames: 1, a: .9, fadeAt: .9, delay: .02 }); post.blur = Math.max(post.blur, .03 * k); post.ctr.copy(screenOf(pos)); post.sat = Math.min(post.sat, 1 - .5 * k) }
   if (age < 0) return;
@@ -312,10 +313,17 @@ function impact(t, t0, pos, st, pw = 1, seed = 1, opt = {}) {
   // flash (flipbook) + light
   burst(t, t0, { n: 1, seed: seed, pos: pos.clone().setY(pos.y + .4), speed: 0, life: .32, s0: 2.2 * pw, s1: 4 * pw, col: st === 'B' ? pl.hot : pl.core, kind: 'flash', frames: 1, a: .8, fadeAt: .6 });
   post.light = Math.max(post.light, 28 * pw * fl); post.lightCol.copy(st === 'C' ? pl.core : pl.hot); post.lightPos.copy(pos).setY(pos.y + 1.2);
-  post.shake = Math.max(post.shake, .35 * pw * Math.exp(-age * 7)); post.bloom = Math.max(post.bloom, .9 + .45 * pw * fl);
+  post.shake = Math.max(post.shake, .5 * pw * Math.exp(-age * 7)); post.bloom = Math.max(post.bloom, .9 + .45 * pw * fl);
   // shockwave rings (MESH + Tween)
-  const k1 = clamp(age / .45); if (k1 < 1) ring(pos.clone().setY(.06), lerp(.5, R, eo(k1)), st === 'C' ? pl.core : pl.main, 1.4 * (1 - k1), .1);
-  const k2 = clamp((age - .06) / .7); if (k2 > 0 && k2 < 1) ring(pos.clone().setY(.08), lerp(.3, R * 1.25, eo(k2)), pl.main, .8 * (1 - k2), .2);
+  const k1 = clamp(age / .45); if (k1 < 1) ring(pos.clone().setY(.06), lerp(.5, R, eo(k1)), st === 'C' ? pl.acc : pl.main, 1.4 * ka * (1 - k1), .1);
+  const k2 = clamp((age - .06) / .7); if (k2 > 0 && k2 < 1) ring(pos.clone().setY(.08), lerp(.3, R * 1.25, eo(k2)), pl.main, .8 * ka * (1 - k2), .2);
+  // extra layers: ground glow, flare, vertical shell, spark streaks, dust ring, distortion
+  { const gk = clamp(age / 1.2); if (gk < 1) P.glow.add(pos.clone().setY(.15), R * 2.2 * (.6 + .4 * eo(gk)), pl.main, .32 * ka * (1 - gk)), partCount++;
+    const fk = clamp(age / .35); if (fk < 1) { beam(pos.clone().add(V(-R * 1.1 * eo(fk), 1, 0)), pos.clone().add(V(R * 1.1 * eo(fk), 1, 0)), .9 * pw, st === 'A' ? pl.core : pl.hot, .9 * (1 - fk), t); beam(pos.clone().add(V(0, .2, 0)), pos.clone().add(V(0, 1 + 6 * pw * eo(fk), 0)), .7 * pw, pl.main, .9 * (1 - fk), t) }
+    const sk = clamp((age - .02) / .35); if (sk > 0 && sk < 1) sphere(pos.clone().setY(.4), lerp(.6, R * .55, eo(sk)), pl.main, .9 * ka * (1 - sk), 0, 0, t, .45);
+    burst(t, t0, { n: Math.round(8 * pn), seed: seed + 21, pos: pos.clone().setY(.6), speed: 14 * pw, spread: .95, hemi: true, drag: 3, grav: -6, life: .35, s0: .2, s1: .05, col: pl.core, col2: pl.hot, kind: 'ember', a: 1.6, stretch: 5 });
+    const dk = clamp(age / .8); if (dk < 1) for (let i = 0; i < 6; i++) { const an = i / 6 * TAU + seed; const rr = lerp(.6, R * 1.1, eo(dk)); P.smoke.add(pos.clone().add(V(Math.cos(an) * rr, .35 + .3 * dk, Math.sin(an) * rr)), (1 + 1.6 * dk) * pw, pl.smoke, .55 * (1 - dk), Math.min(15, Math.floor(dk * 16)), an); partCount++ }
+    post.ca = Math.max(post.ca, .45 * fl); post.wob = Math.max(post.wob, .7 * Math.exp(-age * 5) * (age < .6 ? 1 : 0)); post.ctr.copy(screenOf(pos)) }
   // dust/smoke flipbook
   burst(t, t0, { n: Math.round(8 * pn), seed: seed + 7, pos: pos.clone().setY(.4), speed: 3.5 * pw, spread: .9, hemi: true, drag: 3, grav: .8, life: 1.3, s0: 1.4 * pw, s1: 3.2 * pw, col: pl.smoke, kind: 'smoke', frames: 1, a: .75, fadeAt: .3 });
   if (st === 'A') {
@@ -323,17 +331,24 @@ function impact(t, t0, pos, st, pw = 1, seed = 1, opt = {}) {
     burst(t, t0, { n: Math.round(18 * pn), seed: seed + 11, pos: pos.clone().setY(.5), speed: 9 * pw, spread: .7, hemi: true, grav: -14, life: .9, s0: .35, s1: .1, col: pl.hot, col2: pl.main, kind: 'ember', a: 1.4, stretch: 2.5 });
     rockBurst(t, t0, { n: Math.round(9 * pn), seed: seed + 13, pos, speed: 3.5 * pw, up: 9 * pw, size: .32 * pw + .1, life: 1.6, glow: pl.main });
     post.tint.copy(pl.tint); post.tintAmt = Math.max(post.tintAmt, .2 * fl); post.con = 1 + .15 * fl;
+    burst(t, t0 + .15, { n: Math.round(8 * pn), seed: seed + 31, pos: pos.clone().setY(.3), dir: V(0, 1, 0), spread: .5, speed: 1.6, grav: 1.2, drag: .5, life: 1.6, s0: .9, s1: 2.2, col: C('#2a0e08'), kind: 'smoke', frames: 1, a: .6, fadeIn: 1, fadeAt: .4 });
+    burst(t, t0 + .1, { n: Math.round(6 * pn), seed: seed + 33, pos: pos.clone().setY(.2), speed: 2.5, spread: .8, hemi: true, grav: 2.5, drag: 1, life: 1.8, s0: .22, s1: .08, col: pl.hot, col2: pl.main, kind: 'ember', a: 1.3, delay: .6 });
   } else if (st === 'B') {
     const k = clamp(age / .5); if (k < 1) sphere(pos.clone().setY(.2), lerp(.4, R * .7, eo(k)), pl.main, (1 - k) * 1.2, .55 * (1 - k), 0, t, .6);
     const kc = clamp(age / .25); if (kc < 1) sphere(pos.clone().setY(1), lerp(.8, .1, kc) * pw, pl.dark, 1, 1, 0, t);
     burst(t, t0, { n: Math.round(16 * pn), seed: seed + 11, pos: pos.clone().setY(.6), speed: 7 * pw, spread: 1, hemi: true, drag: 2.5, life: .9, s0: 1.2, s1: .4, col: pl.hot, col2: pl.main, kind: 'wisp', frames: 1, a: 1, spin: 4 });
     rockBurst(t, t0, { n: Math.round(10 * pn), seed: seed + 13, pos, speed: 4 * pw, up: 6 * pw, size: .3 * pw + .1, life: 2, float: 1.1, glow: pl.main });
+    if (age < .7) { const r2 = rng(seed + 41); for (let i = 0; i < 4; i++) { const an = r2() * TAU, d = R * (.4 + .5 * r2()); beam(pos.clone().setY(1), pos.clone().add(V(Math.cos(an) * d, .4 + r2() * 1.5, Math.sin(an) * d)), .45, pl.hot, (1 - age / .7) * (Math.sin(age * 60 + i * 2) > -.3 ? 1 : .2), t + i, 1) } }
+    const ik = clamp((age - .25) / .6); if (ik > 0 && ik < 1) ring(pos.clone().setY(.1), lerp(R * 1.3, .3, eo(ik)), pl.hot, .9 * (1 - ik) * Math.min(1, ik * 3), .1);
     post.sat = Math.min(post.sat, .45 + .55 * (1 - fl)); post.tint.copy(pl.tint); post.tintAmt = Math.max(post.tintAmt, .3 * fl); post.blur = Math.max(post.blur, .05 * fl); post.ctr.copy(screenOf(pos));
   } else {
-    const ks = clamp(age / .2); decal('runecircle', pos.clone(), R * lerp(1.35, .8, eo(ks)), pl.main, (.9 + 1.1 * (1 - ks)) * (1 - sm(1, 2.2, age)), 1, age * .6 + seed);
+    const ks = clamp(age / .2); decal('runecircle', pos.clone(), R * lerp(1.35, .8, eo(ks)), pl.main, (.7 + .8 * (1 - ks)) * (1 - sm(1, 2.2, age)), 1, age * .6 + seed);
     const kp = clamp((age - .05) / .9); if (kp > 0 && kp < 1) { pillar(pos.clone(), .9 * pw, 9 * pw * eo(clamp(kp * 3)), pl.main, (1 - kp) * .65); pillar(pos.clone(), .3 * pw, 12 * pw * eo(clamp(kp * 3)), pl.core, (1 - kp) * .45) }
     burst(t, t0 + .05, { n: Math.round(12 * pn), seed: seed + 11, pos: pos.clone().setY(.4), dir: V(0, 1, 0), spread: .35, speed: 5 * pw, drag: 1.2, life: 1.3, s0: .7, s1: .4, col: pl.core, col2: pl.main, kind: 'rune', a: 1.2, fadeIn: 1 });
     rockBurst(t, t0, { n: Math.round(6 * pn), seed: seed + 13, pos, speed: 3 * pw, up: 7 * pw, size: .25 * pw + .1, life: 1.4 });
+    decal('runecircle', pos.clone().setY(.05), R * .5, pl.acc, (.8 + (1 - ks)) * (1 - sm(.8, 1.8, age)), 1, -age * 1.6 - seed);
+    if (age < 1.6) for (let i = 0; i < 6; i++) { const an = i / 6 * TAU + age * 2.2; const rr = R * .75; P.rune.add(pos.clone().add(V(Math.cos(an) * rr, .5 + age * 1.6, Math.sin(an) * rr)), .7, i % 2 ? pl.core : pl.main, (1 - age / 1.6) * sm(0, .1, age), i * 2, 0); partCount++ }
+    const xk = clamp(age / .3); if (xk < 1) { beam(pos.clone().add(V(-2.5, 3.5, 0)), pos.clone().add(V(2.5, .3, 0)), 1.1, pl.acc, 1.0 * (1 - xk), t); beam(pos.clone().add(V(-2.5, .3, 0)), pos.clone().add(V(2.5, 3.5, 0)), 1.1, pl.main, 1.2 * (1 - xk), t) }
     post.con = Math.max(post.con, 1 + .25 * fl); post.bri = Math.max(post.bri, .05 * fl); post.tint.copy(pl.tint); post.tintAmt = Math.max(post.tintAmt, .2 * fl);
   }
 }
@@ -343,9 +358,13 @@ function smallHit(t, t0, pos, st, seed, normal) {
   burst(t, t0, { n: 1, seed, pos, speed: 0, life: .2, s0: 1.2, s1: 2.4, col: st === 'B' ? pl.hot : pl.core, kind: 'flash', frames: 1, a: .8 });
   burst(t, t0, { n: 12, seed: seed + 1, pos, dir: normal || V(0, 1, 0), spread: .9, speed: 8, grav: -10, drag: 1.5, life: .45, s0: .25, s1: .08, col: st === 'C' ? pl.core : pl.hot, col2: pl.main, kind: st === 'C' ? 'rune' : 'ember', a: 1.3, stretch: st === 'C' ? 1 : 2.5 });
   const k = clamp(age / .3); if (k < 1) ring(pos, lerp(.2, 1.6, eo(k)), st === 'C' ? pl.core : pl.main, 1.4 * (1 - k), .14, normal || cam.position.clone().sub(pos));
+  const k2 = clamp((age - .03) / .4); if (k2 > 0 && k2 < 1) ring(pos, lerp(.3, 2.4, eo(k2)), pl.main, .9 * (1 - k2), .25, normal || cam.position.clone().sub(pos));
+  if (age < .18) { const nn = (normal || V(1, 0, 0)).clone().normalize(); const side = V(0, 1, 0).cross(nn).normalize(); beam(pos.clone().addScaledVector(side, -1.8 * (age / .18 + .3)), pos.clone().addScaledVector(side, 1.8 * (age / .18 + .3)), .6, st === 'B' ? pl.hot : pl.core, 1.2 * (1 - age / .18), t) }
+  burst(t, t0, { n: 3, seed: seed + 5, pos, speed: 1.5, drag: 2, life: .7, s0: .8, s1: 1.8, col: pl.smoke, kind: 'smoke', frames: 1, a: .5 });
+  post.ca = Math.max(post.ca, .25 * fl); post.wob = Math.max(post.wob, .3 * fl); post.ctr.copy(screenOf(pos));
   post.light = Math.max(post.light, 12 * fl); post.lightCol.copy(pl.hot); post.lightPos.copy(pos); post.shake = Math.max(post.shake, .12 * fl); post.bloom = Math.max(post.bloom, .9 + .3 * fl);
 }
-function rodTrails(t, len, st, which, poseAt, a = 1) { const pl = PAL[st]; for (const i of which) trail(t, len, tt => { poseAt(tt); return { a: ballPos(i), b: tipPos(i) } }, st === 'C' ? pl.core : pl.hot, pl.main, a); poseAt(t) }
+function rodTrails(t, len, st, which, poseAt, a = 1) { const pl = PAL[st]; for (const i of which) { trail(t, len, tt => { poseAt(tt); return { a: ballPos(i), b: tipPos(i) } }, st === 'C' ? pl.core : pl.hot, pl.main, a); trail(t, len * 1.6, tt => { poseAt(tt); const b = ballPos(i), p = pommelPos(i); return { a: p.lerp(b, .45), b: tipPos(i).addScaledVector(tipPos(i).sub(b), .6) } }, pl.main, st === 'B' ? pl.dark : pl.acc, a * .55) } poseAt(t) }
 function markAbove(t, p, st, a, seed) { // "exposed" mark
   const pl = PAL[st]; if (a <= 0) return;
   if (st === 'A') { P.flash.add(p, 1.3, pl.main, a * .7, 4); P.ember.add(p, .9, pl.hot, a); partCount += 2 }
@@ -478,7 +497,7 @@ const MOVES = {
       for (let i = 0; i < 4; i++) beam(cs[i], cs[(i + 1) % 4], .7, pl.main, (st === 'C' ? .8 : 1.1) * fade, t);
       if (st === 'A') for (let i = 0; i < 4; i++) decal('crack', cs[i].clone().lerp(c, .4), 2.5, pl.main, 1.2 * fade, clamp(a / .3), i * 2);
       if (st === 'B') { post.blur = Math.max(post.blur, .08 * Math.exp(-a * 5)); post.ctr.copy(screenOf(c)); const kd = clamp(a / .6); ring(c.clone().setY(.1), lerp(1, 9, kd), pl.hot, .8 * (1 - kd), .25) }
-      if (st === 'C') for (const p of cs) pillar(p, .3, 3.5 * k, pl.main, .6 * fade);
+      if (st === 'C') for (const p of cs) pillar(p, .3, 3.5 * k, pl.main, .35 * fade);
       es.forEach((p, i) => markAbove(t, p.clone().add(V(kb * .3, 4.6, 0)), st, sm(.15, .35, a) * fade, i + 3));
     }
   }, budget: 'שיא ~40 חלקיקים, ריבוע = 4 Beams, סימן "חשוף" = 2 חלקיקים לאויב' },
@@ -526,13 +545,21 @@ const MOVES = {
   }, budget: 'באוויר ~14 חלקיקים, נחיתה ~40 (גבול), 4 שובלים לסירוגין, אור אחד' },
 };
 
+function rodAura(t, st) {
+  const pl = PAL[st];
+  for (let i = 0; i < 2; i++) { const b = ballPos(i); P.glow.add(b, 1.4 + .2 * Math.sin(t * 7 + i), pl.main, .55); partCount++;
+    if (st === 'A') burst(t, Math.floor(t / .6) * .6, { n: 3, seed: 900 + i + Math.floor(t / .6) * 7, pos: b, dir: V(0, 1, 0), spread: .6, speed: 1.2, grav: 1.5, life: .6, s0: .18, s1: .05, col: pl.hot, col2: pl.main, kind: 'ember', a: 1, floor: false });
+    else if (st === 'B') { const an = t * 5 + i * 3; P.wisp.add(b.clone().add(V(Math.cos(an) * .4, Math.sin(an * 1.3) * .3, Math.sin(an) * .4)), .9, pl.hot, .7, Math.floor(t * 20) % 16, an); partCount++ }
+    else { const an = t * 3 + i * Math.PI; P.rune.add(b.clone().add(V(Math.cos(an) * .55, .2, Math.sin(an) * .55)), .4, pl.core, .9, (i * 5 + Math.floor(t * 2)) % 16, 0); partCount++ } }
+}
+
 /* ---------------- render one card ---------------- */
 const BASE_CAM = { p: V(), l: V() };
 export function renderCard(id, st, t, ctx2d) {
   if (!tank.ok) return 0;
   const M = MOVES[id]; resetFrame();
   cam.position.copy(M.cam[0]); cam.lookAt(M.cam[1]); cam.updateMatrixWorld(true);
-  const pose = M.pose(t); poseTank(pose); M.fx(t, st, pose); poseTank(pose);
+  const pose = M.pose(t); poseTank(pose); M.fx(t, st, pose); poseTank(pose); rodAura(t, st); post.time = t;
   if (post.shake > 0) { const s = post.shake; cam.position.add(V(Math.sin(t * 91) * s, Math.sin(t * 73 + 1) * s * .7, 0)); cam.lookAt(M.cam[1]) }
   flushFrame(); composer.render();
   const c = ctx2d.canvas; ctx2d.drawImage(renderer.domElement, 0, 0, c.width, c.height);
