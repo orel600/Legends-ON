@@ -191,7 +191,7 @@ function CharacterSelect.start()
 	flash.BorderSizePixel = 0
 	flash.ZIndex = 4
 	flash.Parent = heroBox
-	local party = text(heroBox, "", UDim2.new(1, -12, 0, 30), UDim2.fromOffset(6, 4), 12)
+	local party = text(heroBox, "", UDim2.new(1, -12, 0, 24), UDim2.fromOffset(6, 38), 12) -- under Message
 	party.Name = "Party"
 	party.ZIndex = 5
 	party.TextScaled = true
@@ -200,13 +200,15 @@ function CharacterSelect.start()
 	partyLimit.MaxTextSize = 12
 	partyLimit.MinTextSize = 9
 	partyLimit.Parent = party
-	local message = text(heroBox, "", UDim2.new(1, -12, 0, 34), UDim2.new(0, 6, 1, -38), 14)
+	-- top of the hero box (Asta: at the bottom it sat on the hero's feet); ClassPreview leaves room
+	local message = text(heroBox, "", UDim2.new(1, -12, 0, 34), UDim2.fromOffset(6, 4), 13)
 	message.Name = "Message"
 	message.ZIndex = 5
 	message.TextColor3 = Theme.Gold
 	message.TextStrokeTransparency = 0.2
-	local banner = text(heroBox, "", UDim2.new(1, -8, 0, 34), UDim2.new(0, 4, 0.5, -17), 24)
+	local banner = text(heroBox, "", UDim2.new(1, -16, 0, 34), UDim2.fromScale(0.5, 0.5), 24)
 	banner.Name = "Banner"
+	banner.AnchorPoint = Vector2.new(0.5, 0.5) -- the pop grows from the middle (was cut on the left)
 	banner.ZIndex = 6
 	banner.Font = Theme.Font
 	banner.TextScaled = true
@@ -324,7 +326,8 @@ function CharacterSelect.start()
 
 	local playButton = UiKit.button(info, "", UDim2.new(1, 0, 0, 42), UDim2.fromScale(0, 1), "Gold")
 	playButton.Name = "Play"
-	playButton.AnchorPoint = Vector2.new(0, 1)
+	playButton.AnchorPoint = Vector2.new(0.5, 1) -- the pop grows from the middle, inside the panel
+	playButton.Position = UDim2.fromScale(0.5, 1)
 	playButton.TextScaled = true
 	local playLimit = Instance.new("UITextSizeConstraint")
 	playLimit.MaxTextSize = 20
@@ -346,6 +349,11 @@ function CharacterSelect.start()
 	local rows: { Row } = {}
 
 	local function currentClass(): string?
+		-- Asta (PR #164): a new player already has the server's default class (Tank), so on the
+		-- arrival pick nothing counts as played yet: every class shows "Play as ...", Tank too.
+		if arrivalPick then
+			return nil
+		end
 		local current = localPlayer:GetAttribute("Class")
 		return if type(current) == "string" and current ~= "" then current else nil
 	end
@@ -462,8 +470,9 @@ function CharacterSelect.start()
 		if screen.X <= 0 then
 			return
 		end
-		local width = math.min(Look.MaxWidth, screen.X - 20)
-		local height = math.min(Look.MaxHeight, screen.Y - 24)
+		-- margins leave room for the corner gems and the X (Asta: X cut on iphone_17_pro)
+		local width = math.min(Look.MaxWidth, screen.X - 48)
+		local height = math.min(Look.MaxHeight, screen.Y - 44)
 		panel.Size = UDim2.fromOffset(width, height)
 		local compact = width < Look.CompactWidth
 		local listWidth = if compact then Look.ListWidthCompact else Look.ListWidth
@@ -515,6 +524,7 @@ function CharacterSelect.start()
 	-- the pick moment
 	local glowUntil = 0
 	local glowColor = Theme.Gold
+	local pickedAt, spawnedAt, respawnWanted = 0, 0, false
 	local function celebrate(entry: CharacterSelectConfig.ClassInfo)
 		local color = classColor(entry.Id)
 		MusicDirector.playUi("ForgeUp")
@@ -539,14 +549,28 @@ function CharacterSelect.start()
 		end)
 		playScale.Scale = 1.08
 		tween(playScale, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
-		-- the server respawns the hero with the new kit: glow it when it arrives
+		-- the hero in the world glows in the class colour when the panel closes (glowOnClose)
 		glowColor = color
-		glowUntil = os.clock() + 6
+		glowUntil = os.clock() + 8
 	end
 
-	localPlayer.CharacterAdded:Connect(function(character: Model)
-		if os.clock() < glowUntil then
-			glowUntil = 0
+	-- Asta (PR #164): the glow used to start on respawn and was over before the panel closed. Now it
+	-- starts as the panel goes, on the new hero (waits briefly for the server's respawn).
+	local function glowOnClose()
+		if os.clock() > glowUntil then
+			return
+		end
+		glowUntil = 0
+		local wanted = respawnWanted
+		task.spawn(function()
+			local waited = 0
+			while wanted and spawnedAt < pickedAt and waited < 1.5 do
+				waited += task.wait(0.1)
+			end
+			local character = localPlayer.Character
+			if not character then
+				return
+			end
 			local highlight = Instance.new("Highlight")
 			highlight.Name = "ClassPickGlow"
 			highlight.FillColor = glowColor
@@ -556,12 +580,16 @@ function CharacterSelect.start()
 			highlight.DepthMode = Enum.HighlightDepthMode.Occluded
 			highlight.Adornee = character
 			highlight.Parent = character
-			task.wait(0.15)
+			task.wait(0.25)
 			tween(highlight, Look.GlowFlashSeconds, { FillTransparency = 1, OutlineTransparency = 1 })
 			task.delay(Look.GlowFlashSeconds + 0.1, function()
 				highlight:Destroy()
 			end)
-		end
+		end)
+	end
+
+	localPlayer.CharacterAdded:Connect(function()
+		spawnedAt = os.clock()
 		-- a new avatar (respawn after a pick in the Menu picker): the preview follows
 		if panel.Visible then
 			task.wait(0.5)
@@ -586,6 +614,8 @@ function CharacterSelect.start()
 		end
 		busy = true
 		message.Text = "..."
+		respawnWanted = localPlayer:GetAttribute("Class") ~= entry.Id -- the same class: no respawn
+		pickedAt = os.clock()
 		local ok, answer = pcall(function(): any
 			return selectRemote:InvokeServer(entry.Id)
 		end)
@@ -600,6 +630,7 @@ function CharacterSelect.start()
 				task.delay(math.max(Look.CelebrateSeconds, UiConfig.Tutorial.PickCloseSeconds), function()
 					if token == openCount then
 						UiKit.hide(panel)
+						glowOnClose()
 					end
 				end)
 			end
@@ -623,6 +654,7 @@ function CharacterSelect.start()
 		message.Text = ""
 		if panel.Visible or not canOpen() then
 			UiKit.hide(panel)
+			glowOnClose()
 		else
 			MusicDirector.playUi("Whoosh")
 			openWith(nil)
@@ -634,6 +666,7 @@ function CharacterSelect.start()
 		setArrival(false)
 		openCount += 1
 		UiKit.hide(panel)
+		glowOnClose()
 	end
 
 	screenGui.Parent = localPlayer:WaitForChild("PlayerGui")

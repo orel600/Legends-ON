@@ -114,6 +114,7 @@ local CharacterSelectConfig = {
 		BreatheSeconds = 3,
 		CameraFov = 30,
 		FrameMargin = 1.12, -- the hero fills this much less than the view
+		HeroTopRoom = 0.14, -- this share of the view's top stays free for the message line
 		PowerPoseSeconds = 1.1, -- after a pick, the class's charge pose is held this long
 		-- the pick moment
 		CelebrateSeconds = 1.5, -- the arrival picker closes after this (never sooner than UiConfig's)

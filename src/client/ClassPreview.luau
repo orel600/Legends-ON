@@ -398,6 +398,9 @@ function ClassPreview._frame(self: Preview)
 	local aspect = if view.Y > 0 then view.X / view.Y else 0.7
 	local tanHalf = math.tan(math.rad(Look.CameraFov / 2))
 	local fitHeight = math.max(size.Y, size.X / math.max(aspect, 0.1)) * Look.FrameMargin
+	-- leave the top of the view free for the picker's message line: aim higher, the hero sits lower
+	fitHeight /= 1 - Look.HeroTopRoom
+	center += Vector3.new(0, fitHeight * Look.HeroTopRoom / 2, 0)
 	local distance = fitHeight / 2 / tanHalf + size.Z / 2
 	self.focus = center
 	-- The hero faces -Z: the camera stands in front, a touch above the middle, looking slightly down.
