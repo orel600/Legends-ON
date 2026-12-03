@@ -71,9 +71,9 @@ local CustomAudioIds = {
 	lo_hit_blade = 121498117316659,
 	lo_hit_blunt = 82951848449921,
 	lo_hit_magic = 87416172469968,
-	-- Arrow thwack (2.12): uploaded as 75041634978325, but the group game gets 403 on it. Put the id
-	-- back once it is shared with the game or re-uploaded to the group.
-	lo_hit_arrow = 0,
+	-- Arrow thwack: re-uploaded to group LegendsOn 3.12 (the RonRonNoa29 copy 75041634978325 is
+	-- refused in the group game). SoundFX falls back to the placeholder if it ever fails to load.
+	lo_hit_arrow = 80813122099121,
 } :: { [string]: number }
 
 local Ids = {}
