@@ -161,10 +161,9 @@ local function onPrompt(player: Player)
 		if gearName then
 			paid ..= ".  " .. (string.gsub(Text.GearEarned, "{gear}", gearName))
 		end
-		RewardService.notify(
-			player,
-			if nextBounty then `{paid}.  Next: {nextBounty.Text}` else `{paid}.  {Text.BountyAllDone}`
-		)
+		-- #160 run: paid + trophy + next ran to 3 lines over the hero. The next bounty already shows on
+		-- the bounty line under the compass, so the notice says only what was paid.
+		RewardService.notify(player, if nextBounty then paid else `{paid}.  {Text.BountyAllDone}`)
 	else
 		RewardService.notify(player, fill(Text.BountyProgress, bounty, progressOf(player, b, bounty)))
 	end

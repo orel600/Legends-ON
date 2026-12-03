@@ -172,12 +172,15 @@ function XpBar.start()
 	pointsBadge.Parent = panel
 	local badgeScale = Instance.new("UIScale") -- own pop only: the bar's Fit scale already applies
 	badgeScale.Parent = pointsBadge
+	local shownPoints = 0
 	local function refreshBadge()
 		local points = StatsPanel.points()
-		local was = pointsBadge.Visible
 		pointsBadge.Visible = points > 0
 		pointsBadge.Text = `+{points}`
-		if points > 0 and not was then
+		-- pops on every new point (a quick second level up shows here, not as a second card)
+		local grew = points > shownPoints
+		shownPoints = points
+		if grew then
 			badgeScale.Scale = 1.6
 			TweenService:Create(badgeScale, TweenInfo.new(0.4, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 		end
@@ -277,7 +280,19 @@ function XpBar.start()
 	local function showCard(level: number, unlocks: { any }, from: number)
 		-- #153 run: two level ups 5 s apart gave two full cards. One soon after the last one updates
 		-- it quietly instead: same card, the newest level, all unlocks, no new pop or fanfare.
+		-- Asta's #160 run: the card had gone (4 s) when the next level came 5 s later, so the merge
+		-- still showed a second card. Now: card up = update it in place; card just gone = no new card,
+		-- the "+N" badge on the bar pops instead.
 		local quiet = os.clock() - cardShownAt < Bar.MergeSeconds
+		local news = false -- an unlock worth its own card (a chapter, an armory tier), not just a point
+		for _, text in unlocks do
+			if type(text) == "string" and not string.find(text, "stat point", 1, true) then
+				news = true
+			end
+		end
+		if quiet and not card.Visible and not news then
+			return
+		end
 		if quiet then
 			local all = table.clone(lastUnlocks)
 			for _, text in unlocks do
@@ -294,7 +309,8 @@ function XpBar.start()
 		table.clear(lines)
 		subtitle.Text = `You are now level {level}`
 		for _, text in unlocks do
-			if type(text) == "string" then
+			-- the server's "+1 stat point" unlock: the points line below counts them all (#160 run)
+			if type(text) == "string" and not string.find(text, "stat point", 1, true) then
 				local line = UiKit.label(card, `Unlocked: {text}`, 16, Theme.BodyFont)
 				line.Size = UDim2.new(1, -16, 0, 20)
 				line.TextColor3 = Bar.FillColor
