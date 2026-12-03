@@ -288,7 +288,7 @@ local function readyAttack(rig: Rig, actionId: string): Plan?
 				return nil
 			end
 		end
-		return { tracks = { one }, splits = splits }
+		return { tracks = { one }, splits = splits, lead = entry.Lead }
 	end
 	local three = clips :: AnimationConfig.AttackClips
 	local windup = clipTrack(rig, three.Windup)
@@ -343,7 +343,7 @@ local function playAttack(rig: Rig, actionId: string)
 			track.Looped = false
 			if splits then
 				if i == 1 then
-					track:Play(if chained then AnimationConfig.HandOverSeconds else AnimationConfig.FadeIn, 1, speed)
+					track:Play(if chained then AnimationConfig.PhaseFade else AnimationConfig.FadeIn, 1, speed)
 				else
 					track:AdjustSpeed(speed)
 				end
@@ -355,10 +355,10 @@ local function playAttack(rig: Rig, actionId: string)
 					track.TimePosition = splits[i]
 				end
 			else
-				local first = if chained then AnimationConfig.HandOverSeconds else AnimationConfig.FadeIn
-				track:Play(if i == 1 then first else AnimationConfig.HandOverSeconds, 1, speed)
+				local first = if chained then AnimationConfig.PhaseFade else AnimationConfig.FadeIn
+				track:Play(if i == 1 then first else AnimationConfig.PhaseFade, 1, speed)
 				if previous and previous ~= track then
-					previous:Stop(AnimationConfig.HandOverSeconds)
+					previous:Stop(AnimationConfig.PhaseFade)
 				end
 			end
 			rig.attackTrack = track
@@ -373,11 +373,6 @@ local function playAttack(rig: Rig, actionId: string)
 					track:AdjustSpeed(0)
 					rig.attackSpeed = 0
 				end
-			elseif not splits then
-				-- Hand over a moment BEFORE the clip ends, with a cross-fade that short: task.wait wakes a
-				-- frame late, and by then a finished non-looped clip has stopped, so one frame showed the
-				-- stock pose between two clips. The clips join exactly (same pose), so the fade is invisible.
-				task.wait(math.max(phase - AnimationConfig.HandOverSeconds, 0))
 			else
 				task.wait(phase)
 			end

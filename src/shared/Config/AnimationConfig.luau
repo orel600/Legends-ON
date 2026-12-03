@@ -31,6 +31,7 @@ export type FullClip = {
 	Full: string,
 	WindupEnd: number, -- clip seconds: where the windup ends and the strike begins
 	ActiveEnd: number, -- clip seconds: where the strike ends and the recovery begins
+	Lead: number?, -- as AttackClips.Lead
 }
 export type AttackAnim = AttackClips | FullClip
 -- An action that is not part of a combo: its clips directly, or by the pick that changes the SWING
@@ -70,15 +71,9 @@ local AnimationConfig = {
 		Tank_Guard_Raise = 120030096525692,
 		Tank_Hook = 138607559606910,
 		Tank_Throw = 125475122734459,
-		Warrior_Combo3_Hit1_Recover = 131699278302460, -- v3: forearm twist spread (smooth_twist.py)
-		Warrior_Combo3_Hit1_Strike = 120838589328710, -- v3: forearm twist spread (smooth_twist.py)
-		Warrior_Combo3_Hit1_Windup = 76074164763568, -- v3: forearm twist spread (smooth_twist.py)
-		Warrior_Combo3_Hit2_Recover = 124693809800718, -- v3: forearm twist spread (smooth_twist.py)
-		Warrior_Combo3_Hit2_Strike = 86864884235028, -- v3: forearm twist spread (smooth_twist.py)
-		Warrior_Combo3_Hit2_Windup = 79483883609906, -- v3: forearm twist spread (smooth_twist.py)
-		Warrior_Combo3_Hit3_Recover = 77544010567141, -- v3: forearm twist spread (smooth_twist.py)
-		Warrior_Combo3_Hit3_Strike = 101182875299930, -- v3: forearm twist spread (smooth_twist.py)
-		Warrior_Combo3_Hit3_Windup = 88814705871383, -- v3: forearm twist spread (smooth_twist.py)
+		Warrior_Combo3_Hit1 = 134562739743484, -- v4: one clip per hit, forearm twist spread (3.12)
+		Warrior_Combo3_Hit2 = 118090610403023, -- v4
+		Warrior_Combo3_Hit3 = 77484882326973, -- v4
 		Warrior_Guard_Loop = 109083595450893,
 		Warrior_Guard_Raise = 137421455399042,
 		Warrior_Lunge_Recover = 136079170579547,
@@ -93,8 +88,7 @@ local AnimationConfig = {
 	LoadTimeoutSeconds = 5, -- a clip still at Length 0 after this is treated as missing
 	FadeIn = 0.06, -- into the windup / a state's entry
 	FadeOut = 0.15, -- out of the recover / a state's loop
-	PhaseFade = 0, -- a chained combo step's first clip (they join exactly)
-	HandOverSeconds = 1 / 60, -- windup -> strike -> recover (and a chained combo step): one-frame cross-fade
+	PhaseFade = 0, -- between the phase clips (they join exactly)
 	EndHoldMargin = 0.03, -- the recover clip freezes this long before its end, then fades out (no snap)
 	MinPhaseSeconds = 0.05, -- a phase never plays faster than its clip squeezed into this
 
@@ -103,25 +97,15 @@ local AnimationConfig = {
 	Kits = {
 		Warrior = {
 			Combo = {
+				-- One clip per hit (3.12): the windup / strike / recover clips joined, so a hit has no
+				-- hand-over inside it. Three clips back to back snapped: a clip that reaches its end
+				-- kept fading ~0.25 s under the next one (Asta 3, #170). Splits = the old clip lengths.
 				Three = {
-					{
-						Windup = "Warrior_Combo3_Hit1_Windup",
-						Strike = "Warrior_Combo3_Hit1_Strike",
-						Recover = "Warrior_Combo3_Hit1_Recover",
-					},
-					{
-						Windup = "Warrior_Combo3_Hit2_Windup",
-						Strike = "Warrior_Combo3_Hit2_Strike",
-						Recover = "Warrior_Combo3_Hit2_Recover",
-					},
-					{
-						Windup = "Warrior_Combo3_Hit3_Windup",
-						Strike = "Warrior_Combo3_Hit3_Strike",
-						Recover = "Warrior_Combo3_Hit3_Recover",
-						-- Asta 3 (3.12): the hand was behind the head until 0.30 s and the cut passed
-						-- the front at ~0.35-0.40 while the hit lands at 0.25
-						Lead = 0.1,
-					},
+					{ Full = "Warrior_Combo3_Hit1", WindupEnd = 0.15, ActiveEnd = 0.25 }, -- 0.15 / 0.10 / 0.15
+					{ Full = "Warrior_Combo3_Hit2", WindupEnd = 0.15, ActiveEnd = 0.25 }, -- 0.15 / 0.10 / 0.15
+					-- Asta 3 (3.12): the hand was behind the head until 0.30 s and the cut passed
+					-- the front at ~0.35-0.40 while the hit lands at 0.25
+					{ Full = "Warrior_Combo3_Hit3", WindupEnd = 0.25, ActiveEnd = 0.35, Lead = 0.1 }, -- 0.25 / 0.10 / 0.35
 				},
 			} :: { [string]: { AttackAnim } },
 			Special = {
