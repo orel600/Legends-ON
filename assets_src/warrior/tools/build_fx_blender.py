@@ -2,7 +2,8 @@
 Run headless:  "C:/Program Files/Blender Foundation/Blender 5.3/blender.exe" -b -P assets_src/warrior/tools/build_fx_blender.py
 Outputs (paths relative to the repo root):
   assets_src/warrior/blender/warrior_fx.blend          the source scene (all meshes + the render rig)
-  assets/vfx/warrior/meshes/<Name>.fbx                 meshes, <= 300 tris each, Y up, 1 unit = 1 stud
+  assets/vfx/warrior/meshes/<Name>.fbx                 meshes, <= 300 tris each, flat in Roblox XZ (Y up), radius 1 stud
+  (FBX global_scale 100: Roblox read the x1 export at cm scale, MAX 3.12)
   assets_src/warrior/renders/<Name>/frame_XX.png       EEVEE, transparent film, white/grey (Roblox tints by Color)
 Then assets_src/warrior/tools/pack_textures.py packs the 4x4 sheets (512) and singles (256) into assets/vfx/warrior/textures.
 Everything is procedural (no AI, no downloads). Textures are greyscale + alpha so one texture serves every palette."""
@@ -227,7 +228,7 @@ def crescent(name, sweep_deg, r_in, r_out, n, taper=True):
         u = i / n; a = math.radians(-sweep_deg / 2 + sweep_deg * u)
         k = math.sin(math.pi * (0.1 + 0.9 * u)) if taper else 1
         ro = r_in + (r_out - r_in) * max(k, 0.15)
-        verts += [(math.cos(a) * r_in, 0, math.sin(a) * r_in), (math.cos(a) * ro, 0, math.sin(a) * ro)]
+        verts += [(math.cos(a) * r_in, math.sin(a) * r_in, 0), (math.cos(a) * ro, math.sin(a) * ro, 0)]
         uvs += [(u, 0.0), (u, 1.0)]
     for i in range(n):
         faces.append((2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1))
@@ -238,7 +239,7 @@ def annulus(name, r_in, r_out, n, spikes=0):
     for i in range(n + 1):
         u = i / n; a = u * math.tau
         ro = r_out * (1.35 if spikes and i % 2 == 0 else 1.0)
-        verts += [(math.cos(a) * r_in, 0, math.sin(a) * r_in), (math.cos(a) * ro, 0, math.sin(a) * ro)]
+        verts += [(math.cos(a) * r_in, math.sin(a) * r_in, 0), (math.cos(a) * ro, math.sin(a) * ro, 0)]
         uvs += [(u, 0.0), (u, 1.0)]
     for i in range(n):
         faces.append((2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1))
@@ -250,7 +251,7 @@ def cracks(name, branches=7):
         d = Vector((q[0] - p[0], q[1] - p[1])); nrm = Vector((-d.y, d.x)).normalized() * w
         base = len(verts)
         for pt, side in ((p, 1), (p, -1), (q, -1), (q, 1)):
-            verts.append((pt[0] + nrm.x * side * (1 if pt is p else 0.35), 0, pt[1] + nrm.y * side * (1 if pt is p else 0.35)))
+            verts.append((pt[0] + nrm.x * side * (1 if pt is p else 0.35), pt[1] + nrm.y * side * (1 if pt is p else 0.35), 0))
             uvs.append(((pt[0] + 1) / 2, (pt[1] + 1) / 2))
         faces.append((base, base + 1, base + 2, base + 3))
     for b in range(branches):
@@ -273,7 +274,7 @@ for ob in objs:
     assert tris <= 300, (ob.name, tris)
     report.append(f'{ob.name}: {tris} tris')
     bpy.ops.export_scene.fbx(filepath=os.path.join(MESH, ob.name + '.fbx'), use_selection=True,
-                             axis_forward='-Z', axis_up='Y', apply_unit_scale=True, global_scale=1.0,
+                             axis_forward='-Z', axis_up='Y', apply_unit_scale=True, global_scale=100.0,
                              mesh_smooth_type='FACE', add_leaf_bones=False, bake_anim=False)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(ROOT, 'assets_src', 'warrior', 'blender', 'warrior_fx.blend'))
 print('MESHES', '; '.join(report))

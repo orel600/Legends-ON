@@ -130,5 +130,6 @@
    "legacy": 121128984148442,
    "why": "RightHand wrist pop smoothed (kfs_smooth.py)"
   }
- ]
+ ],
+ "note_meshes_v2": "3.12 v2: the meshes are re-exported flat in Roblox XZ and x100 (the first upload came in at cm scale in the XY plane). Re-upload all 5; the expected size is about 2 x 0 x 2 studs (radius 1)."
 }
