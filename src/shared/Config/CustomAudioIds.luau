@@ -49,7 +49,13 @@ local CustomAudioIds = {
 	lo_mus_meadow = 136552113276853,
 	lo_mus_frost = 121363797102871,
 	lo_mus_ember = 90892611234287,
-	lo_mus_boss = 113031658131856,
+	lo_mus_boss = 103172247335107, -- the new boss take (Orel 3.12; group LegendsOn)
+	lo_mus_boss_legacy = 113031658131856, -- the first boss take, kept (never deleted)
+	-- Combat music (Orel 3.12: "keep it all; the second track is the main one"), uploaded to the
+	-- LegendsOn group by the PC operator 3.12 (lengths in AudioConfig LoopEnd).
+	lo_mus_war_drums = 128575466784762, -- Stage1, the main fight track
+	lo_mus_stage2 = 124330335440117, -- Stage2
+	lo_mus_spare = 82396615552654, -- Stage3 (spare)
 
 	-- Kill juice (Magna 7, 1.12): uploaded 1.12 from RonRonNoa29 (files: creativeclaw/game-assets/kill-sounds-log.md)
 	lo_kill_pop = 89946595852280,

@@ -13,6 +13,7 @@ local CollectionService = game:GetService("CollectionService")
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
@@ -105,6 +106,53 @@ end
 
 local feelHit: (Model, string) -> ()
 
+-- Asta's fresh run 3.12: at the Icehowl Pack normal hits did 2-3 damage to the armored Rimeclaws and
+-- the one-time "Armored!" hint (1.8 s) was cut off by the camp name. Every hit armor cuts now says so
+-- over the creature, with the way to break it in the tutorial's own words.
+local Armor = CombatConfig.Client.ArmorHint
+local lastArmorText = -math.huge
+local function showArmor(target: Model)
+	local now = os.clock()
+	if now - lastArmorText < Armor.EverySeconds then
+		return
+	end
+	lastArmorText = now
+	local anchor = Instance.new("Attachment")
+	anchor.WorldPosition = target:GetPivot().Position + Vector3.new(0, Armor.Above, 0)
+	anchor.Parent = workspace.Terrain
+	local gui = Instance.new("BillboardGui")
+	gui.Size = UDim2.fromOffset(Armor.Width, Armor.Height)
+	gui.AlwaysOnTop = true
+	gui.Adornee = anchor
+	gui.Parent = anchor
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundColor3 = Armor.Background
+	label.BackgroundTransparency = 0.25
+	label.Text = if UserInputService.TouchEnabled
+		then Armor.TouchText
+		else (string.gsub(Armor.KeyText, "{key}", CombatConfig.Client.KitKeys.Charge.Name))
+	label.TextColor3 = Armor.Color
+	label.TextStrokeColor3 = Color3.new(0, 0, 0)
+	label.TextStrokeTransparency = 0
+	label.Font = Enum.Font.GothamBlack
+	label.TextScaled = true
+	label.Parent = gui
+	TweenService:Create(
+		label,
+		TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, Armor.Seconds - 0.4),
+		{ TextTransparency = 1, TextStrokeTransparency = 1, BackgroundTransparency = 1 }
+	):Play()
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0.5, 0)
+	corner.Parent = label
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 10), UDim.new(0, 10)
+	pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 3), UDim.new(0, 3)
+	pad.Parent = label
+	Debris:AddItem(anchor, Armor.Seconds + 0.1)
+end
+
 local function onHit(payload: { [string]: any })
 	local character = localPlayer.Character
 	local attacker, actionId = payload.attacker, payload.actionId
@@ -113,6 +161,10 @@ local function onHit(payload: { [string]: any })
 	end
 	if payload.lingering then
 		return -- burns / wall ticks: no tap, no pause, and they don't count as "your swing hit"
+	end
+	local target = payload.target
+	if payload.armored and typeof(target) == "Instance" and target:IsA("Model") then
+		showArmor(target)
 	end
 	lastOwnHit = os.clock()
 	HeroPose.atImpact(payload, function()

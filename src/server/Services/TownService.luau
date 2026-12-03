@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local TownConfig = require(ReplicatedStorage.Shared.Config.TownConfig)
+local WildConfig = require(ReplicatedStorage.Shared.Config.WildConfig)
 local TownClock = require(ReplicatedStorage.Shared.TownClock)
 local TownDressing = require(script.Parent.TownDressing)
 local MarketDressing = require(script.Parent.MarketDressing)
@@ -1062,7 +1063,14 @@ local function buildTrees()
 		local p = Vector3.new(x, 0, z)
 		local out = if TownOutline.contains(p) then -1 else TownOutline.distance(p) - edge
 		local onRoad = math.abs(x) < cfg.RoadClear and z < GATE_Z
-		if out > cfg.ForestInner and out < cfg.ForestOuter and not onRoad then
+		local inCamp = false
+		for _, camp in WildConfig.Camps do
+			if (Vector3.new(camp.Position.X, 0, camp.Position.Z) - p).Magnitude < cfg.CampClear then
+				inCamp = true
+				break
+			end
+		end
+		if out > cfg.ForestInner and out < cfg.ForestOuter and not onRoad and not inCamp then
 			TownProps.tree(t, Vector3.new(x, 0, z), rng)
 			placed += 1
 		end

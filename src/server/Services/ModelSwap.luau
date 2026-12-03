@@ -389,8 +389,44 @@ function ModelSwap.weaponTemplate(name: string): Model?
 	return if enabled() then template(ModelSwapConfig.WeaponsFolder, name) else nil
 end
 
--- Copies ServerStorage.Models.Projectiles to ReplicatedStorage so clients can draw real projectiles.
+local function replicatedAssets(): Instance
+	local assets = ReplicatedStorage:FindFirstChild(ModelSwapConfig.ReplicatedAssets)
+	if not assets then
+		assets = Instance.new("Folder")
+		assets.Name = ModelSwapConfig.ReplicatedAssets
+		assets.Parent = ReplicatedStorage
+	end
+	return assets :: Instance
+end
+
+-- The class picker's hero preview draws each class's weapons (client ClassPreview): a copy of every
+-- weapon in ModelSwapConfig.WeaponAttach goes to ReplicatedStorage.<ReplicatedAssets>.<WeaponsFolder>.
+-- Runs after the weapon builders (init.server order). A missing weapon is skipped (preview without it).
+local function replicateWeapons()
+	local folder = Instance.new("Folder")
+	folder.Name = ModelSwapConfig.WeaponsFolder
+	for _, entries in ModelSwapConfig.WeaponAttach do
+		for _, entry in entries do
+			if folder:FindFirstChild(entry.Weapon) then
+				continue
+			end
+			local source = ModelSwap.weaponTemplate(entry.Weapon)
+			if source then
+				local copy = source:Clone()
+				copy.Name = entry.Weapon
+				copy.Parent = folder
+			end
+		end
+	end
+	folder.Parent = replicatedAssets()
+end
+
+-- Copies ServerStorage.Models.Projectiles (and the weapons) to ReplicatedStorage so clients can draw them.
 function ModelSwap.start()
+	local ok, err = pcall(replicateWeapons)
+	if not ok then
+		warn(`[ModelSwap] weapon copy for the class picker failed: {err}`)
+	end
 	local root = ServerStorage:FindFirstChild(ModelSwapConfig.RootFolder)
 	local projectiles = if root then root:FindFirstChild(ModelSwapConfig.ProjectilesFolder) else nil
 	if not projectiles then
@@ -400,12 +436,7 @@ function ModelSwap.start()
 		)
 		return
 	end
-	local assets = ReplicatedStorage:FindFirstChild(ModelSwapConfig.ReplicatedAssets)
-	if not assets then
-		assets = Instance.new("Folder")
-		assets.Name = ModelSwapConfig.ReplicatedAssets
-		assets.Parent = ReplicatedStorage
-	end
+	local assets = replicatedAssets()
 	local copy = projectiles:Clone()
 	copy.Name = ModelSwapConfig.ProjectilesFolder
 	copy.Parent = assets

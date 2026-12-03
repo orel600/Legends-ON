@@ -214,7 +214,12 @@ local CombatConfig = {
 	ChargeReleaseGraceSeconds = 0.15,
 
 	PlayerMaxHealth = 100, -- PLACEHOLDER
-	PlayerRespawnSeconds = 5, -- tuning-v1: LOBBY ONLY (in a run nobody respawns on a timer; the wave director owns returns)
+	-- tuning-v1 was 5: LOBBY ONLY (in a run nobody respawns on a timer; the wave director owns returns).
+	-- Asta's #160 run: after the DOWNED countdown, 5 s plus ~3 s of character loading felt long. 3 s.
+	PlayerRespawnSeconds = 3,
+	-- The new character takes about this long to load and reach the waystone after RespawnTime (Asta's
+	-- #160 run: the wake-up came ~3 s after the countdown hit 0). The client countdown includes it.
+	RespawnLoadSeconds = 3,
 	CharacterLoadSeconds = 10, -- how long the server waits for a new character's Humanoid
 
 	FriendlyFire = false, -- co-op: players never damage players (Orel decides; arenas may change it per match)
@@ -553,6 +558,21 @@ local CombatConfig = {
 
 		-- Gauche 3: soft aim assist + input feel. Client only: it only picks the aim DIRECTION it sends;
 		-- the server still decides every hit from its own positions.
+		-- Asta's fresh run 3.12 (Icehowl Pack): over a creature whose armor cut YOUR hit. Same words
+		-- as the tutorial's heavy hit.
+		ArmorHint = {
+			TouchText = "ARMOR! Slide up from ⚔️ for a heavy hit",
+			KeyText = "ARMOR! Hold {key} for a heavy hit",
+			-- Asta's #172 run: pale blue vanished on snow, and the text sat under the world boss line.
+			-- Orange on a dark pill, low over the creature.
+			Color = Color3.fromRGB(255, 170, 60),
+			Background = Color3.fromRGB(24, 20, 16),
+			EverySeconds = 2.5, -- at most one at a time
+			Seconds = 2.2,
+			Width = 300,
+			Height = 34,
+			Above = 5.5, -- studs over the creature's pivot (#172 run: 3.5 touched the hero's head)
+		},
 		AttackAssist = {
 			Enabled = true,
 			Range = 14, -- studs: a living enemy this close is auto-aimed (nearest, front preferred)

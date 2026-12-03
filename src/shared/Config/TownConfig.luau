@@ -233,6 +233,10 @@ local TownConfig = {
 		Banner = C(152, 30, 40),
 		Gold = C(214, 170, 62),
 		Leaves = { C(76, 130, 56), C(92, 148, 60), C(64, 112, 52) },
+		-- Nir 3.12: scenery trees grey-green and dull, so the vivid gathering trees (GatherModels) stand out
+		-- (Asta's #172 run: the first grey read a bit like stone up close: duller green, not grey)
+		SceneryLeaves = { C(92, 120, 78), C(104, 130, 86), C(82, 108, 72) },
+		SceneryBark = C(84, 74, 66),
 		Skin = { C(234, 196, 160), C(198, 150, 110), C(150, 104, 72) },
 		WindowDay = C(54, 48, 46),
 		WindowNight = C(255, 196, 110),
@@ -723,6 +727,9 @@ local TownConfig = {
 		ForestInner = 26, -- studs beyond the moat's outer bank
 		ForestOuter = 120,
 		RoadClear = 16, -- half-width kept clear along the road south of the bridge
+		-- Asta's #172 run: three forest trees stood in the Biter Den's fight ring, their crowns over the
+		-- first fight on a phone. No forest tree this close to a wild camp's centre.
+		CampClear = 30,
 	},
 
 	-- Bunting strings across the market street: { from, to }.

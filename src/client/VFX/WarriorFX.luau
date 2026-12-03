@@ -1193,15 +1193,21 @@ local function markersOn(): boolean
 	return studioLocal or next(AnimationConfig.WarriorClipIds_v2) ~= nil
 end
 
+-- The combo plays #170's clips (no "Hit" marker; AnimationConfig.WarriorComboIds_v2_unused): it
+-- strikes at the strike phase start, the same frame the marker would sit on.
+local function markersFor(actionId: string): boolean
+	return markersOn() and string.match(actionId, "^WarriorCombo%d+$") == nil
+end
+
 local function onPhase(character: Model, actionId: string, phase: number, track: AnimationTrack?)
-	if phase == 1 and markersOn() and track and WarriorFX.owns(character, actionId) then
+	if phase == 1 and markersFor(actionId) and track and WarriorFX.owns(character, actionId) then
 		-- Armed from the windup: a one-clip action can reach its marker before phase 2 is announced.
 		trailOn(character, "", false)
 		currentAction[character] = actionId
 		hookMarker(character, track)
 		return
 	end
-	if phase == 3 and markersOn() and currentAction[character] == actionId then
+	if phase == 3 and markersFor(actionId) and currentAction[character] == actionId then
 		-- The strike clip ended and its "Hit" marker never fired (a clip without one, e.g. a legacy
 		-- upload): strike now, so the swing is late rather than missing.
 		currentAction[character] = nil
@@ -1219,7 +1225,7 @@ local function onPhase(character: Model, actionId: string, phase: number, track:
 	end
 	-- With Cfg.HitMarkers on (ARI's clips carry a "Hit" marker at frame 0 of *_Strike) the marker
 	-- drives the swing; without it the strike phase start is that same frame. Never both.
-	if markersOn() then
+	if markersFor(actionId) then
 		hookMarker(character, track) -- (armed at phase 1; a marker already passed has struck)
 	else
 		onStrike(character, actionId)

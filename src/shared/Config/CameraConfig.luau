@@ -50,6 +50,12 @@ local CameraConfig = {
 		-- was not between the camera and the hero, so it never faded and filled the screen. Any of these
 		-- parts this close to the camera lens fades too.
 		NearCamera = 2.5, -- studs from the camera to the part's box
+		-- Solid parts (trunks, rocks) the Roblox camera leaves alone when they are beside the lens, not
+		-- between it and you (Asta's #160 run: a trunk filled the left of a phone screen). Wider: a
+		-- trunk a few studs off the lens already covers a third of a phone screen.
+		NearCameraSolid = 5,
+		-- Tree crowns (FadeNear): Asta's #165 run had crowns 5-8 studs off the lens over 2/3 of the screen.
+		NearCameraCrown = 9,
 		KneeDrop = 1.8, -- studs below the root: a second line to your knees (low tents in front of you)
 		KneeMinThickness = 0.6, -- studs: thinner pieces (flat ground patches) never fade for the knee line
 		LineShare = 0.9, -- check the camera-to-head line only this far: what you stand in stays solid

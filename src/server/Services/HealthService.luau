@@ -42,6 +42,7 @@ export type DamageInfo = {
 	-- A boosted hit (a backstab, or a charge released above x1): clients show it as hitType "crit"
 	-- (WarriorFX's heavy impact). Visual only: the damage was multiplied before it got here.
 	boosted: boolean?,
+	armored: boolean?, -- CreatureService: an unbroken armor cut this hit (clients say ARMOR to the hitter)
 }
 
 type DamagedCallback = (target: Combatant, amount: number, info: DamageInfo) -> ()

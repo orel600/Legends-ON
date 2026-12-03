@@ -31,6 +31,7 @@ export type FullClip = {
 	Full: string,
 	WindupEnd: number, -- clip seconds: where the windup ends and the strike begins
 	ActiveEnd: number, -- clip seconds: where the strike ends and the recovery begins
+	Lead: number?, -- as AttackClips.Lead
 }
 export type AttackAnim = AttackClips | FullClip
 -- An action that is not part of a combo: its clips directly, or by the pick that changes the SWING
@@ -74,15 +75,13 @@ local AnimationConfig = {
 		Tank_Guard_Raise = 120030096525692,
 		Tank_Hook = 138607559606910,
 		Tank_Throw = 125475122734459,
-		Warrior_Combo3_Hit1_Recover = 135769828631809,
-		Warrior_Combo3_Hit1_Strike = 129488131279952,
-		Warrior_Combo3_Hit1_Windup = 112912949324723,
-		Warrior_Combo3_Hit2_Recover = 121128984148442,
-		Warrior_Combo3_Hit2_Strike = 76787876245030,
-		Warrior_Combo3_Hit2_Windup = 125606210819018,
-		Warrior_Combo3_Hit3_Recover = 103995008524591,
-		Warrior_Combo3_Hit3_Strike = 75783255305595,
-		Warrior_Combo3_Hit3_Windup = 88584570060285,
+		Warrior_Combo3_Hit1_Recover = 133203897540969, -- v6 (padded 0.3 s, see ClipEnds)
+		Warrior_Combo3_Hit1_Strike = 135204153919728, -- v6 (padded 0.3 s, see ClipEnds)
+		Warrior_Combo3_Hit1_Windup = 127151677980779, -- v6 (padded 0.3 s, see ClipEnds)
+		Warrior_Combo3_Hit2_Recover = 92424491051069, -- v6 (padded 0.3 s, see ClipEnds)
+		Warrior_Combo3_Hit2_Strike = 90391121632174, -- v6 (padded 0.3 s, see ClipEnds)
+		Warrior_Combo3_Hit2_Windup = 77702164356806, -- v6 (padded 0.3 s, see ClipEnds)
+		Warrior_Combo3_Hit3 = 117601904357564, -- v6 (padded 0.3 s, see ClipEnds)
 		Warrior_Guard_Loop = 109083595450893,
 		Warrior_Guard_Raise = 137421455399042,
 		Warrior_Lunge_Recover = 136079170579547,
@@ -103,15 +102,6 @@ local AnimationConfig = {
 	-- ARI's 33 final clips, LegendsOn group (art/group-model-ids @ b06841f, from 84aa31e; 1 "Hit"
 	-- marker on each of the 9 *_Strike clips).
 	WarriorClipIds_v2 = {
-		Warrior_Combo3_Hit1_Recover = 139086303219234,
-		Warrior_Combo3_Hit1_Strike = 95074486282977,
-		Warrior_Combo3_Hit1_Windup = 96806553765557,
-		Warrior_Combo3_Hit2_Recover = 136163132246821,
-		Warrior_Combo3_Hit2_Strike = 106722312818518,
-		Warrior_Combo3_Hit2_Windup = 131797015454269,
-		Warrior_Combo3_Hit3_Recover = 100935474137520,
-		Warrior_Combo3_Hit3_Strike = 136462095117890,
-		Warrior_Combo3_Hit3_Windup = 85230626080955,
 		Warrior_Guard_Loop = 118645005786691,
 		Warrior_Guard_Raise = 117718822093010,
 		Warrior_Idle = 82191681998588,
@@ -137,6 +127,20 @@ local AnimationConfig = {
 		Warrior_Whirlwind_Release_Strike = 95530613960836,
 		Warrior_Whirlwind_Release_Windup = 109289487864269,
 	} :: { [string]: number },
+	-- ARI's v2 combo uploads, NOT registered: the combo plays #170's no-snap clips (padded, ClipEnds,
+	-- hit 3 one Full clip; main 0403c43), which the v2 phase clips would undo (their lengths do not
+	-- fit those ClipEnds). Kept for a later pass that merges both.
+	WarriorComboIds_v2_unused = {
+		Warrior_Combo3_Hit1_Recover = 139086303219234,
+		Warrior_Combo3_Hit1_Strike = 95074486282977,
+		Warrior_Combo3_Hit1_Windup = 96806553765557,
+		Warrior_Combo3_Hit2_Recover = 136163132246821,
+		Warrior_Combo3_Hit2_Strike = 106722312818518,
+		Warrior_Combo3_Hit2_Windup = 131797015454269,
+		Warrior_Combo3_Hit3_Recover = 100935474137520,
+		Warrior_Combo3_Hit3_Strike = 136462095117890,
+		Warrior_Combo3_Hit3_Windup = 85230626080955,
+	} :: { [string]: number },
 	LoadTimeoutSeconds = 5, -- a clip still at Length 0 after this is treated as missing
 	FadeIn = 0.06, -- into the windup / a state's entry
 	FadeOut = 0.15, -- out of the recover / a state's loop
@@ -144,11 +148,26 @@ local AnimationConfig = {
 	EndHoldMargin = 0.03, -- the recover clip freezes this long before its end, then fades out (no snap)
 	MinPhaseSeconds = 0.05, -- a phase never plays faster than its clip squeezed into this
 
+	-- Clips padded with their last pose held past the authored end (art/char/warrior/anims/pad_end.py):
+	-- the seconds where the motion ends. A non-looped clip that reached its own end kept fading at
+	-- 0.3-0.6 weight under the next clip and ignored Stop (Asta 3, #170), so these never reach it.
+	ClipEnds = {
+		Warrior_Combo3_Hit1_Windup = 0.15,
+		Warrior_Combo3_Hit1_Strike = 0.1,
+		Warrior_Combo3_Hit1_Recover = 0.15,
+		Warrior_Combo3_Hit2_Windup = 0.15,
+		Warrior_Combo3_Hit2_Strike = 0.1,
+		Warrior_Combo3_Hit2_Recover = 0.15,
+		Warrior_Combo3_Hit3 = 0.7,
+	} :: { [string]: number },
+
 	-- Per kit; attacks are picked by the kit's live Choices (Studio "/dbg kit" included). A pick with
 	-- no entry (e.g. Combo "Four", Charge "Overhead") has no clips: that action uses the fallback.
 	Kits = {
 		Warrior = {
 			Combo = {
+				-- Hits 1-2: three phase clips; hit 3: one clip (Asta 3, #170: the forms that cut best).
+				-- All padded (ClipEnds), so no clip ends under the next one.
 				Three = {
 					{
 						Windup = "Warrior_Combo3_Hit1_Windup",
@@ -160,14 +179,9 @@ local AnimationConfig = {
 						Strike = "Warrior_Combo3_Hit2_Strike",
 						Recover = "Warrior_Combo3_Hit2_Recover",
 					},
-					{
-						Windup = "Warrior_Combo3_Hit3_Windup",
-						Strike = "Warrior_Combo3_Hit3_Strike",
-						Recover = "Warrior_Combo3_Hit3_Recover",
-						-- Asta 3 (3.12): the hand was behind the head until 0.30 s and the cut passed
-						-- the front at ~0.35-0.40 while the hit lands at 0.25
-						Lead = 0.1,
-					},
+					-- Asta 3 (3.12): the hand was behind the head until 0.30 s and the cut passed
+					-- the front at ~0.35-0.40 while the hit lands at 0.25
+					{ Full = "Warrior_Combo3_Hit3", WindupEnd = 0.25, ActiveEnd = 0.35, Lead = 0.1 }, -- 0.25 / 0.10 / 0.35
 				},
 			} :: { [string]: { AttackAnim } },
 			Special = {
