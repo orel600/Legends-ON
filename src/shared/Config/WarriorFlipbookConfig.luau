@@ -80,7 +80,7 @@ local WarriorFlipbookConfig = {
 			},
 		},
 		WN2_Hit = { -- the hit (the concept's impact, from the hit; the action keeps its own swing)
-			Images = { "", "" },
+			Images = { "rbxassetid://83484820273054", "rbxassetid://102893539267378" },
 			Mirrors = {},
 			Cols = 3,
 			CellW = 341,
@@ -99,7 +99,7 @@ local WarriorFlipbookConfig = {
 			},
 		},
 		WN3_Charge = { -- while "Charging" (Spin pick), at the feet
-			Images = { "" },
+			Images = { "rbxassetid://136442997641394" },
 			Mirrors = {},
 			Cols = 5,
 			CellW = 204,
@@ -119,7 +119,12 @@ local WarriorFlipbookConfig = {
 		WN3_Release = { -- the release: ring, 360 cut, cracks, debris
 			Anchor = "Feet",
 			OwnSwingSound = true,
-			Images = { "", "", "", "" },
+			Images = {
+				"rbxassetid://78953102380707",
+				"rbxassetid://76784062862322",
+				"rbxassetid://78013527273809",
+				"rbxassetid://123951483596967",
+			},
 			Mirrors = {},
 			Cols = 3,
 			CellW = 341,
@@ -139,8 +144,8 @@ local WarriorFlipbookConfig = {
 		WN4_Lunge = { -- from the dash start, at the feet where it starts
 			Anchor = "Feet",
 			OwnSwingSound = true,
-			Images = { "", "" },
-			Mirrors = { "", "" },
+			Images = { "rbxassetid://101388934746205", "rbxassetid://110027813589967" },
+			Mirrors = { "rbxassetid://79304468293672", "rbxassetid://94491780429548" },
 			Cols = 3,
 			CellW = 341,
 			CellH = 184,
@@ -158,7 +163,7 @@ local WarriorFlipbookConfig = {
 			},
 		},
 		WN5_Base = { -- the bubble (no hits)
-			Images = { "" },
+			Images = { "rbxassetid://132264368395544" },
 			Mirrors = {},
 			Cols = 4,
 			CellW = 255,
@@ -176,8 +181,8 @@ local WarriorFlipbookConfig = {
 			},
 		},
 		WN5_Hit = { -- what one blocked hit adds, on the attacker's side
-			Images = { "" },
-			Mirrors = { "" },
+			Images = { "rbxassetid://114054423293478" },
+			Mirrors = { "rbxassetid://110124784908074" },
 			Cols = 5,
 			CellW = 204,
 			CellH = 191,
@@ -192,8 +197,8 @@ local WarriorFlipbookConfig = {
 			},
 		},
 		WN6_Burst = { -- the parry: dim, X, star ring, sparks
-			Images = { "", "" },
-			Mirrors = { "", "" },
+			Images = { "rbxassetid://77473759981015", "rbxassetid://130450582405582" },
+			Mirrors = { "rbxassetid://122941174235745", "rbxassetid://103707666228600" },
 			Cols = 3,
 			CellW = 341,
 			CellH = 241,
@@ -215,7 +220,7 @@ local WarriorFlipbookConfig = {
 			},
 		},
 		WN6_Stars = { -- over the stunned attacker's head
-			Images = { "" },
+			Images = { "rbxassetid://122693626941933" },
 			Mirrors = {},
 			Cols = 1,
 			CellW = 130,
