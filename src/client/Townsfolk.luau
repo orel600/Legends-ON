@@ -6,6 +6,7 @@
 -- Numbers, routes, names and lines: Shared.Config.TownsfolkConfig.
 
 local CollectionService = game:GetService("CollectionService")
+local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -1749,6 +1750,20 @@ function Townsfolk.start()
 		return
 	end
 	buildGraph()
+	-- load the one-shot sounds now, so the first bark or meow is not silent
+	task.spawn(function()
+		local list = {}
+		for _, def in Cfg.Sounds :: any do
+			for _, id in def.Ids do
+				local s = Instance.new("Sound")
+				s.SoundId = `rbxassetid://{id}`
+				table.insert(list, s)
+			end
+		end
+		if #list > 0 then
+			pcall(ContentProvider.PreloadAsync, ContentProvider, list)
+		end
+	end)
 	local vendorStall = spawnAll()
 	task.delay(6, findKeepers) -- the server builds the market a moment after join
 	task.spawn(function()

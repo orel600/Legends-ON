@@ -36,6 +36,7 @@ export type AmbientSound = {
 	Position: Vector3?, -- nil = heard everywhere in town; else a 3D sound at this point
 	RollOff: number?, -- studs, for positioned sounds
 	TownOnly: boolean?, -- true = only inside the walls (the Meadow has its own ambience, AudioConfig)
+	Compress: number?, -- dB: squash peaks above this (clangs in a crowd bed) so the bed can play louder
 }
 
 local Custom = require(script.Parent.CustomAudioIds)
@@ -724,7 +725,16 @@ local TownConfig = {
 	Sounds = {
 		Birds = { Ids = Custom.list("lo_amb_town_day"), Volume = 0.72, When = "Day", TownOnly = true },
 		Crickets = { Ids = Custom.list("lo_amb_town_night"), Volume = 0.08, When = "Night" },
-		Market = { Ids = {}, Volume = 0.4, When = "Day", Position = Vector3.new(0, 4, -100), RollOff = 70 },
+		-- market crowd: file RMS -28 dB; 0.35 measured ~17 dB under the music in Studio (3.12), so
+		-- 0.85 sits it near the fountain; Compress keeps its clangs (file peaks -1.6 dB) from jumping out
+		Market = {
+			Ids = Custom.list("lo_amb_market"),
+			Volume = 0.85,
+			Compress = -24,
+			When = "Day",
+			Position = Vector3.new(0, 4, -100),
+			RollOff = 70,
+		},
 		Fountain = {
 			Ids = Custom.list("lo_amb_fountain"),
 			Volume = 0.7,
@@ -739,8 +749,18 @@ local TownConfig = {
 			Position = Vector3.new(-18, 3, 12),
 			RollOff = 35,
 		},
-		Chickens = { Ids = {}, Volume = 0.45, When = "Day", Position = Vector3.new(56, 2, -22), RollOff = 45 },
+		-- coop clucking: file RMS -31 dB (clucks with short gaps); 0.55 measured -42 dB, a bit low
+		Chickens = {
+			Ids = Custom.list("lo_amb_chickens"),
+			Volume = 0.8,
+			When = "Day",
+			Position = Vector3.new(56, 2, -22),
+			RollOff = 45,
+		},
 	} :: { [string]: AmbientSound },
+	-- Client TownLife plays each loop as two crossfading copies (hides seams and repeats).
+	AmbientLoopOverlap = 3, -- seconds the two copies overlap
+	AmbientStartSpread = 0.4, -- the next copy starts at a random point in this first part of the file
 	-- One-shot sounds the server plays at the gate (empty = silent).
 	BridgeSoundIds = Custom.list("lo_bridge"),
 	BellSoundIds = Custom.list("lo_bell"),
