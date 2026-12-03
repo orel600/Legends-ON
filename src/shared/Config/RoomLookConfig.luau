@@ -54,7 +54,7 @@ local RoomLookConfig = {
 		Brightness = 3.0, -- QUINN-tuned (player camera); was 1 (ArenaConfig.Lighting)
 		ColorShiftTop = Color3.fromRGB(120, 140, 190), -- cool moon tint on lit tops
 		ColorShiftBottom = Color3.fromRGB(0, 0, 0),
-		ExposureCompensation = 0.3, -- QUINN-tuned
+		ExposureCompensation = 1.5, -- Nir 3.12: brighter arena (was 0.3)
 	}, -- hard floor (DANA / the archer): a room you fight in never fogs in closer
 	CentreClearRadius = 30, -- studs from the room centre kept free of every added prop
 
@@ -109,10 +109,10 @@ local RoomLookConfig = {
 		-- 1 (waves 1-3): cold blue-grey, the first impression.
 		{
 			Lighting = {
-				Ambient = Color3.fromRGB(125, 133, 166), -- QUINN (tested); was 62,66,84
-				OutdoorAmbient = Color3.fromRGB(130, 140, 180), -- QUINN (tested); was 64,68,92
-				FogColor = Color3.fromRGB(24, 28, 42),
-				FogEnd = 200,
+				Ambient = Color3.fromRGB(185, 192, 222), -- Nir 3.12: brighter arena (Asta's phone check: floor, walls and monsters readable)
+				OutdoorAmbient = Color3.fromRGB(212, 220, 250),
+				FogColor = Color3.fromRGB(58, 72, 110),
+				FogEnd = 420,
 				MoonScale = 1.0,
 				AtmosphereDensity = 0.38,
 				AtmosphereColor = Color3.fromRGB(70, 76, 98),
@@ -127,10 +127,10 @@ local RoomLookConfig = {
 		-- 2 (waves 4-6): sickly green-grey.
 		{
 			Lighting = {
-				Ambient = Color3.fromRGB(120, 141, 124), -- QUINN (same ratio); was 60,70,62
-				OutdoorAmbient = Color3.fromRGB(124, 148, 132), -- QUINN (same ratio); was 62,74,66
-				FogColor = Color3.fromRGB(26, 34, 28),
-				FogEnd = 180,
+				Ambient = Color3.fromRGB(185, 192, 222), -- Nir 3.12: brighter arena (Asta's phone check: floor, walls and monsters readable)
+				OutdoorAmbient = Color3.fromRGB(212, 220, 250),
+				FogColor = Color3.fromRGB(58, 72, 110),
+				FogEnd = 420,
 				MoonScale = 1.0,
 				AtmosphereDensity = 0.42,
 				AtmosphereColor = Color3.fromRGB(70, 86, 72),
@@ -145,10 +145,10 @@ local RoomLookConfig = {
 		-- 3 (waves 7-9): rust and ash.
 		{
 			Lighting = {
-				Ambient = Color3.fromRGB(148, 124, 115), -- QUINN (same ratio); was 74,62,58
-				OutdoorAmbient = Color3.fromRGB(155, 127, 120), -- QUINN (same ratio); was 78,64,60
-				FogColor = Color3.fromRGB(38, 26, 22),
-				FogEnd = 160,
+				Ambient = Color3.fromRGB(185, 192, 222), -- Nir 3.12: brighter arena (Asta's phone check: floor, walls and monsters readable)
+				OutdoorAmbient = Color3.fromRGB(212, 220, 250),
+				FogColor = Color3.fromRGB(58, 72, 110),
+				FogEnd = 420,
 				MoonScale = 0.95,
 				AtmosphereDensity = 0.45,
 				AtmosphereColor = Color3.fromRGB(96, 72, 62),
@@ -163,10 +163,10 @@ local RoomLookConfig = {
 		-- 4 (wave 10, the finale): deep violet, the densest mist; still FogEnd >= 120.
 		{
 			Lighting = {
-				Ambient = Color3.fromRGB(136, 115, 172), -- QUINN (tested); was 68,58,86
-				OutdoorAmbient = Color3.fromRGB(141, 120, 184), -- QUINN (tested); was 70,60,92
-				FogColor = Color3.fromRGB(30, 20, 44),
-				FogEnd = 140,
+				Ambient = Color3.fromRGB(185, 192, 222), -- Nir 3.12: brighter arena (Asta's phone check: floor, walls and monsters readable)
+				OutdoorAmbient = Color3.fromRGB(212, 220, 250),
+				FogColor = Color3.fromRGB(58, 72, 110),
+				FogEnd = 420,
 				MoonScale = 0.9,
 				AtmosphereDensity = 0.5,
 				AtmosphereColor = Color3.fromRGB(86, 66, 110),
@@ -183,10 +183,10 @@ local RoomLookConfig = {
 		-- 5 (waves 11-13): ember orange, the stage 2 welcome.
 		{
 			Lighting = {
-				Ambient = Color3.fromRGB(160, 120, 96),
-				OutdoorAmbient = Color3.fromRGB(168, 126, 100),
-				FogColor = Color3.fromRGB(44, 24, 14),
-				FogEnd = 180,
+				Ambient = Color3.fromRGB(185, 192, 222), -- Nir 3.12: brighter arena (Asta's phone check: floor, walls and monsters readable)
+				OutdoorAmbient = Color3.fromRGB(212, 220, 250),
+				FogColor = Color3.fromRGB(58, 72, 110),
+				FogEnd = 420,
 				MoonScale = 0.95,
 				AtmosphereDensity = 0.42,
 				AtmosphereColor = Color3.fromRGB(110, 66, 40),
@@ -201,10 +201,10 @@ local RoomLookConfig = {
 		-- 6 (waves 14-16): toxic teal.
 		{
 			Lighting = {
-				Ambient = Color3.fromRGB(106, 150, 146),
-				OutdoorAmbient = Color3.fromRGB(110, 158, 152),
-				FogColor = Color3.fromRGB(16, 36, 36),
-				FogEnd = 170,
+				Ambient = Color3.fromRGB(185, 192, 222), -- Nir 3.12: brighter arena (Asta's phone check: floor, walls and monsters readable)
+				OutdoorAmbient = Color3.fromRGB(212, 220, 250),
+				FogColor = Color3.fromRGB(58, 72, 110),
+				FogEnd = 420,
 				MoonScale = 0.95,
 				AtmosphereDensity = 0.44,
 				AtmosphereColor = Color3.fromRGB(56, 98, 96),
@@ -219,10 +219,10 @@ local RoomLookConfig = {
 		-- 7 (waves 17-19): pale frost.
 		{
 			Lighting = {
-				Ambient = Color3.fromRGB(140, 150, 175),
-				OutdoorAmbient = Color3.fromRGB(148, 158, 186),
-				FogColor = Color3.fromRGB(30, 36, 52),
-				FogEnd = 160,
+				Ambient = Color3.fromRGB(185, 192, 222), -- Nir 3.12: brighter arena (Asta's phone check: floor, walls and monsters readable)
+				OutdoorAmbient = Color3.fromRGB(212, 220, 250),
+				FogColor = Color3.fromRGB(58, 72, 110),
+				FogEnd = 420,
 				MoonScale = 1.05,
 				AtmosphereDensity = 0.46,
 				AtmosphereColor = Color3.fromRGB(92, 102, 130),
@@ -237,10 +237,10 @@ local RoomLookConfig = {
 		-- 8 (wave 20, stage 2 boss): blood red, the densest mist; still FogEnd >= 120.
 		{
 			Lighting = {
-				Ambient = Color3.fromRGB(165, 104, 104),
-				OutdoorAmbient = Color3.fromRGB(172, 108, 108),
-				FogColor = Color3.fromRGB(46, 14, 14),
-				FogEnd = 140,
+				Ambient = Color3.fromRGB(185, 192, 222), -- Nir 3.12: brighter arena (Asta's phone check: floor, walls and monsters readable)
+				OutdoorAmbient = Color3.fromRGB(212, 220, 250),
+				FogColor = Color3.fromRGB(58, 72, 110),
+				FogEnd = 420,
 				MoonScale = 0.9,
 				AtmosphereDensity = 0.5,
 				AtmosphereColor = Color3.fromRGB(110, 46, 46),
@@ -256,10 +256,10 @@ local RoomLookConfig = {
 		-- 9 (waves 21-23): lava court, orange glow from below.
 		{
 			Lighting = {
-				Ambient = Color3.fromRGB(170, 110, 80),
-				OutdoorAmbient = Color3.fromRGB(178, 116, 84),
-				FogColor = Color3.fromRGB(50, 20, 8),
-				FogEnd = 170,
+				Ambient = Color3.fromRGB(185, 192, 222), -- Nir 3.12: brighter arena (Asta's phone check: floor, walls and monsters readable)
+				OutdoorAmbient = Color3.fromRGB(212, 220, 250),
+				FogColor = Color3.fromRGB(58, 72, 110),
+				FogEnd = 420,
 				MoonScale = 0.9,
 				AtmosphereDensity = 0.45,
 				AtmosphereColor = Color3.fromRGB(120, 60, 30),
@@ -274,10 +274,10 @@ local RoomLookConfig = {
 		-- 10 (waves 24-26): fire lines, smoke grey-orange.
 		{
 			Lighting = {
-				Ambient = Color3.fromRGB(150, 120, 100),
-				OutdoorAmbient = Color3.fromRGB(158, 126, 104),
-				FogColor = Color3.fromRGB(40, 26, 18),
-				FogEnd = 160,
+				Ambient = Color3.fromRGB(185, 192, 222), -- Nir 3.12: brighter arena (Asta's phone check: floor, walls and monsters readable)
+				OutdoorAmbient = Color3.fromRGB(212, 220, 250),
+				FogColor = Color3.fromRGB(58, 72, 110),
+				FogEnd = 420,
 				MoonScale = 0.9,
 				AtmosphereDensity = 0.48,
 				AtmosphereColor = Color3.fromRGB(100, 70, 52),
@@ -292,10 +292,10 @@ local RoomLookConfig = {
 		-- 11 (waves 27-29): broken bridges, ash purple.
 		{
 			Lighting = {
-				Ambient = Color3.fromRGB(140, 112, 150),
-				OutdoorAmbient = Color3.fromRGB(148, 118, 160),
-				FogColor = Color3.fromRGB(32, 20, 36),
-				FogEnd = 160,
+				Ambient = Color3.fromRGB(185, 192, 222), -- Nir 3.12: brighter arena (Asta's phone check: floor, walls and monsters readable)
+				OutdoorAmbient = Color3.fromRGB(212, 220, 250),
+				FogColor = Color3.fromRGB(58, 72, 110),
+				FogEnd = 420,
 				MoonScale = 0.95,
 				AtmosphereDensity = 0.46,
 				AtmosphereColor = Color3.fromRGB(90, 66, 100),
@@ -310,10 +310,10 @@ local RoomLookConfig = {
 		-- 12 (wave 30, the twins): white-hot core, the densest mist; still FogEnd >= 120.
 		{
 			Lighting = {
-				Ambient = Color3.fromRGB(185, 120, 90),
-				OutdoorAmbient = Color3.fromRGB(192, 126, 94),
-				FogColor = Color3.fromRGB(60, 24, 10),
-				FogEnd = 140,
+				Ambient = Color3.fromRGB(185, 192, 222), -- Nir 3.12: brighter arena (Asta's phone check: floor, walls and monsters readable)
+				OutdoorAmbient = Color3.fromRGB(212, 220, 250),
+				FogColor = Color3.fromRGB(58, 72, 110),
+				FogEnd = 420,
 				MoonScale = 0.85,
 				AtmosphereDensity = 0.52,
 				AtmosphereColor = Color3.fromRGB(140, 70, 36),
