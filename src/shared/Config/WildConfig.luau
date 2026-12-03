@@ -94,10 +94,13 @@ local WildConfig = {
 			Id = "Grove",
 			Name = "Rotting Grove",
 			Position = Vector3.new(215, 0, 125), -- > 90 from the town, Frostfang gate and errands (Carcassonne wall, 30.11)
-			Groups = { { Type = "W5", Count = 1 }, { Type = "W2", Count = 2 } },
+			-- Playtest 3.12 (v136): still dead in 6-8 s at level 4. Cause: the pack leader (a second,
+			-- bigger splitter) never got the camp's DamageScale, so it hit at full strength. Fixed in
+			-- WildPackService; one spitter instead of two (spit always lands, from 40 studs).
+			Groups = { { Type = "W5", Count = 1 }, { Type = "W2", Count = 1 } },
 			NightExtra = { Type = "W5", Count = 1 },
-			HealthScale = 0.8, -- Zora 2 (Asta's run 2.12): chapter 2's first real camp was a wall at level 4
-			DamageScale = 0.6, -- Asta R3: still 10-20 HP/s at level 4 (dead in 6-8 s); now ~6-12
+			HealthScale = 0.7, -- Zora 2 (Asta's run 2.12): chapter 2's first real camp was a wall at level 4
+			DamageScale = 0.5, -- whole pack, leader and split halves too: ~8-12 HP/s with all three on you
 			ClearCoins = 25,
 			Color = C(120, 70, 140),
 		},

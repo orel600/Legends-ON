@@ -63,6 +63,7 @@ export type WokeInfo = {
 	position: Vector3,
 	night: boolean,
 	healthScale: number,
+	damageScale: number, -- the camp's DamageScale (1 = none); the pack leader must carry it too
 	creatureType: string, -- the camp's first group type
 }
 type WokeListener = (info: WokeInfo) -> ()
@@ -301,6 +302,7 @@ local function wake(camp: CampState, near: { Player })
 		position = def.Position,
 		night = camp.night,
 		healthScale = def.HealthScale,
+		damageScale = def.DamageScale or 1,
 		creatureType = def.Groups[1].Type,
 	}
 	for _, listener in wokeListeners do

@@ -60,6 +60,7 @@ local GearPrompt = require(script.GearPrompt)
 local CapeSway = require(script.CapeSway)
 local PerfProbe = require(script.PerfProbe)
 local CameraNudge = require(script.CameraNudge)
+local TeleportCamera = require(script.TeleportCamera)
 local WildEliteFx = require(script.WildEliteFx)
 local BossAnimator = require(script.BossAnimator)
 local WildSounds = require(script.WildSounds)
@@ -124,6 +125,7 @@ startModule("CombatFeedback", CombatFeedback.start)
 startModule("StormrendFX", StormrendFX.start)
 startModule("ReadyFeedback", ReadyFeedback.start) -- "not ready" on specials / skills + the phone Special button's cooldown sweep
 startModule("CameraNudge", CameraNudge.start) -- camera kicks / shakes that never drift the camera (undone every frame)
+startModule("TeleportCamera", TeleportCamera.start) -- after a teleport the camera swings behind the hero
 startModule("HeroPose", HeroPose.start) -- carry pose + full-body swings: plain R15 avatars, and rigged heroes whenever no attack clip plays
 startModule("CombatVFX", CombatVFX.start)
 startModule("FistFX", FistFX.start) -- the tank's punch shockwaves (open world)
