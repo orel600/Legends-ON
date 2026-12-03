@@ -1095,6 +1095,7 @@ local WaveConfig = {
 					SpawnPointTag = "High", -- waits on the high level, then leaps in
 					DelaySeconds = 0,
 					HealthScalePerExtraPlayer = 0.4,
+					MaxHealthByPlayers = { 200 }, -- solo only (docs/concept/w9-warrior-solo.md, MAX yes); 2+ unchanged
 				},
 			},
 		},
