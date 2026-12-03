@@ -562,12 +562,15 @@ local CombatConfig = {
 		ArmorHint = {
 			TouchText = "ARMOR! Slide up from ⚔️ for a heavy hit",
 			KeyText = "ARMOR! Hold {key} for a heavy hit",
-			Color = Color3.fromRGB(170, 210, 255),
+			-- Asta's #172 run: pale blue vanished on snow, and the text sat under the world boss line.
+			-- Orange on a dark pill, low over the creature.
+			Color = Color3.fromRGB(255, 170, 60),
+			Background = Color3.fromRGB(24, 20, 16),
 			EverySeconds = 2.5, -- at most one at a time
 			Seconds = 2.2,
 			Width = 300,
 			Height = 34,
-			Above = 6, -- studs over the creature's pivot
+			Above = 3.5, -- studs over the creature's pivot
 		},
 		AttackAssist = {
 			Enabled = true,

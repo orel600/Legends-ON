@@ -29,13 +29,16 @@ local LOOKS = {
 	Grass = { C(98, 152, 60), C(120, 170, 70) },
 	Mushroom = { Stem = C(236, 228, 210), Cap = C(196, 64, 52) },
 	Oak = {
-		Bark = Pal.WoodDark,
-		BarkLight = Pal.Wood,
+		-- Nir 3.12: the gathering trunk should read as warm, healthy wood (the scenery's is grey)
+		Bark = C(116, 74, 42),
+		BarkLight = C(146, 96, 56),
+		Groove = C(78, 48, 28),
 		Leaves = { Dark = C(46, 128, 44), Mid = C(70, 162, 52), Light = C(132, 204, 70) },
 	},
 	Pine = {
-		Bark = C(88, 58, 40),
-		BarkLight = C(112, 76, 50),
+		Bark = C(108, 68, 42),
+		BarkLight = C(136, 90, 56),
+		Groove = C(72, 44, 28),
 		Leaves = { Dark = C(36, 112, 60), Mid = C(48, 138, 70), Light = C(84, 170, 84) },
 	},
 	Birch = {
@@ -68,6 +71,8 @@ type Opts = {
 	wedge: boolean?,
 	deco: boolean?, -- dressing: no collision, no touch, no shadow, can't be clicked
 	chunk: string?, -- "Leaf" / "Skip" (see the top)
+	wood: boolean?, -- Wood material (bark grain) instead of SmoothPlastic
+	stone: boolean?, -- Slate material (a rough, faceted stone face) instead of SmoothPlastic
 }
 
 local function part(parent: Instance, name: string, size: Vector3, cf: CFrame, color: Color3, o: Opts?): BasePart
@@ -77,7 +82,10 @@ local function part(parent: Instance, name: string, size: Vector3, cf: CFrame, c
 	p.Size = size
 	p.CFrame = cf
 	p.Color = color
-	p.Material = Enum.Material.SmoothPlastic
+	p.Material = if o and o.wood
+		then Enum.Material.Wood
+		elseif o and o.stone then Enum.Material.Slate
+		else Enum.Material.SmoothPlastic
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
 	if o and o.deco then
@@ -142,7 +150,7 @@ end
 -- The stump, its pale cut face, the 4 quarters to cut and the roots. Same sizes for every tree, so the
 -- hinge and the reach stay as GatherService expects.
 local function treeBase(m: Model, bark: Color3, barkLight: Color3, random: Random, root: Color3?)
-	part(m, "Stump", Vector3.new(3.4, 1.5, 3.4), CFrame.new(0, 0.75, 0), bark)
+	part(m, "Stump", Vector3.new(3.4, 1.5, 3.4), CFrame.new(0, 0.75, 0), bark, { wood = true })
 	-- Hidden under the quarters until a notch opens; the stump left behind shows fresh wood.
 	part(m, "CutFace", Vector3.new(3.1, 0.14, 3.1), CFrame.new(0, 1.52, 0), LOOKS.EndGrain, { deco = true })
 	local cut = folder(m, "Cut")
@@ -153,16 +161,17 @@ local function treeBase(m: Model, bark: Color3, barkLight: Color3, random: Rando
 			`Quarter{i}`,
 			Vector3.new(1.7, 3, 1.7),
 			CFrame.new(offset + Vector3.new(0, 3, 0)),
-			if i % 2 == 0 then barkLight else bark
+			if i % 2 == 0 then barkLight else bark,
+			{ wood = true }
 		)
 	end
 	-- Roots: 4 wedges at the stump's corners, low at the outer end.
 	local turn = random:NextNumber(0, math.pi / 2)
-	for i = 0, 2 do -- 3 roots
-		local angle = turn + i * math.pi * 2 / 3 + random:NextNumber(-0.25, 0.25)
+	for i = 0, 3 do -- 4 roots, a sturdy foot (Nir 3.12)
+		local angle = turn + i * math.pi / 2 + random:NextNumber(-0.25, 0.25)
 		local dir = Vector3.new(math.cos(angle), 0, math.sin(angle))
-		local length = random:NextNumber(2, 2.8)
-		local height = random:NextNumber(1, 1.5)
+		local length = random:NextNumber(2.4, 3.2)
+		local height = random:NextNumber(1.2, 1.8)
 		local at = dir * (1.5 + length / 2) + Vector3.new(0, height / 2, 0)
 		part(
 			m,
@@ -170,7 +179,7 @@ local function treeBase(m: Model, bark: Color3, barkLight: Color3, random: Rando
 			Vector3.new(random:NextNumber(0.9, 1.2), height, length),
 			CFrame.lookAt(at, at + dir),
 			root or bark,
-			{ wedge = true, deco = true }
+			{ wedge = true, deco = true, wood = true }
 		)
 	end
 end
@@ -240,6 +249,35 @@ local function trimShadows(m: Model)
 	end
 end
 
+-- Nir 3.12: bark grooves up the trunk's four faces and a pale chop notch near its foot, so the
+-- gathering trunk reads as healthy wood you can cut (the scenery trunks are plain and grey).
+local function barkDetail(top: Instance, random: Random, groove: Color3, half: number)
+	for face = 0, 3 do
+		local around = CFrame.Angles(0, face * math.pi / 2, 0)
+		for k = -1, 1, 2 do
+			local h = random:NextNumber(8, 13)
+			part(
+				top,
+				"Groove",
+				Vector3.new(0.28, h, 0.16),
+				around * CFrame.new(k * half * 0.45 + random:NextNumber(-0.15, 0.15), 6 + h / 2, -half - 0.04),
+				groove,
+				{ chunk = "Skip", deco = true, wood = true }
+			)
+		end
+	end
+	part(
+		top,
+		"Notch",
+		Vector3.new(half * 1.2, 0.7, 0.2),
+		CFrame.Angles(0, random:NextNumber(0, math.pi * 2), 0)
+			* CFrame.new(0, 5.4, -half - 0.05)
+			* CFrame.Angles(math.rad(-25), 0, 0),
+		LOOKS.EndGrain,
+		{ chunk = "Skip", deco = true }
+	)
+end
+
 -- Fruit, blossom or cones on a gathering tree's crown (soft glow: they read at night too).
 local function fruit(top: Instance, random: Random, look: string, center: Vector3, radius: Vector3)
 	for i = 1, LOOKS.FruitCount[look] do
@@ -270,7 +308,8 @@ local function oak(m: Model, random: Random, f: number)
 	local bark, barkLight = jitter(look.Bark, f), jitter(look.BarkLight, f)
 	treeBase(m, bark, barkLight, random)
 	local top = folder(m, "Top")
-	part(top, "Trunk", Vector3.new(3, 16.5, 3), CFrame.new(0, 12.75, 0), bark)
+	part(top, "Trunk", Vector3.new(3, 16.5, 3), CFrame.new(0, 12.75, 0), bark, { wood = true })
+	barkDetail(top, random, jitter(look.Groove, f), 1.5)
 	part(top, "Branch", Vector3.new(1.1, 5.5, 1.1), CFrame.new(-2.4, 18, 0.6) * CFrame.Angles(0, 0, math.rad(42)), bark)
 	local dark, mid, light = jitter(look.Leaves.Dark, f), jitter(look.Leaves.Mid, f), jitter(look.Leaves.Light, f)
 	local leaf: Opts = { chunk = "Leaf" }
@@ -282,7 +321,7 @@ local function oak(m: Model, random: Random, f: number)
 	part(top, "CrownT", Vector3.new(6.5, 5.5, 6.5), CFrame.new(0.6, 29, 0.4) * CFrame.Angles(0.4, 1.1, -0.35), light, leaf)
 	part(top, "CrownH", Vector3.new(4.6, 3.6, 4.6), CFrame.new(-2.8, 27.4, -2.6) * CFrame.Angles(0.7, 0.4, 0.6), light, leaf)
 	-- stylua: ignore end
-	fruit(top, random, "Oak", Vector3.new(0, 23, 0), Vector3.new(6, 3, 6))
+	fruit(top, random, "Oak", Vector3.new(0, 23, 0), Vector3.new(7.6, 3, 7.6)) -- outside the crown blobs (#172 run: hidden)
 end
 
 -- A tall pine: three crossed tents of needles, darker below, and a dark core.
@@ -291,7 +330,8 @@ local function pine(m: Model, random: Random, f: number)
 	local bark, barkLight = jitter(look.Bark, f), jitter(look.BarkLight, f)
 	treeBase(m, bark, barkLight, random)
 	local top = folder(m, "Top")
-	part(top, "Trunk", Vector3.new(2.6, 16.5, 2.6), CFrame.new(0, 12.75, 0), bark)
+	part(top, "Trunk", Vector3.new(2.6, 16.5, 2.6), CFrame.new(0, 12.75, 0), bark, { wood = true })
+	barkDetail(top, random, jitter(look.Groove, f), 1.3)
 	local leaves = look.Leaves
 	local shades =
 		{ jitter(leaves.Dark, f), jitter(leaves.Mid, f), jitter(leaves.Mid, f * 1.06), jitter(leaves.Light, f) }
@@ -340,7 +380,7 @@ local function birch(m: Model, random: Random, f: number)
 	part(top, "CrownT", Vector3.new(5, 5.5, 5), CFrame.new(0.4, 29.5, 0.2) * CFrame.Angles(0.6, 0.9, 0.5), light, leaf)
 	part(top, "CrownH", Vector3.new(4, 4, 4), CFrame.new(2, 27, 2.2) * CFrame.Angles(0.7, 0.3, 0.6), light, leaf)
 	-- stylua: ignore end
-	fruit(top, random, "Birch", Vector3.new(0, 24, 0), Vector3.new(4.4, 4, 4.4))
+	fruit(top, random, "Birch", Vector3.new(0, 24, 0), Vector3.new(5.8, 4, 5.8))
 end
 
 local TREES: { [string]: (Model, Random, number) -> () } = { Oak = oak, Pine = pine, Birch = birch }
@@ -378,7 +418,8 @@ function GatherModels.rock(random: Random?): Model
 		"Stump",
 		Vector3.new(10, 1.2, 9),
 		CFrame.new(0, 0.6, 0, 0.990268, 0, 0.139173, 0, 1, 0, -0.139173, 0, 0.990268),
-		dark
+		dark,
+		{ stone = true }
 	)
 	local cut = folder(m, "Cut")
 	-- 4 shells around the core, leaning in at the top and a little twisted, so it reads as a boulder.
@@ -395,20 +436,21 @@ function GatherModels.rock(random: Random?): Model
 			CFrame.Angles(0, yaw, 0)
 				* CFrame.new(0, height / 2 + 0.5, -3.7)
 				* CFrame.Angles(0.32, r:NextNumber(-0.18, 0.18), r:NextNumber(-0.08, 0.08)),
-			if i % 2 == 1 then mid else dark
+			if i % 2 == 1 then mid else dark,
+			{ stone = true } -- Nir 3.12: a rough stone face, not plastic
 		)
 	end
 	local top = folder(m, "Top")
 	-- stylua: ignore start
 	part(top, "Crown", Vector3.new(6.4, 8.4, 6.2),
-		CFrame.new(0, 5.3, 0, 0.939693, 0.023858, 0.341187, 0, 0.997564, -0.069756, -0.34202, 0.06555, 0.937404), mid)
+		CFrame.new(0, 5.3, 0, 0.939693, 0.023858, 0.341187, 0, 0.997564, -0.069756, -0.34202, 0.06555, 0.937404), mid, { stone = true })
 	local peakAt = CFrame.new(0.3, 10, -0.2) * CFrame.Angles(0.42, 0.7, 0.32)
 	local knobAt = CFrame.new(-1.9, 9.2, 1.6) * CFrame.Angles(-0.35, 0.4, 0.5)
-	part(top, "Peak", Vector3.new(5.6, 3.6, 5.2), peakAt, light)
-	part(top, "Knob", Vector3.new(3.6, 2.8, 3.6), knobAt, dark)
+	part(top, "Peak", Vector3.new(5.6, 3.6, 5.2), peakAt, light, { stone = true })
+	part(top, "Knob", Vector3.new(3.6, 2.8, 3.6), knobAt, dark, { stone = true })
 	-- A second, smaller facet catches the light on the other shoulder.
 	part(top, "Facet", Vector3.new(3, 2.4, 3.2),
-		CFrame.new(2.4, 9.2, 1.8) * CFrame.Angles(0.35, 0.6, -0.4), light)
+		CFrame.new(2.4, 9.2, 1.8) * CFrame.Angles(0.35, 0.6, -0.4), light, { stone = true })
 	-- stylua: ignore end
 	if lookName == "Mossy" then
 		-- Moss lying on the peak and on the knob.
@@ -434,8 +476,28 @@ function GatherModels.rock(random: Random?): Model
 		local crystal = part(top, "Ore", Vector3.new(0.9, 2.4 - i * 0.3, 0.9), at, ore, { chunk = "Skip", deco = true })
 		crystal.Material = Enum.Material.Neon
 	end
-	-- Pebbles around the foot.
-	for _ = 1, 2 do
+	-- Nir 3.12: ore veins across the top's faces and dark cracks, so it reads as a rock worth mining
+	for i, vein in
+		{
+			{ peakAt * CFrame.new(-0.6, 1.82, 0.2) * CFrame.Angles(0, 0.5, 0), Vector3.new(3.6, 0.12, 0.35) },
+			{ peakAt * CFrame.new(0.4, 0.4, -2.62) * CFrame.Angles(0, 0, 0.6), Vector3.new(3, 0.35, 0.12) },
+			{ knobAt * CFrame.new(0.2, 1.42, 0) * CFrame.Angles(0, -0.7, 0), Vector3.new(2.4, 0.12, 0.3) },
+		}
+	do
+		local line = part(top, `Vein{i}`, vein[2], vein[1], ore, { chunk = "Skip", deco = true })
+		line.Material = Enum.Material.Neon
+		line.Transparency = 0.15
+	end
+	for i, crack in
+		{
+			{ peakAt * CFrame.new(1.2, 1.82, -1) * CFrame.Angles(0, -0.9, 0), Vector3.new(2.6, 0.1, 0.18) },
+			{ knobAt * CFrame.new(-1.82, 0.2, 0) * CFrame.Angles(0, 0, 1.1), Vector3.new(1.8, 0.18, 0.1) },
+		}
+	do
+		part(top, `Crack{i}`, crack[2], crack[1], jitter(dark, 0.6), { chunk = "Skip", deco = true })
+	end
+	-- Pebbles around the foot (four now: a little rubble round a working rock).
+	for _ = 1, 4 do
 		local angle = r:NextNumber(0, math.pi * 2)
 		local at = Vector3.new(math.cos(angle), 0, math.sin(angle)) * r:NextNumber(5.6, 6.6)
 		local s = r:NextNumber(0.6, 1.3)

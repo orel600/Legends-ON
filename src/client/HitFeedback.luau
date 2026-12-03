@@ -127,7 +127,8 @@ local function showArmor(target: Model)
 	gui.Parent = anchor
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)
-	label.BackgroundTransparency = 1
+	label.BackgroundColor3 = Armor.Background
+	label.BackgroundTransparency = 0.25
 	label.Text = if UserInputService.TouchEnabled
 		then Armor.TouchText
 		else (string.gsub(Armor.KeyText, "{key}", CombatConfig.Client.KitKeys.Charge.Name))
@@ -140,8 +141,15 @@ local function showArmor(target: Model)
 	TweenService:Create(
 		label,
 		TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, Armor.Seconds - 0.4),
-		{ TextTransparency = 1, TextStrokeTransparency = 1 }
+		{ TextTransparency = 1, TextStrokeTransparency = 1, BackgroundTransparency = 1 }
 	):Play()
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0.5, 0)
+	corner.Parent = label
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 10), UDim.new(0, 10)
+	pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 3), UDim.new(0, 3)
+	pad.Parent = label
 	Debris:AddItem(anchor, Armor.Seconds + 0.1)
 end
 

@@ -56,7 +56,7 @@ local CharacterSelectConfig = {
 			Role = "Fighter",
 			Difficulty = "Easy" :: Difficulty,
 			Ratings = { Health = 3, Damage = 4, Speed = 3, Range = 2 }, -- 120 HP, speed x1
-			Strengths = { "Fast sword combos", "Hold to charge a heavy slash", "Block to stay alive" },
+			Strengths = { "Fast sword combos", "A heavy slash that breaks armor", "Block to stay alive" },
 		},
 		{
 			Id = "Archer",
