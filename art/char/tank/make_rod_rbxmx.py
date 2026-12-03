@@ -29,6 +29,10 @@ ids = load('art/import/tank-rod-ids.json')
 look = load('art/import/tank-look-ids.json') or {}
 b = load('assets/char/tank/char_tank_rod_bounds.json')
 sx, sy, sz = b['size']; cx, cy, cz = b['centre']
+# The uploaded mesh's ball is at -X in Roblox (QUINN/BOB 3.12: the FBX X came in mirrored), so every rod-space X
+# (the bounds' centre, the ball, the grip) is mirrored: ball -X, ring +X.
+MX = -1
+cx = MX * cx
 STYLE = {'A': (255, 42, 16), 'B': (138, 43, 255), 'C': (255, 26, 46)}   # molten / void / blood runes (page PAL main)
 AURA_STYLE = 'B'
 _n = [0]
@@ -71,12 +75,12 @@ def aura():
                '<float name="Brightness">1</float></Properties></Item>')
     # the ball centre, in the part's space (the part sits at the mesh bounds' centre)
     return (f'<Item class="Attachment" referent="{ref()}"><Properties><string name="Name">BallGlow</string>'
-            + cf('CFrame', round(b['ball_centre_x'] - cx, 4), 0, 0) + '</Properties>' + emitter + '</Item>')
+            + cf('CFrame', round(MX * b['ball_centre_x'] - cx, 4), 0, 0) + '</Properties>' + emitter + '</Item>')
 
 
 # the grip-block centre (where the v2 clips put the fist; QUINN 4.12: at the ring the slam balls sank 0.54), in the
 # part's space: the code's hand grip
-RING_X = b['grip_centre_x']
+RING_X = MX * b['grip_centre_x']
 rod_children = (f'<Item class="Attachment" referent="{ref()}"><Properties><string name="Name">Grip</string>'
                 + cf('CFrame', round(RING_X - cx, 4), 0, 0) + '</Properties></Item>')
 if look:
