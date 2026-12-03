@@ -27,6 +27,7 @@ local RunService = game:GetService("RunService")
 local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
 local AttackService = require(script.Parent.AttackService)
 local GuardService = require(script.Parent.GuardService)
+local HealthService = require(script.Parent.HealthService)
 local KitService = require(script.Parent.KitService)
 local NpcService = require(script.Parent.NpcService)
 
@@ -128,9 +129,24 @@ local function guard(character: Model)
 	GuardService.stopGuard(character)
 end
 
--- Raise the guard, then have the dummy's hit land at `landAfter` seconds past the raise.
+-- Raise the guard, then have the dummy's hit land at `landAfter` seconds past the raise. You face
+-- the dummy first (a guard only blocks from the front), and god mode is off for the hit (an
+-- invulnerable target rejects it before the guard sees it); both come back as they were.
 local function guardedHit(character: Model, dummy: Model, landAfter: number, label: string)
 	print(`[WFX] {label}`)
+	local root, other = rootOf(character), rootOf(dummy)
+	if root and other then
+		local look = flat(other.Position - root.Position)
+		if look.Magnitude > 0.01 then
+			local pivot = character:GetPivot().Position
+			character:PivotTo(CFrame.lookAt(pivot, pivot + look))
+		end
+	end
+	local combatant = HealthService.get(character)
+	local wasGod = combatant ~= nil and combatant.invulnerable
+	if wasGod then
+		HealthService.setInvulnerable(character, false)
+	end
 	local profile = KitService.guardFor(character)
 	local action = Actions.get(Harness.DummyAction)
 	local windup = if action then action.Windup else 0
@@ -153,6 +169,9 @@ local function guardedHit(character: Model, dummy: Model, landAfter: number, lab
 	end
 	task.wait(windup + 0.6)
 	GuardService.stopGuard(character)
+	if wasGod and character.Parent then
+		HealthService.setInvulnerable(character, true)
+	end
 end
 
 -- One action at the dummy (Skyfall locks on to it). Waits the action's length.

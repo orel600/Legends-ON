@@ -141,8 +141,9 @@ local WarriorFlipbookConfig = {
 				{ At = 0.05, Light = { Brightness = 3, Range = 16, Color = "Fury", Seconds = 0.3 } },
 			},
 		},
-		WN4_Lunge = { -- from the dash start, at the feet where it starts
+		WN4_Lunge = { -- the dash's END at the hero's feet, riding with him: streak and afterimages behind
 			Anchor = "Feet",
+			Follow = true, -- (QUINN 12.03: anchored at the dash start it played ~9 studs ahead, off screen)
 			OwnSwingSound = true,
 			Images = { "rbxassetid://101388934746205", "rbxassetid://110027813589967" },
 			Mirrors = { "rbxassetid://79304468293672", "rbxassetid://94491780429548" },
@@ -153,7 +154,7 @@ local WarriorFlipbookConfig = {
 			Frames = 26,
 			Fps = 30,
 			SizePx = { 1155, 624 },
-			AnchorPx = { 79.8, 509 },
+			AnchorPx = { 591.8, 509 }, -- the concept's dash end x1 = 716.8 (the crop starts at x 125)
 			KnightPx = 352,
 			Events = {
 				{ At = 0, Sound = "Lunge" },
@@ -192,6 +193,8 @@ local WarriorFlipbookConfig = {
 			SizePx = { 566, 532 },
 			AnchorPx = { 105.8, 267.7 },
 			KnightPx = 336,
+			HitPx = { 350, 237 }, -- the struck point on the rim (the concept's hit flash)
+			Boost = 2,
 			Events = {
 				{ At = 0, Sound = "BlockRing" },
 			},
@@ -208,6 +211,7 @@ local WarriorFlipbookConfig = {
 			SizePx = { 1131, 800 },
 			AnchorPx = { 565.2, 336 },
 			KnightPx = 352,
+			Boost = 2,
 			Events = {
 				{ At = 0, Sound = "Parry" },
 				{ At = 0, Shake = { Seconds = 0.25, Strength = 1.4, Studs = 45 } },
@@ -231,6 +235,7 @@ local WarriorFlipbookConfig = {
 			SizePx = { 218, 112 },
 			AnchorPx = { 109.2, 55.8 },
 			KnightPx = 352,
+			Scale = 2.5, -- (QUINN 12.03: 1:1 they read tiny over a game-sized head)
 			LoopFrom = 0,
 			Seconds = 1.85, -- the concept's stun
 			Events = {},
@@ -250,14 +255,19 @@ local WarriorFlipbookConfig = {
 	Blocked = "WN5_Hit",
 	Parry = "WN6_Burst",
 	Stars = "WN6_Stars",
-	-- WN5: the bubble's centre sits this far up the hero (the concept: 0.48 of the knight's height).
-	GuardCentreUp = 0.48,
+	-- WN5: the bubble's centre this far up the hero, in knight heights. The concept has 0.48, which
+	-- sank the rim ~2 studs into the ground in game (QUINN 12.03): 0.8 puts it just below the feet
+	-- (rim radius 0.79 knight).
+	GuardCentreUp = 0.8,
+	-- WN5: the blocked hit draws this many studs nearer the camera than the bubble, so it is on top.
+	BlockedNearer = 2,
 	-- WN6: the stars circle this far above the attacker's pivot (the concept: head height, 1.08 of
 	-- the knight's height above the feet, ~0.58 above the waist).
 	StarsUp = 0.58,
 	-- WN6: the clash point from the parrier's feet, in concept pixels (towards the attacker, and up).
+	-- The concept's clash is at head height (336 px, ~6 studs in game, QUINN 12.03): chest height.
 	ParryAheadPx = 204.8,
-	ParryUpPx = 336,
+	ParryUpPx = 162,
 }
 
 return WarriorFlipbookConfig

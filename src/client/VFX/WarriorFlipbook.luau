@@ -28,6 +28,8 @@ export type Options = {
 	loopFrom: number?, -- past `last`, loop back to this frame until stopped (or `seconds`)
 	seconds: number?, -- stop after this long
 	follow: BasePart?, -- keep the offset to this part as it moves
+	anchorPx: { number }?, -- another sheet pixel to put on `at` (default the spec's AnchorPx)
+	nearer: number?, -- studs toward the camera, so it draws over another effect at the same spot
 }
 
 local function complete(list: { string }?): boolean
@@ -107,12 +109,14 @@ function WarriorFlipbook.play(name: string, options: Options): (() -> ())?
 	if not spec then
 		return nil
 	end
-	local px = WarriorFlipbook.studsPerPx(name)
+	-- Scale: drawn bigger than the concept (an element that reads tiny at game distance)
+	local px = WarriorFlipbook.studsPerPx(name) * (spec.Scale or 1)
+	local anchorPx = options.anchorPx or spec.AnchorPx
 	local mirrored = options.mirrored == true and complete(spec.Mirrors)
 	local sheets: { string } = if mirrored then spec.Mirrors else spec.Images
 	local w, h = spec.SizePx[1], spec.SizePx[2]
-	local dx = (w / 2 - spec.AnchorPx[1]) * px
-	local dy = (spec.AnchorPx[2] - h / 2) * px
+	local dx = (w / 2 - anchorPx[1]) * px
+	local dy = (anchorPx[2] - h / 2) * px
 	local first = options.first or 0
 	local last = options.last or (spec.Frames - 1)
 	local loopFrom = options.loopFrom
@@ -137,16 +141,39 @@ function WarriorFlipbook.play(name: string, options: Options): (() -> ())?
 	gui.ResetOnSpawn = false
 	gui.Adornee = holder
 
-	local image = Instance.new("ImageLabel")
-	image.BackgroundTransparency = 1
-	image.Size = UDim2.fromScale(1, 1)
-	image.ImageRectSize = Vector2.new(spec.CellW, spec.CellH)
-	image.Parent = gui
+	-- Boost: the same cell stacked, so faint concept strokes stay readable over the 3D scene
+	local images: { ImageLabel } = {}
+	for _ = 1, math.max(1, spec.Boost or 1) do
+		local image = Instance.new("ImageLabel")
+		image.BackgroundTransparency = 1
+		image.Size = UDim2.fromScale(1, 1)
+		image.ImageRectSize = Vector2.new(spec.CellW, spec.CellH)
+		image.Parent = gui
+		table.insert(images, image)
+	end
+	local function show(frame: number)
+		local cell = frame % spec.PerSheet
+		local id = sheets[frame // spec.PerSheet + 1]
+		local rect = Vector2.new((cell % spec.Cols) * spec.CellW, (cell // spec.Cols) * spec.CellH)
+		for _, image in images do
+			image.Image = id
+			image.ImageRectOffset = rect
+		end
+	end
 	gui.Parent = holder
 	holder.Parent = workspace.Terrain
 
 	local follow = options.follow
 	local offset = if follow then options.at - follow.Position else Vector3.zero
+	local nearer = options.nearer or 0
+	local function place(position: Vector3)
+		local camera = workspace.CurrentCamera
+		local toward = if camera then camera.CFrame.Position - position else Vector3.zero
+		holder.CFrame = CFrame.new(
+			if nearer ~= 0 and toward.Magnitude > nearer * 2 then position + toward.Unit * nearer else position
+		)
+	end
+	place(options.at)
 	local fired: { [number]: boolean } = {}
 	local start = os.clock()
 	local shown = -1
@@ -184,21 +211,18 @@ function WarriorFlipbook.play(name: string, options: Options): (() -> ())?
 				stop()
 				return
 			end
-			holder.CFrame = CFrame.new(follow.Position + offset)
+			place(follow.Position + offset)
+		elseif nearer ~= 0 then
+			place(options.at) -- (the camera moves)
 		end
 		if frame ~= shown then
 			shown = frame
-			local sheet = frame // spec.PerSheet
-			local cell = frame % spec.PerSheet
-			image.Image = sheets[sheet + 1]
-			image.ImageRectOffset = Vector2.new((cell % spec.Cols) * spec.CellW, (cell // spec.Cols) * spec.CellH)
+			show(frame)
 		end
 	end
 	connection = RunService.RenderStepped:Connect(step)
 	-- the first cell now, without events (an event error here would orphan the loop)
-	image.Image = sheets[first // spec.PerSheet + 1]
-	local cell0 = first % spec.PerSheet
-	image.ImageRectOffset = Vector2.new((cell0 % spec.Cols) * spec.CellW, (cell0 // spec.Cols) * spec.CellH)
+	show(first)
 	return stop
 end
 

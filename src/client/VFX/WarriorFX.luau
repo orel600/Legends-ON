@@ -1116,6 +1116,7 @@ local function onStrike(character: Model, actionId: string)
 			timeScale = timeScale(),
 			mirrored = Flipbook.goesLeft(flipRoot.Position, flipRoot.Position + look * 5),
 			onEvent = flipEvents(at, character, nil),
+			follow = if spec.Follow then flipRoot else nil, -- (WN4 rides the dash)
 		})
 		flipped = stop ~= nil
 	end
@@ -1346,12 +1347,24 @@ local function onGuarded(payload: { [string]: any })
 	local guard = pivotOf(payload.target)
 	local hitter = pivotOf(payload.attacker)
 	if kitOf(payload.target) == "Warrior" and WarriorFX.useNew() and guard and Flipbook.has(FlipCfg.Blocked) then
-		-- WN5: what one blocked hit adds to the bubble, on the attacker's side
+		-- WN5: what one blocked hit adds to the bubble, on the attacker's side: the sheet's struck
+		-- point (HitPx) sits on the rim facing the attacker, drawn over the bubble.
 		local target = payload.target :: Model
-		local at = guardCentreOf(target, guard)
+		local name = FlipCfg.Blocked
+		local spec = FlipCfg.Effects[name]
+		local px = Flipbook.studsPerPx(name)
+		local centre = guardCentreOf(target, guard)
+		local toward = if hitter then (hitter.Position - guard.Position) * Vector3.new(1, 0, 1) else Vector3.zero
+		local dir = if toward.Magnitude > 0.01 then toward.Unit else guard.CFrame.LookVector
+		local hitPx = spec.HitPx or spec.AnchorPx
+		local at = centre
+			+ dir * (math.abs(hitPx[1] - spec.AnchorPx[1]) * px)
+			+ Vector3.yAxis * ((spec.AnchorPx[2] - hitPx[2]) * px)
 		actionSounds[target] = { left = Cfg.Budget.SoundLayersPerAction, untilAt = os.clock() + 1 }
-		Flipbook.play(FlipCfg.Blocked, {
+		Flipbook.play(name, {
 			at = at,
+			anchorPx = hitPx,
+			nearer = FlipCfg.BlockedNearer,
 			timeScale = timeScale(),
 			mirrored = hitter ~= nil and Flipbook.goesLeft(guard.Position, hitter.Position),
 			follow = guard,
