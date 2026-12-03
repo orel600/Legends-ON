@@ -198,8 +198,9 @@ function Harness.run(player: Player, character: Model, args: { string })
 	local sub = string.lower(args[1] or "")
 	if sub == "demo" then
 		local on = string.lower(args[2] or "") ~= "off"
-		ReplicatedStorage:SetAttribute("WarriorFXUseNew", on)
-		ReplicatedStorage:SetAttribute("HeroVisuals_Warrior", on)
+		-- off clears the overrides: the configs decide again (not "forced off")
+		ReplicatedStorage:SetAttribute("WarriorFXUseNew", if on then true else nil)
+		ReplicatedStorage:SetAttribute("HeroVisuals_Warrior", if on then true else nil)
 		if ReplicatedStorage:GetAttribute("WarriorFXLog") == nil then
 			ReplicatedStorage:SetAttribute("WarriorFXLog", true)
 		end

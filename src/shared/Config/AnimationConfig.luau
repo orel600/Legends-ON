@@ -169,8 +169,8 @@ local AnimationConfig = {
 			-- Played once, upper body, on the parrier when a parry lands (CombatEvent "Parried").
 			Parry = "Warrior_Parry_Full",
 			-- On a rigged visual: these replace the stock Animate script's tracks of that name
-			-- (idle / walk / run) on the visual, with the stock track's speed and weight.
-			Locomotion = { idle = "Warrior_Idle", walk = "Warrior_Run", run = "Warrior_Run" } :: { [string]: string },
+			-- (idle / run; the stock walk blends under the run) on the visual, with its speed and weight.
+			Locomotion = { idle = "Warrior_Idle", run = "Warrior_Run" } :: { [string]: string },
 			-- ActionState loops, by state, then by the pick that owns the state.
 			States = {
 				Charging = {

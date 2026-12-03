@@ -432,7 +432,7 @@ local WarriorFXConfig = {
 			Ring = { Color = "Fury", Outline = "Dark", From = 2, To = 12, Seconds = 0.3, Thickness = 0.4, Start = 0 },
 			Light = { Brightness = 5, Range = 14, Color = "Fury", Seconds = 0.14 },
 			Shake = { Seconds = 0.35, Strength = 0.8, Studs = 40 },
-			Sounds = { "Skyfall", "Lightning" }, -- the landing (the Heavy impact on a target adds its own)
+			Sounds = { "Skyfall" }, -- the landing (the Heavy impact on a target adds its own; 3 per action)
 		},
 	} :: { [string]: any },
 

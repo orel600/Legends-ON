@@ -86,8 +86,10 @@ local function mirrorTrack(rig: Rig, source: AnimationTrack)
 	end
 	local own = locomotionFor(rig.character, animation)
 	local played = own or animation
-	-- (walk and run may map to the same kit loop: one track per stock name, as the stock ones blend)
-	local id = if own and animation.Parent then `{own.AnimationId}#{animation.Parent.Name}` else played.AnimationId
+	-- (one track per stock Animation: the two idle variants never share, and so never stop each other)
+	local id = if own and animation.Parent
+		then `{own.AnimationId}#{animation.Parent.Name}#{animation.Name}`
+		else played.AnimationId
 	local mirror = rig.loaded[id]
 	if not mirror then
 		local ok, track = pcall(function(): AnimationTrack

@@ -25,6 +25,7 @@ local TweenService = game:GetService("TweenService")
 local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
 local Kits = require(ReplicatedStorage.Shared.Kits)
 local Cfg = require(ReplicatedStorage.Shared.Config.WarriorFXConfig)
+local AnimationConfig = require(ReplicatedStorage.Shared.Config.AnimationConfig)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
 local CharacterAnimator = require(script.Parent.Parent.CharacterAnimator)
@@ -170,12 +171,25 @@ local function pickVariant(key: string): string?
 	return choice
 end
 
--- Up to SoundLayersPerAction layers at `at`, never above SoundsAtOnce live Warrior sounds.
-local function playLayers(keys: { string }, at: Vector3): number
+-- One action's sound layers: the swing, its cast and every hit it lands share SoundLayersPerAction.
+-- Opened at the strike, for the rest of the action (its hits arrive after it).
+type ActionSounds = { left: number, untilAt: number }
+local actionSounds: { [Model]: ActionSounds } = setmetatable({}, { __mode = "k" }) :: any
+
+local function soundBudget(owner: Instance?): ActionSounds?
+	local budget = if typeof(owner) == "Instance" and owner:IsA("Model") then actionSounds[owner] else nil
+	return if budget and os.clock() <= budget.untilAt then budget else nil
+end
+
+-- Up to SoundLayersPerAction layers at `at` (fewer when `owner`'s action already spent some), never
+-- above SoundsAtOnce live Warrior sounds.
+local function playLayers(keys: { string }, at: Vector3, owner: Instance?): number
 	local played = 0
 	local scale = timeScale()
+	local budget = soundBudget(owner)
+	local limit = if budget then budget.left else Cfg.Budget.SoundLayersPerAction
 	for _, key in keys do
-		if played >= Cfg.Budget.SoundLayersPerAction or liveSounds >= Cfg.Budget.SoundsAtOnce then
+		if played >= limit or liveSounds >= Cfg.Budget.SoundsAtOnce then
 			break
 		end
 		local id = pickVariant(key)
@@ -209,6 +223,9 @@ local function playLayers(keys: { string }, at: Vector3): number
 			holder.Destroying:Once(finish)
 			played += 1
 		end
+	end
+	if budget then
+		budget.left -= played
 	end
 	return played
 end
@@ -579,7 +596,7 @@ local function impact(recipeName: string, at: Vector3, forLocal: boolean, ctx: C
 	end
 	shake(recipe.Shake, at)
 	hitFlash(recipe.HitFlash, if ctx then ctx.target else nil)
-	local sounds = playLayers(recipe.Sounds or {}, at)
+	local sounds = playLayers(recipe.Sounds or {}, at, if ctx then ctx.attacker else nil)
 	Debris:AddItem(holder, longest / timeScale() + Cfg.Budget.CleanupSlackSeconds)
 	if logging() then
 		print(
@@ -706,8 +723,30 @@ local function onStrike(character: Model, actionId: string)
 	trailOn(character, swingName, true)
 	local swing = Cfg.Swings[swingName]
 	local local_ = character == Players.LocalPlayer.Character
+	local action = Actions.get(actionId)
+	local budget: ActionSounds = {
+		left = Cfg.Budget.SoundLayersPerAction,
+		untilAt = os.clock() + (if action then action.Active + action.Recovery else 0.5) / timeScale() + 0.5,
+	}
+	actionSounds[character] = budget
 	if swing then
 		crescent(character, actionId, swing.Crescent)
+	end
+	local predicted = predictedAt -- (the server may chain Combo1 into 2 or 3: any cut counts)
+	-- The local player heard the whoosh on input already (unless that was long ago, e.g. rejected):
+	-- it still counts as this action's first layer.
+	if swing and local_ and predicted and os.clock() - predicted < 1 then
+		budget.left -= 1
+	elseif swing then
+		local root = character:FindFirstChild("HumanoidRootPart")
+		if root and root:IsA("BasePart") then
+			local sounds = playLayers({ swing.Sound }, root.Position, character)
+			if logging() then
+				print(
+					`[WarriorFX] {actionId} swing ({swingName}): trail, {sounds} sounds (live {liveSounds}/{Cfg.Budget.SoundsAtOnce})`
+				)
+			end
+		end
 	end
 	if swing and swing.Cast then
 		-- the cast at the Warrior's feet (the spin's ring, the roar, the landing)
@@ -716,19 +755,6 @@ local function onStrike(character: Model, actionId: string)
 		if root and root:IsA("BasePart") then
 			local drop = if humanoid then humanoid.HipHeight + root.Size.Y / 2 else 2.5
 			impact(swing.Cast, root.Position - Vector3.yAxis * drop, false, { attacker = character })
-		end
-	end
-	local predicted = predictedAt -- (the server may chain Combo1 into 2 or 3: any cut counts)
-	-- The local player heard the whoosh on input already (unless that was long ago, e.g. rejected).
-	if swing and not (local_ and predicted and os.clock() - predicted < 1) then
-		local root = character:FindFirstChild("HumanoidRootPart")
-		if root and root:IsA("BasePart") then
-			local sounds = playLayers({ swing.Sound }, root.Position)
-			if logging() then
-				print(
-					`[WarriorFX] {actionId} swing ({swingName}): trail, {sounds} sounds (live {liveSounds}/{Cfg.Budget.SoundsAtOnce})`
-				)
-			end
 		end
 	end
 	if local_ then
@@ -750,15 +776,28 @@ local function hookMarker(character: Model, track: AnimationTrack)
 	end)
 end
 
+-- The "Hit" marker drives the strike only when the clips that play carry it: ARI's v2 clips (uploaded
+-- ids in WarriorClipIds_v2, or Studio's local KeyframeSequences). The legacy uploads have none, so a
+-- live game on them strikes at the strike phase start (the same frame) instead.
+local function markersOn(): boolean
+	if not Cfg.HitMarkers or not AnimationConfig.UseWarriorClipsV2 then
+		return false
+	end
+	local studioLocal = RunService:IsStudio()
+		and AnimationConfig.StudioLocalClips
+		and AnimationConfig.StudioPreferLocalClips
+	return studioLocal or next(AnimationConfig.WarriorClipIds_v2) ~= nil
+end
+
 local function onPhase(character: Model, actionId: string, phase: number, track: AnimationTrack?)
-	if phase == 1 and Cfg.HitMarkers and track and WarriorFX.owns(character, actionId) then
+	if phase == 1 and markersOn() and track and WarriorFX.owns(character, actionId) then
 		-- Armed from the windup: a one-clip action can reach its marker before phase 2 is announced.
 		trailOn(character, "", false)
 		currentAction[character] = actionId
 		hookMarker(character, track)
 		return
 	end
-	if phase == 3 and Cfg.HitMarkers and currentAction[character] == actionId then
+	if phase == 3 and markersOn() and currentAction[character] == actionId then
 		-- The strike clip ended and its "Hit" marker never fired (a clip without one, e.g. a legacy
 		-- upload): strike now, so the swing is late rather than missing.
 		currentAction[character] = nil
@@ -776,7 +815,7 @@ local function onPhase(character: Model, actionId: string, phase: number, track:
 	end
 	-- With Cfg.HitMarkers on (ARI's clips carry a "Hit" marker at frame 0 of *_Strike) the marker
 	-- drives the swing; without it the strike phase start is that same frame. Never both.
-	if Cfg.HitMarkers then
+	if markersOn() then
 		hookMarker(character, track) -- (armed at phase 1; a marker already passed has struck)
 	else
 		onStrike(character, actionId)
