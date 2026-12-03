@@ -23,6 +23,7 @@ local WildService = require(script.Parent.WildService)
 local GatherConfig = require(ReplicatedStorage.Shared.Config.GatherConfig)
 local GatherService = require(script.Parent.GatherService)
 local LevelService = require(script.Parent.LevelService)
+local PromptGuard = require(script.Parent.PromptGuard)
 
 local Hunter = WildConfig.Hunter
 local Bounties = WildConfig.Bounties
@@ -102,6 +103,26 @@ local function mirror(player: Player)
 	end
 end
 
+-- Playtest 3.12: os.clock() of this player's last clear of each camp. The tutorial clears the Biter
+-- Den about a minute before Rowan hands out his first bounty, "Clear the Biter Den": a camp bounty
+-- taken while that camp is still in its cleared cooldown counts the clear (one clear, once), so a new
+-- hero is paid at once instead of being sent back to an empty campfire.
+local recentClears: { [Player]: { [string]: number } } = {}
+
+local function useRecentClear(player: Player, bounty: WildConfig.Bounty): boolean
+	local clears = recentClears[player]
+	local camp = bounty.Camp
+	if not clears or not camp or bounty.Night or bounty.Goal > 1 then
+		return false
+	end
+	local at = clears[camp]
+	if not at or os.clock() - at >= WildConfig.RespawnSeconds then
+		return false
+	end
+	clears[camp] = nil
+	return true
+end
+
 local function onPrompt(player: Player)
 	local b = saved(player)
 	if not b then
@@ -116,8 +137,15 @@ local function onPrompt(player: Player)
 	if not b.Accepted then
 		b.Accepted = true
 		b.Progress = 0
-		RewardService.notify(player, fill(Text.BountyNew, bounty, 0))
-	elseif
+		if useRecentClear(player, bounty) then
+			b.Progress = bounty.Goal -- already done: paid by the branch below, in this same tap
+		else
+			RewardService.notify(player, fill(Text.BountyNew, bounty, 0))
+			mirror(player)
+			return
+		end
+	end
+	if
 		progressOf(player, b, bounty) >= bounty.Goal
 		and (not bounty.Gather or GatherService.take(player, bounty.Gather, bounty.Goal))
 	then
@@ -163,6 +191,11 @@ local function onBagChanged(player: Player)
 end
 
 local function onCampCleared(player: Player, campId: string, night: boolean)
+	if not night then
+		local clears = recentClears[player] or {}
+		recentClears[player] = clears
+		clears[campId] = os.clock()
+	end
 	local b = saved(player)
 	local bounty = if b then Bounties[b.Index] else nil
 	if not b or not bounty or not b.Accepted or bounty.Camp ~= campId or b.Progress >= bounty.Goal then
@@ -213,7 +246,11 @@ local function buildHunter(parent: Instance)
 	prompt.HoldDuration = 0
 	prompt.Exclusivity = Enum.ProximityPromptExclusivity.AlwaysShow
 	prompt.Parent = m.PrimaryPart
-	prompt.Triggered:Connect(onPrompt)
+	prompt.Triggered:Connect(function(player: Player)
+		if PromptGuard.allow(player, prompt) then
+			onPrompt(player)
+		end
+	end)
 end
 
 function WildBountyService.start()
@@ -240,6 +277,7 @@ function WildBountyService.start()
 	Players.PlayerAdded:Connect(watchBag)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		ready[player] = nil
+		recentClears[player] = nil
 	end)
 	for _, player in Players:GetPlayers() do
 		watchBag(player)

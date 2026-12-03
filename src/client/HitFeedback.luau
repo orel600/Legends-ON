@@ -21,8 +21,10 @@ local CameraShaker = require(ReplicatedStorage.Shared.Vendor.CameraShaker) :: an
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
 local CharacterAnimator = require(script.Parent.CharacterAnimator)
+local HeroPose = require(script.Parent.HeroPose)
 local StormrendFX = require(script.Parent.StormrendFX)
 local Settings = require(script.Parent.Settings) -- Gauche: the player can turn shake off
+local CameraNudge = require(script.Parent.CameraNudge)
 
 local Shake = CameraConfig.CameraShake
 local HitStop = CameraConfig.HitStop
@@ -101,6 +103,8 @@ local function myRoot(): BasePart?
 	return if root and root:IsA("BasePart") then root else nil
 end
 
+local feelHit: (Model, string) -> ()
+
 local function onHit(payload: { [string]: any })
 	local character = localPlayer.Character
 	local attacker, actionId = payload.attacker, payload.actionId
@@ -111,6 +115,13 @@ local function onHit(payload: { [string]: any })
 		return -- burns / wall ticks: no tap, no pause, and they don't count as "your swing hit"
 	end
 	lastOwnHit = os.clock()
+	HeroPose.atImpact(payload, function()
+		feelHit(character, actionId)
+	end)
+end
+
+-- The tap / micro pause (light) or shake + hit-stop (heavy), at the blade's impact moment.
+feelHit = function(character: Model, actionId: string)
 	if not isHeavy(actionId) then
 		-- Gauche 3: every hit you land gets a small tap + micro pause, so you FEEL it connect.
 		if Shake.LightOnEveryHit then
@@ -121,6 +132,7 @@ local function onHit(payload: { [string]: any })
 			lastLightStop = now
 			StormrendFX.hitStop(character, HitStop.LightSeconds)
 			CharacterAnimator.hitStop(character, HitStop.LightSeconds)
+			HeroPose.hitStop(character, HitStop.LightSeconds)
 		end
 		return
 	end
@@ -128,6 +140,7 @@ local function onHit(payload: { [string]: any })
 	if HitStop.Enabled then
 		StormrendFX.hitStop(character, HitStop.Seconds)
 		CharacterAnimator.hitStop(character, HitStop.Seconds) -- the attack clip, when one plays
+		HeroPose.hitStop(character, HitStop.Seconds) -- the code swing, when no clip plays
 	end
 end
 
@@ -240,7 +253,7 @@ function HitFeedback.start()
 	shaker = CameraShaker.new(Enum.RenderPriority.Camera.Value + 1, function(offset: CFrame)
 		local camera = workspace.CurrentCamera
 		if camera then
-			camera.CFrame *= offset
+			CameraNudge.add(offset) -- undone next frame (no drift)
 		end
 	end)
 	shaker:Start()

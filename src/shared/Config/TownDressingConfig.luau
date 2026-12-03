@@ -148,7 +148,7 @@ local TownDressingConfig = {
 			Position = Vector3.new(-15, 0, -242), -- outside, beside the road past the bridge
 			Boards = {
 				{ Text = "Ember Wastes (west)", Direction = Vector3.new(-1, 0, 0.1) },
-				{ Text = "Frostfang Peaks (north)", Direction = Vector3.new(-0.55, 0, 1) },
+				{ Text = "Frostfang Peaks (south)", Direction = Vector3.new(-0.55, 0, 1) },
 				{ Text = "Wild Lands", Direction = Vector3.new(0.3, 0, -1) },
 			},
 		},

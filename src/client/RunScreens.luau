@@ -16,6 +16,7 @@ local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
 local ComboCounter = require(script.Parent.ComboCounter)
 local UiKit = require(script.Parent.UiKit)
+local RunView = require(script.Parent.RunView)
 
 local Config = UiConfig.RunScreens
 local Theme = UiConfig.Theme
@@ -31,6 +32,9 @@ local DEFEAT_TIPS = {
 local RunScreens = {}
 
 local function attr(name: string): any
+	if name == "Stage_State" then
+		return RunView.state() -- a run only shows for its own players (audit 2.12)
+	end
 	return ReplicatedStorage:GetAttribute(name)
 end
 
@@ -184,7 +188,7 @@ function RunScreens.start()
 
 	-- A new run (state leaves the lobby): reset the clock and the stats.
 	local lastState = attr("Stage_State")
-	ReplicatedStorage:GetAttributeChangedSignal("Stage_State"):Connect(function()
+	RunView.onChanged(function()
 		local state = attr("Stage_State")
 		if (lastState == "Idle" or lastState == "Won" or lastState == nil) and state ~= "Idle" and state ~= "Won" then
 			runStartedAt = os.clock()

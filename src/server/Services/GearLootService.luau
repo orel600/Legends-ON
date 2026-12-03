@@ -17,13 +17,14 @@ local ArenaConfig = require(ReplicatedStorage.Shared.Config.ArenaConfig)
 local GearConfig = require(ReplicatedStorage.Shared.Config.GearConfig)
 local GearLootConfig = require(ReplicatedStorage.Shared.Config.GearLootConfig)
 local WildConfig = require(ReplicatedStorage.Shared.Config.WildConfig)
-local GearLootLooks = require(script.Parent.GearLootLooks)
+local GearLootLooks = require(ReplicatedStorage.Shared.GearLootLooks)
 local GearModels = require(script.Parent.GearModels)
 local GearService = require(script.Parent.GearService)
 local HealthService = require(script.Parent.HealthService)
 local KillCredit = require(script.Parent.KillCredit)
 local MovementService = require(script.Parent.MovementService)
 local PlayerData = require(script.Parent.PlayerData)
+local PlayerService = require(script.Parent.PlayerService)
 local Remotes = require(script.Parent.Remotes)
 local RewardService = require(script.Parent.RewardService)
 
@@ -232,7 +233,29 @@ local function spawnDrop(at: Vector3, id: string, owner: Player)
 		e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
 		e.Parent = box
 	end
-	-- the beam: taller for better tiers (none for Common)
+	-- the ground ring: short glowing segments round the drop, the middle left open (a halo, not a plate)
+	local ringLook = Drops.GroundRing
+	local step = 2 * math.pi / ringLook.Segments
+	local length = 2 * ringLook.Radius * math.sin(step / 2) + 0.04
+	for i = 1, ringLook.Segments do
+		local angle = (i - 0.5) * step
+		local seg = Instance.new("Part")
+		seg.Name = "Ring"
+		seg.Size = Vector3.new(length, 0.06, ringLook.Width)
+		seg.CFrame = CFrame.new(base + Vector3.new(0, 0.06, 0))
+			* CFrame.Angles(0, -angle, 0)
+			* CFrame.new(0, 0, -ringLook.Radius)
+		seg.Material = Enum.Material.Neon
+		seg.Color = look.Color
+		seg.Transparency = ringLook.Transparency
+		seg.Anchored = true
+		seg.CanCollide = false
+		seg.CanQuery = false
+		seg.CanTouch = false
+		seg.CastShadow = false
+		seg.Parent = host
+	end
+	-- the beam: taller for better tiers
 	local height = Drops.BeamHeight[item.Rarity] or 0
 	if height > 0 then
 		local beam = Instance.new("Part")
@@ -389,6 +412,19 @@ function GearLootService.dropFor(player: Player, tier: string, at: Vector3, coun
 	end
 end
 
+-- Straight into the bag, no drop on the ground (a player leaving before their loot landed).
+function GearLootService.giveNow(player: Player, tier: string, count: number)
+	if not PlayerData.get(player) then
+		return
+	end
+	for _ = 1, count do
+		local id = rollItem(tier, classOf(player))
+		if id then
+			GearService.give(player, id)
+		end
+	end
+end
+
 local function validEquip(id: any): boolean
 	return type(id) == "string" and #id <= 64 and GearConfig.Items[id] ~= nil
 end
@@ -467,6 +503,28 @@ function GearLootService.start()
 	end)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		dry[player] = nil
+	end)
+	-- Leaving (or shutdown) with gear still on the ground: it goes into the bag first.
+	-- Both are registered before PlayerData.start(), so they run before its leave / shutdown save
+	-- (audit 2.12 #11).
+	local function keepDrops(player: Player?)
+		for i = #drops, 1, -1 do
+			local drop = drops[i]
+			if player == nil or drop.owner == player then
+				local ok, err = pcall(collect, drop)
+				if not ok then
+					warn(`GearLootService: keeping a drop failed: {err}`)
+				end
+				drop.host:Destroy()
+				table.remove(drops, i)
+			end
+		end
+	end
+	PlayerService.onLeave(function(player: Player)
+		keepDrops(player)
+	end)
+	game:BindToClose(function()
+		keepDrops(nil)
 	end)
 	task.spawn(function()
 		while true do

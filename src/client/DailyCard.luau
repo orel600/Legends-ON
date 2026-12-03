@@ -4,15 +4,18 @@
 -- DailyClaimable), only after the first-time tutorial, out of arena runs and with no title /
 -- class select open. One big Claim button (phone-friendly), a row of the 7 days, then it closes.
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local DailyConfig = require(ReplicatedStorage.Shared.Config.DailyConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 local MusicDirector = require(script.Parent.MusicDirector)
 local UiKit = require(script.Parent.UiKit)
+local RunView = require(script.Parent.RunView)
 
 local Theme = UiConfig.Theme
 local Text = DailyConfig.Text
@@ -67,8 +70,32 @@ local function busy(): boolean
 			end
 		end
 	end
-	local state = ReplicatedStorage:GetAttribute("Stage_State")
-	return state ~= nil and state ~= "Idle"
+	if RunView.inRun() then
+		return true
+	end
+	-- Zora 2 (Asta's run 2.12: the card opened in the middle of the Biter Den fight at night):
+	-- never while a living creature is close
+	local character = Players.LocalPlayer.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if root and root:IsA("BasePart") then
+		local here = root.Position
+		local range = DailyConfig.FightRange
+		for _, model in CollectionService:GetTagged(CombatConfig.Tag) do
+			-- wild creatures only (they carry "Creature"; players and training dummies don't count)
+			local body = if model:IsA("Model") then model.PrimaryPart else nil
+			if body and math.abs(body.Position.X - here.X) < range and math.abs(body.Position.Z - here.Z) < range then
+				local health = model:GetAttribute(CombatConfig.HealthAttribute)
+				if
+					model:GetAttribute("Creature") ~= nil
+					and (type(health) ~= "number" or health > 0)
+					and (body.Position - here).Magnitude < range
+				then
+					return true
+				end
+			end
+		end
+	end
+	return false
 end
 
 -- Asta 5 (Studio 1.12): a tutorial finished THIS session holds the card back a while, so the

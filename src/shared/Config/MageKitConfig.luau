@@ -40,8 +40,8 @@ local MageKitConfig = {
 	Combo = {
 		WindowSeconds = 0.6, -- tuning-v1 (same as every kit)
 		Damage = 12, -- doc (both versions)
-		Windup = 0.2, -- BOB PLACEHOLDER (doc: 0.5 s between hits = windup + 0.1 + recovery)
-		Recovery = 0.2, -- BOB PLACEHOLDER
+		Windup = 0.2, -- doc (DANA kit-timings-final, signed 2.12): equal push and settle, the slowest basic of the three kits
+		Recovery = 0.2, -- doc (DANA kit-timings-final, signed 2.12)
 		Steps = 2, -- doc: two bolts / two shocks
 		BoltSpeed = 100, -- doc
 		BoltRange = 45, -- doc
@@ -61,8 +61,8 @@ local MageKitConfig = {
 		TickSeconds = 0.5, -- BOB PLACEHOLDER: damage tick (8/s -> 4 per tick)
 		EntryStaggerSeconds = 1, -- doc §3 (only with ArmorAnswer = WallStaggerAndShatter): the interrupt
 		EntryStaggerConvertSeconds = 2, -- DANA tuning-v1-2-mage (tunable): cold can still Freeze it this long
-		Windup = 0.2, -- BOB PLACEHOLDER
-		Recovery = 0.4, -- BOB PLACEHOLDER
+		Windup = 0.2, -- doc (DANA kit-timings-final, signed 2.12)
+		Recovery = 0.4, -- doc (DANA kit-timings-final, signed 2.12): her strongest tool, so the longest recovery in her kit
 		Cooldown = 2, -- BOB PLACEHOLDER (one wall per mage anyway)
 		ArrowMultiplier = 1.5, -- archer-kit-v1: an arrow through another player's wall hits x1.5
 		BurnDamagePerSecond = 5, -- BOB PLACEHOLDER: a burning arrow's burn (FireAndCold)
@@ -76,8 +76,8 @@ local MageKitConfig = {
 		Radius = 10, -- doc
 		Cooldown = 10, -- doc
 		Range = 20, -- BOB PLACEHOLDER: where along the aim the cold lands
-		Windup = 0.25, -- BOB PLACEHOLDER
-		Recovery = 0.3, -- BOB PLACEHOLDER
+		Windup = 0.25, -- doc (DANA kit-timings-final, signed 2.12): same rhythm as the archer's Arrow Rain
+		Recovery = 0.3, -- doc (DANA kit-timings-final, signed 2.12)
 	},
 
 	-- Signature move "Collapse" (docs/concept/mage-signature-v1.md §6, DANA; MAX 17.11 option A:
@@ -93,7 +93,7 @@ local MageKitConfig = {
 		Radius = 14, -- doc: centred on the mage
 		CentreRange = 6, -- doc: the nearest target inside this is the direct hit
 		PushStuds = 2, -- doc: outward; skipped for CannotBeKnockedDown
-		PushSeconds = 0.15, -- BOB PLACEHOLDER
+		PushSeconds = 0.15, -- doc (DANA kit-timings-final, signed 2.12)
 		StaggerSeconds = 1, -- doc: after damage, to the survivors (CanBeStaggered respected)
 		MaxTargetHeight = 4, -- doc: a target centre higher than this above her feet is not hit
 		Cooldown = 25, -- doc: starts on the release
@@ -120,8 +120,8 @@ local MageKitConfig = {
 		TrailSlowPercent = 0.4, -- doc
 		TrailSlowSeconds = 2, -- doc
 		TrailRadius = 6, -- BOB PLACEHOLDER
-		Seconds = 0.15, -- BOB PLACEHOLDER
-		Recovery = 0.15, -- BOB PLACEHOLDER
+		Seconds = 0.15, -- doc (DANA kit-timings-final, signed 2.12): the fastest escape in the game, and meant to be
+		Recovery = 0.15, -- doc (DANA kit-timings-final, signed 2.12)
 	},
 
 	-- Placeholder look: a staff with a crystal, on the back (NOVA/ARI replace it).

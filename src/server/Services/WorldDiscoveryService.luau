@@ -161,10 +161,8 @@ local function discover(player: Player, place: Place)
 	d.Places[place.Id] = true
 	mirror(player, d)
 	grant(player, Cfg.DiscoverReward, "Discovery")
-	RewardService.notify(
-		player,
-		`{fill(Cfg.Text.Discovered, { name = place.Name })}  +{Cfg.DiscoverReward.Coins} coins`
-	)
+	-- no notice line: the client's DISCOVERED banner shows the name and the coins (Zora 2, Asta's run
+	-- 2.12: the banner and the notice sat on top of each other)
 end
 
 -- ── prompts ────────────────────────────────────────────────────────────
@@ -208,6 +206,7 @@ local function openSecret(player: Player, secret: Secret)
 	end
 	d.Secrets[secret.Id] = true
 	mirror(player, d)
+	RewardService.report(player, "Treasure", 1) -- daily quests
 	grant(player, secret.Reward, "Secret")
 	if secret.Gear then
 		-- the piece lands in front of the chest (its lock side), for this player only
@@ -241,6 +240,7 @@ local function openCache(player: Player, cache: Cfg.Cache)
 	end
 	local readyAt = now + Cfg.Cache.CooldownSeconds
 	d.Caches[cache.Id] = readyAt
+	RewardService.report(player, "Treasure", 1) -- daily quests
 	player:SetAttribute(`Cache_{cache.Id}`, readyAt)
 	local range = Cfg.Cache.Coins[cache.Region]
 	local coins = rng:NextInteger(range.Min, range.Max)
@@ -325,6 +325,58 @@ local function travel(player: Player, id: any)
 	if character then
 		character:PivotTo(arrivePoint(place.Id))
 	end
+end
+
+-- ── respawn at the nearest attuned waystone ────────────────────────────
+
+local fellAt: { [Player]: Vector3 } = {}
+
+local function hookDeath(player: Player, character: Model)
+	local humanoid = character:WaitForChild("Humanoid", 10)
+	if humanoid and humanoid:IsA("Humanoid") then
+		humanoid.Died:Connect(function()
+			local root = character:FindFirstChild("HumanoidRootPart")
+			local zone = player:GetAttribute("Zone")
+			-- open world only, never in town or an arena run (those keep their own spawns)
+			if root and root:IsA("BasePart") and zone ~= "Town" and inWorld(player) then
+				fellAt[player] = root.Position
+			end
+		end)
+	end
+end
+
+local function watchDeaths(player: Player)
+	if player.Character then
+		task.spawn(hookDeath, player, player.Character)
+	end
+	player.CharacterAdded:Connect(function(character: Model)
+		local spot = fellAt[player]
+		fellAt[player] = nil
+		task.spawn(hookDeath, player, character)
+		local d = disc(player)
+		if not spot or not d then
+			return
+		end
+		local best, bestDistance = nil, math.huge
+		for placeId, stone in waystoneAt do
+			local distance = (Vector3.new(stone.X, 0, stone.Z) - Vector3.new(spot.X, 0, spot.Z)).Magnitude
+			if d.Places[placeId] and distance < bestDistance then
+				best, bestDistance = placeId, distance
+			end
+		end
+		-- only when that stone is nearer than the town spawn (the plaza, x 0 z 0)
+		if not best or bestDistance >= Vector3.new(spot.X, 0, spot.Z).Magnitude then
+			return
+		end
+		-- after the spawn location placed the character (and its own scripts ran)
+		task.defer(function()
+			local root = character:WaitForChild("HumanoidRootPart", 5)
+			if root and character.Parent and alive(player) then
+				character:PivotTo(arrivePoint(best))
+				RewardService.notify(player, fill(Cfg.Text.RespawnAt, { name = placeById[best].Name }))
+			end
+		end)
+	end)
 end
 
 -- ── building ───────────────────────────────────────────────────────────
@@ -615,8 +667,15 @@ function WorldDiscoveryService.start()
 		end
 		mirror(player, d)
 	end)
+	if Cfg.Waystone.RespawnAtNearest then
+		Players.PlayerAdded:Connect(watchDeaths)
+		for _, player in Players:GetPlayers() do
+			watchDeaths(player)
+		end
+	end
 	Players.PlayerRemoving:Connect(function(player: Player)
 		lastTravel[player] = nil
+		fellAt[player] = nil
 		lastBurnWarn[player] = nil
 	end)
 
@@ -624,7 +683,12 @@ function WorldDiscoveryService.start()
 
 	task.spawn(function()
 		while true do
-			tick()
+			local ok, err = pcall(function()
+				tick()
+			end)
+			if not ok then
+				warn(`[WorldDiscovery] tick failed: {err}`)
+			end
 			task.wait(Cfg.CheckSeconds)
 		end
 	end)

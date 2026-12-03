@@ -142,7 +142,9 @@ function WorldMapLayout.box(
 	return centre - half, centre + half
 end
 
-export type Item = { lo: Vector2, hi: Vector2, want: boolean, priority: number }
+-- blocker: always taken when wanted (a drawn mark such as the arrow or a goal dot), whatever it overlaps,
+-- so a place name can never print through it.
+export type Item = { lo: Vector2, hi: Vector2, want: boolean, priority: number, blocker: boolean? }
 
 -- Which items show: best priority first, each only if it wants to, sits fully inside the view
 -- (0,0 .. view) and overlaps no item already shown. Returns one boolean per item (same order).
@@ -161,6 +163,13 @@ function WorldMapLayout.declutter(items: { Item }, view: Vector2): { boolean }
 	local taken: { Item } = {}
 	for _, i in order do
 		local item = items[i]
+		if item.blocker then
+			if item.want then
+				table.insert(taken, item)
+			end
+			shown[i] = item.want
+			continue
+		end
 		local ok = item.want and item.lo.X >= 0 and item.lo.Y >= 0 and item.hi.X <= view.X and item.hi.Y <= view.Y
 		if ok then
 			for _, other in taken do

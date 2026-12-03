@@ -14,6 +14,7 @@ local GatherService = require(script.Parent.GatherService)
 local HealthService = require(script.Parent.HealthService)
 local PlayerData = require(script.Parent.PlayerData)
 local RewardService = require(script.Parent.RewardService)
+local PromptGuard = require(script.Parent.PromptGuard)
 
 local Forge = HubConfig.Forge
 local Weapon = Forge.Tracks.Weapon
@@ -198,7 +199,11 @@ local function buildPortal(parent: Instance)
 	setPortalColor()
 
 	local prompt = addPrompt(pillars[1], "DifficultyPrompt", "Stage 1", "Switch difficulty")
-	prompt.Triggered:Connect(toggleDifficulty)
+	prompt.Triggered:Connect(function(player: Player)
+		if PromptGuard.allow(player, prompt) then
+			toggleDifficulty(player)
+		end
+	end)
 end
 
 -- Low-poly anvil (weapon) and armor stand (armor) on stone, with a fire glow.
@@ -288,11 +293,17 @@ local function buildForge(parent: Instance)
 	)
 	model.PrimaryPart = anvil
 
-	addPrompt(anvil, "WeaponPrompt", "Forge", "Upgrade weapon").Triggered:Connect(function(player: Player)
-		tryUpgrade(player, Weapon)
+	local weaponPrompt = addPrompt(anvil, "WeaponPrompt", "Forge", "Upgrade weapon")
+	weaponPrompt.Triggered:Connect(function(player: Player)
+		if PromptGuard.allow(player, weaponPrompt) then
+			tryUpgrade(player, Weapon)
+		end
 	end)
-	addPrompt(plate, "ArmorPrompt", "Armor stand", "Upgrade armor").Triggered:Connect(function(player: Player)
-		tryUpgrade(player, Armor)
+	local armorPrompt = addPrompt(plate, "ArmorPrompt", "Armor stand", "Upgrade armor")
+	armorPrompt.Triggered:Connect(function(player: Player)
+		if PromptGuard.allow(player, armorPrompt) then
+			tryUpgrade(player, Armor)
+		end
 	end)
 end
 

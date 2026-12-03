@@ -9,12 +9,17 @@ local RunService = game:GetService("RunService")
 local NetworkConfig = require(ReplicatedStorage.Shared.Config.NetworkConfig)
 local PlayerService = require(script.Parent.PlayerService)
 local RateLimiter = require(script.Parent.RateLimiter)
+local ServiceState = require(script.Parent.ServiceState)
 
 -- A validator receives the raw client arguments and returns true only if all are acceptable.
 export type Validator = (...any) -> boolean
 
 local Remotes = {}
 
+-- Which service registered each handler. Captured without any call site saying so: handlers are
+-- registered inside their service's start(), and init.server runs that inside
+-- ServiceState.beginStart(name). If that service then throws, its handlers refuse.
+local owners: { [string]: string? } = {}
 local events: { [string]: RemoteEvent } = {}
 local functions: { [string]: RemoteFunction } = {}
 local handled: { [string]: boolean } = {}
@@ -32,6 +37,12 @@ local function passes(player: Player, name: string, validator: Validator, ...: a
 	-- A call queued while the player was leaving must not recreate rate-limit state after cleanup.
 	if player.Parent == nil or PlayerService.getState(player) == nil then
 		reject(player, name, "player not registered (leaving, or server not started)")
+		return false
+	end
+	-- Its service's start() threw, so this handler may be half-built: refuse instead of guessing.
+	-- Better a refused call than a handler writing player data it never finished setting up.
+	if ServiceState.failed(owners[name]) then
+		reject(player, name, `its service ({owners[name]}) failed to start`)
 		return false
 	end
 	local spec = NetworkConfig.Remotes[name]
@@ -71,6 +82,7 @@ local function claim(name: string)
 	assert(initialized, "Remotes: call init() first")
 	assert(not handled[name], `Remotes: "{name}" already has a handler`)
 	handled[name] = true
+	owners[name] = ServiceState.currentName() -- nil outside a service start (nothing to refuse for)
 end
 
 -- Creates every remote listed in NetworkConfig, hidden from clients for now.

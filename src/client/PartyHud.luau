@@ -22,6 +22,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 local MusicDirector = require(script.Parent.MusicDirector)
 local UiKit = require(script.Parent.UiKit)
+local RunView = require(script.Parent.RunView)
 
 local Theme = UiConfig.Theme
 local READY = Color3.fromRGB(110, 220, 120)
@@ -53,7 +54,7 @@ local function onPad(userId: number): boolean
 end
 
 local function inLobby(): boolean
-	local state = ReplicatedStorage:GetAttribute("Stage_State")
+	local state = RunView.state()
 	return state == nil or state == "Idle" or state == "Won"
 end
 

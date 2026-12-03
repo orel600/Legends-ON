@@ -296,7 +296,10 @@ local WildEliteConfig = {
 		},
 		Lairs = {
 			{ Name = "the Old Stones", Position = Vector3.new(-170, 0, -150) },
-			{ Name = "the Sunken Glade", Position = Vector3.new(230, 0, -130) },
+			-- Playtest 3.12: "the Sunken Glade" (230, 0, -130) is gone. Its leash box (55) covered half of the
+			-- Stone Quarry (GatherConfig, 188, 0, -196): a new player gathering stone met Gnarlhorn's
+			-- lightning and died in seconds. The east side has no free spot that clears the quarry, the
+			-- Spitter Bog and the Rotting Grove, so it wakes at the other three.
 			{ Name = "the Thornwood", Position = Vector3.new(-150, 0, 160) },
 			{ Name = "the Bone Field", Position = Vector3.new(-40, 0, 240) },
 		} :: { Lair },
@@ -310,6 +313,7 @@ local WildEliteConfig = {
 		BossPhase = "{name} roars and calls the pack!",
 		BossSlain = "{name} is beaten!  +{coins} coins",
 		BossSleep = "{name} went back to sleep.",
+		BossCallFaded = "A world boss stirs and the altar's call fades. Call again after it falls.",
 	},
 }
 

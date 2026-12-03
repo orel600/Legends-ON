@@ -34,3 +34,7 @@ desktop.ini
 __pycache__/
 # Imported models for the test place (tools/ci/export-models.luau)
 !models/*.rbxm
+
+# FBX importer side folders (duplicates of textures embedded in the tracked FBX) and Tripo CLI local state (MAX, 2.12.2026, ARI audit)
+*.fbm/
+/.tripo/

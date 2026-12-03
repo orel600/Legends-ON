@@ -31,3 +31,9 @@ Read the row before changing a system; update the row and `docs/project-state.md
 | Rooms look | `RoomLookConfig` + `ArenaConfig` -> ArenaService.applyRoomLook / props | `ServerStorage.Models.Props.DeadTree`; clearSpot keeps fight area, spawns, stairs clear | docs/concept/rooms-upgrade-prep.md; Orel: all rooms, jumps = shortcuts |
 | Waves / creatures | `WaveConfig` -> WaveDirector, CreatureService (stuck rule: out of range only) | Room per wave; creature roles/guard | docs/concept stage docs |
 | Mage Collapse | `MageKitConfig.Collapse` -> MageService | CoopService shatter; ignoresGuard on the ring | docs/concept/mage-signature-v1.md |
+
+## Hidden couplings (BOB audit, 2.12.2026)
+
+- **Damage modifier order:** HealthService runs damage modifiers in registration order (HealthService.luau:304-306), i.e. the order of start() calls in server/init.server. The last player-damage modifier wins. Today that is TutorialRewardService "newcomer" (init.server.luau:180), which is the only reason the new-player min-health floor holds. A player-damage modifier started after it silently breaks the floor.
+- **Arena/wild room boundary:** WildConfig.FirstRoomId = 100; camps 101-110, world mini-boss 130. Some files test arena as room <= FirstRoomId (GearService.luau:763, GearLootService.luau:103, CreatureTelegraphs.luau:90), others test wild as room >= FirstRoomId (KillJuiceConfig.luau:12, HitReactService.luau:141). Never give a region id exactly 100.
+- **Model inventory scope:** ModelInventory covers our 49 models only (creatures, characters, weapons, arrow, armour, dead tree). Nir's gear, gather props, pets, zone monsters and Keeper looks each fall back quietly and are not checked. Extension is scheduled work, not a tidy-up.

@@ -136,7 +136,11 @@ local function applyTier(model: Model, tier: TierId, leader: boolean)
 		end
 		local name = `{def.Name} {baseName(model, if type(typeId) == "string" then typeId else "")}`
 		if leader then
-			name = `{Cfg.Leader.Crown} {name} {Cfg.Leader.Suffix}`
+			name = if Cfg.Leader.Crown ~= ""
+				then `{Cfg.Leader.Crown} {name} {Cfg.Leader.Suffix}`
+				else `{name} {Cfg.Leader.Suffix}`
+		elseif tier == "Common" and not Cfg.TagCommon then
+			return -- a plain member: just its bar (TagCommon)
 		end
 		model:SetAttribute("TierName", name)
 	end)
@@ -209,6 +213,10 @@ local function onCampWoke(info: WildService.WokeInfo)
 	if leader then
 		applyTier(leader, leaderTier, true)
 		leader:SetAttribute("PackLeader", true)
+		-- playtest 3.12: the leader skipped the camp's softening (Rotting Grove leader hit at full strength)
+		if info.damageScale ~= 1 then
+			leader:SetAttribute("CampDamageScale", info.damageScale)
+		end
 		if campModel then -- CampLairs tints the dais glow ring in the leader's tier colour
 			for _, d in campModel:GetDescendants() do
 				if d:IsA("BasePart") and d:HasTag("CampLeaderSpot") then

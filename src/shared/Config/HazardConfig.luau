@@ -24,6 +24,19 @@ export type Hazard = {
 }
 
 local HazardConfig = {
+	-- THE CLOSING RING AND THE CREATURES INSIDE IT (DANA stage23-balance-notes, Orel yes 2.12).
+	-- W28's AttackRange is 55 and the ring closes to 28, so the Seer could stand outside the fire
+	-- and shoot in: QUINN measured it at 54 studs from the centre with the ring at 28, which left
+	-- wave 30 unfinishable for anyone but an archer (a melee player has to leave the ring to reach
+	-- it: about 17 s outside at 12 damage a second against 120 health).
+	-- So while a ring is up, a creature's movement goal is clamped this far INSIDE it. The Seer
+	-- keeps its 55-stud range: it simply has to stand where the fight is.
+	RingCreatureMargin = 4,
+	-- The ring, published for anything that has to respect it without requiring this service
+	-- (CreatureService would be a require cycle: Hazard -> WaveDirector -> Creature). Unset when no
+	-- ring is up, which is every room but the last.
+	RingCentreAttribute = "Hazard_RingCentre",
+	RingRadiusAttribute = "Hazard_RingRadius",
 	Enabled = true,
 	Rooms = {
 		[9] = { -- lava vents

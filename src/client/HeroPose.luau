@@ -1,0 +1,524 @@
+--!strict
+-- How heroes on the PLAIN R15 avatar hold and swing their weapons (HeroPoseConfig). Replaces the old
+-- shoulder-only R15AttackPose: a carry pose that keeps the weapon in front of the body at rest and
+-- while walking, and full-body attacks (chest twist, shoulder, elbow, wrist) with a windup, a fast
+-- strike and a follow-through. Every client, purely visual: it overwrites joint Transforms right
+-- after the stock animations each frame (RunService.Stepped). Driven by the server's AttackStarted
+-- events and the replicated ActionState.
+--
+-- RIGGED visuals (Orel's heroes): their bones carry R15 part names and play the same stock tracks
+-- (CharacterAnimator mirrors them), so the same pose values work on Bone.Transform. HeroPose poses
+-- those bones for every attack that has NO playable clip (live: nothing is uploaded yet; Archer,
+-- Mage and Assassin have no clips at all), and steps aside while a clip or a state clip plays.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
+local CharacterAnimator = require(script.Parent.CharacterAnimator)
+local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
+local HeroPoseConfig = require(ReplicatedStorage.Shared.Config.HeroPoseConfig)
+local Kits = require(ReplicatedStorage.Shared.Kits)
+local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
+local Net = require(ReplicatedStorage.Shared.Net)
+
+local HeroPose = {}
+
+-- joint name -> the part that holds it
+local JOINT_PART = {
+	Waist = "UpperTorso",
+	RightShoulder = "RightUpperArm",
+	RightElbow = "RightLowerArm",
+	RightWrist = "RightHand",
+	LeftShoulder = "LeftUpperArm",
+	LeftElbow = "LeftLowerArm",
+	LeftWrist = "LeftHand",
+}
+
+type Joint = Motor6D | AnimationConstraint | Bone
+type Resolved = { [string]: CFrame } -- a pose as CFrames; a missing joint = the stock animation
+type Segment = { pose: Resolved, seconds: number, ease: (number) -> number }
+
+type Hero = {
+	kit: HeroPoseConfig.KitPoses,
+	joints: { [string]: Joint },
+	written: { [string]: CFrame }, -- what we wrote last frame (the pose we blend from)
+	from: { [string]: CFrame }, -- the pose at the start of the current segment
+	segments: { Segment }, -- the queue (an attack); empty = hold / state
+	index: number,
+	startedAt: number,
+	busyUntil: number, -- an attack plays until then
+	state: string?,
+	token: number,
+	actionId: string?, -- the attack being swung (impact timing)
+	rigged: boolean, -- posing the rigged visual's bones (not the hidden R15's joints)
+	yieldUntil: number, -- a clip plays this attack until then: hands off
+	frozenUntil: number, -- hit-stop: the pose holds still until then
+	stoppedToken: number, -- the swing that already froze (one freeze per swing)
+}
+
+local heroes: { [Model]: Hero } = {}
+
+local function quadOut(t: number): number
+	return 1 - (1 - t) * (1 - t)
+end
+local function cubicInOut(t: number): number
+	return if t < 0.5 then 4 * t * t * t else 1 - (-2 * t + 2) ^ 3 / 2
+end
+local function sineInOut(t: number): number
+	return -(math.cos(math.pi * t) - 1) / 2
+end
+
+local function toCFrame(v: Vector3): CFrame
+	return CFrame.Angles(math.rad(v.X), math.rad(v.Y), math.rad(v.Z))
+end
+
+local function mirrored(pose: HeroPoseConfig.Pose): HeroPoseConfig.Pose
+	local out = {}
+	for name, v in pose do
+		local other = if string.sub(name, 1, 5) == "Right"
+			then "Left" .. string.sub(name, 6)
+			elseif string.sub(name, 1, 4) == "Left" then "Right" .. string.sub(name, 5)
+			else name
+		out[other] = Vector3.new(v.X, -v.Y, -v.Z)
+	end
+	return out
+end
+
+-- The hold pose with `pose` laid over it, as CFrames.
+local function resolve(kit: HeroPoseConfig.KitPoses, pose: HeroPoseConfig.Pose?): Resolved
+	local out: Resolved = {}
+	for name, v in kit.Hold do
+		out[name] = toCFrame(v)
+	end
+	if pose then
+		for name, v in pose do
+			out[name] = toCFrame(v)
+		end
+	end
+	return out
+end
+
+local function rigged(character: Model): boolean
+	local visual = character:FindFirstChild(ModelSwapConfig.VisualName)
+	return visual ~= nil and visual:GetAttribute(ModelSwapConfig.RiggedAttribute) == true
+end
+
+local function findJoints(character: Model): { [string]: Joint }
+	local joints = {}
+	local visual = character:FindFirstChild(ModelSwapConfig.VisualName)
+	if visual and rigged(character) then
+		-- bones are named after the R15 part they stand for (LeftUpperArm, ...)
+		for name, partName in JOINT_PART do
+			local bone = visual:FindFirstChild(partName, true)
+			if bone and bone:IsA("Bone") then
+				joints[name] = bone
+			end
+		end
+		return joints
+	end
+	for name, partName in JOINT_PART do
+		local part = character:FindFirstChild(partName)
+		local joint = if part then part:FindFirstChild(name) else nil
+		if joint and (joint:IsA("Motor6D") or joint:IsA("AnimationConstraint")) then
+			joints[name] = joint :: Joint
+		end
+	end
+	return joints
+end
+
+-- The hero entry for a character that should be posed, else nil.
+local function heroOf(character: Model): Hero?
+	local existing = heroes[character]
+	if existing then
+		if existing.rigged ~= rigged(character) then
+			-- the rigged visual arrived (or left) after the entry was made: pose the other skeleton
+			existing.rigged = rigged(character)
+			existing.joints = findJoints(character)
+			existing.written = {}
+			existing.from = {}
+		end
+		return existing
+	end
+	local kitName = character:GetAttribute("Kit")
+	if type(kitName) ~= "string" then
+		return nil
+	end
+	local kit = (HeroPoseConfig.Kits :: { [string]: HeroPoseConfig.KitPoses })[kitName]
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if not kit or not humanoid or humanoid.RigType ~= Enum.HumanoidRigType.R15 then
+		return nil
+	end
+	local hero: Hero = {
+		kit = kit,
+		joints = findJoints(character),
+		written = {},
+		from = {},
+		segments = {},
+		index = 0,
+		startedAt = os.clock(),
+		busyUntil = 0,
+		state = nil,
+		token = 0,
+		actionId = nil,
+		rigged = rigged(character),
+		yieldUntil = 0,
+		frozenUntil = 0,
+		stoppedToken = -1,
+	}
+	heroes[character] = hero
+	return hero
+end
+
+-- The live stock value of a joint (what the Animator wrote this frame), or identity when the
+-- Animator left our own last write in place (it does not animate that joint right now).
+local function stockOf(hero: Hero, name: string): CFrame
+	local joint = hero.joints[name]
+	if not joint or not joint.Parent then
+		return CFrame.identity
+	end
+	local live = joint.Transform
+	local mine = hero.written[name]
+	if mine and live == mine then
+		return CFrame.identity
+	end
+	return live
+end
+
+-- Starts a new queue from wherever the joints are now.
+local function play(hero: Hero, segments: { Segment })
+	hero.from = table.clone(hero.written)
+	hero.segments = segments
+	hero.index = 1
+	hero.startedAt = os.clock()
+end
+
+local function heldPose(hero: Hero): Resolved
+	local states = hero.kit.HoldStates
+	local statePose = if hero.state and states then states[hero.state] else nil
+	return resolve(hero.kit, statePose)
+end
+
+local function swingFor(hero: Hero, actionId: string): (HeroPoseConfig.Swing?, boolean)
+	for _, pattern in HeroPoseConfig.SkipPatterns do
+		if string.match(actionId, pattern) then
+			return nil, false
+		end
+	end
+	local kit = hero.kit
+	local action = Actions.get(actionId)
+	local step = tonumber(string.match(actionId, "(%d+)$"))
+	local name: string? = nil
+	if kit.Finisher and action and step and step > 1 and action.ComboNext == nil then
+		name = kit.Finisher
+	end
+	if not name then
+		for _, rule in kit.Actions do
+			if string.match(actionId, rule.Pattern) then
+				name = rule.Swing
+				break
+			end
+		end
+	end
+	local swing = kit.Swings[name or kit.Default]
+	local mirror = swing ~= nil and swing.Mirror == true and step ~= nil and step % 2 == 0
+	return swing, mirror
+end
+
+local function onAttack(character: Model, actionId: string)
+	local hero = heroOf(character)
+	local action = Actions.get(actionId)
+	if not hero or not action then
+		return
+	end
+	local kitDef = Kits.get(character:GetAttribute("Kit") :: string)
+	if kitDef and kitDef.Bindings.Escape == actionId then
+		return -- dashes / blinks move the body, not the arms
+	end
+	if hero.rigged and CharacterAnimator.playsAttack(character, actionId) then
+		-- the attack clip plays this one: hands off until it is over
+		hero.yieldUntil = os.clock() + action.Windup + action.Active + action.Recovery
+		hero.segments = {}
+		hero.busyUntil = 0
+		return
+	end
+	local swing, mirror = swingFor(hero, actionId)
+	if not swing then
+		return
+	end
+	hero.yieldUntil = 0
+	hero.actionId = actionId
+	local function pose(p: HeroPoseConfig.Pose): Resolved
+		return resolve(hero.kit, if mirror then mirrored(p) else p)
+	end
+	local windup = math.max(action.Windup, 0.06)
+	local strike = math.max(action.Active, HeroPoseConfig.StrikeMinSeconds)
+	local follow = HeroPoseConfig.FollowSeconds
+	local recover = math.max(action.Recovery - follow, HeroPoseConfig.RecoverMinSeconds)
+	hero.token += 1
+	hero.busyUntil = os.clock() + windup + strike + follow + recover
+	play(hero, {
+		{ pose = pose(swing.Windup), seconds = windup, ease = quadOut },
+		{ pose = pose(swing.Strike), seconds = strike, ease = cubicInOut },
+		{ pose = pose(swing.Follow), seconds = follow, ease = quadOut },
+		{ pose = heldPose(hero), seconds = recover, ease = sineInOut },
+	})
+end
+
+local function onState(character: Model)
+	local hero = heroOf(character)
+	if not hero then
+		return
+	end
+	local value = character:GetAttribute(CombatConfig.ActionStateAttribute)
+	local states = hero.kit.HoldStates
+	local state = if type(value) == "string" and states and states[value] then value else nil
+	if state == hero.state then
+		return
+	end
+	hero.state = state
+	if os.clock() < hero.busyUntil and state == nil then
+		return -- an attack is playing; it ends in the (new) hold pose anyway
+	end
+	hero.busyUntil = 0
+	play(hero, { { pose = heldPose(hero), seconds = HeroPoseConfig.ReturnSeconds, ease = quadOut } })
+end
+
+local function step()
+	local now = os.clock()
+	for character, hero in heroes do
+		if character.Parent == nil then
+			heroes[character] = nil
+			continue
+		end
+		local humanoid = character:FindFirstChildOfClass("Humanoid")
+		if not humanoid or humanoid.Health <= 0 then
+			continue
+		end
+		if hero.rigged ~= rigged(character) then
+			heroOf(character) -- the visual changed: re-target the other skeleton
+		end
+		local state = character:GetAttribute(CombatConfig.ActionStateAttribute)
+		if
+			hero.rigged
+			and (now < hero.yieldUntil or (type(state) == "string" and CharacterAnimator.playsState(character, state)))
+		then
+			-- a clip owns the bones right now: write nothing, start from the stock pose afterwards
+			hero.written = {}
+			hero.from = {}
+			continue
+		end
+		if now < hero.frozenUntil then
+			-- hit-stop: hold the last written pose (the Animator rewrote the joints this frame)
+			for name, value in hero.written do
+				local joint = hero.joints[name]
+				if joint and joint.Parent then
+					joint.Transform = value
+				end
+			end
+			continue
+		end
+		-- advance the queue
+		local segment = hero.segments[hero.index]
+		while segment and now - hero.startedAt >= segment.seconds do
+			hero.from = segment.pose
+			hero.startedAt += segment.seconds
+			hero.index += 1
+			segment = hero.segments[hero.index]
+		end
+		local target: Resolved, t: number
+		if segment then
+			target = segment.pose
+			t = segment.ease(math.clamp((now - hero.startedAt) / math.max(segment.seconds, 1e-3), 0, 1))
+		else
+			hero.segments = {}
+			target = heldPose(hero)
+			t = 1
+		end
+		-- The avatar's appearance swaps limb parts after spawn: a lost joint means look again.
+		for _, joint in hero.joints do
+			if not joint:IsDescendantOf(character) then
+				hero.joints = findJoints(character)
+				hero.written = {}
+				break
+			end
+		end
+		for name, joint in hero.joints do
+			if not joint:IsDescendantOf(character) then
+				continue
+			end
+			local goal = target[name]
+			local start = hero.from[name]
+			if goal == nil and start == nil then
+				if hero.written[name] then
+					hero.written[name] = nil -- released: the stock animation has it again
+				end
+				continue
+			end
+			local stock = stockOf(hero, name)
+			local a = start or stock
+			local b = goal or stock
+			local value = if t >= 1 then b else a:Lerp(b, t)
+			if goal == nil and t >= 1 then
+				hero.written[name] = nil
+				hero.from[name] = nil
+				joint.Transform = stock
+				continue
+			end
+			joint.Transform = value
+			hero.written[name] = value
+		end
+	end
+end
+
+local function watch(character: Model)
+	-- the hold eases in from the stock pose once the Kit attribute is there
+	-- (Asta 3: the Kit attribute is often set ~40 ms BEFORE the Humanoid replicates; heroOf needs the
+	-- Humanoid, so wait for it rather than give up.)
+	local function begin()
+		task.spawn(function()
+			if not character:FindFirstChildOfClass("Humanoid") then
+				character:WaitForChild("Humanoid", 10)
+			end
+			if character.Parent == nil then
+				return
+			end
+			local hero = heroOf(character)
+			if hero then
+				hero.joints = findJoints(character)
+				play(hero, { { pose = heldPose(hero), seconds = HeroPoseConfig.SpawnBlendSeconds, ease = quadOut } })
+			end
+		end)
+	end
+	if character:GetAttribute("Kit") ~= nil then
+		begin()
+	end
+	character:GetAttributeChangedSignal("Kit"):Connect(function()
+		heroes[character] = nil
+		begin()
+	end)
+	character:GetAttributeChangedSignal(CombatConfig.ActionStateAttribute):Connect(function()
+		onState(character)
+	end)
+	-- the avatar's appearance can swap the limb parts after spawn: find the joints again
+	character.DescendantAdded:Connect(function(item)
+		if (item:IsA("Motor6D") or item:IsA("AnimationConstraint")) and JOINT_PART[item.Name] then
+			local hero = heroes[character]
+			if hero then
+				hero.joints = findJoints(character)
+			end
+		end
+	end)
+end
+
+-- True when HeroPose animates this character's attack (so weld-swing fallbacks stay still).
+function HeroPose.drives(character: Model, actionId: string?): boolean
+	local hero = heroOf(character)
+	if not hero then
+		return false
+	end
+	if actionId == nil then
+		return true
+	end
+	if hero.rigged and CharacterAnimator.playsAttack(character, actionId) then
+		return false -- the clip swings this one
+	end
+	local swing = swingFor(hero, actionId)
+	return swing ~= nil
+end
+
+-- Extra delay after the windup until the blade is in front (mid-strike), for effects emitted on a
+-- weapon hook: at the windup's end the HeroPose blade is still cocked back at the side.
+function HeroPose.midStrikeDelay(character: Model, actionId: string): number
+	local action = Actions.get(actionId)
+	if not action or not HeroPose.drives(character, actionId) then
+		return 0
+	end
+	return 0.5 * math.max(action.Active, HeroPoseConfig.StrikeMinSeconds)
+end
+
+-- Seconds from now until this hero's blade is ImpactAt through the strike of `actionId` (0 when it
+-- is not swinging that attack, or the blade is already past). Hit feel waits this long so the
+-- freeze, flash and sound land with the blade, not at the end of the windup.
+function HeroPose.impactDelay(character: Model, actionId: string?): number
+	local hero = heroes[character]
+	if not hero or actionId == nil or hero.actionId ~= actionId then
+		return 0
+	end
+	local windup, strike = hero.segments[1], hero.segments[2]
+	if not windup or not strike or hero.index > 2 then
+		return 0
+	end
+	local elapsed = os.clock() - hero.startedAt
+	local untilImpact = if hero.index == 1
+		then (windup.seconds - elapsed) + strike.seconds * HeroPoseConfig.ImpactAt
+		else strike.seconds * HeroPoseConfig.ImpactAt - elapsed
+	return math.clamp(untilImpact, 0, HeroPoseConfig.ImpactMaxDelay)
+end
+
+-- Runs fn at the blade's impact moment for a Hit payload (at once for anything else).
+function HeroPose.atImpact(payload: { [string]: any }, fn: () -> ())
+	local attacker, actionId = payload.attacker, payload.actionId
+	local delay = 0
+	if
+		payload.lingering ~= true
+		and typeof(attacker) == "Instance"
+		and attacker:IsA("Model")
+		and type(actionId) == "string"
+	then
+		delay = HeroPose.impactDelay(attacker, actionId)
+	end
+	if delay > 0 then
+		task.delay(delay, fn)
+	else
+		fn()
+	end
+end
+
+-- Hit-stop (HitFeedback): the swing freezes for `seconds`, then carries on where it was.
+function HeroPose.hitStop(character: Model, seconds: number)
+	local hero = heroes[character]
+	if not hero or seconds <= 0 or #hero.segments == 0 then
+		return
+	end
+	-- One freeze per swing. Asta 3 (v123): the Sword Fighter's spin hits several monsters, and each
+	-- hit stacked its own stop - the hand stuck for 0.11-0.13 s, then jumped 3-4 studs to catch up.
+	if hero.stoppedToken == hero.token then
+		return
+	end
+	hero.stoppedToken = hero.token
+	local now = os.clock()
+	local added = math.max(now + seconds - math.max(hero.frozenUntil, now), 0)
+	hero.frozenUntil = math.max(hero.frozenUntil, now + seconds)
+	hero.startedAt += added
+	hero.busyUntil += added
+end
+
+function HeroPose.start()
+	if not HeroPoseConfig.Enabled then
+		return
+	end
+	local function onPlayer(player: Player)
+		if player.Character then
+			watch(player.Character)
+		end
+		player.CharacterAdded:Connect(watch)
+	end
+	for _, player in Players:GetPlayers() do
+		onPlayer(player)
+	end
+	Players.PlayerAdded:Connect(onPlayer)
+	RunService.Stepped:Connect(step)
+	Net.getEvent("CombatEvent").OnClientEvent:Connect(function(kind: any, payload: any)
+		if kind ~= "AttackStarted" or type(payload) ~= "table" then
+			return
+		end
+		local attacker, actionId = payload.attacker, payload.actionId
+		if typeof(attacker) == "Instance" and attacker:IsA("Model") and type(actionId) == "string" then
+			onAttack(attacker, actionId)
+		end
+	end)
+end
+
+return HeroPose

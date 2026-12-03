@@ -1,0 +1,161 @@
+{
+"count": 2,
+"items": [
+{
+"attrs": {
+"RBX_ReimportId": {
+"t": "string",
+"v": "0db7bcdf-448a-4721-82e6-c48139d38954"
+}
+},
+"class": "Model",
+"i": 1,
+"name": "BladeR",
+"parent": 0,
+"props": {
+"PrimaryPart": {
+"t": "Ref",
+"v": 2
+},
+"WorldPivot": {
+"t": "CFrame",
+"v": [
+0,
+0,
+0,
+1,
+0,
+0,
+0,
+1,
+0,
+0,
+0,
+1
+]
+}
+},
+"tags": []
+},
+{
+"attrs": [],
+"class": "MeshPart",
+"i": 2,
+"name": "AssassinBladeR",
+"parent": 1,
+"props": {
+"Anchored": {
+"t": "boolean",
+"v": true
+},
+"CFrame": {
+"t": "CFrame",
+"v": [
+-0.32152342796325684,
+0.3935449719429016,
+-1.3304608081909919e-08,
+1,
+0,
+0,
+0,
+1,
+0,
+0,
+0,
+1
+]
+},
+"CanCollide": {
+"t": "boolean",
+"v": false
+},
+"CanQuery": {
+"t": "boolean",
+"v": false
+},
+"CanTouch": {
+"t": "boolean",
+"v": false
+},
+"CastShadow": {
+"t": "boolean",
+"v": true
+},
+"CollisionFidelity": {
+"n": "Enum.CollisionFidelity.Default",
+"t": "Enum",
+"v": 0
+},
+"Color": {
+"t": "Color3",
+"v": [
+0.6392157077789307,
+0.6352941393852234,
+0.6470588445663452
+]
+},
+"DoubleSided": {
+"t": "boolean",
+"v": false
+},
+"Locked": {
+"t": "boolean",
+"v": false
+},
+"Massless": {
+"t": "boolean",
+"v": false
+},
+"Material": {
+"n": "Enum.Material.Plastic",
+"t": "Enum",
+"v": 256
+},
+"MaterialVariant": {
+"t": "string",
+"v": ""
+},
+"MeshContent": {
+"t": "Content",
+"v": "rbxassetid://87669518216716"
+},
+"MeshSize": {
+"t": "Vector3",
+"v": [
+0.330452024936676,
+0.6683852076530457,
+0.1163938120007515
+]
+},
+"Reflectance": {
+"t": "number",
+"v": 0
+},
+"RenderFidelity": {
+"n": "Enum.RenderFidelity.Automatic",
+"t": "Enum",
+"v": 0
+},
+"Size": {
+"t": "Vector3",
+"v": [
+1.1801857948303223,
+2.387089967727661,
+0.41569218039512634
+]
+},
+"TextureContent": {
+"t": "Content",
+"v": "rbxassetid://80722007195877"
+},
+"Transparency": {
+"t": "number",
+"v": 0
+}
+},
+"tags": []
+}
+],
+"path": "Weapons.BladeR",
+"unknownClasses": []
+}

@@ -16,6 +16,7 @@ local HealthService = require(script.Parent.HealthService)
 local PlayerData = require(script.Parent.PlayerData)
 local RewardService = require(script.Parent.RewardService)
 local TownProps = require(script.Parent.TownProps)
+local PromptGuard = require(script.Parent.PromptGuard)
 
 type Item = ShopConfig.Item
 
@@ -287,7 +288,9 @@ local function display(parent: Instance, cf: CFrame, id: string, item: Item)
 	prompt.MaxActivationDistance = ShopConfig.PromptDistance
 	prompt.HoldDuration = ShopConfig.PromptHoldSeconds
 	prompt.RequiresLineOfSight = false
-	prompt.Exclusivity = Enum.ProximityPromptExclusivity.AlwaysShow -- never hides a shopkeeper's Talk
+	-- Zora 2 (Asta's run 2.12: one E press bought a draught AND took Orrin's quest): only the nearest
+	-- button per key shows, like the talk prompts
+	prompt.Exclusivity = Enum.ProximityPromptExclusivity.OnePerButton
 	prompt:SetAttribute("ItemId", id)
 	prompt:SetAttribute("Price", item.Price)
 	prompt:SetAttribute("Label", item.Label)
@@ -295,6 +298,9 @@ local function display(parent: Instance, cf: CFrame, id: string, item: Item)
 	prompt.Parent = shown
 	CollectionService:AddTag(prompt, "ShopItemPrompt")
 	prompt.Triggered:Connect(function(player: Player)
+		if not PromptGuard.allow(player, prompt) then
+			return
+		end
 		buy(player, id)
 	end)
 end

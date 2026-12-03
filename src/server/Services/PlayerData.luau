@@ -311,6 +311,59 @@ function PlayerData.isMemoryMode(): boolean
 	return memoryMode
 end
 
+-- Puts this player's SAVED data back to the template and drops our session lock, for the test-place
+-- "Start over" button (StartOverService, which disconnects them right after: the fresh data is read
+-- on their next join, like any first-time player). Returns false when nothing was written.
+--
+-- The profile is dropped from this server FIRST, so PlayerData.get returns nil from here on and no
+-- service can write the old player back over the template; the leave handler then finds no profile
+-- and saves nothing. If the write FAILS the saved data is untouched, so the live profile is handed
+-- back and this session goes on saving normally - otherwise a failed reset would quietly leave the
+-- player unsaveable. A lost lock means another server owns this player now: same rule as a normal
+-- save, the profile stays dropped and they are kicked.
+function PlayerData.resetToTemplate(player: Player): boolean
+	local profile = profiles[player]
+	if not profile or profile.released or shuttingDown then
+		return false
+	end
+	profiles[player] = nil
+	profile.released = true
+	while profile.saving do
+		task.wait(Config.SaveWaitStepSeconds)
+	end
+	local lostLock = false
+	markBusy(profile.key)
+	pendingOps += 1
+	local ok = withRetries(`reset {profile.key}`, function()
+		lostLock = false
+		updateRecord(profile.key, function(old: Record?): Record?
+			if old and heldByOtherServer(old.lock) then
+				lostLock = true
+				return nil
+			end
+			return { version = Schema.VERSION, data = Schema.template(), lock = nil }
+		end)
+	end)
+	pendingOps -= 1
+	unmarkBusy(profile.key)
+	if lostLock then
+		warn(`PlayerData: reset {profile.key} aborted, another server holds the lock`)
+		if profile.player.Parent ~= nil then
+			profile.player:Kick(KICK_MESSAGES.locked)
+		end
+		return false
+	end
+	if not ok then
+		warn(`PlayerData: reset {profile.key} failed; the save is unchanged and this session keeps it`)
+		if not hasLeft(player) then
+			profile.released = false
+			profiles[player] = profile
+		end
+		return false
+	end
+	return true
+end
+
 -- Call once, before PlayerService.start(). Yields briefly while it checks DataStore access.
 function PlayerData.start()
 	assert(not started, "PlayerData: start() called twice")

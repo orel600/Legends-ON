@@ -196,12 +196,13 @@ function HitQuery.inRange(root: BasePart, target: Combatant, action: ActionDef, 
 	return (target.model:GetPivot().Position - HitQuery.originFor(root, action, aim)).Magnitude <= reach
 end
 
--- True if no wall stands between attacker and target. Other combatants never block.
+-- True if no wall stands between attacker and target. Other combatants never block, and neither
+-- does decor (QueryParams.shots: tents and staves are not walls).
 function HitQuery.hasLineOfSight(root: BasePart, target: Combatant): boolean
 	local origin = root.Position + Vector3.yAxis * CombatConfig.LineOfSightHeight
 	local toTarget = target.model:GetPivot().Position - origin
 	local started = Perf.start()
-	local clear = workspace:Raycast(origin, toTarget, QueryParams.world()) == nil
+	local clear = workspace:Raycast(origin, toTarget, QueryParams.shots()) == nil
 	Perf.stop("LineOfSight", started)
 	return clear
 end

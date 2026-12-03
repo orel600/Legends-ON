@@ -1,10 +1,10 @@
 --!strict
--- Builds the arena greybox from ArenaConfig once at server start: every room (stage 1 = 1-4, stage 2 =
--- 5-8) in one line along -Z,
+-- Builds the arena greybox from ArenaConfig once at server start: every room (stage 1 = 1-4,
+-- stage 2 = 5-8, stage 3 = 9-12) in one line along -Z,
 -- each with floor, walls, platforms/steps/gaps and dead trees, joined by short corridors with a
--- gate. Gates open when the director unlocks a room. Dark lighting + mist while a run is on.
+-- gate. Gates open when the director unlocks a room. Each room's own archways have a shutter that
+-- the director seals while a wave runs (sealRoom). Dark lighting + mist while a run is on.
 
-local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
@@ -12,21 +12,22 @@ local ArenaConfig = require(ReplicatedStorage.Shared.Config.ArenaConfig)
 local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
 local RoomLookConfig = require(ReplicatedStorage.Shared.Config.RoomLookConfig)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
+local ModelInventory = require(script.Parent.ModelInventory)
 
 local ArenaService = {}
 
-local ROOM_COUNT = #ArenaConfig.Rooms -- 8: stage 1 (1-4) + stage 2 (5-8)
+local ROOM_COUNT = #ArenaConfig.Rooms -- 12 today: stage 1 (1-4), stage 2 (5-8), stage 3 (9-12)
 local ROOM_COUNT_INTERNAL = ROOM_COUNT
 local STAND_HEIGHT = 3.5 -- root height above the floor for a standing character
 local walkable: { Instance } = {} -- floors, blocks, steps: what a player can be placed on
 local Colors = ArenaConfig.Colors
 
 local gates: { [number]: BasePart } = {} -- gates[n] blocks the way from room n to room n + 1
+local doorways: { [number]: { BasePart } } = {} -- doorways[n]: the shutters in room n's own archways
+local sealedRoom: number? = nil -- the one room whose archways are shut (a wave is running in it)
 local brokenPillar: (number, Vector3, Vector3, number, any, Instance) -> ()
 local addRubble: (number, Vector3, any, Instance) -> ()
 local addTrees: (number, Vector3, Instance) -> ()
-local savedLighting: { [string]: any }? = nil
-local atmosphere: Atmosphere? = nil
 
 local function part(name: string, size: Vector3, cframe: CFrame, color: Color3, parent: Instance): Part
 	local p = Instance.new("Part")
@@ -447,7 +448,14 @@ local function treeTemplate(): Instance?
 	local root = ServerStorage:FindFirstChild(ModelSwapConfig.RootFolder)
 	local props = if root then root:FindFirstChild(settings.PropsFolder) else nil
 	local found = if props then props:FindFirstChild(settings.Template) else nil
-	return if found and (found:IsA("Model") or found:IsA("BasePart")) then found else nil
+	if found and (found:IsA("Model") or found:IsA("BasePart")) then
+		return found
+	end
+	ModelInventory.note(
+		"arena:tree",
+		`ServerStorage.{ModelSwapConfig.RootFolder}.{settings.PropsFolder}.{settings.Template} is missing: the code-built tree is used in every room`
+	)
+	return nil
 end
 
 local function makeDecorative(instance: Instance)
@@ -587,6 +595,32 @@ local function buildRoom(room: number, parent: Instance)
 	wallX(center, -size.Z / 2, room < ROOM_COUNT, model)
 	wallX(center, size.Z / 2, room > 1, model)
 
+	-- One wave shutter per archway, in the room's own wall plane, filling the opening exactly. Built
+	-- open (no collision, invisible, ignored by the camera); the director seals the room for a wave.
+	local shutters: { BasePart } = {}
+	local doorZ: { number } = {}
+	if room < ROOM_COUNT then
+		table.insert(doorZ, -size.Z / 2)
+	end
+	if room > 1 then
+		table.insert(doorZ, size.Z / 2)
+	end
+	for _, z in doorZ do
+		local shutter = part(
+			"Doorway",
+			Vector3.new(ArenaConfig.DoorWidth, ArenaConfig.DoorHeight, t),
+			CFrame.new(center + Vector3.new(0, ArenaConfig.DoorHeight / 2, z)),
+			Colors.Gate,
+			model
+		)
+		shutter.Material = Enum.Material.Metal
+		shutter.CanCollide = false
+		shutter.CanQuery = false
+		shutter.Transparency = 1
+		table.insert(shutters, shutter)
+	end
+	doorways[room] = shutters
+
 	-- Invisible barrier above the broken walls: keeps everyone in; fully transparent, so the camera
 	-- ignores it and never gets stuck on it.
 	local barrierHeight = ArenaConfig.BarrierHeight - size.Y
@@ -715,71 +749,61 @@ function ArenaService.closeAllGates()
 	end
 end
 
-function ArenaService.setDark(on: boolean)
-	local settings = ArenaConfig.Lighting
-	if on and not savedLighting then
-		savedLighting = {
-			ClockTime = Lighting.ClockTime,
-			Brightness = Lighting.Brightness,
-			Ambient = Lighting.Ambient,
-			OutdoorAmbient = Lighting.OutdoorAmbient,
-			FogColor = Lighting.FogColor,
-			FogStart = Lighting.FogStart,
-			FogEnd = Lighting.FogEnd,
-			ColorShift_Top = Lighting.ColorShift_Top,
-			ColorShift_Bottom = Lighting.ColorShift_Bottom,
-			ExposureCompensation = Lighting.ExposureCompensation,
-		}
-		Lighting.ClockTime = settings.ClockTime
-		Lighting.Brightness = settings.Brightness
-		Lighting.Ambient = settings.Ambient
-		Lighting.OutdoorAmbient = settings.OutdoorAmbient
-		Lighting.FogColor = settings.FogColor
-		Lighting.FogStart = settings.FogStart
-		Lighting.FogEnd = settings.FogEnd
-		local mist = Instance.new("Atmosphere")
-		mist.Name = "ArenaMist"
-		mist.Density = settings.AtmosphereDensity
-		mist.Color = settings.AtmosphereColor
-		mist.Parent = Lighting
-		atmosphere = mist
-	elseif not on and savedLighting then
-		for key, value in savedLighting do
-			(Lighting :: any)[key] = value
-		end
-		savedLighting = nil
-		if atmosphere then
-			atmosphere:Destroy()
-			atmosphere = nil
-		end
+-- Shuts (or opens) the wave shutters in room n's own archways.
+function ArenaService.setRoomSealed(room: number, sealed: boolean)
+	local shutters = doorways[room]
+	if not shutters then
+		return
+	end
+	for _, shutter in shutters do
+		shutter.CanCollide = sealed
+		shutter.CanQuery = sealed
+		shutter.Transparency = if sealed then 0 else 1
 	end
 end
 
--- The room's own lighting / fog / mist (RoomLookConfig), while a run's dark lighting is on. FogStart
--- stays ArenaConfig's; FogEnd never below FogEndMin. Called by the wave director per wave (idempotent).
-function ArenaService.applyRoomLook(room: number)
-	local look = RoomLookConfig.Rooms[room]
-	if not look or not savedLighting then
-		return
+-- Seals ONE room (DANA archer-kite-fix-options option 1: the doorway closes while a wave runs) and
+-- opens whatever was sealed before; nil opens everything. The corridor gates are not touched.
+function ArenaService.sealRoom(room: number?)
+	if sealedRoom and sealedRoom ~= room then
+		ArenaService.setRoomSealed(sealedRoom, false)
 	end
-	local settings = look.Lighting
-	local moon = RoomLookConfig.Moon
-	Lighting.Brightness = moon.Brightness * settings.MoonScale -- the moon key (ClockTime 0)
-	Lighting.ColorShift_Top = moon.ColorShiftTop
-	Lighting.ColorShift_Bottom = moon.ColorShiftBottom
-	Lighting.ExposureCompensation = moon.ExposureCompensation
-	Lighting.Ambient = settings.Ambient
-	Lighting.OutdoorAmbient = settings.OutdoorAmbient
-	Lighting.FogColor = settings.FogColor
-	Lighting.FogEnd = math.max(settings.FogEnd, RoomLookConfig.FogEndMin)
-	if atmosphere then
-		atmosphere.Density = settings.AtmosphereDensity
-		atmosphere.Color = settings.AtmosphereColor
-		-- horizon glow (the run's own Atmosphere: destroyed with the dark lighting, nothing to restore)
-		atmosphere.Haze = settings.Horizon.Haze
-		atmosphere.Glare = settings.Horizon.Glare
-		atmosphere.Decay = settings.Horizon.Decay
-		atmosphere.Offset = settings.Horizon.Offset
+	sealedRoom = room
+	if room then
+		ArenaService.setRoomSealed(room, true)
+	end
+end
+
+-- Is `position` in the band room n's shutters fill (either side of a wall plane, within the opening
+-- and under its lintel)? Checked before sealing, so a closing doorway never shuts on a player.
+function ArenaService.inDoorway(room: number, position: Vector3): boolean
+	if not doorways[room] then
+		return false
+	end
+	local center = ArenaService.roomCenter(room)
+	local half = ArenaConfig.RoomSize / 2
+	local margin = ArenaConfig.Doorway.ClearMarginStuds
+	local offset = position - center
+	return math.abs(offset.X) <= ArenaConfig.DoorWidth / 2 + margin
+		and math.abs(offset.Z) >= half.Z - margin
+		and offset.Y <= ArenaConfig.DoorHeight
+end
+
+-- The run's dark lighting. It is NOT written into the server's Lighting any more (that darkened
+-- the whole server, audit 2.12 #1): ReplicatedStorage attributes Arena_Dark / Arena_Room tell the
+-- run players' clients (client ArenaLook) to draw ArenaConfig.Lighting + the room's look locally.
+function ArenaService.setDark(on: boolean)
+	ReplicatedStorage:SetAttribute("Arena_Dark", if on then true else nil)
+	if not on then
+		ReplicatedStorage:SetAttribute("Arena_Room", nil)
+	end
+end
+
+-- The room's own lighting / fog / mist (RoomLookConfig) while a run's dark lighting is on.
+-- Called by the wave director per wave (idempotent).
+function ArenaService.applyRoomLook(room: number)
+	if ReplicatedStorage:GetAttribute("Arena_Dark") == true and RoomLookConfig.Rooms[room] then
+		ReplicatedStorage:SetAttribute("Arena_Room", room)
 	end
 end
 

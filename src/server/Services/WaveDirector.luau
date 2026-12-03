@@ -10,11 +10,15 @@
 --   Wave end = no creature of the wave alive AND nothing queued AND every group delay elapsed.
 --   Wave end, in order: Downed players are revived (bleedout stopped), heal (+20%, full after the
 --   room's last wave 3/6/9), next room unlocked, pause (25 s before a new room, else 15 s).
---   Wave start: the gate behind closes at a room's first wave;
---   everyone outside the active room is brought to its entry; the Dead (no auto-respawn
---   mid-run, they spectate) come back there at DeadReturnHealthPercent; cooldowns reset.
+--   Wave start: the gate behind closes at a room's first wave; the active room's own archways are
+--   sealed for the whole wave (ArenaService.sealRoom), so the fight stays inside the room box;
+--   everyone outside the active room - or standing in one of its doorways - is brought to its entry;
+--   the Dead (no auto-respawn mid-run, they spectate) come back there at DeadReturnHealthPercent;
+--   cooldowns reset.
 --   Fall: below FallDepth or outside the arena -> PlayerFallDamage and back to the room entry.
---   Lose = nobody living (all Downed or Dead), checked every tick in waves AND pauses, except for a
+--   Lose = nobody living (all Downed or Dead), OR the wave running past WaveTimeoutSeconds (boss or
+--   not: a timeout pays nothing and clears nothing), checked every tick in waves AND pauses, except
+--   for a
 --   short grace after anything that respawns players (run start, retry, wave start, skip) -> retry from the last milestone (first wave of its room: 1/4/7/10) or wave 1 (RetryMode).
 --   Stages (WaveConfig.Stages): stage 1 = waves 1-10, stage 2 = waves 11-20. Each stage has its own
 --   lobby pad; a run starts at the first wave of the pad's stage. Clearing a stage's last wave goes
@@ -101,6 +105,13 @@ local function runPlayers(): { Player }
 	end
 	return list
 end
+-- Player attribute InRun: true while this player takes part in a run. Clients use it (RunView)
+-- so the arena's HUD, music, darkness and class lock only reach the run's own players.
+local function markInRun(on: boolean)
+	for _, player in Players:GetPlayers() do
+		player:SetAttribute("InRun", if on and table.find(runPlayers(), player) then true else nil)
+	end
+end
 local padCount = 0
 local padSince: { [Player]: number } = {} -- when each player stepped on the pad (first come keeps a class)
 local runId = 0
@@ -124,8 +135,11 @@ local function now(): number
 	return workspace:GetServerTimeNow()
 end
 
+-- Run events go to the run's players only (others in town / the open world never see them).
 local function announce(kind: string, payload: { [string]: any })
-	Remotes.fireAll("StageEvent", kind, payload)
+	for _, player in runPlayers() do
+		Remotes.fireClient("StageEvent", player, kind, payload)
+	end
 end
 
 local function publish()
@@ -340,6 +354,13 @@ local function padTick()
 		partyWaitSince = 0
 	end
 
+	if count == 0 then
+		-- Pad empty: forget the party wait, so the next group gets its full WaitForPartySeconds.
+		-- Without this the latch kept the timestamp of the first wait that ran out (it is only
+		-- cleared above when nobody is missing), so every later run read a long-expired deadline
+		-- and waited for nobody: ready-up worked exactly once per server (code review, 2.12).
+		partyWaitSince = 0
+	end
 	if count == 0 or blocked then
 		countdownEndsAt = 0
 	elseif countdownEndsAt == 0 then
@@ -347,6 +368,7 @@ local function padTick()
 	elseif now() >= countdownEndsAt then
 		countdownEndsAt = 0
 		padCount = 0
+		partyWaitSince = 0 -- this run is going: the next one waits for its own party from scratch
 		WaveDirector.startRun(padStage)
 	end
 end
@@ -402,11 +424,17 @@ local function respawnMissing(room: number, healthFraction: number)
 	end
 end
 
--- Room soft-lock: anyone outside the active room is brought to its entry point.
+-- Room soft-lock: anyone outside the active room is brought to its entry point. Anyone standing in
+-- one of its doorways comes along, so the wave shutters never close on a player.
 local function gatherInRoom(room: number)
 	for _, player in runPlayers() do
 		local character = characterOf(player)
-		if character and not ArenaService.isInRoom(room, character:GetPivot().Position, Limits.FallDepth) then
+		local position = if character then character:GetPivot().Position else nil
+		if
+			character
+			and position
+			and (not ArenaService.isInRoom(room, position, Limits.FallDepth) or ArenaService.inDoorway(room, position))
+		then
 			MovementService.exempt(character, 2)
 			character:PivotTo(ArenaService.playerStart(room))
 		end
@@ -449,6 +477,7 @@ end
 
 local function beginPause(nextWave: number)
 	state = "Pause"
+	ArenaService.sealRoom(nil) -- between waves the archways are open: the party walks to the next room
 	wave = nextWave
 	table.clear(ready)
 	local room = WaveConfig.Waves[nextWave].Room
@@ -486,6 +515,11 @@ local function startWave()
 	if wave > 1 and WaveConfig.Waves[wave - 1].Room ~= data.Room then
 		ArenaService.setRoomOpen(data.Room, false)
 	end
+	-- And the room's own archways shut for the wave (DANA archer-kite-fix-options option 1). The
+	-- corridor strip outside the room box is where no creature can target anyone (selectTarget gates
+	-- on isInRoom), which is how stage 1 was beaten without taking a hit; a sealed room has no such
+	-- strip. They open again the moment the wave ends (beginPause / waveCleared / loseRun / finishRun).
+	ArenaService.sealRoom(data.Room)
 	for _, player in runPlayers() do
 		local character = characterOf(player)
 		if character and Between.ResetCooldownsOnWaveStart then
@@ -537,7 +571,24 @@ local function tooCloseToPlayers(position: Vector3): boolean
 	return false
 end
 
--- A ground point for a spawn tag in a room, or nil if every candidate is too close to a player.
+-- How far the nearest player is from `position` (huge when nobody is alive).
+local function nearestPlayerDistance(position: Vector3): number
+	local best = math.huge
+	for _, player in Players:GetPlayers() do
+		local character = characterOf(player)
+		if character then
+			best = math.min(best, (character:GetPivot().Position - position).Magnitude)
+		end
+	end
+	return best
+end
+
+-- A ground point for a spawn tag in a room. It prefers a spot at least MinSpawnDistanceFromPlayer
+-- from everyone, and when no candidate manages that it returns the FARTHEST one it found rather
+-- than nil - because nil used to mean "this creature never spawns while you stand there", which in
+-- wave 26 meant a wave that produced nothing for 274.9 s and nearly lost the run (QUINN 2.12).
+-- Spawning a creature closer than we would like is a worse fight; spawning none is a soft-lock.
+-- nil now means only "there is no ground under any candidate", which is a config error.
 local function pickSpawn(tag: string, room: number): Vector3?
 	local points = WaveConfig.SpawnPoints[tag]
 	if not points or #points == 0 then
@@ -546,6 +597,8 @@ local function pickSpawn(tag: string, room: number): Vector3?
 	end
 	local center = ArenaService.roomCenter(room)
 	local start = math.random(1, #points)
+	local fallback: Vector3? = nil
+	local fallbackDistance = -1
 	for i = 0, #points - 1 do
 		local point = points[(start + i - 1) % #points + 1]
 		for _ = 1, 3 do
@@ -560,10 +613,21 @@ local function pickSpawn(tag: string, room: number): Vector3?
 				if not tooCloseToPlayers(spot) then
 					return spot
 				end
+				-- Keep the least bad one, in case every candidate is crowded.
+				local distance = nearestPlayerDistance(spot)
+				if distance > fallbackDistance then
+					fallback, fallbackDistance = spot, distance
+				end
 			end
 		end
 	end
-	return nil
+	if fallback then
+		warn(
+			`[Wave] no clear spawn for "{tag}" in room {room}: using the farthest spot found `
+				.. `({math.round(fallbackDistance)} studs from the nearest player, wanted {Limits.MinSpawnDistanceFromPlayer})`
+		)
+	end
+	return fallback
 end
 
 local function spawnTick()
@@ -576,15 +640,22 @@ local function spawnTick()
 	local cap = data.MaxAliveOverride or Limits.MaxAliveTotal
 	local spawned = 0
 	local index = 1
+	-- Tags that found no ground at all this tick. A failure is per TAG - one crowded or misconfigured
+	-- spawn ring says nothing about the others - so the rest of the queue carries on. It used to
+	-- `break`, which meant one unspawnable creature froze everything queued behind it (QUINN 2.12:
+	-- the W22 behind a blocked W25 never spawned either).
+	local noGround: { [string]: boolean } = {}
 	while index <= #pending and spawned < Limits.MaxSpawnsPerTick do
 		local entry = pending[index]
-		if entry.dueAt > t or CreatureService.aliveCount() >= cap then
+		if entry.dueAt > t or CreatureService.aliveCount() >= cap or noGround[entry.tag] then
 			index += 1
 			continue
 		end
 		local spot = pickSpawn(entry.tag, data.Room)
 		if not spot then
-			break -- everything too close to players this tick; try again next tick
+			noGround[entry.tag] = true -- no ground under this tag's points: skip its entries this tick
+			index += 1
+			continue
 		end
 		CreatureService.spawn(entry.typeId, spot, wave, runId, entry.healthScale, data.Room, entry.speedScale)
 		table.remove(pending, index)
@@ -596,6 +667,7 @@ local function finishRun()
 	CreatureService.clearAll()
 	table.clear(pending)
 	ArenaService.closeAllGates()
+	ArenaService.sealRoom(nil)
 	ArenaService.setDark(false)
 	Players.CharacterAutoLoads = true
 	state = "Idle"
@@ -606,9 +678,11 @@ local function finishRun()
 			player:LoadCharacterAsync()
 		end)
 	end
+	markInRun(false)
 end
 
 local function waveCleared()
+	ArenaService.sealRoom(nil) -- the wave is over: the room's archways open again
 	local duration = now() - waveStartedAt
 	print(`[Wave] {wave}/{WAVE_COUNT} cleared in {string.format("%.1f", duration)}s`)
 	local coins = RewardService.onWaveCleared(runPlayers(), runId, wave)
@@ -703,6 +777,7 @@ end
 local function loseRun(t: number)
 	state = "Lost"
 	lostAt = t
+	ArenaService.sealRoom(nil) -- the archways open again while the retry is prepared
 	announce("RunLost", { wave = wave })
 end
 
@@ -760,14 +835,15 @@ local function tick()
 		recoverFallen(WaveConfig.Waves[wave].Room)
 		spawnTick()
 		local lost = checkFail(t) -- the Lost state is handled from the next tick on
-		if not lost and t - waveStartedAt > Limits.WaveTimeoutSeconds and bossInWave() then
-			warn(`[Wave] {wave} timed out with its boss alive: run lost`)
+		-- TIMEOUT = the run is lost, boss wave or not. A wave that runs out of time pays nothing and
+		-- advances nothing; the normal retry from the last milestone follows, and it clears the
+		-- leftovers. Before, only a boss wave lost: every other wave was counted as CLEARED and paid
+		-- in full, so a player who simply stood outside the room for 300 s was rewarded for it (DANA
+		-- measured 8 coins and 20 XP for a wave with no shot fired, in nine of stage 1's ten waves).
+		-- The boss rule (DANA boss-wave-timeout) is unchanged; it is now the rule for every wave.
+		if not lost and t - waveStartedAt > Limits.WaveTimeoutSeconds then
+			warn(`[Wave] {wave} timed out{if bossInWave() then " with its boss alive" else ""}: run lost`)
 			loseRun(t)
-		elseif not lost and t - waveStartedAt > Limits.WaveTimeoutSeconds then
-			warn(`[Wave] {wave} timed out; removing leftovers`)
-			CreatureService.clearWave(runId, wave)
-			table.clear(pending)
-			waveCleared()
 		elseif not lost and #pending == 0 and CreatureService.aliveCount(runId, wave) == 0 then
 			waveCleared()
 		end
@@ -781,6 +857,17 @@ local function tick()
 		end
 	end
 	publish()
+end
+
+-- An outsider whose `dead` character (or none) is still there a moment after the respawn time gets a
+-- new one, whatever the run state did meanwhile (audit 2.12: a death just before a run started, or a
+-- run that ended during the wait, could leave them with no character).
+local function reviveOutsider(player: Player, dead: Model?)
+	task.delay(Players.RespawnTime + 0.5, function()
+		if player.Parent and player.Character == dead and not WaveDirector.isInRun(player) then
+			player:LoadCharacterAsync()
+		end
+	end)
 end
 
 -- Starts a run at the first wave of stage `stageIndex` (default 1) for everyone in the server
@@ -804,6 +891,7 @@ function WaveDirector.startRun(stageIndex: number?): boolean
 			participants[player] = true
 		end
 	end
+	markInRun(true)
 	unlockedRoom = room
 	lastMilestone = firstWave
 	runStartedAt = now()
@@ -811,6 +899,16 @@ function WaveDirector.startRun(stageIndex: number?): boolean
 	ArenaService.setDark(true)
 	ArenaService.applyRoomLook(room)
 	Players.CharacterAutoLoads = false
+	-- outsiders who are dead right now (their auto respawn is now off): bring them back in town
+	for _, player in Players:GetPlayers() do
+		if not WaveDirector.isInRun(player) then
+			local character = player.Character
+			local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
+			if not humanoid or humanoid.Health <= 0 then
+				reviveOutsider(player, character)
+			end
+		end
+	end
 	graceUntil = now() + RunSettings.LoseGraceSeconds
 	teleportAll(room)
 	respawnMissing(room, 1)
@@ -872,6 +970,11 @@ function WaveDirector.getState(): StageState
 	return state
 end
 
+-- True while a run is on and this player takes part in it (everyone when PullAllPlayersIntoRun).
+function WaveDirector.isInRun(player: Player): boolean
+	return state ~= "Idle" and table.find(runPlayers(), player) ~= nil
+end
+
 -- The pause before the first wave of a new room (Q3 = B allows a class switch there).
 function WaveDirector.isRoomTransitionPause(): boolean
 	return state == "Pause" and wave > 1 and WaveConfig.Waves[wave].Room ~= WaveConfig.Waves[wave - 1].Room
@@ -930,12 +1033,8 @@ local function keepOutsidersAlive(player: Player)
 		local humanoid = character:WaitForChild("Humanoid", 10)
 		if humanoid and humanoid:IsA("Humanoid") then
 			humanoid.Died:Connect(function()
-				if state ~= "Idle" and not pullAll() and not participants[player] then
-					task.delay(Players.RespawnTime, function()
-						if player.Parent and WaveDirector.getState() ~= "Idle" then -- re-read after the delay
-							player:LoadCharacterAsync()
-						end
-					end)
+				if not pullAll() and not participants[player] or state == "Idle" then
+					reviveOutsider(player, character)
 				end
 			end)
 		end

@@ -495,7 +495,8 @@ local function perform(
 	aim: Vector3,
 	multiplier: number,
 	lockTarget: Model?,
-	comboRoot: string?
+	comboRoot: string?,
+	distanceCap: number? -- this cast's Movement travels no further (the closing ring; RingLimit)
 )
 	local action = Actions.get(actionId) :: ActionDef
 	local activeAt = action.Windup
@@ -565,7 +566,7 @@ local function perform(
 			)
 		end
 	elseif action.Movement then
-		MovementService.perform(model, action.Movement, aim, token, lockTarget)
+		MovementService.perform(model, action.Movement, aim, token, lockTarget, distanceCap)
 	end
 	-- Walk speed during the whole action (archer: stand still / slow while shooting).
 	local slow = action.MoveSpeedMultiplier
@@ -710,7 +711,8 @@ function AttackService.tryStartAction(
 	actionId: string,
 	aim: Vector3,
 	lockTarget: Model?,
-	chargeFraction: number?
+	chargeFraction: number?,
+	distanceCap: number? -- shortens this cast's Movement only (the closing ring; CreatureService)
 ): string?
 	local stepId, comboRoot = comboStep(model, actionId)
 	local reason = checkStart(model, stepId)
@@ -737,7 +739,7 @@ function AttackService.tryStartAction(
 		ActionState.interrupt(model, `cancelled by {stepId}`, "Idle", 0)
 		CombatLog.line(model, nil, stepId, 0, `cancelled own {string.lower(current)}`)
 	end
-	perform(model, stepId, aim, multiplier, target, comboRoot)
+	perform(model, stepId, aim, multiplier, target, comboRoot, distanceCap)
 	return nil
 end
 
@@ -883,6 +885,10 @@ function AttackService.start()
 		charges[combatant.model] = nil
 		combos[combatant.model] = nil
 		slowed[combatant.model] = nil
+		-- dodgeUntil holds the Model as a strong key and was otherwise cleared only lazily, when a
+		-- later hit happened to land on that same model: every dodge followed by a respawn or a
+		-- disconnect kept that character in memory for the server's lifetime (code review, 2.12).
+		dodgeUntil[combatant.model] = nil
 	end)
 
 	Remotes.onEvent("AttackRequest", validateAttack, function(player: Player, actionId: any, aim: any, target: any)

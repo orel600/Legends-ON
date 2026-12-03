@@ -54,6 +54,19 @@ local ModelSwapConfig = {
 	CharacterAttachPartNames = { "UpperTorso", "Torso", "Chest" },
 	CharacterHeight = 5.5, -- studs: character models are scaled to this height (feet on the ground)
 
+	-- HERO BODIES ON NIR'S TEST PLACE (2.12): per class, wear Orel's hero model (true) or stay the
+	-- plain R15 avatar (false). Plain R15 gets HeroPose's full-body swings, which passed QA on the
+	-- phone; a rigged body only animates its attacks with UPLOADED clips (none yet live, and Archer,
+	-- Mage and Assassin have no clips at all). Turn a class on only after its uploaded clips pass a
+	-- phone-size check in the live place. false = no hero visual at all for that class.
+	HeroVisuals = {
+		Warrior = false,
+		Tank = false,
+		Archer = false,
+		Mage = false,
+		Assassin = false,
+	} :: { [string]: boolean },
+
 	-- RIGGED visual-only models (docs/tech/rigged-visuals.md). Per kit; ALL ON (Orel 17.11, after
 	-- QUINN's per-kit runs); off for a kit = its static model again. A rig (any Bone + a MeshPart)
 	-- gets an AnimationController + Animator, ONE Weld from its root Part to the character's root,
@@ -123,7 +136,7 @@ local ModelSwapConfig = {
 				Grip = "LeftGripAttachment",
 				BodyOffset = Vector3.new(-1.2, 2.2, 0), -- QUINN (left hand = -X); 2.2 for the Stormstring bow at 0.8
 				BodyRotationDegrees = Vector3.zero,
-				R15GripRotationDegrees = Vector3.new(60, 0, 0), -- plain R15: bow up, tilted 30 deg ahead of the arm
+				R15GripRotationDegrees = Vector3.zero, -- plain R15: along the thumb (HeroPoseConfig holds it upright)
 			},
 			{
 				Weapon = "Quiver",
@@ -143,7 +156,7 @@ local ModelSwapConfig = {
 				-- Rigged rest grip (Orel yes 19.11, ARI measured in Studio on SwordFighterRig): blade forward
 				-- and 45 deg down, edges front / back; the attack clips are authored for it.
 				RigGripRotationDegrees = Vector3.new(44.59, -90, 0),
-				R15GripRotationDegrees = Vector3.new(45, 0, 0), -- plain R15: blade ahead and up, clear of the arm
+				R15GripRotationDegrees = Vector3.zero, -- plain R15: blade out of the fist along the thumb (HeroPoseConfig)
 				Swing = true,
 			},
 		},
@@ -156,7 +169,25 @@ local ModelSwapConfig = {
 				-- Crystal Staff's pivot is its grip centre too); was 2.6 for ARI's staff.
 				BodyOffset = Vector3.new(1.5, 2.2, 0),
 				BodyRotationDegrees = Vector3.zero,
-				R15GripRotationDegrees = Vector3.new(70, 0, 0), -- plain R15: staff up, leaning 20 deg ahead of the arm
+				-- Rigged rest grip (MAX 2.12: the staff lay along the forearm with the crystal toward
+				-- the ELBOW, because this entry had no rigged turn at all and fell back to the bare
+				-- grip correction). The -90 on Y is the half ARI measured in Studio for Stormrend on
+				-- this rig: it turns the weapon's long axis out of the hand.
+				-- The X is the pitch, and my first try had it the wrong way round. I mirrored
+				-- Stormrend's +44.59 to -44.59 reasoning that "down" became "up"; QUINN measured the
+				-- result and the crystal pointed DOWN AND BACK instead - handle to crystal in body
+				-- space (0.03, -0.76, 0.64), the crystal 1.74 studs BELOW the hand. Flipping that
+				-- measured direction's Y and Z is a half turn about X, so +180: -44.59 -> 135.41.
+				-- STILL DERIVED, from her measurement rather than from Stormrend: the flip is exact
+				-- only where the grip's own X axis is body-aligned, so if the crystal now sits up and
+				-- out but a little off, the residual is that tilt and X is the one knob.
+				RigGripRotationDegrees = Vector3.new(135.41, -90, 0),
+				-- The plain-R15 line is NIR's (PR #131), not the 70 this branch carried: his change makes
+				-- every class the plain R15 hero until its clips pass a phone check, so this is the
+				-- line players see, and zero is what the sword entry above uses for the same hold.
+				-- Mine was never measured - if the staff reads wrong on the R15 hero, 70 on X is the
+				-- value to come back to.
+				R15GripRotationDegrees = Vector3.zero, -- plain R15: along the thumb, upright in the HeroPoseConfig hold
 				-- One grip weld only, so the staff's own crystal / shard welds stay free for the client
 				-- spin (CrystalStaffSpin). Nothing swings it (StormrendFX only drives Stormrend).
 				Swing = true,
@@ -173,7 +204,7 @@ local ModelSwapConfig = {
 				Grip = "RightGripAttachment",
 				BodyOffset = Vector3.new(1.3, 1.8, 0), -- QUINN (right hand = +X): the Twin Hooks grip at the hand
 				BodyRotationDegrees = Vector3.new(180, 0, 0), -- blade down (if it reads badly: -90 = forward)
-				R15GripRotationDegrees = Vector3.zero, -- plain R15: blade straight ahead
+				R15GripRotationDegrees = Vector3.new(200, 0, 0), -- plain R15: reverse grip, blade down past the little finger
 			},
 			{
 				Weapon = "BladeR",
@@ -181,7 +212,7 @@ local ModelSwapConfig = {
 				Grip = "LeftGripAttachment",
 				BodyOffset = Vector3.new(-1.3, 1.8, 0), -- QUINN (left hand = -X): the Twin Hooks grip at the hand
 				BodyRotationDegrees = Vector3.new(180, 0, 0), -- blade down (if it reads badly: -90 = forward)
-				R15GripRotationDegrees = Vector3.zero, -- plain R15: blade straight ahead
+				R15GripRotationDegrees = Vector3.new(200, 0, 0), -- plain R15: reverse grip, blade down past the little finger
 			},
 		},
 		-- Storm Maces (StormMacesBuilder) CROSSED ON THE BACK (Orel's standing order for the tank).
@@ -241,6 +272,9 @@ local ModelSwapConfig = {
 	-- Stage 2 (Nir 24.11): a slot with no model of its own wears its stage 1 cousin's model, fitted to its
 	-- own (bigger) BodySize. A model named after the slot itself (e.g. Creatures.W11) always wins.
 	CreatureVisualOf = {
+		-- Stage 1: the splitter's halves wear the splitter's own model, fitted to their smaller
+		-- BodySize (ARI progression-art-gap: W5Half was the only [Models] MISSING line left).
+		W5Half = "W5",
 		W11 = "W1",
 		W12 = "W2",
 		W13 = "W3",

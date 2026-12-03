@@ -107,6 +107,19 @@ export type CreatureType = {
 		Damage: number,
 		Cooldown: number,
 	}?,
+	-- A RANGED POKE as a second (or third) attack, modelled on the Spitter role: a lock-on ray, so it
+	-- lands where the target IS when it goes off, not where they were when it started. That is the
+	-- whole point of it (DANA archer-kite 2.12: the leap, the charge and the swing all commit to a
+	-- point and arrive late, so a target that keeps walking is never hit by any of them). Fires only
+	-- between MinRange and MaxRange, with its own cooldown; the target's height does not matter, so it
+	-- reaches someone standing on the dais. Not gated by a phase: see W10's own comment.
+	Ranged: {
+		MinRange: number, -- closer than this it swings instead
+		MaxRange: number,
+		TellSeconds: number, -- the whole windup, lit with the shared tell before the hit lands
+		Damage: number,
+		Cooldown: number,
+	}?,
 	-- Health phases (boss-phases-v1). In order, highest AtFraction first; AtFraction is a fraction of the
 	-- max health the creature spawned with (solo 600 -> 396 / 198). Crossing one: the creature finishes
 	-- what it is doing, then does nothing for PauseSeconds with the shared windup tell lit, then the phase
@@ -399,9 +412,14 @@ local WaveConfig = {
 			-- anything else freezes the boss in phase 1 while it cannot leap (boss-phases-v1).
 			Leap = {
 				MinRange = 10, -- boss-phases-v1
-				MaxRange = 24, -- boss-phases-v1
+				-- 24 -> 30 (DANA archer-kite-fix-options option 1, Orel yes 2.12): every tool the boss
+				-- had stopped at 24 studs while it walks at 0.7 (11.2 vs an archer's 16.8), so anyone
+				-- who kept walking past 24 could not be touched at all. The tell is NOT shortened and
+				-- the walk speed is NOT changed. NOTE: FlightSeconds stays 0.6, so the longest leap now
+				-- covers 30 studs in that time instead of 24 - the same warning, a faster flight.
+				MaxRange = 30,
 				TellSeconds = 0.8, -- the shared tell, do not shorten
-				MaxDistance = 24, -- boss-phases-v1
+				MaxDistance = 30,
 				Height = 7, -- boss-phases-v1
 				FlightSeconds = 0.6, -- boss-phases-v1
 				ImpactSize = Vector3.new(12, 6, 12), -- boss-phases-v1
@@ -419,9 +437,36 @@ local WaveConfig = {
 				SpeedScale = 2.2, -- boss-phases-v1
 				Distance = 30, -- boss-phases-v1
 				MinRange = 12, -- boss-phases-v1: no point-blank charge after a parry push (4 / 6 studs)
-				MaxRange = 24, -- boss-phases-v1
+				-- 24 -> 30, with the same reason as the leap above. Internally consistent: the charge
+				-- already TRAVELS 30 studs (Distance), so the band it opens in now matches its reach.
+				MaxRange = 30,
 				Damage = 25, -- boss-phases-v1
 				Cooldown = 10, -- boss-phases-v1
+			},
+			-- Ranged poke (DANA archer-kite 2.12, Orel yes): the boss's other three tools all commit to
+			-- a point and arrive late, so 15 attacks missed a moving archer and safety never moved
+			-- even after the reach went to 30. This one is a lock-on ray like the spitter's spit: it
+			-- lands where the target is, and the 0.7 s tell is the whole windup.
+			-- DELIBERATELY NOT PHASE-GATED, unlike the leap (66%) and the charge (33%): in phase 1 the
+			-- boss has only its 8-stud swing, which is exactly where the free ride was. Gating it
+			-- would fix two thirds of the fight again, which is what the reach change already did.
+			-- TUNED DOWN after QUINN's first run (MAX 2.12): at 13 every 3.5 s, 9 of 13 pokes landed
+			-- and the kiting archer was DOWN at 40 s - 0 risk became a short fight. 8 every 5 s is
+			-- about 1.6 damage a second, so standing exposed costs roughly a minute of a level-5
+			-- archer's health: enough that distance is not free, slow enough that breaking line of
+			-- sight at the dais pillar is the skill rather than a reflex. The tell did not change.
+			-- ROUND 4 (DANA archer-kite-fix-options.md, 3.12): the reach now matches the archer's
+			-- charged shot (90), so the 41-60 ring where she stood safe at 40 is closed - standing
+			-- off is no longer free anywhere in the room. Damage went down in the same change: 5
+			-- every 8 s at the measured ~80% hit rate is ~0.5 a second, about 80 of her 90 HP over
+			-- a 164 s fight. Standing exposed now costs her almost everything instead of killing
+			-- her, and one pillar cycle or one potion buys the margin. W19 untouched (stage 2 frozen).
+			Ranged = {
+				MinRange = 10, -- inside this it swings (AttackRange 8) or closes
+				MaxRange = 90, -- was 40: the archer's charged-shot range
+				TellSeconds = 0.7,
+				Damage = 5, -- was 8 (and 13 before that): see above
+				Cooldown = 8, -- was 5 (and 3.5 before that)
 			},
 			GapCloseMaxRise = 3, -- BOB, tunable (QUINN fix/boss-dais-reach: the room-4 dais is 5 up; stairs are 1 per step)
 			Phases = {
@@ -1595,8 +1640,16 @@ local WaveConfig = {
 			{ Offset = Vector3.new(-60, 0, 0), Radius = 4 },
 			{ Offset = Vector3.new(60, 0, 0), Radius = 4 },
 		},
+		-- Four points, not one (QUINN 2.12): with a single 2-stud point at the room centre, a player
+		-- standing near it blocked the spawn for as long as they stood there - wave 26 spawned nothing
+		-- for 274.9 s and cleared 2 s before the run-losing timeout. A ring of candidates means
+		-- "in the middle" no longer means "exactly here", and pickSpawn's last-resort fallback
+		-- (WaveDirector) covers even the case where a player stands on all four.
 		Center = {
-			{ Offset = Vector3.new(0, 0, -20), Radius = 2 },
+			{ Offset = Vector3.new(0, 0, -20), Radius = 4 },
+			{ Offset = Vector3.new(-16, 0, -20), Radius = 4 },
+			{ Offset = Vector3.new(16, 0, -20), Radius = 4 },
+			{ Offset = Vector3.new(0, 0, -36), Radius = 4 },
 		},
 		-- On the raised levels (room 3: the two top platforms, 8 up). The ground probe finds the top.
 		High = {
@@ -1623,7 +1676,9 @@ local WaveConfig = {
 		SpawnTickSeconds = 0.5, -- tuning-v1
 		MinSpawnDistanceFromPlayer = 20, -- doc
 		CorpseDespawnSeconds = 3, -- tuning-v1
-		WaveTimeoutSeconds = 300, -- doc: safety net; leftovers removed and the wave ends normally
+		-- doc: safety net. A wave still running after this is LOST (no payout, no clear) and the run
+		-- retries from its last milestone - for a boss wave and for every other wave alike.
+		WaveTimeoutSeconds = 300,
 		StuckDespawnSeconds = 15, -- doc: a creature that makes no progress this long despawns
 		StuckMoveStuds = 2, -- tuning-v1: "progress" = moved at least this far
 		PlayerFallDamage = 10, -- doc
@@ -1642,7 +1697,7 @@ local WaveConfig = {
 		ReadyKey = Enum.KeyCode.Y, -- tuning-v1 (doc says E; E is a Studio test key)
 		-- true = a run takes in EVERYONE in the server (one-server design); false = only the players on
 		-- the start pad when it begins (others stay in the lobby and respawn normally).
-		PullAllPlayersIntoRun = true,
+		PullAllPlayersIntoRun = false, -- audit 2.12 (Nir): only the players on the pad go in; the open world keeps running
 		LoseGraceSeconds = 3, -- no "everyone is down" check this soon after a wave starts (respawns loading)
 		StartPadPosition = Vector3.new(0, 0.5, 30), -- lobby pad: stand on it; a countdown then starts the run
 		StartPadSize = Vector3.new(10, 1, 10),
@@ -1658,7 +1713,43 @@ local WaveConfig = {
 		PathRecomputeSeconds = 1, -- tuning-v1
 		DirectChaseRange = 40, -- skip pathfinding when the target is this close, on the same level and visible
 		WaypointReachStuds = 3,
-		SwarmRingRadius = 3, -- swarm biters spread around the target at this radius
+		-- SwarmRingRadius is no longer read: the chase ring below spreads EVERY ground melee
+		-- creature, not only biters, and at every distance rather than only beyond twice its reach.
+		-- Kept because DANA's swarm notes cite it.
+		SwarmRingRadius = 3,
+		-- THE CHASE RING (DANA stage23-balance-notes, Orel yes 2.12). A ground melee creature does not
+		-- walk at its target's feet: it takes a slot on a ring around it and stops there.
+		--   ring = clamp(AttackRange x RangeShare, BodySize.X / 2 + BodyGap, AttackRange - RangeSlack)
+		-- The lower bound is the body: nothing stands closer than its own half-width plus some air.
+		-- The upper bound keeps the ring INSIDE its reach, so a creature standing on its ring can
+		-- always attack from there - the formula would be useless otherwise.
+		-- W19 (reach 9, half-body 3.0) stops at 5.5; W10 the same; W16 (reach 4.5, half-body 1.4) 3.9.
+		ChaseRingRangeShare = 0.6,
+		ChaseRingBodyGap = 2.5,
+		ChaseRingRangeSlack = 0.5,
+		-- The re-approach band: it stops inside the ring and chases again only once the target is
+		-- past ring + this. Without the band it shivers between "stop" and "chase" every tick (at
+		-- TickSeconds 0.2 and a player at 16.8 studs/s one tick is 3.4 studs, so 2 is responsive
+		-- without the shiver).
+		ChaseReapproachStuds = 2,
+		-- Closer than ring - this (a leap or charge lands on the target's feet): it walks back out to
+		-- its slot before it swings again. Below 1 it would re-trigger on ordinary jostling. BOB's number.
+		ChaseStepOutStuds = 1.5,
+		-- The hard minimum a body needs: half its width plus the player's own half-width. The
+		-- preferred gap above may give way to a short reach (small biters stand a little closer);
+		-- only a creature that cannot even keep this much is a config error (Validator). BOB's number.
+		ChaseRingMinGap = 1,
+		-- FOUR slots on the inner ring at any player count; everyone else waits a ring further out.
+		-- Four and not six because a warrior's guard covers ONE direction: with four the player can
+		-- face one, two at the sides and one behind - a perimeter you can read, learn and answer with
+		-- your back to a wall (a wall removes two). At six, guarding is decoration.
+		-- Four of the twelve angles the reposition picker already uses: every third one.
+		ChaseInnerSlots = 4,
+		ChaseOuterRingStuds = 3,
+		-- A creature waiting on the outer ring CIRCLES at this rate instead of standing frozen: a
+		-- frozen body reads as a broken game, and the flyers already hover for that reason. BOB's
+		-- number, not DANA's - slow enough to read as menace rather than a dance.
+		ChaseOuterCircleRadians = 0.5,
 		FlyerDiveTriggerRange = 12, -- tuning-v1: horizontal distance that starts a dive
 		MaxHoverHeight = 12, -- DANA: flyers never hover higher above the surface (tank hook range)
 		FlyerRingRadius = 6, -- BOB: flyers hover around the target on a ring this wide, not all on one point
@@ -1697,7 +1788,17 @@ local WaveConfig = {
 		-- Leap / non-Charger charge: skipped (the creature walks its path instead) when a wall or step would
 		-- cut the move to less than this (QUINN fix/boss-dais-reach: W10 leapt and charged into the dais
 		-- stairs, cut to 0 each time). Same sweep the move itself uses (MovementService.wallClearance).
+		-- A gap-closer shortened by the ring (RingLimit.maxTravel) below this is not worth doing: a
+		-- 3-stud charge is a stumble, not a charge, and the creature is better off walking. Above it
+		-- the move simply travels less far than its config says.
+		GapCloseMinUsefulStuds = 6,
 		GapCloseMinClearStuds = 2, -- BOB, tunable
+		-- DANA archer-kite-fix-options option 3, the companion to the doorway shutters: a BOSS in an
+		-- arena room that has NO target holds its ground instead of walking back to its spawn. Walking
+		-- home is what turned "no target" into a 90-stud shooting gallery - the boss retreated to its
+		-- dais while a ranged player shot it from the doorway. A leash recall still walks it home, and
+		-- open-world camp creatures (their own room ids) keep Nir's behaviour.
+		BossHoldsGroundMidWave = true,
 		-- WAYPOINT STALL (QUINN fix/walk-path-timing: W10's 6-wide body wedged on the side of the room-4
 		-- stair foot; the navmesh plans for a 4-wide agent, every replan gave the same path, 15 s lost).
 		-- A ground creature following a path that reaches no waypoint for WaypointStallSeconds (replans

@@ -10,6 +10,7 @@
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 
 local LevelConfig = require(ReplicatedStorage.Shared.Config.LevelConfig)
@@ -288,7 +289,9 @@ function XpBar.start()
 		if StatsConfig.PointsPerLevel > 0 then -- every level gives points
 			local hint = UiKit.label(
 				card,
-				if UiKit.isTouch() then "Tap the XP bar to spend points" else "Click the XP bar to spend points",
+				if UserInputService.TouchEnabled
+					then "Tap the XP bar to spend points"
+					else "Click the XP bar to spend points",
 				14,
 				Theme.BodyFont
 			)
@@ -311,11 +314,50 @@ function XpBar.start()
 		end)
 	end
 
+	-- Zora 2 (Asta's run 2.12): LEVEL UP covered Hunter Rowan's lines every time. While a story line
+	-- is on screen the card waits for it (at most 30 s); the XP bar itself still fills at once.
+	-- Asta R4: also the "CHAPTER 1 COMPLETE" banner (any story card on screen, or queued: Busy).
+	local function storyLineShown(): boolean
+		local storyGui = gui.Parent and gui.Parent:FindFirstChild("StoryCard")
+		if not storyGui then
+			return false
+		end
+		if storyGui:GetAttribute("Busy") == true then
+			return true
+		end
+		for _, child in storyGui:GetChildren() do
+			if child:IsA("GuiObject") and child.Visible then
+				return true
+			end
+		end
+		return false
+	end
 	Net.getEvent("StageEvent").OnClientEvent:Connect(function(kind: any, payload: any)
 		if kind ~= "LevelUp" or type(payload) ~= "table" or type(payload.level) ~= "number" then
 			return
 		end
-		showCard(payload.level, if type(payload.unlocks) == "table" then payload.unlocks else {})
+		local unlocks = if type(payload.unlocks) == "table" then payload.unlocks else {}
+		task.spawn(function()
+			-- a chapter reward's level up arrives with its banner: give the story cards a moment to start
+			task.wait(0.4)
+			local waitUntil = os.clock() + 30 -- a chapter's banners and lines run ~16 s (coordinator 2.12)
+			-- free for 1.5 s in a row: the next chapter's lines can follow a short gap after its banner
+			local freeSince: number? = nil
+			local sawBusy = false -- nothing on screen: show at once
+			while os.clock() < waitUntil do
+				if storyLineShown() then
+					sawBusy = true
+					freeSince = nil
+				else
+					freeSince = freeSince or os.clock()
+					if os.clock() - (freeSince :: number) >= (if sawBusy then 1.5 else 0) then
+						break
+					end
+				end
+				task.wait(0.25)
+			end
+			showCard(payload.level, unlocks)
+		end)
 	end)
 
 	-- Level, Xp and XpNext change together on the server: refresh once, after all of them arrived.

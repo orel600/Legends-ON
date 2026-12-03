@@ -3,6 +3,7 @@
 -- Driven only by the server's "Hit" events.
 
 local CollectionService = game:GetService("CollectionService")
+local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -15,7 +16,11 @@ local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local KillJuiceConfig = require(ReplicatedStorage.Shared.Config.KillJuiceConfig)
 local TankKitConfig = require(ReplicatedStorage.Shared.Config.TankKitConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
+local SkillSlots = require(ReplicatedStorage.Shared.Combat.SkillSlots)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
+local AssassinSmokeFX = require(script.Parent.AssassinSmokeFX)
+local HeroPose = require(script.Parent.HeroPose)
+local MageSpellFX = require(script.Parent.MageSpellFX)
 
 local ClientConfig = CombatConfig.Client
 
@@ -340,6 +345,95 @@ end
 -- Visual only: an arrow moving along the server's announced line (the server already decides hits).
 local arrows: { [number]: PVInstance } = {}
 
+local arrowStarts: { [PVInstance]: number } = {}
+local arrowStops: { [PVInstance]: number } = {}
+local ARROW_MIN_SECONDS = 0.12 -- an arrow stays on screen at least this long, even point blank
+
+-- Where an archer arrow stops: a cyan flash + ring drawn ON TOP of everything (BillboardGui
+-- AlwaysOnTop), so a point-blank shot into a wolf touching the hero is still seen (Asta 2.12: the
+-- arrow hid inside the wolf, and a particle burst was drawn behind the wolf's body).
+local IMPACT_CYAN = Color3.fromRGB(90, 220, 255)
+local function arrowImpact(at: Vector3)
+	local part = Instance.new("Part")
+	part.Name = "ArrowImpact"
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.Transparency = 1
+	part.Size = Vector3.one * 0.2
+	part.CFrame = CFrame.new(at)
+	part.Parent = workspace
+	local board = Instance.new("BillboardGui")
+	board.AlwaysOnTop = true
+	board.LightInfluence = 0
+	board.Size = UDim2.fromScale(4, 4) -- studs
+	board.Adornee = part
+	board.Parent = part
+	local glow = Instance.new("Frame") -- a bright disc (a plain circle: no image asset to load)
+	glow.BackgroundColor3 = Color3.fromRGB(200, 245, 255)
+	glow.BackgroundTransparency = 0.05
+	glow.BorderSizePixel = 0
+	local round = Instance.new("UICorner")
+	round.CornerRadius = UDim.new(0.5, 0)
+	round.Parent = glow
+	glow.AnchorPoint = Vector2.new(0.5, 0.5)
+	glow.Position = UDim2.fromScale(0.5, 0.5)
+	glow.Size = UDim2.fromScale(0.35, 0.35)
+	glow.Parent = board
+	local ring = Instance.new("Frame")
+	ring.BackgroundTransparency = 1
+	ring.AnchorPoint = Vector2.new(0.5, 0.5)
+	ring.Position = UDim2.fromScale(0.5, 0.5)
+	ring.Size = UDim2.fromScale(0.2, 0.2)
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0.5, 0)
+	corner.Parent = ring
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = IMPACT_CYAN
+	stroke.Thickness = 3
+	stroke.Parent = ring
+	ring.Parent = board
+	local info = TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	TweenService:Create(glow, info, { Size = UDim2.fromScale(0.6, 0.6), BackgroundTransparency = 1 }):Play()
+	TweenService:Create(ring, info, { Size = UDim2.fromScale(0.9, 0.9) }):Play()
+	TweenService:Create(stroke, info, { Transparency = 1 }):Play()
+	Debris:AddItem(part, 0.3)
+end
+
+-- A glowing streak + light on an arrow (any arrow model or the placeholder part).
+local function addArrowGlow(arrow: PVInstance)
+	local holder: BasePart? = if arrow:IsA("BasePart")
+		then arrow
+		elseif arrow:IsA("Model") then (arrow.PrimaryPart or arrow:FindFirstChildWhichIsA("BasePart", true))
+		else nil
+	if not holder then
+		return
+	end
+	local length = math.max(holder.Size.Z, 1)
+	local top = Instance.new("Attachment")
+	top.Position = Vector3.new(0, 0.22, length / 2)
+	top.Parent = holder
+	local bottom = Instance.new("Attachment")
+	bottom.Position = Vector3.new(0, -0.22, length / 2)
+	bottom.Parent = holder
+	local trail = Instance.new("Trail")
+	trail.Attachment0 = top
+	trail.Attachment1 = bottom
+	trail.Lifetime = 0.22
+	trail.Color = ColorSequence.new(Color3.fromRGB(255, 250, 220), Color3.fromRGB(120, 230, 255))
+	trail.Transparency = NumberSequence.new(0.1, 1)
+	trail.WidthScale = NumberSequence.new(1, 0.3)
+	trail.LightEmission = 1
+	trail.FaceCamera = true
+	trail.Parent = holder
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(150, 230, 255)
+	light.Range = 8
+	light.Brightness = 2
+	light.Parent = holder
+end
+
 -- ARI's arrow (copied to ReplicatedStorage.ModelAssets.Projectiles by the server), if the place has it.
 local function arrowTemplate(): Model?
 	local assets = ReplicatedStorage:FindFirstChild(ModelSwapConfig.ReplicatedAssets)
@@ -410,19 +504,29 @@ local function drawProjectile(payload: { [string]: any })
 		arrow = part
 	end
 	arrow:PivotTo(CFrame.lookAt(origin, origin + direction))
+	if isArrow and not SkillSlots.inArena(origin) then
+		addArrowGlow(arrow) -- open world: a bright streak + light so every shot is seen (Asta: 1 frame)
+	end
 	arrow.Parent = workspace
 	arrows[id] = arrow
 	local started = os.clock()
+	arrowStarts[arrow] = started
 	local connection: RBXScriptConnection
 	connection = RunService.RenderStepped:Connect(function()
 		local t = os.clock() - started
-		if t >= lifetime or arrows[id] ~= arrow then
+		local stopAt = arrowStops[arrow]
+		if t >= lifetime or (stopAt and os.clock() >= stopAt) or (arrows[id] ~= arrow and not stopAt) then
+			arrowStops[arrow] = nil
+			arrowStarts[arrow] = nil
 			connection:Disconnect()
 			arrow:Destroy()
 			if arrows[id] == arrow then
 				arrows[id] = nil
 			end
 			return
+		end
+		if stopAt then
+			return -- the hit ended the flight: hold where it struck until the minimum time is up
 		end
 		local position = origin + direction * speed * t
 		arrow:PivotTo(CFrame.lookAt(position, position + direction))
@@ -431,6 +535,13 @@ end
 
 -- Visual only: a ring on the ground where an area attack (arrow rain) will land.
 local function drawArea(payload: { [string]: any })
+	if AssassinSmokeFX.drawsArea(payload) then
+		AssassinSmokeFX.onArea(payload) -- the smoke bomb replaces the disc out here
+		return
+	end
+	if MageSpellFX.drawsArea(payload) then
+		return -- the Cold Burst has its own look
+	end
 	local position, radius, duration = payload.position, payload.radius, payload.duration
 	if typeof(position) ~= "Vector3" or type(radius) ~= "number" or type(duration) ~= "number" then
 		return
@@ -470,6 +581,11 @@ function CombatFeedback.start()
 			local arrow = if type(payload.id) == "number" then arrows[payload.id] else nil
 			if arrow then
 				arrows[payload.id] = nil -- the draw loop sees this and removes it
+				-- ...but never before the eye caught it: a point-blank shot ended in 1-2 frames
+				local started = arrowStarts[arrow]
+				if started then
+					arrowStops[arrow] = math.max(os.clock(), started + ARROW_MIN_SECONDS)
+				end
 			end
 			return
 		elseif kind == "CreatureTell" then
@@ -513,7 +629,9 @@ function CombatFeedback.start()
 		local target = payload.target
 		local amount = payload.amount
 		if typeof(target) == "Instance" and target:IsA("Model") and type(amount) == "number" then
-			flash(target)
+			HeroPose.atImpact(payload, function()
+				flash(target) -- with the blade, not at the end of the windup (HeroPose.ImpactAt)
+			end)
 			-- Magna 7: the finishing blow on a wild creature gets a bigger gold number.
 			local room = target:GetAttribute("Room")
 			local killing = type(payload.health) == "number"
@@ -521,6 +639,25 @@ function CombatFeedback.start()
 				and type(room) == "number"
 				and room >= KillJuiceConfig.FirstRoomId
 			damageNumber(target, amount, killing)
+			-- an archer arrow's hit: the on-top flash at the side facing the archer. From the Hit, not
+			-- ProjectileEnd: a piercing arrow flies on through a point-blank wolf and never "ends" there
+			local attacker, actionId = payload.attacker, payload.actionId
+			if
+				type(actionId) == "string"
+				and string.sub(actionId, 1, 6) == "Archer"
+				and not payload.lingering
+				and typeof(attacker) == "Instance"
+				and attacker:IsA("Model")
+			then
+				local at = anchorOf(target)
+				local from = anchorOf(attacker)
+				if at and from and not SkillSlots.inArena(at.Position) then
+					local toward = from.Position - at.Position
+					local flat = Vector3.new(toward.X, 0, toward.Z)
+					local face = if flat.Magnitude > 0.1 then flat.Unit else Vector3.zero
+					arrowImpact(at.Position + face * 1.2 + Vector3.new(0, 0.5, 0))
+				end
+			end
 		end
 	end)
 end

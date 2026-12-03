@@ -54,6 +54,7 @@ function ShopCard.start()
 		shownAt,
 		if compact then Vector2.new(0, 0.5) else Vector2.new(1, 0.5)
 	)
+	card.Name = "SideCard" -- HudVisibility: quest lines step aside while this shows (not the pocket tiles)
 	card.Visible = false
 	local pop = UiKit.scaler(card)
 	local stroke = card:FindFirstChildOfClass("UIStroke")
@@ -161,11 +162,21 @@ function ShopCard.start()
 
 	-- Supplies strip: one chip per consumable you carry, on the coin row, just left of the coins (the
 	-- gather bag sits just right of them; above was the XP bar's spot: audit 30.11).
+	-- Phones (Asta 3, PR #141): it used the PC spot (y -120), on the second line of long notices and on
+	-- this card's price row. Phones: one row above the phone coin row, left side (the gather bag has the
+	-- coin row's left; the touch buttons own the right).
 	local coins = UiConfig.Coins
+	local chipHeight = if compact then 22 else 26
 	local strip = Instance.new("Frame")
+	strip.Name = "Supplies" -- HudVisibility hides it while a side card (forge / shop) is open
 	strip.AnchorPoint = Vector2.new(1, 1)
-	strip.Position = coins.Position - UDim2.fromOffset(coins.Size.X.Offset / 2 + 8, 0)
-	strip.Size = UDim2.fromOffset(300, 26)
+	strip.Position = if compact
+		then coins.CompactPosition - UDim2.fromOffset(
+			coins.CompactSize.X.Offset / 2 + 8,
+			coins.CompactSize.Y.Offset + 6
+		)
+		else coins.Position - UDim2.fromOffset(coins.Size.X.Offset / 2 + 8, 0)
+	strip.Size = UDim2.fromOffset(300, chipHeight)
 	strip.BackgroundTransparency = 1
 	strip.Parent = gui
 	local stripPop = UiKit.scaler(strip)
@@ -191,16 +202,16 @@ function ShopCard.start()
 				end
 				counts[itemId] = count
 				if count > 0 then
-					local chip = UiKit.panel(strip, UDim2.fromOffset(10, 26), UDim2.new(), Vector2.zero)
+					local chip = UiKit.panel(strip, UDim2.fromOffset(10, chipHeight), UDim2.new(), Vector2.zero)
 					chip.AutomaticSize = Enum.AutomaticSize.X
 					local chipStroke = chip:FindFirstChildOfClass("UIStroke")
 					if chipStroke and typeof(def.Color) == "Color3" then
 						chipStroke.Color = def.Color
 						chipStroke.Transparency = 0.2
 					end
-					local text = UiKit.label(chip, `{def.Label} x{count}`, 13, Theme.BodyFont)
+					local text = UiKit.label(chip, `{def.Label} x{count}`, if compact then 12 else 13, Theme.BodyFont)
 					text.AutomaticSize = Enum.AutomaticSize.X
-					text.Size = UDim2.fromOffset(0, 26)
+					text.Size = UDim2.fromOffset(0, chipHeight)
 					local pad = Instance.new("UIPadding")
 					pad.PaddingLeft = UDim.new(0, 8)
 					pad.PaddingRight = UDim.new(0, 8)

@@ -15,6 +15,9 @@ export type SoundDef = {
 	FadeOut: number?, -- seconds of that fade (default 0.25)
 	-- Per-candidate overrides, used when THAT id is the one that loaded.
 	Overrides: { [number]: { Volume: number?, MaxDuration: number? } }?,
+	Custom: string?, -- our own sound (CustomAudioIds name): tried FIRST once its id is filled in
+	CustomVolume: number?, -- its volume (default Volume)
+	CustomPitch: { number }?, -- its pitch range (default PlaybackSpeed, which is tuned for the placeholder)
 }
 
 export type ActionRule = {
@@ -24,6 +27,20 @@ export type ActionRule = {
 	AtStrike: boolean?, -- true = wait the action's windup (the hit moment), false = at once
 }
 
+-- Per-weapon impact (Combat feel 2.12): until our own file is uploaded the placeholder tick plays,
+-- exactly as before. Pitch ranges differ per weapon so even the placeholder reads a little apart.
+local function impact(custom: string, volume: number, customVolume: number, pitch: { number }): SoundDef
+	return {
+		Ids = { 92090867642655 }, -- PLACEHOLDER: the zap tick HitConfirm uses
+		Volume = volume,
+		RollOffMaxDistance = 70,
+		PlaybackSpeed = pitch,
+		Cooldown = 0.05,
+		Custom = custom,
+		CustomVolume = customVolume,
+	}
+end
+
 local SoundConfig = {
 	MaxSimultaneous = 12, -- live combat sounds on this client; more are skipped
 	RollOffMinDistance = 8, -- full volume inside this
@@ -31,6 +48,8 @@ local SoundConfig = {
 	-- A "Hit" this close (studs) to a tracked archer arrow's current point is THAT arrow's hit: it plays
 	-- ArrowHit there instead of HitConfirm (one sound per hit, MAX 17.11).
 	ArrowHitMatchRadius = 6,
+	-- Seconds a sound may take to really load before the next candidate is tried.
+	LoadTimeout = 6,
 
 	Events = {
 		Swing = { -- warrior Storm Slash (combo steps)
@@ -78,6 +97,10 @@ local SoundConfig = {
 			RollOffMaxDistance = 60,
 			PlaybackSpeed = { 1.6, 1.8 },
 			Cooldown = 0.06,
+			-- Our arrow thwack (2.12, Asta 3 v123: Archer hits had no real impact sound).
+			Custom = "lo_hit_arrow",
+			CustomVolume = 0.5,
+			CustomPitch = { 0.95, 1.1 },
 		},
 		MageCast = { -- mage casts (combo, wall, cold)
 			Ids = { 93989620006639, 74295042381271 },
@@ -94,7 +117,26 @@ local SoundConfig = {
 			PlaybackSpeed = { 1.4, 1.4 },
 			Cooldown = 0.07,
 		},
+		-- Our files' volumes are evened out by Asta 3's measured loudness (2.12): blade -22.1 dB, blunt
+		-- -9.7 dB (12.4 dB hotter: x0.24, then a touch more weight), magic -23.7 dB (x1.2).
+		HitBlade = impact("lo_hit_blade", 0.5, 0.5, { 0.95, 1.1 }), -- sword / daggers: a meaty slash
+		HitBlunt = impact("lo_hit_blunt", 0.6, 0.14, { 0.9, 1.0 }), -- the tank's maces / fists: a heavy thud
+		HitMagic = impact("lo_hit_magic", 0.45, 0.6, { 1.0, 1.1 }), -- mage bolts / bursts: a crackling pop
 	} :: { [string]: SoundDef },
+
+	-- Hit (damage landed) -> impact sound by the ATTACK's action id, first match wins; no match =
+	-- HitConfirm. Archer arrows keep ArrowHit (matched by position). Burn / wall ticks (lingering)
+	-- stay on the quiet HitConfirm so a DoT never sounds like a swing landing.
+	HitRules = {
+		{ Pattern = "^ClassWarrior", Sound = "HitBlade" },
+		{ Pattern = "^ClassAssassin", Sound = "HitBlade" },
+		{ Pattern = "^ClassTank", Sound = "HitBlunt" },
+		{ Pattern = "^ClassMage", Sound = "HitMagic" },
+		{ Pattern = "^Warrior", Sound = "HitBlade" },
+		{ Pattern = "^Assassin", Sound = "HitBlade" },
+		{ Pattern = "^Tank", Sound = "HitBlunt" },
+		{ Pattern = "^Mage", Sound = "HitMagic" },
+	} :: { { Pattern: string, Sound: string } },
 
 	-- AttackStarted -> sound, first matching rule wins (ids: src/shared/Kits).
 	ActionRules = {

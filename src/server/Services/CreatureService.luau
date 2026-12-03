@@ -39,6 +39,7 @@ local StatusService = require(script.Parent.StatusService)
 local KitService = require(script.Parent.KitService)
 local Perf = require(script.Parent.Perf)
 local QueryParams = require(script.Parent.QueryParams)
+local RingLimit = require(script.Parent.RingLimit)
 local Remotes = require(script.Parent.Remotes)
 
 type CreatureType = WaveConfig.CreatureType
@@ -67,6 +68,7 @@ export type Creature = {
 	attackId: string,
 	leapId: string?,
 	chargeId: string?, -- a non-Charger's charge (W10 phase 3)
+	rangedId: string?, -- a ranged poke (W10), def.Ranged
 	leapOpen: boolean, -- Phases: closed until a phase opens it
 	chargeOpen: boolean,
 	phase: number, -- index into def.Phases of the last phase entered (0 = none yet)
@@ -94,7 +96,11 @@ export type Creature = {
 	wasDiving: boolean, -- flyers: was in the dive windup last frame
 	lowUntil: number, -- flyers: stays low (no movement) until this os.clock() after a dive
 	diveSpot: Vector3?, -- flyers: the dive's goal, LOCKED at windup start (QUINN: a homing dive can't be dodged)
-	diveTarget: Model?, -- flyers: who the current dive windup is against (one diver per target)
+	diveTarget: Model?, -- who the current dive / ground gap-close is against (one per target)
+	chaseTarget: Model?, -- the target its chase slot belongs to (nil = holds no slot)
+	chaseSlot: number?, -- 1..ChaseInnerSlots on the inner ring, or 0 = waiting on the outer ring
+	chaseAngle: number, -- that slot's angle, or where it is circling while it waits
+	chaseHolding: boolean, -- inside the ring: standing still until the target passes ring + band
 	armorBroken: boolean,
 	dotCarry: number,
 	alive: boolean,
@@ -112,6 +118,11 @@ local FLYER_ROOM_MARGIN = 4 -- studs a flyer keeps from its room's walls and bar
 local Limits = WaveConfig.Limits
 
 local CreatureService = {}
+
+-- The workspace folder every live creature sits in. Other services watch it (ZoneMonsterService), so
+-- the name lives here, beside the code that creates it, and is written down nowhere else. It is NOT
+-- ModelSwapConfig.CreaturesFolder: that one names the TEMPLATE folder inside ServerStorage.Models.
+CreatureService.FOLDER_NAME = "Creatures"
 
 local creatures: { [Model]: Creature } = {} -- every creature model still in the world (alive or corpse)
 local diedCallbacks: { DiedCallback } = {}
@@ -258,6 +269,7 @@ function CreatureService.spawn(
 		attackId = Creatures.attackId(typeId),
 		leapId = if def.Leap then Creatures.leapId(typeId) else nil,
 		chargeId = if def.Charge then Creatures.chargeId(typeId) else nil,
+		rangedId = if def.Ranged then Creatures.rangedId(typeId) else nil,
 		leapOpen = not phaseOpens(def, "EnableLeap"),
 		chargeOpen = not phaseOpens(def, "EnableCharge"),
 		phase = 0,
@@ -287,6 +299,10 @@ function CreatureService.spawn(
 		lowUntil = 0,
 		diveSpot = nil,
 		diveTarget = nil,
+		chaseTarget = nil,
+		chaseSlot = nil,
+		chaseAngle = 0,
+		chaseHolding = false,
 		alive = true,
 	}
 	creatures[model] = creature
@@ -340,18 +356,14 @@ function CreatureService.bossAlive(runId: number, wave: number): boolean
 	return false
 end
 
--- Removes every creature (alive or corpse) right away.
+-- Removes every arena run creature (alive or corpse) right away. Open-world creatures (negative
+-- runId: camps, packs, elites, Gnarlhorn, the world boss) are never touched (audit 2.12 #1).
 function CreatureService.clearAll()
-	for model in creatures do
-		creatures[model] = nil
-		model:Destroy()
-	end
-end
-
--- Removes the living creatures of one wave (wave timeout safety net).
-function CreatureService.clearWave(runId: number, wave: number)
 	for model, creature in creatures do
-		if creature.runId == runId and creature.wave == wave then
+		if creature.runId >= 0 then
+			-- Dead like despawn() makes it, or its chase slot reads as held by a living creature for
+			-- ever (QUINN 3.12: after /dbg killall, nine melee creatures waited and none attacked).
+			creature.alive = false
 			creatures[model] = nil
 			model:Destroy()
 		end
@@ -568,15 +580,27 @@ local function pathLogging(creature: Creature): boolean
 end
 
 -- Debug: which creature types print path timing ("all", "off", or one type id).
-function CreatureService.setPathLog(which: string)
+-- Returns what is watched after the change, so /dbg can say it back (QUINN: a command that
+-- silently does nothing costs a whole timed run).
+function CreatureService.setPathLog(which: string): string
 	if which == "off" then
 		pathLogAll = false
 		table.clear(pathLogTypes)
 	elseif which == "all" then
 		pathLogAll = true
 	else
+		pathLogAll = false -- narrowing down after "all": stop printing for everything else
 		pathLogTypes[which] = true
 	end
+	if pathLogAll then
+		return "every creature type"
+	end
+	local watched: { string } = {}
+	for typeId in pathLogTypes do
+		table.insert(watched, typeId)
+	end
+	table.sort(watched)
+	return if #watched == 0 then "nothing (off)" else table.concat(watched, ", ")
 end
 
 local function computePath(creature: Creature, goal: Vector3, reason: string)
@@ -673,6 +697,8 @@ end
 
 -- Ground creatures walk/jump toward `goal`; flyers just get a new fly goal.
 local function moveToward(creature: Creature, goal: Vector3)
+	-- While a closing ring is up (room 12), nothing walks or flies out of it (RingLimit).
+	goal = RingLimit.clamp(goal)
 	local humanoid = creature.humanoid
 	if not humanoid then
 		creature.flyGoal = goal
@@ -887,6 +913,116 @@ local function despawn(creature: Creature, reason: string)
 	creature.alive = false
 	creatures[creature.model] = nil
 	creature.model:Destroy()
+end
+
+-- the chase ring (DANA 2.12) -------------------------------------------------
+--
+-- A ground melee creature walks to a SLOT on a ring around its target, not to the target's feet.
+-- Four creatures hold the inner ring; the rest circle one ring further out and do not attack. That
+-- is what makes a guard worth pressing: a readable perimeter instead of a pile of bodies on one
+-- point (QUINN measured five W16 inside 4.5 studs of one spot, where position and guard mean
+-- nothing). Spitters and flyers are exempt - a spitter's job is to stand off, and flyers have their
+-- own ring and dive queue, which this is modelled on.
+
+local OUTER_SLOT = 0
+
+local function usesChaseRing(def: CreatureType): boolean
+	return def.Role ~= "Spitter" and def.Role ~= "Flyer"
+end
+
+-- Where this creature stops. Its reach is measured from AttackOrigin (W3 / W13 strike 1.6-1.9 studs
+-- ahead of their centre), so the ceiling counts that forward offset. When the preferred air gap does
+-- not fit under the reach (small biters: W11, W20, W26) the reach wins and it stands a little closer;
+-- only a body that cannot fit at all is a config error (Validator, ChaseRingMinGap).
+local function chaseRing(def: CreatureType): number
+	local floor = def.BodySize.X / 2 + Ai.ChaseRingBodyGap
+	local forward = if def.AttackOrigin then math.max(def.AttackOrigin.Z, 0) else 0
+	local ceiling = def.AttackRange + forward - Ai.ChaseRingRangeSlack
+	if floor >= ceiling then
+		return math.max(ceiling, 0.5)
+	end
+	return math.clamp(def.AttackRange * Ai.ChaseRingRangeShare, floor, ceiling)
+end
+
+-- target -> the creatures holding its inner slots, by slot index. Weak keys: a dead player's entry
+-- goes with the model.
+local innerSlots: { [Model]: { [number]: Creature } } = setmetatable({}, { __mode = "k" }) :: any
+
+-- A slot is free unless a LIVING creature still claims that exact slot on that exact target. No
+-- cleanup hook is needed: death, a new target and a lost target all show up here as a stale holder.
+local function slotHeld(target: Model, index: number, by: Creature): boolean
+	local slots = innerSlots[target]
+	local holder = if slots then slots[index] else nil
+	if not holder or holder == by then
+		return false
+	end
+	return holder.alive and holder.chaseTarget == target and holder.chaseSlot == index
+end
+
+local function takeSlot(creature: Creature, target: Model, index: number): number
+	local slots = innerSlots[target] or {}
+	innerSlots[target] = slots
+	slots[index] = creature
+	creature.chaseSlot = index
+	creature.chaseAngle = (index - 1) / Ai.ChaseInnerSlots * math.pi * 2
+	return index
+end
+
+-- Claims (or keeps) a slot and returns its index, OUTER_SLOT when all four are taken. A creature
+-- keeps its slot while it stays on the same target, so the perimeter does not reshuffle every tick,
+-- and it takes the free slot nearest the angle it arrived from, so it does not cross the fight to
+-- reach one.
+local function claimChaseSlot(creature: Creature, target: Model, from: Vector3, at: Vector3): number
+	local approach = math.atan2(from.Z - at.Z, from.X - at.X)
+	local kept = creature.chaseSlot
+	if creature.chaseTarget == target and kept then
+		if kept ~= OUTER_SLOT then
+			return kept
+		end
+		-- Still waiting: move up if a slot has come free, otherwise keep circling.
+		for index = 1, Ai.ChaseInnerSlots do
+			if not slotHeld(target, index, creature) then
+				return takeSlot(creature, target, index)
+			end
+		end
+		creature.chaseAngle += Ai.ChaseOuterCircleRadians * Ai.TickSeconds
+		return OUTER_SLOT
+	end
+	creature.chaseTarget = target
+	local best: number? = nil
+	local bestGap = math.huge
+	for index = 1, Ai.ChaseInnerSlots do
+		if slotHeld(target, index, creature) then
+			continue
+		end
+		local angle = (index - 1) / Ai.ChaseInnerSlots * math.pi * 2
+		local gap = math.abs((angle - approach + math.pi) % (math.pi * 2) - math.pi)
+		if gap < bestGap then
+			best, bestGap = index, gap
+		end
+	end
+	if best then
+		return takeSlot(creature, target, best)
+	end
+	creature.chaseSlot = OUTER_SLOT
+	creature.chaseAngle = approach
+	return OUTER_SLOT
+end
+
+-- Gives a slot back. Called when a creature loses its target, is recalled, or turns out not to be
+-- able to reach what it holds a slot against: without this, one creature stuck behind a wall would
+-- keep a quarter of the perimeter and the waiters would circle for ever - the same shape of
+-- soft-lock as the spawn queue that broke wave 26.
+local function releaseChaseSlot(creature: Creature)
+	creature.chaseTarget = nil
+	creature.chaseSlot = nil
+	creature.chaseHolding = false
+end
+
+-- The spot that slot stands on. A waiter's ring is ChaseOuterRingStuds wider.
+local function chaseSpot(creature: Creature, at: Vector3, ring: number): Vector3
+	local radius = if creature.chaseSlot == OUTER_SLOT then ring + Ai.ChaseOuterRingStuds else ring
+	return at + Vector3.new(math.cos(creature.chaseAngle), 0, math.sin(creature.chaseAngle)) * radius
 end
 
 -- Clear ground for `creature` at the target's level, on a ring around the target and in sight of it.
@@ -1202,7 +1338,15 @@ local function think(creature: Creature)
 	creature.target = target
 	local targetRoot = if target then getRoot(target) else nil
 	if not target or not targetRoot then
-		if (root.Position - creature.spawnPosition).Magnitude > 4 then
+		releaseChaseSlot(creature) -- nothing to stand around: the slot goes back to the pool
+		-- No target: walk home - except an arena BOSS, which holds its ground (Ai.BossHoldsGroundMidWave).
+		-- A leash recall (leashed) still walks it home, and camp creatures (room ids above the arena's,
+		-- ArenaService.setRegion) are untouched. "No target" is already exempt from the stuck clock.
+		local holdsGround = Ai.BossHoldsGroundMidWave
+			and def.Role == "Boss"
+			and not leashed
+			and creature.room <= ArenaService.ROOM_COUNT
+		if not holdsGround and (root.Position - creature.spawnPosition).Magnitude > 4 then
 			moveToward(creature, creature.spawnPosition)
 		else
 			stopMoving(creature)
@@ -1211,8 +1355,23 @@ local function think(creature: Creature)
 	end
 	if (root.Position - creature.spawnPosition).Magnitude > def.LeashRange then
 		creature.target = nil
+		releaseChaseSlot(creature) -- recalled home: same
 		creature.leashedUntil = os.clock() + 2
 		moveToward(creature, creature.spawnPosition)
+		return
+	end
+
+	-- THE RING WINS, FOR EVERY ROLE, before any of them decides anything (QUINN 2.12: the Seer
+	-- WALKED out, stood 10.6 studs beyond the wall and went Idle for 34 s). The ring SHRINKS, so a
+	-- creature standing legally at 40 studs is suddenly outside without having moved - and every
+	-- role ends its turn the same way, by stopping once its target is in reach. A spitter's reach is
+	-- 55, so from out there it simply stood and shot. My first pass put this rule inside the melee
+	-- branch, which a spitter never enters: that was the bug.
+	-- Walking back in comes before leaping, charging, shooting or standing off.
+	if RingLimit.outside(root.Position) then
+		creature.progressAt = os.clock() -- coming back in is progress, not a stall
+		face(creature, targetRoot.Position)
+		moveToward(creature, targetRoot.Position) -- clamped: the nearest spot inside the ring
 		return
 	end
 
@@ -1238,15 +1397,34 @@ local function think(creature: Creature)
 	if leap and leapId and creature.leapOpen and not targetTooHigh then
 		local flatDistance = flatToTarget.Magnitude
 		local inLeapRange = flatDistance >= leap.MinRange and flatDistance <= leap.MaxRange
+		local leapTravel = math.min(flatDistance, leap.MaxDistance)
+		local leapAllowed = math.min(leapTravel, RingLimit.maxTravel(root.Position, facing))
 		if
 			inLeapRange
-			and MovementService.wallClearance(model, facing, math.min(flatDistance, leap.MaxDistance), leap.Height) >= Ai.GapCloseMinClearStuds
+			-- SHORTENED BY THE RING, not refused by it (QUINN: W27 used neither its leap nor its
+			-- charge once in a 257 s wave, because a flight that long cannot fit a 24-stud limit in
+			-- any direction, so a yes/no test said no every time). The flight travels as far as the
+			-- ring allows, and only one shortened below GapCloseMinUsefulStuds is dropped - a 3-stud
+			-- charge is a stumble, not a charge. Yanking a creature back mid-air is still never done.
+			and leapAllowed >= Ai.GapCloseMinUsefulStuds
+			and MovementService.wallClearance(model, facing, leapAllowed, leap.Height) >= Ai.GapCloseMinClearStuds
 			and ActionState.cooldownReady(model, leapId)
 			and HitQuery.hasLineOfSight(root, HealthService.get(target) :: Combatant)
+			-- ONE gap-closer at a time, the flyers' queue reused as it stands (DANA 2.12): two
+			-- charges from two directions are a hit you cannot dodge. Same table, same gap.
+			and not diveBlocked(creature, target)
 		then
+			creature.diveTarget = target -- taken until this leap ends (endDive then starts the gap)
 			stopMoving(creature)
 			face(creature, targetRoot.Position)
-			local reason = AttackService.tryStartAction(model, leapId, facing, target, 1)
+			local reason = AttackService.tryStartAction(
+				model,
+				leapId,
+				facing,
+				target,
+				1,
+				if leapAllowed < leapTravel then leapAllowed else nil
+			)
 			if reason and reason ~= "on cooldown" then
 				CombatLog.line(model, target, leapId, 0, `rejected:{reason}`)
 			end
@@ -1267,6 +1445,7 @@ local function think(creature: Creature)
 	-- A non-Charger's charge (W10 phase 3), after the leap on purpose: only inside its range band.
 	local charge = def.Charge
 	local chargeId = creature.chargeId
+	local chargeAllowed = if charge then math.min(charge.Distance, RingLimit.maxTravel(root.Position, facing)) else 0
 	if
 		charge
 		and chargeId
@@ -1276,15 +1455,48 @@ local function think(creature: Creature)
 		and distance <= charge.MaxRange
 		and ActionState.cooldownReady(model, chargeId)
 		and HitQuery.hasLineOfSight(root, targetCombatant)
-		and MovementService.wallClearance(model, facing, charge.Distance, 0) >= Ai.GapCloseMinClearStuds
+		and chargeAllowed >= Ai.GapCloseMinUsefulStuds -- shortened by the ring, not refused
+		and MovementService.wallClearance(model, facing, chargeAllowed, 0) >= Ai.GapCloseMinClearStuds
+		and not diveBlocked(creature, target) -- the same one-at-a-time queue as the leap
 	then
+		creature.diveTarget = target
 		stopMoving(creature)
 		face(creature, targetRoot.Position)
-		local reason = AttackService.tryStartAction(model, chargeId, facing, target, 1)
+		local reason = AttackService.tryStartAction(
+			model,
+			chargeId,
+			facing,
+			target,
+			1,
+			if chargeAllowed < charge.Distance then chargeAllowed else nil
+		)
 		if reason and reason ~= "on cooldown" then
 			CombatLog.line(model, target, chargeId, 0, `rejected:{reason}`)
 		end
 		creature.progressAt = os.clock()
+		return
+	end
+
+	-- A ranged poke (W10), after the leap and the charge on purpose: those two close the gap, and
+	-- this one is what makes standing off cost something while they cool. No height check, unlike
+	-- them - a ray reaches the dais, which is the point - and no phase gate (WaveConfig).
+	local ranged = def.Ranged
+	local rangedId = creature.rangedId
+	if
+		ranged
+		and rangedId
+		and distance >= ranged.MinRange
+		and distance <= ranged.MaxRange
+		and ActionState.cooldownReady(model, rangedId)
+		and HitQuery.hasLineOfSight(root, targetCombatant)
+	then
+		stopMoving(creature)
+		face(creature, targetRoot.Position)
+		local reason = AttackService.tryStartAction(model, rangedId, facing, target, 1)
+		if reason and reason ~= "on cooldown" then
+			CombatLog.line(model, target, rangedId, 0, `rejected:{reason}`)
+		end
+		creature.progressAt = os.clock() -- standing still to shoot is not "stuck"
 		return
 	end
 
@@ -1304,15 +1516,40 @@ local function think(creature: Creature)
 			end
 		end
 	elseif def.Role == "Charger" then
+		-- On the chase ring like every ground melee creature (QUINN 3.12: three W13 stood 0.3-1.8
+		-- studs inside the player in wave 16, making seven attackers instead of four). Only a slot
+		-- holder charges, through the same one-gap-closer-at-a-time queue as the leap, and after a
+		-- charge it steps back out to its slot instead of standing in the player.
 		local visible = HitQuery.hasLineOfSight(root, targetCombatant)
-		if ready and visible and distance <= (def.ChargeTriggerRange or def.AttackRange) then
+		local ring = chaseRing(def)
+		local waiting = claimChaseSlot(creature, target, root.Position, targetRoot.Position) == OUTER_SLOT
+		local flat = flatToTarget.Magnitude
+		if waiting then
+			creature.progressAt = os.clock() -- waiting on purpose is not "stuck"
+			face(creature, targetRoot.Position)
+			moveToward(creature, chaseSpot(creature, targetRoot.Position, ring))
+		elseif
+			ready
+			and visible
+			and distance <= (def.ChargeTriggerRange or def.AttackRange)
+			and not diveBlocked(creature, target)
+		then
+			creature.diveTarget = target -- taken until this charge ends (endDive then starts the gap)
 			stopMoving(creature)
 			attack(creature, target, targetRoot)
+		elseif flat < ring - Ai.ChaseStepOutStuds then
+			creature.progressAt = os.clock() -- stepping back out is progress, not a stall
+			moveToward(creature, chaseSpot(creature, targetRoot.Position, ring))
+		elseif flat <= ring + Ai.ChaseReapproachStuds then
+			creature.progressAt = os.clock() -- on its slot, waiting for the charge to come back
+			stopMoving(creature)
+			face(creature, targetRoot.Position)
 		else
 			if creature.humanoid and handleUnreachable(creature, targetRoot) then
+				releaseChaseSlot(creature)
 				return
 			end
-			moveToward(creature, targetRoot.Position)
+			moveToward(creature, chaseSpot(creature, targetRoot.Position, ring))
 		end
 	elseif def.Role == "Flyer" then
 		local flat = Vector3.new(toTarget.X, 0, toTarget.Z).Magnitude
@@ -1338,26 +1575,56 @@ local function think(creature: Creature)
 		local reachFrom = if origin
 			then (CFrame.lookAt(root.Position, root.Position + facing) * CFrame.new(origin.X, origin.Y, -origin.Z)).Position
 			else root.Position
-		if (targetRoot.Position - reachFrom).Magnitude <= def.AttackRange then
+		local onRing = usesChaseRing(def)
+		local ring = if onRing then chaseRing(def) else 0
+		local waiting = onRing and claimChaseSlot(creature, target, root.Position, targetRoot.Position) == OUTER_SLOT
+		if creature.chaseHolding and flatToTarget.Magnitude > ring + Ai.ChaseReapproachStuds then
+			creature.chaseHolding = false -- the target left the band: chase again
+		end
+		-- Standing INSIDE its ring (a leap or charge lands on the target's feet, or the player walked
+		-- into it): step back out to the slot rather than hold there (QUINN 3.12: W19 stood at 0.0
+		-- studs for 30 s, and was back at 0.0 within 8 s of a 15-stud teleport).
+		-- A ready swing still comes first, so a player who hugs a creature is not a free ride: it
+		-- strikes, then uses its cooldown to back out.
+		local inReach = (targetRoot.Position - reachFrom).Magnitude <= def.AttackRange
+		local tooClose = onRing and not waiting and flatToTarget.Magnitude < ring - Ai.ChaseStepOutStuds
+		if tooClose and not (ready and inReach) then
+			creature.progressAt = os.clock() -- stepping back out is progress, not a stall
+			creature.chaseHolding = false
+			face(creature, targetRoot.Position)
+			moveToward(creature, chaseSpot(creature, targetRoot.Position, ring))
+		elseif inReach and not waiting then
 			creature.progressAt = os.clock()
 			creature.unreachableSince = nil
 			creature.repathed = false
+			creature.chaseHolding = true -- stopped here: hold until the target passes ring + band
 			stopMoving(creature)
 			if ready then
 				attack(creature, target, targetRoot)
 			else
 				face(creature, targetRoot.Position)
 			end
-		else
+		elseif waiting then
+			-- Its turn has not come. It keeps its distance and CIRCLES (chaseAngle drifts), so the
+			-- fight stays alive to look at while only four creatures press the player.
+			creature.progressAt = os.clock() -- waiting on purpose is not "stuck"
+			face(creature, targetRoot.Position)
+			moveToward(creature, chaseSpot(creature, targetRoot.Position, ring))
+		elseif creature.chaseHolding then
+			-- Inside the ring but out of reach (the target is above or below it): stand rather than
+			-- shiver. The unreachable rules do the actual work of getting to it.
 			if creature.humanoid and handleUnreachable(creature, targetRoot) then
+				releaseChaseSlot(creature) -- it cannot reach this one: free the slot for one that can
 				return
 			end
-			local goal = targetRoot.Position
-			if def.Role == "SwarmBiter" and distance > def.AttackRange * 2 then
-				-- Spread out: each biter heads for its own spot around the target.
-				goal += Vector3.new(math.cos(creature.swarmAngle), 0, math.sin(creature.swarmAngle)) * Ai.SwarmRingRadius
+			stopMoving(creature)
+			face(creature, targetRoot.Position)
+		else
+			if creature.humanoid and handleUnreachable(creature, targetRoot) then
+				releaseChaseSlot(creature)
+				return
 			end
-			moveToward(creature, goal)
+			moveToward(creature, if onRing then chaseSpot(creature, targetRoot.Position, ring) else targetRoot.Position)
 		end
 	end
 end
@@ -1713,7 +1980,11 @@ local function onDied(combatant: Combatant)
 			local offset = Ai.SplitSpawnOffset
 			local spot =
 				Vector3.new(position.X + math.cos(angle) * offset, ground, position.Z + math.sin(angle) * offset)
-			CreatureService.spawn(split.Type, spot, creature.wave, creature.runId, 1, creature.room)
+			local half = CreatureService.spawn(split.Type, spot, creature.wave, creature.runId, 1, creature.room)
+			local campDamage = creature.model:GetAttribute("CampDamageScale")
+			if half and campDamage ~= nil then
+				half:SetAttribute("CampDamageScale", campDamage)
+			end
 		end
 	end
 	-- A real model with a death fall (attribute CorpseFadeDelay, seconds) fades only after the fall.
@@ -1773,16 +2044,23 @@ function CreatureService.start()
 			CombatLog.line(nil, target, "shatter", 0, "armor broken")
 		end
 	end)
+	-- Collision groups (the whole game's matrix lives here, because this is where it started):
+	--   Players x Creatures = off: no riding flyers, no standing on swarms.
+	--   Shots x Decor = off: a cast that belongs to "Shots" passes straight through decor props, which
+	--     a raycast does NOT do by CanQuery alone (see CombatConfig.CollisionGroups). Registered
+	--     before TownService / WildService / CampLairs build anything, so no part is ever given an
+	--     unregistered group.
 	local groups = CombatConfig.CollisionGroups
-	for _, name in { groups.Players, groups.Creatures } do
+	for _, name in { groups.Players, groups.Creatures, groups.Decor, groups.Shots } do
 		if not PhysicsService:IsCollisionGroupRegistered(name) then
 			PhysicsService:RegisterCollisionGroup(name)
 		end
 	end
 	PhysicsService:CollisionGroupSetCollidable(groups.Players, groups.Creatures, false)
+	PhysicsService:CollisionGroupSetCollidable(groups.Shots, groups.Decor, false)
 
 	local newFolder = Instance.new("Folder")
-	newFolder.Name = "Creatures"
+	newFolder.Name = CreatureService.FOLDER_NAME
 	newFolder.Parent = workspace
 	folder = newFolder
 

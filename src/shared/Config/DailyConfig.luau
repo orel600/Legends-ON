@@ -21,6 +21,7 @@ local DailyConfig = {
 		{ Coins = 200, Xp = 200 },
 	} :: { Reward },
 	ShowDelay = 2, -- seconds after the HUD is free before the card pops (lets the screen settle)
+	FightRange = 45, -- studs: no card while a living creature is this close (Zora 2)
 
 	-- Player-facing English.
 	Text = {
