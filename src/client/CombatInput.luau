@@ -239,22 +239,61 @@ local function stepToward(target: Model)
 	local radius = math.min(math.max(size.X, size.Z) / 2, 6)
 	local distance = Vector3.new(offset.X, 0, offset.Z).Magnitude
 	local step = math.min(distance - radius - cfg.EdgeGap, cfg.MaxStuds)
-	-- nothing in the way at chest and knee height (the enemy itself counts: stop short of it)
+	if step < cfg.MinStuds then
+		return
+	end
+	-- nothing in the way: a body-wide box swept from just above the floor to the chest (the enemy
+	-- itself counts: stop short of it). Asta 3 on #150: single rays missed a low 1.2-stud fence and a
+	-- pillar just off the line. Walkable slopes (hit facing mostly up) don't stop it; nor do stairs:
+	-- a block whose top is at most MaxStepUp above the current level is climbed (the box restarts
+	-- above it), anything taller stops the step. Non-solid parts (plants) are ignored.
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = { character }
-	for _, height in { 0, -1.5 } do
+	params.RespectCanCollide = true
+	-- the floor you stand on: a ray straight down (the real floor, whatever the rig's HipHeight;
+	-- root size + HipHeight is only the fallback)
+	local standDepth = root.Size.Y / 2 + humanoid.HipHeight
+	local ground = workspace:Raycast(root.Position, Vector3.new(0, -(standDepth + 1), 0), params)
+	local level = if ground then ground.Position.Y else root.Position.Y - standDepth
+	local top = root.Position.Y + 1
+	local settled = false
+	local lastHit: RaycastResult? = nil
+	for _ = 1, cfg.MaxStairs + 1 do
+		local bottom = level + cfg.FloorClearance
+		if top - bottom < 0.5 then
+			return -- climbed too high for this swing
+		end
+		local centre = Vector3.new(root.Position.X, (bottom + top) / 2, root.Position.Z)
+		local box = Vector3.new(cfg.BodyWidth, top - bottom, 0.2)
+		local from = CFrame.lookAt(centre, centre + direction)
+		local hit = workspace:Blockcast(from, box, direction * (step + cfg.WallGap), params)
+		if not hit or hit.Normal.Y >= 0.7 then
+			settled = true
+			break
+		end
+		-- the top of what we met, just past the contact; only the same part counts (a wall taller
+		-- than the probe start would let it fall through to the floor behind)
+		local probeAt = Vector3.new(hit.Position.X, top, hit.Position.Z) + direction * 0.2
+		local probe = workspace:Raycast(probeAt, Vector3.new(0, -(top - bottom + 0.2), 0), params)
+		lastHit = hit
+		local rise = if probe and probe.Instance == hit.Instance then probe.Position.Y - level else math.huge
+		if rise > cfg.MaxStepUp or rise < 0.05 then
+			step = hit.Distance - cfg.WallGap
+			if step < cfg.MinStuds then
+				return
+			end
+			settled = true
+			break
+		end
+		level += rise -- a stair: look again from on top of it
+	end
+	if not settled then
+		-- more stairs than one swing climbs: step up to the last one met instead of not at all
+		step = if lastHit then lastHit.Distance - cfg.WallGap else 0
 		if step < cfg.MinStuds then
 			return
 		end
-		local from = root.Position + Vector3.new(0, height, 0)
-		local hit = workspace:Raycast(from, direction * (step + cfg.WallGap), params)
-		if hit and hit.Instance.CanCollide then
-			step = hit.Distance - cfg.WallGap
-		end
-	end
-	if step < cfg.MinStuds then
-		return
 	end
 	-- ground under the landing spot (no sliding off ledges)
 	local below = humanoid.HipHeight + root.Size.Y / 2 + cfg.LedgeDrop

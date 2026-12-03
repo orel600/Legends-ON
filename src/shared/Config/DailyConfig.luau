@@ -20,6 +20,24 @@ local DailyConfig = {
 		{ Coins = 90 },
 		{ Coins = 200, Xp = 200 },
 	} :: { Reward },
+	-- Streak tile icons (ARI, 32 px), by day. Uploaded to the LegendsOn group 3.12.2026 as Decals
+	-- (art/ui/icons/asset-ids.json, import-manifest rows 79-86). Day 7 uses the wide 3:2 icon
+	-- (Day7Wide); Days[7] is the square fallback if the wide one is set to "".
+	-- These are the IMAGE ids behind the uploaded Decals (QUINN 3.12): a Decal id renders blank.
+	Icons = {
+		Days = {
+			"rbxassetid://115247777569809",
+			"rbxassetid://75857587354996",
+			"rbxassetid://76928838475031",
+			"rbxassetid://81805258881689",
+			"rbxassetid://76698696038749",
+			"rbxassetid://110851855670434",
+			"rbxassetid://113546444606473",
+		},
+		Day7Wide = "rbxassetid://80053745873993",
+		Size = 32,
+		WideSize = Vector2.new(48, 32),
+	},
 	ShowDelay = 2, -- seconds after the HUD is free before the card pops (lets the screen settle)
 	FightRange = 45, -- studs: no card while a living creature is this close (Zora 2)
 	-- Asta 3.12: never at low health or right after a hit (it opened at 4 / 120 HP after a fight)
