@@ -43,7 +43,39 @@ local AnimationConfig = {
 	StudioLocalClips = true, -- Studio: register the KeyframeSequences locally (false = Studio acts live)
 	-- ReplicatedStorage.<each of these> (default.project.json mounts one folder per kit).
 	StudioClipsFolders = { "WarriorClips", "TankClips", "ArcherClips", "MageClips", "AssassinClips" },
-	AssetIds = {} :: { [string]: number }, -- clip name -> uploaded id (Orel's yes first)
+	-- clip name -> uploaded id. Warrior + Tank uploaded to group LegendsOn 3.12 (Nir's OK); they play
+	-- only on a rigged visual, so nothing changes while ModelSwapConfig.HeroVisuals is off.
+	AssetIds = {
+		Tank_Combo1 = 124978939078194,
+		Tank_Combo2 = 80620753355092,
+		Tank_Combo3 = 117642227496615,
+		Tank_EarthBreaker_ChargeHold = 74207989504301,
+		Tank_EarthBreaker_ChargeStart = 133620216294087,
+		Tank_EarthBreaker_Release = 109367809992001,
+		Tank_Guard_Loop = 72556357499498,
+		Tank_Guard_Raise = 120030096525692,
+		Tank_Hook = 138607559606910,
+		Tank_Throw = 125475122734459,
+		Warrior_Combo3_Hit1_Recover = 135769828631809,
+		Warrior_Combo3_Hit1_Strike = 129488131279952,
+		Warrior_Combo3_Hit1_Windup = 112912949324723,
+		Warrior_Combo3_Hit2_Recover = 121128984148442,
+		Warrior_Combo3_Hit2_Strike = 76787876245030,
+		Warrior_Combo3_Hit2_Windup = 125606210819018,
+		Warrior_Combo3_Hit3_Recover = 103995008524591,
+		Warrior_Combo3_Hit3_Strike = 75783255305595,
+		Warrior_Combo3_Hit3_Windup = 88584570060285,
+		Warrior_Guard_Loop = 109083595450893,
+		Warrior_Guard_Raise = 137421455399042,
+		Warrior_Lunge_Recover = 136079170579547,
+		Warrior_Lunge_Strike = 102781329563594,
+		Warrior_Lunge_Windup = 133003805156182,
+		Warrior_Whirlwind_ChargeHold = 124113847843927,
+		Warrior_Whirlwind_ChargeStart = 73603262517426,
+		Warrior_Whirlwind_Release_Recover = 96164153097861,
+		Warrior_Whirlwind_Release_Strike = 125595146729462,
+		Warrior_Whirlwind_Release_Windup = 119894979694376,
+	} :: { [string]: number },
 	LoadTimeoutSeconds = 5, -- a clip still at Length 0 after this is treated as missing
 	FadeIn = 0.06, -- into the windup / a state's entry
 	FadeOut = 0.15, -- out of the recover / a state's loop
