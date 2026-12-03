@@ -19,6 +19,12 @@
       "Shared": {
         "$path": "src/shared"
       },
+      "Assets": {
+        "$className": "Folder",
+        "Tank": {
+          "$path": "assets/models/Tank"
+        }
+      },
       "WarriorClips": {
         "$path": "art/char/warrior/anims/kfs"
       },
