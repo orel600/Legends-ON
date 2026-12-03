@@ -12,6 +12,7 @@ local RunService = game:GetService("RunService")
 
 local ArenaConfig = require(ReplicatedStorage.Shared.Config.ArenaConfig)
 local RoomLookConfig = require(ReplicatedStorage.Shared.Config.RoomLookConfig)
+local TownClock = require(ReplicatedStorage.Shared.TownClock)
 local TownConfig = require(ReplicatedStorage.Shared.Config.TownConfig)
 local RunView = require(script.Parent.RunView)
 
@@ -71,6 +72,9 @@ local function leave()
 	Lighting.FogColor = L.FogColor
 	Lighting.FogStart = L.FogStart
 	Lighting.FogEnd = L.FogEnd
+	-- the open world's clock right away: the server's ticking clock would overwrite our midnight on its
+	-- next change anyway, but this does not wait for it (and holds when the clock is pinned in Studio)
+	Lighting.ClockTime = TownClock.clockTime(workspace:GetServerTimeNow())
 	if colorShiftBottom then
 		Lighting.ColorShift_Bottom = colorShiftBottom
 	end
@@ -96,7 +100,7 @@ local function draw()
 	Lighting.Brightness = moon.Brightness * l.MoonScale -- the moon key (ClockTime 0)
 	Lighting.ColorShift_Top = moon.ColorShiftTop
 	Lighting.ColorShift_Bottom = moon.ColorShiftBottom
-	Lighting.ExposureCompensation = moon.ExposureCompensation
+	Lighting.ExposureCompensation = l.Exposure or moon.ExposureCompensation
 	Lighting.Ambient = l.Ambient
 	Lighting.OutdoorAmbient = l.OutdoorAmbient
 	Lighting.FogColor = l.FogColor
