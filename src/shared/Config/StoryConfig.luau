@@ -124,6 +124,16 @@ local StoryConfig = {
 
 	-- On screen (client Story). Phone-first: one slim line at the top, cards that never block play.
 	Ui = {
+		-- Asta's #160 run: lighting the Beacon was no moment (it already burned). The flare when your
+		-- wood lights it, settling to the normal fire over SettleSeconds.
+		BeaconLit = {
+			FlareSize = 14,
+			FlareHeat = 18,
+			FlareRange = 45,
+			FlareBrightness = 4,
+			Sparks = 60,
+			SettleSeconds = 3,
+		},
 		LineTop = 32, -- px: same row as the bounty / errand lines; the story line sits under them
 		LineGap = 4,
 		LineHeight = 20,

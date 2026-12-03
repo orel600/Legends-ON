@@ -603,7 +603,7 @@ function TownProps.tree(parent: Instance, ground: Vector3, rng: Random)
 	local leaves = Pal.Leaves
 	for i = 1, 3 do
 		local s = (7 - i * 1.4) * scale
-		part(
+		local crown = part(
 			m,
 			"Leaves",
 			Vector3.new(s, s * 0.9, s),
@@ -616,6 +616,9 @@ function TownProps.tree(parent: Instance, ground: Vector3, rng: Random)
 			-- filled half the phone screen at the Biter Den. It sits above head height: decor is enough.
 			DECOR
 		)
+		-- Asta's #165 run: crowns 5-8 studs from the lens still filled 2/3 of a phone screen in the
+		-- first fight. ViewFade fades parts marked FadeNear from further away (CameraConfig).
+		crown:SetAttribute("FadeNear", true)
 	end
 end
 
