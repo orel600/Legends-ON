@@ -2,8 +2,6 @@
 -- Small "alive" effects on heroes (Nir 3.12: the whole game should feel fun). Client only, cosmetic,
 -- every hero (yours and friends nearby), arena and open world. Client: src/client/MoveFx.luau.
 --   * Dust: puffs at the feet while a hero runs. The ground decides the look (dirt, sand, snow, ash).
---   * Heal: soft green sparkles rising while a hero's health goes up (rest regen, heals), and a
---     "+N" float for a big heal.
 --   * Arrive: a short light column + ring when a hero (re)spawns.
 -- All numbers live here.
 
@@ -67,18 +65,6 @@ local MoveFxConfig = {
 			Ash = { Color = C(140, 130, 125), Rate = 45, Size = 1.5, Transparency = 0.2 }, -- lighter than the dark ground
 			Stone = { Color = C(230, 225, 210), Rate = 35, Size = 1.3, Transparency = 0.2 }, -- Asta 3.12: 25/s was invisible in town
 		} :: { [string]: DustLook },
-	},
-
-	Heal = {
-		MinStep = 0.5, -- health gained since the last check before sparkles show
-		SparkleSeconds = 0.6, -- sparkles keep going this long after the last gain
-		Rate = 4, -- per ring point (RingPoints of them)
-		RingPoints = 6, -- Asta 3.12: one point at the feet hid inside the body; now a ring around the hero
-		RingRadius = 1.9,
-		Color = C(110, 255, 140),
-		BigRatio = 0.15, -- a gain of 15% of max health within BigWindow shows "+N"
-		BigWindow = 1.0,
-		NumberColor = C(120, 255, 150),
 	},
 
 	Arrive = {

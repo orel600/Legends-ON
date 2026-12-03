@@ -1,9 +1,8 @@
 --!strict
 -- Small "alive" effects on heroes (Nir 3.12). Client only, purely cosmetic; reads only what already
--- replicates (characters, their Health / MaxHealth attributes). Numbers in MoveFxConfig.
+-- replicates (characters). Numbers in MoveFxConfig.
 --   * Dust at the feet while a hero runs; the ground (zone kind, then part / terrain material) picks
 --     the look. One ParticleEmitter per tracked hero, its Rate set 10 times a second.
---   * Green sparkles while a hero heals; "+N" for a big heal.
 --   * A light column + ring when a hero (re)spawns near you.
 -- Phones: fewer heroes tracked, less dust. Heroes far from the camera are dropped.
 
@@ -12,13 +11,11 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
-local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local Cfg = require(ReplicatedStorage.Shared.Config.MoveFxConfig)
 local WorldZones = require(ReplicatedStorage.Shared.WorldZones)
 local UiKit = require(script.Parent.UiKit)
 
 local Dust = Cfg.Dust
-local Heal = Cfg.Heal
 local Arrive = Cfg.Arrive
 
 local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
@@ -30,13 +27,7 @@ type Tracked = {
 	humanoid: Humanoid,
 	attachment: Attachment,
 	dust: ParticleEmitter,
-	heal: { ParticleEmitter },
-	healPoints: { Attachment },
 	look: string?,
-	lastHealth: number?,
-	healUntil: number,
-	bigSum: number,
-	bigStart: number,
 }
 
 local MoveFx = {}
@@ -46,11 +37,6 @@ local startedAt = os.clock()
 local rayParams = RaycastParams.new()
 rayParams.FilterType = Enum.RaycastFilterType.Exclude
 rayParams.RespectCanCollide = true
-
-local function numberAttr(model: Model, name: string): number?
-	local value = model:GetAttribute(name)
-	return if type(value) == "number" then value else nil
-end
 
 local function makeDust(attachment: Attachment): ParticleEmitter
 	local e = Instance.new("ParticleEmitter")
@@ -67,29 +53,6 @@ local function makeDust(attachment: Attachment): ParticleEmitter
 	e.Rotation = NumberRange.new(0, 360)
 	e.LightInfluence = 0.3
 	e.LockedToPart = false
-	e.Parent = attachment
-	return e
-end
-
-local function makeHeal(attachment: Attachment): ParticleEmitter
-	local e = Instance.new("ParticleEmitter")
-	e.Name = "MoveHeal"
-	e.Texture = SPARKLE
-	e.Enabled = false
-	e.Rate = Heal.Rate
-	e.Color = ColorSequence.new(Heal.Color)
-	e.LightEmission = 1
-	e.LightInfluence = 0
-	e.Lifetime = NumberRange.new(0.7, 1.0)
-	e.Speed = NumberRange.new(3.5, 5.5)
-	e.SpreadAngle = Vector2.new(15, 15)
-	e.EmissionDirection = Enum.NormalId.Top
-	e.Size = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.7),
-		NumberSequenceKeypoint.new(1, 0),
-	})
-	e.Transparency = NumberSequence.new(0, 1)
-	e.LockedToPart = true
 	e.Parent = attachment
 	return e
 end
@@ -127,59 +90,6 @@ local function groundLook(t: Tracked): string?
 	return Dust.Materials[hit.Material.Name]
 end
 
-local function bigHealNumber(t: Tracked, amount: number)
-	local gui = Instance.new("BillboardGui")
-	gui.Name = "HealNumber"
-	gui.Adornee = t.root
-	gui.AlwaysOnTop = false -- AlwaysOnTop billboards did not show on Nir's phone (Gauche 3)
-	gui.LightInfluence = 0
-	gui.Size = UDim2.fromOffset(90, 34)
-	gui.StudsOffsetWorldSpace = Vector3.new(1.5, 3, 0)
-	local label = Instance.new("TextLabel")
-	label.BackgroundTransparency = 1
-	label.Size = UDim2.fromScale(1, 1)
-	label.Font = Enum.Font.GothamBold
-	label.TextScaled = true
-	label.TextColor3 = Heal.NumberColor
-	label.TextStrokeTransparency = 0.3
-	label.Text = `+{math.floor(amount + 0.5)}`
-	label.Parent = gui
-	gui.Parent = t.character
-	TweenService:Create(gui, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-		StudsOffsetWorldSpace = Vector3.new(1.5, 5, 0),
-	}):Play()
-	TweenService:Create(label, TweenInfo.new(0.5, Enum.EasingStyle.Linear, Enum.EasingDirection.In, 0, false, 0.4), {
-		TextTransparency = 1,
-		TextStrokeTransparency = 1,
-	}):Play()
-	Debris:AddItem(gui, 1)
-end
-
-local function updateHeal(t: Tracked, now: number)
-	local health = numberAttr(t.character, CombatConfig.HealthAttribute)
-	if not health then
-		return
-	end
-	local last = t.lastHealth
-	t.lastHealth = health
-	if last and health - last >= Heal.MinStep then
-		t.healUntil = now + Heal.SparkleSeconds
-		if now - t.bigStart > Heal.BigWindow then
-			t.bigStart, t.bigSum = now, 0
-		end
-		t.bigSum += health - last
-		local maxHealth = numberAttr(t.character, CombatConfig.MaxHealthAttribute) or 100
-		if t.bigSum >= maxHealth * Heal.BigRatio then
-			bigHealNumber(t, t.bigSum)
-			t.bigSum, t.bigStart = 0, now
-		end
-	end
-	local on = now < t.healUntil and health > 0
-	for _, e in t.heal do
-		e.Enabled = on
-	end
-end
-
 local function updateDust(t: Tracked, scale: number)
 	local v = t.root.AssemblyLinearVelocity
 	local speed = Vector3.new(v.X, 0, v.Z).Magnitude
@@ -203,9 +113,6 @@ local function untrack(character: Model)
 	if t then
 		tracked[character] = nil
 		t.attachment:Destroy()
-		for _, point in t.healPoints do
-			point:Destroy()
-		end
 	end
 end
 
@@ -219,32 +126,13 @@ local function track(character: Model): Tracked?
 	attachment.Name = "MoveFx"
 	attachment.Position = Vector3.new(0, -(humanoid.HipHeight + root.Size.Y / 2) + 0.3, 0)
 	attachment.Parent = root
-	-- Heal sparkles rise from a ring around the hero (a single point hid inside the body).
-	local heal: { ParticleEmitter } = {}
-	local healPoints: { Attachment } = {}
-	for i = 1, Heal.RingPoints do
-		local angle = (i / Heal.RingPoints) * math.pi * 2
-		local point = Instance.new("Attachment")
-		point.Name = "MoveFxHeal"
-		point.Position = attachment.Position
-			+ Vector3.new(math.cos(angle) * Heal.RingRadius, 0.2, math.sin(angle) * Heal.RingRadius)
-		point.Parent = root
-		table.insert(healPoints, point)
-		table.insert(heal, makeHeal(point))
-	end
 	local t: Tracked = {
 		character = character,
 		root = root,
 		humanoid = humanoid,
 		attachment = attachment,
 		dust = makeDust(attachment),
-		heal = heal,
-		healPoints = healPoints,
 		look = nil,
-		lastHealth = nil,
-		healUntil = 0,
-		bigSum = 0,
-		bigStart = 0,
 	}
 	tracked[character] = t
 	return t
@@ -342,7 +230,6 @@ local function tick()
 	local maxHeroes = if phone then Cfg.MaxHeroesPhone else Cfg.MaxHeroes
 	local scale = if phone then Dust.PhoneRateScale else 1
 	local eye = camera.CFrame.Position
-	local now = os.clock()
 
 	-- The nearest heroes in range (yours first), up to maxHeroes.
 	local wanted: { { character: Model, distance: number } } = {}
@@ -375,7 +262,6 @@ local function tick()
 		local t = tracked[character] or track(character)
 		if t and t.root.Parent then
 			updateDust(t, scale)
-			updateHeal(t, now)
 		end
 	end
 end

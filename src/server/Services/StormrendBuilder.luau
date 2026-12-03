@@ -1,6 +1,6 @@
 --!strict
--- Builds the Stormrend sword (welded Parts, Neon, PointLights, particles, trail; built-in rbxasset
--- textures only) into ServerStorage.Models.Weapons.Stormrend at server start, so the normal weapon
+-- Builds the Stormrend sword (welded Parts, Neon; no lights, particles or trail: those old effects
+-- were removed with the pre-toolkit VFX, Orel 3.12) into ServerStorage.Models.Weapons.Stormrend at server start, so the normal weapon
 -- path (ModelSwapConfig.WeaponAttach, KitVisuals) puts it in the warrior's hand. An imported model of
 -- the same name (ARI, later) wins: nothing is built then.
 -- Geometry ported from the installer's part-builder (design space: Y up the blade, grip centre at
@@ -17,17 +17,11 @@ local StormrendConfig = require(ReplicatedStorage.Shared.Config.StormrendConfig)
 local StormrendBuilder = {}
 
 local GRIP_Y = 1.38 -- design-space Y of the grip centre (the Handle origin)
-local SPARK = "rbxasset://textures/particles/sparkles_main.dds"
-local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
 
 local MAT = Enum.Material
 local CYL = Enum.PartType.Cylinder
 local BALL = Enum.PartType.Ball
 local UP = CFrame.Angles(0, 0, math.rad(90)) -- cylinders run along X: stand them on Y
-
-local function NS(a: number, b: number): NumberSequence
-	return NumberSequence.new({ NumberSequenceKeypoint.new(0, a), NumberSequenceKeypoint.new(1, b) })
-end
 
 function StormrendBuilder.build(scale: number): Model
 	local COL = StormrendConfig.Colors
@@ -123,7 +117,7 @@ function StormrendBuilder.build(scale: number): Model
 		MAT.Metal
 	)
 	mk("PommelBase", Vector3.new(0.06, 0.26, 0.26), at(0, 0.28) * UP, COL.Hilt, MAT.Metal, CYL)
-	local pommelCore = mk("PommelCore", Vector3.new(0.38, 0.38, 0.38), at(0, 0.48), COL.Core, MAT.Neon, BALL)
+	mk("PommelCore", Vector3.new(0.38, 0.38, 0.38), at(0, 0.48), COL.Core, MAT.Neon, BALL)
 	for i = 0, 3 do
 		local a = math.rad(45 + 90 * i)
 		mk(
@@ -261,7 +255,7 @@ function StormrendBuilder.build(scale: number): Model
 		end
 	end
 
-	-- Attachments (the client's trail, arcs and bursts use these names).
+	-- Attachments: hook points for the new Warrior effects (WarriorFX / WarriorRestFX use these names).
 	local function att(name: string, pos: Vector3): Attachment
 		local a = Instance.new("Attachment")
 		a.Name = name
@@ -269,108 +263,12 @@ function StormrendBuilder.build(scale: number): Model
 		a.Parent = handle
 		return a
 	end
-	local trailBase = att("TrailBase", v(0, 4.1)) -- the outer half only: a crisp arc, not a sheet
-	local trailTip = att("TrailTip", v(0, 5.6))
-	local coreAtt = att("CoreAttachment", v(0, 2.18))
-	local lightAtt = att("BladeLight", v(0, 3.9))
-	-- VFX Studio hook points (the client clones the CombatKit emitters onto these).
+	att("CoreAttachment", v(0, 2.18))
+	att("BladeLight", v(0, 3.9))
 	att("VFX_Blade", v(0, 4.0))
 	att("VFX_Tip", v(0, 5.6))
 	att("VFX_Core", v(0, 2.18))
 	att("VFX_Pommel", v(0, 0.48)) -- the pommel core's centre
-	for i, p in O do
-		if p[2] > 2.5 then
-			att(string.format("ArcPoint%02d", i), v(p[1], p[2]))
-		end
-	end
-
-	-- Lights (on the sword only).
-	local function light(parent: Instance, color: Color3, settings: { Range: number, Brightness: number })
-		local l = Instance.new("PointLight")
-		l.Color = color
-		l.Range = settings.Range
-		l.Brightness = settings.Brightness
-		l.Shadows = false
-		l.Parent = parent
-	end
-	light(lightAtt, COL.Bolt, StormrendConfig.BladeLight)
-	light(coreAtt, COL.Core, StormrendConfig.CoreLight)
-	light(pommelCore, COL.Core, StormrendConfig.PommelLight)
-
-	-- Particles (built-in textures), rates scaled down.
-	local rate = StormrendConfig.ParticleRateScale
-	local aura = mk("BladeAura", Vector3.new(0.7, 3.0, 0.12), at(0, 4.0), COL.Bolt, MAT.SmoothPlastic)
-	aura.Transparency = 1
-	local function emitter(parent: Instance, name: string, texture: string, color: ColorSequence): ParticleEmitter
-		local e = Instance.new("ParticleEmitter")
-		e.Name = name
-		e.Texture = texture
-		e.Color = color
-		e.LightEmission = 1
-		e.LightInfluence = 0
-		e.Parent = parent
-		return e
-	end
-	if StormrendConfig.VFX.CodeSparks then -- off: the VFX Studio VFXSparks replaces it (client)
-		local sparks = emitter(aura, "Sparks", SPARK, ColorSequence.new(COL.Plasma, COL.Bolt))
-		sparks.Size = NS(0.22 * scale, 0)
-		sparks.Transparency = NS(0, 1)
-		sparks.Lifetime = NumberRange.new(0.25, 0.55)
-		sparks.Rate = 30 * rate
-		sparks.Speed = NumberRange.new(0.5, 2.5)
-		sparks.SpreadAngle = Vector2.new(180, 180)
-		sparks.Drag = 4
-		sparks.Rotation = NumberRange.new(0, 360)
-		sparks.RotSpeed = NumberRange.new(-200, 200)
-		sparks.ZOffset = 0.3
-	end
-	if StormrendConfig.VFX.CodeHaze then -- off: the VFX Studio VFXHaze replaces it (client)
-		local haze = emitter(aura, "StormHaze", SMOKE, ColorSequence.new(COL.Bolt))
-		haze.Size = NS(1.3 * scale, 1.6 * scale)
-		haze.Transparency = NS(0.82, 1)
-		haze.Lifetime = NumberRange.new(0.25, 0.4)
-		haze.Rate = 14 * rate
-		haze.Speed = NumberRange.new(0, 0.2)
-		haze.Rotation = NumberRange.new(0, 360)
-	end
-	if StormrendConfig.VFX.CodeEmbers then -- off: the VFX Studio VFXEmbers replaces both (client)
-		local embers = emitter(coreAtt, "VoidEmbers", SPARK, ColorSequence.new(COL.Core))
-		embers.Size = NS(0.18 * scale, 0)
-		embers.Transparency = NS(0.1, 1)
-		embers.Lifetime = NumberRange.new(0.6, 1.1)
-		embers.Rate = 10 * rate
-		embers.Speed = NumberRange.new(0.3, 1)
-		embers.SpreadAngle = Vector2.new(60, 60)
-		embers.Acceleration = Vector3.new(0, 2, 0)
-		embers.Rotation = NumberRange.new(0, 360)
-		local pommel = emitter(pommelCore, "PommelEmbers", SPARK, ColorSequence.new(COL.Core))
-		pommel.Size = NS(0.14 * scale, 0)
-		pommel.Transparency = NS(0.2, 1)
-		pommel.Lifetime = NumberRange.new(0.5, 0.9)
-		pommel.Rate = 6 * rate
-		pommel.Speed = NumberRange.new(0.2, 0.6)
-		pommel.Acceleration = Vector3.new(0, 1.5, 0)
-	end
-
-	-- Swing trail: off; the client turns it on during a strike.
-	local trail = Instance.new("Trail")
-	trail.Name = "BladeTrail"
-	trail.Attachment0 = trailBase
-	trail.Attachment1 = trailTip
-	trail.Color = ColorSequence.new(COL.Plasma, COL.Core)
-	trail.Transparency = NumberSequence.new({ -- bright edge that fades fast (Asta: a hard white sheet)
-		NumberSequenceKeypoint.new(0, 0.25),
-		NumberSequenceKeypoint.new(0.3, 0.6),
-		NumberSequenceKeypoint.new(1, 1),
-	})
-	trail.WidthScale = NS(1, 0.2)
-	trail.Lifetime = 0.16
-	trail.LightEmission = 1
-	trail.LightInfluence = 0
-	trail.MinLength = 0.05
-	trail.Enabled = false
-	trail.Parent = handle
-
 	model.WorldPivot = handle.CFrame -- pivot at the grip, +Y along the blade
 	return model
 end

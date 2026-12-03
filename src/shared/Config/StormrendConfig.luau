@@ -1,9 +1,11 @@
 --!strict
 -- Stormrend, the warrior's sword (Orel 17.11; adapted from an untrusted generated installer: only its
--- part geometry, colours and VFX ideas were ported, never its scripts, remote, damage or Lighting).
+-- part geometry and colours were ported, never its scripts, remote, damage or Lighting).
 -- The SERVER builds it into ServerStorage.Models.Weapons.Stormrend at start (pivot at the grip, +Y along
 -- the blade); ModelSwapConfig.WeaponAttach.Warrior puts it in the visible right hand. Everything below
--- the model is CLIENT VFX driven by the server's AttackStarted events: no damage, no new remotes.
+-- the model is CLIENT motion (StormrendFX) driven by the server's AttackStarted events. The old
+-- sword effects (lights, particles, trail, arcs, bursts, crescent, VFX Studio emitters) were removed
+-- with the pre-toolkit VFX (Orel 3.12); the new Warrior effects live in WarriorFX.
 -- All numbers BOB PLACEHOLDER / tunable.
 
 local StormrendConfig = {
@@ -19,23 +21,6 @@ local StormrendConfig = {
 		Core = Color3.fromRGB(154, 61, 255), -- GLB
 		White = Color3.fromRGB(225, 248, 255),
 	},
-
-	-- Lights on the sword (no Lighting / Bloom changes anywhere).
-	BladeLight = { Range = 10, Brightness = 2.2 },
-	CoreLight = { Range = 6, Brightness = 1.6 },
-	PommelLight = { Range = 4, Brightness = 1 },
-	ParticleRateScale = 0.6, -- x the design's emitter rates (built-in rbxasset textures only)
-
-	-- Live arcs crawling over the blade (client, per visible sword).
-	Arcs = {
-		Count = 4, -- at rest
-		SurgeCount = 7, -- during an attack
-		Segments = 5,
-		UpdateHz = 20, -- arcs are re-laid this often, not every frame
-		MaxDistance = 70, -- studs from the camera; farther swords show no arcs
-	},
-
-	SurgeLightMultiplier = 2.5, -- blade light during an attack
 
 	-- Swing of the SWORD itself (its grip weld), in the sword's frame (X right, Y up the blade, -Z
 	-- forward). Rotation (degrees) is AROUND THE GRIP, which stays in the hand: Offsets stay tiny
@@ -75,68 +60,8 @@ local StormrendConfig = {
 		},
 	},
 	-- While a warrior HOLDS the charge (ActionState "Charging"): the blade wound back over the shoulder
-	-- and the arcs surge, so the charge reads; released, Arc Cyclone plays as usual.
+	-- so the charge reads; released, Arc Cyclone plays as usual.
 	ChargeHold = { Rotation = Vector3.new(45, 0, -30), Offset = Vector3.new(0, 0.05, 0.05), Seconds = 0.15 },
-
-	-- Bursts at the moment the hit lands (windup end). Sizes in studs, life in seconds.
-	Bursts = {
-		StormSlash = { BoltReach = 5, BoltWidth = 0.15, Life = 0.15 },
-		ThunderLunge = { BoltWidth = 0.4, Life = 0.35, RingDiameter = 9 },
-		ArcCyclone = { Bolts = 8, BoltReach = 5, RingDiameter = 16 }, -- RingDiameter: about the spin
-		Skybreaker = { SkyHeight = 40, RingDiameter = 16, RainBolts = 3, RainRadius = 7 }, -- a combo finisher
-	},
-	MaxFxParts = 160, -- client cap on live burst parts (cheap under spam)
-
-	-- Open world (outside Orel's arena): a smooth crescent follows the blade tip on every strike
-	-- (client SlashArc) instead of the angular Trail and the VFXSlash sprite that hung on the hero's
-	-- body (Asta 2.12). The arena keeps its VFX Studio slash + trail.
-	Crescent = {
-		Color = Color3.fromRGB(63, 196, 255), -- storm blue glow
-		CoreColor = Color3.fromRGB(235, 250, 255), -- white-hot edge
-		Width = 1.3, -- studs at the blade
-		CoreWidth = 0.32,
-		Life = 0.17, -- each point fades this long after the blade passed
-		HeadRadius = 3.0, -- studs from the head: off the face (Asta 2.12: hit 2 crossed the chin seen from the front)
-		MinRadius = 3.5, -- studs from the chest: the arc stays this far out (Asta 2.12: it crossed the chest / face)
-		Segments = 10, -- per gap: each frame gap is one curved beam (a true circle arc round the chest)
-		MaxGaps = 40,
-		MaxDistance = 90, -- studs from the camera; farther warriors get no crescent (phone budget)
-		TipInset = 0.4, -- studs in from the tip: the crescent covers the outer blade
-		ExtraSeconds = 0.07, -- keep following this long into the follow-through
-		-- An attack CLIP (Orel's): start this share of the windup early and follow this long into the
-		-- recovery, so the crescent covers the whole cut the clip draws.
-		ClipLeadShare = 0.5,
-		ClipTailSeconds = 0.1,
-	},
-
-	-- VFX Studio effects (Orel: "VFX Studio ONLY for effects"; MAX 17.11). The emitters live,
-	-- unchanged from Studio, in ReplicatedStorage.Shared.VFX.CombatKit (src/shared/VFX/
-	-- CombatKit.model.json, shared by every weapon); the client clones one onto the sword's VFX_* hook
-	-- and :Emit()s it. The hit impact (VFXImpact, every kit) is CombatVFXConfig's.
-	VFX = {
-		Kit = "CombatKit",
-		Slash = { Emitter = "VFXSlash", Hook = "VFX_Blade", Count = 1 }, -- Storm Slash
-		Bolt = { Emitter = "VFXBolt", Hook = "VFX_Tip", Count = 1 }, -- Thunder Lunge, Skybreaker
-		-- At rest on the blade, running (Enabled, its authored Rate), plus a burst on each strike
-		-- (MAX 17.11). Replaces the code-built "Sparks" emitter.
-		Sparks = { Emitter = "VFXSparks", Hook = "VFX_Blade" :: string?, Count = 4 },
-		-- At rest on the blade, running at its authored rate (MAX 17.11). Replaces the code StormHaze.
-		-- Orel: "always faint, strong burst on hit" -> Count = the strike's burst (:Emit) on top of
-		-- the faint authored rest rate.
-		Haze = { Emitter = "VFXHaze", Hook = "VFX_Blade" :: string?, Count = 4 },
-		-- At rest on the core and on the pommel, at the authored rate (MAX 17.11). Replace the code
-		-- VoidEmbers / PommelEmbers.
-		CoreEmbers = { Emitter = "VFXEmbers", Hook = "VFX_Core" :: string?, Count = 10 }, -- strike burst
-		PommelEmbers = { Emitter = "VFXEmbers", Hook = "VFX_Pommel" :: string?, Count = 5 }, -- strike burst
-		-- The old code-made bursts / rings / bolts (Bursts above). Off: VFX Studio replaces them.
-		CodeBursts = false,
-		-- The old code-built "Sparks" emitter on the sword (StormrendBuilder). Off: VFXSparks replaces it.
-		CodeSparks = false,
-		-- The old code-built "StormHaze" emitter on the sword. Off: VFXHaze replaces it.
-		CodeHaze = false,
-		-- The old code-built "VoidEmbers" and "PommelEmbers" emitters. Off: VFXEmbers replaces both.
-		CodeEmbers = false,
-	},
 }
 
 return StormrendConfig

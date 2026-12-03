@@ -9,7 +9,6 @@
 -- Trophy_<id> = count, Barrier / BarrierMax = current / full barrier points.
 
 local CollectionService = game:GetService("CollectionService")
-local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -770,33 +769,6 @@ local function inArena(character: Model): boolean
 	return not GearConfig.ArenaToo and math.abs(at.X - ArenaConfig.Origin.X) < 300
 end
 
-local function flash(at: Vector3, color: Color3, size: number, seconds: number)
-	local p = TownProps.part(workspace, "GearFlash", Vector3.one * size, CFrame.new(at), color, Enum.Material.Neon, {
-		shape = Enum.PartType.Ball,
-		decor = true,
-		collide = false,
-		transparency = 0.35,
-	})
-	Debris:AddItem(p, seconds)
-end
-
-local function bolt(a: Vector3, b: Vector3, color: Color3)
-	local length = (b - a).Magnitude
-	if length < 0.1 then
-		return
-	end
-	local p = TownProps.part(
-		workspace,
-		"GearBolt",
-		Vector3.new(0.25, 0.25, length),
-		CFrame.lookAt((a + b) / 2, b),
-		color,
-		Enum.Material.Neon,
-		DECOR_NOCOLLIDE
-	)
-	Debris:AddItem(p, 0.2)
-end
-
 local function rootPos(model: Model): Vector3?
 	local root = model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart
 	return if root and root:IsA("BasePart") then root.Position else nil
@@ -844,14 +816,10 @@ local function extraHit(target: Model, amount: number, player: Player)
 	})
 end
 
-local function burn(target: Model, total: number, player: Player, color: Color3)
+-- (The old power flashes, chain bolts and burn flames were removed with the pre-toolkit VFX, Orel
+-- 3.12: the powers below are logic only until their toolkit looks are built.)
+local function burn(target: Model, total: number, player: Player)
 	local ticks = GearConfig.BurnTicks
-	local root = target:FindFirstChild("HumanoidRootPart")
-	if root then
-		local fire = emitter(root, color, 18, 0.5, 2, 0.5)
-		fire.Acceleration = Vector3.new(0, 6, 0)
-		Debris:AddItem(fire, ticks * GearConfig.BurnTickSeconds)
-	end
 	task.spawn(function()
 		for _ = 1, ticks do
 			task.wait(GearConfig.BurnTickSeconds)
@@ -868,7 +836,7 @@ local function powers(item: Item, target: Combatant, amount: number, player: Pla
 	local model = target.model
 	local at = rootPos(model)
 	if item.BurnShare then
-		burn(model, amount * item.BurnShare, player, item.Color)
+		burn(model, amount * item.BurnShare, player)
 	end
 	if item.SlowSeconds then
 		StatusService.apply(model, "Slowed", item.SlowSeconds)
@@ -877,34 +845,19 @@ local function powers(item: Item, target: Combatant, amount: number, player: Pla
 		local seconds = item.FreezeSeconds or 1
 		StatusService.apply(model, "Rooted", seconds)
 		StatusService.stagger(model, seconds)
-		if at then
-			flash(at, item.Color, 5, seconds)
-		end
 	end
 	if item.LifeSteal and player.Character then
-		local healed = HealthService.heal(player.Character, amount * item.LifeSteal)
-		local mine = rootPos(player.Character)
-		if healed > 0 and mine then
-			flash(mine, item.Color, 1.2, 0.25)
-		end
+		HealthService.heal(player.Character, amount * item.LifeSteal)
 	end
 	if item.ChainEvery and n % item.ChainEvery == 0 and at then
-		local from = at
 		for _, other in nearbyCreatures(model, GearConfig.ChainRadius, item.ChainTargets or 3) do
-			local to = rootPos(other)
-			if to then
-				bolt(from, to, item.Color)
-				from = to
-				task.defer(extraHit, other, amount * (item.ChainShare or 0.5), player)
-			end
+			task.defer(extraHit, other, amount * (item.ChainShare or 0.5), player)
 		end
 	end
 	if item.BiteEvery and n % item.BiteEvery == 0 and at then
-		flash(at, item.Accent or item.Color, 3, 0.2)
 		task.defer(extraHit, model, amount * (item.BiteShare or 0.5), player)
 	end
 	if item.SplashShare and at then
-		flash(at, item.Accent or item.Color, GearConfig.SplashRadius * 0.6, 0.15)
 		for _, other in nearbyCreatures(model, GearConfig.SplashRadius, 6) do
 			task.defer(extraHit, other, amount * item.SplashShare, player)
 		end
@@ -986,14 +939,9 @@ local function defend(target: Combatant, amount: number, info: HealthService.Dam
 		local soaked = math.min(state.points, amount)
 		state.points -= soaked
 		amount -= soaked
-		local at = rootPos(target.model)
-		if at then
-			flash(at, shield.Accent or shield.Color, 6, 0.12)
-		end
 		if state.points <= 0 then
 			state.brokeAt = os.clock()
-			if shield.BreakBlast and at then
-				flash(at, shield.Accent or shield.Color, GearConfig.BlastRadius, 0.25)
+			if shield.BreakBlast then
 				for _, other in nearbyCreatures(target.model, GearConfig.BlastRadius, 8) do
 					task.defer(extraHit, other, shield.BreakBlast, player)
 				end
@@ -1021,10 +969,6 @@ local function tick()
 			if state.points < max and now - state.brokeAt >= (shield.Recharge or 10) then
 				state.points = max
 				player:SetAttribute("Barrier", math.floor(max))
-				local at = rootPos(character :: Model)
-				if at then
-					flash(at, shield.Accent or shield.Color, 6, 0.3)
-				end
 			end
 		end
 		local regen = 0
