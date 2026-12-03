@@ -18,5 +18,22 @@
     "streak_day6": "rbxassetid://120922686349302",
     "streak_day7": "rbxassetid://89611849435753",
     "streak_day7_wide": "rbxassetid://106324131515894"
+  },
+  "note": "ids = the uploaded Decals; images = the image each Decal points to (QUINN resolved 3.12.2026). ImageLabel.Image needs the image id: a Decal id renders blank.",
+  "images": {
+    "quest_BossKill": "rbxassetid://124291829240269",
+    "quest_CoinsEarned": "rbxassetid://120440143471958",
+    "quest_Kill": "rbxassetid://130305730302305",
+    "quest_StageWon": "rbxassetid://124377317904598",
+    "quest_Upgrade": "rbxassetid://108867332335592",
+    "quest_WaveCleared": "rbxassetid://78291482948891",
+    "streak_day1": "rbxassetid://115247777569809",
+    "streak_day2": "rbxassetid://75857587354996",
+    "streak_day3": "rbxassetid://76928838475031",
+    "streak_day4": "rbxassetid://81805258881689",
+    "streak_day5": "rbxassetid://76698696038749",
+    "streak_day6": "rbxassetid://110851855670434",
+    "streak_day7": "rbxassetid://113546444606473",
+    "streak_day7_wide": "rbxassetid://80053745873993"
   }
 }
