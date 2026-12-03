@@ -263,6 +263,18 @@ local UiConfig = {
 		-- ...also under the chapter banner (StoryCard.Banner) and the NEW SKILL toast, and for this long after, so the
 		-- card doesn't flash back between two lines (Asta 3, PR #142: 0.14 s gap).
 		StoryHoldSeconds = 0.3,
+		-- Playtest 3.12 (phone): the Menu / Class / Skills and Book / Gear / Map buttons (ScreenGuis at
+		-- DisplayOrder 10-25) covered the daily card (9): its title and the day 3-7 icons. While the
+		-- card is open these guis step aside, and come back when it closes. They are never off while
+		-- their own panel is open (the card does not show then anyway: DailyCard waits for them).
+		HideUnderDailyCard = {
+			"SettingsPanel",
+			"CharacterSelect",
+			"SkillLoadout",
+			"LegendsBook",
+			"GearBag",
+			"WorldMap",
+		},
 		HideWhileModal = {
 			"PartyHud",
 			"FriendInvite",
