@@ -1,0 +1,807 @@
+{
+  "creator": "group 1009357979 (LegendsOn)",
+  "uploaded": "2026-12-03",
+  "note": "Open Cloud FBX Model uploads; meshes are group-owned. Use meshId on MeshPart.MeshId and the palette imageId on TextureID / SurfaceAppearance.ColorMap.",
+  "palettes": {
+    "Wildwatch": {
+      "file": "assets/char/archer/armor_wildwatch/Set_Wildwatch_palette.png",
+      "decalId": "123552831427298",
+      "imageId": "132895058898779"
+    },
+    "Nightfang": {
+      "file": "assets/char/assassin/armor_nightfang/Set_Nightfang_palette.png",
+      "decalId": "98379238164756",
+      "imageId": "114828657730226"
+    },
+    "Starmantle": {
+      "file": "assets/char/mage/armor_starmantle/Set_Starmantle_palette.png",
+      "decalId": "127555837552245",
+      "imageId": "116281452422980"
+    },
+    "Claude": {
+      "file": "assets/char/tank/armor_claude/Set_Claude_palette.png",
+      "decalId": "140721007650677",
+      "imageId": "106536311576486"
+    },
+    "Stormguard": {
+      "file": "assets/char/warrior/armor_stormguard/Set_Stormguard_palette.png",
+      "decalId": "92270561632880",
+      "imageId": "120662686962216"
+    },
+    "Crown": {
+      "file": "assets/char/crown/Set_Crown_palette.png",
+      "decalId": "137928643524782",
+      "imageId": "137770754256252"
+    }
+  },
+  "rows": [
+    {
+      "object": "Set_Wildwatch_Belt",
+      "importedName": "Set_Wildwatch_Belt",
+      "file": "assets/char/archer/armor_wildwatch/Set_Wildwatch_Belt.fbx",
+      "modelAssetId": "106517859271481",
+      "meshId": "rbxassetid://73817583198959",
+      "target": "ServerStorage.Models.ArmorSets.Wildwatch.Belt"
+    },
+    {
+      "object": "Set_Wildwatch_Boot_L",
+      "importedName": "Set_Wildwatch_Boot_L",
+      "file": "assets/char/archer/armor_wildwatch/Set_Wildwatch_Boots.fbx",
+      "modelAssetId": "88412223509099",
+      "meshId": "rbxassetid://113769209849148",
+      "target": "ServerStorage.Models.ArmorSets.Wildwatch.Boot_L"
+    },
+    {
+      "object": "Set_Wildwatch_Boot_R",
+      "importedName": "Set_Wildwatch_Boot_R",
+      "file": "assets/char/archer/armor_wildwatch/Set_Wildwatch_Boots.fbx",
+      "modelAssetId": "88412223509099",
+      "meshId": "rbxassetid://106330492397811",
+      "target": "ServerStorage.Models.ArmorSets.Wildwatch.Boot_R"
+    },
+    {
+      "object": "Set_Wildwatch_Bracer_L",
+      "importedName": "Set_Wildwatch_Bracer_L",
+      "file": "assets/char/archer/armor_wildwatch/Set_Wildwatch_Bracers.fbx",
+      "modelAssetId": "97604266932625",
+      "meshId": "rbxassetid://133223308597261",
+      "target": "ServerStorage.Models.ArmorSets.Wildwatch.Bracer_L"
+    },
+    {
+      "object": "Set_Wildwatch_Bracer_R",
+      "importedName": "Set_Wildwatch_Bracer_R",
+      "file": "assets/char/archer/armor_wildwatch/Set_Wildwatch_Bracers.fbx",
+      "modelAssetId": "97604266932625",
+      "meshId": "rbxassetid://96538060879007",
+      "target": "ServerStorage.Models.ArmorSets.Wildwatch.Bracer_R"
+    },
+    {
+      "object": "Set_Wildwatch_Cloak",
+      "importedName": "Set_Wildwatch_Cloak",
+      "file": "assets/char/archer/armor_wildwatch/Set_Wildwatch_Cloak.fbx",
+      "modelAssetId": "123221690934454",
+      "meshId": "rbxassetid://77623621212697",
+      "target": "ServerStorage.Models.ArmorSets.Wildwatch.Cloak"
+    },
+    {
+      "object": "Set_Wildwatch_BracerGlow_L",
+      "importedName": "Set_Wildwatch_BracerGlow_L",
+      "file": "assets/char/archer/armor_wildwatch/Set_Wildwatch_Glow.fbx",
+      "modelAssetId": "117675243792788",
+      "meshId": "rbxassetid://77627103954889",
+      "target": "ServerStorage.Models.ArmorSets.Wildwatch.BracerGlow_L"
+    },
+    {
+      "object": "Set_Wildwatch_BracerGlow_R",
+      "importedName": "Set_Wildwatch_BracerGlow_R",
+      "file": "assets/char/archer/armor_wildwatch/Set_Wildwatch_Glow.fbx",
+      "modelAssetId": "117675243792788",
+      "meshId": "rbxassetid://109359503979793",
+      "target": "ServerStorage.Models.ArmorSets.Wildwatch.BracerGlow_R"
+    },
+    {
+      "object": "Set_Wildwatch_VestGlow",
+      "importedName": "Set_Wildwatch_VestGlow",
+      "file": "assets/char/archer/armor_wildwatch/Set_Wildwatch_Glow.fbx",
+      "modelAssetId": "117675243792788",
+      "meshId": "rbxassetid://72893609311256",
+      "target": "ServerStorage.Models.ArmorSets.Wildwatch.VestGlow"
+    },
+    {
+      "object": "Set_Wildwatch_Greave_L",
+      "importedName": "Set_Wildwatch_Greave_L",
+      "file": "assets/char/archer/armor_wildwatch/Set_Wildwatch_Greaves.fbx",
+      "modelAssetId": "126064206107434",
+      "meshId": "rbxassetid://74256811770228",
+      "target": "ServerStorage.Models.ArmorSets.Wildwatch.Greave_L"
+    },
+    {
+      "object": "Set_Wildwatch_Greave_R",
+      "importedName": "Set_Wildwatch_Greave_R",
+      "file": "assets/char/archer/armor_wildwatch/Set_Wildwatch_Greaves.fbx",
+      "modelAssetId": "126064206107434",
+      "meshId": "rbxassetid://124241736187555",
+      "target": "ServerStorage.Models.ArmorSets.Wildwatch.Greave_R"
+    },
+    {
+      "object": "Set_Wildwatch_Pauldron_L",
+      "importedName": "Set_Wildwatch_Pauldron_L",
+      "file": "assets/char/archer/armor_wildwatch/Set_Wildwatch_Pauldron.fbx",
+      "modelAssetId": "97434366575215",
+      "meshId": "rbxassetid://89286181900720",
+      "target": "ServerStorage.Models.ArmorSets.Wildwatch.Pauldron_L"
+    },
+    {
+      "object": "Set_Wildwatch_ThighGuard_L",
+      "importedName": "Set_Wildwatch_ThighGuard_L",
+      "file": "assets/char/archer/armor_wildwatch/Set_Wildwatch_ThighGuards.fbx",
+      "modelAssetId": "125524702401966",
+      "meshId": "rbxassetid://94711392218455",
+      "target": "ServerStorage.Models.ArmorSets.Wildwatch.ThighGuard_L"
+    },
+    {
+      "object": "Set_Wildwatch_ThighGuard_R",
+      "importedName": "Set_Wildwatch_ThighGuard_R",
+      "file": "assets/char/archer/armor_wildwatch/Set_Wildwatch_ThighGuards.fbx",
+      "modelAssetId": "125524702401966",
+      "meshId": "rbxassetid://74479181842759",
+      "target": "ServerStorage.Models.ArmorSets.Wildwatch.ThighGuard_R"
+    },
+    {
+      "object": "Set_Wildwatch_Vest",
+      "importedName": "Set_Wildwatch_Vest",
+      "file": "assets/char/archer/armor_wildwatch/Set_Wildwatch_Vest.fbx",
+      "modelAssetId": "76708243613972",
+      "meshId": "rbxassetid://99709767126568",
+      "target": "ServerStorage.Models.ArmorSets.Wildwatch.Vest"
+    },
+    {
+      "object": "Set_Nightfang_Boot_L",
+      "importedName": "Set_Nightfang_Boot_L",
+      "file": "assets/char/assassin/armor_nightfang/Set_Nightfang_Boots.fbx",
+      "modelAssetId": "131677480118150",
+      "meshId": "rbxassetid://96064683457210",
+      "target": "ServerStorage.Models.ArmorSets.Nightfang.Boot_L"
+    },
+    {
+      "object": "Set_Nightfang_Boot_R",
+      "importedName": "Set_Nightfang_Boot_R",
+      "file": "assets/char/assassin/armor_nightfang/Set_Nightfang_Boots.fbx",
+      "modelAssetId": "131677480118150",
+      "meshId": "rbxassetid://136975481895820",
+      "target": "ServerStorage.Models.ArmorSets.Nightfang.Boot_R"
+    },
+    {
+      "object": "Set_Nightfang_Bracer_L",
+      "importedName": "Set_Nightfang_Bracer_L",
+      "file": "assets/char/assassin/armor_nightfang/Set_Nightfang_Bracers.fbx",
+      "modelAssetId": "102688394480489",
+      "meshId": "rbxassetid://74344770417163",
+      "target": "ServerStorage.Models.ArmorSets.Nightfang.Bracer_L"
+    },
+    {
+      "object": "Set_Nightfang_Bracer_R",
+      "importedName": "Set_Nightfang_Bracer_R",
+      "file": "assets/char/assassin/armor_nightfang/Set_Nightfang_Bracers.fbx",
+      "modelAssetId": "102688394480489",
+      "meshId": "rbxassetid://131056938131003",
+      "target": "ServerStorage.Models.ArmorSets.Nightfang.Bracer_R"
+    },
+    {
+      "object": "Set_Nightfang_BracerGlow_L",
+      "importedName": "Set_Nightfang_BracerGlow_L",
+      "file": "assets/char/assassin/armor_nightfang/Set_Nightfang_Glow.fbx",
+      "modelAssetId": "105062457568050",
+      "meshId": "rbxassetid://130529813224164",
+      "target": "ServerStorage.Models.ArmorSets.Nightfang.BracerGlow_L"
+    },
+    {
+      "object": "Set_Nightfang_BracerGlow_R",
+      "importedName": "Set_Nightfang_BracerGlow_R",
+      "file": "assets/char/assassin/armor_nightfang/Set_Nightfang_Glow.fbx",
+      "modelAssetId": "105062457568050",
+      "meshId": "rbxassetid://140090036261746",
+      "target": "ServerStorage.Models.ArmorSets.Nightfang.BracerGlow_R"
+    },
+    {
+      "object": "Set_Nightfang_HarnessGlow",
+      "importedName": "Set_Nightfang_HarnessGlow",
+      "file": "assets/char/assassin/armor_nightfang/Set_Nightfang_Glow.fbx",
+      "modelAssetId": "105062457568050",
+      "meshId": "rbxassetid://113685945141968",
+      "target": "ServerStorage.Models.ArmorSets.Nightfang.HarnessGlow"
+    },
+    {
+      "object": "Set_Nightfang_Greave_L",
+      "importedName": "Set_Nightfang_Greave_L",
+      "file": "assets/char/assassin/armor_nightfang/Set_Nightfang_Greaves.fbx",
+      "modelAssetId": "76647150690453",
+      "meshId": "rbxassetid://79147109810315",
+      "target": "ServerStorage.Models.ArmorSets.Nightfang.Greave_L"
+    },
+    {
+      "object": "Set_Nightfang_Greave_R",
+      "importedName": "Set_Nightfang_Greave_R",
+      "file": "assets/char/assassin/armor_nightfang/Set_Nightfang_Greaves.fbx",
+      "modelAssetId": "76647150690453",
+      "meshId": "rbxassetid://138443261263093",
+      "target": "ServerStorage.Models.ArmorSets.Nightfang.Greave_R"
+    },
+    {
+      "object": "Set_Nightfang_Harness",
+      "importedName": "Set_Nightfang_Harness",
+      "file": "assets/char/assassin/armor_nightfang/Set_Nightfang_Harness.fbx",
+      "modelAssetId": "73704361037301",
+      "meshId": "rbxassetid://108584341581106",
+      "target": "ServerStorage.Models.ArmorSets.Nightfang.Harness"
+    },
+    {
+      "object": "Set_Nightfang_Mask",
+      "importedName": "Set_Nightfang_Mask",
+      "file": "assets/char/assassin/armor_nightfang/Set_Nightfang_Mask.fbx",
+      "modelAssetId": "99252493715121",
+      "meshId": "rbxassetid://81758148869338",
+      "target": "ServerStorage.Models.ArmorSets.Nightfang.Mask"
+    },
+    {
+      "object": "Set_Nightfang_Pad_L",
+      "importedName": "Set_Nightfang_Pad_L",
+      "file": "assets/char/assassin/armor_nightfang/Set_Nightfang_PadLeft.fbx",
+      "modelAssetId": "87222992611164",
+      "meshId": "rbxassetid://95974004459485",
+      "target": "ServerStorage.Models.ArmorSets.Nightfang.Pad_L"
+    },
+    {
+      "object": "Set_Nightfang_PadGlow_R",
+      "importedName": "Set_Nightfang_PadGlow_R",
+      "file": "assets/char/assassin/armor_nightfang/Set_Nightfang_PadRight.fbx",
+      "modelAssetId": "85295847270698",
+      "meshId": "rbxassetid://134306110609107",
+      "target": "ServerStorage.Models.ArmorSets.Nightfang.PadGlow_R"
+    },
+    {
+      "object": "Set_Nightfang_Pad_R",
+      "importedName": "Set_Nightfang_Pad_R",
+      "file": "assets/char/assassin/armor_nightfang/Set_Nightfang_PadRight.fbx",
+      "modelAssetId": "85295847270698",
+      "meshId": "rbxassetid://131931067968742",
+      "target": "ServerStorage.Models.ArmorSets.Nightfang.Pad_R"
+    },
+    {
+      "object": "Set_Nightfang_Scarf",
+      "importedName": "Set_Nightfang_Scarf",
+      "file": "assets/char/assassin/armor_nightfang/Set_Nightfang_Scarf.fbx",
+      "modelAssetId": "134399532428639",
+      "meshId": "rbxassetid://140053365851338",
+      "target": "ServerStorage.Models.ArmorSets.Nightfang.Scarf"
+    },
+    {
+      "object": "Set_Nightfang_Wrap",
+      "importedName": "Set_Nightfang_Wrap",
+      "file": "assets/char/assassin/armor_nightfang/Set_Nightfang_Wrap.fbx",
+      "modelAssetId": "97560585617790",
+      "meshId": "rbxassetid://81974018614817",
+      "target": "ServerStorage.Models.ArmorSets.Nightfang.Wrap"
+    },
+    {
+      "object": "Set_Starmantle_Cape",
+      "importedName": "Set_Starmantle_Cape",
+      "file": "assets/char/mage/armor_starmantle/Set_Starmantle_Cape.fbx",
+      "modelAssetId": "81707942667426",
+      "meshId": "rbxassetid://105684324905485",
+      "target": "ServerStorage.Models.ArmorSets.Starmantle.Cape"
+    },
+    {
+      "object": "Set_Starmantle_Chest",
+      "importedName": "Set_Starmantle_Chest",
+      "file": "assets/char/mage/armor_starmantle/Set_Starmantle_Chest.fbx",
+      "modelAssetId": "121032415017022",
+      "meshId": "rbxassetid://98562080014732",
+      "target": "ServerStorage.Models.ArmorSets.Starmantle.Chest"
+    },
+    {
+      "object": "Set_Starmantle_Collar",
+      "importedName": "Set_Starmantle_Collar",
+      "file": "assets/char/mage/armor_starmantle/Set_Starmantle_Collar.fbx",
+      "modelAssetId": "137543841362697",
+      "meshId": "rbxassetid://117278919384766",
+      "target": "ServerStorage.Models.ArmorSets.Starmantle.Collar"
+    },
+    {
+      "object": "Set_Starmantle_Cuff_L",
+      "importedName": "Set_Starmantle_Cuff_L",
+      "file": "assets/char/mage/armor_starmantle/Set_Starmantle_Cuffs.fbx",
+      "modelAssetId": "121909811519719",
+      "meshId": "rbxassetid://138516245767333",
+      "target": "ServerStorage.Models.ArmorSets.Starmantle.Cuff_L"
+    },
+    {
+      "object": "Set_Starmantle_Cuff_R",
+      "importedName": "Set_Starmantle_Cuff_R",
+      "file": "assets/char/mage/armor_starmantle/Set_Starmantle_Cuffs.fbx",
+      "modelAssetId": "121909811519719",
+      "meshId": "rbxassetid://106812621489780",
+      "target": "ServerStorage.Models.ArmorSets.Starmantle.Cuff_R"
+    },
+    {
+      "object": "Set_Starmantle_ChestGlow",
+      "importedName": "Set_Starmantle_ChestGlow",
+      "file": "assets/char/mage/armor_starmantle/Set_Starmantle_Glow.fbx",
+      "modelAssetId": "80953623070131",
+      "meshId": "rbxassetid://89872718193330",
+      "target": "ServerStorage.Models.ArmorSets.Starmantle.ChestGlow"
+    },
+    {
+      "object": "Set_Starmantle_CuffGlow_L",
+      "importedName": "Set_Starmantle_CuffGlow_L",
+      "file": "assets/char/mage/armor_starmantle/Set_Starmantle_Glow.fbx",
+      "modelAssetId": "80953623070131",
+      "meshId": "rbxassetid://112188167427931",
+      "target": "ServerStorage.Models.ArmorSets.Starmantle.CuffGlow_L"
+    },
+    {
+      "object": "Set_Starmantle_CuffGlow_R",
+      "importedName": "Set_Starmantle_CuffGlow_R",
+      "file": "assets/char/mage/armor_starmantle/Set_Starmantle_Glow.fbx",
+      "modelAssetId": "80953623070131",
+      "meshId": "rbxassetid://72605189568625",
+      "target": "ServerStorage.Models.ArmorSets.Starmantle.CuffGlow_R"
+    },
+    {
+      "object": "Set_Starmantle_Mantle_L",
+      "importedName": "Set_Starmantle_Mantle_L",
+      "file": "assets/char/mage/armor_starmantle/Set_Starmantle_Mantle.fbx",
+      "modelAssetId": "135606537914399",
+      "meshId": "rbxassetid://76367104967142",
+      "target": "ServerStorage.Models.ArmorSets.Starmantle.Mantle_L"
+    },
+    {
+      "object": "Set_Starmantle_Mantle_R",
+      "importedName": "Set_Starmantle_Mantle_R",
+      "file": "assets/char/mage/armor_starmantle/Set_Starmantle_Mantle.fbx",
+      "modelAssetId": "135606537914399",
+      "meshId": "rbxassetid://122836514936437",
+      "target": "ServerStorage.Models.ArmorSets.Starmantle.Mantle_R"
+    },
+    {
+      "object": "Set_Starmantle_Sash",
+      "importedName": "Set_Starmantle_Sash",
+      "file": "assets/char/mage/armor_starmantle/Set_Starmantle_Sash.fbx",
+      "modelAssetId": "83003867420474",
+      "meshId": "rbxassetid://86534175332612",
+      "target": "ServerStorage.Models.ArmorSets.Starmantle.Sash"
+    },
+    {
+      "object": "Set_Claude_Back",
+      "importedName": "Set_Claude_Back",
+      "file": "assets/char/tank/armor_claude/Set_Claude_Back.fbx",
+      "modelAssetId": "134335641868413",
+      "meshId": "rbxassetid://73542793863578",
+      "target": "ServerStorage.Models.ArmorSets.Claude.Back"
+    },
+    {
+      "object": "Set_Claude_Boot_L",
+      "importedName": "Set_Claude_Boot_L",
+      "file": "assets/char/tank/armor_claude/Set_Claude_Boot.fbx",
+      "modelAssetId": "126969024500005",
+      "meshId": "rbxassetid://116874801934503",
+      "target": "ServerStorage.Models.ArmorSets.Claude.Boot_L"
+    },
+    {
+      "object": "Set_Claude_Boot_R",
+      "importedName": "Set_Claude_Boot_R",
+      "file": "assets/char/tank/armor_claude/Set_Claude_Boot.fbx",
+      "modelAssetId": "126969024500005",
+      "meshId": "rbxassetid://121139020242134",
+      "target": "ServerStorage.Models.ArmorSets.Claude.Boot_R"
+    },
+    {
+      "object": "Set_Claude_Chest",
+      "importedName": "Set_Claude_Chest",
+      "file": "assets/char/tank/armor_claude/Set_Claude_Chest.fbx",
+      "modelAssetId": "133153155450884",
+      "meshId": "rbxassetid://120270828520844",
+      "target": "ServerStorage.Models.ArmorSets.Claude.Chest"
+    },
+    {
+      "object": "Set_Claude_Forearm_L",
+      "importedName": "Set_Claude_Forearm_L",
+      "file": "assets/char/tank/armor_claude/Set_Claude_Forearm.fbx",
+      "modelAssetId": "130598467466505",
+      "meshId": "rbxassetid://102792641096654",
+      "target": "ServerStorage.Models.ArmorSets.Claude.Forearm_L"
+    },
+    {
+      "object": "Set_Claude_Forearm_R",
+      "importedName": "Set_Claude_Forearm_R",
+      "file": "assets/char/tank/armor_claude/Set_Claude_Forearm.fbx",
+      "modelAssetId": "130598467466505",
+      "meshId": "rbxassetid://115363420330999",
+      "target": "ServerStorage.Models.ArmorSets.Claude.Forearm_R"
+    },
+    {
+      "object": "Set_Claude_Hip_L",
+      "importedName": "Set_Claude_Hip_L",
+      "file": "assets/char/tank/armor_claude/Set_Claude_Hip.fbx",
+      "modelAssetId": "125089981438270",
+      "meshId": "rbxassetid://86199032078859",
+      "target": "ServerStorage.Models.ArmorSets.Claude.Hip_L"
+    },
+    {
+      "object": "Set_Claude_Hip_R",
+      "importedName": "Set_Claude_Hip_R",
+      "file": "assets/char/tank/armor_claude/Set_Claude_Hip.fbx",
+      "modelAssetId": "125089981438270",
+      "meshId": "rbxassetid://80047899771202",
+      "target": "ServerStorage.Models.ArmorSets.Claude.Hip_R"
+    },
+    {
+      "object": "Set_Claude_Knee_L",
+      "importedName": "Set_Claude_Knee_L",
+      "file": "assets/char/tank/armor_claude/Set_Claude_Knee.fbx",
+      "modelAssetId": "103541772938961",
+      "meshId": "rbxassetid://93498304267462",
+      "target": "ServerStorage.Models.ArmorSets.Claude.Knee_L"
+    },
+    {
+      "object": "Set_Claude_Knee_R",
+      "importedName": "Set_Claude_Knee_R",
+      "file": "assets/char/tank/armor_claude/Set_Claude_Knee.fbx",
+      "modelAssetId": "103541772938961",
+      "meshId": "rbxassetid://106865074527778",
+      "target": "ServerStorage.Models.ArmorSets.Claude.Knee_R"
+    },
+    {
+      "object": "Set_Claude_Shin_L",
+      "importedName": "Set_Claude_Shin_L",
+      "file": "assets/char/tank/armor_claude/Set_Claude_Shin.fbx",
+      "modelAssetId": "115910306138812",
+      "meshId": "rbxassetid://73243807068426",
+      "target": "ServerStorage.Models.ArmorSets.Claude.Shin_L"
+    },
+    {
+      "object": "Set_Claude_Shin_R",
+      "importedName": "Set_Claude_Shin_R",
+      "file": "assets/char/tank/armor_claude/Set_Claude_Shin.fbx",
+      "modelAssetId": "115910306138812",
+      "meshId": "rbxassetid://137675372018615",
+      "target": "ServerStorage.Models.ArmorSets.Claude.Shin_R"
+    },
+    {
+      "object": "Set_Claude_Shoulder_L",
+      "importedName": "Set_Claude_Shoulder_L",
+      "file": "assets/char/tank/armor_claude/Set_Claude_Shoulder.fbx",
+      "modelAssetId": "85141096723653",
+      "meshId": "rbxassetid://106455501569541",
+      "target": "ServerStorage.Models.ArmorSets.Claude.Shoulder_L"
+    },
+    {
+      "object": "Set_Claude_Shoulder_R",
+      "importedName": "Set_Claude_Shoulder_R",
+      "file": "assets/char/tank/armor_claude/Set_Claude_Shoulder.fbx",
+      "modelAssetId": "85141096723653",
+      "meshId": "rbxassetid://135231090544760",
+      "target": "ServerStorage.Models.ArmorSets.Claude.Shoulder_R"
+    },
+    {
+      "object": "Set_Claude_ShoulderCap_L",
+      "importedName": "Set_Claude_ShoulderCap_L",
+      "file": "assets/char/tank/armor_claude/Set_Claude_ShoulderCap.fbx",
+      "modelAssetId": "89428677639892",
+      "meshId": "rbxassetid://78871857234905",
+      "target": "ServerStorage.Models.ArmorSets.Claude.ShoulderCap_L"
+    },
+    {
+      "object": "Set_Claude_ShoulderCap_R",
+      "importedName": "Set_Claude_ShoulderCap_R",
+      "file": "assets/char/tank/armor_claude/Set_Claude_ShoulderCap.fbx",
+      "modelAssetId": "89428677639892",
+      "meshId": "rbxassetid://88722879599559",
+      "target": "ServerStorage.Models.ArmorSets.Claude.ShoulderCap_R"
+    },
+    {
+      "object": "Set_Claude_Thigh_L",
+      "importedName": "Set_Claude_Thigh_L",
+      "file": "assets/char/tank/armor_claude/Set_Claude_Thigh.fbx",
+      "modelAssetId": "83638068519242",
+      "meshId": "rbxassetid://134094974307349",
+      "target": "ServerStorage.Models.ArmorSets.Claude.Thigh_L"
+    },
+    {
+      "object": "Set_Claude_Thigh_R",
+      "importedName": "Set_Claude_Thigh_R",
+      "file": "assets/char/tank/armor_claude/Set_Claude_Thigh.fbx",
+      "modelAssetId": "83638068519242",
+      "meshId": "rbxassetid://120023735014949",
+      "target": "ServerStorage.Models.ArmorSets.Claude.Thigh_R"
+    },
+    {
+      "object": "Set_Stormguard_Belt",
+      "importedName": "Set_Stormguard_Belt",
+      "file": "assets/char/warrior/armor_stormguard/Set_Stormguard_Belt.fbx",
+      "modelAssetId": "94603401798575",
+      "meshId": "rbxassetid://121781082942601",
+      "target": "ServerStorage.Models.ArmorSets.Stormguard.Belt"
+    },
+    {
+      "object": "Set_Stormguard_Boot_L",
+      "importedName": "Set_Stormguard_Boot_L",
+      "file": "assets/char/warrior/armor_stormguard/Set_Stormguard_Boots.fbx",
+      "modelAssetId": "133514491484429",
+      "meshId": "rbxassetid://115034341887205",
+      "target": "ServerStorage.Models.ArmorSets.Stormguard.Boot_L"
+    },
+    {
+      "object": "Set_Stormguard_Boot_R",
+      "importedName": "Set_Stormguard_Boot_R",
+      "file": "assets/char/warrior/armor_stormguard/Set_Stormguard_Boots.fbx",
+      "modelAssetId": "133514491484429",
+      "meshId": "rbxassetid://80019916944751",
+      "target": "ServerStorage.Models.ArmorSets.Stormguard.Boot_R"
+    },
+    {
+      "object": "Set_Stormguard_Bracer_L",
+      "importedName": "Set_Stormguard_Bracer_L",
+      "file": "assets/char/warrior/armor_stormguard/Set_Stormguard_Bracers.fbx",
+      "modelAssetId": "114202558191653",
+      "meshId": "rbxassetid://91296264883617",
+      "target": "ServerStorage.Models.ArmorSets.Stormguard.Bracer_L"
+    },
+    {
+      "object": "Set_Stormguard_Bracer_R",
+      "importedName": "Set_Stormguard_Bracer_R",
+      "file": "assets/char/warrior/armor_stormguard/Set_Stormguard_Bracers.fbx",
+      "modelAssetId": "114202558191653",
+      "meshId": "rbxassetid://99440058127531",
+      "target": "ServerStorage.Models.ArmorSets.Stormguard.Bracer_R"
+    },
+    {
+      "object": "Set_Stormguard_Cape",
+      "importedName": "Set_Stormguard_Cape",
+      "file": "assets/char/warrior/armor_stormguard/Set_Stormguard_Cape.fbx",
+      "modelAssetId": "84576895323729",
+      "meshId": "rbxassetid://94217022585351",
+      "target": "ServerStorage.Models.ArmorSets.Stormguard.Cape"
+    },
+    {
+      "object": "Set_Stormguard_Chest",
+      "importedName": "Set_Stormguard_Chest",
+      "file": "assets/char/warrior/armor_stormguard/Set_Stormguard_Chest.fbx",
+      "modelAssetId": "96147692370296",
+      "meshId": "rbxassetid://105489045788712",
+      "target": "ServerStorage.Models.ArmorSets.Stormguard.Chest"
+    },
+    {
+      "object": "Set_Stormguard_BracerGlow_L",
+      "importedName": "Set_Stormguard_BracerGlow_L",
+      "file": "assets/char/warrior/armor_stormguard/Set_Stormguard_Glow.fbx",
+      "modelAssetId": "93054001761095",
+      "meshId": "rbxassetid://73556614448670",
+      "target": "ServerStorage.Models.ArmorSets.Stormguard.BracerGlow_L"
+    },
+    {
+      "object": "Set_Stormguard_BracerGlow_R",
+      "importedName": "Set_Stormguard_BracerGlow_R",
+      "file": "assets/char/warrior/armor_stormguard/Set_Stormguard_Glow.fbx",
+      "modelAssetId": "93054001761095",
+      "meshId": "rbxassetid://114166735255106",
+      "target": "ServerStorage.Models.ArmorSets.Stormguard.BracerGlow_R"
+    },
+    {
+      "object": "Set_Stormguard_ChestGlow",
+      "importedName": "Set_Stormguard_ChestGlow",
+      "file": "assets/char/warrior/armor_stormguard/Set_Stormguard_Glow.fbx",
+      "modelAssetId": "93054001761095",
+      "meshId": "rbxassetid://80826628845941",
+      "target": "ServerStorage.Models.ArmorSets.Stormguard.ChestGlow"
+    },
+    {
+      "object": "Set_Stormguard_Greave_L",
+      "importedName": "Set_Stormguard_Greave_L",
+      "file": "assets/char/warrior/armor_stormguard/Set_Stormguard_Greaves.fbx",
+      "modelAssetId": "94520768593207",
+      "meshId": "rbxassetid://102672919492789",
+      "target": "ServerStorage.Models.ArmorSets.Stormguard.Greave_L"
+    },
+    {
+      "object": "Set_Stormguard_Greave_R",
+      "importedName": "Set_Stormguard_Greave_R",
+      "file": "assets/char/warrior/armor_stormguard/Set_Stormguard_Greaves.fbx",
+      "modelAssetId": "94520768593207",
+      "meshId": "rbxassetid://96857275164182",
+      "target": "ServerStorage.Models.ArmorSets.Stormguard.Greave_R"
+    },
+    {
+      "object": "Set_Stormguard_Pauldron_L",
+      "importedName": "Set_Stormguard_Pauldron_L",
+      "file": "assets/char/warrior/armor_stormguard/Set_Stormguard_Pauldrons.fbx",
+      "modelAssetId": "122580730635822",
+      "meshId": "rbxassetid://124938008880266",
+      "target": "ServerStorage.Models.ArmorSets.Stormguard.Pauldron_L"
+    },
+    {
+      "object": "Set_Stormguard_Pauldron_R",
+      "importedName": "Set_Stormguard_Pauldron_R",
+      "file": "assets/char/warrior/armor_stormguard/Set_Stormguard_Pauldrons.fbx",
+      "modelAssetId": "122580730635822",
+      "meshId": "rbxassetid://124424088216047",
+      "target": "ServerStorage.Models.ArmorSets.Stormguard.Pauldron_R"
+    },
+    {
+      "object": "Set_Stormguard_Sleeve_L",
+      "importedName": "Set_Stormguard_Sleeve_L",
+      "file": "assets/char/warrior/armor_stormguard/Set_Stormguard_Sleeves.fbx",
+      "modelAssetId": "91238693059597",
+      "meshId": "rbxassetid://121815350824070",
+      "target": "ServerStorage.Models.ArmorSets.Stormguard.Sleeve_L"
+    },
+    {
+      "object": "Set_Stormguard_Sleeve_R",
+      "importedName": "Set_Stormguard_Sleeve_R",
+      "file": "assets/char/warrior/armor_stormguard/Set_Stormguard_Sleeves.fbx",
+      "modelAssetId": "91238693059597",
+      "meshId": "rbxassetid://96374154718098",
+      "target": "ServerStorage.Models.ArmorSets.Stormguard.Sleeve_R"
+    },
+    {
+      "object": "Set_Stormguard_Tasset_L",
+      "importedName": "Set_Stormguard_Tasset_L",
+      "file": "assets/char/warrior/armor_stormguard/Set_Stormguard_Tassets.fbx",
+      "modelAssetId": "71372079687942",
+      "meshId": "rbxassetid://103782743345515",
+      "target": "ServerStorage.Models.ArmorSets.Stormguard.Tasset_L"
+    },
+    {
+      "object": "Set_Stormguard_Tasset_R",
+      "importedName": "Set_Stormguard_Tasset_R",
+      "file": "assets/char/warrior/armor_stormguard/Set_Stormguard_Tassets.fbx",
+      "modelAssetId": "71372079687942",
+      "meshId": "rbxassetid://92754251962839",
+      "target": "ServerStorage.Models.ArmorSets.Stormguard.Tasset_R"
+    },
+    {
+      "object": "Set_Crown_Crown_Archer",
+      "importedName": "Set_Crown_Crown_Archer",
+      "file": "assets/char/crown/Set_Crown_Archer.fbx",
+      "modelAssetId": "104071758353869",
+      "meshId": "rbxassetid://75710162833951",
+      "target": "ServerStorage.Models.ArmorSets.Crown.Crown_Archer"
+    },
+    {
+      "object": "Set_Crown_Crown_Assassin",
+      "importedName": "Set_Crown_Crown_Assassin",
+      "file": "assets/char/crown/Set_Crown_Assassin.fbx",
+      "modelAssetId": "73528458601240",
+      "meshId": "rbxassetid://134309837415869",
+      "target": "ServerStorage.Models.ArmorSets.Crown.Crown_Assassin"
+    },
+    {
+      "object": "Set_Crown_Crown_Mage",
+      "importedName": "Set_Crown_Crown_Mage",
+      "file": "assets/char/crown/Set_Crown_Mage.fbx",
+      "modelAssetId": "131376124745204",
+      "meshId": "rbxassetid://135781965016224",
+      "target": "ServerStorage.Models.ArmorSets.Crown.Crown_Mage"
+    },
+    {
+      "object": "Set_Crown_Crown_Tank",
+      "importedName": "Set_Crown_Crown_Tank",
+      "file": "assets/char/crown/Set_Crown_Tank.fbx",
+      "modelAssetId": "72089007648487",
+      "meshId": "rbxassetid://99999377465032",
+      "target": "ServerStorage.Models.ArmorSets.Crown.Crown_Tank"
+    },
+    {
+      "object": "Set_Crown_Crown_Warrior",
+      "importedName": "Set_Crown_Crown_Warrior",
+      "file": "assets/char/crown/Set_Crown_Warrior.fbx",
+      "modelAssetId": "139744122292396",
+      "meshId": "rbxassetid://87333063894689",
+      "target": "ServerStorage.Models.ArmorSets.Crown.Crown_Warrior"
+    },
+    {
+      "object": "W2_Serpent",
+      "importedName": "W2_Serpent",
+      "file": "C:/Orel claude/tools-lab/out/creatures/w2_lowpoly.fbx",
+      "modelAssetId": "125585225060589",
+      "meshId": "rbxassetid://128281921266310",
+      "target": "ServerStorage.Models.Creatures.W2.W2_Serpent"
+    },
+    {
+      "object": "W3_Charger",
+      "importedName": "W3_Charger",
+      "file": "C:/Orel claude/tools-lab/out/creatures/w3_lowpoly.fbx",
+      "modelAssetId": "80917689723340",
+      "meshId": "rbxassetid://128552494821691",
+      "target": "ServerStorage.Models.Creatures.W3.W3_Charger"
+    },
+    {
+      "object": "W4_Siren",
+      "importedName": "W4_Siren",
+      "file": "C:/Orel claude/tools-lab/out/creatures/w4_lowpoly.fbx",
+      "modelAssetId": "83097924738234",
+      "meshId": "rbxassetid://73863824739883",
+      "target": "ServerStorage.Models.Creatures.W4.W4_Siren"
+    },
+    {
+      "object": "W5_Quill",
+      "importedName": "W5_Quill",
+      "file": "C:/Orel claude/tools-lab/out/creatures/w5_lowpoly.fbx",
+      "modelAssetId": "107205532555813",
+      "meshId": "rbxassetid://85074960027088",
+      "target": "ServerStorage.Models.Creatures.W5.W5_Quill"
+    },
+    {
+      "object": "W6_Armored",
+      "importedName": "W6_Armored",
+      "file": "C:/Orel claude/tools-lab/out/creatures/w6_lowpoly.fbx",
+      "modelAssetId": "95712493666317",
+      "meshId": "rbxassetid://117225986213171",
+      "target": "ServerStorage.Models.Creatures.W6.W6_Armored"
+    },
+    {
+      "object": "W7_Root",
+      "importedName": "W7_Root",
+      "file": "C:/Orel claude/tools-lab/out/creatures/w7_lowpoly.fbx",
+      "modelAssetId": "84822306630361",
+      "meshId": "rbxassetid://79676495780501",
+      "target": "ServerStorage.Models.Creatures.W7.W7_Root"
+    },
+    {
+      "object": "W9_Jaw",
+      "importedName": "W9_Jaw",
+      "file": "C:/Orel claude/tools-lab/out/creatures/w9_lowpoly.fbx",
+      "modelAssetId": "82901556506949",
+      "meshId": "rbxassetid://77259290834356",
+      "target": "ServerStorage.Models.Creatures.W9.W9_Jaw"
+    },
+    {
+      "object": "W16_Warden",
+      "importedName": "W16_Warden",
+      "file": "assets/creatures/w16_kitbash.fbx",
+      "modelAssetId": "79824555322408",
+      "meshId": "rbxassetid://94609809034897",
+      "target": "ServerStorage.Models.Creatures.W16.W16_Warden"
+    },
+    {
+      "object": "W18_Champion",
+      "importedName": "W18_Champion",
+      "file": "assets/creatures/w18_kitbash.fbx",
+      "modelAssetId": "74713531992273",
+      "meshId": "rbxassetid://84769329036111",
+      "target": "ServerStorage.Models.Creatures.W18.W18_Champion"
+    },
+    {
+      "object": "W25_BroodMother",
+      "importedName": "W25_BroodMother",
+      "file": "assets/creatures/w25_kitbash.fbx",
+      "modelAssetId": "100059849644112",
+      "meshId": "rbxassetid://121219634837254",
+      "target": "ServerStorage.Models.Creatures.W25.W25_BroodMother"
+    },
+    {
+      "object": "W27_Ashblade",
+      "importedName": "W27_Ashblade",
+      "file": "assets/creatures/w27_kitbash.fbx",
+      "modelAssetId": "117545234854411",
+      "meshId": "rbxassetid://102109904896998",
+      "target": "ServerStorage.Models.Creatures.W27.W27_Ashblade"
+    },
+    {
+      "object": "W28_CinderSeer",
+      "importedName": "W28_CinderSeer",
+      "file": "assets/creatures/w28_kitbash.fbx",
+      "modelAssetId": "112174840078092",
+      "meshId": "rbxassetid://133738286187938",
+      "target": "ServerStorage.Models.Creatures.W28.W28_CinderSeer"
+    },
+    {
+      "object": "W19_Warlord",
+      "importedName": "W19_Warlord",
+      "file": "assets/creatures/w19_kitbash.fbx",
+      "modelAssetId": "72541415269068",
+      "meshId": "rbxassetid://76786267178515",
+      "target": "ServerStorage.Models.Creatures.W19.W19_Warlord"
+    }
+  ]
+}
