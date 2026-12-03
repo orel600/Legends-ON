@@ -84,6 +84,7 @@ local CombatDebug = require(Services.CombatDebug)
 local GameAnalytics = require(Services.GameAnalytics)
 local DailyService = require(Services.DailyService)
 local TutorialRewardService = require(Services.TutorialRewardService)
+local CritService = require(Services.CritService)
 local RestRegen = require(Services.RestRegen)
 local CameraZoneService = require(Services.CameraZoneService)
 
@@ -121,6 +122,7 @@ HealthService.onDamaged(function(target: HealthService.Combatant, amount: number
 		attacker = info.attacker,
 		actionId = info.actionId,
 		lingering = info.lingering, -- burns / wall ticks: clients skip the hit impact VFX
+		crit = info.crit, -- CritService: big gold number
 	})
 end)
 -- One service that fails to start must not take the others down with it, and above all must not
@@ -182,6 +184,7 @@ startService("PrefsService", PrefsService.start) -- saved settings + tutorial st
 startService("FriendBonusService", FriendBonusService.start) -- +10% coins/XP with a friend in the server (open world only)
 startService("LevelService", LevelService.start) -- hero levels + XP (after RewardService); registers onLoaded
 startService("HeroStatsService", HeroStatsService.start) -- stat points per level (after LevelService); registers onLoaded + StatRequest
+startService("CritService", CritService.start) -- Nir 3.12: critical hits on open-world monsters
 startService("TownService", TownService.start) -- the starting town around the start area; day/night, drawbridge, Zone attribute
 startService("ZoneMonsterService", ZoneMonsterService.start) -- rigged monster looks for zone-camp creatures (before WildService spawns any)
 startService("KeeperLookService", KeeperLookService.start) -- rigged 3D looks for some shopkeepers (after TownService; no template = greybox)
