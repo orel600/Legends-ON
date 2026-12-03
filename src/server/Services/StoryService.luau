@@ -32,6 +32,7 @@ local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 local WorldDiscoveryConfig = require(ReplicatedStorage.Shared.Config.WorldDiscoveryConfig)
 local GatherService = require(script.Parent.GatherService)
 local HealthService = require(script.Parent.HealthService)
+local KillCredit = require(script.Parent.KillCredit)
 local LevelService = require(script.Parent.LevelService)
 local PlayerData = require(script.Parent.PlayerData)
 local PrefsService = require(script.Parent.PrefsService)
@@ -593,17 +594,20 @@ local function onObject(player: Player, objectId: string)
 	end
 end
 
-local function onDied(target: HealthService.Combatant, info: HealthService.DamageInfo?)
-	local player = if info then info.attackerPlayer else nil
-	if not player or target.team ~= "Creatures" then
-		return
-	end
-	if target.model:GetAttribute("RunId") ~= WildConfig.RunId then
-		return -- arena kills belong to the stages
-	end
+-- A wild kill for one credited player (the killer or a helper, see KillCredit).
+local function creditKill(player: Player, target: HealthService.Combatant)
 	local s, step = stepFor(player, "Kill")
 	if s and step and step.Creatures and table.find(step.Creatures, target.model:GetAttribute("Creature")) then
 		addProgress(player, s, step)
+	end
+end
+
+local function onDied(target: HealthService.Combatant, info: HealthService.DamageInfo?)
+	if target.team ~= "Creatures" or target.model:GetAttribute("RunId") ~= WildConfig.RunId then
+		return -- arena kills belong to the stages
+	end
+	for _, player in KillCredit.credited(target, info) do
+		creditKill(player, target)
 	end
 end
 

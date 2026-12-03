@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local QuestConfig = require(ReplicatedStorage.Shared.Config.QuestConfig)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
 local HealthService = require(script.Parent.HealthService)
+local KillCredit = require(script.Parent.KillCredit)
 local LevelService = require(script.Parent.LevelService)
 local PlayerData = require(script.Parent.PlayerData)
 local RewardService = require(script.Parent.RewardService)
@@ -120,15 +121,16 @@ function QuestService.start()
 		end
 	end)
 	RewardService.onProgress(QuestService.progress)
-	-- Kill credit: the player whose hit finished a wave creature (not training dummies).
+	-- Kill credit: the player whose hit finished a creature (not training dummies), plus wild helpers.
 	HealthService.onDied(function(target: HealthService.Combatant, info: HealthService.DamageInfo?)
-		local player = if info then info.attackerPlayer else nil
-		if not player or target.team ~= "Creatures" then
+		if target.team ~= "Creatures" then
 			return
 		end
-		QuestService.progress(player, "Kill", 1)
-		if isBoss(target.model) then
-			QuestService.progress(player, "BossKill", 1)
+		for _, player in KillCredit.credited(target, info) do -- wild helpers count too
+			QuestService.progress(player, "Kill", 1)
+			if isBoss(target.model) then
+				QuestService.progress(player, "BossKill", 1)
+			end
 		end
 	end)
 	-- A server that stays up past midnight (UTC) gives everyone new quests.

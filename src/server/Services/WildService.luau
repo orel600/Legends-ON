@@ -24,6 +24,7 @@ local WildMotionConfig = require(ReplicatedStorage.Shared.Config.WildMotionConfi
 local ArenaService = require(script.Parent.ArenaService)
 local CreatureService = require(script.Parent.CreatureService)
 local HealthService = require(script.Parent.HealthService)
+local KillCredit = require(script.Parent.KillCredit)
 local ModelSwap = require(script.Parent.ModelSwap)
 local RewardService = require(script.Parent.RewardService)
 local TownProps = require(script.Parent.TownProps)
@@ -43,6 +44,7 @@ type CampState = {
 	lastNearAt: number,
 	kills: number, -- creatures of this camp finished since it woke
 	lastKiller: Player?, -- credited for the clear even if they went down / died right after
+	fighters: { [Player]: boolean }, -- hit one of its creatures since it woke: only they get the clear
 	night: boolean, -- woke at night (pays NightCoinScale)
 }
 
@@ -263,6 +265,7 @@ local function wake(camp: CampState, near: { Player })
 	camp.night = isNight()
 	camp.kills = 0
 	camp.lastKiller = nil
+	camp.fighters = {}
 	local groups = table.clone(def.Groups)
 	if camp.night and def.NightExtra then
 		table.insert(groups, def.NightExtra)
@@ -351,7 +354,14 @@ local function tick()
 				if camp.kills > 0 and #near > 0 then
 					local coins = camp.def.ClearCoins * (if camp.night then WildConfig.NightCoinScale else 1)
 					local text = if camp.night then WildConfig.Text.ClearedNight else WildConfig.Text.Cleared
+					-- only players who fought here get the clear (Vera 2.12: standing near paid out before)
+					local fought: { Player } = {}
 					for _, player in near do
+						if camp.fighters[player] then
+							table.insert(fought, player)
+						end
+					end
+					for _, player in fought do
 						RewardService.addCoins(player, coins, "wild camp")
 						RewardService.notify(player, fill(text, camp.def.Name, coins))
 						RewardService.report(player, "CampCleared", 1) -- daily quests
@@ -480,6 +490,7 @@ function WildService.start()
 			readyAt = 0,
 			lastNearAt = 0,
 			kills = 0,
+			fighters = {},
 			night = false,
 		}
 		table.insert(camps, camp)
@@ -501,12 +512,22 @@ function WildService.start()
 		warn("WildService: workspace.Creatures missing, creature dressing off")
 	end
 
-	-- Kill coins go to the player whose hit finished a camp creature (server-side credit only).
+	-- Anyone who hits a camp creature fights there (the clear is theirs too, even support players).
+	HealthService.onDamaged(function(target: HealthService.Combatant, amount: number, info: HealthService.DamageInfo)
+		local room = target.model:GetAttribute("Room")
+		local camp = if type(room) == "number" then campByRoom[room] else nil
+		if camp and info.attackerPlayer and amount > 0 and target.team == "Creatures" then
+			camp.fighters[info.attackerPlayer] = true
+		end
+	end)
+
 	-- Zora 2: a camp's DamageScale (Rotting Grove for chapter 2 heroes); split halves keep it
 	HealthService.addDamageModifier("wildCamp", function(_target, amount, info)
 		local scale = if info.attacker then info.attacker:GetAttribute("CampDamageScale") else nil
 		return if type(scale) == "number" then amount * scale else amount
 	end)
+
+	-- Kill coins go to the player whose hit finished a camp creature and to its helpers (KillCredit).
 	HealthService.onDied(function(target: HealthService.Combatant, info: HealthService.DamageInfo?)
 		local room = target.model:GetAttribute("Room")
 		local camp = if type(room) == "number" then campByRoom[room] else nil
@@ -518,9 +539,10 @@ function WildService.start()
 		if player then
 			camp.lastKiller = player
 		end
-		if player then
+		-- the killer and everyone who helped (KillCredit) get the kill coins
+		for _, credited in KillCredit.credited(target, info) do
 			RewardService.addCoins(
-				player,
+				credited,
 				WildConfig.KillCoins * (if camp.night then WildConfig.NightCoinScale else 1),
 				"wild kill"
 			)

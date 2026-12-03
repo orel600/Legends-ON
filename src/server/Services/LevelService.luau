@@ -25,6 +25,7 @@ local LevelConfig = require(ReplicatedStorage.Shared.Config.LevelConfig)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
 local FriendBonusService = require(script.Parent.FriendBonusService)
 local HealthService = require(script.Parent.HealthService)
+local KillCredit = require(script.Parent.KillCredit)
 local PlayerData = require(script.Parent.PlayerData)
 local Remotes = require(script.Parent.Remotes)
 local RewardService = require(script.Parent.RewardService)
@@ -247,10 +248,13 @@ function LevelService.start()
 		watchCharacter(player)
 	end
 
-	-- Creature kills: the player whose hit finished it (arena and wild alike).
+	-- Creature kills: the player whose hit finished it (arena and wild alike), plus in the wild
+	-- everyone who helped (KillCredit).
 	HealthService.onDied(function(target: HealthService.Combatant, info: HealthService.DamageInfo?)
-		local player = if info then info.attackerPlayer else nil
-		if player and target.team == "Creatures" then
+		if target.team ~= "Creatures" then
+			return
+		end
+		for _, player in KillCredit.credited(target, info) do
 			LevelService.reward(player, if isBoss(target.model) then "BossKill" else "CreatureKill")
 		end
 	end)

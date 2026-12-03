@@ -58,7 +58,7 @@ local WorldBossConfig = {
 	BarRange = 260, -- its big health bar shows this close (client BossBar)
 
 	-- ── rewards (each fighter) ──────────────────────────────────────
-	RewardRange = 160, -- this close when it falls AND hit it or was hit by it (audit 2.12: standing by is not enough)
+	RewardRange = 160, -- a player hit BY the boss shares its reward if this close when it falls (hitters: KillCredit.BossMinShare)
 	Coins = 300,
 	Xp = 600, -- extra hero XP (only if LevelService is in the place)
 	Trophies = { "WardenHeart" }, -- each fighter...

@@ -24,6 +24,7 @@ local WildLooksConfig = require(ReplicatedStorage.Shared.Config.WildLooksConfig)
 local ArenaService = require(script.Parent.ArenaService)
 local CreatureService = require(script.Parent.CreatureService)
 local HealthService = require(script.Parent.HealthService)
+local KillCredit = require(script.Parent.KillCredit)
 local MovementService = require(script.Parent.MovementService)
 local ModelSwap = require(script.Parent.ModelSwap)
 local PlayerData = require(script.Parent.PlayerData)
@@ -792,11 +793,22 @@ local function reward(elite: Elite, info: HealthService.DamageInfo?)
 	local root = rootOf(elite.model)
 	local at = if root then root.Position else elite.model:GetPivot().Position
 	local killer = if info then info.attackerPlayer else nil
-	if elite.isBoss then
-		local owners = playersNear(at, BossCfg.RewardRange)
-		if killer and not table.find(owners, killer) then
-			table.insert(owners, killer)
+	local target = HealthService.get(elite.model)
+	-- Vera 2.12: only players who really fought share it (standing near with 0 damage paid out before)
+	local function fighters(near: { Player }): { Player }
+		local result: { Player } = {}
+		for _, player in near do
+			if player == killer or (target and KillCredit.fought(target, player)) then
+				table.insert(result, player)
+			end
 		end
+		if killer and not table.find(result, killer) then
+			table.insert(result, killer)
+		end
+		return result
+	end
+	if elite.isBoss then
+		local owners = fighters(playersNear(at, BossCfg.RewardRange))
 		for _, player in owners do
 			RewardService.addCoins(player, BossCfg.Coins, "wild boss")
 			addXp(player, BossCfg.Xp)
@@ -821,15 +833,13 @@ local function reward(elite: Elite, info: HealthService.DamageInfo?)
 	end
 	local affixId = elite.model:GetAttribute("EliteAffix")
 	local affix = if type(affixId) == "string" then Cfg.Affixes[affixId] else nil
-	local owners = playersNear(at, WildConfig.CampHalfSize + 10)
-	if killer and not table.find(owners, killer) then
-		table.insert(owners, killer)
-	end
-	if killer then
+	-- coins, XP, the trophy gem and the kill listeners all go to the killer and the helpers
+	local owners: { Player } = if target then KillCredit.credited(target, info) elseif killer then { killer } else {}
+	for _, player in owners do -- the killer and everyone who helped
 		local coins = Cfg.EliteCoins * (if elite.night then WildConfig.NightCoinScale else 1)
-		RewardService.addCoins(killer, coins, "wild elite")
-		addXp(killer, Cfg.EliteXp)
-		RewardService.notify(killer, fill(Cfg.Text.EliteSlain, { name = elite.name, coins = coins }))
+		RewardService.addCoins(player, coins, "wild elite")
+		addXp(player, Cfg.EliteXp)
+		RewardService.notify(player, fill(Cfg.Text.EliteSlain, { name = elite.name, coins = coins }))
 	end
 	if affix then
 		dropGem(at, affix.Trophy, owners)
@@ -868,10 +878,10 @@ local function onDied(target: HealthService.Combatant, info: HealthService.Damag
 	-- common drop from a normal camp creature
 	local room = target.model:GetAttribute("Room")
 	local campId = if type(room) == "number" then WildService.campIdForRoom(room) else nil
-	local killer = if info then info.attackerPlayer else nil
-	if campId and killer and rng:NextNumber() < Cfg.CommonDropChance then
+	local credited = KillCredit.credited(target, info) -- the killer and wild helpers share the gem
+	if campId and #credited > 0 and rng:NextNumber() < Cfg.CommonDropChance then
 		local trophy = Cfg.CampTrophy[campId] or Cfg.CommonTrophies[rng:NextInteger(1, #Cfg.CommonTrophies)]
-		dropGem(target.model:GetPivot().Position, trophy, { killer })
+		dropGem(target.model:GetPivot().Position, trophy, credited)
 	end
 end
 

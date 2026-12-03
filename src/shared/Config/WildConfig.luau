@@ -56,6 +56,14 @@ local WildConfig = {
 	SpawnRadius = 9, -- creatures stand on a ring this wide around the campfire
 	KillCoins = 2, -- per creature you finish
 	NightCoinScale = 2, -- kill and clear coins at night
+	-- Shared kill credit (Vera 2.12, multiplayer audit): everyone who did real damage to a wild
+	-- creature gets the kill (coins, XP, gear roll, quest/story/errand counts), not only the last hit.
+	KillCredit = {
+		MinShare = 0.1, -- dealt at least this share of the creature's max health
+		BossMinShare = 0.03, -- for Gnarlhorn-style bosses (long fights, many hitters)
+		WindowSeconds = 30, -- and hit it within this many seconds of its death
+		Range = 150, -- and stands this close (studs) when it dies
+	},
 
 	Camps = {
 		{

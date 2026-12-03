@@ -5,7 +5,7 @@
 -- and again when it wakes. It leaves if nobody comes near for LeaveSeconds, or after MaxAwakeSeconds.
 -- The boss is an ordinary CreatureService creature (W10 body, its AI, telegraphs and hit feel),
 -- dressed as a giant zone monster (ZoneMonsterService.wear), with powers from WildEliteService.adopt.
--- Rewards are shared: every player who hit it, or was in the fight within RewardRange when it fell, gets coins,
+-- Rewards are shared: every player who hit it hard enough, or tanked it within RewardRange when it fell, gets coins,
 -- XP, trophies and their own gear drops (GearLootService.dropFor). Decided here on the server only.
 
 local CollectionService = game:GetService("CollectionService")
@@ -237,15 +237,18 @@ end
 local function onBossDied(boss: WorldBossConfig.Boss, model: Model, info: HealthService.DamageInfo?)
 	local root = rootOf(model)
 	local at = if root then root.Position else model:GetPivot().Position
-	-- near it when it fell AND in the fight (hit it or got hit by it): standing by is not enough
+	-- Shared by everyone who fought it: dealt at least BossMinShare of its health (Vera 2.12), or was near
+	-- it when it fell AND got hit by it (a tank counts; audit 2.12). Standing by is not enough.
 	local owners: { Player } = {}
+	local combatant = HealthService.get(model)
+	local need = if combatant then WildConfig.KillCredit.BossMinShare * combatant.maxHealth else 1
 	for _, player in playersNear(at, Cfg.RewardRange) do
-		if s.damage[player] or s.hurt[player] then
+		if s.hurt[player] then
 			table.insert(owners, player)
 		end
 	end
-	for player in s.damage do
-		if player.Parent and not table.find(owners, player) then
+	for player, amount in s.damage do
+		if player.Parent and amount >= need and not table.find(owners, player) then
 			table.insert(owners, player)
 		end
 	end

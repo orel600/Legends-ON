@@ -26,6 +26,7 @@ local TownConfig = require(ReplicatedStorage.Shared.Config.TownConfig)
 local WildConfig = require(ReplicatedStorage.Shared.Config.WildConfig)
 local GatherService = require(script.Parent.GatherService)
 local HealthService = require(script.Parent.HealthService)
+local KillCredit = require(script.Parent.KillCredit)
 local PlayerData = require(script.Parent.PlayerData)
 local RewardService = require(script.Parent.RewardService)
 local ShopService = require(script.Parent.ShopService)
@@ -278,14 +279,8 @@ local function activeOf(player: Player): (Saved?, Errand?)
 	return s, ErrandConfig.Errands[s.Active]
 end
 
-local function onDied(target: HealthService.Combatant, info: HealthService.DamageInfo?)
-	local player = if info then info.attackerPlayer else nil
-	if not player or target.team ~= "Creatures" then
-		return
-	end
-	if target.model:GetAttribute("RunId") ~= WildConfig.RunId then
-		return -- arena kills belong to the stages
-	end
+-- A wild kill for one credited player (the killer or a helper, see KillCredit).
+local function creditKill(player: Player, target: HealthService.Combatant)
 	local s, errand = activeOf(player)
 	if not s or not errand or errand.Kind ~= "Kill" or not errand.Creatures then
 		return
@@ -293,6 +288,15 @@ local function onDied(target: HealthService.Combatant, info: HealthService.Damag
 	local kind = target.model:GetAttribute("Creature")
 	if table.find(errand.Creatures, kind) then
 		addProgress(player, s, errand)
+	end
+end
+
+local function onDied(target: HealthService.Combatant, info: HealthService.DamageInfo?)
+	if target.team ~= "Creatures" or target.model:GetAttribute("RunId") ~= WildConfig.RunId then
+		return -- arena kills belong to the stages
+	end
+	for _, player in KillCredit.credited(target, info) do
+		creditKill(player, target)
 	end
 end
 
