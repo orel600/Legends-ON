@@ -20,6 +20,24 @@ local DailyConfig = {
 		{ Coins = 90 },
 		{ Coins = 200, Xp = 200 },
 	} :: { Reward },
+	-- Streak tile icons (ARI, 32 px), by day. Uploaded to the LegendsOn group 3.12.2026 as Decals
+	-- (art/ui/icons/asset-ids.json, import-manifest rows 79-86). Day 7 uses the wide 3:2 icon
+	-- (Day7Wide); Days[7] is the square fallback if the wide one is set to "".
+	-- If one renders blank in an ImageLabel, swap in the Decal's underlying image id.
+	Icons = {
+		Days = {
+			"rbxassetid://127715781163494",
+			"rbxassetid://125892865285130",
+			"rbxassetid://79985111537610",
+			"rbxassetid://132767417297079",
+			"rbxassetid://85408856810333",
+			"rbxassetid://120922686349302",
+			"rbxassetid://89611849435753",
+		},
+		Day7Wide = "rbxassetid://106324131515894",
+		Size = 32,
+		WideSize = Vector2.new(48, 32),
+	},
 	ShowDelay = 2, -- seconds after the HUD is free before the card pops (lets the screen settle)
 	FightRange = 45, -- studs: no card while a living creature is this close (Zora 2)
 
