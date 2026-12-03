@@ -30,6 +30,8 @@ local AnimationConfig = require(ReplicatedStorage.Shared.Config.AnimationConfig)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
 local CharacterAnimator = require(script.Parent.Parent.CharacterAnimator)
+local Flipbook = require(script.Parent.WarriorFlipbook)
+local FlipCfg = require(ReplicatedStorage.Shared.Config.WarriorFlipbookConfig)
 local Settings = require(script.Parent.Parent.Settings)
 
 local WarriorFX = {}
@@ -47,6 +49,7 @@ local trails: { [Model]: Trail } = setmetatable({}, { __mode = "k" }) :: any
 local markerHooked: { [AnimationTrack]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local predictedAt: number? = nil -- os.clock() of the local player's whoosh on input
 local currentAction: { [Model]: string } = setmetatable({}, { __mode = "k" }) :: any -- strike in progress
+local flipbookAction: { [Model]: string } = setmetatable({}, { __mode = "k" }) :: any -- its concept flipbook plays
 
 -- switches ------------------------------------------------------------------
 
@@ -971,7 +974,39 @@ local function onStrike(character: Model, actionId: string)
 		untilAt = os.clock() + (if action then action.Active + action.Recovery else 0.5) / timeScale() + 0.5,
 	}
 	actionSounds[character] = budget
-	if swing then
+	-- The approved concept's own frames (WarriorFlipbookConfig), when this action has a sheet: they
+	-- replace the hand-built swing and impact look; the whoosh below still plays.
+	local flipped = false
+	local flipName = if action then Flipbook.forAction(actionId, action.ComboNext == nil) else nil
+	local flipRoot = character:FindFirstChild("HumanoidRootPart")
+	if flipName and flipRoot and flipRoot:IsA("BasePart") then
+		local humanoid = character:FindFirstChildOfClass("Humanoid")
+		local feet = flipRoot.Position
+			- Vector3.yAxis * (if humanoid then humanoid.HipHeight + flipRoot.Size.Y / 2 else 2.5)
+		local px = FlipCfg.KnightStuds / FlipCfg.KnightPx
+		local flat = flipRoot.CFrame.LookVector * Vector3.new(1, 0, 1)
+		local look = if flat.Magnitude > 0.01 then flat.Unit else Vector3.zAxis
+		local at = feet + look * (FlipCfg.ImpactAheadPx * px) + Vector3.yAxis * (FlipCfg.ImpactUpPx * px)
+		flipped = Flipbook.play(flipName, flipRoot.Position, at, timeScale(), function(event)
+			if event.Sound then
+				playLayers({ event.Sound }, at, character)
+			elseif event.Shake then
+				shake(event.Shake, at)
+			elseif event.Light then
+				local holder = Instance.new("Attachment")
+				holder.Name = "WarriorFlipbookLight"
+				holder.Position = at
+				holder.Parent = workspace.Terrain
+				light(holder, event.Light)
+				Debris:AddItem(holder, event.Light.Seconds / timeScale() + Cfg.Budget.CleanupSlackSeconds)
+			end
+		end)
+	end
+	flipbookAction[character] = if flipped then actionId else nil
+	if flipped then
+		trailOn(character, swingName, false) -- (the concept has no blade trail)
+	end
+	if swing and not flipped then
 		crescent(character, actionId, swing.Crescent)
 		local root = character:FindFirstChild("HumanoidRootPart")
 		if root and root:IsA("BasePart") then
@@ -1143,6 +1178,18 @@ local function onHit(payload: { [string]: any })
 	end
 	local _, impactName = recipesFor(payload.actionId)
 	local recipe = if payload.hitType == "crit" then "Heavy" else impactName
+	local attacker = payload.attacker
+	if
+		recipe
+		and typeof(attacker) == "Instance"
+		and attacker:IsA("Model")
+		and flipbookAction[attacker] == payload.actionId
+	then
+		-- the concept flipbook already draws this hit (and plays its sound): only the target's flash
+		local spec = Cfg.Impacts[recipe]
+		hitFlash(if spec then spec.HitFlash else nil, payload.target)
+		return
+	end
 	if recipe then
 		impact(recipe, hitPos, false, { attacker = payload.attacker, target = payload.target })
 	end
@@ -1256,6 +1303,7 @@ function WarriorFX.start()
 		end
 	end
 	task.spawn(loadMeshes) -- (yields: the templates arrive a moment after start)
+	task.spawn(Flipbook.preload)
 	-- Studio demo ("/dbg wfx demo"): the music low under the effects while it is on (Orel 3.12: the
 	-- music drowned the demo). The SoundGroup only; the player's saved music setting is untouched.
 	local function demoMusic()
