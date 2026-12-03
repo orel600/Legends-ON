@@ -25,10 +25,10 @@ local TankFXConfig = {
 	-- Textures (LegendsOn group image ids, art/vfx/tank-c/textures; 0 = not uploaded yet: the fallback
 	-- engine texture or shape is used instead, so the effect still plays).
 	Textures = {
-		RuneCircle = 0, -- 256x256 rune circle (SurfaceGui image); fallback: a black disc in a coloured rim
-		Runes = 0, -- 4x4 rune flipbook (ParticleEmitter Grid4x4); fallback: sparkles
-		Smoke = 0, -- 4x4 smoke flipbook; fallback: the engine smoke
-		Glow = 0, -- soft round glow; fallback: the engine sparkle
+		RuneCircle = 91129943220483, -- 256x256 rune circle (SurfaceGui image); fallback: a black disc in a coloured rim
+		Runes = 122320953705708, -- 4x4 rune flipbook (ParticleEmitter Grid4x4); fallback: sparkles
+		Smoke = 104450026336384, -- 4x4 smoke flipbook; fallback: the engine smoke
+		Glow = 123265053392596, -- soft round glow; fallback: the engine sparkle
 	},
 	FallbackTextures = {
 		Sparkle = "rbxasset://textures/particles/sparkles_main.dds",
@@ -38,14 +38,14 @@ local TankFXConfig = {
 	-- Sounds (LegendsOn group audio ids, art/audio/tank/v3/TankC_TN<n>.ogg; 0 = silent until uploaded).
 	-- Each clip's hit sits 0.12 s in, so it starts 0.12 s before the strike when the strike is known.
 	Sounds = {
-		TN1 = 0,
-		TN2 = 0,
-		TN3 = 0,
-		TN4 = 0,
-		TN5 = 0,
-		TN6 = 0,
-		TN7 = 0,
-		TN8 = 0,
+		TN1 = 114471507532916,
+		TN2 = 97016917788505,
+		TN3 = 121007621245060,
+		TN4 = 104695258957034,
+		TN5 = 117437190120014,
+		TN6 = 102291920429109,
+		TN7 = 137829822832378,
+		TN8 = 122508674358048,
 	} :: { [string]: number },
 	SoundLead = 0.12,
 	SoundVolume = 0.9,
