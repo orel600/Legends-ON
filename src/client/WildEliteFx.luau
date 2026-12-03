@@ -8,7 +8,8 @@
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
+
+local NirMore = require(script.Parent.NirFX.NirMore)
 
 local RANGE = 120
 local SPIN = 1.6 -- radians per second
@@ -27,33 +28,11 @@ local function onTell(instance: Instance)
 	if type(seconds) ~= "number" or seconds <= 0 then
 		return
 	end
-	local inner = Instance.new("Part")
-	inner.Name = "TellFill"
-	inner.Shape = Enum.PartType.Cylinder
-	inner.Anchored = true
-	inner.CanCollide = false
-	inner.CanQuery = false
-	inner.CanTouch = false
-	inner.CastShadow = false
-	inner.Material = Enum.Material.Neon
-	inner.Color = instance.Color
-	inner.Transparency = 0.3
-	inner.Size = Vector3.new(instance.Size.X + 0.04, 0.2, 0.2)
-	inner.CFrame = instance.CFrame
-	inner.Parent = workspace
-	TweenService:Create(inner, TweenInfo.new(seconds, Enum.EasingStyle.Linear), {
-		Size = Vector3.new(instance.Size.X + 0.04, instance.Size.Y, instance.Size.Z),
-	}):Play()
-	instance.AncestryChanged:Connect(function()
-		if not instance:IsDescendantOf(game) then
-			inner:Destroy()
-		end
-	end)
-	task.delay(seconds + 1, function()
-		if inner.Parent then
-			inner:Destroy()
-		end
-	end)
+	-- 3.12 (Orel: no old VFX): the toolkit danger disc (NirFX.NirMore) on the server's disc: its
+	-- inner ring reaches the edge exactly when the power lands.
+	local radius = math.max(instance.Size.Y, instance.Size.Z) / 2
+	NirMore.dangerDisc(instance.Position, radius, instance.Color, seconds)
+	instance.LocalTransparencyModifier = 1 -- the server's plain neon disc stays for the logic only
 end
 
 local function burst(at: Vector3, color: Color3)

@@ -20,6 +20,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 local CharacterAnimator = require(script.Parent.CharacterAnimator)
 local StormrendFX = require(script.Parent.StormrendFX)
+local NirMore = require(script.Parent.NirFX.NirMore)
 
 local ClientConfig = CombatConfig.Client
 
@@ -393,22 +394,9 @@ local function drawArea(payload: { [string]: any })
 	if typeof(position) ~= "Vector3" or type(radius) ~= "number" or type(duration) ~= "number" then
 		return
 	end
-	local disc = Instance.new("Part")
-	disc.Name = "AreaMarker"
-	disc.Anchored = true
-	disc.CanCollide = false
-	disc.CanQuery = false
-	disc.CanTouch = false
-	disc.Shape = Enum.PartType.Cylinder
-	disc.Size = Vector3.new(0.2, radius * 2, radius * 2)
-	disc.CFrame = CFrame.new(position + Vector3.new(0, 0.15, 0)) * CFrame.Angles(0, 0, math.rad(90))
-	disc.Material = Enum.Material.Neon
-	disc.Color = if typeof(payload.color) == "Color3" then payload.color else Color3.fromRGB(255, 120, 60)
-	disc.Transparency = 0.7
-	disc.Parent = workspace
-	task.delay(duration, function()
-		disc:Destroy()
-	end)
+	-- 3.12 (Orel: no old VFX): the toolkit danger disc (NirFX.NirMore).
+	local color = if typeof(payload.color) == "Color3" then payload.color else Color3.fromHex("ff1a2e")
+	NirMore.dangerDisc(position + Vector3.new(0, 0.1, 0), radius, color, duration)
 end
 
 function CombatFeedback.start()

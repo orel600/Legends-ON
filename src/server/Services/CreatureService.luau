@@ -1762,14 +1762,13 @@ local function makeBeam(from: Attachment, to: Attachment, parent: Instance): Bea
 	beam.LightInfluence = look.LightInfluence
 	beam.FaceCamera = look.FaceCamera
 	beam.Segments = look.Segments
+	beam.Color = ColorSequence.new(look.ColorFrom, look.ColorTo)
+	beam.Transparency = NumberSequence.new(look.Transparency)
 	if look.TextureId ~= "" then
 		beam.Texture = look.TextureId
 		beam.TextureMode = look.TextureMode
 		beam.TextureLength = look.TextureLength
 		beam.TextureSpeed = look.TextureSpeed
-	else
-		beam.Color = ColorSequence.new(look.ColorFrom, look.ColorTo)
-		beam.Transparency = NumberSequence.new(look.Transparency)
 	end
 	beam.Parent = parent
 	return beam

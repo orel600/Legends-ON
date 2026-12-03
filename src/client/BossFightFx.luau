@@ -29,6 +29,7 @@ local CharacterAnimator = require(script.Parent.CharacterAnimator)
 local HeroPose = require(script.Parent.HeroPose)
 local HitFeedback = require(script.Parent.HitFeedback)
 local MusicDirector = require(script.Parent.MusicDirector)
+local NirMore = require(script.Parent.NirFX.NirMore)
 local StormrendFX = require(script.Parent.StormrendFX)
 local UiKit = require(script.Parent.UiKit)
 
@@ -36,7 +37,6 @@ local Cfg = BossFightConfig
 local Fx = Cfg.Fx
 local Theme = UiConfig.Theme
 local localPlayer = Players.LocalPlayer
-local rng = Random.new()
 
 local BossFightFx = {}
 
@@ -63,56 +63,9 @@ local function tween(instance: Instance, seconds: number, goal: { [string]: any 
 	return t
 end
 
-local function groundBelow(at: Vector3): number
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	local ignore: { Instance } = {}
-	if localPlayer.Character then
-		table.insert(ignore, localPlayer.Character)
-	end
-	local creatures = workspace:FindFirstChild("Creatures")
-	if creatures then
-		table.insert(ignore, creatures)
-	end
-	params.FilterDescendantsInstances = ignore
-	params.IgnoreWater = true
-	local hit = workspace:Raycast(at + Vector3.new(0, 4, 0), Vector3.new(0, -40, 0), params)
-	return if hit then hit.Position.Y else at.Y - 3
-end
-
--- A cosmetic part: never collides, never blocks a hit, gone after `life` seconds.
-local function fxPart(shape: Enum.PartType, size: Vector3, color: Color3, cframe: CFrame, life: number): Part
-	local p = Instance.new("Part")
-	p.Name = "BossFightFx"
-	p.Shape = shape
-	p.Size = size
-	p.Color = color
-	p.Material = Enum.Material.Neon
-	p.Anchored = true
-	p.CanCollide = false
-	p.CanQuery = false
-	p.CanTouch = false
-	p.CastShadow = false
-	p.CFrame = cframe
-	p.Parent = workspace
-	task.delay(life, function()
-		p:Destroy()
-	end)
-	return p
-end
-
--- A flat ring that races out from `at` to `radius` and fades.
-local function shockwave(at: Vector3, radius: number, color: Color3, seconds: number)
-	local y = groundBelow(at) + 0.25
-	local flat = CFrame.new(at.X, y, at.Z) * CFrame.Angles(0, 0, math.rad(90))
-	local ring = fxPart(Enum.PartType.Cylinder, Vector3.new(0.3, 2, 2), color, flat, seconds + 0.05)
-	ring.Transparency = 0.15
-	tween(ring, seconds, { Size = Vector3.new(0.3, radius * 2, radius * 2), Transparency = 1 })
-	-- a softer, slower second wave
-	local soft = fxPart(Enum.PartType.Cylinder, Vector3.new(0.2, 2, 2), color, flat, seconds * 1.4 + 0.05)
-	soft.Transparency = 0.5
-	tween(soft, seconds * 1.4, { Size = Vector3.new(0.2, radius * 1.3, radius * 1.3), Transparency = 1 })
-end
+-- 3.12 (Orel: no old VFX): the shockwave, rage glow, fountain and light pillar are the toolkit looks
+-- in NirFX.NirMore (rings + dust + light, smoke + embers + glow, sparks with ribbons, a light column).
+local shockwave = NirMore.shockwave
 
 local function shakeNear(at: Vector3, range: number, kind: string, strength: number)
 	local root = myRoot()
@@ -356,42 +309,7 @@ local function nameOver(model: Model, text: string, color: Color3, seconds: numb
 	end)
 end
 
--- Red embers + a pulsing red light on an enraged boss, until it is gone.
-local function rageGlow(model: Model, color: Color3)
-	local root = rootOf(model)
-	if not root or root:FindFirstChild("BossRage") then
-		return
-	end
-	local emitter = Instance.new("ParticleEmitter")
-	emitter.Name = "BossRage"
-	emitter.Texture = "rbxasset://textures/particles/fire_main.dds"
-	emitter.Color = ColorSequence.new(color, Color3.fromRGB(255, 170, 60))
-	emitter.LightEmission = 0.9
-	emitter.LightInfluence = 0
-	emitter.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 2.2), NumberSequenceKeypoint.new(1, 0) })
-	emitter.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(1, 1) })
-	emitter.Lifetime = NumberRange.new(0.8, 1.3)
-	emitter.Speed = NumberRange.new(6, 10)
-	emitter.SpreadAngle = Vector2.new(35, 35)
-	emitter.Acceleration = Vector3.new(0, 6, 0)
-	emitter.Rate = if UiKit.isTouch() then 14 else 24
-	emitter.Parent = root
-	local light = Instance.new("PointLight")
-	light.Name = "BossRageLight"
-	light.Color = color
-	light.Range = 18
-	light.Brightness = 1.2
-	light.Parent = root
-	local pulse = TweenService:Create(
-		light,
-		TweenInfo.new(0.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
-		{ Brightness = 2.6 }
-	)
-	pulse:Play()
-	light.Destroying:Connect(function()
-		pulse:Cancel() -- an endless tween keeps its light alive otherwise
-	end)
-end
+local rageGlow = NirMore.rage
 
 -- Late comers (streamed in after the rage event): the glow comes from the attribute too.
 local function watchRage(instance: Instance)
@@ -586,40 +504,7 @@ local function onImpact(p: { [string]: any })
 	shakeNear(at, Fx.ImpactShakeRange + radius, "Explosion", if p.big then 1.1 else 0.6)
 end
 
--- Gold and tier-coloured sparks thrown out of the body, landing around it.
-local function fountain(at: Vector3, color: Color3, count: number)
-	local y = groundBelow(at)
-	local gold = Color3.fromRGB(255, 205, 80)
-	for i = 1, count do
-		local a = (i / count) * math.pi * 2 + rng:NextNumber(-0.3, 0.3)
-		local distance = rng:NextNumber(4, 10)
-		local land = Vector3.new(at.X + math.cos(a) * distance, y + 0.4, at.Z + math.sin(a) * distance)
-		local peak = (Vector3.new(at.X, y, at.Z) + land) / 2 + Vector3.new(0, rng:NextNumber(7, 12), 0)
-		local spark = fxPart(
-			Enum.PartType.Ball,
-			Vector3.one * rng:NextNumber(0.5, 0.9),
-			if i % 3 == 0 then color else gold,
-			CFrame.new(at),
-			1.6
-		)
-		local up = rng:NextNumber(0.35, 0.5)
-		tween(spark, up, { CFrame = CFrame.new(peak) }, Enum.EasingStyle.Quad)
-		task.delay(up, function()
-			if spark.Parent then
-				TweenService:Create(
-					spark,
-					TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
-					{ CFrame = CFrame.new(land) }
-				):Play()
-			end
-		end)
-		task.delay(up + 0.45, function()
-			if spark.Parent then
-				tween(spark, 0.6, { Transparency = 1, Size = Vector3.one * 0.1 })
-			end
-		end)
-	end
-end
+local fountain = NirMore.fountain
 
 local function onDeath(p: { [string]: any })
 	local at, color = p.at, p.color
@@ -633,20 +518,7 @@ local function onDeath(p: { [string]: any })
 	myHitStop(Fx.BossKillStop)
 	drain(Fx.DrainSeconds, Fx.DrainSaturation, Fx.FlashBrightness)
 	shakeNear(at, Cfg.Death.AudienceRange, "Explosion", 1.2)
-	local y = groundBelow(at)
-	-- the light pillar
-	local pillar = fxPart(
-		Enum.PartType.Cylinder,
-		Vector3.new(Fx.PillarHeight, 1, 1),
-		color,
-		CFrame.new(at.X, y + Fx.PillarHeight / 2, at.Z) * CFrame.Angles(0, 0, math.rad(90)),
-		2.4
-	)
-	pillar.Transparency = 0.1
-	tween(pillar, 0.25, { Size = Vector3.new(Fx.PillarHeight, 7, 7) }, Enum.EasingStyle.Back)
-	task.delay(0.6, function()
-		tween(pillar, 1.7, { Size = Vector3.new(Fx.PillarHeight, 0.4, 0.4), Transparency = 1 }, Enum.EasingStyle.Sine)
-	end)
+	NirMore.pillar(at, color, Fx.PillarHeight)
 	shockwave(at, Fx.ShockwaveRadius, color, 1.1)
 	task.delay(0.5, function()
 		fountain(at, color, Fx.FountainCount)

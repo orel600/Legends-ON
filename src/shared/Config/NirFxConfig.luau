@@ -229,6 +229,65 @@ local NirFxConfig = {
 		BodyFlash = 0.5,
 		MinGapSeconds = 0.06, -- per monster (multi-hits, ticks)
 	},
+
+	-- ===================================================================== round 2 (NirMore)
+	-- Picked and built straight in the toolkit (coordinator 3.12: "pick the best variant yourself"):
+	-- a black core with a purple / red wrap where it fits; ice = cyan / white, storm = blue / violet.
+
+	-- Gear powers (server GearService sends SkillFx Gear*; the barrier comes from the Barrier attribute).
+	Gear = {
+		FreezeSpikes = 5,
+		ChainSeconds = 0.28,
+		ChainWidth = 0.45,
+		BiteSeconds = 0.22,
+		SplashSeconds = 0.35,
+		DrainSeconds = 0.35,
+		BurnRate = 14, -- flames per second while it burns
+		BlastSeconds = 0.4,
+		BarrierRadius = 3.2,
+	},
+
+	-- Kill burst (KillJuice): every open-world kill.
+	Kill = {
+		FlashSize = { 2.4, 5 },
+		StarSize = { 3, 5.5 },
+		Sparks = 14,
+		ChunkSpeed = 9,
+		ChunkLife = 0.7,
+		RingSeconds = 0.5,
+	},
+
+	-- Boss / leader fights (BossFightFx).
+	Boss = {
+		DustCount = 10,
+		PillarSeconds = 2.4,
+		RageRate = 18,
+		FountainLife = 1.6,
+	},
+
+	-- Weapon skills: Frost Lance, Chain Bolt (+ Shatter, Overload, the chain), chill / static pips,
+	-- the ice block on a frozen monster.
+	Weapon = {
+		LanceSpikes = 9,
+		LanceSeconds = 0.25, -- the lance runs its whole range in this
+		LanceHold = 0.7,
+		ShatterShards = 14,
+		OverloadBolts = 6,
+		ChainLinkDelay = 0.04,
+		PipSize = 0.8,
+		PipSpacing = 0.8,
+		PipRowUp = 0.9, -- each element row sits this much above the last
+	},
+
+	-- Class skills (Archer, Mage, Assassin; Warrior and Tank have their own sets).
+	Class = {
+		FanSeconds = 0.22,
+		MarkSeconds = 0.35,
+		StormStreaks = 7,
+		MissileSeconds = 0.38,
+		MeteorHeight = 26,
+		StepPuff = 1.6,
+	},
 }
 
 return NirFxConfig

@@ -29,6 +29,7 @@ local RewardService = require(script.Parent.RewardService)
 local StatusService = require(script.Parent.StatusService)
 local TownProps = require(script.Parent.TownProps)
 local PromptGuard = require(script.Parent.PromptGuard)
+local Remotes = require(script.Parent.Remotes)
 
 type Item = GearConfig.Item
 type Combatant = HealthService.Combatant
@@ -832,11 +833,18 @@ local function burn(target: Model, total: number, player: Player)
 	end)
 end
 
+-- The looks: clients draw them (NirFX.NirMore) from these "SkillFx" CombatEvents; cosmetic only.
+local function fx(kind: string, payload: { [string]: any })
+	payload.kind = kind
+	Remotes.fireAll("CombatEvent", "SkillFx", payload)
+end
+
 local function powers(item: Item, target: Combatant, amount: number, player: Player, n: number)
 	local model = target.model
 	local at = rootPos(model)
 	if item.BurnShare then
 		burn(model, amount * item.BurnShare, player)
+		fx("GearBurn", { target = model, seconds = GearConfig.BurnTicks * GearConfig.BurnTickSeconds })
 	end
 	if item.SlowSeconds then
 		StatusService.apply(model, "Slowed", item.SlowSeconds)
@@ -845,22 +853,35 @@ local function powers(item: Item, target: Combatant, amount: number, player: Pla
 		local seconds = item.FreezeSeconds or 1
 		StatusService.apply(model, "Rooted", seconds)
 		StatusService.stagger(model, seconds)
+		fx("GearFreeze", { target = model, seconds = seconds })
 	end
 	if item.LifeSteal and player.Character then
-		HealthService.heal(player.Character, amount * item.LifeSteal)
+		if HealthService.heal(player.Character, amount * item.LifeSteal) > 0 then
+			fx("GearDrain", { from = model, to = player.Character })
+		end
 	end
 	if item.ChainEvery and n % item.ChainEvery == 0 and at then
+		local points = { at }
 		for _, other in nearbyCreatures(model, GearConfig.ChainRadius, item.ChainTargets or 3) do
 			task.defer(extraHit, other, amount * (item.ChainShare or 0.5), player)
+			local p = rootPos(other)
+			if p then
+				table.insert(points, p)
+			end
+		end
+		if #points > 1 then
+			fx("GearChain", { points = points })
 		end
 	end
 	if item.BiteEvery and n % item.BiteEvery == 0 and at then
 		task.defer(extraHit, model, amount * (item.BiteShare or 0.5), player)
+		fx("GearBite", { target = model })
 	end
 	if item.SplashShare and at then
 		for _, other in nearbyCreatures(model, GearConfig.SplashRadius, 6) do
 			task.defer(extraHit, other, amount * item.SplashShare, player)
 		end
+		fx("GearSplash", { at = at, radius = GearConfig.SplashRadius })
 	end
 end
 
@@ -942,6 +963,10 @@ local function defend(target: Combatant, amount: number, info: HealthService.Dam
 		if state.points <= 0 then
 			state.brokeAt = os.clock()
 			if shield.BreakBlast then
+				local at = rootPos(target.model)
+				if at then
+					fx("GearBlast", { at = at, radius = GearConfig.BlastRadius })
+				end
 				for _, other in nearbyCreatures(target.model, GearConfig.BlastRadius, 8) do
 					task.defer(extraHit, other, shield.BreakBlast, player)
 				end

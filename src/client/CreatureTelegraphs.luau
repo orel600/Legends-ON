@@ -4,12 +4,12 @@
 -- lane (Dash movement, along the aim) for the action's windup, getting brighter as the hit nears.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
 
 local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
 local Config = require(ReplicatedStorage.Shared.Config.CreatureTelegraphConfig)
 local WildConfig = require(ReplicatedStorage.Shared.Config.WildConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
+local NirMore = require(script.Parent.NirFX.NirMore)
 
 local CreatureTelegraphs = {}
 
@@ -29,42 +29,14 @@ local function marker(
 	round: boolean,
 	look: { Transparency: number, FinalTransparency: number, PulseSeconds: number? }?
 )
-	local fade = look or Config
-	local part = Instance.new("Part")
-	part.Name = "CreatureTelegraph"
-	part.Anchored = true
-	part.CanCollide = false
-	part.CanQuery = false
-	part.CanTouch = false
-	part.CastShadow = false
-	part.Material = Enum.Material.Neon
-	part.Color = color
-	part.Transparency = fade.Transparency
-	if round then
-		part.Shape = Enum.PartType.Cylinder
-		part.Size = Vector3.new(Config.Thickness, size.X, size.Z)
-		part.CFrame = cframe * CFrame.Angles(0, 0, math.rad(90))
-	else
-		part.Size = Vector3.new(size.X, Config.Thickness, size.Z)
-		part.CFrame = cframe
-	end
-	part.Parent = workspace
+	-- 3.12 (Orel: no old VFX): the toolkit danger looks (NirFX.NirMore): dark floor + soft fill +
+	-- bright edges + a fill that reaches the edge as the hit lands. Same sizes and timing as before.
 	local pulse = look and look.PulseSeconds
-	if pulse and pulse > 0 then
-		-- Asta pass 4: a blinking warning reads on a phone; a slow fade did not.
-		TweenService:Create(
-			part,
-			TweenInfo.new(pulse, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
-			{ Transparency = fade.FinalTransparency }
-		):Play()
+	if round then
+		NirMore.dangerDisc(cframe.Position, math.max(size.X, size.Z) / 2, color, seconds, pulse)
 	else
-		TweenService:Create(part, TweenInfo.new(seconds, Enum.EasingStyle.Linear), {
-			Transparency = fade.FinalTransparency,
-		}):Play()
+		NirMore.dangerLane(cframe, size.X, size.Z, color, seconds, pulse)
 	end
-	task.delay(seconds, function()
-		part:Destroy()
-	end)
 end
 
 local function shows(attacker: Model): boolean

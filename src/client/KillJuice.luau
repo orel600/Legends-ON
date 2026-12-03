@@ -26,6 +26,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local WorldZones = require(ReplicatedStorage.Shared.WorldZones)
 local CharacterAnimator = require(script.Parent.CharacterAnimator)
 local MusicDirector = require(script.Parent.MusicDirector)
+local NirMore = require(script.Parent.NirFX.NirMore)
 local Settings = require(script.Parent.Settings)
 local StormrendFX = require(script.Parent.StormrendFX)
 local UiKit = require(script.Parent.UiKit)
@@ -39,7 +40,6 @@ local rng = Random.new()
 local KillJuice = {}
 
 local seen: { [Model]: boolean } = setmetatable({}, { __mode = "k" }) :: any
-local liveParts = 0
 
 -- Helpers -------------------------------------------------------------------------------------------
 
@@ -99,40 +99,6 @@ local function zoneKind(at: Vector3): string
 	return if type(kind) == "string" and Burst.Kinds[kind] then kind else "Forest"
 end
 
-local function groundBelow(at: Vector3, exclude: Instance): number
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = { exclude, localPlayer.Character :: any }
-	params.IgnoreWater = true
-	local hit = workspace:Raycast(at, Vector3.new(0, -30, 0), params)
-	return if hit then hit.Position.Y else at.Y - 3
-end
-
--- A cosmetic part that never collides, never blocks a hit and is gone after `life` seconds.
-local function fxPart(shape: string, size: Vector3, colour: Color3, cframe: CFrame, life: number): BasePart
-	local part: BasePart = if shape == "Wedge" then Instance.new("WedgePart") else Instance.new("Part")
-	if shape == "Ball" or shape == "Cylinder" then
-		(part :: Part).Shape = if shape == "Ball" then Enum.PartType.Ball else Enum.PartType.Cylinder
-	end
-	part.Name = "KillJuiceFx"
-	part.Size = size
-	part.Color = colour
-	part.Material = Enum.Material.SmoothPlastic
-	part.Anchored = true
-	part.CanCollide = false
-	part.CanQuery = false
-	part.CanTouch = false
-	part.CastShadow = false
-	part.CFrame = cframe
-	part.Parent = workspace
-	liveParts += 1
-	task.delay(life, function()
-		liveParts -= 1
-		part:Destroy()
-	end)
-	return part
-end
-
 local function tween(
 	instance: Instance,
 	seconds: number,
@@ -145,16 +111,10 @@ local function tween(
 		:Play()
 end
 
-local function randomDir(upMin: number, upMax: number): Vector3
-	return Vector3.new(rng:NextNumber(-1, 1), rng:NextNumber(upMin, upMax), rng:NextNumber(-1, 1)).Unit
-end
-
-local function spin(): CFrame
-	return CFrame.Angles(rng:NextNumber(0, 6.3), rng:NextNumber(0, 6.3), rng:NextNumber(0, 6.3))
-end
-
 -- The burst ---------------------------------------------------------------------------------------
 
+-- 3.12 (Orel: no old VFX): the look itself is NirFX.NirMore.killBurst (toolkit: a flash + dark star,
+-- the creature's chunks, the zone's flavour, a light pulse, a tier ring for Rare and up).
 local function burst(model: Model, at: Vector3, rank: number, colour: Color3, mine: boolean)
 	local camera = workspace.CurrentCamera
 	if not camera or (camera.CFrame.Position - at).Magnitude > Burst.Range then
@@ -163,118 +123,19 @@ local function burst(model: Model, at: Vector3, rank: number, colour: Color3, mi
 	local scale = (1 + Burst.RankScale * (rank - 1)) * (if mine then 1 else Burst.OthersScale)
 	local kindName = zoneKind(at)
 	local kind = Burst.Kinds[kindName]
-	local chunks = math.round(Burst.Chunks * scale)
-	local flavour = math.round(kind.Count * scale)
-	-- Phones: shrink to what the live-part cap still allows (the pop + puff + ring are 3 more).
-	local room = Burst.MaxLiveParts - liveParts - 3
-	if room <= 0 then
-		return
-	end
-	if chunks + flavour > room then
-		local share = room / (chunks + flavour)
-		chunks = math.floor(chunks * share)
-		flavour = math.floor(flavour * share)
-	end
-	local ground = groundBelow(at, model)
 	local big = rank >= Cfg.BigRank
-
-	-- The white pop: a sphere that swells and fades in a blink.
-	local popSize = Burst.FlashSize * (1 + 0.2 * (rank - 1))
-	local pop =
-		fxPart("Ball", Vector3.one * popSize * 0.3, Color3.new(1, 1, 1), CFrame.new(at), Burst.FlashSeconds + 0.05)
-	pop.Material = Enum.Material.Neon
-	pop.Transparency = 0.1
-	tween(pop, Burst.FlashSeconds, { Size = Vector3.one * popSize, Transparency = 1 })
-
-	-- A soft puff (frost mist / smoke / dust).
-	local puff = fxPart("Ball", Vector3.one * 1.5, kind.Puff, CFrame.new(at), Burst.PuffSeconds + 0.05)
-	puff.Transparency = 0.45
-	tween(puff, Burst.PuffSeconds, { Size = Vector3.one * Burst.PuffSize * (1 + 0.15 * (rank - 1)), Transparency = 1 })
-
-	-- The creature's own colour chunks.
-	for _ = 1, chunks do
-		local size = Vector3.one * Burst.ChunkSize * rng:NextNumber(0.6, 1.3)
-		local chunk = fxPart("Block", size, colour, CFrame.new(at) * spin(), Burst.ChunkSeconds + 0.05)
-		local goal = (chunk.CFrame + randomDir(0.4, 1.2) * Burst.ChunkSpeed * Burst.ChunkSeconds * 0.6) * spin()
-		tween(chunk, Burst.ChunkSeconds, { CFrame = goal, Transparency = 1, Size = size * 0.3 })
-	end
-
-	-- The zone's flavour.
-	for _ = 1, flavour do
-		local pieceColour = kind.Colors[rng:NextInteger(1, #kind.Colors)]
-		local size = kind.Size * rng:NextNumber(0.7, 1.3)
-		local seconds = kind.Seconds * rng:NextNumber(0.8, 1.2)
-		local piece =
-			fxPart(if kind.Wedge then "Wedge" else "Block", size, pieceColour, CFrame.new(at) * spin(), seconds + 0.05)
-		piece.Material = kind.Material
-		piece.Transparency = kind.Transparency
-		local out = randomDir(0.2, 1) * kind.Speed * rng:NextNumber(0.6, 1)
-		if kind.Fall then
-			-- Ice: out fast, then drop to the ground and fade.
-			local mid = at + out * 0.25
-			local landing = Vector3.new(mid.X + out.X * 0.15, ground + size.Y / 2, mid.Z + out.Z * 0.15)
-			tween(piece, seconds * 0.35, { CFrame = CFrame.new(mid) * spin() })
-			task.delay(seconds * 0.35, function()
-				if piece.Parent then
-					tween(
-						piece,
-						seconds * 0.65,
-						{ CFrame = CFrame.new(landing) * spin(), Transparency = 1 },
-						Enum.EasingStyle.Quad,
-						Enum.EasingDirection.In
-					)
-				end
-			end)
-		elseif kind.Flutter then
-			-- Leaves: a puff out, then a slow swaying fall.
-			local mid = at + out * 0.3 + Vector3.new(0, 1.5, 0)
-			local landing =
-				Vector3.new(mid.X + rng:NextNumber(-1.5, 1.5), ground + 0.1, mid.Z + rng:NextNumber(-1.5, 1.5))
-			tween(piece, seconds * 0.25, { CFrame = CFrame.new(mid) * spin() })
-			task.delay(seconds * 0.25, function()
-				if piece.Parent then
-					tween(piece, seconds * 0.75, {
-						CFrame = CFrame.new(landing)
-							* CFrame.Angles(rng:NextNumber(-0.4, 0.4), rng:NextNumber(0, 6.3), 0),
-						Transparency = 1,
-					}, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
-				end
-			end)
-		else
-			-- Embers: out, then drift up while they shrink and fade.
-			local goal = CFrame.new(at + out * 0.4 + Vector3.new(0, (kind.Rise or 0) * rng:NextNumber(0.6, 1.2), 0))
-				* spin()
-			tween(piece, seconds, { CFrame = goal, Transparency = 1, Size = size * 0.2 }, Enum.EasingStyle.Sine)
-		end
-	end
-
-	-- Ember: a flash of fire light. Rare and up anywhere: a flash in the tier colour.
-	local lightColour = if kind.Light then kind.Light elseif big then colour else nil
-	if lightColour then
-		local light = Instance.new("PointLight")
-		light.Color = lightColour
-		light.Range = Burst.LightRange
-		light.Brightness = Burst.LightBrightness
-		light.Shadows = false
-		light.Parent = puff -- the puff outlives the light; the pop is gone in a blink
-		tween(light, Burst.LightSeconds, { Brightness = 0 })
-	end
-
-	-- Rare and up: a ring in the tier colour runs out along the ground.
-	if big then
-		local ringSize = Burst.RingSize + Burst.RingPerRank * (rank - Cfg.BigRank)
-		local flat = CFrame.new(at.X, ground + 0.15, at.Z) * CFrame.Angles(0, 0, math.rad(90))
-		local ring = fxPart(
-			"Cylinder",
-			Vector3.new(0.2, Burst.RingStart, Burst.RingStart),
-			colour,
-			flat,
-			Burst.RingSeconds + 0.05
-		)
-		ring.Material = Enum.Material.Neon
-		ring.Transparency = 0.25
-		tween(ring, Burst.RingSeconds, { Size = Vector3.new(0.2, ringSize, ringSize), Transparency = 1 })
-	end
+	NirMore.killBurst(at, {
+		rank = rank,
+		colour = if big then colourOf(model) else colour,
+		tier = colour,
+		mine = mine,
+		zone = kindName,
+		chunks = math.round(Burst.Chunks * scale),
+		flavour = math.round(kind.Count * scale),
+		scale = scale,
+		big = big,
+		ringSize = Burst.RingSize + Burst.RingPerRank * (rank - Cfg.BigRank),
+	})
 end
 
 -- The punch (YOUR finishing blow) -------------------------------------------------------------------

@@ -404,17 +404,19 @@ local ArenaConfig = {
 		-- W8's shield link (creature-notes-v1: always visible): a Beam from each buffer to every creature it
 		-- shields. Visual only; the server decides who is shielded.
 		ShieldLink = {
-			TextureId = "", -- rune texture: empty until its upload is approved -> plain colour beam
-			TextureMode = Enum.TextureMode.Static,
-			TextureLength = 2,
-			TextureSpeed = 1.5, -- runes flow buffer -> target
-			Width = 1,
+			-- 3.12 toolkit look (Orel: no old VFX): a stream of glowing beads (the NirFX T_Glow group
+			-- image) flowing buffer -> target, cyan into blue.
+			TextureId = "rbxassetid://102717221507852",
+			TextureMode = Enum.TextureMode.Wrap,
+			TextureLength = 1.6,
+			TextureSpeed = 2.2, -- beads flow buffer -> target
+			Width = 1.3,
 			LightEmission = 1,
 			LightInfluence = 0,
 			FaceCamera = true,
-			Segments = 1,
-			ColorFrom = Color3.fromRGB(0, 220, 255), -- cyan at the buffer
-			ColorTo = Color3.fromRGB(0, 160, 150), -- teal at the target
+			Segments = 10,
+			ColorFrom = Color3.fromRGB(77, 232, 255), -- cyan at the buffer
+			ColorTo = Color3.fromRGB(31, 75, 255), -- blue at the target
 			Transparency = 0.3,
 			BrokenTransparency = 0.85, -- stage1-solo-balance: a link a charged hit broke goes dark (dim)
 		},
