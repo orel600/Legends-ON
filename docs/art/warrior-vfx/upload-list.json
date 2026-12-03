@@ -1,0 +1,32 @@
+{
+  "creator": "group 1009357979 (LegendsOn)",
+  "note": "ARI 3.12.2026, branch art/warrior-fx-assets. Images: upload as Image (use the IMAGE id; a Decal id renders blank). Meshes: FBX as Model/MeshPart (one mesh each). Animations: the .rbxm KeyframeSequences as Animation. 'key' = BOB's WarriorFX config key; 'extra' = available, not yet asked for.",
+  "images": [
+    {"file": "assets/vfx/warrior/textures/T_SlashGradient.png", "key": "Slash", "use": "texture of the SlashCrescent mesh (U tail->head, white core on the blade edge)"},
+    {"file": "assets/vfx/warrior/textures/FB_SlashSmear.png", "key": "Smear", "use": "4x4 flipbook (512): the slash smear on a Beam or particle"},
+    {"file": "assets/vfx/warrior/textures/T_Spark.png", "key": "Spark", "use": "spark streak (256)"},
+    {"file": "assets/vfx/warrior/textures/T_Shard.png", "key": "Shard", "use": "angular shard, colour it black (256)"},
+    {"file": "assets/vfx/warrior/textures/T_Smoke.png", "key": "Smoke", "use": "low-poly puff, colour it black (256)"},
+    {"file": "assets/vfx/warrior/textures/FB_ImpactFlash.png", "key": "Flash", "use": "4x4 flipbook (512): the white star flash"},
+    {"file": "assets/vfx/warrior/textures/T_StarBurst.png", "key": "StarburstRing", "use": "8-point star; black behind the flash, or the parry burst"},
+    {"file": "assets/vfx/warrior/textures/T_CrackDecal.png", "key": "CrackDecal", "use": "ground cracks decal (256)"},
+    {"file": "assets/vfx/warrior/textures/FB_ParryX.png", "key": "extra:ParryX", "use": "4x4 flipbook: the parry X-clash with a ring"},
+    {"file": "assets/vfx/warrior/textures/FB_GuardRipple.png", "key": "extra:GuardRipple", "use": "4x4 flipbook: 3 rings travelling out (block)"},
+    {"file": "assets/vfx/warrior/textures/T_Ring.png", "key": "extra:Ring", "use": "soft ring (256)"},
+    {"file": "assets/vfx/warrior/textures/T_Glow.png", "key": "extra:Glow", "use": "soft glow (256)"}
+  ],
+  "meshes": [
+    {"file": "assets/vfx/warrior/meshes/M_SlashCrescent.fbx", "key": "SlashCrescent", "tris": 48, "use": "150-deg crescent, radius 1 stud, XZ plane; texture Slash"},
+    {"file": "assets/vfx/warrior/meshes/M_ShockRing.fbx", "key": "ShockRing", "tris": 64, "use": "flat ring r 0.86-1.0, XZ plane"},
+    {"file": "assets/vfx/warrior/meshes/M_ImpactCrescent.fbx", "key": "extra:ImpactCrescent", "tris": 24},
+    {"file": "assets/vfx/warrior/meshes/M_ParryStarRing.fbx", "key": "extra:ParryStarRing", "tris": 48},
+    {"file": "assets/vfx/warrior/meshes/M_GroundCrack.fbx", "key": "extra:GroundCrack", "tris": 70}
+  ],
+  "animations": [
+    {"file": "assets/anim/warrior_markers/Warrior_Combo3_Hit1_Strike.rbxm", "key": "AnimationConfig.AssetIds.Warrior_Combo3_Hit1_Strike", "legacy": 129488131279952},
+    {"file": "assets/anim/warrior_markers/Warrior_Combo3_Hit2_Strike.rbxm", "key": "AnimationConfig.AssetIds.Warrior_Combo3_Hit2_Strike", "legacy": 76787876245030},
+    {"file": "assets/anim/warrior_markers/Warrior_Combo3_Hit3_Strike.rbxm", "key": "AnimationConfig.AssetIds.Warrior_Combo3_Hit3_Strike", "legacy": 75783255305595},
+    {"file": "assets/anim/warrior_markers/Warrior_Lunge_Strike.rbxm", "key": "AnimationConfig.AssetIds.Warrior_Lunge_Strike", "legacy": 102781329563594},
+    {"file": "assets/anim/warrior_markers/Warrior_Whirlwind_Release_Strike.rbxm", "key": "AnimationConfig.AssetIds.Warrior_Whirlwind_Release_Strike", "legacy": 125595146729462}
+  ]
+}
