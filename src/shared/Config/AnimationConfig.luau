@@ -100,7 +100,43 @@ local AnimationConfig = {
 	-- UseWarriorClipsV2 is on. The AssetIds above stay untouched: they are the legacy set, and
 	-- UseWarriorClipsV2 = false plays them again (one flag, config only).
 	UseWarriorClipsV2 = true,
-	WarriorClipIds_v2 = {} :: { [string]: number },
+	-- ARI's 33 final clips, LegendsOn group (art/group-model-ids @ b06841f, from 84aa31e; 1 "Hit"
+	-- marker on each of the 9 *_Strike clips).
+	WarriorClipIds_v2 = {
+		Warrior_Combo3_Hit1_Recover = 139086303219234,
+		Warrior_Combo3_Hit1_Strike = 95074486282977,
+		Warrior_Combo3_Hit1_Windup = 96806553765557,
+		Warrior_Combo3_Hit2_Recover = 136163132246821,
+		Warrior_Combo3_Hit2_Strike = 106722312818518,
+		Warrior_Combo3_Hit2_Windup = 131797015454269,
+		Warrior_Combo3_Hit3_Recover = 100935474137520,
+		Warrior_Combo3_Hit3_Strike = 136462095117890,
+		Warrior_Combo3_Hit3_Windup = 85230626080955,
+		Warrior_Guard_Loop = 118645005786691,
+		Warrior_Guard_Raise = 117718822093010,
+		Warrior_Idle = 82191681998588,
+		Warrior_Lunge_Recover = 125429572586313,
+		Warrior_Lunge_Strike = 117923834697618,
+		Warrior_Lunge_Windup = 86465772976634,
+		Warrior_Parry_Recover = 72587004622436,
+		Warrior_Parry_Strike = 84313187834863,
+		Warrior_Parry_Windup = 97050590472321,
+		Warrior_Run = 138213823431650,
+		Warrior_Skill_BattleCry_Recover = 92832648573053,
+		Warrior_Skill_BattleCry_Strike = 113115214753391,
+		Warrior_Skill_BattleCry_Windup = 100181410480163,
+		Warrior_Skill_Skyfall_Recover = 90506108183732,
+		Warrior_Skill_Skyfall_Strike = 79203269046171,
+		Warrior_Skill_Skyfall_Windup = 115402868148401,
+		Warrior_Skill_Whirlwind_Recover = 135335810879893,
+		Warrior_Skill_Whirlwind_Strike = 123758932804596,
+		Warrior_Skill_Whirlwind_Windup = 130416818277349,
+		Warrior_Whirlwind_ChargeHold = 84638833809689,
+		Warrior_Whirlwind_ChargeStart = 127180750288999,
+		Warrior_Whirlwind_Release_Recover = 76742622210107,
+		Warrior_Whirlwind_Release_Strike = 95530613960836,
+		Warrior_Whirlwind_Release_Windup = 109289487864269,
+	} :: { [string]: number },
 	LoadTimeoutSeconds = 5, -- a clip still at Length 0 after this is treated as missing
 	FadeIn = 0.06, -- into the windup / a state's entry
 	FadeOut = 0.15, -- out of the recover / a state's loop
