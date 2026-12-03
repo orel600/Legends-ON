@@ -406,8 +406,8 @@ local function loadMeshes()
 			made.Name = `WarriorMesh_{name}`
 			meshTemplates[name] = made
 			meshAxes[name] = axesOf(made.MeshSize)
-			if logging() then
-				print(`[WarriorFX] mesh {name}: MeshSize {made.MeshSize}`)
+			if RunService:IsStudio() then
+				print(`[WarriorFX] mesh {name}: MeshSize {made.MeshSize}`) -- (always in Studio: the QA check)
 			end
 		elseif RunService:IsStudio() then
 			warn(`[WarriorFX] mesh {name} not made ({made}); its recipes use the plain ring`)
