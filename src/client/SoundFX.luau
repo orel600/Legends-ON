@@ -105,13 +105,13 @@ end
 -- (a 403 upload reports Success to PreloadAsync but never loads - v126 arrow).
 local function resolveVariants(event: string)
 	local def = SoundConfig.Events[event]
-	for _, name in def.Variants or {} do
-		local id = CustomAudioIds.get(name)
+	for _, take in def.Variants or {} do
+		local id = CustomAudioIds.get(take.Name)
 		if not id then
 			continue
 		end
 		local sound = makeSound(event, id)
-		sound.Volume = def.CustomVolume or def.Volume
+		sound.Volume = take.Volume or def.CustomVolume or def.Volume
 		sound:SetAttribute("Custom", true)
 		sound.Parent = group
 		pcall(function()
