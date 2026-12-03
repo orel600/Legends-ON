@@ -70,6 +70,9 @@ local function buildRod(name: string, cframe: CFrame, parent: Instance): Model
 				descendant.CFrame = cframe * turn * descendant.CFrame
 			end
 		end
+		-- the rod's logical frame (middle, +X = ball) is its pivot: attachTank poses every part from
+		-- it (QUINN 12.03: left at the template's old pivot, the fists closed on the ball)
+		rod.WorldPivot = cframe
 		rod.Parent = parent
 		return rod
 	end
