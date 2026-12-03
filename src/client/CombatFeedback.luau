@@ -720,7 +720,11 @@ function CombatFeedback.start()
 				and type(room) == "number"
 				and room >= KillJuiceConfig.FirstRoomId
 			local crit = payload.crit == true
-			damageNumber(target, amount, killing, crit)
+			-- Asta 3.12: a killing crit showed only the HP left ("CRIT! 5!"); show the full crit damage.
+			local shown = if crit and type(payload.critDamage) == "number"
+				then math.max(amount, payload.critDamage)
+				else amount
+			damageNumber(target, shown, killing, crit)
 			if crit then
 				critBurst(target, payload.attacker == Players.LocalPlayer.Character)
 			end

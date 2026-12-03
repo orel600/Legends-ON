@@ -38,6 +38,7 @@ export type DamageInfo = {
 	-- ignores a creature's FRONT guard reduction (GuardPercent) without breaking the guard (Collapse)
 	ignoresGuard: boolean?,
 	crit: boolean?, -- set by CritService: a critical hit (clients show the big gold number)
+	critDamage: number?, -- CritService: the full crit damage (a killing hit only applies the HP left)
 }
 
 type DamagedCallback = (target: Combatant, amount: number, info: DamageInfo) -> ()

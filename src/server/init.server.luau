@@ -123,6 +123,7 @@ HealthService.onDamaged(function(target: HealthService.Combatant, amount: number
 		actionId = info.actionId,
 		lingering = info.lingering, -- burns / wall ticks: clients skip the hit impact VFX
 		crit = info.crit, -- CritService: big gold number
+		critDamage = if info.crit then info.critDamage else nil, -- a killing crit shows its full damage
 	})
 end)
 -- One service that fails to start must not take the others down with it, and above all must not

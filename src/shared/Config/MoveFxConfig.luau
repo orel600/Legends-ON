@@ -63,9 +63,9 @@ local MoveFxConfig = {
 		Looks = {
 			Dirt = { Color = C(205, 185, 150), Rate = 50, Size = 1.5, Transparency = 0.2 }, -- light: shows on brown roads
 			Sand = { Color = C(235, 215, 170), Rate = 50, Size = 1.5, Transparency = 0.2 },
-			Snow = { Color = C(250, 252, 255), Rate = 55, Size = 1.6, Transparency = 0.15 },
+			Snow = { Color = C(185, 205, 235), Rate = 60, Size = 1.8, Transparency = 0.05 }, -- Asta 3.12: pure white vanished on snow; blue-grey shows
 			Ash = { Color = C(140, 130, 125), Rate = 45, Size = 1.5, Transparency = 0.2 }, -- lighter than the dark ground
-			Stone = { Color = C(215, 210, 200), Rate = 25, Size = 1.1, Transparency = 0.35 }, -- lighter touch in town
+			Stone = { Color = C(230, 225, 210), Rate = 35, Size = 1.3, Transparency = 0.2 }, -- Asta 3.12: 25/s was invisible in town
 		} :: { [string]: DustLook },
 	},
 

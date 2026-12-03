@@ -16,6 +16,7 @@ function CritService.start()
 	HealthService.addDamageModifier(
 		"crit",
 		function(target: HealthService.Combatant, amount: number, info: HealthService.DamageInfo): number
+			info.critDamage = nil
 			info.crit = nil -- one info table can serve several targets of one swing: roll each
 			if not info.attackerPlayer or target.player ~= nil or not info.direct or info.lingering then
 				return amount
@@ -28,6 +29,7 @@ function CritService.start()
 				return amount
 			end
 			info.crit = true
+			info.critDamage = amount * CritConfig.Multiplier
 			return amount * CritConfig.Multiplier
 		end
 	)
