@@ -29,6 +29,9 @@ local function fill(template: string, values: { [string]: string }): string
 	end))
 end
 
+local lastHealth: number? = nil
+local hurtAt = -math.huge
+
 -- Title screen, class select or a tutorial card open, or an arena run going: wait.
 local function busy(): boolean
 	local gui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
@@ -76,6 +79,24 @@ local function busy(): boolean
 	-- Zora 2 (Asta's run 2.12: the card opened in the middle of the Biter Den fight at night):
 	-- never while a living creature is close
 	local character = Players.LocalPlayer.Character
+	-- Asta 3.12: it opened at 4 HP of 120 just after a night fight in the Spitter Bog. Not while you
+	-- are hurt, nor for a while after any hit.
+	if character then
+		local health = character:GetAttribute(CombatConfig.HealthAttribute)
+		local max = character:GetAttribute(CombatConfig.MaxHealthAttribute)
+		if type(health) == "number" and type(max) == "number" and max > 0 then
+			if health < max * DailyConfig.MinHealthShare then
+				return true
+			end
+			if lastHealth and health < lastHealth then
+				hurtAt = os.clock()
+			end
+			lastHealth = health
+		end
+	end
+	if os.clock() - hurtAt < DailyConfig.CalmSeconds then
+		return true
+	end
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	if root and root:IsA("BasePart") then
 		local here = root.Position

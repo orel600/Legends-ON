@@ -12,6 +12,7 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
 local WildConfig = require(ReplicatedStorage.Shared.Config.WildConfig)
+local WildMotionConfig = require(ReplicatedStorage.Shared.Config.WildMotionConfig)
 local ZoneMonsterConfig = require(ReplicatedStorage.Shared.Config.ZoneMonsterConfig)
 local CreatureService = require(script.Parent.CreatureService)
 
@@ -98,6 +99,8 @@ local function wear(model: Model, monsterId: string, height: number): boolean
 	if skin then
 		skin:Destroy()
 	end
+	-- ...and so does its forest animator (it would look for the old model's skeleton)
+	CollectionService:RemoveTag(model, WildMotionConfig.Tag)
 
 	local visual = source:Clone()
 	visual.Name = ModelSwapConfig.VisualName

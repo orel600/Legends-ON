@@ -18,6 +18,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BossFightConfig = require(ReplicatedStorage.Shared.Config.BossFightConfig)
 local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
+local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 local WildConfig = require(ReplicatedStorage.Shared.Config.WildConfig)
 local WildEliteConfig = require(ReplicatedStorage.Shared.Config.WildEliteConfig)
 local WildLooksConfig = require(ReplicatedStorage.Shared.Config.WildLooksConfig)
@@ -154,7 +155,10 @@ end
 -- Playtest 3.12: "Gnarlhorn has woken..." landed on the screen in the middle of an arena wave.
 local function notifyAll(text: string)
 	for _, player in Players:GetPlayers() do
-		if player:GetAttribute("Zone") ~= nil then
+		-- Asta 3.12: "Gnarlhorn has woken" mid-tutorial meant nothing to a level-3 hero: not until it's done
+		local step = player:GetAttribute("TutorialStep")
+		local inTutorial = type(step) == "number" and step < UiConfig.Tutorial.DoneStep
+		if player:GetAttribute("Zone") ~= nil and not inTutorial then
 			RewardService.notify(player, text)
 		end
 	end
@@ -486,6 +490,9 @@ local function rollAffix(campId: string): string?
 end
 
 local function onCampWoke(info: WildService.WokeInfo)
+	if info.gentle then
+		return -- no elite on a gentle wake (WildConfig GentleUntilStep)
+	end
 	local chance = if info.night then Cfg.EliteChanceNight else Cfg.EliteChanceDay
 	if rng:NextNumber() >= chance then
 		return

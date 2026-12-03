@@ -122,6 +122,18 @@ local TownConfig = {
 		Portcullis = { BarStep = 1.6, BarSize = 0.5, LoweredSeconds = 2.5 },
 	},
 
+	-- Goal arrows go round the walls (TownOutline.route, Asta 3.12). Studs from the wall's centre line.
+	Route = {
+		BlockStuds = 28, -- the moat's outer bank (Moat.Gap + Moat.Width): a straight line crossing it is blocked
+		CornerStuds = 44, -- waypoints round the town, clear of the bank
+		GateInside = 25, -- the waypoint inside the gate (town side)
+		GateOutside = 45, -- ...and outside it, past the bridge
+		ReachStuds = 14, -- this close to a waypoint = on to the next one
+		AvoidWiden = 1.25, -- skirt an avoided camp this many times its radius from its centre
+		AvoidPoints = 10, -- waypoints round each avoided camp
+		AvoidWithin = 300, -- studs from the town centre: only camps this close are skirted (the forest ones)
+	},
+
 	Moat = {
 		Gap = 10, -- grass between the wall's centre line and the moat's inner bank (clears round tower feet)
 		Width = 18,

@@ -270,9 +270,21 @@ function XpBar.start()
 	local subtitle = UiKit.label(card, "", 20, Theme.BodyFont)
 	subtitle.Size = UDim2.new(1, 0, 0, 24)
 	local lines: { TextLabel } = {}
-	local cardShownAt = 0
+	local cardShownAt = -math.huge
 
+	local lastUnlocks: { any } = {}
 	local function showCard(level: number, unlocks: { any })
+		-- #153 run: two level ups 5 s apart gave two full cards. One soon after the last one updates
+		-- it quietly instead: same card, the newest level, all unlocks, no new pop or fanfare.
+		local quiet = os.clock() - cardShownAt < Bar.MergeSeconds
+		if quiet then
+			local all = table.clone(lastUnlocks)
+			for _, text in unlocks do
+				table.insert(all, text)
+			end
+			unlocks = all
+		end
+		lastUnlocks = table.clone(unlocks)
 		for _, line in lines do
 			line:Destroy()
 		end
@@ -300,10 +312,12 @@ function XpBar.start()
 			table.insert(lines, hint)
 		end
 		card.Visible = true
-		cardPop:pop(1.4, 0.35)
-		MusicDirector.playUi("LevelUp")
-		if #lines > 0 then
-			task.delay(0.6, MusicDirector.playUi, "Unlock")
+		if not quiet then
+			cardPop:pop(1.4, 0.35)
+			MusicDirector.playUi("LevelUp")
+			if #lines > 0 then
+				task.delay(0.6, MusicDirector.playUi, "Unlock")
+			end
 		end
 		local shownAt = os.clock()
 		cardShownAt = shownAt
@@ -332,15 +346,28 @@ function XpBar.start()
 		end
 		return false
 	end
+	local pendingLevel: { level: number, unlocks: { any } }? = nil
 	Net.getEvent("StageEvent").OnClientEvent:Connect(function(kind: any, payload: any)
 		if kind ~= "LevelUp" or type(payload) ~= "table" or type(payload.level) ~= "number" then
 			return
 		end
 		local unlocks = if type(payload.unlocks) == "table" then payload.unlocks else {}
+		-- Asta 3.12: two level ups in the first fight showed two cards, the second up to 25 s late.
+		-- A level up that arrives while one is still waiting joins it: one card, the newest level.
+		if pendingLevel then
+			pendingLevel.level = math.max(pendingLevel.level, payload.level)
+			for _, text in unlocks do
+				table.insert(pendingLevel.unlocks, text)
+			end
+			return
+		end
+		local pending = { level = payload.level, unlocks = table.clone(unlocks) }
+		pendingLevel = pending
 		task.spawn(function()
 			-- a chapter reward's level up arrives with its banner: give the story cards a moment to start
 			task.wait(0.4)
-			local waitUntil = os.clock() + 30 -- a chapter's banners and lines run ~16 s (coordinator 2.12)
+			-- a chapter's banners and lines run ~16 s (coordinator 2.12); Asta 3.12: 30 s read as broken
+			local waitUntil = os.clock() + Bar.StoryWaitSeconds
 			-- free for 1.5 s in a row: the next chapter's lines can follow a short gap after its banner
 			local freeSince: number? = nil
 			local sawBusy = false -- nothing on screen: show at once
@@ -356,7 +383,8 @@ function XpBar.start()
 				end
 				task.wait(0.25)
 			end
-			showCard(payload.level, unlocks)
+			pendingLevel = nil
+			showCard(pending.level, pending.unlocks)
 		end)
 	end)
 

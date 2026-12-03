@@ -14,6 +14,9 @@ local RunService = game:GetService("RunService")
 
 local HubConfig = require(ReplicatedStorage.Shared.Config.HubConfig)
 local PerkConfig = require(ReplicatedStorage.Shared.Config.PerkConfig)
+local WildConfig = require(ReplicatedStorage.Shared.Config.WildConfig)
+local TownConfig = require(ReplicatedStorage.Shared.Config.TownConfig)
+local TownOutline = require(ReplicatedStorage.Shared.TownOutline)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
 local WorldZones = require(ReplicatedStorage.Shared.WorldZones)
@@ -25,6 +28,15 @@ local Theme = UiConfig.Theme
 
 export type Landmark = { label: string, kind: string, position: Vector3 }
 type Candidate = { text: string, color: Color3, x: number, distance: number }
+
+-- Asta 3.12: the goal arrow skirts the other wild camps round the town (their leash box, CampHalfSize,
+-- and a little). The far zone camps stay out: fewer waypoints, and the story leads into them anyway.
+local campCircles: { TownOutline.Avoid } = {}
+for _, camp in WildConfig.Camps do
+	if camp.Position.Magnitude < TownConfig.Route.AvoidWithin then
+		table.insert(campCircles, { center = camp.Position, radius = WildConfig.CampHalfSize + 3 })
+	end
+end
 
 local TownMap = {}
 
@@ -223,6 +235,7 @@ function TownMap.start()
 
 	local landmarks: { Landmark } = {}
 	local refreshAt = 0
+	local routed, routeAt, routeGoal = Vector3.zero, 0, nil :: Vector3?
 	RunService.RenderStepped:Connect(function()
 		local visible = inTown()
 		strip.Visible = visible
@@ -251,13 +264,19 @@ function TownMap.start()
 		-- Compass labels: the GOAL first, then landmarks nearest first; a label that would overlap
 		-- one already placed is skipped (labels are reused between frames).
 		local candidates: { Candidate } = {}
-		local function consider(text: string, color: Color3, position: Vector3, priority: number)
+		local function consider(text: string, color: Color3, position: Vector3, priority: number, pin: boolean?)
 			if not here then
 				return
 			end
 			local rel = wrap(bearing(here, position) - heading)
 			if math.abs(rel) > half then
-				return
+				if not pin then
+					return
+				end
+				-- Asta 3.12: a goal behind you vanished from the compass (the tutorial's tree, 210 studs
+				-- back). The GOAL stays, pinned to the edge you should turn toward.
+				text = if rel < 0 then `< {text}` else `{text} >` -- plain ASCII: "♛" drew as a box on phones
+				rel = math.sign(rel) * half
 			end
 			table.insert(candidates, {
 				text = text,
@@ -267,8 +286,13 @@ function TownMap.start()
 			})
 		end
 		local goal = target or errandTarget
-		if goal then
-			consider("GOAL", Theme.Gold, goal, math.huge)
+		if goal and here then
+			-- Asta 3.12: the GOAL mark leads round the walls (through the gate), like the story arrow
+			if os.clock() >= routeAt or routeGoal ~= goal then
+				routeAt, routeGoal = os.clock() + 0.25, goal
+				routed = TownOutline.route(here, goal, campCircles)
+			end
+			consider("GOAL", Theme.Gold, routed, math.huge, true)
 		end
 		-- Phones: the strip is small, so only N/E/S/W, the GOAL and an awake world boss (Kind "Boss",
 		-- WildEliteService); the other landmarks are on the minimap/PC.
