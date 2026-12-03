@@ -17,6 +17,9 @@
 --   /dbg wfx charge             Q2: hold and release the charge (Whirlwind or Overhead Break)
 --   /dbg wfx whirl | cry | skyfall   the class skills (cooldowns apply; level is not checked)
 --   /dbg wfx all                combo, guard, blocked, parry, then special, charge and the skills
+--   /dbg wfx wn1 <slash> <impact>   the WN1 pilot's systems (slash flipbook|beam|mesh, impact
+--                                   flipbook|particles|mesh; "reset" = the config's pick)
+--   /dbg wfx wn1 samples        every WN1 sample in turn, one combo each, its name on screen
 --
 -- You must be the Warrior ("/dbg kit warrior"). A dummy is spawned in front of you when none is near.
 -- The switches are ReplicatedStorage attributes, which WarriorFX reads only in Studio.
@@ -27,6 +30,7 @@ local RunService = game:GetService("RunService")
 local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
 local AttackService = require(script.Parent.AttackService)
 local GuardService = require(script.Parent.GuardService)
+local LayersCfg = require(ReplicatedStorage.Shared.Config.WarriorLayersConfig)
 local HealthService = require(script.Parent.HealthService)
 local KitService = require(script.Parent.KitService)
 local NpcService = require(script.Parent.NpcService)
@@ -99,6 +103,32 @@ local function dummyHits(dummy: Model, character: Model)
 	end
 end
 
+-- The sample's name at the top of the screen while it plays (for the side-by-side film).
+local function label(player: Player, text: string?)
+	local gui = player:FindFirstChild("PlayerGui")
+	local old = gui and gui:FindFirstChild("WFXSampleLabel")
+	if old then
+		old:Destroy()
+	end
+	if not gui or not text then
+		return
+	end
+	local screen = Instance.new("ScreenGui")
+	screen.Name = "WFXSampleLabel"
+	screen.ResetOnSpawn = false
+	local box = Instance.new("TextLabel")
+	box.Size = UDim2.new(0.6, 0, 0, 44)
+	box.Position = UDim2.new(0.2, 0, 0, 70)
+	box.BackgroundColor3 = Color3.new(0, 0, 0)
+	box.BackgroundTransparency = 0.4
+	box.TextColor3 = Color3.new(1, 1, 1)
+	box.TextScaled = true
+	box.Font = Enum.Font.GothamBold
+	box.Text = text
+	box.Parent = screen
+	screen.Parent = gui
+end
+
 local function combo(character: Model, root: BasePart, dummy: Model)
 	print("[WFX] combo: every cut to the finisher")
 	local stepId = Harness.ComboAction
@@ -116,6 +146,25 @@ local function combo(character: Model, root: BasePart, dummy: Model)
 		end
 		stepId = action.ComboNext
 	end
+end
+
+-- Every WN1 sample (WarriorLayersConfig.WN1Samples): one full combo each, its name on screen.
+local function samples(player: Player, character: Model, root: BasePart, dummy: Model)
+	for i, pair in LayersCfg.WN1Samples do
+		ReplicatedStorage:SetAttribute("WN1Slash", pair[1])
+		ReplicatedStorage:SetAttribute("WN1Impact", pair[2])
+		local name = if pair[1] == "Flipbook"
+			then "Flipbook (the concept frames)"
+			else `Slash: {pair[1]}   Impact: {pair[2]}`
+		label(player, `WN1 sample {i}/{#LayersCfg.WN1Samples}   {name}`)
+		print(`[WFX] wn1 sample {i}: slash {pair[1]}, impact {pair[2]}`)
+		task.wait(0.6)
+		combo(character, root, dummy)
+		task.wait(Harness.GapSeconds + 0.6)
+	end
+	label(player, nil)
+	ReplicatedStorage:SetAttribute("WN1Slash", nil)
+	ReplicatedStorage:SetAttribute("WN1Impact", nil)
 end
 
 local function guard(character: Model)
@@ -264,12 +313,34 @@ function Harness.run(player: Player, character: Model, args: { string })
 		character:PivotTo(turn * character:GetPivot())
 		print("[WFX] side: turned around")
 		return
+	elseif sub == "wn1" and string.lower(args[2] or "") ~= "samples" then
+		local slash, impact = string.lower(args[2] or ""), string.lower(args[3] or "")
+		local proper = { flipbook = "Flipbook", beam = "Beam", mesh = "Mesh", particles = "Particles" }
+		if slash == "reset" then
+			ReplicatedStorage:SetAttribute("WN1Slash", nil)
+			ReplicatedStorage:SetAttribute("WN1Impact", nil)
+			print("[WFX] wn1: the config's pick")
+		elseif proper[slash] and proper[slash] ~= "Particles" then
+			ReplicatedStorage:SetAttribute("WN1Slash", proper[slash])
+			ReplicatedStorage:SetAttribute(
+				"WN1Impact",
+				if proper[impact] and impact ~= "beam" then proper[impact] else nil
+			)
+			print(`[WFX] wn1: slash {proper[slash]}, impact {proper[impact] or "(config)"}`)
+		else
+			warn("[WFX] usage: /dbg wfx wn1 flipbook|beam|mesh [flipbook|particles|mesh] | reset | samples")
+		end
+		return
 	elseif sub == "log" then
 		ReplicatedStorage:SetAttribute("WarriorFXLog", string.lower(args[2] or "") ~= "off")
 		print(`[WFX] log {ReplicatedStorage:GetAttribute("WarriorFXLog")}`)
 		return
 	end
-	local valid = sub == "combo"
+	if sub == "wn1" then
+		sub = "wn1samples"
+	end
+	local valid = sub == "wn1samples"
+		or sub == "combo"
 		or sub == "guard"
 		or sub == "blocked"
 		or sub == "parry"
@@ -305,6 +376,9 @@ function Harness.run(player: Player, character: Model, args: { string })
 	busy = true
 	task.spawn(function()
 		local ok, err = pcall(function()
+			if sub == "wn1samples" then
+				samples(player, character, root, dummy)
+			end
 			if sub == "combo" or sub == "all" then
 				combo(character, root, dummy)
 			end

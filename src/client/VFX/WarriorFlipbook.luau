@@ -31,6 +31,7 @@ export type Options = {
 	follow: BasePart?, -- keep the offset to this part as it moves
 	anchorPx: { number }?, -- another sheet pixel to put on `at` (default the spec's AnchorPx)
 	nearer: number?, -- studs toward the camera, so it draws over another effect at the same spot
+	hidden: boolean?, -- run the clock and the Events only (another system draws the picture)
 }
 
 local function complete(list: { string }?): boolean
@@ -144,6 +145,7 @@ function WarriorFlipbook.play(name: string, options: Options): (() -> ())?
 	gui.MaxDistance = Cfg.MaxDistance
 	gui.ResetOnSpawn = false
 	gui.Adornee = holder
+	gui.Enabled = options.hidden ~= true
 
 	-- Boost: the same cell stacked, so faint concept strokes stay readable over the 3D scene
 	local images: { ImageLabel } = {}

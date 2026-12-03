@@ -783,6 +783,9 @@ local function inArena(character: Model): boolean
 end
 
 local function flash(at: Vector3, color: Color3, size: number, seconds: number)
+	if not GearConfig.Flashes then
+		return -- (Orel 12.03: no pre-toolkit effects in combat; to be rebuilt with the new systems)
+	end
 	local p = TownProps.part(workspace, "GearFlash", Vector3.one * size, CFrame.new(at), color, Enum.Material.Neon, {
 		shape = Enum.PartType.Ball,
 		decor = true,

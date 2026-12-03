@@ -33,6 +33,10 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local CharacterAnimator = require(script.Parent.Parent.CharacterAnimator)
 local Flipbook = require(script.Parent.WarriorFlipbook)
 local FlipCfg = require(ReplicatedStorage.Shared.Config.WarriorFlipbookConfig)
+local Layers = require(script.Parent.WarriorLayers)
+
+-- WN1's flipbooks -> the cut number WarriorLayers draws (3 = the finisher)
+local WN1_CUTS: { [string]: number } = { WN1_Cut1 = 1, WN1_Cut2 = 2, WN1_Finisher = 3 }
 local Settings = require(script.Parent.Parent.Settings)
 
 local WarriorFX = {}
@@ -1111,14 +1115,30 @@ local function onStrike(character: Model, actionId: string)
 			end
 		end
 		stopCharge(character) -- (the Spin release takes over from the held charge)
+		-- WN1 pilot (WarriorLayers): the cut from the picked system; the concept's frames then only
+		-- keep the clock (sounds, shake, light) unless the Flipbook sample is picked.
+		local cut = WN1_CUTS[flipName]
+		local layered = cut ~= nil and Layers.enabled()
+		local mirrored = Flipbook.goesLeft(flipRoot.Position, flipRoot.Position + look * 5)
 		local stop = Flipbook.play(flipName, {
 			at = at,
 			timeScale = timeScale(),
-			mirrored = Flipbook.goesLeft(flipRoot.Position, flipRoot.Position + look * 5),
+			mirrored = mirrored,
 			onEvent = flipEvents(at, character, nil),
 			follow = if spec.Follow then flipRoot else nil, -- (WN4 rides the dash)
+			hidden = layered and Layers.wn1Slash() ~= "Flipbook",
 		})
 		flipped = stop ~= nil
+		if layered and flipped then
+			Layers.wn1(cut :: number, {
+				feet = feet,
+				look = look,
+				impactAt = at,
+				timeScale = timeScale(),
+				mirrored = mirrored,
+				isLocal = local_,
+			})
+		end
 	end
 	flipbookAction[character] = if flipped then actionId else nil
 	if flipped then
