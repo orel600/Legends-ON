@@ -444,9 +444,16 @@ function CombatInput.start()
 				local action = Actions.get(specialId)
 				local target = if action and action.LockOn then lockOnTarget(action.Range) else nil
 				local specialAim = (if target then nil else attackAim()) or direction
-				if not target then
-					faceToward(specialAim, specialId)
+				local root = ownRoot()
+				if target and root then
+					-- Asta 3 (v125): the hook grabbed a wolf behind you but you never turned to it.
+					local offset = target:GetPivot().Position - root.Position
+					local flat = Vector3.new(offset.X, 0, offset.Z)
+					if flat.Magnitude > 0.01 then
+						specialAim = flat.Unit
+					end
 				end
+				faceToward(specialAim, specialId)
 				attackRequest:FireServer(specialId, specialAim, target)
 			end)
 		end
@@ -644,8 +651,9 @@ function CombatInput.start()
 			if target then
 				local root = ownRoot()
 				local offset = if root then target:GetPivot().Position - root.Position else nil
-				if offset and offset.Magnitude > 0.01 then
-					direction = offset.Unit
+				local flat = if offset then Vector3.new(offset.X, 0, offset.Z) else nil
+				if flat and flat.Magnitude > 0.01 then
+					direction = flat.Unit
 					faceToward(direction, binding.Action) -- the swing you see goes at the monster
 				end
 			end

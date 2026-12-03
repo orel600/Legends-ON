@@ -17,6 +17,7 @@ export type SoundDef = {
 	Overrides: { [number]: { Volume: number?, MaxDuration: number? } }?,
 	Custom: string?, -- our own sound (CustomAudioIds name): tried FIRST once its id is filled in
 	CustomVolume: number?, -- its volume (default Volume)
+	CustomPitch: { number }?, -- its pitch range (default PlaybackSpeed, which is tuned for the placeholder)
 }
 
 export type ActionRule = {
@@ -47,6 +48,8 @@ local SoundConfig = {
 	-- A "Hit" this close (studs) to a tracked archer arrow's current point is THAT arrow's hit: it plays
 	-- ArrowHit there instead of HitConfirm (one sound per hit, MAX 17.11).
 	ArrowHitMatchRadius = 6,
+	-- Seconds a sound may take to really load before the next candidate is tried.
+	LoadTimeout = 6,
 
 	Events = {
 		Swing = { -- warrior Storm Slash (combo steps)
@@ -94,6 +97,10 @@ local SoundConfig = {
 			RollOffMaxDistance = 60,
 			PlaybackSpeed = { 1.6, 1.8 },
 			Cooldown = 0.06,
+			-- Our arrow thwack (2.12, Asta 3 v123: Archer hits had no real impact sound).
+			Custom = "lo_hit_arrow",
+			CustomVolume = 0.5,
+			CustomPitch = { 0.95, 1.1 },
 		},
 		MageCast = { -- mage casts (combo, wall, cold)
 			Ids = { 93989620006639, 74295042381271 },
