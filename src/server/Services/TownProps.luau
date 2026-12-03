@@ -612,7 +612,9 @@ function TownProps.tree(parent: Instance, ground: Vector3, rng: Random)
 				* CFrame.Angles(rng:NextNumber(-0.3, 0.3), rng:NextNumber(0, math.pi), rng:NextNumber(-0.3, 0.3)),
 			leaves[rng:NextInteger(1, #leaves)],
 			Enum.Material.SmoothPlastic,
-			if i == 1 then nil else DECOR
+			-- Asta 3.12: the bottom crown collided, so the see-through pass (ViewFade) skipped it and it
+			-- filled half the phone screen at the Biter Den. It sits above head height: decor is enough.
+			DECOR
 		)
 	end
 end

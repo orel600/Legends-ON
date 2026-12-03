@@ -168,7 +168,7 @@ local StoryConfig = {
 		WatcherBeacon = {
 			Name = "Watcher's Beacon",
 			Action = "Feed the fire",
-			Position = V(201, 0, 26), -- beside the Watcher's Tower waystone
+			Position = V(186, 0, 38), -- near the Watcher's Tower waystone, past its prompt (Asta 3.12: both on one spot)
 			Yaw = 30,
 			Look = "Beacon",
 		},

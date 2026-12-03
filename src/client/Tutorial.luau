@@ -10,6 +10,7 @@
 -- The done card points at the Forge and the arena Portal, so the arena path stays one tap away.
 -- "Skip" saves UiConfig.Tutorial.SkipStep (counts as done) so analytics can tell skips apart.
 
+local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -126,6 +127,28 @@ function Tutorial.start()
 		return
 	end
 	started = true
+	-- Asta 3.12: night fell ~2:40 in, before the tutorial was done, so a new hero's first walks were in
+	-- the dark. On this screen only, it stays day until the tutorial ends (the server's clock runs on
+	-- underneath; the moment the tutorial is done this screen takes the real time again).
+	local holdingDay = false
+	RunService:BindToRenderStep("TutorialDaylight", Enum.RenderPriority.First.Value, function()
+		local step = player:GetAttribute("TutorialStep")
+		local inTutorial = type(step) == "number" and step < UiConfig.Tutorial.DoneStep
+		if inTutorial then
+			local clock = Lighting.ClockTime
+			if holdingDay or clock < UiConfig.Tutorial.DayFrom or clock > UiConfig.Tutorial.DayUntil then
+				holdingDay = true
+				Lighting.ClockTime = math.clamp(
+					TownClock.clockTime(workspace:GetServerTimeNow()),
+					UiConfig.Tutorial.DayFrom,
+					UiConfig.Tutorial.DayUntil
+				)
+			end
+		elseif holdingDay then
+			holdingDay = false
+			Lighting.ClockTime = TownClock.clockTime(workspace:GetServerTimeNow())
+		end
+	end)
 	local stepRemote = Net.getEvent("TutorialStep")
 	local gui = UiKit.screen("Tutorial", 8)
 
