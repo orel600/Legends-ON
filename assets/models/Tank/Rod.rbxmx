@@ -1,10 +1,10 @@
 <roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" version="4">
-<Item class="Model" referent="RBX_ROD_MODEL"><Properties>
+<Item class="Model" referent="RBX_TANK_0005"><Properties>
 <string name="Name">Rod</string>
-<Ref name="PrimaryPart">RBX_ROD_PART</Ref>
+<Ref name="PrimaryPart">RBX_TANK_0004</Ref>
 <OptionalCoordinateFrame name="WorldPivotData"><CFrame><X>0</X><Y>0</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CFrame></OptionalCoordinateFrame>
 </Properties>
-<Item class="MeshPart" referent="RBX_ROD_PART"><Properties>
+<Item class="MeshPart" referent="RBX_TANK_0004"><Properties>
 <string name="Name">Rod</string>
 <Content name="MeshId"><url>rbxassetid://93255737230864</url></Content>
 <Content name="TextureID"><url>rbxassetid://78060712479688</url></Content>
@@ -21,6 +21,6 @@
 <token name="RenderFidelity">1</token>
 <token name="CollisionFidelity">0</token>
 <Color3uint8 name="Color3uint8">4294967295</Color3uint8>
-</Properties></Item>
+</Properties><Item class="SurfaceAppearance" referent="RBX_TANK_0001"><Properties><string name="Name">RodLook</string><token name="AlphaMode">0</token><Content name="ColorMap"><url>rbxassetid://139016576471287</url></Content><Content name="MetalnessMap"><url>rbxassetid://139678565932533</url></Content><Content name="RoughnessMap"><url>rbxassetid://85158144047153</url></Content><Content name="EmissiveMaskContent"><url>rbxassetid://122100018894407</url></Content><Color3 name="EmissiveTint"><R>0.1647</R><G>0.0392</G><B>0.3765</B></Color3><float name="EmissiveStrength">1</float></Properties></Item><Item class="Attachment" referent="RBX_TANK_0003"><Properties><string name="Name">BallGlow</string><CoordinateFrame name="CFrame"><X>1.3884</X><Y>0</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame></Properties><Item class="ParticleEmitter" referent="RBX_TANK_0002"><Properties><string name="Name">HeadAura</string><Content name="Texture"><url>rbxassetid://139196555934781</url></Content><ColorSequence name="Color">0 0.5412 0.1686 1.0000 0 1 0.5412 0.1686 1.0000 0 </ColorSequence><NumberSequence name="Size">0 1.75 0 0.5 2.05 0 1 1.75 0 </NumberSequence><NumberSequence name="Transparency">0 1 0 0.25 0.45 0 0.75 0.45 0 1 1 0 </NumberSequence><NumberRange name="Lifetime">0.9 0.9 </NumberRange><float name="Rate">2.2</float><NumberRange name="Speed">0 0 </NumberRange><NumberRange name="Rotation">0 0 </NumberRange><NumberRange name="RotSpeed">0 0 </NumberRange><float name="LightEmission">1</float><float name="LightInfluence">0</float><bool name="LockedToPart">true</bool><float name="ZOffset">0.5</float><bool name="Enabled">true</bool><float name="Brightness">1</float></Properties></Item></Item></Item>
 </Item>
 </roblox>
