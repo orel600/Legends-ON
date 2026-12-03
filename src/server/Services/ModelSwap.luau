@@ -282,7 +282,13 @@ function ModelSwap.applyCharacter(character: Model, kitName: string): Model?
 	if existing and existing:IsA("Model") then
 		return existing
 	end
-	if (ModelSwapConfig.HeroVisuals :: { [string]: boolean })[kitName] == false then
+	-- Studio only: ReplicatedStorage attribute "HeroVisuals_<Kit>" (the "/dbg wfx demo" switch) wins
+	-- over the table, so a test session can wear the hero model without a config change.
+	local override = if RunService:IsStudio() then ReplicatedStorage:GetAttribute(`HeroVisuals_{kitName}`) else nil
+	local heroOn = if type(override) == "boolean"
+		then override
+		else (ModelSwapConfig.HeroVisuals :: { [string]: boolean })[kitName] ~= false
+	if not heroOn then
 		return nil -- this class stays the plain R15 avatar (HeroVisuals)
 	end
 	local modelName = (ModelSwapConfig.CharacterModelNames :: { [string]: string })[kitName]

@@ -3,6 +3,8 @@
 -- "/dbg wfx ..." through CombatDebug, which only runs in Studio. It plays real actions through the
 -- real server paths (AttackService, GuardService), so what you see is what players get:
 --
+--   /dbg wfx demo [off]         Orel's demo: the new effects AND his Warrior hero model (HeroVisuals,
+--                               ARI's clips v2 from the local KeyframeSequences); respawns you
 --   /dbg wfx new | old          the new effects (WarriorFX) or the legacy ones, this Studio session
 --   /dbg wfx speed 1 | 0.25     effect playback speed (effects only: gameplay keeps its timing)
 --   /dbg wfx log on | off       client output: particles, lights and sounds per effect (on by default)
@@ -194,7 +196,20 @@ function Harness.run(player: Player, character: Model, args: { string })
 		return
 	end
 	local sub = string.lower(args[1] or "")
-	if sub == "new" or sub == "old" then
+	if sub == "demo" then
+		local on = string.lower(args[2] or "") ~= "off"
+		ReplicatedStorage:SetAttribute("WarriorFXUseNew", on)
+		ReplicatedStorage:SetAttribute("HeroVisuals_Warrior", on)
+		if ReplicatedStorage:GetAttribute("WarriorFXLog") == nil then
+			ReplicatedStorage:SetAttribute("WarriorFXLog", true)
+		end
+		if KitService.getKitName(player) ~= "Warrior" then
+			warn("[WFX] demo: be the Warrior too (/dbg kit warrior), then /dbg wfx demo again")
+		end
+		print(`[WFX] demo {if on then "ON: new effects + hero model; respawning" else "OFF; respawning"}`)
+		player:LoadCharacterAsync() -- the hero model is chosen at spawn
+		return
+	elseif sub == "new" or sub == "old" then
 		ReplicatedStorage:SetAttribute("WarriorFXUseNew", sub == "new")
 		print(`[WFX] {if sub == "new" then "new (WarriorFX)" else "legacy"} effects`)
 		return
@@ -222,7 +237,7 @@ function Harness.run(player: Player, character: Model, args: { string })
 		or sub == "all"
 	if not valid then
 		warn(
-			"[WFX] usage: /dbg wfx new|old | speed 1|0.25 | log on|off | combo | guard | blocked | parry"
+			"[WFX] usage: /dbg wfx demo [off] | new|old | speed 1|0.25 | log on|off | combo | guard | blocked | parry"
 				.. " | special | charge | whirl | cry | skyfall | all"
 		)
 		return

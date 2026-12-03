@@ -461,7 +461,7 @@ local function run(player: Player, text: string)
 				.. " | kit show | kit <ChainLength|Combo|EarthBreaker|HookMode|Guard> <value>"
 				.. " | stage start|stop | wave <n> | killall | freeze | spawn <W1..W10> [n] | room <n>"
 				.. " | skill list|set|use|state|arena|weapon"
-				.. " | wfx new|old|speed|log|combo|guard|blocked|parry|special|charge|whirl|cry|skyfall|all"
+				.. " | wfx demo|new|old|speed|log|combo|guard|blocked|parry|special|charge|whirl|cry|skyfall|all"
 		)
 	end
 end

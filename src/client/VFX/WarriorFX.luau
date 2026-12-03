@@ -14,6 +14,7 @@
 -- With UseNew off (the default until ARI's assets land) this module does nothing at all, and the
 -- legacy path (StormrendFX, CombatVFX, SoundFX) plays as before.
 
+local AssetService = game:GetService("AssetService")
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -214,10 +215,35 @@ end
 
 -- particles ----------------------------------------------------------------------
 
-type Layer = { Count: number, Size: number, Color: string, Speed: number?, Lifetime: number }
+type Layer = {
+	Count: number,
+	Size: number,
+	Color: string,
+	Color2: string?,
+	Speed: number?,
+	Rise: number?,
+	Emission: number?,
+	Lifetime: number,
+}
+
+-- Particle layers in play order (the budget fills in this order), with their texture names.
+local LAYERS = {
+	{ "Flash", "Flash" },
+	{ "Star", "StarburstRing" },
+	{ "Cross", "ParryX" },
+	{ "Ripple", "GuardRipple" },
+	{ "Sparks", "Spark" },
+	{ "Glints", "Spark" },
+	{ "Shards", "Shard" },
+	{ "Stars", "Spark" },
+	{ "Embers", "Glow" },
+	{ "Smoke", "Smoke" },
+}
+-- Layers that sit still on the hit (a flash, a star, the X) rather than flying out.
+local STILL = { Flash = true, Star = true, Cross = true, Ripple = true }
 
 -- Burst `layer` on `holder`, inside the effect's and the kit's remaining budget. Returns the count.
-local function burst(holder: Attachment, name: string, layer: Layer?, texture: string, room: number): number
+local function burst(holder: Attachment, name: string, layer: Layer?, textureName: string, room: number): number
 	if not layer then
 		return 0
 	end
@@ -232,25 +258,37 @@ local function burst(holder: Attachment, name: string, layer: Layer?, texture: s
 	emitter.Name = name
 	emitter.Enabled = false
 	emitter.Rate = 0
+	local texture = Cfg.Textures[textureName] or ""
 	if texture ~= "" then
 		emitter.Texture = texture
+		if Cfg.Flipbooks[textureName] then
+			emitter.FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4
+			emitter.FlipbookMode = Enum.ParticleFlipbookMode.OneShot
+		end
 	end
 	local c = color(layer.Color)
-	emitter.Color = ColorSequence.new(c)
-	emitter.LightEmission = if layer.Color == "Dark" then 0 else 1
+	emitter.Color = if layer.Color2 then ColorSequence.new(c, color(layer.Color2)) else ColorSequence.new(c)
+	emitter.LightEmission = layer.Emission or (if layer.Color == "Dark" then 0 else 1)
+	local still = STILL[name] == true
 	emitter.Size = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, layer.Size),
-		NumberSequenceKeypoint.new(1, layer.Size * 0.2),
+		NumberSequenceKeypoint.new(0, if still then layer.Size * 0.6 else layer.Size),
+		NumberSequenceKeypoint.new(if still then 0.3 else 0.05, layer.Size),
+		NumberSequenceKeypoint.new(1, if still then layer.Size * 1.1 else layer.Size * 0.2),
 	})
 	emitter.Transparency = NumberSequence.new({
 		NumberSequenceKeypoint.new(0, 0),
+		NumberSequenceKeypoint.new(if still then 0.5 else 0.6, if still then 0.1 else 0.2),
 		NumberSequenceKeypoint.new(1, 1),
 	})
-	emitter.Lifetime = NumberRange.new(layer.Lifetime * 0.7, layer.Lifetime)
+	emitter.Lifetime = NumberRange.new(if still then layer.Lifetime else layer.Lifetime * 0.7, layer.Lifetime)
 	local speed = layer.Speed or 0
 	emitter.Speed = NumberRange.new(speed * 0.5, speed)
 	emitter.SpreadAngle = Vector2.new(180, 180)
-	emitter.Drag = 4
+	emitter.Rotation = NumberRange.new(0, 360)
+	emitter.RotSpeed = if still then NumberRange.new(0) else NumberRange.new(-180, 180)
+	emitter.Acceleration = Vector3.yAxis * (layer.Rise or 0)
+	emitter.Drag = if layer.Rise and layer.Rise > 0 then 1 else 4
+	emitter.ZOffset = if still then 1 else 0.5 -- in front of the body it hits
 	emitter.TimeScale = ts
 	emitter.Parent = holder
 	emitter:Emit(count)
@@ -259,6 +297,114 @@ local function burst(holder: Attachment, name: string, layer: Layer?, texture: s
 		liveParticles -= count
 	end)
 	return count
+end
+
+-- meshes -------------------------------------------------------------------------
+
+-- ARI's meshes as client-side templates, made once (MeshPart.MeshId cannot be set on a new part).
+-- A mesh that could not be made stays missing: its recipe plays its plain Ring instead.
+local meshTemplates: { [string]: MeshPart } = {}
+
+local function loadMeshes()
+	for name, entry in Cfg.Meshes do
+		local ok, made = pcall(function(): any
+			return (AssetService :: any):CreateMeshPartAsync(entry.Id)
+		end)
+		if ok and typeof(made) == "Instance" and made:IsA("MeshPart") then
+			made.Anchored = true
+			made.CanCollide = false
+			made.CanQuery = false
+			made.CanTouch = false
+			made.CastShadow = false
+			made.Material = Enum.Material.Neon
+			made.Name = `WarriorMesh_{name}`
+			meshTemplates[name] = made
+		elseif RunService:IsStudio() then
+			warn(`[WarriorFX] mesh {name} not made ({made}); its recipes use the plain ring`)
+		end
+	end
+end
+
+-- A flat mesh part of `name`, its long side `length` studs, at `cf`. nil = not loaded.
+local function meshPart(name: string, colorName: string, length: number, cf: CFrame): MeshPart?
+	local template = meshTemplates[name]
+	local entry = Cfg.Meshes[name]
+	if not template or not entry then
+		return nil
+	end
+	local part = template:Clone()
+	part.Color = color(colorName)
+	part.Material = if colorName == "Dark" then Enum.Material.SmoothPlastic else Enum.Material.Neon
+	part.Size = Vector3.new(length * entry.Ratio, Cfg.MeshThickness, length)
+	part.CFrame = cf
+	part.Parent = workspace.Terrain
+	return part
+end
+
+-- Grow one mesh from its size to `toLength` while it fades, then remove it.
+local function animateMesh(part: MeshPart, toLength: number, seconds: number, start: number, toCf: CFrame?)
+	local entry = Cfg.Meshes[string.sub(part.Name, 13)] -- (WarriorMesh_<name>)
+	local ratio = if entry then entry.Ratio else 1
+	part.Transparency = start
+	local goal: { [string]: any } = {
+		Size = Vector3.new(toLength * ratio, Cfg.MeshThickness, toLength),
+		Transparency = 1,
+	}
+	if toCf then
+		goal.CFrame = toCf
+	end
+	TweenService:Create(part, TweenInfo.new(seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), goal):Play()
+	Debris:AddItem(part, seconds + Cfg.Budget.CleanupSlackSeconds)
+end
+
+local groundParams = RaycastParams.new()
+groundParams.FilterType = Enum.RaycastFilterType.Exclude
+
+-- The ground under `at` (characters excluded), or 3 studs under it.
+local function groundUnder(at: Vector3, ignore: { Instance }): Vector3
+	groundParams.FilterDescendantsInstances = ignore
+	local hit = workspace:Raycast(at + Vector3.yAxis, Vector3.yAxis * -14, groundParams)
+	return if hit then hit.Position else at - Vector3.yAxis * 3
+end
+
+-- The mesh layers of a recipe at `at`. Returns how many it made (0 = none loaded: play the Ring).
+local function meshes(specs: { any }?, at: Vector3, ignore: { Instance }): number
+	if not specs then
+		return 0
+	end
+	local made = 0
+	local ts = timeScale()
+	local camera = workspace.CurrentCamera
+	for _, spec in specs do
+		local base: CFrame
+		if spec.Face == "Camera" and camera then
+			-- the flat mesh (normal +Y) turned to face the viewer, with a random roll
+			base = CFrame.lookAt(at, camera.CFrame.Position)
+				* CFrame.Angles(math.rad(-90), 0, 0)
+				* CFrame.Angles(0, math.random() * math.pi * 2, 0)
+		elseif spec.Face == "Ground" then
+			base = CFrame.new(groundUnder(at, ignore) + Vector3.yAxis * 0.06)
+				* CFrame.Angles(0, math.random() * math.pi * 2, 0)
+		else
+			base = CFrame.new(at + Vector3.yAxis * (spec.Lift or 0))
+		end
+		local seconds = spec.Seconds / ts
+		local start = spec.Start or 0
+		if spec.Outline then
+			-- the black edge: the same mesh a little bigger, just behind / under the coloured one
+			local back = base * CFrame.new(0, -0.03, 0)
+			local outline = meshPart(spec.Mesh, spec.Outline, spec.From * 1.15, back)
+			if outline then
+				animateMesh(outline, spec.To * 1.15, seconds, start)
+			end
+		end
+		local part = meshPart(spec.Mesh, spec.Color, spec.From, base)
+		if part then
+			animateMesh(part, spec.To, seconds, start)
+			made += 1
+		end
+	end
+	return made
 end
 
 local function ringPart(at: Vector3, spec: any, colorName: string, scale: number)
@@ -327,11 +473,13 @@ local function pulse(spec: any)
 	local seconds = spec.Seconds / timeScale()
 	local effect = Instance.new("ColorCorrectionEffect")
 	effect.Name = "WarriorParryPulse"
+	effect.Brightness = spec.Brightness or 0
 	effect.Contrast = spec.Contrast
 	effect.Saturation = spec.Saturation
 	effect.TintColor = Color3.new(1, 1, 1):Lerp(color(spec.TintColor), 0.25)
 	effect.Parent = camera
 	TweenService:Create(effect, TweenInfo.new(seconds), {
+		Brightness = 0,
 		Contrast = 0,
 		Saturation = 0,
 		TintColor = Color3.new(1, 1, 1),
@@ -339,8 +487,64 @@ local function pulse(spec: any)
 	Debris:AddItem(effect, seconds + Cfg.Budget.CleanupSlackSeconds)
 end
 
+-- A short camera shake on THIS screen when the local character is within spec.Studs of `at` (the
+-- finisher, the spin, the landing). Per frame while it lasts, then unbound: no timer drives an effect.
+local SHAKE_STEP = "WarriorFXShake"
+local shakeUntil = 0
+local shakeStrength = 0
+local shakeSeconds = 1
+
+local function shake(spec: any, at: Vector3)
+	local character = Players.LocalPlayer.Character
+	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+	if not spec or not root or not root:IsA("BasePart") or (root.Position - at).Magnitude > spec.Studs then
+		return
+	end
+	local now = os.clock()
+	local fresh = now >= shakeUntil
+	shakeSeconds = spec.Seconds / timeScale()
+	shakeUntil = now + shakeSeconds
+	shakeStrength = math.max(if fresh then 0 else shakeStrength, spec.Strength)
+	if not fresh then
+		return -- already shaking: the stronger one carries on, from now
+	end
+	RunService:BindToRenderStep(SHAKE_STEP, Enum.RenderPriority.Camera.Value + 1, function()
+		local camera = workspace.CurrentCamera
+		local left = shakeUntil - os.clock()
+		if left <= 0 or not camera then
+			RunService:UnbindFromRenderStep(SHAKE_STEP)
+			return
+		end
+		local amount = shakeStrength * (left / shakeSeconds) * 0.25
+		camera.CFrame = camera.CFrame
+			* CFrame.new((math.random() - 0.5) * amount, (math.random() - 0.5) * amount, 0)
+			* CFrame.Angles(0, 0, math.rad((math.random() - 0.5) * amount * 4))
+	end)
+end
+
+-- The hit target lights up white for a moment (WN2). One Highlight per hit, removed right after.
+local function hitFlash(spec: any, target: Instance?)
+	if not spec or typeof(target) ~= "Instance" or not target:IsA("Model") then
+		return
+	end
+	local seconds = spec.Seconds / timeScale()
+	local highlight = Instance.new("Highlight")
+	highlight.Name = "WarriorHitFlash"
+	highlight.FillColor = Cfg.Colors.Core
+	highlight.OutlineColor = Cfg.Colors.Core
+	highlight.FillTransparency = 0.2
+	highlight.OutlineTransparency = 0
+	highlight.DepthMode = Enum.HighlightDepthMode.Occluded
+	highlight.Adornee = target
+	highlight.Parent = target
+	TweenService:Create(highlight, TweenInfo.new(seconds), { FillTransparency = 1, OutlineTransparency = 1 }):Play()
+	Debris:AddItem(highlight, seconds + Cfg.Budget.CleanupSlackSeconds)
+end
+
+type Context = { attacker: Instance?, target: Instance? }
+
 -- Plays one impact recipe at `at`. Returns what it spent, for the harness log.
-local function impact(recipeName: string, at: Vector3, forLocal: boolean): (number, number, number)
+local function impact(recipeName: string, at: Vector3, forLocal: boolean, ctx: Context?): (number, number, number)
 	local recipe = Cfg.Impacts[recipeName]
 	if not recipe then
 		return 0, 0, 0
@@ -350,16 +554,8 @@ local function impact(recipeName: string, at: Vector3, forLocal: boolean): (numb
 	holder.Parent = workspace.Terrain
 	holder.WorldPosition = at
 	local room = Cfg.Budget.ParticlesPerEffect
-	local textures = Cfg.Textures
 	local longest = 0
-	for _, entry in
-		{
-			{ "Flash", textures.Flash },
-			{ "Sparks", textures.Spark },
-			{ "Shards", textures.Shard },
-			{ "Smoke", textures.Smoke },
-		}
-	do
+	for _, entry in LAYERS do
 		local layer = recipe[entry[1]]
 		if layer then
 			room -= burst(holder, entry[1], layer, entry[2], room)
@@ -368,16 +564,27 @@ local function impact(recipeName: string, at: Vector3, forLocal: boolean): (numb
 	end
 	local particles = Cfg.Budget.ParticlesPerEffect - room
 	local lights = light(holder, recipe.Light)
-	ring(at, recipe.Ring)
+	local ignore: { Instance } = {}
+	for _, who in { if ctx then ctx.attacker else nil, if ctx then ctx.target else nil, Players.LocalPlayer.Character } do
+		if typeof(who) == "Instance" then
+			table.insert(ignore, who)
+		end
+	end
+	local meshCount = meshes(recipe.Meshes, at, ignore)
+	if meshCount == 0 then
+		ring(at, recipe.Ring) -- the meshes are not loaded (or the recipe has none)
+	end
 	if forLocal and recipe.Pulse then
 		pulse(recipe.Pulse)
 	end
+	shake(recipe.Shake, at)
+	hitFlash(recipe.HitFlash, if ctx then ctx.target else nil)
 	local sounds = playLayers(recipe.Sounds or {}, at)
 	Debris:AddItem(holder, longest / timeScale() + Cfg.Budget.CleanupSlackSeconds)
 	if logging() then
 		print(
 			`[WarriorFX] {recipeName}: {particles} particles (kit live {liveParticles}/{Cfg.Budget.ParticlesWholeKit}), `
-				.. `{lights} light, {sounds} sounds (live {liveSounds}/{Cfg.Budget.SoundsAtOnce})`
+				.. `{meshCount} meshes, {lights} light, {sounds} sounds (live {liveSounds}/{Cfg.Budget.SoundsAtOnce})`
 		)
 	end
 	return particles, lights, sounds
@@ -441,8 +648,54 @@ local function trailOn(character: Model, swingName: string, on: boolean)
 	end
 	local t = trail :: Trail
 	t.Lifetime = Cfg.Trail.Lifetime / timeScale()
-	t.Color = ColorSequence.new(color(swing.TrailColor :: string), color(swing.TrailTip or swing.TrailColor :: string))
+	-- fresh edge -> body -> a black tail (WN1 / WN4)
+	t.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, color(swing.TrailTip or swing.TrailColor :: string)),
+		ColorSequenceKeypoint.new(0.35, color(swing.TrailColor :: string)),
+		ColorSequenceKeypoint.new(1, Cfg.Colors.Dark),
+	})
 	t.Enabled = true
+end
+
+-- WN1: ARI's slash crescent in front of the Warrior at the strike - a black shadow, the bright edge,
+-- the coloured body on top - turning through its sweep as it grows and fades. The combo alternates
+-- the tilt every cut. No mesh loaded = the trail alone.
+local function crescent(character: Model, actionId: string, spec: any)
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if not spec or not root or not root:IsA("BasePart") then
+		return
+	end
+	local look = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
+	look = if look.Magnitude > 0.01 then look.Unit else Vector3.zAxis
+	local step = tonumber(string.match(actionId, "(%d+)$")) or 1
+	local sign = if step % 2 == 1 then 1 else -1
+	local at = root.Position + look * spec.Forward + Vector3.yAxis * spec.Height
+	-- mesh X (its short side, the bulge) forward, Y up, Z (its long side) to the right
+	local base = CFrame.fromMatrix(at, look, Vector3.yAxis)
+	if Cfg.CrescentFlip then
+		base *= CFrame.Angles(0, math.pi, 0)
+	end
+	base *= CFrame.Angles(math.rad(spec.Tilt * sign), 0, 0)
+	local sweep = math.rad(spec.Sweep * sign)
+	local from = base * CFrame.Angles(0, sweep / 2, 0)
+	local to = base * CFrame.Angles(0, -sweep / 2, 0)
+	local seconds = spec.Seconds / timeScale()
+	for _, layer in
+		{
+			{ spec.Shadow, 1.14, -0.06 },
+			{ spec.Edge, 1.05, -0.03 },
+			{ spec.Color, 1, 0 },
+		}
+	do
+		local colorName, size, drop = layer[1], layer[2], layer[3]
+		if colorName then
+			local offset = CFrame.new(0, drop, 0)
+			local part = meshPart("SlashCrescent", colorName, spec.Length * size * 0.7, from * offset)
+			if part then
+				animateMesh(part, spec.Length * size * 1.1, seconds, 0, to * offset)
+			end
+		end
+	end
 end
 
 local function onStrike(character: Model, actionId: string)
@@ -453,13 +706,16 @@ local function onStrike(character: Model, actionId: string)
 	trailOn(character, swingName, true)
 	local swing = Cfg.Swings[swingName]
 	local local_ = character == Players.LocalPlayer.Character
+	if swing then
+		crescent(character, actionId, swing.Crescent)
+	end
 	if swing and swing.Cast then
 		-- the cast at the Warrior's feet (the spin's ring, the roar, the landing)
 		local root = character:FindFirstChild("HumanoidRootPart")
 		local humanoid = character:FindFirstChildOfClass("Humanoid")
 		if root and root:IsA("BasePart") then
 			local drop = if humanoid then humanoid.HipHeight + root.Size.Y / 2 else 2.5
-			impact(swing.Cast, root.Position - Vector3.yAxis * drop, false)
+			impact(swing.Cast, root.Position - Vector3.yAxis * drop, false, { attacker = character })
 		end
 	end
 	local predicted = predictedAt -- (the server may chain Combo1 into 2 or 3: any cut counts)
@@ -501,6 +757,12 @@ local function onPhase(character: Model, actionId: string, phase: number, track:
 		currentAction[character] = actionId
 		hookMarker(character, track)
 		return
+	end
+	if phase == 3 and Cfg.HitMarkers and currentAction[character] == actionId then
+		-- The strike clip ended and its "Hit" marker never fired (a clip without one, e.g. a legacy
+		-- upload): strike now, so the swing is late rather than missing.
+		currentAction[character] = nil
+		onStrike(character, actionId)
 	end
 	if phase ~= 2 then
 		-- Windup, recovery, or the clip stopped early (0: stun, a cancel): no strike in progress, so no
@@ -595,7 +857,7 @@ local function onHit(payload: { [string]: any })
 	local _, impactName = recipesFor(payload.actionId)
 	local recipe = if payload.hitType == "crit" then "Heavy" else impactName
 	if recipe then
-		impact(recipe, hitPos, false)
+		impact(recipe, hitPos, false, { attacker = payload.attacker, target = payload.target })
 	end
 end
 
@@ -603,7 +865,7 @@ end
 -- owned Warrior cut hit. Plays even when nothing got through and no "Hit" follows.
 local function onGuarded(payload: { [string]: any })
 	if WarriorFX.ownsHit(payload) then
-		impact("Blocked", payload.hitPos, false)
+		impact("Blocked", payload.hitPos, false, { attacker = payload.attacker, target = payload.target })
 	end
 end
 
@@ -612,7 +874,75 @@ local function onParried(payload: { [string]: any })
 	if typeof(hitPos) ~= "Vector3" or kitOf(target) ~= "Warrior" or not WarriorFX.useNew() then
 		return
 	end
-	impact("Parried", hitPos, target == Players.LocalPlayer.Character)
+	impact("Parried", hitPos, target == Players.LocalPlayer.Character, { attacker = payload.attacker, target = target })
+end
+
+-- WN5, the guard bubble: while a Warrior's ActionState is "Guarding", a dark sphere with a red
+-- force-field skin, welded to him (client only, no collision, no queries). Gone when the guard drops.
+local bubbles: { [Model]: { BasePart } } = setmetatable({}, { __mode = "k" }) :: any
+
+local function bubblePart(root: BasePart, colorName: string, material: Enum.Material, transparency: number): BasePart
+	local part = Instance.new("Part")
+	part.Name = "WarriorGuardBubble"
+	part.Shape = Enum.PartType.Ball
+	part.Material = material
+	part.Color = color(colorName)
+	part.Transparency = transparency
+	part.Size = Vector3.one
+	part.Anchored = false
+	part.Massless = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.CastShadow = false
+	part.CFrame = root.CFrame
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = root
+	weld.Part1 = part
+	weld.Parent = part
+	part.Parent = root.Parent
+	local size = Cfg.Guard.Radius * 2
+	TweenService:Create(part, TweenInfo.new(Cfg.Guard.GrowSeconds / timeScale(), Enum.EasingStyle.Back), {
+		Size = Vector3.new(size, size, size),
+	}):Play()
+	return part
+end
+
+local function onGuardState(character: Model)
+	local state = character:GetAttribute(CombatConfig.ActionStateAttribute)
+	local on = state == "Guarding" and kitOf(character) == "Warrior" and WarriorFX.useNew()
+	local existing = bubbles[character]
+	if not on then
+		if existing then
+			bubbles[character] = nil
+			for _, part in existing do
+				part:Destroy()
+			end
+		end
+		return
+	end
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if existing or not root or not root:IsA("BasePart") then
+		return
+	end
+	local guard = Cfg.Guard
+	bubbles[character] = {
+		bubblePart(root, guard.Inner, Enum.Material.SmoothPlastic, guard.InnerTransparency),
+		bubblePart(root, guard.Skin, Enum.Material.ForceField, guard.SkinTransparency),
+	}
+	playLayers({ guard.Sound }, root.Position)
+end
+
+local function watchGuard(player: Player)
+	local function hook(character: Model)
+		character:GetAttributeChangedSignal(CombatConfig.ActionStateAttribute):Connect(function()
+			onGuardState(character)
+		end)
+	end
+	if player.Character then
+		hook(player.Character)
+	end
+	player.CharacterAdded:Connect(hook)
 end
 
 -- Studio harness: plays a recipe in front of the camera without a server round trip.
@@ -628,6 +958,11 @@ function WarriorFX.start()
 			end
 		end
 	end
+	task.spawn(loadMeshes) -- (yields: the templates arrive a moment after start)
+	for _, player in Players:GetPlayers() do
+		watchGuard(player)
+	end
+	Players.PlayerAdded:Connect(watchGuard)
 	CharacterAnimator.onPhase(onPhase)
 	Net.getEvent("CombatEvent").OnClientEvent:Connect(function(kind: any, payload: any)
 		if type(payload) ~= "table" then
