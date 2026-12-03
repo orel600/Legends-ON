@@ -133,6 +133,7 @@ local StoryConfig = {
 			FlareBrightness = 4,
 			Sparks = 60,
 			SettleSeconds = 3,
+			HoldCardsSeconds = 2.5, -- story cards wait this long so the flare is seen (#165 run: the card covered it)
 		},
 		LineTop = 32, -- px: same row as the bounty / errand lines; the story line sits under them
 		LineGap = 4,

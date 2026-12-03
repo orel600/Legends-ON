@@ -441,6 +441,8 @@ local function completeStep(player: Player, s: Saved, step: Step)
 	s.Steps[step.Id] = true
 	s.StepId = ""
 	s.Progress = 0
+	-- before the lines: the client holds them back while the Beacon flares (Asta's #165 run)
+	player:SetAttribute("StoryLit", litObjects(s))
 	local lines = step.Say
 	local ifCleared = step.SayIfCleared
 	local clears = recentClears[player]
