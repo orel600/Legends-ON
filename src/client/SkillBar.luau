@@ -138,7 +138,9 @@ function SkillBar.start()
 	local playerGui = localPlayer:WaitForChild("PlayerGui")
 	local cards: { Card } = {}
 	-- Everyone except phone-only players (they see the cooldown on the buttons themselves).
-	if UserInputService.KeyboardEnabled or not UserInputService.TouchEnabled then
+	-- Zora 2: touch screens never (Asta Part B: the card lay across the Attack button when a phone or
+	-- the Studio phone view also reported a keyboard)
+	if not UserInputService.TouchEnabled then
 		local gui = Instance.new("ScreenGui")
 		gui.Name = "SkillBarHud" -- UiConfig.Hud.HideWhileModal
 		gui.ResetOnSpawn = false

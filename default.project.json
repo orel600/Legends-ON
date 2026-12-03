@@ -1,6 +1,17 @@
 {
   "name": "roblox-game",
-  "globIgnorePaths": ["art/char/warrior/anims/kfs/*.md", "art/char/warrior/anims/kfs/*.json"],
+  "globIgnorePaths": [
+    "art/char/warrior/anims/kfs/*.md",
+    "art/char/warrior/anims/kfs/*.json",
+    "art/char/tank/anims/kfs/*.md",
+    "art/char/tank/anims/kfs/*.json",
+    "art/char/archer/anims/kfs/*.md",
+    "art/char/archer/anims/kfs/*.json",
+    "art/char/mage/anims/kfs/*.md",
+    "art/char/mage/anims/kfs/*.json",
+    "art/char/assassin/anims/kfs/*.md",
+    "art/char/assassin/anims/kfs/*.json"
+  ],
   "tree": {
     "$className": "DataModel",
 
@@ -10,6 +21,18 @@
       },
       "WarriorClips": {
         "$path": "art/char/warrior/anims/kfs"
+      },
+      "TankClips": {
+        "$path": "art/char/tank/anims/kfs"
+      },
+      "ArcherClips": {
+        "$path": "art/char/archer/anims/kfs"
+      },
+      "MageClips": {
+        "$path": "art/char/mage/anims/kfs"
+      },
+      "AssassinClips": {
+        "$path": "art/char/assassin/anims/kfs"
       }
     },
 

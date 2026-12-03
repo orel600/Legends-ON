@@ -23,6 +23,11 @@ local overlapParams = OverlapParams.new()
 overlapParams.FilterType = Enum.RaycastFilterType.Include
 local overlapVersion = -1
 
+local shotParams = RaycastParams.new()
+shotParams.FilterType = Enum.RaycastFilterType.Exclude
+shotParams.CollisionGroup = CombatConfig.CollisionGroups.Shots
+local shotVersion = -1
+
 CollectionService:GetInstanceAddedSignal(CombatConfig.Tag):Connect(function()
 	version += 1
 end)
@@ -46,6 +51,17 @@ function QueryParams.world(): RaycastParams
 		worldVersion = version
 	end
 	return worldParams
+end
+
+-- Raycast for a SHOT or a line of sight: every combatant is excluded (combatants never block each
+-- other), and the cast belongs to the "Shots" collision group, so decor props do not stop it -
+-- CanQuery = false alone does not keep them out of a raycast. See CombatConfig.CollisionGroups.
+function QueryParams.shots(): RaycastParams
+	if shotVersion ~= version then
+		shotParams.FilterDescendantsInstances = QueryParams.combatants()
+		shotVersion = version
+	end
+	return shotParams
 end
 
 -- Overlap queries that only see combatants.

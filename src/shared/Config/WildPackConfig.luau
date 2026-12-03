@@ -20,6 +20,9 @@ local WildPackConfig = {
 	MemberOdds = { Common = 72, Uncommon = 24, Rare = 4 } :: { [string]: number },
 	MemberOddsNight = { Common = 50, Uncommon = 40, Rare = 10 } :: { [string]: number },
 
+	-- Zora 2 (2.12, Nir's phone video): a pack of four "Common Thornfang" tags over the bars stacked
+	-- into an unreadable pile. Common members get no name tag (white bar only); leaders and Uncommon+ keep it.
+	TagCommon = false,
 	Leader = {
 		TierStep = 1, -- tiers above the pack's best member
 		MaxTier = "Legendary" :: TierId, -- a leader never becomes Boss
@@ -27,8 +30,8 @@ local WildPackConfig = {
 		LegendaryChanceNight = 0.08,
 		Scale = 1.2, -- bigger than its pack
 		SpawnOffset = 4.5, -- studs from the campfire (members stand on WildConfig.SpawnRadius)
-		Crown = "♛",
-		Suffix = "Leader", -- "♛ Rare Biter Leader"
+		Crown = "", -- Zora 2 (Asta Part B): "♛" drew as an empty box in Gotham on phones
+		Suffix = "Leader", -- "Rare Biter Leader"
 		BonusCoins = 5, -- on top of the tier's reward, to whoever finishes it
 	},
 

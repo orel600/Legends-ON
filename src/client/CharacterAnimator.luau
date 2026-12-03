@@ -42,6 +42,7 @@ type Rig = {
 	clips: { [string]: AnimationTrack }, -- attack / state clips by clip name (loaded once)
 	attackToken: number, -- bumps on every new attack / interrupt (a running chain stops)
 	attackTrack: AnimationTrack?, -- the phase clip playing now
+	attackActionId: string?, -- what played last, so a chained combo step can hand over with no fade
 	attackSpeed: number,
 	stopDebt: number, -- hit-stop seconds the attack chain still has to wait out
 	stateName: string?, -- the ActionState the state clips were last set for
@@ -114,19 +115,21 @@ local function registerClips()
 	if not (RunService:IsStudio() and AnimationConfig.StudioLocalClips) then
 		return -- a live server registers nothing: no id, no clip, the fallback plays
 	end
-	local folder = ReplicatedStorage:FindFirstChild(AnimationConfig.StudioClipsFolder)
-	if not folder then
-		return
-	end
 	local count = 0
-	for _, child in folder:GetChildren() do
-		if child:IsA("KeyframeSequence") and not clipIds[child.Name] then
-			local ok, id = pcall(function(): string
-				return KeyframeSequenceProvider:RegisterKeyframeSequence(child)
-			end)
-			if ok and type(id) == "string" and id ~= "" then
-				clipIds[child.Name] = id
-				count += 1
+	for _, folderName in AnimationConfig.StudioClipsFolders do
+		local folder = ReplicatedStorage:FindFirstChild(folderName)
+		if not folder then
+			continue -- a kit whose clips are not mounted yet
+		end
+		for _, child in folder:GetChildren() do
+			if child:IsA("KeyframeSequence") and not clipIds[child.Name] then
+				local ok, id = pcall(function(): string
+					return KeyframeSequenceProvider:RegisterKeyframeSequence(child)
+				end)
+				if ok and type(id) == "string" and id ~= "" then
+					clipIds[child.Name] = id
+					count += 1
+				end
 			end
 		end
 	end
@@ -173,19 +176,33 @@ local function kitOfAction(actionId: string): string?
 end
 
 -- The attack clips for `actionId` under the kit's live picks, or nil.
-local function attackClips(actionId: string): AnimationConfig.AttackClips?
+local function attackClips(actionId: string): AnimationConfig.AttackAnim?
 	local kit = kitOfAction(actionId)
 	if not kit then
 		return nil
 	end
 	local config = (AnimationConfig.Kits :: any)[kit]
 	local choices = Kits.choicesFor(kit)
-	local digits = string.match(actionId, `^{kit}Combo(%d+)$`)
+	-- Kits name their combo differently: WarriorCombo1, TankCombo1, but ArcherShot1 and
+	-- AssassinStab1. ComboId is that prefix when it is not "<Kit>Combo".
+	local comboId = config.ComboId or `{kit}Combo`
+	local digits = string.match(actionId, `^{comboId}(%d+)$`)
 	local step = if digits then tonumber(digits) else nil
 	if step then
 		local combo = config.Combo[choices.Combo]
 		return if combo then combo[step] else nil
-	elseif actionId == `{kit}Special` then
+	end
+	-- Actions with their own id (the Tank's EarthBreaker / Hook / Throw): their clips directly, or
+	-- by the pick that changes the swing.
+	local byAction = if config.ByAction then config.ByAction[actionId] else nil
+	if byAction then
+		local pick = (byAction :: any).Pick
+		if type(pick) == "string" then
+			return (byAction :: any).ByChoice[(choices :: any)[pick]]
+		end
+		return byAction :: AnimationConfig.AttackAnim
+	end
+	if actionId == `{kit}Special` then
 		return config.Special[choices.Special]
 	elseif actionId == `{kit}Charge` then
 		return config.Charge[choices.Charge]
@@ -201,7 +218,12 @@ local function stateClips(character: Model, state: string): AnimationConfig.Stat
 	if not entry or type(kit) ~= "string" then
 		return nil
 	end
-	return entry.ByChoice[Kits.choicesFor(kit)[entry.Pick]]
+	-- By the pick that owns the state, or the clips directly when the state has no pick to key on
+	-- (the archer's charge is always Piercing).
+	if type(entry.Pick) == "string" then
+		return entry.ByChoice[Kits.choicesFor(kit)[entry.Pick]]
+	end
+	return entry :: AnimationConfig.StateClips
 end
 
 local function stopAttack(rig: Rig, fade: number)
@@ -228,26 +250,66 @@ local function stopClips(rig: Rig)
 	rig.stateName = nil -- a state clip restarts when the rig comes back in range
 end
 
--- All three phase clips of `actionId` loaded on this rig (else nil: the caller falls back).
-local function readyAttack(rig: Rig, actionId: string): { AnimationTrack }?
+-- One bad pair of split times warns once, not once per swing.
+local warnedSplits: { [string]: boolean } = {}
+
+-- What to play for `actionId` on this rig, or nil (not loaded, or the splits do not fit: the caller
+-- falls back). `splits` is set only for the one-clip shape: { 0, windupEnd, activeEnd, length } in
+-- CLIP seconds, so the player can fit each segment to the action's own seconds.
+type Plan = { tracks: { AnimationTrack }, splits: { number }? }
+
+local function readyAttack(rig: Rig, actionId: string): Plan?
 	local clips = attackClips(actionId)
 	if not clips or not rig.near then
 		return nil
 	end
-	local windup = clipTrack(rig, clips.Windup)
-	local strike = clipTrack(rig, clips.Strike)
-	local recover = clipTrack(rig, clips.Recover)
+	local full = (clips :: any).Full
+	if type(full) == "string" then
+		local one = clipTrack(rig, full)
+		if not one then
+			return nil
+		end
+		local entry = clips :: AnimationConfig.FullClip
+		local splits = { 0, entry.WindupEnd, entry.ActiveEnd, one.Length }
+		for i = 2, 4 do
+			-- Equal is allowed: an action with no active phase at all (the archer's backflip, Active
+			-- = 0) has ActiveEnd == WindupEnd, and that segment is simply held. Going BACKWARDS, or
+			-- past the end of the clip, is not.
+			if splits[i] < splits[i - 1] or splits[i] > one.Length + 1e-3 then
+				if not warnedSplits[full] then
+					warnedSplits[full] = true
+					warn(
+						`[Anim] {full}: WindupEnd {entry.WindupEnd} / ActiveEnd {entry.ActiveEnd} do not fit `
+							.. `a clip of {string.format("%.2f", one.Length)}s; the action falls back`
+					)
+				end
+				return nil
+			end
+		end
+		return { tracks = { one }, splits = splits }
+	end
+	local three = clips :: AnimationConfig.AttackClips
+	local windup = clipTrack(rig, three.Windup)
+	local strike = clipTrack(rig, three.Strike)
+	local recover = clipTrack(rig, three.Recover)
 	if windup and strike and recover then
-		return { windup, strike, recover }
+		return { tracks = { windup, strike, recover } }
 	end
 	return nil
 end
 
 local function playAttack(rig: Rig, actionId: string)
-	local tracks = readyAttack(rig, actionId)
+	local plan = readyAttack(rig, actionId)
+	-- A step that CONTINUES the combo the last one started hands over with no fade at all, so four
+	-- stabs cut from one take read as one motion instead of four clips (ARI / DANA 2.12: at 0.25 s a
+	-- stab, a 0.06 s fade-in is a quarter of the clip and reads as a stutter). Anything else - a new
+	-- chain, another action - still fades in normally.
+	local previousAction = Actions.get(rig.attackActionId or "")
+	local chained = previousAction ~= nil and previousAction.ComboNext == actionId
+	rig.attackActionId = actionId
 	stopAttack(rig, AnimationConfig.PhaseFade) -- any attack (clip or not) ends the previous chain
 	local action = Actions.get(actionId)
-	if not tracks or not action then
+	if not plan or not action then
 		return
 	end
 	-- QUINN: a stun in the same server frame as the attack start reaches the client BEFORE AttackStarted
@@ -258,18 +320,41 @@ local function playAttack(rig: Rig, actionId: string)
 	end
 	local token = rig.attackToken
 	local seconds = { action.Windup, action.Active, action.Recovery }
+	local splits = plan.splits
 	task.spawn(function()
 		local previous: AnimationTrack? = nil
-		for i, track in tracks do
+		for i = 1, 3 do
 			if rig.attackToken ~= token then
 				return
 			end
+			-- One clip: segment i of the same timeline. Three clips: clip i, as before. Either way the
+			-- segment is sped to fit the action's own phase seconds, so the strike lands on time.
+			local track = if splits then plan.tracks[1] else plan.tracks[i]
 			local phase = math.max(seconds[i], AnimationConfig.MinPhaseSeconds)
-			local speed = track.Length / phase
+			local span = if splits then splits[i + 1] - splits[i] else track.Length
+			-- A zero-length segment holds the pose for its phase instead of scrubbing (speed 0); on
+			-- the first segment there would be nothing to hold, so it plays at normal speed.
+			local speed = if span > 0 then span / phase elseif i == 1 then 1 else 0
 			track.Looped = false
-			track:Play(if i == 1 then AnimationConfig.FadeIn else AnimationConfig.PhaseFade, 1, speed)
-			if previous and previous ~= track then
-				previous:Stop(AnimationConfig.PhaseFade)
+			if splits then
+				if i == 1 then
+					track:Play(if chained then AnimationConfig.PhaseFade else AnimationConfig.FadeIn, 1, speed)
+				else
+					track:AdjustSpeed(speed)
+				end
+				-- Only ever forward. task.wait is coarse, so a segment can overshoot its boundary by a
+				-- frame; correcting that FORWARD keeps the hit frame honest, but correcting it
+				-- BACKWARD is a visible snap - QUINN measured the backflip running to 0.27 and
+				-- jumping back to 0.25 before its zero-length hold. A frame of overshoot is invisible.
+				if splits[i] > track.TimePosition then
+					track.TimePosition = splits[i]
+				end
+			else
+				local first = if chained then AnimationConfig.PhaseFade else AnimationConfig.FadeIn
+				track:Play(if i == 1 then first else AnimationConfig.PhaseFade, 1, speed)
+				if previous and previous ~= track then
+					previous:Stop(AnimationConfig.PhaseFade)
+				end
 			end
 			rig.attackTrack = track
 			rig.attackSpeed = speed

@@ -653,12 +653,19 @@ function WorldMap.start()
 		register({ label = l, minZoom = math.huge, priority = priority })
 		return { dot = d, label = l }
 	end
-	local quest = newMarker(Colors.Quest, 18, 16, 0)
+	-- Goal labels (-math.huge, first in the list) are placed before anything else, even the arrow and
+	-- the goal dots: Studio 2.12 (zora2f) "Story" vanished under the "!" near the gate.
+	local quest = newMarker(Colors.Quest, 18, 16, -math.huge)
 	local questMark = UiKit.label(quest.dot, "!", 14)
 	questMark.TextColor3 = Colors.Ink
 	questMark.TextStrokeTransparency = 1
 	questMark.ZIndex = 17
-	local bounty = newMarker(Colors.Quest, 16, 15, 0)
+	local story = newMarker(Colors.Quest, 18, 16, -math.huge)
+	local storyMark = UiKit.label(story.dot, "!", 14)
+	storyMark.TextColor3 = Colors.Ink
+	storyMark.TextStrokeTransparency = 1
+	storyMark.ZIndex = 17
+	local bounty = newMarker(Colors.Quest, 16, 15, -math.huge)
 	local bountyMark = UiKit.label(bounty.dot, "!", 12)
 	bountyMark.TextColor3 = Colors.Ink
 	bountyMark.TextStrokeTransparency = 1
@@ -845,9 +852,24 @@ function WorldMap.start()
 			lo = youAt - Vector2.new(13, 13),
 			hi = youAt + Vector2.new(13, 13),
 			want = you.Visible,
-			priority = -math.huge,
+			priority = -math.huge, -- goal labels still go first: they come earlier in the list
+			blocker = true,
 		}
-		for i = #ordered + 2, #items do
+		-- Zora 2 (Studio 2.12: the Story "!" sat on "Town Gate"): goal dots also keep names off them.
+		local extra = #ordered + 1
+		for _, marker in { quest, story, bounty } do
+			local dot = marker.dot
+			extra += 1
+			local dotAt = Vector2.new(dot.Position.X.Scale, dot.Position.Y.Scale) * boardSz + boardPos - scroll
+			items[extra] = {
+				lo = dotAt - Vector2.new(11, 11),
+				hi = dotAt + Vector2.new(11, 7), -- its own name starts 8.5 px below the centre
+				want = dot.Visible,
+				priority = -math.huge,
+				blocker = true,
+			}
+		end
+		for i = extra + 1, #items do
 			items[i] = nil
 		end
 		local shown = WorldMapLayout.declutter(items, view)
@@ -898,7 +920,7 @@ function WorldMap.start()
 
 	-- Live update ----------------------------------------------------------------------------------
 	local refreshAt = 0
-	local goals: { quest: Vector3?, bounty: Vector3? } = {}
+	local goals: { quest: Vector3?, bounty: Vector3?, story: Vector3? } = {}
 	local live: { { position: Vector3, kind: string, label: string } } = {}
 
 	local function refresh()
@@ -936,6 +958,8 @@ function WorldMap.start()
 			else (string.gsub(Text.Mapped, "{world}", tostring(world)))
 		goals.quest = TownMap.goal()
 		goals.bounty = bountyGoal()
+		local storyAt = player:GetAttribute("StoryTarget")
+		goals.story = if typeof(storyAt) == "Vector3" then storyAt else nil
 		table.clear(live)
 		for _, instance in CollectionService:GetTagged(UiConfig.Map.Tag) do
 			local kind = instance:GetAttribute("Kind")
@@ -1005,6 +1029,12 @@ function WorldMap.start()
 			b = nil -- same spot: one marker is enough
 		end
 		place(bounty, b, Text.Bounty)
+		local st = goals.story
+		if st and ((goals.quest and (st - goals.quest).Magnitude < 20) or (b and (st - b).Magnitude < 20)) then
+			st = nil
+		end
+		place(story, st, Text.Story)
+		story.dot.Size = UDim2.fromOffset(18 * beat, 18 * beat)
 
 		-- Party / other players.
 		local used = 0

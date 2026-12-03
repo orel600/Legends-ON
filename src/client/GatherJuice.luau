@@ -440,7 +440,7 @@ local function costText(tier: GatherFunConfig.ToolTier): string
 		end
 	end
 	if tier.Coins > 0 then
-		table.insert(parts, `{tier.Coins}🪙`)
+		table.insert(parts, `{tier.Coins}💰`) -- not the coin U+1FA99: Roblox has no font for that block
 	end
 	return table.concat(parts, " ")
 end

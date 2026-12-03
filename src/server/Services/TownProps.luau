@@ -5,13 +5,32 @@
 -- Convention: a prop's front (door, face) looks along its local -Z.
 
 local CollectionService = game:GetService("CollectionService")
+local PhysicsService = game:GetService("PhysicsService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local TownConfig = require(ReplicatedStorage.Shared.Config.TownConfig)
 
 local Pal = TownConfig.Palette
 
 local TownProps = {}
+
+-- The "Decor" collision group, made sure of before the first decor part joins it. CreatureService
+-- owns the matrix (Shots x Decor = off) and registers the same group, but props are built by
+-- services that start BEFORE it (NpcService), and a part given an unregistered group keeps Default
+-- and would go on stopping arrows. The call is idempotent, so both places are safe.
+local decorGroupReady = false
+
+local function decorGroup(): string
+	local name = CombatConfig.CollisionGroups.Decor
+	if not decorGroupReady then
+		decorGroupReady = true
+		if not PhysicsService:IsCollisionGroupRegistered(name) then
+			PhysicsService:RegisterCollisionGroup(name)
+		end
+	end
+	return name
+end
 
 export type PartOpts = {
 	shape: Enum.PartType?,
@@ -56,6 +75,9 @@ function TownProps.part(
 		p.CastShadow = false
 		p.CanTouch = false
 		p.CanQuery = false
+		-- ...and out of the way of shots and lines of sight, which CanQuery does not do on its own
+		-- (CombatConfig.CollisionGroups). Physics is untouched: Decor still collides with Default.
+		p.CollisionGroup = decorGroup()
 	end
 	if o.transparency then
 		p.Transparency = o.transparency
@@ -311,8 +333,9 @@ function TownProps.person(
 		prompt.MaxActivationDistance = TownConfig.Talk.PromptDistance
 		prompt.RequiresLineOfSight = false
 		prompt.HoldDuration = 0 -- one tap
-		-- AlwaysShow: a nearby shop or forge prompt must not hide this one (default shows one per key)
-		prompt.Exclusivity = Enum.ProximityPromptExclusivity.AlwaysShow
+		-- Small talk: one at a time among townsfolk (Zora 2, two Talk cards stacked on phones). Shops,
+		-- quests and the story keep AlwaysShow, so those still show next to it.
+		prompt.Exclusivity = Enum.ProximityPromptExclusivity.OnePerButton
 		prompt.Parent = body
 	end
 	return m

@@ -46,6 +46,10 @@ local CameraConfig = {
 		MaxSize = 60, -- studs: ground slabs and horizon pieces are never faded
 		Cell = 24, -- studs: flat grid; a part sits in every cell its bounding circle touches
 		Margin = 0.8, -- studs round a part that still count as blocking
+		-- Zora 2 (Nir's phone video 2.12, 1.9 s): swinging the camera in town brushed a stall awning; it
+		-- was not between the camera and the hero, so it never faded and filled the screen. Any of these
+		-- parts this close to the camera lens fades too.
+		NearCamera = 2.5, -- studs from the camera to the part's box
 		KneeDrop = 1.8, -- studs below the root: a second line to your knees (low tents in front of you)
 		KneeMinThickness = 0.6, -- studs: thinner pieces (flat ground patches) never fade for the knee line
 		LineShare = 0.9, -- check the camera-to-head line only this far: what you stand in stays solid
@@ -54,6 +58,10 @@ local CameraConfig = {
 		CheckSeconds = 1 / 15,
 	},
 	TouchButtonColor = Color3.fromRGB(52, 36, 26), -- dark wood, like the Menu button
+	-- Playtest 3.12: entering Stage 1 the camera kept its old angle and looked the hero in the face.
+	-- When your hero is moved this far in one frame (arena start, next room, waystone), the camera
+	-- swings behind the hero, at the same zoom and a slight look-down (client TeleportCamera).
+	TeleportSnap = { Distance = 40, PitchDegrees = 18 },
 	TouchButtonTextColor = Color3.fromRGB(245, 232, 205),
 	TouchButtonRimColor = Color3.fromRGB(214, 172, 92), -- gold rim
 
@@ -121,8 +129,10 @@ local CameraConfig = {
 	-- emitters when YOUR charged hit / combo finisher connects. Never the server, input or anyone else.
 	HitStop = {
 		Enabled = true,
-		Seconds = 0.05,
-		LightSeconds = 0.03, -- Gauche 3: a shorter pause on every other hit you land
+		-- Combat feel 2.12: 0.03 s was 2 frames at 60 fps, too short to feel (Asta 3); top action RPGs
+		-- sit around 4-5 frames on a normal hit.
+		Seconds = 0.08,
+		LightSeconds = 0.06, -- Gauche 3: a shorter pause on every other hit you land
 	},
 }
 

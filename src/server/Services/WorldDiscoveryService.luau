@@ -32,7 +32,6 @@ local Props = require(script.Parent.WorldDiscoveryProps)
 local TreasureProps = require(script.Parent.TreasureProps)
 local GearLootService = require(script.Parent.GearLootService)
 local ActionState = require(script.Parent.ActionState)
-local MovementService = require(script.Parent.MovementService)
 
 type Place = Cfg.Place
 type Secret = Cfg.Secret
@@ -162,10 +161,8 @@ local function discover(player: Player, place: Place)
 	d.Places[place.Id] = true
 	mirror(player, d)
 	grant(player, Cfg.DiscoverReward, "Discovery")
-	RewardService.notify(
-		player,
-		`{fill(Cfg.Text.Discovered, { name = place.Name })}  +{Cfg.DiscoverReward.Coins} coins`
-	)
+	-- no notice line: the client's DISCOVERED banner shows the name and the coins (Zora 2, Asta's run
+	-- 2.12: the banner and the notice sat on top of each other)
 end
 
 -- ── prompts ────────────────────────────────────────────────────────────
@@ -330,84 +327,56 @@ local function travel(player: Player, id: any)
 	end
 end
 
--- ── respawn at the nearest waystone ────────────────────────────────────
--- Dying out in a world zone brings you back at the closest attuned waystone instead of the
--- town plaza (a long walk back from the Wastes). The town gate's stone = the normal town spawn.
-type Respawn = { placeId: string, diedAt: number }
-local respawnAt: { [Player]: Respawn } = {}
+-- ── respawn at the nearest attuned waystone ────────────────────────────
 
-local function nearestStone(player: Player, at: Vector3): string?
-	local d = disc(player)
-	if not d then
-		return nil
-	end
-	local best: string?, bestDistance = nil, math.huge
-	for placeId, stone in waystoneAt do
-		local distance = (stone - at).Magnitude
-		if d.Places[placeId] and distance < bestDistance then
-			best, bestDistance = placeId, distance
-		end
-	end
-	local place = if best then placeById[best] else nil
-	if not place or place.DiscoverRadius <= 0 then
-		return nil -- the town's own stone: the plaza spawn is closer to everything there
-	end
-	return best
-end
+local fellAt: { [Player]: Vector3 } = {}
 
--- A run player (attribute InRun, WaveDirector) is placed by the arena, never by us.
-local function inRun(player: Player): boolean
-	return player:GetAttribute("InRun") == true
-end
-
-local function hookCharacter(player: Player, character: Model)
-	local pending = respawnAt[player]
-	respawnAt[player] = nil
-	-- only the respawn right after that death (a later class switch respawn keeps the normal spawn)
-	if pending and os.clock() - pending.diedAt <= Players.RespawnTime + 6 and not inRun(player) then
-		local placeId = pending.placeId
-		task.spawn(function()
-			-- CharacterAdded can fire before the character is in the workspace
-			for _ = 1, 50 do
-				if character.Parent then
-					break
-				end
-				task.wait(0.1)
-			end
-			-- twice: Roblox's own spawn placement can land after the first move (as in WaveDirector)
-			for i = 1, 2 do
-				if not character.Parent or player.Character ~= character or inRun(player) then
-					return
-				end
-				MovementService.exempt(character, 2)
-				character:PivotTo(arrivePoint(placeId))
-				if i == 1 then
-					RewardService.notify(player, fill(Cfg.Text.RespawnAt, { name = placeById[placeId].Name }))
-					task.wait(0.5)
-				end
+local function hookDeath(player: Player, character: Model)
+	local humanoid = character:WaitForChild("Humanoid", 10)
+	if humanoid and humanoid:IsA("Humanoid") then
+		humanoid.Died:Connect(function()
+			local root = character:FindFirstChild("HumanoidRootPart")
+			local zone = player:GetAttribute("Zone")
+			-- open world only, never in town or an arena run (those keep their own spawns)
+			if root and root:IsA("BasePart") and zone ~= "Town" and inWorld(player) then
+				fellAt[player] = root.Position
 			end
 		end)
 	end
-	local humanoid = character:WaitForChild("Humanoid", 10)
-	if not humanoid or not humanoid:IsA("Humanoid") then
-		return
-	end
-	humanoid.Died:Connect(function()
-		if inRun(player) or not WorldZones.isWorldZone(player:GetAttribute("Zone")) then
-			return -- town, meadow and arena runs keep their own respawn
-		end
-		local placeId = nearestStone(player, character:GetPivot().Position)
-		respawnAt[player] = if placeId then { placeId = placeId, diedAt = os.clock() } else nil
-	end)
 end
 
-local function watchRespawn(player: Player)
-	player.CharacterAdded:Connect(function(character: Model)
-		hookCharacter(player, character)
-	end)
+local function watchDeaths(player: Player)
 	if player.Character then
-		task.spawn(hookCharacter, player, player.Character)
+		task.spawn(hookDeath, player, player.Character)
 	end
+	player.CharacterAdded:Connect(function(character: Model)
+		local spot = fellAt[player]
+		fellAt[player] = nil
+		task.spawn(hookDeath, player, character)
+		local d = disc(player)
+		if not spot or not d then
+			return
+		end
+		local best, bestDistance = nil, math.huge
+		for placeId, stone in waystoneAt do
+			local distance = (Vector3.new(stone.X, 0, stone.Z) - Vector3.new(spot.X, 0, spot.Z)).Magnitude
+			if d.Places[placeId] and distance < bestDistance then
+				best, bestDistance = placeId, distance
+			end
+		end
+		-- only when that stone is nearer than the town spawn (the plaza, x 0 z 0)
+		if not best or bestDistance >= Vector3.new(spot.X, 0, spot.Z).Magnitude then
+			return
+		end
+		-- after the spawn location placed the character (and its own scripts ran)
+		task.defer(function()
+			local root = character:WaitForChild("HumanoidRootPart", 5)
+			if root and character.Parent and alive(player) then
+				character:PivotTo(arrivePoint(best))
+				RewardService.notify(player, fill(Cfg.Text.RespawnAt, { name = placeById[best].Name }))
+			end
+		end)
+	end)
 end
 
 -- ── building ───────────────────────────────────────────────────────────
@@ -698,15 +667,17 @@ function WorldDiscoveryService.start()
 		end
 		mirror(player, d)
 	end)
+	if Cfg.Waystone.RespawnAtNearest then
+		Players.PlayerAdded:Connect(watchDeaths)
+		for _, player in Players:GetPlayers() do
+			watchDeaths(player)
+		end
+	end
 	Players.PlayerRemoving:Connect(function(player: Player)
 		lastTravel[player] = nil
+		fellAt[player] = nil
 		lastBurnWarn[player] = nil
-		respawnAt[player] = nil
 	end)
-	Players.PlayerAdded:Connect(watchRespawn)
-	for _, player in Players:GetPlayers() do
-		watchRespawn(player)
-	end
 
 	Remotes.onEvent("WaystoneTravel", validateTravel, travel)
 

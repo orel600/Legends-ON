@@ -5,6 +5,10 @@
 --                      same name replaced, others kept). The repo's models/ folder, exported with
 --                      tools/ci/export-models.luau from the local place files that hold the imported models.
 --   --require-models   stop if the result has no models at all, so a place without them is never saved.
+--   --skip-models <p>  leave out every models/ file whose name starts with <p> (repeatable). For Nir's
+--                      test place: Orel's Orel_*.rbxm reference meshes his account owns, which Roblox
+--                      refuses to load in RonRonNoa29's place ("User is not authorized to access
+--                      Asset") - a swapped model would be INVISIBLE. Drop the flag once they are shared.
 --   --workspace-attribute <Name>=<true|false|number|text>   set an attribute on Workspace (per-place switches,
 --                      e.g. SoloLaterStages=true on Nir's test place only).
 --
@@ -19,6 +23,7 @@ local serde = require("@lune/serde")
 
 local basePath, codePath, outPath = process.args[1], process.args[2], process.args[3]
 local modelsDir, requireModels = nil, false
+local skipPrefixes: { string } = {}
 local attributes = {}
 do
 	local i = 4
@@ -26,6 +31,11 @@ do
 		local arg = process.args[i]
 		if arg == "--models" then
 			modelsDir = process.args[i + 1]
+			i += 2
+		elseif arg == "--skip-models" then
+			local prefix = process.args[i + 1]
+			assert(prefix, "--skip-models needs a file name prefix")
+			table.insert(skipPrefixes, prefix)
 			i += 2
 		elseif arg == "--require-models" then
 			requireModels = true
@@ -80,6 +90,24 @@ local code = roblox.deserializePlace(fs.readFile(codePath))
 -- Sanity: the base must look like a real game place, or we stop before touching anything.
 for _, service in { "Workspace", "ServerScriptService", "ReplicatedStorage", "ServerStorage" } do
 	assert(base:FindFirstChildOfClass(service) ~= nil, `base place has no {service}; refusing to merge`)
+end
+
+-- QA leftovers: test copies a tester drops into the live place (Team Create) are named QA_*. They must
+-- never ride along into a save or a publish (3.12: 8 QA_* copies were briefly in the published place).
+do
+	local leftovers = {}
+	for _, instance in base:GetDescendants() do
+		if string.sub(instance.Name, 1, 3) == "QA_" then
+			table.insert(leftovers, instance)
+		end
+	end
+	for _, instance in leftovers do
+		if instance.Parent ~= nil then
+			print(`removed QA leftover {instance:GetFullName()}`)
+			instance:Destroy()
+		end
+	end
+	print(`QA leftovers removed: {#leftovers}`)
 end
 
 local function find(root, names, upTo)
@@ -151,7 +179,15 @@ if modelsDir then
 		root.Parent = serverStorage
 	end
 	for _, file in fs.readDir(modelsDir) do
-		if string.match(file, "%.rbxm$") then
+		local skipped = false
+		for _, prefix in skipPrefixes do
+			if string.sub(file, 1, #prefix) == prefix then
+				skipped = true
+			end
+		end
+		if skipped then
+			print(`skipped models file {file} (--skip-models)`)
+		elseif string.match(file, "%.rbxm$") then
 			for _, source in roblox.deserializeModel(fs.readFile(`{modelsDir}/{file}`)) do
 				local group = root:FindFirstChild(source.Name)
 				if group == nil then

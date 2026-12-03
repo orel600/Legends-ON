@@ -12,6 +12,8 @@ local TweenService = game:GetService("TweenService")
 local Net = require(ReplicatedStorage.Shared.Net)
 local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
 local SoundConfig = require(ReplicatedStorage.Shared.Config.SoundConfig)
+local HeroPose = require(script.Parent.HeroPose)
+local CustomAudioIds = require(ReplicatedStorage.Shared.Config.CustomAudioIds)
 
 local SoundFX = {}
 
@@ -30,7 +32,11 @@ local function makeSound(event: string, id: number): Sound
 	sound.Name = event
 	sound.SoundId = `rbxassetid://{id}`
 	local override = def.Overrides and def.Overrides[id]
-	sound.Volume = if override and override.Volume then override.Volume else def.Volume
+	local custom = if def.Custom then CustomAudioIds.get(def.Custom) else nil
+	sound.Volume = if custom == id
+		then def.CustomVolume or def.Volume
+		elseif override and override.Volume then override.Volume
+		else def.Volume
 	sound.RollOffMode = Enum.RollOffMode.InverseTapered
 	sound.RollOffMinDistance = SoundConfig.RollOffMinDistance
 	sound.RollOffMaxDistance = def.RollOffMaxDistance
@@ -40,7 +46,13 @@ end
 
 -- Try the candidates in order; keep the first that loads. Failures stay quiet.
 local function resolve(event: string)
-	for _, id in SoundConfig.Events[event].Ids do
+	local def0 = SoundConfig.Events[event]
+	local candidates = table.clone(def0.Ids)
+	local custom = if def0.Custom then CustomAudioIds.get(def0.Custom) else nil
+	if custom then
+		table.insert(candidates, 1, custom) -- our own file first; the library ids stay the fallback
+	end
+	for index, id in candidates do
 		local sound = makeSound(event, id)
 		local loaded = false
 		pcall(function()
@@ -50,6 +62,17 @@ local function resolve(event: string)
 				end
 			end)
 		end)
+		if loaded and index < #candidates then
+			-- PreloadAsync can say Success for a sound Roblox then refuses (403: an upload the game
+			-- may not use - Asta 3, v126 arrow hit went silent). Trust it only once it really loaded.
+			sound.Parent = group
+			local deadline = os.clock() + SoundConfig.LoadTimeout
+			while not (sound.IsLoaded and sound.TimeLength > 0) and os.clock() < deadline do
+				task.wait(0.1)
+			end
+			loaded = sound.IsLoaded and sound.TimeLength > 0 -- (the last candidate keeps the old rule:
+			-- a slow phone never loses its only sound)
+		end
 		if loaded then
 			local def = SoundConfig.Events[event]
 			local override = def.Overrides and def.Overrides[id]
@@ -87,7 +110,9 @@ local function play(event: string, at: BasePart | Vector3)
 	lastPlayed[event] = now
 
 	local sound = template:Clone()
-	local range = def.PlaybackSpeed
+	local custom = if def.Custom then CustomAudioIds.get(def.Custom) else nil
+	local isCustom = custom ~= nil and custom > 0 and sound.SoundId == `rbxassetid://{custom}`
+	local range = if isCustom and def.CustomPitch then def.CustomPitch else def.PlaybackSpeed
 	sound.PlaybackSpeed = range[1] + math.random() * (range[2] - range[1])
 	local holder: Instance
 	if typeof(at) == "Vector3" then
@@ -221,7 +246,7 @@ end
 
 -- A damage hit: an archer arrow at that spot owns it (ArrowHit, once per arrow); otherwise the
 -- generic HitConfirm. The server's Hit arrives before the arrow's ProjectileEnd.
-local function onHit(position: Vector3)
+local function onHit(position: Vector3, actionId: string?, lingering: boolean)
 	local radius = SoundConfig.ArrowHitMatchRadius
 	for _, flight in arrows do
 		if (arrowPoint(flight) - position).Magnitude <= radius then
@@ -230,6 +255,14 @@ local function onHit(position: Vector3)
 				play("ArrowHit", position)
 			end
 			return
+		end
+	end
+	if actionId and not lingering then
+		for _, rule in SoundConfig.HitRules do
+			if string.match(actionId, rule.Pattern) and templates[rule.Sound] then
+				play(rule.Sound, position)
+				return
+			end
 		end
 	end
 	play("HitConfirm", position)
@@ -259,7 +292,10 @@ function SoundFX.start()
 			if typeof(target) == "Instance" and target:IsA("Model") then
 				local root = rootOf(target)
 				if root then
-					onHit(root.Position)
+					local actionId = if type(payload.actionId) == "string" then payload.actionId else nil
+					HeroPose.atImpact(payload, function() -- with the blade (HeroPose.ImpactAt)
+						onHit(root.Position, actionId, payload.lingering == true)
+					end)
 				end
 			end
 		end

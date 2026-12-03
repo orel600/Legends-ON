@@ -1,0 +1,64 @@
+{
+ "Tank_Combo1": {
+  "Length": 0.5,
+  "Loop": false,
+  "UpperBodyOnly": false,
+  "WindupEnd": 0.2,
+  "ActiveEnd": 0.3
+ },
+ "Tank_Combo2": {
+  "Length": 0.5,
+  "Loop": false,
+  "UpperBodyOnly": false,
+  "WindupEnd": 0.2,
+  "ActiveEnd": 0.3
+ },
+ "Tank_Combo3": {
+  "Length": 0.95,
+  "Loop": false,
+  "UpperBodyOnly": false,
+  "WindupEnd": 0.35,
+  "ActiveEnd": 0.45
+ },
+ "Tank_EarthBreaker_ChargeStart": {
+  "Length": 0.2,
+  "Loop": false,
+  "UpperBodyOnly": false
+ },
+ "Tank_EarthBreaker_ChargeHold": {
+  "Length": 0.8,
+  "Loop": true,
+  "UpperBodyOnly": false
+ },
+ "Tank_EarthBreaker_Release": {
+  "Length": 0.85,
+  "Loop": false,
+  "UpperBodyOnly": false,
+  "WindupEnd": 0.15,
+  "ActiveEnd": 0.25
+ },
+ "Tank_Hook": {
+  "Length": 0.7,
+  "Loop": false,
+  "UpperBodyOnly": false,
+  "WindupEnd": 0.3,
+  "ActiveEnd": 0.4
+ },
+ "Tank_Throw": {
+  "Length": 0.9,
+  "Loop": false,
+  "UpperBodyOnly": false,
+  "WindupEnd": 0.1,
+  "ActiveEnd": 0.5
+ },
+ "Tank_Guard_Raise": {
+  "Length": 0.15,
+  "Loop": false,
+  "UpperBodyOnly": true
+ },
+ "Tank_Guard_Loop": {
+  "Length": 1.2,
+  "Loop": true,
+  "UpperBodyOnly": true
+ }
+}

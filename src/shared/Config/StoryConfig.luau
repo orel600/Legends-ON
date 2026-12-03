@@ -56,6 +56,9 @@ export type Step = {
 	Item: string?,
 	Lair: string?, -- Boss: WildEliteConfig.Boss.Lairs Name it is called to
 	Say: { Line }?, -- shown when this step is done
+	-- Said instead of Say when the player cleared camp `Camp` within its respawn time (WildConfig
+	-- RespawnSeconds), so a line never asks for a camp the hero just cleared (playtest 3.12).
+	SayIfCleared: { Camp: string, Say: { Line } }?,
 	-- Done by itself (its Say still plays) once the player FINISHED the first-time tutorial (not a
 	-- skip): the tutorial already took them out of town, so no walk back just to hear this.
 	DoneByTutorial: boolean?,
@@ -65,6 +68,9 @@ export type Chapter = {
 	Id: string, -- saved: never rename (see Renamed) or reuse
 	Title: string,
 	MinLevel: number, -- hero level needed to start it (the tracker says so until then)
+	-- Zora 2 (2.12): while the hero is below MinLevel, the tracker and arrow point at the nearest
+	-- ready camp from this list (camps the story already took you to), never a dead "reach level N".
+	GrindCamps: { string }?, -- easiest first (the "too tough" tip names the first ready one)
 	Intro: { Line }?, -- shown when the chapter starts
 	Steps: { Step },
 	Reward: Reward,
@@ -217,6 +223,16 @@ local StoryConfig = {
 						},
 						{ Who = BRAM, Text = "Clear the den, and we'll talk." },
 					},
+					-- the tutorial usually cleared the den a minute ago: Ch1Den then counts it at once
+					SayIfCleared = {
+						Camp = "WolfDen",
+						Say = {
+							{
+								Who = BRAM,
+								Text = "The Elder sent you? Then you're the one who just cleared the Biter Den.",
+							},
+						},
+					},
 				},
 				{
 					Id = "Ch1Den",
@@ -248,6 +264,7 @@ local StoryConfig = {
 			Id = "Ch2",
 			Title = "The Watcher's Fire",
 			MinLevel = 3,
+			GrindCamps = { "WolfDen", "Bog" },
 			Intro = {
 				{
 					Who = ELDER,
@@ -298,6 +315,7 @@ local StoryConfig = {
 			Id = "Ch3",
 			Title = "The Tyrant's Trail",
 			MinLevel = 5,
+			GrindCamps = { "WolfDen", "Bog", "Grove", "Ridge" },
 			Intro = {
 				{
 					Who = BRAM,
@@ -346,7 +364,10 @@ local StoryConfig = {
 		{
 			Id = "Ch4",
 			Title = "The Frozen Titan",
-			MinLevel = 7,
+			-- Zora 2 (2.12): 7 -> 6. A story-only hero ends Ch3 at ~1,320 XP (Lv6 = 1,128, Lv7 = 1,716):
+			-- level 7 meant ~5 repeat camps right at the 20-minute mark, the first "stuck and bored" wall.
+			MinLevel = 6,
+			GrindCamps = { "Ridge", "Grove", "Hollow", "Bog" },
 			Intro = {
 				{
 					Who = ELDER,
@@ -399,6 +420,7 @@ local StoryConfig = {
 			Id = "Ch5",
 			Title = "The Smiths' Last Fire",
 			MinLevel = 9,
+			GrindCamps = { "Icehowl", "FrozenSpire", "Hollow", "Grove" },
 			Intro = {
 				{
 					Who = ELDER,
@@ -447,6 +469,7 @@ local StoryConfig = {
 			Id = "Ch6",
 			Title = "The Forest Tyrant",
 			MinLevel = 11,
+			GrindCamps = { "CinderNest", "MagmaThrone", "Icehowl", "FrozenSpire" },
 			Intro = {
 				{
 					Who = ELDER,
@@ -494,6 +517,11 @@ local StoryConfig = {
 		Line = "{text}", -- tracker line
 		Locked = "Reach hero level {level} for the next chapter",
 		LockedHint = "Next chapter at hero level {level}. Clear camps and help the townsfolk!",
+		-- the tracker while waiting for a level, with the arrow on {camp} (Zora 2)
+		LockedGoal = "Hero level {level} next ({xp} XP): clear {camp}",
+		-- Zora 2 (Asta's run 2.12: two deaths at the Rotting Grove and nothing said "get stronger")
+		TooTough = "Too tough for now? Get stronger first: clear the {camp}, then come back.",
+		TooToughRange = 80, -- studs: a death this close to the step's camp counts
 		ChapterStart = "Chapter {n}",
 		ChapterDone = "Chapter {n} complete!",
 		Unlock = "Story: Chapter {n}, {title}", -- line in the level-up popup

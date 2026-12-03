@@ -12,6 +12,7 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
+local ModelInventory = require(script.Parent.ModelInventory)
 
 local ModelSwap = {}
 
@@ -26,7 +27,16 @@ local function template(folderName: string, name: string): Model?
 	local root = ServerStorage:FindFirstChild(ModelSwapConfig.RootFolder)
 	local folder = if root then root:FindFirstChild(folderName) else nil
 	local found = if folder then folder:FindFirstChild(name) else nil
-	return if found and found:IsA("Model") then found else nil
+	if found and found:IsA("Model") then
+		return found
+	end
+	-- say it once: a silent fallback is how a vanished model goes unnoticed (CLAUDE.md rule 13)
+	local what = if found then `a {found.ClassName}, not a Model` else "missing"
+	ModelInventory.note(
+		`swap:{folderName}.{name}`,
+		`ServerStorage.{ModelSwapConfig.RootFolder}.{folderName}.{name} is {what}: the placeholder look is used instead`
+	)
+	return nil
 end
 
 -- Purely visual: massless, no collision, no touch, no queries, never anchored (it rides the weld).
@@ -272,6 +282,9 @@ function ModelSwap.applyCharacter(character: Model, kitName: string): Model?
 	if existing and existing:IsA("Model") then
 		return existing
 	end
+	if (ModelSwapConfig.HeroVisuals :: { [string]: boolean })[kitName] == false then
+		return nil -- this class stays the plain R15 avatar (HeroVisuals)
+	end
 	local modelName = (ModelSwapConfig.CharacterModelNames :: { [string]: string })[kitName]
 	local source = if modelName then template(ModelSwapConfig.CharactersFolder, modelName) else nil
 	-- Rig template (flag on): its own name; missing = the static template above.
@@ -371,6 +384,10 @@ function ModelSwap.start()
 	local root = ServerStorage:FindFirstChild(ModelSwapConfig.RootFolder)
 	local projectiles = if root then root:FindFirstChild(ModelSwapConfig.ProjectilesFolder) else nil
 	if not projectiles then
+		ModelInventory.note(
+			"swap:projectiles-folder",
+			`ServerStorage.{ModelSwapConfig.RootFolder}.{ModelSwapConfig.ProjectilesFolder} is missing: clients draw the placeholder projectiles`
+		)
 		return
 	end
 	local assets = ReplicatedStorage:FindFirstChild(ModelSwapConfig.ReplicatedAssets)

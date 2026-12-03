@@ -78,6 +78,15 @@ local function finish(shot: Shot, reason: string)
 	if reason ~= "range" then
 		Remotes.fireAll("CombatEvent", "ProjectileEnd", { id = shot.id })
 	end
+	if CombatLog.hitsOn() then
+		CombatLog.line(
+			shot.owner,
+			nil,
+			shot.actionId,
+			0,
+			`arrow ended:{reason} after {math.round(shot.traveled)} studs`
+		)
+	end
 end
 
 -- Removes every shot `owner` has in flight.
@@ -128,7 +137,8 @@ function ProjectileService.fire(
 	-- Spawn point: root + offset in a frame facing the aim, pulled back if that point is in a wall.
 	local frame = CFrame.lookAt(root.Position, root.Position + aim)
 	local origin = (frame * CFrame.new(def.SpawnOffset)).Position
-	if workspace:Raycast(root.Position, origin - root.Position, QueryParams.world()) then
+	-- ...a WALL between the root and the muzzle, that is: decor does not count (QueryParams.shots).
+	if workspace:Raycast(root.Position, origin - root.Position, QueryParams.shots()) then
 		origin = root.Position
 	end
 
@@ -144,6 +154,9 @@ function ProjectileService.fire(
 	local shotParams = RaycastParams.new()
 	shotParams.FilterType = Enum.RaycastFilterType.Exclude
 	shotParams.FilterDescendantsInstances = ignore
+	-- The arrow's own sweep belongs to "Shots", so decor never stops it. This is the fix for
+	-- QUINN's camp finding (2.12): the tent panels are CanQuery = false, which a raycast ignores.
+	shotParams.CollisionGroup = CombatConfig.CollisionGroups.Shots
 
 	-- Per-player cap: over it, the oldest goes.
 	local list = byOwner[owner]
@@ -318,12 +331,21 @@ local function step(dt: number)
 			end
 			local combatant = HealthService.findFromPart(result.Instance)
 			if not combatant then
-				finish(shot, "world") -- walls stop every arrow, whatever pierce is left
+				-- Walls stop every arrow, whatever pierce is left. The part's name is the whole
+				-- diagnosis when a shot "does nothing", so say what it was (Studio, Debug only).
+				if CombatLog.hitsOn() then
+					CombatLog.line(shot.owner, result.Instance, shot.actionId, 0, "arrow stopped by the world")
+				end
+				finish(shot, "world")
 				break
 			end
 			table.insert(shot.ignore, combatant.model) -- never stopped twice by the same model
 			shot.params:AddToFilter(combatant.model)
 			if not combatant.alive or combatant.downed or shot.hit[combatant.model] then
+				if CombatLog.hitsOn() then
+					local why = if shot.hit[combatant.model] then "already hit" else "dead or downed"
+					CombatLog.line(shot.owner, combatant.model, shot.actionId, 0, `arrow passed:{why}`)
+				end
 				continue
 			end
 			shot.hit[combatant.model] = true

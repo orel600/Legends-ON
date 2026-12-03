@@ -4,6 +4,8 @@
 -- panel on small screens. They come back when the panel closes. The only writer of their Enabled.
 -- Every other ScreenGui is also switched off while the modal is up, and back on after.
 -- Phones also hide UiConfig.Tutorial.HideOnPhoneUntilDone until the first-time tutorial is done.
+-- Quest lines (Hud.HideUnderTopBanner) step aside while the boss bar or a chapter banner shows,
+-- and (Hud.HideUnderSideCard) while the forge or shop card is open.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18,6 +20,22 @@ local function shown(gui: Instance, guiName: string, childName: string): boolean
 	local screen = gui:FindFirstChild(guiName)
 	local child = if screen then screen:FindFirstChild(childName) else nil
 	return child ~= nil and child:IsA("GuiObject") and child.Visible
+end
+
+-- Playtest 3.12: "DOUBLE KILL" (KillJuice) landed on the quest lines on a phone. Its banners fade by
+-- text transparency, so "showing" = not (nearly) see-through.
+local function juiceBannerShown(gui: Instance, name: string): boolean
+	local screen = gui:FindFirstChild("KillJuice")
+	local label = if screen then screen:FindFirstChild(name) else nil
+	return label ~= nil and label:IsA("TextLabel") and label.Text ~= "" and label.TextTransparency < 0.9
+end
+
+-- The "NEW SKILL!" card (SkillLoadout): its holder frame stays on screen, empty, between toasts, so
+-- look for the card itself.
+local function skillToastUp(gui: Instance): boolean
+	local screen = gui:FindFirstChild("SkillToast")
+	local holder = if screen then screen:FindFirstChild("NewSkillHolder") else nil
+	return holder ~= nil and holder:FindFirstChild("NewSkill") ~= nil
 end
 
 -- True while a panel that should have the screen to itself is open.
@@ -60,6 +78,29 @@ function HudVisibility.start()
 	started = true
 	local player = Players.LocalPlayer
 	local gui = player:WaitForChild("PlayerGui")
+	local underBanner: { [string]: boolean } = {}
+	for _, name in UiConfig.Hud.HideUnderTopBanner do
+		underBanner[name] = true
+	end
+	local underCard: { [string]: boolean } = {}
+	for _, name in UiConfig.Hud.HideUnderSideCard do
+		underCard[name] = true
+	end
+	local function sideCardOpen(): boolean
+		-- only the card frame itself (named "SideCard"): the ShopCard gui also holds the always-on pocket
+		-- tiles (Healing Draught, Honey Bread), which must not count (Asta 3, PR #141)
+		for _, name in UiConfig.Hud.SideCards do
+			if shown(gui, name, "SideCard") then
+				return true
+			end
+		end
+		return false
+	end
+	local underStory: { [string]: boolean } = {}
+	for _, name in UiConfig.Hud.HideUnderStoryLine do
+		underStory[name] = true
+	end
+	local storyHeldUntil = 0
 	local hideUntilDone: { [string]: boolean } = {}
 	for _, name in UiConfig.Tutorial.HideOnPhoneUntilDone do
 		hideUntilDone[name] = true
@@ -72,8 +113,27 @@ function HudVisibility.start()
 		local modal = HudVisibility.modalOpen()
 		local step = player:GetAttribute("TutorialStep")
 		local learning = UiKit.compact() and type(step) == "number" and step < UiConfig.Tutorial.DoneStep
+		local banner = UiKit.guiShown("BossBar")
+			or shown(gui, "StoryCard", "Banner")
+			or juiceBannerShown(gui, "StreakBanner")
+			or juiceBannerShown(gui, "SlainBanner")
+		local card = sideCardOpen()
+		-- the "NEW SKILL!" toast wins too (Asta 3, v138: it sat on the shop card's title)
+		if shown(gui, "StoryCard", "Line") or shown(gui, "StoryCard", "Banner") or skillToastUp(gui) then
+			storyHeldUntil = os.clock() + UiConfig.Hud.StoryHoldSeconds
+		end
+		local storyLine = os.clock() < storyHeldUntil
+		local shopGui = gui:FindFirstChild("ShopCard")
+		local supplies = if shopGui then shopGui:FindFirstChild("Supplies") else nil
+		if supplies and supplies:IsA("GuiObject") and supplies.Visible == card then
+			supplies.Visible = not card
+		end
 		for _, name in UiConfig.Hud.HideWhileModal do
-			local wanted = not modal and not (learning and hideUntilDone[name])
+			local wanted = not modal
+				and not (learning and hideUntilDone[name])
+				and not (banner and underBanner[name])
+				and not (card and underCard[name])
+				and not (storyLine and underStory[name])
 			local screen = gui:FindFirstChild(name)
 			if screen and screen:IsA("ScreenGui") and screen.Enabled ~= wanted then
 				screen.Enabled = wanted

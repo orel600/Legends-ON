@@ -312,6 +312,41 @@ function TreasureProps.Shrine(parent: Instance, ground: Vector3, yaw: number, rn
 		DECOR
 	)
 	part(m, "AltarTop", Vector3.new(8.2, 0.8, 3.6), base * CFrame.new(0, 6.8, 2.6) * rot(0, 0, -9), STONE_DARK, M.Slate)
+	-- Noelle 7 (2.12 audit: from behind it was one flat wall): two leaning buttresses, ivy down the
+	-- back, a breach of fallen blocks and a rubble heap at its foot. Fixed shapes, no rng draws.
+	for _, x in { -4.6, 3.8 } do
+		part(
+			m,
+			"Buttress",
+			Vector3.new(1.8, 6.4, 3.4),
+			base * CFrame.new(x, 3.2 + 0.4, 6.8 + 1.7) * rot(0, 180, 0),
+			STONE_DARK,
+			M.Slate,
+			{ wedge = true }
+		)
+	end
+	for _, v in { { -2.2, 5.2, 1, 5.5 }, { 1.4, 4.4, 0.9, 7 } } do
+		part(m, "Ivy", Vector3.new(v[3], v[4], 0.15), base * CFrame.new(v[1], v[2], 6.85), MOSS, M.Grass, DECOR)
+	end
+	for _, r in
+		{
+			{ 0.4, 0.6, 8.6, 2.4, 1.2, 2, 25, 10 },
+			{ -1.2, 0.5, 9.6, 1.8, 1, 1.6, -40, -12 },
+			{ 1.9, 0.45, 9.8, 1.6, 0.9, 1.4, 70, 8 },
+			{ 0.6, 1.5, 8.9, 1.6, 0.9, 1.4, 10, 22 },
+			{ 6.6, 0.5, 9, 2.2, 1, 1.4, -15, 0 },
+		}
+	do
+		part(
+			m,
+			"Rubble",
+			Vector3.new(r[4], r[5], r[6]),
+			base * CFrame.new(r[1], r[2], r[3]) * rot(r[8], r[7], 6),
+			if r[2] > 1 then STONE_DARK else STONE,
+			M.Slate,
+			DECOR
+		)
+	end
 	part(m, "Moss", Vector3.new(4, 0.14, 2.6), base * CFrame.new(-1.6, 7.3, 2.6) * rot(0, 0, -9), MOSS, M.Grass, DECOR)
 	return (base * CFrame.new(0, 0.8, 2.4)).Position, yaw
 end
@@ -413,6 +448,7 @@ end
 local WATER = C(110, 182, 230)
 local WATER_LIGHT = C(205, 236, 255)
 local MOSSY_ROCK = C(120, 124, 112)
+local HILL = C(104, 146, 66) -- the meadow's own grass (TownConfig Ground.Grass)
 
 -- Behind the Mossy Falls: mossy rocks around a little alcove, a waterfall pouring over its mouth into a
 -- pond with stones round it. Walk through the falling water to the chest.
@@ -423,6 +459,67 @@ function TreasureProps.Falls(parent: Instance, ground: Vector3, yaw: number, rng
 	crag(m, base * CFrame.new(0, 7.5, 6), Vector3.new(18, 15, 7.2), MOSSY_ROCK, M.Slate, rng, MOSS)
 	crag(m, base * CFrame.new(-7.8, 5.5, 1) * rot(0, 8, 0), Vector3.new(6.4, 11, 10), MOSSY_ROCK, M.Slate, rng, MOSS)
 	crag(m, base * CFrame.new(7.8, 5, 1) * rot(0, -6, 0), Vector3.new(6.4, 10, 10), MOSSY_ROCK, M.Slate, rng, MOSS)
+	-- Noelle 7 (2.12 audit: from the sides and back it was a bare wall of rock): the rock mass now sits
+	-- in a grassy hill that slopes down behind it (kept inside the meadow's 260 edge), boulders and
+	-- bushes on the slope and at its sides (Studio 2.12: side slopes read as flat green triangles). Fixed shapes, no rng draws (the other treasures' random details stay as they were).
+	-- a soft dome like the meadow's own hills (Studio 2.12: a wedge read as a flat green triangle); a
+	-- deep ellipsoid sunk so only its top 11 studs show. Walk-through: a sphere mesh keeps a box collider.
+	local hill =
+		part(m, "HillBack", Vector3.new(24, 22, 22), base * CFrame.new(0, 0, 14), HILL, M.Grass, opts(nil, false))
+	local dome = Instance.new("SpecialMesh")
+	dome.MeshType = Enum.MeshType.Sphere
+	dome.Parent = hill
+	hill:SetAttribute("NoFade", true) -- client ViewFade: the hill you stand against stays solid
+	-- an invisible round wall just inside the dome's foot keeps players out of it (Studio 2.12: walking
+	-- in, the dome vanished round you and its boulders hung in the air)
+	part(
+		m,
+		"HillBlocker",
+		Vector3.new(12, 23, 23), -- cylinder: X = height, Y/Z = the diameter (the dome is 24 x 22: covers its long side too)
+		base * CFrame.new(0, 6, 14) * rot(0, 0, 90),
+		HILL,
+		M.SmoothPlastic,
+		{ shape = Enum.PartType.Cylinder, transparency = 1, decor = true }
+	)
+	for _, b in
+		{
+			{ -6, 9.8, 17, 4.2, 3, 3.6, 20 },
+			{ 7, 5.6, 21.5, 3.4, 2.6, 3, -35 },
+			{ -1, 7.4, 22.5, 2.6, 2, 2.4, 60 },
+			{ -12.6, 1.2, 3, 3.6, 2.8, 3.2, 15 },
+			{ 12.8, 1, 5.5, 3, 2.4, 2.8, -50 },
+			{ -11.8, 0.9, 7.5, 2.4, 1.8, 2.2, 40 },
+		}
+	do
+		part(
+			m,
+			"Boulder",
+			Vector3.new(b[4], b[5], b[6]),
+			base * CFrame.new(b[1], b[2], b[3]) * rot(-14, b[7], 6),
+			MOSSY_ROCK,
+			M.Slate,
+			DECOR
+		)
+	end
+	for _, b in
+		{
+			{ 3, 10.9, 14.5, 3.2 },
+			{ -8, 1, 23, 2.6 },
+			{ 7, 4.6, 22, 2.8 },
+			{ 12.6, 1.2, 1.5, 2.4 },
+			{ -13, 1.3, 6, 2.6 },
+		}
+	do
+		part(
+			m,
+			"Bush",
+			Vector3.new(b[4], b[4] * 0.75, b[4]),
+			base * CFrame.new(b[1], b[2], b[3]),
+			MOSS,
+			M.Grass,
+			opts(Enum.PartType.Ball, false)
+		)
+	end
 	part(m, "Lip", Vector3.new(13, 2.4, 6.4), base * CFrame.new(0, 13.2, 1.2), MOSSY_ROCK, M.Slate)
 	part(m, "LipMoss", Vector3.new(13.4, 0.5, 6.8), base * CFrame.new(0, 14.6, 1.2), MOSS, M.Grass, DECOR)
 	rock(m, base * CFrame.new(-5, 17, 4), Vector3.new(7, 5, 6), MOSSY_ROCK, M.Slate, rng, MOSS)

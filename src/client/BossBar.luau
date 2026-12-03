@@ -202,7 +202,7 @@ function BossBar.start()
 	-- The open world's mini-boss (attribute WildBoss): its bar shows only while you are near it, and
 	-- never replaces an arena boss's bar.
 	-- The hourly world boss carries its own (bigger) range in the attribute BarRange.
-	local WILD_SHOW, WILD_HIDE = 150, 200
+	local WILD_SHOW, WILD_HIDE = Config.WildShowRange, Config.WildHideRange
 	local function showRange(model: Instance): number
 		local range = model:GetAttribute("BarRange")
 		return if type(range) == "number" then range else WILD_SHOW

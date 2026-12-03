@@ -63,6 +63,7 @@ export type WokeInfo = {
 	position: Vector3,
 	night: boolean,
 	healthScale: number,
+	damageScale: number, -- the camp's DamageScale (1 = none); the pack leader must carry it too
 	creatureType: string, -- the camp's first group type
 }
 type WokeListener = (info: WokeInfo) -> ()
@@ -278,7 +279,17 @@ local function wake(camp: CampState, near: { Player })
 				local a = (index / total) * math.pi * 2
 				local spot = def.Position
 					+ Vector3.new(math.cos(a) * WildConfig.SpawnRadius, 0, math.sin(a) * WildConfig.SpawnRadius)
-				CreatureService.spawn(group.Type, spot, WildConfig.Wave, WildConfig.RunId, def.HealthScale, camp.room)
+				local model = CreatureService.spawn(
+					group.Type,
+					spot,
+					WildConfig.Wave,
+					WildConfig.RunId,
+					def.HealthScale,
+					camp.room
+				)
+				if model and def.DamageScale and def.DamageScale ~= 1 then
+					model:SetAttribute("CampDamageScale", def.DamageScale)
+				end
 			end
 		else
 			warn(`WildService: camp {def.Id} names unknown creature type "{group.Type}"`)
@@ -291,6 +302,7 @@ local function wake(camp: CampState, near: { Player })
 		position = def.Position,
 		night = camp.night,
 		healthScale = def.HealthScale,
+		damageScale = def.DamageScale or 1,
 		creatureType = def.Groups[1].Type,
 	}
 	for _, listener in wokeListeners do
@@ -420,6 +432,16 @@ function WildService.campIdForRoom(room: number): string?
 	return if camp then camp.def.Id else nil
 end
 
+-- A camp that is up now (not in its cleared cooldown): its position, or nil (StoryService's level-gate goal).
+function WildService.readyCampAt(campId: string): Vector3?
+	for _, camp in camps do
+		if camp.def.Id == campId then
+			return if camp.state ~= "Cleared" then camp.def.Position else nil
+		end
+	end
+	return nil
+end
+
 -- Did the camp of this room wake at night?
 function WildService.isNightRoom(room: number): boolean
 	local camp = campByRoom[room]
@@ -427,6 +449,22 @@ function WildService.isNightRoom(room: number): boolean
 end
 
 function WildService.start()
+	-- A folder with this name ALREADY in the place is leftover saved geometry from an older build
+	-- (CLAUDE.md rule 13: an instance no file recreates). We build a second one beside it, and from
+	-- then on workspace:FindFirstChild picks whichever comes first - while the stale props still
+	-- answer raycasts, so arrows and line-of-sight checks hit them. Nothing is removed here: what
+	-- is saved in someone's place is not ours to delete. One loud line instead (QUINN 2.12: a
+	-- client raycast into Biter Den hit WildLands.WolfDen.Lair.LogStave, a part this code builds
+	-- with CanQuery = false, so the part it hit cannot be the one this code built).
+	local leftover = workspace:FindFirstChild(WildConfig.FolderName)
+	if leftover then
+		warn(
+			`WildService: the place already has a "{WildConfig.FolderName}" folder `
+				.. `({#leftover:GetDescendants()} descendants). It is not built by this code: remove it `
+				.. "in Studio and save the place. Until then its props block shots and line of sight, and "
+				.. "the camp dressing may be applied to it instead of to ours."
+		)
+	end
 	local folder = Instance.new("Folder")
 	folder.Name = WildConfig.FolderName
 	folder.Parent = workspace
@@ -464,6 +502,11 @@ function WildService.start()
 	end
 
 	-- Kill coins go to the player whose hit finished a camp creature (server-side credit only).
+	-- Zora 2: a camp's DamageScale (Rotting Grove for chapter 2 heroes); split halves keep it
+	HealthService.addDamageModifier("wildCamp", function(_target, amount, info)
+		local scale = if info.attacker then info.attacker:GetAttribute("CampDamageScale") else nil
+		return if type(scale) == "number" then amount * scale else amount
+	end)
 	HealthService.onDied(function(target: HealthService.Combatant, info: HealthService.DamageInfo?)
 		local room = target.model:GetAttribute("Room")
 		local camp = if type(room) == "number" then campByRoom[room] else nil

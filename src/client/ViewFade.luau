@@ -40,6 +40,9 @@ local function wanted(part: BasePart): boolean
 	if part.CanQuery and part.CanCollide then
 		return false -- the Roblox camera already handles it
 	end
+	if part:GetAttribute("NoFade") == true then
+		return false -- a big shape you stand against (a hill) would vanish round you
+	end
 	local s = part.Size
 	local big = math.max(s.X, s.Y, s.Z)
 	return big >= Cfg.MinSize and big <= Cfg.MaxSize
@@ -117,6 +120,25 @@ local function blocks(part: BasePart, eye: Vector3, target: Vector3): boolean
 	return clip(from.X, step.X, half.X) and clip(from.Y, step.Y, half.Y) and clip(from.Z, step.Z, half.Z)
 end
 
+-- Is the camera within `near` studs of the part's box (or inside it)? Ground pieces under the camera
+-- (top below the lens) never count: a low camera would fade the road under you.
+local function nearEye(part: BasePart, eye: Vector3, near: number): boolean
+	if (part.Position - eye).Magnitude > part.Size.Magnitude / 2 + near then
+		return false -- far from its bounding sphere: skip the box maths (cheap on phones)
+	end
+	local cf = part.CFrame
+	local h = part.Size / 2
+	local reachY = math.abs(cf.RightVector.Y) * h.X + math.abs(cf.UpVector.Y) * h.Y + math.abs(cf.LookVector.Y) * h.Z
+	if cf.Position.Y + reachY < eye.Y then
+		return false
+	end
+	local p = cf:PointToObjectSpace(eye)
+	local dx = math.max(math.abs(p.X) - h.X, 0)
+	local dy = math.max(math.abs(p.Y) - h.Y, 0)
+	local dz = math.max(math.abs(p.Z) - h.Z, 0)
+	return dx * dx + dy * dy + dz * dz <= near * near
+end
+
 -- Flat ground pieces (worn grass, patches) lie at knee-line height: never faded for the knee line.
 local function solid(part: BasePart): boolean
 	local s = part.Size
@@ -130,14 +152,14 @@ local function setFade(part: BasePart, amount: number)
 end
 
 function ViewFade.start()
-	task.spawn(function()
-		for _, name in Cfg.Folders do
+	for _, name in Cfg.Folders do
+		task.spawn(function() -- each on its own: one missing folder never holds up the others
 			local folder = workspace:WaitForChild(name, 120)
 			if folder then
 				watch(folder)
 			end
-		end
-	end)
+		end)
+	end
 
 	local tick = 0
 	RunService.RenderStepped:Connect(function(dt: number)
@@ -164,7 +186,8 @@ function ViewFade.start()
 			local invisicam = localPlayer.DevCameraOcclusionMode == Enum.DevCameraOcclusionMode.Invisicam
 			-- first person / camera at the head: nothing to clear
 			if length > 1 and length < Cfg.MaxCameraDistance then
-				local m = Cfg.Margin
+				-- wide enough for the line's margin and for parts round the camera lens
+				local m = math.max(Cfg.Margin, Cfg.NearCamera * 1.3)
 				for cx = cellIndex(math.min(eye.X, target.X) - m), cellIndex(math.max(eye.X, target.X) + m) do
 					for cz = cellIndex(math.min(eye.Z, target.Z) - m), cellIndex(math.max(eye.Z, target.Z) + m) do
 						local cell = cells[key(cx, cz)]
@@ -180,6 +203,12 @@ function ViewFade.start()
 									and part.Transparency < 0.9
 									and (
 										blocks(part, eye, target)
+										-- a faded part stays faded a little further out, so it never blinks at the edge
+										or nearEye(
+											part,
+											eye,
+											if faded[part] then Cfg.NearCamera * 1.3 else Cfg.NearCamera
+										)
 										or (knees ~= nil and solid(part) and blocks(part, eye, knees))
 									)
 								then

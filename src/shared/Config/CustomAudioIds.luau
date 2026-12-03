@@ -67,6 +67,13 @@ local CustomAudioIds = {
 	lo_vo_bram_tracks = 90923263522092,
 	lo_vo_bram_peaks = 98939309593435,
 	lo_vo_bram_friends = 92469699803640,
+	-- Per-weapon hit impacts (combat feel 2.12; SoundConfig.HitRules). Uploaded 2.12 by Asta 3 (RonRonNoa29).
+	lo_hit_blade = 121498117316659,
+	lo_hit_blunt = 82951848449921,
+	lo_hit_magic = 87416172469968,
+	-- Arrow thwack: re-uploaded to group LegendsOn 3.12 (the RonRonNoa29 copy 75041634978325 is
+	-- refused in the group game). SoundFX falls back to the placeholder if it ever fails to load.
+	lo_hit_arrow = 80813122099121,
 } :: { [string]: number }
 
 local Ids = {}
