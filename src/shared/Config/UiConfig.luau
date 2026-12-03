@@ -255,6 +255,9 @@ local UiConfig = {
 		-- daily card sat on its rows. While one of these side cards is open, these step aside too.
 		SideCards = { "ForgeCard", "ShopCard" },
 		HideUnderSideCard = { "StoryLine", "BountyLine", "ErrandLine", "QuestTracker", "DailyCard" },
+		-- Asta 3 (PR #141): a story line card (StoryCard.Line) peeked out from behind the forge card. A
+		-- story line wins: the side cards step aside while one is spoken, and come back after.
+		HideUnderStoryLine = { "ForgeCard", "ShopCard" },
 		HideWhileModal = {
 			"PartyHud",
 			"FriendInvite",
