@@ -432,6 +432,28 @@ local function watch(character: Model)
 	end)
 end
 
+-- A gathering swing (GatherFx): `kind` "Tree" (axe) or "Rock" (pickaxe); the strike lands `windup`
+-- seconds from now, when the server's hit arrives. Returns false when this hero is not posed here.
+function HeroPose.gather(character: Model, kind: string, windup: number): boolean
+	local hero = heroOf(character)
+	local swing = (HeroPoseConfig.Gather :: { [string]: HeroPoseConfig.Swing })[kind]
+	if not hero or not swing or os.clock() < hero.yieldUntil then
+		return false
+	end
+	local strike = HeroPoseConfig.GatherStrikeSeconds
+	local follow = HeroPoseConfig.FollowSeconds
+	hero.actionId = nil
+	hero.token += 1
+	hero.busyUntil = os.clock() + math.max(windup, strike + 0.1) + follow + HeroPoseConfig.RecoverMinSeconds
+	play(hero, {
+		{ pose = resolve(hero.kit, swing.Windup), seconds = math.max(windup - strike, 0.1), ease = quadOut },
+		{ pose = resolve(hero.kit, swing.Strike), seconds = strike, ease = cubicInOut },
+		{ pose = resolve(hero.kit, swing.Follow), seconds = follow, ease = quadOut },
+		{ pose = heldPose(hero), seconds = HeroPoseConfig.RecoverMinSeconds + 0.1, ease = sineInOut },
+	})
+	return true
+end
+
 -- True when HeroPose animates this character's attack (so weld-swing fallbacks stay still).
 function HeroPose.drives(character: Model, actionId: string?): boolean
 	local hero = heroOf(character)

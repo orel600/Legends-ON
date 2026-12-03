@@ -46,6 +46,67 @@ local HeroPoseConfig = {
 	-- Dashes / blinks move the body, not the arms (the kit's Escape binding is skipped too).
 	SkipPatterns = { "Dash$", "Blink$", "Escape$" },
 
+	-- Gathering (GatherFx): the kit weapon hides, the axe / pickaxe sits in the right hand and both
+	-- hands swing it. Windup plays over the swing's windup minus GatherStrikeSeconds, the strike lands
+	-- as the server's hit arrives, then Follow and an ease back to the kit's Hold.
+	GatherStrikeSeconds = 0.12,
+	Gather = {
+		-- axe: a diagonal cut from high over the right shoulder down into the trunk, chest turning
+		Tree = {
+			Windup = {
+				RightShoulder = V(150, -20, 35),
+				RightElbow = V(55, 0, 0),
+				RightWrist = V(30, 0, 0),
+				LeftShoulder = V(120, 25, -5),
+				LeftElbow = V(60, 0, 0),
+				Waist = V(8, -30, 0),
+			},
+			Strike = {
+				RightShoulder = V(75, 25, 5),
+				RightElbow = V(10, 0, 0),
+				RightWrist = V(-35, 0, 0),
+				LeftShoulder = V(70, 30, 10),
+				LeftElbow = V(20, 0, 0),
+				Waist = V(-10, 20, 0),
+			},
+			Follow = {
+				RightShoulder = V(60, 30, 0),
+				RightElbow = V(15, 0, 0),
+				RightWrist = V(-45, 0, 0),
+				LeftShoulder = V(55, 30, 10),
+				LeftElbow = V(25, 0, 0),
+				Waist = V(-14, 24, 0),
+			},
+		},
+		-- pickaxe: straight overhead, both hands, the point driven down at the rock, a bow at the waist
+		Rock = {
+			Windup = {
+				RightShoulder = V(170, 0, 15),
+				RightElbow = V(45, 0, 0),
+				RightWrist = V(35, 0, 0),
+				LeftShoulder = V(160, 15, -10),
+				LeftElbow = V(55, 0, 0),
+				Waist = V(15, 0, 0),
+			},
+			Strike = {
+				RightShoulder = V(55, 10, 0),
+				RightElbow = V(5, 0, 0),
+				RightWrist = V(-40, 0, 0),
+				LeftShoulder = V(50, 20, 10),
+				LeftElbow = V(15, 0, 0),
+				Waist = V(-22, 0, 0),
+			},
+			Follow = {
+				RightShoulder = V(45, 10, 0),
+				RightElbow = V(10, 0, 0),
+				RightWrist = V(-45, 0, 0),
+				LeftShoulder = V(40, 20, 10),
+				LeftElbow = V(20, 0, 0),
+				Waist = V(-25, 0, 0),
+			},
+		},
+	} :: { [string]: Swing },
+
 	Kits = {
 		-- ── WARRIOR: Stormrend, one hand. Blade up and a little forward at the right hip.
 		-- Flat slashes hold the arm out level (Shoulder Z ~85) and swing it with Shoulder Y (- = back,
