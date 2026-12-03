@@ -238,7 +238,7 @@ function CombatInput.start()
 	-- Gauche 3 input buffer: a press while you are still busy (mid-swing, recovery) is kept for
 	-- Assist.BufferSeconds and runs the moment you are free, so mashing chains the combo instead of
 	-- being silently dropped by the server. Only the LAST press is kept.
-	local pending: { run: () -> (), at: number }? = nil
+	local pending: { run: () -> (), at: number, ttl: number? }? = nil
 
 	-- Only your own swing timeline is buffered; a press while guarding, charging, grabbing or stunned
 	-- goes straight to the server as before (no surprise attack when a guard ends).
@@ -261,12 +261,12 @@ function CombatInput.start()
 	local MIN_GAP = 0.12
 	local lastSent = -math.huge
 	local flushPending: () -> ()
-	local function runOrBuffer(actionId: string, run: () -> ())
+	local function runOrBuffer(actionId: string, run: () -> (), ttl: number?)
 		local now = os.clock()
 		if busy() and not cancelsNow(actionId) then
-			pending = { run = run, at = now }
+			pending = { run = run, at = now, ttl = ttl }
 		elseif now - lastSent < MIN_GAP then
-			pending = { run = run, at = now }
+			pending = { run = run, at = now, ttl = ttl }
 			task.delay(MIN_GAP - (now - lastSent), function()
 				if not busy() then
 					flushPending()
@@ -282,7 +282,7 @@ function CombatInput.start()
 	function flushPending()
 		local entry = pending
 		pending = nil
-		if entry and os.clock() - entry.at <= Assist.BufferSeconds then
+		if entry and os.clock() - entry.at <= (entry.ttl or Assist.BufferSeconds) then
 			lastSent = os.clock()
 			entry.run()
 		end
@@ -712,11 +712,13 @@ function CombatInput.start()
 		touchCharging = true
 		basicHeld = false -- stop the repeat; the charge takes over
 		pending = nil
+		-- Kept until the swing in progress ends (up to ~0.6 s), not the tap buffer's 0.35 s: the
+		-- finger is still down, so the charge must start (Asta 3, 3.12: it expired mid-swing).
 		runOrBuffer(kit.Bindings.Charge, function()
 			if touchCharging then
 				chargeStart()
 			end
-		end)
+		end, Assist.ChargeBufferSeconds)
 	end
 	local function touchAttackRelease()
 		if touchCharging then

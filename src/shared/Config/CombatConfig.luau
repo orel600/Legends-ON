@@ -562,6 +562,7 @@ local CombatConfig = {
 			FaceHoldExtraSeconds = 0.1, -- keep facing that way this long after the hit moment
 			BufferSeconds = 0.35, -- a press while busy runs as soon as you are free (combos chain)
 			HoldRepeatSeconds = 0.12, -- holding Attack (button, mouse or F) keeps attacking
+			ChargeBufferSeconds = 1.0, -- a slide-up charge waits this long for the swing to end (finger still down)
 			MissText = "miss", -- shown when your swing hits nothing while an enemy was close
 			MissCheckRadius = 16, -- studs: "close" for the miss text
 			MissColor = Color3.fromRGB(235, 235, 235),

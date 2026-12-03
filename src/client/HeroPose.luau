@@ -55,6 +55,9 @@ type Hero = {
 	rigged: boolean, -- posing the rigged visual's bones (not the hidden R15's joints)
 	yieldUntil: number, -- a clip plays this attack until then: hands off
 	frozenUntil: number, -- hit-stop: the pose holds still until then
+	clipAction: string?, -- the attack a CLIP plays now (impact timing while HeroPose yields)
+	clipStrikeAt: number, -- os.clock() when that clip's strike phase starts
+	clipActive: number, -- its strike phase seconds
 	stoppedToken: number, -- the swing that already froze (one freeze per swing)
 }
 
@@ -166,6 +169,9 @@ local function heroOf(character: Model): Hero?
 		yieldUntil = 0,
 		frozenUntil = 0,
 		stoppedToken = -1,
+		clipAction = nil,
+		clipStrikeAt = 0,
+		clipActive = 0,
 	}
 	heroes[character] = hero
 	return hero
@@ -239,6 +245,10 @@ local function onAttack(character: Model, actionId: string)
 	if CharacterAnimator.playsAttack(character, actionId) then
 		-- the attack clip plays this one: hands off until it is over
 		hero.yieldUntil = os.clock() + action.Windup + action.Active + action.Recovery
+		hero.clipAction = actionId
+		hero.clipStrikeAt = os.clock() + action.Windup
+		hero.clipActive = action.Active
+		hero.actionId = nil
 		hero.segments = {}
 		hero.busyUntil = 0
 		return
@@ -248,6 +258,7 @@ local function onAttack(character: Model, actionId: string)
 		return
 	end
 	hero.yieldUntil = 0
+	hero.clipAction = nil
 	hero.actionId = actionId
 	local function pose(p: HeroPoseConfig.Pose): Resolved
 		return resolve(hero.kit, if mirror then mirrored(p) else p)
@@ -440,7 +451,16 @@ end
 -- freeze, flash and sound land with the blade, not at the end of the windup.
 function HeroPose.impactDelay(character: Model, actionId: string?): number
 	local hero = heroes[character]
-	if not hero or actionId == nil or hero.actionId ~= actionId then
+	if not hero or actionId == nil then
+		return 0
+	end
+	if hero.clipAction == actionId and os.clock() < hero.yieldUntil then
+		-- A clip swings this one (Asta 3, 3.12: the hit sound came ~0.05 s early): the blade bites
+		-- ImpactAt through the clip's strike phase, as with the code swing.
+		local untilImpact = hero.clipStrikeAt + hero.clipActive * HeroPoseConfig.ImpactAt - os.clock()
+		return math.clamp(untilImpact, 0, HeroPoseConfig.ImpactMaxDelay)
+	end
+	if hero.actionId ~= actionId then
 		return 0
 	end
 	local windup, strike = hero.segments[1], hero.segments[2]

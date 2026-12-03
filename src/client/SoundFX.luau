@@ -156,13 +156,18 @@ end
 
 -- `at`: a part (the sound follows it) or a world position.
 local function play(event: string, at: BasePart | Vector3)
-	local template = pickTemplate(event)
 	local def = SoundConfig.Events[event]
-	if not template or not def or live >= SoundConfig.MaxSimultaneous then
+	if not (templates[event] or variants[event]) or not def or live >= SoundConfig.MaxSimultaneous then
 		return
 	end
 	local now = os.clock()
 	if now - (lastPlayed[event] or -math.huge) < def.Cooldown then
+		return
+	end
+	-- Pick only once it WILL play (Asta 3, 3.12: picks skipped by the cooldown burned the rotation
+	-- and the tank heard the same take five times in a row).
+	local template = pickTemplate(event)
+	if not template then
 		return
 	end
 	lastPlayed[event] = now

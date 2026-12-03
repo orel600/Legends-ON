@@ -25,6 +25,18 @@ local lastPush: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
 -- Only a creature standing, winding up or recovering is pushed: never mid-leap / charge (its own
 -- move), held, frozen or lying down.
 local PUSHABLE = { Idle = true, Windup = true, Recovery = true }
+-- A finisher also sends a creature back mid-swing, stunned, guarding or knocked down by this very
+-- hit (Asta 3, 3.12: the tank's finisher knocks down BEFORE the push, so it never pushed; hit 3
+-- pushed a median 0 studs).
+local FINISHER_PUSHABLE = {
+	Idle = true,
+	Windup = true,
+	Recovery = true,
+	Active = true,
+	Stunned = true,
+	KnockedDown = true,
+	Guarding = true,
+}
 
 local function rankOf(model: Model): number
 	if model:GetAttribute("WildBoss") == true then
@@ -72,7 +84,8 @@ local function push(model: Model, attacker: Model, charged: boolean, finisher: b
 		return
 	end
 	local state = model:GetAttribute(CombatConfig.ActionStateAttribute)
-	if state ~= nil and not PUSHABLE[state] then
+	local allowed = if finisher then FINISHER_PUSHABLE else PUSHABLE
+	if state ~= nil and not allowed[state] then
 		return
 	end
 	local away = root.Position - attacker:GetPivot().Position
@@ -102,12 +115,25 @@ local function push(model: Model, attacker: Model, charged: boolean, finisher: b
 	then
 		return
 	end
-	-- Never into another creature or a player standing behind it.
-	local landing = Vector3.new(candidate.X, start.Y, candidate.Z)
-	for _, part in workspace:GetPartBoundsInRadius(landing, Cfg.ClearRadius, QueryParams.combatantsOnly()) do
-		if not part:IsDescendantOf(model) then
+	-- Never into another creature or a player standing behind it. In a pack a finisher still
+	-- pushes as far as the gap allows (halving), instead of not at all.
+	local function clear(point: Vector3): boolean
+		local landing = Vector3.new(point.X, start.Y, point.Z)
+		for _, part in workspace:GetPartBoundsInRadius(landing, Cfg.ClearRadius, QueryParams.combatantsOnly()) do
+			if not part:IsDescendantOf(model) then
+				return false
+			end
+		end
+		return true
+	end
+	local tries = if finisher then 3 else 1
+	while not clear(candidate) do
+		tries -= 1
+		studs *= 0.5
+		if tries <= 0 or studs < 0.5 then
 			return
 		end
+		candidate = start + direction * studs
 	end
 	local offset = Vector3.new(candidate.X, ground + (start.Y - startGround), candidate.Z) - start
 	local token = ActionState.token(model)
