@@ -322,7 +322,7 @@ function CharacterSelect.start()
 		table.insert(strengths, { frame = row, gem = gem, label = line })
 	end
 
-	local playButton = UiKit.button(info, "", UDim2.new(1, 0, 0, 42), UDim2.new(0, 0, 1, 0), "Gold")
+	local playButton = UiKit.button(info, "", UDim2.new(1, 0, 0, 42), UDim2.fromScale(0, 1), "Gold")
 	playButton.Name = "Play"
 	playButton.AnchorPoint = Vector2.new(0, 1)
 	playButton.TextScaled = true
