@@ -85,6 +85,40 @@ local function claim(name: string)
 	owners[name] = ServiceState.currentName() -- nil outside a service start (nothing to refuse for)
 end
 
+-- Removes the orphan remotes listed in NetworkConfig.Orphans from the place (an old ReplicatedStorage
+-- "Remotes" folder no script in src/ handles). Only the listed names go; the folder goes too once it is
+-- empty. One log line names what was removed and anything unexpected that was kept.
+local function removeOrphans()
+	local spec = NetworkConfig.Orphans
+	local legacy = ReplicatedStorage:FindFirstChild(spec.FolderName)
+	if not legacy then
+		return
+	end
+	local removed: { string } = {}
+	for _, name in spec.Names do
+		local orphan = legacy:FindFirstChild(name)
+		while orphan and (orphan:IsA("RemoteEvent") or orphan:IsA("RemoteFunction")) do
+			table.insert(removed, `{name} ({orphan.ClassName})`)
+			orphan:Destroy()
+			orphan = legacy:FindFirstChild(name)
+		end
+	end
+	local kept: { string } = {}
+	for _, child in legacy:GetChildren() do
+		table.insert(kept, child.Name)
+	end
+	if #kept == 0 and legacy:IsA("Folder") then
+		legacy:Destroy()
+	end
+	local where = `ReplicatedStorage.{spec.FolderName}`
+	if #removed > 0 then
+		print(`[Remotes] removed {#removed} orphan remote(s) from {where}: {table.concat(removed, ", ")}`)
+	end
+	if #kept > 0 then
+		warn(`[Remotes] {where} still holds {#kept} unlisted item(s), left alone: {table.concat(kept, ", ")}`)
+	end
+end
+
 -- Creates every remote listed in NetworkConfig, hidden from clients for now.
 -- Call once, before any handler is registered.
 function Remotes.init()
@@ -117,6 +151,7 @@ function Remotes.init()
 
 	folder = newFolder
 	initialized = true
+	removeOrphans()
 end
 
 -- Makes the remotes visible to clients. Call last, once every service has started,

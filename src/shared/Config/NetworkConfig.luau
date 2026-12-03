@@ -16,6 +16,15 @@ local NetworkConfig = {
 	FolderName = "CoreRemotes",
 	ClientWaitSeconds = 10, -- how long the client waits for a remote before warning
 
+	-- Orphan remotes left in the place file (QUINN, docs/qa/unify-1202.md): an old "Remotes" folder in
+	-- ReplicatedStorage from before CoreRemotes, holding remotes that no script in src/ creates or
+	-- handles. Clients could still fire them and nothing would answer. The server removes exactly these
+	-- names at boot and logs each one; anything else in that folder is left alone and named in the log.
+	Orphans = {
+		FolderName = "Remotes",
+		Names = { "BuyItem", "OpenShop", "CastSkill", "SkillFx", "ChopFx" },
+	},
+
 	Remotes = {
 		-- Smoke test: the client asks, the server answers with its clock. Safe to keep for QA.
 		Ping = { Kind = "Function", MaxRequests = 2, WindowSeconds = 1 } :: RemoteSpec,
@@ -78,5 +87,7 @@ for _, spec in NetworkConfig.Remotes do
 	table.freeze(spec)
 end
 table.freeze(NetworkConfig.Remotes)
+table.freeze(NetworkConfig.Orphans.Names)
+table.freeze(NetworkConfig.Orphans)
 
 return table.freeze(NetworkConfig)
