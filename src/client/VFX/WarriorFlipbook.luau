@@ -180,7 +180,7 @@ function WarriorFlipbook.play(name: string, options: Options): (() -> ())?
 			return
 		end
 		if follow then
-			if not follow.Parent then
+			if not follow:IsDescendantOf(workspace) then
 				stop()
 				return
 			end
@@ -195,7 +195,10 @@ function WarriorFlipbook.play(name: string, options: Options): (() -> ())?
 		end
 	end
 	connection = RunService.RenderStepped:Connect(step)
-	step()
+	-- the first cell now, without events (an event error here would orphan the loop)
+	image.Image = sheets[first // spec.PerSheet + 1]
+	local cell0 = first % spec.PerSheet
+	image.ImageRectOffset = Vector2.new((cell0 % spec.Cols) * spec.CellW, (cell0 // spec.Cols) * spec.CellH)
 	return stop
 end
 

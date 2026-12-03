@@ -985,9 +985,17 @@ local playStars: (attacker: Instance?) -> ()
 -- A flipbook's Events at `at`: the concept's sounds (this action's budget), shake, light, the
 -- parrier's dim pulse and the stun stars.
 local function flipEvents(at: Vector3, owner: Model?, other: Instance?): Flipbook.OnEvent
+	local budget = if owner then actionSounds[owner] else nil -- this effect's action, not a later one
 	return function(event)
 		if event.Sound then
-			playLayers({ event.Sound }, at, owner)
+			if owner and budget then
+				local current = actionSounds[owner]
+				actionSounds[owner] = budget
+				playLayers({ event.Sound }, at, owner)
+				actionSounds[owner] = current
+			else
+				playLayers({ event.Sound }, at, owner)
+			end
 		elseif event.Shake then
 			shake(event.Shake, at)
 		elseif event.Light then
@@ -1025,7 +1033,7 @@ playStars = function(attacker: Instance?)
 end
 
 -- WN3: the held charge (Spin pick) at the feet, looping until the release or a cancel.
-local charges: { [Model]: () -> () } = setmetatable({}, { __mode = "k" }) :: any
+local charges: { [Model]: (() -> ())? } = setmetatable({}, { __mode = "k" }) :: any
 
 stopCharge = function(character: Model)
 	local stop = charges[character]
@@ -1418,7 +1426,7 @@ local function bubblePart(root: BasePart, colorName: string, material: Enum.Mate
 end
 
 -- WN5 from the concept's frames: the bubble grows, holds while guarding, and shrinks away.
-local guardFlips: { [Model]: () -> () } = setmetatable({}, { __mode = "k" }) :: any
+local guardFlips: { [Model]: (() -> ())? } = setmetatable({}, { __mode = "k" }) :: any
 
 guardCentreOf = function(character: Model, root: BasePart): Vector3
 	return feetOf(character, root) + Vector3.yAxis * (FlipCfg.GuardCentreUp * FlipCfg.KnightStuds)
