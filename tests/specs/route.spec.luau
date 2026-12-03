@@ -47,12 +47,16 @@ return function(T)
 			local d = Vector3.new(next.X - at.X, 0, next.Z - at.Z)
 			local moved = at + d.Unit * math.min(STEP, d.Magnitude)
 			if crossesWall(at, moved) then
-				T.fail(`walked through the wall near ({math.floor(at.X)}, {math.floor(at.Z)}) going to ({to.X}, {to.Z})`)
+				T.fail(
+					`walked through the wall near ({math.floor(at.X)}, {math.floor(at.Z)}) going to ({to.X}, {to.Z})`
+				)
 				return false
 			end
 			at = moved
 		end
-		T.fail(`never reached ({to.X}, {to.Z}) from ({from.X}, {from.Z}): stuck at ({math.floor(at.X)}, {math.floor(at.Z)})`)
+		T.fail(
+			`never reached ({to.X}, {to.Z}) from ({from.X}, {from.Z}): stuck at ({math.floor(at.X)}, {math.floor(at.Z)})`
+		)
 		return false
 	end
 

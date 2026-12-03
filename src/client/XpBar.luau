@@ -332,15 +332,28 @@ function XpBar.start()
 		end
 		return false
 	end
+	local pendingLevel: { level: number, unlocks: { any } }? = nil
 	Net.getEvent("StageEvent").OnClientEvent:Connect(function(kind: any, payload: any)
 		if kind ~= "LevelUp" or type(payload) ~= "table" or type(payload.level) ~= "number" then
 			return
 		end
 		local unlocks = if type(payload.unlocks) == "table" then payload.unlocks else {}
+		-- Asta 3.12: two level ups in the first fight showed two cards, the second up to 25 s late.
+		-- A level up that arrives while one is still waiting joins it: one card, the newest level.
+		if pendingLevel then
+			pendingLevel.level = math.max(pendingLevel.level, payload.level)
+			for _, text in unlocks do
+				table.insert(pendingLevel.unlocks, text)
+			end
+			return
+		end
+		local pending = { level = payload.level, unlocks = table.clone(unlocks) }
+		pendingLevel = pending
 		task.spawn(function()
 			-- a chapter reward's level up arrives with its banner: give the story cards a moment to start
 			task.wait(0.4)
-			local waitUntil = os.clock() + 30 -- a chapter's banners and lines run ~16 s (coordinator 2.12)
+			-- a chapter's banners and lines run ~16 s (coordinator 2.12); Asta 3.12: 30 s read as broken
+			local waitUntil = os.clock() + Bar.StoryWaitSeconds
 			-- free for 1.5 s in a row: the next chapter's lines can follow a short gap after its banner
 			local freeSince: number? = nil
 			local sawBusy = false -- nothing on screen: show at once
@@ -356,7 +369,8 @@ function XpBar.start()
 				end
 				task.wait(0.25)
 			end
-			showCard(payload.level, unlocks)
+			pendingLevel = nil
+			showCard(pending.level, pending.unlocks)
 		end)
 	end)
 

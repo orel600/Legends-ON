@@ -17,6 +17,7 @@ local UiKit = require(script.Parent.UiKit)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
 local RunView = require(script.Parent.RunView)
 
+local Notices = UiConfig.Notices
 local BANNER_SECONDS = 3
 
 local StageHud = {}
@@ -67,7 +68,8 @@ function StageHud.start()
 	-- Small screens, also touch + keyboard ones (Asta 6, 2.12): notices at y 200, under the phone
 	-- tutorial card (y 112-196 at the left) instead of beside it, in a narrow column clear of the
 	-- right-side buttons (gear drops, world boss, Legends Book).
-	if touch or UiKit.compact() then
+	local compactNotices = touch or UiKit.compact()
+	if compactNotices then
 		local notices = UiConfig.Notices
 		hint.Position = UDim2.new(0.5, 0, 0, notices.CompactTop)
 		hint.TextSize = notices.CompactTextSize
@@ -179,8 +181,16 @@ function StageHud.start()
 					burstWait
 				),
 				function()
-					table.insert(hintQueue, 1, text)
-					hintUntil = 0
+					-- Asta 3.12: ~20 notices in the first 24 s of fighting, each one pushing the last off
+					-- the screen at once. Now they queue in order (no repeats), a backlog shows each one
+					-- for less time, and the oldest waiting ones drop past the cap.
+					if text == hint.Text or table.find(hintQueue, text) then
+						return
+					end
+					table.insert(hintQueue, text)
+					while #hintQueue > Notices.MaxQueued do
+						table.remove(hintQueue, 1)
+					end
 				end
 			)
 		end
@@ -213,6 +223,15 @@ function StageHud.start()
 	end
 
 	RunService.RenderStepped:Connect(function(dt: number)
+		-- Asta 3.12: phone notices sat under the tutorial card (left, y 112-196): lower while it shows
+		if compactNotices then
+			local step = Players.LocalPlayer:GetAttribute("TutorialStep")
+			local tutorial = type(step) == "number" and step < UiConfig.Tutorial.DoneStep
+			local top = if tutorial then Notices.TutorialTop else Notices.CompactTop
+			if hint.Position.Y.Offset ~= top then
+				hint.Position = UDim2.new(0.5, 0, 0, top)
+			end
+		end
 		local cardUp = levelCardUp()
 		hint.Visible = not cardUp
 		if cardUp and hint.Text ~= "" then
@@ -259,7 +278,8 @@ function StageHud.start()
 			local nextHint = table.remove(hintQueue, 1)
 			if nextHint then
 				hint.Text = nextHint
-				hintUntil = os.clock() + WaveConfig.CreatureHintSeconds
+				hintUntil = os.clock()
+					+ (if #hintQueue > 0 then Notices.BusySeconds else WaveConfig.CreatureHintSeconds)
 			else
 				hint.Text = ""
 			end

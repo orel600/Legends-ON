@@ -117,7 +117,15 @@ local UiConfig = {
 
 	-- Zora 2 (2.12, Nir's phone video): at y 200 a two-line notice (72 tall) ran onto the coin counter.
 	-- CompactTop = px from the top (StageHud has no UIScale), height = two lines of 18.
-	Notices = { CompactMaxWidth = 400, CompactTextSize = 18, CompactHeight = 48, CompactTop = 160 },
+	Notices = {
+		CompactMaxWidth = 400,
+		CompactTextSize = 18,
+		CompactHeight = 48,
+		CompactTop = 160,
+		TutorialTop = 204, -- phones while the tutorial card shows (left, y 112-196): just under it
+		MaxQueued = 3, -- Asta 3.12 (20 notices in 24 s): past this many waiting, the oldest is dropped
+		BusySeconds = 1.8, -- each notice's time on screen while more are waiting (else 4 s)
+	},
 
 	-- Every HUD ScreenGui gets a UIScale: screen short side / ReferenceShortSide, clamped, times the
 	-- player's UI size setting. A phone in landscape (~390 px short side) lands near MinScale.

@@ -129,6 +129,11 @@ local function track(model: Model)
 		while not bones and tries < ZoneMonsterConfig.BoneWaitTries and model.Parent ~= nil do
 			tries += 1
 			task.wait(ZoneMonsterConfig.BoneWaitSeconds)
+			-- the first Visual seen can be a look the server swapped out right after (Asta 3.12)
+			local current = model:FindFirstChild(ModelSwapConfig.VisualName)
+			if current then
+				visual = current
+			end
 			bones = collectBones(visual)
 		end
 		if not bones then

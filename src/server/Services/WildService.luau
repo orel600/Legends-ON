@@ -19,6 +19,7 @@ local TownConfig = require(ReplicatedStorage.Shared.Config.TownConfig)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
 local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
 local WildConfig = require(ReplicatedStorage.Shared.Config.WildConfig)
+local ZoneMonsterConfig = require(ReplicatedStorage.Shared.Config.ZoneMonsterConfig)
 local WildLooksConfig = require(ReplicatedStorage.Shared.Config.WildLooksConfig)
 local WildMotionConfig = require(ReplicatedStorage.Shared.Config.WildMotionConfig)
 local ArenaService = require(script.Parent.ArenaService)
@@ -399,8 +400,13 @@ local function dress(model: Model)
 		return
 	end
 	-- A real model for this look (wild only): replaces the greybox and the pieces.
+	-- Asta 3.12: not where this camp wears a zone monster (Bog W2 = Bogspitter): ZoneMonsterService
+	-- swapped the toad out a frame later but the creature kept the WildCreatureAnimator tag, so both
+	-- animators gave up and the spitters never moved.
+	local zoneTypes = ZoneMonsterConfig.Camps[campByRoom[room].def.Id]
+	local zoneMonster = zoneTypes ~= nil and zoneTypes[typeId] ~= nil
 	local def = WaveConfig.CreatureTypes[typeId]
-	if look.Model and def and ModelSwap.hasCreatureTemplate(look.Model) then
+	if look.Model and def and not zoneMonster and ModelSwap.hasCreatureTemplate(look.Model) then
 		if ModelSwap.applyCreature(model, typeId, def.Role, root, look.Model, look.ModelSize) then
 			model:SetAttribute("WindupFillTransparency", 0.8) -- keeps the model readable in the windup flash
 			model:SetAttribute("DisplayName", look.Name)

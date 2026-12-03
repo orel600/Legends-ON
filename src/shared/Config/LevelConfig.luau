@@ -83,6 +83,7 @@ local LevelConfig = {
 		FillSeconds = 0.35,
 		GainSeconds = 1.1, -- "+N XP" floats up this long
 		PopupSeconds = 2.6, -- the "LEVEL UP" card stays this long
+		StoryWaitSeconds = 14, -- a LEVEL UP card waits at most this long for story lines to finish (was 30)
 	},
 }
 
