@@ -34,10 +34,12 @@ STANDING APPROVAL (Orel, 3.12.2026, through MAX)
 - A MAX relay is enough for: pushing non-main branches (git push -u origin <branch>, never main), connecting Rojo,
   and using Studio (Play, test scripts, computer-use clicks in Roblox Studio) for tests. main, publishing to the
   live game, money, deletions and secrets stay Orel's own.
-- Rojo: one fixed serve, `rojo serve --port 34875`, from your QA worktree (roblox-game-quinn-chase). To test another
-  branch, keep that serve running and `git checkout --detach <commit>` in the worktree: Rojo live-syncs the change and
-  the plugin stays connected (checked 3.12). Don't start a second serve. Only after a Studio restart may the plugin
-  need its Connect clicked once (port 34875).
+- Rojo (procedure adopted 3.12.2026): exactly one serve on port 34875 (check `netstat -ano | findstr :34875`).
+  NEVER git checkout / switch / reset / pull in the worktree a serve is watching: rojo 7.7.1 panics on deleted files
+  (change_processor.rs:179), and the plugin drops and never retries. Use one worktree per branch under test
+  (roblox-game-qa-<branch>, branch checked out at creation). To switch: stop the current serve, then start
+  `rojo serve --port 34875` in the other worktree. After any serve restart, ask MAX for a reconnect. Before testing,
+  verify the sync: in Edit, `#<script>.Source` must equal the file's byte size on disk.
 - Solo Play loads Orel's real save (player_11982446898). Snapshot it (server execute_luau GetAsync on PlayerData_v1)
   before the test. To restore it: start Play, wait for the profile to load, UpdateAsync the snapshot's data with
   lock = { jobId = "qa-restore", time = os.time() - 285 } (a foreign lock that expires in about 15 s, so the live
