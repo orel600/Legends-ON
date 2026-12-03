@@ -254,10 +254,15 @@ local UiConfig = {
 		-- Playtest 3.12: at the forge the quest lines covered the card's title and coin count, and the
 		-- daily card sat on its rows. While one of these side cards is open, these step aside too.
 		SideCards = { "ForgeCard", "ShopCard" },
-		HideUnderSideCard = { "StoryLine", "BountyLine", "ErrandLine", "QuestTracker", "DailyCard" },
+		-- GatherBag too (Asta 3, PR #142: on phones it overlapped the forge card's ARMOR cost line), and
+		-- the supplies strip (ShopCard.Supplies, hidden by HudVisibility: it lives in the ShopCard gui).
+		HideUnderSideCard = { "StoryLine", "BountyLine", "ErrandLine", "QuestTracker", "DailyCard", "GatherBag" },
 		-- Asta 3 (PR #141): a story line card (StoryCard.Line) peeked out from behind the forge card. A
 		-- story line wins: the side cards step aside while one is spoken, and come back after.
 		HideUnderStoryLine = { "ForgeCard", "ShopCard" },
+		-- ...also under the chapter banner (StoryCard.Banner), and for this long after either goes, so the
+		-- card doesn't flash back between two lines (Asta 3, PR #142: 0.14 s gap).
+		StoryHoldSeconds = 0.3,
 		HideWhileModal = {
 			"PartyHud",
 			"FriendInvite",

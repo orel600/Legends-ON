@@ -168,6 +168,7 @@ function ShopCard.start()
 	local coins = UiConfig.Coins
 	local chipHeight = if compact then 22 else 26
 	local strip = Instance.new("Frame")
+	strip.Name = "Supplies" -- HudVisibility hides it while a side card (forge / shop) is open
 	strip.AnchorPoint = Vector2.new(1, 1)
 	strip.Position = if compact
 		then coins.CompactPosition - UDim2.fromOffset(

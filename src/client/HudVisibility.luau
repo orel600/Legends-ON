@@ -92,6 +92,7 @@ function HudVisibility.start()
 	for _, name in UiConfig.Hud.HideUnderStoryLine do
 		underStory[name] = true
 	end
+	local storyHeldUntil = 0
 	local hideUntilDone: { [string]: boolean } = {}
 	for _, name in UiConfig.Tutorial.HideOnPhoneUntilDone do
 		hideUntilDone[name] = true
@@ -109,7 +110,15 @@ function HudVisibility.start()
 			or juiceBannerShown(gui, "StreakBanner")
 			or juiceBannerShown(gui, "SlainBanner")
 		local card = sideCardOpen()
-		local storyLine = shown(gui, "StoryCard", "Line")
+		if shown(gui, "StoryCard", "Line") or shown(gui, "StoryCard", "Banner") then
+			storyHeldUntil = os.clock() + UiConfig.Hud.StoryHoldSeconds
+		end
+		local storyLine = os.clock() < storyHeldUntil
+		local shopGui = gui:FindFirstChild("ShopCard")
+		local supplies = if shopGui then shopGui:FindFirstChild("Supplies") else nil
+		if supplies and supplies:IsA("GuiObject") and supplies.Visible == card then
+			supplies.Visible = not card
+		end
 		for _, name in UiConfig.Hud.HideWhileModal do
 			local wanted = not modal
 				and not (learning and hideUntilDone[name])
