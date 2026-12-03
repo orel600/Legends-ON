@@ -67,33 +67,38 @@
   "meshes": {
     "SlashCrescent": {
       "file": "assets/vfx/warrior/meshes/M_SlashCrescent.fbx",
-      "meshId": "rbxassetid://127416463888308",
-      "modelAssetId": "138443991367025",
-      "importedSize": "83.485,138.005,0.001"
+      "meshId": "rbxassetid://71123160055974",
+      "modelAssetId": "111203667360353",
+      "importedSize": "1238.926,0.001,2048",
+      "source": "art/warrior-fx-assets @ e221241 (v2)"
     },
     "ShockRing": {
       "file": "assets/vfx/warrior/meshes/M_ShockRing.fbx",
-      "meshId": "rbxassetid://138226410765266",
-      "modelAssetId": "72988207609561",
-      "importedSize": "200,200,0.001"
+      "meshId": "rbxassetid://80517210484854",
+      "modelAssetId": "140469959939215",
+      "importedSize": "2048,0.001,2048",
+      "source": "art/warrior-fx-assets @ e221241 (v2)"
     },
     "extra:ImpactCrescent": {
       "file": "assets/vfx/warrior/meshes/M_ImpactCrescent.fbx",
-      "meshId": "rbxassetid://78518870461766",
-      "modelAssetId": "96350545283739",
-      "importedSize": "57.314,83.984,0.001"
+      "meshId": "rbxassetid://105367208368892",
+      "modelAssetId": "115317372840359",
+      "importedSize": "1397.626,0.001,2048",
+      "source": "art/warrior-fx-assets @ e221241 (v2)"
     },
     "extra:ParryStarRing": {
       "file": "assets/vfx/warrior/meshes/M_ParryStarRing.fbx",
-      "meshId": "rbxassetid://110575293823086",
-      "modelAssetId": "95365325094425",
-      "importedSize": "229.5,229.5,0.001"
+      "meshId": "rbxassetid://103107993096013",
+      "modelAssetId": "83477868636444",
+      "importedSize": "2048,0.001,2048",
+      "source": "art/warrior-fx-assets @ e221241 (v2)"
     },
     "extra:GroundCrack": {
       "file": "assets/vfx/warrior/meshes/M_GroundCrack.fbx",
-      "meshId": "rbxassetid://82153238687673",
-      "modelAssetId": "102093577694781",
-      "importedSize": "177.582,183.556,0.001"
+      "meshId": "rbxassetid://108040246197312",
+      "modelAssetId": "115228553501169",
+      "importedSize": "1981.34,0.001,2048",
+      "source": "art/warrior-fx-assets @ e221241 (v2)"
     }
   },
   "animations": {
@@ -128,7 +133,7 @@
   },
   "notes": [
     "Use imageId, not decalId (a Decal id renders blank).",
-    "Meshes import at FBX centimetre scale and lying in the XY plane (Z = 0.001), not XZ: set MeshPart.Size explicitly (e.g. SlashCrescent radius 1 stud) and rotate 90 deg about X.",
+    "Meshes v2 (e221241) import flat in the XZ plane (Y up), but the x100 export hits Roblox's 2048 import clamp: proportions are right, absolute size is not. Set MeshPart.Size explicitly (e.g. SlashCrescent radius 1 stud). v1 ids are superseded.",
     "Animation Hit1_Strike checked in Studio: 7 keyframes, 1 'Hit' KeyframeMarker."
   ]
 }
