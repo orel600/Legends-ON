@@ -12,6 +12,7 @@
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local ClassSkillConfig = require(ReplicatedStorage.Shared.Config.ClassSkillConfig)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
@@ -77,8 +78,17 @@ local function savedRecord(player: Player): { V: number, ByClass: { [string]: { 
 	return data.SkillLoadout
 end
 
+-- Studio QA only ("/dbg skill level <n>" / "force"): a session level for the skill unlocks, never
+-- saved and never the hero's real level (no edit to Orel's save).
+local DEBUG_LEVEL = "DebugSkillLevel"
+
 local function heroLevel(player: Player): number
-	return LevelService.getLevel(player)
+	local level = LevelService.getLevel(player)
+	local override = player:GetAttribute(DEBUG_LEVEL)
+	if RunService:IsStudio() and type(override) == "number" then
+		return math.max(level, override)
+	end
+	return level
 end
 
 -- Recomputes the buttons and writes SkillSlot1..N (server attributes the client reads).
@@ -921,6 +931,28 @@ function ClassSkillService.debug(player: Player, args: { string })
 				player
 			)}`
 		)
+	elseif sub == "level" then
+		local value = tonumber(args[2])
+		player:SetAttribute(DEBUG_LEVEL, value)
+		refresh(player)
+		print(
+			`[Skill] skill unlock level {if value then value else "back to the real one"} | buttons {debugSlots(player)}`
+		)
+	elseif sub == "force" then
+		-- casts skill `id` now (any level, any button, cooldowns apply); the saved loadout is untouched
+		local id = args[2] or ""
+		local info = SkillSlots.info(id, player:GetAttribute("Gear_Weapon"))
+		if not info then
+			warn(`[Skill] force: no skill "{id}" (ids: /dbg skill list after /dbg skill level 99)`)
+			return
+		end
+		local here = root.Position
+		local target = monstersNear(here, 40)[1]
+		local aim = if target then (target:GetPivot().Position - here) else root.CFrame.LookVector
+		aim = Vector3.new(aim.X, 0, aim.Z)
+		aim = if aim.Magnitude > 0.01 then aim.Unit else root.CFrame.LookVector
+		local reason = AttackService.tryStartAction(character, info.ActionId, aim, target)
+		print(`[Skill] force {id} ({info.ActionId}) -> {reason or "STARTED"}`)
 	elseif sub == "set" then
 		-- the same path as a tap on the Skills screen
 		local slot = tonumber(args[2])

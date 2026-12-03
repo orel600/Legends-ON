@@ -143,6 +143,7 @@ local function setTankArmed(character: Model, armed: boolean)
 	local rope = folder:FindFirstChild("HandChain")
 	if rope and rope:IsA("RopeConstraint") then
 		rope.Enabled = armed
+		rope.Visible = armed -- (a disabled rope still draws: QUINN 12.03 saw two chains on the back)
 	end
 	character:SetAttribute(Visuals.ArmedAttribute, if armed then true else nil)
 end
@@ -288,8 +289,8 @@ local function attachTank(character: Model)
 		rope.Attachment0 = ends.Right
 		rope.Attachment1 = ends.Left
 		rope.Length = Visuals.HandChainLength
-		rope.Visible = true
-		rope.Thickness = Visuals.ChainThickness
+		rope.Visible = false
+		rope.Thickness = Visuals.HandChainThickness
 		rope.Color = BrickColor.new(Visuals.ChainColor)
 		rope.Enabled = false
 		rope.Parent = folder

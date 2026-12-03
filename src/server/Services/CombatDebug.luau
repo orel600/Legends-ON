@@ -457,7 +457,7 @@ local function run(player: Player, text: string)
 				.. " | dummyguard | dummyattack <action> | dummyloop <action> <s> | dummystop | ping <ms>|off | kit <name>|none"
 				.. " | kit show | kit <ChainLength|Combo|EarthBreaker|HookMode|Guard> <value>"
 				.. " | stage start|stop | wave <n> | killall | freeze | spawn <W1..W10> [n] | room <n>"
-				.. " | skill list|set|use|state|arena|weapon"
+				.. " | skill list|set|use|state|arena|weapon|level <n>|force <id>"
 		)
 	end
 end

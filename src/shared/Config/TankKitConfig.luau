@@ -123,6 +123,7 @@ local TankKitConfig = {
 		RingDiameter = 0.8,
 		RingThickness = 0.2,
 		ChainThickness = 0.15,
+		HandChainThickness = 0.32, -- the chain between the fists, thick enough to read on a phone
 		RodColor = Color3.fromRGB(45, 40, 50),
 		BallColor = Color3.fromRGB(60, 30, 80), -- black-purple
 		ChainColor = Color3.fromRGB(150, 150, 160),

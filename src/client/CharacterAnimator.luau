@@ -141,7 +141,7 @@ local function relocomote(rig: Rig)
 		return
 	end
 	local again: { AnimationTrack } = {}
-	for source, pair in rig.pairs do
+	for source in rig.pairs do
 		local animation = source.Animation
 		local holder = if animation then animation.Parent else nil
 		if holder and names[holder.Name] ~= nil then
