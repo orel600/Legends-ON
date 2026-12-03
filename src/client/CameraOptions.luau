@@ -38,7 +38,9 @@ local viewText: (which: string) -> string -- the touch toggle's face (defined be
 
 local function isNormalCamera(): boolean
 	local camera = workspace.CurrentCamera
-	return camera ~= nil and camera.CameraType == Enum.CameraType.Custom
+	-- Track = a phone camera drag in progress (TouchCameraDrag): still the normal camera
+	local kind = if camera then camera.CameraType else nil
+	return kind == Enum.CameraType.Custom or kind == Enum.CameraType.Track
 end
 
 local function applyThirdPerson()
@@ -304,9 +306,11 @@ function CameraOptions.start()
 		end
 	end)
 
-	if UserInputService.TouchEnabled and CameraConfig.TouchButtonEnabled then
-		buildTouchButton()
-	elseif CameraConfig.ShowHint then
+	if UserInputService.TouchEnabled then
+		if CameraConfig.TouchButtonEnabled then
+			buildTouchButton()
+		end
+	elseif CameraConfig.ShowHint then -- the "B: first / third person" hint is for keyboards only
 		buildHint()
 	end
 end
