@@ -20,6 +20,9 @@
 --   /dbg wfx wn1 <slash> <impact>   the WN1 pilot's systems (slash flipbook|beam|mesh, impact
 --                                   flipbook|particles|mesh; "reset" = the config's pick)
 --   /dbg wfx wn1 samples        every WN1 sample in turn, one combo each, its name on screen
+--   /dbg wfx layers a | b | reset   the layers over WN2-WN6 / Cry / Skyfall: rings by Mesh (a) or
+--                                   by particles plus the Lunge Beam streak (b)
+--   /dbg wfx layers samples     every action in sample A, then in sample B, the name on screen
 --
 -- You must be the Warrior ("/dbg kit warrior"). A dummy is spawned in front of you when none is near.
 -- The switches are ReplicatedStorage attributes, which WarriorFX reads only in Studio.
@@ -331,6 +334,18 @@ function Harness.run(player: Player, character: Model, args: { string })
 			warn("[WFX] usage: /dbg wfx wn1 flipbook|beam|mesh [flipbook|particles|mesh] | reset | samples")
 		end
 		return
+	elseif sub == "layers" and string.lower(args[2] or "") ~= "samples" then
+		local pick = string.upper(args[2] or "")
+		if pick == "A" or pick == "B" then
+			ReplicatedStorage:SetAttribute("LayerSample", pick)
+			print(`[WFX] layers: sample {pick}`)
+		elseif pick == "RESET" then
+			ReplicatedStorage:SetAttribute("LayerSample", nil)
+			print("[WFX] layers: the config's sample")
+		else
+			warn("[WFX] usage: /dbg wfx layers a|b|reset|samples")
+		end
+		return
 	elseif sub == "log" then
 		ReplicatedStorage:SetAttribute("WarriorFXLog", string.lower(args[2] or "") ~= "off")
 		print(`[WFX] log {ReplicatedStorage:GetAttribute("WarriorFXLog")}`)
@@ -338,8 +353,11 @@ function Harness.run(player: Player, character: Model, args: { string })
 	end
 	if sub == "wn1" then
 		sub = "wn1samples"
+	elseif sub == "layers" then
+		sub = "layersamples"
 	end
 	local valid = sub == "wn1samples"
+		or sub == "layersamples"
 		or sub == "combo"
 		or sub == "guard"
 		or sub == "blocked"
@@ -378,6 +396,33 @@ function Harness.run(player: Player, character: Model, args: { string })
 		local ok, err = pcall(function()
 			if sub == "wn1samples" then
 				samples(player, character, root, dummy)
+			end
+			if sub == "layersamples" then
+				-- every layered action in sample A, then B (skill cooldowns apply: a skill still cooling
+				-- down prints its reason and the run goes on)
+				for _, pick in { "A", "B" } do
+					ReplicatedStorage:SetAttribute("LayerSample", pick)
+					for _, step in LayersCfg.LayerActions do
+						label(player, `Layers sample {pick}: {step}`)
+						print(`[WFX] layers {pick}: {step}`)
+						if step == "combo" then
+							combo(character, root, dummy)
+						elseif step == "special" then
+							cast(character, root, dummy, "WarriorSpecial")
+						elseif step == "charge" then
+							charge(character, root, dummy)
+						elseif step == "blocked" then
+							blocked(character, dummy)
+						elseif step == "parry" then
+							parry(character, dummy)
+						elseif SKILLS[step] then
+							cast(character, root, dummy, SKILLS[step])
+						end
+						task.wait(Harness.GapSeconds)
+					end
+				end
+				label(player, nil)
+				ReplicatedStorage:SetAttribute("LayerSample", nil)
 			end
 			if sub == "combo" or sub == "all" then
 				combo(character, root, dummy)

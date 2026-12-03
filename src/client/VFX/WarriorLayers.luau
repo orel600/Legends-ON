@@ -511,4 +511,209 @@ function WarriorLayers.wn1(cut: number, ctx: Context)
 	end)
 end
 
+-- ── over the other flipbooks (WN2-WN6, Battle Cry, Skyfall) ───────────────────────────────
+-- WarriorLayersConfig.Over[<flipbook>]: layers that play with that flipbook (the base). Where two
+-- systems could draw the same layer (the shock rings), the sample picks one: "A" = Mesh + Tween,
+-- "B" = ParticleEmitter (and B adds the Beam streak on WN4).
+
+export type OverContext = {
+	at: Vector3, -- the flipbook's anchor in the world
+	feet: Vector3?, -- the owner's feet (ground rings)
+	look: Vector3?, -- the owner's flat facing (streaks)
+	from: Vector3?, -- where a dash started (WN4)
+	timeScale: number,
+	isLocal: boolean, -- whose screen gets the grade
+}
+
+function WarriorLayers.sample(): string
+	return choice("LayerSample", Cfg.Sample, { "A", "B" })
+end
+
+local function planeAxes(normal: Vector3): (Vector3, Vector3)
+	local a = normal:Cross(Vector3.yAxis)
+	if a.Magnitude < 0.01 then
+		a = normal:Cross(Vector3.xAxis)
+	end
+	a = a.Unit
+	return a, normal:Cross(a).Unit
+end
+
+local function cameraNormal(at: Vector3): Vector3
+	local camera = workspace.CurrentCamera
+	local n = if camera then camera.CFrame.Position - at else Vector3.zAxis
+	return if n.Magnitude > 0.01 then n.Unit else Vector3.zAxis
+end
+
+-- Sparks / embers / dust (ParticleEmitter), all at once.
+local function burstAt(at: Vector3, spec: any, timeScale: number)
+	local holder = holderAt(at, 3 / timeScale)
+	for i, name in spec.Colors do
+		local e = emitter(holder, {
+			Texture = if spec.Smoke then SMOKE_TEXTURE else SPARK_TEXTURE,
+			Color = ColorSequence.new(color(name)),
+			LightEmission = glow(name),
+			Size = NumberSequence.new(spec.Size, spec.EndSize or 0),
+			Transparency = NumberSequence.new(spec.Transparency or 0, 1),
+			Lifetime = NumberRange.new(spec.Lifetime[1] / timeScale, spec.Lifetime[2] / timeScale),
+			Speed = NumberRange.new(spec.Speed[1] * timeScale, spec.Speed[2] * timeScale),
+			SpreadAngle = Vector2.new(spec.Spread or 180, spec.Spread or 180),
+			Acceleration = Vector3.new(0, (spec.Gravity or 0) * timeScale * timeScale, 0),
+			Drag = spec.Drag or 3,
+			Rotation = NumberRange.new(0, 360),
+		})
+		local share = math.floor(spec.Count / #spec.Colors) + (if i <= spec.Count % #spec.Colors then 1 else 0)
+		e:Emit(share)
+	end
+end
+
+-- A shock ring flying outward in a plane: parts tweened (Mesh) or particles shot round (Particles).
+local function ringAt(centre: Vector3, normal: Vector3, spec: any, timeScale: number, system: string)
+	local u, v = planeAxes(normal)
+	local seconds = spec.Seconds / timeScale
+	local n = spec.Pieces or 20
+	if system == "Particles" then
+		local holder = holderAt(centre, seconds + 1)
+		local e = emitter(holder, {
+			Texture = SPARK_TEXTURE,
+			Color = ColorSequence.new(color(spec.Color)),
+			LightEmission = glow(spec.Color),
+			Size = NumberSequence.new(spec.Thick * 2.2, spec.Thick * 0.6),
+			Transparency = NumberSequence.new(0, 1),
+			Lifetime = NumberRange.new(seconds),
+			Speed = NumberRange.new((spec.Reach - spec.Radius) / seconds),
+			SpreadAngle = Vector2.new(0, 0),
+			Drag = 0,
+		})
+		for k = 1, n * 2 do
+			local a = (k / (n * 2)) * math.pi * 2
+			local dir = u * math.cos(a) + v * math.sin(a)
+			local p = centre + dir * spec.Radius
+			holder.WorldCFrame = CFrame.fromMatrix(p, dir:Cross(normal).Unit, dir)
+			e:Emit(1)
+		end
+		return
+	end
+	for k = 1, n do
+		local a = (k / n) * math.pi * 2
+		local dir = u * math.cos(a) + v * math.sin(a)
+		local from = centre + dir * spec.Radius
+		local to = centre + dir * spec.Reach
+		local chord = 2 * math.pi * spec.Radius / n
+		local part = fxPart(
+			"WarriorLayerRing",
+			Vector3.new(chord, spec.Thick, 0.05),
+			CFrame.fromMatrix(from, dir:Cross(normal).Unit, dir),
+			color(spec.Color),
+			if glow(spec.Color) > 0 then Enum.Material.Neon else Enum.Material.SmoothPlastic
+		)
+		TweenService:Create(part, TweenInfo.new(seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			CFrame = CFrame.fromMatrix(to, dir:Cross(normal).Unit, dir),
+			Size = Vector3.new(2 * math.pi * spec.Reach / n, spec.Thick * 0.3, 0.05),
+			Transparency = 1,
+		}):Play()
+		Debris:AddItem(part, seconds + 0.2)
+	end
+end
+
+-- A streak along a dash (Beam): red body, cyan core, thinning away.
+local function streakBeam(from: Vector3, to: Vector3, spec: any, timeScale: number)
+	local seconds = spec.Seconds / timeScale
+	local a0 = holderAt(from, seconds + 0.5)
+	local a1 = holderAt(to, seconds + 0.5)
+	local beams = {}
+	for _, layer in { { spec.Color, spec.Width }, { spec.Core, spec.Width * 0.3 } } do
+		local beam = Instance.new("Beam")
+		beam.Name = "WarriorLayerStreak"
+		beam.Attachment0 = a0
+		beam.Attachment1 = a1
+		beam.FaceCamera = true
+		beam.Width0 = layer[2] * 0.2
+		beam.Width1 = layer[2]
+		beam.Color = ColorSequence.new(color(layer[1]))
+		beam.LightEmission = glow(layer[1])
+		beam.LightInfluence = 0
+		beam.Transparency = NumberSequence.new(1, 0)
+		beam.Parent = a0
+		table.insert(beams, beam)
+	end
+	animate(spec.Seconds, timeScale, function(elapsed)
+		local alpha = 1 - elapsed / spec.Seconds
+		for _, beam in beams do
+			beam.Transparency = NumberSequence.new(1, 1 - alpha)
+		end
+	end, function() end)
+end
+
+-- The screen grade (Bloom + ColorCorrection under the camera).
+local function postGrade(spec: any, timeScale: number)
+	local camera = workspace.CurrentCamera
+	if not camera then
+		return
+	end
+	local seconds = spec.Seconds / timeScale
+	local correction = Instance.new("ColorCorrectionEffect")
+	correction.Name = "WarriorLayerGrade"
+	correction.Brightness = spec.Brightness or 0
+	correction.Contrast = spec.Contrast or 0
+	correction.Saturation = spec.Saturation or 0
+	correction.TintColor = Color3.new(1, 1, 1):Lerp(color(spec.Tint or "Core"), 0.15)
+	correction.Parent = camera
+	local bloom = Instance.new("BloomEffect")
+	bloom.Name = "WarriorLayerBloom"
+	bloom.Intensity = spec.Bloom or 0
+	bloom.Size = 24
+	bloom.Threshold = 0.8
+	bloom.Parent = camera
+	local info = TweenInfo.new(seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	TweenService:Create(correction, info, {
+		Brightness = 0,
+		Contrast = 0,
+		Saturation = 0,
+		TintColor = Color3.new(1, 1, 1),
+	}):Play()
+	TweenService:Create(bloom, info, { Intensity = 0 }):Play()
+	Debris:AddItem(correction, seconds + 0.2)
+	Debris:AddItem(bloom, seconds + 0.2)
+end
+
+-- The layers over flipbook `name` (nothing when it has none).
+function WarriorLayers.over(name: string, ctx: OverContext)
+	local spec = Cfg.Over[name]
+	if not spec or not Cfg.OverEnabled then
+		return
+	end
+	local sample = WarriorLayers.sample()
+	local ts = ctx.timeScale
+	local function later(delay: number?, fn: () -> ())
+		if delay and delay > 0 then
+			task.delay(delay / ts, fn)
+		else
+			fn()
+		end
+	end
+	for _, b in spec.Bursts or {} do
+		later(b.Delay, function()
+			local at = if b.AtFeet and ctx.feet then ctx.feet + Vector3.yAxis * 0.3 else ctx.at
+			burstAt(at, b, ts)
+		end)
+	end
+	for _, r in spec.Rings or {} do
+		later(r.Delay, function()
+			local ground = r.Plane == "Ground"
+			local centre = if ground and ctx.feet then ctx.feet + Vector3.yAxis * 0.15 else ctx.at
+			local normal = if ground then Vector3.yAxis else cameraNormal(centre)
+			ringAt(centre, normal, r, ts, if sample == "B" then "Particles" else "Mesh")
+		end)
+	end
+	if spec.Streak and sample == "B" and ctx.from and ctx.feet then
+		local up = Vector3.yAxis * (spec.Streak.Up or 3)
+		streakBeam(ctx.from + up, ctx.feet + up, spec.Streak, ts)
+	end
+	if spec.Post and ctx.isLocal then
+		later(spec.Post.Delay, function()
+			postGrade(spec.Post, ts)
+		end)
+	end
+end
+
 return WarriorLayers

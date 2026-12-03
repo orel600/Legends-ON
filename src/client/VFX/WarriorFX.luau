@@ -1116,6 +1116,10 @@ local function onStrike(character: Model, actionId: string)
 				end
 			end
 		end
+		if spec.Anchor == "Chest" then
+			at = feet + Vector3.yAxis * (FlipCfg.KnightStuds * 0.5)
+		end
+		at += Vector3.yAxis * (spec.Up or 0)
 		stopCharge(character) -- (the Spin release takes over from the held charge)
 		-- WN1 pilot (WarriorLayers): the cut from the picked system; the concept's frames then only
 		-- keep the clock (sounds, shake, light) unless the Flipbook sample is picked.
@@ -1131,6 +1135,18 @@ local function onStrike(character: Model, actionId: string)
 			hidden = layered and Layers.wn1Slash() ~= "Flipbook",
 		})
 		flipped = stop ~= nil
+		if flipped and not layered then
+			-- the other systems' layers over this base flipbook (WarriorLayersConfig.Over)
+			local dash = if action and action.Lunge then action.Lunge.Distance else 0
+			Layers.over(flipName, {
+				at = at,
+				feet = feet,
+				look = look,
+				from = feet - look * dash,
+				timeScale = timeScale(),
+				isLocal = local_,
+			})
+		end
 		if layered and flipped then
 			Layers.wn1(cut :: number, {
 				feet = feet,
@@ -1414,6 +1430,11 @@ local function onHit(payload: { [string]: any })
 		-- WN2: the concept's hit, on every other Warrior hit (the action keeps its own swing)
 		local owner = if typeof(attacker) == "Instance" and attacker:IsA("Model") then attacker else nil
 		Flipbook.play(FlipCfg.Hit, { at = hitPos, timeScale = timeScale(), onEvent = flipEvents(hitPos, owner, nil) })
+		Layers.over(FlipCfg.Hit, {
+			at = hitPos,
+			timeScale = timeScale(),
+			isLocal = owner ~= nil and owner == Players.LocalPlayer.Character,
+		})
 		local spec = Cfg.Impacts[recipe]
 		hitFlash(if spec then spec.HitFlash else nil, payload.target)
 		return
@@ -1454,6 +1475,7 @@ local function onGuarded(payload: { [string]: any })
 			follow = guard,
 			onEvent = flipEvents(at, target, nil),
 		})
+		Layers.over(name, { at = at, timeScale = timeScale(), isLocal = false })
 		return
 	end
 	if WarriorFX.ownsHit(payload) then
@@ -1491,6 +1513,7 @@ local function onParried(payload: { [string]: any })
 			mirrored = hitter ~= nil and Flipbook.goesLeft(parrier.Position, hitter.Position),
 			onEvent = flipEvents(at, target :: Model, payload.attacker),
 		})
+		Layers.over(name, { at = at, timeScale = timeScale(), isLocal = false })
 		local spec = Cfg.Impacts.Parried
 		hitFlash(if spec then spec.HitFlash else nil, payload.attacker)
 		return
