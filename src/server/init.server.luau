@@ -9,6 +9,7 @@ local RateLimiter = require(Services.RateLimiter)
 local PlayerService = require(Services.PlayerService)
 local PlayerData = require(Services.PlayerData)
 local HealthService = require(Services.HealthService)
+local HitPos = require(Services.HitPos)
 local CharacterService = require(Services.CharacterService)
 local ActionState = require(Services.ActionState)
 local AttackService = require(Services.AttackService)
@@ -122,6 +123,14 @@ HealthService.onDamaged(function(target: HealthService.Combatant, amount: number
 		attacker = info.attacker,
 		actionId = info.actionId,
 		lingering = info.lingering, -- burns / wall ticks: clients skip the hit impact VFX
+		-- WarriorFX (Phase 2 step 1), additive: where the blow landed and what kind it was.
+		-- "blocked" = a guard took part of it; a parried hit deals 0 and never gets here (GuardService
+		-- sends "Parried" instead). Still one remote per hit.
+		hitPos = HitPos.of(target.model, info.attacker),
+		hitType = if info.guardResult == "guard"
+			then "blocked"
+			elseif info.crit or info.boosted then "crit"
+			else "normal",
 		crit = info.crit, -- CritService: big gold number
 		critDamage = if info.crit then info.critDamage else nil, -- a killing crit shows its full damage
 		armored = info.armored, -- Asta 3.12: armor cut the hit; the hitter's client says how to break it

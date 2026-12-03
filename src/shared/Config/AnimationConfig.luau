@@ -56,6 +56,10 @@ local AnimationConfig = {
 	PlainClipGripBlendSeconds = 0.1, -- into (at most half the windup) and out of that hold
 	PlainClipGripHoldSeconds = 0.3, -- kept this long after a swing (a combo's next hit continues it)
 	StudioLocalClips = true, -- Studio: register the KeyframeSequences locally (false = Studio acts live)
+	-- Studio only: the local KeyframeSequences WIN over the uploaded ids of the same name, so the
+	-- Warrior demo (Orel 3.12: "everything new") plays ARI's v2 clips before they are uploaded.
+	-- false = the uploaded id wins, as a live server plays it.
+	StudioPreferLocalClips = true,
 	-- ReplicatedStorage.<each of these> (default.project.json mounts one folder per kit).
 	StudioClipsFolders = { "WarriorClips", "TankClips", "ArcherClips", "MageClips", "AssassinClips" },
 	-- clip name -> uploaded id. Warrior + Tank uploaded to group LegendsOn 3.12 (Nir's OK); they play
@@ -88,6 +92,54 @@ local AnimationConfig = {
 		Warrior_Whirlwind_Release_Recover = 96164153097861,
 		Warrior_Whirlwind_Release_Strike = 125595146729462,
 		Warrior_Whirlwind_Release_Windup = 119894979694376,
+	} :: { [string]: number },
+	-- ARI's Warrior clips v2 (art/warrior-fx-assets 1402e10: punchier combo and Lunge, a "Hit" marker
+	-- at frame 0 of every *_Strike, Idle / Run loops, Parry, the three skills). Filled with the upload
+	-- ids after ARI's Studio check; each one OVERRIDES the AssetIds entry of the same name while
+	-- UseWarriorClipsV2 is on. The AssetIds above stay untouched: they are the legacy set, and
+	-- UseWarriorClipsV2 = false plays them again (one flag, config only).
+	UseWarriorClipsV2 = true,
+	-- ARI's 33 final clips, LegendsOn group (art/group-model-ids @ b06841f, from 84aa31e; 1 "Hit"
+	-- marker on each of the 9 *_Strike clips).
+	WarriorClipIds_v2 = {
+		Warrior_Guard_Loop = 118645005786691,
+		Warrior_Guard_Raise = 117718822093010,
+		Warrior_Idle = 82191681998588,
+		Warrior_Lunge_Recover = 125429572586313,
+		Warrior_Lunge_Strike = 117923834697618,
+		Warrior_Lunge_Windup = 86465772976634,
+		Warrior_Parry_Recover = 72587004622436,
+		Warrior_Parry_Strike = 84313187834863,
+		Warrior_Parry_Windup = 97050590472321,
+		Warrior_Run = 138213823431650,
+		Warrior_Skill_BattleCry_Recover = 92832648573053,
+		Warrior_Skill_BattleCry_Strike = 113115214753391,
+		Warrior_Skill_BattleCry_Windup = 100181410480163,
+		Warrior_Skill_Skyfall_Recover = 90506108183732,
+		Warrior_Skill_Skyfall_Strike = 79203269046171,
+		Warrior_Skill_Skyfall_Windup = 115402868148401,
+		Warrior_Skill_Whirlwind_Recover = 135335810879893,
+		Warrior_Skill_Whirlwind_Strike = 123758932804596,
+		Warrior_Skill_Whirlwind_Windup = 130416818277349,
+		Warrior_Whirlwind_ChargeHold = 84638833809689,
+		Warrior_Whirlwind_ChargeStart = 127180750288999,
+		Warrior_Whirlwind_Release_Recover = 76742622210107,
+		Warrior_Whirlwind_Release_Strike = 95530613960836,
+		Warrior_Whirlwind_Release_Windup = 109289487864269,
+	} :: { [string]: number },
+	-- ARI's v2 combo uploads, NOT registered: the combo plays #170's no-snap clips (padded, ClipEnds,
+	-- hit 3 one Full clip; main 0403c43), which the v2 phase clips would undo (their lengths do not
+	-- fit those ClipEnds). Kept for a later pass that merges both.
+	WarriorComboIds_v2_unused = {
+		Warrior_Combo3_Hit1_Recover = 139086303219234,
+		Warrior_Combo3_Hit1_Strike = 95074486282977,
+		Warrior_Combo3_Hit1_Windup = 96806553765557,
+		Warrior_Combo3_Hit2_Recover = 136163132246821,
+		Warrior_Combo3_Hit2_Strike = 106722312818518,
+		Warrior_Combo3_Hit2_Windup = 131797015454269,
+		Warrior_Combo3_Hit3_Recover = 100935474137520,
+		Warrior_Combo3_Hit3_Strike = 136462095117890,
+		Warrior_Combo3_Hit3_Windup = 85230626080955,
 	} :: { [string]: number },
 	LoadTimeoutSeconds = 5, -- a clip still at Length 0 after this is treated as missing
 	FadeIn = 0.06, -- into the windup / a state's entry
@@ -146,6 +198,29 @@ local AnimationConfig = {
 					Recover = "Warrior_Whirlwind_Release_Recover",
 				},
 			} :: { [string]: AttackAnim },
+			-- The class skills (ids ClassWarrior*: ARI's clips v2). Timings are the skills' own.
+			ByAction = {
+				ClassWarriorWhirl = {
+					Windup = "Warrior_Skill_Whirlwind_Windup",
+					Strike = "Warrior_Skill_Whirlwind_Strike",
+					Recover = "Warrior_Skill_Whirlwind_Recover",
+				},
+				ClassWarriorCry = {
+					Windup = "Warrior_Skill_BattleCry_Windup",
+					Strike = "Warrior_Skill_BattleCry_Strike",
+					Recover = "Warrior_Skill_BattleCry_Recover",
+				},
+				ClassWarriorSkyfall = {
+					Windup = "Warrior_Skill_Skyfall_Windup",
+					Strike = "Warrior_Skill_Skyfall_Strike",
+					Recover = "Warrior_Skill_Skyfall_Recover",
+				},
+			} :: { [string]: ActionAnim },
+			-- Played once, upper body, on the parrier when a parry lands (CombatEvent "Parried").
+			Parry = "Warrior_Parry_Full",
+			-- On a rigged visual: these replace the stock Animate script's tracks of that name
+			-- (idle / run; the stock walk blends under the run) on the visual, with its speed and weight.
+			Locomotion = { idle = "Warrior_Idle", run = "Warrior_Run" } :: { [string]: string },
 			-- ActionState loops, by state, then by the pick that owns the state.
 			States = {
 				Charging = {

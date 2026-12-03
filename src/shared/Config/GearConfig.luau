@@ -113,6 +113,9 @@ local C = Color3.fromRGB
 local V = Vector3.new
 
 local GearConfig = {
+	-- The neon flash balls (barrier soak / break / recharge, lifesteal, freeze, bite, splash). Off:
+	-- Orel's 12.03 rule, no pre-toolkit effects in combat until they are rebuilt with the new systems.
+	Flashes = false,
 	-- false = powers / armor / shields only work in the open world (Orel's arena keeps its balance).
 	-- Skins always show. Orel can flip this to true.
 	ArenaToo = false,

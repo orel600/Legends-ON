@@ -24,6 +24,7 @@ local HealthService = require(script.Parent.HealthService)
 local HitQuery = require(script.Parent.HitQuery)
 local KitService = require(script.Parent.KitService)
 local MovementService = require(script.Parent.MovementService)
+local HitPos = require(script.Parent.HitPos)
 local Remotes = require(script.Parent.Remotes)
 
 type Combatant = HealthService.Combatant
@@ -100,6 +101,34 @@ local function setGuardSpeed(model: Model, guarding: boolean, profile: GuardDef)
 	end
 end
 
+-- A parry deals 0, so no "Hit" goes out for it: this is its one event instead (WarriorFX, Phase 2
+-- step 1). Visual only; the stun and push were already decided. `target` is the one who parried.
+local function announceParry(target: Model, attacker: Model?, actionId: string?)
+	Remotes.fireAll("CombatEvent", "Parried", {
+		target = target,
+		attacker = attacker,
+		actionId = actionId,
+		hitPos = HitPos.of(target, attacker),
+		hitType = "parried",
+	})
+end
+
+-- A guard took a hit (WarriorFX step 3). Sent here, at the guard's decision, because a later modifier
+-- (a gear barrier) can absorb the rest to 0, and then no "Hit" goes out at all (QUINN 3.12). Visual
+-- only; the damage is decided by the modifier. No per-tick event for lingering damage.
+local function announceGuarded(target: Model, info: DamageInfo)
+	if info.lingering then
+		return
+	end
+	Remotes.fireAll("CombatEvent", "Guarded", {
+		target = target,
+		attacker = info.attacker,
+		actionId = info.actionId,
+		hitPos = HitPos.of(target, info.attacker),
+		hitType = "blocked",
+	})
+end
+
 -- Damage modifier: guard reduces, parry cancels. Writes info.guardResult.
 local function modifyDamage(target: Combatant, amount: number, info: DamageInfo): number
 	local record = isGuarding(target.model)
@@ -120,9 +149,13 @@ local function modifyDamage(target: Combatant, amount: number, info: DamageInfo)
 		info.guardResult = "parry"
 		punishAttacker(info.attacker, target.model, profile)
 		CombatLog.line(info.attacker, target.model, info.actionId or "-", 0, "parried")
+		task.spawn(announceParry, target.model, info.attacker, info.actionId)
 		return 0
 	end
 	info.guardResult = "guard"
+	if amount > 0 then -- (an earlier modifier, e.g. a dodge, already took it all: nothing to block)
+		task.spawn(announceGuarded, target.model, info) -- off the damage path: an error here never skips the reduction
+	end
 	return math.round(amount * profile.DamageMultiplier)
 end
 
@@ -159,7 +192,14 @@ local function rewindParry(model: Model, rewind: number, profile: GuardDef)
 		-- The press is credited at (now - rewind); a hit after that moment falls in the parry window.
 		if now - hit.time <= rewind then
 			local refunded = HealthService.heal(model, hit.applied)
+			-- a refund, not a heal: MoveFx shows no heal sparkles for this health (Orel 12.03: the green
+			-- glow on a guarded hit read as an old effect)
+			local after = HealthService.get(model)
+			if after then
+				model:SetAttribute(CombatConfig.QuietHealAttribute, after.health)
+			end
 			punishAttacker(hit.attacker, model, profile)
+			announceParry(model, hit.attacker, hit.actionId)
 			CombatLog.line(
 				hit.attacker,
 				model,

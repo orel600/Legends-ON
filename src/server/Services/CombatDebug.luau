@@ -27,6 +27,7 @@ local CreatureService = require(script.Parent.CreatureService)
 local ClassSkillService = require(script.Parent.ClassSkillService)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
 local WaveDirector = require(script.Parent.WaveDirector)
+local WarriorFXHarness = require(script.Parent.WarriorFXHarness)
 
 local Debug = CombatConfig.Debug
 local TANK_OPTIONS: { [string]: { string } } = TankKitConfig.Options :: any
@@ -448,6 +449,8 @@ local function run(player: Player, text: string)
 		end
 	elseif command == "skill" then
 		ClassSkillService.debug(player, { table.unpack(args, 3) })
+	elseif command == "wfx" then
+		WarriorFXHarness.run(player, character, { table.unpack(args, 3) })
 	elseif command == "dummystop" then
 		loopGeneration += 1
 		print("[Debug] dummy loops stopped")
@@ -458,6 +461,7 @@ local function run(player: Player, text: string)
 				.. " | kit show | kit <ChainLength|Combo|EarthBreaker|HookMode|Guard> <value>"
 				.. " | stage start|stop | wave <n> | killall | freeze | spawn <W1..W10> [n] | room <n>"
 				.. " | skill list|set|use|state|arena|weapon"
+				.. " | wfx demo|new|old|speed|log|combo|guard|blocked|parry|special|charge|whirl|cry|skyfall|all"
 		)
 	end
 end

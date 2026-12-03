@@ -71,6 +71,7 @@ local MoveFxConfig = {
 
 	Heal = {
 		MinStep = 0.5, -- health gained since the last check before sparkles show
+		CombatQuietSeconds = 4, -- none within this long after taking damage, or while in an action
 		SparkleSeconds = 0.6, -- sparkles keep going this long after the last gain
 		Rate = 4, -- per ring point (RingPoints of them)
 		RingPoints = 6, -- Asta 3.12: one point at the feet hid inside the body; now a ring around the hero

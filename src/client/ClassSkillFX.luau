@@ -18,6 +18,7 @@ local ClassSkillConfig = require(ReplicatedStorage.Shared.Config.ClassSkillConfi
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local SkillSlots = require(ReplicatedStorage.Shared.Combat.SkillSlots)
 local Net = require(ReplicatedStorage.Shared.Net)
+local WarriorFX = require(script.Parent.VFX.WarriorFX)
 
 local Fx = ClassSkillConfig.Fx
 local SPARK = "rbxasset://textures/particles/sparkles_main.dds"
@@ -919,7 +920,13 @@ function ClassSkillFX.start()
 			local handler = castHandlers[payload.actionId]
 			local def = if handler then skillDef(payload.actionId) else nil
 			local attacker = payload.attacker
-			if handler and def and typeof(attacker) == "Instance" and attacker:IsA("Model") then
+			if
+				handler
+				and def
+				and typeof(attacker) == "Instance"
+				and attacker:IsA("Model")
+				and not WarriorFX.owns(attacker, payload.actionId) -- the rebuilt Warrior skills (WarriorFX)
+			then
 				local aim = if typeof(payload.aim) == "Vector3" then payload.aim else nil
 				local target = if typeof(payload.target) == "Instance" and payload.target:IsA("Model")
 					then payload.target
@@ -943,7 +950,11 @@ function ClassSkillFX.start()
 					def
 				)
 			end
-		elseif k == "ClassRoar" and typeof(payload.at) == "Vector3" then
+		elseif
+			k == "ClassRoar"
+			and typeof(payload.at) == "Vector3"
+			and not WarriorFX.owns(payload.attacker, "ClassWarriorCry") -- WarriorFX's CryRing instead
+		then
 			ring(payload.at, 6, Fx.BuffColor, 0.4)
 			burst(
 				payload.at + Vector3.yAxis,

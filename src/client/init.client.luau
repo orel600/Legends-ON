@@ -21,6 +21,8 @@ local CharacterAnimator = require(script.CharacterAnimator)
 local RigGripFollow = require(script.RigGripFollow)
 local ArmorCapFollow = require(script.ArmorCapFollow)
 local StormrendFX = require(script.StormrendFX)
+local WarriorFX = require(script.VFX.WarriorFX)
+local WarriorRestFX = require(script.VFX.WarriorRestFX)
 local HeroPose = require(script.HeroPose)
 local CombatVFX = require(script.CombatVFX)
 local MageSpellFX = require(script.MageSpellFX)
@@ -126,6 +128,8 @@ end
 startModule("HealthBars", HealthBars.start)
 startModule("CombatFeedback", CombatFeedback.start)
 startModule("StormrendFX", StormrendFX.start)
+startModule("WarriorFX", WarriorFX.start) -- the rebuilt Warrior effects (WarriorFXConfig.UseNew; off = legacy)
+startModule("WarriorRestFX", WarriorRestFX.start) -- the Warrior sword at rest, client only, near players only
 startModule("ReadyFeedback", ReadyFeedback.start) -- "not ready" on specials / skills + the phone Special button's cooldown sweep
 startModule("CameraNudge", CameraNudge.start) -- camera kicks / shakes that never drift the camera (undone every frame)
 startModule("TeleportCamera", TeleportCamera.start) -- after a teleport the camera swings behind the hero

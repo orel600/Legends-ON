@@ -282,7 +282,13 @@ function ModelSwap.applyCharacter(character: Model, kitName: string): Model?
 	if existing and existing:IsA("Model") then
 		return existing
 	end
-	if (ModelSwapConfig.HeroVisuals :: { [string]: boolean })[kitName] == false then
+	-- Studio only: ReplicatedStorage attribute "HeroVisuals_<Kit>" (the "/dbg wfx demo" switch) wins
+	-- over the table, so a test session can wear the hero model without a config change.
+	local override = if RunService:IsStudio() then ReplicatedStorage:GetAttribute(`HeroVisuals_{kitName}`) else nil
+	local heroOn = if type(override) == "boolean"
+		then override
+		else (ModelSwapConfig.HeroVisuals :: { [string]: boolean })[kitName] ~= false
+	if not heroOn then
 		return nil -- this class stays the plain R15 avatar (HeroVisuals)
 	end
 	local modelName = (ModelSwapConfig.CharacterModelNames :: { [string]: string })[kitName]
@@ -326,6 +332,10 @@ function ModelSwap.applyCharacter(character: Model, kitName: string): Model?
 	local height = (ModelSwapConfig.CharacterVisualHeight :: { [string]: number })[kitName]
 		or ModelSwapConfig.CharacterHeight
 	local noScale = rigged and not ModelSwapConfig.RiggedScaleToFit
+	local extra = if rigged then (ModelSwapConfig.RiggedVisualScale :: { [string]: number })[kitName] else nil
+	if extra and extra ~= 1 then
+		clone:ScaleTo(clone:GetScale() * extra) -- visual only: placed on the feet below, hit box unchanged
+	end
 	place(clone, root.CFrame, feet, Vector3.new(math.huge, height, math.huge), false, noScale)
 	if rigged and weldRigged(clone, root) then
 		clone:SetAttribute(ModelSwapConfig.RiggedAttribute, true)

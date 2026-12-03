@@ -39,6 +39,9 @@ export type DamageInfo = {
 	ignoresGuard: boolean?,
 	crit: boolean?, -- set by CritService: a critical hit (clients show the big gold number)
 	critDamage: number?, -- CritService: the full crit damage (a killing hit only applies the HP left)
+	-- A boosted hit (a backstab, or a charge released above x1): clients show it as hitType "crit"
+	-- (WarriorFX's heavy impact). Visual only: the damage was multiplied before it got here.
+	boosted: boolean?,
 	armored: boolean?, -- CreatureService: an unbroken armor cut this hit (clients say ARMOR to the hitter)
 }
 

@@ -1,0 +1,277 @@
+--!strict
+-- The approved Warrior concept effects (WN1-WN6, claude.ai/artifact/SeUHMdCxo3B23zp7Kzhz8b) played
+-- 1:1 in game: the concept's own drawing code rendered frame by frame (transparent background, no
+-- knight / enemy / backdrop) into sprite sheets, shown on a camera-facing billboard at the concept's
+-- timing and scale (Orel 3.12: "transplant exactly what we built", one effect first: WN1).
+-- The renderer is tools/wn-render (see its README). Player: src/client/VFX/WarriorFlipbook.luau.
+--
+-- Pixels below are in the cropped concept frame (the render is 1280x800, cropped to SizePx); the
+-- concept knight is KnightPx tall, so 1 px = KnightStuds / KnightPx studs in game.
+-- Images "" = not uploaded yet: that effect falls back to the hand-built WarriorFX look. Mirrors =
+-- the same sheets flipped (for a strike to the screen's left); {} = the effect is symmetric.
+-- KnightPx per effect: the concept's knight differs in size between cards (H * 0.42 - 0.46).
+
+local WarriorFlipbookConfig = {
+	Enabled = true,
+	KnightPx = 368, -- the concept knight's height in the 1280x800 render (WN1: H * 0.46)
+	KnightStuds = 6.5, -- the hero's height in game (the rigged Warrior at 1.25x)
+	MaxDistance = 150,
+	-- Where the hit lands in front of the hero, in concept pixels (the enemy's chest: 358 px ahead of
+	-- the knight's feet, 202 px up). The billboard's AnchorPx goes there.
+	ImpactAheadPx = 358,
+	ImpactUpPx = 202,
+	-- A tagged combatant in front within TargetStuds takes the impact instead: its PrimaryPart (or pivot) + TargetChestUp.
+	TargetStuds = 14,
+	TargetChestUp = 1,
+
+	Effects = {
+		-- WN1 combo: each cut from its start (frame 0 = the arc starts, the hit lands at +0.08 s).
+		-- Events fire from the frame clock: sounds as the concept plays them, the finisher's shake,
+		-- the enemy's white flash and one red light.
+		WN1_Cut1 = {
+			Anchor = "Impact",
+			Images = { "rbxassetid://97108908771426" },
+			Mirrors = { "rbxassetid://72270114532314" },
+			Cols = 3,
+			PerSheet = 15,
+			CellW = 341,
+			CellH = 203,
+			Frames = 13,
+			Fps = 30,
+			SizePx = { 1184, 706 },
+			AnchorPx = { 723, 375.6 }, -- the impact point (the concept enemy's chest)
+			Events = {
+				{ At = 0.07, Sound = "HitBody" },
+			},
+		},
+		WN1_Cut2 = {
+			Anchor = "Impact",
+			Images = { "rbxassetid://108649778510145" },
+			Mirrors = { "rbxassetid://88134568246376" },
+			Cols = 3,
+			PerSheet = 15,
+			CellW = 341,
+			CellH = 203,
+			Frames = 13,
+			Fps = 30,
+			SizePx = { 1184, 706 },
+			AnchorPx = { 723, 375.6 },
+			Events = {
+				{ At = 0.07, Sound = "HitBody" },
+			},
+		},
+		WN1_Finisher = {
+			Anchor = "Impact",
+			Images = { "rbxassetid://72385409692956" },
+			Mirrors = { "rbxassetid://111083441411642" },
+			Cols = 3,
+			PerSheet = 15,
+			CellW = 341,
+			CellH = 203,
+			Frames = 13,
+			Fps = 30,
+			SizePx = { 1184, 706 },
+			AnchorPx = { 723, 375.6 },
+			Events = {
+				{ At = 0.07, Sound = "FinisherBody" },
+				{ At = 0.08, Shake = { Seconds = 0.3, Strength = 1.6, Studs = 45 } },
+				{ At = 0.08, Light = { Brightness = 3, Range = 14, Color = "Fury", Seconds = 0.3 } },
+				{ At = 0.1, Sound = "Lightning" },
+			},
+		},
+		WN2_Hit = { -- the hit (the concept's impact, from the hit; the action keeps its own swing)
+			Images = { "rbxassetid://83484820273054", "rbxassetid://102893539267378" },
+			Mirrors = {},
+			Cols = 3,
+			CellW = 341,
+			CellH = 201,
+			PerSheet = 15,
+			Frames = 21,
+			Fps = 30,
+			SizePx = { 1142, 674 },
+			AnchorPx = { 630, 343.6 },
+			KnightPx = 368,
+			Events = {
+				{ At = 0, Sound = "HitBody" },
+				{ At = 0, Light = { Brightness = 2, Range = 12, Color = "Fury", Seconds = 0.15 } },
+				{ At = 0, Shake = { Seconds = 0.18, Strength = 0.6, Studs = 45 } },
+				{ At = 0.01, Sound = "Lightning" },
+			},
+		},
+		WN3_Charge = { -- while "Charging" (Spin pick), at the feet
+			Images = { "rbxassetid://136442997641394" },
+			Mirrors = {},
+			Cols = 5,
+			CellW = 204,
+			CellH = 131,
+			PerSheet = 35,
+			Frames = 29,
+			Fps = 30,
+			SizePx = { 734, 473 },
+			AnchorPx = { 354, 313 },
+			KnightPx = 336,
+			LoopFrom = 19, -- held longer than the concept's 1 s: the last third loops
+			Events = {
+				{ At = 0, Sound = "WhirlCharge" },
+				{ At = 0.55, Sound = "Lightning" },
+			},
+		},
+		WN3_Release = { -- the release: ring, 360 cut, cracks, debris
+			Anchor = "Feet",
+			OwnSwingSound = true,
+			Images = {
+				"rbxassetid://78953102380707",
+				"rbxassetid://76784062862322",
+				"rbxassetid://78013527273809",
+				"rbxassetid://123951483596967",
+			},
+			Mirrors = {},
+			Cols = 3,
+			CellW = 341,
+			CellH = 152,
+			PerSheet = 18,
+			Frames = 68,
+			Fps = 30,
+			SizePx = { 1280, 573 },
+			AnchorPx = { 640, 413 },
+			KnightPx = 336,
+			Events = {
+				{ At = 0.03, Sound = "Spin" },
+				{ At = 0.05, Shake = { Seconds = 0.3, Strength = 1.6, Studs = 45 } },
+				{ At = 0.05, Light = { Brightness = 3, Range = 16, Color = "Fury", Seconds = 0.3 } },
+			},
+		},
+		WN4_Lunge = { -- the dash's END at the hero's feet, riding with him: streak and afterimages behind
+			Anchor = "Feet",
+			Follow = true, -- (QUINN 12.03: anchored at the dash start it played ~9 studs ahead, off screen)
+			FlipMirror = true, -- (QUINN 12.03: the mirror uploads showed unmirrored: flip the cells)
+			HideTrails = true, -- (QUINN 12.03: the blade trails stretched a cyan line over the dash)
+			OwnSwingSound = true,
+			Images = { "rbxassetid://101388934746205", "rbxassetid://110027813589967" },
+			Mirrors = { "rbxassetid://79304468293672", "rbxassetid://94491780429548" },
+			Cols = 3,
+			CellW = 341,
+			CellH = 184,
+			PerSheet = 15,
+			Frames = 26,
+			Fps = 30,
+			SizePx = { 1155, 624 },
+			AnchorPx = { 591.8, 509 }, -- the concept's dash end x1 = 716.8 (the crop starts at x 125)
+			KnightPx = 352,
+			Events = {
+				{ At = 0, Sound = "Lunge" },
+				{ At = 0.12, Shake = { Seconds = 0.25, Strength = 1, Studs = 45 } },
+				{ At = 0.12, Light = { Brightness = 3, Range = 14, Color = "Fury", Seconds = 0.25 } },
+				{ At = 0.13, Sound = "HitBody" },
+			},
+		},
+		WN5_Base = { -- the bubble (no hits)
+			Images = { "rbxassetid://132264368395544" },
+			Mirrors = {},
+			Cols = 4,
+			CellW = 255,
+			CellH = 255,
+			PerSheet = 16,
+			Frames = 14,
+			Fps = 30,
+			SizePx = { 569, 569 },
+			AnchorPx = { 284.8, 284.7 },
+			KnightPx = 336,
+			Raise = { 0, 8 }, -- frames: grow, then frame 8 holds while guarding
+			Drop = { 9, 13 },
+			Events = {
+				{ At = 0, Sound = "GuardRaise" },
+			},
+		},
+		WN5_Hit = { -- what one blocked hit adds, on the attacker's side
+			Images = { "rbxassetid://114054423293478" },
+			Mirrors = { "rbxassetid://110124784908074" },
+			Cols = 5,
+			CellW = 204,
+			CellH = 191,
+			PerSheet = 25,
+			Frames = 18,
+			Fps = 30,
+			SizePx = { 566, 532 },
+			AnchorPx = { 105.8, 267.7 },
+			KnightPx = 336,
+			HitPx = { 350, 237 }, -- the struck point on the rim (the concept's hit flash)
+			Boost = 2,
+			Events = {
+				{ At = 0, Sound = "BlockRing" },
+			},
+		},
+		WN6_Burst = { -- the parry: dim, X, star ring, sparks
+			Images = { "rbxassetid://77473759981015", "rbxassetid://130450582405582" },
+			Mirrors = { "rbxassetid://122941174235745", "rbxassetid://103707666228600" },
+			Cols = 3,
+			CellW = 341,
+			CellH = 241,
+			PerSheet = 12,
+			Frames = 16,
+			Fps = 30,
+			SizePx = { 1131, 800 },
+			AnchorPx = { 565.2, 336 },
+			KnightPx = 352,
+			Boost = 2,
+			Events = {
+				{ At = 0, Sound = "Parry" },
+				{ At = 0, Shake = { Seconds = 0.25, Strength = 1.4, Studs = 45 } },
+				{
+					At = 0,
+					Pulse = { Seconds = 0.3, Brightness = -0.6, Contrast = 0, Saturation = 0, TintColor = "Dark" },
+				},
+				{ At = 0.2, Stars = true },
+				{ At = 0.3, Sound = "Stun" },
+			},
+		},
+		WN6_Stars = { -- over the stunned attacker's head
+			Images = { "rbxassetid://122693626941933" },
+			Mirrors = {},
+			Cols = 1,
+			CellW = 130,
+			CellH = 67,
+			PerSheet = 15,
+			Frames = 10,
+			Fps = 31.831,
+			SizePx = { 218, 112 },
+			AnchorPx = { 109.2, 55.8 },
+			KnightPx = 352,
+			Scale = 2.5, -- (QUINN 12.03: 1:1 they read tiny over a game-sized head)
+			LoopFrom = 0,
+			Seconds = 1.85, -- the concept's stun
+			Events = {},
+		},
+	} :: { [string]: any },
+
+	-- Which action plays which effect (the hand-built WarriorFX look plays for the rest). Combo: odd
+	-- steps cut 1, even steps cut 2, the last step the finisher (the concept's three cuts).
+	Combo = { Pattern = "^WarriorCombo(%d+)$", Odd = "WN1_Cut1", Even = "WN1_Cut2", Finisher = "WN1_Finisher" },
+	Strikes = {
+		{ Pattern = "^WarriorSpecial$", Pick = { Name = "Special", Value = "Lunge" }, Effect = "WN4_Lunge" },
+		{ Pattern = "^WarriorCharge$", Pick = { Name = "Charge", Value = "Spin" }, Effect = "WN3_Release" },
+		-- the Whirlwind skill is the same spin (QUINN 12.03: it still drew the old whirl rings)
+		{ Pattern = "^ClassWarriorWhirl$", Effect = "WN3_Release" },
+	},
+	Charge = { Pick = { Name = "Charge", Value = "Spin" }, Effect = "WN3_Charge" }, -- while "Charging"
+	Hit = "WN2_Hit", -- every other Warrior hit (the skills, Rising Cut, Overhead Break)
+	Guard = "WN5_Base",
+	Blocked = "WN5_Hit",
+	Parry = "WN6_Burst",
+	Stars = "WN6_Stars",
+	-- WN5: the bubble's centre this far up the hero, in knight heights. The concept has 0.48, which
+	-- sank the rim ~2 studs into the ground in game (QUINN 12.03): 0.8 puts it just below the feet
+	-- (rim radius 0.79 knight).
+	GuardCentreUp = 0.8,
+	-- WN5: the blocked hit draws this many studs nearer the camera than the bubble, so it is on top.
+	BlockedNearer = 2,
+	-- WN6: the stars circle this far above the attacker's pivot (the concept: head height, 1.08 of
+	-- the knight's height above the feet, ~0.58 above the waist).
+	StarsUp = 0.58,
+	-- WN6: the clash point from the parrier's feet, in concept pixels (towards the attacker, and up).
+	-- The concept's clash is at head height (336 px, ~6 studs in game, QUINN 12.03): chest height.
+	ParryAheadPx = 204.8,
+	ParryUpPx = 162,
+}
+
+return WarriorFlipbookConfig

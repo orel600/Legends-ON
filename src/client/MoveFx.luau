@@ -34,6 +34,7 @@ type Tracked = {
 	healPoints: { Attachment },
 	look: string?,
 	lastHealth: number?,
+	hurtAt: number?,
 	healUntil: number,
 	bigSum: number,
 	bigStart: number,
@@ -162,7 +163,14 @@ local function updateHeal(t: Tracked, now: number)
 	end
 	local last = t.lastHealth
 	t.lastHealth = health
-	if last and health - last >= Heal.MinStep then
+	if last and health < last then
+		t.hurtAt = now
+	end
+	-- no sparkles for a parry refund, or in combat (Orel 12.03: no pre-toolkit effects in combat)
+	local fighting = now - (t.hurtAt or -math.huge) < Heal.CombatQuietSeconds
+		or (t.character:GetAttribute(CombatConfig.ActionStateAttribute) or "Idle") ~= "Idle"
+	local quiet = t.character:GetAttribute(CombatConfig.QuietHealAttribute) == health or fighting
+	if last and health - last >= Heal.MinStep and not quiet then
 		t.healUntil = now + Heal.SparkleSeconds
 		if now - t.bigStart > Heal.BigWindow then
 			t.bigStart, t.bigSum = now, 0
