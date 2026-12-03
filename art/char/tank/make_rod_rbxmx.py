@@ -74,7 +74,11 @@ def aura():
             + cf('CFrame', round(b['ball_centre_x'] - cx, 4), 0, 0) + '</Properties>' + emitter + '</Item>')
 
 
-rod_children = ''
+# the grip ring's centre (build_tank_weapons: GRIP_LEN 0.85, RING_R 0.2, RING_r 0.06; ring centre sits RING_R - RING_r/2
+# below the grip end), in the part's space: the code's hand grip (MAX 3.12)
+RING_X = b['grip_centre_x'] - (0.85 / 2 + 0.2 - 0.06 / 2)
+rod_children = (f'<Item class="Attachment" referent="{ref()}"><Properties><string name="Name">Grip</string>'
+                + cf('CFrame', round(RING_X - cx, 4), 0, 0) + '</Properties></Item>')
 if look:
     rod_children += surface('RodLook', {'ColorMap': look['rod_color'], 'MetalnessMap': look['rod_metalness'],
                                         'RoughnessMap': look['rod_roughness'],
