@@ -1528,6 +1528,12 @@ local function think(creature: Creature)
 			creature.progressAt = os.clock() -- waiting on purpose is not "stuck"
 			face(creature, targetRoot.Position)
 			moveToward(creature, chaseSpot(creature, targetRoot.Position, ring))
+		elseif not visible then
+			-- Arena cover between it and the target (QUINN 4.12 honest run: a W3 stood on its slot for
+			-- 4 minutes behind Room1.Block, 5 studs from the hero, because the charge needs line of
+			-- sight and its slot was behind the block). Walk to the target instead: moveToward paths
+			-- around the cover, and the normal charge / slot rules take over once it can see.
+			moveToward(creature, targetRoot.Position)
 		elseif
 			ready
 			and visible
@@ -1587,12 +1593,21 @@ local function think(creature: Creature)
 		-- A ready swing still comes first, so a player who hugs a creature is not a free ride: it
 		-- strikes, then uses its cooldown to back out.
 		local inReach = (targetRoot.Position - reachFrom).Magnitude <= def.AttackRange
+		-- Arena cover in the way (QUINN 4.12): a swing from here is rejected for line of sight, so
+		-- standing and swinging (or holding) would stall the wave. Path around the cover instead.
+		-- Checked only when it would otherwise stand still, so the ray costs nothing while it chases.
+		local blocked = (inReach or creature.chaseHolding)
+			and not waiting
+			and not HitQuery.hasLineOfSight(root, targetCombatant)
 		local tooClose = onRing and not waiting and flatToTarget.Magnitude < ring - Ai.ChaseStepOutStuds
 		if tooClose and not (ready and inReach) then
 			creature.progressAt = os.clock() -- stepping back out is progress, not a stall
 			creature.chaseHolding = false
 			face(creature, targetRoot.Position)
 			moveToward(creature, chaseSpot(creature, targetRoot.Position, ring))
+		elseif blocked then
+			creature.chaseHolding = false
+			moveToward(creature, targetRoot.Position)
 		elseif inReach and not waiting then
 			creature.progressAt = os.clock()
 			creature.unreachableSince = nil
