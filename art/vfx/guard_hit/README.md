@@ -74,7 +74,7 @@ Folder attributes: `WobbleAmplitude` 0.03, `WobbleSeconds` 0.8, `FlashSeconds` 0
 
 | Piece | What it is |
 |---|---|
-| `BoltSegment` | One piece of a bolt: `Core` (a class-A Beam, 0.12 wide) and `Glow` (a class-B Beam, 0.5 wide, about 4x). |
+| `BoltSegment` | One piece of a bolt: `Core` (a solid class-A Beam, 0.14 wide, no texture) and `Glow` (a solid class-B Beam, 0.45 wide, transparency 0.6, no texture). |
 | `HitBurst` | An Attachment at the enemy hit point: `SoftFlash` (1), `Sparks` (25), `BoltFlicker` (4 bolt sprites for extra crackle), `Flash` (PointLight 5, range 14). |
 | `Crackle` | The windup emitter for the weapon's `VFX_*` hook: 30/s of 0.4-stud arcs while the windup runs. |
 
@@ -120,4 +120,11 @@ Folder attributes: `BoltCount` 5, `BoltPieces` 6 (`BoltPiecesPhone` 4), `BoltJit
 ## Checks
 
 - **Rojo:** `rojo build` of a test project mounting both files: OK, 31 instances. The Bubble is Ball-shaped with ForceField material.
-- **Studio look:** NOT TESTED yet. It needs the Studio lock, and motion needs BOB's wiring and a Play capture (QUINN).
+- **Studio look (3.12, ARI, Edit mode, temporary stage, removed, no save):** see `vfx-previews/studio_guard_hit_5classes.jpg` (local).
+  - **Bubble:** the ForceField ball reads clearly for all five palettes.
+    - Its rim is colour A only, because ForceField takes a single colour.
+    - B appears only in the Shimmer.
+  - **Bolts:** they need solid beams.
+    - With the bolt sprite on `Core` and Haze on `Glow`, the bolts read as faint blobs.
+    - Both beams are now untextured (`Core` 0.14 wide, `Glow` 0.45 wide at transparency 0.6). The two-tone bolt reads well in every palette (Mage and Assassin shown with the fix).
+  - **Not seen:** particles, because Edit mode does not render `Emit()` bursts. Motion was not checked either. The Play capture showed the game camera and HUD, not a framed view.

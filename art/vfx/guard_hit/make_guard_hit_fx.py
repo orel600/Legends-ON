@@ -176,8 +176,8 @@ bolt_seg = {
     'attributes': {'Doc': 'One piece of a bolt: Core (white) + Glow (class A, 4x wider). Set both Beams\' '
                           'Attachment0/1 to the piece\'s two points.', 'Source': SRC},
     'children': [
-        beam('Core', 0.12, ns((0, 0, 0), (1, 0, 0)), tinted='A', z=0.1),
-        beam('Glow', 0.5, ns((0, 0.35, 0), (1, 0.35, 0)), tinted='B', texture=HAZE),
+        beam('Core', 0.14, ns((0, 0, 0), (1, 0, 0)), tinted='A', texture='', z=0.1),  # solid: the bolt sprite stretched on a beam read as blobs (Studio 3.12)
+        beam('Glow', 0.45, ns((0, 0.6, 0), (1, 0.6, 0)), tinted='B', texture=''),  # solid band at 0.6: the haze texture only showed at the joints
     ],
 }
 
