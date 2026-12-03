@@ -223,14 +223,14 @@ local function addRibbon(tile: Frame, text: string, color: Color3): Frame
 	ribbon.Name = "Ribbon"
 	ribbon.AnchorPoint = Vector2.new(0.5, 0.5)
 	ribbon.Position = UDim2.fromScale(0.5, 0)
-	ribbon.Size = UDim2.new(1, 4, 0, 16)
+	ribbon.Size = UDim2.new(1, 6, 0, 20)
 	ribbon.BackgroundColor3 = color
 	ribbon.BorderSizePixel = 0
 	ribbon.ZIndex = 6
 	UiKit.corner(ribbon, 3)
 	UiKit.shade(ribbon, 0.6)
 	UiKit.stroke(ribbon, Theme.StrokeColor, 0, 1)
-	local label = UiKit.label(ribbon, text, 11)
+	local label = UiKit.label(ribbon, text, 14)
 	label.ZIndex = 7
 	label.TextColor3 = if color == Theme.Gold then Theme.Ink else Theme.TextColor
 	label.TextStrokeTransparency = if color == Theme.Gold then 1 else 0.4
@@ -358,7 +358,7 @@ function DailyCard.start()
 		local labels: { TextLabel } = {}
 		local dayLabel = UiKit.label(tile, fill(Text.Day, { day = tostring(i) }), 12, Theme.BodyFont)
 		dayLabel.Size = UDim2.new(1, 0, 0, 18)
-		dayLabel.Position = UDim2.fromOffset(0, 9)
+		dayLabel.Position = UDim2.fromOffset(0, 12)
 		table.insert(labels, dayLabel)
 		-- The day's icon (ARI): day 7 the wide one when it is set, else the square one.
 		local icons = DailyConfig.Icons
@@ -375,22 +375,23 @@ function DailyCard.start()
 				then UDim2.fromOffset(icons.WideSize.X, icons.WideSize.Y)
 				else UDim2.fromOffset(icons.Size, icons.Size)
 			image.AnchorPoint = Vector2.new(0.5, 0)
-			image.Position = UDim2.new(0.5, 0, 0, 28)
+			image.Position = UDim2.new(0.5, 0, 0, 31)
 			image.ZIndex = 2
 			image.Parent = tile
 			icon = image
 		end
 		local coins = UiKit.label(tile, tostring(reward.Coins), if big then 22 else 18)
 		coins.Size = UDim2.new(1, 0, 0, 24)
-		coins.Position = UDim2.fromOffset(0, 62)
+		coins.Position = UDim2.fromOffset(0, 63)
 		coins.TextColor3 = Theme.Gold
 		coins.ZIndex = 2
 		table.insert(labels, coins)
 		if reward.Xp then
-			local xp = UiKit.label(tile, fill(Text.Xp, { xp = tostring(reward.Xp) }), 11, Theme.BodyFont)
-			xp.Size = UDim2.new(1, 0, 0, 14)
-			xp.Position = UDim2.fromOffset(0, 86)
-			xp.TextColor3 = Color3.fromRGB(150, 210, 255)
+			local xp = UiKit.label(tile, fill(Text.Xp, { xp = tostring(reward.Xp) }), 13, Theme.BodyFont)
+			xp.Size = UDim2.new(1, 0, 0, 16)
+			xp.Position = UDim2.fromOffset(0, 87)
+			xp.TextColor3 = Color3.fromRGB(170, 228, 255)
+			xp.TextStrokeTransparency = 0.2
 			xp.ZIndex = 2
 			table.insert(labels, xp)
 		end
@@ -515,11 +516,43 @@ function DailyCard.start()
 		UiKit.hide(card)
 	end
 
+	local function counterGui(): ScreenGui?
+		local playerGui = player:FindFirstChildOfClass("PlayerGui")
+		local found = playerGui and playerGui:FindFirstChild("CoinCounter")
+		return if found and found:IsA("ScreenGui") then found else nil
+	end
+
+	-- Asta 3.12 (#163): the card covers the coin counter, so the coins seemed to land on the
+	-- button. The counter steps above the card while the coins fly in, then goes back under.
+	local liftToken = 0
+	local function liftCounter(seconds: number)
+		local screen = counterGui()
+		if not screen then
+			return
+		end
+		liftToken += 1
+		local token = liftToken
+		local restore = screen:GetAttribute("DailyRestoreOrder")
+		if type(restore) ~= "number" then
+			screen:SetAttribute("DailyRestoreOrder", screen.DisplayOrder)
+		end
+		screen.DisplayOrder = Juice.CounterOrder
+		task.delay(seconds, function()
+			if liftToken ~= token then
+				return
+			end
+			local order = screen:GetAttribute("DailyRestoreOrder")
+			if type(order) == "number" then
+				screen.DisplayOrder = order
+			end
+			screen:SetAttribute("DailyRestoreOrder", nil)
+		end)
+	end
+
 	-- Where the coins land: the coin counter's panel, else the bottom middle of the screen.
 	local function counterSpot(): Vector2
-		local playerGui = player:FindFirstChildOfClass("PlayerGui")
-		local counterGui = playerGui and playerGui:FindFirstChild("CoinCounter")
-		local panel = counterGui and counterGui:FindFirstChildOfClass("Frame")
+		local screen = counterGui()
+		local panel = screen and screen:FindFirstChildOfClass("Frame")
 		if panel and panel.Visible then
 			return panel.AbsolutePosition + Vector2.new(22, panel.AbsoluteSize.Y / 2)
 		end
@@ -583,6 +616,7 @@ function DailyCard.start()
 		local from = frame.AbsolutePosition + frame.AbsoluteSize / 2
 		local to = counterSpot()
 		local coinCount = if big then Juice.BigCoins else Juice.Coins
+		liftCounter(Juice.BurstSeconds + 0.1 + coinCount * Juice.Stagger + Juice.FlySeconds + 1.2)
 		for i = 1, coinCount do
 			local coin = makeCoin(flyLayer, Juice.CoinSize)
 			coin.Position = UDim2.fromOffset(from.X, from.Y)

@@ -73,6 +73,9 @@ local DailyConfig = {
 		RaysSeconds = 1.1,
 		StampFrom = 2.2, -- the tick lands from this scale
 		CloseAfter = 2.6, -- seconds after the claim before the card closes
+		-- The coin counter's ScreenGui rises to this DisplayOrder while the coins fly in, so it is seen
+		-- above the card (card 9, coins 40); back to its own order afterwards.
+		CounterOrder = 39,
 	},
 
 	-- Player-facing English.
