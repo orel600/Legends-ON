@@ -1,0 +1,14 @@
+{
+ "creator": "group 1009357979 (LegendsOn)",
+ "note": "Nir's combat-effect ideas in the new VFX style (NirFxConfig, src/client/NirFX). Upload each as an Image to the group and put the IMAGE id (not a Decal id) into NirFxConfig.Textures[key]. All are white RGB with the shape in alpha (tinted in game). FB_* and AT_* are 4x4 sheets (512 px).",
+ "images": [
+  { "file": "assets/vfx/nir/textures/FB_Flash.png", "key": "Flash", "use": "4x4 flipbook: the star flash on every hit / crit / arrow" },
+  { "file": "assets/vfx/nir/textures/FB_Flame.png", "key": "Flame", "use": "4x4 flipbook: scorch pips (N7)" },
+  { "file": "assets/vfx/nir/textures/FB_Smoke.png", "key": "Smoke", "use": "4x4 flipbook: the dark star behind hits and crits" },
+  { "file": "assets/vfx/nir/textures/FB_Wisp.png", "key": "Wisp", "use": "4x4 flipbook: wisps (spare)" },
+  { "file": "assets/vfx/nir/textures/AT_Icons.png", "key": "Icons", "use": "4x4 atlas: status icons (N8) and the crit star (N10)" },
+  { "file": "assets/vfx/nir/textures/T_Ember.png", "key": "Ember", "use": "one spark (sparks on hits and crits)" },
+  { "file": "assets/vfx/nir/textures/T_Frost.png", "key": "Frost", "use": "the Cold Burst's frost star on the ground (N2)" },
+  { "file": "assets/vfx/nir/textures/T_Glow.png", "key": "Glow", "use": "soft round glow (Cold Burst orb, scorch pips)" }
+ ]
+}

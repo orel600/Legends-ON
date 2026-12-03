@@ -23,6 +23,7 @@ local ArmorCapFollow = require(script.ArmorCapFollow)
 local StormrendFX = require(script.StormrendFX)
 local HeroPose = require(script.HeroPose)
 local HitFeedback = require(script.HitFeedback)
+local NirFX = require(script.NirFX)
 local SkillBar = require(script.SkillBar)
 local SkillLoadout = require(script.SkillLoadout)
 local CrystalStaffSpin = require(script.CrystalStaffSpin)
@@ -125,6 +126,7 @@ startModule("CameraNudge", CameraNudge.start) -- camera kicks / shakes that neve
 startModule("TeleportCamera", TeleportCamera.start) -- after a teleport the camera swings behind the hero
 startModule("HeroPose", HeroPose.start) -- carry pose + full-body swings: plain R15 avatars, and rigged heroes whenever no attack clip plays
 startModule("HitFeedback", HitFeedback.start)
+startModule("NirFX", NirFX.start) -- Nir's combat-effect ideas in the new VFX style (NirFxConfig)
 startModule("SkillBar", SkillBar.start) -- Gauche 4: both skill buttons' cooldowns
 startModule("SkillLoadout", SkillLoadout.start) -- Gauche 4: the Skills screen + "NEW SKILL" card
 startModule("CrystalStaffSpin", CrystalStaffSpin.start)
