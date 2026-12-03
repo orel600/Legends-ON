@@ -24,6 +24,7 @@ local HealthService = require(script.Parent.HealthService)
 local HitQuery = require(script.Parent.HitQuery)
 local KitService = require(script.Parent.KitService)
 local MovementService = require(script.Parent.MovementService)
+local HitPos = require(script.Parent.HitPos)
 local Remotes = require(script.Parent.Remotes)
 
 type Combatant = HealthService.Combatant
@@ -100,6 +101,18 @@ local function setGuardSpeed(model: Model, guarding: boolean, profile: GuardDef)
 	end
 end
 
+-- A parry deals 0, so no "Hit" goes out for it: this is its one event instead (WarriorFX, Phase 2
+-- step 1). Visual only; the stun and push were already decided. `target` is the one who parried.
+local function announceParry(target: Model, attacker: Model?, actionId: string?)
+	Remotes.fireAll("CombatEvent", "Parried", {
+		target = target,
+		attacker = attacker,
+		actionId = actionId,
+		hitPos = HitPos.of(target, attacker),
+		hitType = "parried",
+	})
+end
+
 -- Damage modifier: guard reduces, parry cancels. Writes info.guardResult.
 local function modifyDamage(target: Combatant, amount: number, info: DamageInfo): number
 	local record = isGuarding(target.model)
@@ -120,6 +133,7 @@ local function modifyDamage(target: Combatant, amount: number, info: DamageInfo)
 		info.guardResult = "parry"
 		punishAttacker(info.attacker, target.model, profile)
 		CombatLog.line(info.attacker, target.model, info.actionId or "-", 0, "parried")
+		announceParry(target.model, info.attacker, info.actionId)
 		return 0
 	end
 	info.guardResult = "guard"
@@ -160,6 +174,7 @@ local function rewindParry(model: Model, rewind: number, profile: GuardDef)
 		if now - hit.time <= rewind then
 			local refunded = HealthService.heal(model, hit.applied)
 			punishAttacker(hit.attacker, model, profile)
+			announceParry(model, hit.attacker, hit.actionId)
 			CombatLog.line(
 				hit.attacker,
 				model,

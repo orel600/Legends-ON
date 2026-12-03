@@ -196,6 +196,7 @@ local function resolveHits(
 			charged = action.Charge ~= nil,
 			breaksGuard = action.BreaksGuardSeconds ~= nil,
 			direct = true,
+			crit = multiplier > 1 or notes:find("backstab", 1, true) ~= nil, -- hitType only (clients)
 		}
 		local applied = if damage > 0 then HealthService.applyDamage(target.model, damage, info) else 0
 		local guardNote = if info.guardResult then ` {info.guardResult}` else ""
