@@ -192,6 +192,12 @@ local function rewindParry(model: Model, rewind: number, profile: GuardDef)
 		-- The press is credited at (now - rewind); a hit after that moment falls in the parry window.
 		if now - hit.time <= rewind then
 			local refunded = HealthService.heal(model, hit.applied)
+			-- a refund, not a heal: MoveFx shows no heal sparkles for this health (Orel 12.03: the green
+			-- glow on a guarded hit read as an old effect)
+			local after = HealthService.get(model)
+			if after then
+				model:SetAttribute(CombatConfig.QuietHealAttribute, after.health)
+			end
 			punishAttacker(hit.attacker, model, profile)
 			announceParry(model, hit.attacker, hit.actionId)
 			CombatLog.line(

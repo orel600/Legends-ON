@@ -162,7 +162,8 @@ local function updateHeal(t: Tracked, now: number)
 	end
 	local last = t.lastHealth
 	t.lastHealth = health
-	if last and health - last >= Heal.MinStep then
+	local quiet = t.character:GetAttribute(CombatConfig.QuietHealAttribute) == health -- a parry refund
+	if last and health - last >= Heal.MinStep and not quiet then
 		t.healUntil = now + Heal.SparkleSeconds
 		if now - t.bigStart > Heal.BigWindow then
 			t.bigStart, t.bigSum = now, 0

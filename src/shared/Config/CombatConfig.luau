@@ -197,6 +197,8 @@ local CombatConfig = {
 	-- Replication names (server writes, clients read).
 	Tag = "Combatant", -- CollectionService tag on every model that has health
 	HealthAttribute = "Health",
+	-- Set to the health a parry refund left (GuardService): MoveFx shows no heal sparkles for it.
+	QuietHealAttribute = "QuietHealTo",
 	MaxHealthAttribute = "MaxHealth",
 	-- Idle | Windup | Active | Recovery | Charging | Guarding | Grabbing | Grabbed | Reviving
 	-- | Stunned | KnockedDown | Downed | Dead, on every combatant model.
