@@ -220,3 +220,28 @@ N4 and N6 put red in the Warrior's set. Proposal: keep red **only** for the parr
 - the in-game look of any current effect beyond the guard/lightning Studio stills (3.12);
 - audio loudness, which is not measured yet (Phase 2 measures every file);
 - phone performance.
+
+---
+
+## 5. Money rules for Phase 2 (Orel, 3.12, binding)
+
+**Free first:**
+- Every sound and every effect is built with free tools and free assets first.
+- **No AI textures, flipbooks, concept frames or video in Phase 2.**
+- Nothing is bought. If a site needs an account, Orel logs in.
+
+**Credits only for a signature sound.** These are the parry, the finisher, Whirlwind, Battle Cry and Skyfall. Credits are allowed only when all of these are true:
+1. I built a free version first, from the libraries, layered and edited.
+2. Orel heard it in the test harness and said it isn't good enough.
+3. I generate only the missing layer, with at most 3 takes.
+4. Orel saw the `estimate_generation` cost first and gave his OK.
+
+**Before the first generation:** check that Creative Claw's terms allow commercial use of generated audio in a game, and quote them in `AUDIO_SOURCES.md`.
+
+**Logging:** every credit spent is logged in `ASSET_PIPELINE.md` (file, model, credits).
+
+**Credits spent so far:** 72, in Phase 1. These were the six concept frames N1–N6 (Nano Banana 2, 12 credits each), approved by MAX before these rules. They carry into `ASSET_PIPELINE.md` as the first entries.
+
+This also changes the tools table in section 0:
+- the AI texture bases and AI motion references are dropped;
+- AI sound is only the last-resort step above.
