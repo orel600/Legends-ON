@@ -20,6 +20,20 @@ export type Quest = {
 
 local QuestConfig = {
 	QuestsPerDay = 3,
+	-- Row icons (ARI, 24 px), by Kind. Uploaded to the LegendsOn group 3.12.2026 as Decals
+	-- (art/ui/icons/asset-ids.json, import-manifest rows 73-78). A Kind with no icon shows text only.
+	-- These are the IMAGE ids behind the uploaded Decals (QUINN 3.12): a Decal id renders blank.
+	Icons = {
+		Kill = "rbxassetid://130305730302305",
+		WaveCleared = "rbxassetid://78291482948891",
+		BossKill = "rbxassetid://124291829240269",
+		StageWon = "rbxassetid://124377317904598",
+		NightmareWon = "rbxassetid://124377317904598", -- the StageWon icon until one of its own
+		Stage2Won = "rbxassetid://124377317904598", -- the StageWon icon until one of its own
+		Upgrade = "rbxassetid://108867332335592",
+		CoinsEarned = "rbxassetid://120440143471958",
+	} :: { [string]: string },
+	IconSize = 24,
 	Pool = {
 		{ Id = "kill40", Kind = "Kill", Goal = 40, Coins = 40, Text = "Defeat {goal} creatures" },
 		{ Id = "kill100", Kind = "Kill", Goal = 100, Coins = 90, Text = "Defeat {goal} creatures" },

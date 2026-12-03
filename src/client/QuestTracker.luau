@@ -6,6 +6,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local QuestConfig = require(ReplicatedStorage.Shared.Config.QuestConfig)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 local MusicDirector = require(script.Parent.MusicDirector)
 local UiKit = require(script.Parent.UiKit)
@@ -15,6 +16,16 @@ local WIDTH = 240
 local DONE_COLOR = Color3.fromRGB(110, 220, 120)
 
 local QuestTracker = {}
+
+-- The attribute carries only the quest's text, so the icon is found by the same text QuestService
+-- writes: the pool entry's Text with {goal} filled in.
+local iconByText: { [string]: string } = {}
+for _, quest in QuestConfig.Pool do
+	local icon = QuestConfig.Icons[quest.Kind]
+	if icon and icon ~= "" then
+		iconByText[(string.gsub(quest.Text, "{goal}", tostring(quest.Goal)))] = icon
+	end
+end
 
 type Quest = { text: string, progress: number, goal: number, done: boolean }
 
@@ -117,8 +128,24 @@ function QuestTracker.start()
 			row.Parent = panel
 			table.insert(rows, row)
 
+			local iconId = iconByText[quest.text]
+			local inset = 0
+			if iconId then
+				local size = QuestConfig.IconSize
+				local icon = Instance.new("ImageLabel")
+				icon.Name = "Icon"
+				icon.BackgroundTransparency = 1
+				icon.Image = iconId
+				icon.ScaleType = Enum.ScaleType.Fit
+				icon.Size = UDim2.fromOffset(size, size)
+				icon.Position = UDim2.fromOffset(0, -2)
+				icon.ImageTransparency = if quest.done then 0.35 else 0
+				icon.Parent = row
+				inset = size + 6
+			end
 			local text = UiKit.label(row, if quest.done then `✓ {quest.text}` else quest.text, 13, Theme.BodyFont)
-			text.Size = UDim2.new(0.75, 0, 0, 16)
+			text.Size = UDim2.new(0.75, -inset, 0, 16)
+			text.Position = UDim2.fromOffset(inset, 0)
 			text.TextXAlignment = Enum.TextXAlignment.Left
 			text.TextTruncate = Enum.TextTruncate.AtEnd
 			text.TextColor3 = if quest.done then DONE_COLOR else Theme.TextColor
@@ -130,8 +157,8 @@ function QuestTracker.start()
 			local back = Instance.new("Frame")
 			back.BorderSizePixel = 0
 			back.BackgroundColor3 = Theme.Buttons.Plain
-			back.Size = UDim2.new(1, 0, 0, 6)
-			back.Position = UDim2.fromOffset(0, 20)
+			back.Size = UDim2.new(1, -inset, 0, 6)
+			back.Position = UDim2.fromOffset(inset, 20)
 			UiKit.corner(back, 3)
 			back.Parent = row
 			local fill = Instance.new("Frame")

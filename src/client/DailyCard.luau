@@ -117,7 +117,7 @@ function DailyCard.start()
 	-- Not named "Panel": it is not a modal (HudVisibility).
 	local card, pop = UiKit.window(
 		gui,
-		UDim2.fromOffset(440, 220),
+		UDim2.fromOffset(440, 252), -- 220 + the 32 px day icons
 		UDim2.fromScale(0.5, 0.52), -- clear of the chapter quest line above
 		Vector2.new(0.5, 0.5),
 		{ title = Text.Title, gem = Theme.Gold, name = "Card" }
@@ -131,7 +131,7 @@ function DailyCard.start()
 	-- The row of days: today's tile is gold, claimed ones dim.
 	local row = Instance.new("Frame")
 	row.BackgroundTransparency = 1
-	row.Size = UDim2.new(1, -24, 0, 66)
+	row.Size = UDim2.new(1, -24, 0, 98)
 	row.Position = UDim2.fromOffset(12, 60)
 	row.Parent = card
 	local layout = Instance.new("UIListLayout")
@@ -143,15 +143,32 @@ function DailyCard.start()
 	local tileWidth = math.floor((440 - 24 - 6 * (#Rewards - 1)) / #Rewards)
 	for i, reward in Rewards do
 		local tile = Instance.new("Frame")
-		tile.Size = UDim2.fromOffset(tileWidth, 66)
+		tile.Size = UDim2.fromOffset(tileWidth, 98)
 		tile.LayoutOrder = i
 		UiKit.inset(tile)
 		local dayLabel = UiKit.label(tile, fill(Text.Day, { day = tostring(i) }), 12, Theme.BodyFont)
-		dayLabel.Size = UDim2.new(1, 0, 0, 20)
+		dayLabel.Size = UDim2.new(1, 0, 0, 18)
 		dayLabel.Position = UDim2.fromOffset(0, 4)
+		-- The day's icon (ARI): day 7 the wide one when it is set, else the square one.
+		local icons = DailyConfig.Icons
+		local wide = i == #Rewards and icons.Day7Wide ~= ""
+		local iconId = if wide then icons.Day7Wide else icons.Days[i]
+		if iconId and iconId ~= "" then
+			local icon = Instance.new("ImageLabel")
+			icon.Name = "DayIcon"
+			icon.BackgroundTransparency = 1
+			icon.Image = iconId
+			icon.ScaleType = Enum.ScaleType.Fit
+			icon.Size = if wide
+				then UDim2.fromOffset(icons.WideSize.X, icons.WideSize.Y)
+				else UDim2.fromOffset(icons.Size, icons.Size)
+			icon.AnchorPoint = Vector2.new(0.5, 0)
+			icon.Position = UDim2.new(0.5, 0, 0, 23)
+			icon.Parent = tile
+		end
 		local coins = UiKit.label(tile, tostring(reward.Coins), 18)
 		coins.Size = UDim2.new(1, 0, 0, 24)
-		coins.Position = UDim2.fromOffset(0, 26)
+		coins.Position = UDim2.fromOffset(0, 60)
 		coins.TextColor3 = Theme.Gold
 		tile.Parent = row
 		tiles[i] = tile
