@@ -233,23 +233,23 @@ The images inside are recoloured W10 / W7 textures (still named `W10_Brute_color
 - The superseded v1 set is **no longer in the repo**: it was untracked and moved to ARI's scratch, not deleted.
 - `streak_day1` … `streak_day7` keep the **same file names** across v1, the thin pass and the thick pass, so a copy from an older checkout looks identical by name. Check that `git log -1 -- assets/ui/icons` shows 9497f12 or a later commit before uploading.
 
-**Uploaded 2026-12-03** as Decals to the LegendsOn group (1009357979), all Approved/Active. Ids below and in `art/ui/icons/asset-ids.json`.
+**Uploaded 2026-12-03** as Decals to the LegendsOn group (1009357979), all Approved/Active. Ids below and in `art/ui/icons/asset-ids.json`. **Use the image id** (ImageLabel.Image): a Decal id renders blank.
 
 These are 256² transparent PNGs, 13 image uploads (14 with the wide day 7). BOB maps them in `QuestConfig.Icons` (by quest kind) and `DailyConfig.Icons` (by day). Details are in `art/ui/icons/README.md`.
 
 | # | File | Slot | Asset id (LegendsOn) |
 |---|---|---|---|
-| 73 | `assets/ui/icons/quest_Kill.png` | quest row, 24 px (QuestConfig.Icons) | `rbxassetid://79745584169662` |
-| 74 | `assets/ui/icons/quest_WaveCleared.png` | quest row, 24 px (QuestConfig.Icons) | `rbxassetid://74359390941603` |
-| 75 | `assets/ui/icons/quest_BossKill.png` | quest row, 24 px (QuestConfig.Icons) | `rbxassetid://118551363303503` |
-| 76 | `assets/ui/icons/quest_StageWon.png` | quest row, 24 px (QuestConfig.Icons) | `rbxassetid://82492392840431` |
-| 77 | `assets/ui/icons/quest_Upgrade.png` | quest row, 24 px (QuestConfig.Icons) | `rbxassetid://101080583696812` |
-| 78 | `assets/ui/icons/quest_CoinsEarned.png` | quest row, 24 px (QuestConfig.Icons) | `rbxassetid://107938407434750` |
-| 79 | `assets/ui/icons/streak_day1.png` | streak tile, 32 px (DailyConfig.Icons) | `rbxassetid://127715781163494` |
-| 80 | `assets/ui/icons/streak_day2.png` | streak tile, 32 px (DailyConfig.Icons) | `rbxassetid://125892865285130` |
-| 81 | `assets/ui/icons/streak_day3.png` | streak tile, 32 px (DailyConfig.Icons) | `rbxassetid://79985111537610` |
-| 82 | `assets/ui/icons/streak_day4.png` | streak tile, 32 px (DailyConfig.Icons) | `rbxassetid://132767417297079` |
-| 83 | `assets/ui/icons/streak_day5.png` | streak tile, 32 px (DailyConfig.Icons) | `rbxassetid://85408856810333` |
-| 84 | `assets/ui/icons/streak_day6.png` | streak tile, 32 px (DailyConfig.Icons) | `rbxassetid://120922686349302` |
-| 85 | `assets/ui/icons/streak_day7.png` | streak tile, 32 px (DailyConfig.Icons) | `rbxassetid://89611849435753` |
-| 86 | `assets/ui/icons/streak_day7_wide.png` | the wider day-7 tile, about 48 × 32 px (3:2). Upload it if BOB uses the wide tile; 85 is the square fallback | `rbxassetid://106324131515894` |
+| 73 | `assets/ui/icons/quest_Kill.png` | quest row, 24 px (QuestConfig.Icons) | image `rbxassetid://130305730302305` (Decal `rbxassetid://79745584169662`) |
+| 74 | `assets/ui/icons/quest_WaveCleared.png` | quest row, 24 px (QuestConfig.Icons) | image `rbxassetid://78291482948891` (Decal `rbxassetid://74359390941603`) |
+| 75 | `assets/ui/icons/quest_BossKill.png` | quest row, 24 px (QuestConfig.Icons) | image `rbxassetid://124291829240269` (Decal `rbxassetid://118551363303503`) |
+| 76 | `assets/ui/icons/quest_StageWon.png` | quest row, 24 px (QuestConfig.Icons) | image `rbxassetid://124377317904598` (Decal `rbxassetid://82492392840431`) |
+| 77 | `assets/ui/icons/quest_Upgrade.png` | quest row, 24 px (QuestConfig.Icons) | image `rbxassetid://108867332335592` (Decal `rbxassetid://101080583696812`) |
+| 78 | `assets/ui/icons/quest_CoinsEarned.png` | quest row, 24 px (QuestConfig.Icons) | image `rbxassetid://120440143471958` (Decal `rbxassetid://107938407434750`) |
+| 79 | `assets/ui/icons/streak_day1.png` | streak tile, 32 px (DailyConfig.Icons) | image `rbxassetid://115247777569809` (Decal `rbxassetid://127715781163494`) |
+| 80 | `assets/ui/icons/streak_day2.png` | streak tile, 32 px (DailyConfig.Icons) | image `rbxassetid://75857587354996` (Decal `rbxassetid://125892865285130`) |
+| 81 | `assets/ui/icons/streak_day3.png` | streak tile, 32 px (DailyConfig.Icons) | image `rbxassetid://76928838475031` (Decal `rbxassetid://79985111537610`) |
+| 82 | `assets/ui/icons/streak_day4.png` | streak tile, 32 px (DailyConfig.Icons) | image `rbxassetid://81805258881689` (Decal `rbxassetid://132767417297079`) |
+| 83 | `assets/ui/icons/streak_day5.png` | streak tile, 32 px (DailyConfig.Icons) | image `rbxassetid://76698696038749` (Decal `rbxassetid://85408856810333`) |
+| 84 | `assets/ui/icons/streak_day6.png` | streak tile, 32 px (DailyConfig.Icons) | image `rbxassetid://110851855670434` (Decal `rbxassetid://120922686349302`) |
+| 85 | `assets/ui/icons/streak_day7.png` | streak tile, 32 px (DailyConfig.Icons) | image `rbxassetid://113546444606473` (Decal `rbxassetid://89611849435753`) |
+| 86 | `assets/ui/icons/streak_day7_wide.png` | the wider day-7 tile, about 48 × 32 px (3:2). Upload it if BOB uses the wide tile; 85 is the square fallback | image `rbxassetid://80053745873993` (Decal `rbxassetid://106324131515894`) |
