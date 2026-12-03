@@ -10,6 +10,7 @@ import os
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..'))
 ids = json.load(open(os.path.join(ROOT, 'art/import/tank-rod-ids.json'), encoding='utf-8'))
 b = json.load(open(os.path.join(ROOT, 'assets/char/tank/char_tank_rod_bounds.json'), encoding='utf-8'))
+ids = {k: str(ids[k]).replace('rbxassetid://', '') for k in ('mesh', 'texture')}
 sx, sy, sz = b['size']; cx, cy, cz = b['centre']
 
 
