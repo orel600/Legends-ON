@@ -223,7 +223,7 @@ function CharacterSelect.start()
 	info.Name = "Info"
 	info.BackgroundTransparency = 1
 	info.Parent = panel
-	local nameLabel = text(info, "", UDim2.new(1, 0, 0, 32), UDim2.fromOffset(0, 0), 28)
+	local nameLabel = text(info, "", UDim2.new(1, 0, 0, 30), UDim2.fromOffset(0, 0), 28)
 	nameLabel.Name = "ClassName"
 	nameLabel.Font = Theme.Font
 	nameLabel.TextXAlignment = Enum.TextXAlignment.Left
@@ -237,7 +237,7 @@ function CharacterSelect.start()
 	local function chip(name: string, x: number): (Frame, TextLabel)
 		local frame = Instance.new("Frame")
 		frame.Name = name
-		frame.Position = UDim2.fromOffset(x, 36)
+		frame.Position = UDim2.fromOffset(x, 33)
 		frame.Size = UDim2.fromOffset(0, 20)
 		frame.AutomaticSize = Enum.AutomaticSize.X
 		frame.BorderSizePixel = 0
@@ -261,7 +261,7 @@ function CharacterSelect.start()
 	local chips = Instance.new("Frame")
 	chips.Name = "Chips"
 	chips.BackgroundTransparency = 1
-	chips.Position = UDim2.fromOffset(0, 36)
+	chips.Position = UDim2.fromOffset(0, 33)
 	chips.Size = UDim2.new(1, 0, 0, 20)
 	chips.Parent = info
 	chipRow.Parent = chips
@@ -276,8 +276,8 @@ function CharacterSelect.start()
 		local row = Instance.new("Frame")
 		row.Name = `Stat_{label}`
 		row.BackgroundTransparency = 1
-		row.Size = UDim2.new(1, 0, 0, 18)
-		row.Position = UDim2.fromOffset(0, 64 + (index - 1) * 21)
+		row.Size = UDim2.new(1, 0, 0, 17)
+		row.Position = UDim2.fromOffset(0, 58 + (index - 1) * 19)
 		row.Parent = info
 		local caption = text(row, label, UDim2.new(0, 66, 1, 0), UDim2.fromOffset(0, 0), 13)
 		caption.TextXAlignment = Enum.TextXAlignment.Left
@@ -305,7 +305,7 @@ function CharacterSelect.start()
 		local row = Instance.new("Frame")
 		row.Name = `Strength{index}`
 		row.BackgroundTransparency = 1
-		row.Size = UDim2.new(1, 0, 0, 18)
+		row.Size = UDim2.new(1, 0, 0, 16)
 		row.Parent = info
 		local gem = Instance.new("Frame")
 		gem.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -495,12 +495,12 @@ function CharacterSelect.start()
 		info.Position = UDim2.fromOffset(infoX, TOP)
 		info.Size = UDim2.fromOffset(width - infoX - PAD, inner)
 		-- strengths go under the stats; on a short panel only as many as fit above the button
-		local y = 64 + #statRows * 21 + 4
+		local y = 58 + #statRows * 19 + 2 -- Asta recheck: all 3 strengths fit at phone height
 		local room = inner - 42 - 6
 		for _, strength in strengths do
 			strength.frame.Position = UDim2.fromOffset(0, y)
-			strength.frame.Visible = y + 18 <= room
-			y += 20
+			strength.frame.Visible = y + 16 <= room
+			y += 17
 		end
 		preview:reframe()
 	end
@@ -542,7 +542,7 @@ function CharacterSelect.start()
 		banner.Text = `{string.upper(entry.Name)}!`
 		banner.TextColor3 = color
 		banner.TextTransparency = 0
-		bannerScale.Scale = 1.8
+		bannerScale.Scale = 1.25 -- a smaller pop: at 1.8 long names ran past the hero box
 		tween(bannerScale, 0.35, { Scale = 1 }, Enum.EasingStyle.Back)
 		task.delay(Look.CelebrateSeconds - 0.3, function()
 			tween(banner, 0.3, { TextTransparency = 1 })
