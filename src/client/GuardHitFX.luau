@@ -95,9 +95,7 @@ local function applyTint(root: Instance, a: Color3?, b: Color3?)
 		end
 		if piece:IsA("ParticleEmitter") or piece:IsA("Beam") then
 			piece.Color = ColorSequence.new(color)
-		elseif piece:IsA("BasePart") then
-			piece.Color = color
-		elseif piece:IsA("Light") then
+		elseif piece:IsA("BasePart") or piece:IsA("Light") then
 			piece.Color = color
 		end
 	end
