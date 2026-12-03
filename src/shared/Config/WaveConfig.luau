@@ -1106,7 +1106,7 @@ local WaveConfig = {
 				{
 					Type = "W10",
 					CountByPlayers = { 1 },
-					MaxHealthByPlayers = { 600 }, -- solo only (stage1-solo-balance round 2, Orel yes); 2+ = 1500 scaled. If too hard: 500, then 400 (boss-phases-v1)
+					MaxHealthByPlayers = { 500 }, -- solo only (was 600; docs/concept/w10-warrior-solo.md, MAX yes); 2+ = 1500 scaled. If too hard: 500, then 400 (boss-phases-v1)
 					SpawnPointTag = "Center",
 					DelaySeconds = 0,
 					HealthScalePerExtraPlayer = 0.6,
