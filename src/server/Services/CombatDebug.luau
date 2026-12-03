@@ -26,12 +26,15 @@ local ArenaService = require(script.Parent.ArenaService)
 local CreatureService = require(script.Parent.CreatureService)
 local ClassSkillService = require(script.Parent.ClassSkillService)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
+local WildConfig = require(ReplicatedStorage.Shared.Config.WildConfig)
 local WaveDirector = require(script.Parent.WaveDirector)
 local GearConfig = require(ReplicatedStorage.Shared.Config.GearConfig)
 local GearService = require(script.Parent.GearService)
+local CritService = require(script.Parent.CritService)
 local PlayerData = require(script.Parent.PlayerData)
 
 local Debug = CombatConfig.Debug
+local DEBUG_WILD_ROOM = 999 -- /dbg wild: a leash region round you (wild ids are FirstRoomId and up)
 local TANK_OPTIONS: { [string]: { string } } = TankKitConfig.Options :: any
 
 local CombatDebug = {}
@@ -451,6 +454,70 @@ local function run(player: Player, text: string)
 		end
 	elseif command == "skill" then
 		ClassSkillService.debug(player, { table.unpack(args, 3) })
+	elseif command == "kill" then
+		-- QA: the nearest monster (or every one within 60 studs with "all") dies through the NORMAL
+		-- path: a lethal hit from you (Hit event, kill burst, boss death, loot). Use nosave first.
+		local all = string.lower(args[3] or "") == "all"
+		local targets: { { model: Model, d: number } } = {}
+		local folders: { Instance? } = { workspace:FindFirstChild(CreatureService.FOLDER_NAME), NpcService.getFolder() }
+		for _, folder in folders do
+			for _, m in if folder then folder:GetChildren() else {} do
+				local c = if m:IsA("Model") then HealthService.get(m) else nil
+				if c and c.alive and c.player == nil and c.team ~= "Players" then
+					local d = (m:GetPivot().Position - root.Position).Magnitude
+					if d <= 60 then
+						table.insert(targets, { model = m :: Model, d = d })
+					end
+				end
+			end
+		end
+		table.sort(targets, function(a, b)
+			return a.d < b.d
+		end)
+		local killed = 0
+		for i, t in targets do
+			if i > 1 and not all then
+				break
+			end
+			local c = HealthService.get(t.model)
+			if c then
+				HealthService.setHealth(t.model, 1)
+				HealthService.applyDamage(t.model, c.maxHealth * 10 + 1e5, {
+					attacker = character,
+					attackerPlayer = player,
+					guardable = false,
+					ignoresGuard = true,
+				})
+				killed += 1
+			end
+		end
+		print(`[Debug] {player.Name}: killed {killed} through the normal death path`)
+	elseif command == "crit" then
+		if CritService.forceNext(player) then
+			print(`[Debug] {player.Name}: your next aimed hit on a monster is a CRIT`)
+		end
+	elseif command == "wild" then
+		-- QA: open-world creatures right here (crits, gear powers, kill bursts work on them), with a
+		-- leash region round you. /dbg wild <W1..W19> [n]
+		local typeId = string.upper(args[3] or "")
+		if not WaveConfig.CreatureTypes[typeId] then
+			warn("[Debug] usage: /dbg wild <W1..W19> [count]")
+			return
+		end
+		local count = math.clamp(math.floor(finite(args[4]) or 2), 1, 8)
+		local ground = groundBelow(root.Position, character)
+		ArenaService.setRegion(DEBUG_WILD_ROOM, ground, 45, 40)
+		local look = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
+		local ahead = ground + (if look.Magnitude > 0.01 then look.Unit else Vector3.zAxis) * 12
+		local spawned = 0
+		for i = 1, count do
+			local a = (i / count) * math.pi * 2
+			local spot = groundBelow(ahead + Vector3.new(math.cos(a), 0, math.sin(a)) * 3, character)
+			if CreatureService.spawn(typeId, spot, WildConfig.Wave, WildConfig.RunId, 1, DEBUG_WILD_ROOM) then
+				spawned += 1
+			end
+		end
+		print(`[Debug] {player.Name}: {spawned} x {typeId} as wild creatures 12 studs ahead (room {DEBUG_WILD_ROOM})`)
 	elseif command == "nosave" then
 		-- QA: nothing of this session is written to your save from now on (rewards, coins, gear)
 		if PlayerData.setNoSave(player) then
@@ -499,7 +566,8 @@ local function run(player: Player, text: string)
 				.. " | dummyguard | dummyattack <action> | dummyloop <action> <s> | dummystop | ping <ms>|off | kit <name>|none"
 				.. " | kit show | kit <ChainLength|Combo|EarthBreaker|HookMode|Guard> <value>"
 				.. " | stage start|stop | wave <n> | killall | freeze | spawn <W1..W10> [n] | room <n>"
-				.. " | skill list|set|use|state|arena|weapon | nosave | gear equip <id> | gear list"
+				.. " | skill list|set|use|state|arena|weapon|level|force | nosave | gear equip <id> | gear list"
+				.. " | kill [all] | crit | wild <W1..W19> [n]"
 		)
 	end
 end

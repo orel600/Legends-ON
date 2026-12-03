@@ -520,6 +520,11 @@ local CombatConfig = {
 		--                                  WhereSwitch, Remember true|false), Studio only
 		--   /dbg nosave                    QA: nothing of your session is written to your save (rejoin ends it)
 		--   /dbg gear equip <id> | gear list   wear any gear item for this session (turns nosave on)
+		--   /dbg kill [all]                nearest monster (all within 60) dies by a lethal hit from you
+		--                                  (the normal death path: kill burst, boss death, loot)
+		--   /dbg crit                      your next aimed hit on a monster is a crit
+		--   /dbg wild <W1..W19> [n]        n open-world creatures 12 studs ahead (crits / gear powers work)
+		--   /dbg skill level <n> | skill force <id>   session skill-unlock level | cast any skill now
 		--   Studio, before Play: workspace attribute DbgNoSave = true (every player starts in nosave) or
 		--   DbgTestSaveKey = "player_-1" (load / save that key instead of your real one)
 		CommandAlias = "/dbg",
