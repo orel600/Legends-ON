@@ -332,6 +332,10 @@ function ModelSwap.applyCharacter(character: Model, kitName: string): Model?
 	local height = (ModelSwapConfig.CharacterVisualHeight :: { [string]: number })[kitName]
 		or ModelSwapConfig.CharacterHeight
 	local noScale = rigged and not ModelSwapConfig.RiggedScaleToFit
+	local extra = if rigged then (ModelSwapConfig.RiggedVisualScale :: { [string]: number })[kitName] else nil
+	if extra and extra ~= 1 then
+		clone:ScaleTo(clone:GetScale() * extra) -- visual only: placed on the feet below, hit box unchanged
+	end
 	place(clone, root.CFrame, feet, Vector3.new(math.huge, height, math.huge), false, noScale)
 	if rigged and weldRigged(clone, root) then
 		clone:SetAttribute(ModelSwapConfig.RiggedAttribute, true)

@@ -4,7 +4,7 @@
 -- real server paths (AttackService, GuardService), so what you see is what players get:
 --
 --   /dbg wfx demo [off]         Orel's demo: the new effects AND his Warrior hero model (HeroVisuals,
---                               ARI's clips v2 from the local KeyframeSequences); respawns you
+--                               ARI's clips v2), no gear looks over him, music low; respawns you
 --   /dbg wfx new | old          the new effects (WarriorFX) or the legacy ones, this Studio session
 --   /dbg wfx speed 1 | 0.25     effect playback speed (effects only: gameplay keeps its timing)
 --   /dbg wfx log on | off       client output: particles, lights and sounds per effect (on by default)
@@ -204,6 +204,8 @@ function Harness.run(player: Player, character: Model, args: { string })
 		-- off clears the overrides: the configs decide again (not "forced off")
 		ReplicatedStorage:SetAttribute("WarriorFXUseNew", if on then true else nil)
 		ReplicatedStorage:SetAttribute("HeroVisuals_Warrior", if on then true else nil)
+		-- the demo look: the bare approved hero (no gear over him), the music low under the effects
+		ReplicatedStorage:SetAttribute("WarriorDemo", if on then true else nil)
 		if ReplicatedStorage:GetAttribute("WarriorFXLog") == nil then
 			ReplicatedStorage:SetAttribute("WarriorFXLog", true)
 		end

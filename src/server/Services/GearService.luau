@@ -12,6 +12,7 @@ local CollectionService = game:GetService("CollectionService")
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local GearConfig = require(ReplicatedStorage.Shared.Config.GearConfig)
 local GearLootConfig = require(ReplicatedStorage.Shared.Config.GearLootConfig)
@@ -703,8 +704,13 @@ wear = function(player: Player)
 	local folder = Instance.new("Folder")
 	folder.Name = FOLDER
 	folder.Parent = character
-	local torso = character:FindFirstChild("UpperTorso")
-	local root = character:FindFirstChild("HumanoidRootPart")
+	-- Studio only, the Warrior demo ("/dbg wfx demo"): the hero is shown bare, as approved (no gear
+	-- pieces, auras or sword skin over him). Looks only: the barrier and stats below are unchanged.
+	local bare = RunService:IsStudio()
+		and ReplicatedStorage:GetAttribute("WarriorDemo") == true
+		and player:GetAttribute("Class") == "Warrior"
+	local torso = if bare then nil else character:FindFirstChild("UpperTorso")
+	local root = if bare then nil else character:FindFirstChild("HumanoidRootPart")
 	local armor = equipped(player, "Armor")
 	local shield = equipped(player, "Shield")
 	local skin = equipped(player, "Skin")
@@ -722,7 +728,7 @@ wear = function(player: Player)
 		buildAura(folder, root, skin)
 	end
 	local weaponItem = equipped(player, "Weapon")
-	enchantWeapon(character, weaponItem, gear.Equipped.Weapon)
+	enchantWeapon(character, if bare then nil else weaponItem, if bare then nil else gear.Equipped.Weapon)
 	if torso and torso:IsA("BasePart") then
 		local legends = 0
 		for _, slot in { "Weapon", "Shield", "Helmet", "Armor", "Cape", "Amulet", "Ring" } do
@@ -736,12 +742,18 @@ wear = function(player: Player)
 		legendAura(folder, torso, legends, lit)
 	end
 	local kit = player:GetAttribute("Class")
-	GearWorn.dress(character, {
-		Helmet = gear.Equipped.Helmet,
-		Armor = gear.Equipped.Armor,
-		Cape = gear.Equipped.Cape,
-		Amulet = gear.Equipped.Amulet,
-	}, if type(kit) == "string" then kit else nil)
+	GearWorn.dress(
+		character,
+		if bare
+			then {}
+			else {
+				Helmet = gear.Equipped.Helmet,
+				Armor = gear.Equipped.Armor,
+				Cape = gear.Equipped.Cape,
+				Amulet = gear.Equipped.Amulet,
+			},
+		if type(kit) == "string" then kit else nil
+	)
 	local combatant = HealthService.get(character)
 	local maxHealth = if combatant then combatant.maxHealth else 100
 	local max = if shield then math.floor((shield.BarrierShare or 0) * maxHealth) else 0

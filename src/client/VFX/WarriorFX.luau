@@ -19,6 +19,7 @@ local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
 local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 
@@ -29,12 +30,14 @@ local AnimationConfig = require(ReplicatedStorage.Shared.Config.AnimationConfig)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
 local CharacterAnimator = require(script.Parent.Parent.CharacterAnimator)
+local Settings = require(script.Parent.Parent.Settings)
 
 local WarriorFX = {}
 
 local USE_NEW_ATTRIBUTE = "WarriorFXUseNew" -- Studio override (the /dbg wfx harness)
 local TIME_SCALE_ATTRIBUTE = "WarriorFXTimeScale" -- Studio: 1 or 0.25
 local LOG_ATTRIBUTE = "WarriorFXLog" -- Studio: print counts per effect
+local DEMO_ATTRIBUTE = "WarriorDemo" -- Studio: the "/dbg wfx demo" look (music low)
 
 local liveParticles = 0 -- this client, all Warriors
 local liveSounds = 0
@@ -240,6 +243,8 @@ type Layer = {
 	Speed: number?,
 	Rise: number?,
 	Emission: number?,
+	Flat: boolean?, -- lies flat on the ground under the hit (cracks, scorch, ground rings)
+	Grow: number?, -- end size = Size * Grow (default: still layers 1.1, flying ones shrink)
 	Lifetime: number,
 }
 
@@ -249,15 +254,28 @@ local LAYERS = {
 	{ "Star", "StarburstRing" },
 	{ "Cross", "ParryX" },
 	{ "Ripple", "GuardRipple" },
+	{ "Lightning", "LightningFork" },
 	{ "Sparks", "Spark" },
 	{ "Glints", "Spark" },
 	{ "Shards", "Shard" },
 	{ "Stars", "Spark" },
 	{ "Embers", "Glow" },
 	{ "Smoke", "Smoke" },
+	{ "Crack", "CrackDecal" },
+	{ "Scorch", "Glow" },
+	{ "GroundRing", "Ring" },
 }
 -- Layers that sit still on the hit (a flash, a star, the X) rather than flying out.
-local STILL = { Flash = true, Star = true, Cross = true, Ripple = true }
+local STILL = {
+	Flash = true,
+	Star = true,
+	Cross = true,
+	Ripple = true,
+	Lightning = true,
+	Crack = true,
+	Scorch = true,
+	GroundRing = true,
+}
 
 -- Burst `layer` on `holder`, inside the effect's and the kit's remaining budget. Returns the count.
 local function burst(holder: Attachment, name: string, layer: Layer?, textureName: string, room: number): number
@@ -287,10 +305,11 @@ local function burst(holder: Attachment, name: string, layer: Layer?, textureNam
 	emitter.Color = if layer.Color2 then ColorSequence.new(c, color(layer.Color2)) else ColorSequence.new(c)
 	emitter.LightEmission = layer.Emission or (if layer.Color == "Dark" then 0 else 1)
 	local still = STILL[name] == true
+	local grow = layer.Grow or (if still then 1.1 else 0.2)
 	emitter.Size = NumberSequence.new({
 		NumberSequenceKeypoint.new(0, if still then layer.Size * 0.6 else layer.Size),
 		NumberSequenceKeypoint.new(if still then 0.3 else 0.05, layer.Size),
-		NumberSequenceKeypoint.new(1, if still then layer.Size * 1.1 else layer.Size * 0.2),
+		NumberSequenceKeypoint.new(1, math.min(layer.Size * grow, 100)),
 	})
 	emitter.Transparency = NumberSequence.new({
 		NumberSequenceKeypoint.new(0, 0),
@@ -306,6 +325,17 @@ local function burst(holder: Attachment, name: string, layer: Layer?, textureNam
 	emitter.Acceleration = Vector3.yAxis * (layer.Rise or 0)
 	emitter.Drag = if layer.Rise and layer.Rise > 0 then 1 else 4
 	emitter.ZOffset = if still then 1 else 0.5 -- in front of the body it hits
+	if layer.Flat then
+		-- flat on the ground: the sprite lies across its (upward, almost still) velocity
+		emitter.Orientation = Enum.ParticleOrientation.VelocityPerpendicular
+		emitter.EmissionDirection = Enum.NormalId.Top
+		emitter.SpreadAngle = Vector2.zero
+		emitter.Speed = NumberRange.new(0.01)
+		emitter.Acceleration = Vector3.zero
+		emitter.Drag = 0
+		emitter.RotSpeed = NumberRange.new(0)
+		emitter.ZOffset = 0
+	end
 	emitter.TimeScale = ts
 	emitter.Parent = holder
 	emitter:Emit(count)
@@ -355,7 +385,12 @@ end
 local function loadMeshes()
 	for name, entry in Cfg.Meshes do
 		local ok, made = pcall(function(): any
-			return (AssetService :: any):CreateMeshPartAsync(entry.Id)
+			-- Precise: Automatic LOD collapsed the flat crescent to a quad at camera distance (the
+			-- grey "boards" in the e013be0 demo)
+			return (AssetService :: any):CreateMeshPartAsync(entry.Id, {
+				RenderFidelity = Enum.RenderFidelity.Precise,
+				CollisionFidelity = Enum.CollisionFidelity.Box,
+			})
 		end)
 		if ok and typeof(made) == "Instance" and made:IsA("MeshPart") then
 			made.Anchored = true
@@ -554,11 +589,15 @@ local shakeUntil = 0
 local shakeStrength = 0
 local shakeSeconds = 1
 
-local function shake(spec: any, at: Vector3)
+local function nearLocal(at: Vector3, studs: number): boolean
 	local character = Players.LocalPlayer.Character
 	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
-	if not spec or not root or not root:IsA("BasePart") or (root.Position - at).Magnitude > spec.Studs then
-		return
+	return root ~= nil and root:IsA("BasePart") and (root.Position - at).Magnitude <= studs
+end
+
+local function shake(spec: any, at: Vector3)
+	if not spec or not nearLocal(at, spec.Studs) or not Settings.get().Shake then
+		return -- (the player's "camera shake" setting off = no shake, as HitFeedback)
 	end
 	local now = os.clock()
 	local fresh = now >= shakeUntil
@@ -613,29 +652,46 @@ local function impact(recipeName: string, at: Vector3, forLocal: boolean, ctx: C
 	holder.Name = `WarriorImpact_{recipeName}`
 	holder.Parent = workspace.Terrain
 	holder.WorldPosition = at
-	local room = Cfg.Budget.ParticlesPerEffect
-	local longest = 0
-	for _, entry in LAYERS do
-		local layer = recipe[entry[1]]
-		if layer then
-			room -= burst(holder, entry[1], layer, entry[2], room)
-			longest = math.max(longest, layer.Lifetime)
-		end
-	end
-	local particles = Cfg.Budget.ParticlesPerEffect - room
-	local lights = light(holder, recipe.Light)
 	local ignore: { Instance } = {}
 	for _, who in { if ctx then ctx.attacker else nil, if ctx then ctx.target else nil, Players.LocalPlayer.Character } do
 		if typeof(who) == "Instance" then
 			table.insert(ignore, who)
 		end
 	end
+	local floor: Attachment? = nil -- the ground under the hit, for Flat layers (made on first use)
+	local room = Cfg.Budget.ParticlesPerEffect
+	local longest = 0
+	for _, entry in LAYERS do
+		local layer = recipe[entry[1]]
+		if layer then
+			local on = holder
+			if layer.Flat then
+				if not floor then
+					local made = Instance.new("Attachment")
+					made.Name = `WarriorFloor_{recipeName}`
+					made.Parent = workspace.Terrain
+					made.WorldPosition = groundUnder(at, ignore) + Vector3.yAxis * 0.1
+					floor = made
+				end
+				on = floor :: Attachment
+			end
+			room -= burst(on, entry[1], layer, entry[2], room)
+			longest = math.max(longest, layer.Lifetime)
+		end
+	end
+	if floor then
+		Debris:AddItem(floor, longest / timeScale() + Cfg.Budget.CleanupSlackSeconds)
+	end
+	local particles = Cfg.Budget.ParticlesPerEffect - room
+	local lights = light(holder, recipe.Light)
 	local meshCount = meshes(recipe.Meshes, at, ignore)
 	if meshCount == 0 then
 		ring(at, recipe.Ring) -- the meshes are not loaded (or the recipe has none)
 	end
 	if forLocal and recipe.Pulse then
 		pulse(recipe.Pulse)
+	elseif recipe.NearPulse and nearLocal(at, recipe.NearPulse.Studs) then
+		pulse(recipe.NearPulse) -- the whole screen answers a heavy blow near you (dark red, brief)
 	end
 	shake(recipe.Shake, at)
 	hitFlash(recipe.HitFlash, if ctx then ctx.target else nil)
@@ -1008,8 +1064,18 @@ local function onGuardState(character: Model)
 		return
 	end
 	local guard = Cfg.Guard
+	local inner = bubblePart(root, guard.Inner, Enum.Material.SmoothPlastic, guard.InnerTransparency)
+	local hex = Cfg.Textures[guard.InnerTexture or ""] or ""
+	if hex ~= "" then
+		-- the hex cells (WN5): a textured sphere mesh, tinted, fitted to the part as it grows
+		local mesh = Instance.new("SpecialMesh")
+		mesh.MeshType = Enum.MeshType.Sphere
+		mesh.TextureId = hex
+		mesh.VertexColor = Vector3.new(inner.Color.R, inner.Color.G, inner.Color.B)
+		mesh.Parent = inner
+	end
 	bubbles[character] = {
-		bubblePart(root, guard.Inner, Enum.Material.SmoothPlastic, guard.InnerTransparency),
+		inner,
 		bubblePart(root, guard.Skin, Enum.Material.ForceField, guard.SkinTransparency),
 	}
 	playLayers({ guard.Sound }, root.Position)
@@ -1041,6 +1107,28 @@ function WarriorFX.start()
 		end
 	end
 	task.spawn(loadMeshes) -- (yields: the templates arrive a moment after start)
+	-- Studio demo ("/dbg wfx demo"): the music low under the effects while it is on (Orel 3.12: the
+	-- music drowned the demo). The SoundGroup only; the player's saved music setting is untouched.
+	local function demoMusic()
+		local group = SoundService:FindFirstChild("Music")
+		if not RunService:IsStudio() or not group or not group:IsA("SoundGroup") then
+			return
+		end
+		if ReplicatedStorage:GetAttribute(DEMO_ATTRIBUTE) == true then
+			if group:GetAttribute("DemoSavedVolume") == nil then
+				group:SetAttribute("DemoSavedVolume", group.Volume)
+			end
+			group.Volume = Cfg.DemoMusicVolume
+		else
+			local saved = group:GetAttribute("DemoSavedVolume")
+			if type(saved) == "number" then
+				group.Volume = saved
+				group:SetAttribute("DemoSavedVolume", nil)
+			end
+		end
+	end
+	ReplicatedStorage:GetAttributeChangedSignal(DEMO_ATTRIBUTE):Connect(demoMusic)
+	demoMusic()
 	for _, player in Players:GetPlayers() do
 		watchGuard(player)
 	end
