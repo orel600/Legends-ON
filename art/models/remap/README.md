@@ -11,6 +11,6 @@ uncompressed, which Roblox and Rojo both read). `rbxm.py` is the tiny reader / w
 
     python3 -I remap.py <in.rbxm> <out.rbxm> <group-asset-ids.json>
 
-Result (3.12.2026): ArmorSets 36 ids, Characters 23, Creatures 20, Projectiles 2, Weapons 10 replaced,
+Result (3.12.2026; W6 / W10 meshes swapped again @ af9f0d4: 2 more in Creatures): ArmorSets 36 ids, Characters 23, Creatures 20, Projectiles 2, Weapons 10 replaced,
 0 old ids left; Rojo reads all five back. Props is unchanged: DeadTree (138622780883221) is still on
 Orel's account and has no group copy yet.
