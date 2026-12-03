@@ -32,6 +32,7 @@ local NpcService = require(script.Parent.NpcService)
 local Harness = {
 	DummyType = "TrainingDummy",
 	DummyDistance = 5, -- inside the Warrior combo's reach
+	DummyAngle = 40, -- degrees to the right of where you face
 	NearDummy = 8, -- an NPC this close is reused
 	ComboAction = "WarriorCombo1", -- the server chains it into 2 and 3
 	DummyAction = "TestStrike", -- what the dummy swings at you
@@ -64,7 +65,9 @@ local function dummyFor(character: Model, root: BasePart): Model
 	if best then
 		return best
 	end
-	local look = flat(root.CFrame.LookVector)
+	-- to the front-right, not straight ahead: the default camera behind you then sees both of you
+	-- (QUINN 3.12: straight ahead, the dummy hid the hero during Whirl / Cry)
+	local look = flat((root.CFrame * CFrame.Angles(0, -math.rad(Harness.DummyAngle), 0)).LookVector)
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = { character }

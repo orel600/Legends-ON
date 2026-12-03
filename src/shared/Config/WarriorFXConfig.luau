@@ -178,7 +178,7 @@ local WarriorFXConfig = {
 				Length = 8,
 				Forward = 3,
 				Height = 0.6,
-				Tilt = 22,
+				Tilt = 18,
 				Sweep = 50,
 				Seconds = 0.2,
 			},
@@ -194,7 +194,7 @@ local WarriorFXConfig = {
 				Length = 12,
 				Forward = 3.5,
 				Height = 0.9,
-				Tilt = 65,
+				Tilt = 35, -- (QUINN 3.12: steeper read edge-on from the default camera)
 				Sweep = 70,
 				Seconds = 0.26,
 			},
@@ -440,7 +440,7 @@ local WarriorFXConfig = {
 	-- sphere with a red force-field skin around him, and the GuardRaise sound as it goes up. One part
 	-- pair per guarding Warrior, gone when the guard drops.
 	Guard = {
-		Radius = 3.6,
+		Radius = 2.4, -- (QUINN 3.12: about 2/3 of the first 3.6, it swallowed the enemy in front)
 		Skin = "Fury", -- the ForceField-material shell
 		SkinTransparency = 0.35,
 		Inner = "Dark",

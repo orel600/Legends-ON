@@ -321,6 +321,36 @@ end
 -- ARI's meshes as client-side templates, made once (MeshPart.MeshId cannot be set on a new part).
 -- A mesh that could not be made stays missing: its recipe plays its plain Ring instead.
 local meshTemplates: { [string]: MeshPart } = {}
+-- Per mesh, read from the mesh itself (MeshSize), never assumed: which part axis is its thin one
+-- (the normal), which is its long one, and the ratio of the third to the long one. QUINN 3.12: the
+-- crescent stood up as a card, so the import's axes are not the ones the export named.
+type MeshAxes = { thin: number, long: number, other: number, ratio: number, turn: CFrame }
+local meshAxes: { [string]: MeshAxes } = {}
+
+local function axesOf(size: Vector3): MeshAxes
+	local d = { size.X, size.Y, size.Z }
+	local thin = 1
+	for k = 2, 3 do
+		if d[k] < d[thin] then
+			thin = k
+		end
+	end
+	local a, b = thin % 3 + 1, (thin + 1) % 3 + 1
+	local long, other = if d[a] >= d[b] then a else b, if d[a] >= d[b] then b else a
+	-- the part's axes, turned so that thin -> effect Y (the normal), long -> Z, other -> X
+	local image: { Vector3 } = {}
+	image[thin], image[long], image[other] = Vector3.yAxis, Vector3.zAxis, Vector3.xAxis
+	if image[1]:Cross(image[2]):Dot(image[3]) < 0 then
+		image[other] = -Vector3.xAxis -- keep it a rotation (the crescent may mirror: CrescentFlip)
+	end
+	return {
+		thin = thin,
+		long = long,
+		other = other,
+		ratio = if d[long] > 0 then d[other] / d[long] else 1,
+		turn = CFrame.fromMatrix(Vector3.zero, image[1], image[2], image[3]), -- part axis i -> image[i]
+	}
+end
 
 local function loadMeshes()
 	for name, entry in Cfg.Meshes do
@@ -336,39 +366,52 @@ local function loadMeshes()
 			made.Material = Enum.Material.Neon
 			made.Name = `WarriorMesh_{name}`
 			meshTemplates[name] = made
+			meshAxes[name] = axesOf(made.MeshSize)
+			if logging() then
+				print(`[WarriorFX] mesh {name}: MeshSize {made.MeshSize}`)
+			end
 		elseif RunService:IsStudio() then
 			warn(`[WarriorFX] mesh {name} not made ({made}); its recipes use the plain ring`)
 		end
 	end
 end
 
--- A flat mesh part of `name`, its long side `length` studs, at `cf`. nil = not loaded.
+-- The part Size for a mesh `length` studs along its long side, flat (MeshThickness) on its thin one.
+local function meshSize(axes: MeshAxes, length: number): Vector3
+	local d = { 0, 0, 0 }
+	d[axes.thin] = Cfg.MeshThickness
+	d[axes.long] = length
+	d[axes.other] = length * axes.ratio
+	return Vector3.new(d[1], d[2], d[3])
+end
+
+-- A flat mesh part of `name`, its long side `length` studs, laid in `cf`'s XZ plane (normal = cf's
+-- Y, long side along cf's Z). nil = not loaded.
 local function meshPart(name: string, colorName: string, length: number, cf: CFrame): MeshPart?
 	local template = meshTemplates[name]
-	local entry = Cfg.Meshes[name]
-	if not template or not entry then
+	local axes = meshAxes[name]
+	if not template or not axes then
 		return nil
 	end
 	local part = template:Clone()
 	part.Color = color(colorName)
 	part.Material = if colorName == "Dark" then Enum.Material.SmoothPlastic else Enum.Material.Neon
-	part.Size = Vector3.new(length * entry.Ratio, Cfg.MeshThickness, length)
-	part.CFrame = cf
+	part.Size = meshSize(axes, length)
+	part.CFrame = cf * axes.turn
 	part.Parent = workspace.Terrain
 	return part
 end
 
--- Grow one mesh from its size to `toLength` while it fades, then remove it.
+-- Grow one mesh from its size to `toLength` while it fades, then remove it. `toCf` in effect space.
 local function animateMesh(part: MeshPart, toLength: number, seconds: number, start: number, toCf: CFrame?)
-	local entry = Cfg.Meshes[string.sub(part.Name, 13)] -- (WarriorMesh_<name>)
-	local ratio = if entry then entry.Ratio else 1
+	local axes = meshAxes[string.sub(part.Name, 13)] -- (WarriorMesh_<name>)
 	part.Transparency = start
-	local goal: { [string]: any } = {
-		Size = Vector3.new(toLength * ratio, Cfg.MeshThickness, toLength),
-		Transparency = 1,
-	}
-	if toCf then
-		goal.CFrame = toCf
+	local goal: { [string]: any } = { Transparency = 1 }
+	if axes then
+		goal.Size = meshSize(axes, toLength)
+		if toCf then
+			goal.CFrame = toCf * axes.turn
+		end
 	end
 	TweenService:Create(part, TweenInfo.new(seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), goal):Play()
 	Debris:AddItem(part, seconds + Cfg.Budget.CleanupSlackSeconds)
