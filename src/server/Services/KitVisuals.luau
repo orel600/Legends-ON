@@ -112,6 +112,10 @@ end
 -- torso, or on a rig a proxy on its UpperTorso Bone) and its hand holder (a proxy on the rig's hand
 -- Bone at TankKitConfig.Visuals.Hands' grip; plain R15: the hand part).
 local ARMED_POSE = "HandC0"
+-- (defined further down, with the other weapon mounts; attachTank uses them)
+local boneMount: (character: Model, bone: Bone, rest: CFrame, name: string) -> BasePart?
+local rigBone: (visual: Model?, name: string?) -> Bone?
+local hideBakedWeapons: (visual: Model, kitName: string) -> ()
 local BACK_POSE = "BackC0"
 
 local function setTankArmed(character: Model, armed: boolean)
@@ -149,6 +153,11 @@ local function watchTankCombat(character: Model)
 	local stamp = 0
 	local function update()
 		local state = character:GetAttribute(CombatConfig.ActionStateAttribute)
+		if state == "Dead" or state == "Downed" then
+			stamp += 1
+			setTankArmed(character, false) -- (no rods drawn on a fallen Tank)
+			return
+		end
 		if state ~= nil and state ~= "Idle" then
 			stamp += 1
 			setTankArmed(character, true)
@@ -162,7 +171,14 @@ local function watchTankCombat(character: Model)
 			end
 		end)
 	end
-	character:GetAttributeChangedSignal(CombatConfig.ActionStateAttribute):Connect(update)
+	local connection = character:GetAttributeChangedSignal(CombatConfig.ActionStateAttribute):Connect(update)
+	local gone: RBXScriptConnection
+	gone = character.AncestryChanged:Connect(function()
+		if not character.Parent then
+			connection:Disconnect()
+			gone:Disconnect()
+		end
+	end)
 end
 
 local function attachTank(character: Model)
@@ -255,8 +271,8 @@ local function attachTank(character: Model)
 		if holder then
 			local ring = Instance.new("Attachment")
 			ring.Name = "ChainEnd"
+			ring.Parent = holder -- (parent first: WorldCFrame on an unparented attachment is local)
 			ring.WorldCFrame = pivot * CFrame.new(-Visuals.RodLength / 2, 0, 0)
-			ring.Parent = holder
 			ends[side] = ring
 		end
 	end
@@ -439,12 +455,12 @@ local function bodyPart(visual: Model): BasePart?
 end
 
 -- Weapon mounts on a rigged visual's Bones: BoneMount (shared with the armour), gated by RiggedGrip.
-local function boneMount(character: Model, bone: Bone, rest: CFrame, name: string): BasePart?
+function boneMount(character: Model, bone: Bone, rest: CFrame, name: string): BasePart?
 	return BoneMount.mount(character, bone, rest, name)
 end
 
 -- The rig's Bone named `name` when the visual is rigged and RiggedGrip is on, else nil.
-local function rigBone(visual: Model?, name: string?): Bone?
+function rigBone(visual: Model?, name: string?): Bone?
 	if ModelSwapConfig.RiggedGrip == "Off" then
 		return nil
 	end
@@ -548,7 +564,7 @@ end
 
 -- Weapon parts baked into the character model (ModelSwapConfig.BakedWeaponParts): hidden on this
 -- character's visual (a fresh clone per spawn) once its real weapons are attached. Never deleted.
-local function hideBakedWeapons(visual: Model, kitName: string)
+function hideBakedWeapons(visual: Model, kitName: string)
 	local names = ModelSwapConfig.BakedWeaponParts[kitName]
 	if not ModelSwapConfig.HideBakedWeapons or not names then
 		return

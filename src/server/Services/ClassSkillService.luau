@@ -136,8 +136,8 @@ local function isMonster(combatant: Combatant): boolean
 	return combatant.player == nil and combatant.team ~= "Players"
 end
 
--- Living monsters within `radius` of `at`, nearest first, except `skip`.
-local function monstersNear(at: Vector3, radius: number, skip: { [Model]: boolean }?): { Model }
+-- Living monsters within `radius` of `at`, nearest first, except `skip` (`flat`: height ignored).
+local function monstersNear(at: Vector3, radius: number, skip: { [Model]: boolean }?, flat: boolean?): { Model }
 	local found: { { model: Model, d: number } } = {}
 	for _, tagged in CollectionService:GetTagged(CombatConfig.Tag) do
 		local combatant = if tagged:IsA("Model") then HealthService.get(tagged) else nil
@@ -145,7 +145,8 @@ local function monstersNear(at: Vector3, radius: number, skip: { [Model]: boolea
 			local model = combatant.model
 			local p = rootPos(model)
 			if p and not (skip and skip[model]) then
-				local d = (p - at).Magnitude
+				local offset = p - at
+				local d = if flat then Vector3.new(offset.X, 0, offset.Z).Magnitude else offset.Magnitude
 				if d <= radius then
 					table.insert(found, { model = model, d = d })
 				end
@@ -714,7 +715,8 @@ local function onStarted(model: Model, actionId: string, _aim: Vector3, _lockTar
 					return
 				end
 				local hit = 0
-				for _, other in monstersNear(from, def.Radius) do
+				-- flat distance: from mid-leap (7 studs up) a 3D radius reached only ~7 studs
+				for _, other in monstersNear(from, def.Radius, nil, true) do
 					if hit >= skill.Action.MaxTargets then
 						break
 					end

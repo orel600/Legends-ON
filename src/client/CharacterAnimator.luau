@@ -131,6 +131,31 @@ local function stopAll(rig: Rig)
 	end
 end
 
+-- The kit's locomotion switched (LocomotionWhen): re-mirror only the stock idle / walk / run tracks.
+local function relocomote(rig: Rig)
+	local player = Players:GetPlayerFromCharacter(rig.character)
+	local kit = if player then player:GetAttribute("Class") else nil
+	local config = if type(kit) == "string" then (AnimationConfig.Kits :: any)[kit] else nil
+	local names = if config then config.Locomotion else nil
+	if type(names) ~= "table" then
+		return
+	end
+	local again: { AnimationTrack } = {}
+	for source, pair in rig.pairs do
+		local animation = source.Animation
+		local holder = if animation then animation.Parent else nil
+		if holder and names[holder.Name] ~= nil then
+			table.insert(again, source)
+		end
+	end
+	for _, source in again do -- (not while iterating rig.pairs)
+		local pair = rig.pairs[source]
+		rig.pairs[source] = nil
+		pair.mirror:Stop(FADE)
+		mirrorTrack(rig, source)
+	end
+end
+
 local function startAll(rig: Rig)
 	for _, track in rig.sourceAnimator:GetPlayingAnimationTracks() do
 		mirrorTrack(rig, track)
@@ -653,8 +678,7 @@ function host(character: Model)
 			rig.connections,
 			character:GetAttributeChangedSignal(attribute):Connect(function()
 				if rig.near then
-					stopAll(rig)
-					startAll(rig)
+					relocomote(rig) -- (only the locomotion loops; a jump or emote keeps playing)
 				end
 			end)
 		)
