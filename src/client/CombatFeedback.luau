@@ -1,9 +1,9 @@
 --!strict
--- Placeholder hit feedback: a short red flash on the target and a rising damage number.
+-- Hit feedback: a rising damage number (the old red flash, crit sparks, chain beam and arrow glow
+-- were removed with the pre-toolkit VFX, Orel 3.12; new ones come from the VFX toolkit).
 -- Driven only by the server's "Hit" events.
 
 local CollectionService = game:GetService("CollectionService")
-local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -16,15 +16,10 @@ local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local KillJuiceConfig = require(ReplicatedStorage.Shared.Config.KillJuiceConfig)
 local CritConfig = require(ReplicatedStorage.Shared.Config.CritConfig)
 local CameraConfig = require(ReplicatedStorage.Shared.Config.CameraConfig)
-local TankKitConfig = require(ReplicatedStorage.Shared.Config.TankKitConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
-local SkillSlots = require(ReplicatedStorage.Shared.Combat.SkillSlots)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
-local AssassinSmokeFX = require(script.Parent.AssassinSmokeFX)
-local HeroPose = require(script.Parent.HeroPose)
 local CharacterAnimator = require(script.Parent.CharacterAnimator)
 local StormrendFX = require(script.Parent.StormrendFX)
-local MageSpellFX = require(script.Parent.MageSpellFX)
 
 local ClientConfig = CombatConfig.Client
 
@@ -38,79 +33,7 @@ local function anchorOf(model: Model): BasePart?
 	return model:FindFirstChildWhichIsA("BasePart")
 end
 
--- One flash highlight per model: a new hit re-arms it instead of stacking another (no solid red).
-local flashes: { [Model]: { highlight: Highlight, untilTime: number } } = {}
-
--- A model showing a state or a tell: the red flash would cover it (two Highlights on one model),
--- so it is skipped there; the damage number still shows. DANA tuning-v1-3.
-local MARKER_STATUSES = { "Frozen", "Marked", "WeakPoint", "GuardBroken", "StaggerConvert", "Staggered" }
 local telling: { [Model]: number } = {} -- windup tells running (os.clock end)
-
-local function hasMarker(model: Model): boolean
-	local tellEnd = telling[model]
-	if tellEnd and os.clock() < tellEnd then
-		return true
-	end
-	local now = workspace:GetServerTimeNow()
-	for _, status in MARKER_STATUSES do
-		local untilTime = model:GetAttribute(`{status}Until`)
-		if type(untilTime) == "number" and untilTime > now then
-			return true
-		end
-	end
-	local state = model:GetAttribute(CombatConfig.ActionStateAttribute)
-	return state == "Frozen" or state == "Stunned" or state == "KnockedDown"
-end
-
-local function flash(model: Model)
-	if hasMarker(model) then
-		return
-	end
-	-- A night fill Highlight already on this character: flash THROUGH it (recolour, then restore)
-	-- instead of stacking a second Highlight.
-	local fill = model:FindFirstChild("NightFill", true)
-	if fill and fill:IsA("Highlight") then
-		local restoreColor, restoreFill = fill.FillColor, fill.FillTransparency
-		if fill:GetAttribute("Flashing") then
-			return
-		end
-		fill:SetAttribute("Flashing", true)
-		fill.FillColor = ClientConfig.FlashColor
-		fill.FillTransparency = ClientConfig.FlashFillTransparency
-		task.delay(ClientConfig.FlashSeconds, function()
-			if fill.Parent then
-				fill.FillColor = restoreColor
-				fill.FillTransparency = restoreFill
-				fill:SetAttribute("Flashing", nil)
-			end
-		end)
-		return
-	end
-	local entry = flashes[model]
-	local untilTime = os.clock() + ClientConfig.FlashSeconds
-	if entry and entry.highlight.Parent then
-		entry.untilTime = untilTime
-		return
-	end
-	local highlight = Instance.new("Highlight")
-	highlight.Name = "HitFlash"
-	highlight.FillColor = ClientConfig.FlashColor
-	highlight.FillTransparency = ClientConfig.FlashFillTransparency
-	highlight.OutlineTransparency = 1
-	highlight.Adornee = model
-	highlight.Parent = model
-	local record = { highlight = highlight, untilTime = untilTime }
-	flashes[model] = record
-	task.spawn(function()
-		while os.clock() < record.untilTime and highlight.Parent do
-			task.wait(record.untilTime - os.clock())
-		end
-		highlight:Destroy()
-		if flashes[model] == record then
-			flashes[model] = nil
-		end
-	end)
-end
 
 -- "GUARD BROKEN" over a creature while its GuardBroken status runs (server time), and its rim
 -- turns the break colour (the CreatureRim highlight, when it has one).
@@ -308,30 +231,9 @@ local function damageNumber(model: Model, amount: number, killing: boolean?, cri
 	end)
 end
 
--- Nir 3.12: a critical hit's sparks at the target; YOUR crit also freezes your swing a moment and
--- buzzes the phone (numbers in CritConfig).
-local function critBurst(target: Model, mine: boolean)
-	local anchor = anchorOf(target)
-	if not anchor then
-		return
-	end
-	local a = Instance.new("Attachment")
-	a.WorldPosition = anchor.Position + Vector3.new(0, 1, 0)
-	a.Parent = workspace.Terrain
-	local e = Instance.new("ParticleEmitter")
-	e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-	e.Enabled = false
-	e.Color = ColorSequence.new(CritConfig.SparkColor)
-	e.LightEmission = 1
-	e.LightInfluence = 0
-	e.Lifetime = NumberRange.new(0.25, 0.45)
-	e.Speed = NumberRange.new(14, 22)
-	e.SpreadAngle = Vector2.new(180, 180)
-	e.Drag = 6
-	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.9), NumberSequenceKeypoint.new(1, 0) })
-	e.Parent = a
-	e:Emit(if mine then CritConfig.Sparks else math.ceil(CritConfig.Sparks / 2))
-	Debris:AddItem(a, 0.6)
+-- Nir 3.12: YOUR critical hit freezes your swing a moment and buzzes the phone (numbers in
+-- CritConfig). The old crit sparks were removed with the pre-toolkit VFX (Orel 3.12).
+local function critStop(mine: boolean)
 	if not mine then
 		return
 	end
@@ -357,32 +259,6 @@ local function critBurst(target: Model, mine: boolean)
 				pcall(HapticService.SetMotor, HapticService, input, Enum.VibrationMotor.Large, 0)
 			end)
 		end
-	end)
-end
-
--- Visual only: a chain line from the attacker to the hooked target (the server already decided).
-local function chainLine(attacker: Model, target: Model)
-	local from = anchorOf(attacker)
-	local to = anchorOf(target)
-	if not from or not to then
-		return
-	end
-	local a0 = Instance.new("Attachment")
-	a0.Parent = from
-	local a1 = Instance.new("Attachment")
-	a1.Parent = to
-	local beam = Instance.new("Beam")
-	beam.Attachment0 = a0
-	beam.Attachment1 = a1
-	beam.Width0 = TankKitConfig.Visuals.ChainThickness * 2
-	beam.Width1 = TankKitConfig.Visuals.ChainThickness * 2
-	beam.Color = ColorSequence.new(TankKitConfig.Visuals.ChainColor)
-	beam.FaceCamera = true
-	beam.Parent = from
-	task.delay(TankKitConfig.Visuals.HookChainSeconds, function()
-		beam:Destroy()
-		a0:Destroy()
-		a1:Destroy()
 	end)
 end
 
@@ -429,91 +305,6 @@ local arrows: { [number]: PVInstance } = {}
 local arrowStarts: { [PVInstance]: number } = {}
 local arrowStops: { [PVInstance]: number } = {}
 local ARROW_MIN_SECONDS = 0.12 -- an arrow stays on screen at least this long, even point blank
-
--- Where an archer arrow stops: a cyan flash + ring drawn ON TOP of everything (BillboardGui
--- AlwaysOnTop), so a point-blank shot into a wolf touching the hero is still seen (Asta 2.12: the
--- arrow hid inside the wolf, and a particle burst was drawn behind the wolf's body).
-local IMPACT_CYAN = Color3.fromRGB(90, 220, 255)
-local function arrowImpact(at: Vector3)
-	local part = Instance.new("Part")
-	part.Name = "ArrowImpact"
-	part.Anchored = true
-	part.CanCollide = false
-	part.CanQuery = false
-	part.CanTouch = false
-	part.Transparency = 1
-	part.Size = Vector3.one * 0.2
-	part.CFrame = CFrame.new(at)
-	part.Parent = workspace
-	local board = Instance.new("BillboardGui")
-	board.AlwaysOnTop = true
-	board.LightInfluence = 0
-	board.Size = UDim2.fromScale(4, 4) -- studs
-	board.Adornee = part
-	board.Parent = part
-	local glow = Instance.new("Frame") -- a bright disc (a plain circle: no image asset to load)
-	glow.BackgroundColor3 = Color3.fromRGB(200, 245, 255)
-	glow.BackgroundTransparency = 0.05
-	glow.BorderSizePixel = 0
-	local round = Instance.new("UICorner")
-	round.CornerRadius = UDim.new(0.5, 0)
-	round.Parent = glow
-	glow.AnchorPoint = Vector2.new(0.5, 0.5)
-	glow.Position = UDim2.fromScale(0.5, 0.5)
-	glow.Size = UDim2.fromScale(0.35, 0.35)
-	glow.Parent = board
-	local ring = Instance.new("Frame")
-	ring.BackgroundTransparency = 1
-	ring.AnchorPoint = Vector2.new(0.5, 0.5)
-	ring.Position = UDim2.fromScale(0.5, 0.5)
-	ring.Size = UDim2.fromScale(0.2, 0.2)
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0.5, 0)
-	corner.Parent = ring
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = IMPACT_CYAN
-	stroke.Thickness = 3
-	stroke.Parent = ring
-	ring.Parent = board
-	local info = TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-	TweenService:Create(glow, info, { Size = UDim2.fromScale(0.6, 0.6), BackgroundTransparency = 1 }):Play()
-	TweenService:Create(ring, info, { Size = UDim2.fromScale(0.9, 0.9) }):Play()
-	TweenService:Create(stroke, info, { Transparency = 1 }):Play()
-	Debris:AddItem(part, 0.3)
-end
-
--- A glowing streak + light on an arrow (any arrow model or the placeholder part).
-local function addArrowGlow(arrow: PVInstance)
-	local holder: BasePart? = if arrow:IsA("BasePart")
-		then arrow
-		elseif arrow:IsA("Model") then (arrow.PrimaryPart or arrow:FindFirstChildWhichIsA("BasePart", true))
-		else nil
-	if not holder then
-		return
-	end
-	local length = math.max(holder.Size.Z, 1)
-	local top = Instance.new("Attachment")
-	top.Position = Vector3.new(0, 0.22, length / 2)
-	top.Parent = holder
-	local bottom = Instance.new("Attachment")
-	bottom.Position = Vector3.new(0, -0.22, length / 2)
-	bottom.Parent = holder
-	local trail = Instance.new("Trail")
-	trail.Attachment0 = top
-	trail.Attachment1 = bottom
-	trail.Lifetime = 0.22
-	trail.Color = ColorSequence.new(Color3.fromRGB(255, 250, 220), Color3.fromRGB(120, 230, 255))
-	trail.Transparency = NumberSequence.new(0.1, 1)
-	trail.WidthScale = NumberSequence.new(1, 0.3)
-	trail.LightEmission = 1
-	trail.FaceCamera = true
-	trail.Parent = holder
-	local light = Instance.new("PointLight")
-	light.Color = Color3.fromRGB(150, 230, 255)
-	light.Range = 8
-	light.Brightness = 2
-	light.Parent = holder
-end
 
 -- ARI's arrow (copied to ReplicatedStorage.ModelAssets.Projectiles by the server), if the place has it.
 local function arrowTemplate(): Model?
@@ -564,30 +355,9 @@ local function drawProjectile(payload: { [string]: any })
 		part.Size = if payload.net then Vector3.new(1.4, 1.4, 0.3) else look.Size
 		part.Material = Enum.Material.Neon
 		part.Color = if payload.net then Color3.fromRGB(200, 200, 160) else look.Color
-		if not payload.net then
-			-- A short streak behind it so it reads at range in the fog (QUINN: thin at 60 studs).
-			local top = Instance.new("Attachment")
-			top.Position = Vector3.new(0, look.TrailWidth / 2, look.Size.Z / 2)
-			top.Parent = part
-			local bottom = Instance.new("Attachment")
-			bottom.Position = Vector3.new(0, -look.TrailWidth / 2, look.Size.Z / 2)
-			bottom.Parent = part
-			local trail = Instance.new("Trail")
-			trail.Attachment0 = top
-			trail.Attachment1 = bottom
-			trail.Lifetime = look.TrailSeconds
-			trail.Color = ColorSequence.new(look.Color)
-			trail.Transparency = NumberSequence.new(look.TrailTransparency, 1)
-			trail.LightEmission = 1
-			trail.FaceCamera = true
-			trail.Parent = part
-		end
 		arrow = part
 	end
 	arrow:PivotTo(CFrame.lookAt(origin, origin + direction))
-	if isArrow and not SkillSlots.inArena(origin) then
-		addArrowGlow(arrow) -- open world: a bright streak + light so every shot is seen (Asta: 1 frame)
-	end
 	arrow.Parent = workspace
 	arrows[id] = arrow
 	local started = os.clock()
@@ -614,14 +384,10 @@ local function drawProjectile(payload: { [string]: any })
 	end)
 end
 
--- Visual only: a ring on the ground where an area attack (arrow rain) will land.
+-- Visual only: a ring on the ground where an area attack (a hazard, a boss power, arrow rain) will land.
 local function drawArea(payload: { [string]: any })
-	if AssassinSmokeFX.drawsArea(payload) then
-		AssassinSmokeFX.onArea(payload) -- the smoke bomb replaces the disc out here
-		return
-	end
-	if MageSpellFX.drawsArea(payload) then
-		return -- the Cold Burst has its own look
+	if payload.fx == "Smoke" or payload.fx == "ColdBurst" then
+		return -- hero skills: their looks come from the new VFX toolkit (the old ones were removed)
 	end
 	local position, radius, duration = payload.position, payload.radius, payload.duration
 	if typeof(position) ~= "Vector3" or type(radius) ~= "number" or type(duration) ~= "number" then
@@ -682,7 +448,7 @@ function CombatFeedback.start()
 		end
 		if kind == "AttackStarted" then
 			local action = if type(payload.actionId) == "string" then Actions.get(payload.actionId) else nil
-			local attacker, target = payload.attacker, payload.target
+			local attacker = payload.attacker
 			if
 				action
 				and typeof(attacker) == "Instance"
@@ -692,16 +458,6 @@ function CombatFeedback.start()
 			then
 				windupTell(attacker, action.TellSeconds or action.Windup)
 			end
-			if
-				action
-				and action.Hook
-				and typeof(attacker) == "Instance"
-				and attacker:IsA("Model")
-				and typeof(target) == "Instance"
-				and target:IsA("Model")
-			then
-				chainLine(attacker, target)
-			end
 			return
 		end
 		if kind ~= "Hit" then
@@ -710,9 +466,6 @@ function CombatFeedback.start()
 		local target = payload.target
 		local amount = payload.amount
 		if typeof(target) == "Instance" and target:IsA("Model") and type(amount) == "number" then
-			HeroPose.atImpact(payload, function()
-				flash(target) -- with the blade, not at the end of the windup (HeroPose.ImpactAt)
-			end)
 			-- Magna 7: the finishing blow on a wild creature gets a bigger gold number.
 			local room = target:GetAttribute("Room")
 			local killing = type(payload.health) == "number"
@@ -726,26 +479,7 @@ function CombatFeedback.start()
 				else amount
 			damageNumber(target, shown, killing, crit)
 			if crit then
-				critBurst(target, payload.attacker == Players.LocalPlayer.Character)
-			end
-			-- an archer arrow's hit: the on-top flash at the side facing the archer. From the Hit, not
-			-- ProjectileEnd: a piercing arrow flies on through a point-blank wolf and never "ends" there
-			local attacker, actionId = payload.attacker, payload.actionId
-			if
-				type(actionId) == "string"
-				and string.sub(actionId, 1, 6) == "Archer"
-				and not payload.lingering
-				and typeof(attacker) == "Instance"
-				and attacker:IsA("Model")
-			then
-				local at = anchorOf(target)
-				local from = anchorOf(attacker)
-				if at and from and not SkillSlots.inArena(at.Position) then
-					local toward = from.Position - at.Position
-					local flat = Vector3.new(toward.X, 0, toward.Z)
-					local face = if flat.Magnitude > 0.1 then flat.Unit else Vector3.zero
-					arrowImpact(at.Position + face * 1.2 + Vector3.new(0, 0.5, 0))
-				end
+				critStop(payload.attacker == Players.LocalPlayer.Character)
 			end
 		end
 	end)

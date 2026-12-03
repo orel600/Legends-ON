@@ -22,12 +22,7 @@ local RigGripFollow = require(script.RigGripFollow)
 local ArmorCapFollow = require(script.ArmorCapFollow)
 local StormrendFX = require(script.StormrendFX)
 local HeroPose = require(script.HeroPose)
-local CombatVFX = require(script.CombatVFX)
-local MageSpellFX = require(script.MageSpellFX)
-local AssassinSmokeFX = require(script.AssassinSmokeFX)
 local HitFeedback = require(script.HitFeedback)
-local WeaponSkillFX = require(script.WeaponSkillFX)
-local ClassSkillFX = require(script.ClassSkillFX)
 local SkillBar = require(script.SkillBar)
 local SkillLoadout = require(script.SkillLoadout)
 local CrystalStaffSpin = require(script.CrystalStaffSpin)
@@ -76,7 +71,6 @@ local Tutorial = require(script.Tutorial)
 local PortalCountdown = require(script.PortalCountdown)
 local HudVisibility = require(script.HudVisibility)
 local PartyHud = require(script.PartyHud)
-local FistFX = require(script.FistFX)
 local FriendInvite = require(script.FriendInvite)
 local ShopCard = require(script.ShopCard)
 local WildFeel = require(script.WildFeel)
@@ -130,13 +124,7 @@ startModule("ReadyFeedback", ReadyFeedback.start) -- "not ready" on specials / s
 startModule("CameraNudge", CameraNudge.start) -- camera kicks / shakes that never drift the camera (undone every frame)
 startModule("TeleportCamera", TeleportCamera.start) -- after a teleport the camera swings behind the hero
 startModule("HeroPose", HeroPose.start) -- carry pose + full-body swings: plain R15 avatars, and rigged heroes whenever no attack clip plays
-startModule("CombatVFX", CombatVFX.start)
-startModule("FistFX", FistFX.start) -- the tank's punch shockwaves (open world)
-startModule("MageSpellFX", MageSpellFX.start) -- the mage's arcane bolts + Cold Burst (open world)
-startModule("AssassinSmokeFX", AssassinSmokeFX.start) -- the assassin's smoke bomb + vanish ghost (open world)
 startModule("HitFeedback", HitFeedback.start)
-startModule("WeaponSkillFX", WeaponSkillFX.start) -- Gauche 3: weapon skill looks, scorch pips
-startModule("ClassSkillFX", ClassSkillFX.start) -- Gauche 4: class skill looks + exposed / marked / poison / shield / fury marks
 startModule("SkillBar", SkillBar.start) -- Gauche 4: both skill buttons' cooldowns
 startModule("SkillLoadout", SkillLoadout.start) -- Gauche 4: the Skills screen + "NEW SKILL" card
 startModule("CrystalStaffSpin", CrystalStaffSpin.start)
@@ -194,7 +182,7 @@ startModule("KillJuice", KillJuice.start) -- open-world kills: burst per zone, f
 startModule("BossFightFx", BossFightFx.start) -- Magna 8: boss / leader intros, rage, "MOVE!", big-hit shake, slow-motion deaths
 startModule("StatsPanel", StatsPanel.start) -- hero stat points screen (opened from the XP bar / Menu)
 startModule("XpBar", XpBar.start) -- hero level, XP bar, level-up popup + burst
-startModule("MoveFx", MoveFx.start) -- run dust by ground, heal sparkles, spawn light (Nir 3.12)
+startModule("MoveFx", MoveFx.start) -- run dust by ground, spawn light (Nir 3.12)
 startModule("GearPrompt", GearPrompt.start) -- Armory prompts show your own costs / equipped state
 startModule("DailyCard", DailyCard.start) -- daily login streak reward card (after the tutorial is done)
 startModule("LegendsBook", LegendsBook.start) -- the Legends Book: creatures, places, gear, trophies and their titles
