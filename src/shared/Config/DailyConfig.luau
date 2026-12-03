@@ -44,13 +44,48 @@ local DailyConfig = {
 	MinHealthShare = 0.6,
 	CalmSeconds = 8,
 
+	-- Nir 3.12 ("too plain, not special"): the card's look and the claim celebration (DailyCard).
+	-- Benchmark: top Roblox daily screens - claimed days ticked, today glowing, the big day 7
+	-- always in sight, and a claim that bursts coins into your counter.
+	Look = {
+		Size = Vector2.new(440, 270),
+		TileHeight = 108,
+		TileGap = 5,
+		BigTileShare = 1.5, -- day 7 is this many normal tiles wide
+		TodayColor = Color3.fromRGB(122, 82, 26),
+		BigColor = Color3.fromRGB(96, 40, 110), -- day 7: royal purple, gold edge
+		ClaimedTint = 0.62, -- claimed tiles fade to this background transparency
+		PulseScale = 1.07, -- today's tile breathes between 1 and this
+		PulseSeconds = 0.7,
+		ShineEvery = 2.2, -- seconds between shine sweeps over day 7 and the Claim button
+		ShineSeconds = 0.7,
+	},
+	Juice = {
+		Coins = 10, -- coins that fly from today's tile into the coin counter
+		BigCoins = 18, -- on day 7
+		BurstRadius = Vector2.new(40, 90), -- min / max pixels the coins spring out before flying
+		BurstSeconds = 0.28,
+		FlySeconds = 0.5,
+		Stagger = 0.04,
+		CoinSize = 16,
+		RaysSize = 190, -- the gold sunburst behind today's tile
+		BigRaysSize = 280,
+		RaysSeconds = 1.1,
+		StampFrom = 2.2, -- the tick lands from this scale
+		CloseAfter = 2.6, -- seconds after the claim before the card closes
+	},
+
 	-- Player-facing English.
 	Text = {
 		Title = "Daily Reward",
 		Day = "Day {day}",
-		Streak = "{days}-day streak! Come back tomorrow for more.",
-		Claim = "Claim",
-		Claimed = "+{coins} coins",
+		Streak = "{days}-day streak! Day 7 holds the big prize.",
+		Claim = "Claim +{coins}",
+		Claimed = "+{coins} coins!",
+		Tomorrow = "Come back tomorrow for {coins} coins!",
+		Today = "TODAY",
+		Big = "BIG",
+		Xp = "+{xp} XP",
 	},
 }
 
