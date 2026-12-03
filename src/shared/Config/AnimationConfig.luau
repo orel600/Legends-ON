@@ -93,6 +93,7 @@ local AnimationConfig = {
 	FadeIn = 0.06, -- into the windup / a state's entry
 	FadeOut = 0.15, -- out of the recover / a state's loop
 	PhaseFade = 0, -- between the phase clips (they join exactly)
+	EndHoldMargin = 0.03, -- the recover clip freezes this long before its end, then fades out (no snap)
 	MinPhaseSeconds = 0.05, -- a phase never plays faster than its clip squeezed into this
 
 	-- Per kit; attacks are picked by the kit's live Choices (Studio "/dbg kit" included). A pick with

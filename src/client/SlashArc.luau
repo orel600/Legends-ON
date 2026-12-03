@@ -197,23 +197,17 @@ function SlashArc.follow(
 				return true
 			end
 			if lastStep and step:Dot(lastStep) < 0 then
-				if restartBefore and now - started < restartBefore then
-					-- the back-swing is over: drop it and draw the cut from here
-					for _, gap in gaps do
-						gap.a0:Destroy()
-						gap.a1:Destroy()
-						gap.glow:Destroy()
-						gap.core:Destroy()
-					end
-					table.clear(gaps)
-					table.clear(samples)
-					table.clear(tangents)
-					step = Vector3.zero -- the next step starts the new direction
+				local elapsed = now - started
+				if restartBefore and elapsed < restartBefore then
+					-- The back-swing is over: THIS arc stops and fades as usual, and a new one follows
+					-- the cut from here (wiping it erased good arcs, Asta 3 on hits 1 and 3).
+					task.defer(SlashArc.follow, sample, seconds - elapsed, style, restartBefore - elapsed)
+					return false
 				elseif #samples >= 3 then
 					return false
 				end
 			end
-			lastStep = if step.Magnitude > 0 then step else nil
+			lastStep = step
 		end
 		lastRaw = at
 		local avoid = { { centre = chest, radius = style.MinRadius }, { centre = head, radius = style.HeadRadius } }

@@ -364,7 +364,18 @@ local function playAttack(rig: Rig, actionId: string)
 			rig.attackTrack = track
 			rig.attackSpeed = speed
 			previous = track
-			task.wait(phase)
+			if i == 3 then
+				-- Hold the clip's LAST frame for the fade out: a non-looped clip that reaches its end
+				-- stops at once, so Stop(FadeOut) after it faded nothing and the hand snapped 1.3-1.6
+				-- studs back to the stock pose in one frame (Asta 3, 3.12).
+				task.wait(math.max(phase - AnimationConfig.EndHoldMargin, 0))
+				if rig.attackToken == token and track.IsPlaying then
+					track:AdjustSpeed(0)
+					rig.attackSpeed = 0
+				end
+			else
+				task.wait(phase)
+			end
 			-- a hit-stop paused the clip: the next phase waits it out too
 			while rig.stopDebt > 0 and rig.attackToken == token do
 				local debt = rig.stopDebt
