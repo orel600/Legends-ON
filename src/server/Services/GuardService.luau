@@ -100,6 +100,12 @@ local function setGuardSpeed(model: Model, guarding: boolean, profile: GuardDef)
 	end
 end
 
+-- Tells every client a guard took a hit (ARI's guard bubble ripple, GuardHitFX). Purely visual:
+-- the damage itself is decided by the modifier below.
+local function announceBlock(target: Model, attacker: Model?, result: string)
+	Remotes.fireAll("CombatEvent", "Blocked", { target = target, attacker = attacker, result = result })
+end
+
 -- Damage modifier: guard reduces, parry cancels. Writes info.guardResult.
 local function modifyDamage(target: Combatant, amount: number, info: DamageInfo): number
 	local record = isGuarding(target.model)
@@ -120,9 +126,11 @@ local function modifyDamage(target: Combatant, amount: number, info: DamageInfo)
 		info.guardResult = "parry"
 		punishAttacker(info.attacker, target.model, profile)
 		CombatLog.line(info.attacker, target.model, info.actionId or "-", 0, "parried")
+		announceBlock(target.model, info.attacker, "parry")
 		return 0
 	end
 	info.guardResult = "guard"
+	announceBlock(target.model, info.attacker, "guard")
 	return math.round(amount * profile.DamageMultiplier)
 end
 
@@ -160,6 +168,7 @@ local function rewindParry(model: Model, rewind: number, profile: GuardDef)
 		if now - hit.time <= rewind then
 			local refunded = HealthService.heal(model, hit.applied)
 			punishAttacker(hit.attacker, model, profile)
+			announceBlock(model, hit.attacker, "parry")
 			CombatLog.line(
 				hit.attacker,
 				model,

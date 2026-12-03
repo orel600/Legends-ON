@@ -4,6 +4,7 @@
 --   * VFXImpact at the target of every hit a player lands (all kits, the warrior included).
 --   * VFXSparks running at rest on the bow, staff, blades and maces, + a burst on each damaging strike.
 --   * Named strikes (assassin stabs, archer Pierce, tank Earth Breaker) on their weapon hooks.
+--   * ARI's guard bubble and lightning on hit (GuardHitFX, fed from the same CombatEvents).
 -- Emitters are cloned verbatim; code only places them, Enables the rest ones (as authored) and :Emit()s.
 
 local Debris = game:GetService("Debris")
@@ -13,6 +14,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
 local CombatVFXConfig = require(ReplicatedStorage.Shared.Config.CombatVFXConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
+local GuardHitFX = require(script.Parent.GuardHitFX)
 local HeroPose = require(script.Parent.HeroPose)
 
 local CombatVFX = {}
@@ -166,6 +168,7 @@ impactAt = function(target: Model)
 end
 
 function CombatVFX.start()
+	GuardHitFX.start()
 	task.spawn(function()
 		while true do
 			scan()
@@ -175,6 +178,9 @@ function CombatVFX.start()
 	Net.getEvent("CombatEvent").OnClientEvent:Connect(function(kind: any, payload: any)
 		if type(payload) ~= "table" then
 			return
+		end
+		if type(kind) == "string" then
+			GuardHitFX.onCombatEvent(kind, payload)
 		end
 		if kind == "Hit" then
 			onHit(payload)

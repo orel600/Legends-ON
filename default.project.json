@@ -19,6 +19,9 @@
       "Shared": {
         "$path": "src/shared"
       },
+      "ArtVFX": {
+        "$path": "assets/vfx"
+      },
       "WarriorClips": {
         "$path": "art/char/warrior/anims/kfs"
       },

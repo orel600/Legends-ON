@@ -38,6 +38,34 @@ local CombatVFXConfig = {
 		} :: { [string]: { string } },
 	},
 
+	-- ARI's guard bubble (guard B) and lightning on hit (attack 2), 3.12.2026. The templates and all
+	-- their timings live in assets/vfx (mounted as ReplicatedStorage.ArtVFX); the client
+	-- (GuardHitFX) reads those attributes and only decides WHO gets WHAT here.
+	GuardHit = {
+		Folder = "ArtVFX", -- ReplicatedStorage child mounted from assets/vfx (default.project.json)
+		Bubble = "GuardBubbleFX",
+		Lightning = "HitLightningFX",
+		-- Kits whose guard shows the bubble (README: "guard B ... Warrior and Tank").
+		BubbleKits = { Warrior = true, Tank = true } :: { [string]: boolean },
+		-- Kits whose landed hits throw lightning: every class (README: "attack 2 ... all classes").
+		LightningKits = {
+			Warrior = true,
+			Tank = true,
+			Archer = true,
+			Mage = true,
+			Assassin = true,
+		} :: { [string]: boolean },
+		-- Use a class tint only once Orel has approved it (Tints/<Class>.Approved); until then that
+		-- class keeps the Warrior's approved colours. false = every class shows its own draft tint.
+		ApprovedTintsOnly = false,
+		FallbackTint = "Warrior",
+		WobbleCycles = 3, -- BOB PLACEHOLDER: full wobbles inside the template's WobbleSeconds
+		-- README budget: at most this many full lightning bursts alive per client; extra hits play
+		-- only the HitBurst flash and sparks.
+		MaxLightningBursts = 2,
+		HitPointLifetime = 1, -- seconds a block's HitPoint stays before it is destroyed (README)
+	},
+
 	-- Named strikes.
 	OnAction = {
 		{ -- assassin stabs: at the striking blade (right hand first)
