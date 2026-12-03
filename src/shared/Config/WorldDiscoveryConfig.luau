@@ -422,7 +422,9 @@ local WorldDiscoveryConfig = {
 		{
 			Id = "Founding",
 			Title = "The Gate Stone",
-			Position = Vector3.new(-10, 0, -260),
+			-- Asta 3.12: 11 studs from the gate waystone, so both prompts showed on one spot (you wanted
+			-- to travel and got the lore). Now ~28 studs on, by the road (clear of the hunter).
+			Position = Vector3.new(-26, 0, -278),
 			Yaw = 30,
 			Text = "When the Wardens fell, the last of their people built a wall and swore to keep the gate open "
 				.. "by day. Beyond it the forest took back the old roads, and the beasts took the forest.",

@@ -18,7 +18,6 @@ local TweenService = game:GetService("TweenService")
 local Net = require(ReplicatedStorage.Shared.Net)
 local CustomAudioIds = require(ReplicatedStorage.Shared.Config.CustomAudioIds)
 local StoryConfig = require(ReplicatedStorage.Shared.Config.StoryConfig)
-local TownConfig = require(ReplicatedStorage.Shared.Config.TownConfig)
 local TownOutline = require(ReplicatedStorage.Shared.TownOutline)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 local WildConfig = require(ReplicatedStorage.Shared.Config.WildConfig)
@@ -33,14 +32,9 @@ local GOLD = Theme.Gold
 local DONE_COLOR = Color3.fromRGB(110, 220, 120)
 local MUTED = UiConfig.Theme.MutedText
 
--- Asta 3.12: the goal arrow skirts the other wild camps round the town (their leash box, CampHalfSize,
--- and a little). The far zone camps stay out: fewer waypoints, and the story leads into them anyway.
-local campCircles: { TownOutline.Avoid } = {}
-for _, camp in WildConfig.Camps do
-	if camp.Position.Magnitude < TownConfig.Route.AvoidWithin then
-		table.insert(campCircles, { center = camp.Position, radius = WildConfig.CampHalfSize + 3 })
-	end
-end
+-- Asta 3.12: the goal arrow skirts the other wild camps round the town (their whole leash box,
+-- TownOutline.campCircles). The far zone camps stay out: fewer waypoints, and the story leads into them anyway.
+local campCircles = TownOutline.campCircles(WildConfig.Camps, WildConfig.CampHalfSize)
 
 local Story = {}
 
@@ -86,6 +80,7 @@ end
 
 local function startLine()
 	local gui = UiKit.screen("StoryLine")
+	UiKit.topEdge(gui)
 	local playerGui = gui.Parent :: Instance
 	local panel =
 		UiKit.panel(gui, UDim2.fromOffset(0, Ui.LineHeight), UDim2.new(0.5, 0, 0, Ui.LineTop), Vector2.new(0.5, 0))

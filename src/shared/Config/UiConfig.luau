@@ -466,6 +466,9 @@ local UiConfig = {
 		-- After the last step, the story picks up (StoryConfig DoneByTutorial steps) this much later, so
 		-- its first lines come after the tutorial's 7 s "You're ready" card.
 		StoryHandoffSeconds = 8,
+		-- Daylight held on a tutorial player's own screen (Tutorial.luau): the clock stays within these hours.
+		DayFrom = 8,
+		DayUntil = 17,
 		-- The daily reward card waits this long after a tutorial finished this session (ready card 7 s,
 		-- then the Elder's lines from StoryHandoffSeconds on).
 		DailyAfterSeconds = 26,

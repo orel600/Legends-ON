@@ -249,7 +249,9 @@ local WildConfig = {
 		BountyReady = "Bounty done! Return to the hunter by the road.",
 		BountyGatherReady = "You have the {item}! Bring it to the hunter by the road.",
 		BountyPaid = "Bounty paid: +{coins} coins",
-		GearEarned = "New gear: {gear}",
+		-- Asta 3.12: "New gear" sent players to the Gear bag, where bounty trophies are not (they are
+		-- always worn, no stats; the Legends Book lists them)
+		GearEarned = "Trophy: {gear}", -- #160 run: the long line ran to 3 big lines over the hero on a phone
 		BountyAllDone = "You cleared every bounty. The hunter tips his hat to you",
 		-- "2 min" = RespawnSeconds: keep them in step.
 		Cleared = "{name} cleared!  +{coins} coins. Back in 2 min", -- one short line on a phone (#153 run)
