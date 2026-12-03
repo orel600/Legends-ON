@@ -1247,6 +1247,61 @@ local function onStateChanged(character: Model)
 	end
 end
 
+-- An action whose flipbook draws its own streak (HideTrails, the WN4 Lunge): every blade Trail on
+-- the Warrior (WarriorTrail, Stormrend's BladeTrail) is off and cleared for the whole action, or the
+-- dash stretches them into a line. Those that were on come back after it.
+local trailMutes: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
+local trailsWereOn: { [Model]: { Trail } } = setmetatable({}, { __mode = "k" }) :: any
+
+local function muteTrailsFor(character: Model, actionId: string)
+	local action = Actions.get(actionId)
+	local name = if action then Flipbook.forAction(actionId, action.ComboNext == nil) else nil
+	if not action or not name or not FlipCfg.Effects[name].HideTrails then
+		return
+	end
+	local stamp = (trailMutes[character] or 0) + 1
+	trailMutes[character] = stamp
+	local wasOn: { Trail } = trailsWereOn[character] or {} -- (a mute over a mute keeps the first list)
+	trailsWereOn[character] = wasOn
+	local function mute()
+		for _, item in character:GetDescendants() do
+			if item:IsA("Trail") then
+				if item.Enabled and item.Name ~= "WarriorTrail" then
+					table.insert(wasOn, item)
+				end
+				item.Enabled = false
+				item:Clear()
+			end
+		end
+	end
+	mute()
+	local seconds = (action.Windup + action.Active + action.Recovery) / timeScale()
+	local started = os.clock()
+	local connection: RBXScriptConnection
+	connection = RunService.Heartbeat:Connect(function()
+		-- (held off every frame: another script may enable one mid-dash)
+		if trailMutes[character] ~= stamp or os.clock() - started >= seconds or not character.Parent then
+			connection:Disconnect()
+			if trailMutes[character] == stamp then
+				trailMutes[character] = nil
+				trailsWereOn[character] = nil
+				for _, trail in wasOn do
+					if trail.Parent then
+						trail.Enabled = true
+					end
+				end
+			end
+			return
+		end
+		for _, item in character:GetDescendants() do
+			if item:IsA("Trail") and item.Enabled then
+				item.Enabled = false
+				item:Clear()
+			end
+		end
+	end)
+end
+
 local function onAttackStarted(payload: { [string]: any })
 	local attacker, actionId = payload.attacker, payload.actionId
 	if typeof(attacker) == "Instance" and attacker:IsA("Model") then
@@ -1256,6 +1311,7 @@ local function onAttackStarted(payload: { [string]: any })
 		return
 	end
 	local character = attacker :: Model
+	muteTrailsFor(character, actionId)
 	if clipPlays(character, actionId) then
 		pendingState[character] = nil -- the clip's phases drive this one
 		return
@@ -1546,7 +1602,7 @@ function WarriorFX.start()
 	-- the concept sheets load once the new effects are on (at start, or when Studio's demo turns them on)
 	local function preloadSheets()
 		if WarriorFX.useNew() then
-			task.spawn(Flipbook.preload)
+			task.spawn(Flipbook.preload) -- (once; keeps every sheet resident)
 		end
 	end
 	ReplicatedStorage:GetAttributeChangedSignal(USE_NEW_ATTRIBUTE):Connect(preloadSheets)

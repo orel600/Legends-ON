@@ -9,6 +9,7 @@
 -- the screen's left: the concept faces right).
 
 local ContentProvider = game:GetService("ContentProvider")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -112,8 +113,11 @@ function WarriorFlipbook.play(name: string, options: Options): (() -> ())?
 	-- Scale: drawn bigger than the concept (an element that reads tiny at game distance)
 	local px = WarriorFlipbook.studsPerPx(name) * (spec.Scale or 1)
 	local anchorPx = options.anchorPx or spec.AnchorPx
-	local mirrored = options.mirrored == true and complete(spec.Mirrors)
-	local sheets: { string } = if mirrored then spec.Mirrors else spec.Images
+	-- FlipMirror: mirrored by drawing each cell with a negative ImageRectSize (QUINN 12.03: WN4's
+	-- uploaded mirror sheets showed unmirrored), not from the Mirrors uploads.
+	local flip = options.mirrored == true and spec.FlipMirror == true
+	local mirrored = options.mirrored == true and (flip or complete(spec.Mirrors))
+	local sheets: { string } = if mirrored and not flip then spec.Mirrors else spec.Images
 	local w, h = spec.SizePx[1], spec.SizePx[2]
 	local dx = (w / 2 - anchorPx[1]) * px
 	local dy = (anchorPx[2] - h / 2) * px
@@ -147,14 +151,15 @@ function WarriorFlipbook.play(name: string, options: Options): (() -> ())?
 		local image = Instance.new("ImageLabel")
 		image.BackgroundTransparency = 1
 		image.Size = UDim2.fromScale(1, 1)
-		image.ImageRectSize = Vector2.new(spec.CellW, spec.CellH)
+		image.ImageRectSize = Vector2.new(if flip then -spec.CellW else spec.CellW, spec.CellH)
 		image.Parent = gui
 		table.insert(images, image)
 	end
 	local function show(frame: number)
 		local cell = frame % spec.PerSheet
 		local id = sheets[frame // spec.PerSheet + 1]
-		local rect = Vector2.new((cell % spec.Cols) * spec.CellW, (cell // spec.Cols) * spec.CellH)
+		local rect =
+			Vector2.new((cell % spec.Cols + if flip then 1 else 0) * spec.CellW, (cell // spec.Cols) * spec.CellH)
 		for _, image in images do
 			image.Image = id
 			image.ImageRectOffset = rect
@@ -226,23 +231,41 @@ function WarriorFlipbook.play(name: string, options: Options): (() -> ())?
 	return stop
 end
 
--- Loads every uploaded sheet once, so the first use does not show an empty billboard.
+-- Loads every uploaded sheet (and mirror) once and keeps it resident: each one stays on a
+-- near-invisible 1-pixel label in a hidden-away ScreenGui, so the first use is not blank (QUINN 12.03:
+-- WN6_Burst was IsLoaded = false for 0.33 s on first use). Yields until they are loaded.
+local keep: ScreenGui? = nil
+
 function WarriorFlipbook.preload()
-	if not Cfg.Enabled then
+	if not Cfg.Enabled or keep then
 		return
 	end
-	local list = {}
+	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "WarriorFlipbookPreload"
+	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = true
+	gui.DisplayOrder = -100
+	keep = gui
+	local list: { Instance } = {}
 	for _, spec in Cfg.Effects do
 		for _, group in { spec.Images, spec.Mirrors } do
 			for _, id in group do
 				if id ~= "" then
 					local label = Instance.new("ImageLabel")
+					label.Name = "Keep"
+					label.BackgroundTransparency = 1
 					label.Image = id
+					label.ImageTransparency = 0.99 -- drawn (kept hot), never seen
+					label.Size = UDim2.fromOffset(1, 1)
+					label.Position = UDim2.fromOffset(0, 0)
+					label.Parent = gui
 					table.insert(list, label)
 				end
 			end
 		end
 	end
+	gui.Parent = playerGui
 	if #list > 0 then
 		ContentProvider:PreloadAsync(list)
 	end
