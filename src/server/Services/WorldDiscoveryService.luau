@@ -625,7 +625,7 @@ local function tick()
 			if p.Y < lava.RootHeight and onIsleLava(p) then
 				local character = player.Character
 				if character then
-					HealthService.applyDamage(character, lava.Damage, { lingering = true })
+					HealthService.applyDamage(character, lava.Damage, { lingering = true, guardable = false })
 					local now = os.clock()
 					if now - (lastBurnWarn[player] or 0) > 3 then
 						lastBurnWarn[player] = now

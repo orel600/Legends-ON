@@ -837,7 +837,7 @@ local function tick()
 				player:SetAttribute("Zone", nil) -- back in the meadow: TownService sets "Meadow" next tick
 			end
 			if zone and zone.Kind == "Ember" and p.Y < Lava.RootHeight and onLava(p, 0) then
-				HealthService.applyDamage(character, Lava.Damage, { lingering = true })
+				HealthService.applyDamage(character, Lava.Damage, { lingering = true, guardable = false })
 				local now = os.clock()
 				if now - (lastWarn[player] or 0) > 3 then
 					lastWarn[player] = now
