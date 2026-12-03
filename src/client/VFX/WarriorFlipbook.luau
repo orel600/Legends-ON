@@ -53,7 +53,8 @@ function WarriorFlipbook.play(name: string, from: Vector3, at: Vector3, timeScal
 		return false
 	end
 	local px = Cfg.KnightStuds / Cfg.KnightPx -- studs per concept pixel
-	local mirrored = goesLeft(from, at) and spec.ImageMirror ~= ""
+	local mirror = spec.ImageMirror
+	local mirrored = type(mirror) == "string" and mirror ~= "" and goesLeft(from, at)
 	local w, h = spec.SizePx[1], spec.SizePx[2]
 	local dx = (w / 2 - spec.AnchorPx[1]) * px
 	local dy = (spec.AnchorPx[2] - h / 2) * px
@@ -116,7 +117,7 @@ function WarriorFlipbook.preload()
 	local list = {}
 	for _, spec in Cfg.Effects do
 		for _, id in { spec.Image, spec.ImageMirror } do
-			if id ~= "" then
+			if Cfg.Enabled and type(id) == "string" and id ~= "" then
 				local label = Instance.new("ImageLabel")
 				label.Image = id
 				table.insert(list, label)

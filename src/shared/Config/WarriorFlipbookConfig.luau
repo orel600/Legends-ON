@@ -24,8 +24,8 @@ local WarriorFlipbookConfig = {
 		-- Events fire from the frame clock: sounds as the concept plays them, the finisher's shake,
 		-- the enemy's white flash and one red light.
 		WN1_Cut1 = {
-			Image = "",
-			ImageMirror = "",
+			Image = "rbxassetid://97108908771426",
+			ImageMirror = "rbxassetid://72270114532314",
 			Cols = 3,
 			Rows = 5,
 			CellW = 341,
@@ -39,8 +39,8 @@ local WarriorFlipbookConfig = {
 			},
 		},
 		WN1_Cut2 = {
-			Image = "",
-			ImageMirror = "",
+			Image = "rbxassetid://108649778510145",
+			ImageMirror = "rbxassetid://88134568246376",
 			Cols = 3,
 			Rows = 5,
 			CellW = 341,
@@ -54,8 +54,8 @@ local WarriorFlipbookConfig = {
 			},
 		},
 		WN1_Finisher = {
-			Image = "",
-			ImageMirror = "",
+			Image = "rbxassetid://72385409692956",
+			ImageMirror = "rbxassetid://111083441411642",
 			Cols = 3,
 			Rows = 5,
 			CellW = 341,

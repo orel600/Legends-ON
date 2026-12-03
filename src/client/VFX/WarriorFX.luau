@@ -1168,6 +1168,16 @@ end
 
 -- events --------------------------------------------------------------------------
 
+-- The concept flipbook this action plays (decided by the action alone, so a Hit that arrives
+-- before the strike does not draw the hand-built impact under it).
+local function flipbookFor(actionId: unknown): string?
+	if type(actionId) ~= "string" or not WarriorFX.useNew() then
+		return nil
+	end
+	local action = Actions.get(actionId)
+	return if action then Flipbook.forAction(actionId, action.ComboNext == nil) else nil
+end
+
 local function onHit(payload: { [string]: any })
 	local hitPos = payload.hitPos
 	if not WarriorFX.ownsHit(payload) then
@@ -1183,7 +1193,7 @@ local function onHit(payload: { [string]: any })
 		recipe
 		and typeof(attacker) == "Instance"
 		and attacker:IsA("Model")
-		and flipbookAction[attacker] == payload.actionId
+		and (flipbookAction[attacker] == payload.actionId or flipbookFor(payload.actionId) ~= nil)
 	then
 		-- the concept flipbook already draws this hit (and plays its sound): only the target's flash
 		local spec = Cfg.Impacts[recipe]
@@ -1303,7 +1313,14 @@ function WarriorFX.start()
 		end
 	end
 	task.spawn(loadMeshes) -- (yields: the templates arrive a moment after start)
-	task.spawn(Flipbook.preload)
+	-- the concept sheets load once the new effects are on (at start, or when Studio's demo turns them on)
+	local function preloadSheets()
+		if WarriorFX.useNew() then
+			task.spawn(Flipbook.preload)
+		end
+	end
+	ReplicatedStorage:GetAttributeChangedSignal(USE_NEW_ATTRIBUTE):Connect(preloadSheets)
+	preloadSheets()
 	-- Studio demo ("/dbg wfx demo"): the music low under the effects while it is on (Orel 3.12: the
 	-- music drowned the demo). The SoundGroup only; the player's saved music setting is untouched.
 	local function demoMusic()
