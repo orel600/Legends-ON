@@ -9,7 +9,8 @@ local UserInputService = game:GetService("UserInputService")
 
 local ControlsConfig = require(ReplicatedStorage.Shared.Config.ControlsConfig)
 
-export type Handler = { press: () -> (), release: (() -> ())? }
+-- drag: the finger's offset from where it pressed (screen pixels), while the press is held.
+export type Handler = { press: () -> (), release: (() -> ())?, drag: ((Vector2) -> ())? }
 
 local Touch = ControlsConfig.Touch
 local localPlayer = Players.LocalPlayer
@@ -146,6 +147,19 @@ function TouchControls.start(
 			held = input
 			setPressed(true)
 			handler.press()
+			local drag = handler.drag
+			if drag then
+				local start = input.Position
+				local moved: RBXScriptConnection
+				moved = input:GetPropertyChangedSignal("Position"):Connect(function()
+					if held ~= input then
+						moved:Disconnect()
+						return
+					end
+					local delta = input.Position - start
+					drag(Vector2.new(delta.X, delta.Y))
+				end)
+			end
 			-- Release when THIS touch ends, wherever the finger is by then.
 			local connection: RBXScriptConnection
 			connection = input:GetPropertyChangedSignal("UserInputState"):Connect(function()

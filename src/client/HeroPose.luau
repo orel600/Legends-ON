@@ -236,7 +236,7 @@ local function onAttack(character: Model, actionId: string)
 	if kitDef and kitDef.Bindings.Escape == actionId then
 		return -- dashes / blinks move the body, not the arms
 	end
-	if hero.rigged and CharacterAnimator.playsAttack(character, actionId) then
+	if CharacterAnimator.playsAttack(character, actionId) then
 		-- the attack clip plays this one: hands off until it is over
 		hero.yieldUntil = os.clock() + action.Windup + action.Active + action.Recovery
 		hero.segments = {}
@@ -300,10 +300,7 @@ local function step()
 			heroOf(character) -- the visual changed: re-target the other skeleton
 		end
 		local state = character:GetAttribute(CombatConfig.ActionStateAttribute)
-		if
-			hero.rigged
-			and (now < hero.yieldUntil or (type(state) == "string" and CharacterAnimator.playsState(character, state)))
-		then
+		if now < hero.yieldUntil or (type(state) == "string" and CharacterAnimator.playsState(character, state)) then
 			-- a clip owns the bones right now: write nothing, start from the stock pose afterwards
 			hero.written = {}
 			hero.from = {}
@@ -421,7 +418,7 @@ function HeroPose.drives(character: Model, actionId: string?): boolean
 	if actionId == nil then
 		return true
 	end
-	if hero.rigged and CharacterAnimator.playsAttack(character, actionId) then
+	if CharacterAnimator.playsAttack(character, actionId) then
 		return false -- the clip swings this one
 	end
 	local swing = swingFor(hero, actionId)

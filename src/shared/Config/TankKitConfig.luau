@@ -49,7 +49,7 @@ local TankKitConfig = {
 			Range = 7, -- doc
 			Windup = { 0.35, 0.45 }, -- tuning-v1
 			Active = 0.1, -- tuning-v1
-			Recovery = { 0.35, 0.6 }, -- tuning-v1
+			Recovery = { 0.35, 0.45 }, -- finisher 0.6 -> 0.45 (spam flow, 3.12; the tank stays the heavier one)
 		},
 		ThreeAlternating = {
 			Damage = { 12, 12, 22 }, -- doc
@@ -58,7 +58,7 @@ local TankKitConfig = {
 			Range = 6, -- doc
 			Windup = { 0.2, 0.2, 0.35 }, -- tuning-v1
 			Active = 0.1, -- tuning-v1
-			Recovery = { 0.2, 0.2, 0.5 }, -- tuning-v1
+			Recovery = { 0.2, 0.2, 0.35 }, -- finisher 0.5 -> 0.35 (spam flow, 3.12)
 		},
 	},
 

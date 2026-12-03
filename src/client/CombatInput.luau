@@ -695,39 +695,40 @@ function CombatInput.start()
 	end)
 
 	-- ---------- touch buttons (touch devices only)
-	-- Touch: ONE Attack button. Tap = attack (buffered, so tapping chains the combo); HOLD it =
-	-- the heavy (charge) attack, released when the finger lifts. (Nir 30.11: fewer buttons.)
-	local touchToken = 0
+	-- Touch: ONE Attack button (Nir 30.11: fewer buttons). Tap = attack (buffered, so tapping chains
+	-- the combo); HOLD = keeps attacking, like the mouse; hold and SLIDE UP = the heavy (charge)
+	-- attack, released when the finger lifts. Asta 3 (3.12): with hold = heavy, holding Attack for 5 s
+	-- gave one swing, one spin and then nothing - on a phone the attack "stopped working".
 	local touchCharging = false
 	local function touchAttackPress()
-		touchToken += 1
-		local token = touchToken
 		touchCharging = false
-		basic()
-		task.delay(ControlsConfig.Touch.HoldToChargeSeconds, function()
-			local kit = currentKit()
-			if touchToken ~= token or not kit then
-				return
+		basicPress()
+	end
+	local function touchAttackDrag(offset: Vector2)
+		local kit = currentKit()
+		if touchCharging or not kit or -offset.Y < ControlsConfig.Touch.SlideToChargePixels then
+			return
+		end
+		touchCharging = true
+		basicHeld = false -- stop the repeat; the charge takes over
+		pending = nil
+		runOrBuffer(kit.Bindings.Charge, function()
+			if touchCharging then
+				chargeStart()
 			end
-			touchCharging = true
-			local chargeId = kit.Bindings.Charge
-			runOrBuffer(chargeId, function()
-				if touchToken == token and touchCharging then
-					chargeStart()
-				end
-			end)
 		end)
 	end
 	local function touchAttackRelease()
-		touchToken += 1
 		if touchCharging then
 			touchCharging = false
 			pending = nil
 			chargeRelease()
+		else
+			basicRelease()
 		end
 	end
 	local touchIntents = table.clone(intents)
-	touchIntents.Basic = { press = touchAttackPress, release = touchAttackRelease }
+	touchIntents.Basic = { press = touchAttackPress, release = touchAttackRelease, drag = touchAttackDrag }
 
 	TouchControls.start(touchIntents, function(intent: ControlsConfig.Intent): boolean
 		local kit = currentKit()

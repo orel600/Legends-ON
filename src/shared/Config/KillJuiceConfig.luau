@@ -142,7 +142,8 @@ local KillJuiceConfig = {
 	-- world boss never. Flinch = rigged zone monsters jerk back for a moment (ZoneMonsterAnimator).
 	Knockback = {
 		Studs = { 1.6, 1.4, 1.1, 0.7, 0.5, 0 }, -- by rank (Common .. Boss); a pack leader = one rank up
-		ChargedScale = 1.8, -- charged hits / finishers push further
+		ChargedScale = 1.8, -- charged hits push further
+		FinisherScale = 2.2, -- a combo's last hit (3.12: light creatures fly back ~3.5 studs; bosses still 0)
 		Seconds = 0.12, -- how long the push takes
 		Cooldown = 0.3, -- per creature, so fast hits never slide it across the camp
 		MaxStep = 1.5, -- studs of ground height change allowed along the push (no ledges)

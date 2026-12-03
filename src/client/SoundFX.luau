@@ -19,6 +19,8 @@ local SoundFX = {}
 
 local group: SoundGroup
 local templates: { [string]: Sound } = {} -- event -> a loaded template (missing = not ready / silent)
+local variants: { [string]: { Sound } } = {} -- event -> our own extra takes that loaded (SoundDef.Variants)
+local lastVariant: { [string]: Sound } = {} -- event -> the take played last (never twice in a row)
 local maxDurations: { [string]: number } = {} -- event -> cut-off for the id that loaded
 local lastPlayed: { [string]: number } = {}
 local live = 0
@@ -80,6 +82,9 @@ local function resolve(event: string)
 			if maxDuration then
 				maxDurations[event] = maxDuration
 			end
+			if id == custom then
+				sound:SetAttribute("Custom", true)
+			end
 			sound.Parent = group
 			templates[event] = sound
 			return
@@ -96,9 +101,62 @@ local function rootOf(model: Model): BasePart?
 	return model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart", true)
 end
 
+-- Load our extra takes of an event (SoundDef.Variants). Only takes that REALLY load join the pool
+-- (a 403 upload reports Success to PreloadAsync but never loads - v126 arrow).
+local function resolveVariants(event: string)
+	local def = SoundConfig.Events[event]
+	for _, name in def.Variants or {} do
+		local id = CustomAudioIds.get(name)
+		if not id then
+			continue
+		end
+		local sound = makeSound(event, id)
+		sound.Volume = def.CustomVolume or def.Volume
+		sound:SetAttribute("Custom", true)
+		sound.Parent = group
+		pcall(function()
+			ContentProvider:PreloadAsync({ sound })
+		end)
+		local deadline = os.clock() + SoundConfig.LoadTimeout
+		while not (sound.IsLoaded and sound.TimeLength > 0) and os.clock() < deadline do
+			task.wait(0.1)
+		end
+		if sound.IsLoaded and sound.TimeLength > 0 then
+			local list = variants[event] or {}
+			table.insert(list, sound)
+			variants[event] = list
+		else
+			sound:Destroy()
+		end
+	end
+end
+
+-- The take to play: one of our own takes (the main custom file + variants), never the same one twice
+-- in a row; the library placeholder only when none of ours loaded.
+local function pickTemplate(event: string): Sound?
+	local template = templates[event]
+	local extra = variants[event]
+	if not extra or #extra == 0 then
+		return template
+	end
+	local pool = table.clone(extra)
+	if template and template:GetAttribute("Custom") then
+		table.insert(pool, template)
+	end
+	if #pool > 1 then
+		local index = table.find(pool, lastVariant[event])
+		if index then
+			table.remove(pool, index)
+		end
+	end
+	local pick = pool[math.random(#pool)]
+	lastVariant[event] = pick
+	return pick
+end
+
 -- `at`: a part (the sound follows it) or a world position.
 local function play(event: string, at: BasePart | Vector3)
-	local template = templates[event]
+	local template = pickTemplate(event)
 	local def = SoundConfig.Events[event]
 	if not template or not def or live >= SoundConfig.MaxSimultaneous then
 		return
@@ -110,9 +168,7 @@ local function play(event: string, at: BasePart | Vector3)
 	lastPlayed[event] = now
 
 	local sound = template:Clone()
-	local custom = if def.Custom then CustomAudioIds.get(def.Custom) else nil
-	local isCustom = custom ~= nil and custom > 0 and sound.SoundId == `rbxassetid://{custom}`
-	local range = if isCustom and def.CustomPitch then def.CustomPitch else def.PlaybackSpeed
+	local range = if sound:GetAttribute("Custom") and def.CustomPitch then def.CustomPitch else def.PlaybackSpeed
 	sound.PlaybackSpeed = range[1] + math.random() * (range[2] - range[1])
 	local holder: Instance
 	if typeof(at) == "Vector3" then
@@ -275,6 +331,7 @@ function SoundFX.start()
 	group.Parent = SoundService
 	for event in SoundConfig.Events do
 		task.spawn(resolve, event)
+		task.spawn(resolveVariants, event)
 	end
 
 	Net.getEvent("CombatEvent").OnClientEvent:Connect(function(kind: any, payload: any)
