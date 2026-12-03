@@ -113,6 +113,22 @@ local function announceParry(target: Model, attacker: Model?, actionId: string?)
 	})
 end
 
+-- A guard took a hit (WarriorFX step 3). Sent here, at the guard's decision, because a later modifier
+-- (a gear barrier) can absorb the rest to 0, and then no "Hit" goes out at all (QUINN 3.12). Visual
+-- only; the damage is decided by the modifier. No per-tick event for lingering damage.
+local function announceGuarded(target: Model, info: DamageInfo)
+	if info.lingering then
+		return
+	end
+	Remotes.fireAll("CombatEvent", "Guarded", {
+		target = target,
+		attacker = info.attacker,
+		actionId = info.actionId,
+		hitPos = HitPos.of(target, info.attacker),
+		hitType = "blocked",
+	})
+end
+
 -- Damage modifier: guard reduces, parry cancels. Writes info.guardResult.
 local function modifyDamage(target: Combatant, amount: number, info: DamageInfo): number
 	local record = isGuarding(target.model)
@@ -133,10 +149,13 @@ local function modifyDamage(target: Combatant, amount: number, info: DamageInfo)
 		info.guardResult = "parry"
 		punishAttacker(info.attacker, target.model, profile)
 		CombatLog.line(info.attacker, target.model, info.actionId or "-", 0, "parried")
-		announceParry(target.model, info.attacker, info.actionId)
+		task.spawn(announceParry, target.model, info.attacker, info.actionId)
 		return 0
 	end
 	info.guardResult = "guard"
+	if amount > 0 then -- (an earlier modifier, e.g. a dodge, already took it all: nothing to block)
+		task.spawn(announceGuarded, target.model, info) -- off the damage path: an error here never skips the reduction
+	end
 	return math.round(amount * profile.DamageMultiplier)
 end
 

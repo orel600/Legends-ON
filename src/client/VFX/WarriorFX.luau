@@ -7,7 +7,7 @@
 --               same frame (the marker sits at frame 0 of *_Strike). No timers.
 --               The local player's whoosh plays on input (WarriorFX.predict, from CombatInput).
 --   * Impact  : on the server's confirm (CombatEvent "Hit"), at its hitPos, by its hitType.
---   * Blocked : a "Hit" with hitType "blocked" on a guarding Warrior.
+--   * Blocked : CombatEvent "Guarded" (a guard took a hit, even one a barrier then took to 0).
 --   * Parried : CombatEvent "Parried" for a Warrior who parried; a 0.1 s post pulse for that player only.
 -- Budgets (WarriorFXConfig.Budget): particles per effect and for the whole kit, one light per effect
 -- and none at low quality, three sound layers per action and six Warrior sounds at once.
@@ -487,13 +487,20 @@ local function onHit(payload: { [string]: any })
 		return
 	end
 	if payload.hitType == "blocked" then
-		impact("Blocked", hitPos, false) -- a guard took it: a Warrior's, or a guard an owned cut hit
-		return
+		return -- the block already played on "Guarded" (also when a barrier then took the rest to 0)
 	end
 	local _, impactName = recipesFor(payload.actionId)
 	local recipe = if payload.hitType == "crit" then "Heavy" else impactName
 	if recipe then
 		impact(recipe, hitPos, false)
+	end
+end
+
+-- A guard took a hit (GuardService, at the guard's decision): a Warrior's guard, or any guard an
+-- owned Warrior cut hit. Plays even when nothing got through and no "Hit" follows.
+local function onGuarded(payload: { [string]: any })
+	if WarriorFX.ownsHit(payload) then
+		impact("Blocked", payload.hitPos, false)
 	end
 end
 
@@ -525,6 +532,8 @@ function WarriorFX.start()
 		end
 		if kind == "Hit" then
 			onHit(payload)
+		elseif kind == "Guarded" then
+			onGuarded(payload)
 		elseif kind == "Parried" then
 			onParried(payload)
 		end
