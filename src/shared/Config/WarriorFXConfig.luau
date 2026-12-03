@@ -79,6 +79,9 @@ local WarriorFXConfig = {
 		Ember = Color3.fromRGB(255, 120, 40), -- orange: the rising embers' end colour
 	},
 	Body_legacy = Color3.fromRGB(31, 75, 255), -- the blue body before the preview pass (kept)
+	-- The only colours drawn with glow (LightEmission, Neon): white and cyan accents. Everything red
+	-- or black is solid and unlit (QUINN 3.12: additive red over green grass read cream / gold).
+	GlowColors = { Core = 0.35, Edge = 0.5 } :: { [string]: number },
 
 	-- Graphics quality (UserGameSettings.SavedQualityLevel, 1-10; 0 = Automatic) -> scale on every
 	-- particle count, and whether the one short light per effect is allowed.
@@ -147,7 +150,7 @@ local WarriorFXConfig = {
 		To = "VFX_Tip",
 		Lifetime = 0.28, -- (Orel 3.12: readable on a phone)
 		WidthScale = 1,
-		LightEmission = 0.8,
+		LightEmission = 0.15, -- (was 0.8: the trail read white, QUINN 3.12)
 		Texture = "rbxassetid://120609792590787", -- ARI's T_SlashGradient
 		Texture_legacy = "",
 	},
@@ -190,7 +193,7 @@ local WarriorFXConfig = {
 				Sweep = 50,
 				Seconds = 0.2,
 			},
-			Smear = { Width = 2.5, Taper = 0.4, Color = "Fury", Color2 = "Core", Color3 = "Body", Seconds = 0.18 },
+			Smear = { Width = 3, Taper = 0.4, Color = "Fury", Color2 = "Fury", Color3 = "Dark", Seconds = 0.2 },
 		},
 		Finisher = { -- red with a white edge, bigger and steeper (the finisher, Rising Cut, Overhead)
 			TrailColor = "Fury",
@@ -207,7 +210,7 @@ local WarriorFXConfig = {
 				Sweep = 70,
 				Seconds = 0.26,
 			},
-			Smear = { Width = 3.5, Taper = 0.4, Color = "Fury", Color2 = "Core", Color3 = "Body", Seconds = 0.22 },
+			Smear = { Width = 4, Taper = 0.4, Color = "Fury", Color2 = "Fury", Color3 = "Dark", Seconds = 0.24 },
 		},
 		Lunge = { -- WN4: a red streak with a cyan core
 			TrailColor = "Fury",
@@ -230,7 +233,7 @@ local WarriorFXConfig = {
 				Length = 12,
 				Color = "Fury",
 				Color2 = "Dark",
-				Color3 = "Core",
+				Color3 = "Fury",
 				Seconds = 0.3,
 				Afterimages = 3,
 				Spacing = 2.2,
@@ -291,13 +294,13 @@ local WarriorFXConfig = {
 		-- big and the ground answers it (cracks, scorch, a dark red light), within the 40 / 120 budgets.
 		Hit = { -- WN2
 			Lightning = { Count = 2, Size = 6, Color = "Core", Color2 = "Edge", Lifetime = 0.2 },
-			Flash = { Count = 1, Size = 9, Color = "Core", Lifetime = 0.16 },
+			Flash = { Count = 1, Size = 6, Color = "Core", Lifetime = 0.16 },
 			Star = { Count = 1, Size = 11, Color = "Dark", Lifetime = 0.22 },
 			Sparks = { Count = 12, Size = 1, Color = "Core", Color2 = "Fury", Speed = 40, Lifetime = 0.35 },
 			Glints = { Count = 5, Size = 0.8, Color = "Edge", Speed = 32, Lifetime = 0.3 },
 			Shards = { Count = 7, Size = 0.9, Color = "Dark", Speed = 26, Rise = -40, Lifetime = 0.45 },
 			Smoke = { Count = 3, Size = 5, Color = "Dark", Speed = 4, Lifetime = 0.6 },
-			Embers = { Count = 6, Size = 0.6, Color = "Fury", Color2 = "Ember", Speed = 8, Rise = 16, Lifetime = 0.8 },
+			Embers = { Count = 6, Size = 0.6, Color = "Fury", Color2 = "Body", Speed = 8, Rise = 16, Lifetime = 0.8 },
 			Crack = { Count = 1, Size = 7, Color = "Fury", Flat = true, Lifetime = 1.2, Grow = 1 },
 			Scorch = { Count = 1, Size = 6, Color = "Body", Flat = true, Lifetime = 0.6, Grow = 1.3 },
 			Meshes = {
@@ -312,20 +315,20 @@ local WarriorFXConfig = {
 				},
 			},
 			Ring = { Color = "Fury", Outline = "Dark", From = 2, To = 12, Seconds = 0.22, Thickness = 0.3, Start = 0 },
-			Light = { Brightness = 6, Range = 16, Color = "Body", Seconds = 0.15 },
+			Light = { Brightness = 1.8, Range = 14, Color = "Body", Seconds = 0.15 },
 			HitFlash = { Seconds = 0.1 },
 			Shake = { Seconds = 0.12, Strength = 0.35, Studs = 25 },
 			Sounds = { "HitBody" },
 		},
 		Heavy = { -- the finisher (WN1 + WN2): red ring, black shockwave, red cracks, shake, the screen
 			Lightning = { Count = 2, Size = 9, Color = "Core", Color2 = "Edge", Lifetime = 0.22 },
-			Flash = { Count = 1, Size = 14, Color = "Core", Lifetime = 0.2 },
+			Flash = { Count = 1, Size = 10, Color = "Core", Lifetime = 0.2 },
 			Star = { Count = 1, Size = 18, Color = "Dark", Lifetime = 0.28 },
 			Sparks = { Count = 14, Size = 1.3, Color = "Core", Color2 = "Fury", Speed = 48, Lifetime = 0.45 },
 			Glints = { Count = 5, Size = 0.9, Color = "Edge", Speed = 38, Lifetime = 0.35 },
 			Shards = { Count = 8, Size = 1.2, Color = "Dark", Speed = 30, Rise = -45, Lifetime = 0.6 },
 			Smoke = { Count = 4, Size = 7, Color = "Dark", Speed = 5, Lifetime = 0.8 },
-			Embers = { Count = 3, Size = 0.7, Color = "Fury", Color2 = "Ember", Speed = 10, Rise = 18, Lifetime = 0.9 },
+			Embers = { Count = 3, Size = 0.7, Color = "Fury", Color2 = "Body", Speed = 10, Rise = 18, Lifetime = 0.9 },
 			Crack = { Count = 1, Size = 16, Color = "Fury", Flat = true, Lifetime = 1.5, Grow = 1 },
 			GroundRing = { Count = 1, Size = 8, Color = "Fury", Flat = true, Lifetime = 0.4, Grow = 3.2 },
 			Meshes = {
@@ -342,7 +345,7 @@ local WarriorFXConfig = {
 				{ Mesh = "GroundCrack", Color = "Fury", From = 16, To = 18, Seconds = 1.2, Face = "Ground" },
 			},
 			Ring = { Color = "Fury", Outline = "Dark", From = 3, To = 22, Seconds = 0.3, Thickness = 0.6, Start = 0 },
-			Light = { Brightness = 10, Range = 26, Color = "Body", Seconds = 0.25 },
+			Light = { Brightness = 3, Range = 14, Color = "Body", Seconds = 0.25 },
 			HitFlash = { Seconds = 0.12 },
 			Shake = { Seconds = 0.35, Strength = 1.2, Studs = 45 },
 			NearPulse = {
@@ -356,16 +359,16 @@ local WarriorFXConfig = {
 			Sounds = { "FinisherBody", "Lightning" },
 		},
 		Blocked = { -- WN5: a red flash and ripple on the guard, black shards, the metal ring
-			Flash = { Count = 1, Size = 5, Color = "Fury", Lifetime = 0.14 },
+			Flash = { Count = 1, Size = 4, Color = "Fury", Lifetime = 0.14 },
 			Ripple = { Count = 1, Size = 9, Color = "Fury", Lifetime = 0.45 },
 			Sparks = { Count = 10, Size = 0.8, Color = "Core", Color2 = "Fury", Speed = 30, Lifetime = 0.3 },
 			Shards = { Count = 6, Size = 0.7, Color = "Dark", Speed = 20, Rise = -35, Lifetime = 0.4 },
-			Light = { Brightness = 5, Range = 12, Color = "Body", Seconds = 0.1 },
+			Light = { Brightness = 1.5, Range = 12, Color = "Body", Seconds = 0.1 },
 			Sounds = { "BlockRing" },
 		},
 		Parried = { -- WN6: the white X, a red star ring outlined black, stun stars, the screen darkens
 			Cross = { Count = 1, Size = 12, Color = "Core", Lifetime = 0.4 },
-			Flash = { Count = 1, Size = 9, Color = "Core", Lifetime = 0.16 },
+			Flash = { Count = 1, Size = 6, Color = "Core", Lifetime = 0.16 },
 			Sparks = { Count = 12, Size = 1, Color = "Core", Color2 = "Parry", Speed = 36, Lifetime = 0.35 },
 			Shards = { Count = 6, Size = 0.8, Color = "Dark", Speed = 24, Rise = -35, Lifetime = 0.45 },
 			Stars = { Count = 6, Size = 0.9, Color = "Fury", Color2 = "Core", Speed = 4, Rise = 3, Lifetime = 0.9 },
@@ -381,14 +384,14 @@ local WarriorFXConfig = {
 				},
 			},
 			Ring = { Color = "Parry", Outline = "Dark", From = 2, To = 12, Seconds = 0.25, Thickness = 0.3, Start = 0 },
-			Light = { Brightness = 8, Range = 18, Color = "Parry", Seconds = 0.15 },
+			Light = { Brightness = 2.4, Range = 14, Color = "Parry", Seconds = 0.15 },
 			Shake = { Seconds = 0.15, Strength = 0.4, Studs = 25 },
 			Sounds = { "Parry", "Stun" }, -- the parry, then the attacker's stun
 			-- Client-only post pulse for the PARRIER only (the screen darkens, WN6), never permanent.
 			Pulse = { Seconds = 0.35, Brightness = -0.3, Contrast = 0.35, Saturation = -0.45, TintColor = "Parry" },
 		},
 		Pierce = { -- WN4: a white flash and a red cut line on the enemy
-			Flash = { Count = 1, Size = 8, Color = "Core", Lifetime = 0.14 },
+			Flash = { Count = 1, Size = 6, Color = "Core", Lifetime = 0.14 },
 			Sparks = { Count = 12, Size = 0.9, Color = "Core", Color2 = "Fury", Speed = 44, Lifetime = 0.3 },
 			Glints = { Count = 5, Size = 0.7, Color = "Edge", Speed = 36, Lifetime = 0.28 },
 			Shards = { Count = 6, Size = 0.8, Color = "Dark", Speed = 26, Rise = -40, Lifetime = 0.4 },
@@ -404,7 +407,7 @@ local WarriorFXConfig = {
 					Face = "Camera",
 				},
 			},
-			Light = { Brightness = 7, Range = 16, Color = "Body", Seconds = 0.12 },
+			Light = { Brightness = 2.1, Range = 14, Color = "Body", Seconds = 0.12 },
 			HitFlash = { Seconds = 0.1 },
 			Shake = { Seconds = 0.12, Strength = 0.35, Studs = 25 },
 			Sounds = { "HitBody" },
@@ -413,7 +416,7 @@ local WarriorFXConfig = {
 		-- height, glowing red cracks, black debris, a shake.
 		SpinRing = {
 			Lightning = { Count = 3, Size = 8, Color = "Core", Color2 = "Edge", Lifetime = 0.22 },
-			Flash = { Count = 1, Size = 12, Color = "Fury", Lifetime = 0.16 },
+			Flash = { Count = 1, Size = 8, Color = "Fury", Lifetime = 0.16 },
 			Sparks = { Count = 14, Size = 1.2, Color = "Core", Color2 = "Fury", Speed = 44, Lifetime = 0.4 },
 			Glints = { Count = 5, Size = 0.8, Color = "Edge", Speed = 36, Lifetime = 0.35 },
 			Shards = { Count = 8, Size = 1.1, Color = "Dark", Speed = 32, Rise = -40, Lifetime = 0.6 },
@@ -434,7 +437,7 @@ local WarriorFXConfig = {
 				{ Mesh = "GroundCrack", Color = "Fury", From = 16, To = 18, Seconds = 1.2, Face = "Ground" },
 			},
 			Ring = { Color = "Fury", Outline = "Dark", From = 4, To = 26, Seconds = 0.38, Thickness = 0.7, Start = 0 },
-			Light = { Brightness = 10, Range = 24, Color = "Body", Seconds = 0.22 },
+			Light = { Brightness = 3, Range = 14, Color = "Body", Seconds = 0.22 },
 			Shake = { Seconds = 0.3, Strength = 0.8, Studs = 35 },
 			NearPulse = {
 				Seconds = 0.2,
@@ -448,7 +451,7 @@ local WarriorFXConfig = {
 		},
 		WhirlRing = { -- the Whirlwind skill's ring (as SpinRing) and its release sound
 			Lightning = { Count = 3, Size = 8, Color = "Core", Color2 = "Edge", Lifetime = 0.22 },
-			Flash = { Count = 1, Size = 12, Color = "Fury", Lifetime = 0.16 },
+			Flash = { Count = 1, Size = 8, Color = "Fury", Lifetime = 0.16 },
 			Sparks = { Count = 14, Size = 1.2, Color = "Core", Color2 = "Fury", Speed = 44, Lifetime = 0.4 },
 			Glints = { Count = 5, Size = 0.8, Color = "Edge", Speed = 36, Lifetime = 0.35 },
 			Shards = { Count = 8, Size = 1.1, Color = "Dark", Speed = 32, Rise = -40, Lifetime = 0.6 },
@@ -469,7 +472,7 @@ local WarriorFXConfig = {
 				{ Mesh = "GroundCrack", Color = "Fury", From = 16, To = 18, Seconds = 1.2, Face = "Ground" },
 			},
 			Ring = { Color = "Fury", Outline = "Dark", From = 4, To = 26, Seconds = 0.38, Thickness = 0.7, Start = 0 },
-			Light = { Brightness = 10, Range = 24, Color = "Body", Seconds = 0.22 },
+			Light = { Brightness = 3, Range = 14, Color = "Body", Seconds = 0.22 },
 			Shake = { Seconds = 0.3, Strength = 0.8, Studs = 35 },
 			NearPulse = {
 				Seconds = 0.2,
@@ -483,10 +486,10 @@ local WarriorFXConfig = {
 		},
 		CryRing = {
 			Lightning = { Count = 2, Size = 9, Color = "Core", Color2 = "Edge", Lifetime = 0.22 },
-			Flash = { Count = 1, Size = 14, Color = "Fury", Lifetime = 0.2 },
+			Flash = { Count = 1, Size = 10, Color = "Fury", Lifetime = 0.2 },
 			Sparks = { Count = 16, Size = 1.2, Color = "Core", Color2 = "Fury", Speed = 34, Lifetime = 0.5 },
 			Shards = { Count = 10, Size = 1, Color = "Dark", Speed = 28, Rise = -35, Lifetime = 0.55 },
-			Embers = { Count = 8, Size = 0.8, Color = "Fury", Color2 = "Ember", Speed = 8, Rise = 18, Lifetime = 1 },
+			Embers = { Count = 8, Size = 0.8, Color = "Fury", Color2 = "Body", Speed = 8, Rise = 18, Lifetime = 1 },
 			GroundRing = { Count = 1, Size = 8, Color = "Fury", Flat = true, Lifetime = 0.45, Grow = 4 },
 			Meshes = {
 				{
@@ -502,7 +505,7 @@ local WarriorFXConfig = {
 				{ Mesh = "ShockRing", Color = "Dark", From = 4, To = 32, Seconds = 0.5, Face = "Ground", Start = 0.05 },
 			},
 			Ring = { Color = "Fury", Outline = "Dark", From = 4, To = 28, Seconds = 0.42, Thickness = 0.8, Start = 0 },
-			Light = { Brightness = 12, Range = 26, Color = "Body", Seconds = 0.3 },
+			Light = { Brightness = 3, Range = 14, Color = "Body", Seconds = 0.3 },
 			Shake = { Seconds = 0.3, Strength = 0.7, Studs = 35 },
 			NearPulse = {
 				Seconds = 0.3,
@@ -516,7 +519,7 @@ local WarriorFXConfig = {
 		},
 		SkyfallLand = {
 			Lightning = { Count = 2, Size = 9, Color = "Core", Color2 = "Edge", Lifetime = 0.22 },
-			Flash = { Count = 1, Size = 14, Color = "Core", Lifetime = 0.2 },
+			Flash = { Count = 1, Size = 10, Color = "Core", Lifetime = 0.2 },
 			Star = { Count = 1, Size = 18, Color = "Dark", Lifetime = 0.28 },
 			Sparks = { Count = 14, Size = 1.2, Color = "Core", Color2 = "Fury", Speed = 42, Lifetime = 0.45 },
 			Shards = { Count = 8, Size = 1.1, Color = "Dark", Speed = 30, Rise = -40, Lifetime = 0.6 },
@@ -538,7 +541,7 @@ local WarriorFXConfig = {
 				{ Mesh = "GroundCrack", Color = "Fury", From = 18, To = 20, Seconds = 1.3, Face = "Ground" },
 			},
 			Ring = { Color = "Fury", Outline = "Dark", From = 3, To = 22, Seconds = 0.35, Thickness = 0.6, Start = 0 },
-			Light = { Brightness = 10, Range = 26, Color = "Body", Seconds = 0.25 },
+			Light = { Brightness = 3, Range = 14, Color = "Body", Seconds = 0.25 },
 			Shake = { Seconds = 0.4, Strength = 1.3, Studs = 45 },
 			NearPulse = {
 				Seconds = 0.25,

@@ -303,7 +303,11 @@ local function burst(holder: Attachment, name: string, layer: Layer?, textureNam
 	end
 	local c = color(layer.Color)
 	emitter.Color = if layer.Color2 then ColorSequence.new(c, color(layer.Color2)) else ColorSequence.new(c)
-	emitter.LightEmission = layer.Emission or (if layer.Color == "Dark" then 0 else 1)
+	-- QUINN 3.12 (bfbcd49): additive red over green grass read cream / gold. Reds and blacks are
+	-- drawn as solid colour (no additive glow, unlit so night does not darken them); only the white
+	-- and cyan accents keep a little glow.
+	emitter.LightEmission = layer.Emission or (Cfg.GlowColors[layer.Color] or 0)
+	emitter.LightInfluence = 0
 	local still = STILL[name] == true
 	local grow = layer.Grow or (if still then 1.1 else 0.2)
 	emitter.Size = NumberSequence.new({
@@ -430,7 +434,8 @@ local function meshPart(name: string, colorName: string, length: number, cf: CFr
 	end
 	local part = template:Clone()
 	part.Color = color(colorName)
-	part.Material = if colorName == "Dark" then Enum.Material.SmoothPlastic else Enum.Material.Neon
+	-- solid colour, not Neon: Neon's bloom turned the reds pink / cream (QUINN 3.12)
+	part.Material = if Cfg.GlowColors[colorName] then Enum.Material.Neon else Enum.Material.SmoothPlastic
 	part.Size = meshSize(axes, length)
 	part.CFrame = cf * axes.turn
 	part.Parent = workspace.Terrain
@@ -508,7 +513,7 @@ local function ringPart(at: Vector3, spec: any, colorName: string, scale: number
 	local part = Instance.new("Part")
 	part.Name = "WarriorRing"
 	part.Shape = Enum.PartType.Cylinder
-	part.Material = Enum.Material.Neon
+	part.Material = if Cfg.GlowColors[colorName] then Enum.Material.Neon else Enum.Material.SmoothPlastic
 	part.Color = color(colorName)
 	part.Anchored = true
 	part.CanCollide = false
@@ -798,7 +803,7 @@ local function crescent(character: Model, actionId: string, spec: any)
 	local seconds = spec.Seconds / timeScale()
 	for _, layer in
 		{
-			{ spec.Shadow, 1.14, -0.06 },
+			{ spec.Shadow, 1.25, -0.06 },
 			{ spec.Edge, 1.05, -0.03 },
 			{ spec.Color, 1, 0 },
 		}
@@ -838,7 +843,7 @@ local function beamArc(a: Vector3, b: Vector3, bulge: Vector3, bend: number, spe
 	beam.CurveSize1 = -bend
 	beam.Width0 = spec.Width
 	beam.Width1 = spec.Width * (spec.Taper or 1)
-	beam.LightEmission = 1
+	beam.LightEmission = spec.Emission or 0 -- solid red / black, not additive (QUINN 3.12)
 	beam.LightInfluence = 0
 	beam.Texture = Cfg.Textures[spec.Texture or "Slash"] or ""
 	beam.TextureMode = Enum.TextureMode.Stretch
@@ -890,7 +895,7 @@ local function whirlRing(root: BasePart, spec: any)
 	local turn = math.rad(spec.Spin)
 	for k = 0, spec.Count - 1 do
 		local angle = math.rad(360 / spec.Count * k)
-		for _, layer in { { spec.Shadow, 1.14, -0.06 }, { spec.Color, 1, 0 } } do
+		for _, layer in { { spec.Shadow, 1.25, -0.06 }, { spec.Color, 1, 0 } } do
 			local colorName, size, drop = layer[1], layer[2], layer[3]
 			if colorName then
 				local function at(a: number): CFrame
