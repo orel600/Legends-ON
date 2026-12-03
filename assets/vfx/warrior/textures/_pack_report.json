@@ -15,6 +15,14 @@
   "frames": 16,
   "bytes": 89791
  },
+ "FB_LightningFork": {
+  "size": [
+   512,
+   512
+  ],
+  "frames": 16,
+  "bytes": 65694
+ },
  "FB_ParryX": {
   "size": [
    512,
@@ -46,6 +54,14 @@
   ],
   "frames": 1,
   "bytes": 21970
+ },
+ "T_HexShell": {
+  "size": [
+   256,
+   256
+  ],
+  "frames": 1,
+  "bytes": 46066
  },
  "T_Ring": {
   "size": [

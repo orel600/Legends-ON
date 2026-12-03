@@ -212,6 +212,50 @@ poly_obj('crack', crack_tris()); poly_obj('pit', fan(0, 0, circle(0.12, 8, 0.25)
 render('T_CrackDecal', 0, 256)
 random.seed(7)
 
+
+# ---------- lightning fork flipbook (WN2/WN3): a jagged main bolt with 2-3 branches, re-rolled every frame ----------
+def bolt_tris(a, b, segs, jit, w, alpha):
+    pts = [a]
+    for i in range(1, segs):
+        k = i / segs; d = (b[0] - a[0], b[1] - a[1]); n = (-d[1], d[0]); L = math.hypot(*n) or 1
+        off = random.uniform(-jit, jit) * math.sin(k * math.pi)
+        pts.append((a[0] + d[0] * k + n[0] / L * off, a[1] + d[1] * k + n[1] / L * off))
+    pts.append(b); tris = []
+    for p0, p1 in zip(pts, pts[1:]):
+        d = (p1[0] - p0[0], p1[1] - p0[1]); L = math.hypot(*d) or 1; nx, ny = -d[1] / L * w, d[0] / L * w
+        A, B, C, D = (p0[0] + nx, p0[1] + ny), (p0[0] - nx, p0[1] - ny), (p1[0] - nx, p1[1] - ny), (p1[0] + nx, p1[1] + ny)
+        tris += [(A + W(alpha), B + W(alpha), C + W(alpha)), (A + W(alpha), C + W(alpha), D + W(alpha))]
+    return tris, pts
+random.seed(21)
+for f in range(16):
+    t = f / 16; clear(); a = 1 - max(0, (t - 0.55) / 0.45)
+    main, pts = bolt_tris((-0.9, 0.85), (0.85, -0.85), 9, 0.22, 0.035, a)
+    glow, _ = bolt_tris(pts[0], pts[-1], 1, 0, 0.0, 0)  # placeholder (no-op)
+    poly_obj('bolt', main)
+    for k in range(3):  # branches off random joints
+        j = random.randint(2, len(pts) - 3); p0 = pts[j]
+        ang = random.uniform(0, math.tau); ln = random.uniform(0.25, 0.5)
+        br, _ = bolt_tris(p0, (p0[0] + math.cos(ang) * ln, p0[1] + math.sin(ang) * ln), 4, 0.08, 0.02, a * 0.85)
+        poly_obj(f'br{k}', br)
+    poly_obj('glow', fan(pts[len(pts) // 2][0], pts[len(pts) // 2][1], circle(0.35, 24), W(a * 0.35), W(0)))
+    render('FB_LightningFork', f, 128)
+
+# ---------- hex-cell shell texture (WN5 bubble): a tileable honeycomb, bright edges, faint cells ----------
+clear(); tris = []
+R = 0.16; hh = math.sqrt(3) * R
+for row in range(-8, 9):
+    for col in range(-8, 9):
+        cx = col * 1.5 * R; cy = row * hh + (col % 2) * hh / 2
+        if abs(cx) > 1.25 or abs(cy) > 1.25: continue
+        outer = [(cx + math.cos(i * math.pi / 3) * R, cy + math.sin(i * math.pi / 3) * R) for i in range(6)]
+        inner = [(cx + math.cos(i * math.pi / 3) * R * 0.82, cy + math.sin(i * math.pi / 3) * R * 0.82) for i in range(6)]
+        tris += band(outer + [outer[0]], inner + [inner[0]], [W(1.0)] * 7, [W(0.25)] * 7)
+        tris += fan(cx, cy, inner, W(0.08), W(0.18))
+poly_obj('hex', tris)
+cam_data.ortho_scale = 2.0
+scn.render.film_transparent = True
+render('T_HexShell', 0, 256)
+
 # ---------- meshes (FBX, Y up, studs) ----------
 clear()
 def mesh_obj(name, verts, faces, uvs):

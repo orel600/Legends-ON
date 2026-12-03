@@ -61,6 +61,16 @@
    "file": "assets/vfx/warrior/textures/T_Glow.png",
    "key": "extra:Glow",
    "use": "soft glow (256)"
+  },
+  {
+   "file": "assets/vfx/warrior/textures/FB_LightningFork.png",
+   "key": "LightningFork",
+   "use": "4x4 flipbook (512): a jagged bolt with branches, re-rolled per frame (WN2/WN3); tint white core / cyan glint"
+  },
+  {
+   "file": "assets/vfx/warrior/textures/T_HexShell.png",
+   "key": "HexShell",
+   "use": "tileable honeycomb (256) for the guard bubble (WN5): bright cell edges, faint cells"
   }
  ],
  "meshes": [

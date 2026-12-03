@@ -11,7 +11,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..')
 REND = os.path.join(ROOT, 'assets_src', 'warrior', 'renders')
 OUT = os.path.join(ROOT, 'assets', 'vfx', 'warrior', 'textures')
 os.makedirs(OUT, exist_ok=True)
-FULL_FRAME = {'T_SlashGradient'}  # a UV texture for the slash mesh: it fills its frame by design
+FULL_FRAME = {'T_SlashGradient', 'T_HexShell'}  # a UV texture for the slash mesh: it fills its frame by design
 report = {}
 for d in sorted(os.listdir(REND)):
     frames = sorted(glob.glob(os.path.join(REND, d, 'frame_*.png')))
