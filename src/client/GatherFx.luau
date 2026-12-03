@@ -1412,6 +1412,10 @@ local function stepGhosts()
 			for _, part in ghost.parts do
 				part.Transparency = fade
 			end
+			-- every frame: the camera's fade-near also writes LocalTransparencyModifier (Asta 3 on #174)
+			for _, part in ghost.hidden do
+				part.LocalTransparencyModifier = 1
+			end
 			continue
 		end
 		local angle = angleAt(ghost, t)
