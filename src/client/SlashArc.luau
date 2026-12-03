@@ -117,7 +117,15 @@ local function clear(at: Vector3, avoid: { { centre: Vector3, radius: number } }
 end
 
 -- Follows `sample()` (tip, chest and head in world space, nil = stop) for `seconds`, starting now.
-function SlashArc.follow(sample: () -> (Vector3?, Vector3?, Vector3?), seconds: number, style: Style)
+-- restartBefore: seconds from the start in which a reversal of the tip STARTS the arc again instead
+-- of ending it (an attack clip draws its back-swing first, then the cut; Asta 3, 3.12: the arc died
+-- at the reversal and the real cut of hits 2-3 drew nothing). nil = a reversal always ends it.
+function SlashArc.follow(
+	sample: () -> (Vector3?, Vector3?, Vector3?),
+	seconds: number,
+	style: Style,
+	restartBefore: number?
+)
 	local root = anchor()
 	local folder = Instance.new("Folder")
 	folder.Name = "SlashArc"
@@ -188,8 +196,16 @@ function SlashArc.follow(sample: () -> (Vector3?, Vector3?, Vector3?), seconds: 
 			if step.Magnitude < 0.05 then
 				return true
 			end
-			if lastStep and #samples >= 3 and step:Dot(lastStep) < 0 then
-				return false
+			if lastStep and step:Dot(lastStep) < 0 then
+				local elapsed = now - started
+				if restartBefore and elapsed < restartBefore then
+					-- The back-swing is over: THIS arc stops and fades as usual, and a new one follows
+					-- the cut from here (wiping it erased good arcs, Asta 3 on hits 1 and 3).
+					task.defer(SlashArc.follow, sample, seconds - elapsed, style, restartBefore - elapsed)
+					return false
+				elseif #samples >= 3 then
+					return false
+				end
 			end
 			lastStep = step
 		end

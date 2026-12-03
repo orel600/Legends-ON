@@ -24,7 +24,9 @@
 -- internal timing, these two numbers move with it. A pair that does not fit the clip is ignored
 -- with one warning and the action falls back (nothing plays), so a wrong number never half-plays.
 
-export type AttackClips = { Windup: string, Strike: string, Recover: string }
+-- Lead: seconds the windup clip is played FASTER (in Windup - Lead) and the recover slower, so a
+-- cut that comes late in the clip lands on the hit moment; the hit timing itself never moves.
+export type AttackClips = { Windup: string, Strike: string, Recover: string, Lead: number? }
 export type FullClip = {
 	Full: string,
 	WindupEnd: number, -- clip seconds: where the windup ends and the strike begins
@@ -43,6 +45,15 @@ local AnimationConfig = {
 	-- Play the uploaded clips on the PLAIN R15 avatar too (no hero model): Orel's clips use R15 part
 	-- names and fit it (Asta 3, 3.12). false = only rigged hero models play clips (HeroPose swings).
 	PlainAvatarClips = true,
+	-- The weapon's hold while a clip swings it on the PLAIN avatar, in the hand's space: the blade (the
+	-- weapon's +Y) and its edge (+X). The clips were authored with Stormrend blade forward and 45 deg
+	-- down, edges front / back (art/char/warrior/anims/kfs/README.md, measured in RootPart space at
+	-- rest); the R15 hand at rest is aligned with the root. Kits not listed keep their grip.
+	PlainClipGrip = {
+		Warrior = { Blade = Vector3.new(0, -0.712, -0.702), Edge = Vector3.new(0, 0.702, -0.712) },
+	} :: { [string]: { Blade: Vector3, Edge: Vector3 } },
+	PlainClipGripBlendSeconds = 0.1, -- into (at most half the windup) and out of that hold
+	PlainClipGripHoldSeconds = 0.3, -- kept this long after a swing (a combo's next hit continues it)
 	StudioLocalClips = true, -- Studio: register the KeyframeSequences locally (false = Studio acts live)
 	-- ReplicatedStorage.<each of these> (default.project.json mounts one folder per kit).
 	StudioClipsFolders = { "WarriorClips", "TankClips", "ArcherClips", "MageClips", "AssassinClips" },
@@ -83,6 +94,7 @@ local AnimationConfig = {
 	FadeIn = 0.06, -- into the windup / a state's entry
 	FadeOut = 0.15, -- out of the recover / a state's loop
 	PhaseFade = 0, -- between the phase clips (they join exactly)
+	EndHoldMargin = 0.03, -- the recover clip freezes this long before its end, then fades out (no snap)
 	MinPhaseSeconds = 0.05, -- a phase never plays faster than its clip squeezed into this
 
 	-- Per kit; attacks are picked by the kit's live Choices (Studio "/dbg kit" included). A pick with
@@ -105,6 +117,9 @@ local AnimationConfig = {
 						Windup = "Warrior_Combo3_Hit3_Windup",
 						Strike = "Warrior_Combo3_Hit3_Strike",
 						Recover = "Warrior_Combo3_Hit3_Recover",
+						-- Asta 3 (3.12): the hand was behind the head until 0.30 s and the cut passed
+						-- the front at ~0.35-0.40 while the hit lands at 0.25
+						Lead = 0.1,
 					},
 				},
 			} :: { [string]: { AttackAnim } },

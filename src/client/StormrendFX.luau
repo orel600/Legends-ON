@@ -19,9 +19,11 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
+local AnimationConfig = require(ReplicatedStorage.Shared.Config.AnimationConfig)
 local CharacterAnimator = require(script.Parent.CharacterAnimator)
 local HeroPose = require(script.Parent.HeroPose)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
+local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
 local SkillSlots = require(ReplicatedStorage.Shared.Combat.SkillSlots)
 local SlashArc = require(script.Parent.SlashArc)
@@ -73,6 +75,7 @@ local StormrendFX = {}
 local rng = Random.new()
 local swords: { [Model]: Sword } = {} -- by sword model
 local byOwner: { [Model]: Sword } = {}
+local gripTweens: { [Sword]: Tween } = setmetatable({}, { __mode = "k" }) :: any -- clip-grip blends
 local chargeStateChanged: (Sword) -> ()
 local emitOnHook: (Sword, StudioDef) -> ()
 local restEmitter: (Sword, StudioDef) -> ()
@@ -639,7 +642,7 @@ function openWorld(sword: Sword): boolean
 	return root ~= nil and not SkillSlots.inArena(root.Position)
 end
 
-local function crescent(sword: Sword, seconds: number)
+local function crescent(sword: Sword, seconds: number, restartBefore: number?)
 	local c = StormrendConfig.Crescent
 	local camera = workspace.CurrentCamera
 	if camera and (camera.CFrame.Position - sword.handle.Position).Magnitude > c.MaxDistance then
@@ -667,7 +670,7 @@ local function crescent(sword: Sword, seconds: number)
 			elseif pivot then pivot + Vector3.yAxis * 1.5
 			else nil
 		return sword.handle.CFrame * (reach - inset), pivot, head
-	end, seconds + c.ExtraSeconds, c)
+	end, seconds + c.ExtraSeconds, c, restartBefore)
 end
 
 local BURSTS: { [string]: (Sword, Vector3?) -> () } = {}
@@ -803,8 +806,42 @@ local function onAttack(attacker: Model, actionId: string)
 			sword.swing = nil
 		end
 		local weld = sword.weld
+		local running = gripTweens[sword]
+		if running then
+			running:Cancel()
+			gripTweens[sword] = nil
+		end
 		if weld then
-			weld.C0 = sword.restC0
+			local clipGrip = AnimationConfig.PlainClipGrip[sword.owner:GetAttribute("Kit") :: string? or ""]
+			if
+				not clipGrip
+				or sword.owner:FindFirstChild(ModelSwapConfig.VisualName) ~= nil
+				or not CharacterAnimator.playsAttack(attacker, actionId)
+			then
+				weld.C0 = sword.restC0
+			elseif clipGrip then
+				-- (a chained clip swing eases on from the hold it is in: no snap to rest in between)
+				-- Orel's clips on the plain avatar: hold the blade the way they were authored (blade
+				-- forward and 45 deg down, edges front / back), not the R15 grip HeroPose swings with
+				-- (Asta 3, 3.12: the tip pointed behind the back for the whole cut). Back after the swing.
+				local blade, edge = clipGrip.Blade.Unit, clipGrip.Edge.Unit
+				local held = CFrame.fromMatrix(sword.restC0.Position, edge, blade, edge:Cross(blade))
+				local blend = AnimationConfig.PlainClipGripBlendSeconds
+				local into = TweenService:Create(weld, TweenInfo.new(math.min(blend, windup * 0.5)), { C0 = held })
+				gripTweens[sword] = into
+				into:Play()
+				local token = sword.swingToken
+				-- Back only once the combo has stopped: the next hit's swing cancels this (token), so a
+				-- chain stays in the hold instead of turning back and forth (Asta 3: hit 2's wrist flick).
+				task.delay(windup + strike + action.Recovery + AnimationConfig.PlainClipGripHoldSeconds, function()
+					if sword.swingToken == token and sword.weld == weld then
+						-- eased back, not snapped (Asta 3, 3.12: the tip jumped 5 studs in one frame)
+						local back = TweenService:Create(weld, TweenInfo.new(blend), { C0 = sword.restC0 })
+						gripTweens[sword] = back
+						back:Play()
+					end
+				end)
+			end
 		end
 		local trail = if openWorld(sword) then nil else sword.trail
 		if trail then
@@ -827,6 +864,7 @@ local function onAttack(attacker: Model, actionId: string)
 	if open then
 		local strikeSeconds = math.max(strike, StormrendConfig.StrikeMinSeconds)
 		local from = windup
+		local restartBefore: number? = nil
 		if CharacterAnimator.playsAttack(attacker, actionId) then
 			-- Orel's clips sweep the blade through the end of the windup and into the recovery, not
 			-- only the 0.1 s strike (Asta 3, 3.12: hit 1 drew a small stub, hit 3's arc trailed off
@@ -834,10 +872,12 @@ local function onAttack(attacker: Model, actionId: string)
 			local c = StormrendConfig.Crescent
 			from = windup * (1 - c.ClipLeadShare)
 			strikeSeconds = windup * c.ClipLeadShare + strike + c.ClipTailSeconds
+			-- the clip's back-swing comes first: a reversal before mid-strike restarts the arc there
+			restartBefore = windup * c.ClipLeadShare + strike * 0.5
 		end
 		task.delay(from, function()
 			if swords[sword.model] then
-				crescent(sword, strikeSeconds)
+				crescent(sword, strikeSeconds, restartBefore)
 			end
 		end)
 	end

@@ -55,6 +55,7 @@ type Hero = {
 	rigged: boolean, -- posing the rigged visual's bones (not the hidden R15's joints)
 	yieldUntil: number, -- a clip plays this attack until then: hands off
 	frozenUntil: number, -- hit-stop: the pose holds still until then
+	yielded: boolean, -- a clip had the bones last frame (blend back in when it lets go)
 	clipAction: string?, -- the attack a CLIP plays now (impact timing while HeroPose yields)
 	clipStrikeAt: number, -- os.clock() when that clip's strike phase starts
 	clipActive: number, -- its strike phase seconds
@@ -168,6 +169,7 @@ local function heroOf(character: Model): Hero?
 		rigged = rigged(character),
 		yieldUntil = 0,
 		frozenUntil = 0,
+		yielded = false,
 		stoppedToken = -1,
 		clipAction = nil,
 		clipStrikeAt = 0,
@@ -315,7 +317,17 @@ local function step()
 			-- a clip owns the bones right now: write nothing, start from the stock pose afterwards
 			hero.written = {}
 			hero.from = {}
+			hero.yielded = true
 			continue
+		end
+		if hero.yielded then
+			-- The clip just let go: blend from the Animator's pose (the clip fading out) into the hold,
+			-- never the hold at full weight on the first frame (Asta 3, 3.12: a one-frame snap of the
+			-- hand 1.3-1.6 studs at the end of every clip swing).
+			hero.yielded = false
+			if #hero.segments == 0 then
+				play(hero, { { pose = heldPose(hero), seconds = HeroPoseConfig.ReturnSeconds, ease = quadOut } })
+			end
 		end
 		if now < hero.frozenUntil then
 			-- hit-stop: hold the last written pose (the Animator rewrote the joints this frame)
