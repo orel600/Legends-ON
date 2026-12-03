@@ -48,6 +48,8 @@ type Rig = {
 	stateName: string?, -- the ActionState the state clips were last set for
 	stateToken: number,
 	stateTracks: { AnimationTrack },
+	plain: boolean, -- the plain R15 avatar itself (no visual): clips play on its own Animator, no mirroring
+	stoppedToken: number, -- the attack chain that already took its hit-stop (one per swing)
 }
 
 local rigs: { [Model]: Rig } = {} -- by character
@@ -59,7 +61,7 @@ local localPlayer = Players.LocalPlayer
 
 local function mirrorTrack(rig: Rig, source: AnimationTrack)
 	local animation = source.Animation
-	if not animation or rig.pairs[source] then
+	if rig.plain or not animation or rig.pairs[source] then
 		return
 	end
 	local id = animation.AnimationId
@@ -462,12 +464,61 @@ local function stopWaiting(character: Model)
 	end
 end
 
+local function newRig(character: Model, visual: Model, source: Animator, target: Animator, plain: boolean): Rig
+	return {
+		character = character,
+		visual = visual,
+		sourceAnimator = source,
+		visualAnimator = target,
+		pairs = {},
+		loaded = {},
+		near = true,
+		connections = {},
+		clips = {},
+		attackToken = 0,
+		attackTrack = nil,
+		attackSpeed = 1,
+		stopDebt = 0,
+		stateName = nil,
+		stateToken = 0,
+		stateTracks = {},
+		plain = plain,
+		stoppedToken = -1,
+	}
+end
+
+-- The plain R15 avatar (no visual: HeroVisuals off, Nir's place). Orel's clips use R15 part names, so
+-- they play on the Humanoid's own Animator (Asta 3, 3.12: no twisted limbs). HeroPose steps aside for
+-- every attack that has a loaded clip and keeps swinging the rest (Archer / Mage / Assassin).
+local function hostPlain(character: Model)
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local animator = if humanoid then humanoid:FindFirstChildOfClass("Animator") else nil
+	if not animator then
+		waitAndHost(character)
+		return
+	end
+	stopWaiting(character)
+	local rig = newRig(character, character, animator, animator, true)
+	rigs[character] = rig
+	preloadClips(rig)
+	table.insert(
+		rig.connections,
+		character:GetAttributeChangedSignal(CombatConfig.ActionStateAttribute):Connect(function()
+			updateState(rig)
+		end)
+	)
+	updateState(rig)
+end
+
 function host(character: Model)
 	if rigs[character] or not character.Parent then
 		return -- hosted once per character (never a second set of mirrors)
 	end
 	local visual = character:FindFirstChild(ModelSwapConfig.VisualName)
 	if not visual or not visual:IsA("Model") then
+		if AnimationConfig.PlainAvatarClips then
+			hostPlain(character) -- a visual that arrives later replaces this (watchCharacter)
+		end
 		return -- no visual yet: ChildAdded (watchCharacter) calls host again
 	end
 	if visual:GetAttribute(ModelSwapConfig.RiggedAttribute) ~= true then
@@ -484,24 +535,7 @@ function host(character: Model)
 		return
 	end
 	stopWaiting(character)
-	local rig: Rig = {
-		character = character,
-		visual = visual,
-		sourceAnimator = sourceAnimator,
-		visualAnimator = visualAnimator,
-		pairs = {},
-		loaded = {},
-		near = true,
-		connections = {},
-		clips = {},
-		attackToken = 0,
-		attackTrack = nil,
-		attackSpeed = 1,
-		stopDebt = 0,
-		stateName = nil,
-		stateToken = 0,
-		stateTracks = {},
-	}
+	local rig = newRig(character, visual, sourceAnimator, visualAnimator, false)
 	rigs[character] = rig
 	preloadClips(rig)
 	table.insert(
@@ -534,6 +568,10 @@ local function watchCharacter(character: Model)
 	host(character)
 	character.ChildAdded:Connect(function(child: Instance)
 		if child.Name == ModelSwapConfig.VisualName then
+			local rig = rigs[character]
+			if rig and rig.plain then
+				unhost(character) -- the hero model arrived: its rig takes over from the plain avatar
+			end
 			task.defer(host, character) -- its contents (and the attribute) replicate with it
 		end
 	end)
@@ -607,6 +645,11 @@ function CharacterAnimator.hitStop(character: Model, seconds: number)
 	if not rig or not track or not track.IsPlaying then
 		return
 	end
+	-- One freeze per swing: a spin through a pack stacked one per hit (Asta 3, v123).
+	if rig.stoppedToken == rig.attackToken then
+		return
+	end
+	rig.stoppedToken = rig.attackToken
 	track:AdjustSpeed(0)
 	rig.stopDebt += seconds
 	task.delay(seconds, function()
@@ -621,7 +664,7 @@ function CharacterAnimator.start()
 	for _, on in ModelSwapConfig.RiggedVisuals do
 		anyOn = anyOn or on
 	end
-	if not anyOn then
+	if not anyOn and not AnimationConfig.PlainAvatarClips then
 		return -- every kit off: nothing to host (main behaves as before)
 	end
 	registerClips()

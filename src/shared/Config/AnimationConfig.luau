@@ -40,6 +40,9 @@ export type StateClips = { Enter: string, Loop: string }
 export type StateAnim = StateClips | { Pick: string, ByChoice: { [string]: StateClips } }
 
 local AnimationConfig = {
+	-- Play the uploaded clips on the PLAIN R15 avatar too (no hero model): Orel's clips use R15 part
+	-- names and fit it (Asta 3, 3.12). false = only rigged hero models play clips (HeroPose swings).
+	PlainAvatarClips = true,
 	StudioLocalClips = true, -- Studio: register the KeyframeSequences locally (false = Studio acts live)
 	-- ReplicatedStorage.<each of these> (default.project.json mounts one folder per kit).
 	StudioClipsFolders = { "WarriorClips", "TankClips", "ArcherClips", "MageClips", "AssassinClips" },

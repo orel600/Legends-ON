@@ -71,6 +71,16 @@ local CustomAudioIds = {
 	lo_hit_blade = 121498117316659,
 	lo_hit_blunt = 82951848449921,
 	lo_hit_magic = 87416172469968,
+	-- Spam-tap variety (3.12): more takes of the blade / blunt hit and our own swing whooshes, uploaded
+	-- to group LegendsOn by Asta 3. A take that does not load is skipped (SoundFX checks the real load).
+	lo_hit_blade_2 = 102421190103081,
+	lo_hit_blade_3 = 135133357344013,
+	lo_hit_blade_4 = 107748027150328,
+	lo_hit_blunt_2 = 97122072092824,
+	lo_hit_blunt_3 = 127364921294956,
+	lo_swing_1 = 111605688603038,
+	lo_swing_2 = 132010835989966,
+	lo_swing_3 = 72245358517406,
 	-- Arrow thwack: re-uploaded to group LegendsOn 3.12 (the RonRonNoa29 copy 75041634978325 is
 	-- refused in the group game). SoundFX falls back to the placeholder if it ever fails to load.
 	lo_hit_arrow = 80813122099121,

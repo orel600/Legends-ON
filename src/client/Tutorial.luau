@@ -66,7 +66,7 @@ local touch = UserInputService.TouchEnabled
 local keys = CombatConfig.Client.KitKeys
 local TIPS = {
 	attack = if touch
-		then "Tap ⚔️ to attack, hold it for a heavy hit."
+		then "Tap or hold ⚔️ to attack, slide up from it for a heavy hit."
 		else `Click to attack, hold {keys.Charge.Name} for a heavy hit.`,
 	guard = if touch
 		then "It hits back! Hold 🛡️ to guard and take less damage."

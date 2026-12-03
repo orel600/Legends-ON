@@ -103,6 +103,10 @@ local StormrendConfig = {
 		MaxDistance = 90, -- studs from the camera; farther warriors get no crescent (phone budget)
 		TipInset = 0.4, -- studs in from the tip: the crescent covers the outer blade
 		ExtraSeconds = 0.07, -- keep following this long into the follow-through
+		-- An attack CLIP (Orel's): start this share of the windup early and follow this long into the
+		-- recovery, so the crescent covers the whole cut the clip draws.
+		ClipLeadShare = 0.5,
+		ClipTailSeconds = 0.1,
 	},
 
 	-- VFX Studio effects (Orel: "VFX Studio ONLY for effects"; MAX 17.11). The emitters live,

@@ -8,6 +8,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local KillJuiceConfig = require(ReplicatedStorage.Shared.Config.KillJuiceConfig)
 local ActionState = require(script.Parent.ActionState)
@@ -24,6 +25,18 @@ local lastPush: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
 -- Only a creature standing, winding up or recovering is pushed: never mid-leap / charge (its own
 -- move), held, frozen or lying down.
 local PUSHABLE = { Idle = true, Windup = true, Recovery = true }
+-- A finisher also sends a creature back mid-swing, stunned, guarding or knocked down by this very
+-- hit (Asta 3, 3.12: the tank's finisher knocks down BEFORE the push, so it never pushed; hit 3
+-- pushed a median 0 studs).
+local FINISHER_PUSHABLE = {
+	Idle = true,
+	Windup = true,
+	Recovery = true,
+	Active = true,
+	Stunned = true,
+	KnockedDown = true,
+	Guarding = true,
+}
 
 local function rankOf(model: Model): number
 	if model:GetAttribute("WildBoss") == true then
@@ -40,7 +53,17 @@ local function rankOf(model: Model): number
 	return rank
 end
 
-local function push(model: Model, attacker: Model, charged: boolean)
+-- A combo's LAST step (WarriorCombo3, TankCombo3...): it has a step number and no ComboNext.
+local function isFinisher(actionId: string?): boolean
+	if type(actionId) ~= "string" or not string.match(actionId, "%d+$") then
+		return false
+	end
+	local action = Actions.get(actionId)
+	local first = string.gsub(actionId, "%d+$", "1")
+	return action ~= nil and action.ComboNext == nil and Actions.get(first) ~= nil
+end
+
+local function push(model: Model, attacker: Model, charged: boolean, finisher: boolean)
 	local root = model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart
 	if not root or not root:IsA("BasePart") or root.Anchored then
 		return -- flyers are anchored and moved by their own code
@@ -51,13 +74,18 @@ local function push(model: Model, attacker: Model, charged: boolean)
 	end
 	if charged then
 		studs *= Cfg.ChargedScale
+	elseif finisher then
+		studs *= Cfg.FinisherScale
 	end
 	local now = os.clock()
-	if now - (lastPush[model] or -math.huge) < Cfg.Cooldown then
+	-- The finisher always pushes (Asta 3, 3.12: hit 3 should send light creatures back); the
+	-- cooldown only stops fast multi-hits sliding a creature across the camp.
+	if not finisher and now - (lastPush[model] or -math.huge) < Cfg.Cooldown then
 		return
 	end
 	local state = model:GetAttribute(CombatConfig.ActionStateAttribute)
-	if state ~= nil and not PUSHABLE[state] then
+	local allowed = if finisher then FINISHER_PUSHABLE else PUSHABLE
+	if state ~= nil and not allowed[state] then
 		return
 	end
 	local away = root.Position - attacker:GetPivot().Position
@@ -87,12 +115,25 @@ local function push(model: Model, attacker: Model, charged: boolean)
 	then
 		return
 	end
-	-- Never into another creature or a player standing behind it.
-	local landing = Vector3.new(candidate.X, start.Y, candidate.Z)
-	for _, part in workspace:GetPartBoundsInRadius(landing, Cfg.ClearRadius, QueryParams.combatantsOnly()) do
-		if not part:IsDescendantOf(model) then
+	-- Never into another creature or a player standing behind it. In a pack a finisher still
+	-- pushes as far as the gap allows (halving), instead of not at all.
+	local function clear(point: Vector3): boolean
+		local landing = Vector3.new(point.X, start.Y, point.Z)
+		for _, part in workspace:GetPartBoundsInRadius(landing, Cfg.ClearRadius, QueryParams.combatantsOnly()) do
+			if not part:IsDescendantOf(model) then
+				return false
+			end
+		end
+		return true
+	end
+	local tries = if finisher then 3 else 1
+	while not clear(candidate) do
+		tries -= 1
+		studs *= 0.5
+		if tries <= 0 or studs < 0.5 then
 			return
 		end
+		candidate = start + direction * studs
 	end
 	local offset = Vector3.new(candidate.X, ground + (start.Y - startGround), candidate.Z) - start
 	local token = ActionState.token(model)
@@ -144,7 +185,7 @@ function HitReactService.start()
 		-- Deferred: we may be inside the attacker's own hit loop.
 		task.defer(function()
 			if model.Parent then
-				push(model, attacker, info.charged == true)
+				push(model, attacker, info.charged == true, isFinisher(info.actionId))
 			end
 		end)
 	end)

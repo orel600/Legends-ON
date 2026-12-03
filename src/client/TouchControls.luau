@@ -9,7 +9,8 @@ local UserInputService = game:GetService("UserInputService")
 
 local ControlsConfig = require(ReplicatedStorage.Shared.Config.ControlsConfig)
 
-export type Handler = { press: () -> (), release: (() -> ())? }
+-- drag: the finger's offset from where it pressed (screen pixels), while the press is held.
+export type Handler = { press: () -> (), release: (() -> ())?, drag: ((Vector2) -> ())? }
 
 local Touch = ControlsConfig.Touch
 local localPlayer = Players.LocalPlayer
@@ -146,6 +147,19 @@ function TouchControls.start(
 			held = input
 			setPressed(true)
 			handler.press()
+			local drag = handler.drag
+			if drag then
+				local start = input.Position
+				local moved: RBXScriptConnection
+				moved = input:GetPropertyChangedSignal("Position"):Connect(function()
+					if held ~= input then
+						moved:Disconnect()
+						return
+					end
+					local delta = input.Position - start
+					drag(Vector2.new(delta.X, delta.Y))
+				end)
+			end
 			-- Release when THIS touch ends, wherever the finger is by then.
 			local connection: RBXScriptConnection
 			connection = input:GetPropertyChangedSignal("UserInputState"):Connect(function()
@@ -161,8 +175,13 @@ function TouchControls.start(
 		-- Fallback: an InputObject whose UserInputState change never fires (a reused mouse click in
 		-- Studio, an emulated tap). It used to cover MouseButton1 only, which is why a click cleared
 		-- a latched button and a tap did not.
+		-- Only a REAL end: a finger sliding off the button fires InputEnded with state Change (Asta 3,
+		-- 3.12: slide-up-to-charge left the 79 px button and was taken as a release, 0 of 8).
+		local function ended(input: InputObject): boolean
+			return input.UserInputState == Enum.UserInputState.End or input.UserInputState == Enum.UserInputState.Cancel
+		end
 		button.InputEnded:Connect(function(input: InputObject)
-			if held == input then
+			if held == input and ended(input) then
 				finish()
 			end
 		end)
@@ -173,7 +192,7 @@ function TouchControls.start(
 		-- emulator leaves a hold at Begin and the button's InputEnded never fires, the button stays
 		-- dead - this is that hole).
 		UserInputService.InputEnded:Connect(function(input: InputObject)
-			if held == input then
+			if held == input and ended(input) then
 				finish()
 			end
 		end)

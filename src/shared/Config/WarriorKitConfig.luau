@@ -46,13 +46,13 @@ local WarriorKitConfig = {
 			Damage = { 10, 10, 16 }, -- doc
 			Width = { 4, 4, 6 }, -- doc (third hit wider)
 			Windup = { 0.15, 0.15, 0.25 }, -- tuning-v1
-			Recovery = { 0.15, 0.15, 0.35 }, -- tuning-v1
+			Recovery = { 0.15, 0.15, 0.2 }, -- finisher 0.35 -> 0.2 (Asta 3, 3.12: the breath after hit 3 broke the spam flow)
 		},
 		Four = {
 			Damage = { 8, 8, 10, 16 }, -- doc
 			Width = { 4, 4, 4, 6 }, -- doc ("same shapes"; the finisher wide)
 			Windup = { 0.15, 0.15, 0.15, 0.25 }, -- tuning-v1
-			Recovery = { 0.15, 0.15, 0.15, 0.4 }, -- tuning-v1
+			Recovery = { 0.15, 0.15, 0.15, 0.25 }, -- finisher 0.4 -> 0.25 (same reason)
 			StabStepStuds = 3, -- tuning-v1: the 4th hit's step forward
 		},
 		Active = 0.1, -- tuning-v1

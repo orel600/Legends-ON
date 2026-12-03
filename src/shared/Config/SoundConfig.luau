@@ -5,6 +5,9 @@
 -- is used; if none load, the event is silent (never an error).
 -- All numbers BOB PLACEHOLDER / tunable. Ids per QUINN's audition 17.11 (all 13 candidates load).
 
+-- Volumes per take: Asta 3's measured loudness (3.12), matched to the event's main take.
+export type Variant = { Name: string, Volume: number? }
+
 export type SoundDef = {
 	Ids: { number }, -- candidates, in order
 	Volume: number,
@@ -18,6 +21,11 @@ export type SoundDef = {
 	Custom: string?, -- our own sound (CustomAudioIds name): tried FIRST once its id is filled in
 	CustomVolume: number?, -- its volume (default Volume)
 	CustomPitch: { number }?, -- its pitch range (default PlaybackSpeed, which is tuned for the placeholder)
+	-- More takes of our own (CustomAudioIds names; Volume per take, default CustomVolume; pitch
+	-- CustomPitch): each play picks one of Custom + these at random, never the same twice in a row
+	-- (spam-tap 3.12: one hit sound on every hit got repetitive). A take whose id is 0 or that fails
+	-- to load is skipped.
+	Variants: { Variant }?,
 }
 
 export type ActionRule = {
@@ -29,7 +37,13 @@ export type ActionRule = {
 
 -- Per-weapon impact (Combat feel 2.12): until our own file is uploaded the placeholder tick plays,
 -- exactly as before. Pitch ranges differ per weapon so even the placeholder reads a little apart.
-local function impact(custom: string, volume: number, customVolume: number, pitch: { number }): SoundDef
+local function impact(
+	custom: string,
+	volume: number,
+	customVolume: number,
+	pitch: { number },
+	more: { Variant }?
+): SoundDef
 	return {
 		Ids = { 92090867642655 }, -- PLACEHOLDER: the zap tick HitConfirm uses
 		Volume = volume,
@@ -38,6 +52,7 @@ local function impact(custom: string, volume: number, customVolume: number, pitc
 		Cooldown = 0.05,
 		Custom = custom,
 		CustomVolume = customVolume,
+		Variants = more,
 	}
 end
 
@@ -58,6 +73,14 @@ local SoundConfig = {
 			RollOffMaxDistance = 80,
 			PlaybackSpeed = { 0.95, 1.08 },
 			Cooldown = 0.08,
+			-- Our own whooshes (3.12): until they load, the library swing plays as before.
+			Variants = {
+				{ Name = "lo_swing_1", Volume = 0.5 },
+				{ Name = "lo_swing_2", Volume = 0.27 }, -- 0.53x swing_1's loudness
+				{ Name = "lo_swing_3", Volume = 0.45 }, -- 0.89x (0.05 s of silence up front)
+			},
+			CustomVolume = 0.5,
+			CustomPitch = { 0.94, 1.08 },
 		},
 		Zap = { -- Stormrend: Thunder Lunge, Arc Cyclone
 			Ids = { 97096310054904, 92090867642655 }, -- first: punchy, 0.89 s
@@ -119,8 +142,15 @@ local SoundConfig = {
 		},
 		-- Our files' volumes are evened out by Asta 3's measured loudness (2.12): blade -22.1 dB, blunt
 		-- -9.7 dB (12.4 dB hotter: x0.24, then a touch more weight), magic -23.7 dB (x1.2).
-		HitBlade = impact("lo_hit_blade", 0.5, 0.5, { 0.95, 1.1 }), -- sword / daggers: a meaty slash
-		HitBlunt = impact("lo_hit_blunt", 0.6, 0.14, { 0.9, 1.0 }), -- the tank's maces / fists: a heavy thud
+		HitBlade = impact("lo_hit_blade", 0.5, 0.5, { 0.95, 1.1 }, {
+			{ Name = "lo_hit_blade_2", Volume = 0.39 },
+			{ Name = "lo_hit_blade_3", Volume = 0.15 }, -- 10 dB hotter than lo_hit_blade
+			{ Name = "lo_hit_blade_4", Volume = 0.31 },
+		}), -- sword / daggers: a meaty slash
+		-- lo_hit_blunt_3 (uploaded 3.12) is left out: nearly silent (it would need x14).
+		HitBlunt = impact("lo_hit_blunt", 0.6, 0.14, { 0.9, 1.0 }, {
+			{ Name = "lo_hit_blunt_2", Volume = 0.31 }, -- 2.2x lo_hit_blunt's volume
+		}), -- the tank's maces / fists: a heavy thud
 		HitMagic = impact("lo_hit_magic", 0.45, 0.6, { 1.0, 1.1 }), -- mage bolts / bursts: a crackling pop
 	} :: { [string]: SoundDef },
 

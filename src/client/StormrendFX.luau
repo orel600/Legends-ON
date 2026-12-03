@@ -826,7 +826,16 @@ local function onAttack(attacker: Model, actionId: string)
 	local open = openWorld(sword)
 	if open then
 		local strikeSeconds = math.max(strike, StormrendConfig.StrikeMinSeconds)
-		task.delay(windup, function()
+		local from = windup
+		if CharacterAnimator.playsAttack(attacker, actionId) then
+			-- Orel's clips sweep the blade through the end of the windup and into the recovery, not
+			-- only the 0.1 s strike (Asta 3, 3.12: hit 1 drew a small stub, hit 3's arc trailed off
+			-- where the blade had been). Follow the whole cut; the crescent samples the real blade tip.
+			local c = StormrendConfig.Crescent
+			from = windup * (1 - c.ClipLeadShare)
+			strikeSeconds = windup * c.ClipLeadShare + strike + c.ClipTailSeconds
+		end
+		task.delay(from, function()
 			if swords[sword.model] then
 				crescent(sword, strikeSeconds)
 			end
