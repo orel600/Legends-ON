@@ -1,0 +1,22 @@
+{
+  "creator": "group 1009357979 (LegendsOn)",
+  "uploaded": "2026-12-03",
+  "assetType": "Decal",
+  "source": "assets/ui/icons @9497f12",
+  "ids": {
+    "quest_BossKill": "rbxassetid://118551363303503",
+    "quest_CoinsEarned": "rbxassetid://107938407434750",
+    "quest_Kill": "rbxassetid://79745584169662",
+    "quest_StageWon": "rbxassetid://82492392840431",
+    "quest_Upgrade": "rbxassetid://101080583696812",
+    "quest_WaveCleared": "rbxassetid://74359390941603",
+    "streak_day1": "rbxassetid://127715781163494",
+    "streak_day2": "rbxassetid://125892865285130",
+    "streak_day3": "rbxassetid://79985111537610",
+    "streak_day4": "rbxassetid://132767417297079",
+    "streak_day5": "rbxassetid://85408856810333",
+    "streak_day6": "rbxassetid://120922686349302",
+    "streak_day7": "rbxassetid://89611849435753",
+    "streak_day7_wide": "rbxassetid://106324131515894"
+  }
+}
