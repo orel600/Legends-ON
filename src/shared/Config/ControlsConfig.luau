@@ -35,7 +35,7 @@ local ControlsConfig = {
 			{ Intent = "Guard", Label = "🛡️", Offset = Vector2.zero, Size = 66, Arc = true }, -- hold; not the archer
 			{ Intent = "Escape", Label = "💨", Offset = Vector2.zero, Size = 74, Arc = true }, -- kits with an escape
 			-- Gauche 4: two skill buttons; their icon is the skill on them (Skills screen / SkillSlots).
-			-- Every kit shows Special + Guard OR Dodge + these 2 = never more than 4 small icons.
+			-- Every kit shows 💥 + Special + Guard OR Dodge + these 2 = never more than 5 small icons.
 			{ Intent = "Skill1", Label = "✦", Offset = Vector2.zero, Size = 70, Arc = true },
 			{ Intent = "Skill2", Label = "✦", Offset = Vector2.zero, Size = 70, Arc = true },
 			-- Shown only while a Downed ally is in revive range: away from the arc, low left.
@@ -45,15 +45,17 @@ local ControlsConfig = {
 		-- phone and iPad (it sits right / above-right of Attack).
 		Arc = {
 			Center = Vector2.new(-115, -80), -- = the Attack button's centre
-			Radius = 124, -- Kat 30.11 (phone research): bigger, well-spaced buttons; dodge not tiny
+			-- Kat 30.11 (phone research): bigger, well-spaced buttons; 130 keeps 5 slots apart (#175)
+			Radius = 130,
 			-- 180 = straight left, 90 = straight up; 5 slots since the heavy hit has its own button
-			AnglesDegrees = { 190, 155, 120, 85, 50 },
+			-- 56 (not 50): the last slot had 0 px to the safe-area edge on iPhones (Asta 3 on #175)
+			AnglesDegrees = { 190, 156, 122, 89, 56 },
 		},
 		-- Nir 3.12: dragging the finger that holds Attack turns the camera, so you can look around
 		-- mid-fight with one thumb. Screen pixels, before UIScale.
 		CameraDrag = {
 			DeadZonePixels = 10, -- a tap that wobbles less than this stays a plain tap
-			RadiansPerPixel = 0.007, -- turn speed
+			RadiansPerPixel = 0.02, -- turn speed: about 1 degree per pixel, like a drag on empty screen
 			MaxPitchDegrees = 75, -- never past looking this far up or down
 		},
 		IconFont = Enum.Font.GothamBold,

@@ -434,6 +434,7 @@ function CombatInput.start()
 
 	-- Holding Attack (touch button, mouse, F, gamepad) keeps attacking: no need to mash.
 	local basicHeld = false
+	local heavyHeld = false -- the phone 💥 button is down (a held Attack pauses, then carries on)
 	local holdToken = 0
 	local heldSince = 0
 	local function basicPress()
@@ -452,7 +453,9 @@ function CombatInput.start()
 					basicHeld = false -- died / no kit: stop
 					return
 				end
-				basic()
+				if not heavyHeld and not charging then
+					basic() -- paused while a heavy is charging (Asta 3 on #175: it never came back)
+				end
 			end
 		end)
 	end
@@ -840,7 +843,6 @@ function CombatInput.start()
 	end
 	-- The 💥 button: kept until the swing in progress ends (up to ~0.6 s), not the tap buffer's
 	-- 0.35 s, since the finger is still down (Asta 3, 3.12: it expired mid-swing).
-	local heavyHeld = false
 	local function touchHeavyPress()
 		local kit = currentKit()
 		if not kit then
@@ -850,8 +852,7 @@ function CombatInput.start()
 			ReadyFeedback.notReady(kit.Bindings.Charge, "Charge") -- on cooldown: say so instead of nothing
 			return
 		end
-		heavyHeld = true
-		basicHeld = false -- a held Attack stops repeating; the charge takes over
+		heavyHeld = true -- a held Attack pauses its repeat until the heavy is out
 		runOrBuffer(kit.Bindings.Charge, function()
 			if heavyHeld then
 				chargeStart()
