@@ -1,0 +1,98 @@
+{
+ "FB_GuardRipple": {
+  "size": [
+   512,
+   512
+  ],
+  "frames": 16,
+  "bytes": 92990
+ },
+ "FB_ImpactFlash": {
+  "size": [
+   512,
+   512
+  ],
+  "frames": 16,
+  "bytes": 89791
+ },
+ "FB_ParryX": {
+  "size": [
+   512,
+   512
+  ],
+  "frames": 16,
+  "bytes": 94452
+ },
+ "FB_SlashSmear": {
+  "size": [
+   512,
+   512
+  ],
+  "frames": 16,
+  "bytes": 44656
+ },
+ "T_CrackDecal": {
+  "size": [
+   256,
+   256
+  ],
+  "frames": 1,
+  "bytes": 10985
+ },
+ "T_Glow": {
+  "size": [
+   256,
+   256
+  ],
+  "frames": 1,
+  "bytes": 21970
+ },
+ "T_Ring": {
+  "size": [
+   256,
+   256
+  ],
+  "frames": 1,
+  "bytes": 17800
+ },
+ "T_Shard": {
+  "size": [
+   256,
+   256
+  ],
+  "frames": 1,
+  "bytes": 6118
+ },
+ "T_SlashGradient": {
+  "size": [
+   256,
+   256
+  ],
+  "frames": 1,
+  "bytes": 27082
+ },
+ "T_Smoke": {
+  "size": [
+   256,
+   256
+  ],
+  "frames": 1,
+  "bytes": 17837
+ },
+ "T_Spark": {
+  "size": [
+   256,
+   256
+  ],
+  "frames": 1,
+  "bytes": 2725
+ },
+ "T_StarBurst": {
+  "size": [
+   256,
+   256
+  ],
+  "frames": 1,
+  "bytes": 10920
+ }
+}

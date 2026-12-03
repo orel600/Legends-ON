@@ -169,6 +169,11 @@ local function registerClips()
 	for name, id in AnimationConfig.AssetIds do
 		clipIds[name] = `rbxassetid://{id}`
 	end
+	if AnimationConfig.UseWarriorClipsV2 then
+		for name, id in AnimationConfig.WarriorClipIds_v2 do
+			clipIds[name] = `rbxassetid://{id}` -- v2 over the legacy id of the same name
+		end
+	end
 	if not (RunService:IsStudio() and AnimationConfig.StudioLocalClips) then
 		return -- a live server registers nothing: no id, no clip, the fallback plays
 	end
@@ -179,7 +184,10 @@ local function registerClips()
 			continue -- a kit whose clips are not mounted yet
 		end
 		for _, child in folder:GetChildren() do
-			if child:IsA("KeyframeSequence") and not clipIds[child.Name] then
+			if
+				child:IsA("KeyframeSequence")
+				and (AnimationConfig.StudioPreferLocalClips or not clipIds[child.Name])
+			then
 				local ok, id = pcall(function(): string
 					return KeyframeSequenceProvider:RegisterKeyframeSequence(child)
 				end)

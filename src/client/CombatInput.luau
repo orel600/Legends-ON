@@ -19,6 +19,7 @@ local SkillSlots = require(ReplicatedStorage.Shared.Combat.SkillSlots)
 local Net = require(ReplicatedStorage.Shared.Net)
 local TouchControls = require(script.Parent.TouchControls)
 local ReadyFeedback = require(script.Parent.ReadyFeedback)
+local WarriorFX = require(script.Parent.VFX.WarriorFX)
 
 local ClientConfig = CombatConfig.Client
 local Assist = ClientConfig.AttackAssist
@@ -424,6 +425,7 @@ function CombatInput.start()
 			end
 			faceToward(direction, actionId)
 			attackRequest:FireServer(actionId, direction)
+			WarriorFX.predict(actionId) -- the rebuilt Warrior's whoosh on input (does nothing when off)
 			local target = if Assist.Enabled then assistTarget() else nil
 			if target and Assist.Step then
 				stepToward(target)

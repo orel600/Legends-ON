@@ -40,3 +40,6 @@ __pycache__/
 # FBX importer side folders (duplicates of textures embedded in the tracked FBX) and Tripo CLI local state (MAX, 2.12.2026, ARI audit)
 *.fbm/
 /.tripo/
+
+# ARI warrior FX: raw third-party downloads stay local (Mixkit forbids redistributing sources); only our edited outputs are committed
+assets_src/warrior/audio/downloads/

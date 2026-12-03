@@ -197,6 +197,8 @@ local CombatConfig = {
 	-- Replication names (server writes, clients read).
 	Tag = "Combatant", -- CollectionService tag on every model that has health
 	HealthAttribute = "Health",
+	-- Set to the health a parry refund left (GuardService): MoveFx shows no heal sparkles for it.
+	QuietHealAttribute = "QuietHealTo",
 	MaxHealthAttribute = "MaxHealth",
 	-- Idle | Windup | Active | Recovery | Charging | Guarding | Grabbing | Grabbed | Reviving
 	-- | Stunned | KnockedDown | Downed | Dead, on every combatant model.
@@ -502,6 +504,7 @@ local CombatConfig = {
 		--   /dbg dummyattack <action>      nearest NPC uses <action> on you once
 		--   /dbg dummyloop <action> <s>    nearest NPC uses <action> on you every <s> seconds
 		--   /dbg dummystop                 stop all dummy loops
+		--   /dbg wfx demo|new|old|speed|log|combo|guard|blocked|parry|special|charge|whirl|cry|skyfall|all   Warrior effects bench
 		--   /dbg ping <ms> | ping off      pretend your measured ping is <ms> (tests the guard rewind cap)
 		--   /dbg kit <name> | kit none     give yourself a kit (respawns you)
 		--   /dbg kit show                  print the tank's 5 picks in force

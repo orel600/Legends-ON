@@ -27,6 +27,7 @@ local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
 local SkillSlots = require(ReplicatedStorage.Shared.Combat.SkillSlots)
 local SlashArc = require(script.Parent.SlashArc)
+local WarriorFX = require(script.Parent.VFX.WarriorFX)
 local StormrendConfig = require(ReplicatedStorage.Shared.Config.StormrendConfig)
 
 local COL = StormrendConfig.Colors
@@ -518,7 +519,7 @@ local function frameCFrame(frame: Frame, mirror: boolean): CFrame
 	return CFrame.new(o.X * sign, o.Y, o.Z) * CFrame.Angles(math.rad(r.X), math.rad(r.Y * sign), math.rad(r.Z * sign))
 end
 
-local function swing(sword: Sword, flavour: string, windup: number, strike: number, mirror: boolean)
+local function swing(sword: Sword, flavour: string, windup: number, strike: number, mirror: boolean, noTrail: boolean?)
 	local weld = sword.weld
 	local plan = (StormrendConfig.Swings :: { [string]: any })[flavour]
 	if not weld or not plan then
@@ -563,7 +564,7 @@ local function swing(sword: Sword, flavour: string, windup: number, strike: numb
 			end
 			return
 		end
-		if sword.trail and not openWorld(sword) then
+		if sword.trail and not openWorld(sword) and not noTrail then
 			sword.trail.Enabled = true
 		end
 		local struck = play(plan.Strike, math.max(strike, StormrendConfig.StrikeMinSeconds), true)
@@ -597,18 +598,24 @@ function chargeStateChanged(sword: Sword)
 	if not weld then
 		return
 	end
+	-- WarriorFX plays the charge: the blade still winds back (motion), but no legacy arc surge.
+	local surge = not WarriorFX.owns(sword.owner, "WarriorCharge")
 	local hold = StormrendConfig.ChargeHold
 	sword.swingToken += 1
 	if sword.swing then
 		sword.swing:Cancel()
 	end
 	if charging and (CharacterAnimator.playsState(sword.owner, "Charging") or HeroPose.drives(sword.owner)) then
-		sword.surgeUntil = math.huge -- the arcs surge; the charge clip moves the arm, no weld wind-back
+		if surge then
+			sword.surgeUntil = math.huge -- the arcs surge; the charge clip moves the arm, no weld wind-back
+		end
 		weld.C0 = sword.restC0
 		return
 	end
 	if charging then
-		sword.surgeUntil = math.huge
+		if surge then
+			sword.surgeUntil = math.huge
+		end
 		local tween = TweenService:Create(
 			weld,
 			TweenInfo.new(hold.Seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
@@ -783,11 +790,16 @@ local function onAttack(attacker: Model, actionId: string)
 	if not flavour then
 		return
 	end
+	-- WarriorFX plays this action's effects (WarriorFXConfig.UseNew): only the blade's grip and
+	-- motion run here, no surge light, trail, crescent or bursts.
+	local quiet = WarriorFX.owns(attacker, actionId)
 	local windup = action.Windup
 	local strike = action.Active
 	local total = windup + math.max(strike, StormrendConfig.StrikeMinSeconds) + StormrendConfig.ReturnSeconds
-	sword.surgeUntil = os.clock() + total
-	local light = sword.light
+	if not quiet then
+		sword.surgeUntil = os.clock() + total
+	end
+	local light = if quiet then nil else sword.light
 	if light then
 		light.Brightness = sword.lightBase * StormrendConfig.SurgeLightMultiplier
 		task.delay(total, function()
@@ -843,7 +855,7 @@ local function onAttack(attacker: Model, actionId: string)
 				end)
 			end
 		end
-		local trail = if openWorld(sword) then nil else sword.trail
+		local trail = if openWorld(sword) or quiet then nil else sword.trail
 		if trail then
 			local token = sword.swingToken
 			task.delay(windup, function()
@@ -858,7 +870,10 @@ local function onAttack(attacker: Model, actionId: string)
 			end)
 		end
 	else
-		swing(sword, flavour, windup, strike, mirror) -- fallback: no clip for this action
+		swing(sword, flavour, windup, strike, mirror, quiet) -- fallback: no clip for this action
+	end
+	if quiet then
+		return
 	end
 	local open = openWorld(sword)
 	if open then

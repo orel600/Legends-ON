@@ -60,7 +60,9 @@ local ModelSwapConfig = {
 	-- Mage and Assassin have no clips at all). Turn a class on only after its uploaded clips pass a
 	-- phone-size check in the live place. false = no hero visual at all for that class.
 	HeroVisuals = {
-		Warrior = false,
+		-- Warrior on (Orel 3.12: the demo must show HIS approved Warrior, the Tripo body on
+		-- SwordFighterRig; ARI: false here was why the demo showed the plain avatar). Branch only.
+		Warrior = true,
 		Tank = true, -- MAX 3.12: ARI's v2 clips with the approved rods in the hands
 		Archer = false,
 		Mage = false,
@@ -308,6 +310,9 @@ local ModelSwapConfig = {
 	-- Optional per kit: a character model's height (studs). Not set = CharacterHeight.
 	--   Tank = 6,
 	CharacterVisualHeight = {} :: { [string]: number },
+	-- RIGGED visuals only: an extra visual scale on the hosted rig (the hit box stays the R15 avatar).
+	-- Orel 3.12: the Warrior larger and readable on a phone.
+	RiggedVisualScale = { Warrior = 1.25 } :: { [string]: number },
 }
 
 local function deepFreeze(t: { [any]: any })
