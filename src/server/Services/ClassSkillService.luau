@@ -937,17 +937,6 @@ function ClassSkillService.debug(player: Player, args: { string })
 		print(`[Skill] {player.Name}: Tank set {id}`)
 		return
 	end
-	if sub == "tankgrip" then
-		-- live grip-mode switch for the rods in the fists (KitVisuals GRIP_MODES); sheathe + draw to see it
-		local mode = args[2] or ""
-		if not table.find({ "Spec", "Flip", "Mirror", "Both" }, mode) then
-			warn(`[Skill] usage: /dbg skill tankgrip <Spec|Flip|Mirror|Both>`)
-			return
-		end
-		workspace:SetAttribute(TankKitConfig.Visuals.GripModeAttribute, mode)
-		print(`[Skill] Tank grip mode {mode} (applies on the next draw)`)
-		return
-	end
 	if sub == "list" then
 		local available = SkillSlots.available(class, heroLevel(player), player:GetAttribute("Gear_Weapon"))
 		print(

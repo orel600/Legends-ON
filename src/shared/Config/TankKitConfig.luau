@@ -188,11 +188,10 @@ local TankKitConfig = {
 		-- The grip centre sits this far from the rod's middle toward the ring end (the ball centre is
 		-- 3.425 from the grip: 5.3 / 2 - 1.7 / 2 + 1.625).
 		GripFromCentre = 1.625,
-		-- How the rod sits in the fist (KitVisuals GRIP_MODES: Spec / Flip / Mirror / Both). QUINN 12.03
-		-- (e887a54): with Spec the ball sat at the fist and the ring pointed out, so Flip (the template's
-		-- 180 turn applies to the back only). Studio: "/dbg skill tankgrip <mode>" switches live.
-		HandGripMode = "Flip",
-		GripModeAttribute = "TankGripMode", -- workspace attribute, Studio only
+		-- The template rod's grip (ring) point when its mesh part has no "Grip" Attachment: this far from
+		-- the part's centre, on the ball axis, opposite the "BallGlow" Attachment
+		-- (assets/char/tank/char_tank_rod_bounds.json: grip_centre_x -2.225 - centre -0.1884).
+		TemplateGripFromPart = 2.0366,
 		-- In the hands the chain hangs between the two rings (a visible rope of this length: slack,
 		-- or taut when the fists are 3.8+ apart). The back's straight chain part hides meanwhile.
 		HandChainLength = 3.8,

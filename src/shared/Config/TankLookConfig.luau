@@ -27,7 +27,7 @@ local TankLookConfig = {
 		Angle = 70,
 		Purple = { Color = Color3.fromHex("8A2BFF"), Brightness = 3, Side = 1 }, -- right
 		Red = { Color = Color3.fromHex("FF1A2E"), Brightness = 2, Side = -1 }, -- left
-		-- saved graphics level 1..LowQuality (or a touch-only device): the red rim is dropped
+		-- saved graphics level 1..LowQuality (or a touch-only device on Automatic): the red rim is dropped
 		LowQuality = 3,
 	},
 

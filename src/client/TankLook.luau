@@ -28,13 +28,18 @@ local function isTank(): boolean
 end
 
 local function lowGraphics(): boolean
-	if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
-		return true
-	end
 	local ok, level = pcall(function(): number
 		return UserSettings():GetService("UserGameSettings").SavedQualityLevel.Value
 	end)
-	return ok and type(level) == "number" and level >= 1 and level <= Cfg.Rims.LowQuality
+	if not ok or type(level) ~= "number" then
+		return false
+	end
+	if level >= 1 and level <= Cfg.Rims.LowQuality then
+		return true
+	end
+	-- a touch-only device keeps the red rim at a chosen level 4+ (Orel wants the page look); on
+	-- Automatic (0) it drops it
+	return level == 0 and UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 end
 
 local function clearRims(root: Instance)

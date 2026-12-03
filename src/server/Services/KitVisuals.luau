@@ -171,29 +171,37 @@ local rigBone: (visual: Model?, name: string?) -> Bone?
 local hideBakedWeapons: (visual: Model, kitName: string) -> ()
 local BACK_POSE = "BackC0"
 
--- The rod's pose in the fist, per grip mode (TankKitConfig.Visuals.HandGripMode; Studio can switch live
--- with the workspace attribute GripModeAttribute, "/dbg skill tankgrip <mode>"). From the grip frame:
---   Spec   = rod centre GripFromCentre along +Y, ball toward +Y (attach-spec.md as written)
---   Flip   = Spec turned end for end about the grip (the back mount's 180 template turn undone)
---   Mirror = Spec rotated 180 about the grip's X (the grip's +Y pointing the other way)
---   Both   = Mirror and Flip
--- Spec and Mirror hold the rod's -X end (the ring) at the fist; Flip and Both its +X end.
-local GRIP_MODES = { "Spec", "Flip", "Mirror", "Both" }
-local function gripModeName(): string
-	local live = workspace:GetAttribute(Visuals.GripModeAttribute)
-	if type(live) == "string" and table.find(GRIP_MODES, live) then
-		return live
+-- The rod in the fist, from the template mesh itself (QUINN 12.03: every frame-based guess failed).
+-- The rod's reference part carries a "Grip" Attachment at the ring (ARI) and the "BallGlow" one at
+-- the ball. Without "Grip", it is placed on the ball axis Visuals.TemplateGripFromPart studs from the
+-- part's centre, opposite the ball. Returns the part, the grip's offset in that part, and the ball
+-- direction in that part's space; nil for the placeholder rods (they use the plain-parts formula).
+local function rodGrip(rod: Model): (BasePart?, CFrame?, Vector3?)
+	for _, d in rod:GetDescendants() do
+		if d:IsA("Attachment") and d.Name == "BallGlow" and d.Parent and d.Parent:IsA("BasePart") then
+			local part = d.Parent :: BasePart
+			local grip = part:FindFirstChild("Grip")
+			local gripPos = if grip and grip:IsA("Attachment")
+				then grip.Position
+				else -d.Position.Unit * Visuals.TemplateGripFromPart
+			local axis = d.Position - gripPos
+			if axis.Magnitude < 0.01 then
+				return nil, nil, nil
+			end
+			return part, CFrame.new(gripPos), axis.Unit
+		end
 	end
-	return Visuals.HandGripMode
+	return nil, nil, nil
 end
-local function gripFrame(mode: string): CFrame
-	local base = CFrame.new(0, Visuals.GripFromCentre, 0) * CFrame.Angles(0, 0, math.pi / 2)
-	local flip = if mode == "Flip" or mode == "Both" then CFrame.Angles(0, math.pi, 0) else CFrame.identity
-	local mirror = if mode == "Mirror" or mode == "Both" then CFrame.Angles(math.pi, 0, 0) else CFrame.identity
-	return mirror * base * flip
-end
-local function ringAtPlus(mode: string): boolean
-	return mode == "Flip" or mode == "Both"
+
+-- The rotation taking `from` onto +Y (the grip's ball direction, attach-spec.md).
+local function toUp(from: Vector3): CFrame
+	local dot = math.clamp(from:Dot(Vector3.yAxis), -1, 1)
+	local axis = from:Cross(Vector3.yAxis)
+	if axis.Magnitude < 1e-4 then
+		return if dot > 0 then CFrame.identity else CFrame.Angles(math.pi, 0, 0)
+	end
+	return CFrame.fromAxisAngle(axis.Unit, math.acos(dot))
 end
 
 local function setTankArmed(character: Model, armed: boolean)
@@ -207,7 +215,7 @@ local function setTankArmed(character: Model, armed: boolean)
 	for _, weld in folder:GetDescendants() do
 		if weld:IsA("Weld") and weld.Name == "RodPose" then
 			local holder = weld:FindFirstChild(if armed then "HandHolder" else "BackHolder")
-			local c0 = weld:GetAttribute(if armed then `{ARMED_POSE}_{gripModeName()}` else BACK_POSE)
+			local c0 = weld:GetAttribute(if armed then ARMED_POSE else BACK_POSE)
 			if holder and holder:IsA("ObjectValue") and holder.Value and typeof(c0) == "CFrame" then
 				weld.Part0 = holder.Value :: BasePart
 				weld.C0 = c0
@@ -220,16 +228,6 @@ local function setTankArmed(character: Model, armed: boolean)
 	end
 	local rope = folder:FindFirstChild("HandChain")
 	if rope and rope:IsA("RopeConstraint") then
-		-- the rope ties the two fist ends (which end is at the fist depends on the grip mode)
-		local endName = if ringAtPlus(gripModeName()) then "ChainEndPlus" else "ChainEnd"
-		local right = folder:FindFirstChild("RodRight")
-		local left = folder:FindFirstChild("RodLeft")
-		local a0 = if right then right:FindFirstChild(endName, true) else nil
-		local a1 = if left then left:FindFirstChild(endName, true) else nil
-		if a0 and a0:IsA("Attachment") and a1 and a1:IsA("Attachment") then
-			rope.Attachment0 = a0
-			rope.Attachment1 = a1
-		end
 		rope.Enabled = armed
 		rope.Visible = armed -- (a disabled rope still draws: QUINN 12.03 saw two chains on the back)
 	end
@@ -329,6 +327,15 @@ local function attachTank(character: Model)
 			end
 		end
 		local pivot = rod:GetPivot() -- the back pose
+		-- the frame that `pivot` takes in the fist: grip point at `rest`, ball along rest's +Y
+		local gripPart, gripOffset, ballDir = rodGrip(rod)
+		local inHand: CFrame? = nil
+		if rest and gripPart and gripOffset and ballDir then
+			local partInHand = rest * toUp(ballDir) * gripOffset:Inverse()
+			inHand = partInHand * gripPart.CFrame:ToObjectSpace(pivot)
+		elseif rest then
+			inHand = rest * CFrame.new(0, Visuals.GripFromCentre, 0) * CFrame.Angles(0, 0, math.pi / 2)
+		end
 		for _, part in rod:GetDescendants() do
 			if part:IsA("BasePart") then
 				local weld = Instance.new("Weld")
@@ -341,11 +348,9 @@ local function attachTank(character: Model)
 				backHolder.Name = "BackHolder"
 				backHolder.Value = back
 				backHolder.Parent = weld
-				if hand and rest then
-					for _, mode in GRIP_MODES do
-						local world = rest * gripFrame(mode) * pivot:ToObjectSpace(part.CFrame)
-						weld:SetAttribute(`{ARMED_POSE}_{mode}`, hand.CFrame:ToObjectSpace(world))
-					end
+				if hand and inHand then
+					local world = inHand * pivot:ToObjectSpace(part.CFrame)
+					weld:SetAttribute(ARMED_POSE, hand.CFrame:ToObjectSpace(world))
 					local handHolder = Instance.new("ObjectValue")
 					handHolder.Name = "HandHolder"
 					handHolder.Value = hand
@@ -354,18 +359,19 @@ local function attachTank(character: Model)
 				weld.Parent = part
 			end
 		end
-		-- the chain's end at this rod's grip ring (the rod's far end from the ball)
-		local holder = rod.PrimaryPart or rod:FindFirstChildWhichIsA("BasePart", true)
+		-- the chain's end at this rod's grip ring (the mesh's own grip point; placeholder: the far end)
+		local holder = gripPart or rod.PrimaryPart or rod:FindFirstChildWhichIsA("BasePart", true)
 		if holder then
 			local ring = Instance.new("Attachment")
 			ring.Name = "ChainEnd"
-			ring.Parent = holder -- (parent first: WorldCFrame on an unparented attachment is local)
-			ring.WorldCFrame = pivot * CFrame.new(-Visuals.RodLength / 2, 0, 0)
+			if gripPart and gripOffset then
+				ring.CFrame = gripOffset
+				ring.Parent = holder
+			else
+				ring.Parent = holder -- (parent first: WorldCFrame on an unparented attachment is local)
+				ring.WorldCFrame = pivot * CFrame.new(-Visuals.RodLength / 2, 0, 0)
+			end
 			ends[side] = ring
-			local far = Instance.new("Attachment")
-			far.Name = "ChainEndPlus" -- the other end, for the Flip / Both grip modes
-			far.Parent = holder
-			far.WorldCFrame = pivot * CFrame.new(Visuals.RodLength / 2, 0, 0)
 		end
 	end
 	weldAll(chain, back)
