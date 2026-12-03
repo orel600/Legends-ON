@@ -358,7 +358,10 @@ end
 
 -- Removes every creature (alive or corpse) right away.
 function CreatureService.clearAll()
-	for model in creatures do
+	for model, creature in creatures do
+		-- Dead like despawn() makes it, or its chase slot reads as held by a living creature for
+		-- ever (QUINN 3.12: after /dbg killall, nine melee creatures waited and none attacked).
+		creature.alive = false
 		creatures[model] = nil
 		model:Destroy()
 	end
@@ -924,12 +927,14 @@ local function usesChaseRing(def: CreatureType): boolean
 	return def.Role ~= "Spitter" and def.Role ~= "Flyer"
 end
 
--- Where this creature stops. The two bounds cannot always both hold (a wide body with a short
--- reach): that is a config error, Validator says so by name at boot, and here the reach wins so the
--- creature can still fight.
+-- Where this creature stops. Its reach is measured from AttackOrigin (W3 / W13 strike 1.6-1.9 studs
+-- ahead of their centre), so the ceiling counts that forward offset. When the preferred air gap does
+-- not fit under the reach (small biters: W11, W20, W26) the reach wins and it stands a little closer;
+-- only a body that cannot fit at all is a config error (Validator, ChaseRingMinGap).
 local function chaseRing(def: CreatureType): number
 	local floor = def.BodySize.X / 2 + Ai.ChaseRingBodyGap
-	local ceiling = def.AttackRange - Ai.ChaseRingRangeSlack
+	local forward = if def.AttackOrigin then math.max(def.AttackOrigin.Z, 0) else 0
+	local ceiling = def.AttackRange + forward - Ai.ChaseRingRangeSlack
 	if floor >= ceiling then
 		return math.max(ceiling, 0.5)
 	end
@@ -1508,15 +1513,40 @@ local function think(creature: Creature)
 			end
 		end
 	elseif def.Role == "Charger" then
+		-- On the chase ring like every ground melee creature (QUINN 3.12: three W13 stood 0.3-1.8
+		-- studs inside the player in wave 16, making seven attackers instead of four). Only a slot
+		-- holder charges, through the same one-gap-closer-at-a-time queue as the leap, and after a
+		-- charge it steps back out to its slot instead of standing in the player.
 		local visible = HitQuery.hasLineOfSight(root, targetCombatant)
-		if ready and visible and distance <= (def.ChargeTriggerRange or def.AttackRange) then
+		local ring = chaseRing(def)
+		local waiting = claimChaseSlot(creature, target, root.Position, targetRoot.Position) == OUTER_SLOT
+		local flat = flatToTarget.Magnitude
+		if waiting then
+			creature.progressAt = os.clock() -- waiting on purpose is not "stuck"
+			face(creature, targetRoot.Position)
+			moveToward(creature, chaseSpot(creature, targetRoot.Position, ring))
+		elseif
+			ready
+			and visible
+			and distance <= (def.ChargeTriggerRange or def.AttackRange)
+			and not diveBlocked(creature, target)
+		then
+			creature.diveTarget = target -- taken until this charge ends (endDive then starts the gap)
 			stopMoving(creature)
 			attack(creature, target, targetRoot)
+		elseif flat < ring - Ai.ChaseStepOutStuds then
+			creature.progressAt = os.clock() -- stepping back out is progress, not a stall
+			moveToward(creature, chaseSpot(creature, targetRoot.Position, ring))
+		elseif flat <= ring + Ai.ChaseReapproachStuds then
+			creature.progressAt = os.clock() -- on its slot, waiting for the charge to come back
+			stopMoving(creature)
+			face(creature, targetRoot.Position)
 		else
 			if creature.humanoid and handleUnreachable(creature, targetRoot) then
+				releaseChaseSlot(creature)
 				return
 			end
-			moveToward(creature, targetRoot.Position)
+			moveToward(creature, chaseSpot(creature, targetRoot.Position, ring))
 		end
 	elseif def.Role == "Flyer" then
 		local flat = Vector3.new(toTarget.X, 0, toTarget.Z).Magnitude
@@ -1548,7 +1578,19 @@ local function think(creature: Creature)
 		if creature.chaseHolding and flatToTarget.Magnitude > ring + Ai.ChaseReapproachStuds then
 			creature.chaseHolding = false -- the target left the band: chase again
 		end
-		if (targetRoot.Position - reachFrom).Magnitude <= def.AttackRange and not waiting then
+		-- Standing INSIDE its ring (a leap or charge lands on the target's feet, or the player walked
+		-- into it): step back out to the slot rather than hold there (QUINN 3.12: W19 stood at 0.0
+		-- studs for 30 s, and was back at 0.0 within 8 s of a 15-stud teleport).
+		-- A ready swing still comes first, so a player who hugs a creature is not a free ride: it
+		-- strikes, then uses its cooldown to back out.
+		local inReach = (targetRoot.Position - reachFrom).Magnitude <= def.AttackRange
+		local tooClose = onRing and not waiting and flatToTarget.Magnitude < ring - Ai.ChaseStepOutStuds
+		if tooClose and not (ready and inReach) then
+			creature.progressAt = os.clock() -- stepping back out is progress, not a stall
+			creature.chaseHolding = false
+			face(creature, targetRoot.Position)
+			moveToward(creature, chaseSpot(creature, targetRoot.Position, ring))
+		elseif inReach and not waiting then
 			creature.progressAt = os.clock()
 			creature.unreachableSince = nil
 			creature.repathed = false

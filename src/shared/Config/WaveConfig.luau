@@ -1726,6 +1726,13 @@ local WaveConfig = {
 		-- TickSeconds 0.2 and a player at 16.8 studs/s one tick is 3.4 studs, so 2 is responsive
 		-- without the shiver).
 		ChaseReapproachStuds = 2,
+		-- Closer than ring - this (a leap or charge lands on the target's feet): it walks back out to
+		-- its slot before it swings again. Below 1 it would re-trigger on ordinary jostling. BOB's number.
+		ChaseStepOutStuds = 1.5,
+		-- The hard minimum a body needs: half its width plus the player's own half-width. The
+		-- preferred gap above may give way to a short reach (small biters stand a little closer);
+		-- only a creature that cannot even keep this much is a config error (Validator). BOB's number.
+		ChaseRingMinGap = 1,
 		-- FOUR slots on the inner ring at any player count; everyone else waits a ring further out.
 		-- Four and not six because a warrior's guard covers ONE direction: with four the player can
 		-- face one, two at the sides and one behind - a perimeter you can read, learn and answer with
