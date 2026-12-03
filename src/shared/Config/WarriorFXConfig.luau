@@ -73,7 +73,9 @@ local WarriorFXConfig = {
 		Energy = Color3.fromRGB(138, 43, 255), -- purple #8A2BFF accent (and the Lunge cut line)
 		Core = Color3.fromRGB(255, 255, 255), -- white: cores and flashes only
 		Dark = Color3.fromRGB(5, 5, 10), -- black #05050A: contrast, shards, smoke
-		Parry = Color3.fromRGB(255, 26, 46), -- red #FF1A2E: the parry only
+		Parry = Color3.fromRGB(255, 26, 46), -- red #FF1A2E: the parry
+		-- Orel via QUINN 3.12: the Whirlwind and Battle Cry rings in black and red (the parry's red).
+		Fury = Color3.fromRGB(255, 26, 46),
 	},
 
 	-- Graphics quality (UserGameSettings.SavedQualityLevel, 1-10; 0 = Automatic) -> scale on every
@@ -194,23 +196,28 @@ local WarriorFXConfig = {
 			Sounds = { "HitBody" },
 		},
 		-- Casts (at the Warrior's feet, at the strike).
-		SpinRing = {
-			Sparks = { Count = 16, Size = 0.35, Color = "Edge", Speed = 26, Lifetime = 0.3 },
-			Smoke = { Count = 4, Size = 2.2, Color = "Dark", Speed = 6, Lifetime = 0.5 },
-			Ring = { Color = "Body", From = 2, To = 12, Seconds = 0.3 }, -- <= 2 x ClassSkillConfig.Fx.MaxGroundStuds
+		SpinRing = { -- (QUINN 3.12: bigger and brighter, black and red)
+			Flash = { Count = 1, Size = 5, Color = "Fury", Lifetime = 0.14 },
+			Sparks = { Count = 22, Size = 0.6, Color = "Fury", Speed = 34, Lifetime = 0.35 },
+			Smoke = { Count = 6, Size = 3.4, Color = "Dark", Speed = 10, Lifetime = 0.55 },
+			Ring = { Color = "Fury", Outline = "Dark", From = 3, To = 18, Seconds = 0.35, Thickness = 0.5, Start = 0 },
+			Light = { Brightness = 5, Range = 14, Color = "Fury", Seconds = 0.15 },
 			Sounds = {},
 		},
-		WhirlRing = {
-			Sparks = { Count = 16, Size = 0.35, Color = "Edge", Speed = 26, Lifetime = 0.3 },
-			Smoke = { Count = 4, Size = 2.2, Color = "Dark", Speed = 6, Lifetime = 0.5 },
-			Ring = { Color = "Body", From = 2, To = 12, Seconds = 0.3 }, -- <= 2 x ClassSkillConfig.Fx.MaxGroundStuds
+		WhirlRing = { -- the Whirlwind skill's ring (as SpinRing) and its release sound
+			Flash = { Count = 1, Size = 5, Color = "Fury", Lifetime = 0.14 },
+			Sparks = { Count = 22, Size = 0.6, Color = "Fury", Speed = 34, Lifetime = 0.35 },
+			Smoke = { Count = 6, Size = 3.4, Color = "Dark", Speed = 10, Lifetime = 0.55 },
+			Ring = { Color = "Fury", Outline = "Dark", From = 3, To = 18, Seconds = 0.35, Thickness = 0.5, Start = 0 },
+			Light = { Brightness = 5, Range = 14, Color = "Fury", Seconds = 0.15 },
 			Sounds = { "Spin" }, -- the release
 		},
-		CryRing = {
-			Flash = { Count = 1, Size = 4, Color = "Energy", Lifetime = 0.15 },
-			Sparks = { Count = 18, Size = 0.4, Color = "Energy", Speed = 22, Lifetime = 0.4 },
-			Ring = { Color = "Energy", From = 2, To = 12, Seconds = 0.35 },
-			Light = { Brightness = 4, Range = 14, Color = "Energy", Seconds = 0.15 },
+		CryRing = { -- (QUINN 3.12: bigger and brighter, black and red)
+			Flash = { Count = 1, Size = 6, Color = "Fury", Lifetime = 0.18 },
+			Sparks = { Count = 20, Size = 0.6, Color = "Fury", Speed = 26, Lifetime = 0.45 },
+			Shards = { Count = 10, Size = 0.5, Color = "Dark", Speed = 22, Lifetime = 0.45 },
+			Ring = { Color = "Fury", Outline = "Dark", From = 3, To = 20, Seconds = 0.4, Thickness = 0.6, Start = 0 },
+			Light = { Brightness = 6, Range = 16, Color = "Fury", Seconds = 0.18 },
 			Sounds = {},
 		},
 		SkyfallLand = {

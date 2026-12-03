@@ -261,31 +261,41 @@ local function burst(holder: Attachment, name: string, layer: Layer?, texture: s
 	return count
 end
 
-local function ring(at: Vector3, spec: any)
-	if not spec then
-		return
-	end
+local function ringPart(at: Vector3, spec: any, colorName: string, scale: number)
 	local ts = timeScale()
+	local thick = spec.Thickness or 0.1
 	local part = Instance.new("Part")
 	part.Name = "WarriorRing"
 	part.Shape = Enum.PartType.Cylinder
 	part.Material = Enum.Material.Neon
-	part.Color = color(spec.Color)
+	part.Color = color(colorName)
 	part.Anchored = true
 	part.CanCollide = false
 	part.CanQuery = false
 	part.CanTouch = false
 	part.CastShadow = false
-	part.Size = Vector3.new(0.1, spec.From, spec.From)
-	part.CFrame = CFrame.new(at) * CFrame.Angles(0, 0, math.rad(90)) -- flat on the ground plane
-	part.Transparency = 0.2
+	part.Size = Vector3.new(thick, spec.From * scale, spec.From * scale)
+	-- flat on the ground plane, its bottom on `at`
+	part.CFrame = CFrame.new(at + Vector3.yAxis * (thick / 2 + 0.05)) * CFrame.Angles(0, 0, math.rad(90))
+	part.Transparency = spec.Start or 0.2
 	part.Parent = workspace.Terrain
 	local seconds = spec.Seconds / ts
 	TweenService:Create(part, TweenInfo.new(seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-		Size = Vector3.new(0.1, spec.To, spec.To),
+		Size = Vector3.new(thick, spec.To * scale, spec.To * scale),
 		Transparency = 1,
 	}):Play()
 	Debris:AddItem(part, seconds + Cfg.Budget.CleanupSlackSeconds)
+end
+
+-- A growing ring on the ground; with Outline, a darker one just outside it for contrast.
+local function ring(at: Vector3, spec: any)
+	if not spec then
+		return
+	end
+	if spec.Outline then
+		ringPart(at - Vector3.yAxis * 0.02, spec, spec.Outline, 1.12)
+	end
+	ringPart(at, spec, spec.Color, 1)
 end
 
 local function light(holder: Attachment, spec: any): number
