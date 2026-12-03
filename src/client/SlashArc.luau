@@ -117,7 +117,15 @@ local function clear(at: Vector3, avoid: { { centre: Vector3, radius: number } }
 end
 
 -- Follows `sample()` (tip, chest and head in world space, nil = stop) for `seconds`, starting now.
-function SlashArc.follow(sample: () -> (Vector3?, Vector3?, Vector3?), seconds: number, style: Style)
+-- restartBefore: seconds from the start in which a reversal of the tip STARTS the arc again instead
+-- of ending it (an attack clip draws its back-swing first, then the cut; Asta 3, 3.12: the arc died
+-- at the reversal and the real cut of hits 2-3 drew nothing). nil = a reversal always ends it.
+function SlashArc.follow(
+	sample: () -> (Vector3?, Vector3?, Vector3?),
+	seconds: number,
+	style: Style,
+	restartBefore: number?
+)
 	local root = anchor()
 	local folder = Instance.new("Folder")
 	folder.Name = "SlashArc"
@@ -188,10 +196,24 @@ function SlashArc.follow(sample: () -> (Vector3?, Vector3?, Vector3?), seconds: 
 			if step.Magnitude < 0.05 then
 				return true
 			end
-			if lastStep and #samples >= 3 and step:Dot(lastStep) < 0 then
-				return false
+			if lastStep and step:Dot(lastStep) < 0 then
+				if restartBefore and now - started < restartBefore then
+					-- the back-swing is over: drop it and draw the cut from here
+					for _, gap in gaps do
+						gap.a0:Destroy()
+						gap.a1:Destroy()
+						gap.glow:Destroy()
+						gap.core:Destroy()
+					end
+					table.clear(gaps)
+					table.clear(samples)
+					table.clear(tangents)
+					step = Vector3.zero -- the next step starts the new direction
+				elseif #samples >= 3 then
+					return false
+				end
 			end
-			lastStep = step
+			lastStep = if step.Magnitude > 0 then step else nil
 		end
 		lastRaw = at
 		local avoid = { { centre = chest, radius = style.MinRadius }, { centre = head, radius = style.HeadRadius } }

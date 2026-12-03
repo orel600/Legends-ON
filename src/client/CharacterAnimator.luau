@@ -258,7 +258,7 @@ local warnedSplits: { [string]: boolean } = {}
 -- What to play for `actionId` on this rig, or nil (not loaded, or the splits do not fit: the caller
 -- falls back). `splits` is set only for the one-clip shape: { 0, windupEnd, activeEnd, length } in
 -- CLIP seconds, so the player can fit each segment to the action's own seconds.
-type Plan = { tracks: { AnimationTrack }, splits: { number }? }
+type Plan = { tracks: { AnimationTrack }, splits: { number }?, lead: number? }
 
 local function readyAttack(rig: Rig, actionId: string): Plan?
 	local clips = attackClips(actionId)
@@ -295,7 +295,7 @@ local function readyAttack(rig: Rig, actionId: string): Plan?
 	local strike = clipTrack(rig, three.Strike)
 	local recover = clipTrack(rig, three.Recover)
 	if windup and strike and recover then
-		return { tracks = { windup, strike, recover } }
+		return { tracks = { windup, strike, recover }, lead = three.Lead }
 	end
 	return nil
 end
@@ -322,6 +322,9 @@ local function playAttack(rig: Rig, actionId: string)
 	end
 	local token = rig.attackToken
 	local seconds = { action.Windup, action.Active, action.Recovery }
+	local lead = math.clamp(plan.lead or 0, 0, math.max(action.Windup - AnimationConfig.MinPhaseSeconds, 0))
+	seconds[1] -= lead
+	seconds[3] += lead
 	local splits = plan.splits
 	task.spawn(function()
 		local previous: AnimationTrack? = nil

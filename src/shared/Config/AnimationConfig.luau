@@ -24,7 +24,9 @@
 -- internal timing, these two numbers move with it. A pair that does not fit the clip is ignored
 -- with one warning and the action falls back (nothing plays), so a wrong number never half-plays.
 
-export type AttackClips = { Windup: string, Strike: string, Recover: string }
+-- Lead: seconds the windup clip is played FASTER (in Windup - Lead) and the recover slower, so a
+-- cut that comes late in the clip lands on the hit moment; the hit timing itself never moves.
+export type AttackClips = { Windup: string, Strike: string, Recover: string, Lead: number? }
 export type FullClip = {
 	Full: string,
 	WindupEnd: number, -- clip seconds: where the windup ends and the strike begins
@@ -50,6 +52,7 @@ local AnimationConfig = {
 	PlainClipGrip = {
 		Warrior = { Blade = Vector3.new(0, -0.712, -0.702), Edge = Vector3.new(0, 0.702, -0.712) },
 	} :: { [string]: { Blade: Vector3, Edge: Vector3 } },
+	PlainClipGripBlendSeconds = 0.1, -- into (at most half the windup) and out of that hold
 	StudioLocalClips = true, -- Studio: register the KeyframeSequences locally (false = Studio acts live)
 	-- ReplicatedStorage.<each of these> (default.project.json mounts one folder per kit).
 	StudioClipsFolders = { "WarriorClips", "TankClips", "ArcherClips", "MageClips", "AssassinClips" },
@@ -112,6 +115,9 @@ local AnimationConfig = {
 						Windup = "Warrior_Combo3_Hit3_Windup",
 						Strike = "Warrior_Combo3_Hit3_Strike",
 						Recover = "Warrior_Combo3_Hit3_Recover",
+						-- Asta 3 (3.12): the hand was behind the head until 0.30 s and the cut passed
+						-- the front at ~0.35-0.40 while the hit lands at 0.25
+						Lead = 0.1,
 					},
 				},
 			} :: { [string]: { AttackAnim } },
