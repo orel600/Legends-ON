@@ -260,7 +260,7 @@ local UiConfig = {
 		-- Asta 3 (PR #141): a story line card (StoryCard.Line) peeked out from behind the forge card. A
 		-- story line wins: the side cards step aside while one is spoken, and come back after.
 		HideUnderStoryLine = { "ForgeCard", "ShopCard" },
-		-- ...also under the chapter banner (StoryCard.Banner), and for this long after either goes, so the
+		-- ...also under the chapter banner (StoryCard.Banner) and the NEW SKILL toast, and for this long after, so the
 		-- card doesn't flash back between two lines (Asta 3, PR #142: 0.14 s gap).
 		StoryHoldSeconds = 0.3,
 		HideWhileModal = {

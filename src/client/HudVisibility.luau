@@ -30,6 +30,14 @@ local function juiceBannerShown(gui: Instance, name: string): boolean
 	return label ~= nil and label:IsA("TextLabel") and label.Text ~= "" and label.TextTransparency < 0.9
 end
 
+-- The "NEW SKILL!" card (SkillLoadout): its holder frame stays on screen, empty, between toasts, so
+-- look for the card itself.
+local function skillToastUp(gui: Instance): boolean
+	local screen = gui:FindFirstChild("SkillToast")
+	local holder = if screen then screen:FindFirstChild("NewSkillHolder") else nil
+	return holder ~= nil and holder:FindFirstChild("NewSkill") ~= nil
+end
+
 -- True while a panel that should have the screen to itself is open.
 function HudVisibility.modalOpen(): boolean
 	local gui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
@@ -110,7 +118,8 @@ function HudVisibility.start()
 			or juiceBannerShown(gui, "StreakBanner")
 			or juiceBannerShown(gui, "SlainBanner")
 		local card = sideCardOpen()
-		if shown(gui, "StoryCard", "Line") or shown(gui, "StoryCard", "Banner") then
+		-- the "NEW SKILL!" toast wins too (Asta 3, v138: it sat on the shop card's title)
+		if shown(gui, "StoryCard", "Line") or shown(gui, "StoryCard", "Banner") or skillToastUp(gui) then
 			storyHeldUntil = os.clock() + UiConfig.Hud.StoryHoldSeconds
 		end
 		local storyLine = os.clock() < storyHeldUntil

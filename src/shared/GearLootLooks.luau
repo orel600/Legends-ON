@@ -395,6 +395,9 @@ armors.Vest = function(model, _item, look)
 		part(model, "BackPad", V3(1.16, 0.06, 0.05), CF(0, 0.08 - i * 0.28, 0.58), look.Trim, look.TrimMaterial)
 	end
 	part(model, "BackSeam", V3(0.06, 0.96, 0.04), CF(0, -0.08, 0.58), shade, CLOTH)
+	-- a back hem below the panel, flared out a little: the lower torso turns under the vest on a run and
+	-- most of all on the Archer's bow shot, and its back corner poked out low on the back (playtest 3.12)
+	part(model, "BackHem", V3(1.26, 0.3, 0.18), CF(0, -0.72, 0.5) * ANG(R(-10), 0, 0), look.Cloth, CLOTH)
 	-- a dark neck opening with a trim edge
 	part(model, "Neck", V3(0.5, 0.26, 0.05), CF(0, 0.34, -0.53), shade, CLOTH)
 	for _, x in { -1, 1 } do
