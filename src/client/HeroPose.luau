@@ -440,17 +440,38 @@ function HeroPose.gather(character: Model, kind: string, windup: number): boolea
 	if not hero or not swing or os.clock() < hero.yieldUntil then
 		return false
 	end
+	-- Every second axe swing cuts from the other side (a felling notch): the twists flip (Y and Z),
+	-- the tool stays in the right hand.
+	hero.token += 1
+	local flip = (HeroPoseConfig.GatherAlternate :: { [string]: boolean })[kind] == true and hero.token % 2 == 0
+	local function pose(p: HeroPoseConfig.Pose): Resolved
+		if not flip then
+			return resolve(hero.kit, p)
+		end
+		local turned: HeroPoseConfig.Pose = {}
+		for name, v in p do
+			turned[name] = if name == "Waist" or string.find(name, "Shoulder") then Vector3.new(v.X, -v.Y, v.Z) else v
+		end
+		return resolve(hero.kit, turned)
+	end
 	local strike = HeroPoseConfig.GatherStrikeSeconds
 	local follow = HeroPoseConfig.FollowSeconds
+	local raise = math.max(windup - strike, 0.1)
 	hero.actionId = nil
-	hero.token += 1
-	hero.busyUntil = os.clock() + math.max(windup, strike + 0.1) + follow + HeroPoseConfig.RecoverMinSeconds
+	hero.busyUntil = os.clock() + raise + strike + follow + HeroPoseConfig.RecoverMinSeconds + 0.1
 	play(hero, {
-		{ pose = resolve(hero.kit, swing.Windup), seconds = math.max(windup - strike, 0.1), ease = quadOut },
-		{ pose = resolve(hero.kit, swing.Strike), seconds = strike, ease = cubicInOut },
-		{ pose = resolve(hero.kit, swing.Follow), seconds = follow, ease = quadOut },
+		{ pose = pose(swing.Windup), seconds = raise, ease = quadOut },
+		{ pose = pose(swing.Strike), seconds = strike, ease = cubicInOut },
+		{ pose = pose(swing.Follow), seconds = follow, ease = quadOut },
 		{ pose = heldPose(hero), seconds = HeroPoseConfig.RecoverMinSeconds + 0.1, ease = sineInOut },
 	})
+	-- the short hit pause as the blade bites
+	local token = hero.token
+	task.delay(raise + strike, function()
+		if heroes[character] == hero and hero.token == token then
+			HeroPose.hitStop(character, HeroPoseConfig.GatherImpactHold)
+		end
+	end)
 	return true
 end
 
