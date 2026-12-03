@@ -99,7 +99,7 @@ function GatherService.add(player: Player, item: string, amount: number, reason:
 	local gained = if reason and PetConfig.NoBoostReasons[reason] then whole else Boosts.apply(player, "Gather", whole)
 	resources[item] = (resources[item] or 0) + gained
 	mirror(player)
-	return added
+	return gained
 end
 
 function GatherService.count(player: Player, item: string): number
