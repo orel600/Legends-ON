@@ -14,6 +14,8 @@
 --   6. real-device samples players' clients sent (PHONE lines, PerfProbeService; never fails)
 -- Server scripts do not run by themselves in a cloud task, so step 3 starts them here.
 
+-- MAIN_CODE (set by the runner with --main-code): the place holds main's code, not this PR's.
+local MAIN_CODE = MAIN_CODE == true
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 local ServerStorage = game:GetService("ServerStorage")
@@ -106,6 +108,10 @@ if services then
 		elseif module and api == nil then
 			-- Already reported when it failed or timed out while loading; do not count it twice.
 			continue
+		elseif not module and MAIN_CODE then
+			-- PR without a CI place: the BOOT list is the PR's, the code is main's, so a service the PR
+			-- adds is not in the place yet. Not this PR's fault; the CI place run checks it for real.
+			warnWith(`{moduleName} is new in this PR and not in main's code yet: not started here`)
 		elseif type(api) ~= "table" or type(api[method]) ~= "function" then
 			failWith(`{moduleName}.{method}() is missing (init.server.luau calls it)`)
 		else
