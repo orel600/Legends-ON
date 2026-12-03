@@ -124,9 +124,9 @@ local TownsfolkConfig = {
 		Hawker = { Ids = {} :: { number }, Volume = 0.5, Range = 50 },
 		Laugh = { Ids = {} :: { number }, Volume = 0.4, Range = 40 },
 		KidsLaugh = { Ids = {} :: { number }, Volume = 0.45, Range = 45 },
-		-- our own (3.12): bark file RMS -13 dB, meow -16 dB; both land ~-24..-27 dB, clear over the beds
-		DogBark = { Ids = Custom.list("lo_dog_bark"), Volume = 0.28, Range = 50 },
-		Meow = { Ids = Custom.list("lo_cat_meow"), Volume = 0.3, Range = 30 },
+		-- our own (3.12): bark file RMS -13 dB, meow -16 dB; both land ~-27..-30 dB, ~8-10 dB over the beds
+		DogBark = { Ids = Custom.list("lo_dog_bark"), Volume = 0.2, Range = 50 },
+		Meow = { Ids = Custom.list("lo_cat_meow"), Volume = 0.22, Range = 30 },
 		Door = { Ids = {} :: { number }, Volume = 0.4, Range = 35 },
 	},
 

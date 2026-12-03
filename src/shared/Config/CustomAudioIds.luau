@@ -85,11 +85,11 @@ local CustomAudioIds = {
 	-- refused in the group game). SoundFX falls back to the placeholder if it ever fails to load.
 	lo_hit_arrow = 80813122099121,
 	-- Town life (3.12): market crowd and chicken coop loops (TownConfig.Sounds), dog bark and cat
-	-- meow one-shots (TownsfolkConfig.Sounds). 0 until uploaded to group LegendsOn.
-	lo_amb_market = 0,
-	lo_amb_chickens = 0,
-	lo_dog_bark = 0,
-	lo_cat_meow = 0,
+	-- meow one-shots (TownsfolkConfig.Sounds). Uploaded 3.12 to group LegendsOn by Asta 3.
+	lo_amb_market = 130150195207820,
+	lo_amb_chickens = 132663907205587,
+	lo_dog_bark = 128240198964680,
+	lo_cat_meow = 123261594044372,
 } :: { [string]: number }
 
 local Ids = {}
