@@ -1360,7 +1360,7 @@ local function hideWeapon(character: Model): { BasePart }
 end
 
 -- Welds the tool into the right hand at the grip; false when the hand or its grip is missing.
-local function holdInHand(character: Model, model: Model, rest: { [BasePart]: CFrame }): boolean
+local function holdInHand(character: Model, rest: { [BasePart]: CFrame }): boolean
 	local hand = character:FindFirstChild("RightHand")
 	local grip = hand and hand:FindFirstChild("RightGripAttachment")
 	if not (hand and hand:IsA("BasePart") and grip and grip:IsA("Attachment")) then
@@ -1450,7 +1450,7 @@ local function onSwing(data: { [string]: any })
 		for part in rest do
 			table.insert(parts, part)
 		end
-		local held = HeroPose.drives(character) and holdInHand(character, model, rest)
+		local held = HeroPose.drives(character) and holdInHand(character, rest)
 		ghost = {
 			model = model,
 			parts = parts,
