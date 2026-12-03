@@ -4,7 +4,7 @@
 -- Built AROUND the existing lobby pieces (they keep their own positions, set in their own configs):
 --   spawn (0,0,0) = plaza; stage pads (0 / 26 / 40, 0, 30) = portal shrine (WaveConfig);
 --   forge (HubConfig.Forge.Position, -18,0,12) = smithy; trainer (PerkConfig, 18,0,12) = heroes' tent;
---   training dummies (NpcConfig, z = -20) = training yard.
+--   training dummies (NpcConfig, x 8..18, z = -20, east of the fountain street) = training yard.
 -- Axes: the gate is at the south (-Z), the town hall at the north (+Z). Ground top of the baseplate is y = 0.
 -- Yaw = degrees a building turns from facing -Z (its door side): -90 faces +X, 90 faces -X, 180 faces +Z.
 -- All numbers are PROPOSALS: tune after a Studio walk-through.

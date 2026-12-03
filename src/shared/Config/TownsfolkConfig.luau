@@ -156,7 +156,7 @@ local TownsfolkConfig = {
 		FNW = V(-8, 0, -42),
 		FW = V(-11.5, 0, -50),
 		-- fountain -> plaza on the cobbled street (through the open ends of the training yard, west of
-		-- the dummies at x -2..14)
+		-- the dummies at x 8..18)
 		Y1 = V(-5, 0, -32),
 		Y2 = V(-5, 0, -12),
 		PW = V(-13, 0, -3),

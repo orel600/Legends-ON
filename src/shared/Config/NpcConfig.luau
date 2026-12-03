@@ -57,10 +57,13 @@ local NpcConfig = {
 	} :: { [string]: NpcType },
 
 	-- Two dummies side by side, both inside TestStrike's 5-wide box, so multi-target hits can be tested.
+	-- Release checklist (MINOR, "dummies block the passage"): they stood at x -2 / 2, right on the
+	-- cobbled street from the fountain to the plaza (TownConfig.Streets, x -5..5). Now they sit east of
+	-- it, inside the training yard (TownConfig.TrainingYard, x -10..22), with the street left clear.
 	Spawns = {
-		{ Type = "TrainingDummy", Position = Vector3.new(-2, 0, -20), Yaw = 180 },
-		{ Type = "TrainingDummy", Position = Vector3.new(2, 0, -20), Yaw = 180 },
-		{ Type = "HeavyDummy", Position = Vector3.new(14, 0, -20), Yaw = 180 },
+		{ Type = "TrainingDummy", Position = Vector3.new(8, 0, -20), Yaw = 180 },
+		{ Type = "TrainingDummy", Position = Vector3.new(12, 0, -20), Yaw = 180 },
+		{ Type = "HeavyDummy", Position = Vector3.new(18, 0, -20), Yaw = 180 },
 	} :: { NpcSpawn },
 }
 
