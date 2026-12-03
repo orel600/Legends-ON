@@ -4,6 +4,7 @@
 -- rod along its X axis, ball at +X); it is cloned for both rods instead of the placeholder parts.
 -- All parts are massless and never collide, touch or block hit queries.
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local TankKitConfig = require(ReplicatedStorage.Shared.Config.TankKitConfig)
@@ -42,16 +43,61 @@ local function newPart(name: string, shape: Enum.PartType, size: Vector3, color:
 	return part
 end
 
-local function findTemplate(): Model?
+local function findAsset(path: { string }): Instance?
 	local current: Instance = ReplicatedStorage
-	for _, name in Visuals.TemplatePath do
+	for _, name in path do
 		local child = current:FindFirstChild(name)
 		if not child then
 			return nil
 		end
 		current = child
 	end
-	return if current:IsA("Model") then current else nil
+	return current
+end
+
+local function findTemplate(): Model?
+	local found = findAsset(Visuals.TemplatePath)
+	return if found and found:IsA("Model") then found else nil
+end
+
+-- The look set's colour for a character's player (TankKitConfig.Visuals.Sets).
+local function setColor(character: Model): Color3
+	local player = Players:GetPlayerFromCharacter(character)
+	local id = if player then player:GetAttribute(Visuals.SetAttribute) else nil
+	local color = if type(id) == "string" then Visuals.Sets[id] else nil
+	return color or Visuals.Sets[Visuals.DefaultSet]
+end
+
+-- Recolour the rods' head glow + emissive tint to the set (no-op on placeholder rods).
+local function applySet(character: Model)
+	local folder = character:FindFirstChild("KitWeapon")
+	if not folder or folder:GetAttribute("TankRods") ~= true then
+		return
+	end
+	local color = setColor(character)
+	for _, d in folder:GetDescendants() do
+		if d:IsA("ParticleEmitter") and d.Name == "HeadAura" then
+			d.Color = ColorSequence.new(color)
+		elseif d:IsA("SurfaceAppearance") and d.Name == "RodLook" then
+			pcall(function()
+				(d :: any).EmissiveTint = color
+			end)
+		end
+	end
+end
+
+-- ARI's body SurfaceAppearance on every body MeshPart of the Tank rig (not the hidden baked weapons).
+local function applyBodyLook(visual: Model?)
+	local look = findAsset(Visuals.BodyLookPath)
+	if not visual or not look or not look:IsA("SurfaceAppearance") then
+		return
+	end
+	local baked = ModelSwapConfig.BakedWeaponParts.Tank or {}
+	for _, d in visual:GetDescendants() do
+		if d:IsA("MeshPart") and not table.find(baked, d.Name) and not d:FindFirstChildOfClass("SurfaceAppearance") then
+			look:Clone().Parent = d
+		end
+	end
 end
 
 -- One rod (along X) with the ball near +X and the grip ring at -X, placed at `cframe`.
@@ -125,6 +171,31 @@ local rigBone: (visual: Model?, name: string?) -> Bone?
 local hideBakedWeapons: (visual: Model, kitName: string) -> ()
 local BACK_POSE = "BackC0"
 
+-- The rod's pose in the fist, per grip mode (TankKitConfig.Visuals.HandGripMode; Studio can switch live
+-- with the workspace attribute GripModeAttribute, "/dbg skill tankgrip <mode>"). From the grip frame:
+--   Spec   = rod centre GripFromCentre along +Y, ball toward +Y (attach-spec.md as written)
+--   Flip   = Spec turned end for end about the grip (the back mount's 180 template turn undone)
+--   Mirror = Spec rotated 180 about the grip's X (the grip's +Y pointing the other way)
+--   Both   = Mirror and Flip
+-- Spec and Mirror hold the rod's -X end (the ring) at the fist; Flip and Both its +X end.
+local GRIP_MODES = { "Spec", "Flip", "Mirror", "Both" }
+local function gripModeName(): string
+	local live = workspace:GetAttribute(Visuals.GripModeAttribute)
+	if type(live) == "string" and table.find(GRIP_MODES, live) then
+		return live
+	end
+	return Visuals.HandGripMode
+end
+local function gripFrame(mode: string): CFrame
+	local base = CFrame.new(0, Visuals.GripFromCentre, 0) * CFrame.Angles(0, 0, math.pi / 2)
+	local flip = if mode == "Flip" or mode == "Both" then CFrame.Angles(0, math.pi, 0) else CFrame.identity
+	local mirror = if mode == "Mirror" or mode == "Both" then CFrame.Angles(math.pi, 0, 0) else CFrame.identity
+	return mirror * base * flip
+end
+local function ringAtPlus(mode: string): boolean
+	return mode == "Flip" or mode == "Both"
+end
+
 local function setTankArmed(character: Model, armed: boolean)
 	local folder = character:FindFirstChild("KitWeapon")
 	if not folder or folder:GetAttribute("TankRods") ~= true then
@@ -136,7 +207,7 @@ local function setTankArmed(character: Model, armed: boolean)
 	for _, weld in folder:GetDescendants() do
 		if weld:IsA("Weld") and weld.Name == "RodPose" then
 			local holder = weld:FindFirstChild(if armed then "HandHolder" else "BackHolder")
-			local c0 = weld:GetAttribute(if armed then ARMED_POSE else BACK_POSE)
+			local c0 = weld:GetAttribute(if armed then `{ARMED_POSE}_{gripModeName()}` else BACK_POSE)
 			if holder and holder:IsA("ObjectValue") and holder.Value and typeof(c0) == "CFrame" then
 				weld.Part0 = holder.Value :: BasePart
 				weld.C0 = c0
@@ -149,6 +220,16 @@ local function setTankArmed(character: Model, armed: boolean)
 	end
 	local rope = folder:FindFirstChild("HandChain")
 	if rope and rope:IsA("RopeConstraint") then
+		-- the rope ties the two fist ends (which end is at the fist depends on the grip mode)
+		local endName = if ringAtPlus(gripModeName()) then "ChainEndPlus" else "ChainEnd"
+		local right = folder:FindFirstChild("RodRight")
+		local left = folder:FindFirstChild("RodLeft")
+		local a0 = if right then right:FindFirstChild(endName, true) else nil
+		local a1 = if left then left:FindFirstChild(endName, true) else nil
+		if a0 and a0:IsA("Attachment") and a1 and a1:IsA("Attachment") then
+			rope.Attachment0 = a0
+			rope.Attachment1 = a1
+		end
 		rope.Enabled = armed
 		rope.Visible = armed -- (a disabled rope still draws: QUINN 12.03 saw two chains on the back)
 	end
@@ -248,9 +329,6 @@ local function attachTank(character: Model)
 			end
 		end
 		local pivot = rod:GetPivot() -- the back pose
-		local inHand = if rest
-			then rest * CFrame.new(0, Visuals.GripFromCentre, 0) * CFrame.Angles(0, 0, math.pi / 2)
-			else nil
 		for _, part in rod:GetDescendants() do
 			if part:IsA("BasePart") then
 				local weld = Instance.new("Weld")
@@ -263,9 +341,11 @@ local function attachTank(character: Model)
 				backHolder.Name = "BackHolder"
 				backHolder.Value = back
 				backHolder.Parent = weld
-				if hand and inHand then
-					local world = inHand * pivot:ToObjectSpace(part.CFrame)
-					weld:SetAttribute(ARMED_POSE, hand.CFrame:ToObjectSpace(world))
+				if hand and rest then
+					for _, mode in GRIP_MODES do
+						local world = rest * gripFrame(mode) * pivot:ToObjectSpace(part.CFrame)
+						weld:SetAttribute(`{ARMED_POSE}_{mode}`, hand.CFrame:ToObjectSpace(world))
+					end
 					local handHolder = Instance.new("ObjectValue")
 					handHolder.Name = "HandHolder"
 					handHolder.Value = hand
@@ -282,6 +362,10 @@ local function attachTank(character: Model)
 			ring.Parent = holder -- (parent first: WorldCFrame on an unparented attachment is local)
 			ring.WorldCFrame = pivot * CFrame.new(-Visuals.RodLength / 2, 0, 0)
 			ends[side] = ring
+			local far = Instance.new("Attachment")
+			far.Name = "ChainEndPlus" -- the other end, for the Flip / Both grip modes
+			far.Parent = holder
+			far.WorldCFrame = pivot * CFrame.new(Visuals.RodLength / 2, 0, 0)
 		end
 	end
 	weldAll(chain, back)
@@ -305,6 +389,17 @@ local function attachTank(character: Model)
 	folder.Parent = character
 	if visual then
 		hideBakedWeapons(visual, "Tank")
+	end
+	applyBodyLook(visual)
+	applySet(character)
+	local player = Players:GetPlayerFromCharacter(character)
+	if player then
+		local connection = player:GetAttributeChangedSignal(Visuals.SetAttribute):Connect(function()
+			applySet(character)
+		end)
+		character.Destroying:Once(function()
+			connection:Disconnect()
+		end)
 	end
 	watchTankCombat(character)
 end

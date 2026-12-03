@@ -16,6 +16,7 @@ local RunService = game:GetService("RunService")
 
 local ClassSkillConfig = require(ReplicatedStorage.Shared.Config.ClassSkillConfig)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
+local TankKitConfig = require(ReplicatedStorage.Shared.Config.TankKitConfig)
 local SkillSlots = require(ReplicatedStorage.Shared.Combat.SkillSlots)
 local ActionState = require(script.Parent.ActionState)
 local AttackService = require(script.Parent.AttackService)
@@ -924,6 +925,29 @@ function ClassSkillService.debug(player: Player, args: { string })
 		return
 	end
 	local class = KitService.getKitName(player)
+	if sub == "tankset" then
+		-- the Tank look set (TankKitConfig.Visuals.Sets); KitVisuals recolours the rods live
+		local id = args[2] or ""
+		local Visuals = TankKitConfig.Visuals
+		if not Visuals.Sets[id] then
+			warn(`[Skill] usage: /dbg skill tankset <Molten|Void|Blood>`)
+			return
+		end
+		player:SetAttribute(Visuals.SetAttribute, id)
+		print(`[Skill] {player.Name}: Tank set {id}`)
+		return
+	end
+	if sub == "tankgrip" then
+		-- live grip-mode switch for the rods in the fists (KitVisuals GRIP_MODES); sheathe + draw to see it
+		local mode = args[2] or ""
+		if not table.find({ "Spec", "Flip", "Mirror", "Both" }, mode) then
+			warn(`[Skill] usage: /dbg skill tankgrip <Spec|Flip|Mirror|Both>`)
+			return
+		end
+		workspace:SetAttribute(TankKitConfig.Visuals.GripModeAttribute, mode)
+		print(`[Skill] Tank grip mode {mode} (applies on the next draw)`)
+		return
+	end
 	if sub == "list" then
 		local available = SkillSlots.available(class, heroLevel(player), player:GetAttribute("Gear_Weapon"))
 		print(

@@ -132,6 +132,19 @@ local TankKitConfig = {
 		ChainColor = Color3.fromRGB(150, 150, 160),
 		HookChainSeconds = 0.4, -- client: how long the visual chain line shows on a hook
 
+		-- The Tank's look sets (Orel 12.03: players swap sets later; the weapon style stays the same).
+		-- A set recolours each rod's head glow (HeadAura) and emissive tint (RodLook). The player's
+		-- SetAttribute picks one (Studio: "/dbg skill tankset <id>"); unknown or missing = DefaultSet.
+		SetAttribute = "TankSet",
+		DefaultSet = "Void",
+		Sets = {
+			Molten = Color3.fromHex("FF2A10"),
+			Void = Color3.fromHex("8A2BFF"),
+			Blood = Color3.fromHex("FF1A2E"),
+		} :: { [string]: Color3 },
+		-- Assets.Tank.BodyLook (ARI's SurfaceAppearance) is cloned into every body MeshPart of the rig
+		BodyLookPath = { "Assets", "Tank", "BodyLook" },
+
 		-- Where the weapons sit (Orel: BEHIND THE BACK). Offsets are in the torso's own space
 		-- (+X right, +Y up, +Z = backwards), Roll turns the rod in the back plane (0 = horizontal,
 		-- ball end pointing +X). ARI's numbers drop in here.
@@ -175,6 +188,11 @@ local TankKitConfig = {
 		-- The grip centre sits this far from the rod's middle toward the ring end (the ball centre is
 		-- 3.425 from the grip: 5.3 / 2 - 1.7 / 2 + 1.625).
 		GripFromCentre = 1.625,
+		-- How the rod sits in the fist (KitVisuals GRIP_MODES: Spec / Flip / Mirror / Both). QUINN 12.03
+		-- (e887a54): with Spec the ball sat at the fist and the ring pointed out, so Flip (the template's
+		-- 180 turn applies to the back only). Studio: "/dbg skill tankgrip <mode>" switches live.
+		HandGripMode = "Flip",
+		GripModeAttribute = "TankGripMode", -- workspace attribute, Studio only
 		-- In the hands the chain hangs between the two rings (a visible rope of this length: slack,
 		-- or taut when the fists are 3.8+ apart). The back's straight chain part hides meanwhile.
 		HandChainLength = 3.8,
