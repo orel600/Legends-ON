@@ -1,6 +1,6 @@
 # Guard B (energy bubble) and attack 2 (lightning on hit) VFX (ARI, 3.12.2026)
 
-Orel picked **guard B** and **attack 2** on the 3D preview page (3.12.2026). This branch holds the in-game VFX templates. They merge **after the stabilisation week** ("no new features" this week).
+Orel picked **guard B** and **attack 2** on the 3D preview page (3.12.2026). Orel then asked for a **different style per class**, not only colours (3.12). So B + 2 is the **Warrior's set** for now; the other classes get their own styles after Orel picks them from a per-class options page. This branch holds the in-game VFX templates. They merge **after the stabilisation week** ("no new features" this week).
 
 **Files:**
 - `assets/vfx/GuardBubbleFX.model.json`
