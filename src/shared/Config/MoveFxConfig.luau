@@ -30,7 +30,7 @@ local MoveFxConfig = {
 		Speed = NumberRange.new(1.5, 3),
 		Spread = 70, -- degrees around "up and back"
 		Rise = 2.5, -- puffs drift up this much per second (gravity)
-		PhoneRateScale = 0.6,
+		PhoneRateScale = 0.85, -- Asta 3.12: 0.6 made dust invisible at phone size
 		-- By world zone kind first (the zone look wins over the part material).
 		Kinds = { Frost = "Snow", Ember = "Ash" } :: { [string]: string },
 		-- Then by the ground material under the feet. Missing = no dust (water, glass, neon...).
@@ -61,18 +61,20 @@ local MoveFxConfig = {
 			SmoothPlastic = "Stone",
 		} :: { [string]: string? },
 		Looks = {
-			Dirt = { Color = C(150, 128, 95), Rate = 14, Size = 0.9, Transparency = 0.4 },
-			Sand = { Color = C(222, 200, 150), Rate = 16, Size = 1.0, Transparency = 0.35 },
-			Snow = { Color = C(240, 248, 255), Rate = 16, Size = 1.1, Transparency = 0.35 },
-			Ash = { Color = C(85, 80, 80), Rate = 12, Size = 0.9, Transparency = 0.4 },
-			Stone = { Color = C(175, 170, 160), Rate = 6, Size = 0.7, Transparency = 0.6 }, -- faint
+			Dirt = { Color = C(205, 185, 150), Rate = 50, Size = 1.5, Transparency = 0.2 }, -- light: shows on brown roads
+			Sand = { Color = C(235, 215, 170), Rate = 50, Size = 1.5, Transparency = 0.2 },
+			Snow = { Color = C(250, 252, 255), Rate = 55, Size = 1.6, Transparency = 0.15 },
+			Ash = { Color = C(140, 130, 125), Rate = 45, Size = 1.5, Transparency = 0.2 }, -- lighter than the dark ground
+			Stone = { Color = C(215, 210, 200), Rate = 25, Size = 1.1, Transparency = 0.35 }, -- lighter touch in town
 		} :: { [string]: DustLook },
 	},
 
 	Heal = {
 		MinStep = 0.5, -- health gained since the last check before sparkles show
 		SparkleSeconds = 0.6, -- sparkles keep going this long after the last gain
-		Rate = 10,
+		Rate = 4, -- per ring point (RingPoints of them)
+		RingPoints = 6, -- Asta 3.12: one point at the feet hid inside the body; now a ring around the hero
+		RingRadius = 1.9,
 		Color = C(110, 255, 140),
 		BigRatio = 0.15, -- a gain of 15% of max health within BigWindow shows "+N"
 		BigWindow = 1.0,

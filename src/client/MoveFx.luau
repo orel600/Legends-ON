@@ -30,7 +30,8 @@ type Tracked = {
 	humanoid: Humanoid,
 	attachment: Attachment,
 	dust: ParticleEmitter,
-	heal: ParticleEmitter,
+	heal: { ParticleEmitter },
+	healPoints: { Attachment },
 	look: string?,
 	lastHealth: number?,
 	healUntil: number,
@@ -64,7 +65,7 @@ local function makeDust(attachment: Attachment): ParticleEmitter
 	e.Drag = 3
 	e.RotSpeed = NumberRange.new(-60, 60)
 	e.Rotation = NumberRange.new(0, 360)
-	e.LightInfluence = 0.6
+	e.LightInfluence = 0.3
 	e.LockedToPart = false
 	e.Parent = attachment
 	return e
@@ -80,14 +81,14 @@ local function makeHeal(attachment: Attachment): ParticleEmitter
 	e.LightEmission = 1
 	e.LightInfluence = 0
 	e.Lifetime = NumberRange.new(0.7, 1.0)
-	e.Speed = NumberRange.new(3, 5)
-	e.SpreadAngle = Vector2.new(25, 25)
+	e.Speed = NumberRange.new(3.5, 5.5)
+	e.SpreadAngle = Vector2.new(15, 15)
 	e.EmissionDirection = Enum.NormalId.Top
 	e.Size = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.5),
+		NumberSequenceKeypoint.new(0, 0.7),
 		NumberSequenceKeypoint.new(1, 0),
 	})
-	e.Transparency = NumberSequence.new(0.1, 1)
+	e.Transparency = NumberSequence.new(0, 1)
 	e.LockedToPart = true
 	e.Parent = attachment
 	return e
@@ -173,7 +174,10 @@ local function updateHeal(t: Tracked, now: number)
 			t.bigSum, t.bigStart = 0, now
 		end
 	end
-	t.heal.Enabled = now < t.healUntil and health > 0
+	local on = now < t.healUntil and health > 0
+	for _, e in t.heal do
+		e.Enabled = on
+	end
 end
 
 local function updateDust(t: Tracked, scale: number)
@@ -199,6 +203,9 @@ local function untrack(character: Model)
 	if t then
 		tracked[character] = nil
 		t.attachment:Destroy()
+		for _, point in t.healPoints do
+			point:Destroy()
+		end
 	end
 end
 
@@ -212,13 +219,27 @@ local function track(character: Model): Tracked?
 	attachment.Name = "MoveFx"
 	attachment.Position = Vector3.new(0, -(humanoid.HipHeight + root.Size.Y / 2) + 0.3, 0)
 	attachment.Parent = root
+	-- Heal sparkles rise from a ring around the hero (a single point hid inside the body).
+	local heal: { ParticleEmitter } = {}
+	local healPoints: { Attachment } = {}
+	for i = 1, Heal.RingPoints do
+		local angle = (i / Heal.RingPoints) * math.pi * 2
+		local point = Instance.new("Attachment")
+		point.Name = "MoveFxHeal"
+		point.Position = attachment.Position
+			+ Vector3.new(math.cos(angle) * Heal.RingRadius, 0.2, math.sin(angle) * Heal.RingRadius)
+		point.Parent = root
+		table.insert(healPoints, point)
+		table.insert(heal, makeHeal(point))
+	end
 	local t: Tracked = {
 		character = character,
 		root = root,
 		humanoid = humanoid,
 		attachment = attachment,
 		dust = makeDust(attachment),
-		heal = makeHeal(attachment),
+		heal = heal,
+		healPoints = healPoints,
 		look = nil,
 		lastHealth = nil,
 		healUntil = 0,
