@@ -1,6 +1,6 @@
 {
   "creator": "group 1009357979 (LegendsOn)",
-  "note": "ARI 3.12.2026, branch art/warrior-fx-assets. Images: upload as Image (use the IMAGE id; a Decal id renders blank). Meshes: FBX as Model/MeshPart (one mesh each). Animations: the .rbxm KeyframeSequences as Animation. 'key' = BOB's WarriorFX config key; 'extra' = available, not yet asked for.",
+  "note": "ARI 3.12.2026, branch art/warrior-fx-assets. Images: upload as Image (use the IMAGE id; a Decal id renders blank). Meshes: FBX as Model/MeshPart (one mesh each). Animations: the .rbxmx KeyframeSequences (each with the Hit marker at frame 0) as Animation. 'key' = BOB's WarriorFX config key; 'extra' = available, not yet asked for.",
   "images": [
     {"file": "assets/vfx/warrior/textures/T_SlashGradient.png", "key": "Slash", "use": "texture of the SlashCrescent mesh (U tail->head, white core on the blade edge)"},
     {"file": "assets/vfx/warrior/textures/FB_SlashSmear.png", "key": "Smear", "use": "4x4 flipbook (512): the slash smear on a Beam or particle"},
@@ -23,10 +23,10 @@
     {"file": "assets/vfx/warrior/meshes/M_GroundCrack.fbx", "key": "extra:GroundCrack", "tris": 70}
   ],
   "animations": [
-    {"file": "assets/anim/warrior_markers/Warrior_Combo3_Hit1_Strike.rbxm", "key": "AnimationConfig.AssetIds.Warrior_Combo3_Hit1_Strike", "legacy": 129488131279952},
-    {"file": "assets/anim/warrior_markers/Warrior_Combo3_Hit2_Strike.rbxm", "key": "AnimationConfig.AssetIds.Warrior_Combo3_Hit2_Strike", "legacy": 76787876245030},
-    {"file": "assets/anim/warrior_markers/Warrior_Combo3_Hit3_Strike.rbxm", "key": "AnimationConfig.AssetIds.Warrior_Combo3_Hit3_Strike", "legacy": 75783255305595},
-    {"file": "assets/anim/warrior_markers/Warrior_Lunge_Strike.rbxm", "key": "AnimationConfig.AssetIds.Warrior_Lunge_Strike", "legacy": 102781329563594},
-    {"file": "assets/anim/warrior_markers/Warrior_Whirlwind_Release_Strike.rbxm", "key": "AnimationConfig.AssetIds.Warrior_Whirlwind_Release_Strike", "legacy": 125595146729462}
+    {"file": "art/char/warrior/anims/kfs/Warrior_Combo3_Hit1_Strike.rbxmx", "key": "AnimationConfig.AssetIds.Warrior_Combo3_Hit1_Strike", "legacy": 129488131279952},
+    {"file": "art/char/warrior/anims/kfs/Warrior_Combo3_Hit2_Strike.rbxmx", "key": "AnimationConfig.AssetIds.Warrior_Combo3_Hit2_Strike", "legacy": 76787876245030},
+    {"file": "art/char/warrior/anims/kfs/Warrior_Combo3_Hit3_Strike.rbxmx", "key": "AnimationConfig.AssetIds.Warrior_Combo3_Hit3_Strike", "legacy": 75783255305595},
+    {"file": "art/char/warrior/anims/kfs/Warrior_Lunge_Strike.rbxmx", "key": "AnimationConfig.AssetIds.Warrior_Lunge_Strike", "legacy": 102781329563594},
+    {"file": "art/char/warrior/anims/kfs/Warrior_Whirlwind_Release_Strike.rbxmx", "key": "AnimationConfig.AssetIds.Warrior_Whirlwind_Release_Strike", "legacy": 125595146729462}
   ]
 }
