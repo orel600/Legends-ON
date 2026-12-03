@@ -39,8 +39,9 @@ STANDING APPROVAL (Orel, 3.12.2026, through MAX)
   the plugin stays connected (checked 3.12). Don't start a second serve. Only after a Studio restart may the plugin
   need its Connect clicked once (port 34875).
 - Solo Play loads Orel's real save (player_11982446898). Snapshot it (server execute_luau GetAsync on PlayerData_v1)
-  before the test. To restore it: start Play, kick the player so the session saves and releases its lock, then
-  UpdateAsync the snapshot's data back with the released lock, and stop Play.
+  before the test. To restore it: start Play, wait for the profile to load, UpdateAsync the snapshot's data with
+  lock = { jobId = "qa-restore", time = os.time() - 285 } (a foreign lock that expires in about 15 s, so the live
+  session's own save is refused), then stop Play at once. Don't kick: a kick can close the whole Play session mid-script.
 - Serena MCP (13.11.2026, read-only: editing, memory-writing and shell tools are disabled): use find_symbol, find_referencing_symbols, get_symbols_overview, search_for_pattern, get_diagnostics_for_file to navigate Luau in src/. Project root C:\Orel claude\roblox-game; in a worktree, read files there with Read/Grep.
 - QUINN extra: the rbx-unit-test, rbx-debug, rbx-perf-profiling, rbx-network-simulator and rbx-device-simulator-lua skills are allowed with the Studio lock. Until Orel names a dev place, Studio holds an unsaved template (Place1): playtest only, never sync into an unnamed place.
 
