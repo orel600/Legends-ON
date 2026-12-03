@@ -1,0 +1,289 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>הבחירות של אוראל</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&display=swap">
+<style>
+/* VOICE game decision sheet, everyday. IDEA a pick sheet on the arena wall: watch each clip, tap the one you want.
+   PICTURE the clips themselves, big, with sound. COLOUR night arena #060406, red #ff1a2e, purple #8a2bff, white.
+   TYPE Rubik 800 + Rubik. LAYOUT one column on phone; 3 clips per move on laptop; sticky save bar at the bottom. */
+:root{color-scheme:dark;--bg:#060406;--panel:#130b14;--line:#36182a;--ink:#f1edf8;--mut:#a9a2bd;--rd:#ff1a2e;--pu:#8a2bff}
+*{box-sizing:border-box;min-width:0}
+html{direction:rtl}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,"Segoe UI",Arial,sans-serif;margin:0;overflow-x:clip;padding-bottom:110px}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(16px,4vw,env(safe-area-inset-left,0px));padding-right:max(16px,4vw,env(safe-area-inset-right,0px))}
+header .wrap{padding-block:22px 6px}
+h1{font:800 clamp(30px,6vw,46px)/1.05 Rubik,Arial,sans-serif;margin:0 0 8px;letter-spacing:-.02em}
+h1 span{color:var(--rd)}
+header p{margin:0 0 6px;color:var(--mut);max-width:68ch}
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0;padding:0;list-style:none}
+.toc a{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}
+section.sec{border-top:2px solid var(--line);margin-top:26px;padding-top:18px}
+h2{font:800 clamp(24px,4.5vw,34px)/1.1 Rubik,Arial,sans-serif;margin:0 0 6px;letter-spacing:-.01em}
+h2 small{font:600 15px Rubik,Arial,sans-serif;color:var(--mut);margin-inline-start:8px}
+.lead{color:var(--mut);margin:0 0 12px;max-width:70ch}
+.move{padding-block:14px 4px;border-top:1px solid var(--line);margin-top:12px}
+.mh{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;align-items:start;margin-bottom:10px}
+.mid{font:800 28px/1 Rubik,Arial,sans-serif;color:var(--rd);direction:ltr}
+.mh h3{font:600 19px/1.25 Rubik,Arial,sans-serif;margin:1px 0}
+.mh p{margin:0;color:var(--mut);font-size:14px;grid-column:2}
+.mh .got{grid-column:2;font-size:14px;color:#ff8a96;font-weight:600}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+@media(min-width:700px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1050px){.grid.g3{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.opt{background:var(--panel);border:2px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.opt.on{border-color:var(--rd);box-shadow:0 0 0 2px #ff1a2e44}
+.opt.sB.on{border-color:var(--pu);box-shadow:0 0 0 2px #8a2bff55}
+.opt video{display:block;width:100%;aspect-ratio:16/10;background:#000;object-fit:contain}
+.opt video.wide{aspect-ratio:2/1}
+.cap{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;padding:10px 12px 12px;align-items:start;flex:1}
+.cap b{font:800 22px/1.1 Rubik,Arial,sans-serif;direction:ltr}
+.sA .cap b{color:#ff4a58}.sB .cap b{color:#c06bff}.sC .cap b{color:#fff}
+.cap h4{font:600 16px/1.25 Rubik,Arial,sans-serif;margin:0}
+.cap p{margin:0;color:var(--mut);font-size:14px;grid-column:2}
+.pick{grid-column:1/-1;margin-top:10px;min-height:46px;border-radius:12px;border:1px solid var(--rd);background:#2a0b12;color:var(--ink);font:600 16px Rubik,Arial,sans-serif;cursor:pointer;align-self:end}
+.pick:hover{filter:brightness(1.25)}
+.pick:focus-visible,.yn button:focus-visible,#save:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.on .pick{background:var(--rd);color:#140205}
+.sB.on .pick{background:var(--pu);color:#fff;border-color:var(--pu)}
+.note{display:block;margin-top:14px}
+.note span{display:block;font-weight:600;font-size:15px;margin-bottom:4px}
+.note textarea{width:100%;min-height:76px;font:16px/1.4 Rubik,Arial,sans-serif;color:var(--ink);background:#0d070e;border:1px solid var(--line);border-radius:12px;padding:10px 12px;resize:vertical}
+.note textarea:focus{outline:2px solid var(--pu);border-color:transparent}
+.stage{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#050305;aspect-ratio:16/10;max-width:900px}
+#view{width:100%;height:100%;display:block;touch-action:pan-y}
+#loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);padding:16px;text-align:center}
+.vrow{margin-top:10px}
+.vrow h4{font:600 14px Rubik,Arial,sans-serif;color:var(--mut);margin:0 0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:600 14px Rubik,Arial,sans-serif;cursor:pointer}
+.chip i{width:26px;height:14px;border-radius:4px;border:1px solid #fff3;display:inline-block}
+.chip[aria-pressed=true]{border-color:var(--rd);background:#2a0b12}
+#cap{color:var(--ink);margin:8px 0 0;font-size:15px}
+.sets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;margin-top:16px}
+.set{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:14px;border:2px solid var(--line);background:var(--panel);color:var(--ink);font:600 17px Rubik,Arial,sans-serif;cursor:pointer;text-align:start}
+.set i{height:22px;border-radius:6px;border:1px solid #fff3}
+.set.on{border-color:var(--rd);background:#2a0b12}
+.q{margin-top:16px;font-weight:600}
+.yn{display:flex;gap:10px;margin-top:8px;flex-wrap:wrap}
+.yn button{min-height:46px;min-width:120px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:600 16px Rubik,Arial,sans-serif;cursor:pointer}
+.yn button.on{border-color:var(--rd);background:var(--rd);color:#140205}
+.bar{position:fixed;inset-inline:0;bottom:0;z-index:20;background:#0b060cf2;border-top:1px solid var(--line);backdrop-filter:blur(6px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.bar .wrap{display:flex;align-items:center;gap:12px;padding-block:10px;flex-wrap:wrap}
+#count{font-weight:600;flex:1;min-width:10em}
+#status{width:100%;font-size:14px;color:var(--mut);margin:0}
+#status.ok{color:#7dffa8}#status.err{color:#ff8a96}
+#save{min-height:50px;padding:0 28px;border-radius:14px;border:0;background:var(--rd);color:#140205;font:800 18px Rubik,Arial,sans-serif;cursor:pointer}
+#save:disabled{opacity:.55;cursor:default}
+.tip{font-size:14px;color:var(--mut);margin:8px 0 0}
+</style>
+
+<header><div class="wrap">
+<h1>הבחירות <span>שלך</span></h1>
+<p>צפה בכל סרטון עם סאונד (לחיצה על הסרטון מפעילה אותו), ובחר באפשרות שאתה רוצה. אפשר לכתוב הערה בכל חלק. בסוף לוחצים "שמור" למטה, ואנחנו קוראים את הבחירות מכאן.</p>
+<p class="tip">אם אין סאונד בטלפון: בדוק שמתג השקט בצד האייפון כבוי, והגבר את הווליום.</p>
+<ul class="toc"><li><a href="#tank">1. מכות הטנק</a></li><li><a href="#warrior">2. שכבות הלוחם</a></li><li><a href="#armour">3. צבע שריון הטנק</a></li><li><a href="#archer">4. הקשת</a></li><li><a href="#mage">5. המכשף</a></li><li><a href="#assassin">6. המתנקש</a></li></ul>
+</div></header>
+
+<main class="wrap">
+<section class="sec" id="tank">
+<h2>1. מכות הטנק <small>8 מהלכים, A / B / C</small></h2>
+<p class="lead">A ברזל מותך (אדום, סדקי לבה, גחלים). B כבידה סגולה (נשאב פנימה ומתפוצץ, סלעים מרחפים). C רוני דם (מעגלי רונות אדום-לבן, עמודי אור). אפשר לערבב, אבל סגנון אחד לכל הטנק ירגיש כמו דמות אחת. <a href="https://claude.ai/artifact/Sc2HcvDYjSyY4jdb1sv53L" style="color:#ff8a96">הדף התלת-ממדי המלא</a></p>
+<div id="moves"></div>
+<label class="note"><span>הערה על מכות הטנק (לא חובה)</span><textarea id="n-tank" placeholder="למשל: TN4 B אבל עם יותר שחור"></textarea></label>
+</section>
+
+<section class="sec" id="warrior">
+<h2>2. שכבות הלוחם <small>דוגמה A או B</small></h2>
+<p class="lead">אותן מכות של הלוחם במשחק, עם שתי גרסאות של שכבות האפקט. כל סרטון עובר על כל המכות (קומבו, מיוחדת, טעינה, סיבוב, צעקה, נפילה מהשמיים, חסימה, הדיפה).</p>
+<div class="grid" id="wgrid"></div>
+<label class="note"><span>הערה על הלוחם (לא חובה)</span><textarea id="n-warrior" placeholder="למשל: B, אבל הסיבוב מ-A"></textarea></label>
+</section>
+
+<section class="sec" id="armour">
+<h2>3. צבע שריון הטנק <small>סט אחד, שלושה צבעים</small></h2>
+<p class="lead">הטנק בתלת-ממד עם הסט. גרור כדי לסובב, ובחר צבע בכפתורים מתחת לתמונה כדי לראות אותו. אותו גוף, אותם מוטות ושרשרת בכל הצבעים. <a href="https://claude.ai/artifact/LpYRv2LureBJsq378kvU7V" style="color:#ff8a96">הדף המלא</a></p>
+<div class="stage"><canvas id="view" width="960" height="600" aria-label="הטנק עם סט השריון"></canvas><div id="loading">טוען את הטנק…</div></div>
+<div class="vrow"><h4>הצג צבע</h4><div class="chips" id="ways"></div></div>
+<p id="cap"></p>
+<div class="vrow"><h4>מה הטנק עושה</h4><div class="chips" id="modes"></div></div>
+<div class="vrow"><h4>סגנון האפקטים</h4><div class="chips" id="styles"></div></div>
+<p class="q">הבחירה שלי לצבע הסט:</p>
+<div class="sets" id="sets"></div>
+<p class="q">זה הכיוון הנכון לסטים של הטנק?</p>
+<div class="yn" id="dir"><button type="button" data-v="yes">כן, זה הכיוון</button><button type="button" data-v="no">לא, לשנות כיוון</button></div>
+<label class="note"><span>הערה על השריון (לא חובה)</span><textarea id="n-armour" placeholder="למשל: שחור-אדום, אבל עם פחות זוהר"></textarea></label>
+</section>
+<div id="clsecs"></div>
+</main>
+
+<div class="bar"><div class="wrap"><span id="count">0 מתוך 37 נבחרו</span><button type="button" id="save">שמור</button><p id="status" aria-live="polite">טוען בחירות קודמות…</p></div></div>
+
+<script src="info.js"></script>
+<script src="classes.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const MOVES = window.TANK_INFO || [];
+const SETS = [['crimson','שחור-אדום','linear-gradient(90deg,#19171c 0 40%,#d01a2a 40% 70%,#5e0812 70% 88%,#ff4250 88%)'],['void','סגול-ציאן','linear-gradient(90deg,#2a2930 0 40%,#8463d6 40% 70%,#4b3a80 70% 88%,#c4ffff 88%)'],['frost','לבן-כחול','linear-gradient(90deg,#1b1c22 0 40%,#e6e9f2 40% 70%,#1a3aa8 70% 88%,#3ee8ff 88%)']];
+const CI = window.CLS_INFO || {}; const CK = Object.keys(CI);
+const st = { tank: {}, warrior: '', armour: '', direction: '', notes: { tank: '', warrior: '', armour: '' } };
+for (const k of CK) { st[k] = {}; st[k + 'Set'] = ''; st.notes[k] = ''; }
+const TOTAL = 11 + CK.reduce((n, k) => n + CI[k].moves.length + 1, 0);
+let dirty = false, db = null;
+
+function vid(src, poster, cls) {
+  const v = document.createElement('video');
+  v.src = src; v.poster = poster; v.controls = true; v.preload = 'none';
+  v.setAttribute('playsinline', ''); v.playsInline = true; if (cls) v.className = cls;
+  v.addEventListener('play', () => { for (const o of document.querySelectorAll('video')) if (o !== v) o.pause(); });
+  return v;
+}
+function card(style, title, desc, video, onPick) {
+  const c = document.createElement('div'); c.className = 'opt s' + style;
+  c.append(video);
+  const cap = document.createElement('div'); cap.className = 'cap';
+  const b = document.createElement('b'); b.textContent = style;
+  const h = document.createElement('h4'); h.textContent = title;
+  const p = document.createElement('p'); p.textContent = desc;
+  const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'pick'; btn.textContent = 'בחר ' + style;
+  btn.onclick = onPick;
+  cap.append(b, h, p, btn); c.append(cap); return c;
+}
+// Tank moves
+for (const m of MOVES) {
+  const box = document.createElement('div'); box.className = 'move'; box.id = 'm-' + m.id;
+  box.innerHTML = '<div class="mh"><span class="mid"></span><h3></h3><p></p><span class="got"></span></div><div class="grid g3"></div>';
+  box.querySelector('.mid').textContent = m.id; box.querySelector('h3').textContent = m.name; box.querySelector('p').textContent = m.desc;
+  const g = box.querySelector('.grid');
+  for (const s of ['A', 'B', 'C']) {
+    const [t, d] = m.v[s];
+    const c = card(s, t, d, vid('v/' + m.id + '-' + s + '.mp4', 'p/' + m.id + '-' + s + '.jpg'), () => { st.tank[m.id] = s; touch(); });
+    c.dataset.m = m.id; c.dataset.s = s; g.append(c);
+  }
+  $('#moves').append(box);
+}
+// Warrior
+for (const [s, t, d] of [['A', 'דוגמה A', 'גרסת שכבות A, כל המכות ברצף.'], ['B', 'דוגמה B', 'גרסת שכבות B, אותן מכות ברצף.']]) {
+  const c = card(s, t, d, vid('v/warrior-' + s + '.mp4', 'p/warrior-' + s + '.jpg', 'wide'), () => { st.warrior = s; touch(); });
+  c.dataset.w = s; $('#wgrid').append(c);
+}
+// Armour sets
+for (const [k, he, sw] of SETS) {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'set'; b.dataset.k = k;
+  const i = document.createElement('i'); i.style.background = sw; b.append(i, he);
+  b.onclick = () => { st.armour = k; touch(); }; $('#sets').append(b);
+}
+// Archer, Mage, Assassin: same pick cards + a set colour pick per class
+let secN = 4;
+for (const k of CK) {
+  const C = CI[k]; const sec = document.createElement('section'); sec.className = 'sec'; sec.id = k;
+  const h = document.createElement('h2'); h.textContent = (secN++) + '. ' + C.he; const sm = document.createElement('small'); sm.textContent = C.moves.length + ' מהלכים, A / B / C, וצבע סט'; h.append(sm);
+  const lead = document.createElement('p'); lead.className = 'lead';
+  lead.textContent = ['A', 'B', 'C'].map(s => s + ' ' + C.styles[s][0] + ' (' + C.styles[s][1] + ')').join(' ') + ' ';
+  if (C.url) { const a = document.createElement('a'); a.href = C.url; a.style.color = '#ff8a96'; a.textContent = 'הדף התלת-ממדי המלא, עם הסט ושלושת הצבעים'; lead.append(a); }
+  sec.append(h, lead);
+  for (const m of C.moves) {
+    const box = document.createElement('div'); box.className = 'move'; box.id = 'm-' + m.id;
+    box.innerHTML = '<div class="mh"><span class="mid"></span><h3></h3><p></p><span class="got"></span></div><div class="grid g3"></div>';
+    box.querySelector('.mid').textContent = m.id; box.querySelector('h3').textContent = m.name; box.querySelector('p').textContent = m.desc;
+    const g = box.querySelector('.grid');
+    for (const s of ['A', 'B', 'C']) {
+      const c = card(s, C.styles[s][0], C.styles[s][1], vid('v/' + m.id + '-' + s + '.mp4', 'p/' + m.id + '-' + s + '.jpg'), () => { st[k][m.id] = s; touch(); });
+      c.dataset.c = k; c.dataset.cm = m.id; c.dataset.s = s; g.append(c);
+    }
+    sec.append(box);
+  }
+  const q = document.createElement('p'); q.className = 'q'; q.textContent = 'הבחירה שלי לצבע הסט של ' + C.he + ' (גם המכות נצבעות בצבע הזה):';
+  const sets = document.createElement('div'); sets.className = 'sets';
+  for (const [w, he, sw] of C.ways) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'set'; b.dataset.c = k; b.dataset.k = w;
+    const i = document.createElement('i'); i.style.background = sw; b.append(i, he); b.onclick = () => { st[k + 'Set'] = w; touch(); }; sets.append(b);
+  }
+  const nl = document.createElement('label'); nl.className = 'note'; nl.innerHTML = '<span></span><textarea></textarea>';
+  nl.querySelector('span').textContent = 'הערה על ' + C.he + ' (לא חובה)'; const ta = nl.querySelector('textarea'); ta.id = 'n-' + k; ta.placeholder = 'למשל: ' + C.moves[0].id + ' C אבל עם יותר שחור';
+  sec.append(q, sets, nl); $('#clsecs').append(sec);
+}
+for (const b of document.querySelectorAll('#dir button')) b.onclick = () => { st.direction = b.dataset.v; touch(); };
+for (const k of ['tank', 'warrior', 'armour', ...CK]) $('#n-' + k).addEventListener('input', e => { st.notes[k] = e.target.value; dirty = true; render(false); });
+
+function count() { return Object.keys(st.tank).length + (st.warrior ? 1 : 0) + (st.armour ? 1 : 0) + (st.direction ? 1 : 0) + CK.reduce((n, k) => n + Object.keys(st[k]).length + (st[k + 'Set'] ? 1 : 0), 0); }
+function touch() { dirty = true; render(true); }
+function render(draft) {
+  for (const c of document.querySelectorAll('.opt[data-m]')) c.classList.toggle('on', st.tank[c.dataset.m] === c.dataset.s);
+  for (const m of MOVES) { const s = st.tank[m.id]; document.querySelector('#m-' + m.id + ' .got').textContent = s ? 'בחרת ' + m.id + '-' + s : ''; }
+  for (const c of document.querySelectorAll('.opt[data-w]')) c.classList.toggle('on', st.warrior === c.dataset.w);
+  for (const b of document.querySelectorAll('#sets .set')) b.classList.toggle('on', st.armour === b.dataset.k);
+  for (const c of document.querySelectorAll('.opt[data-c]')) c.classList.toggle('on', st[c.dataset.c][c.dataset.cm] === c.dataset.s);
+  for (const b of document.querySelectorAll('.set[data-c]')) b.classList.toggle('on', st[b.dataset.c + 'Set'] === b.dataset.k);
+  for (const k of CK) for (const m of CI[k].moves) { const s = st[k][m.id]; document.querySelector('#m-' + m.id + ' .got').textContent = s ? 'בחרת ' + m.id + '-' + s : ''; }
+  for (const b of document.querySelectorAll('#dir button')) b.classList.toggle('on', st.direction === b.dataset.v);
+  $('#count').textContent = count() + ' מתוך ' + TOTAL + ' נבחרו';
+  if (dirty) { status('יש שינויים שלא נשמרו. לחץ "שמור".', ''); try { localStorage.setItem('picks-draft', JSON.stringify(st)); } catch (e) {} }
+}
+function status(t, cls) { const s = $('#status'); s.textContent = t; s.className = cls || ''; }
+function apply(d) {
+  if (!d) return;
+  if (d.tank && typeof d.tank === 'object') for (const m of MOVES) if (['A', 'B', 'C'].includes(d.tank[m.id])) st.tank[m.id] = d.tank[m.id];
+  if (['A', 'B'].includes(d.warrior)) st.warrior = d.warrior;
+  if (SETS.some(x => x[0] === d.armour)) st.armour = d.armour;
+  if (['yes', 'no'].includes(d.direction)) st.direction = d.direction;
+  const n = d.notes || {};
+  for (const k of CK) {
+    if (d[k] && typeof d[k] === 'object') for (const m of CI[k].moves) if (['A', 'B', 'C'].includes(d[k][m.id])) st[k][m.id] = d[k][m.id];
+    if (CI[k].ways.some(x => x[0] === d[k + 'Set'])) st[k + 'Set'] = d[k + 'Set'];
+  }
+  for (const k of ['tank', 'warrior', 'armour', ...CK]) if (typeof n[k] === 'string') { st.notes[k] = n[k]; $('#n-' + k).value = n[k]; }
+}
+function payload() {
+  const tank = {}; for (const m of MOVES) tank[m.id] = st.tank[m.id] || null;
+  return { tank, tankCodes: MOVES.filter(m => st.tank[m.id]).map(m => m.id + '-' + st.tank[m.id]), warrior: st.warrior || null,
+    armour: st.armour || null, armourName: (SETS.find(x => x[0] === st.armour) || [])[1] || null, direction: st.direction || null,
+    ...Object.fromEntries(CK.flatMap(k => { const o = {}; for (const m of CI[k].moves) o[m.id] = st[k][m.id] || null;
+      return [[k, o], [k + 'Codes', CI[k].moves.filter(m => st[k][m.id]).map(m => m.id + '-' + st[k][m.id])], [k + 'Set', st[k + 'Set'] || null],
+        [k + 'SetName', (CI[k].ways.find(x => x[0] === st[k + 'Set']) || [])[1] || null]]; })),
+    notes: { ...st.notes }, picked: count(), of: TOTAL, savedAt: new Date().toISOString() };
+}
+$('#save').onclick = async () => {
+  if (!db) { status('השמירה לא זמינה בתצוגה הזו. פתח את הקישור באפליקציית Claude או בדפדפן כשאתה מחובר.', 'err'); return; }
+  const btn = $('#save'); btn.disabled = true; status('שומר…', '');
+  const data = payload();
+  try {
+    await db.doc('picks/orel').set(data);
+    try { await db.collection('history').add(data); } catch (e) {}
+    dirty = false; try { localStorage.removeItem('picks-draft'); } catch (e) {}
+    status('נשמר ✓ (' + data.picked + ' מתוך ' + TOTAL + '). אפשר לשנות ולשמור שוב בכל זמן.', 'ok');
+  } catch (e) {
+    status(e && e.code === 'invalid_argument' ? 'אין לך הרשאת שמירה בדף הזה.' : 'השמירה נכשלה. נסה שוב בעוד רגע.', 'err');
+  } finally { btn.disabled = false; }
+};
+// draft first, then saved picks from the database
+try { const d = JSON.parse(localStorage.getItem('picks-draft') || 'null'); if (d) { apply(d); dirty = true; } } catch (e) {}
+render(false);
+(async () => {
+  const timer = setTimeout(() => status('לא מצליח להגיע לשמירה כרגע. הבחירות נשמרות בינתיים בטלפון.', 'err'), 10000);
+  try {
+    db = window.claude && window.claude.use ? await window.claude.use('db') : null;
+    if (!db) { clearTimeout(timer); status('השמירה לא זמינה בתצוגה הזו.', 'err'); return; }
+    const snap = await db.doc('picks/orel').get();
+    clearTimeout(timer);
+    if (snap.exists && !dirty) { apply(snap.data()); render(false); const t = new Date(snap.data().savedAt); status('הבחירות ששמרת ב-' + t.toLocaleString('he-IL') + ' נטענו.', 'ok'); }
+    else if (!dirty) status('עוד לא נשמרו בחירות.', '');
+    else render(false);
+  } catch (e) { clearTimeout(timer); status('לא הצלחתי לטעון בחירות קודמות.', 'err'); }
+})();
+// 3D armour viewer: load only when its section comes near the screen
+let started = false;
+const go = () => {
+  if (started) return; started = true;
+  window.TANK_ASSETS = { rig: 'a/char_tank_rig.fbx', rod: 'a/char_tank_weapon.txt', body: 'a/char_tank_static_body_color.png', smoke: 'a/smoke.png', flash: 'a/flash.png', ember: 'a/ember.png', wisp: 'a/wisp.png', runes: 'a/runes.png', crack: 'a/crack.png', runecircle: 'a/runecircle.png', glow: 'a/glow.png' };
+  const load = (src, mod) => new Promise((ok, bad) => { const s = document.createElement('script'); if (mod) s.type = 'module'; s.src = src; s.onload = ok; s.onerror = bad; document.body.append(s); });
+  load('ways.js').then(() => load('a/rig.js')).then(() => load('a/armour.js')).then(() => load('armour.js', true))
+    .catch(() => { const l = $('#loading'); if (l) l.textContent = 'לא הצלחתי לטעון את התלת-ממד. אפשר לפתוח את הדף המלא בקישור למעלה.'; });
+};
+const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { go(); io.disconnect(); } }, { rootMargin: '600px' });
+io.observe($('#armour'));
+}
+</script>
+
+</body></html>

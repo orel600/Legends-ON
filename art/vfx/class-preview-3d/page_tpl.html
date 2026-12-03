@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<style>
+:root{--bg:{{BG}};--panel:{{PANEL}};--line:{{LINE}};--ink:#eef0f8;--dim:#9aa0b8;--acc:{{ACCENT}};--acc2:{{ACCENT2}}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+body{background:radial-gradient(1200px 500px at 50% -200px,color-mix(in srgb,var(--acc) 22%,transparent),transparent),var(--bg)}
+main{max-width:1180px;margin:0 auto;padding:18px 16px 60px}
+header h1{margin:6px 0 4px;font-size:26px;letter-spacing:.2px}
+header h1 span{color:var(--acc2)}
+header p{margin:0 0 10px;color:var(--dim);max-width:900px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0 14px}
+button{font:inherit;cursor:pointer}
+#soundbtn{background:var(--acc);color:#fff;border:0;border-radius:999px;padding:7px 14px;font-weight:600}
+.note{font-size:13px;color:var(--dim)}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;margin:0 0 22px}
+.box h2{margin:0 0 6px;font-size:18px}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.chip{display:inline-flex;align-items:center;gap:6px;background:#0000;border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:5px 11px;font-size:13px}
+.chip i{display:inline-block;width:26px;height:12px;border-radius:4px}
+.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+#view{width:100%;aspect-ratio:16/10;display:block;border-radius:10px;background:#000;touch-action:pan-y}
+#cap{margin:6px 0 0;color:var(--dim);font-size:13px}
+.move{margin:0 0 26px}
+.mh{display:flex;gap:10px;align-items:flex-start;margin:0 0 8px}
+.mid{background:var(--acc);color:#fff;font-weight:700;border-radius:8px;padding:3px 8px;font-size:14px;margin-top:3px}
+.mh h2{margin:0;font-size:18px}.mh h2 small{color:var(--dim);font-weight:400;font-size:13px;direction:ltr;unicode-bidi:isolate}
+.mh p{margin:2px 0 0;color:var(--dim);font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media (max-width:860px){.grid{grid-template-columns:1fr}}
+.card{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.fig{position:relative}.fig canvas{width:100%;aspect-ratio:16/10;display:block;background:#000}
+.pc{position:absolute;bottom:4px;left:6px;font-size:11px;color:#fff9;direction:rtl}
+.cap{padding:8px 10px 10px;display:grid;grid-template-columns:auto 1fr;gap:4px 8px;align-items:start}
+.cap b{color:var(--acc2);font-size:13px;direction:ltr}
+.cap h3{margin:0;font-size:15px}.cap p{margin:2px 0 0;font-size:12px;color:var(--dim)}
+.cap button{grid-column:1/-1;background:#ffffff10;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:6px}
+.cap button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.cap a.vid{grid-column:1/-1;color:var(--acc2);font-size:13px;text-decoration:none}
+.cap a.vid[hidden]{display:none}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:5;font-size:17px;color:var(--dim)}
+footer{color:var(--dim);font-size:13px;border-top:1px solid var(--line);padding-top:12px}
+footer b{color:var(--ink)}
+</style>
+</head>
+<body>
+<div id="loading">טוען את {{HE}}, הנשק והסט…</div>
+<main>
+<header>
+<h1>אפקטים ל<span>{{HE}}</span>: {{N}} מהלכים × 3 סגנונות</h1>
+<p>{{LEAD}}</p>
+<p class="note">כל מכה בנויה כמו בטנק: חלקיקים, פליפבוק, שובל וקרן, טבעות וגלים, ואפקט מסך. יש עצירה קטנה ברגע הפגיעה, רעידת מצלמה, הכנה לפני המכה, פגיעה בכמה שכבות וסימנים שנשארים על הרצפה. ליבה שחורה עם שוליים בצבע.</p>
+<div class="bar"><button id="soundbtn" type="button" aria-pressed="true">🔊 סאונד פועל</button><span class="note">הסאונד כאן זמני, רק מקבצים שכבר יש לנו. סאונד אמיתי נעשה אחרי שתבחר מתקפות.</span></div>
+</header>
+<section class="box">
+<h2>הסט של {{HE}}</h2>
+<p class="note">בחר צבע לסט. גם המכות בכל הדף מקבלות את הצבע שלו. אפשר לגרור את הדמות כדי לסובב.</p>
+<div class="row" id="ways"></div>
+<div class="row" id="modes"></div>
+<div class="row" id="styles"></div>
+<canvas id="view" width="960" height="600"></canvas>
+<p id="cap"></p>
+</section>
+<div id="moves"></div>
+<footer>
+<p><b>איך בוחרים:</b> סמן את הסגנון שאתה הכי אוהב לכל מהלך בדף הבחירות, ואת צבע הסט. אחרי הבחירה בונים את זה במשחק אחד לאחד, ואז עושים סאונד אמיתי.</p>
+<p><b>תזכורת:</b> כדי שניר יראה את הדף, לחץ Share ושתף אותו עם nirmoran1@gmail.com כעורך.</p>
+</footer>
+</main>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script>window.CLS_KEY='{{KEY}}';window.CLS_ASSETS={{ASSETS}};</script>
+<script src="a/assets.js"></script>
+<script src="snd.js"></script>
+<script type="module" src="page.js"></script>
+</body>
+</html>
