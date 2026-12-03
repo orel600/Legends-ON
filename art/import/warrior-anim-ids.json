@@ -1,0 +1,139 @@
+{
+  "creator": "group 1009357979 (LegendsOn)",
+  "uploaded": "2026-12-03",
+  "source": "art/warrior-fx-assets @ 84aa31e",
+  "animations": {
+    "AnimationConfig.AssetIds.Warrior_Combo3_Hit1_Recover": {
+      "file": "art/char/warrior/anims/kfs/Warrior_Combo3_Hit1_Recover.rbxmx",
+      "animationId": "rbxassetid://139086303219234"
+    },
+    "AnimationConfig.AssetIds.Warrior_Combo3_Hit1_Strike": {
+      "file": "art/char/warrior/anims/kfs/Warrior_Combo3_Hit1_Strike.rbxmx",
+      "animationId": "rbxassetid://95074486282977"
+    },
+    "AnimationConfig.AssetIds.Warrior_Combo3_Hit1_Windup": {
+      "file": "art/char/warrior/anims/kfs/Warrior_Combo3_Hit1_Windup.rbxmx",
+      "animationId": "rbxassetid://96806553765557"
+    },
+    "AnimationConfig.AssetIds.Warrior_Combo3_Hit2_Recover": {
+      "file": "art/char/warrior/anims/kfs/Warrior_Combo3_Hit2_Recover.rbxmx",
+      "animationId": "rbxassetid://136163132246821"
+    },
+    "AnimationConfig.AssetIds.Warrior_Combo3_Hit2_Strike": {
+      "file": "art/char/warrior/anims/kfs/Warrior_Combo3_Hit2_Strike.rbxmx",
+      "animationId": "rbxassetid://106722312818518"
+    },
+    "AnimationConfig.AssetIds.Warrior_Combo3_Hit2_Windup": {
+      "file": "art/char/warrior/anims/kfs/Warrior_Combo3_Hit2_Windup.rbxmx",
+      "animationId": "rbxassetid://131797015454269"
+    },
+    "AnimationConfig.AssetIds.Warrior_Combo3_Hit3_Recover": {
+      "file": "art/char/warrior/anims/kfs/Warrior_Combo3_Hit3_Recover.rbxmx",
+      "animationId": "rbxassetid://100935474137520"
+    },
+    "AnimationConfig.AssetIds.Warrior_Combo3_Hit3_Strike": {
+      "file": "art/char/warrior/anims/kfs/Warrior_Combo3_Hit3_Strike.rbxmx",
+      "animationId": "rbxassetid://136462095117890"
+    },
+    "AnimationConfig.AssetIds.Warrior_Combo3_Hit3_Windup": {
+      "file": "art/char/warrior/anims/kfs/Warrior_Combo3_Hit3_Windup.rbxmx",
+      "animationId": "rbxassetid://85230626080955"
+    },
+    "AnimationConfig.AssetIds.Warrior_Guard_Loop": {
+      "file": "art/char/warrior/anims/kfs/Warrior_Guard_Loop.rbxmx",
+      "animationId": "rbxassetid://118645005786691"
+    },
+    "AnimationConfig.AssetIds.Warrior_Guard_Raise": {
+      "file": "art/char/warrior/anims/kfs/Warrior_Guard_Raise.rbxmx",
+      "animationId": "rbxassetid://117718822093010"
+    },
+    "AnimationConfig.AssetIds.Warrior_Idle": {
+      "file": "art/char/warrior/anims/kfs/Warrior_Idle.rbxmx",
+      "animationId": "rbxassetid://82191681998588"
+    },
+    "AnimationConfig.AssetIds.Warrior_Lunge_Recover": {
+      "file": "art/char/warrior/anims/kfs/Warrior_Lunge_Recover.rbxmx",
+      "animationId": "rbxassetid://125429572586313"
+    },
+    "AnimationConfig.AssetIds.Warrior_Lunge_Strike": {
+      "file": "art/char/warrior/anims/kfs/Warrior_Lunge_Strike.rbxmx",
+      "animationId": "rbxassetid://117923834697618"
+    },
+    "AnimationConfig.AssetIds.Warrior_Lunge_Windup": {
+      "file": "art/char/warrior/anims/kfs/Warrior_Lunge_Windup.rbxmx",
+      "animationId": "rbxassetid://86465772976634"
+    },
+    "AnimationConfig.AssetIds.Warrior_Parry_Recover": {
+      "file": "art/char/warrior/anims/kfs/Warrior_Parry_Recover.rbxmx",
+      "animationId": "rbxassetid://72587004622436"
+    },
+    "AnimationConfig.AssetIds.Warrior_Parry_Strike": {
+      "file": "art/char/warrior/anims/kfs/Warrior_Parry_Strike.rbxmx",
+      "animationId": "rbxassetid://84313187834863"
+    },
+    "AnimationConfig.AssetIds.Warrior_Parry_Windup": {
+      "file": "art/char/warrior/anims/kfs/Warrior_Parry_Windup.rbxmx",
+      "animationId": "rbxassetid://97050590472321"
+    },
+    "AnimationConfig.AssetIds.Warrior_Run": {
+      "file": "art/char/warrior/anims/kfs/Warrior_Run.rbxmx",
+      "animationId": "rbxassetid://138213823431650"
+    },
+    "AnimationConfig.AssetIds.Warrior_Skill_BattleCry_Recover": {
+      "file": "art/char/warrior/anims/kfs/Warrior_Skill_BattleCry_Recover.rbxmx",
+      "animationId": "rbxassetid://92832648573053"
+    },
+    "AnimationConfig.AssetIds.Warrior_Skill_BattleCry_Strike": {
+      "file": "art/char/warrior/anims/kfs/Warrior_Skill_BattleCry_Strike.rbxmx",
+      "animationId": "rbxassetid://113115214753391"
+    },
+    "AnimationConfig.AssetIds.Warrior_Skill_BattleCry_Windup": {
+      "file": "art/char/warrior/anims/kfs/Warrior_Skill_BattleCry_Windup.rbxmx",
+      "animationId": "rbxassetid://100181410480163"
+    },
+    "AnimationConfig.AssetIds.Warrior_Skill_Skyfall_Recover": {
+      "file": "art/char/warrior/anims/kfs/Warrior_Skill_Skyfall_Recover.rbxmx",
+      "animationId": "rbxassetid://90506108183732"
+    },
+    "AnimationConfig.AssetIds.Warrior_Skill_Skyfall_Strike": {
+      "file": "art/char/warrior/anims/kfs/Warrior_Skill_Skyfall_Strike.rbxmx",
+      "animationId": "rbxassetid://79203269046171"
+    },
+    "AnimationConfig.AssetIds.Warrior_Skill_Skyfall_Windup": {
+      "file": "art/char/warrior/anims/kfs/Warrior_Skill_Skyfall_Windup.rbxmx",
+      "animationId": "rbxassetid://115402868148401"
+    },
+    "AnimationConfig.AssetIds.Warrior_Skill_Whirlwind_Recover": {
+      "file": "art/char/warrior/anims/kfs/Warrior_Skill_Whirlwind_Recover.rbxmx",
+      "animationId": "rbxassetid://135335810879893"
+    },
+    "AnimationConfig.AssetIds.Warrior_Skill_Whirlwind_Strike": {
+      "file": "art/char/warrior/anims/kfs/Warrior_Skill_Whirlwind_Strike.rbxmx",
+      "animationId": "rbxassetid://123758932804596"
+    },
+    "AnimationConfig.AssetIds.Warrior_Skill_Whirlwind_Windup": {
+      "file": "art/char/warrior/anims/kfs/Warrior_Skill_Whirlwind_Windup.rbxmx",
+      "animationId": "rbxassetid://130416818277349"
+    },
+    "AnimationConfig.AssetIds.Warrior_Whirlwind_ChargeHold": {
+      "file": "art/char/warrior/anims/kfs/Warrior_Whirlwind_ChargeHold.rbxmx",
+      "animationId": "rbxassetid://84638833809689"
+    },
+    "AnimationConfig.AssetIds.Warrior_Whirlwind_ChargeStart": {
+      "file": "art/char/warrior/anims/kfs/Warrior_Whirlwind_ChargeStart.rbxmx",
+      "animationId": "rbxassetid://127180750288999"
+    },
+    "AnimationConfig.AssetIds.Warrior_Whirlwind_Release_Recover": {
+      "file": "art/char/warrior/anims/kfs/Warrior_Whirlwind_Release_Recover.rbxmx",
+      "animationId": "rbxassetid://76742622210107"
+    },
+    "AnimationConfig.AssetIds.Warrior_Whirlwind_Release_Strike": {
+      "file": "art/char/warrior/anims/kfs/Warrior_Whirlwind_Release_Strike.rbxmx",
+      "animationId": "rbxassetid://95530613960836"
+    },
+    "AnimationConfig.AssetIds.Warrior_Whirlwind_Release_Windup": {
+      "file": "art/char/warrior/anims/kfs/Warrior_Whirlwind_Release_Windup.rbxmx",
+      "animationId": "rbxassetid://109289487864269"
+    }
+  }
+}
