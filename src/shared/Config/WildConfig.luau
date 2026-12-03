@@ -107,7 +107,7 @@ local WildConfig = {
 			-- WildPackService; one spitter instead of two (spit always lands, from 40 studs).
 			Groups = { { Type = "W5", Count = 1 }, { Type = "W2", Count = 1 } },
 			NightExtra = { Type = "W5", Count = 1 },
-			HealthScale = 0.7, -- Zora 2 (Asta's run 2.12): chapter 2's first real camp was a wall at level 4
+			HealthScale = 0.85, -- Asta 3.12: 0.7 cleared in ~6 s at level 5 (too easy); Zora 2 (Asta's run 2.12): chapter 2's first real camp was a wall at level 4
 			DamageScale = 0.5, -- whole pack, leader and split halves too: ~8-12 HP/s with all three on you
 			ClearCoins = 25,
 			Color = C(120, 70, 140),
@@ -119,6 +119,9 @@ local WildConfig = {
 			Groups = { { Type = "W9", Count = 1 }, { Type = "W1", Count = 2 } },
 			NightExtra = { Type = "W3", Count = 1 },
 			HealthScale = 0.6, -- a solo player can take the brute
+			-- Asta 3.12: two brutes (leader + member) took a level-6 hero from full HP to dead in 10 s, after
+			-- 7-11 s camps. Now chapter 3's first step, so it hits softer: a hard fight, not a wall.
+			DamageScale = 0.55,
 			ClearCoins = 60,
 			Color = C(60, 60, 70),
 		},

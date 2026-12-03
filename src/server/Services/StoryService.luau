@@ -323,6 +323,18 @@ local function mirror(player: Player)
 		player:SetAttribute("StoryObject", nil)
 		return
 	end
+	-- Asta 3.12: the Elder step that the tutorial completes showed "Talk to Elder Maren 290m" for ~9 s
+	-- after "You're ready", then finished by itself (players walked off the wrong way). Until then the
+	-- tutorial owns the goal: show no story line.
+	local tutorial = player:GetAttribute("TutorialStep")
+	if step.DoneByTutorial and (type(tutorial) ~= "number" or tutorial <= UiConfig.Tutorial.DoneStep) then
+		player:SetAttribute("StoryLine", nil)
+		player:SetAttribute("StoryLocked", nil)
+		player:SetAttribute("StoryTarget", nil)
+		player:SetAttribute("StoryNpc", nil)
+		player:SetAttribute("StoryObject", nil)
+		return
+	end
 	local p = progressOf(player, s, step)
 	player:SetAttribute("StoryLine", `{index}|{chapter.Title}|{step.Text}|{p}|{goalOf(step)}`)
 	player:SetAttribute("StoryLocked", nil)
@@ -417,7 +429,7 @@ local function completeStep(player: Player, s: Saved, step: Step)
 	local ifCleared = step.SayIfCleared
 	local clears = recentClears[player]
 	local clearedAt = if ifCleared and clears then clears[ifCleared.Camp] else nil
-	if ifCleared and clearedAt and os.clock() - clearedAt < WildConfig.RespawnSeconds then
+	if ifCleared and clearedAt and os.clock() - clearedAt < Cfg.RecentClearSeconds then
 		lines = ifCleared.Say
 	end
 	say(player, lines)
@@ -655,7 +667,7 @@ local function tick()
 				else nil
 			if at and within(player, at, step.Radius or 12) then
 				completeStep(player, s, step)
-			elseif clearedAt and (step.Goal or 1) <= 1 and os.clock() - clearedAt < WildConfig.RespawnSeconds then
+			elseif clearedAt and (step.Goal or 1) <= 1 and os.clock() - clearedAt < Cfg.RecentClearSeconds then
 				recentClears[player][step.Camp :: string] = nil -- one clear counts once
 				completeStep(player, s, step)
 			elseif step.Kind == "Boss" then

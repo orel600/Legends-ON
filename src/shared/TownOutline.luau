@@ -117,4 +117,120 @@ function TownOutline.offset(dist: number): { Vector3 }
 	return out
 end
 
+-- ===== Goal routing (Asta 3.12: story arrows pointed straight through the walls and the moat) =====
+-- route(from, to) answers where an arrow should point now: the goal itself when the straight line is
+-- free, else the gate (leaving or entering the town) or a corner of a ring just outside the moat.
+local R = TownConfig.Route
+local blockRing = TownOutline.offset(R.BlockStuds) -- the outer moat bank
+local cornerRing = TownOutline.offset(R.CornerStuds) -- waypoints, a little further out
+local gateIn = Vector3.new(0, 0, O.GateZ + R.GateInside)
+local gateOut = Vector3.new(0, 0, O.GateZ - R.GateOutside)
+
+local function flat(p: Vector3): Vector3
+	return Vector3.new(p.X, 0, p.Z)
+end
+
+-- Does the flat segment a-b cross c-d? Strictly inside a-b, but c-d's ends count: a line through a
+-- ring vertex must not slip between its two edges.
+local function cross(a: Vector3, b: Vector3, c: Vector3, d: Vector3): boolean
+	local r = b - a
+	local q = d - c
+	local den = r.X * q.Z - r.Z * q.X
+	if math.abs(den) < 1e-9 then
+		return false
+	end
+	local w = c - a
+	local t = (w.X * q.Z - w.Z * q.X) / den
+	local u = (w.X * r.Z - w.Z * r.X) / den
+	return t > 1e-4 and t < 1 - 1e-4 and u >= -1e-6 and u <= 1 + 1e-6
+end
+
+-- Does a-b cross this ring anywhere but the gate opening (Gate.Width; the gatehouse front is wall)?
+local function crossesRing(a: Vector3, b: Vector3, ring: { Vector3 }): boolean
+	local n = #ring
+	local half = TownConfig.Gate.Width / 2 - 1
+	for i, e in edges do
+		local c, d = ring[i], ring[i % n + 1]
+		if e.gate then
+			if cross(a, b, c, Vector3.new(half, 0, c.Z)) or cross(a, b, Vector3.new(-half, 0, d.Z), d) then
+				return true
+			end
+		elseif cross(a, b, c, d) then
+			return true
+		end
+	end
+	return false
+end
+
+-- Is the straight line a-b blocked by the wall or the moat?
+local function blocked(a: Vector3, b: Vector3): boolean
+	return crossesRing(a, b, blockRing) or crossesRing(a, b, points)
+end
+
+-- Waypoints: the corners round the moat plus both sides of the gate; which pairs see each other is fixed.
+local nodes: { Vector3 } = table.clone(cornerRing)
+table.insert(nodes, gateOut)
+table.insert(nodes, gateIn)
+local sees: { { boolean } } = {}
+for i, a in nodes do
+	sees[i] = {}
+	for j, b in nodes do
+		sees[i][j] = i ~= j and not blocked(a, b)
+	end
+end
+
+-- Where an arrow at `fromWorld` should point on the way to `toWorld`: the goal itself when the straight
+-- line is free, else the first waypoint of the shortest way round (through the gate in or out).
+-- Cheap enough for a few calls a second (about 30 waypoints).
+function TownOutline.route(fromWorld: Vector3, toWorld: Vector3): Vector3
+	local from, to = flat(fromWorld), flat(toWorld)
+	if not blocked(from, to) then
+		return toWorld
+	end
+	local n = #nodes
+	local dist: { number } = {}
+	local first: { number } = {} -- the first waypoint on the best way to each node
+	local done: { boolean } = {}
+	local toSees: { boolean } = {}
+	for i, p in nodes do
+		toSees[i] = not blocked(p, to)
+		local d = (p - from).Magnitude
+		-- a waypoint you are standing on is passed: never point back at it
+		if d > R.ReachStuds and not blocked(from, p) then
+			dist[i], first[i] = d, i
+		else
+			dist[i] = math.huge
+		end
+	end
+	local best, bestFirst = math.huge, 0
+	for _ = 1, n do
+		local u, du = 0, math.huge
+		for i = 1, n do
+			if not done[i] and dist[i] < du then
+				u, du = i, dist[i]
+			end
+		end
+		if u == 0 or du >= best then
+			break
+		end
+		done[u] = true
+		if toSees[u] and du + (nodes[u] - to).Magnitude < best then
+			best, bestFirst = du + (nodes[u] - to).Magnitude, first[u]
+		end
+		for v = 1, n do
+			if not done[v] and sees[u][v] then
+				local dv = du + (nodes[u] - nodes[v]).Magnitude
+				if dv < dist[v] then
+					dist[v], first[v] = dv, first[u]
+				end
+			end
+		end
+	end
+	if bestFirst == 0 then
+		return toWorld -- no way round found: the plain direction is the best we can say
+	end
+	local p = nodes[bestFirst]
+	return Vector3.new(p.X, toWorld.Y, p.Z)
+end
+
 return TownOutline
