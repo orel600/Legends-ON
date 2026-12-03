@@ -15,6 +15,7 @@ local CombatVFXConfig = require(ReplicatedStorage.Shared.Config.CombatVFXConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
 local HeroPose = require(script.Parent.HeroPose)
 local WarriorFX = require(script.Parent.VFX.WarriorFX)
+local TankFX = require(script.Parent.VFX.TankFX)
 
 local CombatVFX = {}
 
@@ -96,7 +97,11 @@ local function emitOnWeapons(
 end
 
 local function onAttack(attacker: Model, actionId: string)
-	if not Players:GetPlayerFromCharacter(attacker) or WarriorFX.owns(attacker, actionId) then
+	if
+		not Players:GetPlayerFromCharacter(attacker)
+		or WarriorFX.owns(attacker, actionId)
+		or TankFX.owns(attacker, actionId)
+	then
 		return
 	end
 	local action = Actions.get(actionId)
@@ -143,6 +148,7 @@ local function onHit(payload: { [string]: any })
 		or typeof(target) ~= "Instance"
 		or not target:IsA("Model")
 		or WarriorFX.ownsHit(payload) -- WarriorFX plays this impact
+		or TankFX.ownsHit(payload) -- TankFX plays this impact
 	then
 		return
 	end
