@@ -8,7 +8,8 @@ Commands:
   download <place_id> <out.rbxl> [version]        current (or a given) place file (to keep Studio-only models)
   save <universe_id> <place_id> <file.rbxl>       saves a version (versionType=Saved, players see nothing)
   publish <universe_id> <place_id> <file.rbxl>    PUBLISHES to players; refuses unless ALLOW_PUBLISH=yes
-  smoke <universe_id> <place_id> <version|latest> runs tests/cloud/smoke.luau in Roblox's cloud
+  smoke <universe_id> <place_id> <version|latest> [--main-code]  runs tests/cloud/smoke.luau in Roblox's cloud
+      (--main-code: the place has main's code, not this PR's; a service new in the PR only warns)
 """
 
 import gzip
@@ -138,8 +139,9 @@ def boot_order():
     return "local BOOT = {\n\t" + ",\n\t".join(steps) + ",\n}\n"
 
 
-def smoke(universe_id, place_id, version):
-    script = boot_order() + open("tests/cloud/smoke.luau", encoding="utf-8").read()
+def smoke(universe_id, place_id, version, main_code=False):
+    prelude = "local MAIN_CODE = true\n" if main_code else ""
+    script = prelude + boot_order() + open("tests/cloud/smoke.luau", encoding="utf-8").read()
     body = json.dumps({"script": script, "timeout": "300s"}).encode()
     where = f"{BASE}/cloud/v2/universes/{universe_id}/places/{place_id}"
     if version != "latest":
@@ -198,6 +200,8 @@ def main():
         upload(args[1], args[2], args[3], "Published", "publish")
     elif command == "smoke" and len(args) == 4:
         smoke(args[1], args[2], args[3])
+    elif command == "smoke" and len(args) == 5 and args[4] == "--main-code":
+        smoke(args[1], args[2], args[3], main_code=True)
     else:
         fail(__doc__)
 

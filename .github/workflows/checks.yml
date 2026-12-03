@@ -84,4 +84,4 @@ jobs:
         run: python3 tools/ci/roblox_cloud.py smoke "$UNIVERSE_ID" "$CI_PLACE_ID" "${{ steps.save.outputs.version }}"
       - name: Cloud test on the test place's current version (no CI place; nothing saved)
         if: steps.ready.outputs.go == 'main'
-        run: python3 tools/ci/roblox_cloud.py smoke "$UNIVERSE_ID" "$TEST_PLACE_ID" latest
+        run: python3 tools/ci/roblox_cloud.py smoke "$UNIVERSE_ID" "$TEST_PLACE_ID" latest --main-code
