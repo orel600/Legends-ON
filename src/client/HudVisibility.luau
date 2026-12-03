@@ -6,6 +6,8 @@
 -- Phones also hide UiConfig.Tutorial.HideOnPhoneUntilDone until the first-time tutorial is done.
 -- Quest lines (Hud.HideUnderTopBanner) step aside while the boss bar or a chapter banner shows,
 -- and (Hud.HideUnderSideCard) while the forge or shop card is open.
+-- The Menu / Class / Skills / Book / Gear / Map buttons (Hud.HideUnderDailyCard) step aside while
+-- the daily reward card is open.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -109,6 +111,8 @@ function HudVisibility.start()
 	-- jump button, the Menu button, any new HUD), switched back on when it closes (audit 30.11: the
 	-- buttons drew over the class cards on phones).
 	local hiddenByModal: { [ScreenGui]: boolean } = {}
+	-- The menu-button guis switched off under the daily card, switched back on when it closes.
+	local hiddenByDaily: { [ScreenGui]: boolean } = {}
 	RunService.RenderStepped:Connect(function()
 		local modal = HudVisibility.modalOpen()
 		local step = player:GetAttribute("TutorialStep")
@@ -138,6 +142,22 @@ function HudVisibility.start()
 			if screen and screen:IsA("ScreenGui") and screen.Enabled ~= wanted then
 				screen.Enabled = wanted
 			end
+		end
+		if not modal and shown(gui, "DailyCard", "Card") then
+			for _, name in UiConfig.Hud.HideUnderDailyCard do
+				local screen = gui:FindFirstChild(name)
+				if screen and screen:IsA("ScreenGui") and screen.Enabled and not keepDuringModal(gui, screen) then
+					screen.Enabled = false
+					hiddenByDaily[screen] = true
+				end
+			end
+		elseif next(hiddenByDaily) then
+			for screen in hiddenByDaily do
+				if screen.Parent then
+					screen.Enabled = true
+				end
+			end
+			table.clear(hiddenByDaily)
 		end
 		if modal then
 			for _, child in gui:GetChildren() do
