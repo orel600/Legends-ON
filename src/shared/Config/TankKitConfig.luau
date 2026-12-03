@@ -192,6 +192,9 @@ local TankKitConfig = {
 		-- the part's centre, on the ball axis, opposite the "BallGlow" Attachment
 		-- (assets/char/tank/char_tank_rod_bounds.json: grip_centre_x -2.225 - centre -0.1884).
 		TemplateGripFromPart = 2.0366,
+		-- true while Rod.rbxmx's BallGlow and Grip attachments sit on the wrong ends (authored with the
+		-- ball at +X; the mesh's ball is at -X in Roblox). False once ARI mirrors them in the file.
+		TemplateAttachmentsMirrored = true,
 		-- In the hands the chain hangs between the two rings (a visible rope of this length: slack,
 		-- or taut when the fists are 3.8+ apart). The back's straight chain part hides meanwhile.
 		HandChainLength = 3.8,

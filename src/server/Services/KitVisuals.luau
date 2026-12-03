@@ -119,6 +119,16 @@ local function buildRod(name: string, cframe: CFrame, parent: Instance): Model
 		-- the rod's logical frame (middle, +X = ball) is its pivot: attachTank poses every part from
 		-- it (QUINN 12.03: left at the template's old pivot, the fists closed on the ball)
 		rod.WorldPivot = cframe
+		-- The template's BallGlow (head glow, ball) and Grip attachments were authored in Blender space
+		-- (ball +X), but in Roblox the mesh's ball is at -X: the same mirror the 180 turn fixes on the
+		-- back (Orel 12.03: the fists held the ball end). Mirrored here until Rod.rbxmx is fixed.
+		if Visuals.TemplateAttachmentsMirrored then
+			for _, d in rod:GetDescendants() do
+				if d:IsA("Attachment") and (d.Name == "BallGlow" or d.Name == "Grip") then
+					d.Position = Vector3.new(-d.Position.X, d.Position.Y, d.Position.Z)
+				end
+			end
+		end
 		rod.Parent = parent
 		return rod
 	end
