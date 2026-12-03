@@ -251,9 +251,14 @@ local function stepToward(target: Model)
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = { character }
 	params.RespectCanCollide = true
-	local level = root.Position.Y - root.Size.Y / 2 - humanoid.HipHeight -- the floor you stand on
+	-- the floor you stand on: a ray straight down (the real floor, whatever the rig's HipHeight;
+	-- root size + HipHeight is only the fallback)
+	local standDepth = root.Size.Y / 2 + humanoid.HipHeight
+	local ground = workspace:Raycast(root.Position, Vector3.new(0, -(standDepth + 1), 0), params)
+	local level = if ground then ground.Position.Y else root.Position.Y - standDepth
 	local top = root.Position.Y + 1
 	local settled = false
+	local lastHit: RaycastResult? = nil
 	for _ = 1, cfg.MaxStairs + 1 do
 		local bottom = level + cfg.FloorClearance
 		if top - bottom < 0.5 then
@@ -271,6 +276,7 @@ local function stepToward(target: Model)
 		-- than the probe start would let it fall through to the floor behind)
 		local probeAt = Vector3.new(hit.Position.X, top, hit.Position.Z) + direction * 0.2
 		local probe = workspace:Raycast(probeAt, Vector3.new(0, -(top - bottom + 0.2), 0), params)
+		lastHit = hit
 		local rise = if probe and probe.Instance == hit.Instance then probe.Position.Y - level else math.huge
 		if rise > cfg.MaxStepUp or rise < 0.05 then
 			step = hit.Distance - cfg.WallGap
@@ -283,7 +289,11 @@ local function stepToward(target: Model)
 		level += rise -- a stair: look again from on top of it
 	end
 	if not settled then
-		return -- more stairs than one swing climbs
+		-- more stairs than one swing climbs: step up to the last one met instead of not at all
+		step = if lastHit then lastHit.Distance - cfg.WallGap else 0
+		if step < cfg.MinStuds then
+			return
+		end
 	end
 	-- ground under the landing spot (no sliding off ledges)
 	local below = humanoid.HipHeight + root.Size.Y / 2 + cfg.LedgeDrop
