@@ -30,14 +30,14 @@ local NirFxConfig = {
 	OwnPostOnly = true, -- screen tint / contrast / shake only for YOUR own casts and hits
 
 	Textures = {
-		Ember = "", -- T_Ember.png, a spark (one image)
-		Flash = "", -- FB_Flash.png, 4x4 flipbook (a star flash that grows and fades)
-		Flame = "", -- FB_Flame.png, 4x4 flipbook
-		Smoke = "", -- FB_Smoke.png, 4x4 flipbook (dark smoke: normal blend)
-		Wisp = "", -- FB_Wisp.png, 4x4 flipbook
-		Icons = "", -- AT_Icons.png, 4x4 atlas: 0 eye, 1 crosshair, 2 drop, 3 shield, 4 fangs, 5 gem, 6 plus, 7 star
-		Frost = "", -- T_Frost.png, a frost star (ground decal)
-		Glow = "", -- T_Glow.png, a soft round glow
+		Ember = "rbxassetid://101405506310102", -- T_Ember.png, a spark (one image)
+		Flash = "rbxassetid://95883280933272", -- FB_Flash.png, 4x4 flipbook (a star flash that grows and fades)
+		Flame = "rbxassetid://121142824702022", -- FB_Flame.png, 4x4 flipbook
+		Smoke = "rbxassetid://107086790888016", -- FB_Smoke.png, 4x4 flipbook (dark smoke: normal blend)
+		Wisp = "rbxassetid://119602524396260", -- FB_Wisp.png, 4x4 flipbook
+		Icons = "rbxassetid://85351439358567", -- AT_Icons.png, 4x4 atlas: 0 eye, 1 crosshair, 2 drop, 3 shield, 4 fangs, 5 gem, 6 plus, 7 star
+		Frost = "rbxassetid://117260791495688", -- T_Frost.png, a frost star (ground decal)
+		Glow = "rbxassetid://102717221507852", -- T_Glow.png, a soft round glow
 	},
 
 	-- Orel's colours: black, red, white, cyan, blue, purple (no orange in attacks).
