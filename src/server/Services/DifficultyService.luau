@@ -46,6 +46,11 @@ local function creatureDamage(target: HealthService.Combatant, amount: number, i
 	if not attacker or attacker.team == "Players" then
 		return amount
 	end
+	-- arena creatures only: open-world ones (negative RunId) keep normal damage during a run (audit 2.12)
+	local runId = info.attacker:GetAttribute("RunId")
+	if type(runId) ~= "number" or runId < 0 then
+		return amount
+	end
 	return amount * scale
 end
 

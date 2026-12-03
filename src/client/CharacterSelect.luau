@@ -14,6 +14,7 @@ local SelectChoices = require(ReplicatedStorage.Shared.SelectChoices)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 local UiKit = require(script.Parent.UiKit) -- Gauche: rounded panels, class colours, gold selection
+local RunView = require(script.Parent.RunView)
 
 local localPlayer = Players.LocalPlayer
 
@@ -42,7 +43,7 @@ end
 
 -- May the panel be opened now? (start area, or the room-transition pause when Q3 = BetweenRooms)
 local function canOpen(): boolean
-	local state = ReplicatedStorage:GetAttribute("Stage_State")
+	local state = RunView.state() -- only the run's own players are held to the run's rules
 	if state == nil or state == "Idle" then
 		return true
 	end

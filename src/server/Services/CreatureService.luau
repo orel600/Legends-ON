@@ -356,14 +356,17 @@ function CreatureService.bossAlive(runId: number, wave: number): boolean
 	return false
 end
 
--- Removes every creature (alive or corpse) right away.
+-- Removes every arena run creature (alive or corpse) right away. Open-world creatures (negative
+-- runId: camps, packs, elites, Gnarlhorn, the world boss) are never touched (audit 2.12 #1).
 function CreatureService.clearAll()
 	for model, creature in creatures do
-		-- Dead like despawn() makes it, or its chase slot reads as held by a living creature for
-		-- ever (QUINN 3.12: after /dbg killall, nine melee creatures waited and none attacked).
-		creature.alive = false
-		creatures[model] = nil
-		model:Destroy()
+		if creature.runId >= 0 then
+			-- Dead like despawn() makes it, or its chase slot reads as held by a living creature for
+			-- ever (QUINN 3.12: after /dbg killall, nine melee creatures waited and none attacked).
+			creature.alive = false
+			creatures[model] = nil
+			model:Destroy()
+		end
 	end
 end
 

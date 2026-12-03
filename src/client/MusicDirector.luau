@@ -25,6 +25,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
 local WorldZones = require(ReplicatedStorage.Shared.WorldZones)
 local Settings = require(script.Parent.Settings)
+local RunView = require(script.Parent.RunView)
 
 type Track = AudioConfig.Track
 
@@ -202,6 +203,9 @@ function MusicDirector.playAt(name: string, part: BasePart)
 end
 
 local function attr(name: string): any
+	if name == "Stage_State" then
+		return RunView.state() -- a run only shows for its own players (audit 2.12)
+	end
 	return ReplicatedStorage:GetAttribute(name)
 end
 

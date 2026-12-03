@@ -5,7 +5,7 @@
 -- and again when it wakes. It leaves if nobody comes near for LeaveSeconds, or after MaxAwakeSeconds.
 -- The boss is an ordinary CreatureService creature (W10 body, its AI, telegraphs and hit feel),
 -- dressed as a giant zone monster (ZoneMonsterService.wear), with powers from WildEliteService.adopt.
--- Rewards are shared: every player who hit it, or stood within RewardRange when it fell, gets coins,
+-- Rewards are shared: every player who hit it, or was in the fight within RewardRange when it fell, gets coins,
 -- XP, trophies and their own gear drops (GearLootService.dropFor). Decided here on the server only.
 
 local CollectionService = game:GetService("CollectionService")
@@ -24,6 +24,7 @@ local CreatureService = require(script.Parent.CreatureService)
 local GearLootService = require(script.Parent.GearLootService)
 local HealthService = require(script.Parent.HealthService)
 local MovementService = require(script.Parent.MovementService)
+local PlayerService = require(script.Parent.PlayerService)
 local RewardService = require(script.Parent.RewardService)
 local WildEliteService = require(script.Parent.WildEliteService)
 local ZoneMonsterService = require(script.Parent.ZoneMonsterService)
@@ -44,7 +45,9 @@ type State = {
 	reminded: boolean,
 	marker: BasePart?,
 	damage: { [Player]: number },
+	hurt: { [Player]: boolean }, -- hit BY the boss (tanking counts as fighting)
 	minionCount: number,
+	postponed: number, -- seconds the next wake was pushed back for a Gnarlhorn fight
 }
 
 local s: State = {
@@ -58,8 +61,11 @@ local s: State = {
 	reminded = false,
 	marker = nil,
 	damage = {},
+	hurt = {},
 	minionCount = 0,
+	postponed = 0,
 }
+local MAX_POSTPONE_SECONDS = 600 -- a Gnarlhorn fight delays the world boss at most this long
 
 local forced: number? = nil -- Studio test hook: this rotation index wakes next
 
@@ -175,9 +181,11 @@ local function finish()
 	s.boss = nil
 	s.reminded = false
 	table.clear(s.damage)
+	table.clear(s.hurt)
 	forced = nil
 	setClientState(nil, nil, nil)
 	s.wakeAt = nextWake(os.time())
+	s.postponed = 0
 end
 
 -- ── phases ─────────────────────────────────────────────────────────────
@@ -211,10 +219,31 @@ end
 
 -- ── rewards ────────────────────────────────────────────────────────────
 
+-- Gear still waiting for the loot fountain (LootDelaySeconds): leaving (or a shutdown) in that
+-- window puts it straight into the bag instead of losing it (audit 2.12).
+local pendingGear: { [Player]: number } = {}
+local function keepPendingGear(only: Player?)
+	for player, count in pendingGear do
+		if only == nil or player == only then
+			pendingGear[player] = nil
+			local ok, err = pcall(GearLootService.giveNow, player, Cfg.GearTier, count)
+			if not ok then
+				warn(`WorldBossService: keeping pending gear failed: {err}`)
+			end
+		end
+	end
+end
+
 local function onBossDied(boss: WorldBossConfig.Boss, model: Model, info: HealthService.DamageInfo?)
 	local root = rootOf(model)
 	local at = if root then root.Position else model:GetPivot().Position
-	local owners = playersNear(at, Cfg.RewardRange)
+	-- near it when it fell AND in the fight (hit it or got hit by it): standing by is not enough
+	local owners: { Player } = {}
+	for _, player in playersNear(at, Cfg.RewardRange) do
+		if s.damage[player] or s.hurt[player] then
+			table.insert(owners, player)
+		end
+	end
 	for player in s.damage do
 		if player.Parent and not table.find(owners, player) then
 			table.insert(owners, player)
@@ -237,15 +266,19 @@ local function onBossDied(boss: WorldBossConfig.Boss, model: Model, info: Health
 		RewardService.notify(player, fill(Cfg.Text.Slain, { name = boss.Short, coins = Cfg.Coins }))
 		local count = Cfg.GearCount + (if player == top then Cfg.TopDamageGear else 0)
 		-- Magna 8: the gear lands after the slow-motion fall and the loot fountain (BossFightFx)
+		pendingGear[player] = (pendingGear[player] or 0) + count
 		task.delay(Cfg.LootDelaySeconds, function()
-			if player.Parent then
-				GearLootService.dropFor(player, Cfg.GearTier, floor, count)
+			local left = pendingGear[player]
+			pendingGear[player] = nil
+			if left and player.Parent then
+				GearLootService.dropFor(player, Cfg.GearTier, floor, left)
 			end
 		end)
 		if player == top and Cfg.TopDamageGear > 0 and #owners > 1 then
 			RewardService.notify(player, Cfg.Text.TopDamage)
 		end
 		WildEliteService.reportKill(player, "WorldBoss")
+		RewardService.report(player, "WorldBoss", 1) -- daily quests
 	end
 	task.delay(Cfg.LootDelaySeconds, function()
 		for _, trophy in Cfg.Trophies do
@@ -321,6 +354,7 @@ local function wake()
 	s.awakeAt = os.clock()
 	s.lastNearAt = os.clock()
 	table.clear(s.damage)
+	table.clear(s.hurt)
 	if not s.marker then -- placed at the warning already (one horn, not two)
 		placeMarker(boss)
 	end
@@ -343,7 +377,15 @@ end
 local function tick()
 	local now = os.time()
 	if s.state == "Idle" then
-		if now >= s.wakeAt - Cfg.WarnSeconds then
+		if
+			now >= s.wakeAt - Cfg.WarnSeconds
+			and WildEliteService.isBossFighting()
+			and s.postponed < MAX_POSTPONE_SECONDS
+		then
+			-- a Gnarlhorn fight is on: don't cut it short, come a minute later (at most 10 minutes)
+			s.wakeAt += 60
+			s.postponed += 60
+		elseif now >= s.wakeAt - Cfg.WarnSeconds then
 			local boss = bossFor(s.wakeAt)
 			s.state = "Coming"
 			s.boss = boss
@@ -515,6 +557,7 @@ end
 function WorldBossService.start()
 	clearSpots()
 	s.wakeAt = nextWake(os.time())
+	s.postponed = 0
 	WildEliteService.setBossBlocked(function()
 		return s.state ~= "Idle"
 	end)
@@ -523,9 +566,21 @@ function WorldBossService.start()
 		if player and s.model and target.model == s.model then
 			s.damage[player] = (s.damage[player] or 0) + amount
 		end
+		local victim = target.player
+		if victim and s.model and info.attacker == s.model then
+			s.hurt[victim] = true
+		end
+	end)
+	-- registered before PlayerData.start(): runs before its leave / shutdown save
+	PlayerService.onLeave(function(player: Player)
+		keepPendingGear(player)
+	end)
+	game:BindToClose(function()
+		keepPendingGear(nil)
 	end)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		s.damage[player] = nil
+		s.hurt[player] = nil
 	end)
 	testHooks()
 	task.spawn(function()

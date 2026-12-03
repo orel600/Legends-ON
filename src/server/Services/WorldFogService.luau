@@ -127,7 +127,12 @@ function WorldFogService.start()
 	task.spawn(function()
 		while true do
 			task.wait(Cfg.CheckSeconds)
-			tick()
+			local ok, err = pcall(function()
+				tick()
+			end)
+			if not ok then
+				warn(`[WorldFog] tick failed: {err}`)
+			end
 		end
 	end)
 end

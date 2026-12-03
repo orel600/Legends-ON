@@ -89,6 +89,11 @@ local function playerDamage(target: HealthService.Combatant, amount: number, inf
 	if target.player == nil or not isCreatureHit(info) then
 		return amount
 	end
+	-- arena creatures only: open-world ones (negative RunId) are not part of the run's balance
+	local runId = if info.attacker then info.attacker:GetAttribute("RunId") else nil
+	if type(runId) ~= "number" or runId < 0 then
+		return amount
+	end
 	local scale = scaleOf(currentStage, currentPlayers, "Damage")
 	return if scale == 1 then amount else amount * scale
 end

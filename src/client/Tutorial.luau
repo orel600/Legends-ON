@@ -24,6 +24,7 @@ local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 local MusicDirector = require(script.Parent.MusicDirector)
 local TownMap = require(script.Parent.TownMap)
 local UiKit = require(script.Parent.UiKit)
+local RunView = require(script.Parent.RunView)
 
 local Config = UiConfig.Tutorial
 local Theme = UiConfig.Theme
@@ -328,8 +329,7 @@ function Tutorial.start()
 		if step < 0 or step >= Config.DoneStep then
 			return
 		end
-		local stageState = ReplicatedStorage:GetAttribute("Stage_State")
-		local inRun = stageState ~= nil and stageState ~= "Idle"
+		local inRun = RunView.inRun()
 		-- Only in the lobby / open world: nothing shows or advances during a run (it waits for the next Idle).
 		if inRun or blocked() then
 			card.Visible = false

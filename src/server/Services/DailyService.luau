@@ -96,13 +96,18 @@ function DailyService.start()
 		local day = today()
 		while true do
 			task.wait(60)
-			if today() ~= day then
-				day = today()
-				for _, player in Players:GetPlayers() do
-					if PlayerData.get(player) then
-						publish(player)
+			local ok, err = pcall(function()
+				if today() ~= day then
+					day = today()
+					for _, player in Players:GetPlayers() do
+						if PlayerData.get(player) then
+							publish(player)
+						end
 					end
 				end
+			end)
+			if not ok then
+				warn(`[DailyRollover] tick failed: {err}`)
 			end
 		end
 	end)

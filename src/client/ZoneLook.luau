@@ -4,8 +4,8 @@
 -- layers (snow, gusts and mist in Frostfang; embers, ash and smoke in the Ember Wastes); the meadow
 -- has pollen and leaves. A zone grows stronger the deeper you walk past its edge (BorderBand), so
 -- walking back and forth fades it smoothly both ways; weather rates follow the same weight.
--- A world zone's name shows once as you walk in. While a stage run owns the sky (ReplicatedStorage
--- "<Name>_State" not Idle) the light is left alone.
+-- A world zone's name shows once as you walk in. While this player is in an arena run (RunView;
+-- ArenaLook draws the run's darkness) the light is left alone.
 
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
@@ -17,6 +17,7 @@ local WorldZonesConfig = require(ReplicatedStorage.Shared.Config.WorldZonesConfi
 local WorldZones = require(ReplicatedStorage.Shared.WorldZones)
 local TownClock = require(ReplicatedStorage.Shared.TownClock)
 local UiKit = require(script.Parent.UiKit)
+local RunView = require(script.Parent.RunView)
 
 type Zone = WorldZonesConfig.Zone
 type Look = WorldZonesConfig.Look
@@ -46,13 +47,7 @@ local function skyBusy(dt: number): boolean
 		return busyCache
 	end
 	busyCheckIn = 0.25
-	busyCache = false
-	for name, value in ReplicatedStorage:GetAttributes() do
-		if string.sub(name, -6) == "_State" and value ~= nil and value ~= "Idle" then
-			busyCache = true
-			break
-		end
-	end
+	busyCache = RunView.inRun() -- a run this player is in: ArenaLook owns the sky (audit 2.12)
 	return busyCache
 end
 

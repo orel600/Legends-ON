@@ -8,6 +8,7 @@
 -- 3. The active find spot gets a light beam you can see from afar; other find spots' prompts are off.
 
 local CollectionService = game:GetService("CollectionService")
+local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -15,6 +16,7 @@ local ErrandConfig = require(ReplicatedStorage.Shared.Config.ErrandConfig)
 local GatherConfig = require(ReplicatedStorage.Shared.Config.GatherConfig)
 local WildConfig = require(ReplicatedStorage.Shared.Config.WildConfig)
 local WorldZones = require(ReplicatedStorage.Shared.WorldZones)
+local TownClock = require(ReplicatedStorage.Shared.TownClock)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 local MusicDirector = require(script.Parent.MusicDirector)
 local TownMap = require(script.Parent.TownMap)
@@ -213,6 +215,7 @@ end
 local function refreshFinds()
 	local active = player:GetAttribute("ErrandFind")
 	local ready = player:GetAttribute("ErrandReady") == true
+	local night = TownClock.isNight(Lighting.ClockTime)
 	for i = #finds, 1, -1 do
 		local view = finds[i]
 		-- Streaming: a find model comes and goes as the player walks, and every arrival adds a view.
@@ -232,8 +235,16 @@ local function refreshFinds()
 		if not view.prompt or not view.prompt:IsDescendantOf(view.model) then
 			view.prompt = view.model:FindFirstChild("ErrandFindPrompt", true) :: ProximityPrompt?
 		end
+		local findId = view.model:GetAttribute("FindId")
+		local find = if type(findId) == "string" then ErrandConfig.Finds[findId] else nil
+		-- night-only finds (the moonpetal): by day the beam is faint and the prompt says so (audit #40)
+		local closed = find ~= nil and find.NightOnly == true and not night
 		if view.prompt then
 			view.prompt.Enabled = on
+			view.prompt.ActionText = if closed then "Opens at night" else "Pick up"
+		end
+		if view.beam then
+			view.beam.Transparency = if closed then 0.85 else 0.55
 		end
 		if on and not view.beam then
 			local beam = Instance.new("Part")
@@ -245,7 +256,7 @@ local function refreshFinds()
 			beam.CastShadow = false
 			beam.Material = Enum.Material.Neon
 			beam.Color = BEAM_COLOR
-			beam.Transparency = 0.55
+			beam.Transparency = if closed then 0.85 else 0.55
 			beam.Shape = Enum.PartType.Cylinder
 			local h = ErrandConfig.BeamHeight
 			beam.Size = Vector3.new(h, 1.2, 1.2)
@@ -394,6 +405,15 @@ function Errands.start()
 	for _, name in { "ErrandFind", "ErrandReady" } do
 		player:GetAttributeChangedSignal(name):Connect(refreshFinds)
 	end
+	-- day <-> night flips the night-only finds' prompt text and beam
+	local wasNight = TownClock.isNight(Lighting.ClockTime)
+	Lighting:GetPropertyChangedSignal("ClockTime"):Connect(function()
+		local night = TownClock.isNight(Lighting.ClockTime)
+		if night ~= wasNight then
+			wasNight = night
+			refreshFinds()
+		end
+	end)
 	for _, name in { "Errand", "ErrandReady", "ErrandTurnIn" } do
 		player:GetAttributeChangedSignal(name):Connect(refreshGoal)
 	end

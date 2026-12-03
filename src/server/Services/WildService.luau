@@ -4,7 +4,7 @@
 -- only exist while a player is near (ActivateRange), so an empty world costs nothing.
 --   Idle    -> a player comes near: spawn the camp's groups (+ NightExtra at night)
 --   Awake   -> every creature of the camp's leash room is dead: Cleared (coins for everyone near)
---           -> nobody near for SleepSeconds, or the creatures vanished (a run's clearAll): Idle again
+--           -> nobody near for SleepSeconds, or the creatures vanished (e.g. a debug clear): Idle again
 --   Cleared -> after RespawnSeconds: Idle (it wakes again when someone comes near)
 -- Creatures are ordinary CreatureService creatures with runId WildConfig.RunId and their own leash
 -- room (ArenaService.setRegion), so they use the same AI, telegraphs, hit feedback and kill credit.
@@ -354,6 +354,7 @@ local function tick()
 					for _, player in near do
 						RewardService.addCoins(player, coins, "wild camp")
 						RewardService.notify(player, fill(text, camp.def.Name, coins))
+						RewardService.report(player, "CampCleared", 1) -- daily quests
 						for _, listener in clearedListeners do
 							local ok, err = pcall(listener, player, camp.def.Id, camp.night)
 							if not ok then
@@ -364,7 +365,7 @@ local function tick()
 					camp.state = "Cleared"
 					camp.readyAt = now + WildConfig.RespawnSeconds
 				else
-					camp.state = "Idle" -- removed by something else (a run's clearAll): wake again later
+					camp.state = "Idle" -- removed by something else (e.g. a debug clear): wake again later
 				end
 			elseif now - camp.lastNearAt >= WildConfig.SleepSeconds then
 				sleep(camp)

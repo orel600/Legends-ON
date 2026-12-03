@@ -23,6 +23,7 @@ local GearService = require(script.Parent.GearService)
 local HealthService = require(script.Parent.HealthService)
 local MovementService = require(script.Parent.MovementService)
 local PlayerData = require(script.Parent.PlayerData)
+local PlayerService = require(script.Parent.PlayerService)
 local Remotes = require(script.Parent.Remotes)
 local RewardService = require(script.Parent.RewardService)
 
@@ -404,6 +405,19 @@ function GearLootService.dropFor(player: Player, tier: string, at: Vector3, coun
 	end
 end
 
+-- Straight into the bag, no drop on the ground (a player leaving before their loot landed).
+function GearLootService.giveNow(player: Player, tier: string, count: number)
+	if not PlayerData.get(player) then
+		return
+	end
+	for _ = 1, count do
+		local id = rollItem(tier, classOf(player))
+		if id then
+			GearService.give(player, id)
+		end
+	end
+end
+
 local function validEquip(id: any): boolean
 	return type(id) == "string" and #id <= 64 and GearConfig.Items[id] ~= nil
 end
@@ -482,6 +496,28 @@ function GearLootService.start()
 	end)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		dry[player] = nil
+	end)
+	-- Leaving (or shutdown) with gear still on the ground: it goes into the bag first.
+	-- Both are registered before PlayerData.start(), so they run before its leave / shutdown save
+	-- (audit 2.12 #11).
+	local function keepDrops(player: Player?)
+		for i = #drops, 1, -1 do
+			local drop = drops[i]
+			if player == nil or drop.owner == player then
+				local ok, err = pcall(collect, drop)
+				if not ok then
+					warn(`GearLootService: keeping a drop failed: {err}`)
+				end
+				drop.host:Destroy()
+				table.remove(drops, i)
+			end
+		end
+	end
+	PlayerService.onLeave(function(player: Player)
+		keepDrops(player)
+	end)
+	game:BindToClose(function()
+		keepDrops(nil)
 	end)
 	task.spawn(function()
 		while true do

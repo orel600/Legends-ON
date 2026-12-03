@@ -4,6 +4,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Net = require(ReplicatedStorage.Shared.Net)
+local ArenaLook = require(script.ArenaLook)
 local CameraOptions = require(script.CameraOptions)
 local CombatInput = require(script.CombatInput)
 local CombatFeedback = require(script.CombatFeedback)
@@ -103,6 +104,7 @@ local function startModule(name: string, start: () -> ...any)
 end
 
 startModule("CameraOptions", CameraOptions.start)
+startModule("ArenaLook", ArenaLook.start) -- the arena run's darkness, on the run players' screens only
 startModule("PlayerLight", PlayerLight.start)
 startModule("CharacterNightFill", CharacterNightFill.start)
 startModule("CharacterAnimator", CharacterAnimator.start)

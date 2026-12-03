@@ -29,21 +29,29 @@ function RestRegen.start()
 	task.spawn(function()
 		while true do
 			task.wait(Config.TickSeconds)
-			local now = os.clock()
-			for _, player in Players:GetPlayers() do
-				local character = player.Character
-				local combatant = if character then HealthService.get(character) else nil
-				if
-					character
-					and combatant
-					and combatant.alive
-					and not combatant.downed
-					and combatant.health < combatant.maxHealth
-					and now - (lastHurt[character] or 0) >= Config.DelaySeconds
-					and not ArenaService.isInArena(character:GetPivot().Position, WaveConfig.Limits.FallDepth)
-				then
-					HealthService.heal(character, combatant.maxHealth * Config.FractionPerSecond * Config.TickSeconds)
+			local ok, err = pcall(function()
+				local now = os.clock()
+				for _, player in Players:GetPlayers() do
+					local character = player.Character
+					local combatant = if character then HealthService.get(character) else nil
+					if
+						character
+						and combatant
+						and combatant.alive
+						and not combatant.downed
+						and combatant.health < combatant.maxHealth
+						and now - (lastHurt[character] or 0) >= Config.DelaySeconds
+						and not ArenaService.isInArena(character:GetPivot().Position, WaveConfig.Limits.FallDepth)
+					then
+						HealthService.heal(
+							character,
+							combatant.maxHealth * Config.FractionPerSecond * Config.TickSeconds
+						)
+					end
 				end
+			end)
+			if not ok then
+				warn(`[RestRegen] tick failed: {err}`)
 			end
 		end
 	end)
