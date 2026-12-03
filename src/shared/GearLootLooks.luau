@@ -424,16 +424,36 @@ armors.Vest = function(model, _item, look)
 	return front
 end
 
+-- The vest's closed back (#139, #143) for the other shell() armours that leave it open (Asta 3, 3.12:
+-- Scale and Chain were a bare board from behind, open at the sides, with the sweater poking out low on
+-- the back and below the panel). Same numbers as the vest: a narrower back set out a touch, slim sides,
+-- and the measured back hem with a trim line.
+local function closedBack(model: Model, look: TierLook, color: Color3, mat: Enum.Material)
+	local back = model:FindFirstChild("Back") :: BasePart?
+	if back then
+		back.Size = V3(1.2, back.Size.Y, back.Size.Z)
+		back.CFrame = back.CFrame * CF(0, 0, 0.05)
+	end
+	for _, x in { -1, 1 } do
+		part(model, "Side", V3(0.16, 1.0, 0.74), CF(x * 0.62, -0.12, 0.02) * ANG(0, R(x * 8), 0), color, mat)
+	end
+	local hem = CF(0, -0.55, 0.65) * ANG(R(-6), 0, 0)
+	part(model, "BackHem", V3(1.26, 0.5, 0.08), hem, color, mat)
+	part(model, "BackHemTrim", V3(1.26, 0.06, 0.05), hem * CF(0, 0.22, 0.035), look.Trim, look.TrimMaterial)
+end
+
 armors.Chain = function(model, _item, look)
 	local front = shell(model, look.Metal, M.DiamondPlate)
 	part(model, "Collar", V3(1.0, 0.18, 0.95), CF(0, 0.66, 0), look.Trim, look.TrimMaterial)
 	belt(model, look, -0.55)
+	closedBack(model, look, look.Metal, M.DiamondPlate)
 	pauldrons(model, look, 0.8, look.Metal, M.DiamondPlate)
 	return front
 end
 
 armors.Scale = function(model, _item, look)
-	local front = shell(model, look.Metal:Lerp(look.Cloth, 0.3), look.MetalMaterial)
+	local body = look.Metal:Lerp(look.Cloth, 0.3)
+	local front = shell(model, body, look.MetalMaterial)
 	local scale = look.Metal:Lerp(look.Gem, 0.35)
 	for row = 0, 2 do
 		for col = -2, 2 do
@@ -441,6 +461,18 @@ armors.Scale = function(model, _item, look)
 			if math.abs(x) < 0.66 then
 				local cf = CF(x, 0.38 - row * 0.32, -0.54) * ANG(0, 0, R(180))
 				spike(model, "Scale", cf, 0.26, 0.3, 0.05, scale, look.MetalMaterial)
+			end
+		end
+	end
+	closedBack(model, look, body, look.MetalMaterial)
+	-- the back the player sees most: the front's scale rows (the hem below takes the third row's place);
+	-- columns inside the narrower back (1.2 wide)
+	for row = 0, 1 do
+		for col = -2, 2 do
+			local x = col * 0.27 + (if row % 2 == 1 then 0.135 else 0)
+			if math.abs(x) < 0.56 then
+				local cf = CF(x, 0.38 - row * 0.32, 0.59) * ANG(0, R(180), 0) * ANG(0, 0, R(180))
+				spike(model, "BackScale", cf, 0.26, 0.3, 0.05, scale, look.MetalMaterial)
 			end
 		end
 	end
