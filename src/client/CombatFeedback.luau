@@ -14,12 +14,16 @@ local ArenaConfig = require(ReplicatedStorage.Shared.Config.ArenaConfig)
 local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local KillJuiceConfig = require(ReplicatedStorage.Shared.Config.KillJuiceConfig)
+local CritConfig = require(ReplicatedStorage.Shared.Config.CritConfig)
+local CameraConfig = require(ReplicatedStorage.Shared.Config.CameraConfig)
 local TankKitConfig = require(ReplicatedStorage.Shared.Config.TankKitConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
 local SkillSlots = require(ReplicatedStorage.Shared.Combat.SkillSlots)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 local AssassinSmokeFX = require(script.Parent.AssassinSmokeFX)
 local HeroPose = require(script.Parent.HeroPose)
+local CharacterAnimator = require(script.Parent.CharacterAnimator)
+local StormrendFX = require(script.Parent.StormrendFX)
 local MageSpellFX = require(script.Parent.MageSpellFX)
 
 local ClientConfig = CombatConfig.Client
@@ -234,7 +238,7 @@ local function watchGuardBreaks(instance: Instance)
 	end
 end
 
-local function damageNumber(model: Model, amount: number, killing: boolean?)
+local function damageNumber(model: Model, amount: number, killing: boolean?, crit: boolean?)
 	local anchor = anchorOf(model)
 	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
 	if not anchor or not playerGui then
@@ -248,7 +252,9 @@ local function damageNumber(model: Model, amount: number, killing: boolean?)
 	local look = UiConfig.DamageNumbers
 	local onMe = model == Players.LocalPlayer.Character
 	local weight = math.clamp(amount / look.BigHit, 0, 1)
-	local scale = (1 + (look.MaxScale - 1) * weight) * (if killing then KillJuiceConfig.KillNumberScale else 1)
+	local scale = (1 + (look.MaxScale - 1) * weight)
+		* (if killing then KillJuiceConfig.KillNumberScale else 1)
+		* (if crit then CritConfig.NumberScale else 1)
 	local finalSize = UDim2.fromOffset(look.BaseSize.X * scale, look.BaseSize.Y * scale)
 	billboard.Size = UDim2.fromOffset(finalSize.X.Offset * 0.5, finalSize.Y.Offset * 0.5)
 	billboard.StudsOffset = Vector3.new((math.random() - 0.5) * 2, 2, 0)
@@ -261,12 +267,35 @@ local function damageNumber(model: Model, amount: number, killing: boolean?)
 	label.TextScaled = true
 	label.TextColor3 = if onMe
 		then look.OwnDamageColor
+		elseif crit then CritConfig.Color
 		elseif killing then KillJuiceConfig.KillNumberColor
 		elseif weight >= 1 then look.BigHitColor
 		else ClientConfig.DamageNumberColor
 	label.TextStrokeTransparency = 0.3
 	label.Text = if killing then `{math.round(amount)}!` else tostring(math.round(amount))
 	label.Parent = billboard
+	if crit then
+		-- Nir 3.12: a critical hit = big gold number with a dark-red edge, a small "CRIT!" above it,
+		-- popping in tilted (CritConfig).
+		label.TextStrokeColor3 = CritConfig.StrokeColor
+		label.TextStrokeTransparency = 0
+		label.Size = UDim2.fromScale(1, 0.75)
+		label.Position = UDim2.fromScale(0, 0.25)
+		label.Rotation = CritConfig.TiltDegrees
+		TweenService:Create(label, TweenInfo.new(look.PopSeconds * 1.5, Enum.EasingStyle.Back), { Rotation = 0 }):Play()
+		local tag = Instance.new("TextLabel")
+		tag.BackgroundTransparency = 1
+		tag.Size = UDim2.fromScale(1, 0.3)
+		tag.Font = Enum.Font.GothamBlack
+		tag.TextScaled = true
+		tag.TextColor3 = CritConfig.Color
+		tag.TextStrokeColor3 = CritConfig.StrokeColor
+		tag.TextStrokeTransparency = 0
+		tag.Text = CritConfig.Tag
+		tag.Parent = billboard
+		local fade = TweenInfo.new(ClientConfig.DamageNumberSeconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+		TweenService:Create(tag, fade, { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+	end
 	billboard.Parent = playerGui
 
 	local info = TweenInfo.new(ClientConfig.DamageNumberSeconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
@@ -276,6 +305,58 @@ local function damageNumber(model: Model, amount: number, killing: boolean?)
 	TweenService:Create(label, info, { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
 	task.delay(ClientConfig.DamageNumberSeconds, function()
 		billboard:Destroy()
+	end)
+end
+
+-- Nir 3.12: a critical hit's sparks at the target; YOUR crit also freezes your swing a moment and
+-- buzzes the phone (numbers in CritConfig).
+local function critBurst(target: Model, mine: boolean)
+	local anchor = anchorOf(target)
+	if not anchor then
+		return
+	end
+	local a = Instance.new("Attachment")
+	a.WorldPosition = anchor.Position + Vector3.new(0, 1, 0)
+	a.Parent = workspace.Terrain
+	local e = Instance.new("ParticleEmitter")
+	e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	e.Enabled = false
+	e.Color = ColorSequence.new(CritConfig.SparkColor)
+	e.LightEmission = 1
+	e.LightInfluence = 0
+	e.Lifetime = NumberRange.new(0.25, 0.45)
+	e.Speed = NumberRange.new(14, 22)
+	e.SpreadAngle = Vector2.new(180, 180)
+	e.Drag = 6
+	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.9), NumberSequenceKeypoint.new(1, 0) })
+	e.Parent = a
+	e:Emit(if mine then CritConfig.Sparks else math.ceil(CritConfig.Sparks / 2))
+	Debris:AddItem(a, 0.6)
+	if not mine then
+		return
+	end
+	local character = Players.LocalPlayer.Character
+	if character and CameraConfig.HitStop.Enabled then
+		-- after the light stop every hit already has, so the two make one longer pause
+		task.delay(CameraConfig.HitStop.LightSeconds, function()
+			if character.Parent then
+				StormrendFX.hitStop(character, CritConfig.HitStopSeconds)
+				CharacterAnimator.hitStop(character, CritConfig.HitStopSeconds)
+			end
+		end)
+	end
+	pcall(function()
+		local HapticService = game:GetService("HapticService")
+		local input = Enum.UserInputType.Touch
+		if
+			HapticService:IsVibrationSupported(input)
+			and HapticService:IsMotorSupported(input, Enum.VibrationMotor.Large)
+		then
+			HapticService:SetMotor(input, Enum.VibrationMotor.Large, CritConfig.HapticStrength)
+			task.delay(CritConfig.HapticSeconds, function()
+				pcall(HapticService.SetMotor, HapticService, input, Enum.VibrationMotor.Large, 0)
+			end)
+		end
 	end)
 end
 
@@ -638,7 +719,15 @@ function CombatFeedback.start()
 				and payload.health <= 0
 				and type(room) == "number"
 				and room >= KillJuiceConfig.FirstRoomId
-			damageNumber(target, amount, killing)
+			local crit = payload.crit == true
+			-- Asta 3.12: a killing crit showed only the HP left ("CRIT! 5!"); show the full crit damage.
+			local shown = if crit and type(payload.critDamage) == "number"
+				then math.max(amount, payload.critDamage)
+				else amount
+			damageNumber(target, shown, killing, crit)
+			if crit then
+				critBurst(target, payload.attacker == Players.LocalPlayer.Character)
+			end
 			-- an archer arrow's hit: the on-top flash at the side facing the archer. From the Hit, not
 			-- ProjectileEnd: a piercing arrow flies on through a point-blank wolf and never "ends" there
 			local attacker, actionId = payload.attacker, payload.actionId
