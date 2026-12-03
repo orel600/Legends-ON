@@ -324,6 +324,13 @@ function impact(t, t0, pos, st, pw = 1, seed = 1, opt = {}) {
     burst(t, t0, { n: Math.round(8 * pn), seed: seed + 21, pos: pos.clone().setY(.6), speed: 14 * pw, spread: .95, hemi: true, drag: 3, grav: -6, life: .35, s0: .2, s1: .05, col: pl.core, col2: pl.hot, kind: 'ember', a: 1.6, stretch: 5 });
     const dk = clamp(age / .8); if (dk < 1) for (let i = 0; i < 6; i++) { const an = i / 6 * TAU + seed; const rr = lerp(.6, R * 1.1, eo(dk)); P.smoke.add(pos.clone().add(V(Math.cos(an) * rr, .35 + .3 * dk, Math.sin(an) * rr)), (1 + 1.6 * dk) * pw, pl.smoke, .55 * (1 - dk), Math.min(15, Math.floor(dk * 16)), an); partCount++ }
     post.ca = Math.max(post.ca, .45 * fl); post.wob = Math.max(post.wob, .7 * Math.exp(-age * 5) * (age < .6 ? 1 : 0)); post.ctr.copy(screenOf(pos)) }
+  // CRUNCH: fast white snap sparks, flying shards, a crack that stays, embers that keep rising
+  burst(t, t0, { n: Math.round(10 * pn), seed: seed + 51, pos: pos.clone().setY(.5), speed: 24 * pw, spread: 1, hemi: true, drag: 6, grav: -4, life: .16, s0: .16, s1: .04, col: C('#ffffff'), col2: pl.core, kind: 'ember', a: 2, stretch: 7 });
+  rockBurst(t, t0, { n: Math.round(8 * pn), seed: seed + 53, pos, speed: 7 * pw, up: 5 * pw, size: .14 * pw + .06, life: 1.1 });
+  if (age < .06) post.con = Math.max(post.con, 1 + .4 * (1 - age / .06))
+  decal(st === 'C' ? 'runecircle' : 'crack', pos.clone(), R * (st === 'C' ? .55 : .75), st === 'B' ? pl.hot : pl.main, (st === 'C' ? .35 : .55) * sm(.25, .6, age) * (.75 + .25 * Math.sin(age * 3 + seed)), 1, seed * 1.7);
+  burst(t, t0 + .3, { n: Math.round(6 * pn), seed: seed + 57, pos: pos.clone().setY(.2), dir: V(0, 1, 0), spread: .7, speed: 1.1, grav: 1.4, drag: .6, life: 2.2, s0: .16, s1: .05, col: st === 'C' ? pl.core : pl.hot, col2: pl.main, kind: st === 'C' ? 'rune' : 'ember', a: 1.1, delay: .9 });
+  burst(t, t0 + .35, { n: Math.round(4 * pn), seed: seed + 59, pos: pos.clone().setY(.2), dir: V(0, 1, 0), spread: .4, speed: .7, grav: .9, drag: .4, life: 2.4, s0: 1, s1: 2.6, col: pl.smoke, kind: 'smoke', frames: 1, a: .45, fadeIn: 1, fadeAt: .3 });
   // dust/smoke flipbook
   burst(t, t0, { n: Math.round(8 * pn), seed: seed + 7, pos: pos.clone().setY(.4), speed: 3.5 * pw, spread: .9, hemi: true, drag: 3, grav: .8, life: 1.3, s0: 1.4 * pw, s1: 3.2 * pw, col: pl.smoke, kind: 'smoke', frames: 1, a: .75, fadeAt: .3 });
   if (st === 'A') {
@@ -360,6 +367,9 @@ function smallHit(t, t0, pos, st, seed, normal) {
   const k = clamp(age / .3); if (k < 1) ring(pos, lerp(.2, 1.6, eo(k)), st === 'C' ? pl.core : pl.main, 1.4 * (1 - k), .14, normal || cam.position.clone().sub(pos));
   const k2 = clamp((age - .03) / .4); if (k2 > 0 && k2 < 1) ring(pos, lerp(.3, 2.4, eo(k2)), pl.main, .9 * (1 - k2), .25, normal || cam.position.clone().sub(pos));
   if (age < .18) { const nn = (normal || V(1, 0, 0)).clone().normalize(); const side = V(0, 1, 0).cross(nn).normalize(); beam(pos.clone().addScaledVector(side, -1.8 * (age / .18 + .3)), pos.clone().addScaledVector(side, 1.8 * (age / .18 + .3)), .6, st === 'B' ? pl.hot : pl.core, 1.2 * (1 - age / .18), t) }
+  burst(t, t0, { n: 6, seed: seed + 9, pos, dir: normal || V(0, 1, 0), spread: 1, speed: 20, drag: 7, life: .12, s0: .12, s1: .03, col: C('#ffffff'), kind: 'ember', a: 2, stretch: 6 });
+  rockBurst(t, t0, { n: 4, seed: seed + 11, pos: pos.clone().setY(Math.max(0, pos.y - .4)), speed: 5, up: 4, size: .1, life: .9 });
+  if (age < .04) post.con = Math.max(post.con, 1 + .25 * (1 - age / .04));
   burst(t, t0, { n: 3, seed: seed + 5, pos, speed: 1.5, drag: 2, life: .7, s0: .8, s1: 1.8, col: pl.smoke, kind: 'smoke', frames: 1, a: .5 });
   post.ca = Math.max(post.ca, .25 * fl); post.wob = Math.max(post.wob, .3 * fl); post.ctr.copy(screenOf(pos));
   post.light = Math.max(post.light, 12 * fl); post.lightCol.copy(pl.hot); post.lightPos.copy(pos); post.shake = Math.max(post.shake, .12 * fl); post.bloom = Math.max(post.bloom, .9 + .3 * fl);
@@ -377,6 +387,10 @@ const TK = V(-3.2, 0, 0), EN = V(2.6, 0, 0);
 const face = Math.PI / 2; // tank faces +X
 const R0 = [.15, .18, .3, .12], L0 = [.15, .18, .3, .12];
 function arms(t, KR, KL) { const ev = K => K.map(k => k.length ? kf(t, k) : 0); return { R: ev(KR), L: ev(KL) } }
+// contact frames: [time, big]. Drive hit-stop, punch zoom, camera kick and wind-up.
+const HITS = { TN1: [[.27, 0], [.64, 0], [1.27, 1]], TN2: [[.69, 0], [1.69, 0]], TN3: [[.53, 1]], TN4: [[1.42, 1]], TN5: [[.55, 0], [2.76, 1]], TN6: [[.42, 1]], TN7: [[.27, 1], [1.55, 0], [2.25, 0]], TN8: [[1.38, 1]] };
+// hit-stop: the action freezes on contact (big .1s, small .05s), then catches up over .22s so it ends in sync with the sound
+function warp(id, t) { let d = 0; for (const [h, b] of HITS[id]) { const fz = b ? .1 : .05, D = fz * .92, a = t - h - .035; if (a <= 0) continue; if (a < fz) d += a * .92; else if (a < fz + .22) d += D * (1 - (a - fz) / .22) } return t - d }
 const MOVES = {
   TN1: { L: 2.7, cam: [V(-1, 4.6, 13.5), V(.2, 2.2, 0)], pose(t) {
     const K = { // right hook .25, left hook .62, overhead double slam 1.25
@@ -558,8 +572,23 @@ const BASE_CAM = { p: V(), l: V() };
 export function renderCard(id, st, t, ctx2d) {
   if (!tank.ok) return 0;
   const M = MOVES[id]; resetFrame();
-  cam.position.copy(M.cam[0]); cam.lookAt(M.cam[1]); cam.updateMatrixWorld(true);
-  const pose = M.pose(t); poseTank(pose); M.fx(t, st, pose); poseTank(pose); rodAura(t, st); post.time = t;
+  cam.position.copy(M.cam[0]); cam.lookAt(M.cam[1]); cam.fov = 38; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
+  const tw = warp(id, t);
+  const pose = M.pose(tw); poseTank(pose); M.fx(tw, st, pose); poseTank(pose); rodAura(tw, st); post.time = t;
+  const pl = PAL[st]; let zoom = 0, kick = 0, wind = 0;
+  for (const [h, b] of HITS[id]) {
+    const a = t - h; if (a > 0) { zoom += (b ? .11 : .05) * Math.exp(-a * 9); kick += (b ? .55 : .25) * Math.exp(-a * 14) }
+    const w = sm(h - .38, h - .02, tw) * (tw < h + .02 ? 1 : 0); wind = Math.max(wind, w * (b ? 1 : .6));
+  }
+  if (wind > 0) { // WIND-UP: the rod heads gather light and sparks before contact
+    rodMats.M_TankPurple.emissiveIntensity += 1.5 * wind; post.ca = Math.max(post.ca, .12 * wind); post.con = Math.max(post.con, 1 + .12 * wind);
+    for (let i = 0; i < 2; i++) { const b = ballPos(i); P.glow.add(b, .5 + 1.1 * wind, st === 'C' ? pl.core : pl.hot, .3 * wind); P.flash.add(b, .4 + .7 * wind, pl.main, .25 * wind, 2, tw * 5); partCount += 2;
+      const r = rng(77 + i); for (let j = 0; j < 4; j++) { const an = r() * TAU, el = r() * 2 - 1, d = 1.6 * (1 - ((tw * 3 + j / 4) % 1)); P.ember.add(b.clone().add(V(Math.cos(an) * d, el * d, Math.sin(an) * d)), .14, pl.hot, wind, 0, an, 3); partCount++ } }
+  }
+  // while frozen, hold a crisp frame: cap bloom and light so the held frame reads sharp, not washed out
+  for (const [h, b] of HITS[id]) { const a = t - h; if (a > .02 && a < .035 + (b ? .1 : .05) + .08) { post.bloom = Math.min(post.bloom, 1.15); post.light *= .45; post.ca = Math.max(post.ca, .35) } }
+  if (zoom > 0) { cam.fov = 38 * (1 - zoom); cam.updateProjectionMatrix() }
+  if (kick > 0) { const f = M.cam[1].clone().sub(M.cam[0]).normalize(); cam.position.addScaledVector(f, kick * 1.2).add(V(0, -kick * .35, 0)); cam.lookAt(M.cam[1]) }
   if (post.shake > 0) { const s = post.shake; cam.position.add(V(Math.sin(t * 91) * s, Math.sin(t * 73 + 1) * s * .7, 0)); cam.lookAt(M.cam[1]) }
   flushFrame(); composer.render();
   const c = ctx2d.canvas; ctx2d.drawImage(renderer.domElement, 0, 0, c.width, c.height);

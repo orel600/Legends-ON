@@ -56,18 +56,32 @@ KEY={'TN1':(1.25,1.25),'TN2':(.69,.69),'TN3':(.53,.53),'TN4':(1.42,1.42),'TN5':(
 def NEW(mid,st):
     kb,ks=KEY[mid]; b='n_body_'+mid; g='n_sig_'+mid+'-'+st
     return [(b,max(0,kb-peak_t(CL[b])),1.0,1),(g,max(0,ks-peak_t(CL[g])),1.0,1)]
+# depth pass (free edits of existing clips only): a sub drop under every big hit, a low crunch layer, and a short duck just before contact
+HITS={'TN1':[(.27,0),(.64,0),(1.27,1)],'TN2':[(.69,0),(1.69,0)],'TN3':[(.53,1)],'TN4':[(1.42,1)],'TN5':[(.55,0),(2.76,1)],'TN6':[(.42,1)],'TN7':[(.27,1),(1.55,0),(2.25,0)],'TN8':[(1.38,1)]}
+def DEPTH(mid):
+    L=[]
+    for h,b in HITS[mid]:
+        if b: L+=[(thump(52,22,.9),h,.75,1),('k_chop',h,.55,.62),('k_impact_mining_000',h+.005,.45,.42),('k_impact_glass_heavy_000',h+.01,.16,.5),(click(.02),h,.6,1)]
+        else: L+=[('k_chop',h,.42,.9),(click(.015),h,.45,1),(thump(110,45,.16),h,.4,1)]
+    return L
+def duck(out,mid):
+    env=np.ones(len(out),np.float32)
+    for h,b in HITS[mid]:
+        i1=int(h*SR); i0=max(0,i1-int((.09 if b else .05)*SR)); env[i0:i1]=np.minimum(env[i0:i1],np.linspace(1,.45 if b else .65,i1-i0))
+    return out*env
 meter=pyln.Meter(SR); rep=[]
 for mid,(L,fn) in MOVES.items():
   for st in 'ABC':
     for v in range(3):
       rng=np.random.default_rng(hash((mid,st,v))%2**32)
       out=np.zeros(int((L+.6)*SR),np.float32)
-      for src,t,g,r in [(a,b,c*.5,d) for a,b,c,d in fn(st)]+NEW(mid,st):
+      for src,t,g,r in [(a,b,c*.5,d) for a,b,c,d in fn(st)]+NEW(mid,st)+DEPTH(mid):
         x=CL[src] if isinstance(src,str) else src
         r2=r*(1+rng.uniform(-.06,.06)) if v else r
         x=rs(x,r2); t=max(0,t+(rng.uniform(-.012,.012) if v else 0)); i=int(t*SR)
         x=x[:len(out)-i]; out[i:i+len(x)]+=x*g*(rng.uniform(.9,1.1) if v else 1)
-      out=np.tanh(out*1.2)/1.2
+      out=duck(out,mid)
+      out=np.tanh(out*1.35)/1.35
       lo=meter.integrated_loudness(out.astype(np.float64))
       out*=10**((-16-lo)/20)
       pk=np.abs(out).max(); lim=10**(-1/20)
