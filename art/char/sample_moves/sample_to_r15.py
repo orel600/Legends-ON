@@ -321,6 +321,15 @@ def mof(q):
                      [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
 
 
+def slerp_raw(a, b, t):
+    """slerp / extrapolation along the given path (no shortest-arc flip)"""
+    d = max(-1.0, min(1.0, float(np.dot(a, b))))
+    if abs(d) > 0.9999:
+        q = a + (b - a) * t; return q / np.linalg.norm(q)
+    th = math.acos(d)
+    return (math.sin((1 - t) * th) * a + math.sin(t * th) * b) / math.sin(th)
+
+
 def slerp_x(a, b, t):
     """slerp that also extrapolates (t < 0 or > 1)"""
     if np.dot(a, b) < 0:
@@ -366,6 +375,121 @@ def upper_pass(Ts, hits):
     return Ts
 
 
+ARM_K = float(os.environ.get('ARM_K', '1.0'))     # (first try: scaling the arm's own motion; too weak, replaced by swing_arms)
+SWING = os.environ.get('SWING', '1') == '1'       # Orel 4.12: "his hand must really do the motion"
+COIL, UNCOIL, LEAN = 35.0, 22.0, 10.0              # chest turn away for the wind-up / into the hit, forward lean at the hit (deg)
+
+
+def arm_ik(rig, side, target):
+    U, Lo, Hd = side + 'UpperArm', side + 'LowerArm', side + 'Hand'
+    l1 = np.linalg.norm(JS[Lo] - JS[U]); l2 = np.linalg.norm(JS[Hd] - JS[Lo])
+    sh = rig.P[U]; d = target - sh; dist = min(np.linalg.norm(d), (l1 + l2) * 0.995); dn = unit(d)
+    s = 1 if side == 'Right' else -1
+    pole = rig.R0 @ V(-s * 0.7, -1.0, -0.3)                  # elbow out, down, a little back (sample frame)
+    a = max(-1.0, min(1.0, (l1 * l1 + dist * dist - l2 * l2) / (2 * l1 * dist)))
+    p = pole - np.dot(pole, dn) * dn; p = unit(p) if np.linalg.norm(p) > 1e-6 else rig.R0 @ V(0, -1, 0)
+    elbow = sh + dn * l1 * a + p * l1 * math.sqrt(1 - a * a)
+    rig.set_world(U, from_unit(rig.P[Lo] - rig.P[U], elbow - sh) @ rig.W[U])
+    rig.set_world(Lo, from_unit(rig.P[Hd] - rig.P[Lo], (sh + dn * dist) - elbow) @ rig.W[Lo])
+
+
+def swing_arms(rigs, hits):
+    """a real arm swing into every hit: the striking hand winds up high and back over its shoulder, then whips
+    along a big arc (ease-in, the hand leading) to full reach toward where the sample's hand strikes, lands there
+    exactly on the Hit frame, carries on past it (follow-through) and blends back into the sample's pose.
+    The striking arm = the one whose hand moves most into the hit."""
+    n = len(rigs); prev_end = 0; winds = []
+    arm_len = {s: np.linalg.norm(JS[s + 'LowerArm'] - JS[s + 'UpperArm']) + np.linalg.norm(JS[s + 'Hand'] - JS[s + 'LowerArm']) + 0.27
+               for s in ('Right', 'Left')}
+    for h in hits:
+        ih = min(n - 1, round(h * 60)); iw = max(prev_end, ih - 21, 1); ia = max(prev_end, iw - 12); ie = min(n - 1, ih + 20)
+        if ih - iw < 5:
+            winds.append(None); continue
+        winds.append(ia / 60)                                         # the Windup marker: where the arm starts to rise
+        move = {s: sum(np.linalg.norm(rigs[i][s + 'Hand'] - rigs[i - 1][s + 'Hand']) if False else
+                       np.linalg.norm(rigs[i].P[s + 'Hand'] - rigs[i - 1].P[s + 'Hand']) for i in range(iw, ih + 1))
+                for s in ('Right', 'Left')}
+        side = max(move, key=move.get); sg = 1 if side == 'Right' else -1
+        rg = rigs[ih]; fwd = rg.R0 @ V(0, 0, 1); up = rg.R0 @ V(0, 1, 0); out = rg.R0 @ V(-sg, 0, 0)
+        sh = rg.P[side + 'UpperArm']
+        dh = unit(rg.P[side + 'Hand'] - sh)
+        d_hit = unit(dh * 0.6 + fwd * 1.0)                            # the strike reaches out in front
+        d_wind = unit(up * 1.0 - fwd * 0.8 + out * 0.3 - d_hit * 0.3)    # high and back over the shoulder
+        axis = np.cross(d_wind, d_hit); axis = unit(axis) if np.linalg.norm(axis) > 1e-6 else out
+        span = math.acos(max(-1.0, min(1.0, float(np.dot(d_wind, d_hit)))))
+        L = arm_len[side]
+        def dir_at(k):                                                # k: 0 = wind-up, 1 = hit, >1 = follow-through
+            return rot(axis, span * k) @ d_wind
+        for i in range(ia, ie + 1):
+            rgi = rigs[i]; nat = unit(rgi.P[side + 'Hand'] - rgi.P[side + 'UpperArm'])
+            if i < iw:                                                # anticipation: rise into the wind-up
+                f = (i - ia) / max(1, iw - ia); w = f * f * (3 - 2 * f); k = 0.0; r = 0.82
+            elif i <= ih:                                             # the whip: ease-in, fastest at the hit
+                f = (i - iw) / max(1, ih - iw); w = 1.0; k = f ** 2.2; r = 0.82 + 0.16 * k
+            else:                                                     # follow-through past the hit, then let go
+                f = (i - ih) / max(1, ie - ih); k = 1 + 0.28 * math.sin(min(1.0, f * 1.6) * math.pi / 2); w = 1 - max(0.0, (f - 0.35) / 0.65) ** 2; r = 0.98
+            # the body drives the arm: the chest coils away (striking shoulder back) for the wind-up, uncoils
+            # through the hit (shoulder forward) and leans into it, then settles
+            if i < iw:
+                yaw_d, lean_d = -COIL * w, 0.0
+            elif i <= ih:
+                yaw_d, lean_d = -COIL + (COIL + UNCOIL) * k, LEAN * k
+            else:
+                yaw_d, lean_d = UNCOIL * w, LEAN * w
+            upb = rgi.R0 @ V(0, 1, 0); leftb = rgi.R0 @ V(1, 0, 0)
+            # sample frame: +yaw about up turns the chest to its left; the right shoulder goes back with -sg
+            rgi.set_world('UpperTorso', rot(leftb, math.radians(lean_d)) @ rot(upb, math.radians(sg * yaw_d)) @ rgi.W['UpperTorso'])
+            nat = unit(rgi.P[side + 'Hand'] - rgi.P[side + 'UpperArm'])
+            dd = dir_at(k)
+            if w < 1:
+                dd = unit(nat * (1 - w) + dd * w)
+            arm_ik(rgi, side, rgi.P[side + 'UpperArm'] + dd * L * r)
+        prev_end = ih + 6
+    return rigs, winds
+TORSO_K = 1.4
+
+
+def arm_pass(Ts, hits, winds):
+    """the striking arm really swings: from its Windup pose, the shoulder / elbow / wrist motion into each hit is
+    scaled up (ARM_K) so the arc is big and the hand leads, reaching the hit pose exactly on the Hit frame; the torso
+    turn is scaled a little (TORSO_K). The arm that moves most into the hit strikes (both if they are close)."""
+    n = len(Ts)
+    if ARM_K <= 1.0:
+        return Ts
+    def ang(A, B):
+        Mx = A[:3, :3].T @ B[:3, :3]; return math.acos(max(-1, min(1, (np.trace(Mx) - 1) / 2)))
+    for h, w in zip(hits, winds):
+        ih = min(n - 1, round(h * 60)); iw = max(0, min(round(w * 60), ih - 18))   # at least 0.3 s of swing
+        if ih <= iw:
+            continue
+        work = {}
+        for s in ('Right', 'Left'):
+            work[s] = sum(ang(Ts[i - 1][s + p], Ts[i][s + p]) for i in range(iw + 1, ih + 1) for p in ('UpperArm', 'LowerArm'))
+        top = max(work.values()); arms = [s for s in work if work[s] >= 0.7 * top and top > 0]
+        joints = {s + p: ARM_K for s in arms for p in ('UpperArm', 'LowerArm', 'Hand')}
+        joints['UpperTorso'] = TORSO_K
+        a, e = max(0, iw - 3), min(n - 1, ih + 18)
+        rise = iw + max(1, round((ih - iw) * 0.3))
+        ref = {b: qof(Ts[iw][b][:3, :3]) for b in joints}
+        prev = dict(ref)
+        for i in range(a, e + 1):
+            if i < rise:
+                f = (i - a) / max(1, rise - a); env = f * f * (3 - 2 * f)
+            elif i <= ih + 3:
+                env = 1.0
+            else:
+                f = (i - ih - 3) / max(1, e - ih - 3); env = 1 - f * f * (3 - 2 * f)
+            for b, k in joints.items():
+                q = qof(Ts[i][b][:3, :3])
+                if np.dot(q, prev[b]) < 0:                # keep the quaternion path continuous (no hemisphere flips)
+                    q = -q
+                prev[b] = q
+                th = 2 * math.acos(min(1.0, abs(float(np.dot(ref[b], q)))))
+                want = min(th * (1 + (k - 1) * env), th + math.radians(55) * env, max(th, math.radians(150)))
+                Ts[i][b][:3, :3] = mof(slerp_raw(ref[b], q, want / th if th > 1e-4 else 1.0))
+    return Ts
+
+
 def windups(Ts, hits):
     """a Windup marker per hit: the stillest upper-body moment before it (where the swing starts to build)"""
     n = len(Ts); spd = np.zeros(n)
@@ -396,10 +520,35 @@ def sanitize(frames):
     return out
 
 
-def build(mv, cls):
+def retime_map(L0, src_hits, targets, hold=0.05):
+    """DANA's plan d (docs/concept/clip-hit-timing.md): each sample hit (src_hits, sample time) lands at its target
+    time (the first = the server windup); every hit frame holds `hold` s; the time before the first hit is squeezed,
+    the time between hits follows the targets, the tail after the last hit is stretched (follow-through and settle)
+    so the clip keeps at least its natural length (L0 * SLOW). Returns (length, new time -> sample time)."""
+    A = [(0.0, 0.0)]
+    for h, w in zip(src_hits, targets):
+        A.append((w, h)); A.append((w + hold, h))
+    tail = L0 - src_hits[-1]
+    L = max(L0 * SLOW, A[-1][0] + tail * 1.25)
+    A.append((L, L0))
+
+    def tmap(t):
+        for (t0, s0), (t1, s1) in zip(A, A[1:]):
+            if t <= t1 + 1e-9:
+                return s0 if t1 - t0 < 1e-9 else s0 + (s1 - s0) * (t - t0) / (t1 - t0)
+        return L0
+    return L, tmap
+
+def build(mv, cls, retime=None):
     fr0 = unwrap(sanitize(mv['frames'])); yaw0 = fr0[0].get('yaw', 0) or 0; p0 = np.array(fr0[0].get('pos', [0, 0, 0]), float)
-    L = mv['L'] * SLOW; n = round(L * 60) + 1
-    poses = [sample_at(fr0, (i / 60) / SLOW) for i in range(n)]
+    if retime:
+        tg = retime if isinstance(retime, (list, tuple)) else [retime]
+        src = [h[0] for h in mv['hits']][:len(tg)]
+        L, tmap = retime_map(mv['L'], src, tg)
+    else:
+        L, tmap = mv['L'] * SLOW, (lambda t: t / SLOW)
+    n = round(L * 60) + 1
+    poses = [sample_at(fr0, tmap(i / 60)) for i in range(n)]
     rigs = [pose_rig(o, yaw0, cls == 'Assassin') for o in poses]
     trk = []
     for o in poses:
@@ -437,14 +586,25 @@ def build(mv, cls):
                 leg_ik(rg, s, tgt - w, yaw, gwi)
                 if mode != 'air' and gwi >= 1:
                     feet_err = max(feet_err, np.linalg.norm(rg.P[s + 'Foot'] + w - tgt))
+    if retime:                                   # later hits: their place on the new timeline
+        inv = lambda h: min(range(n), key=lambda i: abs(tmap(i / 60) - h)) / 60
+        hits = [round(w * 60) / 60 for w in tg] + [inv(h[0]) for h in mv['hits'][len(tg):]]
+    else:
+        hits = [round(h[0] * SLOW * 60) / 60 for h in mv['hits']]
+    swing_w = None
+    if SWING:
+        rigs, swing_w = swing_arms(rigs, hits)
     Ts = [to_roblox(rg) for rg in rigs]
-    hits = [round(h[0] * SLOW * 60) / 60 for h in mv['hits']]
     Ts = upper_pass(Ts, hits)
+    wind = windups(Ts, hits)
+    if swing_w:
+        wind = [round((sw if sw is not None else w) * 60) / 60 for sw, w in zip(swing_w, wind)]
+    Ts = arm_pass(Ts, hits, wind)
     track = []
     for i, o in enumerate(poses):
         dr = M @ V(trk[i][0], 0, trk[i][1])
         track.append([round(i / 60, 4), round(dr[0], 4), round(dr[2], 4), bool(o.get('hide', False))])
-    return dict(L=L, n=n, rigs=rigs, Ts=Ts, hits=hits, wind=windups(Ts, hits), track=track, plan=plan, feet_err=feet_err,
+    return dict(tmap=tmap, L=L, n=n, rigs=rigs, Ts=Ts, hits=hits, wind=wind, track=track, plan=plan, feet_err=feet_err,
                 maxdrop=float(drop.max()), maxlift=float(lift.max()))
 
 
@@ -459,7 +619,26 @@ def marker(name):
             '<string name="Value"></string></Properties></Item>' % (ref(), name))
 
 
-def convert(dump, cls, ids=None):
+# Orel 4.12 picked DANA's plan d (docs/concept/clip-hit-timing.md): the first Hit lands on the SERVER windup (a number:
+# later hits keep the sample's own spacing; a list: every hit's time), the extra length goes after the hit.
+# ('charge', w): split into <ID>_Charge (the sample up to the release, held at its end by the code) + <ID> (the
+# release, hit at w). None / missing: not re-timed (natural pass only). Exceptions (cap +0.15, CD >= 15 s): AS7,
+# AR8, MG8 use their new windups 0.45 / 0.45 / 0.50.
+RELEASE_LEAD = 0.12      # the release clip starts this long (sample time) before the sample's first hit
+PLAN_D = {
+    'Assassin': {'AS1': [.10, .35, .60, .85], 'AS2': ('charge', .10), 'AS3': .10, 'AS4': .20, 'AS5': .18, 'AS6': .15,
+                 'AS7': .45},
+    'Warrior': {'WB': .15},
+    'Archer': {'AR1': .15, 'AR2': ('charge', .10), 'AR3': .20, 'AR4': .25, 'AR5': .25, 'AR6': .20, 'AR7': .25,
+               'AR8': .45},
+    'Mage': {'MG1': .20, 'MG2': ('charge', .20), 'MG3': .25, 'MG4': ('charge', 0.0), 'MG5': .15, 'MG6': .25,
+             'MG7': .30, 'MG8': .50},
+    'Tank': {'TN1': .20, 'TN2': .15, 'TN3': None, 'TN4': ('charge', .15), 'TN5': .30, 'TN6': .35, 'TN7': .15,
+             'TN8': .55},
+}
+
+
+def convert(dump, cls, ids=None, retime=None, suffix='', plan_d=False):
     kfs = os.path.join(HERE, 'kfs'); rootd = os.path.join(HERE, 'root'); ren = os.path.join(HERE, 'renders')
     for d in (kfs, rootd, ren):
         os.makedirs(d, exist_ok=True)
@@ -469,11 +648,35 @@ def convert(dump, cls, ids=None):
             continue
         if 'error' in mv:
             print(mid, 'ERROR', mv['error']); continue
-        impacts = []
+        src_imp = []
         if cls == 'Archer' and mid in ARCHER_RELEASE:
-            impacts = [round(h[0] * SLOW * 60) / 60 for h in mv['hits']]
+            src_imp = [h[0] for h in mv['hits']]
             mv = dict(mv, hits=[[r, 0] for r in ARCHER_RELEASE[mid]])
-        b = build(mv, cls); name = '%s_%s' % (cls, mid); kf = []; worst = (0, 0, '')
+        jobs = [(mid, mv, retime)]
+        if plan_d:
+            spec = PLAN_D.get(cls, {}).get(mid)
+            h0 = mv['hits'][0][0] if mv['hits'] else 0
+            if isinstance(spec, tuple):                       # charge loop + release, as signed
+                rs = max(0.0, h0 - RELEASE_LEAD); k = round(rs * 60)
+                ch = dict(mv, frames=mv['frames'][:k + 1], L=k / 60, hits=[])
+                rel = dict(mv, frames=mv['frames'][k:], L=mv['L'] - k / 60, hits=[[h[0] - k / 60] + list(h[1:]) for h in mv['hits']])
+                w = max(1 / 60, spec[1]); rh0 = rel['hits'][0][0]
+                jobs = [(mid + '_Charge', ch, None), (mid, rel, [w + (h[0] - rh0) for h in rel['hits']])]
+                src_imp = [s - k / 60 for s in src_imp]
+            elif isinstance(spec, list):
+                jobs = [(mid, mv, spec)]
+            elif isinstance(spec, (int, float)):
+                jobs = [(mid, mv, [spec + (h[0] - h0) for h in mv['hits']])]
+        for jid, jmv, jrt in jobs:
+            convert_one(jid, jmv, jrt, cls, suffix, src_imp if jid == mid else [], dump, kfs, rootd, ren, out)
+    return out
+
+
+def convert_one(mid, mv, retime, cls, suffix, src_imp, dump, kfs, rootd, ren, out):
+    if True:
+        b = build(mv, cls, retime); name = '%s_%s%s' % (cls, mid, suffix); kf = []; worst = (0, 0, '')
+        inv = lambda s: min(range(b['n']), key=lambda i: abs(b['tmap'](i / 60) - s)) / 60
+        impacts = [round(inv(s) * 60) / 60 for s in src_imp]
         for i, T in enumerate(b['Ts']):
             t = i / 60
             if i:
@@ -534,4 +737,5 @@ def strips(name, rigs, L, hits, ren, n=10, track=None):
 if __name__ == '__main__':
     dump = json.load(open(sys.argv[1], encoding='utf-8'))
     ids = sys.argv[3].split(',') if len(sys.argv) > 3 else None
-    print(convert(dump, sys.argv[2], ids))
+    rt = float(os.environ['RETIME']) if os.environ.get('RETIME') else None     # plan d: first Hit at this server windup
+    print(convert(dump, sys.argv[2], ids, rt, os.environ.get('SUFFIX', ''), os.environ.get('PLAN_D') == '1'))

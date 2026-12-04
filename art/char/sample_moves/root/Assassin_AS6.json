@@ -3,10 +3,10 @@
 "source": "assassin.js pose(t, \"C\") @ a110dbe, natural pass x1.20",
 "frame": "studs from the start point, in the hero start facing: x = right, z = forward is -z",
 "hits": [
-0.75
+0.15
 ],
 "windups": [
-0.6666666666666666
+0.0
 ],
 "impacts": [],
 "columns": [

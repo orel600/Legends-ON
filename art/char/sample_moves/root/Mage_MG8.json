@@ -3,10 +3,10 @@
 "source": "mage.js pose(t, \"A\") @ a110dbe, natural pass x1.20",
 "frame": "studs from the start point, in the hero start facing: x = right, z = forward is -z",
 "hits": [
-2.033333333333333
+0.5
 ],
 "windups": [
-1.5
+0.0
 ],
 "impacts": [],
 "columns": [
