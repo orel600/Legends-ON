@@ -687,7 +687,8 @@ function CombatFeedback.start()
 		local target = payload.target
 		local amount = payload.amount
 		if typeof(target) == "Instance" and target:IsA("Model") and type(amount) == "number" then
-			if not WarriorFX.ownsFlash(payload) then -- (by or on a Warrior: WarriorHitFlash only)
+			-- (by or on a Warrior: WarriorHitFlash only; an Archer's picked hits: ArcherFX's toon impact only)
+			if not WarriorFX.ownsFlash(payload) and not ArcherFX.ownsHit(payload) then
 				HeroPose.atImpact(payload, function()
 					flash(target) -- with the blade, not at the end of the windup (HeroPose.ImpactAt)
 				end)

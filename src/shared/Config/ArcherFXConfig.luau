@@ -108,59 +108,79 @@ local ArcherFXConfig = {
 	ArrowCoreColor = Color3.fromHex("14161D"),
 
 	-- Sounds: the chosen versions (AUDIO_SOURCES.md "Chosen versions"), LegendsOn group AUDIO ids, 0 = silent until
-	-- uploaded. Files: art/audio/picked-attacks/<file>. HitAt = where the hit lands in the sample (s); HitLead = the
-	-- hit file's own lead-in before its transient (measured), so the transient lands on the hit.
+	-- uploaded. Files: art/audio/picked-attacks/<file>.
+	-- HitPeak = the hit file's loudest point (s), lined up on the sample's hit like the final clips;
+	-- WindupAt = where the windup file starts in the sample (both measured against sfx-picked/final/*.mp4)
 	Sounds = {
 		AR1 = {
 			Windup = 101814384261332,
 			Hit = 128987150560727,
 			WindupFile = "AR1_windup_v3.mp3",
 			HitFile = "AR1_hit_v3.mp3",
-			HitLead = 0.1,
+			HitPeak = 0.196,
+			WindupAt = 0.138,
+			-- shots 1 and 2 land at .5 / .86: each gets the opening chime of the hit file (every chain hit sounds)
+			ChainHit = { At = { 0.5, 0.86 }, Seconds = 0.45 },
 		},
 		AR2 = {
 			Windup = 73463001672270,
 			Hit = 135837659772654,
 			WindupFile = "AR2_windup_v3.mp3",
 			HitFile = "AR2_hit_v2.mp3",
-			HitLead = 0.1,
+			HitPeak = 0.39,
+			WindupAt = 0,
 		},
 		AR4 = {
 			Windup = 118937236661490,
 			Hit = 104771293971805,
 			WindupFile = "AR4_windup_v3.mp3",
 			HitFile = "AR4_hit_v3.mp3",
-			HitLead = 0.11,
+			HitPeak = 0.199,
+			WindupAt = 0,
 		},
 		AR5 = {
 			Windup = 85663692249954,
 			Hit = 138479380902604,
 			WindupFile = "AR5_windup_v3.mp3",
 			HitFile = "AR5_hit_v1.mp3",
-			HitLead = 0.01,
+			HitPeak = 0.153,
+			WindupAt = 0.171,
 		},
 		AR6 = {
 			Windup = 125212091334983,
 			Hit = 79124631459641,
 			WindupFile = "AR6_windup_v1.mp3",
 			HitFile = "AR6_hit_v2.mp3",
-			HitLead = 0,
+			HitPeak = 0.239,
+			WindupAt = 0,
 		},
 		AR7 = {
 			Windup = 114673335313226,
 			Hit = 92761858875974,
 			WindupFile = "AR7_windup_v1.mp3",
 			HitFile = "AR7_hit_v1.mp3",
-			HitLead = 0.02,
+			HitPeak = 0.884,
+			WindupAt = 0,
 		},
 		AR8 = {
 			Windup = 71604666694511,
 			Hit = 91761987968656,
 			WindupFile = "AR8_windup_v1.mp3",
 			HitFile = "AR8_hit_v3.mp3",
-			HitLead = 0.01,
+			HitPeak = 0.544,
+			WindupAt = 0,
 		},
-	} :: { [string]: { Windup: number, Hit: number, WindupFile: string, HitFile: string, HitLead: number } },
+	} :: {
+		[string]: {
+			Windup: number,
+			Hit: number,
+			WindupFile: string,
+			HitFile: string,
+			HitPeak: number,
+			WindupAt: number,
+			ChainHit: { At: { number }, Seconds: number }?,
+		},
+	},
 	SoundVolume = 0.9,
 	SoundRange = 80,
 

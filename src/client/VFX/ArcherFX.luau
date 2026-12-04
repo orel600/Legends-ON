@@ -1535,7 +1535,9 @@ local function newScene(
 	return S
 end
 
--- the move's sounds: the windup slice at the scene's start, the hit when the sample reaches HitAt - HitLead
+-- the move's sounds, placed like the final sound clips (sfx-picked/final): the windup file starts at sample
+-- time WindupAt (its release point lands on the scene's release, so a clip's Hit marker moves it too), and
+-- the hit file's loudest point (HitPeak) lands on the sample's hit time
 local HIT_AT: { [string]: number } =
 	{ AR1 = 1.63, AR2 = 1.5, AR4 = 2.57, AR5 = 1.27, AR6 = 0.67, AR7 = 0.87, AR8 = 3.07 }
 local function sounds(S: Scene, at: () -> Vector3, windupTo: number?, hitToo: boolean)
@@ -1543,20 +1545,38 @@ local function sounds(S: Scene, at: () -> Vector3, windupTo: number?, hitToo: bo
 	if not snd then
 		return
 	end
-	-- the windup sound's release point lands on the scene's release (the clip's "Hit" marker when the clip
-	-- has one): a longer windup starts it later, a shorter one skips its head
-	local lead = S.seg.Release - S.seg.From
-	local left = S.windup - (os.clock() - S.started)
-	if left <= lead then
-		once(S, "sw", function()
-			playSound(snd.Windup, at(), math.max(S.seg.From, S.seg.Release - math.max(left, 0)), windupTo)
-		end)
+	local w = snd.WindupAt
+	local fileFrom = math.max(0, S.seg.From - w)
+	local fileTo = if windupTo then windupTo - w else nil
+	if fileTo == nil or fileTo > fileFrom then
+		if S.seg.Release >= w then
+			-- real seconds left to the release vs the file's seconds from its slice start to the release
+			local fileRel = S.seg.Release - w
+			local left = S.windup - (os.clock() - S.started)
+			if left <= fileRel - fileFrom then
+				once(S, "sw", function()
+					playSound(snd.Windup, at(), math.max(fileFrom, fileRel - math.max(left, 0)), fileTo)
+				end)
+			end
+		elseif S.s >= w then
+			once(S, "sw", function()
+				playSound(snd.Windup, at(), S.s - w, fileTo)
+			end)
+		end
 	end
 	local hitAt = HIT_AT[S.move]
-	if hitToo and hitAt and S.s >= hitAt - snd.HitLead then
+	if hitToo and hitAt and S.s >= hitAt - snd.HitPeak then
 		once(S, "sh", function()
 			playSound(snd.Hit, at(), nil, nil)
 		end)
+	elseif not hitToo and snd.ChainHit and S.data.part then
+		-- the combo's earlier shots: the opening of the hit file at their own landing, same loudness
+		local land = snd.ChainHit.At[S.data.part]
+		if land and S.s >= land - snd.HitPeak then
+			once(S, "sh", function()
+				playSound(snd.Hit, at(), 0, snd.ChainHit.Seconds)
+			end)
+		end
 	end
 end
 

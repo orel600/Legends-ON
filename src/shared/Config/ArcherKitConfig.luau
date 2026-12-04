@@ -101,6 +101,10 @@ local ArcherKitConfig = {
 		-- blink 0.15 -> dash 0.20 -> roll 0.25. The more physical the escape, the longer its windup.
 		Seconds = 0.25, -- doc (DANA kit-timings-final, signed 2.12)
 		Recovery = 0.15, -- doc (DANA kit-timings-final, signed 2.12)
+		-- The picked AR5 leaves a star trap at the take-off spot that erupts (Orel 4.12: "the trap really
+		-- triggers"). Delay = escape windup + the sample's 0.47 s from the leap to the eruption.
+		-- BOB PLACEHOLDER numbers: DANA to tune.
+		Trap = { Enabled = true, Delay = 0.72, Radius = 6, Damage = 8, RootSeconds = 1 },
 	},
 
 	Ammo = {
