@@ -7,7 +7,7 @@ CH = os.path.join(REPO, 'assets/char')
 CLS = {
  'archer': dict(he='הקשת', title='Archer FX options', accent='#1f4bff', accent2='#7fa6ff', bg='#04050b', panel='#0b0e1a', line='#1c2340', set=('archer/armor_wildwatch', 'Wildwatch'),
    weapons={'bow': 'archer/char_archer_bow.fbx', 'arrow': 'archer/char_archer_arrow.fbx'}, n=8,
-   lead='הקשת: הצבע שלה הוא כחול ספיר עם לבן. לכל מהלך שלושה סגנונות, וכולם באותו צבע, כדי שכל דמות תיראה אחרת: הטנק סגול, הלוחם תכלת, הקשת כחולה, המכשף לבן קר והמתנקש אדום-שחור.'),
+   lead='הקשת, גרסה 2: קשת חדשה, וכל מתקפה בנויה מכמה מכניקות (טעינה, פיצול, חדירה, ריקושט, משיכה, מלכודת, אזור ומכה סופית), עם אפקטים בתלת-ממד אמיתי ומצלמה שזזה. הצבע של הקשת: כחול ספיר עם לבן.'),
  'mage': dict(he='המכשף', title='Mage FX options', accent='#5d6b80', accent2='#e6f4ff', bg='#040507', panel='#0d0f14', line='#232836', set=('mage/armor_starmantle', 'Starmantle'),
    weapons={'staff': 'mage/char_mage_staff.fbx'}, n=8,
    lead='המכשף: הצבע שלו הוא לבן קר עם שחור, כדי שלא יתבלבל עם הסגול של הטנק, התכלת של הלוחם והכחול של הקשת. לכל מהלך שלושה סגנונות באותו צבע.'),
@@ -20,7 +20,7 @@ b64 = lambda p: base64.b64encode(open(p, 'rb').read()).decode()
 TPL = open(os.path.join(HERE, 'page_tpl.html'), encoding='utf8').read()
 for key, c in CLS.items():
     d = os.path.join(OUT, key); os.makedirs(os.path.join(d, 'tex'), exist_ok=True); os.makedirs(os.path.join(d, 'a'), exist_ok=True); os.makedirs(os.path.join(d, 'v'), exist_ok=True)
-    for f in ['engine.js', 'page.js', key + '.js']: shutil.copy(os.path.join(HERE, f), d)
+    for f in ['engine.js', 'page.js', key + '.js'] + (['bow.js'] if key == 'archer' else []): shutil.copy(os.path.join(HERE, f), d)
     for t in TEX: shutil.copy(os.path.join(HERE, 'tex', t + '.png'), os.path.join(d, 'tex'))
     js = ['window.RIG_B64=' + json.dumps(b64(os.path.join(CH, key, f'char_{key}_rig.fbx'))) + ';']
     for k, p in c['weapons'].items(): js.append(f'window.W_{k}=' + json.dumps(b64(os.path.join(CH, p))) + ';')
@@ -39,6 +39,11 @@ for key, c in CLS.items():
     assets = {t: f'tex/{t}.png' for t in TEX}; assets['rig'] = 'RIG_B64'
     for k in c['weapons']: assets[k] = 'W_' + k
     html = TPL
+    extra = ''
+    if key == 'archer':
+        shutil.copy(os.path.join(HERE, 'bow_export', 'bow_preview.png'), os.path.join(d, 'bow.png'))
+        extra = '<section class="box"><h2>הקשת החדשה: Wildwatch Talon</h2><p class="note">קשת רפלקס של צייד: גוף שחור, לוחות פלדה, פס זוהר בצבע הסט, להבים בקצוות וכנף נץ ליד הידית. 1,212 משולשים, בתקציב של טלפון. מלפנים, מהצד ובזווית.</p><img src="bow.png" alt="הקשת החדשה משלושה צדדים" style="width:100%;max-height:340px;object-fit:contain;border-radius:10px;background:#07080d"></section>\n'
+    html = html.replace('{{EXTRA}}', extra)
     for k, v in {'TITLE': c['title'], 'HE': c['he'], 'ACCENT': c['accent'], 'ACCENT2': c['accent2'], 'BG': c['bg'], 'PANEL': c['panel'], 'LINE': c['line'], 'LEAD': c['lead'], 'N': str(c['n']), 'KEY': key, 'ASSETS': json.dumps(assets)}.items(): html = html.replace('{{' + k + '}}', v)
     open(os.path.join(d, 'index.html'), 'w', encoding='utf8').write(html)
     print(key, 'sounds', len(snd), 'videos', nv, 'assets.js', os.path.getsize(os.path.join(d, 'a', 'assets.js')) // 1024, 'KB')

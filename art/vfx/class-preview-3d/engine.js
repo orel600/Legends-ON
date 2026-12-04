@@ -336,7 +336,8 @@ function warp(id, t) { let d = 0; for (const [h, b] of CLS.HITS[id]) { const fz 
 export function renderCard(id, st, t, ctx2d) {
   if (!hero.ok) return 0;
   const M = CLS.MOVES[id]; resetFrame();
-  cam.position.copy(M.cam[0]).lerp(M.cam[1], CLS.camZoom || 0); cam.lookAt(M.cam[1]); cam.fov = 38; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
+  const CP = M.camAt ? M.camAt(warp(id, t)) : M.cam; // camAt: animated camera [pos, target] per frame
+  cam.position.copy(CP[0]).lerp(CP[1], CLS.camZoom || 0); cam.lookAt(CP[1]); cam.fov = 38; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
   const tw = warp(id, t);
   const pose = M.pose(tw); poseHero(pose); M.fx(tw, st, pose, API); poseHero(pose); if (!M.noAura) CLS.aura(tw, st, API); post.time = t;
   let zoom = 0, kick = 0, wind = 0;
@@ -348,8 +349,8 @@ export function renderCard(id, st, t, ctx2d) {
   for (const [h, b] of CLS.HITS[id]) { const a = t - h; if (a > .02 && a < .035 + (b ? .1 : .05) + .08) { post.bloom = Math.min(post.bloom, 1.15); post.light *= .45; post.ca = Math.max(post.ca, .35) } }
   post.bri = Math.min(post.bri, 0) - .025 * Math.min(1, zoom * 12); post.con = Math.max(post.con, 1 + 1.0 * zoom); post.bloom = Math.min(post.bloom, 1.2);
   if (zoom > 0) { cam.fov = 38 * (1 - zoom); cam.updateProjectionMatrix() }
-  if (kick > 0) { const f = M.cam[1].clone().sub(cam.position).normalize(); cam.position.addScaledVector(f, kick * 1.2).add(V(0, -kick * .35, 0)); cam.lookAt(M.cam[1]) }
-  if (post.shake > 0) { const s = post.shake; cam.position.add(V(Math.sin(t * 91) * s, Math.sin(t * 73 + 1) * s * .7, 0)); cam.lookAt(M.cam[1]) }
+  if (kick > 0) { const f = CP[1].clone().sub(cam.position).normalize(); cam.position.addScaledVector(f, kick * 1.2).add(V(0, -kick * .35, 0)); cam.lookAt(CP[1]) }
+  if (post.shake > 0) { const s = post.shake; cam.position.add(V(Math.sin(t * 91) * s, Math.sin(t * 73 + 1) * s * .7, 0)); cam.lookAt(CP[1]) }
   flushFrame(); composer.render();
   const c = ctx2d.canvas; ctx2d.drawImage(renderer.domElement, 0, 0, c.width, c.height);
   return partCount;
