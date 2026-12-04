@@ -59,6 +59,9 @@ export type SampleClip = {
 	EndAt: number?,
 	FromWindup: boolean?,
 	Root: boolean?,
+	-- plan d: a charged action's charge part is its own clip (<Sample>_Charge). It plays once while
+	-- Charging and holds its last frame; the release (this clip, from 0) plays on the release.
+	Charge: string?,
 }
 export type AttackAnim = AttackClips | FullClip | SampleClip
 -- An action that is not part of a combo: its clips directly, or by the pick that changes the SWING
@@ -125,41 +128,46 @@ local AnimationConfig = {
 		Warrior_Combo3_Hit2_Strike = 102356861090841, -- v6 padded, 4.12 de-spiked re-upload (warrior c031b88, see ClipEnds); was 90391121632174
 		Warrior_Combo3_Hit2_Windup = 133493540504701, -- v6 padded, 4.12 de-spiked re-upload (warrior c031b88, see ClipEnds); was 77702164356806
 		Warrior_Combo3_Hit3 = 81514757017394, -- v6 padded, 4.12 de-spiked re-upload (warrior c031b88, see ClipEnds); was 117601904357564
-		-- WB-B (ARI's natural pass, art/sample-moves a0a12d7, uploaded to LegendsOn 12-04): all three combo
-		-- cuts in one 3.24 s clip. Windup markers 0.10 / 0.58 / 1.07 s, Hit markers 0.50 / 0.98 / 1.57 s.
-		Warrior_WB = 131840609416938,
-		-- ARI's natural-pass sample moves (art/char/sample_moves/anim-ids.json, group LegendsOn, 12-04)
-		Archer_AR1 = 96732686001795,
-		Archer_AR2 = 96599938939474,
-		Archer_AR3 = 140432532786186,
-		Archer_AR4 = 95975588769209,
-		Archer_AR5 = 127000755774917,
-		Archer_AR6 = 138992064787711,
-		Archer_AR7 = 140190005658174,
-		Archer_AR8 = 102193272640578,
-		Assassin_AS1 = 129331808915163,
-		Assassin_AS2 = 70708304437802,
-		Assassin_AS3 = 136599033971513,
-		Assassin_AS4 = 101807011627530,
-		Assassin_AS5 = 83601629484837,
-		Assassin_AS6 = 136938376310222,
-		Assassin_AS7 = 102872286343887,
-		Mage_MG1 = 88846120898515,
-		Mage_MG2 = 118863555577922,
-		Mage_MG3 = 98548010326557,
-		Mage_MG4 = 83717105504939,
-		Mage_MG5 = 91420478750953,
-		Mage_MG6 = 72596774343600,
-		Mage_MG7 = 103349535010463,
-		Mage_MG8 = 106966609970581,
-		Tank_TN1 = 76909910420470,
-		Tank_TN2 = 87675992096359,
-		Tank_TN3 = 119216183002473,
-		Tank_TN4 = 92374930725745,
-		Tank_TN5 = 133870139286920,
-		Tank_TN6 = 134723631566468,
-		Tank_TN7 = 84888570379237,
-		Tank_TN8 = 71709050918430,
+		-- WB-B (ARI's plan-d re-time, art/sample-moves 25b103b, LegendsOn 12-04): all three combo cuts in
+		-- one clip, each first Hit marker on the server windup (Hits 0.15 / 0.55 / 1.03 s).
+		Warrior_WB = 73556284783595,
+		-- ARI's plan-d sample moves (art/char/sample_moves/anim-ids.json, 25b103b, group LegendsOn, 12-04)
+		Archer_AR1 = 123437335744349,
+		Archer_AR2 = 117797802076530,
+		Archer_AR2_Charge = 85154383342616, -- plan d: the charge part, held on its last frame
+		Archer_AR3 = 126317586312304,
+		Archer_AR4 = 71801855882281,
+		Archer_AR5 = 128631786296548,
+		Archer_AR6 = 132333586678048,
+		Archer_AR7 = 113322583289361,
+		Archer_AR8 = 125691543997248,
+		Assassin_AS1 = 126908069254743,
+		Assassin_AS2 = 110415476520584,
+		Assassin_AS2_Charge = 133372597334490, -- plan d: the charge part, held on its last frame
+		Assassin_AS3 = 109395346596549,
+		Assassin_AS4 = 90911694060370,
+		Assassin_AS5 = 136422054157647,
+		Assassin_AS6 = 128738999836931,
+		Assassin_AS7 = 137068577021632,
+		Mage_MG1 = 129733180694016,
+		Mage_MG2 = 79714830646469,
+		Mage_MG2_Charge = 74963938018999, -- plan d: the charge part, held on its last frame
+		Mage_MG3 = 127229328498720,
+		Mage_MG4 = 70695126100532,
+		Mage_MG4_Charge = 74433615768532, -- plan d: the charge part, held on its last frame
+		Mage_MG5 = 134805721322819,
+		Mage_MG6 = 103436271100158,
+		Mage_MG7 = 82025644187995,
+		Mage_MG8 = 122239786635887,
+		Tank_TN1 = 109378972665203,
+		Tank_TN2 = 106173266073314,
+		Tank_TN3 = 127313687385351,
+		Tank_TN4 = 95765515189463,
+		Tank_TN4_Charge = 109650668818360, -- plan d: the charge part, held on its last frame
+		Tank_TN5 = 122439302836291,
+		Tank_TN6 = 71273661818434,
+		Tank_TN7 = 100045063500494,
+		Tank_TN8 = 117319173047776,
 		Warrior_Guard_Loop = 109083595450893,
 		Warrior_Guard_Raise = 137421455399042,
 		Warrior_Lunge_Recover = 136079170579547,
@@ -378,9 +386,15 @@ local AnimationConfig = {
 			-- path itself (feat/mage-fx, Cfg.Clip). Wall and Collapse: the release (their charge is the
 			-- clip's first part, so it starts at the hit's Windup marker).
 			ByAction = {
-				MageWall = { Sample = "Mage_MG2", Hit = 1, FromWindup = true, Root = false },
+				MageWall = { Sample = "Mage_MG2", Hit = 1, FromWindup = true, Root = false, Charge = "Mage_MG2_Charge" },
 				MageCold = { Sample = "Mage_MG3", Hit = 1, Root = false },
-				MageCollapse = { Sample = "Mage_MG4", Hit = 1, FromWindup = true, Root = false },
+				MageCollapse = {
+					Sample = "Mage_MG4",
+					Hit = 1,
+					FromWindup = true,
+					Root = false,
+					Charge = "Mage_MG4_Charge",
+				},
 				MageBlink = { Sample = "Mage_MG5", Hit = 1, Root = false },
 				ClassMageMissiles = { Sample = "Mage_MG6", Hit = 1, Root = false },
 				ClassMageWell = { Sample = "Mage_MG7", Hit = 1, Root = false },
@@ -406,7 +420,12 @@ local AnimationConfig = {
 			} :: { [string]: { AttackAnim } },
 			-- ARI's sample moves (picked style C). Backstab: the release after its charge.
 			ByAction = {
-				AssassinBackstab = { Sample = "Assassin_AS2", Hit = 1, FromWindup = true },
+				AssassinBackstab = {
+					Sample = "Assassin_AS2",
+					Hit = 1,
+					FromWindup = true,
+					Charge = "Assassin_AS2_Charge",
+				},
 				AssassinSmoke = { Sample = "Assassin_AS3", Hit = 1 },
 				AssassinDash = { Sample = "Assassin_AS4", Hit = 1 },
 				ClassAssassinStep = { Sample = "Assassin_AS5", Hit = 1 },
@@ -449,7 +468,7 @@ local AnimationConfig = {
 				ClassArcherFan = { Sample = "Archer_AR6", Hit = 1 },
 				ClassArcherMark = { Sample = "Archer_AR7", Hit = 1 },
 				ClassArcherStorm = { Sample = "Archer_AR8", Hit = 1 },
-				ArcherPierce = { Sample = "Archer_AR2", Hit = 1, FromWindup = true }, -- (was Archer_Pierce_Release)
+				ArcherPierce = { Sample = "Archer_AR2", Hit = 1, FromWindup = true, Charge = "Archer_AR2_Charge" }, -- (was Archer_Pierce_Release)
 				-- The backflip has NO active phase (Active = 0, the 12-stud dash is its windup), so
 				-- ActiveEnd == WindupEnd on purpose: a zero-length strike segment, which the player
 				-- holds for one MinPhaseSeconds instead of scrubbing.
@@ -489,8 +508,9 @@ local AnimationConfig = {
 				TankEarthBreaker = {
 					Pick = "EarthBreaker",
 					ByChoice = {
-						InPlace = { Sample = "Tank_TN4", Hit = 1, FromWindup = true }, -- (was Tank_EarthBreaker_Release_Full)
-						Leap = { Sample = "Tank_TN4", Hit = 1, FromWindup = true }, -- the TN4 sample leaps (server flies it)
+						-- the TN4 sample's leap is vertical, in the clip (its root barely moves): InPlace
+						InPlace = { Sample = "Tank_TN4", Hit = 1, FromWindup = true, Charge = "Tank_TN4_Charge" },
+						Leap = { Sample = "Tank_TN4", Hit = 1, FromWindup = true, Charge = "Tank_TN4_Charge" },
 					} :: { [string]: AttackAnim },
 				},
 				-- ARI's sample moves (picked style C); the _Full clips stay registered in AssetIds

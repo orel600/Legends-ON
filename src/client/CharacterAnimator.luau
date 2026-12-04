@@ -287,7 +287,13 @@ end
 -- A SampleClip cut at its clip's own markers (SampleMovePaths), as the FullClip it plays; anything
 -- else as it is. A marker the clip does not have: nil (the action falls back), with one warning.
 local warnedSamples: { [string]: boolean } = {}
-local function resolveSample(entry: AnimationConfig.AttackAnim?): AnimationConfig.AttackAnim?
+-- The server windup of `actionId` (0 when unknown).
+local function serverWindup(actionId: string?): number
+	local action = if actionId then Actions.get(actionId) else nil
+	return if action and type(action.Windup) == "number" then action.Windup else 0
+end
+
+local function resolveSample(entry: AnimationConfig.AttackAnim?, actionId: string?): AnimationConfig.AttackAnim?
 	local sample = if entry then (entry :: any).Sample else nil
 	if type(sample) ~= "string" then
 		return entry
@@ -304,6 +310,21 @@ local function resolveSample(entry: AnimationConfig.AttackAnim?): AnimationConfi
 		return nil
 	end
 	local start = if clip.Hit == 1 and not clip.FromWindup then 0 else path.Windups[clip.Hit] or 0
+	-- plan d: never faster than 1x before the hit. A cut starts no earlier than its server windup
+	-- before its Hit, and a combo step hands over where the next step's windup starts (the server's
+	-- spacing, clip-hit-timing.md), so each windup plays at the clip's own pace.
+	local windup = serverWindup(actionId)
+	if windup > 0 then
+		start = math.max(start, hit - windup)
+	end
+	local action = if actionId then Actions.get(actionId) else nil
+	local nextWindup = serverWindup(if action then action.ComboNext else nil)
+	if stop and clip.EndAt and nextWindup > 0 then
+		local nextHit = path.Hits[clip.EndAt]
+		if nextHit then
+			stop = math.max(stop, nextHit - nextWindup)
+		end
+	end
 	local finish = stop or path.Length
 	local full: AnimationConfig.FullClip = {
 		Full = sample,
@@ -318,7 +339,7 @@ local function resolveSample(entry: AnimationConfig.AttackAnim?): AnimationConfi
 end
 
 local function attackClips(actionId: string): AnimationConfig.AttackAnim?
-	return resolveSample(rawAttackClips(actionId))
+	return resolveSample(rawAttackClips(actionId), actionId)
 end
 
 local function stateClips(character: Model, state: string): AnimationConfig.StateClips?
@@ -780,6 +801,14 @@ local function playParry(rig: Rig)
 	track:Play(AnimationConfig.FadeIn)
 end
 
+-- plan d: the charge clip of what `character` is charging (its SampleClip's Charge), if loaded.
+local function chargeTrack(rig: Rig): AnimationTrack?
+	local actionId = rig.character:GetAttribute(CombatConfig.ChargeActionAttribute)
+	local entry: any = if type(actionId) == "string" then rawAttackClips(actionId) else nil
+	local name = if type(entry) == "table" then entry.Charge else nil
+	return if type(name) == "string" then clipTrack(rig, name) else nil
+end
+
 -- The owner's ActionState changed: interrupts stop the attack; Charging / Guarding play their clips.
 local function updateState(rig: Rig)
 	local state = rig.character:GetAttribute(CombatConfig.ActionStateAttribute)
@@ -795,6 +824,24 @@ local function updateState(rig: Rig)
 	if table.find(AnimationConfig.InterruptStates, name) then
 		stopAttack(rig, AnimationConfig.FadeOut)
 		return
+	end
+	if name == "Charging" and rig.near then
+		-- the charge part, once at the clip's own pace, then held on its last frame until the release
+		local charge = chargeTrack(rig)
+		if charge then
+			stopAttack(rig, AnimationConfig.PhaseFade)
+			local token = rig.stateToken
+			charge.Looped = false
+			charge:Play(AnimationConfig.FadeIn)
+			rig.stateTracks = { charge }
+			task.spawn(function()
+				task.wait(math.max(0, charge.Length - charge.TimePosition - 1 / 30))
+				if rig.stateToken == token and charge.IsPlaying then
+					charge:AdjustSpeed(0)
+				end
+			end)
+			return
+		end
 	end
 	local clips = stateClips(rig.character, name)
 	if not clips or not rig.near then
@@ -1085,6 +1132,9 @@ function CharacterAnimator.playsState(character: Model, state: string): boolean
 	local rig = rigs[character]
 	if not rig or not rig.near then
 		return false
+	end
+	if state == "Charging" and chargeTrack(rig) then
+		return true
 	end
 	local clips = stateClips(character, state)
 	return clips ~= nil and clipTrack(rig, clips.Enter) ~= nil and clipTrack(rig, clips.Loop) ~= nil

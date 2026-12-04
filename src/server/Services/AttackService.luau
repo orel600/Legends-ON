@@ -762,6 +762,9 @@ function AttackService.startCharge(model: Model, actionId: string, aim: Vector3)
 	if reason then
 		return reason
 	end
+	-- (set before the state, so clients know which charge clip to play when Charging arrives; it is
+	-- read only on entering Charging, and startCharge is the only way in, so it is never cleared)
+	model:SetAttribute(CombatConfig.ChargeActionAttribute, actionId)
 	local token = ActionState.begin(model, "Charging", ActionState.FOREVER, "charge")
 	charges[model] = { actionId = actionId, startedAt = ActionState.now(), token = token, aim = aim }
 	-- Walk speed while charging (Collapse: 30%); restored on release / cancel.

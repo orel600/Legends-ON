@@ -22,7 +22,7 @@ local TankKitConfig = {
 	Choices = {
 		ChainLength = "Long" :: ChainLength, -- Q1
 		Combo = "ThreeAlternating" :: Combo, -- Q2
-		EarthBreaker = "Leap" :: EarthBreaker, -- Q3 (12-04: Leap, the TN4 sample leaps)
+		EarthBreaker = "InPlace" :: EarthBreaker, -- Q3 (plan d: the TN4 clips leap in place; Hit = Windup 0.15)
 		HookMode = "PullEnemy" :: HookMode, -- Q4 (Long only)
 		Guard = "X" :: GuardShape, -- Q5
 	},

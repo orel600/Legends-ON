@@ -206,6 +206,7 @@ local CombatConfig = {
 	-- Idle | Windup | Active | Recovery | Charging | Guarding | Grabbing | Grabbed | Reviving
 	-- | Stunned | KnockedDown | Downed | Dead, on every combatant model.
 	ActionStateAttribute = "ActionState",
+	ChargeActionAttribute = "ChargeAction", -- the action being charged (set at each charge start)
 	-- Cooldown_<ActionId> = server time (workspace:GetServerTimeNow()) when the action is ready again.
 	CooldownAttributePrefix = "Cooldown_",
 	GrabbedByAttribute = "GrabbedBy", -- name of the holder while Grabbed
