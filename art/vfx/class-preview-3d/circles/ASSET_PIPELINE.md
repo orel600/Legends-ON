@@ -32,7 +32,11 @@ The Mage is the only class with magic circles. Orel picked 3 circles from a refe
 
 ## Roblox upload
 
-- The masks go to the LegendsOn group (1009357979) as Images via the PC operator. Ids will be recorded here once they are uploaded.
+- Uploaded to the LegendsOn group (1009357979) by the PC operator on 2026-12-04 (the Hebrew versions, 1024 px RGBA). All 3 are Approved:
+  - MageCircle_Seal: image 76404855578367 (decal 74409663742607)
+  - MageCircle_Sigil: image 74173578442523 (decal 87067123673470)
+  - MageCircle_Radiant: image 70461668013369 (decal 71755514543957)
+- Earlier test uploads are superseded and listed in `/mnt/project-files/mage/circles/group-ids.json`.
 
 ## Tools
 

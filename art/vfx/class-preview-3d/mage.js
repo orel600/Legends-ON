@@ -119,7 +119,7 @@ const styleOf = st => st === 'A' ? { script: 'sq', mode: 'stone' } : st === 'B' 
 // Torah-like face: thick horizontals, wedge serifs. Each letter is a stack of quads from a font atlas:
 // a black extruded core (3 offset dark layers), a coloured glow rim and a hot centre line.
 const ATL = { cols: 8, cell: 256, idx: {} }; let LTEX = null, LM = [], lmi = 0;
-const ATL_CHARS = 'אבגדהוזחטיכךלמםנןסעפףצץקרשת✚';
+const ATL_CHARS = 'אבגדהוזחטיכךלמםנןסעפףצץקרשת✚0123456789';
 async function loadLetters(T) {
   const ff = new FontFace('MageHeb', 'url(fonts/FrankRuhlLibre-Black.ttf)'); await ff.load(); document.fonts.add(ff);
   const cv = document.createElement('canvas'); cv.width = cv.height = ATL.cols * ATL.cell; const g = cv.getContext('2d');
@@ -172,6 +172,12 @@ function glyph(ch, o) {
     const tw = (r1 - .5) * age * 8; const Rt = o.R.clone().applyAxisAngle(dir, tw), Ut = o.U.clone().applyAxisAngle(dir, tw), Nt = Rt.clone().cross(Ut).normalize();
     const pc = p.clone().addScaledVector(Rt, -cx * size).addScaledVector(Ut, -cy * size); // keep the shard's own slice of the letter in place on its quad
     layer(pc, Rt, Ut, Nt, [gx / 2, gy / 3, (gx + 1) / 2, (gy + 1) / 3], fa) }
+}
+// a floating damage number, always facing the camera
+function dmg(str, pos, size, pl, a) {
+  if (!LTEX || a <= .01) return; const q = E.cam.quaternion, R = E.V(1, 0, 0).applyQuaternion(q), U = E.V(0, 1, 0).applyQuaternion(q), N = R.clone().cross(U); const n = str.length;
+  [...str].forEach((c, i) => { const p = pos.clone().addScaledVector(R, (i - (n - 1) / 2) * size * .6);
+    letDraw(c, p.clone().addScaledVector(N, -.02), R, U, N, size * 1.2, 0, PALf('A').dark, a, 1.6, 1, null); letDraw(c, p, R, U, N, size, 1, pl.hot, a * 1.2, 0, 1, null); letDraw(c, p, R, U, N, size * 1.1, 1, pl.main, a * .8, 2, 1, null) });
 }
 // a word, laid right to left (Hebrew reading order)
 function word(str, o) { const ch = [...str], n = ch.length, sp = (o.size || 1) * (o.space ?? 1.05); ch.forEach((c, i) => glyph(c, { ...o, pos: o.pos.clone().addScaledVector(o.R, ((n - 1) / 2 - i) * sp), prog: o.prog == null ? 1 : E.clamp(o.prog * n - i), sh: o.sh ? { ...o.sh, seed: o.sh.seed + i * 101 } : null })) }
@@ -244,7 +250,7 @@ function circle(o) {
   text.forEach((ch, i) => { const th = ga + i / n * TAU; const rad = R.clone().multiplyScalar(Math.cos(th)).addScaledVector(U, Math.sin(th)); const gU = rad, gR = gU.clone().cross(N).normalize();
     glyph(ch, { st, pos: o.c.clone().addScaledVector(rad, rr).addScaledVector(N, -.3 * lift), R: gR, U: gU, size: r * .19, a, prog: E.clamp(prog * n * 1.2 - i), sh: o.sh ? { ...o.sh, seed: o.sh.seed + 5000 + i * 31 } : null }) });
   if (!o.sh) { // flat glow + style ground layer
-    if (st === 'B') E.sphere(o.c.clone().addScaledVector(N, -lift * .5), r * .98, pl.dark, a * .55, 1, 0, tt, .006);
+    if (st === 'B' && !o.noDisc) E.sphere(o.c.clone().addScaledVector(N, -lift * .5), r * .98, pl.dark, a * .55, 1, 0, tt, .006);
     E.P.glow.add(o.c, r * 2, pl.main, .05 * a * prog); E.addParts(1);
   }
 }
@@ -451,6 +457,69 @@ function setup(api) {
       impact(t, .75, C0.clone().add(V(0, 4.6, 0)), st, .5, 720, { radius: 1.5 });
       impact(t, 3.0, C0.clone().add(V(0, .4, 0)), st, 1.8, 730, { radius: 3.6, mark: 'כ' });
     }, budget: 'שיא ~700 קוביות (2 מעגלים, 14 אותיות), ~40 חלקיקים' };
+  // ---------- MG9 rune prison: a circle on the ground and its twin in the sky, columns of letters lock the group in a cylinder, pulses tick damage, the sky ring slams down and everything bursts ----------
+  HITS.MG9 = [[1.0, 1], [1.6, 0], [2.1, 0], [2.6, 0], [3.1, 0], [3.75, 1]];
+  MOVES.MG9 = { L: 4.7, camAt: orbit(V(4.4, 2.4, 0), 17, 6.5, -.75, .65, 4.7), pose(t) { return castPose(t, { raise: kf(t, [[0, 0], [.3, 1], [.55, 1.15], [.7, .3, eo], [3.4, .3], [3.6, 1.1], [3.75, -.1, eo], [4.5, 0]]), point: kf(t, [[0, .1], [.55, 0], [.7, 1, eo], [3.4, .9], [3.75, .2, eo], [4.5, .1]]), offhand: kf(t, [[0, .5], [.55, 1.4], [.7, 1.1, eo], [3.4, 1.2], [3.75, .4, eo]]), crouch: kf(t, [[0, .1], [.55, 0], [.7, .2, eo], [3.6, .05], [3.75, .3, eo], [4.5, .1]]) }) },
+    fx(t, st) {
+      const pl = PALf(st); const C0 = V(4.6, 0, 0), SKY = 5.6, RB = 3.3, NB = 8;
+      const ens = [V(3.6, 0, -1.1), V(5.5, 0, -1.3), V(3.9, 0, 1.2), V(5.6, 0, .9), V(4.6, 0, -.1)];
+      const lock = t >= 1.0 && t < 3.75;
+      // the slam: the sky ring drops onto the ground ring
+      const drop = t < 3.5 ? 0 : ei(clamp((t - 3.5) / .25)), topY = lerp(SKY, .35, drop);
+      ens.forEach((p, i) => { const tick = [1.6, 2.1, 2.6, 3.1].reduce((m, h) => Math.max(m, t > h ? Math.exp(-(t - h) * 12) : 0), 0);
+        const q = p.clone(); if (lock) { q.x += Math.sin(t * 23 + i * 2) * .03; q.z += Math.cos(t * 19 + i) * .03 } // rooted: they shake but can't move
+        const fall = t > 3.75 ? kf(t, [[3.75, 0], [3.95, .9, eo], [4.6, 1.2]]) : 0;
+        E.enemy(i, q.addScaledVector(p.clone().sub(C0).setY(0).normalize(), fall * 1.2), Math.atan2(-(C0.x - p.x), -(C0.z - p.z)) + Math.PI, -tick * .25 - fall, lock ? Math.sin(t * 9 + i) * .06 : 0) });
+      // the bolt that marks the spot
+      const at = tt => { const k = clamp((tt - .5) / .3); const p = mg.orb.clone().lerp(C0.clone().add(V(0, SKY, 0)), eo(k)); p.y += Math.sin(Math.PI * k) * 1.2; return p };
+      if (win(t, .5, .8)) { bolt(t, at(t), at(t + .01).sub(at(t)), st, 'כ', 1, 9); boltTrail(t, .14, at, st) }
+      // ground and sky circles (3 image layers each), the sky one upside down and spinning the other way
+      const ca = sm(.6, .85, t), sh = t >= 3.75 ? { age: t - 3.75, seed: 900, speed: 5, life: 1 } : null;
+      if (t > .6 && (!sh || sh.age < 1.1)) {
+        circle({ st, c: C0.clone().setY(.06), r: 4.2, design: design(st), t: t * (1 + 2 * sm(3.3, 3.75, t)), a: ca * (sh ? .45 : 1), prog: sm(.6, 1.0, t), rise: .15 * sm(.6, 1, t), text: 'כלאכלאכלאכלא', sh });
+        circle({ st, c: C0.clone().setY(topY), N: V(0, -1, 0), r: 4.2, design: design(st), t: -t * 1.4, a: ca * (sh ? .45 : 1), noDisc: true, prog: sm(.7, 1.05, t), text: 'אורכחאורכח', sh: sh ? { ...sh, seed: 950 } : null }) }
+      // three takes on the cage. A stone bars: carved letter columns burst up from the ground. B chains: every enemy is bound by its own
+      // double helix of letters hanging from the sky ring. C falling verses: lines of words rain down into three counter-rotating rings.
+      const COL = 'כלאאורכחאש';
+      const barPos = (b, tt) => { const an = b / NB * TAU + .2 + tt * .15 * (1 - drop); return [V(C0.x + Math.cos(an) * RB, 0, C0.z + Math.sin(an) * RB), an] };
+      if (st === 'A' && t > .85 && t < 3.75 + 1.2) for (let b = 0; b < NB; b++) {
+        const [p0, an] = barPos(b, t), R1 = V(-Math.sin(an), 0, Math.cos(an)), sp = (topY - .4) / 6;
+        const rise = eo(sm(.85 + b * .02, 1.0 + b * .02, t)), topple = t >= 3.75 ? eo(clamp((t - 3.75) / .35)) : 0;
+        if (t < 3.75) { E.slab(p0, rise * (topY - .2), .55, an, 0); E.beam(V(p0.x, .15, p0.z), V(p0.x, topY - .1, p0.z), .35, pl.main, .35 * rise, t + b, .2) }
+        for (let j = 0; j < 6; j++) { const o = { st, pos: V(p0.x, .55 + j * sp * rise, p0.z).addScaledVector(R1.clone().cross(UP), -.3), R: R1, U: UP, size: .75, a: rise * (1 + .4 * Math.max(0, Math.sin(t * 7 + b + j))), mode: 'carve' };
+          if (t < 3.75) glyph(COL[(b + j) % COL.length], o); else glyph(COL[(b + j) % COL.length], { ...o, sh: { age: t - 3.75 - j * .015, seed: 1000 + b * 17 + j, speed: 6, life: 1.1, from: C0.clone().setY(o.pos.y) } }) }
+        if (topple > 0 && topple < 1) E.rockBurst(t, 3.75, { n: 4, seed: 1050 + b, pos: p0.clone().setY(1.5), speed: 5, up: 5, size: .3, life: 1.3, glow: pl.main }) }
+      if (st === 'B' && t > .85 && t < 3.75 + 1.2) ens.forEach((p, i) => {
+        const top = V(p.x, topY - .2, p.z), bot = p.clone().add(V(0, 1.6, 0)); const reach = eo(sm(.85 + i * .04, 1.1 + i * .04, t)), yank = t > 3.45 ? eo(clamp((t - 3.45) / .3)) : 0;
+        if (t < 3.75) E.beam(top, bot, .3, pl.dark, .8 * reach, t + i, .5);
+        for (let h = 0; h < 2; h++) for (let j = 0; j < 9; j++) { const u = j / 8 * reach, an = u * 9 + h * Math.PI + t * 2.5, rr = lerp(1.6, .55, u) * (1 - .6 * yank);
+          const q = top.clone().lerp(bot, u).add(V(Math.cos(an) * rr, 0, Math.sin(an) * rr)); const o = { st, pos: q, R: V(-Math.sin(an), 0, Math.cos(an)), U: UP, size: .5, a: reach };
+          if (t < 3.75) glyph(COL[(j + h * 3 + i) % COL.length], o); else glyph(COL[(j + h * 3 + i) % COL.length], { ...o, sh: { age: t - 3.75, seed: 1100 + i * 40 + h * 20 + j, speed: 6, life: 1, from: C0.clone().setY(2) } }) } });
+      if (st === 'B' && t > 3.4 && t < 3.8) { const k = sm(3.4, 3.7, t) * (1 - sm(3.74, 3.8, t)); E.sphere(C0.clone().setY(2.2), 1.6 * k + .2, pl.dark, k, 1, 0, t, 1); E.post.wob = Math.max(E.post.wob, .6 * k); E.post.ctr.copy(E.screenOf(C0.clone().setY(2.2))) }
+      if (st === 'C' && t > .7 && t < 3.75 + 1.2) { const VERSE = ['אור אש ברק כח', 'כח ברק אש אור', 'אש אור כח ברק'];
+        for (let r = 0; r < 3; r++) { const hy = 1 + r * 1.45 * (1 - drop * .8), txt = [...VERSE[r].replace(/ /g, '·')], n = txt.length, rot = t * (r % 2 ? -.5 : .5);
+          const ign = [1.6, 2.1, 2.6, 3.1].reduce((m, h, ti) => ti % 3 === r ? Math.max(m, t > h ? Math.exp(-(t - h) * 5) : 0) : m, 0);
+          for (let j = 0; j < n; j++) { if (txt[j] === '·') continue; const an = -j / n * TAU + rot, k = sm(.75 + r * .1 + j * .02, .95 + r * .1 + j * .02, t);
+            const q = V(C0.x + Math.cos(an) * RB, lerp(SKY + 2.5, hy, eo(k)), C0.z + Math.sin(an) * RB); const o = { st, pos: q, R: V(Math.sin(an), 0, -Math.cos(an)), U: UP, size: .8, a: k * (1 + 1.2 * ign) };
+            if (t < 3.75) glyph(txt[j], o); else glyph(txt[j], { ...o, sh: { age: t - 3.75 - r * .03, seed: 1200 + r * 40 + j, speed: 7, life: 1.1, from: C0.clone().setY(hy) } });
+            if (ign > .3 && j % 3 === 0) { E.P.flash.add(q, 1.2 * ign, pl.hot, .6 * ign, Math.floor(t * 30) % 6); E.addParts(1) } } }
+        if (t > 3.75) { const kp = clamp((t - 3.75) / .8); if (kp < 1) { E.pillar(V(C0.x, 0, C0.z), RB * .9, 9 * eo(clamp(kp * 3)), pl.main, (1 - kp) * .12); E.pillar(V(C0.x, 0, C0.z), .5, 11 * eo(clamp(kp * 3)), pl.hot, (1 - kp) * .35) } } }
+      // damage ticks: a pulse runs down every bar, the enemies flinch, numbers float up
+      [1.6, 2.1, 2.6, 3.1].forEach((h, ti) => { const age = t - h; if (age < -.35 || age > .9) return;
+        if (age < 0) { const u = (age + .35) / .35; if (st === 'A') for (let b = 0; b < NB; b++) { const [p0] = barPos(b, t); E.P.flash.add(V(p0.x, lerp(.3, topY, u), p0.z), .9, pl.hot, .9, 0); E.addParts(1) } else if (st === 'B') ens.forEach(p => { E.P.ink.add(V(p.x, lerp(topY, 1.6, u), p.z), 1.2, pl.dark, .9, 0); E.P.flash.add(V(p.x, lerp(topY, 1.6, u), p.z), .6, pl.hot, .8, 0); E.addParts(2) }) }
+        if (age >= 0) { E.ring(V(C0.x, .1, C0.z), lerp(RB, .5, eo(clamp(age / .3))), pl.hot, (1 - clamp(age / .25)) * .35, .05);
+          ens.forEach((p, i) => { E.crunch(t, h, p.clone().add(V(0, 2, 0)), st, .45, 1100 + ti * 10 + i); dmg(String([14, 14, 15, 16][ti] + (i % 2)), p.clone().add(V(0, 3 + age * 1.6, 0)), .55, pl, (1 - sm(.5, .9, age)) * (1 - sm(3.6, 3.75, t))) }) } });
+      // the lock: both rings flash, the world drains of colour around the prison
+      if (t > .95 && t < 1.5) { const a = 1 - clamp((t - 1) / .5), ra = .3 * (1 - clamp((t - 1) / .25)); E.post.sat = Math.min(E.post.sat, 1 - .5 * a); E.post.ca = Math.max(E.post.ca, .3 * a); E.post.ctr.copy(E.screenOf(C0.clone().setY(2.5)));
+        if (ra > .01) { E.ring(V(C0.x, .1, C0.z), lerp(1, 4.6, eo(clamp((t - 1) / .25))), pl.hot, ra, .05); E.ring(V(C0.x, SKY, C0.z), lerp(1, 4.6, eo(clamp((t - 1) / .25))), pl.hot, ra, .05) } }
+      if (lock) { const lk = sm(1, 1.2, t); E.post.sat = Math.min(E.post.sat, 1 - .2 * lk); E.post.light = Math.max(E.post.light, 5 * lk); E.post.lightCol.copy(pl.main); E.post.lightPos.copy(C0.clone().setY(2.5));
+        E.burst(t, Math.floor(t / .25) * .25, { n: 3, seed: 1200 + Math.floor(t / .25), pos: C0.clone().setY(.4), r0: RB * .9, speed: 1.5, dir: UP, spread: .2, grav: -1.5, life: 1.2, s0: .25, s1: .05, col: pl.hot, col2: pl.main, kind: st === 'B' ? 'wisp' : 'ember', frames: st === 'B' ? 1 : 0, a: .8 }) }
+      // the slam and burst
+      impact(t, 3.75, C0.clone().add(V(0, .4, 0)), st, st === 'C' ? 1.2 : 1.5, 1300, { radius: 2.6 });
+      if (t >= 3.75) { const age = t - 3.75; ens.forEach((p, i) => dmg(String(52 + i * 3), p.clone().add(V(0, 3.2 + age * 1.2, 0)), .9, pl, 1 - sm(.6, .95, age)));
+        const burn = sm(3.85, 4.1, t); word('כלא', { st, pos: C0.clone().setY(.07), R: FL[0], U: FL[1], size: 2.4, a: burn * (.75 + .25 * Math.sin(t * 9)), d: .04 });
+        E.burst(t, Math.floor(t / .2) * .2, { n: 4, seed: 1400 + Math.floor(t / .2), pos: V(C0.x, .2, C0.z), r0: 1.5, speed: 2, spread: .9, hemi: true, grav: 2, drag: 1, life: .8, s0: .3, s1: .08, col: pl.hot, col2: pl.main, kind: st === 'B' ? 'wisp' : 'ember', frames: st === 'B' ? 1 : 0, a: burn }) }
+    }, budget: 'שיא ~2 מעגלים (6 שכבות), 48 אותיות, 8 קרני אור, ~60 חלקיקים, 5 מספרי נזק' };
   // ---------- MG8 meteor: a circle written in the sky, a carved tablet "אש" falls through it, shatters into its letters, the word stays burning ----------
   HITS.MG8 = [[1.7, 1]];
   MOVES.MG8 = { L: 3.9, camAt: orbit(V(3.6, 3.4, 0), 18, 5.5, -.55, .55, 3.9, [[.2, 1.4, V(4, 5.5, 0), 19, 4], [1.6, 2.2, V(4.2, 1.6, 0), 16, 6.5]]), pose(t) { return castPose(t, { raise: kf(t, [[0, 0], [.25, 1.1], [.7, 1.2], [.85, .2, eo], [3, 0]]), point: kf(t, [[0, .1], [.7, 0], [.85, .9, eo], [2.8, .7], [3.4, .1]]), offhand: kf(t, [[0, .5], [.7, 1.6], [.85, 1, eo], [3, .5]]), crouch: kf(t, [[0, .1], [.7, 0], [.85, .2, eo], [3, .1]]) }) },
@@ -484,6 +553,7 @@ const INFO = [
   { id: 'MG6', name: 'טילים קסומים', kit: 'Arcane Missiles (רמה 5)', desc: 'שלוש אותיות (א, ש, ת) מסתובבות סביב המטה, עפות בקשתות ונחרטות על האויב. אחר כך הן מתחברות, מעגל נפתח, והכול מתפוצץ.' },
   { id: 'MG7', name: 'באר כבידה', kit: 'Gravity Well (רמה 15)', desc: 'מעגל קסם נפתח בשמיים, ספירלה של אותיות מושכת את האויבים למרכז ומרימה אותם, ואז המעגל נופל עליהם ומתנפץ.' },
   { id: 'MG8', name: 'מטאור', kit: 'Meteor (רמה 30)', desc: 'מעגל ענק נכתב בשמיים, ולוח עם המילה "אש" נופל דרכו. הלוח מתנפץ לאותיות ולשברים, והמילה "אש" נשארת לבעור על הרצפה.' },
+  { id: 'MG9', name: 'כלא רונות', kit: 'Rune Prison (חדש)', desc: 'מעגל נפתח על הרצפה מתחת לקבוצת אויבים ומעגל תאום בשמיים. אותיות עולות מלמטה ויורדות מלמעלה ונהיות סורגים של אור, וכל מי שבפנים נעול במקום. פולסים רצים לאורך הסורגים ופוגעים שוב ושוב, ובסוף המעגל העליון נופל על התחתון, הכל מתנפץ, ונשאר סימן בוער.' },
 ];
 const STYLES = { A: ['לוחות אבן קדומים', 'אותיות עבריות בכתב סת"ם חרוטות באבן שחורה עם חריטות זוהרות. מעגלי אבן עולים מהאדמה ומתנפצים לשברים ואבק.'], B: ['תהום הרונות', 'הסגנון שניר אהב, מחדש: אותיות עבריות עם ליבה שחורה ושוליים לבנים, חורים שחורים, דיו, והצבעים נשאבים מהמסך.'], C: ['אש המגילה', 'אותיות עבריות בכתב סת"ם שנכתבות לבד באש לבנה, נדלקות, ונשרפות לגחלים. עמודי אור ושובלי כתיבה.'] };
 export default { preload, key: 'mage', he: 'המכשף', weapons: [{ key: 'staff', scale: 2.2, rough: .4, metal: .5, base: .3 }], placeWeapons, idlePose, aura, windup, pals, ways, defaultWay: 'frost', camZoom: .12, MOVES, HITS, INFO, STYLES, setup, glowCell: 3 };

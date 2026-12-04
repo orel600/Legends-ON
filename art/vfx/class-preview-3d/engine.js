@@ -242,7 +242,7 @@ function makeEnemy() {
   const eye = new THREE.MeshBasicMaterial({ color: 0xff2030 }); add(new THREE.SphereGeometry(.09, 8, 6), eye, -.2, 3.8, .62); add(new THREE.SphereGeometry(.09, 8, 6), eye, .2, 3.8, .62);
   g.visible = false; scene.add(g); return g
 }
-const enemies = [makeEnemy(), makeEnemy(), makeEnemy()];
+const enemies = [makeEnemy(), makeEnemy(), makeEnemy(), makeEnemy(), makeEnemy()];
 function enemy(i, p, yaw = 0, tilt = 0, roll = 0, sc = 1) { const e = enemies[i]; e.visible = true; e.position.copy(p); e.rotation.set(tilt, yaw, roll, 'YXZ'); e.scale.setScalar(sc) }
 
 /* ---------------- posing (procedural, aims bones in the hero's own frame: forward +Z, up +Y, right -X) ---------------- */

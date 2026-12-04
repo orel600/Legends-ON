@@ -9,7 +9,7 @@ CLS = {
    weapons={'bow': 'archer/char_archer_bow.fbx', 'arrow': 'archer/char_archer_arrow.fbx'}, n=8,
    lead='הקשת, גרסה 3: קשת הדרקון שבחרת, ו-3 חיצים לבחירה, וכל מתקפה בנויה מכמה מכניקות (טעינה, פיצול, חדירה, ריקושט, משיכה, מלכודת, אזור ומכה סופית), עם אפקטים בתלת-ממד אמיתי ומצלמה שזזה. הצבע של הקשת: כחול ספיר עם לבן.'),
  'mage': dict(he='המכשף', title='Mage FX options', accent='#5d6b80', accent2='#e6f4ff', bg='#040507', panel='#0d0f14', line='#232836', set=('mage/armor_starmantle', 'Starmantle'),
-   weapons={'staff': 'mage/char_mage_staff.fbx'}, n=8,
+   weapons={'staff': 'mage/char_mage_staff.fbx'}, n=9,
    lead='המכשף, גרסה 2: רונות מאותיות עבריות בכתב סת"ם עתיק (אותיות רגילות שקל לקרוא) ומילים כמו אור, אש, ברק וכח, על גבי 3 מעגלי הקסם שבחרת. הכל בתלת-ממד: מעגלים בשכבות שמסתובבים, לוחות אותיות שנדלקים, מסתובבים ומתנפצים. הצבע לבן קר עם שחור. לכל מהלך 3 סגנונות.'),
  'assassin': dict(he='המתנקש', title='Assassin FX options', accent='#ff1a2e', accent2='#ff6070', bg='#070304', panel='#140a0c', line='#3a161c', set=('assassin/armor_nightfang', 'Nightfang'),
    weapons={'bladeL': 'assassin/char_assassin_blade_l.fbx', 'bladeR': 'assassin/char_assassin_blade_r.fbx'}, n=7,

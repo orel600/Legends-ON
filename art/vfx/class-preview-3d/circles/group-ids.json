@@ -1,0 +1,13 @@
+{
+  "version": "final-hebrew",
+  "groupId": 1009357979,
+  "uploaded": "2026-12-04",
+  "MageCircle_Seal": {"decalId": 74409663742607, "imageId": 76404855578367, "moderation": "Approved"},
+  "MageCircle_Sigil": {"decalId": 87067123673470, "imageId": 74173578442523, "moderation": "Approved"},
+  "MageCircle_Radiant": {"decalId": 71755514543957, "imageId": 70461668013369, "moderation": "Approved"},
+  "superseded": [
+    {"name": "MageCircle_Seal", "decalId": 124432782403834, "imageId": 86912086042590},
+    {"name": "MageCircle_Sigil", "decalId": 76250132637555, "imageId": 130749942220817},
+    {"name": "MageCircle_Radiant", "decalId": 95331848323443, "imageId": 76325842571713}
+  ]
+}
