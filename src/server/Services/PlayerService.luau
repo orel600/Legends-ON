@@ -5,6 +5,8 @@
 
 local Players = game:GetService("Players")
 
+local ServiceState = require(script.Parent.ServiceState)
+
 export type PlayerState = {
 	joinedAt: number,
 	-- Each system keeps its per-player data under its own key, e.g. state.systems.Inventory.
@@ -17,8 +19,9 @@ type LeaveCallback = (player: Player, state: PlayerState) -> ()
 local PlayerService = {}
 
 local states: { [Player]: PlayerState } = {}
-local joinCallbacks: { JoinCallback } = {}
-local leaveCallbacks: { LeaveCallback } = {}
+-- owner = the service whose start() registered the hook (ServiceState); its hooks are skipped if it failed
+local joinCallbacks: { { fn: JoinCallback, owner: string? } } = {}
+local leaveCallbacks: { { fn: LeaveCallback, owner: string? } } = {}
 local started = false
 
 local function runSafely(label: string, callback: (...any) -> ...any, ...: any)
@@ -34,8 +37,10 @@ local function onPlayerAdded(player: Player)
 	end
 	local state: PlayerState = { joinedAt = os.time(), systems = {} }
 	states[player] = state
-	for _, callback in joinCallbacks do
-		runSafely("join", callback, player, state)
+	for _, hook in joinCallbacks do
+		if not ServiceState.skip(hook.owner, "onJoin") then
+			runSafely("join", hook.fn, player, state)
+		end
 	end
 end
 
@@ -44,8 +49,10 @@ local function onPlayerRemoving(player: Player)
 	if not state then
 		return
 	end
-	for _, callback in leaveCallbacks do
-		runSafely("leave", callback, player, state)
+	for _, hook in leaveCallbacks do
+		if not ServiceState.skip(hook.owner, "onLeave") then
+			runSafely("leave", hook.fn, player, state)
+		end
 	end
 	states[player] = nil
 end
@@ -53,14 +60,14 @@ end
 -- Register before start() so every player, including the first, is seen.
 function PlayerService.onJoin(callback: JoinCallback)
 	assert(not started, "PlayerService: register onJoin before start()")
-	table.insert(joinCallbacks, callback)
+	table.insert(joinCallbacks, { fn = callback, owner = ServiceState.currentName() })
 end
 
 -- Runs when a player leaves, and for everyone still here at shutdown.
 -- Not awaited at shutdown: track your own yielding work there (see the note in start()).
 function PlayerService.onLeave(callback: LeaveCallback)
 	assert(not started, "PlayerService: register onLeave before start()")
-	table.insert(leaveCallbacks, callback)
+	table.insert(leaveCallbacks, { fn = callback, owner = ServiceState.currentName() })
 end
 
 -- Returns nil if the player has not joined yet or already left.

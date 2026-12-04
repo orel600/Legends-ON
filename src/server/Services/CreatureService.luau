@@ -19,6 +19,7 @@ local StarterPlayer = game:GetService("StarterPlayer")
 
 local ArenaConfig = require(ReplicatedStorage.Shared.Config.ArenaConfig)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
+local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
 local Creatures = require(ReplicatedStorage.Shared.Creatures)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
@@ -46,7 +47,9 @@ type CreatureType = WaveConfig.CreatureType
 type Combatant = HealthService.Combatant
 
 type PathState = {
-	path: Path,
+	path: Path, -- the path whose waypoints are being walked (walkPath, or jumpPath as the fallback)
+	walkPath: Path?, -- AgentCanJump = false: tried first when Ai.PathPreferWalk is on
+	jumpPath: Path, -- AgentCanJump = true
 	waypoints: { PathWaypoint },
 	index: number,
 	goal: Vector3,
@@ -607,12 +610,18 @@ local function computePath(creature: Creature, goal: Vector3, reason: string)
 	local state = creature.pathState
 	if not state then
 		local size = creature.def.BodySize
-		state = {
-			path = PathfindingService:CreatePath({
+		local function newPath(canJump: boolean): Path
+			return PathfindingService:CreatePath({
 				AgentRadius = math.min(math.max(size.X, size.Z) / 2, Ai.PathAgentRadiusMax),
 				AgentHeight = size.Y + creature.def.HeadSize,
-				AgentCanJump = true,
-			}),
+				AgentCanJump = canJump,
+			})
+		end
+		local jumpPath = newPath(true)
+		state = {
+			path = jumpPath,
+			walkPath = if Ai.PathPreferWalk then newPath(false) else nil,
+			jumpPath = jumpPath,
 			waypoints = {},
 			index = 1,
 			goal = goal,
@@ -635,9 +644,27 @@ local function computePath(creature: Creature, goal: Vector3, reason: string)
 	local from = creature.root.Position
 	task.spawn(function()
 		local started = os.clock()
-		local ok = pcall(function()
-			s.path:ComputeAsync(from, goal)
-		end)
+		-- Walk around first (MAX 4.12: creatures hopped onto low arena cover such as Room1.Block instead
+		-- of going round it). Only when no walking path exists does the jumping one run, so ledges and
+		-- jump shortcuts that need a hop are still reached.
+		local ok = false
+		local walkPath = s.walkPath
+		if walkPath then
+			ok = pcall(function()
+				walkPath:ComputeAsync(from, goal)
+			end)
+			if ok and walkPath.Status == Enum.PathStatus.Success then
+				s.path = walkPath
+			else
+				ok = false
+			end
+		end
+		if not ok then
+			s.path = s.jumpPath
+			ok = pcall(function()
+				s.path:ComputeAsync(from, goal)
+			end)
+		end
 		if ok and s.path.Status == Enum.PathStatus.Success then
 			s.waypoints = s.path:GetWaypoints()
 			s.index = math.min(2, #s.waypoints)
@@ -1528,6 +1555,12 @@ local function think(creature: Creature)
 			creature.progressAt = os.clock() -- waiting on purpose is not "stuck"
 			face(creature, targetRoot.Position)
 			moveToward(creature, chaseSpot(creature, targetRoot.Position, ring))
+		elseif not visible then
+			-- Arena cover between it and the target (QUINN 4.12 honest run: a W3 stood on its slot for
+			-- 4 minutes behind Room1.Block, 5 studs from the hero, because the charge needs line of
+			-- sight and its slot was behind the block). Walk to the target instead: moveToward paths
+			-- around the cover, and the normal charge / slot rules take over once it can see.
+			moveToward(creature, targetRoot.Position)
 		elseif
 			ready
 			and visible
@@ -1587,12 +1620,32 @@ local function think(creature: Creature)
 		-- A ready swing still comes first, so a player who hugs a creature is not a free ride: it
 		-- strikes, then uses its cooldown to back out.
 		local inReach = (targetRoot.Position - reachFrom).Magnitude <= def.AttackRange
+		-- In reach is a sphere; the swing is a box (5 high, centred on its root). Before a READY swing,
+		-- ask the hit shape itself, so it never swings at a target the box cannot touch (QUINN 4.12: the
+		-- boss on its 5-stud dais swung at a hero by the stairs, "rejected:no target in shape", 15 of 15).
+		-- Out of shape counts as out of reach: the unreachable rules then take it to the target's level.
+		if inReach and ready and not waiting then
+			local action = Actions.get(creature.attackId)
+			local aim = targetRoot.Position - root.Position
+			if action and aim.Magnitude > 0.01 and not HitQuery.shapeHas(model, root, action, aim.Unit, target) then
+				inReach = false
+			end
+		end
+		-- Arena cover in the way (QUINN 4.12): a swing from here is rejected for line of sight, so
+		-- standing and swinging (or holding) would stall the wave. Path around the cover instead.
+		-- Checked only when it would otherwise stand still, so the ray costs nothing while it chases.
+		local blocked = (inReach or creature.chaseHolding)
+			and not waiting
+			and not HitQuery.hasLineOfSight(root, targetCombatant)
 		local tooClose = onRing and not waiting and flatToTarget.Magnitude < ring - Ai.ChaseStepOutStuds
 		if tooClose and not (ready and inReach) then
 			creature.progressAt = os.clock() -- stepping back out is progress, not a stall
 			creature.chaseHolding = false
 			face(creature, targetRoot.Position)
 			moveToward(creature, chaseSpot(creature, targetRoot.Position, ring))
+		elseif blocked then
+			creature.chaseHolding = false
+			moveToward(creature, targetRoot.Position)
 		elseif inReach and not waiting then
 			creature.progressAt = os.clock()
 			creature.unreachableSince = nil

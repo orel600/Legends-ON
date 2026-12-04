@@ -1095,6 +1095,7 @@ local WaveConfig = {
 					SpawnPointTag = "High", -- waits on the high level, then leaps in
 					DelaySeconds = 0,
 					HealthScalePerExtraPlayer = 0.4,
+					MaxHealthByPlayers = { 180 }, -- solo only (docs/concept/w9-warrior-solo.md fallback: 200 cleared 1 of 3 warrior runs); 2+ unchanged
 				},
 			},
 		},
@@ -1105,7 +1106,7 @@ local WaveConfig = {
 				{
 					Type = "W10",
 					CountByPlayers = { 1 },
-					MaxHealthByPlayers = { 600 }, -- solo only (stage1-solo-balance round 2, Orel yes); 2+ = 1500 scaled. If too hard: 500, then 400 (boss-phases-v1)
+					MaxHealthByPlayers = { 350 }, -- solo only (was 600, then 500, then 400; DANA 4.12; docs/concept/w10-warrior-solo.md, MAX yes); 2+ = 1500 scaled. If too hard: 500, then 400 (boss-phases-v1)
 					SpawnPointTag = "Center",
 					DelaySeconds = 0,
 					HealthScalePerExtraPlayer = 0.6,
@@ -1785,6 +1786,9 @@ local WaveConfig = {
 		-- flights: after the navmesh erodes 3 studs from each side no stair is left, the path fails and it
 		-- walked straight at the dais wall. The agent radius is capped here (the body still fits a flight).
 		PathAgentRadiusMax = 2, -- BOB, tunable (flights are 6-8 wide)
+		-- MAX 4.12: creatures climbed low arena cover (Room1.Block) instead of walking round it. On: each
+		-- path is first computed without jumps; the jumping path is the fallback when no walk exists.
+		PathPreferWalk = true,
 		-- Leap / non-Charger charge: skipped (the creature walks its path instead) when a wall or step would
 		-- cut the move to less than this (QUINN fix/boss-dais-reach: W10 leapt and charged into the dais
 		-- stairs, cut to 0 each time). Same sweep the move itself uses (MovementService.wallClearance).
