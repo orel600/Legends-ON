@@ -417,7 +417,7 @@ local function dress(model: Model)
 	end
 	local look = WildLooksConfig.Creatures[typeId]
 	local root = model:FindFirstChild("HumanoidRootPart")
-	if not look or not root or not root:IsA("BasePart") or model:FindFirstChild(ModelSwapConfig.VisualName) then
+	if not look or not root or not root:IsA("BasePart") then
 		return
 	end
 	-- A real model for this look (wild only): replaces the greybox and the pieces.
@@ -427,7 +427,16 @@ local function dress(model: Model)
 	local zoneTypes = ZoneMonsterConfig.Camps[campByRoom[room].def.Id]
 	local zoneMonster = zoneTypes ~= nil and zoneTypes[typeId] ~= nil
 	local def = WaveConfig.CreatureTypes[typeId]
-	if look.Model and def and not zoneMonster and ModelSwap.hasCreatureTemplate(look.Model) then
+	local ownModel = look.Model ~= nil and def ~= nil and not zoneMonster and ModelSwap.hasCreatureTemplate(look.Model)
+	if model:FindFirstChild(ModelSwapConfig.VisualName) then
+		if not ownModel then
+			return -- the place's own model for this type stays as it is
+		end
+		-- Asta 4.12: since #222 the place also has Orel's arena creatures (Orel_Creatures W1..W10), and
+		-- CreatureService puts that static W1/W2/W5 body on first. The wild look's rigged model wins.
+		ModelSwap.removeCreature(model)
+	end
+	if ownModel and look.Model and def then
 		if ModelSwap.applyCreature(model, typeId, def.Role, root, look.Model, look.ModelSize) then
 			model:SetAttribute("WindupFillTransparency", 0.8) -- keeps the model readable in the windup flash
 			model:SetAttribute("DisplayName", look.Name)

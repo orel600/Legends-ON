@@ -14,7 +14,7 @@ return function(T)
 	local WildMotion = T.require("src/shared/WildMotion")
 	local Cfg = T.require("src/shared/Config/WildMotionConfig")
 
-	local MODELS = { Thornfang = "Wolf", BogToad = "Toad", RotCrawler = "Blob", RotSprout = "Blob" }
+	local MODELS = { Thornfang = "Wolf", BogToad = "Toad", RotCrawler = "Blob", RotSprout = "Blob", Swooper = "Bird" }
 
 	-- name -> { rig, restCF = { [bone] = CFrame } } (template frame = model frame: front -Z)
 	local rigs = {}
@@ -25,7 +25,16 @@ return function(T)
 		for _, top in tree do
 			for _, model in top:GetChildren() do
 				if MODELS[model.Name] then
+					-- Meshy rigs keep their bones under "RootPart"; the Swooper (FBX import) under its one mesh
 					local root = model:FindFirstChild("RootPart")
+					if not root then
+						for _, part in model:GetDescendants() do
+							if part:IsA("BasePart") and part:FindFirstChildWhichIsA("Bone") then
+								root = part
+								break
+							end
+						end
+					end
 					local all, names, restCF = {}, {}, {}
 					local function walk(parent, parentCF, parentName)
 						for _, bone in parent:GetChildren() do
@@ -72,6 +81,7 @@ return function(T)
 			turn = 0,
 			lag = 0,
 			side = 1,
+			beat = 0.25,
 		}
 		for key, value in overrides or {} do
 			s[key] = value

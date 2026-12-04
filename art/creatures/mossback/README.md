@@ -58,3 +58,16 @@ This is the Gnarlhorn method, plus three additions:
 - **Not yet seen on the mesh.**
 
 To regenerate: `python art/creatures/mossback/brute_boss_clips.py` (tools-lab venv).
+
+## Batch 2 (4.12 evening, Nir)
+
+| Clip | Length | Loop | Markers | Look |
+|---|---|---|---|---|
+| `BossRoar` | 2.4 s | no | Roar at 0.78 | **0 to 0.5:** rears back, head and chest back, arms wide and low, knees bend. **0.78 to 1.9:** the roar. It leans into it with the head thrust out and up, chest out, fists at its sides, and the whole body shaking. **1.9 to 2.4:** settles into the hunched fighting stance. |
+| `MonsterIdle` | 3.0 s | yes | none | Hunched with the knees bent, arms hanging heavy in front. Two slow breaths lift the chest and shoulders. The head turns to its left from 1.55 to 1.85, holds, and is back by 2.65. Loop seam 0.00°. |
+| `BossDeath` | 2.6 s | no | Hit at 0.95 (knees land) and 2.05 (chest lands) | **0 to 0.25:** staggers back from the hit, arms thrown out. **0.5 to 0.95:** the knees buckle to the ground. **0.95 to 1.3:** kneels, head down. **1.3 to 2.05:** tips forward over the knees onto its chest, right arm reaching forward. **2.22 to 2.45:** a last twitch, then still. |
+| `BossHeavyWalkLong` | 1.6 s | yes | none | BossHeavyWalk with every leg swing 1.3× longer, for Hoarfang and Cindervault. Loop seam 0.00°. |
+
+- **BossDeath is the exception to the bob-only rule.** The Hips turn and move. A ground lock over every joint, with a rough body radius per bone, keeps the body on the floor. Horizontally, the Hips are pinned first by the feet, then by the knees once they land, so it pivots over its knees.
+- **Holding the last pose:** a non-looped track snaps back when it ends. So holding the death pose needs the player code to freeze the track near the end, for example AdjustSpeed(0) at 2.55 s.
+- **Fighting stance:** BossRoar and BossDeath both start from it. BossRoar also ends in it.

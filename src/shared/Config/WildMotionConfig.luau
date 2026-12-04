@@ -23,7 +23,7 @@ local WildMotionConfig = {
 	AttackMinSeconds = 0.4, -- the whole attack never plays faster than this
 	DefaultWindupSeconds = 0.4,
 	DeathSeconds = 0.75, -- the fall; the corpse fades after it (CorpseFadeDelay)
-	HitAt = { Wolf = 0.55, Toad = 0.6, Blob = 0.6 }, -- when the blow lands, as a part of the attack
+	HitAt = { Wolf = 0.55, Toad = 0.6, Blob = 0.6, Bird = 0.6 }, -- when the blow lands, as a part of the attack
 
 	Wolf = {
 		BreathHz = 0.45,
@@ -69,6 +69,30 @@ local WildMotionConfig = {
 		FullHopSpeed = 6, -- hops reach full height at this speed
 		Squash = 0.14,
 		Stretch = 0.08,
+	},
+
+	-- Swooper (4.12): always in the air. Wing angles in degrees, bob in rig units.
+	Bird = {
+		StrideBase = 1, -- (cycle bookkeeping only: the beat runs on time, not on ground covered)
+		StridePerSpeed = 0,
+		StrideMin = 1,
+		StrideMax = 1,
+		FlapHz = 1.6, -- hovering
+		FlapHzMoving = 2.4,
+		FlapDegrees = 28,
+		FlapDegreesMoving = 38,
+		Bob = 0.04,
+		BodyPitch = 5, -- nose-up degrees in flight (the rig rests tilted ~40 up: corrected from the skeleton)
+		DivePitch = 35, -- extra nose-down at the bottom of the dive
+		FoldUp = 25, -- the dive sweeps the wings up and back...
+		FoldDown = 40, -- ...and folds the outer wing
+		DiveSweep = 40, -- ...and swings the whole wing back towards the tail (Asta 4.12: the fold alone was hard to see)
+		LegsBack = 20, -- legs trail on the move
+		BankPerTurn = 0.08, -- degrees of roll per degree / s of turning
+		BankMax = 25,
+		DeathDrop = 1.5, -- units it falls when it dies, used only when no ground is found below it
+		DeathGroundGap = 1.1, -- studs above the ground for the fallen pose's lowest bone (Asta 4.12: the mesh hangs ~0.55 below
+		-- the jaw bone, and the bone lands ~0.25 under the solved spot; 1.1 keeps the head just on the ground)
 	},
 }
 
