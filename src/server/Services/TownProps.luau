@@ -625,6 +625,7 @@ function TownProps.tree(parent: Instance, ground: Vector3, rng: Random)
 		-- shots and lines of sight.
 		if i <= GroundShadowConfig.TreeCrownShadows then
 			crown.CastShadow = true
+			crown:SetAttribute("CrownShadow", true) -- TownDressing's forest shadow cut skips it
 		end
 	end
 end

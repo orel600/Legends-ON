@@ -51,6 +51,7 @@ local GroundShadowConfig = {
 			ErrandGiver = "Npc",
 			KeeperLook = "Npc",
 			WildLoot = "Loot",
+			Critter = "Critter", -- town chickens (client TownLife)
 		} :: { [string]: string },
 		Folders = {
 			Pets = "Pet", -- PetService (pets cast no real shadow at all)
@@ -58,8 +59,9 @@ local GroundShadowConfig = {
 		} :: { [string]: string },
 	},
 
-	-- Server TownProps.tree (town forest, meadow groves): how many of a tree's three crowns, lowest
-	-- first, cast a real shadow (PC and phones on high graphics). 0 = trunk only (the old look).
+	-- Server TownProps.tree (town forest inside and past the moat, meadow groves): how many of a tree's
+	-- three crowns, lowest first, cast a real shadow (PC and phones on high graphics). 0 = trunk only
+	-- (the old look). TownDressing's forest-past-the-moat shadow cut leaves these crowns alone.
 	TreeCrownShadows = 1,
 
 	Kinds = {
@@ -67,6 +69,7 @@ local GroundShadowConfig = {
 		Creature = { Scale = 0.85, Min = 2.2, Max = 18, MaxDrop = 30, Strength = 1 },
 		Npc = { Scale = 0.9, Min = 2.2, Max = 4, MaxDrop = 12, Strength = 0.9 },
 		Pet = { Scale = 0.9, Min = 1.2, Max = 4, MaxDrop = 12, Strength = 0.9 },
+		Critter = { Scale = 0.9, Min = 0.8, Max = 1.6, MaxDrop = 6, Strength = 0.8 },
 		Loot = { Scale = 1.1, Min = 1, Max = 3, MaxDrop = 8, Strength = 0.7 },
 	} :: { [string]: Kind },
 }
