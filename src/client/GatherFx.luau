@@ -18,6 +18,7 @@ local HapticService = game:GetService("HapticService")
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local GatherConfig = require(ReplicatedStorage.Shared.Config.GatherConfig)
 local GatherFunConfig = require(ReplicatedStorage.Shared.Config.GatherFunConfig)
+local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
 local CameraNudge = require(script.Parent.CameraNudge)
 local HeroPose = require(script.Parent.HeroPose)
@@ -1377,7 +1378,15 @@ local function hideWeapon(character: Model): ({ BasePart }, { [Instance]: boolea
 end
 
 -- Welds the tool into the right hand at the grip; false when the hand or its grip is missing.
+-- BOB 4.12 (Nir's #174 on the rigged Warrior / Tank): a hero wearing a rigged look (ModelSwap's
+-- SwappedVisual) has an invisible R15 RightHand that sits 2-5 studs from the visible fist, so a tool
+-- welded to it floated in the air while the hands looked empty. Those heroes get false here and keep
+-- the old drawn swing at the shoulder. Plain R15 avatars are unchanged (Nir's hold in the hand).
+-- A later step could weld to the visual's hand bone like KitVisuals' GripProxy_* parts do.
 local function holdInHand(character: Model, rest: { [BasePart]: CFrame }): boolean
+	if character:FindFirstChild(ModelSwapConfig.VisualName) then
+		return false
+	end
 	local hand = character:FindFirstChild("RightHand")
 	local grip = hand and hand:FindFirstChild("RightGripAttachment")
 	if not (hand and hand:IsA("BasePart") and grip and grip:IsA("Attachment")) then
