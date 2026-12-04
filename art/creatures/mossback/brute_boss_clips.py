@@ -181,12 +181,133 @@ REACH_R = P(HUNCH, Hips=(0, 4, 0), Spine01=(-12, -6, -3),
 HALF = [(0.0, CONTACT_L, 's'), (0.12, DOWN_L, 'out'), (0.22, DOWN_L, 's'), (0.48, PASS_R, 's'), (0.66, REACH_R, 's')]
 WALK = HALF + [(t + 0.8, mirror(p), 'in' if t == 0 else e) for t, p, e in HALF] + [(1.6, CONTACT_L, 'in')]
 
+
+# ------------------------------------------------------------------ BossHeavyWalkLong (Nir 4.12: Hoarfang, Cindervault)
+# Same 1.6 s loop and beats, steps ~30% longer: every leg swing (thigh / shin / foot pitch) scaled by 1.3.
+def stride(pose, k):
+    q = dict(pose)
+    for b in ('LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg'):
+        if b in q and not isinstance(q[b][0], str):
+            q[b] = (q[b][0] * k, q[b][1], q[b][2])
+    for b in ('LeftFoot', 'RightFoot'):
+        if b in q and q[b][0] == 'abs':
+            v = q[b][1]; q[b] = ('abs', (v[0] * k, v[1], v[2]))
+    for b in ('Hips',):
+        if b in q:
+            q[b] = (q[b][0], q[b][1] * 1.15, q[b][2])
+    return q
+
+
+HALF_LONG = [(t, stride(p, 1.3), e) for t, p, e in HALF]
+WALK_LONG = (HALF_LONG + [(t + 0.8, mirror(p), 'in' if t == 0 else e) for t, p, e in HALF_LONG]
+             + [(1.6, HALF_LONG[0][1], 'in')])
+
+# ------------------------------------------------------------------ fighting stance (end of the roar) and idle
+FIGHT = P(STAND, Spine02=(-14, 0, 0), Spine01=(-12, 0, 0), Spine=(-10, 0, 0), Head=('abs', (4, 0, 0)),
+          LeftShoulder=(0, -4, 4), RightShoulder=(0, 4, -4),
+          **legs(30, -52, 15), **arms((-0.3, -0.78, -0.55), (-0.02, -0.55, -0.83)))
+IDLE = P(STAND, Spine02=(-16, 0, 0), Spine01=(-12, 0, 0), Spine=(-10, 0, 0), Head=('abs', (2, 0, 0)),
+         LeftShoulder=(0, -6, 8), RightShoulder=(0, 6, -8),
+         **legs(26, -46, 12), **arms((-0.12, -0.9, -0.42), (0.1, -0.93, -0.35)))
+IDLE_LOOK = P(IDLE, Head=('abs', (0, 38, 0)), Spine=(-10, 8, 0))
+
+# ------------------------------------------------------------------ BossRoar (2.4 s)
+REAR = P(STAND, Spine02=(8, 0, 0), Spine01=(10, 0, 0), Spine=(12, 0, 0), neck=(8, 0, 0), Head=('abs', (34, 0, 0)),
+         LeftShoulder=(0, 6, -6), RightShoulder=(0, -6, 6),
+         **legs(30, -50, 15), **arms((-0.86, -0.45, -0.24), (-0.72, -0.55, -0.42)))
+ROAR = P(STAND, Spine02=(-22, 0, 0), Spine01=(2, 0, 0), Spine=(10, 0, 0), neck=(-16, 0, 0), Head=('abs', (18, 0, 0)),
+         LeftShoulder=(0, 8, -10), RightShoulder=(0, -8, 10),
+         **legs(24, -38, 16), **arms((-0.42, -0.91, -0.02), (-0.3, -0.92, 0.22)))
+ROAR_PEAK = P(ROAR, Spine02=(-26, 0, 0), Spine=(13, 0, 0), neck=(-20, 0, 0), Head=('abs', (22, 0, 0)),
+              **arms((-0.46, -0.89, 0.02), (-0.32, -0.9, 0.28)))
+ROAR_KEYS = [(0.0, FIGHT, 's'), (0.5, REAR, 's'), (0.78, ROAR, 'out'), (1.35, ROAR_PEAK, 's'), (1.9, ROAR, 's'),
+             (2.4, FIGHT, 's')]
+
+
+def roar_layer(t):
+    """the whole body shakes while it roars (0.7-1.9), strongest in the middle"""
+    if not 0.7 <= t <= 1.95:
+        return {}
+    env = math.sin(math.pi * min(1.0, (t - 0.7) / 1.25)); k = 1.8 * env * math.sin(2 * math.pi * 14 * t)
+    return {'Spine02': (0.5 * k, 0, 0.6 * k), 'Spine': (-0.6 * k, 0, -0.5 * k), 'Head': (k, 0.8 * k, 0),
+            'LeftArm': (0, 0, 0.8 * k), 'RightArm': (0, 0, 0.8 * k)}
+
+
+# ------------------------------------------------------------------ MonsterIdle (3.0 s loop)
+IDLE_KEYS = [(0.0, IDLE, 's'), (1.55, IDLE, 's'), (1.85, IDLE_LOOK, 'out'), (2.2, IDLE_LOOK, 's'), (2.65, IDLE, 's'),
+             (3.0, IDLE, 's')]
+
+
+def idle_layer(t):
+    """two slow heavy breaths: chest lifts, shoulders rise, the head stays almost still"""
+    b = (1 - math.cos(2 * math.pi * t / 1.5)) / 2
+    return {'Spine01': (3 * b, 0, 0), 'Spine': (3.5 * b, 0, 0), 'LeftShoulder': (0, 0, -5 * b),
+            'RightShoulder': (0, 0, 5 * b), 'neck': (-4 * b, 0, 0), 'LeftArm': (-1.5 * b, 0, 0), 'RightArm': (-1.5 * b, 0, 0)}
+
+
+# ------------------------------------------------------------------ BossDeath (2.6 s, holds the last pose)
+# The exception to the bob-only rule: the Hips bone turns and moves. The body is kept on the floor by a ground lock
+# over every joint (with a rough body radius per bone), and pinned horizontally: first by the feet (stagger, knees
+# buckle), then from the moment the knees land by the knees (it tips forward over them onto the chest).
+STAGGER = P(STAND, Hips=(6, 0, 0), Spine02=(12, 0, 0), Spine01=(10, 0, 0), Spine=(10, 0, 0), neck=(8, 0, 0),
+            Head=('abs', (40, -10, 0)), **legs(18, -30, 14),
+            **arms((-0.9, 0.25, 0.35), (-0.85, 0.45, 0.25)))
+BUCKLE = P(STAND, Hips=(-6, 0, 0), Spine02=(-10, 0, 0), Spine01=(-8, 0, 0), Spine=(-6, 0, 0), Head=('abs', (-10, 0, 0)),
+           **legs(48, -95, 14), **arms((-0.5, -0.82, 0.2), (-0.35, -0.9, 0.1)))
+KNEEL = P(STAND, Hips=(-8, 0, 0), Spine02=(-12, 0, 0), Spine01=(-10, 0, 0), Spine=(-8, 0, 0), neck=(-10, 0, 0),
+          Head=('abs', (-45, 0, 0)),
+          LeftUpLeg=('aim', (-0.12, -0.99, -0.08)), RightUpLeg=('aim', (0.12, -0.99, -0.08)),
+          LeftLeg=('aim', (-0.05, -0.12, 0.99)), RightLeg=('aim', (0.05, -0.12, 0.99)),
+          LeftFoot=('aim', (0, -0.25, 0.97)), RightFoot=('aim', (0, -0.25, 0.97)),
+          **arms((-0.22, -0.97, -0.05), (-0.05, -0.98, -0.18)))
+TIP = P(KNEEL, Hips=(-40, 0, 0), Spine02=(-14, 0, 0), Head=('abs', (-70, 10, 0)),
+        LeftUpLeg=('aim', (-0.12, -0.8, 0.58)), RightUpLeg=('aim', (0.12, -0.8, 0.58)),
+        **{**arms((-0.25, -0.6, -0.76), (-0.1, -0.7, -0.7)),
+           'RightArm': ('aim', (0.3, -0.25, -0.92)), 'RightForeArm': ('aim', (0.15, -0.2, -0.97))})
+PRONE = P(STAND, Hips=(-84, 0, 0), Spine02=(-3, 0, 0), Spine01=(-2, 0, 0), Spine=(0, 0, 0), neck=(4, 0, 0),
+          Head=('abs', (-84, 42, 0)),
+          LeftUpLeg=('aim', (-0.14, -0.2, 0.97)), RightUpLeg=('aim', (0.18, -0.2, 0.96)),
+          LeftLeg=('aim', (-0.08, -0.12, 0.99)), RightLeg=('aim', (0.1, -0.3, 0.95)),
+          LeftFoot=('aim', (0, -0.75, 0.66)), RightFoot=('aim', (0, -0.75, 0.66)),
+          LeftArm=('aim', (-0.55, -0.25, 0.8)), LeftForeArm=('aim', (-0.1, -0.2, 0.97)),
+          RightArm=('aim', (0.28, -0.12, -0.95)), RightForeArm=('aim', (0.12, -0.1, -0.99)))
+DEATH_KEYS = [(0.0, FIGHT, 's'), (0.25, STAGGER, 'out'), (0.5, BUCKLE, 's'), (0.95, KNEEL, 'in'), (1.3, KNEEL, 's'),
+              (1.75, TIP, 'in'), (2.05, PRONE, 'in'), (2.6, PRONE, 's')]
+RADIUS = {'Hips': 0.3, 'Spine02': 0.32, 'Spine01': 0.34, 'Spine': 0.34, 'neck': 0.26, 'Head': 0.22,
+          'LeftShoulder': 0.2, 'RightShoulder': 0.2, 'LeftArm': 0.14, 'RightArm': 0.14, 'LeftForeArm': 0.12,
+          'RightForeArm': 0.12, 'LeftHand': 0.1, 'RightHand': 0.1, 'LeftUpLeg': 0.16, 'RightUpLeg': 0.16,
+          'LeftLeg': 0.12, 'RightLeg': 0.12, 'LeftFoot': 0, 'RightFoot': 0, 'LeftToeBase': 0,
+          'RightToeBase': 0}
+
+
+def death_layer(t):
+    """the knees and the chest land with a jolt; a last twitch of the reaching arm and a leg at 2.3, then still"""
+    out = {}
+    for t0, amp in ((0.95, 4.0), (2.05, 5.0)):
+        if t >= t0:
+            d = t - t0; k = amp * math.exp(-d / 0.08) * math.sin(2 * math.pi * 9 * d + math.pi / 2)
+            out['Spine01'] = (k, 0, 0); out['Head'] = (0.8 * k, 0, 0)
+    if 2.22 <= t <= 2.45:
+        k = 9 * math.sin(math.pi * (t - 2.22) / 0.23) * math.sin(2 * math.pi * 11 * (t - 2.22))
+        out['RightForeArm'] = (0, k * 0.6, 0); out['RightHand'] = (k, 0, 0); out['LeftLeg'] = (-0.5 * k, 0, 0)
+    return out
+
+
+DEATH_KNEE_T = 0.95
+
 CLIPS = {
     'BossCataclysmTell': dict(keys=CATACLYSM, loop=False, layer=cataclysm_layer, hit=1.9,
                               times=sorted(set([i / 30 for i in range(0, 70)] + [1.7 + i / 60 for i in range(25)]
                                                + [2.1 + i / 30 for i in range(7)]))),
     'BossHeavyWalk': dict(keys=WALK, loop=True, layer=None, hit=None, times=[i / 30 for i in range(49)]),
+    'BossHeavyWalkLong': dict(keys=WALK_LONG, loop=True, layer=None, hit=None, times=[i / 30 for i in range(49)]),
+    'BossRoar': dict(keys=ROAR_KEYS, loop=False, layer=roar_layer, hit=None, marks=[(0.78, 'Roar')],
+                     times=[i / 30 for i in range(73)]),
+    'MonsterIdle': dict(keys=IDLE_KEYS, loop=True, layer=idle_layer, hit=None, times=[i / 30 for i in range(91)]),
+    'BossDeath': dict(keys=DEATH_KEYS, loop=False, layer=death_layer, hit=None, lock='death',
+                      marks=[(0.95, 'Hit'), (2.05, 'Hit')], times=[i / 30 for i in range(79)]),
 }
+ONLY = os.environ.get('BRUTE_ONLY')
 
 
 # ------------------------------------------------------------------ sampling
@@ -252,8 +373,28 @@ def frame(clip, t):
         if b in add:
             M[:3, :3] = M[:3, :3] @ (RW[b].T @ body_rot(add[b]) @ RW[b])
         T[b] = M
-    low = min(fk(T)[b][1, 3] for b in FEET)               # Hips straight down / up: lowest foot on the ground
-    T['Hips'][:3, 3] = RW['Hips'].T @ np.array([0, GROUND - low, 0])
+    W = fk(T)
+    if clip.get('lock') != 'death':
+        low = min(W[b][1, 3] for b in FEET)               # Hips straight down / up: lowest foot on the ground
+        T['Hips'][:3, 3] = RW['Hips'].T @ np.array([0, GROUND - low, 0])
+        return T
+    low = min(W[b][1, 3] - RADIUS.get(b, 0) for b in ORDER)
+    if t < DEATH_KNEE_T - 1e-9:
+        ref = (W['LeftFoot'][:3, 3] + W['RightFoot'][:3, 3]) / 2
+        if 'feet0' not in clip:
+            if t > 1e-9:
+                frame(clip, 0.0)                           # pin the feet where the clip starts
+            else:
+                clip['feet0'] = ref.copy()
+        target = clip['feet0']
+    else:
+        ref = (W['LeftLeg'][:3, 3] + W['RightLeg'][:3, 3]) / 2
+        if 'knee0' not in clip:
+            K = fk(frame(clip, DEATH_KNEE_T - 1e-6))    # where the knees are, already pinned, as they land
+            clip['knee0'] = (K['LeftLeg'][:3, 3] + K['RightLeg'][:3, 3]) / 2
+        target = clip['knee0']
+    off = np.array([target[0] - ref[0], GROUND - low, target[2] - ref[2]])
+    T['Hips'][:3, 3] = RW['Hips'].T @ off
     return T
 
 
@@ -283,12 +424,17 @@ def pose_xml(name, T, weight):
             % (ref(), name, cfxml(M), weight, kids))
 
 
+def marks(clip):
+    return ([(clip['hit'], 'Hit')] if clip['hit'] is not None else []) + list(clip.get('marks', []))
+
+
 def export(name, clip, out_dir):
+    clip['times'] = sorted(set([round(x, 6) for x in clip['times']] + [m[0] for m in marks(clip)]))
     kf = []
     for t in clip['times']:
         T = frame(clip, t)
-        mk = ('<Item class="KeyframeMarker" referent="%s"><Properties><string name="Name">Hit</string>'
-              '<string name="Value"></string></Properties></Item>' % ref()) if clip['hit'] is not None and abs(t - clip['hit']) < 1e-6 else ''
+        mk = ''.join('<Item class="KeyframeMarker" referent="%s"><Properties><string name="Name">%s</string>'
+                     '<string name="Value"></string></Properties></Item>' % (ref(), n) for mt, n in marks(clip) if abs(t - mt) < 1e-6)
         kf.append('<Item class="Keyframe" referent="%s"><Properties><string name="Name">Keyframe</string>'
                   '<float name="Time">%s</float></Properties>%s%s</Item>' % (ref(), f6(t), pose_xml(ROOT['n'], T, 0), mk))
     xml = ('<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" version="4"><Item class="KeyframeSequence" '
@@ -347,9 +493,13 @@ if __name__ == '__main__':
     os.makedirs(out, exist_ok=True); os.makedirs(ren, exist_ok=True)
     W0 = fk({b: np.eye(4) for b in ORDER})
     print('rest FK vs dump, max error %.1e' % max(np.abs(W0[b] - mat(WORLD[b])).max() for b in ORDER))
+    SAMPLES = {'BossCataclysmTell': [0, 0.4, 0.95, 1.5, 1.78, 1.85, 1.9, 2.0, 2.3],
+               'BossRoar': [0, 0.25, 0.5, 0.78, 1.1, 1.35, 1.9, 2.15, 2.4],
+               'MonsterIdle': [0, 0.75, 1.5, 1.85, 2.2, 2.45, 2.65, 3.0],
+               'BossDeath': [0, 0.25, 0.5, 0.75, 0.95, 1.3, 1.6, 1.85, 2.05, 2.6]}
     for name, clip in CLIPS.items():
+        if ONLY and name not in ONLY.split(','):
+            continue
         export(name, clip, out)
         stats(name, clip)
-        samp = ([0, 0.4, 0.95, 1.5, 1.78, 1.85, 1.9, 2.0, 2.3] if name == 'BossCataclysmTell'
-                else [0, 0.12, 0.22, 0.48, 0.66, 0.8, 0.92, 1.28, 1.46])
-        strips(name, clip, ren, samp)
+        strips(name, clip, ren, SAMPLES.get(name, [0, 0.12, 0.22, 0.48, 0.66, 0.8, 0.92, 1.28, 1.46]))
