@@ -50,8 +50,8 @@ local CustomAudioIds = {
 	lo_mus_frost = 121363797102871,
 	lo_mus_ember = 90892611234287,
 	-- Open world (Orel 3.12, placed by Nir 4.12; group LegendsOn): Dark forest near camps, Medieval road on the roads.
-	lo_mus_forest = 0,
-	lo_mus_road = 0,
+	lo_mus_forest = 140550683233659, -- "LO Music Dark Forest", 58.98 s
+	lo_mus_road = 122406433364859, -- "LO Music Medieval Road", 61.05 s
 	lo_mus_boss = 103172247335107, -- the new boss take (Orel 3.12; group LegendsOn)
 	lo_mus_boss_legacy = 113031658131856, -- the first boss take, kept (never deleted)
 	-- Combat music (Orel 3.12: "keep it all; the second track is the main one"), uploaded to the
