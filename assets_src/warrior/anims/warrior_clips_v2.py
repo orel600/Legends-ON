@@ -52,6 +52,13 @@ IDLE = [
 ]
 CLIPS['Idle'] = dict(keys=IDLE, phases=None, loop=True, priority='Idle')
 
+# Nir 4.12: the combo hits started and ended at the bind pose (arms hanging) while the idle holds READY, so the first
+# hit opened with a big snap. Every combo hit now starts and ends on the idle's READY pose (they still chain).
+for _n in ('Combo3_Hit1', 'Combo3_Hit2', 'Combo3_Hit3'):
+    _k = CLIPS[_n]['keys']
+    _k[0] = (_k[0][0], P(**READY)) + tuple(_k[0][2:])
+    _k[-1] = (_k[-1][0], P(**READY)) + tuple(_k[-1][2:])
+
 # ------------------------------------------------------------------ run (loop 0.6 s, two steps): sword arm held,
 # off arm pumping, body leaning into the run. legs(): stance > 0 = right foot back.
 def run_pose(s, up):

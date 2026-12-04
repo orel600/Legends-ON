@@ -21,6 +21,8 @@ def kfs_xml(name, rest, frames, t0, keyed, loop=False, priority='Action', marker
 
 out_dir = os.path.join(ROOT, 'art', 'char', 'warrior', 'anims', 'kfs')
 rest = os.path.join(out_dir, 'rest_frames_SwordFighterRig.json')
+if os.environ.get('V2_ONLY'):
+    V2_NAMES = os.environ['V2_ONLY'].split(',')
 report = {}
 for n in V2_NAMES:
     report[n] = build_action(n)
