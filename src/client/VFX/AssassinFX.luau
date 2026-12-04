@@ -455,7 +455,7 @@ local function startClip(move: string, character: Model, target: Model?, from: n
 		sound = nil,
 		hitAt = nil,
 		t = from,
-		rate = 1,
+		rate = Cfg.Pace,
 		syncAt = nil,
 		limit = nil,
 		hold = false,
@@ -693,7 +693,7 @@ local function step(dt: number)
 		local nextT = c.t + dt * c.rate
 		local sync = c.syncAt
 		if sync and nextT >= sync then
-			c.rate = 1
+			c.rate = Cfg.Pace
 			c.syncAt = nil
 		end
 		local limit = c.limit
@@ -787,6 +787,27 @@ local function relevant(character: Model, ...: Instance?): boolean
 	return involvesLocal(character, ...) or (root ~= nil and near(root.Position, Cfg.MaxDistance))
 end
 
+-- Runs a clip's clock so its sample time `hit` lands `lead` seconds from now (on the action's Active):
+-- the build-up from where the clip is now plays stretched or squeezed to fit, never faster than
+-- MaxCatchUp (beyond that the clip skips ahead), then the clip plays on at Pace from the hit.
+local function aimAt(c: Clip, hit: number, lead: number)
+	c.hitAt = hit
+	local gap = hit - c.t
+	if gap <= 0 then
+		c.t = hit
+		c.rate = Cfg.Pace
+		c.syncAt = nil
+		return
+	end
+	local l = math.max(lead, 0.03)
+	if gap / l > Cfg.MaxCatchUp then
+		c.t = hit - l * Cfg.MaxCatchUp
+		gap = hit - c.t
+	end
+	c.rate = gap / l
+	c.syncAt = hit
+end
+
 local function onAttackStarted(payload: { [string]: any })
 	local attacker, actionId = payload.attacker, payload.actionId
 	if not AssassinFX.owns(attacker, actionId) then
@@ -810,58 +831,50 @@ local function onAttackStarted(payload: { [string]: any })
 		local sync = Cfg.Sync.AS1
 		local stab = tonumber(string.match(actionId, "(%d+)$")) or 1
 		local at = sync.Steps[stab] or sync.Steps[1]
-		local c = if current
-				and current.alive
-				and stab > 1
-			then current
-			else startClip(move, character, target, at - lead)
+		local c = if current and current.alive and stab > 1 then current else startClip(move, character, target, 0)
 		if not c then
 			return
 		end
-		if math.abs(c.t - (at - lead)) > 0.08 then
-			c.t = at - lead
-		end
-		c.hitAt = at
+		aimAt(c, at, lead)
 		if stab == 1 then
 			cue(move, "Windup", character, lead)
-		elseif stab == #sync.Steps then
-			cue(move, "Hit", character, lead)
 		end
+		-- every stab's hit, equally loud
+		cue(move, "Hit", character, lead)
+		-- no next stab: the cuts stop just before the next one would show
 		local nextAt = sync.Steps[stab + 1]
-		c.limit = if nextAt then nextAt - lead + sync.Grace else nil
+		c.limit = if nextAt then nextAt - 0.02 else nil
 		c.hold = false
 	elseif move == "AS2" then
 		local hit = Cfg.Sync.AS2.Hit
 		if current and current.alive then
-			-- the charge clip: reach the stab exactly on Active, then play on at 1x
-			current.rate = math.clamp((hit - current.t) / math.max(lead, 0.03), 0.5, 4)
-			current.syncAt = hit
+			-- the charge clip: reach the stab exactly on Active, then play on at Pace
 			current.limit = nil
 			current.hold = false
-			current.hitAt = hit
+			aimAt(current, hit, lead)
 		else
-			local c = startClip(move, character, target, hit - lead)
+			local c = startClip(move, character, target, 0)
 			if c then
-				c.hitAt = hit
+				aimAt(c, hit, lead)
 			end
 			cue(move, "Windup", character, lead)
 		end
 		cue(move, "Hit", character, lead)
 	elseif move == "AS5" then
 		local sync = Cfg.Sync.AS5
-		local c = startClip(move, character, target, sync.Hit - lead)
+		local c = startClip(move, character, target, 0)
 		if c then
-			c.hitAt = sync.Hit
+			aimAt(c, sync.Hit, lead)
 			c.limit = sync.HoldAt
 			c.hold = true
-			c.holdUntil = os.clock() + (sync.HoldAt - c.t) + sync.HoldSeconds
+			c.holdUntil = os.clock() + lead + (sync.HoldAt - sync.Hit) / Cfg.Pace + sync.HoldSeconds
 		end
 		cue(move, "Windup", character, lead)
 	else
 		local sync: any = (Cfg.Sync :: any)[move]
-		local c = startClip(move, character, target, sync.Hit - lead)
+		local c = startClip(move, character, target, 0)
 		if c then
-			c.hitAt = sync.Hit
+			aimAt(c, sync.Hit, lead)
 		end
 		cue(move, "Windup", character, lead)
 		cue(move, "Hit", character, lead)
@@ -877,7 +890,7 @@ local function onState(character: Model)
 			local hitAt = c.hitAt
 			if c.alive and hitAt and math.abs(c.t - hitAt) > 0.03 and c.t < hitAt + 0.2 then
 				c.t = hitAt
-				c.rate = 1
+				c.rate = Cfg.Pace
 				c.syncAt = nil
 			end
 			c.hitAt = nil
@@ -1005,6 +1018,94 @@ local function preload()
 end
 
 -- start --------------------------------------------------------------------------------------------------
+
+-- VENOM'S POISON --------------------------------------------------------------------------------------------
+
+-- True when Venom's poison status and spread are drawn here (ClassSkillFX skips its old green look).
+function AssassinFX.ownsPoison(): boolean
+	return Cfg.Enabled and complete("AS6")
+end
+
+-- The poison on a monster: embers that rise and cool from hot crimson into the black core. ClassSkillFX
+-- parents it to its status holder, sets Rate per stack (poisonRate) and destroys it when the poison ends.
+function AssassinFX.poisonEmitter(holder: Instance): ParticleEmitter
+	local wrap = AssassinFX.wrapFor(nil)
+	local p = Cfg.Poison
+	local e = Instance.new("ParticleEmitter")
+	e.Name = "AssassinPoison"
+	e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	e.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, wrap.Hot),
+		ColorSequenceKeypoint.new(0.45, wrap.Main),
+		ColorSequenceKeypoint.new(1, Cfg.Black),
+	})
+	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, p.Size), NumberSequenceKeypoint.new(1, p.Size * 0.4) })
+	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(1, 0.6) })
+	e.Lifetime = NumberRange.new(p.Lifetime * 0.7, p.Lifetime)
+	e.Speed = NumberRange.new(0.5, 1.2)
+	e.SpreadAngle = Vector2.new(60, 60)
+	e.Acceleration = Vector3.new(0, p.Rise, 0)
+	e.LightEmission = 0.6
+	e.LightInfluence = 0
+	e.Rate = p.RatePerStack
+	e.Parent = holder
+	return e
+end
+
+function AssassinFX.poisonRate(stacks: number): number
+	return Cfg.Poison.RatePerStack * stacks
+end
+
+-- The poison spreading off a kill: a black-cored crimson streak to each monster, and a burst of embers.
+function AssassinFX.poisonSpread(from: Vector3, targets: { Model })
+	local wrap = AssassinFX.wrapFor(nil)
+	local p = Cfg.Poison
+	local info = TweenInfo.new(p.SpreadSeconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	for _, model in targets do
+		local root = rootOf(model)
+		if not root then
+			continue
+		end
+		local a, b = from + Vector3.yAxis, root.Position + Vector3.yAxis
+		local length = (b - a).Magnitude
+		if length < 0.1 then
+			continue
+		end
+		local at = CFrame.lookAt((a + b) / 2, b)
+		-- the crimson rim is see-through so the black core reads inside it
+		for _, layer in
+			{
+				{ p.SpreadWidth, wrap.Main, Enum.Material.Neon, 0.45 },
+				{ p.SpreadCore, Cfg.Black, Enum.Material.SmoothPlastic, 0 },
+			}
+		do
+			local streak = Instance.new("Part")
+			streak.Anchored = true
+			streak.CanCollide = false
+			streak.CanQuery = false
+			streak.CanTouch = false
+			streak.CastShadow = false
+			streak.Material = layer[3] :: Enum.Material
+			streak.Color = layer[2] :: Color3
+			streak.Transparency = layer[4] :: number
+			local w = layer[1] :: number
+			streak.Size = Vector3.new(w, w, length)
+			streak.CFrame = at
+			streak.Parent = fxFolder()
+			TweenService:Create(streak, info, { Transparency = 1, Size = Vector3.new(w * 0.2, w * 0.2, length) }):Play()
+			Debris:AddItem(streak, p.SpreadSeconds + 0.05)
+		end
+	end
+	local holder = Instance.new("Attachment")
+	holder.WorldPosition = from + Vector3.yAxis
+	holder.Parent = workspace.Terrain
+	local burst = AssassinFX.poisonEmitter(holder)
+	burst.Enabled = false
+	burst.Speed = NumberRange.new(4, 9)
+	burst.SpreadAngle = Vector2.new(180, 180)
+	burst:Emit(p.SpreadBurst)
+	Debris:AddItem(holder, p.Lifetime + 0.1)
+end
 
 function AssassinFX.start()
 	if not Cfg.Enabled then

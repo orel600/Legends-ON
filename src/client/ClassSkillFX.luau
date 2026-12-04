@@ -740,20 +740,23 @@ local function update(model: Model)
 		m.exposed:Destroy()
 		m.exposed = nil
 	end
-	-- Poison: green bubbles, more per stack.
+	-- Poison: the Assassin's crimson embers (AssassinFX, Venom AS6), else green bubbles; more per stack.
 	local stacks = model:GetAttribute(ClassSkillConfig.PoisonAttribute)
 	local poisoned = type(stacks) == "number" and stacks > 0
+	local venomLook = AssassinFX.ownsPoison()
 	if poisoned and not m.poison then
 		local holder = holderFor(model, m)
 		if holder then
-			m.poison = emitter(holder, SPARK, Fx.PoisonColor, 4, 2, 0.5)
+			m.poison = if venomLook
+				then AssassinFX.poisonEmitter(holder)
+				else emitter(holder, SPARK, Fx.PoisonColor, 4, 2, 0.5)
 		end
 	elseif not poisoned and m.poison then
 		m.poison:Destroy()
 		m.poison = nil
 	end
 	if m.poison and poisoned then
-		m.poison.Rate = 4 * (stacks :: number)
+		m.poison.Rate = if venomLook then AssassinFX.poisonRate(stacks :: number) else 4 * (stacks :: number)
 	end
 	-- Hunter's Mark: a red ring over its head (drawn every frame in start()).
 	local marked = model:GetAttribute(ClassSkillConfig.MarkedAttribute) == true
@@ -976,6 +979,16 @@ function ClassSkillFX.start()
 				dart(payload.from + Vector3.yAxis * 2, root.Position + Vector3.yAxis * 2, Fx.MarkColor, 0.2)
 			end
 		elseif k == "ClassPoisonSpread" and typeof(payload.from) == "Vector3" and type(payload.targets) == "table" then
+			if AssassinFX.ownsPoison() then
+				local list: { Model } = {}
+				for _, other in payload.targets do
+					if typeof(other) == "Instance" and other:IsA("Model") then
+						table.insert(list, other)
+					end
+				end
+				AssassinFX.poisonSpread(payload.from, list)
+				return
+			end
 			for _, other in payload.targets do
 				local root = if typeof(other) == "Instance" and other:IsA("Model") then rootOf(other) else nil
 				if root then

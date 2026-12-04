@@ -36,9 +36,13 @@ section 13), the code in `art/vfx/class-preview-3d` on branch `claude/project-th
 
 ## In game
 
-Each action's clip is synced so the sample's hit lands on the action's Active state (AssassinFXConfig.Sync), and
-snapped to it again when the state goes Active (so a slower clip keeps its hit on the clip's Hit marker):
+Each action's clip is synced so the sample's hit lands on the action's Active state (AssassinFXConfig.Sync): the
+build-up plays whole, stretched or squeezed to the windup (at most MaxCatchUp x), and after the hit the clip plays
+at Pace (1/1.2, ARI's natural pass), snapped to the hit again when the state goes Active:
 the four stabs walk one clip (stab N = the sample's stab N; a broken chain fades out), Backstab starts with the
 charge, Shadow Step holds its afterimage until the ambush hit (the next direct hit within 3 s), the rest start
 at windup. The billboard is pinned on the target (or the hero's start for Smoke and Latch), sized by
 `UnitStuds`, and uses the recording closer to the player's camera, mirrored to the hero's facing.
+
+Venom's poison status on monsters and its spread on a kill are rebuilt in the set's colours (AssassinFXConfig.Poison;
+ClassSkillFX's old green bubbles and darts are skipped once AS6 is owned).

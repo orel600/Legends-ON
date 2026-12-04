@@ -45,9 +45,15 @@ local AssassinFXConfig = {
 		ClassAssassinVenom = "AS6",
 		ClassAssassinReaper = "AS7",
 	} :: { [string]: string },
+	-- The clip's clock follows the body clips (ARI's natural pass, Orel 4.12: every clip 20% longer):
+	-- the build-up before a hit is stretched or squeezed so the hit lands on the action's Active state
+	-- (never faster than MaxCatchUp: beyond that the clip starts part-way), and after the hit it plays
+	-- at Pace, the clips' own pace, so the hero effects stay on screen as long as the motion.
+	Pace = 1 / 1.2,
+	MaxCatchUp = 4,
 	Sync = {
-		-- four stabs: stab N lands on Steps[N]; with no next stab within Grace of its slot, the cuts stop
-		AS1 = { Steps = { 0.3, 0.55, 0.8, 1.05 }, Grace = 0.15, FadeSeconds = 0.12 },
+		-- four stabs: stab N lands on Steps[N]; with no next stab before the next cut, the cuts stop
+		AS1 = { Steps = { 0.3, 0.55, 0.8, 1.05 }, FadeSeconds = 0.12 },
 		-- charged: the sample's 0 -> 1.05 is fitted into charge (AssassinKitConfig.Backstab.ChargeSeconds)
 		-- + release grace (CombatConfig.ChargeReleaseGraceSeconds) + windup
 		AS2 = { Hit = 1.05 },
@@ -70,7 +76,8 @@ local AssassinFXConfig = {
 	-- Sound: the sample's chosen cues (AUDIO_SOURCES.md "Chosen versions"), split so they follow the game's
 	-- clip timing (Orel 4.12: slower, longer motions): the windup cue starts Windup.Lead seconds before the
 	-- move's first hit (Sync), the hit cue starts Hit.Lead before the move's main hit (negative = after it;
-	-- AS1: stab 4, AS2: the stab, AS5: the ambush), as in the final mix. Leads and gains measured from the final mixes
+	-- AS1: EVERY stab at the same gain (Orel's Warrior notes 4.12: each hit of a chain equally loud),
+	-- AS2: the stab, AS5: the ambush), as in the final mix. Leads and gains measured from the final mixes
 	-- (/mnt/project-files/sfx-picked/final/AS<n>.mp4) by cross-correlation.
 	Sound = { Volume = 0.9, Range = 80 },
 	Cues = {
@@ -88,6 +95,20 @@ local AssassinFXConfig = {
 	-- the sample's own grading, punch zoom, kick and shake per frame (AssassinFXSheets.Grade), for the
 	-- local player when they are the attacker or the target, or within Range of the effect
 	Post = { Range = 45, KickStuds = 1.2, ShakeScale = 1, LightScale = 0.3, LightRange = 16 },
+
+	-- Venom's poison on a monster (it ticks while PoisonStacks > 0) and its spread on a kill, rebuilt in the
+	-- set's colours (no old green bubbles): embers that rise and cool from hot crimson into the black core
+	-- (Rate per stack), and a black-cored crimson streak to each monster it spreads to.
+	Poison = {
+		RatePerStack = 5,
+		Size = 0.32,
+		Lifetime = 0.9,
+		Rise = 2.5,
+		SpreadSeconds = 0.25,
+		SpreadWidth = 0.35,
+		SpreadCore = 0.14,
+		SpreadBurst = 14,
+	},
 
 	-- graphics tiers (SavedQualityLevel; Automatic: phones count as AutomaticPhone). Low: 15 fps from
 	-- the even frames (the first half of each view's sheets), no light.
