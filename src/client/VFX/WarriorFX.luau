@@ -630,6 +630,27 @@ local function pulse(spec: any)
 	Debris:AddItem(effect, seconds + Cfg.Budget.CleanupSlackSeconds)
 end
 
+-- The Neon Toon look's inverted impact frames (FlipCfg.Invert): held for `frames` frames of the
+-- sample's clock, then gone. One at a time.
+local function invertFrame(frames: number)
+	local camera = workspace.CurrentCamera
+	local spec = FlipCfg.Invert
+	if not camera or not spec then
+		return
+	end
+	local old = camera:FindFirstChild(spec.Name)
+	if old then
+		old:Destroy()
+	end
+	local effect = Instance.new("ColorCorrectionEffect")
+	effect.Name = spec.Name
+	effect.Brightness = spec.Brightness
+	effect.Contrast = spec.Contrast
+	effect.Saturation = spec.Saturation
+	effect.Parent = camera
+	Debris:AddItem(effect, frames / spec.Fps / timeScale())
+end
+
 -- A short camera shake on THIS screen when the local character is within spec.Studs of `at` (the
 -- finisher, the spin, the landing). Per frame while it lasts, then unbound: no timer drives an effect.
 local SHAKE_STEP = "WarriorFXShake"
@@ -1082,6 +1103,10 @@ local function flipEvents(at: Vector3, owner: Model?, other: Instance?): Flipboo
 		elseif event.Pulse then
 			if owner == Players.LocalPlayer.Character then
 				pulse(event.Pulse) -- (the parrier's own screen only)
+			end
+		elseif event.Invert then
+			if owner == Players.LocalPlayer.Character then
+				invertFrame(event.Invert.Frames) -- (the attacker's own screen only)
 			end
 		elseif event.Stars then
 			playStars(other)

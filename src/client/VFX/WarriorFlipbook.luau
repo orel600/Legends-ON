@@ -73,10 +73,16 @@ function WarriorFlipbook.forAction(actionId: string, isLast: boolean): string?
 	local step = string.match(actionId, Cfg.Combo.Pattern)
 	local name: string? = nil
 	if step then
-		name = if isLast
+		local slot: { string } = if isLast
 			then Cfg.Combo.Finisher
 			elseif (tonumber(step) or 1) % 2 == 1 then Cfg.Combo.Odd
 			else Cfg.Combo.Even
+		for _, candidate in slot do -- the first one whose sheets are uploaded
+			if WarriorFlipbook.has(candidate) then
+				name = candidate
+				break
+			end
+		end
 	else
 		for _, rule in Cfg.Strikes do
 			if string.match(actionId, rule.Pattern) and picked(rule.Pick) then

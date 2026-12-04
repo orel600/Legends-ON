@@ -225,6 +225,118 @@ local WarriorFlipbookConfig = {
 				{ At = 0.3, Sound = "Stun" },
 			},
 		},
+		-- WB-B "Thunder Blade" in the picked Neon Toon look (picks-final: Warrior basic WB B; look
+		-- "anime" = neon toon for all classes), rendered from the sample's own code
+		-- (art/vfx/class-preview-3d warrior.js MOVES.WB style B, engine look 2, branch
+		-- claude/project-thread-ot3xmq) by tools/class-fx-render (effect layers only, its base camera).
+		-- Each cut starts at the game's AttackStarted: the sample's hit time minus the action's Windup
+		-- (0.15 / 0.15 / 0.25 s), so the hit frame lands on the game's hit. Sheets: assets/fx/WB/.
+		-- Invert = the look's inverted impact frames (1 on a cut, 2 on the finisher).
+		WB_Cut1 = {
+			Anchor = "Impact",
+			Images = { "", "" }, -- WB_Cut1_0/1.png: waiting for the LegendsOn upload
+			Mirrors = { "", "" },
+			Cols = 2,
+			CellW = 276,
+			CellH = 304,
+			PerSheet = 6,
+			Frames = 12,
+			Fps = 30,
+			SizePx = { 461, 507 },
+			AnchorPx = { 224.8, 287.3 },
+			KnightPx = 328.6,
+			Events = {
+				{ At = 0, Sound = "WBWindup" }, -- the sample's windup starts with the first cut
+				{ At = 0.15, Sound = "HitBody" },
+				{ At = 0.15, Sound = "Lightning" }, -- the forked bolt from the sky
+				{ At = 0.15, Invert = { Frames = 1 } },
+				{
+					At = 0.15,
+					Pulse = {
+						Name = "WBBolt",
+						Seconds = 0.3,
+						Brightness = 0.05,
+						Contrast = 0,
+						Saturation = 0,
+						TintColor = "Core",
+					},
+				},
+			},
+		},
+		WB_Cut2 = {
+			Anchor = "Impact",
+			Images = { "", "" }, -- WB_Cut2_0/1.png
+			Mirrors = { "", "" },
+			Cols = 2,
+			CellW = 255,
+			CellH = 310,
+			PerSheet = 6,
+			Frames = 11,
+			Fps = 30,
+			SizePx = { 425, 517 },
+			AnchorPx = { 234.8, 287.3 },
+			KnightPx = 328.6,
+			Events = {
+				{ At = 0.15, Sound = "HitBody" },
+				{ At = 0.15, Sound = "Lightning" },
+				{ At = 0.15, Invert = { Frames = 1 } },
+				{
+					At = 0.15,
+					Pulse = {
+						Name = "WBBolt",
+						Seconds = 0.3,
+						Brightness = 0.05,
+						Contrast = 0,
+						Saturation = 0,
+						TintColor = "Core",
+					},
+				},
+			},
+		},
+		WB_Finisher = {
+			Anchor = "Impact",
+			Images = { "", "", "" }, -- WB_Finisher_0/1/2.png
+			Mirrors = { "", "", "" },
+			Cols = 4,
+			CellW = 256,
+			CellH = 181,
+			PerSheet = 20,
+			Frames = 50,
+			Fps = 30,
+			SizePx = { 847, 600 },
+			AnchorPx = { 472.8, 287.3 },
+			KnightPx = 328.6,
+			Events = {
+				{ At = 0, Sound = "WBHit" }, -- picked take, trimmed so it sits where the sample mixes it
+				{ At = 0.25, Sound = "FinisherBody" },
+				{ At = 0.25, Invert = { Frames = 2 } },
+				{ At = 0.25, Shake = { Seconds = 0.25, Strength = 1.6, Studs = 45 } },
+				{ At = 0.25, Light = { Brightness = 3, Range = 16, Color = "Edge", Seconds = 0.4 } },
+				-- the sample's post: a white-cyan flash (0.1 s), then the colour drains and comes back
+				{
+					At = 0.25,
+					Pulse = {
+						Name = "WBFlash",
+						Seconds = 0.1,
+						Brightness = 0.25,
+						Contrast = 0,
+						Saturation = 0,
+						TintColor = "Edge",
+					},
+				},
+				{
+					At = 0.35,
+					Pulse = {
+						Name = "WBDrain",
+						Seconds = 0.8,
+						Brightness = 0,
+						Contrast = 0,
+						Saturation = -0.45,
+						TintColor = "Core",
+					},
+				},
+			},
+		},
 		WN6_Stars = { -- over the stunned attacker's head
 			Images = { "rbxassetid://122693626941933" },
 			Mirrors = {},
@@ -246,7 +358,17 @@ local WarriorFlipbookConfig = {
 
 	-- Which action plays which effect (the hand-built WarriorFX look plays for the rest). Combo: odd
 	-- steps cut 1, even steps cut 2, the last step the finisher (the concept's three cuts).
-	Combo = { Pattern = "^WarriorCombo(%d+)$", Odd = "WN1_Cut1", Even = "WN1_Cut2", Finisher = "WN1_Finisher" },
+	-- Each slot lists effects in order of preference: the first with all its sheets uploaded plays
+	-- (WB-B, the pick; the WN1 cuts until WB's sheets are in).
+	Combo = {
+		Pattern = "^WarriorCombo(%d+)$",
+		Odd = { "WB_Cut1", "WN1_Cut1" },
+		Even = { "WB_Cut2", "WN1_Cut2" },
+		Finisher = { "WB_Finisher", "WN1_Finisher" },
+	},
+	-- The Neon Toon look's inverted impact frames, on the attacker's own screen. Roblox can't invert
+	-- the picture, so this is the nearest: a stark white, colourless frame held for Frames / 30 s.
+	Invert = { Name = "WarriorInvertFrame", Brightness = 0.35, Contrast = 1, Saturation = -1, Fps = 30 },
 	Strikes = {
 		{ Pattern = "^WarriorSpecial$", Pick = { Name = "Special", Value = "Lunge" }, Effect = "WN4_Lunge" },
 		{ Pattern = "^WarriorCharge$", Pick = { Name = "Charge", Value = "Spin" }, Effect = "WN3_Release" },
