@@ -59,6 +59,7 @@ type Clip = {
 	holdUntil: number, -- os.clock() when a hold gives up
 	post: boolean, -- the local player sees its grading and camera
 	shown: number,
+	frame: number, -- the last sample frame the clock reached (the invert frames are never skipped)
 	alive: boolean,
 }
 
@@ -462,6 +463,7 @@ local function startClip(move: string, character: Model, target: Model?, from: n
 		holdUntil = 0,
 		post = involvesLocal(character, target) or near(at, Cfg.Post.Range),
 		shown = -1,
+		frame = math.floor(from * spec.Fps),
 		alive = true,
 	}
 	active[character] = active[character] or {}
@@ -670,7 +672,38 @@ end
 
 -- THE CLOCK ----------------------------------------------------------------------------------------------
 
+-- The look's inverted impact frames on this screen: the same filter as the Tank's TN4 (Roblox has no
+-- true invert: bright, desaturated, full contrast), for `seconds`, removed on the render step.
+local invertUntil = 0
+local invertEffect: ColorCorrectionEffect? = nil
+local function invertFor(seconds: number)
+	local camera = workspace.CurrentCamera
+	local spec = Cfg.Invert
+	if not camera then
+		return
+	end
+	invertUntil = math.max(invertUntil, os.clock() + seconds)
+	local effect = invertEffect
+	if not effect or not effect.Parent then
+		local made = Instance.new("ColorCorrectionEffect")
+		made.Name = spec.Name
+		made.Brightness = spec.Brightness
+		made.Contrast = spec.Contrast
+		made.Saturation = spec.Saturation
+		made.Parent = camera
+		invertEffect = made
+	end
+end
+local function invertStep()
+	local effect = invertEffect
+	if effect and os.clock() >= invertUntil then
+		effect:Destroy()
+		invertEffect = nil
+	end
+end
+
 local function step(dt: number)
+	invertStep()
 	if #clips == 0 then
 		if grade and grade.Enabled then
 			grade.Enabled = false
@@ -679,7 +712,7 @@ local function step(dt: number)
 		return
 	end
 	local halfRate = quality()
-	local sat, con, bri, tintAmt, inv = 1, 1, 0, 0, 0
+	local sat, con, bri, tintAmt = 1, 1, 0, 0
 	local tint = Color3.new(1, 1, 1)
 	local zoom, kick, shake = 0, 0, 0
 	local now = os.clock()
@@ -716,6 +749,21 @@ local function step(dt: number)
 			showFrame(c, rel, halfRate)
 		end
 		local g = spec.Grade
+		-- every sample frame the clock passed since the last step: an invert run starting in them
+		-- flashes for its length on the clip's clock (QUINN 12-04: 2-3 frames per move, 1:1)
+		if c.post then
+			for f = c.frame + 1, frame do
+				local at = f + 1
+				if (g.Inv[at] or 0) >= 0.5 and (g.Inv[at - 1] or 0) < 0.5 then
+					local run = 0
+					while (g.Inv[at + run] or 0) >= 0.5 do
+						run += 1
+					end
+					invertFor(run / spec.Fps / math.max(c.rate, 1e-3))
+				end
+			end
+		end
+		c.frame = math.max(c.frame, frame)
 		local k = math.clamp(frame + 1, 1, #g.Sat)
 		if c.light then
 			c.light.Brightness = g.Light[k] * Cfg.Post.LightScale
@@ -725,7 +773,6 @@ local function step(dt: number)
 			sat = math.min(sat, g.Sat[k])
 			con = math.max(con, g.Con[k])
 			bri = math.min(bri, g.Bri[k])
-			inv = math.max(inv, g.Inv[k])
 			if g.TintAmt[k] > tintAmt then
 				tintAmt = g.TintAmt[k]
 				tint = hex(g.Tint[k])
@@ -736,18 +783,13 @@ local function step(dt: number)
 		end
 	end
 	if grade then
-		if inv >= 0.5 then
-			grade.Contrast = -2 -- (c - 0.5) * -1 + 0.5: the inverted impact frame
-			grade.Saturation = 0
-			grade.Brightness = 0
-			grade.TintColor = Color3.new(1, 1, 1)
-		else
-			grade.Saturation = sat - 1
-			grade.Contrast = con - 1
-			grade.Brightness = bri
-			local hot = Color3.new(math.min(1, tint.R * 1.6), math.min(1, tint.G * 1.6), math.min(1, tint.B * 1.6))
-			grade.TintColor = Color3.new(1, 1, 1):Lerp(hot, tintAmt)
-		end
+		-- (the inverted impact frames are invertFor's: Contrast -2 here showed as a 1-2 frame jump to
+		-- a purple scene, QUINN 12-04, not an invert)
+		grade.Saturation = sat - 1
+		grade.Contrast = con - 1
+		grade.Brightness = bri
+		local hot = Color3.new(math.min(1, tint.R * 1.6), math.min(1, tint.G * 1.6), math.min(1, tint.B * 1.6))
+		grade.TintColor = Color3.new(1, 1, 1):Lerp(hot, tintAmt)
 		grade.Enabled = #clips > 0
 	end
 	cam.zoom, cam.kick, cam.shake = zoom, kick, shake * Cfg.Post.ShakeScale

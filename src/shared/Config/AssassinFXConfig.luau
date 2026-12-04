@@ -82,13 +82,18 @@ local AssassinFXConfig = {
 	Sound = { Volume = 0.9, Range = 80 },
 	Cues = {
 		AS1 = { Windup = { Lead = 0.295, Gain = 0.59 }, Hit = { Lead = -0.001, Gain = 0.71 } },
-		AS2 = { Windup = { Lead = 1.045, Gain = 0.44 }, Hit = { Lead = -0.001, Gain = 0.98 } },
+		-- AS2 +8 dB (x2.5, QUINN 12-04: 4-12 dB under the rest of the set in game)
+		AS2 = { Windup = { Lead = 1.045, Gain = 1.1 }, Hit = { Lead = -0.001, Gain = 2.45 } },
 		AS3 = { Windup = { Lead = 0.315, Gain = 0.77 }, Hit = { Lead = 0.045, Gain = 1.08 } },
 		AS4 = { Windup = { Lead = 0.615, Gain = 0.92 }, Hit = { Lead = -0.165, Gain = 0.98 } },
 		AS5 = { Windup = { Lead = 0.015, Gain = 0.55 }, Hit = { Lead = 0.015, Gain = 0.64 } },
 		AS6 = { Windup = { Lead = 0.615, Gain = 0.32 }, Hit = { Lead = 0.202, Gain = 0.97 } },
 		AS7 = { Windup = { Lead = 0.745, Gain = 0.63 }, Hit = { Lead = 0.745, Gain = 0.92 } },
 	} :: { [string]: { Windup: { Lead: number, Gain: number }, Hit: { Lead: number, Gain: number } } },
+
+	-- the look's inverted impact frames (AssassinFXSheets Grade.Inv: AS1 f32-33, AS2 f32-33, AS3 f10-11,
+	-- AS5 f39-41, AS6 f19-20, AS7 f23-24), with the Tank's TN4 filter (TankFlipbookConfig.Invert)
+	Invert = { Name = "AssassinInvertFrame", Brightness = 0.35, Contrast = 1, Saturation = -1 },
 
 	-- hit-stop as in the sample (its time warp freezes 0.1 s on a big hit, 0.05 s on a small one)
 	HitStop = { Enabled = true, Big = 0.1, Small = 0.05, Speed = 0.05 },
