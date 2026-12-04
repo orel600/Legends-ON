@@ -12,9 +12,11 @@
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local ClassSkillConfig = require(ReplicatedStorage.Shared.Config.ClassSkillConfig)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
+local TankKitConfig = require(ReplicatedStorage.Shared.Config.TankKitConfig)
 local SkillSlots = require(ReplicatedStorage.Shared.Combat.SkillSlots)
 local ActionState = require(script.Parent.ActionState)
 local AttackService = require(script.Parent.AttackService)
@@ -77,8 +79,17 @@ local function savedRecord(player: Player): { V: number, ByClass: { [string]: { 
 	return data.SkillLoadout
 end
 
+-- Studio QA only ("/dbg skill level <n>" / "force"): a session level for the skill unlocks, never
+-- saved and never the hero's real level (no edit to Orel's save).
+local DEBUG_LEVEL = "DebugSkillLevel"
+
 local function heroLevel(player: Player): number
-	return LevelService.getLevel(player)
+	local level = LevelService.getLevel(player)
+	local override = player:GetAttribute(DEBUG_LEVEL)
+	if RunService:IsStudio() and type(override) == "number" then
+		return math.max(level, override)
+	end
+	return level
 end
 
 -- Recomputes the buttons and writes SkillSlot1..N (server attributes the client reads).
@@ -136,8 +147,8 @@ local function isMonster(combatant: Combatant): boolean
 	return combatant.player == nil and combatant.team ~= "Players"
 end
 
--- Living monsters within `radius` of `at`, nearest first, except `skip`.
-local function monstersNear(at: Vector3, radius: number, skip: { [Model]: boolean }?): { Model }
+-- Living monsters within `radius` of `at`, nearest first, except `skip` (`flat`: height ignored).
+local function monstersNear(at: Vector3, radius: number, skip: { [Model]: boolean }?, flat: boolean?): { Model }
 	local found: { { model: Model, d: number } } = {}
 	for _, tagged in CollectionService:GetTagged(CombatConfig.Tag) do
 		local combatant = if tagged:IsA("Model") then HealthService.get(tagged) else nil
@@ -145,7 +156,8 @@ local function monstersNear(at: Vector3, radius: number, skip: { [Model]: boolea
 			local model = combatant.model
 			local p = rootPos(model)
 			if p and not (skip and skip[model]) then
-				local d = (p - at).Magnitude
+				local offset = p - at
+				local d = if flat then Vector3.new(offset.X, 0, offset.Z).Magnitude else offset.Magnitude
 				if d <= radius then
 					table.insert(found, { model = model, d = d })
 				end
@@ -700,6 +712,34 @@ local function onStarted(model: Model, actionId: string, _aim: Vector3, _lockTar
 		end)
 	end
 
+	if e.Lashes then
+		-- hits around you during the windup (Titan Slam's lashes in the leap), before the main hit
+		local def = e.Lashes
+		for _, at in def.Times do
+			task.delay(at, function()
+				if not ActionState.isCurrent(model, token) then
+					return -- stunned or cancelled out of the leap
+				end
+				local root = model:FindFirstChild("HumanoidRootPart")
+				local from = rootPos(model)
+				if not from or not root or not root:IsA("BasePart") then
+					return
+				end
+				local hit = 0
+				-- flat distance: from mid-leap (7 studs up) a 3D radius reached only ~7 studs
+				for _, other in monstersNear(from, def.Radius, nil, true) do
+					if hit >= skill.Action.MaxTargets then
+						break
+					end
+					if HitQuery.hasLineOfSight(root :: BasePart, HealthService.get(other) :: Combatant) then
+						hit += 1
+						extraHit(other, def.Damage, player, skill.Id, true)
+					end
+				end
+			end)
+		end
+	end
+
 	if e.Pulses then
 		local def = e.Pulses
 		for i = 1, def.Count do
@@ -885,6 +925,18 @@ function ClassSkillService.debug(player: Player, args: { string })
 		return
 	end
 	local class = KitService.getKitName(player)
+	if sub == "tankset" then
+		-- the Tank look set (TankKitConfig.Visuals.Sets); KitVisuals recolours the rods live
+		local id = args[2] or ""
+		local Visuals = TankKitConfig.Visuals
+		if not Visuals.Sets[id] then
+			warn(`[Skill] usage: /dbg skill tankset <Molten|Void|Blood>`)
+			return
+		end
+		player:SetAttribute(Visuals.SetAttribute, id)
+		print(`[Skill] {player.Name}: Tank set {id}`)
+		return
+	end
 	if sub == "list" then
 		local available = SkillSlots.available(class, heroLevel(player), player:GetAttribute("Gear_Weapon"))
 		print(
@@ -892,6 +944,28 @@ function ClassSkillService.debug(player: Player, args: { string })
 				player
 			)}`
 		)
+	elseif sub == "level" then
+		local value = tonumber(args[2])
+		player:SetAttribute(DEBUG_LEVEL, value)
+		refresh(player)
+		print(
+			`[Skill] skill unlock level {if value then value else "back to the real one"} | buttons {debugSlots(player)}`
+		)
+	elseif sub == "force" then
+		-- casts skill `id` now (any level, any button, cooldowns apply); the saved loadout is untouched
+		local id = args[2] or ""
+		local info = SkillSlots.info(id, player:GetAttribute("Gear_Weapon"))
+		if not info then
+			warn(`[Skill] force: no skill "{id}" (ids: /dbg skill list after /dbg skill level 99)`)
+			return
+		end
+		local here = root.Position
+		local target = monstersNear(here, 40)[1]
+		local aim = if target then (target:GetPivot().Position - here) else root.CFrame.LookVector
+		aim = Vector3.new(aim.X, 0, aim.Z)
+		aim = if aim.Magnitude > 0.01 then aim.Unit else root.CFrame.LookVector
+		local reason = AttackService.tryStartAction(character, info.ActionId, aim, target)
+		print(`[Skill] force {id} ({info.ActionId}) -> {reason or "STARTED"}`)
 	elseif sub == "set" then
 		-- the same path as a tap on the Skills screen
 		local slot = tonumber(args[2])

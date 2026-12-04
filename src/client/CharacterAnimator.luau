@@ -64,10 +64,16 @@ local clipIds: { [string]: string } = {} -- clip name -> AnimationId (filled onc
 
 -- The kit's own loop for a stock Animate track (AnimationConfig Kits.<kit>.Locomotion, by the
 -- Animate script's StringValue name: idle / walk / run), as an Animation, or nil (the stock one).
+-- LocomotionWhen names a character attribute that must be true for it (the Tank: only while his
+-- rods are in his fists, KitVisuals' "WeaponDrawn"; the stock walk otherwise).
 local function locomotionFor(character: Model, animation: Animation): Animation?
 	local player = Players:GetPlayerFromCharacter(character)
 	local kit = if player then player:GetAttribute("Class") else nil
 	local config = if type(kit) == "string" then (AnimationConfig.Kits :: any)[kit] else nil
+	local when = if config then config.LocomotionWhen else nil
+	if type(when) == "string" and character:GetAttribute(when) ~= true then
+		return nil
+	end
 	local holder = animation.Parent
 	local name = if config and config.Locomotion and holder then config.Locomotion[holder.Name] else nil
 	local id = if type(name) == "string" then clipIds[name] else nil
@@ -122,6 +128,31 @@ local function stopAll(rig: Rig)
 	for source, pair in rig.pairs do
 		rig.pairs[source] = nil
 		pair.mirror:Stop(FADE)
+	end
+end
+
+-- The kit's locomotion switched (LocomotionWhen): re-mirror only the stock idle / walk / run tracks.
+local function relocomote(rig: Rig)
+	local player = Players:GetPlayerFromCharacter(rig.character)
+	local kit = if player then player:GetAttribute("Class") else nil
+	local config = if type(kit) == "string" then (AnimationConfig.Kits :: any)[kit] else nil
+	local names = if config then config.Locomotion else nil
+	if type(names) ~= "table" then
+		return
+	end
+	local again: { AnimationTrack } = {}
+	for source in rig.pairs do
+		local animation = source.Animation
+		local holder = if animation then animation.Parent else nil
+		if holder and names[holder.Name] ~= nil then
+			table.insert(again, source)
+		end
+	end
+	for _, source in again do -- (not while iterating rig.pairs)
+		local pair = rig.pairs[source]
+		rig.pairs[source] = nil
+		pair.mirror:Stop(FADE)
+		mirrorTrack(rig, source)
 	end
 end
 
@@ -649,6 +680,17 @@ function host(character: Model)
 			end
 		end)
 	)
+	for _, attribute in AnimationConfig.LocomotionAttributes do
+		-- the loops change with it (the Tank's combat stance): mirror the playing tracks again
+		table.insert(
+			rig.connections,
+			character:GetAttributeChangedSignal(attribute):Connect(function()
+				if rig.near then
+					relocomote(rig) -- (only the locomotion loops; a jump or emote keeps playing)
+				end
+			end)
+		)
+	end
 	table.insert(
 		rig.connections,
 		visual.AncestryChanged:Connect(function()

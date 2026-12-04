@@ -1,0 +1,118 @@
+--!strict
+-- The Tank's attack effects: Orel's picks 3.12.2026, all eight moves in style C ("blood runes"), ported
+-- from the approved preview (art/vfx/tank-preview-3d/fx3d.js, https://claude.ai/artifact/Sc2HcvDYjSyY4jdb1sv53L)
+-- with its round-4 look: every ring, trail, beam and hit has a BLACK core wrapped in the set colour
+-- (Orel: "paint it black wrapped in purple/red, that will be the depth"). The wrap colour follows the
+-- equipped armour colourway (Orel: "I picked purple-black, so the attacks are the same, but purple").
+-- Numbers only; the logic is src/client/VFX/TankFX.luau. Client only, cosmetic.
+
+export type Wrap = { Main: Color3, Hot: Color3, Core: Color3 }
+
+local TankFXConfig = {
+	Enabled = true,
+
+	-- Colourway -> wrap colours. The character's (or its player's) ColorwayAttribute picks one; Default
+	-- otherwise. "void" = the Claude set as built (purple / cyan trims), Orel's pick.
+	ColorwayAttribute = "ArmorColorway",
+	SetAttribute = "TankSet", -- fallback: the rods' look set (TankKitConfig.Visuals.SetAttribute)
+	DefaultColorway = "void",
+	Wraps = {
+		void = { Main = Color3.fromHex("8A2BFF"), Hot = Color3.fromHex("C06BFF"), Core = Color3.fromHex("EFE0FF") },
+		molten = { Main = Color3.fromHex("FF3A10"), Hot = Color3.fromHex("FF7A30"), Core = Color3.fromHex("FFD0A0") },
+		blood = { Main = Color3.fromHex("FF1A2E"), Hot = Color3.fromHex("FF6B7A"), Core = Color3.fromHex("FFFFFF") },
+	} :: { [string]: Wrap },
+	Black = Color3.fromHex("030104"), -- the cores (LightEmission 0)
+
+	-- Textures (LegendsOn group image ids, art/vfx/tank-c/textures; 0 = not uploaded yet: the fallback
+	-- engine texture or shape is used instead, so the effect still plays).
+	Textures = {
+		RuneCircle = 91129943220483, -- 256x256 rune circle (SurfaceGui image); fallback: a black disc in a coloured rim
+		Runes = 122320953705708, -- 4x4 rune flipbook (ParticleEmitter Grid4x4); fallback: sparkles
+		Smoke = 104450026336384, -- 4x4 smoke flipbook; fallback: the engine smoke
+		Glow = 123265053392596, -- soft round glow; fallback: the engine sparkle
+	},
+	FallbackTextures = {
+		Sparkle = "rbxasset://textures/particles/sparkles_main.dds",
+		Smoke = "rbxasset://textures/particles/smoke_main.dds",
+	},
+
+	-- Sounds (LegendsOn group audio ids, art/audio/tank/v3/TankC_TN<n>.ogg; 0 = silent until uploaded).
+	-- Each clip's hit sits 0.12 s in, so it starts 0.12 s before the strike when the strike is known.
+	Sounds = {
+		TN1 = 114471507532916,
+		TN2 = 97016917788505,
+		TN3 = 121007621245060,
+		TN4 = 104695258957034,
+		TN5 = 117437190120014,
+		TN6 = 102291920429109,
+		TN7 = 137829822832378,
+		TN8 = 122508674358048,
+	} :: { [string]: number },
+	SoundLead = 0.12,
+	SoundVolume = 0.9,
+	SmallHitVolume = 0.45, -- combo hits 1-2, blocks, counters: the move's clip, quieter and higher
+	SmallHitPitch = 1.15,
+	SoundRange = 80,
+
+	-- Action -> move. Strike = when ActionState becomes Active (the slam plays even on a whiff).
+	Moves = {
+		TankCombo1 = "TN1_Small",
+		TankCombo2 = "TN1_Small",
+		TankCombo3 = "TN1_Big",
+		TankEarthBreaker = "TN4",
+		TankHook = "TN5_Hook",
+		TankThrow = "TN5_Throw",
+		ClassTankQuake = "TN6",
+		ClassTankBulwark = "TN7",
+		ClassTankTitan = "TN8",
+	} :: { [string]: string },
+	CounterAction = "ClassTankBulwarkThorns", -- TN7's counter hits (a beam to the attacker)
+
+	-- Shared impact (fx3d.js impact(), style C). Radius in studs; Power scales sizes and counts.
+	Impact = {
+		Big = { Radius = 4, Power = 1 },
+		TN4 = { Radius = 5.2, Power = 1.4 },
+		TN5 = { Radius = 4, Power = 1.1 },
+		TN6 = { Radius = 6.5, Power = 1.25 },
+		TN7 = { Radius = 3, Power = 0.7 },
+		TN8 = { Radius = 5.5, Power = 1.5 },
+	},
+	-- one impact per attacker per strike (a hit on 5 targets is one slam)
+	DedupeSeconds = 0.2,
+
+	-- wind-up: a black orb wrapped in colour grows on each rod head before the strike
+	Windup = { OrbMax = 1.4, Light = true },
+	Trails = { Seconds = 0.35, Width = 1.2, CoreWidth = 0.55, Lifetime = 0.22 },
+
+	-- hit-stop (visual only): the attacker's and target's clips slow to Speed for Seconds on contact
+	HitStop = { Enabled = true, Big = 0.1, Small = 0.05, Speed = 0.05 },
+	-- camera, for the local player when they are the attacker or the target, or within Range
+	Camera = { Range = 35, Shake = 0.55, ShakeSmall = 0.15, ShakeDecay = 8, Zoom = 0.11, ZoomSmall = 0.05 },
+	-- post pulse (local screen): contrast punch and a touch darker, tinted to the wrap
+	Post = { Contrast = 0.35, Brightness = -0.04, TintAmount = 0.25, Seconds = 0.35, Range = 45 },
+
+	-- graphics tiers (SavedQualityLevel; Automatic: phones count as AutomaticPhone)
+	AutomaticQuality = 6,
+	AutomaticQualityPhone = 3,
+	Quality = {
+		{ Max = 3, Scale = 0.5, Lights = false, Extras = false }, -- low: half the particles, no lights
+		{ Max = 6, Scale = 0.75, Lights = true, Extras = true },
+		{ Max = 10, Scale = 1, Lights = true, Extras = true },
+	},
+	Budget = { PerEffect = 40, Live = 160, Lights = 2 },
+
+	-- The armour set's ambient look (TankArmorFX): sparkles on the glow trims, rune motes rising round
+	-- the body, black wisps at the feet. Per Tank, rates per second (x the quality scale).
+	Armor = {
+		Enabled = true,
+		Container = "KitArmor",
+		SparklePieces = { "Shoulder_L", "Shoulder_R", "Chest" },
+		Sparkle = { Rate = 3, Lifetime = 0.7, Size = 0.18, Speed = 0.6 },
+		Motes = { Rate = 1.5, Lifetime = 2.2, Size = 0.45, Speed = 1.2 },
+		Wisps = { Rate = 2, Lifetime = 1.6, Size = 1.6, Transparency = 0.55 },
+		-- combat: the trims flare for a moment on every strike
+		StrikeBurst = 6,
+	},
+}
+
+return TankFXConfig

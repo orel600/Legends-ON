@@ -14,6 +14,7 @@ local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
 local SoundConfig = require(ReplicatedStorage.Shared.Config.SoundConfig)
 local HeroPose = require(script.Parent.HeroPose)
 local WarriorFX = require(script.Parent.VFX.WarriorFX)
+local TankFX = require(script.Parent.VFX.TankFX)
 local CustomAudioIds = require(ReplicatedStorage.Shared.Config.CustomAudioIds)
 
 local SoundFX = {}
@@ -234,6 +235,9 @@ local function onAttack(payload: { [string]: any })
 	if WarriorFX.owns(attacker, actionId) then
 		return -- WarriorFX plays this swing
 	end
+	if TankFX.owns(attacker, actionId) then
+		return -- TankFX plays this move's clip
+	end
 	local rule = ruleFor(actionId)
 	local action = Actions.get(actionId)
 	if not rule or rule.Sound == "" or not action then
@@ -355,8 +359,8 @@ function SoundFX.start()
 			onProjectileEnd(payload)
 		elseif kind == "Hit" then
 			local target = payload.target
-			if WarriorFX.ownsHit(payload) then
-				return -- WarriorFX plays this impact
+			if WarriorFX.ownsHit(payload) or TankFX.ownsHit(payload) then
+				return -- WarriorFX / TankFX play this impact
 			end
 			if typeof(target) == "Instance" and target:IsA("Model") then
 				local root = rootOf(target)

@@ -1,0 +1,42 @@
+{
+ "TN1": {
+  "lufs": -15.0,
+  "peak_db": -1.0,
+  "hit_at_s": 0.12
+ },
+ "TN2": {
+  "lufs": -14.0,
+  "peak_db": -3.57,
+  "hit_at_s": 0.12
+ },
+ "TN3": {
+  "lufs": -14.0,
+  "peak_db": -3.07,
+  "hit_at_s": 0.12
+ },
+ "TN4": {
+  "lufs": -14.0,
+  "peak_db": -1.71,
+  "hit_at_s": 0.12
+ },
+ "TN5": {
+  "lufs": -14.0,
+  "peak_db": -3.88,
+  "hit_at_s": 0.12
+ },
+ "TN6": {
+  "lufs": -19.1,
+  "peak_db": -1.0,
+  "hit_at_s": 0.12
+ },
+ "TN7": {
+  "lufs": -16.1,
+  "peak_db": -1.0,
+  "hit_at_s": 0.12
+ },
+ "TN8": {
+  "lufs": -14.0,
+  "peak_db": -1.49,
+  "hit_at_s": 0.12
+ }
+}

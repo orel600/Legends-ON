@@ -19,6 +19,7 @@ local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local SkillSlots = require(ReplicatedStorage.Shared.Combat.SkillSlots)
 local Net = require(ReplicatedStorage.Shared.Net)
 local WarriorFX = require(script.Parent.VFX.WarriorFX)
+local TankFX = require(script.Parent.VFX.TankFX)
 
 local Fx = ClassSkillConfig.Fx
 local SPARK = "rbxasset://textures/particles/sparkles_main.dds"
@@ -926,6 +927,7 @@ function ClassSkillFX.start()
 				and typeof(attacker) == "Instance"
 				and attacker:IsA("Model")
 				and not WarriorFX.owns(attacker, payload.actionId) -- the rebuilt Warrior skills (WarriorFX)
+				and not TankFX.owns(attacker, payload.actionId) -- the Tank's style-C skills (TankFX)
 			then
 				local aim = if typeof(payload.aim) == "Vector3" then payload.aim else nil
 				local target = if typeof(payload.target) == "Instance" and payload.target:IsA("Model")

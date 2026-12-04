@@ -63,7 +63,7 @@ local ModelSwapConfig = {
 		-- Warrior on (Orel 3.12: the demo must show HIS approved Warrior, the Tripo body on
 		-- SwordFighterRig; ARI: false here was why the demo showed the plain avatar). Branch only.
 		Warrior = true,
-		Tank = false,
+		Tank = true, -- MAX 3.12: ARI's v2 clips with the approved rods in the hands
 		Archer = false,
 		Mage = false,
 		Assassin = false,
@@ -217,6 +217,11 @@ local ModelSwapConfig = {
 				R15GripRotationDegrees = Vector3.new(200, 0, 0), -- plain R15: reverse grip, blade down past the little finger
 			},
 		},
+	} :: { [string]: { WeaponEntry } },
+
+	-- The Storm Maces on the tank's back, as they were until 3.12 (kept, not used): the approved rods
+	-- (TankKitConfig.Visuals) replace them (MAX 3.12, ARI's attach spec: "NOT the Storm Maces").
+	WeaponAttach_legacy = {
 		-- Storm Maces (StormMacesBuilder) CROSSED ON THE BACK (Orel's standing order for the tank).
 		-- Offsets from the UpperTorso: X right, Y up, +Z = the back. Each mace leans 45 deg off
 		-- vertical (QUINN: 45, was 35) (MaceR's head over the right shoulder, MaceL's over the left), crossing at the
@@ -248,6 +253,11 @@ local ModelSwapConfig = {
 			},
 		},
 	} :: { [string]: { WeaponEntry } },
+
+	-- Kits whose weapons KitVisuals always builds itself, even on a model that carries its own
+	-- (HasOwnWeapons): the baked ones are hidden (BakedWeaponParts). Tank: the approved rods, which
+	-- move between the back and the hands.
+	BuildKitWeapons = { Tank = true } :: { [string]: boolean },
 
 	-- Weapon parts BAKED into a character model (the interim tank weapons): hidden at runtime
 	-- (Transparency 1, on the swapped visual only, never deleted) when that kit's real weapon models

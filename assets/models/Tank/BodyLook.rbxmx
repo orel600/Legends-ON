@@ -1,0 +1,3 @@
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" version="4">
+<Item class="SurfaceAppearance" referent="RBX_TANK_0007"><Properties><string name="Name">BodyLook</string><token name="AlphaMode">0</token><Content name="ColorMap"><url>rbxassetid://72203584021738</url></Content><Content name="MetalnessMap"><url>rbxassetid://99003630643182</url></Content><Content name="RoughnessMap"><url>rbxassetid://91502453698258</url></Content></Properties></Item>
+</roblox>

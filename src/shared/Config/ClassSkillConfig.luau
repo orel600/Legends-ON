@@ -24,6 +24,7 @@
 --   Buff      {Seconds, DamageMultiplier, ExtendPerHit, MaxSeconds, Radius, StaggerSeconds}
 --   HealPerHit {Amount, CapPerCast}             heal yourself for every monster hit
 --   Pulses    {Count, Interval, Radius, Damage} extra hits around you after the first one
+--   Lashes    {Times, Radius, Damage}           hits around you DURING the windup, at Times (s from the start)
 --   Pull      {Studs}                           each hit drags the monster toward the area centre
 --   CoreBonus {Radius, Multiplier}              bonus near the centre of a ground area
 --   Burn      {Ticks, Interval, Damage}         keeps burning after the hit
@@ -67,6 +68,7 @@ export type Effects = {
 	}?,
 	HealPerHit: { Amount: number, CapPerCast: number }?,
 	Pulses: { Count: number, Interval: number, Radius: number, Damage: number }?,
+	Lashes: { Times: { number }, Radius: number, Damage: number }?,
 	Pull: { Studs: number }?,
 	CoreBonus: { Radius: number, Multiplier: number }?,
 	Burn: { Ticks: number, Interval: number, Damage: number }?,
@@ -163,7 +165,9 @@ local Skills: { SkillDef } = {
 			Active = 0.1,
 			Recovery = 0.45,
 			Cooldown = 18,
-			Damage = 30,
+			-- 5 hits (MAX 3.12, ARI's clip): 4 one-handed lashes in the spinning leap (Effects.Lashes) and
+			-- the landing. Same total as the old single 30: 4 x 6 + 6. (Damage_legacy = 30.)
+			Damage = 6,
 			Range = 12, -- AreaBox: the server's distance check, >= half the box
 			MaxTargets = 8,
 			Shape = { Kind = "AreaBox", Size = Vector3.new(20, 10, 20) },
@@ -175,6 +179,8 @@ local Skills: { SkillDef } = {
 		},
 		Effects = {
 			VsExposed = { Multiplier = 1.5 },
+			-- the clip's "Hit" markers in the windup (Tank_Skill_TitanSlam_Windup frames 10, 16, 22, 28)
+			Lashes = { Times = { 0.167, 0.267, 0.367, 0.467 }, Radius = 10, Damage = 6 },
 		},
 	},
 

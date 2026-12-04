@@ -22,6 +22,8 @@ local RigGripFollow = require(script.RigGripFollow)
 local ArmorCapFollow = require(script.ArmorCapFollow)
 local StormrendFX = require(script.StormrendFX)
 local WarriorFX = require(script.VFX.WarriorFX)
+local TankFX = require(script.VFX.TankFX)
+local TankArmorFX = require(script.VFX.TankArmorFX)
 local WarriorRestFX = require(script.VFX.WarriorRestFX)
 local HeroPose = require(script.HeroPose)
 local CombatVFX = require(script.CombatVFX)
@@ -36,6 +38,7 @@ local CrystalStaffSpin = require(script.CrystalStaffSpin)
 local SoundFX = require(script.SoundFX)
 local TownLife = require(script.TownLife)
 local TownAmbience = require(script.TownAmbience)
+local TankLook = require(script.TankLook)
 local Townsfolk = require(script.Townsfolk)
 local ZoneLook = require(script.ZoneLook)
 local SkyClouds = require(script.SkyClouds)
@@ -108,6 +111,7 @@ end
 
 startModule("CameraOptions", CameraOptions.start)
 startModule("ArenaLook", ArenaLook.start) -- the arena run's darkness, on the run players' screens only
+startModule("TankLook", TankLook.start) -- the Tank look sample: purple/red rims, arena grade + bloom
 startModule("PlayerLight", PlayerLight.start)
 startModule("CharacterNightFill", CharacterNightFill.start)
 startModule("CharacterAnimator", CharacterAnimator.start)
@@ -129,6 +133,8 @@ startModule("HealthBars", HealthBars.start)
 startModule("CombatFeedback", CombatFeedback.start)
 startModule("StormrendFX", StormrendFX.start)
 startModule("WarriorFX", WarriorFX.start) -- the rebuilt Warrior effects (WarriorFXConfig.UseNew; off = legacy)
+startModule("TankFX", TankFX.start) -- the Tank's style-C moves (TN1-TN8), wrap colour = armour colourway
+startModule("TankArmorFX", TankArmorFX.start) -- the Tank set's sparkles, rune motes and wisps
 startModule("WarriorRestFX", WarriorRestFX.start) -- the Warrior sword at rest, client only, near players only
 startModule("ReadyFeedback", ReadyFeedback.start) -- "not ready" on specials / skills + the phone Special button's cooldown sweep
 startModule("CameraNudge", CameraNudge.start) -- camera kicks / shakes that never drift the camera (undone every frame)

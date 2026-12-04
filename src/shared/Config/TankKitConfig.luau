@@ -117,16 +117,34 @@ local TankKitConfig = {
 	Visuals = {
 		-- If ReplicatedStorage has a Model at this path, it is used for each rod instead of the parts below.
 		TemplatePath = { "Assets", "Tank", "Rod" },
+		-- The template turned about its up axis when placed: ARI's Rod.rbxmx has the ball at -X (QUINN
+		-- 12.03: balls down by the hips, ring up in the fists). 0 for a template exported ball at +X.
+		TemplateTurnDegrees = 180,
 		RodLength = 5.3, -- assets/char/tank weapon
 		RodThickness = 0.3,
 		BallDiameter = 1.7, -- assets/char/tank ball
 		RingDiameter = 0.8,
 		RingThickness = 0.2,
 		ChainThickness = 0.15,
+		HandChainThickness = 0.32, -- the chain between the fists, thick enough to read on a phone
 		RodColor = Color3.fromRGB(45, 40, 50),
 		BallColor = Color3.fromRGB(60, 30, 80), -- black-purple
 		ChainColor = Color3.fromRGB(150, 150, 160),
 		HookChainSeconds = 0.4, -- client: how long the visual chain line shows on a hook
+
+		-- The Tank's look sets (Orel 12.03: players swap sets later; the weapon style stays the same).
+		-- A set recolours each rod's head glow (HeadAura) and emissive tint (RodLook). The player's
+		-- SetAttribute picks one (Studio: "/dbg skill tankset <id>"); unknown or missing = DefaultSet.
+		SetAttribute = "TankSet",
+		ColorwayAttribute = "ArmorColorway", -- wins over TankSet when set (same names, any case)
+		DefaultSet = "Void",
+		Sets = {
+			Molten = Color3.fromHex("FF2A10"),
+			Void = Color3.fromHex("8A2BFF"),
+			Blood = Color3.fromHex("FF1A2E"),
+		} :: { [string]: Color3 },
+		-- Assets.Tank.BodyLook (ARI's SurfaceAppearance) is cloned into every body MeshPart of the rig
+		BodyLookPath = { "Assets", "Tank", "BodyLook" },
 
 		-- Where the weapons sit (Orel: BEHIND THE BACK). Offsets are in the torso's own space
 		-- (+X right, +Y up, +Z = backwards), Roll turns the rod in the back plane (0 = horizontal,
@@ -140,6 +158,50 @@ local TankKitConfig = {
 			-- Chain across the lower back, between the two grip rings.
 			Chain = { Offset = Vector3.new(0, -1.75, 1.15), RollDegrees = 0, Length = 3.8 },
 		},
+
+		-- IN COMBAT (ARI's v2 clips, docs/art/tank-anims/attach-spec.md): one rod in each fist, on the
+		-- rigged visual's hand Bones (plain R15: the hand parts). Grip = the rod's grip centre on the
+		-- hand, +Y toward the ball (the ball end leaves the fist forward and down at rest). Every
+		-- clip assumes exactly these numbers.
+		Hands = {
+			Right = {
+				Bone = "RightHand",
+				Grip = CFrame.new(
+					0,
+					0.394,
+					0,
+					0.9929,
+					0.1145,
+					-0.0328,
+					-0.1019,
+					0.6741,
+					-0.7315,
+					-0.0617,
+					0.7297,
+					0.681
+				),
+			},
+			Left = {
+				Bone = "LeftHand",
+				Grip = CFrame.new(0, 0.394, 0, 0.9929, -0.1145, 0.0328, 0.1019, 0.6741, -0.7315, 0.0617, 0.7297, 0.681),
+			},
+		},
+		-- The grip centre sits this far from the rod's middle toward the ring end (the ball centre is
+		-- 3.425 from the grip: 5.3 / 2 - 1.7 / 2 + 1.625).
+		GripFromCentre = 1.625,
+		-- The template rod's grip (ring) point when its mesh part has no "Grip" Attachment: this far from
+		-- the part's centre, on the ball axis, opposite the "BallGlow" Attachment
+		-- (assets/char/tank/char_tank_rod_bounds.json: grip_centre_x -2.225 - centre -0.1884).
+		TemplateGripFromPart = 2.0366,
+		-- true only for an old Rod.rbxmx whose BallGlow / Grip were authored with the ball at +X (the
+		-- mesh's ball is at -X in Roblox). ARI's d4ebbc5 file has them on the real ends: false.
+		TemplateAttachmentsMirrored = false,
+		-- In the hands the chain hangs between the two rings (a visible rope of this length: slack,
+		-- or taut when the fists are 3.8+ apart). The back's straight chain part hides meanwhile.
+		HandChainLength = 3.8,
+		-- Rods go back on the back this long after the last attack / guard / skill.
+		SheathSeconds = 5,
+		ArmedAttribute = "WeaponDrawn", -- on the character while the rods are in the hands (clients pick clips)
 	},
 }
 

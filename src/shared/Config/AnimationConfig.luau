@@ -65,16 +65,26 @@ local AnimationConfig = {
 	-- clip name -> uploaded id. Warrior + Tank uploaded to group LegendsOn 3.12 (Nir's OK); they play
 	-- only on a rigged visual, so nothing changes while ModelSwapConfig.HeroVisuals is off.
 	AssetIds = {
-		Tank_Combo1 = 124978939078194,
-		Tank_Combo2 = 80620753355092,
-		Tank_Combo3 = 117642227496615,
-		Tank_EarthBreaker_ChargeHold = 74207989504301,
-		Tank_EarthBreaker_ChargeStart = 133620216294087,
-		Tank_EarthBreaker_Release = 109367809992001,
-		Tank_Guard_Loop = 72556357499498,
-		Tank_Guard_Raise = 120030096525692,
-		Tank_Hook = 138607559606910,
-		Tank_Throw = 125475122734459,
+		-- Tank v2 (ARI, art/tank-anims-v2 41f5a8f: the approved rods in his fists; uploaded to LegendsOn
+		-- 3.12, art/import/tank-anim-ids.json). Only the _Full clips and the loops are used; the phase
+		-- clips (_Windup / _Strike / _Recover) are uploaded too, should a seam ever be wanted.
+		Tank_Combo1_Full = 96870472797932,
+		Tank_Combo2_Full = 78497940531498,
+		Tank_Combo3_Full = 93372935288437,
+		Tank_EarthBreaker_ChargeHold = 110683714285503,
+		Tank_EarthBreaker_ChargeStart = 122639720412916,
+		Tank_EarthBreaker_Release_Full = 132410725019253,
+		Tank_Guard_Loop = 109621337531404,
+		Tank_Guard_Raise = 131973733651993,
+		Tank_Hook_Full = 101666503169429,
+		Tank_Idle = 71869121644702,
+		Tank_Parry_Full = 121135657891073,
+		Tank_Run = 119813888790425,
+		Tank_Skill_IronBulwark_Full = 75773406349115,
+		Tank_Skill_QuakeStomp_Full = 113786737747435,
+		Tank_Skill_TitanSlam_Full = 76587642325625,
+		Tank_Throw_Full = 111687806467217,
+		Tank_Walk = 92819741267989,
 		Warrior_Combo3_Hit1_Recover = 133203897540969, -- v6 (padded 0.3 s, see ClipEnds)
 		Warrior_Combo3_Hit1_Strike = 135204153919728, -- v6 (padded 0.3 s, see ClipEnds)
 		Warrior_Combo3_Hit1_Windup = 127151677980779, -- v6 (padded 0.3 s, see ClipEnds)
@@ -93,6 +103,21 @@ local AnimationConfig = {
 		Warrior_Whirlwind_Release_Strike = 125595146729462,
 		Warrior_Whirlwind_Release_Windup = 119894979694376,
 	} :: { [string]: number },
+	-- The Tank's v1 uploads (3.12, Storm Maces era), kept for a rollback: not registered.
+	TankAssetIds_v1 = {
+		Tank_Combo1 = 124978939078194,
+		Tank_Combo2 = 80620753355092,
+		Tank_Combo3 = 117642227496615,
+		Tank_EarthBreaker_ChargeHold = 74207989504301,
+		Tank_EarthBreaker_ChargeStart = 133620216294087,
+		Tank_EarthBreaker_Release = 109367809992001,
+		Tank_Guard_Loop = 72556357499498,
+		Tank_Guard_Raise = 120030096525692,
+		Tank_Hook = 138607559606910,
+		Tank_Throw = 125475122734459,
+	} :: { [string]: number },
+	-- Character attributes that switch a kit's Locomotion on and off (Kits.<kit>.LocomotionWhen).
+	LocomotionAttributes = { "WeaponDrawn" },
 	-- ARI's Warrior clips v2 (art/warrior-fx-assets 1402e10: punchier combo and Lunge, a "Hit" marker
 	-- at frame 0 of every *_Strike, Idle / Run loops, Parry, the three skills). Filled with the upload
 	-- ids after ARI's Studio check; each one OVERRIDES the AssetIds entry of the same name while
@@ -309,30 +334,39 @@ local AnimationConfig = {
 			},
 		},
 
-		-- TANK (ARI, art/tank-attacks). One clip per attack: the split times are CLIP seconds and
-		-- match the action's own Windup / Active / Recovery one to one today (TankKitConfig), so
-		-- nothing is stretched. Contact frames are keyed on ActiveEnd.
+		-- TANK v2 (ARI, art/tank-anims-v2, docs/art/tank-anims/attach-spec.md). One _Full clip per
+		-- attack: the split times are CLIP seconds (kfs_v2/splits.json) and match the action's own
+		-- Windup / Active / Recovery one to one (TankKitConfig, ClassSkillConfig), so nothing is
+		-- stretched. Titan Slam's four lashes are inside its windup (0.167-0.467 s), the landing at 0.55.
 		Tank = {
+			-- In combat (rods in the fists, KitVisuals' "WeaponDrawn"): his own idle / walk / run.
+			-- Out of combat the stock loops play, the rods crossed on his back.
+			Locomotion = { idle = "Tank_Idle", walk = "Tank_Walk", run = "Tank_Run" },
+			LocomotionWhen = "WeaponDrawn",
+			Parry = "Tank_Parry_Full", -- once over the guard loop when a parry lands (upper body)
 			Combo = {
 				-- the default pick; TwoHeavy has no clips yet, so it falls back
 				ThreeAlternating = {
-					{ Full = "Tank_Combo1", WindupEnd = 0.2, ActiveEnd = 0.3 }, -- 0.20 / 0.10 / 0.20
-					{ Full = "Tank_Combo2", WindupEnd = 0.2, ActiveEnd = 0.3 }, -- 0.20 / 0.10 / 0.20
-					{ Full = "Tank_Combo3", WindupEnd = 0.35, ActiveEnd = 0.45 }, -- 0.35 / 0.10 / 0.50, knockdown
+					{ Full = "Tank_Combo1_Full", WindupEnd = 0.2, ActiveEnd = 0.3 }, -- 0.20 / 0.10 / 0.20
+					{ Full = "Tank_Combo2_Full", WindupEnd = 0.2, ActiveEnd = 0.3 }, -- 0.20 / 0.10 / 0.20
+					{ Full = "Tank_Combo3_Full", WindupEnd = 0.35, ActiveEnd = 0.45 }, -- 0.35 / 0.10 / 0.35, knockdown
 				},
 			} :: { [string]: { AttackAnim } },
 			-- The Tank's other attacks have their own action ids (TankEarthBreaker, TankHook,
-			-- TankThrow), not the generic Special / Charge, so they are listed by id.
+			-- TankThrow, the class skills ClassTank*), not the generic Special / Charge.
 			ByAction = {
 				TankEarthBreaker = {
 					Pick = "EarthBreaker", -- "Leap" has no clip yet: that variant falls back
 					ByChoice = {
-						InPlace = { Full = "Tank_EarthBreaker_Release", WindupEnd = 0.15, ActiveEnd = 0.25 },
+						InPlace = { Full = "Tank_EarthBreaker_Release_Full", WindupEnd = 0.15, ActiveEnd = 0.25 },
 					} :: { [string]: AttackAnim },
 				},
-				TankHook = { Full = "Tank_Hook", WindupEnd = 0.3, ActiveEnd = 0.4 }, -- 0.30 / 0.10 / 0.30
+				TankHook = { Full = "Tank_Hook_Full", WindupEnd = 0.3, ActiveEnd = 0.4 }, -- 0.30 / 0.10 / 0.30
 				-- Active here is the flight (Throw.Seconds 0.4), not a 0.1 contact: 0.10 / 0.40 / 0.40
-				TankThrow = { Full = "Tank_Throw", WindupEnd = 0.1, ActiveEnd = 0.5 },
+				TankThrow = { Full = "Tank_Throw_Full", WindupEnd = 0.1, ActiveEnd = 0.5 },
+				ClassTankQuake = { Full = "Tank_Skill_QuakeStomp_Full", WindupEnd = 0.35, ActiveEnd = 0.45 },
+				ClassTankBulwark = { Full = "Tank_Skill_IronBulwark_Full", WindupEnd = 0.15, ActiveEnd = 0.2 },
+				ClassTankTitan = { Full = "Tank_Skill_TitanSlam_Full", WindupEnd = 0.55, ActiveEnd = 0.65 },
 			} :: { [string]: ActionAnim },
 			States = {
 				Charging = {

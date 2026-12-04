@@ -1,0 +1,8 @@
+{
+  "mesh": "rbxassetid://93255737230864",
+  "texture": "rbxassetid://78060712479688",
+  "creator": "group 1009357979 (LegendsOn)",
+  "uploaded": "2026-12-03",
+  "source": "feat/tank-anims @ 2f69630: assets/char/tank/char_tank_rod.fbx (Model 94958989240048) and char_tank_weapons_palette.png (Decal 136820883808526)",
+  "note": "texture is the image id of the uploaded palette. The FBX upload also carried its embedded palette as rbxassetid://71967503400116 (same image, deduped from the earlier tank weapons upload); either works."
+}

@@ -19,6 +19,12 @@
       "Shared": {
         "$path": "src/shared"
       },
+      "Assets": {
+        "$className": "Folder",
+        "Tank": {
+          "$path": "assets/models/Tank"
+        }
+      },
       "WarriorClips": {
         "$path": "art/char/warrior/anims/kfs"
       },
@@ -101,7 +107,7 @@
         "Brightness": 2,
         "GlobalShadows": true,
         "Outlines": false,
-        "Technology": "Voxel"
+        "Technology": "Future"
       }
     },
     "SoundService": {

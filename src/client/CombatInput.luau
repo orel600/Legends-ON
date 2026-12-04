@@ -739,8 +739,12 @@ function CombatInput.start()
 				return
 			end
 			local slot = table.find(ClassSkillConfig.Keys, input.KeyCode)
-			if slot and slotInfo(slot) then
-				useSkill(slot)
+			if slot then
+				-- a skill key never falls through to a test binding (QUINN 12.03: an empty slot on R / T
+				-- fired TestBackstab / TestLockOn)
+				if slotInfo(slot) then
+					useSkill(slot)
+				end
 				return
 			end
 		end
