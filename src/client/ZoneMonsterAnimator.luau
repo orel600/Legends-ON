@@ -40,13 +40,18 @@ type BoneRig = { bone: Bone, name: string, rest: CFrame, restInverse: CFrame, at
 -- no Transform (Bone.WorldCFrame leaves out only the bone's OWN Transform, not its parents').
 type RestBone = { bone: Bone, part: BasePart, rest: CFrame }
 
+type Mode = "code" | "walk" | "tell" | "roar" | "idle" | "death"
+
 type Clips = {
-	walk: AnimationTrack?,
+	walk: AnimationTrack?, -- world bosses only (all the clips but the idle are)
 	tell: AnimationTrack?,
+	roar: AnimationTrack?,
+	death: AnimationTrack?,
+	idle: AnimationTrack?, -- every zone monster
 	lastTell: any,
 	tellSpeed: number?, -- set when the server starts a tell: play the windup clip at this speed
 	tellAt: number, -- when it was set (a boss posed late, e.g. far away, skips a stale tell)
-	mode: "code" | "walk" | "tell",
+	mode: Mode,
 	feet: { RestBone }, -- feet and toes: the lowest one is kept on the ground while a clip plays
 	hips: RestBone?,
 	strideScale: number, -- this monster's walk clip pace (BossClips.HeavyWalk.StrideScale)
@@ -182,13 +187,24 @@ end
 
 -- World bosses only, and only when at least one clip has an id.
 local function loadClips(model: Model, visual: Instance): Clips?
-	if model:GetAttribute("WildBoss") ~= true or next(BossClips.AssetIds) == nil then
+	if next(BossClips.AssetIds) == nil then
 		return nil
 	end
+	local boss = model:GetAttribute("WildBoss") == true
+	local monsterId = model:GetAttribute(ZoneMonsterConfig.MonsterAttribute)
 	local animator = animatorOf(visual)
-	local walk = loadClip(animator, BossClips.HeavyWalk.Name, true)
-	local tell = loadClip(animator, BossClips.CataclysmTell.Name, false)
-	if not walk and not tell then
+	local idle = loadClip(animator, BossClips.Idle.Name, true)
+	local walk: AnimationTrack?, tell: AnimationTrack?, roar: AnimationTrack?, death: AnimationTrack? =
+		nil, nil, nil, nil
+	if boss then
+		local walkNames = BossClips.HeavyWalk.ClipByMonster :: { [string]: string }
+		local walkName = if type(monsterId) == "string" then walkNames[monsterId] else nil
+		walk = loadClip(animator, walkName or BossClips.HeavyWalk.Name, true)
+		tell = loadClip(animator, BossClips.CataclysmTell.Name, false)
+		roar = loadClip(animator, BossClips.Roar.Name, false)
+		death = loadClip(animator, BossClips.Death.Name, false)
+	end
+	if not (idle or walk or tell or roar or death) then
 		return nil
 	end
 	local feet: { RestBone } = {}
@@ -215,12 +231,14 @@ local function loadClips(model: Model, visual: Instance): Clips?
 			end
 		end
 	end
-	local monsterId = model:GetAttribute(ZoneMonsterConfig.MonsterAttribute)
 	local strides = BossClips.HeavyWalk.StrideScale :: { [string]: number }
 	local strideScale = if type(monsterId) == "string" then strides[monsterId] or 1 else 1
 	return {
 		walk = walk,
 		tell = tell,
+		roar = roar,
+		death = death,
+		idle = idle,
 		lastTell = model:GetAttribute(BossClips.TellAttribute),
 		tellSpeed = nil,
 		tellAt = 0,
@@ -424,27 +442,48 @@ local function pose(entry: Tracked, now: number, dt: number)
 
 	local clips = entry.clips
 	if clips then
-		local tell, walk = clips.tell, clips.walk
-		local mode: "code" | "walk" | "tell" = "code"
-		local busy = entry.attackStart ~= nil or entry.roarStart ~= nil or entry.flinchStart ~= nil
+		local tell, walk, roar, death, idle = clips.tell, clips.walk, clips.roar, clips.death, clips.idle
+		local mode: Mode = "code"
+		local busy = entry.attackStart ~= nil or entry.flinchStart ~= nil
 		if clips.tellSpeed and now - clips.tellAt > BossClips.StaleTellSeconds then
 			clips.tellSpeed = nil -- too late to land with the hit
 		end
+		local roarStart = entry.roarStart
+		if roarStart and (walking or (entry.attackStart and entry.attackStart > roarStart)) then
+			entry.roarStart = nil -- it moves or attacks: the roar is over
+			roarStart = nil
+		end
 		if entry.deathStart then
-			mode = "code" -- the code fall takes over from any clip
+			mode = if death then "death" else "code"
 		elseif tell and (clips.tellSpeed ~= nil or (clips.mode == "tell" and tell.IsPlaying)) then
 			mode = "tell"
-		elseif walk and walking and entry.direction > 0 and not busy then
-			mode = "walk"
+		elseif roar and roarStart and (clips.mode ~= "roar" or roar.IsPlaying) then
+			mode = "roar"
+		elseif busy or roarStart then
+			mode = "code" -- an attack, a flinch, or a roar with no clip: the code poses
+		elseif walking then
+			mode = if walk and entry.direction > 0 then "walk" else "code"
+		elseif idle then
+			mode = "idle"
+		end
+		if clips.mode == "roar" and mode ~= "roar" and entry.roarStart == roarStart then
+			entry.roarStart = nil -- the roar clip ended (or was cut): no code roar after it
 		end
 		if mode ~= clips.mode then
 			snapshot(entry, now) -- the last drawn pose: the new one blends in from it
-			for _, clip in { tell, walk } do
+			for _, clip in { tell, walk, roar, death, idle } do
 				if clip and clip.IsPlaying then
 					clip:Stop(0)
 				end
 			end
 			clips.mode = mode
+			if mode == "roar" and roar then
+				roar:Play(0, 1, 1)
+			elseif mode == "death" and death then
+				death:Play(0, 1, 1)
+			elseif mode == "idle" and idle then
+				idle:Play(0, 1, 1)
+			end
 		end
 		if mode == "tell" and tell then
 			local speed = clips.tellSpeed
@@ -463,6 +502,15 @@ local function pose(entry: Tracked, now: number, dt: number)
 				walk:Play(0, 1, speed)
 			else
 				walk:AdjustSpeed(speed)
+			end
+		elseif mode == "death" and death then
+			-- not looped: freeze on the last pose instead of snapping back to the rest pose at the end
+			if
+				death.Length > 0
+				and death.Speed > 0
+				and death.TimePosition >= death.Length - BossClips.Death.FreezeBeforeEnd
+			then
+				death:AdjustSpeed(0)
 			end
 		end
 		if mode ~= "code" then
@@ -562,8 +610,23 @@ local function update(dt: number)
 			return a.distance < b.distance
 		end)
 	end
+	local posed: { [Tracked]: boolean } = {}
 	for index = 1, math.min(#near, maxCount) do
 		pose(near[index], now, dt)
+		posed[near[index]] = true
+	end
+	-- Not posed this frame (too far, or past the cap): a looping clip stops and the pose holds, as the
+	-- code pose always did (the Animator would keep working on monsters nobody looks at).
+	for _, entry in tracked do
+		local clips = entry.clips
+		if clips and not posed[entry] and not entry.deathStart and (clips.mode == "idle" or clips.mode == "walk") then
+			for _, clip in { clips.idle, clips.walk } do
+				if clip and clip.IsPlaying then
+					clip:Stop(0)
+				end
+			end
+			clips.mode = "code"
+		end
 	end
 end
 

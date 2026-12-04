@@ -474,6 +474,38 @@ local function watch(character: Model)
 	end)
 end
 
+-- The gather clips loaded on the local player's own Animator, by asset id.
+local gatherTracks: { [number]: AnimationTrack } = {}
+local gatherAnimator: Animator? = nil
+
+local function gatherTrack(character: Model, id: number): AnimationTrack?
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local animator = humanoid and humanoid:FindFirstChildOfClass("Animator")
+	if not animator then
+		return nil
+	end
+	if animator ~= gatherAnimator then
+		gatherAnimator = animator -- a new character: load again
+		table.clear(gatherTracks)
+	end
+	local track = gatherTracks[id]
+	if not track then
+		local animation = Instance.new("Animation")
+		animation.AnimationId = `rbxassetid://{id}`
+		local ok, loaded = pcall(function()
+			return animator:LoadAnimation(animation)
+		end)
+		if not ok then
+			return nil
+		end
+		loaded.Priority = Enum.AnimationPriority.Action
+		loaded.Looped = false
+		gatherTracks[id] = loaded
+		track = loaded
+	end
+	return track
+end
+
 -- A gathering swing (GatherFx): `kind` "Tree" (axe) or "Rock" (pickaxe); the strike lands `windup`
 -- seconds from now, when the server's hit arrives. Returns false when this hero is not posed here.
 function HeroPose.gather(character: Model, kind: string, windup: number): boolean
@@ -485,6 +517,28 @@ function HeroPose.gather(character: Model, kind: string, windup: number): boolea
 	-- Every second axe swing cuts from the other side (a felling notch): the twists flip (Y and Z),
 	-- the tool stays in the right hand.
 	hero.token += 1
+	local clips = HeroPoseConfig.GatherClips[kind]
+	if clips and #clips > 0 then
+		-- The clip swings this one: the own client plays it (it replicates), every client stands aside.
+		local speed = HeroPoseConfig.GatherClipHitAt / math.max(windup, 0.05)
+		local seconds = HeroPoseConfig.GatherClipSeconds / speed
+		local played = true
+		if character == Players.LocalPlayer.Character then
+			local track = gatherTrack(character, clips[(hero.token % #clips) + 1])
+			if track then
+				track:Play(0.05, 1, speed)
+			else
+				played = false
+			end
+		end
+		if played then
+			hero.segments = {}
+			hero.actionId = nil
+			hero.busyUntil = 0
+			hero.yieldUntil = os.clock() + seconds
+			return true
+		end
+	end
 	local flip = (HeroPoseConfig.GatherAlternate :: { [string]: boolean })[kind] == true and hero.token % 2 == 0
 	local function pose(p: HeroPoseConfig.Pose): Resolved
 		if not flip then
