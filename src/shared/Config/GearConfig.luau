@@ -689,6 +689,9 @@ local GearConfig = {
 	-- already have hand-tuned numbers keep them (the measurement is only printed next to them as an
 	-- audit: Asta 3's check showed it can't yet be trusted over a person's eye on every shape).
 	-- A measured grip with a handle under MinHandleShare, or unsure which end is up, is not used.
+	-- KNOWN LIMIT (Asta 3, 4.12): the up/down guess still reads Dawnbreaker and Frostbite (wide guards)
+	-- upside down. So every NEW sword gets one in-hand look in Studio; if it is held by the blade, add
+	-- Flip = true to its Look (one word, no other numbers needed).
 	AutoGrip = {
 		Enabled = true,
 		Bins = 60, -- slices along the blade
