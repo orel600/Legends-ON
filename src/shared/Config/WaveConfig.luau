@@ -1095,7 +1095,7 @@ local WaveConfig = {
 					SpawnPointTag = "High", -- waits on the high level, then leaps in
 					DelaySeconds = 0,
 					HealthScalePerExtraPlayer = 0.4,
-					MaxHealthByPlayers = { 180 }, -- solo only (docs/concept/w9-warrior-solo.md fallback: 200 cleared 1 of 3 warrior runs); 2+ unchanged
+					MaxHealthByPlayers = { 150 }, -- solo only (docs/concept/w9-warrior-solo.md: 200, then 180, then 150 per DANA 4.12); 2+ unchanged
 				},
 			},
 		},
