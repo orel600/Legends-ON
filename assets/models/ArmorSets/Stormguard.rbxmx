@@ -1,0 +1,331 @@
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" version="4">
+<Item class="Model" referent="RBX_SG_0000"><Properties>
+<string name="Name">Stormguard</string>
+<OptionalCoordinateFrame name="WorldPivotData"><CFrame><X>0</X><Y>0</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CFrame></OptionalCoordinateFrame>
+</Properties>
+<Item class="MeshPart" referent="RBX_SG_0001"><Properties>
+<string name="Name">Belt</string>
+<Content name="MeshId"><url>rbxassetid://121781082942601</url></Content>
+<Content name="TextureID"><url>rbxassetid://120662686962216</url></Content>
+<Vector3 name="InitialSize"><X>0.961</X><Y>0.174</Y><Z>1.12</Z></Vector3>
+<Vector3 name="size"><X>0.961</X><Y>0.174</Y><Z>1.12</Z></Vector3>
+<CoordinateFrame name="CFrame"><X>0</X><Y>0.325</Y><Z>-0.101</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<bool name="Anchored">true</bool>
+<bool name="CanCollide">false</bool>
+<bool name="CanTouch">false</bool>
+<bool name="CanQuery">false</bool>
+<bool name="Massless">true</bool>
+<bool name="CastShadow">true</bool>
+<token name="Material">256</token>
+<token name="RenderFidelity">1</token>
+<token name="CollisionFidelity">0</token>
+<Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+</Properties></Item>
+<Item class="MeshPart" referent="RBX_SG_0002"><Properties>
+<string name="Name">Boot_L</string>
+<Content name="MeshId"><url>rbxassetid://115034341887205</url></Content>
+<Content name="TextureID"><url>rbxassetid://120662686962216</url></Content>
+<Vector3 name="InitialSize"><X>0.856</X><Y>0.469</Y><Z>1.102</Z></Vector3>
+<Vector3 name="size"><X>0.856</X><Y>0.469</Y><Z>1.102</Z></Vector3>
+<CoordinateFrame name="CFrame"><X>-0.755</X><Y>-2.321</Y><Z>-0.024</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<bool name="Anchored">true</bool>
+<bool name="CanCollide">false</bool>
+<bool name="CanTouch">false</bool>
+<bool name="CanQuery">false</bool>
+<bool name="Massless">true</bool>
+<bool name="CastShadow">true</bool>
+<token name="Material">256</token>
+<token name="RenderFidelity">1</token>
+<token name="CollisionFidelity">0</token>
+<Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+</Properties></Item>
+<Item class="MeshPart" referent="RBX_SG_0003"><Properties>
+<string name="Name">Boot_R</string>
+<Content name="MeshId"><url>rbxassetid://80019916944751</url></Content>
+<Content name="TextureID"><url>rbxassetid://120662686962216</url></Content>
+<Vector3 name="InitialSize"><X>0.856</X><Y>0.469</Y><Z>1.102</Z></Vector3>
+<Vector3 name="size"><X>0.856</X><Y>0.469</Y><Z>1.102</Z></Vector3>
+<CoordinateFrame name="CFrame"><X>0.755</X><Y>-2.321</Y><Z>-0.024</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<bool name="Anchored">true</bool>
+<bool name="CanCollide">false</bool>
+<bool name="CanTouch">false</bool>
+<bool name="CanQuery">false</bool>
+<bool name="Massless">true</bool>
+<bool name="CastShadow">true</bool>
+<token name="Material">256</token>
+<token name="RenderFidelity">1</token>
+<token name="CollisionFidelity">0</token>
+<Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+</Properties></Item>
+<Item class="MeshPart" referent="RBX_SG_0004"><Properties>
+<string name="Name">BracerGlow_L</string>
+<Content name="MeshId"><url>rbxassetid://73556614448670</url></Content>
+<Content name="TextureID"><url>rbxassetid://120662686962216</url></Content>
+<Vector3 name="InitialSize"><X>0.519</X><Y>0.174</Y><Z>0.64</Z></Vector3>
+<Vector3 name="size"><X>0.519</X><Y>0.174</Y><Z>0.64</Z></Vector3>
+<CoordinateFrame name="CFrame"><X>-1.312</X><Y>0.19</Y><Z>-0.076</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<bool name="Anchored">true</bool>
+<bool name="CanCollide">false</bool>
+<bool name="CanTouch">false</bool>
+<bool name="CanQuery">false</bool>
+<bool name="Massless">true</bool>
+<bool name="CastShadow">true</bool>
+<token name="Material">256</token>
+<token name="RenderFidelity">1</token>
+<token name="CollisionFidelity">0</token>
+<Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+</Properties></Item>
+<Item class="MeshPart" referent="RBX_SG_0005"><Properties>
+<string name="Name">BracerGlow_R</string>
+<Content name="MeshId"><url>rbxassetid://114166735255106</url></Content>
+<Content name="TextureID"><url>rbxassetid://120662686962216</url></Content>
+<Vector3 name="InitialSize"><X>0.532</X><Y>0.174</Y><Z>0.64</Z></Vector3>
+<Vector3 name="size"><X>0.532</X><Y>0.174</Y><Z>0.64</Z></Vector3>
+<CoordinateFrame name="CFrame"><X>1.314</X><Y>0.188</Y><Z>-0.076</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<bool name="Anchored">true</bool>
+<bool name="CanCollide">false</bool>
+<bool name="CanTouch">false</bool>
+<bool name="CanQuery">false</bool>
+<bool name="Massless">true</bool>
+<bool name="CastShadow">true</bool>
+<token name="Material">256</token>
+<token name="RenderFidelity">1</token>
+<token name="CollisionFidelity">0</token>
+<Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+</Properties></Item>
+<Item class="MeshPart" referent="RBX_SG_0006"><Properties>
+<string name="Name">Bracer_L</string>
+<Content name="MeshId"><url>rbxassetid://91296264883617</url></Content>
+<Content name="TextureID"><url>rbxassetid://120662686962216</url></Content>
+<Vector3 name="InitialSize"><X>0.727</X><Y>0.526</Y><Z>0.781</Z></Vector3>
+<Vector3 name="size"><X>0.727</X><Y>0.526</Y><Z>0.781</Z></Vector3>
+<CoordinateFrame name="CFrame"><X>-1.334</X><Y>0.138</Y><Z>-0.118</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<bool name="Anchored">true</bool>
+<bool name="CanCollide">false</bool>
+<bool name="CanTouch">false</bool>
+<bool name="CanQuery">false</bool>
+<bool name="Massless">true</bool>
+<bool name="CastShadow">true</bool>
+<token name="Material">256</token>
+<token name="RenderFidelity">1</token>
+<token name="CollisionFidelity">0</token>
+<Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+</Properties></Item>
+<Item class="MeshPart" referent="RBX_SG_0007"><Properties>
+<string name="Name">Bracer_R</string>
+<Content name="MeshId"><url>rbxassetid://99440058127531</url></Content>
+<Content name="TextureID"><url>rbxassetid://120662686962216</url></Content>
+<Vector3 name="InitialSize"><X>0.706</X><Y>0.524</Y><Z>0.782</Z></Vector3>
+<Vector3 name="size"><X>0.706</X><Y>0.524</Y><Z>0.782</Z></Vector3>
+<CoordinateFrame name="CFrame"><X>1.345</X><Y>0.137</Y><Z>-0.118</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<bool name="Anchored">true</bool>
+<bool name="CanCollide">false</bool>
+<bool name="CanTouch">false</bool>
+<bool name="CanQuery">false</bool>
+<bool name="Massless">true</bool>
+<bool name="CastShadow">true</bool>
+<token name="Material">256</token>
+<token name="RenderFidelity">1</token>
+<token name="CollisionFidelity">0</token>
+<Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+</Properties></Item>
+<Item class="MeshPart" referent="RBX_SG_0008"><Properties>
+<string name="Name">Cape</string>
+<Content name="MeshId"><url>rbxassetid://94217022585351</url></Content>
+<Content name="TextureID"><url>rbxassetid://120662686962216</url></Content>
+<Vector3 name="InitialSize"><X>1.523</X><Y>2.8</Y><Z>0.434</Z></Vector3>
+<Vector3 name="size"><X>1.523</X><Y>2.8</Y><Z>0.434</Z></Vector3>
+<CoordinateFrame name="CFrame"><X>0</X><Y>0.15</Y><Z>1.049</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<bool name="Anchored">true</bool>
+<bool name="CanCollide">false</bool>
+<bool name="CanTouch">false</bool>
+<bool name="CanQuery">false</bool>
+<bool name="Massless">true</bool>
+<bool name="CastShadow">true</bool>
+<token name="Material">256</token>
+<token name="RenderFidelity">1</token>
+<token name="CollisionFidelity">0</token>
+<Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+</Properties></Item>
+<Item class="MeshPart" referent="RBX_SG_0009"><Properties>
+<string name="Name">Chest</string>
+<Content name="MeshId"><url>rbxassetid://105489045788712</url></Content>
+<Content name="TextureID"><url>rbxassetid://120662686962216</url></Content>
+<Vector3 name="InitialSize"><X>1.162</X><Y>0.867</Y><Z>0.789</Z></Vector3>
+<Vector3 name="size"><X>1.162</X><Y>0.867</Y><Z>0.789</Z></Vector3>
+<CoordinateFrame name="CFrame"><X>0</X><Y>1.139</Y><Z>-0.293</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<bool name="Anchored">true</bool>
+<bool name="CanCollide">false</bool>
+<bool name="CanTouch">false</bool>
+<bool name="CanQuery">false</bool>
+<bool name="Massless">true</bool>
+<bool name="CastShadow">true</bool>
+<token name="Material">256</token>
+<token name="RenderFidelity">1</token>
+<token name="CollisionFidelity">0</token>
+<Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+</Properties></Item>
+<Item class="MeshPart" referent="RBX_SG_0010"><Properties>
+<string name="Name">ChestGlow</string>
+<Content name="MeshId"><url>rbxassetid://80826628845941</url></Content>
+<Content name="TextureID"><url>rbxassetid://120662686962216</url></Content>
+<Vector3 name="InitialSize"><X>0.862</X><Y>0.04</Y><Z>0.761</Z></Vector3>
+<Vector3 name="size"><X>0.862</X><Y>0.04</Y><Z>0.761</Z></Vector3>
+<CoordinateFrame name="CFrame"><X>0.132</X><Y>1.364</Y><Z>-0.354</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<bool name="Anchored">true</bool>
+<bool name="CanCollide">false</bool>
+<bool name="CanTouch">false</bool>
+<bool name="CanQuery">false</bool>
+<bool name="Massless">true</bool>
+<bool name="CastShadow">true</bool>
+<token name="Material">256</token>
+<token name="RenderFidelity">1</token>
+<token name="CollisionFidelity">0</token>
+<Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+</Properties></Item>
+<Item class="MeshPart" referent="RBX_SG_0011"><Properties>
+<string name="Name">Greave_L</string>
+<Content name="MeshId"><url>rbxassetid://102672919492789</url></Content>
+<Content name="TextureID"><url>rbxassetid://120662686962216</url></Content>
+<Vector3 name="InitialSize"><X>0.706</X><Y>0.598</Y><Z>0.277</Z></Vector3>
+<Vector3 name="size"><X>0.706</X><Y>0.598</Y><Z>0.277</Z></Vector3>
+<CoordinateFrame name="CFrame"><X>-0.644</X><Y>-1.785</Y><Z>-0.201</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<bool name="Anchored">true</bool>
+<bool name="CanCollide">false</bool>
+<bool name="CanTouch">false</bool>
+<bool name="CanQuery">false</bool>
+<bool name="Massless">true</bool>
+<bool name="CastShadow">true</bool>
+<token name="Material">256</token>
+<token name="RenderFidelity">1</token>
+<token name="CollisionFidelity">0</token>
+<Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+</Properties></Item>
+<Item class="MeshPart" referent="RBX_SG_0012"><Properties>
+<string name="Name">Greave_R</string>
+<Content name="MeshId"><url>rbxassetid://96857275164182</url></Content>
+<Content name="TextureID"><url>rbxassetid://120662686962216</url></Content>
+<Vector3 name="InitialSize"><X>0.706</X><Y>0.598</Y><Z>0.277</Z></Vector3>
+<Vector3 name="size"><X>0.706</X><Y>0.598</Y><Z>0.277</Z></Vector3>
+<CoordinateFrame name="CFrame"><X>0.644</X><Y>-1.785</Y><Z>-0.201</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<bool name="Anchored">true</bool>
+<bool name="CanCollide">false</bool>
+<bool name="CanTouch">false</bool>
+<bool name="CanQuery">false</bool>
+<bool name="Massless">true</bool>
+<bool name="CastShadow">true</bool>
+<token name="Material">256</token>
+<token name="RenderFidelity">1</token>
+<token name="CollisionFidelity">0</token>
+<Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+</Properties></Item>
+<Item class="MeshPart" referent="RBX_SG_0013"><Properties>
+<string name="Name">Pauldron_L</string>
+<Content name="MeshId"><url>rbxassetid://124938008880266</url></Content>
+<Content name="TextureID"><url>rbxassetid://120662686962216</url></Content>
+<Vector3 name="InitialSize"><X>0.41</X><Y>0.532</Y><Z>0.863</Z></Vector3>
+<Vector3 name="size"><X>0.41</X><Y>0.532</Y><Z>0.863</Z></Vector3>
+<CoordinateFrame name="CFrame"><X>-0.966</X><Y>1.637</Y><Z>0.102</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<bool name="Anchored">true</bool>
+<bool name="CanCollide">false</bool>
+<bool name="CanTouch">false</bool>
+<bool name="CanQuery">false</bool>
+<bool name="Massless">true</bool>
+<bool name="CastShadow">true</bool>
+<token name="Material">256</token>
+<token name="RenderFidelity">1</token>
+<token name="CollisionFidelity">0</token>
+<Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+</Properties></Item>
+<Item class="MeshPart" referent="RBX_SG_0014"><Properties>
+<string name="Name">Pauldron_R</string>
+<Content name="MeshId"><url>rbxassetid://124424088216047</url></Content>
+<Content name="TextureID"><url>rbxassetid://120662686962216</url></Content>
+<Vector3 name="InitialSize"><X>0.907</X><Y>0.846</Y><Z>1.484</Z></Vector3>
+<Vector3 name="size"><X>0.907</X><Y>0.846</Y><Z>1.484</Z></Vector3>
+<CoordinateFrame name="CFrame"><X>1.231</X><Y>1.626</Y><Z>0.126</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<bool name="Anchored">true</bool>
+<bool name="CanCollide">false</bool>
+<bool name="CanTouch">false</bool>
+<bool name="CanQuery">false</bool>
+<bool name="Massless">true</bool>
+<bool name="CastShadow">true</bool>
+<token name="Material">256</token>
+<token name="RenderFidelity">1</token>
+<token name="CollisionFidelity">0</token>
+<Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+</Properties></Item>
+<Item class="MeshPart" referent="RBX_SG_0015"><Properties>
+<string name="Name">Sleeve_L</string>
+<Content name="MeshId"><url>rbxassetid://121815350824070</url></Content>
+<Content name="TextureID"><url>rbxassetid://120662686962216</url></Content>
+<Vector3 name="InitialSize"><X>0.767</X><Y>0.608</Y><Z>0.734</Z></Vector3>
+<Vector3 name="size"><X>0.767</X><Y>0.608</Y><Z>0.734</Z></Vector3>
+<CoordinateFrame name="CFrame"><X>-0.852</X><Y>1.01</Y><Z>0.098</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<bool name="Anchored">true</bool>
+<bool name="CanCollide">false</bool>
+<bool name="CanTouch">false</bool>
+<bool name="CanQuery">false</bool>
+<bool name="Massless">true</bool>
+<bool name="CastShadow">true</bool>
+<token name="Material">256</token>
+<token name="RenderFidelity">1</token>
+<token name="CollisionFidelity">0</token>
+<Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+</Properties></Item>
+<Item class="MeshPart" referent="RBX_SG_0016"><Properties>
+<string name="Name">Sleeve_R</string>
+<Content name="MeshId"><url>rbxassetid://96374154718098</url></Content>
+<Content name="TextureID"><url>rbxassetid://120662686962216</url></Content>
+<Vector3 name="InitialSize"><X>0.977</X><Y>0.792</Y><Z>1.13</Z></Vector3>
+<Vector3 name="size"><X>0.977</X><Y>0.792</Y><Z>1.13</Z></Vector3>
+<CoordinateFrame name="CFrame"><X>0.956</X><Y>1.088</Y><Z>0.196</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<bool name="Anchored">true</bool>
+<bool name="CanCollide">false</bool>
+<bool name="CanTouch">false</bool>
+<bool name="CanQuery">false</bool>
+<bool name="Massless">true</bool>
+<bool name="CastShadow">true</bool>
+<token name="Material">256</token>
+<token name="RenderFidelity">1</token>
+<token name="CollisionFidelity">0</token>
+<Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+</Properties></Item>
+<Item class="MeshPart" referent="RBX_SG_0017"><Properties>
+<string name="Name">Tasset_L</string>
+<Content name="MeshId"><url>rbxassetid://103782743345515</url></Content>
+<Content name="TextureID"><url>rbxassetid://120662686962216</url></Content>
+<Vector3 name="InitialSize"><X>1.057</X><Y>0.552</Y><Z>0.897</Z></Vector3>
+<Vector3 name="size"><X>1.057</X><Y>0.552</Y><Z>0.897</Z></Vector3>
+<CoordinateFrame name="CFrame"><X>-0.539</X><Y>-0.239</Y><Z>-0.223</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<bool name="Anchored">true</bool>
+<bool name="CanCollide">false</bool>
+<bool name="CanTouch">false</bool>
+<bool name="CanQuery">false</bool>
+<bool name="Massless">true</bool>
+<bool name="CastShadow">true</bool>
+<token name="Material">256</token>
+<token name="RenderFidelity">1</token>
+<token name="CollisionFidelity">0</token>
+<Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+</Properties></Item>
+<Item class="MeshPart" referent="RBX_SG_0018"><Properties>
+<string name="Name">Tasset_R</string>
+<Content name="MeshId"><url>rbxassetid://92754251962839</url></Content>
+<Content name="TextureID"><url>rbxassetid://120662686962216</url></Content>
+<Vector3 name="InitialSize"><X>1.032</X><Y>0.546</Y><Z>0.897</Z></Vector3>
+<Vector3 name="size"><X>1.032</X><Y>0.546</Y><Z>0.897</Z></Vector3>
+<CoordinateFrame name="CFrame"><X>0.552</X><Y>-0.236</Y><Z>-0.223</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<bool name="Anchored">true</bool>
+<bool name="CanCollide">false</bool>
+<bool name="CanTouch">false</bool>
+<bool name="CanQuery">false</bool>
+<bool name="Massless">true</bool>
+<bool name="CastShadow">true</bool>
+<token name="Material">256</token>
+<token name="RenderFidelity">1</token>
+<token name="CollisionFidelity">0</token>
+<Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+</Properties></Item>
+</Item>
+</roblox>
