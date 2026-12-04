@@ -234,8 +234,8 @@ local WarriorFlipbookConfig = {
 		-- Invert = the look's inverted impact frames (1 on a cut, 2 on the finisher).
 		WB_Cut1 = {
 			Anchor = "Impact",
-			Images = { "", "" }, -- WB_Cut1_0/1.png: waiting for the LegendsOn upload
-			Mirrors = { "", "" },
+			Images = { "rbxassetid://101812289152010", "rbxassetid://110913334883601" },
+			Mirrors = { "rbxassetid://109019218090291", "rbxassetid://99821729648994" },
 			Cols = 2,
 			CellW = 276,
 			CellH = 304,
@@ -265,8 +265,8 @@ local WarriorFlipbookConfig = {
 		},
 		WB_Cut2 = {
 			Anchor = "Impact",
-			Images = { "", "" }, -- WB_Cut2_0/1.png
-			Mirrors = { "", "" },
+			Images = { "rbxassetid://73936468381009", "rbxassetid://136060057511141" },
+			Mirrors = { "rbxassetid://111713422921630", "rbxassetid://95357747410856" },
 			Cols = 2,
 			CellW = 255,
 			CellH = 310,
@@ -295,8 +295,16 @@ local WarriorFlipbookConfig = {
 		},
 		WB_Finisher = {
 			Anchor = "Impact",
-			Images = { "", "", "" }, -- WB_Finisher_0/1/2.png
-			Mirrors = { "", "", "" },
+			Images = {
+				"rbxassetid://91890144051181",
+				"rbxassetid://103756419659365",
+				"rbxassetid://82653888812030",
+			},
+			Mirrors = {
+				"rbxassetid://72509840937296",
+				"rbxassetid://113094020416211",
+				"rbxassetid://112834776145884",
+			},
 			Cols = 4,
 			CellW = 256,
 			CellH = 181,

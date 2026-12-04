@@ -630,9 +630,9 @@ local WarriorFXConfig = {
 		Cry = {} :: { string }, -- Battle Cry: placeholder until its own take
 		Skyfall = { "rbxassetid://137445235746004" }, -- hit_finisher (the landing)
 		-- WB-B Thunder Blade, the picked takes (AUDIO_SOURCES.md: WB_windup_v1, WB_hit_v3), trimmed to
-		-- the sample's mix (art/audio/picked-attacks/game/). Empty until the LegendsOn upload: silent.
-		WBWindup = {} :: { string },
-		WBHit = {} :: { string },
+		-- the sample's mix (art/audio/picked-attacks/game/), LegendsOn group audio.
+		WBWindup = { "rbxassetid://131128608674766" }, -- WB_windup_v1_game.mp3
+		WBHit = { "rbxassetid://114515163647927" }, -- WB_hit_v3_game.mp3
 	} :: { [string]: { string } },
 	-- PLACEHOLDERS until ARI's takes land (MAX 3.12: placeholders, swap the ids later): Roblox's
 	-- built-in sounds, used for a key whose list above is empty while UsePlaceholderSounds is on.
