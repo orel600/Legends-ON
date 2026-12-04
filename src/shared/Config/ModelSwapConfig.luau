@@ -8,6 +8,11 @@
 
 export type WeaponEntry = {
 	Weapon: string,
+	-- An authored model in ReplicatedStorage (path under it, e.g. { "Assets", "Archer", "Bow" }), used
+	-- instead of ServerStorage.Models.Weapons.<Weapon> when it exists. Its pivot is moved to the
+	-- TemplateGrip attachment (weapon along +Y there). Missing = the Weapons folder as before.
+	TemplatePath: { string }?,
+	TemplateGrip: string?,
 	-- hand weapons
 	Hand: string?,
 	Grip: string?,
@@ -134,6 +139,10 @@ local ModelSwapConfig = {
 		Archer = {
 			{
 				Weapon = "Bow",
+				-- ARI's Wildwatch Talon (assets/models/Archer/Bow.rbxmx), held at its Grip attachment.
+				-- Not there = the Stormstring placeholder bow (ServerStorage.Models.Weapons.Bow).
+				TemplatePath = { "Assets", "Archer", "Bow" },
+				TemplateGrip = "Grip",
 				Hand = "LeftHand",
 				Grip = "LeftGripAttachment",
 				BodyOffset = Vector3.new(-1.2, 2.2, 0), -- QUINN (left hand = -X); 2.2 for the Stormstring bow at 0.8

@@ -740,7 +740,7 @@ local function attachWeaponModels(character: Model, kitName: string): boolean
 	local visual = if found and found:IsA("Model") then found else nil
 	local attached = 0
 	for _, entry in entries do
-		local source = ModelSwap.weaponTemplate(entry.Weapon)
+		local source = ModelSwap.weaponTemplate(entry.Weapon, entry.TemplatePath, entry.TemplateGrip)
 		if not source then
 			continue
 		end
@@ -806,6 +806,101 @@ local function addCollapseHooks(character: Model)
 	end
 end
 
+-- ARI's bow: the set colour (ArcherKitConfig.BowLook) as the BowLook EmissiveTint and the string's colour.
+-- No-op on the placeholder bow (no BowLook there).
+local function bowColor(character: Model): Color3
+	local look = ArcherKitConfig.BowLook
+	local player = Players:GetPlayerFromCharacter(character)
+	local id: any = character:GetAttribute(look.ColorwayAttribute)
+	if id == nil and player then
+		id = player:GetAttribute(look.ColorwayAttribute)
+	end
+	if type(id) == "string" then
+		for name, c in look.Sets do
+			if string.lower(name) == string.lower(id) then
+				return c
+			end
+		end
+	end
+	return look.Sets[look.DefaultSet]
+end
+
+local function applyBowLook(character: Model)
+	local folder = character:FindFirstChild("KitWeapon")
+	if not folder then
+		return
+	end
+	local look = ArcherKitConfig.BowLook
+	local color = bowColor(character)
+	for _, d in folder:GetDescendants() do
+		if d:IsA("SurfaceAppearance") and d.Name == look.LookName then
+			pcall(function()
+				(d :: any).EmissiveTint = color
+			end)
+		elseif d:IsA("Beam") and d.Name == look.StringName then
+			d.Color = ColorSequence.new(color)
+		end
+	end
+end
+
+-- The bow's string: a Beam between its nock attachments, once (the authored bow has none).
+local function addBowString(character: Model)
+	local folder = character:FindFirstChild("KitWeapon")
+	if not folder then
+		return
+	end
+	local look = ArcherKitConfig.BowLook
+	local top = folder:FindFirstChild(look.StringTop, true)
+	local bottom = folder:FindFirstChild(look.StringBottom, true)
+	if not (top and top:IsA("Attachment") and bottom and bottom:IsA("Attachment")) then
+		return
+	end
+	local holder = top.Parent
+	if not holder or holder:FindFirstChild(look.StringName) then
+		return
+	end
+	local beam = Instance.new("Beam")
+	beam.Name = look.StringName
+	beam.Attachment0 = top
+	beam.Attachment1 = bottom
+	beam.Width0 = look.StringWidth
+	beam.Width1 = look.StringWidth
+	beam.FaceCamera = true
+	beam.LightEmission = 1
+	beam.Brightness = look.StringBrightness
+	beam.Segments = 1
+	beam.Parent = holder
+end
+
+-- Archer with ARI's bow: string + set colour now, and again whenever the colourway changes.
+local function watchBowLook(character: Model)
+	if not character:FindFirstChild(ArcherKitConfig.BowLook.LookName, true) then
+		return -- the placeholder bow
+	end
+	addBowString(character)
+	applyBowLook(character)
+	local attribute = ArcherKitConfig.BowLook.ColorwayAttribute
+	local connections = {
+		character:GetAttributeChangedSignal(attribute):Connect(function()
+			applyBowLook(character)
+		end),
+	}
+	local player = Players:GetPlayerFromCharacter(character)
+	if player then
+		table.insert(
+			connections,
+			player:GetAttributeChangedSignal(attribute):Connect(function()
+				applyBowLook(character)
+			end)
+		)
+	end
+	character.Destroying:Once(function()
+		for _, connection in connections do
+			connection:Disconnect()
+		end
+	end)
+end
+
 -- noPlaceholders: the visual carries its own weapons; attach real weapon models only.
 function KitVisuals.attach(character: Model, kitName: string, noPlaceholders: boolean?)
 	if kitName == "Mage" then
@@ -815,6 +910,9 @@ function KitVisuals.attach(character: Model, kitName: string, noPlaceholders: bo
 		return
 	end
 	if attachWeaponModels(character, kitName) then
+		if kitName == "Archer" then
+			watchBowLook(character)
+		end
 		return -- real weapon models in the place; no placeholders
 	end
 	if noPlaceholders then

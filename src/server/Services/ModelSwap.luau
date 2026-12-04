@@ -384,9 +384,42 @@ function ModelSwap.characterAttachPart(character: Model): BasePart?
 	return visual.PrimaryPart or visual:FindFirstChildWhichIsA("BasePart", true)
 end
 
--- A weapon model from ServerStorage.Models.Weapons, or nil.
-function ModelSwap.weaponTemplate(name: string): Model?
-	return if enabled() then template(ModelSwapConfig.WeaponsFolder, name) else nil
+-- Authored weapon models (WeaponEntry.TemplatePath), prepared once: pivot on the grip attachment.
+local authored: { [string]: Model } = {}
+
+local function authoredWeapon(path: { string }, gripName: string?): Model?
+	local key = table.concat(path, ".")
+	local cached = authored[key]
+	if cached then
+		return cached
+	end
+	local current: Instance? = ReplicatedStorage
+	for _, name in path do
+		current = if current then current:FindFirstChild(name) else nil
+	end
+	if not current or not current:IsA("Model") then
+		return nil
+	end
+	local model = current:Clone()
+	local grip = if gripName then model:FindFirstChild(gripName, true) else nil
+	if grip and grip:IsA("Attachment") then
+		model.WorldPivot = grip.WorldCFrame -- the weapon's pivot is its grip, the weapon along +Y
+		local holder = grip.Parent
+		if holder and holder:IsA("BasePart") then
+			model.PrimaryPart = holder
+		end
+	end
+	authored[key] = model
+	return model
+end
+
+-- A weapon model: the entry's authored model when it exists, else ServerStorage.Models.Weapons, or nil.
+function ModelSwap.weaponTemplate(name: string, path: { string }?, gripName: string?): Model?
+	if not enabled() then
+		return nil
+	end
+	local model = if path then authoredWeapon(path, gripName) else nil
+	return model or template(ModelSwapConfig.WeaponsFolder, name)
 end
 
 local function replicatedAssets(): Instance
@@ -410,7 +443,7 @@ local function replicateWeapons()
 			if folder:FindFirstChild(entry.Weapon) then
 				continue
 			end
-			local source = ModelSwap.weaponTemplate(entry.Weapon)
+			local source = ModelSwap.weaponTemplate(entry.Weapon, entry.TemplatePath, entry.TemplateGrip)
 			if source then
 				local copy = source:Clone()
 				copy.Name = entry.Weapon
