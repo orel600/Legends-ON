@@ -9,7 +9,7 @@ import * as E from './engine.js';
 const c=new URLSearchParams(location.search).get('c')||'archer';
 const cls=(await import('./'+c+'.js')).default; await E.init(cls);
 const ctx=document.getElementById('cv').getContext('2d');
-window.__card=(id,st,t)=>E.renderCard(id,st,t,ctx); window.__idle=(st,t,o)=>E.renderIdle(st,t,ctx,o); window.E=E; window.CLS=cls;
+window.__card=(id,st,t)=>E.renderCard(id,st,t,ctx); window.__look=m=>E.setLook(m); window.__idle=(st,t,o)=>E.renderIdle(st,t,ctx,o); window.E=E; window.CLS=cls;
 const Q2=new URLSearchParams(location.search);
 if(Q2.get('armour')){const S={archer:['archer/armor_wildwatch','Wildwatch'],mage:['mage/armor_starmantle','Starmantle'],assassin:['assassin/armor_nightfang','Nightfang']}[c];
  const mj=await (await fetch('ac/'+S[0]+'/Set_'+S[1]+'_mounts.json')).json(); const items=[...new Set(Object.values(mj.pieces).map(p=>p.item))];

@@ -37,13 +37,23 @@ const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, cam));
 const bloom = new UnrealBloomPass(new THREE.Vector2(RW, RH), .9, .55, .72); composer.addPass(bloom);
 const CC = new ShaderPass({
-  uniforms: { tDiffuse: { value: null }, inv: { value: 0 }, ca: { value: 0 }, wob: { value: 0 }, time: { value: 0 }, sat: { value: 1 }, con: { value: 1 }, bri: { value: 0 }, tint: { value: C('#ffffff') }, tintAmt: { value: 0 }, blur: { value: 0 }, ctr: { value: new THREE.Vector2(.5, .5) }, vig: { value: .55 } },
+  uniforms: { tDiffuse: { value: null }, look: { value: 0 }, imp: { value: 0 }, spd: { value: 0 }, px: { value: new THREE.Vector2(1 / RW, 1 / RH) }, inv: { value: 0 }, ca: { value: 0 }, wob: { value: 0 }, time: { value: 0 }, sat: { value: 1 }, con: { value: 1 }, bri: { value: 0 }, tint: { value: C('#ffffff') }, tintAmt: { value: 0 }, blur: { value: 0 }, ctr: { value: new THREE.Vector2(.5, .5) }, vig: { value: .55 } },
   vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader: `uniform sampler2D tDiffuse;uniform float inv,sat,con,bri,tintAmt,blur,vig,ca,wob,time;uniform vec3 tint;uniform vec2 ctr;varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse;uniform float look,imp,spd,inv,sat,con,bri,tintAmt,blur,vig,ca,wob,time;uniform vec3 tint;uniform vec2 ctr,px;varying vec2 vUv;
+  float lu(vec2 q){return dot(texture2D(tDiffuse,q).rgb,vec3(.299,.587,.114));}float hs(float n){return fract(sin(n*91.345)*47453.5);}
   void main(){vec2 uv=vUv;vec2 dd=uv-ctr;float rr=length(dd);uv+=normalize(dd+1e-5)*wob*sin(rr*60.-time*40.)*exp(-rr*4.)*.012;vec2 d=(ctr-uv);vec4 c=vec4(0.);float w=0.;for(int i=0;i<8;i++){float k=float(i)/7.;float ww=1.-k*.6;c+=texture2D(tDiffuse,uv+d*k*blur)*ww;w+=ww;}c/=w;
   if(ca>0.){vec2 o=dd*ca*.04;c.r=mix(c.r,texture2D(tDiffuse,uv+o).r,.8);c.b=mix(c.b,texture2D(tDiffuse,uv-o).b,.8);}
   vec3 col=c.rgb;float l=dot(col,vec3(.299,.587,.114));col=mix(vec3(l),col,sat);col=(col-.16)*con+.16+bri;col=mix(col,col*tint*1.6,tintAmt);col=mix(col,vec3(1.)-clamp(col*1.4,0.,1.),inv);
-  float r=length(vUv-.5);col*=1.-vig*smoothstep(.35,.85,r);gl_FragColor=vec4(max(col,0.),1.);}`
+  if(look>1.5){/* ANIME: cel bands + ink outlines + speed lines + impact frames */
+    col=max(col,0.);float L=dot(col,vec3(.299,.587,.114));float q=L<.2?L:L<.5?.36:L<.8?.66:1.;col=mix(col,col*(q/max(L,1e-3)),.8*step(.2,L));
+    float gx=-lu(uv-px)-2.*lu(uv+vec2(-px.x,0.))-lu(uv+vec2(-px.x,px.y))+lu(uv+vec2(px.x,-px.y))+2.*lu(uv+vec2(px.x,0.))+lu(uv+px);
+    float gy=-lu(uv-px)-2.*lu(uv+vec2(0.,-px.y))-lu(uv+vec2(px.x,-px.y))+lu(uv+vec2(-px.x,px.y))+2.*lu(uv+vec2(0.,px.y))+lu(uv+px);
+    float ink=smoothstep(.22,.5,length(vec2(gx,gy)));col*=1.-ink*.92;
+    float an=atan(dd.y,dd.x);float sl=floor(an*150./6.2832+floor(time*15.)*17.);float ln=step(.8,hs(sl))*smoothstep(.3+.25*hs(sl+7.),.8,rr);col=mix(col,vec3(1.),ln*spd*.85);
+    if(imp>0.){float t2=step(.11,L);vec3 pw=imp<1.5?vec3(1.-t2):mix(vec3(0.),tint*1.2+.25,t2);col=mix(pw,imp<1.5?vec3(0.):vec3(1.),ln*.9);}
+  }
+  if(look>.5&&look<1.5){/* CLASSIC ROBLOX: flat, bright, no grading */ float L=dot(col,vec3(.299,.587,.114));col=mix(vec3(L),col,1.12);}
+  float r=length(vUv-.5);col*=1.-vig*(look>.5&&look<1.5?0.:1.)*smoothstep(.35,.85,r);gl_FragColor=vec4(max(col,0.),1.);}`
 }); composer.addPass(CC);
 composer.addPass(new OutputPass());
 composer.setSize(RW, RH);
@@ -292,18 +302,18 @@ const heroRight = () => V(-1, 0, 0).applyQuaternion(hero.root.quaternion);
 function placeWeapon(i, pos, dirY, dirZ) { const w = hero.weapons[i]; if (!w) return; const y = dirY.clone().normalize(); let z = dirZ.clone().sub(y.clone().multiplyScalar(dirZ.dot(y))); if (z.lengthSq() < 1e-5) z = V(0, 0, 1); z.normalize(); const x = y.clone().cross(z); w.grp.position.copy(pos); w.grp.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)); w.grp.updateMatrixWorld(true) }
 const wpt = (i, x, y, z) => V(x, y, z).applyMatrix4(hero.weapons[i].grp.matrixWorld); // a point in weapon i's frame (holder units)
 /* ---------------- frame state ---------------- */
-const post = { inv: 0, ca: 0, wob: 0, time: 0, sat: 1, con: 1, bri: 0, tint: C('#fff'), tintAmt: 0, blur: 0, ctr: new THREE.Vector2(.5, .5), bloom: .9, shake: 0, light: 0, lightCol: C('#fff'), lightPos: V(0, 2, 0) };
+const post = { imp: 0, spd: 0, inv: 0, ca: 0, wob: 0, time: 0, sat: 1, con: 1, bri: 0, tint: C('#fff'), tintAmt: 0, blur: 0, ctr: new THREE.Vector2(.5, .5), bloom: .9, shake: 0, light: 0, lightCol: C('#fff'), lightPos: V(0, 2, 0) };
 function resetFrame() {
   for (const p of pools) { p.i = 0; for (const m of p.arr) m.visible = false } for (const m of SPH.arr) m.renderOrder = 2;
   for (const k in P) P[k].reset(); rockN = slabN = thornN = linkN = 0; for (const g of GHOSTS) g.r.visible = false; ghostN = 0; partCount = 0;
   for (const e of enemies) e.visible = false;
-  Object.assign(post, { inv: 0, ca: 0, wob: 0, sat: 1, con: 1, bri: 0, tintAmt: 0, blur: 0, bloom: .9, shake: 0, light: 0 }); post.ctr.set(.5, .5);
+  Object.assign(post, { imp: 0, spd: 0, inv: 0, ca: 0, wob: 0, sat: 1, con: 1, bri: 0, tintAmt: 0, blur: 0, bloom: .9, shake: 0, light: 0 }); post.ctr.set(.5, .5);
   for (const w of hero.weapons) { w.glow = 0; w.grp.visible = true } LINKS.material.emissive.set(0); for (const a of ARROWS) a.visible = false; arrowN = 0;
 }
 function flushFrame() {
   for (const w of hero.weapons) for (const m of w.mats) { m.emissive.copy(w.glowCol); m.emissiveIntensity = w.base + w.glow }
   for (const k in P) P[k].flush(); ROCKS.count = rockN; ROCKS.instanceMatrix.needsUpdate = true; SLABS.count = slabN; SLABS.instanceMatrix.needsUpdate = true; THORNS.count = thornN; THORNS.instanceMatrix.needsUpdate = true; LINKS.count = linkN; LINKS.instanceMatrix.needsUpdate = true;
-  const u = CC.uniforms; u.inv.value = post.inv; u.ca.value = post.ca; u.wob.value = post.wob; u.time.value = post.time; u.sat.value = post.sat; u.con.value = post.con; u.bri.value = post.bri; u.tint.value.copy(post.tint); u.tintAmt.value = post.tintAmt; u.blur.value = post.blur; u.ctr.value.copy(post.ctr); bloom.strength = post.bloom;
+  const u = CC.uniforms; u.look.value = LOOK.mode; u.imp.value = post.imp; u.spd.value = post.spd; u.inv.value = post.inv; u.ca.value = post.ca; u.wob.value = post.wob; u.time.value = post.time; u.sat.value = post.sat; u.con.value = post.con; u.bri.value = post.bri; u.tint.value.copy(post.tint); u.tintAmt.value = post.tintAmt; u.blur.value = post.blur; u.ctr.value.copy(post.ctr); bloom.strength = post.bloom;
   fxLight.intensity = post.light; fxLight.color.copy(post.lightCol); fxLight.position.copy(post.lightPos);
 }
 /* ---------------- black cores wrapped in colour (Orel: "paint it black wrapped in purple/red, that will be the depth") ----
@@ -343,6 +353,43 @@ function crunch(t, t0, pos, st, pw = 1, seed = 1, normal) {
 
 /* ---------------- render one card ---------------- */
 function warp(id, t) { let d = 0; for (const [h, b] of CLS.HITS[id]) { const fz = b ? .1 : .05, D = fz * .92, a = t - h - .035; if (a <= 0) continue; if (a < fz) d += a * .92; else if (a < fz + .22) d += D * (1 - (a - fz) / .22) } return t - d }
+/* ---------------- style looks (Orel 12-04): 0 = as picked now, 1 = classic Roblox, 2 = anime ----------------
+   The same move code, poses, camera and timing run in every look; only how the layers are drawn changes.
+   classic: flat Neon parts (two hard brightness steps, hard-edged particles), no bloom or grading, sky + grey baseplate.
+   anime: cel bands on every effect layer (dark cut, colour band, white-hot core), ink outlines, speed lines, 1-2 impact frames per hit. */
+const LOOK = { mode: 0 }; const LU = { value: 0 };
+const LOOKFN = `
+uniform float uLook;
+vec4 lookFx(vec4 c){ if(uLook<.5) return c; float l=max(max(c.r,c.g),c.b); vec3 h=l>1e-4?c.rgb/l:vec3(0.); bool op=c.a>.999;
+ if(uLook<1.5){ if(op) return vec4(mix(h,vec3(1.),step(1.,l)*.5)*.95, step(.13,l)*.9); return vec4(h*(step(.15,l)*.7+.3), c.a*.9); }
+ float s=step(.1,l)*.55+step(.42,l)*.45; vec3 o=mix(h*s,vec3(1.),step(1.05,l)*.9); return vec4(o, op?1.:c.a); }
+void main(){ main_o(); gl_FragColor=lookFx(gl_FragColor); }`;
+function patchMat(m) { if (!m || !m.isShaderMaterial || (m.blending !== THREE.NormalBlending && m.blending !== THREE.AdditiveBlending && !m.userData.lookP)) return; if (m.userData.lookP) { const b = LOOK.mode === 1 ? THREE.NormalBlending : m.userData.blend0; if (m.blending !== b) { m.blending = b; m.needsUpdate = true } return } m.userData.lookP = 1; m.userData.blend0 = m.blending; if (LOOK.mode === 1) m.blending = THREE.NormalBlending; m.uniforms.uLook = LU; m.fragmentShader = m.fragmentShader.replace(/void\s+main\s*\(\s*\)\s*\{/, 'void main_o(){') + LOOKFN; m.needsUpdate = true }
+function patchAll() { scene.traverse(o => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(patchMat) }) }
+const SCN = { bg: scene.background.clone(), fog: [scene.fog.color.clone(), scene.fog.near, scene.fog.far], floorMap: null, wall: null };
+function baseplateTex() { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#5f6062'; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { const x = i * 32 + 16, y = j * 32 + 16; g.fillStyle = '#6c6d6f'; g.beginPath(); g.arc(x, y, 9, 0, TAU); g.fill(); g.fillStyle = '#525355'; g.beginPath(); g.arc(x + 1.5, y + 1.5, 9, 0, Math.PI * .1, Math.PI * 1.1); g.fill() }
+  g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 2; g.strokeRect(0, 0, 256, 256);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(20, 20); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t }
+const LIGHTS = { hemi: null };
+export function setLook(mode) {
+  LOOK.mode = mode; LU.value = mode; patchAll();
+  if (!SCN.floorMap) { SCN.floorMap = floor.material.map; SCN.base = baseplateTex(); scene.traverse(o => { if (o.isHemisphereLight) LIGHTS.hemi = o; if (o.isMesh && o.geometry?.type === 'CylinderGeometry' && o.material?.side === THREE.BackSide) SCN.wall = o }); LIGHTS.h0 = [LIGHTS.hemi.color.clone(), LIGHTS.hemi.groundColor.clone(), LIGHTS.hemi.intensity]; LIGHTS.k0 = key.intensity; LIGHTS.r0 = [rim.intensity, rim2.intensity] }
+  const classic = mode === 1; renderer.toneMappingExposure = mode === 2 ? 1.45 : 1.05;
+  scene.background = classic ? C('#86b9ea') : SCN.bg.clone(); scene.fog.color.set(classic ? '#a9cdf0' : SCN.fog[0]); scene.fog.near = classic ? 34 : SCN.fog[1]; scene.fog.far = classic ? 90 : SCN.fog[2];
+  floor.material.map = classic ? SCN.base : SCN.floorMap; floor.material.roughness = classic ? .6 : .92; floor.material.needsUpdate = true; if (SCN.wall) SCN.wall.visible = !classic;
+  if (classic) { LIGHTS.hemi.color.set('#e6f0ff'); LIGHTS.hemi.groundColor.set('#5a5a5a'); LIGHTS.hemi.intensity = 1.35; key.intensity = 2.3; rim.intensity = .25; rim2.intensity = 0 }
+  else { LIGHTS.hemi.color.copy(LIGHTS.h0[0]); LIGHTS.hemi.groundColor.copy(LIGHTS.h0[1]); LIGHTS.hemi.intensity = LIGHTS.h0[2]; key.intensity = LIGHTS.k0; rim.intensity = LIGHTS.r0[0]; rim2.intensity = LIGHTS.r0[1] }
+}
+function lookPost(t, hits) {
+  if (LOOK.mode === 1) { Object.assign(post, { ca: 0, wob: 0, blur: 0, inv: 0, tintAmt: 0, sat: 1, bri: 0 }); post.bloom = .1; post.con = Math.min(post.con, 1.08); post.shake *= .35; post.light *= .35; return }
+  if (LOOK.mode !== 2) return;
+  let imp = 0, spd = 0, ctr = null;
+  for (const [h, b] of hits) { const a = t - h; if (a < 0) continue; const f = 1 / 30;
+    if (a < (b ? 2 : 1) * f + .001) { imp = b && a >= f ? 2 : 1 }
+    const s = (b ? 1 : .6) * Math.exp(-a * (b ? 4.5 : 7)); if (s > spd) spd = s }
+  post.imp = imp; post.spd = Math.max(post.spd, spd); post.inv = 0; post.blur *= .4; post.ca = Math.min(post.ca, .25); post.bloom = Math.min(post.bloom, .55);
+}
 export function renderCard(id, st, t, ctx2d) {
   if (!hero.ok) return 0;
   const M = CLS.MOVES[id]; resetFrame();
@@ -360,6 +407,7 @@ export function renderCard(id, st, t, ctx2d) {
   post.bri = Math.min(post.bri, 0) - .025 * Math.min(1, zoom * 12); post.con = Math.max(post.con, 1 + 1.0 * zoom); post.bloom = Math.min(post.bloom, 1.2);
   if (zoom > 0) { cam.fov = 38 * (1 - zoom); cam.updateProjectionMatrix() }
   if (kick > 0) { const f = CP[1].clone().sub(cam.position).normalize(); cam.position.addScaledVector(f, kick * 1.2).add(V(0, -kick * .35, 0)); cam.lookAt(CP[1]) }
+  if (LOOK.mode === 2 && wind > 0) post.spd = Math.max(post.spd, .2 * wind); lookPost(t, CLS.HITS[id]); if (LOOK.mode) patchAll();
   if (post.shake > 0) { const s = post.shake; cam.position.add(V(Math.sin(t * 91) * s, Math.sin(t * 73 + 1) * s * .7, 0)); cam.lookAt(CP[1]) }
   flushFrame(); composer.render();
   const c = ctx2d.canvas; ctx2d.drawImage(renderer.domElement, 0, 0, c.width, c.height);
