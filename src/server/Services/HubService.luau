@@ -24,6 +24,7 @@ local HubService = {}
 
 local portalGlow: Part? = nil
 local portalLight: PointLight? = nil
+local portalSparkles: ParticleEmitter? = nil
 
 local function part(
 	name: string,
@@ -126,6 +127,9 @@ local function setPortalColor()
 	if portalLight then
 		portalLight.Color = color
 	end
+	if portalSparkles then
+		portalSparkles.Color = ColorSequence.new(color:Lerp(Color3.new(1, 1, 1), 0.35))
+	end
 end
 
 local function toggleDifficulty(player: Player)
@@ -197,16 +201,38 @@ local function buildPortal(parent: Instance)
 	signGui.PixelsPerStud = 40
 	signGui.LightInfluence = 0
 	signGui.Parent = beam
-	local signLabel = Instance.new("TextLabel")
-	signLabel.Size = UDim2.fromScale(1, 0.8)
-	signLabel.Position = UDim2.fromScale(0, 0.1)
-	signLabel.BackgroundTransparency = 1
-	signLabel.Text = cfg.Sign
-	signLabel.Font = Enum.Font.Fantasy
-	signLabel.TextScaled = true
-	signLabel.TextColor3 = cfg.SignColor
-	signLabel.TextStrokeTransparency = 0.4
-	signLabel.Parent = signGui
+	local function signLine(text: string, top: number, height: number)
+		local label = Instance.new("TextLabel")
+		label.Size = UDim2.fromScale(1, height)
+		label.Position = UDim2.fromScale(0, top)
+		label.BackgroundTransparency = 1
+		label.Text = text
+		label.Font = cfg.SignFont
+		label.TextScaled = true
+		label.TextColor3 = cfg.SignColor
+		label.TextStrokeTransparency = 0.3
+		label.Parent = signGui
+	end
+	signLine(cfg.Sign, 0.04, 0.6)
+	signLine(cfg.SignSubtitle, 0.64, 0.32)
+	local sp = cfg.Sparkles
+	local sparkles = Instance.new("ParticleEmitter")
+	sparkles.Name = "PortalSparkles"
+	sparkles.Texture = sp.Texture
+	sparkles.Rate = sp.Rate
+	sparkles.Lifetime = sp.Lifetime
+	sparkles.Speed = sp.Speed
+	sparkles.SpreadAngle = Vector2.new(180, 180)
+	sparkles.Acceleration = Vector3.new(0, sp.Rise, 0)
+	sparkles.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0),
+		NumberSequenceKeypoint.new(0.2, sp.Size),
+		NumberSequenceKeypoint.new(1, 0),
+	})
+	sparkles.Transparency = NumberSequence.new(0.2)
+	sparkles.LightEmission = 1
+	sparkles.Parent = glow
+	portalSparkles = sparkles
 	glow.CanCollide = false
 	glow.CanQuery = false
 	local light = Instance.new("PointLight")

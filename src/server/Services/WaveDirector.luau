@@ -1008,7 +1008,7 @@ local function buildStartPad(index: number)
 	-- Sized in studs (scale = studs on a BillboardGui) so far pads shrink instead of piling up on
 	-- a phone screen; hidden beyond 40 studs and behind walls. Pads stand 14+ studs apart.
 	gui.Size = UDim2.fromScale(10, 2)
-	gui.StudsOffset = Vector3.new(0, 4, 0)
+	gui.StudsOffset = Vector3.new(0, if index == 1 then RunSettings.StartPadLabelHeight else 4, 0)
 	gui.AlwaysOnTop = false
 	gui.MaxDistance = 40
 	local label = Instance.new("TextLabel")

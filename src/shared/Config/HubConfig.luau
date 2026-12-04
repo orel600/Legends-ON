@@ -78,15 +78,29 @@ local HubConfig = {
 	Portal = {
 		-- Frames the Stage 1 start pad (WaveConfig.Run.StartPadPosition / StartPadSize).
 		PillarSize = Vector3.new(2, 14, 2),
-		BeamHeight = 2,
+		BeamHeight = 3, -- 3 (Asta 4.12): the sign on it was too small to read from 55 studs
 		GlowColor = Color3.fromRGB(150, 80, 255),
 		NightmareGlowColor = Color3.fromRGB(255, 40, 40),
 		-- Nir's phone 4.12: a 60%-clear Neon sheet read as a flat magenta panel blocking the Town Hall
 		-- door, with no hint it is the arena. ForceField shimmers like a portal and does not bloom.
 		GlowMaterial = Enum.Material.ForceField,
 		GlowTransparency = 0, -- ForceField draws only its pattern; 0 = the full pattern
-		Sign = "ARENA - STAGE 1", -- on the beam, facing the plaza
+		-- On the beam, facing the plaza: a big title over a smaller line. GothamBlack (Asta 4.12: in
+		-- Fantasy the "1" read as "I" or "r").
+		Sign = "ARENA",
+		SignSubtitle = "STAGE 1",
+		SignFont = Enum.Font.GothamBlack,
 		SignColor = Color3.fromRGB(255, 214, 120),
+		-- Motion (Asta 4.12: ForceField alone was a still tint on the phone): slow sparkles drifting
+		-- up off the sheet, in the glow colour (red on Nightmare). Phone-cheap: one emitter.
+		Sparkles = {
+			Texture = "rbxasset://textures/particles/sparkles_main.dds",
+			Rate = 14,
+			Lifetime = NumberRange.new(1.6, 2.6),
+			Speed = NumberRange.new(0.6, 1.6),
+			Size = 0.7,
+			Rise = 1.5, -- studs / s^2 upward pull
+		},
 	},
 
 	-- Stage 1 difficulty, picked at the portal while no run is on. Nightmare unlocks for a player
