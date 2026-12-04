@@ -8,7 +8,9 @@
 --     Hidden treasures (Rill 4) are secrets with a dressed spot (TreasureProps) and a gear drop.
 --   * Supply caches: per player, again after a cooldown (saved as a ready time).
 --   * Lore stones: first read pays a little; all of them pay a Warden Heart.
--- Saved as data.Discovery = { Places, Secrets, Lore, Caches } (made on load, no schema bump).
+--   * Coming back (Nir 4.12): leave the game outside the walls and your next join wakes you at the
+--     nearest safe rest point (waystone or supply cache) of the region you were in. See "coming back".
+-- Saved as data.Discovery = { Places, Secrets, Lore, Caches, Return? } (made on load, no schema bump).
 -- Mirrored to player attributes for the client: DiscPlaces / DiscSecrets / DiscLore (comma lists)
 -- and Cache_<id> (unix time it is ready again).
 
@@ -32,6 +34,9 @@ local Props = require(script.Parent.WorldDiscoveryProps)
 local TreasureProps = require(script.Parent.TreasureProps)
 local GearLootService = require(script.Parent.GearLootService)
 local ActionState = require(script.Parent.ActionState)
+local MovementService = require(script.Parent.MovementService)
+local ReturnPoints = require(ReplicatedStorage.Shared.ReturnPoints)
+local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 
 type Place = Cfg.Place
 type Secret = Cfg.Secret
@@ -56,6 +61,8 @@ type Disc = {
 	Secrets: { [string]: boolean },
 	Lore: { [string]: boolean },
 	Caches: { [string]: number },
+	-- the rest point to wake at on the next join (shared/ReturnPoints); nil = the town spawn
+	Return: { Id: string, At: number }?,
 }
 
 local function disc(player: Player): Disc?
@@ -330,11 +337,14 @@ end
 -- ── respawn at the nearest attuned waystone ────────────────────────────
 
 local fellAt: { [Player]: Vector3 } = {}
+-- players in their join window and the rest point they wake at (see "coming back" below)
+local joining: { [Player]: { point: ReturnPoints.Point, untilClock: number, told: boolean } } = {}
 
 local function hookDeath(player: Player, character: Model)
 	local humanoid = character:WaitForChild("Humanoid", 10)
 	if humanoid and humanoid:IsA("Humanoid") then
 		humanoid.Died:Connect(function()
+			joining[player] = nil -- a death while joining: the death respawn below decides where they wake
 			local root = character:FindFirstChild("HumanoidRootPart")
 			local zone = player:GetAttribute("Zone")
 			-- open world only, never in town or an arena run (those keep their own spawns)
@@ -387,6 +397,106 @@ local function watchDeaths(player: Player)
 			end
 		end)
 	end)
+end
+
+-- ── coming back after leaving (Nir 4.12) ───────────────────────────────
+-- The save keeps the nearest rest point while you are alive outside the walls (trackReturn, every
+-- tick), and clears it in town. On join the point is read once (onJoinLoaded) and every spawn in the
+-- join window lands there: the first auto-spawn and the saved-class respawn right after it.
+
+local RETURN_SAVE_EVERY = 60 -- seconds: refresh the saved time this often while the point stays the same
+
+local function returnCFrame(point: ReturnPoints.Point): CFrame
+	if point.Kind == "Waystone" and waystoneAt[point.Id] then
+		return arrivePoint(point.Id)
+	end
+	local base = CFrame.new(point.At.X, TOP, point.At.Z) * CFrame.Angles(0, math.rad(point.Yaw), 0)
+	return base * CFrame.new(Cfg.Return.CacheArriveOffset)
+end
+
+local function tutorialDone(data: { [string]: any }): boolean
+	local step = data.TutorialStep
+	return type(step) == "number" and step >= UiConfig.Tutorial.DoneStep
+end
+
+-- Puts a joining character at its rest point, once its own spawn has placed it.
+local function placeOnJoin(player: Player, character: Model)
+	local entry = joining[player]
+	if not entry or os.clock() > entry.untilClock then
+		return
+	end
+	task.defer(function()
+		local root = character:WaitForChild("HumanoidRootPart", 5)
+		if not root or not character.Parent or player.Character ~= character or not alive(player) then
+			return
+		end
+		MovementService.exempt(character, 2) -- a server move, so the movement check is told
+		character:PivotTo(returnCFrame(entry.point))
+		if not entry.told then
+			entry.told = true
+			-- Said when they first walk, not now: the title screen and the class select hide the HUD
+			-- on join, so a notice sent at spawn would be gone before they ever see it.
+			local from = (root :: BasePart).Position
+			task.spawn(function()
+				local deadline = os.clock() + 600
+				while player.Parent and os.clock() < deadline do
+					task.wait(0.5)
+					local now = rootOf(player)
+					if now and Vector3.new(now.Position.X - from.X, 0, now.Position.Z - from.Z).Magnitude > 4 then
+						-- calm: the client holds it until the Daily Reward card and story lines are gone
+						local text = fill(Cfg.Text.WelcomeBack, { name = entry.point.Name })
+						Remotes.fireClient("StageEvent", player, "Notice", { text = text, calm = true })
+						return
+					end
+				end
+			end)
+		end
+	end)
+end
+
+local function onJoinLoaded(player: Player, data: { [string]: any })
+	local d = disc(player)
+	if not d or not Cfg.Return.Enabled then
+		return
+	end
+	local point = ReturnPoints.resolve(d.Return, os.time())
+	-- mid-tutorial: the tutorial starts in town and walks you out (its flow stays as it is)
+	if not point or not tutorialDone(data) then
+		d.Return = nil
+		return
+	end
+	joining[player] = { point = point, untilClock = os.clock() + Cfg.Return.JoinWindowSeconds, told = false }
+	print(`[WorldDiscovery] {player.Name} returns near {point.Id}`)
+	if player.Character then
+		placeOnJoin(player, player.Character)
+	end
+	task.delay(Cfg.Return.JoinWindowSeconds + 1, function()
+		joining[player] = nil
+	end)
+end
+
+-- Every tick: keep the save's rest point up to date (no change while joining, dead or downed).
+local function trackReturn(player: Player, d: Disc, at: Vector3)
+	if joining[player] then
+		return
+	end
+	if player:GetAttribute("Zone") == "Town" then
+		d.Return = nil
+		return
+	end
+	local character = player.Character
+	if not alive(player) or (character and ActionState.get(character) == "Downed") then
+		return
+	end
+	local point = ReturnPoints.nearest(at)
+	if not point then
+		return
+	end
+	local now = os.time()
+	local saved = d.Return
+	if not saved or saved.Id ~= point.Id or now - saved.At >= RETURN_SAVE_EVERY then
+		d.Return = { Id = point.Id, At = now }
+	end
 end
 
 -- ── building ───────────────────────────────────────────────────────────
@@ -622,6 +732,9 @@ local function tick()
 		local d = if root then disc(player) else nil
 		if root and d and inWorld(player) then
 			local p = root.Position
+			if Cfg.Return.Enabled then
+				trackReturn(player, d, p)
+			end
 			for _, place in Cfg.Places do
 				if not d.Places[place.Id] and place.DiscoverRadius > 0 then
 					local flat = Vector3.new(p.X - place.Center.X, 0, p.Z - place.Center.Z)
@@ -665,7 +778,7 @@ function WorldDiscoveryService.start()
 	folder.Parent = workspace
 	build(folder)
 
-	PlayerData.onLoaded(function(player: Player)
+	PlayerData.onLoaded(function(player: Player, data: any)
 		local d = disc(player)
 		if not d then
 			return
@@ -676,7 +789,18 @@ function WorldDiscoveryService.start()
 			end
 		end
 		mirror(player, d)
+		onJoinLoaded(player, data)
 	end)
+	Players.PlayerAdded:Connect(function(player: Player)
+		player.CharacterAdded:Connect(function(character: Model)
+			placeOnJoin(player, character)
+		end)
+	end)
+	for _, player in Players:GetPlayers() do
+		player.CharacterAdded:Connect(function(character: Model)
+			placeOnJoin(player, character)
+		end)
+	end
 	if Cfg.Waystone.RespawnAtNearest then
 		Players.PlayerAdded:Connect(watchDeaths)
 		for _, player in Players:GetPlayers() do
@@ -687,6 +811,7 @@ function WorldDiscoveryService.start()
 		lastTravel[player] = nil
 		fellAt[player] = nil
 		lastBurnWarn[player] = nil
+		joining[player] = nil
 	end)
 
 	Remotes.onEvent("WaystoneTravel", validateTravel, travel)
