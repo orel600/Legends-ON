@@ -524,6 +524,8 @@ local CombatConfig = {
 		--                                  (the normal death path: kill burst, boss death, loot)
 		--   /dbg crit                      your next aimed hit on a monster is a crit
 		--   /dbg wild <W1..W19> [n]        n open-world creatures 12 studs ahead (crits / gear powers work)
+		--   /dbg wake [Id]                 Gnarlhorn wakes on the next tick | that hourly world boss comes
+		--   /dbg leap | charge             the nearest creature with a leap / charge does it at you now
 		--   /dbg skill level <n> | skill force <id>   session skill-unlock level | cast any skill now
 		--   Studio, before Play: workspace attribute DbgNoSave = true (every player starts in nosave) or
 		--   DbgTestSaveKey = "player_-1" (load / save that key instead of your real one)

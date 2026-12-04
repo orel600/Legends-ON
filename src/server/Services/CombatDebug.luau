@@ -492,6 +492,46 @@ local function run(player: Player, text: string)
 			end
 		end
 		print(`[Debug] {player.Name}: killed {killed} through the normal death path`)
+	elseif command == "wake" then
+		-- QA: wake a boss now. "/dbg wake" = Gnarlhorn (forest lair, next tick), "/dbg wake <Id>" = that
+		-- hourly world boss (Mossback, Hoarfang, Cindervault, ...). Same hooks as StudioTestHooks.
+		local id = args[3]
+		if id and string.lower(id) ~= "gnarlhorn" then
+			workspace:SetAttribute("Test_WorldBoss", id:sub(1, 1):upper() .. id:sub(2):lower())
+			print(`[Debug] world boss {id} called (it comes after the short warning)`)
+		else
+			workspace:SetAttribute("Test_WakeBoss", true)
+			print("[Debug] Gnarlhorn wakes on the next tick (if it is waiting)")
+		end
+	elseif command == "leap" or command == "charge" then
+		-- QA: the nearest creature that has a leap (or charge) does it at you now: its danger disc / lane.
+		local best: Model? = nil
+		local bestD = 80
+		local folder = workspace:FindFirstChild(CreatureService.FOLDER_NAME)
+		for _, m in if folder then folder:GetChildren() else {} do
+			local typeId = m:GetAttribute("Creature")
+			local actionId = if type(typeId) == "string"
+				then (if command == "leap" then `{typeId}_Leap` else `{typeId}_Charge`)
+				else nil
+			if m:IsA("Model") and actionId and Actions.get(actionId) then
+				local d = (m:GetPivot().Position - root.Position).Magnitude
+				if d < bestD then
+					best, bestD = m, d
+				end
+			end
+		end
+		if not best then
+			warn(`[Debug] no creature with a {command} within 80 studs (try /dbg wild W13)`)
+			return
+		end
+		local typeId = best:GetAttribute("Creature") :: string
+		local actionId = if command == "leap" then `{typeId}_Leap` else `{typeId}_Charge`
+		ActionState.startCooldown(best, actionId, 0)
+		local from = best:GetPivot().Position
+		local flat = Vector3.new(root.Position.X - from.X, 0, root.Position.Z - from.Z)
+		local aim = if flat.Magnitude > 0.01 then flat.Unit else Vector3.zAxis
+		local reason = AttackService.tryStartAction(best, actionId, aim, character, 1)
+		print(`[Debug] {best.Name} {actionId} -> {reason or "STARTED"}`)
 	elseif command == "crit" then
 		if CritService.forceNext(player) then
 			print(`[Debug] {player.Name}: your next aimed hit on a monster is a CRIT`)
@@ -567,7 +607,7 @@ local function run(player: Player, text: string)
 				.. " | kit show | kit <ChainLength|Combo|EarthBreaker|HookMode|Guard> <value>"
 				.. " | stage start|stop | wave <n> | killall | freeze | spawn <W1..W10> [n] | room <n>"
 				.. " | skill list|set|use|state|arena|weapon|level|force | nosave | gear equip <id> | gear list"
-				.. " | kill [all] | crit | wild <W1..W19> [n]"
+				.. " | kill [all] | crit | wild <W1..W19> [n] | wake [boss id] | leap | charge"
 		)
 	end
 end
