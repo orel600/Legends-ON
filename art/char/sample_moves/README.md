@@ -34,9 +34,7 @@
 
 ## Known differences and things to check in Studio
 
-- **Flips pivot on the feet point, as in the sample.**
-  - The sample rotates the whole hero about the point under its feet, and so does the clip. Where a flip is only partly lifted by `pos.y`, the head dips below the floor mid-flip, in the sample too. Worst case is Assassin AS6 (style C) at about 0.3 s.
-  - If that reads wrong in Roblox, the fix is to pivot flips at the hips. That's one line, but it differs from the sample.
+- **Flips (superseded by the natural pass below):** the sample turns the hero about the point under its feet, so its head dips below the floor mid-flip (AS6 C). The clips now pivot flips at the hips instead.
 - **Single-frame jumps:** a few 1/60 s steps of 70-115° at instant facing changes (blinks) and fast arm whips. These are in the sample's motion too.
 - **Rig and weapon fit are estimates:**
   - The R15 joint positions are the default block rig's, estimated, not dumped from Studio.
