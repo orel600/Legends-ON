@@ -1,7 +1,7 @@
 {
   "creator": "group 1009357979 (LegendsOn)",
-  "uploaded": "2026-12-04",
-  "source": "art/sample-moves @ 5722594 (37 clips, per-class refit)",
+  "uploaded": "2026-12-04, 2026-12-05",
+  "source": "art/sample-moves @ 5722594 (37 clips, per-class refit); 12-05: Warrior_WB from 5b7f187 (bone space), Tank TN1-3/5-8 from f58c24f (floor under TankRig ankles)",
   "animations": {
     "Archer_AR1": "rbxassetid://100491846426326",
     "Archer_AR2": "rbxassetid://100874594554372",
@@ -30,15 +30,15 @@
     "Mage_MG6": "rbxassetid://111368276483332",
     "Mage_MG7": "rbxassetid://120290784575514",
     "Mage_MG8": "rbxassetid://112780325561161",
-    "Tank_TN1": "rbxassetid://105012213086262",
-    "Tank_TN2": "rbxassetid://79004238790940",
-    "Tank_TN3": "rbxassetid://90596041492091",
+    "Tank_TN1": "rbxassetid://119457092297129",
+    "Tank_TN2": "rbxassetid://71092342534952",
+    "Tank_TN3": "rbxassetid://109917406260398",
     "Tank_TN4": "rbxassetid://70993783257521",
     "Tank_TN4_Charge": "rbxassetid://101379045931639",
-    "Tank_TN5": "rbxassetid://130928874346252",
-    "Tank_TN6": "rbxassetid://126263521729864",
-    "Tank_TN7": "rbxassetid://82131549424467",
-    "Tank_TN8": "rbxassetid://132545259510901",
-    "Warrior_WB": "rbxassetid://121892847805750"
+    "Tank_TN5": "rbxassetid://120440637978845",
+    "Tank_TN6": "rbxassetid://119158468806359",
+    "Tank_TN7": "rbxassetid://118063198450595",
+    "Tank_TN8": "rbxassetid://101506701133600",
+    "Warrior_WB": "rbxassetid://75224453685148"
   }
 }
