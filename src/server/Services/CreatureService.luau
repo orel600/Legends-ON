@@ -19,6 +19,7 @@ local StarterPlayer = game:GetService("StarterPlayer")
 
 local ArenaConfig = require(ReplicatedStorage.Shared.Config.ArenaConfig)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
+local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
 local Creatures = require(ReplicatedStorage.Shared.Creatures)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
@@ -1619,6 +1620,17 @@ local function think(creature: Creature)
 		-- A ready swing still comes first, so a player who hugs a creature is not a free ride: it
 		-- strikes, then uses its cooldown to back out.
 		local inReach = (targetRoot.Position - reachFrom).Magnitude <= def.AttackRange
+		-- In reach is a sphere; the swing is a box (5 high, centred on its root). Before a READY swing,
+		-- ask the hit shape itself, so it never swings at a target the box cannot touch (QUINN 4.12: the
+		-- boss on its 5-stud dais swung at a hero by the stairs, "rejected:no target in shape", 15 of 15).
+		-- Out of shape counts as out of reach: the unreachable rules then take it to the target's level.
+		if inReach and ready and not waiting then
+			local action = Actions.get(creature.attackId)
+			local aim = targetRoot.Position - root.Position
+			if action and aim.Magnitude > 0.01 and not HitQuery.shapeHas(model, root, action, aim.Unit, target) then
+				inReach = false
+			end
+		end
 		-- Arena cover in the way (QUINN 4.12): a swing from here is rejected for line of sight, so
 		-- standing and swinging (or holding) would stall the wave. Path around the cover instead.
 		-- Checked only when it would otherwise stand still, so the ray costs nothing while it chases.
