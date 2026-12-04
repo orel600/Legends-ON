@@ -4,14 +4,21 @@
 -- open it in its own Studio window (never in QUINN's), Play, then record the Client with Studio video_capture.
 local Players = game:GetService("Players")
 Players.CharacterAutoLoads = false
+-- Orel's own avatar (the game's heroes are the players' avatars); the default R15 if it can't load
+local okDesc, avatar = pcall(function()
+	return Players:GetHumanoidDescriptionFromUserId(11982446898)
+end)
 local function rig(x, label, color)
-	local m = Players:CreateHumanoidModelFromDescription(Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R15)
+	local m = Players:CreateHumanoidModelFromDescription(if okDesc then avatar:Clone() else Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R15)
 	m.Name = label
-	m:PivotTo(CFrame.new(x, 3.2, 0) * CFrame.Angles(0, math.rad(150), 0))
+	local hum = m:FindFirstChildOfClass("Humanoid")
+	m:PivotTo(CFrame.new(x, hum.HipHeight + m.HumanoidRootPart.Size.Y / 2, 0) * CFrame.Angles(0, math.rad(150), 0))
 	m.HumanoidRootPart.Anchored = true
-	for _, p in m:GetDescendants() do
-		if p:IsA("BasePart") and p.Name ~= "HumanoidRootPart" then
-			p.Color = (p.Name:find("Torso") and color) or Color3.fromRGB(234, 184, 146)
+	if not okDesc then
+		for _, p in m:GetDescendants() do
+			if p:IsA("BasePart") and p.Name ~= "HumanoidRootPart" then
+				p.Color = (p.Name:find("Torso") and color) or Color3.fromRGB(234, 184, 146)
+			end
 		end
 	end
 	local bb = Instance.new("BillboardGui")
