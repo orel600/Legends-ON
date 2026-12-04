@@ -12,6 +12,7 @@ export type Monster = {
 	Height: number, -- studs, feet to top of the model's box
 	Attack: "Slam" | "Swipe",
 	Glow: Glow?, -- optional light carried by one bone (for glowing parts the texture lost)
+	Flame: Flame?, -- optional small fire carried by one bone (a flame the 3D model could not keep)
 }
 
 export type Glow = {
@@ -19,6 +20,14 @@ export type Glow = {
 	Color: Color3,
 	Brightness: number,
 	Range: number, -- studs
+}
+
+export type Flame = {
+	Bone: string, -- the bone it rides on (follows the posed bone)
+	At: Vector3, -- from that bone at rest, as a FRACTION of the monster's height, in the model frame
+	-- (x = the monster's left, y = up, z = front)
+	Size: number, -- flame size in studs at the base
+	Color: Color3,
 }
 
 local ZoneMonsterConfig = {
@@ -85,6 +94,9 @@ local ZoneMonsterConfig = {
 			Attack = "Slam",
 			-- the ward crystal: a soft gold light from the chest (kept weak, see Bogspitter)
 			Glow = { Bone = "Spine02", Color = Color3.fromRGB(255, 190, 80), Brightness = 0.8, Range = 6 },
+			-- the fire bowl on its back came out of Meshy with no flame: a small particle fire in the bowl.
+			-- At is a first guess from the 3D check sheet (bowl just behind and above the head): tune in Studio.
+			Flame = { Bone = "Head", At = Vector3.new(0, 0.06, -0.1), Size = 1.1, Color = Color3.fromRGB(255, 150, 50) },
 		},
 	} :: { [string]: Monster },
 

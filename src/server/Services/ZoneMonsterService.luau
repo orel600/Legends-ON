@@ -211,6 +211,40 @@ local function wear(model: Model, monsterId: string, height: number): boolean
 		end
 	end
 
+	local flame = monster.Flame
+	if flame then
+		local bone = findBone(visual, flame.Bone)
+		if bone then
+			-- an Attachment under the bone, placed once from the rest pose, so the fire follows the bone
+			local spot = Instance.new("Attachment")
+			spot.Name = "ZoneMonsterFlame"
+			spot.Parent = bone
+			local offset = modelFrame:VectorToWorldSpace(flame.At * height)
+			spot.WorldPosition = bone.TransformedWorldCFrame.Position + offset
+			local fire = Instance.new("ParticleEmitter")
+			fire.Name = "Flame"
+			fire.Texture = "rbxasset://textures/particles/fire_main.dds"
+			fire.Color = ColorSequence.new(flame.Color, Color3.fromRGB(255, 210, 120))
+			fire.LightEmission = 0.9
+			fire.LightInfluence = 0
+			fire.Size = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, flame.Size),
+				NumberSequenceKeypoint.new(1, 0),
+			})
+			fire.Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0.2),
+				NumberSequenceKeypoint.new(1, 1),
+			})
+			fire.Lifetime = NumberRange.new(0.4, 0.7)
+			fire.Speed = NumberRange.new(1.5, 3)
+			fire.SpreadAngle = Vector2.new(12, 12)
+			fire.EmissionDirection = Enum.NormalId.Top
+			fire.Acceleration = Vector3.new(0, 4, 0)
+			fire.Rate = 16 -- light on phones
+			fire.Parent = spot
+		end
+	end
+
 	visual.Parent = model
 	root.Transparency = 1
 	local head = model:FindFirstChild("Head")
