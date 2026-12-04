@@ -13,6 +13,7 @@
 --   Guarded (a Tank's guard)           -> TN2 rune shields;  Parried (a Tank parried) -> TN3
 -- Client only and cosmetic. Budgets: TankFXConfig.Budget, scaled by the graphics tier.
 
+local CollectionService = game:GetService("CollectionService")
 local ContentProvider = game:GetService("ContentProvider")
 local Debris = game:GetService("Debris")
 local Lighting = game:GetService("Lighting")
@@ -145,6 +146,11 @@ local function ground(at: Vector3): Vector3
 		if player.Character then
 			table.insert(ignore, player.Character)
 		end
+	end
+	-- (and every combatant: a dummy or monster beside the moment is not the floor; QUINN 12-04, the
+	-- TN8 landing layer stood on the target's parts)
+	for _, model in CollectionService:GetTagged(CombatConfig.Tag) do
+		table.insert(ignore, model)
 	end
 	rayParams.FilterDescendantsInstances = ignore
 	local hit = workspace:Raycast(at + Vector3.yAxis * 2, Vector3.yAxis * -14, rayParams)
@@ -643,7 +649,9 @@ end
 
 -- A taut chain (glow + black core beams) from the rod head to the hooked target, attached to both,
 -- so it stretches with the yank and the lift; fades when the lift ends or the grab breaks.
-local function tautChain(character: Model, wrap: Wrap)
+-- onCaught(target, targetRoot): once the hooked model is found (the hook's impact: the server sends no
+-- "Hit" for the 0-damage hook, QUINN 12-04).
+local function tautChain(character: Model, wrap: Wrap, onCaught: ((Model, BasePart) -> ())?)
 	local Hook = TankKitConfig.Hook
 	local hold = Hook.PullDelay + Hook.PullSeconds + Hook.LiftSeconds
 	task.spawn(function()
@@ -662,6 +670,9 @@ local function tautChain(character: Model, wrap: Wrap)
 		local targetRoot = target and (target:FindFirstChild("HumanoidRootPart") or target.PrimaryPart) :: BasePart?
 		if not target or not targetRoot then
 			return
+		end
+		if onCaught then
+			onCaught(target, targetRoot)
 		end
 		local balls = ballAttachments(character)
 		local a0 = balls[1]
@@ -1216,6 +1227,26 @@ local function windup(character: Model, seconds: number, wrap: Wrap)
 end
 
 -- the strike of each move (ActionState -> Active), at the Tank's feet / forward
+-- TN5's catch: the bite on the target (HookConnect, with its Mantaflow layer), then the slam-in when
+-- the yank lands at the Tank (TankKitConfig.Hook timing). Once per catch.
+local function hookImpact(attacker: Model, target: Instance?, at: Vector3, wrap: Wrap)
+	local now = os.clock()
+	if (smallSounded[attacker] or 0) >= now - Cfg.DedupeSeconds then
+		return
+	end
+	smallSounded[attacker] = now
+	heavy("HookConnect", at, wrap, attacker, target)
+	local Hook = TankKitConfig.Hook
+	task.delay(Hook.PullDelay + Hook.PullSeconds, function()
+		local root = rootOf(attacker)
+		if root then
+			local look = root.CFrame.LookVector * Vector3.new(1, 0, 1)
+			local front = if look.Magnitude > 0.01 then look.Unit * Hook.HoldDistance else Vector3.zero
+			heavy("HookArrive", root.Position + front, wrap, attacker, target)
+		end
+	end)
+end
+
 local function strike(character: Model, actionId: string)
 	local move = Cfg.Moves[actionId]
 	local root = rootOf(character)
@@ -1228,6 +1259,9 @@ local function strike(character: Model, actionId: string)
 	end
 	lastStrike[character] = now
 	local wrap = TankFX.wrapFor(character)
+	local function caught(target: Model, targetRoot: BasePart)
+		hookImpact(character, target, targetRoot.Position, wrap)
+	end
 	local look = root.CFrame.LookVector * Vector3.new(1, 0, 1)
 	local forward = if look.Magnitude > 0.01 then look.Unit else Vector3.zAxis
 	local pos = root.Position
@@ -1244,7 +1278,7 @@ local function strike(character: Model, actionId: string)
 			comboCut(pos, actionId)
 		elseif move == "TN5_Hook" then
 			sound("TN5", pos, true, false)
-			tautChain(character, wrap)
+			tautChain(character, wrap, caught)
 		elseif move == "TN5_Throw" then
 			sound("TN5", pos, false, false)
 			cameraKick(pos, true, character)
@@ -1275,7 +1309,7 @@ local function strike(character: Model, actionId: string)
 		local from = if #balls > 0 then balls[1].WorldPosition else pos
 		darkBeam(from, from + forward * 12, 0.7, 0.35, wrap)
 		sound("TN5", from, true, false)
-		tautChain(character, wrap)
+		tautChain(character, wrap, caught)
 	elseif move == "TN5_Throw" then
 		local at = pos + forward * 5
 		impact(at, wrap, Cfg.Impact.TN5.Radius, Cfg.Impact.TN5.Power)
@@ -1471,23 +1505,8 @@ local function onHit(payload: { [string]: any })
 	if not flipping(attacker, payload.actionId) then
 		smallHit(at, wrap, normal)
 	end
-	-- one clip per swing, not one per target (QUINN 4.12)
-	local now = os.clock()
 	if move == "TN5_Hook" then
-		-- the bite, then the slam-in when the yank lands at the Tank (TankKitConfig.Hook timing)
-		if (smallSounded[attacker] or 0) < now - Cfg.DedupeSeconds then
-			smallSounded[attacker] = now
-			heavy("HookConnect", at, wrap, attacker, target)
-			local Hook = TankKitConfig.Hook
-			task.delay(Hook.PullDelay + Hook.PullSeconds, function()
-				local root = rootOf(attacker)
-				if root then
-					local look = root.CFrame.LookVector * Vector3.new(1, 0, 1)
-					local front = if look.Magnitude > 0.01 then look.Unit * Hook.HoldDistance else Vector3.zero
-					heavy("HookArrive", root.Position + front, wrap, attacker, target)
-				end
-			end)
-		end
+		hookImpact(attacker, target, at, wrap) -- (a hook that also deals damage)
 		return
 	end
 	hitStop(big, attacker, target)
