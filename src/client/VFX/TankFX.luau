@@ -13,6 +13,7 @@
 --   Guarded (a Tank's guard)           -> TN2 rune shields;  Parried (a Tank parried) -> TN3
 -- Client only and cosmetic. Budgets: TankFXConfig.Budget, scaled by the graphics tier.
 
+local ContentProvider = game:GetService("ContentProvider")
 local Debris = game:GetService("Debris")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
@@ -923,12 +924,8 @@ local function strikeSound(character: Model, moveKey: string, at: Vector3)
 	sound(moveKey, at, false, false)
 end
 
--- A windup cue (WindupSounds), from its start, on the character.
-local function windupSound(moveKey: string, at: Vector3)
-	local id = Cfg.WindupSounds[moveKey]
-	if not id or id <= 0 then
-		return
-	end
+-- A cue sound (uploaded id), from its start, at `at`.
+local function oneShot(id: number, at: Vector3)
 	local holder = anchoredPart(Enum.PartType.Block, Vector3.one * 0.1, CFrame.new(at), Color3.new(), false)
 	holder.Transparency = 1
 	local s = Instance.new("Sound")
@@ -940,8 +937,16 @@ local function windupSound(moveKey: string, at: Vector3)
 	Debris:AddItem(holder, 2.5)
 end
 
+-- A windup cue (WindupSounds), from its start, on the character.
+local function windupSound(moveKey: string, at: Vector3)
+	local id = Cfg.WindupSounds[moveKey]
+	if id and id > 0 then
+		oneShot(id, at)
+	end
+end
+
 -- TN1 cuts 1-2: the TN1 clip at the sample's level on every strike, hit or whiff (once per swing).
-local function comboCut(at: Vector3)
+local function comboCut(at: Vector3, actionId: string)
 	local id = Cfg.Sounds.TN1
 	if not id or id <= 0 then
 		return
@@ -950,7 +955,8 @@ local function comboCut(at: Vector3)
 	holder.Transparency = 1
 	local s = Instance.new("Sound")
 	s.SoundId = `rbxassetid://{id}`
-	s.Volume = Cfg.ComboCutVolume
+	local step = tonumber(string.match(actionId, "%d+$")) or 1
+	s.Volume = Cfg.ComboCutVolumes[step] or Cfg.ComboCutVolumes[#Cfg.ComboCutVolumes]
 	s.RollOffMaxDistance = Cfg.SoundRange
 	s.TimePosition = Cfg.SoundLead -- the strike is now: start at the transient
 	s.Parent = holder
@@ -1150,7 +1156,7 @@ local function strike(character: Model, actionId: string)
 			strikeSound(character, key, pos)
 			cameraKick(pos, true, character)
 		elseif move == "TN1_Small" then
-			comboCut(pos)
+			comboCut(pos, actionId)
 		elseif move == "TN5_Hook" then
 			sound("TN5", pos, true, false)
 			tautChain(character, wrap)
@@ -1170,7 +1176,7 @@ local function strike(character: Model, actionId: string)
 		cameraKick(at, true, character)
 	elseif move == "TN1_Small" then
 		swingTrails(character, Cfg.Trails.Seconds, wrap)
-		comboCut(pos)
+		comboCut(pos, actionId)
 	elseif move == "TN4" then
 		local at = pos + forward * 1.5
 		impact(at, wrap, Cfg.Impact.TN4.Radius, Cfg.Impact.TN4.Power)
@@ -1291,6 +1297,15 @@ local function onAttackStarted(payload: { [string]: any })
 		if root then
 			windupSound("TN8", root.Position)
 		end
+	end
+	local preHit = if type(move) == "string" then Cfg.PreHitSounds[move] else nil
+	if preHit and preHit.Id > 0 then
+		task.delay(math.max(0, wind - preHit.Lead), function()
+			local root = rootOf(character)
+			if root and pending[character] == actionId then
+				oneShot(preHit.Id, root.Position)
+			end
+		end)
 	end
 	pending[character] = actionId
 	if not stateHooked[character] then
@@ -1466,6 +1481,31 @@ function TankFX.start()
 		end
 	end)
 	task.spawn(SampleFlipbook.preload, "Tank", FlipCfg.Effects)
+	-- the move sounds loaded up front, so the first strike of a session is not late or silent
+	-- (QUINN 12-04: TN1 cut 1 barely audible)
+	task.spawn(function()
+		local ids: { number } = {}
+		for _, id in Cfg.Sounds do
+			table.insert(ids, id)
+		end
+		for _, id in Cfg.WindupSounds do
+			table.insert(ids, id)
+		end
+		for _, cue in Cfg.PreHitSounds do
+			table.insert(ids, cue.Id)
+		end
+		local sounds: { Instance } = {}
+		for _, id in ids do
+			if id > 0 then
+				local probe = Instance.new("Sound")
+				probe.SoundId = `rbxassetid://{id}`
+				table.insert(sounds, probe)
+			end
+		end
+		pcall(function()
+			ContentProvider:PreloadAsync(sounds)
+		end)
+	end)
 	-- The shield on every hero it covers: the Bulwark's held look for as long as the shield is up
 	-- (no bubble: ClassSkillFX draws none since 12-04). The caster's own cast recording already loops.
 	local function shieldChanged(character: Model)
