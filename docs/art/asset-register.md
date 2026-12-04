@@ -26,4 +26,17 @@ Status: `in repo` (source committed), `uploaded` (LegendsOn group id exists), `i
 
 ## Characters
 
-(rows from the character thread go here)
+Rows from the character thread (art direction: docs/art/art-direction.md, PR 256).
+
+| Asset | Category | Source | Licence | Price | Original location | Modifications | Status |
+|---|---|---|---|---|---|---|---|
+| Warrior body (SwordFighterRig) | Body | Tripo AI d58966a8, rigged by ARI | Tripo output, ours | 0 | assets/char/warrior/ | 7,759 tris, R15 bones; Benchmark A: re-UV, repaint, SurfaceAppearance | In game; benchmark in progress |
+| Tank body (TankRig) | Body | Tripo AI 10f15662 | Tripo, ours | 0 | assets/char/tank/ | 11,423 tris, SurfaceAppearance BodyLook | In game |
+| Archer body (ArcherRig) | Body | Tripo AI e706cfbd | Tripo, ours | 0 | assets/char/archer/ | 7,759 tris | In game |
+| Mage body (MageRig) | Body | Tripo AI | Tripo, ours | 0 | assets/char/mage/ | robe weight blend | In game |
+| Assassin body (AssassinRig) | Body | Tripo AI | Tripo, ours | 0 | assets/char/assassin/ | | In game |
+| Stormguard set v1 | Armour | Own, procedural Blender (ARI) | Own | 0 | assets/models/ArmorSets/Stormguard.rbxmx | 18 parts, 2,732 tris, palette | In game; v2 planned (Benchmark A) |
+| Claude set (Tank) | Armour | Own | Own | 0 | ServerStorage.Models.ArmorSets.Claude | 3,982 tris | In game; rebake approved |
+| Wildwatch, Nightfang, Starmantle, Crown | Armour | Own | Own | 0 | assets/char/*/armor_*, assets/char/crown | procedural, palette | Built; no .rbxmx in repo |
+| Tank rods + chain | Weapon | Own | Own | 0 | assets/models/Tank/Rod.rbxmx | 2x292 + 960 tris | In game |
+| Wyvern bow (picked C) | Weapon | Own | Own | 0 | assets/models/Archer/Bow.rbxmx | | In game |
