@@ -1,0 +1,537 @@
+"""Class-preview sample moves -> R15 KeyframeSequences, 1:1 (ARI, 4.12.2026; Orel: the picks in game exactly like the
+samples). Input: the JSON that dump_poses.mjs writes from a class module's own pose(t, st) at 60 fps
+(art/vfx/class-preview-3d/<class>.js @ a110dbe, with its motion layer). Output per move:
+  kfs/<Class>_<ID>.rbxmx  - Motor6D R15 clip, 60 keys / s, Linear (the sample's own easing is in pose(t)),
+                            Action priority, a "Hit" marker on every HITS time;
+  root/<Class>_<ID>.json  - the root path the GAME must move the HumanoidRootPart along (studs, the hero's
+                            start frame: right +X, up +Y, forward -Z) plus the hide flags; the clip never moves the root.
+Posing replicates engine.js poseHero() on the R15 joint layout (art/char/gather/gather_clips.py's block rig):
+  root  = pos + crouch drop (crouch * H * 0.13, H = 5 studs), turned Ry(yaw) Rx(pitch) Rz(roll) about the feet point;
+  aims  = UpperTorso->Head lean, twist, legs (crouch / lift), arms armDir(pitch, spread, yaw), each a minimal
+          rotation of the bone's current direction onto the target, children following, exactly as aim() does;
+  hands = turned so their long axis (-Y) runs along the blade (forearm bent toward forward by bR / bL, placeWeapons).
+In the clip the vertical part of pos and every turn stay (relative to the move's first frame: the yaw is measured from
+the starting facing); the horizontal part of pos goes to root/*.json for the code.
+The sample's frame is three.js (forward +Z, right -X); Roblox's is forward -Z, right +X: M = diag(-1, 1, -1).
+Usage: python sample_to_r15.py <dump.json> <ClassName> [IDs,...]"""
+import json
+import math
+import os
+import sys
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+V = lambda *a: np.array(a, float)
+M = np.diag([-1.0, 1.0, -1.0])
+H = 5.0
+JOINT = {'LowerTorso': V(0, -0.8, 0), 'UpperTorso': V(0, -0.6, 0), 'Head': V(0, 1.0, 0),
+         'RightUpperArm': V(1.0, 0.76, 0), 'RightLowerArm': V(1.5, -0.06, 0), 'RightHand': V(1.5, -0.95, 0),
+         'LeftUpperArm': V(-1.0, 0.76, 0), 'LeftLowerArm': V(-1.5, -0.06, 0), 'LeftHand': V(-1.5, -0.95, 0),
+         'RightUpperLeg': V(0.5, -1.0, 0), 'RightLowerLeg': V(0.5, -1.92, 0), 'RightFoot': V(0.5, -2.85, 0),
+         'LeftUpperLeg': V(-0.5, -1.0, 0), 'LeftLowerLeg': V(-0.5, -1.92, 0), 'LeftFoot': V(-0.5, -2.85, 0)}
+TIPS = {'Head': V(0, 2.0, 0), 'RightHand': V(1.5, -1.25, 0), 'LeftHand': V(-1.5, -1.25, 0),
+        'RightFoot': V(0.5, -3.0, -0.3), 'LeftFoot': V(-0.5, -3.0, -0.3)}     # for the strips only
+PARENT = {'LowerTorso': None, 'UpperTorso': 'LowerTorso', 'Head': 'UpperTorso',
+          'RightUpperArm': 'UpperTorso', 'RightLowerArm': 'RightUpperArm', 'RightHand': 'RightLowerArm',
+          'LeftUpperArm': 'UpperTorso', 'LeftLowerArm': 'LeftUpperArm', 'LeftHand': 'LeftLowerArm',
+          'RightUpperLeg': 'LowerTorso', 'RightLowerLeg': 'RightUpperLeg', 'RightFoot': 'RightLowerLeg',
+          'LeftUpperLeg': 'LowerTorso', 'LeftLowerLeg': 'LeftUpperLeg', 'LeftFoot': 'LeftLowerLeg'}
+ORDER = list(PARENT)
+O_R = V(0, -3.0, 0)                                         # the feet point under the HumanoidRootPart (Roblox)
+JS = {b: M @ (JOINT[b] - O_R) for b in ORDER}              # joints in the sample's hero frame, from the feet point
+DEF = dict(pos=[0, 0, 0], yaw=0, crouch=0, lean=0, twist=0, R=[.2, .12, .35, .1], L=[.2, .12, .35, .1], spinRoll=0, pitch=0)
+
+
+def rot(axis, a):
+    axis = np.asarray(axis, float); n = np.linalg.norm(axis)
+    if n < 1e-12:
+        return np.eye(3)
+    x, y, z = axis / n; c, s = math.cos(a), math.sin(a)
+    return np.array([[c + x * x * (1 - c), x * y * (1 - c) - z * s, x * z * (1 - c) + y * s],
+                     [y * x * (1 - c) + z * s, c + y * y * (1 - c), y * z * (1 - c) - x * s],
+                     [z * x * (1 - c) - y * s, z * y * (1 - c) + x * s, c + z * z * (1 - c)]])
+
+
+def from_unit(a, b):
+    """three.js Quaternion.setFromUnitVectors as a matrix"""
+    a = a / np.linalg.norm(a); b = b / np.linalg.norm(b); d = float(np.dot(a, b))
+    if d < -0.999999:
+        ax = np.cross(V(1, 0, 0), a)
+        if np.linalg.norm(ax) < 1e-6:
+            ax = np.cross(V(0, 1, 0), a)
+        return rot(ax, math.pi)
+    return rot(np.cross(a, b), math.atan2(np.linalg.norm(np.cross(a, b)), d))
+
+
+def unit(v):
+    return v / np.linalg.norm(v)
+
+
+def arm_dir(s, pitch, spread, yaw=0.0):
+    d = V(0, -math.cos(pitch), math.sin(pitch)) * math.cos(spread) + V(-s, 0, 0) * math.sin(spread)
+    return unit(rot(V(0, 1, 0), yaw) @ d)
+
+
+class Rig:
+    def __init__(self, R0, root):
+        self.R0, self.root = R0, root
+        self.L = {b: np.eye(3) for b in ORDER}
+        self.fk()
+
+    def fk(self):
+        self.W, self.P = {}, {}
+        for b in ORDER:
+            p = PARENT[b]
+            if p is None:
+                self.W[b] = self.R0 @ self.L[b]; self.P[b] = self.root + self.R0 @ JS[b]
+            else:
+                self.W[b] = self.W[p] @ self.L[b]; self.P[b] = self.P[p] + self.W[p] @ (JS[b] - JS[p])
+
+    def set_world(self, b, Wn):
+        p = PARENT[b]; self.L[b] = (self.W[p] if p else self.R0).T @ Wn; self.fk()
+
+    def aim(self, b, child, dir_local):
+        cur = self.P[child] - self.P[b]; tgt = unit(self.R0 @ dir_local)
+        self.set_world(b, from_unit(cur, tgt) @ self.W[b])
+
+
+HIP_H = 2.2          # the LowerTorso pivot above the feet point: flips turn about it (not about the feet)
+
+
+def pose_rig(o, yaw0, blades=False):
+    o = {**DEF, **o}
+    R0 = rot(V(0, 1, 0), o['yaw'] - yaw0) @ rot(V(1, 0, 0), o.get('pitch') or 0) @ rot(V(0, 0, 1), o.get('spinRoll') or 0)
+    drop = -o['crouch'] * H * .13
+    # natural pass (Orel 4.12): a flip turns about the hips, not about the feet point as in the sample, so the
+    # head never goes through the floor; upright poses are unchanged (the blend starts at 20 deg of tilt)
+    tilt = math.acos(max(-1.0, min(1.0, R0[1, 1])))
+    wp = min(1.0, max(0.0, (tilt - 0.35) / 0.85)); wp = wp * wp * (3 - 2 * wp)
+    c = V(0, HIP_H * wp, 0)
+    rig = Rig(R0, V(0, o['pos'][1] + drop, 0) + c - R0 @ c)
+    rig.aim('UpperTorso', 'Head', unit(V(0, 1, math.sin(o['lean']) * 1.2)))
+    if o.get('twist'):
+        rig.set_world('UpperTorso', rot(R0 @ V(0, 1, 0), o['twist']) @ rig.W['UpperTorso'])
+    for s, U, L2, F, lift in ((1, 'RightUpperLeg', 'RightLowerLeg', 'RightFoot', o.get('liftR') or 0),
+                              (-1, 'LeftUpperLeg', 'LeftLowerLeg', 'LeftFoot', o.get('liftL') or 0)):
+        c = min(1.6, max(0.0, o['crouch'] + lift * 1.2)); w = .12 + o['crouch'] * .12
+        rig.aim(U, L2, unit(V(-s * w, -1, .25 + c * .9)))
+        rig.aim(L2, F, unit(V(-s * .05, -1, -.15 - c * .55 + lift * .8)))
+    tw = o.get('twist') or 0
+    for s, U, Lo, Hd, k in ((1, 'RightUpperArm', 'RightLowerArm', 'RightHand', o['R']), (-1, 'LeftUpperArm', 'LeftLowerArm', 'LeftHand', o['L'])):
+        k = list(k) + [0] * (6 - len(k))
+        rig.aim(U, Lo, arm_dir(s, k[0], k[1], (k[4] or 0) * -s + tw))
+        rig.aim(Lo, Hd, arm_dir(s, k[2], k[3], (k[5] or 0) * -s + tw))
+    if not blades:
+        return rig                                    # other classes: the hands follow the forearms, as in poseHero
+    # the Assassin's hands: long axis along the blade (its placeWeapons: the forearm bent toward forward by bR / bL)
+    fwd = R0 @ V(0, 0, 1); up = R0 @ V(0, 1, 0)
+    for s, Hd, Lo, wb in ((1, 'RightHand', 'RightLowerArm', o.get('bR', .9)), (-1, 'LeftHand', 'LeftLowerArm', o.get('bL', .9))):
+        if wb is None:
+            wb = .9
+        fa = unit(rig.P[Hd] - rig.P[Lo]); perp = fwd - np.dot(fwd, fa) * fa
+        perp = up.copy() if np.dot(perp, perp) < 1e-8 else unit(perp)
+        blade = unit(fa * math.cos(wb) + perp * math.sin(wb))
+        rig.set_world(Hd, from_unit(fa, blade) @ rig.W[Hd])
+    return rig
+
+
+def to_roblox(rig):
+    """Motor6D Transforms (Roblox frame) from a posed rig"""
+    T = {}
+    Wr = {b: M @ rig.W[b] @ M for b in ORDER}
+    for b in ORDER:
+        p = PARENT[b]; A = np.eye(4)
+        A[:3, :3] = (Wr[p].T @ Wr[b]) if p else Wr[b]
+        if p is None:
+            A[:3, 3] = (M @ rig.P[b] + O_R) - JOINT[b]
+        T[b] = A
+    return T
+
+
+# ------------------------------------------------------------------ export
+def f6(x):
+    return ('%.6f' % x).rstrip('0').rstrip('.') if abs(x) > 1e-9 else '0'
+
+
+REF = [0]
+
+
+def ref():
+    REF[0] += 1; return 'RBX%08X' % REF[0]
+
+
+def cfxml(A):
+    keys = ['X', 'Y', 'Z', 'R00', 'R01', 'R02', 'R10', 'R11', 'R12', 'R20', 'R21', 'R22']
+    vals = [A[0, 3], A[1, 3], A[2, 3]] + [A[i, j] for i in range(3) for j in range(3)]
+    return '<CoordinateFrame name="CFrame">' + ''.join('<%s>%s</%s>' % (k, f6(x), k) for k, x in zip(keys, vals)) + '</CoordinateFrame>'
+
+
+def pose_xml(name, T):
+    kids = ''.join(pose_xml(c, T) for c in ORDER if PARENT[c] == (None if name == 'HumanoidRootPart' else name))
+    A = T.get(name, np.eye(4))
+    return ('<Item class="Pose" referent="%s"><Properties><string name="Name">%s</string>%s<float name="Weight">%d</float>'
+            '<token name="EasingStyle">0</token><token name="EasingDirection">0</token></Properties>%s</Item>'
+            % (ref(), name, cfxml(A), 0 if name == 'HumanoidRootPart' else 1, kids))
+
+
+# ------------------------------------------------------------------ the natural pass (Orel 4.12, after the WB video)
+# "Longer and a bit slower, more natural (weight, anticipation, follow-through); the feet must plant, step and shift
+# weight (no sliding / floating, no stiff legs)." It overrides strict 1:1 timing for the body only:
+SLOW = 1.2            # every move plays 20% longer (markers move with it)
+STEP_T = 0.22         # a step takes this long
+STEP_H = 0.32         # foot lift at the middle of a step (studs)
+STEP_DIST = 0.55      # a planted foot steps when its natural spot drifts this far (studs) ...
+STEP_YAW = math.radians(35)   # ... or the body turns this far from the foot
+KNEE_MAX = 0.93       # legs never straighter than this share of their length (soft knees: the pelvis drops instead)
+SHIFT = 0.16          # the pelvis moves toward the standing foot while the other steps
+ANT, ANT_T = 0.35, (0.30, 0.04)    # anticipation: a counter-move before each hit (weight, window before the hit)
+FOL, FOL_T = 0.30, (0.03, 0.36)    # follow-through: the motion carries past the hit
+UPPER = ('UpperTorso', 'Head', 'RightUpperArm', 'RightLowerArm', 'RightHand', 'LeftUpperArm', 'LeftLowerArm', 'LeftHand')
+ANKLE_H = float(JS['RightFoot'][1])
+
+
+def lerp_pose(a, b, k):
+    out = {}
+    for key in set(a) | set(b):
+        va, vb = a.get(key, b.get(key)), b.get(key, a.get(key))
+        if isinstance(va, bool) or isinstance(vb, bool) or va is None or vb is None:
+            out[key] = va if k < .5 else vb
+        elif isinstance(va, (int, float)) and isinstance(vb, (int, float)):
+            out[key] = va + (vb - va) * k
+        elif isinstance(va, list) and isinstance(vb, list) and len(va) == len(vb):
+            out[key] = [(x if x is not None else 0) + ((y if y is not None else 0) - (x if x is not None else 0)) * k for x, y in zip(va, vb)]
+        else:
+            out[key] = va if k < .5 else vb
+    return out
+
+
+def unwrap(frames):
+    out = []; prev = None
+    for o in frames:
+        o = dict(o)
+        for key in ('yaw', 'pitch', 'spinRoll', 'twist'):
+            if isinstance(o.get(key), (int, float)) and prev is not None and isinstance(prev.get(key), (int, float)):
+                while o[key] - prev[key] > math.pi:
+                    o[key] -= 2 * math.pi
+                while o[key] - prev[key] < -math.pi:
+                    o[key] += 2 * math.pi
+        out.append(o); prev = o
+    return out
+
+
+def sample_at(frames, t0):
+    f = min(len(frames) - 1.0, max(0.0, t0 * 60)); i = int(math.floor(f)); j = min(len(frames) - 1, i + 1)
+    return lerp_pose(frames[i], frames[j], f - i)
+
+
+def body_yaw(R0):
+    f = R0 @ V(0, 0, 1); return math.atan2(f[0], f[2])
+
+
+def smooth(x, sigma):
+    x = np.asarray(x, float)
+    if sigma <= 0 or len(x) < 3:
+        return x
+    r = int(3 * sigma); k = np.exp(-0.5 * (np.arange(-r, r + 1) / sigma) ** 2); k /= k.sum()
+    pad = np.pad(x, (r, r), mode='edge'); return np.convolve(pad, k, mode='valid')
+
+
+def leg_ik(rig, side, target, yaw=None, w=1.0):
+    U, L2, F = side + 'UpperLeg', side + 'LowerLeg', side + 'Foot'
+    Wf0 = rig.W[F].copy(); target = rig.P[F] + (target - rig.P[F]) * w      # w < 1: blending from / to the sample's leg
+    l1 = np.linalg.norm(JS[L2] - JS[U]); l2 = np.linalg.norm(JS[F] - JS[L2])
+    hip = rig.P[U]; d = target - hip; dist = min(np.linalg.norm(d), (l1 + l2) * 0.999); dn = unit(d)
+    s = 1 if side == 'Right' else -1
+    pole = rig.R0 @ V(-s * 0.25, 0, 1)                      # knees forward, a little out (sample frame: right = -X)
+    a = max(-1.0, min(1.0, (l1 * l1 + dist * dist - l2 * l2) / (2 * l1 * dist)))
+    p = pole - np.dot(pole, dn) * dn; p = unit(p) if np.linalg.norm(p) > 1e-6 else rig.R0 @ V(0, 0, 1)
+    knee = hip + dn * l1 * a + p * l1 * math.sqrt(1 - a * a)
+    rig.set_world(U, from_unit(rig.P[L2] - rig.P[U], knee - hip) @ rig.W[U])
+    rig.set_world(L2, from_unit(rig.P[F] - rig.P[L2], (hip + dn * dist) - knee) @ rig.W[L2])
+    if yaw is not None:
+        flat = rot(V(0, 1, 0), yaw)
+        rig.set_world(F, flat if w >= 1 else mof(slerp_x(qof(Wf0), qof(flat), w)))
+
+
+def footwork(rigs, trk, n):
+    """plan the feet: plant, step (arc), or follow the sample in the air; returns per frame {side: (mode, world target, yaw)}"""
+    step_n = max(6, round(STEP_T * 60)); sides = ('Left', 'Right')
+    nat = [{s: rg.P[s + 'Foot'] + V(trk[i][0], 0, trk[i][1]) for s in sides} for i, rg in enumerate(rigs)]
+    yaws = [body_yaw(rg.R0) for rg in rigs]
+    tilt = [math.acos(max(-1.0, min(1.0, rg.R0[1, 1]))) for rg in rigs]
+    # a foot can only stand while the root moves slowly: dashes, blinks and teleports are airborne (the code moves the root)
+    spd = [math.hypot(trk[min(n - 1, i + 2)][0] - trk[max(0, i - 2)][0], trk[min(n - 1, i + 2)][1] - trk[max(0, i - 2)][1])
+           / ((min(n - 1, i + 2) - max(0, i - 2)) / 60) for i in range(n)]
+    grounded = [{s: nat[i][s][1] < ANKLE_H + 0.3 and tilt[i] < 0.35 and spd[i] < 6.0 for s in sides} for i in range(n)]
+    gw = {s: 1.0 for s in sides}; last = {s: (V(nat[0][s][0], ANKLE_H, nat[0][s][2]), yaws[0]) for s in sides}
+    st = {s: dict(mode='planted', at=nat[0][s].copy(), yaw=yaws[0]) for s in sides}
+    plan = []
+    for i in range(n):
+        for s in sides:
+            f = st[s]
+            if not grounded[i][s]:
+                f.update(mode='air'); continue
+            if f['mode'] == 'air':
+                f.update(mode='planted', at=nat[i][s].copy(), yaw=yaws[i])
+            if f['mode'] == 'step' and i >= f['t0'] + step_n:
+                f.update(mode='planted', at=f['to'], yaw=f['yaw_to'])
+        order = sorted(sides, key=lambda s: -np.linalg.norm((nat[min(n - 1, i + 6)][s] - st[s].get('at', nat[i][s]))[[0, 2]]))
+        for s in order:
+            f = st[s]; o = st['Right' if s == 'Left' else 'Left']
+            if f['mode'] != 'planted':
+                continue
+            look = min(n - 1, i + step_n)
+            err = np.linalg.norm((nat[min(n - 1, i + 6)][s] - f['at'])[[0, 2]])
+            yerr = abs((yaws[i] - f['yaw'] + math.pi) % (2 * math.pi) - math.pi)
+            end = i >= n - step_n - 2 and np.linalg.norm((nat[n - 1][s] - f['at'])[[0, 2]]) > 0.12
+            if (err > STEP_DIST or yerr > STEP_YAW or end) and (o['mode'] != 'step' or err > 2.2 * STEP_DIST):
+                tgt = nat[n - 1][s] if end else nat[look][s]
+                f.update(mode='step', t0=i, fr=f['at'].copy(), to=V(tgt[0], ANKLE_H, tgt[2]), yaw_fr=f['yaw'],
+                         yaw_to=yaws[n - 1] if end else yaws[look])
+        row = {}
+        for s in sides:
+            f = st[s]
+            gw[s] = min(1.0, gw[s] + 1 / 6) if f['mode'] != 'air' else max(0.0, gw[s] - 1 / 6)
+            if f['mode'] == 'air':
+                row[s] = ('air', last[s][0], last[s][1], 0.0, gw[s])
+            elif f['mode'] == 'planted':
+                row[s] = ('planted', V(f['at'][0], ANKLE_H, f['at'][2]), f['yaw'], 0.0, gw[s]); last[s] = (row[s][1], row[s][2])
+            else:
+                k = min(1.0, (i - f['t0']) / step_n); e = k * k * (3 - 2 * k)
+                p = f['fr'] + (f['to'] - f['fr']) * e; p = V(p[0], ANKLE_H + STEP_H * math.sin(math.pi * k), p[2])
+                dy = (f['yaw_to'] - f['yaw_fr'] + math.pi) % (2 * math.pi) - math.pi
+                row[s] = ('step', p, f['yaw_fr'] + dy * e, math.sin(math.pi * k), gw[s]); last[s] = (p, row[s][2])
+        plan.append(row)
+    return plan
+
+
+def qof(Rm):
+    q = np.array([math.sqrt(max(0.0, 1 + Rm[0, 0] + Rm[1, 1] + Rm[2, 2])) / 2,
+                  math.copysign(math.sqrt(max(0.0, 1 + Rm[0, 0] - Rm[1, 1] - Rm[2, 2])) / 2, Rm[2, 1] - Rm[1, 2]),
+                  math.copysign(math.sqrt(max(0.0, 1 - Rm[0, 0] + Rm[1, 1] - Rm[2, 2])) / 2, Rm[0, 2] - Rm[2, 0]),
+                  math.copysign(math.sqrt(max(0.0, 1 - Rm[0, 0] - Rm[1, 1] + Rm[2, 2])) / 2, Rm[1, 0] - Rm[0, 1])])
+    return q / np.linalg.norm(q)
+
+
+def mof(q):
+    w, x, y, z = q / np.linalg.norm(q)
+    return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+                     [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+                     [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
+
+
+def slerp_x(a, b, t):
+    """slerp that also extrapolates (t < 0 or > 1)"""
+    if np.dot(a, b) < 0:
+        b = -b
+    d = min(1.0, float(np.dot(a, b)))
+    if d > 0.9999:
+        q = a + (b - a) * t; return q / np.linalg.norm(q)
+    th = math.acos(d)
+    return (math.sin((1 - t) * th) * a + math.sin(t * th) * b) / math.sin(th)
+
+
+def upper_pass(Ts, hits):
+    """anticipation before and follow-through after each hit, then a light smoothing away from the hits (upper body)"""
+    n = len(Ts); dts = round(0.08 * 60)
+    Q = {b: [qof(T[b][:3, :3]) for T in Ts] for b in UPPER}
+    out = {b: list(v) for b, v in Q.items()}
+    for i in range(n):
+        t = i / 60; wa = wf = 0.0
+        for h in hits:
+            a0, a1 = h - ANT_T[0], h - ANT_T[1]
+            if a0 <= t <= a1:
+                wa = max(wa, ANT * math.sin(math.pi * (t - a0) / (a1 - a0)))
+            f0, f1 = h + FOL_T[0], h + FOL_T[1]
+            if f0 <= t <= f1:
+                wf = max(wf, FOL * math.sin(math.pi * (t - f0) / (f1 - f0)))
+        for b in UPPER:
+            q = Q[b][i]
+            if wa > 0:
+                q = slerp_x(q, Q[b][min(n - 1, i + dts)], -wa)       # lean back against the coming motion
+            if wf > 0:
+                q = slerp_x(q, Q[b][max(0, i - dts)], -wf)           # keep going the way it was moving
+            out[b][i] = q
+    near = [any(abs(i / 60 - h) < 0.05 for h in hits) for i in range(n)]
+    for b in UPPER:
+        arr = np.array(out[b])
+        for j in range(1, n):
+            if np.dot(arr[j], arr[j - 1]) < 0:
+                arr[j] = -arr[j]
+        sm_ = np.stack([smooth(arr[:, c], 1.3) for c in range(4)], 1)
+        for i in range(n):
+            q = arr[i] if near[i] else sm_[i]
+            Ts[i][b][:3, :3] = mof(q)
+    return Ts
+
+
+def windups(Ts, hits):
+    """a Windup marker per hit: the stillest upper-body moment before it (where the swing starts to build)"""
+    n = len(Ts); spd = np.zeros(n)
+    for i in range(1, n):
+        for b in UPPER[:1] + UPPER[2:]:
+            Mx = Ts[i - 1][b][:3, :3].T @ Ts[i][b][:3, :3]
+            spd[i] += math.acos(max(-1, min(1, (np.trace(Mx) - 1) / 2)))
+    spd = smooth(spd, 2); out = []; prev = 0.0
+    for h in hits:
+        lo = max(prev + 0.08, h - 0.9); hi = h - 0.08
+        idx = [i for i in range(n) if lo <= i / 60 <= hi]
+        w = (min(idx, key=lambda i: spd[i]) / 60) if idx else max(0.0, h - 0.2)
+        out.append(round(w * 60) / 60); prev = h
+    return out
+
+
+def sanitize(frames):
+    """some samples hide the hero by parking it far below the floor (MG5 teleport: y = -49): treat those frames as
+    hidden at the last visible spot, so the clip doesn't fly underground"""
+    out = []; good = None
+    for o in frames:
+        o = dict(o); p = o.get('pos', [0, 0, 0])
+        if p[1] < -5:
+            o['hide'] = True; o['pos'] = list(good) if good is not None else [p[0], 0, p[2]]
+        else:
+            good = p
+        out.append(o)
+    return out
+
+
+def build(mv, cls):
+    fr0 = unwrap(sanitize(mv['frames'])); yaw0 = fr0[0].get('yaw', 0) or 0; p0 = np.array(fr0[0].get('pos', [0, 0, 0]), float)
+    L = mv['L'] * SLOW; n = round(L * 60) + 1
+    poses = [sample_at(fr0, (i / 60) / SLOW) for i in range(n)]
+    rigs = [pose_rig(o, yaw0, cls == 'Assassin') for o in poses]
+    trk = []
+    for o in poses:
+        d = rot(V(0, 1, 0), -yaw0) @ (np.array(o.get('pos', [0, 0, 0]), float) - p0); trk.append((d[0], d[2]))
+    plan = footwork(rigs, trk, n)
+    # the pelvis: soft knees (drop where a planted leg would be too straight), weight onto the standing foot,
+    # and no body part through the floor (flips)
+    drop, shx, shz, lift = np.zeros(n), np.zeros(n), np.zeros(n), np.zeros(n)
+    for i, rg in enumerate(rigs):
+        w = V(trk[i][0], 0, trk[i][1])
+        for s in ('Left', 'Right'):
+            mode, tgt, _, ph, gwi = plan[i][s]
+            if mode == 'air':
+                continue
+            l = np.linalg.norm(JS[s + 'LowerLeg'] - JS[s + 'UpperLeg']) + np.linalg.norm(JS[s + 'Foot'] - JS[s + 'LowerLeg'])
+            hip = rg.P[s + 'UpperLeg'] + w; d = tgt - hip; hz = math.hypot(d[0], d[2]); want = KNEE_MAX * l
+            if np.linalg.norm(d) > want and hz < want:
+                drop[i] = max(drop[i], -d[1] - math.sqrt(want * want - hz * hz))
+            o = 'Right' if s == 'Left' else 'Left'
+            if mode == 'step' and plan[i][o][0] == 'planted':
+                v = plan[i][o][1] - (rg.P['LowerTorso'] + w); v[1] = 0
+                if np.linalg.norm(v) > 1e-6:
+                    v = unit(v) * min(1.0, np.linalg.norm(v)) * SHIFT * ph; shx[i] += v[0]; shz[i] += v[2]
+        low = min(min(p[1] for p in rg.P.values()), (rg.P['Head'] + rg.W['Head'] @ (JS['Head'] * 0 + M @ V(0, 1.0, 0)))[1])
+        lift[i] = max(0.0, 0.05 - low) if any(plan[i][s][0] == 'air' for s in ('Left', 'Right')) else 0.0
+    from_max = lambda x, r: np.array([max(x[max(0, i - r):i + r + 1]) for i in range(len(x))])
+    drop = smooth(from_max(drop, 4), 3); lift = smooth(from_max(lift, 4), 3); shx = smooth(shx, 3); shz = smooth(shz, 3)
+    feet_err = 0.0
+    for i, rg in enumerate(rigs):
+        rg.root = rg.root + V(shx[i], lift[i] - drop[i], shz[i]); rg.fk()
+        w = V(trk[i][0], 0, trk[i][1])
+        for s in ('Left', 'Right'):
+            mode, tgt, yaw, _, gwi = plan[i][s]
+            if gwi > 0:
+                leg_ik(rg, s, tgt - w, yaw, gwi)
+                if mode != 'air' and gwi >= 1:
+                    feet_err = max(feet_err, np.linalg.norm(rg.P[s + 'Foot'] + w - tgt))
+    Ts = [to_roblox(rg) for rg in rigs]
+    hits = [round(h[0] * SLOW * 60) / 60 for h in mv['hits']]
+    Ts = upper_pass(Ts, hits)
+    track = []
+    for i, o in enumerate(poses):
+        dr = M @ V(trk[i][0], 0, trk[i][1])
+        track.append([round(i / 60, 4), round(dr[0], 4), round(dr[2], 4), bool(o.get('hide', False))])
+    return dict(L=L, n=n, rigs=rigs, Ts=Ts, hits=hits, wind=windups(Ts, hits), track=track, plan=plan, feet_err=feet_err,
+                maxdrop=float(drop.max()), maxlift=float(lift.max()))
+
+
+# Archer: the code releases the arrow on "Hit" (MAX 4.12), so Hit = the sample's release(t, ..) frames; the sample's
+# HITS (arrival on the target) become "Impact" markers.
+ARCHER_RELEASE = {'AR1': [.32, .68, 1.38], 'AR2': [1.25], 'AR3': [.4], 'AR4': [.32], 'AR5': [.48], 'AR6': [.45], 'AR7': [.7],
+                  'AR8': [.4]}
+
+
+def marker(name):
+    return ('<Item class="KeyframeMarker" referent="%s"><Properties><string name="Name">%s</string>'
+            '<string name="Value"></string></Properties></Item>' % (ref(), name))
+
+
+def convert(dump, cls, ids=None):
+    kfs = os.path.join(HERE, 'kfs'); rootd = os.path.join(HERE, 'root'); ren = os.path.join(HERE, 'renders')
+    for d in (kfs, rootd, ren):
+        os.makedirs(d, exist_ok=True)
+    out = []
+    for mid, mv in dump['moves'].items():
+        if ids and mid not in ids:
+            continue
+        if 'error' in mv:
+            print(mid, 'ERROR', mv['error']); continue
+        impacts = []
+        if cls == 'Archer' and mid in ARCHER_RELEASE:
+            impacts = [round(h[0] * SLOW * 60) / 60 for h in mv['hits']]
+            mv = dict(mv, hits=[[r, 0] for r in ARCHER_RELEASE[mid]])
+        b = build(mv, cls); name = '%s_%s' % (cls, mid); kf = []; worst = (0, 0, '')
+        for i, T in enumerate(b['Ts']):
+            t = i / 60
+            if i:
+                for bn in ORDER:
+                    Mx = b['Ts'][i - 1][bn][:3, :3].T @ T[bn][:3, :3]
+                    a = math.degrees(math.acos(max(-1, min(1, (np.trace(Mx) - 1) / 2))))
+                    if a > worst[0]:
+                        worst = (a, t, bn)
+            mk = ''.join(marker('Windup') for w in b['wind'] if abs(w - t) < 1e-6) + ''.join(marker('Hit') for h in b['hits'] if abs(h - t) < 1e-6) + ''.join(marker('Impact') for h in impacts if abs(h - t) < 1e-6)
+            kf.append('<Item class="Keyframe" referent="%s"><Properties><string name="Name">Keyframe</string>'
+                      '<float name="Time">%s</float></Properties>%s%s</Item>' % (ref(), f6(t), pose_xml('HumanoidRootPart', T), mk))
+        xml = ('<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" version="4"><Item class="KeyframeSequence" '
+               'referent="%s"><Properties><string name="Name">%s</string><bool name="Loop">false</bool>'
+               '<token name="Priority">2</token><float name="AuthoredHipHeight">2</float></Properties>%s</Item></roblox>'
+               % (ref(), name, ''.join(kf)))
+        open(os.path.join(kfs, name + '.rbxmx'), 'w', encoding='utf-8').write(xml)
+        json.dump({'clip': name, 'source': '%s.js pose(t, "%s") @ a110dbe, natural pass x%.2f' % (dump['cls'], dump['st'], SLOW),
+                   'frame': 'studs from the start point, in the hero start facing: x = right, z = forward is -z',
+                   'hits': b['hits'], 'windups': b['wind'], 'impacts': impacts, 'columns': ['t', 'x', 'z', 'hide'], 'track': b['track']},
+                  open(os.path.join(rootd, name + '.json'), 'w'), indent=0)
+        steps = sum(1 for i in range(1, b['n']) for s in ('Left', 'Right') if b['plan'][i][s][0] == 'step' and b['plan'][i - 1][s][0] != 'step')
+        print('%s L %.2f | hits %s windups %s | steps %d, feet off target %.3f, pelvis drop max %.2f, flip lift max %.2f | max step %.1f deg @%.2f %s'
+              % (name, b['L'], [round(h, 2) for h in b['hits']], [round(w, 2) for w in b['wind']], steps, b['feet_err'],
+                 b['maxdrop'], b['maxlift'], worst[0], worst[1], worst[2]))
+        strips(name, b['rigs'], b['L'], b['hits'], ren, track=b['track'])
+        out.append(name)
+    return out
+
+
+def strips(name, rigs, L, hits, ren, n=10, track=None):
+    import cv2
+    Hh, Ww = 300, 190; rows = []
+    ts = sorted(set([round(L * i / (n - 1), 3) for i in range(n - len(hits))] + hits))
+    for view in ('front', 'side'):
+        row = []
+        for t in ts:
+            rg = rigs[min(len(rigs) - 1, round(t * 60))]
+            P = {b: M @ rg.P[b] for b in ORDER}; W = {b: M @ rg.W[b] @ M for b in ORDER}
+            img = np.full((Hh, Ww, 3), 235, np.uint8); sc = 30
+            pt = lambda p: (int(Ww / 2 + (-p[0] if view == 'front' else -p[2]) * sc), int(Hh - 40 - p[1] * sc))
+            cv2.line(img, (0, Hh - 40), (Ww, Hh - 40), (150, 150, 150), 1)
+            for b in ORDER:
+                col = (200, 90, 40) if 'Left' in b else ((40, 60, 200) if 'Right' in b else (40, 40, 40))
+                if PARENT[b]:
+                    cv2.line(img, pt(P[PARENT[b]]), pt(P[b]), col, 3)
+                if b in TIPS:
+                    tip = P[b] + W[b] @ (TIPS[b] - JOINT[b])
+                    cv2.line(img, pt(P[b]), pt(tip), col, 3)
+                    if b == 'Head':
+                        cv2.circle(img, pt(P[b] + W[b] @ V(0, 0.5, 0)), 13, (40, 40, 40), 2)
+            cv2.putText(img, '%s %.2f%s' % (view, t, ' HIT' if any(abs(t - h) < 1e-3 for h in hits) else ''), (5, 15),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.42, (0, 0, 200) if any(abs(t - h) < 1e-3 for h in hits) else (0, 0, 0), 1)
+            row.append(img)
+        rows.append(np.hstack(row))
+    cv2.imwrite(os.path.join(ren, 'strip_%s.jpg' % name), np.vstack(rows), [cv2.IMWRITE_JPEG_QUALITY, 85])
+
+
+if __name__ == '__main__':
+    dump = json.load(open(sys.argv[1], encoding='utf-8'))
+    ids = sys.argv[3].split(',') if len(sys.argv) > 3 else None
+    print(convert(dump, sys.argv[2], ids))
