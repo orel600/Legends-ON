@@ -108,18 +108,17 @@ local MageFXConfig = {
 	Light = { Enabled = true, Color = Color3.fromHex("BFEAFF"), Brightness = 4, Range = 16, Seconds = 0.35 },
 
 	-- Picked sounds (art/audio/picked-attacks, decisions in /mnt/project-files/sfx-picked/final): the
-	-- wind-up at the cast, the hit at HitAt (sample seconds). Ids: LegendsOn group audio, 0 = silent until
-	-- uploaded (files listed in art/import/mage-fx-ids.json).
+	-- wind-up at the cast, the hit at HitAt (sample seconds). Ids: LegendsOn group audio (art/import/mage-fx-ids.json).
 	Sounds = {
-		MG1 = { Windup = 0, Hit = 0, HitAt = 1.3 }, -- MG1_windup_v3, MG1_hit_v3
-		MG2 = { Windup = 0, Hit = 0, HitAt = 1.1 }, -- MG2_windup_v1, MG2_hit_v3
-		MG3 = { Windup = 0, Hit = 0, HitAt = 0.7 }, -- MG3_windup_v2, MG3_hit_v1
-		MG4 = { Windup = 0, Hit = 0, HitAt = 1.4 }, -- MG4_windup_v3, MG4_hit_v1
-		MG5 = { Windup = 0, Hit = 0, HitAt = 0.87 }, -- MG5_windup_v1, MG5_hit_v2
-		MG6 = { Windup = 0, Hit = 0, HitAt = 1.77 }, -- MG6_windup_v3, MG6_hit_v1
-		MG7 = { Windup = 0, Hit = 0, HitAt = 3.0 }, -- MG7_windup_v2, MG7_hit_v1
-		MG8 = { Windup = 0, Hit = 0, HitAt = 1.7 }, -- MG8_windup_v3, MG8_hit_v1
-		MG9 = { Windup = 0, Hit = 0, HitAt = 3.77 }, -- MG9_windup_v2, MG9_hit_v1
+		MG1 = { Windup = 99490359013266, Hit = 114269470231156, HitAt = 1.3 }, -- MG1_windup_v3, MG1_hit_v3
+		MG2 = { Windup = 135808766132025, Hit = 113433633628407, HitAt = 1.1 }, -- MG2_windup_v1, MG2_hit_v3
+		MG3 = { Windup = 106269236835758, Hit = 99275828221215, HitAt = 0.7 }, -- MG3_windup_v2, MG3_hit_v1
+		MG4 = { Windup = 100757868148964, Hit = 127477280725959, HitAt = 1.4 }, -- MG4_windup_v3, MG4_hit_v1
+		MG5 = { Windup = 117179457627915, Hit = 106366219746143, HitAt = 0.87 }, -- MG5_windup_v1, MG5_hit_v2
+		MG6 = { Windup = 109170592770769, Hit = 139527204117557, HitAt = 1.77 }, -- MG6_windup_v3, MG6_hit_v1
+		MG7 = { Windup = 87735886763787, Hit = 137334356393316, HitAt = 3.0 }, -- MG7_windup_v2, MG7_hit_v1
+		MG8 = { Windup = 100462309520448, Hit = 117756360200742, HitAt = 1.7 }, -- MG8_windup_v3, MG8_hit_v1
+		MG9 = { Windup = 103899033984889, Hit = 99629341739383, HitAt = 3.77 }, -- MG9_windup_v2, MG9_hit_v1
 	} :: { [string]: { Windup: number, Hit: number, HitAt: number } },
 	SoundVolume = 0.9,
 	SoundRange = 80,

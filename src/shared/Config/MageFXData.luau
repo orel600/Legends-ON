@@ -41,7 +41,13 @@ local MageFXData: { [string]: Move } = {
 		Invert = { 1.3, 1.3333, 1.3667 },
 		Layers = {
 			caster = {
-				Images = { "", "", "", "", "" },
+				Images = {
+					"rbxassetid://75583320984022",
+					"rbxassetid://91436038391473",
+					"rbxassetid://94674480444563",
+					"rbxassetid://110512291773343",
+					"rbxassetid://128210572704879",
+				},
 				CellW = 254,
 				CellH = 170,
 				Cols = 4,
@@ -365,7 +371,15 @@ local MageFXData: { [string]: Move } = {
 		Invert = { 1.1, 1.1333, 1.1667 },
 		Layers = {
 			caster = {
-				Images = { "", "", "", "", "", "", "" },
+				Images = {
+					"rbxassetid://76935656402333",
+					"rbxassetid://73586310049088",
+					"rbxassetid://82031501215531",
+					"rbxassetid://111813564678590",
+					"rbxassetid://123336991597934",
+					"rbxassetid://113671350991350",
+					"rbxassetid://99114131838606",
+				},
 				CellW = 158,
 				CellH = 337,
 				Cols = 6,
@@ -377,7 +391,14 @@ local MageFXData: { [string]: Move } = {
 				Depth = 20,
 			},
 			target = {
-				Images = { "", "", "", "", "", "" },
+				Images = {
+					"rbxassetid://113468579995052",
+					"rbxassetid://99188917526042",
+					"rbxassetid://123319132242115",
+					"rbxassetid://93254427598342",
+					"rbxassetid://97201899222700",
+					"rbxassetid://78555335254917",
+				},
 				CellW = 256,
 				CellH = 187,
 				Cols = 4,
@@ -777,7 +798,15 @@ local MageFXData: { [string]: Move } = {
 		Invert = { 0.7, 0.7333, 0.7667 },
 		Layers = {
 			caster = {
-				Images = { "", "", "", "", "", "", "" },
+				Images = {
+					"rbxassetid://109194080342023",
+					"rbxassetid://133814536347196",
+					"rbxassetid://73803034289200",
+					"rbxassetid://96223873168202",
+					"rbxassetid://108618497449726",
+					"rbxassetid://78490154945281",
+					"rbxassetid://121378864186315",
+				},
 				CellW = 253,
 				CellH = 233,
 				Cols = 4,
@@ -789,7 +818,13 @@ local MageFXData: { [string]: Move } = {
 				Depth = 20,
 			},
 			target = {
-				Images = { "", "", "", "", "" },
+				Images = {
+					"rbxassetid://78638582475274",
+					"rbxassetid://110514322556361",
+					"rbxassetid://74703652401567",
+					"rbxassetid://76344493927705",
+					"rbxassetid://105465443945079",
+				},
 				CellW = 257,
 				CellH = 168,
 				Cols = 3,
@@ -1150,7 +1185,16 @@ local MageFXData: { [string]: Move } = {
 		Invert = { 1.4, 1.4333, 1.4667 },
 		Layers = {
 			caster = {
-				Images = { "", "", "", "", "", "", "", "" },
+				Images = {
+					"rbxassetid://116428766054255",
+					"rbxassetid://121818202855619",
+					"rbxassetid://104554259085979",
+					"rbxassetid://73707291581642",
+					"rbxassetid://94039901424685",
+					"rbxassetid://72544535699084",
+					"rbxassetid://79421864787143",
+					"rbxassetid://91775185783586",
+				},
 				CellW = 256,
 				CellH = 208,
 				Cols = 4,
@@ -1540,7 +1584,12 @@ local MageFXData: { [string]: Move } = {
 		Invert = {},
 		Layers = {
 			caster = {
-				Images = { "", "", "", "" },
+				Images = {
+					"rbxassetid://80033565951339",
+					"rbxassetid://133766927928073",
+					"rbxassetid://84633407045813",
+					"rbxassetid://80843107130380",
+				},
 				CellW = 210,
 				CellH = 253,
 				Cols = 4,
@@ -1552,7 +1601,12 @@ local MageFXData: { [string]: Move } = {
 				Depth = 20,
 			},
 			target = {
-				Images = { "", "", "", "" },
+				Images = {
+					"rbxassetid://111319209687207",
+					"rbxassetid://72081406839966",
+					"rbxassetid://131635004423301",
+					"rbxassetid://86765730564729",
+				},
 				CellW = 186,
 				CellH = 251,
 				Cols = 5,
@@ -1837,7 +1891,15 @@ local MageFXData: { [string]: Move } = {
 		Invert = { 1.7667, 1.8 },
 		Layers = {
 			caster = {
-				Images = { "", "", "", "", "", "", "" },
+				Images = {
+					"rbxassetid://76398185642272",
+					"rbxassetid://99687713323792",
+					"rbxassetid://118107185405229",
+					"rbxassetid://114613293333735",
+					"rbxassetid://133344694829208",
+					"rbxassetid://117932683949973",
+					"rbxassetid://127517948237634",
+				},
 				CellW = 212,
 				CellH = 250,
 				Cols = 4,
@@ -1849,7 +1911,14 @@ local MageFXData: { [string]: Move } = {
 				Depth = 20,
 			},
 			target = {
-				Images = { "", "", "", "", "", "" },
+				Images = {
+					"rbxassetid://119543196405214",
+					"rbxassetid://121873066040506",
+					"rbxassetid://116233029923563",
+					"rbxassetid://82668229604593",
+					"rbxassetid://102530491113340",
+					"rbxassetid://137529309480116",
+				},
 				CellW = 256,
 				CellH = 208,
 				Cols = 4,
@@ -2182,7 +2251,17 @@ local MageFXData: { [string]: Move } = {
 		Invert = { 3, 3.0333, 3.0667 },
 		Layers = {
 			caster = {
-				Images = { "", "", "", "", "", "", "", "", "" },
+				Images = {
+					"rbxassetid://106285999445700",
+					"rbxassetid://77897464416758",
+					"rbxassetid://136113195409654",
+					"rbxassetid://72439075429657",
+					"rbxassetid://87510192856042",
+					"rbxassetid://92431677022834",
+					"rbxassetid://80588761023978",
+					"rbxassetid://78911401931898",
+					"rbxassetid://104851340281335",
+				},
 				CellW = 248,
 				CellH = 214,
 				Cols = 4,
@@ -2194,7 +2273,14 @@ local MageFXData: { [string]: Move } = {
 				Depth = 20,
 			},
 			target = {
-				Images = { "", "", "", "", "", "" },
+				Images = {
+					"rbxassetid://123603551874708",
+					"rbxassetid://138136334369584",
+					"rbxassetid://114136003998367",
+					"rbxassetid://81837971505642",
+					"rbxassetid://93473602226085",
+					"rbxassetid://133066552951632",
+				},
 				CellW = 249,
 				CellH = 193,
 				Cols = 4,
@@ -2612,7 +2698,16 @@ local MageFXData: { [string]: Move } = {
 		Invert = { 1.7, 1.7333, 1.7667 },
 		Layers = {
 			caster = {
-				Images = { "", "", "", "", "", "", "", "" },
+				Images = {
+					"rbxassetid://126620261158351",
+					"rbxassetid://111861484568618",
+					"rbxassetid://118757000249321",
+					"rbxassetid://132643788204564",
+					"rbxassetid://119885582465611",
+					"rbxassetid://92380536267414",
+					"rbxassetid://114477153317119",
+					"rbxassetid://106062089461583",
+				},
 				CellW = 162,
 				CellH = 328,
 				Cols = 6,
@@ -2624,7 +2719,15 @@ local MageFXData: { [string]: Move } = {
 				Depth = 20,
 			},
 			target = {
-				Images = { "", "", "", "", "", "", "" },
+				Images = {
+					"rbxassetid://108067852767549",
+					"rbxassetid://103536663634119",
+					"rbxassetid://106739519399209",
+					"rbxassetid://85491377172069",
+					"rbxassetid://140614091157756",
+					"rbxassetid://126046627021874",
+					"rbxassetid://90904010021579",
+				},
 				CellW = 236,
 				CellH = 249,
 				Cols = 4,
@@ -3062,7 +3165,16 @@ local MageFXData: { [string]: Move } = {
 		Invert = { 1, 1.0333, 1.0667, 3.7667, 3.8 },
 		Layers = {
 			caster = {
-				Images = { "", "", "", "", "", "", "", "" },
+				Images = {
+					"rbxassetid://133103391045902",
+					"rbxassetid://86859899956488",
+					"rbxassetid://124110681289234",
+					"rbxassetid://116930019873977",
+					"rbxassetid://92669581036735",
+					"rbxassetid://76787037066256",
+					"rbxassetid://79625913523433",
+					"rbxassetid://115836724995718",
+				},
 				CellW = 249,
 				CellH = 192,
 				Cols = 4,
@@ -3074,7 +3186,16 @@ local MageFXData: { [string]: Move } = {
 				Depth = 20,
 			},
 			target = {
-				Images = { "", "", "", "", "", "", "", "" },
+				Images = {
+					"rbxassetid://111612664727487",
+					"rbxassetid://117228094672980",
+					"rbxassetid://131488581308837",
+					"rbxassetid://91178808834140",
+					"rbxassetid://138378025843285",
+					"rbxassetid://135784676982443",
+					"rbxassetid://77085042170456",
+					"rbxassetid://112850558738103",
+				},
 				CellW = 262,
 				CellH = 165,
 				Cols = 3,
