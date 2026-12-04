@@ -379,7 +379,13 @@ local function well(parent: Instance, size: UDim2, position: UDim2, color: Color
 		plate.AnchorPoint = Vector2.new(0.5, 0.5)
 		plate.Position = UDim2.fromScale(0.5, 0.5)
 		plate.Size = UDim2.fromScale(Look.PlateSize, Look.PlateSize)
-		plate.BackgroundColor3 = Look.TileBase
+		local lift = 0
+		for name, r in GearConfig.Rarities do
+			if r.Color == color then
+				lift = Look.PlateLift[name] or 0
+			end
+		end
+		plate.BackgroundColor3 = Look.TileBase:Lerp(Look.PlateLight, lift)
 		plate.BackgroundTransparency = Look.PlateTransparency
 		plate.BorderSizePixel = 0
 		plate.ZIndex = 1

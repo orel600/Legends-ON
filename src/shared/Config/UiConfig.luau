@@ -96,6 +96,10 @@ local UiConfig = {
 		-- picture, a brighter light and bigger weapons fix the contrast.
 		PlateTransparency = 0.3, -- dark disc behind the item (TileBase colour); 1 = off
 		PlateSize = 0.86, -- of the tile
+		-- Dark pieces (Epic purple shields, black blades) sank into the dark plate (Asta, b0fb08d): those
+		-- wells get a lighter, cool grey plate instead. 0 = TileBase, 1 = PlateLight.
+		PlateLight = Color3.fromRGB(150, 146, 162),
+		PlateLift = { Epic = 0.55, Rare = 0.25 } :: { [string]: number },
 		IconAmbient = Color3.fromRGB(190, 182, 170), -- was 150,140,128: dark pieces read as black
 		IconLight = Color3.fromRGB(255, 248, 232),
 		WeaponFill = 0.92, -- was 0.78: weapons read as thin sticks

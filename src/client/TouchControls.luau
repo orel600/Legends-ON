@@ -250,7 +250,11 @@ function TouchControls.start(
 	-- turns the buttons back to emoji; a slow load just shows the medallions late.
 	if IconConfig.Image ~= "" then
 		task.spawn(function()
-			ContentProvider:PreloadAsync({ IconConfig.Image }, function(_: string, status: Enum.AssetFetchStatus)
+			-- Preload an ImageLabel, not the id string: a bare string reports Failure in Studio for
+			-- every image (Asta 3 on #229 at b0fb08d).
+			local probe = Instance.new("ImageLabel")
+			probe.Image = IconConfig.Image
+			ContentProvider:PreloadAsync({ probe }, function(_: string, status: Enum.AssetFetchStatus)
 				if status == Enum.AssetFetchStatus.Success then
 					IconConfig.sheetOk = true
 				elseif status == Enum.AssetFetchStatus.Failure and IconConfig.sheetOk ~= false then
