@@ -1525,6 +1525,7 @@ function GearService.toggle(player: Player, id: string): string?
 end
 
 function GearService.start()
+	task.spawn(GearModels.prewarm)
 	buildArmory(workspace:FindFirstChild(TownConfig.FolderName) or workspace)
 	listUnlocks()
 	HealthService.addDamageModifier("gear", defend)

@@ -13,12 +13,15 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
 local GearConfig = require(ReplicatedStorage.Shared.Config.GearConfig)
+local GearGrip = require(script.Parent.GearGrip)
 local GearLootLooks = require(ReplicatedStorage.Shared.GearLootLooks)
 local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
 
 local GearModels = {}
 
 local prepared: { [string]: Model | false } = {}
+-- measured grips (GearGrip), filled by GearModels.prewarm at server start
+local measured: { [string]: GearGrip.Grip } = {}
 
 local function source(id: string): Instance?
 	local root = ServerStorage:FindFirstChild(ModelSwapConfig.RootFolder)
@@ -150,16 +153,20 @@ local function fromMesh(id: string, mesh: MeshPart, look: GearConfig.Look, slot:
 	part.Size = size * scale
 	part.Parent = model
 	local handle = newHandle(model)
-	local rot = degrees(look.RotationDegrees) * upright(size, look.Flip == true) -- extra turn in model space
+	-- a measured grip (GearGrip) wins over the hand-tuned numbers
+	local grip = if slot == "Weapon" then measured[id] else nil
+	local flip = if grip and grip.flip ~= nil then grip.flip else look.Flip == true
+	local share = if grip then grip.share else (look.GripShare or 0.15)
+	local rot = degrees(look.RotationDegrees) * upright(size, flip) -- extra turn in model space
 	local lift = 0
 	if slot == "Weapon" then
-		-- the grip sits GripShare of the length up from the pommel; the mesh centre is mid-length
-		lift = look.Length / 2 - (look.GripShare or 0.15) * look.Length
+		-- the grip sits `share` of the length up from the pommel; the mesh centre is mid-length
+		lift = look.Length / 2 - share * look.Length
 	end
 	handle.CFrame = CFrame.identity
 	part.CFrame = CFrame.new(0, lift, 0) * rot
 	if slot == "Weapon" and look.EyeAt then
-		addEye(part, (look.EyeAt - (look.GripShare or 0.15)) * look.Length, eyeColor)
+		addEye(part, (look.EyeAt - share) * look.Length, eyeColor)
 	end
 	weldAll(model, handle)
 	return model
@@ -205,6 +212,43 @@ local function prepare(id: string): Model?
 	end
 	setGlow(model, look.Emissive or 1)
 	return model
+end
+
+-- Measure every imported sword's grip from its mesh (GearGrip), once, at server start. Models built
+-- before this finishes (the Armory rack) keep the hand-tuned grip; everything after uses the
+-- measured one. One line per sword in the output; "CHECK" marks one a person should look at.
+function GearModels.prewarm()
+	if not GearConfig.AutoGrip.Enabled then
+		return
+	end
+	for id, look in GearConfig.Looks do
+		local item = GearConfig.Items[id]
+		local found = source(id)
+		if item and item.Slot == "Weapon" and found and not (found:IsA("Model") and found.PrimaryPart) then
+			local mesh = if found:IsA("MeshPart") then found else found:FindFirstChildWhichIsA("MeshPart", true)
+			if mesh then
+				local grip, why = GearGrip.measure(mesh :: MeshPart, look.Length)
+				local old = look.GripShare or 0.15
+				if grip then
+					measured[id] = grip
+					prepared[id] = nil -- rebuild with the measured grip on next use
+					local turned = grip.flip ~= nil and grip.flip ~= (look.Flip == true)
+					local off = math.abs(grip.share - old) > GearConfig.AutoGrip.WarnDiff
+					print(
+						`[GearGrip] {id}: grip {string.format("%.3f", grip.share)} (hand-tuned {old}), handle {math.floor(
+							grip.handle * 100
+						)}%, guard at {math.floor(grip.guard * 100)}%{if grip.flip == nil
+							then ", up/down unsure: kept Flip"
+							else ""}{if turned then " CHECK: upside down vs config" else ""}{if off
+							then " CHECK: differs from hand-tuned"
+							else ""}`
+					)
+				else
+					warn(`[GearGrip] {id}: CHECK, kept hand-tuned grip {old}: {why}`)
+				end
+			end
+		end
+	end
 end
 
 -- A fresh copy of the item's model, pivot at the grip (swords) or centre (shields), or nil.
