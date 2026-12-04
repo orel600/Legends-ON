@@ -115,7 +115,7 @@ Still on this branch but being removed by PR 177 (merges after every class has i
 | Step | What | Who | Done when |
 |---|---|---|---|
 | P0 | Shared runtime `VfxLibrary` (Play / Stop / SetColor / SetScale / SetIntensity / Cleanup), performance manager, Studio test hook | this thread | **Done** on `claude/project-thread-hxvi70` |
-| P1 | **Benchmark B: EnergyImpact**, 19 layers over the 5 systems, our own 4 toon textures, raw-asset "before" version | this thread | built; textures upload + QUINN video pending |
+| P1 | **Benchmark B: EnergyImpact**, 23 layers over the 5 systems, our own 4 toon textures, raw-asset "before" version | this thread | built; textures upload + QUINN video pending |
 | P1-QA | Upload 4 textures to the group, then the in-game video: raw vs upgraded side by side on the real hero with set, weapon, sound; PC tier 3 and phone tier 1; perf numbers from the log line | PC operator, QUINN | video in `/mnt/project-files/side-by-side/`, Orel says it meets the bar |
 | P2 | Post director: one owner for grades, invert frames and bloom; class modules call it instead of making their own ColorCorrection | this thread | no stacked grades in a 5-class fight video |
 | P3 | Buy the pack (if Orel approves), repack sheets to 1024 4x4, register in the asset register | Orel / ARI | sheets uploaded |

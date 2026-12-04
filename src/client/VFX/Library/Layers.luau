@@ -81,6 +81,10 @@ end
 -- HELPERS ---------------------------------------------------------------------------------------------------
 
 local function color(h: Handle, role: string?): Color3
+	if role == "Floor" then
+		-- dust / snow kicked up: the floor's own colour, lightened toward white
+		return (h.floorColor or Color3.fromRGB(170, 170, 175)):Lerp(Color3.new(1, 1, 1), 0.45)
+	end
 	return h.palette[role or "Rim"] or h.palette.Rim or Color3.new(1, 1, 1)
 end
 
@@ -267,6 +271,8 @@ end
 -- DRIVERS ---------------------------------------------------------------------------------------------------
 
 local drivers: { [string]: Driver } = {}
+
+type Bolt = { atts: { Attachment }, outer: { Beam }, inner: { Beam }, dir: Vector3, len: number, offs: { Vector3 } }
 
 -- (1)/(2) ParticleEmitter burst; also the Flash (one camera-facing particle that pops and fades).
 local function emitter(h: Handle, L: Types.Layer, life: number, flash: boolean): Item?
@@ -549,6 +555,113 @@ drivers.Streaks = function(h, L, _life)
 		destroy = function()
 			for _, m in motes do
 				give(m.part, "Ball")
+			end
+		end,
+	}
+end
+
+-- (3) jagged lightning bolts: chains of Beams between jittering joints, shooting out along the floor (and a
+-- few rising), re-jagged every few frames so they crackle; a wide rim beam with a white-hot core beam.
+drivers.Bolts = function(h, L, _life)
+	local n = count(h, L.Count)
+	local segs = math.max(2, L.Segments or 6)
+	local up = h.origin.UpVector
+	local JITTER_SECONDS = 0.045
+	local bolts: { Bolt } = {}
+	local function beam(a0: Attachment, a1: Attachment, role: string?): Beam
+		local b = Instance.new("Beam")
+		b.Attachment0 = a0
+		b.Attachment1 = a1
+		b.FaceCamera = true
+		b.LightEmission = 1
+		b.LightInfluence = 0
+		b.Segments = 1
+		b.Color = ColorSequence.new(color(h, role))
+		b.Parent = h.anchor
+		return b
+	end
+	for i = 1, n do
+		local side = cone(h, up, 180)
+		local flatSide = side - up * side:Dot(up)
+		flatSide = if flatSide.Magnitude > 0.01 then flatSide.Unit else h.origin.RightVector
+		-- most bolts run along the floor; every third one climbs
+		local rise = if i % 3 == 0 then h.rng:NextNumber(0.5, 1.1) else h.rng:NextNumber(0, 0.15)
+		local bolt: Bolt = {
+			atts = {},
+			outer = {},
+			inner = {},
+			dir = (flatSide + up * rise).Unit,
+			len = h.rng:NextNumber(0.7, 1.25),
+			offs = {},
+		}
+		for j = 0, segs do
+			local a = Instance.new("Attachment")
+			a.Parent = h.anchor
+			bolt.atts[j + 1] = a
+			bolt.offs[j + 1] = Vector3.zero
+		end
+		for j = 1, segs do
+			bolt.outer[j] = beam(bolt.atts[j], bolt.atts[j + 1], L.Role)
+			bolt.inner[j] = beam(bolt.atts[j], bolt.atts[j + 1], L.Role2 or "Core")
+			bolt.inner[j].ZOffset = 0.1
+		end
+		table.insert(bolts, bolt)
+	end
+	local nextJitter = 0
+	local function jitter()
+		for _, b in bolts do
+			local perpA = b.dir:Cross(up)
+			perpA = if perpA.Magnitude > 0.01 then perpA.Unit else h.origin.RightVector
+			local perpB = b.dir:Cross(perpA).Unit
+			for j = 0, segs do
+				local edge = if j == 0 or j == segs then 0.25 else 1
+				b.offs[j + 1] = (perpA * h.rng:NextNumber(-1, 1) + perpB * h.rng:NextNumber(-0.5, 0.5)) * 0.13 * edge
+			end
+		end
+	end
+	local base = (if h.floor and up.Y > 0.7 then h.floor + Vector3.yAxis * 0.4 else centre(h, 0.4))
+	return {
+		update = function(k, seconds)
+			if seconds >= nextJitter then
+				nextJitter = seconds + JITTER_SECONDS
+				jitter()
+			end
+			local grow = eo(k / 0.18)
+			local flicker = if h.rng:NextNumber() < 0.18 then 0.6 else 0
+			local tr = vis(h, math.max(flicker, if k > 0.45 then (k - 0.45) / 0.55 else 0))
+			local w = (L.Thickness or 0.6) * h.scale * (1 - 0.5 * k)
+			for _, b in bolts do
+				local len = (L.Size or 14) * h.scale * b.len * grow
+				for j = 0, segs do
+					local along = b.dir * len * (j / segs)
+					b.atts[j + 1].WorldPosition = base + along + b.offs[j + 1] * len
+				end
+				for j = 1, segs do
+					local o, c = b.outer[j], b.inner[j]
+					o.Width0, o.Width1 = w, w * 0.8
+					c.Width0, c.Width1 = w * 0.35, w * 0.28
+					o.Transparency = NumberSequence.new(tr)
+					c.Transparency = NumberSequence.new(tr)
+				end
+			end
+		end,
+		recolor = function()
+			for _, b in bolts do
+				for j = 1, segs do
+					b.outer[j].Color = ColorSequence.new(color(h, L.Role))
+					b.inner[j].Color = ColorSequence.new(color(h, L.Role2 or "Core"))
+				end
+			end
+		end,
+		destroy = function()
+			for _, b in bolts do
+				for _, a in b.atts do
+					a:Destroy() -- (its beams go with the anchor's cleanup; destroyed here too)
+				end
+				for j = 1, segs do
+					b.outer[j]:Destroy()
+					b.inner[j]:Destroy()
+				end
 			end
 		end,
 	}
