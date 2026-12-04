@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local ControlsConfig = require(ReplicatedStorage.Shared.Config.ControlsConfig)
+local IconConfig = require(ReplicatedStorage.Shared.Config.IconConfig)
 
 -- drag: the finger's offset from where it pressed (screen pixels), while the press is held.
 export type Handler = { press: () -> (), release: (() -> ())?, drag: ((Vector2) -> ())? }
@@ -50,8 +51,35 @@ local function makeButton(spec: ControlsConfig.TouchButton, parent: Instance): T
 	padding.PaddingBottom = inset
 	padding.Parent = button
 
+	-- The painted medallion (IconConfig, Nir 4.12). It IS the button's face: it fills the whole
+	-- circle (1 / (1 - 2 * 0.18) undoes the UIPadding), and the plain disc and ring hide behind it.
+	local face = Instance.new("ImageLabel")
+	face.Name = "Face"
+	face.BackgroundTransparency = 1
+	face.AnchorPoint = Vector2.new(0.5, 0.5)
+	face.Position = UDim2.fromScale(0.5, 0.5)
+	face.Size = UDim2.fromScale(1 / (1 - 2 * 0.18), 1 / (1 - 2 * 0.18))
+	face.Visible = false
+	face.Parent = button
+
 	button.Parent = parent
 	return button
+end
+
+-- Shows the painted icon for `label` when there is one, else the emoji text.
+local function setFace(button: TextButton, label: string)
+	local face = button:FindFirstChild("Face") :: ImageLabel?
+	local painted = face ~= nil and IconConfig.apply(face, label)
+	if face then
+		face.Visible = painted
+	end
+	button.Text = if painted then "" else label
+	button:SetAttribute("FaceLabel", label)
+	button:SetAttribute("Painted", painted)
+	local stroke = button:FindFirstChildOfClass("UIStroke")
+	if stroke then
+		stroke.Enabled = not painted
+	end
 end
 
 -- `shouldShow(intent)` decides per button (e.g. Dodge only for kits with an escape).
@@ -103,13 +131,24 @@ function TouchControls.start(
 		end
 		local button = makeButton(spec, cluster)
 		buttons[spec.Intent] = button
+		setFace(button, spec.Label)
 
 		local held: InputObject? = nil
 		local function setPressed(pressed: boolean)
+			local face = button:FindFirstChild("Face") :: ImageLabel?
+			if button:GetAttribute("Painted") and face then
+				-- painted: no disc behind it; the medallion darkens and shrinks a touch instead
+				button.BackgroundTransparency = 1
+				face.ImageColor3 = if pressed then IconConfig.PressedTint else Color3.new(1, 1, 1)
+				local grow = 1 / (1 - 2 * 0.18) * (if pressed then 0.93 else 1)
+				face.Size = UDim2.fromScale(grow, grow)
+				return
+			end
 			button.BackgroundColor3 = if pressed then Touch.PressedColor else Touch.Color
 			button.BackgroundTransparency = if pressed then Touch.PressedTransparency else Touch.BackgroundTransparency
 			button.TextColor3 = if pressed then Touch.Color else Touch.TextColor
 		end
+		setPressed(false)
 		local function finish()
 			if not held then
 				return
@@ -221,8 +260,8 @@ function TouchControls.start(
 				end
 				button.Visible = show
 				local label = if show and labelFor then labelFor(spec.Intent) else nil
-				if label and button.Text ~= label then
-					button.Text = label
+				if label and button:GetAttribute("FaceLabel") ~= label then
+					setFace(button, label)
 				end
 			end
 		end
