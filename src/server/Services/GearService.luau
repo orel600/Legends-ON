@@ -576,7 +576,11 @@ local function dressSword(weapon: Instance, id: string?)
 	-- The extra tilt was tuned for the plain R15 hand. A rigged hero's sword handle already sits on the
 	-- tuned rig grip (ModelSwapConfig RigGrip*, PR 230), so adding the tilt on top bent every gear
 	-- sword 50 deg out of the hand (Asta 3, 4.12: Cindermaw's Jaw at 53 up / 49 out, not 35 up / straight).
+	-- the sword sits inside KitWeapon (Character.KitWeapon.Stormrend): find the character above it
 	local owner = sword.Parent
+	while owner and not owner:FindFirstChildOfClass("Humanoid") do
+		owner = owner.Parent
+	end
 	local visual = if owner then owner:FindFirstChild(ModelSwapConfig.VisualName) else nil
 	local rigged = visual ~= nil and visual:GetAttribute(ModelSwapConfig.RiggedAttribute) == true
 	local turn = if rigged then Vector3.zero else GearConfig.HeldRotationDegrees
