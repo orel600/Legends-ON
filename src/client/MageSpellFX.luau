@@ -15,6 +15,7 @@ local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
 local MageSpellFXConfig = require(ReplicatedStorage.Shared.Config.MageSpellFXConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
 local SkillSlots = require(ReplicatedStorage.Shared.Combat.SkillSlots)
+local MageFX = require(script.Parent.VFX.MageFX)
 
 local MageSpellFX = {}
 
@@ -180,7 +181,11 @@ type Cast = { hit: boolean, at: number }
 local casts: { [Model]: Cast } = {}
 
 local function onAttack(caster: Model, actionId: string)
-	if not string.match(actionId, Bolt.Actions) or not Players:GetPlayerFromCharacter(caster) then
+	if
+		not string.match(actionId, Bolt.Actions)
+		or not Players:GetPlayerFromCharacter(caster)
+		or MageFX.owns(caster, actionId) -- MageFX plays the picked MG1
+	then
 		return
 	end
 	local action = Actions.get(actionId)
@@ -221,6 +226,7 @@ local function onHit(payload: { [string]: any })
 		or not caster:IsA("Model")
 		or typeof(target) ~= "Instance"
 		or not target:IsA("Model")
+		or MageFX.owns(caster, actionId)
 	then
 		return
 	end
@@ -409,6 +415,9 @@ end
 
 -- True when this AreaMarker is drawn here (CombatFeedback then skips its flat disc).
 function MageSpellFX.drawsArea(payload: { [string]: any }): boolean
+	if MageFX.drawsArea(payload) then
+		return true -- the picked MG3 (MageFX) draws it
+	end
 	return payload.fx == "ColdBurst" and typeof(payload.position) == "Vector3" and allowedAt(payload.position)
 end
 
@@ -424,7 +433,7 @@ function MageSpellFX.start()
 			end
 		elseif kind == "Hit" then
 			onHit(payload)
-		elseif kind == "AreaMarker" and MageSpellFX.drawsArea(payload) then
+		elseif kind == "AreaMarker" and MageSpellFX.drawsArea(payload) and not MageFX.drawsArea(payload) then
 			onColdBurst(payload)
 		end
 	end)

@@ -569,7 +569,11 @@ local function onDamaged(target: Combatant, _amount: number, info: HealthService
 			{ expires = os.clock() + e.Ambush.Seconds, multiplier = e.Ambush.Multiplier, from = skill.Id }
 		)
 	end
-	if e.Pull and not immovable(model) and ActionState.get(model) == "Idle" then
+	-- Pull: Idle only, or with NotActive every state but the target's own Active (DANA 12-04: a leaper's
+	-- or charger's scripted move runs in Active; a pull would cut it short or move it off its telegraph)
+	local state = ActionState.get(model)
+	local pullable = if e.Pull and e.Pull.NotActive then state ~= "Active" else state == "Idle"
+	if e.Pull and not immovable(model) and pullable then
 		local centre = areaCentre[player] and areaCentre[player][skill.Id]
 		local at = rootPos(model)
 		if centre and at then
@@ -784,6 +788,7 @@ function ClassSkillService.start()
 		end
 		areaCentre[player] = areaCentre[player] or {}
 		areaCentre[player][skill.Id] = point
+		-- attacker: so a class FX module can tell whose area it is (MageFX draws the Mage's)
 		fx("ClassArea", { id = skill.Id, at = point, radius = area.Radius, delay = area.Delay, attacker = model })
 	end)
 

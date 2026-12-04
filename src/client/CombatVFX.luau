@@ -18,6 +18,7 @@ local WarriorFX = require(script.Parent.VFX.WarriorFX)
 local TankFX = require(script.Parent.VFX.TankFX)
 local AssassinFX = require(script.Parent.VFX.AssassinFX)
 local ArcherFX = require(script.Parent.VFX.ArcherFX)
+local MageFX = require(script.Parent.VFX.MageFX)
 
 local CombatVFX = {}
 
@@ -105,6 +106,7 @@ local function onAttack(attacker: Model, actionId: string)
 		or TankFX.owns(attacker, actionId)
 		or AssassinFX.owns(attacker, actionId)
 		or ArcherFX.owns(attacker, actionId)
+		or MageFX.owns(attacker, actionId)
 	then
 		return
 	end
@@ -155,6 +157,7 @@ local function onHit(payload: { [string]: any })
 		or TankFX.ownsHit(payload) -- TankFX plays this impact
 		or AssassinFX.ownsHit(payload) -- AssassinFX plays this impact (recorded in its clip)
 		or ArcherFX.ownsHit(payload) -- ArcherFX plays this impact
+		or MageFX.ownsHit(payload) -- MageFX plays this impact
 	then
 		return
 	end
