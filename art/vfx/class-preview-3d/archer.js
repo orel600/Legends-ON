@@ -405,4 +405,4 @@ const INFO = [
   { id: 'AR8', name: 'סערת חצים', kit: 'Arrow Storm (רמה 30)', desc: 'מערבולת ענקית מסתובבת מעל האזור. חצים יורדים בספירלה, כפול על המסומנים, ובסוף חץ ענק נופל מהעין של הסערה.' },
 ];
 const STYLES = { A: ['זכוכית כפור', 'גבישי קרח אמיתיים בתלת-ממד שמשקפים אור, קוצים שחורים, וגבישים שנשארים על הרצפה.'], B: ['מטר כוכבים', 'רסיסי כוכבים שמתעופפים, כלוב של קווי כוכבים סביב המטרה, ועמודי אור.'], C: ['רוח הנץ', 'ספירלות רוח שמסתובבות סביב החץ ועולות מהמטרה, משפכי רוח, ונוצות.'] };
-export default { key: 'archer', he: 'הקשת', weapons: [{ key: 'bow', scale: 2.1, rough: .5, metal: .3, base: .1 }], placeWeapons, arrowOptions, idlePose, aura, windup, pals, ways, defaultWay: 'sapphire', camZoom: 0, bowOptions, MOVES, HITS, INFO, STYLES, setup, glowCell: 3 };
+export default { key: 'archer', he: 'הקשת', weapons: [{ key: 'bow', scale: 2.1, rough: .5, metal: .3, base: .1 }], placeWeapons, arrowOptions, idlePose, aura, windup, pals, ways, defaultWay: 'sapphire', camZoom: 0, bowOptions, MOVES, HITS, INFO, STYLES, setup, glowCell: 3, bowPose, nockDraw, arch, ways };
