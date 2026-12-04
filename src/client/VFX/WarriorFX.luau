@@ -1271,6 +1271,7 @@ local function onStrike(character: Model, actionId: string)
 		local mirrored = Flipbook.goesLeft(flipRoot.Position, flipRoot.Position + look * 5)
 		local stop = Flipbook.play(flipName, {
 			at = at,
+			look = look, -- (a Ground sheet lies on the floor along it)
 			timeScale = timeScale(),
 			mirrored = mirrored,
 			onEvent = flipEvents(at, character, nil),
@@ -1415,6 +1416,7 @@ local function prestart(character: Model, actionId: string)
 		local at, _, look = flipAnchor(character, name, root)
 		stopSheet = Flipbook.play(name, {
 			at = at,
+			look = look,
 			timeScale = timeScale(),
 			mirrored = Flipbook.goesLeft(root.Position, root.Position + look * 5),
 			onEvent = flipEvents(at, character, nil),

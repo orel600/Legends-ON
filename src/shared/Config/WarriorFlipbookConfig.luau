@@ -354,6 +354,73 @@ local WarriorFlipbookConfig = {
 				},
 			},
 		},
+		-- WB_Finisher without its floor layers (Orel 12-04: ground effects lie ON the floor): the billboard
+		-- part; the crack, rings and ground bolts are WB_FinisherGround, laid flat on the ground (Ground).
+		WB_FinisherAir = {
+			Anchor = "Impact",
+			HitAt = 0.25, -- the sheet second of the recorded hit (synced to the clip's hit)
+			FromWindup = true, -- starts with the clip's windup (CharacterAnimator phase 1)
+			-- the floor part: Offset = sample studs (forward, right) from this sheet's anchor to the floor point
+			Ground = { Effect = "WB_FinisherGround", Offset = { -0.6, 0 }, SampleHeroStuds = 5.5 },
+			Images = { "", "", "", "" }, -- assets/fx/WB/WB_FinisherAir_0..3.png
+			Mirrors = { "", "", "", "" }, -- WB_FinisherAir_0..3_mirror.png
+			Cols = 4,
+			CellW = 256,
+			CellH = 208,
+			PerSheet = 16,
+			Frames = 50,
+			Fps = 30,
+			SizePx = { 736, 600 },
+			AnchorPx = { 361.8, 287.3 },
+			KnightPx = 328.6,
+			Events = {
+				{ At = 0, Sound = "WBHit" }, -- picked take, trimmed so it sits where the sample mixes it
+				{ At = 0.25, Sound = "FinisherBody" },
+				{ At = 0.25, Invert = { Frames = 3 } }, -- QUINN 12-04: the reference holds 3 frames at 30 fps
+				{ At = 0.25, Shake = { Seconds = 0.25, Strength = 1.6, Studs = 45 } },
+				{ At = 0.25, Light = { Brightness = 3, Range = 16, Color = "Edge", Seconds = 0.4 } },
+				-- the sample's post: a white-cyan flash (0.1 s), then the colour drains and comes back
+				{
+					At = 0.25,
+					Pulse = {
+						Name = "WBFlash",
+						Seconds = 0.1,
+						Brightness = 0.25,
+						Contrast = 0,
+						Saturation = 0,
+						TintColor = "Edge",
+					},
+				},
+				{
+					At = 0.35,
+					Pulse = {
+						Name = "WBDrain",
+						Seconds = 0.8,
+						Brightness = 0,
+						Contrast = 0,
+						Saturation = -0.45,
+						TintColor = "Core",
+					},
+				},
+			},
+		},
+		-- WB_Finisher's floor layers, recorded straight down (tools/class-fx-render pass "ground"): played
+		-- flat on the floor with WB_FinisherAir's clock. Sheet +x = the hero's forward, +y = his right;
+		-- AnchorPx = the sample's floor point under the slam (WB_FinisherAir's Ground.Offset from its anchor).
+		WB_FinisherGround = {
+			Images = { "", "", "", "" }, -- assets/fx/WB/WB_FinisherGround_0..3.png
+			Mirrors = {},
+			Cols = 4,
+			CellW = 256,
+			CellH = 261,
+			PerSheet = 12,
+			Frames = 46,
+			Fps = 30,
+			SizePx = { 504, 515 },
+			AnchorPx = { 194, 253 },
+			KnightPx = 159.8,
+			Events = {},
+		},
 		WN6_Stars = { -- over the stunned attacker's head
 			Images = { "rbxassetid://122693626941933" },
 			Mirrors = {},
@@ -377,11 +444,17 @@ local WarriorFlipbookConfig = {
 	-- steps cut 1, even steps cut 2, the last step the finisher (the concept's three cuts).
 	-- Each slot lists effects in order of preference: the first with all its sheets uploaded plays
 	-- (WB-B, the pick; the WN1 cuts until WB's sheets are in).
+	-- Floor sheets (a spec's Ground): searched this far down from just above the effect, drawn this far
+	-- above the floor (no z-fighting), turned by this much should a client show the sheet turned.
+	GroundSearchStuds = 12,
+	GroundLift = 0.06,
+	GroundTurnDegrees = 0,
+
 	Combo = {
 		Pattern = "^WarriorCombo(%d+)$",
 		Odd = { "WB_Cut1", "WN1_Cut1" },
 		Even = { "WB_Cut2", "WN1_Cut2" },
-		Finisher = { "WB_Finisher", "WN1_Finisher" },
+		Finisher = { "WB_FinisherAir", "WB_Finisher", "WN1_Finisher" }, -- (Air + Ground once uploaded)
 	},
 	-- The Neon Toon look's inverted impact frames, on the attacker's own screen. Roblox can't invert
 	-- the picture, so this is the nearest: a stark white, colourless frame held for Frames / 30 s.

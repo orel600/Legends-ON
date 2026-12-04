@@ -21,3 +21,8 @@ t0 = the sample's hit time minus the game action's Windup, so frame 0 is the gam
 Screen post (the look's inverted frames, flashes, desaturation) is not in the frames: it is the
 effect's Events (Invert, Pulse), played on the attacker's screen.
 Sheets: assets/fx/WB/. Reference clip with the picked sound: /mnt/project-files/bob/WB-B-neon-reference.mp4.
+
+Floor layers (Orel 12-04: ground effects lie ON the floor): a job with `"pass": "ground"` renders only the
+floor layers (level decals/rings below 1.5 studs, beams and particles below 0.45) from a straight-down
+`cam`; `"pass": "air"` renders the rest. The game plays the ground sheet flat on the floor (a spec's
+`Ground`, WarriorFlipbook) with the air sheet's clock. Example: jobs_wb_ground.json.

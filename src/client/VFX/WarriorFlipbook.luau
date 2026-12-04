@@ -8,11 +8,13 @@
 -- the rest of the picture keeps the concept's layout around it, mirrored when asked (a strike to
 -- the screen's left: the concept faces right).
 
+local CollectionService = game:GetService("CollectionService")
 local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local Cfg = require(ReplicatedStorage.Shared.Config.WarriorFlipbookConfig)
 local Kits = require(ReplicatedStorage.Shared.Kits)
 
@@ -38,6 +40,8 @@ export type Options = {
 	-- faster clip keeps the recorded hit on the clip's hit (Orel 12-04: VFX follow the clip timing).
 	startAt: number?,
 	sync: { hitClock: number? }?,
+	-- the hero's facing: a spec with Ground lays its floor sheet flat on the floor along it
+	look: Vector3?,
 }
 
 local function complete(list: { string }?): boolean
@@ -117,6 +121,88 @@ function WarriorFlipbook.goesLeft(from: Vector3, to: Vector3): boolean
 	return b.X < a.X - 2
 end
 
+-- A spec's floor sheet (spec.Ground, recorded straight down): a flat part on the floor under the
+-- effect, its SurfaceGui on Top showing the same frame as the billboard (Orel 12-04: ground effects
+-- lie on the floor, not stand up in the air). Sheet +x = `look`, sheet +y = the hero's right.
+-- Returns its frame setter and its part, or nil (no Ground, not uploaded, no floor under it).
+local groundParams = RaycastParams.new()
+groundParams.FilterType = Enum.RaycastFilterType.Exclude
+groundParams.RespectCanCollide = true -- (not an invisible trigger or barrier)
+
+local function groundLayer(spec: any, at: Vector3, look: Vector3): (((number) -> ())?, BasePart?)
+	local ground = spec.Ground
+	local gspec = if ground then WarriorFlipbook.spec(ground.Effect) else nil
+	local flat = look * Vector3.new(1, 0, 1)
+	if not ground or not gspec or flat.Magnitude < 0.01 then
+		return nil, nil
+	end
+	local turn = CFrame.Angles(0, math.rad(Cfg.GroundTurnDegrees), 0)
+	local forward = turn:VectorToWorldSpace(flat.Unit)
+	local right = forward:Cross(Vector3.yAxis)
+	local scale = Cfg.KnightStuds / ground.SampleHeroStuds
+	local unturned = flat.Unit
+	local over = at + unturned * (ground.Offset[1] * scale) + unturned:Cross(Vector3.yAxis) * (ground.Offset[2] * scale)
+	local ignore: { Instance } = CollectionService:GetTagged(CombatConfig.Tag) -- fighters, dummies, creatures
+	for _, player in Players:GetPlayers() do
+		if player.Character then
+			table.insert(ignore, player.Character)
+		end
+	end
+	groundParams.FilterDescendantsInstances = ignore
+	local hit = workspace:Raycast(over + Vector3.yAxis * 3, Vector3.yAxis * -Cfg.GroundSearchStuds, groundParams)
+	if not hit then
+		return nil, nil
+	end
+	local px = WarriorFlipbook.studsPerPx(ground.Effect)
+	local w, h = gspec.SizePx[1], gspec.SizePx[2]
+	local cx = (w / 2 - gspec.AnchorPx[1]) * px
+	local cy = (h / 2 - gspec.AnchorPx[2]) * px
+	local part = Instance.new("Part")
+	part.Name = "WarriorFlipbookGround_" .. ground.Effect
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.CastShadow = false
+	part.Transparency = 1
+	part.Size = Vector3.new(w * px, 0.05, h * px)
+	-- X = forward (sheet +x), Y = up, Z = forward x up = right (sheet +y: a Top SurfaceGui's top edge
+	-- is the part's front, -Z); GroundTurnDegrees turns the sheet about its anchor should a client show
+	-- it turned
+	part.CFrame = CFrame.fromMatrix(
+		hit.Position + Vector3.yAxis * Cfg.GroundLift + forward * cx + right * cy,
+		forward,
+		Vector3.yAxis
+	)
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Top
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+	gui.CanvasSize = Vector2.new(w, h)
+	gui.LightInfluence = 0
+	gui.AlwaysOnTop = false
+	gui.MaxDistance = Cfg.MaxDistance
+	gui.ResetOnSpawn = false
+	gui.Adornee = part
+	local image = Instance.new("ImageLabel")
+	image.BackgroundTransparency = 1
+	image.Size = UDim2.fromScale(1, 1)
+	image.ImageRectSize = Vector2.new(gspec.CellW, gspec.CellH)
+	image.Parent = gui
+	gui.Parent = part
+	part.Parent = workspace.Terrain
+	local function show(frame: number)
+		if frame < 0 or frame >= gspec.Frames then
+			image.Visible = false
+			return
+		end
+		local cell = frame % gspec.PerSheet
+		image.Visible = true
+		image.Image = gspec.Images[frame // gspec.PerSheet + 1]
+		image.ImageRectOffset = Vector2.new((cell % gspec.Cols) * gspec.CellW, (cell // gspec.Cols) * gspec.CellH)
+	end
+	return show, part
+end
+
 -- Plays `name`; returns a stop function (nil when the effect has no sheets).
 function WarriorFlipbook.play(name: string, options: Options): (() -> ())?
 	local spec = WarriorFlipbook.spec(name)
@@ -172,7 +258,11 @@ function WarriorFlipbook.play(name: string, options: Options): (() -> ())?
 		image.Parent = gui
 		table.insert(images, image)
 	end
+	local groundShow: ((number) -> ())?, groundPart: BasePart? = nil, nil
 	local function show(frame: number)
+		if groundShow then
+			groundShow(frame)
+		end
 		local cell = frame % spec.PerSheet
 		local id = sheets[frame // spec.PerSheet + 1]
 		local rect =
@@ -213,6 +303,9 @@ function WarriorFlipbook.play(name: string, options: Options): (() -> ())?
 			connection:Disconnect()
 		end
 		holder:Destroy()
+		if groundPart then
+			groundPart:Destroy()
+		end
 	end
 	local function step()
 		local now = os.clock()
@@ -263,6 +356,9 @@ function WarriorFlipbook.play(name: string, options: Options): (() -> ())?
 			shown = frame
 			show(frame)
 		end
+	end
+	if options.look and not options.hidden then -- (made last: nothing after it can strand the part)
+		groundShow, groundPart = groundLayer(spec, options.at, options.look)
 	end
 	connection = RunService.RenderStepped:Connect(step)
 	-- the first cell now, without events (an event error here would orphan the loop)
