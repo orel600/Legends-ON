@@ -51,6 +51,17 @@
       }
     },
 
+    "ServerStorage": {
+      "$className": "ServerStorage",
+      "$ignoreUnknownInstances": true,
+      "ArmorSetTemplates": {
+        "$className": "Folder",
+        "Stormguard": {
+          "$path": "assets/models/ArmorSets/Stormguard.rbxmx"
+        }
+      }
+    },
+
     "StarterPlayer": {
       "$properties": {
         "CharacterUseJumpPower": true,

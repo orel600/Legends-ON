@@ -13,6 +13,7 @@
 --   Guarded (a Tank's guard)           -> TN2 rune shields;  Parried (a Tank parried) -> TN3
 -- Client only and cosmetic. Budgets: TankFXConfig.Budget, scaled by the graphics tier.
 
+local ContentProvider = game:GetService("ContentProvider")
 local Debris = game:GetService("Debris")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
@@ -24,8 +25,12 @@ local UserInputService = game:GetService("UserInputService")
 local Cfg = require(ReplicatedStorage.Shared.Config.TankFXConfig)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local ClassSkillConfig = require(ReplicatedStorage.Shared.Config.ClassSkillConfig)
+local FlipCfg = require(ReplicatedStorage.Shared.Config.TankFlipbookConfig)
 local Kits = require(ReplicatedStorage.Shared.Kits)
+local TankKitConfig = require(ReplicatedStorage.Shared.Config.TankKitConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
+local CharacterAnimator = require(script.Parent.Parent.CharacterAnimator)
+local SampleFlipbook = require(script.Parent.SampleFlipbook)
 
 type Wrap = Cfg.Wrap
 
@@ -41,6 +46,10 @@ local soundLed: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any 
 local smallSounded: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any -- last per-swing hit clip
 local rodTrails: { [Model]: { Trail } } = setmetatable({}, { __mode = "k" }) :: any
 local shake = { amount = 0, zoom = 0, baseFov = nil :: number? }
+-- while a recorded sample (TankFlipbookConfig) plays for a Tank, its hand-built shapes stay off
+-- (per character: which action's recording, until when, and how to stop it when the next one starts)
+type FlipState = { key: string, untilAt: number, stop: (() -> ())?, sync: { hitClock: number? }, held: boolean? }
+local flips: { [Model]: FlipState } = setmetatable({}, { __mode = "k" }) :: any
 
 -- helpers ------------------------------------------------------------------------------------------
 
@@ -140,6 +149,161 @@ local function ground(at: Vector3): Vector3
 	rayParams.FilterDescendantsInstances = ignore
 	local hit = workspace:Raycast(at + Vector3.yAxis * 2, Vector3.yAxis * -14, rayParams)
 	return if hit then hit.Position + Vector3.yAxis * 0.05 else at - Vector3.yAxis * 3
+end
+
+-- The recorded sample (TankFlipbookConfig): is `name` uploaded, and is one playing for `character`?
+local function flipSpec(name: string?): any
+	local spec = if name and FlipCfg.Enabled then FlipCfg.Effects[name] else nil
+	return if SampleFlipbook.ready(spec) then spec else nil
+end
+
+-- `name`'s look split into its air half (the billboard) and its floor layers lying flat on the floor
+-- (Orel 12-04: TankFlipbookConfig.Split), once both halves are uploaded; else `spec` whole, no floor.
+local function splitFor(name: string, spec: any, at: Vector3, flat: Vector3): (any, SampleFlipbook.Ground?)
+	local split = FlipCfg.Split[name]
+	local airSpec = if split then flipSpec(split.Air) else nil
+	local groundSpec = if split then flipSpec(split.Ground) else nil
+	if not split or not airSpec or not groundSpec then
+		return spec, nil
+	end
+	return airSpec,
+		{ name = split.Ground, spec = groundSpec, at = at, look = flat, turnDegrees = FlipCfg.GroundTurnDegrees }
+end
+
+-- Is `key`'s recording (an action id, or a reaction name) playing for `character`?
+local function flipping(character: Instance?, key: string?): boolean
+	if typeof(character) ~= "Instance" or not character:IsA("Model") then
+		return false
+	end
+	local state = flips[character]
+	return state ~= nil and state.key == key and state.untilAt > os.clock()
+end
+
+-- The look's white invert frames on this screen (TankFlipbookConfig.Invert), `frames` at its Fps.
+-- Removed on the render step, so a 2-frame flash stays 2 frames.
+local function invertFrames(frames: number)
+	local camera = workspace.CurrentCamera
+	local spec = FlipCfg.Invert
+	if not camera or not spec then
+		return
+	end
+	local old = camera:FindFirstChild(spec.Name)
+	if old then
+		old:Destroy()
+	end
+	local effect = Instance.new("ColorCorrectionEffect")
+	effect.Name = spec.Name
+	effect.Brightness = spec.Brightness
+	effect.Contrast = spec.Contrast
+	effect.Saturation = spec.Saturation
+	effect.Parent = camera
+	local endsAt = os.clock() + frames / spec.Fps
+	local connection: RBXScriptConnection
+	connection = RunService.RenderStepped:Connect(function()
+		if os.clock() >= endsAt or not effect.Parent then
+			connection:Disconnect()
+			effect:Destroy()
+		end
+	end)
+end
+
+-- Is `character` under an Iron Bulwark shield (ClassSkillService's SkillShield points)?
+local function shielded(character: Model): boolean
+	local points = character:GetAttribute(ClassSkillConfig.ShieldAttribute)
+	return type(points) == "number" and points > 0
+end
+
+-- Heroes whose shield look is held right now (one held look each: the cast's, or the watcher's).
+local shieldHeld: { [Model]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+local function holdingShield(character: Model): boolean
+	local still = shielded(character)
+	shieldHeld[character] = if still then true else nil
+	return still
+end
+
+-- Plays `name` at `character`'s feet, so its recorded hit lands `untilHit` seconds from now (a
+-- windup longer than the sheet's lead waits the difference). Facing the screen's left: the mirrored
+-- sheets. `key` marks whose recording it is (flipping). Returns false when it is not uploaded.
+local function playFlip(character: Model, key: string, name: string?, untilHit: number, facing: Vector3?): boolean
+	local spec = flipSpec(name)
+	local root = rootOf(character)
+	if not spec or not root or not name then
+		return false
+	end
+	local look = facing or root.CFrame.LookVector
+	local flat = look * Vector3.new(1, 0, 1)
+	flat = if flat.Magnitude > 0.01 then flat.Unit else Vector3.zAxis
+	local first = SampleFlipbook.firstFor(spec, untilHit)
+	local wait = math.max(0, untilHit - (spec.HitAt or 0))
+	-- a held look (the Bulwark: its shield's rune circle and pillars) loops while the shield is up
+	local hold = if spec.Hold then { from = spec.Hold[1], to = spec.Hold[2] } else nil
+	local old = flips[character]
+	if old and old.stop and old.key ~= key and not old.held then
+		old.stop() -- (the next move takes over; a held shield stays up until the shield ends)
+	end
+	local sync: { hitClock: number? } =
+		{ hitClock = if untilHit <= FlipCfg.ReactLead then os.clock() + untilHit else nil }
+	local state: FlipState = {
+		key = key,
+		untilAt = os.clock() + wait + (spec.Frames - first) / spec.Fps + FlipCfg.MaxHoldSeconds,
+		sync = sync,
+		held = hold ~= nil,
+	}
+	flips[character] = state
+	local function go()
+		if flips[character] ~= state or not root.Parent then
+			return
+		end
+		local at = ground(root.Position)
+		local shown, floorLayer = splitFor(name, spec, at, flat)
+		state.stop = SampleFlipbook.play(name, shown, {
+			at = at,
+			knightStuds = FlipCfg.KnightStuds,
+			maxDistance = FlipCfg.MaxDistance,
+			timeScale = 1,
+			mirrored = SampleFlipbook.goesLeft(root.Position, root.Position + flat * 5),
+			first = first,
+			sync = sync,
+			maxHold = FlipCfg.MaxHoldSeconds,
+			loop = hold,
+			holding = if hold
+				then function()
+					return holdingShield(character)
+				end
+				else nil,
+			follow = if hold then root else nil,
+			ground = floorLayer,
+			onStop = if hold
+				then function()
+					shieldHeld[character] = nil -- ended (early or not): the watcher may show it again
+				end
+				else nil,
+			onEvent = function(event)
+				-- the invert on the Tank's own screen only, as the Warrior's (WarriorFX invertFrame)
+				if type(event.Invert) == "number" and character == Players.LocalPlayer.Character then
+					invertFrames(event.Invert)
+				end
+			end,
+		})
+		if hold and state.stop then
+			shieldHeld[character] = true -- (the shield watcher adds no second look)
+		end
+	end
+	if wait > 0 then
+		task.delay(wait, go)
+	else
+		go()
+	end
+	return true
+end
+
+-- The clip's hit for `key`'s recording (CharacterAnimator phase 2, or the server's Active when no clip
+-- plays it): from now on the recorded hit is now. Once.
+local function flipHit(character: Model, key: string)
+	local state = flips[character]
+	if state and state.key == key and state.sync.hitClock == nil then
+		state.sync.hitClock = os.clock()
+	end
 end
 
 local function tween(instance: Instance, seconds: number, goal: { [string]: any }, style: Enum.EasingStyle?)
@@ -456,6 +620,108 @@ local function ballAttachments(character: Model): { Attachment }
 	return list
 end
 
+-- TN5: the model the server just hooked for `character` (GrabbedBy = its name), near it, or nil.
+local function hookedBy(character: Model, centre: Vector3): Model?
+	local params = OverlapParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { character }
+	local seen: { [Model]: boolean } = {}
+	for _, part in workspace:GetPartBoundsInRadius(centre, Cfg.Chain.Radius, params) do
+		local model = part:FindFirstAncestorOfClass("Model")
+		while model and model.Parent ~= workspace and model.Parent and model.Parent:IsA("Model") do
+			model = model.Parent :: Model
+		end
+		if model and not seen[model] then
+			seen[model] = true
+			if model:GetAttribute(CombatConfig.GrabbedByAttribute) == character.Name then
+				return model
+			end
+		end
+	end
+	return nil
+end
+
+-- A taut chain (glow + black core beams) from the rod head to the hooked target, attached to both,
+-- so it stretches with the yank and the lift; fades when the lift ends or the grab breaks.
+local function tautChain(character: Model, wrap: Wrap)
+	local Hook = TankKitConfig.Hook
+	local hold = Hook.PullDelay + Hook.PullSeconds + Hook.LiftSeconds
+	task.spawn(function()
+		local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if not root then
+			return
+		end
+		local target: Model? = nil
+		local searchEnd = os.clock() + Cfg.Chain.FindSeconds
+		while not target and os.clock() < searchEnd and character.Parent do
+			target = hookedBy(character, root.Position)
+			if not target then
+				task.wait()
+			end
+		end
+		local targetRoot = target and (target:FindFirstChild("HumanoidRootPart") or target.PrimaryPart) :: BasePart?
+		if not target or not targetRoot then
+			return
+		end
+		local balls = ballAttachments(character)
+		local a0 = balls[1]
+		local own: Attachment? = nil
+		if not a0 then
+			own = Instance.new("Attachment")
+			local made = own :: Attachment
+			made.Parent = root
+			a0 = made
+		end
+		local a1 = Instance.new("Attachment")
+		a1.Parent = targetRoot
+		local function make(w: number, color: Color3, light: number, z: number): Beam
+			local b = Instance.new("Beam")
+			b.Attachment0 = a0
+			b.Attachment1 = a1
+			b.Width0 = w
+			b.Width1 = w
+			b.Color = ColorSequence.new(color)
+			b.LightEmission = light
+			b.LightInfluence = 0
+			b.FaceCamera = true
+			b.Segments = 1 -- straight: the chain is taut
+			b.ZOffset = z
+			b.Parent = a1
+			return b
+		end
+		local glow = make(Cfg.Chain.Width, wrap.Main, 1, 0)
+		local core = make(Cfg.Chain.Width * 0.4, Cfg.Black, 0, 0.1)
+		local started = os.clock()
+		local fadeAt: number? = nil
+		while true do
+			task.wait()
+			local now = os.clock()
+			if
+				not fadeAt
+				and (
+					now - started >= hold
+					or target:GetAttribute(CombatConfig.GrabbedByAttribute) ~= character.Name
+					or not a1.Parent
+				)
+			then
+				fadeAt = now
+			end
+			if fadeAt then
+				local k = math.clamp((now - fadeAt) / Cfg.Chain.FadeSeconds, 0, 1)
+				glow.Transparency = NumberSequence.new(k)
+				core.Transparency = NumberSequence.new(k)
+				if k >= 1 then
+					break
+				end
+			end
+		end
+		a1:Destroy()
+		if own then
+			own:Destroy()
+		end
+	end)
+end
+
 -- Each rod head gets a coloured Trail plus a narrower black one inside it, made once and switched on
 -- for each strike (fx3d rodTrails + TRAILD).
 local function trailsFor(character: Model, wrap: Wrap): { Trail }
@@ -647,6 +913,80 @@ local function sound(moveKey: string, at: Vector3, small: boolean, lead: boolean
 	Debris:AddItem(holder, 2.2)
 end
 
+-- A heavy moment (TankFXConfig.Heavy[name]) at `at`: hit-stop, camera, local post, ring, debris,
+-- layered sounds. The post shows only on the attacker's or the target's own screen.
+local function heavy(name: string, at: Vector3, wrap: Wrap, attacker: Instance?, target: Instance?)
+	local spec = Cfg.Heavy[name]
+	if not spec then
+		return
+	end
+	if spec.Stop and Cfg.HitStop.Enabled then
+		local saved: { [AnimationTrack]: number } = {}
+		for _, model in { attacker, target } do
+			for _, track in animatorTracks(model) do
+				if saved[track] == nil and track.Speed > 0.2 then
+					saved[track] = track.Speed
+					track:AdjustSpeed(Cfg.HitStop.Speed)
+				end
+			end
+		end
+		task.delay(spec.Stop, function()
+			for track, speed in saved do
+				if track.IsPlaying and math.abs(track.Speed - Cfg.HitStop.Speed) < 1e-3 then
+					track:AdjustSpeed(speed)
+				end
+			end
+		end)
+	end
+	if involvesLocal(attacker, target) or near(at, Cfg.Camera.Range) then
+		shake.amount = math.max(shake.amount, spec.Shake or 0)
+		shake.zoom = math.max(shake.zoom, spec.Zoom or 0)
+	end
+	local post = spec.Post
+	if post and involvesLocal(attacker, target) then
+		local cc = Instance.new("ColorCorrectionEffect")
+		cc.Name = "TankFXHeavy"
+		cc.Brightness = post.Brightness
+		cc.Saturation = post.Saturation
+		cc.Contrast = post.Contrast
+		cc.Parent = Lighting
+		local bloom = Instance.new("BloomEffect")
+		bloom.Name = "TankFXHeavyBloom"
+		bloom.Intensity = post.Bloom
+		bloom.Size = 40
+		bloom.Threshold = 0.8
+		bloom.Parent = Lighting
+		tween(cc, post.Seconds, { Brightness = 0, Saturation = 0, Contrast = 0 })
+		tween(bloom, post.Seconds, { Intensity = 0 })
+		Debris:AddItem(cc, post.Seconds + 0.1)
+		Debris:AddItem(bloom, post.Seconds + 0.1)
+	end
+	local floor = ground(at)
+	if spec.Ring then
+		darkRing(floor + Vector3.yAxis * 0.08, spec.Ring.From, spec.Ring.To, spec.Ring.Seconds, wrap)
+	end
+	if spec.Shards then
+		local scale = quality()
+		shards(floor + Vector3.yAxis * 0.3, math.max(2, math.floor(spec.Shards * scale)), 14, wrap)
+	end
+	for _, layer in spec.Sounds or {} do
+		local id = Cfg.Sounds[layer.Key]
+		if id and id > 0 then
+			local holder = anchoredPart(Enum.PartType.Block, Vector3.one * 0.1, CFrame.new(at), Color3.new(), false)
+			holder.Transparency = 1
+			local s = Instance.new("Sound")
+			s.SoundId = `rbxassetid://{id}`
+			s.Volume = layer.Volume
+			s.PlaybackSpeed = layer.Pitch
+			s.RollOffMaxDistance = Cfg.SoundRange
+			s.TimePosition = Cfg.SoundLead -- the moment is now: from the transient
+			s.Parent = holder
+			s:Play()
+			Debris:AddItem(holder, 3)
+		end
+	end
+end
+
 -- The slam's clip, once per strike: skipped when onAttackStarted already led it in (QUINN 4.12: the lead
 -- and the strike both played it, 0.12 s apart).
 local function strikeSound(character: Model, moveKey: string, at: Vector3)
@@ -656,6 +996,47 @@ local function strikeSound(character: Model, moveKey: string, at: Vector3)
 		return
 	end
 	sound(moveKey, at, false, false)
+end
+
+-- A cue sound (uploaded id), from its start, at `at`.
+local function oneShot(id: number, at: Vector3, from: number?)
+	local holder = anchoredPart(Enum.PartType.Block, Vector3.one * 0.1, CFrame.new(at), Color3.new(), false)
+	holder.Transparency = 1
+	local s = Instance.new("Sound")
+	s.SoundId = `rbxassetid://{id}`
+	s.Volume = Cfg.WindupVolume
+	s.RollOffMaxDistance = Cfg.SoundRange
+	s.TimePosition = from or 0
+	s.Parent = holder
+	s:Play()
+	Debris:AddItem(holder, 2.5)
+end
+
+-- A windup cue (WindupSounds), from its start, on the character.
+local function windupSound(moveKey: string, at: Vector3)
+	local id = Cfg.WindupSounds[moveKey]
+	if id and id > 0 then
+		oneShot(id, at)
+	end
+end
+
+-- TN1 cuts 1-2: the TN1 clip at the sample's level on every strike, hit or whiff (once per swing).
+local function comboCut(at: Vector3, actionId: string)
+	local id = Cfg.Sounds.TN1
+	if not id or id <= 0 then
+		return
+	end
+	local holder = anchoredPart(Enum.PartType.Block, Vector3.one * 0.1, CFrame.new(at), Color3.new(), false)
+	holder.Transparency = 1
+	local s = Instance.new("Sound")
+	s.SoundId = `rbxassetid://{id}`
+	local step = tonumber(string.match(actionId, "%d+$")) or 1
+	s.Volume = Cfg.ComboCutVolumes[step] or Cfg.ComboCutVolumes[#Cfg.ComboCutVolumes]
+	s.RollOffMaxDistance = Cfg.SoundRange
+	s.TimePosition = Cfg.SoundLead -- the strike is now: start at the transient
+	s.Parent = holder
+	s:Play()
+	Debris:AddItem(holder, 2.2)
 end
 
 -- RECIPES ----------------------------------------------------------------------------------------------
@@ -840,6 +1221,32 @@ local function strike(character: Model, actionId: string)
 	local look = root.CFrame.LookVector * Vector3.new(1, 0, 1)
 	local forward = if look.Magnitude > 0.01 then look.Unit else Vector3.zAxis
 	local pos = root.Position
+	if flipping(character, actionId) then
+		if not CharacterAnimator.playsAttack(character, actionId) then
+			flipHit(character, actionId) -- (no clip here: the server's strike is the hit)
+		end
+		-- the recorded sample draws this strike: only the sound and the camera here
+		local key = if move == "TN1_Big" then "TN1" elseif move == "TN5_Throw" then "TN5" else move
+		if move == "TN1_Big" or move == "TN4" or move == "TN6" or move == "TN8" then
+			strikeSound(character, key, pos)
+			cameraKick(pos, true, character)
+		elseif move == "TN1_Small" then
+			comboCut(pos, actionId)
+		elseif move == "TN5_Hook" then
+			sound("TN5", pos, true, false)
+			tautChain(character, wrap)
+		elseif move == "TN5_Throw" then
+			sound("TN5", pos, false, false)
+			cameraKick(pos, true, character)
+		elseif move == "TN7" then
+			sound("TN7", pos, false, false)
+			cameraKick(pos, false, character)
+		end
+		if move == "TN8" then
+			heavy("TitanLand", pos, wrap, character)
+		end
+		return
+	end
 	if move == "TN1_Big" then
 		local at = pos + forward * 3.5
 		impact(at, wrap, Cfg.Impact.Big.Radius, Cfg.Impact.Big.Power)
@@ -847,6 +1254,7 @@ local function strike(character: Model, actionId: string)
 		cameraKick(at, true, character)
 	elseif move == "TN1_Small" then
 		swingTrails(character, Cfg.Trails.Seconds, wrap)
+		comboCut(pos, actionId)
 	elseif move == "TN4" then
 		local at = pos + forward * 1.5
 		impact(at, wrap, Cfg.Impact.TN4.Radius, Cfg.Impact.TN4.Power)
@@ -857,6 +1265,7 @@ local function strike(character: Model, actionId: string)
 		local from = if #balls > 0 then balls[1].WorldPosition else pos
 		darkBeam(from, from + forward * 12, 0.7, 0.35, wrap)
 		sound("TN5", from, true, false)
+		tautChain(character, wrap)
 	elseif move == "TN5_Throw" then
 		local at = pos + forward * 5
 		impact(at, wrap, Cfg.Impact.TN5.Radius, Cfg.Impact.TN5.Power)
@@ -901,8 +1310,12 @@ local function strike(character: Model, actionId: string)
 		end
 		strikeSound(character, "TN8", pos)
 		cameraKick(pos, true, character)
+		heavy("TitanLand", pos, wrap, character)
 	end
 end
+
+-- When each hero's pre-hit cue last started from its charge (os.clock), so AttackStarted adds none.
+local preHitPlayed: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
 
 local function windupSeconds(actionId: string): number
 	local kit: any = Kits.get("Tank")
@@ -931,6 +1344,31 @@ local function onStateChanged(character: Model)
 	end
 end
 
+-- A charged move's pre-hit cue, from the charge start: it ends on the strike of a full charge
+-- (release at the charge's MaxSeconds, then its Windup), so it leads in like the sample's with no
+-- input lag. Not played when the charge ends before the cue's moment (cancelled).
+local function preHitCue(character: Model, actionId: string)
+	local move = Cfg.Moves[actionId]
+	local preHit = if type(move) == "string" then Cfg.PreHitSounds[move] else nil
+	local kit: any = Kits.get("Tank")
+	local action = if kit and kit.Actions then kit.Actions[actionId] else nil
+	local charge = if action then action.Charge else nil
+	if not preHit or preHit.Id <= 0 or not charge or type(charge.MaxSeconds) ~= "number" then
+		return
+	end
+	local startedAt = os.clock()
+	task.delay(math.max(0, charge.MaxSeconds + windupSeconds(actionId) - preHit.Lead), function()
+		local root = rootOf(character)
+		local state = character:GetAttribute(CombatConfig.ActionStateAttribute)
+		local still = state == "Charging" or pending[character] == actionId
+		local fresh = (preHitPlayed[character] or 0) < startedAt
+		if root and still and fresh then
+			preHitPlayed[character] = os.clock()
+			oneShot(preHit.Id, root.Position)
+		end
+	end)
+end
+
 local function onAttackStarted(payload: { [string]: any })
 	local attacker, actionId = payload.attacker, payload.actionId
 	if not TankFX.owns(attacker, actionId) then
@@ -940,9 +1378,15 @@ local function onAttackStarted(payload: { [string]: any })
 	local wrap = TankFX.wrapFor(character)
 	local move = Cfg.Moves[actionId]
 	local wind = windupSeconds(actionId)
-	windup(character, wind, wrap)
-	if move ~= "TN5_Hook" and move ~= "TN7" then
-		swingTrails(character, wind + Cfg.Trails.Seconds, wrap)
+	local kit: any = Kits.get("Tank")
+	local action = if kit and kit.Actions then kit.Actions[actionId] else nil
+	local isFinisher = action ~= nil and action.ComboWindow == nil and string.match(actionId, "^TankCombo%d+$") ~= nil
+	local flipName = if isFinisher then FlipCfg.ComboFinisher else FlipCfg.Actions[actionId]
+	if not playFlip(character, actionId, flipName, wind) then
+		windup(character, wind, wrap)
+		if move ~= "TN5_Hook" and move ~= "TN7" then
+			swingTrails(character, wind + Cfg.Trails.Seconds, wrap)
+		end
 	end
 	if move == "TN1_Big" or move == "TN4" or move == "TN6" or move == "TN8" then
 		-- the sound leads: its transient lands on the strike
@@ -952,6 +1396,24 @@ local function onAttackStarted(payload: { [string]: any })
 				local key = if move == "TN1_Big" then "TN1" else move
 				soundLed[character] = os.clock()
 				sound(key, root.Position, false, true)
+			end
+		end)
+	end
+	if move == "TN8" then
+		local root = rootOf(character)
+		if root then
+			windupSound("TN8", root.Position)
+		end
+	end
+	-- a pre-hit cue the charge has not already started (preHitCue): from release, trimmed at its
+	-- start so its end still lands on the strike (a windup shorter than its Lead never waits)
+	local preHit = if type(move) == "string" then Cfg.PreHitSounds[move] else nil
+	local cued = preHitPlayed[character]
+	if preHit and preHit.Id > 0 and not (cued and os.clock() - cued < preHit.Lead + 0.5) then
+		task.delay(math.max(0, wind - preHit.Lead), function()
+			local root = rootOf(character)
+			if root and pending[character] == actionId then
+				oneShot(preHit.Id, root.Position, math.max(0, preHit.Lead - wind))
 			end
 		end)
 	end
@@ -982,7 +1444,12 @@ local function onHit(payload: { [string]: any })
 		normal = if flat.Magnitude > 0.01 then flat.Unit else nil
 	end
 	if payload.actionId == Cfg.CounterAction then
-		-- TN7: a counter beam from the Tank to the attacker who struck him
+		-- TN7: a counter beam from the Tank to the attacker who struck him (the recorded one when uploaded)
+		local facing = if root then at - root.Position else nil
+		if playFlip(attacker, Cfg.CounterAction, FlipCfg.Counter, FlipCfg.ReactLead, facing) then
+			sound("TN7", at, true, false)
+			return
+		end
 		if root then
 			darkBeam(root.Position + Vector3.yAxis * 1.5, at, 0.8, 0.3, wrap)
 		end
@@ -991,12 +1458,27 @@ local function onHit(payload: { [string]: any })
 		return
 	end
 	local big = move == "TN1_Big" or move == "TN4" or move == "TN5_Throw" or move == "TN6" or move == "TN8"
-	smallHit(at, wrap, normal)
+	if not flipping(attacker, payload.actionId) then
+		smallHit(at, wrap, normal)
+	end
 	-- one clip per swing, not one per target (QUINN 4.12)
 	local now = os.clock()
-	if (move == "TN1_Small" or move == "TN5_Hook") and (smallSounded[attacker] or 0) < now - Cfg.DedupeSeconds then
-		smallSounded[attacker] = now
-		sound(if move == "TN1_Small" then "TN1" else "TN5", at, true, false)
+	if move == "TN5_Hook" then
+		-- the bite, then the slam-in when the yank lands at the Tank (TankKitConfig.Hook timing)
+		if (smallSounded[attacker] or 0) < now - Cfg.DedupeSeconds then
+			smallSounded[attacker] = now
+			heavy("HookConnect", at, wrap, attacker, target)
+			local Hook = TankKitConfig.Hook
+			task.delay(Hook.PullDelay + Hook.PullSeconds, function()
+				local root = rootOf(attacker)
+				if root then
+					local look = root.CFrame.LookVector * Vector3.new(1, 0, 1)
+					local front = if look.Magnitude > 0.01 then look.Unit * Hook.HoldDistance else Vector3.zero
+					heavy("HookArrive", root.Position + front, wrap, attacker, target)
+				end
+			end)
+		end
+		return
 	end
 	hitStop(big, attacker, target)
 	cameraKick(at, big, attacker, target)
@@ -1011,7 +1493,10 @@ local function onGuarded(payload: { [string]: any })
 	local wrap = TankFX.wrapFor(defender)
 	local root = rootOf(defender)
 	local normal: Vector3? = nil
-	if root then
+	local recorded = root ~= nil
+		and isTank(defender)
+		and playFlip(defender, "Guarded", FlipCfg.Guarded, FlipCfg.ReactLead, at - root.Position)
+	if root and not recorded then
 		local flat = (at - root.Position) * Vector3.new(1, 0, 1)
 		if flat.Magnitude > 0.01 then
 			local n = flat.Unit
@@ -1021,7 +1506,9 @@ local function onGuarded(payload: { [string]: any })
 			runeCircle(front + n * 0.1, 1.1, 1, 0.7, wrap, -4, n)
 		end
 	end
-	smallHit(at, wrap, normal)
+	if not recorded then
+		smallHit(at, wrap, normal)
+	end
 	sound("TN2", at, true, false)
 	hitStop(false, payload.attacker, defender)
 	cameraKick(at, false, payload.attacker, defender)
@@ -1042,6 +1529,12 @@ local function onParried(payload: { [string]: any })
 	local dir = (at - root.Position) * Vector3.new(1, 0, 1)
 	dir = if dir.Magnitude > 0.01 then dir.Unit else root.CFrame.LookVector
 	local front = root.Position + dir * 2 + Vector3.yAxis * 1.5
+	if playFlip(parrier, "Parried", FlipCfg.Parried, FlipCfg.ReactLead, dir) then
+		sound("TN3", front, false, false)
+		hitStop(true, attacker, parrier)
+		cameraKick(front, true, attacker, parrier)
+		return
+	end
 	runeCircle(front, 3.2, 2.6, 0.9, wrap, 2, dir)
 	darkOrb(front, 2.2, 0.45, wrap)
 	local rune, runeFlip = runeTex()
@@ -1108,6 +1601,106 @@ function TankFX.start()
 			onGuarded(payload)
 		elseif kind == "Parried" then
 			onParried(payload)
+		end
+	end)
+	task.spawn(SampleFlipbook.preload, "Tank", FlipCfg.Effects)
+	-- the move sounds loaded up front, so the first strike of a session is not late or silent
+	-- (QUINN 12-04: TN1 cut 1 barely audible)
+	task.spawn(function()
+		local ids: { number } = {}
+		for _, id in Cfg.Sounds do
+			table.insert(ids, id)
+		end
+		for _, id in Cfg.WindupSounds do
+			table.insert(ids, id)
+		end
+		for _, cue in Cfg.PreHitSounds do
+			table.insert(ids, cue.Id)
+		end
+		local sounds: { Instance } = {}
+		for _, id in ids do
+			if id > 0 then
+				local probe = Instance.new("Sound")
+				probe.SoundId = `rbxassetid://{id}`
+				table.insert(sounds, probe)
+			end
+		end
+		pcall(function()
+			ContentProvider:PreloadAsync(sounds)
+		end)
+	end)
+	-- The shield on every hero it covers: the Bulwark's held look for as long as the shield is up
+	-- (no bubble: ClassSkillFX draws none since 12-04). The caster's own cast recording already loops.
+	local function shieldChanged(character: Model)
+		local name = FlipCfg.ShieldHold
+		local spec = flipSpec(name)
+		local root = rootOf(character)
+		if not shielded(character) or shieldHeld[character] or not spec or not spec.Hold or not root or not name then
+			return
+		end
+		shieldHeld[character] = true
+		local at = ground(root.Position)
+		local flat = root.CFrame.LookVector * Vector3.new(1, 0, 1)
+		local shown, floorLayer = splitFor(name, spec, at, if flat.Magnitude > 0.01 then flat.Unit else Vector3.zAxis)
+		SampleFlipbook.play(name, shown, {
+			at = at,
+			ground = floorLayer,
+			knightStuds = FlipCfg.KnightStuds,
+			maxDistance = FlipCfg.MaxDistance,
+			timeScale = 1,
+			first = math.floor(spec.Hold[1] * spec.Fps),
+			loop = { from = spec.Hold[1], to = spec.Hold[2] },
+			holding = function()
+				return holdingShield(character)
+			end,
+			follow = root,
+			onStop = function()
+				shieldHeld[character] = nil
+			end,
+		})
+	end
+	local function watch(character: Model)
+		local shieldConn = character:GetAttributeChangedSignal(ClassSkillConfig.ShieldAttribute):Connect(function()
+			shieldChanged(character)
+		end)
+		-- TN4: the charge has its own cue from the charge start (the sample's charge_rumble)
+		local stateConn = character:GetAttributeChangedSignal(CombatConfig.ActionStateAttribute):Connect(function()
+			local root = rootOf(character)
+			if
+				root
+				and character:GetAttribute(CombatConfig.ActionStateAttribute) == "Charging"
+				and TankFX.owns(character, "TankEarthBreaker")
+			then
+				windupSound("TN4", root.Position)
+				preHitCue(character, "TankEarthBreaker")
+			end
+		end)
+		-- no build-up over respawns, even when old characters are not destroyed
+		local goneConn: RBXScriptConnection? = nil
+		goneConn = character.AncestryChanged:Connect(function()
+			if character.Parent == nil then
+				shieldConn:Disconnect()
+				stateConn:Disconnect()
+				if goneConn then
+					goneConn:Disconnect()
+				end
+			end
+		end)
+		shieldChanged(character) -- a hero already shielded when watched
+	end
+	for _, player in Players:GetPlayers() do
+		if player.Character then
+			watch(player.Character)
+		end
+		player.CharacterAdded:Connect(watch)
+	end
+	Players.PlayerAdded:Connect(function(player: Player)
+		player.CharacterAdded:Connect(watch)
+	end)
+	-- the clip's hit (the strike phase starts on the clip's own time) syncs the recording
+	CharacterAnimator.onPhase(function(character: Model, actionId: string, phase: number)
+		if phase == 2 then
+			flipHit(character, actionId)
 		end
 	end)
 end

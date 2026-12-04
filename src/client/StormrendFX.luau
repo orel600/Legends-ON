@@ -81,6 +81,7 @@ local chargeStateChanged: (Sword) -> ()
 local emitOnHook: (Sword, StudioDef) -> ()
 local restEmitter: (Sword, StudioDef) -> ()
 local openWorld: (Sword) -> boolean
+local carryC0: (Sword) -> CFrame
 local fxFolder: Folder -- bursts (counted against MaxFxParts)
 local arcFolder: Folder -- the swords' pooled arc parts (not counted)
 
@@ -374,6 +375,9 @@ local function register(model: Model, owner: Model)
 	sword.stateConnection = owner:GetAttributeChangedSignal(CombatConfig.ActionStateAttribute):Connect(function()
 		chargeStateChanged(sword)
 	end)
+	if sword.weld then
+		sword.weld.C0 = carryC0(sword) -- a rigged hero carries the blade ready (no-op otherwise)
+	end
 	chargeStateChanged(sword)
 end
 
@@ -512,6 +516,37 @@ end
 
 type Frame = { Rotation: Vector3, Offset: Vector3 }
 
+local function degrees(v: Vector3?): CFrame
+	local d = v or Vector3.zero
+	return CFrame.Angles(math.rad(d.X), math.rad(d.Y), math.rad(d.Z))
+end
+
+-- The weld C0 at rest: a rigged hero's carry hold (ModelSwapConfig RigCarryRotationDegrees), else the
+-- grip the server welded (restC0, the hold the attack clips were authored for). The server's proxy
+-- sits at grip * A (A = RigGripRotationDegrees) and the weapon at proxy * offset, so the carry hold
+-- grip * C * offset is A^-1 * C * restC0 in proxy space (the offset cancels out).
+function carryC0(sword: Sword): CFrame
+	local visual = sword.owner:FindFirstChild(ModelSwapConfig.VisualName)
+	if not visual or visual:GetAttribute(ModelSwapConfig.RiggedAttribute) ~= true then
+		return sword.restC0
+	end
+	local entries = ModelSwapConfig.WeaponAttach[sword.owner:GetAttribute("Kit") :: string? or ""]
+	for _, entry in entries or {} do
+		if entry.Weapon == StormrendConfig.ModelName and entry.RigCarryRotationDegrees then
+			local turn = entry.RigCarryRotationDegrees
+			local root = sword.owner:FindFirstChild("HumanoidRootPart")
+			if entry.RigCarryRunRotationDegrees and root and root:IsA("BasePart") then
+				local v = root.AssemblyLinearVelocity
+				if Vector2.new(v.X, v.Z).Magnitude >= AnimationConfig.RigCarryRunSpeed then
+					turn = entry.RigCarryRunRotationDegrees
+				end
+			end
+			return degrees(entry.RigGripRotationDegrees):Inverse() * degrees(turn) * sword.restC0
+		end
+	end
+	return sword.restC0
+end
+
 local function frameCFrame(frame: Frame, mirror: boolean): CFrame
 	local r = frame.Rotation
 	local o = frame.Offset
@@ -578,7 +613,7 @@ local function swing(sword: Sword, flavour: string, windup: number, strike: numb
 			local back = TweenService:Create(
 				weld,
 				TweenInfo.new(StormrendConfig.ReturnSeconds, Enum.EasingStyle.Sine),
-				{ C0 = sword.restC0 }
+				{ C0 = carryC0(sword) }
 			)
 			sword.swing = back
 			back:Play()
@@ -609,7 +644,9 @@ function chargeStateChanged(sword: Sword)
 		if surge then
 			sword.surgeUntil = math.huge -- the arcs surge; the charge clip moves the arm, no weld wind-back
 		end
-		weld.C0 = sword.restC0
+		if carryC0(sword) == sword.restC0 then
+			weld.C0 = sword.restC0 -- (a rigged carry hold: followCarry blends it by the charge clips)
+		end
 		return
 	end
 	if charging then
@@ -629,7 +666,7 @@ function chargeStateChanged(sword: Sword)
 		task.delay(0.05, function() -- the release's own swing (AttackStarted) usually arrives first
 			if sword.swingToken == token and weld.Parent then
 				local back =
-					TweenService:Create(weld, TweenInfo.new(StormrendConfig.ReturnSeconds), { C0 = sword.restC0 })
+					TweenService:Create(weld, TweenInfo.new(StormrendConfig.ReturnSeconds), { C0 = carryC0(sword) })
 				sword.swing = back
 				back:Play()
 			end
@@ -825,12 +862,15 @@ local function onAttack(attacker: Model, actionId: string)
 		end
 		if weld then
 			local clipGrip = AnimationConfig.PlainClipGrip[sword.owner:GetAttribute("Kit") :: string? or ""]
-			if
-				not clipGrip
-				or sword.owner:FindFirstChild(ModelSwapConfig.VisualName) ~= nil
-				or not CharacterAnimator.playsAttack(attacker, actionId)
-			then
-				weld.C0 = sword.restC0
+			local carry = carryC0(sword)
+			local hasVisual = sword.owner:FindFirstChild(ModelSwapConfig.VisualName) ~= nil
+			-- (a rigged hero with a carry hold: followCarry blends the blade by the clips' weight, every
+			-- frame, so nothing is set here)
+			local carried = hasVisual and carry ~= sword.restC0
+			if carried then
+				gripTweens[sword] = nil
+			elseif not clipGrip or hasVisual or not CharacterAnimator.playsAttack(attacker, actionId) then
+				weld.C0 = carry -- = restC0 unless a rigged hero carries the blade
 			elseif clipGrip then
 				-- (a chained clip swing eases on from the hold it is in: no snap to rest in between)
 				-- Orel's clips on the plain avatar: hold the blade the way they were authored (blade
@@ -994,6 +1034,26 @@ function StormrendFX.hitStop(owner: Model, seconds: number)
 	end
 end
 
+-- Every frame, for a rigged hero with a carry hold: the blade sits between the carry hold and the
+-- attack hold (restC0, the one the clips were authored for) by how much an attack / skill / charge /
+-- guard clip drives the body (CharacterAnimator.clipWeight), smoothed. A legacy code swing (no clip)
+-- owns the weld while it runs.
+local function followCarry(dt: number)
+	local k = 1 - math.exp(-dt / AnimationConfig.RigCarrySmoothSeconds)
+	for _, sword in swords do
+		local weld = sword.weld
+		if not weld or sword.swingLive ~= nil then
+			continue
+		end
+		local carry = carryC0(sword)
+		if carry == sword.restC0 then
+			continue
+		end
+		local target = carry:Lerp(sword.restC0, CharacterAnimator.clipWeight(sword.owner))
+		weld.C0 = weld.C0:Lerp(target, k)
+	end
+end
+
 function StormrendFX.start()
 	local folder = Instance.new("Folder")
 	folder.Name = "StormrendFXLocal" -- created by this client: nobody else sees these parts
@@ -1016,6 +1076,7 @@ function StormrendFX.start()
 
 	local accumulated = 0
 	RunService.RenderStepped:Connect(function(dt: number)
+		followCarry(dt)
 		accumulated += dt
 		local step = 1 / ArcSettings.UpdateHz
 		if accumulated >= step then

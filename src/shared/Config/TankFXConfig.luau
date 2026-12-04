@@ -22,6 +22,9 @@ local TankFXConfig = {
 		blood = { Main = Color3.fromHex("FF1A2E"), Hot = Color3.fromHex("FF6B7A"), Core = Color3.fromHex("FFFFFF") },
 	} :: { [string]: Wrap },
 	Black = Color3.fromHex("030104"), -- the cores (LightEmission 0)
+	-- TN5: a taut chain from the rod head to the hooked target for the whole yank + lift (Orel 12-04:
+	-- the pull must read clearly). The target is the model the server marks GrabbedBy the Tank.
+	Chain = { Width = 0.55, FindSeconds = 0.35, Radius = 18, FadeSeconds = 0.2 },
 
 	-- Textures (LegendsOn group image ids, art/vfx/tank-c/textures; 0 = not uploaded yet: the fallback
 	-- engine texture or shape is used instead, so the effect still plays).
@@ -48,6 +51,24 @@ local TankFXConfig = {
 		TN7 = 137829822832378,
 		TN8 = 122508674358048,
 	} :: { [string]: number },
+	-- Windup cues from the TN sample's own schedule (fx.js snd): TN4 charge_rumble at the charge start,
+	-- TN8 titan_spin at the windup start. Files art/audio/tank/charge_rumble.mp3, titan_spin.mp3;
+	-- uploaded to the LegendsOn group 12-04 (QUINN 12-04: TN4 had no windup cue).
+	WindupSounds = {
+		TN4 = 129001030432189, -- charge_rumble.mp3 (LegendsOn)
+		TN8 = 89479851935039, -- titan_spin.mp3 (LegendsOn)
+	} :: { [string]: number },
+	WindupVolume = 0.9,
+	-- Cues that land just before a strike, from the sample's own audio (QUINN 12-04: TN4 had no cue
+	-- ~0.3 s before the slam): played Lead seconds before the hit. TN4_preslam = TN4-C sample
+	-- 1.08-1.34 s (art/audio/tank/cues/TN4_preslam.ogg); 0 = silent until uploaded.
+	PreHitSounds = {
+		TN4 = { Id = 133912733760172, Lead = 0.34 },
+	} :: { [string]: { Id: number, Lead: number } },
+	-- TN1 cuts 1-2 sound on every strike at the sample's level (QUINN 12-04: -34 / -28 dB against -26).
+	-- Per cut: the sample's strike 1 is 3 dB louder than strike 2 (QUINN 12-04: cut 1 was barely
+	-- audible over the town bed).
+	ComboCutVolumes = { 1.27, 0.9 } :: { number },
 	SoundLead = 0.12,
 	SoundVolume = 0.9,
 	SmallHitVolume = 0.45, -- combo hits 1-2, blocks, counters: the move's clip, quieter and higher
@@ -80,6 +101,38 @@ local TankFXConfig = {
 	-- one impact per attacker per strike (a hit on 5 targets is one slam)
 	DedupeSeconds = 0.2,
 
+	-- HEAVY moments (Orel 12-04: "the Tank's pull is disappointing, the jump too"; the samples read
+	-- stronger: void backdrop, close camera, full-screen post). Per moment: hit-stop (Stop seconds on
+	-- the clips), camera shake + FOV punch (Shake / Zoom), a local-only post (darken, desaturate,
+	-- contrast, bloom: only on the screen of the attacker or the target, never a bystander's), a flat
+	-- floor shockwave (Ring), debris (Shards) and layered sounds from the uploaded clips (Key = a
+	-- Sounds entry; no new audio).
+	Heavy = {
+		HookConnect = { -- the hook bites
+			Stop = 0.12,
+			Shake = 0.7,
+			Zoom = 0.12,
+			Sounds = { { Key = "TN5", Volume = 1.3, Pitch = 0.8 }, { Key = "TN3", Volume = 0.6, Pitch = 0.7 } },
+		},
+		HookArrive = { -- the yanked target slams in at the Tank (pull end)
+			Stop = 0.1,
+			Shake = 0.9,
+			Zoom = 0.16,
+			Post = { Brightness = -0.12, Saturation = -0.35, Contrast = 0.35, Bloom = 0.9, Seconds = 0.3 },
+			Shards = 8,
+			Sounds = { { Key = "TN2", Volume = 1.2, Pitch = 0.7 }, { Key = "TN5", Volume = 0.7, Pitch = 0.6 } },
+		},
+		TitanLand = { -- TN8's landing
+			Stop = 0.14,
+			Shake = 1.4,
+			Zoom = 0.24,
+			Post = { Brightness = -0.18, Saturation = -0.45, Contrast = 0.45, Bloom = 1.3, Seconds = 0.5 },
+			Ring = { From = 2, To = 16, Seconds = 0.45 },
+			Shards = 16,
+			Sounds = { { Key = "TN4", Volume = 1.1, Pitch = 0.75 }, { Key = "TN6", Volume = 0.9, Pitch = 0.6 } },
+		},
+	} :: { [string]: any },
+
 	-- wind-up: a black orb wrapped in colour grows on each rod head before the strike
 	Windup = { OrbMax = 1.4, Light = true },
 	Trails = { Seconds = 0.35, Width = 1.2, CoreWidth = 0.55, Lifetime = 0.22 },
@@ -107,6 +160,8 @@ local TankFXConfig = {
 		Enabled = true,
 		Container = "KitArmor",
 		SparklePieces = { "Shoulder_L", "Shoulder_R", "Chest" },
+		-- no worn set (plain R15 hero): the same trims' places on the body
+		FallbackPieces = { "LeftUpperArm", "RightUpperArm", "UpperTorso" },
 		Sparkle = { Rate = 3, Lifetime = 0.7, Size = 0.18, Speed = 0.6 },
 		Motes = { Rate = 1.5, Lifetime = 2.2, Size = 0.45, Speed = 1.2 },
 		Wisps = { Rate = 2, Lifetime = 1.6, Size = 1.6, Transparency = 0.55 },

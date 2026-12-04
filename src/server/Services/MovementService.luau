@@ -131,7 +131,8 @@ function MovementService.moveTo(
 	height: number,
 	token: number,
 	onDone: ((Vector3, boolean) -> ())?,
-	passThrough: Model? -- ONE combatant this move may pass through (the warrior's lunge); nil = none
+	passThrough: Model?, -- ONE combatant this move may pass through (the warrior's lunge); nil = none
+	hang: number? -- the arc's top flatness (CombatConfig MovementDef.Hang); nil = 2, a parabola
 )
 	local root = getRoot(model)
 	if not root then
@@ -221,7 +222,8 @@ function MovementService.moveTo(
 		local alpha = if duration > 0 then math.clamp(elapsed / duration, 0, 1) else 1
 		local stopped = not ActionState.isCurrent(model, token) or root.Parent == nil
 		if not stopped then
-			local position = start:Lerp(finish, alpha) + Vector3.yAxis * (height * 4 * alpha * (1 - alpha))
+			local rise = 1 - math.abs(2 * alpha - 1) ^ (hang or 2) -- (2: the old 4 a (1 - a))
+			local position = start:Lerp(finish, alpha) + Vector3.yAxis * (height * rise)
 			model:PivotTo(CFrame.lookAt(position, position + direction))
 			if physical then
 				root.AssemblyLinearVelocity = Vector3.zero
@@ -318,7 +320,7 @@ function MovementService.perform(
 			local destination = model:GetPivot().Position + direction * distance
 			-- A ToTarget move (W9 leap) may reach its target's spot: it never stops short on it.
 			local passThrough = if def.ToTarget then target else nil
-			MovementService.moveTo(model, destination, def.Duration, def.Height, token, nil, passThrough)
+			MovementService.moveTo(model, destination, def.Duration, def.Height, token, nil, passThrough, def.Hang)
 		end
 	end
 	local delay = def.StartDelay or 0

@@ -120,6 +120,9 @@ function Tank.build(Choices: Choices): KitDef
 					ReleaseRecovery = Hook.Recovery,
 					MaxCarryDistance = Hook.MaxCarryDistance,
 					LiftHeight = Hook.LiftHeight,
+					PullDelay = Hook.PullDelay,
+					PullArc = Hook.PullArc,
+					LiftSeconds = Hook.LiftSeconds,
 				}
 				else nil,
 		},

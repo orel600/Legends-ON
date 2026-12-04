@@ -1,0 +1,82 @@
+{
+ "WB_Cut1": {
+  "Cols": 2,
+  "CellW": 276,
+  "CellH": 304,
+  "PerSheet": 6,
+  "Frames": 12,
+  "Fps": 30,
+  "SizePx": [
+   461,
+   507
+  ],
+  "AnchorPx": [
+   224.8,
+   287.3
+  ],
+  "KnightPx": 328.6,
+  "Images": [
+   "WB_Cut1_0.png",
+   "WB_Cut1_1.png"
+  ],
+  "Mirrors": [
+   "WB_Cut1_0_mirror.png",
+   "WB_Cut1_1_mirror.png"
+  ],
+  "Source": "warrior WB B look 2 t 0.270-0.670"
+ },
+ "WB_Cut2": {
+  "Cols": 2,
+  "CellW": 255,
+  "CellH": 310,
+  "PerSheet": 6,
+  "Frames": 11,
+  "Fps": 30,
+  "SizePx": [
+   425,
+   517
+  ],
+  "AnchorPx": [
+   234.8,
+   287.3
+  ],
+  "KnightPx": 328.6,
+  "Images": [
+   "WB_Cut2_0.png",
+   "WB_Cut2_1.png"
+  ],
+  "Mirrors": [
+   "WB_Cut2_0_mirror.png",
+   "WB_Cut2_1_mirror.png"
+  ],
+  "Source": "warrior WB B look 2 t 0.670-1.050"
+ },
+ "WB_Finisher": {
+  "Cols": 4,
+  "CellW": 256,
+  "CellH": 181,
+  "PerSheet": 20,
+  "Frames": 50,
+  "Fps": 30,
+  "SizePx": [
+   847,
+   600
+  ],
+  "AnchorPx": [
+   472.8,
+   287.3
+  ],
+  "KnightPx": 328.6,
+  "Images": [
+   "WB_Finisher_0.png",
+   "WB_Finisher_1.png",
+   "WB_Finisher_2.png"
+  ],
+  "Mirrors": [
+   "WB_Finisher_0_mirror.png",
+   "WB_Finisher_1_mirror.png",
+   "WB_Finisher_2_mirror.png"
+  ],
+  "Source": "warrior WB B look 2 t 1.050-2.700"
+ }
+}

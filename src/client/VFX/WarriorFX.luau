@@ -56,6 +56,13 @@ local trails: { [Model]: Trail } = setmetatable({}, { __mode = "k" }) :: any
 local markerHooked: { [AnimationTrack]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local predictedAt: number? = nil -- os.clock() of the local player's whoosh on input
 local currentAction: { [Model]: string } = setmetatable({}, { __mode = "k" }) :: any -- strike in progress
+-- A FromWindup flipbook started with the clip's windup, waiting for the clip's hit (onStrike syncs it)
+type Prestart = { actionId: string, name: string, sync: { hitClock: number? }, stop: () -> () }
+local prestarted: { [Model]: Prestart } = setmetatable({}, { __mode = "k" }) :: any
+-- The local player's windup take, started on input (WarriorFX.predict): its flipbook and start time
+local takeOnInput: { name: string, at: number }? = nil
+-- Until when a Warrior's last combo cut can still be followed by the next one (so a press is not cut 1)
+local comboOpenUntil: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
 local flipbookAction: { [Model]: string } = setmetatable({}, { __mode = "k" }) :: any -- its concept flipbook plays
 local stopCharge: (character: Model) -> ()
 
@@ -224,13 +231,14 @@ end
 
 -- Up to SoundLayersPerAction layers at `at` (fewer when `owner`'s action already spent some), never
 -- above SoundsAtOnce live Warrior sounds.
-local function playLayers(keys: { string }, at: Vector3, owner: Instance?): number
+local function playLayers(keys: { string }, at: Vector3, owner: Instance?, from: number?): number
 	local played = 0
 	local scale = timeScale()
 	local budget = soundBudget(owner)
 	local limit = if budget then budget.left else Cfg.Budget.SoundLayersPerAction
 	for _, key in keys do
-		if played >= limit or liveSounds >= Cfg.Budget.SoundsAtOnce then
+		local exact = Cfg.ExactSounds[key] == true
+		if not exact and (played >= limit or liveSounds >= Cfg.Budget.SoundsAtOnce) then
 			break
 		end
 		local id = pickVariant(key)
@@ -241,12 +249,16 @@ local function playLayers(keys: { string }, at: Vector3, owner: Instance?): numb
 			holder.WorldPosition = at
 			local sound = Instance.new("Sound")
 			sound.SoundId = id
-			sound.Volume = Cfg.SoundVolume
-			sound.PlaybackSpeed = (1 + (math.random() * 2 - 1) * Cfg.PitchJitter) * scale
+			sound.Volume = Cfg.SoundVolume * (Cfg.SoundVolumeScale[key] or 1)
+			local jitter = if exact then 0 else (math.random() * 2 - 1) * Cfg.PitchJitter
+			sound.PlaybackSpeed = (1 + jitter) * scale
 			sound.RollOffMode = Enum.RollOffMode.InverseTapered
 			sound.RollOffMinDistance = Cfg.SoundRollOff.Min
 			sound.RollOffMaxDistance = Cfg.SoundRollOff.Max
 			sound.Parent = holder
+			if from and from > 0 then
+				sound.TimePosition = from -- (joined late: the part already past is skipped)
+			end
 			liveSounds += 1
 			local done = false
 			local function finish()
@@ -262,7 +274,9 @@ local function playLayers(keys: { string }, at: Vector3, owner: Instance?): numb
 			-- Safety net: a sound that never loads still frees its slot.
 			Debris:AddItem(holder, 5)
 			holder.Destroying:Once(finish)
-			played += 1
+			if not exact then
+				played += 1
+			end
 		end
 	end
 	if budget then
@@ -628,6 +642,77 @@ local function pulse(spec: any)
 		TintColor = Color3.new(1, 1, 1),
 	}):Play()
 	Debris:AddItem(effect, seconds + Cfg.Budget.CleanupSlackSeconds)
+	if spec.Bloom then -- (12-04 impact pass: the sample's glow blooms over the frame)
+		local bloomName = name .. "Bloom"
+		local oldBloom = camera:FindFirstChild(bloomName)
+		if oldBloom then
+			oldBloom:Destroy()
+		end
+		local bloom = Instance.new("BloomEffect")
+		bloom.Name = bloomName
+		bloom.Intensity = spec.Bloom
+		bloom.Size = 40
+		bloom.Threshold = 0.8
+		bloom.Parent = camera
+		TweenService:Create(bloom, TweenInfo.new(seconds), { Intensity = 0 }):Play()
+		Debris:AddItem(bloom, seconds + Cfg.Budget.CleanupSlackSeconds)
+	end
+end
+
+-- A short FOV punch on THIS screen (12-04 impact pass: the sample's close camera): narrows by
+-- spec.Fov degrees (negative = in) and eases back over spec.Seconds. One at a time.
+local punchToken = 0
+local function punch(spec: any)
+	local camera = workspace.CurrentCamera
+	if not spec or not camera then
+		return
+	end
+	punchToken += 1
+	local token = punchToken
+	local seconds = spec.Seconds / timeScale()
+	local base = camera.FieldOfView
+	local started = os.clock()
+	local connection: RBXScriptConnection
+	connection = RunService.RenderStepped:Connect(function()
+		local t = (os.clock() - started) / seconds
+		if token ~= punchToken or t >= 1 then
+			connection:Disconnect()
+			if token == punchToken then
+				camera.FieldOfView = base
+			end
+			return
+		end
+		camera.FieldOfView = base + spec.Fov * (1 - t) * (1 - t)
+	end)
+end
+
+-- The Neon Toon look's inverted impact frames (FlipCfg.Invert): held for `frames` frames of the
+-- sample's clock, then gone. One at a time.
+local function invertFrame(frames: number)
+	local camera = workspace.CurrentCamera
+	local spec = FlipCfg.Invert
+	if not camera or not spec then
+		return
+	end
+	local old = camera:FindFirstChild(spec.Name)
+	if old then
+		old:Destroy()
+	end
+	local effect = Instance.new("ColorCorrectionEffect")
+	effect.Name = spec.Name
+	effect.Brightness = spec.Brightness
+	effect.Contrast = spec.Contrast
+	effect.Saturation = spec.Saturation
+	effect.Parent = camera
+	-- removed on the render step, not by Debris (Debris can run late: a 1-frame flash must stay 1 frame)
+	local endsAt = os.clock() + frames / spec.Fps / timeScale()
+	local connection: RBXScriptConnection
+	connection = RunService.RenderStepped:Connect(function()
+		if os.clock() >= endsAt or not effect.Parent then
+			connection:Disconnect()
+			effect:Destroy()
+		end
+	end)
 end
 
 -- A short camera shake on THIS screen when the local character is within spec.Studs of `at` (the
@@ -1081,7 +1166,19 @@ local function flipEvents(at: Vector3, owner: Model?, other: Instance?): Flipboo
 			Debris:AddItem(holder, event.Light.Seconds / timeScale() + Cfg.Budget.CleanupSlackSeconds)
 		elseif event.Pulse then
 			if owner == Players.LocalPlayer.Character then
-				pulse(event.Pulse) -- (the parrier's own screen only)
+				pulse(event.Pulse) -- (the owner's own screen only: the parrier, the WB attacker)
+			end
+		elseif event.Invert then
+			if owner == Players.LocalPlayer.Character then
+				invertFrame(event.Invert.Frames) -- (the attacker's own screen only)
+			end
+		elseif event.Punch then
+			if owner == Players.LocalPlayer.Character then
+				punch(event.Punch) -- (the attacker's own screen only)
+			end
+		elseif event.Stop then
+			if owner then
+				CharacterAnimator.hitStop(owner, event.Stop) -- a heavier freeze on the big hit
 			end
 		elseif event.Stars then
 			playStars(other)
@@ -1142,6 +1239,38 @@ local function onChargeState(character: Model)
 	})
 end
 
+-- Where a flipbook goes: its anchor point (the impact on the target in front, the feet, the chest),
+-- plus the feet and the flat facing.
+local function flipAnchor(character: Model, flipName: string, flipRoot: BasePart): (Vector3, Vector3, Vector3)
+	local spec = FlipCfg.Effects[flipName]
+	local feet = feetOf(character, flipRoot)
+	local flat = flipRoot.CFrame.LookVector * Vector3.new(1, 0, 1)
+	local look = if flat.Magnitude > 0.01 then flat.Unit else Vector3.zAxis
+	local at = feet
+	if spec.Anchor == "Impact" then
+		local px = Flipbook.studsPerPx(flipName)
+		at = feet + look * (FlipCfg.ImpactAheadPx * px) + Vector3.yAxis * (FlipCfg.ImpactUpPx * px)
+		-- on the target when there is one in front (QUINN 3.12: straight ahead landed beside the dummy)
+		local best = FlipCfg.TargetStuds
+		for _, model in CollectionService:GetTagged(CombatConfig.Tag) do
+			if model ~= character and model:IsA("Model") then
+				local pivot = if model.PrimaryPart then model.PrimaryPart.Position else model:GetPivot().Position
+				local offset = pivot - flipRoot.Position
+				local distance = offset.Magnitude
+				if distance < best and flat:Dot(offset) > 0 then
+					best = distance
+					at = pivot + Vector3.yAxis * FlipCfg.TargetChestUp
+				end
+			end
+		end
+	end
+	if spec.Anchor == "Chest" then
+		at = feet + Vector3.yAxis * (FlipCfg.KnightStuds * 0.5)
+	end
+	at += Vector3.yAxis * (spec.Up or 0)
+	return at, feet, look
+end
+
 local function onStrike(character: Model, actionId: string)
 	local swingName = recipesFor(actionId)
 	if not swingName then
@@ -1163,33 +1292,27 @@ local function onStrike(character: Model, actionId: string)
 	local flipped = false
 	local flipName = if action then Flipbook.forAction(actionId, action.ComboNext == nil) else nil
 	local flipRoot = character:FindFirstChild("HumanoidRootPart")
-	if flipName and flipRoot and flipRoot:IsA("BasePart") then
-		local spec = FlipCfg.Effects[flipName]
-		local feet = feetOf(character, flipRoot)
-		local flat = flipRoot.CFrame.LookVector * Vector3.new(1, 0, 1)
-		local look = if flat.Magnitude > 0.01 then flat.Unit else Vector3.zAxis
-		local at = feet
-		if spec.Anchor == "Impact" then
-			local px = Flipbook.studsPerPx(flipName)
-			at = feet + look * (FlipCfg.ImpactAheadPx * px) + Vector3.yAxis * (FlipCfg.ImpactUpPx * px)
-			-- on the target when there is one in front (QUINN 3.12: straight ahead landed beside the dummy)
-			local best = FlipCfg.TargetStuds
-			for _, model in CollectionService:GetTagged(CombatConfig.Tag) do
-				if model ~= character and model:IsA("Model") then
-					local pivot = if model.PrimaryPart then model.PrimaryPart.Position else model:GetPivot().Position
-					local offset = pivot - flipRoot.Position
-					local distance = offset.Magnitude
-					if distance < best and flat:Dot(offset) > 0 then
-						best = distance
-						at = pivot + Vector3.yAxis * FlipCfg.TargetChestUp
-					end
-				end
+	local pre = prestarted[character]
+	if action and action.ComboWindow then
+		comboOpenUntil[character] = os.clock()
+			+ (action.Active + action.Recovery + action.ComboWindow) / math.max(timeScale(), 1e-3)
+	else
+		comboOpenUntil[character] = nil
+	end
+	if pre and pre.actionId == actionId and pre.name == flipName then
+		-- started with the clip's windup (onPhase 1): this is the clip's hit, the recorded hit lands now
+		prestarted[character] = nil
+		pre.sync.hitClock = os.clock()
+		flipped = true
+	elseif flipName and flipRoot and flipRoot:IsA("BasePart") then
+		if pre then -- another action's sheet still waiting for its hit: never two sheets (or takes)
+			prestarted[character] = nil
+			if not pre.sync.hitClock then
+				pre.stop()
 			end
 		end
-		if spec.Anchor == "Chest" then
-			at = feet + Vector3.yAxis * (FlipCfg.KnightStuds * 0.5)
-		end
-		at += Vector3.yAxis * (spec.Up or 0)
+		local spec = FlipCfg.Effects[flipName]
+		local at, feet, look = flipAnchor(character, flipName, flipRoot)
 		stopCharge(character) -- (the Spin release takes over from the held charge)
 		-- WN1 pilot (WarriorLayers): the cut from the picked system; the concept's frames then only
 		-- keep the clock (sounds, shake, light) unless the Flipbook sample is picked.
@@ -1198,11 +1321,14 @@ local function onStrike(character: Model, actionId: string)
 		local mirrored = Flipbook.goesLeft(flipRoot.Position, flipRoot.Position + look * 5)
 		local stop = Flipbook.play(flipName, {
 			at = at,
+			look = look, -- (a Ground sheet lies on the floor along it)
 			timeScale = timeScale(),
 			mirrored = mirrored,
 			onEvent = flipEvents(at, character, nil),
 			follow = if spec.Follow then flipRoot else nil, -- (WN4 rides the dash)
 			hidden = layered and Layers.wn1Slash() ~= "Flipbook",
+			-- a FromWindup sheet without its windup start (no clip here): from its hit, which is now
+			startAt = if spec.FromWindup then spec.HitAt else nil,
 		})
 		flipped = stop ~= nil
 		if flipped and not layered then
@@ -1271,6 +1397,7 @@ local function onStrike(character: Model, actionId: string)
 	end
 	if local_ then
 		predictedAt = nil
+		takeOnInput = nil
 	end
 end
 
@@ -1307,7 +1434,100 @@ local function markersFor(actionId: string): boolean
 	return markersOn() and string.match(actionId, "^WarriorCombo%d+$") == nil
 end
 
+-- Phase 1 (the clip's windup starts): a FromWindup sheet starts so that its recorded hit falls on the
+-- clip's hit (now + the action's Windup): at HitAt - Windup into the sheet, or after Windup - HitAt
+-- when the windup is the longer one. It holds before its hit until onStrike (the clip's hit) syncs
+-- it. Its windup take starts LeadSeconds before that hit, from its first sample (the local player's
+-- may already have started on input, WarriorFX.predict).
+local function prestart(character: Model, actionId: string)
+	local action = Actions.get(actionId)
+	local root = character:FindFirstChild("HumanoidRootPart")
+	local name = if action then Flipbook.forAction(actionId, action.ComboNext == nil) else nil
+	local spec = if name then FlipCfg.Effects[name] else nil
+	if not action or not name or not spec or not spec.FromWindup or not root or not root:IsA("BasePart") then
+		return
+	end
+	local old = prestarted[character]
+	if old then
+		prestarted[character] = nil
+		if not old.sync.hitClock then
+			old.stop()
+		end
+	end
+	local windup = action.Windup or 0
+	local sync: { hitClock: number? } = { hitClock = nil }
+	local cancelled = false
+	local stopSheet: (() -> ())? = nil
+	local entry: Prestart
+	local function startSheet()
+		if cancelled then
+			return
+		end
+		local at, _, look = flipAnchor(character, name, root)
+		stopSheet = Flipbook.play(name, {
+			at = at,
+			look = look,
+			timeScale = timeScale(),
+			mirrored = Flipbook.goesLeft(root.Position, root.Position + look * 5),
+			onEvent = flipEvents(at, character, nil),
+			startAt = math.max(0, spec.HitAt - windup),
+			sync = sync,
+		})
+		if not stopSheet and prestarted[character] == entry then
+			prestarted[character] = nil -- (no sheet: the strike plays its regular look)
+		end
+	end
+	entry = {
+		actionId = actionId,
+		name = name,
+		sync = sync,
+		stop = function()
+			cancelled = true
+			if stopSheet then
+				stopSheet()
+			end
+		end,
+	}
+	prestarted[character] = entry
+	local delay = windup - spec.HitAt
+	if delay > 0 then
+		task.delay(delay, startSheet) -- (the clip's hit comes on real time)
+	else
+		startSheet()
+	end
+	local take = spec.Windup
+	if not take then
+		return
+	end
+	if character == Players.LocalPlayer.Character then
+		local onInput = takeOnInput
+		takeOnInput = nil
+		if onInput and onInput.name == name and os.clock() - onInput.at < 1 then
+			return -- (already playing since the press)
+		end
+	end
+	local wait = windup - take.LeadSeconds
+	if wait > 0 then
+		task.delay(wait, function()
+			if not cancelled then
+				playLayers({ take.Sound }, root.Position, character)
+			end
+		end)
+	else
+		playLayers({ take.Sound }, root.Position, character) -- (late by -wait: never skipped into)
+	end
+end
+
 local function onPhase(character: Model, actionId: string, phase: number, track: AnimationTrack?)
+	if phase == 1 and track and WarriorFX.owns(character, actionId) then
+		prestart(character, actionId)
+	elseif phase == 0 then
+		local pre = prestarted[character]
+		if pre and not pre.sync.hitClock then -- (the clip stopped before its hit: a stun, a cancel)
+			prestarted[character] = nil
+			pre.stop()
+		end
+	end
 	if phase == 1 and markersFor(actionId) and track and WarriorFX.owns(character, actionId) then
 		-- Armed from the windup: a one-clip action can reach its marker before phase 2 is announced.
 		trailOn(character, "", false)
@@ -1453,7 +1673,23 @@ function WarriorFX.predict(actionId: string)
 	local root = character:FindFirstChild("HumanoidRootPart")
 	local action = Actions.get(actionId)
 	local flipName = if action then Flipbook.forAction(actionId, action.ComboNext == nil) else nil
-	if flipName and FlipCfg.Effects[flipName].OwnSwingSound then
+	-- A fresh press (no combo cut open) is cut 1: a windup take that must start earlier than the
+	-- action's windup allows (LeadSeconds > Windup) starts now, on input, from its first sample.
+	local spec = if flipName then FlipCfg.Effects[flipName] else nil
+	local take = if spec and spec.FromWindup then spec.Windup else nil
+	local open = comboOpenUntil[character]
+	if
+		take
+		and action
+		and (open == nil or os.clock() > open)
+		and (action.Windup or 0) < take.LeadSeconds
+		and root
+		and root:IsA("BasePart")
+	then
+		takeOnInput = { name = flipName :: string, at = os.clock() }
+		playLayers({ take.Sound }, root.Position, character)
+	end
+	if spec and spec.OwnSwingSound then
 		return -- the concept flipbook plays its own whoosh at the strike
 	end
 	if swing and root and root:IsA("BasePart") then
@@ -1781,6 +2017,20 @@ function WarriorFX.start()
 	end
 	ReplicatedStorage:GetAttributeChangedSignal(USE_NEW_ATTRIBUTE):Connect(preloadSheets)
 	preloadSheets()
+	task.spawn(function()
+		local list: { Instance } = {}
+		for _, key in FlipCfg.PreloadSounds do
+			for _, id in (Cfg.Sounds :: any)[key] or {} do
+				local sound = Instance.new("Sound")
+				sound.SoundId = id
+				sound.Parent = SoundService -- (kept: the content stays resident)
+				table.insert(list, sound)
+			end
+		end
+		if #list > 0 then
+			game:GetService("ContentProvider"):PreloadAsync(list)
+		end
+	end)
 	-- Studio demo ("/dbg wfx demo"): the music low under the effects while it is on (Orel 3.12: the
 	-- music drowned the demo). The SoundGroup only; the player's saved music setting is untouched.
 	local function demoMusic()
