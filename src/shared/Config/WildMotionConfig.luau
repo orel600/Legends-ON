@@ -91,7 +91,8 @@ local WildMotionConfig = {
 		BankPerTurn = 0.08, -- degrees of roll per degree / s of turning
 		BankMax = 25,
 		DeathDrop = 1.5, -- units it falls when it dies, used only when no ground is found below it
-		DeathGroundGap = 0.3, -- studs between the lowest bone of the fallen bird and the ground (the mesh is thicker)
+		DeathGroundGap = 1.1, -- studs above the ground for the fallen pose's lowest bone (Asta 4.12: the mesh hangs ~0.55 below
+		-- the jaw bone, and the bone lands ~0.25 under the solved spot; 1.1 keeps the head just on the ground)
 	},
 }
 
