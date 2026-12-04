@@ -116,8 +116,11 @@ local ZoneMonsterConfig = {
 	-- Only on world bosses (model attribute WildBoss). An empty id = the code motion as before.
 	-- A clip plays INSTEAD of the code pose: while one plays, the code writes no bones.
 	BossClips = {
-		-- clip name -> uploaded animation id, e.g. BossHeavyWalk = 123, BossCataclysmTell = 456
-		AssetIds = {} :: { [string]: number },
+		-- clip name -> uploaded animation id (LegendsOn group, Orel's team, 4.12; root pose "char1")
+		AssetIds = {
+			BossHeavyWalk = 114033329624367, -- 1.6 s loop
+			BossCataclysmTell = 100535661224335, -- 2.3 s, fists hit at 1.9 s
+		} :: { [string]: number },
 		HeavyWalk = {
 			Name = "BossHeavyWalk",
 			NominalSpeed = 10, -- studs / s of the body at which the clip plays at speed 1 (tune in Studio)
