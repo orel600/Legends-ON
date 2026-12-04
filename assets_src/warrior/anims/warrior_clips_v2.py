@@ -58,6 +58,9 @@ for _n in ('Combo3_Hit1', 'Combo3_Hit2', 'Combo3_Hit3'):
     _k = CLIPS[_n]['keys']
     _k[0] = (_k[0][0], P(**READY)) + tuple(_k[0][2:])
     _k[-1] = (_k[-1][0], P(**READY)) + tuple(_k[-1][2:])
+# MAX 4.12: the Whirlwind charge also enters from the idle (it ends on COIL, which ChargeHold loops)
+_k = CLIPS['Whirlwind_ChargeStart']['keys']
+_k[0] = (_k[0][0], P(**READY)) + tuple(_k[0][2:])
 
 # ------------------------------------------------------------------ run (loop 0.6 s, two steps): sword arm held,
 # off arm pumping, body leaning into the run. legs(): stance > 0 = right foot back.
