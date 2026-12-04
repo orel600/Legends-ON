@@ -535,6 +535,11 @@ def windups(Ts, hits):
     return out
 
 
+# QUINN in game 5.12: the Mage's staff combo held both feet ~1 stud up (the sample's levitation) and the Tank's moves
+# hopped: those classes stay on the ground (the sample's vertical root is dropped), except the listed real leaps.
+GROUNDED = {'Mage': set(), 'Tank': {'TN8'}}
+
+
 def sanitize(frames):
     """some samples hide the hero by parking it far below the floor (MG5 teleport: y = -49): treat those frames as
     hidden at the last visible spot, so the clip doesn't fly underground"""
@@ -569,7 +574,10 @@ def retime_map(L0, src_hits, targets, hold=0.05):
     return L, tmap
 
 def build(mv, cls, retime=None):
-    fr0 = unwrap(sanitize(mv['frames'])); yaw0 = fr0[0].get('yaw', 0) or 0; p0 = np.array(fr0[0].get('pos', [0, 0, 0]), float)
+    fr0 = unwrap(sanitize(mv['frames']))
+    if GROUNDED.get(cls) is not None and mv.get('id') not in GROUNDED[cls]:
+        fr0 = [dict(o, pos=[o.get('pos', [0, 0, 0])[0], 0.0, o.get('pos', [0, 0, 0])[2]]) for o in fr0]
+    yaw0 = fr0[0].get('yaw', 0) or 0; p0 = np.array(fr0[0].get('pos', [0, 0, 0]), float)
     if retime:
         tg = retime if isinstance(retime, (list, tuple)) else [retime]
         src = [h[0] for h in mv['hits']][:len(tg)]
@@ -686,7 +694,7 @@ RIG_FILES = {'Warrior': 'warrior/anims/kfs/rest_frames_SwordFighterRig.json', 'T
              'Archer': 'archer/anims/rest_frames_ArcherRig.json', 'Mage': 'mage/anims/rest_frames_MageRig.json',
              'Assassin': 'assassin/anims/rest_frames_AssassinRig.json'}
 ANKLE_ABOVE = 0.37
-ANKLE_BY = {'Tank': 0.21}      # QUINN in game 4.12: the Tank's boots dipped 0.13 below the floor at 0.34
+ANKLE_BY = {'Tank': 0.57}      # QUINN in game 5.12: the Tank's standing ankle idles 0.57 over the floor      # QUINN in game 4.12: the Tank's boots dipped 0.13 below the floor at 0.34
 VISUAL = os.environ.get('VISUAL', '1') == '1'
 
 
@@ -741,6 +749,7 @@ def convert(dump, cls, ids=None, retime=None, suffix='', plan_d=False):
             elif isinstance(spec, (int, float)):
                 jobs = [(mid, mv, [spec + (h[0] - h0) for h in mv['hits']])]
         for jid, jmv, jrt in jobs:
+            jmv = dict(jmv, id=mid)
             convert_one(jid, jmv, jrt, cls, suffix, src_imp if jid == mid else [], dump, kfs, rootd, ren, out)
     return out
 
