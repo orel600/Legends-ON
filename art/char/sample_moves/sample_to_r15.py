@@ -288,6 +288,11 @@ def footwork(rigs, trk, n):
     spd = [math.hypot(trk[min(n - 1, i + 2)][0] - trk[max(0, i - 2)][0], trk[min(n - 1, i + 2)][1] - trk[max(0, i - 2)][1])
            / ((min(n - 1, i + 2) - max(0, i - 2)) / 60) for i in range(n)]
     grounded = [{s: nat[i][s][1] < ANKLE_H + 0.3 and tilt[i] < 0.35 and spd[i] < 6.0 for s in sides} for i in range(n)]
+    # QUINN in game 5.12 (WB finisher follow-through: both feet rose to 1.14 with no hop): unless the clip really
+    # leaves the ground (its pelvis rises, it flips, or the root dashes), the lower foot always stands.
+    for i, rg in enumerate(rigs):
+        if not any(grounded[i].values()) and rg.root[1] < 0.2 and tilt[i] < 0.35 and spd[i] < 6.0:
+            grounded[i][min(sides, key=lambda s: nat[i][s][1])] = True
     gw = {s: 1.0 for s in sides}; last = {s: (V(nat[0][s][0], ANKLE_H, nat[0][s][2]), yaws[0]) for s in sides}
     st = {s: dict(mode='planted', at=nat[0][s].copy(), yaw=yaws[0]) for s in sides}
     plan = []
