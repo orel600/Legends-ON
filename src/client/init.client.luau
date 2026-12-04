@@ -65,6 +65,9 @@ local GatherBag = require(script.GatherBag)
 local GatherJuice = require(script.GatherJuice)
 local GearPrompt = require(script.GearPrompt)
 local CapeSway = require(script.CapeSway)
+local PostGlow = require(script.PostGlow)
+local CharacterOutline = require(script.CharacterOutline)
+local AmbientMotion = require(script.AmbientMotion)
 local PerfProbe = require(script.PerfProbe)
 local CameraNudge = require(script.CameraNudge)
 local TeleportCamera = require(script.TeleportCamera)
@@ -213,6 +216,9 @@ startModule("LegendsBook", LegendsBook.start) -- the Legends Book: creatures, pl
 startModule("GearBag", GearBag.start) -- the gear bag: everything you found, tap to wear (thread "Gauche 5")
 startModule("WorldMap", WorldMap.start) -- the full world map: Menu > Map, the Map button / M, or tap the compass
 startModule("CapeSway", CapeSway.start) -- legend-set capes lean back as heroes run (thread "Luck 5")
+startModule("PostGlow", PostGlow.start) -- polish pass: bloom + sun rays per zone, day and night
+startModule("CharacterOutline", CharacterOutline.start) -- polish pass: thin tinted outlines on heroes and NPCs
+startModule("AmbientMotion", AmbientMotion.start) -- polish pass: leaves sway in the wind, water glints
 -- Own thread, as Nir wrote it: it samples once a minute forever, so nothing waits for it
 -- (startModule still reports if it throws). Real-device frame rate + memory (thread "Lucky 3").
 task.spawn(startModule, "PerfProbe", PerfProbe.start)
