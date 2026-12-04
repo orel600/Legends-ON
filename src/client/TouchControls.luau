@@ -3,6 +3,7 @@
 -- (the same functions the keyboard and gamepad use); hold intents release when the finger lifts,
 -- even if it slid off the button. Layout: ControlsConfig.Touch.
 
+local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -67,10 +68,10 @@ local function makeButton(spec: ControlsConfig.TouchButton, parent: Instance): T
 end
 
 -- Shows the painted icon for `label` when there is one, else the emoji text.
-local function setFace(button: TextButton, label: string): ()
+local function setFace(button: TextButton, label: string)
 	local face = button:FindFirstChild("Face") :: ImageLabel?
-	-- A sheet Roblox refused (moderation) never loads: then the emoji stays, never a blank button.
-	local painted = face ~= nil and IconConfig.apply(face, label) and IconConfig.sheetOk ~= false
+	-- IconConfig.apply says no once the sheet failed to load (refused by moderation): emoji then.
+	local painted = face ~= nil and IconConfig.apply(face, label)
 	if face then
 		face.Visible = painted
 	end
@@ -80,18 +81,6 @@ local function setFace(button: TextButton, label: string): ()
 	local stroke = button:FindFirstChildOfClass("UIStroke")
 	if stroke then
 		stroke.Enabled = not painted
-	end
-	if painted and face and IconConfig.sheetOk == nil then
-		task.delay(IconConfig.LoadTimeout, function()
-			if button.Parent and face.Parent and not face.IsLoaded and IconConfig.sheetOk == nil then
-				IconConfig.sheetOk = false
-				warn("[IconConfig] icon sheet did not load; buttons fall back to emoji")
-				setFace(button, label)
-				button.BackgroundTransparency = Touch.BackgroundTransparency
-			elseif face.IsLoaded then
-				IconConfig.sheetOk = true
-			end
-		end)
 	end
 end
 
@@ -253,6 +242,30 @@ function TouchControls.start(
 			if held == input and ended(input) then
 				finish()
 			end
+		end)
+	end
+
+	-- Ask Roblox for the icon sheet up front (Asta 3 on #229: a timer started behind the title
+	-- screen timed out, because a hidden image never loads). Only a real Failure (a refused sheet)
+	-- turns the buttons back to emoji; a slow load just shows the medallions late.
+	if IconConfig.Image ~= "" then
+		task.spawn(function()
+			ContentProvider:PreloadAsync({ IconConfig.Image }, function(_: string, status: Enum.AssetFetchStatus)
+				if status == Enum.AssetFetchStatus.Success then
+					IconConfig.sheetOk = true
+				elseif status == Enum.AssetFetchStatus.Failure and IconConfig.sheetOk ~= false then
+					IconConfig.sheetOk = false
+					warn("[IconConfig] icon sheet failed to load; buttons use emoji")
+					for _, button in buttons do
+						local label = button:GetAttribute("FaceLabel")
+						if type(label) == "string" then
+							setFace(button, label)
+						end
+						button.BackgroundColor3 = Touch.Color
+						button.BackgroundTransparency = Touch.BackgroundTransparency
+					end
+				end
+			end)
 		end)
 	end
 

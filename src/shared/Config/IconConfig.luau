@@ -17,9 +17,8 @@ local IconConfig = {
 	Columns = 6,
 	-- Touch buttons: how much darker the medallion gets while pressed.
 	PressedTint = Color3.fromRGB(190, 170, 130),
-	-- Seconds a touch button waits for the sheet; still not loaded = refused, back to emoji.
-	LoadTimeout = 8,
-	-- Runtime (client): nil = unknown, true = the sheet loaded, false = it never did.
+	-- Runtime (client, TouchControls preloads the sheet): nil = loading, true = loaded,
+	-- false = Roblox refused it (then every icon falls back to its emoji).
 	sheetOk = nil :: boolean?,
 }
 

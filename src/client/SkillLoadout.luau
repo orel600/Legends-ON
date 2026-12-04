@@ -218,6 +218,19 @@ function SkillLoadout.start()
 		b.Name = `Slot{slot}`
 		b.TextSize = 17
 		b.TextWrapped = true
+		-- the skill's medallion at the button's left (Asta 3 on #229: these still showed emoji)
+		local pad = Instance.new("UIPadding")
+		pad.PaddingLeft = UDim.new(0, 44)
+		pad.PaddingRight = UDim.new(0, 6)
+		pad.Parent = b
+		local face = Instance.new("ImageLabel")
+		face.Name = "Face"
+		face.BackgroundTransparency = 1
+		face.AnchorPoint = Vector2.new(0, 0.5)
+		face.Position = UDim2.new(0, -38, 0.5, 0)
+		face.Size = UDim2.fromOffset(34, 34)
+		face.Visible = false
+		face.Parent = b
 		slotButtons[slot] = b
 		b.Activated:Connect(function()
 			selected = slot
@@ -314,7 +327,15 @@ function SkillLoadout.start()
 			local info = SkillSlots.info(localPlayer:GetAttribute(SkillSlots.ATTRIBUTE_PREFIX .. slot), weapon)
 			local keyCode = ClassSkillConfig.Keys[slot]
 			local key = if UiKit.isTouch() or not keyCode then `{slot}` else keyCode.Name
-			slotButtons[slot].Text = if info then `[{key}]  {info.Icon} {info.DisplayName}` else `[{key}]  empty`
+			local b = slotButtons[slot]
+			local face = b:FindFirstChild("Face") :: ImageLabel?
+			local painted = face ~= nil and IconConfig.apply(face, if info then info.Icon else "✦")
+			if face then
+				face.Visible = painted
+			end
+			b.Text = if info
+				then (if painted then `[{key}]  {info.DisplayName}` else `[{key}]  {info.Icon} {info.DisplayName}`)
+				else `[{key}]  empty`
 			UiKit.style(slotButtons[slot], if slot == selected then "Gold" else "Plain")
 		end
 		local class = className()
