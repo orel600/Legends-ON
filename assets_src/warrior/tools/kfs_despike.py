@@ -1,5 +1,6 @@
 """Remove rotation spikes from an attack's KeyframeSequences (ARI, 4.12.2026).
-usage: py -3 kfs_despike.py <Prefix_Full.rbxmx> <windup_end_s> <strike_end_s> [max_step_deg=22] [--report]
+usage: py -3 kfs_despike.py <Prefix_Full.rbxmx> <windup_end_s> <strike_end_s> [max_step_deg=22] [--report] [--skip=Bone,..]
+       py -3 kfs_despike.py <StateClip.rbxmx> [--report]   (no phase clips to re-cut)
 Why: the clips are solved per frame (the weapon is aimed through the forearm roll + a limited wrist), and where the
 aim passes the far side of the rest direction the forearm's roll can flip by 40-170 deg in one 1/60 s frame (Nir 4.12:
 "a ~39 deg snap at the start of the first combo hit"). The weapon direction stays continuous, the arm mesh does not.
@@ -113,13 +114,21 @@ def despike(qs, ts, limit):
 
 
 def main():
-    full = sys.argv[1]; we, se = float(sys.argv[2]), float(sys.argv[3])
-    limit = float(sys.argv[4]) if len(sys.argv) > 4 and not sys.argv[4].startswith('--') else 22.0
+    args = [a for a in sys.argv[1:] if not a.startswith('--')]
+    skip = set()
+    for a in sys.argv[1:]:
+        if a.startswith('--skip='):
+            skip = set(a[7:].split(','))     # bones that legitimately turn fast (a whole-body spin on LowerTorso)
+    full = args[0]
+    we, se = (float(args[1]), float(args[2])) if len(args) >= 3 else (None, None)   # no phases: a state clip
+    limit = float(args[3]) if len(args) > 3 else 22.0
     tree, kfs = load(full)
     ts = [k[0] for k in kfs]; bones = sorted(set().union(*[set(k[1]) for k in kfs]))
     report = {}
     new = {}
     for bone in bones:
+        if bone in skip:
+            continue
         cfs = [k[1].get(bone) for k in kfs]
         if any(c is None for c in cfs):
             continue
@@ -131,16 +140,19 @@ def main():
             report[bone] = (round(before, 1), round(after, 1))
             new[bone] = q2
     print(os.path.basename(full), 'limit', limit, report or 'no spikes')
-    if '--report' in sys.argv or not new:
+    if '--report' in sys.argv or (not new and '--recut' not in sys.argv):
         return
     for bone, q2 in new.items():
         for (t, poses), q in zip(kfs, q2):
             set_q(poses[bone], q)
     tree.write(full, encoding='utf-8', xml_declaration=False)
     # re-cut the phase clips from the fixed Full: each phase keyframe at local time t is the Full's frame at t + offset
+    if we is None:
+        return
     byt = {round(t, 4): poses for t, poses in kfs}
     base = full[:-len('_Full.rbxmx')]
-    for part, off in (('Windup', 0.0), ('Strike', we), ('Recover', se)):
+    recut = new or {b: None for b in bones}     # --recut: copy every bone from the Full
+    for part, off in (('Windup', 0.0), ('Strike', round(we * 60) / 60), ('Recover', round(se * 60) / 60)):
         p = f'{base}_{part}.rbxmx'
         if not os.path.exists(p):
             continue
@@ -149,8 +161,8 @@ def main():
             src = byt.get(round(t + off, 4))
             if src is None:
                 raise SystemExit(f'{p}: no Full frame at {t + off:.4f}')
-            for bone in new:
-                if bone in poses:
+            for bone in recut:
+                if bone in poses and bone in src:
                     set_q(poses[bone], get_q(src[bone]))
         ptree.write(p, encoding='utf-8', xml_declaration=False)
         print('  re-cut', os.path.basename(p))
