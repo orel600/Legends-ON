@@ -20,6 +20,7 @@ local SkillSlots = require(ReplicatedStorage.Shared.Combat.SkillSlots)
 local Net = require(ReplicatedStorage.Shared.Net)
 local WarriorFX = require(script.Parent.VFX.WarriorFX)
 local TankFX = require(script.Parent.VFX.TankFX)
+local AssassinFX = require(script.Parent.VFX.AssassinFX)
 
 local Fx = ClassSkillConfig.Fx
 local SPARK = "rbxasset://textures/particles/sparkles_main.dds"
@@ -805,7 +806,8 @@ local function update(model: Model)
 		end
 	end
 	local ambushUntil = model:GetAttribute(ClassSkillConfig.AmbushAttribute)
-	local ambush = type(ambushUntil) == "number" and ambushUntil > serverNow()
+	-- (an Assassin's waiting look is AS5's recorded afterimage, AssassinFX)
+	local ambush = type(ambushUntil) == "number" and ambushUntil > serverNow() and not AssassinFX.ownsAmbush(model)
 	if ambush and not m.ambush then
 		local holder = holderFor(model, m)
 		if holder then
@@ -928,6 +930,7 @@ function ClassSkillFX.start()
 				and attacker:IsA("Model")
 				and not WarriorFX.owns(attacker, payload.actionId) -- the rebuilt Warrior skills (WarriorFX)
 				and not TankFX.owns(attacker, payload.actionId) -- the Tank's style-C skills (TankFX)
+				and not AssassinFX.owns(attacker, payload.actionId) -- the Assassin's AS5-AS7 (AssassinFX)
 			then
 				local aim = if typeof(payload.aim) == "Vector3" then payload.aim else nil
 				local target = if typeof(payload.target) == "Instance" and payload.target:IsA("Model")
@@ -980,7 +983,7 @@ function ClassSkillFX.start()
 				end
 			end
 			burst(payload.from, { color = Fx.PoisonColor, count = 16, speed = NumberRange.new(4, 9), life = 0.5 })
-		elseif k == "ClassAmbush" and typeof(payload.at) == "Vector3" then
+		elseif k == "ClassAmbush" and typeof(payload.at) == "Vector3" and not AssassinFX.ownsAmbush(nil) then
 			burst(
 				payload.at + Vector3.yAxis,
 				{ color = Color3.fromRGB(190, 120, 255), count = 18, speed = NumberRange.new(8, 14), life = 0.35 }

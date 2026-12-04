@@ -1,0 +1,929 @@
+--!strict
+-- The Assassin's attacks AS1-AS7, style C, crimson, in the picked "Neon Toon" look (Orel and Nir 4.12),
+-- played 1:1 from the sample: the sample's own drawing code recorded effect-only into flipbook sheets
+-- (tools/assassin-fx, data in AssassinFXSheets), with the sample's own sound clip on the same clock.
+-- Five systems:
+--   (2) Flipbook   the recorded effect on a camera-facing billboard (two recordings: the sample's side
+--                  camera and behind the hero; the one closer to the player's camera plays, mirrored to
+--                  the hero's facing)
+--   (3) Trails     the sample's blade trails (white core -> crimson, black twin) on the real daggers
+--   (1) Particles  the sample's wind-up glints on the blade tips
+--   (4) Meshes     the sample's 3D toon volumes (crowns, cups, jagged rings, spikes) are recorded inside
+--                  the flipbook from their own geometry; each clip fades out with TweenService
+--   (5) Post       the sample's per-frame grading (ColorCorrection: saturation, contrast, tint, the two
+--                  inverted frames of a big hit), punch zoom, kick and shake on the local camera, + a light
+-- Driven by the server's CombatEvents (nothing is sent):
+--   AttackStarted (owned action)     -> the move's clip, synced so the sample's hit lands on Active
+--   ActionState "Charging" (Backstab) -> AS2's clip starts with the charge
+--   Hit                              -> hit-stop; a Shadow Step hold turns into the ambush strike
+-- Client only and cosmetic. A move whose sheets are not uploaded yet is not owned (the old look plays).
+
+local CollectionService = game:GetService("CollectionService")
+local ContentProvider = game:GetService("ContentProvider")
+local Debris = game:GetService("Debris")
+local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+local Cfg = require(ReplicatedStorage.Shared.Config.AssassinFXConfig)
+local Sheets = require(ReplicatedStorage.Shared.Config.AssassinFXSheets)
+local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
+local ClassSkillConfig = require(ReplicatedStorage.Shared.Config.ClassSkillConfig)
+local Kits = require(ReplicatedStorage.Shared.Kits)
+local Net = require(ReplicatedStorage.Shared.Net)
+
+type Wrap = Cfg.Wrap
+
+type Clip = {
+	move: string,
+	spec: any,
+	view: any,
+	mirrored: boolean,
+	character: Model,
+	holder: Part,
+	image: ImageLabel,
+	light: PointLight?,
+	sound: Sound?,
+	t: number,
+	rate: number,
+	syncAt: number?, -- the rate goes back to 1 here
+	limit: number?, -- the clock stops here: held (hold = true) or faded out
+	hold: boolean,
+	holdUntil: number, -- os.clock() when a hold gives up
+	post: boolean, -- the local player sees its grading and camera
+	shown: number,
+	alive: boolean,
+}
+
+local AssassinFX = {}
+
+local folder: Folder? = nil
+local clips: { Clip } = {}
+local active: { [Model]: { [string]: Clip } } = setmetatable({}, { __mode = "k" }) :: any
+local hooked: { [Model]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+local grade: ColorCorrectionEffect? = nil
+local cam = { zoom = 0, kick = 0, shake = 0, baseFov = nil :: number? }
+local preloaded = false
+
+-- helpers ------------------------------------------------------------------------------------------
+
+local function fxFolder(): Folder
+	if folder and folder.Parent then
+		return folder
+	end
+	local f = Instance.new("Folder")
+	f.Name = "AssassinFX"
+	f.Parent = workspace
+	folder = f
+	return f
+end
+
+local function playerOf(model: Instance?): Player?
+	if typeof(model) == "Instance" and model:IsA("Model") then
+		return Players:GetPlayerFromCharacter(model)
+	end
+	return nil
+end
+
+local function isAssassin(model: Instance?): boolean
+	local player = playerOf(model)
+	return player ~= nil and player:GetAttribute("Class") == "Assassin"
+end
+
+-- every sheet of both recordings has an uploaded id
+local function complete(move: string): boolean
+	local spec = (Sheets :: any)[move]
+	if not spec then
+		return false
+	end
+	for _, view in spec.Views do
+		if #view.Sheets == 0 then
+			return false
+		end
+		for _, id in view.Sheets do
+			if id == "" then
+				return false
+			end
+		end
+	end
+	return true
+end
+
+function AssassinFX.owns(attacker: Instance?, actionId: unknown): boolean
+	if not Cfg.Enabled or type(actionId) ~= "string" then
+		return false
+	end
+	local move = Cfg.Moves[actionId]
+	return move ~= nil and complete(move) and isAssassin(attacker)
+end
+
+-- True when AssassinFX plays this "Hit" (the legacy impact and hit sound skip it).
+function AssassinFX.ownsHit(payload: { [string]: any }): boolean
+	return payload.lingering ~= true and AssassinFX.owns(payload.attacker, payload.actionId)
+end
+
+-- True when the Shadow Step ambush (and its waiting look) is drawn here, not by ClassSkillFX.
+function AssassinFX.ownsAmbush(model: Instance?): boolean
+	return Cfg.Enabled and complete("AS5") and (model == nil or isAssassin(model))
+end
+
+-- the live colours from the armour colourway (character, then player, then the default)
+function AssassinFX.wrapFor(model: Instance?): Wrap
+	local name: any = nil
+	if typeof(model) == "Instance" then
+		name = model:GetAttribute(Cfg.ColorwayAttribute)
+		local player = playerOf(model)
+		if name == nil and player then
+			name = player:GetAttribute(Cfg.ColorwayAttribute)
+		end
+	end
+	local wrap = if type(name) == "string" then Cfg.Wraps[string.lower(name)] else nil
+	return wrap or Cfg.Wraps[Cfg.DefaultColorway]
+end
+
+local function quality(): (boolean, boolean, boolean)
+	local phone = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+	local level = if phone then Cfg.AutomaticQualityPhone else Cfg.AutomaticQuality
+	pcall(function()
+		local saved = UserSettings():GetService("UserGameSettings").SavedQualityLevel.Value
+		if type(saved) == "number" and saved > 0 then
+			level = saved
+		end
+	end)
+	for _, tier in Cfg.Quality do
+		if level <= tier.Max then
+			return tier.HalfRate, tier.Lights, tier.Glints
+		end
+	end
+	return false, true, true
+end
+
+local function rootOf(model: Instance?): BasePart?
+	if typeof(model) == "Instance" and model:IsA("Model") then
+		local root = model:FindFirstChild("HumanoidRootPart")
+		if root and root:IsA("BasePart") then
+			return root
+		end
+		local primary = model.PrimaryPart
+		if primary then
+			return primary
+		end
+	end
+	return nil
+end
+
+local rayParams = RaycastParams.new()
+rayParams.FilterType = Enum.RaycastFilterType.Exclude
+
+-- the floor under a point (or the point dropped 3 studs)
+local function ground(at: Vector3): Vector3
+	local ignore: { Instance } = { fxFolder() }
+	for _, player in Players:GetPlayers() do
+		if player.Character then
+			table.insert(ignore, player.Character)
+		end
+	end
+	rayParams.FilterDescendantsInstances = ignore
+	local hit = workspace:Raycast(at + Vector3.yAxis * 2, Vector3.yAxis * -14, rayParams)
+	return if hit then hit.Position else at - Vector3.yAxis * 3
+end
+
+local function tween(instance: Instance, seconds: number, goal: { [string]: any })
+	local t =
+		TweenService:Create(instance, TweenInfo.new(seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), goal)
+	t:Play()
+	return t
+end
+
+local function involvesLocal(...: Instance?): boolean
+	local me = Players.LocalPlayer.Character
+	for _, m in { ... } do
+		if m ~= nil and m == me then
+			return true
+		end
+	end
+	return false
+end
+
+local function near(at: Vector3, range: number): boolean
+	local camera = workspace.CurrentCamera
+	return camera ~= nil and (camera.Focus.Position - at).Magnitude <= range
+end
+
+local function windupSeconds(actionId: string): number
+	local kit: any = Kits.get("Assassin")
+	local action = if kit and kit.Actions then kit.Actions[actionId] else nil
+	if action and type(action.Windup) == "number" then
+		return action.Windup
+	end
+	for _, skill in ClassSkillConfig.Skills do
+		if skill.Id == actionId and type(skill.Action.Windup) == "number" then
+			return skill.Action.Windup
+		end
+	end
+	return 0.15
+end
+
+-- a model in front of the hero that can be the move's target (the payload's, else the nearest ahead)
+local function targetAhead(character: Model, given: Instance?): Model?
+	if typeof(given) == "Instance" and given:IsA("Model") and rootOf(given) then
+		return given
+	end
+	local root = rootOf(character)
+	if not root then
+		return nil
+	end
+	local forward = root.CFrame.LookVector * Vector3.new(1, 0, 1)
+	forward = if forward.Magnitude > 0.01 then forward.Unit else Vector3.zAxis
+	local best, bestD = nil, Cfg.TargetStuds
+	for _, model in CollectionService:GetTagged(CombatConfig.Tag) do
+		if model:IsA("Model") and model ~= character and not playerOf(model) then
+			local r = rootOf(model)
+			if r then
+				local to = (r.Position - root.Position) * Vector3.new(1, 0, 1)
+				local d = to.Magnitude
+				if d < bestD and d > 0.1 and to.Unit:Dot(forward) >= Cfg.TargetCone then
+					best, bestD = model, d
+				end
+			end
+		end
+	end
+	return best
+end
+
+-- FLIPBOOK -----------------------------------------------------------------------------------------
+
+-- Where the move's anchor sits in the world, and the hero's forward at the start.
+local function anchorFor(spec: any, character: Model, target: Model?): (Vector3?, Vector3)
+	local root = rootOf(character)
+	if not root then
+		return nil, Vector3.zAxis
+	end
+	local forward = root.CFrame.LookVector * Vector3.new(1, 0, 1)
+	forward = if forward.Magnitude > 0.01 then forward.Unit else Vector3.zAxis
+	local u = Cfg.UnitStuds
+	local troot = if spec.AnchorOn == "target" then rootOf(target) else nil
+	if troot then
+		local to = (troot.Position - root.Position) * Vector3.new(1, 0, 1)
+		if to.Magnitude > 0.5 then
+			forward = to.Unit
+		end
+		return ground(troot.Position) + Vector3.yAxis * spec.Anchor.Y * u, forward
+	end
+	local right = forward:Cross(Vector3.yAxis)
+	local start: Vector3 = spec.Start
+	local a: Vector3 = spec.Anchor
+	local at = ground(root.Position)
+		+ forward * (a.X - start.X) * u
+		+ right * (a.Z - start.Z) * u
+		+ Vector3.yAxis * a.Y * u
+	return at, forward
+end
+
+-- side (the sample's camera) or back (behind the hero), and mirrored to the hero's facing on screen
+local function viewFor(forward: Vector3): (string, boolean)
+	local camera = workspace.CurrentCamera
+	if not camera then
+		return "side", false
+	end
+	local look = camera.CFrame.LookVector * Vector3.new(1, 0, 1)
+	look = if look.Magnitude > 0.01 then look.Unit else forward
+	local d = look:Dot(forward)
+	if math.abs(d) >= Cfg.BackViewDot then
+		return "back", d < 0
+	end
+	return "side", forward:Dot(camera.CFrame.RightVector) < 0
+end
+
+local function makeSound(spec: any, at: Part, from: number): Sound?
+	if not spec.Sound or spec.Sound <= 0 then
+		return nil
+	end
+	local s = Instance.new("Sound")
+	s.SoundId = `rbxassetid://{spec.Sound}`
+	s.Volume = Cfg.Sound.Volume
+	s.RollOffMaxDistance = Cfg.Sound.Range
+	s.Parent = at
+	s.TimePosition = math.max(0, from)
+	s:Play()
+	return s
+end
+
+local function stopClip(c: Clip, fade: number?)
+	if not c.alive then
+		return
+	end
+	c.alive = false
+	local byMove = active[c.character]
+	if byMove and byMove[c.move] == c then
+		byMove[c.move] = nil
+	end
+	local seconds = fade or 0
+	if seconds > 0 then
+		tween(c.image, seconds, { ImageTransparency = 1 })
+		if c.sound then
+			tween(c.sound, seconds, { Volume = 0 })
+		end
+		Debris:AddItem(c.holder, seconds + 0.05)
+	else
+		c.holder:Destroy()
+	end
+end
+
+-- Starts a move's clip at sample time `from` (seconds), pinned at the anchor.
+local function startClip(move: string, character: Model, target: Model?, from: number): Clip?
+	local spec = (Sheets :: any)[move]
+	if not spec then
+		return nil
+	end
+	local at, forward = anchorFor(spec, character, target)
+	if not at then
+		return nil
+	end
+	local old = active[character] and active[character][move]
+	if old then
+		stopClip(old, 0.05)
+	end
+	local viewName, mirrored = viewFor(forward)
+	local view = spec.Views[viewName]
+	local s = Cfg.UnitStuds / view.PxPerUnit -- studs per pixel
+	local w, h = view.SizePx.X, view.SizePx.Y
+	local dx = (w / 2 - view.AnchorPx.X) * s
+	local dy = (view.AnchorPx.Y - h / 2) * s
+
+	local holder = Instance.new("Part")
+	holder.Name = "AssassinFX_" .. move
+	holder.Anchored = true
+	holder.CanCollide = false
+	holder.CanQuery = false
+	holder.CanTouch = false
+	holder.CastShadow = false
+	holder.Transparency = 1
+	holder.Size = Vector3.one * 0.2
+	holder.CFrame = CFrame.new(at)
+
+	local gui = Instance.new("BillboardGui")
+	gui.Size = UDim2.fromScale(w * s, h * s)
+	gui.StudsOffset = Vector3.new(if mirrored then -dx else dx, dy, 0)
+	gui.AlwaysOnTop = true -- the sample draws its effects over the fighters
+	gui.LightInfluence = 0
+	gui.MaxDistance = Cfg.MaxDistance
+	gui.ResetOnSpawn = false
+	gui.Adornee = holder
+	gui.Parent = holder
+
+	local image = Instance.new("ImageLabel")
+	image.BackgroundTransparency = 1
+	image.Size = UDim2.fromScale(1, 1)
+	image.ImageRectSize = Vector2.new(if mirrored then -view.CellW else view.CellW, view.CellH)
+	image.Visible = false
+	image.Parent = gui
+
+	local _, lights = quality()
+	local light: PointLight? = nil
+	if lights then
+		local l = Instance.new("PointLight")
+		l.Brightness = 0
+		l.Range = Cfg.Post.LightRange
+		l.Shadows = false
+		l.Parent = holder
+		light = l
+	end
+	holder.Parent = fxFolder()
+
+	local c: Clip = {
+		move = move,
+		spec = spec,
+		view = view,
+		mirrored = mirrored,
+		character = character,
+		holder = holder,
+		image = image,
+		light = light,
+		sound = makeSound(spec, holder, from),
+		t = from,
+		rate = 1,
+		syncAt = nil,
+		limit = nil,
+		hold = false,
+		holdUntil = 0,
+		post = involvesLocal(character, target) or near(at, Cfg.Post.Range),
+		shown = -1,
+		alive = true,
+	}
+	active[character] = active[character] or {}
+	active[character][move] = c
+	table.insert(clips, c)
+	return c
+end
+
+local function showFrame(c: Clip, rel: number, halfRate: boolean)
+	local view = c.view
+	if halfRate then
+		rel -= rel % 2
+	end
+	if rel == c.shown then
+		return
+	end
+	c.shown = rel
+	local slot = if rel % 2 == 0 then rel // 2 else view.EvenCount + (rel - 1) // 2
+	local sheet = view.Sheets[slot // view.PerSheet + 1]
+	local cell = slot % view.PerSheet
+	c.image.Image = sheet or ""
+	c.image.ImageRectOffset =
+		Vector2.new((cell % view.Cols + (if c.mirrored then 1 else 0)) * view.CellW, (cell // view.Cols) * view.CellH)
+	c.image.Visible = sheet ~= nil
+end
+
+-- LIVE LAYERS ON THE DAGGERS -------------------------------------------------------------------------
+
+local function bladeParts(character: Model): { BasePart }
+	local list = {}
+	for _, name in Cfg.BladeModels do
+		local model = character:FindFirstChild(name, true)
+		local best: BasePart? = nil
+		if model then
+			local candidates = if model:IsA("BasePart") then { model :: Instance } else model:GetDescendants()
+			for _, d in candidates do
+				if d:IsA("BasePart") and (best == nil or d.Size.Magnitude > (best :: BasePart).Size.Magnitude) then
+					best = d
+				end
+			end
+		end
+		if best then
+			table.insert(list, best)
+		end
+	end
+	if #list == 0 then -- the placeholder blades (KitVisuals)
+		local weapon = character:FindFirstChild("KitWeapon")
+		if weapon then
+			for _, d in weapon:GetChildren() do
+				if d:IsA("BasePart") and d.Name == "Blade" then
+					table.insert(list, d)
+				end
+			end
+		end
+	end
+	return list
+end
+
+-- the long axis of a part, as a local offset to its far end
+local function longAxis(part: BasePart): Vector3
+	local s = part.Size
+	if s.X >= s.Y and s.X >= s.Z then
+		return Vector3.new(s.X / 2, 0, 0)
+	elseif s.Y >= s.Z then
+		return Vector3.new(0, s.Y / 2, 0)
+	end
+	return Vector3.new(0, 0, s.Z / 2)
+end
+
+local trailsOf: { [Model]: { Trail } } = setmetatable({}, { __mode = "k" }) :: any
+
+-- The sample's bladeTrails() in style C: a white-core -> crimson trail along each blade with a black twin.
+local function bladeTrails(character: Model, seconds: number, wrap: Wrap)
+	local list = trailsOf[character]
+	if not list or #list == 0 or not list[1].Parent then
+		list = {}
+		for _, part in bladeParts(character) do
+			local axis = longAxis(part)
+			local function pair(width: number, name: string): (Attachment, Attachment)
+				local side = Vector3.new(0, 0, 0)
+				-- across the blade's width: the axis that is not the long one
+				if axis.X ~= 0 then
+					side = Vector3.new(0, width / 2, 0)
+				else
+					side = Vector3.new(width / 2, 0, 0)
+				end
+				local a = Instance.new("Attachment")
+				a.Name = name .. "A"
+				a.Position = axis * 0.9 + side
+				a.Parent = part
+				local b = Instance.new("Attachment")
+				b.Name = name .. "B"
+				b.Position = -axis * 0.1 - side
+				b.Parent = part
+				return a, b
+			end
+			local a0, a1 = pair(Cfg.Trails.Width, "AssassinTrail")
+			local c0, c1 = pair(Cfg.Trails.CoreWidth, "AssassinTrailCore")
+			local glow = Instance.new("Trail")
+			glow.Attachment0 = a0
+			glow.Attachment1 = a1
+			glow.Lifetime = Cfg.Trails.Lifetime
+			glow.LightEmission = 1
+			glow.LightInfluence = 0
+			glow.Transparency = NumberSequence.new(0.05, 1)
+			glow.Enabled = false
+			glow.Parent = part
+			local core = Instance.new("Trail")
+			core.Attachment0 = c0
+			core.Attachment1 = c1
+			core.Lifetime = Cfg.Trails.Lifetime * 0.85
+			core.Color = ColorSequence.new(Cfg.Black)
+			core.LightEmission = 0
+			core.LightInfluence = 0
+			core.Transparency = NumberSequence.new(0.1, 1)
+			core.Enabled = false
+			core:SetAttribute("Core", true)
+			core.Parent = part
+			table.insert(list, glow)
+			table.insert(list, core)
+		end
+		trailsOf[character] = list
+	end
+	for _, t in list do
+		if t:GetAttribute("Core") ~= true then
+			t.Color = ColorSequence.new(wrap.Core, wrap.Main)
+		end
+		t.Enabled = true
+	end
+	task.delay(seconds, function()
+		for _, t in list do
+			t.Enabled = false
+		end
+	end)
+end
+
+-- the sample's wind-up in style C: white shards gathering on each blade tip
+local function glints(character: Model, wrap: Wrap)
+	local _, _, on = quality()
+	if not on then
+		return
+	end
+	for _, part in bladeParts(character) do
+		local a = Instance.new("Attachment")
+		a.Position = longAxis(part) * 0.9
+		a.Parent = part
+		local e = Instance.new("ParticleEmitter")
+		e.Enabled = false
+		e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		e.Color = ColorSequence.new(wrap.Core, wrap.Main)
+		e.Size = NumberSequence.new(Cfg.Glints.Size, 0)
+		e.Lifetime = NumberRange.new(Cfg.Glints.Lifetime)
+		e.Speed = NumberRange.new(-Cfg.Glints.Speed) -- inward
+		e.SpreadAngle = Vector2.new(180, 180)
+		e.LightEmission = 1
+		e.LightInfluence = 0
+		e.Parent = a
+		e:Emit(Cfg.Glints.Count)
+		Debris:AddItem(a, Cfg.Glints.Lifetime + 0.1)
+	end
+end
+
+-- HIT-STOP ---------------------------------------------------------------------------------------------
+
+local function animatorTracks(model: Instance?): { AnimationTrack }
+	local list = {}
+	if typeof(model) == "Instance" then
+		for _, d in model:GetDescendants() do
+			if d:IsA("Animator") then
+				for _, track in d:GetPlayingAnimationTracks() do
+					table.insert(list, track)
+				end
+			end
+		end
+	end
+	return list
+end
+
+local function hitStop(big: boolean, ...: Instance?)
+	if not Cfg.HitStop.Enabled then
+		return
+	end
+	local seconds = if big then Cfg.HitStop.Big else Cfg.HitStop.Small
+	local saved: { [AnimationTrack]: number } = {}
+	for _, model in { ... } do
+		for _, track in animatorTracks(model) do
+			if saved[track] == nil and track.Speed > 0.2 then
+				saved[track] = track.Speed
+				track:AdjustSpeed(Cfg.HitStop.Speed)
+			end
+		end
+	end
+	task.delay(seconds, function()
+		for track, speed in saved do
+			if track.IsPlaying and math.abs(track.Speed - Cfg.HitStop.Speed) < 1e-3 then
+				track:AdjustSpeed(speed)
+			end
+		end
+	end)
+end
+
+-- THE CLOCK ----------------------------------------------------------------------------------------------
+
+local function step(dt: number)
+	local halfRate = quality()
+	local sat, con, bri, tintAmt, inv = 1, 1, 0, 0, 0
+	local tint = Color3.new(1, 1, 1)
+	local zoom, kick, shake = 0, 0, 0
+	local now = os.clock()
+	for i = #clips, 1, -1 do
+		local c = clips[i]
+		if not c.alive or not c.holder.Parent then
+			c.alive = false
+			table.remove(clips, i)
+			continue
+		end
+		local nextT = c.t + dt * c.rate
+		local sync = c.syncAt
+		if sync and nextT >= sync then
+			c.rate = 1
+			c.syncAt = nil
+		end
+		local limit = c.limit
+		if limit and nextT >= limit then
+			nextT = limit
+			if not c.hold or now >= c.holdUntil then
+				stopClip(c, if c.move == "AS1" then Cfg.Sync.AS1.FadeSeconds else 0.15)
+				continue
+			end
+		end
+		c.t = nextT
+		local view, spec = c.view, c.spec
+		local frame = math.floor(c.t * spec.Fps)
+		local rel = frame - view.First
+		if rel >= view.Count then
+			stopClip(c)
+			continue
+		end
+		if rel >= 0 then
+			showFrame(c, rel, halfRate)
+		end
+		local g = spec.Grade
+		local k = math.clamp(frame + 1, 1, #g.Sat)
+		if c.light then
+			c.light.Brightness = g.Light[k] * Cfg.Post.LightScale
+			c.light.Color = Color3.fromHex(g.LightColor[k])
+		end
+		if c.post then
+			sat = math.min(sat, g.Sat[k])
+			con = math.max(con, g.Con[k])
+			bri = math.min(bri, g.Bri[k])
+			inv = math.max(inv, g.Inv[k])
+			if g.TintAmt[k] > tintAmt then
+				tintAmt = g.TintAmt[k]
+				tint = Color3.fromHex(g.Tint[k])
+			end
+			zoom = math.max(zoom, g.Zoom[k])
+			kick = math.max(kick, g.Kick[k])
+			shake = math.max(shake, g.Shake[k])
+		end
+	end
+	if grade then
+		if inv >= 0.5 then
+			grade.Contrast = -2 -- (c - 0.5) * -1 + 0.5: the inverted impact frame
+			grade.Saturation = 0
+			grade.Brightness = 0
+			grade.TintColor = Color3.new(1, 1, 1)
+		else
+			grade.Saturation = sat - 1
+			grade.Contrast = con - 1
+			grade.Brightness = bri
+			local hot = Color3.new(math.min(1, tint.R * 1.6), math.min(1, tint.G * 1.6), math.min(1, tint.B * 1.6))
+			grade.TintColor = Color3.new(1, 1, 1):Lerp(hot, tintAmt)
+		end
+		grade.Enabled = #clips > 0
+	end
+	cam.zoom, cam.kick, cam.shake = zoom, kick, shake * Cfg.Post.ShakeScale
+end
+
+local function cameraStep()
+	local camera = workspace.CurrentCamera
+	if not camera then
+		return
+	end
+	if cam.kick > 0.001 then
+		camera.CFrame *= CFrame.new(0, -cam.kick * 0.35 * Cfg.UnitStuds, -cam.kick * Cfg.Post.KickStuds)
+	end
+	if cam.shake > 0.001 then
+		local t = os.clock()
+		local s = cam.shake * Cfg.UnitStuds
+		camera.CFrame *= CFrame.new(math.sin(t * 91) * s, math.sin(t * 73 + 1) * s * 0.7, 0)
+	end
+	if cam.zoom > 0.001 then
+		if cam.baseFov == nil then
+			cam.baseFov = camera.FieldOfView
+		end
+		camera.FieldOfView = (cam.baseFov :: number) * (1 - cam.zoom)
+	elseif cam.baseFov ~= nil then
+		camera.FieldOfView = cam.baseFov :: number
+		cam.baseFov = nil
+	end
+end
+
+-- EVENTS -------------------------------------------------------------------------------------------------
+
+local function onAttackStarted(payload: { [string]: any })
+	local attacker, actionId = payload.attacker, payload.actionId
+	if not AssassinFX.owns(attacker, actionId) then
+		return
+	end
+	local character = attacker :: Model
+	local move = Cfg.Moves[actionId]
+	local lead = windupSeconds(actionId)
+	local wrap = AssassinFX.wrapFor(character)
+	local target = targetAhead(character, payload.target)
+	if move == "AS1" or move == "AS2" or move == "AS5" or move == "AS7" then
+		bladeTrails(character, lead + Cfg.Trails.After, wrap)
+		glints(character, wrap)
+	end
+	local byMove = active[character]
+	local current = byMove and byMove[move]
+	if move == "AS1" then
+		local sync = Cfg.Sync.AS1
+		local stab = tonumber(string.match(actionId, "(%d+)$")) or 1
+		local at = sync.Steps[stab] or sync.Steps[1]
+		local c = if current
+				and current.alive
+				and stab > 1
+			then current
+			else startClip(move, character, target, at - lead)
+		if not c then
+			return
+		end
+		if math.abs(c.t - (at - lead)) > 0.08 then
+			c.t = at - lead
+			if c.sound then
+				c.sound.TimePosition = math.max(0, c.t)
+			end
+		end
+		local nextAt = sync.Steps[stab + 1]
+		c.limit = if nextAt then nextAt - lead + sync.Grace else nil
+		c.hold = false
+	elseif move == "AS2" then
+		local hit = Cfg.Sync.AS2.Hit
+		if current and current.alive then
+			-- the charge clip: reach the stab exactly on Active, then play on at 1x
+			current.rate = math.clamp((hit - current.t) / math.max(lead, 0.03), 0.5, 4)
+			current.syncAt = hit
+			current.limit = nil
+			current.hold = false
+		else
+			startClip(move, character, target, hit - lead)
+		end
+	elseif move == "AS5" then
+		local sync = Cfg.Sync.AS5
+		local c = startClip(move, character, target, sync.Hit - lead)
+		if c then
+			c.limit = sync.HoldAt
+			c.hold = true
+			c.holdUntil = os.clock() + (sync.HoldAt - c.t) + sync.HoldSeconds
+		end
+	else
+		local sync: any = (Cfg.Sync :: any)[move]
+		startClip(move, character, target, sync.Hit - lead)
+	end
+end
+
+-- Backstab: its clip starts with the charge (the sample's 0 -> hit fits charge + release + windup)
+local function onState(character: Model)
+	if character:GetAttribute(CombatConfig.ActionStateAttribute) ~= "Charging" then
+		return
+	end
+	if not AssassinFX.owns(character, "AssassinBackstab") then
+		return
+	end
+	local sync = Cfg.Sync.AS2
+	local lead = windupSeconds("AssassinBackstab")
+	local c = startClip("AS2", character, targetAhead(character, nil), 0)
+	if c then
+		c.rate = sync.Hit / (sync.ChargeSeconds + sync.ReleaseGrace + lead)
+		-- no release (a stun breaks the charge): the clip waits a moment before the stab, then fades
+		c.limit = sync.Hit - lead
+		c.hold = true
+		c.holdUntil = os.clock() + sync.ChargeSeconds + sync.ReleaseGrace + 0.6
+		if c.sound then
+			c.sound.TimePosition = math.max(0, sync.Hit - (sync.ChargeSeconds + sync.ReleaseGrace + lead))
+		end
+	end
+end
+
+local function hookCharacter(character: Model)
+	if hooked[character] then
+		return
+	end
+	hooked[character] = true
+	character:GetAttributeChangedSignal(CombatConfig.ActionStateAttribute):Connect(function()
+		onState(character)
+	end)
+end
+
+local function onHit(payload: { [string]: any })
+	if payload.lingering == true then
+		return
+	end
+	local attacker, target = payload.attacker, payload.target
+	if typeof(attacker) ~= "Instance" or not attacker:IsA("Model") then
+		return
+	end
+	-- Shadow Step: the next direct hit is the ambush; the waiting afterimage strikes with it
+	local held = active[attacker] and active[attacker].AS5
+	if held and held.alive and held.hold and payload.actionId ~= "ClassAssassinStep" then
+		local sync = Cfg.Sync.AS5
+		local at = if typeof(target) == "Instance" and target:IsA("Model") then rootOf(target) else nil
+		if at then
+			held.holder.CFrame = CFrame.new(ground(at.Position))
+		end
+		held.t = sync.AmbushFrom
+		held.limit = nil
+		held.hold = false
+		if held.sound then
+			held.sound.TimePosition = sync.AmbushFrom
+			if not held.sound.IsPlaying then
+				held.sound:Play()
+			end
+		end
+		hitStop(true, attacker, target)
+		return
+	end
+	if not AssassinFX.ownsHit(payload) then
+		return
+	end
+	local move = Cfg.Moves[payload.actionId]
+	local big = (Cfg.BigHits :: any)[move] == true or payload.actionId == "AssassinStab4"
+	hitStop(big, attacker, target)
+end
+
+local function preload()
+	if preloaded then
+		return
+	end
+	preloaded = true
+	local halfRate = quality()
+	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "AssassinFXPreload"
+	gui.ResetOnSpawn = false
+	gui.DisplayOrder = -100
+	local list: { Instance } = {}
+	for _, spec in Sheets :: any do
+		for _, view in spec.Views do
+			local n = if halfRate then math.ceil(view.EvenCount / view.PerSheet) else #view.Sheets
+			for i = 1, math.min(n, #view.Sheets) do
+				if view.Sheets[i] ~= "" then
+					local label = Instance.new("ImageLabel")
+					label.BackgroundTransparency = 1
+					label.Image = view.Sheets[i]
+					label.ImageTransparency = 0.99 -- drawn (kept hot), never seen
+					label.Size = UDim2.fromOffset(1, 1)
+					label.Parent = gui
+					table.insert(list, label)
+				end
+			end
+		end
+	end
+	gui.Parent = playerGui
+	if #list > 0 then
+		task.spawn(function()
+			ContentProvider:PreloadAsync(list)
+		end)
+	end
+end
+
+-- start --------------------------------------------------------------------------------------------------
+
+function AssassinFX.start()
+	if not Cfg.Enabled then
+		return
+	end
+	local cc = Instance.new("ColorCorrectionEffect")
+	cc.Name = "AssassinFXGrade"
+	cc.Enabled = false
+	cc.Parent = Lighting
+	grade = cc
+	RunService.RenderStepped:Connect(step)
+	RunService:BindToRenderStep("AssassinFXCamera", Enum.RenderPriority.Camera.Value + 1, cameraStep)
+	local function watch(player: Player)
+		local function onClass()
+			if player:GetAttribute("Class") == "Assassin" then
+				preload()
+			end
+		end
+		player:GetAttributeChangedSignal("Class"):Connect(onClass)
+		onClass()
+		if player.Character then
+			hookCharacter(player.Character)
+		end
+		player.CharacterAdded:Connect(hookCharacter)
+	end
+	for _, player in Players:GetPlayers() do
+		watch(player)
+	end
+	Players.PlayerAdded:Connect(watch)
+	Net.getEvent("CombatEvent").OnClientEvent:Connect(function(kind: any, payload: any)
+		if type(payload) ~= "table" then
+			return
+		end
+		if kind == "AttackStarted" then
+			onAttackStarted(payload)
+		elseif kind == "Hit" then
+			onHit(payload)
+		end
+	end)
+end
+
+return AssassinFX
