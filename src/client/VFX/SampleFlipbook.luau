@@ -23,6 +23,11 @@ export type Options = {
 	mirrored: boolean?,
 	first: number?, -- 0-based frame to start from (skips the sample's lead before the game's windup)
 	onEvent: OnEvent?, -- the spec's Events, by time from frame 0 (events before `first` are skipped)
+	-- Clip-driven timing (Orel 12-04: VFX follow the clip's hit): until the caller sets sync.hitClock
+	-- (os.clock() of the clip's hit), the sheet holds just before HitAt (at most maxHold seconds);
+	-- from then on it runs from HitAt at that moment.
+	sync: { hitClock: number? }?,
+	maxHold: number?,
 }
 
 local function complete(list: { string }?): boolean
@@ -121,7 +126,21 @@ function SampleFlipbook.play(name: string, spec: any, options: Options): () -> (
 		holder:Destroy()
 	end
 	connection = RunService.RenderStepped:Connect(function()
-		local elapsed = startAt + (os.clock() - start) * options.timeScale
+		local now = os.clock()
+		local elapsed = startAt + (now - start) * options.timeScale
+		local sync = options.sync
+		if sync then
+			local hitAt: number = spec.HitAt or 0
+			if sync.hitClock then
+				elapsed = hitAt + (now - sync.hitClock) * options.timeScale
+			elseif elapsed > hitAt - 1 / spec.Fps then
+				if elapsed - hitAt > (options.maxHold or 0.6) then
+					stop()
+					return
+				end
+				elapsed = hitAt - 1 / spec.Fps
+			end
+		end
 		if options.onEvent then
 			for i, event in spec.Events do
 				if not fired[i] and elapsed >= event.At then
