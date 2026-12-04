@@ -629,7 +629,8 @@ local function boneGrip(
 	if not proxy then
 		return nil, nil
 	end
-	return rest, proxy
+	-- the proxy stays on the grip; only the weapon shifts (the client's carry hold relies on it)
+	return rest * CFrame.new(entry.RigGripOffset or Vector3.zero), proxy
 end
 
 -- Where a weapon goes and what it welds to, or nil.
@@ -645,7 +646,10 @@ local function placement(entry: ModelSwapConfig.WeaponEntry, character: Model, v
 			-- A rigged model: its own grip attachment, or its own hand part.
 			local grip = findGrip(visual, entry.Grip)
 			if grip then
-				return grip.WorldCFrame * correction * degrees(entry.RigGripRotationDegrees), grip.Parent :: BasePart
+				return grip.WorldCFrame * correction * degrees(entry.RigGripRotationDegrees) * CFrame.new(
+					entry.RigGripOffset or Vector3.zero
+				),
+					grip.Parent :: BasePart
 			end
 			local hand = visual:FindFirstChild(entry.Hand, true)
 			if hand and hand:IsA("BasePart") then

@@ -32,6 +32,13 @@ export type WeaponEntry = {
 	-- hand weapons on a RIGGED visual: an extra turn after GripCorrectionDegrees at the grip
 	-- (rest = grip * correction * this). nil = none. The static path never reads it.
 	RigGripRotationDegrees: Vector3?,
+	-- hand weapons on a RIGGED visual: a shift of the weapon in its own gripped frame (studs, Y along
+	-- the blade) so the hand sits mid-handle. nil = none.
+	RigGripOffset: Vector3?,
+	-- a RIGGED hero's carry hold between attacks (a swinging weapon only, client side): the turn used
+	-- in place of RigGripRotationDegrees at rest, idle and running; the attack clips still swing it in
+	-- RigGripRotationDegrees (they were authored for it), blended in and out. nil = one hold.
+	RigCarryRotationDegrees: Vector3?,
 	-- hand weapons on the PLAIN R15 hand (no swapped model, e.g. a Rojo-built test place): the turn at
 	-- the hand's grip attachment instead of GripCorrectionDegrees. (90, 0, 0) = +Y straight up along the
 	-- hanging arm (through the shoulder); 0 = straight ahead; 45 = ahead and up. nil = the correction.
@@ -173,6 +180,12 @@ local ModelSwapConfig = {
 				-- Rigged rest grip (Orel yes 19.11, ARI measured in Studio on SwordFighterRig): blade forward
 				-- and 45 deg down, edges front / back; the attack clips are authored for it.
 				RigGripRotationDegrees = Vector3.new(44.59, -90, 0),
+				-- Nir 4.12 ("he holds the sword really weird"): at rest that grip laid the handle along the
+				-- outside of the forearm, blade 44 deg DOWN. Asta 3's study (sword-grip-compare.jpg, option 3):
+				-- a "ready" carry hold at rest and running (blade forward, ~35 deg up at idle), the attack grip
+				-- above only while a clip swings, 0.1 s blends; the hand moved off the guard to mid-handle.
+				RigGripOffset = Vector3.new(0.2, 0.25, -0.03),
+				RigCarryRotationDegrees = Vector3.new(41.6, 17.9, -77.9),
 				R15GripRotationDegrees = Vector3.zero, -- plain R15: blade out of the fist along the thumb (HeroPoseConfig)
 				Swing = true,
 			},
