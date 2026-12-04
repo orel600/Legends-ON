@@ -14,3 +14,15 @@ to ~15 fps (window not in front, or animlog printing every frame) were thrown aw
 
 Note: `/dbg parryall` needs god off (god = "target invulnerable"). With 2 dummies, the nearest NPC is the
 one that attacks; face it, or the hit is "guard bypassed: outside arc".
+
+## Re-test 9e841c1: FAIL on (b1) only
+All runs at 60 fps (max frame gap 19-21 ms). Gates clean on `git archive 9e841c1`, 0 errors.
+
+| # | Check | Result |
+|---|---|---|
+| a | Titan landing | **PASS**: the clip holds at t 0.289-0.295 with Speed 0.05 (hit-stop), then plays on at Speed 1.00 (0.295, 0.308, 0.324...); no seek. Biggest arm step in the whole Titan clip 19° (was 89°) |
+| b1 | Tank Combo1 from holster uses the 0.13 fade | **FAIL**: rods holstered (only the stock idle playing), F -> Combo1 weights 0.28 / 0.56 / 0.83 / 1.00 on consecutive 16 ms frames = still the 0.06 fade; arm steps 32 / 40 / 34 / 25° (unchanged from a345dd4). Tank_Idle fades in with it at 0.17 / 0.33 / 0.50 |
+| b2 | Warrior Charge entry, no 147° flip | **PASS**: 2 of 2 entries, 39 / 65 / 42° and 50 / 40 / 50° over 3 frames (the 0.06 fade), no one-frame flip |
+| d | DebugWarriorParryFx +1 per parry | **PASS with `/dbg wfx new`**: 2 server parries -> counter 0 -> 2, `[WarriorFX] parry fx #1 (flipbook)`, `#2`. With the live config (`WarriorFXConfig.UseNew = false`) WarriorFX is off and the legacy path plays the parry (HitConfirm sound), so the counter stays nil: by design |
+| timing | Combo timing | Tank: server Active at clip t 0.214 / 0.201 / 0.368 (WindupEnd 0.2 / 0.2 / 0.35): on time. Warrior: hits 1-2 Strike clip starts as the server goes Active (clip t 0.017 / 0.038), hit 3 Active at clip t 0.400 (WindupEnd 0.25 + Lead 0.1 = 0.35): not late |
+| hit-stop | Tank combo 1-3 and Hook speed | Combo clips: Speed 0.05 during hit-stop, back to 1.00 after, 0.00 only at the end hold; in-clip max 25 / 21 / 18°. Hook: Speed 1.00 all through (t 0.017 -> 0.683), end hold 0.00, in-clip max 19° |
