@@ -1,0 +1,266 @@
+[
+ {
+  "name": "TN1_Cut1",
+  "cls": "tank",
+  "move": "TN1",
+  "style": "C",
+  "look": 2,
+  "t0": 0.0,
+  "t1": 0.44,
+  "hitAt": 0.27,
+  "anchor": [
+   -3.2,
+   0,
+   0
+  ],
+  "feet": [
+   -3.2,
+   0,
+   0
+  ],
+  "mirror": true,
+  "maxSheets": 2
+ },
+ {
+  "name": "TN1_Cut2",
+  "cls": "tank",
+  "move": "TN1",
+  "style": "C",
+  "look": 2,
+  "t0": 0.37,
+  "t1": 0.92,
+  "hitAt": 0.27,
+  "anchor": [
+   -3.2,
+   0,
+   0
+  ],
+  "feet": [
+   -3.2,
+   0,
+   0
+  ],
+  "mirror": true,
+  "maxSheets": 2
+ },
+ {
+  "name": "TN1_Big",
+  "cls": "tank",
+  "move": "TN1",
+  "style": "C",
+  "look": 2,
+  "t0": 0.74,
+  "t1": 3.1,
+  "hitAt": 0.53,
+  "anchor": [
+   -3.2,
+   0,
+   0
+  ],
+  "feet": [
+   -3.2,
+   0,
+   0
+  ],
+  "mirror": true,
+  "maxSheets": 4
+ },
+ {
+  "name": "TN2_Block",
+  "cls": "tank",
+  "move": "TN2",
+  "style": "C",
+  "look": 2,
+  "t0": 0.62,
+  "t1": 1.62,
+  "hitAt": 0.07,
+  "anchor": [
+   -3.2,
+   0,
+   0
+  ],
+  "feet": [
+   -3.2,
+   0,
+   0
+  ],
+  "mirror": true,
+  "maxSheets": 2
+ },
+ {
+  "name": "TN3_Parry",
+  "cls": "tank",
+  "move": "TN3",
+  "style": "C",
+  "look": 2,
+  "t0": 0.45,
+  "t1": 3.3,
+  "hitAt": 0.08,
+  "anchor": [
+   -3.2,
+   0,
+   0
+  ],
+  "feet": [
+   -3.2,
+   0,
+   0
+  ],
+  "mirror": true,
+  "maxSheets": 4
+ },
+ {
+  "name": "TN4_Slam",
+  "cls": "tank",
+  "move": "TN4",
+  "style": "C",
+  "look": 2,
+  "t0": 0.82,
+  "t1": 4.0,
+  "hitAt": 0.6,
+  "anchor": [
+   -3.2,
+   0,
+   0
+  ],
+  "feet": [
+   -3.2,
+   0,
+   0
+  ],
+  "mirror": true,
+  "maxSheets": 4
+ },
+ {
+  "name": "TN5_Hook",
+  "cls": "tank",
+  "move": "TN5",
+  "style": "C",
+  "look": 2,
+  "t0": 0.0,
+  "t1": 2.1,
+  "hitAt": 0.55,
+  "anchor": [
+   -3.2,
+   0,
+   0
+  ],
+  "feet": [
+   -3.2,
+   0,
+   0
+  ],
+  "mirror": true,
+  "maxSheets": 4
+ },
+ {
+  "name": "TN5_Throw",
+  "cls": "tank",
+  "move": "TN5",
+  "style": "C",
+  "look": 2,
+  "t0": 2.16,
+  "t1": 4.6,
+  "hitAt": 0.6,
+  "anchor": [
+   -3.2,
+   0,
+   0
+  ],
+  "feet": [
+   -3.2,
+   0,
+   0
+  ],
+  "mirror": true,
+  "maxSheets": 4
+ },
+ {
+  "name": "TN6_Quake",
+  "cls": "tank",
+  "move": "TN6",
+  "style": "C",
+  "look": 2,
+  "t0": 0.0,
+  "t1": 3.0,
+  "hitAt": 0.42,
+  "anchor": [
+   -3.2,
+   0,
+   0
+  ],
+  "feet": [
+   -3.2,
+   0,
+   0
+  ],
+  "mirror": true,
+  "maxSheets": 4
+ },
+ {
+  "name": "TN7_Bulwark",
+  "cls": "tank",
+  "move": "TN7",
+  "style": "C",
+  "look": 2,
+  "t0": 0.0,
+  "t1": 1.45,
+  "hitAt": 0.27,
+  "anchor": [
+   -3.2,
+   0,
+   0
+  ],
+  "feet": [
+   -3.2,
+   0,
+   0
+  ],
+  "mirror": true,
+  "maxSheets": 2
+ },
+ {
+  "name": "TN7_Counter",
+  "cls": "tank",
+  "move": "TN7",
+  "style": "C",
+  "look": 2,
+  "t0": 1.5,
+  "t1": 2.2,
+  "hitAt": 0.05,
+  "anchor": [
+   -3.2,
+   0,
+   0
+  ],
+  "feet": [
+   -3.2,
+   0,
+   0
+  ],
+  "mirror": true,
+  "maxSheets": 2
+ },
+ {
+  "name": "TN8_Titan",
+  "cls": "tank",
+  "move": "TN8",
+  "style": "C",
+  "look": 2,
+  "t0": 0.78,
+  "t1": 4.2,
+  "hitAt": 0.6,
+  "anchor": [
+   -3.2,
+   0,
+   0
+  ],
+  "feet": [
+   -3.2,
+   0,
+   0
+  ],
+  "mirror": true,
+  "maxSheets": 4
+ }
+]
