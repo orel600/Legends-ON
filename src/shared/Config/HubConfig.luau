@@ -95,10 +95,10 @@ local HubConfig = {
 		-- up off the sheet, in the glow colour (red on Nightmare). Phone-cheap: one emitter.
 		Sparkles = {
 			Texture = "rbxasset://textures/particles/sparkles_main.dds",
-			Rate = 14,
+			Rate = 70, -- Asta 4.12: 14 / 0.7 showed 0-3 dots at 12 studs; 70 / 1.8 reads as motion
 			Lifetime = NumberRange.new(1.6, 2.6),
 			Speed = NumberRange.new(0.6, 1.6),
-			Size = 0.7,
+			Size = 1.8,
 			Rise = 1.5, -- studs / s^2 upward pull
 		},
 	},

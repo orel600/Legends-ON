@@ -213,8 +213,8 @@ local function buildPortal(parent: Instance)
 		label.TextStrokeTransparency = 0.3
 		label.Parent = signGui
 	end
-	signLine(cfg.Sign, 0.04, 0.6)
-	signLine(cfg.SignSubtitle, 0.64, 0.32)
+	signLine(cfg.Sign, 0.03, 0.52) -- Asta 4.12: STAGE 1 at a third of the beam was unreadable at 55
+	signLine(cfg.SignSubtitle, 0.56, 0.42)
 	local sp = cfg.Sparkles
 	local sparkles = Instance.new("ParticleEmitter")
 	sparkles.Name = "PortalSparkles"
