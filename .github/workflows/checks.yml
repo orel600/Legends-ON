@@ -6,6 +6,9 @@
 #     is SAVED there (never published) and tested. Full check of the PR's code.
 #   - without one: this PR's TEST SCRIPT runs on the test place's current version (main's code). Nothing
 #     is saved; a cloud task's changes are thrown away when it ends. Checks the tests, not the PR's code.
+# Runs on Nir's PC (self-hosted runner, tools/ci/setup-windows-runner.ps1): free, no Actions minutes.
+# FALLBACK, if that PC is off: the repo owner sets the Actions variable CI_RUNNER to ["ubuntu-latest"]
+# (Settings > Secrets and variables > Actions > Variables); delete it to go back. No code change needed.
 name: checks
 
 on:
@@ -31,17 +34,22 @@ concurrency:
 permissions:
   contents: read
 
+defaults:
+  run:
+    shell: bash # on Windows too (Git Bash)
+
 env:
   UNIVERSE_ID: ${{ vars.ROBLOX_UNIVERSE_ID || '10778958192' }}
   TEST_PLACE_ID: ${{ vars.ROBLOX_TEST_PLACE_ID || '76422502174850' }}
 
 jobs:
   lint-and-build:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || '["self-hosted","windows","legends"]') }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - name: Cache the pinned tools
+        if: runner.environment == 'github-hosted'
         uses: actions/cache@v4
         with:
           path: ~/bin
@@ -65,7 +73,7 @@ jobs:
 
   cloud-test:
     needs: lint-and-build
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || '["self-hosted","windows","legends"]') }}
     timeout-minutes: 15
     concurrency:
       group: roblox-ci-place
@@ -87,7 +95,7 @@ jobs:
             # Without a CI place only the TEST SCRIPT is this PR's (the code is main's, already tested
             # when it was saved), so it is worth running only when the test or its runner changed.
             base="${{ github.event.pull_request.base.sha }}"
-            if [ -n "$base" ] && ! git diff --name-only "$base" HEAD | grep -qE '^(tests/cloud/|tools/ci/roblox_cloud\.py|src/server/init\.server\.luau|\.github/workflows/checks\.yml)'; then
+            if [ -n "$base" ] && ! git diff --name-only "$base" HEAD | grep -E '^(tests/cloud/|tools/ci/roblox_cloud\.py|src/server/init\.server\.luau|\.github/workflows/checks\.yml)' > /dev/null; then
               echo "::notice::Cloud test skipped: no CI place yet and this PR does not change the cloud test (main's code was tested when it was saved)."
               echo "go=no" >> "$GITHUB_OUTPUT"
             else
@@ -101,7 +109,7 @@ jobs:
             echo "go=yes" >> "$GITHUB_OUTPUT"
           fi
       - name: Cache the pinned tools
-        if: steps.ready.outputs.go == 'yes'
+        if: steps.ready.outputs.go == 'yes' && runner.environment == 'github-hosted'
         uses: actions/cache@v4
         with:
           path: ~/bin

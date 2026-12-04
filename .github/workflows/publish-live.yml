@@ -2,6 +2,9 @@
 # It never runs by itself: someone must open Actions > "publish live" > Run workflow and type PUBLISH.
 # It uses its own secret, ROBLOX_PUBLISH_API_KEY; without it nothing can be published.
 # It publishes exactly a saved version that the "save test place" run already tested (no new build).
+# Runs on Nir's PC (self-hosted runner, tools/ci/setup-windows-runner.ps1): free, no Actions minutes.
+# FALLBACK, if that PC is off: the repo owner sets the Actions variable CI_RUNNER to ["ubuntu-latest"]
+# (Settings > Secrets and variables > Actions > Variables); delete it to go back. No code change needed.
 name: publish live
 
 on:
@@ -17,6 +20,10 @@ on:
 permissions:
   contents: read
 
+defaults:
+  run:
+    shell: bash # on Windows too (Git Bash)
+
 concurrency:
   group: roblox-test-place
   cancel-in-progress: false
@@ -27,7 +34,7 @@ jobs:
     # deployment branches = main only. Keep ROBLOX_PUBLISH_API_KEY as a secret OF THAT ENVIRONMENT
     # (not a repository secret), so no other workflow or branch can ever read it.
     if: inputs.confirm == 'PUBLISH'
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || '["self-hosted","windows","legends"]') }}
     timeout-minutes: 15
     environment: live
     env:

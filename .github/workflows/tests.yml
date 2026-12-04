@@ -2,6 +2,9 @@
 # checks.yml on every code PR and inside save-test-place.yml on every push to main. Running this
 # on every push to every branch AND every PR was the biggest cost (~60% of all minutes).
 # Run it by hand from Actions > tests > Run workflow on any branch.
+# Runs on Nir's PC (self-hosted runner, tools/ci/setup-windows-runner.ps1): free, no Actions minutes.
+# FALLBACK, if that PC is off: the repo owner sets the Actions variable CI_RUNNER to ["ubuntu-latest"]
+# (Settings > Secrets and variables > Actions > Variables); delete it to go back. No code change needed.
 name: tests
 
 on:
@@ -10,13 +13,18 @@ on:
 permissions:
   contents: read
 
+defaults:
+  run:
+    shell: bash # on Windows too (Git Bash)
+
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || '["self-hosted","windows","legends"]') }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - name: Cache the pinned tools
+        if: runner.environment == 'github-hosted'
         uses: actions/cache@v4
         with:
           path: ~/bin

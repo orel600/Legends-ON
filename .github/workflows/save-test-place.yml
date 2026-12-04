@@ -7,6 +7,9 @@
 # Which branch: main only. Main is the one shared branch for Orel's team and Nir's threads; the old
 # bundle branch (claude/project-thread-kiy6gk) is retired. Studio-only content (ServerStorage.Models etc.) is kept: the
 # current place is downloaded and only the Rojo code folders are replaced (tools/ci/merge-place.luau).
+# Runs on Nir's PC (self-hosted runner, tools/ci/setup-windows-runner.ps1): free, no Actions minutes.
+# FALLBACK, if that PC is off: the repo owner sets the Actions variable CI_RUNNER to ["ubuntu-latest"]
+# (Settings > Secrets and variables > Actions > Variables); delete it to go back. No code change needed.
 name: save test place
 
 on:
@@ -36,6 +39,10 @@ on:
 permissions:
   contents: read
 
+defaults:
+  run:
+    shell: bash # on Windows too (Git Bash)
+
 concurrency:
   group: roblox-test-place
   cancel-in-progress: false
@@ -43,7 +50,7 @@ concurrency:
 jobs:
   save:
     if: github.ref_name == 'main'
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || '["self-hosted","windows","legends"]') }}
     timeout-minutes: 20
     env:
       ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
@@ -52,6 +59,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Cache the pinned tools
+        if: runner.environment == 'github-hosted'
         uses: actions/cache@v4
         with:
           path: ~/bin
