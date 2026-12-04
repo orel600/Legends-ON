@@ -8,6 +8,7 @@
 --   Honest Stage 1 run (4.12): { basic = "WarriorCombo1", reach = 7, lastWave = 10, charge = "WarriorCharge",
 --   chargeHold = 0.9, armored = { W6 = true, W15 = true }, guarded = { W9 = 2 }, guard = true }
 --   (Tank: basic "TankCombo1", reach 6, charge "TankEarthBreaker", chargeHold 1.3), then walk onto the pad.
+--   maxLosses = N: stop after N lost runs (the game retries from its milestone wave; the bot keeps playing).
 -- Each 0.1 s while Stage_State == "Wave": dodge any live hazard circle under me (AreaMarker events),
 -- stay inside the closing ring (HazardRing parts), else walk to the nearest living creature and fire
 -- the kit's Basic attack (the server picks the combo step) when Idle and within reach.
@@ -76,6 +77,12 @@ end
 
 local function waveRec(n: number)
 	local w = sb.waves[n]
+	-- a closed record met again in Wave state = a retry after a loss: archive it, measure the retry fresh
+	if w and w.seconds then
+		sb.retried = sb.retried or {}
+		table.insert(sb.retried, { wave = n, rec = w })
+		w = nil
+	end
 	if not w then
 		w = {
 			start = os.clock(),
@@ -145,6 +152,7 @@ task.spawn(function()
 		local state = ReplicatedStorage:GetAttribute("Stage_State")
 		local n = ReplicatedStorage:GetAttribute("Stage_Wave") or 0
 		if state == "Wave" and root and h and h.Health > 0 then
+			sb.inLost = false
 			local w = waveRec(n)
 			-- previous wave closes when a new one starts
 			for k, other in sb.waves do
@@ -294,13 +302,30 @@ task.spawn(function()
 				end
 				lastPos, lastMoveCheck = pos, now
 			end
+		elseif state == "Lost" then
+			-- run lost: the game retries from a milestone wave; keep playing, like a player who tries again
+			for _, other in sb.waves do
+				if not other.seconds then
+					other.seconds = os.clock() - other.start
+					other.lost = true
+				end
+			end
+			if not sb.inLost then
+				sb.inLost = true
+				sb.losses = (sb.losses or 0) + 1
+				if sb.losses >= (cfg.maxLosses or 99) then
+					sb.note = string.format("stopped after %d losses (last at wave %d)", sb.losses, n)
+					break
+				end
+			end
+			sb.idleSince = 0
 		elseif state ~= "Wave" then
 			for _, other in sb.waves do
 				if not other.seconds then
 					other.seconds = os.clock() - other.start
 				end
 			end
-			if sb.waves[LAST] and sb.waves[LAST].seconds then
+			if sb.waves[LAST] and sb.waves[LAST].seconds and not sb.waves[LAST].lost then
 				break
 			end
 			if state == "Idle" or state == nil then
