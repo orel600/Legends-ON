@@ -49,7 +49,12 @@ type Rig = {
 	attackStart: number?,
 	deathStart: number?,
 	posed: boolean, -- code poses were written last frame
+	hips: RestBone?, -- for the clip ground lock (4.12)
+	feet: { RestBone },
 }
+
+-- A bone with its rest pose in its mesh part's space: the chain of Bone.CFrame, no Transform.
+type RestBone = { bone: Bone, rest: CFrame }
 
 local BossAnimator = {}
 
@@ -231,6 +236,57 @@ local function waitForSkinnedPart(model: Model, visual: Instance): MeshPart?
 	return nil
 end
 
+-- The bones the clip ground lock uses (Hips + feet / toes), with their rest pose in part space.
+local function restBones(part: MeshPart): (RestBone?, { RestBone })
+	local hips: RestBone? = nil
+	local feet: { RestBone } = {}
+	for _, descendant in part:GetDescendants() do
+		if descendant:IsA("Bone") then
+			local isFoot = table.find(Visual.GroundBones, descendant.Name) ~= nil
+			if isFoot or descendant.Name == MonsterMotion.HipsBone then
+				local rest = descendant.CFrame
+				local parent = descendant.Parent
+				while parent and parent:IsA("Bone") do
+					rest = parent.CFrame * rest
+					parent = parent.Parent
+				end
+				if isFoot then
+					table.insert(feet, { bone = descendant, rest = rest })
+				else
+					hips = { bone = descendant, rest = rest }
+				end
+			end
+		end
+	end
+	return hips, feet
+end
+
+-- While a clip plays (Asta 4.12): the model is scaled ~6.5x and Roblox scales the clip's Hips
+-- translation with it, so the body flew 20-40 studs up each walk cycle. Drop the clip's Hips
+-- translation, then move the Hips so the lowest foot / toe sits at its rest height.
+local function groundLock(rig: Rig, part: BasePart)
+	local hips = rig.hips
+	if not hips then
+		return
+	end
+	local bone = hips.bone
+	bone.Transform = bone.Transform.Rotation
+	if #rig.feet == 0 then
+		return
+	end
+	local lift = math.huge
+	for _, foot in rig.feet do
+		local restY = (part.CFrame * foot.rest).Position.Y
+		lift = math.min(lift, foot.bone.TransformedWorldCFrame.Position.Y - restY)
+	end
+	local limit = rig.height * Visual.GroundLockMaxPortion
+	lift = math.clamp(lift, -limit, limit)
+	if math.abs(lift) > 0.01 then
+		local offset = (part.CFrame * hips.rest):VectorToObjectSpace(Vector3.new(0, -lift, 0))
+		bone.Transform = CFrame.new(offset) * bone.Transform
+	end
+end
+
 local adopting: { [Model]: boolean } = {}
 local readopt: (Model) -> ()
 
@@ -263,6 +319,7 @@ local function adopt(model: Instance)
 	local def = if type(typeId) == "string" then types[typeId] else nil
 	local windup = (if def then def.AttackWindup else nil) or 0.8
 	local hitAt = (MonsterMotion.HitAt :: { [string]: number })[Motion.Attack] or 0.6
+	local hips, feet = restBones(part)
 	local rig: Rig = {
 		model = model,
 		root = root :: BasePart,
@@ -277,6 +334,8 @@ local function adopt(model: Instance)
 		attackStart = nil,
 		deathStart = nil,
 		posed = false,
+		hips = hips,
+		feet = feet,
 	}
 	rig.connection = model:GetAttributeChangedSignal(Visual.RoarAttribute):Connect(function()
 		playRoar(rig)
@@ -382,6 +441,11 @@ local function poseStep()
 				local edge = Motion.BlendPortion
 				local weight = math.min(1, u / edge, (1 - u) / edge)
 				applyPose(rig, bones, MonsterMotion.attack(Motion.Attack :: any, u), weight)
+			end
+		elseif near and ((rig.walk and rig.walk.IsPlaying) or (rig.roar and rig.roar.IsPlaying)) then
+			local part = rig.hips and rig.hips.bone:FindFirstAncestorWhichIsA("BasePart")
+			if part then
+				groundLock(rig, part)
 			end
 		end
 	end
