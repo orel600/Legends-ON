@@ -2792,7 +2792,8 @@ local function onPhase(character: Model, actionId: string, phase: number, track:
 	S.data.waitUntil = if phase == 1
 		then math.max(S.windup, (now - S.started) + len) + Cfg.ClipSync.MaxWait
 		else (now - S.started) + Cfg.ClipSync.StrikeWait
-	S.data.rate = 1 / Cfg.ClipSync.Slow -- the clip's pace (ARI's natural pass: every clip 20% longer)
+	-- the clip's pace: ARI's natural pass (every clip 20% longer) times the speed the animator plays it at
+	S.data.rate = speed / Cfg.ClipSync.Slow
 	local conn: RBXScriptConnection? = nil
 	conn = track:GetMarkerReachedSignal(Cfg.ClipSync.Marker):Connect(function()
 		if conn then
