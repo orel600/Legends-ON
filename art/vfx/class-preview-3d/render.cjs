@@ -7,7 +7,7 @@ await serve(p,'/home/user/work-classes/art/vfx/class-preview-3d');await p.goto('
 await p.evaluate(()=>{const c=document.createElement('canvas');c.width=640;c.height=400;window.__vc=c;window.__vx=c.getContext('2d')});
 const L=await p.evaluate(()=>Object.fromEntries(Object.entries(window.CLS.MOVES).map(([k,v])=>[k,v.L])));
 const ids=which==='all'?Object.keys(L):which.split(',');
-for(const id of ids)for(const st of ['A','B','C']){const key=id+'-'+st;const dir=`/tmp/claude-0/cls/frames/${key}`;fs.mkdirSync(dir,{recursive:true});const n=Math.ceil((L[id]+.6)*FPS);const t0=Date.now();
+for(const id of ids)for(const st of (process.env.STY||'ABC').split('')){const key=id+'-'+st;const dir=`/tmp/claude-0/cls/frames/${key}`;fs.mkdirSync(dir,{recursive:true});const n=Math.ceil((L[id]+.6)*FPS);const t0=Date.now();
  for(let i=0;i<n;i+=10){const urls=await p.evaluate(([id,st,i,n,FPS,Lm])=>{const out=[];for(let k=i;k<Math.min(n,i+10);k++){window.__card(id,st,Math.min(k/FPS,Lm));window.__vx.drawImage(document.getElementById('cv'),0,0,640,400);out.push(window.__vc.toDataURL('image/jpeg',.9))}return out},[id,st,i,n,FPS,L[id]]);
   urls.forEach((u,k)=>fs.writeFileSync(`${dir}/f${String(i+k).padStart(4,'0')}.jpg`,Buffer.from(u.split(',')[1],'base64')))}
  const snd=`/tmp/claude-0/cls/mix/${key}-1.mp3`;const args=['-v','error','-y','-framerate',String(FPS),'-i',`${dir}/f%04d.jpg`];if(fs.existsSync(snd))args.push('-i',snd);
