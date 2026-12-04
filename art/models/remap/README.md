@@ -14,3 +14,10 @@ uncompressed, which Roblox and Rojo both read). `rbxm.py` is the tiny reader / w
 Result (3.12.2026; W6 / W10 meshes swapped again @ af9f0d4: 2 more in Creatures): ArmorSets 36 ids, Characters 23, Creatures 20, Projectiles 2, Weapons 10 replaced,
 0 old ids left; Rojo reads all five back. Props is unchanged: DeadTree (138622780883221) is still on
 Orel's account and has no group copy yet.
+
+`skin.py` (4.12.2026): the five `*Rig` body MeshParts in `Orel_Characters.rbxm` had no
+`HasSkinnedMesh` property (= false), so the visible body did not follow its Bones in game (Asta 3:
+limbs still, weapon floating after the hand). It adds the property, true on every MeshPart under a
+model whose name ends in `Rig`, false elsewhere.
+
+    python3 -I skin.py <in.rbxm> [<out.rbxm>]   # no out = just list the values
