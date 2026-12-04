@@ -44,6 +44,11 @@ local HeroPoseConfig = {
 	RecoverMinSeconds = 0.18, -- follow-through -> hold, at least this long
 	ReturnSeconds = 0.2, -- into / out of a held state (charge, guard)
 	SpawnBlendSeconds = 0.25, -- the hold eases in on spawn
+	-- Leg and hip poses (Root / Hip / Knee) only while standing: moving faster than LegsStillSpeed
+	-- (studs/s, flat) hands the legs back to the walk over LegsBlendSeconds (Asta 3 on #209: a held
+	-- lunge while running slid the feet).
+	LegsStillSpeed = 3,
+	LegsBlendSeconds = 0.12,
 
 	-- Dashes / blinks move the body, not the arms (the kit's Escape binding is skipped too).
 	SkipPatterns = { "Dash$", "Blink$", "Escape$" },
@@ -298,6 +303,7 @@ local HeroPoseConfig = {
 						LeftHip = V(15, 0, 0),
 						LeftKnee = V(-15, 0, 0),
 						RightHip = V(-8, 0, 0),
+						RightKnee = V(-5, 0, 0),
 					},
 					Strike = {
 						RightShoulder = V(95, 0, 0),
@@ -340,6 +346,7 @@ local HeroPoseConfig = {
 						RightHip = V(12, 0, 0),
 						RightKnee = V(-15, 0, 0),
 						LeftHip = V(-8, 0, 0),
+						LeftKnee = V(-5, 0, 0),
 					},
 					Strike = {
 						RightShoulder = V(90, 0, 40),
@@ -368,8 +375,8 @@ local HeroPoseConfig = {
 						LeftKnee = V(-8, 0, 0),
 					},
 				},
-				-- big spell (the special, skills): staff high on the toes, then slammed forward and down
-				-- into a wide, low stance
+				-- big spell (the special, skills): staff high, then slammed forward and down into a wide
+				-- stance (front knee bent, back leg out)
 				Spell = {
 					Windup = {
 						RightShoulder = V(165, 0, 15),
@@ -380,7 +387,9 @@ local HeroPoseConfig = {
 						Waist = V(15, -10, 0),
 						Root = V(6, 0, 0),
 						LeftHip = V(8, 0, 0),
+						LeftKnee = V(-5, 0, 0),
 						RightHip = V(-6, 0, 0),
+						RightKnee = V(-5, 0, 0),
 					},
 					Strike = {
 						RightShoulder = V(80, 0, 5),

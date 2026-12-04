@@ -67,6 +67,8 @@ type Hero = {
 	clipStrikeAt: number, -- os.clock() when that clip's strike phase starts
 	clipActive: number, -- its strike phase seconds
 	stoppedToken: number, -- the swing that already froze (one freeze per swing)
+	legWeight: number, -- 1 = the pose has the legs and hips, 0 = the walk has them (moving)
+	legAt: number, -- os.clock() of the last legWeight update
 }
 
 local heroes: { [Model]: Hero } = {}
@@ -181,6 +183,8 @@ local function heroOf(character: Model): Hero?
 		clipAction = nil,
 		clipStrikeAt = 0,
 		clipActive = 0,
+		legWeight = 1,
+		legAt = os.clock(),
 	}
 	heroes[character] = hero
 	return hero
@@ -305,6 +309,10 @@ local function onState(character: Model)
 	play(hero, { { pose = heldPose(hero), seconds = HeroPoseConfig.ReturnSeconds, ease = quadOut } })
 end
 
+-- Joints that belong to the legs: posed only while the hero (nearly) stands still (Asta 3 on #209:
+-- held in a lunge while running, the feet slid at 15 studs/s; the walk keeps them while moving).
+local LEG_JOINTS = { Root = true, RightHip = true, RightKnee = true, LeftHip = true, LeftKnee = true }
+
 local function step()
 	local now = os.clock()
 	for character, hero in heroes do
@@ -371,6 +379,14 @@ local function step()
 				break
 			end
 		end
+		-- the legs' share of the pose: eases to 0 while moving, back to 1 when standing
+		local rootPart = character:FindFirstChild("HumanoidRootPart")
+		local velocity = if rootPart and rootPart:IsA("BasePart") then rootPart.AssemblyLinearVelocity else Vector3.zero
+		local still = Vector3.new(velocity.X, 0, velocity.Z).Magnitude < HeroPoseConfig.LegsStillSpeed
+		local dt = math.min(now - hero.legAt, 0.1)
+		hero.legAt = now
+		local rate = dt / HeroPoseConfig.LegsBlendSeconds
+		hero.legWeight = math.clamp(hero.legWeight + (if still then rate else -rate), 0, 1)
 		for name, joint in hero.joints do
 			if not joint:IsDescendantOf(character) then
 				continue
@@ -387,6 +403,9 @@ local function step()
 			local a = start or stock
 			local b = goal or stock
 			local value = if t >= 1 then b else a:Lerp(b, t)
+			if LEG_JOINTS[name] and hero.legWeight < 1 then
+				value = stock:Lerp(value, hero.legWeight)
+			end
 			if goal == nil and t >= 1 then
 				hero.written[name] = nil
 				hero.from[name] = nil
