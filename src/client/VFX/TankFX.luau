@@ -925,13 +925,14 @@ local function strikeSound(character: Model, moveKey: string, at: Vector3)
 end
 
 -- A cue sound (uploaded id), from its start, at `at`.
-local function oneShot(id: number, at: Vector3)
+local function oneShot(id: number, at: Vector3, from: number?)
 	local holder = anchoredPart(Enum.PartType.Block, Vector3.one * 0.1, CFrame.new(at), Color3.new(), false)
 	holder.Transparency = 1
 	local s = Instance.new("Sound")
 	s.SoundId = `rbxassetid://{id}`
 	s.Volume = Cfg.WindupVolume
 	s.RollOffMaxDistance = Cfg.SoundRange
+	s.TimePosition = from or 0
 	s.Parent = holder
 	s:Play()
 	Debris:AddItem(holder, 2.5)
@@ -1235,6 +1236,9 @@ local function strike(character: Model, actionId: string)
 	end
 end
 
+-- When each hero's pre-hit cue last started from its charge (os.clock), so AttackStarted adds none.
+local preHitPlayed: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
+
 local function windupSeconds(actionId: string): number
 	local kit: any = Kits.get("Tank")
 	local action = if kit and kit.Actions then kit.Actions[actionId] else nil
@@ -1260,6 +1264,31 @@ local function onStateChanged(character: Model)
 		pending[character] = nil
 		strike(character, actionId)
 	end
+end
+
+-- A charged move's pre-hit cue, from the charge start: it ends on the strike of a full charge
+-- (release at the charge's MaxSeconds, then its Windup), so it leads in like the sample's with no
+-- input lag. Not played when the charge ends before the cue's moment (cancelled).
+local function preHitCue(character: Model, actionId: string)
+	local move = Cfg.Moves[actionId]
+	local preHit = if type(move) == "string" then Cfg.PreHitSounds[move] else nil
+	local kit: any = Kits.get("Tank")
+	local action = if kit and kit.Actions then kit.Actions[actionId] else nil
+	local charge = if action then action.Charge else nil
+	if not preHit or preHit.Id <= 0 or not charge or type(charge.MaxSeconds) ~= "number" then
+		return
+	end
+	local startedAt = os.clock()
+	task.delay(math.max(0, charge.MaxSeconds + windupSeconds(actionId) - preHit.Lead), function()
+		local root = rootOf(character)
+		local state = character:GetAttribute(CombatConfig.ActionStateAttribute)
+		local still = state == "Charging" or pending[character] == actionId
+		local fresh = (preHitPlayed[character] or 0) < startedAt
+		if root and still and fresh then
+			preHitPlayed[character] = os.clock()
+			oneShot(preHit.Id, root.Position)
+		end
+	end)
 end
 
 local function onAttackStarted(payload: { [string]: any })
@@ -1298,12 +1327,15 @@ local function onAttackStarted(payload: { [string]: any })
 			windupSound("TN8", root.Position)
 		end
 	end
+	-- a pre-hit cue the charge has not already started (preHitCue): from release, trimmed at its
+	-- start so its end still lands on the strike (a windup shorter than its Lead never waits)
 	local preHit = if type(move) == "string" then Cfg.PreHitSounds[move] else nil
-	if preHit and preHit.Id > 0 then
+	local cued = preHitPlayed[character]
+	if preHit and preHit.Id > 0 and not (cued and os.clock() - cued < preHit.Lead + 0.5) then
 		task.delay(math.max(0, wind - preHit.Lead), function()
 			local root = rootOf(character)
 			if root and pending[character] == actionId then
-				oneShot(preHit.Id, root.Position)
+				oneShot(preHit.Id, root.Position, math.max(0, preHit.Lead - wind))
 			end
 		end)
 	end
@@ -1549,6 +1581,7 @@ function TankFX.start()
 				and TankFX.owns(character, "TankEarthBreaker")
 			then
 				windupSound("TN4", root.Position)
+				preHitCue(character, "TankEarthBreaker")
 			end
 		end)
 		-- no build-up over respawns, even when old characters are not destroyed
