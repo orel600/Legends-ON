@@ -653,7 +653,37 @@ PLAN_D = {
 }
 
 
+# In game every class wears its RIGGED visual (ModelSwapConfig.HeroVisuals all on): the clip drives the visual's
+# R15-named Bones, so the legs that must reach the floor are the visual's, not the avatar's (QUINN 4.12: the
+# Stormguard Warrior floated; SwordFighterRig hip -> ankle is 2.53 studs, the avatar's 1.55). Each class is fitted to
+# its own rig's rest bones (Studio dumps), the floor ANKLE_ABOVE * (leg / 2.53) under the ankles (Warrior measured 0.37).
+RIG_FILES = {'Warrior': 'warrior/anims/kfs/rest_frames_SwordFighterRig.json', 'Tank': 'tank/anims/rest_frames_TankRig.json',
+             'Archer': 'archer/anims/rest_frames_ArcherRig.json', 'Mage': 'mage/anims/rest_frames_MageRig.json',
+             'Assassin': 'assassin/anims/rest_frames_AssassinRig.json'}
+ANKLE_ABOVE = 0.37
+VISUAL = os.environ.get('VISUAL', '1') == '1'
+
+
+def set_rig(cls):
+    """rebind the joint layout (JOINT / O_R / JS / ANKLE_H) to the class's visual rig"""
+    global JOINT, O_R, JS, ANKLE_H
+    path = os.path.join(HERE, '..', RIG_FILES.get(cls, ''))
+    if not VISUAL or cls not in RIG_FILES or not os.path.exists(path):
+        print(cls, 'rig: plain R15 (measured avatar)'); return
+    bones = json.load(open(path, encoding='utf-8'))['bones']
+    J = {b: V(*bones[b]['cf'][:3]) for b in ORDER if b in bones}
+    if len(J) != len(ORDER):
+        print(cls, 'rig: missing bones', set(ORDER) - set(J), '- plain R15'); return
+    leg = np.linalg.norm(J['LeftFoot'] - J['LeftUpperLeg'])
+    floor = min(J['LeftFoot'][1], J['RightFoot'][1]) - ANKLE_ABOVE * leg / 2.53
+    JOINT = J; O_R = V(0, floor, 0)
+    JS = {b: M @ (JOINT[b] - O_R) for b in ORDER}
+    ANKLE_H = float(JS['RightFoot'][1])
+    print(cls, 'rig: %s  hip->ankle %.2f, ankle %.2f above the floor' % (os.path.basename(path), leg, ANKLE_H))
+
+
 def convert(dump, cls, ids=None, retime=None, suffix='', plan_d=False):
+    set_rig(cls)
     kfs = os.path.join(HERE, 'kfs'); rootd = os.path.join(HERE, 'root'); ren = os.path.join(HERE, 'renders')
     for d in (kfs, rootd, ren):
         os.makedirs(d, exist_ok=True)
@@ -708,9 +738,14 @@ def convert_one(mid, mv, retime, cls, suffix, src_imp, dump, kfs, rootd, ren, ou
                '<token name="Priority">2</token><float name="AuthoredHipHeight">2</float></Properties>%s</Item></roblox>'
                % (ref(), name, ''.join(kf)))
         open(os.path.join(kfs, name + '.rbxmx'), 'w', encoding='utf-8').write(xml)
+        # y (MAX / QUINN 4.12): the clip's own LowerTorso height offset from rest, per frame. The clip already applies
+        # it (and the legs are solved to the floor for this class's rig); it is listed for the code's information.
+        track = [list(r) + [round(float(b['Ts'][i]['LowerTorso'][1, 3]), 4)] for i, r in enumerate(b['track'])]
         json.dump({'clip': name, 'source': '%s.js pose(t, "%s") @ a110dbe, natural pass x%.2f' % (dump['cls'], dump['st'], SLOW),
-                   'frame': 'studs from the start point, in the hero start facing: x = right, z = forward is -z',
-                   'hits': b['hits'], 'windups': b['wind'], 'impacts': impacts, 'columns': ['t', 'x', 'z', 'hide'], 'track': b['track']},
+                   'frame': 'studs from the start point, in the hero start facing: x = right, z = forward is -z; '
+                            'y = the LowerTorso offset from rest that the clip itself applies (do NOT add it to the root too)',
+                   'rig': RIG_FILES.get(cls, 'R15') if VISUAL else 'R15',
+                   'hits': b['hits'], 'windups': b['wind'], 'impacts': impacts, 'columns': ['t', 'x', 'z', 'hide', 'y'], 'track': track},
                   open(os.path.join(rootd, name + '.json'), 'w'), indent=0)
         steps = sum(1 for i in range(1, b['n']) for s in ('Left', 'Right') if b['plan'][i][s][0] == 'step' and b['plan'][i - 1][s][0] != 'step')
         print('%s L %.2f | hits %s windups %s | steps %d, feet off target %.3f, pelvis drop max %.2f, flip lift max %.2f | max step %.1f deg @%.2f %s'
