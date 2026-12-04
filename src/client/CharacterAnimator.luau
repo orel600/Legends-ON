@@ -19,6 +19,7 @@ local RunService = game:GetService("RunService")
 
 local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
 local AnimationConfig = require(ReplicatedStorage.Shared.Config.AnimationConfig)
+local ArmorSetConfig = require(ReplicatedStorage.Shared.Config.ArmorSetConfig)
 local SampleMovePaths = require(ReplicatedStorage.Shared.Config.SampleMovePaths)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local Kits = require(ReplicatedStorage.Shared.Kits)
@@ -962,23 +963,49 @@ local function hostPlain(character: Model)
 	updateState(rig)
 end
 
--- FootPlant: the visual drops so the lower foot is back at its rest height above the floor (world
--- space: the animated ankle vs the floor under the hero, against the same ankle at rest), so a clip
--- that lifts the whole body or bends the knees with the hips held keeps the feet on the floor.
--- Client side, per rig: every client does it for every hero it draws (C0 is never sent back).
+-- FootPlant: the visual drops so the lower foot's SOLE (the visible boot bottom) touches the floor.
+-- Floor-based (QUINN 12-04: comparing the animated ankle with its rest pose did nothing, because the
+-- rig floats at rest too): sole = the worn boot's lowest corner, carried on the foot Bone's animated
+-- pose; with no boot, the ankle minus AnkleToSole. drop = the lower sole's height over the floor
+-- under the hero, minus Clearance. Client side, per rig: every client does it for every hero it draws
+-- (C0 is never sent back).
 local footRay = RaycastParams.new()
 footRay.FilterType = Enum.RaycastFilterType.Exclude
 footRay.RespectCanCollide = true
--- A bone's REST world CFrame from its bind chain (each Bone.CFrame is relative to its parent Bone, the
--- top one to its Part), with no animation Transform anywhere in it.
-local function restWorld(bone: Bone): CFrame?
-	local chain = bone.CFrame
-	local parent = bone.Parent
-	while parent and parent:IsA("Bone") do
-		chain = parent.CFrame * chain
-		parent = parent.Parent
+
+type Sole = { bone: Bone, boot: Instance?, corners: { Vector3 }? } -- corners: the boot's box in Bone space
+
+-- The worn boot on a foot Bone (ArmorSetConfig piece model on that Bone, in the KitArmor container)
+-- and its 8 box corners in the Bone's space. Measured through its proxy, never world poses (the
+-- boot is welded to ArmorProxy_<name>, whose BoneGrip satisfies proxy * grip = the Bone), so the
+-- result is right even before the constraint has moved it onto the animated Bone.
+local function bootCorners(character: Model, boneName: string): (Instance?, { Vector3 }?)
+	local container = character:FindFirstChild(ArmorSetConfig.ContainerName)
+	local bootName = AnimationConfig.FootPlant.Soles[boneName]
+	local boot = if container and bootName then container:FindFirstChild(bootName) else nil
+	local proxy = if bootName then character:FindFirstChild("ArmorProxy_" .. bootName) else nil
+	local grip = if proxy then proxy:FindFirstChild("BoneGrip") else nil
+	if not boot or not proxy or not proxy:IsA("BasePart") or not grip or not grip:IsA("Attachment") then
+		return nil, nil
 	end
-	return if parent and parent:IsA("BasePart") then parent.CFrame * chain else nil
+	local cf: CFrame, size: Vector3
+	if boot:IsA("Model") then
+		cf, size = boot:GetBoundingBox()
+	elseif boot:IsA("BasePart") then
+		cf, size = boot.CFrame, boot.Size
+	else
+		return nil, nil
+	end
+	local toBone = grip.CFrame:Inverse() * proxy.CFrame:Inverse() * cf
+	local corners = {}
+	for _, x in { -0.5, 0.5 } do
+		for _, y in { -0.5, 0.5 } do
+			for _, z in { -0.5, 0.5 } do
+				table.insert(corners, toBone * (size * Vector3.new(x, y, z)))
+			end
+		end
+	end
+	return boot, corners
 end
 
 local function plantFeet(rig: Rig)
@@ -987,41 +1014,73 @@ local function plantFeet(rig: Rig)
 		return
 	end
 	local visual = rig.visual
-	-- (looked up lazily: the visual's weld and Bones can replicate after host runs; QUINN 12-04)
+	-- (looked up lazily: the visual's weld, Bones and boots can replicate after host runs; QUINN 12-04)
 	local rootWeld: Weld? = nil
-	local feet: { Bone } = {}
+	local soles: { Sole } = {}
+	local booted = false
 	local base = CFrame.identity
 	local applied = 0
+	local written: CFrame? = nil -- the C0 last written here (another writer - MageFX's cast - pauses this)
 	local nextLookup = 0
 	local function resolve(): boolean
-		if rootWeld and rootWeld.Parent and #feet > 0 then
-			return true
+		local ready = rootWeld ~= nil and (rootWeld :: Weld).Parent ~= nil and #soles > 0
+		if ready and booted then
+			for _, sole in soles do
+				if not (sole.boot :: Instance).Parent then
+					booted = false -- (taken off or swapped: measured again below)
+				end
+			end
+			if booted then
+				return true
+			end
 		end
 		local now = os.clock()
 		if now < nextLookup then
-			return false
+			return ready
 		end
 		nextLookup = now + 0.5
-		rootWeld, feet, applied = nil, {}, 0
-		for _, descendant in visual:GetDescendants() do
-			if descendant:IsA("Weld") and descendant.Name == "VisualRootWeld" then
-				rootWeld = descendant
-				break
+		if not ready then
+			rootWeld, soles, applied, written = nil, {}, 0, nil
+			for _, descendant in visual:GetDescendants() do
+				if descendant:IsA("Weld") and descendant.Name == "VisualRootWeld" then
+					rootWeld = descendant
+					break
+				end
+			end
+			for _, name in cfg.Feet do
+				local found = visual:FindFirstChild(name, true)
+				if found and found:IsA("Bone") then
+					table.insert(soles, { bone = found })
+				end
+			end
+			local weld = rootWeld
+			if not weld or #soles == 0 then
+				rootWeld = nil
+				return false
+			end
+			base = weld.C0
+		end
+		-- the boots (mounted by the server after the visual): measured while missing, again when swapped
+		booted = true
+		for _, sole in soles do
+			if not sole.boot or not sole.boot:IsDescendantOf(rig.character) then
+				sole.boot, sole.corners = bootCorners(rig.character, sole.bone.Name)
+				booted = booted and sole.corners ~= nil
 			end
 		end
-		for _, name in cfg.Feet do
-			local found = visual:FindFirstChild(name, true)
-			if found and found:IsA("Bone") then
-				table.insert(feet, found)
-			end
-		end
-		local weld = rootWeld
-		if not weld or #feet == 0 then
-			rootWeld = nil
-			return false
-		end
-		base = weld.C0
 		return true
+	end
+	local function soleY(sole: Sole): number
+		local pose = sole.bone.TransformedWorldCFrame
+		local corners = sole.corners
+		if not corners then
+			return pose.Y - cfg.AnkleToSole
+		end
+		local lowest = math.huge
+		for _, corner in corners do
+			lowest = math.min(lowest, (pose * corner).Y)
+		end
+		return lowest
 	end
 	local function skipped(): boolean
 		local track = rig.attackTrack or rig.fadingTrack or rig.heldTrack
@@ -1042,32 +1101,35 @@ local function plantFeet(rig: Rig)
 				return
 			end
 			local weld = rootWeld :: Weld
+			if written and (weld.C0.Position - written.Position).Magnitude > 1e-3 then
+				return -- another system holds the weld (MageFX's cast); it restores this C0 after
+			end
 			local drop = 0
-			-- (in the air - a jump, a leap, a launch - nothing to plant on)
-			local grounded = humanoid.FloorMaterial ~= Enum.Material.Air
-			if on and rig.near and grounded and not skipped() then
+			if on and rig.near and not skipped() then
 				footRay.FilterDescendantsInstances = { rig.character }
 				local hit = workspace:Raycast(hrp.Position, Vector3.new(0, -(humanoid.HipHeight + 6), 0), footRay)
-				if hit then
-					-- the lower foot's height over the floor, animated vs at rest (both carry the drop
-					-- already applied: the visual stands on the CURRENT weld)
-					local now, rest = math.huge, math.huge
-					for _, foot in feet do
-						now = math.min(now, foot.TransformedWorldCFrame.Y - hit.Position.Y)
-						local bind = restWorld(foot)
-						if bind then
-							rest = math.min(rest, bind.Y + applied - hit.Position.Y)
-						end
+				-- (in the air - a jump, a leap, a launch - nothing to plant on; from the ray, since
+				-- FloorMaterial only updates for Humanoids this client owns)
+				local standing = hit ~= nil
+					and hrp.Position.Y - hit.Position.Y <= humanoid.HipHeight + hrp.Size.Y / 2 + cfg.GroundTolerance
+				if hit and standing then
+					-- the lower sole over the floor; the Bones already carry the drop applied last
+					-- frame (the visual hangs on the current weld), so it is added back
+					local lowest = math.huge
+					for _, sole in soles do
+						lowest = math.min(lowest, soleY(sole))
 					end
-					drop = if rest < math.huge then math.clamp(now + applied - rest, 0, cfg.MaxDrop) else 0
-					if drop < cfg.Deadband then
-						drop = 0
+					drop = math.clamp(lowest + applied - hit.Position.Y - cfg.Clearance, 0, cfg.MaxDrop)
+					if math.abs(drop - applied) < cfg.Deadband then
+						drop = applied -- (idle sway: left alone)
 					end
 				end
 			end
 			if math.abs(drop - applied) > 1e-3 then
 				applied = drop
-				weld.C0 = CFrame.new(0, -drop, 0) * base
+				-- (world down, in the root's space: a tilted root still drops straight down)
+				written = CFrame.new(hrp.CFrame:VectorToObjectSpace(Vector3.new(0, -drop, 0))) * base
+				weld.C0 = written :: CFrame
 			end
 		end)
 	)

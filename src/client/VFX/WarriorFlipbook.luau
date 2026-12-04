@@ -155,6 +155,15 @@ function WarriorFlipbook.play(name: string, options: Options): (() -> ())?
 	end
 	-- Scale: drawn bigger than the concept (an element that reads tiny at game distance)
 	local px = WarriorFlipbook.studsPerPx(name) * (spec.Scale or 1)
+	-- DistanceScale {Near, Far, Max}: bigger the farther the camera (1 at Near studs, Max from Far on),
+	-- set once at the start (QUINN 12-04: the WB cuts read small at the normal ~13-stud camera)
+	local byDistance = spec.DistanceScale
+	local camera = workspace.CurrentCamera
+	if byDistance and camera then
+		local studs = (camera.CFrame.Position - options.at).Magnitude
+		local t = math.clamp((studs - byDistance.Near) / math.max(byDistance.Far - byDistance.Near, 1e-3), 0, 1)
+		px *= 1 + (byDistance.Max - 1) * t
+	end
 	local anchorPx = options.anchorPx or spec.AnchorPx
 	-- FlipMirror: mirrored by drawing each cell with a negative ImageRectSize (QUINN 12.03: WN4's
 	-- uploaded mirror sheets showed unmirrored), not from the Mirrors uploads.

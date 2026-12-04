@@ -132,7 +132,8 @@ function MovementService.moveTo(
 	token: number,
 	onDone: ((Vector3, boolean) -> ())?,
 	passThrough: Model?, -- ONE combatant this move may pass through (the warrior's lunge); nil = none
-	hang: number? -- the arc's top flatness (CombatConfig MovementDef.Hang); nil = 2, a parabola
+	hang: number?, -- the arc's top flatness (CombatConfig MovementDef.Hang); nil = 2, a parabola
+	combatantPadding: number? -- MovementDef.CombatantPadding; nil = Settings.CombatantPadding
 )
 	local root = getRoot(model)
 	if not root then
@@ -151,7 +152,8 @@ function MovementService.moveTo(
 	local startGround = MovementService.groundY(start)
 	-- what cut the move short (debug line)
 	local distance, reason = wallLimit(start, startGround, direction, wanted, height)
-	-- Other combatants on the path: stop CombatantPadding short of the first one (never land inside it).
+	-- Other combatants on the path: stop CombatantPadding short of the first one's front (a move's own
+	-- small negative padding lands against it, as Titan Slam does).
 	if wanted > 0.01 then
 		local others = {}
 		for _, tagged in QueryParams.combatants() do
@@ -171,7 +173,7 @@ function MovementService.moveTo(
 				params
 			)
 			if hit then
-				local allowed = math.max(0, hit.Distance - Settings.CombatantPadding)
+				local allowed = math.clamp(hit.Distance - (combatantPadding or Settings.CombatantPadding), 0, wanted)
 				if allowed < distance then
 					distance = allowed
 					local who = hit.Instance:FindFirstAncestorOfClass("Model")
@@ -320,7 +322,17 @@ function MovementService.perform(
 			local destination = model:GetPivot().Position + direction * distance
 			-- A ToTarget move (W9 leap) may reach its target's spot: it never stops short on it.
 			local passThrough = if def.ToTarget then target else nil
-			MovementService.moveTo(model, destination, def.Duration, def.Height, token, nil, passThrough, def.Hang)
+			MovementService.moveTo(
+				model,
+				destination,
+				def.Duration,
+				def.Height,
+				token,
+				nil,
+				passThrough,
+				def.Hang,
+				def.CombatantPadding
+			)
 		end
 	end
 	local delay = def.StartDelay or 0

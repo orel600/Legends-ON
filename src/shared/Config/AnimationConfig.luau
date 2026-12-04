@@ -289,8 +289,8 @@ local AnimationConfig = {
 	TailStopMoveSpeed = 2,
 	MinPhaseSeconds = 0.05, -- a phase never plays faster than its clip squeezed into this
 	-- Feet on the floor (Orel 12-04: "now he walks in the air"; QUINN: both ankles +0.25-0.44 over idle
-	-- mid-combo on the refit clips). Each frame the visual drops until the lower foot is back at its
-	-- rest height over the floor (world space: animated ankle vs raycast floor, against the bind pose).
+	-- mid-combo on the refit clips). Each frame the visual drops until the lower boot's sole touches the
+	-- raycast floor (QUINN 12-04: against the rest pose did nothing, the rig floats at rest too).
 	-- Never in the air (jumps, leaps keep their height); SkipClips for a clip that hovers on the
 	-- ground on purpose. CharacterAnimator.
 	FootPlant = {
@@ -301,6 +301,11 @@ local AnimationConfig = {
 		MaxDrop = 1.5, -- studs: never more than this
 		Deadband = 0.03, -- studs: less than this is left alone (idle sway)
 		Feet = { "LeftFoot", "RightFoot" }, -- the rig's foot Bones
+		-- the worn boot on each foot Bone (ArmorSetConfig piece model names): its lowest corner is the sole
+		Soles = { LeftFoot = "Boot_L", RightFoot = "Boot_R" } :: { [string]: string },
+		AnkleToSole = 0.3, -- studs below the foot Bone when no boot is worn
+		Clearance = 0, -- studs the sole stays above the floor
+		GroundTolerance = 0.5, -- studs over the standing root height that still count as on the floor
 		SkipClips = {} :: { string }, -- clips that leave the ground on purpose (a hover)
 	},
 

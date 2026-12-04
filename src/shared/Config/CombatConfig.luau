@@ -63,6 +63,9 @@ export type MovementDef = {
 	-- Leap only: the arc's shape, height * (1 - |2a - 1| ^ Hang). 2 = a plain parabola (default);
 	-- higher = a flatter top (hang time) and a faster drop into the landing.
 	Hang: number?,
+	-- How far short of a combatant on the path the move stops (CombatConfig Movement.CombatantPadding
+	-- when nil). Negative = the landing reaches past the first contact, onto the target (Titan Slam).
+	CombatantPadding: number?,
 	Direction: ("Aim" | "Backward")?, -- Backward = away from where the user faces (the archer's escape)
 	ToTarget: boolean?, -- go to where the lock-on target stood when the action STARTED (baitable), capped at Distance
 }

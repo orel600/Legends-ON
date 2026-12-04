@@ -253,6 +253,8 @@ local WarriorFlipbookConfig = {
 			SizePx = { 461, 507 },
 			AnchorPx = { 224.8, 287.3 },
 			KnightPx = 328.6,
+			-- QUINN 12-04: the per-cut arcs read small at the normal camera; up to 1.3x from 12 studs on
+			DistanceScale = { Near = 8, Far = 12, Max = 1.3 },
 			Events = {
 				{ At = 0.15, Sound = "HitBody" },
 				{ At = 0.15, Sound = "Lightning" }, -- the forked bolt from the sky
@@ -288,6 +290,8 @@ local WarriorFlipbookConfig = {
 			SizePx = { 425, 517 },
 			AnchorPx = { 234.8, 287.3 },
 			KnightPx = 328.6,
+			-- QUINN 12-04: the per-cut arcs read small at the normal camera; up to 1.3x from 12 studs on
+			DistanceScale = { Near = 8, Far = 12, Max = 1.3 },
 			Events = {
 				{ At = 0.15, Sound = "HitBody" },
 				{ At = 0.15, Sound = "Lightning" },

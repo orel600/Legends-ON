@@ -175,7 +175,18 @@ local Skills: { SkillDef } = {
 			Shape = { Kind = "AreaBox", Size = Vector3.new(20, 10, 20) },
 			Guardable = true,
 			LockOn = false,
-			Movement = { Kind = "Leap", Distance = 16, Duration = 0.6, Height = 10, StartDelay = 0.08, Hang = 3.5 },
+			-- CombatantPadding -1: QUINN 12-04, the default 2 stopped the leap 9.9 studs into a 16-stud
+			-- target (the cast meets the target's front ~4 studs before its centre); now it lands against
+			-- them (~13 studs, bodies touching), never inside their collider.
+			Movement = {
+				Kind = "Leap",
+				Distance = 16,
+				Duration = 0.6,
+				Height = 10,
+				StartDelay = 0.08,
+				Hang = 3.5,
+				CombatantPadding = -1,
+			},
 			Knockdown = 1.0,
 			TellSeconds = 0.7,
 		},
