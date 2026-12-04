@@ -4,7 +4,8 @@
 -- a tiny overshoot. An "Off" button (UiKit.style "Off") shakes "no" instead. PC mouse over: grows a
 -- touch. Numbers: UiConfig.ButtonFeel. Sounds: AudioConfig.Ui Tap / Close / Refuse.
 -- Skipped: buttons with attribute NoFeel = true (combat buttons, their own pressed look), buttons
--- that already own a UIScale (their code sizes them), and screen-sized backdrops (checked per tap).
+-- that own a UIScale other than a UiKit scaler (their code sizes them), and screen-sized backdrops
+-- (checked per tap). A UiKit.tapPad squishes the button it stands for.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -28,7 +29,7 @@ local function isPress(input: InputObject): boolean
 end
 
 -- A full-screen tap catcher (dim backdrop that closes a card) would squish the whole card on it.
-local function isBackdrop(button: GuiButton): boolean
+local function isBackdrop(button: GuiObject): boolean
 	local camera = workspace.CurrentCamera
 	if not camera then
 		return false
@@ -38,30 +39,54 @@ local function isBackdrop(button: GuiButton): boolean
 	return size.X > view.X * Feel.MaxScreenShare or size.Y > view.Y * Feel.MaxScreenShare
 end
 
-local function attach(button: GuiButton)
-	if attached[button] or button:GetAttribute("NoFeel") then
-		return
+-- What a press squishes: our own FeelScale on the button (or on the button a TapPad stands for),
+-- or, when that already owns a UiKit scaler, the scaler's PopValue. nil = leave it alone.
+local function scaleHandle(target: GuiObject): Instance?
+	local own = target:FindFirstChildOfClass("UIScale")
+	if own then
+		if own.Name == "FeelScale" then
+			return own
+		end
+		return own:FindFirstChild("PopValue") -- a UiKit scaler; any other UIScale belongs to its code
 	end
-	if button:FindFirstChildOfClass("UIScale") then
-		return -- its own code owns its scale (UiKit.scaler pops, fits)
-	end
-	attached[button] = true
-
 	local scale = Instance.new("UIScale")
 	scale.Name = "FeelScale"
-	scale.Parent = button
+	scale.Parent = target
+	return scale
+end
+
+local function attach(button: GuiButton)
+	if attached[button] then
+		return
+	end
+	local link = button:FindFirstChild("FeelTarget")
+	local target: GuiObject = if link
+			and link:IsA("ObjectValue")
+			and link.Value
+			and link.Value:IsA("GuiObject")
+		then link.Value
+		else button
+	if target == button and button:GetAttribute("NoFeel") then
+		return
+	end
+	local handle = scaleHandle(target)
+	if not handle then
+		return
+	end
+	attached[button] = true
+	local prop = if handle:IsA("UIScale") then "Scale" else "Value"
 
 	local held: InputObject? = nil
 	local hovered = false
 	local shaking = false
 	local current: Tween? = nil
 
-	local function to(target: number, seconds: number, style: Enum.EasingStyle)
+	local function to(goal: number, seconds: number, style: Enum.EasingStyle)
 		if current then
 			current:Cancel()
 		end
-		local tween = TweenService:Create(scale, TweenInfo.new(seconds, style, Enum.EasingDirection.Out), {
-			Scale = target,
+		local tween = TweenService:Create(handle, TweenInfo.new(seconds, style, Enum.EasingDirection.Out), {
+			[prop] = goal,
 		})
 		current = tween
 		tween:Play()
@@ -77,13 +102,13 @@ local function attach(button: GuiButton)
 		end
 		shaking = true
 		MusicDirector.playUi("Refuse")
-		local base = button.Rotation
+		local base = target.Rotation
 		task.spawn(function()
 			for _, degrees in Feel.ShakeDegrees do
-				button.Rotation = base + degrees
+				target.Rotation = base + degrees
 				task.wait(Feel.ShakeStepSeconds)
 			end
-			button.Rotation = base
+			target.Rotation = base
 			shaking = false
 		end)
 	end
@@ -92,11 +117,11 @@ local function attach(button: GuiButton)
 		if not isPress(input) then
 			return
 		end
-		if button:GetAttribute("UiOff") then
+		if target:GetAttribute("UiOff") then
 			shake()
 			return
 		end
-		if isBackdrop(button) then
+		if isBackdrop(target) then
 			return
 		end
 		held = input
@@ -117,14 +142,15 @@ local function attach(button: GuiButton)
 	end)
 
 	-- A press whose End never arrives must not leave the button small the next time it shows.
-	button:GetPropertyChangedSignal("Visible"):Connect(function()
-		if not button.Visible then
+	target:GetPropertyChangedSignal("Visible"):Connect(function()
+		if not target.Visible then
 			held = nil
 			hovered = false
 			if current then
 				current:Cancel()
 			end
-			scale.Scale = 1
+			local reset: any = handle
+			reset[prop] = 1
 		end
 	end)
 

@@ -175,11 +175,13 @@ function StatsPanel.start()
 		local plus = button(holder, "+", UDim2.fromOffset(48, 48), UDim2.new(1, -54, 0.5, 0))
 		plus.AnchorPoint = Vector2.new(0, 0.5)
 		plus.TextSize = 30
-		plus.Activated:Connect(function()
+		local function add()
 			if ask("Add", stat.Id) then
 				MusicDirector.playUi("Coins")
 			end
-		end)
+		end
+		plus.Activated:Connect(add)
+		UiKit.tapPad(plus, add) -- 36 px on phones (audit 4.12); the row is tall enough for 44
 
 		table.insert(rowList, { stat = stat, value = value, effect = effect, plus = plus, fill = fill })
 	end

@@ -65,7 +65,7 @@ local UiConfig = {
 		HoverSeconds = 0.08,
 		ShakeDegrees = { -5, 5, -3, 3, 0 }, -- the "no" wiggle on an Off button, one step each...
 		ShakeStepSeconds = 0.04, -- ...this long
-		MinTapPx = 44, -- UiKit.tapPad: small HUD buttons get an invisible hit area at least this tall / wide
+		MinTapPx = 46, -- UiKit.tapPad hit areas reach at least this many real px (44 + rounding: 44 measured 43)
 		MaxScreenShare = 0.5, -- wider or taller than this share of the screen = a backdrop, not a button: no squish
 	},
 	-- The world softly blurs behind a big menu (UiKit.window with blur = true).

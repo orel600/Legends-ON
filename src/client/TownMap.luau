@@ -190,7 +190,17 @@ function TownMap.start()
 		end
 	end
 	tap.Activated:Connect(tapped)
-	UiKit.tapPad(tap, tapped) -- the strip is ~22 px high on phones: an easier hit area
+	-- The strip is ~22 px high on phones: an easier hit area. The strip clips its children (compass
+	-- marks slide off its ends), so the pad sits on an unclipped twin of it, sized the same way.
+	local hit = Instance.new("Frame")
+	hit.Name = "CompassHit"
+	hit.BackgroundTransparency = 1
+	hit.Size = strip.Size
+	hit.Position = strip.Position
+	hit.AnchorPoint = strip.AnchorPoint
+	hit.Parent = gui
+	UiKit.scaler(hit)
+	UiKit.tapPad(hit, tapped, strip)
 
 	-- Minimap (not on phones: the thumbstick lives bottom-left).
 	local map: Frame? = nil
@@ -236,6 +246,7 @@ function TownMap.start()
 	RunService.RenderStepped:Connect(function()
 		local visible = inTown()
 		strip.Visible = visible
+		hit.Visible = visible
 		if map then
 			map.Visible = visible
 		end

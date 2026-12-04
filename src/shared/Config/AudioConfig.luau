@@ -16,6 +16,7 @@ export type Track = {
 	LoopEnd: number?, -- our music only
 	Start: number?, -- our one-shots only: skip this many seconds of silence at the start
 	Range: number?, -- 3D one-shots (Creatures): heard up to this many studs
+	Instant: boolean?, -- UI taps: one Sound kept in the tree and replayed (a fresh clone starts 180-280 ms late)
 }
 
 local AudioConfig = {
@@ -179,9 +180,9 @@ local AudioConfig = {
 		Whoosh = { Ids = { 15675024286, 15675028888 }, Volume = 0.4 }, -- panels opening
 		Wave = { Ids = { 9119751240, 9119750762 }, Volume = 0.6 }, -- sword whip at wave start
 		-- Button feel (4.12): our own sounds, silent until uploaded (CustomAudioIds 0 / missing).
-		Tap = { Ids = {}, Volume = 0.5, Custom = "lo_ui_tap", CustomVolume = 0.5 }, -- any button pressed
-		Close = { Ids = {}, Volume = 0.45, Custom = "lo_ui_close", CustomVolume = 0.45 }, -- a menu closing
-		Refuse = { Ids = {}, Volume = 0.5, Custom = "lo_ui_refuse", CustomVolume = 0.5 }, -- an Off button tapped
+		Tap = { Ids = {}, Volume = 0.5, Custom = "lo_ui_tap", CustomVolume = 0.5, Instant = true }, -- any button pressed
+		Close = { Ids = {}, Volume = 0.45, Custom = "lo_ui_close", CustomVolume = 0.45, Instant = true }, -- a menu closing
+		Refuse = { Ids = {}, Volume = 0.5, Custom = "lo_ui_refuse", CustomVolume = 0.5, Instant = true }, -- an Off button tapped
 	} :: { [string]: Track },
 	UiCooldown = 0.12, -- seconds between two plays of the same UI sound
 	VoiceLoadSeconds = 4, -- a story voice line that has not loaded by then is skipped (the card still shows)

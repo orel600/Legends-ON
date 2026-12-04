@@ -328,7 +328,9 @@ function UiKit.scalerWithValue(parent: GuiObject, noFit: boolean?): (Scaler, Num
 	ui.Name = "Fit"
 	ui.Parent = parent
 	local popValue = Instance.new("NumberValue")
+	popValue.Name = "PopValue" -- ButtonFeel squishes a button that owns a scaler through this
 	popValue.Value = 1
+	popValue.Parent = ui
 	if noFit then
 		ui.Name = "Pop"
 		popValue.Changed:Connect(function(value: number)
@@ -514,6 +516,7 @@ function UiKit.window(
 			closeStroke.Transparency = 0
 		end
 		close.Activated:Connect(onClose)
+		UiKit.tapPad(close, onClose) -- 28 px on phones (audit 4.12): a 44 px hit area, same look
 	end
 
 	local scaler, pop = UiKit.scalerWithValue(frame, opts.fit == false)
@@ -560,8 +563,9 @@ end
 -- A small HUD button can stay small on screen and still be easy to hit (phone audit 4.12: the
 -- quest chip, compass strip and XP bar were only 22 px high). Adds an invisible pad centred on
 -- `target` that grows past it until its shorter side is at least UiConfig.ButtonFeel.MinTapPx
--- real pixels (every UIScale above it counted), and runs onTap when it is tapped.
-function UiKit.tapPad(target: GuiObject, onTap: () -> ()): TextButton
+-- real pixels (every UIScale above it counted), and runs onTap when it is tapped. A tap squishes
+-- feelOn (default: target), so an invisible button can squish the bar it covers.
+function UiKit.tapPad(target: GuiObject, onTap: () -> (), feelOn: GuiObject?): TextButton
 	local pad = Instance.new("TextButton")
 	pad.Name = "TapPad"
 	pad.BackgroundTransparency = 1
@@ -570,7 +574,11 @@ function UiKit.tapPad(target: GuiObject, onTap: () -> ()): TextButton
 	pad.Position = UDim2.fromScale(0.5, 0.5)
 	pad.Size = UDim2.fromScale(1, 1)
 	pad.ZIndex = target.ZIndex + 10
-	pad:SetAttribute("NoFeel", true)
+	-- ButtonFeel: a press on the pad squishes (and sounds) the target, not the invisible pad.
+	local feelTarget = Instance.new("ObjectValue")
+	feelTarget.Name = "FeelTarget"
+	feelTarget.Value = feelOn or target
+	feelTarget.Parent = pad
 	pad.Parent = target
 	local minPx = UiConfig.ButtonFeel.MinTapPx
 	local function fit()
