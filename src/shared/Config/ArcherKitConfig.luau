@@ -79,9 +79,9 @@ local ArcherKitConfig = {
 
 	Rain = {
 		DamagePerPulse = 10, -- doc
-		Pulses = 3, -- doc: 3 hits over 2 s
-		-- 1 -> 0.5 (feat/archer-fx, 4.12): the picked AR4 sample lands its 3 waves 0.5 s apart; the
-		-- pulses follow the waves so each hit lands with its wave (DANA to confirm the balance).
+		Pulses = 3, -- doc: 3 hits over 1 s
+		-- 3 pulses over 1 s = at 0, 0.5, 1 s (DANA 4.12): the picked AR4 sample lands its 3 waves 0.5 s
+		-- apart, and each pulse lands with its wave.
 		IntervalSeconds = 0.5,
 		Radius = 8, -- doc
 		Range = 50, -- doc

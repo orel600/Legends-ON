@@ -196,7 +196,25 @@ local ArcherFXConfig = {
 	-- one effect per attacker per hit time (a hit on 5 targets is one impact stack)
 	-- the clip's "Hit" KeyframeMarker drives the release (Orel 4.12: slower, longer clips); MaxWait = how
 	-- long past the expected release the sample clock holds for a late marker
-	ClipSync = { Enabled = true, Marker = "Hit", MaxWait = 0.6, StrikeWait = 0.35 },
+	ClipSync = {
+		Enabled = true,
+		Marker = "Hit", -- the arrow release (art/char/sample_moves: Hit = release(t) in the sample)
+		ImpactMarker = "Impact", -- where the arrow lands
+		MaxWait = 0.6,
+		StrikeWait = 0.35,
+		Slow = 1.2, -- ARI's natural pass: clips play 20% slower than the sample (SLOW in sample_to_r15.py)
+		ImpactSnap = 0.4, -- an Impact marker snaps the clock to a sample landing at most this far away
+		-- the sample's landing times (art/char/sample_moves/root/Archer_<move>.json `impacts` / Slow)
+		Impacts = {
+			AR1 = { 0.5, 0.861, 1.625 },
+			AR2 = { 1.319, 1.403, 1.5, 2.25 },
+			AR4 = { 0.944, 1.444, 1.944, 2.556 },
+			AR5 = { 0.625, 1.25 },
+			AR6 = { 0.667, 0.986 },
+			AR7 = { 0.861, 1.5, 2.097 },
+			AR8 = { 1.097, 1.597, 2.097, 3.056 },
+		} :: { [string]: { number } },
+	},
 	DedupeSeconds = 0.08,
 	HitDrawSeconds = 2.2, -- a hit's layers are all over by then (the stake pops at +1.25)
 	HitHoldSeconds = 1.3, -- a scene lives at least this long past its last hit (far shots land late)

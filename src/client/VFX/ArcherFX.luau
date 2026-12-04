@@ -2772,6 +2772,7 @@ local function onPhase(character: Model, actionId: string, phase: number, track:
 	S.data.waitUntil = if phase == 1
 		then math.max(S.windup, (now - S.started) + len) + Cfg.ClipSync.MaxWait
 		else (now - S.started) + Cfg.ClipSync.StrikeWait
+	S.data.rate = 1 / Cfg.ClipSync.Slow -- the clip's pace (ARI's natural pass: every clip 20% longer)
 	local conn: RBXScriptConnection? = nil
 	conn = track:GetMarkerReachedSignal(Cfg.ClipSync.Marker):Connect(function()
 		if conn then
@@ -2781,9 +2782,34 @@ local function onPhase(character: Model, actionId: string, phase: number, track:
 			anchor(S)
 		end
 	end)
+	-- "Impact" = where the arrow lands (the clip's json `impacts`): snap the clock to the nearest unused
+	-- sample landing, so the landing bursts (AR4 / AR8 sky impacts, the AR5 trap) sit on the clip's frame
+	local impacts = Cfg.ClipSync.Impacts[S.move]
+	local impactConn = if impacts
+		then track:GetMarkerReachedSignal(Cfg.ClipSync.ImpactMarker):Connect(function()
+			if S.dead then
+				return
+			end
+			S.data.impactsUsed = S.data.impactsUsed or {}
+			local best, bestD = nil, Cfg.ClipSync.ImpactSnap
+			for i, at in impacts do
+				local d = math.abs(at - S.s)
+				if not S.data.impactsUsed[i] and d < bestD then
+					best, bestD = i, d
+				end
+			end
+			if best then
+				S.data.impactsUsed[best] = true
+				S.data.shift = (S.data.shift or 0) + (impacts[best] - S.s)
+			end
+		end)
+		else nil
 	track.Stopped:Once(function()
 		if conn then
 			conn:Disconnect()
+		end
+		if impactConn then
+			impactConn:Disconnect()
 		end
 	end)
 end
@@ -2808,6 +2834,11 @@ local function step()
 		local S = scenes[i]
 		local elapsed = now - S.started
 		S.s = sampleTime(S.seg, S.windup, elapsed)
+		if S.data.rate and elapsed >= S.windup then
+			-- a clip drives the move: after the release the sample runs at the clip's pace (natural pass x1.2)
+			S.s = S.seg.Release + (elapsed - S.windup) * S.data.rate
+		end
+		S.s += S.data.shift or 0 -- the clip's "Impact" markers pull the landings onto their frames
 		if S.data.waitMarker then
 			-- the clip's "Hit" marker is the release: hold just before it until it fires (or times out)
 			if elapsed < S.data.waitUntil then
