@@ -12,7 +12,7 @@ function chips(el, items, cur, onPick) { el.innerHTML = ''; for (const [v, label
 const V = { mode: 'idle', st: 'A', orbit: 0, drag: null, t0: performance.now(), auto: true };
 function setWay(v) { way.cur = v; if (v === 'none') { E.setArmour(null); E.setWay(cls.defaultWay) } else { E.setArmour(v); E.setWay(v) } $('#cap').textContent = v === 'none' ? `${cls.he} בלי סט: רק הגוף והנשק. ככה רואים מה הסט מוסיף.` : cls.ways[v].note + ' כל המכות בדף נצבעות בצבע של הסט.'; document.querySelectorAll('.vid').forEach(a => a.hidden = v !== cls.defaultWay && v !== 'none') }
 chips($('#ways'), [...Object.entries(cls.ways).map(([k, w]) => [k, w.he, swatch(w)]), ['none', 'בלי סט', '#2a2430']], way.cur, setWay);
-chips($('#modes'), [['idle', 'עמידה (סיבוב)'], ...cls.INFO.slice(0, 8).map(m => [m.id, m.id + ' ' + m.name])], 'idle', v => { V.mode = v; V.t0 = performance.now() });
+chips($('#modes'), [['idle', 'עמידה (סיבוב)'], ...cls.INFO.map(m => [m.id, m.id + ' ' + m.name])], 'idle', v => { V.mode = v; V.t0 = performance.now() });
 chips($('#styles'), ['A', 'B', 'C'].map(s => [s, s + ' ' + cls.STYLES[s][0]]), 'A', v => { V.st = v; V.t0 = performance.now() });
 if (cls.arrowOptions && $('#extra2')) chips($('#extra2'), cls.arrowOptions.list, cls.arrowOptions.cur(), v => cls.arrowOptions.set(v));
 if (cls.bowOptions && $('#extra')) chips($('#extra'), cls.bowOptions.list, cls.bowOptions.cur(), v => cls.bowOptions.set(v));
@@ -29,7 +29,7 @@ for (const m of cls.INFO) {
   host.appendChild(sec); const grid = sec.querySelector('.grid');
   for (const st of ['A', 'B', 'C']) {
     const f = document.createElement('figure'); f.className = 'card s' + st;
-    f.innerHTML = `<div class="fig"><canvas width="960" height="600"></canvas><span class="pc"></span></div><figcaption class="cap"><b>${m.id}-${st}</b><div><h3>${cls.STYLES[st][0]}</h3><p>${cls.MOVES[m.id].budget || ''}</p></div><button type="button" aria-pressed="false">▶ נגן עם סאונד</button><a class="vid" href="v/${m.id}-${st}.mp4" target="_blank" rel="noopener">🎬 סרטון עם סאונד</a></figcaption>`;
+    f.innerHTML = `<div class="fig"><canvas width="960" height="600"></canvas><span class="pc"></span></div><figcaption class="cap"><b>${m.id}-${st}</b><div><h3>${m.v ? m.v[st][0] : cls.STYLES[st][0]}</h3><p>${m.v ? m.v[st][1] : (cls.MOVES[m.id].budget || '')}</p></div><button type="button" aria-pressed="false">▶ נגן עם סאונד</button><a class="vid" href="v/${m.id}-${st}.mp4" target="_blank" rel="noopener">🎬 סרטון עם סאונד</a></figcaption>`;
     grid.appendChild(f); const c = { id: m.id, st, L: cls.MOVES[m.id].L, cv: f.querySelector('canvas'), pc: f.querySelector('.pc'), btn: f.querySelector('button'), vis: false, t0: performance.now(), peak: 0, varI: 0 };
     c.ctx = c.cv.getContext('2d'); cards.push(c); c.btn.onclick = () => playCard(c);
   }
