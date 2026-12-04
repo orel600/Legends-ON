@@ -399,26 +399,36 @@ local function contrastPulse(at: Vector3, power: number)
 	end)
 end
 
--- neon toon: two inverted frames on a big hit (engine lookPost: inv = 1 for 2/30 s)
-local lastInvert = 0
-local function invertFrames(at: Vector3, attacker: Model?)
+-- neon toon: the sample's inverted frames (Cfg.Toon.Invert.Frames, on the scene's sample clock), one
+-- effect at a time, extended rather than stacked
+local invertUntil = 0
+local invertEffect: ColorCorrectionEffect? = nil
+local function invertFrames(at: Vector3, attacker: Model?, seconds: number)
 	local inv = Cfg.Toon.Invert
 	local me = Players.LocalPlayer.Character
 	if not near(at, Cfg.Post.Range) or (inv.OwnOnly and (me == nil or attacker ~= me)) then
 		return
 	end
-	if os.clock() - lastInvert < inv.Cooldown then
+	invertUntil = math.max(invertUntil, os.clock() + seconds)
+	if invertEffect and invertEffect.Parent then
 		return
 	end
-	lastInvert = os.clock()
 	local cc = Instance.new("ColorCorrectionEffect")
 	cc.Name = "ArcherFXInvert"
 	cc.Contrast = inv.Contrast
 	cc.Brightness = inv.Brightness
 	cc.Saturation = inv.Saturation
 	cc.Parent = Lighting
-	task.delay(inv.Seconds, function()
-		cc:Destroy()
+	invertEffect = cc
+	local conn: RBXScriptConnection
+	conn = RunService.RenderStepped:Connect(function()
+		if os.clock() >= invertUntil or not cc.Parent then
+			conn:Disconnect()
+			cc:Destroy()
+			if invertEffect == cc then
+				invertEffect = nil
+			end
+		end
 	end)
 end
 
@@ -1139,11 +1149,6 @@ local function toonHit(S: Scene, t0: number, pos: Vector3, big: boolean, toward:
 	local T = Cfg.Toon
 	if big then
 		toonImpact(S, t0, ground(pos), T.Big.Size, T.Big.Rings, T.Big.Life, UP, false)
-		if S.s >= t0 then
-			once(S, `inv{t0}`, function()
-				invertFrames(pos, S.attacker)
-			end)
-		end
 	else
 		local to = unit(flat(toward or -Vector3.xAxis), -Vector3.xAxis)
 		local base = ground(pos) + UP * T.Small.Height + to * 0.5
@@ -2871,6 +2876,22 @@ local function step()
 		end
 		if S.attacker and not S.attacker.Parent then
 			S.dead = true
+		end
+		-- the sample's inverted frames, on its clock (an AR1 slice only fires the runs inside it)
+		local inv = Cfg.Toon.Invert
+		local runs = inv.Frames[S.move]
+		if runs and S.attacker then
+			for _, run in runs do
+				local from = run[1] / inv.Fps
+				if S.s >= from and S.s < from + run[2] / inv.Fps + 0.1 and S.s <= S.seg.To then
+					local root = S.attacker:FindFirstChild("HumanoidRootPart")
+					once(S, `invert{run[1]}`, function()
+						if root and root:IsA("BasePart") then
+							invertFrames(root.Position, S.attacker, run[2] / inv.Fps / (S.data.rate or 1))
+						end
+					end)
+				end
+			end
 		end
 		if S.move == "AR2" and S.fx == fxPierceCharge then
 			if S.attacker and S.attacker:GetAttribute(CombatConfig.ActionStateAttribute) ~= "Charging" then

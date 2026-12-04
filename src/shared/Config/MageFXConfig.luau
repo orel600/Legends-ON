@@ -111,7 +111,8 @@ local MageFXConfig = {
 	-- big hits (ColorCorrection Contrast below -1 inverts the picture), camera punch and shake. Only for the
 	-- local player when involved or within Range.
 	Post = { Enabled = true, Range = 45, Gain = 1 },
-	Invert = { Contrast = -2, Brightness = 0, Saturation = 0 },
+	-- the Tank's TN4 filter (QUINN 12-04: Contrast -2 showed as a 1-frame jump to a purple scene)
+	Invert = { Contrast = 1, Brightness = 0.35, Saturation = -1 },
 	Camera = { Range = 35, KickBig = 0.55, KickSmall = 0.25, ZoomBig = 0.11, ZoomSmall = 0.05, Decay = 9 },
 	Light = { Enabled = true, Color = Color3.fromHex("BFEAFF"), Brightness = 4, Range = 16, Seconds = 0.35 },
 

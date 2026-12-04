@@ -57,10 +57,26 @@ local ArcherFXConfig = {
 		-- spikes, size 1.35; small = spikes + 1 ring at chest height toward the attacker, size .55, life .5
 		Big = { Size = 1.35, Rings = 2, Life = 1.0 },
 		Small = { Size = 0.55, Rings = 1, Life = 0.5, Height = 2.2 },
-		-- two inverted frames on every big hit (2/30 s). ColorCorrection Contrast -2 maps c -> 1 - c.
-		-- OwnOnly: only the local player's own big hits flip the screen; Cooldown keeps two inverts from
-		-- overlapping (two at once cancel out). QA: check Studio keeps Contrast -2 (= 1 - colour).
-		Invert = { Seconds = 2 / 30, Contrast = -2, Brightness = 0, Saturation = 0, OwnOnly = true, Cooldown = 0.25 },
+		-- the sample's inverted frames, 1:1 on its own frames (QUINN 12-04): Frames[move] = { {first, count} }
+		-- at 30 fps sample time, with the Tank's TN4 filter (bright, desaturated, full contrast; the old
+		-- Contrast -2 showed as a 1-frame jump to a purple scene). OwnOnly: only the local player's own
+		-- moves flip the screen. (AR3, f69-71, is not in the game: not picked.)
+		Invert = {
+			Brightness = 0.35,
+			Contrast = 1,
+			Saturation = -1,
+			OwnOnly = true,
+			Fps = 30,
+			Frames = {
+				AR1 = { { 49, 2 } },
+				AR2 = { { 45, 3 } },
+				AR4 = { { 77, 2 } },
+				AR5 = { { 38, 2 } },
+				AR6 = { { 20, 2 } },
+				AR7 = { { 26, 2 }, { 63, 3 } },
+				AR8 = { { 92, 2 } },
+			} :: { [string]: { { number } } },
+		},
 		-- the look caps the post: bloom <= .45, light x .6
 		LightScale = 0.6,
 	},
