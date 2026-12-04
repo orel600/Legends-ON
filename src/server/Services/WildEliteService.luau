@@ -781,7 +781,14 @@ local function updateBoss()
 		local minions = BossCfg.Minions
 		for i = 1, minionCount do
 			local a = (i / minionCount) * math.pi * 2
-			local spot = ground(root.Position + Vector3.new(math.cos(a) * 7, 0, math.sin(a) * 7))
+			-- kept inside its area (Asta 4.12, PR 237: helpers outside it looped "left room")
+			local spot = ground(
+				ArenaService.clampInsideRegion(
+					BossCfg.Room,
+					root.Position + Vector3.new(math.cos(a) * 7, 0, math.sin(a) * 7),
+					4
+				)
+			)
 			CreatureService.spawn(minions.Type, spot, WildConfig.Wave, WildConfig.RunId, 1, BossCfg.Room)
 		end
 		for _, player in playersNear(root.Position, BossCfg.ActiveRange) do

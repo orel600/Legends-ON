@@ -204,7 +204,10 @@ local function spawnMinions(boss: WorldBossConfig.Boss, around: Vector3)
 	local m = boss.Minions
 	for i = 1, m.Count do
 		local a = (i / m.Count) * math.pi * 2
-		local spot = ground(around + Vector3.new(math.cos(a) * 9, 0, math.sin(a) * 9))
+		-- kept inside its area (Asta 4.12, PR 237: helpers outside it looped "left room")
+		local spot = ground(
+			ArenaService.clampInsideRegion(Cfg.Room, around + Vector3.new(math.cos(a) * 9, 0, math.sin(a) * 9), 4)
+		)
 		local minion = CreatureService.spawn(m.Type, spot, WildConfig.Wave, WildConfig.RunId, 1, Cfg.Room)
 		if minion and m.Monster then
 			local monster, height = m.Monster, m.Height or 6

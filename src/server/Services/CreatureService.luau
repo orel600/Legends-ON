@@ -249,6 +249,11 @@ function CreatureService.spawn(
 		warn(`CreatureService: unknown creature type "{typeId}"`)
 		return nil
 	end
+	-- Asta 4.12 (PR 237): a helper spawned just outside its open-world area (boss at the edge of its
+	-- lair) could never get home and looped "left room" ~8x a second. Its spawn point is pulled inside.
+	if room > ArenaService.ROOM_COUNT and ArenaService.hasRegion(room) then
+		groundPosition = ArenaService.clampInsideRegion(room, groundPosition, 4)
+	end
 	local flyer = def.Role == "Flyer"
 	local position = if flyer then groundPosition + Vector3.yAxis * hoverHeight(def) else groundPosition
 	local model, root, humanoid = build(typeId, def, position, flyer)
@@ -1502,10 +1507,30 @@ local function think(creature: Creature)
 
 	-- Just leashed: walk home a moment before picking a target again (no jitter at the leash edge).
 	local leashed = creature.leashedUntil ~= nil and os.clock() < creature.leashedUntil
+	local previousTarget = creature.target
 	local target = if leashed then nil else selectTarget(creature)
 	creature.target = target
 	local targetRoot = if target then getRoot(target) else nil
 	if not target or not targetRoot then
+		-- Asta 4.12 (PR 237): the common leash case is the PLAYER running out of the camp, not the
+		-- monster. Lost its target that way (left the area, or died) away from home in the open world:
+		-- the same full run home (fast, healing, Evade). A smoke bomb loss keeps the old plain walk.
+		if
+			previousTarget
+			and creature.room > ArenaService.ROOM_COUNT
+			and (root.Position - creature.spawnPosition).Magnitude > LeashReturn.ArriveStuds
+		then
+			local previousRoot = getRoot(previousTarget)
+			if
+				not previousRoot
+				or not validTarget(previousTarget)
+				or not ArenaService.isInRoom(creature.room, previousRoot.Position, Limits.FallDepth)
+			then
+				startReturn(creature)
+				returnHome(creature)
+				return
+			end
+		end
 		releaseChaseSlot(creature) -- nothing to stand around: the slot goes back to the pool
 		-- No target: walk home - except an arena BOSS, which holds its ground (Ai.BossHoldsGroundMidWave).
 		-- A leash recall (leashed) still walks it home, and camp creatures (room ids above the arena's,
