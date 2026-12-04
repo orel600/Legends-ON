@@ -648,7 +648,15 @@ local function invertFrame(frames: number)
 	effect.Contrast = spec.Contrast
 	effect.Saturation = spec.Saturation
 	effect.Parent = camera
-	Debris:AddItem(effect, frames / spec.Fps / timeScale())
+	-- removed on the render step, not by Debris (Debris can run late: a 1-frame flash must stay 1 frame)
+	local endsAt = os.clock() + frames / spec.Fps / timeScale()
+	local connection: RBXScriptConnection
+	connection = RunService.RenderStepped:Connect(function()
+		if os.clock() >= endsAt or not effect.Parent then
+			connection:Disconnect()
+			effect:Destroy()
+		end
+	end)
 end
 
 -- A short camera shake on THIS screen when the local character is within spec.Studs of `at` (the
@@ -1102,7 +1110,7 @@ local function flipEvents(at: Vector3, owner: Model?, other: Instance?): Flipboo
 			Debris:AddItem(holder, event.Light.Seconds / timeScale() + Cfg.Budget.CleanupSlackSeconds)
 		elseif event.Pulse then
 			if owner == Players.LocalPlayer.Character then
-				pulse(event.Pulse) -- (the parrier's own screen only)
+				pulse(event.Pulse) -- (the owner's own screen only: the parrier, the WB attacker)
 			end
 		elseif event.Invert then
 			if owner == Players.LocalPlayer.Character then
