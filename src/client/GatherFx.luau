@@ -1428,7 +1428,10 @@ local function holdInHand(character: Model, rest: { [BasePart]: CFrame }): (bool
 		if not (bone and grip and restCFrame) then
 			return false, nil
 		end
-		local offset = restCFrame:ToObjectSpace(grip.WorldCFrame * CFrame.new(0, -HAND_GRIP_AT, 0))
+		-- the looks' RightGrip faces the other way from the R15 RightGripAttachment (Asta 4.12: the
+		-- tool head pointed back past the elbow on all 5 classes): turn it half round on X
+		local offset =
+			restCFrame:ToObjectSpace(grip.WorldCFrame * CFrame.Angles(math.pi, 0, 0) * CFrame.new(0, -HAND_GRIP_AT, 0))
 		for part in rest do
 			part.Anchored = true
 			part.CanCollide = false
