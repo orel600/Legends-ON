@@ -481,7 +481,7 @@ def marker(name):
             '<string name="Value"></string></Properties></Item>' % (ref(), name))
 
 
-def convert(dump, cls, ids=None):
+def convert(dump, cls, ids=None, retime=None, suffix=''):
     kfs = os.path.join(HERE, 'kfs'); rootd = os.path.join(HERE, 'root'); ren = os.path.join(HERE, 'renders')
     for d in (kfs, rootd, ren):
         os.makedirs(d, exist_ok=True)
@@ -495,7 +495,7 @@ def convert(dump, cls, ids=None):
         if cls == 'Archer' and mid in ARCHER_RELEASE:
             impacts = [round(h[0] * SLOW * 60) / 60 for h in mv['hits']]
             mv = dict(mv, hits=[[r, 0] for r in ARCHER_RELEASE[mid]])
-        b = build(mv, cls); name = '%s_%s' % (cls, mid); kf = []; worst = (0, 0, '')
+        b = build(mv, cls, retime); name = '%s_%s%s' % (cls, mid, suffix); kf = []; worst = (0, 0, '')
         for i, T in enumerate(b['Ts']):
             t = i / 60
             if i:
@@ -556,4 +556,5 @@ def strips(name, rigs, L, hits, ren, n=10, track=None):
 if __name__ == '__main__':
     dump = json.load(open(sys.argv[1], encoding='utf-8'))
     ids = sys.argv[3].split(',') if len(sys.argv) > 3 else None
-    print(convert(dump, sys.argv[2], ids))
+    rt = float(os.environ['RETIME']) if os.environ.get('RETIME') else None     # plan d: first Hit at this server windup
+    print(convert(dump, sys.argv[2], ids, rt, os.environ.get('SUFFIX', '')))
