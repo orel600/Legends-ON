@@ -25,20 +25,23 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 V = lambda *a: np.array(a, float)
 M = np.diag([-1.0, 1.0, -1.0])
 H = 5.0
-JOINT = {'LowerTorso': V(0, -0.8, 0), 'UpperTorso': V(0, -0.6, 0), 'Head': V(0, 1.0, 0),
+# Refit 4.12 to QUINN's measured game hero (HipHeight 2.10, HRP centre 3.06 and LowerTorso centre 2.22 above the floor,
+# UpperLeg 1.30 / LowerLeg 1.05 / Foot 0.65 tall): hips 2.0 above the floor, ankles 0.45 (was 2.0 / 0.15 on a
+# 3.0 floor: the old legs were 0.3 studs too long, so bent knees left the real feet in the air).
+JOINT = {'LowerTorso': V(0, -0.84, 0), 'UpperTorso': V(0, -0.575, 0), 'Head': V(0, 1.0, 0),
          'RightUpperArm': V(1.0, 0.76, 0), 'RightLowerArm': V(1.5, -0.06, 0), 'RightHand': V(1.5, -0.95, 0),
          'LeftUpperArm': V(-1.0, 0.76, 0), 'LeftLowerArm': V(-1.5, -0.06, 0), 'LeftHand': V(-1.5, -0.95, 0),
-         'RightUpperLeg': V(0.5, -1.0, 0), 'RightLowerLeg': V(0.5, -1.92, 0), 'RightFoot': V(0.5, -2.85, 0),
-         'LeftUpperLeg': V(-0.5, -1.0, 0), 'LeftLowerLeg': V(-0.5, -1.92, 0), 'LeftFoot': V(-0.5, -2.85, 0)}
+         'RightUpperLeg': V(0.5, -1.06, 0), 'RightLowerLeg': V(0.5, -1.86, 0), 'RightFoot': V(0.5, -2.61, 0),
+         'LeftUpperLeg': V(-0.5, -1.06, 0), 'LeftLowerLeg': V(-0.5, -1.86, 0), 'LeftFoot': V(-0.5, -2.61, 0)}
 TIPS = {'Head': V(0, 2.0, 0), 'RightHand': V(1.5, -1.25, 0), 'LeftHand': V(-1.5, -1.25, 0),
-        'RightFoot': V(0.5, -3.0, -0.3), 'LeftFoot': V(-0.5, -3.0, -0.3)}     # for the strips only
+        'RightFoot': V(0.5, -3.06, -0.3), 'LeftFoot': V(-0.5, -3.06, -0.3)}     # for the strips only
 PARENT = {'LowerTorso': None, 'UpperTorso': 'LowerTorso', 'Head': 'UpperTorso',
           'RightUpperArm': 'UpperTorso', 'RightLowerArm': 'RightUpperArm', 'RightHand': 'RightLowerArm',
           'LeftUpperArm': 'UpperTorso', 'LeftLowerArm': 'LeftUpperArm', 'LeftHand': 'LeftLowerArm',
           'RightUpperLeg': 'LowerTorso', 'RightLowerLeg': 'RightUpperLeg', 'RightFoot': 'RightLowerLeg',
           'LeftUpperLeg': 'LowerTorso', 'LeftLowerLeg': 'LeftUpperLeg', 'LeftFoot': 'LeftLowerLeg'}
 ORDER = list(PARENT)
-O_R = V(0, -3.0, 0)                                         # the feet point under the HumanoidRootPart (Roblox)
+O_R = V(0, -3.06, 0)                                        # the feet point under the HumanoidRootPart (Roblox)
 JS = {b: M @ (JOINT[b] - O_R) for b in ORDER}              # joints in the sample's hero frame, from the feet point
 DEF = dict(pos=[0, 0, 0], yaw=0, crouch=0, lean=0, twist=0, R=[.2, .12, .35, .1], L=[.2, .12, .35, .1], spinRoll=0, pitch=0)
 
@@ -183,7 +186,7 @@ STEP_T = 0.22         # a step takes this long
 STEP_H = 0.32         # foot lift at the middle of a step (studs)
 STEP_DIST = 0.55      # a planted foot steps when its natural spot drifts this far (studs) ...
 STEP_YAW = math.radians(35)   # ... or the body turns this far from the foot
-DROP_CAP = float(os.environ.get('DROP_CAP', '0.15'))   # any-body safety: max pelvis drop while a foot stands (studs)
+DROP_CAP = float(os.environ.get('DROP_CAP', '0.3'))   # any-body safety: max pelvis drop while a foot stands (studs)
 KNEE_MAX = 0.93       # legs never straighter than this share of their length (soft knees: the pelvis drops instead)
 SHIFT = 0.16          # the pelvis moves toward the standing foot while the other steps
 ANT, ANT_T = 0.35, (0.30, 0.04)    # anticipation: a counter-move before each hit (weight, window before the hit)
