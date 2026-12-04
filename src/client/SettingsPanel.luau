@@ -236,7 +236,7 @@ function SettingsPanel.start()
 		UDim2.fromOffset(WIDTH, 60 + ROW * 5 + 60),
 		UDim2.fromScale(0.5, 0.5),
 		Vector2.new(0.5, 0.5),
-		{ title = "Settings", onClose = SettingsPanel.close, gem = Theme.Sapphire }
+		{ title = "Settings", onClose = SettingsPanel.close, gem = Theme.Sapphire, blur = true }
 	)
 	p.Visible = false
 	panel = p

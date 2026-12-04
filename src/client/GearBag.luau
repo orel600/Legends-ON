@@ -464,6 +464,7 @@ function GearBag.start()
 			setOpen(false)
 		end,
 		gem = Theme.Ruby,
+		blur = true,
 	})
 	panel.Visible = false
 

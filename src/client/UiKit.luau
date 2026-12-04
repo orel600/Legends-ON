@@ -4,6 +4,7 @@
 -- Menus style (1.12): dark oak panels, gold trim, serif text, jewel buttons. New menus use
 -- UiKit.window + UiKit.button + UiKit.inset; every UiKit.panel already gets the trim.
 
+local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
@@ -16,6 +17,19 @@ local Settings = require(script.Parent.Settings)
 local Theme = UiConfig.Theme
 
 local UiKit = {}
+
+-- UI sounds come from MusicDirector, which UiKit must not require (it loads the whole audio side);
+-- ButtonFeel.start plugs it in here. Until then the kit is silent.
+local soundHook: ((name: string) -> ())? = nil
+function UiKit.setSoundHook(hook: (name: string) -> ())
+	soundHook = hook
+end
+local function playUi(name: string)
+	local hook = soundHook
+	if hook then
+		hook(name)
+	end
+end
 
 -- Every widget's top frame has one UIScale = fit (screen size x the UI size setting) x pop.
 type Scaled = { ui: UIScale, pop: NumberValue }
@@ -191,6 +205,7 @@ function UiKit.style(b: GuiButton, style: ButtonStyle)
 	b.BackgroundColor3 = Theme.Buttons[style] or Theme.Buttons.Plain
 	b.BackgroundTransparency = 0
 	b.AutoButtonColor = style ~= "Off"
+	b:SetAttribute("UiOff", style == "Off") -- ButtonFeel: a tap on it shakes "no" instead of pressing
 	if b:IsA("TextButton") then
 		b.TextColor3 = if style == "Gold" then Theme.Ink elseif style == "Off" then Theme.MutedText else Theme.TextColor
 		b.TextStrokeTransparency = if style == "Gold" then 1 else 0.6
@@ -341,9 +356,66 @@ export type WindowOptions = {
 	gem: Color3?, -- corner gem colour (default ruby)
 	name: string?, -- default "Panel" (HudVisibility looks for it)
 	fit: boolean?, -- false: keep its pixel size (it sizes itself to the screen); still pops
+	blur: boolean?, -- true: the world behind softly blurs while it is open (big menus only)
 }
 type WindowState = { pop: NumberValue, closing: number }
 local windows: { [GuiObject]: WindowState } = {}
+
+-- Menu blur (Kat's UI research 4.12: top games blur the world behind an open menu so the menu reads
+-- first). One BlurEffect for all menus; a light check every few frames keeps it right however a
+-- menu was closed (UiKit.hide, Visible = false, its ScreenGui disabled or destroyed).
+local blurMenus: { [GuiObject]: boolean } = {}
+local blurStarted = false
+local function menuShowing(frame: GuiObject): boolean
+	if not frame.Visible or not frame:IsDescendantOf(game) then
+		return false
+	end
+	local gui = frame:FindFirstAncestorOfClass("ScreenGui")
+	return gui ~= nil and gui.Enabled
+end
+local function startBlur()
+	if blurStarted then
+		return
+	end
+	blurStarted = true
+	local look = UiConfig.MenuBlur
+	local blur = Instance.new("BlurEffect")
+	blur.Name = "MenuBlur"
+	blur.Size = 0
+	blur.Enabled = false
+	blur.Parent = Lighting
+	local on = false
+	task.spawn(function()
+		while true do
+			task.wait(look.CheckSeconds)
+			local want = false
+			for frame in blurMenus do
+				if frame.Parent == nil then -- destroyed
+					blurMenus[frame] = nil
+				elseif menuShowing(frame) then
+					want = true
+				end
+			end
+			if want ~= on then
+				on = want
+				if want then
+					blur.Enabled = true
+				end
+				local tween = TweenService:Create(
+					blur,
+					TweenInfo.new(if want then look.InSeconds else look.OutSeconds, Enum.EasingStyle.Quad),
+					{ Size = if want then look.Size else 0 }
+				)
+				tween.Completed:Connect(function()
+					if not on then
+						blur.Enabled = false
+					end
+				end)
+				tween:Play()
+			end
+		end
+	end)
+end
 
 -- A big menu: a panel with an inner bronze line, corner gems, an optional title plaque and close
 -- gem, fitted to the screen, and a small pop each time it becomes Visible. Close it with
@@ -447,6 +519,10 @@ function UiKit.window(
 	local scaler, pop = UiKit.scalerWithValue(frame, opts.fit == false)
 	local state: WindowState = { pop = pop, closing = 0 }
 	windows[frame] = state
+	if opts.blur then
+		blurMenus[frame] = true
+		startBlur()
+	end
 	frame:GetPropertyChangedSignal("Visible"):Connect(function()
 		if frame.Visible then
 			state.closing += 1
@@ -466,6 +542,7 @@ function UiKit.hide(frame: GuiObject)
 	state.closing += 1
 	local token = state.closing
 	local look = Theme.Window
+	playUi("Close")
 	local tween = TweenService:Create(
 		state.pop,
 		TweenInfo.new(look.CloseSeconds, Enum.EasingStyle.Quad, Enum.EasingDirection.In),

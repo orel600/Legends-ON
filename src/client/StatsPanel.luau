@@ -84,7 +84,7 @@ function StatsPanel.start()
 		UDim2.fromOffset(WIDTH, TOP + ROW * rows + 104),
 		UDim2.fromScale(0.5, 0.5),
 		Vector2.new(0.5, 0.5),
-		{ title = "Hero Stats", onClose = StatsPanel.close, gem = Theme.Sapphire }
+		{ title = "Hero Stats", onClose = StatsPanel.close, gem = Theme.Sapphire, blur = true }
 	)
 	p.Visible = false
 	panel = p
