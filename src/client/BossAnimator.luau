@@ -51,6 +51,9 @@ type Rig = {
 	posed: boolean, -- code poses were written last frame
 	hips: RestBone?, -- for the clip ground lock (4.12)
 	feet: { RestBone },
+	drawn: { [Bone]: CFrame }, -- the clip pose drawn last frame (with the lock's Hips offset)
+	blendFrom: { [Bone]: CFrame }?, -- a code pose starting over a clip blends in from this
+	blendStart: number,
 }
 
 -- A bone with its rest pose in its mesh part's space: the chain of Bone.CFrame, no Transform.
@@ -336,6 +339,9 @@ local function adopt(model: Instance)
 		posed = false,
 		hips = hips,
 		feet = feet,
+		drawn = {},
+		blendFrom = nil,
+		blendStart = 0,
 	}
 	rig.connection = model:GetAttributeChangedSignal(Visual.RoarAttribute):Connect(function()
 		playRoar(rig)
@@ -389,7 +395,37 @@ local function applyPose(rig: Rig, bones: { BoneRig }, pose: MonsterMotion.Pose,
 		end
 		bone.bone.Transform = if weight >= 1 then transform else CFrame.new():Lerp(transform, weight)
 	end
+	-- Starting over a clip (an attack cutting the roar, Asta 4.12: a 2.5 stud hip jump): blend in from
+	-- the clip pose drawn last frame.
+	local from = rig.blendFrom
+	if from then
+		local k = (os.clock() - rig.blendStart) / Visual.ClipBlendSeconds
+		if k >= 1 then
+			rig.blendFrom = nil
+		else
+			k = k * k * (3 - 2 * k)
+			for _, bone in bones do
+				local old = from[bone.bone]
+				if old then
+					bone.bone.Transform = old:Lerp(bone.bone.Transform, k)
+				end
+			end
+		end
+	end
 	rig.posed = true
+end
+
+-- Is this clip still moving the bones (playing, or fading out after Stop)?
+local function active(track: AnimationTrack?): boolean
+	return track ~= nil and (track.IsPlaying or track.WeightCurrent > 0.001)
+end
+
+-- A code pose takes over now: blend in from the clip pose drawn last frame, if a clip was drawn.
+local function takeOver(rig: Rig, now: number)
+	if active(rig.walk) or active(rig.roar) then
+		rig.blendFrom = table.clone(rig.drawn)
+		rig.blendStart = now
+	end
 end
 
 local function clearPose(rig: Rig, bones: { BoneRig })
@@ -414,11 +450,13 @@ local function poseStep()
 		if not rig.deathStart and type(health) == "number" and health <= 0 then
 			rig.deathStart = now
 			rig.attackStart = nil
+			takeOver(rig, now)
 			stopClips(rig)
 		end
 		local windup = model:GetAttribute(CombatConfig.ActionStateAttribute) == "Windup"
 		if windup and not rig.wasWindup and not rig.deathStart then
 			rig.attackStart = now
+			takeOver(rig, now)
 			stopClips(rig)
 		end
 		rig.wasWindup = windup
@@ -442,10 +480,15 @@ local function poseStep()
 				local weight = math.min(1, u / edge, (1 - u) / edge)
 				applyPose(rig, bones, MonsterMotion.attack(Motion.Attack :: any, u), weight)
 			end
-		elseif near and ((rig.walk and rig.walk.IsPlaying) or (rig.roar and rig.roar.IsPlaying)) then
+		elseif active(rig.walk) or active(rig.roar) then
+			-- at any distance (the wake roar plays far away too) and through the fade-out after Stop
+			-- (Asta 4.12: IsPlaying turns false while the clip still fades, and the body jumped 20 studs)
 			local part = rig.hips and rig.hips.bone:FindFirstAncestorWhichIsA("BasePart")
 			if part then
 				groundLock(rig, part)
+				for _, bone in bones do
+					rig.drawn[bone.bone] = bone.bone.Transform
+				end
 			end
 		end
 	end

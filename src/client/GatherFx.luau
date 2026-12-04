@@ -1222,6 +1222,7 @@ type Ghost = {
 	hidden: { BasePart }, -- the kit weapon's parts, hidden while the tool is out
 	quiet: { [Instance]: boolean }, -- the kit weapon's emitters and lights switched off (their old Enabled)
 	fight: RBXScriptConnection?, -- drops the tool the moment the hero starts any action
+	follow: { bone: Bone, offset: CFrame }?, -- a rigged look: the tool rides its hand bone (anchored)
 }
 
 local REST_ANGLE = math.rad(35) -- 0 = tool straight up; positive leans it forward toward the target
@@ -1242,6 +1243,7 @@ local HELD_SECONDS = 1.6 -- with no new swing, a held tool fades out after this
 
 local ghosts: { [Model]: Ghost } = {}
 local ghostConnection: RBXScriptConnection? = nil
+local followConnection: RBXScriptConnection? = nil
 
 local function toolPart(
 	model: Model,
@@ -1377,20 +1379,66 @@ local function hideWeapon(character: Model): ({ BasePart }, { [Instance]: boolea
 	return hidden, quiet
 end
 
--- Welds the tool into the right hand at the grip; false when the hand or its grip is missing.
--- BOB 4.12 (Nir's #174 on the rigged Warrior / Tank): a hero wearing a rigged look (ModelSwap's
--- SwappedVisual) has an invisible R15 RightHand that sits 2-5 studs from the visible fist, so a tool
--- welded to it floated in the air while the hands looked empty. Those heroes get false here and keep
--- the old drawn swing at the shoulder. Plain R15 avatars are unchanged (Nir's hold in the hand).
--- A later step could weld to the visual's hand bone like KitVisuals' GripProxy_* parts do.
-local function holdInHand(character: Model, rest: { [BasePart]: CFrame }): boolean
-	if character:FindFirstChild(ModelSwapConfig.VisualName) then
-		return false
+-- The rigged look's (SwappedVisual) right-hand bone and its grip attachment, or nil.
+local function visualHand(visual: Instance): (Bone?, Attachment?)
+	if visual:GetAttribute(ModelSwapConfig.RiggedAttribute) ~= true then
+		return nil, nil
+	end
+	local bone: Bone? = nil
+	local grip: Attachment? = nil
+	for _, descendant in visual:GetDescendants() do
+		if descendant:IsA("Bone") then
+			if descendant.Name == "RightHand" then
+				bone = descendant
+			end
+		elseif
+			descendant:IsA("Attachment")
+			and (descendant.Name == "RightGripAttachment" or descendant.Name == "RightGrip")
+		then
+			if descendant.Parent and descendant.Parent:IsA("BasePart") then
+				grip = descendant
+			end
+		end
+	end
+	return bone, grip
+end
+
+-- A bone's rest pose in the world: its part x the chain of Bone.CFrame, with no Transform (WorldCFrame
+-- would include the parents' animation).
+local function boneRest(bone: Bone): CFrame?
+	local rest = bone.CFrame
+	local parent = bone.Parent
+	while parent and parent:IsA("Bone") do
+		rest = parent.CFrame * rest
+		parent = parent.Parent
+	end
+	return if parent and parent:IsA("BasePart") then parent.CFrame * rest else nil
+end
+
+-- Puts the tool into the right hand at the grip. A plain R15 hero: welded to its RightHand. A hero in
+-- a rigged look (SwappedVisual, Asta 4.12 on #239): its invisible R15 hand sits 2-5 studs from the
+-- visible fist, so the tool rides the look's RightHand BONE instead (anchored, moved every frame by
+-- stepGhosts; the grip offset is measured at rest from the look's own RightGrip attachment, like
+-- KitVisuals' GripProxy). Returns false (the old drawn swing at the shoulder) when no hand fits.
+local function holdInHand(character: Model, rest: { [BasePart]: CFrame }): (boolean, { bone: Bone, offset: CFrame }?)
+	local visual = character:FindFirstChild(ModelSwapConfig.VisualName)
+	if visual then
+		local bone, grip = visualHand(visual)
+		local restCFrame = if bone then boneRest(bone) else nil
+		if not (bone and grip and restCFrame) then
+			return false, nil
+		end
+		local offset = restCFrame:ToObjectSpace(grip.WorldCFrame * CFrame.new(0, -HAND_GRIP_AT, 0))
+		for part in rest do
+			part.Anchored = true
+			part.CanCollide = false
+		end
+		return true, { bone = bone, offset = offset }
 	end
 	local hand = character:FindFirstChild("RightHand")
 	local grip = hand and hand:FindFirstChild("RightGripAttachment")
 	if not (hand and hand:IsA("BasePart") and grip and grip:IsA("Attachment")) then
-		return false
+		return false, nil
 	end
 	local base = grip.CFrame * CFrame.new(0, -HAND_GRIP_AT, 0)
 	for part, offset in rest do
@@ -1403,7 +1451,21 @@ local function holdInHand(character: Model, rest: { [BasePart]: CFrame }): boole
 		weld.C0 = base * offset
 		weld.Parent = part
 	end
-	return true
+	return true, nil
+end
+
+-- Tools riding a rigged look's hand bone: moved after the Animator's step (PreSimulation), so the
+-- bone pose is this frame's, not the last one.
+local function followHands()
+	for _, ghost in ghosts do
+		local follow = ghost.follow
+		if ghost.held and follow and follow.bone.Parent then
+			local hand = follow.bone.TransformedWorldCFrame * follow.offset
+			for _, part in ghost.parts do
+				part.CFrame = hand * ghost.rest[part]
+			end
+		end
+	end
 end
 
 local function stepGhosts()
@@ -1442,6 +1504,10 @@ local function stepGhosts()
 	if next(ghosts) == nil and ghostConnection then
 		ghostConnection:Disconnect()
 		ghostConnection = nil
+		if followConnection then
+			followConnection:Disconnect()
+			followConnection = nil
+		end
 	end
 end
 
@@ -1480,7 +1546,10 @@ local function onSwing(data: { [string]: any })
 		for part in rest do
 			table.insert(parts, part)
 		end
-		local held = HeroPose.drives(character) and holdInHand(character, rest)
+		local held, follow = false, nil
+		if HeroPose.drives(character) then
+			held, follow = holdInHand(character, rest)
+		end
 		ghost = {
 			model = model,
 			parts = parts,
@@ -1497,6 +1566,7 @@ local function onSwing(data: { [string]: any })
 			hidden = {},
 			quiet = {},
 			fight = nil,
+			follow = follow,
 		}
 		if held then
 			ghost.hidden, ghost.quiet = hideWeapon(character)
@@ -1522,6 +1592,7 @@ local function onSwing(data: { [string]: any })
 	end
 	if not ghostConnection then
 		ghostConnection = RunService.RenderStepped:Connect(stepGhosts)
+		followConnection = RunService.PreSimulation:Connect(followHands)
 	end
 end
 

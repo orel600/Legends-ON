@@ -254,6 +254,13 @@ local function track(model: Model)
 		return
 	end
 	pending[model] = true
+	-- Read before the waits below (bones, clips): a roar bumped meanwhile must still play (Asta 4.12).
+	-- A roar the server bumped just before we first saw the model plays too.
+	local firstRoar = model:GetAttribute(ROAR_ATTRIBUTE)
+	local roarAt = model:GetAttribute(BossFightConfig.RoarAtAttribute)
+	if type(roarAt) == "number" and workspace:GetServerTimeNow() - roarAt < BossFightConfig.RoarLateSeconds then
+		firstRoar = false -- never equal to the attribute: the first step sees a new roar
+	end
 	task.spawn(function()
 		local visual = model:WaitForChild(ModelSwapConfig.VisualName, 10)
 		local root = model:WaitForChild("HumanoidRootPart", 10)
@@ -305,7 +312,7 @@ local function track(model: Model)
 			deathStart = nil,
 			flinchStart = nil,
 			roarStart = nil,
-			lastRoar = model:GetAttribute(ROAR_ATTRIBUTE), -- no roar for one that already roared
+			lastRoar = firstRoar, -- no roar for one that already roared before we saw it
 			distance = math.huge,
 			direction = 1,
 			clips = loadClips(model, visual),
