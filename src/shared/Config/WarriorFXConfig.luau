@@ -651,6 +651,8 @@ local WarriorFXConfig = {
 		Skyfall = { "rbxasset://sounds/swordlunge.wav" },
 	} :: { [string]: { string } },
 	SoundVolume = 0.6,
+	-- Per-key volume (x SoundVolume). WBHit: QUINN 12-04, 8-10 dB under the reference mix.
+	SoundVolumeScale = { WBHit = 2.8 } :: { [string]: number },
 	PitchJitter = 0.06, -- +-6 %
 	SoundRollOff = { Min = 8, Max = 90 },
 

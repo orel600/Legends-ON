@@ -201,7 +201,7 @@ function WarriorFlipbook.play(name: string, options: Options): (() -> ())?
 		holder:Destroy()
 	end
 	local function step()
-		local elapsed = (os.clock() - start) * options.timeScale
+		local elapsed = (spec.SkipSeconds or 0) + (os.clock() - start) * options.timeScale
 		if options.onEvent then
 			for i, event in spec.Events do
 				if not fired[i] and elapsed >= event.At then
@@ -238,7 +238,7 @@ function WarriorFlipbook.play(name: string, options: Options): (() -> ())?
 	end
 	connection = RunService.RenderStepped:Connect(step)
 	-- the first cell now, without events (an event error here would orphan the loop)
-	show(first)
+	show(first + math.floor((spec.SkipSeconds or 0) * spec.Fps))
 	return stop
 end
 

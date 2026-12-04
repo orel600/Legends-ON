@@ -69,6 +69,6 @@ for name in sorted(os.listdir(src)):
     ax, ay = meta["anchorPx"]
     layout[name] = dict(Cols=cols, CellW=cw, CellH=ch, PerSheet=per, Frames=n, Fps=meta["fps"], SizePx=[w, h],
                         AnchorPx=[round(ax - x0, 1), round(ay - y0, 1)], KnightPx=round(meta["knightPx"], 1),
-                        Images=files[False], Mirrors=files[True], Source="%s %s %s look %s t %.3f-%.3f" % (meta["cls"], meta["move"], meta["style"], meta["look"], meta["t0"], meta["t1"]))
+                        HitAt=meta.get("hitAt"), Images=files[False], Mirrors=files[True], Source="%s %s %s look %s t %.3f-%.3f" % (meta["cls"], meta["move"], meta["style"], meta["look"], meta["t0"], meta["t1"]))
     print(name, n, "frames", sheets, "sheet(s)", (cols, rows, cw, ch), (w, h))
 json.dump(layout, open(os.path.join(dst, "layout.json"), "w"), indent=1)

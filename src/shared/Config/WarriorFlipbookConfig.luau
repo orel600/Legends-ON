@@ -231,7 +231,7 @@ local WarriorFlipbookConfig = {
 		-- claude/project-thread-ot3xmq) by tools/class-fx-render (effect layers only, its base camera).
 		-- Each cut starts at the game's AttackStarted: the sample's hit time minus the action's Windup
 		-- (0.15 / 0.15 / 0.25 s), so the hit frame lands on the game's hit. Sheets: assets/fx/WB/.
-		-- Invert = the look's inverted impact frames (1 on a cut, 2 on the finisher).
+		-- Invert = the look's inverted impact frames (the finisher only: small hits have none in the look).
 		WB_Cut1 = {
 			Anchor = "Impact",
 			Images = { "rbxassetid://101812289152010", "rbxassetid://110913334883601" },
@@ -249,13 +249,12 @@ local WarriorFlipbookConfig = {
 				{ At = 0, Sound = "WBWindup" }, -- the sample's windup starts with the first cut
 				{ At = 0.15, Sound = "HitBody" },
 				{ At = 0.15, Sound = "Lightning" }, -- the forked bolt from the sky
-				{ At = 0.15, Invert = { Frames = 1 } },
 				{
 					At = 0.15,
 					Pulse = {
 						Name = "WBBolt",
 						Seconds = 0.3,
-						Brightness = 0.05,
+						Brightness = -0.03,
 						Contrast = 0,
 						Saturation = 0,
 						TintColor = "Core",
@@ -279,13 +278,12 @@ local WarriorFlipbookConfig = {
 			Events = {
 				{ At = 0.15, Sound = "HitBody" },
 				{ At = 0.15, Sound = "Lightning" },
-				{ At = 0.15, Invert = { Frames = 1 } },
 				{
 					At = 0.15,
 					Pulse = {
 						Name = "WBBolt",
 						Seconds = 0.3,
-						Brightness = 0.05,
+						Brightness = -0.03,
 						Contrast = 0,
 						Saturation = 0,
 						TintColor = "Core",
@@ -295,6 +293,9 @@ local WarriorFlipbookConfig = {
 		},
 		WB_Finisher = {
 			Anchor = "Impact",
+			-- QUINN 12-04: the reference's cut 2 -> finisher is 0.47 s, the game's 0.55 s: the sheet (and its
+			-- Events) start this far in, so the recorded hit shows 0.08 s sooner. The damage keeps its time.
+			SkipSeconds = 0.08,
 			Images = {
 				"rbxassetid://91890144051181",
 				"rbxassetid://103756419659365",
@@ -317,7 +318,7 @@ local WarriorFlipbookConfig = {
 			Events = {
 				{ At = 0, Sound = "WBHit" }, -- picked take, trimmed so it sits where the sample mixes it
 				{ At = 0.25, Sound = "FinisherBody" },
-				{ At = 0.25, Invert = { Frames = 2 } },
+				{ At = 0.25, Invert = { Frames = 3 } }, -- QUINN 12-04: the reference holds 3 frames at 30 fps
 				{ At = 0.25, Shake = { Seconds = 0.25, Strength = 1.6, Studs = 45 } },
 				{ At = 0.25, Light = { Brightness = 3, Range = 16, Color = "Edge", Seconds = 0.4 } },
 				-- the sample's post: a white-cyan flash (0.1 s), then the colour drains and comes back
@@ -377,6 +378,8 @@ local WarriorFlipbookConfig = {
 	-- The Neon Toon look's inverted impact frames, on the attacker's own screen. Roblox can't invert
 	-- the picture, so this is the nearest: a stark white, colourless frame held for Frames / 30 s.
 	Invert = { Name = "WarriorInvertFrame", Brightness = 0.35, Contrast = 1, Saturation = -1, Fps = 30 },
+	-- Sounds loaded at start so the first play is on time (QUINN 12-04: the WB windup started ~0.18 s late).
+	PreloadSounds = { "WBWindup", "WBHit" },
 	Strikes = {
 		{ Pattern = "^WarriorSpecial$", Pick = { Name = "Special", Value = "Lunge" }, Effect = "WN4_Lunge" },
 		{ Pattern = "^WarriorCharge$", Pick = { Name = "Charge", Value = "Spin" }, Effect = "WN3_Release" },

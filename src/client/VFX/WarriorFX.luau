@@ -241,7 +241,7 @@ local function playLayers(keys: { string }, at: Vector3, owner: Instance?): numb
 			holder.WorldPosition = at
 			local sound = Instance.new("Sound")
 			sound.SoundId = id
-			sound.Volume = Cfg.SoundVolume
+			sound.Volume = Cfg.SoundVolume * (Cfg.SoundVolumeScale[key] or 1)
 			sound.PlaybackSpeed = (1 + (math.random() * 2 - 1) * Cfg.PitchJitter) * scale
 			sound.RollOffMode = Enum.RollOffMode.InverseTapered
 			sound.RollOffMinDistance = Cfg.SoundRollOff.Min
@@ -1814,6 +1814,20 @@ function WarriorFX.start()
 	end
 	ReplicatedStorage:GetAttributeChangedSignal(USE_NEW_ATTRIBUTE):Connect(preloadSheets)
 	preloadSheets()
+	task.spawn(function()
+		local list: { Instance } = {}
+		for _, key in FlipCfg.PreloadSounds do
+			for _, id in (Cfg.Sounds :: any)[key] or {} do
+				local sound = Instance.new("Sound")
+				sound.SoundId = id
+				sound.Parent = SoundService -- (kept: the content stays resident)
+				table.insert(list, sound)
+			end
+		end
+		if #list > 0 then
+			game:GetService("ContentProvider"):PreloadAsync(list)
+		end
+	end)
 	-- Studio demo ("/dbg wfx demo"): the music low under the effects while it is on (Orel 3.12: the
 	-- music drowned the demo). The SoundGroup only; the player's saved music setting is untouched.
 	local function demoMusic()
