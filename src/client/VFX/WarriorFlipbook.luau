@@ -32,6 +32,12 @@ export type Options = {
 	anchorPx: { number }?, -- another sheet pixel to put on `at` (default the spec's AnchorPx)
 	nearer: number?, -- studs toward the camera, so it draws over another effect at the same spot
 	hidden: boolean?, -- run the clock and the Events only (another system draws the picture)
+	-- Clip-driven timing (specs with HitAt, the sheet second where the recorded hit lands): start at
+	-- startAt (sheet seconds) and, until the caller sets sync.hitClock (the clip's hit, os.clock()),
+	-- hold just before HitAt; from then on the sheet runs from HitAt at that moment. So a slower or
+	-- faster clip keeps the recorded hit on the clip's hit (Orel 12-04: VFX follow the clip timing).
+	startAt: number?,
+	sync: { hitClock: number? }?,
 }
 
 local function complete(list: { string }?): boolean
@@ -191,6 +197,14 @@ function WarriorFlipbook.play(name: string, options: Options): (() -> ())?
 	end
 	place(options.at)
 	local fired: { [number]: boolean } = {}
+	local startAt = options.startAt or 0
+	local sync = options.sync
+	local hitAt: number = spec.HitAt or 0
+	for i, event in spec.Events do
+		if event.At < startAt then
+			fired[i] = true -- (before this start: not played)
+		end
+	end
 	local start = os.clock()
 	local shown = -1
 	local connection: RBXScriptConnection
@@ -201,7 +215,21 @@ function WarriorFlipbook.play(name: string, options: Options): (() -> ())?
 		holder:Destroy()
 	end
 	local function step()
-		local elapsed = (spec.SkipSeconds or 0) + (os.clock() - start) * options.timeScale
+		local now = os.clock()
+		local elapsed = startAt + (now - start) * options.timeScale
+		if sync then
+			if sync.hitClock then
+				elapsed = hitAt + (now - sync.hitClock) * options.timeScale
+			elseif elapsed > hitAt - 1 / spec.Fps then
+				-- waiting for the clip's hit: hold the frame before it (a strike that never comes
+				-- - a cancel - is stopped by the caller; MaxHoldSeconds is the safety net)
+				if elapsed - hitAt > Cfg.MaxHoldSeconds then
+					stop()
+					return
+				end
+				elapsed = hitAt - 1 / spec.Fps
+			end
+		end
 		if options.onEvent then
 			for i, event in spec.Events do
 				if not fired[i] and elapsed >= event.At then
@@ -238,7 +266,7 @@ function WarriorFlipbook.play(name: string, options: Options): (() -> ())?
 	end
 	connection = RunService.RenderStepped:Connect(step)
 	-- the first cell now, without events (an event error here would orphan the loop)
-	show(first + math.floor((spec.SkipSeconds or 0) * spec.Fps))
+	show(first + math.floor(startAt * spec.Fps))
 	return stop
 end
 

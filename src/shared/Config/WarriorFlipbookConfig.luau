@@ -16,6 +16,7 @@ local WarriorFlipbookConfig = {
 	KnightPx = 368, -- the concept knight's height in the 1280x800 render (WN1: H * 0.46)
 	KnightStuds = 6.5, -- the hero's height in game (the rigged Warrior at 1.25x)
 	MaxDistance = 150,
+	MaxHoldSeconds = 0.6, -- a FromWindup sheet waits at most this long past its HitAt for the clip's hit
 	-- Where the hit lands in front of the hero, in concept pixels (the enemy's chest: 358 px ahead of
 	-- the knight's feet, 202 px up). The billboard's AnchorPx goes there.
 	ImpactAheadPx = 358,
@@ -229,11 +230,16 @@ local WarriorFlipbookConfig = {
 		-- "anime" = neon toon for all classes), rendered from the sample's own code
 		-- (art/vfx/class-preview-3d warrior.js MOVES.WB style B, engine look 2, branch
 		-- claude/project-thread-ot3xmq) by tools/class-fx-render (effect layers only, its base camera).
-		-- Each cut starts at the game's AttackStarted: the sample's hit time minus the action's Windup
-		-- (0.15 / 0.15 / 0.25 s), so the hit frame lands on the game's hit. Sheets: assets/fx/WB/.
+		-- Each sheet starts with the clip's windup and is re-synced on the clip's hit (Orel 12-04: VFX and
+		-- SFX follow the clip timing, not the sample's absolute times). Sheets: assets/fx/WB/.
 		-- Invert = the look's inverted impact frames (the finisher only: small hits have none in the look).
 		WB_Cut1 = {
 			Anchor = "Impact",
+			HitAt = 0.15, -- the sheet second of the recorded hit (synced to the clip's hit)
+			FromWindup = true, -- starts with the clip's windup (CharacterAnimator phase 1)
+			-- the picked windup take: its (trimmed) start sits LeadSeconds before the hit, as in the
+			-- sample mix, timed from the clip's predicted hit (QUINN 12-04: 0.15 played 0.07 s late)
+			Windup = { Sound = "WBWindup", LeadSeconds = 0.22 },
 			Images = { "rbxassetid://101812289152010", "rbxassetid://110913334883601" },
 			Mirrors = { "rbxassetid://109019218090291", "rbxassetid://99821729648994" },
 			Cols = 2,
@@ -246,7 +252,6 @@ local WarriorFlipbookConfig = {
 			AnchorPx = { 224.8, 287.3 },
 			KnightPx = 328.6,
 			Events = {
-				{ At = 0, Sound = "WBWindup" }, -- the sample's windup starts with the first cut
 				{ At = 0.15, Sound = "HitBody" },
 				{ At = 0.15, Sound = "Lightning" }, -- the forked bolt from the sky
 				{
@@ -264,6 +269,8 @@ local WarriorFlipbookConfig = {
 		},
 		WB_Cut2 = {
 			Anchor = "Impact",
+			HitAt = 0.15, -- the sheet second of the recorded hit (synced to the clip's hit)
+			FromWindup = true, -- starts with the clip's windup (CharacterAnimator phase 1)
 			Images = { "rbxassetid://73936468381009", "rbxassetid://136060057511141" },
 			Mirrors = { "rbxassetid://111713422921630", "rbxassetid://95357747410856" },
 			Cols = 2,
@@ -293,9 +300,8 @@ local WarriorFlipbookConfig = {
 		},
 		WB_Finisher = {
 			Anchor = "Impact",
-			-- QUINN 12-04: the reference's cut 2 -> finisher is 0.47 s, the game's 0.55 s: the sheet (and its
-			-- Events) start this far in, so the recorded hit shows 0.08 s sooner. The damage keeps its time.
-			SkipSeconds = 0.08,
+			HitAt = 0.25, -- the sheet second of the recorded hit (synced to the clip's hit)
+			FromWindup = true, -- starts with the clip's windup (CharacterAnimator phase 1)
 			Images = {
 				"rbxassetid://91890144051181",
 				"rbxassetid://103756419659365",

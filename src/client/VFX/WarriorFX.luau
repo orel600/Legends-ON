@@ -56,6 +56,9 @@ local trails: { [Model]: Trail } = setmetatable({}, { __mode = "k" }) :: any
 local markerHooked: { [AnimationTrack]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local predictedAt: number? = nil -- os.clock() of the local player's whoosh on input
 local currentAction: { [Model]: string } = setmetatable({}, { __mode = "k" }) :: any -- strike in progress
+-- A FromWindup flipbook started with the clip's windup, waiting for the clip's hit (onStrike syncs it)
+type Prestart = { actionId: string, name: string, sync: { hitClock: number? }, stop: () -> () }
+local prestarted: { [Model]: Prestart } = setmetatable({}, { __mode = "k" }) :: any
 local flipbookAction: { [Model]: string } = setmetatable({}, { __mode = "k" }) :: any -- its concept flipbook plays
 local stopCharge: (character: Model) -> ()
 
@@ -224,7 +227,7 @@ end
 
 -- Up to SoundLayersPerAction layers at `at` (fewer when `owner`'s action already spent some), never
 -- above SoundsAtOnce live Warrior sounds.
-local function playLayers(keys: { string }, at: Vector3, owner: Instance?): number
+local function playLayers(keys: { string }, at: Vector3, owner: Instance?, from: number?): number
 	local played = 0
 	local scale = timeScale()
 	local budget = soundBudget(owner)
@@ -247,6 +250,9 @@ local function playLayers(keys: { string }, at: Vector3, owner: Instance?): numb
 			sound.RollOffMinDistance = Cfg.SoundRollOff.Min
 			sound.RollOffMaxDistance = Cfg.SoundRollOff.Max
 			sound.Parent = holder
+			if from and from > 0 then
+				sound.TimePosition = from -- (joined late: the part already past is skipped)
+			end
 			liveSounds += 1
 			local done = false
 			local function finish()
@@ -1175,6 +1181,38 @@ local function onChargeState(character: Model)
 	})
 end
 
+-- Where a flipbook goes: its anchor point (the impact on the target in front, the feet, the chest),
+-- plus the feet and the flat facing.
+local function flipAnchor(character: Model, flipName: string, flipRoot: BasePart): (Vector3, Vector3, Vector3)
+	local spec = FlipCfg.Effects[flipName]
+	local feet = feetOf(character, flipRoot)
+	local flat = flipRoot.CFrame.LookVector * Vector3.new(1, 0, 1)
+	local look = if flat.Magnitude > 0.01 then flat.Unit else Vector3.zAxis
+	local at = feet
+	if spec.Anchor == "Impact" then
+		local px = Flipbook.studsPerPx(flipName)
+		at = feet + look * (FlipCfg.ImpactAheadPx * px) + Vector3.yAxis * (FlipCfg.ImpactUpPx * px)
+		-- on the target when there is one in front (QUINN 3.12: straight ahead landed beside the dummy)
+		local best = FlipCfg.TargetStuds
+		for _, model in CollectionService:GetTagged(CombatConfig.Tag) do
+			if model ~= character and model:IsA("Model") then
+				local pivot = if model.PrimaryPart then model.PrimaryPart.Position else model:GetPivot().Position
+				local offset = pivot - flipRoot.Position
+				local distance = offset.Magnitude
+				if distance < best and flat:Dot(offset) > 0 then
+					best = distance
+					at = pivot + Vector3.yAxis * FlipCfg.TargetChestUp
+				end
+			end
+		end
+	end
+	if spec.Anchor == "Chest" then
+		at = feet + Vector3.yAxis * (FlipCfg.KnightStuds * 0.5)
+	end
+	at += Vector3.yAxis * (spec.Up or 0)
+	return at, feet, look
+end
+
 local function onStrike(character: Model, actionId: string)
 	local swingName = recipesFor(actionId)
 	if not swingName then
@@ -1196,33 +1234,15 @@ local function onStrike(character: Model, actionId: string)
 	local flipped = false
 	local flipName = if action then Flipbook.forAction(actionId, action.ComboNext == nil) else nil
 	local flipRoot = character:FindFirstChild("HumanoidRootPart")
-	if flipName and flipRoot and flipRoot:IsA("BasePart") then
+	local pre = prestarted[character]
+	if pre and pre.actionId == actionId and pre.name == flipName then
+		-- started with the clip's windup (onPhase 1): this is the clip's hit, the recorded hit lands now
+		prestarted[character] = nil
+		pre.sync.hitClock = os.clock()
+		flipped = true
+	elseif flipName and flipRoot and flipRoot:IsA("BasePart") then
 		local spec = FlipCfg.Effects[flipName]
-		local feet = feetOf(character, flipRoot)
-		local flat = flipRoot.CFrame.LookVector * Vector3.new(1, 0, 1)
-		local look = if flat.Magnitude > 0.01 then flat.Unit else Vector3.zAxis
-		local at = feet
-		if spec.Anchor == "Impact" then
-			local px = Flipbook.studsPerPx(flipName)
-			at = feet + look * (FlipCfg.ImpactAheadPx * px) + Vector3.yAxis * (FlipCfg.ImpactUpPx * px)
-			-- on the target when there is one in front (QUINN 3.12: straight ahead landed beside the dummy)
-			local best = FlipCfg.TargetStuds
-			for _, model in CollectionService:GetTagged(CombatConfig.Tag) do
-				if model ~= character and model:IsA("Model") then
-					local pivot = if model.PrimaryPart then model.PrimaryPart.Position else model:GetPivot().Position
-					local offset = pivot - flipRoot.Position
-					local distance = offset.Magnitude
-					if distance < best and flat:Dot(offset) > 0 then
-						best = distance
-						at = pivot + Vector3.yAxis * FlipCfg.TargetChestUp
-					end
-				end
-			end
-		end
-		if spec.Anchor == "Chest" then
-			at = feet + Vector3.yAxis * (FlipCfg.KnightStuds * 0.5)
-		end
-		at += Vector3.yAxis * (spec.Up or 0)
+		local at, feet, look = flipAnchor(character, flipName, flipRoot)
 		stopCharge(character) -- (the Spin release takes over from the held charge)
 		-- WN1 pilot (WarriorLayers): the cut from the picked system; the concept's frames then only
 		-- keep the clock (sounds, shake, light) unless the Flipbook sample is picked.
@@ -1236,6 +1256,8 @@ local function onStrike(character: Model, actionId: string)
 			onEvent = flipEvents(at, character, nil),
 			follow = if spec.Follow then flipRoot else nil, -- (WN4 rides the dash)
 			hidden = layered and Layers.wn1Slash() ~= "Flipbook",
+			-- a FromWindup sheet without its windup start (no clip here): from its hit, which is now
+			startAt = if spec.FromWindup then spec.HitAt else nil,
 		})
 		flipped = stop ~= nil
 		if flipped and not layered then
@@ -1340,7 +1362,65 @@ local function markersFor(actionId: string): boolean
 	return markersOn() and string.match(actionId, "^WarriorCombo%d+$") == nil
 end
 
+-- Phase 1 (the clip's windup starts): a FromWindup sheet starts now, at HitAt - the action's Windup,
+-- and holds before its hit until onStrike (the clip's hit) syncs it. Its windup take starts
+-- LeadSeconds before the predicted hit (or joins late, skipping what is already past).
+local function prestart(character: Model, actionId: string)
+	local action = Actions.get(actionId)
+	local root = character:FindFirstChild("HumanoidRootPart")
+	local name = if action then Flipbook.forAction(actionId, action.ComboNext == nil) else nil
+	local spec = if name then FlipCfg.Effects[name] else nil
+	if not action or not name or not spec or not spec.FromWindup or not root or not root:IsA("BasePart") then
+		return
+	end
+	local old = prestarted[character]
+	if old then
+		prestarted[character] = nil
+		if not old.sync.hitClock then
+			old.stop()
+		end
+	end
+	local at, _, look = flipAnchor(character, name, root)
+	local windup = action.Windup or 0
+	local sync: { hitClock: number? } = { hitClock = nil }
+	local stop = Flipbook.play(name, {
+		at = at,
+		timeScale = timeScale(),
+		mirrored = Flipbook.goesLeft(root.Position, root.Position + look * 5),
+		onEvent = flipEvents(at, character, nil),
+		startAt = math.max(0, spec.HitAt - windup),
+		sync = sync,
+	})
+	if not stop then
+		return
+	end
+	prestarted[character] = { actionId = actionId, name = name, sync = sync, stop = stop }
+	local take = spec.Windup
+	if take then
+		local wait = windup - take.LeadSeconds
+		if wait > 0 then
+			task.delay(wait / timeScale(), function()
+				local current = prestarted[character]
+				if sync.hitClock or (current ~= nil and current.sync == sync) then -- (not after a cancel)
+					playLayers({ take.Sound }, root.Position, character)
+				end
+			end)
+		else
+			playLayers({ take.Sound }, root.Position, character, -wait)
+		end
+	end
+end
+
 local function onPhase(character: Model, actionId: string, phase: number, track: AnimationTrack?)
+	if phase == 1 and track and WarriorFX.owns(character, actionId) then
+		prestart(character, actionId)
+	elseif phase == 0 then
+		local pre = prestarted[character]
+		if pre and not pre.sync.hitClock then -- (the clip stopped before its hit: a stun, a cancel)
+			prestarted[character] = nil
+			pre.stop()
+		end
+	end
 	if phase == 1 and markersFor(actionId) and track and WarriorFX.owns(character, actionId) then
 		-- Armed from the windup: a one-clip action can reach its marker before phase 2 is announced.
 		trailOn(character, "", false)
