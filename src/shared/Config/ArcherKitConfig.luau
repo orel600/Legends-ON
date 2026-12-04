@@ -103,8 +103,9 @@ local ArcherKitConfig = {
 		Recovery = 0.15, -- doc (DANA kit-timings-final, signed 2.12)
 		-- The picked AR5 leaves a star trap at the take-off spot that erupts (Orel 4.12: "the trap really
 		-- triggers"). Delay = escape windup + the sample's 0.47 s from the leap to the eruption.
-		-- BOB PLACEHOLDER numbers: DANA to tune.
-		Trap = { Enabled = true, Delay = 0.72, Radius = 6, Damage = 8, RootSeconds = 1 },
+		-- DANA 4.12: radius 5 and a 0.5 s root (a 1 s area root every 4 s escape out-did the Net and made
+		-- the archer too safe); the boss's root immunity still holds.
+		Trap = { Enabled = true, Delay = 0.72, Radius = 5, Damage = 8, RootSeconds = 0.5 },
 	},
 
 	Ammo = {
