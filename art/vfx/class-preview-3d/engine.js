@@ -36,12 +36,12 @@ const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, cam));
 const bloom = new UnrealBloomPass(new THREE.Vector2(RW, RH), .9, .55, .72); composer.addPass(bloom);
 const CC = new ShaderPass({
-  uniforms: { tDiffuse: { value: null }, ca: { value: 0 }, wob: { value: 0 }, time: { value: 0 }, sat: { value: 1 }, con: { value: 1 }, bri: { value: 0 }, tint: { value: C('#ffffff') }, tintAmt: { value: 0 }, blur: { value: 0 }, ctr: { value: new THREE.Vector2(.5, .5) }, vig: { value: .55 } },
+  uniforms: { tDiffuse: { value: null }, inv: { value: 0 }, ca: { value: 0 }, wob: { value: 0 }, time: { value: 0 }, sat: { value: 1 }, con: { value: 1 }, bri: { value: 0 }, tint: { value: C('#ffffff') }, tintAmt: { value: 0 }, blur: { value: 0 }, ctr: { value: new THREE.Vector2(.5, .5) }, vig: { value: .55 } },
   vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader: `uniform sampler2D tDiffuse;uniform float sat,con,bri,tintAmt,blur,vig,ca,wob,time;uniform vec3 tint;uniform vec2 ctr;varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse;uniform float inv,sat,con,bri,tintAmt,blur,vig,ca,wob,time;uniform vec3 tint;uniform vec2 ctr;varying vec2 vUv;
   void main(){vec2 uv=vUv;vec2 dd=uv-ctr;float rr=length(dd);uv+=normalize(dd+1e-5)*wob*sin(rr*60.-time*40.)*exp(-rr*4.)*.012;vec2 d=(ctr-uv);vec4 c=vec4(0.);float w=0.;for(int i=0;i<8;i++){float k=float(i)/7.;float ww=1.-k*.6;c+=texture2D(tDiffuse,uv+d*k*blur)*ww;w+=ww;}c/=w;
   if(ca>0.){vec2 o=dd*ca*.04;c.r=mix(c.r,texture2D(tDiffuse,uv+o).r,.8);c.b=mix(c.b,texture2D(tDiffuse,uv-o).b,.8);}
-  vec3 col=c.rgb;float l=dot(col,vec3(.299,.587,.114));col=mix(vec3(l),col,sat);col=(col-.16)*con+.16+bri;col=mix(col,col*tint*1.6,tintAmt);
+  vec3 col=c.rgb;float l=dot(col,vec3(.299,.587,.114));col=mix(vec3(l),col,sat);col=(col-.16)*con+.16+bri;col=mix(col,col*tint*1.6,tintAmt);col=mix(col,vec3(1.)-clamp(col*1.4,0.,1.),inv);
   float r=length(vUv-.5);col*=1.-vig*smoothstep(.35,.85,r);gl_FragColor=vec4(max(col,0.),1.);}`
 }); composer.addPass(CC);
 composer.addPass(new OutputPass());
@@ -282,18 +282,18 @@ const heroRight = () => V(-1, 0, 0).applyQuaternion(hero.root.quaternion);
 function placeWeapon(i, pos, dirY, dirZ) { const w = hero.weapons[i]; if (!w) return; const y = dirY.clone().normalize(); let z = dirZ.clone().sub(y.clone().multiplyScalar(dirZ.dot(y))); if (z.lengthSq() < 1e-5) z = V(0, 0, 1); z.normalize(); const x = y.clone().cross(z); w.grp.position.copy(pos); w.grp.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)); w.grp.updateMatrixWorld(true) }
 const wpt = (i, x, y, z) => V(x, y, z).applyMatrix4(hero.weapons[i].grp.matrixWorld); // a point in weapon i's frame (holder units)
 /* ---------------- frame state ---------------- */
-const post = { ca: 0, wob: 0, time: 0, sat: 1, con: 1, bri: 0, tint: C('#fff'), tintAmt: 0, blur: 0, ctr: new THREE.Vector2(.5, .5), bloom: .9, shake: 0, light: 0, lightCol: C('#fff'), lightPos: V(0, 2, 0) };
+const post = { inv: 0, ca: 0, wob: 0, time: 0, sat: 1, con: 1, bri: 0, tint: C('#fff'), tintAmt: 0, blur: 0, ctr: new THREE.Vector2(.5, .5), bloom: .9, shake: 0, light: 0, lightCol: C('#fff'), lightPos: V(0, 2, 0) };
 function resetFrame() {
   for (const p of pools) { p.i = 0; for (const m of p.arr) m.visible = false } for (const m of SPH.arr) m.renderOrder = 2;
   for (const k in P) P[k].reset(); rockN = slabN = thornN = linkN = 0; partCount = 0;
   for (const e of enemies) e.visible = false;
-  Object.assign(post, { ca: 0, wob: 0, sat: 1, con: 1, bri: 0, tintAmt: 0, blur: 0, bloom: .9, shake: 0, light: 0 }); post.ctr.set(.5, .5);
+  Object.assign(post, { inv: 0, ca: 0, wob: 0, sat: 1, con: 1, bri: 0, tintAmt: 0, blur: 0, bloom: .9, shake: 0, light: 0 }); post.ctr.set(.5, .5);
   for (const w of hero.weapons) { w.glow = 0; w.grp.visible = true } LINKS.material.emissive.set(0); for (const a of ARROWS) a.visible = false; arrowN = 0;
 }
 function flushFrame() {
   for (const w of hero.weapons) for (const m of w.mats) { m.emissive.copy(w.glowCol); m.emissiveIntensity = w.base + w.glow }
   for (const k in P) P[k].flush(); ROCKS.count = rockN; ROCKS.instanceMatrix.needsUpdate = true; SLABS.count = slabN; SLABS.instanceMatrix.needsUpdate = true; THORNS.count = thornN; THORNS.instanceMatrix.needsUpdate = true; LINKS.count = linkN; LINKS.instanceMatrix.needsUpdate = true;
-  const u = CC.uniforms; u.ca.value = post.ca; u.wob.value = post.wob; u.time.value = post.time; u.sat.value = post.sat; u.con.value = post.con; u.bri.value = post.bri; u.tint.value.copy(post.tint); u.tintAmt.value = post.tintAmt; u.blur.value = post.blur; u.ctr.value.copy(post.ctr); bloom.strength = post.bloom;
+  const u = CC.uniforms; u.inv.value = post.inv; u.ca.value = post.ca; u.wob.value = post.wob; u.time.value = post.time; u.sat.value = post.sat; u.con.value = post.con; u.bri.value = post.bri; u.tint.value.copy(post.tint); u.tintAmt.value = post.tintAmt; u.blur.value = post.blur; u.ctr.value.copy(post.ctr); bloom.strength = post.bloom;
   fxLight.intensity = post.light; fxLight.color.copy(post.lightCol); fxLight.position.copy(post.lightPos);
 }
 /* ---------------- black cores wrapped in colour (Orel: "paint it black wrapped in purple/red, that will be the depth") ----
@@ -405,6 +405,6 @@ export function renderIdle(st, t, ctx2d, orbit = 0, dist = 11.5) {
   cam.position.set(Math.sin(an) * dist, 3.9, Math.cos(an) * dist); cam.lookAt(0, 2.6, 0); cam.updateMatrixWorld(true);
   flushFrame(); composer.render(); const c = ctx2d.canvas; ctx2d.drawImage(renderer.domElement, 0, 0, c.width, c.height); return partCount;
 }
-const API = { THREE, scene, pool, V, C, TAU, clamp, lerp, eo, ei, eio, sm, win, kf, rng, get PAL() { return PAL }, P, post, burst, ring, trail, beam, sphere, pillar, decal, rock, rockBurst, slab, thorn, chain, darkCore, crunch, arrowAt, enemy, enemies, poseHero, hand, heroFwd, heroRight, placeWeapon, wpt, hero, boneW, screenOf, cam, addParts: n => { partCount += n } };
+const API = { THREE, scene, pool, V, C, TAU, clamp, lerp, eo, ei, eio, sm, win, kf, rng, get PAL() { return PAL }, P, post, burst, ring, trail, beam, sphere, pillar, decal, rock, rockBurst, slab, thorn, chain, darkCore, crunch, arrowAt, enemy, enemies, poseHero, hand, heroFwd, heroRight, placeWeapon, wpt, renderer, composer, bloom, CC, hero, boneW, screenOf, cam, addParts: n => { partCount += n } };
 export async function init(cls) { await loadAssets(cls); cls.setup(API); setWay(cls.defaultWay); return API }
 export { API, armour, setSparkle };

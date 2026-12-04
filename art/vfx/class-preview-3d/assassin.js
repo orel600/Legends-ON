@@ -209,4 +209,4 @@ const INFO = [
   { id: 'AS7', name: 'סימן מוות', kit: 'Death Mark (רמה 30)', desc: 'קפיצה לאויב ומכה. פי 3 על אויב חלש, והריגה מאפסת את המהלך.' },
 ];
 const STYLES = { A: ['ירח דם', 'חתכים בצורת סהר אדום שנשארים באוויר, טיפות כהות נופלות, וסימני טפרים על הרצפה.'], B: ['דיו צללים', 'פיצוצי דיו שחור, זרועות צל שמצליפות, והצבעים נשאבים מהמסך.'], C: ['להב מבריק', 'חתכי X דקים ולבנים שקופאים באוויר, רסיסי זכוכית, וקו הבזק לבן וחד.'] };
-export default { key: 'assassin', he: 'המתנקש', weapons: [{ key: 'bladeL', scale: 2.4, rough: .35, metal: .7, base: .15 }, { key: 'bladeR', scale: 2.4, rough: .35, metal: .7, base: .15 }], placeWeapons, idlePose, aura, windup, pals, ways, defaultWay: 'crimson', MOVES, HITS, INFO, STYLES, setup, glowCell: 3 };
+export default { key: 'assassin', he: 'המתנקש', weapons: [{ key: 'bladeL', scale: 2.4, rough: .35, metal: .7, base: .15 }, { key: 'bladeR', scale: 2.4, rough: .35, metal: .7, base: .15 }], placeWeapons, idlePose, aura, windup, pals, ways, defaultWay: 'crimson', MOVES, HITS, INFO, STYLES, setup, glowCell: 3, ways, tipPos, midPos };

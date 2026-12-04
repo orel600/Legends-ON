@@ -1,0 +1,14 @@
+<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#000"><canvas id="cv" width="960" height="600"></canvas>
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+<script>const c=new URLSearchParams(location.search).get('c')||'warrior';
+const T={};for(const n of ['smoke','flash','ember','wisp','runes','crack','runecircle','glow','star','feather','shard','slash','ink','hexsigil','starsigil','clawmark'])T[n]='tex/'+n+'.png';
+const W={warrior:{sword:'a/char_warrior_sword.fbx'},tank:{rodL:'a/char_tank_weapon.fbx',rodR:'a/char_tank_weapon.fbx'},archer:{bow:'a/char_archer_bow.fbx',arrow:'a/char_archer_arrow.fbx'},mage:{staff:'a/char_mage_staff.fbx'},assassin:{bladeL:'a/char_assassin_blade_l.fbx',bladeR:'a/char_assassin_blade_r.fbx'}}[c];
+window.CLS_ASSETS=Object.assign(T,W,{rig:'a/char_'+c+'_rig.fbx'});</script>
+<script type="module">
+import * as E from './engine.js'; import { CLASSES, bind } from './anime.js';
+const c=new URLSearchParams(location.search).get('c')||'warrior'; const cls=CLASSES[c];
+const api=await E.init(cls); window.TOON=bind(cls,api);
+const ctx=document.getElementById('cv').getContext('2d');
+window.__card=(st,t)=>E.renderCard('AN',st,t,ctx); window.E=E; window.CLS=cls;
+document.title='ready';
+</script></body></html>

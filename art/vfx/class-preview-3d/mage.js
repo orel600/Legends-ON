@@ -225,4 +225,4 @@ const INFO = [
   { id: 'MG8', name: 'מטאור', kit: 'Meteor (רמה 30)', desc: 'מטאור נופל אחרי שנייה, מכה ענקית, והאדמה ממשיכה לבעור.' },
 ];
 const STYLES = { A: ['גאומטריה קסומה', 'חותמים משושים, רסיסי קריסטל שמסתובבים, עמודי אור דקים ורשת משושים על הכדורים.'], B: ['קרע תהום', 'חור שחור עם שוליים צבעוניים, זרועות אנרגיה שמצליפות, עשן דיו, והצבעים נשאבים מהמסך.'], C: ['אש כוכבים', 'להבות לבנות קרות, ניצוצות כמו שביטים, וחותם כוכבים שנשאר בוער על הרצפה.'] };
-export default { key: 'mage', he: 'המכשף', weapons: [{ key: 'staff', scale: 2.2, rough: .4, metal: .5, base: .3 }], placeWeapons, idlePose, aura, windup, pals, ways, defaultWay: 'frost', camZoom: .12, MOVES, HITS, INFO, STYLES, setup, glowCell: 3 };
+export default { key: 'mage', he: 'המכשף', weapons: [{ key: 'staff', scale: 2.2, rough: .4, metal: .5, base: .3 }], placeWeapons, idlePose, aura, windup, pals, ways, defaultWay: 'frost', camZoom: .12, MOVES, HITS, INFO, STYLES, setup, glowCell: 3, castPose, mg, ways };
