@@ -42,3 +42,26 @@
   - The R15 joint positions are the default block rig's, estimated, not dumped from Studio.
   - The hand twist for weapons other than the Assassin's daggers is left to the forearm. Bow, staff, rods and sword placement in game come from each kit's weld.
 - **Not yet seen in Studio.** QUINN's side-by-side against the sample is the check.
+
+## Natural pass (Orel, 4.12 evening, after the WB video). It replaces strict 1:1 timing for the body.
+
+- **Pace:** every clip plays 20% slower (`SLOW = 1.2`). The markers move with it.
+- **Feet:**
+  - Feet plant in the world: the root path is accounted for, so the feet don't slide.
+  - A foot steps in a 0.22 s arc, lifting 0.32 studs, when the body drifts more than 0.55 studs or turns more than 35° from it. At the clip end the feet step back under the body.
+  - The pelvis shifts 0.16 studs toward the standing foot during a step.
+  - The knees never straighten past 93% of the leg length. The pelvis drops instead, so the legs stay soft.
+  - Feet leave the ground (they follow the sample's legs) while the root moves faster than 6 studs/s (dashes, blinks), while the body tilts more than 20°, or when the sample lifts them. They blend back over 0.1 s.
+- **Upper body:**
+  - **Anticipation:** a counter-move at 35% weight from 0.30 s to 0.04 s before each hit.
+  - **Follow-through:** 30% from 0.03 s to 0.36 s after each hit.
+  - Light smoothing (sigma 1.3 frames), except within 0.05 s of a hit.
+- **Flips** turn about the hips (the LowerTorso pivot), not about the feet point, so the head stays above the floor (the AS6 fix). Upright poses are unchanged.
+- **MG5 teleport:** the sample parks the hero at y = -49 to hide it. Those frames are now treated as hidden at the last visible spot.
+
+## Markers
+
+- **`Windup`:** one per hit, at the stillest upper-body moment before it. That's where the swing starts to build.
+- **`Hit`:** each strike.
+- **Archer:** `Hit` is the arrow release from the sample's `release(t, ..)` calls, because the code releases the arrow on it. The arrows' arrival times are `Impact` markers.
+- The times are listed per clip in `root/<clip>.json`: `hits`, `windups`, `impacts`.
