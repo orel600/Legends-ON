@@ -304,6 +304,8 @@ end
 
 -- An open-world boss (world boss / Gnarlhorn) in a fight near the player: the Boss track.
 local nearBoss = false
+local bossHealth: { [Instance]: number } = setmetatable({}, { __mode = "k" }) :: any -- last seen health
+local bossHitAt: { [Instance]: number } = setmetatable({}, { __mode = "k" }) :: any -- os.clock() of its last health drop
 local function wildBossNear(): boolean
 	local at = myPosition()
 	if not at then
@@ -313,12 +315,22 @@ local function wildBossNear(): boolean
 	local found = false
 	for _, instance in CollectionService:GetTagged(CombatConfig.Tag) do
 		if instance:IsA("Model") and instance:GetAttribute("WildBoss") == true then
-			-- Only once its fight is on (hurt, alive): an idle boss nearby keeps the zone's own music (Asta 3, 4.12).
+			-- Only while its fight is on (alive, lost health in the last FightSeconds): an idle boss nearby,
+			-- even a hurt one nobody fights any more, keeps the zone's own music (Asta 3, 4.12).
 			local health = instance:GetAttribute(CombatConfig.HealthAttribute)
-			local maxHealth = instance:GetAttribute(CombatConfig.MaxHealthAttribute)
+			local now = os.clock()
+			if type(health) == "number" then
+				local last = bossHealth[instance]
+				if last and health < last then
+					bossHitAt[instance] = now
+				end
+				bossHealth[instance] = health
+			end
+			local hitAt = bossHitAt[instance]
 			local fighting = type(health) == "number"
 				and health > 0
-				and (type(maxHealth) ~= "number" or health < maxHealth)
+				and hitAt ~= nil
+				and now - hitAt <= AudioConfig.OpenWorld.FightSeconds
 			if fighting and flatDistance(at, instance:GetPivot().Position) <= reach then
 				found = true
 				break

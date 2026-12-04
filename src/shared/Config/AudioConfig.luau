@@ -101,9 +101,10 @@ local AudioConfig = {
 		NightForest = true, -- at night the whole meadow is monster land: Forest everywhere outside the walls
 		MinSwitchSeconds = 8, -- Forest <-> Road switch at most this often
 		FadeSeconds = 4, -- crossfade between open-world tracks (slower than the 2.5 s default: a mood change)
-		-- An open-world boss (world boss or Gnarlhorn, attribute WildBoss) this close and hurt (its fight is on): the Boss track.
+		-- An open-world boss (world boss or Gnarlhorn, attribute WildBoss) this close and in a fight: the Boss track.
 		BossEnter = 110,
 		BossLeave = 150,
+		FightSeconds = 20, -- ...and it lost health within this many seconds (nobody hitting it: the zone's music returns)
 	},
 	-- Stage number (ReplicatedStorage Stage_Number) -> zone; anything else = Stage1.
 	StageZones = { [1] = "Stage1", [2] = "Stage2", [3] = "Stage3" } :: { [number]: string },
