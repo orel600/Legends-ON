@@ -66,6 +66,7 @@ local UiConfig = {
 		ShakeDegrees = { -5, 5, -3, 3, 0 }, -- the "no" wiggle on an Off button, one step each...
 		ShakeStepSeconds = 0.04, -- ...this long
 		MinTapPx = 46, -- UiKit.tapPad hit areas reach at least this many real px (44 + rounding: 44 measured 43)
+		PadMarginPx = 6, -- ...and always reach this far past every edge: a squish slides the button up to ~4 px (Asta 3, 4.12)
 		MaxScreenShare = 0.5, -- wider or taller than this share of the screen = a backdrop, not a button: no squish
 	},
 	-- The world softly blurs behind a big menu (UiKit.window with blur = true).

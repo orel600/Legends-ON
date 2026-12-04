@@ -401,7 +401,16 @@ function MusicDirector.start()
 	musicGroup = music
 	creatureGroup = group("CreatureSFX", 1)
 	for _, track in AudioConfig.Ui do -- preload so the first play is on time
-		task.spawn(resolve, track, ui, false)
+		task.spawn(function()
+			local template = resolve(track, ui, false)
+			if template and track.Instant and not instantSounds[track] then
+				-- the live copy too: a first play that has to make it started 233 ms late (Asta 3, 4.12)
+				local live = template:Clone()
+				live.Volume = volumeOf(track)
+				live.Parent = ui
+				instantSounds[track] = live
+			end
+		end)
 	end
 
 	-- AudioConfig.MuteKey (N) mutes / unmutes the music (UI sounds stay), through Settings so the settings panel agrees.

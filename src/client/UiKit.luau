@@ -581,6 +581,7 @@ function UiKit.tapPad(target: GuiObject, onTap: () -> (), feelOn: GuiObject?): T
 	feelTarget.Parent = pad
 	pad.Parent = target
 	local minPx = UiConfig.ButtonFeel.MinTapPx
+	local margin = UiConfig.ButtonFeel.PadMarginPx
 	local function fit()
 		local scale = 1
 		local node: Instance? = target
@@ -595,7 +596,9 @@ function UiKit.tapPad(target: GuiObject, onTap: () -> (), feelOn: GuiObject?): T
 			return
 		end
 		local size = target.AbsoluteSize
-		pad.Size = UDim2.new(1, math.max(0, minPx - size.X) / scale, 1, math.max(0, minPx - size.Y) / scale)
+		local extraX = math.max(2 * margin, minPx - size.X)
+		local extraY = math.max(2 * margin, minPx - size.Y)
+		pad.Size = UDim2.new(1, extraX / scale, 1, extraY / scale)
 	end
 	target:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 	fit()

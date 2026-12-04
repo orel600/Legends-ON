@@ -76,6 +76,19 @@ local function attach(button: GuiButton)
 	attached[button] = true
 	local prop = if handle:IsA("UIScale") then "Scale" else "Value"
 
+	-- A TapPad inside the button it squishes would shrink with it and slide out from under the
+	-- finger, so the tap opened nothing (Asta 3, 4.12). The pad counter-scales to stay put.
+	if target ~= button and button:IsDescendantOf(target) then
+		local counter = Instance.new("UIScale")
+		counter.Name = "Counter"
+		counter.Parent = button
+		local source: any = handle
+		handle:GetPropertyChangedSignal(prop):Connect(function()
+			local value = source[prop]
+			counter.Scale = if value > 0 then 1 / value else 1
+		end)
+	end
+
 	local held: InputObject? = nil
 	local hovered = false
 	local shaking = false
