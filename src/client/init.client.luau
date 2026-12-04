@@ -17,6 +17,7 @@ local StageHud = require(script.StageHud)
 local ForgePrompt = require(script.ForgePrompt)
 local PlayerLight = require(script.PlayerLight)
 local CharacterNightFill = require(script.CharacterNightFill)
+local GroundShadows = require(script.GroundShadows)
 local CharacterAnimator = require(script.CharacterAnimator)
 local RigGripFollow = require(script.RigGripFollow)
 local HeroBodyFallback = require(script.HeroBodyFallback)
@@ -115,6 +116,7 @@ startModule("ArenaLook", ArenaLook.start) -- the arena run's darkness, on the ru
 startModule("TankLook", TankLook.start) -- the Tank look sample: purple/red rims, arena grade + bloom
 startModule("PlayerLight", PlayerLight.start)
 startModule("CharacterNightFill", CharacterNightFill.start)
+startModule("GroundShadows", GroundShadows.start) -- blob shadows under monsters, NPCs, pets, loot
 startModule("CharacterAnimator", CharacterAnimator.start)
 startModule("RigGripFollow", RigGripFollow.start)
 startModule("HeroBodyFallback", HeroBodyFallback.start) -- a hero body that fails to load: the avatar again

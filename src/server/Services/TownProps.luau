@@ -9,6 +9,7 @@ local PhysicsService = game:GetService("PhysicsService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
+local GroundShadowConfig = require(ReplicatedStorage.Shared.Config.GroundShadowConfig)
 local TownConfig = require(ReplicatedStorage.Shared.Config.TownConfig)
 
 local Pal = TownConfig.Palette
@@ -619,6 +620,12 @@ function TownProps.tree(parent: Instance, ground: Vector3, rng: Random)
 		-- Asta's #165 run: crowns 5-8 studs from the lens still filled 2/3 of a phone screen in the
 		-- first fight. ViewFade fades parts marked FadeNear from further away (CameraConfig).
 		crown:SetAttribute("FadeNear", true)
+		-- Shadow audit 4.12: a tree that casts only its thin trunk looked pasted on. The lowest crowns
+		-- cast a real shadow again (GroundShadowConfig.TreeCrownShadows); decor still keeps them out of
+		-- shots and lines of sight.
+		if i <= GroundShadowConfig.TreeCrownShadows then
+			crown.CastShadow = true
+		end
 	end
 end
 
