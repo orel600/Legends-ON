@@ -8,7 +8,7 @@ Status: `in repo` (source committed), `uploaded` (LegendsOn group id exists), `i
 
 | Asset | Category | Source | Licence | Price | Original location | Modifications | Status |
 |---|---|---|---|---|---|---|---|
-| T_EnergyBurst_4x4 | Energy | made by us, `tools/vfx-library/make_energy_textures.py` | ours | 0 | `vfx-library/SharedTextures/` | v2: alpha kept off the cell edges (seam fix) | uploaded v1 107030584808628; v2 re-upload pending |
+| T_EnergyBurst_4x4 | Energy | made by us, `tools/vfx-library/make_energy_textures.py` | ours | 0 | `vfx-library/SharedTextures/` | v2: alpha kept off the cell edges (seam fix) | uploaded 110283352149502 (v2) |
 | T_ToonSmoke_4x4 | Shared | made by us (same script) | ours | 0 | `vfx-library/SharedTextures/` | none | uploaded 139681146865872 |
 | T_ImpactLines | Shared | made by us (same script) | ours | 0 | `vfx-library/SharedTextures/` | none | uploaded 84251055797697 |
 | T_ToonRing | Shared | made by us (same script) | ours | 0 | `vfx-library/SharedTextures/` | none | uploaded 119687238440152 |

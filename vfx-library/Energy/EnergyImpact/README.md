@@ -46,6 +46,6 @@ The 4 new textures need the group upload (`vfx-library/SharedTextures/upload-lis
 
 ## QA status
 
-- [x] textures uploaded to LegendsOn, ids in `VFXLibraryConfig.Textures` (EnergyBurst v2 with the seam fix: re-upload pending)
+- [x] textures uploaded to LegendsOn, ids in `VFXLibraryConfig.Textures` (EnergyBurst v2 with the seam fix)
 - [ ] QUINN, in-game Studio Play on the Warrior in Stormguard: `compare:EnergyImpact_Raw,EnergyImpact`, `EnergyImpact` alone, Skyfall on a dummy, tier 3 and `VfxLibTier = 1`; full uncropped video with sound; the `[VfxLibTest]` log lines
 - [ ] Orel accepts the benchmark (then the standard is set and batch 1 starts)
