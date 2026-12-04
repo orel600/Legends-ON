@@ -1,8 +1,11 @@
 # Orel's final picks (shared picks page), 2026-12-04
 
+UPDATE 15:32 UTC (Orel save 88/88, COMPLETE): archer special = AR4 (over AR3).
+NIR STATUS 15:45 UTC: picks/nir v8 (savedAt 15:43:00.000Z) has no device id, no page history entry, and is an item-for-item copy of Orel's 88 picks. It was not saved from the page, so it is UNVERIFIED. The page still shows Nir's verified v5 (10:28).
+
 UPDATE 15:28 UTC (Orel save 87/88):
 - Attack look (section 13): anime (neon toon) for all 5 classes. Waiting on Nir.
-- Kit size (section 12): A (today's 5 buttons, 2 of 3 skills). Kit checklist: defaults kept (nothing unticked). Archer special AR3/AR4: NOT picked yet (the only missing item).
+- Kit size (section 12): A (today's 5 buttons, 2 of 3 skills). Kit checklist: defaults kept (nothing unticked). Archer special: AR4 (picked 15:32).
 - Warrior basic attack WB: B (thunder blade). Waiting on Nir.
 - Mage: MG9 A, MG10 C (MG10 decided: rare look of MG6, not a button).
 - picks/nir changed at 14:15:00.000Z with no device id; it copies Orel's new picks exactly (anime C, weapons, dagger C, tiers B, kitSize A, MG9/MG10 A). Treated as UNVERIFIED, not as Nir's agreement.
