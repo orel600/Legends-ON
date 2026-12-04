@@ -27,6 +27,7 @@ local ClassSkillConfig = require(ReplicatedStorage.Shared.Config.ClassSkillConfi
 local FlipCfg = require(ReplicatedStorage.Shared.Config.TankFlipbookConfig)
 local Kits = require(ReplicatedStorage.Shared.Kits)
 local Net = require(ReplicatedStorage.Shared.Net)
+local CharacterAnimator = require(script.Parent.Parent.CharacterAnimator)
 local SampleFlipbook = require(script.Parent.SampleFlipbook)
 
 type Wrap = Cfg.Wrap
@@ -45,7 +46,7 @@ local rodTrails: { [Model]: { Trail } } = setmetatable({}, { __mode = "k" }) :: 
 local shake = { amount = 0, zoom = 0, baseFov = nil :: number? }
 -- while a recorded sample (TankFlipbookConfig) plays for a Tank, its hand-built shapes stay off
 -- (per character: which action's recording, until when, and how to stop it when the next one starts)
-type FlipState = { key: string, untilAt: number, stop: (() -> ())? }
+type FlipState = { key: string, untilAt: number, stop: (() -> ())?, sync: { hitClock: number? } }
 local flips: { [Model]: FlipState } = setmetatable({}, { __mode = "k" }) :: any
 
 -- helpers ------------------------------------------------------------------------------------------
@@ -181,7 +182,13 @@ local function playFlip(character: Model, key: string, name: string?, untilHit: 
 	if old and old.stop and old.key ~= key then
 		old.stop() -- (the next move takes over)
 	end
-	local state: FlipState = { key = key, untilAt = os.clock() + wait + (spec.Frames - first) / spec.Fps }
+	local sync: { hitClock: number? } =
+		{ hitClock = if untilHit <= FlipCfg.ReactLead then os.clock() + untilHit else nil }
+	local state: FlipState = {
+		key = key,
+		untilAt = os.clock() + wait + (spec.Frames - first) / spec.Fps + FlipCfg.MaxHoldSeconds,
+		sync = sync,
+	}
 	flips[character] = state
 	local function go()
 		if flips[character] ~= state or not root.Parent then
@@ -194,6 +201,8 @@ local function playFlip(character: Model, key: string, name: string?, untilHit: 
 			timeScale = 1,
 			mirrored = SampleFlipbook.goesLeft(root.Position, root.Position + flat * 5),
 			first = first,
+			sync = sync,
+			maxHold = FlipCfg.MaxHoldSeconds,
 		})
 	end
 	if wait > 0 then
@@ -202,6 +211,15 @@ local function playFlip(character: Model, key: string, name: string?, untilHit: 
 		go()
 	end
 	return true
+end
+
+-- The clip's hit for `key`'s recording (CharacterAnimator phase 2, or the server's Active when no clip
+-- plays it): from now on the recorded hit is now. Once.
+local function flipHit(character: Model, key: string)
+	local state = flips[character]
+	if state and state.key == key and state.sync.hitClock == nil then
+		state.sync.hitClock = os.clock()
+	end
 end
 
 local function tween(instance: Instance, seconds: number, goal: { [string]: any }, style: Enum.EasingStyle?)
@@ -903,6 +921,9 @@ local function strike(character: Model, actionId: string)
 	local forward = if look.Magnitude > 0.01 then look.Unit else Vector3.zAxis
 	local pos = root.Position
 	if flipping(character, actionId) then
+		if not CharacterAnimator.playsAttack(character, actionId) then
+			flipHit(character, actionId) -- (no clip here: the server's strike is the hit)
+		end
 		-- the recorded sample draws this strike: only the sound and the camera here
 		local key = if move == "TN1_Big" then "TN1" elseif move == "TN5_Throw" then "TN5" else move
 		if move == "TN1_Big" or move == "TN4" or move == "TN6" or move == "TN8" then
@@ -1214,6 +1235,12 @@ function TankFX.start()
 		end
 	end)
 	task.spawn(SampleFlipbook.preload, "Tank", FlipCfg.Effects)
+	-- the clip's hit (the strike phase starts on the clip's own time) syncs the recording
+	CharacterAnimator.onPhase(function(character: Model, actionId: string, phase: number)
+		if phase == 2 then
+			flipHit(character, actionId)
+		end
+	end)
 end
 
 return TankFX

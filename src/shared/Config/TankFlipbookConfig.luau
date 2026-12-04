@@ -8,7 +8,9 @@
 -- hand-built shapes while a flipbook plays.
 --
 -- HitAt = seconds into the sheet where the hit lands. At AttackStarted the sheet starts at
--- HitAt - the action's Windup, so the recorded hit lands on the game's hit. Guard / parry / counter
+-- HitAt - the action's Windup and holds before its hit until the clip's hit (CharacterAnimator
+-- phase 2; the server's Active when no clip plays it), so the recorded hit follows the clip's timing
+-- (Orel 12-04: slower, longer clips keep the effects aligned). Guard / parry / counter
 -- effects start at HitAt - ReactLead when the event arrives.
 -- Images "" = not uploaded yet: that effect falls back to TankFX's hand-built look. Sheets:
 -- assets/fx/TN/ (layout.json). Mirrors = the same sheets flipped (a move toward the screen's left).
@@ -18,6 +20,7 @@ local TankFlipbookConfig = {
 	KnightStuds = 6.5, -- the hero's height in game
 	MaxDistance = 150,
 	ReactLead = 0.03,
+	MaxHoldSeconds = 0.6, -- a recording waits at most this long before its hit for the clip's hit
 
 	-- Action -> effect (combo: by step; the TwoHeavy choice's step 2 is its finisher).
 	Actions = {
