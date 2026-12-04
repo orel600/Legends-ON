@@ -63,7 +63,7 @@ local TankFXConfig = {
 	-- ~0.3 s before the slam): played Lead seconds before the hit. TN4_preslam = TN4-C sample
 	-- 1.08-1.34 s (art/audio/tank/cues/TN4_preslam.ogg); 0 = silent until uploaded.
 	PreHitSounds = {
-		TN4 = { Id = 0, Lead = 0.34 },
+		TN4 = { Id = 133912733760172, Lead = 0.34 },
 	} :: { [string]: { Id: number, Lead: number } },
 	-- TN1 cuts 1-2 sound on every strike at the sample's level (QUINN 12-04: -34 / -28 dB against -26).
 	-- Per cut: the sample's strike 1 is 3 dB louder than strike 2 (QUINN 12-04: cut 1 was barely
