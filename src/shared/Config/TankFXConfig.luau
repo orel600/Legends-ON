@@ -53,10 +53,10 @@ local TankFXConfig = {
 	} :: { [string]: number },
 	-- Windup cues from the TN sample's own schedule (fx.js snd): TN4 charge_rumble at the charge start,
 	-- TN8 titan_spin at the windup start. Files art/audio/tank/charge_rumble.mp3, titan_spin.mp3;
-	-- 0 = silent until uploaded to the LegendsOn group (QUINN 12-04: TN4 had no windup cue).
+	-- uploaded to the LegendsOn group 12-04 (QUINN 12-04: TN4 had no windup cue).
 	WindupSounds = {
-		TN4 = 0,
-		TN8 = 0,
+		TN4 = 129001030432189, -- charge_rumble.mp3 (LegendsOn)
+		TN8 = 89479851935039, -- titan_spin.mp3 (LegendsOn)
 	} :: { [string]: number },
 	WindupVolume = 0.9,
 	-- TN1 cuts 1-2 sound on every strike at the sample's level (QUINN 12-04: -34 / -28 dB against -26).
