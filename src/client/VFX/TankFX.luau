@@ -962,6 +962,16 @@ local function heavy(name: string, at: Vector3, wrap: Wrap, attacker: Instance?,
 		Debris:AddItem(bloom, post.Seconds + 0.1)
 	end
 	local floor = ground(at)
+	-- the Mantaflow flipbook layer for this moment (TankFlipbookConfig.Layers)
+	local layer = FlipCfg.Layers[name]
+	if layer and SampleFlipbook.ready(layer) then
+		SampleFlipbook.play(`Layer_{name}`, layer, {
+			at = if layer.Anchor == "Floor" then floor else at,
+			knightStuds = FlipCfg.KnightStuds,
+			maxDistance = FlipCfg.MaxDistance,
+			timeScale = 1,
+		})
+	end
 	if spec.Ring then
 		darkRing(floor + Vector3.yAxis * 0.08, spec.Ring.From, spec.Ring.To, spec.Ring.Seconds, wrap)
 	end
@@ -1604,6 +1614,7 @@ function TankFX.start()
 		end
 	end)
 	task.spawn(SampleFlipbook.preload, "Tank", FlipCfg.Effects)
+	task.spawn(SampleFlipbook.preload, "TankLayers", FlipCfg.Layers)
 	-- the move sounds loaded up front, so the first strike of a session is not late or silent
 	-- (QUINN 12-04: TN1 cut 1 barely audible)
 	task.spawn(function()

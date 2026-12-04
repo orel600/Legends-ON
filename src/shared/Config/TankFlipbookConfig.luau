@@ -547,6 +547,43 @@ local TankFlipbookConfig = {
 			Events = {},
 		},
 	} :: { [string]: any },
+	-- Extra flipbook layers on the heavy moments (TankFXConfig.Heavy, by the same name): ARI's free
+	-- Blender Mantaflow bakes (art/tank-flipbooks @ 53d6dde, assets/vfx/tank_flipbooks/README.md),
+	-- played over the hand-built ring/shards. Anchor "Floor" = AnchorPx sits on the floor under the
+	-- moment, "Point" = on the moment itself. KnightPx sets the world size: Studs wide = SizePx[1] *
+	-- KnightStuds / KnightPx.
+	Layers = {
+		TitanLand = { -- TN8 landing: flash + fire, void shock ring, rock chunks, rolling dust (2.1 s)
+			Anchor = "Floor",
+			Images = { "rbxassetid://81398049288998" },
+			Mirrors = {} :: { string },
+			Cols = 8,
+			CellW = 128,
+			CellH = 128,
+			PerSheet = 64,
+			Frames = 64,
+			Fps = 30,
+			SizePx = { 128, 128 },
+			AnchorPx = { 64, 89.6 }, -- the ground line ~30 % up the tile
+			KnightPx = 52, -- 16 studs wide, the landing ring's size
+			Events = {},
+		},
+		HookConnect = { -- TN5 hook hit: short flash, chain-snap sparks, dust puff (1.2 s)
+			Anchor = "Point",
+			Images = { "rbxassetid://104122781406680" },
+			Mirrors = {} :: { string },
+			Cols = 6,
+			CellW = 170, -- (1024 / 6, the sheet padded right and bottom)
+			CellH = 170,
+			PerSheet = 36,
+			Frames = 36,
+			Fps = 30,
+			SizePx = { 170, 170 },
+			AnchorPx = { 85, 85 }, -- centred
+			KnightPx = 158, -- 7 studs wide
+			Events = {},
+		},
+	},
 }
 
 return TankFlipbookConfig
