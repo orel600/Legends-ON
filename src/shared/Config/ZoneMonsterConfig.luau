@@ -142,6 +142,44 @@ local ZoneMonsterConfig = {
 	BoneWaitSeconds = 0.25,
 	AuthoredArmDropDegrees = 53, -- measured on both rigs the motion was written on (arms below level)
 	BackwardsDot = -0.4, -- moving against its facing more than this: the walk cycle runs in reverse
+
+	-- Real clips (Moon Animator 2, made by Orel's team on the shared 24-bone Meshy rig, 4.12 pilot).
+	-- Only on world bosses (model attribute WildBoss). An empty id = the code motion as before.
+	-- A clip plays INSTEAD of the code pose: while one plays, the code writes no bones.
+	BossClips = {
+		-- clip name -> uploaded animation id (LegendsOn group, Orel's team, 4.12; root pose "char1")
+		AssetIds = {
+			BossHeavyWalk = 114033329624367, -- 1.6 s loop
+			BossCataclysmTell = 100535661224335, -- 2.3 s, fists hit at 1.9 s
+		} :: { [string]: number },
+		HeavyWalk = {
+			Name = "BossHeavyWalk",
+			-- studs / s of the body per stud of height at which the clip plays at speed 1: the planted
+			-- foot covers ~5 studs / s on the 16-stud Mossback at speed 1 (Asta 4.12)
+			NominalSpeedPerHeight = 5 / 16,
+			-- per monster: how far its planted foot travels per cycle vs Mossback's (Asta 4.12: at the same
+			-- clip speed Hoarfang's feet slid ~32 %, Cindervault's ~38 %, so their clip plays faster)
+			StrideScale = {
+				MossbackBrute = 1,
+				Rimeclaw = 0.68,
+				Cindermaw = 0.62,
+			},
+			MinSpeed = 0.6, -- clip speed limits (above MaxSpeed the feet slide a little)
+			MaxSpeed = 3.6, -- Hoarfang / Cindervault need ~3.5 at their pace: check it does not look frantic
+		},
+		CataclysmTell = {
+			Name = "BossCataclysmTell",
+			HitAt = 1.9, -- seconds into the clip where the fists hit the ground (its speed fits the tell)
+			MaxSpeed = 2, -- a shorter tell than this would play it too fast: code pose instead
+		},
+		TellAttribute = "SlamTell", -- the server bumps it when a big ground slam's tell starts
+		TellSecondsAttribute = "SlamTellSeconds",
+		GroundBones = { "LeftFoot", "RightFoot", "LeftToeBase", "RightToeBase" }, -- kept on the ground
+		StaleTellSeconds = 0.4, -- a tell seen later than this (boss was not posed) does not start the clip
+		BlendSeconds = 0.2, -- clip <-> code switches blend from the last drawn pose this long
+		GroundLockMaxPortion = 0.35, -- the ground lock moves the Hips at most this part of the height
+		ControllerWaitSeconds = 1, -- a server-sent AnimationController is waited for this long
+	},
 }
 
 return ZoneMonsterConfig
