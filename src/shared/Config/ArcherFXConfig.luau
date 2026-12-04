@@ -67,15 +67,16 @@ local ArcherFXConfig = {
 
 	-- Textures: the sample's own maps (art/vfx/archer-b/textures, white + alpha). LegendsOn group IMAGE ids;
 	-- 0 = not uploaded yet (the engine sparkle / smoke stand in, so every effect still plays).
+	-- group ids: art/vfx/archer-b/ids.json (LegendsOn 1009357979, 12-04)
 	Textures = {
-		Star = 0, -- star.png 4x4 flipbook (star bursts, OneShot)
-		StarStill = 0, -- star_6.png (aura, cage knots, fence tops, bit sprites)
-		Flash = 0, -- flash.png 4x4 flipbook
-		Glow = 0, -- glow.png
-		Ember = 0, -- ember_0.png (white snap sparks, stretched)
-		Smoke = 0, -- smoke.png 4x4 flipbook (black kick smoke)
-		StarSigil = 0, -- starsigil.png (ground sigil under hits, reticles, trap)
-		HexSigil = 0, -- hexsigil.png (Hunter's Mark floor sigil)
+		Star = 137753420517853, -- star.png 4x4 flipbook (star bursts, OneShot)
+		StarStill = 75453729761489, -- star_6.png (aura, cage knots, fence tops, bit sprites)
+		Flash = 105622433523757, -- flash.png 4x4 flipbook
+		Glow = 118684286678665, -- glow.png
+		Ember = 108666805963389, -- ember_0.png (white snap sparks, stretched)
+		Smoke = 93491754373687, -- smoke.png 4x4 flipbook (black kick smoke)
+		StarSigil = 84216128193595, -- starsigil.png (ground sigil under hits, reticles, trap)
+		HexSigil = 74970104877548, -- hexsigil.png (Hunter's Mark floor sigil)
 	},
 	FallbackTextures = {
 		Sparkle = "rbxasset://textures/particles/sparkles_main.dds",
@@ -88,19 +89,19 @@ local ArcherFXConfig = {
 	-- code can put the sample's pivot back where it was. Bolt / Cone / Helix / Torus / arrow point along +Z;
 	-- the toon volumes are Y-up.
 	Meshes = {
-		Bolt = { Id = 0, Center = Vector3.zero },
-		Torus = { Id = 0, Center = Vector3.zero },
-		TorusCore = { Id = 0, Center = Vector3.zero },
-		Cone = { Id = 0, Center = Vector3.new(0, 0, 0.5) },
-		Helix = { Id = 0, Center = Vector3.new(0, 0, 0.5) },
-		StarBit = { Id = 0, Center = Vector3.zero },
-		ToonCrown = { Id = 0, Center = Vector3.new(-0.045, 0.64, -0.075) },
-		ToonCup = { Id = 0, Center = Vector3.new(0.02, 0.22, -0.02) },
-		ToonRing = { Id = 0, Center = Vector3.zero },
-		ToonSpikes = { Id = 0, Center = Vector3.new(-0.09, 0.41, -0.03) },
-		ArrowCore = { Id = 0, Center = Vector3.new(0, 0, 0.88) },
-		ArrowTrim = { Id = 0, Center = Vector3.new(0, 0.025, 1.115) },
-		ArrowGlow = { Id = 0, Center = Vector3.new(0, 0, 0.865) },
+		Bolt = { Id = 127365584556575, Center = Vector3.zero },
+		Torus = { Id = 71999095563014, Center = Vector3.zero },
+		TorusCore = { Id = 139627214269293, Center = Vector3.zero },
+		Cone = { Id = 115221667247339, Center = Vector3.new(0, 0, 0.5) },
+		Helix = { Id = 104931841613431, Center = Vector3.new(0, 0, 0.5) },
+		StarBit = { Id = 123912095798310, Center = Vector3.zero },
+		ToonCrown = { Id = 126800432529325, Center = Vector3.new(-0.045, 0.64, -0.075) },
+		ToonCup = { Id = 132366233194598, Center = Vector3.new(0.02, 0.22, -0.02) },
+		ToonRing = { Id = 81264781369974, Center = Vector3.zero },
+		ToonSpikes = { Id = 110572524439079, Center = Vector3.new(-0.09, 0.41, -0.03) },
+		ArrowCore = { Id = 137574398645363, Center = Vector3.new(0, 0, 0.88) },
+		ArrowTrim = { Id = 90862052380252, Center = Vector3.new(0, 0.025, 1.115) },
+		ArrowGlow = { Id = 98449727116242, Center = Vector3.new(0, 0, 0.865) },
 	} :: { [string]: MeshDef },
 	ArrowScale = 0.9, -- the sample's setArrowModel scale
 	ArrowTrimColor = Color3.fromHex("C8D0E0"),
@@ -110,13 +111,55 @@ local ArcherFXConfig = {
 	-- uploaded. Files: art/audio/picked-attacks/<file>. HitAt = where the hit lands in the sample (s); HitLead = the
 	-- hit file's own lead-in before its transient (measured), so the transient lands on the hit.
 	Sounds = {
-		AR1 = { Windup = 0, Hit = 0, WindupFile = "AR1_windup_v3.mp3", HitFile = "AR1_hit_v3.mp3", HitLead = 0.1 },
-		AR2 = { Windup = 0, Hit = 0, WindupFile = "AR2_windup_v3.mp3", HitFile = "AR2_hit_v2.mp3", HitLead = 0.1 },
-		AR4 = { Windup = 0, Hit = 0, WindupFile = "AR4_windup_v3.mp3", HitFile = "AR4_hit_v3.mp3", HitLead = 0.11 },
-		AR5 = { Windup = 0, Hit = 0, WindupFile = "AR5_windup_v3.mp3", HitFile = "AR5_hit_v1.mp3", HitLead = 0.01 },
-		AR6 = { Windup = 0, Hit = 0, WindupFile = "AR6_windup_v1.mp3", HitFile = "AR6_hit_v2.mp3", HitLead = 0 },
-		AR7 = { Windup = 0, Hit = 0, WindupFile = "AR7_windup_v1.mp3", HitFile = "AR7_hit_v1.mp3", HitLead = 0.02 },
-		AR8 = { Windup = 0, Hit = 0, WindupFile = "AR8_windup_v1.mp3", HitFile = "AR8_hit_v3.mp3", HitLead = 0.01 },
+		AR1 = {
+			Windup = 101814384261332,
+			Hit = 128987150560727,
+			WindupFile = "AR1_windup_v3.mp3",
+			HitFile = "AR1_hit_v3.mp3",
+			HitLead = 0.1,
+		},
+		AR2 = {
+			Windup = 73463001672270,
+			Hit = 135837659772654,
+			WindupFile = "AR2_windup_v3.mp3",
+			HitFile = "AR2_hit_v2.mp3",
+			HitLead = 0.1,
+		},
+		AR4 = {
+			Windup = 118937236661490,
+			Hit = 104771293971805,
+			WindupFile = "AR4_windup_v3.mp3",
+			HitFile = "AR4_hit_v3.mp3",
+			HitLead = 0.11,
+		},
+		AR5 = {
+			Windup = 85663692249954,
+			Hit = 138479380902604,
+			WindupFile = "AR5_windup_v3.mp3",
+			HitFile = "AR5_hit_v1.mp3",
+			HitLead = 0.01,
+		},
+		AR6 = {
+			Windup = 125212091334983,
+			Hit = 79124631459641,
+			WindupFile = "AR6_windup_v1.mp3",
+			HitFile = "AR6_hit_v2.mp3",
+			HitLead = 0,
+		},
+		AR7 = {
+			Windup = 114673335313226,
+			Hit = 92761858875974,
+			WindupFile = "AR7_windup_v1.mp3",
+			HitFile = "AR7_hit_v1.mp3",
+			HitLead = 0.02,
+		},
+		AR8 = {
+			Windup = 71604666694511,
+			Hit = 91761987968656,
+			WindupFile = "AR8_windup_v1.mp3",
+			HitFile = "AR8_hit_v3.mp3",
+			HitLead = 0.01,
+		},
 	} :: { [string]: { Windup: number, Hit: number, WindupFile: string, HitFile: string, HitLead: number } },
 	SoundVolume = 0.9,
 	SoundRange = 80,
