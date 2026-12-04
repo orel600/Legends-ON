@@ -103,6 +103,33 @@ local WorldDiscoveryConfig = {
 		Stone = C(118, 116, 128),
 	},
 
+	-- ── coming back after leaving (Nir 4.12) ─────────────────────────────
+	-- "If you leave the game you should come back somewhere near, not start again in the town."
+	-- While you are alive in the open world outside the walls, your save keeps the nearest REST POINT of
+	-- your region (a waystone or a supply cache; shared/ReturnPoints). Your next join wakes you there.
+	-- Never your exact spot: that could be inside a pack or a boss fight. In town, in an arena run,
+	-- mid-tutorial, or after a long time away: the normal town spawn.
+	Return = {
+		Enabled = true,
+		MaxAwayDays = 30, -- away longer than this: start in town again (a fresh look round, shops, news)
+		-- spawns this soon after your data loads count as the join (the saved-class respawn is one of them)
+		JoinWindowSeconds = 25,
+		-- a rest point inside a camp's or a world boss's leash box (+ this margin) is never used
+		ThreatMarginStuds = 5,
+		CacheArriveOffset = Vector3.new(0, 3.5, -6), -- beside the supply cache (stones use Waystone.ArriveOffset)
+		-- player-facing names of the supply caches as rest points (waystones use their place Name)
+		CacheNames = {
+			SouthRoad = "South Road",
+			WestWall = "West Wall",
+			EastMeadow = "East Meadow",
+			NorthRoad = "North Road",
+			FrostPass = "Frost Pass",
+			FrostRidge = "Frost Ridge",
+			AshTrail = "Ash Trail",
+			CinderFlats = "Cinder Flats",
+		} :: { [string]: string },
+	},
+
 	-- ── landmarks + waystones ────────────────────────────────────────────
 	Places = {
 		{
@@ -487,6 +514,7 @@ local WorldDiscoveryConfig = {
 		TravelFar = "Stand next to a waystone to travel.",
 		RespawnAt = "You wake by the waystone: {name}.", -- names may start with "The" (Asta 3.12: "the The Frozen Titan")
 		TravelBusy = "Not now.",
+		WelcomeBack = "Welcome back! You pick up near {name}.",
 		NightOnly = "The ring sleeps. Come back at night.",
 	},
 

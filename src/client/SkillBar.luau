@@ -153,14 +153,23 @@ function SkillBar.start()
 	type TouchSlot = { button: TextButton, shade: Frame, seconds: TextLabel }
 	local touch: { [number]: TouchSlot } = {}
 	local function touchSlot(slot: number): TouchSlot?
-		local entry = touch[slot]
-		if entry and entry.button.Parent then
-			return entry
-		end
 		local found = playerGui:FindFirstChild("TouchCombat")
 		local button = if found then found:FindFirstChild(`Skill{slot}`, true) else nil
-		if button and button:IsA("TextButton") then
-			local shade, seconds = makeCooldownOverlay(button)
+		-- A painted button: the shade covers the whole medallion (its Face), not the padded centre
+		-- (Asta 3 on #229: a 34 px shade on a 53 px medallion left a bright ring).
+		local face = if button and button:GetAttribute("Painted") then button:FindFirstChild("Face") else nil
+		local host: Instance? = face or button
+		local entry = touch[slot]
+		if entry and entry.button.Parent and entry.shade.Parent == host then
+			return entry
+		end
+		if entry then
+			entry.shade:Destroy()
+			entry.seconds:Destroy()
+			touch[slot] = nil
+		end
+		if button and button:IsA("TextButton") and host and host:IsA("GuiObject") then
+			local shade, seconds = makeCooldownOverlay(host)
 			local made = { button = button, shade = shade, seconds = seconds }
 			touch[slot] = made
 			return made

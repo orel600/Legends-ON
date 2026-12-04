@@ -60,6 +60,11 @@ local AnimationConfig = {
 	} :: { [string]: { Blade: Vector3, Edge: Vector3 } },
 	PlainClipGripBlendSeconds = 0.1, -- into (at most half the windup) and out of that hold
 	PlainClipGripHoldSeconds = 0.3, -- kept this long after a swing (a combo's next hit continues it)
+	-- A rigged hero's carry hold (ModelSwapConfig RigCarryRotationDegrees): the sword follows the weight
+	-- of its attack / skill / guard clips from carry to the attack hold, smoothed with this time
+	-- constant (seconds; ~3x it to settle), so it never snaps (Asta 3 on #230: a 72 deg flip in 0.07 s).
+	RigCarrySmoothSeconds = 0.06,
+	RigCarryRunSpeed = 12, -- studs/s (flat) from which the run carry hold is used
 	StudioLocalClips = true, -- Studio: register the KeyframeSequences locally (false = Studio acts live)
 	-- Studio only: the local KeyframeSequences WIN over the uploaded ids of the same name, so the
 	-- Warrior demo (Orel 3.12: "everything new") plays ARI's v2 clips before they are uploaded.

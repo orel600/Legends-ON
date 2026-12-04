@@ -19,6 +19,7 @@ local PlayerLight = require(script.PlayerLight)
 local CharacterNightFill = require(script.CharacterNightFill)
 local CharacterAnimator = require(script.CharacterAnimator)
 local RigGripFollow = require(script.RigGripFollow)
+local HeroShadow = require(script.HeroShadow)
 local HeroBodyFallback = require(script.HeroBodyFallback)
 local ArmorCapFollow = require(script.ArmorCapFollow)
 local StormrendFX = require(script.StormrendFX)
@@ -117,6 +118,7 @@ startModule("PlayerLight", PlayerLight.start)
 startModule("CharacterNightFill", CharacterNightFill.start)
 startModule("CharacterAnimator", CharacterAnimator.start)
 startModule("RigGripFollow", RigGripFollow.start)
+startModule("HeroShadow", HeroShadow.start) -- a blob shadow under hero bodies
 startModule("HeroBodyFallback", HeroBodyFallback.start) -- a hero body that fails to load: the avatar again
 startModule("ArmorCapFollow", ArmorCapFollow.start)
 
