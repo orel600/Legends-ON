@@ -1,6 +1,6 @@
 # Assassin FX uploads (LegendsOn group 1009357979, no credits)
 
-Upload each PNG as an image and record the IMAGE id (not the decal id). Upload each .ogg as audio.
+Upload each PNG as an image and record the IMAGE id (not the decal id). Upload each .mp3 as audio.
 Write the results to tools/assassin-fx/ids.json as {"<file name>": <asset id>} (file name only, no folder), commit on this branch.
 
 ## Images (assets/fx/assassin/)
@@ -72,10 +72,17 @@ Write the results to tools/assassin-fx/ids.json as {"<file name>": <asset id>} (
 - AS7_side_5.png
 
 ## Audio (art/audio/assassin-fx/)
-- AS1_final.ogg
-- AS2_final.ogg
-- AS3_final.ogg
-- AS4_final.ogg
-- AS5_final.ogg
-- AS6_final.ogg
-- AS7_final.ogg
+- AS1_hit.mp3
+- AS1_windup.mp3
+- AS2_hit.mp3
+- AS2_windup.mp3
+- AS3_hit.mp3
+- AS3_windup.mp3
+- AS4_hit.mp3
+- AS4_windup.mp3
+- AS5_hit.mp3
+- AS5_windup.mp3
+- AS6_hit.mp3
+- AS6_windup.mp3
+- AS7_hit.mp3
+- AS7_windup.mp3

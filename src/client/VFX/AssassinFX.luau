@@ -1,7 +1,8 @@
 --!strict
 -- The Assassin's attacks AS1-AS7, style C, crimson, in the picked "Neon Toon" look (Orel and Nir 4.12),
 -- played 1:1 from the sample: the sample's own drawing code recorded effect-only into flipbook sheets
--- (tools/assassin-fx, data in AssassinFXSheets), with the sample's own sound clip on the same clock.
+-- (tools/assassin-fx, data in AssassinFXSheets), with the sample's own windup and hit cues timed to the
+-- game's hit (so slower, longer clips keep them in step).
 -- Five systems:
 --   (2) Flipbook   the recorded effect on a camera-facing billboard (two recordings: the sample's side
 --                  camera and behind the hero; the one closer to the player's camera plays, mirrored to
@@ -49,6 +50,7 @@ type Clip = {
 	image: ImageLabel,
 	light: PointLight?,
 	sound: Sound?,
+	hitAt: number?, -- the sample time of the next hit: snapped to when the action goes Active
 	t: number,
 	rate: number,
 	syncAt: number?, -- the rate goes back to 1 here
@@ -320,18 +322,36 @@ local function viewFor(forward: Vector3): (string, boolean)
 	return "side", forward:Dot(camera.CFrame.RightVector) < 0
 end
 
-local function makeSound(spec: any, at: Part, from: number): Sound?
-	if not spec.Sound or spec.Sound <= 0 then
-		return nil
+-- A sound cue ("Windup" / "Hit") of a move, timed to the GAME's hit, `toHit` seconds from now: it starts
+-- its Lead before that hit (already late: it starts part-way in). Rides the hero's root.
+local function cue(move: string, kind: string, character: Model, toHit: number)
+	local spec = (Sheets :: any)[move]
+	local id = if spec then (if kind == "Windup" then spec.WindupSound else spec.HitSound) else 0
+	local c = (Cfg.Cues :: any)[move]
+	if not id or id <= 0 or not c then
+		return
 	end
-	local s = Instance.new("Sound")
-	s.SoundId = `rbxassetid://{spec.Sound}`
-	s.Volume = Cfg.Sound.Volume
-	s.RollOffMaxDistance = Cfg.Sound.Range
-	s.Parent = at
-	s.TimePosition = math.max(0, from)
-	s:Play()
-	return s
+	local info = c[kind]
+	local delay = toHit - info.Lead
+	local function play(from: number)
+		local root = rootOf(character)
+		if not root then
+			return
+		end
+		local s = Instance.new("Sound")
+		s.SoundId = `rbxassetid://{id}`
+		s.Volume = Cfg.Sound.Volume * info.Gain
+		s.RollOffMaxDistance = Cfg.Sound.Range
+		s.Parent = root
+		s.TimePosition = from
+		s:Play()
+		Debris:AddItem(s, 4)
+	end
+	if delay > 0 then
+		task.delay(delay, play, 0)
+	else
+		play(-delay)
+	end
 end
 
 local function stopClip(c: Clip, fade: number?)
@@ -431,7 +451,8 @@ local function startClip(move: string, character: Model, target: Model?, from: n
 		holder = holder,
 		image = image,
 		light = light,
-		sound = makeSound(spec, holder, from),
+		sound = nil,
+		hitAt = nil,
 		t = from,
 		rate = 1,
 		syncAt = nil,
@@ -798,9 +819,12 @@ local function onAttackStarted(payload: { [string]: any })
 		end
 		if math.abs(c.t - (at - lead)) > 0.08 then
 			c.t = at - lead
-			if c.sound then
-				c.sound.TimePosition = math.max(0, c.t)
-			end
+		end
+		c.hitAt = at
+		if stab == 1 then
+			cue(move, "Windup", character, lead)
+		elseif stab == #sync.Steps then
+			cue(move, "Hit", character, lead)
 		end
 		local nextAt = sync.Steps[stab + 1]
 		c.limit = if nextAt then nextAt - lead + sync.Grace else nil
@@ -813,29 +837,53 @@ local function onAttackStarted(payload: { [string]: any })
 			current.syncAt = hit
 			current.limit = nil
 			current.hold = false
-			if current.sound then
-				current.sound.TimePosition = math.max(0, hit - lead) -- its hit lands on Active
-			end
+			current.hitAt = hit
 		else
-			startClip(move, character, target, hit - lead)
+			local c = startClip(move, character, target, hit - lead)
+			if c then
+				c.hitAt = hit
+			end
+			cue(move, "Windup", character, lead)
 		end
+		cue(move, "Hit", character, lead)
 	elseif move == "AS5" then
 		local sync = Cfg.Sync.AS5
 		local c = startClip(move, character, target, sync.Hit - lead)
 		if c then
+			c.hitAt = sync.Hit
 			c.limit = sync.HoldAt
 			c.hold = true
 			c.holdUntil = os.clock() + (sync.HoldAt - c.t) + sync.HoldSeconds
 		end
+		cue(move, "Windup", character, lead)
 	else
 		local sync: any = (Cfg.Sync :: any)[move]
-		startClip(move, character, target, sync.Hit - lead)
+		local c = startClip(move, character, target, sync.Hit - lead)
+		if c then
+			c.hitAt = sync.Hit
+		end
+		cue(move, "Windup", character, lead)
+		cue(move, "Hit", character, lead)
 	end
 end
 
 -- Backstab: its clip starts with the charge (the sample's 0 -> hit fits charge + release + windup)
 local function onState(character: Model)
-	if character:GetAttribute(CombatConfig.ActionStateAttribute) ~= "Charging" then
+	local state = character:GetAttribute(CombatConfig.ActionStateAttribute)
+	if state == "Active" then
+		-- the clip's hit lands on the game's hit (the clips' Hit markers), whatever the motion's speed
+		for _, c in active[character] or {} do
+			local hitAt = c.hitAt
+			if c.alive and hitAt and math.abs(c.t - hitAt) > 0.03 and c.t < hitAt + 0.2 then
+				c.t = hitAt
+				c.rate = 1
+				c.syncAt = nil
+			end
+			c.hitAt = nil
+		end
+		return
+	end
+	if state ~= "Charging" then
 		return
 	end
 	if not AssassinFX.owns(character, "AssassinBackstab") then
@@ -855,10 +903,9 @@ local function onState(character: Model)
 		c.limit = sync.Hit - lead
 		c.hold = true
 		c.holdUntil = os.clock() + charge + grace + 0.6
-		if c.sound then
-			c.sound.TimePosition = math.max(0, sync.Hit - (charge + grace + lead))
-		end
+		c.hitAt = sync.Hit
 	end
+	cue("AS2", "Windup", character, charge + grace + lead)
 end
 
 local function hookCharacter(character: Model)
@@ -900,12 +947,7 @@ local function onHit(payload: { [string]: any })
 		held.t = sync.AmbushFrom
 		held.limit = nil
 		held.hold = false
-		if held.sound then
-			held.sound.TimePosition = sync.AmbushFrom
-			if not held.sound.IsPlaying then
-				held.sound:Play()
-			end
-		end
+		cue("AS5", "Hit", attacker, 0)
 		hitStop(true, attacker, target)
 		return
 	end
@@ -930,11 +972,13 @@ local function preload()
 	gui.DisplayOrder = -100
 	local list: { Instance } = {}
 	for _, spec in Sheets :: any do
-		if spec.Sound and spec.Sound > 0 then
-			local sound = Instance.new("Sound")
-			sound.SoundId = `rbxassetid://{spec.Sound}`
-			sound.Parent = gui
-			table.insert(list, sound)
+		for _, id in { spec.WindupSound, spec.HitSound } do
+			if id and id > 0 then
+				local sound = Instance.new("Sound")
+				sound.SoundId = `rbxassetid://{id}`
+				sound.Parent = gui
+				table.insert(list, sound)
+			end
 		end
 		for _, view in spec.Views do
 			local n = if halfRate then math.ceil(view.EvenCount / view.PerSheet) else #view.Sheets

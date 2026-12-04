@@ -67,7 +67,21 @@ local AssassinFXConfig = {
 	Glints = { Count = 6, Size = 0.35, Lifetime = 0.25, Speed = 3 },
 	BladeModels = { "BladeL", "BladeR" },
 
+	-- Sound: the sample's chosen cues (AUDIO_SOURCES.md "Chosen versions"), split so they follow the game's
+	-- clip timing (Orel 4.12: slower, longer motions): the windup cue starts Windup.Lead seconds before the
+	-- move's first hit (Sync), the hit cue starts Hit.Lead before the move's main hit (negative = after it;
+	-- AS1: stab 4, AS2: the stab, AS5: the ambush), as in the final mix. Leads and gains measured from the final mixes
+	-- (/mnt/project-files/sfx-picked/final/AS<n>.mp4) by cross-correlation.
 	Sound = { Volume = 0.9, Range = 80 },
+	Cues = {
+		AS1 = { Windup = { Lead = 0.295, Gain = 0.59 }, Hit = { Lead = -0.001, Gain = 0.71 } },
+		AS2 = { Windup = { Lead = 1.045, Gain = 0.44 }, Hit = { Lead = -0.001, Gain = 0.98 } },
+		AS3 = { Windup = { Lead = 0.315, Gain = 0.77 }, Hit = { Lead = 0.045, Gain = 1.08 } },
+		AS4 = { Windup = { Lead = 0.615, Gain = 0.92 }, Hit = { Lead = -0.165, Gain = 0.98 } },
+		AS5 = { Windup = { Lead = 0.015, Gain = 0.55 }, Hit = { Lead = 0.015, Gain = 0.64 } },
+		AS6 = { Windup = { Lead = 0.615, Gain = 0.32 }, Hit = { Lead = 0.202, Gain = 0.97 } },
+		AS7 = { Windup = { Lead = 0.745, Gain = 0.63 }, Hit = { Lead = 0.745, Gain = 0.92 } },
+	} :: { [string]: { Windup: { Lead: number, Gain: number }, Hit: { Lead: number, Gain: number } } },
 
 	-- hit-stop as in the sample (its time warp freezes 0.1 s on a big hit, 0.05 s on a small one)
 	HitStop = { Enabled = true, Big = 0.1, Small = 0.05, Speed = 0.05 },

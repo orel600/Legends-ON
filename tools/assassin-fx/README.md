@@ -25,17 +25,19 @@ section 13), the code in `art/vfx/class-preview-3d` on branch `claude/project-th
    black over any backdrop), the phone lift (Nir: "too dark on a phone"; `LIFT` 1.15 on glowing colour,
    `ALPHA_GAMMA` 0.9, black cores untouched), crop, 1024 sheets, even frames first (the phone tier plays
    15 fps from the first half of the sheets). Output kept in `assets/fx/assassin/` (+ `layout.json`).
-4. Sound: the audio track of each final clip, `art/audio/assassin-fx/AS<n>_final.ogg`
-   (`ffmpeg -i AS<n>.mp4 -vn -c:a libvorbis -q:a 6`). It is the sample's own mix (chosen windup + hit,
-   AUDIO_SOURCES.md) on the sample's clock.
-5. Upload the sheets (as images: use the IMAGE id) and the 7 sounds to the LegendsOn group, write
+4. Sound: the sample's chosen cues (AUDIO_SOURCES.md "Chosen versions") as separate files,
+   `art/audio/assassin-fx/AS<n>_windup.mp3` / `AS<n>_hit.mp3`, so they follow the game's clip timing (Orel 4.12:
+   slower, longer motions). Their offsets against the move's hit (AssassinFXConfig.Cues) were measured from the
+   final mixes by cross-correlation.
+5. Upload the sheets (as images: use the IMAGE id) and the 14 sound cues to the LegendsOn group, write
    `ids.json` = `{"<file name>": id}`, then
    `python3 gen_luau.py assets/fx/assassin ids.json src/shared/Config/AssassinFXSheets.luau`.
    A move with a missing sheet id is not owned by AssassinFX (the old look plays) until it is uploaded.
 
 ## In game
 
-Each action's clip is synced so the sample's hit lands on the action's Active state (AssassinFXConfig.Sync):
+Each action's clip is synced so the sample's hit lands on the action's Active state (AssassinFXConfig.Sync), and
+snapped to it again when the state goes Active (so a slower clip keeps its hit on the clip's Hit marker):
 the four stabs walk one clip (stab N = the sample's stab N; a broken chain fades out), Backstab starts with the
 charge, Shadow Step holds its afterimage until the ambush hit (the next direct hit within 3 s), the rest start
 at windup. The billboard is pinned on the target (or the hero's start for Smoke and Latch), sized by

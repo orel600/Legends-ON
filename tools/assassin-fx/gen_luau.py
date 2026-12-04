@@ -1,7 +1,7 @@
 """python3 gen_luau.py <sheets dir> <ids.json> <out .luau>
 
 Writes src/shared/Config/AssassinFXSheets.luau (GENERATED, do not edit by hand) from pack.py's layout.json
-and ids.json, the LegendsOn group asset ids: {"<sheet file name>": image id, "AS<n>_final.ogg": audio id}.
+and ids.json, the LegendsOn group asset ids: {"<sheet file name>": image id, "AS<n>_windup.mp3" / "AS<n>_hit.mp3": audio id}.
 A missing id is written as "" / 0: that move then keeps the old look until its uploads are in.
 """
 import json
@@ -40,7 +40,8 @@ def main():
         a = m["anchor"]
         w(f"\t\tAnchor = Vector3.new({', '.join(num(v) for v in a['pt'])}),")
         w(f"\t\tAnchorOn = \"{a['on']}\",")
-        w(f"\t\tSound = {int(ids.get(f'{mid}_final.ogg', 0))},")
+        w(f"\t\tWindupSound = {int(ids.get(f'{mid}_windup.mp3', 0))},")
+        w(f"\t\tHitSound = {int(ids.get(f'{mid}_hit.mp3', 0))},")
         w("\t\tViews = {")
         for vn in ("side", "back"):
             v = m["views"][vn]
