@@ -126,8 +126,15 @@ local ZoneMonsterConfig = {
 			-- studs / s of the body per stud of height at which the clip plays at speed 1: the planted
 			-- foot covers ~5 studs / s on the 16-stud Mossback at speed 1 (Asta 4.12)
 			NominalSpeedPerHeight = 5 / 16,
+			-- per monster: how far its planted foot travels per cycle vs Mossback's (Asta 4.12: at the same
+			-- clip speed Hoarfang's feet slid ~32 %, Cindervault's ~38 %, so their clip plays faster)
+			StrideScale = {
+				MossbackBrute = 1,
+				Rimeclaw = 0.68,
+				Cindermaw = 0.62,
+			},
 			MinSpeed = 0.6, -- clip speed limits (above MaxSpeed the feet slide a little)
-			MaxSpeed = 2.4,
+			MaxSpeed = 3.6, -- Hoarfang / Cindervault need ~3.5 at their pace: check it does not look frantic
 		},
 		CataclysmTell = {
 			Name = "BossCataclysmTell",
@@ -136,6 +143,7 @@ local ZoneMonsterConfig = {
 		},
 		TellAttribute = "SlamTell", -- the server bumps it when a big ground slam's tell starts
 		TellSecondsAttribute = "SlamTellSeconds",
+		GroundBones = { "LeftFoot", "RightFoot", "LeftToeBase", "RightToeBase" }, -- kept on the ground
 		StaleTellSeconds = 0.4, -- a tell seen later than this (boss was not posed) does not start the clip
 		BlendSeconds = 0.2, -- clip <-> code switches blend from the last drawn pose this long
 		GroundLockMaxPortion = 0.35, -- the ground lock moves the Hips at most this part of the height

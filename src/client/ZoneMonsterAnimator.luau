@@ -36,6 +36,10 @@ local UiKit = require(script.Parent.UiKit)
 
 type BoneRig = { bone: Bone, name: string, rest: CFrame, restInverse: CFrame, at: Vector3, fix: Vector3 }
 
+-- A bone with its rest pose in its mesh part's space: the chain of Bone.CFrame from the part, with
+-- no Transform (Bone.WorldCFrame leaves out only the bone's OWN Transform, not its parents').
+type RestBone = { bone: Bone, part: BasePart, rest: CFrame }
+
 type Clips = {
 	walk: AnimationTrack?,
 	tell: AnimationTrack?,
@@ -43,8 +47,9 @@ type Clips = {
 	tellSpeed: number?, -- set when the server starts a tell: play the windup clip at this speed
 	tellAt: number, -- when it was set (a boss posed late, e.g. far away, skips a stale tell)
 	mode: "code" | "walk" | "tell",
-	feet: { Bone },
-	hips: Bone?,
+	feet: { RestBone }, -- feet and toes: the lowest one is kept on the ground while a clip plays
+	hips: RestBone?,
+	strideScale: number, -- this monster's walk clip pace (BossClips.HeavyWalk.StrideScale)
 }
 
 type Tracked = {
@@ -70,6 +75,7 @@ type Tracked = {
 	clips: Clips?, -- world bosses with uploaded clips only
 	blendStart: number?, -- a switch between clip and code: blend from `blendFrom` to the new pose
 	blendFrom: { [Bone]: CFrame }?,
+	drawn: { [Bone]: CFrame }, -- the pose written last frame (a switch blends from it)
 }
 
 local ZoneMonsterAnimator = {}
@@ -185,17 +191,33 @@ local function loadClips(model: Model, visual: Instance): Clips?
 	if not walk and not tell then
 		return nil
 	end
-	local feet: { Bone } = {}
-	local hips: Bone? = nil
+	local feet: { RestBone } = {}
+	local hips: RestBone? = nil
 	for _, descendant in visual:GetDescendants() do
 		if descendant:IsA("Bone") then
-			if descendant.Name == "LeftFoot" or descendant.Name == "RightFoot" then
-				table.insert(feet, descendant)
-			elseif descendant.Name == MonsterMotion.HipsBone then
-				hips = descendant
+			local isFoot = table.find(BossClips.GroundBones, descendant.Name) ~= nil
+			if isFoot or descendant.Name == MonsterMotion.HipsBone then
+				local part = descendant:FindFirstAncestorWhichIsA("BasePart")
+				if part then
+					local rest = descendant.CFrame
+					local parent = descendant.Parent
+					while parent and parent:IsA("Bone") do
+						rest = parent.CFrame * rest
+						parent = parent.Parent
+					end
+					local item: RestBone = { bone = descendant, part = part, rest = rest }
+					if isFoot then
+						table.insert(feet, item)
+					else
+						hips = item
+					end
+				end
 			end
 		end
 	end
+	local monsterId = model:GetAttribute(ZoneMonsterConfig.MonsterAttribute)
+	local strides = BossClips.HeavyWalk.StrideScale :: { [string]: number }
+	local strideScale = if type(monsterId) == "string" then strides[monsterId] or 1 else 1
 	return {
 		walk = walk,
 		tell = tell,
@@ -205,6 +227,7 @@ local function loadClips(model: Model, visual: Instance): Clips?
 		mode = "code",
 		feet = feet,
 		hips = hips,
+		strideScale = strideScale,
 	}
 end
 
@@ -270,6 +293,7 @@ local function track(model: Model)
 			clips = loadClips(model, visual),
 			blendStart = nil,
 			blendFrom = nil,
+			drawn = {},
 		}
 	end)
 end
@@ -291,12 +315,20 @@ local function blendIn(entry: Tracked, now: number)
 	end
 end
 
+-- Blends from the pose DRAWN last frame (with the ground lock's Hips offset): bone.Transform here
+-- can already hold the Animator's raw clip pose, which would make the boss hop (Asta 4.12).
 local function snapshot(entry: Tracked, now: number)
 	local from: { [Bone]: CFrame } = {}
 	for _, rig in entry.bones do
-		from[rig.bone] = rig.bone.Transform
+		from[rig.bone] = entry.drawn[rig.bone] or rig.bone.Transform
 	end
 	entry.blendStart, entry.blendFrom = now, from
+end
+
+local function remember(entry: Tracked)
+	for _, rig in entry.bones do
+		entry.drawn[rig.bone] = rig.bone.Transform
+	end
 end
 
 local function apply(entry: Tracked, pose: MonsterMotion.Pose, now: number)
@@ -312,9 +344,9 @@ local function apply(entry: Tracked, pose: MonsterMotion.Pose, now: number)
 	blendIn(entry, now)
 end
 
--- While a clip plays: move the Hips so the lowest foot is back at its rest height (Bone.WorldPosition
--- is the rest pose, TransformedWorldCFrame the drawn one). The clip's own Hips drop is not scaled
--- with the model, so without this a big boss floats in its crouch.
+-- While a clip plays: move the Hips so the lowest foot / toe is back at its rest height (rest = the
+-- Bone.CFrame chain, drawn = TransformedWorldCFrame). The clip's own Hips drop is not scaled with
+-- the model, so without this a big boss floats in its crouch.
 local function groundLock(entry: Tracked, clips: Clips)
 	local hips = clips.hips
 	if not hips or #clips.feet == 0 then
@@ -322,13 +354,15 @@ local function groundLock(entry: Tracked, clips: Clips)
 	end
 	local lift = math.huge
 	for _, foot in clips.feet do
-		lift = math.min(lift, foot.TransformedWorldCFrame.Position.Y - foot.WorldPosition.Y)
+		local restY = (foot.part.CFrame * foot.rest).Position.Y
+		lift = math.min(lift, foot.bone.TransformedWorldCFrame.Position.Y - restY)
 	end
 	local limit = entry.height * BossClips.GroundLockMaxPortion
 	lift = math.clamp(lift, -limit, limit)
 	if math.abs(lift) > 0.01 then
-		local offset = hips.WorldCFrame:VectorToObjectSpace(Vector3.new(0, -lift, 0))
-		hips.Transform = CFrame.new(offset) * hips.Transform
+		local hipsRest = hips.part.CFrame * hips.rest
+		local offset = hipsRest:VectorToObjectSpace(Vector3.new(0, -lift, 0))
+		hips.bone.Transform = CFrame.new(offset) * hips.bone.Transform
 	end
 end
 
@@ -423,7 +457,7 @@ local function pose(entry: Tracked, now: number, dt: number)
 			end
 		elseif mode == "walk" and walk then
 			local W = BossClips.HeavyWalk
-			local nominal = W.NominalSpeedPerHeight * entry.height
+			local nominal = W.NominalSpeedPerHeight * entry.height * clips.strideScale
 			local speed = math.clamp(entry.speed / nominal, W.MinSpeed, W.MaxSpeed)
 			if not walk.IsPlaying then
 				walk:Play(0, 1, speed)
@@ -434,6 +468,7 @@ local function pose(entry: Tracked, now: number, dt: number)
 		if mode ~= "code" then
 			groundLock(entry, clips) -- the clip owns the bones; only the height is fixed
 			blendIn(entry, now)
+			remember(entry)
 			return
 		end
 	end
@@ -488,6 +523,7 @@ local function pose(entry: Tracked, now: number, dt: number)
 		result = MonsterMotion.blend(result, MonsterMotion.death(u), math.min(1, u * 8))
 	end
 	apply(entry, result, now)
+	remember(entry)
 end
 
 local function update(dt: number)
