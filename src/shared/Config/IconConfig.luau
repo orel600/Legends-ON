@@ -17,6 +17,10 @@ local IconConfig = {
 	Columns = 6,
 	-- Touch buttons: how much darker the medallion gets while pressed.
 	PressedTint = Color3.fromRGB(190, 170, 130),
+	-- Seconds a touch button waits for the sheet; still not loaded = refused, back to emoji.
+	LoadTimeout = 8,
+	-- Runtime (client): nil = unknown, true = the sheet loaded, false = it never did.
+	sheetOk = nil :: boolean?,
 }
 
 -- emoji -> cell index on the sheet (0-based, row by row). Same order as combat_sheet.png.
@@ -54,7 +58,7 @@ IconConfig.Cells = {
 -- no sheet yet or no cell for that key, so the caller keeps its emoji.
 function IconConfig.apply(target: ImageLabel, key: string?): boolean
 	local cell = if key then IconConfig.Cells[key] else nil
-	if IconConfig.Image == "" or cell == nil then
+	if IconConfig.Image == "" or cell == nil or IconConfig.sheetOk == false then
 		return false
 	end
 	local size = IconConfig.Cell - IconConfig.Inset * 2
@@ -69,7 +73,7 @@ function IconConfig.apply(target: ImageLabel, key: string?): boolean
 end
 
 function IconConfig.has(key: string?): boolean
-	return IconConfig.Image ~= "" and key ~= nil and IconConfig.Cells[key] ~= nil
+	return IconConfig.Image ~= "" and IconConfig.sheetOk ~= false and key ~= nil and IconConfig.Cells[key] ~= nil
 end
 
 return IconConfig

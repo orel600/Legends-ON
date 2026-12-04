@@ -67,9 +67,10 @@ local function makeButton(spec: ControlsConfig.TouchButton, parent: Instance): T
 end
 
 -- Shows the painted icon for `label` when there is one, else the emoji text.
-local function setFace(button: TextButton, label: string)
+local function setFace(button: TextButton, label: string): ()
 	local face = button:FindFirstChild("Face") :: ImageLabel?
-	local painted = face ~= nil and IconConfig.apply(face, label)
+	-- A sheet Roblox refused (moderation) never loads: then the emoji stays, never a blank button.
+	local painted = face ~= nil and IconConfig.apply(face, label) and IconConfig.sheetOk ~= false
 	if face then
 		face.Visible = painted
 	end
@@ -79,6 +80,18 @@ local function setFace(button: TextButton, label: string)
 	local stroke = button:FindFirstChildOfClass("UIStroke")
 	if stroke then
 		stroke.Enabled = not painted
+	end
+	if painted and face and IconConfig.sheetOk == nil then
+		task.delay(IconConfig.LoadTimeout, function()
+			if button.Parent and face.Parent and not face.IsLoaded and IconConfig.sheetOk == nil then
+				IconConfig.sheetOk = false
+				warn("[IconConfig] icon sheet did not load; buttons fall back to emoji")
+				setFace(button, label)
+				button.BackgroundTransparency = Touch.BackgroundTransparency
+			elseif face.IsLoaded then
+				IconConfig.sheetOk = true
+			end
+		end)
 	end
 end
 
