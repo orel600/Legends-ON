@@ -71,6 +71,10 @@ SIG = {
   'A': lambda t, g, s: [(ring(523, 1.6, 2.2), t, .3 * g, 1), (ring(784, 1.4, 2.6), t + .02, .22 * g, 1), (ring(1046, 1.2, 3), t + .05, .15 * g, 1), (pit('t_acc_rune', 1.1), t, .35 * g, 1)],
   'B': lambda t, g, s: [(rev(CL['t_acc_void'], .45), t - .45, .55 * g, 1), (pit('t_acc_void', .85), t, .5 * g, 1), (thump(55, 22, .8), t, .7 * g, 1)],
   'C': lambda t, g, s: [(flame(1.1, s), t, .6 * g, 1), (sizzle(1.3, s), t + .02, .3 * g, 1), (pit('t_acc_molten', 1.15), t, .4 * g, 1)]},
+ 'warrior': {
+  'A': lambda t, g, s: [(shing(.7, 1500), t, .3 * g, 1), (pit('w_hit', .95), t, .3 * g, 1), (whoosh(.3, .1, .7, s), t - .05, .35 * g, 1)],
+  'B': lambda t, g, s: [(pit('w_lightning', 1.15 if g < 1 else .95), t, .5 * g, 1), (sizzle(.7, s), t + .02, .3 * g, 1), (zap(.25, 420), t, .2 * g, 1)],
+  'C': lambda t, g, s: [(thump(60, 24, .7), t, .6 * g, 1), (pit('t_body_impact', 1.1), t, .35 * g, 1), (poof(.6, s), t, .3 * g, 1)]},
  'assassin': {
   'A': lambda t, g, s: [(shing(.8, 1800), t, .35 * g, 1), (pit('w_hit', .85), t, .4 * g, 1), (ring(330, 1, 3), t, .15 * g, 1)],
   'B': lambda t, g, s: [(rev(CL['t_acc_void'], .3), t - .3, .45 * g, 1), (poof(.8, s), t, .5 * g, 1), (pit('t_acc_void', 1.2), t, .3 * g, 1)],
@@ -108,6 +112,9 @@ MOVES = {
   'MG10': (3.9, lambda st: (lambda P: sum([X(zap(.05, 900 + j * 55), t0 + j * .07, .14) for (t0, n) in [(.3, P[0]), (1.65, P[1])] for j in range(n)], []) + X(chime(.6, 990, 4), .3 + P[0] * .07 + .15, .35) + X(whoosh(.3, .1, .8, 5), .3 + P[0] * .07 + .27, .45) + HIT('mage', 1.4, st, False, 1) + X(chime(.7, 1180, 6), 1.65 + P[1] * .07 + .15, .4) + X(whoosh(.35, .1, .8, 7), 1.65 + P[1] * .07 + .27, .5) + S('t_finisher_slam', 2.98, .7, 1.05) + HIT('mage', 3.0, st, True, 2) + X(glass(.8, 9), 3.02, .35) + S('t_block', 3.7, .4, 1.2))({'A': (6, 9), 'B': (6, 11), 'C': (9, 8)}[st])),
   'MG9': (4.7, lambda st: X(chime(.8, 330, 9), .2, .25) + X(zap(.25, 500), .5, .35) + X(whoosh(.3, .1, .8, 9), .5, .5) + S('t_charge_rumble', .6, .5, 1.0) + S('t_stun', .98, .5, 1.0) + S('t_block', 1.0, .5, .8) + HIT('mage', 1.0, st, True) + X(rev(CL['t_titan_spin'], 2.4), 1.05, .3) + sum([X(zap(.2, 600 + i * 60), h - .05, .3) + HIT('mage', h, st, False, i + 1) for i, h in enumerate([1.6, 2.1, 2.6, 3.1])], []) + X(whoosh(.3, .02, .5, 11), 3.45, .7) + S('t_earth_slam', 3.73, .9, .95) + S('t_finisher_slam', 3.75, .8, .9) + HIT('mage', 3.75, st, True, 5) + X(glass(1.2, 12), 3.78, .5) + X(flame(1.0, 13), 3.9, .35) + X(sizzle(.9, 13), 3.95, .25)),
  },
+ 'warrior': {
+  'WB': (2.7, lambda st: S('w_swing_light', .25, .5, 1.05) + HIT('warrior', .42, st, False, 0) + S('w_swing_light', .66, .5, .95) + HIT('warrior', .82, st, False, 1) + S('w_swing_heavy', 1.12, .6, 1.0) + HIT('warrior', 1.3, st, True, 2) + WBX[st]()),
+ },
  'assassin': {
   'AS1': (2.2, lambda st: sum([S('w_swing_light', h - .1, .45, 1.3 + .05 * (i % 2)) + HIT('assassin', h, st, i == 3, i) for i, h in enumerate([.3, .55, .8, 1.05])], [])),
   'AS2': (2.8, lambda st: X(rev(CL['w_whirl_charge'], .6), .02, .45) + X(whoosh(.4, .05, .6, 2), .62, .7) + S('w_lunge', .64, .5, 1.3) + S('w_swing_heavy', .95, .5, 1.2) + HIT('assassin', 1.05, st, True) + S('t_body_impact', 1.1, .35, 1.3)),
@@ -118,6 +125,10 @@ MOVES = {
   'AS7': (2.9, lambda st: X(rev(CL['t_acc_void'], .4), .05, .4) + X(zap(.2, 600), .45, .3) + X(whoosh(.2, .2, .9, 5), .5, .6) + S('w_swing_heavy', .66, .6, 1.15) + HIT('assassin', .75, st, True) + S('t_finisher_slam', .76, .4, 1.3) + S('t_body_impact', 1.6, .5, 1.1) + X(poof(.9, 7), 1.6, .5) + X(chime(.8, 1320, 3), 2.2, .3)),
  },
 }
+# Warrior WB takes: A storm crescents (wave launch whoosh + 3 cuts), B thunder (sky bolts + storm pillar), C earth breaker (slam rumble + slabs)
+WBX = {'A': lambda: X(whoosh(.6, .03, .5, 21), 1.36, .6) + sum([X(shing(.4, 2000 + i * 300), 1.56 + i * .05, .25) for i in range(3)], []) + S('w_whirl_release', 1.5, .35, 1.2),
+       'B': lambda: X(sizzle(1.4, 22), .05, .15) + S('w_lightning', 1.05, .45, 1.05) + S('w_lightning', 1.3, .7, .85) + X(thump(45, 20, 1.2), 1.3, .7) + X(sizzle(1.2, 23), 1.35, .3),
+       'C': lambda: S('t_earth_slam', 1.3, .8, 1.0) + sum([X(thump(90 - i * 6, 30, .35), 1.3 + i * .045, .3) for i in range(7)], []) + S('t_charge_rumble', 1.35, .3, 1.1) + X(poof(1, 24), 1.4, .4)}
 # Assassin v2 takes: extra layers per take (A blood, B shadow chains, C glass/time) on top of the move bed
 CHN = lambda t, g=.5: S('t_chain_latch', t, g, 1.2)
 GLS = lambda t, g=.4, s=0: X(glass(.6, s), t, g)
@@ -146,7 +157,7 @@ ASX = {
 }
 for _m, (_L, _f) in list(MOVES['assassin'].items()):
     MOVES['assassin'][_m] = (_L, (lambda f, m: lambda st: f(st) + ASX[m][st]())(_f, _m))
-HITS = {'AR1': [(.5, 0), (.86, 0), (1.62, 1)], 'AR2': [(1.32, 0), (1.4, 0), (1.5, 1), (2.25, 0)], 'AR3': [(.78, 0), (2.3, 1)], 'AR4': [(.95, 0), (1.45, 0), (1.95, 0), (2.55, 1)], 'AR5': [(.62, 0), (1.25, 1)], 'AR6': [(.66, 1), (.98, 0)], 'AR7': [(.86, 1), (1.5, 0), (2.1, 1)], 'AR8': [(1.1, 0), (1.6, 0), (2.1, 0), (3.05, 1)],
+HITS = {'WB': [(.42, 0), (.82, 0), (1.3, 1)], 'AR1': [(.5, 0), (.86, 0), (1.62, 1)], 'AR2': [(1.32, 0), (1.4, 0), (1.5, 1), (2.25, 0)], 'AR3': [(.78, 0), (2.3, 1)], 'AR4': [(.95, 0), (1.45, 0), (1.95, 0), (2.55, 1)], 'AR5': [(.62, 0), (1.25, 1)], 'AR6': [(.66, 1), (.98, 0)], 'AR7': [(.86, 1), (1.5, 0), (2.1, 1)], 'AR8': [(1.1, 0), (1.6, 0), (2.1, 0), (3.05, 1)],
         'MG1': [(.75, 0), (1.3, 1), (1.62, 0)], 'MG2': [(1.1, 1), (2.2, 0), (2.85, 0)], 'MG3': [(.7, 1), (2.35, 0)], 'MG4': [(1.4, 1), (1.55, 0), (2.4, 0)], 'MG5': [(.62, 0)], 'MG6': [(.95, 0), (1.1, 0), (1.25, 0), (1.75, 1)], 'MG7': [(.75, 0), (3.0, 1)], 'MG8': [(1.7, 1)], 'MG9': [(1.0, 1), (1.6, 0), (2.1, 0), (2.6, 0), (3.1, 0), (3.75, 1)], 'MG10': [(1.4, 0), (3.0, 1)],
         'AS1': [(.3, 0), (.55, 0), (.8, 0), (1.05, 1)], 'AS2': [(1.05, 1)], 'AS3': [(.32, 1)], 'AS4': [(.62, 0)], 'AS5': [(.42, 0), (1.3, 1)], 'AS6': [(.62, 1)], 'AS7': [(.75, 1)]}
 def duck(out, mid):  # a short dip right before each contact: the hit reads louder
