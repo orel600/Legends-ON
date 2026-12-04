@@ -10,6 +10,8 @@
 -- (CharacterAnimator mirrors them), so the same pose values work on Bone.Transform. HeroPose poses
 -- those bones for every attack that has NO playable clip (live: nothing is uploaded yet; Archer,
 -- Mage and Assassin have no clips at all), and steps aside while a clip or a state clip plays.
+-- While the kit's own idle clip loops (CharacterAnimator.playsLocomotion) the Hold carry is not
+-- written at all: the clip is the rest pose, so combo clips start from where the bones already are.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -69,6 +71,7 @@ type Hero = {
 	stoppedToken: number, -- the swing that already froze (one freeze per swing)
 	legWeight: number, -- 1 = the pose has the legs and hips, 0 = the walk has them (moving)
 	legAt: number, -- os.clock() of the last legWeight update
+	clipIdle: boolean, -- the rigged visual loops its kit's idle clip: no Hold under it (base = that clip)
 }
 
 local heroes: { [Model]: Hero } = {}
@@ -99,11 +102,14 @@ local function mirrored(pose: HeroPoseConfig.Pose): HeroPoseConfig.Pose
 	return out
 end
 
--- The hold pose with `pose` laid over it, as CFrames.
-local function resolve(kit: HeroPoseConfig.KitPoses, pose: HeroPoseConfig.Pose?): Resolved
+-- The hold pose with `pose` laid over it, as CFrames. While the kit's own idle clip plays (clipIdle)
+-- the hold is left out: joints `pose` does not name keep that clip (no fists-era carry over it).
+local function resolve(hero: Hero, pose: HeroPoseConfig.Pose?): Resolved
 	local out: Resolved = {}
-	for name, v in kit.Hold do
-		out[name] = toCFrame(v)
+	if not hero.clipIdle then
+		for name, v in hero.kit.Hold do
+			out[name] = toCFrame(v)
+		end
 	end
 	if pose then
 		for name, v in pose do
@@ -185,6 +191,7 @@ local function heroOf(character: Model): Hero?
 		clipActive = 0,
 		legWeight = 1,
 		legAt = os.clock(),
+		clipIdle = CharacterAnimator.playsLocomotion(character),
 	}
 	heroes[character] = hero
 	return hero
@@ -216,7 +223,7 @@ end
 local function heldPose(hero: Hero): Resolved
 	local states = hero.kit.HoldStates
 	local statePose = if hero.state and states then states[hero.state] else nil
-	return resolve(hero.kit, statePose)
+	return resolve(hero, statePose)
 end
 
 local function swingFor(hero: Hero, actionId: string): (HeroPoseConfig.Swing?, boolean)
@@ -274,7 +281,7 @@ local function onAttack(character: Model, actionId: string)
 	hero.clipAction = nil
 	hero.actionId = actionId
 	local function pose(p: HeroPoseConfig.Pose): Resolved
-		return resolve(hero.kit, if mirror then mirrored(p) else p)
+		return resolve(hero, if mirror then mirrored(p) else p)
 	end
 	local windup = math.max(action.Windup, 0.06)
 	local strike = math.max(action.Active, HeroPoseConfig.StrikeMinSeconds)
@@ -326,6 +333,15 @@ local function step()
 		end
 		if hero.rigged ~= rigged(character) then
 			heroOf(character) -- the visual changed: re-target the other skeleton
+		end
+		local clipIdle = CharacterAnimator.playsLocomotion(character)
+		if clipIdle ~= hero.clipIdle then
+			-- the idle clip started (rods drawn, clips loaded) or stopped: ease from what we wrote into
+			-- the new hold (no Hold = the clip's own pose)
+			hero.clipIdle = clipIdle
+			if #hero.segments == 0 then
+				play(hero, { { pose = heldPose(hero), seconds = HeroPoseConfig.ReturnSeconds, ease = quadOut } })
+			end
 		end
 		local state = character:GetAttribute(CombatConfig.ActionStateAttribute)
 		if now < hero.yieldUntil or (type(state) == "string" and CharacterAnimator.playsState(character, state)) then
@@ -472,13 +488,13 @@ function HeroPose.gather(character: Model, kind: string, windup: number): boolea
 	local flip = (HeroPoseConfig.GatherAlternate :: { [string]: boolean })[kind] == true and hero.token % 2 == 0
 	local function pose(p: HeroPoseConfig.Pose): Resolved
 		if not flip then
-			return resolve(hero.kit, p)
+			return resolve(hero, p)
 		end
 		local turned: HeroPoseConfig.Pose = {}
 		for name, v in p do
 			turned[name] = if name == "Waist" or string.find(name, "Shoulder") then Vector3.new(v.X, -v.Y, v.Z) else v
 		end
-		return resolve(hero.kit, turned)
+		return resolve(hero, turned)
 	end
 	local strike = HeroPoseConfig.GatherStrikeSeconds
 	local follow = HeroPoseConfig.FollowSeconds

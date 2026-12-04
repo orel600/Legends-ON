@@ -767,6 +767,30 @@ function CharacterAnimator.playsAttack(character: Model, actionId: string): bool
 	return rig ~= nil and readyAttack(rig, actionId) ~= nil
 end
 
+-- Does `character`'s rigged visual loop its kit's own idle clip right now (Kits.<kit>.Locomotion.idle,
+-- LocomotionWhen met, the clip loaded)? HeroPose then leaves the carry pose (Hold) to that clip: the
+-- Hold written over the idle made every combo clip start with a 41-52 degree snap (QUINN, 12-04).
+-- The plain R15 avatar never mirrors locomotion clips, so it stays false there.
+function CharacterAnimator.playsLocomotion(character: Model): boolean
+	local rig = rigs[character]
+	if not rig or rig.plain or not rig.near then
+		return false
+	end
+	local player = Players:GetPlayerFromCharacter(character)
+	local kit = if player then player:GetAttribute("Class") else nil
+	local config = if type(kit) == "string" then (AnimationConfig.Kits :: any)[kit] else nil
+	local names = if config then config.Locomotion else nil
+	local idle = if type(names) == "table" then names.idle else nil
+	if type(idle) ~= "string" then
+		return false
+	end
+	local when = config.LocomotionWhen
+	if type(when) == "string" and character:GetAttribute(when) ~= true then
+		return false
+	end
+	return clipTrack(rig, idle) ~= nil
+end
+
 -- Will `character` play a state clip for `state` (Charging / Guarding) under its kit's picks?
 function CharacterAnimator.playsState(character: Model, state: string): boolean
 	local rig = rigs[character]
