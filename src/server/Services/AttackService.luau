@@ -326,6 +326,8 @@ local function resolveArea(model: Model, token: number, actionId: string, aim: V
 		position = point,
 		radius = area.Radius,
 		duration = area.Delay + area.Interval * (area.Pulses - 1) + 0.3,
+		attacker = model, -- cosmetic only: ArcherFX draws its picked arrow rain (AR4)
+		actionId = actionId,
 	})
 	task.delay(area.Delay, function()
 		for pulse = 1, area.Pulses do

@@ -19,7 +19,7 @@ export type Ammo = "Unlimited" | "Limited"
 local ArcherKitConfig = {
 	Choices = {
 		Combo = "Three" :: Combo, -- Q1
-		Special = "Net" :: Special, -- Q2
+		Special = "Rain" :: Special, -- Q2 (Orel + Nir 4.12, picks-final: special = AR4 arrow rain)
 		Escape = "Back" :: Escape, -- Q3
 		Ammo = "Unlimited" :: Ammo, -- Q4
 	},
@@ -80,7 +80,9 @@ local ArcherKitConfig = {
 	Rain = {
 		DamagePerPulse = 10, -- doc
 		Pulses = 3, -- doc: 3 hits over 2 s
-		IntervalSeconds = 1, -- doc (3 pulses over 2 s = at 0, 1, 2 s)
+		-- 1 -> 0.5 (feat/archer-fx, 4.12): the picked AR4 sample lands its 3 waves 0.5 s apart; the
+		-- pulses follow the waves so each hit lands with its wave (DANA to confirm the balance).
+		IntervalSeconds = 0.5,
 		Radius = 8, -- doc
 		Range = 50, -- doc
 		Cooldown = 10, -- doc
@@ -111,8 +113,9 @@ local ArcherKitConfig = {
 	BowLook = {
 		LookName = "BowLook",
 		ColorwayAttribute = "ArmorColorway",
-		DefaultSet = "Void",
+		DefaultSet = "Sapphire", -- picks-final 4.12: the Archer set is sapphire
 		Sets = {
+			Sapphire = Color3.fromHex("1F4BFF"),
 			Molten = Color3.fromHex("FF2A10"),
 			Void = Color3.fromHex("8A2BFF"),
 			Blood = Color3.fromHex("FF1A2E"),

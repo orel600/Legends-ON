@@ -26,6 +26,7 @@ local CharacterAnimator = require(script.Parent.CharacterAnimator)
 local StormrendFX = require(script.Parent.StormrendFX)
 local MageSpellFX = require(script.Parent.MageSpellFX)
 local WarriorFX = require(script.Parent.VFX.WarriorFX)
+local ArcherFX = require(script.Parent.VFX.ArcherFX)
 local HitMarkers = require(script.Parent.HitMarkers)
 
 local ClientConfig = CombatConfig.Client
@@ -628,7 +629,9 @@ function CombatFeedback.start()
 			return
 		end
 		if kind == "Projectile" then
-			drawProjectile(payload)
+			if not ArcherFX.ownsProjectile(payload) then -- ArcherFX draws the picked arrow B
+				drawProjectile(payload)
+			end
 			return
 		elseif kind == "ProjectileEnd" then
 			local arrow = if type(payload.id) == "number" then arrows[payload.id] else nil
@@ -649,7 +652,9 @@ function CombatFeedback.start()
 			end
 			return
 		elseif kind == "AreaMarker" then
-			drawArea(payload)
+			if not ArcherFX.drawsArea(payload) then -- ArcherFX draws the arrow rain (AR4)
+				drawArea(payload)
+			end
 			return
 		end
 		if kind == "AttackStarted" then
@@ -709,6 +714,7 @@ function CombatFeedback.start()
 				type(actionId) == "string"
 				and string.sub(actionId, 1, 6) == "Archer"
 				and not payload.lingering
+				and not ArcherFX.ownsHit(payload) -- ArcherFX plays the picked impact
 				and typeof(attacker) == "Instance"
 				and attacker:IsA("Model")
 			then

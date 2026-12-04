@@ -784,7 +784,7 @@ function ClassSkillService.start()
 		end
 		areaCentre[player] = areaCentre[player] or {}
 		areaCentre[player][skill.Id] = point
-		fx("ClassArea", { id = skill.Id, at = point, radius = area.Radius, delay = area.Delay })
+		fx("ClassArea", { id = skill.Id, at = point, radius = area.Radius, delay = area.Delay, attacker = model })
 	end)
 
 	for _, level in ClassSkillConfig.UnlockLevels do

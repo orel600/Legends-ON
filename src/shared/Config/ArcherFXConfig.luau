@@ -1,0 +1,289 @@
+--!strict
+-- The Archer's attack effects: Orel and Nir's picks (docs/concept/picks-final.md, 2026-12-04): AR1-AR8 style B
+-- ("starfall"), arrow B (Shard), bow C (Wyvern), set sapphire, special = AR4 (arrow rain), attack look = anime
+-- NEON TOON (picks page section 13): every layer in hard bands, a black core inside the glowing set colour with a
+-- white-hot edge, no outline, cel impact volumes (crown, cup, jagged rings, spikes) on every contact and two
+-- inverted frames on each big hit. Ported 1:1 from the approved sample code (art/vfx/class-preview-3d/archer.js,
+-- engine.js lookPost/toonHits, toon.js and the motion layer motion.js; branch claude/project-thread-ot3xmq), with
+-- the picked sounds (art/audio/picked-attacks, the "Chosen versions" table).
+-- Numbers only; the logic is src/client/VFX/ArcherFX.luau. Client only, cosmetic. Sizes are in studs: the sample's
+-- rig is 5.5 units tall, so 1 sample unit = 1 stud, and every number below is the sample's own.
+
+export type Wrap = { Main: Color3, Hot: Color3, Core: Color3, Acc: Color3, Edge: Color3 }
+export type Segment = { From: number, Release: number, To: number }
+export type MeshDef = { Id: number, Center: Vector3 }
+
+local ArcherFXConfig = {
+	Enabled = true,
+
+	-- Colourway (the archer set "Wildwatch"). ArmorColorway on the character, then on the player; Default
+	-- otherwise. The sample's palette in style B: hot = core = white, acc = the light blue.
+	ColorwayAttribute = "ArmorColorway",
+	DefaultColorway = "sapphire",
+	Wraps = {
+		sapphire = {
+			Main = Color3.fromHex("1F4BFF"),
+			Hot = Color3.fromHex("FFFFFF"),
+			Core = Color3.fromHex("FFFFFF"),
+			Acc = Color3.fromHex("7FA6FF"),
+			Edge = Color3.fromHex("8FA5FF"), -- neon toon edge band: mix(main, white, .5)
+		},
+		moonsilver = {
+			Main = Color3.fromHex("CFDCFF"),
+			Hot = Color3.fromHex("FFFFFF"),
+			Core = Color3.fromHex("FFFFFF"),
+			Acc = Color3.fromHex("FFFFFF"),
+			Edge = Color3.fromHex("E7EDFF"),
+		},
+		bloodhunt = {
+			Main = Color3.fromHex("FF1A2E"),
+			Hot = Color3.fromHex("FFFFFF"),
+			Core = Color3.fromHex("FFFFFF"),
+			Acc = Color3.fromHex("FF6B7A"),
+			Edge = Color3.fromHex("FF8C96"),
+		},
+	} :: { [string]: Wrap },
+	Black = Color3.fromHex("040206"), -- toon.js style C cCore (the neon toon core)
+	Smoke = Color3.fromHex("030104"), -- engine crunch() smoke
+
+	-- NEON TOON bands (engine LOOKFN look 2 + toon.js style C): each volume is drawn as a glowing band in the set
+	-- colour around a black core. Transparencies are of the band / core shells at full strength.
+	Toon = {
+		BandTransparency = 0.25,
+		EdgeTransparency = 0.55, -- the outer halo shell (bolts, spheres)
+		CoreScale = 0.55, -- black core shell size vs the band (bolts: the sample's dark twin .55 x .55 x .8)
+		ParticleLight = 0.25, -- particles are drawn with normal blending in this look: little additive glow
+		-- the cel impact stack on every contact (engine toonHits): big = ground crown + cup + 2 jagged rings +
+		-- spikes, size 1.35; small = spikes + 1 ring at chest height toward the attacker, size .55, life .5
+		Big = { Size = 1.35, Rings = 2, Life = 1.0 },
+		Small = { Size = 0.55, Rings = 1, Life = 0.5, Height = 2.2 },
+		-- two inverted frames on every big hit (2/30 s). ColorCorrection Contrast -2 maps c -> 1 - c.
+		-- OwnOnly: only the local player's own big hits flip the screen; Cooldown keeps two inverts from
+		-- overlapping (two at once cancel out). QA: check Studio keeps Contrast -2 (= 1 - colour).
+		Invert = { Seconds = 2 / 30, Contrast = -2, Brightness = 0, Saturation = 0, OwnOnly = true, Cooldown = 0.25 },
+		-- the look caps the post: bloom <= .45, light x .6
+		LightScale = 0.6,
+	},
+
+	-- Textures: the sample's own maps (art/vfx/archer-b/textures, white + alpha). LegendsOn group IMAGE ids;
+	-- 0 = not uploaded yet (the engine sparkle / smoke stand in, so every effect still plays).
+	Textures = {
+		Star = 0, -- star.png 4x4 flipbook (star bursts, OneShot)
+		StarStill = 0, -- star_6.png (aura, cage knots, fence tops, bit sprites)
+		Flash = 0, -- flash.png 4x4 flipbook
+		Glow = 0, -- glow.png
+		Ember = 0, -- ember_0.png (white snap sparks, stretched)
+		Smoke = 0, -- smoke.png 4x4 flipbook (black kick smoke)
+		StarSigil = 0, -- starsigil.png (ground sigil under hits, reticles, trap)
+		HexSigil = 0, -- hexsigil.png (Hunter's Mark floor sigil)
+	},
+	FallbackTextures = {
+		Sparkle = "rbxasset://textures/particles/sparkles_main.dds",
+		Smoke = "rbxasset://textures/particles/smoke_main.dds",
+	},
+
+	-- Meshes: the sample's own geometry (art/vfx/archer-b/meshes, export_meshes.mjs / export_arrow_b.mjs), drawn
+	-- with SpecialMesh FileMesh. Id = the LegendsOn group MESH id, 0 = not uploaded (a primitive stands in).
+	-- Center = the OBJ's bounding-box centre in its own units (an imported mesh is re-centred on it), so the
+	-- code can put the sample's pivot back where it was. Bolt / Cone / Helix / Torus / arrow point along +Z;
+	-- the toon volumes are Y-up.
+	Meshes = {
+		Bolt = { Id = 0, Center = Vector3.zero },
+		Torus = { Id = 0, Center = Vector3.zero },
+		TorusCore = { Id = 0, Center = Vector3.zero },
+		Cone = { Id = 0, Center = Vector3.new(0, 0, 0.5) },
+		Helix = { Id = 0, Center = Vector3.new(0, 0, 0.5) },
+		StarBit = { Id = 0, Center = Vector3.zero },
+		ToonCrown = { Id = 0, Center = Vector3.new(-0.045, 0.64, -0.075) },
+		ToonCup = { Id = 0, Center = Vector3.new(0.02, 0.22, -0.02) },
+		ToonRing = { Id = 0, Center = Vector3.zero },
+		ToonSpikes = { Id = 0, Center = Vector3.new(-0.09, 0.41, -0.03) },
+		ArrowCore = { Id = 0, Center = Vector3.new(0, 0, 0.88) },
+		ArrowTrim = { Id = 0, Center = Vector3.new(0, 0.025, 1.115) },
+		ArrowGlow = { Id = 0, Center = Vector3.new(0, 0, 0.865) },
+	} :: { [string]: MeshDef },
+	ArrowScale = 0.9, -- the sample's setArrowModel scale
+	ArrowTrimColor = Color3.fromHex("C8D0E0"),
+	ArrowCoreColor = Color3.fromHex("14161D"),
+
+	-- Sounds: the chosen versions (AUDIO_SOURCES.md "Chosen versions"), LegendsOn group AUDIO ids, 0 = silent until
+	-- uploaded. Files: art/audio/picked-attacks/<file>. HitAt = where the hit lands in the sample (s); HitLead = the
+	-- hit file's own lead-in before its transient (measured), so the transient lands on the hit.
+	Sounds = {
+		AR1 = { Windup = 0, Hit = 0, WindupFile = "AR1_windup_v3.mp3", HitFile = "AR1_hit_v3.mp3", HitLead = 0.1 },
+		AR2 = { Windup = 0, Hit = 0, WindupFile = "AR2_windup_v3.mp3", HitFile = "AR2_hit_v2.mp3", HitLead = 0.1 },
+		AR4 = { Windup = 0, Hit = 0, WindupFile = "AR4_windup_v3.mp3", HitFile = "AR4_hit_v3.mp3", HitLead = 0.11 },
+		AR5 = { Windup = 0, Hit = 0, WindupFile = "AR5_windup_v3.mp3", HitFile = "AR5_hit_v1.mp3", HitLead = 0.01 },
+		AR6 = { Windup = 0, Hit = 0, WindupFile = "AR6_windup_v1.mp3", HitFile = "AR6_hit_v2.mp3", HitLead = 0 },
+		AR7 = { Windup = 0, Hit = 0, WindupFile = "AR7_windup_v1.mp3", HitFile = "AR7_hit_v1.mp3", HitLead = 0.02 },
+		AR8 = { Windup = 0, Hit = 0, WindupFile = "AR8_windup_v1.mp3", HitFile = "AR8_hit_v3.mp3", HitLead = 0.01 },
+	} :: { [string]: { Windup: number, Hit: number, WindupFile: string, HitFile: string, HitLead: number } },
+	SoundVolume = 0.9,
+	SoundRange = 80,
+
+	-- Action -> sample move, and where in the sample's timeline the game's action sits. The sample time runs
+	-- From -> Release over the action's real windup (compressed or stretched), then 1:1 from Release to To.
+	-- AR1 is one sample for the 3-shot combo: each shot plays its own slice (the windup sound plays the same slice).
+	Moves = {
+		ArcherShot1 = { Move = "AR1", Part = 1, Seg = { From = 0, Release = 0.32, To = 0.68 } },
+		ArcherShot2 = { Move = "AR1", Part = 2, Seg = { From = 0.45, Release = 0.68, To = 0.9 } },
+		ArcherShot3 = { Move = "AR1", Part = 3, Seg = { From = 0.9, Release = 1.38, To = 2.6 } },
+		ArcherPierce = { Move = "AR2", Part = 1, Seg = { From = 1.15, Release = 1.25, To = 3.2 } },
+		ArcherSpecial = { Move = "AR4", Part = 1, Seg = { From = 0, Release = 0.32, To = 3.4 } },
+		ArcherEscape = { Move = "AR5", Part = 1, Seg = { From = 0.22, Release = 0.78, To = 2.5 } },
+		ClassArcherFan = { Move = "AR6", Part = 1, Seg = { From = 0.12, Release = 0.45, To = 2.7 } },
+		ClassArcherMark = { Move = "AR7", Part = 1, Seg = { From = 0.1, Release = 0.7, To = 3.3 } },
+		ClassArcherStorm = { Move = "AR8", Part = 1, Seg = { From = 0, Release = 0.4, To = 4 } },
+	} :: { [string]: { Move: string, Part: number, Seg: Segment } },
+	-- the Piercing Arrow's hold (ActionState "Charging", ChargeSeconds 1): the sample's charge .2 -> 1.15
+	PierceCharge = { From = 0.2, To = 1.15 },
+	CombatPrefix = "Archer", -- projectiles / hits of these actions are the archer's
+
+	-- the sample's hit marks (HITS[move]): [time, big]
+	Hits = {
+		AR1 = { { 0.5, false }, { 0.86, false }, { 1.62, true } },
+		AR2 = { { 1.32, false }, { 1.4, false }, { 1.5, true }, { 2.25, false } },
+		AR4 = { { 0.95, false }, { 1.45, false }, { 1.95, false }, { 2.55, true } },
+		AR5 = { { 0.62, false }, { 1.25, true } },
+		AR6 = { { 0.66, true }, { 0.98, false } },
+		AR7 = { { 0.86, true }, { 1.5, false }, { 2.1, true } },
+		AR8 = { { 1.1, false }, { 1.6, false }, { 2.1, false }, { 3.05, true } },
+	} :: { [string]: { { any } } },
+
+	-- one effect per attacker per hit time (a hit on 5 targets is one impact stack)
+	DedupeSeconds = 0.08,
+	HitDrawSeconds = 2.2, -- a hit's layers are all over by then (the stake pops at +1.25)
+	HitHoldSeconds = 1.3, -- a scene lives at least this long past its last hit (far shots land late)
+	ArrowMinSeconds = 0.12, -- a point-blank arrow still shows this long
+	Flight = { TrailSeconds = 0.14, TrailWidth = 0.24 },
+	BowTipForward = 1.7, -- the nocked arrow's tip ahead of the drawing hand (sample bowTip)
+	HandHeight = 1.5, -- release point height over the root when no bow hand is found
+
+	-- hit-stop (sample warp(): .1 s on big hits, .05 s on small), visual only
+	HitStop = { Enabled = true, Big = 0.1, Small = 0.05, Speed = 0.05 },
+	-- camera (local player only): crunch() shake .14 x power
+	Camera = { Range = 35, Shake = 0.14, ShakeDecay = 8 },
+	-- post pulse (local screen) for crunch(): contrast spike, short
+	Post = { Contrast = 0.3, Seconds = 0.05, Range = 45 },
+
+	-- graphics tiers (SavedQualityLevel; Automatic: phones count as AutomaticPhone)
+	AutomaticQuality = 6,
+	AutomaticQualityPhone = 3,
+	Quality = {
+		{ Max = 3, Scale = 0.5, Lights = false, Extras = false }, -- low: half the particles and storm arrows, no lights
+		{ Max = 6, Scale = 0.75, Lights = true, Extras = true },
+		{ Max = 10, Scale = 1, Lights = true, Extras = true },
+	},
+	Budget = { Live = 220, Lights = 2, Parts = 260 },
+
+	-- MOTION layer (motion.js applyMotion, archer spec "acrobatic": strafe hops, slides, flips, spins, afterimages).
+	-- Applied on the root joint (R15 Root Motor6D C0, or the rigged body's LowerTorso bone) in the sample's
+	-- frame: dx = forward, dy = up, dz = right; pitch / yaw / roll in radians. Every client draws it.
+	Motion = {
+		Enabled = true,
+		GhostTransparency = 0.8, -- the sample's ghost alpha .2, set colour
+		GhostEvery = 0.04, -- sample: 5 ghosts .04 s apart
+		GhostCount = 5,
+		GhostFade = 0.2,
+		MaxGhostParts = 16, -- per ghost: the biggest visible parts only
+		SettleSeconds = 0.2, -- after the move's sample ends, the offsets ease back to rest
+		-- Channels are sums of terms over the sample time t:
+		--   { "kf", { {t, v, ease?}, ... } }   the engine's kf() (ease "eo" | "ei" | default "eio")
+		--   { "arc", a, b, h }                 sin(pi (t - a) / (b - a)) * h inside [a, b]
+		--   { "leap", a, b, h }                sin(pi * smoothstep(a, b, t)) * h inside [a, b]  (AR5's leap arc)
+		-- lean (forward) is added to the pitch; twist / crouch / limb lifts stay with the clips.
+		Specs = {
+			AR1 = {
+				dz = {
+					{
+						"kf",
+						{
+							{ 0, 0 },
+							{ 0.36, 0 },
+							{ 0.5, 0.9, "eo" },
+							{ 0.72, 0.9 },
+							{ 0.86, -0.5, "eo" },
+							{ 0.9, -0.5 },
+							{ 1.3, 0 },
+						},
+					},
+				},
+				dy = { { "arc", 0.36, 0.5, 0.5 }, { "arc", 0.72, 0.86, 0.5 } },
+				dx = {
+					{
+						"kf",
+						{ { 0, 0 }, { 0.9, 0 }, { 1.3, 1.3, "eo" }, { 1.38, 1.3 }, { 1.6, 0.5, "eo" }, { 2.6, 0.5 } },
+					},
+				},
+				lean = { { "kf", { { 0, 0 }, { 0.95, 0 }, { 1.1, -0.25 }, { 1.38, -0.25 }, { 1.6, 0 } } } },
+				ghosts = { { 0.36, 0.5 }, { 0.72, 0.86 }, { 0.95, 1.3 }, { 1.38, 1.6 } },
+				dust = { 0.5, 0.86 },
+				slide = { { 0.95, 1.3 }, { 1.4, 1.6 } },
+			},
+			AR2 = {
+				dx = { { "kf", { { 0, 0 }, { 1.32, 0 }, { 1.7, -2.4, "eo" }, { 3.2, -2.4 } } } },
+				dy = { { "arc", 1.32, 1.6, 0.7 } },
+				pitch = { { "kf", { { 1.32, 0 }, { 1.45, -0.25, "eo" }, { 1.7, 0 } } } },
+				lean = { { "kf", { { 0, 0 }, { 0.5, -0.25 }, { 1.3, -0.35 }, { 1.4, 0.1, "eo" }, { 2, 0 } } } },
+				ghosts = { { 1.32, 1.75 } },
+				dust = { 1.6 },
+				slide = { { 1.6, 1.85 } },
+			},
+			AR4 = {
+				dy = { { "arc", 0.05, 1.0, 2.4 } },
+				pitch = { { "kf", { { 0, 0 }, { 0.08, 0 }, { 0.32, -0.35 }, { 0.5, -0.35 }, { 0.95, -2 * math.pi } } } },
+				ghosts = { { 0.05, 1.0 } },
+				dust = { 0.06, 1.0 },
+				slide = {},
+			},
+			AR5 = {
+				-- the pose's own leap: sin(pi k) * 2.8 high, k = smoothstep(.22, .78), pitched back in the air
+				dy = { { "leap", 0.22, 0.78, 2.8 } },
+				pitch = { { "leap", 0.22, 0.78, -0.6 } },
+				ghosts = { { 0.2, 0.8 } },
+				dust = { 0.2, 0.8 },
+				slide = { { 0.8, 1.0 } },
+			},
+			AR6 = {
+				yaw = { { "kf", { { 0, 0 }, { 0.12, 0 }, { 0.42, 2 * math.pi } } } },
+				dy = { { "arc", 0.12, 0.42, 0.7 } },
+				dx = { { "kf", { { 0, 0 }, { 0.45, 0 }, { 0.75, -1.2, "eo" } } } },
+				ghosts = { { 0.12, 0.45 }, { 0.45, 0.75 } },
+				dust = { 0.42 },
+				slide = { { 0.45, 0.75 } },
+			},
+			AR7 = {
+				dz = {
+					{
+						"kf",
+						{
+							{ 0, 0 },
+							{ 0.15, 0 },
+							{ 0.42, -1.8, "eo" },
+							{ 1.4, -1.8 },
+							{ 1.7, -0.6, "eo" },
+							{ 3.3, -0.6 },
+						},
+					},
+				},
+				dy = { { "arc", 0.15, 0.42, 0.4 }, { "arc", 1.4, 1.7, 0.9 } },
+				pitch = { { "kf", { { 1.4, 0 }, { 1.7, -2 * math.pi } } } },
+				ghosts = { { 0.15, 0.45 }, { 1.4, 1.7 } },
+				dust = { 0.42, 1.7 },
+				slide = { { 0.42, 0.6 } },
+			},
+			AR8 = {
+				dy = { { "kf", { { 0, 0 }, { 0.08, 0 }, { 0.38, 3.2, "eo" }, { 1.05, 3.5 }, { 1.35, 0, "ei" } } } },
+				pitch = { { "kf", { { 0, 0 }, { 0.38, -0.35 }, { 1.0, -0.35 }, { 1.3, 0 } } } },
+				ghosts = { { 0.08, 0.4 }, { 1.05, 1.36 } },
+				dust = { 0.08, 1.35 },
+				slide = {},
+			},
+		} :: { [string]: any },
+	},
+
+	-- ARMOUR SET look (the sample aura(), style B): a star at each bow tip, pulsing, on every archer
+	Aura = { Enabled = true, StarSize = 0.5, Pulse = 0.2, GlowSize = 0.6, Retries = { 1, 3, 6 } },
+}
+
+return ArcherFXConfig
