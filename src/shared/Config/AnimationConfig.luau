@@ -103,6 +103,21 @@ local AnimationConfig = {
 		Warrior_Whirlwind_Release_Recover = 96164153097861,
 		Warrior_Whirlwind_Release_Strike = 125595146729462,
 		Warrior_Whirlwind_Release_Windup = 119894979694376,
+		-- Archer / Assassin / Mage (ARI's kfs @ 4dc05fe), uploaded to LegendsOn 4.12 (Nir's OK).
+		Archer_Combo1 = 77094469359648,
+		Archer_Combo2 = 132385408498067,
+		Archer_Combo3 = 86389781275492,
+		Archer_Escape_Back = 87528150163263,
+		Archer_Net = 72621141844914,
+		Archer_Pierce_ChargeHold = 104435409507869,
+		Archer_Pierce_ChargeStart = 86072785282047,
+		Archer_Pierce_Release = 104867179459799,
+		Assassin_Stab1 = 96200456060211,
+		Assassin_Stab2 = 139637231848484,
+		Assassin_Stab3 = 94576266722583,
+		Assassin_Stab4 = 127609387391052,
+		Mage_Combo1 = 124001913058607,
+		Mage_Combo2 = 133178843498095,
 	} :: { [string]: number },
 	-- The Tank's v1 uploads (3.12, Storm Maces era), kept for a rollback: not registered.
 	TankAssetIds_v1 = {
