@@ -92,6 +92,9 @@ export type GrabDef = {
 	ReleaseRecovery: number, -- holder's recovery after a release
 	MaxCarryDistance: number, -- the held target never moves further than this from where it was grabbed
 	LiftHeight: number, -- studs above its standing height while held (0 = on the ground)
+	PullDelay: number?, -- pull only: the target hangs on the hook this long before the yank starts
+	PullArc: number?, -- pull only: studs the target rises mid-pull (sin arc), 0/nil = flat
+	LiftSeconds: number?, -- pull only: after the pull, rises to LiftHeight over this long (nil = at once)
 }
 
 export type HookDef = {

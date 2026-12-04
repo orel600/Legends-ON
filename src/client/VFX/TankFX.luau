@@ -26,6 +26,7 @@ local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local ClassSkillConfig = require(ReplicatedStorage.Shared.Config.ClassSkillConfig)
 local FlipCfg = require(ReplicatedStorage.Shared.Config.TankFlipbookConfig)
 local Kits = require(ReplicatedStorage.Shared.Kits)
+local TankKitConfig = require(ReplicatedStorage.Shared.Config.TankKitConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
 local CharacterAnimator = require(script.Parent.Parent.CharacterAnimator)
 local SampleFlipbook = require(script.Parent.SampleFlipbook)
@@ -46,7 +47,7 @@ local rodTrails: { [Model]: { Trail } } = setmetatable({}, { __mode = "k" }) :: 
 local shake = { amount = 0, zoom = 0, baseFov = nil :: number? }
 -- while a recorded sample (TankFlipbookConfig) plays for a Tank, its hand-built shapes stay off
 -- (per character: which action's recording, until when, and how to stop it when the next one starts)
-type FlipState = { key: string, untilAt: number, stop: (() -> ())?, sync: { hitClock: number? } }
+type FlipState = { key: string, untilAt: number, stop: (() -> ())?, sync: { hitClock: number? }, held: boolean? }
 local flips: { [Model]: FlipState } = setmetatable({}, { __mode = "k" }) :: any
 
 -- helpers ------------------------------------------------------------------------------------------
@@ -192,6 +193,20 @@ local function invertFrames(frames: number)
 	end)
 end
 
+-- Is `character` under an Iron Bulwark shield (ClassSkillService's SkillShield points)?
+local function shielded(character: Model): boolean
+	local points = character:GetAttribute(ClassSkillConfig.ShieldAttribute)
+	return type(points) == "number" and points > 0
+end
+
+-- Heroes whose shield look is held right now (one held look each: the cast's, or the watcher's).
+local shieldHeld: { [Model]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+local function holdingShield(character: Model): boolean
+	local still = shielded(character)
+	shieldHeld[character] = if still then true else nil
+	return still
+end
+
 -- Plays `name` at `character`'s feet, so its recorded hit lands `untilHit` seconds from now (a
 -- windup longer than the sheet's lead waits the difference). Facing the screen's left: the mirrored
 -- sheets. `key` marks whose recording it is (flipping). Returns false when it is not uploaded.
@@ -206,9 +221,11 @@ local function playFlip(character: Model, key: string, name: string?, untilHit: 
 	flat = if flat.Magnitude > 0.01 then flat.Unit else Vector3.zAxis
 	local first = SampleFlipbook.firstFor(spec, untilHit)
 	local wait = math.max(0, untilHit - (spec.HitAt or 0))
+	-- a held look (the Bulwark: its shield's rune circle and pillars) loops while the shield is up
+	local hold = if spec.Hold then { from = spec.Hold[1], to = spec.Hold[2] } else nil
 	local old = flips[character]
-	if old and old.stop and old.key ~= key then
-		old.stop() -- (the next move takes over)
+	if old and old.stop and old.key ~= key and not old.held then
+		old.stop() -- (the next move takes over; a held shield stays up until the shield ends)
 	end
 	local sync: { hitClock: number? } =
 		{ hitClock = if untilHit <= FlipCfg.ReactLead then os.clock() + untilHit else nil }
@@ -216,6 +233,7 @@ local function playFlip(character: Model, key: string, name: string?, untilHit: 
 		key = key,
 		untilAt = os.clock() + wait + (spec.Frames - first) / spec.Fps + FlipCfg.MaxHoldSeconds,
 		sync = sync,
+		held = hold ~= nil,
 	}
 	flips[character] = state
 	local function go()
@@ -231,6 +249,18 @@ local function playFlip(character: Model, key: string, name: string?, untilHit: 
 			first = first,
 			sync = sync,
 			maxHold = FlipCfg.MaxHoldSeconds,
+			loop = hold,
+			holding = if hold
+				then function()
+					return holdingShield(character)
+				end
+				else nil,
+			follow = if hold then root else nil,
+			onStop = if hold
+				then function()
+					shieldHeld[character] = nil -- ended (early or not): the watcher may show it again
+				end
+				else nil,
 			onEvent = function(event)
 				-- the invert on the Tank's own screen only, as the Warrior's (WarriorFX invertFrame)
 				if type(event.Invert) == "number" and character == Players.LocalPlayer.Character then
@@ -238,6 +268,9 @@ local function playFlip(character: Model, key: string, name: string?, untilHit: 
 				end
 			end,
 		})
+		if hold and state.stop then
+			shieldHeld[character] = true -- (the shield watcher adds no second look)
+		end
 	end
 	if wait > 0 then
 		task.delay(wait, go)
@@ -570,6 +603,108 @@ local function ballAttachments(character: Model): { Attachment }
 	return list
 end
 
+-- TN5: the model the server just hooked for `character` (GrabbedBy = its name), near it, or nil.
+local function hookedBy(character: Model, centre: Vector3): Model?
+	local params = OverlapParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { character }
+	local seen: { [Model]: boolean } = {}
+	for _, part in workspace:GetPartBoundsInRadius(centre, Cfg.Chain.Radius, params) do
+		local model = part:FindFirstAncestorOfClass("Model")
+		while model and model.Parent ~= workspace and model.Parent and model.Parent:IsA("Model") do
+			model = model.Parent :: Model
+		end
+		if model and not seen[model] then
+			seen[model] = true
+			if model:GetAttribute(CombatConfig.GrabbedByAttribute) == character.Name then
+				return model
+			end
+		end
+	end
+	return nil
+end
+
+-- A taut chain (glow + black core beams) from the rod head to the hooked target, attached to both,
+-- so it stretches with the yank and the lift; fades when the lift ends or the grab breaks.
+local function tautChain(character: Model, wrap: Wrap)
+	local Hook = TankKitConfig.Hook
+	local hold = Hook.PullDelay + Hook.PullSeconds + Hook.LiftSeconds
+	task.spawn(function()
+		local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if not root then
+			return
+		end
+		local target: Model? = nil
+		local searchEnd = os.clock() + Cfg.Chain.FindSeconds
+		while not target and os.clock() < searchEnd and character.Parent do
+			target = hookedBy(character, root.Position)
+			if not target then
+				task.wait()
+			end
+		end
+		local targetRoot = target and (target:FindFirstChild("HumanoidRootPart") or target.PrimaryPart) :: BasePart?
+		if not target or not targetRoot then
+			return
+		end
+		local balls = ballAttachments(character)
+		local a0 = balls[1]
+		local own: Attachment? = nil
+		if not a0 then
+			own = Instance.new("Attachment")
+			local made = own :: Attachment
+			made.Parent = root
+			a0 = made
+		end
+		local a1 = Instance.new("Attachment")
+		a1.Parent = targetRoot
+		local function make(w: number, color: Color3, light: number, z: number): Beam
+			local b = Instance.new("Beam")
+			b.Attachment0 = a0
+			b.Attachment1 = a1
+			b.Width0 = w
+			b.Width1 = w
+			b.Color = ColorSequence.new(color)
+			b.LightEmission = light
+			b.LightInfluence = 0
+			b.FaceCamera = true
+			b.Segments = 1 -- straight: the chain is taut
+			b.ZOffset = z
+			b.Parent = a1
+			return b
+		end
+		local glow = make(Cfg.Chain.Width, wrap.Main, 1, 0)
+		local core = make(Cfg.Chain.Width * 0.4, Cfg.Black, 0, 0.1)
+		local started = os.clock()
+		local fadeAt: number? = nil
+		while true do
+			task.wait()
+			local now = os.clock()
+			if
+				not fadeAt
+				and (
+					now - started >= hold
+					or target:GetAttribute(CombatConfig.GrabbedByAttribute) ~= character.Name
+					or not a1.Parent
+				)
+			then
+				fadeAt = now
+			end
+			if fadeAt then
+				local k = math.clamp((now - fadeAt) / Cfg.Chain.FadeSeconds, 0, 1)
+				glow.Transparency = NumberSequence.new(k)
+				core.Transparency = NumberSequence.new(k)
+				if k >= 1 then
+					break
+				end
+			end
+		end
+		a1:Destroy()
+		if own then
+			own:Destroy()
+		end
+	end)
+end
+
 -- Each rod head gets a coloured Trail plus a narrower black one inside it, made once and switched on
 -- for each strike (fx3d rodTrails + TRAILD).
 local function trailsFor(character: Model, wrap: Wrap): { Trail }
@@ -772,6 +907,41 @@ local function strikeSound(character: Model, moveKey: string, at: Vector3)
 	sound(moveKey, at, false, false)
 end
 
+-- A windup cue (WindupSounds), from its start, on the character.
+local function windupSound(moveKey: string, at: Vector3)
+	local id = Cfg.WindupSounds[moveKey]
+	if not id or id <= 0 then
+		return
+	end
+	local holder = anchoredPart(Enum.PartType.Block, Vector3.one * 0.1, CFrame.new(at), Color3.new(), false)
+	holder.Transparency = 1
+	local s = Instance.new("Sound")
+	s.SoundId = `rbxassetid://{id}`
+	s.Volume = Cfg.WindupVolume
+	s.RollOffMaxDistance = Cfg.SoundRange
+	s.Parent = holder
+	s:Play()
+	Debris:AddItem(holder, 2.5)
+end
+
+-- TN1 cuts 1-2: the TN1 clip at the sample's level on every strike, hit or whiff (once per swing).
+local function comboCut(at: Vector3)
+	local id = Cfg.Sounds.TN1
+	if not id or id <= 0 then
+		return
+	end
+	local holder = anchoredPart(Enum.PartType.Block, Vector3.one * 0.1, CFrame.new(at), Color3.new(), false)
+	holder.Transparency = 1
+	local s = Instance.new("Sound")
+	s.SoundId = `rbxassetid://{id}`
+	s.Volume = Cfg.ComboCutVolume
+	s.RollOffMaxDistance = Cfg.SoundRange
+	s.TimePosition = Cfg.SoundLead -- the strike is now: start at the transient
+	s.Parent = holder
+	s:Play()
+	Debris:AddItem(holder, 2.2)
+end
+
 -- RECIPES ----------------------------------------------------------------------------------------------
 
 -- fx3d smallHit() in style C: flash, rune sparks, a black orb, two rims, black puffs.
@@ -963,8 +1133,11 @@ local function strike(character: Model, actionId: string)
 		if move == "TN1_Big" or move == "TN4" or move == "TN6" or move == "TN8" then
 			strikeSound(character, key, pos)
 			cameraKick(pos, true, character)
+		elseif move == "TN1_Small" then
+			comboCut(pos)
 		elseif move == "TN5_Hook" then
 			sound("TN5", pos, true, false)
+			tautChain(character, wrap)
 		elseif move == "TN5_Throw" then
 			sound("TN5", pos, false, false)
 			cameraKick(pos, true, character)
@@ -981,6 +1154,7 @@ local function strike(character: Model, actionId: string)
 		cameraKick(at, true, character)
 	elseif move == "TN1_Small" then
 		swingTrails(character, Cfg.Trails.Seconds, wrap)
+		comboCut(pos)
 	elseif move == "TN4" then
 		local at = pos + forward * 1.5
 		impact(at, wrap, Cfg.Impact.TN4.Radius, Cfg.Impact.TN4.Power)
@@ -991,6 +1165,7 @@ local function strike(character: Model, actionId: string)
 		local from = if #balls > 0 then balls[1].WorldPosition else pos
 		darkBeam(from, from + forward * 12, 0.7, 0.35, wrap)
 		sound("TN5", from, true, false)
+		tautChain(character, wrap)
 	elseif move == "TN5_Throw" then
 		local at = pos + forward * 5
 		impact(at, wrap, Cfg.Impact.TN5.Radius, Cfg.Impact.TN5.Power)
@@ -1095,6 +1270,12 @@ local function onAttackStarted(payload: { [string]: any })
 			end
 		end)
 	end
+	if move == "TN8" then
+		local root = rootOf(character)
+		if root then
+			windupSound("TN8", root.Position)
+		end
+	end
 	pending[character] = actionId
 	if not stateHooked[character] then
 		stateHooked[character] = true
@@ -1141,9 +1322,9 @@ local function onHit(payload: { [string]: any })
 	end
 	-- one clip per swing, not one per target (QUINN 4.12)
 	local now = os.clock()
-	if (move == "TN1_Small" or move == "TN5_Hook") and (smallSounded[attacker] or 0) < now - Cfg.DedupeSeconds then
+	if move == "TN5_Hook" and (smallSounded[attacker] or 0) < now - Cfg.DedupeSeconds then
 		smallSounded[attacker] = now
-		sound(if move == "TN1_Small" then "TN1" else "TN5", at, true, false)
+		sound("TN5", at, true, false)
 	end
 	hitStop(big, attacker, target)
 	cameraKick(at, big, attacker, target)
@@ -1269,6 +1450,69 @@ function TankFX.start()
 		end
 	end)
 	task.spawn(SampleFlipbook.preload, "Tank", FlipCfg.Effects)
+	-- The shield on every hero it covers: the Bulwark's held look for as long as the shield is up
+	-- (no bubble: ClassSkillFX draws none since 12-04). The caster's own cast recording already loops.
+	local function shieldChanged(character: Model)
+		local name = FlipCfg.ShieldHold
+		local spec = flipSpec(name)
+		local root = rootOf(character)
+		if not shielded(character) or shieldHeld[character] or not spec or not spec.Hold or not root or not name then
+			return
+		end
+		shieldHeld[character] = true
+		SampleFlipbook.play(name, spec, {
+			at = ground(root.Position),
+			knightStuds = FlipCfg.KnightStuds,
+			maxDistance = FlipCfg.MaxDistance,
+			timeScale = 1,
+			first = math.floor(spec.Hold[1] * spec.Fps),
+			loop = { from = spec.Hold[1], to = spec.Hold[2] },
+			holding = function()
+				return holdingShield(character)
+			end,
+			follow = root,
+			onStop = function()
+				shieldHeld[character] = nil
+			end,
+		})
+	end
+	local function watch(character: Model)
+		local shieldConn = character:GetAttributeChangedSignal(ClassSkillConfig.ShieldAttribute):Connect(function()
+			shieldChanged(character)
+		end)
+		-- TN4: the charge has its own cue from the charge start (the sample's charge_rumble)
+		local stateConn = character:GetAttributeChangedSignal(CombatConfig.ActionStateAttribute):Connect(function()
+			local root = rootOf(character)
+			if
+				root
+				and character:GetAttribute(CombatConfig.ActionStateAttribute) == "Charging"
+				and TankFX.owns(character, "TankEarthBreaker")
+			then
+				windupSound("TN4", root.Position)
+			end
+		end)
+		-- no build-up over respawns, even when old characters are not destroyed
+		local goneConn: RBXScriptConnection? = nil
+		goneConn = character.AncestryChanged:Connect(function()
+			if character.Parent == nil then
+				shieldConn:Disconnect()
+				stateConn:Disconnect()
+				if goneConn then
+					goneConn:Disconnect()
+				end
+			end
+		end)
+		shieldChanged(character) -- a hero already shielded when watched
+	end
+	for _, player in Players:GetPlayers() do
+		if player.Character then
+			watch(player.Character)
+		end
+		player.CharacterAdded:Connect(watch)
+	end
+	Players.PlayerAdded:Connect(function(player: Player)
+		player.CharacterAdded:Connect(watch)
+	end)
 	-- the clip's hit (the strike phase starts on the clip's own time) syncs the recording
 	CharacterAnimator.onPhase(function(character: Model, actionId: string, phase: number)
 		if phase == 2 then

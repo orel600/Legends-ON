@@ -28,6 +28,12 @@ export type Options = {
 	-- from then on it runs from HitAt at that moment.
 	sync: { hitClock: number? }?,
 	maxHold: number?,
+	-- Held effects (the Tank's shield, Orel 12-04 "more screen time"): while holding() is true, the
+	-- sheet loops its [from, to) seconds instead of running out; once false it plays on to its end.
+	loop: { from: number, to: number }?,
+	holding: (() -> boolean)?,
+	follow: BasePart?, -- the holder rides this part (its ground point), e.g. a walking Tank
+	onStop: (() -> ())?, -- called once when the play ends, however it ends
 }
 
 local function complete(list: { string }?): boolean
@@ -118,16 +124,33 @@ function SampleFlipbook.play(name: string, spec: any, options: Options): () -> (
 	end
 	local start = os.clock()
 	local shown = -1
+	local loopBack = 0 -- seconds the loop has wound the sheet's clock back
+	local followOffset = if options.follow then options.at - options.follow.Position else Vector3.zero
 	local connection: RBXScriptConnection
+	local stopped = false
 	local function stop()
 		if connection.Connected then
 			connection:Disconnect()
 		end
 		holder:Destroy()
+		if not stopped then
+			stopped = true
+			if options.onStop then
+				options.onStop()
+			end
+		end
 	end
 	connection = RunService.RenderStepped:Connect(function()
 		local now = os.clock()
 		local elapsed = startAt + (now - start) * options.timeScale
+		local follow = options.follow
+		if follow then
+			if not follow.Parent then
+				stop()
+				return
+			end
+			holder.CFrame = CFrame.new(follow.Position + followOffset)
+		end
 		local sync = options.sync
 		if sync then
 			local hitAt: number = spec.HitAt or 0
@@ -140,6 +163,15 @@ function SampleFlipbook.play(name: string, spec: any, options: Options): () -> (
 				end
 				elapsed = hitAt - 1 / spec.Fps
 			end
+		end
+		elapsed -= loopBack
+		local loop = options.loop
+		if loop and options.holding and loop.to > loop.from and elapsed >= loop.to and options.holding() then
+			-- back by whole loops, so the clock runs on smoothly inside [from, to)
+			local span = loop.to - loop.from
+			local back = (math.floor((elapsed - loop.from) / span)) * span
+			loopBack += back
+			elapsed -= back
 		end
 		if options.onEvent then
 			for i, event in spec.Events do

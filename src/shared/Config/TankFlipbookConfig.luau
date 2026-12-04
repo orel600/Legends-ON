@@ -42,6 +42,7 @@ local TankFlipbookConfig = {
 	Guarded = "TN2_Block",
 	Parried = "TN3_Parry",
 	Counter = "TN7_Counter",
+	ShieldHold = "TN7_Bulwark", -- the look held on every shielded hero (Hold), no bubble
 
 	Effects = {
 		TN1_Cut1 = { -- tank TN1 C look 2 t 0.000-0.440
@@ -233,6 +234,9 @@ local TankFlipbookConfig = {
 			KnightPx = 312.7,
 			HitAt = 0.27,
 			Events = { { At = 0.27, Invert = 2 } }, -- the sample's white invert frames at its big hit
+			-- Held while the shield is up (Orel 12-04: "more screen time"): sheet seconds looped, the
+			-- rune circle and pillars standing at full strength (sample g = 1 from 0.6 s)
+			Hold = { 0.75, 1.4 },
 		},
 		TN7_Counter = { -- tank TN7 C look 2 t 1.500-2.200
 			Images = { "rbxassetid://129634434324811", "rbxassetid://128308247272213" },

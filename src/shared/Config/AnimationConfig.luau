@@ -487,9 +487,10 @@ local AnimationConfig = {
 			-- TankThrow, the class skills ClassTank*), not the generic Special / Charge.
 			ByAction = {
 				TankEarthBreaker = {
-					Pick = "EarthBreaker", -- "Leap" has no clip yet: that variant falls back
+					Pick = "EarthBreaker",
 					ByChoice = {
 						InPlace = { Sample = "Tank_TN4", Hit = 1, FromWindup = true }, -- (was Tank_EarthBreaker_Release_Full)
+						Leap = { Sample = "Tank_TN4", Hit = 1, FromWindup = true }, -- the TN4 sample leaps (server flies it)
 					} :: { [string]: AttackAnim },
 				},
 				-- ARI's sample moves (picked style C); the _Full clips stay registered in AssetIds
@@ -505,6 +506,10 @@ local AnimationConfig = {
 					Pick = "EarthBreaker",
 					ByChoice = {
 						InPlace = {
+							Enter = "Tank_EarthBreaker_ChargeStart",
+							Loop = "Tank_EarthBreaker_ChargeHold",
+						},
+						Leap = {
 							Enter = "Tank_EarthBreaker_ChargeStart",
 							Loop = "Tank_EarthBreaker_ChargeHold",
 						},

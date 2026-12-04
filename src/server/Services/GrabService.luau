@@ -33,8 +33,10 @@ type Grab = {
 	origin: Vector3, -- carry distance is measured from here
 	pivotHeight: number, -- target's pivot height above the ground when grabbed
 	halfWidth: number, -- half the target's widest side, so its body never ends up inside a wall
+	holdDistance: number, -- HoldDistance, pushed out so a wide body still fits in front of the holder
 	pullFrom: Vector3?, -- set while being pulled in (hook 4A)
 	pullStarted: number,
+	pullDelay: number, -- hangs on the hook this long before the yank
 	pullSeconds: number,
 	connection: RBXScriptConnection?,
 	released: boolean,
@@ -66,9 +68,9 @@ local groundY = MovementService.groundY
 -- Where the held target should be this frame: in front of the holder, but never further than
 -- MaxCarryDistance from where it was grabbed, never through a wall, never over a ledge.
 -- Returns nil to keep the target where it is.
-local function holdCFrame(grab: Grab, holderRoot: BasePart): CFrame?
+local function holdCFrame(grab: Grab, holderRoot: BasePart, lift: number): CFrame?
 	local holderPosition = holderRoot.Position
-	local desired = (holderRoot.CFrame * CFrame.new(0, 0, -grab.def.HoldDistance)).Position
+	local desired = (holderRoot.CFrame * CFrame.new(0, 0, -grab.holdDistance)).Position
 
 	local fromOrigin = Vector3.new(desired.X - grab.origin.X, 0, desired.Z - grab.origin.Z)
 	if fromOrigin.Magnitude > grab.def.MaxCarryDistance then
@@ -102,7 +104,7 @@ local function holdCFrame(grab: Grab, holderRoot: BasePart): CFrame?
 	if not ground then
 		return nil -- ledge: do not carry it into the void
 	end
-	local position = Vector3.new(desired.X, ground + grab.pivotHeight + grab.def.LiftHeight, desired.Z)
+	local position = Vector3.new(desired.X, ground + grab.pivotHeight + lift, desired.Z)
 	local facing = Vector3.new(holderPosition.X - position.X, 0, holderPosition.Z - position.Z)
 	if facing.Magnitude < 0.01 then
 		return CFrame.new(position)
@@ -214,8 +216,12 @@ function GrabService.grab(holder: Model, target: Model, def: GrabDef, pullSecond
 	local start = target:GetPivot().Position
 	local extents = target:GetExtentsSize()
 	local halfWidth = math.max(extents.X, extents.Z) / 2
+	-- A wide body (T-pose dummy, big creature) is held further out instead of not at all: with the
+	-- plain HoldDistance it would not fit in front of the holder and holdCFrame kept it where it was
+	-- (the hook "did not pull anything", Orel 12-04).
+	local holdDistance = math.max(def.HoldDistance, halfWidth + Movement.HolderClearance + CLAMP_EPSILON)
 	local pulling = (pullSeconds or 0) > 0
-	local holdPoint = (holderRoot.CFrame * CFrame.new(0, 0, -def.HoldDistance)).Position
+	local holdPoint = (holderRoot.CFrame * CFrame.new(0, 0, -holdDistance)).Position
 	if pulling and not pullPathClear(start, holdPoint, halfWidth) then
 		return "pull path blocked"
 	end
@@ -232,8 +238,10 @@ function GrabService.grab(holder: Model, target: Model, def: GrabDef, pullSecond
 		origin = if pulling then holdPoint else start,
 		pivotHeight = if startGround then start.Y - startGround else 0,
 		halfWidth = halfWidth,
+		holdDistance = holdDistance,
 		pullFrom = if pulling then start else nil,
 		pullStarted = os.clock(),
+		pullDelay = if pulling then def.PullDelay or 0 else 0,
 		pullSeconds = pullSeconds or 0,
 		connection = nil,
 		released = false,
@@ -246,27 +254,45 @@ function GrabService.grab(holder: Model, target: Model, def: GrabDef, pullSecond
 	target:SetAttribute(CombatConfig.GrabbedByAttribute, holder.Name)
 
 	targetRoot.Anchored = true
-	MovementService.exempt(target, grab.pullSeconds + def.HoldSeconds + Movement.ExemptGraceSeconds)
+	local pullTotal = grab.pullDelay + grab.pullSeconds
+	MovementService.exempt(target, pullTotal + def.HoldSeconds + Movement.ExemptGraceSeconds)
 	grab.connection = RunService.Heartbeat:Connect(function()
 		if holderRoot.Parent == nil or targetRoot.Parent == nil then
 			release(grab, "model gone")
 			return
 		end
-		local hold = holdCFrame(grab, holderRoot)
+		local elapsed = os.clock() - grab.pullStarted
 		local pullFrom = grab.pullFrom
+		if pullFrom and elapsed < grab.pullDelay then
+			return -- caught on the hook: hangs where it was for a moment, then the yank
+		end
+		-- The pull runs on the ground line (plus its arc); the lift to LiftHeight comes after it.
+		local lift = def.LiftHeight
+		local liftSeconds = def.LiftSeconds
+		if pullFrom and liftSeconds and liftSeconds > 0 then
+			local liftAlpha = math.clamp((elapsed - pullTotal) / liftSeconds, 0, 1)
+			lift *= liftAlpha * liftAlpha * (3 - 2 * liftAlpha)
+		end
+		local hold = holdCFrame(grab, holderRoot, lift)
 		if pullFrom then
-			local alpha = math.clamp((os.clock() - grab.pullStarted) / grab.pullSeconds, 0, 1)
-			if alpha >= 1 then
+			local alpha = math.clamp((elapsed - grab.pullDelay) / grab.pullSeconds, 0, 1)
+			if alpha >= 1 and (not liftSeconds or elapsed >= pullTotal + liftSeconds) then
 				grab.pullFrom = nil
-			elseif hold then
-				hold = hold.Rotation + pullFrom:Lerp(hold.Position, alpha)
+			elseif hold and alpha < 1 then
+				-- ease in-out yank with a small upward arc (TN5 sample)
+				local eased = if alpha < 0.5 then 2 * alpha * alpha else 1 - (-2 * alpha + 2) ^ 2 / 2
+				local arc = Vector3.yAxis * math.sin(math.pi * alpha) * (def.PullArc or 0)
+				-- toward the point pullPathClear checked (grab.origin), never a fresh one: a holder that
+				-- turns mid-pull must not drag the target through a wall
+				local checked = Vector3.new(grab.origin.X, hold.Position.Y, grab.origin.Z)
+				hold = hold.Rotation + pullFrom:Lerp(checked, eased) + arc
 			end
 		end
 		if hold then
 			target:PivotTo(hold)
 		end
 	end)
-	task.delay(grab.pullSeconds + def.HoldSeconds, function()
+	task.delay(pullTotal + def.HoldSeconds, function()
 		release(grab, "timeout")
 	end)
 	CombatLog.line(holder, target, "grab", 0, if pulling then "pulled + grabbed" else "grabbed")

@@ -22,6 +22,9 @@ local TankFXConfig = {
 		blood = { Main = Color3.fromHex("FF1A2E"), Hot = Color3.fromHex("FF6B7A"), Core = Color3.fromHex("FFFFFF") },
 	} :: { [string]: Wrap },
 	Black = Color3.fromHex("030104"), -- the cores (LightEmission 0)
+	-- TN5: a taut chain from the rod head to the hooked target for the whole yank + lift (Orel 12-04:
+	-- the pull must read clearly). The target is the model the server marks GrabbedBy the Tank.
+	Chain = { Width = 0.55, FindSeconds = 0.35, Radius = 18, FadeSeconds = 0.2 },
 
 	-- Textures (LegendsOn group image ids, art/vfx/tank-c/textures; 0 = not uploaded yet: the fallback
 	-- engine texture or shape is used instead, so the effect still plays).
@@ -48,6 +51,16 @@ local TankFXConfig = {
 		TN7 = 137829822832378,
 		TN8 = 122508674358048,
 	} :: { [string]: number },
+	-- Windup cues from the TN sample's own schedule (fx.js snd): TN4 charge_rumble at the charge start,
+	-- TN8 titan_spin at the windup start. Files art/audio/tank/charge_rumble.mp3, titan_spin.mp3;
+	-- 0 = silent until uploaded to the LegendsOn group (QUINN 12-04: TN4 had no windup cue).
+	WindupSounds = {
+		TN4 = 0,
+		TN8 = 0,
+	} :: { [string]: number },
+	WindupVolume = 0.9,
+	-- TN1 cuts 1-2 sound on every strike at the sample's level (QUINN 12-04: -34 / -28 dB against -26).
+	ComboCutVolume = 0.9,
 	SoundLead = 0.12,
 	SoundVolume = 0.9,
 	SmallHitVolume = 0.45, -- combo hits 1-2, blocks, counters: the move's clip, quieter and higher

@@ -462,6 +462,11 @@ local function resolveHook(attackerModel: Model, token: number, actionId: string
 		return
 	end
 	local pullSeconds = if hook.Mode == "PullEnemy" then hook.PullSeconds else nil
+	-- DANA's pull rule: a creature mid-move (its own Active: leapers, chargers) is not yanked out of it.
+	if pullSeconds and not target.player and ActionState.get(target.model) == "Active" then
+		CombatLog.line(attackerModel, target.model, actionId, 0, "rejected:target mid-move")
+		return
+	end
 	local failed = GrabService.grab(attackerModel, target.model, grab, pullSeconds)
 	if failed then
 		CombatLog.line(attackerModel, target.model, actionId, 0, `rejected:{failed}`)
