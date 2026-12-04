@@ -92,6 +92,9 @@ local ZoneMonsterConfig = {
 		MagmaThrone = {
 			W9 = { Monster = "Cindermaw", Scale = 1.2 },
 			W6 = { Monster = "Cindermaw", Scale = 0.9 },
+			-- night extra: the only W3 left on the block-built Bark Boar look (4.12). Same Charger as on
+			-- the ridge, so players read "this one charges" the same way everywhere.
+			W3 = { Monster = "ThornhideCharger", Scale = 1 },
 		},
 	} :: { [string]: { [string]: { Monster: string, Scale: number } } },
 
