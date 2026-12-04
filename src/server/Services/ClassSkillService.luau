@@ -569,7 +569,8 @@ local function onDamaged(target: Combatant, _amount: number, info: HealthService
 			{ expires = os.clock() + e.Ambush.Seconds, multiplier = e.Ambush.Multiplier, from = skill.Id }
 		)
 	end
-	if e.Pull and not immovable(model) and ActionState.get(model) == "Idle" then
+	-- Pull: every state unless the skill says Idle only (MAX 12-04, Orel: the well must really pull)
+	if e.Pull and not immovable(model) and (e.Pull.AnyState or ActionState.get(model) == "Idle") then
 		local centre = areaCentre[player] and areaCentre[player][skill.Id]
 		local at = rootPos(model)
 		if centre and at then

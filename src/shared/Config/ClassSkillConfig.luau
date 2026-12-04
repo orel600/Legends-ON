@@ -69,7 +69,7 @@ export type Effects = {
 	HealPerHit: { Amount: number, CapPerCast: number }?,
 	Pulses: { Count: number, Interval: number, Radius: number, Damage: number }?,
 	Lashes: { Times: { number }, Radius: number, Damage: number }?,
-	Pull: { Studs: number }?,
+	Pull: { Studs: number, AnyState: boolean? }?,
 	CoreBonus: { Radius: number, Multiplier: number }?,
 	Burn: { Ticks: number, Interval: number, Damage: number }?,
 	Status: { Status: string, Seconds: number }?,
@@ -405,7 +405,8 @@ local Skills: { SkillDef } = {
 			MoveSpeedMultiplier = 0.4,
 		},
 		Effects = {
-			Pull = { Studs = 3 },
+			-- per pulse (AreaPulses.Pulses = 5); AnyState: mid-attack targets are pulled too (MAX 12-04)
+			Pull = { Studs = 3, AnyState = true },
 			Status = { Status = "Slowed", Seconds = 0.6 },
 		},
 	},
