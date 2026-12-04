@@ -130,7 +130,7 @@ local AnimationConfig = {
 		Warrior_Combo3_Hit3 = 81514757017394, -- v6 padded, 4.12 de-spiked re-upload (warrior c031b88, see ClipEnds); was 117601904357564
 		-- WB-B (ARI's plan-d re-time, per-class refit: art/sample-moves 5722594, LegendsOn 12-04): all three combo cuts in
 		-- one clip, each first Hit marker on the server windup (Hits 0.15 / 0.55 / 1.03 s).
-		Warrior_WB = 121892847805750,
+		Warrior_WB = 75224453685148,
 		-- ARI's plan-d sample moves, re-solved per class on its own visual rig so the feet stay on
 		-- the floor (art/char/sample_moves/anim-ids.json, art/sample-moves @ 5722594 via PR 253, group LegendsOn, 12-04)
 		Archer_AR1 = 100491846426326,
@@ -160,15 +160,15 @@ local AnimationConfig = {
 		Mage_MG6 = 111368276483332,
 		Mage_MG7 = 120290784575514,
 		Mage_MG8 = 112780325561161,
-		Tank_TN1 = 105012213086262,
-		Tank_TN2 = 79004238790940,
-		Tank_TN3 = 90596041492091,
+		Tank_TN1 = 119457092297129,
+		Tank_TN2 = 71092342534952,
+		Tank_TN3 = 109917406260398,
 		Tank_TN4 = 70993783257521,
 		Tank_TN4_Charge = 101379045931639, -- plan d: the charge part, held on its last frame
-		Tank_TN5 = 130928874346252,
-		Tank_TN6 = 126263521729864,
-		Tank_TN7 = 82131549424467,
-		Tank_TN8 = 132545259510901,
+		Tank_TN5 = 120440637978845,
+		Tank_TN6 = 119158468806359,
+		Tank_TN7 = 118063198450595,
+		Tank_TN8 = 101506701133600,
 		Warrior_Guard_Loop = 109083595450893,
 		Warrior_Guard_Raise = 137421455399042,
 		Warrior_Lunge_Recover = 136079170579547,
