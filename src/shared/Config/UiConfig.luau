@@ -91,6 +91,15 @@ local UiConfig = {
 		TileBase = Color3.fromRGB(24, 24, 30), -- near-black slate so the item art pops (reviewer 2.12)
 		TileGlow = 0.2, -- 0..1: rarity tint in the dark slot (0.55 hid gold gear; the rim + gem carry the rarity)
 		NeonDarken = 0.25, -- Neon parts in pictures become metal this much darker (Neon is flat in a ViewportFrame)
+		-- Thread "Make the game's icons look great" (4.12, Asta's 667 captures): gold items vanished on the
+		-- gold Legendary wells and dark Epic pieces on the purple ones. A dark round plate behind each
+		-- picture, a brighter light and bigger weapons fix the contrast.
+		PlateTransparency = 0.3, -- dark disc behind the item (TileBase colour); 1 = off
+		PlateSize = 0.86, -- of the tile
+		IconAmbient = Color3.fromRGB(190, 182, 170), -- was 150,140,128: dark pieces read as black
+		IconLight = Color3.fromRGB(255, 248, 232),
+		WeaponFill = 0.92, -- was 0.78: weapons read as thin sticks
+		ItemFill = 0.9,
 	},
 
 	PromptCards = {
