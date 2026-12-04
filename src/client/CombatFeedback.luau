@@ -230,14 +230,15 @@ local function damageNumber(model: Model, amount: number, killing: boolean?, cri
 		* (if killing then KillJuiceConfig.KillNumberScale else 1)
 		* (if crit then CritConfig.NumberScale else 1)
 	scale *= look.SizeScale
-	local finalSize = UDim2.fromOffset(look.BaseSize.X * scale, look.BaseSize.Y * scale)
-	billboard.Size = UDim2.fromOffset(finalSize.X.Offset * 0.5, finalSize.Y.Offset * 0.5)
+	-- (a crit is one line of two words: twice as wide). The pop is the label's UIScale below.
+	billboard.Size = UDim2.fromOffset(look.BaseSize.X * scale * (if crit then 2 else 1), look.BaseSize.Y * scale)
 	billboard.StudsOffset = Vector3.new((math.random() - 0.5) * 2, 2, 0)
-	TweenService:Create(billboard, TweenInfo.new(look.PopSeconds, Enum.EasingStyle.Back), { Size = finalSize }):Play()
 
 	local label = Instance.new("TextLabel")
 	label.BackgroundTransparency = 1
 	label.Size = UDim2.fromScale(1, 1)
+	label.AnchorPoint = Vector2.new(0.5, 0.5) -- (the pop grows from the centre)
+	label.Position = UDim2.fromScale(0.5, 0.5)
 	label.Font = Enum.Font.GothamBlack
 	label.TextScaled = true
 	label.TextColor3 = if onMe
@@ -254,10 +255,6 @@ local function damageNumber(model: Model, amount: number, killing: boolean?, cri
 		-- N10 B (picked): one red line "CRIT! 245", popping straight in (CritConfig)
 		label.Text = `{CritConfig.Tag} {math.round(amount)}`
 		label.Rotation = CritConfig.TiltDegrees
-		billboard.Size = UDim2.fromOffset(finalSize.X.Offset * 0.5 * 2, finalSize.Y.Offset * 0.5)
-		finalSize = UDim2.fromOffset(finalSize.X.Offset * 2, finalSize.Y.Offset) -- (two words wide)
-		TweenService:Create(billboard, TweenInfo.new(look.PopSeconds, Enum.EasingStyle.Back), { Size = finalSize })
-			:Play()
 		pop = CritConfig.Pop
 	end
 	-- depth (UiConfig.DamageNumbers: outline, bevel, pop)
@@ -314,25 +311,25 @@ local function critBurst(target: Model, mine: boolean)
 			timeScale = 1,
 		})
 	end
-	local a = Instance.new("Attachment")
-	a.WorldPosition = anchor.Position + Vector3.new(0, 1, 0)
-	a.Parent = workspace.Terrain
-	local e = Instance.new("ParticleEmitter")
-	e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-	e.Enabled = false
-	e.Color = ColorSequence.new(CritConfig.SparkColor)
-	e.LightEmission = 1
-	e.LightInfluence = 0
-	e.Lifetime = NumberRange.new(0.25, 0.45)
-	e.Speed = NumberRange.new(14, 22)
-	e.SpreadAngle = Vector2.new(180, 180)
-	e.Drag = 6
-	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.9), NumberSequenceKeypoint.new(1, 0) })
-	e.Parent = a
-	if not recorded then -- (the old sparks only until the recorded burst is uploaded)
-		e:Emit(if mine then CritConfig.Sparks else math.ceil(CritConfig.Sparks / 2))
+	if not recorded then -- the old sparks, only until the recorded burst is uploaded
+		local a = Instance.new("Attachment")
+		a.WorldPosition = anchor.Position + Vector3.new(0, 1, 0)
+		a.Parent = workspace.Terrain
+		local e = Instance.new("ParticleEmitter")
+		e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		e.Enabled = false
+		e.Color = ColorSequence.new(CritConfig.SparkColor)
+		e.LightEmission = 1
+		e.LightInfluence = 0
+		e.Lifetime = NumberRange.new(0.25, 0.45)
+		e.Speed = NumberRange.new(14, 22)
+		e.SpreadAngle = Vector2.new(180, 180)
+		e.Drag = 6
+		e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.9), NumberSequenceKeypoint.new(1, 0) })
+		e.Parent = a
+		e:Emit(if mine then CritConfig.Sparks else math.ceil(CritConfig.Sparks / 2)) -- (until the burst is uploaded)
+		Debris:AddItem(a, 0.6)
 	end
-	Debris:AddItem(a, 0.6)
 	if not mine then
 		return
 	end
