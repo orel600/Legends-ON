@@ -48,6 +48,13 @@ Chain: idea -> concept (DANA) -> Orel approves -> build (BOB) / art (ARI) -> QA 
 12. **Skills:** the project skill `find-skills` (`.claude/skills/find-skills`, from vercel-labs/skills) may search for skills and propose them. Installing or updating any other skill needs Orel's approval of its exact source, purpose, scope and changes, after its content has been reviewed. The skill's own `-g -y` global-install example is not permission to install globally or skip prompts, and a high install count is not a safety check. No Roblox or Blender skill packs are installed without that approval.
 13. **Work that must survive the PC lives in git, not in a temp folder.** A test script, a bot, a playtest report or a measured number that exists only in a session temp folder does not exist: those folders get wiped. Anything we would want to re-run or cite goes into the owner's area and is committed — bots and test scripts in `tests/`, together with the numbers the run produced. Hand-placed Studio instances are the same problem in another form: a model that no file recreates vanishes on the next rebuild, and the game falls back to its placeholder look silently, so art is not done until its model file (`assets/models/<Folder>/<Name>.rbxmx`) is in the repo.
 
+## Visual picks (Orel, 4.12)
+
+- **The official page for every visual choice by Orel and Nir:** https://claude.ai/artifact/EAH4J3ymXjXkCFYnwqcW9y. It is the source of truth for picks.
+- Every visual option set (VFX, looks, weapons, armour sets, animations, Nir's ideas) is added to that page as a shared item, with a preview, so both of them can pick. Don't ask for visual picks anywhere else.
+- **Agents never write `picks/orel` or `picks/nir`.** Only Orel and Nir save their own picks from the page.
+- The final picks list is synced to `/mnt/project-files/picks-sync/` and copied into `docs/concept/picks-final.md`. Build from that file, not from memory.
+
 ## Reading rules
 
 Read small: the top entries of `docs/project-state.md`, `docs/repo-map.md` for "where does X live", then only the one or two files it points to. Multi-file reads are delegated to the session that owns the area.

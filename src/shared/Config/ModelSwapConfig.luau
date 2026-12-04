@@ -72,9 +72,9 @@ local ModelSwapConfig = {
 		-- SwordFighterRig; ARI: false here was why the demo showed the plain avatar). Branch only.
 		Warrior = true,
 		Tank = true, -- MAX 3.12: ARI's v2 clips with the approved rods in the hands
-		Archer = false, -- 4.12: no uploaded attack clips yet (AnimationConfig.AssetIds); on once they are
-		Mage = false,
-		Assassin = false,
+		Archer = true, -- 4.12: attack clips uploaded (AnimationConfig.AssetIds)
+		Mage = true,
+		Assassin = true,
 	} :: { [string]: boolean },
 
 	-- RIGGED visual-only models (docs/tech/rigged-visuals.md). Per kit; ALL ON (Orel 17.11, after
@@ -86,8 +86,8 @@ local ModelSwapConfig = {
 		Warrior = true,
 		Tank = true,
 		Archer = true,
-		Mage = false,
-		Assassin = false,
+		Mage = true,
+		Assassin = true,
 	} :: { [string]: boolean },
 	-- With a kit's flag on, its rig template is looked up under this name (static one = the fallback);
 	-- not listed = the kit's usual CharacterModelNames entry.
