@@ -3,10 +3,10 @@
   "uploaded": "2026-12-03",
   "source": "art/char/tank/anims/kfs_v2 @ 5e56f99 (files from ARI's worktree; *.rbxmx are gitignored)",
   "animations": {
-    "Tank_Combo1_Full": "rbxassetid://96870472797932",
-    "Tank_Combo1_Recover": "rbxassetid://98320884921310",
-    "Tank_Combo1_Strike": "rbxassetid://98915542455789",
-    "Tank_Combo1_Windup": "rbxassetid://128000464700774",
+    "Tank_Combo1_Full": "rbxassetid://130820601111621",
+    "Tank_Combo1_Recover": "rbxassetid://88395807610906",
+    "Tank_Combo1_Strike": "rbxassetid://95713667759334",
+    "Tank_Combo1_Windup": "rbxassetid://89867657243833",
     "Tank_Combo2_Full": "rbxassetid://78497940531498",
     "Tank_Combo2_Recover": "rbxassetid://85279354154058",
     "Tank_Combo2_Strike": "rbxassetid://137643015048304",
@@ -49,6 +49,11 @@
     "Tank_Throw_Recover": "rbxassetid://92765055202985",
     "Tank_Throw_Strike": "rbxassetid://73499388387389",
     "Tank_Throw_Windup": "rbxassetid://124589109310505",
-    "Tank_Walk": "rbxassetid://92819741267989"
-  }
+    "Tank_Walk": "rbxassetid://92819741267989",
+    "Tank_Combo1_Windup_legacy": "rbxassetid://128000464700774",
+    "Tank_Combo1_Strike_legacy": "rbxassetid://98915542455789",
+    "Tank_Combo1_Recover_legacy": "rbxassetid://98320884921310",
+    "Tank_Combo1_Full_legacy": "rbxassetid://96870472797932"
+  },
+  "updated": "2026-12-04: Tank_Combo1_* re-uploaded from 4d9e069 (forearm-roll spike fix); previous ids kept as *_legacy"
 }
