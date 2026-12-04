@@ -642,6 +642,48 @@ local function pulse(spec: any)
 		TintColor = Color3.new(1, 1, 1),
 	}):Play()
 	Debris:AddItem(effect, seconds + Cfg.Budget.CleanupSlackSeconds)
+	if spec.Bloom then -- (12-04 impact pass: the sample's glow blooms over the frame)
+		local bloomName = name .. "Bloom"
+		local oldBloom = camera:FindFirstChild(bloomName)
+		if oldBloom then
+			oldBloom:Destroy()
+		end
+		local bloom = Instance.new("BloomEffect")
+		bloom.Name = bloomName
+		bloom.Intensity = spec.Bloom
+		bloom.Size = 40
+		bloom.Threshold = 0.8
+		bloom.Parent = camera
+		TweenService:Create(bloom, TweenInfo.new(seconds), { Intensity = 0 }):Play()
+		Debris:AddItem(bloom, seconds + Cfg.Budget.CleanupSlackSeconds)
+	end
+end
+
+-- A short FOV punch on THIS screen (12-04 impact pass: the sample's close camera): narrows by
+-- spec.Fov degrees (negative = in) and eases back over spec.Seconds. One at a time.
+local punchToken = 0
+local function punch(spec: any)
+	local camera = workspace.CurrentCamera
+	if not spec or not camera then
+		return
+	end
+	punchToken += 1
+	local token = punchToken
+	local seconds = spec.Seconds / timeScale()
+	local base = camera.FieldOfView
+	local started = os.clock()
+	local connection: RBXScriptConnection
+	connection = RunService.RenderStepped:Connect(function()
+		local t = (os.clock() - started) / seconds
+		if token ~= punchToken or t >= 1 then
+			connection:Disconnect()
+			if token == punchToken then
+				camera.FieldOfView = base
+			end
+			return
+		end
+		camera.FieldOfView = base + spec.Fov * (1 - t) * (1 - t)
+	end)
 end
 
 -- The Neon Toon look's inverted impact frames (FlipCfg.Invert): held for `frames` frames of the
@@ -1129,6 +1171,14 @@ local function flipEvents(at: Vector3, owner: Model?, other: Instance?): Flipboo
 		elseif event.Invert then
 			if owner == Players.LocalPlayer.Character then
 				invertFrame(event.Invert.Frames) -- (the attacker's own screen only)
+			end
+		elseif event.Punch then
+			if owner == Players.LocalPlayer.Character then
+				punch(event.Punch) -- (the attacker's own screen only)
+			end
+		elseif event.Stop then
+			if owner then
+				CharacterAnimator.hitStop(owner, event.Stop) -- a heavier freeze on the big hit
 			end
 		elseif event.Stars then
 			playStars(other)

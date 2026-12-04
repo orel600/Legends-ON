@@ -256,15 +256,19 @@ local WarriorFlipbookConfig = {
 			Events = {
 				{ At = 0.15, Sound = "HitBody" },
 				{ At = 0.15, Sound = "Lightning" }, -- the forked bolt from the sky
+				-- 12-04 impact pass (Orel: "less impressive in the game"): a small kick and a darker bolt
+				{ At = 0.15, Shake = { Seconds = 0.15, Strength = 0.6, Studs = 30 } },
+				{ At = 0.15, Punch = { Fov = -3, Seconds = 0.15 } },
 				{
 					At = 0.15,
 					Pulse = {
 						Name = "WBBolt",
 						Seconds = 0.3,
-						Brightness = -0.03,
-						Contrast = 0,
-						Saturation = 0,
+						Brightness = -0.08,
+						Contrast = 0.2,
+						Saturation = -0.1,
 						TintColor = "Core",
+						Bloom = 0.6,
 					},
 				},
 			},
@@ -287,15 +291,19 @@ local WarriorFlipbookConfig = {
 			Events = {
 				{ At = 0.15, Sound = "HitBody" },
 				{ At = 0.15, Sound = "Lightning" },
+				-- 12-04 impact pass (Orel: "less impressive in the game"): a small kick and a darker bolt
+				{ At = 0.15, Shake = { Seconds = 0.15, Strength = 0.6, Studs = 30 } },
+				{ At = 0.15, Punch = { Fov = -3, Seconds = 0.15 } },
 				{
 					At = 0.15,
 					Pulse = {
 						Name = "WBBolt",
 						Seconds = 0.3,
-						Brightness = -0.03,
-						Contrast = 0,
-						Saturation = 0,
+						Brightness = -0.08,
+						Contrast = 0.2,
+						Saturation = -0.1,
 						TintColor = "Core",
+						Bloom = 0.6,
 					},
 				},
 			},
@@ -327,18 +335,23 @@ local WarriorFlipbookConfig = {
 				{ At = 0, Sound = "WBHit" }, -- picked take, trimmed so it sits where the sample mixes it
 				{ At = 0.25, Sound = "FinisherBody" },
 				{ At = 0.25, Invert = { Frames = 3 } }, -- QUINN 12-04: the reference holds 3 frames at 30 fps
-				{ At = 0.25, Shake = { Seconds = 0.25, Strength = 1.6, Studs = 45 } },
-				{ At = 0.25, Light = { Brightness = 3, Range = 16, Color = "Edge", Seconds = 0.4 } },
+				-- 12-04 impact pass (Orel: "less impressive in the game"): harder shake, FOV punch, a freeze,
+				-- a brighter light, bloom on the flash and a deeper drain so the strike pops off the town
+				{ At = 0.25, Shake = { Seconds = 0.35, Strength = 2.4, Studs = 45 } },
+				{ At = 0.25, Punch = { Fov = -7, Seconds = 0.25 } },
+				{ At = 0.25, Stop = 0.08 },
+				{ At = 0.25, Light = { Brightness = 5, Range = 22, Color = "Edge", Seconds = 0.45 } },
 				-- the sample's post: a white-cyan flash (0.1 s), then the colour drains and comes back
 				{
 					At = 0.25,
 					Pulse = {
 						Name = "WBFlash",
-						Seconds = 0.1,
-						Brightness = 0.25,
-						Contrast = 0,
+						Seconds = 0.12,
+						Brightness = 0.3,
+						Contrast = 0.15,
 						Saturation = 0,
 						TintColor = "Edge",
+						Bloom = 1.4,
 					},
 				},
 				{
@@ -346,9 +359,9 @@ local WarriorFlipbookConfig = {
 					Pulse = {
 						Name = "WBDrain",
 						Seconds = 0.8,
-						Brightness = 0,
-						Contrast = 0,
-						Saturation = -0.45,
+						Brightness = -0.06,
+						Contrast = 0.2,
+						Saturation = -0.6,
 						TintColor = "Core",
 					},
 				},
@@ -387,18 +400,23 @@ local WarriorFlipbookConfig = {
 				{ At = 0, Sound = "WBHit" }, -- picked take, trimmed so it sits where the sample mixes it
 				{ At = 0.25, Sound = "FinisherBody" },
 				{ At = 0.25, Invert = { Frames = 3 } }, -- QUINN 12-04: the reference holds 3 frames at 30 fps
-				{ At = 0.25, Shake = { Seconds = 0.25, Strength = 1.6, Studs = 45 } },
-				{ At = 0.25, Light = { Brightness = 3, Range = 16, Color = "Edge", Seconds = 0.4 } },
+				-- 12-04 impact pass (Orel: "less impressive in the game"): harder shake, FOV punch, a freeze,
+				-- a brighter light, bloom on the flash and a deeper drain so the strike pops off the town
+				{ At = 0.25, Shake = { Seconds = 0.35, Strength = 2.4, Studs = 45 } },
+				{ At = 0.25, Punch = { Fov = -7, Seconds = 0.25 } },
+				{ At = 0.25, Stop = 0.08 },
+				{ At = 0.25, Light = { Brightness = 5, Range = 22, Color = "Edge", Seconds = 0.45 } },
 				-- the sample's post: a white-cyan flash (0.1 s), then the colour drains and comes back
 				{
 					At = 0.25,
 					Pulse = {
 						Name = "WBFlash",
-						Seconds = 0.1,
-						Brightness = 0.25,
-						Contrast = 0,
+						Seconds = 0.12,
+						Brightness = 0.3,
+						Contrast = 0.15,
 						Saturation = 0,
 						TintColor = "Edge",
+						Bloom = 1.4,
 					},
 				},
 				{
@@ -406,9 +424,9 @@ local WarriorFlipbookConfig = {
 					Pulse = {
 						Name = "WBDrain",
 						Seconds = 0.8,
-						Brightness = 0,
-						Contrast = 0,
-						Saturation = -0.45,
+						Brightness = -0.06,
+						Contrast = 0.2,
+						Saturation = -0.6,
 						TintColor = "Core",
 					},
 				},
