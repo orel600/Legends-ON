@@ -13,14 +13,14 @@ CLS = {
    lead='המכשף, גרסה 2: רונות מאותיות עבריות בכתב סת"ם עתיק (אותיות רגילות שקל לקרוא) ומילים כמו אור, אש, ברק וכח, על גבי 3 מעגלי הקסם שבחרת. הכל בתלת-ממד: מעגלים בשכבות שמסתובבים, לוחות אותיות שנדלקים, מסתובבים ומתנפצים. הצבע לבן קר עם שחור. לכל מהלך 3 גרסאות שונות באמת: צורה אחרת לאותיות (עמודים, שרשראות, ספירלות, פסוקים נופלים), שילוב אחר של מעגלים ורגע שיא אחר. חדש: MG9 כלא רונות.'),
  'assassin': dict(he='המתנקש', title='Assassin FX options', accent='#ff1a2e', accent2='#ff6070', bg='#070304', panel='#140a0c', line='#3a161c', set=('assassin/armor_nightfang', 'Nightfang'),
    weapons={'bladeL': 'assassin/char_assassin_blade_l.fbx', 'bladeR': 'assassin/char_assassin_blade_r.fbx'}, n=7,
-   lead='המתנקש: הצבע שלו הוא אדום ושחור, הכי הרבה שחור ואדום כמו שביקשת. לכל מהלך שלושה סגנונות באותו צבע.'),
+   lead='המתנקש, גרסה 2: 3 זוגות פגיונות חדשים וגדולים לבחירה, ולכל מהלך 3 גרסאות שונות באמת, כל אחת עם מכניקה משלה: A דם (סהרונים שמסתובבים ומתמוטטים, סימן ופיצוץ), B צל (שרשראות שמושכות, צלילה לצל ובובות צל), C זכוכית וזמן (עצירת זמן, קפיצות הבזק ובבואה שתוקפת איתו). הכל בתלת-ממד: בבואות של הגוף בזמן מהירות, שרשראות אמיתיות, חתכים באוויר ופוסט-פרוססינג. אדום ושחור, כמו שביקשת.'),
 }
 TEX = ['smoke', 'flash', 'ember', 'wisp', 'runes', 'crack', 'runecircle', 'glow', 'star', 'feather', 'shard', 'slash', 'ink', 'hexsigil', 'starsigil', 'clawmark']
 b64 = lambda p: base64.b64encode(open(p, 'rb').read()).decode()
 TPL = open(os.path.join(HERE, 'page_tpl.html'), encoding='utf8').read()
 for key, c in CLS.items():
     d = os.path.join(OUT, key); os.makedirs(os.path.join(d, 'tex'), exist_ok=True); os.makedirs(os.path.join(d, 'a'), exist_ok=True); os.makedirs(os.path.join(d, 'v'), exist_ok=True)
-    for f in ['engine.js', 'page.js', key + '.js'] + (['bow.js', 'arrow.js'] if key == 'archer' else []): shutil.copy(os.path.join(HERE, f), d)
+    for f in ['engine.js', 'page.js', key + '.js'] + (['bow.js', 'arrow.js'] if key == 'archer' else []) + (['dagger.js'] if key == 'assassin' else []): shutil.copy(os.path.join(HERE, f), d)
     for t in TEX: shutil.copy(os.path.join(HERE, 'tex', t + '.png'), os.path.join(d, 'tex'))
     js = ['window.RIG_B64=' + json.dumps(b64(os.path.join(CH, key, f'char_{key}_rig.fbx'))) + ';']
     for k, p in c['weapons'].items(): js.append(f'window.W_{k}=' + json.dumps(b64(os.path.join(CH, p))) + ';')
@@ -61,6 +61,17 @@ for key, c in CLS.items():
                 if os.path.exists(os.path.join(AV, 'ARROW-%s.%s' % (k, ext))): shutil.copy(os.path.join(AV, 'ARROW-%s.%s' % (k, ext)), d)
             acards += '<figure class="card"><video src="ARROW-%s.mp4" poster="ARROW-%s.jpg" controls loop playsinline preload="metadata" style="width:100%%;aspect-ratio:16/10;display:block;background:#07080d"></video><figcaption class="cap"><b>חץ %s</b><div><h3>%s</h3><p>%s</p></div></figcaption></figure>' % (k, k, k, anames[k][0], anames[k][1])
         extra += '<section class="box"><h2>3 חיצים לבחירה, לקשת הדרקון</h2><p class="note">כל סרטון: קודם החץ מסתובב, ואז יריה מהקשת עם שובל ופגיעה (עם סאונד). ליבה שחורה, שוליים בצבע הסט. 200 עד 270 משולשים לחץ, בתקציב של טלפון. אפשר גם להחליף חץ על הדמות בכפתורים למטה.</p><div class="grid">' + acards + '</div></section>\n'
+    if key == 'assassin':
+        DV = '/tmp/claude-0/cls/dagvid'
+        names = {'A': ('ניב', 'להב רחב ומעוקל עם גב משונן, שומר עם קוצים ושוליים זוהרים. הכי כבד וחזק במראה. 784 משולשים.'),
+                 'B': ('קונאי לילה', 'להב עלה ארוך עם שני שוליים זוהרים ותעלה זוהרת, טבעת גדולה ושרשרת בקצה. הכי נינג\'ה. 1,196 משולשים.'),
+                 'C': ('וו הקוצר', 'להב מכופף כמו טופר (קרמביט), קוץ פנימי, שיניים על הגב ושני קווי זוהר. הכי מפחיד. 835 משולשים.')}
+        cards = ''
+        for k in 'ABC':
+            for ext in ('mp4', 'jpg'):
+                if os.path.exists(os.path.join(DV, 'DAGGER-%s.%s' % (k, ext))): shutil.copy(os.path.join(DV, 'DAGGER-%s.%s' % (k, ext)), d)
+            cards += '<figure class="card"><video src="DAGGER-%s.mp4" poster="DAGGER-%s.jpg" autoplay loop muted playsinline style="width:100%%;aspect-ratio:1/1;display:block;background:#07080d;object-fit:cover"></video><figcaption class="cap"><b>פגיון %s</b><div><h3>%s</h3><p>%s</p></div></figcaption></figure>' % (k, k, k, names[k][0], names[k][1])
+        extra = '<section class="box"><h2>3 זוגות פגיונות חדשים לבחירה</h2><p class="note">הפגיונות הישנים היו קטנים וחלשים, אז בנינו 3 חדשים, בערך פי 2 בגודל (בערך שליש מגובה הדמות). ליבה שחורה, פלדה ושוליים זוהרים בצבע הסט, בתקציב של טלפון. בסרטונים למטה הדמות מחזיקה את ניב (A). אפשר להחליף פגיון על הדמות בכפתורים למטה.</p><div class="grid">' + cards + '</div></section>\n'
     if key == 'mage':
         shutil.copytree(os.path.join(HERE, 'circles', 'orel3'), os.path.join(d, 'circles', 'orel3'), dirs_exist_ok=True)
         shutil.copytree(os.path.join(HERE, 'fonts'), os.path.join(d, 'fonts'), dirs_exist_ok=True)

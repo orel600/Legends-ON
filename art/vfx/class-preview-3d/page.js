@@ -15,7 +15,7 @@ chips($('#ways'), [...Object.entries(cls.ways).map(([k, w]) => [k, w.he, swatch(
 chips($('#modes'), [['idle', 'עמידה (סיבוב)'], ...cls.INFO.map(m => [m.id, m.id + ' ' + m.name])], 'idle', v => { V.mode = v; V.t0 = performance.now() });
 chips($('#styles'), ['A', 'B', 'C'].map(s => [s, s + ' ' + cls.STYLES[s][0]]), 'A', v => { V.st = v; V.t0 = performance.now() });
 if (cls.arrowOptions && $('#extra2')) chips($('#extra2'), cls.arrowOptions.list, cls.arrowOptions.cur(), v => cls.arrowOptions.set(v));
-if (cls.bowOptions && $('#extra')) chips($('#extra'), cls.bowOptions.list, cls.bowOptions.cur(), v => cls.bowOptions.set(v));
+{ const WO = cls.bowOptions || cls.daggerOptions; if (WO && $('#extra')) chips($('#extra'), WO.list, WO.cur(), v => WO.set(v)); }
 const vc = $('#view'), vx = vc.getContext('2d');
 vc.addEventListener('pointerdown', e => { V.drag = { x: e.clientX, o: V.orbit }; V.auto = false; vc.setPointerCapture(e.pointerId) });
 vc.addEventListener('pointermove', e => { if (V.drag) V.orbit = V.drag.o - (e.clientX - V.drag.x) / vc.clientWidth * 4 });

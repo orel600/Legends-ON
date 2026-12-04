@@ -118,6 +118,34 @@ MOVES = {
   'AS7': (2.9, lambda st: X(rev(CL['t_acc_void'], .4), .05, .4) + X(zap(.2, 600), .45, .3) + X(whoosh(.2, .2, .9, 5), .5, .6) + S('w_swing_heavy', .66, .6, 1.15) + HIT('assassin', .75, st, True) + S('t_finisher_slam', .76, .4, 1.3) + S('t_body_impact', 1.6, .5, 1.1) + X(poof(.9, 7), 1.6, .5) + X(chime(.8, 1320, 3), 2.2, .3)),
  },
 }
+# Assassin v2 takes: extra layers per take (A blood, B shadow chains, C glass/time) on top of the move bed
+CHN = lambda t, g=.5: S('t_chain_latch', t, g, 1.2)
+GLS = lambda t, g=.4, s=0: X(glass(.6, s), t, g)
+ASX = {
+  'AS1': {'A': lambda: sum([X(sizzle(.4, i), h + .05, .2) for i, h in enumerate([.3, .55, .8])], []) + X(rev(CL['t_acc_void'], .3), .78, .35),
+          'B': lambda: sum([CHN(h + .08, .4) for h in [.3, .55, .8]], []) + X(thump(60, 25, .6), 1.1, .6),
+          'C': lambda: X(rev(CL['w_whirl_charge'], .25), .05, .3) + sum([GLS(h, .3, i) for i, h in enumerate([.3, .55, .8])], []) + X(shing(.8, 3200), 1.05, .4)},
+  'AS2': {'A': lambda: X(whoosh(.5, .05, .5, 7), .62, .5) + X(sizzle(.6, 3), 1.08, .25),
+          'B': lambda: X(poof(.8, 4), .6, .5) + X(rev(CL['t_acc_void'], .4), .65, .4) + X(poof(.6, 6), .95, .45),
+          'C': lambda: sum([GLS(.62 + i * .14, .35, i) + X(click(.02), .62 + i * .14, .4) for i in range(3)], [])},
+  'AS3': {'A': lambda: X(sizzle(1.4, 2), .4, .2),
+          'B': lambda: sum([X(poof(.5, 8 + i), .5 + i * .1, .3) for i in range(3)], []) + sum([X(poof(.6, 11 + i), d, .45) for i, d in enumerate([1.3, 1.75, 2.2])], []),
+          'C': lambda: X(shing(.6, 4000), .32, .45) + X(chime(1.2, 1760, 4), .4, .2)},
+  'AS4': {'A': lambda: sum([X(click(.03), .55 + j * .1, .5) for j in range(4)], []),
+          'B': lambda: CHN(.18, .5) + CHN(.35, .6) + X(whoosh(.6, .02, .3, 9), .4, .5),
+          'C': lambda: sum([GLS(tb, .25, i) for i, tb in enumerate([.2, .32, .5, .62, .74])], []) + X(shing(.6, 3000), .95, .35)},
+  'AS5': {'A': lambda: X(sizzle(.8, 5), .9, .2),
+          'B': lambda: X(whoosh(.3, .1, .8, 12), .6, .4) + CHN(.75, .5) + X(poof(.5, 13), .9, .4),
+          'C': lambda: GLS(.45, .3, 7) + X(shing(.5, 2600), 1.28, .35)},
+  'AS6': {'A': lambda: sum([X(sizzle(.3, 20 + i), 1.0 + i * .3, .15) for i in range(3)], []) + X(poof(.6, 21), 1.6, .3),
+          'B': lambda: CHN(.8, .5) + CHN(.95, .4) + S('t_chain_latch', 1.6, .6, .9) + X(thump(70, 30, .5), 1.9, .6),
+          'C': lambda: X(whoosh(.3, .1, .7, 14), .1, .4) + X(chime(.6, 1320, 5), .45, .25) + sum([GLS(.62 + i * .02, .2, 30 + i) for i in range(4)], [])},
+  'AS7': {'A': lambda: X(sizzle(1.0, 9), .8, .25),
+          'B': lambda: CHN(.4, .5) + CHN(.5, .4) + X(thump(55, 22, .8), .76, .6),
+          'C': lambda: sum([X(shing(.3, 2400 + i * 300), .76 + i * .05, .18) for i in range(6)], [])},
+}
+for _m, (_L, _f) in list(MOVES['assassin'].items()):
+    MOVES['assassin'][_m] = (_L, (lambda f, m: lambda st: f(st) + ASX[m][st]())(_f, _m))
 HITS = {'AR1': [(.5, 0), (.86, 0), (1.62, 1)], 'AR2': [(1.32, 0), (1.4, 0), (1.5, 1), (2.25, 0)], 'AR3': [(.78, 0), (2.3, 1)], 'AR4': [(.95, 0), (1.45, 0), (1.95, 0), (2.55, 1)], 'AR5': [(.62, 0), (1.25, 1)], 'AR6': [(.66, 1), (.98, 0)], 'AR7': [(.86, 1), (1.5, 0), (2.1, 1)], 'AR8': [(1.1, 0), (1.6, 0), (2.1, 0), (3.05, 1)],
         'MG1': [(.75, 0), (1.3, 1), (1.62, 0)], 'MG2': [(1.1, 1), (2.2, 0), (2.85, 0)], 'MG3': [(.7, 1), (2.35, 0)], 'MG4': [(1.4, 1), (1.55, 0), (2.4, 0)], 'MG5': [(.62, 0)], 'MG6': [(.95, 0), (1.1, 0), (1.25, 0), (1.75, 1)], 'MG7': [(.75, 0), (3.0, 1)], 'MG8': [(1.7, 1)], 'MG9': [(1.0, 1), (1.6, 0), (2.1, 0), (2.6, 0), (3.1, 0), (3.75, 1)], 'MG10': [(1.4, 0), (3.0, 1)],
         'AS1': [(.3, 0), (.55, 0), (.8, 0), (1.05, 1)], 'AS2': [(1.05, 1)], 'AS3': [(.32, 1)], 'AS4': [(.62, 0)], 'AS5': [(.42, 0), (1.3, 1)], 'AS6': [(.62, 1)], 'AS7': [(.75, 1)]}

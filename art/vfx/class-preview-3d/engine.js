@@ -10,6 +10,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
 const A = window.CLS_ASSETS; // urls (or names of window globals holding base64)
 const TAU = Math.PI * 2, V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -133,7 +134,7 @@ function pool(make, n) { const arr = []; for (let i = 0; i < n; i++) { const m =
 const ringMat = () => new THREE.ShaderMaterial({ uniforms: { col: { value: C('#fff') }, a: { value: 1 }, w: { value: .15 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
   vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader: 'uniform vec3 col;uniform float a,w;varying vec2 vUv;void main(){float r=length(vUv-.5)*2.;float e=(exp(-pow((r-.92)/w,2.))+.25*smoothstep(.2,.92,r)*step(r,.92))*smoothstep(1.,.95,r);gl_FragColor=vec4(col*e*a,1.);}' });
-const RING = pool(() => { const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), ringMat()); m.renderOrder = 3; return m }, 10);
+const RING = pool(() => { const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), ringMat()); m.renderOrder = 3; return m }, 32);
 function ringG(pos, radius, col, a, w = .12, normal) { const m = RING.get(); m.position.copy(pos); m.scale.setScalar(Math.max(radius, .01)); m.material.uniforms.col.value.copy(col); m.material.uniforms.a.value = a; m.material.uniforms.w.value = w; if (normal) m.lookAt(pos.clone().add(normal)); else m.rotation.set(-Math.PI / 2, 0, 0); }
 const decalMat = tex => new THREE.ShaderMaterial({ uniforms: { map: { value: tex }, col: { value: C('#fff') }, a: { value: 1 }, reveal: { value: 1 }, rot: { value: 0 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
   vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -151,7 +152,7 @@ const sphMat = () => new THREE.ShaderMaterial({ uniforms: { col: { value: C('#ff
   void main(){float f=1.-abs(dot(vN,vV));float e=pow(f,2.2);
   vec2 h=vec2(atan(vP.z,vP.x)*3.,vP.y*5.);h.x+=mod(floor(h.y),2.)*.5;vec2 g=abs(fract(h)-.5);float hx=smoothstep(.42,.5,max(g.x,g.y))*hex*(.6+.4*sin(t*6.+vP.y*8.));
   vec3 c=col*(e*1.6+hx)+vec3(1.)*pow(f,6.)*.4;float al=clamp(e*1.2+hx+core,0.,1.)*a;gl_FragColor=vec4(mix(c,vec3(0.),core*(1.-f)),al);}` });
-const SPH = pool(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), sphMat()); m.renderOrder = 2; return m }, 14);
+const SPH = pool(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), sphMat()); m.renderOrder = 2; return m }, 32);
 function sphere(pos, r, col, a, core = 0, hex = 0, t = 0, squash = 1) { const m = SPH.get(); m.position.copy(pos); m.scale.set(r, r * squash, r); const u = m.material.uniforms; u.col.value.copy(col); u.a.value = a; u.core.value = core; u.hex.value = hex; u.t.value = t }
 // rocks: low-poly debris MeshParts
 const rockGeo = new THREE.IcosahedronGeometry(1, 0);
@@ -184,7 +185,7 @@ const trailMat = () => new THREE.ShaderMaterial({ uniforms: { col: { value: C('#
   vertexShader: 'attribute float aK;attribute float aS;varying float vK,vS;void main(){vK=aK;vS=aS;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader: 'uniform vec3 col,col2;uniform float a;varying float vK,vS;void main(){float edge=1.-abs(vS*2.-1.);float e=pow(edge,1.5)*pow(1.-vK,1.6);vec3 c=mix(col2,col,vK*1.5);gl_FragColor=vec4(c*e*a*1.6,1.);}' });
 const TSEG = 28;
-const TRAIL = pool(() => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(TSEG * 2 * 3), 3)); const k = new Float32Array(TSEG * 2), s = new Float32Array(TSEG * 2); for (let i = 0; i < TSEG; i++) { k[i * 2] = k[i * 2 + 1] = i / (TSEG - 1); s[i * 2] = 0; s[i * 2 + 1] = 1 } g.setAttribute('aK', new THREE.BufferAttribute(k, 1)); g.setAttribute('aS', new THREE.BufferAttribute(s, 1)); const idx = []; for (let i = 0; i < TSEG - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2) } g.setIndex(idx); const m = new THREE.Mesh(g, trailMat()); m.frustumCulled = false; m.renderOrder = 6; return m }, 8);
+const TRAIL = pool(() => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(TSEG * 2 * 3), 3)); const k = new Float32Array(TSEG * 2), s = new Float32Array(TSEG * 2); for (let i = 0; i < TSEG; i++) { k[i * 2] = k[i * 2 + 1] = i / (TSEG - 1); s[i * 2] = 0; s[i * 2 + 1] = 1 } g.setAttribute('aK', new THREE.BufferAttribute(k, 1)); g.setAttribute('aS', new THREE.BufferAttribute(s, 1)); const idx = []; for (let i = 0; i < TSEG - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2) } g.setIndex(idx); const m = new THREE.Mesh(g, trailMat()); m.frustumCulled = false; m.renderOrder = 6; return m }, 24);
 // trail from a sampler fn(time)->{a:Vector3,b:Vector3} over [t-len, t]
 function trailG(t, len, sampler, col, col2, a) { if (a <= .01) return; const m = TRAIL.get(); const pa = m.geometry.attributes.position.array; for (let i = 0; i < TSEG; i++) { const tt = t - len * i / (TSEG - 1); const s = sampler(tt); pa.set([s.a.x, s.a.y, s.a.z], i * 6); pa.set([s.b.x, s.b.y, s.b.z], i * 6 + 3) } m.geometry.attributes.position.needsUpdate = true; m.material.uniforms.col.value.copy(col); m.material.uniforms.col2.value.copy(col2); m.material.uniforms.a.value = a ; return m }
 const beamMat = () => new THREE.ShaderMaterial({ uniforms: { col: { value: C('#fff') }, a: { value: 1 }, t: { value: 0 }, wob: { value: 0 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
@@ -229,8 +230,15 @@ async function loadAssets(cls) {
   }
   if (A.arrow) { arrowSrc = await loadFBX(A.arrow); arrowSrc.traverse(n => { if (n.isMesh) { n.material = stdFrom(n.material, { rough: .5, metal: .3, emissiveMap: true }); n.material.emissive = C('#ffffff'); n.material.emissiveIntensity = .25 } });
     for (let i = 0; i < 24; i++) { const g = new THREE.Group(); const c = arrowSrc.clone(true); c.scale.setScalar(2.4); c.position.z = .36 * 2.4; g.add(c); g.visible = false; scene.add(g); ARROWS.push(g) } }
+  // afterimages: skinned clones of the hero posed from past frames (Roblox: a cloned character with ForceField/Neon parts fading out)
+  for (let i = 0; i < 8; i++) { const g = SkeletonUtils.clone(holder); const bones = {}; const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .4, depthWrite: false, blending: THREE.AdditiveBlending });
+    g.traverse(n => { if (n.isBone) bones[n.name] = n; if (n.isMesh) { n.material = mat; n.frustumCulled = false; n.renderOrder = 3 } }); const r = new THREE.Group(); r.add(g); r.visible = false; scene.add(r); GHOSTS.push({ r, bones, mat }) }
   hero.ok = true;
 }
+const GHOSTS = []; let ghostN = 0;
+function afterimage(pose, col, a, dark = false) { if (!hero.ok || ghostN >= GHOSTS.length || a <= .01) return; const G = GHOSTS[ghostN++]; poseHero(pose);
+  for (const [n, b] of Object.entries(G.bones)) { const h = hero.bones[n]; if (h) { b.quaternion.copy(h.quaternion); b.position.copy(h.position) } }
+  G.r.position.copy(hero.root.position); G.r.quaternion.copy(hero.root.quaternion); G.r.visible = true; G.mat.color.copy(col); G.mat.opacity = Math.min(1, a); G.mat.blending = dark ? THREE.NormalBlending : THREE.AdditiveBlending; G.r.updateMatrixWorld(true) }
 // enemy: a stone brute built from parts (stand-in for the stage 1 mobs), same as the Tank page
 function makeEnemy() {
   const g = new THREE.Group(); const m = new THREE.MeshStandardMaterial({ color: 0x3b3440, roughness: .85, flatShading: true }); const dk = new THREE.MeshStandardMaterial({ color: 0x221d26, roughness: .9, flatShading: true });
@@ -287,7 +295,7 @@ const wpt = (i, x, y, z) => V(x, y, z).applyMatrix4(hero.weapons[i].grp.matrixWo
 const post = { ca: 0, wob: 0, time: 0, sat: 1, con: 1, bri: 0, tint: C('#fff'), tintAmt: 0, blur: 0, ctr: new THREE.Vector2(.5, .5), bloom: .9, shake: 0, light: 0, lightCol: C('#fff'), lightPos: V(0, 2, 0) };
 function resetFrame() {
   for (const p of pools) { p.i = 0; for (const m of p.arr) m.visible = false } for (const m of SPH.arr) m.renderOrder = 2;
-  for (const k in P) P[k].reset(); rockN = slabN = thornN = linkN = 0; partCount = 0;
+  for (const k in P) P[k].reset(); rockN = slabN = thornN = linkN = 0; for (const g of GHOSTS) g.r.visible = false; ghostN = 0; partCount = 0;
   for (const e of enemies) e.visible = false;
   Object.assign(post, { ca: 0, wob: 0, sat: 1, con: 1, bri: 0, tintAmt: 0, blur: 0, bloom: .9, shake: 0, light: 0 }); post.ctr.set(.5, .5);
   for (const w of hero.weapons) { w.glow = 0; w.grp.visible = true } LINKS.material.emissive.set(0); for (const a of ARROWS) a.visible = false; arrowN = 0;
@@ -306,11 +314,11 @@ const DKC = 'vec3(.010,.006,.014)';
 const ringDarkMat = () => new THREE.ShaderMaterial({ uniforms: { a: { value: 1 }, w: { value: .15 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
   vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader: `uniform float a,w;varying vec2 vUv;void main(){float r=length(vUv-.5)*2.;float e=(exp(-pow((r-.915)/(w*.62),2.))+.7*smoothstep(.3,.9,r)*step(r,.9))*smoothstep(1.,.95,r);gl_FragColor=vec4(${DKC},clamp(e*a,0.,.96));}` });
-const RINGD = pool(() => { const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), ringDarkMat()); m.renderOrder = 3.5; return m }, 10);
+const RINGD = pool(() => { const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), ringDarkMat()); m.renderOrder = 3.5; return m }, 32);
 const trailDarkMat = () => new THREE.ShaderMaterial({ uniforms: { a: { value: 1 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
   vertexShader: 'attribute float aK;attribute float aS;varying float vK,vS;void main(){vK=aK;vS=aS;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader: `uniform float a;varying float vK,vS;void main(){float edge=1.-abs(vS*2.-1.);float e=smoothstep(.15,.55,edge)*pow(1.-vK,.8);gl_FragColor=vec4(${DKC},clamp(e*a*1.6,0.,.97));}` });
-const TRAILD = pool(() => { const m = new THREE.Mesh(TRAIL.arr[0].geometry.clone(), trailDarkMat()); m.frustumCulled = false; m.renderOrder = 6.5; return m }, 8);
+const TRAILD = pool(() => { const m = new THREE.Mesh(TRAIL.arr[0].geometry.clone(), trailDarkMat()); m.frustumCulled = false; m.renderOrder = 6.5; return m }, 24);
 const beamDarkMat = () => new THREE.ShaderMaterial({ uniforms: { a: { value: 1 }, t: { value: 0 }, wob: { value: 0 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
   vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader: `uniform float a,t,wob;varying vec2 vUv;void main(){float y=vUv.y-.5+wob*.25*sin(vUv.x*40.-t*30.)*sin(vUv.x*3.14);float e=exp(-y*y*70.)*smoothstep(0.,.12,vUv.x)*smoothstep(1.,.88,vUv.x);gl_FragColor=vec4(${DKC},clamp(e*a*1.1,0.,.95));}` });
@@ -338,10 +346,10 @@ function warp(id, t) { let d = 0; for (const [h, b] of CLS.HITS[id]) { const fz 
 export function renderCard(id, st, t, ctx2d) {
   if (!hero.ok) return 0;
   const M = CLS.MOVES[id]; resetFrame();
-  const CP = M.camAt ? M.camAt(warp(id, t)) : M.cam; // camAt: animated camera [pos, target] per frame
+  const CP = M.camAt ? M.camAt(warp(id, t), st) : M.cam; // camAt: animated camera [pos, target] per frame
   cam.position.copy(CP[0]).lerp(CP[1], CLS.camZoom || 0); cam.lookAt(CP[1]); cam.fov = 38; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
   const tw = warp(id, t);
-  const pose = M.pose(tw); poseHero(pose); M.fx(tw, st, pose, API); poseHero(pose); if (!M.noAura) CLS.aura(tw, st, API); post.time = t;
+  const pose = M.pose(tw, st); poseHero(pose); M.fx(tw, st, pose, API); poseHero(pose); if (!M.noAura) CLS.aura(tw, st, API); post.time = t;
   let zoom = 0, kick = 0, wind = 0;
   for (const [h, b] of CLS.HITS[id]) {
     const a = t - h; if (a > 0) { zoom += (b ? .11 : .05) * Math.exp(-a * 9); kick += (b ? .55 : .25) * Math.exp(-a * 14) }
@@ -407,6 +415,6 @@ export function renderIdle(st, t, ctx2d, orbit = 0, dist = 11.5) {
   cam.position.set(Math.sin(an) * dist, 3.9, Math.cos(an) * dist); cam.lookAt(0, 2.6, 0); cam.updateMatrixWorld(true);
   flushFrame(); composer.render(); const c = ctx2d.canvas; ctx2d.drawImage(renderer.domElement, 0, 0, c.width, c.height); return partCount;
 }
-const API = { THREE, scene, pool, V, C, TAU, clamp, lerp, eo, ei, eio, sm, win, kf, rng, get PAL() { return PAL }, P, post, burst, ring, trail, beam, sphere, pillar, decal, rock, rockBurst, slab, thorn, chain, darkCore, crunch, arrowAt, setArrowModel, enemy, enemies, poseHero, hand, heroFwd, heroRight, placeWeapon, wpt, hero, boneW, screenOf, cam, addParts: n => { partCount += n } };
+const API = { THREE, scene, pool, V, C, TAU, clamp, lerp, eo, ei, eio, sm, win, kf, rng, get PAL() { return PAL }, P, post, burst, ring, trail, beam, sphere, pillar, decal, rock, rockBurst, slab, thorn, chain, afterimage, darkCore, crunch, arrowAt, setArrowModel, enemy, enemies, poseHero, hand, heroFwd, heroRight, placeWeapon, wpt, hero, boneW, screenOf, cam, addParts: n => { partCount += n } };
 export async function init(cls) { await loadAssets(cls); if (cls.preload) await cls.preload(THREE); cls.setup(API); setWay(cls.defaultWay); return API }
 export { API, armour, setSparkle };
