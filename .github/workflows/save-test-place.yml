@@ -52,9 +52,9 @@ jobs:
           set -o pipefail
           python3 tools/ci/roblox_cloud.py download "$TEST_PLACE_ID" base.rbxl
           # models/ = the imported models, exported from Nir's local places (tools/ci/export-models.luau).
-          # --skip-models Orel_: Orel's models use meshes his account owns; RonRonNoa29's place may not
-          # load them (Asta 3, 2.12: rig + weapon meshes refused = invisible). Drop it once they are shared.
-          lune run tools/ci/merge-place base.rbxl code.rbxl merged.rbxl --models models --require-models --skip-models Orel_ \
+          # --skip-models Orel_Props: DeadTree still uses a mesh on Orel's own account (refused = invisible).
+          # Every other Orel_* file points at the LegendsOn group copies since 0ab51f0 (3.12).
+          lune run tools/ci/merge-place base.rbxl code.rbxl merged.rbxl --models models --require-models --skip-models Orel_Props \
             --workspace-attribute SoloLaterStages=true 2>&1 | tee merge.log # Nir's test place only: solo play in arena stages 2-3
       - name: Save to Nir's test place (never published)
         id: save

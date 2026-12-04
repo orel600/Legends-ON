@@ -1,7 +1,11 @@
 {
   "group": 1009357979,
-  "source": "art/creatures/mossback/kfs @ a9b69c0",
+  "source": "art/creatures/mossback/kfs (art/brute-boss-clips)",
   "uploaded": "2026-12-04",
   "BossCataclysmTell": 100535661224335,
-  "BossHeavyWalk": 114033329624367
+  "BossHeavyWalk": 114033329624367,
+  "BossRoar": 123884113008081,
+  "MonsterIdle": 99198683010418,
+  "BossDeath": 81288166682580,
+  "BossHeavyWalkLong": 101692090936104
 }

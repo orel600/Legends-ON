@@ -72,9 +72,9 @@ local ModelSwapConfig = {
 		-- SwordFighterRig; ARI: false here was why the demo showed the plain avatar). Branch only.
 		Warrior = true,
 		Tank = true, -- MAX 3.12: ARI's v2 clips with the approved rods in the hands
-		Archer = false,
-		Mage = false,
-		Assassin = false,
+		Archer = true, -- 4.12: attack clips uploaded (AnimationConfig.AssetIds)
+		Mage = true,
+		Assassin = true,
 	} :: { [string]: boolean },
 
 	-- RIGGED visual-only models (docs/tech/rigged-visuals.md). Per kit; ALL ON (Orel 17.11, after

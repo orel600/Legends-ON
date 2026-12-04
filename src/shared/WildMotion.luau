@@ -41,7 +41,7 @@ export type Leg = {
 }
 
 export type Rig = {
-	kind: string, -- "Wolf" | "Toad" | "Blob"
+	kind: string, -- "Wolf" | "Toad" | "Blob" | "Bird"
 	bones: { RestBone }, -- parents before children; the driven bones and their ancestors (all written)
 	byName: { [string]: RestBone },
 	drive: { string }, -- bones the motion moves (their ancestors are written too: see bones)
@@ -71,6 +71,8 @@ export type State = {
 	death: number?, -- 0..1
 	roar: number?, -- 0..1 (pack leader's war cry / boss roar)
 	side: number, -- -1 or 1: which side it falls on
+	beat: number?, -- 0..1 wing-beat cycle (Bird), advanced by the animator at the current flap rate
+	drop: number?, -- units the body falls by the end of the death (Bird): measured to the ground by the animator
 }
 
 local WildMotion = {}
@@ -138,6 +140,7 @@ local LEGS: { [string]: { { upper: string, lower: string, foot: string, front: b
 		{ upper = "BackUpLeg.R", lower = "BackLowLeg.R", foot = "BackFoot.R", front = false, side = 1 },
 	},
 	Blob = {},
+	Bird = {}, -- it flies: no feet on the ground
 }
 
 local DRIVE: { [string]: { string } } = {
@@ -190,6 +193,21 @@ local DRIVE: { [string]: { string } } = {
 		"BackFoot.R",
 	},
 	Blob = { "Body", "Head", "Head2", "Head3" },
+	-- the Swooper (hyper3d-lowpoly bird rig, 4.12): wings are the arm chains
+	Bird = {
+		"Hips",
+		"Spine2",
+		"Neck",
+		"Head",
+		"LeftArm",
+		"LeftForeArm",
+		"RightArm",
+		"RightForeArm",
+		"Tail1",
+		"Tail2",
+		"LeftUpLeg",
+		"RightUpLeg",
+	},
 }
 
 -- Which rig a skeleton is, from its bone names (nil = not one of ours).
@@ -200,6 +218,8 @@ function WildMotion.kindOf(names: { [string]: boolean }): string?
 		return "Toad"
 	elseif names["Head2"] and names["Head3"] and names["Body"] then
 		return "Blob"
+	elseif names["LeftForeArm"] and names["LeftFrontToeBase"] and names["Tail1"] then
+		return "Bird"
 	end
 	return nil
 end
@@ -727,7 +747,94 @@ local function blob(_rig: Rig, s: State): Pose
 	return pose
 end
 
-local MOTIONS: { [string]: (Rig, State) -> Pose } = { Wolf = wolf, Toad = toad, Blob = blob }
+-- The rest body's nose-up angle (degrees), from the Hips -> Neck line: the bird rig rests tilted.
+local function restPitch(rig: Rig): number
+	local hips, neck = rig.byName["Hips"], rig.byName["Neck"]
+	local d = neck.pos - hips.pos
+	return math.deg(math.atan2(d.Y, math.sqrt(d.X * d.X + d.Z * d.Z)))
+end
+
+-- A wing chain's "up" turn: about the model's forward axis, towards +Y on its own side.
+local function wingUp(rig: Rig, name: string, degrees: number): Vector3
+	local side = if rig.byName[name].pos.X >= 0 then 1 else -1
+	return V(0, 0, degrees * side)
+end
+
+local BIRD_WINGS = { { "LeftArm", "LeftForeArm" }, { "RightArm", "RightForeArm" } }
+
+local function bird(rig: Rig, s: State): Pose
+	local c = WildMotionConfig.Bird
+	local pose = newPose()
+	local rot = pose.rot
+	local t = s.t
+	local w = s.moving
+
+	-- Always flying: the wings beat (faster on the move), the body rises a little on each downstroke.
+	-- The beat is a running cycle (s.beat), not sin(t * hz): with a changing hz and a large t the
+	-- wings jumped many cycles a frame (Asta 4.12: 1133 of 1500 frames had a bone turn over 25 deg).
+	local flap = (s.beat or 0) * TAU
+	local beat = math.sin(flap)
+	local amp = lerp(c.FlapDegrees, c.FlapDegreesMoving, w)
+	local fold = 0 -- 0 open .. 1 swept back (the dive)
+	local a = s.attack
+	local pitchExtra = 0
+	if a then
+		-- the dive: wings sweep back, nose drops, then it pulls up after the hit and beats hard
+		local hit = WildMotionConfig.HitAt.Bird
+		local dive = if a < hit then ease(a / hit) else 1 - ease((a - hit) / (1 - hit))
+		fold = dive
+		pitchExtra = -c.DivePitch * dive
+		amp *= 1 - 0.85 * dive
+	end
+	for _, wing in BIRD_WINGS do
+		local arm, fore = wing[1], wing[2]
+		add(rot, arm, wingUp(rig, arm, beat * amp + c.FoldUp * fold))
+		-- the dive swings the wing back about the up axis (model front = -Z: the tip goes to +Z)
+		local side = if rig.byName[arm].pos.X >= 0 then 1 else -1
+		add(rot, arm, V(0, -side * c.DiveSweep * fold, 0))
+		-- the outer wing trails the beat a little, so it bends like a real wing
+		local lagged = math.sin(flap - 0.9)
+		add(rot, fore, wingUp(rig, fore, lagged * amp * 0.55 - c.FoldDown * fold))
+	end
+	-- head looks around; tail steers
+	add(rot, "Head", V(wander(t * 0.5, 2) * 8, wander(t * 0.4, 6) * 20 * (1 - w * 0.6), 0))
+	add(rot, "Tail1", V(beat * 4, math.clamp(-s.turn * 0.05, -15, 15), 0))
+	add(rot, "Tail2", V(beat * 3, 0, 0))
+	add(rot, "LeftUpLeg", V(c.LegsBack * w, 0, 0))
+	add(rot, "RightUpLeg", V(c.LegsBack * w, 0, 0))
+
+	local level = c.BodyPitch - restPitch(rig)
+	local bank = math.clamp(s.turn * c.BankPerTurn, -c.BankMax, c.BankMax) -- leans into the turn (Asta 4.12)
+	local bob = -beat * c.Bob
+	pose.whole = CFrame.new(V(0, bob, 0))
+		* CFrame.fromEulerAnglesYXZ(math.rad(level + pitchExtra), math.rad(s.lag), math.rad(bank))
+
+	local f = s.flinch
+	if f then
+		local k = if f < 0.2 then f / 0.2 else 1 - ease((f - 0.2) / 0.8)
+		add(rot, "Spine2", V(10 * k, 0, 0))
+		for _, wing in BIRD_WINGS do
+			add(rot, wing[1], wingUp(rig, wing[1], 25 * k))
+		end
+	end
+
+	-- Death: wings go limp and up, it rolls over and drops nose first.
+	local d = s.death
+	if d then
+		local k = ease(d)
+		for _, wing in BIRD_WINGS do
+			rot[wing[1]] = wingUp(rig, wing[1], 50 * k)
+			rot[wing[2]] = wingUp(rig, wing[2], -30 * k)
+		end
+		-- it falls to the ground (gravity-like: slow start), not only tips over in the air
+		local drop = d * d
+		pose.whole = CFrame.new(V(0, -(s.drop or c.DeathDrop) * drop, 0))
+			* CFrame.fromEulerAnglesYXZ(math.rad(level - 50 * k), math.rad(s.lag), math.rad(s.side * 70 * k))
+	end
+	return pose
+end
+
+local MOTIONS: { [string]: (Rig, State) -> Pose } = { Wolf = wolf, Toad = toad, Blob = blob, Bird = bird }
 
 -- Locomotion cycle length (units of ground per full cycle) at this speed (units / second).
 function WildMotion.stride(c: { [string]: any }, speed: number): number

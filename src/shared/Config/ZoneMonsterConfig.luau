@@ -12,6 +12,7 @@ export type Monster = {
 	Height: number, -- studs, feet to top of the model's box
 	Attack: "Slam" | "Swipe",
 	Glow: Glow?, -- optional light carried by one bone (for glowing parts the texture lost)
+	Flame: Flame?, -- optional small fire carried by one bone (a flame the 3D model could not keep)
 }
 
 export type Glow = {
@@ -19,6 +20,14 @@ export type Glow = {
 	Color: Color3,
 	Brightness: number,
 	Range: number, -- studs
+}
+
+export type Flame = {
+	Bone: string, -- the bone it rides on (follows the posed bone)
+	At: Vector3, -- from that bone at rest, as a FRACTION of the monster's height, in the model frame
+	-- (x = the monster's left, y = up, z = front)
+	Size: number, -- flame size in studs at the base
+	Color: Color3,
 }
 
 local ZoneMonsterConfig = {
@@ -76,6 +85,24 @@ local ZoneMonsterConfig = {
 			-- the throat pouch lost its glow in the 3D model: a toxic-green light under the jaw
 			Glow = { Bone = "Head", Color = Color3.fromRGB(120, 255, 90), Brightness = 0.8, Range = 5 },
 		},
+		-- Ember Wastes (4.12): the W8 buffer, a hunched basalt guardian with a gold ward crystal in its chest
+		-- (Meshy 7.1). Replaces the block-built Warder look at Magma Throne.
+		Warder = {
+			Template = "Warder",
+			DisplayName = "Warder",
+			Height = 6.5, -- squat and wide: as tall as Cindermaw, reads heavier
+			Attack = "Slam",
+			-- the ward crystal: a soft gold light from the chest (kept weak, see Bogspitter)
+			Glow = { Bone = "Spine02", Color = Color3.fromRGB(255, 190, 80), Brightness = 0.8, Range = 6 },
+			-- the fire bowl on its back came out of Meshy with no flame: a small particle fire in the bowl.
+			-- At measured in Studio (Asta 3, 4.12): the Meshy head bone sits off centre, to the monster's left.
+			Flame = {
+				Bone = "Head",
+				At = Vector3.new(-0.072, 0.02, -0.08),
+				Size = 1.8,
+				Color = Color3.fromRGB(255, 150, 50),
+			},
+		},
 	} :: { [string]: Monster },
 
 	-- Camp id (WildConfig.Camps) -> creature type -> { monster, height scale }.
@@ -92,6 +119,10 @@ local ZoneMonsterConfig = {
 		MagmaThrone = {
 			W9 = { Monster = "Cindermaw", Scale = 1.2 },
 			W6 = { Monster = "Cindermaw", Scale = 0.9 },
+			W8 = { Monster = "Warder", Scale = 1 },
+			-- night extra: the only W3 left on the block-built Bark Boar look (4.12). Same Charger as on
+			-- the ridge, so players read "this one charges" the same way everywhere.
+			W3 = { Monster = "ThornhideCharger", Scale = 1 },
 		},
 	} :: { [string]: { [string]: { Monster: string, Scale: number } } },
 
@@ -111,6 +142,44 @@ local ZoneMonsterConfig = {
 	BoneWaitSeconds = 0.25,
 	AuthoredArmDropDegrees = 53, -- measured on both rigs the motion was written on (arms below level)
 	BackwardsDot = -0.4, -- moving against its facing more than this: the walk cycle runs in reverse
+
+	-- Real clips (Moon Animator 2, made by Orel's team on the shared 24-bone Meshy rig, 4.12 pilot).
+	-- Only on world bosses (model attribute WildBoss). An empty id = the code motion as before.
+	-- A clip plays INSTEAD of the code pose: while one plays, the code writes no bones.
+	BossClips = {
+		-- clip name -> uploaded animation id (LegendsOn group, Orel's team, 4.12; root pose "char1")
+		AssetIds = {
+			BossHeavyWalk = 114033329624367, -- 1.6 s loop
+			BossCataclysmTell = 100535661224335, -- 2.3 s, fists hit at 1.9 s
+		} :: { [string]: number },
+		HeavyWalk = {
+			Name = "BossHeavyWalk",
+			-- studs / s of the body per stud of height at which the clip plays at speed 1: the planted
+			-- foot covers ~5 studs / s on the 16-stud Mossback at speed 1 (Asta 4.12)
+			NominalSpeedPerHeight = 5 / 16,
+			-- per monster: how far its planted foot travels per cycle vs Mossback's (Asta 4.12: at the same
+			-- clip speed Hoarfang's feet slid ~32 %, Cindervault's ~38 %, so their clip plays faster)
+			StrideScale = {
+				MossbackBrute = 1,
+				Rimeclaw = 0.68,
+				Cindermaw = 0.62,
+			},
+			MinSpeed = 0.6, -- clip speed limits (above MaxSpeed the feet slide a little)
+			MaxSpeed = 3.6, -- Hoarfang / Cindervault need ~3.5 at their pace: check it does not look frantic
+		},
+		CataclysmTell = {
+			Name = "BossCataclysmTell",
+			HitAt = 1.9, -- seconds into the clip where the fists hit the ground (its speed fits the tell)
+			MaxSpeed = 2, -- a shorter tell than this would play it too fast: code pose instead
+		},
+		TellAttribute = "SlamTell", -- the server bumps it when a big ground slam's tell starts
+		TellSecondsAttribute = "SlamTellSeconds",
+		GroundBones = { "LeftFoot", "RightFoot", "LeftToeBase", "RightToeBase" }, -- kept on the ground
+		StaleTellSeconds = 0.4, -- a tell seen later than this (boss was not posed) does not start the clip
+		BlendSeconds = 0.2, -- clip <-> code switches blend from the last drawn pose this long
+		GroundLockMaxPortion = 0.35, -- the ground lock moves the Hips at most this part of the height
+		ControllerWaitSeconds = 1, -- a server-sent AnimationController is waited for this long
+	},
 }
 
 return ZoneMonsterConfig
