@@ -50,6 +50,9 @@ local ArmorSetConfig = {
 	} :: { [string]: string? },
 
 	Folder = "ArmorSets", -- under ServerStorage.Models
+	-- Sets kept as model files in the repo (assets/models/ArmorSets/<Set>.rbxmx, mounted by Rojo here, under
+	-- ServerStorage): looked up first, so the Studio-only ServerStorage.Models stays untouched.
+	TemplatesFolder = "ArmorSetTemplates",
 	ContainerName = "KitArmor", -- the model holding a character's pieces (hidden in first person)
 	CapFollowTag = "ArmorCapFollow", -- CollectionService tag the client's cap follow looks for
 
