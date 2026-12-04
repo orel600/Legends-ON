@@ -131,11 +131,11 @@
 </Properties></Item>
 <Item class="MeshPart" referent="RBX_SG_0008"><Properties>
 <string name="Name">Cape</string>
-<Content name="MeshId"><url>rbxassetid://94217022585351</url></Content>
+<Content name="MeshId"><url>rbxassetid://72033926391427</url></Content>
 <Content name="TextureID"><url>rbxassetid://120662686962216</url></Content>
-<Vector3 name="InitialSize"><X>1.523</X><Y>2.8</Y><Z>0.434</Z></Vector3>
-<Vector3 name="size"><X>1.523</X><Y>2.8</Y><Z>0.434</Z></Vector3>
-<CoordinateFrame name="CFrame"><X>0</X><Y>0.15</Y><Z>1.049</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<Vector3 name="InitialSize"><X>1.3335</X><Y>2.9</Y><Z>0.3698</Z></Vector3>
+<Vector3 name="size"><X>1.3335</X><Y>2.9</Y><Z>0.3698</Z></Vector3>
+<CoordinateFrame name="CFrame"><X>0</X><Y>0.0997</Y><Z>1.0043</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
 <bool name="Anchored">true</bool>
 <bool name="CanCollide">false</bool>
 <bool name="CanTouch">false</bool>
