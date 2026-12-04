@@ -305,6 +305,7 @@ end
 -- An open-world boss (world boss / Gnarlhorn) in a fight near the player: the Boss track.
 local nearBoss = false
 local bossHealth: { [Instance]: number } = setmetatable({}, { __mode = "k" }) :: any -- last seen health
+local bossSeenAt: { [Instance]: number } = setmetatable({}, { __mode = "k" }) :: any -- os.clock() of that sample
 local bossHitAt: { [Instance]: number } = setmetatable({}, { __mode = "k" }) :: any -- os.clock() of its last health drop
 local function wildBossNear(): boolean
 	local at = myPosition()
@@ -321,10 +322,12 @@ local function wildBossNear(): boolean
 			local now = os.clock()
 			if type(health) == "number" then
 				local last = bossHealth[instance]
-				if last and health < last then
+				-- A stale sample (we were in town or far off) says nothing about a fight going on now.
+				if last and health < last and now - (bossSeenAt[instance] or 0) <= 2 then
 					bossHitAt[instance] = now
 				end
 				bossHealth[instance] = health
+				bossSeenAt[instance] = now
 			end
 			local hitAt = bossHitAt[instance]
 			local fighting = type(health) == "number"
