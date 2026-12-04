@@ -661,6 +661,7 @@ RIG_FILES = {'Warrior': 'warrior/anims/kfs/rest_frames_SwordFighterRig.json', 'T
              'Archer': 'archer/anims/rest_frames_ArcherRig.json', 'Mage': 'mage/anims/rest_frames_MageRig.json',
              'Assassin': 'assassin/anims/rest_frames_AssassinRig.json'}
 ANKLE_ABOVE = 0.37
+ANKLE_BY = {'Tank': 0.21}      # QUINN in game 4.12: the Tank's boots dipped 0.13 below the floor at 0.34
 VISUAL = os.environ.get('VISUAL', '1') == '1'
 
 
@@ -675,7 +676,7 @@ def set_rig(cls):
     if len(J) != len(ORDER):
         print(cls, 'rig: missing bones', set(ORDER) - set(J), '- plain R15'); return
     leg = np.linalg.norm(J['LeftFoot'] - J['LeftUpperLeg'])
-    floor = min(J['LeftFoot'][1], J['RightFoot'][1]) - ANKLE_ABOVE * leg / 2.53
+    floor = min(J['LeftFoot'][1], J['RightFoot'][1]) - ANKLE_BY.get(cls, ANKLE_ABOVE * leg / 2.53)
     JOINT = J; O_R = V(0, floor, 0)
     JS = {b: M @ (JOINT[b] - O_R) for b in ORDER}
     ANKLE_H = float(JS['RightFoot'][1])
