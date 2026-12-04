@@ -123,9 +123,11 @@ local ZoneMonsterConfig = {
 		} :: { [string]: number },
 		HeavyWalk = {
 			Name = "BossHeavyWalk",
-			NominalSpeed = 10, -- studs / s of the body at which the clip plays at speed 1 (tune in Studio)
-			MinSpeed = 0.6, -- clip speed limits
-			MaxSpeed = 1.6,
+			-- studs / s of the body per stud of height at which the clip plays at speed 1: the planted
+			-- foot covers ~5 studs / s on the 16-stud Mossback at speed 1 (Asta 4.12)
+			NominalSpeedPerHeight = 5 / 16,
+			MinSpeed = 0.6, -- clip speed limits (above MaxSpeed the feet slide a little)
+			MaxSpeed = 2.4,
 		},
 		CataclysmTell = {
 			Name = "BossCataclysmTell",
@@ -134,7 +136,9 @@ local ZoneMonsterConfig = {
 		},
 		TellAttribute = "SlamTell", -- the server bumps it when a big ground slam's tell starts
 		TellSecondsAttribute = "SlamTellSeconds",
-		Fade = 0.2,
+		StaleTellSeconds = 0.4, -- a tell seen later than this (boss was not posed) does not start the clip
+		BlendSeconds = 0.2, -- clip <-> code switches blend from the last drawn pose this long
+		GroundLockMaxPortion = 0.35, -- the ground lock moves the Hips at most this part of the height
 		ControllerWaitSeconds = 1, -- a server-sent AnimationController is waited for this long
 	},
 }

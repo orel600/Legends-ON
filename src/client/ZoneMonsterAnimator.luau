@@ -10,7 +10,12 @@
 --                        a pack leader's war cry); a model attribute DeathSeconds slows its fall
 -- World bosses can also wear real clips (ZoneMonsterConfig.BossClips, 4.12): a heavy walk instead
 -- of the code walk, and the Cataclysm windup when the server bumps BossClips.TellAttribute. A clip
--- plays INSTEAD of the code pose (the code writes no bones while one plays); no id = code as before.
+-- plays INSTEAD of the code pose; no id = code as before. Asta 4.12 fixes:
+--   * ground lock: Roblox does not scale a clip's Hips translation with the model, so a scaled boss
+--     floats in a crouch. While a clip plays, the Hips are moved so the lowest foot sits at its rest
+--     height (one clip fits every boss size, no re-upload).
+--   * no pops: clips start and stop at once and the code blends from the last drawn pose itself.
+--   * poses are written in PreSimulation, after the Animator's step, so a clip can't overwrite them.
 -- A pose is a rotation delta D per bone in the model frame; with R = the bone's rest rotation in
 -- that frame, Bone.Transform = R^-1 * D * R, so parent deltas carry down the chain.
 
@@ -35,6 +40,11 @@ type Clips = {
 	walk: AnimationTrack?,
 	tell: AnimationTrack?,
 	lastTell: any,
+	tellSpeed: number?, -- set when the server starts a tell: play the windup clip at this speed
+	tellAt: number, -- when it was set (a boss posed late, e.g. far away, skips a stale tell)
+	mode: "code" | "walk" | "tell",
+	feet: { Bone },
+	hips: Bone?,
 }
 
 type Tracked = {
@@ -58,6 +68,8 @@ type Tracked = {
 	distance: number,
 	direction: number, -- 1 walking forwards, -1 backing off
 	clips: Clips?, -- world bosses with uploaded clips only
+	blendStart: number?, -- a switch between clip and code: blend from `blendFrom` to the new pose
+	blendFrom: { [Bone]: CFrame }?,
 }
 
 local ZoneMonsterAnimator = {}
@@ -173,7 +185,27 @@ local function loadClips(model: Model, visual: Instance): Clips?
 	if not walk and not tell then
 		return nil
 	end
-	return { walk = walk, tell = tell, lastTell = model:GetAttribute(BossClips.TellAttribute) }
+	local feet: { Bone } = {}
+	local hips: Bone? = nil
+	for _, descendant in visual:GetDescendants() do
+		if descendant:IsA("Bone") then
+			if descendant.Name == "LeftFoot" or descendant.Name == "RightFoot" then
+				table.insert(feet, descendant)
+			elseif descendant.Name == MonsterMotion.HipsBone then
+				hips = descendant
+			end
+		end
+	end
+	return {
+		walk = walk,
+		tell = tell,
+		lastTell = model:GetAttribute(BossClips.TellAttribute),
+		tellSpeed = nil,
+		tellAt = 0,
+		mode = "code",
+		feet = feet,
+		hips = hips,
+	}
 end
 
 local function track(model: Model)
@@ -236,11 +268,38 @@ local function track(model: Model)
 			distance = math.huge,
 			direction = 1,
 			clips = loadClips(model, visual),
+			blendStart = nil,
+			blendFrom = nil,
 		}
 	end)
 end
 
-local function apply(entry: Tracked, pose: MonsterMotion.Pose)
+-- Blends the pose just set on the bones from the snapshot taken at the last clip / code switch.
+local function blendIn(entry: Tracked, now: number)
+	local start, from = entry.blendStart, entry.blendFrom
+	if not start or not from then
+		return
+	end
+	local k = (now - start) / BossClips.BlendSeconds
+	if k >= 1 then
+		entry.blendStart, entry.blendFrom = nil, nil
+		return
+	end
+	k = k * k * (3 - 2 * k) -- smoothstep
+	for bone, old in from do
+		bone.Transform = old:Lerp(bone.Transform, k)
+	end
+end
+
+local function snapshot(entry: Tracked, now: number)
+	local from: { [Bone]: CFrame } = {}
+	for _, rig in entry.bones do
+		from[rig.bone] = rig.bone.Transform
+	end
+	entry.blendStart, entry.blendFrom = now, from
+end
+
+local function apply(entry: Tracked, pose: MonsterMotion.Pose, now: number)
 	for _, rig in entry.bones do
 		local delta = pose.r[rig.name] + rig.fix
 		local turn = CFrame.fromEulerAnglesYXZ(math.rad(delta.X), math.rad(delta.Y), math.rad(delta.Z))
@@ -249,6 +308,27 @@ local function apply(entry: Tracked, pose: MonsterMotion.Pose)
 			transform = CFrame.new(rig.restInverse * (pose.hips * entry.height)) * transform
 		end
 		rig.bone.Transform = transform
+	end
+	blendIn(entry, now)
+end
+
+-- While a clip plays: move the Hips so the lowest foot is back at its rest height (Bone.WorldPosition
+-- is the rest pose, TransformedWorldCFrame the drawn one). The clip's own Hips drop is not scaled
+-- with the model, so without this a big boss floats in its crouch.
+local function groundLock(entry: Tracked, clips: Clips)
+	local hips = clips.hips
+	if not hips or #clips.feet == 0 then
+		return
+	end
+	local lift = math.huge
+	for _, foot in clips.feet do
+		lift = math.min(lift, foot.TransformedWorldCFrame.Position.Y - foot.WorldPosition.Y)
+	end
+	local limit = entry.height * BossClips.GroundLockMaxPortion
+	lift = math.clamp(lift, -limit, limit)
+	if math.abs(lift) > 0.01 then
+		local offset = hips.WorldCFrame:VectorToObjectSpace(Vector3.new(0, -lift, 0))
+		hips.Transform = CFrame.new(offset) * hips.Transform
 	end
 end
 
@@ -285,10 +365,8 @@ local function step(entry: Tracked, now: number, dt: number)
 				then BossClips.CataclysmTell.HitAt / seconds
 				else 1
 			if tell and not entry.deathStart and speed <= BossClips.CataclysmTell.MaxSpeed then
-				if clips.walk and clips.walk.IsPlaying then
-					clips.walk:Stop(BossClips.Fade)
-				end
-				tell:Play(BossClips.Fade, 1, speed)
+				clips.tellSpeed = speed -- played by pose(), which owns the clip / code switches
+				clips.tellAt = now
 			end
 		end
 	end
@@ -313,30 +391,50 @@ local function pose(entry: Tracked, now: number, dt: number)
 	local clips = entry.clips
 	if clips then
 		local tell, walk = clips.tell, clips.walk
+		local mode: "code" | "walk" | "tell" = "code"
+		local busy = entry.attackStart ~= nil or entry.roarStart ~= nil or entry.flinchStart ~= nil
+		if clips.tellSpeed and now - clips.tellAt > BossClips.StaleTellSeconds then
+			clips.tellSpeed = nil -- too late to land with the hit
+		end
 		if entry.deathStart then
-			-- the code fall takes over from any clip
+			mode = "code" -- the code fall takes over from any clip
+		elseif tell and (clips.tellSpeed ~= nil or (clips.mode == "tell" and tell.IsPlaying)) then
+			mode = "tell"
+		elseif walk and walking and entry.direction > 0 and not busy then
+			mode = "walk"
+		end
+		if mode ~= clips.mode then
+			snapshot(entry, now) -- the last drawn pose: the new one blends in from it
 			for _, clip in { tell, walk } do
 				if clip and clip.IsPlaying then
-					clip:Stop(0.1)
+					clip:Stop(0)
 				end
 			end
-		elseif tell and tell.IsPlaying then
-			return -- the windup clip owns the bones
-		elseif walk then
-			local busy = entry.attackStart ~= nil or entry.roarStart ~= nil or entry.flinchStart ~= nil
-			local useClip = walking and entry.direction > 0 and not busy
-			if useClip then
-				local W = BossClips.HeavyWalk
-				local speed = math.clamp(entry.speed / W.NominalSpeed, W.MinSpeed, W.MaxSpeed)
-				if not walk.IsPlaying then
-					walk:Play(BossClips.Fade, 1, speed)
-				else
-					walk:AdjustSpeed(speed)
+			clips.mode = mode
+		end
+		if mode == "tell" and tell then
+			local speed = clips.tellSpeed
+			if speed then
+				clips.tellSpeed = nil
+				if not tell.IsPlaying then
+					snapshot(entry, now)
 				end
-				return -- the walk clip owns the bones
-			elseif walk.IsPlaying then
-				walk:Stop(BossClips.Fade)
+				tell:Play(0, 1, speed)
 			end
+		elseif mode == "walk" and walk then
+			local W = BossClips.HeavyWalk
+			local nominal = W.NominalSpeedPerHeight * entry.height
+			local speed = math.clamp(entry.speed / nominal, W.MinSpeed, W.MaxSpeed)
+			if not walk.IsPlaying then
+				walk:Play(0, 1, speed)
+			else
+				walk:AdjustSpeed(speed)
+			end
+		end
+		if mode ~= "code" then
+			groundLock(entry, clips) -- the clip owns the bones; only the height is fixed
+			blendIn(entry, now)
+			return
 		end
 	end
 
@@ -389,7 +487,7 @@ local function pose(entry: Tracked, now: number, dt: number)
 		local u = math.min(1, (now - deathStart) / seconds)
 		result = MonsterMotion.blend(result, MonsterMotion.death(u), math.min(1, u * 8))
 	end
-	apply(entry, result)
+	apply(entry, result, now)
 end
 
 local function update(dt: number)
@@ -460,7 +558,8 @@ function ZoneMonsterAnimator.start()
 			entry.flinchStart = os.clock()
 		end
 	end)
-	RunService.RenderStepped:Connect(update)
+	-- PreSimulation runs after the Animator's step: a clip can't overwrite what is written here
+	RunService.PreSimulation:Connect(update)
 end
 
 return ZoneMonsterAnimator
