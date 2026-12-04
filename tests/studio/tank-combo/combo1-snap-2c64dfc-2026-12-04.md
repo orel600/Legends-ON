@@ -27,3 +27,20 @@ Findings:
    or the fade-in), not from the part ARI de-spiked. FAIL for "hit 1 starts with no snap".
 3. Hits 2 and 3 are unchanged (same ids) and still hold their own one-frame forearm flips: 119-120° (C2,
    0.28 s) and 104-125° (C3, 0.45 s). Same fix as Combo1 needed there.
+
+## 1992216 (HeroPose: no Hold under a rigged kit's idle clip + 36 de-spiked ids): combo snap gone; Titan Slam keeps one arm jump
+Setup as above, plus: in Studio the local KeyframeSequence folders (WarriorClips etc.) were renamed for the
+run (`[Anim] Studio: 0 local clips registered`), because `StudioPreferLocalClips` would otherwise play the
+old local Warrior clips over the new ids. Renamed back after. Gates clean on `git archive 1992216`.
+0 `[Anim]` load warnings, 0 client/server errors.
+
+| Check | Result |
+|---|---|
+| a. Tank hits 1-3 from READY idle (rods drawn) | **PASS**. First frames C1 2, 8, 17°; C2 3, 8, 12°; C3 2, 6, 9° (was 41-52° in one frame). Biggest in-clip step: C1 23°, C2 17°, C3 21° (was 106-125°). Chain C1 -> C2 -> C3 plays |
+| a. Warrior hits 1-3 | **PASS**. Hit 1 windup first frame 9°; in-clip max 16-20° on hits 1-2, 32° on hit 3 (no roll flip) |
+| b. Tank draw / holster | **Note**. Holster (5 s after the last action): a 0.08 s crossfade, steps 18, 26, 16, 10°. Drawing into an attack from the holstered idle: the action's 0.06 s fade-in, steps 31-47, 36-40, 29-32° over 3 frames (~115° in 0.05 s), same as the rods jumping from back to fist. No single-frame pop, but quick |
+| c. Charging / Guarding clips | **PASS**. Tank: EarthBreaker charge + release, Guard raise/loop, all steps <= 17°. Warrior: ChargeHold 1°, Guard_Loop 0°, Guard_Raise 18° max in-clip |
+| d. Attack with no clip swings and returns | **PASS**. Tank `/dbg kit Combo TwoHeavy` (no clip): HeroPose swing, RightUpperArm up to 68° off idle, back to 0° at Idle |
+| e. Plain R15 kits | **PASS** (code path): Archer, Mage, Assassin `CharacterAnimator.playsLocomotion` = false, so `clipIdle` is false and Hold is applied as before. Archer shots swing (93° off start) and return within 1° |
+| Every changed attack once | Tank: Hook, Throw, Quake, Bulwark, EarthBreaker release in-clip max 17-20°. **Titan Slam: a 60-92° one-frame arm jump at 0.56-0.57 s (the landing), seen in each of 2 runs**, at the same frame as track 507767968 (stock fall/land) fading and Tank_Idle restarting, so it may be the landing locomotion layering rather than the clip. Parry: NOT TESTED (needs an incoming hit). Warrior: combo, Lunge, Whirlwind charge/release, Guard, Whirl/Cry/Skyfall skills in-clip max 7-33°; Parry NOT TESTED |
+| Starts from idle (fade-in) on other Warrior actions | Lunge, ChargeStart, Guard_Raise and the skill windups move 30-53° per frame for 3-4 frames as they fade in from the idle (0.06 s FadeIn). Not a one-frame snap |
