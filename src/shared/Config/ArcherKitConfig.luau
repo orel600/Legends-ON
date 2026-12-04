@@ -120,7 +120,7 @@ local ArcherKitConfig = {
 		StringName = "BowString",
 		StringTop = "NockTop",
 		StringBottom = "NockBot",
-		StringWidth = 0.05, -- BOB PLACEHOLDER: tune on the phone
+		StringWidth = 0.07, -- BOB PLACEHOLDER: sized for the 5.2-stud Wyvern; tune on the phone
 		StringBrightness = 2,
 	},
 
