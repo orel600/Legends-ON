@@ -784,7 +784,8 @@ function ClassSkillService.start()
 		end
 		areaCentre[player] = areaCentre[player] or {}
 		areaCentre[player][skill.Id] = point
-		fx("ClassArea", { id = skill.Id, at = point, radius = area.Radius, delay = area.Delay })
+		-- attacker: so a class FX module can tell whose area it is (MageFX draws the Mage's)
+		fx("ClassArea", { id = skill.Id, at = point, radius = area.Radius, delay = area.Delay, attacker = model })
 	end)
 
 	for _, level in ClassSkillConfig.UnlockLevels do

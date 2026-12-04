@@ -24,6 +24,7 @@ local ArmorCapFollow = require(script.ArmorCapFollow)
 local StormrendFX = require(script.StormrendFX)
 local WarriorFX = require(script.VFX.WarriorFX)
 local TankFX = require(script.VFX.TankFX)
+local MageFX = require(script.VFX.MageFX)
 local TankArmorFX = require(script.VFX.TankArmorFX)
 local WarriorRestFX = require(script.VFX.WarriorRestFX)
 local HeroPose = require(script.HeroPose)
@@ -136,6 +137,7 @@ startModule("CombatFeedback", CombatFeedback.start)
 startModule("StormrendFX", StormrendFX.start)
 startModule("WarriorFX", WarriorFX.start) -- the rebuilt Warrior effects (WarriorFXConfig.UseNew; off = legacy)
 startModule("TankFX", TankFX.start) -- the Tank's style-C moves (TN1-TN8), wrap colour = armour colourway
+startModule("MageFX", MageFX.start) -- the Mage's picked moves (MG1-MG9 A, neon toon), from the samples' own frames
 startModule("TankArmorFX", TankArmorFX.start) -- the Tank set's sparkles, rune motes and wisps
 startModule("WarriorRestFX", WarriorRestFX.start) -- the Warrior sword at rest, client only, near players only
 startModule("ReadyFeedback", ReadyFeedback.start) -- "not ready" on specials / skills + the phone Special button's cooldown sweep

@@ -1,0 +1,134 @@
+--!strict
+-- The Mage's attack effects: Orel + Nir's picks 4.12.2026, MG1-MG8 style A, MG9 A, set frost, attack look
+-- "anime" = neon toon (picks section 13). Played 1:1 from the samples: every layer is the sample's own
+-- drawing code (art/vfx/class-preview-3d, mage.js + engine.js + motion.js) rendered frame by frame from a
+-- game-style chase camera into transparent flipbook sheets (tools/mage-render). The sheets, anchors and the
+-- sample's body motion are generated into MageFXData; the numbers you tune are here. Logic:
+-- src/client/VFX/MageFX.luau. Client only, cosmetic.
+--
+-- TIMING (Orel 4.12: "motions longer and more natural"; the clips may be slower than the sample): each
+-- move has a sync hit (a time in the sample). The sample runs from the cast up to that hit stretched or
+-- squeezed to land on the game's strike: the clip's "Hit" marker (or its strike phase), else the server's
+-- ActionState "Active" (+ SyncDelay for the delayed areas). After the strike it plays at the sample's own
+-- pace, and so do the sounds and the body motion.
+
+export type Move = {
+	Key: string, -- MageFXData key (MG1...)
+	From: number?, -- sample seconds: play only this part (the combo steps share MG1)
+	To: number?,
+	Sync: number, -- the sample time that lands on the strike
+	SyncDelay: number?, -- seconds after the strike (an area that lands later: the meteor, the well)
+	Target: string?, -- where the target layer goes: "Hit" | "Area" | "Wall" | "Cold" | "Arrival" | "Aim"
+	CasterFixed: boolean?, -- the caster layer stays where the cast began (the blink's departure)
+	Hold: { number }?, -- {from, to} sample seconds looped while the wall stands, then the rest plays
+}
+
+local MageFXConfig = {
+	Enabled = true,
+
+	-- action id -> move. A move plays only when every sheet of its layers has an uploaded image id
+	-- (MageFXData); until then the old look stays (no move is ever left without an effect).
+	Moves = {
+		MageCombo1 = { Key = "MG1", From = 0, To = 1.15, Sync = 0.75 } :: Move,
+		MageCombo2 = { Key = "MG1", From = 1.15, Sync = 1.3 } :: Move,
+		MageWall = { Key = "MG2", Sync = 1.1, Target = "Wall", Hold = { 1.4, 2.15 } } :: Move,
+		MageCold = { Key = "MG3", Sync = 0.7, Target = "Cold" } :: Move,
+		MageCollapse = { Key = "MG4", Sync = 1.4 } :: Move,
+		MageBlink = { Key = "MG5", Sync = 0.62, Target = "Arrival", CasterFixed = true } :: Move,
+		ClassMageMissiles = { Key = "MG6", Sync = 0.95, Target = "Hit" } :: Move,
+		ClassMageWell = { Key = "MG7", Sync = 0.75, SyncDelay = 0.3, Target = "Area" } :: Move,
+		ClassMageMeteor = { Key = "MG8", Sync = 1.7, SyncDelay = 1.0, Target = "Area" } :: Move,
+		-- MG9 Rune Prison: rendered and wired, but no skill and no button (kit size A, docs/concept/
+		-- kit-size-per-class.md). Ready for kit B/C: give a skill this id and it plays.
+		ClassMagePrison = { Key = "MG9", Sync = 1.0, Target = "Aim" } :: Move,
+	} :: { [string]: Move },
+
+	-- The sample's target sits this far ahead of the caster (studs) when the game has no point yet.
+	FallbackTargetStuds = 8.6,
+	-- No strike seen this long after the expected one (a lost marker, an odd state): the cast strikes anyway.
+	StrikeTimeoutSeconds = 1.0,
+
+	-- Set colour -> tint on the sheets (they are rendered in frost, cold white: white = no change).
+	ColorwayAttribute = "ArmorColorway",
+	DefaultColorway = "frost",
+	Tints = {
+		frost = Color3.new(1, 1, 1),
+		amethyst = Color3.fromHex("C77DFF"),
+		astral = Color3.fromHex("6B9BFF"),
+		eclipse = Color3.fromHex("FF5A6E"),
+	} :: { [string]: Color3 },
+
+	-- Billboards. Size and offsets come from the render (MageFXData StudsPerPx at the anchor's depth).
+	-- StudsScale: game studs per sample unit (the sample Mage is 5.5 units tall, the R15 hero ~5.2 studs).
+	StudsScale = 0.95,
+	-- Pull each billboard this many studs toward the camera (resized to look the same), so the floor in
+	-- front of the caster does not hide the circles at her feet.
+	Nearer = 4,
+	MaxDistance = 160,
+
+	-- Body motion from the sample (levitation, glides, spins, lean): on the Mage visual's root weld, local to
+	-- every client. MotionScale scales the offsets (1 = the sample). PlainR15: also move a plain R15 hero
+	-- (Root / Waist joints) when the Mage visual is off.
+	Motion = {
+		Enabled = true,
+		MotionScale = 1,
+		LeanGain = 1,
+		SampleHeight = 5.5,
+		CrouchDrop = 0.13,
+		PlainR15 = false,
+	},
+	-- ARI's natural-pass clips (art/char/sample_moves, 20% slower than the sample, Hit markers on every
+	-- strike; ids from its anim-ids.json). When one of them plays the move, it carries the body (turns,
+	-- lift, crouch) and MageFX only adds its root path (MageFXData Root, from root/<clip>.json, at the
+	-- clip's own time: the local player's HumanoidRootPart is moved along it) and its hide frames (MG5).
+	-- Until a clip is wired to the action, the sample motion above runs on the visual instead.
+	Clip = {
+		MoveRoot = true,
+		RootScale = 1,
+		Ids = {
+			MG1 = 88846120898515,
+			MG2 = 118863555577922,
+			MG3 = 98548010326557,
+			MG4 = 83717105504939,
+			MG5 = 91420478750953,
+			MG6 = 72596774343600,
+			MG7 = 103349535010463,
+			MG8 = 106966609970581,
+		} :: { [string]: number },
+	},
+	-- Afterimages: white ghosts of the real character (motion.js ghosts, pl.core) every Spacing seconds.
+	Ghosts = { Enabled = true, Spacing = 0.04, Gain = 1.4, Fade = 0.2, Color = Color3.new(1, 1, 1) },
+
+	-- Screen: the sample's grade per frame (contrast / brightness / saturation), its two invert frames on
+	-- big hits (ColorCorrection Contrast below -1 inverts the picture), camera punch and shake. Only for the
+	-- local player when involved or within Range.
+	Post = { Enabled = true, Range = 45, Gain = 1 },
+	Invert = { Contrast = -2, Brightness = 0, Saturation = 0 },
+	Camera = { Range = 35, KickBig = 0.55, KickSmall = 0.25, ZoomBig = 0.11, ZoomSmall = 0.05, Decay = 9 },
+	Light = { Enabled = true, Color = Color3.fromHex("BFEAFF"), Brightness = 4, Range = 16, Seconds = 0.35 },
+
+	-- Picked sounds (art/audio/picked-attacks, decisions in /mnt/project-files/sfx-picked/final): the
+	-- wind-up at the cast, the hit at HitAt (sample seconds). Ids: LegendsOn group audio, 0 = silent until
+	-- uploaded (files listed in art/import/mage-fx-ids.json).
+	Sounds = {
+		MG1 = { Windup = 0, Hit = 0, HitAt = 1.3 }, -- MG1_windup_v3, MG1_hit_v3
+		MG2 = { Windup = 0, Hit = 0, HitAt = 1.1 }, -- MG2_windup_v1, MG2_hit_v3
+		MG3 = { Windup = 0, Hit = 0, HitAt = 0.7 }, -- MG3_windup_v2, MG3_hit_v1
+		MG4 = { Windup = 0, Hit = 0, HitAt = 1.4 }, -- MG4_windup_v3, MG4_hit_v1
+		MG5 = { Windup = 0, Hit = 0, HitAt = 0.87 }, -- MG5_windup_v1, MG5_hit_v2
+		MG6 = { Windup = 0, Hit = 0, HitAt = 1.77 }, -- MG6_windup_v3, MG6_hit_v1
+		MG7 = { Windup = 0, Hit = 0, HitAt = 3.0 }, -- MG7_windup_v2, MG7_hit_v1
+		MG8 = { Windup = 0, Hit = 0, HitAt = 1.7 }, -- MG8_windup_v3, MG8_hit_v1
+		MG9 = { Windup = 0, Hit = 0, HitAt = 3.77 }, -- MG9_windup_v2, MG9_hit_v1
+	} :: { [string]: { Windup: number, Hit: number, HitAt: number } },
+	SoundVolume = 0.9,
+	SoundRange = 80,
+
+	-- graphics tiers (SavedQualityLevel; Automatic: phones count as AutomaticPhone). Low: no ghosts, no
+	-- light, no grade (the sheets always play: they are the effect).
+	AutomaticQuality = 6,
+	AutomaticQualityPhone = 3,
+	LowQualityMax = 3,
+}
+
+return MageFXConfig

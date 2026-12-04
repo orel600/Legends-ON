@@ -20,6 +20,7 @@ local SkillSlots = require(ReplicatedStorage.Shared.Combat.SkillSlots)
 local Net = require(ReplicatedStorage.Shared.Net)
 local WarriorFX = require(script.Parent.VFX.WarriorFX)
 local TankFX = require(script.Parent.VFX.TankFX)
+local MageFX = require(script.Parent.VFX.MageFX)
 
 local Fx = ClassSkillConfig.Fx
 local SPARK = "rbxasset://textures/particles/sparkles_main.dds"
@@ -928,6 +929,7 @@ function ClassSkillFX.start()
 				and attacker:IsA("Model")
 				and not WarriorFX.owns(attacker, payload.actionId) -- the rebuilt Warrior skills (WarriorFX)
 				and not TankFX.owns(attacker, payload.actionId) -- the Tank's style-C skills (TankFX)
+				and not MageFX.owns(attacker, payload.actionId) -- the Mage's picked skills (MageFX)
 			then
 				local aim = if typeof(payload.aim) == "Vector3" then payload.aim else nil
 				local target = if typeof(payload.target) == "Instance" and payload.target:IsA("Model")
@@ -941,7 +943,12 @@ function ClassSkillFX.start()
 			return
 		end
 		local k = payload.kind
-		if k == "ClassArea" and type(payload.id) == "string" and typeof(payload.at) == "Vector3" then
+		if
+			k == "ClassArea"
+			and type(payload.id) == "string"
+			and typeof(payload.at) == "Vector3"
+			and not MageFX.owns(payload.attacker, payload.id) -- MageFX draws the Mage's areas
+		then
 			local handler = areaHandlers[payload.id]
 			local def = skillDef(payload.id)
 			if handler and def then
