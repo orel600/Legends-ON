@@ -102,10 +102,10 @@ local VFXLibraryConfig = {
 		EngineSpark = { Id = "rbxasset://textures/particles/sparkles_main.dds" },
 		-- Library textures (vfx-library/SharedTextures, made by us with tools/vfx-library/make_energy_textures.py,
 		-- CC0-equivalent: ours). Upload list: vfx-library/SharedTextures/upload-list.json.
-		EnergyBurst = { Id = "", Grid = "4x4", Fallback = "ImpactFlash" }, -- T_EnergyBurst_4x4: toon spike burst
-		ToonSmoke = { Id = "", Grid = "4x4", Fallback = "Smoke" }, -- T_ToonSmoke_4x4: two-tone cel puffs
-		ImpactLines = { Id = "", Fallback = "StarBurst" }, -- T_ImpactLines: anime radial speed lines
-		ToonRing = { Id = "", Fallback = "Ring" }, -- T_ToonRing: jagged cel shockwave ring
+		EnergyBurst = { Id = "rbxassetid://107030584808628", Grid = "4x4", Fallback = "ImpactFlash" }, -- T_EnergyBurst_4x4: toon spike burst
+		ToonSmoke = { Id = "rbxassetid://139681146865872", Grid = "4x4", Fallback = "Smoke" }, -- T_ToonSmoke_4x4: two-tone cel puffs
+		ImpactLines = { Id = "rbxassetid://84251055797697", Fallback = "StarBurst" }, -- T_ImpactLines: anime radial speed lines
+		ToonRing = { Id = "rbxassetid://119687238440152", Fallback = "Ring" }, -- T_ToonRing: jagged cel shockwave ring
 	} :: { [string]: Texture },
 
 	-- Meshes: the Warrior's v2 set (ARI, Blender). Same ids, read from WarriorFXConfig.

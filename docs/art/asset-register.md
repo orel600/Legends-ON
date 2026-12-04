@@ -8,10 +8,10 @@ Status: `in repo` (source committed), `uploaded` (LegendsOn group id exists), `i
 
 | Asset | Category | Source | Licence | Price | Original location | Modifications | Status |
 |---|---|---|---|---|---|---|---|
-| T_EnergyBurst_4x4 | Energy | made by us, `tools/vfx-library/make_energy_textures.py` | ours | 0 | `vfx-library/SharedTextures/` | none | in repo, upload pending |
-| T_ToonSmoke_4x4 | Shared | made by us (same script) | ours | 0 | `vfx-library/SharedTextures/` | none | in repo, upload pending |
-| T_ImpactLines | Shared | made by us (same script) | ours | 0 | `vfx-library/SharedTextures/` | none | in repo, upload pending |
-| T_ToonRing | Shared | made by us (same script) | ours | 0 | `vfx-library/SharedTextures/` | none | in repo, upload pending |
+| T_EnergyBurst_4x4 | Energy | made by us, `tools/vfx-library/make_energy_textures.py` | ours | 0 | `vfx-library/SharedTextures/` | v2: alpha kept off the cell edges (seam fix) | uploaded v1 107030584808628; v2 re-upload pending |
+| T_ToonSmoke_4x4 | Shared | made by us (same script) | ours | 0 | `vfx-library/SharedTextures/` | none | uploaded 139681146865872 |
+| T_ImpactLines | Shared | made by us (same script) | ours | 0 | `vfx-library/SharedTextures/` | none | uploaded 84251055797697 |
+| T_ToonRing | Shared | made by us (same script) | ours | 0 | `vfx-library/SharedTextures/` | none | uploaded 119687238440152 |
 | Warrior textures (Spark, Shard, Glow, Ring, StarBurst, Smoke, SlashGradient, CrackDecal, FB_ImpactFlash, FB_SlashSmear, FB_ParryX, FB_GuardRipple) | Shared | made by ARI (procedural) | ours | 0 | `assets/vfx/warrior/textures` | library reuses them through `VFXLibraryConfig` | uploaded, in game |
 | LightningFork 4x4, HexShell | Energy | ARI (bac512e) | ours | 0 | Warrior textures | none | uploaded, in game |
 | Tank textures (glow, runecircle, runes 4x4, smoke 4x4) | Shared | made by us, `art/vfx/tank-c/textures/make_textures.py` | ours | 0 | `art/vfx/tank-c/textures` | none | uploaded, in game |

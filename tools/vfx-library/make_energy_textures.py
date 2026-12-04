@@ -65,7 +65,7 @@ def energy_burst():
         t = i / 15
         grow = 1 - (1 - min(1, t / 0.45)) ** 3
         R = 0.18 + 0.62 * grow
-        edge = R * (0.62 + spikes * (1 - 0.5 * t))
+        edge = np.minimum(R * (0.62 + spikes * (1 - 0.5 * t)), 0.9)  # keep alpha off the cell edge (no seams)
         body = r < edge
         core = r < edge * (0.55 - 0.45 * t)
         band = r < edge * 0.82
