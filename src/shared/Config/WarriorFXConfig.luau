@@ -393,6 +393,39 @@ local WarriorFXConfig = {
 			-- Client-only post pulse for the PARRIER only (the screen darkens, WN6), never permanent.
 			Pulse = { Seconds = 0.35, Brightness = -0.3, Contrast = 0.35, Saturation = -0.45, TintColor = "Parry" },
 		},
+		-- A hit the Warrior TAKES unguarded (QUINN 4.12 / Orel's no-old-VFX rule: it replaces the generic
+		-- HitConfirm + HitFlash on him). Particles, a ground ring (mesh + tween), a light (none at low
+		-- quality), a red flash on him and, on his own screen only, a short dark-red pulse. No new SFX.
+		Taken = {
+			Flash = { Count = 1, Size = 3.5, Color = "Fury", Lifetime = 0.12 },
+			Sparks = { Count = 8, Size = 0.7, Color = "Fury", Color2 = "Dark", Speed = 22, Lifetime = 0.28 },
+			Shards = { Count = 4, Size = 0.6, Color = "Dark", Speed = 16, Rise = -30, Lifetime = 0.35 },
+			Ring = {
+				Color = "Fury",
+				Outline = "Dark",
+				From = 1.5,
+				To = 6,
+				Seconds = 0.18,
+				Thickness = 0.2,
+				Start = 0.2,
+			},
+			Light = { Brightness = 1.2, Range = 8, Color = "Fury", Seconds = 0.1 },
+			HitFlash = { Seconds = 0.12, Color = "Fury", FillTransparency = 0.35 },
+			Sounds = { "HitBody" }, -- the existing Warrior hit take (no new SFX)
+			SoundsBelowLive = 3, -- skipped while 3+ Warrior sounds play (half of Budget.SoundsAtOnce)
+			Pulse = {
+				Name = "WarriorTakenPulse",
+				Seconds = 0.2,
+				Brightness = -0.08,
+				Contrast = 0.15,
+				Saturation = -0.2,
+				TintColor = "Fury",
+			},
+		},
+		-- Damage over time on the Warrior (burns, wall ticks): only this flash per tick, no sound.
+		TakenTick = {
+			HitFlash = { Seconds = 0.08, Color = "Fury", FillTransparency = 0.6 },
+		},
 		Pierce = { -- WN4: a white flash and a red cut line on the enemy
 			Flash = { Count = 1, Size = 6, Color = "Core", Lifetime = 0.14 },
 			Sparks = { Count = 12, Size = 0.9, Color = "Core", Color2 = "Fury", Speed = 44, Lifetime = 0.3 },

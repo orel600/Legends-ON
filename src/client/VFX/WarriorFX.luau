@@ -31,6 +31,7 @@ local AnimationConfig = require(ReplicatedStorage.Shared.Config.AnimationConfig)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
 local CharacterAnimator = require(script.Parent.Parent.CharacterAnimator)
+local HeroPose = require(script.Parent.Parent.HeroPose)
 local Flipbook = require(script.Parent.WarriorFlipbook)
 local FlipCfg = require(ReplicatedStorage.Shared.Config.WarriorFlipbookConfig)
 local Layers = require(script.Parent.WarriorLayers)
@@ -128,7 +129,27 @@ function WarriorFX.ownsHit(payload: { [string]: any }): boolean
 	if WarriorFX.owns(payload.attacker, payload.actionId) then
 		return true
 	end
-	return payload.hitType == "blocked" and kitOf(payload.target) == "Warrior" and WarriorFX.useNew()
+	if kitOf(payload.target) ~= "Warrior" or not WarriorFX.useNew() then
+		return false
+	end
+	-- a blocked hit on his guard, or (since 4.12) any other hit he takes: the "Taken" effect
+	return payload.hitType ~= "parried"
+end
+
+-- True when WarriorFX draws (or deliberately replaces) the flash for this hit, so CombatFeedback's
+-- generic HitFlash stays off (Orel's no-old-VFX rule, QUINN 4.12): every hit ON a Warrior (Taken,
+-- TakenTick, or his guard's own effect), and every non-tick hit of an owned Warrior action. A Warrior
+-- hit WarriorFX does not play (a gear burn tick, an unowned action) keeps the generic flash.
+function WarriorFX.ownsFlash(payload: { [string]: any }): boolean
+	if not WarriorFX.useNew() then
+		return false
+	end
+	if kitOf(payload.target) == "Warrior" then
+		return true
+	end
+	return payload.lingering ~= true
+		and typeof(payload.hitPos) == "Vector3"
+		and WarriorFX.owns(payload.attacker, payload.actionId)
 end
 
 local function quality(): (number, boolean)
@@ -580,8 +601,13 @@ local function pulse(spec: any)
 		return
 	end
 	local seconds = spec.Seconds / timeScale()
+	local name = spec.Name or "WarriorParryPulse"
+	local old = camera:FindFirstChild(name)
+	if old then
+		old:Destroy() -- one pulse of a kind at a time: five blows in a frame never darken five times over
+	end
 	local effect = Instance.new("ColorCorrectionEffect")
-	effect.Name = "WarriorParryPulse"
+	effect.Name = name
 	effect.Brightness = spec.Brightness or 0
 	effect.Contrast = spec.Contrast
 	effect.Saturation = spec.Saturation
@@ -635,23 +661,51 @@ local function shake(spec: any, at: Vector3)
 	end)
 end
 
--- The hit target lights up white for a moment (WN2). One Highlight per hit, removed right after.
+-- The hit target lights up for a moment (WN2: white; spec.Color for the hit he takes). ONE Highlight
+-- per target: a new hit re-arms it (QUINN 4.12: a combo stacked 6 on one dummy).
+local flashOf: { [Model]: { highlight: Highlight, tween: Tween?, token: number } } = setmetatable({}, { __mode = "k" }) :: any
+
 local function hitFlash(spec: any, target: Instance?)
 	if not spec or typeof(target) ~= "Instance" or not target:IsA("Model") then
 		return
 	end
+	local model = target :: Model
 	local seconds = spec.Seconds / timeScale()
-	local highlight = Instance.new("Highlight")
-	highlight.Name = "WarriorHitFlash"
-	highlight.FillColor = Cfg.Colors.Core
-	highlight.OutlineColor = Cfg.Colors.Core
-	highlight.FillTransparency = 0.2
+	local tint = if spec.Color then color(spec.Color) else Cfg.Colors.Core
+	local fill = spec.FillTransparency or 0.2
+	local entry = flashOf[model]
+	if not entry or not entry.highlight.Parent then
+		local highlight = Instance.new("Highlight")
+		highlight.Name = "WarriorHitFlash"
+		highlight.DepthMode = Enum.HighlightDepthMode.Occluded
+		highlight.Adornee = model
+		highlight.Parent = model
+		entry = { highlight = highlight, tween = nil, token = 0 }
+		flashOf[model] = entry
+	end
+	local live = entry :: { highlight: Highlight, tween: Tween?, token: number }
+	local highlight = live.highlight
+	if live.tween then
+		live.tween:Cancel()
+	end
+	highlight.FillColor = tint
+	highlight.OutlineColor = tint
+	highlight.FillTransparency = fill
 	highlight.OutlineTransparency = 0
-	highlight.DepthMode = Enum.HighlightDepthMode.Occluded
-	highlight.Adornee = target
-	highlight.Parent = target
-	TweenService:Create(highlight, TweenInfo.new(seconds), { FillTransparency = 1, OutlineTransparency = 1 }):Play()
-	Debris:AddItem(highlight, seconds + Cfg.Budget.CleanupSlackSeconds)
+	local tween =
+		TweenService:Create(highlight, TweenInfo.new(seconds), { FillTransparency = 1, OutlineTransparency = 1 })
+	live.tween = tween
+	live.token += 1
+	local token = live.token
+	tween:Play()
+	task.delay(seconds + Cfg.Budget.CleanupSlackSeconds, function()
+		if live.token == token then
+			highlight:Destroy()
+			if flashOf[model] == live then
+				flashOf[model] = nil
+			end
+		end
+	end)
 end
 
 type Context = { attacker: Instance?, target: Instance? }
@@ -709,7 +763,10 @@ local function impact(recipeName: string, at: Vector3, forLocal: boolean, ctx: C
 	end
 	shake(recipe.Shake, at)
 	hitFlash(recipe.HitFlash, if ctx then ctx.target else nil)
-	local sounds = playLayers(recipe.Sounds or {}, at, if ctx then ctx.attacker else nil)
+	-- (a recipe with SoundsBelowLive stays quiet while the kit is that loud: a swarm hitting the
+	-- Warrior never takes the slots of his own swings)
+	local quiet = recipe.SoundsBelowLive ~= nil and liveSounds >= recipe.SoundsBelowLive
+	local sounds = if quiet then 0 else playLayers(recipe.Sounds or {}, at, if ctx then ctx.attacker else nil)
 	Debris:AddItem(holder, longest / timeScale() + Cfg.Budget.CleanupSlackSeconds)
 	if logging() then
 		print(
@@ -1406,11 +1463,33 @@ end
 
 local function onHit(payload: { [string]: any })
 	local hitPos = payload.hitPos
+	if
+		payload.lingering == true
+		and kitOf(payload.target) == "Warrior"
+		and WarriorFX.useNew()
+		and not WarriorFX.owns(payload.attacker, payload.actionId)
+	then
+		hitFlash(Cfg.Impacts.TakenTick.HitFlash, payload.target) -- a damage tick: the flash only
+		return
+	end
 	if not WarriorFX.ownsHit(payload) then
 		return
 	end
 	if payload.hitType == "blocked" then
 		return -- the block already played on "Guarded" (also when a barrier then took the rest to 0)
+	end
+	if not WarriorFX.owns(payload.attacker, payload.actionId) then
+		-- a hit the Warrior TAKES (not his own blow): the new "Taken" effect, pulse on his screen only
+		local target = payload.target :: Model
+		HeroPose.atImpact(payload, function() -- with the attacker's blade, as the generic flash was
+			impact(
+				"Taken",
+				hitPos,
+				target == Players.LocalPlayer.Character,
+				{ attacker = payload.attacker, target = target }
+			)
+		end)
+		return
 	end
 	local _, impactName = recipesFor(payload.actionId)
 	local recipe = if payload.hitType == "crit" then "Heavy" else impactName
@@ -1441,6 +1520,9 @@ local function onHit(payload: { [string]: any })
 	end
 	if recipe and not Layers.legacyOff() then
 		impact(recipe, hitPos, false, { attacker = payload.attacker, target = payload.target })
+	elseif recipe then
+		local spec = Cfg.Impacts[recipe] -- no flipbook loaded: at least the target's flash
+		hitFlash(if spec then spec.HitFlash else nil, payload.target)
 	end
 end
 
