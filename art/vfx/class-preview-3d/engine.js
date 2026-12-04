@@ -408,5 +408,5 @@ export function renderIdle(st, t, ctx2d, orbit = 0, dist = 11.5) {
   flushFrame(); composer.render(); const c = ctx2d.canvas; ctx2d.drawImage(renderer.domElement, 0, 0, c.width, c.height); return partCount;
 }
 const API = { THREE, scene, pool, V, C, TAU, clamp, lerp, eo, ei, eio, sm, win, kf, rng, get PAL() { return PAL }, P, post, burst, ring, trail, beam, sphere, pillar, decal, rock, rockBurst, slab, thorn, chain, darkCore, crunch, arrowAt, setArrowModel, enemy, enemies, poseHero, hand, heroFwd, heroRight, placeWeapon, wpt, hero, boneW, screenOf, cam, addParts: n => { partCount += n } };
-export async function init(cls) { await loadAssets(cls); cls.setup(API); setWay(cls.defaultWay); return API }
+export async function init(cls) { await loadAssets(cls); if (cls.preload) await cls.preload(THREE); cls.setup(API); setWay(cls.defaultWay); return API }
 export { API, armour, setSparkle };

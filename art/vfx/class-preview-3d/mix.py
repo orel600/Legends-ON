@@ -97,14 +97,14 @@ MOVES = {
  'AR8': (4.0, lambda st: S('t_charge_rumble', 0, .3, 1.6) + arrow(.4, st) + X(wind(3, 8), .7, .4) + sum([X(click(.015), 1 + k * .08, .25) for k in range(24)], []) + sum([HIT('archer', h, st, False, i) for i, h in enumerate([1.1, 1.6, 2.1])], []) + X(rev(CL['w_whirl_charge'], .45), 2.6, .5) + HIT('archer', 3.05, st, True, 5) + X(thump(55, 22, .9), 3.05, .7)),
  },
  'mage': {
-  'MG1': (2.3, lambda st: S('w_swing_light', .22, .5, .9) + S('w_lightning', .34, .45, 1.2) + HIT('mage', .36, st, False) + S('w_swing_heavy', .72, .5, .9) + S('w_lightning', .84, .6, 1) + HIT('mage', .86, st, True)),
-  'MG2': (3.2, lambda st: S('t_charge_rumble', .05, .7, 1.1) + X(chime(1.2, 440, 2), .3, .25) + S('t_earth_slam', 1.06, .6, 1.2) + HIT('mage', 1.08, st, True) + X(flame(1.8, 3), 1.1, .35) + S('t_block', 2.05, .5, 1.1) + HIT('mage', 2.05, st, False, 1)),
-  'MG3': (2.6, lambda st: S('w_swing_light', .36, .4, .8) + X(whoosh(.3, .05, .5, 2), .38, .5) + HIT('mage', .62, st, True) + X(glass(1.2, 4), .66, .35) + S('t_stun', .8, .35, 1.2)),
-  'MG4': (3.2, lambda st: S('t_charge_rumble', .05, .8, .9) + X(rev(CL['w_whirl_charge'], 1.2), .1, .6) + S('w_whirl_release', 1.28, .7, .9) + S('t_finisher_slam', 1.3, .7, 1.05) + HIT('mage', 1.3, st, True) + HIT('mage', 1.36, st, False, 2)),
-  'MG5': (2.0, lambda st: X(rev(CL['t_acc_void'], .3), .06, .5) + X(zap(.3, 500), .36, .4) + X(whoosh(.25, .2, .9, 3), .36, .5) + SIG['mage'][st](.48, .8, 3) + X(thump(140, 60, .2), .48, .5)),
-  'MG6': (2.6, lambda st: X(chime(.8, 660, 1), .5, .3) + sum([X(zap(.25, 400 + i * 80), .5 + i * .1, .25) + HIT('mage', h, st, i == 2, i) for i, h in enumerate([.85, 1.02, 1.2])], [])),
-  'MG7': (3.4, lambda st: S('w_swing_light', .45, .4, .8) + HIT('mage', .7, st, True) + X(rev(CL['t_titan_spin'], 1.5), .8, .45) + X(wind(2.2, 5), .8, .4) + X(thump(40, 25, 2.0), .75, .35)),
-  'MG8': (3.6, lambda st: S('t_charge_rumble', .1, .5, .8) + X(flame(1.0, 6), .5, .3) + X(whoosh(.95, .01, .25, 7), .5, .8) + S('t_earth_slam', 1.43, .9, .9) + S('t_finisher_slam', 1.45, .8, .85) + HIT('mage', 1.45, st, True) + X(flame(1.8, 8), 1.6, .4) + X(sizzle(1.8, 8), 1.7, .3)),
+  'MG1': (2.7, lambda st: X(chime(.6, 520, 1), .1, .2) + X(zap(.25, 500), .5, .35) + X(whoosh(.3, .1, .8, 2), .52, .5) + HIT('mage', .75, st, False) + X(rev(CL['t_acc_rune'], .5), .8, .35) + S('w_lightning', 1.28, .55, 1.1) + HIT('mage', 1.3, st, True) + X(glass(1.0, 4), 1.62, .4) + HIT('mage', 1.62, st, False, 1)),
+  'MG2': (3.5, lambda st: S('t_charge_rumble', .05, .7, 1.1) + X(chime(1.2, 440, 2), .25, .25) + S('t_earth_slam', 1.08, .6, 1.2) + HIT('mage', 1.1, st, True) + X(flame(1.8, 3), 1.15, .3) + S('t_block', 2.2, .5, 1.1) + HIT('mage', 2.2, st, False, 1) + X(glass(1.0, 5), 2.85, .4) + HIT('mage', 2.85, st, False, 2)),
+  'MG3': (3.1, lambda st: S('w_swing_light', .4, .4, .8) + X(whoosh(.3, .05, .5, 2), .42, .5) + HIT('mage', .7, st, True) + X(chime(1.0, 880, 3), .9, .25) + S('t_stun', 1.3, .35, 1.2) + X(glass(1.2, 4), 2.35, .45) + HIT('mage', 2.35, st, False, 1)),
+  'MG4': (3.4, lambda st: S('t_charge_rumble', .05, .8, .9) + X(rev(CL['w_whirl_charge'], 1.3), .1, .6) + S('w_whirl_release', 1.38, .7, .9) + S('t_finisher_slam', 1.4, .7, 1.05) + HIT('mage', 1.4, st, True) + HIT('mage', 1.55, st, False, 2) + X(glass(1.0, 6), 2.4, .4) + HIT('mage', 2.4, st, False, 3)),
+  'MG5': (2.3, lambda st: X(rev(CL['t_acc_void'], .3), .1, .5) + X(zap(.3, 500), .5, .4) + X(whoosh(.25, .2, .9, 3), .5, .5) + SIG['mage'][st](.62, .8, 3) + X(thump(140, 60, .2), .62, .5)),
+  'MG6': (2.8, lambda st: X(chime(.8, 660, 1), .55, .3) + sum([X(zap(.25, 400 + i * 80), h - .05, .25) + HIT('mage', h, st, False, i) for i, h in enumerate([.95, 1.1, 1.25])], []) + S('w_lightning', 1.73, .5, 1) + HIT('mage', 1.75, st, True, 3)),
+  'MG7': (3.7, lambda st: S('w_swing_light', .45, .4, .8) + HIT('mage', .75, st, False) + X(rev(CL['t_titan_spin'], 1.8), .85, .45) + X(wind(2.2, 5), .8, .4) + X(thump(40, 25, 2.0), .8, .3) + S('t_earth_slam', 2.98, .7, 1.0) + S('t_finisher_slam', 3.0, .6, .9) + HIT('mage', 3.0, st, True, 1) + X(glass(1.0, 7), 3.05, .35)),
+  'MG8': (3.9, lambda st: S('t_charge_rumble', .1, .5, .8) + X(chime(.8, 330, 6), .25, .25) + X(whoosh(.85, .01, .25, 7), .85, .8) + S('t_earth_slam', 1.68, .9, .9) + S('t_finisher_slam', 1.7, .8, .85) + HIT('mage', 1.7, st, True) + X(flame(2.0, 8), 1.9, .4) + X(sizzle(1.8, 8), 2.0, .3)),
  },
  'assassin': {
   'AS1': (2.2, lambda st: sum([S('w_swing_light', h - .1, .45, 1.3 + .05 * (i % 2)) + HIT('assassin', h, st, i == 3, i) for i, h in enumerate([.3, .55, .8, 1.05])], [])),
@@ -117,7 +117,7 @@ MOVES = {
  },
 }
 HITS = {'AR1': [(.5, 0), (.86, 0), (1.62, 1)], 'AR2': [(1.32, 0), (1.4, 0), (1.5, 1), (2.25, 0)], 'AR3': [(.78, 0), (2.3, 1)], 'AR4': [(.95, 0), (1.45, 0), (1.95, 0), (2.55, 1)], 'AR5': [(.62, 0), (1.25, 1)], 'AR6': [(.66, 1), (.98, 0)], 'AR7': [(.86, 1), (1.5, 0), (2.1, 1)], 'AR8': [(1.1, 0), (1.6, 0), (2.1, 0), (3.05, 1)],
-        'MG1': [(.36, 0), (.86, 1)], 'MG2': [(1.08, 1), (2.05, 0)], 'MG3': [(.62, 1)], 'MG4': [(1.3, 1)], 'MG5': [(.48, 0)], 'MG6': [(.85, 0), (1.02, 0), (1.2, 1)], 'MG7': [(.7, 1)], 'MG8': [(1.45, 1)],
+        'MG1': [(.75, 0), (1.3, 1), (1.62, 0)], 'MG2': [(1.1, 1), (2.2, 0), (2.85, 0)], 'MG3': [(.7, 1), (2.35, 0)], 'MG4': [(1.4, 1), (1.55, 0), (2.4, 0)], 'MG5': [(.62, 0)], 'MG6': [(.95, 0), (1.1, 0), (1.25, 0), (1.75, 1)], 'MG7': [(.75, 0), (3.0, 1)], 'MG8': [(1.7, 1)],
         'AS1': [(.3, 0), (.55, 0), (.8, 0), (1.05, 1)], 'AS2': [(1.05, 1)], 'AS3': [(.32, 1)], 'AS4': [(.62, 0)], 'AS5': [(.42, 0), (1.3, 1)], 'AS6': [(.62, 1)], 'AS7': [(.75, 1)]}
 def duck(out, mid):  # a short dip right before each contact: the hit reads louder
     e = np.ones(len(out), np.float32)

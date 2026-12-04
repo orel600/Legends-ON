@@ -10,7 +10,7 @@ CLS = {
    lead='הקשת, גרסה 3: קשת הדרקון שבחרת, ו-3 חיצים לבחירה, וכל מתקפה בנויה מכמה מכניקות (טעינה, פיצול, חדירה, ריקושט, משיכה, מלכודת, אזור ומכה סופית), עם אפקטים בתלת-ממד אמיתי ומצלמה שזזה. הצבע של הקשת: כחול ספיר עם לבן.'),
  'mage': dict(he='המכשף', title='Mage FX options', accent='#5d6b80', accent2='#e6f4ff', bg='#040507', panel='#0d0f14', line='#232836', set=('mage/armor_starmantle', 'Starmantle'),
    weapons={'staff': 'mage/char_mage_staff.fbx'}, n=8,
-   lead='המכשף: הצבע שלו הוא לבן קר עם שחור, כדי שלא יתבלבל עם הסגול של הטנק, התכלת של הלוחם והכחול של הקשת. לכל מהלך שלושה סגנונות באותו צבע.'),
+   lead='המכשף, גרסה 2: רונות מאותיות עבריות עתיקות (כתב עברי קדום וכתב המגילות) ומילים כמו אור, אש, ברק וכח, על גבי 3 מעגלי הקסם שבחרת. הכל בתלת-ממד: מעגלים בשכבות שמסתובבים, לוחות אותיות שנדלקים, מסתובבים ומתנפצים. הצבע לבן קר עם שחור. לכל מהלך 3 סגנונות.'),
  'assassin': dict(he='המתנקש', title='Assassin FX options', accent='#ff1a2e', accent2='#ff6070', bg='#070304', panel='#140a0c', line='#3a161c', set=('assassin/armor_nightfang', 'Nightfang'),
    weapons={'bladeL': 'assassin/char_assassin_blade_l.fbx', 'bladeR': 'assassin/char_assassin_blade_r.fbx'}, n=7,
    lead='המתנקש: הצבע שלו הוא אדום ושחור, הכי הרבה שחור ואדום כמו שביקשת. לכל מהלך שלושה סגנונות באותו צבע.'),
@@ -61,6 +61,11 @@ for key, c in CLS.items():
                 if os.path.exists(os.path.join(AV, 'ARROW-%s.%s' % (k, ext))): shutil.copy(os.path.join(AV, 'ARROW-%s.%s' % (k, ext)), d)
             acards += '<figure class="card"><video src="ARROW-%s.mp4" poster="ARROW-%s.jpg" controls loop playsinline preload="metadata" style="width:100%%;aspect-ratio:16/10;display:block;background:#07080d"></video><figcaption class="cap"><b>חץ %s</b><div><h3>%s</h3><p>%s</p></div></figcaption></figure>' % (k, k, k, anames[k][0], anames[k][1])
         extra += '<section class="box"><h2>3 חיצים לבחירה, לקשת הדרקון</h2><p class="note">כל סרטון: קודם החץ מסתובב, ואז יריה מהקשת עם שובל ופגיעה (עם סאונד). ליבה שחורה, שוליים בצבע הסט. 200 עד 270 משולשים לחץ, בתקציב של טלפון. אפשר גם להחליף חץ על הדמות בכפתורים למטה.</p><div class="grid">' + acards + '</div></section>\n'
+    if key == 'mage':
+        shutil.copytree(os.path.join(HERE, 'circles', 'orel3'), os.path.join(d, 'circles', 'orel3'), dirs_exist_ok=True)
+        SB = '/mnt/project-files/mage/circles/side-by-side.jpg'
+        if os.path.exists(SB): shutil.copy(SB, os.path.join(d, 'circles-side-by-side.jpg'))
+        extra = '<section class="box"><h2>3 מעגלי הקסם שבחרת, בנויים מחדש</h2><p class="note">משמאל המקור מהדף ששלחת, באמצע הקווים החדשים (וקטור, 2048 פיקסל), מימין הגרסה הזוהרת. במשחק הם נצבעים בצבע הסט, שלוש שכבות בגבהים שונים מסתובבות זו נגד זו, עולות ומתנפצות, עם האותיות העבריות מעליהן. רק למכשף.</p><img src="circles-side-by-side.jpg" alt="original vs rebuilt" style="width:100%;border-radius:10px;display:block"></section>'
     html = html.replace('{{EXTRA}}', extra)
     for k, v in {'TITLE': c['title'], 'HE': c['he'], 'ACCENT': c['accent'], 'ACCENT2': c['accent2'], 'BG': c['bg'], 'PANEL': c['panel'], 'LINE': c['line'], 'LEAD': c['lead'], 'N': str(c['n']), 'KEY': key, 'ASSETS': json.dumps(assets)}.items(): html = html.replace('{{' + k + '}}', v)
     open(os.path.join(d, 'index.html'), 'w', encoding='utf8').write(html)
