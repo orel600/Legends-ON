@@ -1,7 +1,8 @@
 --!strict
 -- Music per zone + victory/defeat stings + UI sounds (Gauche). Client only, never sends anything.
 -- Zone: Boss while a Boss-role creature of the run lives, else the stage's track while a run is on
--- (Stage_Number, from AudioConfig.StageZones), else the player's Zone (Town / TownNight / Meadow). Tracks crossfade; between waves the fight
+-- (Stage_Number, from AudioConfig.StageZones), else the player's Zone (Town / TownNight; outside the walls
+-- Forest near camps or at night, Road elsewhere, Boss near an alive open-world boss). Tracks crossfade; between waves the fight
 -- track plays quieter; a sting ducks the music while it plays.
 -- UI sounds: MusicDirector.playUi(name) for other HUD modules, plus coin gains, forge levels and
 -- wave starts heard here from the server's attributes / StageEvents. N (AudioConfig.MuteKey) mutes the music.
@@ -23,11 +24,15 @@ local CustomAudioIds = require(ReplicatedStorage.Shared.Config.CustomAudioIds)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
+local WildConfig = require(ReplicatedStorage.Shared.Config.WildConfig)
 local WorldZones = require(ReplicatedStorage.Shared.WorldZones)
 local Settings = require(script.Parent.Settings)
 local RunView = require(script.Parent.RunView)
 
 type Track = AudioConfig.Track
+
+-- Tracks of the open world outside the walls: switching among these crossfades slower (OpenWorld.FadeSeconds).
+local OPEN_WORLD: { [string]: boolean } = { Forest = true, Road = true, Meadow = true }
 
 local MusicDirector = {}
 
@@ -233,21 +238,104 @@ do
 	end
 end
 
+local function isNight(): boolean
+	if townClock and type(townClock.isNight) == "function" then
+		local ok, night = pcall(townClock.isNight, game:GetService("Lighting").ClockTime)
+		return ok and night == true
+	end
+	return false
+end
+
+local function myPosition(): Vector3?
+	local character = Players.LocalPlayer.Character
+	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+	return if root and root:IsA("BasePart") then root.Position else nil
+end
+
+local function flatDistance(a: Vector3, b: Vector3): number
+	return Vector2.new(a.X - b.X, a.Z - b.Z).Magnitude
+end
+
+-- Open world (Nir 4.12): the forest camps' fires (camps inside Frostfang / Ember keep that zone's music).
+local forestCamps: { Vector3 }? = nil
+local function campFires(): { Vector3 }
+	if not forestCamps then
+		local list = {}
+		for _, camp in WildConfig.Camps do
+			if WorldZones.zoneAt(camp.Position) == nil then
+				table.insert(list, camp.Position)
+			end
+		end
+		forestCamps = list
+	end
+	return forestCamps :: { Vector3 }
+end
+
+-- Outside the walls: Forest near a camp (with a wider leave edge) or at night, else Road. Holds a pick
+-- for MinSwitchSeconds so walking along a camp's edge never ping-pongs the music.
+local meadowPick: string? = nil
+local meadowPickedAt = -math.huge
+local function meadowTrack(): string
+	local cfg = AudioConfig.OpenWorld
+	local want = "Road"
+	if cfg.NightForest and isNight() then
+		want = "Forest"
+	else
+		local at = myPosition()
+		if at then
+			local reach = if meadowPick == "Forest" then cfg.ForestLeave else cfg.ForestEnter
+			for _, spot in campFires() do
+				if flatDistance(at, spot) <= reach then
+					want = "Forest"
+					break
+				end
+			end
+		elseif meadowPick then
+			want = meadowPick -- respawning: keep what plays
+		end
+	end
+	if want ~= meadowPick and (meadowPick == nil or os.clock() - meadowPickedAt >= cfg.MinSwitchSeconds) then
+		meadowPick = want
+		meadowPickedAt = os.clock()
+	end
+	local pick = meadowPick or want
+	return if hasSource(AudioConfig.Music[pick]) then pick else "Meadow" -- until our ids are in
+end
+
+-- An alive open-world boss (world boss / Gnarlhorn) near the player: its fight gets the Boss track.
+local nearBoss = false
+local function wildBossNear(): boolean
+	local at = myPosition()
+	if not at then
+		return nearBoss
+	end
+	local reach = if nearBoss then AudioConfig.OpenWorld.BossLeave else AudioConfig.OpenWorld.BossEnter
+	local found = false
+	for _, instance in CollectionService:GetTagged(CombatConfig.Tag) do
+		if instance:IsA("Model") and instance:GetAttribute("WildBoss") == true then
+			local health = instance:GetAttribute(CombatConfig.HealthAttribute)
+			if (type(health) ~= "number" or health > 0) and flatDistance(at, instance:GetPivot().Position) <= reach then
+				found = true
+				break
+			end
+		end
+	end
+	nearBoss = found
+	return found
+end
+
 local function outOfRunZone(): string
 	local zone = Players.LocalPlayer:GetAttribute("Zone")
+	if zone ~= "Town" and wildBossNear() then
+		return "Boss"
+	end
 	if zone == "Meadow" then
-		return "Meadow"
+		return meadowTrack()
 	end
 	if WorldZones.isWorldZone(zone) then
 		return if hasSource(AudioConfig.Music[zone]) then zone else "Meadow" -- its own track once it has one
 	end
-	if townClock and type(townClock.isNight) == "function" then
-		local ok, night = pcall(townClock.isNight, game:GetService("Lighting").ClockTime)
-		if ok and night then
-			return "TownNight"
-		end
-	end
-	return "Town"
+	return if isNight() then "TownNight" else "Town"
 end
 
 local function currentZone(): string
@@ -332,10 +420,14 @@ function MusicDirector.start()
 		if newZone == zone then
 			return
 		end
+		local fade = if OPEN_WORLD[newZone] and (zone == nil or OPEN_WORLD[zone])
+			then AudioConfig.OpenWorld.FadeSeconds
+			else AudioConfig.CrossfadeSeconds
 		zone = newZone
 		for _, entry in playing do
 			if not entry.bed then
 				entry.target = 0
+				entry.fade = fade
 			end
 		end
 		local track = AudioConfig.Music[newZone]
@@ -346,6 +438,10 @@ function MusicDirector.start()
 			local sound = resolve(track, music, true)
 			if sound and zone == newZone then
 				start(track, sound, false)
+				local entry = playing[sound]
+				if entry then
+					entry.fade = fade
+				end
 			end
 		end)
 	end
