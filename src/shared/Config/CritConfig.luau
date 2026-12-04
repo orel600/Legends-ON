@@ -20,9 +20,9 @@ local CritConfig = {
 	TiltDegrees = 0, -- the sample pops straight
 	Pop = { From = 1.25, Seconds = 0.2 }, -- the sample's 1 + 0.25 e^(-14 t)
 	-- The burst: the sample's own frames (tools/class-fx-render bake_nir.cjs, assets/fx/N10/) at the
-	-- target's chest, played by SampleFlipbook. "" = not uploaded: the old sparks play instead.
+	-- target's chest, played by SampleFlipbook. LegendsOn group images.
 	Burst = {
-		Images = { "", "" }, -- N10_Crit_0.png, N10_Crit_1.png
+		Images = { "rbxassetid://117335371621250", "rbxassetid://135030405942667" }, -- N10_Crit_0/1.png
 		Mirrors = {},
 		Cols = 3,
 		CellW = 341,
