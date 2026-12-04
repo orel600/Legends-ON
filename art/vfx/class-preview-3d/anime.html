@@ -7,7 +7,7 @@ window.CLS_ASSETS=Object.assign(T,W,{rig:'a/char_'+c+'_rig.fbx'});</script>
 <script type="module">
 import * as E from './engine.js'; import { CLASSES, bind } from './anime.js';
 const c=new URLSearchParams(location.search).get('c')||'warrior'; const cls=CLASSES[c];
-const api=await E.init(cls); window.TOON=bind(cls,api);
+const api=await E.init(cls); window.TOON=bind(cls,api); if(cls.bowOptions) cls.bowOptions.set('C'); // Orel picked bow C (Wyvern) 12-04
 const ctx=document.getElementById('cv').getContext('2d');
 window.__card=(st,t)=>E.renderCard('AN',st,t,ctx); window.E=E; window.CLS=cls;
 document.title='ready';
