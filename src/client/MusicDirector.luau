@@ -302,7 +302,7 @@ local function meadowTrack(): string
 	return if hasSource(AudioConfig.Music[pick]) then pick else "Meadow" -- until our ids are in
 end
 
--- An alive open-world boss (world boss / Gnarlhorn) near the player: its fight gets the Boss track.
+-- An open-world boss (world boss / Gnarlhorn) in a fight near the player: the Boss track.
 local nearBoss = false
 local function wildBossNear(): boolean
 	local at = myPosition()
@@ -313,8 +313,13 @@ local function wildBossNear(): boolean
 	local found = false
 	for _, instance in CollectionService:GetTagged(CombatConfig.Tag) do
 		if instance:IsA("Model") and instance:GetAttribute("WildBoss") == true then
+			-- Only once its fight is on (hurt, alive): an idle boss nearby keeps the zone's own music (Asta 3, 4.12).
 			local health = instance:GetAttribute(CombatConfig.HealthAttribute)
-			if (type(health) ~= "number" or health > 0) and flatDistance(at, instance:GetPivot().Position) <= reach then
+			local maxHealth = instance:GetAttribute(CombatConfig.MaxHealthAttribute)
+			local fighting = type(health) == "number"
+				and health > 0
+				and (type(maxHealth) ~= "number" or health < maxHealth)
+			if fighting and flatDistance(at, instance:GetPivot().Position) <= reach then
 				found = true
 				break
 			end

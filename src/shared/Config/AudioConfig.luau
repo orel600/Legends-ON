@@ -101,7 +101,7 @@ local AudioConfig = {
 		NightForest = true, -- at night the whole meadow is monster land: Forest everywhere outside the walls
 		MinSwitchSeconds = 8, -- Forest <-> Road switch at most this often
 		FadeSeconds = 4, -- crossfade between open-world tracks (slower than the 2.5 s default: a mood change)
-		-- An alive open-world boss (world boss or Gnarlhorn, attribute WildBoss) this close: the Boss track.
+		-- An open-world boss (world boss or Gnarlhorn, attribute WildBoss) this close and hurt (its fight is on): the Boss track.
 		BossEnter = 110,
 		BossLeave = 150,
 	},
