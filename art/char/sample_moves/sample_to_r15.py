@@ -183,6 +183,7 @@ STEP_T = 0.22         # a step takes this long
 STEP_H = 0.32         # foot lift at the middle of a step (studs)
 STEP_DIST = 0.55      # a planted foot steps when its natural spot drifts this far (studs) ...
 STEP_YAW = math.radians(35)   # ... or the body turns this far from the foot
+DROP_CAP = float(os.environ.get('DROP_CAP', '0.15'))   # any-body safety: max pelvis drop while a foot stands (studs)
 KNEE_MAX = 0.93       # legs never straighter than this share of their length (soft knees: the pelvis drops instead)
 SHIFT = 0.16          # the pelvis moves toward the standing foot while the other steps
 ANT, ANT_T = 0.35, (0.30, 0.04)    # anticipation: a counter-move before each hit (weight, window before the hit)
@@ -576,9 +577,20 @@ def build(mv, cls, retime=None):
         lift[i] = max(0.0, 0.05 - low) if any(plan[i][s][0] == 'air' for s in ('Left', 'Right')) else 0.0
     from_max = lambda x, r: np.array([max(x[max(0, i - r):i + r + 1]) for i in range(len(x))])
     drop = smooth(from_max(drop, 4), 3); lift = smooth(from_max(lift, 4), 3); shx = smooth(shx, 3); shz = smooth(shz, 3)
+    # any-body safety (Orel 4.12, "he walks in the air"): the heroes are the players' own avatars, so a crouch made by
+    # lowering LowerTorso floats the feet on longer legs. While a foot stands, the pelvis stays within
+    # [-DROP_CAP, 0] of its rest height (the knees bend only that much), blended by how grounded the feet are.
+    fix = np.zeros(n)
+    for i, rg in enumerate(rigs):
+        g = max(plan[i][s][4] for s in ('Left', 'Right'))
+        if g <= 0:
+            continue
+        y = rg.root[1] + lift[i] - drop[i]                    # the pelvis offset from rest this frame would have
+        fix[i] = g * (min(0.0, max(-DROP_CAP, y)) - y)
+    fix = smooth(fix, 2)
     feet_err = 0.0
     for i, rg in enumerate(rigs):
-        rg.root = rg.root + V(shx[i], lift[i] - drop[i], shz[i]); rg.fk()
+        rg.root = rg.root + V(shx[i], lift[i] - drop[i] + fix[i], shz[i]); rg.fk()
         w = V(trk[i][0], 0, trk[i][1])
         for s in ('Left', 'Right'):
             mode, tgt, yaw, _, gwi = plan[i][s]

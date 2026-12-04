@@ -3,7 +3,7 @@
   "tree": {
     "$className": "DataModel",
     "Workspace": {
-      "$className": "Workspace", "$attributes": { "LeftLabel": "AS6 before", "RightLabel": "AS6 after: arm swings" },
+      "$className": "Workspace", "$attributes": { "LeftLabel": "AS6 before", "RightLabel": "AS6 after: plan d + arm + feet" },
       "Baseplate": { "$className": "Part", "$properties": { "Anchored": true, "Size": [80, 1, 80], "Position": [0, -0.5, 0], "Color": [0.62, 0.64, 0.66], "Material": "SmoothPlastic" } }
     },
     "Lighting": { "$className": "Lighting", "$properties": { "ClockTime": 14 } },
