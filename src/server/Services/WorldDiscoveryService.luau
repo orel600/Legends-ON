@@ -443,7 +443,9 @@ local function placeOnJoin(player: Player, character: Model)
 					task.wait(0.5)
 					local now = rootOf(player)
 					if now and Vector3.new(now.Position.X - from.X, 0, now.Position.Z - from.Z).Magnitude > 4 then
-						RewardService.notify(player, fill(Cfg.Text.WelcomeBack, { name = entry.point.Name }))
+						-- calm: the client holds it until the Daily Reward card and story lines are gone
+						local text = fill(Cfg.Text.WelcomeBack, { name = entry.point.Name })
+						Remotes.fireClient("StageEvent", player, "Notice", { text = text, calm = true })
 						return
 					end
 				end

@@ -141,6 +141,10 @@ local UiConfig = {
 		TutorialMaxWidth = 300,
 		MaxQueued = 3, -- Asta 3.12 (20 notices in 24 s): past this many waiting, the oldest is dropped
 		BusySeconds = 1.8, -- each notice's time on screen while more are waiting (else 4 s)
+		-- "calm" notices (Welcome back): shown once no menu, Daily Reward card or story line has been up
+		-- for this long (PR 238 check: the daily card covered it, and it sat right under Maren's line)
+		CalmClearSeconds = 2.5,
+		CalmMaxWaitSeconds = 120, -- never held longer than this
 	},
 
 	-- Every HUD ScreenGui gets a UIScale: screen short side / ReferenceShortSide, clamped, times the

@@ -16,6 +16,7 @@ local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 local UiKit = require(script.Parent.UiKit)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
 local RunView = require(script.Parent.RunView)
+local HudVisibility = require(script.Parent.HudVisibility)
 
 local Notices = UiConfig.Notices
 local BANNER_SECONDS = 3
@@ -27,6 +28,49 @@ local function attr(name: string): any
 		return RunView.state() -- a run only shows for its own players (audit 2.12)
 	end
 	return ReplicatedStorage:GetAttribute(name)
+end
+
+-- A "calm" notice (payload.calm, e.g. Welcome back) is not one to read through a card: it waits until
+-- no menu, Daily Reward card or story line has been up for CalmClearSeconds (Asta, PR 238 check 4.12:
+-- the daily card covered it, and in another run it sat right under Elder Maren's line).
+local function cardsUp(): boolean
+	local gui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	if not gui then
+		return false
+	end
+	if HudVisibility.modalOpen() then
+		return true
+	end
+	local daily = gui:FindFirstChild("DailyCard")
+	local card = if daily then daily:FindFirstChild("Card") else nil
+	if card and card:IsA("GuiObject") and card.Visible then
+		return true
+	end
+	local story = gui:FindFirstChild("StoryCard")
+	if story then
+		if story:GetAttribute("Busy") == true then
+			return true
+		end
+		for _, child in story:GetChildren() do
+			if child:IsA("GuiObject") and child.Visible then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+local function waitForCalm()
+	local clearSince = os.clock()
+	local giveUpAt = os.clock() + Notices.CalmMaxWaitSeconds
+	while os.clock() < giveUpAt do
+		if cardsUp() then
+			clearSince = os.clock()
+		elseif os.clock() - clearSince >= Notices.CalmClearSeconds then
+			return
+		end
+		task.wait(0.2)
+	end
 end
 
 local function label(parent: Instance, size: UDim2, position: UDim2, textSize: number): TextLabel
@@ -137,7 +181,7 @@ function StageHud.start()
 		bannerUntil = os.clock() + BANNER_SECONDS
 	end
 
-	Net.getEvent("StageEvent").OnClientEvent:Connect(function(kind: any, payload: any)
+	local function onEvent(kind: any, payload: any)
 		if type(payload) ~= "table" then
 			return
 		end
@@ -162,6 +206,12 @@ function StageHud.start()
 			end
 		elseif kind == "StageCleared" then
 			showBanner(`{payload.name} cleared! {payload.nextName} is next`)
+		elseif kind == "Notice" and type(payload.text) == "string" and payload.calm == true and not payload.calmed then
+			task.spawn(function()
+				waitForCalm()
+				payload.calmed = true
+				onEvent(kind, payload)
+			end)
 		elseif kind == "Notice" and type(payload.text) == "string" then
 			-- server message for this player only (forge, run summary): shown at once on the hint line,
 			-- so a banner sent at the same moment (e.g. "Stage 1 cleared!") does not hide it
@@ -194,7 +244,8 @@ function StageHud.start()
 				end
 			)
 		end
-	end)
+	end
+	Net.getEvent("StageEvent").OnClientEvent:Connect(onEvent)
 
 	local readyRequest = Net.getEvent("ReadyRequest")
 	UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
