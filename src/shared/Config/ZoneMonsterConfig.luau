@@ -12,6 +12,7 @@ export type Monster = {
 	Height: number, -- studs, feet to top of the model's box
 	Attack: "Slam" | "Swipe",
 	Glow: Glow?, -- optional light carried by one bone (for glowing parts the texture lost)
+	Flame: Flame?, -- optional small fire carried by one bone (a flame the 3D model could not keep)
 }
 
 export type Glow = {
@@ -19,6 +20,14 @@ export type Glow = {
 	Color: Color3,
 	Brightness: number,
 	Range: number, -- studs
+}
+
+export type Flame = {
+	Bone: string, -- the bone it rides on (follows the posed bone)
+	At: Vector3, -- from that bone at rest, as a FRACTION of the monster's height, in the model frame
+	-- (x = the monster's left, y = up, z = front)
+	Size: number, -- flame size in studs at the base
+	Color: Color3,
 }
 
 local ZoneMonsterConfig = {
@@ -76,6 +85,24 @@ local ZoneMonsterConfig = {
 			-- the throat pouch lost its glow in the 3D model: a toxic-green light under the jaw
 			Glow = { Bone = "Head", Color = Color3.fromRGB(120, 255, 90), Brightness = 0.8, Range = 5 },
 		},
+		-- Ember Wastes (4.12): the W8 buffer, a hunched basalt guardian with a gold ward crystal in its chest
+		-- (Meshy 7.1). Replaces the block-built Warder look at Magma Throne.
+		Warder = {
+			Template = "Warder",
+			DisplayName = "Warder",
+			Height = 6.5, -- squat and wide: as tall as Cindermaw, reads heavier
+			Attack = "Slam",
+			-- the ward crystal: a soft gold light from the chest (kept weak, see Bogspitter)
+			Glow = { Bone = "Spine02", Color = Color3.fromRGB(255, 190, 80), Brightness = 0.8, Range = 6 },
+			-- the fire bowl on its back came out of Meshy with no flame: a small particle fire in the bowl.
+			-- At measured in Studio (Asta 3, 4.12): the Meshy head bone sits off centre, to the monster's left.
+			Flame = {
+				Bone = "Head",
+				At = Vector3.new(-0.072, 0.02, -0.08),
+				Size = 1.8,
+				Color = Color3.fromRGB(255, 150, 50),
+			},
+		},
 	} :: { [string]: Monster },
 
 	-- Camp id (WildConfig.Camps) -> creature type -> { monster, height scale }.
@@ -92,6 +119,10 @@ local ZoneMonsterConfig = {
 		MagmaThrone = {
 			W9 = { Monster = "Cindermaw", Scale = 1.2 },
 			W6 = { Monster = "Cindermaw", Scale = 0.9 },
+			W8 = { Monster = "Warder", Scale = 1 },
+			-- night extra: the only W3 left on the block-built Bark Boar look (4.12). Same Charger as on
+			-- the ridge, so players read "this one charges" the same way everywhere.
+			W3 = { Monster = "ThornhideCharger", Scale = 1 },
 		},
 	} :: { [string]: { [string]: { Monster: string, Scale: number } } },
 

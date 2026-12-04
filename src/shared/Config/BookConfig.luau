@@ -96,7 +96,7 @@ local BookConfig = {
 				e("Rimeclaw", "Rimeclaw", "Creature", { "Rimeclaw" }, "Hunts in Frostfang Peaks"),
 				e("Swooper", "Swooper", "Creature", { "W4" }, "Dives at the Frozen Spire"),
 				e("Cindermaw", "Cindermaw", "Creature", { "Cindermaw" }, "Burns in the Ember Wastes"),
-				e("Warder", "Warder", "Creature", { "W8" }, "Guards the Magma Throne"),
+				e("Warder", "Warder", "Creature", { "Warder", "W8" }, "Guards the Magma Throne"),
 			},
 		},
 		{
