@@ -15,6 +15,7 @@ local RunService = game:GetService("RunService")
 
 local Cfg = require(ReplicatedStorage.Shared.Config.WarriorFlipbookConfig)
 local Kits = require(ReplicatedStorage.Shared.Kits)
+local GroundSheet = require(script.Parent.GroundSheet)
 
 local WarriorFlipbook = {}
 
@@ -32,6 +33,14 @@ export type Options = {
 	anchorPx: { number }?, -- another sheet pixel to put on `at` (default the spec's AnchorPx)
 	nearer: number?, -- studs toward the camera, so it draws over another effect at the same spot
 	hidden: boolean?, -- run the clock and the Events only (another system draws the picture)
+	-- Clip-driven timing (specs with HitAt, the sheet second where the recorded hit lands): start at
+	-- startAt (sheet seconds) and, until the caller sets sync.hitClock (the clip's hit, os.clock()),
+	-- hold just before HitAt; from then on the sheet runs from HitAt at that moment. So a slower or
+	-- faster clip keeps the recorded hit on the clip's hit (Orel 12-04: VFX follow the clip timing).
+	startAt: number?,
+	sync: { hitClock: number? }?,
+	-- the hero's facing: a spec with Ground lays its floor sheet flat on the floor along it
+	look: Vector3?,
 }
 
 local function complete(list: { string }?): boolean
@@ -73,10 +82,16 @@ function WarriorFlipbook.forAction(actionId: string, isLast: boolean): string?
 	local step = string.match(actionId, Cfg.Combo.Pattern)
 	local name: string? = nil
 	if step then
-		name = if isLast
+		local slot: { string } = if isLast
 			then Cfg.Combo.Finisher
 			elseif (tonumber(step) or 1) % 2 == 1 then Cfg.Combo.Odd
 			else Cfg.Combo.Even
+		for _, candidate in slot do -- the first one whose sheets are uploaded
+			if WarriorFlipbook.has(candidate) then
+				name = candidate
+				break
+			end
+		end
 	else
 		for _, rule in Cfg.Strikes do
 			if string.match(actionId, rule.Pattern) and picked(rule.Pick) then
@@ -103,6 +118,33 @@ function WarriorFlipbook.goesLeft(from: Vector3, to: Vector3): boolean
 	local a = camera:WorldToViewportPoint(from)
 	local b = camera:WorldToViewportPoint(to)
 	return b.X < a.X - 2
+end
+
+-- A spec's floor sheet (spec.Ground): GroundSheet on the floor under the effect, Offset (sample studs:
+-- forward, right) from the billboard's anchor, scaled to the game's knight (Orel 12-04).
+local function groundLayer(spec: any, at: Vector3, look: Vector3): GroundSheet.Sheet?
+	local ground = spec.Ground
+	local gspec = if ground then WarriorFlipbook.spec(ground.Effect) else nil
+	local flat = look * Vector3.new(1, 0, 1)
+	if not ground or not gspec or flat.Magnitude < 0.01 then
+		return nil
+	end
+	local forward = flat.Unit
+	local scale = Cfg.KnightStuds / ground.SampleHeroStuds
+	local over = at + forward * (ground.Offset[1] * scale) + forward:Cross(Vector3.yAxis) * (ground.Offset[2] * scale)
+	local floor = GroundSheet.floor(over)
+	if not floor then
+		return nil
+	end
+	return GroundSheet.make(
+		ground.Effect,
+		gspec,
+		WarriorFlipbook.studsPerPx(ground.Effect),
+		floor,
+		forward,
+		Cfg.GroundTurnDegrees,
+		Cfg.MaxDistance
+	)
 end
 
 -- Plays `name`; returns a stop function (nil when the effect has no sheets).
@@ -160,7 +202,11 @@ function WarriorFlipbook.play(name: string, options: Options): (() -> ())?
 		image.Parent = gui
 		table.insert(images, image)
 	end
+	local groundSheet: GroundSheet.Sheet? = nil
 	local function show(frame: number)
+		if groundSheet then
+			groundSheet.show(frame)
+		end
 		local cell = frame % spec.PerSheet
 		local id = sheets[frame // spec.PerSheet + 1]
 		local rect =
@@ -185,6 +231,14 @@ function WarriorFlipbook.play(name: string, options: Options): (() -> ())?
 	end
 	place(options.at)
 	local fired: { [number]: boolean } = {}
+	local startAt = options.startAt or 0
+	local sync = options.sync
+	local hitAt: number = spec.HitAt or 0
+	for i, event in spec.Events do
+		if event.At < startAt then
+			fired[i] = true -- (before this start: not played)
+		end
+	end
 	local start = os.clock()
 	local shown = -1
 	local connection: RBXScriptConnection
@@ -193,9 +247,26 @@ function WarriorFlipbook.play(name: string, options: Options): (() -> ())?
 			connection:Disconnect()
 		end
 		holder:Destroy()
+		if groundSheet then
+			groundSheet.destroy()
+		end
 	end
 	local function step()
-		local elapsed = (os.clock() - start) * options.timeScale
+		local now = os.clock()
+		local elapsed = startAt + (now - start) * options.timeScale
+		if sync then
+			if sync.hitClock then
+				elapsed = hitAt + (now - sync.hitClock) * options.timeScale
+			elseif elapsed > hitAt - 1 / spec.Fps then
+				-- waiting for the clip's hit: hold the frame before it (a strike that never comes
+				-- - a cancel - is stopped by the caller; MaxHoldSeconds is the safety net)
+				if elapsed - hitAt > Cfg.MaxHoldSeconds then
+					stop()
+					return
+				end
+				elapsed = hitAt - 1 / spec.Fps
+			end
+		end
 		if options.onEvent then
 			for i, event in spec.Events do
 				if not fired[i] and elapsed >= event.At then
@@ -230,9 +301,12 @@ function WarriorFlipbook.play(name: string, options: Options): (() -> ())?
 			show(frame)
 		end
 	end
+	if options.look and not options.hidden then -- (made last: nothing after it can strand the part)
+		groundSheet = groundLayer(spec, options.at, options.look)
+	end
 	connection = RunService.RenderStepped:Connect(step)
 	-- the first cell now, without events (an event error here would orphan the loop)
-	show(first)
+	show(first + math.floor(startAt * spec.Fps))
 	return stop
 end
 

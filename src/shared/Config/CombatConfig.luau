@@ -60,6 +60,9 @@ export type MovementDef = {
 	Duration: number, -- seconds; keep Windup >= Duration
 	Height: number, -- arc height for Leap, 0 for Dash
 	StartDelay: number?, -- seconds into the windup before the move starts (e.g. a charger's telegraph)
+	-- Leap only: the arc's shape, height * (1 - |2a - 1| ^ Hang). 2 = a plain parabola (default);
+	-- higher = a flatter top (hang time) and a faster drop into the landing.
+	Hang: number?,
 	Direction: ("Aim" | "Backward")?, -- Backward = away from where the user faces (the archer's escape)
 	ToTarget: boolean?, -- go to where the lock-on target stood when the action STARTED (baitable), capped at Distance
 }
@@ -92,6 +95,11 @@ export type GrabDef = {
 	ReleaseRecovery: number, -- holder's recovery after a release
 	MaxCarryDistance: number, -- the held target never moves further than this from where it was grabbed
 	LiftHeight: number, -- studs above its standing height while held (0 = on the ground)
+	PullDelay: number?, -- pull only: the target hangs on the hook this long before the yank starts
+	PullArc: number?, -- pull only: studs the target rises mid-pull (sin arc), 0/nil = flat
+	-- pull only: the yank's ease-in power (alpha ^ this: it starts slow and slams in); nil = ease in-out
+	PullEasePower: number?,
+	LiftSeconds: number?, -- pull only: after the pull, rises to LiftHeight over this long (nil = at once)
 }
 
 export type HookDef = {
@@ -203,6 +211,7 @@ local CombatConfig = {
 	-- Idle | Windup | Active | Recovery | Charging | Guarding | Grabbing | Grabbed | Reviving
 	-- | Stunned | KnockedDown | Downed | Dead, on every combatant model.
 	ActionStateAttribute = "ActionState",
+	ChargeActionAttribute = "ChargeAction", -- the action being charged (set at each charge start)
 	-- Cooldown_<ActionId> = server time (workspace:GetServerTimeNow()) when the action is ready again.
 	CooldownAttributePrefix = "Cooldown_",
 	GrabbedByAttribute = "GrabbedBy", -- name of the holder while Grabbed

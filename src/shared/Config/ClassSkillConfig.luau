@@ -161,7 +161,9 @@ local Skills: { SkillDef } = {
 		Color = Color3.fromRGB(255, 120, 40),
 		Action = {
 			DisplayName = "Titan Slam",
-			Windup = 0.55,
+			-- Orel 12-04 ("the jump is disappointing too"): a higher leap with hang time. +0.15 windup,
+			-- within the L30 long-cooldown cap (clip-hit-timing.md: +0.15 max, cooldown >= 15 s).
+			Windup = 0.7,
 			Active = 0.1,
 			Recovery = 0.45,
 			Cooldown = 18,
@@ -173,9 +175,9 @@ local Skills: { SkillDef } = {
 			Shape = { Kind = "AreaBox", Size = Vector3.new(20, 10, 20) },
 			Guardable = true,
 			LockOn = false,
-			Movement = { Kind = "Leap", Distance = 16, Duration = 0.45, Height = 7, StartDelay = 0.05 },
+			Movement = { Kind = "Leap", Distance = 16, Duration = 0.6, Height = 10, StartDelay = 0.08, Hang = 3.5 },
 			Knockdown = 1.0,
-			TellSeconds = 0.55,
+			TellSeconds = 0.7,
 		},
 		Effects = {
 			VsExposed = { Multiplier = 1.5 },
@@ -337,7 +339,7 @@ local Skills: { SkillDef } = {
 		Color = Color3.fromRGB(140, 230, 255),
 		Action = {
 			DisplayName = "Arrow Storm",
-			Windup = 0.3,
+			Windup = 0.45, -- L30 telegraph (+0.15, option d, clip-hit-timing.md)
 			Active = 0.1,
 			Recovery = 0.35,
 			Cooldown = 18,
@@ -421,7 +423,7 @@ local Skills: { SkillDef } = {
 		Color = Color3.fromRGB(255, 110, 40),
 		Action = {
 			DisplayName = "Meteor",
-			Windup = 0.35,
+			Windup = 0.5, -- L30 telegraph (+0.15, option d, clip-hit-timing.md)
 			Active = 0.05,
 			Recovery = 0.35,
 			Cooldown = 20,
@@ -510,7 +512,7 @@ local Skills: { SkillDef } = {
 		Color = Color3.fromRGB(255, 40, 70),
 		Action = {
 			DisplayName = "Death Mark",
-			Windup = 0.3,
+			Windup = 0.45, -- L30 telegraph (+0.15, option d, clip-hit-timing.md)
 			Active = 0.05,
 			Recovery = 0.3,
 			Cooldown = 16,
