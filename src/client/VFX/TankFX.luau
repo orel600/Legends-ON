@@ -918,7 +918,12 @@ end
 
 local function onStateChanged(character: Model)
 	local actionId = pending[character]
-	if actionId and character:GetAttribute(CombatConfig.ActionStateAttribute) == "Active" then
+	local state = character:GetAttribute(CombatConfig.ActionStateAttribute)
+	-- A hook that CATCHES goes Active and, in the same server frame, Grabbing (resolveHook runs at
+	-- activeAt and GrabService.grab begins "Grabbing"), so the client only ever sees Windup -> Grabbing
+	-- and the hook's beam + TN5 clip never played (QUINN 4.12: TN5 only at the throw).
+	local struck = state == "Active" or (state == "Grabbing" and actionId ~= nil and Cfg.Moves[actionId] == "TN5_Hook")
+	if actionId and struck then
 		pending[character] = nil
 		strike(character, actionId)
 	end
