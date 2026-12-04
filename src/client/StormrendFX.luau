@@ -864,9 +864,11 @@ local function onAttack(attacker: Model, actionId: string)
 			local clipGrip = AnimationConfig.PlainClipGrip[sword.owner:GetAttribute("Kit") :: string? or ""]
 			local carry = carryC0(sword)
 			local hasVisual = sword.owner:FindFirstChild(ModelSwapConfig.VisualName) ~= nil
-			if hasVisual and carry ~= sword.restC0 then
-				-- A rigged hero with a carry hold (Asta 3, 4.12): followCarry blends the blade into the
-				-- attack hold by the clips' own weight, every frame. Nothing to set here.
+			-- (a rigged hero with a carry hold: followCarry blends the blade by the clips' weight, every
+			-- frame, so nothing is set here)
+			local carried = hasVisual and carry ~= sword.restC0
+			if carried then
+				gripTweens[sword] = nil
 			elseif not clipGrip or hasVisual or not CharacterAnimator.playsAttack(attacker, actionId) then
 				weld.C0 = carry -- = restC0 unless a rigged hero carries the blade
 			elseif clipGrip then
