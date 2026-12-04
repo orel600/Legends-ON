@@ -1,3 +1,4 @@
+import { applyMotion } from './motion.js';
 // MAGE v2 "Hebrew runes" (Orel + Nir 12-04): every spell is built from ancient Hebrew letters and layered magic circles.
 // Letters and circles are real 3D strokes (instanced boxes: black core + coloured glow rim, or carved stone), drawn by code
 // (no font, no traced art). Circles are layered rings at different depths that rotate in opposite directions, rise, tilt and shatter.
@@ -85,7 +86,7 @@ function make3D() {
   const ST = inst(new T.MeshStandardMaterial({ color: 0x1a1b22, roughness: .82, metalness: .2, flatShading: true }), 1400);
   X = { GL, DK, ST, nG: 0, nD: 0, nS: 0, m: new T.Matrix4(), c: new T.Color(), q: new T.Quaternion() };
 }
-function beginFrame() { circBegin(); letBegin(); if (!X) return; X.nG = X.nD = X.nS = 0; for (const k of ['GL', 'DK', 'ST']) { X[k].count = 0; X[k].instanceMatrix.needsUpdate = true } if (X.GL.instanceColor) X.GL.instanceColor.needsUpdate = true }
+function beginFrame() { if (E && E.__ghosting) return; circBegin(); letBegin(); if (!X) return; X.nG = X.nD = X.nS = 0; for (const k of ['GL', 'DK', 'ST']) { X[k].count = 0; X[k].instanceMatrix.needsUpdate = true } if (X.GL.instanceColor) X.GL.instanceColor.needsUpdate = true }
 const _x = () => E.V(0, 0, 0);
 function put(kind, center, ax, ay, az, sx, sy, sz, col, a) {
   const M = X[kind], nK = kind === 'GL' ? 'nG' : kind === 'DK' ? 'nD' : 'nS', cap = kind === 'GL' ? 6000 : kind === 'DK' ? 3000 : 1400;
@@ -811,6 +812,26 @@ function setup(api) {
         if (t > h && t < h + .9) dmg(k ? '9999' : '42', EP.clone().add(V(0, 3.4 + (t - h) * 1.4, 0)), k ? 1 : .7, pl, 1 - sm(h + .6, h + .9, t));
         if (k && t > h && t < h + .35) { const a = 1 - (t - h) / .35; E.post.sat = Math.min(E.post.sat, 1 - .4 * a) } });
     }, budget: 'תצוגה בלבד, לא למשחק: עד 13 אותיות, מעגל אחד, ~30 חלקיקים' };
+  // ---------- motion layer (12-04): the Mage floats: rises into every cast, glides, hovers with a slow bob, slams down ----------
+  const bob = (t, a) => Math.sin(t * 3.1) * a, up = (t, K) => kf(t, K);
+  applyMotion(E, MOVES, {
+    MG1: { m: t => ({ dy: up(t, [[0, 0], [.3, .7, eo], [1.18, .9], [1.3, .2, E.ei], [1.62, .6, eo], [2.4, .3]]) + bob(t, .08), dx: kf(t, [[0, 0], [.6, .8, eo], [1.3, 1.4, eo], [2.7, 1.2]]), twist: kf(t, [[0, 0], [.62, .35, eo], [1.18, -.35, eo], [1.3, .2, eo], [1.8, 0]]), lean: kf(t, [[0, 0], [.62, .2], [1.3, .35], [1.8, .05]]), liftL: .3, liftR: .15 }),
+      ghosts: [[.5, .75], [1.15, 1.35]], dust: [1.3] },
+    MG2: { m: t => ({ dy: up(t, [[0, 0], [.9, 1.6, eo], [1.05, 1.8], [1.12, 0, E.ei], [2.2, 0], [2.6, .5, eo], [3.5, .4]]) + bob(t, .06), lean: kf(t, [[0, 0], [.9, -.25], [1.1, .45, eo], [1.6, .1]]), crouch: kf(t, [[1.05, 0], [1.12, .5], [1.6, .15]]), liftL: kf(t, [[0, 0], [.3, .5], [1.05, .5], [1.12, 0]]) }),
+      ghosts: [[1.0, 1.15]], dust: [1.12] },
+    MG3: { m: t => ({ dy: up(t, [[0, 0], [.4, 1.2, eo], [.7, 1.4], [1.0, .8, eo], [3.1, .7]]) + bob(t, .08), dx: kf(t, [[0, 0], [.7, 0], [1.1, -1.2, eo]]), yaw: kf(t, [[0, 0], [.35, -.5, eo], [.66, .2, eo], [1, 0]]), lean: kf(t, [[0, 0], [.66, .3], [1.1, -.1]]), liftL: .4, liftR: .2 }),
+      ghosts: [[.55, 1.1]] },
+    MG4: { m: t => ({ dy: up(t, [[0, 0], [1.3, 2.6, eo], [1.4, 1.2, eo], [2.4, 1.1], [3.4, .3]]) + bob(t, .05), yaw: kf(t, [[0, 0], [.2, 0], [1.3, Math.PI * 2, E.eio]]), roll: kf(t, [[1.3, 0], [1.4, -.15], [1.8, 0]]), lean: kf(t, [[0, 0], [1.3, -.3], [1.4, .3, eo], [2.2, 0]]), liftL: kf(t, [[0, 0], [.3, .8], [1.3, .9], [1.5, .3]]), liftR: kf(t, [[0, 0], [.3, .6], [1.3, .7], [1.5, .2]]) }),
+      ghosts: [[.3, 1.3], [1.3, 1.5]], dust: [.25] },
+    MG5: { m: t => ({ dy: up(t, [[0, 0], [.36, .9, eo], [.62, .9], [1.0, .3, eo], [2.3, .3]]) + bob(t, .06), pitch: kf(t, [[0, 0], [.38, -.3], [.62, -.2], [1, 0]]), liftL: .4 }), ghosts: [[.2, .4], [.6, .85]] },
+    MG6: { m: t => ({ dy: up(t, [[0, 0], [.5, 1.1, eo], [2.8, 1.0]]) + bob(t, .1), dz: kf(t, [[0, 0], [.55, 0], [1.3, 1.4, E.eio], [1.9, .4, E.eio], [2.8, .4]]), roll: kf(t, [[.55, 0], [.9, -.25], [1.3, 0], [1.6, .2], [1.9, 0]]), twist: kf(t, [[0, 0], [.95, -.2], [1.1, .2], [1.25, -.2], [1.75, .3], [2.2, 0]]), liftL: .4, liftR: .25 }),
+      ghosts: [[.55, 1.9]] },
+    MG7: { m: t => ({ dy: up(t, [[0, 0], [.6, 1.4, eo], [2.6, 2.2, E.eio], [3.0, .4, E.ei], [3.7, .4]]) + bob(t, .07), yaw: kf(t, [[0, 0], [.8, 0], [2.6, -Math.PI * 2, E.eio]]) , lean: kf(t, [[2.6, -.3], [3.0, .4, eo], [3.5, .1]]), crouch: kf(t, [[2.95, 0], [3.02, .4], [3.5, .1]]), liftL: kf(t, [[0, 0], [.6, .6], [2.9, .6], [3.02, 0]]) }),
+      ghosts: [[.8, 2.6], [2.6, 3.0]], dust: [3.0] },
+    MG8: { m: t => ({ dy: up(t, [[0, 0], [1.4, 3.0, eo], [1.6, 3.2], [1.75, .6, E.ei], [3.9, .5]]) + bob(t, .06), pitch: kf(t, [[0, 0], [1.4, -.35], [1.6, .3, eo], [2.2, 0]]), lean: kf(t, [[0, 0], [1.4, -.4], [1.7, .5, eo], [2.4, .1]]), liftL: kf(t, [[0, 0], [.4, .9], [1.6, .9], [1.8, .2]]), liftR: kf(t, [[0, 0], [.4, .7], [1.6, .7], [1.8, .1]]) }),
+      ghosts: [[1.55, 1.8]], dust: [1.75] },
+  }, { ghost: (st, pl) => [pl.core, .1, false] });
+
 }
 const INFO = [
   { id: 'MG1', name: 'הלם המטה', kit: 'Combo: Staff Shock', desc: 'שתי מכות חרוט מול המכשף, השנייה חזקה, ובסוף פיצוץ על כל מי שנפגע. שלוש דרכים שונות לגמרי:', v: { A: ["מניפה וברק", "האות ב מתפצלת למניפה של אותיות, המילה \"ברק\" יורה ברקים, ועל כל אויב נשארת אות שמתפוצצת."], B: ["שוט של אותיות", "שרשרת אותיות יוצאת מהמטה ומצליפה לרוחב, ואז הצלפה ארוכה לצד השני. היא כורכת טבעת אותיות סביב כל אויב, מושכת, והטבעות נקרעות."], C: ["מקדחה ספירלית", "מעגל זוהר בקצה המטה. ספירלה קצרה של אותיות, ואז ספירלה ארוכה ומסתובבת שקודחת קדימה, ועמודי אור נופלים על המסומנים."] } },

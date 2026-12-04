@@ -2,7 +2,7 @@
 <script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
 <script>const Q=new URLSearchParams(location.search);const c=Q.get('c')||'archer';
 window.CLS_ASSETS={smoke:'tex/smoke.png',flash:'tex/flash.png',ember:'tex/ember.png',wisp:'tex/wisp.png',runes:'tex/runes.png',crack:'tex/crack.png',runecircle:'tex/runecircle.png',glow:'tex/glow.png',star:'tex/star.png',feather:'tex/feather.png',shard:'tex/shard.png',slash:'tex/slash.png',ink:'tex/ink.png',hexsigil:'tex/hexsigil.png',starsigil:'tex/starsigil.png',clawmark:'tex/clawmark.png',
- rig:`a/char_${c}_rig.fbx`, bow:'a/char_archer_bow.fbx', arrow:'a/char_archer_arrow.fbx', staff:'a/char_mage_staff.fbx', bladeL:'a/char_assassin_blade_l.fbx', bladeR:'a/char_assassin_blade_r.fbx'};
+ rig:`a/char_${c}_rig.fbx`, bow:'a/char_archer_bow.fbx', arrow:'a/char_archer_arrow.fbx', staff:'a/char_mage_staff.fbx', bladeL:'a/char_assassin_blade_l.fbx', bladeR:'a/char_assassin_blade_r.fbx', sword:'a/char_warrior_sword.fbx'};
 if(c!=='archer') delete window.CLS_ASSETS.arrow;</script>
 <script type="module">
 import * as E from './engine.js';
@@ -11,7 +11,7 @@ const cls=(await import('./'+c+'.js')).default; await E.init(cls);
 const ctx=document.getElementById('cv').getContext('2d');
 window.__card=(id,st,t)=>E.renderCard(id,st,t,ctx); window.__look=m=>E.setLook(m); window.__idle=(st,t,o)=>E.renderIdle(st,t,ctx,o); window.E=E; window.CLS=cls;
 const Q2=new URLSearchParams(location.search);
-if(Q2.get('armour')){const S={archer:['archer/armor_wildwatch','Wildwatch'],mage:['mage/armor_starmantle','Starmantle'],assassin:['assassin/armor_nightfang','Nightfang']}[c];
+if(Q2.get('armour')){const S={archer:['archer/armor_wildwatch','Wildwatch'],mage:['mage/armor_starmantle','Starmantle'],assassin:['assassin/armor_nightfang','Nightfang'],warrior:['warrior/armor_stormguard','Stormguard']}[c];
  const mj=await (await fetch('ac/'+S[0]+'/Set_'+S[1]+'_mounts.json')).json(); const items=[...new Set(Object.values(mj.pieces).map(p=>p.item))];
  const files={}; for(const it of mj.tiers['3']) files[it]='ac/'+S[0]+'/Set_'+S[1]+'_'+it+'.fbx';
  const n=await E.loadArmour(files, mj.pieces, cls.ways, cls.glowCell); console.log('armour pieces',n); E.setArmour(Q2.get('armour')==='1'?cls.defaultWay:Q2.get('armour')); window.ARM=mj}

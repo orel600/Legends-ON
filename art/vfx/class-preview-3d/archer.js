@@ -7,6 +7,7 @@
 //  MESH+TWEEN  energy bolts (lathe volumes with fresnel rim + black core), cones, tori, spheres, crystals, thorns, slabs
 //  POST   bloom / contrast / blur / chromatic aberration / tint + one light; animated 3D camera per move
 // Class colour: sapphire blue + white (default set "sapphire"). Styles: A frost glass, B starfall, C spirit wind.
+import { applyMotion } from './motion.js';
 import { buildBow, VARIANTS } from './bow.js';
 import { buildArrow, ARROWS as ARROW_KINDS } from './arrow.js';
 const BOW_SCALE = .78; // world size: ~3.5 tall on a 5.5 rig
@@ -94,7 +95,7 @@ function make3D() {
   const BITS = new T.InstancedMesh(new T.TetrahedronGeometry(1, 0), new T.MeshBasicMaterial({ color: 0xffffff }), 160); BITS.instanceMatrix.setUsage(T.DynamicDrawUsage); BITS.setColorAt(0, new T.Color()); BITS.count = 0; BITS.frustumCulled = false; E.scene.add(BITS);
   X = { BOLT, HELIX, CONE, TOR, CRYS, BITS, nC: 0, nB: 0, m: new T.Matrix4(), q: new T.Quaternion(), e: new T.Euler(), zA: V(0, 0, 1) };
 }
-function beginFrame() { if (!X) return; X.nC = X.nB = 0; X.CRYS.count = 0; X.BITS.count = 0; X.CRYS.instanceMatrix.needsUpdate = true; X.BITS.instanceMatrix.needsUpdate = true }
+function beginFrame() { if (!X || E.__ghosting) return; X.nC = X.nB = 0; X.CRYS.count = 0; X.BITS.count = 0; X.CRYS.instanceMatrix.needsUpdate = true; X.BITS.instanceMatrix.needsUpdate = true }
 function orient(obj, dir, roll = 0) { obj.quaternion.setFromUnitVectors(X.zA, dir.clone().normalize()); if (roll) obj.quaternion.multiply(new E.THREE.Quaternion().setFromAxisAngle(X.zA, roll)) }
 function bolt(pos, dir, len, rad, col, a, t) { if (a <= .01) return; const g = X.BOLT.get(); g.visible = true; g.position.copy(pos); orient(g, dir); g.scale.set(rad, rad, len); for (const m of g.children.slice(0, 2)) { m.material.uniforms.col.value.copy(col); m.material.uniforms.a.value = a * (m === g.children[1] ? .35 : 1); m.material.uniforms.t.value = t } g.children[2].material.opacity = .92 * Math.min(1, a) }
 function helix(p0, dir, L, r, head, len, col, a, roll = 0) { if (a <= .01) return; const g = X.HELIX.get(); g.visible = true; g.position.copy(p0); orient(g, dir, roll); g.scale.set(r, r, L); for (const m of g.children) { const u = m.material.uniforms; u.col.value.copy(col); u.a.value = a; u.head.value = head; u.len.value = len } }
@@ -393,6 +394,30 @@ function setup(api) {
       if (fk > 0 && fk < 1) { torus(V(C0.x, .3, C0.z), V(0, 1, 0), lerp(1, 8, eo(fk)), pl.main, 1.2 * (1 - fk), t); cone(V(C0.x, 0, C0.z), V(0, 1, 0), lerp(1, 7, eo(fk)), lerp(2, 6, eo(fk)), pl.main, (1 - fk), t); E.pillar(V(C0.x, 0, C0.z), 1.3 * (1 - fk) + .2, 12, pl.main, .6 * (1 - fk)) }
       if (t > 3.05) { E.rockBurst && E.rockBurst(t, 3.05, { n: 16, seed: 996, pos: V(C0.x, 0, C0.z), speed: 8, up: 10, life: 1.3, size: .35 }); debris(t, 3.05, { n: 18, seed: 997, pos: V(C0.x, .6, C0.z), dir: V(0, 1, 0), spread: 1, speed: 10, life: 1.4, size: .3, kind: st === 'A' ? 'crys' : 'bit', col: pl.core, col2: pl.main }) }
     }, budget: 'ארבע מכניקות: ערוץ, אזור, כפול על מסומנים, מכה סופית מהעין של הסערה. שיא ~90 חלקיקים. במשחק: פחות חצים באיכות נמוכה' };
+  // ---------- motion layer (12-04): the Archer is acrobatic: strafe hops between shots, slides, flips and spins ----------
+  const arc = (t, a, b, h) => t > a && t < b ? Math.sin(Math.PI * (t - a) / (b - a)) * h : 0;
+  applyMotion(E, MOVES, {
+    AR1: { m: t => ({ dz: kf(t, [[0, 0], [.36, 0], [.5, .9, eo], [.72, .9], [.86, -.5, eo], [.9, -.5], [1.3, 0]]), dy: arc(t, .36, .5, .5) + arc(t, .72, .86, .5),
+        dx: kf(t, [[0, 0], [.9, 0], [1.3, 1.3, eo], [1.38, 1.3], [1.6, .5, eo], [2.6, .5]]), crouch: kf(t, [[0, 0], [.95, 0], [1.1, .45], [1.38, .45], [1.6, .1]]), lean: kf(t, [[0, 0], [.95, 0], [1.1, -.25], [1.38, -.25], [1.6, 0]]),
+        twist: kf(t, [[0, 0], [.32, -.2], [.4, .15, eo], [.68, -.2], [.76, .15, eo], [1.38, -.3], [1.5, .2, eo], [2, 0]]), liftL: arc(t, .36, .5, .8) + arc(t, .72, .86, .8) }),
+      ghosts: [[.36, .5], [.72, .86], [.95, 1.3], [1.38, 1.6]], dust: [.5, .86], slide: [[.95, 1.3], [1.4, 1.6]] },
+    AR2: { m: t => ({ crouch: kf(t, [[0, 0], [.4, .25], [1.25, .4], [1.4, .1]]), lean: kf(t, [[0, 0], [.5, -.25], [1.3, -.35], [1.4, .1, eo], [2, 0]]),
+        dx: kf(t, [[0, 0], [1.32, 0], [1.7, -2.4, eo], [3.2, -2.4]]), dy: arc(t, 1.32, 1.6, .7), pitch: kf(t, [[1.32, 0], [1.45, -.25, eo], [1.7, 0]]), liftR: arc(t, 1.32, 1.6, .6), liftL: arc(t, 1.32, 1.6, .9) }),
+      ghosts: [[1.32, 1.75]], dust: [1.6], slide: [[1.6, 1.85]] },
+    AR3: { m: t => ({ dy: arc(t, .15, 1.15, 2.6), dx: kf(t, [[0, 0], [.15, 0], [1.15, -1.4]]), pitch: kf(t, [[0, 0], [.5, 0], [1.05, -Math.PI * 2, E.eio]]), liftR: arc(t, .15, 1.15, .7), liftL: arc(t, .15, 1.15, 1) }),
+      ghosts: [[.15, 1.15]], dust: [.15, 1.15] },
+    AR4: { m: t => ({ dy: arc(t, .05, 1.0, 2.4), pitch: kf(t, [[0, 0], [.08, 0], [.32, -.35], [.5, -.35], [.95, -Math.PI * 2, E.eio]]), liftR: arc(t, .05, 1.0, .9), liftL: arc(t, .05, 1.0, .9), crouch: kf(t, [[0, 0], [.04, .4], [.1, 0], [.98, 0], [1.05, .45], [1.4, .1]]) }),
+      ghosts: [[.05, 1.0]], dust: [.06, 1.0] },
+    AR5: { m: t => ({ roll: kf(t, [[0, 0], [.22, 0], [.78, Math.PI * 2, E.eio]]) * 0, twist: kf(t, [[0, 0], [.4, -.3], [.6, .2], [.9, 0]]) }), ghosts: [[.2, .8]], dust: [.2, .8], slide: [[.8, 1.0]] },
+    AR6: { m: t => ({ yaw: kf(t, [[0, 0], [.12, 0], [.42, Math.PI * 2, E.eio]]), dy: arc(t, .12, .42, .7), dx: kf(t, [[0, 0], [.45, 0], [.75, -1.2, eo]]), liftL: arc(t, .12, .42, .9), crouch: kf(t, [[0, 0], [.42, .3], [.6, .1]]) }),
+      ghosts: [[.12, .45], [.45, .75]], dust: [.42], slide: [[.45, .75]] },
+    AR7: { m: t => ({ dz: kf(t, [[0, 0], [.15, 0], [.42, -1.8, eo], [1.4, -1.8], [1.7, -.6, eo], [3.3, -.6]]), dy: arc(t, .15, .42, .4) + arc(t, 1.4, 1.7, .9), twist: kf(t, [[0, 0], [.42, .25], [.7, -.25, eo], [1, 0]]), liftL: arc(t, .15, .42, .8) + arc(t, 1.4, 1.7, .9), pitch: kf(t, [[1.4, 0], [1.7, -Math.PI * 2, E.eio]]) }),
+      ghosts: [[.15, .45], [1.4, 1.7]], dust: [.42, 1.7], slide: [[.42, .6]] },
+    AR8: { m: t => ({ dy: kf(t, [[0, 0], [.08, 0], [.38, 3.2, eo], [1.05, 3.5], [1.35, 0, E.ei]]), yaw: kf(t, [[0, 0], [.38, 0], [1.0, -Math.PI * 2, E.eio]]) * 0, pitch: kf(t, [[0, 0], [.38, -.35], [1.0, -.35], [1.3, 0]]),
+        liftR: kf(t, [[0, 0], [.1, .8], [1.25, .8], [1.35, 0]]), liftL: kf(t, [[0, 0], [.1, 1], [1.25, 1], [1.35, 0]]), crouch: kf(t, [[0, 0], [.06, .45], [.12, 0], [1.33, 0], [1.42, .55], [2, .2]]) }),
+      ghosts: [[.08, .4], [1.05, 1.36]], dust: [.08, 1.35] },
+  }, { ghost: (st, pl) => [pl.main, .2, false] });
+
 }
 const INFO = [
   { id: 'AR1', name: 'שלישיית חצים', kit: 'Combo: Three', desc: 'שתי יריות מהירות נועצות רסיסים באויב. השלישית נטענת, מתפצלת לשלושה חצים שמסתובבים, וכולם מתפוצצים יחד.' },
