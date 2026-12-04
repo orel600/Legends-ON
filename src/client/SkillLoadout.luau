@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local ClassSkillConfig = require(ReplicatedStorage.Shared.Config.ClassSkillConfig)
+local IconConfig = require(ReplicatedStorage.Shared.Config.IconConfig)
 local LevelConfig = require(ReplicatedStorage.Shared.Config.LevelConfig)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 local SkillSlots = require(ReplicatedStorage.Shared.Combat.SkillSlots)
@@ -28,6 +29,32 @@ local HEIGHT = 340
 local CARD_HEIGHT = 66
 
 local SkillLoadout = {}
+
+-- A skill's icon: the painted medallion (IconConfig) when there is one, else the emoji text.
+-- Locked skills show their own medallion greyed, with a small padlock on its corner.
+local function skillIcon(parent: Instance, emoji: string, size: number, locked: boolean): GuiObject
+	if IconConfig.has(emoji) then
+		local image = Instance.new("ImageLabel")
+		image.BackgroundTransparency = 1
+		image.Size = UDim2.fromOffset(size, size)
+		IconConfig.apply(image, emoji)
+		if locked then
+			image.ImageColor3 = Color3.fromRGB(120, 120, 120)
+			local lock = Instance.new("ImageLabel")
+			lock.BackgroundTransparency = 1
+			lock.AnchorPoint = Vector2.new(1, 1)
+			lock.Position = UDim2.fromScale(1.05, 1.05)
+			lock.Size = UDim2.fromScale(0.45, 0.45)
+			lock.ZIndex = image.ZIndex + 1
+			if IconConfig.apply(lock, "🔒") then
+				lock.Parent = image
+			end
+		end
+		image.Parent = parent
+		return image
+	end
+	return UiKit.label(parent, if locked then "🔒" else emoji, math.floor(size * 0.6))
+end
 
 local panel: Frame? = nil
 local rebuild: (() -> ())? = nil
@@ -124,9 +151,9 @@ local function showUnlocked(gui: ScreenGui, id: string)
 	UiKit.corner(card, 12)
 	UiKit.stroke(card, skill.Color, 0, 3)
 	card.Parent = holder
-	local icon = UiKit.label(card, skill.Icon, 40)
-	icon.Size = UDim2.fromOffset(60, 60)
-	icon.Position = UDim2.fromOffset(6, 5)
+	local icon = skillIcon(card, skill.Icon, 56, false)
+	icon.Size = UDim2.fromOffset(56, 56)
+	icon.Position = UDim2.fromOffset(8, 7)
 	local top = label(card, "NEW SKILL!", 16)
 	top.TextColor3 = Theme.Gold
 	top.Size = UDim2.new(1, -80, 0, 22)
@@ -191,6 +218,19 @@ function SkillLoadout.start()
 		b.Name = `Slot{slot}`
 		b.TextSize = 17
 		b.TextWrapped = true
+		-- the skill's medallion at the button's left (Asta 3 on #229: these still showed emoji)
+		local pad = Instance.new("UIPadding")
+		pad.PaddingLeft = UDim.new(0, 44)
+		pad.PaddingRight = UDim.new(0, 6)
+		pad.Parent = b
+		local face = Instance.new("ImageLabel")
+		face.Name = "Face"
+		face.BackgroundTransparency = 1
+		face.AnchorPoint = Vector2.new(0, 0.5)
+		face.Position = UDim2.new(0, -38, 0.5, 0)
+		face.Size = UDim2.fromOffset(34, 34)
+		face.Visible = false
+		face.Parent = b
 		slotButtons[slot] = b
 		b.Activated:Connect(function()
 			selected = slot
@@ -244,9 +284,14 @@ function SkillLoadout.start()
 		local on = slotOf(info.id)
 		UiKit.stroke(c, if on then Theme.Gold else info.color, if info.locked then 0.8 else 0.2, if on then 3 else 2)
 		c.Parent = list
-		local icon = UiKit.label(c, if info.locked then "🔒" else info.icon, 34)
-		icon.Size = UDim2.fromOffset(54, CARD_HEIGHT)
-		icon.Position = UDim2.fromOffset(4, 0)
+		local icon = skillIcon(c, info.icon, 52, info.locked)
+		if icon:IsA("ImageLabel") then
+			icon.Size = UDim2.fromOffset(52, 52)
+			icon.Position = UDim2.fromOffset(5, (CARD_HEIGHT - 52) // 2)
+		else
+			icon.Size = UDim2.fromOffset(54, CARD_HEIGHT)
+			icon.Position = UDim2.fromOffset(4, 0)
+		end
 		local name = label(c, info.name, 18)
 		name.Size = UDim2.new(1, -150, 0, 22)
 		name.Position = UDim2.fromOffset(62, 5)
@@ -282,7 +327,15 @@ function SkillLoadout.start()
 			local info = SkillSlots.info(localPlayer:GetAttribute(SkillSlots.ATTRIBUTE_PREFIX .. slot), weapon)
 			local keyCode = ClassSkillConfig.Keys[slot]
 			local key = if UiKit.isTouch() or not keyCode then `{slot}` else keyCode.Name
-			slotButtons[slot].Text = if info then `[{key}]  {info.Icon} {info.DisplayName}` else `[{key}]  empty`
+			local b = slotButtons[slot]
+			local face = b:FindFirstChild("Face") :: ImageLabel?
+			local painted = face ~= nil and IconConfig.apply(face, if info then info.Icon else "✦")
+			if face then
+				face.Visible = painted
+			end
+			b.Text = if info
+				then (if painted then `[{key}]  {info.DisplayName}` else `[{key}]  {info.Icon} {info.DisplayName}`)
+				else `[{key}]  empty`
 			UiKit.style(slotButtons[slot], if slot == selected then "Gold" else "Plain")
 		end
 		local class = className()

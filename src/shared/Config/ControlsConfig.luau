@@ -38,8 +38,9 @@ local ControlsConfig = {
 			-- Every kit shows 💥 + Special + Guard OR Dodge + these 2 = never more than 5 small icons.
 			{ Intent = "Skill1", Label = "✦", Offset = Vector2.zero, Size = 70, Arc = true },
 			{ Intent = "Skill2", Label = "✦", Offset = Vector2.zero, Size = 70, Arc = true },
-			-- Shown only while a Downed ally is in revive range: away from the arc, low left.
-			{ Intent = "Revive", Label = "❤️", Offset = Vector2.new(-355, -45), Size = 58 }, -- hold
+			-- Shown only while a Downed ally is in revive range: left of the arc, above the XP / HP bars
+			-- (at -45 it sat on the bars' right end, Asta 3 on #229).
+			{ Intent = "Revive", Label = "❤️", Offset = Vector2.new(-345, -170), Size = 58 }, -- hold
 		} :: { TouchButton },
 		-- The arc around Attack (same pixels-before-UIScale as Offset). Clear of the jump button on
 		-- phone and iPad (it sits right / above-right of Attack).
