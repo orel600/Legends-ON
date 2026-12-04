@@ -107,6 +107,8 @@ local TankFXConfig = {
 		Enabled = true,
 		Container = "KitArmor",
 		SparklePieces = { "Shoulder_L", "Shoulder_R", "Chest" },
+		-- no worn set (plain R15 hero): the same trims' places on the body
+		FallbackPieces = { "LeftUpperArm", "RightUpperArm", "UpperTorso" },
 		Sparkle = { Rate = 3, Lifetime = 0.7, Size = 0.18, Speed = 0.6 },
 		Motes = { Rate = 1.5, Lifetime = 2.2, Size = 0.45, Speed = 1.2 },
 		Wisps = { Rate = 2, Lifetime = 1.6, Size = 1.6, Transparency = 0.55 },

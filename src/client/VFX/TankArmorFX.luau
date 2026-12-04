@@ -76,18 +76,25 @@ local function paint(character: Model)
 	end
 end
 
-local function dress(character: Model)
+-- The trim sparkles: on the worn set's pieces (KitArmor) when the character wears one, else on the
+-- body parts under where those trims sit (FallbackPieces). Plain R15 heroes (ModelSwapConfig.HeroVisuals
+-- off) never get a KitArmor, and the set's sparkles must still show (the KitArmor gap).
+local function sparkle(character: Model)
 	local armor = character:FindFirstChild(Cfg.Armor.Container)
-	local root = character:FindFirstChild("HumanoidRootPart")
-	if not armor or not root or not root:IsA("BasePart") or character:GetAttribute("TankArmorFX") then
+	local source = if armor then "armor" else "body"
+	if character:GetAttribute("TankArmorSparkles") == source then
 		return
 	end
-	character:SetAttribute("TankArmorFX", true)
+	for _, old in sparkles[character] or {} do
+		old:Destroy()
+	end
+	character:SetAttribute("TankArmorSparkles", source)
 	local k = scale()
 	local spec = Cfg.Armor
 	local list: { ParticleEmitter } = {}
-	for _, name in spec.SparklePieces do
-		local piece = armor:FindFirstChild(name, true)
+	local names = if armor then spec.SparklePieces else spec.FallbackPieces
+	for _, name in names do
+		local piece = (armor or character):FindFirstChild(name, true)
 		local part = if piece then firstPart(piece) else nil
 		if part then
 			local e = emitter(part, "ArmorSparkle")
@@ -108,6 +115,21 @@ local function dress(character: Model)
 		end
 	end
 	sparkles[character] = list
+	paint(character)
+end
+
+local function dress(character: Model)
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if not root or not root:IsA("BasePart") then
+		return
+	end
+	sparkle(character)
+	if character:GetAttribute("TankArmorFX") then
+		return
+	end
+	character:SetAttribute("TankArmorFX", true)
+	local k = scale()
+	local spec = Cfg.Armor
 	local body = Instance.new("Attachment")
 	body.Name = "TankArmorFXBody"
 	body.Position = Vector3.new(0, 0.5, 0)
@@ -170,12 +192,17 @@ local function watch(player: Player)
 				task.defer(try)
 			end
 		end)
-		try()
+		task.defer(try) -- (the character's parts may still be arriving)
 	end
 	if player.Character then
 		onCharacter(player.Character)
 	end
 	player.CharacterAdded:Connect(onCharacter)
+	player:GetAttributeChangedSignal("Class"):Connect(function()
+		if player.Character and player:GetAttribute("Class") == "Tank" then
+			dress(player.Character)
+		end
+	end)
 	player:GetAttributeChangedSignal(Cfg.ColorwayAttribute):Connect(function()
 		if player.Character then
 			paint(player.Character)

@@ -1,0 +1,23 @@
+# class-fx-render: the picked 3D samples, frame by frame
+
+Orel (12-04): the picked attacks go into the game 1:1 like the samples ("why not just record it?").
+This folder renders the sample's own code (art/vfx/class-preview-3d, branch claude/project-thread-ot3xmq:
+engine.js + <class>.js, look 2 = Neon Toon) into transparent sprite sheets for WarriorFlipbook.
+
+1. Check out the looks branch somewhere, link the rig and armour files next to its dev.html:
+   `a/` = every `assets/char/<class>/*.fbx`, `ac` -> `assets/char`. Install three into a folder and point
+   `THREE_NM` at its node_modules (serve.cjs reads it).
+2. `node bake.cjs <class-preview-3d dir> jobs_wb.json <bake dir>`: each job renders [t0, t1) of a move at
+   30 fps with only the effect layers (hero, enemies, floor, wall, fog, grading, camera shake/zoom off;
+   bloom on), once on black and once on white. Anchor (a 3D point, e.g. the target's chest) and the
+   knight's height are projected to pixels.
+3. `python3 matte.py <bake dir> <sheets dir>`: alpha = 1 - (white - black) / white bg, colour = black /
+   alpha (so the look's black cores stay opaque and its glows stay soft), crop, pack <=1024 px sheets,
+   mirrored copies, and layout.json with the WarriorFlipbookConfig numbers.
+
+Jobs: `name, cls, move, style, look, t0, t1, anchor[xyz], feet[xyz], mirror, maxSheets`. For a combo cut,
+t0 = the sample's hit time minus the game action's Windup, so frame 0 is the game's AttackStarted.
+
+Screen post (the look's inverted frames, flashes, desaturation) is not in the frames: it is the
+effect's Events (Invert, Pulse), played on the attacker's screen.
+Sheets: assets/fx/WB/. Reference clip with the picked sound: /mnt/project-files/bob/WB-B-neon-reference.mp4.

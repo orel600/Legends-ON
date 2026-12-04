@@ -24,8 +24,10 @@ local UserInputService = game:GetService("UserInputService")
 local Cfg = require(ReplicatedStorage.Shared.Config.TankFXConfig)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local ClassSkillConfig = require(ReplicatedStorage.Shared.Config.ClassSkillConfig)
+local FlipCfg = require(ReplicatedStorage.Shared.Config.TankFlipbookConfig)
 local Kits = require(ReplicatedStorage.Shared.Kits)
 local Net = require(ReplicatedStorage.Shared.Net)
+local SampleFlipbook = require(script.Parent.SampleFlipbook)
 
 type Wrap = Cfg.Wrap
 
@@ -41,6 +43,8 @@ local soundLed: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any 
 local smallSounded: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any -- last per-swing hit clip
 local rodTrails: { [Model]: { Trail } } = setmetatable({}, { __mode = "k" }) :: any
 local shake = { amount = 0, zoom = 0, baseFov = nil :: number? }
+-- while a recorded sample (TankFlipbookConfig) plays for a Tank, its hand-built shapes stay off
+local flipUntil: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
 
 -- helpers ------------------------------------------------------------------------------------------
 
@@ -140,6 +144,41 @@ local function ground(at: Vector3): Vector3
 	rayParams.FilterDescendantsInstances = ignore
 	local hit = workspace:Raycast(at + Vector3.yAxis * 2, Vector3.yAxis * -14, rayParams)
 	return if hit then hit.Position + Vector3.yAxis * 0.05 else at - Vector3.yAxis * 3
+end
+
+-- The recorded sample (TankFlipbookConfig): is `name` uploaded, and is one playing for `character`?
+local function flipSpec(name: string?): any
+	local spec = if name and FlipCfg.Enabled then FlipCfg.Effects[name] else nil
+	return if SampleFlipbook.ready(spec) then spec else nil
+end
+
+local function flipping(character: Instance?): boolean
+	return typeof(character) == "Instance" and character:IsA("Model") and (flipUntil[character] or 0) > os.clock()
+end
+
+-- Plays `name` at `character`'s feet, so its recorded hit lands `untilHit` seconds from now. Facing
+-- the screen's left: the mirrored sheets. Returns false when that effect is not uploaded.
+local function playFlip(character: Model, name: string?, untilHit: number, facing: Vector3?): boolean
+	local spec = flipSpec(name)
+	local root = rootOf(character)
+	if not spec or not root or not name then
+		return false
+	end
+	local look = facing or root.CFrame.LookVector
+	local flat = look * Vector3.new(1, 0, 1)
+	flat = if flat.Magnitude > 0.01 then flat.Unit else Vector3.zAxis
+	local first = SampleFlipbook.firstFor(spec, untilHit)
+	SampleFlipbook.play(name, spec, {
+		at = ground(root.Position),
+		knightStuds = FlipCfg.KnightStuds,
+		maxDistance = FlipCfg.MaxDistance,
+		timeScale = 1,
+		mirrored = SampleFlipbook.goesLeft(root.Position, root.Position + flat * 5),
+		first = first,
+	})
+	local seconds = (spec.Frames - first) / spec.Fps
+	flipUntil[character] = math.max(flipUntil[character] or 0, os.clock() + seconds)
+	return true
 end
 
 local function tween(instance: Instance, seconds: number, goal: { [string]: any }, style: Enum.EasingStyle?)
@@ -840,6 +879,23 @@ local function strike(character: Model, actionId: string)
 	local look = root.CFrame.LookVector * Vector3.new(1, 0, 1)
 	local forward = if look.Magnitude > 0.01 then look.Unit else Vector3.zAxis
 	local pos = root.Position
+	if flipping(character) then
+		-- the recorded sample draws this strike: only the sound and the camera here
+		local key = if move == "TN1_Big" then "TN1" elseif move == "TN5_Throw" then "TN5" else move
+		if move == "TN1_Big" or move == "TN4" or move == "TN6" or move == "TN8" then
+			strikeSound(character, key, pos)
+			cameraKick(pos, true, character)
+		elseif move == "TN5_Hook" then
+			sound("TN5", pos, true, false)
+		elseif move == "TN5_Throw" then
+			sound("TN5", pos, false, false)
+			cameraKick(pos, true, character)
+		elseif move == "TN7" then
+			sound("TN7", pos, false, false)
+			cameraKick(pos, false, character)
+		end
+		return
+	end
 	if move == "TN1_Big" then
 		local at = pos + forward * 3.5
 		impact(at, wrap, Cfg.Impact.Big.Radius, Cfg.Impact.Big.Power)
@@ -940,9 +996,15 @@ local function onAttackStarted(payload: { [string]: any })
 	local wrap = TankFX.wrapFor(character)
 	local move = Cfg.Moves[actionId]
 	local wind = windupSeconds(actionId)
-	windup(character, wind, wrap)
-	if move ~= "TN5_Hook" and move ~= "TN7" then
-		swingTrails(character, wind + Cfg.Trails.Seconds, wrap)
+	local kit: any = Kits.get("Tank")
+	local action = if kit and kit.Actions then kit.Actions[actionId] else nil
+	local isFinisher = action ~= nil and action.ComboWindow == nil and string.match(actionId, "^TankCombo%d+$") ~= nil
+	local flipName = if isFinisher then FlipCfg.ComboFinisher else FlipCfg.Actions[actionId]
+	if not playFlip(character, flipName, wind) then
+		windup(character, wind, wrap)
+		if move ~= "TN5_Hook" and move ~= "TN7" then
+			swingTrails(character, wind + Cfg.Trails.Seconds, wrap)
+		end
 	end
 	if move == "TN1_Big" or move == "TN4" or move == "TN6" or move == "TN8" then
 		-- the sound leads: its transient lands on the strike
@@ -982,7 +1044,12 @@ local function onHit(payload: { [string]: any })
 		normal = if flat.Magnitude > 0.01 then flat.Unit else nil
 	end
 	if payload.actionId == Cfg.CounterAction then
-		-- TN7: a counter beam from the Tank to the attacker who struck him
+		-- TN7: a counter beam from the Tank to the attacker who struck him (the recorded one when uploaded)
+		local facing = if root then at - root.Position else nil
+		if playFlip(attacker, FlipCfg.Counter, FlipCfg.ReactLead, facing) then
+			sound("TN7", at, true, false)
+			return
+		end
 		if root then
 			darkBeam(root.Position + Vector3.yAxis * 1.5, at, 0.8, 0.3, wrap)
 		end
@@ -991,7 +1058,9 @@ local function onHit(payload: { [string]: any })
 		return
 	end
 	local big = move == "TN1_Big" or move == "TN4" or move == "TN5_Throw" or move == "TN6" or move == "TN8"
-	smallHit(at, wrap, normal)
+	if not flipping(attacker) then
+		smallHit(at, wrap, normal)
+	end
 	-- one clip per swing, not one per target (QUINN 4.12)
 	local now = os.clock()
 	if (move == "TN1_Small" or move == "TN5_Hook") and (smallSounded[attacker] or 0) < now - Cfg.DedupeSeconds then
@@ -1011,7 +1080,8 @@ local function onGuarded(payload: { [string]: any })
 	local wrap = TankFX.wrapFor(defender)
 	local root = rootOf(defender)
 	local normal: Vector3? = nil
-	if root then
+	local recorded = root ~= nil and playFlip(defender, FlipCfg.Guarded, FlipCfg.ReactLead, at - root.Position)
+	if root and not recorded then
 		local flat = (at - root.Position) * Vector3.new(1, 0, 1)
 		if flat.Magnitude > 0.01 then
 			local n = flat.Unit
@@ -1021,7 +1091,9 @@ local function onGuarded(payload: { [string]: any })
 			runeCircle(front + n * 0.1, 1.1, 1, 0.7, wrap, -4, n)
 		end
 	end
-	smallHit(at, wrap, normal)
+	if not recorded then
+		smallHit(at, wrap, normal)
+	end
 	sound("TN2", at, true, false)
 	hitStop(false, payload.attacker, defender)
 	cameraKick(at, false, payload.attacker, defender)
@@ -1042,6 +1114,12 @@ local function onParried(payload: { [string]: any })
 	local dir = (at - root.Position) * Vector3.new(1, 0, 1)
 	dir = if dir.Magnitude > 0.01 then dir.Unit else root.CFrame.LookVector
 	local front = root.Position + dir * 2 + Vector3.yAxis * 1.5
+	if playFlip(parrier, FlipCfg.Parried, FlipCfg.ReactLead, dir) then
+		sound("TN3", front, false, false)
+		hitStop(true, attacker, parrier)
+		cameraKick(front, true, attacker, parrier)
+		return
+	end
 	runeCircle(front, 3.2, 2.6, 0.9, wrap, 2, dir)
 	darkOrb(front, 2.2, 0.45, wrap)
 	local rune, runeFlip = runeTex()
@@ -1110,6 +1188,7 @@ function TankFX.start()
 			onParried(payload)
 		end
 	end)
+	task.spawn(SampleFlipbook.preload, "Tank", FlipCfg.Effects)
 end
 
 return TankFX
