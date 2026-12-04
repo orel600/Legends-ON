@@ -25,7 +25,16 @@ return function(T)
 		for _, top in tree do
 			for _, model in top:GetChildren() do
 				if MODELS[model.Name] then
+					-- Meshy rigs keep their bones under "RootPart"; the Swooper (FBX import) under its one mesh
 					local root = model:FindFirstChild("RootPart")
+					if not root then
+						for _, part in model:GetDescendants() do
+							if part:IsA("BasePart") and part:FindFirstChildWhichIsA("Bone") then
+								root = part
+								break
+							end
+						end
+					end
 					local all, names, restCF = {}, {}, {}
 					local function walk(parent, parentCF, parentName)
 						for _, bone in parent:GetChildren() do
