@@ -82,7 +82,9 @@ local function strip(model: Model)
 		-- ModelSwap hid the avatar under the hero body (Transparency 1): show it again in the clone
 		-- (Asta 3, 4.12: the picker showed no body, only floating loot)
 		for _, item in model:GetDescendants() do
-			local isBodyPart = item:IsA("BasePart") and item.Name ~= "HumanoidRootPart"
+			local isBodyPart = item:IsA("BasePart")
+				and item.Name ~= "HumanoidRootPart"
+				and not string.find(item.Name, "Proxy", 1, true) -- grip / worn / mount proxies stay hidden
 			if isBodyPart or item:IsA("Decal") then
 				(item :: any).Transparency = 0
 			end

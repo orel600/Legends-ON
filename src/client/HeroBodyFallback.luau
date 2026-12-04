@@ -30,7 +30,9 @@ local function showAvatar(character: Model, visual: Model)
 		if weapon and descendant:IsDescendantOf(weapon) then
 			continue
 		end
-		local isBodyPart = descendant:IsA("BasePart") and descendant.Name ~= "HumanoidRootPart"
+		local isBodyPart = descendant:IsA("BasePart")
+			and descendant.Name ~= "HumanoidRootPart"
+			and not string.find(descendant.Name, "Proxy", 1, true) -- grip / worn / mount proxies stay hidden
 		if isBodyPart or descendant:IsA("Decal") then
 			(descendant :: any).Transparency = 0
 		end
