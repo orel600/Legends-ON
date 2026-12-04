@@ -41,6 +41,7 @@ local guards: { [Model]: GuardRecord } = {}
 local lastGuardEnd: { [Model]: number } = {}
 local recentHits: { [Model]: { RecentHit } } = {}
 local fakePing: { [Player]: number } = {} -- Studio-only test override (/dbg ping)
+local alwaysParry: { [Model]: boolean } = {} -- Studio-only (/dbg parryall): every guarded front hit parries
 
 -- The player's measured ping in seconds (or the Studio test override).
 local function measuredPing(player: Player): number
@@ -145,7 +146,7 @@ local function modifyDamage(target: Combatant, amount: number, info: DamageInfo)
 		CombatLog.line(info.attacker, target.model, info.actionId or "-", amount, "guard bypassed:outside arc")
 		return amount
 	end
-	if now - record.raisedAt <= profile.ParryWindowSeconds then
+	if now - record.raisedAt <= profile.ParryWindowSeconds or (alwaysParry[target.model] and RunService:IsStudio()) then
 		info.guardResult = "parry"
 		punishAttacker(info.attacker, target.model, profile)
 		CombatLog.line(info.attacker, target.model, info.actionId or "-", 0, "parried")
@@ -253,6 +254,12 @@ function GuardService.setFakePing(player: Player, seconds: number?)
 	else
 		fakePing[player] = nil
 	end
+end
+
+-- Studio test (/dbg parryall): while on, every guardable front hit on `model`'s raised guard is a parry,
+-- whatever the timing, so QA can trigger parries with /dbg dummyloop. Ignored on live servers.
+function GuardService.setAlwaysParry(model: Model, on: boolean)
+	alwaysParry[model] = if on and RunService:IsStudio() then true else nil
 end
 
 function GuardService.isGuarding(model: Model): boolean

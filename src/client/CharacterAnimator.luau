@@ -26,6 +26,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 
 local CharacterAnimator = {}
 
+local animLog: () -> ()
 local SYNC_SECONDS = 0.1 -- speed / weight re-sync (the Animate script adjusts walk speed in place)
 local FADE = 0.1
 
@@ -51,6 +52,7 @@ type Rig = {
 	stateTracks: { AnimationTrack },
 	plain: boolean, -- the plain R15 avatar itself (no visual): clips play on its own Animator, no mirroring
 	stoppedToken: number, -- the attack chain that already took its hit-stop (one per swing)
+	attackStartedAt: number, -- os.clock() of the last AttackStarted (Studio "/dbg animlog")
 }
 
 local rigs: { [Model]: Rig } = {} -- by character
@@ -210,6 +212,7 @@ local function clipTrack(rig: Rig, name: string): AnimationTrack?
 			return nil
 		end
 		local animation = Instance.new("Animation")
+		animation.Name = name -- (named for "/dbg animlog")
 		animation.AnimationId = id
 		local ok, loaded = pcall(function(): AnimationTrack
 			return rig.visualAnimator:LoadAnimation(animation)
@@ -352,6 +355,28 @@ local function clipEnd(name: string, track: AnimationTrack): number
 	return AnimationConfig.ClipEnds[name] or track.Length
 end
 
+-- Is the rig looping its kit's own idle clip now (Kits.<kit>.Locomotion.idle, LocomotionWhen met,
+-- the clip loaded)? The plain avatar never mirrors locomotion clips: false there.
+local function idleClipPlays(rig: Rig): boolean
+	if rig.plain or not rig.near then
+		return false
+	end
+	local character = rig.character
+	local player = Players:GetPlayerFromCharacter(character)
+	local kit = if player then player:GetAttribute("Class") else nil
+	local config = if type(kit) == "string" then (AnimationConfig.Kits :: any)[kit] else nil
+	local names = if config then config.Locomotion else nil
+	local idle = if type(names) == "table" then names.idle else nil
+	if type(idle) ~= "string" then
+		return false
+	end
+	local when = config.LocomotionWhen
+	if type(when) == "string" and character:GetAttribute(when) ~= true then
+		return false
+	end
+	return clipTrack(rig, idle) ~= nil
+end
+
 local function readyAttack(rig: Rig, actionId: string): Plan?
 	local clips = attackClips(actionId)
 	if not clips or not rig.near then
@@ -402,9 +427,17 @@ local function playAttack(rig: Rig, actionId: string)
 	local previousAction = Actions.get(rig.attackActionId or "")
 	local chained = previousAction ~= nil and previousAction.ComboNext == actionId
 	rig.attackActionId = actionId
-	-- any attack (clip or not) ends the previous chain; a new chain cross-fades with what was playing
-	stopAttack(rig, if chained then AnimationConfig.PhaseFade else AnimationConfig.FadeIn)
+	rig.attackStartedAt = os.clock()
 	local action = Actions.get(actionId)
+	-- A combo opener from the kit's idle clip fades in fast; anything else on a rig (skills, Lunge, a
+	-- draw from the holstered stock idle) has further to travel and fades in slower (FadeInSlow).
+	local quick = rig.plain or (action ~= nil and action.ComboNext ~= nil and idleClipPlays(rig))
+	local fadeIn = if chained
+		then AnimationConfig.PhaseFade
+		elseif quick then AnimationConfig.FadeIn
+		else AnimationConfig.FadeInSlow
+	-- any attack (clip or not) ends the previous chain; a new chain cross-fades with what was playing
+	stopAttack(rig, fadeIn)
 	if not plan or not action then
 		return
 	end
@@ -437,7 +470,7 @@ local function playAttack(rig: Rig, actionId: string)
 			track.Looped = false
 			if splits then
 				if i == 1 then
-					track:Play(if chained then AnimationConfig.PhaseFade else AnimationConfig.FadeIn, 1, speed)
+					track:Play(fadeIn, 1, speed)
 				else
 					track:AdjustSpeed(speed)
 				end
@@ -449,8 +482,7 @@ local function playAttack(rig: Rig, actionId: string)
 					track.TimePosition = splits[i]
 				end
 			else
-				local first = if chained then AnimationConfig.PhaseFade else AnimationConfig.FadeIn
-				track:Play(if i == 1 then first else AnimationConfig.PhaseFade, 1, speed)
+				track:Play(if i == 1 then fadeIn else AnimationConfig.PhaseFade, 1, speed)
 				if previous and previous ~= track then
 					previous:Stop(AnimationConfig.PhaseFade)
 				end
@@ -534,7 +566,7 @@ local function updateState(rig: Rig)
 	stopAttack(rig, AnimationConfig.PhaseFade)
 	local token = rig.stateToken
 	enter.Looped = false
-	enter:Play(AnimationConfig.FadeIn)
+	enter:Play(if rig.plain then AnimationConfig.FadeIn else AnimationConfig.FadeInSlow)
 	rig.stateTracks = { enter, loop }
 	task.delay(enter.Length, function()
 		if rig.stateToken == token then
@@ -612,6 +644,7 @@ local function newRig(character: Model, visual: Model, source: Animator, target:
 		stateTracks = {},
 		plain = plain,
 		stoppedToken = -1,
+		attackStartedAt = 0,
 	}
 end
 
@@ -773,22 +806,7 @@ end
 -- The plain R15 avatar never mirrors locomotion clips, so it stays false there.
 function CharacterAnimator.playsLocomotion(character: Model): boolean
 	local rig = rigs[character]
-	if not rig or rig.plain or not rig.near then
-		return false
-	end
-	local player = Players:GetPlayerFromCharacter(character)
-	local kit = if player then player:GetAttribute("Class") else nil
-	local config = if type(kit) == "string" then (AnimationConfig.Kits :: any)[kit] else nil
-	local names = if config then config.Locomotion else nil
-	local idle = if type(names) == "table" then names.idle else nil
-	if type(idle) ~= "string" then
-		return false
-	end
-	local when = config.LocomotionWhen
-	if type(when) == "string" and character:GetAttribute(when) ~= true then
-		return false
-	end
-	return clipTrack(rig, idle) ~= nil
+	return rig ~= nil and idleClipPlays(rig)
 end
 
 -- Will `character` play a state clip for `state` (Charging / Guarding) under its kit's picks?
@@ -820,6 +838,36 @@ function CharacterAnimator.hitStop(character: Model, seconds: number)
 			track:AdjustSpeed(rig.attackSpeed)
 		end
 	end)
+end
+
+-- Studio "/dbg animlog on" (the server sets the player's DebugAnimLog attribute): for
+-- AnimLogSeconds after each of the local hero's attacks, one line per frame with every track on the
+-- visual's Animator (clip or Animation name, priority, current weight, time). Finds which track takes
+-- the bones when a joint jumps (QUINN 4.12: Titan Slam's landing).
+function animLog()
+	local character = localPlayer.Character
+	local rig = if character then rigs[character] else nil
+	if not rig or localPlayer:GetAttribute("DebugAnimLog") ~= true then
+		return
+	end
+	local since = os.clock() - rig.attackStartedAt
+	if since > AnimationConfig.AnimLogSeconds then
+		return
+	end
+	local parts = {}
+	for _, track in rig.visualAnimator:GetPlayingAnimationTracks() do
+		local animation = track.Animation
+		local name = if animation then animation.Name else "?"
+		local id = if animation then string.match(animation.AnimationId, "%d+$") or "local" else "?"
+		table.insert(
+			parts,
+			`{name}#{id} {track.Priority.Name} w{string.format("%.2f", track.WeightCurrent)} t{string.format(
+				"%.2f",
+				track.TimePosition
+			)}`
+		)
+	end
+	print(`[AnimLog] {rig.attackActionId or "-"} +{string.format("%.3f", since)}s | {table.concat(parts, " | ")}`)
 end
 
 function CharacterAnimator.start()
@@ -861,6 +909,9 @@ function CharacterAnimator.start()
 			sync()
 		end
 	end)
+	if RunService:IsStudio() then
+		RunService.Heartbeat:Connect(animLog)
+	end
 end
 
 return CharacterAnimator

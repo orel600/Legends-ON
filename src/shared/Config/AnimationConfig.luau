@@ -58,8 +58,9 @@ local AnimationConfig = {
 	StudioLocalClips = true, -- Studio: register the KeyframeSequences locally (false = Studio acts live)
 	-- Studio only: the local KeyframeSequences WIN over the uploaded ids of the same name, so the
 	-- Warrior demo (Orel 3.12: "everything new") plays ARI's v2 clips before they are uploaded.
-	-- false = the uploaded id wins, as a live server plays it.
-	StudioPreferLocalClips = true,
+	-- false = the uploaded id wins, as a live server plays it. Off since 4.12 (MAX): every Warrior and
+	-- Tank clip is uploaded (de-spiked), and the old local KFS of the same names hid them in tests.
+	StudioPreferLocalClips = false,
 	-- ReplicatedStorage.<each of these> (default.project.json mounts one folder per kit).
 	StudioClipsFolders = { "WarriorClips", "TankClips", "ArcherClips", "MageClips", "AssassinClips" },
 	-- clip name -> uploaded id. Warrior + Tank uploaded to group LegendsOn 3.12 (Nir's OK); they play
@@ -167,7 +168,12 @@ local AnimationConfig = {
 		Warrior_Combo3_Hit3_Windup = 85230626080955,
 	} :: { [string]: number },
 	LoadTimeoutSeconds = 5, -- a clip still at Length 0 after this is treated as missing
-	FadeIn = 0.06, -- into the windup / a state's entry
+	FadeIn = 0.06, -- into a combo opener from the kit's own idle clip (a 0.15 s windup: keep it short)
+	-- Into everything else on a rigged visual: a state's entry (Guard_Raise, ChargeStart), skills, the
+	-- Lunge, and any attack from the holstered stock idle (the Tank drawing his rods). At 0.06 those
+	-- turned 30-53 deg a frame (QUINN 4.12). The plain R15 avatar keeps FadeIn.
+	FadeInSlow = 0.13,
+	AnimLogSeconds = 1.5, -- Studio "/dbg animlog on": log the hero's tracks this long after each attack
 	FadeOut = 0.15, -- out of the recover / a state's loop
 	PhaseFade = 0, -- between the phase clips (they join exactly)
 	EndHoldMargin = 0.03, -- the recover clip freezes this long before its end, then fades out (no snap)

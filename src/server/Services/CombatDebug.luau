@@ -267,6 +267,14 @@ local function run(player: Player, text: string)
 		local on = string.lower(args[3] or "on") ~= "off"
 		MovementService.setLogCuts(on)
 		print(`[Debug] move-cut log: {if on then "on" else "off"}`)
+	elseif command == "animlog" then
+		local on = string.lower(args[3] or "on") ~= "off"
+		player:SetAttribute("DebugAnimLog", on)
+		print(`[Debug] {player.Name}: anim track log {if on then "on (client output)" else "off"}`)
+	elseif command == "parryall" then
+		local on = string.lower(args[3] or "on") ~= "off"
+		GuardService.setAlwaysParry(character, on)
+		print(`[Debug] {player.Name}: every guarded front hit parries: {if on then "on" else "off"}`)
 	elseif command == "pathlog" then
 		local which, problem = creatureFilter(args[3] or "W10")
 		if which then
