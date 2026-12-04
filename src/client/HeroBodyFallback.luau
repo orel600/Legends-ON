@@ -30,10 +30,9 @@ local function showAvatar(character: Model, visual: Model)
 		if weapon and descendant:IsDescendantOf(weapon) then
 			continue
 		end
-		if descendant:IsA("BasePart") and descendant.Name ~= "HumanoidRootPart" then
-			descendant.Transparency = 0
-		elseif descendant:IsA("Decal") then
-			descendant.Transparency = 0
+		local isBodyPart = descendant:IsA("BasePart") and descendant.Name ~= "HumanoidRootPart"
+		if isBodyPart or descendant:IsA("Decal") then
+			(descendant :: any).Transparency = 0
 		end
 	end
 end
