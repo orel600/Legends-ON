@@ -155,7 +155,7 @@ local function fromMesh(id: string, mesh: MeshPart, look: GearConfig.Look, slot:
 	local handle = newHandle(model)
 	-- a measured grip (GearGrip) wins over the hand-tuned numbers
 	local grip = if slot == "Weapon" then measured[id] else nil
-	local flip = if grip and grip.flip ~= nil then grip.flip else look.Flip == true
+	local flip = if look.Flip ~= nil then look.Flip == true elseif grip and grip.flip ~= nil then grip.flip else false
 	local share = if grip then grip.share else (look.GripShare or 0.15)
 	local rot = degrees(look.RotationDegrees) * upright(size, flip) -- extra turn in model space
 	local lift = 0
@@ -214,9 +214,9 @@ local function prepare(id: string): Model?
 	return model
 end
 
--- Measure every imported sword's grip from its mesh (GearGrip), once, at server start. Models built
--- before this finishes (the Armory rack) keep the hand-tuned grip; everything after uses the
--- measured one. One line per sword in the output; "CHECK" marks one a person should look at.
+-- Measure every imported sword's grip from its mesh (GearGrip), once, at server start. Used only for a
+-- sword without hand-tuned GripShare (a new one); tuned swords just print the measurement as an
+-- audit. Models built before this finishes keep the fallback. "CHECK" marks a line to look at.
 function GearModels.prewarm()
 	if not GearConfig.AutoGrip.Enabled then
 		return
@@ -228,23 +228,29 @@ function GearModels.prewarm()
 			local mesh = if found:IsA("MeshPart") then found else found:FindFirstChildWhichIsA("MeshPart", true)
 			if mesh then
 				local grip, why = GearGrip.measure(mesh :: MeshPart, look.Length)
+				local tuned = look.GripShare ~= nil
 				local old = look.GripShare or 0.15
-				if grip then
-					measured[id] = grip
-					prepared[id] = nil -- rebuild with the measured grip on next use
+				if grip and grip.flip == nil and look.Flip == nil then
+					why, grip = "can't tell which end is the handle", nil
+				end
+				if not grip then
+					warn(`[GearGrip] {id}: {if tuned then "" else "CHECK, "}kept grip {old}: {why}`)
+				elseif tuned then
+					-- hand-tuned wins; the measurement is only shown, so we can see how well it agrees
 					local turned = grip.flip ~= nil and grip.flip ~= (look.Flip == true)
-					local off = math.abs(grip.share - old) > GearConfig.AutoGrip.WarnDiff
 					print(
-						`[GearGrip] {id}: grip {string.format("%.3f", grip.share)} (hand-tuned {old}), handle {math.floor(
+						`[GearGrip] {id}: hand-tuned {old} kept (measured {string.format("%.3f", grip.share)}, handle {math.floor(
 							grip.handle * 100
-						)}%, guard at {math.floor(grip.guard * 100)}%{if grip.flip == nil
-							then ", up/down unsure: kept Flip"
-							else ""}{if turned then " CHECK: upside down vs config" else ""}{if off
-							then " CHECK: differs from hand-tuned"
-							else ""}`
+						)}%{if turned then ", measured upside down" else ""})`
 					)
 				else
-					warn(`[GearGrip] {id}: CHECK, kept hand-tuned grip {old}: {why}`)
+					measured[id] = grip
+					prepared[id] = nil -- rebuild with the measured grip on next use
+					print(
+						`[GearGrip] {id}: CHECK new sword, measured grip {string.format("%.3f", grip.share)}, handle {math.floor(
+							grip.handle * 100
+						)}%, guard at {math.floor(grip.guard * 100)}%`
+					)
 				end
 			end
 		end

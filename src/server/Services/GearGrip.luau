@@ -89,15 +89,19 @@ function GearGrip.measure(mesh: MeshPart, length: number): (Grip?, string?)
 	if widest <= 0 then
 		return nil, "no width"
 	end
-	-- the pommel half is the narrower one; mesh +long becomes +Y unless flipped
-	local low, high = 0, 0
-	for i = 1, bins do
-		if i <= bins / 2 then
-			low += width[i]
-		else
-			high += width[i]
+	-- which end is the pommel: compare the typical (median) width of the last EndShare of each end.
+	-- The handle end is mostly narrow grip; the tip end is mostly blade. (A sum over each half was
+	-- fooled by a wide guard sitting in the handle half: Asta 3, 4.12, 3 swords read upside down.)
+	local span = math.max(2, math.floor(bins * Cfg.EndShare))
+	local function median(from: number, to: number): number
+		local list = {}
+		for k = from, to do
+			table.insert(list, width[k])
 		end
+		table.sort(list)
+		return list[math.ceil(#list / 2)]
 	end
+	local low, high = median(1, span), median(bins - span + 1, bins)
 	local flip = low > high
 	local sure = math.max(low, high) / math.max(math.min(low, high), 1e-6) >= Cfg.SureRatio
 	local w: { number } = {}
