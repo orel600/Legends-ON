@@ -176,9 +176,9 @@ local AnimationConfig = {
 	-- State entries that keep FadeIn: Warrior_Whirlwind_ChargeStart's frame 0 rolls the right forearm
 	-- ~180 deg from Warrior_Idle, and a longer blend across that flipped it 147 deg in a frame (QUINN 4.12).
 	FastEntryClips = { "Warrior_Whirlwind_ChargeStart" } :: { string },
-	-- An idle clip that took over less than this ago (the Tank's rods drawn by the attack itself) does
-	-- not count as the rest pose: the attack fades in with FadeInSlow.
-	DrawSettleSeconds = 0.3,
+	-- A combo opener fades in with FadeIn only while the kit's own loops (Locomotion) hold the bones at
+	-- least this much (summed current weight); the Tank drawing his rods for this very attack does not.
+	LoopsHoldWeight = 0.9,
 	-- Attack phases wait for the clip's own time; past phase + this a phase moves on anyway (a stuck clip).
 	MaxClipLagSeconds = 0.5,
 	-- At a phase boundary the one-clip shape may seek forward this much at most (a frame's overshoot).

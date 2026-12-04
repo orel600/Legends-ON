@@ -53,7 +53,6 @@ type Rig = {
 	plain: boolean, -- the plain R15 avatar itself (no visual): clips play on its own Animator, no mirroring
 	stoppedToken: number, -- the attack chain that already took its hit-stop (one per swing)
 	attackStartedAt: number, -- os.clock() of the last AttackStarted (Studio "/dbg animlog")
-	locomotionChangedAt: number, -- os.clock() of the last LocomotionAttributes change (the Tank's draw)
 }
 
 local rigs: { [Model]: Rig } = {} -- by character
@@ -378,6 +377,33 @@ local function idleClipPlays(rig: Rig): boolean
 	return clipTrack(rig, idle) ~= nil
 end
 
+-- Are the bones on the kit's OWN locomotion loops right now (their mirrors' current weight adds up to
+-- LoopsHoldWeight)? False while the stock loops still hold them, e.g. the holstered Tank mid-draw.
+local function ownLoopsHold(rig: Rig): boolean
+	if not idleClipPlays(rig) then
+		return false
+	end
+	local player = Players:GetPlayerFromCharacter(rig.character)
+	local kit = if player then player:GetAttribute("Class") else nil
+	local config = if type(kit) == "string" then (AnimationConfig.Kits :: any)[kit] else nil
+	local names = if config then config.Locomotion else nil
+	if type(names) ~= "table" then
+		return false
+	end
+	local own: { [string]: boolean } = {}
+	for _, clip in names do
+		own[clip] = true
+	end
+	local weight = 0
+	for _, pair in rig.pairs do
+		local animation = pair.mirror.Animation
+		if animation and own[animation.Name] and pair.mirror.IsPlaying then
+			weight += pair.mirror.WeightCurrent
+		end
+	end
+	return weight >= AnimationConfig.LoopsHoldWeight
+end
+
 local function readyAttack(rig: Rig, actionId: string): Plan?
 	local clips = attackClips(actionId)
 	if not clips or not rig.near then
@@ -432,10 +458,10 @@ local function playAttack(rig: Rig, actionId: string)
 	local action = Actions.get(actionId)
 	-- A combo opener from the kit's idle clip fades in fast; anything else on a rig (skills, Lunge, a
 	-- draw from the holstered stock idle) has further to travel and fades in slower (FadeInSlow).
-	-- (The server draws the Tank's rods as the attack starts, so WeaponDrawn often turns true just before
-	-- AttackStarted: an idle clip that only just took over is not where the bones are. QUINN 4.12.)
-	local settled = os.clock() - rig.locomotionChangedAt >= AnimationConfig.DrawSettleSeconds
-	local quick = rig.plain or (action ~= nil and action.ComboNext ~= nil and settled and idleClipPlays(rig))
+	-- "From the kit's own loops" is read off the tracks actually playing, not WeaponDrawn: the server
+	-- draws the Tank's rods in the same frame as the attack, and with deferred signals the attribute
+	-- is already true here while its handler (which swaps the loops) has not run yet (QUINN 4.12).
+	local quick = rig.plain or (action ~= nil and action.ComboNext ~= nil and ownLoopsHold(rig))
 	local fadeIn = if chained
 		then AnimationConfig.PhaseFade
 		elseif quick then AnimationConfig.FadeIn
@@ -666,7 +692,6 @@ local function newRig(character: Model, visual: Model, source: Animator, target:
 		plain = plain,
 		stoppedToken = -1,
 		attackStartedAt = 0,
-		locomotionChangedAt = 0,
 	}
 end
 
@@ -740,7 +765,6 @@ function host(character: Model)
 		table.insert(
 			rig.connections,
 			character:GetAttributeChangedSignal(attribute):Connect(function()
-				rig.locomotionChangedAt = os.clock()
 				if rig.near then
 					relocomote(rig) -- (only the locomotion loops; a jump or emote keeps playing)
 				end
