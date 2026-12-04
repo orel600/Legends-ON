@@ -682,6 +682,7 @@ local GearConfig = {
 	-- Studio 30.11 (Asta 3): X tilts the blade forward / back (-30 = forward, clear of the body; +30 put
 	-- it along the head and backward mid-swing). Z swings it out sideways so it shows from the behind
 	-- camera: -25 verified (Asta 3, 30.11: visible from behind at rest and on every swing; +25 hid it).
+	-- Plain R15 hand only: rigged heroes use the rig grip with no extra tilt (GearService.dressSword).
 	HeldRotationDegrees = Vector3.new(-30, 0, -25),
 	-- Look.EyeAt: a small light + a soft glint at that point of the blade (rack and hand).
 	-- Stronger after the phone night check (Asta 3, 30.11: the first glint was too small to see).
