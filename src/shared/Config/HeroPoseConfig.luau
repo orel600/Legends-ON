@@ -10,6 +10,8 @@
 --   Shoulder Y = turns the arm around its own length.
 --   Wrist X- = the blade tips forward / down (a chop), X+ = back.
 --   Waist Y+ = the chest turns LEFT, Y- = RIGHT (seen from behind). Waist X+ = leans back, X- = bows.
+--   Root = the hips (LowerTorso): Y+ turns them LEFT, X- tips the whole body forward.
+--   Hip X+ = the thigh swings FORWARD (a step), Knee X- = the knee bends; RightHip Z+ / LeftHip Z- = out.
 -- A joint the pose leaves out goes to the kit's Hold value (or the stock animation if Hold has none).
 --
 -- An attack plays Windup (over the action's windup), Strike (over its active time, at least
@@ -42,6 +44,11 @@ local HeroPoseConfig = {
 	RecoverMinSeconds = 0.18, -- follow-through -> hold, at least this long
 	ReturnSeconds = 0.2, -- into / out of a held state (charge, guard)
 	SpawnBlendSeconds = 0.25, -- the hold eases in on spawn
+	-- Leg and hip poses (Root / Hip / Knee) only while standing: moving faster than LegsStillSpeed
+	-- (studs/s, flat) hands the legs back to the walk over LegsBlendSeconds (Asta 3 on #209: a held
+	-- lunge while running slid the feet).
+	LegsStillSpeed = 3,
+	LegsBlendSeconds = 0.12,
 
 	-- Dashes / blinks move the body, not the arms (the kit's Escape binding is skipped too).
 	SkipPatterns = { "Dash$", "Blink$", "Escape$" },
@@ -282,7 +289,9 @@ local HeroPoseConfig = {
 				},
 			},
 			Swings = {
-				-- the staff cast: crystal pulled back, then thrust at the target, free hand pushing too
+				-- Nir 3.12: the WHOLE body casts, and the two combo steps differ (no repetition).
+				-- Step 1: the staff cast: crystal pulled back with the hips coiled right, then thrust at
+				-- the target on a lunge (left foot forward), free hand pushing too.
 				Cast = {
 					Windup = {
 						RightShoulder = V(100, 0, 25),
@@ -290,6 +299,11 @@ local HeroPoseConfig = {
 						RightWrist = V(0, 0, 0),
 						LeftShoulder = V(30, 0, -15),
 						Waist = V(5, -25, 0),
+						Root = V(0, -12, 0),
+						LeftHip = V(15, 0, 0),
+						LeftKnee = V(-15, 0, 0),
+						RightHip = V(-8, 0, 0),
+						RightKnee = V(-5, 0, 0),
 					},
 					Strike = {
 						RightShoulder = V(95, 0, 0),
@@ -298,6 +312,11 @@ local HeroPoseConfig = {
 						LeftShoulder = V(85, 0, -15),
 						LeftElbow = V(10, 0, 0),
 						Waist = V(-8, 20, 0),
+						Root = V(-8, 10, 0),
+						LeftHip = V(35, 0, 0),
+						LeftKnee = V(-30, 0, 0),
+						RightHip = V(-25, 0, 0),
+						RightKnee = V(-10, 0, 0),
 					},
 					Follow = {
 						RightShoulder = V(88, 0, 0),
@@ -306,9 +325,58 @@ local HeroPoseConfig = {
 						LeftShoulder = V(70, 0, -15),
 						LeftElbow = V(20, 0, 0),
 						Waist = V(-8, 18, 0),
+						Root = V(-6, 8, 0),
+						LeftHip = V(30, 0, 0),
+						LeftKnee = V(-28, 0, 0),
+						RightHip = V(-20, 0, 0),
+						RightKnee = V(-8, 0, 0),
 					},
 				},
-				-- big spell (the special, skills): staff high, then slammed forward and down
+				-- Step 2: a backhand sweep: staff across the chest to the left with the hips turned left,
+				-- then swept out to the right on a step with the RIGHT foot.
+				Cast2 = {
+					Windup = {
+						RightShoulder = V(85, 0, -40),
+						RightElbow = V(40, 0, 0),
+						RightWrist = V(0, 0, 0),
+						LeftShoulder = V(40, 0, -10),
+						LeftElbow = V(20, 0, 0),
+						Waist = V(0, 35, 0),
+						Root = V(0, 15, 0),
+						RightHip = V(12, 0, 0),
+						RightKnee = V(-15, 0, 0),
+						LeftHip = V(-8, 0, 0),
+						LeftKnee = V(-5, 0, 0),
+					},
+					Strike = {
+						RightShoulder = V(90, 0, 40),
+						RightElbow = V(5, 0, 0),
+						RightWrist = V(-30, 0, 0),
+						LeftShoulder = V(70, 0, -25),
+						LeftElbow = V(15, 0, 0),
+						Waist = V(-6, -30, 0),
+						Root = V(-6, -12, 0),
+						RightHip = V(35, 0, 0),
+						RightKnee = V(-30, 0, 0),
+						LeftHip = V(-25, 0, 0),
+						LeftKnee = V(-10, 0, 0),
+					},
+					Follow = {
+						RightShoulder = V(85, 0, 45),
+						RightElbow = V(10, 0, 0),
+						RightWrist = V(-35, 0, 0),
+						LeftShoulder = V(55, 0, -20),
+						LeftElbow = V(20, 0, 0),
+						Waist = V(-6, -28, 0),
+						Root = V(-5, -10, 0),
+						RightHip = V(30, 0, 0),
+						RightKnee = V(-28, 0, 0),
+						LeftHip = V(-20, 0, 0),
+						LeftKnee = V(-8, 0, 0),
+					},
+				},
+				-- big spell (the special, skills): staff high, then slammed forward and down into a wide
+				-- stance (front knee bent, back leg out)
 				Spell = {
 					Windup = {
 						RightShoulder = V(165, 0, 15),
@@ -317,6 +385,11 @@ local HeroPoseConfig = {
 						LeftShoulder = V(120, 0, -35),
 						LeftElbow = V(10, 0, 0),
 						Waist = V(15, -10, 0),
+						Root = V(6, 0, 0),
+						LeftHip = V(8, 0, 0),
+						LeftKnee = V(-5, 0, 0),
+						RightHip = V(-6, 0, 0),
+						RightKnee = V(-5, 0, 0),
 					},
 					Strike = {
 						RightShoulder = V(80, 0, 5),
@@ -325,6 +398,11 @@ local HeroPoseConfig = {
 						LeftShoulder = V(80, 0, -20),
 						LeftElbow = V(5, 0, 0),
 						Waist = V(-15, 10, 0),
+						Root = V(-10, 0, 0),
+						LeftHip = V(32, 0, -8),
+						LeftKnee = V(-35, 0, 0),
+						RightHip = V(-22, 0, 8),
+						RightKnee = V(-15, 0, 0),
 					},
 					Follow = {
 						RightShoulder = V(70, 0, 5),
@@ -333,10 +411,16 @@ local HeroPoseConfig = {
 						LeftShoulder = V(60, 0, -20),
 						LeftElbow = V(15, 0, 0),
 						Waist = V(-15, 10, 0),
+						Root = V(-9, 0, 0),
+						LeftHip = V(30, 0, -8),
+						LeftKnee = V(-33, 0, 0),
+						RightHip = V(-20, 0, 8),
+						RightKnee = V(-14, 0, 0),
 					},
 				},
 			},
 			Actions = {
+				{ Pattern = "^MageCombo2$", Swing = "Cast2" },
 				{ Pattern = "^MageCombo", Swing = "Cast" },
 			},
 			Default = "Spell",
