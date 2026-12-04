@@ -98,5 +98,5 @@ export function buildWeapon(THREE, cls, o = {}) {
     }
   }
   let tris = 0; g.traverse(n => { if (n.isMesh) tris += (n.geometry.index ? n.geometry.index.count : n.geometry.attributes.position.count) / 3 });
-  return { group: g, glow, tris: Math.round(tris) };
+  return { group: g, glow, crystal, tris: Math.round(tris) };
 }

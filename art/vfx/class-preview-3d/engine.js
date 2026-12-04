@@ -382,13 +382,13 @@ export async function loadArmour(files, mounts, ways, glowCell = 3) {
   glowMask = maskTex(glowCell);
   armour.mat = new THREE.MeshStandardMaterial({ roughness: .5, metalness: .35, emissiveMap: glowMask, emissiveIntensity: 1.3 });
   for (const [name, w] of Object.entries(ways)) { armour.tex[name] = paletteTex(w.cells); armour.glow[name] = C(w.glow || w.cells[glowCell]) }
-  for (const src of Object.values(files)) {
+  for (const [fileKey, src] of Object.entries(files)) {
     const fbx = await loadFBX(src);
     holder.add(fbx); fbx.updateMatrixWorld(true); const meshes = []; fbx.traverse(n => { if (n.isMesh) meshes.push(n) });
     for (const m of meshes) {
       const nm = m.name.replace(/^Set_[A-Za-z0-9]+_/, ''); const key = byObj[nm] ? nm : byObj[m.name] ? m.name : Object.keys(byObj).filter(o => m.name.startsWith(o) || o.startsWith(m.name)).sort((a, b) => b.length - a.length)[0];
       const mt = key && byObj[key]; const bone = mt && hero.bones[mt.mount_bone || mt.bone]; if (!bone) { console.log('armour: no mount for', m.name); continue }
-      bone.attach(m); m.material = armour.mat; m.frustumCulled = false; armour.pieces.push(m)
+      bone.attach(m); m.material = armour.mat; m.frustumCulled = false; m.userData.item = mt.item || fileKey; armour.pieces.push(m)
     }
     holder.remove(fbx);
   }
@@ -417,4 +417,13 @@ export function renderIdle(st, t, ctx2d, orbit = 0, dist = 11.5) {
 }
 const API = { THREE, scene, pool, V, C, TAU, clamp, lerp, eo, ei, eio, sm, win, kf, rng, get PAL() { return PAL }, P, post, burst, ring, trail, beam, sphere, pillar, decal, rock, rockBurst, slab, thorn, chain, afterimage, darkCore, crunch, arrowAt, setArrowModel, enemy, enemies, poseHero, hand, heroFwd, heroRight, placeWeapon, wpt, hero, boneW, screenOf, cam, addParts: n => { partCount += n } };
 export async function init(cls) { await loadAssets(cls); if (cls.preload) await cls.preload(THREE); cls.setup(API); setWay(cls.defaultWay); return API }
+// rank tiers preview: one look for the worn set (palette cells, glow colour and strength, finish, which items show)
+const lookTex = {};
+export function armourLook(o) { if (!armour.ok) return; const key = o.cells.join(','); lookTex[key] = lookTex[key] || paletteTex(o.cells);
+  armour.mat.map = lookTex[key]; armour.mat.emissive.set(o.glow); armour.mat.emissiveIntensity = o.intensity; armour.mat.metalness = o.metal ?? .35; armour.mat.roughness = o.rough ?? .5; armour.mat.needsUpdate = true;
+  for (const m of armour.pieces) m.visible = !o.items || o.items.includes(m.userData.item); armour.cur = 'look'; armour.glow.look = C(o.glow) }
+export function renderTier(t, ctx2d, orbit, fx, dist = 11.5) {
+  if (!hero.ok) return 0; resetFrame(); poseHero(CLS.idlePose(t)); fx(t, API); post.time = t;
+  const an = orbit + Math.PI * .12; cam.fov = 38; cam.updateProjectionMatrix(); cam.position.set(Math.sin(an) * dist, 3.9, Math.cos(an) * dist); cam.lookAt(0, 2.6, 0); cam.updateMatrixWorld(true);
+  flushFrame(); composer.render(); const c = ctx2d.canvas; ctx2d.drawImage(renderer.domElement, 0, 0, c.width, c.height); return partCount }
 export { API, armour, setSparkle };

@@ -1,0 +1,21 @@
+<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#000"><canvas id="cv" width="960" height="600"></canvas>
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+<script>const Q=new URLSearchParams(location.search);const c=Q.get('c')||'warrior';
+window.CLS_ASSETS={smoke:'tex/smoke.png',flash:'tex/flash.png',ember:'tex/ember.png',wisp:'tex/wisp.png',runes:'tex/runes.png',crack:'tex/crack.png',runecircle:'tex/runecircle.png',glow:'tex/glow.png',star:'tex/star.png',feather:'tex/feather.png',shard:'tex/shard.png',slash:'tex/slash.png',ink:'tex/ink.png',hexsigil:'tex/hexsigil.png',starsigil:'tex/starsigil.png',clawmark:'tex/clawmark.png',
+ rig:`a/char_${c}_rig.fbx`, bow:'a/char_archer_bow.fbx', arrow:'a/char_archer_arrow.fbx', staff:'a/char_mage_staff.fbx', bladeL:'a/char_assassin_blade_l.fbx', bladeR:'a/char_assassin_blade_r.fbx', sword:'a/char_warrior_sword.fbx', tankw:'a/char_tank_weapon.fbx'};
+if(c!=='archer') delete window.CLS_ASSETS.arrow;</script>
+<script type="module">
+import * as E from './engine.js'; import { look, tierFx } from './tiers.js';
+const c=new URLSearchParams(location.search).get('c')||'warrior';
+const cls=(await import('./'+(c==='warrior'||c==='tank'?'tier_'+c:c)+'.js')).default; const api=await E.init(cls);
+const S={archer:['archer/armor_wildwatch','Wildwatch'],mage:['mage/armor_starmantle','Starmantle'],assassin:['assassin/armor_nightfang','Nightfang'],warrior:['warrior/armor_stormguard','Stormguard'],tank:['tank/armor_claude','Claude']}[c];
+const mj=await (await fetch('ac/'+S[0]+'/Set_'+S[1]+'_mounts.json')).json(); const files={};
+const items=mj.tiers?mj.tiers['3']:['Back','Boot','Chest','Forearm','Hip','Knee','Shin','Shoulder','ShoulderCap','Thigh'];
+for(const it of items) files[it]='ac/'+S[0]+'/Set_'+S[1]+'_'+it+'.fbx';
+console.log('pieces',await E.loadArmour(files, mj.pieces, cls.ways, cls.glowCell));
+const way=cls.ways[cls.defaultWay]; const col=api.C(way.glow||way.cells[3]);
+const ctx=document.getElementById('cv').getContext('2d');window.__col=(way.glow||way.cells[3]).replace('#','');
+const K={tank:{arm:.45,wpn:.6,dist:17.5}}[c]||{arm:1,wpn:1,dist:14};
+window.__tier=(take,tier,t,orbit)=>{const L=look(take,tier,way,mj.tiers,c);L.intensity*=K.arm;E.armourLook(L);return E.renderTier(t,ctx,orbit,(_,A)=>{tierFx(A,take,tier,t,col);for(const w of A.hero.weapons){w.base=0;w.glow=L.weapon*K.wpn}},K.dist)};
+document.title='ready';
+</script></body></html>
