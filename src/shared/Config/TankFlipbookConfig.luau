@@ -284,8 +284,8 @@ local TankFlipbookConfig = {
 			Events = { { At = 0.6, Invert = 2 } }, -- the sample's white invert frames at its big hit
 		},
 		TN1_BigAir = { -- tank TN1 C look 2 t 0.740-3.100, air half (jobs_tank_ground.json)
-			Images = { "", "", "" },
-			Mirrors = { "", "", "" },
+			Images = { "rbxassetid://85823898275108", "rbxassetid://128136791816595", "rbxassetid://93467418939264" },
+			Mirrors = { "rbxassetid://79630130237032", "rbxassetid://139851456278501", "rbxassetid://101807138858885" },
 			Cols = 5,
 			CellW = 203,
 			CellH = 164,
@@ -299,7 +299,12 @@ local TankFlipbookConfig = {
 			Events = { { At = 0.53, Invert = 2 } }, -- the sample's white invert frames at its big hit
 		},
 		TN1_BigGround = { -- tank TN1 C look 2 t 0.740-3.100, floor half (jobs_tank_ground.json)
-			Images = { "", "", "", "" },
+			Images = {
+				"rbxassetid://76080505817194",
+				"rbxassetid://124603049562984",
+				"rbxassetid://118760730152421",
+				"rbxassetid://115879023071139",
+			},
 			Mirrors = {},
 			Cols = 4,
 			CellW = 231,
@@ -314,8 +319,18 @@ local TankFlipbookConfig = {
 			Events = {},
 		},
 		TN4_SlamAir = { -- tank TN4 C look 2 t 0.820-4.000, air half (jobs_tank_ground.json)
-			Images = { "", "", "", "" },
-			Mirrors = { "", "", "", "" },
+			Images = {
+				"rbxassetid://126780799967528",
+				"rbxassetid://134239197690848",
+				"rbxassetid://128738958979727",
+				"rbxassetid://110637725778492",
+			},
+			Mirrors = {
+				"rbxassetid://77892394184928",
+				"rbxassetid://125761432412648",
+				"rbxassetid://88065485752910",
+				"rbxassetid://129229873098087",
+			},
 			Cols = 4,
 			CellW = 256,
 			CellH = 160,
@@ -329,7 +344,12 @@ local TankFlipbookConfig = {
 			Events = { { At = 0.6, Invert = 2 } }, -- the sample's white invert frames at its big hit
 		},
 		TN4_SlamGround = { -- tank TN4 C look 2 t 0.820-4.000, floor half (jobs_tank_ground.json)
-			Images = { "", "", "", "" },
+			Images = {
+				"rbxassetid://116238978832272",
+				"rbxassetid://78337139887074",
+				"rbxassetid://80134649001473",
+				"rbxassetid://82371788356817",
+			},
 			Mirrors = {},
 			Cols = 5,
 			CellW = 204,
@@ -344,8 +364,8 @@ local TankFlipbookConfig = {
 			Events = {},
 		},
 		TN5_ThrowAir = { -- tank TN5 C look 2 t 2.160-4.600, air half (jobs_tank_ground.json)
-			Images = { "", "", "" },
-			Mirrors = { "", "", "" },
+			Images = { "rbxassetid://87587473563110", "rbxassetid://117473984974893", "rbxassetid://119991854819258" },
+			Mirrors = { "rbxassetid://96905308899046", "rbxassetid://83562358393057", "rbxassetid://79411373475719" },
 			Cols = 5,
 			CellW = 204,
 			CellH = 173,
@@ -359,7 +379,12 @@ local TankFlipbookConfig = {
 			Events = { { At = 0.6, Invert = 2 } }, -- the sample's white invert frames at its big hit
 		},
 		TN5_ThrowGround = { -- tank TN5 C look 2 t 2.160-4.600, floor half (jobs_tank_ground.json)
-			Images = { "", "", "", "" },
+			Images = {
+				"rbxassetid://92925083564581",
+				"rbxassetid://72781031285660",
+				"rbxassetid://70561044277283",
+				"rbxassetid://101689822461655",
+			},
 			Mirrors = {},
 			Cols = 4,
 			CellW = 256,
@@ -374,8 +399,18 @@ local TankFlipbookConfig = {
 			Events = {},
 		},
 		TN6_QuakeAir = { -- tank TN6 C look 2 t 0.000-3.000, air half (jobs_tank_ground.json)
-			Images = { "", "", "", "" },
-			Mirrors = { "", "", "", "" },
+			Images = {
+				"rbxassetid://108340265611118",
+				"rbxassetid://87967625573792",
+				"rbxassetid://100197476700521",
+				"rbxassetid://100779498185998",
+			},
+			Mirrors = {
+				"rbxassetid://83769392759665",
+				"rbxassetid://135269181727203",
+				"rbxassetid://78927058550985",
+				"rbxassetid://75538949458421",
+			},
 			Cols = 4,
 			CellW = 256,
 			CellH = 164,
@@ -389,7 +424,7 @@ local TankFlipbookConfig = {
 			Events = { { At = 0.42, Invert = 2 } }, -- the sample's white invert frames at its big hit
 		},
 		TN6_QuakeGround = { -- tank TN6 C look 2 t 0.000-3.000, floor half (jobs_tank_ground.json)
-			Images = { "", "", "" },
+			Images = { "rbxassetid://125059753766980", "rbxassetid://105379601679841", "rbxassetid://128008007735079" },
 			Mirrors = {},
 			Cols = 6,
 			CellW = 170,
@@ -404,8 +439,8 @@ local TankFlipbookConfig = {
 			Events = {},
 		},
 		TN7_BulwarkAir = { -- tank TN7 C look 2 t 0.000-1.450, air half (jobs_tank_ground.json)
-			Images = { "", "" },
-			Mirrors = { "", "" },
+			Images = { "rbxassetid://109043859955634", "rbxassetid://97643132076406" },
+			Mirrors = { "rbxassetid://105678962016112", "rbxassetid://110808297063268" },
 			Cols = 4,
 			CellW = 256,
 			CellH = 148,
@@ -422,7 +457,7 @@ local TankFlipbookConfig = {
 			Hold = { 0.75, 1.4 },
 		},
 		TN7_BulwarkGround = { -- tank TN7 C look 2 t 0.000-1.450, floor half (jobs_tank_ground.json)
-			Images = { "", "" },
+			Images = { "rbxassetid://140150132981889", "rbxassetid://95044277014589" },
 			Mirrors = {},
 			Cols = 5,
 			CellW = 204,
@@ -437,8 +472,8 @@ local TankFlipbookConfig = {
 			Events = {},
 		},
 		TN7_CounterAir = { -- tank TN7 C look 2 t 1.500-2.200, air half (jobs_tank_ground.json)
-			Images = { "", "" },
-			Mirrors = { "", "" },
+			Images = { "rbxassetid://119722907923629", "rbxassetid://99819689260821" },
+			Mirrors = { "rbxassetid://95952537090540", "rbxassetid://98018137633526" },
 			Cols = 3,
 			CellW = 341,
 			CellH = 229,
@@ -452,7 +487,7 @@ local TankFlipbookConfig = {
 			Events = {},
 		},
 		TN7_CounterGround = { -- tank TN7 C look 2 t 1.500-2.200, floor half (jobs_tank_ground.json)
-			Images = { "", "" },
+			Images = { "rbxassetid://113582167572069", "rbxassetid://109982236923599" },
 			Mirrors = {},
 			Cols = 2,
 			CellW = 148,
@@ -467,8 +502,18 @@ local TankFlipbookConfig = {
 			Events = {},
 		},
 		TN8_TitanAir = { -- tank TN8 C look 2 t 0.780-4.200, air half (jobs_tank_ground.json)
-			Images = { "", "", "", "" },
-			Mirrors = { "", "", "", "" },
+			Images = {
+				"rbxassetid://99383185204399",
+				"rbxassetid://90262342734827",
+				"rbxassetid://79497057041039",
+				"rbxassetid://77891604001775",
+			},
+			Mirrors = {
+				"rbxassetid://140028290406508",
+				"rbxassetid://83475421025429",
+				"rbxassetid://85618851109953",
+				"rbxassetid://97192392849857",
+			},
 			Cols = 5,
 			CellW = 204,
 			CellH = 151,
@@ -482,7 +527,12 @@ local TankFlipbookConfig = {
 			Events = { { At = 0.6, Invert = 2 } }, -- the sample's white invert frames at its big hit
 		},
 		TN8_TitanGround = { -- tank TN8 C look 2 t 0.780-4.200, floor half (jobs_tank_ground.json)
-			Images = { "", "", "", "" },
+			Images = {
+				"rbxassetid://101992651487525",
+				"rbxassetid://138052673602502",
+				"rbxassetid://120455415490926",
+				"rbxassetid://87098216193159",
+			},
 			Mirrors = {},
 			Cols = 6,
 			CellW = 170,

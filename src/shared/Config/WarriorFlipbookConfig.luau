@@ -362,8 +362,18 @@ local WarriorFlipbookConfig = {
 			FromWindup = true, -- starts with the clip's windup (CharacterAnimator phase 1)
 			-- the floor part: Offset = sample studs (forward, right) from this sheet's anchor to the floor point
 			Ground = { Effect = "WB_FinisherGround", Offset = { -0.6, 0 }, SampleHeroStuds = 5.5 },
-			Images = { "", "", "", "" }, -- assets/fx/WB/WB_FinisherAir_0..3.png
-			Mirrors = { "", "", "", "" }, -- WB_FinisherAir_0..3_mirror.png
+			Images = {
+				"rbxassetid://136094279659496",
+				"rbxassetid://89140805863682",
+				"rbxassetid://71053306815920",
+				"rbxassetid://132470559158152",
+			}, -- assets/fx/WB/WB_FinisherAir_0..3.png
+			Mirrors = {
+				"rbxassetid://115043618441380",
+				"rbxassetid://111893143021774",
+				"rbxassetid://125225703398332",
+				"rbxassetid://109566453930869",
+			}, -- WB_FinisherAir_0..3_mirror.png
 			Cols = 4,
 			CellW = 256,
 			CellH = 208,
@@ -408,7 +418,12 @@ local WarriorFlipbookConfig = {
 		-- flat on the floor with WB_FinisherAir's clock. Sheet +x = the hero's forward, +y = his right;
 		-- AnchorPx = the sample's floor point under the slam (WB_FinisherAir's Ground.Offset from its anchor).
 		WB_FinisherGround = {
-			Images = { "", "", "", "" }, -- assets/fx/WB/WB_FinisherGround_0..3.png
+			Images = {
+				"rbxassetid://80585662700315",
+				"rbxassetid://108724170254351",
+				"rbxassetid://118367864948644",
+				"rbxassetid://74372639630334",
+			}, -- assets/fx/WB/WB_FinisherGround_0..3.png
 			Mirrors = {},
 			Cols = 4,
 			CellW = 256,
