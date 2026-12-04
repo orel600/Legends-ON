@@ -164,6 +164,34 @@ local function flipping(character: Instance?, key: string?): boolean
 	return state ~= nil and state.key == key and state.untilAt > os.clock()
 end
 
+-- The look's white invert frames on this screen (TankFlipbookConfig.Invert), `frames` at its Fps.
+-- Removed on the render step, so a 2-frame flash stays 2 frames.
+local function invertFrames(frames: number)
+	local camera = workspace.CurrentCamera
+	local spec = FlipCfg.Invert
+	if not camera or not spec then
+		return
+	end
+	local old = camera:FindFirstChild(spec.Name)
+	if old then
+		old:Destroy()
+	end
+	local effect = Instance.new("ColorCorrectionEffect")
+	effect.Name = spec.Name
+	effect.Brightness = spec.Brightness
+	effect.Contrast = spec.Contrast
+	effect.Saturation = spec.Saturation
+	effect.Parent = camera
+	local endsAt = os.clock() + frames / spec.Fps
+	local connection: RBXScriptConnection
+	connection = RunService.RenderStepped:Connect(function()
+		if os.clock() >= endsAt or not effect.Parent then
+			connection:Disconnect()
+			effect:Destroy()
+		end
+	end)
+end
+
 -- Plays `name` at `character`'s feet, so its recorded hit lands `untilHit` seconds from now (a
 -- windup longer than the sheet's lead waits the difference). Facing the screen's left: the mirrored
 -- sheets. `key` marks whose recording it is (flipping). Returns false when it is not uploaded.
@@ -203,6 +231,12 @@ local function playFlip(character: Model, key: string, name: string?, untilHit: 
 			first = first,
 			sync = sync,
 			maxHold = FlipCfg.MaxHoldSeconds,
+			onEvent = function(event)
+				-- the invert on the Tank's own screen only, as the Warrior's (WarriorFX invertFrame)
+				if type(event.Invert) == "number" and character == Players.LocalPlayer.Character then
+					invertFrames(event.Invert)
+				end
+			end,
 		})
 	end
 	if wait > 0 then

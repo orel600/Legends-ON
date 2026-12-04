@@ -21,6 +21,10 @@ local TankFlipbookConfig = {
 	MaxDistance = 150,
 	ReactLead = 0.03,
 	MaxHoldSeconds = 0.6, -- a recording waits at most this long before its hit for the clip's hit
+	-- The look's inverted impact frames on a big hit (engine.js lookPost, look 2: 2 frames at 30 fps),
+	-- on the Tank's own screen: an event { Invert = frames } at the sheet's HitAt. The same filter as
+	-- WarriorFlipbookConfig.Invert (Roblox has no true invert: bright, desaturated, full contrast).
+	Invert = { Name = "TankInvertFrame", Brightness = 0.35, Contrast = 1, Saturation = -1, Fps = 30 },
 
 	-- Action -> effect (combo: by step; the TwoHeavy choice's step 2 is its finisher).
 	Actions = {
@@ -93,7 +97,7 @@ local TankFlipbookConfig = {
 			AnchorPx = { 98.0, 439.6 },
 			KnightPx = 373.0,
 			HitAt = 0.53,
-			Events = {},
+			Events = { { At = 0.53, Invert = 2 } }, -- the sample's white invert frames at its big hit
 		},
 		TN2_Block = { -- tank TN2 C look 2 t 0.620-1.620
 			Images = { "rbxassetid://71569840464665", "rbxassetid://126569021417940" },
@@ -123,7 +127,7 @@ local TankFlipbookConfig = {
 			AnchorPx = { 118.3, 447.6 },
 			KnightPx = 373.5,
 			HitAt = 0.08,
-			Events = {},
+			Events = { { At = 0.08, Invert = 2 } }, -- the sample's white invert frames at its big hit
 		},
 		TN4_Slam = { -- tank TN4 C look 2 t 0.820-4.000
 			Images = {
@@ -148,7 +152,7 @@ local TankFlipbookConfig = {
 			AnchorPx = { 362.6, 433.3 },
 			KnightPx = 262.3,
 			HitAt = 0.6,
-			Events = {},
+			Events = { { At = 0.6, Invert = 2 } }, -- the sample's white invert frames at its big hit
 		},
 		TN5_Hook = { -- tank TN5 C look 2 t 0.000-2.100
 			Images = { "rbxassetid://128309956236855", "rbxassetid://84724745037404", "rbxassetid://102762310278129" },
@@ -188,7 +192,7 @@ local TankFlipbookConfig = {
 			AnchorPx = { 111.8, 403.7 },
 			KnightPx = 218.6,
 			HitAt = 0.6,
-			Events = {},
+			Events = { { At = 0.6, Invert = 2 } }, -- the sample's white invert frames at its big hit
 		},
 		TN6_Quake = { -- tank TN6 C look 2 t 0.000-3.000
 			Images = {
@@ -213,7 +217,7 @@ local TankFlipbookConfig = {
 			AnchorPx = { 347.8, 351.2 },
 			KnightPx = 300.3,
 			HitAt = 0.42,
-			Events = {},
+			Events = { { At = 0.42, Invert = 2 } }, -- the sample's white invert frames at its big hit
 		},
 		TN7_Bulwark = { -- tank TN7 C look 2 t 0.000-1.450
 			Images = { "rbxassetid://81787487432812", "rbxassetid://72281138161781" },
@@ -228,7 +232,7 @@ local TankFlipbookConfig = {
 			AnchorPx = { 322.9, 304.8 },
 			KnightPx = 312.7,
 			HitAt = 0.27,
-			Events = {},
+			Events = { { At = 0.27, Invert = 2 } }, -- the sample's white invert frames at its big hit
 		},
 		TN7_Counter = { -- tank TN7 C look 2 t 1.500-2.200
 			Images = { "rbxassetid://129634434324811", "rbxassetid://128308247272213" },
@@ -258,7 +262,7 @@ local TankFlipbookConfig = {
 			AnchorPx = { 227.4, 455.5 },
 			KnightPx = 193.5,
 			HitAt = 0.6,
-			Events = {},
+			Events = { { At = 0.6, Invert = 2 } }, -- the sample's white invert frames at its big hit
 		},
 	} :: { [string]: any },
 }
