@@ -170,6 +170,26 @@ def cfxml(A):
     return '<CoordinateFrame name="CFrame">' + ''.join('<%s>%s</%s>' % (k, f6(x), k) for k, x in zip(keys, vals)) + '</CoordinateFrame>'
 
 
+RREST = None      # visual rig bones' rest rotations (RootPart space): set -> export in BONE space
+
+
+def bone_space(T):
+    """Motor6D-style Transforms -> Bone.Transform for a rig whose bones rest rotated: T_bone = Rr^T T Rr"""
+    out = {}
+    for b, A in T.items():
+        Rr = RREST[b]; B = np.eye(4); B[:3, :3] = Rr.T @ A[:3, :3] @ Rr; B[:3, 3] = Rr.T @ A[:3, 3]; out[b] = B
+    return out
+
+
+def pose_xml_visual(T):
+    """the visual rigs' pose tree (as the Warrior / Tank v2 clips): RootPart > Root > HumanoidRootNode > LowerTorso ..."""
+    inner = pose_xml('HumanoidRootPart', T)
+    inner = inner[inner.find('</Properties>') + len('</Properties>'):inner.rfind('</Item>')]
+    wrap = lambda n, k: ('<Item class="Pose" referent="%s"><Properties><string name="Name">%s</string>%s<float name="Weight">0</float>'
+                         '<token name="EasingStyle">0</token><token name="EasingDirection">0</token></Properties>%s</Item>' % (ref(), n, cfxml(np.eye(4)), k))
+    return wrap('RootPart', wrap('Root', wrap('HumanoidRootNode', inner)))
+
+
 def pose_xml(name, T):
     kids = ''.join(pose_xml(c, T) for c in ORDER if PARENT[c] == (None if name == 'HumanoidRootPart' else name))
     A = T.get(name, np.eye(4))
@@ -661,6 +681,7 @@ RIG_FILES = {'Warrior': 'warrior/anims/kfs/rest_frames_SwordFighterRig.json', 'T
              'Archer': 'archer/anims/rest_frames_ArcherRig.json', 'Mage': 'mage/anims/rest_frames_MageRig.json',
              'Assassin': 'assassin/anims/rest_frames_AssassinRig.json'}
 ANKLE_ABOVE = 0.37
+ANKLE_BY = {'Tank': 0.21}      # QUINN in game 4.12: the Tank's boots dipped 0.13 below the floor at 0.34
 VISUAL = os.environ.get('VISUAL', '1') == '1'
 
 
@@ -675,8 +696,10 @@ def set_rig(cls):
     if len(J) != len(ORDER):
         print(cls, 'rig: missing bones', set(ORDER) - set(J), '- plain R15'); return
     leg = np.linalg.norm(J['LeftFoot'] - J['LeftUpperLeg'])
-    floor = min(J['LeftFoot'][1], J['RightFoot'][1]) - ANKLE_ABOVE * leg / 2.53
+    floor = min(J['LeftFoot'][1], J['RightFoot'][1]) - ANKLE_BY.get(cls, ANKLE_ABOVE * leg / 2.53)
     JOINT = J; O_R = V(0, floor, 0)
+    global RREST
+    RREST = {b: np.array(bones[b]['cf'][3:12], float).reshape(3, 3) for b in ORDER}
     JS = {b: M @ (JOINT[b] - O_R) for b in ORDER}
     ANKLE_H = float(JS['RightFoot'][1])
     print(cls, 'rig: %s  hip->ankle %.2f, ankle %.2f above the floor' % (os.path.basename(path), leg, ANKLE_H))
@@ -732,7 +755,7 @@ def convert_one(mid, mv, retime, cls, suffix, src_imp, dump, kfs, rootd, ren, ou
                         worst = (a, t, bn)
             mk = ''.join(marker('Windup') for w in b['wind'] if abs(w - t) < 1e-6) + ''.join(marker('Hit') for h in b['hits'] if abs(h - t) < 1e-6) + ''.join(marker('Impact') for h in impacts if abs(h - t) < 1e-6)
             kf.append('<Item class="Keyframe" referent="%s"><Properties><string name="Name">Keyframe</string>'
-                      '<float name="Time">%s</float></Properties>%s%s</Item>' % (ref(), f6(t), pose_xml('HumanoidRootPart', T), mk))
+                      '<float name="Time">%s</float></Properties>%s%s</Item>' % (ref(), f6(t), (pose_xml_visual(bone_space(T)) if RREST is not None else pose_xml('HumanoidRootPart', T)), mk))
         xml = ('<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" version="4"><Item class="KeyframeSequence" '
                'referent="%s"><Properties><string name="Name">%s</string><bool name="Loop">false</bool>'
                '<token name="Priority">2</token><float name="AuthoredHipHeight">2</float></Properties>%s</Item></roblox>'
