@@ -13,6 +13,19 @@ on:
   push:
     branches:
       - main
+    # Docs-only merges change nothing in the place: no build, no save (saves Actions minutes). A
+    # docs-only commit with [publish] does not publish either; use "Run workflow" with publish = true.
+    paths:
+      - "src/**"
+      - "tests/**"
+      - "tools/ci/**"
+      - "models/**"
+      - "art/char/*/anims/kfs/**"
+      - "default.project.json"
+      - "rokit.toml"
+      - "selene.toml"
+      - "stylua.toml"
+      - ".github/workflows/**"
   workflow_dispatch:
     inputs:
       publish:
@@ -38,6 +51,11 @@ jobs:
       TEST_PLACE_ID: ${{ vars.ROBLOX_TEST_PLACE_ID || '76422502174850' }}
     steps:
       - uses: actions/checkout@v4
+      - name: Cache the pinned tools
+        uses: actions/cache@v4
+        with:
+          path: ~/bin
+          key: tools-${{ runner.os }}-${{ hashFiles('tools/ci/install-tools.sh') }}
       - name: Install tools
         run: tools/ci/install-tools.sh
       - name: Checks before saving (Lune tests, StyLua, Selene)
