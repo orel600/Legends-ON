@@ -48,8 +48,9 @@ local AssassinFXConfig = {
 	Sync = {
 		-- four stabs: stab N lands on Steps[N]; with no next stab within Grace of its slot, the cuts stop
 		AS1 = { Steps = { 0.3, 0.55, 0.8, 1.05 }, Grace = 0.15, FadeSeconds = 0.12 },
-		-- charged: the sample's 0 -> 1.05 is fitted into charge + release grace + windup
-		AS2 = { Hit = 1.05, ChargeSeconds = 0.6, ReleaseGrace = 0.15 },
+		-- charged: the sample's 0 -> 1.05 is fitted into charge (AssassinKitConfig.Backstab.ChargeSeconds)
+		-- + release grace (CombatConfig.ChargeReleaseGraceSeconds) + windup
+		AS2 = { Hit = 1.05 },
 		AS3 = { Hit = 0.32 },
 		AS4 = { Hit = 0.62 },
 		-- Shadow Step: through the target at 0.42, then the afterimage waits (HoldAt) for the ambush hit

@@ -29,6 +29,8 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Cfg = require(ReplicatedStorage.Shared.Config.AssassinFXConfig)
+local AssassinKitConfig = require(ReplicatedStorage.Shared.Config.AssassinKitConfig)
+local CameraNudge = require(script.Parent.Parent.CameraNudge)
 local Sheets = require(ReplicatedStorage.Shared.Config.AssassinFXSheets)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local ClassSkillConfig = require(ReplicatedStorage.Shared.Config.ClassSkillConfig)
@@ -65,8 +67,11 @@ local clips: { Clip } = {}
 local active: { [Model]: { [string]: Clip } } = setmetatable({}, { __mode = "k" }) :: any
 local hooked: { [Model]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local grade: ColorCorrectionEffect? = nil
-local cam = { zoom = 0, kick = 0, shake = 0, baseFov = nil :: number? }
+local cam = { zoom = 0, kick = 0, shake = 0, fovApplied = 0, camera = nil :: Camera? }
 local preloaded = false
+local tier = { halfRate = false, lights = true, glints = true }
+local trailToken: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
+local colors: { [string]: Color3 } = {}
 
 -- helpers ------------------------------------------------------------------------------------------
 
@@ -144,7 +149,7 @@ function AssassinFX.wrapFor(model: Instance?): Wrap
 	return wrap or Cfg.Wraps[Cfg.DefaultColorway]
 end
 
-local function quality(): (boolean, boolean, boolean)
+local function readQuality(): (boolean, boolean, boolean)
 	local phone = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 	local level = if phone then Cfg.AutomaticQualityPhone else Cfg.AutomaticQuality
 	pcall(function()
@@ -159,6 +164,23 @@ local function quality(): (boolean, boolean, boolean)
 		end
 	end
 	return false, true, true
+end
+
+local function refreshQuality()
+	tier.halfRate, tier.lights, tier.glints = readQuality()
+end
+
+local function quality(): (boolean, boolean, boolean)
+	return tier.halfRate, tier.lights, tier.glints
+end
+
+local function hex(h: string): Color3
+	local c = colors[h]
+	if not c then
+		c = Color3.fromHex(h)
+		colors[h] = c
+	end
+	return c
 end
 
 local function rootOf(model: Instance?): BasePart?
@@ -238,7 +260,7 @@ local function targetAhead(character: Model, given: Instance?): Model?
 	end
 	local forward = root.CFrame.LookVector * Vector3.new(1, 0, 1)
 	forward = if forward.Magnitude > 0.01 then forward.Unit else Vector3.zAxis
-	local best, bestD = nil, Cfg.TargetStuds
+	local best: Model?, bestD = nil, Cfg.TargetStuds
 	for _, model in CollectionService:GetTagged(CombatConfig.Tag) do
 		if model:IsA("Model") and model ~= character and not playerOf(model) then
 			local r = rootOf(model)
@@ -322,6 +344,12 @@ local function stopClip(c: Clip, fade: number?)
 		byMove[c.move] = nil
 	end
 	local seconds = fade or 0
+	local sound = c.sound
+	if seconds <= 0 and sound and sound.IsPlaying then
+		-- the picture ended; the clip's sound plays out its tail
+		sound.Parent = fxFolder()
+		Debris:AddItem(sound, math.max(0.1, sound.TimeLength - sound.TimePosition + 0.1))
+	end
 	if seconds > 0 then
 		tween(c.image, seconds, { ImageTransparency = 1 })
 		if c.sound then
@@ -535,6 +563,8 @@ local function bladeTrails(character: Model, seconds: number, wrap: Wrap)
 		end
 		trailsOf[character] = list
 	end
+	local token = (trailToken[character] or 0) + 1
+	trailToken[character] = token
 	for _, t in list do
 		if t:GetAttribute("Core") ~= true then
 			t.Color = ColorSequence.new(wrap.Core, wrap.Main)
@@ -542,6 +572,9 @@ local function bladeTrails(character: Model, seconds: number, wrap: Wrap)
 		t.Enabled = true
 	end
 	task.delay(seconds, function()
+		if trailToken[character] ~= token then
+			return -- a newer strike keeps them on
+		end
 		for _, t in list do
 			t.Enabled = false
 		end
@@ -616,6 +649,13 @@ end
 -- THE CLOCK ----------------------------------------------------------------------------------------------
 
 local function step(dt: number)
+	if #clips == 0 then
+		if grade and grade.Enabled then
+			grade.Enabled = false
+		end
+		cam.zoom, cam.kick, cam.shake = 0, 0, 0
+		return
+	end
 	local halfRate = quality()
 	local sat, con, bri, tintAmt, inv = 1, 1, 0, 0, 0
 	local tint = Color3.new(1, 1, 1)
@@ -657,7 +697,7 @@ local function step(dt: number)
 		local k = math.clamp(frame + 1, 1, #g.Sat)
 		if c.light then
 			c.light.Brightness = g.Light[k] * Cfg.Post.LightScale
-			c.light.Color = Color3.fromHex(g.LightColor[k])
+			c.light.Color = hex(g.LightColor[k])
 		end
 		if c.post then
 			sat = math.min(sat, g.Sat[k])
@@ -666,7 +706,7 @@ local function step(dt: number)
 			inv = math.max(inv, g.Inv[k])
 			if g.TintAmt[k] > tintAmt then
 				tintAmt = g.TintAmt[k]
-				tint = Color3.fromHex(g.Tint[k])
+				tint = hex(g.Tint[k])
 			end
 			zoom = math.max(zoom, g.Zoom[k])
 			kick = math.max(kick, g.Kick[k])
@@ -696,26 +736,34 @@ local function cameraStep()
 	if not camera then
 		return
 	end
+	if camera ~= cam.camera then
+		cam.camera = camera
+		cam.fovApplied = 0 -- a new camera never had our offset
+	end
 	if cam.kick > 0.001 then
-		camera.CFrame *= CFrame.new(0, -cam.kick * 0.35 * Cfg.UnitStuds, -cam.kick * Cfg.Post.KickStuds)
+		CameraNudge.add(CFrame.new(0, -cam.kick * 0.35 * Cfg.UnitStuds, -cam.kick * Cfg.Post.KickStuds))
 	end
 	if cam.shake > 0.001 then
 		local t = os.clock()
 		local s = cam.shake * Cfg.UnitStuds
-		camera.CFrame *= CFrame.new(math.sin(t * 91) * s, math.sin(t * 73 + 1) * s * 0.7, 0)
+		CameraNudge.add(CFrame.new(math.sin(t * 91) * s, math.sin(t * 73 + 1) * s * 0.7, 0))
 	end
-	if cam.zoom > 0.001 then
-		if cam.baseFov == nil then
-			cam.baseFov = camera.FieldOfView
-		end
-		camera.FieldOfView = (cam.baseFov :: number) * (1 - cam.zoom)
-	elseif cam.baseFov ~= nil then
-		camera.FieldOfView = cam.baseFov :: number
-		cam.baseFov = nil
+	-- punch zoom as an offset on top of whatever the FOV is (KillJuice / TankFX keep theirs)
+	local base = camera.FieldOfView + cam.fovApplied
+	local offset = if cam.zoom > 0.001 then base * cam.zoom else 0
+	if math.abs(offset - cam.fovApplied) > 1e-3 then
+		camera.FieldOfView = base - offset
+		cam.fovApplied = offset
 	end
 end
 
 -- EVENTS -------------------------------------------------------------------------------------------------
+
+-- only Assassins near this player's camera (or fighting them) get clips
+local function relevant(character: Model, ...: Instance?): boolean
+	local root = rootOf(character)
+	return involvesLocal(character, ...) or (root ~= nil and near(root.Position, Cfg.MaxDistance))
+end
 
 local function onAttackStarted(payload: { [string]: any })
 	local attacker, actionId = payload.attacker, payload.actionId
@@ -723,6 +771,9 @@ local function onAttackStarted(payload: { [string]: any })
 		return
 	end
 	local character = attacker :: Model
+	if not relevant(character) then
+		return
+	end
 	local move = Cfg.Moves[actionId]
 	local lead = windupSeconds(actionId)
 	local wrap = AssassinFX.wrapFor(character)
@@ -762,6 +813,9 @@ local function onAttackStarted(payload: { [string]: any })
 			current.syncAt = hit
 			current.limit = nil
 			current.hold = false
+			if current.sound then
+				current.sound.TimePosition = math.max(0, hit - lead) -- its hit lands on Active
+			end
 		else
 			startClip(move, character, target, hit - lead)
 		end
@@ -787,17 +841,22 @@ local function onState(character: Model)
 	if not AssassinFX.owns(character, "AssassinBackstab") then
 		return
 	end
+	if not relevant(character) then
+		return
+	end
 	local sync = Cfg.Sync.AS2
 	local lead = windupSeconds("AssassinBackstab")
+	local charge = AssassinKitConfig.Backstab.ChargeSeconds
+	local grace = CombatConfig.ChargeReleaseGraceSeconds
 	local c = startClip("AS2", character, targetAhead(character, nil), 0)
 	if c then
-		c.rate = sync.Hit / (sync.ChargeSeconds + sync.ReleaseGrace + lead)
+		c.rate = sync.Hit / (charge + grace + lead)
 		-- no release (a stun breaks the charge): the clip waits a moment before the stab, then fades
 		c.limit = sync.Hit - lead
 		c.hold = true
-		c.holdUntil = os.clock() + sync.ChargeSeconds + sync.ReleaseGrace + 0.6
+		c.holdUntil = os.clock() + charge + grace + 0.6
 		if c.sound then
-			c.sound.TimePosition = math.max(0, sync.Hit - (sync.ChargeSeconds + sync.ReleaseGrace + lead))
+			c.sound.TimePosition = math.max(0, sync.Hit - (charge + grace + lead))
 		end
 	end
 end
@@ -807,8 +866,15 @@ local function hookCharacter(character: Model)
 		return
 	end
 	hooked[character] = true
-	character:GetAttributeChangedSignal(CombatConfig.ActionStateAttribute):Connect(function()
+	local conn = character:GetAttributeChangedSignal(CombatConfig.ActionStateAttribute):Connect(function()
 		onState(character)
+	end)
+	character.AncestryChanged:Connect(function(_, parent)
+		if parent == nil then
+			conn:Disconnect()
+			hooked[character] = nil
+			active[character] = nil
+		end
 	end)
 end
 
@@ -817,7 +883,10 @@ local function onHit(payload: { [string]: any })
 		return
 	end
 	local attacker, target = payload.attacker, payload.target
-	if typeof(attacker) ~= "Instance" or not attacker:IsA("Model") then
+	if typeof(attacker) ~= "Instance" or not attacker:IsA("Model") or not isAssassin(attacker) then
+		return
+	end
+	if not relevant(attacker, if typeof(target) == "Instance" then target else nil) then
 		return
 	end
 	-- Shadow Step: the next direct hit is the ambush; the waiting afterimage strikes with it
@@ -861,6 +930,12 @@ local function preload()
 	gui.DisplayOrder = -100
 	local list: { Instance } = {}
 	for _, spec in Sheets :: any do
+		if spec.Sound and spec.Sound > 0 then
+			local sound = Instance.new("Sound")
+			sound.SoundId = `rbxassetid://{spec.Sound}`
+			sound.Parent = gui
+			table.insert(list, sound)
+		end
 		for _, view in spec.Views do
 			local n = if halfRate then math.ceil(view.EvenCount / view.PerSheet) else #view.Sheets
 			for i = 1, math.min(n, #view.Sheets) do
@@ -897,14 +972,21 @@ function AssassinFX.start()
 	grade = cc
 	RunService.RenderStepped:Connect(step)
 	RunService:BindToRenderStep("AssassinFXCamera", Enum.RenderPriority.Camera.Value + 1, cameraStep)
-	local function watch(player: Player)
-		local function onClass()
-			if player:GetAttribute("Class") == "Assassin" then
-				preload()
-			end
+	refreshQuality()
+	pcall(function()
+		local settings = UserSettings():GetService("UserGameSettings")
+		settings:GetPropertyChangedSignal("SavedQualityLevel"):Connect(refreshQuality)
+	end)
+	-- the sheets stay resident only for an Assassin player (their own moves are the ones they see most)
+	local me = Players.LocalPlayer
+	local function onMyClass()
+		if me:GetAttribute("Class") == "Assassin" then
+			preload()
 		end
-		player:GetAttributeChangedSignal("Class"):Connect(onClass)
-		onClass()
+	end
+	me:GetAttributeChangedSignal("Class"):Connect(onMyClass)
+	onMyClass()
+	local function watch(player: Player)
 		if player.Character then
 			hookCharacter(player.Character)
 		end
