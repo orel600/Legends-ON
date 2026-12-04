@@ -45,7 +45,8 @@ end
 
 local windDir = Vector3.new(Sway.WindDirection.X, 0, Sway.WindDirection.Z).Unit
 -- Bending "with the wind" = rotating about the axis across it.
-local bendAxis = Vector3.yAxis:Cross(windDir).Unit
+local up = Vector3.new(0, 1, 0)
+local bendAxis = up:Cross(windDir).Unit
 
 -- ── scanning ───────────────────────────────────────────────────────────
 
