@@ -122,6 +122,27 @@ SKYFALL = [(0.00, P()), (0.20, P(**SKY_UP)), (0.55, P(**dict(SKY_UP, lean=-18)))
            (0.70, P(**SKY_DOWN)), (0.85, P(**dict(SKY_DOWN, dip=-0.40))), (1.10, P())]
 CLIPS['Skill_Skyfall'] = dict(keys=SKYFALL, phases=(0.60, 0.70, 1.10))
 
+# ------------------------------------------------------------------ shoulder carry (Nir 4.12): the right hand holds the
+# grip near the right shoulder, the blade resting on it pointing up and back (reads from the normal behind camera);
+# the left arm does what it does in the idle / run. Same length and feel as Idle (2.0 s) and Run (0.6 s), looped.
+# Blender frame: right = -X, forward = -Y, up = +Z.
+SHOULDER = dict(rua=(-0.38, -0.32, -0.87), rla=(0.10, -0.42, 0.90), blade=(-0.10, 0.72, 0.69), wmax=60)
+IDLE_SH = [(t, dict(p, **SHOULDER)) + tuple(rest) for t, p, *rest in IDLE]
+IDLE_SH[1] = (IDLE_SH[1][0], dict(IDLE_SH[1][1], rla=(0.10, -0.40, 0.91)))      # the breath lifts the hand a touch
+CLIPS['Idle_Shoulder'] = dict(keys=IDLE_SH, phases=None, loop=True, priority='Idle')
+
+
+def run_pose_sh(s, up):
+    p = run_pose(s, up)
+    p.update(SHOULDER)
+    p['rla'] = (0.10, -0.42 - 0.04 * up, 0.90)          # the sword hand bobs a little with each step
+    return p
+
+
+RUN_SH = [(0.00, run_pose_sh(1, 0)), (0.15, run_pose_sh(0, 1)), (0.30, run_pose_sh(-1, 0)), (0.45, run_pose_sh(0, 1)),
+          (0.60, run_pose_sh(1, 0))]
+CLIPS['Run_Shoulder'] = dict(keys=RUN_SH, phases=None, loop=True, priority='Movement')
+
 V2_NAMES = ['Combo3_Hit1', 'Combo3_Hit2', 'Combo3_Hit3', 'Lunge', 'Whirlwind_ChargeStart', 'Whirlwind_ChargeHold',
             'Whirlwind_Release', 'Guard_Raise', 'Guard_Loop', 'Idle', 'Run', 'Parry', 'Skill_Whirlwind',
             'Skill_BattleCry', 'Skill_Skyfall']
