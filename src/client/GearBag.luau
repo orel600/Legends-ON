@@ -291,8 +291,9 @@ local function newViewport(parent: Instance): ViewportFrame
 	local viewport = Instance.new("ViewportFrame")
 	viewport.BackgroundTransparency = 1
 	viewport.Size = UDim2.fromScale(1, 1)
-	viewport.Ambient = Color3.fromRGB(150, 140, 128)
-	viewport.LightColor = Color3.fromRGB(255, 244, 225)
+	viewport.Ambient = Look.IconAmbient
+	viewport.LightColor = Look.IconLight
+	viewport.ZIndex = 2 -- above a well's plate
 	viewport.LightDirection = Vector3.new(0.6, -1, 1)
 	viewport.Parent = parent
 	return viewport
@@ -315,7 +316,7 @@ local function picture(parent: Instance, id: string): boolean
 	local viewport = newViewport(parent)
 	model.Parent = viewport
 	local yaw = if slot == "Cape" then 180 - Look.IconYaw else Look.IconYaw
-	frameCamera(viewport, model, yaw, Look.IconPitch, if slot == "Weapon" then 0.78 else 0.88)
+	frameCamera(viewport, model, yaw, Look.IconPitch, if slot == "Weapon" then Look.WeaponFill else Look.ItemFill)
 	return true
 end
 
@@ -372,6 +373,25 @@ local function well(parent: Instance, size: UDim2, position: UDim2, color: Color
 	g.Color = ColorSequence.new(Color3.new(0.42, 0.42, 0.42), Color3.new(1, 1, 1))
 	g.Parent = f
 	UiKit.sheen(UiKit.stroke(f, color, 0, thick))
+	if Look.PlateTransparency < 1 then
+		local plate = Instance.new("Frame")
+		plate.Name = "Plate"
+		plate.AnchorPoint = Vector2.new(0.5, 0.5)
+		plate.Position = UDim2.fromScale(0.5, 0.5)
+		plate.Size = UDim2.fromScale(Look.PlateSize, Look.PlateSize)
+		local lift = 0
+		for name, r in GearConfig.Rarities do
+			if r.Color == color then
+				lift = Look.PlateLift[name] or 0
+			end
+		end
+		plate.BackgroundColor3 = Look.TileBase:Lerp(Look.PlateLight, lift)
+		plate.BackgroundTransparency = Look.PlateTransparency
+		plate.BorderSizePixel = 0
+		plate.ZIndex = 1
+		UiKit.corner(plate, 999)
+		plate.Parent = f
+	end
 	local gem = UiKit.gem(f, UDim2.new(1, -8, 1, -8), color, 9)
 	gem.ZIndex = 3
 	f.Parent = parent

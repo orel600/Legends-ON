@@ -1,0 +1,22 @@
+{
+  "name": "ClipCompare",
+  "tree": {
+    "$className": "DataModel",
+    "Workspace": {
+      "$className": "Workspace", "$attributes": { "LeftLabel": "AS6 before", "RightLabel": "AS6 after: plan d + arm + feet" },
+      "Baseplate": { "$className": "Part", "$properties": { "Anchored": true, "Size": [80, 1, 80], "Position": [0, -0.5, 0], "Color": [0.62, 0.64, 0.66], "Material": "SmoothPlastic" } }
+    },
+    "Lighting": { "$className": "Lighting", "$properties": { "ClockTime": 14 } },
+    "Players": { "$className": "Players", "$properties": { "CharacterAutoLoads": false } },
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
+      "Clips": {
+        "$className": "Folder",
+        "Today": { "$path": "AS6_Before.rbxmx" },
+        "PlanD": { "$path": "../kfs/Assassin_AS6.rbxmx" }
+      }
+    },
+    "ServerScriptService": { "$className": "ServerScriptService", "Compare": { "$path": "Compare.server.luau" } },
+    "StarterPlayer": { "$className": "StarterPlayer", "StarterPlayerScripts": { "$className": "StarterPlayerScripts", "Play": { "$path": "Play.client.luau" } } }
+  }
+}

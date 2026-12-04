@@ -661,6 +661,10 @@ local GearConfig = {
 		MaxDistance = 120, -- studs from the camera; farther capes stop moving
 	},
 	WornFolder = "WornGear", -- the Model inside the character holding helmet, chest, cape (hidden in 1st person)
+	-- Nir 4.12 (live phone: a Mage in loot looked like floating blocks, no body): on a RIGGED hero body
+	-- only pieces with an imported model (Models.Gear.<id>) are worn; the code-built stand-ins and loot
+	-- looks are left off until those pieces get real models. false = wear the stand-ins again.
+	HeroWearsImportedOnly = true,
 	CapeTag = "GearCapeHinge", -- CollectionService tag on each cape's hinge weld (client sways it)
 
 	-- ===== Real 3D models (thread "Henry 3", 30.11) =====
