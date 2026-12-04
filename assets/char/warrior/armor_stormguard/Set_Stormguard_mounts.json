@@ -33,8 +33,8 @@
   ]
  },
  "tris_cumulative": {
-  "1": 928,
-  "2": 1896,
+  "1": 1024,
+  "2": 1992,
   "3": 2932
  },
  "pieces": {
@@ -75,7 +75,7 @@
     -0.0357
    ],
    "cap_follow": false,
-   "tris": 192
+   "tris": 240
   },
   "Boot_R": {
    "item": "Boots",
@@ -88,7 +88,7 @@
     -0.0357
    ],
    "cap_follow": false,
-   "tris": 192
+   "tris": 240
   },
   "Belt": {
    "item": "Belt",
@@ -231,7 +231,7 @@
     -0.0
    ],
    "cap_follow": false,
-   "tris": 320
+   "tris": 224
   },
   "BracerGlow_L": {
    "item": "Glow",

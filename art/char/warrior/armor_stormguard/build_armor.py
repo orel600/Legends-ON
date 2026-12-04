@@ -245,8 +245,10 @@ def build_set():
         # T1 -------------------------------------------------------------
         tube(f'Bracer_{s}', side + 'LowerArm', [0.42, 0.52, 0.80, 0.94], 1,
              banded(['steel', 'accent', 'steel']), n=10, flare=[1.0, 1.0, 1.04, 1.10])
-        tube(f'Boot_{s}', side + 'LowerLeg', [0.66, 0.72, 0.86, 1.0], 1,
-             banded(['steel', 'shell', 'shell']), n=12, flare=[1.14, 1.06, 1.0, 1.0],
+        # QUINN in game 5.12: the boots rode at the ankle / shin (box ~0.8 over the floor): they now run on down to
+        # the sole (two rings past the ankle, widening over the foot)
+        tube(f'Boot_{s}', side + 'LowerLeg', [0.66, 0.72, 0.86, 1.0, 1.12, 1.25], 1,
+             banded(['steel', 'shell', 'shell', 'shell', 'steel']), n=10, flare=[1.14, 1.06, 1.0, 1.0, 1.10, 1.22],
              bones=(side + 'LowerLeg', side + 'Foot'))
         # T2 -------------------------------------------------------------
         cap(f'Pauldron_{s}', side, 2, lats=[78, 55, 30, 5, -22], lon_arc=(-80, 80), n=11,
@@ -269,7 +271,7 @@ def build_set():
          banded(['steel', 'shell', 'accent', 'shell']), n=13, arc=(-10, 190), gap=GAP + 0.02,
          flare=[1.0, 1.0, 1.0, 1.0, 0.97], bones=('UpperTorso',))
     # T3 torso
-    cape('Cape', 3, length=2.8, cols=10, rows_n=8)
+    cape('Cape', 3, length=2.8, cols=8, rows_n=7)
     tube('ChestGlow', 'UpperTorso', [0.60, 0.635], 3, banded(['glow']), n=13, arc=(-5, 185), gap=GAP + 0.10,
          thick=0.025, bones=('UpperTorso',))
 
