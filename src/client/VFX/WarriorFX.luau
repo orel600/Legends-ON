@@ -1490,6 +1490,18 @@ local function onGuarded(payload: { [string]: any })
 	end
 end
 
+-- Studio QA counter (the parry flash is pooled, so new instances can't be counted): the local player's
+-- DebugWarriorParryFx attribute counts every Warrior parry effect this client played, plus a line.
+local function countParryFx(path: string)
+	if not RunService:IsStudio() then
+		return
+	end
+	local player = Players.LocalPlayer
+	local n = (tonumber(player:GetAttribute("DebugWarriorParryFx")) or 0) + 1
+	player:SetAttribute("DebugWarriorParryFx", n)
+	print(`[WarriorFX] parry fx #{n} ({path})`)
+end
+
 local function onParried(payload: { [string]: any })
 	local target, hitPos = payload.target, payload.hitPos
 	if typeof(hitPos) ~= "Vector3" or kitOf(target) ~= "Warrior" or not WarriorFX.useNew() then
@@ -1516,6 +1528,7 @@ local function onParried(payload: { [string]: any })
 		Layers.over(name, { at = at, timeScale = timeScale(), isLocal = false })
 		local spec = Cfg.Impacts.Parried
 		hitFlash(if spec then spec.HitFlash else nil, payload.attacker)
+		countParryFx("flipbook")
 		return
 	end
 	if not Layers.legacyOff() then
@@ -1525,6 +1538,7 @@ local function onParried(payload: { [string]: any })
 			target == Players.LocalPlayer.Character,
 			{ attacker = payload.attacker, target = target }
 		)
+		countParryFx("legacy")
 	end
 end
 

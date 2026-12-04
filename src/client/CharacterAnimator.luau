@@ -53,6 +53,7 @@ type Rig = {
 	plain: boolean, -- the plain R15 avatar itself (no visual): clips play on its own Animator, no mirroring
 	stoppedToken: number, -- the attack chain that already took its hit-stop (one per swing)
 	attackStartedAt: number, -- os.clock() of the last AttackStarted (Studio "/dbg animlog")
+	locomotionChangedAt: number, -- os.clock() of the last LocomotionAttributes change (the Tank's draw)
 }
 
 local rigs: { [Model]: Rig } = {} -- by character
@@ -431,7 +432,10 @@ local function playAttack(rig: Rig, actionId: string)
 	local action = Actions.get(actionId)
 	-- A combo opener from the kit's idle clip fades in fast; anything else on a rig (skills, Lunge, a
 	-- draw from the holstered stock idle) has further to travel and fades in slower (FadeInSlow).
-	local quick = rig.plain or (action ~= nil and action.ComboNext ~= nil and idleClipPlays(rig))
+	-- (The server draws the Tank's rods as the attack starts, so WeaponDrawn often turns true just before
+	-- AttackStarted: an idle clip that only just took over is not where the bones are. QUINN 4.12.)
+	local settled = os.clock() - rig.locomotionChangedAt >= AnimationConfig.DrawSettleSeconds
+	local quick = rig.plain or (action ~= nil and action.ComboNext ~= nil and settled and idleClipPlays(rig))
 	local fadeIn = if chained
 		then AnimationConfig.PhaseFade
 		elseif quick then AnimationConfig.FadeIn
@@ -474,11 +478,12 @@ local function playAttack(rig: Rig, actionId: string)
 				else
 					track:AdjustSpeed(speed)
 				end
-				-- Only ever forward. task.wait is coarse, so a segment can overshoot its boundary by a
-				-- frame; correcting that FORWARD keeps the hit frame honest, but correcting it
-				-- BACKWARD is a visible snap - QUINN measured the backflip running to 0.27 and
-				-- jumping back to 0.25 before its zero-length hold. A frame of overshoot is invisible.
-				if splits[i] > track.TimePosition then
+				-- Only ever forward, and only by a frame or so: correcting BACKWARD is a visible snap
+				-- (QUINN: the backflip ran to 0.27 and jumped back to 0.25), and so is a long forward
+				-- seek (QUINN 4.12: Titan Slam, paused by hit-stops at 0.33, was set to 0.55 in one frame,
+				-- 89 deg). The phases now wait for the clip's own time, so the gap is normally tiny.
+				local gap = splits[i] - track.TimePosition
+				if gap > 0 and gap <= AnimationConfig.MaxSeekSeconds then
 					track.TimePosition = splits[i]
 				end
 			else
@@ -493,23 +498,38 @@ local function playAttack(rig: Rig, actionId: string)
 			for _, listener in phaseListeners do
 				task.spawn(listener, rig.character, actionId, i, track)
 			end
+			-- Where this phase ends on the clip's OWN timeline. Waiting for the clip to get there (not
+			-- for the wall clock) lets every slow-down - our hit-stop, TankFX's, a frame hitch - simply
+			-- delay the next phase, with no catch-up seek.
+			local phaseEnd = if splits then splits[i + 1] else span
 			if i == 3 then
 				-- Hold the clip's LAST frame for the fade out: a non-looped clip that reaches its end
 				-- stops at once, so Stop(FadeOut) after it faded nothing and the hand snapped 1.3-1.6
 				-- studs back to the stock pose in one frame (Asta 3, 3.12).
-				task.wait(math.max(phase - AnimationConfig.EndHoldMargin, 0))
-				if rig.attackToken == token and track.IsPlaying then
-					track:AdjustSpeed(0)
-					rig.attackSpeed = 0
+				phaseEnd -= AnimationConfig.EndHoldMargin * speed
+			end
+			if speed > 0 then
+				local giveUpAt = os.clock() + phase + AnimationConfig.MaxClipLagSeconds
+				while
+					rig.attackToken == token
+					and track.IsPlaying
+					and track.TimePosition < phaseEnd - 1e-3
+					and os.clock() < giveUpAt
+				do
+					RunService.Heartbeat:Wait()
 				end
 			else
-				task.wait(phase)
+				task.wait(phase) -- a held (zero-length) segment: wall time, plus any hit-stop
+				while rig.stopDebt > 0 and rig.attackToken == token do
+					local debt = rig.stopDebt
+					rig.stopDebt = 0
+					task.wait(debt)
+				end
 			end
-			-- a hit-stop paused the clip: the next phase waits it out too
-			while rig.stopDebt > 0 and rig.attackToken == token do
-				local debt = rig.stopDebt
-				rig.stopDebt = 0
-				task.wait(debt)
+			rig.stopDebt = 0
+			if i == 3 and rig.attackToken == token and track.IsPlaying then
+				track:AdjustSpeed(0)
+				rig.attackSpeed = 0
 			end
 		end
 		if rig.attackToken == token then
@@ -566,7 +586,8 @@ local function updateState(rig: Rig)
 	stopAttack(rig, AnimationConfig.PhaseFade)
 	local token = rig.stateToken
 	enter.Looped = false
-	enter:Play(if rig.plain then AnimationConfig.FadeIn else AnimationConfig.FadeInSlow)
+	local fast = rig.plain or table.find(AnimationConfig.FastEntryClips, clips.Enter) ~= nil
+	enter:Play(if fast then AnimationConfig.FadeIn else AnimationConfig.FadeInSlow)
 	rig.stateTracks = { enter, loop }
 	task.delay(enter.Length, function()
 		if rig.stateToken == token then
@@ -645,6 +666,7 @@ local function newRig(character: Model, visual: Model, source: Animator, target:
 		plain = plain,
 		stoppedToken = -1,
 		attackStartedAt = 0,
+		locomotionChangedAt = 0,
 	}
 end
 
@@ -718,6 +740,7 @@ function host(character: Model)
 		table.insert(
 			rig.connections,
 			character:GetAttributeChangedSignal(attribute):Connect(function()
+				rig.locomotionChangedAt = os.clock()
 				if rig.near then
 					relocomote(rig) -- (only the locomotion loops; a jump or emote keeps playing)
 				end

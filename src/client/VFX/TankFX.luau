@@ -616,7 +616,9 @@ local function hitStop(big: boolean, ...: Instance?)
 	end
 	task.delay(seconds, function()
 		for track, speed in saved do
-			if track.IsPlaying then
+			-- only if nobody set a new speed meanwhile (CharacterAnimator's next phase, its own hit-stop):
+			-- restoring the old one played the strike at the windup's speed
+			if track.IsPlaying and math.abs(track.Speed - Cfg.HitStop.Speed) < 1e-3 then
 				track:AdjustSpeed(speed)
 			end
 		end
