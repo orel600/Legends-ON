@@ -11,7 +11,7 @@
 local IconConfig = {
 	-- The IMAGE id behind the uploaded sheet (a Decal id renders blank in ImageLabel.Image).
 	-- "" = not uploaded yet: every button keeps its emoji.
-	Image = "",
+	Image = "rbxassetid://89698054184530", -- combat_sheet.png @d5ba76d, group LegendsOn, uploaded 4.12 (Asta 3)
 	Cell = 170, -- px per cell on the 1024 sheet
 	Inset = 3, -- px of transparent edge inside each cell
 	Columns = 6,
