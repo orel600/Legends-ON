@@ -962,9 +962,25 @@ local function hostPlain(character: Model)
 	updateState(rig)
 end
 
--- FootPlant: the visual drops by how far both feet rose this frame (minus the clip's own hip rise),
--- so a crouch bends the knees down to the floor instead of lifting the feet. Client side, per rig:
--- every client does it for every hero it draws (the weld's C0 is not sent back to the server).
+-- FootPlant: the visual drops so the lower foot is back at its rest height above the floor (world
+-- space: the animated ankle vs the floor under the hero, against the same ankle at rest), so a clip
+-- that lifts the whole body or bends the knees with the hips held keeps the feet on the floor.
+-- Client side, per rig: every client does it for every hero it draws (C0 is never sent back).
+local footRay = RaycastParams.new()
+footRay.FilterType = Enum.RaycastFilterType.Exclude
+footRay.RespectCanCollide = true
+-- A bone's REST world CFrame from its bind chain (each Bone.CFrame is relative to its parent Bone, the
+-- top one to its Part), with no animation Transform anywhere in it.
+local function restWorld(bone: Bone): CFrame?
+	local chain = bone.CFrame
+	local parent = bone.Parent
+	while parent and parent:IsA("Bone") do
+		chain = parent.CFrame * chain
+		parent = parent.Parent
+	end
+	return if parent and parent:IsA("BasePart") then parent.CFrame * chain else nil
+end
+
 local function plantFeet(rig: Rig)
 	local cfg = AnimationConfig.FootPlant
 	if rig.plain then
@@ -978,26 +994,21 @@ local function plantFeet(rig: Rig)
 			break
 		end
 	end
-	local function bone(name: string): Bone?
-		local found = visual:FindFirstChild(name, true)
-		return if found and found:IsA("Bone") then found else nil
-	end
 	local feet: { Bone } = {}
 	for _, name in cfg.Feet do
-		local foot = bone(name)
-		if foot then
-			table.insert(feet, foot)
+		local found = visual:FindFirstChild(name, true)
+		if found and found:IsA("Bone") then
+			table.insert(feet, found)
 		end
 	end
-	local hips = bone(cfg.Hips)
-	if not weld or #feet == 0 then
+	local humanoid = rig.character:FindFirstChildOfClass("Humanoid")
+	local root = rig.character:FindFirstChild("HumanoidRootPart")
+	if not weld or #feet == 0 or not humanoid or not root or not root:IsA("BasePart") then
+		warn(`[Anim] FootPlant: {rig.character.Name} has no VisualRootWeld / foot Bones; off for it`)
 		return
 	end
-	if not hips then
-		warn(`[Anim] FootPlant: {rig.character.Name} has no {cfg.Hips} Bone; a clip's own hip lift is not kept`)
-	end
-	local humanoid = rig.character:FindFirstChildOfClass("Humanoid")
 	local rootWeld: Weld = weld
+	local hrp: BasePart = root
 	local base = rootWeld.C0
 	local applied = 0
 	local function skipped(): boolean
@@ -1009,20 +1020,28 @@ local function plantFeet(rig: Rig)
 		rig.connections,
 		RunService.PreSimulation:Connect(function()
 			local drop = 0
-			-- (in the air - a jump, a fall, a launch - the legs may tuck: nothing to plant on)
-			local grounded = humanoid == nil or humanoid.FloorMaterial ~= Enum.Material.Air
 			local flag = workspace:GetAttribute(cfg.Attribute)
 			local on = if type(flag) == "boolean" then flag else cfg.Enabled
+			-- (in the air - a jump, a leap, a launch - nothing to plant on)
+			local grounded = humanoid.FloorMaterial ~= Enum.Material.Air
 			if on and rig.near and grounded and not skipped() then
-				-- (rest vs animated: both carry this frame's weld offset, so it cancels out)
-				local lift = math.huge
-				for _, foot in feet do
-					lift = math.min(lift, foot.TransformedWorldCFrame.Y - foot.WorldCFrame.Y)
-				end
-				local rise = if hips then math.max(0, hips.TransformedWorldCFrame.Y - hips.WorldCFrame.Y) else 0
-				drop = math.clamp(lift - rise, 0, cfg.MaxDrop)
-				if drop < cfg.Deadband then
-					drop = 0
+				footRay.FilterDescendantsInstances = { rig.character }
+				local hit = workspace:Raycast(hrp.Position, Vector3.new(0, -(humanoid.HipHeight + 6), 0), footRay)
+				if hit then
+					-- the lower foot's height over the floor, animated vs at rest (both carry the drop
+					-- already applied: the visual stands on the CURRENT weld)
+					local now, rest = math.huge, math.huge
+					for _, foot in feet do
+						now = math.min(now, foot.TransformedWorldCFrame.Y - hit.Position.Y)
+						local bind = restWorld(foot)
+						if bind then
+							rest = math.min(rest, bind.Y + applied - hit.Position.Y)
+						end
+					end
+					drop = if rest < math.huge then math.clamp(now + applied - rest, 0, cfg.MaxDrop) else 0
+					if drop < cfg.Deadband then
+						drop = 0
+					end
 				end
 			end
 			if math.abs(drop - applied) > 1e-3 then
