@@ -12,6 +12,8 @@ local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
+local GroundSheet = require(script.Parent.GroundSheet)
+
 local SampleFlipbook = {}
 
 export type OnEvent = (event: { [string]: any }) -> ()
@@ -34,7 +36,12 @@ export type Options = {
 	holding: (() -> boolean)?,
 	follow: BasePart?, -- the holder rides this part (its ground point), e.g. a walking Tank
 	onStop: (() -> ())?, -- called once when the play ends, however it ends
+	-- The spec's floor sheet (GroundSheet, Orel 12-04: ground effects lie on the floor): its spec (must
+	-- be ready), drawn flat at `at` (a floor point) along `look`, frame for frame with this sheet.
+	ground: Ground?,
 }
+
+export type Ground = { name: string, spec: any, at: Vector3, look: Vector3, turnDegrees: number }
 
 local function complete(list: { string }?): boolean
 	if not list or #list == 0 then
@@ -107,7 +114,12 @@ function SampleFlipbook.play(name: string, spec: any, options: Options): () -> (
 	image.Size = UDim2.fromScale(1, 1)
 	image.ImageRectSize = Vector2.new(spec.CellW, spec.CellH)
 	image.Parent = gui
+	local groundSheet: GroundSheet.Sheet? = nil
+	local floorMoved = Vector3.zero -- (how far the floor sheet has slid, when it follows)
 	local function show(frame: number)
+		if groundSheet then
+			groundSheet.show(frame)
+		end
 		local cell = frame % spec.PerSheet
 		image.Image = sheets[frame // spec.PerSheet + 1]
 		image.ImageRectOffset = Vector2.new((cell % spec.Cols) * spec.CellW, (cell // spec.Cols) * spec.CellH)
@@ -133,12 +145,28 @@ function SampleFlipbook.play(name: string, spec: any, options: Options): () -> (
 			connection:Disconnect()
 		end
 		holder:Destroy()
+		if groundSheet then
+			groundSheet.destroy()
+		end
 		if not stopped then
 			stopped = true
 			if options.onStop then
 				options.onStop()
 			end
 		end
+	end
+	local ground = options.ground
+	if ground then -- (made last before the clock: nothing after it can strand the part)
+		local gpx = options.knightStuds / ground.spec.KnightPx * (ground.spec.Scale or 1)
+		groundSheet = GroundSheet.make(
+			ground.name,
+			ground.spec,
+			gpx,
+			ground.at,
+			ground.look,
+			ground.turnDegrees,
+			options.maxDistance
+		)
 	end
 	connection = RunService.RenderStepped:Connect(function()
 		local now = os.clock()
@@ -150,6 +178,14 @@ function SampleFlipbook.play(name: string, spec: any, options: Options): () -> (
 				return
 			end
 			holder.CFrame = CFrame.new(follow.Position + followOffset)
+			-- the floor sheet slides along the floor under him (sideways only, the floor found again)
+			local ground = options.ground
+			local moved = (follow.Position + followOffset - options.at) * Vector3.new(1, 0, 1)
+			if groundSheet and ground and (moved - floorMoved).Magnitude > 0.1 then
+				floorMoved = moved
+				local point = ground.at + moved
+				groundSheet.place(GroundSheet.floor(point) or point)
+			end
 		end
 		local sync = options.sync
 		if sync then

@@ -156,6 +156,19 @@ local function flipSpec(name: string?): any
 	return if SampleFlipbook.ready(spec) then spec else nil
 end
 
+-- `name`'s look split into its air half (the billboard) and its floor layers lying flat on the floor
+-- (Orel 12-04: TankFlipbookConfig.Split), once both halves are uploaded; else `spec` whole, no floor.
+local function splitFor(name: string, spec: any, at: Vector3, flat: Vector3): (any, SampleFlipbook.Ground?)
+	local split = FlipCfg.Split[name]
+	local airSpec = if split then flipSpec(split.Air) else nil
+	local groundSpec = if split then flipSpec(split.Ground) else nil
+	if not split or not airSpec or not groundSpec then
+		return spec, nil
+	end
+	return airSpec,
+		{ name = split.Ground, spec = groundSpec, at = at, look = flat, turnDegrees = FlipCfg.GroundTurnDegrees }
+end
+
 -- Is `key`'s recording (an action id, or a reaction name) playing for `character`?
 local function flipping(character: Instance?, key: string?): boolean
 	if typeof(character) ~= "Instance" or not character:IsA("Model") then
@@ -240,8 +253,10 @@ local function playFlip(character: Model, key: string, name: string?, untilHit: 
 		if flips[character] ~= state or not root.Parent then
 			return
 		end
-		state.stop = SampleFlipbook.play(name, spec, {
-			at = ground(root.Position),
+		local at = ground(root.Position)
+		local shown, floorLayer = splitFor(name, spec, at, flat)
+		state.stop = SampleFlipbook.play(name, shown, {
+			at = at,
 			knightStuds = FlipCfg.KnightStuds,
 			maxDistance = FlipCfg.MaxDistance,
 			timeScale = 1,
@@ -256,6 +271,7 @@ local function playFlip(character: Model, key: string, name: string?, untilHit: 
 				end
 				else nil,
 			follow = if hold then root else nil,
+			ground = floorLayer,
 			onStop = if hold
 				then function()
 					shieldHeld[character] = nil -- ended (early or not): the watcher may show it again
@@ -1460,8 +1476,12 @@ function TankFX.start()
 			return
 		end
 		shieldHeld[character] = true
-		SampleFlipbook.play(name, spec, {
-			at = ground(root.Position),
+		local at = ground(root.Position)
+		local flat = root.CFrame.LookVector * Vector3.new(1, 0, 1)
+		local shown, floorLayer = splitFor(name, spec, at, if flat.Magnitude > 0.01 then flat.Unit else Vector3.zAxis)
+		SampleFlipbook.play(name, shown, {
+			at = at,
+			ground = floorLayer,
 			knightStuds = FlipCfg.KnightStuds,
 			maxDistance = FlipCfg.MaxDistance,
 			timeScale = 1,

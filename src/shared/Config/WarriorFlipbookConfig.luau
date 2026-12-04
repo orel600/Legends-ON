@@ -444,10 +444,8 @@ local WarriorFlipbookConfig = {
 	-- steps cut 1, even steps cut 2, the last step the finisher (the concept's three cuts).
 	-- Each slot lists effects in order of preference: the first with all its sheets uploaded plays
 	-- (WB-B, the pick; the WN1 cuts until WB's sheets are in).
-	-- Floor sheets (a spec's Ground): searched this far down from just above the effect, drawn this far
-	-- above the floor (no z-fighting), turned by this much should a client show the sheet turned.
-	GroundSearchStuds = 12,
-	GroundLift = 0.06,
+	-- Floor sheets (a spec's Ground, GroundSheet): turned about their anchor by this much should a client
+	-- show the sheet turned.
 	GroundTurnDegrees = 0,
 
 	Combo = {

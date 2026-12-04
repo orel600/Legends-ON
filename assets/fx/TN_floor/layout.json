@@ -1,0 +1,384 @@
+{
+ "TN1_BigAir": {
+  "Cols": 5,
+  "CellW": 203,
+  "CellH": 164,
+  "PerSheet": 30,
+  "Frames": 71,
+  "Fps": 30,
+  "SizePx": [
+   744,
+   600
+  ],
+  "AnchorPx": [
+   51.0,
+   439.6
+  ],
+  "KnightPx": 373.0,
+  "HitAt": 0.53,
+  "Images": [
+   "TN1_BigAir_0.png",
+   "TN1_BigAir_1.png",
+   "TN1_BigAir_2.png"
+  ],
+  "Mirrors": [
+   "TN1_BigAir_0_mirror.png",
+   "TN1_BigAir_1_mirror.png",
+   "TN1_BigAir_2_mirror.png"
+  ],
+  "Source": "tank TN1 C look 2 t 0.740-3.100"
+ },
+ "TN1_BigGround": {
+  "Cols": 4,
+  "CellW": 231,
+  "CellH": 198,
+  "PerSheet": 20,
+  "Frames": 71,
+  "Fps": 30,
+  "SizePx": [
+   385,
+   330
+  ],
+  "AnchorPx": [
+   40.0,
+   165.0
+  ],
+  "KnightPx": 147.3,
+  "HitAt": 0.53,
+  "Images": [
+   "TN1_BigGround_0.png",
+   "TN1_BigGround_1.png",
+   "TN1_BigGround_2.png",
+   "TN1_BigGround_3.png"
+  ],
+  "Mirrors": [],
+  "Source": "tank TN1 C look 2 t 0.740-3.100"
+ },
+ "TN4_SlamAir": {
+  "Cols": 4,
+  "CellW": 256,
+  "CellH": 160,
+  "PerSheet": 24,
+  "Frames": 95,
+  "Fps": 30,
+  "SizePx": [
+   960,
+   600
+  ],
+  "AnchorPx": [
+   362.6,
+   433.3
+  ],
+  "KnightPx": 262.3,
+  "HitAt": 0.6,
+  "Images": [
+   "TN4_SlamAir_0.png",
+   "TN4_SlamAir_1.png",
+   "TN4_SlamAir_2.png",
+   "TN4_SlamAir_3.png"
+  ],
+  "Mirrors": [
+   "TN4_SlamAir_0_mirror.png",
+   "TN4_SlamAir_1_mirror.png",
+   "TN4_SlamAir_2_mirror.png",
+   "TN4_SlamAir_3_mirror.png"
+  ],
+  "Source": "tank TN4 C look 2 t 0.820-4.000"
+ },
+ "TN4_SlamGround": {
+  "Cols": 5,
+  "CellW": 204,
+  "CellH": 204,
+  "PerSheet": 25,
+  "Frames": 85,
+  "Fps": 30,
+  "SizePx": [
+   505,
+   506
+  ],
+  "AnchorPx": [
+   213.4,
+   255.0
+  ],
+  "KnightPx": 108.9,
+  "HitAt": 0.6,
+  "Images": [
+   "TN4_SlamGround_0.png",
+   "TN4_SlamGround_1.png",
+   "TN4_SlamGround_2.png",
+   "TN4_SlamGround_3.png"
+  ],
+  "Mirrors": [],
+  "Source": "tank TN4 C look 2 t 0.820-4.000"
+ },
+ "TN5_ThrowAir": {
+  "Cols": 5,
+  "CellW": 204,
+  "CellH": 173,
+  "PerSheet": 25,
+  "Frames": 73,
+  "Fps": 30,
+  "SizePx": [
+   670,
+   569
+  ],
+  "AnchorPx": [
+   42.8,
+   403.7
+  ],
+  "KnightPx": 218.6,
+  "HitAt": 0.6,
+  "Images": [
+   "TN5_ThrowAir_0.png",
+   "TN5_ThrowAir_1.png",
+   "TN5_ThrowAir_2.png"
+  ],
+  "Mirrors": [
+   "TN5_ThrowAir_0_mirror.png",
+   "TN5_ThrowAir_1_mirror.png",
+   "TN5_ThrowAir_2_mirror.png"
+  ],
+  "Source": "tank TN5 C look 2 t 2.160-4.600"
+ },
+ "TN5_ThrowGround": {
+  "Cols": 4,
+  "CellW": 256,
+  "CellH": 182,
+  "PerSheet": 20,
+  "Frames": 73,
+  "Fps": 30,
+  "SizePx": [
+   452,
+   322
+  ],
+  "AnchorPx": [
+   74.0,
+   104.0
+  ],
+  "KnightPx": 147.3,
+  "HitAt": 0.6,
+  "Images": [
+   "TN5_ThrowGround_0.png",
+   "TN5_ThrowGround_1.png",
+   "TN5_ThrowGround_2.png",
+   "TN5_ThrowGround_3.png"
+  ],
+  "Mirrors": [],
+  "Source": "tank TN5 C look 2 t 2.160-4.600"
+ },
+ "TN6_QuakeAir": {
+  "Cols": 4,
+  "CellW": 256,
+  "CellH": 164,
+  "PerSheet": 24,
+  "Frames": 90,
+  "Fps": 30,
+  "SizePx": [
+   934,
+   600
+  ],
+  "AnchorPx": [
+   347.8,
+   351.2
+  ],
+  "KnightPx": 300.3,
+  "HitAt": 0.42,
+  "Images": [
+   "TN6_QuakeAir_0.png",
+   "TN6_QuakeAir_1.png",
+   "TN6_QuakeAir_2.png",
+   "TN6_QuakeAir_3.png"
+  ],
+  "Mirrors": [
+   "TN6_QuakeAir_0_mirror.png",
+   "TN6_QuakeAir_1_mirror.png",
+   "TN6_QuakeAir_2_mirror.png",
+   "TN6_QuakeAir_3_mirror.png"
+  ],
+  "Source": "tank TN6 C look 2 t 0.000-3.000"
+ },
+ "TN6_QuakeGround": {
+  "Cols": 6,
+  "CellW": 170,
+  "CellH": 171,
+  "PerSheet": 30,
+  "Frames": 90,
+  "Fps": 30,
+  "SizePx": [
+   475,
+   478
+  ],
+  "AnchorPx": [
+   230.4,
+   243.0
+  ],
+  "KnightPx": 108.9,
+  "HitAt": 0.42,
+  "Images": [
+   "TN6_QuakeGround_0.png",
+   "TN6_QuakeGround_1.png",
+   "TN6_QuakeGround_2.png"
+  ],
+  "Mirrors": [],
+  "Source": "tank TN6 C look 2 t 0.000-3.000"
+ },
+ "TN7_BulwarkAir": {
+  "Cols": 4,
+  "CellW": 256,
+  "CellH": 148,
+  "PerSheet": 24,
+  "Frames": 44,
+  "Fps": 30,
+  "SizePx": [
+   872,
+   506
+  ],
+  "AnchorPx": [
+   321.9,
+   304.8
+  ],
+  "KnightPx": 312.7,
+  "HitAt": 0.27,
+  "Images": [
+   "TN7_BulwarkAir_0.png",
+   "TN7_BulwarkAir_1.png"
+  ],
+  "Mirrors": [
+   "TN7_BulwarkAir_0_mirror.png",
+   "TN7_BulwarkAir_1_mirror.png"
+  ],
+  "Source": "tank TN7 C look 2 t 0.000-1.450"
+ },
+ "TN7_BulwarkGround": {
+  "Cols": 5,
+  "CellW": 204,
+  "CellH": 191,
+  "PerSheet": 25,
+  "Frames": 44,
+  "Fps": 30,
+  "SizePx": [
+   369,
+   347
+  ],
+  "AnchorPx": [
+   102.0,
+   101.0
+  ],
+  "KnightPx": 147.3,
+  "HitAt": 0.27,
+  "Images": [
+   "TN7_BulwarkGround_0.png",
+   "TN7_BulwarkGround_1.png"
+  ],
+  "Mirrors": [],
+  "Source": "tank TN7 C look 2 t 0.000-1.450"
+ },
+ "TN7_CounterAir": {
+  "Cols": 3,
+  "CellW": 341,
+  "CellH": 229,
+  "PerSheet": 12,
+  "Frames": 21,
+  "Fps": 30,
+  "SizePx": [
+   682,
+   458
+  ],
+  "AnchorPx": [
+   319.9,
+   256.8
+  ],
+  "KnightPx": 312.7,
+  "HitAt": 0.05,
+  "Images": [
+   "TN7_CounterAir_0.png",
+   "TN7_CounterAir_1.png"
+  ],
+  "Mirrors": [
+   "TN7_CounterAir_0_mirror.png",
+   "TN7_CounterAir_1_mirror.png"
+  ],
+  "Source": "tank TN7 C look 2 t 1.500-2.200"
+ },
+ "TN7_CounterGround": {
+  "Cols": 2,
+  "CellW": 148,
+  "CellH": 121,
+  "PerSheet": 16,
+  "Frames": 21,
+  "Fps": 30,
+  "SizePx": [
+   248,
+   203
+  ],
+  "AnchorPx": [
+   102.0,
+   101.0
+  ],
+  "KnightPx": 147.3,
+  "HitAt": 0.05,
+  "Images": [
+   "TN7_CounterGround_0.png",
+   "TN7_CounterGround_1.png"
+  ],
+  "Mirrors": [],
+  "Source": "tank TN7 C look 2 t 1.500-2.200"
+ },
+ "TN8_TitanAir": {
+  "Cols": 5,
+  "CellW": 204,
+  "CellH": 151,
+  "PerSheet": 30,
+  "Frames": 103,
+  "Fps": 30,
+  "SizePx": [
+   806,
+   600
+  ],
+  "AnchorPx": [
+   184.4,
+   455.5
+  ],
+  "KnightPx": 193.5,
+  "HitAt": 0.6,
+  "Images": [
+   "TN8_TitanAir_0.png",
+   "TN8_TitanAir_1.png",
+   "TN8_TitanAir_2.png",
+   "TN8_TitanAir_3.png"
+  ],
+  "Mirrors": [
+   "TN8_TitanAir_0_mirror.png",
+   "TN8_TitanAir_1_mirror.png",
+   "TN8_TitanAir_2_mirror.png",
+   "TN8_TitanAir_3_mirror.png"
+  ],
+  "Source": "tank TN8 C look 2 t 0.780-4.200"
+ },
+ "TN8_TitanGround": {
+  "Cols": 6,
+  "CellW": 170,
+  "CellH": 173,
+  "PerSheet": 30,
+  "Frames": 103,
+  "Fps": 30,
+  "SizePx": [
+   589,
+   600
+  ],
+  "AnchorPx": [
+   159.4,
+   300.0
+  ],
+  "KnightPx": 108.9,
+  "HitAt": 0.6,
+  "Images": [
+   "TN8_TitanGround_0.png",
+   "TN8_TitanGround_1.png",
+   "TN8_TitanGround_2.png",
+   "TN8_TitanGround_3.png"
+  ],
+  "Mirrors": [],
+  "Source": "tank TN8 C look 2 t 0.780-4.200"
+ }
+}

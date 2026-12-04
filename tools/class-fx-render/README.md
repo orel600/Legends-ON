@@ -26,3 +26,8 @@ Floor layers (Orel 12-04: ground effects lie ON the floor): a job with `"pass": 
 floor layers (level decals/rings below 1.5 studs, beams and particles below 0.45) from a straight-down
 `cam`; `"pass": "air"` renders the rest. The game plays the ground sheet flat on the floor (a spec's
 `Ground`, WarriorFlipbook) with the air sheet's clock. Example: jobs_wb_ground.json.
+
+Tank floor halves (12-04): `jobs_tank_ground.json` bakes TN1_Big, TN4_Slam, TN5_Throw, TN6_Quake,
+TN7_Bulwark, TN7_Counter and TN8_Titan as `<Name>Air` (pass air, mirrored) + `<Name>Ground` (pass
+ground, straight down from 34 studs, 46 for the wide TN4/TN6/TN8). Sheets: assets/fx/TN_floor.
+TankFlipbookConfig.Split picks the halves once both are uploaded.
