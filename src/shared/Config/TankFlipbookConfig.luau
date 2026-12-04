@@ -38,8 +38,8 @@ local TankFlipbookConfig = {
 
 	Effects = {
 		TN1_Cut1 = { -- tank TN1 C look 2 t 0.000-0.440
-			Images = { "", "" },
-			Mirrors = { "", "" },
+			Images = { "rbxassetid://126678792861608", "rbxassetid://78409420359595" },
+			Mirrors = { "rbxassetid://115882886354589", "rbxassetid://124667068038894" },
 			Cols = 3,
 			CellW = 324,
 			CellH = 272,
@@ -53,8 +53,8 @@ local TankFlipbookConfig = {
 			Events = {},
 		},
 		TN1_Cut2 = { -- tank TN1 C look 2 t 0.370-0.920
-			Images = { "", "" },
-			Mirrors = { "", "" },
+			Images = { "rbxassetid://85267775273365", "rbxassetid://80505694224131" },
+			Mirrors = { "rbxassetid://79528109218017", "rbxassetid://73103665777132" },
 			Cols = 3,
 			CellW = 341,
 			CellH = 200,
@@ -68,8 +68,18 @@ local TankFlipbookConfig = {
 			Events = {},
 		},
 		TN1_Big = { -- tank TN1 C look 2 t 0.740-3.100
-			Images = { "", "", "", "" },
-			Mirrors = { "", "", "", "" },
+			Images = {
+				"rbxassetid://77089829723768",
+				"rbxassetid://92295101844216",
+				"rbxassetid://79864120577284",
+				"rbxassetid://105979314489562",
+			},
+			Mirrors = {
+				"rbxassetid://105858806770963",
+				"rbxassetid://82946478841527",
+				"rbxassetid://98953613858892",
+				"rbxassetid://83597727501055",
+			},
 			Cols = 4,
 			CellW = 256,
 			CellH = 194,
@@ -83,8 +93,8 @@ local TankFlipbookConfig = {
 			Events = {},
 		},
 		TN2_Block = { -- tank TN2 C look 2 t 0.620-1.620
-			Images = { "", "" },
-			Mirrors = { "", "" },
+			Images = { "rbxassetid://71569840464665", "rbxassetid://126569021417940" },
+			Mirrors = { "rbxassetid://78412849459837", "rbxassetid://71086757366569" },
 			Cols = 4,
 			CellW = 256,
 			CellH = 167,
@@ -98,8 +108,8 @@ local TankFlipbookConfig = {
 			Events = {},
 		},
 		TN3_Parry = { -- tank TN3 C look 2 t 0.450-3.300
-			Images = { "", "", "" },
-			Mirrors = { "", "", "" },
+			Images = { "rbxassetid://131669292665884", "rbxassetid://102007342541935", "rbxassetid://137085737493495" },
+			Mirrors = { "rbxassetid://107443357601909", "rbxassetid://87848398101235", "rbxassetid://110036088003464" },
 			Cols = 5,
 			CellW = 204,
 			CellH = 149,
@@ -113,8 +123,18 @@ local TankFlipbookConfig = {
 			Events = {},
 		},
 		TN4_Slam = { -- tank TN4 C look 2 t 0.820-4.000
-			Images = { "", "", "", "" },
-			Mirrors = { "", "", "", "" },
+			Images = {
+				"rbxassetid://109127878413167",
+				"rbxassetid://93842506880704",
+				"rbxassetid://90019274927224",
+				"rbxassetid://115603326245328",
+			},
+			Mirrors = {
+				"rbxassetid://136964571683160",
+				"rbxassetid://79794045279852",
+				"rbxassetid://86158778464212",
+				"rbxassetid://80670624902059",
+			},
 			Cols = 4,
 			CellW = 256,
 			CellH = 160,
@@ -128,8 +148,8 @@ local TankFlipbookConfig = {
 			Events = {},
 		},
 		TN5_Hook = { -- tank TN5 C look 2 t 0.000-2.100
-			Images = { "", "", "" },
-			Mirrors = { "", "", "" },
+			Images = { "rbxassetid://128309956236855", "rbxassetid://84724745037404", "rbxassetid://102762310278129" },
+			Mirrors = { "rbxassetid://93246210640797", "rbxassetid://92310805185999", "rbxassetid://116631069606973" },
 			Cols = 4,
 			CellW = 256,
 			CellH = 157,
@@ -143,8 +163,18 @@ local TankFlipbookConfig = {
 			Events = {},
 		},
 		TN5_Throw = { -- tank TN5 C look 2 t 2.160-4.600
-			Images = { "", "", "", "" },
-			Mirrors = { "", "", "", "" },
+			Images = {
+				"rbxassetid://132952437969841",
+				"rbxassetid://86596384373468",
+				"rbxassetid://83796779504831",
+				"rbxassetid://97231952853014",
+			},
+			Mirrors = {
+				"rbxassetid://90889447287208",
+				"rbxassetid://115064726947232",
+				"rbxassetid://99058148291516",
+				"rbxassetid://99219162208867",
+			},
 			Cols = 4,
 			CellW = 256,
 			CellH = 195,
@@ -158,8 +188,18 @@ local TankFlipbookConfig = {
 			Events = {},
 		},
 		TN6_Quake = { -- tank TN6 C look 2 t 0.000-3.000
-			Images = { "", "", "", "" },
-			Mirrors = { "", "", "", "" },
+			Images = {
+				"rbxassetid://122752383671679",
+				"rbxassetid://74729942586421",
+				"rbxassetid://113142676210293",
+				"rbxassetid://72367234625287",
+			},
+			Mirrors = {
+				"rbxassetid://88058859543349",
+				"rbxassetid://70723559046922",
+				"rbxassetid://71919856124251",
+				"rbxassetid://127403120093952",
+			},
 			Cols = 4,
 			CellW = 256,
 			CellH = 160,
@@ -173,8 +213,8 @@ local TankFlipbookConfig = {
 			Events = {},
 		},
 		TN7_Bulwark = { -- tank TN7 C look 2 t 0.000-1.450
-			Images = { "", "" },
-			Mirrors = { "", "" },
+			Images = { "rbxassetid://81787487432812", "rbxassetid://72281138161781" },
+			Mirrors = { "rbxassetid://116517763928750", "rbxassetid://106689228505414" },
 			Cols = 4,
 			CellW = 256,
 			CellH = 146,
@@ -188,8 +228,8 @@ local TankFlipbookConfig = {
 			Events = {},
 		},
 		TN7_Counter = { -- tank TN7 C look 2 t 1.500-2.200
-			Images = { "", "" },
-			Mirrors = { "", "" },
+			Images = { "rbxassetid://129634434324811", "rbxassetid://128308247272213" },
+			Mirrors = { "rbxassetid://130563587002629", "rbxassetid://98154157719989" },
 			Cols = 3,
 			CellW = 341,
 			CellH = 228,
@@ -203,8 +243,8 @@ local TankFlipbookConfig = {
 			Events = {},
 		},
 		TN8_Titan = { -- tank TN8 C look 2 t 0.780-4.200
-			Images = { "", "", "" },
-			Mirrors = { "", "", "" },
+			Images = { "rbxassetid://90306646127788", "rbxassetid://92384781102912", "rbxassetid://129445535217220" },
+			Mirrors = { "rbxassetid://93675335569137", "rbxassetid://82990953367744", "rbxassetid://99500859678448" },
 			Cols = 5,
 			CellW = 204,
 			CellH = 144,
