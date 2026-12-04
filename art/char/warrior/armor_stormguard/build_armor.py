@@ -212,12 +212,17 @@ def cape(name, tier, length=2.6, cols=5, rows_n=6, width=1.05, flare=0.45, cell=
     half = max(body_r('UpperTorso', 0.5, 0.0, dt=0.3, cone=20), 0.5) * width
     verts, faces, cells = [], [], []
     for r in range(rows_n + 1):
-        s = r / rows_n; w = half * (1.0 + flare * s)
+        # ARI 4.12 (QUINN / MAX: "a stiff plank sticking out"): drapes now. Gathered at the shoulders, it falls close
+        # down the back (the hem only 0.14 out, was 0.30), wraps the back's curve, and opens into soft vertical folds
+        # that deepen toward the hem.
+        s = r / rows_n; w = half * (0.82 + flare * s)
         z = hU.z + L * top_t - length * s
-        yb = hU.y + back + 0.30 * s * s
+        yb = hU.y + back + 0.14 * s * s
         for c in range(cols + 1):
             xc = -w + 2 * w * c / cols
-            verts.append(Vector((xc, yb + 0.06 * math.cos(math.pi * (xc / w)), z)))
+            fold = 0.07 * (0.25 + s) * math.sin(math.pi * 4 * c / cols)
+            hem = 0.10 * s * s * math.cos(math.pi * xc / w)              # the middle hangs a little lower
+            verts.append(Vector((xc, yb + 0.06 * math.cos(math.pi * (xc / w)) + fold, z - hem)))
     W = cols + 1
     n0 = len(verts)
     verts += [v + Vector((0, -0.025, 0)) for v in verts]     # the lining sits 0.025 nearer the body (no z-fight)
@@ -264,7 +269,7 @@ def build_set():
          banded(['steel', 'shell', 'accent', 'shell']), n=13, arc=(-10, 190), gap=GAP + 0.02,
          flare=[1.0, 1.0, 1.0, 1.0, 0.97], bones=('UpperTorso',))
     # T3 torso
-    cape('Cape', 3, length=2.8)
+    cape('Cape', 3, length=2.8, cols=10, rows_n=8)
     tube('ChestGlow', 'UpperTorso', [0.60, 0.635], 3, banded(['glow']), n=13, arc=(-5, 185), gap=GAP + 0.10,
          thick=0.025, bones=('UpperTorso',))
 
