@@ -396,10 +396,28 @@ def sanitize(frames):
     return out
 
 
-def build(mv, cls):
+def retime_map(L0, h0, w, hold=0.05):
+    """DANA's plan d (docs/concept/clip-hit-timing.md): the first hit lands at the server windup w; the extra length goes
+    after it (a short hold on the hit frame, then the follow-through and settle stretched to the natural length)"""
+    L = L0 * SLOW
+
+    def tmap(t):
+        if t <= w:
+            return h0 * t / w
+        if t <= w + hold:
+            return h0
+        return h0 + (L0 - h0) * (t - w - hold) / (L - w - hold)
+    return L, tmap
+
+
+def build(mv, cls, retime=None):
     fr0 = unwrap(sanitize(mv['frames'])); yaw0 = fr0[0].get('yaw', 0) or 0; p0 = np.array(fr0[0].get('pos', [0, 0, 0]), float)
-    L = mv['L'] * SLOW; n = round(L * 60) + 1
-    poses = [sample_at(fr0, (i / 60) / SLOW) for i in range(n)]
+    if retime:
+        L, tmap = retime_map(mv['L'], mv['hits'][0][0], retime)
+    else:
+        L, tmap = mv['L'] * SLOW, (lambda t: t / SLOW)
+    n = round(L * 60) + 1
+    poses = [sample_at(fr0, tmap(i / 60)) for i in range(n)]
     rigs = [pose_rig(o, yaw0, cls == 'Assassin') for o in poses]
     trk = []
     for o in poses:
@@ -438,7 +456,11 @@ def build(mv, cls):
                 if mode != 'air' and gwi >= 1:
                     feet_err = max(feet_err, np.linalg.norm(rg.P[s + 'Foot'] + w - tgt))
     Ts = [to_roblox(rg) for rg in rigs]
-    hits = [round(h[0] * SLOW * 60) / 60 for h in mv['hits']]
+    if retime:                                   # later hits: their place on the new timeline
+        inv = lambda h: min(range(n), key=lambda i: abs(tmap(i / 60) - h)) / 60
+        hits = [round(retime * 60) / 60] + [inv(h[0]) for h in mv['hits'][1:]]
+    else:
+        hits = [round(h[0] * SLOW * 60) / 60 for h in mv['hits']]
     Ts = upper_pass(Ts, hits)
     track = []
     for i, o in enumerate(poses):
