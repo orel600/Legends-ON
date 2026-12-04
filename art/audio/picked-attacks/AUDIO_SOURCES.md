@@ -132,3 +132,35 @@ Made 2026-12-04 with ElevenLabs Sound Effects v2 (`sfx/elevenlabs-sound-v2`) thr
 | `MG10_hit_v1.mp3` | MG10 Funny runes (rare MG6 look) | hit | 1.6 | Light playful glass letters popping in one by one with cute tink sounds, flickering, then shattering together in a bright tinkly glass crash. Cartoonish and fun. | https://cdn.creativeclaw.co/u/74a27f3e/audio/5998951e-4efa-4391-830c-c8d6a492b481.mp3 |
 
 Class looks the prompts follow: Warrior basic attack WB-B (thunder blade); Archer, style B (star shower), set sapphire; Mage, style A (stone and engraving), set frost; Assassin, style C (shining blade), set crimson.
+
+## Chosen versions (decided 2026-12-04 16:40 UTC)
+
+Orel delegated the pick to the team ("תבחר אתה את הצלילים", 16:33 UTC) and removed the pick from the page. Where a cue had 3 versions, the team chose one by measured audio: loudness, how fast the sound hits, how dense it is, and how short its tail is (good for phone speakers). Nobody listened by ear. Each attack's preview clip got its windup and hit mixed in, with the hit lined up to the clip's impact flash. Final clips: `/mnt/project-files/sfx-picked/final/` (shown in picks page section 14).
+
+| Attack | Windup | Hit | Hit at (s) in preview |
+|---|---|---|---|
+| WB | `WB_windup_v1.mp3` | `WB_hit_v3.mp3` | 1.4 |
+| AR1 | `AR1_windup_v3.mp3` | `AR1_hit_v3.mp3` | 1.63 |
+| AR2 | `AR2_windup_v3.mp3` | `AR2_hit_v2.mp3` | 1.5 |
+| AR4 | `AR4_windup_v3.mp3` | `AR4_hit_v3.mp3` | 2.57 |
+| AR5 | `AR5_windup_v3.mp3` | `AR5_hit_v1.mp3` | 1.27 |
+| AR6 | `AR6_windup_v1.mp3` | `AR6_hit_v2.mp3` | 0.67 |
+| AR7 | `AR7_windup_v1.mp3` | `AR7_hit_v1.mp3` | 0.87 |
+| AR8 | `AR8_windup_v1.mp3` | `AR8_hit_v3.mp3` | 3.07 |
+| MG1 | `MG1_windup_v3.mp3` | `MG1_hit_v3.mp3` | 1.3 |
+| MG2 | `MG2_windup_v1.mp3` | `MG2_hit_v3.mp3` | 1.1 |
+| MG3 | `MG3_windup_v2.mp3` | `MG3_hit_v1.mp3` | 0.7 |
+| MG4 | `MG4_windup_v3.mp3` | `MG4_hit_v1.mp3` | 1.4 |
+| MG5 | `MG5_windup_v1.mp3` | `MG5_hit_v2.mp3` | 0.87 |
+| MG6 | `MG6_windup_v3.mp3` | `MG6_hit_v1.mp3` | 1.77 |
+| MG7 | `MG7_windup_v2.mp3` | `MG7_hit_v1.mp3` | 3.0 |
+| MG8 | `MG8_windup_v3.mp3` | `MG8_hit_v1.mp3` | 1.7 |
+| MG9 | `MG9_windup_v2.mp3` | `MG9_hit_v1.mp3` | 3.77 |
+| AS1 | `AS1_windup_v3.mp3` | `AS1_hit_v1.mp3` | 1.07 |
+| AS2 | `AS2_windup_v1.mp3` | `AS2_hit_v1.mp3` | 1.07 |
+| AS3 | `AS3_windup_v1.mp3` | `AS3_hit_v1.mp3` | 0.33 |
+| AS4 | `AS4_windup_v1.mp3` | `AS4_hit_v1.mp3` | 0.9 |
+| AS5 | `AS5_windup_v1.mp3` | `AS5_hit_v1.mp3` | 1.3 |
+| AS6 | `AS6_windup_v1.mp3` | `AS6_hit_v1.mp3` | 0.63 |
+| AS7 | `AS7_windup_v1.mp3` | `AS7_hit_v1.mp3` | 0.77 |
+| MG10 | `-` | `MG10_hit_v1.mp3` | 3.0 |
