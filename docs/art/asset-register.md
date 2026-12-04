@@ -1,0 +1,29 @@
+# Asset register
+
+One register for every visual asset we bring in or make (VFX and characters). Owner of this file: the VFX library thread (one writer). The character thread sends its rows to be added.
+
+Status: `in repo` (source committed), `uploaded` (LegendsOn group id exists), `in game` (used by a merged system), `candidate` (not bought / not taken yet).
+
+## VFX
+
+| Asset | Category | Source | Licence | Price | Original location | Modifications | Status |
+|---|---|---|---|---|---|---|---|
+| T_EnergyBurst_4x4 | Energy | made by us, `tools/vfx-library/make_energy_textures.py` | ours | 0 | `vfx-library/SharedTextures/` | none | in repo, upload pending |
+| T_ToonSmoke_4x4 | Shared | made by us (same script) | ours | 0 | `vfx-library/SharedTextures/` | none | in repo, upload pending |
+| T_ImpactLines | Shared | made by us (same script) | ours | 0 | `vfx-library/SharedTextures/` | none | in repo, upload pending |
+| T_ToonRing | Shared | made by us (same script) | ours | 0 | `vfx-library/SharedTextures/` | none | in repo, upload pending |
+| Warrior textures (Spark, Shard, Glow, Ring, StarBurst, Smoke, SlashGradient, CrackDecal, FB_ImpactFlash, FB_SlashSmear, FB_ParryX, FB_GuardRipple) | Shared | made by ARI (procedural) | ours | 0 | `assets/vfx/warrior/textures` | library reuses them through `VFXLibraryConfig` | uploaded, in game |
+| LightningFork 4x4, HexShell | Energy | ARI (bac512e) | ours | 0 | Warrior textures | none | uploaded, in game |
+| Tank textures (glow, runecircle, runes 4x4, smoke 4x4) | Shared | made by us, `art/vfx/tank-c/textures/make_textures.py` | ours | 0 | `art/vfx/tank-c/textures` | none | uploaded, in game |
+| Meshes v2 (ShockRing, GroundCrack, ImpactCrescent, SlashCrescent, ParryStarRing) | Shared | ARI, Blender | ours | 0 | `assets/vfx/warrior/meshes` | none | uploaded, in game |
+| Class flipbook sheets (WN, WB, TN, TN_floor, MG, MG10, assassin) | Combat | recorded from our own approved samples (`tools/class-fx-render`) | ours | 0 | `assets/fx/` | none | uploaded, in game |
+| Tank Mantaflow flipbooks | Fire / smoke | ARI, Blender Mantaflow | ours | 0 | `art/tank-flipbooks` @ 53d6dde | none | in repo |
+| Attack sounds (Warrior, Tank, picked attacks) | Audio | ElevenLabs SFX v2 via Creative Claw | ours, in-game use, no resale as a pack | credits (logged in AUDIO_SOURCES.md) | `art/audio/*` | peak-normalized | uploaded, in game |
+| Cartoon Coffee "Cartoon VFX Essentials" | Combat / Energy / Fire | itch.io (Cartoon Coffee) | commercial use in games, no redistribution of files | $59.99 (about 220 ILS) | - | repack to 1024 4x4 | **candidate: needs Orel's yes** |
+| Cartoon Coffee "Ultimate Cartoon VFX MEGA PACK" | 6 categories | itch.io | same | $98 on sale (about 360 ILS) | - | same | candidate, alternative to Essentials |
+| Kenney Particle Pack | Shared | kenney.nl | CC0 | 0 | - | tint, repack | candidate (free) |
+| Unity Labs Houdini flipbooks | Fire / smoke | Unity | CC0 | 0 | - | repack | candidate (free) |
+
+## Characters
+
+(rows from the character thread go here)
