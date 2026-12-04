@@ -1500,15 +1500,16 @@ local function onSwing(data: { [string]: any })
 		}
 		if held then
 			ghost.hidden, ghost.quiet = hideWeapon(character)
-			-- Any action (an attack, a guard, a dodge) puts the tool away at once and the weapon back
-			-- (Asta 3 on #174: the hero swung the sword attacks with the axe).
-			ghost.fight = character:GetAttributeChangedSignal(CombatConfig.ActionStateAttribute):Connect(function()
-				local state = character:GetAttribute(CombatConfig.ActionStateAttribute)
-				if state ~= nil and state ~= "Idle" then
-					dropGhost(character)
-				end
-			end)
 		end
+		-- Any action (an attack, a guard, a dodge) puts the tool away at once and the weapon back
+		-- (Asta 3 on #174: the hero swung the sword attacks with the axe). In BOTH modes: the drawn
+		-- swing (rigged heroes, BOB 4.12) otherwise hung in the air through the attack until its linger.
+		ghost.fight = character:GetAttributeChangedSignal(CombatConfig.ActionStateAttribute):Connect(function()
+			local state = character:GetAttribute(CombatConfig.ActionStateAttribute)
+			if state ~= nil and state ~= "Idle" then
+				dropGhost(character)
+			end
+		end)
 		ghosts[character] = ghost
 	end
 	ghost.root = root
