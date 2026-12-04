@@ -123,7 +123,14 @@ end
 -- True when WarriorFX plays this CombatEvent "Hit" (the legacy impact and hit sound skip it): an
 -- owned Warrior action, or a blocked hit on a Warrior's guard or by an owned action.
 function WarriorFX.ownsHit(payload: { [string]: any }): boolean
-	if payload.lingering == true or typeof(payload.hitPos) ~= "Vector3" then
+	if payload.lingering == true then
+		-- a damage tick ON a Warrior (burn, wall): WarriorFX's TakenTick flash replaces the generic
+		-- HitConfirm (QUINN 4.12). Silent: no existing Warrior take is quiet enough to repeat per tick.
+		return kitOf(payload.target) == "Warrior"
+			and WarriorFX.useNew()
+			and not WarriorFX.owns(payload.attacker, payload.actionId)
+	end
+	if typeof(payload.hitPos) ~= "Vector3" then
 		return false
 	end
 	if WarriorFX.owns(payload.attacker, payload.actionId) then
