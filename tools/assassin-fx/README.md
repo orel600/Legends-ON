@@ -31,7 +31,7 @@ section 13), the code in `art/vfx/class-preview-3d` on branch `claude/project-th
    final mixes by cross-correlation.
 5. Upload the sheets (as images: use the IMAGE id) and the 14 sound cues to the LegendsOn group, write
    `ids.json` = `{"<file name>": id}`, then
-   `python3 gen_luau.py assets/fx/assassin ids.json src/shared/Config/AssassinFXSheets.luau`.
+   `python3 gen_luau.py assets/fx/assassin ids.json src/shared/Config/AssassinFXSheets.luau`, then `stylua src`.
    A move with a missing sheet id is not owned by AssassinFX (the old look plays) until it is uploaded.
 
 ## In game

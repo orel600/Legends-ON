@@ -1,6 +1,6 @@
 # Assassin FX uploads (LegendsOn group 1009357979, no credits)
 
-STATUS: the 66 sheets are uploaded (ids in tools/assassin-fx/ids.json). Still to upload: the 14 sound cues below.
+STATUS: all uploaded (66 sheets + 14 cues, ids in tools/assassin-fx/ids.json).
 The *_final.ogg ids in ids.json are no longer used (the sound is now split into windup / hit cues).
 
 Upload each .mp3 as audio to the group and ADD its id to tools/assassin-fx/ids.json as "<file name>": <asset id>
