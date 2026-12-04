@@ -652,7 +652,7 @@ local WarriorFXConfig = {
 	} :: { [string]: { string } },
 	SoundVolume = 0.6,
 	-- Per-key volume (x SoundVolume). WBHit: matched to the sample mix (QUINN / Orel 12-04).
-	SoundVolumeScale = { WBHit = 2.2 } :: { [string]: number }, -- (2.8 overshot by ~2 dB, Orel 12-04)
+	SoundVolumeScale = { WBHit = 1.7 } :: { [string]: number }, -- (QUINN 12-04: x2.2 sat +5 dB over the windup, the reference +2.8: -2.2 dB)
 	-- The picked takes play exactly as mixed, every time: no per-action layer budget, no live-sound
 	-- cap and no pitch jitter (QUINN 12-04: the finisher hit was +8.0 / +2.2 / +0.4 dB on different
 	-- chains, because a budget or the cap dropped or shifted it).
