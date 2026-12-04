@@ -13,6 +13,9 @@ export type WeaponEntry = {
 	-- TemplateGrip attachment (weapon along +Y there). Missing = the Weapons folder as before.
 	TemplatePath: { string }?,
 	TemplateGrip: string?,
+	-- A turn at that grip (degrees, about the grip's own axes) for a mesh authored facing the other
+	-- way. nil = none.
+	TemplateGripRotationDegrees: Vector3?,
 	-- hand weapons
 	Hand: string?,
 	Grip: string?,
@@ -139,10 +142,13 @@ local ModelSwapConfig = {
 		Archer = {
 			{
 				Weapon = "Bow",
-				-- ARI's Wildwatch Talon (assets/models/Archer/Bow.rbxmx), held at its Grip attachment.
+				-- ARI's Wyvern bow (assets/models/Archer/Bow.rbxmx), held at its Grip attachment.
 				-- Not there = the Stormstring placeholder bow (ServerStorage.Models.Weapons.Bow).
 				TemplatePath = { "Assets", "Archer", "Bow" },
 				TemplateGrip = "Grip",
+				-- QUINN 12-04 (qa/solo-runs 5ebb085): the Wyvern's +Z pointed at the archer (string in front
+				-- of the grip, curve facing him): half a turn about the bow's own axis.
+				TemplateGripRotationDegrees = Vector3.new(0, 180, 0),
 				Hand = "LeftHand",
 				Grip = "LeftGripAttachment",
 				BodyOffset = Vector3.new(-1.2, 2.2, 0), -- QUINN (left hand = -X); 2.2 for the Stormstring bow at 0.8

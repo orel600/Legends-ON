@@ -387,8 +387,8 @@ end
 -- Authored weapon models (WeaponEntry.TemplatePath), prepared once: pivot on the grip attachment.
 local authored: { [string]: Model } = {}
 
-local function authoredWeapon(path: { string }, gripName: string?): Model?
-	local key = table.concat(path, ".")
+local function authoredWeapon(path: { string }, gripName: string?, gripTurn: Vector3?): Model?
+	local key = `{table.concat(path, ".")}|{gripName or ""}|{tostring(gripTurn or Vector3.zero)}`
 	local cached = authored[key]
 	if cached then
 		return cached
@@ -403,10 +403,18 @@ local function authoredWeapon(path: { string }, gripName: string?): Model?
 	local model = current:Clone()
 	local grip = if gripName then model:FindFirstChild(gripName, true) else nil
 	if grip and grip:IsA("Attachment") then
-		model.WorldPivot = grip.WorldCFrame -- the weapon's pivot is its grip, the weapon along +Y
+		-- The weapon's pivot is its grip (the weapon along +Y), turned by TemplateGripRotationDegrees.
+		-- With a PrimaryPart the model's pivot IS that part's PivotOffset, so it goes there: setting
+		-- WorldPivot before PrimaryPart was lost, and the bow sat on its part origin (QUINN 12-04).
+		local turn = if gripTurn
+			then CFrame.Angles(math.rad(gripTurn.X), math.rad(gripTurn.Y), math.rad(gripTurn.Z))
+			else CFrame.identity
 		local holder = grip.Parent
 		if holder and holder:IsA("BasePart") then
 			model.PrimaryPart = holder
+			holder.PivotOffset = grip.CFrame * turn
+		else
+			model.WorldPivot = grip.WorldCFrame * turn
 		end
 	end
 	authored[key] = model
@@ -414,11 +422,11 @@ local function authoredWeapon(path: { string }, gripName: string?): Model?
 end
 
 -- A weapon model: the entry's authored model when it exists, else ServerStorage.Models.Weapons, or nil.
-function ModelSwap.weaponTemplate(name: string, path: { string }?, gripName: string?): Model?
+function ModelSwap.weaponTemplate(name: string, path: { string }?, gripName: string?, gripTurn: Vector3?): Model?
 	if not enabled() then
 		return nil
 	end
-	local model = if path then authoredWeapon(path, gripName) else nil
+	local model = if path then authoredWeapon(path, gripName, gripTurn) else nil
 	return model or template(ModelSwapConfig.WeaponsFolder, name)
 end
 
@@ -443,7 +451,12 @@ local function replicateWeapons()
 			if folder:FindFirstChild(entry.Weapon) then
 				continue
 			end
-			local source = ModelSwap.weaponTemplate(entry.Weapon, entry.TemplatePath, entry.TemplateGrip)
+			local source = ModelSwap.weaponTemplate(
+				entry.Weapon,
+				entry.TemplatePath,
+				entry.TemplateGrip,
+				entry.TemplateGripRotationDegrees
+			)
 			if source then
 				local copy = source:Clone()
 				copy.Name = entry.Weapon

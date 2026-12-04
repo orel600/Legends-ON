@@ -740,7 +740,12 @@ local function attachWeaponModels(character: Model, kitName: string): boolean
 	local visual = if found and found:IsA("Model") then found else nil
 	local attached = 0
 	for _, entry in entries do
-		local source = ModelSwap.weaponTemplate(entry.Weapon, entry.TemplatePath, entry.TemplateGrip)
+		local source = ModelSwap.weaponTemplate(
+			entry.Weapon,
+			entry.TemplatePath,
+			entry.TemplateGrip,
+			entry.TemplateGripRotationDegrees
+		)
 		if not source then
 			continue
 		end
