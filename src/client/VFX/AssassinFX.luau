@@ -116,7 +116,8 @@ local function complete(move: string): boolean
 			end
 		end
 	end
-	return true
+	-- the sound cues too: owning a move silences the legacy sounds, so a move without its cues stays legacy
+	return (spec.WindupSound or 0) > 0 and (spec.HitSound or 0) > 0
 end
 
 function AssassinFX.owns(attacker: Instance?, actionId: unknown): boolean

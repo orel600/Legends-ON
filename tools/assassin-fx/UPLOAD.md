@@ -1,77 +1,12 @@
 # Assassin FX uploads (LegendsOn group 1009357979, no credits)
 
-Upload each PNG as an image and record the IMAGE id (not the decal id). Upload each .mp3 as audio.
-Write the results to tools/assassin-fx/ids.json as {"<file name>": <asset id>} (file name only, no folder), commit on this branch.
+STATUS: the 66 sheets are uploaded (ids in tools/assassin-fx/ids.json). Still to upload: the 14 sound cues below.
+The *_final.ogg ids in ids.json are no longer used (the sound is now split into windup / hit cues).
 
-## Images (assets/fx/assassin/)
-- AS1_back_0.png
-- AS1_back_1.png
-- AS1_back_2.png
-- AS1_back_3.png
-- AS1_side_0.png
-- AS1_side_1.png
-- AS1_side_2.png
-- AS1_side_3.png
-- AS2_back_0.png
-- AS2_back_1.png
-- AS2_back_2.png
-- AS2_back_3.png
-- AS2_back_4.png
-- AS2_back_5.png
-- AS2_side_0.png
-- AS2_side_1.png
-- AS2_side_2.png
-- AS2_side_3.png
-- AS2_side_4.png
-- AS2_side_5.png
-- AS3_back_0.png
-- AS3_back_1.png
-- AS3_back_2.png
-- AS3_back_3.png
-- AS3_back_4.png
-- AS3_side_0.png
-- AS3_side_1.png
-- AS3_side_2.png
-- AS3_side_3.png
-- AS3_side_4.png
-- AS3_side_5.png
-- AS4_back_0.png
-- AS4_side_0.png
-- AS4_side_1.png
-- AS4_side_2.png
-- AS4_side_3.png
-- AS5_back_0.png
-- AS5_back_1.png
-- AS5_back_2.png
-- AS5_back_3.png
-- AS5_side_0.png
-- AS5_side_1.png
-- AS5_side_2.png
-- AS5_side_3.png
-- AS6_back_0.png
-- AS6_back_1.png
-- AS6_back_2.png
-- AS6_back_3.png
-- AS6_back_4.png
-- AS6_side_0.png
-- AS6_side_1.png
-- AS6_side_2.png
-- AS6_side_3.png
-- AS6_side_4.png
-- AS7_back_0.png
-- AS7_back_1.png
-- AS7_back_2.png
-- AS7_back_3.png
-- AS7_back_4.png
-- AS7_back_5.png
-- AS7_side_0.png
-- AS7_side_1.png
-- AS7_side_2.png
-- AS7_side_3.png
-- AS7_side_4.png
-- AS7_side_5.png
+Upload each .mp3 as audio to the group and ADD its id to tools/assassin-fx/ids.json as "<file name>": <asset id>
+(file name only, keep the existing entries), commit on this branch.
 
-## Audio (art/audio/assassin-fx/)
+## Sound cues (art/audio/assassin-fx/)
 - AS1_hit.mp3
 - AS1_windup.mp3
 - AS2_hit.mp3

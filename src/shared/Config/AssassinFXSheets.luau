@@ -27,7 +27,12 @@ local AssassinFXSheets = {
 				SizePx = Vector2.new(849, 547),
 				AnchorPx = Vector2.new(481.563, 416.728),
 				PxPerUnit = 64.546,
-				Sheets = { "", "", "", "" },
+				Sheets = {
+					"rbxassetid://91080736857349",
+					"rbxassetid://119797371301893",
+					"rbxassetid://137201192040235",
+					"rbxassetid://132683813443705",
+				},
 			},
 			back = {
 				First = 9,
@@ -40,7 +45,12 @@ local AssassinFXSheets = {
 				SizePx = Vector2.new(541, 366),
 				AnchorPx = Vector2.new(271, 197.25),
 				PxPerUnit = 27.67,
-				Sheets = { "", "", "", "" },
+				Sheets = {
+					"rbxassetid://76649063681831",
+					"rbxassetid://137510929057996",
+					"rbxassetid://132375454451607",
+					"rbxassetid://72155006007339",
+				},
 			},
 		},
 		Grade = {
@@ -1045,7 +1055,14 @@ local AssassinFXSheets = {
 				SizePx = Vector2.new(937, 588),
 				AnchorPx = Vector2.new(538.078, 400.121),
 				PxPerUnit = 56.198,
-				Sheets = { "", "", "", "", "", "" },
+				Sheets = {
+					"rbxassetid://106015228921271",
+					"rbxassetid://137280112712823",
+					"rbxassetid://100349605447332",
+					"rbxassetid://84628440514758",
+					"rbxassetid://114842948483902",
+					"rbxassetid://101486213428490",
+				},
 			},
 			back = {
 				First = 1,
@@ -1058,7 +1075,14 @@ local AssassinFXSheets = {
 				SizePx = Vector2.new(562, 390),
 				AnchorPx = Vector2.new(282, 205.048),
 				PxPerUnit = 26.83,
-				Sheets = { "", "", "", "", "", "" },
+				Sheets = {
+					"rbxassetid://107491853240222",
+					"rbxassetid://122974573768247",
+					"rbxassetid://96683845291278",
+					"rbxassetid://79994488070341",
+					"rbxassetid://92091036819017",
+					"rbxassetid://134931524965936",
+				},
 			},
 		},
 		Grade = {
@@ -2228,7 +2252,14 @@ local AssassinFXSheets = {
 				SizePx = Vector2.new(960, 600),
 				AnchorPx = Vector2.new(355.91, 374.154),
 				PxPerUnit = 45.084,
-				Sheets = { "", "", "", "", "", "" },
+				Sheets = {
+					"rbxassetid://94127341887693",
+					"rbxassetid://108989626886839",
+					"rbxassetid://110810921803631",
+					"rbxassetid://97852590923062",
+					"rbxassetid://103566933417041",
+					"rbxassetid://117553876990180",
+				},
 			},
 			back = {
 				First = 10,
@@ -2241,7 +2272,13 @@ local AssassinFXSheets = {
 				SizePx = Vector2.new(618, 522),
 				AnchorPx = Vector2.new(317, 336.6),
 				PxPerUnit = 38.504,
-				Sheets = { "", "", "", "", "" },
+				Sheets = {
+					"rbxassetid://84413517405391",
+					"rbxassetid://100711047638735",
+					"rbxassetid://75778979014728",
+					"rbxassetid://96074931743343",
+					"rbxassetid://78565064147662",
+				},
 			},
 		},
 		Grade = {
@@ -3554,7 +3591,12 @@ local AssassinFXSheets = {
 				SizePx = Vector2.new(835, 549),
 				AnchorPx = Vector2.new(323.305, 496.808),
 				PxPerUnit = 41.263,
-				Sheets = { "", "", "", "" },
+				Sheets = {
+					"rbxassetid://78563278104043",
+					"rbxassetid://127256874215390",
+					"rbxassetid://72827421901418",
+					"rbxassetid://135927360305340",
+				},
 			},
 			back = {
 				First = 6,
@@ -3567,7 +3609,7 @@ local AssassinFXSheets = {
 				SizePx = Vector2.new(183, 457),
 				AnchorPx = Vector2.new(107, 352.652),
 				PxPerUnit = 26.35,
-				Sheets = { "" },
+				Sheets = { "rbxassetid://76089223648181" },
 			},
 		},
 		Grade = {
@@ -4605,7 +4647,12 @@ local AssassinFXSheets = {
 				SizePx = Vector2.new(960, 587),
 				AnchorPx = Vector2.new(537.007, 409.74),
 				PxPerUnit = 55.229,
-				Sheets = { "", "", "", "" },
+				Sheets = {
+					"rbxassetid://93134142068415",
+					"rbxassetid://121531275443880",
+					"rbxassetid://91020601755384",
+					"rbxassetid://117444939102617",
+				},
 			},
 			back = {
 				First = 10,
@@ -4618,7 +4665,12 @@ local AssassinFXSheets = {
 				SizePx = Vector2.new(555, 386),
 				AnchorPx = Vector2.new(281, 198.441),
 				PxPerUnit = 26.508,
-				Sheets = { "", "", "", "" },
+				Sheets = {
+					"rbxassetid://107264831868381",
+					"rbxassetid://99985816601051",
+					"rbxassetid://87204152090517",
+					"rbxassetid://107342025060785",
+				},
 			},
 		},
 		Grade = {
@@ -5722,7 +5774,13 @@ local AssassinFXSheets = {
 				SizePx = Vector2.new(790, 600),
 				AnchorPx = Vector2.new(411.991, 363.503),
 				PxPerUnit = 45.744,
-				Sheets = { "", "", "", "", "" },
+				Sheets = {
+					"rbxassetid://118140132526590",
+					"rbxassetid://131686222203273",
+					"rbxassetid://128758499242608",
+					"rbxassetid://80575648623353",
+					"rbxassetid://83441317972133",
+				},
 			},
 			back = {
 				First = 9,
@@ -5735,7 +5793,13 @@ local AssassinFXSheets = {
 				SizePx = Vector2.new(504, 360),
 				AnchorPx = Vector2.new(253, 186.71),
 				PxPerUnit = 23.542,
-				Sheets = { "", "", "", "", "" },
+				Sheets = {
+					"rbxassetid://71758689702968",
+					"rbxassetid://138350025313598",
+					"rbxassetid://95421925920341",
+					"rbxassetid://111774304186561",
+					"rbxassetid://113656587375411",
+				},
 			},
 		},
 		Grade = {
@@ -6905,7 +6969,14 @@ local AssassinFXSheets = {
 				SizePx = Vector2.new(829, 572),
 				AnchorPx = Vector2.new(478.086, 397.012),
 				PxPerUnit = 52.463,
-				Sheets = { "", "", "", "", "", "" },
+				Sheets = {
+					"rbxassetid://109816849392981",
+					"rbxassetid://133666065277522",
+					"rbxassetid://101069242389091",
+					"rbxassetid://87177277861561",
+					"rbxassetid://110980279715470",
+					"rbxassetid://93899915567469",
+				},
 			},
 			back = {
 				First = 1,
@@ -6918,7 +6989,14 @@ local AssassinFXSheets = {
 				SizePx = Vector2.new(472, 352),
 				AnchorPx = Vector2.new(238, 181.653),
 				PxPerUnit = 21.907,
-				Sheets = { "", "", "", "", "", "" },
+				Sheets = {
+					"rbxassetid://83516338518820",
+					"rbxassetid://90947945500460",
+					"rbxassetid://89746068808684",
+					"rbxassetid://138507857808824",
+					"rbxassetid://94297349827621",
+					"rbxassetid://78240607191208",
+				},
 			},
 		},
 		Grade = {
