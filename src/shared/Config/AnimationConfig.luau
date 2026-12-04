@@ -148,7 +148,7 @@ local AnimationConfig = {
 		Warrior_Skill_Whirlwind_Strike = 91446229955660, -- 4.12 de-spiked re-upload (warrior c031b88); was 123758932804596
 		Warrior_Skill_Whirlwind_Windup = 133444780063919, -- 4.12 de-spiked re-upload (warrior c031b88); was 130416818277349
 		Warrior_Whirlwind_ChargeHold = 84638833809689,
-		Warrior_Whirlwind_ChargeStart = 75047862437723, -- 4.12 de-spiked re-upload (warrior c031b88); was 127180750288999
+		Warrior_Whirlwind_ChargeStart = 128673016906778, -- 4.12 frame 0 matches Warrior_Idle (ARI a5a00e3); was 75047862437723
 		Warrior_Whirlwind_Release_Recover = 136993080666745, -- 4.12 de-spiked re-upload (warrior c031b88); was 76742622210107
 		Warrior_Whirlwind_Release_Strike = 133927666068439, -- 4.12 de-spiked re-upload (warrior c031b88); was 95530613960836
 		Warrior_Whirlwind_Release_Windup = 93162489957992, -- 4.12 de-spiked re-upload (warrior c031b88); was 109289487864269
@@ -173,12 +173,13 @@ local AnimationConfig = {
 	-- Lunge, and any attack from the holstered stock idle (the Tank drawing his rods). At 0.06 those
 	-- turned 30-53 deg a frame (QUINN 4.12). The plain R15 avatar keeps FadeIn.
 	FadeInSlow = 0.13,
-	-- State entries that keep FadeIn: Warrior_Whirlwind_ChargeStart's frame 0 rolls the right forearm
-	-- ~180 deg from Warrior_Idle, and a longer blend across that flipped it 147 deg in a frame (QUINN 4.12).
-	FastEntryClips = { "Warrior_Whirlwind_ChargeStart" } :: { string },
-	-- An idle clip that took over less than this ago (the Tank's rods drawn by the attack itself) does
-	-- not count as the rest pose: the attack fades in with FadeInSlow.
-	DrawSettleSeconds = 0.3,
+	-- State entries that keep FadeIn: one whose frame 0 rolls a joint ~180 deg from the idle clip, where a
+	-- longer blend flips it in a frame (Warrior_Whirlwind_ChargeStart, 147 deg, QUINN 4.12, until ARI
+	-- matched its frame 0 to Warrior_Idle in a5a00e3). Empty = every entry uses FadeInSlow.
+	FastEntryClips = {} :: { string },
+	-- A combo opener fades in with FadeIn only while the kit's own loops (Locomotion) hold the bones at
+	-- least this much (summed current weight); the Tank drawing his rods for this very attack does not.
+	LoopsHoldWeight = 0.9,
 	-- Attack phases wait for the clip's own time; past phase + this a phase moves on anyway (a stuck clip).
 	MaxClipLagSeconds = 0.5,
 	-- At a phase boundary the one-clip shape may seek forward this much at most (a frame's overshoot).

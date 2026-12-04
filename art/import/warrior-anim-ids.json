@@ -121,7 +121,8 @@
     },
     "AnimationConfig.AssetIds.Warrior_Whirlwind_ChargeStart": {
       "file": "art/char/warrior/anims/kfs/Warrior_Whirlwind_ChargeStart.rbxmx",
-      "animationId": "rbxassetid://75047862437723"
+      "animationId": "rbxassetid://128673016906778",
+      "source": "b23e3e7 (frame 0 matches idle)"
     },
     "AnimationConfig.AssetIds.Warrior_Whirlwind_Release_Recover": {
       "file": "art/char/warrior/anims/kfs/Warrior_Whirlwind_Release_Recover.rbxmx",
@@ -297,7 +298,7 @@
     },
     "AnimationConfig.AssetIds.Warrior_Whirlwind_ChargeStart_legacy": {
       "file": "art/char/warrior/anims/kfs/Warrior_Whirlwind_ChargeStart.rbxmx",
-      "animationId": "rbxassetid://127180750288999"
+      "animationId": "rbxassetid://75047862437723"
     },
     "AnimationConfig.AssetIds.Warrior_Whirlwind_Release_Full": {
       "file": "art/char/warrior/anims/kfs/Warrior_Whirlwind_Release_Full.rbxmx",
@@ -314,6 +315,10 @@
     "AnimationConfig.AssetIds.Warrior_Whirlwind_Release_Windup_legacy": {
       "file": "art/char/warrior/anims/kfs/Warrior_Whirlwind_Release_Windup.rbxmx",
       "animationId": "rbxassetid://109289487864269"
+    },
+    "AnimationConfig.AssetIds.Warrior_Whirlwind_ChargeStart_legacy2": {
+      "file": "art/char/warrior/anims/kfs/Warrior_Whirlwind_ChargeStart.rbxmx",
+      "animationId": "rbxassetid://127180750288999"
     }
   }
 }
