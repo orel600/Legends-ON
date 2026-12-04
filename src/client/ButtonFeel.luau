@@ -198,10 +198,12 @@ local function attach(button: GuiButton)
 			MusicDirector.playUi("Tap") -- a squish here would cost the far edges ~10 px (Asta 3, Book tabs)
 			return
 		end
-		held = input
-		if not unpivot then
+		if not held then
+			-- a new tap while the last one still springs back: pivot at THIS finger
+			putBack()
 			unpivot = pivotAt(target, input.Position)
 		end
+		held = input -- a second finger takes over; the release of the last finger springs it back
 		to(Feel.PressScale, Feel.PressSeconds, Enum.EasingStyle.Quad)
 		MusicDirector.playUi("Tap")
 		-- Release when THIS press ends, wherever the finger is by then.
