@@ -68,7 +68,7 @@ local AnimationConfig = {
 		-- Tank v2 (ARI, art/tank-anims-v2 41f5a8f: the approved rods in his fists; uploaded to LegendsOn
 		-- 3.12, art/import/tank-anim-ids.json). Only the _Full clips and the loops are used; the phase
 		-- clips (_Windup / _Strike / _Recover) are uploaded too, should a seam ever be wanted.
-		Tank_Combo1_Full = 96870472797932,
+		Tank_Combo1_Full = 130820601111621, -- 4.12 re-upload (ARI 4d9e069: READY-idle start, forearm roll de-spiked); was 96870472797932
 		Tank_Combo2_Full = 78497940531498,
 		Tank_Combo3_Full = 93372935288437,
 		Tank_EarthBreaker_ChargeHold = 110683714285503,
