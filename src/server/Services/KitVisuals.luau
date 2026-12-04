@@ -624,7 +624,8 @@ local function boneGrip(
 	end
 	local grip = findGrip(visual, entry.Grip)
 	local turn = correction * degrees(entry.RigGripRotationDegrees) -- per-weapon rigged grip turn (nil = none)
-	local rest = if grip then grip.WorldCFrame * turn else bone.WorldCFrame * turn
+	local palm = CFrame.new(entry.RigGripPalmOffset or Vector3.zero)
+	local rest = if grip then grip.WorldCFrame * palm * turn else bone.WorldCFrame * palm * turn
 	local proxy = boneMount(character, bone, rest, `GripProxy_{entry.Hand}_{entry.Weapon}`)
 	if not proxy then
 		return nil, nil

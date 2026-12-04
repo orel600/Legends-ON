@@ -864,18 +864,23 @@ function CharacterAnimator.clipWeight(character: Model): number
 	if not rig then
 		return 0
 	end
-	local weight = 0
-	local function add(track: AnimationTrack?)
-		if track and track.IsPlaying then
-			weight = math.max(weight, track.WeightCurrent)
+	-- An attack chain or a state clip holds it at 1 for its whole length (crossfades between a chain's
+	-- clips must not drift toward carry: Asta 3, up to 47 deg); only the LAST clip's fade-out back to
+	-- idle (fadingTrack alone) blends it down.
+	local attack = rig.attackTrack
+	if attack and attack.IsPlaying then
+		return 1
+	end
+	for _, track in rig.stateTracks do
+		if track.IsPlaying then
+			return 1
 		end
 	end
-	add(rig.attackTrack)
-	add(rig.fadingTrack)
-	for _, track in rig.stateTracks do
-		add(track)
+	local fading = rig.fadingTrack
+	if fading and fading.IsPlaying then
+		return math.clamp(fading.WeightCurrent, 0, 1)
 	end
-	return math.clamp(weight, 0, 1)
+	return 0
 end
 
 -- Will `character` play a state clip for `state` (Charging / Guarding) under its kit's picks?
