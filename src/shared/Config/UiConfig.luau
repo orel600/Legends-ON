@@ -188,6 +188,13 @@ local UiConfig = {
 		PopSeconds = 0.08, -- grows in from half size
 		OwnDamageColor = Color3.fromRGB(255, 90, 90), -- damage you TAKE
 		BigHitColor = Color3.fromRGB(255, 150, 40), -- your hits at or above BigHit
+		-- Orel 12-04 (N10 note: "too flat and too big"): every number at 70 % of its old size, with depth:
+		-- a dark round outline (UIStroke), a top-light / bottom-dark bevel (UIGradient on the fill)
+		-- and a pop that overshoots and settles (UIScale).
+		SizeScale = 0.7,
+		Stroke = { Thickness = 2.5, Color = Color3.fromRGB(20, 6, 10), Transparency = 0 },
+		Bevel = { Light = 0.45, Dark = 0.35 }, -- top lerps to white by Light, bottom to black by Dark
+		Pop = { From = 1.25, Seconds = 0.22 },
 	},
 
 	-- Hits in a row by YOU, each within WindowSeconds of the last.

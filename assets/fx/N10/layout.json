@@ -1,0 +1,26 @@
+{
+ "N10_Crit": {
+  "Cols": 3,
+  "CellW": 341,
+  "CellH": 252,
+  "PerSheet": 12,
+  "Frames": 24,
+  "Fps": 30,
+  "SizePx": [
+   811,
+   600
+  ],
+  "AnchorPx": [
+   415.8,
+   291.8
+  ],
+  "KnightPx": 382.5,
+  "HitAt": 0,
+  "Images": [
+   "N10_Crit_0.png",
+   "N10_Crit_1.png"
+  ],
+  "Mirrors": [],
+  "Source": "nir N10 B look 0 t 0.440-1.300"
+ }
+}

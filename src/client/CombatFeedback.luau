@@ -24,6 +24,7 @@ local AssassinSmokeFX = require(script.Parent.AssassinSmokeFX)
 local HeroPose = require(script.Parent.HeroPose)
 local CharacterAnimator = require(script.Parent.CharacterAnimator)
 local StormrendFX = require(script.Parent.StormrendFX)
+local SampleFlipbook = require(script.Parent.VFX.SampleFlipbook)
 local MageSpellFX = require(script.Parent.MageSpellFX)
 local WarriorFX = require(script.Parent.VFX.WarriorFX)
 local HitMarkers = require(script.Parent.HitMarkers)
@@ -228,6 +229,7 @@ local function damageNumber(model: Model, amount: number, killing: boolean?, cri
 	local scale = (1 + (look.MaxScale - 1) * weight)
 		* (if killing then KillJuiceConfig.KillNumberScale else 1)
 		* (if crit then CritConfig.NumberScale else 1)
+	scale *= look.SizeScale
 	local finalSize = UDim2.fromOffset(look.BaseSize.X * scale, look.BaseSize.Y * scale)
 	billboard.Size = UDim2.fromOffset(finalSize.X.Offset * 0.5, finalSize.Y.Offset * 0.5)
 	billboard.StudsOffset = Vector3.new((math.random() - 0.5) * 2, 2, 0)
@@ -244,38 +246,51 @@ local function damageNumber(model: Model, amount: number, killing: boolean?, cri
 		elseif killing then KillJuiceConfig.KillNumberColor
 		elseif weight >= 1 then look.BigHitColor
 		else ClientConfig.DamageNumberColor
-	label.TextStrokeTransparency = 0.3
+	label.TextStrokeTransparency = 1 -- the UIStroke below draws the outline
 	label.Text = if killing then `{math.round(amount)}!` else tostring(math.round(amount))
 	label.Parent = billboard
+	local pop = look.Pop
 	if crit then
-		-- Nir 3.12: a critical hit = big gold number with a dark-red edge, a small "CRIT!" above it,
-		-- popping in tilted (CritConfig).
-		label.TextStrokeColor3 = CritConfig.StrokeColor
-		label.TextStrokeTransparency = 0
-		label.Size = UDim2.fromScale(1, 0.75)
-		label.Position = UDim2.fromScale(0, 0.25)
+		-- N10 B (picked): one red line "CRIT! 245", popping straight in (CritConfig)
+		label.Text = `{CritConfig.Tag} {math.round(amount)}`
 		label.Rotation = CritConfig.TiltDegrees
-		TweenService:Create(label, TweenInfo.new(look.PopSeconds * 1.5, Enum.EasingStyle.Back), { Rotation = 0 }):Play()
-		local tag = Instance.new("TextLabel")
-		tag.BackgroundTransparency = 1
-		tag.Size = UDim2.fromScale(1, 0.3)
-		tag.Font = Enum.Font.GothamBlack
-		tag.TextScaled = true
-		tag.TextColor3 = CritConfig.Color
-		tag.TextStrokeColor3 = CritConfig.StrokeColor
-		tag.TextStrokeTransparency = 0
-		tag.Text = CritConfig.Tag
-		tag.Parent = billboard
-		local fade = TweenInfo.new(ClientConfig.DamageNumberSeconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-		TweenService:Create(tag, fade, { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+		billboard.Size = UDim2.fromOffset(finalSize.X.Offset * 0.5 * 2, finalSize.Y.Offset * 0.5)
+		finalSize = UDim2.fromOffset(finalSize.X.Offset * 2, finalSize.Y.Offset) -- (two words wide)
+		TweenService:Create(billboard, TweenInfo.new(look.PopSeconds, Enum.EasingStyle.Back), { Size = finalSize })
+			:Play()
+		pop = CritConfig.Pop
 	end
+	-- depth (UiConfig.DamageNumbers: outline, bevel, pop)
+	local stroke = Instance.new("UIStroke")
+	stroke.Thickness = look.Stroke.Thickness
+	stroke.Color = if crit then CritConfig.StrokeColor else look.Stroke.Color
+	stroke.Transparency = look.Stroke.Transparency
+	stroke.LineJoinMode = Enum.LineJoinMode.Round
+	stroke.Parent = label
+	local fill = label.TextColor3
+	local gradient = Instance.new("UIGradient")
+	gradient.Rotation = 90
+	gradient.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, fill:Lerp(Color3.new(1, 1, 1), look.Bevel.Light)),
+		ColorSequenceKeypoint.new(0.5, fill),
+		ColorSequenceKeypoint.new(1, fill:Lerp(Color3.new(0, 0, 0), look.Bevel.Dark)),
+	})
+	gradient.Parent = label
+	label.TextColor3 = Color3.new(1, 1, 1) -- (the gradient multiplies the fill)
+	local uiScale = Instance.new("UIScale")
+	uiScale.Scale = pop.From
+	uiScale.Parent = label
+	TweenService:Create(uiScale, TweenInfo.new(pop.Seconds, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out), {
+		Scale = 1,
+	}):Play()
 	billboard.Parent = playerGui
 
 	local info = TweenInfo.new(ClientConfig.DamageNumberSeconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 	TweenService:Create(billboard, info, {
 		StudsOffset = billboard.StudsOffset + Vector3.new(0, ClientConfig.DamageNumberRise, 0),
 	}):Play()
-	TweenService:Create(label, info, { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+	TweenService:Create(label, info, { TextTransparency = 1 }):Play()
+	TweenService:Create(stroke, info, { Transparency = 1 }):Play()
 	task.delay(ClientConfig.DamageNumberSeconds, function()
 		billboard:Destroy()
 	end)
@@ -287,6 +302,17 @@ local function critBurst(target: Model, mine: boolean)
 	local anchor = anchorOf(target)
 	if not anchor then
 		return
+	end
+	local burst = CritConfig.Burst
+	local recorded = SampleFlipbook.ready(burst)
+	if recorded then
+		-- the picked N10 B sample's own frames; a stranger's crit plays it too (only the sparks were halved)
+		SampleFlipbook.play("N10_Crit", burst, {
+			at = anchor.Position + Vector3.yAxis * CritConfig.BurstChestUp,
+			knightStuds = CritConfig.KnightStuds,
+			maxDistance = CritConfig.BurstMaxDistance,
+			timeScale = 1,
+		})
 	end
 	local a = Instance.new("Attachment")
 	a.WorldPosition = anchor.Position + Vector3.new(0, 1, 0)
@@ -303,7 +329,9 @@ local function critBurst(target: Model, mine: boolean)
 	e.Drag = 6
 	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.9), NumberSequenceKeypoint.new(1, 0) })
 	e.Parent = a
-	e:Emit(if mine then CritConfig.Sparks else math.ceil(CritConfig.Sparks / 2))
+	if not recorded then -- (the old sparks only until the recorded burst is uploaded)
+		e:Emit(if mine then CritConfig.Sparks else math.ceil(CritConfig.Sparks / 2))
+	end
 	Debris:AddItem(a, 0.6)
 	if not mine then
 		return
