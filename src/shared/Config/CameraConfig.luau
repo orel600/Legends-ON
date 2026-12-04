@@ -29,6 +29,8 @@ local CameraConfig = {
 	HintText = "B: first / third person",
 
 	-- Touch devices: an on-screen toggle button (top right, clear of the jump button and joystick).
+	-- Nir 3.12: no first-person button on phones (clutter nobody used); B still toggles on a keyboard.
+	TouchButtonEnabled = false,
 	TouchButtonSize = 56, -- pixels
 	TouchButtonOffset = Vector2.new(-16, 90), -- from the top-right corner (below Roblox's top bar)
 	TouchButtonTextFirst = "1st",

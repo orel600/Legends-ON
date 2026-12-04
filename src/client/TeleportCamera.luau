@@ -28,7 +28,9 @@ function TeleportCamera.start()
 		local position = root.Position
 		local jumped = root == lastRoot and lastPosition ~= nil and (position - lastPosition).Magnitude > Cfg.Distance
 		lastRoot, lastPosition = root, position
-		if not jumped or camera.CameraType ~= Enum.CameraType.Custom then
+		-- Track = a phone camera drag in progress (TouchCameraDrag): still the player's own camera
+		local kind = camera.CameraType
+		if not jumped or (kind ~= Enum.CameraType.Custom and kind ~= Enum.CameraType.Track) then
 			return
 		end
 		local zoom = (camera.CFrame.Position - camera.Focus.Position).Magnitude

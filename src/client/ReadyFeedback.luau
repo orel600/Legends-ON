@@ -123,20 +123,21 @@ function ReadyFeedback.notReady(actionId: string, intent: string?)
 	end
 end
 
--- The phone Special button's cooldown sweep (the skill buttons already have theirs in SkillBar).
+-- The phone Special and 💥 heavy buttons' cooldown sweeps (the skill buttons have theirs in SkillBar).
 type Overlay = { button: GuiObject, shade: Frame, seconds: TextLabel }
-local overlay: Overlay? = nil
+local overlays: { [string]: Overlay } = {}
 
-local function specialOverlay(): Overlay?
-	if overlay and overlay.button.Parent then
-		return overlay
+local function overlayFor(intent: string): Overlay?
+	local existing = overlays[intent]
+	if existing and existing.button.Parent then
+		return existing
 	end
-	local button = touchButton("Special")
+	local button = touchButton(intent)
 	if not button then
 		return nil
 	end
 	local shade = Instance.new("Frame")
-	shade.Name = "SpecialCooldown"
+	shade.Name = `{intent}Cooldown`
 	shade.AnchorPoint = Vector2.new(0, 1)
 	shade.Position = UDim2.fromScale(0, 1)
 	shade.Size = UDim2.fromScale(1, 0)
@@ -149,7 +150,7 @@ local function specialOverlay(): Overlay?
 	corner.Parent = shade
 	shade.Parent = button
 	local seconds = Instance.new("TextLabel")
-	seconds.Name = "SpecialSeconds"
+	seconds.Name = `{intent}Seconds`
 	seconds.BackgroundTransparency = 1
 	seconds.Size = UDim2.fromScale(1, 1)
 	seconds.Font = Enum.Font.GothamBlack
@@ -159,9 +160,12 @@ local function specialOverlay(): Overlay?
 	seconds.ZIndex = shade.ZIndex + 1
 	seconds.Text = ""
 	seconds.Parent = button
-	overlay = { button = button, shade = shade, seconds = seconds }
-	return overlay
+	local made = { button = button, shade = shade, seconds = seconds }
+	overlays[intent] = made
+	return made
 end
+
+local SWEPT = { "Special", "Charge" } -- touch intents with a sweep (each is a kit binding)
 
 function ReadyFeedback.start()
 	local elapsed = 0
@@ -174,16 +178,17 @@ function ReadyFeedback.start()
 		local character = localPlayer.Character
 		local kitName = if character then character:GetAttribute("Kit") else nil
 		local kit = if type(kitName) == "string" then Kits.get(kitName) else nil
-		local specialId = if kit then kit.Bindings.Special else nil
-		local ui = specialOverlay()
-		if not ui then
-			return
+		for _, intent in SWEPT do
+			local ui = overlayFor(intent)
+			if ui then
+				local actionId = if kit then (kit.Bindings :: any)[intent] else nil
+				local action = if actionId then Actions.get(actionId) else nil
+				local left = if actionId then ReadyFeedback.remaining(actionId) else 0
+				local fraction = if action then math.clamp(left / math.max(action.Cooldown, 0.01), 0, 1) else 0
+				ui.shade.Size = UDim2.fromScale(1, fraction)
+				ui.seconds.Text = if left > 0 then tostring(math.ceil(left)) else ""
+			end
 		end
-		local action = if specialId then Actions.get(specialId) else nil
-		local left = if specialId then ReadyFeedback.remaining(specialId) else 0
-		local fraction = if action then math.clamp(left / math.max(action.Cooldown, 0.01), 0, 1) else 0
-		ui.shade.Size = UDim2.fromScale(1, fraction)
-		ui.seconds.Text = if left > 0 then tostring(math.ceil(left)) else ""
 	end)
 end
 

@@ -96,12 +96,11 @@ function ControlsHints.start()
 		header.Size = UDim2.new(1, 0, 0, 24)
 		header.LayoutOrder = 0
 		if touch then
-			-- Zora 2: there is no Heavy button on phones; sliding up from the sword button charges it.
 			local line = if canGuard
-				then "Slide up from ⚔️ for a heavy hit, hold 🛡️ to guard."
-				else "Slide up from ⚔️ for a heavy hit."
+				then "Hold 💥 for a heavy hit, hold 🛡️ to guard. Drag ⚔️ to look around."
+				else "Hold 💥 for a heavy hit. Drag ⚔️ to look around."
 			local text = UiKit.label(panel, "Use the buttons on the right.\n" .. line, 15, Theme.BodyFont)
-			text.Size = UDim2.new(1, 0, 0, 40)
+			text.Size = UDim2.new(1, 0, 0, 58)
 			text.TextWrapped = true
 			text.LayoutOrder = 1
 			return

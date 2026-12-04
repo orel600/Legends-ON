@@ -563,7 +563,7 @@ local CombatConfig = {
 		-- Asta's fresh run 3.12 (Icehowl Pack): over a creature whose armor cut YOUR hit. Same words
 		-- as the tutorial's heavy hit.
 		ArmorHint = {
-			TouchText = "ARMOR! Slide up from ⚔️ for a heavy hit",
+			TouchText = "ARMOR! Hold 💥 for a heavy hit",
 			KeyText = "ARMOR! Hold {key} for a heavy hit",
 			-- Asta's #172 run: pale blue vanished on snow, and the text sat under the world boss line.
 			-- Orange on a dark pill, low over the creature.

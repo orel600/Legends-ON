@@ -127,6 +127,12 @@ function TouchControls.start(
 			if kind ~= Enum.UserInputType.Touch and kind ~= Enum.UserInputType.MouseButton1 then
 				return
 			end
+			-- Only a press that STARTS here: a finger that began on empty screen (turning the camera)
+			-- and slides onto a button reaches it as InputBegan in state Change (Asta 3 on #175: it
+			-- started attacking, and the camera turned twice over).
+			if input.UserInputState ~= Enum.UserInputState.Begin then
+				return
+			end
 			-- A held input whose End never reached us leaves the button DEAD: every later tap used to
 			-- return here. It happens (QUINN 2.12: the attack button latched on, and an emulated tap
 			-- fired nothing afterwards while the F key still worked), so a stale hold is dropped
