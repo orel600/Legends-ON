@@ -6,7 +6,7 @@
 #             heptagram {7/2} drawn as lettered strips, heptagram {7/3}, nested heptagons, pentagram centre.
 #   radiant = row 4 col 3: square + diamond in a double ring, cross, spokes to the square/diamond crossings,
 #             4 corner rings, 4 brush arcs on the diagonals, 16-spoke centre burst.
-import sys, os, math, random
+import sys, os, math, random, json
 OUT = sys.argv[1]; os.makedirs(os.path.join(OUT, 'svg'), exist_ok=True)
 C = 350.0
 def P(r, a): return (C + r * math.cos(a), C + r * math.sin(a))
@@ -22,30 +22,33 @@ def arc(r, a0, a1, w, cx=C, cy=C):
     return path(f'M{x0:.2f},{y0:.2f} A{r},{r} 0 {1 if a1 - a0 > math.pi else 0} 1 {x1:.2f},{y1:.2f}', w)
 def svg(name, body): open(os.path.join(OUT, 'svg', name + '.svg'), 'w').write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 700" width="2048" height="2048">{body}</svg>')
 
+HEB = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'hebrew_glyphs.json')))  # same strokes as the Mage runes
+def heb(ch, x, y, size, w, rot=0, script='PH'):
+    # letter strokes live in a unit box (x right, y up); rotate by rot degrees about the letter centre
+    ca, sa = math.cos(math.radians(rot)), math.sin(math.radians(rot)); out = ''
+    for pl in HEB[script][ch]:
+        pts = []
+        for px, py in pl:
+            X, Y = px * size, -py * size; pts.append((x + X * ca - Y * sa, y + X * sa + Y * ca))
+        out += poly(pts, w, close=False)
+    return out
 # ---------------- seal (purple) ----------------
 b = [circ(320, 8), circ(274, 5), circ(259, 3.5)]
 for k in range(8): x, y = P(297, deg(-90 + k * 45)); b.append(dot(x, y, 8))
 rnd = random.Random(7)
 for k in range(40): a = deg(rnd.uniform(0, 360)); x, y = P(rnd.uniform(280, 305), a); b.append(dot(x, y, rnd.uniform(1.2, 2.4)))
-zod = ['♐', '♓', '♑', '♏', '♌', '♊', '☽', '♈']  # band signs between the dots, read along the ring
-for k, s in enumerate(zod): a = -90 - 22.5 - 45 * k + 0; x, y = P(297, deg(a)); b.append(text(s, x, y, 34, a + 90))
+band = 'הליםובשא'  # band letters between the dots (square script), upright along the ring
+for k, ch in enumerate(band): a = -90 - 22.5 - 45 * k; x, y = P(297, deg(a)); b.append(heb(ch, x, y, 40, 4.6, a + 90, 'SQ'))
 pts = [P(238, deg(-112.5 + 45 * k)) for k in range(8)]
 b.append(poly([pts[(3 * k) % 8] for k in range(8)], 5.5))  # {8/3}
 for x, y in pts: b.append(dot(x, y, 9))
 b.append(dot(C, C, 33))
 for k in range(18): a = deg(k * 20); x0, y0 = P(46, a); x1, y1 = P(60, a); b.append(line((x0, y0), (x1, y1), 6))
 b.append(circ(64, 2.2))
-# the eight cell glyphs (custom strokes, placed and sized as in the reference)
+# the eight cells hold Paleo-Hebrew letters (our runes), placed where the reference had its signs
 G = []
-G.append(path('M370,128 A22,22 0 1 0 370,152 L352,152 L352,142', 6))                               # top: G-shaped sign
-G.append(path('M498,190 A26,26 0 1 0 498,232 A18,18 0 1 1 498,190 Z', 5, '#fff'))                    # top-right: crescent
-G.append(path('M462,214 q10,-16 22,-6 q-4,14 -22,6', 4))
-G.append(path('M528,345 q12,-14 24,0 q12,14 24,0 M528,368 q12,-14 24,0 q12,14 24,0', 5))            # right: double wave
-G.append(path('M445,465 L495,505 M445,505 L495,465', 6) + path('M478,485 q40,-40 72,-22 q-28,34 -72,22 Z', 4))  # bottom-right: X + leaf
-G.append(circ(19, 5.5, 352, 545) + line((338, 559), (312, 585), 5.5) + line((316, 568), (330, 582), 5))   # bottom: Venus (turned)
-G.append(circ(24, 5.5, 205, 500) + line((222, 483), (262, 443), 5.5) + line((240, 443), (262, 443), 5.5) + line((262, 443), (262, 465), 5.5) + line((230, 450), (255, 475), 5))  # bottom-left: Mars
-G.append(circ(17, 5.5, 132, 350) + ''.join(line(P(0, 0), P(0, 0), 0) for _ in []) + ''.join(line((132 + 22 * math.cos(deg(k * 36)), 350 + 22 * math.sin(deg(k * 36))), (132 + 30 * math.cos(deg(k * 36)), 350 + 30 * math.sin(deg(k * 36))), 5) for k in range(10)) + line((150, 350), (188, 350), 5) + line((172, 338), (172, 362), 5))  # left: rayed sun with cross
-G.append(''.join(line((210, 205), (210 + 26 * math.cos(deg(k * 45)), 205 + 26 * math.sin(deg(k * 45))), 6) for k in range(8)) + dot(210, 205, 9))  # top-left: 8-ray star
+for k, ch in enumerate('אשתברקכח'):
+    a = deg(-90 + 45 * k); x, y = P(178, a); G.append(heb(ch, x, y, 52, 6))
 svg('seal', ''.join(b + G))
 
 # ---------------- radiant (copper) ----------------
@@ -57,14 +60,14 @@ dx = 310 - h  # diamond edge meets the square side at |x| = 310 - 217
 for sx in (-1, 1):
     for sy in (-1, 1):
         for p in ((C + sx * dx, C + sy * h), (C + sx * h, C + sy * dx)):
-            a = math.atan2(p[1] - C, p[0] - C); b.append(line(P(125, a), p, 3.5))
-        b.append(circ(30, 4, C + sx * 178, C + sy * 178)); b.append(dot(C + sx * 178, C + sy * 178, 6))
+            a = math.atan2(p[1] - C, p[0] - C); b.append(line(P(138, a), p, 3.5))
+        cx2, cy2 = C + sx * 176, C + sy * 176; b.append(poly([(cx2, cy2 - 30), (cx2 + 30, cy2), (cx2, cy2 + 30), (cx2 - 30, cy2)], 4)); b.append(circ(11, 3, cx2, cy2)); b.append(dot(cx2, cy2, 4))
 for k in range(4):  # brush arcs on the diagonals: several jittered passes make the rough painted stroke
     a0 = deg(45 + 90 * k - 19); a1 = deg(45 + 90 * k + 19); r2 = random.Random(k)
-    a0 = deg(45 + 90 * k - 28); a1 = deg(45 + 90 * k + 28)
+    a0 = deg(45 + 90 * k - 24); a1 = deg(45 + 90 * k + 24)
     for j in range(22): b.append(arc(207 + r2.uniform(-9, 9), a0 + r2.uniform(-.07, .07), a1 + r2.uniform(-.07, .07), r2.uniform(3.5, 8)))
-b += [circ(128, 4), circ(116, 2.5), circ(72, 2)]
-for k in range(16): a = deg(k * 22.5); b.append(line(P(30, a), P(116, a), 3))
+b += [circ(138, 4), circ(122, 2.5), circ(86, 2), circ(54, 1.8)]
+for k in range(12): a = deg(k * 30 + 15); b.append(line(P(30, a), P(122, a), 3))
 b.append(dot(C, C, 26))
 for a in (0, 90, 180, 270): b.append(line(P(0, deg(a)), P(70, deg(a)), 3))
 svg('radiant', ''.join(b))
