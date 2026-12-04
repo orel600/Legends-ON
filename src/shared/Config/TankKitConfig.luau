@@ -136,6 +136,7 @@ local TankKitConfig = {
 		-- A set recolours each rod's head glow (HeadAura) and emissive tint (RodLook). The player's
 		-- SetAttribute picks one (Studio: "/dbg skill tankset <id>"); unknown or missing = DefaultSet.
 		SetAttribute = "TankSet",
+		ColorwayAttribute = "ArmorColorway", -- wins over TankSet when set (same names, any case)
 		DefaultSet = "Void",
 		Sets = {
 			Molten = Color3.fromHex("FF2A10"),

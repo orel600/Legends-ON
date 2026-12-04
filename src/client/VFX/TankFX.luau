@@ -37,6 +37,8 @@ local liveLights = 0
 local lastStrike: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
 local pending: { [Model]: string } = setmetatable({}, { __mode = "k" }) :: any
 local stateHooked: { [Model]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+local soundLed: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any -- when the lead clip started
+local smallSounded: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any -- last per-swing hit clip
 local rodTrails: { [Model]: { Trail } } = setmetatable({}, { __mode = "k" }) :: any
 local shake = { amount = 0, zoom = 0, baseFov = nil :: number? }
 
@@ -89,8 +91,11 @@ function TankFX.wrapFor(model: Instance?): Wrap
 		if name == nil and player then
 			name = player:GetAttribute(Cfg.ColorwayAttribute)
 		end
+		if name == nil and player then
+			name = player:GetAttribute(Cfg.SetAttribute) -- TankSet "Void" / "Molten" / "Blood"
+		end
 	end
-	local wrap = if type(name) == "string" then Cfg.Wraps[name] else nil
+	local wrap = if type(name) == "string" then Cfg.Wraps[string.lower(name)] else nil
 	return wrap or Cfg.Wraps[Cfg.DefaultColorway]
 end
 
@@ -640,6 +645,17 @@ local function sound(moveKey: string, at: Vector3, small: boolean, lead: boolean
 	Debris:AddItem(holder, 2.2)
 end
 
+-- The slam's clip, once per strike: skipped when onAttackStarted already led it in (QUINN 4.12: the lead
+-- and the strike both played it, 0.12 s apart).
+local function strikeSound(character: Model, moveKey: string, at: Vector3)
+	local led = soundLed[character]
+	soundLed[character] = nil
+	if led and os.clock() - led < 1 then
+		return
+	end
+	sound(moveKey, at, false, false)
+end
+
 -- RECIPES ----------------------------------------------------------------------------------------------
 
 -- fx3d smallHit() in style C: flash, rune sparks, a black orb, two rims, black puffs.
@@ -825,14 +841,14 @@ local function strike(character: Model, actionId: string)
 	if move == "TN1_Big" then
 		local at = pos + forward * 3.5
 		impact(at, wrap, Cfg.Impact.Big.Radius, Cfg.Impact.Big.Power)
-		sound("TN1", at, false, false)
+		strikeSound(character, "TN1", at)
 		cameraKick(at, true, character)
 	elseif move == "TN1_Small" then
 		swingTrails(character, Cfg.Trails.Seconds, wrap)
 	elseif move == "TN4" then
 		local at = pos + forward * 1.5
 		impact(at, wrap, Cfg.Impact.TN4.Radius, Cfg.Impact.TN4.Power)
-		sound("TN4", at, false, false)
+		strikeSound(character, "TN4", at)
 		cameraKick(at, true, character)
 	elseif move == "TN5_Hook" then
 		local balls = ballAttachments(character)
@@ -854,7 +870,7 @@ local function strike(character: Model, actionId: string)
 				pillar(floor + c * 6, 0.5, 7, 1.1, wrap)
 			end
 		end
-		sound("TN6", pos, false, false)
+		strikeSound(character, "TN6", pos)
 		cameraKick(pos, true, character)
 	elseif move == "TN7" then
 		local spec = Cfg.Impact.TN7
@@ -881,7 +897,7 @@ local function strike(character: Model, actionId: string)
 				pillar(floor + Vector3.new(math.cos(a), 0, math.sin(a)) * 6, 0.5, 8, 1.1, wrap)
 			end
 		end
-		sound("TN8", pos, false, false)
+		strikeSound(character, "TN8", pos)
 		cameraKick(pos, true, character)
 	end
 end
@@ -927,6 +943,7 @@ local function onAttackStarted(payload: { [string]: any })
 			local root = rootOf(character)
 			if root and pending[character] == actionId then
 				local key = if move == "TN1_Big" then "TN1" else move
+				soundLed[character] = os.clock()
 				sound(key, root.Position, false, true)
 			end
 		end)
@@ -968,10 +985,11 @@ local function onHit(payload: { [string]: any })
 	end
 	local big = move == "TN1_Big" or move == "TN4" or move == "TN5_Throw" or move == "TN6" or move == "TN8"
 	smallHit(at, wrap, normal)
-	if move == "TN1_Small" then
-		sound("TN1", at, true, false)
-	elseif move == "TN5_Hook" then
-		sound("TN5", at, true, false)
+	-- one clip per swing, not one per target (QUINN 4.12)
+	local now = os.clock()
+	if (move == "TN1_Small" or move == "TN5_Hook") and (smallSounded[attacker] or 0) < now - Cfg.DedupeSeconds then
+		smallSounded[attacker] = now
+		sound(if move == "TN1_Small" then "TN1" else "TN5", at, true, false)
 	end
 	hitStop(big, attacker, target)
 	cameraKick(at, big, attacker, target)

@@ -14,6 +14,7 @@ local TankFXConfig = {
 	-- Colourway -> wrap colours. The character's (or its player's) ColorwayAttribute picks one; Default
 	-- otherwise. "void" = the Claude set as built (purple / cyan trims), Orel's pick.
 	ColorwayAttribute = "ArmorColorway",
+	SetAttribute = "TankSet", -- fallback: the rods' look set (TankKitConfig.Visuals.SetAttribute)
 	DefaultColorway = "void",
 	Wraps = {
 		void = { Main = Color3.fromHex("8A2BFF"), Hot = Color3.fromHex("C06BFF"), Core = Color3.fromHex("EFE0FF") },

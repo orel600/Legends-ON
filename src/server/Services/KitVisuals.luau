@@ -62,9 +62,23 @@ end
 
 -- The look set's colour for a character's player (TankKitConfig.Visuals.Sets).
 local function setColor(character: Model): Color3
+	-- the armour colourway wins (QUINN 4.12: the ball glow stayed purple on molten / blood), then TankSet
 	local player = Players:GetPlayerFromCharacter(character)
-	local id = if player then player:GetAttribute(Visuals.SetAttribute) else nil
-	local color = if type(id) == "string" then Visuals.Sets[id] else nil
+	local id: any = character:GetAttribute(Visuals.ColorwayAttribute)
+	if id == nil and player then
+		id = player:GetAttribute(Visuals.ColorwayAttribute)
+	end
+	if id == nil and player then
+		id = player:GetAttribute(Visuals.SetAttribute)
+	end
+	local color: Color3? = nil
+	if type(id) == "string" then
+		for name, c in Visuals.Sets do
+			if string.lower(name) == string.lower(id) then
+				color = c
+			end
+		end
+	end
 	return color or Visuals.Sets[Visuals.DefaultSet]
 end
 
@@ -410,13 +424,22 @@ local function attachTank(character: Model)
 	applySet(character)
 	local player = Players:GetPlayerFromCharacter(character)
 	if player then
-		local connection = player:GetAttributeChangedSignal(Visuals.SetAttribute):Connect(function()
+		local function reapply()
 			applySet(character)
-		end)
+		end
+		local connections = {
+			player:GetAttributeChangedSignal(Visuals.SetAttribute):Connect(reapply),
+			player:GetAttributeChangedSignal(Visuals.ColorwayAttribute):Connect(reapply),
+		}
 		character.Destroying:Once(function()
-			connection:Disconnect()
+			for _, connection in connections do
+				connection:Disconnect()
+			end
 		end)
 	end
+	character:GetAttributeChangedSignal(Visuals.ColorwayAttribute):Connect(function()
+		applySet(character)
+	end)
 	watchTankCombat(character)
 end
 
