@@ -75,7 +75,9 @@ local function assistFor(attacker: Model): (number, number)
 end
 
 -- Returns living combatants inside the action's shape, nearest first, at most MaxTargets.
-local function query(attacker: Model, root: BasePart, action: ActionDef, aim: Vector3): { Combatant }
+-- probe = a look-ahead (CreatureService before a swing): no debug shape drawn, no MaxTargets cut.
+local function query(attacker: Model, root: BasePart, action: ActionDef, aim: Vector3, probe: boolean?): { Combatant }
+	local showShapes = showShapes and not probe
 	local origin = HitQuery.originFor(root, action, aim)
 	local shape = action.Shape
 	local found: { Combatant } = {}
@@ -154,7 +156,7 @@ local function query(attacker: Model, root: BasePart, action: ActionDef, aim: Ve
 	table.sort(found, function(a: Combatant, b: Combatant): boolean
 		return (a.model:GetPivot().Position - origin).Magnitude < (b.model:GetPivot().Position - origin).Magnitude
 	end)
-	while #found > action.MaxTargets do
+	while not probe and #found > action.MaxTargets do
 		table.remove(found)
 	end
 	return found
@@ -165,6 +167,22 @@ function HitQuery.query(attacker: Model, root: BasePart, action: ActionDef, aim:
 	local found = query(attacker, root, action, aim)
 	Perf.stop("HitQuery", started)
 	return found
+end
+
+-- Would this action, started now with this aim, have `target` inside its hit shape? The same
+-- geometry the swing itself uses (HitQuery.query), so a creature can tell "in reach" from "in shape":
+-- a 3D distance check passes a target 5 studs below the boss's dais, while the 5-high melee box
+-- centred on the boss's root misses it (QUINN 4.12: "rejected:no target in shape").
+function HitQuery.shapeHas(attacker: Model, root: BasePart, action: ActionDef, aim: Vector3, target: Model): boolean
+	local started = Perf.start()
+	local found = query(attacker, root, action, aim, true)
+	Perf.stop("HitQuery", started)
+	for _, combatant in found do
+		if combatant.model == target then
+			return true
+		end
+	end
+	return false
 end
 
 -- Sanity check on top of the shape: the target's centre must be within reach.
