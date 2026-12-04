@@ -84,6 +84,10 @@ export type Creature = {
 	progressPosition: Vector3, -- for the stuck check
 	progressAt: number,
 	leashedUntil: number?, -- os.clock(): walking home after the leash, no new target until then
+	returningSince: number?, -- open world (WaveConfig.LeashReturn): os.clock() the run home started; nil = not returning
+	returnProgressAt: number?, -- os.clock() of the last real progress on the way home
+	returnProgressPosition: Vector3?,
+	evadeShownAt: number?, -- os.clock() of the last "Evade" sent for it
 	provoker: Model?, -- wild only: the player who last hurt it (may stand outside the camp box)
 	provokedUntil: number?,
 	target: Model?,
@@ -119,6 +123,7 @@ local endDive: (Creature) -> ()
 local summon: (Creature, string, { number }) -> () -- phase summon (below)
 local FLYER_ROOM_MARGIN = 4 -- studs a flyer keeps from its room's walls and barrier top
 local Limits = WaveConfig.Limits
+local LeashReturn = WaveConfig.LeashReturn
 
 local CreatureService = {}
 
@@ -1209,6 +1214,125 @@ local function updatePhase(creature: Creature): boolean
 	return pause > 0
 end
 
+-- ── Open-world leash: run home (Nir 4.12, WaveConfig.LeashReturn) ─────────────────────────────
+-- Turn around, run back to the spawn, heal on the way, shrug off hits; only a monster stuck on the
+-- way (or far too long) is put home, and only while no player is close enough to see the pop.
+
+local function startReturn(creature: Creature)
+	local now = os.clock()
+	creature.returningSince = now
+	creature.returnProgressAt = now
+	creature.returnProgressPosition = creature.root.Position
+	creature.target = nil
+	creature.provoker = nil
+	creature.provokedUntil = nil
+	creature.leashedUntil = nil
+	creature.pathState = nil -- a fresh path home
+	releaseChaseSlot(creature)
+	creature.model:SetAttribute("LeashReturning", true)
+end
+
+local function endReturn(creature: Creature)
+	creature.returningSince = nil
+	creature.returnProgressAt = nil
+	creature.returnProgressPosition = nil
+	creature.model:SetAttribute("LeashReturning", nil)
+	local combatant = HealthService.get(creature.model)
+	if combatant and combatant.alive and not combatant.downed then
+		HealthService.setHealth(creature.model, combatant.maxHealth)
+	end
+	creature.pathState = nil
+	creature.progressPosition = creature.root.Position
+	creature.progressAt = os.clock()
+	if creature.humanoid then
+		stopMoving(creature)
+	end
+end
+
+local function playerNear(position: Vector3, studs: number): boolean
+	for _, player in Players:GetPlayers() do
+		local character = player.Character
+		local root = if character then getRoot(character) else nil
+		if root and (root.Position - position).Magnitude <= studs then
+			return true
+		end
+	end
+	return false
+end
+
+local function putHome(creature: Creature)
+	local def = creature.def
+	local root = creature.root
+	local home = creature.spawnPosition + Vector3.new(0, def.BodySize.Y / 2, 0) -- spawnPosition = ground
+	print(`[Wave] {creature.typeId} stuck on its way home; put home (nobody close)`)
+	creature.model:PivotTo(CFrame.new(home) * root.CFrame.Rotation)
+	if not root.Anchored then
+		root.AssemblyLinearVelocity = Vector3.zero
+	end
+	creature.flyGoal = nil
+	endReturn(creature)
+end
+
+local function returnHome(creature: Creature)
+	local root = creature.root
+	local now = os.clock()
+	local since = creature.returningSince or now
+	local home = creature.spawnPosition
+	local flat = Vector3.new(home.X - root.Position.X, 0, home.Z - root.Position.Z)
+	if flat.Magnitude <= LeashReturn.ArriveStuds then
+		endReturn(creature)
+		return
+	end
+	-- heals on the way: from where it is to full over RegenSeconds
+	local combatant = HealthService.get(creature.model)
+	if combatant and combatant.health < combatant.maxHealth then
+		HealthService.heal(creature.model, combatant.maxHealth * Ai.TickSeconds / LeashReturn.RegenSeconds)
+	end
+	local last = creature.returnProgressPosition
+	if not last or (root.Position - last).Magnitude >= Limits.StuckMoveStuds then
+		creature.returnProgressPosition = root.Position
+		creature.returnProgressAt = now
+	end
+	local stuck = now - (creature.returnProgressAt or now) > LeashReturn.StuckSeconds
+	local slow = now - since > LeashReturn.MaxSeconds
+	if (stuck or slow) and not playerNear(root.Position, LeashReturn.OutOfViewStuds) then
+		putHome(creature)
+		return
+	end
+	if now - since > LeashReturn.HardMaxSeconds then
+		putHome(creature)
+		return
+	end
+	-- the generic stuck clock never fires on the way home (this rule owns it)
+	creature.progressPosition = root.Position
+	creature.progressAt = now
+	if ActionState.get(creature.model) ~= "Idle" then
+		if creature.humanoid then
+			stopMoving(creature) -- an attack that already started plays out, then it turns for home
+		end
+		return
+	end
+	local humanoid = creature.humanoid
+	if humanoid then
+		humanoid.WalkSpeed *= LeashReturn.SpeedScale -- think() set the normal speed this tick
+	end
+	moveToward(creature, home)
+end
+
+-- Damage modifier: a monster running home shrugs off hits (an "Evade" pops, throttled per creature).
+local function leashImmunity(target: Combatant, amount: number, info: HealthService.DamageInfo): number
+	if not LeashReturn.Immune or target.model:GetAttribute("LeashReturning") ~= true then
+		return amount
+	end
+	local creature = creatures[target.model]
+	local now = os.clock()
+	if creature and now - (creature.evadeShownAt or 0) >= LeashReturn.EvadeTextEverySeconds and not info.lingering then
+		creature.evadeShownAt = now
+		Remotes.fireAll("CombatEvent", "Evaded", { target = target.model, attacker = info.attacker })
+	end
+	return 0
+end
+
 local function think(creature: Creature)
 	local model = creature.model
 	local def = creature.def
@@ -1223,6 +1347,19 @@ local function think(creature: Creature)
 	-- Out of its room (fell, pushed, flew out): put back at its spawn spot, still alive and still
 	-- counting. No progress for StuckDespawnSeconds while chasing: despawned (stops counting).
 	if not ArenaService.isInRoom(creature.room, root.Position, Limits.FallDepth) then
+		-- Nir 4.12: an open-world monster that only stepped OUT of its area (same height, outside
+		-- the box) runs home instead of popping back. Fallen through the floor: put back at once.
+		local besideSpawn = Vector3.new(creature.spawnPosition.X, root.Position.Y, creature.spawnPosition.Z)
+		if
+			creature.room > ArenaService.ROOM_COUNT
+			and ArenaService.isInRoom(creature.room, besideSpawn, Limits.FallDepth)
+		then
+			if not creature.returningSince then
+				startReturn(creature)
+			end
+			returnHome(creature)
+			return
+		end
 		print(`[Wave] {creature.typeId} left room {creature.room}; returned to its spawn`)
 		model:PivotTo(CFrame.new(creature.spawnPosition + Vector3.new(0, def.BodySize.Y / 2, 0)))
 		if not root.Anchored then
@@ -1232,6 +1369,10 @@ local function think(creature: Creature)
 		creature.flyGoal = nil
 		creature.progressPosition = root.Position
 		creature.progressAt = os.clock()
+		return
+	end
+	if creature.returningSince then
+		returnHome(creature)
 		return
 	end
 	local clock = os.clock()
@@ -1381,6 +1522,11 @@ local function think(creature: Creature)
 		return
 	end
 	if (root.Position - creature.spawnPosition).Magnitude > def.LeashRange then
+		if creature.room > ArenaService.ROOM_COUNT then
+			startReturn(creature) -- open world: the full run home (WaveConfig.LeashReturn)
+			returnHome(creature)
+			return
+		end
 		creature.target = nil
 		releaseChaseSlot(creature) -- recalled home: same
 		creature.leashedUntil = os.clock() + 2
@@ -2119,6 +2265,7 @@ function CreatureService.start()
 	folder = newFolder
 
 	HealthService.addDamageModifier("creature roles", modifyDamage)
+	HealthService.addDamageModifier("leash return", leashImmunity)
 	HealthService.onDied(onDied)
 	HealthService.onDamaged(function(target: Combatant, _amount: number, info: HealthService.DamageInfo)
 		local creature = creatures[target.model]
