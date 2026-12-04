@@ -25,6 +25,7 @@ local HeroPose = require(script.Parent.HeroPose)
 local CharacterAnimator = require(script.Parent.CharacterAnimator)
 local StormrendFX = require(script.Parent.StormrendFX)
 local MageSpellFX = require(script.Parent.MageSpellFX)
+local WarriorFX = require(script.Parent.VFX.WarriorFX)
 
 local ClientConfig = CombatConfig.Client
 
@@ -710,9 +711,11 @@ function CombatFeedback.start()
 		local target = payload.target
 		local amount = payload.amount
 		if typeof(target) == "Instance" and target:IsA("Model") and type(amount) == "number" then
-			HeroPose.atImpact(payload, function()
-				flash(target) -- with the blade, not at the end of the windup (HeroPose.ImpactAt)
-			end)
+			if not WarriorFX.ownsFlash(payload) then -- (by or on a Warrior: WarriorHitFlash only)
+				HeroPose.atImpact(payload, function()
+					flash(target) -- with the blade, not at the end of the windup (HeroPose.ImpactAt)
+				end)
+			end
 			-- Magna 7: the finishing blow on a wild creature gets a bigger gold number.
 			local room = target:GetAttribute("Room")
 			local killing = type(payload.health) == "number"
