@@ -53,6 +53,13 @@ local AudioConfig = {
 			CustomVolume = 0.35,
 			LoopEnd = 76.25,
 		},
+		-- Open world outside the walls (Orel's tracks, Nir 4.12): Forest near the forest camps (and
+		-- everywhere outside at night), Road on the roads and open meadow. Until our ids are in,
+		-- both fall back to the Meadow track (empty Ids = no library fallback of their own).
+		-- Measured 4.12 (both files -14.3 dB mean, ~1 dB hotter than our others): each ends in a fade-out, so
+		-- LoopEnd sits where the fade starts and the next copy crossfades in over it.
+		Forest = { Ids = {}, Volume = 0.33, Custom = "lo_mus_forest", CustomVolume = 0.33, LoopEnd = 54 }, -- 58.98 s, fades from ~52
+		Road = { Ids = {}, Volume = 0.33, Custom = "lo_mus_road", CustomVolume = 0.33, LoopEnd = 58 }, -- 61.05 s, fades from ~56
 		-- World zones (Sekke): silent until our files are uploaded, then the Meadow track stops
 		-- standing in for them.
 		Frostfang = { Ids = {}, Volume = 0.35, Custom = "lo_mus_frost", CustomVolume = 0.35, LoopEnd = 64 },
@@ -87,6 +94,18 @@ local AudioConfig = {
 			LoopEnd = 63.739, -- the file's measured length
 		},
 	} :: { [string]: Track },
+	-- Open-world music (MusicDirector, Nir 4.12). Distances in studs, on the ground (x/z).
+	OpenWorld = {
+		ForestEnter = 90, -- this close to a forest camp's fire: Forest (= WildConfig.ActivateRange, the pack wakes)
+		ForestLeave = 120, -- ...and it stays Forest until you are this far (no flip-flop on the edge)
+		NightForest = true, -- at night the whole meadow is monster land: Forest everywhere outside the walls
+		MinSwitchSeconds = 8, -- Forest <-> Road switch at most this often
+		FadeSeconds = 4, -- crossfade between open-world tracks (slower than the 2.5 s default: a mood change)
+		-- An open-world boss (world boss or Gnarlhorn, attribute WildBoss) this close and in a fight: the Boss track.
+		BossEnter = 110,
+		BossLeave = 150,
+		FightSeconds = 20, -- ...and it lost health within this many seconds (nobody hitting it: the zone's music returns)
+	},
 	-- Stage number (ReplicatedStorage Stage_Number) -> zone; anything else = Stage1.
 	StageZones = { [1] = "Stage1", [2] = "Stage2", [3] = "Stage3" } :: { [number]: string },
 
