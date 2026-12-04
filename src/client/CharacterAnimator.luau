@@ -856,6 +856,28 @@ function CharacterAnimator.playsLocomotion(character: Model): boolean
 	return rig ~= nil and idleClipPlays(rig)
 end
 
+-- How much of `character`'s rigged visual an attack / skill / state (charge, guard) clip drives right
+-- now, 0..1 (the heaviest such track's current weight, so it follows the clips' own fades). 0 = only
+-- locomotion. StormrendFX blends the sword from its carry hold to the attack hold by it.
+function CharacterAnimator.clipWeight(character: Model): number
+	local rig = rigs[character]
+	if not rig then
+		return 0
+	end
+	local weight = 0
+	local function add(track: AnimationTrack?)
+		if track and track.IsPlaying then
+			weight = math.max(weight, track.WeightCurrent)
+		end
+	end
+	add(rig.attackTrack)
+	add(rig.fadingTrack)
+	for _, track in rig.stateTracks do
+		add(track)
+	end
+	return math.clamp(weight, 0, 1)
+end
+
 -- Will `character` play a state clip for `state` (Charging / Guarding) under its kit's picks?
 function CharacterAnimator.playsState(character: Model, state: string): boolean
 	local rig = rigs[character]
