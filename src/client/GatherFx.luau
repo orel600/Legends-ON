@@ -15,10 +15,12 @@ local RunService = game:GetService("RunService")
 local Debris = game:GetService("Debris")
 local HapticService = game:GetService("HapticService")
 
+local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local GatherConfig = require(ReplicatedStorage.Shared.Config.GatherConfig)
 local GatherFunConfig = require(ReplicatedStorage.Shared.Config.GatherFunConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
 local CameraNudge = require(script.Parent.CameraNudge)
+local HeroPose = require(script.Parent.HeroPose)
 local localPlayer = Players.LocalPlayer
 local UP = Vector3.new(0, 1, 0)
 local DROP_SECONDS = 0.12
@@ -1197,10 +1199,11 @@ local function onRegrow(data: { [string]: any })
 	end)
 end
 
--- ===== The swing: a low-poly axe / pickaxe drawn beside the gatherer, on every screen =====
--- Our characters are visual models (ModelSwap) whose arms only follow animation clips, and our kits are
--- not Roblox Tools, so the gathering tool is drawn here: it appears at the right shoulder, rises back,
--- chops down toward the tree or rock as the server's hit lands, settles, and fades out when gathering stops.
+-- ===== The swing: a low-poly axe / pickaxe in the gatherer's hand, on every screen =====
+-- Our kits are not Roblox Tools, so the gathering tool is drawn here. On the plain R15 hero (HeroPose)
+-- the kit weapon hides, the tool is welded into the right hand and HeroPose swings both arms (Nir 3.12:
+-- the tool floated beside the body). Anyone HeroPose does not pose keeps the old drawn swing: the
+-- tool appears at the right shoulder and chops toward the tree or rock. It fades when gathering stops.
 
 type Ghost = {
 	model: Model,
@@ -1214,6 +1217,10 @@ type Ghost = {
 	now: number, -- angle drawn last frame
 	kind: string,
 	tier: GatherFunConfig.ToolTier, -- the tool look it was built with (rebuilt after an upgrade)
+	held: boolean, -- welded in the hand and swung by HeroPose (else drawn at the shoulder)
+	hidden: { BasePart }, -- the kit weapon's parts, hidden while the tool is out
+	quiet: { [Instance]: boolean }, -- the kit weapon's emitters and lights switched off (their old Enabled)
+	fight: RBXScriptConnection?, -- drops the tool the moment the hero starts any action
 }
 
 local REST_ANGLE = math.rad(35) -- 0 = tool straight up; positive leans it forward toward the target
@@ -1226,6 +1233,11 @@ local SETTLE_SECONDS = 0.2
 local LINGER_SECONDS = 0.9 -- with no new swing, the tool fades out after this
 local FADE_OUT = 0.3
 local SHOULDER = Vector3.new(1.6, 1.3, -0.6) -- grip point, from the HumanoidRootPart (right, up, forward)
+-- In the hand: the R15 RightGripAttachment points +Y out of the fist along the thumb and +Z up the
+-- back of the hand, so the tool's striking side (-Z) leads the chop. The fist closes this far up the
+-- handle (the handle runs from -0.2 to 3.4 in grip space).
+local HAND_GRIP_AT = 0.5
+local HELD_SECONDS = 1.6 -- with no new swing, a held tool fades out after this
 
 local ghosts: { [Model]: Ghost } = {}
 local ghostConnection: RBXScriptConnection? = nil
@@ -1328,17 +1340,82 @@ local function dropGhost(character: Model)
 	local ghost = ghosts[character]
 	if ghost then
 		ghost.model:Destroy()
+		for _, part in ghost.hidden do
+			part.LocalTransparencyModifier = 0
+		end
+		for item, enabled in ghost.quiet do
+			(item :: any).Enabled = enabled
+		end
+		if ghost.fight then
+			ghost.fight:Disconnect()
+		end
 		ghosts[character] = nil
 	end
+end
+
+-- The kit weapon (KitVisuals' "KitWeapon"), hidden on this screen while the tool is out: its parts,
+-- and its glow (Asta 3 on #174: Stormrend's sparks, haze, embers and light floated around the axe).
+local function hideWeapon(character: Model): ({ BasePart }, { [Instance]: boolean })
+	local hidden, quiet = {}, {}
+	local weapon = character:FindFirstChild("KitWeapon")
+	if weapon then
+		for _, item in weapon:GetDescendants() do
+			if item:IsA("BasePart") then
+				item.LocalTransparencyModifier = 1
+				table.insert(hidden, item)
+			elseif item:IsA("ParticleEmitter") or item:IsA("Light") or item:IsA("Beam") or item:IsA("Trail") then
+				local glow = item :: any
+				quiet[item] = glow.Enabled
+				glow.Enabled = false
+				if item:IsA("ParticleEmitter") then
+					item:Clear()
+				end
+			end
+		end
+	end
+	return hidden, quiet
+end
+
+-- Welds the tool into the right hand at the grip; false when the hand or its grip is missing.
+local function holdInHand(character: Model, rest: { [BasePart]: CFrame }): boolean
+	local hand = character:FindFirstChild("RightHand")
+	local grip = hand and hand:FindFirstChild("RightGripAttachment")
+	if not (hand and hand:IsA("BasePart") and grip and grip:IsA("Attachment")) then
+		return false
+	end
+	local base = grip.CFrame * CFrame.new(0, -HAND_GRIP_AT, 0)
+	for part, offset in rest do
+		part.Anchored = false
+		part.Massless = true
+		part.CFrame = hand.CFrame * base * offset
+		local weld = Instance.new("Weld")
+		weld.Part0 = hand
+		weld.Part1 = part
+		weld.C0 = base * offset
+		weld.Parent = part
+	end
+	return true
 end
 
 local function stepGhosts()
 	local now = os.clock()
 	for character, ghost in ghosts do
 		local t = now - ghost.started
-		local over = t - (ghost.windup + RECOIL_SECONDS + SETTLE_SECONDS + LINGER_SECONDS)
+		local linger = if ghost.held then HELD_SECONDS else RECOIL_SECONDS + SETTLE_SECONDS + LINGER_SECONDS
+		local over = t - (ghost.windup + linger)
 		if not ghost.root:IsDescendantOf(workspace) or over > FADE_OUT then
 			dropGhost(character)
+			continue
+		end
+		if ghost.held then
+			local fade = if over > 0 then over / FADE_OUT else 0
+			for _, part in ghost.parts do
+				part.Transparency = fade
+			end
+			-- every frame: the camera's fade-near also writes LocalTransparencyModifier (Asta 3 on #174)
+			for _, part in ghost.hidden do
+				part.LocalTransparencyModifier = 1
+			end
 			continue
 		end
 		local angle = angleAt(ghost, t)
@@ -1394,6 +1471,7 @@ local function onSwing(data: { [string]: any })
 		for part in rest do
 			table.insert(parts, part)
 		end
+		local held = HeroPose.drives(character) and holdInHand(character, rest)
 		ghost = {
 			model = model,
 			parts = parts,
@@ -1406,7 +1484,22 @@ local function onSwing(data: { [string]: any })
 			now = REST_ANGLE,
 			kind = kind,
 			tier = tier,
+			held = held,
+			hidden = {},
+			quiet = {},
+			fight = nil,
 		}
+		if held then
+			ghost.hidden, ghost.quiet = hideWeapon(character)
+			-- Any action (an attack, a guard, a dodge) puts the tool away at once and the weapon back
+			-- (Asta 3 on #174: the hero swung the sword attacks with the axe).
+			ghost.fight = character:GetAttributeChangedSignal(CombatConfig.ActionStateAttribute):Connect(function()
+				local state = character:GetAttribute(CombatConfig.ActionStateAttribute)
+				if state ~= nil and state ~= "Idle" then
+					dropGhost(character)
+				end
+			end)
+		end
 		ghosts[character] = ghost
 	end
 	ghost.root = root
@@ -1414,6 +1507,9 @@ local function onSwing(data: { [string]: any })
 	ghost.started = os.clock()
 	ghost.windup = data.windup
 	ghost.from = ghost.now
+	if ghost.held then
+		HeroPose.gather(character, kind, data.windup)
+	end
 	if not ghostConnection then
 		ghostConnection = RunService.RenderStepped:Connect(stepGhosts)
 	end

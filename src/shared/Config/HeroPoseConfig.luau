@@ -46,6 +46,77 @@ local HeroPoseConfig = {
 	-- Dashes / blinks move the body, not the arms (the kit's Escape binding is skipped too).
 	SkipPatterns = { "Dash$", "Blink$", "Escape$" },
 
+	-- Gathering (GatherFx): the kit weapon hides, the axe / pickaxe sits in the right hand and both
+	-- hands swing it. Windup plays over the swing's windup minus GatherStrikeSeconds, the strike lands
+	-- as the server's hit arrives, the pose holds GatherImpactHold, then Follow and an ease back to Hold.
+	-- From Kat's research (3.12, USFS hand-tool manual, timber fallers, GDQuest attack juice): the axe
+	-- winds up straight over the head with both hands and cuts in at about 45 degrees, alternating
+	-- left and right like a felling notch (GatherAlternate flips every second swing's twist); the pick
+	-- is a bigger overhead arc than real life (readable on a phone) with a deep bow at the waist; a
+	-- short hit pause and eased motion, never linear.
+	-- How the tool points: it runs out of the fist along the thumb, so its angle above "straight ahead"
+	-- is roughly Shoulder X + Elbow X + Wrist X (body bow aside). Wind-ups sum to ~130 (the head up and
+	-- behind the head), strikes to ~45 (the blade still moving forward into the trunk, edge on).
+	-- Both shoulders lean in (Z toward the middle) so the left hand sits by the handle.
+	-- Twists stay small: a big one sent the alternate swing past the trunk (Asta 3 on #174).
+	GatherStrikeSeconds = 0.12,
+	GatherImpactHold = 0.05,
+	GatherAlternate = { Tree = true, Rock = false },
+	Gather = {
+		Tree = {
+			Windup = { -- both hands high over the head, the axe head up behind it
+				RightShoulder = V(165, 0, -10),
+				RightElbow = V(30, 0, 0),
+				RightWrist = V(-65, 0, 0),
+				LeftShoulder = V(160, 0, 18),
+				LeftElbow = V(40, 0, 0),
+				Waist = V(10, -10, 0),
+			},
+			Strike = { -- dropped into the trunk at shoulder height, cutting in from a little to the side
+				RightShoulder = V(95, 8, -18),
+				RightElbow = V(10, 0, 0),
+				RightWrist = V(-60, 0, 0),
+				LeftShoulder = V(90, 0, 24),
+				LeftElbow = V(22, 0, 0),
+				Waist = V(-10, 12, 0),
+			},
+			Follow = {
+				RightShoulder = V(82, 10, -18),
+				RightElbow = V(12, 0, 0),
+				RightWrist = V(-68, 0, 0),
+				LeftShoulder = V(78, 0, 24),
+				LeftElbow = V(25, 0, 0),
+				Waist = V(-14, 14, 0),
+			},
+		},
+		Rock = {
+			Windup = { -- a big overhead arc, the pick head up behind the head
+				RightShoulder = V(170, 0, -10),
+				RightElbow = V(30, 0, 0),
+				RightWrist = V(-70, 0, 0),
+				LeftShoulder = V(165, 0, 18),
+				LeftElbow = V(40, 0, 0),
+				Waist = V(15, 0, 0),
+			},
+			Strike = { -- driven onto the rock's face at chest height, the head stopping at the surface
+				RightShoulder = V(80, 0, -18),
+				RightElbow = V(5, 0, 0),
+				RightWrist = V(-28, 0, 0),
+				LeftShoulder = V(76, 0, 24),
+				LeftElbow = V(15, 0, 0),
+				Waist = V(-16, 0, 0),
+			},
+			Follow = {
+				RightShoulder = V(74, 0, -18),
+				RightElbow = V(8, 0, 0),
+				RightWrist = V(-32, 0, 0),
+				LeftShoulder = V(70, 0, 24),
+				LeftElbow = V(18, 0, 0),
+				Waist = V(-18, 0, 0),
+			},
+		},
+	} :: { [string]: Swing },
+
 	Kits = {
 		-- ── WARRIOR: Stormrend, one hand. Blade up and a little forward at the right hip.
 		-- Flat slashes hold the arm out level (Shoulder Z ~85) and swing it with Shoulder Y (- = back,
