@@ -71,6 +71,7 @@ export type State = {
 	death: number?, -- 0..1
 	roar: number?, -- 0..1 (pack leader's war cry / boss roar)
 	side: number, -- -1 or 1: which side it falls on
+	beat: number?, -- 0..1 wing-beat cycle (Bird), advanced by the animator at the current flap rate
 }
 
 local WildMotion = {}
@@ -768,8 +769,10 @@ local function bird(rig: Rig, s: State): Pose
 	local w = s.moving
 
 	-- Always flying: the wings beat (faster on the move), the body rises a little on each downstroke.
-	local hz = lerp(c.FlapHz, c.FlapHzMoving, w)
-	local beat = math.sin(t * TAU * hz)
+	-- The beat is a running cycle (s.beat), not sin(t * hz): with a changing hz and a large t the
+	-- wings jumped many cycles a frame (Asta 4.12: 1133 of 1500 frames had a bone turn over 25 deg).
+	local flap = (s.beat or 0) * TAU
+	local beat = math.sin(flap)
 	local amp = lerp(c.FlapDegrees, c.FlapDegreesMoving, w)
 	local fold = 0 -- 0 open .. 1 swept back (the dive)
 	local a = s.attack
@@ -785,8 +788,11 @@ local function bird(rig: Rig, s: State): Pose
 	for _, wing in BIRD_WINGS do
 		local arm, fore = wing[1], wing[2]
 		add(rot, arm, wingUp(rig, arm, beat * amp + c.FoldUp * fold))
+		-- the dive swings the wing back about the up axis (model front = -Z: the tip goes to +Z)
+		local side = if rig.byName[arm].pos.X >= 0 then 1 else -1
+		add(rot, arm, V(0, -side * c.DiveSweep * fold, 0))
 		-- the outer wing trails the beat a little, so it bends like a real wing
-		local lagged = math.sin(t * TAU * hz - 0.9)
+		local lagged = math.sin(flap - 0.9)
 		add(rot, fore, wingUp(rig, fore, lagged * amp * 0.55 - c.FoldDown * fold))
 	end
 	-- head looks around; tail steers
@@ -797,7 +803,7 @@ local function bird(rig: Rig, s: State): Pose
 	add(rot, "RightUpLeg", V(c.LegsBack * w, 0, 0))
 
 	local level = c.BodyPitch - restPitch(rig)
-	local bank = math.clamp(-s.turn * c.BankPerTurn, -c.BankMax, c.BankMax)
+	local bank = math.clamp(s.turn * c.BankPerTurn, -c.BankMax, c.BankMax) -- leans into the turn (Asta 4.12)
 	local bob = -beat * c.Bob
 	pose.whole = CFrame.new(V(0, bob, 0))
 		* CFrame.fromEulerAnglesYXZ(math.rad(level + pitchExtra), math.rad(s.lag), math.rad(bank))
@@ -819,7 +825,9 @@ local function bird(rig: Rig, s: State): Pose
 			rot[wing[1]] = wingUp(rig, wing[1], 50 * k)
 			rot[wing[2]] = wingUp(rig, wing[2], -30 * k)
 		end
-		pose.whole = CFrame.new(V(0, -0.3 * k, 0))
+		-- it falls to the ground (gravity-like: slow start), not only tips over in the air
+		local drop = d * d
+		pose.whole = CFrame.new(V(0, -c.DeathDrop * drop, 0))
 			* CFrame.fromEulerAnglesYXZ(math.rad(level - 50 * k), math.rad(s.lag), math.rad(s.side * 70 * k))
 	end
 	return pose

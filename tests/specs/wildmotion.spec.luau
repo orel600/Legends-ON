@@ -14,7 +14,7 @@ return function(T)
 	local WildMotion = T.require("src/shared/WildMotion")
 	local Cfg = T.require("src/shared/Config/WildMotionConfig")
 
-	local MODELS = { Thornfang = "Wolf", BogToad = "Toad", RotCrawler = "Blob", RotSprout = "Blob" }
+	local MODELS = { Thornfang = "Wolf", BogToad = "Toad", RotCrawler = "Blob", RotSprout = "Blob", Swooper = "Bird" }
 
 	-- name -> { rig, restCF = { [bone] = CFrame } } (template frame = model frame: front -Z)
 	local rigs = {}
@@ -72,6 +72,7 @@ return function(T)
 			turn = 0,
 			lag = 0,
 			side = 1,
+			beat = 0.25,
 		}
 		for key, value in overrides or {} do
 			s[key] = value

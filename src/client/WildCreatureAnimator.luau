@@ -39,6 +39,7 @@ type Tracked = {
 	speed: number, -- units / s, smoothed
 	moving: number,
 	phase: number,
+	beat: number, -- 0..1 wing-beat cycle (birds)
 	direction: number, -- 1 forwards, -1 backing off
 	yaw: number, -- the root's facing (degrees)
 	bodyYaw: number, -- where the body points (trails the root)
@@ -153,6 +154,7 @@ local function track(model: Model)
 			speed = 0,
 			moving = 0,
 			phase = math.random(),
+			beat = math.random(),
 			direction = 1,
 			yaw = yaw,
 			bodyYaw = yaw,
@@ -193,6 +195,12 @@ local function step(entry: Tracked, now: number, dt: number)
 	if entry.speed > 1e-3 then
 		local stride = WildMotion.stride(entry.config, entry.speed)
 		entry.phase = (entry.phase + entry.direction * dt * entry.speed / stride) % 1
+	end
+
+	local flapHz = entry.config.FlapHz
+	if flapHz then -- a running beat: a changing rate never makes the wings jump
+		local hz = flapHz + (entry.config.FlapHzMoving - flapHz) * entry.moving
+		entry.beat = (entry.beat + dt * hz) % 1
 	end
 
 	-- Turning: the body trails the root and catches up.
@@ -268,6 +276,7 @@ local function pose(entry: Tracked, now: number)
 		death = death,
 		roar = roar,
 		side = entry.side,
+		beat = entry.beat,
 	}
 	local transforms = WildMotion.solve(entry.rig, WildMotion.pose(entry.rig, state))
 	for name, transform in transforms do

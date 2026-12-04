@@ -86,9 +86,11 @@ local WildMotionConfig = {
 		DivePitch = 35, -- extra nose-down at the bottom of the dive
 		FoldUp = 25, -- the dive sweeps the wings up and back...
 		FoldDown = 40, -- ...and folds the outer wing
+		DiveSweep = 40, -- ...and swings the whole wing back towards the tail (Asta 4.12: the fold alone was hard to see)
 		LegsBack = 20, -- legs trail on the move
 		BankPerTurn = 0.08, -- degrees of roll per degree / s of turning
 		BankMax = 25,
+		DeathDrop = 1.5, -- units the body falls when it dies (the server keeps flyers hovering ~3 studs up)
 	},
 }
 
