@@ -116,7 +116,7 @@ local ModelSwapConfig = {
 	HeroShadow = {
 		Enabled = true,
 		CoreDiameter = 2.4,
-		CoreTransparency = 0.6,
+		CoreTransparency = 0.55, -- reads ~0.65 standing (fade by root height)
 		RimDiameter = 3.4,
 		RimTransparency = 0.82,
 		MaxDrop = 12, -- studs below the root: fades out over this (a jump), none beyond
@@ -203,7 +203,7 @@ local ModelSwapConfig = {
 				-- above only while a clip swings, 0.1 s blends; the hand moved off the guard to mid-handle.
 				-- Asta 3 (cb29011, measured on the hand mesh): the palm 0.35 forward of the wrist grip; the
 				-- hand centre then sits 0.06 off the handle axis at idle, 0.01 running (was 0.56).
-				RigGripPalmOffset = Vector3.new(0.048, 0.07, 0.35),
+				RigGripPalmOffset = Vector3.new(0.048, -0.35, 0.07), -- (in the grip attachment frame)
 				RigGripOffset = Vector3.new(0, 0.25, 0),
 				RigCarryRotationDegrees = Vector3.new(41.6, 17.9, -77.9),
 				RigCarryRunRotationDegrees = Vector3.new(44.6, 55.7, -70.5), -- Asta 3: 25 deg up, straight ahead
