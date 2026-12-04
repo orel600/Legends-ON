@@ -172,7 +172,7 @@ local function buildPortal(parent: Instance)
 		table.insert(pillars, pillar)
 	end
 	local beamWidth = half * 2 + cfg.PillarSize.X
-	part(
+	local beam = part(
 		"PortalBeam",
 		Vector3.new(beamWidth, cfg.BeamHeight, cfg.PillarSize.Z),
 		CFrame.new(padPos.X, baseY + cfg.PillarSize.Y + cfg.BeamHeight / 2, padPos.Z),
@@ -185,10 +185,28 @@ local function buildPortal(parent: Instance)
 		Vector3.new(half * 2 - cfg.PillarSize.X, cfg.PillarSize.Y - 1, 0.2),
 		CFrame.new(padPos.X, baseY + cfg.PillarSize.Y / 2 + 0.5, padPos.Z + padSize.Z / 2),
 		cfg.GlowColor,
-		Enum.Material.Neon,
+		cfg.GlowMaterial,
 		parent
 	)
-	glow.Transparency = 0.6
+	glow.Transparency = cfg.GlowTransparency
+	-- what the arch is, on the beam's plaza side (Front = -Z, toward the town square)
+	local signGui = Instance.new("SurfaceGui")
+	signGui.Name = "PortalSign"
+	signGui.Face = Enum.NormalId.Front
+	signGui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	signGui.PixelsPerStud = 40
+	signGui.LightInfluence = 0
+	signGui.Parent = beam
+	local signLabel = Instance.new("TextLabel")
+	signLabel.Size = UDim2.fromScale(1, 0.8)
+	signLabel.Position = UDim2.fromScale(0, 0.1)
+	signLabel.BackgroundTransparency = 1
+	signLabel.Text = cfg.Sign
+	signLabel.Font = Enum.Font.Fantasy
+	signLabel.TextScaled = true
+	signLabel.TextColor3 = cfg.SignColor
+	signLabel.TextStrokeTransparency = 0.4
+	signLabel.Parent = signGui
 	glow.CanCollide = false
 	glow.CanQuery = false
 	local light = Instance.new("PointLight")

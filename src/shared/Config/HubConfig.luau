@@ -81,6 +81,12 @@ local HubConfig = {
 		BeamHeight = 2,
 		GlowColor = Color3.fromRGB(150, 80, 255),
 		NightmareGlowColor = Color3.fromRGB(255, 40, 40),
+		-- Nir's phone 4.12: a 60%-clear Neon sheet read as a flat magenta panel blocking the Town Hall
+		-- door, with no hint it is the arena. ForceField shimmers like a portal and does not bloom.
+		GlowMaterial = Enum.Material.ForceField,
+		GlowTransparency = 0, -- ForceField draws only its pattern; 0 = the full pattern
+		Sign = "ARENA - STAGE 1", -- on the beam, facing the plaza
+		SignColor = Color3.fromRGB(255, 214, 120),
 	},
 
 	-- Stage 1 difficulty, picked at the portal while no run is on. Nightmare unlocks for a player
