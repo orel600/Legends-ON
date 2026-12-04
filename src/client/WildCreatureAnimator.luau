@@ -12,6 +12,7 @@
 -- only the nearest few are posed, the far ones every other frame.
 
 local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -48,6 +49,8 @@ type Tracked = {
 	attackStart: number?,
 	flinchStart: number?,
 	deathStart: number?,
+	deathDrop: number?, -- units to the ground by the end of the fall (birds; measured once)
+	dropMeasured: boolean,
 	roarStart: number?,
 	lastRoar: any,
 	settled: boolean, -- the fall is over: its last pose stays
@@ -167,6 +170,8 @@ local function track(model: Model)
 				then os.clock() - 60
 				else nil,
 			roarStart = nil,
+			deathDrop = nil,
+			dropMeasured = false,
 			lastRoar = model:GetAttribute(ROAR_ATTRIBUTE), -- no cry for one that already cried
 			settled = false,
 			distance = math.huge,
@@ -241,6 +246,44 @@ local function progress(start: number?, seconds: number, now: number): number?
 	return if u < 1 then u else nil
 end
 
+-- A flyer hovers wherever the server holds it (Asta 4.12: 3.5 to 10 studs up), so a fixed fall
+-- either hangs in the air or sinks into the ground. Once, when it dies: solve the final fallen pose
+-- without a drop, find its lowest bone, and fall exactly that far down to the ground below.
+local function measureDrop(entry: Tracked, state: WildMotion.State): number?
+	local gap = entry.config.DeathGroundGap
+	if type(gap) ~= "number" then
+		return nil
+	end
+	local final = table.clone(state)
+	final.death = 1
+	final.drop = 0
+	local _, posOf = WildMotion.solve(entry.rig, WildMotion.pose(entry.rig, final))
+	local frame = entry.root.CFrame
+	local lowest = math.huge
+	for _, position in posOf do
+		lowest = math.min(lowest, (frame * position).Y)
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local ignore: { Instance } = { entry.model }
+	local creatures = workspace:FindFirstChild("Creatures")
+	if creatures then
+		table.insert(ignore, creatures)
+	end
+	for _, player in Players:GetPlayers() do -- it falls to the ground, not onto a player's head
+		if player.Character then
+			table.insert(ignore, player.Character)
+		end
+	end
+	params.FilterDescendantsInstances = ignore
+	local origin = entry.root.Position
+	local hit = workspace:Raycast(origin, Vector3.new(0, -80, 0), params)
+	if not hit or lowest == math.huge then
+		return nil
+	end
+	return math.max(0, lowest - (hit.Position.Y + gap)) / entry.rig.unit
+end
+
 local function pose(entry: Tracked, now: number)
 	local deathSeconds = WildMotionConfig.DeathSeconds
 	local slow = entry.model:GetAttribute("DeathSeconds") -- a pack leader / boss falls slower
@@ -278,6 +321,11 @@ local function pose(entry: Tracked, now: number)
 		side = entry.side,
 		beat = entry.beat,
 	}
+	if death and not entry.dropMeasured then
+		entry.dropMeasured = true
+		entry.deathDrop = measureDrop(entry, state)
+	end
+	state.drop = entry.deathDrop
 	local transforms = WildMotion.solve(entry.rig, WildMotion.pose(entry.rig, state))
 	for name, transform in transforms do
 		local bone = entry.bones[name]

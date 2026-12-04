@@ -90,7 +90,8 @@ local WildMotionConfig = {
 		LegsBack = 20, -- legs trail on the move
 		BankPerTurn = 0.08, -- degrees of roll per degree / s of turning
 		BankMax = 25,
-		DeathDrop = 1.5, -- units the body falls when it dies (the server keeps flyers hovering ~3 studs up)
+		DeathDrop = 1.5, -- units it falls when it dies, used only when no ground is found below it
+		DeathGroundGap = 0.3, -- studs between the lowest bone of the fallen bird and the ground (the mesh is thicker)
 	},
 }
 

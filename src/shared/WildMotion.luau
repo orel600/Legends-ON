@@ -72,6 +72,7 @@ export type State = {
 	roar: number?, -- 0..1 (pack leader's war cry / boss roar)
 	side: number, -- -1 or 1: which side it falls on
 	beat: number?, -- 0..1 wing-beat cycle (Bird), advanced by the animator at the current flap rate
+	drop: number?, -- units the body falls by the end of the death (Bird): measured to the ground by the animator
 }
 
 local WildMotion = {}
@@ -827,7 +828,7 @@ local function bird(rig: Rig, s: State): Pose
 		end
 		-- it falls to the ground (gravity-like: slow start), not only tips over in the air
 		local drop = d * d
-		pose.whole = CFrame.new(V(0, -c.DeathDrop * drop, 0))
+		pose.whole = CFrame.new(V(0, -(s.drop or c.DeathDrop) * drop, 0))
 			* CFrame.fromEulerAnglesYXZ(math.rad(level - 50 * k), math.rad(s.lag), math.rad(s.side * 70 * k))
 	end
 	return pose
