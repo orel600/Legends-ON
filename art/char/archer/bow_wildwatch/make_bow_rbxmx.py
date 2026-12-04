@@ -7,10 +7,15 @@
 # +Z toward the target. Attachments: Grip (origin), NockTop / NockBot (string ends, for a Beam string).
 import json
 import os
+import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..', '..'))
-ids = json.load(open(os.path.join(ROOT, 'art/import/archer-bow-ids.json'), encoding='utf-8'))
-b = json.load(open(os.path.join(ROOT, 'assets/char/archer/bow_wildwatch/bow_bounds.json'), encoding='utf-8'))
+# optional args: <ids json> <bounds json> (repo-relative); default = the Wildwatch Talon. Wyvern (4.12):
+#   python make_bow_rbxmx.py art/import/archer-bow-wyvern-ids.json assets/char/archer/bow_wyvern/bow_bounds.json
+IDS = sys.argv[1] if len(sys.argv) > 1 else 'art/import/archer-bow-ids.json'
+BOUNDS = sys.argv[2] if len(sys.argv) > 2 else 'assets/char/archer/bow_wildwatch/bow_bounds.json'
+ids = json.load(open(os.path.join(ROOT, IDS), encoding='utf-8'))
+b = json.load(open(os.path.join(ROOT, BOUNDS), encoding='utf-8'))
 sx, sy, sz = b['size']; cx, cy, cz = b['centre']
 _n = [0]
 
