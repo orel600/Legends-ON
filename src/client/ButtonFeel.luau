@@ -7,7 +7,6 @@
 -- that own a UIScale other than a UiKit scaler (their code sizes them), and screen-sized backdrops
 -- (checked per tap). A UiKit.tapPad squishes the button it stands for.
 
-local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -60,7 +59,8 @@ end
 -- its AnchorPoint, usually the top-left), so a tap near the far edges squished and sounded but did
 -- nothing (Asta 3, 4.12, Menu button). Fix: for the length of a press the button squishes around
 -- the finger itself (AnchorPoint moved there, Position moved to match, so nothing jumps); the spot
--- under the finger never moves. Buttons placed by a UI layout keep their anchor (the layout owns it).
+-- under the finger never moves. Buttons placed by a UI layout (tabs, lists) can't move their anchor
+-- (the layout owns it), so they don't squish at all: tap sound + their usual darken only.
 local function placedByLayout(target: GuiObject): boolean
 	local parent = target.Parent
 	return parent ~= nil and parent:FindFirstChildWhichIsA("UIGridStyleLayout") ~= nil
@@ -90,10 +90,8 @@ local function pivotAt(target: GuiObject, screen: Vector3): (() -> ())?
 		return nil
 	end
 	local point = Vector2.new(screen.X, screen.Y)
-	local gui = target:FindFirstAncestorWhichIsA("ScreenGui")
-	if gui and gui.IgnoreGuiInset then
-		point += GuiService:GetGuiInset() -- input positions skip the top bar; this gui does not
-	end
+	-- (InputObject.Position and AbsolutePosition share one space, IgnoreGuiInset or not: Asta 3 saw
+	-- a GetGuiInset correction put the pivot 58 px low.)
 	local rel = (point - target.AbsolutePosition) / size
 	rel = Vector2.new(math.clamp(rel.X, 0, 1), math.clamp(rel.Y, 0, 1))
 	local anchor, position = target.AnchorPoint, target.Position
@@ -196,6 +194,10 @@ local function attach(button: GuiButton)
 		if isBackdrop(target) then
 			return
 		end
+		if placedByLayout(target) then
+			MusicDirector.playUi("Tap") -- a squish here would cost the far edges ~10 px (Asta 3, Book tabs)
+			return
+		end
 		held = input
 		if not unpivot then
 			unpivot = pivotAt(target, input.Position)
@@ -241,7 +243,7 @@ local function attach(button: GuiButton)
 	if UserInputService.MouseEnabled and not UserInputService.TouchEnabled then
 		button.MouseEnter:Connect(function()
 			hovered = true
-			if not held then
+			if not held and not placedByLayout(target) then
 				to(Feel.HoverScale, Feel.HoverSeconds, Enum.EasingStyle.Quad)
 			end
 		end)
