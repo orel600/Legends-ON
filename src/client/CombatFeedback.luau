@@ -25,6 +25,7 @@ local HeroPose = require(script.Parent.HeroPose)
 local CharacterAnimator = require(script.Parent.CharacterAnimator)
 local StormrendFX = require(script.Parent.StormrendFX)
 local MageSpellFX = require(script.Parent.MageSpellFX)
+local MageFX = require(script.Parent.VFX.MageFX)
 local WarriorFX = require(script.Parent.VFX.WarriorFX)
 local ArcherFX = require(script.Parent.VFX.ArcherFX)
 local HitMarkers = require(script.Parent.HitMarkers)
@@ -595,6 +596,9 @@ local function drawArea(payload: { [string]: any })
 	end
 	if MageSpellFX.drawsArea(payload) then
 		return -- the Cold Burst has its own look
+	end
+	if MageFX.owns(payload.attacker, payload.actionId) then
+		return -- MageFX draws the Mage's picked areas (MG7 well, MG8 meteor): no pre-toolkit flat disc
 	end
 	local position, radius, duration = payload.position, payload.radius, payload.duration
 	if typeof(position) ~= "Vector3" or type(radius) ~= "number" or type(duration) ~= "number" then

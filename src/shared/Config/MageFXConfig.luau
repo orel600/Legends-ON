@@ -131,6 +131,8 @@ local MageFXConfig = {
 		MG9 = { Windup = 103899033984889, Hit = 99629341739383, HitAt = { 3.77 } }, -- MG9_windup_v2, MG9_hit_v1
 	} :: { [string]: { Windup: number, Hit: number, HitAt: { number } } },
 	SoundVolume = 0.9,
+	-- per move, on top of SoundVolume: MG6 +8 dB (x2.5, QUINN 12-04: ~8 dB under the set in game)
+	SoundGains = { MG6 = 2.5 } :: { [string]: number },
 	SoundRange = 80,
 
 	-- graphics tiers (SavedQualityLevel; Automatic: phones count as AutomaticPhone). Low: no ghosts, no

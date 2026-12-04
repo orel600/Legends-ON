@@ -300,7 +300,9 @@ local function newLayer(data: DataLayer, tint: Color3): LayerState
 	holder.Parent = fxFolder()
 	local gui = Instance.new("BillboardGui")
 	gui.LightInfluence = 0
-	gui.AlwaysOnTop = false
+	-- over the scene, like every other class's sample sheets (QUINN 12-04: with the 3D depth test the
+	-- floor and bodies hid the rings at her feet, the frost dome and most of the sheets)
+	gui.AlwaysOnTop = true
 	gui.MaxDistance = Cfg.MaxDistance
 	gui.ResetOnSpawn = false
 	gui.Enabled = false
@@ -376,7 +378,7 @@ end
 
 -- SOUND, LIGHT, SCREEN -----------------------------------------------------------------------------------
 
-local function sound(id: number, at: Vector3)
+local function sound(id: number, at: Vector3, gain: number?)
 	if id <= 0 then
 		return
 	end
@@ -385,7 +387,7 @@ local function sound(id: number, at: Vector3)
 	holder.Parent = workspace.Terrain
 	local s = Instance.new("Sound")
 	s.SoundId = `rbxassetid://{id}`
-	s.Volume = Cfg.SoundVolume
+	s.Volume = Cfg.SoundVolume * (gain or 1)
 	s.RollOffMaxDistance = Cfg.SoundRange
 	s.Parent = holder
 	s:Play()
@@ -784,7 +786,7 @@ local function step(cast: Cast, dt: number)
 			if i > cast.soundIndex and before < at and tau >= at then
 				cast.soundIndex = i
 				if not cast.quiet then
-					sound(sounds.Hit, cast.targetPoint or cast.casterStart)
+					sound(sounds.Hit, cast.targetPoint or cast.casterStart, Cfg.SoundGains[cast.move.Key])
 				end
 			end
 		end
@@ -884,7 +886,7 @@ local function begin(caster: Model, actionId: string, move: Move, aim: Vector3?,
 			cast.layers[name] = newLayer(layer, tint)
 		end
 		if sounds then
-			sound(sounds.Windup, cast.casterStart) -- every cast (each combo step) winds up on its own
+			sound(sounds.Windup, cast.casterStart, Cfg.SoundGains[cast.move.Key]) -- every cast (each combo step) winds up on its own
 		end
 	end
 	casts[caster] = cast
