@@ -84,7 +84,7 @@ export type Cast = {
 	wall: BasePart?,
 	layers: { [string]: LayerState },
 	hitIndex: number,
-	soundHit: boolean,
+	soundIndex: number, -- the last of the move's hit sounds played (Cfg.Sounds HitAt)
 	ghostAt: number,
 	ghostParts: { BasePart },
 	body: Body,
@@ -92,6 +92,7 @@ export type Cast = {
 	track: AnimationTrack?, -- the attack clip playing this cast (from its phases)
 	bodyClip: AnimationTrack?, -- set once that clip is ARI's sample clip: it carries the body (Cfg.Clip)
 	rootMoved: Vector3, -- how far the clip's root path has moved her so far (local player only)
+	rootStarted: boolean,
 	bodyOff: boolean, -- interrupted after the strike: no more body motion or hiding
 	quiet: boolean, -- a look (addLook) took the cast: no sheets, no sounds
 	done: boolean,
@@ -580,6 +581,12 @@ local function applyClipRoot(cast: Cast, track: AnimationTrack, root: BasePart)
 		return
 	end
 	local want = (cast.right * r[1] - cast.fwd * r[2]) * Cfg.Clip.RootScale
+	if not cast.rootStarted then
+		-- the cast joins the clip where it is (a combo's 2nd step, a release after its charge): from here
+		cast.rootStarted = true
+		cast.rootMoved = want
+		return
+	end
 	local delta = want - cast.rootMoved
 	if delta.Magnitude > 0.001 then
 		cast.rootMoved = want
@@ -743,7 +750,7 @@ local function step(cast: Cast, dt: number)
 			tau = math.min(tau + dt * rate, move.Sync - 1 / FPS)
 		end
 	else
-		tau += dt
+		tau += dt * (move.AfterRate or Cfg.AfterStrikeRate)
 		local hold = move.Hold
 		if hold and tau >= hold[2] and cast.wall and cast.wall.Parent then
 			tau -= hold[2] - hold[1] -- the wall still stands: loop its standing frames
@@ -751,7 +758,9 @@ local function step(cast: Cast, dt: number)
 	end
 	local before = cast.tau
 	cast.tau = tau
-	local clipPlaying = cast.bodyClip ~= nil and (cast.bodyClip :: AnimationTrack).IsPlaying
+	-- a whole-move clip outlives the sample's end (20% slower): the cast lasts while it plays. A combo
+	-- step (To) never does: the clip carries on into the next step's cast.
+	local clipPlaying = move.To == nil and cast.bodyClip ~= nil and (cast.bodyClip :: AnimationTrack).IsPlaying
 	if tau >= cast.to and not clipPlaying then
 		finish(cast)
 		return
@@ -770,10 +779,14 @@ local function step(cast: Cast, dt: number)
 		end
 	end
 	local sounds = Cfg.Sounds[cast.key]
-	if sounds and not cast.soundHit and before < sounds.HitAt and tau >= sounds.HitAt then
-		cast.soundHit = true
-		if not cast.quiet then
-			sound(sounds.Hit, cast.targetPoint or cast.casterStart)
+	if sounds then
+		for i, at in sounds.HitAt do
+			if i > cast.soundIndex and before < at and tau >= at then
+				cast.soundIndex = i
+				if not cast.quiet then
+					sound(sounds.Hit, cast.targetPoint or cast.casterStart)
+				end
+			end
 		end
 	end
 
@@ -831,7 +844,7 @@ local function begin(caster: Model, actionId: string, move: Move, aim: Vector3?,
 		wall = nil,
 		layers = {},
 		hitIndex = 0,
-		soundHit = false,
+		soundIndex = 0,
 		ghostAt = 0,
 		ghostParts = ghostPartsOf(caster, body),
 		body = body,
@@ -839,6 +852,7 @@ local function begin(caster: Model, actionId: string, move: Move, aim: Vector3?,
 		track = nil,
 		bodyClip = nil,
 		rootMoved = Vector3.zero,
+		rootStarted = false,
 		bodyOff = false,
 		quiet = false,
 		done = false,
@@ -850,8 +864,12 @@ local function begin(caster: Model, actionId: string, move: Move, aim: Vector3?,
 		end
 	end
 	local sounds = Cfg.Sounds[move.Key]
-	if sounds and sounds.HitAt < from then
-		cast.soundHit = true
+	if sounds then
+		for i, at in sounds.HitAt do
+			if at < from then
+				cast.soundIndex = i
+			end
+		end
 	end
 	for _, look in looks[move.Key] or {} do
 		local ok, took = pcall(look, cast)
@@ -865,8 +883,8 @@ local function begin(caster: Model, actionId: string, move: Move, aim: Vector3?,
 		for name, layer in data.Layers do
 			cast.layers[name] = newLayer(layer, tint)
 		end
-		if sounds and from == 0 then
-			sound(sounds.Windup, cast.casterStart)
+		if sounds then
+			sound(sounds.Windup, cast.casterStart) -- every cast (each combo step) winds up on its own
 		end
 	end
 	casts[caster] = cast

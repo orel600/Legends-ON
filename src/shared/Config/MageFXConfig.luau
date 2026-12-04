@@ -21,6 +21,7 @@ export type Move = {
 	Target: string?, -- where the target layer goes: "Hit" | "Area" | "Wall" | "Cold" | "Arrival" | "Aim"
 	CasterFixed: boolean?, -- the caster layer stays where the cast began (the blink's departure)
 	Hold: { number }?, -- {from, to} sample seconds looped while the wall stands, then the rest plays
+	AfterRate: number?, -- the pace after the strike (default AfterStrikeRate)
 }
 
 local MageFXConfig = {
@@ -28,20 +29,27 @@ local MageFXConfig = {
 
 	-- action id -> move. A move plays only when every sheet of its layers has an uploaded image id
 	-- (MageFXData); until then the old look stays (no move is ever left without an effect).
+	-- MageWall / MageCollapse are charged: their clip (and the cast) starts at the release's Windup
+	-- marker (ARI's clip seconds / 1.2), so From skips the sample's charge part.
 	Moves = {
 		MageCombo1 = { Key = "MG1", From = 0, To = 1.15, Sync = 0.75 } :: Move,
 		MageCombo2 = { Key = "MG1", From = 1.15, Sync = 1.3 } :: Move,
-		MageWall = { Key = "MG2", Sync = 1.1, Target = "Wall", Hold = { 1.4, 2.15 } } :: Move,
-		MageCold = { Key = "MG3", Sync = 0.7, Target = "Cold" } :: Move,
-		MageCollapse = { Key = "MG4", Sync = 1.4 } :: Move,
+		MageWall = { Key = "MG2", From = 0.8, Sync = 1.1, Target = "Wall", Hold = { 1.4, 2.15 } } :: Move,
+		MageCold = { Key = "MG3", Sync = 0.7, Target = "Cold", AfterRate = 0.7 } :: Move,
+		MageCollapse = { Key = "MG4", From = 1.14, Sync = 1.4 } :: Move,
 		MageBlink = { Key = "MG5", Sync = 0.62, Target = "Arrival", CasterFixed = true } :: Move,
 		ClassMageMissiles = { Key = "MG6", Sync = 0.95, Target = "Hit" } :: Move,
-		ClassMageWell = { Key = "MG7", Sync = 0.75, SyncDelay = 0.3, Target = "Area" } :: Move,
+		ClassMageWell = { Key = "MG7", Sync = 0.75, SyncDelay = 0.3, Target = "Area", AfterRate = 0.7 } :: Move,
 		ClassMageMeteor = { Key = "MG8", Sync = 1.7, SyncDelay = 1.0, Target = "Area" } :: Move,
 		-- MG9 Rune Prison: rendered and wired, but no skill and no button (kit size A, docs/concept/
 		-- kit-size-per-class.md). Ready for kit B/C: give a skill this id and it plays.
 		ClassMagePrison = { Key = "MG9", Sync = 1.0, Target = "Aim" } :: Move,
 	} :: { [string]: Move },
+
+	-- After the strike the effect plays at this pace (sample seconds per second). ARI's clips are 20%
+	-- slower than the sample (Orel 4.12: longer, more natural), so the effects follow them: 1 / 1.2. The
+	-- hero effects (MG3 cold burst, MG7 well) get more screen time (AfterRate on the move).
+	AfterStrikeRate = 1 / 1.2,
 
 	-- The sample's target sits this far ahead of the caster (studs) when the game has no point yet.
 	FallbackTargetStuds = 8.6,
@@ -108,18 +116,19 @@ local MageFXConfig = {
 	Light = { Enabled = true, Color = Color3.fromHex("BFEAFF"), Brightness = 4, Range = 16, Seconds = 0.35 },
 
 	-- Picked sounds (art/audio/picked-attacks, decisions in /mnt/project-files/sfx-picked/final): the
-	-- wind-up at the cast, the hit at HitAt (sample seconds). Ids: LegendsOn group audio (art/import/mage-fx-ids.json).
+	-- wind-up at each cast (each combo step), a hit at every HitAt (sample seconds; MG1: one per combo
+	-- step, same sound and volume). Ids: LegendsOn group audio (art/import/mage-fx-ids.json).
 	Sounds = {
-		MG1 = { Windup = 99490359013266, Hit = 114269470231156, HitAt = 1.3 }, -- MG1_windup_v3, MG1_hit_v3
-		MG2 = { Windup = 135808766132025, Hit = 113433633628407, HitAt = 1.1 }, -- MG2_windup_v1, MG2_hit_v3
-		MG3 = { Windup = 106269236835758, Hit = 99275828221215, HitAt = 0.7 }, -- MG3_windup_v2, MG3_hit_v1
-		MG4 = { Windup = 100757868148964, Hit = 127477280725959, HitAt = 1.4 }, -- MG4_windup_v3, MG4_hit_v1
-		MG5 = { Windup = 117179457627915, Hit = 106366219746143, HitAt = 0.87 }, -- MG5_windup_v1, MG5_hit_v2
-		MG6 = { Windup = 109170592770769, Hit = 139527204117557, HitAt = 1.77 }, -- MG6_windup_v3, MG6_hit_v1
-		MG7 = { Windup = 87735886763787, Hit = 137334356393316, HitAt = 3.0 }, -- MG7_windup_v2, MG7_hit_v1
-		MG8 = { Windup = 100462309520448, Hit = 117756360200742, HitAt = 1.7 }, -- MG8_windup_v3, MG8_hit_v1
-		MG9 = { Windup = 103899033984889, Hit = 99629341739383, HitAt = 3.77 }, -- MG9_windup_v2, MG9_hit_v1
-	} :: { [string]: { Windup: number, Hit: number, HitAt: number } },
+		MG1 = { Windup = 99490359013266, Hit = 114269470231156, HitAt = { 0.75, 1.3 } }, -- MG1_windup_v3, MG1_hit_v3
+		MG2 = { Windup = 135808766132025, Hit = 113433633628407, HitAt = { 1.1 } }, -- MG2_windup_v1, MG2_hit_v3
+		MG3 = { Windup = 106269236835758, Hit = 99275828221215, HitAt = { 0.7 } }, -- MG3_windup_v2, MG3_hit_v1
+		MG4 = { Windup = 100757868148964, Hit = 127477280725959, HitAt = { 1.4 } }, -- MG4_windup_v3, MG4_hit_v1
+		MG5 = { Windup = 117179457627915, Hit = 106366219746143, HitAt = { 0.87 } }, -- MG5_windup_v1, MG5_hit_v2
+		MG6 = { Windup = 109170592770769, Hit = 139527204117557, HitAt = { 1.77 } }, -- MG6_windup_v3, MG6_hit_v1
+		MG7 = { Windup = 87735886763787, Hit = 137334356393316, HitAt = { 3.0 } }, -- MG7_windup_v2, MG7_hit_v1
+		MG8 = { Windup = 100462309520448, Hit = 117756360200742, HitAt = { 1.7 } }, -- MG8_windup_v3, MG8_hit_v1
+		MG9 = { Windup = 103899033984889, Hit = 99629341739383, HitAt = { 3.77 } }, -- MG9_windup_v2, MG9_hit_v1
+	} :: { [string]: { Windup: number, Hit: number, HitAt: { number } } },
 	SoundVolume = 0.9,
 	SoundRange = 80,
 
