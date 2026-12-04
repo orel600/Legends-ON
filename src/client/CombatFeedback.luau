@@ -26,6 +26,7 @@ local CharacterAnimator = require(script.Parent.CharacterAnimator)
 local StormrendFX = require(script.Parent.StormrendFX)
 local MageSpellFX = require(script.Parent.MageSpellFX)
 local WarriorFX = require(script.Parent.VFX.WarriorFX)
+local HitMarkers = require(script.Parent.HitMarkers)
 
 local ClientConfig = CombatConfig.Client
 
@@ -42,49 +43,20 @@ end
 -- One flash highlight per model: a new hit re-arms it instead of stacking another (no solid red).
 local flashes: { [Model]: { highlight: Highlight, untilTime: number } } = {}
 
--- A model showing a state or a tell: the red flash would cover it (two Highlights on one model),
--- so it is skipped there; the damage number still shows. DANA tuning-v1-3.
-local MARKER_STATUSES = { "Frozen", "Marked", "WeakPoint", "GuardBroken", "StaggerConvert", "Staggered" }
-local telling: { [Model]: number } = {} -- windup tells running (os.clock end)
-
-local function hasMarker(model: Model): boolean
-	local tellEnd = telling[model]
-	if tellEnd and os.clock() < tellEnd then
-		return true
-	end
-	local now = workspace:GetServerTimeNow()
-	for _, status in MARKER_STATUSES do
-		local untilTime = model:GetAttribute(`{status}Until`)
-		if type(untilTime) == "number" and untilTime > now then
-			return true
-		end
-	end
-	local state = model:GetAttribute(CombatConfig.ActionStateAttribute)
-	return state == "Frozen" or state == "Stunned" or state == "KnockedDown"
-end
-
+-- A model showing a state or a tell keeps it (HitMarkers.covered): no flash, the damage number still
+-- shows. A night fill Highlight is flashed through instead of stacking a second Highlight.
 local function flash(model: Model)
-	if hasMarker(model) then
+	if HitMarkers.covered(model) then
 		return
 	end
-	-- A night fill Highlight already on this character: flash THROUGH it (recolour, then restore)
-	-- instead of stacking a second Highlight.
-	local fill = model:FindFirstChild("NightFill", true)
-	if fill and fill:IsA("Highlight") then
-		local restoreColor, restoreFill = fill.FillColor, fill.FillTransparency
-		if fill:GetAttribute("Flashing") then
-			return
-		end
-		fill:SetAttribute("Flashing", true)
-		fill.FillColor = ClientConfig.FlashColor
-		fill.FillTransparency = ClientConfig.FlashFillTransparency
-		task.delay(ClientConfig.FlashSeconds, function()
-			if fill.Parent then
-				fill.FillColor = restoreColor
-				fill.FillTransparency = restoreFill
-				fill:SetAttribute("Flashing", nil)
-			end
-		end)
+	if
+		HitMarkers.flashThroughFill(
+			model,
+			ClientConfig.FlashColor,
+			ClientConfig.FlashFillTransparency,
+			ClientConfig.FlashSeconds
+		)
+	then
 		return
 	end
 	local entry = flashes[model]
@@ -391,11 +363,10 @@ end
 -- warning is readable in the dark before animations exist. Reuses the CreatureRim highlight when
 -- there is one (no extra highlights), else a short-lived one.
 local function windupTell(attacker: Model, seconds: number)
-	telling[attacker] = os.clock() + seconds
+	local untilClock = os.clock() + seconds
+	HitMarkers.tell(attacker, untilClock)
 	task.delay(seconds + 0.05, function()
-		if telling[attacker] and os.clock() >= telling[attacker] then
-			telling[attacker] = nil
-		end
+		HitMarkers.untell(attacker, untilClock)
 	end)
 	local tell = ArenaConfig.Readability.WindupTell
 	local highlight = attacker:FindFirstChild("CreatureRim")

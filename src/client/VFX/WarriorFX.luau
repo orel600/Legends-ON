@@ -32,6 +32,7 @@ local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
 local CharacterAnimator = require(script.Parent.Parent.CharacterAnimator)
 local HeroPose = require(script.Parent.Parent.HeroPose)
+local HitMarkers = require(script.Parent.Parent.HitMarkers)
 local Flipbook = require(script.Parent.WarriorFlipbook)
 local FlipCfg = require(ReplicatedStorage.Shared.Config.WarriorFlipbookConfig)
 local Layers = require(script.Parent.WarriorLayers)
@@ -680,6 +681,11 @@ local function hitFlash(spec: any, target: Instance?)
 	local seconds = spec.Seconds / timeScale()
 	local tint = if spec.Color then color(spec.Color) else Cfg.Colors.Core
 	local fill = spec.FillTransparency or 0.2
+	-- a Frozen / Staggered / stunned model or a creature's windup tell keeps its marker look, and a
+	-- NightFill is flashed through, as CombatFeedback's flash does (no second Highlight over them)
+	if HitMarkers.covered(model) or HitMarkers.flashThroughFill(model, tint, fill, seconds) then
+		return
+	end
 	local entry = flashOf[model]
 	if not entry or not entry.highlight.Parent then
 		local highlight = Instance.new("Highlight")
