@@ -8,6 +8,7 @@
 //  POST   bloom / contrast / blur / chromatic aberration / tint + one light; animated 3D camera per move
 // Class colour: sapphire blue + white (default set "sapphire"). Styles: A frost glass, B starfall, C spirit wind.
 import { buildBow, VARIANTS } from './bow.js';
+import { buildArrow, ARROWS as ARROW_KINDS } from './arrow.js';
 const BOW_SCALE = .78; // world size: ~3.5 tall on a 5.5 rig
 let E; // engine API
 const ways = {
@@ -36,15 +37,18 @@ function placeWeapons(o, api) {
   [[top, pull], [pull, bot]].forEach(([a, b], i) => { const c = stringLine[i]; c.position.copy(a).add(b).multiplyScalar(.5); c.scale.set(1, Math.max(.01, a.distanceTo(b)), 1); c.quaternion.setFromUnitVectors(V(0, 1, 0), b.clone().sub(a).normalize()) });
   arch.nock = o.draw > .05 && o.nock !== false ? { tail: pull.clone(), dir: aimDir.clone() } : null;
 }
-const BOWS = {}; let BOWK = 'A';
+const BOWS = {}; let BOWK = 'C';
 function installBow() {
   const w = E.hero.weapons[0]; if (!w || BOW) return;
   for (const c of w.grp.children) c.visible = false; // hide the old bow FBX
   const glow = new E.THREE.MeshStandardMaterial({ color: 0x0b1030, roughness: .4, metalness: .2, emissive: 0x3f6bff, emissiveIntensity: 1.2, flatShading: true });
   for (const k of Object.keys(VARIANTS)) { BOWS[k] = buildBow(E.THREE, { variant: k, glow }); BOWS[k].group.scale.setScalar(BOW_SCALE); BOWS[k].group.visible = false; w.grp.add(BOWS[k].group) }
-  w.mats = [glow]; w.base = .6; setBow(BOWK);
+  w.mats = [glow]; w.base = .6; setBow(BOWK); ARROW_GLOW = glow; setArrow(ARROWK);
 }
 function setBow(k) { BOWK = k; for (const [kk, b] of Object.entries(BOWS)) b.group.visible = kk === k; BOW = BOWS[k] }
+let ARROWK = 'A', ARROW_GLOW = null;
+function setArrow(k) { ARROWK = k; if (!ARROW_GLOW) return; E.setArrowModel(() => { const a = buildArrow(E.THREE, { variant: k, glow: ARROW_GLOW }).group; a.scale.setScalar(.9); return a }) }
+const arrowOptions = { cur: () => ARROWK, set: setArrow, list: Object.entries(ARROW_KINDS).map(([k, v]) => [k, 'חץ ' + k + ': ' + v.he]) };
 const bowOptions = { cur: () => BOWK, set: setBow, list: Object.entries(VARIANTS).map(([k, v]) => [k, 'קשת ' + k + ': ' + v.he]) };
 function nockDraw() { if (arch.nock) E.arrowAt(arch.nock.tail.clone().addScaledVector(arch.nock.dir, -.1), arch.nock.dir, 1) }
 const bowTip = () => arch.nock ? arch.nock.tail.clone().addScaledVector(arch.nock.dir, 1.7) : E.wpt(0, 0, 0, .3);
@@ -401,4 +405,4 @@ const INFO = [
   { id: 'AR8', name: 'סערת חצים', kit: 'Arrow Storm (רמה 30)', desc: 'מערבולת ענקית מסתובבת מעל האזור. חצים יורדים בספירלה, כפול על המסומנים, ובסוף חץ ענק נופל מהעין של הסערה.' },
 ];
 const STYLES = { A: ['זכוכית כפור', 'גבישי קרח אמיתיים בתלת-ממד שמשקפים אור, קוצים שחורים, וגבישים שנשארים על הרצפה.'], B: ['מטר כוכבים', 'רסיסי כוכבים שמתעופפים, כלוב של קווי כוכבים סביב המטרה, ועמודי אור.'], C: ['רוח הנץ', 'ספירלות רוח שמסתובבות סביב החץ ועולות מהמטרה, משפכי רוח, ונוצות.'] };
-export default { key: 'archer', he: 'הקשת', weapons: [{ key: 'bow', scale: 2.1, rough: .5, metal: .3, base: .1 }], placeWeapons, idlePose, aura, windup, pals, ways, defaultWay: 'sapphire', camZoom: 0, bowOptions, MOVES, HITS, INFO, STYLES, setup, glowCell: 3 };
+export default { key: 'archer', he: 'הקשת', weapons: [{ key: 'bow', scale: 2.1, rough: .5, metal: .3, base: .1 }], placeWeapons, arrowOptions, idlePose, aura, windup, pals, ways, defaultWay: 'sapphire', camZoom: 0, bowOptions, MOVES, HITS, INFO, STYLES, setup, glowCell: 3 };

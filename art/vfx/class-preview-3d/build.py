@@ -7,7 +7,7 @@ CH = os.path.join(REPO, 'assets/char')
 CLS = {
  'archer': dict(he='הקשת', title='Archer FX options', accent='#1f4bff', accent2='#7fa6ff', bg='#04050b', panel='#0b0e1a', line='#1c2340', set=('archer/armor_wildwatch', 'Wildwatch'),
    weapons={'bow': 'archer/char_archer_bow.fbx', 'arrow': 'archer/char_archer_arrow.fbx'}, n=8,
-   lead='הקשת, גרסה 3: 3 קשתות חדשות לבחירה, וכל מתקפה בנויה מכמה מכניקות (טעינה, פיצול, חדירה, ריקושט, משיכה, מלכודת, אזור ומכה סופית), עם אפקטים בתלת-ממד אמיתי ומצלמה שזזה. הצבע של הקשת: כחול ספיר עם לבן.'),
+   lead='הקשת, גרסה 3: קשת הדרקון שבחרת, ו-3 חיצים לבחירה, וכל מתקפה בנויה מכמה מכניקות (טעינה, פיצול, חדירה, ריקושט, משיכה, מלכודת, אזור ומכה סופית), עם אפקטים בתלת-ממד אמיתי ומצלמה שזזה. הצבע של הקשת: כחול ספיר עם לבן.'),
  'mage': dict(he='המכשף', title='Mage FX options', accent='#5d6b80', accent2='#e6f4ff', bg='#040507', panel='#0d0f14', line='#232836', set=('mage/armor_starmantle', 'Starmantle'),
    weapons={'staff': 'mage/char_mage_staff.fbx'}, n=8,
    lead='המכשף: הצבע שלו הוא לבן קר עם שחור, כדי שלא יתבלבל עם הסגול של הטנק, התכלת של הלוחם והכחול של הקשת. לכל מהלך שלושה סגנונות באותו צבע.'),
@@ -20,7 +20,7 @@ b64 = lambda p: base64.b64encode(open(p, 'rb').read()).decode()
 TPL = open(os.path.join(HERE, 'page_tpl.html'), encoding='utf8').read()
 for key, c in CLS.items():
     d = os.path.join(OUT, key); os.makedirs(os.path.join(d, 'tex'), exist_ok=True); os.makedirs(os.path.join(d, 'a'), exist_ok=True); os.makedirs(os.path.join(d, 'v'), exist_ok=True)
-    for f in ['engine.js', 'page.js', key + '.js'] + (['bow.js'] if key == 'archer' else []): shutil.copy(os.path.join(HERE, f), d)
+    for f in ['engine.js', 'page.js', key + '.js'] + (['bow.js', 'arrow.js'] if key == 'archer' else []): shutil.copy(os.path.join(HERE, f), d)
     for t in TEX: shutil.copy(os.path.join(HERE, 'tex', t + '.png'), os.path.join(d, 'tex'))
     js = ['window.RIG_B64=' + json.dumps(b64(os.path.join(CH, key, f'char_{key}_rig.fbx'))) + ';']
     for k, p in c['weapons'].items(): js.append(f'window.W_{k}=' + json.dumps(b64(os.path.join(CH, p))) + ';')
@@ -50,7 +50,17 @@ for key, c in CLS.items():
             for ext in ('mp4', 'jpg'):
                 if os.path.exists(os.path.join(BV, 'BOW-%s.%s' % (k, ext))): shutil.copy(os.path.join(BV, 'BOW-%s.%s' % (k, ext)), d)
             cards += '<figure class="card"><video src="BOW-%s.mp4" poster="BOW-%s.jpg" autoplay loop muted playsinline style="width:100%%;aspect-ratio:1/1;display:block;background:#07080d;object-fit:cover"></video><figcaption class="cap"><b>קשת %s</b><div><h3>%s</h3><p>%s</p></div></figcaption></figure>' % (k, k, k, names[k][0], names[k][1])
-        extra = '<section class="box"><h2>3 קשתות חדשות לבחירה</h2><p class="note">גדולות ועבות, בערך שלושה רבעים מגובה הדמות. החוט עומד רחוק מהעץ, מאחורי הידית לכיוון הקשתית. כולן עד 1,750 משולשים, בתקציב של טלפון. בחר קשת גם בכפתורים למטה כדי לראות אותה על הדמות.</p><div class="grid">' + cards + '</div></section>\n'
+        extra = '<section class="box"><h2>הקשת: בחרת C, דרקון</h2><p class="note">גדולות ועבות, בערך שלושה רבעים מגובה הדמות. החוט עומד רחוק מהעץ, מאחורי הידית לכיוון הקשתית. כולן עד 1,750 משולשים, בתקציב של טלפון. בחר קשת גם בכפתורים למטה כדי לראות אותה על הדמות.</p><div class="grid">' + cards + '</div></section>\n'
+        AV = '/tmp/claude-0/cls/arrowout'
+        anames = {'A': ('ניב', 'ראש ניב דרקון מעוקל עם קוץ אחורי, פס זוהר לאורך החץ ושלוש נוצות פלדה.'),
+                  'B': ('רסיס', 'ראש קריסטל ארוך שזוהר, טבעת טפרים מפלדה ונוצות אנרגיה זוהרות.'),
+                  'C': ('קוץ', 'ראש רחב ושחור עם שוליים זוהרים, קוצים לאורך החץ ונוצות פלדה מכופפות.')}
+        acards = ''
+        for k in 'ABC':
+            for ext in ('mp4', 'jpg'):
+                if os.path.exists(os.path.join(AV, 'ARROW-%s.%s' % (k, ext))): shutil.copy(os.path.join(AV, 'ARROW-%s.%s' % (k, ext)), d)
+            acards += '<figure class="card"><video src="ARROW-%s.mp4" poster="ARROW-%s.jpg" controls loop playsinline preload="metadata" style="width:100%%;aspect-ratio:16/10;display:block;background:#07080d"></video><figcaption class="cap"><b>חץ %s</b><div><h3>%s</h3><p>%s</p></div></figcaption></figure>' % (k, k, k, anames[k][0], anames[k][1])
+        extra += '<section class="box"><h2>3 חיצים לבחירה, לקשת הדרקון</h2><p class="note">כל סרטון: קודם החץ מסתובב, ואז יריה מהקשת עם שובל ופגיעה (עם סאונד). ליבה שחורה, שוליים בצבע הסט. 200 עד 270 משולשים לחץ, בתקציב של טלפון. אפשר גם להחליף חץ על הדמות בכפתורים למטה.</p><div class="grid">' + acards + '</div></section>\n'
     html = html.replace('{{EXTRA}}', extra)
     for k, v in {'TITLE': c['title'], 'HE': c['he'], 'ACCENT': c['accent'], 'ACCENT2': c['accent2'], 'BG': c['bg'], 'PANEL': c['panel'], 'LINE': c['line'], 'LEAD': c['lead'], 'N': str(c['n']), 'KEY': key, 'ASSETS': json.dumps(assets)}.items(): html = html.replace('{{' + k + '}}', v)
     open(os.path.join(d, 'index.html'), 'w', encoding='utf8').write(html)

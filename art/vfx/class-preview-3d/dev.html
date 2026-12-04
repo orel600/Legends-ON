@@ -15,6 +15,6 @@ if(Q2.get('armour')){const S={archer:['archer/armor_wildwatch','Wildwatch'],mage
  const mj=await (await fetch('ac/'+S[0]+'/Set_'+S[1]+'_mounts.json')).json(); const items=[...new Set(Object.values(mj.pieces).map(p=>p.item))];
  const files={}; for(const it of mj.tiers['3']) files[it]='ac/'+S[0]+'/Set_'+S[1]+'_'+it+'.fbx';
  const n=await E.loadArmour(files, mj.pieces, cls.ways, cls.glowCell); console.log('armour pieces',n); E.setArmour(Q2.get('armour')==='1'?cls.defaultWay:Q2.get('armour')); window.ARM=mj}
-if(Q2.get('bow')&&cls.bowOptions) cls.bowOptions.set(Q2.get('bow'));
+if(Q2.get('bow')&&cls.bowOptions) cls.bowOptions.set(Q2.get('bow'));if(Q2.get('arrow')&&cls.arrowOptions) cls.arrowOptions.set(Q2.get('arrow'));
 document.body.classList.add('ready'); document.title='ready';
 </script></body></html>

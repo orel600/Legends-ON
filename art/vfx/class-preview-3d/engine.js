@@ -198,6 +198,8 @@ function chain(p0, p1, sag, t) { const d = p1.clone().sub(p0), L = d.length(); c
 
 /* ---------------- arrows (the archer's real arrow mesh, pooled) ---------------- */
 const ARROWS = []; let arrowN = 0, arrowSrc = null;
+// swap every pooled arrow for a new model (make() returns a fresh Group: tail at origin, pointing +Z)
+function setArrowModel(make) { for (const g of ARROWS) { for (const c of [...g.children]) g.remove(c); g.add(make()) } if (!arrowSrc) arrowSrc = true }
 function arrowAt(tail, dir, len = 1) { if (!arrowSrc || arrowN >= ARROWS.length) return null; const a = ARROWS[arrowN++]; a.visible = true; a.position.copy(tail); a.quaternion.setFromUnitVectors(V(0, 0, 1), dir.clone().normalize()); a.scale.setScalar(len); a.updateMatrixWorld(true); return a }
 
 /* ---------------- hero (the class rig from the game) ---------------- */
@@ -405,6 +407,6 @@ export function renderIdle(st, t, ctx2d, orbit = 0, dist = 11.5) {
   cam.position.set(Math.sin(an) * dist, 3.9, Math.cos(an) * dist); cam.lookAt(0, 2.6, 0); cam.updateMatrixWorld(true);
   flushFrame(); composer.render(); const c = ctx2d.canvas; ctx2d.drawImage(renderer.domElement, 0, 0, c.width, c.height); return partCount;
 }
-const API = { THREE, scene, pool, V, C, TAU, clamp, lerp, eo, ei, eio, sm, win, kf, rng, get PAL() { return PAL }, P, post, burst, ring, trail, beam, sphere, pillar, decal, rock, rockBurst, slab, thorn, chain, darkCore, crunch, arrowAt, enemy, enemies, poseHero, hand, heroFwd, heroRight, placeWeapon, wpt, hero, boneW, screenOf, cam, addParts: n => { partCount += n } };
+const API = { THREE, scene, pool, V, C, TAU, clamp, lerp, eo, ei, eio, sm, win, kf, rng, get PAL() { return PAL }, P, post, burst, ring, trail, beam, sphere, pillar, decal, rock, rockBurst, slab, thorn, chain, darkCore, crunch, arrowAt, setArrowModel, enemy, enemies, poseHero, hand, heroFwd, heroRight, placeWeapon, wpt, hero, boneW, screenOf, cam, addParts: n => { partCount += n } };
 export async function init(cls) { await loadAssets(cls); cls.setup(API); setWay(cls.defaultWay); return API }
 export { API, armour, setSparkle };

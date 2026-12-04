@@ -1,0 +1,11 @@
+newmtl ArrowCore
+Kd 0.08 0.086 0.114
+Ke 0 0 0
+
+newmtl ArrowTrim
+Kd 0.76 0.8 0.86
+Ke 0 0 0
+
+newmtl ArrowGlow
+Kd 0.04 0.06 0.19
+Ke 0.25 0.42 1.0
