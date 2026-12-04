@@ -134,6 +134,7 @@ CreatureService.FOLDER_NAME = "Creatures"
 
 local creatures: { [Model]: Creature } = {} -- every creature model still in the world (alive or corpse)
 local diedCallbacks: { DiedCallback } = {}
+local returnedHomeCallbacks: { (model: Model) -> () } = {} -- open-world leash: home again at full health
 local folder: Folder? = nil
 local frozen = false
 
@@ -1246,6 +1247,16 @@ local function endReturn(creature: Creature)
 	if combatant and combatant.alive and not combatant.downed then
 		HealthService.setHealth(creature.model, combatant.maxHealth)
 	end
+	-- Asta 4.12 (PR 237): full health = a fresh fight. Its health phases start over (and the boss
+	-- services reset their own enrage / helper phases through onReturnedHome).
+	if creature.phase > 0 then
+		creature.phase = 0
+		creature.leapOpen = not phaseOpens(creature.def, "EnableLeap")
+		creature.chargeOpen = not phaseOpens(creature.def, "EnableCharge")
+	end
+	for _, callback in returnedHomeCallbacks do
+		task.spawn(callback, creature.model)
+	end
 	creature.pathState = nil
 	creature.progressPosition = creature.root.Position
 	creature.progressAt = os.clock()
@@ -2257,6 +2268,11 @@ function CreatureService.pause(model: Model, seconds: number)
 	if creature.humanoid then
 		stopMoving(creature)
 	end
+end
+
+-- An open-world creature got home after its leash and is back at full health (WaveConfig.LeashReturn).
+function CreatureService.onReturnedHome(callback: (model: Model) -> ())
+	table.insert(returnedHomeCallbacks, callback)
 end
 
 function CreatureService.start()

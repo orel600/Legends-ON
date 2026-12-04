@@ -777,7 +777,9 @@ local function updateBoss()
 	local nextPhase = PHASES[boss.phase + 1]
 	if combatant and nextPhase and combatant.health <= combatant.maxHealth * nextPhase then
 		boss.phase += 1
-		model:SetAttribute(BossCfg.Visual.RoarAttribute, boss.phase)
+		-- a counter, not the phase: after a leash reset the phases start over, and a bump must still change it
+		local roars = model:GetAttribute(BossCfg.Visual.RoarAttribute)
+		model:SetAttribute(BossCfg.Visual.RoarAttribute, (if type(roars) == "number" then roars else 0) + 1)
 		local minions = BossCfg.Minions
 		for i = 1, minionCount do
 			local a = (i / minionCount) * math.pi * 2
@@ -1050,6 +1052,12 @@ function WildEliteService.start()
 
 	WildService.onCampWoke(onCampWoke)
 	HealthService.onDied(onDied)
+	-- Asta 4.12 (PR 237): home again at full health after its leash = its helper phases start over
+	CreatureService.onReturnedHome(function(model: Model)
+		if boss.model == model then
+			boss.phase = 0 -- (the roar attribute is a counter, see below: not reset, so the next bump still roars)
+		end
+	end)
 
 	-- elites and the boss hit harder (their normal attacks and their powers)
 	HealthService.addDamageModifier("wildElite", function(_target, amount, info)

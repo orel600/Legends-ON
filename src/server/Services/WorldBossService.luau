@@ -441,7 +441,12 @@ local function tick()
 	if combatant and nextPhase and combatant.health <= combatant.maxHealth * nextPhase then
 		s.phase += 1
 		-- WildSounds roars on this attribute (same as Gnarlhorn)
-		bossModel:SetAttribute(WildEliteConfig.Boss.Visual.RoarAttribute, s.phase)
+		-- a counter, not the phase: after a leash reset the phases start over, and a bump must still change it
+		local roars = bossModel:GetAttribute(WildEliteConfig.Boss.Visual.RoarAttribute)
+		bossModel:SetAttribute(
+			WildEliteConfig.Boss.Visual.RoarAttribute,
+			(if type(roars) == "number" then roars else 0) + 1
+		)
 		local boss = s.boss :: WorldBossConfig.Boss
 		spawnMinions(boss, root.Position)
 		for _, player in playersNear(root.Position, Cfg.ActiveRange) do
@@ -566,6 +571,12 @@ function WorldBossService.start()
 	s.postponed = 0
 	WildEliteService.setBossBlocked(function()
 		return s.state ~= "Idle"
+	end)
+	-- Asta 4.12 (PR 237): home again at full health after its leash = its helper phases start over
+	CreatureService.onReturnedHome(function(model: Model)
+		if s.model == model then
+			s.phase = 0
+		end
 	end)
 	HealthService.onDamaged(function(target, amount, info)
 		local player = info.attackerPlayer
