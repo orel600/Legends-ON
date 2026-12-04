@@ -23,11 +23,11 @@
 </Properties></Item>
 <Item class="MeshPart" referent="RBX_SG_0002"><Properties>
 <string name="Name">Boot_L</string>
-<Content name="MeshId"><url>rbxassetid://115034341887205</url></Content>
+<Content name="MeshId"><url>rbxassetid://103607294061087</url></Content>
 <Content name="TextureID"><url>rbxassetid://120662686962216</url></Content>
-<Vector3 name="InitialSize"><X>0.856</X><Y>0.469</Y><Z>1.102</Z></Vector3>
-<Vector3 name="size"><X>0.856</X><Y>0.469</Y><Z>1.102</Z></Vector3>
-<CoordinateFrame name="CFrame"><X>-0.755</X><Y>-2.321</Y><Z>-0.024</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<Vector3 name="InitialSize"><X>1.0686</X><Y>0.7887</Y><Z>1.5171</Z></Vector3>
+<Vector3 name="size"><X>1.0686</X><Y>0.7887</Y><Z>1.5171</Z></Vector3>
+<CoordinateFrame name="CFrame"><X>-0.8135</X><Y>-2.4809</Y><Z>-0.0532</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
 <bool name="Anchored">true</bool>
 <bool name="CanCollide">false</bool>
 <bool name="CanTouch">false</bool>
@@ -41,11 +41,11 @@
 </Properties></Item>
 <Item class="MeshPart" referent="RBX_SG_0003"><Properties>
 <string name="Name">Boot_R</string>
-<Content name="MeshId"><url>rbxassetid://80019916944751</url></Content>
+<Content name="MeshId"><url>rbxassetid://109525910940525</url></Content>
 <Content name="TextureID"><url>rbxassetid://120662686962216</url></Content>
-<Vector3 name="InitialSize"><X>0.856</X><Y>0.469</Y><Z>1.102</Z></Vector3>
-<Vector3 name="size"><X>0.856</X><Y>0.469</Y><Z>1.102</Z></Vector3>
-<CoordinateFrame name="CFrame"><X>0.755</X><Y>-2.321</Y><Z>-0.024</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<Vector3 name="InitialSize"><X>1.0686</X><Y>0.7887</Y><Z>1.5171</Z></Vector3>
+<Vector3 name="size"><X>1.0686</X><Y>0.7887</Y><Z>1.5171</Z></Vector3>
+<CoordinateFrame name="CFrame"><X>0.8135</X><Y>-2.4809</Y><Z>-0.0532</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
 <bool name="Anchored">true</bool>
 <bool name="CanCollide">false</bool>
 <bool name="CanTouch">false</bool>
@@ -131,11 +131,11 @@
 </Properties></Item>
 <Item class="MeshPart" referent="RBX_SG_0008"><Properties>
 <string name="Name">Cape</string>
-<Content name="MeshId"><url>rbxassetid://72033926391427</url></Content>
+<Content name="MeshId"><url>rbxassetid://121077093298738</url></Content>
 <Content name="TextureID"><url>rbxassetid://120662686962216</url></Content>
-<Vector3 name="InitialSize"><X>1.3335</X><Y>2.9</Y><Z>0.3698</Z></Vector3>
-<Vector3 name="size"><X>1.3335</X><Y>2.9</Y><Z>0.3698</Z></Vector3>
-<CoordinateFrame name="CFrame"><X>0</X><Y>0.0997</Y><Z>1.0043</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<Vector3 name="InitialSize"><X>1.3335</X><Y>2.9</Y><Z>0.3634</Z></Vector3>
+<Vector3 name="size"><X>1.3335</X><Y>2.9</Y><Z>0.3634</Z></Vector3>
+<CoordinateFrame name="CFrame"><X>0</X><Y>0.0997</Y><Z>1.0057</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
 <bool name="Anchored">true</bool>
 <bool name="CanCollide">false</bool>
 <bool name="CanTouch">false</bool>
