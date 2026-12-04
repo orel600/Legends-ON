@@ -1786,6 +1786,9 @@ local WaveConfig = {
 		-- flights: after the navmesh erodes 3 studs from each side no stair is left, the path fails and it
 		-- walked straight at the dais wall. The agent radius is capped here (the body still fits a flight).
 		PathAgentRadiusMax = 2, -- BOB, tunable (flights are 6-8 wide)
+		-- MAX 4.12: creatures climbed low arena cover (Room1.Block) instead of walking round it. On: each
+		-- path is first computed without jumps; the jumping path is the fallback when no walk exists.
+		PathPreferWalk = true,
 		-- Leap / non-Charger charge: skipped (the creature walks its path instead) when a wall or step would
 		-- cut the move to less than this (QUINN fix/boss-dais-reach: W10 leapt and charged into the dais
 		-- stairs, cut to 0 each time). Same sweep the move itself uses (MovementService.wallClearance).

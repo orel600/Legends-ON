@@ -46,7 +46,9 @@ type CreatureType = WaveConfig.CreatureType
 type Combatant = HealthService.Combatant
 
 type PathState = {
-	path: Path,
+	path: Path, -- the path whose waypoints are being walked (walkPath, or jumpPath as the fallback)
+	walkPath: Path?, -- AgentCanJump = false: tried first when Ai.PathPreferWalk is on
+	jumpPath: Path, -- AgentCanJump = true
 	waypoints: { PathWaypoint },
 	index: number,
 	goal: Vector3,
@@ -607,12 +609,18 @@ local function computePath(creature: Creature, goal: Vector3, reason: string)
 	local state = creature.pathState
 	if not state then
 		local size = creature.def.BodySize
-		state = {
-			path = PathfindingService:CreatePath({
+		local function newPath(canJump: boolean): Path
+			return PathfindingService:CreatePath({
 				AgentRadius = math.min(math.max(size.X, size.Z) / 2, Ai.PathAgentRadiusMax),
 				AgentHeight = size.Y + creature.def.HeadSize,
-				AgentCanJump = true,
-			}),
+				AgentCanJump = canJump,
+			})
+		end
+		local jumpPath = newPath(true)
+		state = {
+			path = jumpPath,
+			walkPath = if Ai.PathPreferWalk then newPath(false) else nil,
+			jumpPath = jumpPath,
 			waypoints = {},
 			index = 1,
 			goal = goal,
@@ -635,9 +643,27 @@ local function computePath(creature: Creature, goal: Vector3, reason: string)
 	local from = creature.root.Position
 	task.spawn(function()
 		local started = os.clock()
-		local ok = pcall(function()
-			s.path:ComputeAsync(from, goal)
-		end)
+		-- Walk around first (MAX 4.12: creatures hopped onto low arena cover such as Room1.Block instead
+		-- of going round it). Only when no walking path exists does the jumping one run, so ledges and
+		-- jump shortcuts that need a hop are still reached.
+		local ok = false
+		local walkPath = s.walkPath
+		if walkPath then
+			ok = pcall(function()
+				walkPath:ComputeAsync(from, goal)
+			end)
+			if ok and walkPath.Status == Enum.PathStatus.Success then
+				s.path = walkPath
+			else
+				ok = false
+			end
+		end
+		if not ok then
+			s.path = s.jumpPath
+			ok = pcall(function()
+				s.path:ComputeAsync(from, goal)
+			end)
+		end
 		if ok and s.path.Status == Enum.PathStatus.Success then
 			s.waypoints = s.path:GetWaypoints()
 			s.index = math.min(2, #s.waypoints)
