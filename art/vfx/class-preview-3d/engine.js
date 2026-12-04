@@ -11,6 +11,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { makeToon } from './toon.js';
 
 const A = window.CLS_ASSETS; // urls (or names of window globals holding base64)
 const TAU = Math.PI * 2, V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -44,7 +45,7 @@ const CC = new ShaderPass({
   void main(){vec2 uv=vUv;vec2 dd=uv-ctr;float rr=length(dd);uv+=normalize(dd+1e-5)*wob*sin(rr*60.-time*40.)*exp(-rr*4.)*.012;vec2 d=(ctr-uv);vec4 c=vec4(0.);float w=0.;for(int i=0;i<8;i++){float k=float(i)/7.;float ww=1.-k*.6;c+=texture2D(tDiffuse,uv+d*k*blur)*ww;w+=ww;}c/=w;
   if(ca>0.){vec2 o=dd*ca*.04;c.r=mix(c.r,texture2D(tDiffuse,uv+o).r,.8);c.b=mix(c.b,texture2D(tDiffuse,uv-o).b,.8);}
   vec3 col=c.rgb;float l=dot(col,vec3(.299,.587,.114));col=mix(vec3(l),col,sat);col=(col-.16)*con+.16+bri;col=mix(col,col*tint*1.6,tintAmt);col=mix(col,vec3(1.)-clamp(col*1.4,0.,1.),inv);
-  if(look>1.5){/* ANIME: cel bands + ink outlines + speed lines + impact frames */
+  if(look>2.5){/* INK ANIME (old take, look 3): cel bands + ink outlines + speed lines + impact frames */
     col=max(col,0.);float L=dot(col,vec3(.299,.587,.114));float q=L<.2?L:L<.5?.36:L<.8?.66:1.;col=mix(col,col*(q/max(L,1e-3)),.8*step(.2,L));
     float gx=-lu(uv-px)-2.*lu(uv+vec2(-px.x,0.))-lu(uv+vec2(-px.x,px.y))+lu(uv+vec2(px.x,-px.y))+2.*lu(uv+vec2(px.x,0.))+lu(uv+px);
     float gy=-lu(uv-px)-2.*lu(uv+vec2(0.,-px.y))-lu(uv+vec2(px.x,-px.y))+lu(uv+vec2(-px.x,px.y))+2.*lu(uv+vec2(0.,px.y))+lu(uv+px);
@@ -357,14 +358,18 @@ function warp(id, t) { let d = 0; for (const [h, b] of CLS.HITS[id]) { const fz 
    The same move code, poses, camera and timing run in every look; only how the layers are drawn changes.
    classic: flat Neon parts (two hard brightness steps, hard-edged particles), no bloom or grading, sky + grey baseplate.
    anime: cel bands on every effect layer (dark cut, colour band, white-hot core), ink outlines, speed lines, 1-2 impact frames per hit. */
-const LOOK = { mode: 0 }; const LU = { value: 0 };
+const LOOK = { mode: 0 }; let TOON = null; const LMAIN = { value: new THREE.Color('#ffffff') }; const LU = { value: 0 };
 const LOOKFN = `
-uniform float uLook;
+uniform float uLook;uniform vec3 uMain;
 vec4 lookFx(vec4 c){ if(uLook<.5) return c; float l=max(max(c.r,c.g),c.b); vec3 h=l>1e-4?c.rgb/l:vec3(0.); bool op=c.a>.999;
+ if(uLook>1.5&&uLook<2.5){ /* NEON TOON: black core, glowing class colour, white-hot edge, hard bands, no outline */
+   vec3 mn=uMain/max(max(uMain.r,uMain.g),max(uMain.b,1e-3)); if(max(h.r,max(h.g,h.b))-min(h.r,min(h.g,h.b))<.3) h=mix(mn,h,.15);
+   if(op){ vec3 o=l>.8?vec3(.012):(l>.4?h*1.25:mix(h,vec3(1.),.5)*1.35); return vec4(o,step(.24,l)*.92); }
+   return vec4(l<.08?c.rgb:h*1.1, c.a); }
  if(uLook<1.5){ if(op) return vec4(mix(h,vec3(1.),step(1.,l)*.5)*.95, step(.13,l)*.9); return vec4(h*(step(.15,l)*.7+.3), c.a*.9); }
  float s=step(.1,l)*.55+step(.42,l)*.45; vec3 o=mix(h*s,vec3(1.),step(1.05,l)*.9); return vec4(o, op?1.:c.a); }
 void main(){ main_o(); gl_FragColor=lookFx(gl_FragColor); }`;
-function patchMat(m) { if (!m || !m.isShaderMaterial || (m.blending !== THREE.NormalBlending && m.blending !== THREE.AdditiveBlending && !m.userData.lookP)) return; if (m.userData.lookP) { const b = LOOK.mode === 1 ? THREE.NormalBlending : m.userData.blend0; if (m.blending !== b) { m.blending = b; m.needsUpdate = true } return } m.userData.lookP = 1; m.userData.blend0 = m.blending; if (LOOK.mode === 1) m.blending = THREE.NormalBlending; m.uniforms.uLook = LU; m.fragmentShader = m.fragmentShader.replace(/void\s+main\s*\(\s*\)\s*\{/, 'void main_o(){') + LOOKFN; m.needsUpdate = true }
+function patchMat(m) { if (!m || !m.isShaderMaterial || m.fragmentShader.includes('cCore') || (m.blending !== THREE.NormalBlending && m.blending !== THREE.AdditiveBlending && !m.userData.lookP)) return; if (m.userData.lookP) { const b = LOOK.mode === 1 || LOOK.mode === 2 ? THREE.NormalBlending : m.userData.blend0; if (m.blending !== b) { m.blending = b; m.needsUpdate = true } return } m.userData.lookP = 1; m.userData.blend0 = m.blending; if (LOOK.mode === 1 || LOOK.mode === 2) m.blending = THREE.NormalBlending; m.uniforms.uLook = LU; m.uniforms.uMain = LMAIN; m.fragmentShader = m.fragmentShader.replace(/void\s+main\s*\(\s*\)\s*\{/, 'void main_o(){') + LOOKFN; m.needsUpdate = true }
 function patchAll() { scene.traverse(o => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(patchMat) }) }
 const SCN = { bg: scene.background.clone(), fog: [scene.fog.color.clone(), scene.fog.near, scene.fog.far], floorMap: null, wall: null };
 function baseplateTex() { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#5f6062'; g.fillRect(0, 0, 256, 256);
@@ -375,15 +380,27 @@ const LIGHTS = { hemi: null };
 export function setLook(mode) {
   LOOK.mode = mode; LU.value = mode; patchAll();
   if (!SCN.floorMap) { SCN.floorMap = floor.material.map; SCN.base = baseplateTex(); scene.traverse(o => { if (o.isHemisphereLight) LIGHTS.hemi = o; if (o.isMesh && o.geometry?.type === 'CylinderGeometry' && o.material?.side === THREE.BackSide) SCN.wall = o }); LIGHTS.h0 = [LIGHTS.hemi.color.clone(), LIGHTS.hemi.groundColor.clone(), LIGHTS.hemi.intensity]; LIGHTS.k0 = key.intensity; LIGHTS.r0 = [rim.intensity, rim2.intensity] }
-  const classic = mode === 1; renderer.toneMappingExposure = mode === 2 ? 1.45 : 1.05;
+  const classic = mode === 1; renderer.toneMappingExposure = mode === 3 ? 1.45 : 1.05; if (mode === 2 && !TOON) TOON = makeToon(API);
   scene.background = classic ? C('#86b9ea') : SCN.bg.clone(); scene.fog.color.set(classic ? '#a9cdf0' : SCN.fog[0]); scene.fog.near = classic ? 34 : SCN.fog[1]; scene.fog.far = classic ? 90 : SCN.fog[2];
   floor.material.map = classic ? SCN.base : SCN.floorMap; floor.material.roughness = classic ? .6 : .92; floor.material.needsUpdate = true; if (SCN.wall) SCN.wall.visible = !classic;
   if (classic) { LIGHTS.hemi.color.set('#e6f0ff'); LIGHTS.hemi.groundColor.set('#5a5a5a'); LIGHTS.hemi.intensity = 1.35; key.intensity = 2.3; rim.intensity = .25; rim2.intensity = 0 }
   else { LIGHTS.hemi.color.copy(LIGHTS.h0[0]); LIGHTS.hemi.groundColor.copy(LIGHTS.h0[1]); LIGHTS.hemi.intensity = LIGHTS.h0[2]; key.intensity = LIGHTS.k0; rim.intensity = LIGHTS.r0[0]; rim2.intensity = LIGHTS.r0[1] }
 }
-function lookPost(t, hits) {
+// neon toon impact volumes (toon.js style C) on every contact: ground crown + cup + jagged rings + spikes on big hits,
+// a small spike + ring burst at chest height on small ones. Placed on the nearest visible enemy.
+function toonHits(t, hits, st) {
+  const pl = PAL[st] || PAL.C; LMAIN.value.copy(pl.main); TOON.setPalette({ main: pl.main, hot: pl.hot || pl.core, body: C('#fff'), shade: pl.main, line: C('#05040a') }); TOON.resetTris();
+  const hp = hero.root.position; let tgt = null, best = 1e9; for (const e of enemies) if (e.visible) { const d = e.position.distanceToSquared(hp); if (d < best) { best = d; tgt = e.position } }
+  const base = tgt ? tgt.clone().setY(.05) : hp.clone().addScaledVector(heroFwd(), 2.2).setY(.05);
+  hits.forEach(([h, b], i) => { const a = t - h; if (a < 0 || a > 1.1) return;
+    if (b) TOON.impact(t, h, 'C', { pos: base, size: 1.35, rings: 2, seed: 3 + i * 5 });
+    else { const to = hp.clone().sub(base).setY(0); if (to.lengthSq() < 1e-4) to.set(-1, 0, 0); to.normalize(); TOON.impact(t, h, 'C', { pos: base.clone().setY(2.2).addScaledVector(to, .5), normal: to.clone().add(V(0, .35, 0)), size: .55, rings: 1, seed: 7 + i * 3, life: .5 }) } });
+}
+function lookPost(t, hits, st) {
   if (LOOK.mode === 1) { Object.assign(post, { ca: 0, wob: 0, blur: 0, inv: 0, tintAmt: 0, sat: 1, bri: 0 }); post.bloom = .1; post.con = Math.min(post.con, 1.08); post.shake *= .35; post.light *= .35; return }
-  if (LOOK.mode !== 2) return;
+  if (LOOK.mode === 2) { let inv = 0; const f = 1 / 30; for (const [h, b] of hits) { const a = t - h; if (a >= 0 && a < (b ? 2 : 1) * f + .001) inv = Math.max(inv, b ? 1 : 0) }
+    post.inv = inv; post.imp = 0; post.spd = 0; post.bloom = Math.min(post.bloom, .45); post.ca = Math.min(post.ca, .2); post.light *= .6; toonHits(t, hits, st); return }
+  if (LOOK.mode !== 3) return;
   let imp = 0, spd = 0, ctr = null;
   for (const [h, b] of hits) { const a = t - h; if (a < 0) continue; const f = 1 / 30;
     if (a < (b ? 2 : 1) * f + .001) { imp = b && a >= f ? 2 : 1 }
@@ -407,7 +424,7 @@ export function renderCard(id, st, t, ctx2d) {
   post.bri = Math.min(post.bri, 0) - .025 * Math.min(1, zoom * 12); post.con = Math.max(post.con, 1 + 1.0 * zoom); post.bloom = Math.min(post.bloom, 1.2);
   if (zoom > 0) { cam.fov = 38 * (1 - zoom); cam.updateProjectionMatrix() }
   if (kick > 0) { const f = CP[1].clone().sub(cam.position).normalize(); cam.position.addScaledVector(f, kick * 1.2).add(V(0, -kick * .35, 0)); cam.lookAt(CP[1]) }
-  if (LOOK.mode === 2 && wind > 0) post.spd = Math.max(post.spd, .2 * wind); lookPost(t, CLS.HITS[id]); if (LOOK.mode) patchAll();
+  if (LOOK.mode === 3 && wind > 0) post.spd = Math.max(post.spd, .2 * wind); lookPost(t, CLS.HITS[id], st); if (LOOK.mode) patchAll();
   if (post.shake > 0) { const s = post.shake; cam.position.add(V(Math.sin(t * 91) * s, Math.sin(t * 73 + 1) * s * .7, 0)); cam.lookAt(CP[1]) }
   flushFrame(); composer.render();
   const c = ctx2d.canvas; ctx2d.drawImage(renderer.domElement, 0, 0, c.width, c.height);
