@@ -259,7 +259,8 @@ local function buildScreenBar(): (Frame, TextLabel, Frame)
 		then ClientConfig.CompactScreenBarBottomOffset
 		else ClientConfig.ScreenBarBottomOffset
 	holder.Position = UDim2.new(0.5, 0, 1, -bottom)
-	holder.Size = UDim2.fromOffset(ClientConfig.ScreenBarWidth, ClientConfig.ScreenBarHeight)
+	local width = if UiKit.compact() then ClientConfig.CompactScreenBarWidth else ClientConfig.ScreenBarWidth
+	holder.Size = UDim2.fromOffset(width, ClientConfig.ScreenBarHeight)
 	holder.BackgroundTransparency = 1
 	holder.Parent = screenGui
 	local back, fill = makeBar(holder)

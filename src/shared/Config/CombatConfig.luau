@@ -641,6 +641,8 @@ local CombatConfig = {
 		} :: { [string]: string },
 
 		ScreenBarWidth = 260, -- pixels, own bar at the bottom of the screen
+		-- Phones: narrower, so its right end clears the 💥 button (Asta 3 on #175: they touched on iPhone 7)
+		CompactScreenBarWidth = 210,
 		ScreenBarHeight = 22,
 		ScreenBarBottomOffset = 90,
 		CompactScreenBarBottomOffset = 14, -- Gauche 3: phones (UiKit.compact): health sits at the very bottom

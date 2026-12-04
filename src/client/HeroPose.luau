@@ -34,6 +34,13 @@ local JOINT_PART = {
 	LeftShoulder = "LeftUpperArm",
 	LeftElbow = "LeftLowerArm",
 	LeftWrist = "LeftHand",
+	-- Nir 3.12 ("an animation for the character itself"): the legs and hips too, for kits whose
+	-- swings step into the cast (a pose that leaves them out keeps the stock walk).
+	Root = "LowerTorso",
+	RightHip = "RightUpperLeg",
+	RightKnee = "RightLowerLeg",
+	LeftHip = "LeftUpperLeg",
+	LeftKnee = "LeftLowerLeg",
 }
 
 type Joint = Motor6D | AnimationConstraint | Bone
