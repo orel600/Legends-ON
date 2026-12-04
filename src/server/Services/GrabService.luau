@@ -280,7 +280,11 @@ function GrabService.grab(holder: Model, target: Model, def: GrabDef, pullSecond
 				grab.pullFrom = nil
 			elseif hold and alpha < 1 then
 				-- ease in-out yank with a small upward arc (TN5 sample)
-				local eased = if alpha < 0.5 then 2 * alpha * alpha else 1 - (-2 * alpha + 2) ^ 2 / 2
+				local power = def.PullEasePower
+				local eased = if power
+					then alpha ^ power -- a yank: slow off the mark, slams into the holder
+					elseif alpha < 0.5 then 2 * alpha * alpha
+					else 1 - (-2 * alpha + 2) ^ 2 / 2
 				local arc = Vector3.yAxis * math.sin(math.pi * alpha) * (def.PullArc or 0)
 				-- toward the point pullPathClear checked (grab.origin), never a fresh one: a holder that
 				-- turns mid-pull must not drag the target through a wall

@@ -96,9 +96,11 @@ local TankKitConfig = {
 		Recovery = 0.3, -- tuning-v1
 		LiftHeight = 3, -- tuning-v1: studs above its normal standing height while lifted
 		HoldDistance = 3, -- tuning-v1: studs in front of the tank while lifted
-		PullSeconds = 0.5, -- 4A pull / 4B self-pull travel time (Orel 12-04: a clearly visible, long yank)
-		PullDelay = 0.13, -- TN5 sample: hooked, then the yank starts 0.13 s later
-		PullArc = 1.2, -- TN5 sample: the pulled target arcs up this many studs mid-pull
+		-- Orel 12-04 ("the Tank's pull is disappointing"): a fast, violent yank instead of a 0.5 s glide
+		PullSeconds = 0.24, -- 4A pull / 4B self-pull travel time (was 0.5)
+		PullDelay = 0.06, -- hooked, then the yank (was 0.13: the hang read as a stall)
+		PullArc = 0.8, -- the pulled target arcs up this many studs mid-pull (was 1.2)
+		PullEasePower = 2.2, -- ease-in: slow off the mark, slams into the Tank
 		LiftSeconds = 0.45, -- TN5 sample: lifted overhead after the pull, over this long
 		SelfPullStopDistance = 3, -- tuning-v1: 4B stops this far from the enemy
 		BreakOnHolderDamage = 20, -- tuning-v1: a hit this big on the tank drops the lifted enemy

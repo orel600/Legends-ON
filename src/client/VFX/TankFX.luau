@@ -913,6 +913,80 @@ local function sound(moveKey: string, at: Vector3, small: boolean, lead: boolean
 	Debris:AddItem(holder, 2.2)
 end
 
+-- A heavy moment (TankFXConfig.Heavy[name]) at `at`: hit-stop, camera, local post, ring, debris,
+-- layered sounds. The post shows only on the attacker's or the target's own screen.
+local function heavy(name: string, at: Vector3, wrap: Wrap, attacker: Instance?, target: Instance?)
+	local spec = Cfg.Heavy[name]
+	if not spec then
+		return
+	end
+	if spec.Stop and Cfg.HitStop.Enabled then
+		local saved: { [AnimationTrack]: number } = {}
+		for _, model in { attacker, target } do
+			for _, track in animatorTracks(model) do
+				if saved[track] == nil and track.Speed > 0.2 then
+					saved[track] = track.Speed
+					track:AdjustSpeed(Cfg.HitStop.Speed)
+				end
+			end
+		end
+		task.delay(spec.Stop, function()
+			for track, speed in saved do
+				if track.IsPlaying and math.abs(track.Speed - Cfg.HitStop.Speed) < 1e-3 then
+					track:AdjustSpeed(speed)
+				end
+			end
+		end)
+	end
+	if involvesLocal(attacker, target) or near(at, Cfg.Camera.Range) then
+		shake.amount = math.max(shake.amount, spec.Shake or 0)
+		shake.zoom = math.max(shake.zoom, spec.Zoom or 0)
+	end
+	local post = spec.Post
+	if post and involvesLocal(attacker, target) then
+		local cc = Instance.new("ColorCorrectionEffect")
+		cc.Name = "TankFXHeavy"
+		cc.Brightness = post.Brightness
+		cc.Saturation = post.Saturation
+		cc.Contrast = post.Contrast
+		cc.Parent = Lighting
+		local bloom = Instance.new("BloomEffect")
+		bloom.Name = "TankFXHeavyBloom"
+		bloom.Intensity = post.Bloom
+		bloom.Size = 40
+		bloom.Threshold = 0.8
+		bloom.Parent = Lighting
+		tween(cc, post.Seconds, { Brightness = 0, Saturation = 0, Contrast = 0 })
+		tween(bloom, post.Seconds, { Intensity = 0 })
+		Debris:AddItem(cc, post.Seconds + 0.1)
+		Debris:AddItem(bloom, post.Seconds + 0.1)
+	end
+	local floor = ground(at)
+	if spec.Ring then
+		darkRing(floor + Vector3.yAxis * 0.08, spec.Ring.From, spec.Ring.To, spec.Ring.Seconds, wrap)
+	end
+	if spec.Shards then
+		local scale = quality()
+		shards(floor + Vector3.yAxis * 0.3, math.max(2, math.floor(spec.Shards * scale)), 14, wrap)
+	end
+	for _, layer in spec.Sounds or {} do
+		local id = Cfg.Sounds[layer.Key]
+		if id and id > 0 then
+			local holder = anchoredPart(Enum.PartType.Block, Vector3.one * 0.1, CFrame.new(at), Color3.new(), false)
+			holder.Transparency = 1
+			local s = Instance.new("Sound")
+			s.SoundId = `rbxassetid://{id}`
+			s.Volume = layer.Volume
+			s.PlaybackSpeed = layer.Pitch
+			s.RollOffMaxDistance = Cfg.SoundRange
+			s.TimePosition = Cfg.SoundLead -- the moment is now: from the transient
+			s.Parent = holder
+			s:Play()
+			Debris:AddItem(holder, 3)
+		end
+	end
+end
+
 -- The slam's clip, once per strike: skipped when onAttackStarted already led it in (QUINN 4.12: the lead
 -- and the strike both played it, 0.12 s apart).
 local function strikeSound(character: Model, moveKey: string, at: Vector3)
@@ -1168,6 +1242,9 @@ local function strike(character: Model, actionId: string)
 			sound("TN7", pos, false, false)
 			cameraKick(pos, false, character)
 		end
+		if move == "TN8" then
+			heavy("TitanLand", pos, wrap, character)
+		end
 		return
 	end
 	if move == "TN1_Big" then
@@ -1233,6 +1310,7 @@ local function strike(character: Model, actionId: string)
 		end
 		strikeSound(character, "TN8", pos)
 		cameraKick(pos, true, character)
+		heavy("TitanLand", pos, wrap, character)
 	end
 end
 
@@ -1385,9 +1463,22 @@ local function onHit(payload: { [string]: any })
 	end
 	-- one clip per swing, not one per target (QUINN 4.12)
 	local now = os.clock()
-	if move == "TN5_Hook" and (smallSounded[attacker] or 0) < now - Cfg.DedupeSeconds then
-		smallSounded[attacker] = now
-		sound("TN5", at, true, false)
+	if move == "TN5_Hook" then
+		-- the bite, then the slam-in when the yank lands at the Tank (TankKitConfig.Hook timing)
+		if (smallSounded[attacker] or 0) < now - Cfg.DedupeSeconds then
+			smallSounded[attacker] = now
+			heavy("HookConnect", at, wrap, attacker, target)
+			local Hook = TankKitConfig.Hook
+			task.delay(Hook.PullDelay + Hook.PullSeconds, function()
+				local root = rootOf(attacker)
+				if root then
+					local look = root.CFrame.LookVector * Vector3.new(1, 0, 1)
+					local front = if look.Magnitude > 0.01 then look.Unit * Hook.HoldDistance else Vector3.zero
+					heavy("HookArrive", root.Position + front, wrap, attacker, target)
+				end
+			end)
+		end
+		return
 	end
 	hitStop(big, attacker, target)
 	cameraKick(at, big, attacker, target)

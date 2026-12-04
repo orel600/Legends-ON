@@ -101,6 +101,38 @@ local TankFXConfig = {
 	-- one impact per attacker per strike (a hit on 5 targets is one slam)
 	DedupeSeconds = 0.2,
 
+	-- HEAVY moments (Orel 12-04: "the Tank's pull is disappointing, the jump too"; the samples read
+	-- stronger: void backdrop, close camera, full-screen post). Per moment: hit-stop (Stop seconds on
+	-- the clips), camera shake + FOV punch (Shake / Zoom), a local-only post (darken, desaturate,
+	-- contrast, bloom: only on the screen of the attacker or the target, never a bystander's), a flat
+	-- floor shockwave (Ring), debris (Shards) and layered sounds from the uploaded clips (Key = a
+	-- Sounds entry; no new audio).
+	Heavy = {
+		HookConnect = { -- the hook bites
+			Stop = 0.12,
+			Shake = 0.7,
+			Zoom = 0.12,
+			Sounds = { { Key = "TN5", Volume = 1.3, Pitch = 0.8 }, { Key = "TN3", Volume = 0.6, Pitch = 0.7 } },
+		},
+		HookArrive = { -- the yanked target slams in at the Tank (pull end)
+			Stop = 0.1,
+			Shake = 0.9,
+			Zoom = 0.16,
+			Post = { Brightness = -0.12, Saturation = -0.35, Contrast = 0.35, Bloom = 0.9, Seconds = 0.3 },
+			Shards = 8,
+			Sounds = { { Key = "TN2", Volume = 1.2, Pitch = 0.7 }, { Key = "TN5", Volume = 0.7, Pitch = 0.6 } },
+		},
+		TitanLand = { -- TN8's landing
+			Stop = 0.14,
+			Shake = 1.4,
+			Zoom = 0.24,
+			Post = { Brightness = -0.18, Saturation = -0.45, Contrast = 0.45, Bloom = 1.3, Seconds = 0.5 },
+			Ring = { From = 2, To = 16, Seconds = 0.45 },
+			Shards = 16,
+			Sounds = { { Key = "TN4", Volume = 1.1, Pitch = 0.75 }, { Key = "TN6", Volume = 0.9, Pitch = 0.6 } },
+		},
+	} :: { [string]: any },
+
 	-- wind-up: a black orb wrapped in colour grows on each rod head before the strike
 	Windup = { OrbMax = 1.4, Light = true },
 	Trails = { Seconds = 0.35, Width = 1.2, CoreWidth = 0.55, Lifetime = 0.22 },
