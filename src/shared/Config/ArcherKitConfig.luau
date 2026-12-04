@@ -105,6 +105,25 @@ local ArcherKitConfig = {
 		MaxArrows = 40, -- BOB PLACEHOLDER (only with Ammo = "Limited")
 	},
 
+	-- ARI's bow (ModelSwapConfig.WeaponAttach.Archer TemplatePath): its SurfaceAppearance "BowLook" takes
+	-- the equipped set colour as EmissiveTint, like the Tank's rods (TankKitConfig.Visuals.Sets: the
+	-- character's or player's ArmorColorway wins). A Beam string runs NockTop -> NockBot in that colour.
+	BowLook = {
+		LookName = "BowLook",
+		ColorwayAttribute = "ArmorColorway",
+		DefaultSet = "Void",
+		Sets = {
+			Molten = Color3.fromHex("FF2A10"),
+			Void = Color3.fromHex("8A2BFF"),
+			Blood = Color3.fromHex("FF1A2E"),
+		} :: { [string]: Color3 },
+		StringName = "BowString",
+		StringTop = "NockTop",
+		StringBottom = "NockBot",
+		StringWidth = 0.07, -- BOB PLACEHOLDER: sized for the 5.2-stud Wyvern; tune on the phone
+		StringBrightness = 2,
+	},
+
 	-- Placeholder look: a bow on the back (ARI/NOVA replace it).
 	Visuals = {
 		BowLength = 4,
