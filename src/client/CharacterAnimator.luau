@@ -962,6 +962,77 @@ local function hostPlain(character: Model)
 	updateState(rig)
 end
 
+-- FootPlant: the visual drops by how far both feet rose this frame (minus the clip's own hip rise),
+-- so a crouch bends the knees down to the floor instead of lifting the feet. Client side, per rig:
+-- every client does it for every hero it draws (the weld's C0 is not sent back to the server).
+local function plantFeet(rig: Rig)
+	local cfg = AnimationConfig.FootPlant
+	if rig.plain then
+		return
+	end
+	local visual = rig.visual
+	local weld: Weld? = nil
+	for _, descendant in visual:GetDescendants() do
+		if descendant:IsA("Weld") and descendant.Name == "VisualRootWeld" then
+			weld = descendant
+			break
+		end
+	end
+	local function bone(name: string): Bone?
+		local found = visual:FindFirstChild(name, true)
+		return if found and found:IsA("Bone") then found else nil
+	end
+	local feet: { Bone } = {}
+	for _, name in cfg.Feet do
+		local foot = bone(name)
+		if foot then
+			table.insert(feet, foot)
+		end
+	end
+	local hips = bone(cfg.Hips)
+	if not weld or #feet == 0 then
+		return
+	end
+	if not hips then
+		warn(`[Anim] FootPlant: {rig.character.Name} has no {cfg.Hips} Bone; a clip's own hip lift is not kept`)
+	end
+	local humanoid = rig.character:FindFirstChildOfClass("Humanoid")
+	local rootWeld: Weld = weld
+	local base = rootWeld.C0
+	local applied = 0
+	local function skipped(): boolean
+		local track = rig.attackTrack or rig.fadingTrack or rig.heldTrack
+		local animation = if track then track.Animation else nil
+		return animation ~= nil and table.find(cfg.SkipClips, animation.Name) ~= nil
+	end
+	table.insert(
+		rig.connections,
+		RunService.PreSimulation:Connect(function()
+			local drop = 0
+			-- (in the air - a jump, a fall, a launch - the legs may tuck: nothing to plant on)
+			local grounded = humanoid == nil or humanoid.FloorMaterial ~= Enum.Material.Air
+			local flag = workspace:GetAttribute(cfg.Attribute)
+			local on = if type(flag) == "boolean" then flag else cfg.Enabled
+			if on and rig.near and grounded and not skipped() then
+				-- (rest vs animated: both carry this frame's weld offset, so it cancels out)
+				local lift = math.huge
+				for _, foot in feet do
+					lift = math.min(lift, foot.TransformedWorldCFrame.Y - foot.WorldCFrame.Y)
+				end
+				local rise = if hips then math.max(0, hips.TransformedWorldCFrame.Y - hips.WorldCFrame.Y) else 0
+				drop = math.clamp(lift - rise, 0, cfg.MaxDrop)
+				if drop < cfg.Deadband then
+					drop = 0
+				end
+			end
+			if math.abs(drop - applied) > 1e-3 then
+				applied = drop
+				rootWeld.C0 = CFrame.new(0, -drop, 0) * base
+			end
+		end)
+	)
+end
+
 function host(character: Model)
 	if rigs[character] or not character.Parent then
 		return -- hosted once per character (never a second set of mirrors)
@@ -1023,6 +1094,7 @@ function host(character: Model)
 			end
 		end)
 	)
+	plantFeet(rig)
 	startAll(rig)
 	updateState(rig)
 end

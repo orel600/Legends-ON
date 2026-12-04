@@ -288,6 +288,22 @@ local AnimationConfig = {
 	-- (studs/s, the root's flat speed), so the legs go back to the walk.
 	TailStopMoveSpeed = 2,
 	MinPhaseSeconds = 0.05, -- a phase never plays faster than its clip squeezed into this
+	-- Feet on the floor (Orel 12-04: "now he walks in the air"; QUINN on the Stormguard Warrior: the
+	-- boots rose +0.5 in WB). The clips crouch by bending the knees with the hips held, but the hero's
+	-- root stays at hip height, so on a rigged visual the feet came up instead of the body going down.
+	-- Each frame the visual drops by how far BOTH feet rose (the lower one stays planted), minus any
+	-- rise the clip gives the hips itself (an authored jump or hover keeps its height). CharacterAnimator.
+	FootPlant = {
+		-- PROTOTYPE for an in-game A/B (12-04): off by default. In Play, workspace attribute "FootPlant"
+		-- (true / false) overrides this live, e.g. workspace:SetAttribute("FootPlant", true).
+		Enabled = false,
+		Attribute = "FootPlant",
+		MaxDrop = 1.5, -- studs: never more than this
+		Deadband = 0.03, -- studs: less than this is left alone (idle sway)
+		Feet = { "LeftFoot", "RightFoot" }, -- the rig's foot Bones
+		Hips = "LowerTorso", -- the rig's hip Bone
+		SkipClips = {} :: { string }, -- clips that leave the ground on purpose with the hips held
+	},
 
 	-- Clips padded with their last pose held past the authored end (art/char/warrior/anims/pad_end.py):
 	-- the seconds where the motion ends. A non-looped clip that reached its own end kept fading at
