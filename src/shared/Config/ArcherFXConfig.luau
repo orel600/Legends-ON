@@ -151,6 +151,9 @@ local ArcherFXConfig = {
 	} :: { [string]: { { any } } },
 
 	-- one effect per attacker per hit time (a hit on 5 targets is one impact stack)
+	-- the clip's "Hit" KeyframeMarker drives the release (Orel 4.12: slower, longer clips); MaxWait = how
+	-- long past the expected release the sample clock holds for a late marker
+	ClipSync = { Enabled = true, Marker = "Hit", MaxWait = 0.6, StrikeWait = 0.35 },
 	DedupeSeconds = 0.08,
 	HitDrawSeconds = 2.2, -- a hit's layers are all over by then (the stake pops at +1.25)
 	HitHoldSeconds = 1.3, -- a scene lives at least this long past its last hit (far shots land late)

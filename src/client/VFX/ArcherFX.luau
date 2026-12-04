@@ -27,6 +27,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
+local CharacterAnimator = require(script.Parent.Parent.CharacterAnimator)
 local Cfg = require(ReplicatedStorage.Shared.Config.ArcherFXConfig)
 local ClassSkillConfig = require(ReplicatedStorage.Shared.Config.ClassSkillConfig)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
@@ -1542,9 +1543,15 @@ local function sounds(S: Scene, at: () -> Vector3, windupTo: number?, hitToo: bo
 	if not snd then
 		return
 	end
-	once(S, "sw", function()
-		playSound(snd.Windup, at(), S.seg.From, windupTo)
-	end)
+	-- the windup sound's release point lands on the scene's release (the clip's "Hit" marker when the clip
+	-- has one): a longer windup starts it later, a shorter one skips its head
+	local lead = S.seg.Release - S.seg.From
+	local left = S.windup - (os.clock() - S.started)
+	if left <= lead then
+		once(S, "sw", function()
+			playSound(snd.Windup, at(), math.max(S.seg.From, S.seg.Release - math.max(left, 0)), windupTo)
+		end)
+	end
 	local hitAt = HIT_AT[S.move]
 	if hitToo and hitAt and S.s >= hitAt - snd.HitLead then
 		once(S, "sh", function()
@@ -1555,7 +1562,15 @@ end
 
 -- MOTION LAYER (motion.js) ------------------------------------------------------------------------------------
 
-type Motion = { character: Model, spec: any, scene: Scene, joint: Instance, base: CFrame, endedAt: number? }
+type Motion = {
+	character: Model,
+	spec: any,
+	scene: Scene,
+	joint: Instance,
+	base: CFrame,
+	endedAt: number?,
+	clip: boolean, -- an animation clip moves the body: only the ghosts, dust and slide layers draw
+}
 local motions: { [Model]: Motion } = {}
 local ghostParts: { { part: BasePart, started: number } } = {} -- faded in step()
 
@@ -1611,10 +1626,13 @@ local function applyJoint(m: Motion, offset: CFrame)
 	end
 end
 
-local function startMotion(character: Model, move: string, S: Scene)
+local function startMotion(character: Model, move: string, S: Scene, actionId: string)
 	if not Cfg.Motion.Enabled then
 		return
 	end
+	-- ARI's acrobatic clips (side-hops, flips, slides) are the body motion when they play; the sample's
+	-- root offsets stand in only while the action has no clip
+	local clip = CharacterAnimator.playsAttack(character, actionId)
 	local spec = Cfg.Motion.Specs[move]
 	if not spec then
 		return
@@ -1627,7 +1645,7 @@ local function startMotion(character: Model, move: string, S: Scene)
 	if not joint or not base then
 		return
 	end
-	motions[character] = { character = character, spec = spec, scene = S, joint = joint, base = base }
+	motions[character] = { character = character, spec = spec, scene = S, joint = joint, base = base, clip = clip }
 end
 
 -- the body offset this frame, in the root's space (sample: dx forward, dy up, dz right)
@@ -1706,7 +1724,9 @@ local function stepMotion(m: Motion): boolean
 	if not m.character.Parent or not m.joint.Parent then
 		return false
 	end
-	applyJoint(m, motionOffset(m.spec, t, weight))
+	if not m.clip then
+		applyJoint(m, motionOffset(m.spec, t, weight))
+	end
 	-- afterimages through the fast parts, every GhostEvery sample seconds
 	for gi, w in m.spec.ghosts or {} do
 		if t >= w[1] and t <= w[2] then
@@ -2421,7 +2441,7 @@ local function onAttackStarted(payload: { [string]: any })
 		S.data.rayEnd = tip + dir * range
 	end
 	current[character] = S
-	startMotion(character, def.Move, S)
+	startMotion(character, def.Move, S, actionId)
 end
 
 -- one hit record per target per scene (the server's Hit; the scene draws it at the sample's own hit time)
@@ -2710,6 +2730,64 @@ local function auraFor(character: Model)
 	end
 end
 
+-- CLIP SYNC: the clip's "Hit" KeyframeMarker is the release (ARI's slower, longer clips). The sample
+-- visuals and sounds stay 1:1; only WHEN the release happens follows the clip. A clip without the marker
+-- keeps the kit-windup timing (the strike phase start is the release, like WarriorFX).
+local function sceneFor(character: Model, actionId: string): Scene?
+	for i = #scenes, 1, -1 do
+		local c = scenes[i]
+		if c.attacker == character and not c.dead and c.data.actionId == actionId then
+			return c
+		end
+	end
+	return nil
+end
+
+local function anchor(S: Scene)
+	if S.data.anchored then
+		return
+	end
+	S.data.anchored = true
+	S.data.waitMarker = false
+	local elapsed = os.clock() - S.started
+	if S.s <= S.seg.Release then
+		S.windup = elapsed -- the sample's release is now
+	end
+end
+
+local function onPhase(character: Model, actionId: string, phase: number, track: AnimationTrack?)
+	if not Cfg.ClipSync.Enabled or (phase ~= 1 and phase ~= 2) or not track then
+		return
+	end
+	local S = sceneFor(character, actionId)
+	if not S or S.data.anchored or S.fx == fxPierceCharge or S.s >= S.seg.Release then
+		return
+	end
+	local now = os.clock()
+	local speed = math.max(track.Speed, 0.01)
+	local len = if track.Length > 0 then track.Length / speed else 0
+	-- hold the sample just before its release until the marker: in the windup clip up to its end (+ MaxWait),
+	-- in the strike clip up to StrikeWait (ARI's strikes carry "Hit"; a clip without one releases late by that)
+	S.data.waitMarker = true
+	S.data.waitUntil = if phase == 1
+		then math.max(S.windup, (now - S.started) + len) + Cfg.ClipSync.MaxWait
+		else (now - S.started) + Cfg.ClipSync.StrikeWait
+	local conn: RBXScriptConnection? = nil
+	conn = track:GetMarkerReachedSignal(Cfg.ClipSync.Marker):Connect(function()
+		if conn then
+			conn:Disconnect()
+		end
+		if not S.dead then
+			anchor(S)
+		end
+	end)
+	track.Stopped:Once(function()
+		if conn then
+			conn:Disconnect()
+		end
+	end)
+end
+
 -- LOOP -----------------------------------------------------------------------------------------------------------
 
 local function step()
@@ -2730,6 +2808,15 @@ local function step()
 		local S = scenes[i]
 		local elapsed = now - S.started
 		S.s = sampleTime(S.seg, S.windup, elapsed)
+		if S.data.waitMarker then
+			-- the clip's "Hit" marker is the release: hold just before it until it fires (or times out)
+			if elapsed < S.data.waitUntil then
+				S.s = math.min(S.s, S.seg.Release - 0.001)
+			else
+				S.data.waitMarker = false
+				S.windup = math.max(S.windup, elapsed)
+			end
+		end
 		if S.attacker and not S.attacker.Parent then
 			S.dead = true
 		end
@@ -2786,6 +2873,7 @@ function ArcherFX.start()
 	if not Cfg.Enabled then
 		return
 	end
+	CharacterAnimator.onPhase(onPhase)
 	RunService:BindToRenderStep("ArcherFX", Enum.RenderPriority.Camera.Value + 2, function(dt: number)
 		step()
 		local camera = workspace.CurrentCamera
