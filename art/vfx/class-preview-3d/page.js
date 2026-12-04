@@ -14,6 +14,7 @@ function setWay(v) { way.cur = v; if (v === 'none') { E.setArmour(null); E.setWa
 chips($('#ways'), [...Object.entries(cls.ways).map(([k, w]) => [k, w.he, swatch(w)]), ['none', 'בלי סט', '#2a2430']], way.cur, setWay);
 chips($('#modes'), [['idle', 'עמידה (סיבוב)'], ...cls.INFO.slice(0, 8).map(m => [m.id, m.id + ' ' + m.name])], 'idle', v => { V.mode = v; V.t0 = performance.now() });
 chips($('#styles'), ['A', 'B', 'C'].map(s => [s, s + ' ' + cls.STYLES[s][0]]), 'A', v => { V.st = v; V.t0 = performance.now() });
+if (cls.bowOptions && $('#extra')) chips($('#extra'), cls.bowOptions.list, cls.bowOptions.cur(), v => cls.bowOptions.set(v));
 const vc = $('#view'), vx = vc.getContext('2d');
 vc.addEventListener('pointerdown', e => { V.drag = { x: e.clientX, o: V.orbit }; V.auto = false; vc.setPointerCapture(e.pointerId) });
 vc.addEventListener('pointermove', e => { if (V.drag) V.orbit = V.drag.o - (e.clientX - V.drag.x) / vc.clientWidth * 4 });

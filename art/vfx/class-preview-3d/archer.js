@@ -7,7 +7,8 @@
 //  MESH+TWEEN  energy bolts (lathe volumes with fresnel rim + black core), cones, tori, spheres, crystals, thorns, slabs
 //  POST   bloom / contrast / blur / chromatic aberration / tint + one light; animated 3D camera per move
 // Class colour: sapphire blue + white (default set "sapphire"). Styles: A frost glass, B starfall, C spirit wind.
-import { buildBow, TIP_Y } from './bow.js';
+import { buildBow, VARIANTS } from './bow.js';
+const BOW_SCALE = .78; // world size: ~3.5 tall on a 5.5 rig
 let E; // engine API
 const ways = {
   sapphire: { he: 'ספיר: שחור-כחול-לבן', main: '#1f4bff', hot: '#7fa6ff', core: '#ffffff', acc: '#4de8ff', rim: ['#1f4bff', '#9fc0ff'], cells: ['#15171f', '#4a5266', '#1f4bff', '#9fd0ff', '#0d1a4a'], glow: '#4f86ff', note: 'ספיר: קליפה שחורה, לוחות כחולים ופסי זוהר תכלת-לבן. הצבע של הקשת.' },
@@ -29,17 +30,22 @@ function placeWeapons(o, api) {
   const aimDir = o.aimUp ? f.clone().multiplyScalar(Math.cos(o.aimUp)).add(V(0, Math.sin(o.aimUp), 0)).normalize() : f;
   const dy2 = dy.clone().sub(aimDir.clone().multiplyScalar(dy.dot(aimDir))).normalize();
   E.placeWeapon(0, L.grip.clone().addScaledVector(L.fa, .05), dy2, aimDir);
-  if (!stringLine) { stringLine = new E.THREE.Line(new E.THREE.BufferGeometry().setFromPoints([V(), V(), V()]), new E.THREE.LineBasicMaterial({ color: 0xdfe8ff, transparent: true, opacity: .85 })); E.scene.add(stringLine) }
-  const tz = BOW ? BOW.tip.z : 0; const top = E.wpt(0, 0, TIP_Y, tz), bot = E.wpt(0, 0, -TIP_Y, tz); const R = E.hand(1);
+  if (!stringLine) { const T = E.THREE; const m = new T.MeshStandardMaterial({ color: 0x9aa6c4, roughness: .5, metalness: .3, emissive: 0x1a2240 }); stringLine = [0, 1].map(() => { const c = new T.Mesh(new T.CylinderGeometry(.02, .02, 1, 6), m); E.scene.add(c); return c }) }
+  const tp = BOW.tip.clone().multiplyScalar(BOW_SCALE), bp = BOW.tipBot.clone().multiplyScalar(BOW_SCALE); const top = E.wpt(0, tp.x, tp.y, tp.z), bot = E.wpt(0, bp.x, bp.y, bp.z); const R = E.hand(1);
   const rest = top.clone().lerp(bot, .5); const pull = o.draw ? rest.clone().lerp(R.grip, Math.min(1, o.draw)) : rest;
-  const pa = stringLine.geometry.attributes.position; pa.setXYZ(0, top.x, top.y, top.z); pa.setXYZ(1, pull.x, pull.y, pull.z); pa.setXYZ(2, bot.x, bot.y, bot.z); pa.needsUpdate = true; stringLine.geometry.computeBoundingSphere();
+  [[top, pull], [pull, bot]].forEach(([a, b], i) => { const c = stringLine[i]; c.position.copy(a).add(b).multiplyScalar(.5); c.scale.set(1, Math.max(.01, a.distanceTo(b)), 1); c.quaternion.setFromUnitVectors(V(0, 1, 0), b.clone().sub(a).normalize()) });
   arch.nock = o.draw > .05 && o.nock !== false ? { tail: pull.clone(), dir: aimDir.clone() } : null;
 }
+const BOWS = {}; let BOWK = 'A';
 function installBow() {
   const w = E.hero.weapons[0]; if (!w || BOW) return;
   for (const c of w.grp.children) c.visible = false; // hide the old bow FBX
-  BOW = buildBow(E.THREE); w.grp.add(BOW.group); w.mats = [BOW.glow]; w.base = .6;
+  const glow = new E.THREE.MeshStandardMaterial({ color: 0x0b1030, roughness: .4, metalness: .2, emissive: 0x3f6bff, emissiveIntensity: 1.2, flatShading: true });
+  for (const k of Object.keys(VARIANTS)) { BOWS[k] = buildBow(E.THREE, { variant: k, glow }); BOWS[k].group.scale.setScalar(BOW_SCALE); BOWS[k].group.visible = false; w.grp.add(BOWS[k].group) }
+  w.mats = [glow]; w.base = .6; setBow(BOWK);
 }
+function setBow(k) { BOWK = k; for (const [kk, b] of Object.entries(BOWS)) b.group.visible = kk === k; BOW = BOWS[k] }
+const bowOptions = { cur: () => BOWK, set: setBow, list: Object.entries(VARIANTS).map(([k, v]) => [k, 'קשת ' + k + ': ' + v.he]) };
 function nockDraw() { if (arch.nock) E.arrowAt(arch.nock.tail.clone().addScaledVector(arch.nock.dir, -.1), arch.nock.dir, 1) }
 const bowTip = () => arch.nock ? arch.nock.tail.clone().addScaledVector(arch.nock.dir, 1.7) : E.wpt(0, 0, 0, .3);
 // ---------------- poses ----------------
@@ -184,7 +190,7 @@ function charge(t, t0, t1, st, seed, pw = 1) {
 // ---------------- aura + wind-up ----------------
 function aura(t, st) {
   const { V, P } = E; const pl = PALf(st); E.hero.weapons[0].glow = .5 + .3 * Math.sin(t * 5); if (!BOW) return;
-  const top = E.wpt(0, 0, TIP_Y, BOW.tip.z), bot = E.wpt(0, 0, -TIP_Y, BOW.tip.z);
+  const tp = BOW.tip.clone().multiplyScalar(BOW_SCALE), bp = BOW.tipBot.clone().multiplyScalar(BOW_SCALE); const top = E.wpt(0, tp.x, tp.y, tp.z), bot = E.wpt(0, bp.x, bp.y, bp.z);
   for (const [i, p] of [[0, top], [1, bot]]) { P.glow.add(p, .6 + .1 * Math.sin(t * 7 + i), pl.main, .45); E.addParts(1);
     if (st === 'A') P.shard.add(p.clone().add(V(0, Math.sin(t * 3 + i) * .1, 0)), .3, pl.core, .7, (i * 7 + Math.floor(t * 3)) % 16, t * 2);
     else if (st === 'B') P.star.add(p, .5 + .2 * Math.sin(t * 9 + i * 2), pl.core, .9, 6);
@@ -395,4 +401,4 @@ const INFO = [
   { id: 'AR8', name: 'סערת חצים', kit: 'Arrow Storm (רמה 30)', desc: 'מערבולת ענקית מסתובבת מעל האזור. חצים יורדים בספירלה, כפול על המסומנים, ובסוף חץ ענק נופל מהעין של הסערה.' },
 ];
 const STYLES = { A: ['זכוכית כפור', 'גבישי קרח אמיתיים בתלת-ממד שמשקפים אור, קוצים שחורים, וגבישים שנשארים על הרצפה.'], B: ['מטר כוכבים', 'רסיסי כוכבים שמתעופפים, כלוב של קווי כוכבים סביב המטרה, ועמודי אור.'], C: ['רוח הנץ', 'ספירלות רוח שמסתובבות סביב החץ ועולות מהמטרה, משפכי רוח, ונוצות.'] };
-export default { key: 'archer', he: 'הקשת', weapons: [{ key: 'bow', scale: 2.1, rough: .5, metal: .3, base: .1 }], placeWeapons, idlePose, aura, windup, pals, ways, defaultWay: 'sapphire', camZoom: 0, MOVES, HITS, INFO, STYLES, setup, glowCell: 3 };
+export default { key: 'archer', he: 'הקשת', weapons: [{ key: 'bow', scale: 2.1, rough: .5, metal: .3, base: .1 }], placeWeapons, idlePose, aura, windup, pals, ways, defaultWay: 'sapphire', camZoom: 0, bowOptions, MOVES, HITS, INFO, STYLES, setup, glowCell: 3 };
