@@ -7,6 +7,7 @@
 -- that own a UIScale other than a UiKit scaler (their code sizes them), and screen-sized backdrops
 -- (checked per tap). A UiKit.tapPad squishes the button it stands for.
 
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -55,6 +56,56 @@ local function scaleHandle(target: GuiObject): Instance?
 	return scale
 end
 
+-- A button only fires when the finger lifts INSIDE it, and a squish pulls its edges in (towards
+-- its AnchorPoint, usually the top-left), so a tap near the far edges squished and sounded but did
+-- nothing (Asta 3, 4.12, Menu button). Fix: for the length of a press the button squishes around
+-- the finger itself (AnchorPoint moved there, Position moved to match, so nothing jumps); the spot
+-- under the finger never moves. Buttons placed by a UI layout keep their anchor (the layout owns it).
+local function placedByLayout(target: GuiObject): boolean
+	local parent = target.Parent
+	return parent ~= nil and parent:FindFirstChildWhichIsA("UIGridStyleLayout") ~= nil
+end
+
+local function ancestorScale(target: GuiObject): number
+	local scale = 1
+	local node = target.Parent
+	while node and not node:IsA("LayerCollector") do
+		local ui = node:FindFirstChildOfClass("UIScale")
+		if ui then
+			scale *= ui.Scale
+		end
+		node = node.Parent
+	end
+	return scale
+end
+
+-- Moves target's pivot to `screen` (InputObject.Position); returns how to put it back.
+local function pivotAt(target: GuiObject, screen: Vector3): (() -> ())?
+	if placedByLayout(target) then
+		return nil
+	end
+	local size = target.AbsoluteSize
+	local outer = ancestorScale(target)
+	if size.X <= 0 or size.Y <= 0 or outer <= 0 then
+		return nil
+	end
+	local point = Vector2.new(screen.X, screen.Y)
+	local gui = target:FindFirstAncestorWhichIsA("ScreenGui")
+	if gui and gui.IgnoreGuiInset then
+		point += GuiService:GetGuiInset() -- input positions skip the top bar; this gui does not
+	end
+	local rel = (point - target.AbsolutePosition) / size
+	rel = Vector2.new(math.clamp(rel.X, 0, 1), math.clamp(rel.Y, 0, 1))
+	local anchor, position = target.AnchorPoint, target.Position
+	local delta = rel - anchor
+	target.AnchorPoint = rel
+	target.Position = position + UDim2.fromOffset(size.X * delta.X / outer, size.Y * delta.Y / outer)
+	return function()
+		target.AnchorPoint = anchor
+		target.Position = position
+	end
+end
+
 local function attach(button: GuiButton)
 	if attached[button] then
 		return
@@ -90,6 +141,14 @@ local function attach(button: GuiButton)
 	end
 
 	local held: InputObject? = nil
+	local unpivot: (() -> ())? = nil
+	local function putBack()
+		local undo = unpivot
+		unpivot = nil
+		if undo then
+			undo()
+		end
+	end
 	local hovered = false
 	local shaking = false
 	local current: Tween? = nil
@@ -138,6 +197,9 @@ local function attach(button: GuiButton)
 			return
 		end
 		held = input
+		if not unpivot then
+			unpivot = pivotAt(target, input.Position)
+		end
 		to(Feel.PressScale, Feel.PressSeconds, Enum.EasingStyle.Quad)
 		MusicDirector.playUi("Tap")
 		-- Release when THIS press ends, wherever the finger is by then.
@@ -149,6 +211,14 @@ local function attach(button: GuiButton)
 				if held == input then
 					held = nil
 					to(rest(), Feel.ReleaseSeconds, Enum.EasingStyle.Back)
+					local release = current
+					if release then
+						release.Completed:Once(function(state: Enum.PlaybackState)
+							if state == Enum.PlaybackState.Completed and not held and not hovered then
+								putBack()
+							end
+						end)
+					end
 				end
 			end
 		end)
@@ -164,6 +234,7 @@ local function attach(button: GuiButton)
 			end
 			local reset: any = handle
 			reset[prop] = 1
+			putBack()
 		end
 	end)
 
@@ -178,6 +249,14 @@ local function attach(button: GuiButton)
 			hovered = false
 			if not held then
 				to(1, Feel.HoverSeconds, Enum.EasingStyle.Quad)
+				local back = current
+				if back and unpivot then
+					back.Completed:Once(function(state: Enum.PlaybackState)
+						if state == Enum.PlaybackState.Completed and not held and not hovered then
+							putBack()
+						end
+					end)
+				end
 			end
 		end)
 	end
