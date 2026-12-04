@@ -79,16 +79,17 @@ end
 -- The trim sparkles: on the worn set's pieces (KitArmor) when the character wears one, else on the
 -- body parts under where those trims sit (FallbackPieces). Plain R15 heroes (ModelSwapConfig.HeroVisuals
 -- off) never get a KitArmor, and the set's sparkles must still show (the KitArmor gap).
+local sparkleSource: { [Model]: Instance } = setmetatable({}, { __mode = "k" }) :: any
+
 local function sparkle(character: Model)
 	local armor = character:FindFirstChild(Cfg.Armor.Container)
-	local source = if armor then "armor" else "body"
-	if character:GetAttribute("TankArmorSparkles") == source then
+	local source: Instance = armor or character -- (a swapped set is a new KitArmor: dressed again)
+	if sparkleSource[character] == source then
 		return
 	end
 	for _, old in sparkles[character] or {} do
 		old:Destroy()
 	end
-	character:SetAttribute("TankArmorSparkles", source)
 	local k = scale()
 	local spec = Cfg.Armor
 	local list: { ParticleEmitter } = {}
@@ -115,6 +116,10 @@ local function sparkle(character: Model)
 		end
 	end
 	sparkles[character] = list
+	-- the set's pieces may still be arriving: an empty set is tried again on the next piece
+	if #list > 0 or not armor then
+		sparkleSource[character] = source
+	end
 	paint(character)
 end
 
@@ -190,6 +195,16 @@ local function watch(player: Player)
 		character.ChildAdded:Connect(function(child)
 			if child.Name == Cfg.Armor.Container then
 				task.defer(try)
+				child.DescendantAdded:Connect(function()
+					if sparkleSource[character] ~= child then
+						task.defer(try)
+					end
+				end)
+			end
+		end)
+		character.ChildRemoved:Connect(function(child)
+			if child.Name == Cfg.Armor.Container then
+				task.defer(try) -- (back to the body until the next set)
 			end
 		end)
 		task.defer(try) -- (the character's parts may still be arriving)
