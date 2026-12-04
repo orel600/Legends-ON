@@ -557,6 +557,44 @@ function UiKit.hide(frame: GuiObject)
 	tween:Play()
 end
 
+-- A small HUD button can stay small on screen and still be easy to hit (phone audit 4.12: the
+-- quest chip, compass strip and XP bar were only 22 px high). Adds an invisible pad centred on
+-- `target` that grows past it until its shorter side is at least UiConfig.ButtonFeel.MinTapPx
+-- real pixels (every UIScale above it counted), and runs onTap when it is tapped.
+function UiKit.tapPad(target: GuiObject, onTap: () -> ()): TextButton
+	local pad = Instance.new("TextButton")
+	pad.Name = "TapPad"
+	pad.BackgroundTransparency = 1
+	pad.Text = ""
+	pad.AnchorPoint = Vector2.new(0.5, 0.5)
+	pad.Position = UDim2.fromScale(0.5, 0.5)
+	pad.Size = UDim2.fromScale(1, 1)
+	pad.ZIndex = target.ZIndex + 10
+	pad:SetAttribute("NoFeel", true)
+	pad.Parent = target
+	local minPx = UiConfig.ButtonFeel.MinTapPx
+	local function fit()
+		local scale = 1
+		local node: Instance? = target
+		while node and not node:IsA("ScreenGui") do
+			local ui = node:FindFirstChildOfClass("UIScale")
+			if ui then
+				scale *= ui.Scale
+			end
+			node = node.Parent
+		end
+		if scale <= 0 then
+			return
+		end
+		local size = target.AbsoluteSize
+		pad.Size = UDim2.new(1, math.max(0, minPx - size.X) / scale, 1, math.max(0, minPx - size.Y) / scale)
+	end
+	target:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	fit()
+	pad.Activated:Connect(onTap)
+	return pad
+end
+
 -- "12,345"
 function UiKit.thousands(n: number): string
 	local s = tostring(math.floor(n))

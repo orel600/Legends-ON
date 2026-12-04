@@ -184,11 +184,13 @@ function TownMap.start()
 	tap.Size = UDim2.fromScale(1, 1)
 	tap.ZIndex = 10
 	tap.Parent = strip
-	tap.Activated:Connect(function()
+	local function tapped()
 		if openWorldMap then
 			openWorldMap()
 		end
-	end)
+	end
+	tap.Activated:Connect(tapped)
+	UiKit.tapPad(tap, tapped) -- the strip is ~22 px high on phones: an easier hit area
 
 	-- Minimap (not on phones: the thumbstick lives bottom-left).
 	local map: Frame? = nil

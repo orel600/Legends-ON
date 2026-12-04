@@ -154,6 +154,7 @@ function XpBar.start()
 	open.ZIndex = 5
 	open.Parent = panel
 	open.Activated:Connect(StatsPanel.toggle)
+	UiKit.tapPad(open, StatsPanel.toggle) -- still ~22 px high on phones: an easier hit area
 
 	-- "+N" on the bar's right end while stat points wait to be spent.
 	local pointsBadge = Instance.new("TextLabel")
