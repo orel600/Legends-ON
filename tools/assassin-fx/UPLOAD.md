@@ -1,0 +1,81 @@
+# Assassin FX uploads (LegendsOn group 1009357979, no credits)
+
+Upload each PNG as an image and record the IMAGE id (not the decal id). Upload each .ogg as audio.
+Write the results to tools/assassin-fx/ids.json as {"<file name>": <asset id>} (file name only, no folder), commit on this branch.
+
+## Images (assets/fx/assassin/)
+- AS1_back_0.png
+- AS1_back_1.png
+- AS1_back_2.png
+- AS1_back_3.png
+- AS1_side_0.png
+- AS1_side_1.png
+- AS1_side_2.png
+- AS1_side_3.png
+- AS2_back_0.png
+- AS2_back_1.png
+- AS2_back_2.png
+- AS2_back_3.png
+- AS2_back_4.png
+- AS2_back_5.png
+- AS2_side_0.png
+- AS2_side_1.png
+- AS2_side_2.png
+- AS2_side_3.png
+- AS2_side_4.png
+- AS2_side_5.png
+- AS3_back_0.png
+- AS3_back_1.png
+- AS3_back_2.png
+- AS3_back_3.png
+- AS3_back_4.png
+- AS3_side_0.png
+- AS3_side_1.png
+- AS3_side_2.png
+- AS3_side_3.png
+- AS3_side_4.png
+- AS3_side_5.png
+- AS4_back_0.png
+- AS4_side_0.png
+- AS4_side_1.png
+- AS4_side_2.png
+- AS4_side_3.png
+- AS5_back_0.png
+- AS5_back_1.png
+- AS5_back_2.png
+- AS5_back_3.png
+- AS5_side_0.png
+- AS5_side_1.png
+- AS5_side_2.png
+- AS5_side_3.png
+- AS6_back_0.png
+- AS6_back_1.png
+- AS6_back_2.png
+- AS6_back_3.png
+- AS6_back_4.png
+- AS6_side_0.png
+- AS6_side_1.png
+- AS6_side_2.png
+- AS6_side_3.png
+- AS6_side_4.png
+- AS7_back_0.png
+- AS7_back_1.png
+- AS7_back_2.png
+- AS7_back_3.png
+- AS7_back_4.png
+- AS7_back_5.png
+- AS7_side_0.png
+- AS7_side_1.png
+- AS7_side_2.png
+- AS7_side_3.png
+- AS7_side_4.png
+- AS7_side_5.png
+
+## Audio (art/audio/assassin-fx/)
+- AS1_final.ogg
+- AS2_final.ogg
+- AS3_final.ogg
+- AS4_final.ogg
+- AS5_final.ogg
+- AS6_final.ogg
+- AS7_final.ogg
