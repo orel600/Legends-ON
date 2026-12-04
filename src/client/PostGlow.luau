@@ -3,8 +3,8 @@
 -- follow the zone you stand in (player attribute Zone) and the hour (TownClock night amount), and
 -- Orel's arena run while you are in one. Bright things glow (lava, lamps, magic, fireflies); lit
 -- walls and snow stay under the threshold. Off on a low graphics setting.
--- A place file's own template Bloom / SunRays (a new place ships with them) is switched off on this
--- screen, so the two never stack.
+-- It takes over TownAmbience's town glow (same numbers in Town / Meadow) and any template Bloom /
+-- SunRays, so two blooms never stack.
 
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
@@ -58,16 +58,34 @@ local function target(): Glow
 	}
 end
 
--- Template effects from the place file are turned off on this screen (ours replace them).
+-- Other Bloom / SunRays in Lighting (TownAmbience's TownBloom / TownSunRays on main, or a place
+-- file's template ones) are switched off on this screen while ours are on, and switched back on
+-- when ours go off (low graphics, Polish_Off), so the town looks exactly as on main then.
+local muted: { [PostEffect]: boolean } = {}
+local active = false
+
 local function muteForeign()
 	for _, child in Lighting:GetChildren() do
 		if
 			(child:IsA("BloomEffect") and child.Name ~= BLOOM_NAME)
 			or (child:IsA("SunRaysEffect") and child.Name ~= RAYS_NAME)
 		then
-			(child :: PostEffect).Enabled = false
+			local effect = child :: PostEffect
+			if muted[effect] == nil then
+				muted[effect] = effect.Enabled
+			end
+			effect.Enabled = false
 		end
 	end
+end
+
+local function unmuteForeign()
+	for effect, was in muted do
+		if effect.Parent then
+			effect.Enabled = was
+		end
+	end
+	table.clear(muted)
 end
 
 local function ensure()
@@ -97,7 +115,15 @@ local function step(dt: number)
 	b.Enabled = not low
 	r.Enabled = not low
 	if low then
+		if active then
+			active = false
+			unmuteForeign()
+		end
 		return
+	end
+	if not active then
+		active = true
+		muteForeign()
 	end
 	local want = target()
 	local scale = if PolishQuality.phone() then Cfg.PhoneIntensityScale else 1
@@ -126,9 +152,8 @@ function PostGlow.start()
 	current.threshold = first.Bloom.Threshold
 	current.rays = first.SunRays.Intensity
 	current.spread = first.SunRays.Spread
-	muteForeign()
 	Lighting.ChildAdded:Connect(function(child)
-		if child:IsA("BloomEffect") or child:IsA("SunRaysEffect") then
+		if active and (child:IsA("BloomEffect") or child:IsA("SunRaysEffect")) then
 			task.defer(muteForeign)
 		end
 	end)

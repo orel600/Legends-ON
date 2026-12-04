@@ -3,7 +3,7 @@
 -- only. Monsters keep their own red rim (CreatureRim); this module never touches creatures.
 -- The line is meant to look drawn, not pasted on: a dark ink tinted by the zone (Style "ZoneInk")
 -- or one neutral ink ("Ink"), mostly see-through, fading out with distance, and turning a soft
--- moonlight tone at night (a dark line vanishes in the dark). Colours fade, never snap.
+-- almost gone at night (a light night line read as a sticker edge). Colours fade, never snap.
 -- Budget: Roblox draws at most 31 Highlights. This takes only what the creature rims and
 -- FlashReserve leave; your own hero first, then the nearest other heroes, then the nearest NPCs.
 
@@ -30,10 +30,6 @@ local lines: { [Model]: Highlight } = {}
 local inkNow: Color3 = Cfg.Ink
 
 local function inkWanted(): Color3
-	local night = TownClock.nightAmount(Lighting.ClockTime)
-	if night >= Cfg.NightFrom then
-		return Cfg.NightInk
-	end
 	if PolishQuality.outlineStyle() == "ZoneInk" then
 		local zone = localPlayer:GetAttribute("Zone")
 		local ink = if type(zone) == "string" then Cfg.ZoneInk[zone] else nil
@@ -42,10 +38,12 @@ local function inkWanted(): Color3
 	return Cfg.Ink
 end
 
--- Outline transparency at this distance from the camera (Transparency up close, 1 at FadeTo).
-local function fadeAt(distance: number): number
+-- Outline transparency at this distance from the camera (the close value, 1 at FadeTo). At night
+-- the close value rises to NightTransparency, so the line all but goes.
+local function fadeAt(distance: number, night: number): number
+	local close = Cfg.Transparency + (Cfg.NightTransparency - Cfg.Transparency) * night
 	local t = math.clamp((distance - Cfg.FadeFrom) / math.max(Cfg.FadeTo - Cfg.FadeFrom, 1), 0, 1)
-	return Cfg.Transparency + (1 - Cfg.Transparency) * t
+	return close + (1 - close) * t
 end
 
 local function alive(model: Model): boolean
@@ -119,6 +117,7 @@ local function refresh(dt: number)
 	local origin = camera.CFrame.Position
 	local phone = PolishQuality.phone()
 	local low = PolishQuality.low()
+	local night = TownClock.nightAmount(Lighting.ClockTime)
 	local free = math.max(Cfg.HighlightCap - Cfg.FlashReserve - CreatureRim.count(), 0)
 
 	-- Colour: fades toward the wanted ink.
@@ -133,7 +132,7 @@ local function refresh(dt: number)
 			end
 			local c = candidates[index]
 			if want[c.model] == nil then
-				want[c.model] = fadeAt(c.distance)
+				want[c.model] = fadeAt(c.distance, night)
 				free -= 1
 			end
 		end

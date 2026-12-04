@@ -40,14 +40,19 @@ local PolishConfig = {
 		Enabled = true,
 		BlendSeconds = 2.5, -- zone change: glow fades to the new zone this long
 		PhoneIntensityScale = 0.8, -- touch devices: a bit less bloom (small screen, brighter panels)
+		-- Town and Meadow keep the glow TownAmbience already gave them on main (TownDressingConfig.Glow,
+		-- tuned in Studio 30.11): PostGlow takes over those effects so one module owns the glow.
+		-- (Asta 4.12: 0.7 / threshold 0.95 at night blew out chickens, fruit and lamp halos.)
 		Zones = {
-			Town = { Day = glow(0.35, 28, 1.3, 0.05, 0.55), Night = glow(0.7, 30, 0.95, 0, 0.5) },
-			Meadow = { Day = glow(0.3, 28, 1.35, 0.06, 0.6), Night = glow(0.65, 30, 0.95, 0, 0.5) },
+			Town = { Day = glow(0.35, 28, 1.8, 0.05, 0.7), Night = glow(0.14, 28, 1.8, 0, 0.7) },
+			Meadow = { Day = glow(0.35, 28, 1.8, 0.05, 0.7), Night = glow(0.14, 28, 1.8, 0, 0.7) },
 			Frostfang = { Day = glow(0.25, 24, 1.8, 0.04, 0.7), Night = glow(0.55, 28, 1.1, 0, 0.5) },
 			Ember = { Day = glow(0.6, 32, 1.0, 0.025, 0.4), Night = glow(0.9, 34, 0.85, 0, 0.4) },
 		} :: { [string]: ZoneGlow },
 		Default = "Meadow", -- no Zone attribute yet (join), or an area without its own entry
-		Run = glow(0.6, 30, 0.9, 0, 0.5), -- Orel's arena run (dark rooms: braziers and spells glow)
+		-- Orel's arena run. Asta 4.12: 0.6 / threshold 0.9 made the green HP bars glow into a haze
+		-- over the hero; the threshold now sits above UI-bright billboards.
+		Run = glow(0.35, 28, 1.5, 0, 0.5),
 	},
 
 	-- ── outlines ───────────────────────────────────────────────────────────
@@ -60,7 +65,9 @@ local PolishConfig = {
 		--   "ZoneInk" - a dark ink tinted by the zone (deep green in the meadow, navy in the snow...)
 		--   "Ink"     - one neutral dark ink everywhere
 		--   "Off"     - no outlines on heroes / NPCs (monsters keep their red rim)
-		Style = "ZoneInk" :: "ZoneInk" | "Ink" | "Off",
+		-- Asta 4.12: by day ZoneInk and Ink were hard to tell from Off; the light night line read as a
+		-- glowing sticker edge. Default Off until Nir picks; the night line is now dark and faint.
+		Style = "Off" :: "ZoneInk" | "Ink" | "Off",
 		Ink = C(28, 24, 30),
 		ZoneInk = {
 			Town = C(44, 30, 24), -- warm brown ink (timber and cobble)
@@ -68,9 +75,10 @@ local PolishConfig = {
 			Frostfang = C(22, 30, 52), -- cold navy
 			Ember = C(52, 18, 14), -- dried-blood maroon
 		} :: { [string]: Color3 },
-		-- At night a dark line vanishes into the dark: it turns a soft moonlight tone instead.
-		NightInk = C(150, 170, 215),
-		NightFrom = 0.6, -- nightAmount above this uses NightInk (switched with a short fade)
+		-- At night the line stays the dark ink but fades almost away (a light line glowed like a
+		-- sticker edge, Asta 4.12): heroes at night are read by PlayerLight / CharacterNightFill.
+		NightTransparency = 0.85, -- the line's closest transparency at full night
+
 		-- Thin and quiet: the line is mostly see-through up close and fades out with distance, so
 		-- it reads as part of the drawing, not a sticker.
 		Transparency = 0.45, -- up close (0 = solid line)
@@ -119,13 +127,13 @@ local PolishConfig = {
 		PartNames = { "Water", "TroughWater", "BogPool", "Pond" },
 		Texture = "rbxasset://textures/particles/sparkles_main.dds",
 		Color = C(255, 250, 225),
-		RatePer100 = 1.2, -- glints per second per 100 square studs of surface
-		MaxRate = 14, -- per part
+		RatePer100 = 2.5, -- glints per second per 100 square studs of surface
+		MaxRate = 30, -- per part
 		NightScale = 0.25, -- moonlight: far fewer
 		PhoneScale = 0.6,
 		Range = 120, -- studs from the camera: farther pools stop emitting
 		Lifetime = NumberRange.new(0.35, 0.8),
-		Size = 0.4,
+		Size = 0.9, -- Asta 4.12: 0.4 was too small to see on the moat
 		CheckSeconds = 0.5,
 	},
 }

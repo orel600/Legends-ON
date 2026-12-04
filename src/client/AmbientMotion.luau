@@ -81,12 +81,7 @@ local function addPool(part: BasePart)
 		return
 	end
 	poolOf[part] = true
-	-- The flat surface: the two biggest sides (a cylinder part lies on its side: X is its height).
-	local s = part.Size
-	local sides = { s.X, s.Y, s.Z }
-	table.sort(sides)
-	local area = sides[2] * sides[3]
-	local rate = math.min(area / 100 * Water.RatePer100, Water.MaxRate)
+	local rate = 0
 	local e = Instance.new("ParticleEmitter")
 	e.Name = "PolishGlints"
 	e.Texture = Water.Texture
@@ -104,20 +99,37 @@ local function addPool(part: BasePart)
 	e.Speed = NumberRange.new(0)
 	e.Rotation = NumberRange.new(0, 360)
 	e.RotSpeed = NumberRange.new(-90, 90)
-	local round = part:IsA("Part") and part.Shape == Enum.PartType.Cylinder
-	if round then
-		-- A round pool is a Cylinder part on its side (its X axis points up): a disc facing +X keeps
-		-- the glints on the water, not on the grass at the corners of its box.
-		e.Shape = Enum.ParticleEmitterShape.Disc
-		e.EmissionDirection = Enum.NormalId.Right
+	e.Shape = Enum.ParticleEmitterShape.Box
+	e.EmissionDirection = Enum.NormalId.Top
+	-- The glints come from a thin invisible slab on the water's top surface (from inside a thick
+	-- part they were buried and tiny, Asta 4.12). A round pool is a Cylinder part on its side (its
+	-- X axis points up): its slab is a square inside the circle, so no glints land on the grass.
+	local slabFrame: CFrame
+	local slabSize: Vector3
+	if part:IsA("Part") and part.Shape == Enum.PartType.Cylinder then
+		local side = math.min(part.Size.Y, part.Size.Z) * 0.7
+		slabFrame = CFrame.new((part.CFrame * CFrame.new(part.Size.X / 2, 0, 0)).Position)
+		slabSize = Vector3.new(side, 0.2, side)
 	else
-		e.Shape = Enum.ParticleEmitterShape.Box
-		e.EmissionDirection = Enum.NormalId.Top
+		slabFrame = part.CFrame * CFrame.new(0, part.Size.Y / 2, 0)
+		slabSize = Vector3.new(part.Size.X, 0.2, part.Size.Z)
 	end
+	rate = math.min(slabSize.X * slabSize.Z / 100 * Water.RatePer100, Water.MaxRate)
+	local slab = Instance.new("Part")
+	slab.Name = "PolishGlintArea"
+	slab.Anchored = true
+	slab.CanCollide = false
+	slab.CanQuery = false
+	slab.CanTouch = false
+	slab.CastShadow = false
+	slab.Transparency = 1
+	slab.Size = slabSize
+	slab.CFrame = slabFrame
+	slab.Parent = part
 	e.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
 	e.ZOffset = 0.4 -- drawn just in front of the surface, never buried in it
 	e.Rate = 0
-	e.Parent = part
+	e.Parent = slab
 	table.insert(pools, { part = part, emitter = e, rate = rate })
 end
 
