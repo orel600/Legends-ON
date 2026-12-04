@@ -85,7 +85,7 @@ function make3D() {
   const ST = inst(new T.MeshStandardMaterial({ color: 0x1a1b22, roughness: .82, metalness: .2, flatShading: true }), 1400);
   X = { GL, DK, ST, nG: 0, nD: 0, nS: 0, m: new T.Matrix4(), c: new T.Color(), q: new T.Quaternion() };
 }
-function beginFrame() { circBegin(); if (!X) return; X.nG = X.nD = X.nS = 0; for (const k of ['GL', 'DK', 'ST']) { X[k].count = 0; X[k].instanceMatrix.needsUpdate = true } if (X.GL.instanceColor) X.GL.instanceColor.needsUpdate = true }
+function beginFrame() { circBegin(); letBegin(); if (!X) return; X.nG = X.nD = X.nS = 0; for (const k of ['GL', 'DK', 'ST']) { X[k].count = 0; X[k].instanceMatrix.needsUpdate = true } if (X.GL.instanceColor) X.GL.instanceColor.needsUpdate = true }
 const _x = () => E.V(0, 0, 0);
 function put(kind, center, ax, ay, az, sx, sy, sz, col, a) {
   const M = X[kind], nK = kind === 'GL' ? 'nG' : kind === 'DK' ? 'nD' : 'nS', cap = kind === 'GL' ? 6000 : kind === 'DK' ? 3000 : 1400;
@@ -113,18 +113,65 @@ function seg(A, B, N, w, d, mode, pl, a, sh) {
 }
 // planar basis for a normal: R x U = N
 function basis(N) { const { V } = E; N = N.clone().normalize(); const up = Math.abs(N.y) > .95 ? V(0, 0, -1) : V(0, 1, 0); const R = up.clone().cross(N).normalize(); return [R, N.clone().cross(R).normalize(), N] }
-const styleOf = st => st === 'A' ? { script: 'ph', mode: 'stone' } : st === 'B' ? { script: 'sq', mode: 'rune' } : { script: 'sq', mode: 'fire' };
+const styleOf = st => st === 'A' ? { script: 'sq', mode: 'stone' } : st === 'B' ? { script: 'sq', mode: 'rune' } : { script: 'sq', mode: 'fire' };
 // one letter. o: { pos, R, U, size, st, a, prog (0..1 write-in), sh {age, seed, speed}, w, d, mode, script, plate }
+// Letters are modern square Hebrew (readable at a glance) set in Frank Ruhl Libre Black (OFL), a scribal,
+// Torah-like face: thick horizontals, wedge serifs. Each letter is a stack of quads from a font atlas:
+// a black extruded core (3 offset dark layers), a coloured glow rim and a hot centre line.
+const ATL = { cols: 8, cell: 256, idx: {} }; let LTEX = null, LM = [], lmi = 0;
+const ATL_CHARS = 'אבגדהוזחטיכךלמםנןסעפףצץקרשת✚';
+async function loadLetters(T) {
+  const ff = new FontFace('MageHeb', 'url(fonts/FrankRuhlLibre-Black.ttf)'); await ff.load(); document.fonts.add(ff);
+  const cv = document.createElement('canvas'); cv.width = cv.height = ATL.cols * ATL.cell; const g = cv.getContext('2d');
+  g.fillStyle = '#000'; g.fillRect(0, 0, cv.width, cv.height); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  g.font = '170px MageHeb'; const m = g.measureText('ה'); const xh = m.actualBoundingBoxAscent; // baseline so the body of each letter sits centred
+  [...ATL_CHARS].forEach((c, k) => { const x = (k % ATL.cols) * ATL.cell, y = Math.floor(k / ATL.cols) * ATL.cell; ATL.idx[c] = k;
+    if (c === '✚') { g.font = '150px DejaVu Sans, sans-serif' } else g.font = '170px MageHeb';
+    g.fillText(c, x + ATL.cell / 2, y + ATL.cell / 2 + xh / 2) });
+  LTEX = new T.CanvasTexture(cv); LTEX.generateMipmaps = true; LTEX.minFilter = T.LinearMipmapLinearFilter; LTEX.anisotropy = 4; LTEX.needsUpdate = true;
+}
+function letMesh(kind) { // kind 0 dark (normal blend), 1 glow (additive)
+  const T = E.THREE;
+  const m = new T.Mesh(new T.PlaneGeometry(1, 1), new T.ShaderMaterial({ uniforms: { map: { value: null }, col: { value: new T.Color() }, a: { value: 1 }, rect: { value: new T.Vector4() }, cut: { value: new T.Vector4(0, 0, 1, 1) }, bias: { value: 0 }, prog: { value: 1 } },
+    transparent: true, depthWrite: false, side: T.DoubleSide, blending: kind ? T.AdditiveBlending : T.NormalBlending, toneMapped: false,
+    vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: 'uniform sampler2D map;uniform vec3 col;uniform float a,bias,prog;uniform vec4 rect,cut;varying vec2 vUv;void main(){if(vUv.x<cut.x||vUv.y<cut.y||vUv.x>cut.z||vUv.y>cut.w)discard;' +
+      'float wv=smoothstep(1.-prog-.04,1.-prog+.04,vUv.x);float l=texture2D(map,rect.xy+vUv*rect.zw,bias).r*wv;' +
+      (kind ? 'gl_FragColor=vec4(col*l*a,1.);}' : 'gl_FragColor=vec4(.008,.01,.016,clamp(l*2.2,0.,1.)*a);}') }));
+  m.matrixAutoUpdate = false; m.frustumCulled = false; m.renderOrder = kind ? 4.2 : 3.7; m.userData.kind = kind; E.scene.add(m); return m;
+}
+function letBegin() { for (let i = 0; i < lmi; i++) LM[i].visible = false; lmi = 0 }
+function letDraw(ch, c, R, U, N, sz, kind, col, a, bias, prog, cut) {
+  let j = -1; for (let k = lmi; k < LM.length; k++) if (LM[k].userData.kind === kind) { j = k; break }
+  if (j < 0) { LM.push(letMesh(kind)); j = LM.length - 1 } [LM[lmi], LM[j]] = [LM[j], LM[lmi]]; const m = LM[lmi++];
+  const k = ATL.idx[ch] ?? ATL.idx['א'], n = ATL.cols, u = m.material.uniforms; m.visible = true;
+  u.map.value = LTEX; u.col.value.copy(col); u.a.value = a; u.bias.value = bias; u.prog.value = prog;
+  u.rect.value.set((k % n) / n, 1 - (Math.floor(k / n) + 1) / n, 1 / n, 1 / n); if (cut) u.cut.value.set(cut[0], cut[1], cut[2], cut[3]); else u.cut.value.set(0, 0, 1, 1);
+  m.matrix.makeBasis(R.clone().multiplyScalar(sz), U.clone().multiplyScalar(sz), N.clone()).setPosition(c); m.matrixWorldNeedsUpdate = true;
+}
 function glyph(ch, o) {
-  const st = o.st || 'B', sty = styleOf(st), script = o.script || sty.script, mode = o.mode || sty.mode, pl = PALf(st);
-  const S = segsOf(script, ch), size = o.size || 1, w = (o.w ?? .11) * size, d = (o.d ?? .14) * size, N = o.R.clone().cross(o.U).normalize(), P = (o.prog ?? 1) * S.tot, a = o.a ?? 1;
-  if (a <= .01 || P <= 0) return;
-  const W = (x, y) => o.pos.clone().addScaledVector(o.R, x * size).addScaledVector(o.U, y * size);
-  if (o.plate && !o.sh) { const pw = size * 1.15, ph = size * 1.3, pd = size * .16; put('ST', o.pos, o.R, o.U, N, pw, ph, pd); for (const [x0, y0, x1, y1] of [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]]) { const A = o.pos.clone().addScaledVector(o.R, x0 * pw / 2).addScaledVector(o.U, y0 * ph / 2), B = o.pos.clone().addScaledVector(o.R, x1 * pw / 2).addScaledVector(o.U, y1 * ph / 2); seg(A, B, N, pw * .05, pd * 1.15, 'carve', pl, a * .8) } }
-  S.list.forEach((s, i) => { if (P <= s.L0) return; const f = Math.min(1, (P - s.L0) / s.L); const A = W(s.a[0], s.a[1]), B = W(s.a[0] + (s.b[0] - s.a[0]) * f, s.a[1] + (s.b[1] - s.a[1]) * f);
-    seg(A, B, N, w, o.plate ? size * .19 : d, o.plate ? 'carve' : mode, pl, a, o.sh ? { ...o.sh, seed: o.sh.seed + i * 13, from: o.pos } : null);
-    if (f < 1 && o.prog < 1) { E.P.flash.add(B, .5 * size, pl.hot, a, 0); E.addParts(1) } });
-  if (mode === 'rune' && !o.sh) { E.P.glow.add(o.pos, 1.4 * size, pl.main, .18 * a); E.addParts(1) }
+  const st = o.st || 'B', sty = styleOf(st), mode = o.mode || sty.mode, pl = PALf(st); if (!LTEX) return;
+  const size = (o.size || 1) * 1.55, a = o.a ?? 1, prog = E.clamp(o.prog ?? 1); if (a <= .01 || prog <= 0) return;
+  const N = o.R.clone().cross(o.U).normalize(), dz = (o.d ?? .14) * (o.size || 1);
+  const layer = (c, R, U, Nn, cut, fa) => {
+    for (let k = 3; k >= 1; k--) letDraw(ch, c.clone().addScaledVector(Nn, -dz * k / 3), R, U, Nn, size * 1.02, 0, pl.dark, fa * .9, 2.2, prog, cut); // black extruded core
+    if (mode === 'fire') { letDraw(ch, c, R, U, Nn, size * 1.08, 1, pl.main, fa * 1.2, 2.4, prog, cut); letDraw(ch, c, R, U, Nn, size, 1, pl.hot, fa * .65, 0, prog, cut) }
+    else if (mode === 'stone' || o.plate) { letDraw(ch, c.clone().addScaledVector(Nn, dz * .2), R, U, Nn, size * .96, 1, pl.main, fa * 1.3, .4, prog, cut) }
+    else { letDraw(ch, c, R, U, Nn, size * 1.08, 1, pl.main, fa * 1.1, 2.2, prog, cut); letDraw(ch, c.clone().addScaledVector(Nn, .01), R, U, Nn, size, 1, pl.hot, fa * .55, 0, prog, cut) }
+  };
+  if (o.plate && !o.sh) { const pw = size * .95, ph = size * 1.05, pd = (o.size || 1) * .16; put('ST', o.pos.clone().addScaledVector(N, -dz - pd / 2), o.R, o.U, N, pw, ph, pd) }
+  if (!o.sh || o.sh.age < 0) { layer(o.pos, o.R, o.U, N, null, a);
+    if (prog < 1) { const ex = o.pos.clone().addScaledVector(o.R, (.5 - prog) * size); E.P.flash.add(ex, .5 * size, pl.hot, a, 0); E.addParts(1) }
+    if (mode === 'rune') { E.P.glow.add(o.pos, 1.4 * size, pl.main, .12 * a); E.addParts(1) } return }
+  // shatter: the letter breaks into a 2x3 grid of shards that fly off, tumble and fall
+  const sh = o.sh, age = sh.age, life = sh.life || .9, fa = a * (1 - E.sm(life * .45, life, age)); if (fa <= .01) return; const from = sh.from || o.pos;
+  for (let gx = 0; gx < 2; gx++) for (let gy = 0; gy < 3; gy++) { const q = E.rng(sh.seed + gx * 7 + gy * 3), r1 = q(), r2 = q(), r3 = q();
+    const cx = (gx + .5) / 2 - .5, cy = (gy + .5) / 3 - .5; const home = o.pos.clone().addScaledVector(o.R, cx * size).addScaledVector(o.U, cy * size);
+    const dir = home.clone().sub(from); if (dir.lengthSq() < 1e-4) dir.copy(o.R).multiplyScalar(cx).addScaledVector(o.U, cy); dir.normalize().addScaledVector(N, (r1 - .5) * .8).normalize();
+    const sp = (sh.speed || 4) * (.6 + .8 * r2) * age; const p = home.addScaledVector(dir, sp).add(E.V(0, (1.5 * r3 + .5) * age - (sh.grav ?? 7) * age * age * .5, 0));
+    const tw = (r1 - .5) * age * 8; const Rt = o.R.clone().applyAxisAngle(dir, tw), Ut = o.U.clone().applyAxisAngle(dir, tw), Nt = Rt.clone().cross(Ut).normalize();
+    const pc = p.clone().addScaledVector(Rt, -cx * size).addScaledVector(Ut, -cy * size); // keep the shard's own slice of the letter in place on its quad
+    layer(pc, Rt, Ut, Nt, [gx / 2, gy / 3, (gx + 1) / 2, (gy + 1) / 3], fa) }
 }
 // a word, laid right to left (Hebrew reading order)
 function word(str, o) { const ch = [...str], n = ch.length, sp = (o.size || 1) * (o.space ?? 1.05); ch.forEach((c, i) => glyph(c, { ...o, pos: o.pos.clone().addScaledVector(o.R, ((n - 1) / 2 - i) * sp), prog: o.prog == null ? 1 : E.clamp(o.prog * n - i), sh: o.sh ? { ...o.sh, seed: o.sh.seed + i * 101 } : null })) }
@@ -137,6 +184,7 @@ const CIRCLE_SETS = {
 };
 let CSET = 'orel3', CTEX = null, CM = [], cmi = 0;
 async function preload(T) {
+  await loadLetters(T);
   const s = CIRCLE_SETS[CSET]; if (!s) return; const L = new T.TextureLoader();
   CTEX = await Promise.all(s.files.map(f => L.loadAsync(s.dir + f + '.png').catch(() => null)));
   if (CTEX.some(t => !t)) { console.log('circle textures missing, using drawn circles'); CTEX = null; return }
@@ -437,5 +485,5 @@ const INFO = [
   { id: 'MG7', name: 'באר כבידה', kit: 'Gravity Well (רמה 15)', desc: 'מעגל קסם נפתח בשמיים, ספירלה של אותיות מושכת את האויבים למרכז ומרימה אותם, ואז המעגל נופל עליהם ומתנפץ.' },
   { id: 'MG8', name: 'מטאור', kit: 'Meteor (רמה 30)', desc: 'מעגל ענק נכתב בשמיים, ולוח עם המילה "אש" נופל דרכו. הלוח מתנפץ לאותיות ולשברים, והמילה "אש" נשארת לבעור על הרצפה.' },
 ];
-const STYLES = { A: ['לוחות אבן קדומים', 'כתב עברי קדום חרוט באבן שחורה עם חריטות זוהרות. מעגלי אבן עולים מהאדמה ומתנפצים לשברים ואבק.'], B: ['תהום הרונות', 'הסגנון שניר אהב, מחדש: אותיות בכתב מרובע עם ליבה שחורה ושוליים לבנים, חורים שחורים, דיו, והצבעים נשאבים מהמסך.'], C: ['אש המגילה', 'אותיות בכתב המגילות שנכתבות לבד באש לבנה, נדלקות, ונשרפות לגחלים. עמודי אור ושובלי כתיבה.'] };
+const STYLES = { A: ['לוחות אבן קדומים', 'אותיות עבריות בכתב סת"ם חרוטות באבן שחורה עם חריטות זוהרות. מעגלי אבן עולים מהאדמה ומתנפצים לשברים ואבק.'], B: ['תהום הרונות', 'הסגנון שניר אהב, מחדש: אותיות עבריות עם ליבה שחורה ושוליים לבנים, חורים שחורים, דיו, והצבעים נשאבים מהמסך.'], C: ['אש המגילה', 'אותיות עבריות בכתב סת"ם שנכתבות לבד באש לבנה, נדלקות, ונשרפות לגחלים. עמודי אור ושובלי כתיבה.'] };
 export default { preload, key: 'mage', he: 'המכשף', weapons: [{ key: 'staff', scale: 2.2, rough: .4, metal: .5, base: .3 }], placeWeapons, idlePose, aura, windup, pals, ways, defaultWay: 'frost', camZoom: .12, MOVES, HITS, INFO, STYLES, setup, glowCell: 3 };
