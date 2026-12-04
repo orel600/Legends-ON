@@ -175,6 +175,9 @@ export type ActionDef = {
 	ColdArea: boolean?, -- mage: at Active start the cold burst (slows; Staggered -> Frozen)
 	Collapse: boolean?, -- mage: at Active start the Collapse ring (MageService.collapse)
 	TrailSlow: boolean?, -- mage blink B: a slowing burst where the user left
+	-- archer escape (picked AR5 "starfall"): a trap left where the user took off; after Delay it erupts:
+	-- Damage + Rooted for RootSeconds on every enemy within Radius
+	Trap: { Delay: number, Radius: number, Damage: number, RootSeconds: number }?,
 	OriginOffset: Vector3?, -- where the hit shape / range start, in the user's aim-facing frame (right, up, -forward)
 	TellSeconds: number?, -- client tell length when it differs from Windup (e.g. a leap: tell, then flight)
 	RepositionBehind: number?, -- assassin 1.1B: after the hit, the server moves the user this far behind the target

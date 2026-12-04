@@ -26,6 +26,7 @@ local StormrendFX = require(script.StormrendFX)
 local WarriorFX = require(script.VFX.WarriorFX)
 local TankFX = require(script.VFX.TankFX)
 local AssassinFX = require(script.VFX.AssassinFX)
+local ArcherFX = require(script.VFX.ArcherFX)
 local TankArmorFX = require(script.VFX.TankArmorFX)
 local WarriorRestFX = require(script.VFX.WarriorRestFX)
 local HeroPose = require(script.HeroPose)
@@ -140,6 +141,7 @@ startModule("StormrendFX", StormrendFX.start)
 startModule("WarriorFX", WarriorFX.start) -- the rebuilt Warrior effects (WarriorFXConfig.UseNew; off = legacy)
 startModule("TankFX", TankFX.start) -- the Tank's style-C moves (TN1-TN8), wrap colour = armour colourway
 startModule("AssassinFX", AssassinFX.start) -- the Assassin's AS1-AS7 (style C, Neon Toon), recorded from the sample
+startModule("ArcherFX", ArcherFX.start) -- the Archer's picked starfall moves (AR1-AR8 B), arrow B, sapphire
 startModule("TankArmorFX", TankArmorFX.start) -- the Tank set's sparkles, rune motes and wisps
 startModule("WarriorRestFX", WarriorRestFX.start) -- the Warrior sword at rest, client only, near players only
 startModule("ReadyFeedback", ReadyFeedback.start) -- "not ready" on specials / skills + the phone Special button's cooldown sweep

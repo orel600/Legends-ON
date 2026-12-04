@@ -326,6 +326,8 @@ local function resolveArea(model: Model, token: number, actionId: string, aim: V
 		position = point,
 		radius = area.Radius,
 		duration = area.Delay + area.Interval * (area.Pulses - 1) + 0.3,
+		attacker = model, -- cosmetic only: ArcherFX draws its picked arrow rain (AR4)
+		actionId = actionId,
 	})
 	task.delay(area.Delay, function()
 		for pulse = 1, area.Pulses do
@@ -618,6 +620,44 @@ local function perform(
 		task.delay(activeAt, function()
 			if ActionState.isCurrent(model, token) then
 				SmokeService.cast(model, mode, model:GetPivot().Position, Smoke.Radius, Smoke.Seconds)
+			end
+		end)
+	end
+	if action.Trap then
+		-- Archer escape (AR5): the trap stays where she took off and erupts after Delay, even if she
+		-- is hit meanwhile (it is already down); a dead or gone archer's trap does nothing.
+		local trap = action.Trap
+		local spot = model:GetPivot().Position
+		task.delay(trap.Delay, function()
+			local owner = HealthService.get(model)
+			if not owner or not owner.alive or not model.Parent then
+				return
+			end
+			local overlap = OverlapParams.new()
+			overlap.FilterType = Enum.RaycastFilterType.Include
+			overlap.FilterDescendantsInstances = CollectionService:GetTagged(CombatConfig.Tag)
+			local seen: { [Model]: boolean } = {}
+			for _, part in workspace:GetPartBoundsInRadius(spot, trap.Radius, overlap) do
+				local target = HealthService.findFromPart(part)
+				if
+					target
+					and not seen[target.model]
+					and target.model ~= model
+					and target.alive
+					and not target.downed
+					and HealthService.canHurt(owner, target)
+				then
+					seen[target.model] = true
+					local applied = HealthService.applyDamage(target.model, trap.Damage, {
+						attacker = model,
+						attackerPlayer = owner.player,
+						actionId = actionId,
+						guardable = true,
+						direct = true,
+					})
+					StatusService.apply(target.model, "Rooted", trap.RootSeconds)
+					CombatLog.line(model, target.model, actionId, applied, "hit trap")
+				end
 			end
 		end)
 	end

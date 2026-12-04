@@ -16,6 +16,7 @@ local HeroPose = require(script.Parent.HeroPose)
 local WarriorFX = require(script.Parent.VFX.WarriorFX)
 local TankFX = require(script.Parent.VFX.TankFX)
 local AssassinFX = require(script.Parent.VFX.AssassinFX)
+local ArcherFX = require(script.Parent.VFX.ArcherFX)
 local CustomAudioIds = require(ReplicatedStorage.Shared.Config.CustomAudioIds)
 
 local SoundFX = {}
@@ -242,6 +243,9 @@ local function onAttack(payload: { [string]: any })
 	if AssassinFX.owns(attacker, actionId) then
 		return -- AssassinFX plays the sample's own sound
 	end
+	if ArcherFX.owns(attacker, actionId) then
+		return -- ArcherFX plays this move's picked sounds
+	end
 	local rule = ruleFor(actionId)
 	local action = Actions.get(actionId)
 	if not rule or rule.Sound == "" or not action then
@@ -274,6 +278,9 @@ local function projectileSound(actionId: unknown): string?
 end
 
 local function onProjectile(payload: { [string]: any })
+	if ArcherFX.ownsProjectile(payload) then
+		return -- ArcherFX plays the picked release sound
+	end
 	local event = projectileSound(payload.actionId)
 	local origin, direction, speed = payload.origin, payload.direction, payload.speed
 	if not event or typeof(origin) ~= "Vector3" then
@@ -363,8 +370,8 @@ function SoundFX.start()
 			onProjectileEnd(payload)
 		elseif kind == "Hit" then
 			local target = payload.target
-			if WarriorFX.ownsHit(payload) or TankFX.ownsHit(payload) or AssassinFX.ownsHit(payload) then
-				return -- WarriorFX / TankFX / AssassinFX play this impact
+			if WarriorFX.ownsHit(payload) or TankFX.ownsHit(payload) or AssassinFX.ownsHit(payload) or ArcherFX.ownsHit(payload) then
+				return -- WarriorFX / TankFX / AssassinFX / ArcherFX play this impact
 			end
 			if typeof(target) == "Instance" and target:IsA("Model") then
 				local root = rootOf(target)

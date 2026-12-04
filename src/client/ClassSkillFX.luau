@@ -21,6 +21,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local WarriorFX = require(script.Parent.VFX.WarriorFX)
 local TankFX = require(script.Parent.VFX.TankFX)
 local AssassinFX = require(script.Parent.VFX.AssassinFX)
+local ArcherFX = require(script.Parent.VFX.ArcherFX)
 
 local Fx = ClassSkillConfig.Fx
 local SPARK = "rbxasset://textures/particles/sparkles_main.dds"
@@ -758,7 +759,7 @@ local function update(model: Model)
 		m.poison.Rate = if venomLook then AssassinFX.poisonRate(stacks :: number) else 4 * (stacks :: number)
 	end
 	-- Hunter's Mark: a red ring over its head (drawn every frame in start()).
-	local marked = model:GetAttribute(ClassSkillConfig.MarkedAttribute) == true
+	local marked = model:GetAttribute(ClassSkillConfig.MarkedAttribute) == true and not ArcherFX.drawsMarks()
 	if marked and not m.ring then
 		local r = part(Vector3.new(0.2, 3.2, 3.2), CFrame.new(), Fx.MarkColor, 0.15, Enum.PartType.Cylinder)
 		r.Material = Enum.Material.Neon
@@ -912,6 +913,7 @@ function ClassSkillFX.start()
 				and not WarriorFX.owns(attacker, payload.actionId) -- the rebuilt Warrior skills (WarriorFX)
 				and not TankFX.owns(attacker, payload.actionId) -- the Tank's style-C skills (TankFX)
 				and not AssassinFX.owns(attacker, payload.actionId) -- the Assassin's AS5-AS7 (AssassinFX)
+				and not ArcherFX.owns(attacker, payload.actionId) -- the Archer's starfall skills (ArcherFX)
 			then
 				local aim = if typeof(payload.aim) == "Vector3" then payload.aim else nil
 				local target = if typeof(payload.target) == "Instance" and payload.target:IsA("Model")
@@ -928,7 +930,7 @@ function ClassSkillFX.start()
 		if k == "ClassArea" and type(payload.id) == "string" and typeof(payload.at) == "Vector3" then
 			local handler = areaHandlers[payload.id]
 			local def = skillDef(payload.id)
-			if handler and def then
+			if handler and def and not ArcherFX.owns(payload.attacker, payload.id) then
 				handler(
 					payload.at,
 					if type(payload.radius) == "number" then payload.radius else 6,
@@ -946,6 +948,8 @@ function ClassSkillFX.start()
 				payload.at + Vector3.yAxis,
 				{ color = Fx.BuffColor, count = 24, speed = NumberRange.new(10, 18), life = 0.45 }
 			)
+		elseif ArcherFX.drawsMarks() and (k == "ClassMark" or k == "ClassMarkJump") then
+			return -- ArcherFX draws the Hunter's Mark (AR7)
 		elseif k == "ClassMark" and typeof(payload.target) == "Instance" and payload.target:IsA("Model") then
 			local root = rootOf(payload.target)
 			if root then
