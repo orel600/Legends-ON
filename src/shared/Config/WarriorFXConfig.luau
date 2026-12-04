@@ -13,7 +13,7 @@
 -- BOB PLACEHOLDER: counts, sizes and timings until ARI's recipes and the Studio look check.
 
 local WarriorFXConfig = {
-	UseNew = false,
+	UseNew = true, -- live since 4.12 (MAX: Orel picked and approved them, PR 173 / 178); legacy code stays until #177
 	-- true once ARI's *_Strike clips carry the "Hit" KeyframeMarker at frame 0: the swing then syncs to
 	-- GetMarkerReachedSignal("Hit"). false = the strike phase start (the same frame) drives it.
 	HitMarkers = true, -- ARI's clips v2 carry it (1402e10); a clip without it strikes at its recovery start

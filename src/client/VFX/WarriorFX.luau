@@ -11,7 +11,7 @@
 --   * Parried : CombatEvent "Parried" for a Warrior who parried; a 0.1 s post pulse for that player only.
 -- Budgets (WarriorFXConfig.Budget): particles per effect and for the whole kit, one light per effect
 -- and none at low quality, three sound layers per action and six Warrior sounds at once.
--- With UseNew off (the default until ARI's assets land) this module does nothing at all, and the
+-- With UseNew off (default on since 4.12; Studio "/dbg wfx old" forces it off) this module does nothing at all, and the
 -- legacy path (StormrendFX, CombatVFX, SoundFX) plays as before.
 
 local AssetService = game:GetService("AssetService")
