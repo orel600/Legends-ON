@@ -151,6 +151,10 @@ local WildLooksConfig = {
 		W4 = { -- flyer -> Swooper (Frozen Spire, 1.12 Secre 3): an ice bird; the name matches its Book entry.
 			-- The upright greybox is hidden: the pieces build a level bird body with spread wings.
 			Name = "Swooper",
+			-- 4.12: a real rigged ice raptor (hyper3d-lowpoly, bird rig) with code wing beats (WildMotion
+			-- "Bird"). Flyers fit by X/Z: about a 7-stud wingspan. Without the model: the pieces below.
+			Model = "Swooper",
+			ModelSize = V(7, 3.2, 3.1),
 			Body = C(160, 205, 240),
 			Head = C(225, 242, 255),
 			HideBody = true,
