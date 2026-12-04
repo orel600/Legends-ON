@@ -19,6 +19,7 @@ local RunService = game:GetService("RunService")
 
 local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
 local AnimationConfig = require(ReplicatedStorage.Shared.Config.AnimationConfig)
+local SampleMovePaths = require(ReplicatedStorage.Shared.Config.SampleMovePaths)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local Kits = require(ReplicatedStorage.Shared.Kits)
 local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
@@ -44,6 +45,10 @@ type Rig = {
 	attackToken: number, -- bumps on every new attack / interrupt (a running chain stops)
 	attackTrack: AnimationTrack?, -- the phase clip playing now
 	fadingTrack: AnimationTrack?, -- the last attack's clip, still fading out after its chain ended
+	-- A combo step's clip held on its last frame for CarryHoldSeconds, because the next step is cut
+	-- from the same clip and starts there (FullClip Start = this End): that step carries straight on.
+	heldTrack: AnimationTrack?,
+	carrySeek: number, -- the held / playing step's recovery span (clip s): how far a carry may seek
 	attackActionId: string?, -- what played last, so a chained combo step can hand over with no fade
 	attackSpeed: number,
 	stopDebt: number, -- hit-stop seconds the attack chain still has to wait out
@@ -245,7 +250,7 @@ local function kitOfAction(actionId: string): string?
 end
 
 -- The attack clips for `actionId` under the kit's live picks, or nil.
-local function attackClips(actionId: string): AnimationConfig.AttackAnim?
+local function rawAttackClips(actionId: string): AnimationConfig.AttackAnim?
 	local kit = kitOfAction(actionId)
 	if not kit then
 		return nil
@@ -279,6 +284,64 @@ local function attackClips(actionId: string): AnimationConfig.AttackAnim?
 	return nil
 end
 
+-- A SampleClip cut at its clip's own markers (SampleMovePaths), as the FullClip it plays; anything
+-- else as it is. A marker the clip does not have: nil (the action falls back), with one warning.
+local warnedSamples: { [string]: boolean } = {}
+-- The server windup of `actionId` (0 when unknown).
+local function serverWindup(actionId: string?): number
+	local action = if actionId then Actions.get(actionId) else nil
+	return if action and type(action.Windup) == "number" then action.Windup else 0
+end
+
+local function resolveSample(entry: AnimationConfig.AttackAnim?, actionId: string?): AnimationConfig.AttackAnim?
+	local sample = if entry then (entry :: any).Sample else nil
+	if type(sample) ~= "string" then
+		return entry
+	end
+	local clip = entry :: AnimationConfig.SampleClip
+	local path = SampleMovePaths[sample]
+	local hit = if path then path.Hits[clip.Hit] else nil
+	local stop = if path and clip.EndAt then path.Windups[clip.EndAt] else nil
+	if not path or not hit or (clip.EndAt and not stop) then
+		if not warnedSamples[sample] then
+			warnedSamples[sample] = true
+			warn(`[Anim] {sample}: no marker for Hit {clip.Hit} / EndAt {clip.EndAt}; the action falls back`)
+		end
+		return nil
+	end
+	local start = if clip.Hit == 1 and not clip.FromWindup then 0 else path.Windups[clip.Hit] or 0
+	-- plan d: never faster than 1x before the hit. A cut starts no earlier than its server windup
+	-- before its Hit, and a combo step hands over where the next step's windup starts (the server's
+	-- spacing, clip-hit-timing.md), so each windup plays at the clip's own pace.
+	local windup = serverWindup(actionId)
+	if windup > 0 then
+		start = math.max(start, hit - windup)
+	end
+	local action = if actionId then Actions.get(actionId) else nil
+	local nextWindup = serverWindup(if action then action.ComboNext else nil)
+	if stop and clip.EndAt and nextWindup > 0 then
+		local nextHit = path.Hits[clip.EndAt]
+		if nextHit then
+			stop = math.max(stop, nextHit - nextWindup)
+		end
+	end
+	local finish = stop or path.Length
+	local full: AnimationConfig.FullClip = {
+		Full = sample,
+		Start = math.min(start, hit),
+		WindupEnd = hit,
+		ActiveEnd = hit + math.min(AnimationConfig.SampleActiveSeconds, (finish - hit) / 2),
+		End = stop,
+		Tail = stop == nil,
+		Root = if clip.Root ~= false and path.X then sample else nil,
+	}
+	return full
+end
+
+local function attackClips(actionId: string): AnimationConfig.AttackAnim?
+	return resolveSample(rawAttackClips(actionId), actionId)
+end
+
 local function stateClips(character: Model, state: string): AnimationConfig.StateClips?
 	local player = Players:GetPlayerFromCharacter(character)
 	local kit = if player then player:GetAttribute("Class") else nil
@@ -306,7 +369,15 @@ function CharacterAnimator.onPhase(listener: PhaseListener)
 	table.insert(phaseListeners, listener)
 end
 
+-- The local hero's root drive (driveRoot below), ended by any stop of the attack.
+local rootDrive: { [Model]: RBXScriptConnection } = setmetatable({}, { __mode = "k" }) :: any
+
 local function stopAttack(rig: Rig, fade: number)
+	local drive = rootDrive[rig.character]
+	if drive then
+		drive:Disconnect()
+		rootDrive[rig.character] = nil
+	end
 	rig.attackToken += 1
 	rig.stopDebt = 0
 	local track = rig.attackTrack
@@ -317,6 +388,11 @@ local function stopAttack(rig: Rig, fade: number)
 	-- The previous swing's clip may still be fading out (FadeOut) when the next attack starts: stop it
 	-- with this fade too, or it stays under the new clip at half weight (Asta 3, #170: hit 1 after a
 	-- combo restart turned the forearm 106-114 deg in a frame while hit 3 was still at weight 0.4-0.5).
+	local held = rig.heldTrack
+	rig.heldTrack = nil
+	if held and held ~= track and held.IsPlaying then
+		held:Stop(fade)
+	end
 	local fading = rig.fadingTrack
 	rig.fadingTrack = nil
 	if fading and fading ~= track and fading.IsPlaying then
@@ -347,7 +423,15 @@ local warnedSplits: { [string]: boolean } = {}
 -- What to play for `actionId` on this rig, or nil (not loaded, or the splits do not fit: the caller
 -- falls back). `splits` is set only for the one-clip shape: { 0, windupEnd, activeEnd, length } in
 -- CLIP seconds, so the player can fit each segment to the action's own seconds.
-type Plan = { tracks: { AnimationTrack }, splits: { number }?, lead: number?, spans: { number }? }
+type Plan = {
+	tracks: { AnimationTrack },
+	splits: { number }?,
+	lead: number?,
+	spans: { number }?,
+	full: string?,
+	tail: boolean?,
+	root: string?,
+}
 
 -- Where a clip's motion ends: AnimationConfig.ClipEnds for a clip padded with a held last pose (so it
 -- never reaches its own end while in use), else its length.
@@ -416,12 +500,12 @@ local function readyAttack(rig: Rig, actionId: string): Plan?
 			return nil
 		end
 		local entry = clips :: AnimationConfig.FullClip
-		local splits = { 0, entry.WindupEnd, entry.ActiveEnd, clipEnd(full, one) }
-		for i = 2, 4 do
+		local splits = { entry.Start or 0, entry.WindupEnd, entry.ActiveEnd, entry.End or clipEnd(full, one) }
+		for i = 1, 4 do
 			-- Equal is allowed: an action with no active phase at all (the archer's backflip, Active
 			-- = 0) has ActiveEnd == WindupEnd, and that segment is simply held. Going BACKWARDS, or
 			-- past the end of the clip, is not.
-			if splits[i] < splits[i - 1] or splits[i] > one.Length + 1e-3 then
+			if (i > 1 and splits[i] < splits[i - 1]) or splits[i] < 0 or splits[i] > one.Length + 1e-3 then
 				if not warnedSplits[full] then
 					warnedSplits[full] = true
 					warn(
@@ -432,7 +516,14 @@ local function readyAttack(rig: Rig, actionId: string): Plan?
 				return nil
 			end
 		end
-		return { tracks = { one }, splits = splits, lead = entry.Lead }
+		return {
+			tracks = { one },
+			splits = splits,
+			lead = entry.Lead,
+			full = full,
+			tail = entry.Tail,
+			root = entry.Root,
+		}
 	end
 	local three = clips :: AnimationConfig.AttackClips
 	local windup = clipTrack(rig, three.Windup)
@@ -445,6 +536,82 @@ local function readyAttack(rig: Rig, actionId: string): Plan?
 	return nil
 end
 
+-- The rest of a SampleClip after the server's Recovery (its follow-through), at the clip's own pace:
+-- it is the rig's fading track, so the next attack or an interrupt blends over it (stopAttack). It
+-- fades out on its own at `stopAt` (clip s), or as soon as the hero walks.
+local function followThrough(rig: Rig, track: AnimationTrack, stopAt: number)
+	rig.fadingTrack = track
+	local root = rig.character:FindFirstChild("HumanoidRootPart")
+	task.spawn(function()
+		local finish = math.min(stopAt, track.Length) - AnimationConfig.EndHoldMargin
+		while rig.fadingTrack == track and track.IsPlaying do
+			-- (the root's own speed: MoveDirection is only set for the local player's character)
+			local velocity = if root and root:IsA("BasePart") then root.AssemblyLinearVelocity else Vector3.zero
+			local walking = (velocity * Vector3.new(1, 0, 1)).Magnitude > AnimationConfig.TailStopMoveSpeed
+			if walking or track.TimePosition >= finish then
+				track:AdjustSpeed(0)
+				track:Stop(AnimationConfig.FadeOut)
+				return
+			end
+			RunService.Heartbeat:Wait()
+		end
+	end)
+end
+
+-- The local hero's HumanoidRootPart follows `clip`'s root path (SampleMovePaths) while `track` plays
+-- it: each frame by the path's step since the last frame, in the facing the attack started with, so
+-- anything else that moves the hero (a knockback) adds to it instead of being undone.
+local function pathAt(path: any, t: number): (number, number)
+	local xs, zs = path.X :: { number }, path.Z :: { number }
+	local f = math.clamp(t, 0, path.Length) * path.Fps
+	local i = math.clamp(math.floor(f) + 1, 1, #xs)
+	local j = math.min(i + 1, #xs)
+	local a = f - (i - 1)
+	return xs[i] + (xs[j] - xs[i]) * a, zs[i] + (zs[j] - zs[i]) * a
+end
+local function driveRoot(character: Model, track: AnimationTrack, clip: string)
+	local old = rootDrive[character]
+	if old then
+		old:Disconnect()
+	end
+	local path = SampleMovePaths[clip]
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if not path or not path.X or not root or not root:IsA("BasePart") then
+		return
+	end
+	local look = root.CFrame.LookVector * Vector3.new(1, 0, 1)
+	if look.Magnitude < 0.01 then
+		return
+	end
+	local facing = CFrame.lookAt(Vector3.zero, look.Unit)
+	-- (read on the first frame: the track is (re)started and sought after this call)
+	local lastX: number?, lastZ: number? = nil, nil
+	local connection: RBXScriptConnection
+	connection = RunService.PreSimulation:Connect(function()
+		if not track.IsPlaying or not root.Parent then
+			connection:Disconnect()
+			if rootDrive[character] == connection then
+				rootDrive[character] = nil
+			end
+			return
+		end
+		local x, z = pathAt(path, track.TimePosition)
+		local fromX, fromZ = lastX or x, lastZ or z
+		local step = facing:VectorToWorldSpace(Vector3.new(x - fromX, 0, z - fromZ))
+		lastX, lastZ = x, z
+		if step.Magnitude > 1e-4 then
+			root.CFrame += step
+		end
+	end)
+	rootDrive[character] = connection
+end
+
+-- Does the server move the hero during `action` itself (a dash, a lunge, a blink)? Then the clip's
+-- root path is not applied on top of it.
+local function movesItself(action: any): boolean
+	return action.Movement ~= nil or action.Lunge ~= nil or action.Launch ~= nil or action.RepositionBehind ~= nil
+end
+
 local function playAttack(rig: Rig, actionId: string)
 	local plan = readyAttack(rig, actionId)
 	-- A step that CONTINUES the combo the last one started hands over with no fade at all, so four
@@ -453,6 +620,22 @@ local function playAttack(rig: Rig, actionId: string)
 	-- chain, another action - still fades in normally.
 	local previousAction = Actions.get(rig.attackActionId or "")
 	local chained = previousAction ~= nil and previousAction.ComboNext == actionId
+	-- A step cut from the same clip as the step before it (FullClip Start/End, Warrior_WB): while that
+	-- track still holds the previous step's end it simply carries on - no restart, no blend.
+	local first = if plan then plan.tracks[1] else nil
+	local carried = if chained
+			and plan
+			and plan.splits
+			and (rig.attackTrack == first or rig.heldTrack == first)
+		then first
+		else nil
+	if carried and not carried.IsPlaying then
+		carried = nil
+	end
+	if carried then
+		rig.attackTrack = nil -- (stopAttack below must not stop it)
+		rig.heldTrack = nil
+	end
 	rig.attackActionId = actionId
 	rig.attackStartedAt = os.clock()
 	local action = Actions.get(actionId)
@@ -483,6 +666,9 @@ local function playAttack(rig: Rig, actionId: string)
 	seconds[1] -= lead
 	seconds[3] += lead
 	local splits = plan.splits
+	if plan.root and rig.character == Players.LocalPlayer.Character and not movesItself(action) then
+		driveRoot(rig.character, plan.tracks[1], plan.root)
+	end
 	task.spawn(function()
 		local previous: AnimationTrack? = nil
 		for i = 1, 3 do
@@ -496,11 +682,15 @@ local function playAttack(rig: Rig, actionId: string)
 			local span = if splits then splits[i + 1] - splits[i] else (plan.spans :: { number })[i]
 			-- A zero-length segment holds the pose for its phase instead of scrubbing (speed 0); on
 			-- the first segment there would be nothing to hold, so it plays at normal speed.
-			local speed = if span > 0 then span / phase elseif i == 1 then 1 else 0
+			-- A follow-through (plan.tail) plays at the clip's own pace, not squeezed into Recovery.
+			local tail = i == 3 and plan.tail == true
+			local speed = if tail then 1 elseif span > 0 then span / phase elseif i == 1 then 1 else 0
 			track.Looped = false
 			if splits then
-				if i == 1 then
+				if i == 1 and not carried then
 					track:Play(fadeIn, 1, speed)
+					-- (always: a later cut of a multi-action clip, or a restart of a clip still fading out)
+					track.TimePosition = splits[1]
 				else
 					track:AdjustSpeed(speed)
 				end
@@ -509,7 +699,8 @@ local function playAttack(rig: Rig, actionId: string)
 				-- seek (QUINN 4.12: Titan Slam, paused by hit-stops at 0.33, was set to 0.55 in one frame,
 				-- 89 deg). The phases now wait for the clip's own time, so the gap is normally tiny.
 				local gap = splits[i] - track.TimePosition
-				if gap > 0 and gap <= AnimationConfig.MaxSeekSeconds then
+				local maxSeek = AnimationConfig.MaxSeekSeconds + (if i == 1 and carried then rig.carrySeek else 0)
+				if gap > 0 and gap <= maxSeek then
 					track.TimePosition = splits[i]
 				end
 			else
@@ -520,6 +711,9 @@ local function playAttack(rig: Rig, actionId: string)
 			end
 			rig.attackTrack = track
 			rig.attackSpeed = speed
+			if i == 3 then
+				rig.carrySeek = span
+			end
 			previous = track
 			for _, listener in phaseListeners do
 				task.spawn(listener, rig.character, actionId, i, track)
@@ -534,7 +728,7 @@ local function playAttack(rig: Rig, actionId: string)
 				-- studs back to the stock pose in one frame (Asta 3, 3.12).
 				phaseEnd -= AnimationConfig.EndHoldMargin * speed
 			end
-			if speed > 0 then
+			if speed > 0 and not tail then
 				local giveUpAt = os.clock() + phase + AnimationConfig.MaxClipLagSeconds
 				while
 					rig.attackToken == token
@@ -545,7 +739,9 @@ local function playAttack(rig: Rig, actionId: string)
 					RunService.Heartbeat:Wait()
 				end
 			else
-				task.wait(phase) -- a held (zero-length) segment: wall time, plus any hit-stop
+				-- A held (zero-length) segment, or a follow-through (the server's Recovery; the clip
+				-- plays on after it): wall time, plus any hit-stop.
+				task.wait(phase)
 				while rig.stopDebt > 0 and rig.attackToken == token do
 					local debt = rig.stopDebt
 					rig.stopDebt = 0
@@ -553,14 +749,35 @@ local function playAttack(rig: Rig, actionId: string)
 				end
 			end
 			rig.stopDebt = 0
-			if i == 3 and rig.attackToken == token and track.IsPlaying then
+			if i == 3 and not tail and rig.attackToken == token and track.IsPlaying then
 				track:AdjustSpeed(0)
 				rig.attackSpeed = 0
 			end
 		end
 		if rig.attackToken == token then
 			rig.attackTrack = nil
-			if previous then
+			-- The next combo step starts where this one ends, in this clip: hold the last frame a
+			-- moment for it (its AttackStarted arrives a half round trip after the server's Idle).
+			local nextClips: any = if action.ComboNext then attackClips(action.ComboNext) else nil
+			local holds = splits ~= nil
+				and plan.full ~= nil
+				and nextClips ~= nil
+				and nextClips.Full == plan.full
+				and type(nextClips.Start) == "number"
+				and math.abs(nextClips.Start - splits[4]) < 1e-3
+			if previous and plan.tail and splits then
+				followThrough(rig, previous, splits[4])
+			elseif previous and holds then
+				local held = previous
+				rig.heldTrack = held
+				task.delay(AnimationConfig.CarryHoldSeconds, function()
+					if rig.heldTrack == held then
+						rig.heldTrack = nil
+						held:Stop(AnimationConfig.FadeOut)
+						rig.fadingTrack = held
+					end
+				end)
+			elseif previous then
 				previous:Stop(AnimationConfig.FadeOut)
 				rig.fadingTrack = previous
 			end
@@ -584,6 +801,14 @@ local function playParry(rig: Rig)
 	track:Play(AnimationConfig.FadeIn)
 end
 
+-- plan d: the charge clip of what `character` is charging (its SampleClip's Charge), if loaded.
+local function chargeTrack(rig: Rig): AnimationTrack?
+	local actionId = rig.character:GetAttribute(CombatConfig.ChargeActionAttribute)
+	local entry: any = if type(actionId) == "string" then rawAttackClips(actionId) else nil
+	local name = if type(entry) == "table" then entry.Charge else nil
+	return if type(name) == "string" then clipTrack(rig, name) else nil
+end
+
 -- The owner's ActionState changed: interrupts stop the attack; Charging / Guarding play their clips.
 local function updateState(rig: Rig)
 	local state = rig.character:GetAttribute(CombatConfig.ActionStateAttribute)
@@ -599,6 +824,24 @@ local function updateState(rig: Rig)
 	if table.find(AnimationConfig.InterruptStates, name) then
 		stopAttack(rig, AnimationConfig.FadeOut)
 		return
+	end
+	if name == "Charging" and rig.near then
+		-- the charge part, once at the clip's own pace, then held on its last frame until the release
+		local charge = chargeTrack(rig)
+		if charge then
+			stopAttack(rig, AnimationConfig.PhaseFade)
+			local token = rig.stateToken
+			charge.Looped = false
+			charge:Play(AnimationConfig.FadeIn)
+			rig.stateTracks = { charge }
+			task.spawn(function()
+				task.wait(math.max(0, charge.Length - charge.TimePosition - 1 / 30))
+				if rig.stateToken == token and charge.IsPlaying then
+					charge:AdjustSpeed(0)
+				end
+			end)
+			return
+		end
 	end
 	local clips = stateClips(rig.character, name)
 	if not clips or not rig.near then
@@ -686,6 +929,7 @@ local function newRig(character: Model, visual: Model, source: Animator, target:
 		attackTrack = nil,
 		attackSpeed = 1,
 		stopDebt = 0,
+		carrySeek = 0,
 		stateName = nil,
 		stateToken = 0,
 		stateTracks = {},
@@ -716,6 +960,117 @@ local function hostPlain(character: Model)
 		end)
 	)
 	updateState(rig)
+end
+
+-- FootPlant: the visual drops so the lower foot is back at its rest height above the floor (world
+-- space: the animated ankle vs the floor under the hero, against the same ankle at rest), so a clip
+-- that lifts the whole body or bends the knees with the hips held keeps the feet on the floor.
+-- Client side, per rig: every client does it for every hero it draws (C0 is never sent back).
+local footRay = RaycastParams.new()
+footRay.FilterType = Enum.RaycastFilterType.Exclude
+footRay.RespectCanCollide = true
+-- A bone's REST world CFrame from its bind chain (each Bone.CFrame is relative to its parent Bone, the
+-- top one to its Part), with no animation Transform anywhere in it.
+local function restWorld(bone: Bone): CFrame?
+	local chain = bone.CFrame
+	local parent = bone.Parent
+	while parent and parent:IsA("Bone") do
+		chain = parent.CFrame * chain
+		parent = parent.Parent
+	end
+	return if parent and parent:IsA("BasePart") then parent.CFrame * chain else nil
+end
+
+local function plantFeet(rig: Rig)
+	local cfg = AnimationConfig.FootPlant
+	if rig.plain then
+		return
+	end
+	local visual = rig.visual
+	-- (looked up lazily: the visual's weld and Bones can replicate after host runs; QUINN 12-04)
+	local rootWeld: Weld? = nil
+	local feet: { Bone } = {}
+	local base = CFrame.identity
+	local applied = 0
+	local nextLookup = 0
+	local function resolve(): boolean
+		if rootWeld and rootWeld.Parent and #feet > 0 then
+			return true
+		end
+		local now = os.clock()
+		if now < nextLookup then
+			return false
+		end
+		nextLookup = now + 0.5
+		rootWeld, feet, applied = nil, {}, 0
+		for _, descendant in visual:GetDescendants() do
+			if descendant:IsA("Weld") and descendant.Name == "VisualRootWeld" then
+				rootWeld = descendant
+				break
+			end
+		end
+		for _, name in cfg.Feet do
+			local found = visual:FindFirstChild(name, true)
+			if found and found:IsA("Bone") then
+				table.insert(feet, found)
+			end
+		end
+		local weld = rootWeld
+		if not weld or #feet == 0 then
+			rootWeld = nil
+			return false
+		end
+		base = weld.C0
+		return true
+	end
+	local function skipped(): boolean
+		local track = rig.attackTrack or rig.fadingTrack or rig.heldTrack
+		local animation = if track then track.Animation else nil
+		return animation ~= nil and table.find(cfg.SkipClips, animation.Name) ~= nil
+	end
+	table.insert(
+		rig.connections,
+		RunService.PreSimulation:Connect(function()
+			local flag = workspace:GetAttribute(cfg.Attribute)
+			local on = if type(flag) == "boolean" then flag else cfg.Enabled
+			if not on and applied == 0 then
+				return
+			end
+			local humanoid = rig.character:FindFirstChildOfClass("Humanoid")
+			local hrp = rig.character:FindFirstChild("HumanoidRootPart")
+			if not humanoid or not hrp or not hrp:IsA("BasePart") or not resolve() then
+				return
+			end
+			local weld = rootWeld :: Weld
+			local drop = 0
+			-- (in the air - a jump, a leap, a launch - nothing to plant on)
+			local grounded = humanoid.FloorMaterial ~= Enum.Material.Air
+			if on and rig.near and grounded and not skipped() then
+				footRay.FilterDescendantsInstances = { rig.character }
+				local hit = workspace:Raycast(hrp.Position, Vector3.new(0, -(humanoid.HipHeight + 6), 0), footRay)
+				if hit then
+					-- the lower foot's height over the floor, animated vs at rest (both carry the drop
+					-- already applied: the visual stands on the CURRENT weld)
+					local now, rest = math.huge, math.huge
+					for _, foot in feet do
+						now = math.min(now, foot.TransformedWorldCFrame.Y - hit.Position.Y)
+						local bind = restWorld(foot)
+						if bind then
+							rest = math.min(rest, bind.Y + applied - hit.Position.Y)
+						end
+					end
+					drop = if rest < math.huge then math.clamp(now + applied - rest, 0, cfg.MaxDrop) else 0
+					if drop < cfg.Deadband then
+						drop = 0
+					end
+				end
+			end
+			if math.abs(drop - applied) > 1e-3 then
+				applied = drop
+				weld.C0 = CFrame.new(0, -drop, 0) * base
+			end
+		end)
+	)
 end
 
 function host(character: Model)
@@ -779,6 +1134,7 @@ function host(character: Model)
 			end
 		end)
 	)
+	plantFeet(rig)
 	startAll(rig)
 	updateState(rig)
 end
@@ -856,11 +1212,41 @@ function CharacterAnimator.playsLocomotion(character: Model): boolean
 	return rig ~= nil and idleClipPlays(rig)
 end
 
+-- How much of `character`'s rigged visual an attack / skill / state (charge, guard) clip drives right
+-- now, 0..1 (the heaviest such track's current weight, so it follows the clips' own fades). 0 = only
+-- locomotion. StormrendFX blends the sword from its carry hold to the attack hold by it.
+function CharacterAnimator.clipWeight(character: Model): number
+	local rig = rigs[character]
+	if not rig then
+		return 0
+	end
+	-- An attack chain or a state clip holds it at 1 for its whole length (crossfades between a chain's
+	-- clips must not drift toward carry: Asta 3, up to 47 deg); only the LAST clip's fade-out back to
+	-- idle (fadingTrack alone) blends it down.
+	local attack = rig.attackTrack
+	if attack and attack.IsPlaying then
+		return 1
+	end
+	for _, track in rig.stateTracks do
+		if track.IsPlaying then
+			return 1
+		end
+	end
+	local fading = rig.fadingTrack
+	if fading and fading.IsPlaying then
+		return math.clamp(fading.WeightCurrent, 0, 1)
+	end
+	return 0
+end
+
 -- Will `character` play a state clip for `state` (Charging / Guarding) under its kit's picks?
 function CharacterAnimator.playsState(character: Model, state: string): boolean
 	local rig = rigs[character]
 	if not rig or not rig.near then
 		return false
+	end
+	if state == "Charging" and chargeTrack(rig) then
+		return true
 	end
 	local clips = stateClips(character, state)
 	return clips ~= nil and clipTrack(rig, clips.Enter) ~= nil and clipTrack(rig, clips.Loop) ~= nil
@@ -880,8 +1266,9 @@ function CharacterAnimator.hitStop(character: Model, seconds: number)
 	rig.stoppedToken = rig.attackToken
 	track:AdjustSpeed(0)
 	rig.stopDebt += seconds
+	local token = rig.attackToken
 	task.delay(seconds, function()
-		if rig.attackTrack == track then
+		if rig.attackTrack == track and rig.attackToken == token then -- (not a later step on the same clip)
 			track:AdjustSpeed(rig.attackSpeed)
 		end
 	end)

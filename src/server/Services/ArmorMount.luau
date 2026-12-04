@@ -40,6 +40,13 @@ local function prepare(instance: Instance)
 end
 
 local function setFolder(setName: string): Instance?
+	-- a set that is a model file in the repo (Rojo, ServerStorage.ArmorSetTemplates) first, then the
+	-- place's own imports (ServerStorage.Models.ArmorSets, Studio only)
+	local templates = ServerStorage:FindFirstChild(ArmorSetConfig.TemplatesFolder)
+	local fromRepo = if templates then templates:FindFirstChild(setName) else nil
+	if fromRepo then
+		return fromRepo
+	end
 	local root = ServerStorage:FindFirstChild(ModelSwapConfig.RootFolder)
 	local sets = if root then root:FindFirstChild(ArmorSetConfig.Folder) else nil
 	return if sets then sets:FindFirstChild(setName) else nil

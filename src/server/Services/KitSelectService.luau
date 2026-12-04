@@ -24,6 +24,8 @@ local KitService = require(script.Parent.KitService)
 local PlayerData = require(script.Parent.PlayerData)
 local Remotes = require(script.Parent.Remotes)
 local WaveDirector = require(script.Parent.WaveDirector)
+local MovementService = require(script.Parent.MovementService)
+local WorldZones = require(ReplicatedStorage.Shared.WorldZones)
 
 local KitSelectService = {}
 
@@ -103,11 +105,26 @@ local function remember(player: Player, id: string)
 end
 
 -- Applies a class (already checked). Mid-run (Q3 = B) the new character is placed in the room.
+-- In the open world the new hero stands where the old one stood (Asta, PR 238 check 4.12: a class
+-- change at Frost Pass sent you to the town centre, a long walk back).
 local function apply(player: Player, id: string)
 	local inRun = WaveDirector.isInRun(player)
+	local old = player.Character
+	local stayAt: CFrame? = nil
+	if not inRun and old and WorldZones.isOverworld(player:GetAttribute("Zone")) then
+		local root = old:FindFirstChild("HumanoidRootPart")
+		if root and root:IsA("BasePart") then
+			stayAt = root.CFrame
+		end
+	end
 	KitService.setKit(player, id, true, function(character: Model)
 		if inRun then
 			WaveDirector.placeInActiveRoom(character)
+		elseif stayAt then
+			if character:WaitForChild("HumanoidRootPart", 5) and character.Parent then
+				MovementService.exempt(character, 2) -- a server move, so the movement check is told
+				character:PivotTo(stayAt)
+			end
 		end
 	end)
 	remember(player, id)

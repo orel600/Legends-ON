@@ -45,9 +45,14 @@ local ArmorSetConfig = {
 	-- Per kit: the set worn, or nil (off).
 	Worn = {
 		Tank = "Claude" :: string?, -- ON (Orel 18.11, after QUINN's D5 check)
+		-- ON (Orel 12-04: "why isn't the Warrior wearing his set?"); missing templates = no armour, one note
+		Warrior = "Stormguard" :: string?,
 	} :: { [string]: string? },
 
 	Folder = "ArmorSets", -- under ServerStorage.Models
+	-- Sets kept as model files in the repo (assets/models/ArmorSets/<Set>.rbxmx, mounted by Rojo here, under
+	-- ServerStorage): looked up first, so the Studio-only ServerStorage.Models stays untouched.
+	TemplatesFolder = "ArmorSetTemplates",
 	ContainerName = "KitArmor", -- the model holding a character's pieces (hidden in first person)
 	CapFollowTag = "ArmorCapFollow", -- CollectionService tag the client's cap follow looks for
 
@@ -155,6 +160,130 @@ local ArmorSetConfig = {
 			},
 			Equip = { "Chest", "Back", "Hip", "Legs", "Shoulders", "Forearms" },
 			RigOrigin = CFrame.identity, -- the TankRig RootPart at the import origin (hips)
+		},
+		-- Warrior "Stormguard" (ARI 2.12, art/char/warrior/armor_stormguard, REV D3 format; generated from
+		-- assets/char/warrior/armor_stormguard/Set_Stormguard_mounts.json). Worn whole (T3: every item):
+		-- the armour tiers (armor-tiers-mapping.md) are not wired yet, so every Warrior wears all of it.
+		Stormguard = {
+			Items = {
+				Belt = {
+					{
+						Model = "Belt",
+						Bone = "LowerTorso",
+					},
+				},
+				Boots = {
+					{
+						Model = "Boot_L",
+						Bone = "LeftLowerLeg",
+					},
+					{
+						Model = "Boot_R",
+						Bone = "RightLowerLeg",
+					},
+				},
+				Bracers = {
+					{
+						Model = "Bracer_L",
+						Bone = "LeftLowerArm",
+					},
+					{
+						Model = "Bracer_R",
+						Bone = "RightLowerArm",
+					},
+				},
+				Cape = {
+					{
+						Model = "Cape",
+						Bone = "UpperTorso",
+					},
+				},
+				Chest = {
+					{
+						Model = "Chest",
+						Bone = "UpperTorso",
+					},
+				},
+				Glow = {
+					{
+						Model = "BracerGlow_L",
+						Bone = "LeftLowerArm",
+					},
+					{
+						Model = "BracerGlow_R",
+						Bone = "RightLowerArm",
+					},
+					{
+						Model = "ChestGlow",
+						Bone = "UpperTorso",
+					},
+				},
+				Greaves = {
+					{
+						Model = "Greave_L",
+						Bone = "LeftLowerLeg",
+					},
+					{
+						Model = "Greave_R",
+						Bone = "RightLowerLeg",
+					},
+				},
+				Pauldrons = {
+					{
+						Model = "Pauldron_L",
+						Bone = "UpperTorso",
+						Follow = {
+							Torso = "UpperTorso",
+							Arm = "LeftUpperArm",
+							Scale = CAP_SCALE,
+							CapPivot = Vector3.new(-0.7143, 1.5400, 0.0000),
+						},
+					},
+					{
+						Model = "Pauldron_R",
+						Bone = "UpperTorso",
+						Follow = {
+							Torso = "UpperTorso",
+							Arm = "RightUpperArm",
+							Scale = CAP_SCALE,
+							CapPivot = Vector3.new(0.7143, 1.5400, 0.0000),
+						},
+					},
+				},
+				Sleeves = {
+					{
+						Model = "Sleeve_L",
+						Bone = "LeftUpperArm",
+					},
+					{
+						Model = "Sleeve_R",
+						Bone = "RightUpperArm",
+					},
+				},
+				Tassets = {
+					{
+						Model = "Tasset_L",
+						Bone = "LeftUpperLeg",
+					},
+					{
+						Model = "Tasset_R",
+						Bone = "RightUpperLeg",
+					},
+				},
+			},
+			Equip = {
+				"Belt",
+				"Boots",
+				"Bracers",
+				"Cape",
+				"Chest",
+				"Glow",
+				"Greaves",
+				"Pauldrons",
+				"Sleeves",
+				"Tassets",
+			},
+			RigOrigin = CFrame.identity, -- the warrior rig at rest, hips at the origin (mounts json "frame")
 		},
 	} :: { [string]: ArmorSet },
 }
