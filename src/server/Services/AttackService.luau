@@ -734,7 +734,10 @@ function AttackService.tryStartAction(
 	local charge = action.Charge
 	local multiplier = if charge then curveAt(charge.DamageCurve, math.clamp(chargeFraction or 1, 0, 1)) else 1
 	local current = ActionState.get(model)
-	if current ~= "Idle" then
+	-- A throw is started FROM Grabbing (checkStart requires it) and needs the hold it throws: it must
+	-- not interrupt its own Grabbing, or GrabService releases the target in onInterrupt and the throw
+	-- then finds "not holding anything" (QUINN 4.12: Tank G, G = "cancelled own grabbing").
+	if current ~= "Idle" and not action.Throw then
 		-- checkStart allowed it through CancelsOwnStates: end the own action first (its timers and
 		-- its pending shot see a new token; owners clean up in onInterrupt).
 		ActionState.interrupt(model, `cancelled by {stepId}`, "Idle", 0)
