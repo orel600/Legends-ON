@@ -220,7 +220,8 @@ local function wear(model: Model, monsterId: string, height: number): boolean
 			spot.Name = "ZoneMonsterFlame"
 			spot.Parent = bone
 			local offset = modelFrame:VectorToWorldSpace(flame.At * height)
-			spot.WorldPosition = bone.TransformedWorldCFrame.Position + offset
+			-- upright at rest: the Meshy head bone's up axis points backwards, which blew the fire sideways
+			spot.WorldCFrame = CFrame.new(bone.TransformedWorldCFrame.Position + offset) * modelFrame.Rotation
 			local fire = Instance.new("ParticleEmitter")
 			fire.Name = "Flame"
 			fire.Texture = "rbxasset://textures/particles/fire_main.dds"

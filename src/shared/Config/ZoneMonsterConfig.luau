@@ -95,8 +95,13 @@ local ZoneMonsterConfig = {
 			-- the ward crystal: a soft gold light from the chest (kept weak, see Bogspitter)
 			Glow = { Bone = "Spine02", Color = Color3.fromRGB(255, 190, 80), Brightness = 0.8, Range = 6 },
 			-- the fire bowl on its back came out of Meshy with no flame: a small particle fire in the bowl.
-			-- At is a first guess from the 3D check sheet (bowl just behind and above the head): tune in Studio.
-			Flame = { Bone = "Head", At = Vector3.new(0, 0.06, -0.1), Size = 1.1, Color = Color3.fromRGB(255, 150, 50) },
+			-- At measured in Studio (Asta 3, 4.12): the Meshy head bone sits off centre, to the monster's left.
+			Flame = {
+				Bone = "Head",
+				At = Vector3.new(-0.072, 0.02, -0.08),
+				Size = 1.8,
+				Color = Color3.fromRGB(255, 150, 50),
+			},
 		},
 	} :: { [string]: Monster },
 
