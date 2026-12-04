@@ -16,6 +16,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local HeroPose = require(script.Parent.HeroPose)
 local WarriorFX = require(script.Parent.VFX.WarriorFX)
 local TankFX = require(script.Parent.VFX.TankFX)
+local AssassinFX = require(script.Parent.VFX.AssassinFX)
 
 local CombatVFX = {}
 
@@ -101,6 +102,7 @@ local function onAttack(attacker: Model, actionId: string)
 		not Players:GetPlayerFromCharacter(attacker)
 		or WarriorFX.owns(attacker, actionId)
 		or TankFX.owns(attacker, actionId)
+		or AssassinFX.owns(attacker, actionId)
 	then
 		return
 	end
@@ -149,6 +151,7 @@ local function onHit(payload: { [string]: any })
 		or not target:IsA("Model")
 		or WarriorFX.ownsHit(payload) -- WarriorFX plays this impact
 		or TankFX.ownsHit(payload) -- TankFX plays this impact
+		or AssassinFX.ownsHit(payload) -- AssassinFX plays this impact (recorded in its clip)
 	then
 		return
 	end

@@ -20,6 +20,7 @@ local SkillSlots = require(ReplicatedStorage.Shared.Combat.SkillSlots)
 local Net = require(ReplicatedStorage.Shared.Net)
 local WarriorFX = require(script.Parent.VFX.WarriorFX)
 local TankFX = require(script.Parent.VFX.TankFX)
+local AssassinFX = require(script.Parent.VFX.AssassinFX)
 
 local Fx = ClassSkillConfig.Fx
 local SPARK = "rbxasset://textures/particles/sparkles_main.dds"
@@ -738,20 +739,23 @@ local function update(model: Model)
 		m.exposed:Destroy()
 		m.exposed = nil
 	end
-	-- Poison: green bubbles, more per stack.
+	-- Poison: the Assassin's crimson embers (AssassinFX, Venom AS6), else green bubbles; more per stack.
 	local stacks = model:GetAttribute(ClassSkillConfig.PoisonAttribute)
 	local poisoned = type(stacks) == "number" and stacks > 0
+	local venomLook = AssassinFX.ownsPoison()
 	if poisoned and not m.poison then
 		local holder = holderFor(model, m)
 		if holder then
-			m.poison = emitter(holder, SPARK, Fx.PoisonColor, 4, 2, 0.5)
+			m.poison = if venomLook
+				then AssassinFX.poisonEmitter(holder)
+				else emitter(holder, SPARK, Fx.PoisonColor, 4, 2, 0.5)
 		end
 	elseif not poisoned and m.poison then
 		m.poison:Destroy()
 		m.poison = nil
 	end
 	if m.poison and poisoned then
-		m.poison.Rate = 4 * (stacks :: number)
+		m.poison.Rate = if venomLook then AssassinFX.poisonRate(stacks :: number) else 4 * (stacks :: number)
 	end
 	-- Hunter's Mark: a red ring over its head (drawn every frame in start()).
 	local marked = model:GetAttribute(ClassSkillConfig.MarkedAttribute) == true
@@ -789,7 +793,8 @@ local function update(model: Model)
 		end
 	end
 	local ambushUntil = model:GetAttribute(ClassSkillConfig.AmbushAttribute)
-	local ambush = type(ambushUntil) == "number" and ambushUntil > serverNow()
+	-- (an Assassin's waiting look is AS5's recorded afterimage, AssassinFX)
+	local ambush = type(ambushUntil) == "number" and ambushUntil > serverNow() and not AssassinFX.ownsAmbush(model)
 	if ambush and not m.ambush then
 		local holder = holderFor(model, m)
 		if holder then
@@ -906,6 +911,7 @@ function ClassSkillFX.start()
 				and attacker:IsA("Model")
 				and not WarriorFX.owns(attacker, payload.actionId) -- the rebuilt Warrior skills (WarriorFX)
 				and not TankFX.owns(attacker, payload.actionId) -- the Tank's style-C skills (TankFX)
+				and not AssassinFX.owns(attacker, payload.actionId) -- the Assassin's AS5-AS7 (AssassinFX)
 			then
 				local aim = if typeof(payload.aim) == "Vector3" then payload.aim else nil
 				local target = if typeof(payload.target) == "Instance" and payload.target:IsA("Model")
@@ -951,6 +957,16 @@ function ClassSkillFX.start()
 				dart(payload.from + Vector3.yAxis * 2, root.Position + Vector3.yAxis * 2, Fx.MarkColor, 0.2)
 			end
 		elseif k == "ClassPoisonSpread" and typeof(payload.from) == "Vector3" and type(payload.targets) == "table" then
+			if AssassinFX.ownsPoison() then
+				local list: { Model } = {}
+				for _, other in payload.targets do
+					if typeof(other) == "Instance" and other:IsA("Model") then
+						table.insert(list, other)
+					end
+				end
+				AssassinFX.poisonSpread(payload.from, list)
+				return
+			end
 			for _, other in payload.targets do
 				local root = if typeof(other) == "Instance" and other:IsA("Model") then rootOf(other) else nil
 				if root then
@@ -958,7 +974,7 @@ function ClassSkillFX.start()
 				end
 			end
 			burst(payload.from, { color = Fx.PoisonColor, count = 16, speed = NumberRange.new(4, 9), life = 0.5 })
-		elseif k == "ClassAmbush" and typeof(payload.at) == "Vector3" then
+		elseif k == "ClassAmbush" and typeof(payload.at) == "Vector3" and not AssassinFX.ownsAmbush(nil) then
 			burst(
 				payload.at + Vector3.yAxis,
 				{ color = Color3.fromRGB(190, 120, 255), count = 18, speed = NumberRange.new(8, 14), life = 0.35 }
