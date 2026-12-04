@@ -111,6 +111,29 @@ local ZoneMonsterConfig = {
 	BoneWaitSeconds = 0.25,
 	AuthoredArmDropDegrees = 53, -- measured on both rigs the motion was written on (arms below level)
 	BackwardsDot = -0.4, -- moving against its facing more than this: the walk cycle runs in reverse
+
+	-- Real clips (Moon Animator 2, made by Orel's team on the shared 24-bone Meshy rig, 4.12 pilot).
+	-- Only on world bosses (model attribute WildBoss). An empty id = the code motion as before.
+	-- A clip plays INSTEAD of the code pose: while one plays, the code writes no bones.
+	BossClips = {
+		-- clip name -> uploaded animation id, e.g. BossHeavyWalk = 123, BossCataclysmTell = 456
+		AssetIds = {} :: { [string]: number },
+		HeavyWalk = {
+			Name = "BossHeavyWalk",
+			NominalSpeed = 10, -- studs / s of the body at which the clip plays at speed 1 (tune in Studio)
+			MinSpeed = 0.6, -- clip speed limits
+			MaxSpeed = 1.6,
+		},
+		CataclysmTell = {
+			Name = "BossCataclysmTell",
+			HitAt = 1.9, -- seconds into the clip where the fists hit the ground (its speed fits the tell)
+			MaxSpeed = 2, -- a shorter tell than this would play it too fast: code pose instead
+		},
+		TellAttribute = "SlamTell", -- the server bumps it when a big ground slam's tell starts
+		TellSecondsAttribute = "SlamTellSeconds",
+		Fade = 0.2,
+		ControllerWaitSeconds = 1, -- a server-sent AnimationController is waited for this long
+	},
 }
 
 return ZoneMonsterConfig

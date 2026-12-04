@@ -8,6 +8,9 @@
 --   flinch            -> a CombatEvent "Hit" on it while alive (Magna 7, KillJuiceConfig.Flinch)
 --   roar              -> the server bumping the boss roar attribute (Magna 8: boss intro / rage,
 --                        a pack leader's war cry); a model attribute DeathSeconds slows its fall
+-- World bosses can also wear real clips (ZoneMonsterConfig.BossClips, 4.12): a heavy walk instead
+-- of the code walk, and the Cataclysm windup when the server bumps BossClips.TellAttribute. A clip
+-- plays INSTEAD of the code pose (the code writes no bones while one plays); no id = code as before.
 -- A pose is a rotation delta D per bone in the model frame; with R = the bone's rest rotation in
 -- that frame, Bone.Transform = R^-1 * D * R, so parent deltas carry down the chain.
 
@@ -27,6 +30,12 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local UiKit = require(script.Parent.UiKit)
 
 type BoneRig = { bone: Bone, name: string, rest: CFrame, restInverse: CFrame, at: Vector3, fix: Vector3 }
+
+type Clips = {
+	walk: AnimationTrack?,
+	tell: AnimationTrack?,
+	lastTell: any,
+}
 
 type Tracked = {
 	model: Model,
@@ -48,6 +57,7 @@ type Tracked = {
 	lastRoar: any,
 	distance: number,
 	direction: number, -- 1 walking forwards, -1 backing off
+	clips: Clips?, -- world bosses with uploaded clips only
 }
 
 local ZoneMonsterAnimator = {}
@@ -56,6 +66,8 @@ local Flinch = KillJuiceConfig.Flinch
 local ROAR_ATTRIBUTE: string = WildEliteConfig.Boss.Visual.RoarAttribute
 local ROAR_SECONDS = BossFightConfig.RoarSeconds
 local flinchDeltas = MonsterMotion.flinch(Flinch)
+
+local BossClips = ZoneMonsterConfig.BossClips
 
 local tracked: { [Model]: Tracked } = {}
 local pending: { [Model]: boolean } = {}
@@ -107,6 +119,61 @@ local function fitArms(bones: { BoneRig })
 			upper.fix = Vector3.new(0, 0, sign * (ZoneMonsterConfig.AuthoredArmDropDegrees - drop))
 		end
 	end
+end
+
+-- The server strips the template's AnimationController (nothing may fight the code bones), so the
+-- clips get a local one. Wait briefly in case one arrives anyway: two controllers freeze every clip.
+local function animatorOf(visual: Instance): Animator
+	local controller = visual:FindFirstChildWhichIsA("AnimationController", true)
+	if not controller then
+		task.wait(BossClips.ControllerWaitSeconds)
+		controller = visual:FindFirstChildWhichIsA("AnimationController", true)
+	end
+	if not controller then
+		local created = Instance.new("AnimationController")
+		created.Parent = visual
+		controller = created
+	end
+	local animator = (controller :: Instance):FindFirstChildWhichIsA("Animator")
+	if not animator then
+		local created = Instance.new("Animator")
+		created.Parent = controller
+		animator = created
+	end
+	return animator :: Animator
+end
+
+local function loadClip(animator: Animator, name: string, looped: boolean): AnimationTrack?
+	local id = BossClips.AssetIds[name]
+	if not id then
+		return nil
+	end
+	local animation = Instance.new("Animation")
+	animation.AnimationId = `rbxassetid://{id}`
+	local ok, track = pcall(function()
+		return animator:LoadAnimation(animation)
+	end)
+	if not ok then
+		warn(`ZoneMonsterAnimator: clip {name} did not load ({track})`)
+		return nil
+	end
+	track.Looped = looped
+	track.Priority = if looped then Enum.AnimationPriority.Movement else Enum.AnimationPriority.Action
+	return track
+end
+
+-- World bosses only, and only when at least one clip has an id.
+local function loadClips(model: Model, visual: Instance): Clips?
+	if model:GetAttribute("WildBoss") ~= true or next(BossClips.AssetIds) == nil then
+		return nil
+	end
+	local animator = animatorOf(visual)
+	local walk = loadClip(animator, BossClips.HeavyWalk.Name, true)
+	local tell = loadClip(animator, BossClips.CataclysmTell.Name, false)
+	if not walk and not tell then
+		return nil
+	end
+	return { walk = walk, tell = tell, lastTell = model:GetAttribute(BossClips.TellAttribute) }
 end
 
 local function track(model: Model)
@@ -168,6 +235,7 @@ local function track(model: Model)
 			lastRoar = model:GetAttribute(ROAR_ATTRIBUTE), -- no roar for one that already roared
 			distance = math.huge,
 			direction = 1,
+			clips = loadClips(model, visual),
 		}
 	end)
 end
@@ -206,6 +274,24 @@ local function step(entry: Tracked, now: number, dt: number)
 		entry.attackStart = now
 	end
 	entry.wasWindup = windup
+	local clips = entry.clips
+	if clips then
+		local tellCount = entry.model:GetAttribute(BossClips.TellAttribute)
+		if tellCount ~= clips.lastTell then
+			clips.lastTell = tellCount
+			local tell = clips.tell
+			local seconds = entry.model:GetAttribute(BossClips.TellSecondsAttribute)
+			local speed = if type(seconds) == "number" and seconds > 0
+				then BossClips.CataclysmTell.HitAt / seconds
+				else 1
+			if tell and not entry.deathStart and speed <= BossClips.CataclysmTell.MaxSpeed then
+				if clips.walk and clips.walk.IsPlaying then
+					clips.walk:Stop(BossClips.Fade)
+				end
+				tell:Play(BossClips.Fade, 1, speed)
+			end
+		end
+	end
 	local roar = entry.model:GetAttribute(ROAR_ATTRIBUTE)
 	if roar ~= entry.lastRoar then
 		entry.lastRoar = roar
@@ -223,6 +309,36 @@ local function pose(entry: Tracked, now: number, dt: number)
 		dt * ZoneMonsterConfig.WalkBlendPerSecond
 	)
 	entry.phase += entry.direction * dt * math.pi * 2 * entry.speed / (ZoneMonsterConfig.StridePerHeight * entry.height)
+
+	local clips = entry.clips
+	if clips then
+		local tell, walk = clips.tell, clips.walk
+		if entry.deathStart then
+			-- the code fall takes over from any clip
+			for _, clip in { tell, walk } do
+				if clip and clip.IsPlaying then
+					clip:Stop(0.1)
+				end
+			end
+		elseif tell and tell.IsPlaying then
+			return -- the windup clip owns the bones
+		elseif walk then
+			local busy = entry.attackStart ~= nil or entry.roarStart ~= nil or entry.flinchStart ~= nil
+			local useClip = walking and entry.direction > 0 and not busy
+			if useClip then
+				local W = BossClips.HeavyWalk
+				local speed = math.clamp(entry.speed / W.NominalSpeed, W.MinSpeed, W.MaxSpeed)
+				if not walk.IsPlaying then
+					walk:Play(BossClips.Fade, 1, speed)
+				else
+					walk:AdjustSpeed(speed)
+				end
+				return -- the walk clip owns the bones
+			elseif walk.IsPlaying then
+				walk:Stop(BossClips.Fade)
+			end
+		end
+	end
 
 	local result = MonsterMotion.idle(now + entry.seed)
 	if entry.walkWeight > 0.001 then

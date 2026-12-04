@@ -17,6 +17,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BossFightConfig = require(ReplicatedStorage.Shared.Config.BossFightConfig)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
 local WildEliteConfig = require(ReplicatedStorage.Shared.Config.WildEliteConfig)
+local ZoneMonsterConfig = require(ReplicatedStorage.Shared.Config.ZoneMonsterConfig)
 local ActionState = require(script.Parent.ActionState)
 local CreatureService = require(script.Parent.CreatureService)
 local HealthService = require(script.Parent.HealthService)
@@ -173,6 +174,13 @@ local function groundSlam(
 		return
 	end
 	CreatureService.pause(model, tellSeconds + 0.35)
+	if big then
+		-- 4.12: clients play the boss's windup clip (ZoneMonsterAnimator), timed to land with the hit
+		local clips = ZoneMonsterConfig.BossClips
+		local count = model:GetAttribute(clips.TellAttribute)
+		model:SetAttribute(clips.TellSecondsAttribute, tellSeconds)
+		model:SetAttribute(clips.TellAttribute, (if type(count) == "number" then count else 0) + 1)
+	end
 	local at = ground(root.Position)
 	local tell = disc(at, radius, color, tellSeconds)
 	local mine = liveTells[model] or {}
