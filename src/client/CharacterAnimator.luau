@@ -44,6 +44,10 @@ type Rig = {
 	attackToken: number, -- bumps on every new attack / interrupt (a running chain stops)
 	attackTrack: AnimationTrack?, -- the phase clip playing now
 	fadingTrack: AnimationTrack?, -- the last attack's clip, still fading out after its chain ended
+	-- A combo step's clip held on its last frame for CarryHoldSeconds, because the next step is cut
+	-- from the same clip and starts there (FullClip Start = this End): that step carries straight on.
+	heldTrack: AnimationTrack?,
+	carrySeek: number, -- the held / playing step's recovery span (clip s): how far a carry may seek
 	attackActionId: string?, -- what played last, so a chained combo step can hand over with no fade
 	attackSpeed: number,
 	stopDebt: number, -- hit-stop seconds the attack chain still has to wait out
@@ -317,6 +321,11 @@ local function stopAttack(rig: Rig, fade: number)
 	-- The previous swing's clip may still be fading out (FadeOut) when the next attack starts: stop it
 	-- with this fade too, or it stays under the new clip at half weight (Asta 3, #170: hit 1 after a
 	-- combo restart turned the forearm 106-114 deg in a frame while hit 3 was still at weight 0.4-0.5).
+	local held = rig.heldTrack
+	rig.heldTrack = nil
+	if held and held ~= track and held.IsPlaying then
+		held:Stop(fade)
+	end
 	local fading = rig.fadingTrack
 	rig.fadingTrack = nil
 	if fading and fading ~= track and fading.IsPlaying then
@@ -347,7 +356,13 @@ local warnedSplits: { [string]: boolean } = {}
 -- What to play for `actionId` on this rig, or nil (not loaded, or the splits do not fit: the caller
 -- falls back). `splits` is set only for the one-clip shape: { 0, windupEnd, activeEnd, length } in
 -- CLIP seconds, so the player can fit each segment to the action's own seconds.
-type Plan = { tracks: { AnimationTrack }, splits: { number }?, lead: number?, spans: { number }? }
+type Plan = {
+	tracks: { AnimationTrack },
+	splits: { number }?,
+	lead: number?,
+	spans: { number }?,
+	full: string?,
+}
 
 -- Where a clip's motion ends: AnimationConfig.ClipEnds for a clip padded with a held last pose (so it
 -- never reaches its own end while in use), else its length.
@@ -416,12 +431,12 @@ local function readyAttack(rig: Rig, actionId: string): Plan?
 			return nil
 		end
 		local entry = clips :: AnimationConfig.FullClip
-		local splits = { 0, entry.WindupEnd, entry.ActiveEnd, clipEnd(full, one) }
-		for i = 2, 4 do
+		local splits = { entry.Start or 0, entry.WindupEnd, entry.ActiveEnd, entry.End or clipEnd(full, one) }
+		for i = 1, 4 do
 			-- Equal is allowed: an action with no active phase at all (the archer's backflip, Active
 			-- = 0) has ActiveEnd == WindupEnd, and that segment is simply held. Going BACKWARDS, or
 			-- past the end of the clip, is not.
-			if splits[i] < splits[i - 1] or splits[i] > one.Length + 1e-3 then
+			if (i > 1 and splits[i] < splits[i - 1]) or splits[i] < 0 or splits[i] > one.Length + 1e-3 then
 				if not warnedSplits[full] then
 					warnedSplits[full] = true
 					warn(
@@ -432,7 +447,7 @@ local function readyAttack(rig: Rig, actionId: string): Plan?
 				return nil
 			end
 		end
-		return { tracks = { one }, splits = splits, lead = entry.Lead }
+		return { tracks = { one }, splits = splits, lead = entry.Lead, full = full }
 	end
 	local three = clips :: AnimationConfig.AttackClips
 	local windup = clipTrack(rig, three.Windup)
@@ -453,6 +468,22 @@ local function playAttack(rig: Rig, actionId: string)
 	-- chain, another action - still fades in normally.
 	local previousAction = Actions.get(rig.attackActionId or "")
 	local chained = previousAction ~= nil and previousAction.ComboNext == actionId
+	-- A step cut from the same clip as the step before it (FullClip Start/End, Warrior_WB): while that
+	-- track still holds the previous step's end it simply carries on - no restart, no blend.
+	local first = if plan then plan.tracks[1] else nil
+	local carried = if chained
+			and plan
+			and plan.splits
+			and (rig.attackTrack == first or rig.heldTrack == first)
+		then first
+		else nil
+	if carried and not carried.IsPlaying then
+		carried = nil
+	end
+	if carried then
+		rig.attackTrack = nil -- (stopAttack below must not stop it)
+		rig.heldTrack = nil
+	end
 	rig.attackActionId = actionId
 	rig.attackStartedAt = os.clock()
 	local action = Actions.get(actionId)
@@ -499,8 +530,11 @@ local function playAttack(rig: Rig, actionId: string)
 			local speed = if span > 0 then span / phase elseif i == 1 then 1 else 0
 			track.Looped = false
 			if splits then
-				if i == 1 then
+				if i == 1 and not carried then
 					track:Play(fadeIn, 1, speed)
+					if splits[1] > 0 then
+						track.TimePosition = splits[1] -- (a later cut of a multi-action clip)
+					end
 				else
 					track:AdjustSpeed(speed)
 				end
@@ -509,7 +543,8 @@ local function playAttack(rig: Rig, actionId: string)
 				-- seek (QUINN 4.12: Titan Slam, paused by hit-stops at 0.33, was set to 0.55 in one frame,
 				-- 89 deg). The phases now wait for the clip's own time, so the gap is normally tiny.
 				local gap = splits[i] - track.TimePosition
-				if gap > 0 and gap <= AnimationConfig.MaxSeekSeconds then
+				local maxSeek = AnimationConfig.MaxSeekSeconds + (if i == 1 and carried then rig.carrySeek else 0)
+				if gap > 0 and gap <= maxSeek then
 					track.TimePosition = splits[i]
 				end
 			else
@@ -520,6 +555,9 @@ local function playAttack(rig: Rig, actionId: string)
 			end
 			rig.attackTrack = track
 			rig.attackSpeed = speed
+			if i == 3 then
+				rig.carrySeek = span
+			end
 			previous = track
 			for _, listener in phaseListeners do
 				task.spawn(listener, rig.character, actionId, i, track)
@@ -560,7 +598,26 @@ local function playAttack(rig: Rig, actionId: string)
 		end
 		if rig.attackToken == token then
 			rig.attackTrack = nil
-			if previous then
+			-- The next combo step starts where this one ends, in this clip: hold the last frame a
+			-- moment for it (its AttackStarted arrives a half round trip after the server's Idle).
+			local nextClips: any = if action.ComboNext then attackClips(action.ComboNext) else nil
+			local holds = splits ~= nil
+				and plan.full ~= nil
+				and nextClips ~= nil
+				and nextClips.Full == plan.full
+				and type(nextClips.Start) == "number"
+				and math.abs(nextClips.Start - splits[4]) < 1e-3
+			if previous and holds then
+				local held = previous
+				rig.heldTrack = held
+				task.delay(AnimationConfig.CarryHoldSeconds, function()
+					if rig.heldTrack == held then
+						rig.heldTrack = nil
+						held:Stop(AnimationConfig.FadeOut)
+						rig.fadingTrack = held
+					end
+				end)
+			elseif previous then
 				previous:Stop(AnimationConfig.FadeOut)
 				rig.fadingTrack = previous
 			end
@@ -686,6 +743,7 @@ local function newRig(character: Model, visual: Model, source: Animator, target:
 		attackTrack = nil,
 		attackSpeed = 1,
 		stopDebt = 0,
+		carrySeek = 0,
 		stateName = nil,
 		stateToken = 0,
 		stateTracks = {},
@@ -880,8 +938,9 @@ function CharacterAnimator.hitStop(character: Model, seconds: number)
 	rig.stoppedToken = rig.attackToken
 	track:AdjustSpeed(0)
 	rig.stopDebt += seconds
+	local token = rig.attackToken
 	task.delay(seconds, function()
-		if rig.attackTrack == track then
+		if rig.attackTrack == track and rig.attackToken == token then -- (not a later step on the same clip)
 			track:AdjustSpeed(rig.attackSpeed)
 		end
 	end)

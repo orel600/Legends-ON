@@ -59,6 +59,10 @@ local currentAction: { [Model]: string } = setmetatable({}, { __mode = "k" }) ::
 -- A FromWindup flipbook started with the clip's windup, waiting for the clip's hit (onStrike syncs it)
 type Prestart = { actionId: string, name: string, sync: { hitClock: number? }, stop: () -> () }
 local prestarted: { [Model]: Prestart } = setmetatable({}, { __mode = "k" }) :: any
+-- The local player's windup take, started on input (WarriorFX.predict): its flipbook and start time
+local takeOnInput: { name: string, at: number }? = nil
+-- Until when a Warrior's last combo cut can still be followed by the next one (so a press is not cut 1)
+local comboOpenUntil: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
 local flipbookAction: { [Model]: string } = setmetatable({}, { __mode = "k" }) :: any -- its concept flipbook plays
 local stopCharge: (character: Model) -> ()
 
@@ -233,7 +237,8 @@ local function playLayers(keys: { string }, at: Vector3, owner: Instance?, from:
 	local budget = soundBudget(owner)
 	local limit = if budget then budget.left else Cfg.Budget.SoundLayersPerAction
 	for _, key in keys do
-		if played >= limit or liveSounds >= Cfg.Budget.SoundsAtOnce then
+		local exact = Cfg.ExactSounds[key] == true
+		if not exact and (played >= limit or liveSounds >= Cfg.Budget.SoundsAtOnce) then
 			break
 		end
 		local id = pickVariant(key)
@@ -245,7 +250,8 @@ local function playLayers(keys: { string }, at: Vector3, owner: Instance?, from:
 			local sound = Instance.new("Sound")
 			sound.SoundId = id
 			sound.Volume = Cfg.SoundVolume * (Cfg.SoundVolumeScale[key] or 1)
-			sound.PlaybackSpeed = (1 + (math.random() * 2 - 1) * Cfg.PitchJitter) * scale
+			local jitter = if exact then 0 else (math.random() * 2 - 1) * Cfg.PitchJitter
+			sound.PlaybackSpeed = (1 + jitter) * scale
 			sound.RollOffMode = Enum.RollOffMode.InverseTapered
 			sound.RollOffMinDistance = Cfg.SoundRollOff.Min
 			sound.RollOffMaxDistance = Cfg.SoundRollOff.Max
@@ -268,7 +274,9 @@ local function playLayers(keys: { string }, at: Vector3, owner: Instance?, from:
 			-- Safety net: a sound that never loads still frees its slot.
 			Debris:AddItem(holder, 5)
 			holder.Destroying:Once(finish)
-			played += 1
+			if not exact then
+				played += 1
+			end
 		end
 	end
 	if budget then
@@ -1235,12 +1243,24 @@ local function onStrike(character: Model, actionId: string)
 	local flipName = if action then Flipbook.forAction(actionId, action.ComboNext == nil) else nil
 	local flipRoot = character:FindFirstChild("HumanoidRootPart")
 	local pre = prestarted[character]
+	if action and action.ComboWindow then
+		comboOpenUntil[character] = os.clock()
+			+ (action.Active + action.Recovery + action.ComboWindow) / math.max(timeScale(), 1e-3)
+	else
+		comboOpenUntil[character] = nil
+	end
 	if pre and pre.actionId == actionId and pre.name == flipName then
 		-- started with the clip's windup (onPhase 1): this is the clip's hit, the recorded hit lands now
 		prestarted[character] = nil
 		pre.sync.hitClock = os.clock()
 		flipped = true
 	elseif flipName and flipRoot and flipRoot:IsA("BasePart") then
+		if pre then -- another action's sheet still waiting for its hit: never two sheets (or takes)
+			prestarted[character] = nil
+			if not pre.sync.hitClock then
+				pre.stop()
+			end
+		end
 		local spec = FlipCfg.Effects[flipName]
 		local at, feet, look = flipAnchor(character, flipName, flipRoot)
 		stopCharge(character) -- (the Spin release takes over from the held charge)
@@ -1326,6 +1346,7 @@ local function onStrike(character: Model, actionId: string)
 	end
 	if local_ then
 		predictedAt = nil
+		takeOnInput = nil
 	end
 end
 
@@ -1362,9 +1383,11 @@ local function markersFor(actionId: string): boolean
 	return markersOn() and string.match(actionId, "^WarriorCombo%d+$") == nil
 end
 
--- Phase 1 (the clip's windup starts): a FromWindup sheet starts now, at HitAt - the action's Windup,
--- and holds before its hit until onStrike (the clip's hit) syncs it. Its windup take starts
--- LeadSeconds before the predicted hit (or joins late, skipping what is already past).
+-- Phase 1 (the clip's windup starts): a FromWindup sheet starts so that its recorded hit falls on the
+-- clip's hit (now + the action's Windup): at HitAt - Windup into the sheet, or after Windup - HitAt
+-- when the windup is the longer one. It holds before its hit until onStrike (the clip's hit) syncs
+-- it. Its windup take starts LeadSeconds before that hit, from its first sample (the local player's
+-- may already have started on input, WarriorFX.predict).
 local function prestart(character: Model, actionId: string)
 	local action = Actions.get(actionId)
 	local root = character:FindFirstChild("HumanoidRootPart")
@@ -1380,34 +1403,66 @@ local function prestart(character: Model, actionId: string)
 			old.stop()
 		end
 	end
-	local at, _, look = flipAnchor(character, name, root)
 	local windup = action.Windup or 0
 	local sync: { hitClock: number? } = { hitClock = nil }
-	local stop = Flipbook.play(name, {
-		at = at,
-		timeScale = timeScale(),
-		mirrored = Flipbook.goesLeft(root.Position, root.Position + look * 5),
-		onEvent = flipEvents(at, character, nil),
-		startAt = math.max(0, spec.HitAt - windup),
+	local cancelled = false
+	local stopSheet: (() -> ())? = nil
+	local entry: Prestart
+	local function startSheet()
+		if cancelled then
+			return
+		end
+		local at, _, look = flipAnchor(character, name, root)
+		stopSheet = Flipbook.play(name, {
+			at = at,
+			timeScale = timeScale(),
+			mirrored = Flipbook.goesLeft(root.Position, root.Position + look * 5),
+			onEvent = flipEvents(at, character, nil),
+			startAt = math.max(0, spec.HitAt - windup),
+			sync = sync,
+		})
+		if not stopSheet and prestarted[character] == entry then
+			prestarted[character] = nil -- (no sheet: the strike plays its regular look)
+		end
+	end
+	entry = {
+		actionId = actionId,
+		name = name,
 		sync = sync,
-	})
-	if not stop then
+		stop = function()
+			cancelled = true
+			if stopSheet then
+				stopSheet()
+			end
+		end,
+	}
+	prestarted[character] = entry
+	local delay = windup - spec.HitAt
+	if delay > 0 then
+		task.delay(delay, startSheet) -- (the clip's hit comes on real time)
+	else
+		startSheet()
+	end
+	local take = spec.Windup
+	if not take then
 		return
 	end
-	prestarted[character] = { actionId = actionId, name = name, sync = sync, stop = stop }
-	local take = spec.Windup
-	if take then
-		local wait = windup - take.LeadSeconds
-		if wait > 0 then
-			task.delay(wait / timeScale(), function()
-				local current = prestarted[character]
-				if sync.hitClock or (current ~= nil and current.sync == sync) then -- (not after a cancel)
-					playLayers({ take.Sound }, root.Position, character)
-				end
-			end)
-		else
-			playLayers({ take.Sound }, root.Position, character, -wait)
+	if character == Players.LocalPlayer.Character then
+		local onInput = takeOnInput
+		takeOnInput = nil
+		if onInput and onInput.name == name and os.clock() - onInput.at < 1 then
+			return -- (already playing since the press)
 		end
+	end
+	local wait = windup - take.LeadSeconds
+	if wait > 0 then
+		task.delay(wait, function()
+			if not cancelled then
+				playLayers({ take.Sound }, root.Position, character)
+			end
+		end)
+	else
+		playLayers({ take.Sound }, root.Position, character) -- (late by -wait: never skipped into)
 	end
 end
 
@@ -1566,7 +1621,23 @@ function WarriorFX.predict(actionId: string)
 	local root = character:FindFirstChild("HumanoidRootPart")
 	local action = Actions.get(actionId)
 	local flipName = if action then Flipbook.forAction(actionId, action.ComboNext == nil) else nil
-	if flipName and FlipCfg.Effects[flipName].OwnSwingSound then
+	-- A fresh press (no combo cut open) is cut 1: a windup take that must start earlier than the
+	-- action's windup allows (LeadSeconds > Windup) starts now, on input, from its first sample.
+	local spec = if flipName then FlipCfg.Effects[flipName] else nil
+	local take = if spec and spec.FromWindup then spec.Windup else nil
+	local open = comboOpenUntil[character]
+	if
+		take
+		and action
+		and (open == nil or os.clock() > open)
+		and (action.Windup or 0) < take.LeadSeconds
+		and root
+		and root:IsA("BasePart")
+	then
+		takeOnInput = { name = flipName :: string, at = os.clock() }
+		playLayers({ take.Sound }, root.Position, character)
+	end
+	if spec and spec.OwnSwingSound then
 		return -- the concept flipbook plays its own whoosh at the strike
 	end
 	if swing and root and root:IsA("BasePart") then

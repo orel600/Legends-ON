@@ -32,6 +32,11 @@ export type FullClip = {
 	WindupEnd: number, -- clip seconds: where the windup ends and the strike begins
 	ActiveEnd: number, -- clip seconds: where the strike ends and the recovery begins
 	Lead: number?, -- as AttackClips.Lead
+	-- One clip that holds several actions (ARI's sample-move clips: Warrior_WB has all three combo
+	-- cuts): this action plays only [Start, End] of it (clip seconds; defaults 0 and the clip's end).
+	-- A combo step whose Start is the previous step's End carries straight on in the same track.
+	Start: number?,
+	End: number?,
 }
 export type AttackAnim = AttackClips | FullClip
 -- An action that is not part of a combo: its clips directly, or by the pick that changes the SWING
@@ -93,6 +98,9 @@ local AnimationConfig = {
 		Warrior_Combo3_Hit2_Strike = 102356861090841, -- v6 padded, 4.12 de-spiked re-upload (warrior c031b88, see ClipEnds); was 90391121632174
 		Warrior_Combo3_Hit2_Windup = 133493540504701, -- v6 padded, 4.12 de-spiked re-upload (warrior c031b88, see ClipEnds); was 77702164356806
 		Warrior_Combo3_Hit3 = 81514757017394, -- v6 padded, 4.12 de-spiked re-upload (warrior c031b88, see ClipEnds); was 117601904357564
+		-- WB-B (ARI's natural pass, art/sample-moves a0a12d7, uploaded to LegendsOn 12-04): all three combo
+		-- cuts in one 3.24 s clip. Windup markers 0.10 / 0.58 / 1.07 s, Hit markers 0.50 / 0.98 / 1.57 s.
+		Warrior_WB = 131840609416938,
 		Warrior_Guard_Loop = 109083595450893,
 		Warrior_Guard_Raise = 137421455399042,
 		Warrior_Lunge_Recover = 136079170579547,
@@ -203,6 +211,9 @@ local AnimationConfig = {
 	FadeOut = 0.15, -- out of the recover / a state's loop
 	PhaseFade = 0, -- between the phase clips (they join exactly)
 	EndHoldMargin = 0.03, -- the recover clip freezes this long before its end, then fades out (no snap)
+	-- A combo step cut from the same clip as the next step (FullClip Start/End) holds its last frame
+	-- this long for that step to carry straight on, then fades out (covers the AttackStarted latency).
+	CarryHoldSeconds = 0.2,
 	MinPhaseSeconds = 0.05, -- a phase never plays faster than its clip squeezed into this
 
 	-- Clips padded with their last pose held past the authored end (art/char/warrior/anims/pad_end.py):
@@ -223,22 +234,14 @@ local AnimationConfig = {
 	Kits = {
 		Warrior = {
 			Combo = {
-				-- Hits 1-2: three phase clips; hit 3: one clip (Asta 3, #170: the forms that cut best).
-				-- All padded (ClipEnds), so no clip ends under the next one.
+				-- WB-B (picks-final: Warrior basic WB B): ARI's one sample-move clip, cut at its own markers. Each
+				-- step runs from its Windup marker (step 1 from 0) to the next step's, and its strike segment
+				-- starts on the clip's Hit marker, so the hit lands on the clip's hit at any balance timing.
+				-- The previous cuts (#170's Warrior_Combo3_* clips) are kept in AssetIds.
 				Three = {
-					{
-						Windup = "Warrior_Combo3_Hit1_Windup",
-						Strike = "Warrior_Combo3_Hit1_Strike",
-						Recover = "Warrior_Combo3_Hit1_Recover",
-					},
-					{
-						Windup = "Warrior_Combo3_Hit2_Windup",
-						Strike = "Warrior_Combo3_Hit2_Strike",
-						Recover = "Warrior_Combo3_Hit2_Recover",
-					},
-					-- Asta 3 (3.12): the hand was behind the head until 0.30 s and the cut passed
-					-- the front at ~0.35-0.40 while the hit lands at 0.25
-					{ Full = "Warrior_Combo3_Hit3", WindupEnd = 0.25, ActiveEnd = 0.35, Lead = 0.1 }, -- 0.25 / 0.10 / 0.35
+					{ Full = "Warrior_WB", Start = 0, WindupEnd = 0.5, ActiveEnd = 0.54, End = 0.5833 },
+					{ Full = "Warrior_WB", Start = 0.5833, WindupEnd = 0.9833, ActiveEnd = 1.025, End = 1.0667 },
+					{ Full = "Warrior_WB", Start = 1.0667, WindupEnd = 1.5667, ActiveEnd = 1.65 },
 				},
 			} :: { [string]: { AttackAnim } },
 			Special = {

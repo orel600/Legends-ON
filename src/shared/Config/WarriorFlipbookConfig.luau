@@ -237,9 +237,11 @@ local WarriorFlipbookConfig = {
 			Anchor = "Impact",
 			HitAt = 0.15, -- the sheet second of the recorded hit (synced to the clip's hit)
 			FromWindup = true, -- starts with the clip's windup (CharacterAnimator phase 1)
-			-- the picked windup take: its (trimmed) start sits LeadSeconds before the hit, as in the
-			-- sample mix, timed from the clip's predicted hit (QUINN 12-04: 0.15 played 0.07 s late)
-			Windup = { Sound = "WBWindup", LeadSeconds = 0.22 },
+			-- the picked windup take: its start sits LeadSeconds before the hit, as in the sample mix
+			-- (QUINN 12-04: 0.294 s), timed from the clip's hit. When the action's windup is shorter than
+			-- that, the local player's take starts on input instead (WarriorFX.predict); it always plays
+			-- from its first sample.
+			Windup = { Sound = "WBWindup", LeadSeconds = 0.294 },
 			Images = { "rbxassetid://101812289152010", "rbxassetid://110913334883601" },
 			Mirrors = { "rbxassetid://109019218090291", "rbxassetid://99821729648994" },
 			Cols = 2,
