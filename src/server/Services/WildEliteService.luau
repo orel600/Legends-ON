@@ -22,6 +22,7 @@ local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 local WildConfig = require(ReplicatedStorage.Shared.Config.WildConfig)
 local WildEliteConfig = require(ReplicatedStorage.Shared.Config.WildEliteConfig)
 local WildLooksConfig = require(ReplicatedStorage.Shared.Config.WildLooksConfig)
+local ZoneMonsterConfig = require(ReplicatedStorage.Shared.Config.ZoneMonsterConfig)
 local ArenaService = require(script.Parent.ArenaService)
 local CreatureService = require(script.Parent.CreatureService)
 local HealthService = require(script.Parent.HealthService)
@@ -515,8 +516,16 @@ local function onCampWoke(info: WildService.WokeInfo)
 	if not model then
 		return
 	end
+	-- Asta 4.12: name it after what it wears. A camp's zone monster (Magma Throne W9 = Cindermaw) wins
+	-- over the forest look's name ("Moss Brute" on a lava demon).
+	local zoneTypes = ZoneMonsterConfig.Camps[info.campId]
+	local zoneEntry = if zoneTypes then zoneTypes[info.creatureType] else nil
+	local zoneMonster = if zoneEntry then ZoneMonsterConfig.Monsters[zoneEntry.Monster] else nil
 	local look = WildLooksConfig.Creatures[info.creatureType]
-	local baseName = if look then look.Name else Cfg.TypeNames[info.creatureType] or "Beast"
+	local baseName = if zoneMonster
+		then zoneMonster.DisplayName
+		elseif look then look.Name
+		else Cfg.TypeNames[info.creatureType] or "Beast"
 	local name = `{affix.Name} {baseName}`
 	model:SetAttribute("EliteAffix", affixId)
 	model:SetAttribute("EliteDamageScale", Cfg.EliteDamageScale)
