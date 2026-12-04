@@ -319,6 +319,16 @@
     "AnimationConfig.AssetIds.Warrior_Whirlwind_ChargeStart_legacy2": {
       "file": "art/char/warrior/anims/kfs/Warrior_Whirlwind_ChargeStart.rbxmx",
       "animationId": "rbxassetid://127180750288999"
+    },
+    "AnimationConfig.AssetIds.Warrior_Idle_Shoulder": {
+      "file": "art/char/warrior/anims/kfs/Warrior_Idle_Shoulder.rbxmx",
+      "animationId": "rbxassetid://77649599485377",
+      "source": "6acd49e"
+    },
+    "AnimationConfig.AssetIds.Warrior_Run_Shoulder": {
+      "file": "art/char/warrior/anims/kfs/Warrior_Run_Shoulder.rbxmx",
+      "animationId": "rbxassetid://131841426658216",
+      "source": "6acd49e"
     }
   }
 }
