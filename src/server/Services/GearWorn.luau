@@ -410,12 +410,15 @@ local function wearOne(character: Model, container: Model, id: string, item: Ite
 	if not anchor or not root or not root:IsA("BasePart") then
 		return
 	end
+	local visual = visualOf(character)
+	local bone = BoneMount.find(visual, anchor.Bone)
+	if bone and GearConfig.HeroWearsImportedOnly and not source(id) then
+		return -- a hero body wears real models only (no block stand-ins over Orel's characters)
+	end
 	local model = GearWorn.piece(id)
 	if not model then
 		return
 	end
-	local visual = visualOf(character)
-	local bone = BoneMount.find(visual, anchor.Bone)
 	-- on a hero body: that class's fit; on the plain avatar (no hero bodies in the place): Avatar
 	local scale, nudge = fitFor(if bone then kit or "Default" else nil, item.Slot, item.Base ~= nil)
 	local look = GearConfig.WornLooks[id]

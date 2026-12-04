@@ -3,8 +3,8 @@
 -- the class's carry pose (HeroPoseConfig Hold, the same numbers HeroPose uses in the world), in a
 -- ViewportFrame, slowly turning and breathing. After a pick it strikes the class's charge pose.
 --
--- Live heroes are the plain R15 avatar (ModelSwapConfig.HeroVisuals all false), so this is what the
--- player will really look like. The clone is anchored and posed by hand (forward kinematics over its
+-- Since 4.12 live heroes wear Orel's hero bodies (ModelSwapConfig.HeroVisuals), which this hand-posed
+-- clone cannot pose: it shows the player's own R15 avatar again (TODO: the class's hero body). The clone is anchored and posed by hand (forward kinematics over its
 -- joints), so nothing here depends on physics or the Animator. Weapons come from
 -- ReplicatedStorage.<ReplicatedAssets>.<WeaponsFolder> (server ModelSwap copies them); without them,
 -- or without a character, the preview shows what it can (weapons alone, or the avatar alone).
@@ -13,6 +13,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CharacterSelectConfig = require(ReplicatedStorage.Shared.Config.CharacterSelectConfig)
+local GearConfig = require(ReplicatedStorage.Shared.Config.GearConfig)
 local HeroPoseConfig = require(ReplicatedStorage.Shared.Config.HeroPoseConfig)
 local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
 
@@ -68,10 +69,25 @@ end
 local STRIP = { "BaseScript", "Sound", "BillboardGui", "SurfaceGui", "ForceField", "Highlight", "ProximityPrompt" }
 
 local function strip(model: Model)
-	for _, name in { "KitWeapon", ModelSwapConfig.VisualName } do
+	-- the hero body (SwappedVisual) and what rides its bones (worn gear, weapons) do not survive a
+	-- clone's hand posing: the preview shows the plain avatar with the class weapon instead
+	local hadHeroBody = model:FindFirstChild(ModelSwapConfig.VisualName) ~= nil
+	for _, name in { "KitWeapon", ModelSwapConfig.VisualName, GearConfig.WornFolder, "KitArmor" } do
 		local found = model:FindFirstChild(name)
 		if found then
 			found:Destroy()
+		end
+	end
+	if hadHeroBody then
+		-- ModelSwap hid the avatar under the hero body (Transparency 1): show it again in the clone
+		-- (Asta 3, 4.12: the picker showed no body, only floating loot)
+		for _, item in model:GetDescendants() do
+			local isBodyPart = item:IsA("BasePart")
+				and item.Name ~= "HumanoidRootPart"
+				and not string.find(item.Name, "Proxy", 1, true) -- grip / worn / mount proxies stay hidden
+			if isBodyPart or item:IsA("Decal") then
+				(item :: any).Transparency = 0
+			end
 		end
 	end
 	for _, item in model:GetDescendants() do

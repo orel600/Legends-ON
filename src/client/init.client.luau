@@ -19,6 +19,7 @@ local PlayerLight = require(script.PlayerLight)
 local CharacterNightFill = require(script.CharacterNightFill)
 local CharacterAnimator = require(script.CharacterAnimator)
 local RigGripFollow = require(script.RigGripFollow)
+local HeroBodyFallback = require(script.HeroBodyFallback)
 local ArmorCapFollow = require(script.ArmorCapFollow)
 local StormrendFX = require(script.StormrendFX)
 local WarriorFX = require(script.VFX.WarriorFX)
@@ -116,6 +117,7 @@ startModule("PlayerLight", PlayerLight.start)
 startModule("CharacterNightFill", CharacterNightFill.start)
 startModule("CharacterAnimator", CharacterAnimator.start)
 startModule("RigGripFollow", RigGripFollow.start)
+startModule("HeroBodyFallback", HeroBodyFallback.start) -- a hero body that fails to load: the avatar again
 startModule("ArmorCapFollow", ArmorCapFollow.start)
 
 local ok, serverTime = pcall(function(): any
