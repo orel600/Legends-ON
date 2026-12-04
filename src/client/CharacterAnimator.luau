@@ -987,30 +987,42 @@ local function plantFeet(rig: Rig)
 		return
 	end
 	local visual = rig.visual
-	local weld: Weld? = nil
-	for _, descendant in visual:GetDescendants() do
-		if descendant:IsA("Weld") and descendant.Name == "VisualRootWeld" then
-			weld = descendant
-			break
-		end
-	end
+	-- (looked up lazily: the visual's weld and Bones can replicate after host runs; QUINN 12-04)
+	local rootWeld: Weld? = nil
 	local feet: { Bone } = {}
-	for _, name in cfg.Feet do
-		local found = visual:FindFirstChild(name, true)
-		if found and found:IsA("Bone") then
-			table.insert(feet, found)
-		end
-	end
-	local humanoid = rig.character:FindFirstChildOfClass("Humanoid")
-	local root = rig.character:FindFirstChild("HumanoidRootPart")
-	if not weld or #feet == 0 or not humanoid or not root or not root:IsA("BasePart") then
-		warn(`[Anim] FootPlant: {rig.character.Name} has no VisualRootWeld / foot Bones; off for it`)
-		return
-	end
-	local rootWeld: Weld = weld
-	local hrp: BasePart = root
-	local base = rootWeld.C0
+	local base = CFrame.identity
 	local applied = 0
+	local nextLookup = 0
+	local function resolve(): boolean
+		if rootWeld and rootWeld.Parent and #feet > 0 then
+			return true
+		end
+		local now = os.clock()
+		if now < nextLookup then
+			return false
+		end
+		nextLookup = now + 0.5
+		rootWeld, feet, applied = nil, {}, 0
+		for _, descendant in visual:GetDescendants() do
+			if descendant:IsA("Weld") and descendant.Name == "VisualRootWeld" then
+				rootWeld = descendant
+				break
+			end
+		end
+		for _, name in cfg.Feet do
+			local found = visual:FindFirstChild(name, true)
+			if found and found:IsA("Bone") then
+				table.insert(feet, found)
+			end
+		end
+		local weld = rootWeld
+		if not weld or #feet == 0 then
+			rootWeld = nil
+			return false
+		end
+		base = weld.C0
+		return true
+	end
 	local function skipped(): boolean
 		local track = rig.attackTrack or rig.fadingTrack or rig.heldTrack
 		local animation = if track then track.Animation else nil
@@ -1019,9 +1031,18 @@ local function plantFeet(rig: Rig)
 	table.insert(
 		rig.connections,
 		RunService.PreSimulation:Connect(function()
-			local drop = 0
 			local flag = workspace:GetAttribute(cfg.Attribute)
 			local on = if type(flag) == "boolean" then flag else cfg.Enabled
+			if not on and applied == 0 then
+				return
+			end
+			local humanoid = rig.character:FindFirstChildOfClass("Humanoid")
+			local hrp = rig.character:FindFirstChild("HumanoidRootPart")
+			if not humanoid or not hrp or not hrp:IsA("BasePart") or not resolve() then
+				return
+			end
+			local weld = rootWeld :: Weld
+			local drop = 0
 			-- (in the air - a jump, a leap, a launch - nothing to plant on)
 			local grounded = humanoid.FloorMaterial ~= Enum.Material.Air
 			if on and rig.near and grounded and not skipped() then
@@ -1046,7 +1067,7 @@ local function plantFeet(rig: Rig)
 			end
 			if math.abs(drop - applied) > 1e-3 then
 				applied = drop
-				rootWeld.C0 = CFrame.new(0, -drop, 0) * base
+				weld.C0 = CFrame.new(0, -drop, 0) * base
 			end
 		end)
 	)
