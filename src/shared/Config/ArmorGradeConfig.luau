@@ -112,9 +112,13 @@ local ArmorGradeConfig = {
 					ColorMap = "110747252430101", -- Set_ClaudeV2_palette
 					EmissiveMask = "121748507732258", -- Set_ClaudeV2_Mask_Seams
 				},
+				-- INTERIM (MAX 12-05): no gold until ARI's thin-gold palette (art/tank-bench-a @ 2a00661)
+				-- lands; ClaudeV2_Full still carries the old thick-band palette_gold. The base ClaudeV2
+				-- template = base palette + the set's emissive mask (seams + core rune), i.e. the full glow.
+				-- Then back to Template "ClaudeV2_Full" with the new ids.
 				Full = {
-					Template = "ClaudeV2_Full",
-					ColorMap = "115841846974639", -- Set_ClaudeV2_palette_gold
+					Template = "ClaudeV2",
+					ColorMap = "110747252430101", -- Set_ClaudeV2_palette
 					EmissiveMask = "85009625679318", -- Set_ClaudeV2_Mask_Full
 				},
 			},
