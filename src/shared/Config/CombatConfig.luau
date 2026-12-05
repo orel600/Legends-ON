@@ -373,6 +373,22 @@ local CombatConfig = {
 	},
 
 	Actions = {
+		-- Studio QA only (/dbg dummyswing, CombatDebug): a dummy's plain guardable swing at the nearest
+		-- player, its damage set per dummy (DevSwingDamage attribute). In no loadout: players can't use it.
+		DevDummySwing = {
+			DisplayName = "Dummy Swing",
+			Windup = 0.3,
+			Active = 0.1,
+			Recovery = 0.3,
+			Cooldown = 0,
+			Damage = 10,
+			Range = 8,
+			MaxTargets = 1,
+			Shape = { Kind = "Box", Width = 6, Height = 6 },
+			Guardable = true,
+			LockOn = false,
+		} :: ActionDef,
+
 		TestStrike = {
 			DisplayName = "Test Strike",
 			Windup = 0.15,

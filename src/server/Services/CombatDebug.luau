@@ -87,6 +87,31 @@ local function nearestNpc(position: Vector3): Model?
 end
 
 -- Turns the NPC to face the character, then has it use the action on them.
+local DEV_SWING = "DevDummySwing"
+local SWING_DAMAGE = "DevSwingDamage" -- on the dummy: DevDummySwing's damage (scaled, so guard still cuts it)
+
+-- The living player character nearest to `npc`, or nil.
+local function nearestPlayerCharacter(npc: Model): Model?
+	local npcRoot = getRoot(npc)
+	if not npcRoot then
+		return nil
+	end
+	local best: Model? = nil
+	local bestDistance = math.huge
+	for _, other in Players:GetPlayers() do
+		local character = other.Character
+		local otherRoot = if character then getRoot(character) else nil
+		local combatant = if character then HealthService.get(character) else nil
+		if character and otherRoot and combatant and combatant.alive then
+			local distance = (otherRoot.Position - npcRoot.Position).Magnitude
+			if distance < bestDistance then
+				best, bestDistance = character, distance
+			end
+		end
+	end
+	return best
+end
+
 local function npcUse(npc: Model, character: Model, actionId: string)
 	local npcRoot, targetRoot = getRoot(npc), getRoot(character)
 	if not npcRoot or not targetRoot then
@@ -233,6 +258,28 @@ local function run(player: Player, text: string)
 			print(`[Debug] {npc.Name} uses {actionId} on {player.Name} every {interval}s (/dbg dummystop)`)
 		else
 			warn("[Debug] usage: /dbg dummyloop <ActionId> <seconds> (needs an NPC)")
+		end
+	elseif command == "dummyswing" then
+		-- the nearest dummy swings DevDummySwing at the NEAREST player every <s> for <damage> (AS2 stun
+		-- break, Tank TN2 blocked hit); /dbg dummystop ends it
+		local damage, interval = finite(args[3]), finite(args[4])
+		local npc = nearestNpc(root.Position)
+		if npc and damage and interval then
+			interval = math.max(interval, Debug.MinLoopSeconds)
+			npc:SetAttribute(SWING_DAMAGE, math.max(damage, 0))
+			local generation = loopGeneration
+			task.spawn(function()
+				while generation == loopGeneration and npc.Parent do
+					local target = nearestPlayerCharacter(npc)
+					if target then
+						npcUse(npc, target, DEV_SWING)
+					end
+					task.wait(interval)
+				end
+			end)
+			print(`[Debug] {npc.Name} swings at the nearest player every {interval}s for {damage} (/dbg dummystop)`)
+		else
+			warn("[Debug] usage: /dbg dummyswing <damage> <seconds> (needs an NPC: /dbg dummy)")
 		end
 	elseif command == "ping" then
 		local ms = finite(args[3])
@@ -465,7 +512,8 @@ local function run(player: Player, text: string)
 	else
 		warn(
 			"[Debug] commands: dummy | hp <n> | dummyhp <n> | god | tp <x> <y> <z> | stun <s> | revive"
-				.. " | dummyguard | dummyattack <action> | dummyloop <action> <s> | dummystop | ping <ms>|off | kit <name>|none"
+				.. " | dummyguard | dummyattack <action> | dummyloop <action> <s> | dummyswing <damage> <s> | dummystop"
+				.. " | ping <ms>|off | kit <name>|none"
 				.. " | kit show | kit <ChainLength|Combo|EarthBreaker|HookMode|Guard> <value>"
 				.. " | stage start|stop | wave <n> | killall | freeze | spawn <W1..W10> [n] | room <n>"
 				.. " | skill list|set|use|state|arena|weapon|level <n>|force <id>"
@@ -488,6 +536,19 @@ function CombatDebug.start()
 	Players.PlayerRemoving:Connect(function(leaving: Player)
 		godPlayers[leaving] = nil
 	end)
+	-- /dbg dummyswing: the swing's damage as set on its dummy (x set / base, so a guard still cuts it)
+	HealthService.addDamageModifier(
+		"devDummySwing",
+		function(_target: HealthService.Combatant, amount: number, info: HealthService.DamageInfo): number
+			local attacker = info.attacker
+			local wanted = if info.actionId == DEV_SWING and attacker then attacker:GetAttribute(SWING_DAMAGE) else nil
+			local base = (Actions.get(DEV_SWING) :: any).Damage
+			if type(wanted) ~= "number" or type(base) ~= "number" or base <= 0 then
+				return amount
+			end
+			return amount * wanted / base
+		end
+	)
 	if TextChatService.ChatVersion == Enum.ChatVersion.TextChatService then
 		local command = Instance.new("TextChatCommand")
 		command.Name = "CombatDebugCommand"

@@ -45,6 +45,9 @@ export type ClassGrades = {
 	BenchmarkOnly: boolean,
 	-- the set's Items -> the gear slot whose grade they follow; an unlisted item = "Armor" (body)
 	ItemSlots: { [string]: string },
+	-- the class weapon's detail (the Tank's rod checker) shows from this grade of the Weapon slot; below
+	-- it the weapon is plain (PlainWeaponColor). nil = always detailed.
+	WeaponDetailFrom: GradeId?,
 	Finishes: { None: FinishSpec, Seams: FinishSpec, Full: FinishSpec },
 }
 
@@ -80,7 +83,7 @@ local ArmorGradeConfig = {
 			Mask = "Seams",
 			EmissiveStrength = 0.5,
 			GoldTrim = false,
-			Sparkles = false,
+			Sparkles = true, -- (DANA G0, preview B: the glints start at Epic)
 		},
 		Legendary = {
 			Rank = 5,
@@ -98,6 +101,7 @@ local ArmorGradeConfig = {
 	-- SparklesAttribute = true while any worn slot's grade has Sparkles
 	GradeAttributePrefix = "ArmorGrade_",
 	SparklesAttribute = "ArmorGradeSparkles",
+	PlainWeaponColor = Color3.fromHex("1A1620"), -- a class weapon below its WeaponDetailFrom (DANA)
 	Classes = {
 		-- Tank: ARI's ClaudeV2 on the Benchmark A body (art/tank-bench-a @ 90c7258, tank-benchA-ids.json);
 		-- finishes = ARI's Surfaces rbxmx (assets/models/Surfaces/ClaudeV2_*), ids for the runtime fallback.
@@ -105,6 +109,7 @@ local ArmorGradeConfig = {
 			Set = "ClaudeV2",
 			BenchmarkOnly = true,
 			ItemSlots = { Helmet = "Helmet", Cloak = "Cape" },
+			WeaponDetailFrom = "Rare", -- (DANA ladder 0e2eb3b: plain dark heads at Common / Uncommon)
 			Finishes = {
 				None = { Template = "ClaudeV2_Painted", ColorMap = "110747252430101", EmissiveMask = "" },
 				Seams = {
