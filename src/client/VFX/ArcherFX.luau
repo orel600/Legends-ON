@@ -212,6 +212,14 @@ local function quality(): (number, boolean, boolean)
 			level = saved
 		end
 	end)
+	-- QA hook (Studio only): workspace attribute QAQualityLevel forces the graphics level, since QA can't set
+	-- SavedQualityLevel and the Device Simulator stays on the mid tier
+	if RunService:IsStudio() then
+		local qa = workspace:GetAttribute("QAQualityLevel")
+		if type(qa) == "number" and qa > 0 then
+			level = qa
+		end
+	end
 	for _, tier in Cfg.Quality do
 		if level <= tier.Max then
 			budgetParts, budgetLive = tier.Parts, tier.Live
