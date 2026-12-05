@@ -124,7 +124,8 @@ local ModelSwapConfig = {
 	HeroShadow = {
 		Enabled = true,
 		CoreDiameter = 2.4, -- the soft image is GroundShadowConfig.Soft.Scale times wider
-		Strength = 1, -- 0..1 of GroundShadowConfig.Soft.Transparency (fades by root height too)
+		Strength = 1, -- 0..1 of GroundShadowConfig.Soft.Transparency (fades with height above RootHeight)
+		RootHeight = 3, -- studs from the ground to the root standing (Asta 5.12: the blob faded ~26% at rest)
 		MaxDrop = 12, -- studs below the root: fades out over this (a jump), none beyond
 		MaxDistance = 150, -- studs from the camera
 	},

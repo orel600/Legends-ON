@@ -70,7 +70,7 @@ local function step()
 			blobs[character] = blob
 		end
 		-- fainter the higher the hero is above the ground (a jump), gone at MaxDrop
-		local fade = math.clamp((root.Position.Y - hit.Position.Y) / Cfg.MaxDrop, 0, 1)
+		local fade = math.clamp((root.Position.Y - hit.Position.Y - Cfg.RootHeight) / Cfg.MaxDrop, 0, 1)
 		SoftShadow.place(blob, hit.Position, hit.Normal, Cfg.CoreDiameter, (1 - fade) * Cfg.Strength)
 	end
 end

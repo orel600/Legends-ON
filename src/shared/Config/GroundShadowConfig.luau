@@ -28,7 +28,7 @@ local GroundShadowConfig = {
 		-- alpha fades from the centre to nothing at the edge; tinted black it is a soft shadow.
 		Texture = "rbxassetid://92499677428140",
 		-- decal transparency at full strength (the centre is the darkest point, the edge fades out)
-		Transparency = 0.35,
+		Transparency = 0.1, -- Asta 5.12: 0.35 nearly vanished on grass and lava from the phone camera
 		-- image diameter / the old hard core's diameter (Kinds sizes): the faded edge needs room
 		Scale = 1.6,
 		-- studs above the hit point: keeps the shadow above flat ground decor (grass patches ~0.1 up)
