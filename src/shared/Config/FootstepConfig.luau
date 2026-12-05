@@ -54,15 +54,39 @@ local FootstepConfig = {
 	Default = "Grass",
 	Silent = { Water = true, Air = true } :: { [string]: boolean },
 
-	-- Surface -> our takes (CustomAudioIds names) and a volume trim per surface (evened out by
-	-- measured loudness after upload). Never the same take twice in a row.
+	-- Surface -> takes. One uploaded file per surface holds a slow walk of several steps (ElevenLabs
+	-- gave silence or several steps for "one single footstep", 5.12); each take plays one step of it
+	-- through a PlaybackRegion (Start, Length in seconds, measured from the waveform sheet).
+	-- Grass: both grass tries came out silent (-40 dB), so grass borrows the ash/gravel walk, softer
+	-- and lower (a dirt crunch). Volume = a trim per surface. Never the same take twice in a row.
 	Takes = {
-		Grass = { Names = { "lo_step_grass_1", "lo_step_grass_2", "lo_step_grass_3" }, Volume = 1 },
-		Stone = { Names = { "lo_step_stone_1", "lo_step_stone_2", "lo_step_stone_3" }, Volume = 1 },
-		Wood = { Names = { "lo_step_wood_1", "lo_step_wood_2", "lo_step_wood_3" }, Volume = 1 },
-		Snow = { Names = { "lo_step_snow_1", "lo_step_snow_2", "lo_step_snow_3" }, Volume = 1 },
-		Ash = { Names = { "lo_step_ash_1", "lo_step_ash_2", "lo_step_ash_3" }, Volume = 1 },
-	} :: { [string]: { Names: { string }, Volume: number } },
+		Stone = {
+			File = "lo_steps_stone",
+			Volume = 1,
+			Steps = { { 0.25, 0.3 }, { 0.99, 0.3 }, { 1.69, 0.3 }, { 2.39, 0.3 } },
+		},
+		Wood = {
+			File = "lo_steps_wood",
+			Volume = 0.9,
+			Steps = { { 1.08, 0.35 }, { 1.67, 0.35 }, { 2.29, 0.35 } },
+		},
+		Snow = {
+			File = "lo_steps_snow",
+			Volume = 1.1,
+			Steps = { { 0.38, 0.5 }, { 1.18, 0.5 }, { 1.92, 0.5 } },
+		},
+		Ash = {
+			File = "lo_steps_ash",
+			Volume = 1,
+			Steps = { { 0, 0.4 }, { 1.61, 0.4 }, { 2.21, 0.4 } },
+		},
+		Grass = {
+			File = "lo_steps_ash",
+			Volume = 0.55,
+			Pitch = 0.85, -- times the random step pitch: a duller, softer crunch
+			Steps = { { 0, 0.4 }, { 1.61, 0.4 }, { 2.21, 0.4 } },
+		},
+	} :: { [string]: { File: string, Volume: number, Pitch: number?, Steps: { { number } } } },
 }
 
 return FootstepConfig

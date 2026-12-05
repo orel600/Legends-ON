@@ -119,21 +119,10 @@ local CustomAudioIds = {
 	lo_vo_spirit_1 = 0,
 	lo_vo_spirit_2 = 0,
 	lo_vo_spirit_3 = 0,
-	lo_step_grass_1 = 0,
-	lo_step_grass_2 = 0,
-	lo_step_grass_3 = 0,
-	lo_step_stone_1 = 0,
-	lo_step_stone_2 = 0,
-	lo_step_stone_3 = 0,
-	lo_step_wood_1 = 0,
-	lo_step_wood_2 = 0,
-	lo_step_wood_3 = 0,
-	lo_step_snow_1 = 0,
-	lo_step_snow_2 = 0,
-	lo_step_snow_3 = 0,
-	lo_step_ash_1 = 0,
-	lo_step_ash_2 = 0,
-	lo_step_ash_3 = 0,
+	lo_steps_stone = 0, -- a slow walk; Footsteps plays one step at a time (PlaybackRegion)
+	lo_steps_wood = 0,
+	lo_steps_snow = 0,
+	lo_steps_ash = 0, -- also the grass steps (softer, lower)
 } :: { [string]: number }
 
 local Ids = {}

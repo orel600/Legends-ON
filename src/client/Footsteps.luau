@@ -26,37 +26,49 @@ local anyLoaded = false
 local travelled: { [Model]: number } = {}
 local lastPos: { [Model]: Vector3 } = {}
 
-local function loadSurface(surface: string, def: { Names: { string }, Volume: number })
-	for _, name in def.Names do
-		local id = CustomAudioIds.get(name)
-		if not id then
-			continue
-		end
-		local sound = Instance.new("Sound")
-		sound.Name = name
-		sound.SoundId = `rbxassetid://{id}`
-		sound.Volume = def.Volume
-		sound.RollOffMode = Enum.RollOffMode.InverseTapered
-		sound.RollOffMinDistance = 6
-		sound.RollOffMaxDistance = Cfg.RollOffMaxDistance
-		sound.SoundGroup = group
-		sound.Parent = group
-		pcall(function()
-			ContentProvider:PreloadAsync({ sound })
-		end)
-		local deadline = os.clock() + 6
-		while not (sound.IsLoaded and sound.TimeLength > 0) and os.clock() < deadline do
-			task.wait(0.1)
-		end
-		if sound.IsLoaded and sound.TimeLength > 0 then
-			local list = takes[surface] or {}
-			table.insert(list, sound)
-			takes[surface] = list
-			anyLoaded = true
-		else
-			sound:Destroy()
-		end
+local pitchOf: { [string]: number } = {} -- surface -> pitch factor (FootstepConfig Takes.Pitch)
+
+local function loadSurface(
+	surface: string,
+	def: { File: string, Volume: number, Pitch: number?, Steps: { { number } } }
+)
+	local id = CustomAudioIds.get(def.File)
+	if not id then
+		return
 	end
+	pitchOf[surface] = def.Pitch or 1
+	local base = Instance.new("Sound")
+	base.Name = def.File
+	base.SoundId = `rbxassetid://{id}`
+	base.Volume = def.Volume
+	base.RollOffMode = Enum.RollOffMode.InverseTapered
+	base.RollOffMinDistance = 6
+	base.RollOffMaxDistance = Cfg.RollOffMaxDistance
+	base.SoundGroup = group
+	base.Parent = group
+	pcall(function()
+		ContentProvider:PreloadAsync({ base })
+	end)
+	local deadline = os.clock() + 6
+	while not (base.IsLoaded and base.TimeLength > 0) and os.clock() < deadline do
+		task.wait(0.1)
+	end
+	if not (base.IsLoaded and base.TimeLength > 0) then
+		base:Destroy()
+		return
+	end
+	local list = {}
+	for index, region in def.Steps do
+		local take = base:Clone()
+		take.Name = `{def.File}_{index}`
+		take.PlaybackRegionsEnabled = true
+		take.PlaybackRegion = NumberRange.new(region[1], region[1] + region[2])
+		take:SetAttribute("Length", region[2])
+		take.Parent = group
+		table.insert(list, take)
+	end
+	takes[surface] = list
+	anyLoaded = true
 end
 
 -- Roblox's own "Running" loop (RbxCharacterSounds) would play under ours: muted once ours load.
@@ -100,12 +112,14 @@ local function step(root: BasePart, surface: string, volume: number, pitch: numb
 	end
 	local sound = take:Clone()
 	sound.Volume = take.Volume * volume
-	sound.PlaybackSpeed = pitch
+	sound.PlaybackSpeed = pitch * (pitchOf[surface] or 1)
 	sound.Parent = root
 	sound.Ended:Once(function()
 		sound:Destroy()
 	end)
-	task.delay(sound.TimeLength / math.max(pitch, 0.1) + 1, function()
+	local length = take:GetAttribute("Length")
+	local seconds = if type(length) == "number" then length else 1
+	task.delay(seconds / math.max(sound.PlaybackSpeed, 0.1) + 0.5, function()
 		if sound.Parent then
 			sound:Destroy()
 		end

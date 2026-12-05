@@ -205,7 +205,7 @@ local function play(event: string, at: BasePart | Vector3)
 	end
 	sound.Ended:Once(finish)
 	local length = math.max(sound.TimeLength / sound.PlaybackSpeed, 0)
-	local maxDuration = maxDurations[event]
+	local maxDuration = maxDurations[event] or def.MaxDuration -- (variant-only events: no template set it)
 	if maxDuration and (length == 0 or length > maxDuration) then
 		-- Too long: fade out and stop at MaxDuration.
 		local fade = def.FadeOut or 0.25
