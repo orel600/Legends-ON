@@ -15,14 +15,40 @@ local BenchmarkLookConfig = {
 	-- hit, not two competing ones). WarriorFX keeps its WN2 frames, its world bursts and rings, its sounds.
 	SkyfallAction = "ClassWarriorSkyfall",
 	SkyfallDrops = { Shake = true, Light = true, Post = true } :: { [string]: boolean },
-	-- DANA A3 (12-05): under the benchmark look the weapon loses its purple: each part / light whose
-	-- colour is From becomes To (live; the original is kept on the part to switch back). Per kit.
+	-- DANA A3 (12-05): under the benchmark look the weapon loses its purple (BenchmarkRetint): Exact
+	-- colours first, then any colour in the purple hue band (ToHSV hue, 0-1) with at least SatMin
+	-- saturation becomes Dark (value below DarkBelow) or Light. Live; originals restored when off.
 	WeaponRetint = {
 		Warrior = {
-			{ From = StormrendConfig.Colors.Hilt, To = Color3.fromHex("1A1D24") }, -- gunmetal guard / hilt
-			{ From = StormrendConfig.Colors.Core, To = Color3.fromHex("4DE8FF") }, -- cyan edge / gem / pommel
+			Exact = {
+				{ From = StormrendConfig.Colors.Hilt, To = Color3.fromHex("1A1D24") }, -- gunmetal guard / hilt
+				{ From = StormrendConfig.Colors.Core, To = Color3.fromHex("4DE8FF") }, -- cyan gem / pommel
+			},
+			Band = {
+				HueMin = 0.68, -- violet ...
+				HueMax = 0.95, -- ... to magenta-pink
+				SatMin = 0.2,
+				DarkBelow = 0.3,
+				Dark = Color3.fromHex("1A1D24"),
+				Light = Color3.fromHex("4DE8FF"),
+			},
 		},
-	} :: { [string]: { { From: Color3, To: Color3 } } },
+	} :: {
+		[string]: {
+			Exact: { { From: Color3, To: Color3 } },
+			Band: {
+				HueMin: number,
+				HueMax: number,
+				SatMin: number,
+				DarkBelow: number,
+				Dark: Color3,
+				Light: Color3,
+			},
+		},
+	},
+	-- Studio only (RunService:IsStudio()): workspace attribute true = no cooldowns (QA films a skill
+	-- several times in a row). Live servers ignore it.
+	QANoCooldownAttribute = "QANoCooldown",
 	WeaponOriginalAttribute = "BenchOrigColor",
 }
 
