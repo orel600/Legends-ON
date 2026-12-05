@@ -1,0 +1,259 @@
+{
+ "set": "StormguardV2",
+ "version": "first pass (2.12.2026)",
+ "rig": "assets/char/warrior/char_warrior_rig.fbx",
+ "frame": "Roblox/FBX: Y up, front -Z, wearer-left -X, studs; rig space = warrior rig at rest, hips at 0,0,0",
+ "texture": "Set_StormguardV2_palette.png (one shared palette, one material per piece; the glow cell is the T3 trims - real glow = Neon / VFX at runtime)",
+ "mount_rule": "as the Tank Claude set (ArmorSetConfig): rigid per bone; pieces with cap_follow ride UpperTorso with the ArmorCapFollow rule, pivot = the UpperArm head",
+ "tiers": {
+  "1": [
+   "Belt",
+   "Boots",
+   "Bracers"
+  ],
+  "2": [
+   "Belt",
+   "Boots",
+   "Bracers",
+   "Chest",
+   "Greaves",
+   "Pauldrons"
+  ],
+  "3": [
+   "Belt",
+   "Boots",
+   "Bracers",
+   "Cape",
+   "Chest",
+   "Greaves",
+   "Pauldrons"
+  ]
+ },
+ "tris_cumulative": {
+  "1": 1472,
+  "2": 2804,
+  "3": 2988
+ },
+ "pieces": {
+  "Bracer_L": {
+   "item": "Bracers",
+   "tier": 1,
+   "mount_bone": "LeftLowerArm",
+   "joint_bone": "LeftLowerArm",
+   "pivot_rig_roblox": [
+    -1.1786,
+    0.66,
+    0.0357
+   ],
+   "cap_follow": false,
+   "tris": 286
+  },
+  "Bracer_R": {
+   "item": "Bracers",
+   "tier": 1,
+   "mount_bone": "RightLowerArm",
+   "joint_bone": "RightLowerArm",
+   "pivot_rig_roblox": [
+    1.1786,
+    0.66,
+    0.0357
+   ],
+   "cap_follow": false,
+   "tris": 326
+  },
+  "Boot_L": {
+   "item": "Boots",
+   "tier": 1,
+   "mount_bone": "LeftLowerLeg",
+   "joint_bone": "LeftLowerLeg",
+   "pivot_rig_roblox": [
+    -0.5357,
+    -1.32,
+    -0.0357
+   ],
+   "cap_follow": false,
+   "tris": 292
+  },
+  "Boot_R": {
+   "item": "Boots",
+   "tier": 1,
+   "mount_bone": "RightLowerLeg",
+   "joint_bone": "RightLowerLeg",
+   "pivot_rig_roblox": [
+    0.5357,
+    -1.32,
+    -0.0357
+   ],
+   "cap_follow": false,
+   "tris": 292
+  },
+  "Belt": {
+   "item": "Belt",
+   "tier": 1,
+   "mount_bone": "LowerTorso",
+   "joint_bone": "LowerTorso",
+   "pivot_rig_roblox": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "cap_follow": false,
+   "tris": 276
+  },
+  "Pauldron_L": {
+   "item": "Pauldrons",
+   "tier": 2,
+   "mount_bone": "UpperTorso",
+   "joint_bone": "LeftUpperArm",
+   "pivot_rig_roblox": [
+    -0.7143,
+    1.54,
+    -0.0
+   ],
+   "cap_follow": true,
+   "tris": 286
+  },
+  "Pauldron_R": {
+   "item": "Pauldrons",
+   "tier": 2,
+   "mount_bone": "UpperTorso",
+   "joint_bone": "RightUpperArm",
+   "pivot_rig_roblox": [
+    0.7143,
+    1.54,
+    -0.0
+   ],
+   "cap_follow": true,
+   "tris": 374
+  },
+  "Chest": {
+   "item": "Chest",
+   "tier": 2,
+   "mount_bone": "UpperTorso",
+   "joint_bone": "UpperTorso",
+   "pivot_rig_roblox": [
+    -0.0,
+    0.66,
+    -0.0
+   ],
+   "cap_follow": false,
+   "tris": 460
+  },
+  "Greave_L": {
+   "item": "Greaves",
+   "tier": 2,
+   "mount_bone": "LeftLowerLeg",
+   "joint_bone": "LeftLowerLeg",
+   "pivot_rig_roblox": [
+    -0.5357,
+    -1.32,
+    -0.0357
+   ],
+   "cap_follow": false,
+   "tris": 106
+  },
+  "Greave_R": {
+   "item": "Greaves",
+   "tier": 2,
+   "mount_bone": "RightLowerLeg",
+   "joint_bone": "RightLowerLeg",
+   "pivot_rig_roblox": [
+    0.5357,
+    -1.32,
+    -0.0357
+   ],
+   "cap_follow": false,
+   "tris": 106
+  },
+  "Cape": {
+   "item": "Cape",
+   "tier": 3,
+   "mount_bone": "UpperTorso",
+   "joint_bone": "UpperTorso",
+   "pivot_rig_roblox": [
+    -0.0,
+    0.66,
+    -0.0
+   ],
+   "cap_follow": false,
+   "tris": 184
+  }
+ },
+ "rig_bone_heads_roblox": {
+  "LowerTorso": [
+   -0.0,
+   0.0,
+   0.0
+  ],
+  "UpperTorso": [
+   -0.0,
+   0.66,
+   -0.0
+  ],
+  "Head": [
+   -0.0,
+   1.815,
+   -0.0
+  ],
+  "LeftUpperArm": [
+   -0.7143,
+   1.54,
+   -0.0
+  ],
+  "LeftLowerArm": [
+   -1.1786,
+   0.66,
+   0.0357
+  ],
+  "LeftHand": [
+   -1.3929,
+   -0.11,
+   -0.0
+  ],
+  "RightUpperArm": [
+   0.7143,
+   1.54,
+   -0.0
+  ],
+  "RightLowerArm": [
+   1.1786,
+   0.66,
+   0.0357
+  ],
+  "RightHand": [
+   1.3929,
+   -0.11,
+   -0.0
+  ],
+  "LeftUpperLeg": [
+   -0.3571,
+   -0.0,
+   0.0
+  ],
+  "LeftLowerLeg": [
+   -0.5357,
+   -1.32,
+   -0.0357
+  ],
+  "LeftFoot": [
+   -0.5714,
+   -2.53,
+   0.0357
+  ],
+  "RightUpperLeg": [
+   0.3571,
+   -0.0,
+   0.0
+  ],
+  "RightLowerLeg": [
+   0.5357,
+   -1.32,
+   -0.0357
+  ],
+  "RightFoot": [
+   0.5714,
+   -2.53,
+   0.0357
+  ]
+ }
+}
