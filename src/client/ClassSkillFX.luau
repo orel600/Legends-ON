@@ -955,7 +955,7 @@ function ClassSkillFX.start()
 				payload.at + Vector3.yAxis,
 				{ color = Fx.BuffColor, count = 24, speed = NumberRange.new(10, 18), life = 0.45 }
 			)
-		elseif ArcherFX.drawsMarks() and (k == "ClassMark" or k == "ClassMarkJump") then
+		elseif ArcherFX.drawsMarks() and (k == "ClassMark" or k == "ClassMarkJump" or k == "ClassMarkDeath") then
 			return -- ArcherFX draws the Hunter's Mark (AR7)
 		elseif k == "ClassMark" and typeof(payload.target) == "Instance" and payload.target:IsA("Model") then
 			local root = rootOf(payload.target)
