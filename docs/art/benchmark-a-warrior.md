@@ -23,7 +23,8 @@ Status: plan + first cloud prototype, 2026-12-04 (character thread). Orel's proc
 
 ## 3. Target (art-direction.md applied)
 
-- Palette: gunmetal/black shell, storm navy cloth, cyan #4DE8FF glow seams, small red #B0122A accent (cape lining, belt gem), white only in the weapon edge and VFX core.
+- Orel's target picture (12-04): dark armour, glowing seams in the class colour, rich materials, max 3 colours.
+- Palette: black gunmetal shell, navy-black cloth, cyan #4DE8FF glow seams (emissive mask), small red #B0122A accent (gems, cape lining), white only in the weapon edge and VFX core.
 - Shape: squares on a triangle. One big right pauldron is the silhouette anchor; the left shoulder stays light.
 - Stormguard v2 replaces the baked body armour instead of stacking on it.
 - SurfaceAppearance on body and set (skin 0.65 rough, cloth 0.85, armour metal 0.7 / 0.4, trim metal 1 / 0.3).
@@ -63,4 +64,5 @@ Steps 1-3 can run in the cloud now with Blender's Python module, on this branch,
 
 ## 7. Log
 
+- 2026-12-05: body pass prototype done in the cloud (re-UV, recolour, emissive seams, PBR maps): art/char/warrior/benchmark_a/ (renders + README), files in assets/char/warrior/benchmark_a/. Next: ARI rig re-run, uploads, BOB SurfaceAppearance, QUINN video.
 - 2026-12-04: audit and art direction written; benchmark hero agreed with the VFX thread (EnergyImpact on Skyfall landing, palette from `WarriorFXConfig.Colors`).
