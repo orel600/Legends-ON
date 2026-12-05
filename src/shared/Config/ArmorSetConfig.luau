@@ -466,15 +466,15 @@ local ArmorSetConfig = {
 						Position = Vector3.new(0.6436, -1.7606, -0.1956),
 					},
 					Pauldron_L = {
-						MeshId = "86968245098598",
-						Size = Vector3.new(0.9051, 1.0560, 1.5720),
-						Position = Vector3.new(-1.2051, 1.4523, 0.1507),
+						MeshId = "102908014667925",
+						Size = Vector3.new(0.9172, 1.0563, 1.5720),
+						Position = Vector3.new(-1.2112, 1.4524, 0.1507),
 						Scale = 0.9, -- DANA A5: -10%
 					},
 					Pauldron_R = {
-						MeshId = "134552753068674",
-						Size = Vector3.new(0.8957, 1.0538, 1.5759),
-						Position = Vector3.new(1.2096, 1.4517, 0.1509),
+						MeshId = "109390370439659",
+						Size = Vector3.new(0.9172, 1.0550, 1.5720),
+						Position = Vector3.new(1.2112, 1.4530, 0.1507),
 						Scale = 1.15, -- DANA A5: +15%, the silhouette anchor
 					},
 				},
