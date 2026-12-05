@@ -574,7 +574,16 @@ local function perform(
 					return nil, 0, nil
 				end
 				local rise = top - floor
-				local landing = Vector3.new(probe.X, top + (from.Y - floor), probe.Z)
+				-- standing height on the top (HipHeight + half the root), not the pivot's height over the
+				-- floor at the cast: that could carry a dash's lift and dropped ~0.7 after the climb (QUINN)
+				local humanoid = model:FindFirstChildOfClass("Humanoid")
+				local rootPart = model:FindFirstChild("HumanoidRootPart")
+				local stand = if humanoid
+						and rootPart
+						and rootPart:IsA("BasePart")
+					then humanoid.HipHeight + rootPart.Size.Y / 2
+					else from.Y - floor
+				local landing = Vector3.new(probe.X, top + stand, probe.Z)
 				local headroom = workspace:Raycast(
 					Vector3.new(probe.X, top + 0.2, probe.Z),
 					Vector3.yAxis * Escape.LatchHeadroom,

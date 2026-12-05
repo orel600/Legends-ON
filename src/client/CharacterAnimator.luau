@@ -277,7 +277,15 @@ local function rawAttackClips(actionId: string, variant: string?): AnimationConf
 		end
 		local byVariant = (byAction :: any).ByVariant
 		if type(byVariant) == "table" then
-			return byVariant[variant or ""] or byVariant[(byAction :: any).Default]
+			local picked = if variant and byVariant[variant] then variant else (byAction :: any).Default
+			local entry = byVariant[picked]
+			if RunService:IsStudio() and CombatConfig.Debug.Enabled then
+				-- QA proof of which clip a variant action plays (QUINN 12-05: AS4 Latch)
+				local clip = if type(entry) == "table" then (entry :: any).Sample or (entry :: any).Full else nil
+				local id = if type(clip) == "string" then (AnimationConfig.AssetIds :: any)[clip] else nil
+				print(`[Anim] {actionId} variant {variant or "-"} -> {picked}: {clip or "?"} ({id or "no id"})`)
+			end
+			return entry
 		end
 		return byAction :: AnimationConfig.AttackAnim
 	end
