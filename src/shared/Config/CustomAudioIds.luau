@@ -122,6 +122,7 @@ local CustomAudioIds = {
 	lo_steps_stone = 0, -- a slow walk; Footsteps plays one step at a time (PlaybackRegion)
 	lo_steps_wood = 0,
 	lo_steps_snow = 0,
+	lo_heartbeat = 0, -- low-HP heartbeat (DamageVignette)
 	lo_steps_ash = 0, -- also the grass steps (softer, lower)
 } :: { [string]: number }
 

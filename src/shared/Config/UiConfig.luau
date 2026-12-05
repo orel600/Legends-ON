@@ -228,6 +228,17 @@ local UiConfig = {
 		LowPulseTransparency = 0.55, -- strongest point of the pulse
 		LowPulseSeconds = 0.9, -- one in-out cycle
 		Thickness = 0.22, -- share of the screen each edge gradient covers
+		-- Heartbeat under LowHealthRatio (feel pass 5.12, Nir yes): one lub-dub per pulse. The file
+		-- (lo_heartbeat) is one soft thump, peak -12 dB, so it plays loud and twice per beat.
+		Heartbeat = {
+			Sound = "lo_heartbeat",
+			Volume = 0.9,
+			AtWave = 0.85, -- the beat lands as the red pulse nears its strongest
+			LubPitch = 1,
+			DubDelay = 0.2, -- seconds
+			DubVolume = 0.65,
+			DubPitch = 1.12,
+		},
 	},
 
 	-- Damage numbers (CombatFeedback): bigger hits = bigger, hits on YOU are red.

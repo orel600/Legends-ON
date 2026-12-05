@@ -131,6 +131,53 @@ local function randomPitch(): number
 	return Cfg.Pitch[1] + math.random() * (Cfg.Pitch[2] - Cfg.Pitch[1])
 end
 
+-- Foot-plant detection. Each foot's height under the root is watched; a plant is the frame a
+-- foot stops coming down while it is near the lowest point either foot reached lately. Works on any
+-- run clip (Orel's or the default), with no animation events.
+type FootState = { y: number, falling: boolean, last: number }
+local feetOf: { [Model]: { [string]: FootState } } = {}
+local lowOf: { [Model]: number } = {}
+
+local function footPlants(character: Model, root: BasePart): (boolean, boolean)
+	local states = feetOf[character]
+	if not states then
+		states = {}
+		feetOf[character] = states
+	end
+	local now = os.clock()
+	local any = false
+	local planted = false
+	local low = lowOf[character]
+	for _, name in Cfg.FootParts do
+		local foot = character:FindFirstChild(name)
+		if not (foot and foot:IsA("BasePart")) then
+			continue
+		end
+		any = true
+		local y = root.CFrame:PointToObjectSpace(foot.Position).Y
+		-- The lowest foot height lately: drifts up slowly so a new clip or slope re-learns it.
+		low = if low then math.min(low + Cfg.PlantLowDrift, y) else y
+		local state = states[name]
+		if not state then
+			states[name] = { y = y, falling = false, last = 0 }
+			continue
+		end
+		local dy = y - state.y
+		if dy < -Cfg.PlantFallEpsilon then
+			state.falling = true
+		elseif state.falling then
+			state.falling = false
+			if y <= (low :: number) + Cfg.PlantBand and now - state.last >= Cfg.PlantMinGap then
+				state.last = now
+				planted = true
+			end
+		end
+		state.y = y
+	end
+	lowOf[character] = low
+	return planted, any
+end
+
 local function update()
 	if not anyLoaded then
 		return
@@ -168,6 +215,20 @@ local function update()
 		if moved > Cfg.StrideStuds * 3 then
 			continue -- a teleport, not a run
 		end
+		local volume = if own then Cfg.OwnVolume else Cfg.OtherVolume
+		-- Foot plants first (Kat 5.12: steps on the run clip's foot-down frames, not a timer).
+		local planted, hasFeet = footPlants(character, root)
+		if hasFeet then
+			travelled[character] = 0
+			if planted then
+				local surface = surfaceOf(character)
+				if surface then
+					step(root, surface, volume, randomPitch())
+				end
+			end
+			continue
+		end
+		-- No foot parts (a rig without R15 feet): one step per stride of distance run.
 		local stride = Cfg.StrideStuds
 			* math.clamp(math.sqrt(speed / Cfg.StrideSpeedRef), Cfg.StrideScale[1], Cfg.StrideScale[2])
 		local total = (travelled[character] or 0) + moved
@@ -175,7 +236,7 @@ local function update()
 			total = math.min(total - stride, stride)
 			local surface = surfaceOf(character)
 			if surface then
-				step(root, surface, if own then Cfg.OwnVolume else Cfg.OtherVolume, randomPitch())
+				step(root, surface, volume, randomPitch())
 			end
 		end
 		travelled[character] = total
@@ -184,6 +245,8 @@ local function update()
 		if not seen[character] then
 			lastPos[character] = nil
 			travelled[character] = nil
+			feetOf[character] = nil
+			lowOf[character] = nil
 		end
 	end
 end

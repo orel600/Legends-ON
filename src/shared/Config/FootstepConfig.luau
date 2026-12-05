@@ -9,6 +9,12 @@ local FootstepConfig = {
 	-- Faster = longer strides, not just more steps (Kat 5.12): stride grows with sqrt(speed / 16).
 	StrideSpeedRef = 16,
 	StrideScale = { 0.75, 1.5 }, -- clamp of that growth
+	-- Foot plants (Kat 5.12): a step plays the frame a foot stops coming down near the ground.
+	FootParts = { "LeftFoot", "RightFoot" },
+	PlantFallEpsilon = 0.01, -- studs per frame a foot must drop to count as coming down
+	PlantBand = 0.45, -- studs above the lowest recent foot height that still counts as the ground
+	PlantLowDrift = 0.01, -- studs per frame the remembered lowest height creeps back up
+	PlantMinGap = 0.16, -- seconds between two plants of the same foot (jitter guard)
 	MinSpeed = 4, -- studs/s on the ground before steps play
 	Range = 45, -- studs from the camera: other heroes' steps past this are not played
 	MaxHeroes = 6, -- other heroes with steps at once (your own always plays)
