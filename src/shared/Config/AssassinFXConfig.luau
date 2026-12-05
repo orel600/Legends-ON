@@ -66,7 +66,10 @@ local AssassinFXConfig = {
 		-- charged: the sample's 0 -> 1.05 is fitted into charge (AssassinKitConfig.Backstab.ChargeSeconds)
 		-- + release grace (CombatConfig.ChargeReleaseGraceSeconds) + windup
 		AS2 = { Hit = 1.05 },
-		AS3 = { Hit = 0.32 },
+		-- Smoke keeps its 0.1 s server hit (DANA's panic button) but its clip runs on the sample's own clock
+		-- (coordinator 12-05): the flash shows at sample 0.32 after the press and the hero vanishes at
+		-- HideAt, as in the sample, instead of everything 0.22 s early
+		AS3 = { Hit = 0.32, SampleTime = true, HideAt = 0.4 },
 		-- AS4 C: ground dash 0.15-0.45, wall run 0.45-0.85, flip onto the ledge 0.85-1.05. AttackStarted
 		-- variant "Ground" (no ledge) stops at GroundUntil: the dash, before the wall run lifts off.
 		-- "Latch": the drawing is stretched so its landing (LedgeAt: sample units ahead of the start,

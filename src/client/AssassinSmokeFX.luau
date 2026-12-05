@@ -13,6 +13,7 @@ local RunService = game:GetService("RunService")
 
 local SkillSlots = require(ReplicatedStorage.Shared.Combat.SkillSlots)
 local AssassinFX = require(script.Parent.VFX.AssassinFX)
+local AssassinFXConfig = require(ReplicatedStorage.Shared.Config.AssassinFXConfig)
 
 local AssassinSmokeFX = {}
 
@@ -170,10 +171,12 @@ function AssassinSmokeFX.onArea(payload: { [string]: any })
 	end
 	local caster = payload.caster
 	if AssassinFX.owns(caster, "AssassinSmoke") then
-		-- AS3 C (flashbang) is AssassinFX's recorded clip: no smoke cloud here, only the ghosting
+		-- AS3 C (flashbang) is AssassinFX's recorded clip: no smoke cloud here, only the ghosting, which
+		-- starts where the sample hides the hero (after its flash)
 		if typeof(caster) == "Instance" and caster:IsA("Model") then
-			task.defer(watchGhost, caster)
-			task.delay(0.15, watchGhost, caster)
+			local wait = AssassinFX.untilSample(caster, "AS3", AssassinFXConfig.Sync.AS3.HideAt)
+			task.delay(wait, watchGhost, caster)
+			task.delay(wait + 0.15, watchGhost, caster)
 		end
 		return
 	end

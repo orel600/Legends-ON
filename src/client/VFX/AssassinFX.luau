@@ -146,6 +146,16 @@ function AssassinFX.owns(attacker: Instance?, actionId: unknown): boolean
 end
 
 -- True when AssassinFX plays this "Hit" (the legacy impact and hit sound skip it).
+-- Seconds until a move's clip on this character reaches sample time `at` (0 when none plays or past it).
+function AssassinFX.untilSample(character: Instance?, move: string, at: number): number
+	local byMove = if typeof(character) == "Instance" and character:IsA("Model") then active[character] else nil
+	local c = byMove and byMove[move]
+	if not c or not c.alive or c.t >= at then
+		return 0
+	end
+	return (at - c.t) / math.max(c.rate, 1e-3)
+end
+
 function AssassinFX.ownsHit(payload: { [string]: any }): boolean
 	return payload.lingering ~= true and AssassinFX.owns(payload.attacker, payload.actionId)
 end
@@ -1113,8 +1123,13 @@ local function onAttackStarted(payload: { [string]: any })
 		local sync: any = (Cfg.Sync :: any)[move]
 		local stretch = latchStretch(sync, payload, character)
 		local c = startClip(move, character, target, 0, stretch)
+		-- (SampleTime: the clip and its cues run on the sample's clock, not squeezed onto the server hit)
+		local toHit = if sync.SampleTime then math.max(lead, sync.Hit) else lead
 		if c then
-			aimAt(c, sync.Hit, lead)
+			aimAt(c, sync.Hit, toHit)
+			if sync.SampleTime then
+				c.hitAt = nil -- the Active state does not pull it onto the server hit
+			end
 			-- AS4: the server's variant says which part of the sample plays: "Latch" = all of it (the dash,
 			-- the wall run and the flip onto the ledge), "Ground" (no ledge) = the ground dash only, with
 			-- its afterimages and shards, fading before the wall run would lift off
@@ -1122,8 +1137,8 @@ local function onAttackStarted(payload: { [string]: any })
 				c.limit = sync.GroundUntil
 			end
 		end
-		cue(move, "Windup", character, lead)
-		cue(move, "Hit", character, lead)
+		cue(move, "Windup", character, toHit)
+		cue(move, "Hit", character, toHit)
 	end
 	if predicted then
 		local c = active[character] and active[character][move]
@@ -1289,6 +1304,12 @@ local function onHit(payload: { [string]: any })
 		end
 	end
 	local big = (Cfg.BigHits :: any)[move] == true or payload.actionId == "AssassinStab4"
+	local sync: any = move and (Cfg.Sync :: any)[move]
+	if sync and sync.SampleTime and c and c.alive and c.t < sync.Hit then
+		-- the hit-stop waits for the clip's own hit
+		task.delay((sync.Hit - c.t) / math.max(c.rate, 1e-3), hitStop, big, attacker, target)
+		return
+	end
 	hitStop(big, attacker, target)
 end
 

@@ -64,7 +64,9 @@ local AssassinKitConfig = {
 		Recovery = 0.5, -- doc
 		Cooldown = 4, -- doc
 		Width = 3, -- BOB PLACEHOLDER (same as the stabs)
-		Windup = 0.1, -- doc (DANA kit-timings-final, signed 2.12)
+		-- coordinator 12-05 (+0.15, the option-a cap): the stab lands nearer the sample's (1.05 s after
+		-- the charge starts); was 0.1 (DANA kit-timings-final, signed 2.12)
+		Windup = 0.25,
 		WeakPointSeconds = 4, -- doc
 		WeakPointMultiplier = 1.5, -- doc: another player's charged hit consumes it for x1.5
 	},
