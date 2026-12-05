@@ -78,7 +78,8 @@ local GroundShadowConfig = {
 		Npc = { Scale = 0.9, Min = 2.2, Max = 4, MaxDrop = 12, Strength = 0.9 },
 		Pet = { Scale = 0.9, Min = 1.2, Max = 4, MaxDrop = 12, Strength = 0.9 },
 		Critter = { Scale = 0.9, Min = 0.8, Max = 1.6, MaxDrop = 6, Strength = 0.8 },
-		Loot = { Scale = 1.1, Min = 1, Max = 3, MaxDrop = 8, Strength = 0.7 },
+		-- loot hovers and bobs: a long MaxDrop keeps that from fading it (Asta 5.12: 1.4 studs at 0.56 = barely seen)
+		Loot = { Scale = 1.2, Min = 2, Max = 3.5, MaxDrop = 40, Strength = 1 },
 	} :: { [string]: Kind },
 }
 
