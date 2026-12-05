@@ -191,7 +191,7 @@ local UiConfig = {
 		-- Gauche 3 (Asta 30.11, iPhone): the bottom stack covered the fight. Phones: a low, thin stack.
 		CompactPosition = UDim2.new(0.5, 0, 1, -66),
 		CompactSize = UDim2.fromOffset(112, 28),
-		CountUpSeconds = 0.6, -- the number rolls up to the new value
+		-- (count-up length: UiKit.countSeconds, scales with the gain - feel pass 5.12)
 		PopScale = 1.25, -- the panel bumps when coins come in
 		GainSeconds = 1.2, -- "+N" floats up this long
 	},
@@ -209,6 +209,15 @@ local UiConfig = {
 		LowRatio = 0.3,
 	},
 
+	-- Overhead bars (monsters, NPCs, other players), feel pass 5.12: the same chip trail as your own
+	-- bar, a bit quicker (a monster bar is small and fights are fast). Healing just snaps up.
+	OverheadHealthBar = {
+		FillTweenSeconds = 0.12,
+		ChipDelaySeconds = 0.3,
+		ChipTweenSeconds = 0.35,
+		ChipColor = Color3.fromRGB(255, 235, 190),
+	},
+
 	-- Red screen edges when YOU take damage; a slow pulse while low on health.
 	Vignette = {
 		Color = Color3.fromRGB(200, 20, 20),
@@ -219,6 +228,17 @@ local UiConfig = {
 		LowPulseTransparency = 0.55, -- strongest point of the pulse
 		LowPulseSeconds = 0.9, -- one in-out cycle
 		Thickness = 0.22, -- share of the screen each edge gradient covers
+		-- Heartbeat under LowHealthRatio (feel pass 5.12, Nir yes): one lub-dub per pulse. The file
+		-- (lo_heartbeat) is one soft thump, peak -12 dB, so it plays loud and twice per beat.
+		Heartbeat = {
+			Sound = "lo_heartbeat",
+			Volume = 0.9,
+			AtWave = 0.85, -- the beat lands as the red pulse nears its strongest
+			LubPitch = 1,
+			DubDelay = 0.2, -- seconds
+			DubVolume = 0.65,
+			DubPitch = 1.12,
+		},
 	},
 
 	-- Damage numbers (CombatFeedback): bigger hits = bigger, hits on YOU are red.

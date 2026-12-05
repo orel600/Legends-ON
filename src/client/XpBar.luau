@@ -208,7 +208,20 @@ function XpBar.start()
 	end
 
 	local hideTextAt = 0
+	local shownNext = 0
+	local shownXp = Instance.new("NumberValue")
+	local function showXp(value: number)
+		if shownNext > 0 then
+			xpText.Text = `{UiKit.thousands(math.round(value))} / {UiKit.thousands(shownNext)} XP`
+		end
+	end
+	shownXp.Changed:Connect(showXp)
+	local function countInfo(delta: number): TweenInfo
+		return TweenInfo.new(UiKit.countSeconds(delta), Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+	end
+	local xpCount: Tween = TweenService:Create(shownXp, countInfo(1), { Value = 0 })
 	local lastLevel: number?, lastXp: number? = nil, nil
+	local waitedForLevel = false
 	local function refresh()
 		local level = localPlayer:GetAttribute("Level")
 		local xp = localPlayer:GetAttribute("Xp")
@@ -217,12 +230,38 @@ function XpBar.start()
 			panel.Visible = false
 			return
 		end
+		-- XP went DOWN on the same level: almost always a level-up whose Level / XpNext have not
+		-- arrived yet (Asta 3, 5.12: one frame of "32 / 113 XP"). Wait a moment for them, once.
+		if lastLevel == level and lastXp ~= nil and xp < lastXp and not waitedForLevel then
+			waitedForLevel = true
+			task.delay(0.15, refresh)
+			return
+		end
+		waitedForLevel = false
 		panel.Visible = true
 		local maxed = nextXp <= 0
 		levelText.Text = `Lv {level}`
 		fill.BackgroundColor3 = if maxed then Bar.MaxColor else Bar.FillColor
 		local share = if maxed then 1 else math.clamp(xp / nextXp, 0, 1)
-		xpText.Text = if maxed then "MAX" else `{UiKit.thousands(xp)} / {UiKit.thousands(nextXp)} XP`
+		-- Feel pass 5.12: the XP number rolls up like the coin counter (a new level starts from 0).
+		shownNext = nextXp
+		if maxed then
+			xpCount:Cancel()
+			shownXp.Value = xp
+			xpText.Text = "MAX"
+		elseif lastLevel == nil or level ~= lastLevel or xp < lastXp :: number then
+			xpCount:Cancel()
+			shownXp.Value = if lastLevel ~= nil and level > lastLevel then 0 else xp
+			showXp(shownXp.Value)
+			if shownXp.Value ~= xp then
+				xpCount = TweenService:Create(shownXp, countInfo(xp - shownXp.Value), { Value = xp })
+				xpCount:Play()
+			end
+		else
+			xpCount:Cancel()
+			xpCount = TweenService:Create(shownXp, countInfo(xp - shownXp.Value), { Value = xp })
+			xpCount:Play()
+		end
 
 		if lastLevel ~= nil and lastXp ~= nil then
 			-- XP gained since the last update, across any level-ups in between.

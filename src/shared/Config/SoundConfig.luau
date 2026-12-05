@@ -56,10 +56,31 @@ local function impact(
 	}
 end
 
+-- Monster pain voice (feel pass 5.12): our own takes only, silent until uploaded (no placeholder:
+-- a wrong library growl is worse than none). Each play picks a take, never the same twice in a row.
+local function voice(takes: { Variant }, volume: number, pitch: { number }): SoundDef
+	return {
+		Ids = {},
+		Volume = volume,
+		RollOffMaxDistance = 70,
+		PlaybackSpeed = pitch,
+		Cooldown = 0.12, -- per family; each monster also waits MonsterVoice.PerMonsterCooldown
+		CustomVolume = volume,
+		CustomPitch = pitch,
+		Variants = takes,
+		-- The takes run 0.4-0.9 s (measured 5.12); a yelp under a fast combo must stay short.
+		MaxDuration = 0.5,
+		FadeOut = 0.15,
+	}
+end
+
 local SoundConfig = {
 	MaxSimultaneous = 12, -- live combat sounds on this client; more are skipped
 	RollOffMinDistance = 8, -- full volume inside this
 	MasterVolume = 1, -- the "CombatSFX" SoundGroup's volume
+	-- A gentle compressor on the CombatSFX group (Kat 5.12, CompressorSoundEffect docs): stacked hits in a
+	-- group fight flatten instead of clipping. Single hits sit under Threshold and pass untouched.
+	Compressor = { Threshold = -16, Ratio = 3, Attack = 0.005, Release = 0.15, GainMakeup = 0 },
 	-- A "Hit" this close (studs) to a tracked archer arrow's current point is THAT arrow's hit: it plays
 	-- ArrowHit there instead of HitConfirm (one sound per hit, MAX 17.11).
 	ArrowHitMatchRadius = 6,
@@ -74,12 +95,14 @@ local SoundConfig = {
 			PlaybackSpeed = { 0.95, 1.08 },
 			Cooldown = 0.08,
 			-- Our own whooshes (3.12): until they load, the library swing plays as before.
+			-- Feel pass 5.12 (Kat's layering, Nir yes): the whoosh measured ~8 dB LOUDER than the hit
+			-- (swing -18 dB vs impact -26 dB with their volumes). Halved (-6 dB): now ~2 dB under the impact.
 			Variants = {
-				{ Name = "lo_swing_1", Volume = 0.5 },
-				{ Name = "lo_swing_2", Volume = 0.27 }, -- 0.53x swing_1's loudness
-				{ Name = "lo_swing_3", Volume = 0.45 }, -- 0.89x (0.05 s of silence up front)
+				{ Name = "lo_swing_1", Volume = 0.25 },
+				{ Name = "lo_swing_2", Volume = 0.135 }, -- 0.53x swing_1's loudness
+				{ Name = "lo_swing_3", Volume = 0.225 }, -- 0.89x (0.05 s of silence up front)
 			},
-			CustomVolume = 0.5,
+			CustomVolume = 0.25,
 			CustomPitch = { 0.94, 1.08 },
 		},
 		Zap = { -- Stormrend: Thunder Lunge, Arc Cyclone
@@ -152,6 +175,36 @@ local SoundConfig = {
 			{ Name = "lo_hit_blunt_2", Volume = 0.31 }, -- 2.2x lo_hit_blunt's volume
 		}), -- the tank's maces / fists: a heavy thud
 		HitMagic = impact("lo_hit_magic", 0.45, 0.6, { 1.0, 1.1 }), -- mage bolts / bursts: a crackling pop
+		-- Third layer of a hit (swing + impact + VOICE): the monster that got hit yelps / grunts.
+		-- Pitch range per family: +-8% so the same take never sounds twice the same.
+		-- Per-take Volume = 0.1 x 10^((-12 - measured RMS) / 20): every take lands at about -32 dB, 6 dB
+		-- under the impact layer (blade/blunt land at -25..-27 dB with their volumes, measured 5.12 the same
+		-- way). Kat's layering research 5.12: body loudest, voice 6-10 dB under it.
+		VoiceBeast = voice({
+			{ Name = "lo_vo_beast_1", Volume = 0.1 }, -- wolf yelp + snarl, RMS -12.4 dB
+			{ Name = "lo_vo_beast_2", Volume = 0.095 }, -- grunt-snarl, -11.6
+			{ Name = "lo_vo_beast_3", Volume = 0.08 }, -- high yip, -10.1
+		}, 0.45, { 0.92, 1.08 }),
+		VoiceSlime = voice({
+			{ Name = "lo_vo_slime_1", Volume = 0.18 }, -- squelch + croak, -18.8 (x2.2 capped)
+			{ Name = "lo_vo_slime_2", Volume = 0.11 }, -- jelly splat, -12.8
+			{ Name = "lo_vo_slime_3", Volume = 0.18 }, -- toad croak-groan, -19.1 (capped)
+		}, 0.45, { 0.92, 1.1 }),
+		VoiceBrute = voice({
+			{ Name = "lo_vo_brute_1", Volume = 0.1 }, -- ogre ugh, -10.9
+			{ Name = "lo_vo_brute_2", Volume = 0.07 }, -- troll growl, -8.0
+			{ Name = "lo_vo_brute_3", Volume = 0.13 }, -- boar squeal-grunt, -13.4
+		}, 0.5, { 0.88, 1.0 }),
+		VoiceFlyer = voice({
+			{ Name = "lo_vo_flyer_1", Volume = 0.075 }, -- bat-bird squawk, -10.7
+			{ Name = "lo_vo_flyer_2", Volume = 0.06 }, -- harpy shriek, -9.0
+			{ Name = "lo_vo_flyer_3", Volume = 0.09 }, -- insect screech, -11.9
+		}, 0.4, { 0.95, 1.12 }),
+		VoiceSpirit = voice({
+			{ Name = "lo_vo_spirit_1", Volume = 0.15 }, -- ghostly hiss, -16.6
+			{ Name = "lo_vo_spirit_2", Volume = 0.055 }, -- shade groan, -7.9
+			{ Name = "lo_vo_spirit_3", Volume = 0.085 }, -- ember crackle-growl, -11.5
+		}, 0.4, { 0.9, 1.05 }),
 	} :: { [string]: SoundDef },
 
 	-- Hit (damage landed) -> impact sound by the ATTACK's action id, first match wins; no match =
@@ -167,6 +220,57 @@ local SoundConfig = {
 		{ Pattern = "^Tank", Sound = "HitBlunt" },
 		{ Pattern = "^Mage", Sound = "HitMagic" },
 	} :: { { Pattern: string, Sound: string } },
+
+	-- Monster pain voices (feel pass 5.12): played at the monster on a damage Hit, on top of the impact.
+	-- Not on every hit (a combo of 6 hits = 6 yelps reads as noise): the first hit after a quiet spell
+	-- always speaks, later ones only by Chance, and each monster waits PerMonsterCooldown between
+	-- voices. DoT ticks (lingering) never speak. Bosses keep their own roars (WildSounds).
+	MonsterVoice = {
+		Chance = 0.5,
+		PerMonsterCooldown = 0.5, -- seconds
+		QuietReset = 1.5, -- seconds without a hit: the next hit always speaks
+		-- The 3D zone monster look first (ZoneMonsterConfig.MonsterAttribute "ZoneMonster")...
+		ByLook = {
+			Rimeclaw = "VoiceBeast",
+			Cindermaw = "VoiceBeast",
+			MossbackBrute = "VoiceBrute",
+			ThornhideCharger = "VoiceBrute",
+			Bogspitter = "VoiceSlime",
+			Warder = "VoiceSpirit",
+		} :: { [string]: string },
+		-- ...then the creature type ("Creature" attribute, WaveConfig.CreatureTypes); no match = Default.
+		ByType = {
+			W1 = "VoiceBeast", -- biter (wolf)
+			W11 = "VoiceBeast",
+			W13 = "VoiceBeast",
+			W3 = "VoiceBrute", -- charger
+			W2 = "VoiceSlime", -- spitter (toad)
+			W5 = "VoiceSlime", -- splitter (blob)
+			W5Half = "VoiceSlime",
+			W12 = "VoiceSlime",
+			W25 = "VoiceSlime",
+			W26 = "VoiceSlime",
+			W4 = "VoiceFlyer",
+			W14 = "VoiceFlyer",
+			W6 = "VoiceBrute",
+			W7 = "VoiceBrute",
+			W9 = "VoiceBrute",
+			W15 = "VoiceBrute",
+			W17 = "VoiceBrute",
+			W18 = "VoiceBrute",
+			W24 = "VoiceBrute",
+			W27 = "VoiceBrute",
+			W8 = "VoiceSpirit",
+			W16 = "VoiceSpirit",
+			W20 = "VoiceSpirit",
+			W21 = "VoiceSpirit",
+			W22 = "VoiceSpirit",
+			W23 = "VoiceSpirit",
+			W28 = "VoiceSpirit",
+		} :: { [string]: string },
+		Silent = { W10 = true, W19 = true } :: { [string]: boolean }, -- stage bosses: their roar only
+		Default = "VoiceBeast",
+	},
 
 	-- AttackStarted -> sound, first matching rule wins (ids: src/shared/Kits).
 	ActionRules = {
