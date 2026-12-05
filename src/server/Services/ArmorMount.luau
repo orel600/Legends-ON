@@ -7,10 +7,12 @@
 -- A missing template / bone skips that piece (one warning, live servers too); never an error.
 
 local AssetService = game:GetService("AssetService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
 local ArmorSetConfig = require(ReplicatedStorage.Shared.Config.ArmorSetConfig)
+local Bench = require(ReplicatedStorage.Shared.Config.BenchmarkLookConfig)
 local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
 local BoneMount = require(script.Parent.BoneMount)
 local ModelInventory = require(script.Parent.ModelInventory)
@@ -67,9 +69,12 @@ local function buildSet(setName: string, build: ArmorSetConfig.Build)
 		piece.Name = name
 		piece.Size = spec.Size
 		piece.CFrame = CFrame.new(spec.Position)
+		-- base look first: dark, matte (what shows if no texture can be set at runtime)
+		piece.Color = build.FallbackColor
+		piece.Material = Enum.Material.SmoothPlastic
 		if build.ColorMap ~= "" then
 			local surface = Instance.new("SurfaceAppearance")
-			local applied = pcall(function()
+			local applied, why = pcall(function()
 				(surface :: any).ColorMapContent = (Content :: any).fromUri(asId(build.ColorMap))
 				if build.EmissiveMask ~= "" then
 					(surface :: any).EmissiveMaskContent = (Content :: any).fromUri(asId(build.EmissiveMask));
@@ -81,9 +86,14 @@ local function buildSet(setName: string, build: ArmorSetConfig.Build)
 				surface.Parent = piece
 			else
 				surface:Destroy()
-				pcall(function()
+				local textured = pcall(function()
 					piece.TextureID = asId(build.ColorMap) -- (no runtime SurfaceAppearance: the colours at least)
 				end)
+				note(
+					`{setName}: SurfaceAppearance refused at runtime ({why}); {if textured
+						then "TextureID palette, no emissive seams"
+						else "plain dark colour"}`
+				)
 			end
 		end
 		piece.Parent = folder
@@ -129,7 +139,8 @@ local function mountPiece(
 	folder: Instance,
 	container: Model,
 	piece: ArmorSetConfig.Piece,
-	rigOrigin: CFrame
+	rigOrigin: CFrame,
+	build: ArmorSetConfig.Build?
 ): boolean
 	local template = folder:FindFirstChild(piece.Model)
 	if not template or not (template:IsA("Model") or template:IsA("BasePart")) then
@@ -144,7 +155,17 @@ local function mountPiece(
 	-- The rest pose (the server never animates): a per-piece Offset from its Bone, else the
 	-- template's rig-space pivot carried onto the spawned visual through its root Part.
 	local rest: CFrame
-	if piece.Offset then
+	local scale = 1
+	local spec = if build then build.Pieces[piece.Model] else nil
+	local head = if build then build.BoneHeads[piece.Bone] else nil
+	if build and spec and head then
+		-- a Build set: from the Bone's live position, the authored bone-to-piece offset x the rig's
+		-- scale (ModelSwap scales the hosted rig, RiggedVisualScale), turned with the rig's facing
+		local visualRoot = rigRoot(visual)
+		local facing = if visualRoot then visualRoot.CFrame.Rotation else CFrame.identity
+		scale = visual:GetScale() * build.ScaleTune
+		rest = CFrame.new(bone.WorldPosition) * facing * CFrame.new((spec.Position - head) * scale)
+	elseif piece.Offset then
 		rest = bone.WorldCFrame * piece.Offset
 	else
 		local visualRoot = rigRoot(visual)
@@ -181,6 +202,9 @@ local function mountPiece(
 		return false
 	end
 	local clone: Instance = template:Clone()
+	if scale ~= 1 and clone:IsA("BasePart") then
+		clone.Size *= scale -- (a Build piece is one MeshPart: its mesh scales with Size)
+	end
 	local parts = prepare(clone)
 	if clone:IsA("Model") then
 		clone:PivotTo(rest)
@@ -198,11 +222,10 @@ local function mountPiece(
 end
 
 -- At spawn, after the visual and weapons: the kit's worn set, on a rigged visual only.
--- The set follows the BODY (its positions fit one rig): a benchmark body (ModelSwap marks it with
--- BenchmarkRig, chosen at spawn while BenchmarkLook is on) wears BenchmarkWorn, any other body Worn.
--- So the armour changes with a respawn, together with the body, never live.
-local function wornSet(kitName: string, visual: Model): string?
-	if visual:GetAttribute(ModelSwapConfig.BenchmarkRigAttribute) ~= nil and ArmorSetConfig.BenchmarkWorn[kitName] then
+-- The set a kit wears now: BenchmarkWorn while the benchmark A/B switch is on, else Worn. A Build
+-- set is placed bone-relative and scaled to the hosted rig, so it fits either body (live switch).
+local function wornSet(kitName: string, _visual: Model): string?
+	if Bench.on() and ArmorSetConfig.BenchmarkWorn[kitName] then
 		return ArmorSetConfig.BenchmarkWorn[kitName]
 	end
 	return ArmorSetConfig.Worn[kitName]
@@ -228,7 +251,7 @@ function ArmorMount.attach(character: Model, kitName: string, visual: Model?)
 	for _, itemName in set.Equip do
 		local pieces: { ArmorSetConfig.Piece } = set.Items[itemName] or {}
 		for _, piece in pieces do
-			if mountPiece(character, visual, folder, container, piece, set.RigOrigin) then
+			if mountPiece(character, visual, folder, container, piece, set.RigOrigin, set.Build) then
 				mounted += 1
 			end
 		end
@@ -253,8 +276,7 @@ function ArmorMount.detach(character: Model)
 	end
 end
 
--- Builds the Build sets (StormguardV2) once, off the spawn path. They are worn by benchmark bodies,
--- which spawn while BenchmarkLook is on; building at start keeps a later flip ready.
+-- Builds the Build sets (StormguardV2) once, off the spawn path, and re-dresses on a live flip.
 function ArmorMount.start()
 	for setName, set in ArmorSetConfig.Sets do
 		local build = set.Build
@@ -262,6 +284,21 @@ function ArmorMount.start()
 			task.spawn(buildSet, setName, build)
 		end
 	end
+	-- Live A/B: when the switch flips, every character whose kit has a BenchmarkWorn set is re-dressed
+	-- (attach never yields: the Build sets are prebuilt; one not ready yet just wears nothing).
+	workspace:GetAttributeChangedSignal(Bench.Attribute):Connect(function()
+		for _, player in Players:GetPlayers() do
+			local character = player.Character
+			local kit = if character then character:GetAttribute("Kit") else nil
+			if character and type(kit) == "string" and ArmorSetConfig.BenchmarkWorn[kit] then
+				local visual = character:FindFirstChild(ModelSwapConfig.VisualName)
+				if visual and visual:IsA("Model") then
+					ArmorMount.detach(character)
+					ArmorMount.attach(character, kit, visual)
+				end
+			end
+		end
+	end)
 end
 
 return ArmorMount

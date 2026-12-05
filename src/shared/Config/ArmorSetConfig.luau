@@ -39,6 +39,13 @@ export type Build = {
 	EmissiveMask: string,
 	EmissiveStrength: number,
 	EmissiveTint: Color3,
+	-- No texture at runtime (SurfaceAppearance refused): this plain colour, so the set still reads dark.
+	FallbackColor: Color3,
+	-- The authoring rig's bone heads (rig space, hips at the origin): each piece is placed from its
+	-- Bone's live position by (Position - BoneHeads[Bone]) x the hosted rig's scale.
+	BoneHeads: { [string]: Vector3 },
+	-- Extra size/offset multiplier on top of the measured rig scale (QA tuning; 1 = as measured).
+	ScaleTune: number,
 	Pieces: { [string]: { MeshId: string, Size: Vector3, Position: Vector3 } },
 }
 
@@ -361,7 +368,7 @@ local ArmorSetConfig = {
 						Bone = "RightLowerLeg",
 					},
 				},
-				Pauldrons = {
+				Pauldrons = { -- (no CapPivot: the joint is the live arm Bone's head, so it scales with the rig)
 					{
 						Model = "Pauldron_L",
 						Bone = "UpperTorso",
@@ -369,7 +376,6 @@ local ArmorSetConfig = {
 							Torso = "UpperTorso",
 							Arm = "LeftUpperArm",
 							Scale = CAP_SCALE,
-							CapPivot = Vector3.new(-0.7143, 1.5400, -0.0000),
 						},
 					},
 					{
@@ -379,7 +385,6 @@ local ArmorSetConfig = {
 							Torso = "UpperTorso",
 							Arm = "RightUpperArm",
 							Scale = CAP_SCALE,
-							CapPivot = Vector3.new(0.7143, 1.5400, -0.0000),
 						},
 					},
 				},
@@ -391,6 +396,21 @@ local ArmorSetConfig = {
 				EmissiveMask = "90169481752690", -- Set_StormguardV2_emissive_mask.png (the cyan seams)
 				EmissiveStrength = 3, -- 2-4 (README); tint white
 				EmissiveTint = Color3.new(1, 1, 1),
+				FallbackColor = Color3.fromRGB(20, 20, 24),
+				BoneHeads = { -- Set_StormguardV2_mounts.json rig_bone_heads_roblox
+					LowerTorso = Vector3.new(0, 0, 0),
+					UpperTorso = Vector3.new(0, 0.66, 0),
+					Head = Vector3.new(0, 1.815, 0),
+					LeftUpperArm = Vector3.new(-0.7143, 1.54, 0),
+					RightUpperArm = Vector3.new(0.7143, 1.54, 0),
+					LeftLowerArm = Vector3.new(-1.1786, 0.66, 0.0357),
+					RightLowerArm = Vector3.new(1.1786, 0.66, 0.0357),
+					LeftLowerLeg = Vector3.new(-0.5357, -1.32, -0.0357),
+					RightLowerLeg = Vector3.new(0.5357, -1.32, -0.0357),
+					LeftFoot = Vector3.new(-0.5714, -2.53, 0.0357),
+					RightFoot = Vector3.new(0.5714, -2.53, 0.0357),
+				},
+				ScaleTune = 1,
 				Pieces = {
 					Belt = {
 						MeshId = "105020112413900",
