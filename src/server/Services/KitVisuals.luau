@@ -323,7 +323,7 @@ local function attachTank(character: Model)
 		Visuals.ChainColor,
 		folder
 	)
-	chain.Material = Enum.Material.Metal
+	chain.Material = Visuals.ChainMaterial
 	chain.CFrame = placed(mount.Chain.Offset, mount.Chain.RollDegrees)
 
 	-- The back holder: on a rig, a proxy riding its torso Bone (the rods follow the body's animation).

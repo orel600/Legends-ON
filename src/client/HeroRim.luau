@@ -8,6 +8,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Bench = require(ReplicatedStorage.Shared.Config.BenchmarkLookConfig)
 local Cfg = require(ReplicatedStorage.Shared.Config.HeroRimConfig)
+local RunView = require(script.Parent.RunView)
 
 local localPlayer = Players.LocalPlayer
 
@@ -29,8 +30,8 @@ local function lowGraphics(): boolean
 	return level == 0 and UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 end
 
-local function addRim(root: BasePart, rim: Cfg.Rim)
-	local at = Vector3.new(Cfg.Side * rim.Side, Cfg.Up, Cfg.Back)
+local function addRim(root: BasePart, rim: Cfg.Rim, town: Cfg.Town?)
+	local at = Vector3.new(Cfg.Side * rim.Side, if town then town.Up else Cfg.Up, if town then town.Back else Cfg.Back)
 	local attachment = Instance.new("Attachment")
 	attachment.Name = RIM_NAME
 	attachment.CFrame = CFrame.lookAt(at, Vector3.new(0, Cfg.AimUp, 0))
@@ -38,8 +39,8 @@ local function addRim(root: BasePart, rim: Cfg.Rim)
 	light.Face = Enum.NormalId.Front
 	light.Color = rim.Color
 	light.Brightness = rim.Brightness
-	light.Range = Cfg.Range
-	light.Angle = Cfg.Angle
+	light.Range = if town then town.Range else Cfg.Range
+	light.Angle = if town then town.Angle else Cfg.Angle
 	light.Shadows = false
 	light.Parent = attachment
 	attachment.Parent = root
@@ -61,10 +62,11 @@ local function refresh()
 	if not rims or (Cfg.BenchmarkOnly[class :: string] and not Bench.onFor(class)) then
 		return
 	end
+	local town = if RunView.inRun() then nil else Cfg.Town[class :: string]
 	local low = lowGraphics()
-	for _, rim in rims do
+	for _, rim in (if town then town.Rims else rims) do
 		if not (low and rim.LowDrop) then
-			addRim(root, rim)
+			addRim(root, rim, town)
 		end
 	end
 end
@@ -79,6 +81,7 @@ function HeroRim.start()
 	end)
 	localPlayer:GetAttributeChangedSignal("Class"):Connect(refresh)
 	workspace:GetAttributeChangedSignal(Bench.Attribute):Connect(refresh) -- (live A/B, no respawn)
+	RunView.onChanged(refresh) -- (town <-> arena run rims)
 	task.spawn(refresh)
 end
 

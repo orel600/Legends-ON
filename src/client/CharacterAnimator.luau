@@ -251,7 +251,7 @@ local function kitOfAction(actionId: string): string?
 end
 
 -- The attack clips for `actionId` under the kit's live picks, or nil.
-local function rawAttackClips(actionId: string, variant: string?): AnimationConfig.AttackAnim?
+local function rawAttackClips(actionId: string, variant: string?, log: boolean?): AnimationConfig.AttackAnim?
 	local kit = kitOfAction(actionId)
 	if not kit then
 		return nil
@@ -279,8 +279,10 @@ local function rawAttackClips(actionId: string, variant: string?): AnimationConf
 		if type(byVariant) == "table" then
 			local picked = if variant and byVariant[variant] then variant else (byAction :: any).Default
 			local entry = byVariant[picked]
-			if RunService:IsStudio() and CombatConfig.Debug.Enabled then
-				-- QA proof of which clip a variant action plays (QUINN 12-05: AS4 Latch)
+			if log and RunService:IsStudio() and CombatConfig.Debug.Enabled then
+				-- QA proof of which clip a variant action PLAYS (QUINN 12-05: AS4 Latch); only from playAttack,
+				-- not the "would it play clips" lookups (StormrendFX / HeroPose), which read as a second
+				-- "Ground" start in the log (QUINN AFTER 5d083cb: no Ground clip was ever played)
 				local clip = if type(entry) == "table" then (entry :: any).Sample or (entry :: any).Full else nil
 				local id = if type(clip) == "string" then (AnimationConfig.AssetIds :: any)[clip] else nil
 				print(`[Anim] {actionId} variant {variant or "-"} -> {picked}: {clip or "?"} ({id or "no id"})`)
@@ -351,8 +353,8 @@ local function resolveSample(entry: AnimationConfig.AttackAnim?, actionId: strin
 	return full
 end
 
-local function attackClips(actionId: string, variant: string?): AnimationConfig.AttackAnim?
-	return resolveSample(rawAttackClips(actionId, variant), actionId)
+local function attackClips(actionId: string, variant: string?, log: boolean?): AnimationConfig.AttackAnim?
+	return resolveSample(rawAttackClips(actionId, variant, log), actionId)
 end
 
 local function stateClips(character: Model, state: string): AnimationConfig.StateClips?
@@ -501,8 +503,8 @@ local function ownLoopsHold(rig: Rig): boolean
 	return weight >= AnimationConfig.LoopsHoldWeight
 end
 
-local function readyAttack(rig: Rig, actionId: string, variant: string?): Plan?
-	local clips = attackClips(actionId, variant)
+local function readyAttack(rig: Rig, actionId: string, variant: string?, log: boolean?): Plan?
+	local clips = attackClips(actionId, variant, log)
 	if not clips or not rig.near then
 		return nil
 	end
@@ -626,7 +628,7 @@ local function movesItself(action: any): boolean
 end
 
 local function playAttack(rig: Rig, actionId: string, variant: string?)
-	local plan = readyAttack(rig, actionId, variant)
+	local plan = readyAttack(rig, actionId, variant, true)
 	-- A step that CONTINUES the combo the last one started hands over with no fade at all, so four
 	-- stabs cut from one take read as one motion instead of four clips (ARI / DANA 2.12: at 0.25 s a
 	-- stab, a 0.06 s fade-in is a quarter of the clip and reads as a stutter). Anything else - a new

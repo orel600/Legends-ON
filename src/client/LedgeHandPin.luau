@@ -3,10 +3,11 @@
 -- (MAX 12-05; QUINN: the hands did not rest). The server climbs the body (MovementService.climbTo, server
 -- owned, so every client sees it through replication, a little late) and the clip assumes a 6-stud
 -- wall; IK on the clip's own clock keeps the hands on the real edge either way.
--- On AttackStarted with variant "Latch" and the ledge (ledgeTop, ledgeFace): an IKControl per hand
--- (UpperArm -> Hand Bones of the rigged visual) aimed at a client-only Attachment on the edge, its
--- weight ramped in and out by the Latch track's TimePosition (AssassinKitConfig.Escape.HandPin). Ends
--- when the track stops, the window passes or the character goes; never touches the server.
+-- On AttackStarted with variant "Latch" and the ledge (ledgeTop, ledgeFace): each arm's UpperArm /
+-- LowerArm Bones re-turned after the Animator's pose (two-bone IK by hand, PreSimulation) so the Hand
+-- reaches a point on the edge, weight ramped in and out by the Latch track's TimePosition
+-- (AssassinKitConfig.Escape.HandPin). Ends when the track stops, the window passes or the character
+-- goes; never touches the server.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -24,13 +25,15 @@ local SEEK_SECONDS = 1 -- how long to wait for the Latch track to start after At
 
 local LedgeHandPin = {}
 
+-- One arm: the three Bones and the edge point its hand is pinned to.
+type Arm = { upper: Bone, lower: Bone, hand: Bone, target: Vector3 }
 type Active = {
 	character: Model,
 	animators: { Animator },
-	controls: { IKControl },
-	targets: { Attachment },
+	arms: { Arm },
 	track: AnimationTrack?,
 	started: number,
+	weight: number,
 }
 local active: { [Model]: Active } = {}
 
@@ -44,17 +47,7 @@ local function findBone(visual: Instance, name: string): Bone?
 end
 
 local function stop(character: Model)
-	local entry = active[character]
-	if not entry then
-		return
-	end
-	active[character] = nil
-	for _, control in entry.controls do
-		control:Destroy()
-	end
-	for _, target in entry.targets do
-		target:Destroy()
-	end
+	active[character] = nil -- (the Animator rewrites every Bone.Transform next frame: nothing to undo)
 end
 
 local function latchTrack(entry: Active): AnimationTrack?
@@ -85,65 +78,84 @@ local function begin(character: Model, top: Vector3, face: Vector3)
 	local right = Vector3.new(-inward.Z, 0, inward.X) -- (looking along inward)
 	-- the edge: the top point back to the face (LedgeInset), EdgeIn onto the top, Up above it
 	local edge = top - inward * (Escape.LedgeInset - Pin.EdgeIn) + Vector3.yAxis * Pin.Up
-	-- the IKControls live on the rig's Humanoid / AnimationController (the Animator's parent)
 	local animators: { Animator } = {}
 	for _, d in character:GetDescendants() do
 		if d:IsA("Animator") then
 			table.insert(animators, d)
 		end
 	end
-	local host: Instance? = nil
-	for _, d in visual:GetDescendants() do
-		if d:IsA("Humanoid") or d:IsA("AnimationController") then
-			host = d
-			break
-		end
-	end
-	host = host or character:FindFirstChildOfClass("Humanoid")
-	if not host then
-		return
-	end
 	local entry: Active =
-		{ character = character, animators = animators, controls = {}, targets = {}, track = nil, started = os.clock() }
+		{ character = character, animators = animators, arms = {}, track = nil, started = os.clock(), weight = 0 }
 	for _, side in
 		{
-			{ hand = "LeftHand", root = "LeftUpperArm", sign = -1 },
-			{ hand = "RightHand", root = "RightUpperArm", sign = 1 },
+			{ prefix = "Left", sign = -1 },
+			{ prefix = "Right", sign = 1 },
 		}
 	do
-		local hand = findBone(visual, side.hand)
-		local chainRoot = findBone(visual, side.root)
-		if not hand or not chainRoot then
-			continue
-		end
-		local target = Instance.new("Attachment")
-		target.Name = `LedgeHandPin_{side.hand}`
-		target.WorldPosition = edge + right * Pin.Spread * side.sign
-		target.Parent = workspace.Terrain
-		table.insert(entry.targets, target)
-		local ok, control = pcall(function()
-			local ik = Instance.new("IKControl")
-			ik.Name = `LedgeHandPin_{side.hand}`
-			ik.Type = Enum.IKControlType.Position
-			ik.ChainRoot = chainRoot
-			ik.EndEffector = hand
-			ik.Target = target
-			ik.Weight = 0
-			ik.SmoothTime = 0
-			ik.Parent = host
-			return ik
-		end)
-		if ok and control then
-			table.insert(entry.controls, control)
+		local upper = findBone(visual, `{side.prefix}UpperArm`)
+		local lower = findBone(visual, `{side.prefix}LowerArm`)
+		local hand = findBone(visual, `{side.prefix}Hand`)
+		if upper and lower and hand then
+			table.insert(
+				entry.arms,
+				{ upper = upper, lower = lower, hand = hand, target = edge + right * Pin.Spread * side.sign }
+			)
 		end
 	end
-	if #entry.controls == 0 then
-		for _, target in entry.targets do
-			target:Destroy()
-		end
+	if #entry.arms > 0 then
+		active[character] = entry
+	end
+end
+
+-- Turns `bone` (about its own head) so that the world direction `from` points along `to`, on top of
+-- the pose the Animator gave it this frame (TransformedWorldCFrame = parent x CFrame x Transform).
+local function turnBone(bone: Bone, from: Vector3, to: Vector3)
+	if from.Magnitude < 1e-4 or to.Magnitude < 1e-4 then
 		return
 	end
-	active[character] = entry
+	local a, b = from.Unit, to.Unit
+	local axis = a:Cross(b)
+	local angle = math.acos(math.clamp(a:Dot(b), -1, 1))
+	if axis.Magnitude < 1e-5 or angle < 1e-4 then
+		return
+	end
+	local world = bone.TransformedWorldCFrame
+	local turned = CFrame.new(world.Position) * CFrame.fromAxisAngle(axis.Unit, angle) * world.Rotation
+	local parent = bone.Parent
+	local parentWorld = if parent and parent:IsA("Bone")
+		then parent.TransformedWorldCFrame
+		elseif parent and parent:IsA("BasePart") then parent.CFrame
+		else CFrame.identity
+	bone.Transform = (parentWorld * bone.CFrame):Inverse() * turned
+end
+
+-- Two-bone IK by hand (IKControl had no effect on the skinned rig, QUINN AFTER 5d083cb): the elbow
+-- stays in the arm's own bend plane; the hand is pulled `weight` of the way to the target.
+local function solveArm(arm: Arm, weight: number)
+	local s = arm.upper.TransformedWorldCFrame.Position
+	local e = arm.lower.TransformedWorldCFrame.Position
+	local h = arm.hand.TransformedWorldCFrame.Position
+	local goal = h:Lerp(arm.target, weight)
+	local a, b = (e - s).Magnitude, (h - e).Magnitude
+	local toGoal = goal - s
+	if a < 1e-3 or b < 1e-3 or toGoal.Magnitude < 1e-3 then
+		return
+	end
+	local d = math.clamp(toGoal.Magnitude, math.abs(a - b) + 1e-3, a + b - 1e-3)
+	local u = toGoal.Unit
+	local bend = (e - s) - u * (e - s):Dot(u) -- the elbow's side, kept
+	if bend.Magnitude < 1e-4 then
+		bend = Vector3.yAxis:Cross(u)
+		if bend.Magnitude < 1e-4 then
+			return
+		end
+	end
+	local cosA = math.clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1)
+	local elbow = s + a * (u * cosA + bend.Unit * math.sqrt(1 - cosA * cosA))
+	turnBone(arm.upper, e - s, elbow - s)
+	local e2 = arm.lower.TransformedWorldCFrame.Position
+	local h2 = arm.hand.TransformedWorldCFrame.Position
+	turnBone(arm.lower, h2 - e2, goal - e2)
 end
 
 -- The weight at clip time t: 0 -> 1 over Ramp before In, 1 to Out, 1 -> 0 over Ramp after.
@@ -181,9 +193,20 @@ local function step()
 			stop(character)
 			continue
 		end
-		local weight = weightAt(t)
-		for _, control in entry.controls do
-			control.Weight = weight
+		entry.weight = weightAt(t)
+	end
+end
+
+-- After the Animator posed the Bones this frame (PreSimulation runs after the animation step; the
+-- result is what renders next): the pinned arms re-solved on top of the clip's pose.
+local function solve()
+	for _, entry in active do
+		if entry.weight > 0 then
+			for _, arm in entry.arms do
+				if arm.upper.Parent and arm.lower.Parent and arm.hand.Parent then
+					solveArm(arm, entry.weight)
+				end
+			end
 		end
 	end
 end
@@ -212,6 +235,7 @@ function LedgeHandPin.start()
 		end
 	end)
 	RunService.RenderStepped:Connect(step)
+	RunService.PreSimulation:Connect(solve)
 end
 
 return LedgeHandPin

@@ -5,6 +5,9 @@
 -- Budget: 2 rims per hero, 1 at low graphics (a rim with LowDrop = true is dropped there).
 
 export type Rim = { Color: Color3, Brightness: number, Side: number, LowDrop: boolean? }
+-- Open-world (not in an arena run) values for a class: its rims there + the rig numbers (the shared
+-- Back / Up / Range / Angle otherwise).
+export type Town = { Rims: { Rim }, Range: number, Angle: number, Back: number, Up: number }
 
 local HeroRimConfig = {
 	Enabled = true,
@@ -33,6 +36,20 @@ local HeroRimConfig = {
 	-- classes whose rims are part of the Benchmark look: only while workspace "BenchmarkLook" is on
 	-- (BenchmarkLookConfig); off = the old look (the Tank's rims were there before)
 	-- (a class joining the benchmark: its rims above + true here, so the old look keeps none)
+	-- Per class, outside an arena run (RunView.inRun() false): daylight needs much brighter rims (DANA
+	-- Tank AFTER 5d083cb, T3.1: no rim edge showed in town). In a run: ByClass + the shared numbers.
+	Town = {
+		Tank = {
+			Rims = {
+				{ Color = Color3.fromHex("8A2BFF"), Brightness = 8, Side = 1 },
+				{ Color = Color3.fromHex("FF1A2E"), Brightness = 5, Side = -1, LowDrop = true },
+			},
+			Range = 14,
+			Angle = 90,
+			Back = 2.5,
+			Up = 2,
+		},
+	} :: { [string]: Town },
 	BenchmarkOnly = { Warrior = true } :: { [string]: boolean },
 }
 

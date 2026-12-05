@@ -134,7 +134,10 @@ local TankKitConfig = {
 		HandChainThickness = 0.32, -- the chain between the fists, thick enough to read on a phone
 		RodColor = Color3.fromRGB(45, 40, 50),
 		BallColor = Color3.fromRGB(60, 30, 80), -- black-purple
-		ChainColor = Color3.fromRGB(150, 150, 160),
+		-- #3A3A44 (DANA tank-visual-v2; QUINN AFTER 5d083cb: still light grey). SmoothPlastic so the colour
+		-- renders as set: Metal reflected the sky and read light grey on a dark colour too.
+		ChainColor = Color3.fromRGB(58, 58, 68),
+		ChainMaterial = Enum.Material.SmoothPlastic,
 		HookChainSeconds = 0.4, -- client: how long the visual chain line shows on a hook
 
 		-- The Tank's look sets (Orel 12.03: players swap sets later; the weapon style stays the same).

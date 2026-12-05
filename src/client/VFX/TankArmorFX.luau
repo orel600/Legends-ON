@@ -10,7 +10,11 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
+local ArmorGradeConfig = require(ReplicatedStorage.Shared.Config.ArmorGradeConfig)
 local Cfg = require(ReplicatedStorage.Shared.Config.TankFXConfig)
+local HeroRimConfig = require(ReplicatedStorage.Shared.Config.HeroRimConfig)
+local VFXLibraryConfig = require(ReplicatedStorage.Shared.Config.VFXLibraryConfig)
+local Budget = require(script.Parent.Library.Budget)
 local Net = require(ReplicatedStorage.Shared.Net)
 local TankFX = require(script.Parent.TankFX)
 
@@ -81,6 +85,36 @@ end
 -- off) never get a KitArmor, and the set's sparkles must still show (the KitArmor gap).
 local sparkleSource: { [Model]: Instance } = setmetatable({}, { __mode = "k" }) :: any
 
+-- The set sparkles are on (DANA, QUINN AFTER 5d083cb T3.4): never at VFX tier 1 (Budget; Studio
+-- VfxLibTier) or a saved graphics
+-- level 1..HeroRimConfig.LowQuality (the rims' low rule), and on a graded Tank only at a grade with
+-- Sparkles (Legendary: ArmorGradeConfig's character attribute).
+local function sparklesOn(character: Model): boolean
+	if Budget.tier() == 1 then
+		return false
+	end
+	local low = false
+	pcall(function()
+		local level = UserSettings():GetService("UserGameSettings").SavedQualityLevel.Value
+		low = type(level) == "number" and level >= 1 and level <= HeroRimConfig.LowQuality
+	end)
+	if low then
+		return false
+	end
+	local kit = character:GetAttribute("Kit")
+	if ArmorGradeConfig.covers(kit) then
+		return character:GetAttribute(ArmorGradeConfig.SparklesAttribute) == true
+	end
+	return true
+end
+
+local function gateSparkles(character: Model)
+	local on = sparklesOn(character)
+	for _, e in sparkles[character] or {} do
+		e.Enabled = on
+	end
+end
+
 local function sparkle(character: Model)
 	local armor = character:FindFirstChild(Cfg.Armor.Container)
 	local source: Instance = armor or character -- (a swapped set is a new KitArmor: dressed again)
@@ -116,6 +150,7 @@ local function sparkle(character: Model)
 		end
 	end
 	sparkles[character] = list
+	gateSparkles(character)
 	-- the set's pieces may still be arriving: an empty set is tried again on the next piece
 	if #list > 0 or not armor then
 		sparkleSource[character] = source
@@ -183,6 +218,9 @@ local function dress(character: Model)
 	character:GetAttributeChangedSignal(Cfg.ColorwayAttribute):Connect(function()
 		paint(character)
 	end)
+	character:GetAttributeChangedSignal(ArmorGradeConfig.SparklesAttribute):Connect(function()
+		gateSparkles(character)
+	end)
 end
 
 local function watch(player: Player)
@@ -233,6 +271,11 @@ function TankArmorFX.start()
 		watch(player)
 	end
 	Players.PlayerAdded:Connect(watch)
+	Players.LocalPlayer:GetAttributeChangedSignal(VFXLibraryConfig.ForceTierAttribute):Connect(function()
+		for character in sparkles do
+			gateSparkles(character)
+		end
+	end)
 	-- the trims flare on every Tank strike
 	Net.getEvent("CombatEvent").OnClientEvent:Connect(function(kind: any, payload: any)
 		if kind ~= "AttackStarted" or type(payload) ~= "table" then
@@ -241,6 +284,9 @@ function TankArmorFX.start()
 		local attacker = payload.attacker
 		if typeof(attacker) == "Instance" and attacker:IsA("Model") and TankFX.owns(attacker, payload.actionId) then
 			local n = math.max(1, math.floor(Cfg.Armor.StrikeBurst * scale() + 0.5))
+			if not sparklesOn(attacker) then
+				return
+			end
 			for _, e in sparkles[attacker] or {} do
 				if e.Parent then
 					e:Emit(n)

@@ -40,6 +40,9 @@ local function prepare(instance: Instance)
 			item.CanTouch = false
 			item.CanQuery = false
 			item.Massless = true
+			-- (perf, QUINN T3.8: 2 Legendary Tanks over the 19 ms frame) armour pieces cast no shadow: the
+			-- body under them already does, and each shadow caster is one more draw in the shadow pass
+			item.CastShadow = ArmorSetConfig.CastShadow
 			table.insert(parts, item)
 		end
 	end
@@ -333,6 +336,8 @@ local function gradePlan(character: Model, kitName: string): GradePlan?
 		sparkles = sparkles or (grade ~= nil and ArmorGradeConfig.Grades[grade].Sparkles)
 	end
 	character:SetAttribute(ArmorGradeConfig.SparklesAttribute, sparkles)
+	local body = slots[ArmorGradeConfig.BodySlot]
+	HeroSurface.setGlow(character, if body then ArmorGradeConfig.Grades[body.grade].EmissiveStrength else 0)
 	return { spec = spec, slots = slots, key = table.concat(parts, ";") }
 end
 
