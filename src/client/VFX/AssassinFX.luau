@@ -61,6 +61,7 @@ type Clip = {
 	post: boolean, -- the local player sees its grading and camera
 	shown: number,
 	frame: number, -- the last sample frame the clock reached (the invert frames are never skipped)
+	forward: Vector3, -- the hero's facing when the clip started (the drawing's +X)
 	pinned: boolean, -- a "target" move moved onto the target its first hit landed on
 	predicted: boolean, -- started on the local key press, before the server's AttackStarted
 	pending: boolean, -- predicted and not confirmed yet (another action's Active never snaps it)
@@ -513,6 +514,7 @@ local function startClip(move: string, character: Model, target: Model?, from: n
 		post = involvesLocal(character, target) or near(at, Cfg.Post.Range),
 		shown = -1,
 		frame = math.floor(from * spec.Fps),
+		forward = forward,
 		pinned = false,
 		predicted = false,
 		pending = false,
@@ -727,6 +729,26 @@ local function shards(c: Clip, wrap: Wrap)
 		holder.Parent = fxFolder()
 		e:Emit(if halfRate then math.ceil(spec.Count / 2) else spec.Count)
 		Debris:AddItem(holder, spec.Life + 0.2)
+	end)
+end
+
+-- AS3: when the clip reaches its reappear part, the drawing moves so the sample's reappear spot is on the
+-- hero's actual position (the sample's hero reappears elsewhere; the game's does not move).
+local function reappearOnHero(c: Clip, sync: any)
+	local wait = if c.t < sync.ReappearAt then (sync.ReappearAt - c.t) / math.max(c.rate, 1e-3) else 0
+	task.delay(wait, function()
+		local root = rootOf(c.character)
+		if not c.alive or not root then
+			return
+		end
+		-- the billboard draws the sample's +X along the screen (mirrored to the facing); its depth (Y here,
+		-- the sample's z) faces the camera and barely shows
+		local camera = workspace.CurrentCamera
+		local screenRight = if camera then camera.CFrame.RightVector * Vector3.new(1, 0, 1) else c.forward
+		local side = if c.mirrored then -1 else 1
+		local drawn = c.holder.Position + screenRight.Unit * side * sync.Reappear.X * Cfg.UnitStuds
+		local at = ground(root.Position)
+		c.holder.CFrame += (at - drawn) * Vector3.new(1, 0, 1)
 	end)
 end
 
@@ -1211,6 +1233,9 @@ local function onAttackStarted(payload: { [string]: any })
 				c.holdUntil = os.clock() + Cfg.Predict.WindowSeconds
 			end
 			shards(c, wrap)
+			if sync.ReappearAt then
+				reappearOnHero(c, sync)
+			end
 		end
 		cue(move, "Windup", character, toHit)
 		cue(move, "Hit", character, toHit)
