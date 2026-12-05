@@ -9,6 +9,8 @@
 
 export type Wrap = { Main: Color3, Hot: Color3, Core: Color3 }
 
+local DaggerC = require(script.Parent.DaggerCConfig)
+
 local AssassinFXConfig = {
 	Enabled = true, -- on for the 1:1 gate test on this branch; main keeps it off until it passes (MAX 12-05)
 
@@ -78,9 +80,9 @@ local AssassinFXConfig = {
 	-- the sample's blade trails (white core -> crimson, black twin inside) and its wind-up glints
 	Trails = { Width = 0.7, CoreWidth = 0.28, Lifetime = 0.12, Before = 0.14, After = 0.12 },
 	Glints = { Count = 6, Size = 0.35, Lifetime = 0.25, Speed = 3 },
-	BladeModels = { "BladeL", "BladeR" },
-	-- the daggers' own glow colours -> the set's (TwinHooksConfig.Colors: the cyan edges and the violet
-	-- runes / wraps are all Neon; the sample dagger's glow is one colour, the set's)
+	BladeModels = if DaggerC.Enabled then { DaggerC.RightName, DaggerC.LeftName } else { "BladeL", "BladeR" },
+	-- (fallback Twin Hooks only) their cyan edges and violet runes, all Neon -> the set's colour; Dagger C
+	-- already glows in the set colour, so nothing on it matches
 	BladeRecolour = {
 		{ From = Color3.fromRGB(80, 232, 255), To = "Main" },
 		{ From = Color3.fromRGB(160, 75, 255), To = "Main" },

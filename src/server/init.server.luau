@@ -28,6 +28,7 @@ local StormMacesBuilder = require(Services.StormMacesBuilder)
 local CrystalStaffBuilder = require(Services.CrystalStaffBuilder)
 local GearIcons = require(Services.GearIcons)
 local TwinHooksBuilder = require(Services.TwinHooksBuilder)
+local DaggerCBuilder = require(Services.DaggerCBuilder)
 local ModelSwap = require(Services.ModelSwap)
 local ArmorMount = require(Services.ArmorMount)
 local BenchmarkWeapon = require(Services.BenchmarkWeapon)
@@ -170,6 +171,7 @@ startService("StormstringBuilder", StormstringBuilder.start) -- bow + quiver + a
 startService("StormMacesBuilder", StormMacesBuilder.start) -- the tank's maces; before KitService
 startService("CrystalStaffBuilder", CrystalStaffBuilder.start) -- the mage's staff; before KitService
 startService("TwinHooksBuilder", TwinHooksBuilder.start) -- the assassin's blades; before KitService
+startService("DaggerCBuilder", DaggerCBuilder.start) -- the assassin's picked Dagger C pair (after the hooks: its fallback)
 startService("KitService", KitService.start)
 startService("FeatService", FeatService.start) -- achievements + secrets (+ Roblox badges); hooks only, registers onLoaded
 startService("StudioTestHooks", StudioTestHooks.start) -- Studio only: workspace Test_* attributes drive errands / tutorial / boss / class picker

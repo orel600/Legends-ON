@@ -54,6 +54,8 @@ export type WeaponEntry = {
 	Swing: boolean?,
 }
 
+local DaggerC = require(script.Parent.DaggerCConfig)
+
 local ModelSwapConfig = {
 	RootFolder = "Models", -- ServerStorage.<RootFolder>
 	CreaturesFolder = "Creatures",
@@ -258,7 +260,9 @@ local ModelSwapConfig = {
 				-- left (QUINN measured them curving inward the other way round on c9186d8).
 				-- Twin Hooked Blades (TwinHooksBuilder): BladeL = the design's mirrored blade, hook toward
 				-- +X, so in the right hand (turned 180 on X) it still curves outward; BladeR the reverse.
-				Weapon = "BladeL",
+				-- Dagger C (Orel + Nir's pick, DaggerCBuilder; DaggerCConfig.Enabled false = the twin hooks):
+				-- the R dagger's hook sweeps +X like BladeL did, so it takes BladeL's place and grips.
+				Weapon = if DaggerC.Enabled then DaggerC.RightName else "BladeL",
 				Hand = "RightHand",
 				Grip = "RightGripAttachment",
 				BodyOffset = Vector3.new(1.3, 1.8, 0), -- QUINN (right hand = +X): the Twin Hooks grip at the hand
@@ -266,7 +270,7 @@ local ModelSwapConfig = {
 				R15GripRotationDegrees = Vector3.new(200, 0, 0), -- plain R15: reverse grip, blade down past the little finger
 			},
 			{
-				Weapon = "BladeR",
+				Weapon = if DaggerC.Enabled then DaggerC.LeftName else "BladeR",
 				Hand = "LeftHand",
 				Grip = "LeftGripAttachment",
 				BodyOffset = Vector3.new(-1.3, 1.8, 0), -- QUINN (left hand = -X): the Twin Hooks grip at the hand
