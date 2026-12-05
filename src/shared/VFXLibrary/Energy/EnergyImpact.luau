@@ -15,27 +15,27 @@ local EnergyImpact: Types.Effect = {
 	Priority = 2,
 	Layers = {
 		-- 0.00 the punch: screen, light, sound, shake (Orel's 12-04 target: a frame-filling icy burst)
-		{ Kind = "Post", Life = 0.3, Strength = 1.4, Frames = 1 }, -- DANA E4: one flash under 0.1 s
+		{ Kind = "Post", Life = 0.2, Strength = 0.9, Frames = 1 }, -- E4 + round 3: weaker, shorter grade
 		{ Kind = "Light", Life = 0.32, Role = "Rim", Brightness = 6, Range = 28 },
-		{ Kind = "Sound", Life = 2, Sound = "HeavyImpact", Volume = 1 },
+		{ Kind = "Sound", Life = 2, Sound = "HeavyImpact", Volume = 1 }, -- plays out on its own; does not hold the effect
 		{ Kind = "Shake", Life = 0.38, Strength = 1.4 },
 		-- core flash: a white-hot glow that fills the view, then a hard star that spins as it pops
-		{ Kind = "Flash", Life = 0.12, Texture = "Glow", Role = "Core", From = 4, To = 16, Hold = 0.03, Offset = 2.5 }, -- E3
+		{ Kind = "Flash", Life = 0.1, Texture = "Glow", Role = "Core", From = 3, To = 12, Hold = 0.02, Offset = 1.2 }, -- round 3: at the shins
 		{
 			Kind = "Flash",
-			Life = 0.14,
+			Life = 0.1, -- round 3 (was 0.14)
 			Texture = "StarBurst",
 			Role = "Core",
 			Role2 = "Rim",
 			From = 3,
-			To = 20,
+			To = 14, -- (was 20)
 			Spin = 140,
-			Offset = 2.5,
+			Offset = 1.2, -- (was 2.5: the white sat on the hero's chest)
 		},
 		-- anime impact lines: radial speed lines that punch out and vanish (manga hit frame)
 		{
 			Kind = "Flash",
-			Life = 0.15,
+			Life = 0.12, -- round 3 (was 0.15)
 			Tier = 2,
 			Texture = "ImpactLines",
 			Role = "Core",
@@ -45,17 +45,17 @@ local EnergyImpact: Types.Effect = {
 			Offset = 2.5,
 		},
 		-- main energy burst: black core collapses while the neon rim shell blows out
-		{ Kind = "Shell", Life = 0.25, Role = "Rim", Role2 = "Dark", From = 1.5, To = 8, Offset = 2 }, -- E2: hero stays readable
+		{ Kind = "Shell", Life = 0.25, Role = "Rim", Role2 = "Dark", From = 1.5, To = 8, Offset = 1.2 }, -- E2; offset was 2
 		-- the burst sheet (the raw asset's slot, now our toon spike burst, tinted and layered under the volumes)
 		{
 			Kind = "Burst",
-			Life = 0.4,
+			Life = 0.3, -- round 3 (was 0.4)
 			Texture = "EnergyBurst",
 			Role = "Rim",
 			Count = 1,
-			Size = 26,
-			Emission = 1,
-			Offset = 2.5,
+			Size = 16, -- round 3 (was 26: the biggest white layer over the hero)
+			Emission = 0.6, -- (was 1)
+			Offset = 1.5, -- (was 2.5)
 		},
 		-- lightning: jagged bolts crackling out along the floor (the reference's signature), plus fork sheets
 		{
@@ -66,7 +66,7 @@ local EnergyImpact: Types.Effect = {
 			Count = 6,
 			Size = 16,
 			Segments = 7,
-			Thickness = 0.7,
+			Thickness = 0.55, -- round 3 (was 0.7)
 		},
 		{
 			Kind = "Burst",
@@ -76,10 +76,10 @@ local EnergyImpact: Types.Effect = {
 			Role = "Core",
 			Role2 = "Rim",
 			Count = 3,
-			Size = 10,
+			Size = 7, -- round 3 (was 10)
 			Spread = 60,
 			Emission = 1,
-			Offset = 2,
+			Offset = 1, -- (was 2)
 		},
 		-- anime spike burst: 3D wedges radiating out, grow then snap back
 		{
@@ -191,7 +191,7 @@ local EnergyImpact: Types.Effect = {
 		{
 			Kind = "Debris",
 			At = 0.03,
-			Life = 1.1,
+			Life = 0.9, -- round 3 (was 1.1): the effect is gone by about 1 s
 			Role = "Dark",
 			Role2 = "Rim",
 			Count = 4, -- DANA E6
@@ -223,12 +223,12 @@ local EnergyImpact: Types.Effect = {
 		{
 			Kind = "Decal",
 			At = 0.02,
-			Life = 0.9, -- DANA E7: off the telegraphs sooner
+			Life = 0.75, -- DANA E7 + round 3 (was 0.9): gone by 0.77 s
 			Role = "Rim",
 			Role2 = "Dark",
 			Mesh = "GroundCrack",
 			Size = 20,
-			Hold = 0.4,
+			Hold = 0.15, -- (was 0.4: it read fully opaque at 0.65 s)
 		},
 	},
 }

@@ -366,7 +366,7 @@ drivers.Shell = function(h, L, _life)
 				outer.Color = color(h, L.Role)
 				outer.Size = Vector3.one * r
 				outer.CFrame = CFrame.new(c)
-				outer.Transparency = vis(h, if k < 0.3 then 0.3 else lerp(0.3, 1, (k - 0.3) / 0.7))
+				outer.Transparency = vis(h, if k < 0.3 then 0.5 else lerp(0.5, 1, (k - 0.3) / 0.7)) -- (0.3 hid the hero)
 			end
 			if inner then
 				-- the black core: holds, then collapses inside the rim (anime "implode in the blast")
@@ -377,7 +377,7 @@ drivers.Shell = function(h, L, _life)
 				inner.Transparency = if ri < 0.08 then 1 else vis(h, 0)
 			end
 			if hot then
-				local rh = r * 0.5 * (1 - clamp01(k / 0.18))
+				local rh = r * 0.35 * (1 - clamp01(k / 0.18))
 				hot.Color = color(h, "Core")
 				hot.Size = Vector3.one * math.max(0.05, rh)
 				hot.CFrame = CFrame.new(c)
@@ -767,7 +767,7 @@ drivers.Decal = function(h, L, life)
 			m.Material = if k < hold then Enum.Material.Neon else Enum.Material.SmoothPlastic
 			m.Size = meshSize(axes, size)
 			m.CFrame = base * axes.turn
-			m.Transparency = vis(h, if k > hold then (k - hold) / (1 - hold) else 0)
+			m.Transparency = vis(h, if k > hold then eo((k - hold) / (1 - hold)) else 0) -- mostly gone halfway
 		end,
 		destroy = function()
 			m:Destroy()
@@ -852,21 +852,37 @@ drivers.Sound = function(h, L, _life)
 	if not h.allowSound or not id or id == "" then
 		return nil
 	end
-	local att = Instance.new("Attachment")
-	att.Parent = h.anchor
-	att.WorldPosition = centre(h, 1)
+	-- The sound lives outside the effect's folder and removes itself when it ends, so a long tail
+	-- does not keep the effect alive (QUINN 12-05: the folder lived 2.0 s because of the sound).
+	local holder = Instance.new("Part")
+	holder.Name = "VfxLibSound"
+	holder.Anchored = true
+	holder.CanCollide = false
+	holder.CanQuery = false
+	holder.CanTouch = false
+	holder.Transparency = 1
+	holder.Size = Vector3.one * 0.2
+	holder.Position = centre(h, 1)
 	local sound = Instance.new("Sound")
 	sound.SoundId = id
 	sound.Volume = (L.Volume or 0.8) * math.min(1.3, h.intensity)
 	sound.PlaybackSpeed = h.rng:NextNumber(0.96, 1.04) / math.max(0.5, h.scale ^ 0.15)
 	sound.RollOffMaxDistance = 140
 	sound.RollOffMinDistance = 12
-	sound.Parent = att
+	sound.Parent = holder
+	holder.Parent = workspace.Terrain
+	sound.Ended:Once(function()
+		holder:Destroy()
+	end)
+	task.delay(L.Life, function() -- safety: a sound that never loads or never ends
+		if holder.Parent then
+			holder:Destroy()
+		end
+	end)
 	sound:Play()
 	return {
-		destroy = function()
-			att:Destroy()
-		end,
+		linger = -L.Life, -- the item ends at once; the sound plays out on its own
+		destroy = function() end,
 	}
 end
 

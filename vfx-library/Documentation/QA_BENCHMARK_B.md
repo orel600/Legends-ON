@@ -31,7 +31,7 @@ Each test play prints `[VfxLibTest] <name> played tier T active A lights L parti
 | `particles` in flight (one burst) | about 28 | about 80 | about 100 | 220 phone / 700 PC; over it, new bursts drop to tier 1 |
 | moving parts under `workspace.VFXLibrary.EnergyImpact` at peak | about 13 | about 32 | about 39 | 24 phone / 48 PC per effect |
 | Beams (lightning bolts) | 42 (3 bolts) | 70 (5) | 84 (6) | |
-| cleanup | `workspace.VFXLibrary` has no `EnergyImpact` folder about 1.5 s after the burst | same | same | |
+| cleanup | `workspace.VFXLibrary` has no `EnergyImpact` folder about 1.0 s after the burst (the sound plays out on its own in Terrain) | same | same | |
 
 Also check: no `[VfxLibrary]` warnings in the output; the shake follows the Settings toggle; with `VfxLibTier = 1`, no shards, dark smoke, specks, impact lines, fork sheets, energy trails or second floor ring.
 
