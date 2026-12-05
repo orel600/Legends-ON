@@ -10,11 +10,11 @@ local function bolt(thickness: number): Types.Layer
 	return {
 		Kind = "Bolts",
 		Sky = true, -- one forked bolt straight down onto the hit
-		Life = 0.2,
+		Life = 0.26,
 		Role = "Rim",
 		Role2 = "Core",
 		Count = 1,
-		Size = 11,
+		Size = 14,
 		Segments = 9,
 		Thickness = thickness,
 	}
@@ -29,10 +29,9 @@ local ThunderCut: Types.Effect = {
 	Layers = {
 		{ Kind = "Light", Life = 0.12, Role = "Rim", Brightness = 2, Range = 14 },
 		{ Kind = "Shake", Life = 0.15, Strength = 0.6 },
-		bolt(0.5),
-		{ Kind = "Flash", Life = 0.07, Texture = "Glow", Role = "Core", From = 1.5, To = 5, Hold = 0.01, Offset = 1 },
-		{ Kind = "Shell", Life = 0.14, Role = "Rim", Role2 = "Dark", From = 0.8, To = 3.2, Offset = 1 },
-		{ Kind = "Ring", Life = 0.3, Role = "Rim", Face = "Ground", Mesh = "ShockRing", From = 1.5, To = 9 },
+		bolt(1.0),
+		{ Kind = "Flash", Life = 0.07, Texture = "Glow", Role = "Core", From = 2.5, To = 8, Hold = 0.015, Offset = 1 },
+		{ Kind = "Ring", Life = 0.3, Role = "Rim", Face = "Ground", Mesh = "ShockRing", From = 2, To = 12 },
 		{
 			Kind = "Burst",
 			Life = 0.3,
@@ -71,10 +70,9 @@ local ThunderFinisher: Types.Effect = {
 		{ Kind = "Post", Life = 0.1, Strength = 0.6, Frames = 1 },
 		{ Kind = "Light", Life = 0.18, Role = "Rim", Brightness = 3, Range = 22 },
 		{ Kind = "Shake", Life = 0.3, Strength = 1.1 },
-		bolt(0.9),
-		{ Kind = "Flash", Life = 0.09, Texture = "Glow", Role = "Core", From = 2.5, To = 9, Hold = 0.015, Offset = 1 },
-		{ Kind = "Shell", Life = 0.22, Role = "Rim", Role2 = "Dark", From = 1.2, To = 6, Offset = 1 },
-		{ Kind = "Ring", Life = 0.4, Role = "Rim", Face = "Ground", Mesh = "ShockRing", From = 2, To = 14 },
+		bolt(1.7),
+		{ Kind = "Flash", Life = 0.09, Texture = "Glow", Role = "Core", From = 4, To = 13, Hold = 0.02, Offset = 1 },
+		{ Kind = "Ring", Life = 0.4, Role = "Rim", Face = "Ground", Mesh = "ShockRing", From = 3, To = 18 },
 		{
 			Kind = "Ring",
 			At = 0.08,

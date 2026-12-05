@@ -488,6 +488,12 @@ local IMPACTS = { Particles = impactParticles, Mesh = impactMesh, Flipbook = imp
 
 -- The WN1 cut `cut` (1, 2, 3 = finisher). `slash` decides whether the caller already played the
 -- concept's frames (then only the sparks and the grade are added here).
+-- The cut's crescent alone (Beam system, the WB cuts are the WN1 arcs): combat overhaul benchmark, where the
+-- library draws the hit (ThunderCut) and the sheet picture is hidden.
+function WarriorLayers.crescent(cut: number, ctx: Context)
+	slashBeam(cut, ctx)
+end
+
 function WarriorLayers.wn1(cut: number, ctx: Context)
 	local slash = WarriorLayers.wn1Slash()
 	if slash == "Beam" then

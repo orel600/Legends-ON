@@ -42,6 +42,7 @@ local Bindings = require(script.Parent.Library.Bindings)
 
 -- WN1's flipbooks -> the cut number WarriorLayers draws (3 = the finisher)
 local WN1_CUTS: { [string]: number } = { WN1_Cut1 = 1, WN1_Cut2 = 2, WN1_Finisher = 3 }
+local WB_CUTS: { [string]: number } = { WB_Cut1 = 1, WB_Cut2 = 2, WB_Finisher = 3 }
 local Settings = require(script.Parent.Parent.Settings)
 
 local WarriorFX = {}
@@ -1385,6 +1386,16 @@ local function onStrike(character: Model, actionId: string)
 				timeScale = timeScale(),
 				-- (isLocal gates the grade: Skyfall under the benchmark look leaves it to EnergyImpact)
 				isLocal = local_ and not (benchSkyfall(actionId) and Bench.SkyfallDrops.Post),
+			})
+		end
+		if flipped and benchCombo(actionId) then
+			Layers.crescent(WB_CUTS[flipName :: string] or 1, {
+				feet = feet,
+				look = look,
+				impactAt = at,
+				timeScale = timeScale(),
+				mirrored = mirrored,
+				isLocal = local_,
 			})
 		end
 		if layered and flipped then
