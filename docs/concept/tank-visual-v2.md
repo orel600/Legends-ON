@@ -8,7 +8,7 @@
 
 ## 1. הכיוון במשפט אחד
 
-**"קיר שחור עם סדקי סגול."** הטנק הוא הגיבור הכי רחב והכי כבד. הוא בנוי מעיגולים וגושים, שריון שחור בשכבות, וקווי סגול חמים שזוהרים ביניהן. תכלת מופיע רק בנקודות קטנות של "לב": מרכז ראש המוט ורונה אחת בחזה. אדום נשאר מוצק, בלי זוהר, כרונות דם קטנות.
+**"קיר שחור עם סדקי סגול."** הטנק הוא הגיבור הכי רחב והכי כבד. הוא בנוי מעיגולים וגושים, שריון שחור בשכבות, וקווי סגול חמים שזוהרים ביניהן. תכלת מופיע רק בנקודות קטנות של "לב": רונה אחת בחזה. אדום נשאר מוצק, בלי זוהר, כרונות דם קטנות.
 
 ## 2. שלוש אפשרויות שבדקתי (brainstorming)
 
@@ -43,7 +43,7 @@
 | זוהר (emissive mask, לא Neon) | מוצק |
 |---|---|
 | קווים דקים #C06BFF בין לוחות השריון (חזה, אמות, ירכיים) | כל השריון, הבגד והעור |
-| ראש המוט: #5A2EA8 עם זוהר עצמי, ובמרכזו נקודת תכלת | רונות אדומות #B0122A |
+| ראש המוט: כדור משובץ שחור-סגול (הבחירה של אורל, 16.11), עם זוהר עצמי סגול | רונות אדומות #B0122A |
 | רונה אחת בחזה: לב תכלת קטן | השרשרת (מתכת אפורה כהה) |
 | הילת ראש המוט (קיימת, לפי LOOK_SPEC) | הכתפיים |
 
@@ -65,11 +65,11 @@
 ### ARI (art)
 1. **Set "Claude" retint (pieces Chest, Back, Hip, Legs, Shoulders, Forearms):** shell base #141018, metalness 0.7, roughness 0.4 (StormguardV2 pattern: one shared SurfaceAppearance, ColorMap + EmissiveMask).
 2. **Seams:** thin emissive lines in #C06BFF on Chest, Forearms and Legs only. Width: the same as the StormguardV2 chest seams (lines, never panels; see the pauldron band FAIL in the benchmark). Shoulders get NO seams. EmissiveTint white, colour comes from the ColorMap.
-3. **Core points (cyan #4DE8FF):** one small chest rune and the rod-head centre only. Total cyan area under 1/4 of the glow area.
+3. **Core points (cyan #4DE8FF):** one small chest rune only (the rod heads keep Orel's checker ball). Total cyan area under 1/4 of the glow area.
 4. **Red runes #B0122A:** painted on the Forearms and Chest, at most 3 small runes, outside the emissive mask, roughness 0.5. Leave a gunmetal gap at least as wide as a seam between red and any glow line.
 5. **Body map:** undersuit #1E1530 (cloth, roughness 0.85, metal 0) everywhere the set does not cover. No bare skin between pieces except the face and hands (the benchmark sleeve rule).
 6. **Forearms = anchor:** scale the Forearm pieces x1.25 (AFTER 5d083cb: x1.15 lost to the shoulders); Shoulder + ShoulderCap x0.85; (X and Z, keep length). Shoulders stay as they are, plain domes.
-7. **Weapon:** keep LOOK_SPEC grip #0C0B10 and shaft #3A3A44 (metal 0.9, rough 0.3). Head solid #5A2EA8 (no checkerboard: it reads as noise at 150 px), emissive tint from the colourway (void #8A2BFF), small #4DE8FF centre point. No Neon anywhere.
+7. **Weapon:** keep LOOK_SPEC grip #0C0B10 and shaft #3A3A44 (metal 0.9, rough 0.3). Head: **keep the black/purple checker ball (Orel's pick, 16.11)**, with the emissive tint from the colourway (void #8A2BFF). No Neon anywhere.
 8. Budgets (art-direction 11): set T3 3,000 tris, 700 per piece; hero total 12,500; MeshParts 25. Legendary is the worst case.
 9. **Grade-ready (grades-visual-ladder.md, B 1:1, no scaling):** this spec is the Legendary rung. Piece groups: Uncommon = Forearms + boots; Rare = Chest + knee + shin pieces (split from Legs); Epic = Shoulders, Hip, Back and the rest; Legendary = Helmet, Cloak, gold trims. Each piece must look finished without its higher-grade neighbours. Two masks: `Mask_Seams` (seams, Epic) and `Mask_Full` (seams + cyan points + red-rune cores, Legendary; red runes stay outside the glow, as in 4). Gold trims: a Legendary-only ColorMap swap with thin #B8862E edge lines on the forearm rims, chest-plate edge and helmet band only, under 3% of the front, no extra parts. Body EmissiveStrength follows the grade (0 at Common-Rare).
 10. **New pieces for loot:** Helmet (void, round dome, a single seam line, no face cover: eyes stay readable, T1.6) and Cloak (short, heavy, two panels, undersuit purple #3A2266 lining). No shield, no amulet or ring meshes.
@@ -103,7 +103,7 @@
 | T2.2 | Shell | Reads dark metal, not grey plastic | Metal 0.7, rough 0.4 |
 | T2.3 | Seams | Thin #C06BFF lines, no panels, no bloom bands | Emissive strength down one step; line width x0.5 |
 | T2.4 | Red solid | No red or pink glow anywhere on the hero | Move the red out of the mask |
-| T2.5 | Cyan small | Cyan only at the rod-head centre and the chest rune | Remove cyan from any other piece |
+| T2.5 | Cyan small | Cyan only at the chest rune; rod heads show the picked black/purple checker | Remove cyan from any other piece |
 | T2.6 | Chain | Gunmetal, not light grey | ChainColor #3A3A44 |
 | T3.1 | Town rim | Outline visible against the grass, no brown/cream edge | Left rim purple 1.6 in town |
 | T3.2 | Arena rim | Purple edge right, red edge left, like look_ref.jpg | Rim brightness up one step |
