@@ -2340,6 +2340,7 @@ local function fxStorm(S: Scene, s: number)
 	local sa = sm(0.7, 1, s) * (1 - sm(3.3, 3.9, s))
 	local spin = s * 1.6
 	if sa > 0 then
+		heroLayer = true -- the sky vortex is a hero layer (it must hold on the low tier too)
 		cone(S, sky + UP * 3, -UP, 4, 5.5 * k, sa * 0.7)
 		cone(S, sky + UP * 1.4, -UP, 2.6, 3.4 * k, sa * 0.6)
 		for i = 0, 2 do
@@ -2363,6 +2364,7 @@ local function fxStorm(S: Scene, s: number)
 			)
 		end
 		sprite(S, "Glow", sky, 7 * k, 0.08 * sa * 4)
+		heroLayer = false
 	end
 	reticle(S, C0, sa, 5 * k)
 	if sa > 0 then
@@ -2743,6 +2745,28 @@ end
 -- death the mark bursts; ClassMarkJump flies it to the next prey
 local markScenes: { [Model]: Scene } = setmetatable({}, { __mode = "k" }) :: any
 
+-- the marked prey's death (sample AR7 at 1.5 s): a big starburst (hit pw 1 with its constellation) and 14
+-- large star bits. A hero layer, so a full budget never cuts it.
+local function markDeathBurst(at: Vector3)
+	newScene("AR7", nil, { From = 1.5, Release = 1.5, To = 3.2 }, 0, function(S2: Scene, _s: number)
+		heroLayer = true
+		hit(S2, 1.5, at + UP * 0.2, 1, UP, "die", false, nil)
+		debris(S2, 1.5, at + UP * 0.4, UP, 14, 7, 1.6, 0.3, 741, 1.2)
+		heroLayer = false
+	end)
+end
+
+local function isDead(model: Model?): boolean
+	if not model or not model.Parent then
+		return true -- a marked monster that is removed has died (despawned corpse)
+	end
+	if model:GetAttribute(CombatConfig.ActionStateAttribute) == "Dead" then
+		return true
+	end
+	local hum = model:FindFirstChildOfClass("Humanoid")
+	return hum ~= nil and hum.Health <= 0
+end
+
 local function fxMarkHold(S: Scene, s: number)
 	local target = S.data.target :: Model
 	local pos = chestOf(target)
@@ -2752,9 +2776,14 @@ local function fxMarkHold(S: Scene, s: number)
 		end
 	end
 	local a = sm(0, 0.15, s)
+	if S.data.ending and not S.data.burst and isDead(target) then
+		-- the marked prey died: the mark bursts (whether or not it jumps to a next prey)
+		S.data.burst = true
+		markDeathBurst((pos or S.data.last or Vector3.zero) :: Vector3)
+	end
 	if S.data.ending then
 		a *= 1 - sm(S.data.ending, S.data.ending + 0.2, s)
-		if s > S.data.ending + 0.25 then
+		if s > S.data.ending + 0.5 then
 			S.life = -1
 			return
 		end
@@ -2791,8 +2820,6 @@ local function onMarkJump(from: Vector3, target: Model)
 			return
 		end
 		local m1 = to + UP * 4.4
-		hit(S2, 1.6, from + UP * 0.2, 1, UP, "die", false, nil)
-		debris(S2, 1.6, from + UP * 0.4, UP, 14, 7, 1.6, 0.3, 741, 1.2)
 		local jk = clamp((s - 1.6) / 0.5)
 		if jk > 0 and jk < 1 then
 			local p = m0:Lerp(m1, eo(jk)) + UP * math.sin(math.pi * jk) * 3
@@ -2926,9 +2953,30 @@ end
 
 -- LOOP -----------------------------------------------------------------------------------------------------------
 
+local qaPeakParts, qaPeakParticles = 0, 0
+
+-- QA counters (Studio only, while QAQualityLevel is set): live and peak particles / parts as workspace attributes
+local function qaCounters()
+	if not RunService:IsStudio() or workspace:GetAttribute("QAQualityLevel") == nil then
+		return
+	end
+	qaPeakParts = math.max(qaPeakParts, liveParts)
+	qaPeakParticles = math.max(qaPeakParticles, liveParticles)
+	if workspace:GetAttribute("QAArcherResetPeaks") == true then
+		qaPeakParts, qaPeakParticles = liveParts, liveParticles
+		workspace:SetAttribute("QAArcherResetPeaks", false)
+	end
+	workspace:SetAttribute("QAArcherParts", liveParts)
+	workspace:SetAttribute("QAArcherParticles", liveParticles)
+	workspace:SetAttribute("QAArcherPeakParts", qaPeakParts)
+	workspace:SetAttribute("QAArcherPeakParticles", qaPeakParticles)
+	workspace:SetAttribute("QAArcherBudget", `{budgetParts} parts / {budgetLive} particles`)
+end
+
 local function step()
 	local now = os.clock()
 	frameNo += 1
+	qaCounters()
 	local fade = Cfg.Motion.GhostEvery * Cfg.Motion.GhostCount + Cfg.Motion.GhostFade
 	for i = #ghostParts, 1, -1 do
 		local g = ghostParts[i]
