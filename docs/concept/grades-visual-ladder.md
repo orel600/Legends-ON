@@ -83,7 +83,7 @@
 ## 7. Build notes (English)
 
 ### ARI: author once at Legendary, grades drop pieces and finish (no scaling)
-1. Every set is authored at Legendary (the class spec, e.g. `tank-visual-v2.md`), with **every slot's art:** body pieces, weapon, helmet, cloak, and a shield only for shield classes. No amulet or ring meshes.
+1. **Every set is a full new build (Orel 12-05 11:19): no retints, no reuse of old set meshes.** Every set is authored at Legendary (the class spec, e.g. `tank-visual-v2.md`), with **every slot's art:** body pieces, weapon, helmet, cloak, and a shield only for shield classes. No amulet or ring meshes.
 2. **One MeshPart per piece**, grouped by the grade it enters: Uncommon = forearm/bracer + boots; Rare = chest, knee, shin; Epic = the rest of the body set (shoulders, hips, back...); Legendary = helmet + cloak + gold-trim pieces.
 3. **No grade scaling.** Pieces are authored at one size. Each piece must look finished on its own, with no open edges or floating straps, when its neighbours from higher grades are absent.
 4. **Gold trims are a Legendary-only ColorMap swap, never separate MeshParts** (Tank AFTER 5d083cb: separate gold parts became thick bands and loose slivers and cost about 18 parts). Per the B preview (G0, 12-05): the shell tints to dark bronze #2A2014 (instead of the class shell colour) plus thin painted edge lines #B8862E, metal 1, roughness 0.35, under 3% of the front, only on the anchor's rim, one chest edge and the helmet band. Never bright bands, never on boots, knees or shoulders.
@@ -103,6 +103,7 @@
 ### QUINN: grade checks (added to every class checklist)
 | # | Check | Pass when |
 |---|---|---|
+| G0b | Benchmark tier (Orel 11:19) | Each class at Legendary, in-game screenshot beside the Warrior StormguardV2, same camera: same quality tier. Sets are full new builds; no retint or reuse of old set meshes. Else back to ARI, never to Orel |
 | G0 | Studio only, pick match | Filmed in Studio Play in the real game on the real rigs (no phone device, no test place). Any difference from the picks-page B preview = FAIL |
 | G1 | Readable at every grade | At Common the hero still reads as its class in a still at about 150 px (weapon, outline, rim); the anchor appears at the grade its piece enters |
 | G2 | No rarity colour on the body | No grade colour on the hero at any grade, except Legendary: a dark bronze shell tint #2A2014 plus thin gold edge lines (under 3%), never bright bands |

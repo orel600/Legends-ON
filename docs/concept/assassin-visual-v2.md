@@ -62,18 +62,39 @@
 
 ## 6. Build notes (English)
 
-### ARI (art): retint and lift Nightfang, grade-ready
-1. **Lift and retint Nightfang** (Bracers, Boots, Wrap, Pad_L, Pad_R, PadGlow_R, Harness, Greaves, Mask, Scarf, BracerGlow, HarnessGlow): leather #2A2228 (was near-black), rough 0.75. Steel edges #5A5E68, metal 0.8, rough 0.35. Crimson #8A1424, rough 0.6, **never in the emissive mask**.
-2. **Glow:** replace every cyan strip and the PadGlow_R cyan ring with thin #F2F4FF lines (BracerGlow, HarnessGlow, the pad edge). Lines, never panels. Keep a steel gap between any white line and the crimson (the Warrior pauldron-band lesson).
-3. **Body map:** undersuit #1E1A20. No bare skin except the face and hands. The baked skirt flaps stay; retint them to #2A2228.
-4. **Dagger C (Twin Hooks):** blade #FF1A2E solid with a thin white edge line (emissive), grip #2A2228. No purple.
-5. **Right pauldron = anchor** (as rebuilt for 2.12): keep it bold and flared. It enters at Epic.
-6. **Grade groups (B 1:1, no scaling):** Uncommon = Bracers + Boots; Rare = Harness + Greaves + Wrap; Epic = Pad_L + Pad_R (+ its white edge); Legendary = Mask (helmet slot, lower face only, eyes clear) + Scarf (cloak slot) + gold trims (Legendary ColorMap swap, #B8862E painted edge lines, under 3%, no extra parts). `Mask_Seams` (Epic) and `Mask_Full` (Legendary, incl. the mask edge). Each piece looks finished alone. No shield.
-7. Budgets: set 3,000 tris (Nightfang is 1,808 today).
+### ARI (art): FULL NEW BUILD
+**Rule (Orel, 12-05 11:19, binding):** a FULL NEW BUILD to the Stormguard V2 standard. New clean body-fitted pieces, a real silhouette change, layered materials (never one flat colour), glowing seams in the class colour, big rounded plates, no holes, sane shoulders, a real headpiece. **No retint, no decimated or recoloured old set meshes** (Nightfang is reference only). Gate: an in-game screenshot beside the Warrior benchmark, same camera, must read as the same quality tier, or it goes back to ARI (never to Orel).
+
+**General build rules:** every piece is fitted to the rig at rest (0% poke, no gaps to the body, no open back faces). Plates have a 2-segment bevel minimum with a painted light edge on top and a dark line under. Shoulders: the outer edge sits at most 0.6 studs past the upper arm at rest and never rises above the ear line. Anything that crosses a joint is split per bone or pivots from the joint. One MeshPart per piece, grouped by grade (below).
+
+**Silhouette vs the Warrior:** the Warrior is broad and square. The Assassin is small, sharp and asymmetric: inverted triangles, a heavy flared right pauldron against a tiny left one, a close hood and mask, a scarf trailing behind. Pointed plate tips, nothing round and soft.
+
+**Colours (3 + seam):** leather #2A2228 (shell, lifted for phones), crimson #8A1424 (mid: scarf, sash, pad lining), steel #5A5E68 (edges). **Seam white #F2F4FF.** Blades #FF1A2E solid. Red never glows.
+
+**Material layers:** L1 undersuit #1E1A20, rough 0.85. L2 crimson cloth #8A1424, rough 0.6. L3 leather shell #2A2228, rough 0.75. L4 steel plates and edges #5A5E68, metal 0.8, rough 0.35. L5 white seams, emissive mask, with a steel gap from any crimson.
+
+**Pieces (new):**
+| Piece | Shape | Grade |
+|---|---|---|
+| Bracers L/R | sharp leather bracers with a steel spine; stop short of the wrist (reverse grip) | Uncommon |
+| Boots L/R | close-fitting, pointed toe | Uncommon |
+| Harness vest (chest) | fitted plated vest with crossed straps, one white seam per side | Rare |
+| Greaves L/R | pointed steel shin plates | Rare |
+| Wrap + sash tails | waist wrap with 2 crimson tails, split per leg | Rare |
+| Pauldron_R | the anchor: big, flared, steel over crimson, pointed tips, white edge seam | Epic |
+| Pauldron_L | small, tight | Epic |
+| Hood + mask (headpiece) | close hood with a lower-face mask, eyes and brows clear | Legendary |
+| Scarf | crimson, from the neck down the back, 2 segments | Legendary |
+
+**Weapon (pick, keep 1:1):** Dagger C (Twin Hooks), crimson set.
+
+- Seams: thin lines in the seam colour, never panels; `Mask_Seams` (Epic) and `Mask_Full` (Legendary). Each piece looks finished without its higher-grade neighbours.
+- Legendary: ColorMap swap to a dark bronze shell #2A2014 plus thin #B8862E edge lines, under 3%, no extra parts.
+- Budgets: set 3,000 tris for the new build.
 
 ### BOB (code/config)
 1. `HeroRimConfig.ByClass.Assassin`: white `{ Color = #F2F4FF, Brightness = 3, Side = 1 }`, `{ Color = #F2F4FF, Brightness = 1.8, Side = -1, LowDrop = true }`. White rims lift the dark hero on a phone (Nir) without red light on grass. Behind `BenchmarkLook` first.
-2. `ArmorSetConfig`: Nightfang (lifted) as `BenchmarkWorn.Assassin`; grade groups per the ladder.
+2. `ArmorSetConfig`: the NEW Assassin set as `BenchmarkWorn.Assassin`; grade groups per the ladder.
 3. Loot rule unchanged (2.12): a loot helmet wins over the Mask, and a loot cloak wins over the Scarf. No set exception.
 4. Set sparkles (Legendary only): at most 8/s, white, off at graphics 1-3.
 
@@ -85,6 +106,7 @@
 
 | # | Check | Pass when | Fix if it fails |
 |---|---|---|---|
+| SV0.2 | Benchmark tier | In-game screenshot beside the Warrior StormguardV2, same camera and spot: reads as the same quality tier (new fitted pieces, layered materials, no holes, real headpiece) | Back to ARI, never to Orel |
 | SV0.1 | Pick / spec match | Picked items not changed here (moves, VFX, kit) match their picks-page preview; the section 8 items match THIS v2 spec. **Any visible difference = FAIL** | Revert to the pick / the spec |
 | SV1.1 | Anchor | Right pauldron (Epic+) and the daggers read in a still at about 150 px | Pad_R x1.1 |
 | SV1.2 | Survives loot | With a loot helmet and a loot cloak, the hero still reads as the Assassin (pauldron + daggers) | Pad_R bolder; dagger edge line brighter one step |
@@ -93,7 +115,7 @@
 | SV1.5 | No bare skin | Only the face and hands | Undersuit on the body map |
 | SV1.6 | Face | Eyes and brows readable, also with the Legendary mask (lower face only) | Mask lower; eye whites at least 6 px |
 | SV1.7 | Deformation | No pad, scarf or skirt-flap clipping in Shadow Step, Latch and the stab chain, at 0.25x | Pivot from the joint |
-| SV2.1 | Hues | Leather, crimson, steel, white. **No cyan, no purple** | Name the piece and retint it |
+| SV2.1 | Hues | Leather, crimson, steel, white. **No cyan, no purple** | Name the piece; ARI fixes its texture |
 | SV2.2 | Red solid | No red or pink glow anywhere, blades included | Out of the emissive mask |
 | SV2.3 | Seams | Thin white lines with a steel gap from the crimson; no panels | Emissive down one step; widen the gap |
 | SV3.1 | Town rim | White edge visible against the grass | Rim brightness up one step |
@@ -116,9 +138,11 @@
 
 ## 8. מה כאן משנה בחירה: אומץ (המתאם, 12-05)
 
+**עדכון (אורל, 12-05 11:19):** כל הסטים נבנים מחדש מאפס, בלי צביעה מחדש ובלי שימוש בחלקים הישנים. השורות למטה מתארות את המראה של הבנייה החדשה.
+
 **אורל (12-05 10:03): אין סבב בחירות למראה v2 של המחלקות.** הוא אישר את תקן הבנצ'מרק לכל המחלקות, והחלטות העיצוב מואצלות. לכן כל השורות למטה **אומצו כמו שהן במפרט**, ונבנות לפי סעיף 6. אין צורך באפשרות משולבת.
 
-- **הרמת הצבעים של Nightfang** (בגלל ההערה של ניר) והחלפת התכלת בלבן: הבחירה היא "set crimson". 
+- **סט חדש בגוונים מורמים** (בגלל ההערה של ניר), זוהר לבן במקום תכלת: הבחירה היא "set crimson". 
 - **הפגיון (C):** להב אדום מוצק עם קו לבן. אומץ.
 - **תאורת קצה לבנה:** חדשה, לא הייתה בבחירה.
 

@@ -63,18 +63,38 @@
 
 ## 6. Build notes (English)
 
-### ARI (art): retint Starmantle to frost, grade-ready
-1. **Retint Starmantle** (Cuffs, Sash, Mantle, Chest, Collar, Cape, CuffGlow, ChestGlow): light shell #161B26, metal 0.6, rough 0.45. Inner panels, collar face and sleeve lining in silver frost #8C9BB0, metal 0.3, rough 0.5. **Remove the gold accent and the cyan T3 strips.**
-2. **Glow strips:** #E7F4FF via the shared ColorMap + EmissiveMask, thin lines only (cuffs, chest, collar edge).
-3. **Body map:** robe #161B26, undersuit #12151E. No bare skin except the face and hands.
-4. **Staff C:** shaft #161B26, silver #8C9BB0 bands, crystal with an #BFEAFF core (emissive), no gold, no purple.
-5. **Cape/robe:** at least 2 panels with thickness. Split at the hips or pivot from the joint; check MG5 Blink and MG8 Meteor at 0.25x.
-6. **Grade groups (B 1:1, no scaling):** Uncommon = Cuffs; Rare = Chest + Sash; Epic = Mantle + Collar; Legendary = Helmet (hood or circlet, eyes clear) + long Cape (cloak slot) + gold trims (Legendary ColorMap swap, #B8862E painted edge lines, under 3%, no extra parts). `Mask_Seams` (strips, Epic) and `Mask_Full` (strips + crystal core, Legendary). Each piece looks finished alone. No shield.
-7. Budgets (art-direction 11): set 3,000 tris (Starmantle is 1,316 today, so there is room for the helmet and the cape rebuild).
+### ARI (art): FULL NEW BUILD
+**Rule (Orel, 12-05 11:19, binding):** a FULL NEW BUILD to the Stormguard V2 standard. New clean body-fitted pieces, a real silhouette change, layered materials (never one flat colour), glowing seams in the class colour, big rounded plates, no holes, sane shoulders, a real headpiece. **No retint, no decimated or recoloured old set meshes** (Starmantle is reference only). Gate: an in-game screenshot beside the Warrior benchmark, same camera, must read as the same quality tier, or it goes back to ARI (never to Orel).
+
+**General build rules:** every piece is fitted to the rig at rest (0% poke, no gaps to the body, no open back faces). Plates have a 2-segment bevel minimum with a painted light edge on top and a dark line under. Shoulders: the outer edge sits at most 0.6 studs past the upper arm at rest and never rises above the ear line. Anything that crosses a joint is split per bone or pivots from the joint. One MeshPart per piece, grouped by grade (below).
+
+**Silhouette vs the Warrior:** the Warrior's mass is at the shoulders. The Mage is a tall triangle: a tall headpiece and high collar on narrow shoulders, widening into a long segmented robe. The staff is the vertical line.
+
+**Colours (3 + seam):** night navy #161B26 (shell and robe), silver frost #8C9BB0 (mid: inlays, collar face, lining), ice #BFEAFF (staff crystal only). **Seam #E7F4FF.** No gold below Legendary.
+
+**Material layers:** L1 undersuit #12151E, rough 0.85. L2 robe cloth #161B26, rough 0.85, painted embroidery in silver. L3 light shell plates #161B26, metal 0.6, rough 0.45. L4 silver inlay #8C9BB0, metal 0.8, rough 0.3. L5 seams, emissive mask.
+
+**Pieces (new):**
+| Piece | Shape | Grade |
+|---|---|---|
+| Cuffs L/R | long flared cuffs with a silver inlay; the right cuff stops before the hand (staff grip) | Uncommon |
+| Chest plate | light, rounded, silver frost inlay, one seam | Rare |
+| Sash + front tabard | sash with a hanging tabard panel, split per leg | Rare |
+| Robe skirt panels | 4 panels, split per leg (no clipping in Blink or Meteor) | Rare |
+| Mantle | narrow layered shoulder capelet, rounded (keeps the triangle) | Epic |
+| High collar | the anchor: tall, flared, rounded, silver inner face, seam on the rim | Epic |
+| Headpiece | tall cowl with a silver circlet, face fully clear | Legendary |
+| Long cape | to the ankle, 2+ panels with thickness | Legendary |
+
+**Weapon (pick, keep 1:1):** Staff C.
+
+- Seams: thin lines in the seam colour, never panels; `Mask_Seams` (Epic) and `Mask_Full` (Legendary). Each piece looks finished without its higher-grade neighbours.
+- Legendary: ColorMap swap to a dark bronze shell #2A2014 plus thin #B8862E edge lines, under 3%, no extra parts.
+- Budgets (art-direction 11): set 3,000 tris for the new build.
 
 ### BOB (code/config)
 1. `HeroRimConfig.ByClass.Mage`: `{ Color = #E7F4FF, Brightness = 2.6, Side = 1 }`, `{ Color = #BFEAFF, Brightness = 1.4, Side = -1, LowDrop = true }`. Behind `BenchmarkLook` first.
-2. `ArmorSetConfig`: Starmantle (retinted) as `BenchmarkWorn.Mage` for the before/after; grade groups per the ladder.
+2. `ArmorSetConfig`: the NEW Mage set as `BenchmarkWorn.Mage` for the before/after; grade groups per the ladder.
 3. Set sparkles (Legendary only): at most 8/s, #E7F4FF, off at graphics 1-3.
 4. **MG10 funny runes stay an effect,** never painted on the armour. The robe runes are solid silver.
 
@@ -86,6 +106,7 @@
 
 | # | Check | Pass when | Fix if it fails |
 |---|---|---|---|
+| MV0.2 | Benchmark tier | In-game screenshot beside the Warrior StormguardV2, same camera and spot: reads as the same quality tier (new fitted pieces, layered materials, no holes, real headpiece) | Back to ARI, never to Orel |
 | MV0.1 | Pick / spec match | Picked items not changed here (moves, VFX, kit) match their picks-page preview; the section 8 items match THIS v2 spec. **Any visible difference = FAIL** | Revert to the pick / the spec |
 | MV1.1 | Anchor | Staff (always) and high collar (Epic+) read in a still at about 150 px | Collar height x1.15 |
 | MV1.2 | Tall triangle | Narrow shoulders, wide hem; no wide shoulder shape | Mantle width x0.85 |
@@ -94,7 +115,7 @@
 | MV1.5 | Face | Eyes and brows readable, also under the Legendary hood | Hood brim back; eye whites at least 6 px |
 | MV1.6 | Deformation | No robe or cape clipping in Blink, Meteor and the cast poses, at 0.25x | Split at the hips / pivot from the joint |
 | MV1.7 | Staff grip | Right sleeve clear of the staff hand | Shorten the right cuff |
-| MV2.1 | Hues | Night navy, silver, frost white, ice core. **No gold below Legendary, no saturated sapphire, no #4DE8FF cyan, no purple** | Name the piece and retint it |
+| MV2.1 | Hues | Night navy, silver, frost white, ice core. **No gold below Legendary, no saturated sapphire, no #4DE8FF cyan, no purple** | Name the piece; ARI fixes its texture |
 | MV2.2 | Distinct from the Archer | Side by side, the Mage reads white-cold and the Archer reads blue | Glow whiter (#F2F8FF); silver greyer |
 | MV2.3 | Seams | Thin #E7F4FF lines, no panels, no bloom bands | Emissive down one step; line width x0.5 |
 | MV2.4 | White on white | The frost-white MG attacks still read over the hero (the hero stays dark) | Robe darker, not the FX |
@@ -118,9 +139,11 @@
 
 ## 8. מה כאן משנה בחירה: אומץ (המתאם, 12-05)
 
+**עדכון (אורל, 12-05 11:19):** כל הסטים נבנים מחדש מאפס, בלי צביעה מחדש ובלי שימוש בחלקים הישנים. השורות למטה מתארות את המראה של הבנייה החדשה.
+
 **אורל (12-05 10:03): אין סבב בחירות למראה v2 של המחלקות.** הוא אישר את תקן הבנצ'מרק לכל המחלקות, והחלטות העיצוב מואצלות. לכן כל השורות למטה **אומצו כמו שהן במפרט**, ונבנות לפי סעיף 6. אין צורך באפשרות משולבת.
 
-- **הוצאת הזהב ופסי התכלת מ-Starmantle** וצביעה ל-frost כסוף: הבחירה היא "set frost".
+- **סט חדש ב-frost כסוף, בלי זהב ובלי תכלת:** הבחירה היא "set frost".
 - **המטה (C):** הצבעים שכתבתי אומצו.
 - **ברדס/נזר וגלימה ארוכה** (לסולם): חלקים שלא היו בתצוגה.
 

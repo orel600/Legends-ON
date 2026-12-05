@@ -63,17 +63,36 @@
 
 ## 6. Build notes (English)
 
-### ARI (art)
-1. **Set "Claude" retint (pieces Chest, Back, Hip, Legs, Shoulders, Forearms):** shell base #141018, metalness 0.7, roughness 0.4 (StormguardV2 pattern: one shared SurfaceAppearance, ColorMap + EmissiveMask).
-2. **Seams:** thin emissive lines in #C06BFF on Chest, Forearms and Legs only. Width: the same as the StormguardV2 chest seams (lines, never panels; see the pauldron band FAIL in the benchmark). Shoulders get NO seams. EmissiveTint white, colour comes from the ColorMap.
-3. **Core points (cyan #4DE8FF):** one small chest rune only (the rod heads keep Orel's checker ball). Total cyan area under 1/4 of the glow area.
-4. **Red runes #B0122A:** painted on the Forearms and Chest, at most 3 small runes, outside the emissive mask, roughness 0.5. Leave a gunmetal gap at least as wide as a seam between red and any glow line.
-5. **Body map:** undersuit #1E1530 (cloth, roughness 0.85, metal 0) everywhere the set does not cover. No bare skin between pieces except the face and hands (the benchmark sleeve rule).
-6. **Forearms = anchor:** scale the Forearm pieces x1.25 (AFTER 5d083cb: x1.15 lost to the shoulders); Shoulder + ShoulderCap x0.85; (X and Z, keep length). Shoulders stay as they are, plain domes.
-7. **Weapon:** keep LOOK_SPEC grip #0C0B10 and shaft #3A3A44 (metal 0.9, rough 0.3). Head: **keep the black/purple checker ball (Orel's pick, 16.11)**, with the emissive tint from the colourway (void #8A2BFF). No Neon anywhere.
-8. Budgets (art-direction 11): set T3 3,000 tris, 700 per piece; hero total 12,500; MeshParts 25. Legendary is the worst case.
-9. **Grade-ready (grades-visual-ladder.md, B 1:1, no scaling):** this spec is the Legendary rung. Piece groups: Uncommon = Forearms + boots; Rare = Chest + knee + shin pieces (split from Legs); Epic = Shoulders, Hip, Back and the rest; Legendary = Helmet, Cloak, gold trims. Each piece must look finished without its higher-grade neighbours. Two masks: `Mask_Seams` (seams, Epic) and `Mask_Full` (seams + cyan points + red-rune cores, Legendary; red runes stay outside the glow, as in 4). Legendary: ColorMap swap = shell dark bronze #2A2014 + thin #B8862E edge lines on the forearm rims, chest-plate edge and helmet band only, under 3% of the front, no extra parts. Sparkles from Epic. Rod heads: plain dark (#1A1620, no checker) at Common/Uncommon, the picked black/purple checker from Rare. Body EmissiveStrength follows the grade (0 at Common-Rare).
-10. **New pieces for loot:** Helmet (void, round dome, a single seam line, no face cover: eyes stay readable, T1.6) and Cloak (short, heavy, two panels, undersuit purple #3A2266 lining). No shield, no amulet or ring meshes.
+### ARI (art): FULL NEW BUILD
+**Rule (Orel, 12-05 11:19, binding):** a FULL NEW BUILD to the Stormguard V2 standard. New clean body-fitted pieces, a real silhouette change, layered materials (never one flat colour), glowing seams in the class colour, big rounded plates, no holes, sane shoulders, a real headpiece. **No retint, no decimated or recoloured old set meshes** (the "Claude" set is reference only). Gate: an in-game screenshot beside the Warrior benchmark, same camera, must read as the same quality tier, or it goes back to ARI (never to Orel).
+
+**General build rules:** every piece is fitted to the rig at rest (0% poke, no gaps to the body, no open back faces). Plates have a 2-segment bevel minimum with a painted light edge on top and a dark line under. Shoulders: the outer edge sits at most 0.6 studs past the upper arm at rest and never rises above the ear line. Anything that crosses a joint is split per bone or pivots from the joint. One MeshPart per piece, grouped by grade (below).
+
+**Silhouette vs the Warrior:** the Warrior is squares on a triangle (one big right pauldron, cape, long blade). The Tank is a symmetric barrel with a low centre of mass: the widest hero, huge rounded forearms as the anchor, short heavy cape, round helmet. No tapered waist.
+
+**Colours (3 + seam):** shell void black #141018 (plate face) with a painted bevel #2A2433; mid void purple #3A2266 (cloth, padding, cape lining); accent red runes #B0122A, solid. **Seam #C06BFF** (one cyan #4DE8FF chest rune only).
+
+**Material layers:** L1 undersuit cloth #1E1530, rough 0.85, metal 0. L2 padding and straps #2A1D3A leather, rough 0.7. L3 plate shell #141018, metal 0.7, rough 0.4, painted bevel. L4 edge trim steel #3A3A44, metal 1, rough 0.3, on plate rims only. L5 seams, emissive mask.
+
+**Pieces (new):**
+| Piece | Shape | Grade |
+|---|---|---|
+| Gauntlets L/R (forearm + hand back) | the anchor: 3 stacked rounded rings, about 1.25x the old forearm width, one seam per ring | Uncommon |
+| Boots L/R | heavy, rounded toe, thick sole on the floor | Uncommon |
+| Chest | 2-layer rounded breastplate, chest rune, red runes on the lower plate | Rare |
+| Knees L/R, Shins L/R | round knee caps over shin plates | Rare |
+| Pauldrons L/R | rounded domes in 2 overlapping plates, symmetric, NO seams (so the gauntlets lead) | Epic |
+| Back plate | rounded, with the 2 rod mounts and the chain hooks | Epic |
+| Belt + Tassets | thick belt, 3 rounded tassets per side, split per leg | Epic |
+| Thighs L/R | plate over padding | Epic |
+| Helmet | round void dome, open face (eyes and brows clear), a single crest seam | Legendary |
+| Cape | short and heavy, 2 panels, purple lining, hip length | Legendary |
+
+**Weapon (pick, keep 1:1):** rods + chain (A), checker ball black/purple from Rare (plain dark #1A1620 at Common/Uncommon), grip #0C0B10, shaft #3A3A44, chain #3A3A44.
+
+- Seams: thin lines in the seam colour, never panels; `Mask_Seams` (Epic) and `Mask_Full` (Legendary). Each piece looks finished without its higher-grade neighbours.
+- Legendary: ColorMap swap to a dark bronze shell #2A2014 plus thin #B8862E edge lines, under 3%, no extra parts.
+- Budgets (art-direction 11): set T3 3,000 tris, 700 per piece; hero total 12,500; MeshParts 25. Legendary is the worst case.
 
 ### BOB (code/config)
 1. `TankKitConfig.Visuals.ChainColor` 150,150,160 -> #3A3A44 (a light grey chain is a mid-light shape that competes with the rods; it becomes gunmetal).
@@ -91,6 +110,7 @@
 
 | # | Check | Pass when | Fix if it fails |
 |---|---|---|---|
+| T0.2 | Benchmark tier | In-game screenshot beside the Warrior StormguardV2, same camera and spot: reads as the same quality tier (new fitted pieces, layered materials, no holes, real headpiece) | Back to ARI, never to Orel |
 | T0.1 | Pick / spec match | Picked items not changed here (moves, VFX, kit) match their picks-page preview; the section 8 items match THIS v2 spec. **Any visible difference = FAIL** | Revert to the pick / the spec |
 | T1.1 | Anchor | Forearms + rods read in a still at about 150 px hero height | Forearms x1.15 -> x1.25 |
 | T1.2 | One dominant feature | Shoulders don't compete with the forearms | Shoulder scale x0.9 |
@@ -100,7 +120,7 @@
 | T1.6 | Face | Eyes and brows readable in the close-up | Eye whites at least 6 px on the 1024 map |
 | T1.7 | Deformation | No clipping in the Titan Slam spin and landing, at 0.25x | Split per bone or pivot from the joint |
 | T1.8 | Feet | Boot soles on the floor in idle, run and landing | Offset per art-direction |
-| T2.1 | Hues (hero) | On the hero: black, purple, the cyan chest rune, small solid red. No teal, no Warrior-cyan seams. TN FX are judged against their picks, not this line | Name the piece and retint it |
+| T2.1 | Hues (hero) | On the hero: black, purple, the cyan chest rune, small solid red. No teal, no Warrior-cyan seams. TN FX are judged against their picks, not this line | Name the piece; ARI fixes its texture |
 | T2.2 | Shell | Reads dark metal, not grey plastic | Metal 0.7, rough 0.4 |
 | T2.3 | Seams | Thin #C06BFF lines, no panels, no bloom bands | Emissive strength down one step; line width x0.5 |
 | T2.4 | Red solid | No red or pink glow anywhere on the hero | Move the red out of the mask |
@@ -122,13 +142,15 @@
 ## Self-check (DANA)
 
 1. **Does it answer the ask?** Yes: undersuit colour, armour pieces and anchor, dark shells, seam colour, three hues plus an accent, the weapon retint, the rim light, glowing vs solid, and a numbered checklist with a fix per line. All of Orel's Tank picks are kept.
-2. **What's missing?** I haven't seen the current Tank in-game since the set retint, so T1.x is written from the configs and art-direction, not from a BEFORE video. QUINN's BEFORE take is the first step.
+2. **What's missing?** I haven't seen the current Tank in-game since the rebuild, so T1.x is written from the configs and art-direction, not from a BEFORE video. QUINN's BEFORE take is the first step.
 3. **Risk:** the purple seams (#C06BFF) are darker than the Warrior's cyan and may not read on bright grass. That is T2.3 and T3.1. If they fail twice, the fallback is to raise the emissive strength one step, not to switch to cyan (that is option B, which Orel's distinct-colours rule rules out).
 4. **One open call for MAX:** whether to change the red left rim in town (BOB 2). I recommend changing it. The arena keeps Orel's preview look exactly.
 
 ---
 
 ## 8. מה כאן משנה בחירה: אומץ (המתאם, 12-05)
+
+**עדכון (אורל, 12-05 11:19):** כל הסטים נבנים מחדש מאפס, בלי צביעה מחדש ובלי שימוש בחלקים הישנים. השורות למטה מתארות את המראה של הבנייה החדשה.
 
 **אורל (12-05 10:03): אין סבב בחירות למראה v2 של המחלקות.** הוא אישר את תקן הבנצ'מרק לכל המחלקות, והחלטות העיצוב מואצלות. לכן כל השורות למטה **אומצו כמו שהן במפרט**, ונבנות לפי סעיף 6. אין צורך באפשרות משולבת.
 

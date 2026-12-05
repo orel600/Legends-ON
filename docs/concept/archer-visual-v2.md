@@ -46,7 +46,7 @@
 | זוהר (emissive mask, לא Neon) | מוצק |
 |---|---|
 | קו #7FA6FF לאורך שתי זרועות הקשת | כל העור, הבד והפנים |
-| קווים דקים על האמות ועל האפוד (פסי ה-Glow של Wildwatch, אחרי צביעה מחדש) | הכתפייה |
+| קווים דקים על האמות ועל האפוד (בסט החדש) | הכתפייה |
 | נקודת לב לבנה בקצה הקשת ובאבזם החגורה (מ-Epic) | הרצועות החומות |
 | | המיתר (לבן מוצק, לא זוהר, כדי שלא יפרח לקו עבה) |
 
@@ -65,19 +65,39 @@
 
 ## 6. Build notes (English)
 
-### ARI (art): retint Wildwatch to sapphire, grade-ready
-1. **Retint Wildwatch** (pieces: Bracers, Boots, Belt, Pauldron_L, Vest, ThighGuards, Greaves, Cloak, BracerGlow, VestGlow). Leather shell #1C1A1F, roughness 0.8, metal 0. Metal edges (buckles, bracer rims) #3A3D46, metal 0.8, rough 0.35. **No forest green anywhere.**
-2. **Glow strips** (BracerGlow, VestGlow): #7FA6FF via the shared ColorMap + EmissiveMask (StormguardV2 pattern), thin lines, never panels. **No cyan #4DE8FF** (that is the Warrior's).
-3. **Cloth** (hood, cloak, vest panel): sapphire #2E4C9E, roughness 0.85. Straps #6B4A2E.
-4. **Body map:** undersuit #161C2E wherever the set does not cover. No bare skin except the face and hands. The baked hood-cloak on the Tripo body becomes the Helmet piece, or gets retinted to #2E4C9E if it stays baked; it must not cover the eyes.
-5. **Cloak:** rebuild with thickness and 2 panels (README "known limits": flat panel, stands off in a crouch). Split at the hips or pivot from UpperTorso and check the crouch and Backflip (AR5) poses.
-6. **Wyvern bow:** limbs #1C1A1F, one #7FA6FF seam along each limb, grip #6B4A2E, string white solid, tip white core (Epic+). No purple, no green.
-7. **Grade-ready** (grades-visual-ladder.md, B 1:1, no scaling): groups Uncommon = Bracers + Boots; Rare = Vest + ThighGuards + Greaves; Epic = Pauldron_L + Belt; Legendary = Helmet (hood, no face cover) + Cloak (rebuilt short) + gold trims (Legendary ColorMap swap, #B8862E painted edge lines, under 3%, no extra parts). `Mask_Seams` (strips, Epic) and `Mask_Full` (strips + white cores, Legendary). Each piece looks finished alone. No shield.
-8. Budgets (art-direction 11): set 3,000 tris (Wildwatch is 1,768 today, so there is room for the hood and the cloak rebuild), bow inside the 1,500 weapon budget.
+### ARI (art): FULL NEW BUILD
+**Rule (Orel, 12-05 11:19, binding):** a FULL NEW BUILD to the Stormguard V2 standard. New clean body-fitted pieces, a real silhouette change, layered materials (never one flat colour), glowing seams in the class colour, big rounded plates, no holes, sane shoulders, a real headpiece. **No retint, no decimated or recoloured old set meshes** (Wildwatch is reference only). Gate: an in-game screenshot beside the Warrior benchmark, same camera, must read as the same quality tier, or it goes back to ARI (never to Orel).
+
+**General build rules:** every piece is fitted to the rig at rest (0% poke, no gaps to the body, no open back faces). Plates have a 2-segment bevel minimum with a painted light edge on top and a dark line under. Shoulders: the outer edge sits at most 0.6 studs past the upper arm at rest and never rises above the ear line. Anything that crosses a joint is split per bone or pivots from the joint. One MeshPart per piece, grouped by grade (below).
+
+**Silhouette vs the Warrior:** the Warrior is broad and square. The Archer is narrow and built from long diagonals: a pointed hood, the quiver and the bow crossing the back, one pad on the bow shoulder, a short split cloak. Light legs.
+
+**Colours (3 + seam):** leather #1C1A1F (shell), sapphire cloth #2E4C9E (mid), brown straps #6B4A2E; white accent on fletching and string. **Seam #7FA6FF** (= sapphire.Acc).
+
+**Material layers:** L1 undersuit #161C2E, rough 0.85. L2 sapphire cloth #2E4C9E, rough 0.85. L3 leather shell #1C1A1F, rough 0.8, painted stitching. L4 steel edges and buckles #3A3D46, metal 0.8, rough 0.35. L5 seams, emissive mask.
+
+**Pieces (new):**
+| Piece | Shape | Grade |
+|---|---|---|
+| Bracers L/R | long leather bracers; the bow-arm (left) bracer larger with a steel plate | Uncommon |
+| Boots L/R | soft, light, rounded toe | Uncommon |
+| Jerkin (chest) | fitted leather jerkin, sapphire side panels, steel collar plate, one seam down each side | Rare |
+| Greaves L/R + knee pads | leather greaves with a narrow steel shin plate | Rare |
+| Pauldron_L | one layered leather + steel pad on the bow shoulder, flared (no right pad) | Epic |
+| Belt + quiver strap + short tassets | diagonal strap over the chest to the quiver | Epic |
+| Quiver | on the back, diagonal, matches the bow line; arrows with white fletching | Epic |
+| Hood (headpiece) | deep sapphire hood with a leather brim, pointed back, never over the eyes | Legendary |
+| Cloak | short, hip length, 2 split panels with thickness | Legendary |
+
+**Weapon (pick, keep 1:1):** Wyvern bow C, arrow B (Shard).
+
+- Seams: thin lines in the seam colour, never panels; `Mask_Seams` (Epic) and `Mask_Full` (Legendary). Each piece looks finished without its higher-grade neighbours.
+- Legendary: ColorMap swap to a dark bronze shell #2A2014 plus thin #B8862E edge lines, under 3%, no extra parts.
+- Budgets (art-direction 11): set 3,000 tris for the new build, bow inside the 1,500 weapon budget.
 
 ### BOB (code/config)
 1. `HeroRimConfig.ByClass.Archer`: `{ Color = #7FA6FF, Brightness = 3, Side = 1 }`, `{ Color = #7FA6FF, Brightness = 1.6, Side = -1, LowDrop = true }`. Behind `BenchmarkLook` first (`BenchmarkOnly.Archer = true`).
-2. `ArmorSetConfig`: add Wildwatch (retinted) as `BenchmarkWorn.Archer` for the before/after.
+2. `ArmorSetConfig`: add the NEW Archer set as `BenchmarkWorn.Archer` for the before/after.
 3. Set sparkles (Legendary only): at most 8/s, #7FA6FF, off at graphics 1-3.
 4. Wire Archer into the grade table and loot mapping from grades-visual-ladder.md after the Tank.
 
@@ -89,6 +109,7 @@
 
 | # | Check | Pass when | Fix if it fails |
 |---|---|---|---|
+| AV0.2 | Benchmark tier | In-game screenshot beside the Warrior StormguardV2, same camera and spot: reads as the same quality tier (new fitted pieces, layered materials, no holes, real headpiece) | Back to ARI, never to Orel |
 | AV0.1 | Pick / spec match | Picked items not changed here (moves, VFX, kit) match their picks-page preview; the section 8 items match THIS v2 spec. **Any visible difference = FAIL** | Revert to the pick / the spec |
 | AV1.1 | Anchor | The Wyvern bow reads in a still at about 150 px, in hand and on the back | Bow scale x1.1 |
 | AV1.2 | One dominant feature | Nothing competes with the bow (the cloak stays short, one pauldron only) | Cloak length to the hip; pauldron x0.9 |
@@ -98,7 +119,7 @@
 | AV1.6 | Face under the hood | Eyes and brows readable; no hood shadow over the eyes | Hood brim up and back; eye whites at least 6 px |
 | AV1.7 | Deformation | No cloak or pauldron clipping in the Roll, Backflip and draw, at 0.25x | Split the cloak at the hips / pivot from the joint |
 | AV1.8 | Feet | Boot soles on the floor in idle, run and the Roll landing | Offset per art-direction |
-| AV2.1 | Hues | Dark leather, sapphire, brown straps, white. **No green, no cyan, no purple** | Name the piece and retint it |
+| AV2.1 | Hues | Dark leather, sapphire, brown straps, white. **No green, no cyan, no purple** | Name the piece; ARI fixes its texture |
 | AV2.2 | Shell | Leather reads matte, metal edges read metal, nothing reads grey plastic | Rough 0.8 leather, metal 0.8 edges |
 | AV2.3 | Seams | Thin #7FA6FF lines on the bow, bracers and vest; no panels, no bloom bands | Emissive strength down one step; line width x0.5 |
 | AV2.4 | String | White solid, thin, no bloom line | Out of the emissive mask |
@@ -123,9 +144,11 @@
 
 ## 8. מה כאן משנה בחירה: אומץ (המתאם, 12-05)
 
+**עדכון (אורל, 12-05 11:19):** כל הסטים נבנים מחדש מאפס, בלי צביעה מחדש ובלי שימוש בחלקים הישנים. השורות למטה מתארות את המראה של הבנייה החדשה.
+
 **אורל (12-05 10:03): אין סבב בחירות למראה v2 של המחלקות.** הוא אישר את תקן הבנצ'מרק לכל המחלקות, והחלטות העיצוב מואצלות. לכן כל השורות למטה **אומצו כמו שהן במפרט**, ונבנות לפי סעיף 6. אין צורך באפשרות משולבת.
 
-- **הוצאת הירוק ופסי התכלת מ-Wildwatch** וצביעה לספיר: הבחירה היא "set sapphire".
+- **סט חדש בספיר, בלי ירוק ובלי תכלת:** הבחירה היא "set sapphire".
 - **הקשת Wyvern (C):** הצבעים שכתבתי (זרועות כהות, קו ספיר, אחיזה חומה) אומצו.
 - **ברדס וגלימה חדשה** (לסולם): חלקים שלא היו בתצוגה.
 
