@@ -50,8 +50,8 @@ def latch(fr):
     The arms are then solved onto the ledge by plant() below."""
     out = [ground(o) for o in remap(fr, [(0.0, 0.0), (0.15, 0.45)])]
     p15 = out[-1]; idle = ground(s2r.sample_at(fr, 1.40)); idle['pitch'] = 0.0; idle['pos'] = list(p15['pos'])
-    k20 = dict(p15, pitch=0.5, lean=0.7, crouch=0.3, liftR=0.3, liftL=0.2)
-    k29 = dict(p15, pitch=0.75, lean=0.7, crouch=1.2, liftR=1.0, liftL=0.9)
+    k20 = dict(p15, pitch=0.25, lean=0.5, crouch=0.3, liftR=0.3, liftL=0.2)
+    k29 = dict(p15, pitch=0.5, lean=0.55, crouch=1.2, liftR=1.0, liftL=0.9)
     k38 = dict(p15, pitch=0.6, lean=0.6, crouch=1.4, liftR=0.5, liftL=0.5)
     keys = [(0.15, p15), (0.20, k20), (0.29, k29), (0.38, k38), (0.55, idle)]
     for i in range(round(0.15 * 60) + 1, round(0.55 * 60) + 1):
@@ -65,13 +65,16 @@ def latch(fr):
 # ---- the hand plant (MAX / BOB 12-05). Root space = the HumanoidRootPart's frame (Roblox: +Y up, forward -Z).
 RREF = 6.0             # the ledge rise: the most common Latch-able top in the stage 1-3 arenas (ArenaConfig, see README)
 S_STAND = 3.0          # the standing root height above the floor
-T_PLANT, T_RELEASE = 0.20, 0.38
-BLEND = 0.05           # arms blend onto / off the ledge over this long
+T_PLANT, T_RELEASE = 0.20, 0.34    # MAX 12-05: release at 0.34 (was 0.38: the last hand spot was out of reach)
+T_CLIMB_END = 0.38                 # the server's climb: dash end 0.20 + ClimbSeconds 0.18
+BLEND = 0.05           # arms blend onto the ledge over this long
+BLEND_OUT = 0.14       # ... and off it after the release (0.05 popped the left arm 130 deg in a frame)
 # horizontal (MovementService): the dash stops WallPadding 2 + half the 1-stud cast box = 2.5 from the face, and
 # climbTo lerps the pivot to LedgeInset 1.2 past the face over ClimbSeconds, so a world-fixed hand also slides back
-FACE = 2.5; INSET = 1.2; GRIP = 0.3   # hands this far past the edge
+# BOB 12-05 (6ewvzp @ 2258736): Latch-only WallPadding 0.5 -> the root stops 1 stud from the face
+FACE = 1.0; INSET = 1.2; GRIP = 0.3   # hands this far past the edge
 HAND_X = 0.75; WRIST_UP = 0.15
-PELVIS_KEYS = [(0.15, (0, 0, 0)), (0.20, (0, 0.35, -0.6)), (0.26, (0, 0, 0)), (0.38, (0, -0.9, 1.1)), (0.50, (0, 0, 0))]
+PELVIS_KEYS = [(0.15, (0, 0, 0)), (0.20, (0, 0.6, 0.1)), (0.26, (0, 0.1, 0.35)), (0.30, (0, -0.5, 0.75)), (0.34, (0, -1.15, 1.1)), (0.48, (0, 0, 0))]
 
 
 def pelvis_offset(t):
@@ -83,7 +86,7 @@ def pelvis_offset(t):
 
 
 def plant_target(side, t):
-    k = min(1.0, max(0.0, (t - T_PLANT) / (T_RELEASE - T_PLANT)))
+    k = min(1.0, max(0.0, (t - T_PLANT) / (T_CLIMB_END - T_PLANT)))    # the root's climb fraction (world-fixed hands)
     y = (RREF - S_STAND) - RREF * k + WRIST_UP
     z = -(FACE + GRIP) + (FACE + INSET) * k
     return s2r.V(side * HAND_X, y, z)
@@ -100,12 +103,17 @@ def fk_roblox(T):
     return W, P
 
 
+PREV = {}
+WORST = []
+
+
 def plant(Ts, n):
     import numpy as np
-    J = s2r.JOINT; worst = 0.0
+    J = s2r.JOINT; worst = 0.0; PREV.clear()
     for i in range(n):
         t = i / 60
-        w = min(1.0, max(0.0, (t - (T_PLANT - BLEND)) / BLEND, 0.0)) * min(1.0, max(0.0, ((T_RELEASE + BLEND) - t) / BLEND))
+        w = min(1.0, max(0.0, (t - (T_PLANT - BLEND)) / BLEND, 0.0)) * min(1.0, max(0.0, ((T_RELEASE + BLEND_OUT) - t) / BLEND_OUT))
+        w = w * w * (3 - 2 * w)
         if w <= 0 and not (0.15 <= t <= 0.50):
             continue
         T = {b: A.copy() for b, A in Ts[i].items()}
@@ -119,23 +127,40 @@ def plant(Ts, n):
             W, P = fk_roblox(T)
             l1 = np.linalg.norm(J[Lo] - J[U]); l2 = np.linalg.norm(J[Hd] - J[Lo])
             tgt = plant_target(side, min(max(t, T_PLANT), T_RELEASE))
+            if t > T_RELEASE:                            # release: the target eases to the clip's own hand
+                tgt = P[Hd] + (tgt - P[Hd]) * w
             d = tgt - P[U]; L = np.linalg.norm(d); Lc = min(L, (l1 + l2) * 0.999); dirv = d / max(L, 1e-9)
             # elbow bends out and back (pole), law of cosines for the upper-arm angle
             pole = s2r.unit(s2r.V(side * 1.0, -0.2, 0.6)); pole = s2r.unit(pole - np.dot(pole, dirv) * dirv)
             a = math.acos(max(-1.0, min(1.0, (l1 * l1 + Lc * Lc - l2 * l2) / (2 * l1 * Lc))))
             elbow = P[U] + l1 * (math.cos(a) * dirv + math.sin(a) * pole)
             wrist = P[U] + Lc * dirv
-            Wu = s2r.from_unit(P[Lo] - P[U], elbow - P[U]) @ W[U]
+            # the arm's roll carries over from the previous solved frame (from the clip's own arm it popped ~100 deg)
+            bu, bl = PREV.get(U, (W[U], P[Lo] - P[U])), PREV.get(Lo, (W[Lo], P[Hd] - P[Lo]))
+            Wu = s2r.from_unit(W[s2r.PARENT[U]] @ bu[1] if U in PREV else bu[1], elbow - P[U]) @ (W[s2r.PARENT[U]] @ bu[0] if U in PREV else bu[0])
             T[U][:3, :3] = W[s2r.PARENT[U]].T @ Wu
             W, P = fk_roblox(T)
-            Wl = s2r.from_unit(P[Hd] - P[Lo], wrist - P[Lo]) @ W[Lo]
+            Wl = s2r.from_unit(W[U] @ bl[1] if Lo in PREV else bl[1], wrist - P[Lo]) @ (W[U] @ bl[0] if Lo in PREV else bl[0])
             T[Lo][:3, :3] = W[U].T @ Wl
+            PREV[U] = (W[s2r.PARENT[U]].T @ Wu, W[s2r.PARENT[U]].T @ (elbow - P[U]))
+            PREV[Lo] = (W[U].T @ Wl, W[U].T @ (wrist - P[Lo]))
             if w >= 1 and T_PLANT <= t <= T_RELEASE:
-                worst = max(worst, float(np.linalg.norm(fk_roblox(T)[1][Hd] - plant_target(side, t))))
-            elif w < 1:                                  # blend on / off as rotations (target blends flipped the elbow)
+                miss = float(np.linalg.norm(fk_roblox(T)[1][Hd] - plant_target(side, t)))
+                if miss > worst:
+                    worst = miss; WORST[:] = [round(t, 3), Hd]
+            elif w < 1:
+                # blend on as rotations; on the release the target has already eased to the clip's hand, so only
+                # the arm's roll is left to hand back, in the last third (where the two arms point the same way)
+                s = w if t < T_PLANT else min(1.0, w * 3)
                 for b in (U, Lo):
-                    T[b][:3, :3] = s2r.mof(s2r.slerp_x(s2r.qof(F[b][:3, :3]), s2r.qof(T[b][:3, :3]), w))
+                    T[b][:3, :3] = s2r.mof(s2r.slerp_x(s2r.qof(F[b][:3, :3]), s2r.qof(T[b][:3, :3]), s))
         Ts[i] = T
+    for i in range(1, n):
+        for b in ('RightUpperArm', 'RightLowerArm', 'LeftUpperArm', 'LeftLowerArm'):
+            Mx = Ts[i - 1][b][:3, :3].T @ Ts[i][b][:3, :3]
+            a = math.degrees(math.acos(max(-1, min(1, (np.trace(Mx) - 1) / 2))))
+            if a > 40:
+                print('   arm step %.0f deg @%.3f %s' % (a, i / 60, b))
     return Ts, worst
 
 
@@ -159,11 +184,17 @@ def main():
         b = orig(m, cls, retime)
         if m.get('id') == 'AS4_Latch':
             b['Ts'], err = plant(b['Ts'], b['n'])
-            print('AS4_Latch hand plant: Rref %.1f, S %.1f, worst wrist miss %.2f studs (0.20-0.38)' % (RREF, S_STAND, err))
-            for t in (0.20, 0.25, 0.29, 0.33, 0.38):
-                W, P = fk_roblox(b['Ts'][round(t * 60)])
-                print('  t %.2f  R wrist %s  target %s' % (t, [round(x, 2) for x in P['RightHand']],
-                                                           [round(x, 2) for x in plant_target(1, t)]))
+            print('AS4_Latch hand plant: Rref %.1f, S %.1f, worst wrist miss %.2f studs %s (0.20-0.34)' % (RREF, S_STAND, err, WORST))
+            W, P = fk_roblox(b['Ts'][16])
+            print('  t 0.267 L wrist %s target %s L shoulder %s R shoulder %s' % tuple(
+                [round(float(x), 2) for x in v] for v in (P['LeftHand'], plant_target(-1, 16 / 60), P['LeftUpperArm'], P['RightUpperArm'])))
+            for f in (12, 15, 18, 20, 21):
+                t = f / 60
+                W, P = fk_roblox(b['Ts'][f])
+                J = s2r.JOINT; reach = (sum(float(((J[a] - J[c]) ** 2).sum()) ** .5 for a, c in (('RightLowerArm', 'RightUpperArm'), ('RightHand', 'RightLowerArm'))))
+                print('  t %.2f  R wrist %s  target %s  shoulder->target %.2f (reach %.2f)' % (
+                    t, [round(float(x), 2) for x in P['RightHand']], [round(float(x), 2) for x in plant_target(1, t)],
+                    float(((plant_target(1, t) - P['RightUpperArm']) ** 2).sum()) ** .5, reach))
         return b
     s2r.build = build
     kfs = os.path.join(HERE, 'kfs'); rootd = os.path.join(HERE, 'root'); ren = os.path.join(HERE, 'renders'); out = []
