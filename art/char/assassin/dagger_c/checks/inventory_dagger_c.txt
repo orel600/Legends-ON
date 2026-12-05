@@ -1,0 +1,6 @@
+TOTAL {'audio': 190, 'data': 143, 'roblox': 123, 'texture': 851, 'blender': 15, 'mesh': 154, 'video': 4} 413.2 MB
+naming: 694 mesh/texture/blend files are not snake_case (report only)
+   art/char/assassin/dagger_c/export/Dagger_C_emissive_mask.png
+   art/char/assassin/dagger_c/export/Dagger_C_L.fbx
+   art/char/assassin/dagger_c/export/Dagger_C_palette.png
+   art/char/assassin/dagger_c/export/Dagger_C_R.fbx

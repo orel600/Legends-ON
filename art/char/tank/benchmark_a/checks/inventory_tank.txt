@@ -1,0 +1,32 @@
+TOTAL {'audio': 190, 'data': 146, 'roblox': 131, 'texture': 871, 'blender': 15, 'mesh': 177, 'video': 4} 424.2 MB
+naming: 726 mesh/texture/blend files are not snake_case (report only)
+   art/char/tank/benchmark_a/renders/tank_benchA_face.png
+   art/char/tank/benchmark_a/renders/tank_benchA_front.png
+   assets/char/tank/armor_claude_v2/Set_ClaudeV2_Back.fbx
+   assets/char/tank/armor_claude_v2/Set_ClaudeV2_Back_Gold.fbx
+   assets/char/tank/armor_claude_v2/Set_ClaudeV2_Boot.fbx
+   assets/char/tank/armor_claude_v2/Set_ClaudeV2_Boot_Gold.fbx
+   assets/char/tank/armor_claude_v2/Set_ClaudeV2_Chest.fbx
+   assets/char/tank/armor_claude_v2/Set_ClaudeV2_Chest_Gold.fbx
+   assets/char/tank/armor_claude_v2/Set_ClaudeV2_Cloak.fbx
+   assets/char/tank/armor_claude_v2/Set_ClaudeV2_emissive_mask.png
+   assets/char/tank/armor_claude_v2/Set_ClaudeV2_Forearm.fbx
+   assets/char/tank/armor_claude_v2/Set_ClaudeV2_Forearm_Gold.fbx
+   assets/char/tank/armor_claude_v2/Set_ClaudeV2_Helmet.fbx
+   assets/char/tank/armor_claude_v2/Set_ClaudeV2_Hip.fbx
+   assets/char/tank/armor_claude_v2/Set_ClaudeV2_Hip_Gold.fbx
+   assets/char/tank/armor_claude_v2/Set_ClaudeV2_Knee.fbx
+   assets/char/tank/armor_claude_v2/Set_ClaudeV2_Knee_Gold.fbx
+   assets/char/tank/armor_claude_v2/Set_ClaudeV2_Mask_Full.png
+   assets/char/tank/armor_claude_v2/Set_ClaudeV2_Mask_Seams.png
+   assets/char/tank/armor_claude_v2/Set_ClaudeV2_palette.png
+   assets/char/tank/armor_claude_v2/Set_ClaudeV2_palette_gold.png
+   assets/char/tank/armor_claude_v2/Set_ClaudeV2_Shin.fbx
+   assets/char/tank/armor_claude_v2/Set_ClaudeV2_Shin_Gold.fbx
+   assets/char/tank/armor_claude_v2/Set_ClaudeV2_Shoulder.fbx
+   assets/char/tank/armor_claude_v2/Set_ClaudeV2_ShoulderCap.fbx
+   assets/char/tank/armor_claude_v2/Set_ClaudeV2_ShoulderCap_Gold.fbx
+   assets/char/tank/armor_claude_v2/Set_ClaudeV2_Shoulder_Gold.fbx
+   assets/char/tank/armor_claude_v2/Set_ClaudeV2_Thigh.fbx
+   assets/char/tank/benchmark_a/char_tank_rig_benchA.fbx
+   assets/char/tank/benchmark_a/char_tank_static_benchA.fbx

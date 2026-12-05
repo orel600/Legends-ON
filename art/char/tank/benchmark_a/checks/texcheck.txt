@@ -1,0 +1,10 @@
+WARN      56x8 none           assets/char/tank/armor_claude_v2\Set_ClaudeV2_Mask_Full.png  not a power of two
+WARN      56x8 none           assets/char/tank/armor_claude_v2\Set_ClaudeV2_Mask_Seams.png  not a power of two
+WARN      56x8 none           assets/char/tank/armor_claude_v2\Set_ClaudeV2_emissive_mask.png  not a power of two
+WARN      56x8 none           assets/char/tank/armor_claude_v2\Set_ClaudeV2_palette.png  not a power of two
+WARN      56x8 none           assets/char/tank/armor_claude_v2\Set_ClaudeV2_palette_gold.png  not a power of two
+PASS 1024x1024 none           assets/char/tank/benchmark_a\tank_color.png  
+PASS 1024x1024 none           assets/char/tank/benchmark_a\tank_emissive_mask.png  
+PASS 1024x1024 none           assets/char/tank/benchmark_a\tank_metalness.png  
+PASS 1024x1024 none           assets/char/tank/benchmark_a\tank_roughness.png  
+{"PASS": 4, "WARN": 5, "FAIL": 0}

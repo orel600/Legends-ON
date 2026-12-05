@@ -1,0 +1,4 @@
+TOTAL {'audio': 173, 'data': 116, 'roblox': 121, 'texture': 398, 'blender': 15, 'mesh': 128, 'video': 4} 275.7 MB
+naming: 248 mesh/texture/blend files are not snake_case (report only)
+   art/char/sample_moves/renders/strip_Assassin_AS4_Dash.jpg
+   art/char/sample_moves/renders/strip_Assassin_AS4_Latch.jpg
