@@ -1,0 +1,29 @@
+{
+  "creator": "group 1009357979 (LegendsOn)",
+  "uploaded": "2026-12-05",
+  "source": "art/tank-bench-a @ 29e1dd4 (assets/char/tank/benchmark_a, assets/char/tank/armor_claude_v2)",
+  "body": {
+    "TankRigBenchA_model": "rbxassetid://99931995980905",
+    "tank_color": "rbxassetid://90277403641862",
+    "tank_roughness": "rbxassetid://74284607513130",
+    "tank_metalness": "rbxassetid://70779878263992",
+    "tank_emissive_mask": "rbxassetid://99525797849554"
+  },
+  "ClaudeV2_models": {
+    "Back": "rbxassetid://75430078061227",
+    "Boot": "rbxassetid://127414504696139",
+    "Chest": "rbxassetid://118266089694327",
+    "Forearm": "rbxassetid://119901130205603",
+    "Hip": "rbxassetid://72702936348543",
+    "Knee": "rbxassetid://127093278833982",
+    "Shin": "rbxassetid://74539659926409",
+    "Shoulder": "rbxassetid://79474074635300",
+    "ShoulderCap": "rbxassetid://122054154069749",
+    "Thigh": "rbxassetid://118715757794913"
+  },
+  "ClaudeV2_maps": {
+    "Set_ClaudeV2_palette": "rbxassetid://110747252430101",
+    "Set_ClaudeV2_emissive_mask": "rbxassetid://95341626802385"
+  },
+  "pending": "per-piece MeshIds (18 + body) from the PC operator; round 2: Mask_Seams, Mask_Full, palette_gold, Helmet, Cloak"
+}
