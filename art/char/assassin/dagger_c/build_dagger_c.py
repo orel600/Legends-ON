@@ -141,7 +141,10 @@ tris = {o.name: len(o.data.polygons) for o in objs}
 for o in objs:
     bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
     bpy.ops.export_scene.fbx(filepath=os.path.join(out, o.name + '.fbx'), use_selection=True, object_types={'MESH'},
-                             axis_forward='-Z', axis_up='Y', apply_unit_scale=True, global_scale=1.0, path_mode='STRIP')
+                             axis_forward='-Z', axis_up='Y', apply_unit_scale=True, global_scale=1.0, path_mode='STRIP',
+                             # MAX 5.12: without this Roblox imported the daggers 100x (146 x 279 studs); same as the armour
+                             apply_scale_options='FBX_SCALE_UNITS', mesh_smooth_type='OFF', add_leaf_bones=False,
+                             bake_anim=False)
 # backface-culled check renders, both faces of each dagger
 sc = bpy.context.scene; sc.render.engine = 'BLENDER_WORKBENCH'; sc.display.shading.light = 'STUDIO'
 sc.display.shading.color_type = 'TEXTURE'; sc.display.shading.show_backface_culling = True
