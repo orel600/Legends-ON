@@ -90,7 +90,7 @@
 
 | # | Check | Pass when | Fix if it fails |
 |---|---|---|---|
-| T0.1 | Pick match | Every picked item (moves, weapon, set colourway, grade look B) matches its picks-page preview. **Any visible difference from a pick = FAIL**, unless that change was itself picked on the page (section 8) | Revert to the pick, or put the change on the picks page |
+| T0.1 | Pick / spec match | Picked items not changed here (moves, VFX, kit) match their picks-page preview; the section 8 items match THIS v2 spec. **Any visible difference = FAIL** | Revert to the pick / the spec |
 | T1.1 | Anchor | Forearms + rods read in a still at about 150 px hero height | Forearms x1.15 -> x1.25 |
 | T1.2 | One dominant feature | Shoulders don't compete with the forearms | Shoulder scale x0.9 |
 | T1.3 | Value bands | Dark 60-70%, mid 20-30%, glow under 8% | Retint the undersuit lighter (#2A1D45) if there is no mid band |
@@ -127,10 +127,11 @@
 
 ---
 
-## 8. מה כאן נוגע בבחירה, ולכן הולך לדף הבחירות
+## 8. מה כאן משנה בחירה: אומץ (המתאם, 12-05)
 
-**דף הבחירות הוא מקור האמת.** כל שורה למטה משנה משהו שאורל וניר בחרו, או מוסיפה משהו שלא היה בתצוגה. אנחנו לא מחליטים עליה. היא עולה לדף כפריט משותף עם תצוגה, לצד המצב שנבחר, ואם הם בוחרים אחרת זה מזה, בונים אפשרות משולבת. **עד שזה נבחר, בונים 1:1 לפי הבחירה, וההוראות לבנייה בסעיף 6 שנוגעות בשורות האלה הן הצעה בלבד.**
-- **שרשרת המוטות** (`ChainColor` אפור בהיר -> #3A3A44): הנשק "מוטות ושרשרת" נבחר (A). אם השרשרת בתצוגה של הבחירה בהירה, הצביעה מחדש היא שינוי של בחירה.
+**אורל (12-05 10:03): אין סבב בחירות למראה v2 של המחלקות.** הוא אישר את תקן הבנצ'מרק לכל המחלקות, והחלטות העיצוב מואצלות. לכן כל השורות למטה **אומצו כמו שהן במפרט**, ונבנות לפי סעיף 6. אין צורך באפשרות משולבת.
+
+- **שרשרת המוטות** (`ChainColor` אפור בהיר -> #3A3A44): הנשק "מוטות ושרשרת" נבחר (A).
 - **האמות x1.15:** שינוי בצללית של הסט void שנבחר.
-- **קווים סגולים במקום פסי התכלת של הסט:** הסט void נבחר בתור "סגול-תכלת". אם בתצוגה התכלת הוא הקווים, ההיפוך הוא שינוי של בחירה.
+- **קווים סגולים במקום פסי התכלת של הסט:** הסט void נבחר בתור "סגול-תכלת".
 - **קסדה וגלימה חדשות** (לסולם): חלקים שלא היו בתצוגה של הסט.

@@ -89,7 +89,7 @@
 
 | # | Check | Pass when | Fix if it fails |
 |---|---|---|---|
-| AV0.1 | Pick match | Every picked item (moves, weapon, set colourway, grade look B) matches its picks-page preview. **Any visible difference from a pick = FAIL**, unless that change was itself picked on the page (section 8) | Revert to the pick, or put the change on the picks page |
+| AV0.1 | Pick / spec match | Picked items not changed here (moves, VFX, kit) match their picks-page preview; the section 8 items match THIS v2 spec. **Any visible difference = FAIL** | Revert to the pick / the spec |
 | AV1.1 | Anchor | The Wyvern bow reads in a still at about 150 px, in hand and on the back | Bow scale x1.1 |
 | AV1.2 | One dominant feature | Nothing competes with the bow (the cloak stays short, one pauldron only) | Cloak length to the hip; pauldron x0.9 |
 | AV1.3 | Value bands | Dark 60-70%, mid 20-30%, glow under 8% | Cloth lighter (#3A5BB0) if there is no mid band |
@@ -121,9 +121,10 @@
 
 ---
 
-## 8. מה כאן נוגע בבחירה, ולכן הולך לדף הבחירות
+## 8. מה כאן משנה בחירה: אומץ (המתאם, 12-05)
 
-**דף הבחירות הוא מקור האמת.** כל שורה למטה משנה משהו שאורל וניר בחרו, או מוסיפה משהו שלא היה בתצוגה. אנחנו לא מחליטים עליה. היא עולה לדף כפריט משותף עם תצוגה, לצד המצב שנבחר, ואם הם בוחרים אחרת זה מזה, בונים אפשרות משולבת. **עד שזה נבחר, בונים 1:1 לפי הבחירה, וההוראות לבנייה בסעיף 6 שנוגעות בשורות האלה הן הצעה בלבד.**
-- **הוצאת הירוק ופסי התכלת מ-Wildwatch** וצביעה לספיר: הבחירה היא "set sapphire". אם בתצוגה של sapphire יש ירוק או תכלת, זה שינוי של בחירה.
-- **הקשת Wyvern (C):** הצבעים שכתבתי (זרועות כהות, קו ספיר, אחיזה חומה) הם הצעה. הקשת נשארת 1:1 כמו בתצוגה, עד שהשינוי נבחר בדף.
+**אורל (12-05 10:03): אין סבב בחירות למראה v2 של המחלקות.** הוא אישר את תקן הבנצ'מרק לכל המחלקות, והחלטות העיצוב מואצלות. לכן כל השורות למטה **אומצו כמו שהן במפרט**, ונבנות לפי סעיף 6. אין צורך באפשרות משולבת.
+
+- **הוצאת הירוק ופסי התכלת מ-Wildwatch** וצביעה לספיר: הבחירה היא "set sapphire".
+- **הקשת Wyvern (C):** הצבעים שכתבתי (זרועות כהות, קו ספיר, אחיזה חומה) אומצו.
 - **ברדס וגלימה חדשה** (לסולם): חלקים שלא היו בתצוגה.

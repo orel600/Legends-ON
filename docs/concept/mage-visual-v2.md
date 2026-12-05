@@ -86,7 +86,7 @@
 
 | # | Check | Pass when | Fix if it fails |
 |---|---|---|---|
-| MV0.1 | Pick match | Every picked item (moves, weapon, set colourway, grade look B) matches its picks-page preview. **Any visible difference from a pick = FAIL**, unless that change was itself picked on the page (section 8) | Revert to the pick, or put the change on the picks page |
+| MV0.1 | Pick / spec match | Picked items not changed here (moves, VFX, kit) match their picks-page preview; the section 8 items match THIS v2 spec. **Any visible difference = FAIL** | Revert to the pick / the spec |
 | MV1.1 | Anchor | Staff (always) and high collar (Epic+) read in a still at about 150 px | Collar height x1.15 |
 | MV1.2 | Tall triangle | Narrow shoulders, wide hem; no wide shoulder shape | Mantle width x0.85 |
 | MV1.3 | Value bands | Dark 60-70%, mid 20-30%, glow under 8% | Silver panels larger if there is no mid band |
@@ -116,9 +116,10 @@
 
 ---
 
-## 8. מה כאן נוגע בבחירה, ולכן הולך לדף הבחירות
+## 8. מה כאן משנה בחירה: אומץ (המתאם, 12-05)
 
-**דף הבחירות הוא מקור האמת.** כל שורה למטה משנה משהו שאורל וניר בחרו, או מוסיפה משהו שלא היה בתצוגה. אנחנו לא מחליטים עליה. היא עולה לדף כפריט משותף עם תצוגה, לצד המצב שנבחר, ואם הם בוחרים אחרת זה מזה, בונים אפשרות משולבת. **עד שזה נבחר, בונים 1:1 לפי הבחירה, וההוראות לבנייה בסעיף 6 שנוגעות בשורות האלה הן הצעה בלבד.**
-- **הוצאת הזהב ופסי התכלת מ-Starmantle** וצביעה ל-frost כסוף: הבחירה היא "set frost". אם בתצוגה של frost יש זהב, זה שינוי של בחירה.
-- **המטה (C):** הצבעים שכתבתי הם הצעה. המטה נשאר 1:1 כמו בתצוגה, עד שהשינוי נבחר בדף.
+**אורל (12-05 10:03): אין סבב בחירות למראה v2 של המחלקות.** הוא אישר את תקן הבנצ'מרק לכל המחלקות, והחלטות העיצוב מואצלות. לכן כל השורות למטה **אומצו כמו שהן במפרט**, ונבנות לפי סעיף 6. אין צורך באפשרות משולבת.
+
+- **הוצאת הזהב ופסי התכלת מ-Starmantle** וצביעה ל-frost כסוף: הבחירה היא "set frost".
+- **המטה (C):** הצבעים שכתבתי אומצו.
 - **ברדס/נזר וגלימה ארוכה** (לסולם): חלקים שלא היו בתצוגה.

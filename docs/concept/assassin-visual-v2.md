@@ -85,7 +85,7 @@
 
 | # | Check | Pass when | Fix if it fails |
 |---|---|---|---|
-| SV0.1 | Pick match | Every picked item (moves, weapon, set colourway, grade look B) matches its picks-page preview. **Any visible difference from a pick = FAIL**, unless that change was itself picked on the page (section 8) | Revert to the pick, or put the change on the picks page |
+| SV0.1 | Pick / spec match | Picked items not changed here (moves, VFX, kit) match their picks-page preview; the section 8 items match THIS v2 spec. **Any visible difference = FAIL** | Revert to the pick / the spec |
 | SV1.1 | Anchor | Right pauldron (Epic+) and the daggers read in a still at about 150 px | Pad_R x1.1 |
 | SV1.2 | Survives loot | With a loot helmet and a loot cloak, the hero still reads as the Assassin (pauldron + daggers) | Pad_R bolder; dagger edge line brighter one step |
 | SV1.3 | Not too dark (Nir) | On the phone tier in town, the body shows two values (leather vs crimson), not one black shape | Leather #2A2228 -> #352B32 |
@@ -114,9 +114,10 @@
 
 ---
 
-## 8. מה כאן נוגע בבחירה, ולכן הולך לדף הבחירות
+## 8. מה כאן משנה בחירה: אומץ (המתאם, 12-05)
 
-**דף הבחירות הוא מקור האמת.** כל שורה למטה משנה משהו שאורל וניר בחרו, או מוסיפה משהו שלא היה בתצוגה. אנחנו לא מחליטים עליה. היא עולה לדף כפריט משותף עם תצוגה, לצד המצב שנבחר, ואם הם בוחרים אחרת זה מזה, בונים אפשרות משולבת. **עד שזה נבחר, בונים 1:1 לפי הבחירה, וההוראות לבנייה בסעיף 6 שנוגעות בשורות האלה הן הצעה בלבד.**
-- **הרמת הצבעים של Nightfang** (בגלל ההערה של ניר) והחלפת התכלת בלבן: הבחירה היא "set crimson". אם בתצוגה יש פסי תכלת, זה שינוי של בחירה. **ניר ביקש בהיר יותר, ואורל לא אמר, לכן זה פריט שבו כדאי לבנות גם אפשרות משולבת.**
-- **הפגיון (C):** להב אדום מוצק עם קו לבן הוא הצעה. הפגיון נשאר 1:1 כמו בתצוגה, עד שהשינוי נבחר בדף.
+**אורל (12-05 10:03): אין סבב בחירות למראה v2 של המחלקות.** הוא אישר את תקן הבנצ'מרק לכל המחלקות, והחלטות העיצוב מואצלות. לכן כל השורות למטה **אומצו כמו שהן במפרט**, ונבנות לפי סעיף 6. אין צורך באפשרות משולבת.
+
+- **הרמת הצבעים של Nightfang** (בגלל ההערה של ניר) והחלפת התכלת בלבן: הבחירה היא "set crimson". 
+- **הפגיון (C):** להב אדום מוצק עם קו לבן. אומץ.
 - **תאורת קצה לבנה:** חדשה, לא הייתה בבחירה.
