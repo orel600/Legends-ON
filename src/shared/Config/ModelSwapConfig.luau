@@ -104,6 +104,14 @@ local ModelSwapConfig = {
 	} :: { [string]: boolean },
 	-- With a kit's flag on, its rig template is looked up under this name (static one = the fallback);
 	-- not listed = the kit's usual CharacterModelNames entry.
+	-- Under the benchmark look (workspace "BenchmarkLook", BenchmarkLookConfig) at SPAWN: the class's body
+	-- comes from this rig template instead (ServerStorage.Models.Characters.<Name>); when the place does
+	-- not have it, the server loads Asset (InsertService, group-owned places only) once and keeps it there.
+	-- A body change needs a respawn (the visual is built at spawn); the maps, rim, set and VFX flip live.
+	BenchmarkRigs = {
+		Warrior = { Name = "SwordFighterRigBenchA", Asset = 89193685781668 }, -- char_warrior_rig_benchA
+	} :: { [string]: { Name: string, Asset: number } },
+	BenchmarkRigAttribute = "BenchmarkRig", -- on a visual built from a BenchmarkRigs template
 	RiggedModelNames = { -- the static name + "Rig" (ARI's renders, MAX 17.11)
 		Tank = "TankRig",
 		Warrior = "SwordFighterRig",

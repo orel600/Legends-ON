@@ -32,8 +32,38 @@ export type FullClip = {
 	WindupEnd: number, -- clip seconds: where the windup ends and the strike begins
 	ActiveEnd: number, -- clip seconds: where the strike ends and the recovery begins
 	Lead: number?, -- as AttackClips.Lead
+	-- One clip that holds several actions (ARI's sample-move clips: Warrior_WB has all three combo
+	-- cuts): this action plays only [Start, End] of it (clip seconds; defaults 0 and the clip's end).
+	-- A combo step whose Start is the previous step's End carries straight on in the same track.
+	Start: number?,
+	End: number?,
+	-- The recovery plays at the clip's own pace and goes on past the action's end (a SampleClip with
+	-- no EndAt); Root = the root path to follow (a SampleClip's clip). Set by CharacterAnimator.
+	Tail: boolean?,
+	Root: string?,
 }
-export type AttackAnim = AttackClips | FullClip
+-- One of ARI's sample-move clips (art/char/sample_moves, natural pass), cut at its OWN markers, which
+-- live in SampleMovePaths (generated from ARI's json): when ARI re-times a clip, re-run
+-- tools/sample-moves/gen_paths.py and nothing here changes. The action plays:
+--   from Start: 0 for Hit 1, else the Windup marker of its Hit (FromWindup: that marker for Hit 1 too,
+--     e.g. a charge's release, whose charge is in the clip's first part),
+--   strike at Hits[Hit],
+--   to Windups[EndAt] (the next combo step carries on there in the same track), else the clip's end:
+--     the recovery then plays at the clip's own pace past the server's Recovery (the follow-through),
+--     until it ends, the hero moves, or a new attack blends over it (clip-hit-timing.md).
+-- Root: the local hero's HumanoidRootPart follows the clip's root path (false = never; actions that
+-- move the hero themselves - Movement, Lunge, Launch, RepositionBehind - never do).
+export type SampleClip = {
+	Sample: string,
+	Hit: number,
+	EndAt: number?,
+	FromWindup: boolean?,
+	Root: boolean?,
+	-- plan d: a charged action's charge part is its own clip (<Sample>_Charge). It plays once while
+	-- Charging and holds its last frame; the release (this clip, from 0) plays on the release.
+	Charge: string?,
+}
+export type AttackAnim = AttackClips | FullClip | SampleClip
 -- An action that is not part of a combo: its clips directly, or by the pick that changes the SWING
 -- (the Tank's EarthBreaker leaps in one variant and slams in the other, so it needs two clips).
 export type ActionAnim = AttackAnim | { Pick: string, ByChoice: { [string]: AttackAnim } }
@@ -98,6 +128,47 @@ local AnimationConfig = {
 		Warrior_Combo3_Hit2_Strike = 102356861090841, -- v6 padded, 4.12 de-spiked re-upload (warrior c031b88, see ClipEnds); was 90391121632174
 		Warrior_Combo3_Hit2_Windup = 133493540504701, -- v6 padded, 4.12 de-spiked re-upload (warrior c031b88, see ClipEnds); was 77702164356806
 		Warrior_Combo3_Hit3 = 81514757017394, -- v6 padded, 4.12 de-spiked re-upload (warrior c031b88, see ClipEnds); was 117601904357564
+		-- WB-B (ARI's plan-d re-time, per-class refit: art/sample-moves 5722594, LegendsOn 12-04): all three combo cuts in
+		-- one clip, each first Hit marker on the server windup (Hits 0.15 / 0.55 / 1.03 s).
+		Warrior_WB = 75224453685148,
+		-- ARI's plan-d sample moves, re-solved per class on its own visual rig so the feet stay on
+		-- the floor (art/char/sample_moves/anim-ids.json, art/sample-moves @ bde2244 bone-space re-export, group LegendsOn, 12-04)
+		Archer_AR1 = 87212362672298,
+		Archer_AR2 = 82293893814548,
+		Archer_AR2_Charge = 92255608224996, -- plan d: the charge part, held on its last frame
+		Archer_AR3 = 104696161940941,
+		Archer_AR4 = 74201352842391,
+		Archer_AR5 = 118159289138410,
+		Archer_AR6 = 119527652960873,
+		Archer_AR7 = 107573368474504,
+		Archer_AR8 = 140126580890372,
+		Assassin_AS1 = 126524498144880,
+		Assassin_AS2 = 97636971036565,
+		Assassin_AS2_Charge = 125869667439863, -- plan d: the charge part, held on its last frame
+		Assassin_AS3 = 88869789024781,
+		Assassin_AS4 = 108907720181849,
+		Assassin_AS5 = 126780356579260,
+		Assassin_AS6 = 136706710274922,
+		Assassin_AS7 = 123874268234921,
+		Mage_MG1 = 72013992532920,
+		Mage_MG2 = 128158909592145,
+		Mage_MG2_Charge = 77833237031184, -- plan d: the charge part, held on its last frame
+		Mage_MG3 = 140355382701251,
+		Mage_MG4 = 124852953681314,
+		Mage_MG4_Charge = 82335493114261, -- plan d: the charge part, held on its last frame
+		Mage_MG5 = 110291057564731,
+		Mage_MG6 = 122405849898005,
+		Mage_MG7 = 109880395415389,
+		Mage_MG8 = 98742977498338,
+		Tank_TN1 = 99436913873704,
+		Tank_TN2 = 105878546758995,
+		Tank_TN3 = 119779795419422,
+		Tank_TN4 = 96483438816101,
+		Tank_TN4_Charge = 116776402053285, -- plan d: the charge part, held on its last frame
+		Tank_TN5 = 84076588044086,
+		Tank_TN6 = 128160941481625,
+		Tank_TN7 = 104981677725652,
+		Tank_TN8 = 120119153341603,
 		Warrior_Guard_Loop = 109083595450893,
 		Warrior_Guard_Raise = 137421455399042,
 		Warrior_Lunge_Recover = 136079170579547,
@@ -208,7 +279,35 @@ local AnimationConfig = {
 	FadeOut = 0.15, -- out of the recover / a state's loop
 	PhaseFade = 0, -- between the phase clips (they join exactly)
 	EndHoldMargin = 0.03, -- the recover clip freezes this long before its end, then fades out (no snap)
+	-- A combo step cut from the same clip as the next step (FullClip Start/End) holds its last frame
+	-- this long for that step to carry straight on, then fades out (covers the AttackStarted latency).
+	CarryHoldSeconds = 0.2,
+	-- A SampleClip's strike segment: from its Hit marker, this long (clip s), or half the way to its end.
+	SampleActiveSeconds = 0.1,
+	-- A SampleClip's follow-through (Tail) stops with FadeOut once the hero moves faster than this
+	-- (studs/s, the root's flat speed), so the legs go back to the walk.
+	TailStopMoveSpeed = 2,
 	MinPhaseSeconds = 0.05, -- a phase never plays faster than its clip squeezed into this
+	-- Feet on the floor (Orel 12-04: "now he walks in the air"; QUINN: both ankles +0.25-0.44 over idle
+	-- mid-combo on the refit clips). Each frame the visual drops until the lower boot's sole touches the
+	-- raycast floor (QUINN 12-04: against the rest pose did nothing, the rig floats at rest too).
+	-- Never in the air (jumps, leaps keep their height); SkipClips for a clip that hovers on the
+	-- ground on purpose. CharacterAnimator.
+	FootPlant = {
+		-- PROTOTYPE for an in-game A/B (12-04): off by default. In Play, workspace attribute "FootPlant"
+		-- (true / false) overrides this live, e.g. workspace:SetAttribute("FootPlant", true).
+		Enabled = false,
+		Attribute = "FootPlant",
+		MaxDrop = 1.5, -- studs: never more than this
+		Deadband = 0.03, -- studs: less than this is left alone (idle sway)
+		Feet = { "LeftFoot", "RightFoot" }, -- the rig's foot Bones
+		-- the worn boot on each foot Bone (ArmorSetConfig piece model names): its lowest corner is the sole
+		Soles = { LeftFoot = "Boot_L", RightFoot = "Boot_R" } :: { [string]: string },
+		AnkleToSole = 0.3, -- studs below the foot Bone when no boot is worn
+		Clearance = 0, -- studs the sole stays above the floor
+		GroundTolerance = 0.5, -- studs over the standing root height that still count as on the floor
+		SkipClips = {} :: { string }, -- clips that leave the ground on purpose (a hover)
+	},
 
 	-- Clips padded with their last pose held past the authored end (art/char/warrior/anims/pad_end.py):
 	-- the seconds where the motion ends. A non-looped clip that reached its own end kept fading at
@@ -228,22 +327,14 @@ local AnimationConfig = {
 	Kits = {
 		Warrior = {
 			Combo = {
-				-- Hits 1-2: three phase clips; hit 3: one clip (Asta 3, #170: the forms that cut best).
-				-- All padded (ClipEnds), so no clip ends under the next one.
+				-- WB-B (picks-final: Warrior basic WB B): ARI's one sample-move clip, cut at its own markers. Each
+				-- step runs from its Windup marker (step 1 from 0) to the next step's, and its strike segment
+				-- starts on the clip's Hit marker, so the hit lands on the clip's hit at any balance timing.
+				-- The previous cuts (#170's Warrior_Combo3_* clips) are kept in AssetIds.
 				Three = {
-					{
-						Windup = "Warrior_Combo3_Hit1_Windup",
-						Strike = "Warrior_Combo3_Hit1_Strike",
-						Recover = "Warrior_Combo3_Hit1_Recover",
-					},
-					{
-						Windup = "Warrior_Combo3_Hit2_Windup",
-						Strike = "Warrior_Combo3_Hit2_Strike",
-						Recover = "Warrior_Combo3_Hit2_Recover",
-					},
-					-- Asta 3 (3.12): the hand was behind the head until 0.30 s and the cut passed
-					-- the front at ~0.35-0.40 while the hit lands at 0.25
-					{ Full = "Warrior_Combo3_Hit3", WindupEnd = 0.25, ActiveEnd = 0.35, Lead = 0.1 }, -- 0.25 / 0.10 / 0.35
+					{ Sample = "Warrior_WB", Hit = 1, EndAt = 2 },
+					{ Sample = "Warrior_WB", Hit = 2, EndAt = 3 },
+					{ Sample = "Warrior_WB", Hit = 3 },
 				},
 			} :: { [string]: { AttackAnim } },
 			Special = {
@@ -307,11 +398,29 @@ local AnimationConfig = {
 		Mage = {
 			Combo = {
 				-- the default pick, a 90-degree staff sweep at 10 studs; "Bolts" has no clips yet
-				StaffShock = {
-					{ Full = "Mage_Combo1", WindupEnd = 0.2, ActiveEnd = 0.3 }, -- 0.20 / 0.10 / 0.20
-					{ Full = "Mage_Combo2", WindupEnd = 0.2, ActiveEnd = 0.3 }, -- 0.20 / 0.10 / 0.20
+				StaffShock = { -- MG1 (3 hit markers; the 2nd step's follow-through holds the 3rd)
+					{ Sample = "Mage_MG1", Hit = 1, EndAt = 2, Root = false },
+					{ Sample = "Mage_MG1", Hit = 2, Root = false },
 				},
 			} :: { [string]: { AttackAnim } },
+			-- ARI's sample moves (picked style A). Root = false: MageFX moves her along the clip's root
+			-- path itself (feat/mage-fx, Cfg.Clip). Wall and Collapse: the release (their charge is the
+			-- clip's first part, so it starts at the hit's Windup marker).
+			ByAction = {
+				MageWall = { Sample = "Mage_MG2", Hit = 1, FromWindup = true, Root = false, Charge = "Mage_MG2_Charge" },
+				MageCold = { Sample = "Mage_MG3", Hit = 1, Root = false },
+				MageCollapse = {
+					Sample = "Mage_MG4",
+					Hit = 1,
+					FromWindup = true,
+					Root = false,
+					Charge = "Mage_MG4_Charge",
+				},
+				MageBlink = { Sample = "Mage_MG5", Hit = 1, Root = false },
+				ClassMageMissiles = { Sample = "Mage_MG6", Hit = 1, Root = false },
+				ClassMageWell = { Sample = "Mage_MG7", Hit = 1, Root = false },
+				ClassMageMeteor = { Sample = "Mage_MG8", Hit = 1, Root = false },
+			} :: { [string]: ActionAnim },
 			States = {},
 		},
 
@@ -323,13 +432,27 @@ local AnimationConfig = {
 			ComboId = "AssassinStab",
 			Combo = {
 				-- the default pick; "LatchFourth" (the 4th stab lands you behind) has no clips yet
-				FourStabs = {
-					{ Full = "Assassin_Stab1", WindupEnd = 0.1, ActiveEnd = 0.2 }, -- 0.10 / 0.10 / 0.05
-					{ Full = "Assassin_Stab2", WindupEnd = 0.1, ActiveEnd = 0.2 },
-					{ Full = "Assassin_Stab3", WindupEnd = 0.1, ActiveEnd = 0.2 },
-					{ Full = "Assassin_Stab4", WindupEnd = 0.1, ActiveEnd = 0.2 },
+				FourStabs = { -- AS1
+					{ Sample = "Assassin_AS1", Hit = 1, EndAt = 2 },
+					{ Sample = "Assassin_AS1", Hit = 2, EndAt = 3 },
+					{ Sample = "Assassin_AS1", Hit = 3, EndAt = 4 },
+					{ Sample = "Assassin_AS1", Hit = 4 },
 				},
 			} :: { [string]: { AttackAnim } },
+			-- ARI's sample moves (picked style C). Backstab: the release after its charge.
+			ByAction = {
+				AssassinBackstab = {
+					Sample = "Assassin_AS2",
+					Hit = 1,
+					FromWindup = true,
+					Charge = "Assassin_AS2_Charge",
+				},
+				AssassinSmoke = { Sample = "Assassin_AS3", Hit = 1 },
+				AssassinDash = { Sample = "Assassin_AS4", Hit = 1 },
+				ClassAssassinStep = { Sample = "Assassin_AS5", Hit = 1 },
+				ClassAssassinVenom = { Sample = "Assassin_AS6", Hit = 1 },
+				ClassAssassinReaper = { Sample = "Assassin_AS7", Hit = 1 },
+			} :: { [string]: ActionAnim },
 			States = {},
 		},
 
@@ -343,10 +466,10 @@ local AnimationConfig = {
 			ComboId = "ArcherShot",
 			Combo = {
 				-- the default pick, 3 shots standing still; "TwoMoving" has no clips yet
-				Three = {
-					{ Full = "Archer_Combo1", WindupEnd = 0.15, ActiveEnd = 0.25 }, -- 0.15 / 0.10 / 0.20
-					{ Full = "Archer_Combo2", WindupEnd = 0.15, ActiveEnd = 0.25 }, -- 0.15 / 0.10 / 0.20
-					{ Full = "Archer_Combo3", WindupEnd = 0.1, ActiveEnd = 0.2 }, -- 0.10 / 0.10 / 0.10
+				Three = { -- AR1
+					{ Sample = "Archer_AR1", Hit = 1, EndAt = 2 },
+					{ Sample = "Archer_AR1", Hit = 2, EndAt = 3 },
+					{ Sample = "Archer_AR1", Hit = 3 },
 				},
 			} :: { [string]: { AttackAnim } },
 			Special = {
@@ -355,11 +478,22 @@ local AnimationConfig = {
 			} :: { [string]: AttackAnim },
 			ByAction = {
 				-- The charged pierce: this is the RELEASE; the draw is the Charging state below.
-				ArcherPierce = { Full = "Archer_Pierce_Release", WindupEnd = 0.1, ActiveEnd = 0.2 },
+				-- ARI's sample moves (picked style B), ahead of the older clips below for the same picks
+				ArcherSpecial = {
+					Pick = "Special",
+					ByChoice = {
+						Net = { Sample = "Archer_AR3", Hit = 1 },
+						Rain = { Sample = "Archer_AR4", Hit = 1 },
+					} :: { [string]: AttackAnim },
+				},
+				ClassArcherFan = { Sample = "Archer_AR6", Hit = 1 },
+				ClassArcherMark = { Sample = "Archer_AR7", Hit = 1 },
+				ClassArcherStorm = { Sample = "Archer_AR8", Hit = 1 },
+				ArcherPierce = { Sample = "Archer_AR2", Hit = 1, FromWindup = true, Charge = "Archer_AR2_Charge" }, -- (was Archer_Pierce_Release)
 				-- The backflip has NO active phase (Active = 0, the 12-stud dash is its windup), so
 				-- ActiveEnd == WindupEnd on purpose: a zero-length strike segment, which the player
 				-- holds for one MinPhaseSeconds instead of scrubbing.
-				ArcherEscape = { Full = "Archer_Escape_Back", WindupEnd = 0.25, ActiveEnd = 0.25 },
+				ArcherEscape = { Sample = "Archer_AR5", Hit = 1 }, -- (was Archer_Escape_Back, 0.25 / 0 / ...)
 			} :: { [string]: ActionAnim },
 			States = {
 				-- No pick: her charge is always Piercing, so the clips are given directly.
@@ -383,33 +517,40 @@ local AnimationConfig = {
 			Parry = "Tank_Parry_Full", -- once over the guard loop when a parry lands (upper body)
 			Combo = {
 				-- the default pick; TwoHeavy has no clips yet, so it falls back
-				ThreeAlternating = {
-					{ Full = "Tank_Combo1_Full", WindupEnd = 0.2, ActiveEnd = 0.3 }, -- 0.20 / 0.10 / 0.20
-					{ Full = "Tank_Combo2_Full", WindupEnd = 0.2, ActiveEnd = 0.3 }, -- 0.20 / 0.10 / 0.20
-					{ Full = "Tank_Combo3_Full", WindupEnd = 0.35, ActiveEnd = 0.45 }, -- 0.35 / 0.10 / 0.35, knockdown
+				ThreeAlternating = { -- TN1
+					{ Sample = "Tank_TN1", Hit = 1, EndAt = 2 },
+					{ Sample = "Tank_TN1", Hit = 2, EndAt = 3 },
+					{ Sample = "Tank_TN1", Hit = 3 },
 				},
 			} :: { [string]: { AttackAnim } },
 			-- The Tank's other attacks have their own action ids (TankEarthBreaker, TankHook,
 			-- TankThrow, the class skills ClassTank*), not the generic Special / Charge.
 			ByAction = {
 				TankEarthBreaker = {
-					Pick = "EarthBreaker", -- "Leap" has no clip yet: that variant falls back
+					Pick = "EarthBreaker",
 					ByChoice = {
-						InPlace = { Full = "Tank_EarthBreaker_Release_Full", WindupEnd = 0.15, ActiveEnd = 0.25 },
+						-- the TN4 sample's leap is vertical, in the clip (its root barely moves): InPlace
+						InPlace = { Sample = "Tank_TN4", Hit = 1, FromWindup = true, Charge = "Tank_TN4_Charge" },
+						Leap = { Sample = "Tank_TN4", Hit = 1, FromWindup = true, Charge = "Tank_TN4_Charge" },
 					} :: { [string]: AttackAnim },
 				},
-				TankHook = { Full = "Tank_Hook_Full", WindupEnd = 0.3, ActiveEnd = 0.4 }, -- 0.30 / 0.10 / 0.30
+				-- ARI's sample moves (picked style C); the _Full clips stay registered in AssetIds
+				TankHook = { Sample = "Tank_TN5", Hit = 1, EndAt = 2 }, -- TN5 holds the hook, then the throw
 				-- Active here is the flight (Throw.Seconds 0.4), not a 0.1 contact: 0.10 / 0.40 / 0.40
-				TankThrow = { Full = "Tank_Throw_Full", WindupEnd = 0.1, ActiveEnd = 0.5 },
-				ClassTankQuake = { Full = "Tank_Skill_QuakeStomp_Full", WindupEnd = 0.35, ActiveEnd = 0.45 },
-				ClassTankBulwark = { Full = "Tank_Skill_IronBulwark_Full", WindupEnd = 0.15, ActiveEnd = 0.2 },
-				ClassTankTitan = { Full = "Tank_Skill_TitanSlam_Full", WindupEnd = 0.55, ActiveEnd = 0.65 },
+				TankThrow = { Sample = "Tank_TN5", Hit = 2 },
+				ClassTankQuake = { Sample = "Tank_TN6", Hit = 1 },
+				ClassTankBulwark = { Sample = "Tank_TN7", Hit = 1 },
+				ClassTankTitan = { Sample = "Tank_TN8", Hit = 1 },
 			} :: { [string]: ActionAnim },
 			States = {
 				Charging = {
 					Pick = "EarthBreaker",
 					ByChoice = {
 						InPlace = {
+							Enter = "Tank_EarthBreaker_ChargeStart",
+							Loop = "Tank_EarthBreaker_ChargeHold",
+						},
+						Leap = {
 							Enter = "Tank_EarthBreaker_ChargeStart",
 							Loop = "Tank_EarthBreaker_ChargeHold",
 						},

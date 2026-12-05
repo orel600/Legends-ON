@@ -69,7 +69,7 @@ export type Effects = {
 	HealPerHit: { Amount: number, CapPerCast: number }?,
 	Pulses: { Count: number, Interval: number, Radius: number, Damage: number }?,
 	Lashes: { Times: { number }, Radius: number, Damage: number }?,
-	Pull: { Studs: number }?,
+	Pull: { Studs: number, NotActive: boolean? }?,
 	CoreBonus: { Radius: number, Multiplier: number }?,
 	Burn: { Ticks: number, Interval: number, Damage: number }?,
 	Status: { Status: string, Seconds: number }?,
@@ -161,7 +161,9 @@ local Skills: { SkillDef } = {
 		Color = Color3.fromRGB(255, 120, 40),
 		Action = {
 			DisplayName = "Titan Slam",
-			Windup = 0.55,
+			-- Orel 12-04 ("the jump is disappointing too"): a higher leap with hang time. +0.15 windup,
+			-- within the L30 long-cooldown cap (clip-hit-timing.md: +0.15 max, cooldown >= 15 s).
+			Windup = 0.7,
 			Active = 0.1,
 			Recovery = 0.45,
 			Cooldown = 18,
@@ -173,9 +175,20 @@ local Skills: { SkillDef } = {
 			Shape = { Kind = "AreaBox", Size = Vector3.new(20, 10, 20) },
 			Guardable = true,
 			LockOn = false,
-			Movement = { Kind = "Leap", Distance = 16, Duration = 0.45, Height = 7, StartDelay = 0.05 },
+			-- CombatantPadding -1: QUINN 12-04, the default 2 stopped the leap 9.9 studs into a 16-stud
+			-- target (the cast meets the target's front ~4 studs before its centre); now it lands against
+			-- them (~13 studs, bodies touching), never inside their collider.
+			Movement = {
+				Kind = "Leap",
+				Distance = 16,
+				Duration = 0.6,
+				Height = 10,
+				StartDelay = 0.08,
+				Hang = 3.5,
+				CombatantPadding = -1,
+			},
 			Knockdown = 1.0,
-			TellSeconds = 0.55,
+			TellSeconds = 0.7,
 		},
 		Effects = {
 			VsExposed = { Multiplier = 1.5 },
@@ -337,7 +350,7 @@ local Skills: { SkillDef } = {
 		Color = Color3.fromRGB(140, 230, 255),
 		Action = {
 			DisplayName = "Arrow Storm",
-			Windup = 0.3,
+			Windup = 0.45, -- L30 telegraph (+0.15, option d, clip-hit-timing.md)
 			Active = 0.1,
 			Recovery = 0.35,
 			Cooldown = 18,
@@ -405,8 +418,40 @@ local Skills: { SkillDef } = {
 			MoveSpeedMultiplier = 0.4,
 		},
 		Effects = {
-			Pull = { Studs = 3 },
+			-- per pulse (AreaPulses.Pulses = 5); NotActive: Idle, Windup and Recovery targets are pulled,
+			-- never one in its own Active (DANA 12-04)
+			Pull = { Studs = 3, NotActive = true },
 			Status = { Status = "Slowed", Seconds = 0.6 },
+		},
+	},
+	-- MG9 Rune Prison (coordinator 12-05: a 4th pickable Mage skill, in the Skills-screen pool next to
+	-- Gravity Well; no new button, kit A stays 5). No DANA numbers for MG9 in docs/concept: mirrors the
+	-- other L15 Mage skill (Gravity Well: cooldown 14, ~20 damage over its pulses, not guardable). Six
+	-- pulses on the sample's six rune strikes (MageFXData MG9 hits 1.0 -> 3.75 s), each re-roots.
+	{
+		Id = "ClassMagePrison",
+		Class = "Mage",
+		Level = 15,
+		DisplayName = "Rune Prison",
+		Icon = "🔷",
+		Description = "A cage of frost runes: monsters inside are rooted in place and chipped.",
+		Color = Color3.fromRGB(150, 220, 255),
+		Action = {
+			DisplayName = "Rune Prison",
+			Windup = 0.3,
+			Active = 0.05,
+			Recovery = 0.3,
+			Cooldown = 14,
+			Damage = 3, -- per pulse: 18 over 6 (Gravity Well: 4 x 5 = 20)
+			Range = 16,
+			MaxTargets = 8,
+			AreaPulses = { Range = 16, Radius = 6, Delay = 0.3, Pulses = 6, Interval = 0.55, ToNearest = true },
+			Guardable = false,
+			LockOn = false,
+			MoveSpeedMultiplier = 0.4,
+		},
+		Effects = {
+			Status = { Status = "Rooted", Seconds = 0.7 }, -- per pulse, so held for the prison's ~3 s
 		},
 	},
 	{
@@ -419,7 +464,7 @@ local Skills: { SkillDef } = {
 		Color = Color3.fromRGB(255, 110, 40),
 		Action = {
 			DisplayName = "Meteor",
-			Windup = 0.35,
+			Windup = 0.5, -- L30 telegraph (+0.15, option d, clip-hit-timing.md)
 			Active = 0.05,
 			Recovery = 0.35,
 			Cooldown = 20,
@@ -508,7 +553,7 @@ local Skills: { SkillDef } = {
 		Color = Color3.fromRGB(255, 40, 70),
 		Action = {
 			DisplayName = "Death Mark",
-			Windup = 0.3,
+			Windup = 0.45, -- L30 telegraph (+0.15, option d, clip-hit-timing.md)
 			Active = 0.05,
 			Recovery = 0.3,
 			Cooldown = 16,

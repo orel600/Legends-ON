@@ -76,6 +76,17 @@ local function refresh()
 	end
 end
 
+-- How many creature rims are on screen now (CharacterOutline takes what is left of the budget).
+function CreatureRim.count(): number
+	local n = 0
+	for _, highlight in rims do
+		if highlight.Parent then
+			n += 1
+		end
+	end
+	return n
+end
+
 function CreatureRim.start()
 	task.spawn(function()
 		while true do

@@ -4,6 +4,7 @@
 -- Menus style (1.12): dark oak panels, gold trim, serif text, jewel buttons. New menus use
 -- UiKit.window + UiKit.button + UiKit.inset; every UiKit.panel already gets the trim.
 
+local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
@@ -16,6 +17,19 @@ local Settings = require(script.Parent.Settings)
 local Theme = UiConfig.Theme
 
 local UiKit = {}
+
+-- UI sounds come from MusicDirector, which UiKit must not require (it loads the whole audio side);
+-- ButtonFeel.start plugs it in here. Until then the kit is silent.
+local soundHook: ((name: string) -> ())? = nil
+function UiKit.setSoundHook(hook: (name: string) -> ())
+	soundHook = hook
+end
+local function playUi(name: string)
+	local hook = soundHook
+	if hook then
+		hook(name)
+	end
+end
 
 -- Every widget's top frame has one UIScale = fit (screen size x the UI size setting) x pop.
 type Scaled = { ui: UIScale, pop: NumberValue }
@@ -52,6 +66,17 @@ function UiKit.isTouch(): boolean
 end
 
 -- A small screen (phone): widgets move away from the touch buttons.
+-- A button height (or width) in design px that still comes out at least
+-- UiConfig.ButtonFeel.MinTapPx real pixels after the screen fit (phones fit menus down to ~0.75,
+-- so a 38 px row button drew 28 px: phone audit 4.12). PC keeps `designPx`.
+function UiKit.minTap(designPx: number): number
+	local scale = Settings.uiScale()
+	if scale <= 0 then
+		return designPx
+	end
+	return math.max(designPx, math.ceil(UiConfig.ButtonFeel.MinTapPx / scale))
+end
+
 function UiKit.compact(): boolean
 	local camera = workspace.CurrentCamera
 	if not camera then
@@ -191,6 +216,7 @@ function UiKit.style(b: GuiButton, style: ButtonStyle)
 	b.BackgroundColor3 = Theme.Buttons[style] or Theme.Buttons.Plain
 	b.BackgroundTransparency = 0
 	b.AutoButtonColor = style ~= "Off"
+	b:SetAttribute("UiOff", style == "Off") -- ButtonFeel: a tap on it shakes "no" instead of pressing
 	if b:IsA("TextButton") then
 		b.TextColor3 = if style == "Gold" then Theme.Ink elseif style == "Off" then Theme.MutedText else Theme.TextColor
 		b.TextStrokeTransparency = if style == "Gold" then 1 else 0.6
@@ -313,7 +339,9 @@ function UiKit.scalerWithValue(parent: GuiObject, noFit: boolean?): (Scaler, Num
 	ui.Name = "Fit"
 	ui.Parent = parent
 	local popValue = Instance.new("NumberValue")
+	popValue.Name = "PopValue" -- ButtonFeel squishes a button that owns a scaler through this
 	popValue.Value = 1
+	popValue.Parent = ui
 	if noFit then
 		ui.Name = "Pop"
 		popValue.Changed:Connect(function(value: number)
@@ -341,9 +369,66 @@ export type WindowOptions = {
 	gem: Color3?, -- corner gem colour (default ruby)
 	name: string?, -- default "Panel" (HudVisibility looks for it)
 	fit: boolean?, -- false: keep its pixel size (it sizes itself to the screen); still pops
+	blur: boolean?, -- true: the world behind softly blurs while it is open (big menus only)
 }
 type WindowState = { pop: NumberValue, closing: number }
 local windows: { [GuiObject]: WindowState } = {}
+
+-- Menu blur (Kat's UI research 4.12: top games blur the world behind an open menu so the menu reads
+-- first). One BlurEffect for all menus; a light check every few frames keeps it right however a
+-- menu was closed (UiKit.hide, Visible = false, its ScreenGui disabled or destroyed).
+local blurMenus: { [GuiObject]: boolean } = {}
+local blurStarted = false
+local function menuShowing(frame: GuiObject): boolean
+	if not frame.Visible or not frame:IsDescendantOf(game) then
+		return false
+	end
+	local gui = frame:FindFirstAncestorOfClass("ScreenGui")
+	return gui ~= nil and gui.Enabled
+end
+local function startBlur()
+	if blurStarted then
+		return
+	end
+	blurStarted = true
+	local look = UiConfig.MenuBlur
+	local blur = Instance.new("BlurEffect")
+	blur.Name = "MenuBlur"
+	blur.Size = 0
+	blur.Enabled = false
+	blur.Parent = Lighting
+	local on = false
+	task.spawn(function()
+		while true do
+			task.wait(look.CheckSeconds)
+			local want = false
+			for frame in blurMenus do
+				if frame.Parent == nil then -- destroyed
+					blurMenus[frame] = nil
+				elseif menuShowing(frame) then
+					want = true
+				end
+			end
+			if want ~= on then
+				on = want
+				if want then
+					blur.Enabled = true
+				end
+				local tween = TweenService:Create(
+					blur,
+					TweenInfo.new(if want then look.InSeconds else look.OutSeconds, Enum.EasingStyle.Quad),
+					{ Size = if want then look.Size else 0 }
+				)
+				tween.Completed:Connect(function()
+					if not on then
+						blur.Enabled = false
+					end
+				end)
+				tween:Play()
+			end
+		end
+	end)
+end
 
 -- A big menu: a panel with an inner bronze line, corner gems, an optional title plaque and close
 -- gem, fitted to the screen, and a small pop each time it becomes Visible. Close it with
@@ -442,11 +527,16 @@ function UiKit.window(
 			closeStroke.Transparency = 0
 		end
 		close.Activated:Connect(onClose)
+		UiKit.tapPad(close, onClose) -- 28 px on phones (audit 4.12): a 44 px hit area, same look
 	end
 
 	local scaler, pop = UiKit.scalerWithValue(frame, opts.fit == false)
 	local state: WindowState = { pop = pop, closing = 0 }
 	windows[frame] = state
+	if opts.blur then
+		blurMenus[frame] = true
+		startBlur()
+	end
 	frame:GetPropertyChangedSignal("Visible"):Connect(function()
 		if frame.Visible then
 			state.closing += 1
@@ -466,6 +556,7 @@ function UiKit.hide(frame: GuiObject)
 	state.closing += 1
 	local token = state.closing
 	local look = Theme.Window
+	playUi("Close")
 	local tween = TweenService:Create(
 		state.pop,
 		TweenInfo.new(look.CloseSeconds, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
@@ -478,6 +569,52 @@ function UiKit.hide(frame: GuiObject)
 		end
 	end)
 	tween:Play()
+end
+
+-- A small HUD button can stay small on screen and still be easy to hit (phone audit 4.12: the
+-- quest chip, compass strip and XP bar were only 22 px high). Adds an invisible pad centred on
+-- `target` that grows past it until its shorter side is at least UiConfig.ButtonFeel.MinTapPx
+-- real pixels (every UIScale above it counted), and runs onTap when it is tapped. A tap squishes
+-- feelOn (default: target), so an invisible button can squish the bar it covers.
+function UiKit.tapPad(target: GuiObject, onTap: () -> (), feelOn: GuiObject?): TextButton
+	local pad = Instance.new("TextButton")
+	pad.Name = "TapPad"
+	pad.BackgroundTransparency = 1
+	pad.Text = ""
+	pad.AnchorPoint = Vector2.new(0.5, 0.5)
+	pad.Position = UDim2.fromScale(0.5, 0.5)
+	pad.Size = UDim2.fromScale(1, 1)
+	pad.ZIndex = target.ZIndex + 10
+	-- ButtonFeel: a press on the pad squishes (and sounds) the target, not the invisible pad.
+	local feelTarget = Instance.new("ObjectValue")
+	feelTarget.Name = "FeelTarget"
+	feelTarget.Value = feelOn or target
+	feelTarget.Parent = pad
+	pad.Parent = target
+	local minPx = UiConfig.ButtonFeel.MinTapPx
+	local margin = UiConfig.ButtonFeel.PadMarginPx
+	local function fit()
+		local scale = 1
+		local node: Instance? = target
+		while node and not node:IsA("ScreenGui") do
+			local ui = node:FindFirstChildOfClass("UIScale")
+			if ui then
+				scale *= ui.Scale
+			end
+			node = node.Parent
+		end
+		if scale <= 0 then
+			return
+		end
+		local size = target.AbsoluteSize
+		local extraX = math.max(2 * margin, minPx - size.X)
+		local extraY = math.max(2 * margin, minPx - size.Y)
+		pad.Size = UDim2.new(1, extraX / scale, 1, extraY / scale)
+	end
+	target:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	fit()
+	pad.Activated:Connect(onTap)
+	return pad
 end
 
 -- "12,345"

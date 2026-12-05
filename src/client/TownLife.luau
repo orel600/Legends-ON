@@ -65,6 +65,7 @@ local function newChicken(parent: Instance, home: Vector3, wander: number, maxRa
 	local model = Instance.new("Model")
 	model.Name = "Chicken"
 	model.Parent = parent
+	CollectionService:AddTag(model, "Critter") -- a blob shadow under it (GroundShadows)
 	local feathers = if brown then Color3.fromRGB(168, 104, 60) else Color3.fromRGB(245, 242, 232)
 	local red = Color3.fromRGB(206, 40, 40)
 	local beak = Color3.fromRGB(240, 186, 60)

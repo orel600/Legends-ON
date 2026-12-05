@@ -25,7 +25,9 @@ local HeroPose = require(script.Parent.HeroPose)
 local CharacterAnimator = require(script.Parent.CharacterAnimator)
 local StormrendFX = require(script.Parent.StormrendFX)
 local MageSpellFX = require(script.Parent.MageSpellFX)
+local MageFX = require(script.Parent.VFX.MageFX)
 local WarriorFX = require(script.Parent.VFX.WarriorFX)
+local ArcherFX = require(script.Parent.VFX.ArcherFX)
 local HitMarkers = require(script.Parent.HitMarkers)
 
 local ClientConfig = CombatConfig.Client
@@ -271,6 +273,41 @@ local function damageNumber(model: Model, amount: number, killing: boolean?, cri
 	end
 	billboard.Parent = playerGui
 
+	local info = TweenInfo.new(ClientConfig.DamageNumberSeconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	TweenService:Create(billboard, info, {
+		StudsOffset = billboard.StudsOffset + Vector3.new(0, ClientConfig.DamageNumberRise, 0),
+	}):Play()
+	TweenService:Create(label, info, { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+	task.delay(ClientConfig.DamageNumberSeconds, function()
+		billboard:Destroy()
+	end)
+end
+
+-- Nir 4.12: a monster running home after its leash shrugs off hits; a grey "Evade" rises instead
+-- of a number, so the player sees why the hit did nothing.
+local function evadeText(model: Model)
+	local anchor = anchorOf(model)
+	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	if not anchor or not playerGui then
+		return
+	end
+	local look = UiConfig.DamageNumbers
+	local billboard = Instance.new("BillboardGui")
+	billboard.Name = "EvadeText"
+	billboard.Adornee = anchor
+	billboard.AlwaysOnTop = true
+	billboard.Size = UDim2.fromOffset(look.BaseSize.X * 1.6, look.BaseSize.Y * 0.8)
+	billboard.StudsOffset = Vector3.new((math.random() - 0.5) * 2, 2.5, 0)
+	local label = Instance.new("TextLabel")
+	label.BackgroundTransparency = 1
+	label.Size = UDim2.fromScale(1, 1)
+	label.Font = Enum.Font.GothamBlack
+	label.TextScaled = true
+	label.TextColor3 = Color3.fromRGB(205, 210, 220)
+	label.TextStrokeTransparency = 0.3
+	label.Text = "Evade"
+	label.Parent = billboard
+	billboard.Parent = playerGui
 	local info = TweenInfo.new(ClientConfig.DamageNumberSeconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 	TweenService:Create(billboard, info, {
 		StudsOffset = billboard.StudsOffset + Vector3.new(0, ClientConfig.DamageNumberRise, 0),
@@ -595,6 +632,9 @@ local function drawArea(payload: { [string]: any })
 	if MageSpellFX.drawsArea(payload) then
 		return -- the Cold Burst has its own look
 	end
+	if MageFX.owns(payload.attacker, payload.actionId) then
+		return -- MageFX draws the Mage's picked areas (MG7 well, MG8 meteor): no pre-toolkit flat disc
+	end
 	local position, radius, duration = payload.position, payload.radius, payload.duration
 	if typeof(position) ~= "Vector3" or type(radius) ~= "number" or type(duration) ~= "number" then
 		return
@@ -628,7 +668,9 @@ function CombatFeedback.start()
 			return
 		end
 		if kind == "Projectile" then
-			drawProjectile(payload)
+			if not ArcherFX.ownsProjectile(payload) then -- ArcherFX draws the picked arrow B
+				drawProjectile(payload)
+			end
 			return
 		elseif kind == "ProjectileEnd" then
 			local arrow = if type(payload.id) == "number" then arrows[payload.id] else nil
@@ -649,7 +691,15 @@ function CombatFeedback.start()
 			end
 			return
 		elseif kind == "AreaMarker" then
-			drawArea(payload)
+			if not ArcherFX.drawsArea(payload) then -- ArcherFX draws the arrow rain (AR4)
+				drawArea(payload)
+			end
+			return
+		elseif kind == "Evaded" then
+			local target = payload.target
+			if typeof(target) == "Instance" and target:IsA("Model") then
+				evadeText(target)
+			end
 			return
 		end
 		if kind == "AttackStarted" then
@@ -682,7 +732,8 @@ function CombatFeedback.start()
 		local target = payload.target
 		local amount = payload.amount
 		if typeof(target) == "Instance" and target:IsA("Model") and type(amount) == "number" then
-			if not WarriorFX.ownsFlash(payload) then -- (by or on a Warrior: WarriorHitFlash only)
+			-- (by or on a Warrior: WarriorHitFlash only; an Archer's picked hits: ArcherFX's toon impact only)
+			if not WarriorFX.ownsFlash(payload) and not ArcherFX.ownsHit(payload) then
 				HeroPose.atImpact(payload, function()
 					flash(target) -- with the blade, not at the end of the windup (HeroPose.ImpactAt)
 				end)
@@ -709,6 +760,7 @@ function CombatFeedback.start()
 				type(actionId) == "string"
 				and string.sub(actionId, 1, 6) == "Archer"
 				and not payload.lingering
+				and not ArcherFX.ownsHit(payload) -- ArcherFX plays the picked impact
 				and typeof(attacker) == "Instance"
 				and attacker:IsA("Model")
 			then

@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local SkillSlots = require(ReplicatedStorage.Shared.Combat.SkillSlots)
+local AssassinFX = require(script.Parent.VFX.AssassinFX)
 
 local AssassinSmokeFX = {}
 
@@ -158,6 +159,15 @@ function AssassinSmokeFX.onArea(payload: { [string]: any })
 	if typeof(at) ~= "Vector3" or type(radius) ~= "number" or type(seconds) ~= "number" then
 		return
 	end
+	local caster = payload.caster
+	if AssassinFX.owns(caster, "AssassinSmoke") then
+		-- AS3 C (flashbang) is AssassinFX's recorded clip: no smoke cloud here, only the ghosting
+		if typeof(caster) == "Instance" and caster:IsA("Model") then
+			task.defer(watchGhost, caster)
+			task.delay(0.15, watchGhost, caster)
+		end
+		return
+	end
 	local part, holder = emitterPart(at, radius)
 	local burst = smoke(holder, NumberRange.new(radius * 1.2, radius * 2.2), 5, 1.6)
 	burst:Emit(PUFF)
@@ -173,7 +183,6 @@ function AssassinSmokeFX.onArea(payload: { [string]: any })
 		linger.Enabled = false
 	end)
 	Debris:AddItem(part, seconds + 2)
-	local caster = payload.caster
 	if typeof(caster) == "Instance" and caster:IsA("Model") then
 		task.defer(watchGhost, caster) -- the status attribute replicates with (or right after) the marker
 		task.delay(0.15, watchGhost, caster)
@@ -200,7 +209,7 @@ function AssassinSmokeFX.start()
 				if character.Parent then
 					clearGhost(character, GHOST)
 					local root = character:FindFirstChild("HumanoidRootPart")
-					if root and root:IsA("BasePart") then
+					if root and root:IsA("BasePart") and not AssassinFX.owns(character, "AssassinSmoke") then
 						puff(root.Position - Vector3.new(0, 1.5, 0))
 					end
 				end

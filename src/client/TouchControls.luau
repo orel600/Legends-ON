@@ -21,6 +21,7 @@ local TouchControls = {}
 
 local function makeButton(spec: ControlsConfig.TouchButton, parent: Instance): TextButton
 	local button = Instance.new("TextButton")
+	button:SetAttribute("NoFeel", true) -- its own pressed look (setPressed); ButtonFeel leaves it alone
 	button.Name = spec.Intent
 	button.AnchorPoint = Vector2.new(0.5, 0.5)
 	-- Offset = the button's centre, measured from the bottom-right corner (the cluster's origin).

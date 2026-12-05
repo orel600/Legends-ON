@@ -38,6 +38,9 @@ export type Entry = {
 	-- stays in the list so that when someone does import it, it is still checked for class, pivot
 	-- and PrimaryPart (Validator) instead of being used unexamined.
 	Optional: boolean,
+	-- folders under ServerStorage looked in BEFORE Path (the game's own lookup order), e.g. the
+	-- Rojo-mapped { "ArmorSetTemplates", "Stormguard" } ahead of the Studio-only Models.ArmorSets
+	First: { string }?,
 }
 
 local ModelInventory = {}
@@ -185,18 +188,17 @@ local function build(): { Entry }
 			setsSeen[setName] = true
 			for _, itemName in set.Equip do
 				for _, piece in set.Items[itemName] or {} do
-					table.insert(
-						list,
-						entry(
-							{ ArmorSetConfig.Folder, setName },
-							piece.Model,
-							`armour piece {itemName}/{piece.Model} of set {setName} ({kit})`,
-							"that piece is simply not worn",
-							false,
-							false,
-							true
-						)
+					local item = entry(
+						{ ArmorSetConfig.Folder, setName },
+						piece.Model,
+						`armour piece {itemName}/{piece.Model} of set {setName} ({kit})`,
+						"that piece is simply not worn",
+						false,
+						false,
+						true
 					)
+					item.First = { ArmorSetConfig.TemplatesFolder, setName } -- (ArmorMount's order)
+					table.insert(list, item)
 				end
 			end
 		end
@@ -232,10 +234,20 @@ function ModelInventory.expected(): { Entry }
 	return list
 end
 
--- "ServerStorage.Models.Characters.TankRig"
+local function under(root: Instance?, folders: { string }, name: string): Instance?
+	local current = root
+	for _, folder in folders do
+		current = if current then current:FindFirstChild(folder) else nil
+	end
+	return if current then current:FindFirstChild(name) else nil
+end
+
+-- "ServerStorage.Models.Characters.TankRig" (or the First path, when the item is found there)
 function ModelInventory.pathText(item: Entry): string
-	local parts = { "ServerStorage", ModelSwapConfig.RootFolder }
-	for _, name in item.Path do
+	local first = item.First
+	local inFirst = first ~= nil and under(ServerStorage, first, item.Name) ~= nil
+	local parts = if inFirst then { "ServerStorage" } else { "ServerStorage", ModelSwapConfig.RootFolder }
+	for _, name in (if inFirst and first then first else item.Path) do
 		table.insert(parts, name)
 	end
 	table.insert(parts, item.Name)
@@ -244,11 +256,8 @@ end
 
 -- The instance at that path, whatever its class (nil = nothing there).
 function ModelInventory.instance(item: Entry): Instance?
-	local current: Instance? = ServerStorage:FindFirstChild(ModelSwapConfig.RootFolder)
-	for _, name in item.Path do
-		current = if current then current:FindFirstChild(name) else nil
-	end
-	return if current then current:FindFirstChild(item.Name) else nil
+	local found = if item.First then under(ServerStorage, item.First, item.Name) else nil
+	return found or under(ServerStorage:FindFirstChild(ModelSwapConfig.RootFolder), item.Path, item.Name)
 end
 
 -- Is what we found something the game can actually use for this entry?

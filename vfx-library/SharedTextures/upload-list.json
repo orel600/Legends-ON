@@ -1,0 +1,12 @@
+{
+  "group": 1009357979,
+  "assetType": "Image",
+  "source": "tools/vfx-library/make_energy_textures.py (ours, procedural)",
+  "note": "After upload, put each image id into src/shared/Config/VFXLibraryConfig.luau Textures[<key>].Id as rbxassetid://<id>.",
+  "files": [
+    { "file": "vfx-library/SharedTextures/T_EnergyBurst_4x4.png", "key": "EnergyBurst" },
+    { "file": "vfx-library/SharedTextures/T_ToonSmoke_4x4.png", "key": "ToonSmoke" },
+    { "file": "vfx-library/SharedTextures/T_ImpactLines.png", "key": "ImpactLines" },
+    { "file": "vfx-library/SharedTextures/T_ToonRing.png", "key": "ToonRing" }
+  ]
+}
