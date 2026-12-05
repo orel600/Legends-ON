@@ -199,6 +199,10 @@ function ArcherFX.wrapFor(model: Instance?): Wrap
 	return wrap or Cfg.Wraps[Cfg.DefaultColorway]
 end
 
+-- the current tier's budgets (set by quality()); hero layers may use the reserved last share
+local budgetParts, budgetLive = 900, 800
+local heroLayer = false
+
 local function quality(): (number, boolean, boolean)
 	local phone = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 	local level = if phone then Cfg.AutomaticQualityPhone else Cfg.AutomaticQuality
@@ -210,10 +214,17 @@ local function quality(): (number, boolean, boolean)
 	end)
 	for _, tier in Cfg.Quality do
 		if level <= tier.Max then
+			budgetParts, budgetLive = tier.Parts, tier.Live
 			return tier.Scale, tier.Lights, tier.Extras
 		end
 	end
 	return 1, true, true
+end
+
+-- true when this layer may not add a part: low-priority layers stop short of the reserve
+local function partsFull(): boolean
+	local cap = if heroLayer then budgetParts else budgetParts * (1 - Cfg.Budget.Reserve)
+	return liveParts >= cap
 end
 
 local function rootOf(model: Instance?): BasePart?
@@ -338,7 +349,8 @@ type Burst = {
 
 local function emit(b: Burst, scale: number)
 	local n = math.floor(b.n * scale + 0.5)
-	if n <= 0 or liveParticles + n > Cfg.Budget.Live then
+	local liveCap = if heroLayer then budgetLive else budgetLive * (1 - Cfg.Budget.Reserve)
+	if n <= 0 or liveParticles + n > liveCap then
 		return
 	end
 	local holder = newPart(Color3.new(), false)
@@ -556,7 +568,7 @@ end
 
 -- one shell: the uploaded mesh, or a primitive that stands in (ellipsoid / disc / block)
 local function shell(kind: string, color: Color3, neon: boolean | string, rel: Vector3, alpha: number): Shell?
-	if liveParts >= Cfg.Budget.Parts then
+	if partsFull() then
 		return nil
 	end
 	local p = newPart(color, neon)
@@ -831,7 +843,7 @@ local function beam(S: Scene, p0: Vector3, p1: Vector3, w: number, a: number, co
 	S.nBeams += 1
 	local b = S.beams[S.nBeams]
 	if not b then
-		if liveParts >= Cfg.Budget.Parts then
+		if partsFull() then
 			return
 		end
 		local holder = newPart(Color3.new(), false)
@@ -890,7 +902,7 @@ local function sprite(S: Scene, texName: string, p: Vector3, size: number, a: nu
 	S.nSprites += 1
 	local sp = S.sprites[S.nSprites]
 	if not sp then
-		if liveParts >= Cfg.Budget.Parts then
+		if partsFull() then
 			return
 		end
 		local holder = newPart(Color3.new(), false)
@@ -923,7 +935,7 @@ local function decal(S: Scene, texName: string, p: Vector3, R: number, a: number
 	S.nDecals += 1
 	local d = S.decals[S.nDecals]
 	if not d then
-		if liveParts >= Cfg.Budget.Parts then
+		if partsFull() then
 			return
 		end
 		local part = newPart(Color3.new(), false)
@@ -953,7 +965,7 @@ end
 local function trail(S: Scene, key: string, a: Vector3, b: Vector3, alpha: number, life: number)
 	local tr = S.trails[key]
 	if not tr then
-		if liveParts >= Cfg.Budget.Parts then
+		if partsFull() then
 			return
 		end
 		local holder = newPart(Color3.new(), false)
@@ -1427,6 +1439,7 @@ local function hit(
 	-- the triangle confetti: 3D star bits (white, every third blue) that tumble out and land on the floor
 	debris(S, t0, pos, back + UP * 0.6, math.floor(16 * pn + 0.5), 9 * pw, 1.1, 0.12 * pw, #seed * 17 + 11, 1.2)
 	if age < 1 then
+		heroLayer = true -- the constellation keeps the reserved budget (phones drop other layers first)
 		local r = rng(#seed * 17 + 15)
 		local pts = {}
 		for i = 1, 7 do
@@ -1442,6 +1455,7 @@ local function hit(
 			bit(S, p, 0.16, S.s * 4, S.s * 3)
 			sprite(S, "StarStill", p, 0.9, a, S.wrap.Core)
 		end
+		heroLayer = false
 	end
 	if age < 1.2 then
 		pillar(S, g, 0.5 * pw * (1 - age / 1.2) + 0.1, 7, 0.55 * (1 - age / 1.2))
@@ -1733,7 +1747,7 @@ local function ghost(character: Model, wrap: Wrap)
 	end)
 	for i = 1, math.min(#parts, Cfg.Motion.MaxGhostParts) do
 		local src = parts[i]
-		if liveParts >= Cfg.Budget.Parts then
+		if partsFull() then
 			return
 		end
 		local ok, clone = pcall(function()
@@ -2026,10 +2040,12 @@ local function fxRain(S: Scene, s: number)
 	local sky = C0 + UP * 8
 	local sa = sm(0.6, 0.85, s) * (1 - sm(2.9, 3.4, s))
 	if sa > 0 then
+		heroLayer = true -- the sky portal is a hero layer
 		cone(S, sky + UP * 2.5, -UP, 3, 3.6 * k, sa * 0.8)
 		torus(S, sky, UP, 3.8 * k, sa)
 		torus(S, sky - UP * 0.6, UP, 2.6 * k, sa * 0.8)
 		sprite(S, "Glow", sky, 6 * k, 0.08 * sa * 4)
+		heroLayer = false
 	end
 	reticle(S, C0, sm(0.6, 0.8, s) * (1 - sm(2.9, 3.4, s)), 3.8 * k)
 	local det = 2.55
@@ -2092,8 +2108,10 @@ local function fxRain(S: Scene, s: number)
 	hit(S, det, C0 + UP * 1.6, 1.6, -UP, "det", true, nil)
 	local dk = clamp((s - det) / 0.55)
 	if dk > 0 and dk < 1 then
+		heroLayer = true -- the closing dome is a hero layer
 		torus(S, C0 + UP * 0.3, UP, lerp(1, 6.5, eo(dk)) * k, 1.3 * (1 - dk), nil, true)
 		cone(S, C0, UP, lerp(1, 5, eo(dk)), lerp(2, 5, eo(dk)) * k, 0.9 * (1 - dk))
+		heroLayer = false
 	end
 end
 

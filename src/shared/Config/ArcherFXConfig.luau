@@ -281,14 +281,18 @@ local ArcherFXConfig = {
 	-- graphics tiers (SavedQualityLevel; Automatic: phones count as AutomaticPhone)
 	AutomaticQuality = 6,
 	AutomaticQualityPhone = 3,
+	-- Live = particles in flight, Parts = every pooled volume shell, beam, sprite and decal. The low tier (phones)
+	-- holds the VFX library's phone cap (VFXLibraryConfig.Budget.ParticlesInFlight.Phone = 220). 260 parts on
+	-- PC ran out on multi-hit moves and cut the constellation / confetti / AR4 portal (QUINN 12-05).
 	Quality = {
-		{ Max = 3, Scale = 0.5, Lights = false, Extras = false }, -- low: half the particles and storm arrows, no lights
-		{ Max = 6, Scale = 0.75, Lights = true, Extras = true },
-		{ Max = 10, Scale = 1, Lights = true, Extras = true },
+		{ Max = 3, Scale = 0.5, Lights = false, Extras = false, Live = 220, Parts = 320 }, -- low / phones: half the particles and storm arrows, no lights
+		{ Max = 6, Scale = 0.75, Lights = true, Extras = true, Live = 500, Parts = 600 },
+		{ Max = 10, Scale = 1, Lights = true, Extras = true, Live = 800, Parts = 900 },
 	},
-	-- Parts covers every pooled volume shell, beam, sprite and decal. 260 ran out on multi-hit moves (AR1 finale,
-	-- AR4 waves, AR6 fan + ricochets), so the constellation / confetti / AR4 portal were cut (QUINN 12-05).
-	Budget = { Live = 800, Lights = 2, Parts = 900 },
+	-- Reserve: the last share of each budget is kept for the hero layers (the hit constellation, the AR4 sky
+	-- portal and detonation dome); everything else stops at (1 - Reserve) of the budget, so on a phone the
+	-- low-priority layers drop first.
+	Budget = { Lights = 2, Reserve = 0.25 },
 
 	-- MOTION layer (motion.js applyMotion, archer spec "acrobatic": strafe hops, slides, flips, spins, afterimages).
 	-- Applied on the root joint (R15 Root Motor6D C0, or the rigged body's LowerTorso bone) in the sample's
