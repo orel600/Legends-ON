@@ -360,6 +360,7 @@ local function emit(b: Burst, scale: number)
 	e.Drag = b.drag or 0
 	e.LightEmission = if b.kind == "Smoke" then 0 else (b.light or Cfg.Toon.ParticleLight)
 	e.LightInfluence = 0
+	e.Brightness = math.max(1, b.a or 1) -- the sample's a > 1 (white-hot sparks a: 2) brightens, never fades
 	local a = math.clamp(b.a or 1, 0, 1)
 	e.Transparency = NumberSequence.new({
 		NumberSequenceKeypoint.new(0, 1 - a),
@@ -676,9 +677,10 @@ local function recipe(kind: string, wrap: Wrap): { { any } }
 			{ "Bolt", wrap.Main, true, Vector3.one, band },
 			{ "Bolt", Cfg.Black, false, Vector3.new(0.55, 0.55, 0.8), 0.92 },
 		}
-	elseif kind == "Torus" then
+	elseif kind == "Torus" or kind == "TorusHot" then
+		-- torus(.., pl.main) or torus(.., pl.hot): the white-hot tori (reticle, landings, detonations)
 		return {
-			{ "Torus", wrap.Main, true, Vector3.one, band },
+			{ "Torus", if kind == "TorusHot" then wrap.Hot else wrap.Main, true, Vector3.one, band },
 			{ "TorusCore", Cfg.Black, false, Vector3.one, 0.9 },
 		}
 	elseif kind == "Cone" then
@@ -695,9 +697,9 @@ local function recipe(kind: string, wrap: Wrap): { { any } }
 		}
 	elseif kind == "Pillar" then
 		return { { "Pillar", wrap.Main, "ff", Vector3.one, 1 } }
-	elseif kind == "StarBit" then
-		-- the sample's star shards / confetti: white tetrahedra (pl.core)
-		return { { "StarBit", wrap.Core, true, Vector3.one, 1 } }
+	elseif kind == "StarBit" or kind == "StarBitMain" then
+		-- the sample's star shards / confetti: white tetrahedra (pl.core); every third debris shard is pl.main
+		return { { "StarBit", if kind == "StarBitMain" then wrap.Main else wrap.Core, true, Vector3.one, 1 } }
 	else -- toon cel volumes: band + black core
 		return {
 			{ kind, wrap.Main, true, Vector3.one, band },
@@ -767,11 +769,11 @@ end
 
 -- DRAW CALLS (the engine API, per frame) --
 
-local function torus(S: Scene, p: Vector3, normal: Vector3, R: number, a: number, spin: number?)
+local function torus(S: Scene, p: Vector3, normal: Vector3, R: number, a: number, spin: number?, hot: boolean?)
 	if a <= 0.01 or R <= 0.01 then
 		return
 	end
-	setVol(vol(S, "Torus"), alongZ(p, normal, spin), Vector3.one * R, a * 0.75)
+	setVol(vol(S, if hot then "TorusHot" else "Torus"), alongZ(p, normal, spin), Vector3.one * R, a * 0.75)
 end
 
 local function bolt(S: Scene, p: Vector3, dir: Vector3, len: number, rad: number, a: number)
@@ -803,11 +805,16 @@ local function sphere(S: Scene, p: Vector3, r: number, a: number)
 	setVol(vol(S, "Sphere"), CFrame.new(p), Vector3.one * r * 2, math.min(1, a))
 end
 
-local function bit(S: Scene, p: Vector3, s: number, rx: number, ry: number)
+local function bit(S: Scene, p: Vector3, s: number, rx: number, ry: number, main: boolean?)
 	if s <= 0.005 then
 		return
 	end
-	setVol(vol(S, "StarBit"), CFrame.new(p) * CFrame.Angles(rx, ry, rx * 0.7), Vector3.one * s, 1)
+	setVol(
+		vol(S, if main then "StarBitMain" else "StarBit"),
+		CFrame.new(p) * CFrame.Angles(rx, ry, rx * 0.7),
+		Vector3.one * s,
+		1
+	)
 end
 
 local function toon(S: Scene, kind: string, cf: CFrame, scale: Vector3, a: number)
@@ -1105,8 +1112,10 @@ local function crunch(S: Scene, t0: number, pos: Vector3, pw: number, seed: stri
 		life = 0.14,
 		s0 = 0.14,
 		s1 = 0.03,
-		col = S.wrap.Main,
+		col = S.wrap.Core, -- engine crunch(): #ffffff -> pl.core, a 2
+		col2 = S.wrap.Core,
 		kind = "Ember",
+		a = 2,
 	})
 	burst(S, seed .. "c2", t0, {
 		n = 6 * pn,
@@ -1129,7 +1138,7 @@ local function crunch(S: Scene, t0: number, pos: Vector3, pw: number, seed: stri
 	end
 	once(S, seed .. "cp", function()
 		contrastPulse(pos, pw)
-		flashLight(pos, S.wrap.Main, 16 * pw / 4, 14, 0.3)
+		flashLight(pos, S.wrap.Hot, 16 * pw / 4, 14, 0.3)
 		cameraKick(pos, pw, S.attacker)
 	end)
 end
@@ -1201,6 +1210,51 @@ local function toonHit(S: Scene, t0: number, pos: Vector3, big: boolean, toward:
 	end
 end
 
+-- tumbling star debris that lands (archer.js debris(), kind 'bit')
+local function debris(
+	S: Scene,
+	t0: number,
+	pos: Vector3,
+	dir: Vector3,
+	n: number,
+	speed: number,
+	life: number,
+	size: number,
+	seed: number,
+	spread: number?,
+	grav: number?
+)
+	local age = S.s - t0
+	if age < 0 or age > life then
+		return
+	end
+	local g = grav or -14
+	local r = rng(seed)
+	local base = unit(dir, UP)
+	local tmp = if math.abs(base.Y) < 0.9 then UP else Vector3.xAxis
+	local u = unit(tmp:Cross(base))
+	local w = base:Cross(u)
+	local floorY = ground(pos).Y + 0.08
+	for i = 1, math.floor(n * S.scale + 0.5) do
+		local th = r() * TAU
+		local ph = (spread or 1) * math.acos(1 - r() * 2 * 0.5)
+		local sp = speed * (0.45 + 0.8 * r())
+		local sz = size * (0.5 + 0.8 * r())
+		local sx, sy = r() * 9, r() * 9
+		local d = base * math.cos(ph) + u * (math.sin(ph) * math.cos(th)) + w * (math.sin(ph) * math.sin(th))
+		local drag = 1.2
+		local dd = (1 - math.exp(-drag * age)) / drag
+		local p = pos + d * sp * dd + UP * (0.5 * g * age * age)
+		local spin = age
+		if p.Y < floorY then
+			p = Vector3.new(p.X, floorY, p.Z)
+			spin = math.min(age, 0.5)
+		end
+		local k = age / life
+		bit(S, p, sz * (1 - sm(0.65, 1, k)), sx + spin * 9, sy + spin * 7, (i - 1) % 3 == 0)
+	end
+end
+
 -- release(): muzzle funnel + torus at the bow, flash, star burst, star bits
 local function release(S: Scene, t0: number, tip: Vector3, f: Vector3, pw: number, seed: string)
 	local age = S.s - t0
@@ -1219,7 +1273,7 @@ local function release(S: Scene, t0: number, tip: Vector3, f: Vector3, pw: numbe
 		life = 0.16,
 		s0 = 0.9 * pw,
 		s1 = 1.7 * pw,
-		col = S.wrap.Main,
+		col = S.wrap.Core, -- the string flash is white-hot (pl.core)
 		kind = "Flash",
 		a = 0.7,
 	})
@@ -1233,21 +1287,13 @@ local function release(S: Scene, t0: number, tip: Vector3, f: Vector3, pw: numbe
 		life = 0.45,
 		s0 = 0.45,
 		s1 = 0.1,
-		col = S.wrap.Main,
+		col = S.wrap.Core,
+		col2 = S.wrap.Main,
 		kind = "Star",
+		a = 1.1,
 	})
-	burst(S, seed .. "r3", t0, {
-		n = 5 * pw,
-		pos = tip,
-		dir = f + UP * 0.4,
-		spread = 0.6,
-		speed = 5,
-		grav = -9,
-		life = 0.6,
-		s0 = 0.1,
-		col = S.wrap.Main,
-		kind = "Ember",
-	})
+	-- the sample's release debris: star bits that tumble and land
+	debris(S, t0, tip, f + UP * 0.4, math.floor(5 * pw + 0.5), 5, 0.6, 0.1, #seed * 13 + 2, 0.6, -9)
 	once(S, seed .. "rl", function()
 		flashLight(tip, S.wrap.Main, 9 / 4, 10, 0.55)
 	end)
@@ -1378,19 +1424,8 @@ local function hit(
 		ring(S, g + UP * 0.06, lerp(0.4, 2.4 * pw, eo(rk)), 0.8 * (1 - rk))
 	end
 	-- starfall: star shards, a constellation cage snapping round the target, a light pillar, the star sigil
-	burst(S, seed .. "h2", t0, {
-		n = 16 * pn,
-		pos = pos,
-		dir = back + UP * 0.6,
-		spread = 1.2,
-		speed = 9 * pw,
-		drag = 1.2,
-		grav = -14,
-		life = 1.1,
-		s0 = 0.12 * pw,
-		col = S.wrap.Main,
-		kind = "Star",
-	})
+	-- the triangle confetti: 3D star bits (white, every third blue) that tumble out and land on the floor
+	debris(S, t0, pos, back + UP * 0.6, math.floor(16 * pn + 0.5), 9 * pw, 1.1, 0.12 * pw, #seed * 17 + 11, 1.2)
 	if age < 1 then
 		local r = rng(#seed * 17 + 15)
 		local pts = {}
@@ -1427,7 +1462,7 @@ local function mark(S: Scene, p: Vector3, a: number, seed: number)
 	end
 	local t = S.s
 	torus(S, p, Vector3.new(math.sin(t * 2 + seed), 1, math.cos(t * 2 + seed)), 0.75, a)
-	torus(S, p, Vector3.new(math.cos(t * 3), 0.3, math.sin(t * 3)), 0.6, a * 0.8)
+	torus(S, p, Vector3.new(math.cos(t * 3), 0.3, math.sin(t * 3)), 0.6, a * 0.8, nil, true)
 	bolt(S, p + UP * (0.9 + 0.15 * math.sin(t * 6)), -UP, 0.55, 0.22, a)
 	sprite(S, "Glow", p, 1.4, a * 0.4)
 end
@@ -1437,50 +1472,7 @@ local function reticle(S: Scene, p: Vector3, a: number, R: number)
 		return
 	end
 	decal(S, "StarSigil", Vector3.new(p.X, p.Y + 0.04, p.Z), R, a * 0.9, S.s * 0.8)
-	torus(S, Vector3.new(p.X, p.Y + 0.08, p.Z), UP, R * 1.05, a * 0.7)
-end
-
--- tumbling star debris that lands (archer.js debris(), kind 'bit')
-local function debris(
-	S: Scene,
-	t0: number,
-	pos: Vector3,
-	dir: Vector3,
-	n: number,
-	speed: number,
-	life: number,
-	size: number,
-	seed: number,
-	spread: number?
-)
-	local age = S.s - t0
-	if age < 0 or age > life then
-		return
-	end
-	local r = rng(seed)
-	local base = unit(dir, UP)
-	local tmp = if math.abs(base.Y) < 0.9 then UP else Vector3.xAxis
-	local u = unit(tmp:Cross(base))
-	local w = base:Cross(u)
-	local floorY = ground(pos).Y + 0.08
-	for _ = 1, math.floor(n * S.scale + 0.5) do
-		local th = r() * TAU
-		local ph = (spread or 1) * math.acos(1 - r() * 2 * 0.5)
-		local sp = speed * (0.45 + 0.8 * r())
-		local sz = size * (0.5 + 0.8 * r())
-		local sx, sy = r() * 9, r() * 9
-		local d = base * math.cos(ph) + u * (math.sin(ph) * math.cos(th)) + w * (math.sin(ph) * math.sin(th))
-		local drag = 1.2
-		local dd = (1 - math.exp(-drag * age)) / drag
-		local p = pos + d * sp * dd + UP * (0.5 * -14 * age * age)
-		local spin = age
-		if p.Y < floorY then
-			p = Vector3.new(p.X, floorY, p.Z)
-			spin = math.min(age, 0.5)
-		end
-		local k = age / life
-		bit(S, p, sz * (1 - sm(0.65, 1, k)), sx + spin * 9, sy + spin * 7)
-	end
+	torus(S, Vector3.new(p.X, p.Y + 0.08, p.Z), UP, R * 1.05, a * 0.7, nil, true)
 end
 
 -- THE ARCHER'S FRAME ------------------------------------------------------------------------------------------
@@ -2025,11 +2017,13 @@ local function fxRain(S: Scene, s: number)
 	local side = unit(UP:Cross(fdir))
 	-- the whole composition scales with the radius, heights too (a wide vortex at the sample's height sat
 	-- on the camera, QUINN 12-05)
+	-- the radius follows the zone, the heights stay the sample's: at 8 x k the portal sat above the game
+	-- camera's view and never showed (QUINN 12-05 AR4)
 	local function off(x: number, y: number, z: number): Vector3
-		return fdir * x * k + UP * y * k + side * z * k
+		return fdir * x * k + UP * y + side * z * k
 	end
 	flight(S, 0.32, 0.62, tip, C0 + off(-2, 11, 0), "sky")
-	local sky = C0 + UP * 8 * k
+	local sky = C0 + UP * 8
 	local sa = sm(0.6, 0.85, s) * (1 - sm(2.9, 3.4, s))
 	if sa > 0 then
 		cone(S, sky + UP * 2.5, -UP, 3, 3.6 * k, sa * 0.8)
@@ -2052,7 +2046,7 @@ local function fxRain(S: Scene, s: number)
 			table.insert(stakes, { land, tl, an })
 			local age = s - tl
 			if age > 0 and age < 0.35 then
-				torus(S, land + UP * 0.08, UP, lerp(0.1, 1, eo(age / 0.35)), 1 - age / 0.35)
+				torus(S, land + UP * 0.08, UP, lerp(0.1, 1, eo(age / 0.35)), 1 - age / 0.35, nil, true)
 			end
 			debris(S, tl, land + UP * 0.2, UP, 3, 5, 0.6, 0.1, i + wi * 31, 0.6)
 		end
@@ -2079,8 +2073,10 @@ local function fxRain(S: Scene, s: number)
 						life = 0.5,
 						s0 = 0.6,
 						s1 = 0.1,
-						col = S.wrap.Main,
+						col = S.wrap.Core,
+						col2 = S.wrap.Main,
 						kind = "Star",
+						a = 1.2,
 					})
 				end
 			end
@@ -2096,7 +2092,7 @@ local function fxRain(S: Scene, s: number)
 	hit(S, det, C0 + UP * 1.6, 1.6, -UP, "det", true, nil)
 	local dk = clamp((s - det) / 0.55)
 	if dk > 0 and dk < 1 then
-		torus(S, C0 + UP * 0.3, UP, lerp(1, 6.5, eo(dk)) * k, 1.3 * (1 - dk))
+		torus(S, C0 + UP * 0.3, UP, lerp(1, 6.5, eo(dk)) * k, 1.3 * (1 - dk), nil, true)
 		cone(S, C0, UP, lerp(1, 5, eo(dk)), lerp(2, 5, eo(dk)) * k, 0.9 * (1 - dk))
 	end
 end
@@ -2130,7 +2126,7 @@ local function fxLeap(S: Scene, s: number)
 	local age = s - 0.22
 	if age > 0 and age < 0.6 then
 		local k = age / 0.6
-		torus(S, ground(takeoff) + UP * 0.1, UP, lerp(0.4, 3.4, eo(k)), 1.2 * (1 - k))
+		torus(S, ground(takeoff) + UP * 0.1, UP, lerp(0.4, 3.4, eo(k)), 1.2 * (1 - k), nil, true)
 		cone(S, ground(takeoff), unit(fdir + UP * 0.5), lerp(0.5, 3, eo(k)), lerp(0.4, 1.8, eo(k)), 0.8 * (1 - k))
 		crunch(S, 0.22, takeoff, 0.6, "tk", fdir)
 	end
@@ -2152,7 +2148,7 @@ local function fxLeap(S: Scene, s: number)
 		local sp = s * 6
 		bit(S, g + UP * 0.6, 0.4 * ta, sp, sp * 0.7)
 		torus(S, g + UP * 0.6, Vector3.new(math.sin(sp), 1, math.cos(sp)), 0.7, ta)
-		torus(S, g + UP * 0.08, UP, 1.2 + 0.1 * math.sin(s * 10), ta * 0.9)
+		torus(S, g + UP * 0.08, UP, 1.2 + 0.1 * math.sin(s * 10), ta * 0.9, nil, true)
 		decal(S, "StarSigil", g + UP * 0.04, 1.4, ta, s)
 	end
 	-- the aerial shot at the apex, down at the nearest enemy's feet
@@ -2223,14 +2219,15 @@ local function fxFan(S: Scene, s: number)
 	local fk = sm(0.45, 0.62, s) * (1 - sm(2.2, 2.7, s))
 	if fk > 0 then
 		local g = ground(p0)
-		cone(
-			S,
-			g + UP * 0.15,
-			unit(flat(dir)),
-			math.min(range, 20) * 0.45 * 2,
-			4.2 * math.min(range, 20) / 9 * 0.45 * 2,
-			fk * 0.55
-		)
+		-- the sample's fresnel funnel (L 9, R 4.2) shows only its silhouette over the floor: two bright edge
+		-- lines from the apex to the mouth. A ForceField volume read as a blue wedge in daylight (QUINN 12-05),
+		-- so the edges are drawn as lines.
+		local fl = math.min(range, 20)
+		local fan = math.atan2(4.2, 9)
+		for _, sgn in { -1, 1 } do
+			local edge = CFrame.fromAxisAngle(UP, sgn * fan):VectorToWorldSpace(unit(flat(dir)))
+			beam(S, g + UP * 0.15, g + edge * fl * math.sqrt(9 * 9 + 4.2 * 4.2) / 9 + UP * 0.15, 0.18, fk * 0.55)
+		end
 		for li, lane in lanes do
 			-- the centre line is white-hot (pl.core), the others the set colour
 			beam(
@@ -2284,7 +2281,7 @@ local function fxMark(S: Scene, s: number)
 					life = 0.6,
 					s0 = 0.4,
 					s1 = 0.1,
-					col = S.wrap.Main,
+					col = S.wrap.Core,
 					kind = "Star",
 				})
 			end
@@ -2360,7 +2357,7 @@ local function fxStorm(S: Scene, s: number)
 		end
 		local age = s - tl
 		if age > 0 and age < 0.3 then
-			torus(S, land + UP * 0.08, UP, lerp(0.1, 0.9, eo(age / 0.3)), 1 - age / 0.3)
+			torus(S, land + UP * 0.08, UP, lerp(0.1, 0.9, eo(age / 0.3)), 1 - age / 0.3, nil, true)
 			burst(S, `sb{i}`, tl, {
 				n = 2,
 				pos = land + UP * 0.2,

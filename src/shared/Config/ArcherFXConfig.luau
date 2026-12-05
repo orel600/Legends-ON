@@ -286,7 +286,9 @@ local ArcherFXConfig = {
 		{ Max = 6, Scale = 0.75, Lights = true, Extras = true },
 		{ Max = 10, Scale = 1, Lights = true, Extras = true },
 	},
-	Budget = { Live = 220, Lights = 2, Parts = 260 },
+	-- Parts covers every pooled volume shell, beam, sprite and decal. 260 ran out on multi-hit moves (AR1 finale,
+	-- AR4 waves, AR6 fan + ricochets), so the constellation / confetti / AR4 portal were cut (QUINN 12-05).
+	Budget = { Live = 800, Lights = 2, Parts = 900 },
 
 	-- MOTION layer (motion.js applyMotion, archer spec "acrobatic": strafe hops, slides, flips, spins, afterimages).
 	-- Applied on the root joint (R15 Root Motor6D C0, or the rigged body's LowerTorso bone) in the sample's
