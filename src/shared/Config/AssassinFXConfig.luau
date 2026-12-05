@@ -27,6 +27,9 @@ local AssassinFXConfig = {
 	-- Which recording: "back" (behind the hero) when the camera looks along the hero's forward within
 	-- this dot, else "side" (the sample's own camera), mirrored when the hero faces screen-left.
 	BackViewDot = 0.6,
+	-- AS1: the hero starts the chain this far from the target's centre (the sample: 4.5 units), stepping
+	-- in over stab 1's windup when farther (at most MaxStuds; not under MinStuds). Local hero only.
+	Approach = { Studs = 5.2, MaxStuds = 4, MinStuds = 0.4 },
 	-- A move pinned "on the target" with no target in the payload looks for an enemy this far ahead.
 	TargetStuds = 14,
 	TargetCone = 0.3, -- min dot of (to target) with the forward
@@ -72,6 +75,12 @@ local AssassinFXConfig = {
 	Trails = { Width = 0.7, CoreWidth = 0.28, Lifetime = 0.12, Before = 0.14, After = 0.12 },
 	Glints = { Count = 6, Size = 0.35, Lifetime = 0.25, Speed = 3 },
 	BladeModels = { "BladeL", "BladeR" },
+	-- the daggers' own glow colours -> the set's (TwinHooksConfig.Colors: the cyan edges and the violet
+	-- runes / wraps are all Neon; the sample dagger's glow is one colour, the set's)
+	BladeRecolour = {
+		{ From = Color3.fromRGB(80, 232, 255), To = "Main" },
+		{ From = Color3.fromRGB(160, 75, 255), To = "Main" },
+	} :: { { From: Color3, To: string } },
 
 	-- Sound: the sample's chosen cues (AUDIO_SOURCES.md "Chosen versions"), split so they follow the game's
 	-- clip timing (Orel 4.12: slower, longer motions): the windup cue starts Windup.Lead seconds before the
@@ -79,15 +88,18 @@ local AssassinFXConfig = {
 	-- AS1: EVERY stab at the same gain (Orel's Warrior notes 4.12: each hit of a chain equally loud),
 	-- AS2: the stab, AS5: the ambush), as in the final mix. Leads and gains measured from the final mixes
 	-- (/mnt/project-files/sfx-picked/final/AS<n>.mp4) by cross-correlation.
-	Sound = { Volume = 0.9, Range = 80 },
+	-- RollOffMinDistance: full volume within it, so the camera's distance (and an escape that carries
+	-- the hero away) does not change a cue's loudness (QUINN 12-05: 12 dB spread in game).
+	Sound = { Volume = 0.9, Range = 80, FullVolumeStuds = 40 },
+	-- Gains: each hit cue's peak matched to its final mix's peak (the samples sit within 2 dB of each
+	-- other); each windup keeps its measured level against its hit.
 	Cues = {
-		AS1 = { Windup = { Lead = 0.295, Gain = 0.59 }, Hit = { Lead = -0.001, Gain = 0.71 } },
-		-- AS2 +8 dB (x2.5, QUINN 12-04: 4-12 dB under the rest of the set in game)
-		AS2 = { Windup = { Lead = 1.045, Gain = 1.1 }, Hit = { Lead = -0.001, Gain = 2.45 } },
-		AS3 = { Windup = { Lead = 0.315, Gain = 0.77 }, Hit = { Lead = 0.045, Gain = 1.08 } },
-		AS4 = { Windup = { Lead = 0.615, Gain = 0.92 }, Hit = { Lead = -0.165, Gain = 0.98 } },
-		AS5 = { Windup = { Lead = 0.015, Gain = 0.55 }, Hit = { Lead = 0.015, Gain = 0.64 } },
-		AS6 = { Windup = { Lead = 0.615, Gain = 0.32 }, Hit = { Lead = 0.202, Gain = 0.97 } },
+		AS1 = { Windup = { Lead = 0.295, Gain = 0.81 }, Hit = { Lead = -0.001, Gain = 0.98 } },
+		AS2 = { Windup = { Lead = 1.045, Gain = 0.45 }, Hit = { Lead = -0.001, Gain = 1.0 } },
+		AS3 = { Windup = { Lead = 0.315, Gain = 0.71 }, Hit = { Lead = 0.045, Gain = 1.0 } },
+		AS4 = { Windup = { Lead = 0.615, Gain = 0.89 }, Hit = { Lead = -0.165, Gain = 0.95 } },
+		AS5 = { Windup = { Lead = 0.015, Gain = 1.13 }, Hit = { Lead = 0.015, Gain = 1.32 } },
+		AS6 = { Windup = { Lead = 0.615, Gain = 0.26 }, Hit = { Lead = 0.202, Gain = 0.79 } },
 		AS7 = { Windup = { Lead = 0.745, Gain = 0.63 }, Hit = { Lead = 0.745, Gain = 0.92 } },
 	} :: { [string]: { Windup: { Lead: number, Gain: number }, Hit: { Lead: number, Gain: number } } },
 

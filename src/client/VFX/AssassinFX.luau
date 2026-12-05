@@ -68,6 +68,7 @@ local AssassinFX = {}
 local folder: Folder? = nil
 local clips: { Clip } = {}
 local active: { [Model]: { [string]: Clip } } = setmetatable({}, { __mode = "k" }) :: any
+local ambushUntil: { [Model]: number } = {} -- a Shadow Step's ambush window (os.clock)
 local hooked: { [Model]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local grade: ColorCorrectionEffect? = nil
 local cam = { zoom = 0, kick = 0, shake = 0, fovApplied = 0, camera = nil :: Camera? }
@@ -344,6 +345,8 @@ local function cue(move: string, kind: string, character: Model, toHit: number)
 		s.SoundId = `rbxassetid://{id}`
 		s.Volume = Cfg.Sound.Volume * info.Gain
 		s.RollOffMaxDistance = Cfg.Sound.Range
+		s.RollOffMinDistance = Cfg.Sound.FullVolumeStuds
+		s.RollOffMode = Enum.RollOffMode.InverseTapered
 		s.Parent = root
 		s.TimePosition = from
 		s:Play()
@@ -829,6 +832,43 @@ local function relevant(character: Model, ...: Instance?): boolean
 	return involvesLocal(character, ...) or (root ~= nil and near(root.Position, Cfg.MaxDistance))
 end
 
+-- The four stabs start at the sample's spacing: the local hero steps toward the target over stab 1's
+-- windup until its centre is Approach.Studs away (the sample's hero stands there, and its root path
+-- then carries it on through the chain; QUINN 12-05: the game hero stabbed the air from range + tolerance).
+local function approach(character: Model, target: Model?, seconds: number)
+	local player = Players.LocalPlayer
+	if not target or player.Character ~= character then
+		return
+	end
+	local root, aim = rootOf(character), rootOf(target)
+	if not root or not aim then
+		return
+	end
+	local flat = (aim.Position - root.Position) * Vector3.new(1, 0, 1)
+	local gap = flat.Magnitude - Cfg.Approach.Studs
+	if gap < Cfg.Approach.MinStuds then
+		return
+	end
+	local total = flat.Unit * math.min(gap, Cfg.Approach.MaxStuds)
+	local duration = math.max(seconds, 1 / 60)
+	local moved = 0
+	local connection: RBXScriptConnection
+	connection = RunService.PreSimulation:Connect(function(dt)
+		if not root.Parent then
+			connection:Disconnect()
+			return
+		end
+		local k = math.min(1, moved + dt / duration)
+		local eased = 1 - (1 - k) * (1 - k)
+		local before = 1 - (1 - moved) * (1 - moved)
+		root.CFrame += total * (eased - before)
+		moved = k
+		if k >= 1 then
+			connection:Disconnect()
+		end
+	end)
+end
+
 -- Runs a clip's clock so its sample time `hit` lands `lead` seconds from now (on the action's Active):
 -- the build-up from where the clip is now plays stretched or squeezed to fit, never faster than
 -- MaxCatchUp (beyond that the clip skips ahead), then the clip plays on at Pace from the hit.
@@ -880,6 +920,7 @@ local function onAttackStarted(payload: { [string]: any })
 		aimAt(c, at, lead)
 		if stab == 1 then
 			cue(move, "Windup", character, lead)
+			approach(character, target, lead)
 		end
 		-- every stab's hit, equally loud
 		cue(move, "Hit", character, lead)
@@ -907,10 +948,11 @@ local function onAttackStarted(payload: { [string]: any })
 		local c = startClip(move, character, target, 0)
 		if c then
 			aimAt(c, sync.Hit, lead)
+			-- the decoy fades where the sample's does (QUINN 12-05: it lingered ~3 s while waiting); the
+			-- ambush (the next direct hit within HoldSeconds) plays the sample's strike from AmbushFrom
 			c.limit = sync.HoldAt
-			c.hold = true
-			c.holdUntil = os.clock() + lead + (sync.HoldAt - sync.Hit) / Cfg.Pace + sync.HoldSeconds
 		end
+		ambushUntil[character] = os.clock() + lead + sync.HoldSeconds
 		cue(move, "Windup", character, lead)
 	else
 		local sync: any = (Cfg.Sync :: any)[move]
@@ -964,19 +1006,64 @@ local function onState(character: Model)
 	cue("AS2", "Windup", character, charge + grace + lead)
 end
 
+-- The daggers wear the set's colours, as the sample's dagger does (black core, glow edge in the set
+-- colour): the Twin Hooks' cyan edges and violet runes (all Neon) take the wrap's Main
+-- (QUINN 12-05: a cyan blade next to the crimson cuts). Only parts near those two colours change.
+local function recolourBlades(character: Model)
+	if not (Cfg.Enabled and complete("AS1") and isAssassin(character)) then
+		return
+	end
+	local wrap = AssassinFX.wrapFor(character)
+	for _, name in Cfg.BladeModels do
+		local model = character:FindFirstChild(name, true)
+		if not model then
+			continue
+		end
+		local parts = if model:IsA("BasePart") then { model :: Instance } else model:GetDescendants()
+		for _, d in parts do
+			if d:IsA("BasePart") then
+				for _, swap in Cfg.BladeRecolour do
+					local c, from = d.Color, swap.From
+					if math.abs(c.R - from.R) + math.abs(c.G - from.G) + math.abs(c.B - from.B) < 0.12 then
+						d.Color = if swap.To == "Main"
+							then wrap.Main
+							elseif swap.To == "Hot" then wrap.Hot
+							else Cfg.Black
+						break
+					end
+				end
+			end
+		end
+	end
+end
+
 local function hookCharacter(character: Model)
 	if hooked[character] then
 		return
 	end
 	hooked[character] = true
+	recolourBlades(character)
+	local recolouring = false
+	local blades = character.DescendantAdded:Connect(function(d)
+		if recolouring or not table.find(Cfg.BladeModels, d.Name) then
+			return
+		end
+		recolouring = true
+		task.defer(function()
+			recolouring = false
+			recolourBlades(character)
+		end)
+	end)
 	local conn = character:GetAttributeChangedSignal(CombatConfig.ActionStateAttribute):Connect(function()
 		onState(character)
 	end)
 	character.AncestryChanged:Connect(function(_, parent)
 		if parent == nil then
 			conn:Disconnect()
+			blades:Disconnect()
 			hooked[character] = nil
 			active[character] = nil
+			ambushUntil[character] = nil
 		end
 	end)
 end
@@ -992,20 +1079,20 @@ local function onHit(payload: { [string]: any })
 	if not relevant(attacker, if typeof(target) == "Instance" then target else nil) then
 		return
 	end
-	-- Shadow Step: the next direct hit is the ambush; the waiting afterimage strikes with it
-	local held = active[attacker] and active[attacker].AS5
-	if held and held.alive and held.hold and payload.actionId ~= "ClassAssassinStep" then
-		local sync = Cfg.Sync.AS5
-		local at = if typeof(target) == "Instance" and target:IsA("Model") then rootOf(target) else nil
-		if at then
-			held.holder.CFrame = CFrame.new(ground(at.Position))
+	-- Shadow Step: the next direct hit within HoldSeconds is the ambush: the sample's strike plays on it
+	local waitUntil = ambushUntil[attacker]
+	if waitUntil and payload.actionId ~= "ClassAssassinStep" then
+		ambushUntil[attacker] = nil
+		if os.clock() <= waitUntil then
+			local victim = if typeof(target) == "Instance" and target:IsA("Model") then target else nil
+			local c = startClip("AS5", attacker, victim, Cfg.Sync.AS5.AmbushFrom)
+			if c then
+				c.rate = Cfg.Pace
+			end
+			cue("AS5", "Hit", attacker, 0)
+			hitStop(true, attacker, target)
+			return
 		end
-		held.t = sync.AmbushFrom
-		held.limit = nil
-		held.hold = false
-		cue("AS5", "Hit", attacker, 0)
-		hitStop(true, attacker, target)
-		return
 	end
 	if not AssassinFX.ownsHit(payload) then
 		return

@@ -99,9 +99,18 @@ end
 local ghosts: { [Model]: number } = {}
 local saved: { [Model]: { [Instance]: number } } = {}
 
+-- How hidden the vanished hero is: AS3 C (AssassinFX) hides the hero completely, as its sample does
+-- (QUINN 12-05: the see-through hero is a difference); the old look keeps the ghost.
+local function ghostAmount(character: Model): number
+	return if AssassinFX.owns(character, "AssassinSmoke") then 1 else GHOST
+end
+
 local function ghostable(character: Model, d: Instance): boolean
 	if not ((d:IsA("BasePart") and d.Name ~= "HumanoidRootPart") or d:IsA("Decal")) then
 		return false
+	end
+	if ghostAmount(character) >= 1 then
+		return true -- the daggers vanish with the hero
 	end
 	local weapon = character:FindFirstChild("KitWeapon")
 	return not (weapon and d:IsDescendantOf(weapon))
@@ -207,14 +216,14 @@ function AssassinSmokeFX.start()
 					saved[character] = nil
 				end
 				if character.Parent then
-					clearGhost(character, GHOST)
+					clearGhost(character, ghostAmount(character))
 					local root = character:FindFirstChild("HumanoidRootPart")
 					if root and root:IsA("BasePart") and not AssassinFX.owns(character, "AssassinSmoke") then
 						puff(root.Position - Vector3.new(0, 1.5, 0))
 					end
 				end
 			else
-				ghostParts(character, GHOST)
+				ghostParts(character, ghostAmount(character))
 			end
 		end
 	end)
