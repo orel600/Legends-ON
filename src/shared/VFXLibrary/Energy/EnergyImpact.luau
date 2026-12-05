@@ -20,7 +20,7 @@ local EnergyImpact: Types.Effect = {
 		{ Kind = "Sound", Life = 2, Sound = "HeavyImpact", Volume = 1 }, -- plays out on its own; does not hold the effect
 		{ Kind = "Shake", Life = 0.38, Strength = 1.4 },
 		-- core flash: a white-hot glow that fills the view, then a hard star that spins as it pops
-		{ Kind = "Flash", Life = 0.1, Texture = "Glow", Role = "Core", From = 3, To = 12, Hold = 0.02, Offset = 1.2 }, -- round 3: at the shins
+		{ Kind = "Flash", Life = 0.1, Texture = "Glow", Role = "Core", From = 3, To = 16, Hold = 0.02, Offset = 1.2 }, -- DANA final: 0.10 s, To 16
 		{
 			Kind = "Flash",
 			Life = 0.1, -- round 3 (was 0.14)
@@ -94,7 +94,7 @@ local EnergyImpact: Types.Effect = {
 		},
 		-- shockwaves: the air ring facing the camera, then two floor rings (rim, then its black wake)
 		{ Kind = "Ring", Life = 0.22, Role = "Core", Role2 = "Rim", Face = "Camera", From = 3, To = 24, Offset = 2.5 },
-		{ Kind = "Ring", At = 0.02, Life = 0.4, Role = "Rim", Face = "Ground", Mesh = "ShockRing", From = 4, To = 20 }, -- E5: just past the hit box
+		{ Kind = "Ring", At = 0.02, Life = 0.4, Role = "Rim", Face = "Ground", Mesh = "ShockRing", From = 4, To = 18 }, -- DANA final: inside the outer ring
 		{
 			Kind = "Ring",
 			At = 0.06,
@@ -104,7 +104,7 @@ local EnergyImpact: Types.Effect = {
 			Face = "Ground",
 			Mesh = "ShockRing",
 			From = 4,
-			To = 24, -- E5
+			To = 20, -- DANA final: radius ~10, the 14x14 box corners
 		},
 		-- secondary particles: white-to-rim sparks fanning out, black shards falling
 		{

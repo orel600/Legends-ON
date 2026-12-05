@@ -45,3 +45,16 @@ PASS / FAIL / NOT TESTED per run. Put the videos in `/mnt/project-files/side-by-
 - E2-E7: shell 0.25 s / 8 studs, glow 0.12 s / 16 studs, 1 invert frame, floor rings end at 20 / 24 studs, 4 gunmetal wedge shards, cracks gone by 0.9 s.
 - Debris and spikes keep away from the camera (smaller, mirrored away, hidden within 6 studs).
 - Refilm with townsfolk off. Takes: AFTER-2 at the same angle, a 0.25x frame-step take, Skyfall x3 in a row, and tiers 1-3.
+
+## Final numbers (DANA, 12-05)
+
+| Layer | Value | Pass bar |
+|---|---|---|
+| Core Glow flash | Life 0.10 s, To 16, Hold 0.02, at shin height (Offset 1.2) | hero whited out for 7 frames or fewer at 60 fps (YAVG 150 threshold) |
+| Floor ShockRing (rim) | To 18 | ends inside the outer ring |
+| Floor ShockRing (dark wake, tier 2+) | To 20 (radius about 10) | outer ring ends within about 1 stud of the 14x14 hit box corners |
+| Other white layers (round 3) | StarBurst 0.10 s / 14; ImpactLines 0.12 s; EnergyBurst sheet 16 studs, Emission 0.6, 0.3 s; Post grade 0.9 for 0.2 s, 1 invert frame | |
+| Cracks | 0.75 s, fade starts at 0.11 s (ease-out) | gone by 0.9 s |
+| Folder lifetime | about 1.0 s | about 1.0 s |
+
+Takes: AFTER4 at the same angle plus the 0.25x clip.
