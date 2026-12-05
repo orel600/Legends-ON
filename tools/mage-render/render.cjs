@@ -1,20 +1,22 @@
 // node render.cjs <preview dir> <three node_modules dir> <out dir> <MG1,MG2|all>
 // Renders the picked Mage moves straight from the sample's own code (art/vfx/class-preview-3d on the class
 // previews branch: engine.js + mage.js + motion.js, look 2 = anime neon toon, style A, frost set) into
-// transparent frames, 30 fps, from a fixed game-style chase camera behind the caster.
-// Nothing in the drawing code changes. The page is only instrumented:
+// transparent frames, 30 fps. Nothing in the drawing code changes. The page is only instrumented:
 //  - the hero, weapon, armour, enemies, afterimages, floor and wall go to a camera layer that is not drawn
 //    (they still run, so every effect that follows the staff or the enemies is where the sample puts it);
-//  - the move's orbiting camera is replaced by the fixed chase camera; the sample's camera punch / kick /
-//    shake and its invert frames are switched off and recorded instead (the game does those on the real
-//    camera and with a ColorCorrection pulse);
+//  - the move's camera is replaced by three fixed, near-orthographic views (a telephoto camera 300 units
+//    away), so a picture maps to world studs linearly and the game can lay it on world-locked panels:
+//      side: level, from the caster's right (the panel that holds the cast direction: bolts, streaks);
+//      back: level, from behind the caster (the crossing panel: what goes into the distance);
+//      top:  straight down, only what lies within 0.35 units of the floor (rings, glyphs, decals);
+//    the game blends side / back by the view angle and lays top flat on the floor (Orel 12-04: ground
+//    effects lie ON the floor). Side / back drop the rows below 0.35 units in pack.py (that is the top's).
+//  - the sample's camera punch / kick / shake and its invert frames are switched off and recorded instead;
 //  - fog and vignette off (screen effects, not part of the layer).
 // Each frame is drawn twice, over black and over white, and the pair gives true alpha (difference matte,
 // normalised by an empty reference pair so tone mapping and bloom of the backdrop cancel out).
-// A move with a target is split by camera depth into a caster layer and a target layer, so each can be
-// placed where the game puts it (the caster; the server's area point / target).
-// Output: <out>/<move>/<layer>/f0000.png ... and <out>/<move>/meta.json (anchors in pixels, studs per pixel
-// at the anchor's depth, hits, invert frames, per-frame post values).
+// Output: <out>/<move>/<view>/k0000.png, w0000.png ... and <out>/<move>/meta.json (per view: the window,
+// anchors in pixels, pixels per unit, the split point in pixels; hits, invert frames, per-frame post).
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 const PNG = (u) => Buffer.from(u.split(',')[1], 'base64');
@@ -49,7 +51,7 @@ async function serve(p) {
   await serve(p);
   await p.goto('http://t.local/dev.html?c=mage&armour=1');
   await p.waitForFunction(() => document.title === 'ready', null, { timeout: 180000 });
-  await p.evaluate((cam) => {
+  await p.evaluate(() => {
     const E = window.E, A = E.API, T = A.THREE, CLS = window.CLS;
     E.setLook(2); // anime = neon toon (Orel 12-04, picks section 13)
     window.__NOCAM = true;
@@ -65,99 +67,102 @@ async function serve(p) {
     }
     A.cam.layers.set(0);
     const cv = document.getElementById('cv'); const ctx = cv.getContext('2d');
-    window.__setup = (id, job) => {
+    const R = 300, H0 = 30; // camera distance; the unshifted window is H0 units tall
+    window.__fovOverride = 2 * Math.atan(H0 / 2 / R) * 180 / Math.PI;
+    // view: { dir: camera look direction, up: camera up, focus: world point the window centres on }
+    window.__setup = (id, view) => {
       const M = CLS.MOVES[id]; const V = (a) => new T.Vector3(a[0], a[1], a[2]);
-      const fwd = V(job.fwd).normalize(), up = new T.Vector3(0, 1, 0), ca = V(job.caster);
-      // the camera looks level along the cast (so its near/far planes split the layers by distance ahead);
-      // each layer is framed with a lens shift (setViewOffset) instead of tilting the camera
-      const eye = ca.clone().addScaledVector(fwd, -cam.back).addScaledVector(up, cam.eyeUp);
-      const look = eye.clone().add(fwd);
+      const dir = V(view.dir).normalize(), focus = V(view.focus);
+      const eye = focus.clone().addScaledVector(dir, -R), look = focus.clone();
       const z = CLS.camZoom || 0; // renderCard pulls the camera this far toward the target
       const pos = eye.clone().sub(look.clone().multiplyScalar(z)).multiplyScalar(1 / (1 - z));
       if (!M.__camAt0) M.__camAt0 = M.camAt || (() => M.cam);
       M.camAt = () => [pos.clone(), look.clone()];
-      window.__eye = eye; window.__look = look; window.__fwd = fwd;
-      window.__fovOverride = cam.fov;
+      A.cam.up.copy(V(view.up));
+      window.__eye = eye; window.__dir = dir;
     };
     window.__view = null; // [fullW, fullH, x, y] or null = the whole frustum in the 960x600 frame
     window.__frame = (id, t, near, far, bg) => {
       A.scene.background = new T.Color(bg);
       A.cam.near = near; A.cam.far = far;
       if (window.__view) { const v = window.__view; A.cam.setViewOffset(v[0], v[1], v[2], v[3], cv.width, cv.height) } else A.cam.clearViewOffset();
-      // renderCard sets fov 38 each frame; draw with the game's fov instead
       const pm = A.cam.updateProjectionMatrix.bind(A.cam);
       A.cam.updateProjectionMatrix = () => { A.cam.fov = window.__fovOverride; pm() };
       E.renderCard(id, 'A', t, ctx);
       A.cam.updateProjectionMatrix = pm;
       return cv.toDataURL('image/png');
     };
-    // a world point -> pixel in the current window, and its depth along the (level) view axis
-    window.__project = (a) => { const v = new T.Vector3(a[0], a[1], a[2]); const d = v.clone().sub(A.cam.position).dot(A.cam.getWorldDirection(new T.Vector3()));
-      const c = A.cam.clone(); c.clearViewOffset(); c.updateProjectionMatrix(); v.project(c); const V = window.__view || [cv.width, cv.height, 0, 0];
-      return [(v.x + 1) / 2 * V[0] - V[2], (1 - v.y) / 2 * V[1] - V[3], d] };
-    // the bounding box of everything drawn over black (luminance), in the current window's pixels
+    // a world point -> pixel in the current window
+    window.__project = (a) => { const v = new T.Vector3(a[0], a[1], a[2]);
+      const c = A.cam.clone(); c.clearViewOffset(); c.updateProjectionMatrix(); c.updateMatrixWorld(true); v.project(c); const W = window.__view || [cv.width, cv.height, 0, 0];
+      return [(v.x + 1) / 2 * W[0] - W[2], (1 - v.y) / 2 * W[1] - W[3]] };
     window.__bbox = () => { const d = ctx.getImageData(0, 0, cv.width, cv.height).data; let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
       for (let y = 0; y < cv.height; y++) for (let x = 0; x < cv.width; x++) { const i = (y * cv.width + x) * 4; if (d[i] + d[i + 1] + d[i + 2] > 15) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y } }
       return x1 < 0 ? null : [x0, y0, x1, y1] };
-    window.__depth = (a) => { const v = new T.Vector3(a[0], a[1], a[2]); return v.sub(window.__eye).dot(window.__look.clone().sub(window.__eye).normalize()) };
-  }, JOBS.camera);
+    window.__depth = (a) => { const v = new T.Vector3(a[0], a[1], a[2]); return v.sub(window.__eye).dot(window.__dir) };
+  });
 
   const L = await p.evaluate(() => Object.fromEntries(Object.entries(window.CLS.MOVES).map(([k, v]) => [k, [v.L, window.CLS.HITS[k]]])));
   const ids = WHICH === 'all' ? Object.keys(JOBS.moves) : WHICH.split(',');
+  const R = 300, FLOOR = 0.35;
   for (const id of ids) {
     const job = JOBS.moves[id]; const t0 = Date.now();
-    await p.evaluate(([id, job]) => window.__setup(id, job), [id, job]);
+    const f = job.fwd, ca = job.caster, up = [0, 1, 0];
+    const right = [f[1] * up[2] - f[2] * up[1], f[2] * up[0] - f[0] * up[2], f[0] * up[1] - f[1] * up[0]]; // fwd x up
+    const at = (d, h = 0) => [ca[0] + f[0] * d, h, ca[2] + f[2] * d];
+    const mid = job.target ? (job.split || 3) : 2;
+    const focus = at(mid, 3);
+    const VIEWS = {
+      side: { dir: right.map((x) => -x), up, focus, near: R - 30, far: R + 30 },
+      back: { dir: f, up, focus, near: R - 30, far: R + 30 },
+      top: { dir: [0, -1, 0], up: f, focus: at(mid, 0), near: R - FLOOR, far: R + 5 },
+    };
     const len = L[id][0] + TAIL, n = Math.ceil(len * FPS);
-    const splitD = job.split == null ? null : await p.evaluate((a) => window.__depth(a), [job.caster[0] + job.fwd[0] * job.split, 1, job.caster[2] + job.fwd[2] * job.split]);
-    const layers = splitD == null ? [['caster', 0.1, 200]] : [['caster', 0.1, splitD], ['target', splitD, 200]];
-    // coarse pass: the whole frustum, every 2nd frame, to find each layer's box; then frame it with a lens
-    // shift at up to MAXZOOM x the coarse density (one 960x600 window per layer, no tiles, no bloom seams)
-    const views = {};
-    for (const [name, near, far] of layers) {
-      let bb = null;
-      await p.evaluate(() => { window.__view = null });
-      for (let i = 0; i < n; i += 2) {
-        const b2 = await p.evaluate(([id, t, near, far]) => { window.__frame(id, t, near, far, '#000000'); return window.__bbox() }, [id, Math.min(i / FPS, L[id][0]), near, far]);
-        if (b2) bb = bb ? [Math.min(bb[0], b2[0]), Math.min(bb[1], b2[1]), Math.max(bb[2], b2[2]), Math.max(bb[3], b2[3])] : b2;
+    const meta = { id, L: L[id][0], hits: L[id][1], fps: FPS, frames: n, size: [960, 600], job, views: {}, post: [] };
+    for (const [vname, view] of Object.entries(VIEWS)) {
+      await p.evaluate(([id, view]) => window.__setup(id, view), [id, view]);
+      // back: the caster / target split by depth ahead (camera planes); side / top are split in pack.py
+      let layers = [[vname, view.near, view.far]];
+      if (vname === 'back' && job.split != null) {
+        const d = await p.evaluate((a) => window.__depth(a), at(job.split, 1));
+        layers = [['back_caster', view.near, d], ['back_target', d, view.far]];
       }
-      if (!bb) bb = [0, 0, 959, 599];
-      const pad = 24, bw = bb[2] - bb[0] + 2 * pad, bh = bb[3] - bb[1] + 2 * pad;
-      const s = Math.max(1, Math.min(MAXZOOM, 960 / bw, 600 / bh));
-      const cx = (bb[0] + bb[2]) / 2 * s, cy = (bb[1] + bb[3]) / 2 * s;
-      views[name] = [960 * s, 600 * s, Math.round(cx - 480), Math.round(cy - 300)];
-      views[name + '_coarse'] = bb;
-    }
-    // reference pair: the same camera with nothing drawn
-    const ref = {};
-    for (const [name, near, far] of layers) {
-      await p.evaluate((v) => { window.__view = v }, views[name]);
-      ref[name] = await p.evaluate(([id, near, far]) => { const M = window.CLS.MOVES[id]; const fx = M.fx, aura = window.CLS.aura, wu = window.CLS.windup; M.fx = () => {}; window.CLS.aura = () => {}; window.CLS.windup = () => {};
-        const k = window.__frame(id, 0, near, far, '#000000'), w = window.__frame(id, 0, near, far, '#ffffff'); M.fx = fx; window.CLS.aura = aura; window.CLS.windup = wu; return [k, w] }, [id, near, far]);
-      const d = path.join(OUT, id, name); fs.mkdirSync(d, { recursive: true });
-      fs.writeFileSync(path.join(d, 'ref_k.png'), PNG(ref[name][0])); fs.writeFileSync(path.join(d, 'ref_w.png'), PNG(ref[name][1]));
-    }
-    const frames = [];
-    for (let i = 0; i < n; i++) {
-      const t = Math.min(i / FPS, L[id][0]);
-      const tt = i / FPS; // the clock keeps running through the tail (the sample holds the last pose)
-      const rec = { t: tt };
       for (const [name, near, far] of layers) {
-        await p.evaluate((v) => { window.__view = v }, views[name]);
-        const [k, w, inv, post, shake] = await p.evaluate(([id, t, near, far]) => { const k = window.__frame(id, t, near, far, '#000000'); const inv = window.__inv, post = window.__post, sh = window.__shake; const w = window.__frame(id, t, near, far, '#ffffff'); return [k, w, inv, post, sh] }, [id, t, near, far]);
-        const d = path.join(OUT, id, name);
-        fs.writeFileSync(path.join(d, `k${String(i).padStart(4, '0')}.png`), PNG(k));
-        fs.writeFileSync(path.join(d, `w${String(i).padStart(4, '0')}.png`), PNG(w));
-        rec.inv = inv; rec.post = post; rec.shake = shake;
+        let bb = null;
+        await p.evaluate(() => { window.__view = null });
+        for (let i = 0; i < n; i += 2) {
+          const b2 = await p.evaluate(([id, t, near, far]) => { window.__frame(id, t, near, far, '#000000'); return window.__bbox() }, [id, Math.min(i / FPS, L[id][0]), near, far]);
+          if (b2) bb = bb ? [Math.min(bb[0], b2[0]), Math.min(bb[1], b2[1]), Math.max(bb[2], b2[2]), Math.max(bb[3], b2[3])] : b2;
+        }
+        if (!bb) { console.log('empty', id, name); continue }
+        const pad = 24, bw = bb[2] - bb[0] + 2 * pad, bh = bb[3] - bb[1] + 2 * pad;
+        const s = Math.max(1, Math.min(MAXZOOM, 960 / bw, 600 / bh));
+        const cx = (bb[0] + bb[2]) / 2 * s, cy = (bb[1] + bb[3]) / 2 * s;
+        const win = [960 * s, 600 * s, Math.round(cx - 480), Math.round(cy - 300)];
+        await p.evaluate((v) => { window.__view = v }, win);
+        const d = path.join(OUT, id, name); fs.mkdirSync(d, { recursive: true });
+        const ref = await p.evaluate(([id, near, far]) => { const M = window.CLS.MOVES[id]; const fx = M.fx, aura = window.CLS.aura, wu = window.CLS.windup; M.fx = () => {}; window.CLS.aura = () => {}; window.CLS.windup = () => {};
+          const k = window.__frame(id, 0, near, far, '#000000'), w = window.__frame(id, 0, near, far, '#ffffff'); M.fx = fx; window.CLS.aura = aura; window.CLS.windup = wu; return [k, w] }, [id, near, far]);
+        fs.writeFileSync(path.join(d, 'ref_k.png'), PNG(ref[0])); fs.writeFileSync(path.join(d, 'ref_w.png'), PNG(ref[1]));
+        for (let i = 0; i < n; i++) {
+          const t = Math.min(i / FPS, L[id][0]);
+          const [k, w, inv, post, shake] = await p.evaluate(([id, t, near, far]) => { const k = window.__frame(id, t, near, far, '#000000'); const inv = window.__inv, post = window.__post, sh = window.__shake; const w = window.__frame(id, t, near, far, '#ffffff'); return [k, w, inv, post, sh] }, [id, t, near, far]);
+          fs.writeFileSync(path.join(d, `k${String(i).padStart(4, '0')}.png`), PNG(k));
+          fs.writeFileSync(path.join(d, `w${String(i).padStart(4, '0')}.png`), PNG(w));
+          if (vname === 'side') meta.post[i] = { t: i / FPS, inv, post, shake };
+        }
+        // anchors: the caster / target floor points; ppu = pixels per sample unit; axis = the screen
+        // direction of the cast (side: +x or -x; top: up); split = the split point in pixels
+        const pr = (a) => p.evaluate((a) => window.__project(a), a);
+        const c0 = await pr(ca), c1 = await pr(vname === 'top' ? at(1, 0) : [ca[0], 1, ca[2]]);
+        const info = { window: win, anchors: { caster: c0 }, ppu: Math.hypot(c1[0] - c0[0], c1[1] - c0[1]) };
+        if (job.target) info.anchors.target = await pr(job.target);
+        if (job.split != null) info.split = await pr(at(job.split, 0));
+        meta.views[name] = info;
       }
-      frames.push(rec);
     }
-    const anchors = {};
-    await p.evaluate((v) => { window.__view = v }, views.caster);
-    anchors.caster = await p.evaluate((a) => window.__project(a), job.caster);
-    if (job.target) { await p.evaluate((v) => { window.__view = v }, views.target); anchors.target = await p.evaluate((a) => window.__project(a), job.target) }
-    const meta = { id, L: L[id][0], hits: L[id][1], fps: FPS, frames: n, size: [960, 600], fov: JOBS.camera.fov, views, split: splitD, layers: layers.map((x) => x[0]), anchors, job, post: frames };
     fs.writeFileSync(path.join(OUT, id, 'meta.json'), JSON.stringify(meta));
-    console.log('done', id, n, 'frames', layers.length, 'layers', ((Date.now() - t0) / 1000).toFixed(0) + 's');
+    console.log('done', id, n, 'frames', Object.keys(meta.views).join(','), ((Date.now() - t0) / 1000).toFixed(0) + 's');
   }
   await b.close();
 })();

@@ -1,10 +1,11 @@
 --!strict
 -- The Mage's picked attacks (MG1-MG9 style A, frost, anime neon toon look), played 1:1 from the samples.
 -- Every picture is the sample's own drawing code rendered frame by frame (tools/mage-render) into
--- flipbook sheets (MageFXData). In game each move has up to two camera-facing layers:
---   caster: at the caster's feet (the staff, her circles, the cast);
---   target: where the game puts the hit (the wall, the cold area, the well, the meteor, the missiles'
---           first target, the blink's arrival).
+-- flipbook sheets (MageFXData), from three near-orthographic views, laid on world-locked panels:
+--   side / back: upright panels along / across the cast direction, faded by the view angle;
+--   ground: flat on the floor (rings, glyphs);
+-- each for the caster (at her feet) and the target (the wall, the cold area, the well, the meteor, the
+-- missiles' first target, the blink's arrival), so the picture is the sample seen from the game camera.
 -- On top of the sheets, the systems the sample drives as screen or body effects run natively:
 --   body motion (levitation, glides, spins) on the visual's root weld (the rigged Mage), white
 --   afterimages (plain R15 bodies only), the sample's grade + its two invert frames (ColorCorrection),
@@ -49,8 +50,7 @@ local FPS = 30
 type LayerState = {
 	data: DataLayer,
 	holder: Part,
-	gui: BillboardGui,
-	image: ImageLabel,
+	images: { ImageLabel }, -- [1] the front face (as rendered), [2] the back face (mirrored; not on ground)
 	sheet: number,
 }
 
@@ -287,9 +287,16 @@ end
 
 -- SHEETS -----------------------------------------------------------------------------------------------
 
+-- A world-locked panel per layer (Orel 12-04 QA: camera-facing pictures drawn from behind her landed off
+-- screen and pointed the wrong way from the game's camera). The render's three near-orthographic views
+-- (tools/mage-render) map to:
+--   side:   an upright panel along the cast direction (what travels: bolts, streaks, the wall's length);
+--   back:   an upright panel across it (what goes into the distance);
+--   ground: a flat panel on the floor (rings, glyphs: Orel 12-04, ground effects lie ON the floor).
+-- side / back fade by the view angle, so from any side the picture is the sample seen from there.
 local function newLayer(data: DataLayer, tint: Color3): LayerState
 	local holder = Instance.new("Part")
-	holder.Name = "MageFXAnchor"
+	holder.Name = `MageFX_{data.Part}_{data.View}`
 	holder.Anchored = true
 	holder.CanCollide = false
 	holder.CanQuery = false
@@ -298,55 +305,91 @@ local function newLayer(data: DataLayer, tint: Color3): LayerState
 	holder.Transparency = 1
 	holder.Size = Vector3.one * 0.2
 	holder.Parent = fxFolder()
-	local gui = Instance.new("BillboardGui")
-	gui.LightInfluence = 0
-	-- over the scene, like every other class's sample sheets (QUINN 12-04: with the 3D depth test the
-	-- floor and bodies hid the rings at her feet, the frost dome and most of the sheets)
-	gui.AlwaysOnTop = true
-	gui.MaxDistance = Cfg.MaxDistance
-	gui.ResetOnSpawn = false
-	gui.Enabled = false
-	gui.Adornee = holder
-	gui.Parent = holder
-	local image = Instance.new("ImageLabel")
-	image.BackgroundTransparency = 1
-	image.Size = UDim2.fromScale(1, 1)
-	image.ImageRectSize = Vector2.new(data.CellW, data.CellH)
-	image.ImageColor3 = tint
-	image.Image = data.Images[1]
-	image.Parent = gui
-	return { data = data, holder = holder, gui = gui, image = image, sheet = 1 }
+	local faces = if data.View == "ground" then { Enum.NormalId.Top } else { Enum.NormalId.Front, Enum.NormalId.Back }
+	local images: { ImageLabel } = {}
+	for i, face in faces do
+		local gui = Instance.new("SurfaceGui")
+		gui.Face = face
+		gui.LightInfluence = 0
+		gui.Brightness = Cfg.Panel.Brightness
+		gui.AlwaysOnTop = false
+		gui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+		gui.CanvasSize = Vector2.new(data.CellW, data.CellH)
+		gui.MaxDistance = Cfg.MaxDistance
+		gui.ResetOnSpawn = false
+		gui.ClipsDescendants = true
+		gui.Adornee = holder
+		gui.Parent = holder
+		local image = Instance.new("ImageLabel")
+		image.BackgroundTransparency = 1
+		image.Size = UDim2.fromScale(1, 1)
+		image.ImageColor3 = tint
+		image.Image = data.Images[1]
+		image.Visible = false
+		image.Parent = gui
+		images[i] = image
+	end
+	return { data = data, holder = holder, images = images, sheet = 1 }
 end
 
--- Shows sample time `tau` of a layer anchored at `at` (the sample anchor's world point).
-local function drawLayer(state: LayerState, tau: number, at: Vector3?)
+-- Shows sample time `tau` of a layer whose sample anchor (the caster's / target's floor point) is `at`,
+-- laid out along the cast (fwd / right, flat).
+local function drawLayer(state: LayerState, tau: number, at: Vector3?, fwd: Vector3, right: Vector3)
 	local d = state.data
 	local frame = math.floor(tau * FPS + 0.0001) - d.FirstFrame
 	local camera = workspace.CurrentCamera
 	if not at or not camera or frame < 0 or frame >= d.Frames then
-		state.gui.Enabled = false
+		for _, image in state.images do
+			image.Visible = false
+		end
 		return
 	end
 	local sheet = frame // d.PerSheet + 1
 	local cell = frame % d.PerSheet
 	if sheet ~= state.sheet then
 		state.sheet = sheet
-		state.image.Image = d.Images[sheet] or ""
+		for _, image in state.images do
+			image.Image = d.Images[sheet] or ""
+		end
 	end
-	state.image.ImageRectOffset = Vector2.new((cell % d.Cols) * d.CellW, (cell // d.Cols) * d.CellH)
-	-- The render's picture plane sits at the anchor's depth. It is pulled Nearer toward the camera along
-	-- the line of sight (so the anchor stays on the same screen spot) and scaled down by the same
-	-- perspective, so it covers the same part of the screen while the floor in front cannot hide it.
-	local camPos = camera.CFrame.Position
-	local toCam = camPos - at
-	local distance = toCam.Magnitude
-	local nearer = math.clamp(Cfg.Nearer, 0, math.max(0, distance - 2))
-	local k = (if distance > 0.01 then (distance - nearer) / distance else 1) * Cfg.StudsScale
-	local spp = d.StudsPerPx * k
-	state.gui.Size = UDim2.fromScale(d.CellW * spp, d.CellH * spp)
-	state.gui.StudsOffset = Vector3.new((d.CellW / 2 - d.AnchorPx[1]) * spp, (d.AnchorPx[2] - d.CellH / 2) * spp, 0)
-	state.holder.CFrame = CFrame.new(if distance > 0.01 then at + toCam.Unit * nearer else at)
-	state.gui.Enabled = true
+	local col, row = cell % d.Cols, cell // d.Cols
+	local spp = d.StudsPerPx * Cfg.StudsScale
+	local w, h = d.CellW * spp, d.CellH * spp
+	local ax, ay = d.AnchorPx[1], d.AnchorPx[2]
+	local up = Vector3.yAxis
+	local look = camera.CFrame.LookVector
+	local flat = Vector3.new(look.X, 0, look.Z)
+	flat = if flat.Magnitude > 1e-3 then flat.Unit else fwd
+	local weight = 1
+	if d.View == "ground" then
+		-- the top render: screen right = right, screen up = fwd
+		local centre = at
+			+ right * (d.CellW / 2 - ax) * spp
+			+ fwd * (ay - d.CellH / 2) * spp
+			+ up * Cfg.Panel.GroundLift
+		state.holder.Size = Vector3.new(w, 0.05, h)
+		-- LookVector = fwd: the Top face's gui top edge is toward the part's front (QA: GroundFlip if not)
+		state.holder.CFrame = CFrame.fromMatrix(centre, right, up)
+	else
+		-- the render camera looked along `dir`; its screen right is dir x up
+		local dir = if d.View == "side" then -right else fwd
+		local normal = -dir
+		weight = math.clamp(flat:Dot(normal) ^ 2, 0, 1) ^ Cfg.Panel.BlendPower
+		local sr = dir:Cross(up)
+		local centre = at + sr * (d.CellW / 2 - ax) * spp + up * (ay - d.CellH / 2) * spp
+		state.holder.Size = Vector3.new(w, h, 0.05)
+		state.holder.CFrame = CFrame.fromMatrix(centre, -sr, up)
+	end
+	for i, image in state.images do
+		-- [2] is the back face: mirrored so the picture stays where it is in the world
+		local flipX = i == 2 or (d.View == "ground" and Cfg.Panel.GroundFlipX)
+		local flipY = d.View == "ground" and Cfg.Panel.GroundFlipY
+		image.ImageRectSize = Vector2.new(if flipX then -d.CellW else d.CellW, if flipY then -d.CellH else d.CellH)
+		image.ImageRectOffset =
+			Vector2.new((col + (if flipX then 1 else 0)) * d.CellW, (row + (if flipY then 1 else 0)) * d.CellH)
+		image.ImageTransparency = 1 - weight
+		image.Visible = weight > 0.02
+	end
 end
 
 local function clearLayers(cast: Cast)
@@ -389,6 +432,9 @@ local function sound(id: number, at: Vector3, gain: number?)
 	s.SoundId = `rbxassetid://{id}`
 	s.Volume = Cfg.SoundVolume * (gain or 1)
 	s.RollOffMaxDistance = Cfg.SoundRange
+	-- full volume within combat range, like the samples' flat mix (QUINN 12-05: positional fade at the
+	-- target spread the hits 9 dB vs ~2 dB in the samples)
+	s.RollOffMinDistance = Cfg.SoundFullRange
 	s.Parent = holder
 	s:Play()
 	Debris:AddItem(holder, 6)
@@ -435,7 +481,7 @@ local function applyGrade(cast: Cast, tau: number)
 	local i = math.clamp(math.floor(tau * FPS) + 1, 1, #cast.data.Post)
 	local row = cast.data.Post[i]
 	local inverted = false
-	for _, t in cast.data.Invert do
+	for _, t in (if Cfg.InvertOff[cast.key] then {} else cast.data.Invert) do
 		if tau >= t and tau < t + 1 / FPS then
 			inverted = true
 		end
@@ -790,7 +836,7 @@ local function step(cast: Cast, dt: number)
 			if i > cast.soundIndex and before < at and tau >= at then
 				cast.soundIndex = i
 				if not cast.quiet then
-					sound(sounds.Hit, cast.targetPoint or cast.casterStart, Cfg.SoundGains[cast.move.Key])
+					sound(sounds.Hit, feetOf(cast.caster) or cast.casterStart, Cfg.SoundGains[cast.move.Key])
 				end
 			end
 		end
@@ -806,8 +852,14 @@ local function step(cast: Cast, dt: number)
 		return
 	end
 	local casterAt = if move.CasterFixed then cast.casterStart else (feetOf(cast.caster) or cast.casterStart)
-	for name, state in cast.layers do
-		drawLayer(state, tau, if name == "caster" then casterAt else targetAnchor(cast))
+	for _, state in cast.layers do
+		drawLayer(
+			state,
+			tau,
+			if state.data.Part == "caster" then casterAt else targetAnchor(cast),
+			cast.fwd,
+			cast.right
+		)
 	end
 	applyGrade(cast, tau)
 end

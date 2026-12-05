@@ -65,12 +65,17 @@ local MageFXConfig = {
 		eclipse = Color3.fromHex("FF5A6E"),
 	} :: { [string]: Color3 },
 
-	-- Billboards. Size and offsets come from the render (MageFXData StudsPerPx at the anchor's depth).
-	-- StudsScale: game studs per sample unit (the sample Mage is 5.5 units tall, the R15 hero ~5.2 studs).
+	-- Panels (world-locked, MageFX newLayer). Size and offsets come from the render (MageFXData StudsPerPx,
+	-- sample units per sheet pixel). StudsScale: game studs per sample unit (the sample Mage is 5.5 units
+	-- tall, the R15 hero ~5.2 studs).
 	StudsScale = 0.95,
-	-- Pull each billboard this many studs toward the camera (resized to look the same), so the floor in
-	-- front of the caster does not hide the circles at her feet.
-	Nearer = 4,
+	Panel = {
+		Brightness = 1.3, -- SurfaceGui brightness (the sample's neon reads as glowing)
+		BlendPower = 1, -- side / back panels fade by cos^2 of the view angle to the power of this
+		GroundLift = 0.06, -- studs above the floor
+		GroundFlipX = false, -- QA: if the floor rings show mirrored, flip here (no re-render)
+		GroundFlipY = false,
+	},
 	MaxDistance = 160,
 
 	-- Body motion from the sample (levitation, glides, spins, lean): on the Mage visual's root weld, local to
@@ -112,6 +117,8 @@ local MageFXConfig = {
 	Post = { Enabled = true, Range = 45, Gain = 1 },
 	-- the Tank's TN4 filter (QUINN 12-04: Contrast -2 showed as a 1-frame jump to a purple scene)
 	Invert = { Contrast = 1, Brightness = 0.35, Saturation = -1 },
+	-- moves whose recorded sample video has no invert frame (QUINN 12-05: MG9's picked clip shows none)
+	InvertOff = { MG9 = true } :: { [string]: boolean },
 	Camera = { Range = 35, KickBig = 0.55, KickSmall = 0.25, ZoomBig = 0.11, ZoomSmall = 0.05, Decay = 9 },
 	Light = { Enabled = true, Color = Color3.fromHex("BFEAFF"), Brightness = 4, Range = 16, Seconds = 0.35 },
 
@@ -130,8 +137,10 @@ local MageFXConfig = {
 		MG9 = { Windup = 103899033984889, Hit = 99629341739383, HitAt = { 3.77 } }, -- MG9_windup_v2, MG9_hit_v1
 	} :: { [string]: { Windup: number, Hit: number, HitAt: { number } } },
 	SoundVolume = 0.9,
-	-- per move, on top of SoundVolume: MG6 +8 dB (x2.5, QUINN 12-04: ~8 dB under the set in game)
-	SoundGains = { MG6 = 2.5 } :: { [string]: number },
+	-- per move, on top of SoundVolume (none: every Mage sound now plays at her, unfaded within
+	-- SoundFullRange, so the files' own balance is the samples'; MG6's old +8 dB made up for the fade)
+	SoundGains = {} :: { [string]: number },
+	SoundFullRange = 40, -- studs: no distance fade inside this (Sound.RollOffMinDistance)
 	SoundRange = 80,
 
 	-- graphics tiers (SavedQualityLevel; Automatic: phones count as AutomaticPhone). Low: no ghosts, no
