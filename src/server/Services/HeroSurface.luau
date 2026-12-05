@@ -4,21 +4,32 @@
 -- property this engine build does not allow from a script warns once and is skipped (the body keeps
 -- its own texture) instead of breaking the spawn.
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Bench = require(ReplicatedStorage.Shared.Config.BenchmarkLookConfig)
 local Cfg = require(ReplicatedStorage.Shared.Config.HeroSurfaceConfig)
+local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
 
 local HeroSurface = {}
 
 local warned: { [string]: boolean } = {}
+-- the template's own SurfaceAppearance, set aside while ours is on (put back when it goes off)
+local setAside: { [MeshPart]: SurfaceAppearance } = setmetatable({}, { __mode = "k" }) :: any
+
+-- on: the config flag, or the live benchmark A/B switch (BenchmarkLookConfig)
+local function wanted(): boolean
+	return Cfg.Enabled or Bench.on()
+end
 
 local function asId(id: string): string
 	return if string.find(id, "^%d+$") then `rbxassetid://{id}` else id
 end
 
-local function setContent(surface: SurfaceAppearance, property: string, id: string)
+-- Sets one Content property; true when it took.
+local function setContent(surface: SurfaceAppearance, property: string, id: string): boolean
 	if id == "" then
-		return
+		return false
 	end
 	local ok, err = pcall(function()
 		(surface :: any)[property] = (Content :: any).fromUri(asId(id))
@@ -27,20 +38,41 @@ local function setContent(surface: SurfaceAppearance, property: string, id: stri
 		warned[property] = true
 		warn(`[HeroSurface] could not set {property}: {err}`)
 	end
+	return ok
 end
 
-function HeroSurface.apply(kitName: string, body: MeshPart?)
-	local spec = Cfg.ByClass[kitName]
-	if not Cfg.Enabled or not spec or not body or spec.ColorMap == "" then
+-- Takes ours off and puts the template's own back (the old look).
+function HeroSurface.remove(body: MeshPart?)
+	if not body then
 		return
 	end
-	local old = body:FindFirstChildOfClass("SurfaceAppearance")
-	if old then
-		old:Destroy() -- (one per MeshPart: the template's own, if any, gives way)
+	local ours = body:FindFirstChild(Cfg.Name)
+	if ours and ours:IsA("SurfaceAppearance") then
+		ours:Destroy()
+	end
+	local own = setAside[body]
+	if own then
+		setAside[body] = nil
+		own.Parent = body
+	end
+end
+
+-- `visual`: the hero visual (its BenchmarkRig attribute says which body it is); `body`: its skinned
+-- MeshPart. The maps go only on the body they are painted for (Surface.Rig).
+function HeroSurface.apply(kitName: string, visual: Model, body: MeshPart?)
+	local spec = Cfg.ByClass[kitName]
+	if not wanted() or not spec or not body or spec.ColorMap == "" or body:FindFirstChild(Cfg.Name) then
+		return
+	end
+	if visual:GetAttribute(ModelSwapConfig.BenchmarkRigAttribute) ~= spec.Rig then
+		return -- another body (other UVs): the maps would land on the wrong places
 	end
 	local surface = Instance.new("SurfaceAppearance")
 	surface.Name = Cfg.Name
-	setContent(surface, "ColorMapContent", spec.ColorMap)
+	if not setContent(surface, "ColorMapContent", spec.ColorMap) then
+		surface:Destroy() -- (the engine refused: the body keeps its own texture, never a blank one)
+		return
+	end
 	setContent(surface, "RoughnessMapContent", spec.RoughnessMap)
 	setContent(surface, "MetalnessMapContent", spec.MetalnessMap)
 	setContent(surface, "NormalMapContent", spec.NormalMap)
@@ -49,7 +81,47 @@ function HeroSurface.apply(kitName: string, body: MeshPart?)
 		(surface :: any).EmissiveStrength = spec.EmissiveStrength;
 		(surface :: any).EmissiveTint = spec.EmissiveTint
 	end)
+	local old = body:FindFirstChildOfClass("SurfaceAppearance")
+	if old then
+		setAside[body] = old -- (one per MeshPart: the template's own gives way, kept for the off switch)
+		old.Parent = nil
+	end
 	surface.Parent = body
+end
+
+-- The skinned body of a character's rigged visual (ModelSwap's), or nil.
+local function visualOf(character: Model): (Model?, MeshPart?)
+	local visual = character:FindFirstChild(ModelSwapConfig.VisualName)
+	if not visual or not visual:IsA("Model") or visual:GetAttribute(ModelSwapConfig.RiggedAttribute) ~= true then
+		return nil, nil
+	end
+	for _, d in visual:GetDescendants() do
+		if d:IsA("Motor6D") and d.Part1 and d.Part1:IsA("MeshPart") then
+			return visual, d.Part1
+		end
+	end
+	return visual, visual:FindFirstChildWhichIsA("MeshPart", true)
+end
+
+-- Live A/B: the switch flips the maps on every current benchmark body on or off.
+function HeroSurface.start()
+	workspace:GetAttributeChangedSignal(Bench.Attribute):Connect(function()
+		for _, player in Players:GetPlayers() do
+			local character = player.Character
+			local kit = if character then character:GetAttribute("Kit") else nil -- (the body's kit)
+			local visual: Model?, body: MeshPart? = nil, nil
+			if character then
+				visual, body = visualOf(character)
+			end
+			if visual and body and type(kit) == "string" then
+				if wanted() then
+					HeroSurface.apply(kit, visual, body)
+				else
+					HeroSurface.remove(body)
+				end
+			end
+		end
+	end)
 end
 
 return HeroSurface

@@ -11,6 +11,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Bench = require(ReplicatedStorage.Shared.Config.BenchmarkLookConfig)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local Cfg = require(ReplicatedStorage.Shared.Config.VFXLibraryConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
@@ -29,7 +30,17 @@ type Binding = {
 	Palette: string?,
 	Scale: number?,
 	Intensity: number?,
+	Benchmark: boolean?, -- only while workspace "BenchmarkLook" is on (BenchmarkLookConfig, live A/B)
 }
+
+-- (an attacker's entry goes once its model has left: respawns and despawned monsters never pile up)
+local function prune()
+	for model in last do
+		if not model.Parent then
+			last[model] = nil
+		end
+	end
+end
 
 local function classOf(model: Instance?): string?
 	local player = if typeof(model) == "Instance" then Players:GetPlayerFromCharacter(model) else nil
@@ -42,11 +53,17 @@ local function find(class: string?, actionId: any, on: string): Binding?
 		return nil
 	end
 	for _, b in Cfg.Bindings :: { Binding } do
-		if b.Class == class and (b.On or "Strike") == on and string.match(actionId, b.Action) then
+		local off = b.Benchmark == true and not Bench.on() -- (the A/B switch is off: the old look)
+		if not off and b.Class == class and (b.On or "Strike") == on and string.match(actionId, b.Action) then
 			return b
 		end
 	end
 	return nil
+end
+
+-- True when a library binding (Strike or Hit) would play for this class + action right now.
+function Bindings.covers(class: string, actionId: string): boolean
+	return find(class, actionId, "Strike") ~= nil or find(class, actionId, "Hit") ~= nil
 end
 
 local function once(attacker: Instance): boolean
@@ -70,6 +87,7 @@ function Bindings.start(lib: any)
 			return
 		end
 		local attacker: Instance = payload.attacker
+		prune()
 		if kind == "Hit" and typeof(payload.hitPos) == "Vector3" then
 			local b = find(classOf(attacker), payload.actionId, "Hit")
 			if b and once(attacker) then

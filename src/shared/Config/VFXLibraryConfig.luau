@@ -126,6 +126,7 @@ local VFXLibraryConfig = {
 			On = "Strike", -- the landing, hit or whiff
 			Palette = "Storm",
 			Scale = 1,
+			Benchmark = true, -- only while workspace "BenchmarkLook" is on (BenchmarkLookConfig, live A/B)
 		},
 	} :: {
 		{
@@ -136,6 +137,7 @@ local VFXLibraryConfig = {
 			Palette: string?,
 			Scale: number?,
 			Intensity: number?,
+			Benchmark: boolean?,
 		}
 	},
 

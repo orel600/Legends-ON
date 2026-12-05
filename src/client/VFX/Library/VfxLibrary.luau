@@ -58,6 +58,7 @@ local VfxLibrary = {}
 local live: { Live } = {}
 local byHandle: { [Handle]: Live } = {}
 local folder: Folder? = nil
+local wake: () -> () -- binds the render step while effects are live (defined after step)
 
 local function fxFolder(): Folder
 	if folder and folder.Parent then
@@ -238,6 +239,7 @@ function VfxLibrary.Play(name: string, where: Vector3 | CFrame, options: Options
 	}
 	table.insert(live, entry)
 	byHandle[handle] = entry
+	wake()
 	return handle
 end
 
@@ -304,6 +306,7 @@ function VfxLibrary.stats(): { [string]: number }
 	return s
 end
 
+local stepBound = false
 local function step(dt: number)
 	for i = #live, 1, -1 do
 		local entry = live[i]
@@ -346,6 +349,19 @@ local function step(dt: number)
 			VfxLibrary.Cleanup(h)
 		end
 	end
+	if #live == 0 and stepBound then
+		-- nothing live: no per-frame work until the next Play (wake)
+		stepBound = false
+		RunService:UnbindFromRenderStep("VfxLibrary")
+	end
+end
+
+-- after the camera (CameraNudge takes its offset back off before the camera scripts run)
+wake = function()
+	if not stepBound then
+		stepBound = true
+		RunService:BindToRenderStep("VfxLibrary", Enum.RenderPriority.Camera.Value + 3, step)
+	end
 end
 
 -- Loads the textures and meshes of the named effects (all when nil) so the first play is on time.
@@ -381,8 +397,7 @@ end
 
 function VfxLibrary.start()
 	VfxLibrary.Preload()
-	-- after the camera (CameraNudge takes its offset back off before the camera scripts run)
-	RunService:BindToRenderStep("VfxLibrary", Enum.RenderPriority.Camera.Value + 3, step)
+	-- (the render step is bound only while an effect is live: wake() on Play, unbound when the last ends)
 	require(script.Parent.Bindings).start(VfxLibrary)
 	if RunService:IsStudio() then
 		require(script.Parent.LibraryTest).start(VfxLibrary)

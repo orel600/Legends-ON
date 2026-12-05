@@ -6,6 +6,7 @@
 --   a Follow piece (shoulder cap) -> a client-driven weld (ArmorCapFollow re-poses it every frame).
 -- A missing template / bone skips that piece (one warning, live servers too); never an error.
 
+local AssetService = game:GetService("AssetService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
@@ -39,7 +40,66 @@ local function prepare(instance: Instance)
 	return parts
 end
 
+local function asId(id: string): string
+	return if string.find(id, "^%d+$") then `rbxassetid://{id}` else id
+end
+
+-- A set with Build (ArmorSetConfig): its pieces made once per server, at start (never on the spawn
+-- path: the mesh loads yield), from their mesh ids (AssetService:CreateMeshPartAsync), at their
+-- rig-space positions, with the shared SurfaceAppearance. A spawn before it is ready wears nothing.
+local built: { [string]: Folder } = {}
+local function buildSet(setName: string, build: ArmorSetConfig.Build)
+	local folder = Instance.new("Folder")
+	folder.Name = setName
+	for name, spec in build.Pieces do
+		if spec.MeshId == "" then
+			note(`{setName}.{name}: no MeshId yet (ArmorSetConfig Build)`)
+			continue
+		end
+		local ok, part = pcall(function()
+			return AssetService:CreateMeshPartAsync((Content :: any).fromUri(asId(spec.MeshId)))
+		end)
+		if not ok or not part then
+			note(`{setName}.{name}: mesh {spec.MeshId} did not load ({part})`)
+			continue
+		end
+		local piece = part :: MeshPart
+		piece.Name = name
+		piece.Size = spec.Size
+		piece.CFrame = CFrame.new(spec.Position)
+		if build.ColorMap ~= "" then
+			local surface = Instance.new("SurfaceAppearance")
+			local applied = pcall(function()
+				(surface :: any).ColorMapContent = (Content :: any).fromUri(asId(build.ColorMap))
+				if build.EmissiveMask ~= "" then
+					(surface :: any).EmissiveMaskContent = (Content :: any).fromUri(asId(build.EmissiveMask));
+					(surface :: any).EmissiveStrength = build.EmissiveStrength;
+					(surface :: any).EmissiveTint = build.EmissiveTint
+				end
+			end)
+			if applied then
+				surface.Parent = piece
+			else
+				surface:Destroy()
+				pcall(function()
+					piece.TextureID = asId(build.ColorMap) -- (no runtime SurfaceAppearance: the colours at least)
+				end)
+			end
+		end
+		piece.Parent = folder
+	end
+	built[setName] = folder
+end
+
 local function setFolder(setName: string): Instance?
+	local set = ArmorSetConfig.Sets[setName]
+	if set and set.Build then
+		local ready = built[setName]
+		if not ready then
+			note(`{setName}: pieces still loading (built at server start)`)
+		end
+		return ready
+	end
 	-- a set that is a model file in the repo (Rojo, ServerStorage.ArmorSetTemplates) first, then the
 	-- place's own imports (ServerStorage.Models.ArmorSets, Studio only)
 	local templates = ServerStorage:FindFirstChild(ArmorSetConfig.TemplatesFolder)
@@ -138,8 +198,18 @@ local function mountPiece(
 end
 
 -- At spawn, after the visual and weapons: the kit's worn set, on a rigged visual only.
+-- The set follows the BODY (its positions fit one rig): a benchmark body (ModelSwap marks it with
+-- BenchmarkRig, chosen at spawn while BenchmarkLook is on) wears BenchmarkWorn, any other body Worn.
+-- So the armour changes with a respawn, together with the body, never live.
+local function wornSet(kitName: string, visual: Model): string?
+	if visual:GetAttribute(ModelSwapConfig.BenchmarkRigAttribute) ~= nil and ArmorSetConfig.BenchmarkWorn[kitName] then
+		return ArmorSetConfig.BenchmarkWorn[kitName]
+	end
+	return ArmorSetConfig.Worn[kitName]
+end
+
 function ArmorMount.attach(character: Model, kitName: string, visual: Model?)
-	local setName = ArmorSetConfig.Worn[kitName]
+	local setName = if visual then wornSet(kitName, visual) else nil
 	if not setName or not visual or visual:GetAttribute(ModelSwapConfig.RiggedAttribute) ~= true then
 		return
 	end
@@ -168,6 +238,30 @@ function ArmorMount.attach(character: Model, kitName: string, visual: Model?)
 		return
 	end
 	container.Parent = character
+end
+
+-- Takes a character's armour off: its pieces and their proxies.
+function ArmorMount.detach(character: Model)
+	local container = character:FindFirstChild(ArmorSetConfig.ContainerName)
+	if container then
+		container:Destroy()
+	end
+	for _, child in character:GetChildren() do
+		if child:IsA("BasePart") and string.sub(child.Name, 1, 11) == "ArmorProxy_" then
+			child:Destroy()
+		end
+	end
+end
+
+-- Builds the Build sets (StormguardV2) once, off the spawn path. They are worn by benchmark bodies,
+-- which spawn while BenchmarkLook is on; building at start keeps a later flip ready.
+function ArmorMount.start()
+	for setName, set in ArmorSetConfig.Sets do
+		local build = set.Build
+		if build then
+			task.spawn(buildSet, setName, build)
+		end
+	end
 end
 
 return ArmorMount

@@ -36,6 +36,8 @@ local HitMarkers = require(script.Parent.Parent.HitMarkers)
 local Flipbook = require(script.Parent.WarriorFlipbook)
 local FlipCfg = require(ReplicatedStorage.Shared.Config.WarriorFlipbookConfig)
 local Layers = require(script.Parent.WarriorLayers)
+local Bench = require(ReplicatedStorage.Shared.Config.BenchmarkLookConfig)
+local Bindings = require(script.Parent.Library.Bindings)
 
 -- WN1's flipbooks -> the cut number WarriorLayers draws (3 = the finisher)
 local WN1_CUTS: { [string]: number } = { WN1_Cut1 = 1, WN1_Cut2 = 2, WN1_Finisher = 3 }
@@ -1186,6 +1188,27 @@ local function flipEvents(at: Vector3, owner: Model?, other: Instance?): Flipboo
 	end
 end
 
+-- Skyfall under the benchmark look: EnergyImpact (VFX library) owns the landing's screen layer, so
+-- the WN2-based base drops its shake and light here (BenchmarkLookConfig.SkyfallDrops).
+-- (only while a library binding really covers it: no binding = WarriorFX keeps its whole landing)
+local function benchSkyfall(actionId: string): boolean
+	return actionId == Bench.SkyfallAction and Bench.on() and Bindings.covers("Warrior", actionId)
+end
+
+local function eventsFor(at: Vector3, owner: Model, actionId: string): Flipbook.OnEvent
+	local events = flipEvents(at, owner, nil)
+	if not benchSkyfall(actionId) then
+		return events
+	end
+	local drops = Bench.SkyfallDrops
+	return function(event)
+		if (event.Shake and drops.Shake) or (event.Light and drops.Light) then
+			return
+		end
+		events(event)
+	end
+end
+
 -- WN6: the stun stars circling over the attacker's head, following him.
 playStars = function(attacker: Instance?)
 	local part = pivotOf(attacker)
@@ -1324,7 +1347,7 @@ local function onStrike(character: Model, actionId: string)
 			look = look, -- (a Ground sheet lies on the floor along it)
 			timeScale = timeScale(),
 			mirrored = mirrored,
-			onEvent = flipEvents(at, character, nil),
+			onEvent = eventsFor(at, character, actionId),
 			follow = if spec.Follow then flipRoot else nil, -- (WN4 rides the dash)
 			hidden = layered and Layers.wn1Slash() ~= "Flipbook",
 			-- a FromWindup sheet without its windup start (no clip here): from its hit, which is now
@@ -1340,7 +1363,8 @@ local function onStrike(character: Model, actionId: string)
 				look = look,
 				from = feet - look * dash,
 				timeScale = timeScale(),
-				isLocal = local_,
+				-- (isLocal gates the grade: Skyfall under the benchmark look leaves it to EnergyImpact)
+				isLocal = local_ and not (benchSkyfall(actionId) and Bench.SkyfallDrops.Post),
 			})
 		end
 		if layered and flipped then
@@ -1469,7 +1493,7 @@ local function prestart(character: Model, actionId: string)
 			look = look,
 			timeScale = timeScale(),
 			mirrored = Flipbook.goesLeft(root.Position, root.Position + look * 5),
-			onEvent = flipEvents(at, character, nil),
+			onEvent = eventsFor(at, character, actionId),
 			startAt = math.max(0, spec.HitAt - windup),
 			sync = sync,
 		})

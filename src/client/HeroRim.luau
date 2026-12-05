@@ -6,6 +6,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
+local Bench = require(ReplicatedStorage.Shared.Config.BenchmarkLookConfig)
 local Cfg = require(ReplicatedStorage.Shared.Config.HeroRimConfig)
 
 local localPlayer = Players.LocalPlayer
@@ -57,7 +58,7 @@ local function refresh()
 	end
 	local class = localPlayer:GetAttribute("Class")
 	local rims = if Cfg.Enabled and type(class) == "string" then Cfg.ByClass[class] else nil
-	if not rims then
+	if not rims or (Cfg.BenchmarkOnly[class :: string] and not Bench.on()) then
 		return
 	end
 	local low = lowGraphics()
@@ -77,6 +78,7 @@ function HeroRim.start()
 		refresh()
 	end)
 	localPlayer:GetAttributeChangedSignal("Class"):Connect(refresh)
+	workspace:GetAttributeChangedSignal(Bench.Attribute):Connect(refresh) -- (live A/B, no respawn)
 	task.spawn(refresh)
 end
 

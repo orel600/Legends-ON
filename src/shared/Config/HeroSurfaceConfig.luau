@@ -7,6 +7,9 @@
 -- since an empty ColorMap would blank the body's own texture.
 
 export type Surface = {
+	-- the body these maps are painted for (their UV layout): the rig template ModelSwap uses for the class
+	-- under the benchmark look (ModelSwapConfig.BenchmarkRigs); the maps go on that body only
+	Rig: string,
 	ColorMap: string,
 	RoughnessMap: string,
 	MetalnessMap: string,
@@ -20,15 +23,16 @@ local HeroSurfaceConfig = {
 	Enabled = false,
 	Name = "HeroSurface", -- the SurfaceAppearance instance's name
 	ByClass = {
-		-- assets/char/warrior/benchmark_a/: warrior_color_v2.png, warrior_roughness.png,
-		-- warrior_metalness.png, warrior_emissive_mask.png (README: strength ~2-4, tint white)
+		-- Body v3 (art/benchmark-a-warrior @ e98b48a, eyes + emissive v3; LegendsOn uploads 12-05). These
+		-- maps fit the re-unwrapped benchA body only (char_warrior_rig_benchA), never the old rig's UVs.
 		Warrior = {
-			ColorMap = "",
-			RoughnessMap = "",
-			MetalnessMap = "",
-			NormalMap = "",
-			EmissiveMask = "",
-			EmissiveStrength = 3,
+			Rig = "SwordFighterRigBenchA",
+			ColorMap = "122435652542449",
+			RoughnessMap = "82505186929396",
+			MetalnessMap = "102729789231404",
+			NormalMap = "", -- (none)
+			EmissiveMask = "94167157403587",
+			EmissiveStrength = 3, -- 2-4
 			EmissiveTint = Color3.new(1, 1, 1),
 		},
 	} :: { [string]: Surface },
