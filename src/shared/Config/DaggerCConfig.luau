@@ -38,6 +38,29 @@ local DaggerCConfig = {
 	-- plain R15: in place of it, so (90, 0, 180).
 	RigGripRotationDegrees = Vector3.new(0, 0, 180),
 	R15GripRotationDegrees = Vector3.new(90, 0, 180),
+	-- The sample's hold, every frame (client DaggerHold, rigged hero only): placeWeapons does NOT keep
+	-- the blade along the hand. It bends it from the forearm toward the hero's forward by bR / bL
+	-- radians (idle 1.2 / 1.3: down and forward), the edge frame from -up, and sits it PastHand along
+	-- the forearm. A weld on the hand can't do that (QUINN 12-05: idle blades crossed at the waist),
+	-- so the client re-poses the grip proxy. Per move: the sample's constant bR / bL (assassin.js
+	-- MOVES, @1ccd946d), held MoveSeconds after the cast, then blended back to Idle.
+	Hold = {
+		Enabled = true,
+		Idle = { R = 1.2, L = 1.3 },
+		Moves = {
+			AS1 = { R = 0.4, L = 0.4 },
+			AS2 = { R = 0.4, L = 1.2 },
+			AS3 = { R = 1.2, L = 1.2 },
+			AS4 = { R = 1.4, L = 1.4 },
+			AS5 = { R = 0.4, L = 1.3 },
+			AS6 = { R = 1.1, L = 1.2 },
+			AS7 = { R = 0.4, L = 0.4 },
+		} :: { [string]: { R: number, L: number } },
+		MoveSeconds = 1.2, -- BOB PLACEHOLDER: about the clips' length to the recovery
+		BlendSeconds = 0.12, -- bend change per switch (radians blend over this)
+		PastHand = 0.14, -- studs along the forearm past the hand bone (sample 0.2 x Scale 0.7)
+		MaxDistance = 150, -- studs from the camera; farther heroes keep the server's weld
+	},
 	SurfaceTemplate = "DaggerC",
 	ColorMap = "93474603991888", -- Dagger_C_palette.png (fallback TextureID only)
 	EmissiveStrength = 3,
