@@ -1,0 +1,142 @@
+--!strict
+-- The shared VFX library's numbers (vfx-library/Documentation/ARCHITECTURE.md). The effects themselves are
+-- data in src/shared/VFXLibrary/<Category>/; the runtime that plays them is src/client/VFX/Library.
+-- Textures and meshes are NOT copied here: the shared set points at the ids the Warrior and Tank configs
+-- already own (one place per id), and new library textures sit in Library with their own id
+-- (0 / "" = not uploaded yet: the layer uses its Fallback texture, so the effect still plays).
+
+local TankFXConfig = require(script.Parent.TankFXConfig)
+local WarriorFXConfig = require(script.Parent.WarriorFXConfig)
+
+local function img(id: number): string
+	return if id > 0 then "rbxassetid://" .. tostring(id) else ""
+end
+
+local W = WarriorFXConfig.Textures
+
+export type Texture = {
+	Id: string, -- rbxassetid://..., "" = not uploaded
+	Grid: string?, -- "4x4" / "8x8" for flipbook sheets (ParticleEmitter FlipbookLayout), nil = a still image
+	Fallback: string?, -- another texture name in this table, used while Id is ""
+}
+
+local VFXLibraryConfig = {
+	-- Quality tiers, picked from the player's graphics level like every class FX module. Tier gates layers
+	-- (a layer with Tier = 2 is skipped on tier 1), Scale multiplies particle counts and part counts.
+	AutomaticQuality = TankFXConfig.AutomaticQuality, -- graphics "Automatic" on a PC
+	AutomaticQualityPhone = TankFXConfig.AutomaticQualityPhone, -- graphics "Automatic" on a phone
+	Tiers = {
+		{ Max = 3, Tier = 1, Scale = 0.5 }, -- phones / low: the lite version of every effect
+		{ Max = 6, Tier = 2, Scale = 0.75 },
+		{ Max = 10, Tier = 3, Scale = 1 },
+	},
+	-- Studio-only overrides (attributes on the local player), for QA on "mobile-oriented settings":
+	-- VfxLibTier = 1..3 forces a tier; the test hook is in src/client/VFX/Library/LibraryTest.luau.
+	ForceTierAttribute = "VfxLibTier",
+	TestAttribute = "VfxLibPlay",
+
+	-- Performance manager: limits for ALL library effects together (the class kits keep their own).
+	Budget = {
+		MaxActive = { Phone = 4, PC = 10 }, -- effects alive at once; a new one evicts the oldest of lower priority
+		MaxLights = 2, -- PointLights alive at once (each costs on phones)
+		MaxPartsPerEffect = { Phone = 24, PC = 48 }, -- moving parts (rings, lines, streaks, debris)
+		ParticlesInFlight = { Phone = 220, PC = 700 }, -- over this, new effects drop their Tier >= 2 layers
+		CullStuds = 260, -- farther from the camera than this: nothing plays
+		LiteStuds = 110, -- farther than this: tier 1 layers only
+		PostStuds = 70, -- screen layers (grade, invert frames, shake) only within this of the camera
+		InvertMaxPerSecond = 2, -- invert frames are strong: at most this many effects may flash per second
+	},
+
+	-- Colour roles every layer uses: Dark (the black core, Orel's rule), Rim (the effect colour), Core
+	-- (white-hot), Accent (second colour). A palette is picked by name or made from one Color3.
+	Palettes = {
+		-- Warrior (Stormguard): read from WarriorFXConfig.Colors so the kit and the library never drift. Only
+		-- white and cyan glow on the Warrior (QUINN 3.12: additive red over grass read cream), so the glowing
+		-- Rim is the cyan edge and the red stays a solid Accent.
+		Storm = {
+			Dark = WarriorFXConfig.Colors.Dark,
+			Rim = WarriorFXConfig.Colors.Edge,
+			Core = WarriorFXConfig.Colors.Core,
+			Accent = WarriorFXConfig.Colors.Fury,
+		},
+		Void = { -- Tank: black, purple, cyan
+			Dark = Color3.fromRGB(8, 4, 16),
+			Rim = Color3.fromRGB(150, 70, 255),
+			Core = Color3.fromRGB(235, 245, 255),
+			Accent = Color3.fromRGB(60, 230, 255),
+		},
+		Sapphire = { -- Archer
+			Dark = Color3.fromRGB(4, 8, 20),
+			Rim = Color3.fromRGB(50, 130, 255),
+			Core = Color3.fromRGB(240, 250, 255),
+			Accent = Color3.fromRGB(140, 220, 255),
+		},
+		Frost = { -- Mage
+			Dark = Color3.fromRGB(6, 10, 22),
+			Rim = Color3.fromRGB(90, 200, 255),
+			Core = Color3.fromRGB(245, 255, 255),
+			Accent = Color3.fromRGB(180, 140, 255),
+		},
+		Crimson = { -- Assassin
+			Dark = Color3.fromRGB(14, 2, 6),
+			Rim = Color3.fromRGB(220, 20, 50),
+			Core = Color3.fromRGB(255, 235, 240),
+			Accent = Color3.fromRGB(120, 0, 30),
+		},
+	} :: { [string]: { [string]: Color3 } },
+	DefaultPalette = "Void",
+
+	Textures = {
+		-- Shared set (already uploaded to the LegendsOn group by the Warrior / Tank work).
+		Spark = { Id = W.Spark },
+		Shard = { Id = W.Shard },
+		Glow = { Id = W.Glow },
+		Ring = { Id = W.Ring },
+		StarBurst = { Id = W.StarburstRing },
+		Smear = { Id = W.Smear, Grid = "4x4" },
+		ImpactFlash = { Id = W.Flash, Grid = "4x4" }, -- FB_ImpactFlash, the "raw asset" of the benchmark
+		LightningFork = { Id = W.LightningFork, Grid = "4x4" },
+		Smoke = { Id = img(TankFXConfig.Textures.Smoke), Grid = "4x4" },
+		SoftGlow = { Id = img(TankFXConfig.Textures.Glow) },
+		EngineSmoke = { Id = "rbxasset://textures/particles/smoke_main.dds" },
+		EngineSpark = { Id = "rbxasset://textures/particles/sparkles_main.dds" },
+		-- Library textures (vfx-library/SharedTextures, made by us with tools/vfx-library/make_energy_textures.py,
+		-- CC0-equivalent: ours). Upload list: vfx-library/SharedTextures/upload-list.json.
+		EnergyBurst = { Id = "rbxassetid://110283352149502", Grid = "4x4", Fallback = "ImpactFlash" }, -- T_EnergyBurst_4x4: toon spike burst
+		ToonSmoke = { Id = "rbxassetid://139681146865872", Grid = "4x4", Fallback = "Smoke" }, -- T_ToonSmoke_4x4: two-tone cel puffs
+		ImpactLines = { Id = "rbxassetid://84251055797697", Fallback = "StarBurst" }, -- T_ImpactLines: anime radial speed lines
+		ToonRing = { Id = "rbxassetid://119687238440152", Fallback = "Ring" }, -- T_ToonRing: jagged cel shockwave ring
+	} :: { [string]: Texture },
+
+	-- Meshes: the Warrior's v2 set (ARI, Blender). Same ids, read from WarriorFXConfig.
+	Meshes = WarriorFXConfig.Meshes,
+	MeshThickness = WarriorFXConfig.MeshThickness,
+
+	-- Library effects played on a class action's confirmed hits (src/client/VFX/Library/Bindings.luau).
+	-- Action = a Lua pattern on the action id. Empty = nothing in live combat changes.
+	-- Benchmark B goes here on the benchmark hero's heavy hit once that hero is picked, e.g.
+	-- { Class = "Tank", Action = "^TankSlam$", Effect = "EnergyImpact", Palette = "Void", Scale = 1 }
+	Bindings = {
+		-- BENCHMARK B on Benchmark A (the Warrior in Stormguard, Orel 12-04: one VFX attached to the one
+		-- sample character). Skyfall's landing has no concept card of its own (it borrows WN2's hit), so the
+		-- impact adds to it without changing a picked card.
+		{ Class = "Warrior", Action = "^ClassWarriorSkyfall$", Effect = "EnergyImpact", Palette = "Storm", Scale = 1 },
+	} :: {
+		{
+			Class: string,
+			Action: string,
+			Effect: string,
+			Palette: string?,
+			Scale: number?,
+			Intensity: number?,
+		}
+	},
+
+	-- Sounds (LegendsOn group audio, ours: ElevenLabs via Creative Claw, see art/audio/*/AUDIO_SOURCES.md).
+	Sounds = {
+		HeavyImpact = "rbxassetid://137445235746004", -- Warrior hit_finisher
+		VoidImpact = img(TankFXConfig.Sounds.TN8), -- Tank Titan Slam landing
+	} :: { [string]: string },
+}
+
+return VFXLibraryConfig
