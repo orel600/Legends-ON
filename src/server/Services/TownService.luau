@@ -489,7 +489,8 @@ local function buildGate()
 		{ wedge = true }
 	)
 	-- New-player recheck 2 (5.12, Asta): stepping off the landing's side drops you in the moat and the
-	-- rescue snaps you back (a jolt a new player reads as "stuck"). A low stone curb on both sides.
+	-- rescue snaps you back (a jolt a new player reads as "stuck"). A low stone curb on both sides,
+	-- with an invisible wall above it (recheck 4: a hero steps over anything lower than ~2.5 studs).
 	for _, sx in { -1, 1 } do
 		part(
 			g,
@@ -499,6 +500,17 @@ local function buildGate()
 			Pal.StoneDark,
 			Enum.Material.Slate
 		)
+		local block = part(
+			g,
+			"LandingCurbBlock",
+			Vector3.new(0.8, 3, 6),
+			CFrame.new(sx * (Bridge.Width / 2 + 0.4), top + 1.5, farEnd - 3),
+			Pal.StoneDark,
+			Enum.Material.Slate,
+			{ transparency = 1 }
+		)
+		block.CanQuery = false
+		block.CastShadow = false
 	end
 
 	-- the drawbridge: one plank, hinged at the towers' outer face; chains up to the towers
@@ -522,6 +534,21 @@ local function buildGate()
 			Enum.Material.Wood
 		)
 		table.insert(bridgeRails, { part = rail, offset = offset })
+		-- recheck 4 (5.12, Asta): a hero steps over a 1.2-stud rail (HipHeight 2.1) and still fell in
+		-- 6 of 10 times. An invisible wall above it, 3 studs over the deck, does the stopping.
+		local blockOffset = CFrame.new(sx * (Bridge.Width / 2 - 0.3), Bridge.Thickness / 2 + 1.5, 0)
+		local block = part(
+			g,
+			"DeckRailBlock",
+			Vector3.new(0.6, 3, Bridge.Length - 1),
+			deck.CFrame * blockOffset,
+			Pal.Wood,
+			Enum.Material.Wood,
+			{ transparency = 1 }
+		)
+		block.CanQuery = false
+		block.CastShadow = false
+		table.insert(bridgeRails, { part = block, offset = blockOffset })
 	end
 	for _, sx in { -1, 1 } do
 		local onDeck = Instance.new("Attachment")
