@@ -125,7 +125,7 @@ local pool: { [string]: { BasePart } } = {}
 local POOL_KEEP = 96
 
 local function makePart(kind: string): BasePart
-	local part = Instance.new("Part")
+	local part: BasePart = if kind == "Wedge" then Instance.new("WedgePart") else Instance.new("Part")
 	part.Anchored = true
 	part.CanCollide = false
 	part.CanQuery = false
@@ -133,7 +133,7 @@ local function makePart(kind: string): BasePart
 	part.CastShadow = false
 	part.TopSurface = Enum.SurfaceType.Smooth
 	part.BottomSurface = Enum.SurfaceType.Smooth
-	if kind == "Ball" then
+	if kind == "Ball" and part:IsA("Part") then
 		part.Shape = Enum.PartType.Ball
 	elseif kind == "Spindle" then
 		local mesh = Instance.new("SpecialMesh")
@@ -165,7 +165,7 @@ local function give(part: BasePart, kind: string)
 		list = {}
 		pool[kind] = list
 	end
-	if #list < POOL_KEEP and part:IsA("Part") then
+	if #list < POOL_KEEP and (part:IsA("Part") or part:IsA("WedgePart")) then
 		for _, child in part:GetChildren() do
 			if not child:IsA("SpecialMesh") then
 				child:Destroy()
@@ -685,7 +685,10 @@ drivers.Debris = function(h, L, _life)
 	local up = h.origin.UpVector
 	local floorY = if h.floor then h.floor.Y else h.origin.Position.Y - 2
 	local start = (h.floor or h.origin.Position) + Vector3.yAxis * 0.4
-	local rock = if h.floorColor then h.floorColor:Lerp(color(h, L.Role), 0.35) else color(h, L.Role)
+	local rock = if L.Tint
+		then color(h, L.Tint):Lerp(Color3.fromRGB(70, 76, 86), 0.55) -- gunmetal: the role's dark, lifted to read
+		elseif h.floorColor then h.floorColor:Lerp(color(h, L.Role), 0.35)
+		else color(h, L.Role)
 	-- QUINN 12-05: a big chunk flew into a camera 14 studs away and covered the frame. Chunks now fly up
 	-- and outward AWAY from the camera (never into its half of the floor), stay low and short, and any
 	-- chunk that still comes within CameraClear studs of the camera is hidden.
@@ -696,13 +699,14 @@ drivers.Debris = function(h, L, _life)
 	local clear = (L.Range or 6) -- CameraClear, studs
 	local chunks: { { part: BasePart, v: Vector3, w: Vector3, half: number } } = {}
 	for _ = 1, n do
-		local part = take(h, "Block", L.Role, false)
+		local part = take(h, "Wedge", L.Role, false)
 		if not part then
 			break
 		end
+		-- wedge shards, long and thin (DANA E6: cubes read cheap)
 		local size = h.rng:NextNumber(L.Size or 0.4, L.Size2 or 0.9) * h.scale
-		part.Size = Vector3.new(size, size * h.rng:NextNumber(0.5, 0.9), size * h.rng:NextNumber(0.6, 1))
-		part.Material = Enum.Material.Slate
+		part.Size = Vector3.new(size * 0.45, size * h.rng:NextNumber(0.5, 0.8), size * h.rng:NextNumber(1.1, 1.6))
+		part.Material = Enum.Material.Metal
 		part.Color = rock
 		local side = cone(h, up, 180)
 		side = (side - Vector3.yAxis * side.Y)
@@ -736,7 +740,7 @@ drivers.Debris = function(h, L, _life)
 		end,
 		destroy = function()
 			for _, c in chunks do
-				give(c.part, "Block")
+				give(c.part, "Wedge")
 			end
 		end,
 	}

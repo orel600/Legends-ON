@@ -15,6 +15,7 @@ local RunService = game:GetService("RunService")
 
 local Cfg = require(ReplicatedStorage.Shared.Config.WarriorFlipbookConfig)
 local Kits = require(ReplicatedStorage.Shared.Kits)
+local LibraryBound = require(ReplicatedStorage.Shared.VFXLibrary.Bound)
 local GroundSheet = require(script.Parent.GroundSheet)
 
 local WarriorFlipbook = {}
@@ -93,6 +94,9 @@ function WarriorFlipbook.forAction(actionId: string, isLast: boolean): string?
 			end
 		end
 	else
+		if LibraryBound("Warrior", actionId) then
+			return nil -- a library effect owns this action's impact (Skyfall -> EnergyImpact, DANA E1)
+		end
 		for _, rule in Cfg.Strikes do
 			if string.match(actionId, rule.Pattern) and picked(rule.Pick) then
 				name = rule.Effect

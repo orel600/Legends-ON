@@ -27,6 +27,7 @@ local TweenService = game:GetService("TweenService")
 local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
 local Kits = require(ReplicatedStorage.Shared.Kits)
 local Cfg = require(ReplicatedStorage.Shared.Config.WarriorFXConfig)
+local LibraryBound = require(ReplicatedStorage.Shared.VFXLibrary.Bound)
 local AnimationConfig = require(ReplicatedStorage.Shared.Config.AnimationConfig)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
@@ -112,6 +113,10 @@ local function recipesFor(actionId: unknown): (string?, string?)
 				continue -- this rule is for the other pick (Overhead / Spin, Launcher / Lunge)
 			end
 			local last = rule.FinisherSwing ~= nil and action ~= nil and action.ComboNext == nil
+			if LibraryBound("Warrior", actionId) then
+				-- a library effect owns this action's impact (VFXLibraryConfig.Bindings): keep only the swing
+				return if last then rule.FinisherSwing else rule.Swing, nil
+			end
 			return if last then rule.FinisherSwing else rule.Swing,
 				if last and rule.FinisherImpact then rule.FinisherImpact else rule.Impact
 		end
@@ -1410,7 +1415,7 @@ local function onStrike(character: Model, actionId: string)
 			end
 		end
 	end
-	if swing and swing.Cast and not flipped and not Layers.legacyOff() then
+	if swing and swing.Cast and not flipped and not Layers.legacyOff() and not LibraryBound("Warrior", actionId) then
 		-- the cast at the Warrior's feet (the spin's ring, the roar, the landing)
 		local root = character:FindFirstChild("HumanoidRootPart")
 		local humanoid = character:FindFirstChildOfClass("Humanoid")
@@ -1766,6 +1771,9 @@ local function onHit(payload: { [string]: any })
 	end
 	local _, impactName = recipesFor(payload.actionId)
 	local recipe = if payload.hitType == "crit" then "Heavy" else impactName
+	if LibraryBound("Warrior", payload.actionId) then
+		recipe = nil -- the library effect is this action's impact (crits too)
+	end
 	local attacker = payload.attacker
 	if
 		recipe

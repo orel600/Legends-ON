@@ -57,6 +57,7 @@ export type Layer = {
 	Hold: number?, -- seconds a value holds before it fades
 	Offset: number?, -- studs along the normal
 	Segments: number?, -- Bolts: joints per bolt
+	Tint: string?, -- Debris: colour role for the chunks (default: the floor colour mixed with Role)
 }
 
 export type Effect = {

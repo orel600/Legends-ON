@@ -15,12 +15,12 @@ local EnergyImpact: Types.Effect = {
 	Priority = 2,
 	Layers = {
 		-- 0.00 the punch: screen, light, sound, shake (Orel's 12-04 target: a frame-filling icy burst)
-		{ Kind = "Post", Life = 0.3, Strength = 1.4, Frames = 2 },
+		{ Kind = "Post", Life = 0.3, Strength = 1.4, Frames = 1 }, -- DANA E4: one flash under 0.1 s
 		{ Kind = "Light", Life = 0.32, Role = "Rim", Brightness = 6, Range = 28 },
 		{ Kind = "Sound", Life = 2, Sound = "HeavyImpact", Volume = 1 },
 		{ Kind = "Shake", Life = 0.38, Strength = 1.4 },
 		-- core flash: a white-hot glow that fills the view, then a hard star that spins as it pops
-		{ Kind = "Flash", Life = 0.18, Texture = "Glow", Role = "Core", From = 4, To = 28, Hold = 0.04, Offset = 2.5 },
+		{ Kind = "Flash", Life = 0.12, Texture = "Glow", Role = "Core", From = 4, To = 16, Hold = 0.03, Offset = 2.5 }, -- E3
 		{
 			Kind = "Flash",
 			Life = 0.14,
@@ -45,7 +45,7 @@ local EnergyImpact: Types.Effect = {
 			Offset = 2.5,
 		},
 		-- main energy burst: black core collapses while the neon rim shell blows out
-		{ Kind = "Shell", Life = 0.45, Role = "Rim", Role2 = "Dark", From = 1.5, To = 12, Offset = 2 },
+		{ Kind = "Shell", Life = 0.25, Role = "Rim", Role2 = "Dark", From = 1.5, To = 8, Offset = 2 }, -- E2: hero stays readable
 		-- the burst sheet (the raw asset's slot, now our toon spike burst, tinted and layered under the volumes)
 		{
 			Kind = "Burst",
@@ -94,7 +94,7 @@ local EnergyImpact: Types.Effect = {
 		},
 		-- shockwaves: the air ring facing the camera, then two floor rings (rim, then its black wake)
 		{ Kind = "Ring", Life = 0.22, Role = "Core", Role2 = "Rim", Face = "Camera", From = 3, To = 24, Offset = 2.5 },
-		{ Kind = "Ring", At = 0.02, Life = 0.4, Role = "Rim", Face = "Ground", Mesh = "ShockRing", From = 4, To = 36 },
+		{ Kind = "Ring", At = 0.02, Life = 0.4, Role = "Rim", Face = "Ground", Mesh = "ShockRing", From = 4, To = 20 }, -- E5: just past the hit box
 		{
 			Kind = "Ring",
 			At = 0.06,
@@ -104,7 +104,7 @@ local EnergyImpact: Types.Effect = {
 			Face = "Ground",
 			Mesh = "ShockRing",
 			From = 4,
-			To = 42,
+			To = 24, -- E5
 		},
 		-- secondary particles: white-to-rim sparks fanning out, black shards falling
 		{
@@ -194,7 +194,8 @@ local EnergyImpact: Types.Effect = {
 			Life = 1.1,
 			Role = "Dark",
 			Role2 = "Rim",
-			Count = 8,
+			Count = 4, -- DANA E6
+			Tint = "Dark", -- E6: gunmetal shards in the palette's dark, not the floor colour
 			Size = 0.4, -- QUINN 12-05: was 1-2 studs, one chunk covered the frame
 			Size2 = 0.9,
 			Speed = 16,
@@ -222,12 +223,12 @@ local EnergyImpact: Types.Effect = {
 		{
 			Kind = "Decal",
 			At = 0.02,
-			Life = 1.4,
+			Life = 0.9, -- DANA E7: off the telegraphs sooner
 			Role = "Rim",
 			Role2 = "Dark",
 			Mesh = "GroundCrack",
 			Size = 20,
-			Hold = 0.6,
+			Hold = 0.4,
 		},
 	},
 }
