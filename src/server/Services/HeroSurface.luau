@@ -18,9 +18,9 @@ local warned: { [string]: boolean } = {}
 -- the template's own SurfaceAppearance, set aside while ours is on (put back when it goes off)
 local setAside: { [MeshPart]: SurfaceAppearance } = setmetatable({}, { __mode = "k" }) :: any
 
--- on: the config flag, or the live benchmark A/B switch (BenchmarkLookConfig)
-local function wanted(): boolean
-	return Cfg.Enabled or Bench.on()
+-- on: the config flag, or the live benchmark A/B switch for this class (BenchmarkLookConfig)
+local function wanted(kitName: string): boolean
+	return Cfg.Enabled or Bench.onFor(kitName)
 end
 
 local function asId(id: string): string
@@ -79,7 +79,7 @@ end
 -- MeshPart. The maps go only on the body they are painted for (Surface.Rig).
 function HeroSurface.apply(kitName: string, visual: Model, body: MeshPart?)
 	local spec = Cfg.ByClass[kitName]
-	if not wanted() or not spec or not body or spec.ColorMap == "" or body:FindFirstChild(Cfg.Name) then
+	if not wanted(kitName) or not spec or not body or spec.ColorMap == "" or body:FindFirstChild(Cfg.Name) then
 		return
 	end
 	if visual:GetAttribute(ModelSwapConfig.BenchmarkRigAttribute) ~= spec.Rig then
@@ -138,7 +138,7 @@ function HeroSurface.start()
 				visual, body = visualOf(character)
 			end
 			if visual and body and type(kit) == "string" then
-				if wanted() then
+				if wanted(kit) then
 					HeroSurface.apply(kit, visual, body)
 				else
 					HeroSurface.remove(body)
