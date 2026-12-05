@@ -54,6 +54,10 @@ local AssassinFXConfig = {
 	-- the build-up before a hit is stretched or squeezed so the hit lands on the action's Active state
 	-- (never faster than MaxCatchUp: beyond that the clip starts part-way), and after the hit it plays
 	-- at Pace, the clips' own pace, so the hero effects stay on screen as long as the motion.
+	-- Your own moves start on the key press, not one round trip later (MAX 12-05). Cosmetic only: the
+	-- server's AttackStarted confirms each one; with none within WindowSeconds (rejected or retimed) the
+	-- predicted clip, sounds and trails fade out over CancelFade.
+	Predict = { Enabled = true, WindowSeconds = 0.6, CancelFade = 0.08 },
 	Pace = 1, -- QUINN 12-05: 1/1.2 put every layer after the hit late against the sample (1:1 timing)
 	MaxCatchUp = 4,
 	Sync = {

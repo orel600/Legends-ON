@@ -21,6 +21,7 @@ local TouchControls = require(script.Parent.TouchControls)
 local TouchCameraDrag = require(script.Parent.TouchCameraDrag)
 local ReadyFeedback = require(script.Parent.ReadyFeedback)
 local WarriorFX = require(script.Parent.VFX.WarriorFX)
+local AssassinFX = require(script.Parent.VFX.AssassinFX)
 
 local ClientConfig = CombatConfig.Client
 local Assist = ClientConfig.AttackAssist
@@ -448,6 +449,7 @@ function CombatInput.start()
 			faceToward(direction, actionId)
 			attackRequest:FireServer(actionId, direction)
 			WarriorFX.predict(actionId) -- the rebuilt Warrior's whoosh on input (does nothing when off)
+			AssassinFX.predict(actionId) -- the Assassin's own clip starts on input (cosmetic; off = nothing)
 			local target = if Assist.Enabled then assistTarget() else nil
 			if target and Assist.Step then
 				stepToward(target)
@@ -518,6 +520,7 @@ function CombatInput.start()
 		chargeToken += 1
 		local token = chargeToken
 		chargeRequest:FireServer("Start", actionId, direction)
+		AssassinFX.predictCharge(actionId)
 		local action = Actions.get(actionId)
 		local charge = if action then action.Charge else nil
 		if charge then
@@ -597,6 +600,7 @@ function CombatInput.start()
 				end
 				faceToward(specialAim, specialId)
 				attackRequest:FireServer(specialId, specialAim, target)
+				AssassinFX.predict(specialId, target)
 			end)
 		end
 	end
@@ -626,6 +630,7 @@ function CombatInput.start()
 		local move = if humanoid then humanoid.MoveDirection else Vector3.zero
 		local escapeAim = if move.Magnitude > 0.1 then move.Unit else direction
 		attackRequest:FireServer(kit.Bindings.Escape, escapeAim)
+		AssassinFX.predict(kit.Bindings.Escape)
 	end
 
 	-- Gauche 4: the skill on button `slot` (server attribute SkillSlot1/2: a class skill or the
@@ -685,6 +690,7 @@ function CombatInput.start()
 			end
 			faceToward(direction, actionId)
 			attackRequest:FireServer(actionId, direction, target)
+			AssassinFX.predict(actionId, target)
 		end)
 	end
 
@@ -804,8 +810,10 @@ function CombatInput.start()
 				end
 			end
 			attackRequest:FireServer(binding.Action, direction, target)
+			AssassinFX.predict(binding.Action, target)
 		else
 			attackRequest:FireServer(binding.Action, direction)
+			AssassinFX.predict(binding.Action)
 		end
 	end)
 
