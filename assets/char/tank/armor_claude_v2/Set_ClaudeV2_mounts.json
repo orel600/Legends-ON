@@ -573,22 +573,7 @@
    ],
    "tris": 384,
    "file": "Set_ClaudeV2_Helmet.fbx",
-   "slot": "helmet (loot only)",
-   "Size": [
-    0.8464,
-    0.737,
-    0.9168
-   ],
-   "Position": [
-    0.0,
-    2.6951,
-    -0.0046
-   ],
-   "Scale": [
-    1,
-    1,
-    1
-   ]
+   "slot": "helmet (loot only)"
   },
   "Cloak": {
    "object": "Set_ClaudeV2_Cloak",
@@ -602,22 +587,7 @@
    "tris": 152,
    "file": "Set_ClaudeV2_Cloak.fbx",
    "slot": "cloak (loot only)",
-   "note": "hangs behind the Back piece; the rods carried on the back may need BOB's carry offset",
-   "Size": [
-    1.8684,
-    2.4806,
-    0.45
-   ],
-   "Position": [
-    -0.0,
-    0.6653,
-    -1.4208
-   ],
-   "Scale": [
-    1,
-    1,
-    1
-   ]
+   "note": "hangs behind the Back piece; the rods carried on the back may need BOB's carry offset"
   }
  },
  "rig_bone_heads_roblox": {
