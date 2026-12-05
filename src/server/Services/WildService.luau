@@ -315,6 +315,10 @@ local function wake(camp: CampState, near: { Player })
 				if model and damageScale and damageScale ~= 1 then
 					model:SetAttribute("CampDamageScale", damageScale)
 				end
+				if model and gentle then
+					-- CreatureService: no full heal and no hit immunity on the way home (go-live run 5.12)
+					model:SetAttribute("GentleCamp", true)
+				end
 			end
 		else
 			warn(`WildService: camp {def.Id} names unknown creature type "{group.Type}"`)
