@@ -705,9 +705,13 @@ local function targetAnchor(cast: Cast): Vector3?
 	return cast.targetPoint
 end
 
-local function finish(cast: Cast)
+-- Studio diagnosis: workspace attribute "MageFXDebug" = true prints why each cast ends.
+local function finish(cast: Cast, why: string?)
 	if cast.done then
 		return
+	end
+	if workspace:GetAttribute("MageFXDebug") == true then
+		print(`[MageFX] {cast.actionId} ends at tau {string.format("%.2f", cast.tau)}: {why or "?"}`)
 	end
 	cast.done = true
 	clearLayers(cast)
@@ -744,7 +748,7 @@ local function step(cast: Cast, dt: number)
 				tau += (move.Sync - tau) * math.min(1, dt / left)
 			end
 		elseif now - cast.started > cast.expected + Cfg.StrikeTimeoutSeconds then
-			finish(cast) -- the strike never came (a cast we joined late, a lost event): end, never stick
+			finish(cast, "no strike") -- the strike never came (a cast we joined late, a lost event): end, never stick
 			return
 		else
 			-- before the strike: toward the sync hit at the expected pace, never past it
@@ -764,7 +768,7 @@ local function step(cast: Cast, dt: number)
 	-- step (To) never does: the clip carries on into the next step's cast.
 	local clipPlaying = move.To == nil and cast.bodyClip ~= nil and (cast.bodyClip :: AnimationTrack).IsPlaying
 	if tau >= cast.to and not clipPlaying then
-		finish(cast)
+		finish(cast, "end")
 		return
 	end
 
@@ -811,7 +815,7 @@ end
 local function begin(caster: Model, actionId: string, move: Move, aim: Vector3?, target: Model?): Cast?
 	local old = casts[caster]
 	if old then
-		finish(old)
+		finish(old, "next cast")
 	end
 	local data = Data[move.Key]
 	local root = rootOf(caster)
@@ -903,7 +907,7 @@ local function onStateChanged(character: Model)
 	local state = character:GetAttribute(CombatConfig.ActionStateAttribute)
 	if type(state) == "string" and INTERRUPT[state] then
 		if not cast.syncAt then
-			finish(cast) -- stunned, frozen, grabbed, dead... before the strike: no spell
+			finish(cast, `interrupted ({state})`) -- stunned, frozen, grabbed, dead... before the strike: no spell
 		else
 			-- after the strike the spell plays on, but the body is the game's again
 			cast.bodyOff = true
@@ -973,8 +977,18 @@ end
 local function onPhase(character: Model, actionId: string, phase: number, track: AnimationTrack?)
 	local cast = casts[character]
 	if phase == 0 then
+		-- (QUINN 12-05: every cast died in 1-2 frames.) Phase 0 carries no action id, and the animator
+		-- also sends it when a NEW attack (or the charge -> release swap) stops the old clip, right as
+		-- this cast begins. So it only ends the cast when, a moment later, the action is really over
+		-- before its strike (Idle / interrupted, never Windup / Charging / Active).
 		if cast and not cast.syncAt then
-			finish(cast)
+			task.delay(0.15, function()
+				local state = character:GetAttribute(CombatConfig.ActionStateAttribute)
+				local live = state == "Windup" or state == "Charging" or state == "Active"
+				if casts[character] == cast and not cast.syncAt and not cast.done and not live then
+					finish(cast, `clip stopped ({tostring(state)})`)
+				end
+			end)
 		end
 		return
 	end
