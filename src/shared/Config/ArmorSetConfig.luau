@@ -427,13 +427,13 @@ local ArmorSetConfig = {
 						MeshId = "112089066658165",
 						Size = Vector3.new(1.0620, 0.8138, 1.3235),
 						Position = Vector3.new(-0.8323, -2.4667, 0.0199),
-						Scale = Vector3.new(0.85, 1, 0.85), -- DANA round 3: narrower, same height (soles stay)
+						Scale = Vector3.new(0.85, 1, 0.75), -- DANA round 4: narrower, shorter toe, same height (soles stay)
 					},
 					Boot_R = {
 						MeshId = "116988335700013",
 						Size = Vector3.new(1.0620, 0.8138, 1.3235),
 						Position = Vector3.new(0.8323, -2.4667, 0.0199),
-						Scale = Vector3.new(0.85, 1, 0.85), -- DANA round 3: narrower, same height (soles stay)
+						Scale = Vector3.new(0.85, 1, 0.75), -- DANA round 4: narrower, shorter toe, same height (soles stay)
 					},
 					Bracer_L = {
 						MeshId = "99799297204419",
