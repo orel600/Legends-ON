@@ -965,7 +965,7 @@ local function bladeCut(character: Model, cut: number, delay: number, seconds: n
 	local mid = a + (b - a) * 0.36 -- (the sample's MID 1.1 of TIP 3.05)
 	local d = b - mid
 	local scale = timeScale()
-	local lifetime = 0.05 / scale -- (short: the ribbon only trails the blade's last few frames)
+	local lifetime = 0.035 / scale -- (short: the ribbon only trails the blade's last few frames)
 	local finisher = cut == 3
 	-- The ribbon is sampled per render frame from the sword's own attachments (world positions): every
 	-- frame one camera-facing stripe along the blade per layer, as wide as the tip travelled since the
@@ -991,7 +991,7 @@ local function bladeCut(character: Model, cut: number, delay: number, seconds: n
 	type Sample = { born: number, atts: { Attachment }, widths: { number }, tip: Vector3, blade: Vector3 }
 	local samples: { Sample } = {}
 	local beams: { { beam: Beam, older: Sample, newer: Sample, layer: number } } = {}
-	local function addSample(blade: Vector3, tip: Vector3)
+	local function addSample(blade: Vector3, tip: Vector3, bornAt: number?)
 		local dir = tip - blade
 		if dir.Magnitude < 0.01 then
 			return
@@ -1006,7 +1006,7 @@ local function bladeCut(character: Model, cut: number, delay: number, seconds: n
 			att.WorldPosition = tip + dir * (l[1] * length)
 			atts[i] = att
 		end
-		local new: Sample = { born = os.clock(), atts = atts, widths = {}, tip = tip, blade = blade }
+		local new: Sample = { born = bornAt or os.clock(), atts = atts, widths = {}, tip = tip, blade = blade }
 		for i, l in layers do
 			new.widths[i] = l[2] * length
 		end
@@ -1026,18 +1026,32 @@ local function bladeCut(character: Model, cut: number, delay: number, seconds: n
 		end
 		table.insert(samples, new)
 	end
-	-- (a fast swing moves the tip several studs per frame: fill the gap with points between the two frames)
+	-- (a fast swing moves the tip several studs per frame: the points between two frames follow a Catmull-Rom
+	-- curve through the last real frames, so the ribbon is one smooth arc, not a polyline with corners)
+	local frames: { { blade: Vector3, tip: Vector3 } } = {}
+	local function spline(p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, t: number): Vector3
+		local t2, t3 = t * t, t * t * t
+		return 0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (3 * p1 - p0 - 3 * p2 + p3) * t3)
+	end
 	local function sample()
 		local blade, tip = from.WorldPosition, to.WorldPosition
-		local last = samples[#samples]
-		if last then
-			local steps = math.clamp(math.ceil((tip - last.tip).Magnitude / 0.8), 1, 8)
+		local n = #frames
+		local f1 = { blade = blade, tip = tip }
+		if n >= 1 then
+			local f0 = frames[n]
+			local fm = frames[n - 1] or f0
+			local f2 = { blade = blade + (blade - f0.blade), tip = tip + (tip - f0.tip) }
+			local steps = math.clamp(math.ceil((tip - f0.tip).Magnitude / 0.4), 2, 16)
 			for k = 1, steps - 1 do
 				local f = k / steps
-				addSample(last.blade:Lerp(blade, f), last.tip:Lerp(tip, f))
+				addSample(spline(fm.blade, f0.blade, blade, f2.blade, f), spline(fm.tip, f0.tip, tip, f2.tip, f))
 			end
 		end
 		addSample(blade, tip)
+		table.insert(frames, f1)
+		if #frames > 3 then
+			table.remove(frames, 1)
+		end
 	end
 	local function fade()
 		local now = os.clock()
@@ -1051,6 +1065,8 @@ local function bladeCut(character: Model, cut: number, delay: number, seconds: n
 				table.remove(beams, i)
 			else
 				local base = layers[item.layer][6]
+				local pair = layers[item.layer][3]
+				item.beam.Color = ColorSequence.new(pair[2]:Lerp(pair[1], ageOld), pair[2]:Lerp(pair[1], ageNew)) -- (one gradient along the ribbon's age)
 				item.beam.Width0 = item.older.widths[item.layer] * (1 - ageOld) ^ 0.8 * math.min(1, 0.25 + ageOld * 8)
 				item.beam.Width1 = item.newer.widths[item.layer] * (1 - ageNew) ^ 0.8 * math.min(1, 0.25 + ageNew * 8)
 				item.beam.Transparency = NumberSequence.new({
