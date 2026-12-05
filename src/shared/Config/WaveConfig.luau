@@ -37,6 +37,10 @@ export type Stage = {
 	MinPlayers: number, -- Orel 20.11: stage 2+ only together (>= 2). Studio ignores it (solo tests).
 	PadPosition: Vector3, -- its start pad in the lobby
 	PadColor: Color3,
+	-- true = locked for players with a friendly "coming soon" (pad, HUD line, no auto-continue into
+	-- it). Nir 5.12: stages 2-3 stay locked until Orel's W11-W28 monster models replace the boxes.
+	-- Set to false (or remove) to open the stage. Studio respects it too, so a phone check sees it.
+	ComingSoon: boolean?,
 }
 
 export type CreatureType = {
@@ -1583,6 +1587,7 @@ local WaveConfig = {
 			MinPlayers = 2, -- Orel 20.11 (stage-access-rule.md); "friends only vs anyone" still open
 			PadPosition = Vector3.new(26, 0.5, 30),
 			PadColor = Color3.fromRGB(200, 90, 30),
+			ComingSoon = true, -- Nir 5.12: until Orel's stage 2 monster models arrive
 		},
 		{
 			Name = "Stage 3",
@@ -1591,11 +1596,17 @@ local WaveConfig = {
 			MinPlayers = 2, -- open question 1 (recommended: same as stage 2)
 			PadPosition = Vector3.new(40, 0.5, 30),
 			PadColor = Color3.fromRGB(200, 40, 40),
+			ComingSoon = true, -- Nir 5.12: until Orel's stage 3 monster models arrive
 		},
 	} :: { Stage },
 
 	-- Player-facing hint under the wave banner the FIRST time each of these creatures appears, per
 	-- player, once per run (client only; MAX 17.11). English.
+	-- Player-facing lines for a ComingSoon stage (English; {name} = the stage's Name).
+	ComingSoonPadLabel = "{name}: coming soon",
+	ComingSoonMessage = "{name} is coming soon! New monsters are on the way.",
+	ComingSoonPadColor = Color3.fromRGB(70, 66, 62), -- a dim stone pad instead of the bright stage colour
+
 	CreatureHints = {
 		W2 = "Spitters outrange you — rush them. Your guard only covers one direction.",
 		W3 = "Chargers: step aside or guard.",
