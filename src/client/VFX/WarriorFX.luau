@@ -988,11 +988,44 @@ local function bladeCut(character: Model, cut: number, delay: number, seconds: n
 		{ -0.42, 0.95, { color("Energy"), Color3.fromRGB(30, 110, 235) }, 0.2, 0.1, 0.5 }, -- the wide blue sheet
 		{ 0.04, 0.07, { color("Core"), sampleHot }, 0.5, 0.2, 0.05 }, -- thin bright rim on the outer edge
 	}
-	-- One attachment per layer per frame along the blade's path; a tapered beam joins each consecutive pair, so
-	-- the ribbon is thin at its old end and smooth (no steps). It fades over `lifetime`.
-	type Sample = { born: number, atts: { Attachment }, widths: { number }, tip: Vector3, blade: Vector3 }
+	-- The ribbon is the SURFACE the blade sweeps (as the sample's world-space trail): per frame pair, one quad
+	-- per layer between the previous and the new blade line, built from two thin wedge parts per triangle.
+	-- (Camera-facing Beams twisted into a striped curtain when the path turned.) It fades over `lifetime`.
+	type Sample = { born: number, tip: Vector3, blade: Vector3, lines: { { Vector3 } } }
+	type Quad = { parts: { WedgePart }, born: number, base: number }
 	local samples: { Sample } = {}
-	local beams: { { beam: Beam, older: Sample, newer: Sample, layer: number } } = {}
+	local beams: { Quad } = {} -- (the live quads)
+	local function wedgeParts(a: Vector3, b: Vector3, c: Vector3, layer: { any }, out: { WedgePart })
+		local ab, ac, bc = b - a, c - a, c - b
+		local abd, acd, bcd = ab:Dot(ab), ac:Dot(ac), bc:Dot(bc)
+		if abd > acd and abd > bcd then
+			c, a = a, c
+		elseif acd > bcd and acd > abd then
+			a, b = b, a
+		end
+		ab, ac, bc = b - a, c - a, c - b
+		local right = ac:Cross(ab)
+		if right.Magnitude < 1e-4 or bc.Magnitude < 1e-4 then
+			return
+		end
+		right = right.Unit
+		local up = bc:Cross(right).Unit
+		local back = bc.Unit
+		local height = math.abs(ab:Dot(up))
+		local function wedge(at: Vector3, r: Vector3, bk: Vector3, depth: number)
+			local w = Instance.new("WedgePart")
+			w.Anchored, w.CanCollide, w.CanQuery, w.CanTouch, w.CastShadow = true, false, false, false, false
+			w.Material = if layer[4] > 0.3 then Enum.Material.Neon else Enum.Material.SmoothPlastic
+			w.Color = layer[3][2]
+			w.Size = Vector3.new(0.02, height, math.max(depth, 0.01))
+			w.CFrame = CFrame.fromMatrix(at, r, up, bk)
+			w.Transparency = layer[6]
+			w.Parent = holder
+			table.insert(out, w)
+		end
+		wedge((a + b) / 2, right, back, math.abs(ab:Dot(back)))
+		wedge((a + c) / 2, -right, -back, math.abs(ac:Dot(back)))
+	end
 	local function addSample(blade: Vector3, tip: Vector3, bornAt: number?)
 		local dir = tip - blade
 		if dir.Magnitude < 0.01 then
@@ -1000,30 +1033,24 @@ local function bladeCut(character: Model, cut: number, delay: number, seconds: n
 		end
 		local length = dir.Magnitude * 2.6 -- (the blade's length from the sword's own attachments)
 		dir = dir.Unit
+		local new: Sample = { born = bornAt or os.clock(), tip = tip, blade = blade, lines = {} }
+		for i, l in layers do
+			local centre = tip + dir * (l[1] * length)
+			local half = math.max(l[2] * length, 0.2) / 2
+			new.lines[i] = { centre - dir * half, centre + dir * half }
+		end
 		local last = samples[#samples]
-		local atts: { Attachment } = {}
-		for i, l in layers do
-			local att = Instance.new("Attachment")
-			att.Parent = holder
-			att.WorldPosition = tip + dir * (l[1] * length)
-			atts[i] = att
-		end
-		local new: Sample = { born = bornAt or os.clock(), atts = atts, widths = {}, tip = tip, blade = blade }
-		for i, l in layers do
-			new.widths[i] = math.max(l[2] * length, 0.3) -- (a floor, so a blade pointing at the camera still shows)
-		end
-		if last then
+		if last and new.born - last.born < 0.08 then -- (a stale point from a stopped blade is not bridged)
 			for i, l in layers do
-				local beam = Instance.new("Beam")
-				beam.Attachment0, beam.Attachment1 = last.atts[i], atts[i]
-				beam.FaceCamera = true
-				beam.Segments = 1
-				beam.Color = ColorSequence.new(l[3][1], l[3][2])
-				beam.LightEmission = l[4]
-				beam.LightInfluence = 0
-				beam.ZOffset = l[5]
-				beam.Parent = holder
-				table.insert(beams, { beam = beam, older = last, newer = new, layer = i })
+				local a0, a1 = last.lines[i][1], last.lines[i][2]
+				local b0, b1 = new.lines[i][1], new.lines[i][2]
+				local parts: { WedgePart } = {}
+				wedgeParts(a0, a1, b0, l, parts)
+				wedgeParts(a1, b1, b0, l, parts)
+				table.insert(
+					beams,
+					{ parts = parts, born = last.born, base = l[6], layer = i, newer = new, older = last } :: any
+				)
 			end
 		end
 		table.insert(samples, new)
@@ -1040,17 +1067,21 @@ local function bladeCut(character: Model, cut: number, delay: number, seconds: n
 		local blade, tip = from.WorldPosition, to.WorldPosition
 		local n = #frames
 		if n >= 1 and (tip - frames[n].tip).Magnitude < 0.2 then
-			return -- (a stopped blade adds no points: zero-length beams with the full width read as a vertical curtain)
+			return -- (a stopped blade adds no points)
 		end
 		local f1 = { blade = blade, tip = tip }
 		if n >= 1 then
 			local f0 = frames[n]
 			local fm = frames[n - 1] or f0
 			local f2 = { blade = blade + (blade - f0.blade), tip = tip + (tip - f0.tip) }
-			local steps = math.clamp(math.ceil((tip - f0.tip).Magnitude / 0.4), 2, 16)
+			local steps = math.clamp(math.ceil((tip - f0.tip).Magnitude / 0.9), 2, 10)
 			for k = 1, steps - 1 do
 				local f = k / steps
-				addSample(spline(fm.blade, f0.blade, blade, f2.blade, f), spline(fm.tip, f0.tip, tip, f2.tip, f))
+				addSample(
+					spline(fm.blade, f0.blade, blade, f2.blade, f),
+					spline(fm.tip, f0.tip, tip, f2.tip, f),
+					lastBorn + f * (os.clock() - lastBorn)
+				)
 			end
 		end
 		addSample(blade, tip)
@@ -1064,29 +1095,25 @@ local function bladeCut(character: Model, cut: number, delay: number, seconds: n
 		local now = os.clock()
 		local i = 1
 		while i <= #beams do
-			local item = beams[i]
-			local ageOld = math.clamp((now - item.older.born) / lifetime, 0, 1)
-			local ageNew = math.clamp((now - item.newer.born) / lifetime, 0, 1)
-			if ageOld >= 1 then
-				item.beam:Destroy()
+			local item = beams[i] :: any
+			local age = math.clamp((now - item.older.born) / lifetime, 0, 1)
+			if age >= 1 then
+				for _, w in item.parts do
+					w:Destroy()
+				end
 				table.remove(beams, i)
 			else
-				local base = layers[item.layer][6]
 				local pair = layers[item.layer][3]
-				item.beam.Color = ColorSequence.new(pair[2]:Lerp(pair[1], ageOld), pair[2]:Lerp(pair[1], ageNew)) -- (one gradient along the ribbon's age)
-				item.beam.Width0 = item.older.widths[item.layer] * (1 - ageOld) ^ 0.8 * math.min(1, 0.25 + ageOld * 8)
-				item.beam.Width1 = item.newer.widths[item.layer] * (1 - ageNew) ^ 0.8 * math.min(1, 0.25 + ageNew * 8)
-				item.beam.Transparency = NumberSequence.new({
-					NumberSequenceKeypoint.new(0, base + (1 - base) * ageOld ^ 2),
-					NumberSequenceKeypoint.new(1, base + (1 - base) * ageNew ^ 2),
-				})
+				local color = pair[2]:Lerp(pair[1], age)
+				local tr = item.base + (1 - item.base) * age ^ 2
+				for _, w in item.parts do
+					w.Transparency = tr
+					w.Color = color
+				end
 				i += 1
 			end
 		end
-		while #samples > 0 and now - samples[1].born > lifetime do
-			for _, att in samples[1].atts do
-				att:Destroy()
-			end
+		while #samples > 1 and now - samples[1].born > lifetime do
 			table.remove(samples, 1)
 		end
 	end
