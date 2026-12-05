@@ -99,7 +99,7 @@
 | T1.6 | Face | Eyes and brows readable in the close-up | Eye whites at least 6 px on the 1024 map |
 | T1.7 | Deformation | No clipping in the Titan Slam spin and landing, at 0.25x | Split per bone or pivot from the joint |
 | T1.8 | Feet | Boot soles on the floor in idle, run and landing | Offset per art-direction |
-| T2.1 | Hues | Black, purple, cyan points, small solid red. No teal, no Warrior-cyan seams | Name the piece and retint it |
+| T2.1 | Hues (hero) | On the hero: black, purple, the cyan chest rune, small solid red. No teal, no Warrior-cyan seams. TN FX are judged against their picks, not this line | Name the piece and retint it |
 | T2.2 | Shell | Reads dark metal, not grey plastic | Metal 0.7, rough 0.4 |
 | T2.3 | Seams | Thin #C06BFF lines, no panels, no bloom bands | Emissive strength down one step; line width x0.5 |
 | T2.4 | Red solid | No red or pink glow anywhere on the hero | Move the red out of the mask |
@@ -107,7 +107,7 @@
 | T2.6 | Chain | Gunmetal, not light grey | ChainColor #3A3A44 |
 | T3.1 | Town rim | Outline visible against the grass, no brown/cream edge | Left rim purple 1.6 in town |
 | T3.2 | Arena rim | Purple edge right, red edge left, like look_ref.jpg | Rim brightness up one step |
-| T3.3 | Hero vs VFX | TN attacks wrap in the same purple as the seams (one hex) | Seam colour = `Wraps.void.Hot` |
+| T3.3 | Hero vs VFX | The seams use the void purple of the TN attacks (`Wraps.void.Hot`). The TN1-TN8 FX stay 1:1 to Orel's picked C samples (void = purple + cyan, e.g. the TN8 rings): pick, keep | Seam colour = `Wraps.void.Hot`; never retint the FX |
 | T3.4 | Sparkles at rest | At most 8/s, none at tier 1-3 | Rate down, tier gate |
 | T3.5 | Guard (TN2) | The shield stays visible for its full duration, hero still readable | (Orel 12-03 rule) |
 | T3.7 | Grades | G1-G8 from grades-visual-ladder.md pass for the Tank, filmed with `ArmorGradeOverride` Common..Legendary | Per the G line |
