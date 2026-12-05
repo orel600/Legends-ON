@@ -73,6 +73,16 @@ local ContactShadowConfig = {
 		Prop = { Spread = 0.7, Scale = 1.2, Transparency = 0.4, MaxFootprint = 12 },
 	} :: { [string]: Kind },
 
+	-- By the ground material under a patch (Nir 5.12: hardly visible on Frostfang snow and Ember lava
+	-- rock): Darken x the transparency (lower = darker), Grow x the width (and length of round ones),
+	-- TreeMin = a tree's patch is at least this wide (studs) so it reaches past a pine's lowest needles.
+	GroundBoost = {
+		Snow = { Darken = 0.55, Grow = 1.35, TreeMin = 9 },
+		Ice = { Darken = 0.55, Grow = 1.35, TreeMin = 8 },
+		Basalt = { Darken = 0.4, Grow = 1.4, TreeMin = 6 },
+		CrackedLava = { Darken = 0.4, Grow = 1.4, TreeMin = 6 },
+	} :: { [string]: { Darken: number, Grow: number, TreeMin: number } },
+
 	-- A long object (walls, cliffs, logs) gets a row of overlapping patches along its length, each
 	-- this many times as long as the band is wide, instead of one stretched oval that thins at the ends.
 	SegmentAspect = 2.4,
