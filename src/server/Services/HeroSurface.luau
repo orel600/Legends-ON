@@ -6,6 +6,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
 
 local Bench = require(ReplicatedStorage.Shared.Config.BenchmarkLookConfig)
 local Cfg = require(ReplicatedStorage.Shared.Config.HeroSurfaceConfig)
@@ -41,6 +42,23 @@ local function setContent(surface: SurfaceAppearance, property: string, id: stri
 	return ok
 end
 
+-- A pre-authored SurfaceAppearance template (ServerStorage.Models.Surfaces.<name>), or nil (said once).
+function HeroSurface.template(name: string): SurfaceAppearance?
+	local root = ServerStorage:FindFirstChild(ModelSwapConfig.RootFolder)
+	local folder = if root then root:FindFirstChild(Cfg.SurfacesFolder) else nil
+	local found = if folder then folder:FindFirstChild(name) else nil
+	if found and found:IsA("SurfaceAppearance") then
+		return found
+	end
+	if not warned[`template:{name}`] then
+		warned[`template:{name}`] = true
+		warn(
+			`[HeroSurface] no SurfaceAppearance template ServerStorage.{ModelSwapConfig.RootFolder}.{Cfg.SurfacesFolder}.{name}`
+		)
+	end
+	return nil
+end
+
 -- Takes ours off and puts the template's own back (the old look).
 function HeroSurface.remove(body: MeshPart?)
 	if not body then
@@ -67,16 +85,22 @@ function HeroSurface.apply(kitName: string, visual: Model, body: MeshPart?)
 	if visual:GetAttribute(ModelSwapConfig.BenchmarkRigAttribute) ~= spec.Rig then
 		return -- another body (other UVs): the maps would land on the wrong places
 	end
-	local surface = Instance.new("SurfaceAppearance")
-	surface.Name = Cfg.Name
-	if not setContent(surface, "ColorMapContent", spec.ColorMap) then
-		surface:Destroy() -- (the engine refused: the body keeps its own texture, never a blank one)
-		return
+	local surface: SurfaceAppearance
+	local template = HeroSurface.template(spec.Template)
+	if template then
+		surface = template:Clone() -- (the maps authored in Studio: scripts cannot write them)
+	else
+		surface = Instance.new("SurfaceAppearance")
+		if not setContent(surface, "ColorMapContent", spec.ColorMap) then
+			surface:Destroy() -- (the engine refused: the body keeps its own texture, never a blank one)
+			return
+		end
+		setContent(surface, "RoughnessMapContent", spec.RoughnessMap)
+		setContent(surface, "MetalnessMapContent", spec.MetalnessMap)
+		setContent(surface, "NormalMapContent", spec.NormalMap)
+		setContent(surface, "EmissiveMaskContent", spec.EmissiveMask)
 	end
-	setContent(surface, "RoughnessMapContent", spec.RoughnessMap)
-	setContent(surface, "MetalnessMapContent", spec.MetalnessMap)
-	setContent(surface, "NormalMapContent", spec.NormalMap)
-	setContent(surface, "EmissiveMaskContent", spec.EmissiveMask)
+	surface.Name = Cfg.Name
 	pcall(function()
 		(surface :: any).EmissiveStrength = spec.EmissiveStrength;
 		(surface :: any).EmissiveTint = spec.EmissiveTint

@@ -59,6 +59,18 @@
         "Stormguard": {
           "$path": "assets/models/ArmorSets/Stormguard.rbxmx"
         }
+      },
+      "Models": {
+        "$className": "Folder",
+        "$ignoreUnknownInstances": true,
+        "Surfaces": {
+          "$path": "assets/models/Surfaces",
+          "$ignoreUnknownInstances": true
+        },
+        "Characters": {
+          "$path": "assets/models/Characters",
+          "$ignoreUnknownInstances": true
+        }
       }
     },
 

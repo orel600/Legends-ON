@@ -39,7 +39,10 @@ export type Build = {
 	EmissiveMask: string,
 	EmissiveStrength: number,
 	EmissiveTint: Color3,
-	-- No texture at runtime (SurfaceAppearance refused): this plain colour, so the set still reads dark.
+	-- The pre-authored SurfaceAppearance cloned onto every piece (ServerStorage.Models.Surfaces.<this>,
+	-- assets/models/Surfaces/<this>.rbxmx; scripts cannot write the map Content properties).
+	SurfaceTemplate: string,
+	-- No template: TextureID palette over this plain colour, so the set still reads dark.
 	FallbackColor: Color3,
 	-- The authoring rig's bone heads (rig space, hips at the origin): each piece is placed from its
 	-- Bone's live position by (Position - BoneHeads[Bone]) x the hosted rig's scale.
@@ -397,6 +400,7 @@ local ArmorSetConfig = {
 				EmissiveMask = "90169481752690", -- Set_StormguardV2_emissive_mask.png (the cyan seams)
 				EmissiveStrength = 3, -- 2-4 (README); tint white
 				EmissiveTint = Color3.new(1, 1, 1),
+				SurfaceTemplate = "StormguardV2",
 				FallbackColor = Color3.fromRGB(20, 20, 24),
 				BoneHeads = { -- Set_StormguardV2_mounts.json rig_bone_heads_roblox
 					LowerTorso = Vector3.new(0, 0, 0),

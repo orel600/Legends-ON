@@ -15,6 +15,7 @@ local ArmorSetConfig = require(ReplicatedStorage.Shared.Config.ArmorSetConfig)
 local Bench = require(ReplicatedStorage.Shared.Config.BenchmarkLookConfig)
 local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
 local BoneMount = require(script.Parent.BoneMount)
+local HeroSurface = require(script.Parent.HeroSurface)
 local ModelInventory = require(script.Parent.ModelInventory)
 
 local ArmorMount = {}
@@ -72,7 +73,15 @@ local function buildSet(setName: string, build: ArmorSetConfig.Build)
 		-- base look first: dark, matte (what shows if no texture can be set at runtime)
 		piece.Color = build.FallbackColor
 		piece.Material = Enum.Material.SmoothPlastic
-		if build.ColorMap ~= "" then
+		local authored = HeroSurface.template(build.SurfaceTemplate)
+		if authored then
+			local surface = authored:Clone()
+			pcall(function()
+				(surface :: any).EmissiveStrength = build.EmissiveStrength;
+				(surface :: any).EmissiveTint = build.EmissiveTint
+			end)
+			surface.Parent = piece
+		elseif build.ColorMap ~= "" then
 			local surface = Instance.new("SurfaceAppearance")
 			local applied, why = pcall(function()
 				(surface :: any).ColorMapContent = (Content :: any).fromUri(asId(build.ColorMap))
@@ -242,6 +251,9 @@ function ArmorMount.attach(character: Model, kitName: string, visual: Model?)
 	end
 	local set = ArmorSetConfig.Sets[setName]
 	local folder = setFolder(setName)
+	if set and set.Build and not folder then
+		return -- (still building: dressed when it is ready, see start)
+	end
 	if not set or not folder then
 		note(`armour set "{setName}" not found (config or ServerStorage.Models.{ArmorSetConfig.Folder})`)
 		return
@@ -277,28 +289,37 @@ function ArmorMount.detach(character: Model)
 	end
 end
 
--- Builds the Build sets (StormguardV2) once, off the spawn path, and re-dresses on a live flip.
+-- Re-dresses every character whose kit has a BenchmarkWorn set (missingOnly: only those wearing none).
+local function redress(missingOnly: boolean)
+	for _, player in Players:GetPlayers() do
+		local character = player.Character
+		local kit = if character then character:GetAttribute("Kit") else nil
+		if character and type(kit) == "string" and ArmorSetConfig.BenchmarkWorn[kit] then
+			local visual = character:FindFirstChild(ModelSwapConfig.VisualName)
+			local wearing = character:FindFirstChild(ArmorSetConfig.ContainerName) ~= nil
+			if visual and visual:IsA("Model") and not (missingOnly and wearing) then
+				ArmorMount.detach(character)
+				ArmorMount.attach(character, kit, visual)
+			end
+		end
+	end
+end
+
+-- Builds the Build sets (StormguardV2) once, off the spawn path; a character that spawned while one
+-- was still building is dressed when it is ready. Re-dresses on a live flip.
 function ArmorMount.start()
 	for setName, set in ArmorSetConfig.Sets do
 		local build = set.Build
 		if build then
-			task.spawn(buildSet, setName, build)
+			task.spawn(function()
+				buildSet(setName, build)
+				redress(true)
+			end)
 		end
 	end
-	-- Live A/B: when the switch flips, every character whose kit has a BenchmarkWorn set is re-dressed
-	-- (attach never yields: the Build sets are prebuilt; one not ready yet just wears nothing).
+	-- Live A/B (attach never yields: the Build sets are prebuilt; one not ready yet wears nothing)
 	workspace:GetAttributeChangedSignal(Bench.Attribute):Connect(function()
-		for _, player in Players:GetPlayers() do
-			local character = player.Character
-			local kit = if character then character:GetAttribute("Kit") else nil
-			if character and type(kit) == "string" and ArmorSetConfig.BenchmarkWorn[kit] then
-				local visual = character:FindFirstChild(ModelSwapConfig.VisualName)
-				if visual and visual:IsA("Model") then
-					ArmorMount.detach(character)
-					ArmorMount.attach(character, kit, visual)
-				end
-			end
-		end
+		redress(false)
 	end)
 end
 

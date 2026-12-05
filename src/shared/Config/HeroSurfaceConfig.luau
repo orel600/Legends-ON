@@ -10,6 +10,10 @@ export type Surface = {
 	-- the body these maps are painted for (their UV layout): the rig template ModelSwap uses for the class
 	-- under the benchmark look (ModelSwapConfig.BenchmarkRigs); the maps go on that body only
 	Rig: string,
+	-- the pre-authored SurfaceAppearance to clone (ServerStorage.Models.Surfaces.<Template>, from
+	-- assets/models/Surfaces/<Template>.rbxmx): scripts may not write the map Content properties (they
+	-- need the Plugin capability), so the maps below are only the fallback attempt
+	Template: string,
 	ColorMap: string,
 	RoughnessMap: string,
 	MetalnessMap: string,
@@ -22,11 +26,13 @@ export type Surface = {
 local HeroSurfaceConfig = {
 	Enabled = false,
 	Name = "HeroSurface", -- the SurfaceAppearance instance's name
+	SurfacesFolder = "Surfaces", -- ServerStorage.Models.<this>: the cloned SurfaceAppearance templates
 	ByClass = {
 		-- Body v3 (art/benchmark-a-warrior @ e98b48a, eyes + emissive v3; LegendsOn uploads 12-05). These
 		-- maps fit the re-unwrapped benchA body only (char_warrior_rig_benchA), never the old rig's UVs.
 		Warrior = {
 			Rig = "SwordFighterRigBenchA",
+			Template = "WarriorBenchA",
 			ColorMap = "122435652542449",
 			RoughnessMap = "82505186929396",
 			MetalnessMap = "102729789231404",
