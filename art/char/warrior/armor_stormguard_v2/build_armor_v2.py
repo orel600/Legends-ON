@@ -44,7 +44,7 @@ def bevel_piece(name, angle=38.0, offset=BEVEL):
     bm.to_mesh(ob.data); bm.free(); ob.data.update()
 
 
-def cape_v2(name, tier, length=2.5, cols=3, rows_n=5, gap=0.06):
+def cape_v2(name, tier, length=2.5, cols=3, rows_n=4, gap=0.06):
     """two panels (split down the spine), each a thick plate: accent-free black outer, leather lining, gunmetal rims,
     a cyan seam along the inner edges; gathered at the shoulders, falling close down the back, the hem cut in a curve"""
     hU, u, x, f, L = frame('UpperTorso')
@@ -89,7 +89,27 @@ def cape_v2(name, tier, length=2.5, cols=3, rows_n=5, gap=0.06):
     return new_obj(name, verts, faces, cells, 'UpperTorso', tier)
 
 
+def symmetric_shoulders(on):
+    """MAX 5.12: the pauldrons came out asymmetric (the Tripo body's own shoulders differ). While they are built, each
+    shoulder also sees the other side's body points mirrored, so both conform to the union and match"""
+    global _PTS_SAVE
+    keys = ('UpperTorso', 'LeftUpperArm', 'RightUpperArm')
+    if on:
+        _PTS_SAVE = {k: list(PTS[k]) for k in keys}
+        mir = lambda pts: [(Vector((-p.x, p.y, p.z)), t) for p, t in pts]
+        PTS['UpperTorso'] = _PTS_SAVE['UpperTorso'] + mir(_PTS_SAVE['UpperTorso'])
+        PTS['LeftUpperArm'] = _PTS_SAVE['LeftUpperArm'] + mir(_PTS_SAVE['RightUpperArm'])
+        PTS['RightUpperArm'] = _PTS_SAVE['RightUpperArm'] + mir(_PTS_SAVE['LeftUpperArm'])
+    else:
+        PTS.update(_PTS_SAVE)
+
+
 def build_set():
+    symmetric_shoulders(True)
+    for side in ('Left', 'Right'):
+        cap(f'Pauldron_{side[0]}', side, 2, lats=[80, 40, -4, -26, -36], lon_arc=(-90, 90), n=8, gap=0.08,
+            scale=[1.0, 1.04, 1.06, 1.08, 1.10], band=banded(['shell', 'shell', 'accent', 'glow']))
+    symmetric_shoulders(False)
     for side in ('Left', 'Right'):
         s = side[0]
         # T1: bracers cover the body's own bracers (elbow to wrist), boots run to the sole
@@ -98,9 +118,6 @@ def build_set():
         tube(f'Boot_{s}', side + 'LowerLeg', [0.64, 0.68, 1.06, 1.25], 1,
              banded(['glow', 'shell', 'steel']), n=8, flare=[1.14, 1.06, 1.04, 1.22],
              bones=(side + 'LowerLeg', side + 'Foot'))
-        # T2: big pauldrons over the body's own (conformed outside them), a cyan seam at the rim, a red crest
-        cap(f'Pauldron_{s}', side, 2, lats=[80, 40, -4, -26, -36], lon_arc=(-90, 90), n=8, gap=0.08,
-            scale=[1.0, 1.04, 1.06, 1.08, 1.10], band=banded(['shell', 'shell', 'accent', 'glow']))
         tube(f'Greave_{s}', side + 'LowerLeg', [0.10, 0.14, 0.62], 2,
              banded(['glow', 'shell']), n=5, arc=(20, 160), gap=GAP + 0.01)
     tube('Belt', 'LowerTorso', [0.52, 0.86, 0.92], 1, banded(['shell', 'accent']), n=8,

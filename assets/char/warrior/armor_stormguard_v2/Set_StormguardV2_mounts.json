@@ -31,8 +31,8 @@
  },
  "tris_cumulative": {
   "1": 1472,
-  "2": 2804,
-  "3": 2988
+  "2": 2828,
+  "3": 2980
  },
  "pieces": {
   "Bracer_L": {
@@ -111,7 +111,7 @@
     -0.0
    ],
    "cap_follow": true,
-   "tris": 286
+   "tris": 310
   },
   "Pauldron_R": {
    "item": "Pauldrons",
@@ -176,7 +176,7 @@
     -0.0
    ],
    "cap_follow": false,
-   "tris": 184
+   "tris": 152
   }
  },
  "rig_bone_heads_roblox": {
