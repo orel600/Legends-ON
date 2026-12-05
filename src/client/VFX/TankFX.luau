@@ -1513,6 +1513,97 @@ local function onHit(payload: { [string]: any })
 	cameraKick(at, big, attacker, target)
 end
 
+-- TN2 held: the two rune circles stay up in front of the crossed rods for the whole guard (GuardShield).
+type GuardDisc = { part: BasePart, image: ImageLabel, spin: number, alpha: number, gap: number }
+local guardShields: { [Model]: { discs: { GuardDisc }, started: number, ending: number? } } = setmetatable(
+	{},
+	{ __mode = "k" }
+) :: any
+
+local function guardDisc(radius: number, color: Color3, spin: number, alpha: number, gap: number): GuardDisc?
+	if Cfg.Textures.RuneCircle <= 0 then
+		return nil
+	end
+	local p =
+		anchoredPart(Enum.PartType.Block, Vector3.new(radius * 2, radius * 2, 0.05), CFrame.new(), Color3.new(), false)
+	p.Transparency = 1
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Front
+	gui.LightInfluence = 0
+	gui.Brightness = 2.5
+	gui.CanvasSize = Vector2.new(256, 256)
+	gui.Parent = p
+	local img = Instance.new("ImageLabel")
+	img.BackgroundTransparency = 1
+	img.Size = UDim2.fromScale(1, 1)
+	img.Image = `rbxassetid://{Cfg.Textures.RuneCircle}`
+	img.ImageColor3 = color
+	img.ImageTransparency = 1
+	img.Parent = gui
+	return { part = p, image = img, spin = spin, alpha = alpha, gap = gap }
+end
+
+local function guardShieldStart(character: Model)
+	local spec = Cfg.GuardShield
+	local held = guardShields[character]
+	if held then
+		held.ending = nil -- (re-raised while fading out: keep it)
+		return
+	end
+	local wrap = TankFX.wrapFor(character)
+	local discs = {}
+	for _, d in
+		{
+			guardDisc(spec.Outer.Radius, wrap.Main, spec.Outer.Spin, spec.Outer.Alpha, 0),
+			guardDisc(spec.Inner.Radius, wrap.Core, spec.Inner.Spin, spec.Inner.Alpha, spec.Inner.Gap),
+		}
+	do
+		table.insert(discs, d)
+	end
+	if #discs > 0 then
+		guardShields[character] = { discs = discs, started = os.clock(), ending = nil }
+	end
+end
+
+local function guardShieldStep()
+	local spec = Cfg.GuardShield
+	local now = os.clock()
+	for character, held in guardShields do
+		local root = rootOf(character)
+		local fadeOut = if held.ending then math.clamp((now - held.ending) / spec.FadeOut, 0, 1) else 0
+		if not root or character.Parent == nil or fadeOut >= 1 then
+			for _, d in held.discs do
+				d.part:Destroy()
+			end
+			guardShields[character] = nil
+			continue
+		end
+		local fadeIn = math.clamp((now - held.started) / spec.FadeIn, 0, 1)
+		local look = root.CFrame.LookVector * Vector3.new(1, 0, 1)
+		local n = if look.Magnitude > 0.01 then look.Unit else Vector3.zAxis
+		local centre = root.Position + n * spec.Ahead + Vector3.yAxis * spec.Up
+		for _, d in held.discs do
+			local at = centre + n * d.gap
+			d.part.CFrame = CFrame.lookAt(at, at + n)
+			d.image.Rotation = math.deg(d.spin * (now - held.started))
+			d.image.ImageTransparency = 1 - d.alpha * fadeIn * (1 - fadeOut)
+		end
+	end
+end
+
+local function guardShieldState(character: Model)
+	if not Cfg.GuardShield.Enabled then
+		return
+	end
+	local guarding = character:GetAttribute(CombatConfig.ActionStateAttribute) == "Guarding" and isTank(character)
+	local held = guardShields[character]
+	if guarding then
+		guardShieldStart(character)
+	elseif held and not held.ending then
+		held.ending = os.clock()
+	end
+end
+
 -- TN2: a guard took the hit: two rune circles spin up in front of the X, and the block flashes.
 local function onGuarded(payload: { [string]: any })
 	if not TankFX.ownsHit(payload) then
@@ -1525,7 +1616,7 @@ local function onGuarded(payload: { [string]: any })
 	local recorded = root ~= nil
 		and isTank(defender)
 		and playFlip(defender, "Guarded", FlipCfg.Guarded, FlipCfg.ReactLead, at - root.Position)
-	if root and not recorded then
+	if root and not recorded and not guardShields[defender] then -- (a held TN2 shield is already up)
 		local flat = (at - root.Position) * Vector3.new(1, 0, 1)
 		if flat.Magnitude > 0.01 then
 			local n = flat.Unit
@@ -1592,6 +1683,7 @@ function TankFX.start()
 	if not Cfg.Enabled then
 		return
 	end
+	RunService.RenderStepped:Connect(guardShieldStep) -- TN2 held shields follow their Tanks
 	-- camera shake and punch zoom, after the camera scripts
 	RunService:BindToRenderStep("TankFXCamera", Enum.RenderPriority.Camera.Value + 1, function(dt: number)
 		local camera = workspace.CurrentCamera
@@ -1695,6 +1787,7 @@ function TankFX.start()
 		end)
 		-- TN4: the charge has its own cue from the charge start (the sample's charge_rumble)
 		local stateConn = character:GetAttributeChangedSignal(CombatConfig.ActionStateAttribute):Connect(function()
+			guardShieldState(character) -- TN2 held for the whole guard
 			local root = rootOf(character)
 			if
 				root
@@ -1717,6 +1810,7 @@ function TankFX.start()
 			end
 		end)
 		shieldChanged(character) -- a hero already shielded when watched
+		guardShieldState(character) -- (or already guarding)
 	end
 	for _, player in Players:GetPlayers() do
 		if player.Character then
