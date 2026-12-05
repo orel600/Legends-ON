@@ -153,6 +153,10 @@ local WorldZonesConfig = {
 		HazeDensity = 0.3,
 		Haze = 1.2,
 		FogColor = C(22, 26, 40),
+		-- the lobby's night fill = its old daytime fill (the day got deeper for shadows 5.12; nights
+		-- were tuned for readability and stay as they were)
+		Ambient = C(96, 90, 84),
+		OutdoorAmbient = C(138, 132, 124),
 	},
 
 	-- Ember Wastes lava: stand in it and it burns (server, players only).
@@ -184,11 +188,18 @@ local WorldZonesConfig = {
 			Cliff = { Color = C(118, 128, 146), Cap = C(240, 246, 252), Material = Enum.Material.Slate },
 			Props = { Seed = 41, Trees = 70, Rocks = 34, Crystals = 22 },
 			Look = {
-				Brightness = 2.7,
-				Ambient = C(112, 126, 150),
-				OutdoorAmbient = C(152, 172, 204),
+				-- Shadow pass 5.12: less fill by day (was 2.7 / 112,126,150 / 152,172,204); snow stays bright
+				Brightness = 2.85,
+				Ambient = C(88, 100, 120),
+				OutdoorAmbient = C(118, 134, 162),
 				ColorShift_Top = C(214, 232, 255),
 				ExposureCompensation = 0.15,
+				Night = { -- the old fill by night (nights stay as they were)
+					Ambient = C(112, 126, 150),
+					OutdoorAmbient = C(152, 172, 204),
+					ExposureCompensation = 0.15,
+					Brightness = 2.7,
+				},
 				Haze = {
 					Density = 0.4,
 					Offset = 0.22,
@@ -278,10 +289,11 @@ local WorldZonesConfig = {
 			Cliff = { Color = C(112, 90, 82), Band = C(74, 56, 52), Material = Enum.Material.Rock },
 			Props = { Seed = 77, Trees = 26, Rocks = 40, Crystals = 18 },
 			Look = {
-				Brightness = 1.7,
 				-- (Noelle 4, Studio 1.12: cliff faces turned away from the sun were pure black at noon)
-				Ambient = C(140, 84, 64),
-				OutdoorAmbient = C(178, 108, 78),
+				-- Shadow pass 5.12: a gentle cut only (was 1.7 / 140,84,64 / 178,108,78) for that reason
+				Brightness = 1.8,
+				Ambient = C(122, 74, 56),
+				OutdoorAmbient = C(154, 94, 68),
 				ColorShift_Top = C(255, 152, 92),
 				ExposureCompensation = 0.05,
 				Haze = {
