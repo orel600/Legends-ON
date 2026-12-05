@@ -21,6 +21,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Cfg = require(ReplicatedStorage.Shared.Config.StoryConfig)
+local SkillSlots = require(ReplicatedStorage.Shared.Combat.SkillSlots)
+local WeaponSkillConfig = require(ReplicatedStorage.Shared.Config.WeaponSkillConfig)
 local CustomAudioIds = require(ReplicatedStorage.Shared.Config.CustomAudioIds)
 local GatherConfig = require(ReplicatedStorage.Shared.Config.GatherConfig)
 local ShopConfig = require(ReplicatedStorage.Shared.Config.ShopConfig)
@@ -30,9 +32,11 @@ local WildEliteConfig = require(ReplicatedStorage.Shared.Config.WildEliteConfig)
 local WildLooksConfig = require(ReplicatedStorage.Shared.Config.WildLooksConfig)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 local WorldDiscoveryConfig = require(ReplicatedStorage.Shared.Config.WorldDiscoveryConfig)
+local AttackService = require(script.Parent.AttackService)
 local GatherService = require(script.Parent.GatherService)
 local HealthService = require(script.Parent.HealthService)
 local KillCredit = require(script.Parent.KillCredit)
+local KitService = require(script.Parent.KitService)
 local LevelService = require(script.Parent.LevelService)
 local PlayerData = require(script.Parent.PlayerData)
 local PrefsService = require(script.Parent.PrefsService)
@@ -216,30 +220,51 @@ end
 
 -- Zora 2 (2.12): waiting for a hero level is a goal too. The tracker names the nearest ready camp from
 -- the chapter's GrindCamps and the XP still to go, and the arrow points at that camp (no dead end).
-local function lockedGoal(player: Player, chapter: Chapter): (string, Vector3?)
+-- The nearest ready camp from the chapter's GrindCamps (skipping `except`), from where `from` is
+-- (default: the hero). Returns its id, name and position.
+local function nearestGrindCamp(
+	player: Player,
+	chapter: Chapter,
+	except: string?,
+	from: Vector3?
+): (string?, string?, Vector3?)
 	local root = rootOf(player)
-	local here = if root then root.Position else nil
-	local best: Vector3?, bestName: string?, bestStuds = nil, nil, math.huge
+	local here = from or (if root then root.Position else nil)
+	local bestId: string?, best: Vector3?, bestName: string?, bestStuds = nil, nil, nil, math.huge
 	for _, campId in chapter.GrindCamps or {} do
-		local at = WildService.readyCampAt(campId)
+		local at = if campId ~= except then WildService.readyCampAt(campId) else nil
 		local name = campNames[campId]
 		if at and name then
 			local studs = if here then (Vector3.new(at.X - here.X, 0, at.Z - here.Z)).Magnitude else 0
 			if studs < bestStuds then
-				best, bestName, bestStuds = at, name, studs
+				bestId, best, bestName, bestStuds = campId, at, name, studs
 			end
 		end
 	end
+	return bestId, bestName, best
+end
+
+local function lockedGoal(player: Player, chapter: Chapter, level: number?): (string, Vector3?)
+	local need = level or chapter.MinLevel
+	local _, bestName, best = nearestGrindCamp(player, chapter)
 	if not best or not bestName then
-		return fill(Cfg.Text.Locked, { level = chapter.MinLevel }), nil
+		return fill(Cfg.Text.Locked, { level = need }), nil
 	end
-	local xp = LevelService.xpTo(player, chapter.MinLevel)
-	return fill(Cfg.Text.LockedGoal, { level = chapter.MinLevel, xp = xp, camp = bestName }), best
+	local xp = LevelService.xpTo(player, need)
+	return fill(Cfg.Text.LockedGoal, { level = need, xp = xp, camp = bestName }), best
+end
+
+-- A step with its own MinLevel the hero hasn't reached yet (new-player audit 5.12: the Grove).
+local function stepLocked(player: Player, step: Step): boolean
+	return step.MinLevel ~= nil and LevelService.getLevel(player) < step.MinLevel
 end
 
 -- Zora 2: died near the camp your story step sends you to? After the respawn, name an easier camp
 -- from the chapter's GrindCamps (the first one that is ready: the list goes easiest first).
 local tooToughHint: { [Player]: string } = {}
+-- New-player audit 5.12: after that tip, the tracker line and arrow point at the named camp (not the
+-- camp that just killed you) until it is cleared, the hero levels up, or the story step changes.
+local tooToughGoal: { [Player]: { step: string, camp: string } } = {}
 
 local function onHeroDied(player: Player, at: Vector3)
 	local s = saved(player)
@@ -254,18 +279,12 @@ local function onHeroDied(player: Player, at: Vector3)
 	if not target or (Vector3.new(at.X - target.X, 0, at.Z - target.Z)).Magnitude > Cfg.Text.TooToughRange then
 		return
 	end
-	-- GrindCamps lists the easiest camp first (Asta R3: the nearest one, the Spitter Bog, killed a
-	-- level 4 hero too; the Biter Den was beatable)
-	local bestName: string? = nil
-	for _, campId in chapter.GrindCamps or {} do
-		local name = campNames[campId]
-		if campId ~= step.Camp and name and WildService.readyCampAt(campId) then
-			bestName = name
-			break
-		end
-	end
-	if bestName then
+	-- The nearest ready camp to where you fell (new-player audit 5.12: the first camp in the list, the
+	-- Biter Den, was 400 m back with nothing pointing at it; a level 4 hero beat the Spitter Bog there)
+	local bestId, bestName = nearestGrindCamp(player, chapter, step.Camp, at)
+	if bestId and bestName then
 		tooToughHint[player] = fill(Cfg.Text.TooTough, { camp = bestName })
+		tooToughGoal[player] = { step = step.Id, camp = bestId }
 	end
 end
 
@@ -351,10 +370,38 @@ local function mirror(player: Player)
 		player:SetAttribute("StoryObject", nil)
 		return
 	end
+	if stepLocked(player, step) then
+		local text, target = lockedGoal(player, chapter, step.MinLevel)
+		player:SetAttribute("StoryTarget", target)
+		player:SetAttribute("StoryLocked", step.MinLevel)
+		player:SetAttribute("StoryLine", `{index}|{chapter.Title}|{text}|0|1`)
+		player:SetAttribute("StoryNpc", nil)
+		player:SetAttribute("StoryObject", nil)
+		return
+	end
+	local redirect = tooToughGoal[player]
+	if redirect and (redirect.step ~= step.Id or not WildService.readyCampAt(redirect.camp)) then
+		tooToughGoal[player] = nil
+		redirect = nil
+	end
+	if redirect then
+		local text = fill(Cfg.Text.TooToughGoal, { camp = campNames[redirect.camp] or redirect.camp })
+		player:SetAttribute("StoryTarget", WildService.readyCampAt(redirect.camp))
+		player:SetAttribute("StoryLocked", nil)
+		player:SetAttribute("StoryLine", `{index}|{chapter.Title}|{text}|0|1`)
+		player:SetAttribute("StoryNpc", nil)
+		player:SetAttribute("StoryObject", nil)
+		return
+	end
 	local p = progressOf(player, s, step)
+	local target = targetOf(step)
+	if step.Kind == "Skill" then
+		local _, _, at = nearestGrindCamp(player, chapter)
+		target = at
+	end
 	player:SetAttribute("StoryLine", `{index}|{chapter.Title}|{step.Text}|{p}|{goalOf(step)}`)
 	player:SetAttribute("StoryLocked", nil)
-	player:SetAttribute("StoryTarget", targetOf(step))
+	player:SetAttribute("StoryTarget", target)
 	player:SetAttribute("StoryNpc", if step.Kind == "Talk" then step.Npc else nil)
 	player:SetAttribute(
 		"StoryObject",
@@ -430,6 +477,9 @@ local function alreadyDone(player: Player, step: Step): boolean
 		return hasIn(player:GetAttribute("DiscPlaces"), step.Place)
 	elseif step.Kind == "Lore" and step.Lore then
 		return hasIn(player:GetAttribute("DiscLore"), step.Lore)
+	elseif step.Kind == "Points" then
+		-- HeroStatsService mirrors the unspent count; nil = not loaded yet (wait)
+		return player:GetAttribute("StatPoints") == 0
 	end
 	return false
 end
@@ -648,6 +698,11 @@ end
 -- (declared near the top: completeStep reads it too)
 
 local function onCampCleared(player: Player, campId: string, _night: boolean)
+	local redirect = tooToughGoal[player]
+	if redirect and redirect.camp == campId then
+		tooToughGoal[player] = nil
+		task.defer(mirror, player) -- back to the story's own camp
+	end
 	local s, step = stepFor(player, "Camp")
 	if s and step and step.Camp == campId then
 		addProgress(player, s, step)
@@ -674,7 +729,12 @@ local function tick()
 	for _, player in Players:GetPlayers() do
 		local s = saved(player)
 		local step = if s and not busy[player] then activeStep(player, s) else nil
-		if s and not step and not busy[player] and player:GetAttribute("StoryLocked") ~= nil then
+		if
+			s
+			and (not step or stepLocked(player, step))
+			and not busy[player]
+			and player:GetAttribute("StoryLocked") ~= nil
+		then
 			mirror(player) -- the level-gate goal follows XP and the nearest ready camp (Zora 2)
 		elseif s and step then
 			local at = if step.Kind == "Reach" then atOf(step) else nil
@@ -1040,8 +1100,32 @@ function StoryService.start()
 		return s == nil or s.Steps[stepId] == true -- not loaded: no special treatment
 	end)
 	WildEliteService.onEliteKilled(onEliteKilled)
+	-- Skill steps: any skill-button move counts (Special, Charge, a class skill, a weapon skill)
+	local weaponActions: { [string]: boolean } = {}
+	for _, def in WeaponSkillConfig.Skills :: any do
+		weaponActions[def.ActionId] = true
+	end
+	AttackService.onActionStarted(function(model: Model, actionId: string)
+		local player = Players:GetPlayerFromCharacter(model)
+		if not player then
+			return
+		end
+		local s, step = stepFor(player, "Skill")
+		if not s or not step then
+			return
+		end
+		local kit = KitService.getKit(player)
+		local bindings = kit and kit.Bindings
+		local isSkill = weaponActions[actionId] == true
+			or SkillSlots.get(actionId) ~= nil
+			or (bindings ~= nil and (actionId == bindings.Special or actionId == bindings.Charge))
+		if isSkill then
+			completeStep(player, s, step)
+		end
+	end)
 	-- deferred: a chapter reward can level you up while advance is still paying it out
 	LevelService.onLevelUp(function(player: Player)
+		tooToughGoal[player] = nil -- stronger now: back to the story's camp
 		task.defer(advance, player)
 	end)
 	-- Asta 5: a finished tutorial completes DoneByTutorial steps; wait until its "You're ready" card is gone
@@ -1078,8 +1162,9 @@ function StoryService.start()
 				end
 			end)
 		end
-		-- Discover / Lore steps: WorldDiscovery saves first, then mirrors these
-		for _, name in { "DiscPlaces", "DiscLore" } do
+		-- Discover / Lore steps: WorldDiscovery saves first, then mirrors these. Points steps: the
+		-- unspent hero points (HeroStatsService).
+		for _, name in { "DiscPlaces", "DiscLore", "StatPoints" } do
 			player:GetAttributeChangedSignal(name):Connect(function()
 				advance(player)
 			end)
@@ -1105,6 +1190,7 @@ function StoryService.start()
 		busy[player] = nil
 		lastTarget[player] = nil
 		recentClears[player] = nil
+		tooToughGoal[player] = nil
 	end)
 
 	task.spawn(function()

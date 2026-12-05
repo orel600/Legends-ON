@@ -24,6 +24,11 @@
 --   "Bring"    carry Goal of Item ("Wood" / "Stone") to the story object Object and hand it in there
 --   "Use"      tap the story object Object
 --   "Boss"     beat the world boss (Gnarlhorn) near you; tapping Object calls it to Lair
+--   "Points"   spend every hero stat point (Menu > Hero); done at once when there are none to spend
+--   "Skill"    start any skill button move (Special, Charge, a class or weapon skill); the arrow
+--              points at the chapter's nearest ready GrindCamp so there is something to hit
+-- MinLevel on a step: the tracker shows the level goal (nearest ready GrindCamp + XP to go) until the
+-- hero reaches it, like a chapter's MinLevel, so the story never sends a hero into a camp it can't beat.
 -- Lines: { Who, Text }. Who = the speaker's name on the card. Player-facing text is English.
 -- All numbers are PROPOSALS: tune after a phone playtest.
 
@@ -41,7 +46,8 @@ export type Reward = {
 
 export type Step = {
 	Id: string, -- saved: never rename (see Renamed) or reuse
-	Kind: "Talk" | "Reach" | "Camp" | "Kill" | "Discover" | "Lore" | "Bring" | "Use" | "Boss",
+	Kind: "Talk" | "Reach" | "Camp" | "Kill" | "Discover" | "Lore" | "Bring" | "Use" | "Boss" | "Points" | "Skill",
+	MinLevel: number?, -- hero level this step waits for (see above)
 	Text: string, -- the tracker line while you do it
 	Goal: number?, -- Camp / Kill / Bring count (default 1)
 	Npc: string?,
@@ -316,10 +322,26 @@ local StoryConfig = {
 						{ Who = "The Beacon", Text = "They lead south, past the Rotting Grove." },
 					},
 				},
+				-- Noelle new-player audit (5.12, Asta): a level 4 hero died at the Grove in ~4 s, twice, with 4
+				-- unspent hero points and the skill buttons never touched. Using a skill turned the Biter
+				-- Den from two deaths into the best moment of the run. Teach both before the Grove.
+				{
+					Id = "Ch2Points",
+					Kind = "Points",
+					Text = "Get stronger: spend your hero points (Menu > Hero, tap +)",
+				},
+				{
+					Id = "Ch2Skill",
+					Kind = "Skill",
+					Text = "Hit a creature with a skill button (the small round ones)",
+				},
 				{
 					Id = "Ch2Grove",
 					Kind = "Camp",
 					Camp = "Grove",
+					-- Asta's runs 2.12, 3.12 and 5.12: the Grove was a wall at level 4 after three tunings.
+					-- Below level 5 the tracker sends the hero to the nearest ready GrindCamp first.
+					MinLevel = 5,
 					Text = "Follow the tracks: clear the Rotting Grove",
 				},
 			},
@@ -540,6 +562,9 @@ local StoryConfig = {
 		-- Zora 2 (Asta's run 2.12: two deaths at the Rotting Grove and nothing said "get stronger")
 		TooTough = "Too tough for now? Get stronger first: clear the {camp}, then come back.",
 		TooToughRange = 80, -- studs: a death this close to the step's camp counts
+		-- New-player audit 5.12: the tip named a camp but the arrow stayed on the camp that killed you.
+		-- Now the tracker line and arrow move to the named camp until you clear it or level up.
+		TooToughGoal = "Get stronger first: clear the {camp}",
 		ChapterStart = "Chapter {n}",
 		ChapterDone = "Chapter {n} complete!",
 		Unlock = "Story: Chapter {n}, {title}", -- line in the level-up popup
