@@ -11,6 +11,7 @@
 -- Server time only; client timestamps and hit lists are never accepted.
 
 local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -41,6 +42,12 @@ type Combatant = HealthService.Combatant
 type ChargeRecord = { actionId: string, startedAt: number, token: number, aim: Vector3 }
 -- After a combo step: pressing `root` again before `expires` runs `nextId`.
 type ComboRecord = { root: string, nextId: string, expires: number }
+-- A chain-root press that arrived during the presser's own swing (QUINN 20b33a7: the client waited for
+-- the replicated Idle, then sent, so every stab cost a round trip: 0.4 s apart instead of 0.25). Run
+-- the moment that swing ends, if it is still fresh (CombatConfig.Client.AttackAssist.BufferSeconds). Last one wins.
+type BufferedPress = { actionId: string, aim: Vector3, lockTarget: Model?, at: number }
+local buffered: { [Model]: BufferedPress } = {}
+local OWN_SWING = { Windup = true, Active = true, Recovery = true }
 
 local AttackService = {}
 
@@ -523,6 +530,19 @@ local function perform(
 	ActionState.after(model, token, activeAt, "Active")
 	ActionState.after(model, token, recoveryAt, "Recovery")
 	ActionState.after(model, token, idleAt, "Idle")
+	task.delay(idleAt, function()
+		-- (deferred: after the Idle above, which resumes on the same frame)
+		task.defer(function()
+			local press = buffered[model]
+			if not press or not ActionState.isCurrent(model, token) or ActionState.get(model) ~= "Idle" then
+				return
+			end
+			buffered[model] = nil
+			if ActionState.now() - press.at <= CombatConfig.Client.AttackAssist.BufferSeconds and model.Parent then
+				AttackService.tryStartAction(model, press.actionId, press.aim, press.lockTarget)
+			end
+		end)
+	end)
 
 	local nextId = action.ComboNext
 	if nextId then
@@ -874,8 +894,22 @@ function AttackService.tryStartAction(
 	local stepId, comboRoot = comboStep(model, actionId)
 	local reason = checkStart(model, stepId)
 	if reason then
+		-- a chain-root press during the own swing: kept for that swing's end (server-side buffer)
+		local root = Actions.get(actionId) :: ActionDef?
+		if
+			CombatConfig.Client.AttackAssist.ServerComboBuffer
+			and root
+			and root.ComboNext
+			and OWN_SWING[ActionState.get(model)]
+			and not distanceCap
+			and Players:GetPlayerFromCharacter(model) ~= nil
+		then
+			buffered[model] = { actionId = actionId, aim = aim, lockTarget = lockTarget, at = ActionState.now() }
+			return nil
+		end
 		return reason
 	end
+	buffered[model] = nil
 	local action = Actions.get(stepId) :: ActionDef
 	local root = getRoot(model) :: BasePart
 	local target: Model? = nil
@@ -1040,6 +1074,7 @@ function AttackService.start()
 	ActionState.onInterrupt(function(model: Model)
 		charges[model] = nil
 		combos[model] = nil
+		buffered[model] = nil
 		if slowed[model] then
 			restoreSpeed(model) -- before a Downed freeze stores the speed
 		end
@@ -1047,6 +1082,7 @@ function AttackService.start()
 	HealthService.onRemoved(function(combatant: Combatant)
 		charges[combatant.model] = nil
 		combos[combatant.model] = nil
+		buffered[combatant.model] = nil
 		slowed[combatant.model] = nil
 		-- dodgeUntil holds the Model as a strong key and was otherwise cleared only lazily, when a
 		-- later hit happened to land on that same model: every dodge followed by a respawn or a
