@@ -157,6 +157,7 @@ local WorldZonesConfig = {
 		-- were tuned for readability and stay as they were)
 		Ambient = C(96, 90, 84),
 		OutdoorAmbient = C(138, 132, 124),
+		Brightness = 2.4, -- the old sun by night too (Asta 5.12: 2.8 made nights brighter than before)
 	},
 
 	-- Ember Wastes lava: stand in it and it burns (server, players only).
@@ -188,12 +189,13 @@ local WorldZonesConfig = {
 			Cliff = { Color = C(118, 128, 146), Cap = C(240, 246, 252), Material = Enum.Material.Slate },
 			Props = { Seed = 41, Trees = 70, Rocks = 34, Crystals = 22 },
 			Look = {
-				-- Shadow pass 5.12: less fill by day (was 2.7 / 112,126,150 / 152,172,204); snow stays bright
+				-- Shadow pass 5.12: less fill by day (was 2.7 / 112,126,150 / 152,172,204 / exp 0.15). Asta:
+				-- a 25% cut turned the snow grey-lilac (224 -> 194): a small cut + more exposure keeps it white.
 				Brightness = 2.85,
-				Ambient = C(88, 100, 120),
-				OutdoorAmbient = C(118, 134, 162),
+				Ambient = C(100, 112, 134),
+				OutdoorAmbient = C(136, 154, 184),
 				ColorShift_Top = C(214, 232, 255),
-				ExposureCompensation = 0.15,
+				ExposureCompensation = 0.28,
 				Night = { -- the old fill by night (nights stay as they were)
 					Ambient = C(112, 126, 150),
 					OutdoorAmbient = C(152, 172, 204),
@@ -291,9 +293,10 @@ local WorldZonesConfig = {
 			Look = {
 				-- (Noelle 4, Studio 1.12: cliff faces turned away from the sun were pure black at noon)
 				-- Shadow pass 5.12: a gentle cut only (was 1.7 / 140,84,64 / 178,108,78) for that reason
-				Brightness = 1.8,
-				Ambient = C(122, 74, 56),
-				OutdoorAmbient = C(154, 94, 68),
+				-- Asta 5.12: 122,74,56 / 154,94,68 took near-black cliff pixels 10% -> 16%: eased
+				Brightness = 1.75,
+				Ambient = C(132, 80, 60),
+				OutdoorAmbient = C(166, 100, 72),
 				ColorShift_Top = C(255, 152, 92),
 				ExposureCompensation = 0.05,
 				Haze = {
