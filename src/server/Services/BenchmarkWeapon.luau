@@ -72,6 +72,10 @@ local function watch(character: Model)
 end
 
 function BenchmarkWeapon.start()
+	-- a benchmark tester place (BenchmarkLookConfig.Tester): the look on by default, unless set already
+	if Bench.testerPlace() and workspace:GetAttribute(Bench.Attribute) == nil then
+		workspace:SetAttribute(Bench.Attribute, true)
+	end
 	local function onPlayer(player: Player)
 		player.CharacterAdded:Connect(watch)
 		if player.Character then

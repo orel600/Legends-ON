@@ -49,8 +49,9 @@ export type Build = {
 	BoneHeads: { [string]: Vector3 },
 	-- Extra size/offset multiplier on top of the measured rig scale (QA tuning; 1 = as measured).
 	ScaleTune: number,
-	-- Scale: an extra size multiplier on that piece only (default 1; DANA A5 silhouette anchor).
-	Pieces: { [string]: { MeshId: string, Size: Vector3, Position: Vector3, Scale: number? } },
+	-- Scale: an extra size multiplier on that piece only, about its centre: a number (all axes) or a
+	-- Vector3 (per axis). Default 1 (DANA A5 silhouette anchor; round 3: narrower boots).
+	Pieces: { [string]: { MeshId: string, Size: Vector3, Position: Vector3, Scale: (number | Vector3)? } },
 }
 
 export type ArmorSet = {
@@ -426,11 +427,13 @@ local ArmorSetConfig = {
 						MeshId = "112089066658165",
 						Size = Vector3.new(1.0620, 0.8138, 1.3235),
 						Position = Vector3.new(-0.8323, -2.4667, 0.0199),
+						Scale = Vector3.new(0.85, 1, 0.85), -- DANA round 3: narrower, same height (soles stay)
 					},
 					Boot_R = {
 						MeshId = "116988335700013",
 						Size = Vector3.new(1.0620, 0.8138, 1.3235),
 						Position = Vector3.new(0.8323, -2.4667, 0.0199),
+						Scale = Vector3.new(0.85, 1, 0.85), -- DANA round 3: narrower, same height (soles stay)
 					},
 					Bracer_L = {
 						MeshId = "99799297204419",

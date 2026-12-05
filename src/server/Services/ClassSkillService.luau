@@ -14,6 +14,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local Bench = require(ReplicatedStorage.Shared.Config.BenchmarkLookConfig)
 local ClassSkillConfig = require(ReplicatedStorage.Shared.Config.ClassSkillConfig)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local TankKitConfig = require(ReplicatedStorage.Shared.Config.TankKitConfig)
@@ -83,11 +84,15 @@ end
 -- saved and never the hero's real level (no edit to Orel's save).
 local DEBUG_LEVEL = "DebugSkillLevel"
 
-local function heroLevel(player: Player): number
+-- noTester: the level for anything that is SAVED (the loadout), without the benchmark tester grant
+local function heroLevel(player: Player, noTester: boolean?): number
 	local level = LevelService.getLevel(player)
 	local override = player:GetAttribute(DEBUG_LEVEL)
 	if RunService:IsStudio() and type(override) == "number" then
-		return math.max(level, override)
+		level = math.max(level, override)
+	end
+	if not noTester and Bench.isTester(player.UserId) then
+		level = math.max(level, Bench.Tester.Level) -- (session only, never saved: BenchmarkLookConfig)
 	end
 	return level
 end
@@ -98,6 +103,10 @@ local function refresh(player: Player)
 	local record = savedRecord(player)
 	local saved = if record then record.ByClass[class] else nil
 	local slots = SkillSlots.resolve(class, heroLevel(player), player:GetAttribute("Gear_Weapon"), saved)
+	local testerSkill = if Bench.isTester(player.UserId) then Bench.Tester.Skills[class] else nil
+	if testerSkill and not table.find(slots, testerSkill) then
+		slots[1] = testerSkill -- the benchmark skill on button 1 (attributes only; the saved loadout stays)
+	end
 	for i = 1, ClassSkillConfig.Slots do
 		local value = slots[i]
 		if player:GetAttribute(SkillSlots.ATTRIBUTE_PREFIX .. i) ~= value then
@@ -117,7 +126,8 @@ local function setSlot(player: Player, slot: number, id: string)
 		return
 	end
 	local class = KitService.getKitName(player)
-	local available = SkillSlots.available(class, heroLevel(player), player:GetAttribute("Gear_Weapon"))
+	-- (the real level: the tester grant never reaches the saved loadout)
+	local available = SkillSlots.available(class, heroLevel(player, true), player:GetAttribute("Gear_Weapon"))
 	if not table.find(available, id) then
 		return -- locked, another class's, or no weapon skill: ignored
 	end

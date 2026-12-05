@@ -49,8 +49,32 @@ local BenchmarkLookConfig = {
 	-- Studio only (RunService:IsStudio()): workspace attribute true = no cooldowns (QA films a skill
 	-- several times in a row). Live servers ignore it.
 	QANoCooldownAttribute = "QANoCooldown",
+	-- Real-phone benchmark test (MAX 12-05). ONLY in these places AND for these accounts: the hero's
+	-- skill unlock level is treated as Level (session only, never saved: the real level, XP and the
+	-- saved skill loadout are untouched) and Skills[class] is put on skill button 1. In these places
+	-- the benchmark look is also on by default (workspace attribute set at server start, if unset).
+	-- Everyone else, and every other place (live included), gets nothing.
+	-- TO REMOVE after the benchmark: empty PlaceIds (or delete this block and the
+	-- BenchmarkLookConfig.isTester calls in ClassSkillService and BenchmarkWeapon).
+	Tester = {
+		PlaceIds = { 76422502174850 }, -- the LegendsOn group test place
+		UserIds = { 11982446898, 11983118048 }, -- Orel's and Nir's accounts
+		Level = 30,
+		Skills = { Warrior = "ClassWarriorSkyfall" } :: { [string]: string },
+	},
 	WeaponOriginalAttribute = "BenchOrigColor",
 }
+
+-- A benchmark tester here and now (Tester above): this place AND this account.
+function BenchmarkLookConfig.isTester(userId: number): boolean
+	local tester = BenchmarkLookConfig.Tester
+	return table.find(tester.PlaceIds, game.PlaceId) ~= nil and table.find(tester.UserIds, userId) ~= nil
+end
+
+-- This place turns the benchmark look on by default (a tester place).
+function BenchmarkLookConfig.testerPlace(): boolean
+	return table.find(BenchmarkLookConfig.Tester.PlaceIds, game.PlaceId) ~= nil
+end
 
 function BenchmarkLookConfig.on(): boolean
 	return workspace:GetAttribute(BenchmarkLookConfig.Attribute) == true
