@@ -107,17 +107,25 @@ HM = {k: high_mat(k) for k in ('id', 'curv', 'plain')}
 for kind, btype, samples in (('normal', 'NORMAL', 1), ('id', 'EMIT', 1), ('curv', 'EMIT', 4), ('ao', 'AO', 32)):
     sc.cycles.samples = samples
     for lo in LOWS.values():
-        lo.visible_diffuse = lo.visible_shadow = lo.visible_glossy = lo.visible_transmission = (kind != 'ao')
+        lo.visible_diffuse = lo.visible_shadow = lo.visible_glossy = lo.visible_transmission = True
     lm = low_mat(TARGETS[kind])
     for n, lo in LOWS.items():
         hi = HIGHS[n]
         hi.data.materials.clear(); hi.data.materials.append(HM['id' if kind == 'id' else 'curv' if kind == 'curv' else 'plain'])
+        for other in HIGHS.values():
+            other.hide_render = (kind == 'ao')
         lo.data.materials.clear(); lo.data.materials.append(lm)
         bpy.ops.object.select_all(action='DESELECT'); hi.select_set(True); lo.select_set(True)
         bpy.context.view_layer.objects.active = lo
         if btype == 'NORMAL':
             bk.normal_space = 'TANGENT'
+        if kind == 'ao':
+            # AO from the low piece itself (+ the body and the other pieces): selected-to-active AO came out black
+            bk.use_selected_to_active = False; hi.select_set(False)
+            lo.visible_diffuse = lo.visible_shadow = lo.visible_glossy = lo.visible_transmission = True
+            hi.hide_render = True
         bpy.ops.object.bake(type=btype)
+        bk.use_selected_to_active = True; hi.hide_render = False
     print('baked', kind)
 
 # ---- 4. paint the maps
