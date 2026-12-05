@@ -206,6 +206,7 @@ function ProjectileService.fire(
 		lifetime = shot.range / shot.speed,
 		net = def.Net ~= nil,
 		actionId = actionId,
+		owner = owner, -- the shooter (cosmetic only: ArcherFX colours and owns its arrows)
 	})
 	pointBlank(shot, root.Position, origin)
 	return shot.id

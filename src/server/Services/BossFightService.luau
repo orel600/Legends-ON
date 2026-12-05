@@ -233,6 +233,28 @@ local function enrage(state: BossState)
 	print(`[BossFight] {nameOf(model, "boss")} enraged`)
 end
 
+-- Asta 4.12 (PR 237): a boss that ran home after its leash is back at full health; it calms down
+-- too (undoes enrage()'s speed and damage), so the next fight starts fresh.
+local function calm(state: BossState)
+	if not state.enraged then
+		return
+	end
+	local model = state.model
+	local E = Cfg.Enrage
+	state.enraged = false
+	state.nextCataclysm = math.huge
+	model:SetAttribute(Cfg.EnragedAttribute, nil)
+	local speed = model:GetAttribute("SpeedScale")
+	if type(speed) == "number" and E.SpeedScale ~= 0 then
+		model:SetAttribute("SpeedScale", speed / E.SpeedScale)
+	end
+	local damage = model:GetAttribute("EliteDamageScale")
+	if type(damage) == "number" and E.DamageScale ~= 0 then
+		model:SetAttribute("EliteDamageScale", damage / E.DamageScale)
+	end
+	print(`[BossFight] {nameOf(model, "boss")} calmed (back home at full health)`)
+end
+
 local function updateBoss(state: BossState, now: number)
 	local model = state.model
 	local root = rootOf(model)
@@ -448,6 +470,12 @@ function BossFightService.start()
 	fxFolder.Name = "BossFightFx"
 	fxFolder.Parent = workspace
 	HealthService.onDied(onDied)
+	CreatureService.onReturnedHome(function(model: Model)
+		local state = bosses[model]
+		if state then
+			calm(state)
+		end
+	end)
 	testHooks()
 	task.spawn(function()
 		while true do

@@ -9,7 +9,9 @@
 -- Stun and death override every other state. Only server time is used.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
+local Bench = require(ReplicatedStorage.Shared.Config.BenchmarkLookConfig)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local CombatLog = require(script.Parent.CombatLog)
 local HealthService = require(script.Parent.HealthService)
@@ -154,6 +156,9 @@ function ActionState.resetCooldowns(model: Model)
 end
 
 function ActionState.startCooldown(model: Model, actionId: string, seconds: number)
+	if RunService:IsStudio() and workspace:GetAttribute(Bench.QANoCooldownAttribute) == true then
+		seconds = 0 -- (Studio QA only: film a skill several times in a row; live servers ignore it)
+	end
 	local readyAt = ActionState.now() + seconds
 	getRecord(model).cooldowns[actionId] = readyAt
 	model:SetAttribute(CombatConfig.CooldownAttributePrefix .. actionId, readyAt)

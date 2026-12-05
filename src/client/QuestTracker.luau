@@ -274,6 +274,7 @@ function QuestTracker.start()
 	chip.Activated:Connect(function()
 		QuestTracker.toggle()
 	end)
+	UiKit.tapPad(chip, QuestTracker.toggle) -- 22 px high on phones: an easier hit area
 
 	player:GetAttributeChangedSignal("Quests"):Connect(refresh)
 	refresh()

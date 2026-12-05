@@ -1,0 +1,1 @@
+Character rig templates saved from Studio as <Name>.rbxmx (e.g. SwordFighterRigBenchA). Rojo maps this folder to ServerStorage.Models.Characters; models already in the place stay (ignoreUnknownInstances).

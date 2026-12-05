@@ -29,8 +29,13 @@ local SkillSlots = require(ReplicatedStorage.Shared.Combat.SkillSlots)
 local SlashArc = require(script.Parent.SlashArc)
 local WarriorFX = require(script.Parent.VFX.WarriorFX)
 local StormrendConfig = require(ReplicatedStorage.Shared.Config.StormrendConfig)
+local BenchmarkRetint = require(ReplicatedStorage.Shared.BenchmarkRetint)
 
 local COL = StormrendConfig.Colors
+-- the purple core under the benchmark look becomes the kit's retint colour (BenchmarkRetint)
+local function core(): Color3
+	return BenchmarkRetint.color("Warrior", COL.Core)
+end
 local ArcSettings = StormrendConfig.Arcs
 local GRIP_WELD = "WeaponGrip"
 
@@ -461,7 +466,7 @@ local function spawnArc(sword: Sword, arc: Arc, surge: boolean)
 				* boost
 		arc.points = jag(sword.tip, b, amp, Vector3.zero)
 	elseif #edge > 0 then
-		arc.color = COL.Core
+		arc.color = core()
 		local b = edge[rng:NextInteger(1, math.max(1, math.floor(#edge / 3)))]
 		arc.points = jag(sword.core, b, amp, Vector3.new(0, 0, 0.2 * scale))
 	end
@@ -745,7 +750,7 @@ BURSTS.ThunderLunge = function(sword: Sword, start: Vector3?)
 	local stop = root.Position
 	local from = start or (stop - flat(root.CFrame.LookVector) * 6)
 	bolt(from, stop, 8, b.BoltWidth, COL.Bolt, b.Life)
-	bolt(from + Vector3.new(0, 0.6, 0), stop + Vector3.new(0, 0.6, 0), 8, b.BoltWidth * 0.4, COL.Core, b.Life + 0.1)
+	bolt(from + Vector3.new(0, 0.6, 0), stop + Vector3.new(0, 0.6, 0), 8, b.BoltWidth * 0.4, core(), b.Life + 0.1)
 	ring(groundBelow(sword.owner, stop) + Vector3.new(0, 0.1, 0), COL.Bolt, b.RingDiameter, 0.3, 0.25)
 end
 
@@ -765,13 +770,13 @@ BURSTS.ArcCyclone = function(sword: Sword)
 			from + out * b.BoltReach + Vector3.new(0, rng:NextNumber(-1, 1), 0),
 			4,
 			0.12,
-			if i % 2 == 0 then COL.Core else COL.Bolt,
+			if i % 2 == 0 then core() else COL.Bolt,
 			0.18
 		)
 	end
 	local ground = groundBelow(sword.owner, centre)
 	ring(ground + Vector3.new(0, 0.1, 0), COL.Bolt, b.RingDiameter, 0.4, 0.3)
-	ring(ground + Vector3.new(0, 0.2, 0), COL.Core, b.RingDiameter * 0.7, 0.5, 0.2)
+	ring(ground + Vector3.new(0, 0.2, 0), core(), b.RingDiameter * 0.7, 0.5, 0.2)
 end
 
 BURSTS.Skybreaker = function(sword: Sword)
@@ -783,16 +788,16 @@ BURSTS.Skybreaker = function(sword: Sword)
 	local tip = tipWorld(sword)
 	local sky = tip + Vector3.new(rng:NextNumber(-4, 4), b.SkyHeight, rng:NextNumber(-4, 4))
 	bolt(sky, tip, 10, 0.5, COL.White, 0.35)
-	bolt(sky, tip, 10, 0.2, COL.Core, 0.45)
+	bolt(sky, tip, 10, 0.2, core(), 0.45)
 	burst(tip, COL.Bolt, 6, 0.3)
 	local ground = groundBelow(sword.owner, root.Position + flat(root.CFrame.LookVector) * 3)
 	ring(ground + Vector3.new(0, 0.1, 0), COL.Bolt, b.RingDiameter, 0.5, 0.4)
-	ring(ground + Vector3.new(0, 0.2, 0), COL.Core, b.RingDiameter * 0.7, 0.6, 0.25)
+	ring(ground + Vector3.new(0, 0.2, 0), core(), b.RingDiameter * 0.7, 0.6, 0.25)
 	for i = 1, b.RainBolts do
 		task.delay(i * 0.07, function()
 			local angle, distance = rng:NextNumber(0, math.pi * 2), rng:NextNumber(2, b.RainRadius)
 			local q = ground + Vector3.new(math.cos(angle) * distance, 0, math.sin(angle) * distance)
-			bolt(q + Vector3.new(0, b.SkyHeight * 0.8, 0), q, 8, 0.3, if i % 2 == 0 then COL.Core else COL.Bolt, 0.3)
+			bolt(q + Vector3.new(0, b.SkyHeight * 0.8, 0), q, 8, 0.3, if i % 2 == 0 then core() else COL.Bolt, 0.3)
 			ring(q + Vector3.new(0, 0.1, 0), COL.Bolt, 6, 0.35, 0.2)
 		end)
 	end

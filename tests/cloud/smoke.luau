@@ -112,6 +112,10 @@ if services then
 			-- PR without a CI place: the BOOT list is the PR's, the code is main's, so a service the PR
 			-- adds is not in the place yet. Not this PR's fault; the CI place run checks it for real.
 			warnWith(`{moduleName} is new in this PR and not in main's code yet: not started here`)
+		elseif MAIN_CODE and type(api) == "table" and type(api[method]) ~= "function" then
+			-- Same gap one level down: the module is in main's code, but the method the PR's BOOT list
+			-- calls is new in this PR. Not this PR's fault; the CI place run checks it for real.
+			warnWith(`{moduleName}.{method}() is new in this PR and not in main's code yet: not started here`)
 		elseif type(api) ~= "table" or type(api[method]) ~= "function" then
 			failWith(`{moduleName}.{method}() is missing (init.server.luau calls it)`)
 		else

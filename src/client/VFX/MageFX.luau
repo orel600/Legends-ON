@@ -1,0 +1,1132 @@
+--!strict
+-- The Mage's picked attacks (MG1-MG9 style A, frost, anime neon toon look), played 1:1 from the samples.
+-- Every picture is the sample's own drawing code rendered frame by frame (tools/mage-render) into
+-- flipbook sheets (MageFXData). In game each move has up to two camera-facing layers:
+--   caster: at the caster's feet (the staff, her circles, the cast);
+--   target: where the game puts the hit (the wall, the cold area, the well, the meteor, the missiles'
+--           first target, the blink's arrival).
+-- On top of the sheets, the systems the sample drives as screen or body effects run natively:
+--   body motion (levitation, glides, spins) on the visual's root weld (the rigged Mage), white
+--   afterimages (plain R15 bodies only), the sample's grade + its two invert frames (ColorCorrection),
+--   camera punch and shake, one PointLight on big hits, and the picked wind-up / hit sounds.
+--
+-- Timing follows the clip, never a fixed timer (Orel 4.12): the sample's sync hit lands on the strike
+-- (the clip's "Hit" marker / strike phase, else ActionState "Active"), plus SyncDelay for the late areas.
+-- An interrupted cast (stun, freeze, death...) ends at once and puts the body back.
+-- Driven by the server's CombatEvents; nothing is sent. Client only, cosmetic.
+--
+-- MG6 hook (BOB's MG10 funny runes): MageFX.addLook("MG6", look). A look runs at the cast and may take the
+-- cast over (return true); MageFX then skips its own sheets and sounds for that cast. See addLook below.
+
+local ContentProvider = game:GetService("ContentProvider")
+local Debris = game:GetService("Debris")
+local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
+local AnimationConfig = require(ReplicatedStorage.Shared.Config.AnimationConfig)
+local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
+local Cfg = require(ReplicatedStorage.Shared.Config.MageFXConfig)
+local Data = require(ReplicatedStorage.Shared.Config.MageFXData)
+local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
+local Net = require(ReplicatedStorage.Shared.Net)
+local CharacterAnimator = require(script.Parent.Parent.CharacterAnimator)
+
+type Move = Cfg.Move
+type DataMove = Data.Move
+type DataLayer = Data.Layer
+
+local MageFX = {}
+
+local FPS = 30
+
+-- per-cast state ---------------------------------------------------------------------------------------
+
+type LayerState = {
+	data: DataLayer,
+	holder: Part,
+	gui: BillboardGui,
+	image: ImageLabel,
+	sheet: number,
+}
+
+-- The joints the body motion moves, with their rest values taken at the cast (strong references).
+type Body = {
+	weld: JointInstance?, -- the rigged visual's root weld (ModelSwap "VisualRootWeld")
+	weldRest: CFrame,
+	root: Motor6D?, -- plain R15 only (Cfg.Motion.PlainR15)
+	rootRest: CFrame,
+	waist: Motor6D?,
+	waistRest: CFrame,
+}
+
+export type Cast = {
+	caster: Model,
+	actionId: string,
+	move: Move,
+	data: DataMove,
+	key: string,
+	started: number,
+	fwd: Vector3,
+	right: Vector3,
+	tau: number,
+	to: number,
+	expected: number, -- seconds from the cast to the sync point (estimate until the strike comes)
+	syncAt: number?, -- os.clock() of the sync point once the strike is known
+	clipDriven: boolean, -- the attack clip reports the strike (marker / strike phase)
+	casterStart: Vector3,
+	targetPoint: Vector3?,
+	targetModel: Model?,
+	wall: BasePart?,
+	layers: { [string]: LayerState },
+	hitIndex: number,
+	soundIndex: number, -- the last of the move's hit sounds played (Cfg.Sounds HitAt)
+	ghostAt: number,
+	ghostParts: { BasePart },
+	body: Body,
+	hiddenSaved: { [Instance]: number }?,
+	track: AnimationTrack?, -- the attack clip playing this cast (from its phases)
+	bodyClip: AnimationTrack?, -- set once that clip is ARI's sample clip: it carries the body (Cfg.Clip)
+	rootMoved: Vector3, -- how far the clip's root path has moved her so far (local player only)
+	rootStarted: boolean,
+	bodyOff: boolean, -- interrupted after the strike: no more body motion or hiding
+	quiet: boolean, -- a look (addLook) took the cast: no sheets, no sounds
+	done: boolean,
+}
+
+export type Look = (cast: Cast) -> boolean?
+
+type Pending = { actionId: string, track: AnimationTrack, at: number }
+
+local folder: Folder? = nil
+local casts: { [Model]: Cast } = {}
+local stateHooked: { [Model]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+local pendingPhase: { [Model]: Pending } = setmetatable({}, { __mode = "k" }) :: any
+local markerAction: { [AnimationTrack]: string } = setmetatable({}, { __mode = "k" }) :: any
+local looks: { [string]: { Look } } = {}
+local readyCache: { [string]: boolean } = {}
+local grade: ColorCorrectionEffect? = nil
+local gradeWanted = false
+local shake = { amount = 0, zoom = 0, fovApplied = 0 }
+local qualityLevel = { value = 0, at = -1 }
+
+local INTERRUPT: { [string]: boolean } = {}
+for _, state in AnimationConfig.InterruptStates do
+	INTERRUPT[state] = true
+end
+
+-- helpers ------------------------------------------------------------------------------------------
+
+local function fxFolder(): Folder
+	if folder and folder.Parent then
+		return folder
+	end
+	local f = Instance.new("Folder")
+	f.Name = "MageFX"
+	f.Parent = workspace
+	folder = f
+	return f
+end
+
+local function playerOf(model: Instance?): Player?
+	if typeof(model) == "Instance" and model:IsA("Model") then
+		return Players:GetPlayerFromCharacter(model)
+	end
+	return nil
+end
+
+local function isMage(model: Instance?): boolean
+	local player = playerOf(model)
+	return player ~= nil and player:GetAttribute("Class") == "Mage"
+end
+
+-- A move plays only when all of its sheets are uploaded (else the old look stays).
+local function ready(key: string): boolean
+	local cached = readyCache[key]
+	if cached ~= nil then
+		return cached
+	end
+	local move = Data[key]
+	local ok = move ~= nil and next(move.Layers) ~= nil
+	if move then
+		for _, layer in move.Layers do
+			for _, id in layer.Images do
+				if id == "" then
+					ok = false
+				end
+			end
+		end
+	end
+	readyCache[key] = ok
+	return ok
+end
+
+function MageFX.moveFor(actionId: unknown): Move?
+	if not Cfg.Enabled or type(actionId) ~= "string" then
+		return nil
+	end
+	local move = Cfg.Moves[actionId]
+	if move and ready(move.Key) then
+		return move
+	end
+	return nil
+end
+
+-- True when MageFX plays this Mage action (the old looks skip it).
+function MageFX.owns(attacker: Instance?, actionId: unknown): boolean
+	return MageFX.moveFor(actionId) ~= nil and isMage(attacker)
+end
+
+-- True when MageFX plays this "Hit" (the legacy impact skips it). Burns and wall ticks too.
+function MageFX.ownsHit(payload: { [string]: any }): boolean
+	return MageFX.owns(payload.attacker, payload.actionId)
+end
+
+-- True when MageFX plays this action's sounds (its picked clips are uploaded): SoundFX skips its own.
+-- Separate from the pictures, so a move whose sheets are in but whose audio is not keeps the old sound.
+function MageFX.ownsSound(attacker: Instance?, actionId: unknown): boolean
+	local move = MageFX.moveFor(actionId)
+	local sounds = if move then Cfg.Sounds[move.Key] else nil
+	return sounds ~= nil and sounds.Hit > 0 and isMage(attacker)
+end
+
+-- True when MageFX draws this AreaMarker (the cold burst: CombatFeedback / MageSpellFX skip it).
+function MageFX.drawsArea(payload: { [string]: any }): boolean
+	return payload.fx == "ColdBurst" and MageFX.owns(payload.caster, "MageCold")
+end
+
+-- MG6 hook. `look(cast)` runs at each cast of the move (key "MG6"); return true to take the cast over
+-- (MageFX then draws and plays nothing for it; the body motion still runs). The cast's fields are read-
+-- only for a look: caster, actionId, fwd, started, targetPoint / targetModel (filled once known).
+function MageFX.addLook(key: string, look: Look)
+	local list = looks[key]
+	if not list then
+		list = {}
+		looks[key] = list
+	end
+	table.insert(list, look)
+end
+
+-- graphics level, read at most once a second
+local function lowQuality(): boolean
+	local now = os.clock()
+	if now - qualityLevel.at > 1 then
+		qualityLevel.at = now
+		local phone = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+		local level = if phone then Cfg.AutomaticQualityPhone else Cfg.AutomaticQuality
+		pcall(function()
+			local saved = UserSettings():GetService("UserGameSettings").SavedQualityLevel.Value
+			if type(saved) == "number" and saved > 0 then
+				level = saved
+			end
+		end)
+		qualityLevel.value = level
+	end
+	return qualityLevel.value <= Cfg.LowQualityMax
+end
+
+local function rootOf(model: Instance?): BasePart?
+	if typeof(model) == "Instance" and model:IsA("Model") then
+		local root = model:FindFirstChild("HumanoidRootPart")
+		if root and root:IsA("BasePart") then
+			return root
+		end
+	end
+	return nil
+end
+
+-- the floor under a model's root (HipHeight + half the root), or the root dropped 3 studs
+local function feetOf(model: Model): Vector3?
+	local root = rootOf(model)
+	if not root then
+		return nil
+	end
+	local humanoid = model:FindFirstChildOfClass("Humanoid")
+	local drop = if humanoid then humanoid.HipHeight + root.Size.Y / 2 else 3
+	return root.Position - Vector3.yAxis * drop
+end
+
+local rayParams = RaycastParams.new()
+rayParams.FilterType = Enum.RaycastFilterType.Exclude
+
+local function ground(at: Vector3): Vector3
+	local ignore: { Instance } = { fxFolder() }
+	for _, player in Players:GetPlayers() do
+		if player.Character then
+			table.insert(ignore, player.Character)
+		end
+	end
+	rayParams.FilterDescendantsInstances = ignore
+	local hit = workspace:Raycast(at + Vector3.yAxis * 4, Vector3.yAxis * -20, rayParams)
+	return if hit then hit.Position else at
+end
+
+local function tintFor(model: Model): Color3
+	local name: any = model:GetAttribute(Cfg.ColorwayAttribute)
+	local player = playerOf(model)
+	if name == nil and player then
+		name = player:GetAttribute(Cfg.ColorwayAttribute)
+	end
+	local tint = if type(name) == "string" then Cfg.Tints[string.lower(name)] else nil
+	return tint or Cfg.Tints[Cfg.DefaultColorway]
+end
+
+local function near(at: Vector3, range: number): boolean
+	local camera = workspace.CurrentCamera
+	return camera ~= nil and (camera.CFrame.Position - at).Magnitude <= range
+end
+
+local function involvesLocal(cast: Cast): boolean
+	local me = Players.LocalPlayer and Players.LocalPlayer.Character
+	return me ~= nil and (cast.caster == me or cast.targetModel == me)
+end
+
+-- SHEETS -----------------------------------------------------------------------------------------------
+
+local function newLayer(data: DataLayer, tint: Color3): LayerState
+	local holder = Instance.new("Part")
+	holder.Name = "MageFXAnchor"
+	holder.Anchored = true
+	holder.CanCollide = false
+	holder.CanQuery = false
+	holder.CanTouch = false
+	holder.CastShadow = false
+	holder.Transparency = 1
+	holder.Size = Vector3.one * 0.2
+	holder.Parent = fxFolder()
+	local gui = Instance.new("BillboardGui")
+	gui.LightInfluence = 0
+	-- over the scene, like every other class's sample sheets (QUINN 12-04: with the 3D depth test the
+	-- floor and bodies hid the rings at her feet, the frost dome and most of the sheets)
+	gui.AlwaysOnTop = true
+	gui.MaxDistance = Cfg.MaxDistance
+	gui.ResetOnSpawn = false
+	gui.Enabled = false
+	gui.Adornee = holder
+	gui.Parent = holder
+	local image = Instance.new("ImageLabel")
+	image.BackgroundTransparency = 1
+	image.Size = UDim2.fromScale(1, 1)
+	image.ImageRectSize = Vector2.new(data.CellW, data.CellH)
+	image.ImageColor3 = tint
+	image.Image = data.Images[1]
+	image.Parent = gui
+	return { data = data, holder = holder, gui = gui, image = image, sheet = 1 }
+end
+
+-- Shows sample time `tau` of a layer anchored at `at` (the sample anchor's world point).
+local function drawLayer(state: LayerState, tau: number, at: Vector3?)
+	local d = state.data
+	local frame = math.floor(tau * FPS + 0.0001) - d.FirstFrame
+	local camera = workspace.CurrentCamera
+	if not at or not camera or frame < 0 or frame >= d.Frames then
+		state.gui.Enabled = false
+		return
+	end
+	local sheet = frame // d.PerSheet + 1
+	local cell = frame % d.PerSheet
+	if sheet ~= state.sheet then
+		state.sheet = sheet
+		state.image.Image = d.Images[sheet] or ""
+	end
+	state.image.ImageRectOffset = Vector2.new((cell % d.Cols) * d.CellW, (cell // d.Cols) * d.CellH)
+	-- The render's picture plane sits at the anchor's depth. It is pulled Nearer toward the camera along
+	-- the line of sight (so the anchor stays on the same screen spot) and scaled down by the same
+	-- perspective, so it covers the same part of the screen while the floor in front cannot hide it.
+	local camPos = camera.CFrame.Position
+	local toCam = camPos - at
+	local distance = toCam.Magnitude
+	local nearer = math.clamp(Cfg.Nearer, 0, math.max(0, distance - 2))
+	local k = (if distance > 0.01 then (distance - nearer) / distance else 1) * Cfg.StudsScale
+	local spp = d.StudsPerPx * k
+	state.gui.Size = UDim2.fromScale(d.CellW * spp, d.CellH * spp)
+	state.gui.StudsOffset = Vector3.new((d.CellW / 2 - d.AnchorPx[1]) * spp, (d.AnchorPx[2] - d.CellH / 2) * spp, 0)
+	state.holder.CFrame = CFrame.new(if distance > 0.01 then at + toCam.Unit * nearer else at)
+	state.gui.Enabled = true
+end
+
+local function clearLayers(cast: Cast)
+	for _, state in cast.layers do
+		state.holder:Destroy()
+	end
+	table.clear(cast.layers)
+end
+
+local function preload()
+	local list: { string } = {}
+	for key in Data do
+		if ready(key) then
+			for _, layer in Data[key].Layers do
+				for _, id in layer.Images do
+					table.insert(list, id)
+				end
+			end
+		end
+	end
+	if #list > 0 then
+		task.spawn(function()
+			pcall(function()
+				ContentProvider:PreloadAsync(list)
+			end)
+		end)
+	end
+end
+
+-- SOUND, LIGHT, SCREEN -----------------------------------------------------------------------------------
+
+local function sound(id: number, at: Vector3, gain: number?)
+	if id <= 0 then
+		return
+	end
+	local holder = Instance.new("Attachment")
+	holder.WorldPosition = at
+	holder.Parent = workspace.Terrain
+	local s = Instance.new("Sound")
+	s.SoundId = `rbxassetid://{id}`
+	s.Volume = Cfg.SoundVolume * (gain or 1)
+	s.RollOffMaxDistance = Cfg.SoundRange
+	s.Parent = holder
+	s:Play()
+	Debris:AddItem(holder, 6)
+end
+
+local function flashLight(at: Vector3)
+	if not Cfg.Light.Enabled or lowQuality() then
+		return
+	end
+	local holder = Instance.new("Attachment")
+	holder.WorldPosition = at + Vector3.yAxis * 2
+	holder.Parent = workspace.Terrain
+	local light = Instance.new("PointLight")
+	light.Color = Cfg.Light.Color
+	light.Brightness = Cfg.Light.Brightness
+	light.Range = Cfg.Light.Range
+	light.Parent = holder
+	Debris:AddItem(holder, Cfg.Light.Seconds)
+end
+
+local function gradeEffect(): ColorCorrectionEffect
+	if grade and grade.Parent then
+		return grade
+	end
+	local g = Instance.new("ColorCorrectionEffect")
+	g.Name = "MageFXGrade"
+	g.Enabled = false
+	g.Parent = Lighting
+	grade = g
+	return g
+end
+
+-- the sample's grade at sample time tau (its invert frames included); the render step turns the grade
+-- off again in any frame where no cast wants it
+local function applyGrade(cast: Cast, tau: number)
+	if not Cfg.Post.Enabled or lowQuality() then
+		return
+	end
+	local at = cast.targetPoint or cast.casterStart
+	if not involvesLocal(cast) and not near(at, Cfg.Post.Range) then
+		return
+	end
+	local g = gradeEffect()
+	local i = math.clamp(math.floor(tau * FPS) + 1, 1, #cast.data.Post)
+	local row = cast.data.Post[i]
+	local inverted = false
+	for _, t in cast.data.Invert do
+		if tau >= t and tau < t + 1 / FPS then
+			inverted = true
+		end
+	end
+	if inverted then
+		g.Contrast = Cfg.Invert.Contrast
+		g.Brightness = Cfg.Invert.Brightness
+		g.Saturation = Cfg.Invert.Saturation
+	elseif row then
+		g.Contrast = (row[1] - 1) * Cfg.Post.Gain
+		g.Brightness = row[2] * Cfg.Post.Gain
+		g.Saturation = (row[3] - 1) * Cfg.Post.Gain
+	end
+	g.Enabled = true
+	gradeWanted = true
+end
+
+local function cameraKick(cast: Cast, big: boolean)
+	local at = cast.targetPoint or cast.casterStart
+	if not involvesLocal(cast) and not near(at, Cfg.Camera.Range) then
+		return
+	end
+	shake.amount = math.max(shake.amount, if big then Cfg.Camera.KickBig else Cfg.Camera.KickSmall)
+	shake.zoom = math.max(shake.zoom, if big then Cfg.Camera.ZoomBig else Cfg.Camera.ZoomSmall)
+end
+
+-- BODY: motion, afterimages, hiding ------------------------------------------------------------------------
+
+local function bodyOf(model: Model): Body
+	local body: Body = {
+		weld = nil,
+		weldRest = CFrame.identity,
+		root = nil,
+		rootRest = CFrame.identity,
+		waist = nil,
+		waistRest = CFrame.identity,
+	}
+	local visual = model:FindFirstChild(ModelSwapConfig.VisualName)
+	local weld = if visual then visual:FindFirstChild("VisualRootWeld", true) else nil
+	if weld and weld:IsA("JointInstance") then
+		body.weld = weld
+		body.weldRest = weld.C0
+	elseif Cfg.Motion.PlainR15 then
+		local lower = model:FindFirstChild("LowerTorso")
+		local upper = model:FindFirstChild("UpperTorso")
+		local root = if lower then lower:FindFirstChild("Root") else nil
+		local waist = if upper then upper:FindFirstChild("Waist") else nil
+		if root and root:IsA("Motor6D") then
+			body.root = root
+			body.rootRest = root.C0
+		end
+		if waist and waist:IsA("Motor6D") then
+			body.waist = waist
+			body.waistRest = waist.C0
+		end
+	end
+	return body
+end
+
+local function resetBody(cast: Cast)
+	local b = cast.body
+	if b.weld and b.weld.Parent then
+		b.weld.C0 = b.weldRest
+	end
+	if b.root and b.root.Parent then
+		b.root.C0 = b.rootRest
+	end
+	if b.waist and b.waist.Parent then
+		b.waist.C0 = b.waistRest
+	end
+end
+
+-- Hides the caster (the blink): remembers each part's own value and gives back only what it changed.
+local function setHidden(cast: Cast, hidden: boolean)
+	if hidden and cast.hiddenSaved then
+		for d in cast.hiddenSaved do
+			if (d :: any).Parent then
+				(d :: any).LocalTransparencyModifier = 1 -- the camera's own fade rewrites it each frame
+			end
+		end
+	elseif hidden and not cast.hiddenSaved then
+		local saved: { [Instance]: number } = {}
+		for _, d in cast.caster:GetDescendants() do
+			if d:IsA("BasePart") or d:IsA("Decal") then
+				saved[d] = d.LocalTransparencyModifier
+				d.LocalTransparencyModifier = 1
+			end
+		end
+		cast.hiddenSaved = saved
+	elseif not hidden and cast.hiddenSaved then
+		for d, value in cast.hiddenSaved do
+			if (d:IsA("BasePart") or d:IsA("Decal")) and d.LocalTransparencyModifier == 1 then
+				d.LocalTransparencyModifier = value
+			end
+		end
+		cast.hiddenSaved = nil
+	end
+end
+
+local function motionRow(cast: Cast, tau: number): { number }?
+	local rows = cast.data.Motion
+	if #rows == 0 then
+		return nil
+	end
+	return rows[math.clamp(math.floor(tau * FPS) + 1, 1, #rows)]
+end
+
+-- ARI's sample clip (art/char/sample_moves) for this move, when it is the clip playing the cast: it
+-- carries the turns, lift and crouch itself, so only its root path and hide frames are left to us.
+local function sampleClip(cast: Cast): AnimationTrack?
+	if cast.bodyClip then
+		return cast.bodyClip
+	end
+	local track = cast.track
+	local id = Cfg.Clip.Ids[cast.key]
+	if not track or not id or id == 0 or #cast.data.Root == 0 then
+		return nil
+	end
+	local anim = track.Animation
+	if not anim or string.match(anim.AnimationId, "%d+$") ~= tostring(id) then
+		return nil
+	end
+	cast.bodyClip = track
+	resetBody(cast) -- no sample motion on top of the clip
+	return track
+end
+
+-- The clip's horizontal root path (root/<clip>.json), at the clip's own time: the local player's
+-- HumanoidRootPart moves along it (her position replicates to the others). Hide frames hide her.
+local function applyClipRoot(cast: Cast, track: AnimationTrack, root: BasePart)
+	if not track.IsPlaying then
+		setHidden(cast, false)
+		return
+	end
+	local rows = cast.data.Root
+	local r = rows[math.clamp(math.floor(track.TimePosition * FPS) + 1, 1, #rows)]
+	setHidden(cast, r[3] == 1)
+	local me = Players.LocalPlayer
+	if not Cfg.Clip.MoveRoot or cast.move.CasterFixed or not me or me.Character ~= cast.caster then
+		return -- the blink's own move is the server's
+	end
+	-- rows: right, back (studs, in the start facing)
+	local humanoid = cast.caster:FindFirstChildOfClass("Humanoid")
+	if root.Anchored or (humanoid and humanoid.Sit) then
+		return
+	end
+	local want = (cast.right * r[1] - cast.fwd * r[2]) * Cfg.Clip.RootScale
+	if not cast.rootStarted then
+		-- the cast joins the clip where it is (a combo's 2nd step, a release after its charge): from here
+		cast.rootStarted = true
+		cast.rootMoved = want
+		return
+	end
+	local delta = want - cast.rootMoved
+	if delta.Magnitude > 0.001 then
+		cast.rootMoved = want
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		params.FilterDescendantsInstances = { cast.caster, fxFolder() }
+		if not workspace:Raycast(root.Position, delta.Unit * (delta.Magnitude + 1), params) then
+			root.CFrame += delta
+		end
+	end
+end
+
+local function applyMotion(cast: Cast, tau: number)
+	local row = motionRow(cast, tau)
+	local first = cast.data.Motion[1]
+	local root = rootOf(cast.caster)
+	if not row or not first or not root or cast.bodyOff then
+		return
+	end
+	local clip = sampleClip(cast)
+	if clip then
+		applyClipRoot(cast, clip, root)
+		return
+	end
+	setHidden(cast, row[11] == 1)
+	if not Cfg.Motion.Enabled then
+		return
+	end
+	local m = Cfg.Motion
+	local s = m.MotionScale * Cfg.StudsScale
+	-- rows: fwd, up, right, yaw, pitch, roll, lean, twist, crouch, ghost, hidden (sample units, radians)
+	local drop = (row[9] - first[9]) * m.SampleHeight * m.CrouchDrop
+	local world = cast.fwd * row[1] * s + Vector3.yAxis * (row[2] - drop) * s + cast.right * row[3] * s
+	local offset = root.CFrame:VectorToObjectSpace(world)
+	-- the sample hero faces local +Z, the Roblox rig -Z: pitch and roll flip sign
+	local turn = CFrame.fromEulerAnglesYXZ(-row[5] * m.MotionScale, row[4], -row[6] * m.MotionScale)
+	local b = cast.body
+	if b.weld then
+		-- C0 is in the root's space: turn the visual about its own root, then lift / glide it
+		local pivot = b.weldRest.Position
+		b.weld.C0 = CFrame.new(offset) * CFrame.new(pivot) * turn * CFrame.new(-pivot) * b.weldRest
+	elseif b.root then
+		b.root.C0 = CFrame.new(offset) * turn * b.rootRest
+		if b.waist then
+			local lean = math.atan(1.2 * math.sin(row[7] - first[7])) * m.LeanGain
+			b.waist.C0 = b.waistRest * CFrame.fromEulerAnglesYXZ(-lean, row[8] - first[8], 0)
+		end
+	end
+end
+
+-- The parts a ghost copies: a plain R15 body only (a rigged visual is one skinned mesh whose pose a
+-- copy would not keep, so it gets no ghosts).
+local function ghostPartsOf(model: Model, body: Body): { BasePart }
+	local list: { BasePart } = {}
+	if body.weld or not Cfg.Ghosts.Enabled then
+		return list
+	end
+	for _, part in model:GetChildren() do
+		if part:IsA("BasePart") and part.Name ~= "HumanoidRootPart" and part.Transparency < 0.95 then
+			table.insert(list, part)
+		end
+	end
+	return list
+end
+
+-- a white ghost of the real body, fading (motion.js afterimage)
+local function ghost(cast: Cast, alpha: number)
+	local g = Cfg.Ghosts
+	for _, part in cast.ghostParts do
+		if part.Parent then
+			local p = part:Clone()
+			p:ClearAllChildren()
+			p.Anchored = true
+			p.CanCollide = false
+			p.CanQuery = false
+			p.CanTouch = false
+			p.CastShadow = false
+			p.Massless = true
+			p.Material = Enum.Material.Neon
+			p.Color = g.Color
+			p.Transparency = 1 - math.clamp(alpha * g.Gain, 0, 1)
+			p.CFrame = part.CFrame
+			p.Parent = fxFolder()
+			TweenService:Create(p, TweenInfo.new(g.Fade, Enum.EasingStyle.Linear), { Transparency = 1 }):Play()
+			Debris:AddItem(p, g.Fade + 0.05)
+		end
+	end
+end
+
+-- CAST LIFECYCLE ---------------------------------------------------------------------------------------------
+
+local function targetAnchor(cast: Cast): Vector3?
+	local kind = cast.move.Target
+	if kind == "Hit" and cast.targetModel then
+		local feet = feetOf(cast.targetModel)
+		if feet then
+			cast.targetPoint = feet
+		end
+	elseif kind == "Wall" and cast.wall then
+		local w = cast.wall
+		cast.targetPoint = w.Position - Vector3.yAxis * w.Size.Y / 2
+	elseif kind == "Arrival" then
+		local layer = cast.data.Layers.target
+		-- the arrival is where she stands once the blink is done (the server moves her)
+		if layer and cast.tau * FPS >= layer.FirstFrame and cast.tau < cast.move.Sync + 0.1 then
+			cast.targetPoint = feetOf(cast.caster) or cast.targetPoint
+		end
+	end
+	if not cast.targetPoint then
+		-- "Aim" (and any area not reported yet): straight ahead, as far as the sample's target
+		cast.targetPoint =
+			ground(cast.casterStart + cast.fwd * Cfg.FallbackTargetStuds * Cfg.StudsScale + Vector3.yAxis * 2)
+	end
+	return cast.targetPoint
+end
+
+-- Studio diagnosis: workspace attribute "MageFXDebug" = true prints why each cast ends.
+local function finish(cast: Cast, why: string?)
+	if cast.done then
+		return
+	end
+	if workspace:GetAttribute("MageFXDebug") == true then
+		print(`[MageFX] {cast.actionId} ends at tau {string.format("%.2f", cast.tau)}: {why or "?"}`)
+	end
+	cast.done = true
+	clearLayers(cast)
+	local wall = cast.wall
+	if wall and wall.Parent then
+		wall.LocalTransparencyModifier = 0 -- its picture is gone: the plain slab shows again
+	end
+	resetBody(cast)
+	setHidden(cast, false)
+	if casts[cast.caster] == cast then
+		casts[cast.caster] = nil
+	end
+end
+
+-- the strike: the sync point is SyncDelay later
+local function strike(cast: Cast)
+	if cast.syncAt then
+		return
+	end
+	cast.syncAt = os.clock() + (cast.move.SyncDelay or 0)
+end
+
+local function step(cast: Cast, dt: number)
+	local now = os.clock()
+	local move = cast.move
+	local tau = cast.tau
+	if tau < move.Sync then
+		local syncAt = cast.syncAt
+		if syncAt then
+			local left = syncAt - now
+			if left <= 0 then
+				tau = move.Sync
+			else
+				tau += (move.Sync - tau) * math.min(1, dt / left)
+			end
+		elseif now - cast.started > cast.expected + Cfg.StrikeTimeoutSeconds then
+			finish(cast, "no strike") -- the strike never came (a cast we joined late, a lost event): end, never stick
+			return
+		else
+			-- before the strike: toward the sync hit at the expected pace, never past it
+			local rate = (move.Sync - (move.From or 0)) / math.max(cast.expected, 0.05)
+			tau = math.min(tau + dt * rate, move.Sync - 1 / FPS)
+		end
+	else
+		tau += dt * (move.AfterRate or Cfg.AfterStrikeRate)
+		local hold = move.Hold
+		if hold and tau >= hold[2] and cast.wall and cast.wall.Parent then
+			tau -= hold[2] - hold[1] -- the wall still stands: loop its standing frames
+		end
+	end
+	local before = cast.tau
+	cast.tau = tau
+	-- a whole-move clip outlives the sample's end (20% slower): the cast lasts while it plays. A combo
+	-- step (To) never does: the clip carries on into the next step's cast.
+	local clipPlaying = move.To == nil and cast.bodyClip ~= nil and (cast.bodyClip :: AnimationTrack).IsPlaying
+	if tau >= cast.to and not clipPlaying then
+		finish(cast, "end")
+		return
+	end
+
+	-- the hits of the sample: camera punch, light; the picked hit sound
+	for i, hit in cast.data.Hits do
+		if i > cast.hitIndex and before < hit[1] and tau >= hit[1] then
+			cast.hitIndex = i
+			if not cast.quiet then
+				cameraKick(cast, hit[2] == 1)
+				if hit[2] == 1 then
+					flashLight(cast.targetPoint or cast.casterStart)
+				end
+			end
+		end
+	end
+	local sounds = Cfg.Sounds[cast.key]
+	if sounds then
+		for i, at in sounds.HitAt do
+			if i > cast.soundIndex and before < at and tau >= at then
+				cast.soundIndex = i
+				if not cast.quiet then
+					sound(sounds.Hit, cast.targetPoint or cast.casterStart, Cfg.SoundGains[cast.move.Key])
+				end
+			end
+		end
+	end
+
+	applyMotion(cast, tau)
+	local row = motionRow(cast, tau)
+	if #cast.ghostParts > 0 and row and row[10] > 0.001 and now >= cast.ghostAt and not lowQuality() then
+		cast.ghostAt = now + Cfg.Ghosts.Spacing
+		ghost(cast, row[10])
+	end
+	if cast.quiet then
+		return
+	end
+	local casterAt = if move.CasterFixed then cast.casterStart else (feetOf(cast.caster) or cast.casterStart)
+	for name, state in cast.layers do
+		drawLayer(state, tau, if name == "caster" then casterAt else targetAnchor(cast))
+	end
+	applyGrade(cast, tau)
+end
+
+local function begin(caster: Model, actionId: string, move: Move, aim: Vector3?, target: Model?): Cast?
+	local old = casts[caster]
+	if old then
+		finish(old, "next cast")
+	end
+	local data = Data[move.Key]
+	local root = rootOf(caster)
+	if not data or not root then
+		return nil
+	end
+	local flat = if aim then Vector3.new(aim.X, 0, aim.Z) else Vector3.zero
+	if flat.Magnitude < 0.01 then
+		flat = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
+	end
+	local fwd = flat.Unit
+	local action = Actions.get(actionId)
+	local from = move.From or 0
+	local body = bodyOf(caster)
+	local cast: Cast = {
+		caster = caster,
+		actionId = actionId,
+		move = move,
+		data = data,
+		key = move.Key,
+		started = os.clock(),
+		fwd = fwd,
+		right = fwd:Cross(Vector3.yAxis),
+		tau = from,
+		to = math.min(move.To or (data.L + 0.6), data.L + 0.6),
+		expected = (if action then action.Windup else 0.25) + (move.SyncDelay or 0),
+		syncAt = nil,
+		clipDriven = false,
+		casterStart = feetOf(caster) or root.Position,
+		targetPoint = nil,
+		targetModel = target,
+		wall = nil,
+		layers = {},
+		hitIndex = 0,
+		soundIndex = 0,
+		ghostAt = 0,
+		ghostParts = ghostPartsOf(caster, body),
+		body = body,
+		hiddenSaved = nil,
+		track = nil,
+		bodyClip = nil,
+		rootMoved = Vector3.zero,
+		rootStarted = false,
+		bodyOff = false,
+		quiet = false,
+		done = false,
+	}
+	-- skip hits and sounds that lie before this segment (the combo's second step)
+	for i, hit in data.Hits do
+		if hit[1] < from then
+			cast.hitIndex = i
+		end
+	end
+	local sounds = Cfg.Sounds[move.Key]
+	if sounds then
+		for i, at in sounds.HitAt do
+			if at < from then
+				cast.soundIndex = i
+			end
+		end
+	end
+	for _, look in looks[move.Key] or {} do
+		local ok, took = pcall(look, cast)
+		if ok and took == true then
+			cast.quiet = true
+			break
+		end
+	end
+	if not cast.quiet then
+		local tint = tintFor(caster)
+		for name, layer in data.Layers do
+			cast.layers[name] = newLayer(layer, tint)
+		end
+		if sounds then
+			sound(sounds.Windup, cast.casterStart, Cfg.SoundGains[cast.move.Key]) -- every cast (each combo step) winds up on its own
+		end
+	end
+	casts[caster] = cast
+	return cast
+end
+
+-- EVENTS -----------------------------------------------------------------------------------------------------
+
+local function onStateChanged(character: Model)
+	local cast = casts[character]
+	if not cast then
+		return
+	end
+	local state = character:GetAttribute(CombatConfig.ActionStateAttribute)
+	if type(state) == "string" and INTERRUPT[state] then
+		if not cast.syncAt then
+			finish(cast, `interrupted ({state})`) -- stunned, frozen, grabbed, dead... before the strike: no spell
+		else
+			-- after the strike the spell plays on, but the body is the game's again
+			cast.bodyOff = true
+			resetBody(cast)
+			setHidden(cast, false)
+		end
+	elseif not cast.clipDriven and (state == "Active" or state == "Recovery" or state == "Idle") then
+		strike(cast) -- no clip reports it: the server's Active (or past it) is the strike
+	end
+end
+
+local function hookMarker(character: Model, track: AnimationTrack, actionId: string)
+	if markerAction[track] == nil then
+		track:GetMarkerReachedSignal("Hit"):Connect(function()
+			local current = casts[character]
+			if current and current.clipDriven and current.actionId == markerAction[track] then
+				strike(current)
+			end
+		end)
+	end
+	markerAction[track] = actionId
+	local cast = casts[character]
+	if cast and cast.actionId == actionId and not cast.done then
+		cast.track = track
+	end
+end
+
+local function onAttackStarted(payload: { [string]: any })
+	local attacker, actionId = payload.attacker, payload.actionId
+	if not MageFX.owns(attacker, actionId) then
+		return
+	end
+	local character = attacker :: Model
+	local move = MageFX.moveFor(actionId) :: Move
+	local aim = if typeof(payload.aim) == "Vector3" then payload.aim else nil
+	local target = if typeof(payload.target) == "Instance" and payload.target:IsA("Model") then payload.target else nil
+	local cast = begin(character, actionId, move, aim, target)
+	if not cast then
+		return
+	end
+	-- the clip's windup phase usually reaches us before this event (CharacterAnimator listens first)
+	local pending = pendingPhase[character]
+	pendingPhase[character] = nil
+	if pending and pending.actionId == actionId and os.clock() - pending.at < 0.5 then
+		cast.clipDriven = true
+		hookMarker(character, pending.track, actionId)
+	end
+	if not stateHooked[character] then
+		stateHooked[character] = true
+		character:GetAttributeChangedSignal(CombatConfig.ActionStateAttribute):Connect(function()
+			onStateChanged(character)
+		end)
+		character.Destroying:Connect(function()
+			stateHooked[character] = nil
+			pendingPhase[character] = nil
+			local c = casts[character]
+			if c then
+				finish(c)
+			end
+		end)
+	end
+	onStateChanged(character)
+end
+
+-- The attack clip reports its phases: the "Hit" marker, else the strike phase start, is the strike.
+-- Phase 0 (the clip stopped early) before the strike ends the cast.
+local function onPhase(character: Model, actionId: string, phase: number, track: AnimationTrack?)
+	local cast = casts[character]
+	if phase == 0 then
+		-- (QUINN 12-05: every cast died in 1-2 frames.) Phase 0 carries no action id, and the animator
+		-- also sends it when a NEW attack (or the charge -> release swap) stops the old clip, right as
+		-- this cast begins. So it only ends the cast when, a moment later, the action is really over
+		-- before its strike (Idle / interrupted, never Windup / Charging / Active).
+		if cast and not cast.syncAt then
+			task.delay(0.15, function()
+				local state = character:GetAttribute(CombatConfig.ActionStateAttribute)
+				local live = state == "Windup" or state == "Charging" or state == "Active"
+				if casts[character] == cast and not cast.syncAt and not cast.done and not live then
+					finish(cast, `clip stopped ({tostring(state)})`)
+				end
+			end)
+		end
+		return
+	end
+	if not track then
+		return
+	end
+	if not cast or cast.actionId ~= actionId or cast.done then
+		if phase == 1 and MageFX.owns(character, actionId) then
+			pendingPhase[character] = { actionId = actionId, track = track, at = os.clock() }
+		end
+		return
+	end
+	cast.clipDriven = true
+	hookMarker(character, track, actionId)
+	if phase ~= 1 and not sampleClip(cast) then
+		strike(cast) -- no marker before the strike phase: its start is the strike
+	end
+end
+
+local function onHit(payload: { [string]: any })
+	local attacker = payload.attacker
+	if typeof(attacker) ~= "Instance" or not attacker:IsA("Model") then
+		return
+	end
+	local cast = casts[attacker]
+	if not cast or cast.actionId ~= payload.actionId or cast.move.Target ~= "Hit" or cast.targetModel then
+		return
+	end
+	if typeof(payload.target) == "Instance" and payload.target:IsA("Model") then
+		cast.targetModel = payload.target
+	end
+end
+
+local function onSkillFx(payload: { [string]: any })
+	if payload.kind ~= "ClassArea" or type(payload.id) ~= "string" or typeof(payload.at) ~= "Vector3" then
+		return
+	end
+	local attacker = payload.attacker
+	local cast = if typeof(attacker) == "Instance" and attacker:IsA("Model") then casts[attacker] else nil
+	if cast and cast.actionId == payload.id and cast.move.Target == "Area" then
+		cast.targetPoint = ground(payload.at)
+	end
+end
+
+local function onAreaMarker(payload: { [string]: any })
+	if not MageFX.drawsArea(payload) or typeof(payload.position) ~= "Vector3" then
+		return
+	end
+	local caster = payload.caster
+	local cast = if typeof(caster) == "Instance" and caster:IsA("Model") then casts[caster] else nil
+	if cast and cast.move.Target == "Cold" then
+		cast.targetPoint = ground(payload.position)
+	end
+end
+
+-- The server's wall (MageService: "MageWall_<owner>"): while this client draws it (a live MageWall cast),
+-- the plain neon slab is hidden here, its position anchors the target layer, and the wall's standing
+-- frames loop while it stands. A wall with no cast here keeps its slab.
+local function onWall(part: Instance)
+	if not part:IsA("BasePart") or string.sub(part.Name, 1, 9) ~= "MageWall_" then
+		return
+	end
+	local player = Players:FindFirstChild(string.sub(part.Name, 10))
+	local character = if player and player:IsA("Player") then player.Character else nil
+	local cast = if character then casts[character] else nil
+	if cast and cast.actionId == "MageWall" and not cast.quiet then
+		cast.wall = part
+		part.LocalTransparencyModifier = 1
+	end
+end
+
+-- start --------------------------------------------------------------------------------------------------------
+
+local function cameraStep(dt: number)
+	local camera = workspace.CurrentCamera
+	if not camera then
+		return
+	end
+	local scripted = camera.CameraType == Enum.CameraType.Scriptable
+	if shake.amount > 0.001 and not scripted then
+		local t = os.clock()
+		local s = shake.amount
+		camera.CFrame *= CFrame.new(math.sin(t * 91) * s * 0.3, math.sin(t * 73 + 1) * s * 0.2, 0)
+	end
+	shake.amount = if shake.amount > 0.001 then shake.amount * math.exp(-Cfg.Camera.Decay * dt) else 0
+	-- the punch zoom: undo last frame's offset, apply this frame's (relative, like KillJuice: plays well
+	-- with every other script that sets the field of view)
+	shake.zoom = if shake.zoom > 0.001 then shake.zoom * math.exp(-Cfg.Camera.Decay * dt) else 0
+	local offset = if scripted then 0 else camera.FieldOfView * shake.zoom
+	if offset ~= shake.fovApplied then
+		camera.FieldOfView = camera.FieldOfView + shake.fovApplied - offset
+		shake.fovApplied = offset
+	end
+end
+
+function MageFX.start()
+	if not Cfg.Enabled then
+		return
+	end
+	preload()
+	workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
+		shake.fovApplied = 0 -- a new camera never had our offset
+	end)
+	RunService:BindToRenderStep("MageFX", Enum.RenderPriority.Camera.Value + 2, function(dt: number)
+		gradeWanted = false
+		for _, cast in casts do
+			if not cast.caster.Parent then
+				finish(cast)
+			else
+				step(cast, dt)
+			end
+		end
+		if not gradeWanted and grade and grade.Enabled then
+			grade.Enabled = false
+		end
+		cameraStep(dt)
+	end)
+	CharacterAnimator.onPhase(onPhase)
+	Net.getEvent("CombatEvent").OnClientEvent:Connect(function(kind: any, payload: any)
+		if type(payload) ~= "table" then
+			return
+		end
+		if kind == "AttackStarted" then
+			onAttackStarted(payload)
+		elseif kind == "Hit" then
+			onHit(payload)
+		elseif kind == "SkillFx" then
+			onSkillFx(payload)
+		elseif kind == "AreaMarker" then
+			onAreaMarker(payload)
+		end
+	end)
+	task.spawn(function()
+		local walls = workspace:WaitForChild("MageWalls", 60)
+		if walls then
+			walls.ChildAdded:Connect(onWall)
+		end
+	end)
+end
+
+return MageFX

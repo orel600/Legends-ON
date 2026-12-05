@@ -14,6 +14,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local Bench = require(ReplicatedStorage.Shared.Config.BenchmarkLookConfig)
 local ClassSkillConfig = require(ReplicatedStorage.Shared.Config.ClassSkillConfig)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local TankKitConfig = require(ReplicatedStorage.Shared.Config.TankKitConfig)
@@ -83,11 +84,15 @@ end
 -- saved and never the hero's real level (no edit to Orel's save).
 local DEBUG_LEVEL = "DebugSkillLevel"
 
-local function heroLevel(player: Player): number
+-- noTester: the level for anything that is SAVED (the loadout), without the benchmark tester grant
+local function heroLevel(player: Player, noTester: boolean?): number
 	local level = LevelService.getLevel(player)
 	local override = player:GetAttribute(DEBUG_LEVEL)
 	if RunService:IsStudio() and type(override) == "number" then
-		return math.max(level, override)
+		level = math.max(level, override)
+	end
+	if not noTester and Bench.isTester(player.UserId) then
+		level = math.max(level, Bench.Tester.Level) -- (session only, never saved: BenchmarkLookConfig)
 	end
 	return level
 end
@@ -98,6 +103,10 @@ local function refresh(player: Player)
 	local record = savedRecord(player)
 	local saved = if record then record.ByClass[class] else nil
 	local slots = SkillSlots.resolve(class, heroLevel(player), player:GetAttribute("Gear_Weapon"), saved)
+	local testerSkill = if Bench.isTester(player.UserId) then Bench.Tester.Skills[class] else nil
+	if testerSkill and not table.find(slots, testerSkill) then
+		slots[1] = testerSkill -- the benchmark skill on button 1 (attributes only; the saved loadout stays)
+	end
 	for i = 1, ClassSkillConfig.Slots do
 		local value = slots[i]
 		if player:GetAttribute(SkillSlots.ATTRIBUTE_PREFIX .. i) ~= value then
@@ -117,7 +126,8 @@ local function setSlot(player: Player, slot: number, id: string)
 		return
 	end
 	local class = KitService.getKitName(player)
-	local available = SkillSlots.available(class, heroLevel(player), player:GetAttribute("Gear_Weapon"))
+	-- (the real level: the tester grant never reaches the saved loadout)
+	local available = SkillSlots.available(class, heroLevel(player, true), player:GetAttribute("Gear_Weapon"))
 	if not table.find(available, id) then
 		return -- locked, another class's, or no weapon skill: ignored
 	end
@@ -137,6 +147,13 @@ local function setSlot(player: Player, slot: number, id: string)
 end
 
 -- ===================================================================== helpers
+
+-- Studio-only debug line for the Hunter's Mark path (QA)
+local function markDebug(msg: string)
+	if RunService:IsStudio() then
+		print(`[ClassSkill] AR7 {msg}`)
+	end
+end
 
 local function rootPos(model: Model): Vector3?
 	local root = model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart
@@ -297,6 +314,7 @@ local function mark(model: Model, player: Player, def: any, jumpsLeft: number)
 	marks[model] = { player = player, def = def, jumpsLeft = jumpsLeft, token = token }
 	markOf[player] = model
 	model:SetAttribute(ClassSkillConfig.MarkedAttribute, true)
+	markDebug(`marked {model.Name} ({jumpsLeft} jumps left)`)
 	expose(model, "mark", def.Seconds, def.DamageTaken)
 	task.delay(def.Seconds, function()
 		local record = marks[model]
@@ -541,6 +559,14 @@ local function onDamaged(target: Combatant, _amount: number, info: HealthService
 		end
 	end
 	if not target.alive then
+		if e.Mark then
+			-- a Hunter's Mark shot that kills: no mark on a corpse, but the mark still bursts on clients
+			local at = rootPos(model)
+			markDebug(`killing-blow mark on {model.Name} at {tostring(at)}`)
+			if at then
+				fx("ClassMarkDeath", { at = at, target = model })
+			end
+		end
 		return -- the killing blow: no states on a corpse
 	end
 	if e.Expose then
@@ -569,7 +595,11 @@ local function onDamaged(target: Combatant, _amount: number, info: HealthService
 			{ expires = os.clock() + e.Ambush.Seconds, multiplier = e.Ambush.Multiplier, from = skill.Id }
 		)
 	end
-	if e.Pull and not immovable(model) and ActionState.get(model) == "Idle" then
+	-- Pull: Idle only, or with NotActive every state but the target's own Active (DANA 12-04: a leaper's
+	-- or charger's scripted move runs in Active; a pull would cut it short or move it off its telegraph)
+	local state = ActionState.get(model)
+	local pullable = if e.Pull and e.Pull.NotActive then state ~= "Active" else state == "Idle"
+	if e.Pull and not immovable(model) and pullable then
 		local centre = areaCentre[player] and areaCentre[player][skill.Id]
 		local at = rootPos(model)
 		if centre and at then
@@ -596,9 +626,14 @@ local function onDied(target: Combatant, info: HealthService.DamageInfo?)
 
 	-- Hunter's Mark jumps to the nearest monster.
 	local record = marks[model]
+	markDebug(`onDied {model.Name}: marked={record ~= nil}`)
 	if record then
 		local at = rootPos(model)
 		clearMark(model)
+		if at then
+			-- every marked death bursts on clients (the jump below is only sent when a next prey exists)
+			fx("ClassMarkDeath", { at = at, target = model })
+		end
 		if at and record.jumpsLeft > 0 and record.player.Parent then
 			local nextModel = monstersNear(at, record.def.JumpRadius, { [model] = true })[1]
 			if nextModel then
@@ -784,7 +819,8 @@ function ClassSkillService.start()
 		end
 		areaCentre[player] = areaCentre[player] or {}
 		areaCentre[player][skill.Id] = point
-		fx("ClassArea", { id = skill.Id, at = point, radius = area.Radius, delay = area.Delay })
+		-- attacker: so a class FX module can tell whose area it is (MageFX draws the Mage's)
+		fx("ClassArea", { id = skill.Id, at = point, radius = area.Radius, delay = area.Delay, attacker = model })
 	end)
 
 	for _, level in ClassSkillConfig.UnlockLevels do

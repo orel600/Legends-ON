@@ -99,6 +99,10 @@ local CustomAudioIds = {
 	lo_amb_chickens = 132663907205587,
 	lo_dog_bark = 128240198964680,
 	lo_cat_meow = 123261594044372,
+	-- Button feel (4.12): tap, menu close, "no" (AudioConfig.Ui Tap / Close / Refuse). 0 = not uploaded yet.
+	lo_ui_tap = 136680624893433, -- group LegendsOn 4.12 (try 2, normalised +8 dB, 0.35 s)
+	lo_ui_close = 100615251400485, -- group LegendsOn 4.12, first 0.44 s of silence trimmed (not 137378661818930)
+	lo_ui_refuse = 75989721506088, -- group LegendsOn 4.12
 } :: { [string]: number }
 
 local Ids = {}
