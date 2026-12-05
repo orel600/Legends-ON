@@ -14,7 +14,7 @@ Every class flipbook sheet is downsampled to small cells (130-341 px) and then d
 | Tank | TN8_TitanGround x10.8, TN6_QuakeGround x8.7, TN4_SlamGround x7.7, TN8_Titan x7.2 |
 | Mage / Assassin / Archer | cells ~158-325 px, same x2-4 range |
 
-Second cause: the sheets were rendered from 1280x800 sample canvases that already carry soft canvas glow, so the source itself has no hard edges. Third: bloom/glow layers stacked on top of soft sheets.
+Second cause: the sheets were rendered from 1280x800 sample canvases that already carry soft canvas glow, so the source itself has no hard edges. Third: white blowout. BOB's audit (/mnt/project-files/bob3/sharpness-audit.md item 5) found 53 of 64 emitters at LightEmission >= 0.8, so overlapping particles add up to flat white and wash out the shape and colour. Glow layers stacked on top of soft sheets make it worse.
 None of this is a tool limit. It is how the sheets were produced.
 
 ## 2. How pro Roblox studios build this look
@@ -38,6 +38,7 @@ Our runtime (VfxLibrary + Layers: Burst, Flash, Shell, Ring, Spikes, Bolts, Debr
 - Ground (WB_FinisherGround, cracks): Decal at high res + mesh shards/debris.
 - Remaining flipbooks: re-render with tight per-frame crop, >=512 px cells (2x2 per 1024 sheet), fewer frames, supersample then sharpen, hard toon alpha.
 - Bloom/Post: cut glow stacking; one short controlled flash per impact.
+- LightEmission: default 0-0.3 so colour and the black core read; >= 0.8 only on the 1-2 hot core layers per effect (fixes the 53/64 blowout). Same rule for every class.
 - Phone memory: fewer, smaller sheets (Tank/Mage preload all today).
 Gate: in-game same-camera before/after clip per class, to MAX.
 
