@@ -25,7 +25,7 @@ export type Move = {
 }
 
 local MageFXConfig = {
-	Enabled = false, -- off until the 1:1 gate passes, MAX 12-05
+	Enabled = true, -- on for the 1:1 gate run (MAX 12-05: QUINN tests what would merge)
 
 	-- action id -> move. A move plays only when every sheet of its layers has an uploaded image id
 	-- (MageFXData); until then the old look stays (no move is ever left without an effect).
