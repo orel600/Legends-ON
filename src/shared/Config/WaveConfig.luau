@@ -1711,6 +1711,22 @@ local WaveConfig = {
 		StageTransitionPauseSeconds = 30,
 	},
 
+	-- Nir 4.12: open-world leash (camps, zone monsters, world bosses; room ids above the arena's).
+	-- A monster that leaves its area or its LeashRange no longer pops back to its spawn: it turns
+	-- around and RUNS home, healing on the way and ignoring hits ("Evade"), like top RPGs. Arena
+	-- waves keep their old rules. Fallen through the floor = still put back at once.
+	LeashReturn = {
+		SpeedScale = 1.4, -- runs home this much faster than it walks
+		ArriveStuds = 5, -- this close to its spawn = home: full health, may pick a target again
+		RegenSeconds = 3, -- heals from where it is to full over this long while it runs
+		Immune = true, -- hits do nothing on the way home (an "Evade" pops instead)
+		EvadeTextEverySeconds = 0.6, -- at most one "Evade" per creature this often
+		StuckSeconds = 6, -- no progress home for this long = stuck...
+		OutOfViewStuds = 70, -- ...and is put home only when no player is this close (no visible pop)
+		MaxSeconds = 30, -- the walk home takes longer than this: put home once nobody is close
+		HardMaxSeconds = 60, -- safety net: put home after this even if someone is watching
+	},
+
 	-- Creature AI timing (one loop for all creatures).
 	Ai = {
 		TickSeconds = 0.2, -- tuning-v1: decision rate

@@ -53,6 +53,30 @@ local UiConfig = {
 		DisplayOrder = 4, -- under touch buttons (5)
 	},
 
+	-- Button and menu feel (Kat's UI research 4.12, numbers from top Roblox games' menus). Every
+	-- button squishes when pressed and springs back on release; disabled ("Off") buttons shake "no".
+	-- ButtonFeel.luau applies it to every button on screen; a button with attribute NoFeel = true
+	-- (the combat buttons, which have their own pressed look) is skipped.
+	ButtonFeel = {
+		PressScale = 0.92, -- size while held
+		PressSeconds = 0.05, -- squish in (Quad Out): instant
+		ReleaseSeconds = 0.14, -- spring back (Back Out): a tiny overshoot
+		HoverScale = 1.04, -- mouse over it (PC only; phones have no hover)
+		HoverSeconds = 0.08,
+		ShakeDegrees = { -5, 5, -3, 3, 0 }, -- the "no" wiggle on an Off button, one step each...
+		ShakeStepSeconds = 0.04, -- ...this long
+		MinTapPx = 46, -- UiKit.tapPad hit areas reach at least this many real px (44 + rounding: 44 measured 43)
+		PadMarginPx = 6, -- ...and always reach this far past every edge: a squish slides the button up to ~4 px (Asta 3, 4.12)
+		MaxScreenShare = 0.5, -- wider or taller than this share of the screen = a backdrop, not a button: no squish
+	},
+	-- The world softly blurs behind a big menu (UiKit.window with blur = true).
+	MenuBlur = {
+		Size = 14, -- BlurEffect.Size when a menu is open (0-56; 14 = soft, the hero stays readable)
+		InSeconds = 0.25,
+		OutSeconds = 0.18,
+		CheckSeconds = 0.05, -- how often it checks for an open menu
+	},
+
 	-- Shop / forge item cards. Phones: on the left, but right of the Menu button and the Quests chip
 	-- (Asta 3, 1.12: at x 16 they covered both).
 	-- The gear screen (thread "Gauche 6", Nir 2.12: "where is the picture, what is on the hero and

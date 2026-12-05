@@ -1,0 +1,19 @@
+<roblox version="4">
+  <Item class="SurfaceAppearance" referent="0">
+    <Properties>
+      <string name="Name">StormguardV2</string>
+      <Content name="ColorMapContent">
+        <uri>rbxassetid://105357154172100</uri>
+      </Content>
+      <Content name="EmissiveMaskContent">
+        <uri>rbxassetid://113180262057439</uri>
+      </Content>
+      <float name="EmissiveStrength">3</float>
+      <Color3 name="EmissiveTint">
+        <R>1</R>
+        <G>1</G>
+        <B>1</B>
+      </Color3>
+    </Properties>
+  </Item>
+</roblox>

@@ -308,6 +308,8 @@ local function resolveArea(model: Model, token: number, actionId: string, aim: V
 		end
 		if best < math.huge then
 			reach = best
+		elseif area.MissRange then
+			reach = area.MissRange
 		end
 	end
 	local params = RaycastParams.new()
@@ -326,6 +328,8 @@ local function resolveArea(model: Model, token: number, actionId: string, aim: V
 		position = point,
 		radius = area.Radius,
 		duration = area.Delay + area.Interval * (area.Pulses - 1) + 0.3,
+		attacker = model, -- cosmetic only: ArcherFX draws its picked arrow rain (AR4)
+		actionId = actionId,
 	})
 	task.delay(area.Delay, function()
 		for pulse = 1, area.Pulses do
@@ -462,6 +466,11 @@ local function resolveHook(attackerModel: Model, token: number, actionId: string
 		return
 	end
 	local pullSeconds = if hook.Mode == "PullEnemy" then hook.PullSeconds else nil
+	-- DANA's pull rule: a creature mid-move (its own Active: leapers, chargers) is not yanked out of it.
+	if pullSeconds and not target.player and ActionState.get(target.model) == "Active" then
+		CombatLog.line(attackerModel, target.model, actionId, 0, "rejected:target mid-move")
+		return
+	end
 	local failed = GrabService.grab(attackerModel, target.model, grab, pullSeconds)
 	if failed then
 		CombatLog.line(attackerModel, target.model, actionId, 0, `rejected:{failed}`)
@@ -616,6 +625,44 @@ local function perform(
 			end
 		end)
 	end
+	if action.Trap then
+		-- Archer escape (AR5): the trap stays where she took off and erupts after Delay, even if she
+		-- is hit meanwhile (it is already down); a dead or gone archer's trap does nothing.
+		local trap = action.Trap
+		local spot = model:GetPivot().Position
+		task.delay(trap.Delay, function()
+			local owner = HealthService.get(model)
+			if not owner or not owner.alive or not model.Parent then
+				return
+			end
+			local overlap = OverlapParams.new()
+			overlap.FilterType = Enum.RaycastFilterType.Include
+			overlap.FilterDescendantsInstances = CollectionService:GetTagged(CombatConfig.Tag)
+			local seen: { [Model]: boolean } = {}
+			for _, part in workspace:GetPartBoundsInRadius(spot, trap.Radius, overlap) do
+				local target = HealthService.findFromPart(part)
+				if
+					target
+					and not seen[target.model]
+					and target.model ~= model
+					and target.alive
+					and not target.downed
+					and HealthService.canHurt(owner, target)
+				then
+					seen[target.model] = true
+					local applied = HealthService.applyDamage(target.model, trap.Damage, {
+						attacker = model,
+						attackerPlayer = owner.player,
+						actionId = actionId,
+						guardable = true,
+						direct = true,
+					})
+					StatusService.apply(target.model, "Rooted", trap.RootSeconds)
+					CombatLog.line(model, target.model, actionId, applied, "hit trap")
+				end
+			end
+		end)
+	end
 	if action.TrailSlow then
 		-- Blink B: a slowing burst where the user is leaving from.
 		local Blink = MageKitConfig.Blink
@@ -757,6 +804,9 @@ function AttackService.startCharge(model: Model, actionId: string, aim: Vector3)
 	if reason then
 		return reason
 	end
+	-- (set before the state, so clients know which charge clip to play when Charging arrives; it is
+	-- read only on entering Charging, and startCharge is the only way in, so it is never cleared)
+	model:SetAttribute(CombatConfig.ChargeActionAttribute, actionId)
 	local token = ActionState.begin(model, "Charging", ActionState.FOREVER, "charge")
 	charges[model] = { actionId = actionId, startedAt = ActionState.now(), token = token, aim = aim }
 	-- Walk speed while charging (Collapse: 30%); restored on release / cancel.

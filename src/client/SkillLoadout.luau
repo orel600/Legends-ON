@@ -203,7 +203,7 @@ function SkillLoadout.start()
 		UDim2.fromOffset(WIDTH, HEIGHT),
 		UDim2.fromScale(0.5, 0.5),
 		Vector2.new(0.5, 0.5),
-		{ title = "Skills", onClose = SkillLoadout.close, gem = Theme.Amethyst }
+		{ title = "Skills", onClose = SkillLoadout.close, gem = Theme.Amethyst, blur = true }
 	)
 	p.Visible = false
 	panel = p

@@ -327,6 +327,7 @@ function WorldMap.start()
 			end,
 			gem = Theme.Sapphire,
 			fit = false,
+			blur = true,
 		}
 	)
 	panel.Visible = false

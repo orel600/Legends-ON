@@ -6,13 +6,16 @@
 -- Studio-only "/dbg models on|off" (ReplicatedStorage attribute "ModelsEnabled") compares both.
 
 local CollectionService = game:GetService("CollectionService")
+local InsertService = game:GetService("InsertService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
 
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
+local Bench = require(ReplicatedStorage.Shared.Config.BenchmarkLookConfig)
 local ModelInventory = require(script.Parent.ModelInventory)
+local HeroSurface = require(script.Parent.HeroSurface)
 
 local ModelSwap = {}
 
@@ -37,6 +40,52 @@ local function template(folderName: string, name: string): Model?
 		`ServerStorage.{ModelSwapConfig.RootFolder}.{folderName}.{name} is {what}: the placeholder look is used instead`
 	)
 	return nil
+end
+
+-- Benchmark body (BenchmarkLook on at spawn): the template ServerStorage.<Root>.<Characters>.<Name>.
+-- Never loads on the spawn path; preloadBenchmarkRigs (start) fetches a missing one from the group.
+local function benchmarkRig(kitName: string): Model?
+	local spec = ModelSwapConfig.BenchmarkRigs[kitName]
+	if not spec then
+		return nil
+	end
+	return template(ModelSwapConfig.CharactersFolder, spec.Name)
+end
+
+-- Once at server start: each benchmark rig the place lacks is loaded from its group asset and cached
+-- as a template (a failed load is said once; that kit then keeps its normal rig).
+local function preloadBenchmarkRigs()
+	local root = ServerStorage:FindFirstChild(ModelSwapConfig.RootFolder)
+	local folder = if root then root:FindFirstChild(ModelSwapConfig.CharactersFolder) else nil
+	for kitName, spec in ModelSwapConfig.BenchmarkRigs do
+		local existing = if folder then folder:FindFirstChild(spec.Name) else nil
+		if existing and existing:IsA("Model") then
+			continue
+		end
+		if not folder then
+			ModelInventory.note(
+				`swap:bench.{spec.Name}`,
+				`no ServerStorage.{ModelSwapConfig.RootFolder}.{ModelSwapConfig.CharactersFolder}: benchmark rig {spec.Name} not loaded`
+			)
+			continue
+		end
+		local ok, container = pcall(function()
+			return InsertService:LoadAsset(spec.Asset)
+		end)
+		local model = if ok and container then container:FindFirstChildWhichIsA("Model") else nil
+		if model then
+			model.Name = spec.Name
+			model.Parent = folder
+		else
+			ModelInventory.note(
+				`swap:bench.{spec.Name}`,
+				`benchmark rig {spec.Name} (asset {spec.Asset}, {kitName}) did not load: the normal rig is used`
+			)
+		end
+		if ok and container then
+			container:Destroy()
+		end
+	end
 end
 
 -- Purely visual: massless, no collision, no touch, no queries, never anchored (it rides the weld).
@@ -310,6 +359,15 @@ function ModelSwap.applyCharacter(character: Model, kitName: string): Model?
 			end
 		end
 	end
+	-- BenchmarkLook at spawn: the benchmark body (its maps fit only its own UVs; a swap needs a respawn)
+	local benchName: string? = nil
+	if ModelSwapConfig.RiggedVisuals[kitName] == true and Bench.on() then
+		local bench = benchmarkRig(kitName)
+		if bench then
+			source = bench
+			benchName = bench.Name
+		end
+	end
 	local root = character:FindFirstChild("HumanoidRootPart")
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	if not source or not root or not root:IsA("BasePart") or not humanoid then
@@ -317,6 +375,9 @@ function ModelSwap.applyCharacter(character: Model, kitName: string): Model?
 	end
 	local clone = source:Clone()
 	clone.Name = ModelSwapConfig.VisualName
+	if benchName then
+		clone:SetAttribute(ModelSwapConfig.BenchmarkRigAttribute, benchName)
+	end
 	local rigged = ModelSwapConfig.RiggedVisuals[kitName] == true and isRigged(clone)
 	if warnRig and not rigged and not rigMissing then
 		-- Never silently: the flag is on but this template has no Bones + MeshPart (static path used).
@@ -339,6 +400,7 @@ function ModelSwap.applyCharacter(character: Model, kitName: string): Model?
 	place(clone, root.CFrame, feet, Vector3.new(math.huge, height, math.huge), false, noScale)
 	if rigged and weldRigged(clone, root) then
 		clone:SetAttribute(ModelSwapConfig.RiggedAttribute, true)
+		HeroSurface.apply(kitName, clone, skinnedBody(clone)) -- PBR maps, only on the body they fit
 	else
 		weldTo(clone, root) -- static model (today's path)
 	end
@@ -469,6 +531,8 @@ end
 
 -- Copies ServerStorage.Models.Projectiles (and the weapons) to ReplicatedStorage so clients can draw them.
 function ModelSwap.start()
+	HeroSurface.start() -- (the benchmark A/B switch, live)
+	task.spawn(preloadBenchmarkRigs)
 	local ok, err = pcall(replicateWeapons)
 	if not ok then
 		warn(`[ModelSwap] weapon copy for the class picker failed: {err}`)

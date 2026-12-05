@@ -1,0 +1,15 @@
+{
+  "_doc": "One job per picked Mage move (style A, frost set, look 2 = anime neon toon, motion layer on). fwd = the cast direction in the sample (the chase camera sits behind it). caster/target = the sample's anchor points on the floor. split = studs past the caster where the caster layer ends and the target layer begins (null = one layer).",
+  "camera": { "back": 20, "eyeUp": 7.7, "fov": 75 },
+  "moves": {
+    "MG1": { "fwd": [1, 0, 0], "caster": [-4, 0, 0], "target": null, "split": null },
+    "MG2": { "fwd": [1, 0, 0], "caster": [-4, 0, 0], "target": [2.4, 0, 0], "split": 3.4 },
+    "MG3": { "fwd": [1, 0, 0], "caster": [-4, 0, 0], "target": [4.4, 0, 0], "split": 3.4 },
+    "MG4": { "fwd": [1, 0, 0], "caster": [-4, 0, 0], "target": null, "split": null },
+    "MG5": { "fwd": [-1, 0, 0], "caster": [3.4, 0, 0], "target": [-6.6, 0, 0], "split": 4.0 },
+    "MG6": { "fwd": [1, 0, 0], "caster": [-4, 0, 0], "target": [4.6, 0, 0], "split": 3.4 },
+    "MG7": { "fwd": [1, 0, 0], "caster": [-4, 0, 0], "target": [4.4, 0, 0], "split": 3.4 },
+    "MG8": { "fwd": [1, 0, 0], "caster": [-4, 0, 0], "target": [4.6, 0, 0], "split": 3.4 },
+    "MG9": { "fwd": [1, 0, 0], "caster": [-4, 0, 0], "target": [4.6, 0, 0], "split": 3.4 }
+  }
+}

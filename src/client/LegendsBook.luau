@@ -84,6 +84,7 @@ function LegendsBook.start()
 			setOpen(false)
 		end,
 		gem = Theme.Emerald,
+		blur = true,
 	})
 	panel.Visible = false
 

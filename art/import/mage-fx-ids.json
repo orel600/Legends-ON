@@ -1,0 +1,607 @@
+{
+  "creator": "group 1009357979 (LegendsOn)",
+  "uploaded": "2026-12-04",
+  "source": "tools/mage-render (assets/fx/MG)",
+  "images": {
+    "MG1_caster_0": {
+      "file": "assets/fx/MG/MG1_caster_0.png",
+      "imageId": "rbxassetid://75583320984022",
+      "decalId": "120501517436927"
+    },
+    "MG1_caster_1": {
+      "file": "assets/fx/MG/MG1_caster_1.png",
+      "imageId": "rbxassetid://91436038391473",
+      "decalId": "98045969941588"
+    },
+    "MG1_caster_2": {
+      "file": "assets/fx/MG/MG1_caster_2.png",
+      "imageId": "rbxassetid://94674480444563",
+      "decalId": "96738469979500"
+    },
+    "MG1_caster_3": {
+      "file": "assets/fx/MG/MG1_caster_3.png",
+      "imageId": "rbxassetid://110512291773343",
+      "decalId": "91104981662359"
+    },
+    "MG1_caster_4": {
+      "file": "assets/fx/MG/MG1_caster_4.png",
+      "imageId": "rbxassetid://128210572704879",
+      "decalId": "115540549031918"
+    },
+    "MG2_caster_0": {
+      "file": "assets/fx/MG/MG2_caster_0.png",
+      "imageId": "rbxassetid://76935656402333",
+      "decalId": "93279709155660"
+    },
+    "MG2_caster_1": {
+      "file": "assets/fx/MG/MG2_caster_1.png",
+      "imageId": "rbxassetid://73586310049088",
+      "decalId": "95164322248124"
+    },
+    "MG2_caster_2": {
+      "file": "assets/fx/MG/MG2_caster_2.png",
+      "imageId": "rbxassetid://82031501215531",
+      "decalId": "83654562628585"
+    },
+    "MG2_caster_3": {
+      "file": "assets/fx/MG/MG2_caster_3.png",
+      "imageId": "rbxassetid://111813564678590",
+      "decalId": "94411463225164"
+    },
+    "MG2_caster_4": {
+      "file": "assets/fx/MG/MG2_caster_4.png",
+      "imageId": "rbxassetid://123336991597934",
+      "decalId": "106601510880617"
+    },
+    "MG2_caster_5": {
+      "file": "assets/fx/MG/MG2_caster_5.png",
+      "imageId": "rbxassetid://113671350991350",
+      "decalId": "131198049158016"
+    },
+    "MG2_caster_6": {
+      "file": "assets/fx/MG/MG2_caster_6.png",
+      "imageId": "rbxassetid://99114131838606",
+      "decalId": "76356142272022"
+    },
+    "MG2_target_0": {
+      "file": "assets/fx/MG/MG2_target_0.png",
+      "imageId": "rbxassetid://113468579995052",
+      "decalId": "124184387713761"
+    },
+    "MG2_target_1": {
+      "file": "assets/fx/MG/MG2_target_1.png",
+      "imageId": "rbxassetid://99188917526042",
+      "decalId": "125671102240432"
+    },
+    "MG2_target_2": {
+      "file": "assets/fx/MG/MG2_target_2.png",
+      "imageId": "rbxassetid://123319132242115",
+      "decalId": "84348446501766"
+    },
+    "MG2_target_3": {
+      "file": "assets/fx/MG/MG2_target_3.png",
+      "imageId": "rbxassetid://93254427598342",
+      "decalId": "107427793692657"
+    },
+    "MG2_target_4": {
+      "file": "assets/fx/MG/MG2_target_4.png",
+      "imageId": "rbxassetid://97201899222700",
+      "decalId": "89907897849198"
+    },
+    "MG2_target_5": {
+      "file": "assets/fx/MG/MG2_target_5.png",
+      "imageId": "rbxassetid://78555335254917",
+      "decalId": "126139304382269"
+    },
+    "MG3_caster_0": {
+      "file": "assets/fx/MG/MG3_caster_0.png",
+      "imageId": "rbxassetid://109194080342023",
+      "decalId": "123347973924518"
+    },
+    "MG3_caster_1": {
+      "file": "assets/fx/MG/MG3_caster_1.png",
+      "imageId": "rbxassetid://133814536347196",
+      "decalId": "98873608971028"
+    },
+    "MG3_caster_2": {
+      "file": "assets/fx/MG/MG3_caster_2.png",
+      "imageId": "rbxassetid://73803034289200",
+      "decalId": "121176144534484"
+    },
+    "MG3_caster_3": {
+      "file": "assets/fx/MG/MG3_caster_3.png",
+      "imageId": "rbxassetid://96223873168202",
+      "decalId": "101322664846097"
+    },
+    "MG3_caster_4": {
+      "file": "assets/fx/MG/MG3_caster_4.png",
+      "imageId": "rbxassetid://108618497449726",
+      "decalId": "99384080741119"
+    },
+    "MG3_caster_5": {
+      "file": "assets/fx/MG/MG3_caster_5.png",
+      "imageId": "rbxassetid://78490154945281",
+      "decalId": "89435480091931"
+    },
+    "MG3_caster_6": {
+      "file": "assets/fx/MG/MG3_caster_6.png",
+      "imageId": "rbxassetid://121378864186315",
+      "decalId": "132881031185416"
+    },
+    "MG3_target_0": {
+      "file": "assets/fx/MG/MG3_target_0.png",
+      "imageId": "rbxassetid://78638582475274",
+      "decalId": "83393660387331"
+    },
+    "MG3_target_1": {
+      "file": "assets/fx/MG/MG3_target_1.png",
+      "imageId": "rbxassetid://110514322556361",
+      "decalId": "114587989651309"
+    },
+    "MG3_target_2": {
+      "file": "assets/fx/MG/MG3_target_2.png",
+      "imageId": "rbxassetid://74703652401567",
+      "decalId": "137705277151438"
+    },
+    "MG3_target_3": {
+      "file": "assets/fx/MG/MG3_target_3.png",
+      "imageId": "rbxassetid://76344493927705",
+      "decalId": "88874039118490"
+    },
+    "MG3_target_4": {
+      "file": "assets/fx/MG/MG3_target_4.png",
+      "imageId": "rbxassetid://105465443945079",
+      "decalId": "121174541500758"
+    },
+    "MG4_caster_0": {
+      "file": "assets/fx/MG/MG4_caster_0.png",
+      "imageId": "rbxassetid://116428766054255",
+      "decalId": "114983889365797"
+    },
+    "MG4_caster_1": {
+      "file": "assets/fx/MG/MG4_caster_1.png",
+      "imageId": "rbxassetid://121818202855619",
+      "decalId": "132534972469864"
+    },
+    "MG4_caster_2": {
+      "file": "assets/fx/MG/MG4_caster_2.png",
+      "imageId": "rbxassetid://104554259085979",
+      "decalId": "72712819645901"
+    },
+    "MG4_caster_3": {
+      "file": "assets/fx/MG/MG4_caster_3.png",
+      "imageId": "rbxassetid://73707291581642",
+      "decalId": "88883493254392"
+    },
+    "MG4_caster_4": {
+      "file": "assets/fx/MG/MG4_caster_4.png",
+      "imageId": "rbxassetid://94039901424685",
+      "decalId": "113670136773193"
+    },
+    "MG4_caster_5": {
+      "file": "assets/fx/MG/MG4_caster_5.png",
+      "imageId": "rbxassetid://72544535699084",
+      "decalId": "138035288661605"
+    },
+    "MG4_caster_6": {
+      "file": "assets/fx/MG/MG4_caster_6.png",
+      "imageId": "rbxassetid://79421864787143",
+      "decalId": "95894470254439"
+    },
+    "MG4_caster_7": {
+      "file": "assets/fx/MG/MG4_caster_7.png",
+      "imageId": "rbxassetid://91775185783586",
+      "decalId": "89095690300500"
+    },
+    "MG5_caster_0": {
+      "file": "assets/fx/MG/MG5_caster_0.png",
+      "imageId": "rbxassetid://80033565951339",
+      "decalId": "89491723509609"
+    },
+    "MG5_caster_1": {
+      "file": "assets/fx/MG/MG5_caster_1.png",
+      "imageId": "rbxassetid://133766927928073",
+      "decalId": "96569158250378"
+    },
+    "MG5_caster_2": {
+      "file": "assets/fx/MG/MG5_caster_2.png",
+      "imageId": "rbxassetid://84633407045813",
+      "decalId": "120227755955525"
+    },
+    "MG5_caster_3": {
+      "file": "assets/fx/MG/MG5_caster_3.png",
+      "imageId": "rbxassetid://80843107130380",
+      "decalId": "107740469489497"
+    },
+    "MG5_target_0": {
+      "file": "assets/fx/MG/MG5_target_0.png",
+      "imageId": "rbxassetid://111319209687207",
+      "decalId": "98935078553164"
+    },
+    "MG5_target_1": {
+      "file": "assets/fx/MG/MG5_target_1.png",
+      "imageId": "rbxassetid://72081406839966",
+      "decalId": "136526298752036"
+    },
+    "MG5_target_2": {
+      "file": "assets/fx/MG/MG5_target_2.png",
+      "imageId": "rbxassetid://131635004423301",
+      "decalId": "104837885147916"
+    },
+    "MG5_target_3": {
+      "file": "assets/fx/MG/MG5_target_3.png",
+      "imageId": "rbxassetid://86765730564729",
+      "decalId": "75739061681058"
+    },
+    "MG6_caster_0": {
+      "file": "assets/fx/MG/MG6_caster_0.png",
+      "imageId": "rbxassetid://76398185642272",
+      "decalId": "111219020598434"
+    },
+    "MG6_caster_1": {
+      "file": "assets/fx/MG/MG6_caster_1.png",
+      "imageId": "rbxassetid://99687713323792",
+      "decalId": "93911071314420"
+    },
+    "MG6_caster_2": {
+      "file": "assets/fx/MG/MG6_caster_2.png",
+      "imageId": "rbxassetid://118107185405229",
+      "decalId": "71369267898409"
+    },
+    "MG6_caster_3": {
+      "file": "assets/fx/MG/MG6_caster_3.png",
+      "imageId": "rbxassetid://114613293333735",
+      "decalId": "121303333679669"
+    },
+    "MG6_caster_4": {
+      "file": "assets/fx/MG/MG6_caster_4.png",
+      "imageId": "rbxassetid://133344694829208",
+      "decalId": "135251873306510"
+    },
+    "MG6_caster_5": {
+      "file": "assets/fx/MG/MG6_caster_5.png",
+      "imageId": "rbxassetid://117932683949973",
+      "decalId": "92186740126196"
+    },
+    "MG6_caster_6": {
+      "file": "assets/fx/MG/MG6_caster_6.png",
+      "imageId": "rbxassetid://127517948237634",
+      "decalId": "122031676556804"
+    },
+    "MG6_target_0": {
+      "file": "assets/fx/MG/MG6_target_0.png",
+      "imageId": "rbxassetid://119543196405214",
+      "decalId": "108190857683595"
+    },
+    "MG6_target_1": {
+      "file": "assets/fx/MG/MG6_target_1.png",
+      "imageId": "rbxassetid://121873066040506",
+      "decalId": "109158326881465"
+    },
+    "MG6_target_2": {
+      "file": "assets/fx/MG/MG6_target_2.png",
+      "imageId": "rbxassetid://116233029923563",
+      "decalId": "84498325396703"
+    },
+    "MG6_target_3": {
+      "file": "assets/fx/MG/MG6_target_3.png",
+      "imageId": "rbxassetid://82668229604593",
+      "decalId": "136301748419097"
+    },
+    "MG6_target_4": {
+      "file": "assets/fx/MG/MG6_target_4.png",
+      "imageId": "rbxassetid://102530491113340",
+      "decalId": "91522757082094"
+    },
+    "MG6_target_5": {
+      "file": "assets/fx/MG/MG6_target_5.png",
+      "imageId": "rbxassetid://137529309480116",
+      "decalId": "131275484830361"
+    },
+    "MG7_caster_0": {
+      "file": "assets/fx/MG/MG7_caster_0.png",
+      "imageId": "rbxassetid://106285999445700",
+      "decalId": "88219686336814"
+    },
+    "MG7_caster_1": {
+      "file": "assets/fx/MG/MG7_caster_1.png",
+      "imageId": "rbxassetid://77897464416758",
+      "decalId": "140183672714346"
+    },
+    "MG7_caster_2": {
+      "file": "assets/fx/MG/MG7_caster_2.png",
+      "imageId": "rbxassetid://136113195409654",
+      "decalId": "80055159617950"
+    },
+    "MG7_caster_3": {
+      "file": "assets/fx/MG/MG7_caster_3.png",
+      "imageId": "rbxassetid://72439075429657",
+      "decalId": "92921677685115"
+    },
+    "MG7_caster_4": {
+      "file": "assets/fx/MG/MG7_caster_4.png",
+      "imageId": "rbxassetid://87510192856042",
+      "decalId": "97494535033733"
+    },
+    "MG7_caster_5": {
+      "file": "assets/fx/MG/MG7_caster_5.png",
+      "imageId": "rbxassetid://92431677022834",
+      "decalId": "75036355178740"
+    },
+    "MG7_caster_6": {
+      "file": "assets/fx/MG/MG7_caster_6.png",
+      "imageId": "rbxassetid://80588761023978",
+      "decalId": "118045696307139"
+    },
+    "MG7_caster_7": {
+      "file": "assets/fx/MG/MG7_caster_7.png",
+      "imageId": "rbxassetid://78911401931898",
+      "decalId": "91110394096405"
+    },
+    "MG7_caster_8": {
+      "file": "assets/fx/MG/MG7_caster_8.png",
+      "imageId": "rbxassetid://104851340281335",
+      "decalId": "130448549174458"
+    },
+    "MG7_target_0": {
+      "file": "assets/fx/MG/MG7_target_0.png",
+      "imageId": "rbxassetid://123603551874708",
+      "decalId": "75929761969821"
+    },
+    "MG7_target_1": {
+      "file": "assets/fx/MG/MG7_target_1.png",
+      "imageId": "rbxassetid://138136334369584",
+      "decalId": "82524011264663"
+    },
+    "MG7_target_2": {
+      "file": "assets/fx/MG/MG7_target_2.png",
+      "imageId": "rbxassetid://114136003998367",
+      "decalId": "76600817968132"
+    },
+    "MG7_target_3": {
+      "file": "assets/fx/MG/MG7_target_3.png",
+      "imageId": "rbxassetid://81837971505642",
+      "decalId": "99105566517810"
+    },
+    "MG7_target_4": {
+      "file": "assets/fx/MG/MG7_target_4.png",
+      "imageId": "rbxassetid://93473602226085",
+      "decalId": "76149681691069"
+    },
+    "MG7_target_5": {
+      "file": "assets/fx/MG/MG7_target_5.png",
+      "imageId": "rbxassetid://133066552951632",
+      "decalId": "99583098136670"
+    },
+    "MG8_caster_0": {
+      "file": "assets/fx/MG/MG8_caster_0.png",
+      "imageId": "rbxassetid://126620261158351",
+      "decalId": "133921920143749"
+    },
+    "MG8_caster_1": {
+      "file": "assets/fx/MG/MG8_caster_1.png",
+      "imageId": "rbxassetid://111861484568618",
+      "decalId": "93354151261700"
+    },
+    "MG8_caster_2": {
+      "file": "assets/fx/MG/MG8_caster_2.png",
+      "imageId": "rbxassetid://118757000249321",
+      "decalId": "122147940590937"
+    },
+    "MG8_caster_3": {
+      "file": "assets/fx/MG/MG8_caster_3.png",
+      "imageId": "rbxassetid://132643788204564",
+      "decalId": "88120635998592"
+    },
+    "MG8_caster_4": {
+      "file": "assets/fx/MG/MG8_caster_4.png",
+      "imageId": "rbxassetid://119885582465611",
+      "decalId": "127643316300250"
+    },
+    "MG8_caster_5": {
+      "file": "assets/fx/MG/MG8_caster_5.png",
+      "imageId": "rbxassetid://92380536267414",
+      "decalId": "87453447616490"
+    },
+    "MG8_caster_6": {
+      "file": "assets/fx/MG/MG8_caster_6.png",
+      "imageId": "rbxassetid://114477153317119",
+      "decalId": "108545114567857"
+    },
+    "MG8_caster_7": {
+      "file": "assets/fx/MG/MG8_caster_7.png",
+      "imageId": "rbxassetid://106062089461583",
+      "decalId": "122312580888138"
+    },
+    "MG8_target_0": {
+      "file": "assets/fx/MG/MG8_target_0.png",
+      "imageId": "rbxassetid://108067852767549",
+      "decalId": "103598608981295"
+    },
+    "MG8_target_1": {
+      "file": "assets/fx/MG/MG8_target_1.png",
+      "imageId": "rbxassetid://103536663634119",
+      "decalId": "120795964759244"
+    },
+    "MG8_target_2": {
+      "file": "assets/fx/MG/MG8_target_2.png",
+      "imageId": "rbxassetid://106739519399209",
+      "decalId": "123244665574411"
+    },
+    "MG8_target_3": {
+      "file": "assets/fx/MG/MG8_target_3.png",
+      "imageId": "rbxassetid://85491377172069",
+      "decalId": "87742260503822"
+    },
+    "MG8_target_4": {
+      "file": "assets/fx/MG/MG8_target_4.png",
+      "imageId": "rbxassetid://140614091157756",
+      "decalId": "130872712802923"
+    },
+    "MG8_target_5": {
+      "file": "assets/fx/MG/MG8_target_5.png",
+      "imageId": "rbxassetid://126046627021874",
+      "decalId": "137680327660216"
+    },
+    "MG8_target_6": {
+      "file": "assets/fx/MG/MG8_target_6.png",
+      "imageId": "rbxassetid://90904010021579",
+      "decalId": "102640187010489"
+    },
+    "MG9_caster_0": {
+      "file": "assets/fx/MG/MG9_caster_0.png",
+      "imageId": "rbxassetid://133103391045902",
+      "decalId": "76413063855330"
+    },
+    "MG9_caster_1": {
+      "file": "assets/fx/MG/MG9_caster_1.png",
+      "imageId": "rbxassetid://86859899956488",
+      "decalId": "90743337826600"
+    },
+    "MG9_caster_2": {
+      "file": "assets/fx/MG/MG9_caster_2.png",
+      "imageId": "rbxassetid://124110681289234",
+      "decalId": "106704247322868"
+    },
+    "MG9_caster_3": {
+      "file": "assets/fx/MG/MG9_caster_3.png",
+      "imageId": "rbxassetid://116930019873977",
+      "decalId": "96329072466889"
+    },
+    "MG9_caster_4": {
+      "file": "assets/fx/MG/MG9_caster_4.png",
+      "imageId": "rbxassetid://92669581036735",
+      "decalId": "96772437711995"
+    },
+    "MG9_caster_5": {
+      "file": "assets/fx/MG/MG9_caster_5.png",
+      "imageId": "rbxassetid://76787037066256",
+      "decalId": "98843248777025"
+    },
+    "MG9_caster_6": {
+      "file": "assets/fx/MG/MG9_caster_6.png",
+      "imageId": "rbxassetid://79625913523433",
+      "decalId": "99512934260304"
+    },
+    "MG9_caster_7": {
+      "file": "assets/fx/MG/MG9_caster_7.png",
+      "imageId": "rbxassetid://115836724995718",
+      "decalId": "91091645321620"
+    },
+    "MG9_target_0": {
+      "file": "assets/fx/MG/MG9_target_0.png",
+      "imageId": "rbxassetid://111612664727487",
+      "decalId": "101058744732676"
+    },
+    "MG9_target_1": {
+      "file": "assets/fx/MG/MG9_target_1.png",
+      "imageId": "rbxassetid://117228094672980",
+      "decalId": "98123425819980"
+    },
+    "MG9_target_2": {
+      "file": "assets/fx/MG/MG9_target_2.png",
+      "imageId": "rbxassetid://131488581308837",
+      "decalId": "118282591991179"
+    },
+    "MG9_target_3": {
+      "file": "assets/fx/MG/MG9_target_3.png",
+      "imageId": "rbxassetid://91178808834140",
+      "decalId": "120528057973938"
+    },
+    "MG9_target_4": {
+      "file": "assets/fx/MG/MG9_target_4.png",
+      "imageId": "rbxassetid://138378025843285",
+      "decalId": "139367226263345"
+    },
+    "MG9_target_5": {
+      "file": "assets/fx/MG/MG9_target_5.png",
+      "imageId": "rbxassetid://135784676982443",
+      "decalId": "121183196857300"
+    },
+    "MG9_target_6": {
+      "file": "assets/fx/MG/MG9_target_6.png",
+      "imageId": "rbxassetid://77085042170456",
+      "decalId": "90680591969425"
+    },
+    "MG9_target_7": {
+      "file": "assets/fx/MG/MG9_target_7.png",
+      "imageId": "rbxassetid://112850558738103",
+      "decalId": "126211691895097"
+    }
+  },
+  "note": "Sheets: upload each PNG as a group Image (LegendsOn 1009357979), put the image id (rbxassetid://...) in imageId, then re-run tools/mage-render/gen_luau.py. Audio: upload each picked MP3, put the audio id in audioId, then copy it into MageFXConfig.Sounds.",
+  "audio": {
+    "MG1_windup": {
+      "file": "art/audio/picked-attacks/MG1_windup_v3.mp3",
+      "audioId": "rbxassetid://99490359013266"
+    },
+    "MG1_hit": {
+      "file": "art/audio/picked-attacks/MG1_hit_v3.mp3",
+      "audioId": "rbxassetid://114269470231156"
+    },
+    "MG2_windup": {
+      "file": "art/audio/picked-attacks/MG2_windup_v1.mp3",
+      "audioId": "rbxassetid://135808766132025"
+    },
+    "MG2_hit": {
+      "file": "art/audio/picked-attacks/MG2_hit_v3.mp3",
+      "audioId": "rbxassetid://113433633628407"
+    },
+    "MG3_windup": {
+      "file": "art/audio/picked-attacks/MG3_windup_v2.mp3",
+      "audioId": "rbxassetid://106269236835758"
+    },
+    "MG3_hit": {
+      "file": "art/audio/picked-attacks/MG3_hit_v1.mp3",
+      "audioId": "rbxassetid://99275828221215"
+    },
+    "MG4_windup": {
+      "file": "art/audio/picked-attacks/MG4_windup_v3.mp3",
+      "audioId": "rbxassetid://100757868148964"
+    },
+    "MG4_hit": {
+      "file": "art/audio/picked-attacks/MG4_hit_v1.mp3",
+      "audioId": "rbxassetid://127477280725959"
+    },
+    "MG5_windup": {
+      "file": "art/audio/picked-attacks/MG5_windup_v1.mp3",
+      "audioId": "rbxassetid://117179457627915"
+    },
+    "MG5_hit": {
+      "file": "art/audio/picked-attacks/MG5_hit_v2.mp3",
+      "audioId": "rbxassetid://106366219746143"
+    },
+    "MG6_windup": {
+      "file": "art/audio/picked-attacks/MG6_windup_v3.mp3",
+      "audioId": "rbxassetid://109170592770769"
+    },
+    "MG6_hit": {
+      "file": "art/audio/picked-attacks/MG6_hit_v1.mp3",
+      "audioId": "rbxassetid://139527204117557"
+    },
+    "MG7_windup": {
+      "file": "art/audio/picked-attacks/MG7_windup_v2.mp3",
+      "audioId": "rbxassetid://87735886763787"
+    },
+    "MG7_hit": {
+      "file": "art/audio/picked-attacks/MG7_hit_v1.mp3",
+      "audioId": "rbxassetid://137334356393316"
+    },
+    "MG8_windup": {
+      "file": "art/audio/picked-attacks/MG8_windup_v3.mp3",
+      "audioId": "rbxassetid://100462309520448"
+    },
+    "MG8_hit": {
+      "file": "art/audio/picked-attacks/MG8_hit_v1.mp3",
+      "audioId": "rbxassetid://117756360200742"
+    },
+    "MG9_windup": {
+      "file": "art/audio/picked-attacks/MG9_windup_v2.mp3",
+      "audioId": "rbxassetid://103899033984889"
+    },
+    "MG9_hit": {
+      "file": "art/audio/picked-attacks/MG9_hit_v1.mp3",
+      "audioId": "rbxassetid://99629341739383"
+    }
+  }
+}

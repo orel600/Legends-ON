@@ -1,0 +1,91 @@
+{
+  "creator": "group 1009357979 (LegendsOn)",
+  "uploaded": "2026-12-04",
+  "source": "feat/archer-fx @ e5bff7c",
+  "Textures": {
+    "Star": 137753420517853,
+    "StarStill": 75453729761489,
+    "Flash": 105622433523757,
+    "Glow": 118684286678665,
+    "Ember": 108666805963389,
+    "Smoke": 93491754373687,
+    "StarSigil": 84216128193595,
+    "HexSigil": 74970104877548
+  },
+  "Meshes": {
+    "Bolt": 127365584556575,
+    "Torus": 71999095563014,
+    "TorusCore": 139627214269293,
+    "Cone": 115221667247339,
+    "Helix": 104931841613431,
+    "StarBit": 123912095798310,
+    "ToonCrown": 126800432529325,
+    "ToonCup": 132366233194598,
+    "ToonRing": 81264781369974,
+    "ToonSpikes": 110572524439079,
+    "ArrowCore": 137574398645363,
+    "ArrowTrim": 90862052380252,
+    "ArrowGlow": 98449727116242
+  },
+  "Sounds": {
+    "AR1": {
+      "Windup": 101814384261332,
+      "Hit": 128987150560727,
+      "files": [
+        "AR1_windup_v3.mp3",
+        "AR1_hit_v3.mp3"
+      ]
+    },
+    "AR2": {
+      "Windup": 73463001672270,
+      "Hit": 135837659772654,
+      "files": [
+        "AR2_windup_v3.mp3",
+        "AR2_hit_v2.mp3"
+      ]
+    },
+    "AR4": {
+      "Windup": 118937236661490,
+      "Hit": 104771293971805,
+      "files": [
+        "AR4_windup_v3.mp3",
+        "AR4_hit_v3.mp3"
+      ]
+    },
+    "AR5": {
+      "Windup": 85663692249954,
+      "Hit": 138479380902604,
+      "files": [
+        "AR5_windup_v3.mp3",
+        "AR5_hit_v1.mp3"
+      ]
+    },
+    "AR6": {
+      "Windup": 125212091334983,
+      "Hit": 79124631459641,
+      "files": [
+        "AR6_windup_v1.mp3",
+        "AR6_hit_v2.mp3"
+      ]
+    },
+    "AR7": {
+      "Windup": 114673335313226,
+      "Hit": 92761858875974,
+      "files": [
+        "AR7_windup_v1.mp3",
+        "AR7_hit_v1.mp3"
+      ]
+    },
+    "AR8": {
+      "Windup": 71604666694511,
+      "Hit": 91761987968656,
+      "files": [
+        "AR8_windup_v1.mp3",
+        "AR8_hit_v3.mp3"
+      ]
+    }
+  },
+  "notes": [
+    "Textures are IMAGE ids. Meshes: Open Cloud rejects OBJ, so each OBJ went through Blender (OBJ import -Z/Y, FBX export -Z/Y, scale 0.01) and was uploaded as FBX; every Roblox MeshSize equals the OBJ bounding box exactly, so the config's Center values still apply."
+  ]
+}

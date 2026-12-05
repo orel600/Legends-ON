@@ -17,6 +17,7 @@ local StageHud = require(script.StageHud)
 local ForgePrompt = require(script.ForgePrompt)
 local PlayerLight = require(script.PlayerLight)
 local CharacterNightFill = require(script.CharacterNightFill)
+local GroundShadows = require(script.GroundShadows)
 local CharacterAnimator = require(script.CharacterAnimator)
 local RigGripFollow = require(script.RigGripFollow)
 local HeroShadow = require(script.HeroShadow)
@@ -25,8 +26,12 @@ local ArmorCapFollow = require(script.ArmorCapFollow)
 local StormrendFX = require(script.StormrendFX)
 local WarriorFX = require(script.VFX.WarriorFX)
 local TankFX = require(script.VFX.TankFX)
+local AssassinFX = require(script.VFX.AssassinFX)
+local ArcherFX = require(script.VFX.ArcherFX)
+local MageFX = require(script.VFX.MageFX)
 local TankArmorFX = require(script.VFX.TankArmorFX)
 local WarriorRestFX = require(script.VFX.WarriorRestFX)
+local VfxLibrary = require(script.VFX.Library.VfxLibrary)
 local HeroPose = require(script.HeroPose)
 local CombatVFX = require(script.CombatVFX)
 local MageSpellFX = require(script.MageSpellFX)
@@ -41,6 +46,7 @@ local SoundFX = require(script.SoundFX)
 local TownLife = require(script.TownLife)
 local TownAmbience = require(script.TownAmbience)
 local TankLook = require(script.TankLook)
+local HeroRim = require(script.HeroRim)
 local Townsfolk = require(script.Townsfolk)
 local ZoneLook = require(script.ZoneLook)
 local SkyClouds = require(script.SkyClouds)
@@ -98,6 +104,7 @@ local StartOver = require(script.StartOver)
 local StatsPanel = require(script.StatsPanel)
 local WorldMap = require(script.WorldMap)
 local MoveFx = require(script.MoveFx)
+local ButtonFeel = require(script.ButtonFeel)
 
 -- Camera needs nothing from the server, so it starts first.
 -- One screen that fails to start must not take the rest of the HUD with it: this chain used to
@@ -112,10 +119,13 @@ local function startModule(name: string, start: () -> ...any)
 end
 
 startModule("CameraOptions", CameraOptions.start)
+startModule("ButtonFeel", ButtonFeel.start) -- every button squishes on tap + menu sounds (silent until uploaded)
 startModule("ArenaLook", ArenaLook.start) -- the arena run's darkness, on the run players' screens only
-startModule("TankLook", TankLook.start) -- the Tank look sample: purple/red rims, arena grade + bloom
+startModule("TankLook", TankLook.start) -- the Tank look sample: arena grade + bloom
+startModule("HeroRim", HeroRim.start) -- rim lights on the local hero, per class (HeroRimConfig)
 startModule("PlayerLight", PlayerLight.start)
 startModule("CharacterNightFill", CharacterNightFill.start)
+startModule("GroundShadows", GroundShadows.start) -- blob shadows under monsters, NPCs, pets, loot
 startModule("CharacterAnimator", CharacterAnimator.start)
 startModule("RigGripFollow", RigGripFollow.start)
 startModule("HeroShadow", HeroShadow.start) -- a blob shadow under hero bodies
@@ -138,7 +148,11 @@ startModule("CombatFeedback", CombatFeedback.start)
 startModule("StormrendFX", StormrendFX.start)
 startModule("WarriorFX", WarriorFX.start) -- the rebuilt Warrior effects (WarriorFXConfig.UseNew; off = legacy)
 startModule("TankFX", TankFX.start) -- the Tank's style-C moves (TN1-TN8), wrap colour = armour colourway
+startModule("AssassinFX", AssassinFX.start) -- the Assassin's AS1-AS7 (style C, Neon Toon), recorded from the sample
+startModule("ArcherFX", ArcherFX.start) -- the Archer's picked starfall moves (AR1-AR8 B), arrow B, sapphire
+startModule("MageFX", MageFX.start) -- the Mage's picked moves (MG1-MG9 A, neon toon), from the samples' own frames
 startModule("TankArmorFX", TankArmorFX.start) -- the Tank set's sparkles, rune motes and wisps
+startModule("VfxLibrary", VfxLibrary.start) -- the shared VFX library runtime (vfx-library/)
 startModule("WarriorRestFX", WarriorRestFX.start) -- the Warrior sword at rest, client only, near players only
 startModule("ReadyFeedback", ReadyFeedback.start) -- "not ready" on specials / skills + the phone Special button's cooldown sweep
 startModule("CameraNudge", CameraNudge.start) -- camera kicks / shakes that never drift the camera (undone every frame)

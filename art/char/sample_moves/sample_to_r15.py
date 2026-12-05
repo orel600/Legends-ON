@@ -170,6 +170,26 @@ def cfxml(A):
     return '<CoordinateFrame name="CFrame">' + ''.join('<%s>%s</%s>' % (k, f6(x), k) for k, x in zip(keys, vals)) + '</CoordinateFrame>'
 
 
+RREST = None      # visual rig bones' rest rotations (RootPart space): set -> export in BONE space
+
+
+def bone_space(T):
+    """Motor6D-style Transforms -> Bone.Transform for a rig whose bones rest rotated: T_bone = Rr^T T Rr"""
+    out = {}
+    for b, A in T.items():
+        Rr = RREST[b]; B = np.eye(4); B[:3, :3] = Rr.T @ A[:3, :3] @ Rr; B[:3, 3] = Rr.T @ A[:3, 3]; out[b] = B
+    return out
+
+
+def pose_xml_visual(T):
+    """the visual rigs' pose tree (as the Warrior / Tank v2 clips): RootPart > Root > HumanoidRootNode > LowerTorso ..."""
+    inner = pose_xml('HumanoidRootPart', T)
+    inner = inner[inner.find('</Properties>') + len('</Properties>'):inner.rfind('</Item>')]
+    wrap = lambda n, k: ('<Item class="Pose" referent="%s"><Properties><string name="Name">%s</string>%s<float name="Weight">0</float>'
+                         '<token name="EasingStyle">0</token><token name="EasingDirection">0</token></Properties>%s</Item>' % (ref(), n, cfxml(np.eye(4)), k))
+    return wrap('RootPart', wrap('Root', wrap('HumanoidRootNode', inner)))
+
+
 def pose_xml(name, T):
     kids = ''.join(pose_xml(c, T) for c in ORDER if PARENT[c] == (None if name == 'HumanoidRootPart' else name))
     A = T.get(name, np.eye(4))
@@ -653,7 +673,40 @@ PLAN_D = {
 }
 
 
+# In game every class wears its RIGGED visual (ModelSwapConfig.HeroVisuals all on): the clip drives the visual's
+# R15-named Bones, so the legs that must reach the floor are the visual's, not the avatar's (QUINN 4.12: the
+# Stormguard Warrior floated; SwordFighterRig hip -> ankle is 2.53 studs, the avatar's 1.55). Each class is fitted to
+# its own rig's rest bones (Studio dumps), the floor ANKLE_ABOVE * (leg / 2.53) under the ankles (Warrior measured 0.37).
+RIG_FILES = {'Warrior': 'warrior/anims/kfs/rest_frames_SwordFighterRig.json', 'Tank': 'tank/anims/rest_frames_TankRig.json',
+             'Archer': 'archer/anims/rest_frames_ArcherRig.json', 'Mage': 'mage/anims/rest_frames_MageRig.json',
+             'Assassin': 'assassin/anims/rest_frames_AssassinRig.json'}
+ANKLE_ABOVE = 0.37
+ANKLE_BY = {'Tank': 0.21}      # QUINN in game 4.12: the Tank's boots dipped 0.13 below the floor at 0.34
+VISUAL = os.environ.get('VISUAL', '1') == '1'
+
+
+def set_rig(cls):
+    """rebind the joint layout (JOINT / O_R / JS / ANKLE_H) to the class's visual rig"""
+    global JOINT, O_R, JS, ANKLE_H
+    path = os.path.join(HERE, '..', RIG_FILES.get(cls, ''))
+    if not VISUAL or cls not in RIG_FILES or not os.path.exists(path):
+        print(cls, 'rig: plain R15 (measured avatar)'); return
+    bones = json.load(open(path, encoding='utf-8'))['bones']
+    J = {b: V(*bones[b]['cf'][:3]) for b in ORDER if b in bones}
+    if len(J) != len(ORDER):
+        print(cls, 'rig: missing bones', set(ORDER) - set(J), '- plain R15'); return
+    leg = np.linalg.norm(J['LeftFoot'] - J['LeftUpperLeg'])
+    floor = min(J['LeftFoot'][1], J['RightFoot'][1]) - ANKLE_BY.get(cls, ANKLE_ABOVE * leg / 2.53)
+    JOINT = J; O_R = V(0, floor, 0)
+    global RREST
+    RREST = {b: np.array(bones[b]['cf'][3:12], float).reshape(3, 3) for b in ORDER}
+    JS = {b: M @ (JOINT[b] - O_R) for b in ORDER}
+    ANKLE_H = float(JS['RightFoot'][1])
+    print(cls, 'rig: %s  hip->ankle %.2f, ankle %.2f above the floor' % (os.path.basename(path), leg, ANKLE_H))
+
+
 def convert(dump, cls, ids=None, retime=None, suffix='', plan_d=False):
+    set_rig(cls)
     kfs = os.path.join(HERE, 'kfs'); rootd = os.path.join(HERE, 'root'); ren = os.path.join(HERE, 'renders')
     for d in (kfs, rootd, ren):
         os.makedirs(d, exist_ok=True)
@@ -702,15 +755,20 @@ def convert_one(mid, mv, retime, cls, suffix, src_imp, dump, kfs, rootd, ren, ou
                         worst = (a, t, bn)
             mk = ''.join(marker('Windup') for w in b['wind'] if abs(w - t) < 1e-6) + ''.join(marker('Hit') for h in b['hits'] if abs(h - t) < 1e-6) + ''.join(marker('Impact') for h in impacts if abs(h - t) < 1e-6)
             kf.append('<Item class="Keyframe" referent="%s"><Properties><string name="Name">Keyframe</string>'
-                      '<float name="Time">%s</float></Properties>%s%s</Item>' % (ref(), f6(t), pose_xml('HumanoidRootPart', T), mk))
+                      '<float name="Time">%s</float></Properties>%s%s</Item>' % (ref(), f6(t), (pose_xml_visual(bone_space(T)) if RREST is not None else pose_xml('HumanoidRootPart', T)), mk))
         xml = ('<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" version="4"><Item class="KeyframeSequence" '
                'referent="%s"><Properties><string name="Name">%s</string><bool name="Loop">false</bool>'
                '<token name="Priority">2</token><float name="AuthoredHipHeight">2</float></Properties>%s</Item></roblox>'
                % (ref(), name, ''.join(kf)))
         open(os.path.join(kfs, name + '.rbxmx'), 'w', encoding='utf-8').write(xml)
+        # y (MAX / QUINN 4.12): the clip's own LowerTorso height offset from rest, per frame. The clip already applies
+        # it (and the legs are solved to the floor for this class's rig); it is listed for the code's information.
+        track = [list(r) + [round(float(b['Ts'][i]['LowerTorso'][1, 3]), 4)] for i, r in enumerate(b['track'])]
         json.dump({'clip': name, 'source': '%s.js pose(t, "%s") @ a110dbe, natural pass x%.2f' % (dump['cls'], dump['st'], SLOW),
-                   'frame': 'studs from the start point, in the hero start facing: x = right, z = forward is -z',
-                   'hits': b['hits'], 'windups': b['wind'], 'impacts': impacts, 'columns': ['t', 'x', 'z', 'hide'], 'track': b['track']},
+                   'frame': 'studs from the start point, in the hero start facing: x = right, z = forward is -z; '
+                            'y = the LowerTorso offset from rest that the clip itself applies (do NOT add it to the root too)',
+                   'rig': RIG_FILES.get(cls, 'R15') if VISUAL else 'R15',
+                   'hits': b['hits'], 'windups': b['wind'], 'impacts': impacts, 'columns': ['t', 'x', 'z', 'hide', 'y'], 'track': track},
                   open(os.path.join(rootd, name + '.json'), 'w'), indent=0)
         steps = sum(1 for i in range(1, b['n']) for s in ('Left', 'Right') if b['plan'][i][s][0] == 'step' and b['plan'][i - 1][s][0] != 'step')
         print('%s L %.2f | hits %s windups %s | steps %d, feet off target %.3f, pelvis drop max %.2f, flip lift max %.2f | max step %.1f deg @%.2f %s'

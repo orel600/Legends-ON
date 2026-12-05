@@ -15,6 +15,9 @@ local SoundConfig = require(ReplicatedStorage.Shared.Config.SoundConfig)
 local HeroPose = require(script.Parent.HeroPose)
 local WarriorFX = require(script.Parent.VFX.WarriorFX)
 local TankFX = require(script.Parent.VFX.TankFX)
+local AssassinFX = require(script.Parent.VFX.AssassinFX)
+local ArcherFX = require(script.Parent.VFX.ArcherFX)
+local MageFX = require(script.Parent.VFX.MageFX)
 local CustomAudioIds = require(ReplicatedStorage.Shared.Config.CustomAudioIds)
 
 local SoundFX = {}
@@ -238,6 +241,15 @@ local function onAttack(payload: { [string]: any })
 	if TankFX.owns(attacker, actionId) then
 		return -- TankFX plays this move's clip
 	end
+	if AssassinFX.owns(attacker, actionId) then
+		return -- AssassinFX plays the sample's own sound
+	end
+	if ArcherFX.owns(attacker, actionId) then
+		return -- ArcherFX plays this move's picked sounds
+	end
+	if MageFX.ownsSound(attacker, actionId) then
+		return -- MageFX plays this move's picked sounds
+	end
 	local rule = ruleFor(actionId)
 	local action = Actions.get(actionId)
 	if not rule or rule.Sound == "" or not action then
@@ -270,6 +282,9 @@ local function projectileSound(actionId: unknown): string?
 end
 
 local function onProjectile(payload: { [string]: any })
+	if ArcherFX.ownsProjectile(payload) then
+		return -- ArcherFX plays the picked release sound
+	end
 	local event = projectileSound(payload.actionId)
 	local origin, direction, speed = payload.origin, payload.direction, payload.speed
 	if not event or typeof(origin) ~= "Vector3" then
@@ -359,8 +374,14 @@ function SoundFX.start()
 			onProjectileEnd(payload)
 		elseif kind == "Hit" then
 			local target = payload.target
-			if WarriorFX.ownsHit(payload) or TankFX.ownsHit(payload) then
-				return -- WarriorFX / TankFX play this impact
+			if
+				WarriorFX.ownsHit(payload)
+				or TankFX.ownsHit(payload)
+				or AssassinFX.ownsHit(payload)
+				or ArcherFX.ownsHit(payload)
+				or MageFX.ownsSound(payload.attacker, payload.actionId)
+			then
+				return -- WarriorFX / TankFX / AssassinFX / ArcherFX / MageFX play this impact
 			end
 			if typeof(target) == "Instance" and target:IsA("Model") then
 				local root = rootOf(target)
