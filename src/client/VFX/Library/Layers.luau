@@ -405,6 +405,7 @@ drivers.Ring = function(h, L, _life)
 	if not faceCamera and template and axes and h.partsLeft > 0 then
 		h.partsLeft -= 1
 		local m = template:Clone()
+		m.Name = "Ring_" .. (L.Role or "Rim") -- QA reads these by name (Ring_Rim, Ring_Dark)
 		m.Material = if L.Role == "Dark" then Enum.Material.SmoothPlastic else Enum.Material.Neon
 		m.Parent = h.folder
 		mesh = m
@@ -412,6 +413,9 @@ drivers.Ring = function(h, L, _life)
 	local part, decal = nil, nil
 	if not mesh then
 		part, decal = plate(h, "ToonRing", L.Role)
+		if part then
+			part.Name = if faceCamera then "Ring_Air" else "Ring_" .. (L.Role or "Rim") .. "_Plate"
+		end
 	end
 	local roll = h.rng:NextNumber() * 360
 	return {

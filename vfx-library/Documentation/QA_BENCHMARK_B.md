@@ -53,8 +53,10 @@ PASS / FAIL / NOT TESTED per run. Put the videos in `/mnt/project-files/side-by-
 | Core Glow flash | Life 0.10 s, To 12, Hold 0.02, at shin height (Offset 1.2) | hero whited out for 7 frames or fewer at 60 fps (YAVG 150 threshold) |
 | Floor ShockRing (rim) | To 18 | ends inside the outer ring |
 | Floor ShockRing (dark wake, tier 2+) | To 20 (radius about 10) | outer ring ends within about 1 stud of the 14x14 hit box corners |
-| Other white layers (round 4) | StarBurst 0.07 s / 14; ImpactLines 0.12 s; EnergyBurst sheet 16 studs, Emission 0.6, 0.3 s; Post grade 0.9 for 0.12 s (next step if still over: 0.7); 1 invert frame with the library's own values (Brightness 0.05, Contrast 0.7, no white lift); light 4 / 24 studs for 0.25 s | |
+| Other white layers (round 4) | StarBurst 0.07 s / 14; ImpactLines 0.12 s; EnergyBurst sheet 16 studs, Emission 0.6, 0.3 s; Post grade 0.7 for 0.12 s; 1 invert frame with the library's own values (Brightness 0.05, Contrast 0.7, no white lift); light 3 / 24 studs for 0.15 s; bolts 0.32 s; EnergyBurst sheet Emission 0.45, 0.22 s | |
 | Cracks | 0.75 s, fade starts at 0.11 s (ease-out) | gone by 0.9 s |
 | Folder lifetime | about 1.0 s | about 1.0 s |
 
 Takes: AFTER4 at the same angle plus the 0.25x clip.
+
+Ring instances under `workspace.VFXLibrary.EnergyImpact` (round 5 names): `Ring_Rim` (MeshPart, Neon, the inner floor ring, To 18 = its long side at the end), `Ring_Dark` (MeshPart, SmoothPlastic, the outer wake, tier 2+, To 20), `Ring_Air` (Part plate with a Decal, facing the camera). With no mesh loaded, the floor rings fall back to plates named `Ring_Rim_Plate` / `Ring_Dark_Plate`.

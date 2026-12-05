@@ -15,8 +15,8 @@ local EnergyImpact: Types.Effect = {
 	Priority = 2,
 	Layers = {
 		-- 0.00 the punch: screen, light, sound, shake (Orel's 12-04 target: a frame-filling icy burst)
-		{ Kind = "Post", Life = 0.12, Strength = 0.9, Frames = 1 }, -- DANA round 4: was 0.2 s; own invert frame (no white lift)
-		{ Kind = "Light", Life = 0.25, Role = "Rim", Brightness = 4, Range = 24 }, -- round 4: was 0.32 s / 6 / 28 (lit the whole floor)
+		{ Kind = "Post", Life = 0.12, Strength = 0.7, Frames = 1 }, -- DANA round 5: Strength 0.9 -> 0.7; own invert frame
+		{ Kind = "Light", Life = 0.15, Role = "Rim", Brightness = 3, Range = 24 }, -- round 5: was 0.25 s / 4 (the bright tail)
 		{ Kind = "Sound", Life = 2, Sound = "HeavyImpact", Volume = 1 }, -- plays out on its own; does not hold the effect
 		{ Kind = "Shake", Life = 0.38, Strength = 1.4 },
 		-- core flash: a white-hot glow that fills the view, then a hard star that spins as it pops
@@ -49,18 +49,18 @@ local EnergyImpact: Types.Effect = {
 		-- the burst sheet (the raw asset's slot, now our toon spike burst, tinted and layered under the volumes)
 		{
 			Kind = "Burst",
-			Life = 0.3, -- round 3 (was 0.4)
+			Life = 0.22, -- round 5 (was 0.3)
 			Texture = "EnergyBurst",
 			Role = "Rim",
 			Count = 1,
 			Size = 16, -- round 3 (was 26: the biggest white layer over the hero)
-			Emission = 0.6, -- (was 1)
+			Emission = 0.45, -- round 5 (was 0.6)
 			Offset = 1.5, -- (was 2.5)
 		},
 		-- lightning: jagged bolts crackling out along the floor (the reference's signature), plus fork sheets
 		{
 			Kind = "Bolts",
-			Life = 0.42,
+			Life = 0.32, -- round 5 (was 0.42): the cyan floor glow was the bright tail
 			Role = "Rim",
 			Role2 = "Core",
 			Count = 6,
