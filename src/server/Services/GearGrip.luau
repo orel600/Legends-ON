@@ -8,7 +8,9 @@
 -- like a clear handle is flagged in the output and the item keeps its GearConfig.Looks numbers.
 
 local AssetService = game:GetService("AssetService")
+local MarketplaceService = game:GetService("MarketplaceService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local GearConfig = require(ReplicatedStorage.Shared.Config.GearConfig)
 
@@ -22,24 +24,60 @@ local function axis(v: Vector3, i: number): number
 	return if i == 1 then v.X elseif i == 2 then v.Y else v.Z
 end
 
-local function load(mesh: MeshPart): any?
+-- EditableMesh is only granted for meshes the experience's creator owns, and a refused
+-- CreateEditableMeshAsync is logged as a server error even inside pcall (QUINN 20b33a7: 9 of them). So
+-- ask first: the mesh asset's creator (MarketplaceService, quiet when it fails) must be the place's
+-- creator; and after one refused call the API counts as off for this server. Skipped = the fallback.
+local refused = false
+local noted = false
+local function skip(why: string): (nil, string)
+	if RunService:IsStudio() and not noted then
+		noted = true
+		print(`[GearGrip] EditableMesh skipped ({why}); swords keep their GearConfig grips`)
+	end
+	return nil, `EditableMesh skipped ({why})`
+end
+
+local function owned(meshId: string): boolean
+	local id = tonumber(string.match(meshId, "%d+$") or "")
+	if not id then
+		return false
+	end
+	local ok, info = pcall(function()
+		return MarketplaceService:GetProductInfo(id, Enum.InfoType.Asset)
+	end)
+	local creator = if ok and type(info) == "table" then info.Creator else nil
+	if type(creator) ~= "table" then
+		return false
+	end
+	local groupPlace = game.CreatorType == Enum.CreatorType.Group
+	local kind = creator.CreatorType
+	return creator.CreatorTargetId == game.CreatorId
+		and ((groupPlace and kind == "Group") or (not groupPlace and kind == "User"))
+end
+
+local function load(mesh: MeshPart): (any?, string?)
+	if refused then
+		return skip("refused earlier on this server")
+	end
+	if not owned(mesh.MeshId) then
+		return skip("mesh not owned by the place's creator")
+	end
 	local ok, result = pcall(function()
 		return (AssetService :: any):CreateEditableMeshAsync(Content.fromUri(mesh.MeshId))
 	end)
 	if ok and result then
 		return result
 	end
-	ok, result = pcall(function()
-		return (AssetService :: any):CreateEditableMeshAsync(mesh.MeshId)
-	end)
-	return if ok then result else nil
+	refused = true
+	return skip("refused")
 end
 
 -- The grip for this mesh, or nil and the reason. length = the sword's length in game (studs).
 function GearGrip.measure(mesh: MeshPart, length: number): (Grip?, string?)
-	local editable = load(mesh)
+	local editable, why = load(mesh)
 	if not editable then
-		return nil, "mesh could not be read (EditableMesh refused)"
+		return nil, why
 	end
 	local positions: { Vector3 } = {}
 	local ok = pcall(function()

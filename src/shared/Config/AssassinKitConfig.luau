@@ -93,6 +93,14 @@ local AssassinKitConfig = {
 		LatchHeadroom = 5,
 		LedgeInset = 1.2,
 		LatchFaceHeight = 1,
+		-- the face search (QUINN 20b33a7, diagonal aim at a 6-wide wall): parallel rays this far either
+		-- side of the root (studs, across the aim), plus rays turned by these degrees; a hit counts when
+		-- its normal is within LatchFaceMaxSlope (|normal.Y|) of level and faces the aim by at least
+		-- LatchFaceMinFacing (-dot); the nearest wins and the landing goes square into that face
+		LatchFanOffsets = { 0, -0.75, 0.75, -1.5, 1.5 },
+		LatchFanAngles = { -25, 25, -45, 45 },
+		LatchFaceMaxSlope = 0.5,
+		LatchFaceMinFacing = 0.25,
 		-- Latch only (MAX 12-05: ARI's hand-plant clip, Rref 6, missed the top from the 2.5-stud stop):
 		-- the dash's wall padding when a ledge was found. The swept box's front is CastSize.Z / 2 = 0.5
 		-- ahead of the root, so 0.5 here stops the root 1 stud from the face (Ground keeps WallPadding 2).

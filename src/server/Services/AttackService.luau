@@ -575,7 +575,7 @@ local function perform(
 				end
 			end
 			-- the ledge, or nil: where the hero stands on its top, the rise, the top point
-			local function findLedge(from: Vector3, reach: number): (Vector3?, number, Vector3?)
+			local function findLedge(from: Vector3, reach: number): (Vector3?, number, Vector3?, Vector3?)
 				local floor = MovementService.groundY(from)
 				if not floor then
 					return nil, 0, nil
@@ -583,12 +583,40 @@ local function perform(
 				-- the wall FACE itself (a ray a little above the floor, so a low wall counts too), not
 				-- the dash's padded stop: the down-probe then lands LedgeInset onto the top (QUINN 12-05:
 				-- probing from the padded stop landed in front of the wall, on the floor)
+				-- A fan, not one ray (QUINN 20b33a7: a diagonal aim slid past the corner of a 6-wide wall the
+				-- body still hit): parallel rays across the body's width plus a few turned ones; the nearest
+				-- wall face facing us wins, and the hero lands square to it (into the face, along -normal).
 				local low = Vector3.new(from.X, floor + Escape.LatchFaceHeight, from.Z)
-				local face = workspace:Raycast(low, direction * reach, QueryParams.world())
-				if not face then
+				local side = Vector3.new(-direction.Z, 0, direction.X)
+				local face: RaycastResult? = nil
+				local inward = direction
+				local function try(origin: Vector3, ray: Vector3)
+					local hit = workspace:Raycast(origin, ray, QueryParams.world())
+					if not hit or math.abs(hit.Normal.Y) > Escape.LatchFaceMaxSlope then
+						return
+					end
+					local flatNormal = Vector3.new(hit.Normal.X, 0, hit.Normal.Z)
+					if flatNormal.Magnitude < 0.01 or flatNormal.Unit:Dot(direction) > -Escape.LatchFaceMinFacing then
+						return
+					end
+					-- nearest along the aim (a turned ray's hit is measured the same way)
+					local along = (hit.Position - low):Dot(direction)
+					if not face or along < (face.Position - low):Dot(direction) then
+						face = hit
+						inward = -flatNormal.Unit
+					end
+				end
+				for _, offset in Escape.LatchFanOffsets do
+					try(low + side * offset, direction * reach)
+				end
+				for _, degrees in Escape.LatchFanAngles do
+					try(low, CFrame.Angles(0, math.rad(degrees), 0):VectorToWorldSpace(direction) * reach)
+				end
+				local wall = face :: RaycastResult?
+				if not wall then
 					return nil, 0, nil -- (no wall in reach)
 				end
-				local probe = Vector3.new(face.Position.X, from.Y, face.Position.Z) + direction * Escape.LedgeInset
+				local probe = Vector3.new(wall.Position.X, from.Y, wall.Position.Z) + inward * Escape.LedgeInset
 				local top = MovementService.groundY(probe + Vector3.yAxis * (maxRise + 2))
 				if not top then
 					return nil, 0, nil
@@ -607,7 +635,7 @@ local function perform(
 				-- (+ RiseEpsilon: a wall exactly LatchMaxRise up read 8.0000011 over a 0.2000011 floor, QUINN)
 				local eps = Escape.RiseEpsilon
 				if rise >= Escape.LatchMinRise - eps and rise <= maxRise + eps and not headroom and sameRoom then
-					return landing, rise, Vector3.new(probe.X, top, probe.Z)
+					return landing, rise, Vector3.new(probe.X, top, probe.Z), inward
 				end
 				return nil, 0, nil
 			end
@@ -629,7 +657,7 @@ local function perform(
 					end
 					-- re-checked from where the dash really ended (a combatant may have cut it short)
 					-- (the dash stops a padded distance before the face: reach covers that and LatchReach)
-					local reached = findLedge(position, movement.Distance + Escape.LatchReach)
+					local reached, _, _, inward = findLedge(position, movement.Distance + Escape.LatchReach)
 					if reached then
 						local rise = math.round(reached.Y - position.Y)
 						CombatLog.line(model, nil, actionId, 0, `latched a ledge {rise} up`)
@@ -639,7 +667,8 @@ local function perform(
 							Escape.ClimbRiseSeconds,
 							token,
 							Escape.LatchSettleSeconds,
-							Escape.ClimbForwardSeconds
+							Escape.ClimbForwardSeconds,
+							inward
 						)
 					end
 				end,

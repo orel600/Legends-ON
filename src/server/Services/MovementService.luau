@@ -253,6 +253,7 @@ end
 -- `settle` seconds after it (moveTo hands it back to the player before its onDone, so a climb chained
 -- there ran on the player's physics: QUINN 12-05, the root popped 0.7-0.9 over the top, then settled).
 -- While settling the root is never above `destination` (falling below it is left to physics).
+-- `face` (optional): the climb looks along it (flat), e.g. into a wall's face.
 -- `forward` > 0: rise straight up for `duration` at the start's XZ, then move flat onto the top over
 -- `forward` (ARI 12-05: the diagonal scraped the feet through the wall); 0 = one straight line.
 function MovementService.climbTo(
@@ -261,13 +262,19 @@ function MovementService.climbTo(
 	rise: number,
 	token: number,
 	settle: number?,
-	forward: number?
+	forward: number?,
+	face: Vector3?
 )
 	local start = model:GetPivot().Position
 	local flatTime = forward or 0
 	local duration = rise + flatTime
 	local up = Vector3.new(start.X, destination.Y, start.Z) -- (the top of the straight rise)
+	-- `face`: turn to look along it (flat) for the climb, square to the wall (QUINN 20b33a7)
 	local facing = model:GetPivot().Rotation
+	local flatFace = if face then Vector3.new(face.X, 0, face.Z) else Vector3.zero
+	if flatFace.Magnitude > 0.01 then
+		facing = CFrame.lookAt(Vector3.zero, flatFace.Unit)
+	end
 	local hold = settle or 0
 	local root = getRoot(model)
 	local player = Players:GetPlayerFromCharacter(model)
