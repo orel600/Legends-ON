@@ -253,8 +253,20 @@ end
 -- `settle` seconds after it (moveTo hands it back to the player before its onDone, so a climb chained
 -- there ran on the player's physics: QUINN 12-05, the root popped 0.7-0.9 over the top, then settled).
 -- While settling the root is never above `destination` (falling below it is left to physics).
-function MovementService.climbTo(model: Model, destination: Vector3, duration: number, token: number, settle: number?)
+-- `forward` > 0: rise straight up for `duration` at the start's XZ, then move flat onto the top over
+-- `forward` (ARI 12-05: the diagonal scraped the feet through the wall); 0 = one straight line.
+function MovementService.climbTo(
+	model: Model,
+	destination: Vector3,
+	rise: number,
+	token: number,
+	settle: number?,
+	forward: number?
+)
 	local start = model:GetPivot().Position
+	local flatTime = forward or 0
+	local duration = rise + flatTime
+	local up = Vector3.new(start.X, destination.Y, start.Z) -- (the top of the straight rise)
 	local facing = model:GetPivot().Rotation
 	local hold = settle or 0
 	local root = getRoot(model)
@@ -284,8 +296,15 @@ function MovementService.climbTo(model: Model, destination: Vector3, duration: n
 			return
 		end
 		if elapsed <= duration or duration <= 0 then
-			local alpha = if duration > 0 then math.clamp(elapsed / duration, 0, 1) else 1
-			model:PivotTo(facing + start:Lerp(destination, alpha))
+			local position: Vector3
+			if flatTime <= 0 then
+				position = start:Lerp(destination, if duration > 0 then math.clamp(elapsed / duration, 0, 1) else 1)
+			elseif elapsed < rise then
+				position = start:Lerp(up, if rise > 0 then elapsed / rise else 1)
+			else
+				position = up:Lerp(destination, math.clamp((elapsed - rise) / flatTime, 0, 1))
+			end
+			model:PivotTo(facing + position)
 			if root and physical then
 				root.AssemblyLinearVelocity = Vector3.zero
 			end

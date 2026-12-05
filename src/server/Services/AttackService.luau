@@ -631,7 +631,14 @@ local function perform(
 					if reached then
 						local rise = math.round(reached.Y - position.Y)
 						CombatLog.line(model, nil, actionId, 0, `latched a ledge {rise} up`)
-						MovementService.climbTo(model, reached, Escape.ClimbSeconds, token, Escape.LatchSettleSeconds)
+						MovementService.climbTo(
+							model,
+							reached,
+							Escape.ClimbRiseSeconds,
+							token,
+							Escape.LatchSettleSeconds,
+							Escape.ClimbForwardSeconds
+						)
 					end
 				end,
 				nil,
