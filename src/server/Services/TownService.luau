@@ -794,8 +794,9 @@ local function buildFountain(parent: Instance)
 	for i = 0, segments - 1 do
 		local a = i * math.pi * 2 / segments
 		local edge = 2 * r * math.tan(math.pi / segments) + 0.2
-		local cf = CFrame.new(c) * CFrame.Angles(0, a, 0) * CFrame.new(0, 0.9, -r)
-		part(m, "Rim", Vector3.new(edge, 1.8, 1.2), cf, Pal.Stone, Enum.Material.Slate)
+		-- go-live run 2 (5.12): a 1.8 rim trapped a walking hero (steps only clear about 1.2); 1.0 walks out
+		local cf = CFrame.new(c) * CFrame.Angles(0, a, 0) * CFrame.new(0, 0.5, -r)
+		part(m, "Rim", Vector3.new(edge, 1.0, 1.2), cf, Pal.Stone, Enum.Material.Slate)
 	end
 	landmark(m, "Fountain", "Other")
 	local water = TownProps.cylinder(
@@ -803,7 +804,7 @@ local function buildFountain(parent: Instance)
 		"Water",
 		0.3,
 		r * 2 - 1,
-		CFrame.new(c + Vector3.new(0, 1.2, 0)),
+		CFrame.new(c + Vector3.new(0, 0.8, 0)),
 		Color3.fromRGB(80, 150, 180),
 		Enum.Material.Glass,
 		DECOR

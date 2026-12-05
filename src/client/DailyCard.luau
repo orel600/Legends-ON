@@ -40,6 +40,10 @@ local function fill(template: string, values: { [string]: string }): string
 end
 
 local lastHealth: number? = nil
+-- go-live run 2 (5.12): on the story's "spend your hero points" step the card sat over the Menu
+-- button's "+N" badge. Wait while that step is active, but only this long, so the reward still shows.
+local POINTS_STEP_WAIT = 90
+local pointsStepSince: number? = nil
 local hurtAt = -math.huge
 
 -- Title screen, class select or a tutorial card open, or an arena run going: wait.
@@ -85,6 +89,14 @@ local function busy(): boolean
 	end
 	if RunView.inRun() then
 		return true
+	end
+	if Players.LocalPlayer:GetAttribute("StoryKind") == "Points" then
+		pointsStepSince = pointsStepSince or os.clock()
+		if os.clock() - pointsStepSince < POINTS_STEP_WAIT then
+			return true
+		end
+	else
+		pointsStepSince = nil
 	end
 	-- Zora 2 (Asta's run 2.12: the card opened in the middle of the Biter Den fight at night):
 	-- never while a living creature is close

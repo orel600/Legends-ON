@@ -346,6 +346,9 @@ mirror = function(player: Player)
 	player:SetAttribute("StoryLit", litObjects(s))
 	local step, chapter = activeStep(player, s)
 	local _, index = currentChapter(s)
+	-- go-live run 2 (5.12): the Daily Reward card covered the Menu "+N" badge on the Points step.
+	-- DailyCard reads this to wait (for a short while) while the player is told to spend points.
+	player:SetAttribute("StoryKind", if step and not stepLocked(player, step) then step.Kind else nil)
 	if not chapter then
 		player:SetAttribute("StoryLine", nil)
 		player:SetAttribute("StoryLocked", nil)
