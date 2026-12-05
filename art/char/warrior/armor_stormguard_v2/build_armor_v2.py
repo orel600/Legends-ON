@@ -127,7 +127,10 @@ def build_set():
             # longitude runs the other way on the mirrored side, so the left one walks it reversed to keep the winding
             lon_arc=(-90, 90) if side == 'Right' else (90, -90),
             scale=[1.0, 1.05, 1.06, 1.075, 1.08, 1.085, 1.10],
-            band=banded(['shell', 'shell', 'accent', 'steel', 'glow', 'shell']))
+            # approved spec (MAX 5.12): the red stripe is on the RIGHT pauldron only (the anchor side); the left one is
+            # plain gunmetal with just the thin cyan seam line
+            band=banded(['shell', 'shell', 'accent', 'steel', 'glow', 'shell'] if side == 'Right'
+                        else ['shell', 'shell', 'steel', 'steel', 'glow', 'shell']))
     symmetric_shoulders(False)
     for side in ('Left', 'Right'):
         s = side[0]
