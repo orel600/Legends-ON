@@ -13,6 +13,8 @@ Why this and not a full anime re-model:
 - At the phone camera distance (about 12-18 studs) a hero is 120-200 px tall. Read comes from silhouette, value and two or three colours, not from face style. The bodies already pass at that size; what fails is the clutter and style clash on top of them (audit C1-C4).
 - The VFX are already anime (picked C, Neon Toon). Matching the characters' accents to them gives one game without re-modelling.
 
+Orel's quality target (12-04, `/mnt/project-files/visual-overhaul/refs/orel_targets_warrior_skyfall.jpeg`): dark armour, glowing seams in the class colour, rich materials, depth and detail, at most 3 colours. We adapt the mood (dark layered plates, thin glowing seam lines, one hot accent), not the sci-fi design.
+
 ## 2. Proportions
 
 | Rule | Value |
@@ -74,7 +76,7 @@ Roblox renders here with `Lighting.Technology = Future`. Plastic with a flat col
 | Cloth, leather | same map set | 0.8-0.9 | 0 |
 | Armour shell | same map set | 0.35-0.5 | 0.6-0.8 |
 | Trim metal (steel, gold) | same map set | 0.25-0.35 | 1 |
-| Glow seams | separate MeshPart, Material Neon, colour from the class rim | n/a | n/a |
+| Glow seams | painted into the ColorMap in the class rim colour + `SurfaceAppearance.EmissiveMaskContent` (live since 2026-02-12); separate Neon MeshParts only where a piece has no SurfaceAppearance | 0.5 | 0 |
 | Hair | same map set | 0.55 | 0 |
 
 - Every hero body and every armour set uses a SurfaceAppearance (ColorMap, RoughnessMap, MetalnessMap; NormalMap only where it shows at phone distance, e.g. armour bevels). The Tank's `BodyLook` (assets/models/Tank/BodyLook.rbxmx) is the existing pattern.
