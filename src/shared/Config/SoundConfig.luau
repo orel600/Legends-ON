@@ -56,6 +56,25 @@ local function impact(
 	}
 end
 
+-- Monster pain voice (feel pass 5.12): our own takes only, silent until uploaded (no placeholder:
+-- a wrong library growl is worse than none). Each play picks a take, never the same twice in a row.
+local function voice(names: { string }, volume: number, pitch: { number }): SoundDef
+	local takes: { Variant } = {}
+	for _, name in names do
+		table.insert(takes, { Name = name })
+	end
+	return {
+		Ids = {},
+		Volume = volume,
+		RollOffMaxDistance = 70,
+		PlaybackSpeed = pitch,
+		Cooldown = 0.12, -- per family; each monster also waits MonsterVoice.PerMonsterCooldown
+		CustomVolume = volume,
+		CustomPitch = pitch,
+		Variants = takes,
+	}
+end
+
 local SoundConfig = {
 	MaxSimultaneous = 12, -- live combat sounds on this client; more are skipped
 	RollOffMinDistance = 8, -- full volume inside this
@@ -152,6 +171,13 @@ local SoundConfig = {
 			{ Name = "lo_hit_blunt_2", Volume = 0.31 }, -- 2.2x lo_hit_blunt's volume
 		}), -- the tank's maces / fists: a heavy thud
 		HitMagic = impact("lo_hit_magic", 0.45, 0.6, { 1.0, 1.1 }), -- mage bolts / bursts: a crackling pop
+		-- Third layer of a hit (swing + impact + VOICE): the monster that got hit yelps / grunts.
+		-- Pitch range per family: +-8% so the same take never sounds twice the same.
+		VoiceBeast = voice({ "lo_vo_beast_1", "lo_vo_beast_2", "lo_vo_beast_3" }, 0.45, { 0.92, 1.08 }),
+		VoiceSlime = voice({ "lo_vo_slime_1", "lo_vo_slime_2", "lo_vo_slime_3" }, 0.45, { 0.92, 1.1 }),
+		VoiceBrute = voice({ "lo_vo_brute_1", "lo_vo_brute_2", "lo_vo_brute_3" }, 0.5, { 0.88, 1.0 }),
+		VoiceFlyer = voice({ "lo_vo_flyer_1", "lo_vo_flyer_2", "lo_vo_flyer_3" }, 0.4, { 0.95, 1.12 }),
+		VoiceSpirit = voice({ "lo_vo_spirit_1", "lo_vo_spirit_2", "lo_vo_spirit_3" }, 0.4, { 0.9, 1.05 }),
 	} :: { [string]: SoundDef },
 
 	-- Hit (damage landed) -> impact sound by the ATTACK's action id, first match wins; no match =
@@ -167,6 +193,57 @@ local SoundConfig = {
 		{ Pattern = "^Tank", Sound = "HitBlunt" },
 		{ Pattern = "^Mage", Sound = "HitMagic" },
 	} :: { { Pattern: string, Sound: string } },
+
+	-- Monster pain voices (feel pass 5.12): played at the monster on a damage Hit, on top of the impact.
+	-- Not on every hit (a combo of 6 hits = 6 yelps reads as noise): the first hit after a quiet spell
+	-- always speaks, later ones only by Chance, and each monster waits PerMonsterCooldown between
+	-- voices. DoT ticks (lingering) never speak. Bosses keep their own roars (WildSounds).
+	MonsterVoice = {
+		Chance = 0.5,
+		PerMonsterCooldown = 0.5, -- seconds
+		QuietReset = 1.5, -- seconds without a hit: the next hit always speaks
+		-- The 3D zone monster look first (ZoneMonsterConfig.MonsterAttribute "ZoneMonster")...
+		ByLook = {
+			Rimeclaw = "VoiceBeast",
+			Cindermaw = "VoiceBeast",
+			MossbackBrute = "VoiceBrute",
+			ThornhideCharger = "VoiceBrute",
+			Bogspitter = "VoiceSlime",
+			Warder = "VoiceSpirit",
+		} :: { [string]: string },
+		-- ...then the creature type ("Creature" attribute, WaveConfig.CreatureTypes); no match = Default.
+		ByType = {
+			W1 = "VoiceBeast", -- biter (wolf)
+			W11 = "VoiceBeast",
+			W13 = "VoiceBeast",
+			W3 = "VoiceBrute", -- charger
+			W2 = "VoiceSlime", -- spitter (toad)
+			W5 = "VoiceSlime", -- splitter (blob)
+			W5Half = "VoiceSlime",
+			W12 = "VoiceSlime",
+			W25 = "VoiceSlime",
+			W26 = "VoiceSlime",
+			W4 = "VoiceFlyer",
+			W14 = "VoiceFlyer",
+			W6 = "VoiceBrute",
+			W7 = "VoiceBrute",
+			W9 = "VoiceBrute",
+			W15 = "VoiceBrute",
+			W17 = "VoiceBrute",
+			W18 = "VoiceBrute",
+			W24 = "VoiceBrute",
+			W27 = "VoiceBrute",
+			W8 = "VoiceSpirit",
+			W16 = "VoiceSpirit",
+			W20 = "VoiceSpirit",
+			W21 = "VoiceSpirit",
+			W22 = "VoiceSpirit",
+			W23 = "VoiceSpirit",
+			W28 = "VoiceSpirit",
+		} :: { [string]: string },
+		Silent = { W10 = true, W19 = true } :: { [string]: boolean }, -- stage bosses: their roar only
+		Default = "VoiceBeast",
+	},
 
 	-- AttackStarted -> sound, first matching rule wins (ids: src/shared/Kits).
 	ActionRules = {

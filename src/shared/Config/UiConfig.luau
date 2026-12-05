@@ -209,6 +209,15 @@ local UiConfig = {
 		LowRatio = 0.3,
 	},
 
+	-- Overhead bars (monsters, NPCs, other players), feel pass 5.12: the same chip trail as your own
+	-- bar, a bit quicker (a monster bar is small and fights are fast). Healing just snaps up.
+	OverheadHealthBar = {
+		FillTweenSeconds = 0.12,
+		ChipDelaySeconds = 0.3,
+		ChipTweenSeconds = 0.35,
+		ChipColor = Color3.fromRGB(255, 235, 190),
+	},
+
 	-- Red screen edges when YOU take damage; a slow pulse while low on health.
 	Vignette = {
 		Color = Color3.fromRGB(200, 20, 20),

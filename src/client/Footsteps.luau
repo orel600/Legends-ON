@@ -1,0 +1,220 @@
+--!strict
+-- Footsteps by ground (feel pass 5.12). Client only, cosmetic, sends nothing.
+-- A step plays every StrideStuds a hero runs on the ground; the surface (grass, stone road, wood
+-- floor, snow, ash/sand) comes from MoveFx's ground probe. Your own landing after a fall plays one
+-- heavier step. Our takes only: until they load, Roblox's default running sound stays on.
+-- Numbers: Shared.Config.FootstepConfig.
+
+local ContentProvider = game:GetService("ContentProvider")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
+
+local CustomAudioIds = require(ReplicatedStorage.Shared.Config.CustomAudioIds)
+local Cfg = require(ReplicatedStorage.Shared.Config.FootstepConfig)
+local MoveFx = require(script.Parent.MoveFx)
+
+local localPlayer = Players.LocalPlayer
+
+local Footsteps = {}
+
+local group: SoundGroup
+local takes: { [string]: { Sound } } = {} -- surface -> loaded takes
+local lastTake: { [string]: Sound } = {}
+local anyLoaded = false
+local travelled: { [Model]: number } = {}
+local lastPos: { [Model]: Vector3 } = {}
+
+local function loadSurface(surface: string, def: { Names: { string }, Volume: number })
+	for _, name in def.Names do
+		local id = CustomAudioIds.get(name)
+		if not id then
+			continue
+		end
+		local sound = Instance.new("Sound")
+		sound.Name = name
+		sound.SoundId = `rbxassetid://{id}`
+		sound.Volume = def.Volume
+		sound.RollOffMode = Enum.RollOffMode.InverseTapered
+		sound.RollOffMinDistance = 6
+		sound.RollOffMaxDistance = Cfg.RollOffMaxDistance
+		sound.SoundGroup = group
+		sound.Parent = group
+		pcall(function()
+			ContentProvider:PreloadAsync({ sound })
+		end)
+		local deadline = os.clock() + 6
+		while not (sound.IsLoaded and sound.TimeLength > 0) and os.clock() < deadline do
+			task.wait(0.1)
+		end
+		if sound.IsLoaded and sound.TimeLength > 0 then
+			local list = takes[surface] or {}
+			table.insert(list, sound)
+			takes[surface] = list
+			anyLoaded = true
+		else
+			sound:Destroy()
+		end
+	end
+end
+
+-- Roblox's own "Running" loop (RbxCharacterSounds) would play under ours: muted once ours load.
+local function muteDefault(character: Model)
+	local root = character:FindFirstChild("HumanoidRootPart")
+	local running = root and root:FindFirstChild("Running")
+	if running and running:IsA("Sound") then
+		running.Volume = 0
+	end
+end
+
+local function surfaceOf(character: Model): string?
+	local ground = MoveFx.groundOf(character)
+	if not ground or Cfg.Silent[ground] then
+		return nil
+	end
+	return Cfg.Surfaces[ground] or Cfg.Default
+end
+
+local function pick(surface: string): Sound?
+	local list = takes[surface] or takes[Cfg.Default]
+	if not list or #list == 0 then
+		return nil
+	end
+	local pool = table.clone(list)
+	if #pool > 1 then
+		local index = table.find(pool, lastTake[surface])
+		if index then
+			table.remove(pool, index)
+		end
+	end
+	local take = pool[math.random(#pool)]
+	lastTake[surface] = take
+	return take
+end
+
+local function step(root: BasePart, surface: string, volume: number, pitch: number)
+	local take = pick(surface)
+	if not take then
+		return
+	end
+	local sound = take:Clone()
+	sound.Volume = take.Volume * volume
+	sound.PlaybackSpeed = pitch
+	sound.Parent = root
+	sound.Ended:Once(function()
+		sound:Destroy()
+	end)
+	task.delay(sound.TimeLength / math.max(pitch, 0.1) + 1, function()
+		if sound.Parent then
+			sound:Destroy()
+		end
+	end)
+	sound:Play()
+end
+
+local function randomPitch(): number
+	return Cfg.Pitch[1] + math.random() * (Cfg.Pitch[2] - Cfg.Pitch[1])
+end
+
+local function update()
+	if not anyLoaded then
+		return
+	end
+	local camera = workspace.CurrentCamera
+	local eye = if camera then camera.CFrame.Position else Vector3.zero
+	local others = 0
+	local seen: { [Model]: boolean } = {}
+	for _, player in Players:GetPlayers() do
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		if not (character and root and root:IsA("BasePart") and humanoid) then
+			continue
+		end
+		local own = player == localPlayer
+		if not own then
+			if others >= Cfg.MaxHeroes or (root.Position - eye).Magnitude > Cfg.Range then
+				continue
+			end
+			others += 1
+		end
+		seen[character] = true
+		muteDefault(character)
+		local pos = root.Position
+		local before = lastPos[character] or pos
+		lastPos[character] = pos
+		local v = root.AssemblyLinearVelocity
+		local speed = Vector3.new(v.X, 0, v.Z).Magnitude
+		if speed < Cfg.MinSpeed or math.abs(v.Y) > 8 or humanoid.Health <= 0 then
+			travelled[character] = Cfg.StrideStuds * 0.6 -- the first step after a stop comes quickly
+			continue
+		end
+		local moved = Vector3.new(pos.X - before.X, 0, pos.Z - before.Z).Magnitude
+		if moved > Cfg.StrideStuds * 3 then
+			continue -- a teleport, not a run
+		end
+		local total = (travelled[character] or 0) + moved
+		if total >= Cfg.StrideStuds then
+			total -= Cfg.StrideStuds
+			local surface = surfaceOf(character)
+			if surface then
+				step(root, surface, if own then Cfg.OwnVolume else Cfg.OtherVolume, randomPitch())
+			end
+		end
+		travelled[character] = total
+	end
+	for character in lastPos do
+		if not seen[character] then
+			lastPos[character] = nil
+			travelled[character] = nil
+		end
+	end
+end
+
+local function watchLanding(character: Model)
+	local humanoid = character:WaitForChild("Humanoid", 10)
+	local root = character:WaitForChild("HumanoidRootPart", 10)
+	if not (humanoid and humanoid:IsA("Humanoid") and root and root:IsA("BasePart")) then
+		return
+	end
+	local fall = 0
+	humanoid.StateChanged:Connect(function(_, new: Enum.HumanoidStateType)
+		if new == Enum.HumanoidStateType.Freefall then
+			fall = 0
+		elseif new == Enum.HumanoidStateType.Landed then
+			if anyLoaded and fall >= Cfg.LandMinFall then
+				local surface = surfaceOf(character) or Cfg.Default
+				step(root, surface, Cfg.OwnVolume * Cfg.LandVolumeScale, Cfg.LandPitch)
+			end
+		end
+	end)
+	local watch = RunService.Heartbeat:Connect(function()
+		if humanoid:GetState() == Enum.HumanoidStateType.Freefall then
+			fall = math.max(fall, -root.AssemblyLinearVelocity.Y)
+		end
+	end)
+	character.Destroying:Once(function()
+		watch:Disconnect()
+	end)
+	humanoid.Died:Once(function()
+		watch:Disconnect()
+	end)
+end
+
+function Footsteps.start()
+	group = Instance.new("SoundGroup")
+	group.Name = "Footsteps"
+	group.Volume = 1
+	group.Parent = SoundService
+	for surface, def in Cfg.Takes do
+		task.spawn(loadSurface, surface, def)
+	end
+	if localPlayer.Character then
+		task.spawn(watchLanding, localPlayer.Character)
+	end
+	localPlayer.CharacterAdded:Connect(watchLanding)
+	RunService.Heartbeat:Connect(update)
+end
+
+return Footsteps
