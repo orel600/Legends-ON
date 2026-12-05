@@ -51,8 +51,8 @@ def latch(fr):
     out = [ground(o) for o in remap(fr, [(0.0, 0.0), (0.15, 0.45)])]
     p15 = out[-1]; idle = ground(s2r.sample_at(fr, 1.40)); idle['pitch'] = 0.0; idle['pos'] = list(p15['pos'])
     k20 = dict(p15, pitch=0.25, lean=0.5, crouch=0.3, liftR=0.3, liftL=0.2)
-    k29 = dict(p15, pitch=0.5, lean=0.55, crouch=1.2, liftR=1.0, liftL=0.9)
-    k38 = dict(p15, pitch=0.6, lean=0.6, crouch=1.4, liftR=0.5, liftL=0.5)
+    k29 = dict(p15, pitch=0.15, lean=0.35, crouch=1.2, liftR=1.2, liftL=1.1)
+    k38 = dict(p15, pitch=0.2, lean=0.4, crouch=1.1, liftR=0.6, liftL=0.6)
     keys = [(0.15, p15), (0.20, k20), (0.29, k29), (0.38, k38), (0.55, idle)]
     for i in range(round(0.15 * 60) + 1, round(0.55 * 60) + 1):
         t = i / 60
@@ -74,7 +74,11 @@ BLEND_OUT = 0.14       # ... and off it after the release (0.05 popped the left 
 # BOB 12-05 (6ewvzp @ 2258736): Latch-only WallPadding 0.5 -> the root stops 1 stud from the face
 FACE = 1.0; INSET = 1.2; GRIP = 0.3   # hands this far past the edge
 HAND_X = 0.75; WRIST_UP = 0.15
-PELVIS_KEYS = [(0.15, (0, 0, 0)), (0.20, (0, 0.6, 0.1)), (0.26, (0, 0.1, 0.35)), (0.30, (0, -0.5, 0.75)), (0.34, (0, -1.15, 1.1)), (0.48, (0, 0, 0))]
+# Studio check 12-05 (real AssassinRig, 6-stud wall): climbTo lerps the root diagonally through the wall's corner, so
+# mid-climb the body went into the wall and at 0.33 it lay flat on the top. The body now stays up and back (behind
+# the face, above the corner) while the root cuts it, upright, knees tucked, and catches up after the release.
+PELVIS_KEYS = [(0.15, (0, 0, 0)), (0.20, (0, 0.6, 0.15)), (0.26, (0, 1.0, 0.9)), (0.30, (0, 0.7, 1.2)),
+               (0.34, (0, -0.45, 1.05)), (0.48, (0, 0, 0))]
 
 
 def pelvis_offset(t):
