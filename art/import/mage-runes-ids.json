@@ -59,30 +59,6 @@
       "file": "assets/fx/MG10/P02/MG10_caster_ground_1.png",
       "imageId": ""
     },
-    "P03/MG10_caster_side_0": {
-      "file": "assets/fx/MG10/P03/MG10_caster_side_0.png",
-      "imageId": ""
-    },
-    "P03/MG10_caster_side_1": {
-      "file": "assets/fx/MG10/P03/MG10_caster_side_1.png",
-      "imageId": ""
-    },
-    "P03/MG10_caster_side_2": {
-      "file": "assets/fx/MG10/P03/MG10_caster_side_2.png",
-      "imageId": ""
-    },
-    "P03/MG10_caster_side_3": {
-      "file": "assets/fx/MG10/P03/MG10_caster_side_3.png",
-      "imageId": ""
-    },
-    "P03/MG10_caster_ground_0": {
-      "file": "assets/fx/MG10/P03/MG10_caster_ground_0.png",
-      "imageId": ""
-    },
-    "P03/MG10_caster_ground_1": {
-      "file": "assets/fx/MG10/P03/MG10_caster_ground_1.png",
-      "imageId": ""
-    },
     "P04/MG10_caster_side_0": {
       "file": "assets/fx/MG10/P04/MG10_caster_side_0.png",
       "imageId": ""
@@ -373,6 +349,34 @@
     },
     "P14/MG10_caster_ground_1": {
       "file": "assets/fx/MG10/P14/MG10_caster_ground_1.png",
+      "imageId": ""
+    },
+    "P03/MG10_caster_side_0": {
+      "file": "assets/fx/MG10/P03/MG10_caster_side_0.png",
+      "imageId": ""
+    },
+    "P03/MG10_caster_side_1": {
+      "file": "assets/fx/MG10/P03/MG10_caster_side_1.png",
+      "imageId": ""
+    },
+    "P03/MG10_caster_side_2": {
+      "file": "assets/fx/MG10/P03/MG10_caster_side_2.png",
+      "imageId": ""
+    },
+    "P03/MG10_caster_side_3": {
+      "file": "assets/fx/MG10/P03/MG10_caster_side_3.png",
+      "imageId": ""
+    },
+    "P03/MG10_caster_side_4": {
+      "file": "assets/fx/MG10/P03/MG10_caster_side_4.png",
+      "imageId": ""
+    },
+    "P03/MG10_caster_ground_0": {
+      "file": "assets/fx/MG10/P03/MG10_caster_ground_0.png",
+      "imageId": ""
+    },
+    "P03/MG10_caster_ground_1": {
+      "file": "assets/fx/MG10/P03/MG10_caster_ground_1.png",
       "imageId": ""
     }
   }

@@ -18,7 +18,7 @@ import sys
 PHRASES = [
     ("P01", "מכת ברק", "Lightning smack"),
     ("P02", "בצה רכה", "Soft swamp"),
-    ("P03", "חמס צ'יפס סלט", "Hummus, chips, salad"),
+    ("P03", "חומוס צ'יפס", "Hummus, chips"),
     ("P04", "פיתה בפרצוף", "A pita to the face"),
     ("P05", "שקשוקה בפנים", "Shakshuka in your face"),
     ("P06", "חביתה במצח", "An omelette on the forehead"),
@@ -87,7 +87,7 @@ for pid, text, english in PHRASES:
     w(f'\t\tText = "{text}", -- {english}')
     w(f"\t\tSmash = {num(e['Hits'][0][0])},")
     w(f"\t\tL = {num(e['L'])},")
-    w("\t\tInvert = { " + ", ".join(num(x) for x in e["Invert"]) + " },")
+    w("\t\tInvert = " + ("{ " + ", ".join(num(x) for x in e["Invert"]) + " }" if e["Invert"] else "{}") + ",")
     w("\t\tPost = {")
     for p in e["Post"]:
         w("\t\t\t{ %s, %s, %s }," % (num(p[1]), num(p[2]), num(p[3])))
