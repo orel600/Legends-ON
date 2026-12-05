@@ -14,18 +14,26 @@ export type Kind = {
 	-- studs above the ground where the blob is gone (it fades and shrinks on the way up): a jump, a
 	-- flyer high in the air
 	MaxDrop: number,
-	-- 0..1: 1 = the full CoreTransparency / RimTransparency darkness, less = lighter
+	-- 0..1: 1 = the full Soft.Transparency darkness, less = lighter
 	Strength: number,
 }
 
 local GroundShadowConfig = {
 	Enabled = true,
 
-	CoreTransparency = 0.6, -- at the ground, full strength (same as the hero blob)
-	RimTransparency = 0.82,
-	RimScale = 1.42, -- rim diameter / core diameter (hero blob: 3.4 / 2.4)
-	-- studs above the hit point: keeps the disc above flat ground decor (grass patches sit ~0.1 up)
-	Lift = 0.12,
+	-- The look (client SoftShadow, Nir 5.12: one soft shadow instead of two hard discs). Also used by
+	-- HeroShadow.
+	Soft = {
+		-- T_Glow (assets/vfx/warrior/textures/T_Glow.png, already in the game): a white circle whose
+		-- alpha fades from the centre to nothing at the edge; tinted black it is a soft shadow.
+		Texture = "rbxassetid://92499677428140",
+		-- decal transparency at full strength (the centre is the darkest point, the edge fades out)
+		Transparency = 0.35,
+		-- image diameter / the old hard core's diameter (Kinds sizes): the faded edge needs room
+		Scale = 1.6,
+		-- studs above the hit point: keeps the shadow above flat ground decor (grass patches ~0.1 up)
+		Lift = 0.12,
+	},
 	-- the blob also shrinks as it fades with height, down to this share of its size
 	HighShrink = 0.6,
 
