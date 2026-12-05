@@ -35,7 +35,7 @@ PHRASES = [
 renders, repo = sys.argv[1], sys.argv[2]
 here = os.path.dirname(os.path.abspath(__file__))
 ids_path = os.path.join(repo, "art", "import", "mage-runes-ids.json")
-ids = json.load(open(ids_path)) if os.path.exists(ids_path) else {
+ids = json.load(open(ids_path, encoding="utf-8")) if os.path.exists(ids_path) else {
     "creator": "group 1009357979 (LegendsOn)",
     "uploaded": "",
     "source": "tools/mage-render/gen_mg10.py (assets/fx/MG10/<Pnn>)",
@@ -80,7 +80,7 @@ for pid, text, english in PHRASES:
     if not os.path.exists(lay_path):
         print("no render for", pid)
         continue
-    e = json.load(open(lay_path))["MG10"]
+    e = json.load(open(lay_path, encoding="utf-8"))["MG10"]
     count += 1
     w("\t{")
     w(f'\t\tId = "{pid}",')
@@ -100,7 +100,11 @@ for pid, text, english in PHRASES:
             entry = ids["images"].setdefault(key, {"file": f"assets/fx/MG10/{pid}/{name}", "imageId": ""})
             imgs.append(f'"{entry.get("imageId", "")}"')
         w(f"\t\t\t{lname} = {{")
-        w("\t\t\t\tImages = { " + ", ".join(imgs) + " },")
+        # one id per line: stylua keeps it as written (a long one-line list fails stylua --check)
+        w("\t\t\t\tImages = {")
+        for i in imgs:
+            w(f"\t\t\t\t\t{i},")
+        w("\t\t\t\t},")
         for k in ("CellW", "CellH", "Cols", "PerSheet", "FirstFrame", "Frames"):
             w(f"\t\t\t\t{k} = {L[k]},")
         w("\t\t\t\tAnchorPx = { %s, %s }," % (num(L["AnchorPx"][0]), num(L["AnchorPx"][1])))
@@ -114,6 +118,8 @@ for pid, text, english in PHRASES:
 w("}")
 w("")
 w("return MageRunesData")
-json.dump(ids, open(ids_path, "w"), indent=2, ensure_ascii=False)
-open(os.path.join(repo, "src", "shared", "Config", "MageRunesData.luau"), "w").write("\n".join(out) + "\n")
+with open(ids_path, "w", encoding="utf-8", newline="\n") as f:
+    json.dump(ids, f, indent=2, ensure_ascii=False)
+with open(os.path.join(repo, "src", "shared", "Config", "MageRunesData.luau"), "w", encoding="utf-8", newline="\n") as f:
+    f.write("\n".join(out) + "\n")
 print("wrote MageRunesData.luau with", count, "phrases")

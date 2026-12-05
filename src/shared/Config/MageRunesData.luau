@@ -128,7 +128,10 @@ local MageRunesData: { Phrase } = {
 				Part = "caster",
 			},
 			caster_ground = {
-				Images = { "rbxassetid://117731732451909", "rbxassetid://135837543309656" },
+				Images = {
+					"rbxassetid://117731732451909",
+					"rbxassetid://135837543309656",
+				},
 				CellW = 167,
 				CellH = 287,
 				Cols = 6,
@@ -254,7 +257,10 @@ local MageRunesData: { Phrase } = {
 				Part = "caster",
 			},
 			caster_ground = {
-				Images = { "rbxassetid://111123781405044", "rbxassetid://105414490428081" },
+				Images = {
+					"rbxassetid://111123781405044",
+					"rbxassetid://105414490428081",
+				},
 				CellW = 165,
 				CellH = 291,
 				Cols = 6,
@@ -380,7 +386,10 @@ local MageRunesData: { Phrase } = {
 				Part = "caster",
 			},
 			caster_ground = {
-				Images = { "rbxassetid://132930399989347", "rbxassetid://127294796167476" },
+				Images = {
+					"rbxassetid://132930399989347",
+					"rbxassetid://127294796167476",
+				},
 				CellW = 166,
 				CellH = 288,
 				Cols = 6,
@@ -505,7 +514,10 @@ local MageRunesData: { Phrase } = {
 				Part = "caster",
 			},
 			caster_ground = {
-				Images = { "rbxassetid://136663171180440", "rbxassetid://114379987047152" },
+				Images = {
+					"rbxassetid://136663171180440",
+					"rbxassetid://114379987047152",
+				},
 				CellW = 167,
 				CellH = 287,
 				Cols = 6,
@@ -630,7 +642,10 @@ local MageRunesData: { Phrase } = {
 				Part = "caster",
 			},
 			caster_ground = {
-				Images = { "rbxassetid://92545156877061", "rbxassetid://105011783588620" },
+				Images = {
+					"rbxassetid://92545156877061",
+					"rbxassetid://105011783588620",
+				},
 				CellW = 168,
 				CellH = 316,
 				Cols = 6,
@@ -756,7 +771,10 @@ local MageRunesData: { Phrase } = {
 				Part = "caster",
 			},
 			caster_ground = {
-				Images = { "rbxassetid://111068362210584", "rbxassetid://118919576352143" },
+				Images = {
+					"rbxassetid://111068362210584",
+					"rbxassetid://118919576352143",
+				},
 				CellW = 147,
 				CellH = 326,
 				Cols = 6,
@@ -881,7 +899,10 @@ local MageRunesData: { Phrase } = {
 				Part = "caster",
 			},
 			caster_ground = {
-				Images = { "rbxassetid://114803043832076", "rbxassetid://123625412252678" },
+				Images = {
+					"rbxassetid://114803043832076",
+					"rbxassetid://123625412252678",
+				},
 				CellW = 147,
 				CellH = 327,
 				Cols = 6,
@@ -1007,7 +1028,10 @@ local MageRunesData: { Phrase } = {
 				Part = "caster",
 			},
 			caster_ground = {
-				Images = { "rbxassetid://121740886083334", "rbxassetid://71323388117072" },
+				Images = {
+					"rbxassetid://121740886083334",
+					"rbxassetid://71323388117072",
+				},
 				CellW = 167,
 				CellH = 288,
 				Cols = 6,
@@ -1132,7 +1156,10 @@ local MageRunesData: { Phrase } = {
 				Part = "caster",
 			},
 			caster_ground = {
-				Images = { "rbxassetid://97209679323352", "rbxassetid://107597825736567" },
+				Images = {
+					"rbxassetid://97209679323352",
+					"rbxassetid://107597825736567",
+				},
 				CellW = 170,
 				CellH = 312,
 				Cols = 6,
@@ -1258,7 +1285,10 @@ local MageRunesData: { Phrase } = {
 				Part = "caster",
 			},
 			caster_ground = {
-				Images = { "rbxassetid://129108527093325", "rbxassetid://117144656930161" },
+				Images = {
+					"rbxassetid://129108527093325",
+					"rbxassetid://117144656930161",
+				},
 				CellW = 164,
 				CellH = 292,
 				Cols = 6,
@@ -1384,7 +1414,10 @@ local MageRunesData: { Phrase } = {
 				Part = "caster",
 			},
 			caster_ground = {
-				Images = { "rbxassetid://111348610068187", "rbxassetid://132642647008786" },
+				Images = {
+					"rbxassetid://111348610068187",
+					"rbxassetid://132642647008786",
+				},
 				CellW = 159,
 				CellH = 336,
 				Cols = 6,
@@ -1510,7 +1543,10 @@ local MageRunesData: { Phrase } = {
 				Part = "caster",
 			},
 			caster_ground = {
-				Images = { "rbxassetid://126537393452002", "rbxassetid://111172349616333" },
+				Images = {
+					"rbxassetid://126537393452002",
+					"rbxassetid://111172349616333",
+				},
 				CellW = 164,
 				CellH = 292,
 				Cols = 6,
@@ -1636,7 +1672,10 @@ local MageRunesData: { Phrase } = {
 				Part = "caster",
 			},
 			caster_ground = {
-				Images = { "rbxassetid://72680274472070", "rbxassetid://89686182115415" },
+				Images = {
+					"rbxassetid://72680274472070",
+					"rbxassetid://89686182115415",
+				},
 				CellW = 144,
 				CellH = 333,
 				Cols = 7,
@@ -1762,7 +1801,10 @@ local MageRunesData: { Phrase } = {
 				Part = "caster",
 			},
 			caster_ground = {
-				Images = { "rbxassetid://135487394309245", "rbxassetid://103784636301002" },
+				Images = {
+					"rbxassetid://135487394309245",
+					"rbxassetid://103784636301002",
+				},
 				CellW = 169,
 				CellH = 284,
 				Cols = 6,
