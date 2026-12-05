@@ -965,7 +965,7 @@ local function bladeCut(character: Model, cut: number, delay: number, seconds: n
 	local mid = a + (b - a) * 0.36 -- (the sample's MID 1.1 of TIP 3.05)
 	local d = b - mid
 	local scale = timeScale()
-	local lifetime = 0.075 / scale -- (short: the ribbon only trails the blade's last few frames)
+	local lifetime = 0.05 / scale -- (short: the ribbon only trails the blade's last few frames)
 	local finisher = cut == 3
 	-- The ribbon is sampled per render frame from the sword's own attachments (world positions): every
 	-- frame one camera-facing stripe along the blade per layer, as wide as the tip travelled since the
@@ -988,11 +988,10 @@ local function bladeCut(character: Model, cut: number, delay: number, seconds: n
 	}
 	-- One attachment per layer per frame along the blade's path; a tapered beam joins each consecutive pair, so
 	-- the ribbon is thin at its old end and smooth (no steps). It fades over `lifetime`.
-	type Sample = { born: number, atts: { Attachment }, widths: { number }, tip: Vector3 }
+	type Sample = { born: number, atts: { Attachment }, widths: { number }, tip: Vector3, blade: Vector3 }
 	local samples: { Sample } = {}
 	local beams: { { beam: Beam, older: Sample, newer: Sample, layer: number } } = {}
-	local function sample()
-		local blade, tip = from.WorldPosition, to.WorldPosition
+	local function addSample(blade: Vector3, tip: Vector3)
 		local dir = tip - blade
 		if dir.Magnitude < 0.01 then
 			return
@@ -1000,17 +999,14 @@ local function bladeCut(character: Model, cut: number, delay: number, seconds: n
 		local length = dir.Magnitude * 2.6 -- (the blade's length from the sword's own attachments)
 		dir = dir.Unit
 		local last = samples[#samples]
-		local motion = if last then (tip - last.tip) else Vector3.zero
-		motion = if motion.Magnitude > 0.01 then motion.Unit else Vector3.xAxis
 		local atts: { Attachment } = {}
 		for i, l in layers do
 			local att = Instance.new("Attachment")
 			att.Parent = holder
 			att.WorldPosition = tip + dir * (l[1] * length)
-			att.WorldAxis = motion -- (the beams curve along the tip's path)
 			atts[i] = att
 		end
-		local new: Sample = { born = os.clock(), atts = atts, widths = {}, tip = tip }
+		local new: Sample = { born = os.clock(), atts = atts, widths = {}, tip = tip, blade = blade }
 		for i, l in layers do
 			new.widths[i] = l[2] * length
 		end
@@ -1019,9 +1015,7 @@ local function bladeCut(character: Model, cut: number, delay: number, seconds: n
 				local beam = Instance.new("Beam")
 				beam.Attachment0, beam.Attachment1 = last.atts[i], atts[i]
 				beam.FaceCamera = true
-				beam.Segments = 6
-				local curve = (tip - last.tip).Magnitude / 3
-				beam.CurveSize0, beam.CurveSize1 = curve, -curve
+				beam.Segments = 1
 				beam.Color = ColorSequence.new(l[3][1], l[3][2])
 				beam.LightEmission = l[4]
 				beam.LightInfluence = 0
@@ -1031,6 +1025,19 @@ local function bladeCut(character: Model, cut: number, delay: number, seconds: n
 			end
 		end
 		table.insert(samples, new)
+	end
+	-- (a fast swing moves the tip several studs per frame: fill the gap with points between the two frames)
+	local function sample()
+		local blade, tip = from.WorldPosition, to.WorldPosition
+		local last = samples[#samples]
+		if last then
+			local steps = math.clamp(math.ceil((tip - last.tip).Magnitude / 0.8), 1, 8)
+			for k = 1, steps - 1 do
+				local f = k / steps
+				addSample(last.blade:Lerp(blade, f), last.tip:Lerp(tip, f))
+			end
+		end
+		addSample(blade, tip)
 	end
 	local function fade()
 		local now = os.clock()
