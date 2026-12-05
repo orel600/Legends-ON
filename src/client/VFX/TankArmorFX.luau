@@ -84,11 +84,11 @@ end
 -- off) never get a KitArmor, and the set's sparkles must still show (the KitArmor gap).
 local sparkleSource: { [Model]: Instance } = setmetatable({}, { __mode = "k" }) :: any
 
--- The set sparkles are on (DANA / MAX, QUINN retake dbd280a): only at the TOP VFX tier (Budget tier 3;
--- Studio VfxLibTier 1-2 = off) with a saved graphics level of 4+ (Automatic counts by its tier), and
+-- The set sparkles are on (Orel's pick; MAX 12-05: PC Automatic must show them): VFX tier 2+ (Studio
+-- VfxLibTier 1 = off) and a saved graphics level of 4+ or Automatic (0, counted by its tier), and
 -- on a graded Tank only at a grade with Sparkles (Epic, Legendary: ArmorGradeConfig's attribute).
 local function sparklesOn(character: Model): boolean
-	if Budget.tier() < 3 then
+	if Budget.tier() < 2 then
 		return false
 	end
 	local low = false
