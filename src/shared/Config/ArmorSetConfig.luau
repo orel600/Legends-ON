@@ -306,7 +306,7 @@ local ArmorSetConfig = {
 		-- (BenchmarkWorn below). Built at runtime from Build (no template file): AssetService
 		-- CreateMeshPartAsync per piece from its MeshId. Pieces: the mesh ids inside the uploaded models,
 		-- read by the PC operator with LoadAsset (12-05), Size and rig-space centre Position (hips at the
-		-- origin, wearer's left = -X). Pauldron_L is smaller than Pauldron_R as uploaded (ARI confirming).
+		-- origin, wearer's left = -X). Pauldrons symmetric, cape trimmed (ARI a422f8f, re-uploaded).
 		-- Benchmark body for reference: WarriorBody mesh 125015290963585, size (3.2256, 5.5, 1.3701).
 		-- Uploaded item models (LegendsOn, for reference): Belt 111066434570579, Boots 126315567478475,
 		-- Bracers 126260731722998, Cape 124451701792819, Chest 75360645007082, Greaves 103132184399152,
@@ -418,7 +418,7 @@ local ArmorSetConfig = {
 						Position = Vector3.new(1.2631, 0.1669, -0.0774),
 					},
 					Cape = {
-						MeshId = "92642918634086",
+						MeshId = "115025390921918",
 						Size = Vector3.new(1.1400, 2.5900, 0.2516),
 						Position = Vector3.new(0, 0.2547, 0.9982),
 					},
@@ -438,12 +438,12 @@ local ArmorSetConfig = {
 						Position = Vector3.new(0.6436, -1.7606, -0.1956),
 					},
 					Pauldron_L = {
-						MeshId = "109271526670079",
-						Size = Vector3.new(0.5102, 0.7996, 0.9975),
-						Position = Vector3.new(-1.0132, 1.5162, 0.1498),
+						MeshId = "70960208195905",
+						Size = Vector3.new(0.9051, 1.0560, 1.5535),
+						Position = Vector3.new(-1.2051, 1.4523, 0.1389),
 					},
 					Pauldron_R = {
-						MeshId = "73579128359854",
+						MeshId = "137519913084173",
 						Size = Vector3.new(0.8957, 1.0538, 1.5577),
 						Position = Vector3.new(1.2096, 1.4517, 0.1396),
 					},
