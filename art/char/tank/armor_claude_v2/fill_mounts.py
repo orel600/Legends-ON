@@ -21,7 +21,8 @@ for f in glob.glob(os.path.join(d, 'Set_ClaudeV2_*.fbx')):
         vs = [o.matrix_world @ v.co for v in o.data.vertices]
         lo = Vector([min(v[i] for v in vs) for i in range(3)]); hi = Vector([max(v[i] for v in vs) for i in range(3)])
         c = (lo + hi) / 2; s = hi - lo
-        box[o.name.split('.')[0]] = ([round(s.x, 4), round(s.z, 4), round(s.y, 4)], [round(c.x, 4), round(c.z, 4), round(-c.y, 4)])
+        # export_armor.py to_roblox = (-x, z, y) (BOB 12-05: X and Z were negated)
+        box[o.name.split('.')[0]] = ([round(s.x, 4), round(s.z, 4), round(s.y, 4)], [round(-c.x, 4), round(c.z, 4), round(c.y, 4)])
 mp = os.path.join(d, 'Set_ClaudeV2_mounts.json'); m = json.load(open(mp))
 m['BoneHeads'] = m.get('rig_bone_heads_roblox')
 for k, p in m['pieces'].items():
