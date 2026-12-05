@@ -90,6 +90,7 @@
 
 | # | Check | Pass when | Fix if it fails |
 |---|---|---|---|
+| T0.1 | Pick match | Every picked item (moves, weapon, set colourway, grade look B) matches its picks-page preview. **Any visible difference from a pick = FAIL**, unless that change was itself picked on the page (section 8) | Revert to the pick, or put the change on the picks page |
 | T1.1 | Anchor | Forearms + rods read in a still at about 150 px hero height | Forearms x1.15 -> x1.25 |
 | T1.2 | One dominant feature | Shoulders don't compete with the forearms | Shoulder scale x0.9 |
 | T1.3 | Value bands | Dark 60-70%, mid 20-30%, glow under 8% | Retint the undersuit lighter (#2A1D45) if there is no mid band |
@@ -123,3 +124,13 @@
 2. **What's missing?** I haven't seen the current Tank in-game since the set retint, so T1.x is written from the configs and art-direction, not from a BEFORE video. QUINN's BEFORE take is the first step.
 3. **Risk:** the purple seams (#C06BFF) are darker than the Warrior's cyan and may not read on bright grass. That is T2.3 and T3.1. If they fail twice, the fallback is to raise the emissive strength one step, not to switch to cyan (that is option B, which Orel's distinct-colours rule rules out).
 4. **One open call for MAX:** whether to change the red left rim in town (BOB 2). I recommend changing it. The arena keeps Orel's preview look exactly.
+
+---
+
+## 8. מה כאן נוגע בבחירה, ולכן הולך לדף הבחירות
+
+**דף הבחירות הוא מקור האמת.** כל שורה למטה משנה משהו שאורל וניר בחרו, או מוסיפה משהו שלא היה בתצוגה. אנחנו לא מחליטים עליה. היא עולה לדף כפריט משותף עם תצוגה, לצד המצב שנבחר, ואם הם בוחרים אחרת זה מזה, בונים אפשרות משולבת. **עד שזה נבחר, בונים 1:1 לפי הבחירה, וההוראות לבנייה בסעיף 6 שנוגעות בשורות האלה הן הצעה בלבד.**
+- **שרשרת המוטות** (`ChainColor` אפור בהיר -> #3A3A44): הנשק "מוטות ושרשרת" נבחר (A). אם השרשרת בתצוגה של הבחירה בהירה, הצביעה מחדש היא שינוי של בחירה.
+- **האמות x1.15:** שינוי בצללית של הסט void שנבחר.
+- **קווים סגולים במקום פסי התכלת של הסט:** הסט void נבחר בתור "סגול-תכלת". אם בתצוגה התכלת הוא הקווים, ההיפוך הוא שינוי של בחירה.
+- **קסדה וגלימה חדשות** (לסולם): חלקים שלא היו בתצוגה של הסט.

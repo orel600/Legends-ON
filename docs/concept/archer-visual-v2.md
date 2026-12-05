@@ -85,10 +85,11 @@
 
 ## 7. QUINN checklist (in-game, BEFORE next to AFTER)
 
-**Shots:** (1) idle and run, town grass, gameplay camera; (2) the same in the arena; (3) AR1 Quick Shot x3; (4) AR4 arrow rain x1 plus 0.25x; (5) AR5 Roll/Backflip at 0.25x (cloak); (6) front close-up (face under the hood); (7) VfxLibTier 1-3; (8) `ArmorGradeOverride` Common..Legendary. Townsfolk and HUD hidden.
+**Shots:** (1) idle and run, town grass, gameplay camera; (2) the same in the arena; (3) AR1 Quick Shot x3; (4) AR4 arrow rain x1 plus 0.25x; (5) AR5 Roll/Backflip at 0.25x (cloak); (6) front close-up (face under the hood); (7) VfxLibTier 1-3; (8) `ArmorGradeOverride` Common..Legendary. Townsfolk and HUD hidden. **Every shot is Studio Play in the real game place, on the real hero rig with its set, weapon, VFX and sound. No phone device, no test place.** "Phone tier" below means the graphics level and `VfxLibTier` forced inside Studio.
 
 | # | Check | Pass when | Fix if it fails |
 |---|---|---|---|
+| AV0.1 | Pick match | Every picked item (moves, weapon, set colourway, grade look B) matches its picks-page preview. **Any visible difference from a pick = FAIL**, unless that change was itself picked on the page (section 8) | Revert to the pick, or put the change on the picks page |
 | AV1.1 | Anchor | The Wyvern bow reads in a still at about 150 px, in hand and on the back | Bow scale x1.1 |
 | AV1.2 | One dominant feature | Nothing competes with the bow (the cloak stays short, one pauldron only) | Cloak length to the hip; pauldron x0.9 |
 | AV1.3 | Value bands | Dark 60-70%, mid 20-30%, glow under 8% | Cloth lighter (#3A5BB0) if there is no mid band |
@@ -117,3 +118,12 @@
 1. **Does it answer the ask?** Yes: the same structure and standard as Tank v2 (palette, anchor, glowing vs solid, build notes and a numbered checklist), mapped onto the grade ladder. All Archer picks are kept.
 2. **What's missing?** I haven't seen the Archer in game with Wildwatch (it was never imported, per its README), or the Wyvern bow's current colours. I read them from the configs and ARI's README. A QUINN BEFORE take comes first, as with the Tank.
 3. **Risk:** (a) Light sapphire #7FA6FF is close to the Mage's frost white-cyan. When the Mage spec comes, the Mage moves whiter and colder (closer to #E7F4FF), not the Archer. (b) The hood is the most likely place for the face to vanish (AV1.6). (c) Dropping forest green changes a line in art-direction 4.2, so MAX should confirm it, since it was in the original table.
+
+---
+
+## 8. מה כאן נוגע בבחירה, ולכן הולך לדף הבחירות
+
+**דף הבחירות הוא מקור האמת.** כל שורה למטה משנה משהו שאורל וניר בחרו, או מוסיפה משהו שלא היה בתצוגה. אנחנו לא מחליטים עליה. היא עולה לדף כפריט משותף עם תצוגה, לצד המצב שנבחר, ואם הם בוחרים אחרת זה מזה, בונים אפשרות משולבת. **עד שזה נבחר, בונים 1:1 לפי הבחירה, וההוראות לבנייה בסעיף 6 שנוגעות בשורות האלה הן הצעה בלבד.**
+- **הוצאת הירוק ופסי התכלת מ-Wildwatch** וצביעה לספיר: הבחירה היא "set sapphire". אם בתצוגה של sapphire יש ירוק או תכלת, זה שינוי של בחירה.
+- **הקשת Wyvern (C):** הצבעים שכתבתי (זרועות כהות, קו ספיר, אחיזה חומה) הם הצעה. הקשת נשארת 1:1 כמו בתצוגה, עד שהשינוי נבחר בדף.
+- **ברדס וגלימה חדשה** (לסולם): חלקים שלא היו בתצוגה.

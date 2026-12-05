@@ -82,10 +82,11 @@
 
 ## 7. QUINN checklist (in-game, BEFORE next to AFTER)
 
-**Shots:** (1) idle and run, town grass; (2) the same in the arena; (3) MG1 Staff Shock x2; (4) MG8 Meteor x1 plus 0.25x; (5) MG5 Blink at 0.25x (robe); (6) front close-up; (7) VfxLibTier 1-3; (8) `ArmorGradeOverride` Common..Legendary. Townsfolk and HUD hidden.
+**Shots:** (1) idle and run, town grass; (2) the same in the arena; (3) MG1 Staff Shock x2; (4) MG8 Meteor x1 plus 0.25x; (5) MG5 Blink at 0.25x (robe); (6) front close-up; (7) VfxLibTier 1-3; (8) `ArmorGradeOverride` Common..Legendary. Townsfolk and HUD hidden. **Every shot is Studio Play in the real game place, on the real hero rig with its set, weapon, VFX and sound. No phone device, no test place.** "Phone tier" below means the graphics level and `VfxLibTier` forced inside Studio.
 
 | # | Check | Pass when | Fix if it fails |
 |---|---|---|---|
+| MV0.1 | Pick match | Every picked item (moves, weapon, set colourway, grade look B) matches its picks-page preview. **Any visible difference from a pick = FAIL**, unless that change was itself picked on the page (section 8) | Revert to the pick, or put the change on the picks page |
 | MV1.1 | Anchor | Staff (always) and high collar (Epic+) read in a still at about 150 px | Collar height x1.15 |
 | MV1.2 | Tall triangle | Narrow shoulders, wide hem; no wide shoulder shape | Mantle width x0.85 |
 | MV1.3 | Value bands | Dark 60-70%, mid 20-30%, glow under 8% | Silver panels larger if there is no mid band |
@@ -112,3 +113,12 @@
 1. **Does it answer the ask?** Yes: whiter and colder (#E7F4FF), the frost set, all MG picks kept, the ladder 1:1, and the same checklist shape.
 2. **What's missing?** I haven't seen the Mage in game with Starmantle (never imported, per its README). The colours are read from the configs and ARI's README. A QUINN BEFORE take comes first.
 3. **Risk:** (a) A white-cold hero with white-cold attacks can lose the attack read (MV2.4); the fix is a darker robe, never weaker FX. (b) Removing gold from the base Mage changes art-direction 4.2, so MAX should confirm it. It's needed because gold is now the Legendary signal.
+
+---
+
+## 8. מה כאן נוגע בבחירה, ולכן הולך לדף הבחירות
+
+**דף הבחירות הוא מקור האמת.** כל שורה למטה משנה משהו שאורל וניר בחרו, או מוסיפה משהו שלא היה בתצוגה. אנחנו לא מחליטים עליה. היא עולה לדף כפריט משותף עם תצוגה, לצד המצב שנבחר, ואם הם בוחרים אחרת זה מזה, בונים אפשרות משולבת. **עד שזה נבחר, בונים 1:1 לפי הבחירה, וההוראות לבנייה בסעיף 6 שנוגעות בשורות האלה הן הצעה בלבד.**
+- **הוצאת הזהב ופסי התכלת מ-Starmantle** וצביעה ל-frost כסוף: הבחירה היא "set frost". אם בתצוגה של frost יש זהב, זה שינוי של בחירה.
+- **המטה (C):** הצבעים שכתבתי הם הצעה. המטה נשאר 1:1 כמו בתצוגה, עד שהשינוי נבחר בדף.
+- **ברדס/נזר וגלימה ארוכה** (לסולם): חלקים שלא היו בתצוגה.

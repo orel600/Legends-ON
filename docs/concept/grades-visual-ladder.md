@@ -103,6 +103,7 @@
 ### QUINN: grade checks (added to every class checklist)
 | # | Check | Pass when |
 |---|---|---|
+| G0 | Studio only, pick match | Filmed in Studio Play in the real game on the real rigs (no phone device, no test place). Any difference from the picks-page B preview = FAIL |
 | G1 | Readable at every grade | At Common the hero still reads as its class in a still at about 150 px (weapon, outline, rim); the anchor appears at the grade its piece enters |
 | G2 | No rarity colour on the body | No grade colour on the hero at any grade, except thin solid (non-glowing) gold trims at Legendary only |
 | G3 | Visible growth (look B 1:1) | Each grade adds the pieces and finish in the table, matching the picks-page B preview side by side |

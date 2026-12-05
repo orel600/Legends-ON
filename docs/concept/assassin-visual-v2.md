@@ -81,10 +81,11 @@
 
 ## 7. QUINN checklist (in-game, BEFORE next to AFTER)
 
-**Shots:** (1) idle and run, town grass, gameplay camera, **on the phone tier** (Nir's note); (2) the same in the arena; (3) AS1 Stab x4; (4) AS7 Death Mark x1 plus 0.25x; (5) AS5 Shadow Step and AS4 Latch at 0.25x; (6) front close-up; (7) VfxLibTier 1-3; (8) `ArmorGradeOverride` Common..Legendary; (9) Legendary with a loot helmet AND a loot cloak equipped.
+**Shots:** (1) idle and run, town grass, gameplay camera, **on the phone tier** (Nir's note); (2) the same in the arena; (3) AS1 Stab x4; (4) AS7 Death Mark x1 plus 0.25x; (5) AS5 Shadow Step and AS4 Latch at 0.25x; (6) front close-up; (7) VfxLibTier 1-3; (8) `ArmorGradeOverride` Common..Legendary; (9) Legendary with a loot helmet AND a loot cloak equipped. Townsfolk and HUD hidden. **Every shot is Studio Play in the real game place, on the real hero rig with its set, weapon, VFX and sound. No phone device, no test place.** "Phone tier" means the graphics level and `VfxLibTier` forced inside Studio.
 
 | # | Check | Pass when | Fix if it fails |
 |---|---|---|---|
+| SV0.1 | Pick match | Every picked item (moves, weapon, set colourway, grade look B) matches its picks-page preview. **Any visible difference from a pick = FAIL**, unless that change was itself picked on the page (section 8) | Revert to the pick, or put the change on the picks page |
 | SV1.1 | Anchor | Right pauldron (Epic+) and the daggers read in a still at about 150 px | Pad_R x1.1 |
 | SV1.2 | Survives loot | With a loot helmet and a loot cloak, the hero still reads as the Assassin (pauldron + daggers) | Pad_R bolder; dagger edge line brighter one step |
 | SV1.3 | Not too dark (Nir) | On the phone tier in town, the body shows two values (leather vs crimson), not one black shape | Leather #2A2228 -> #352B32 |
@@ -110,3 +111,12 @@
 1. **Does it answer the ask?** Yes: the crimson set, Dagger C, the AS picks kept, the ladder 1:1, and the Nightfang mask question answered: the mask is not what holds the read. The pauldron and the daggers are, and no loot piece covers both.
 2. **What's missing?** I haven't seen the Assassin in game with Nightfang (never imported). Colours are from the configs and ARI's README. A QUINN BEFORE take, on the phone tier, comes first.
 3. **Risk:** (a) The anchor only arrives at Epic, so a Common or Uncommon Assassin reads only by the daggers and its narrow outline (G1 and SV1.1 watch this). (b) Lifting the leather can make it look brown on a phone; if so, lift toward grey (#33303A), not brown.
+
+---
+
+## 8. מה כאן נוגע בבחירה, ולכן הולך לדף הבחירות
+
+**דף הבחירות הוא מקור האמת.** כל שורה למטה משנה משהו שאורל וניר בחרו, או מוסיפה משהו שלא היה בתצוגה. אנחנו לא מחליטים עליה. היא עולה לדף כפריט משותף עם תצוגה, לצד המצב שנבחר, ואם הם בוחרים אחרת זה מזה, בונים אפשרות משולבת. **עד שזה נבחר, בונים 1:1 לפי הבחירה, וההוראות לבנייה בסעיף 6 שנוגעות בשורות האלה הן הצעה בלבד.**
+- **הרמת הצבעים של Nightfang** (בגלל ההערה של ניר) והחלפת התכלת בלבן: הבחירה היא "set crimson". אם בתצוגה יש פסי תכלת, זה שינוי של בחירה. **ניר ביקש בהיר יותר, ואורל לא אמר, לכן זה פריט שבו כדאי לבנות גם אפשרות משולבת.**
+- **הפגיון (C):** להב אדום מוצק עם קו לבן הוא הצעה. הפגיון נשאר 1:1 כמו בתצוגה, עד שהשינוי נבחר בדף.
+- **תאורת קצה לבנה:** חדשה, לא הייתה בבחירה.
