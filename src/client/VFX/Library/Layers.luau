@@ -466,7 +466,16 @@ drivers.Spikes = function(h, L, _life)
 		local flatSide = side - up * side:Dot(up)
 		flatSide = if flatSide.Magnitude > 0.01 then flatSide.Unit else h.origin.RightVector
 		local dir = flatSide + up * h.rng:NextNumber(0.05, 0.7)
-		table.insert(spikes, { part = part, core = core, dir = dir.Unit, len = h.rng:NextNumber(0.6, 1.25) })
+		local len = h.rng:NextNumber(0.6, 1.25)
+		local camera = workspace.CurrentCamera
+		if camera then
+			-- a spike aimed at the camera reads as a bar across the screen: keep it short (QUINN 12-05 rule)
+			local toCam = (camera.CFrame.Position - h.origin.Position).Unit
+			if dir.Unit:Dot(toCam) > 0.45 then
+				len *= 0.35
+			end
+		end
+		table.insert(spikes, { part = part, core = core, dir = dir.Unit, len = len })
 	end
 	return {
 		update = function(k)
@@ -540,10 +549,13 @@ drivers.Streaks = function(h, L, _life)
 		linger = trailLife,
 		update = function(k, seconds)
 			local g = Vector3.new(0, -(L.Gravity or 30) * h.scale, 0)
+			local camera = workspace.CurrentCamera
 			for _, m in motes do
-				m.part.CFrame = CFrame.new(start + m.v * seconds + g * (0.5 * seconds * seconds))
-				m.part.Transparency = vis(h, if k > 0.8 then 1 else 0)
-				m.trail.Enabled = k < 0.85 and h.fadeMul > 0.05
+				local p = start + m.v * seconds + g * (0.5 * seconds * seconds)
+				local near = camera ~= nil and (camera.CFrame.Position - p).Magnitude < 6
+				m.part.CFrame = CFrame.new(p)
+				m.part.Transparency = if near then 1 else vis(h, if k > 0.8 then 1 else 0)
+				m.trail.Enabled = not near and k < 0.85 and h.fadeMul > 0.05
 			end
 		end,
 		recolor = function()
@@ -674,27 +686,42 @@ drivers.Debris = function(h, L, _life)
 	local floorY = if h.floor then h.floor.Y else h.origin.Position.Y - 2
 	local start = (h.floor or h.origin.Position) + Vector3.yAxis * 0.4
 	local rock = if h.floorColor then h.floorColor:Lerp(color(h, L.Role), 0.35) else color(h, L.Role)
+	-- QUINN 12-05: a big chunk flew into a camera 14 studs away and covered the frame. Chunks now fly up
+	-- and outward AWAY from the camera (never into its half of the floor), stay low and short, and any
+	-- chunk that still comes within CameraClear studs of the camera is hidden.
+	local camera = workspace.CurrentCamera
+	local toCam = if camera then camera.CFrame.Position - start else Vector3.zero
+	toCam = Vector3.new(toCam.X, 0, toCam.Z)
+	toCam = if toCam.Magnitude > 0.01 then toCam.Unit else Vector3.zero
+	local clear = (L.Range or 6) -- CameraClear, studs
 	local chunks: { { part: BasePart, v: Vector3, w: Vector3, half: number } } = {}
 	for _ = 1, n do
 		local part = take(h, "Block", L.Role, false)
 		if not part then
 			break
 		end
-		local size = h.rng:NextNumber(L.Size or 0.8, L.Size2 or 1.6) * h.scale
+		local size = h.rng:NextNumber(L.Size or 0.4, L.Size2 or 0.9) * h.scale
 		part.Size = Vector3.new(size, size * h.rng:NextNumber(0.5, 0.9), size * h.rng:NextNumber(0.6, 1))
 		part.Material = Enum.Material.Slate
 		part.Color = rock
 		local side = cone(h, up, 180)
 		side = (side - Vector3.yAxis * side.Y)
-		side = if side.Magnitude > 0.01 then side.Unit else Vector3.xAxis
-		local speed = h.rng:NextNumber(L.Speed or 20, L.Speed2 or 32) * h.scale
-		local v = side * speed * 0.55 + Vector3.yAxis * speed * h.rng:NextNumber(0.6, 1.05)
+		side = if side.Magnitude > 0.01 then side.Unit else -toCam
+		-- mirror any direction that heads toward the camera's side, then push it a little further away
+		local d = side:Dot(toCam)
+		if d > -0.2 then
+			side = side - toCam * (d + 0.6)
+			side = if side.Magnitude > 0.01 then side.Unit else -toCam
+		end
+		local speed = h.rng:NextNumber(L.Speed or 16, L.Speed2 or 24) * h.scale
+		local v = side * speed * 0.35 + Vector3.yAxis * speed * h.rng:NextNumber(0.8, 1.15)
 		local w = Vector3.new(h.rng:NextNumber(-12, 12), h.rng:NextNumber(-12, 12), h.rng:NextNumber(-12, 12))
 		table.insert(chunks, { part = part, v = v, w = w, half = part.Size.Y / 2 })
 	end
 	local g = 110
 	return {
 		update = function(k, seconds)
+			local camPos = if camera then camera.CFrame.Position else nil
 			for _, c in chunks do
 				-- landing time of p.y = start.y + v.y t - g t^2 / 2 on the floor
 				local dy = start.Y - (floorY + c.half)
@@ -703,7 +730,8 @@ drivers.Debris = function(h, L, _life)
 				local p = start + c.v * t + Vector3.new(0, -0.5 * g * t * t, 0)
 				local sink = if k > 0.7 then (k - 0.7) / 0.3 * c.half * 2 else 0
 				c.part.CFrame = CFrame.new(p - Vector3.yAxis * sink) * CFrame.Angles(c.w.X * t, c.w.Y * t, c.w.Z * t)
-				c.part.Transparency = vis(h, if k > 0.75 then (k - 0.75) / 0.25 else 0)
+				local near = camPos ~= nil and (camPos - p).Magnitude < clear
+				c.part.Transparency = if near then 1 else vis(h, if k > 0.75 then (k - 0.75) / 0.25 else 0)
 			end
 		end,
 		destroy = function()

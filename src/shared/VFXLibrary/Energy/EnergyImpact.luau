@@ -195,10 +195,11 @@ local EnergyImpact: Types.Effect = {
 			Role = "Dark",
 			Role2 = "Rim",
 			Count = 8,
-			Size = 1,
-			Size2 = 2,
-			Speed = 24,
-			Speed2 = 38,
+			Size = 0.4, -- QUINN 12-05: was 1-2 studs, one chunk covered the frame
+			Size2 = 0.9,
+			Speed = 16,
+			Speed2 = 24,
+			Range = 6, -- hidden within 6 studs of the camera
 		},
 		-- lingering: dark toon smoke and the floor crack
 		{
