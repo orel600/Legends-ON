@@ -999,6 +999,97 @@ local function bladeCut(character: Model, cut: number, delay: number, seconds: n
 		table.insert(made, a1)
 		table.insert(made, trail)
 	end
+	-- the sample's brightness pulses (post.bri): a small lift on each cut's hit, a harder white-cyan one on the finisher
+	if character == Players.LocalPlayer.Character then
+		local hitAt = delay + 0.2 / scale
+		local function pulse(at: number, peak: number, secs: number, tint: Color3?)
+			task.delay(at, function()
+				local camera = workspace.CurrentCamera
+				if not camera then
+					return
+				end
+				local grade = Instance.new("ColorCorrectionEffect")
+				grade.Name = "WBBladeGrade"
+				grade.Brightness = peak
+				grade.TintColor = tint or Color3.new(1, 1, 1)
+				grade.Parent = camera
+				local tween =
+					TweenService:Create(grade, TweenInfo.new(secs, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+						Brightness = 0,
+						TintColor = Color3.new(1, 1, 1),
+					})
+				tween:Play()
+				tween.Completed:Once(function()
+					grade:Destroy()
+				end)
+			end)
+		end
+		if finisher then
+			pulse(delay, 0.06, 0.3 / scale, nil) -- the sky bolt striking the raised blade
+			pulse(hitAt, 0.25, 0.12 / scale, color("Edge")) -- the slam
+		else
+			pulse(hitAt, 0.05, 0.3 / scale, nil)
+		end
+	end
+	-- the finisher's sky bolt onto the raised blade (sample 1.05-1.32): a jagged forked bolt from above onto the tip
+	if finisher then
+		task.delay(delay, function()
+			local holder = Instance.new("Part")
+			holder.Name = "WBSkyBoltTop"
+			holder.Anchored, holder.CanCollide, holder.CanQuery, holder.CanTouch = true, false, false, false
+			holder.Transparency = 1
+			holder.Size = Vector3.one * 0.2
+			holder.Parent = workspace
+			local rng = Random.new(cut * 31 + 7)
+			local joints = 7
+			local atts: { Attachment } = {}
+			local beams: { Beam } = {}
+			local tipAtt = Instance.new("Attachment")
+			tipAtt.Position = b
+			tipAtt.Parent = part
+			for i = 1, joints do
+				local a = Instance.new("Attachment")
+				a.Parent = holder
+				atts[i] = a
+			end
+			atts[joints + 1] = tipAtt
+			for i = 1, joints do
+				for _, spec in { { "Rim", 1.4 * 1.6 }, { "Core", 1.4 * 0.35 } } do
+					local beam = Instance.new("Beam")
+					beam.Attachment0, beam.Attachment1 = atts[i], atts[i + 1]
+					beam.FaceCamera = true
+					beam.Segments = 1
+					beam.LightInfluence = 0
+					beam.LightEmission = if spec[1] == "Core" then 0.35 else 0.5
+					beam.Color = ColorSequence.new(if spec[1] == "Core" then color("Core") else color("Edge"))
+					beam.Width0, beam.Width1 = spec[2], spec[2] * 0.8
+					beam.Parent = holder
+					table.insert(beams, beam)
+				end
+			end
+			local t0 = os.clock()
+			local span = (0.22 / scale)
+			while os.clock() - t0 < span and part.Parent do
+				local top = part.CFrame:PointToWorldSpace(b) + Vector3.new(0.5, 9, 0.4)
+				local bottom = part.CFrame:PointToWorldSpace(b)
+				for i = 1, joints do
+					local k = (i - 1) / joints
+					local jitter = if i == 1 then 0 else 0.8
+					atts[i].WorldPosition = top:Lerp(bottom, k)
+						+ Vector3.new(rng:NextNumber() - 0.5, rng:NextNumber() - 0.5, rng:NextNumber() - 0.5)
+							* 2
+							* jitter
+				end
+				local fade = (os.clock() - t0) / span
+				for _, beam in beams do
+					beam.Transparency = NumberSequence.new(math.clamp(fade * fade, 0, 1))
+				end
+				task.wait(0.045)
+			end
+			tipAtt:Destroy()
+			holder:Destroy()
+		end)
+	end
 	-- the blade crackle (sample bladeArcs): short jittering cyan arcs along the sword while it charges and cuts
 	local crackleFrom = math.max(0, delay - 0.25 / scale)
 	local crackleUntil = delay + seconds + 0.05
