@@ -1039,6 +1039,9 @@ local function bladeCut(character: Model, cut: number, delay: number, seconds: n
 	local function sample()
 		local blade, tip = from.WorldPosition, to.WorldPosition
 		local n = #frames
+		if n >= 1 and (tip - frames[n].tip).Magnitude < 0.2 then
+			return -- (a stopped blade adds no points: zero-length beams with the full width read as a vertical curtain)
+		end
 		local f1 = { blade = blade, tip = tip }
 		if n >= 1 then
 			local f0 = frames[n]

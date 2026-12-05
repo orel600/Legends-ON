@@ -657,7 +657,7 @@ local WarriorFXConfig = {
 	-- cap and no pitch jitter (QUINN 12-04: the finisher hit was +8.0 / +2.2 / +0.4 dB on different
 	-- chains, because a budget or the cap dropped or shifted it).
 	-- (exact = no pitch jitter and never dropped by the live-sound cap: the picked WB B hit and bolt play on every cut, 1:1 with the sample)
-	ExactSounds = { WBWindup = true, WBHit = true, HitBody = true, Lightning = true } :: { [string]: boolean },
+	ExactSounds = { WBWindup = true, WBHit = true, HitBody = true, Lightning = true, Swing = true, SwingHeavy = true } :: { [string]: boolean },
 	PitchJitter = 0.06, -- +-6 %
 	SoundRollOff = { Min = 8, Max = 90 },
 
