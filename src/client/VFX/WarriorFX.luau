@@ -1008,7 +1008,7 @@ local function bladeCut(character: Model, cut: number, delay: number, seconds: n
 		end
 		local new: Sample = { born = bornAt or os.clock(), atts = atts, widths = {}, tip = tip, blade = blade }
 		for i, l in layers do
-			new.widths[i] = l[2] * length
+			new.widths[i] = math.max(l[2] * length, 0.3) -- (a floor, so a blade pointing at the camera still shows)
 		end
 		if last then
 			for i, l in layers do
@@ -1029,6 +1029,7 @@ local function bladeCut(character: Model, cut: number, delay: number, seconds: n
 	-- (a fast swing moves the tip several studs per frame: the points between two frames follow a Catmull-Rom
 	-- curve through the last real frames, so the ribbon is one smooth arc, not a polyline with corners)
 	local frames: { { blade: Vector3, tip: Vector3 } } = {}
+	local lastBorn = os.clock()
 	local function spline(p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, t: number): Vector3
 		local t2, t3 = t * t, t * t * t
 		return 0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (3 * p1 - p0 - 3 * p2 + p3) * t3)
@@ -1048,6 +1049,7 @@ local function bladeCut(character: Model, cut: number, delay: number, seconds: n
 			end
 		end
 		addSample(blade, tip)
+		lastBorn = os.clock()
 		table.insert(frames, f1)
 		if #frames > 3 then
 			table.remove(frames, 1)
