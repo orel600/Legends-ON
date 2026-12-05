@@ -44,7 +44,7 @@ local nearOnly: { [BasePart]: boolean } = {}
 local crown: { [BasePart]: boolean } = {}
 
 local function wanted(part: BasePart): boolean
-	if part:GetAttribute("NoFade") == true then
+	if part:GetAttribute("NoFade") == true or Cfg.SkipNames[part.Name] then
 		return false -- a big shape you stand against (a hill) would vanish round you
 	end
 	local s = part.Size
@@ -52,7 +52,8 @@ local function wanted(part: BasePart): boolean
 	if big < Cfg.MinSize or big > Cfg.MaxSize then
 		return false
 	end
-	if part:GetAttribute("FadeNear") == true then
+	-- gather trees name their leaf blobs Crown, CrownL, CrownT ... (GatherModels)
+	if part:GetAttribute("FadeNear") == true or string.sub(part.Name, 1, 5) == "Crown" then
 		crown[part] = true
 	end
 	if part.CanQuery and part.CanCollide then

@@ -43,7 +43,10 @@ local CameraConfig = {
 	-- tents, trunks, treasure rocks, pines) turn see-through for you while they block the view
 	-- (client ViewFade). Only parts inside these workspace folders.
 	PropFade = {
-		Folders = { "WildLands", "WorldDiscovery", "WorldZones", "WorldScenery", "WorldRoads", "Town" },
+		-- New-player audit 5.12 (Asta, phone): the camera sat inside gather trees, rocks and ice crystals
+		-- all run long. "Gathering" was never on this list. Its stumps and cut faces stay with GatherFx.
+		Folders = { "WildLands", "WorldDiscovery", "WorldZones", "WorldScenery", "WorldRoads", "Town", "Gathering" },
+		SkipNames = { CutFace = true, Stump = true } :: { [string]: boolean }, -- GatherFx fades these itself (never two writers)
 		MinSize = 1.5, -- studs (largest side): smaller bits never block a view
 		MaxSize = 60, -- studs: ground slabs and horizon pieces are never faded
 		Cell = 24, -- studs: flat grid; a part sits in every cell its bounding circle touches
