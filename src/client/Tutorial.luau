@@ -134,7 +134,11 @@ function Tutorial.start()
 	RunService:BindToRenderStep("TutorialDaylight", Enum.RenderPriority.First.Value, function()
 		local step = player:GetAttribute("TutorialStep")
 		local inTutorial = type(step) == "number" and step < UiConfig.Tutorial.DoneStep
-		if inTutorial then
+		if RunView.inRun() then
+			-- an arena run owns the sky (ArenaLook draws its night at the same render priority): the
+			-- day hold clamped that night back to 8+ for a tutorial hero (QUINN 12-05: bright arena)
+			holdingDay = false
+		elseif inTutorial then
 			local clock = Lighting.ClockTime
 			if holdingDay or clock < UiConfig.Tutorial.DayFrom or clock > UiConfig.Tutorial.DayUntil then
 				holdingDay = true

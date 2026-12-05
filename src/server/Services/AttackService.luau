@@ -309,6 +309,8 @@ local function resolveArea(model: Model, token: number, actionId: string, aim: V
 		end
 		if best < math.huge then
 			reach = best
+		elseif area.MissRange then
+			reach = area.MissRange
 		end
 	end
 	local params = RaycastParams.new()
