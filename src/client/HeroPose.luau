@@ -13,6 +13,7 @@
 -- While the kit's own idle clip loops (CharacterAnimator.playsLocomotion) the Hold carry is not
 -- written at all: the clip is the rest pose, so combo clips start from where the bones already are.
 
+local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -63,6 +64,7 @@ type Hero = {
 	actionId: string?, -- the attack being swung (impact timing)
 	rigged: boolean, -- posing the rigged visual's bones (not the hidden R15's joints)
 	yieldUntil: number, -- a clip plays this attack until then: hands off
+	gatherYieldUntil: number, -- the yieldUntil a GATHER clip set (a new swing may cut it short)
 	frozenUntil: number, -- hit-stop: the pose holds still until then
 	yielded: boolean, -- a clip had the bones last frame (blend back in when it lets go)
 	clipAction: string?, -- the attack a CLIP plays now (impact timing while HeroPose yields)
@@ -183,6 +185,7 @@ local function heroOf(character: Model): Hero?
 		actionId = nil,
 		rigged = rigged(character),
 		yieldUntil = 0,
+		gatherYieldUntil = -1,
 		frozenUntil = 0,
 		yielded = false,
 		stoppedToken = -1,
@@ -474,17 +477,74 @@ local function watch(character: Model)
 	end)
 end
 
+-- The gather clips loaded on the local player's own Animator, by asset id.
+local gatherTracks: { [number]: AnimationTrack } = {}
+local gatherAnimator: Animator? = nil
+
+local function gatherTrack(character: Model, id: number): AnimationTrack?
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local animator = humanoid and humanoid:FindFirstChildOfClass("Animator")
+	if not animator then
+		return nil
+	end
+	if animator ~= gatherAnimator then
+		gatherAnimator = animator -- a new character: load again
+		table.clear(gatherTracks)
+	end
+	local track = gatherTracks[id]
+	if not track then
+		local animation = Instance.new("Animation")
+		animation.AnimationId = `rbxassetid://{id}`
+		local ok, loaded = pcall(function()
+			return animator:LoadAnimation(animation)
+		end)
+		if not ok then
+			return nil
+		end
+		loaded.Priority = Enum.AnimationPriority.Action
+		loaded.Looped = false
+		gatherTracks[id] = loaded
+		track = loaded
+	end
+	return track
+end
+
 -- A gathering swing (GatherFx): `kind` "Tree" (axe) or "Rock" (pickaxe); the strike lands `windup`
 -- seconds from now, when the server's hit arrives. Returns false when this hero is not posed here.
 function HeroPose.gather(character: Model, kind: string, windup: number): boolean
 	local hero = heroOf(character)
 	local swing = (HeroPoseConfig.Gather :: { [string]: HeroPoseConfig.Swing })[kind]
-	if not hero or not swing or os.clock() < hero.yieldUntil then
+	-- A clip attack owns the bones until yieldUntil; a gather clip's own yield does not block the next
+	-- swing (Asta 4.12: in frenzy, ~0.33 s apart, every second swing was lost).
+	if not hero or not swing or (os.clock() < hero.yieldUntil and hero.yieldUntil ~= hero.gatherYieldUntil) then
 		return false
 	end
 	-- Every second axe swing cuts from the other side (a felling notch): the twists flip (Y and Z),
 	-- the tool stays in the right hand.
 	hero.token += 1
+	local clips = HeroPoseConfig.GatherClips[kind]
+	if clips and #clips > 0 then
+		-- The clip swings this one: the own client plays it (it replicates), every client stands aside.
+		local speed = HeroPoseConfig.GatherClipHitAt / math.max(windup, 0.05)
+		local seconds = HeroPoseConfig.GatherClipSeconds / speed
+		local played = true
+		if character == Players.LocalPlayer.Character then
+			local track = gatherTrack(character, clips[(hero.token % #clips) + 1])
+			if track then
+				track:Play(0.05, 1, speed)
+			else
+				played = false
+			end
+		end
+		if played then
+			hero.segments = {}
+			hero.actionId = nil
+			hero.busyUntil = 0
+			hero.yieldUntil = os.clock() + seconds
+			hero.gatherYieldUntil = hero.yieldUntil
+			return true
+		end
+	end
 	local flip = (HeroPoseConfig.GatherAlternate :: { [string]: boolean })[kind] == true and hero.token % 2 == 0
 	local function pose(p: HeroPoseConfig.Pose): Resolved
 		if not flip then
@@ -609,10 +669,39 @@ function HeroPose.hitStop(character: Model, seconds: number)
 	hero.busyUntil += added
 end
 
+-- Loads the gather clips on the own character as it spawns (Asta 4.12: the first two swings played
+-- no clip while the animations were still downloading).
+local function preloadGather(character: Model)
+	task.defer(function()
+		local humanoid = character:WaitForChild("Humanoid", 10)
+		if not humanoid or not humanoid:IsA("Humanoid") then
+			return
+		end
+		humanoid:WaitForChild("Animator", 10)
+		local animations: { Instance } = {}
+		for _, ids in HeroPoseConfig.GatherClips do
+			for _, id in ids do
+				local track = gatherTrack(character, id)
+				if track then
+					table.insert(animations, track.Animation)
+				end
+			end
+		end
+		pcall(function()
+			ContentProvider:PreloadAsync(animations)
+		end)
+	end)
+end
+
 function HeroPose.start()
 	if not HeroPoseConfig.Enabled then
 		return
 	end
+	local localPlayer = Players.LocalPlayer
+	if localPlayer.Character then
+		preloadGather(localPlayer.Character)
+	end
+	localPlayer.CharacterAdded:Connect(preloadGather)
 	local function onPlayer(player: Player)
 		if player.Character then
 			watch(player.Character)

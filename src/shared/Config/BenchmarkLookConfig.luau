@@ -8,13 +8,36 @@
 
 local StormrendConfig = require(script.Parent.StormrendConfig)
 
+-- PER CLASS (MAX 12-05: Orel approved the benchmark; the other classes follow one at a time, Tank first).
+-- A class joins the benchmark look with DATA only, all keyed by class name:
+--   Classes[class] = true                     this switch covers it (false = always its old look)
+--   ModelSwapConfig.BenchmarkRigs[class]      its benchmark body (template name + group asset id)
+--   HeroSurfaceConfig.ByClass[class]          its body's PBR maps (Rig = that body, Template = Surfaces/<name>)
+--   ArmorSetConfig.BenchmarkWorn[class]       the armour set it wears (a Sets entry with Build pieces)
+--   HeroRimConfig.ByClass / BenchmarkOnly     its rim lights (BenchmarkOnly = only under this switch)
+--   WeaponRetint[class]                       its weapon recolour (BenchmarkWeapon / BenchmarkRetint)
+--   HeroImpact[class]                         the skill whose impact the VFX library owns (+ Bindings)
+--   Tester.Skills[class]                      the skill the testers get on button 1
+-- Nothing listed = nothing changes for that class.
+
 local BenchmarkLookConfig = {
 	Attribute = "BenchmarkLook",
-	-- Skyfall with the library impact on: EnergyImpact owns the screen layer of the landing (its grade +
-	-- 2 invert frames, its light, its shake), so WarriorFX's own Skyfall_Base drops these (one designed
-	-- hit, not two competing ones). WarriorFX keeps its WN2 frames, its world bursts and rings, its sounds.
-	SkyfallAction = "ClassWarriorSkyfall",
-	SkyfallDrops = { Shake = true, Light = true, Post = true } :: { [string]: boolean },
+	-- which classes the switch covers (the workspace attribute AND this; onFor below)
+	Classes = {
+		Warrior = true,
+		Tank = false, -- next (DANA's Tank visual spec v2), once ARI's files are in
+		Archer = false,
+		Mage = false,
+		Assassin = false,
+	} :: { [string]: boolean },
+	-- Per class: the skill whose impact the VFX library owns under the look (VFXLibraryConfig.Bindings,
+	-- Benchmark = true) and what the class's own FX drops on it so there is one designed hit, not two.
+	-- Warrior: EnergyImpact owns Skyfall's screen layer (its grade + 2 invert frames, its light, its
+	-- shake), so WarriorFX's own Skyfall_Base drops these; it keeps its WN2 frames, world bursts, rings,
+	-- sounds.
+	HeroImpact = {
+		Warrior = { Action = "ClassWarriorSkyfall", Drops = { Shake = true, Light = true, Post = true } },
+	} :: { [string]: { Action: string, Drops: { [string]: boolean } } },
 	-- DANA A3 (12-05): under the benchmark look the weapon loses its purple (BenchmarkRetint): Exact
 	-- colours first, then any colour in the purple hue band (ToHSV hue, 0-1) with at least SatMin
 	-- saturation becomes Dark (value below DarkBelow) or Light. Live; originals restored when off.
@@ -76,8 +99,23 @@ function BenchmarkLookConfig.testerPlace(): boolean
 	return table.find(BenchmarkLookConfig.Tester.PlaceIds, game.PlaceId) ~= nil
 end
 
+-- The switch itself (the workspace attribute), for every class.
 function BenchmarkLookConfig.on(): boolean
 	return workspace:GetAttribute(BenchmarkLookConfig.Attribute) == true
+end
+
+-- The benchmark look for this class right now: the switch is on AND the class is in Classes.
+function BenchmarkLookConfig.onFor(class: unknown): boolean
+	return type(class) == "string" and BenchmarkLookConfig.Classes[class] == true and BenchmarkLookConfig.on()
+end
+
+-- The class's HeroImpact drops when `actionId` is its benchmark impact skill and the look is on, else nil.
+function BenchmarkLookConfig.impactDrops(class: string, actionId: string): { [string]: boolean }?
+	local spec = BenchmarkLookConfig.HeroImpact[class]
+	if spec and spec.Action == actionId and BenchmarkLookConfig.onFor(class) then
+		return spec.Drops
+	end
+	return nil
 end
 
 return BenchmarkLookConfig

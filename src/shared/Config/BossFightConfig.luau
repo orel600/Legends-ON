@@ -34,6 +34,8 @@ local BossFightConfig = {
 		Seconds = 1.6,
 	},
 
+	RoarAtAttribute = "BossRoarAt", -- server time of the last roar bump
+	RoarLateSeconds = 1.2, -- a client first seeing the model this soon after a roar still plays it
 	RoarSeconds = 1.6, -- the code roar pose of a rigged zone monster (ZoneMonsterAnimator)
 
 	-- ── rage (bosses only) ──────────────────────────────────────────

@@ -18,7 +18,7 @@ end
 
 -- The recoloured colour for a kit, or nil when it stays (also: always nil with the switch off).
 function BenchmarkRetint.map(kit: string, color: Color3): Color3?
-	local rules = if Bench.on() then Bench.WeaponRetint[kit] else nil
+	local rules = if Bench.onFor(kit) then Bench.WeaponRetint[kit] else nil
 	if not rules then
 		return nil
 	end

@@ -17,6 +17,7 @@ local StageHud = require(script.StageHud)
 local ForgePrompt = require(script.ForgePrompt)
 local PlayerLight = require(script.PlayerLight)
 local CharacterNightFill = require(script.CharacterNightFill)
+local GroundShadows = require(script.GroundShadows)
 local CharacterAnimator = require(script.CharacterAnimator)
 local RigGripFollow = require(script.RigGripFollow)
 local DaggerHold = require(script.DaggerHold)
@@ -72,6 +73,9 @@ local GatherBag = require(script.GatherBag)
 local GatherJuice = require(script.GatherJuice)
 local GearPrompt = require(script.GearPrompt)
 local CapeSway = require(script.CapeSway)
+local PostGlow = require(script.PostGlow)
+local CharacterOutline = require(script.CharacterOutline)
+local AmbientMotion = require(script.AmbientMotion)
 local PerfProbe = require(script.PerfProbe)
 local CameraNudge = require(script.CameraNudge)
 local TeleportCamera = require(script.TeleportCamera)
@@ -104,6 +108,7 @@ local StartOver = require(script.StartOver)
 local StatsPanel = require(script.StatsPanel)
 local WorldMap = require(script.WorldMap)
 local MoveFx = require(script.MoveFx)
+local ButtonFeel = require(script.ButtonFeel)
 
 -- Camera needs nothing from the server, so it starts first.
 -- One screen that fails to start must not take the rest of the HUD with it: this chain used to
@@ -118,11 +123,13 @@ local function startModule(name: string, start: () -> ...any)
 end
 
 startModule("CameraOptions", CameraOptions.start)
+startModule("ButtonFeel", ButtonFeel.start) -- every button squishes on tap + menu sounds (silent until uploaded)
 startModule("ArenaLook", ArenaLook.start) -- the arena run's darkness, on the run players' screens only
 startModule("TankLook", TankLook.start) -- the Tank look sample: arena grade + bloom
 startModule("HeroRim", HeroRim.start) -- rim lights on the local hero, per class (HeroRimConfig)
 startModule("PlayerLight", PlayerLight.start)
 startModule("CharacterNightFill", CharacterNightFill.start)
+startModule("GroundShadows", GroundShadows.start) -- blob shadows under monsters, NPCs, pets, loot
 startModule("CharacterAnimator", CharacterAnimator.start)
 startModule("RigGripFollow", RigGripFollow.start)
 startModule("DaggerHold", DaggerHold.start) -- the Assassin's Dagger C hold, as the sample bends it
@@ -227,6 +234,9 @@ startModule("LegendsBook", LegendsBook.start) -- the Legends Book: creatures, pl
 startModule("GearBag", GearBag.start) -- the gear bag: everything you found, tap to wear (thread "Gauche 5")
 startModule("WorldMap", WorldMap.start) -- the full world map: Menu > Map, the Map button / M, or tap the compass
 startModule("CapeSway", CapeSway.start) -- legend-set capes lean back as heroes run (thread "Luck 5")
+startModule("PostGlow", PostGlow.start) -- polish pass: bloom + sun rays per zone, day and night
+startModule("CharacterOutline", CharacterOutline.start) -- polish pass: thin tinted outlines on heroes and NPCs
+startModule("AmbientMotion", AmbientMotion.start) -- polish pass: leaves sway in the wind, water glints
 -- Own thread, as Nir wrote it: it samples once a minute forever, so nothing waits for it
 -- (startModule still reports if it throws). Real-device frame rate + memory (thread "Lucky 3").
 task.spawn(startModule, "PerfProbe", PerfProbe.start)

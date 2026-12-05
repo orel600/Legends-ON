@@ -346,9 +346,9 @@ local function lobbyAt(base: Look, night: number): Look
 	local dark = night >= 0.5
 	local h = base.Haze
 	return {
-		Brightness = base.Brightness,
-		Ambient = base.Ambient,
-		OutdoorAmbient = base.OutdoorAmbient,
+		Brightness = mix(base.Brightness, N.Brightness or base.Brightness, night),
+		Ambient = base.Ambient:Lerp(N.Ambient or base.Ambient, night),
+		OutdoorAmbient = base.OutdoorAmbient:Lerp(N.OutdoorAmbient or base.OutdoorAmbient, night),
 		ColorShift_Top = base.ColorShift_Top,
 		ExposureCompensation = base.ExposureCompensation,
 		FogColor = (base.FogColor or Lighting.FogColor):Lerp(N.FogColor, night),

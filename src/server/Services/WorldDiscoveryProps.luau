@@ -353,11 +353,15 @@ function WorldDiscoveryProps.tower(parent: Instance, center: Vector3, rng: Rando
 		C(120, 96, 70),
 		Enum.Material.WoodPlanks
 	)
+	-- Nir 4.12: the fire stood right inside the broken gap and blocked the way in. It now burns on the
+	-- far side of the top floor, straight across from the gap, so the gap -> chest lane stays clear.
+	local entryAngle = entry * 2 * math.pi / segments
+	local acrossFromGap = Vector3.new(-math.sin(entryAngle), 0, math.cos(entryAngle)) * radius * 0.55
 	local bowl = part(
 		m,
 		"FireBowl",
 		Vector3.new(3.4, 1.6, 3.4),
-		base * CFrame.new(radius * 0.45, floorTop + 0.8, -radius * 0.45),
+		base * CFrame.new(acrossFromGap.X, floorTop + 0.8, acrossFromGap.Z),
 		IRON,
 		Enum.Material.Metal
 	)

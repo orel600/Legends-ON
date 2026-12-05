@@ -56,6 +56,26 @@ function ArenaService.setRegion(room: number, center: Vector3, halfSize: number,
 	regions[room] = { center = center, half = Vector3.new(halfSize, 0, halfSize), height = height }
 end
 
+-- Has an open-world room (camp, lair) been given its area with setRegion?
+function ArenaService.hasRegion(room: number): boolean
+	return regions[room] ~= nil
+end
+
+-- `position` pulled inside open-world room n's area (margin studs in) on X/Z only; the height is kept.
+-- Unchanged when the room has no area yet.
+function ArenaService.clampInsideRegion(room: number, position: Vector3, margin: number): Vector3
+	local region = regions[room]
+	if not region then
+		return position
+	end
+	local c, half = region.center, region.half
+	return Vector3.new(
+		math.clamp(position.X, c.X - half.X + margin, c.X + half.X - margin),
+		position.Y,
+		math.clamp(position.Z, c.Z - half.Z + margin, c.Z + half.Z - margin)
+	)
+end
+
 -- Centre of room n's floor surface.
 function ArenaService.roomCenter(room: number): Vector3
 	local region = regions[room]

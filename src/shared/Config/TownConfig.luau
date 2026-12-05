@@ -195,9 +195,14 @@ local TownConfig = {
 
 	-- The lobby's daytime look (server). ArenaService saves it before a run and restores it after.
 	Lighting = {
-		Brightness = 2.4,
-		Ambient = C(96, 90, 84),
-		OutdoorAmbient = C(138, 132, 124),
+		-- Shadow pass 5.12 (Nir: deeper light so shadows stand out): less ambient fill by day, a little
+		-- more sun to keep lit faces as bright. Was Brightness 2.4, Ambient 96,90,84, Outdoor 138,132,124
+		-- (the night keeps those: WorldZonesConfig.LobbyNight).
+		-- Asta 5.12: the first cut (74,70,66 / 104,99,94 / 2.6) was barely visible at phone quality:
+		-- shade 72 -> 67. Stronger cut, more sun.
+		Brightness = 2.8,
+		Ambient = C(62, 58, 55),
+		OutdoorAmbient = C(86, 82, 78),
 		ColorShift_Top = C(255, 236, 205),
 		ExposureCompensation = 0.1,
 		FogColor = C(196, 190, 176),

@@ -53,7 +53,7 @@ local function find(class: string?, actionId: any, on: string): Binding?
 		return nil
 	end
 	for _, b in Cfg.Bindings :: { Binding } do
-		local off = b.Benchmark == true and not Bench.on() -- (the A/B switch is off: the old look)
+		local off = b.Benchmark == true and not Bench.onFor(b.Class) -- (the A/B switch is off: the old look)
 		if not off and b.Class == class and (b.On or "Strike") == on and string.match(actionId, b.Action) then
 			return b
 		end
