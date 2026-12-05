@@ -16,6 +16,8 @@ export type ActionVFX = {
 	AlternateByStep: boolean?, -- combo steps alternate between the listed weapons (odd = first)
 }
 
+local DaggerC = require(script.Parent.DaggerCConfig)
+
 local CombatVFXConfig = {
 	Kit = "CombatKit",
 	ScanSeconds = 1, -- how often new characters' weapons are looked for (rest emitters)
@@ -43,7 +45,8 @@ local CombatVFXConfig = {
 		{ -- assassin stabs: at the striking blade (right hand first)
 			Pattern = "^AssassinStab%d+$",
 			Emitter = "VFXSlash",
-			Weapons = { "BladeL", "BladeR" }, -- BladeL is in the RIGHT hand (ModelSwapConfig)
+			-- right hand first (ModelSwapConfig): Dagger C, or the twin hooks (BladeL is the right one)
+			Weapons = if DaggerC.Enabled then { DaggerC.RightName, DaggerC.LeftName } else { "BladeL", "BladeR" },
 			Hook = "VFX_EdgeTop",
 			Count = 1,
 			AlternateByStep = true,
