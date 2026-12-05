@@ -1573,7 +1573,7 @@ local function eventsFor(at: Vector3, owner: Model, actionId: string): Flipbook.
 	local events = flipEvents(at, owner, nil)
 	if benchCombo(actionId) then
 		return function(event)
-			if event.Shake or event.Light or event.Pulse then
+			if event.Shake or event.Light or event.Pulse or event.Invert then
 				return
 			end
 			events(event)
