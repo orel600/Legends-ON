@@ -52,7 +52,14 @@
 
 ## 5א. הסולם
 
-לפי `grades-visual-ladder.md`, המסמך הזה הוא **Legendary**. Common 0.80 עד Epic 0.95. הקווים זוהרים מ-Rare, הנקודות הלבנות מ-Epic, והילת הקשת וניצוצות הסט רק ב-Legendary. **הקשת לא יורדת מתחת ל-0.90.** קסדה = הברדס. גלימה = הגלימה הקצרה. **אין מגן**, כי שתי הידיים על הקשת: מגן שנופל לקשתית נותן רק נתונים.
+לפי `grades-visual-ladder.md` (התצוגה B, 1:1), המסמך הזה הוא **Legendary**. הדרגות הנמוכות מורידות חלקים וגימור, בלי הקטנה:
+- **Common:** הגוף עם הבגד התחתון, והקשת ביד (העוגן כבר שם, כי הוא הנשק).
+- **Uncommon:** + מגיני זרוע ומגפיים.
+- **Rare:** + אפוד, מגיני ירך ושוקיים, והקווים צבועים.
+- **Epic:** הסט המלא (כתפייה, חגורה), והקווים זוהרים בחצי עוצמה.
+- **Legendary:** + ברדס (משבצת הקסדה) וגלימה, עיטורי זהב דקים, הנקודות הלבנות, הילת הקשת והניצוצות.
+
+**אין מגן**, כי שתי הידיים על הקשת: מגן שנופל לקשתית נותן רק נתונים.
 
 ---
 
@@ -65,7 +72,7 @@
 4. **Body map:** undersuit #161C2E wherever the set does not cover. No bare skin except the face and hands. The baked hood-cloak on the Tripo body becomes the Helmet piece, or gets retinted to #2E4C9E if it stays baked; it must not cover the eyes.
 5. **Cloak:** rebuild with thickness and 2 panels (README "known limits": flat panel, stands off in a crouch). Split at the hips or pivot from UpperTorso and check the crouch and Backflip (AR5) poses.
 6. **Wyvern bow:** limbs #1C1A1F, one #7FA6FF seam along each limb, grip #6B4A2E, string white solid, tip white core (Epic+). No purple, no green.
-7. **Grade-ready** (grades-visual-ladder.md): one MeshPart per piece, top layers split off, joint pivots, `Mask_Seams` (strips) and `Mask_Full` (strips + white cores), bow floor 0.90. New pieces for loot: Helmet = hood (no face cover), Cloak = the rebuilt short cloak. No shield.
+7. **Grade-ready** (grades-visual-ladder.md, B 1:1, no scaling): groups Uncommon = Bracers + Boots; Rare = Vest + ThighGuards + Greaves; Epic = Pauldron_L + Belt; Legendary = Helmet (hood, no face cover) + Cloak (rebuilt short) + gold trims (#E0A040 solid metal, under 3%). `Mask_Seams` (strips, Epic) and `Mask_Full` (strips + white cores, Legendary). Each piece looks finished alone. No shield.
 8. Budgets (art-direction 11): set 3,000 tris (Wildwatch is 1,768 today, so there is room for the hood and the cloak rebuild), bow inside the 1,500 weapon budget.
 
 ### BOB (code/config)
