@@ -1,0 +1,102 @@
+[
+ {
+  "file": "assets/char/tank/armor_claude_v2\\Set_ClaudeV2_Mask_Full.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 56,
+  "height": 8,
+  "mode": "RGB",
+  "bytes": 127,
+  "alpha": "none"
+ },
+ {
+  "file": "assets/char/tank/armor_claude_v2\\Set_ClaudeV2_Mask_Seams.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 56,
+  "height": 8,
+  "mode": "RGB",
+  "bytes": 114,
+  "alpha": "none"
+ },
+ {
+  "file": "assets/char/tank/armor_claude_v2\\Set_ClaudeV2_emissive_mask.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 56,
+  "height": 8,
+  "mode": "RGB",
+  "bytes": 653,
+  "alpha": "none"
+ },
+ {
+  "file": "assets/char/tank/armor_claude_v2\\Set_ClaudeV2_palette.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 56,
+  "height": 8,
+  "mode": "RGB",
+  "bytes": 669,
+  "alpha": "none"
+ },
+ {
+  "file": "assets/char/tank/armor_claude_v2\\Set_ClaudeV2_palette_gold.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 56,
+  "height": 8,
+  "mode": "RGB",
+  "bytes": 272,
+  "alpha": "none"
+ },
+ {
+  "file": "assets/char/tank/benchmark_a\\tank_color.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 1024,
+  "height": 1024,
+  "mode": "RGB",
+  "bytes": 815579,
+  "alpha": "none"
+ },
+ {
+  "file": "assets/char/tank/benchmark_a\\tank_emissive_mask.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 1024,
+  "height": 1024,
+  "mode": "L",
+  "bytes": 7293,
+  "alpha": "none"
+ },
+ {
+  "file": "assets/char/tank/benchmark_a\\tank_metalness.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 1024,
+  "height": 1024,
+  "mode": "L",
+  "bytes": 51210,
+  "alpha": "none"
+ },
+ {
+  "file": "assets/char/tank/benchmark_a\\tank_roughness.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 1024,
+  "height": 1024,
+  "mode": "L",
+  "bytes": 82027,
+  "alpha": "none"
+ }
+]
