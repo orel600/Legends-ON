@@ -47,6 +47,10 @@
 | רונה אחת בחזה: לב תכלת קטן | השרשרת (מתכת אפורה כהה) |
 | הילת ראש המוט (קיימת, לפי LOOK_SPEC) | הכתפיים |
 
+## 5א. הדרגה: הטנק v2 הוא Legendary
+
+לפי `grades-visual-ladder.md`, כל מה שבמסמך הזה הוא **הדרגה העליונה (Legendary)** בסולם של ניר. הדרגות הנמוכות הן גרסאות קטנות של אותו סט: Common 0.80, Uncommon 0.85, Rare 0.90, Epic 0.95. הקווים זוהרים רק מ-Rare, נקודות התכלת והרונות רק מ-Epic, והניצוצות והילת המוטות רק ב-Legendary. האמות (העוגן) לא יורדות מתחת ל-0.90. לסט נוספים קסדה וגלימה, כדי שהשלל של ניר ילבש אותו. לטנק אין מגן, כי הידיים תפוסות במוטות.
+
 ---
 
 ## 6. Build notes (English)
@@ -59,7 +63,9 @@
 5. **Body map:** undersuit #1E1530 (cloth, roughness 0.85, metal 0) everywhere the set does not cover. No bare skin between pieces except the face and hands (the benchmark sleeve rule).
 6. **Forearms = anchor:** scale the Forearm pieces x1.15 (X and Z, keep length). Shoulders stay as they are, plain domes.
 7. **Weapon:** keep LOOK_SPEC grip #0C0B10 and shaft #3A3A44 (metal 0.9, rough 0.3). Head #5A2EA8 with the emissive tint from the colourway (void #8A2BFF). No Neon anywhere.
-8. Budgets (art-direction 11): set T3 3,000 tris, 700 per piece; hero total 12,500; MeshParts 25.
+8. Budgets (art-direction 11): set T3 3,000 tris, 700 per piece; hero total 12,500; MeshParts 25. Legendary is the worst case.
+9. **Grade-ready (grades-visual-ladder.md):** this spec is the Legendary rung. One MeshPart per piece plus separate top-layer MeshParts (dropped below Rare / below Legendary). Pivots at the joints so 0.80-0.95 scaling still sits on the body. Two masks: `Mask_Seams` (seams) and `Mask_Full` (seams + cyan points + red-rune cores; red runes stay outside the glow, as in 4). Forearms floor 0.90.
+10. **New pieces for loot:** Helmet (void, round dome, a single seam line, no face cover: eyes stay readable, T1.6) and Cloak (short, heavy, two panels, undersuit purple #3A2266 lining). No shield, no amulet or ring meshes.
 
 ### BOB (code/config)
 1. `TankKitConfig.Visuals.ChainColor` 150,150,160 -> #3A3A44 (a light grey chain is a mid-light shape that competes with the rods; it becomes gunmetal).
@@ -67,6 +73,7 @@
 3. Set sparkles (Orel's pick, TankArmorFX): at rest at most 8 particles/s, colour #C06BFF, off at graphics 1-3 (art-direction 11).
 4. Put the new look behind `BenchmarkLook` (like StormguardV2 via `BenchmarkWorn.Tank`), so QUINN can film BEFORE/AFTER on the same build.
 5. Arena preset (`TankLookConfig`) stays: Bloom threshold 0.95, Contrast 0.1, Saturation 0.1.
+6. The grade table and loot mapping are in `grades-visual-ladder.md` (BOB 1-6). The Tank is the first class wired to it. Sparkles and rod aura only at Legendary.
 
 ---
 
@@ -95,9 +102,10 @@
 | T3.3 | Hero vs VFX | TN attacks wrap in the same purple as the seams (one hex) | Seam colour = `Wraps.void.Hot` |
 | T3.4 | Sparkles at rest | At most 8/s, none at tier 1-3 | Rate down, tier gate |
 | T3.5 | Guard (TN2) | The shield stays visible for its full duration, hero still readable | (Orel 12-03 rule) |
+| T3.7 | Grades | G1-G8 from grades-visual-ladder.md pass for the Tank, filmed with `ArmorGradeOverride` Common..Legendary | Per the G line |
 | T3.6 | Budgets | Set under 3,000 tris; hero under 12,500; FPS 60 on PC, no drop at tier 1 | ARI decimates the heaviest piece |
 
-**Must-pass four** (if time is short): T1.1, T2.1, T2.4, T3.1.
+**Must-pass four** (if time is short): T1.1, T2.1, T2.4, T3.1. Grades (T3.7) run after the Legendary look passes.
 
 ---
 
