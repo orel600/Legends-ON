@@ -25,7 +25,7 @@ local BenchmarkLookConfig = {
 	-- which classes the switch covers (the workspace attribute AND this; onFor below)
 	Classes = {
 		Warrior = true,
-		Tank = false, -- next (DANA's Tank visual spec v2), once ARI's files are in
+		Tank = true, -- ON (MAX 12-05): Benchmark A body + ClaudeV2 graded set (ARI art/tank-bench-a @ 90c7258)
 		Archer = false,
 		Mage = false,
 		Assassin = false,

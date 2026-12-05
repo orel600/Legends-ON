@@ -1,1 +1,1 @@
-Pre-authored SurfaceAppearance templates (StormguardV2, WarriorBenchA, DaggerC), saved from Studio as <Name>.rbxmx. Rojo maps this folder to ServerStorage.Models.Surfaces.
+Pre-authored SurfaceAppearance templates (StormguardV2, WarriorBenchA, DaggerC, TankBenchA, ClaudeV2, ClaudeV2_Painted, ClaudeV2_Seams, ClaudeV2_Full), saved from Studio as <Name>.rbxmx. Rojo maps this folder to ServerStorage.Models.Surfaces.

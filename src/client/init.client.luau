@@ -21,6 +21,7 @@ local GroundShadows = require(script.GroundShadows)
 local CharacterAnimator = require(script.CharacterAnimator)
 local RigGripFollow = require(script.RigGripFollow)
 local DaggerHold = require(script.DaggerHold)
+local LedgeHandPin = require(script.LedgeHandPin)
 local HeroShadow = require(script.HeroShadow)
 local HeroBodyFallback = require(script.HeroBodyFallback)
 local ArmorCapFollow = require(script.ArmorCapFollow)
@@ -133,6 +134,7 @@ startModule("GroundShadows", GroundShadows.start) -- blob shadows under monsters
 startModule("CharacterAnimator", CharacterAnimator.start)
 startModule("RigGripFollow", RigGripFollow.start)
 startModule("DaggerHold", DaggerHold.start) -- the Assassin's Dagger C hold, as the sample bends it
+startModule("LedgeHandPin", LedgeHandPin.start) -- AS4 Latch: hands pinned to the ledge edge (IK)
 startModule("HeroShadow", HeroShadow.start) -- a blob shadow under hero bodies
 startModule("HeroBodyFallback", HeroBodyFallback.start) -- a hero body that fails to load: the avatar again
 startModule("ArmorCapFollow", ArmorCapFollow.start)

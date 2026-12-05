@@ -41,7 +41,20 @@ local HeroSurfaceConfig = {
 			EmissiveStrength = 3, -- 2-4
 			EmissiveTint = Color3.new(1, 1, 1),
 		},
-		-- Next class (Tank first): Rig = its ModelSwapConfig.BenchmarkRigs name, Template = its
+		-- Tank Benchmark A (art/tank-bench-a @ 29e1dd4, LegendsOn uploads 12-05, tank-benchA-ids.json): fits
+		-- the re-unwrapped benchA body only (char_tank_rig_benchA).
+		Tank = {
+			Rig = "TankRigBenchA",
+			Template = "TankBenchA",
+			ColorMap = "90277403641862",
+			RoughnessMap = "74284607513130",
+			MetalnessMap = "70779878263992",
+			NormalMap = "", -- (none)
+			EmissiveMask = "99525797849554",
+			EmissiveStrength = 3, -- 2-4
+			EmissiveTint = Color3.new(1, 1, 1),
+		},
+		-- Next class: Rig = its ModelSwapConfig.BenchmarkRigs name, Template = its
 		-- assets/models/Surfaces/<Template>.rbxmx (ARI, maps authored in Studio), map ids from the upload.
 	} :: { [string]: Surface },
 }

@@ -93,6 +93,14 @@ local AssassinKitConfig = {
 		LatchHeadroom = 5,
 		LedgeInset = 1.2,
 		LatchFaceHeight = 1,
+		-- the face search (QUINN 20b33a7, diagonal aim at a 6-wide wall): parallel rays this far either
+		-- side of the root (studs, across the aim), plus rays turned by these degrees; a hit counts when
+		-- its normal is within LatchFaceMaxSlope (|normal.Y|) of level and faces the aim by at least
+		-- LatchFaceMinFacing (-dot); the nearest wins and the landing goes square into that face
+		LatchFanOffsets = { 0, -0.75, 0.75, -1.5, 1.5 },
+		LatchFanAngles = { -25, 25, -45, 45 },
+		LatchFaceMaxSlope = 0.5,
+		LatchFaceMinFacing = 0.25,
 		-- Latch only (MAX 12-05: ARI's hand-plant clip, Rref 6, missed the top from the 2.5-stud stop):
 		-- the dash's wall padding when a ledge was found. The swept box's front is CastSize.Z / 2 = 0.5
 		-- ahead of the root, so 0.5 here stops the root 1 stud from the face (Ground keeps WallPadding 2).
@@ -107,6 +115,20 @@ local AssassinKitConfig = {
 		-- ledge), then flat onto the top over 0.32-0.38 s (ARI 12-05: no feet through the wall)
 		ClimbRiseSeconds = 0.12,
 		ClimbForwardSeconds = 0.06,
+		-- Client hand pin (LedgeHandPin, MAX 12-05: QUINN saw the hands not resting): both hands IK'd to
+		-- the ledge edge while ARI's Latch clip plants them, on the CLIP's clock (In..Out, clip seconds;
+		-- weight ramps over Ramp either side), so the server's climb seen late through replication, or a
+		-- wall other than the clip's Rref 6, never slides them. The edge = the top point pulled back to
+		-- the face, EdgeIn onto the top and Up above it; the hands Spread either side of the centre.
+		HandPin = {
+			Enabled = true,
+			In = 0.2,
+			Out = 0.34,
+			Ramp = 0.04,
+			EdgeIn = 0.15,
+			Up = 0.05,
+			Spread = 0.6,
+		},
 		Recovery = 0.1, -- doc (DANA kit-timings-final, signed 2.12): the shortest recovery of any escape - it is his only defence
 	},
 

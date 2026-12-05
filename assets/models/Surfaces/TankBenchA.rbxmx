@@ -1,0 +1,25 @@
+<roblox version="4">
+  <Item class="SurfaceAppearance" referent="0">
+    <Properties>
+      <string name="Name">TankBenchA</string>
+      <Content name="ColorMapContent">
+        <uri>rbxassetid://90277403641862</uri>
+      </Content>
+      <Content name="EmissiveMaskContent">
+        <uri>rbxassetid://99525797849554</uri>
+      </Content>
+      <float name="EmissiveStrength">3</float>
+      <Color3 name="EmissiveTint">
+        <R>1</R>
+        <G>1</G>
+        <B>1</B>
+      </Color3>
+      <Content name="MetalnessMapContent">
+        <uri>rbxassetid://70779878263992</uri>
+      </Content>
+      <Content name="RoughnessMapContent">
+        <uri>rbxassetid://74284607513130</uri>
+      </Content>
+    </Properties>
+  </Item>
+</roblox>

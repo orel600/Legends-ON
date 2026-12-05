@@ -9,9 +9,12 @@
 local AssetService = game:GetService("AssetService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
 
+local ArmorGradeConfig = require(ReplicatedStorage.Shared.Config.ArmorGradeConfig)
 local ArmorSetConfig = require(ReplicatedStorage.Shared.Config.ArmorSetConfig)
+local GearConfig = require(ReplicatedStorage.Shared.Config.GearConfig)
 local Bench = require(ReplicatedStorage.Shared.Config.BenchmarkLookConfig)
 local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
 local BoneMount = require(script.Parent.BoneMount)
@@ -73,7 +76,7 @@ local function buildSet(setName: string, build: ArmorSetConfig.Build)
 		-- base look first: dark, matte (what shows if no texture can be set at runtime)
 		piece.Color = build.FallbackColor
 		piece.Material = Enum.Material.SmoothPlastic
-		local authored = HeroSurface.template(build.SurfaceTemplate)
+		local authored = HeroSurface.template(spec.Surface or build.SurfaceTemplate)
 		if authored then
 			local surface = authored:Clone()
 			pcall(function()
@@ -142,6 +145,57 @@ local function rigRoot(visual: Model): BasePart?
 	return nil
 end
 
+-- A piece's grade finish (ArmorGradeConfig): the finish it wears and its glow (no scaling: look B
+-- grows by piece count and finish).
+type PieceGrade = { finish: ArmorGradeConfig.FinishSpec, emissive: number }
+
+-- The grade's SurfaceAppearance on every MeshPart of a piece: the finish's template (ARI's Surfaces
+-- rbxmx), else its maps by id at runtime (refused on most servers: the set's base surface stays, one
+-- note); its glow at the set's EmissiveStrength x the grade's (0 = painted seams only).
+local function gradeSurface(piece: Instance, grade: PieceGrade, build: ArmorSetConfig.Build?)
+	local finish = grade.finish
+	local template = HeroSurface.template(finish.Template)
+	local base = if build then build.EmissiveStrength else 1
+	local parts = piece:GetDescendants()
+	table.insert(parts, piece)
+	for _, part in parts do
+		if not part:IsA("MeshPart") then
+			continue
+		end
+		local surface = part:FindFirstChildOfClass("SurfaceAppearance")
+		if template then
+			if surface then
+				surface:Destroy()
+			end
+			surface = template:Clone()
+			surface.Parent = part
+		elseif finish.ColorMap ~= "" then
+			local fresh = Instance.new("SurfaceAppearance")
+			local applied = pcall(function()
+				(fresh :: any).ColorMapContent = (Content :: any).fromUri(asId(finish.ColorMap))
+				if finish.EmissiveMask ~= "" then
+					(fresh :: any).EmissiveMaskContent = (Content :: any).fromUri(asId(finish.EmissiveMask))
+				end
+			end)
+			if applied then
+				if surface then
+					surface:Destroy()
+				end
+				surface = fresh
+				fresh.Parent = part
+			else
+				fresh:Destroy()
+				note(`finish template "{finish.Template}" missing and runtime maps refused (base surface kept)`)
+			end
+		end
+		if surface then
+			pcall(function()
+				(surface :: any).EmissiveStrength = base * grade.emissive
+			end)
+		end
+	end
+end
+
 local function mountPiece(
 	character: Model,
 	visual: Model,
@@ -149,7 +203,8 @@ local function mountPiece(
 	container: Model,
 	piece: ArmorSetConfig.Piece,
 	rigOrigin: CFrame,
-	build: ArmorSetConfig.Build?
+	build: ArmorSetConfig.Build?,
+	grade: PieceGrade?
 ): boolean
 	local template = folder:FindFirstChild(piece.Model)
 	if not template or not (template:IsA("Model") or template:IsA("BasePart")) then
@@ -220,6 +275,9 @@ local function mountPiece(
 	if size ~= Vector3.one and clone:IsA("BasePart") then
 		clone.Size *= size -- (a Build piece is one MeshPart: its mesh scales with Size, about its centre)
 	end
+	if grade and not (spec and spec.Surface) then -- (a piece with its own Surface keeps it: gold trims)
+		gradeSurface(clone, grade, build)
+	end
 	local parts = prepare(clone)
 	if clone:IsA("Model") then
 		clone:PivotTo(rest)
@@ -246,8 +304,41 @@ local function wornSet(kitName: string, _visual: Model): string?
 	return ArmorSetConfig.Worn[kitName]
 end
 
+-- The grade ladder (ArmorGradeConfig) for a graded class: what each gear slot shows now, and a key that
+-- changes whenever any of it does. nil = the class is not graded now (its set as before).
+type GradePlan = {
+	spec: ArmorGradeConfig.ClassGrades,
+	slots: { [string]: ArmorGradeConfig.SlotGrade? },
+	key: string,
+}
+local function gradePlan(character: Model, kitName: string): GradePlan?
+	if not ArmorGradeConfig.covers(kitName) then
+		return nil
+	end
+	local spec = ArmorGradeConfig.Classes[kitName]
+	local player = Players:GetPlayerFromCharacter(character)
+	local forge = if player then player:GetAttribute(ArmorGradeConfig.ForgeAttribute) else nil
+	local override = if RunService:IsStudio() then workspace:GetAttribute(ArmorGradeConfig.OverrideAttribute) else nil
+	local slots: { [string]: ArmorGradeConfig.SlotGrade? } = {}
+	local parts = {}
+	local sparkles = false
+	for _, slot in ArmorGradeConfig.Slots do
+		local id = if player then player:GetAttribute(`Gear_{slot}`) else nil
+		local item = if type(id) == "string" and id ~= "" then GearConfig.Items[id] else nil
+		local at = ArmorGradeConfig.slotGrade(slot, item :: any, forge, override)
+		slots[slot] = at
+		local grade = if at then at.grade else nil
+		table.insert(parts, `{slot}={grade or "-"}{if at and at.loot then "*" else ""}`)
+		character:SetAttribute(ArmorGradeConfig.GradeAttributePrefix .. slot, grade or "")
+		sparkles = sparkles or (grade ~= nil and ArmorGradeConfig.Grades[grade].Sparkles)
+	end
+	character:SetAttribute(ArmorGradeConfig.SparklesAttribute, sparkles)
+	return { spec = spec, slots = slots, key = table.concat(parts, ";") }
+end
+
 function ArmorMount.attach(character: Model, kitName: string, visual: Model?)
-	local setName = if visual then wornSet(kitName, visual) else nil
+	local plan = gradePlan(character, kitName)
+	local setName = if plan then plan.spec.Set elseif visual then wornSet(kitName, visual) else nil
 	if not setName or not visual or visual:GetAttribute(ModelSwapConfig.RiggedAttribute) ~= true then
 		return
 	end
@@ -268,15 +359,41 @@ function ArmorMount.attach(character: Model, kitName: string, visual: Model?)
 	local mounted = 0
 	for _, itemName in set.Equip do
 		local pieces: { ArmorSetConfig.Piece } = set.Items[itemName] or {}
+		-- graded: the item follows its slot (nothing in it = not shown); each piece shows by its group (a
+		-- loot helmet / cloak / shield always), in the grade's finish (template + glow)
+		local slot = ArmorGradeConfig.BodySlot
+		local at: ArmorGradeConfig.SlotGrade? = nil
+		local finish: PieceGrade? = nil
+		if plan then
+			slot = plan.spec.ItemSlots[itemName] or ArmorGradeConfig.BodySlot
+			at = plan.slots[slot]
+			if not at then
+				continue
+			end
+			local grade = ArmorGradeConfig.Grades[at.grade]
+			finish = { finish = plan.spec.Finishes[grade.Mask], emissive = grade.EmissiveStrength }
+		end
 		for _, piece in pieces do
-			if mountPiece(character, visual, folder, container, piece, set.RigOrigin, set.Build) then
+			if at and not ArmorGradeConfig.shows(ArmorGradeConfig.groupOf(set.Grades, piece.Model), slot, at) then
+				continue
+			end
+			if mountPiece(character, visual, folder, container, piece, set.RigOrigin, set.Build, finish) then
 				mounted += 1
 			end
 		end
 	end
+	if plan then
+		container:SetAttribute("GradeKey", plan.key)
+	end
 	if mounted == 0 then
 		container:Destroy()
+		if plan then
+			character:SetAttribute("ArmorGradeKey", plan.key) -- (Common: the body only, nothing worn)
+		end
 		return
+	end
+	if plan then
+		character:SetAttribute("ArmorGradeKey", plan.key)
 	end
 	container.Parent = character
 end
@@ -291,6 +408,24 @@ function ArmorMount.detach(character: Model)
 		if child:IsA("BasePart") and string.sub(child.Name, 1, 11) == "ArmorProxy_" then
 			child:Destroy()
 		end
+	end
+end
+
+-- A graded class's character re-dressed when any slot's grade changed (gear, forge level, QA override);
+-- never a respawn. Ungraded classes: nothing.
+function ArmorMount.regrade(character: Model?)
+	local kit = if character then character:GetAttribute("Kit") else nil
+	if not character or type(kit) ~= "string" then
+		return
+	end
+	local plan = gradePlan(character, kit)
+	if not plan or character:GetAttribute("ArmorGradeKey") == plan.key then
+		return
+	end
+	local visual = character:FindFirstChild(ModelSwapConfig.VisualName)
+	if visual and visual:IsA("Model") then
+		ArmorMount.detach(character)
+		ArmorMount.attach(character, kit, visual)
 	end
 end
 
@@ -326,6 +461,24 @@ function ArmorMount.start()
 	workspace:GetAttributeChangedSignal(Bench.Attribute):Connect(function()
 		redress(false)
 	end)
+	-- the grade ladder: the forge level and (Studio) the QA override re-dress graded classes live;
+	-- gear changes come from GearService (wear -> regrade)
+	local function onPlayer(player: Player)
+		player:GetAttributeChangedSignal(ArmorGradeConfig.ForgeAttribute):Connect(function()
+			ArmorMount.regrade(player.Character)
+		end)
+	end
+	Players.PlayerAdded:Connect(onPlayer)
+	for _, player in Players:GetPlayers() do
+		onPlayer(player)
+	end
+	if RunService:IsStudio() then
+		workspace:GetAttributeChangedSignal(ArmorGradeConfig.OverrideAttribute):Connect(function()
+			for _, player in Players:GetPlayers() do
+				ArmorMount.regrade(player.Character)
+			end
+		end)
+	end
 end
 
 return ArmorMount

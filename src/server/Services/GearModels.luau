@@ -233,7 +233,9 @@ function GearModels.prewarm()
 				if grip and grip.flip == nil and look.Flip == nil then
 					why, grip = "can't tell which end is the handle", nil
 				end
-				if not grip then
+				if not grip and string.find(why or "", "^EditableMesh skipped") then
+					continue -- (no mesh API here: GearGrip printed its one Studio note; fallback grips)
+				elseif not grip then
 					warn(`[GearGrip] {id}: {if tuned then "" else "CHECK, "}kept grip {old}: {why}`)
 				elseif tuned then
 					-- hand-tuned wins; the measurement is only shown, so we can see how well it agrees

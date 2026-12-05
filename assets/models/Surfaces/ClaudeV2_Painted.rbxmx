@@ -1,0 +1,16 @@
+<roblox version="4">
+  <Item class="SurfaceAppearance" referent="0">
+    <Properties>
+      <string name="Name">ClaudeV2_Painted</string>
+      <Content name="ColorMapContent">
+        <uri>rbxassetid://110747252430101</uri>
+      </Content>
+      <float name="EmissiveStrength">0</float>
+      <Color3 name="EmissiveTint">
+        <R>1</R>
+        <G>1</G>
+        <B>1</B>
+      </Color3>
+    </Properties>
+  </Item>
+</roblox>

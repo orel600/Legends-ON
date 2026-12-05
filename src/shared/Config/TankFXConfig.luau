@@ -34,6 +34,20 @@ local TankFXConfig = {
 		Smoke = 104450026336384, -- 4x4 smoke flipbook; fallback: the engine smoke
 		Glow = 123265053392596, -- soft round glow; fallback: the engine sparkle
 	},
+	-- TN2 held (Orel 12-03: the Tank's shield shows for the whole guard, no bubble; QUINN 12-05 T3.5: it
+	-- only flashed on a blocked hit). While a Tank's ActionState is "Guarding": the sample's TN2 C look,
+	-- two rune circles in front of the crossed rods (tank-preview-3d fx3d.js TN2: outer = Main, spin
+	-- 0.8 rad/s; inner = Core at 0.9, spin -1.4), in the set colour (wrapFor), fading in over the
+	-- sample's raise (0.05-0.2 s). Sizes and place = the blocked-hit fallback's (TankFX onGuarded).
+	GuardShield = {
+		Enabled = true,
+		Ahead = 1.6, -- studs in front of the root
+		Up = 1.2, -- studs above the root
+		Outer = { Radius = 1.6, Spin = 0.8, Alpha = 1 },
+		Inner = { Radius = 1, Spin = -1.4, Alpha = 0.9, Gap = 0.1 }, -- Gap: studs in front of the outer
+		FadeIn = 0.15,
+		FadeOut = 0.15,
+	},
 	FallbackTextures = {
 		Sparkle = "rbxasset://textures/particles/sparkles_main.dds",
 		Smoke = "rbxasset://textures/particles/smoke_main.dds",
