@@ -177,7 +177,7 @@
     1,
     1
    ],
-   "MeshId": "rbxassetid://135067475509934"
+   "MeshId": "rbxassetid://116383086588344"
   },
   "Forearm_R": {
    "object": "Set_ClaudeV2_Forearm_R",
@@ -212,7 +212,7 @@
     1,
     1
    ],
-   "MeshId": "rbxassetid://88771151346793"
+   "MeshId": "rbxassetid://97280591006023"
   },
   "Hip_L": {
    "object": "Set_ClaudeV2_Hip_L",
@@ -589,7 +589,8 @@
     1,
     1,
     1
-   ]
+   ],
+   "MeshId": "rbxassetid://71753481518015"
   },
   "Boot_L_Gold": {
    "object": "Set_ClaudeV2_Boot_L_Gold",
@@ -618,7 +619,8 @@
     1,
     1,
     1
-   ]
+   ],
+   "MeshId": "rbxassetid://71419442203271"
   },
   "Boot_R_Gold": {
    "object": "Set_ClaudeV2_Boot_R_Gold",
@@ -647,7 +649,8 @@
     1,
     1,
     1
-   ]
+   ],
+   "MeshId": "rbxassetid://103843454199401"
   },
   "Chest_Gold": {
    "object": "Set_ClaudeV2_Chest_Gold",
@@ -676,7 +679,8 @@
     1,
     1,
     1
-   ]
+   ],
+   "MeshId": "rbxassetid://136613718764793"
   },
   "Forearm_L_Gold": {
    "object": "Set_ClaudeV2_Forearm_L_Gold",
@@ -706,7 +710,8 @@
     1,
     1,
     1
-   ]
+   ],
+   "MeshId": "rbxassetid://91269873300108"
   },
   "Forearm_R_Gold": {
    "object": "Set_ClaudeV2_Forearm_R_Gold",
@@ -736,7 +741,8 @@
     1,
     1,
     1
-   ]
+   ],
+   "MeshId": "rbxassetid://139634968603357"
   },
   "Hip_L_Gold": {
    "object": "Set_ClaudeV2_Hip_L_Gold",
@@ -765,7 +771,8 @@
     1,
     1,
     1
-   ]
+   ],
+   "MeshId": "rbxassetid://125618287879228"
   },
   "Hip_R_Gold": {
    "object": "Set_ClaudeV2_Hip_R_Gold",
@@ -794,7 +801,8 @@
     1,
     1,
     1
-   ]
+   ],
+   "MeshId": "rbxassetid://129630032397016"
   },
   "Knee_L_Gold": {
    "object": "Set_ClaudeV2_Knee_L_Gold",
@@ -823,7 +831,8 @@
     1,
     1,
     1
-   ]
+   ],
+   "MeshId": "rbxassetid://92270410613905"
   },
   "Knee_R_Gold": {
    "object": "Set_ClaudeV2_Knee_R_Gold",
@@ -852,7 +861,8 @@
     1,
     1,
     1
-   ]
+   ],
+   "MeshId": "rbxassetid://128367653207868"
   },
   "Shin_L_Gold": {
    "object": "Set_ClaudeV2_Shin_L_Gold",
@@ -881,7 +891,8 @@
     1,
     1,
     1
-   ]
+   ],
+   "MeshId": "rbxassetid://97644129441457"
   },
   "Shin_R_Gold": {
    "object": "Set_ClaudeV2_Shin_R_Gold",
@@ -910,7 +921,8 @@
     1,
     1,
     1
-   ]
+   ],
+   "MeshId": "rbxassetid://122569316119031"
   },
   "Shoulder_L_Gold": {
    "object": "Set_ClaudeV2_Shoulder_L_Gold",
@@ -939,7 +951,8 @@
     1,
     1,
     1
-   ]
+   ],
+   "MeshId": "rbxassetid://84056700418919"
   },
   "Shoulder_R_Gold": {
    "object": "Set_ClaudeV2_Shoulder_R_Gold",
@@ -968,7 +981,8 @@
     1,
     1,
     1
-   ]
+   ],
+   "MeshId": "rbxassetid://84070064138194"
   },
   "ShoulderCap_L_Gold": {
    "object": "Set_ClaudeV2_ShoulderCap_L_Gold",
@@ -997,7 +1011,8 @@
     1,
     1,
     1
-   ]
+   ],
+   "MeshId": "rbxassetid://135694200656710"
   },
   "ShoulderCap_R_Gold": {
    "object": "Set_ClaudeV2_ShoulderCap_R_Gold",
@@ -1026,7 +1041,8 @@
     1,
     1,
     1
-   ]
+   ],
+   "MeshId": "rbxassetid://116583224947176"
   },
   "Helmet": {
    "object": "Set_ClaudeV2_Helmet",
@@ -1054,7 +1070,8 @@
     1,
     1,
     1
-   ]
+   ],
+   "MeshId": "rbxassetid://112430592255961"
   },
   "Cloak": {
    "object": "Set_ClaudeV2_Cloak",
@@ -1083,7 +1100,8 @@
     1,
     1,
     1
-   ]
+   ],
+   "MeshId": "rbxassetid://89463488917545"
   }
  },
  "rig_bone_heads_roblox": {
