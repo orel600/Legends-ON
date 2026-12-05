@@ -19,7 +19,6 @@
 -- MG6 hook (MG10 funny runes, MageRunesFX): MageFX.addLook("MG6", look). A look runs at the cast and may
 -- take the cast over (true) or swap in its own pictures (LookData). See addLook below.
 
-local ContentProvider = game:GetService("ContentProvider")
 local Debris = game:GetService("Debris")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
@@ -314,7 +313,7 @@ end
 --   back:   an upright panel across it (what goes into the distance);
 --   ground: a flat panel on the floor (rings, glyphs: Orel 12-04, ground effects lie ON the floor).
 -- side / back fade by the view angle, so from any side the picture is the sample seen from there.
-local function newLayer(data: DataLayer, tint: Color3): LayerState
+local function newLayer(data: DataLayer, tint: Color3, at: Vector3): LayerState
 	local holder = Instance.new("Part")
 	holder.Name = `MageFX_{data.Part}_{data.View}`
 	holder.Anchored = true
@@ -324,6 +323,7 @@ local function newLayer(data: DataLayer, tint: Color3): LayerState
 	holder.CastShadow = false
 	holder.Transparency = 1
 	holder.Size = Vector3.one * 0.2
+	holder.CFrame = CFrame.new(at) -- on screen from the start, so its warm sheets (below) load now
 	holder.Parent = fxFolder()
 	local faces = if data.View == "ground" then { Enum.NormalId.Top } else { Enum.NormalId.Front, Enum.NormalId.Back }
 	local images: { ImageLabel } = {}
@@ -353,6 +353,22 @@ local function newLayer(data: DataLayer, tint: Color3): LayerState
 			image.Parent = gui
 			table.insert(images, image)
 			table.insert(backs, i == 2)
+		end
+		if i == 1 then
+			-- Warm sheets (QUINN 4baf340: pictures never showed): every sheet of the layer stays bound to a
+			-- rendered label for the whole cast, showing only its blank top-left pixel, so the engine fetches
+			-- and keeps all of them now instead of when each one is due (18 frames later it is replaced).
+			for _, id in data.Images do
+				local warm = Instance.new("ImageLabel")
+				warm.Name = "Warm"
+				warm.BackgroundTransparency = 1
+				warm.Size = UDim2.fromOffset(1, 1)
+				warm.Image = id
+				warm.ImageRectOffset = Vector2.zero
+				warm.ImageRectSize = Vector2.one
+				warm.ImageTransparency = 0.99
+				warm.Parent = gui
+			end
 		end
 	end
 	return { data = data, holder = holder, images = images, backs = backs, sheet = 1, shown = false }
@@ -422,6 +438,7 @@ local function drawLayer(state: LayerState, tau: number, at: Vector3?, fwd: Vect
 		local p = state.holder.Position
 		print(
 			`[MageFX] layer {d.Part}_{d.View} shows: frame {frame} sheet {sheet} {d.Images[sheet] or "NO IMAGE"}`
+				.. ` loaded {tostring(state.images[1].IsLoaded)}`
 				.. ` size {string.format("%.1fx%.1f", w, h)} at ({string.format("%.1f, %.1f, %.1f", p.X, p.Y, p.Z)})`
 				.. ` weight {string.format("%.2f", weight)}`
 		)
@@ -433,26 +450,6 @@ local function clearLayers(cast: Cast)
 		state.holder:Destroy()
 	end
 	table.clear(cast.layers)
-end
-
-local function preload()
-	local list: { string } = {}
-	for key in Data do
-		if ready(key) then
-			for _, layer in Data[key].Layers do
-				for _, id in layer.Images do
-					table.insert(list, id)
-				end
-			end
-		end
-	end
-	if #list > 0 then
-		task.spawn(function()
-			pcall(function()
-				ContentProvider:PreloadAsync(list)
-			end)
-		end)
-	end
 end
 
 -- SOUND, LIGHT, SCREEN -----------------------------------------------------------------------------------
@@ -906,11 +903,19 @@ local function step(cast: Cast, dt: number)
 	end
 	local casterAt = if move.CasterFixed then cast.casterStart else (feetOf(cast.caster) or cast.casterStart)
 	local layerTau = tau + (if cast.look then cast.look.Shift else 0)
+	-- the caster's floor by a ray (feetOf is the hip height maths: a little low and the Top face sinks)
+	local casterFloor: Vector3? = nil
 	for _, state in cast.layers do
+		if state.data.Part == "caster" and state.data.View == "ground" then
+			casterFloor = casterFloor or ground(casterAt)
+		end
 		drawLayer(
 			state,
 			layerTau,
-			if state.data.Part == "caster" then casterAt else targetAnchor(cast),
+			if state.data.Part ~= "caster"
+				then targetAnchor(cast)
+				elseif state.data.View == "ground" then casterFloor
+				else casterAt,
 			cast.fwd,
 			cast.right
 		)
@@ -997,7 +1002,7 @@ local function begin(caster: Model, actionId: string, move: Move, aim: Vector3?,
 	if not cast.quiet then
 		local tint = tintFor(caster)
 		for name, layer in (if cast.look then cast.look.Layers else data.Layers) do
-			cast.layers[name] = newLayer(layer, tint)
+			cast.layers[name] = newLayer(layer, tint, cast.casterStart)
 		end
 		if sounds then
 			sound(sounds.Windup, cast.casterStart, Cfg.SoundGains[cast.move.Key]) -- every cast (each combo step) winds up on its own
@@ -1237,7 +1242,8 @@ function MageFX.start()
 	if not Cfg.Enabled then
 		return
 	end
-	preload()
+	-- (no up-front preload of every sheet: ~365 1024px sheets cannot all stay resident, so the engine
+	-- evicted them; each cast warms its own sheets instead, newLayer)
 	workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
 		shake.fovApplied = 0 -- a new camera never had our offset
 	end)
