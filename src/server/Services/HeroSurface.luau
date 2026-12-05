@@ -77,6 +77,10 @@ end
 
 -- `visual`: the hero visual (its BenchmarkRig attribute says which body it is); `body`: its skinned
 -- MeshPart. The maps go only on the body they are painted for (Surface.Rig).
+-- The body's glow follows the armour grade (DANA Tank AFTER: the body glowed at Common): ArmorMount sets
+-- this character attribute (the grade's EmissiveStrength factor); none = 1.
+local GLOW_ATTRIBUTE = "ArmorGradeBodyGlow"
+
 function HeroSurface.apply(kitName: string, visual: Model, body: MeshPart?)
 	local spec = Cfg.ByClass[kitName]
 	if not wanted(kitName) or not spec or not body or spec.ColorMap == "" or body:FindFirstChild(Cfg.Name) then
@@ -101,8 +105,10 @@ function HeroSurface.apply(kitName: string, visual: Model, body: MeshPart?)
 		setContent(surface, "EmissiveMaskContent", spec.EmissiveMask)
 	end
 	surface.Name = Cfg.Name
+	local character = visual.Parent
+	local glow = if character then character:GetAttribute(GLOW_ATTRIBUTE) else nil
 	pcall(function()
-		(surface :: any).EmissiveStrength = spec.EmissiveStrength;
+		(surface :: any).EmissiveStrength = spec.EmissiveStrength * (if type(glow) == "number" then glow else 1);
 		(surface :: any).EmissiveTint = spec.EmissiveTint
 	end)
 	local old = body:FindFirstChildOfClass("SurfaceAppearance")
@@ -125,6 +131,23 @@ local function visualOf(character: Model): (Model?, MeshPart?)
 		end
 	end
 	return visual, visual:FindFirstChildWhichIsA("MeshPart", true)
+end
+
+-- Sets the body glow factor on a character (kept for a later apply) and on its current body surface.
+function HeroSurface.setGlow(character: Model, factor: number)
+	if character:GetAttribute(GLOW_ATTRIBUTE) == factor then
+		return
+	end
+	character:SetAttribute(GLOW_ATTRIBUTE, factor)
+	local kit = character:GetAttribute("Kit")
+	local spec = if type(kit) == "string" then Cfg.ByClass[kit] else nil
+	local _, body = visualOf(character)
+	local surface = if body then body:FindFirstChild(Cfg.Name) else nil
+	if spec and surface then
+		pcall(function()
+			(surface :: any).EmissiveStrength = spec.EmissiveStrength * factor
+		end)
+	end
 end
 
 -- Live A/B: the switch flips the maps on every current benchmark body on or off.

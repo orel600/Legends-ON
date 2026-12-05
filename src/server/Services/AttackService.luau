@@ -571,6 +571,7 @@ local function perform(
 		if flat.Magnitude > 0.01 then
 			local direction = flat.Unit
 			local start = model:GetPivot().Position
+			local castAt = ActionState.now()
 			-- the hero's real standing height (root over the floor), measured now while it stands at the
 			-- cast: HipHeight + half the root overshot the rigged hero by ~0.9 (QUINN 12-05: HRP peaked
 			-- 12.00 on the ledge, then settled 11.10). In the air -> HipHeight + half the root.
@@ -683,15 +684,28 @@ local function perform(
 					if reached then
 						local rise = math.round(reached.Y - position.Y)
 						CombatLog.line(model, nil, actionId, 0, `latched a ledge {rise} up`)
-						MovementService.climbTo(
-							model,
-							reached,
-							Escape.ClimbRiseSeconds,
-							token,
-							Escape.LatchSettleSeconds,
-							Escape.ClimbForwardSeconds,
-							inward
-						)
+						-- the pull-up starts on the clip's beat (Escape.Seconds after the cast), never when a
+						-- near wall ended the dash early (QUINN AFTER 5d083cb: the root was up by 0.10 s, so
+						-- the hand plant at clip 0.20-0.34 came after the hero already stood on top)
+						local wait = castAt + Escape.Seconds - ActionState.now()
+						local function climb()
+							if ActionState.isCurrent(model, token) then
+								MovementService.climbTo(
+									model,
+									reached,
+									Escape.ClimbRiseSeconds,
+									token,
+									Escape.LatchSettleSeconds,
+									Escape.ClimbForwardSeconds,
+									inward
+								)
+							end
+						end
+						if wait > 0.01 then
+							task.delay(wait, climb)
+						else
+							climb()
+						end
 					end
 				end,
 				nil,

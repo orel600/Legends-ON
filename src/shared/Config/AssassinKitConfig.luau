@@ -122,7 +122,7 @@ local AssassinKitConfig = {
 		-- the face, EdgeIn onto the top and Up above it; the hands Spread either side of the centre.
 		HandPin = {
 			Enabled = true,
-			In = 0.2,
+			In = 0.16, -- (DANA: the hands reach the edge as the root starts up, clip ~0.15 = the server's 0.20 s)
 			Out = 0.34,
 			Ramp = 0.04,
 			EdgeIn = 0.15,
