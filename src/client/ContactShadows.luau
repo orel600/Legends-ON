@@ -20,8 +20,8 @@ local ContactShadows = {}
 
 type Patch = { part: Part, source: BasePart }
 
-local cells: { [Vector2]: { Patch } } = {}
-local shownCells: { [Vector2]: boolean } = {}
+local cells: { [Vector3]: { Patch } } = {}
+local shownCells: { [Vector3]: boolean } = {}
 local done: { [BasePart]: boolean } = {}
 -- ground spots that already have a patch (a wall and its plinth meet the ground at the same line):
 -- a second patch there would double the darkness
@@ -31,8 +31,10 @@ local params = RaycastParams.new()
 params.FilterType = Enum.RaycastFilterType.Exclude
 params.IgnoreWater = false
 
-local function cellOf(position: Vector3): Vector2
-	return Vector2.new(math.floor(position.X / Cfg.CellStuds), math.floor(position.Z / Cfg.CellStuds))
+-- Cells are keyed by Vector3 with Y = 0: a Vector3 is a value key in Luau (two equal ones are the same
+-- key), a Vector2 is not (Asta 5.12: every cell lookup missed, so no patch ever showed).
+local function cellOf(position: Vector3): Vector3
+	return Vector3.new(math.floor(position.X / Cfg.CellStuds), 0, math.floor(position.Z / Cfg.CellStuds))
 end
 
 local function kindOf(part: BasePart): ContactShadowConfig.Kind?
@@ -288,11 +290,11 @@ local function refresh()
 	local range = if UiKit.isTouch() then Cfg.Phone.Range else Cfg.Pc.Range
 	local reach = math.ceil(range / Cfg.CellStuds)
 	local here = cellOf(camera.CFrame.Position)
-	local want: { [Vector2]: boolean } = {}
+	local want: { [Vector3]: boolean } = {}
 	for x = -reach, reach do
 		for z = -reach, reach do
 			if (x * x + z * z) * Cfg.CellStuds * Cfg.CellStuds <= (range + Cfg.CellStuds) ^ 2 then
-				want[here + Vector2.new(x, z)] = true
+				want[here + Vector3.new(x, 0, z)] = true
 			end
 		end
 	end
