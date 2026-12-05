@@ -1,0 +1,298 @@
+{
+  "creator": "group 1009357979 (LegendsOn)",
+  "uploaded": "2026-12-05 (PC operator)",
+  "source": "art/tank-bench-a @ 2a006614 assets/char/tank/armor_claude_v2_gold/ (models, pieces, maps); @ 4a63c005 palette_gold (replaces the 2a006614 one) and assets/char/tank/look/tank_rod_*_plain.png",
+  "convention": "position = rig-space centre (hips at origin), Roblox (x,y,z) = Blender (-x,z,y); size = MeshPart size (= FBX bbox)",
+  "models": {
+    "Set_ClaudeV2_Back": "rbxassetid://128422835173350",
+    "Set_ClaudeV2_Boot": "rbxassetid://91953581102376",
+    "Set_ClaudeV2_Chest": "rbxassetid://71050473158154",
+    "Set_ClaudeV2_Cloak": "rbxassetid://108624043025267",
+    "Set_ClaudeV2_Forearm": "rbxassetid://77589729086563",
+    "Set_ClaudeV2_Helmet": "rbxassetid://119593638857575",
+    "Set_ClaudeV2_Hip": "rbxassetid://71495855010892",
+    "Set_ClaudeV2_Knee": "rbxassetid://130932286151595",
+    "Set_ClaudeV2_Shin": "rbxassetid://137006413128595",
+    "Set_ClaudeV2_Shoulder": "rbxassetid://129039522815653",
+    "Set_ClaudeV2_ShoulderCap": "rbxassetid://127765722454440",
+    "Set_ClaudeV2_Thigh": "rbxassetid://75999836932444"
+  },
+  "pieces": {
+    "Back": {
+      "mesh": "rbxassetid://75329023303470",
+      "size": [
+        2.0692,
+        1.3641,
+        0.8658
+      ],
+      "position": [
+        -0.0012,
+        1.2736,
+        0.8329
+      ]
+    },
+    "Boot_L": {
+      "mesh": "rbxassetid://115629409337865",
+      "size": [
+        1.0213,
+        0.4026,
+        2.3174
+      ],
+      "position": [
+        -1.0381,
+        -2.4387,
+        0.0229
+      ]
+    },
+    "Boot_R": {
+      "mesh": "rbxassetid://85352283274190",
+      "size": [
+        1.0213,
+        0.4026,
+        2.3174
+      ],
+      "position": [
+        1.0381,
+        -2.4387,
+        0.0229
+      ]
+    },
+    "Chest": {
+      "mesh": "rbxassetid://77119431088331",
+      "size": [
+        2.2756,
+        1.7619,
+        1.7525
+      ],
+      "position": [
+        -0.0046,
+        1.172,
+        -0.0761
+      ]
+    },
+    "Cloak": {
+      "mesh": "rbxassetid://126770712559566",
+      "size": [
+        1.8684,
+        2.4806,
+        0.4057
+      ],
+      "position": [
+        0.0,
+        0.6653,
+        1.2092
+      ]
+    },
+    "Forearm_L": {
+      "mesh": "rbxassetid://132325403519484",
+      "size": [
+        1.3187,
+        0.9251,
+        1.3778
+      ],
+      "position": [
+        -1.6924,
+        0.3588,
+        0.1226
+      ]
+    },
+    "Forearm_R": {
+      "mesh": "rbxassetid://75647614815195",
+      "size": [
+        1.3682,
+        0.9257,
+        1.3661
+      ],
+      "position": [
+        1.6791,
+        0.3566,
+        0.1274
+      ]
+    },
+    "Helmet": {
+      "mesh": "rbxassetid://101663747985330",
+      "size": [
+        0.8515,
+        0.7346,
+        0.915
+      ],
+      "position": [
+        0.0,
+        2.6939,
+        0.0037
+      ]
+    },
+    "Hip_L": {
+      "mesh": "rbxassetid://118963259700660",
+      "size": [
+        0.9259,
+        0.5963,
+        0.9559
+      ],
+      "position": [
+        -0.5855,
+        0.2255,
+        -0.2662
+      ]
+    },
+    "Hip_R": {
+      "mesh": "rbxassetid://115385282735821",
+      "size": [
+        0.9209,
+        0.5963,
+        0.9613
+      ],
+      "position": [
+        0.5835,
+        0.2255,
+        -0.2687
+      ]
+    },
+    "Knee_L": {
+      "mesh": "rbxassetid://119659000461000",
+      "size": [
+        1.1553,
+        0.5658,
+        0.6563
+      ],
+      "position": [
+        -1.0043,
+        -1.0337,
+        -0.1966
+      ]
+    },
+    "Knee_R": {
+      "mesh": "rbxassetid://120782196133679",
+      "size": [
+        1.1559,
+        0.5658,
+        0.6563
+      ],
+      "position": [
+        1.004,
+        -1.0337,
+        -0.1966
+      ]
+    },
+    "Shin_L": {
+      "mesh": "rbxassetid://106436739030029",
+      "size": [
+        1.0406,
+        0.7996,
+        1.1177
+      ],
+      "position": [
+        -0.897,
+        -2.016,
+        0.1675
+      ]
+    },
+    "Shin_R": {
+      "mesh": "rbxassetid://102589402688854",
+      "size": [
+        1.032,
+        0.8049,
+        1.1096
+      ],
+      "position": [
+        0.9043,
+        -2.0167,
+        0.1635
+      ]
+    },
+    "Shoulder_L": {
+      "mesh": "rbxassetid://86368679238382",
+      "size": [
+        1.4684,
+        1.8567,
+        1.8098
+      ],
+      "position": [
+        -1.2605,
+        1.4555,
+        0.1819
+      ]
+    },
+    "Shoulder_R": {
+      "mesh": "rbxassetid://137518150588992",
+      "size": [
+        1.4452,
+        1.8503,
+        1.7421
+      ],
+      "position": [
+        1.2665,
+        1.4533,
+        0.1732
+      ]
+    },
+    "ShoulderCap_L": {
+      "mesh": "rbxassetid://126648395817045",
+      "size": [
+        1.2571,
+        0.7851,
+        1.7816
+      ],
+      "position": [
+        -1.161,
+        2.0288,
+        0.176
+      ]
+    },
+    "ShoulderCap_R": {
+      "mesh": "rbxassetid://82178210487789",
+      "size": [
+        1.2249,
+        0.7658,
+        1.7228
+      ],
+      "position": [
+        1.1616,
+        2.0293,
+        0.1763
+      ]
+    },
+    "Thigh_L": {
+      "mesh": "rbxassetid://98877660127259",
+      "size": [
+        0.9711,
+        0.9126,
+        1.1036
+      ],
+      "position": [
+        -0.8708,
+        -0.425,
+        -0.1489
+      ]
+    },
+    "Thigh_R": {
+      "mesh": "rbxassetid://138351189819881",
+      "size": [
+        0.9897,
+        0.8939,
+        1.1051
+      ],
+      "position": [
+        0.8543,
+        -0.4103,
+        -0.1497
+      ]
+    }
+  },
+  "images": {
+    "Set_ClaudeV2_Mask_Full": "rbxassetid://136548059884891",
+    "Set_ClaudeV2_Mask_Seams": "rbxassetid://99857241948841",
+    "Set_ClaudeV2_emissive_mask": "rbxassetid://107118027531814",
+    "Set_ClaudeV2_metalness": "rbxassetid://134994071000594",
+    "Set_ClaudeV2_metalness_gold": "rbxassetid://77912587582610",
+    "Set_ClaudeV2_palette": "rbxassetid://96454304879683",
+    "Set_ClaudeV2_palette_gold": "rbxassetid://127593469702755",
+    "Set_ClaudeV2_roughness": "rbxassetid://118465469667377",
+    "tank_rod_color_plain": "rbxassetid://70413381146119",
+    "tank_rod_emissive_mask_plain": "rbxassetid://94381990387178"
+  },
+  "superseded": {
+    "Set_ClaudeV2_palette_gold": "rbxassetid://110534278209432"
+  },
+  "checks": "art/char/tank/armor_claude_v2/checks/*_gold_set* (2a006614); texcheck 3/3 PASS for the 4a63c005 images (PC operator)"
+}
