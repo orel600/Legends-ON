@@ -424,6 +424,36 @@ local Skills: { SkillDef } = {
 			Status = { Status = "Slowed", Seconds = 0.6 },
 		},
 	},
+	-- MG9 Rune Prison (coordinator 12-05: a 4th pickable Mage skill, in the Skills-screen pool next to
+	-- Gravity Well; no new button, kit A stays 5). No DANA numbers for MG9 in docs/concept: mirrors the
+	-- other L15 Mage skill (Gravity Well: cooldown 14, ~20 damage over its pulses, not guardable). Six
+	-- pulses on the sample's six rune strikes (MageFXData MG9 hits 1.0 -> 3.75 s), each re-roots.
+	{
+		Id = "ClassMagePrison",
+		Class = "Mage",
+		Level = 15,
+		DisplayName = "Rune Prison",
+		Icon = "🔷",
+		Description = "A cage of frost runes: monsters inside are rooted in place and chipped.",
+		Color = Color3.fromRGB(150, 220, 255),
+		Action = {
+			DisplayName = "Rune Prison",
+			Windup = 0.3,
+			Active = 0.05,
+			Recovery = 0.3,
+			Cooldown = 14,
+			Damage = 3, -- per pulse: 18 over 6 (Gravity Well: 4 x 5 = 20)
+			Range = 16,
+			MaxTargets = 8,
+			AreaPulses = { Range = 16, Radius = 6, Delay = 0.3, Pulses = 6, Interval = 0.55, ToNearest = true },
+			Guardable = false,
+			LockOn = false,
+			MoveSpeedMultiplier = 0.4,
+		},
+		Effects = {
+			Status = { Status = "Rooted", Seconds = 0.7 }, -- per pulse, so held for the prison's ~3 s
+		},
+	},
 	{
 		Id = "ClassMageMeteor",
 		Class = "Mage",

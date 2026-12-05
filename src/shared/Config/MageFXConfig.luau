@@ -41,9 +41,8 @@ local MageFXConfig = {
 		ClassMageMissiles = { Key = "MG6", Sync = 0.95, Target = "Hit" } :: Move,
 		ClassMageWell = { Key = "MG7", Sync = 0.75, SyncDelay = 0.3, Target = "Area", AfterRate = 0.7 } :: Move,
 		ClassMageMeteor = { Key = "MG8", Sync = 1.7, SyncDelay = 1.0, Target = "Area" } :: Move,
-		-- MG9 Rune Prison: rendered and wired, but no skill and no button (kit size A, docs/concept/
-		-- kit-size-per-class.md). Ready for kit B/C: give a skill this id and it plays.
-		ClassMagePrison = { Key = "MG9", Sync = 1.0, Target = "Aim" } :: Move,
+		-- MG9 Rune Prison: a pickable L15 skill (ClassSkillConfig, coordinator 12-05; kit A keeps 5 buttons)
+		ClassMagePrison = { Key = "MG9", Sync = 1.0, Target = "Area" } :: Move,
 	} :: { [string]: Move },
 
 	-- After the strike the effect plays at this pace (sample seconds per second). ARI's clips are 20%
