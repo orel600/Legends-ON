@@ -1,0 +1,2 @@
+RESULT {"mode": "check", "file": "Dagger_C_R.fbx", "object": "Dagger_C_R", "tris": 756, "dims": [1.46, 0.323, 2.79], "uv_maps": 1, "materials": ["Dagger_C"], "status": "PASS", "notes": []}
+RESULT {"mode": "check", "file": "Dagger_C_L.fbx", "object": "Dagger_C_L", "tris": 756, "dims": [1.46, 0.323, 2.79], "uv_maps": 1, "materials": ["Dagger_C"], "status": "PASS", "notes": []}
