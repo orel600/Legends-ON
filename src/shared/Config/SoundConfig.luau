@@ -284,6 +284,10 @@ local SoundConfig = {
 		{ Pattern = "^ClassArcher", Sound = "ArrowRelease", AtStrike = true },
 		{ Pattern = "^ClassMage", Sound = "MageCast", AtStrike = false },
 		{ Pattern = "^ClassAssassin", Sound = "Swing", AtStrike = true },
+		-- The assassin's basic stabs and backstab had NO whoosh while AssassinFX is off (Asta 3, 5.12).
+		-- AssassinFX.owns() still takes them first once it is switched on.
+		{ Pattern = "^AssassinStab%d+$", Sound = "Swing", AtStrike = true },
+		{ Pattern = "^AssassinBackstab$", Sound = "Swing", AtStrike = true },
 		{ Pattern = "^WarriorCombo%d+$", Sound = "Swing", FinisherSound = "Thunder", AtStrike = true },
 		{ Pattern = "^WarriorSpecial$", Sound = "Zap", AtStrike = true },
 		{ Pattern = "^WarriorCharge$", Sound = "Zap", AtStrike = true },
