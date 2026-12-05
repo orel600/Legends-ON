@@ -108,7 +108,13 @@ local MageRunesData: { Phrase } = {
 		},
 		Layers = {
 			caster_side = {
-				Images = { "", "", "", "", "" },
+				Images = {
+					"rbxassetid://113101311139409",
+					"rbxassetid://79830148219579",
+					"rbxassetid://111894700037464",
+					"rbxassetid://85046151355165",
+					"rbxassetid://87139743297154",
+				},
 				CellW = 288,
 				CellH = 167,
 				Cols = 3,
@@ -122,7 +128,7 @@ local MageRunesData: { Phrase } = {
 				Part = "caster",
 			},
 			caster_ground = {
-				Images = { "", "" },
+				Images = { "rbxassetid://117731732451909", "rbxassetid://135837543309656" },
 				CellW = 167,
 				CellH = 287,
 				Cols = 6,
@@ -228,7 +234,13 @@ local MageRunesData: { Phrase } = {
 		},
 		Layers = {
 			caster_side = {
-				Images = { "", "", "", "", "" },
+				Images = {
+					"rbxassetid://129196317853524",
+					"rbxassetid://119142138603804",
+					"rbxassetid://86865164653137",
+					"rbxassetid://138065607060570",
+					"rbxassetid://83459673053298",
+				},
 				CellW = 288,
 				CellH = 167,
 				Cols = 3,
@@ -242,7 +254,7 @@ local MageRunesData: { Phrase } = {
 				Part = "caster",
 			},
 			caster_ground = {
-				Images = { "", "" },
+				Images = { "rbxassetid://111123781405044", "rbxassetid://105414490428081" },
 				CellW = 165,
 				CellH = 291,
 				Cols = 6,
@@ -348,7 +360,13 @@ local MageRunesData: { Phrase } = {
 		},
 		Layers = {
 			caster_side = {
-				Images = { "", "", "", "", "" },
+				Images = {
+					"rbxassetid://117461290994405",
+					"rbxassetid://137445852477586",
+					"rbxassetid://115136627950127",
+					"rbxassetid://107592865035503",
+					"rbxassetid://80211175813395",
+				},
 				CellW = 257,
 				CellH = 168,
 				Cols = 3,
@@ -362,7 +380,7 @@ local MageRunesData: { Phrase } = {
 				Part = "caster",
 			},
 			caster_ground = {
-				Images = { "", "" },
+				Images = { "rbxassetid://132930399989347", "rbxassetid://127294796167476" },
 				CellW = 166,
 				CellH = 288,
 				Cols = 6,
@@ -468,7 +486,12 @@ local MageRunesData: { Phrase } = {
 		},
 		Layers = {
 			caster_side = {
-				Images = { "", "", "", "" },
+				Images = {
+					"rbxassetid://101099080500547",
+					"rbxassetid://72073517994201",
+					"rbxassetid://125944604069824",
+					"rbxassetid://70571956295786",
+				},
 				CellW = 255,
 				CellH = 170,
 				Cols = 4,
@@ -482,7 +505,7 @@ local MageRunesData: { Phrase } = {
 				Part = "caster",
 			},
 			caster_ground = {
-				Images = { "", "" },
+				Images = { "rbxassetid://136663171180440", "rbxassetid://114379987047152" },
 				CellW = 167,
 				CellH = 287,
 				Cols = 6,
@@ -588,7 +611,12 @@ local MageRunesData: { Phrase } = {
 		},
 		Layers = {
 			caster_side = {
-				Images = { "", "", "", "" },
+				Images = {
+					"rbxassetid://129134482126461",
+					"rbxassetid://132917451122650",
+					"rbxassetid://86462377315548",
+					"rbxassetid://107505206930955",
+				},
 				CellW = 254,
 				CellH = 170,
 				Cols = 4,
@@ -602,7 +630,7 @@ local MageRunesData: { Phrase } = {
 				Part = "caster",
 			},
 			caster_ground = {
-				Images = { "", "" },
+				Images = { "rbxassetid://92545156877061", "rbxassetid://105011783588620" },
 				CellW = 168,
 				CellH = 316,
 				Cols = 6,
@@ -708,7 +736,13 @@ local MageRunesData: { Phrase } = {
 		},
 		Layers = {
 			caster_side = {
-				Images = { "", "", "", "", "" },
+				Images = {
+					"rbxassetid://133482359384172",
+					"rbxassetid://123710978103143",
+					"rbxassetid://79420897607159",
+					"rbxassetid://83832122712424",
+					"rbxassetid://84439054196772",
+				},
 				CellW = 257,
 				CellH = 168,
 				Cols = 3,
@@ -722,7 +756,7 @@ local MageRunesData: { Phrase } = {
 				Part = "caster",
 			},
 			caster_ground = {
-				Images = { "", "" },
+				Images = { "rbxassetid://111068362210584", "rbxassetid://118919576352143" },
 				CellW = 147,
 				CellH = 326,
 				Cols = 6,
@@ -828,7 +862,12 @@ local MageRunesData: { Phrase } = {
 		},
 		Layers = {
 			caster_side = {
-				Images = { "", "", "", "" },
+				Images = {
+					"rbxassetid://87925054448498",
+					"rbxassetid://138310969399082",
+					"rbxassetid://105783149002024",
+					"rbxassetid://77738172539343",
+				},
 				CellW = 255,
 				CellH = 170,
 				Cols = 4,
@@ -842,7 +881,7 @@ local MageRunesData: { Phrase } = {
 				Part = "caster",
 			},
 			caster_ground = {
-				Images = { "", "" },
+				Images = { "rbxassetid://114803043832076", "rbxassetid://123625412252678" },
 				CellW = 147,
 				CellH = 327,
 				Cols = 6,
@@ -948,7 +987,13 @@ local MageRunesData: { Phrase } = {
 		},
 		Layers = {
 			caster_side = {
-				Images = { "", "", "", "", "" },
+				Images = {
+					"rbxassetid://84459441506304",
+					"rbxassetid://87471848350815",
+					"rbxassetid://135722077997630",
+					"rbxassetid://139541500621239",
+					"rbxassetid://113721133998664",
+				},
 				CellW = 257,
 				CellH = 168,
 				Cols = 3,
@@ -962,7 +1007,7 @@ local MageRunesData: { Phrase } = {
 				Part = "caster",
 			},
 			caster_ground = {
-				Images = { "", "" },
+				Images = { "rbxassetid://121740886083334", "rbxassetid://71323388117072" },
 				CellW = 167,
 				CellH = 288,
 				Cols = 6,
@@ -1068,7 +1113,12 @@ local MageRunesData: { Phrase } = {
 		},
 		Layers = {
 			caster_side = {
-				Images = { "", "", "", "" },
+				Images = {
+					"rbxassetid://134455741472242",
+					"rbxassetid://101837585625145",
+					"rbxassetid://138988482407747",
+					"rbxassetid://115749565318080",
+				},
 				CellW = 256,
 				CellH = 169,
 				Cols = 4,
@@ -1082,7 +1132,7 @@ local MageRunesData: { Phrase } = {
 				Part = "caster",
 			},
 			caster_ground = {
-				Images = { "", "" },
+				Images = { "rbxassetid://97209679323352", "rbxassetid://107597825736567" },
 				CellW = 170,
 				CellH = 312,
 				Cols = 6,
@@ -1188,7 +1238,13 @@ local MageRunesData: { Phrase } = {
 		},
 		Layers = {
 			caster_side = {
-				Images = { "", "", "", "", "" },
+				Images = {
+					"rbxassetid://140206081119659",
+					"rbxassetid://74987562107310",
+					"rbxassetid://130157888550488",
+					"rbxassetid://88613750191337",
+					"rbxassetid://109572130521412",
+				},
 				CellW = 258,
 				CellH = 168,
 				Cols = 3,
@@ -1202,7 +1258,7 @@ local MageRunesData: { Phrase } = {
 				Part = "caster",
 			},
 			caster_ground = {
-				Images = { "", "" },
+				Images = { "rbxassetid://129108527093325", "rbxassetid://117144656930161" },
 				CellW = 164,
 				CellH = 292,
 				Cols = 6,
@@ -1308,7 +1364,13 @@ local MageRunesData: { Phrase } = {
 		},
 		Layers = {
 			caster_side = {
-				Images = { "", "", "", "", "" },
+				Images = {
+					"rbxassetid://98053991279134",
+					"rbxassetid://122901403961294",
+					"rbxassetid://98649908255846",
+					"rbxassetid://88911476145653",
+					"rbxassetid://71054605291715",
+				},
 				CellW = 259,
 				CellH = 167,
 				Cols = 3,
@@ -1322,7 +1384,7 @@ local MageRunesData: { Phrase } = {
 				Part = "caster",
 			},
 			caster_ground = {
-				Images = { "", "" },
+				Images = { "rbxassetid://111348610068187", "rbxassetid://132642647008786" },
 				CellW = 159,
 				CellH = 336,
 				Cols = 6,
@@ -1428,7 +1490,13 @@ local MageRunesData: { Phrase } = {
 		},
 		Layers = {
 			caster_side = {
-				Images = { "", "", "", "", "" },
+				Images = {
+					"rbxassetid://75257575304418",
+					"rbxassetid://131000240464088",
+					"rbxassetid://125490415338664",
+					"rbxassetid://115317676338052",
+					"rbxassetid://115412543686507",
+				},
 				CellW = 263,
 				CellH = 165,
 				Cols = 3,
@@ -1442,7 +1510,7 @@ local MageRunesData: { Phrase } = {
 				Part = "caster",
 			},
 			caster_ground = {
-				Images = { "", "" },
+				Images = { "rbxassetid://126537393452002", "rbxassetid://111172349616333" },
 				CellW = 164,
 				CellH = 292,
 				Cols = 6,
@@ -1548,7 +1616,13 @@ local MageRunesData: { Phrase } = {
 		},
 		Layers = {
 			caster_side = {
-				Images = { "", "", "", "", "" },
+				Images = {
+					"rbxassetid://128927461404170",
+					"rbxassetid://103548216216885",
+					"rbxassetid://124224806818028",
+					"rbxassetid://83794340520338",
+					"rbxassetid://120310324071901",
+				},
 				CellW = 261,
 				CellH = 166,
 				Cols = 3,
@@ -1562,7 +1636,7 @@ local MageRunesData: { Phrase } = {
 				Part = "caster",
 			},
 			caster_ground = {
-				Images = { "", "" },
+				Images = { "rbxassetid://72680274472070", "rbxassetid://89686182115415" },
 				CellW = 144,
 				CellH = 333,
 				Cols = 7,
@@ -1668,7 +1742,13 @@ local MageRunesData: { Phrase } = {
 		},
 		Layers = {
 			caster_side = {
-				Images = { "", "", "", "", "" },
+				Images = {
+					"rbxassetid://87202924831549",
+					"rbxassetid://70747215958743",
+					"rbxassetid://103376164223839",
+					"rbxassetid://71185795496843",
+					"rbxassetid://120501570410549",
+				},
 				CellW = 258,
 				CellH = 167,
 				Cols = 3,
@@ -1682,7 +1762,7 @@ local MageRunesData: { Phrase } = {
 				Part = "caster",
 			},
 			caster_ground = {
-				Images = { "", "" },
+				Images = { "rbxassetid://135487394309245", "rbxassetid://103784636301002" },
 				CellW = 169,
 				CellH = 284,
 				Cols = 6,
