@@ -602,12 +602,17 @@ local function sampleClip(cast: Cast): AnimationTrack?
 		return cast.bodyClip
 	end
 	local track = cast.track
-	local id = Cfg.Clip.Ids[cast.key]
-	if not track or not id or id == 0 or #cast.data.Root == 0 then
+	if not track or #cast.data.Root == 0 then
 		return nil
 	end
+	-- ARI's clip for this move: CharacterAnimator names each Animation after its clip (AnimationConfig
+	-- AssetIds key, also for Studio's local KeyframeSequences, whose ids are temporary)
+	local clipName = `{Cfg.Clip.Prefix}{cast.key}`
 	local anim = track.Animation
-	if not anim or string.match(anim.AnimationId, "%d+$") ~= tostring(id) then
+	local id = AnimationConfig.AssetIds[clipName]
+	local byName = anim ~= nil and anim.Name == clipName
+	local byId = anim ~= nil and id ~= nil and string.match(anim.AnimationId, "%d+$") == tostring(id)
+	if not (byName or byId) then
 		return nil
 	end
 	cast.bodyClip = track

@@ -90,23 +90,16 @@ local MageFXConfig = {
 		PlainR15 = false,
 	},
 	-- ARI's natural-pass clips (art/char/sample_moves, 20% slower than the sample, Hit markers on every
-	-- strike; ids from its anim-ids.json). When one of them plays the move, it carries the body (turns,
+	-- strike; ids in AnimationConfig.AssetIds). When one of them plays the move, it carries the body (turns,
 	-- lift, crouch) and MageFX only adds its root path (MageFXData Root, from root/<clip>.json, at the
 	-- clip's own time: the local player's HumanoidRootPart is moved along it) and its hide frames (MG5).
 	-- Until a clip is wired to the action, the sample motion above runs on the visual instead.
 	Clip = {
 		MoveRoot = true,
 		RootScale = 1,
-		Ids = {
-			MG1 = 88846120898515,
-			MG2 = 118863555577922,
-			MG3 = 98548010326557,
-			MG4 = 83717105504939,
-			MG5 = 91420478750953,
-			MG6 = 72596774343600,
-			MG7 = 103349535010463,
-			MG8 = 106966609970581,
-		} :: { [string]: number },
+		-- the clip is AnimationConfig.AssetIds[Prefix .. "MGn"] (matched by the Animation's name or id; the
+		-- ids live only there, so a re-export never leaves a stale copy here)
+		Prefix = "Mage_",
 	},
 	-- Afterimages: white ghosts of the real character (motion.js ghosts, pl.core) every Spacing seconds.
 	Ghosts = { Enabled = true, Spacing = 0.04, Gain = 1.4, Fade = 0.2, Color = Color3.new(1, 1, 1) },
