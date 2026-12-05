@@ -1,0 +1,4 @@
+[
+ {"name": "WB_Finisher", "cls": "warrior", "move": "WB", "style": "B", "look": 2, "t0": 1.05, "t1": 2.7, "anchor": [2.0, 2.6, 0], "feet": [-2.2, 0, 0], "mirror": true, "maxSheets": 4, "pass": "air"},
+ {"name": "WB_FinisherGround", "cls": "warrior", "move": "WB", "style": "B", "look": 2, "t0": 1.05, "t1": 2.7, "anchor": [1.4, 0, 0], "feet": [1.4, 0, 0], "cam": [[1.4, 30, 0.01], [1.4, 0, 0]], "maxSheets": 4, "pass": "ground"}
+]

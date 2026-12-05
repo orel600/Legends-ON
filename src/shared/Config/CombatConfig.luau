@@ -60,6 +60,12 @@ export type MovementDef = {
 	Duration: number, -- seconds; keep Windup >= Duration
 	Height: number, -- arc height for Leap, 0 for Dash
 	StartDelay: number?, -- seconds into the windup before the move starts (e.g. a charger's telegraph)
+	-- Leap only: the arc's shape, height * (1 - |2a - 1| ^ Hang). 2 = a plain parabola (default);
+	-- higher = a flatter top (hang time) and a faster drop into the landing.
+	Hang: number?,
+	-- How far short of a combatant on the path the move stops (CombatConfig Movement.CombatantPadding
+	-- when nil). Negative = the landing reaches past the first contact, onto the target (Titan Slam).
+	CombatantPadding: number?,
 	Direction: ("Aim" | "Backward")?, -- Backward = away from where the user faces (the archer's escape)
 	ToTarget: boolean?, -- go to where the lock-on target stood when the action STARTED (baitable), capped at Distance
 }
@@ -92,6 +98,11 @@ export type GrabDef = {
 	ReleaseRecovery: number, -- holder's recovery after a release
 	MaxCarryDistance: number, -- the held target never moves further than this from where it was grabbed
 	LiftHeight: number, -- studs above its standing height while held (0 = on the ground)
+	PullDelay: number?, -- pull only: the target hangs on the hook this long before the yank starts
+	PullArc: number?, -- pull only: studs the target rises mid-pull (sin arc), 0/nil = flat
+	-- pull only: the yank's ease-in power (alpha ^ this: it starts slow and slams in); nil = ease in-out
+	PullEasePower: number?,
+	LiftSeconds: number?, -- pull only: after the pull, rises to LiftHeight over this long (nil = at once)
 }
 
 export type HookDef = {
@@ -167,6 +178,9 @@ export type ActionDef = {
 	ColdArea: boolean?, -- mage: at Active start the cold burst (slows; Staggered -> Frozen)
 	Collapse: boolean?, -- mage: at Active start the Collapse ring (MageService.collapse)
 	TrailSlow: boolean?, -- mage blink B: a slowing burst where the user left
+	-- archer escape (picked AR5 "starfall"): a trap left where the user took off; after Delay it erupts:
+	-- Damage + Rooted for RootSeconds on every enemy within Radius
+	Trap: { Delay: number, Radius: number, Damage: number, RootSeconds: number }?,
 	OriginOffset: Vector3?, -- where the hit shape / range start, in the user's aim-facing frame (right, up, -forward)
 	TellSeconds: number?, -- client tell length when it differs from Windup (e.g. a leap: tell, then flight)
 	RepositionBehind: number?, -- assassin 1.1B: after the hit, the server moves the user this far behind the target
@@ -203,6 +217,7 @@ local CombatConfig = {
 	-- Idle | Windup | Active | Recovery | Charging | Guarding | Grabbing | Grabbed | Reviving
 	-- | Stunned | KnockedDown | Downed | Dead, on every combatant model.
 	ActionStateAttribute = "ActionState",
+	ChargeActionAttribute = "ChargeAction", -- the action being charged (set at each charge start)
 	-- Cooldown_<ActionId> = server time (workspace:GetServerTimeNow()) when the action is ready again.
 	CooldownAttributePrefix = "Cooldown_",
 	GrabbedByAttribute = "GrabbedBy", -- name of the holder while Grabbed

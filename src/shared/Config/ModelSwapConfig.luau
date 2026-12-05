@@ -32,6 +32,19 @@ export type WeaponEntry = {
 	-- hand weapons on a RIGGED visual: an extra turn after GripCorrectionDegrees at the grip
 	-- (rest = grip * correction * this). nil = none. The static path never reads it.
 	RigGripRotationDegrees: Vector3?,
+	-- hand weapons on a RIGGED visual: a shift of the weapon in its own gripped frame (studs, Y along
+	-- the blade) so the hand sits mid-handle. nil = none.
+	RigGripOffset: Vector3?,
+	-- hand weapons on a RIGGED visual: a shift of the grip point itself in the grip attachment's frame,
+	-- before any turn (rest = grip * this * turn * RigGripOffset), so the handle runs through the palm
+	-- instead of the wrist. nil = none.
+	RigGripPalmOffset: Vector3?,
+	-- a RIGGED hero's carry hold between attacks (a swinging weapon only, client side): the turn used
+	-- in place of RigGripRotationDegrees at rest, idle and running; the attack clips still swing it in
+	-- RigGripRotationDegrees (they were authored for it), blended in and out. nil = one hold.
+	RigCarryRotationDegrees: Vector3?,
+	-- the carry hold while running (AnimationConfig.RigCarryRunSpeed and up); nil = RigCarryRotationDegrees
+	RigCarryRunRotationDegrees: Vector3?,
 	-- hand weapons on the PLAIN R15 hand (no swapped model, e.g. a Rojo-built test place): the turn at
 	-- the hand's grip attachment instead of GripCorrectionDegrees. (90, 0, 0) = +Y straight up along the
 	-- hanging arm (through the shoulder); 0 = straight ahead; 45 = ahead and up. nil = the correction.
@@ -91,6 +104,14 @@ local ModelSwapConfig = {
 	} :: { [string]: boolean },
 	-- With a kit's flag on, its rig template is looked up under this name (static one = the fallback);
 	-- not listed = the kit's usual CharacterModelNames entry.
+	-- Under the benchmark look (workspace "BenchmarkLook", BenchmarkLookConfig) at SPAWN: the class's body
+	-- comes from this rig template instead (ServerStorage.Models.Characters.<Name>); when the place does
+	-- not have it, the server loads Asset (InsertService, group-owned places only) once and keeps it there.
+	-- A body change needs a respawn (the visual is built at spawn); the maps, rim, set and VFX flip live.
+	BenchmarkRigs = {
+		Warrior = { Name = "SwordFighterRigBenchA", Asset = 89193685781668 }, -- char_warrior_rig_benchA
+	} :: { [string]: { Name: string, Asset: number } },
+	BenchmarkRigAttribute = "BenchmarkRig", -- on a visual built from a BenchmarkRigs template
 	RiggedModelNames = { -- the static name + "Rig" (ARI's renders, MAX 17.11)
 		Tank = "TankRig",
 		Warrior = "SwordFighterRig",
@@ -98,6 +119,17 @@ local ModelSwapConfig = {
 		Mage = "MageRig",
 		Assassin = "AssassinRig",
 	} :: { [string]: string },
+	-- A blob shadow under every hero body (client HeroShadow; phones draw no real shadows at low
+	-- quality, so heroes looked like they floated: Nir 4.12). Discs in studs; transparency at the ground.
+	HeroShadow = {
+		Enabled = true,
+		CoreDiameter = 2.4,
+		CoreTransparency = 0.55, -- reads ~0.65 standing (fade by root height)
+		RimDiameter = 3.4,
+		RimTransparency = 0.82,
+		MaxDrop = 12, -- studs below the root: fades out over this (a jump), none beyond
+		MaxDistance = 150, -- studs from the camera
+	},
 	RiggedAnimateMaxDistance = 120, -- studs from the camera; farther rigged visuals stop animating
 	-- false (MAX 17.11): a rigged template is NOT rescaled (ARI's studs export is already the right
 	-- size); it is only turned and set on the avatar's feet. true = fit to CharacterHeight like statics.
@@ -173,6 +205,16 @@ local ModelSwapConfig = {
 				-- Rigged rest grip (Orel yes 19.11, ARI measured in Studio on SwordFighterRig): blade forward
 				-- and 45 deg down, edges front / back; the attack clips are authored for it.
 				RigGripRotationDegrees = Vector3.new(44.59, -90, 0),
+				-- Nir 4.12 ("he holds the sword really weird"): at rest that grip laid the handle along the
+				-- outside of the forearm, blade 44 deg DOWN. Asta 3's study (sword-grip-compare.jpg, option 3):
+				-- a "ready" carry hold at rest and running (blade forward, ~35 deg up at idle), the attack grip
+				-- above only while a clip swings, 0.1 s blends; the hand moved off the guard to mid-handle.
+				-- Asta 3 (cb29011, measured on the hand mesh): the palm 0.35 forward of the wrist grip; the
+				-- hand centre then sits 0.06 off the handle axis at idle, 0.01 running (was 0.56).
+				RigGripPalmOffset = Vector3.new(0.048, -0.35, 0.07), -- (in the grip attachment frame)
+				RigGripOffset = Vector3.new(0, 0.25, 0),
+				RigCarryRotationDegrees = Vector3.new(41.6, 17.9, -77.9),
+				RigCarryRunRotationDegrees = Vector3.new(44.6, 55.7, -70.5), -- Asta 3: 25 deg up, straight ahead
 				R15GripRotationDegrees = Vector3.zero, -- plain R15: blade out of the fist along the thumb (HeroPoseConfig)
 				Swing = true,
 			},

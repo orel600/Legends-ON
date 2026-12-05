@@ -91,6 +91,19 @@ local UiConfig = {
 		TileBase = Color3.fromRGB(24, 24, 30), -- near-black slate so the item art pops (reviewer 2.12)
 		TileGlow = 0.2, -- 0..1: rarity tint in the dark slot (0.55 hid gold gear; the rim + gem carry the rarity)
 		NeonDarken = 0.25, -- Neon parts in pictures become metal this much darker (Neon is flat in a ViewportFrame)
+		-- Thread "Make the game's icons look great" (4.12, Asta's 667 captures): gold items vanished on the
+		-- gold Legendary wells and dark Epic pieces on the purple ones. A dark round plate behind each
+		-- picture, a brighter light and bigger weapons fix the contrast.
+		PlateTransparency = 0.3, -- dark disc behind the item (TileBase colour); 1 = off
+		PlateSize = 0.86, -- of the tile
+		-- Dark pieces (Epic purple shields, black blades) sank into the dark plate (Asta, b0fb08d): those
+		-- wells get a lighter, cool grey plate instead. 0 = TileBase, 1 = PlateLight.
+		PlateLight = Color3.fromRGB(150, 146, 162),
+		PlateLift = { Epic = 0.55, Rare = 0.25 } :: { [string]: number },
+		IconAmbient = Color3.fromRGB(190, 182, 170), -- was 150,140,128: dark pieces read as black
+		IconLight = Color3.fromRGB(255, 248, 232),
+		WeaponFill = 0.92, -- was 0.78: weapons read as thin sticks
+		ItemFill = 0.9,
 	},
 
 	PromptCards = {
@@ -128,6 +141,10 @@ local UiConfig = {
 		TutorialMaxWidth = 300,
 		MaxQueued = 3, -- Asta 3.12 (20 notices in 24 s): past this many waiting, the oldest is dropped
 		BusySeconds = 1.8, -- each notice's time on screen while more are waiting (else 4 s)
+		-- "calm" notices (Welcome back): shown once no menu, Daily Reward card or story line has been up
+		-- for this long (PR 238 check: the daily card covered it, and it sat right under Maren's line)
+		CalmClearSeconds = 2.5,
+		CalmMaxWaitSeconds = 120, -- never held longer than this
 	},
 
 	-- Every HUD ScreenGui gets a UIScale: screen short side / ReferenceShortSide, clamped, times the

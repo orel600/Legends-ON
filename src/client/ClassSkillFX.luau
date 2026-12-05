@@ -2,7 +2,7 @@
 -- Class skill looks (Gauche 4). Client only, purely cosmetic; the server decides every hit.
 -- Kat's phone rules: each skill reads differently (shape, not just colour), impacts are short and
 -- small (no ground disc wider than ClassSkillConfig.Fx.MaxGroundStuds), statuses keep their own
--- colour (exposed orange, marked red, poison green, shield pale blue, fury red), no screen flashes.
+-- colour (exposed orange, marked red, poison green, fury red; the shield is TankFX's), no screen flashes.
 --   Casts: from "AttackStarted" (timed to the skill's windup) and "SkillFx" Class* events.
 --   Marks on monsters / heroes: from server attributes (ExposedUntil, HunterMarked, PoisonStacks,
 --   SkillShield, SkillBuffUntil, SkillAmbushUntil).
@@ -21,6 +21,8 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local WarriorFX = require(script.Parent.VFX.WarriorFX)
 local TankFX = require(script.Parent.VFX.TankFX)
 local AssassinFX = require(script.Parent.VFX.AssassinFX)
+local ArcherFX = require(script.Parent.VFX.ArcherFX)
+local MageFX = require(script.Parent.VFX.MageFX)
 
 local Fx = ClassSkillConfig.Fx
 local SPARK = "rbxasset://textures/particles/sparkles_main.dds"
@@ -671,7 +673,6 @@ type Marks = {
 	exposed: ParticleEmitter?,
 	poison: ParticleEmitter?,
 	ring: Part?,
-	shield: Part?,
 	fury: ParticleEmitter?,
 	furyLight: PointLight?,
 	ambush: ParticleEmitter?,
@@ -759,7 +760,7 @@ local function update(model: Model)
 		m.poison.Rate = if venomLook then AssassinFX.poisonRate(stacks :: number) else 4 * (stacks :: number)
 	end
 	-- Hunter's Mark: a red ring over its head (drawn every frame in start()).
-	local marked = model:GetAttribute(ClassSkillConfig.MarkedAttribute) == true
+	local marked = model:GetAttribute(ClassSkillConfig.MarkedAttribute) == true and not ArcherFX.drawsMarks()
 	if marked and not m.ring then
 		local r = part(Vector3.new(0.2, 3.2, 3.2), CFrame.new(), Fx.MarkColor, 0.15, Enum.PartType.Cylinder)
 		r.Material = Enum.Material.Neon
@@ -768,23 +769,8 @@ local function update(model: Model)
 		fadeAway(m.ring, 0.2)
 		m.ring = nil
 	end
-	-- Shield (heroes): a pale bubble that thins as it soaks damage.
-	local shield = model:GetAttribute(ClassSkillConfig.ShieldAttribute)
-	local shieldMax = model:GetAttribute(ClassSkillConfig.ShieldAttribute .. "Max")
-	if type(shield) == "number" and shield > 0 then
-		if not m.shield then
-			local s = part(Vector3.one * 7, CFrame.new(), Fx.ShieldColor, 0.55, Enum.PartType.Ball)
-			s.Material = Enum.Material.ForceField
-			m.shield = s
-		end
-		local share = if type(shieldMax) == "number" and shieldMax > 0 then shield / shieldMax else 1
-		(m.shield :: Part).Transparency = 0.85 - 0.35 * share
-	elseif m.shield then
-		local s = m.shield
-		m.shield = nil
-		burst(s.Position, { color = Fx.ShieldColor, count = 16, speed = NumberRange.new(6, 12), life = 0.4 })
-		fadeAway(s, 0.2, { Size = Vector3.one * 8 })
-	end
+	-- Shield (Iron Bulwark): no bubble here (Orel 12-04, no old VFX). TankFX holds the picked TN7 look
+	-- (rune circle + pillars) around every shielded hero for as long as the shield lasts.
 	-- Fury (Battle Cry) and Ambush (Shadow Step) on heroes.
 	local furyUntil = model:GetAttribute(ClassSkillConfig.BuffAttribute)
 	local fury = type(furyUntil) == "number" and furyUntil > serverNow()
@@ -838,9 +824,6 @@ local function forget(model: Model)
 	end
 	if m.ring then
 		m.ring:Destroy()
-	end
-	if m.shield then
-		m.shield:Destroy()
 	end
 end
 
@@ -898,14 +881,11 @@ function ClassSkillFX.start()
 	RunService.Heartbeat:Connect(function(dt: number)
 		local t = os.clock()
 		for model, m in marks do
-			local root = if m.ring or m.shield then rootOf(model) else nil
+			local root = if m.ring then rootOf(model) else nil
 			if root then
 				if m.ring then
 					m.ring.CFrame = CFrame.new(root.Position + Vector3.yAxis * m.height)
 						* CFrame.Angles(0, t * 2.5, math.rad(90))
-				end
-				if m.shield then
-					m.shield.CFrame = CFrame.new(root.Position)
 				end
 			end
 		end
@@ -934,6 +914,8 @@ function ClassSkillFX.start()
 				and not WarriorFX.owns(attacker, payload.actionId) -- the rebuilt Warrior skills (WarriorFX)
 				and not TankFX.owns(attacker, payload.actionId) -- the Tank's style-C skills (TankFX)
 				and not AssassinFX.owns(attacker, payload.actionId) -- the Assassin's AS5-AS7 (AssassinFX)
+				and not ArcherFX.owns(attacker, payload.actionId) -- the Archer's starfall skills (ArcherFX)
+				and not MageFX.owns(attacker, payload.actionId) -- the Mage's picked skills (MageFX)
 			then
 				local aim = if typeof(payload.aim) == "Vector3" then payload.aim else nil
 				local target = if typeof(payload.target) == "Instance" and payload.target:IsA("Model")
@@ -947,10 +929,15 @@ function ClassSkillFX.start()
 			return
 		end
 		local k = payload.kind
-		if k == "ClassArea" and type(payload.id) == "string" and typeof(payload.at) == "Vector3" then
+		if
+			k == "ClassArea"
+			and type(payload.id) == "string"
+			and typeof(payload.at) == "Vector3"
+			and not MageFX.owns(payload.attacker, payload.id) -- MageFX draws the Mage's areas
+		then
 			local handler = areaHandlers[payload.id]
 			local def = skillDef(payload.id)
-			if handler and def then
+			if handler and def and not ArcherFX.owns(payload.attacker, payload.id) then
 				handler(
 					payload.at,
 					if type(payload.radius) == "number" then payload.radius else 6,
@@ -968,6 +955,8 @@ function ClassSkillFX.start()
 				payload.at + Vector3.yAxis,
 				{ color = Fx.BuffColor, count = 24, speed = NumberRange.new(10, 18), life = 0.45 }
 			)
+		elseif ArcherFX.drawsMarks() and (k == "ClassMark" or k == "ClassMarkJump") then
+			return -- ArcherFX draws the Hunter's Mark (AR7)
 		elseif k == "ClassMark" and typeof(payload.target) == "Instance" and payload.target:IsA("Model") then
 			local root = rootOf(payload.target)
 			if root then

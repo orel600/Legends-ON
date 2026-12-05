@@ -51,6 +51,29 @@
       }
     },
 
+    "ServerStorage": {
+      "$className": "ServerStorage",
+      "$ignoreUnknownInstances": true,
+      "ArmorSetTemplates": {
+        "$className": "Folder",
+        "Stormguard": {
+          "$path": "assets/models/ArmorSets/Stormguard.rbxmx"
+        }
+      },
+      "Models": {
+        "$className": "Folder",
+        "$ignoreUnknownInstances": true,
+        "Surfaces": {
+          "$path": "assets/models/Surfaces",
+          "$ignoreUnknownInstances": true
+        },
+        "Characters": {
+          "$path": "assets/models/Characters",
+          "$ignoreUnknownInstances": true
+        }
+      }
+    },
+
     "StarterPlayer": {
       "$properties": {
         "CharacterUseJumpPower": true,

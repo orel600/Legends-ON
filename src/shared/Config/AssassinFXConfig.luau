@@ -10,7 +10,7 @@
 export type Wrap = { Main: Color3, Hot: Color3, Core: Color3 }
 
 local AssassinFXConfig = {
-	Enabled = true,
+	Enabled = true, -- on for the 1:1 gate test on this branch; main keeps it off until it passes (MAX 12-05)
 
 	-- Colourway -> live colours (blade trails, tip glints). The sheets are recorded in crimson, the
 	-- picked set; another colourway keeps the crimson sheets until it is recorded too.

@@ -29,6 +29,8 @@ local CrystalStaffBuilder = require(Services.CrystalStaffBuilder)
 local GearIcons = require(Services.GearIcons)
 local TwinHooksBuilder = require(Services.TwinHooksBuilder)
 local ModelSwap = require(Services.ModelSwap)
+local ArmorMount = require(Services.ArmorMount)
+local BenchmarkWeapon = require(Services.BenchmarkWeapon)
 local ProjectileService = require(Services.ProjectileService)
 local MageService = require(Services.MageService)
 local ArenaService = require(Services.ArenaService)
@@ -172,6 +174,8 @@ startService("KitService", KitService.start)
 startService("FeatService", FeatService.start) -- achievements + secrets (+ Roblox badges); hooks only, registers onLoaded
 startService("StudioTestHooks", StudioTestHooks.start) -- Studio only: workspace Test_* attributes drive errands / tutorial / boss / class picker
 startService("ModelSwap", ModelSwap.start)
+startService("ArmorMount", ArmorMount.start) -- the benchmark A/B switch re-dresses the Warrior live
+startService("BenchmarkWeapon", BenchmarkWeapon.start) -- the benchmark look recolours the kit weapon live
 startService("GrabService", GrabService.start)
 startService("DownedService", DownedService.start)
 startService("MovementService", MovementService.start)
