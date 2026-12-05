@@ -106,8 +106,24 @@ local function newPatch(
 	along: Vector3,
 	length: number,
 	width: number,
-	transparency: number
+	kind: ContactShadowConfig.Kind,
+	material: Enum.Material,
+	round: boolean
 )
+	-- Nir 5.12: on bright snow and dark lava rock the normal patch hardly showed. There the patch is
+	-- darker and wider, and a pine's patch reaches out past its lowest needles (they hid the old one).
+	local transparency = kind.Transparency
+	local boost = (Cfg.GroundBoost :: any)[material.Name]
+	if boost then
+		transparency *= boost.Darken
+		width *= boost.Grow
+		if round then
+			length *= boost.Grow
+			if kind == Cfg.Kinds.Tree then
+				length, width = math.max(length, boost.TreeMin), math.max(width, boost.TreeMin)
+			end
+		end
+	end
 	local q = Cfg.DedupeStuds
 	local key = Vector3.new(math.round(center.X / q), math.round(center.Y / q), math.round(center.Z / q))
 	if taken[key] then
@@ -177,7 +193,9 @@ local function band(
 				along,
 				math.max(step / Cfg.SegmentStep, width),
 				width,
-				kind.Transparency
+				kind,
+				hit.Material,
+				false
 			)
 		end
 	end
@@ -222,7 +240,9 @@ local function build(part: BasePart)
 					tangent,
 					length,
 					w,
-					kind.Transparency
+					kind,
+					hit.Material,
+					false
 				)
 			end
 		end
@@ -241,7 +261,9 @@ local function build(part: BasePart)
 				longAxis,
 				d,
 				math.max(short * kind.Scale, short + spread * 2),
-				kind.Transparency
+				kind,
+				hit.Material,
+				true
 			)
 		end
 		return
