@@ -122,7 +122,10 @@ def build_set():
     for side in ('Left', 'Right'):
         # DANA rule 2.3 (seams are lines, never panels): under the red a gunmetal gap, then a THIN cyan line (~3 deg,
         # the chest seams' width), then black to the rim; the 40-deg ring goes to pay for the two new rings
-        cap(f'Pauldron_{side[0]}', side, 2, lats=[80, 30, -12, -22, -25, -28, -36], lon_arc=(-90, 90), n=8, gap=0.08,
+        cap(f'Pauldron_{side[0]}', side, 2, lats=[80, 30, -12, -22, -25, -28, -36], n=8, gap=0.08,
+            # QUINN 5.12: Pauldron_L came out inside-out in game (backface-culled: only a red rim sliver showed). The cap's
+            # longitude runs the other way on the mirrored side, so the left one walks it reversed to keep the winding
+            lon_arc=(-90, 90) if side == 'Right' else (90, -90),
             scale=[1.0, 1.05, 1.06, 1.075, 1.08, 1.085, 1.10],
             band=banded(['shell', 'shell', 'accent', 'steel', 'glow', 'shell']))
     symmetric_shoulders(False)
