@@ -54,7 +54,7 @@ The VFX palette is Orel's: black, red, white, cyan, blue, purple (vfx-guard-atta
 | Warrior | gunmetal / black #1A1D24 | storm navy (the Stormguard blue, darkened) | cyan #4DE8FF (`WarriorFXConfig.Colors.Edge`) | red #B0122A (`Colors.Body`), white core | WarriorFXConfig.Colors |
 | Tank | void black | void purple | cyan + purple (void set) | blood red runes (TN1-8 C) | TankLookConfig, TankFXConfig, LOOK_SPEC.md |
 | Archer | dark leather | sapphire blue, no green | sapphire #7FA6FF (picked set, Orel's default) | white | ArcherFXConfig |
-| Mage | night navy | frost blue | frost white, colder and whiter, about #E7F4FF (picked set) | gold trim | MageFXConfig |
+| Mage | night navy | silver frost | frost white, colder and whiter, about #E7F4FF (picked set) | none (no gold: gold is reserved for the Legendary grade) | MageFXConfig |
 | Assassin | black | crimson (picked set) | crimson solid, white glow edges; lifted for phones (Nir: too dark) | white | AssassinFXConfig |
 
 Rules:
