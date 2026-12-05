@@ -59,6 +59,7 @@ export type Layer = {
 	Offset: number?, -- studs along the normal
 	Segments: number?, -- Bolts: joints per bolt
 	Fade0: number?, -- Burst / Flash: transparency at birth (default 0)
+	Sky: boolean?, -- Bolts: one bolt straight down from Size studs above onto the effect
 	Tint: string?, -- Debris: colour role for the chunks (default: the floor colour mixed with Role)
 }
 

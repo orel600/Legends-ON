@@ -613,8 +613,8 @@ drivers.Bolts = function(h, L, _life)
 			atts = {},
 			outer = {},
 			inner = {},
-			dir = (flatSide + up * rise).Unit,
-			len = h.rng:NextNumber(0.7, 1.25),
+			dir = if L.Sky then -up else (flatSide + up * rise).Unit,
+			len = if L.Sky then 1 else h.rng:NextNumber(0.7, 1.25),
 			offs = {},
 		}
 		for j = 0, segs do
@@ -643,13 +643,16 @@ drivers.Bolts = function(h, L, _life)
 		end
 	end
 	local base = (if h.floor and up.Y > 0.7 then h.floor + Vector3.yAxis * 0.4 else centre(h, 0.4))
+	if L.Sky then
+		base = centre(h, 1) + up * (L.Size or 11) * h.scale -- the bolt starts high above and runs down onto the hit
+	end
 	return {
 		update = function(k, seconds)
 			if seconds >= nextJitter then
 				nextJitter = seconds + JITTER_SECONDS
 				jitter()
 			end
-			local grow = eo(k / 0.18)
+			local grow = if L.Sky then 1 else eo(k / 0.18)
 			local flicker = if h.rng:NextNumber() < 0.18 then 0.6 else 0
 			local tr = vis(h, math.max(flicker, if k > 0.45 then (k - 0.45) / 0.55 else 0))
 			local w = (L.Thickness or 0.6) * h.scale * (1 - 0.5 * k)

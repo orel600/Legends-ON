@@ -140,6 +140,26 @@ local VFXLibraryConfig = {
 			Scale = 1,
 			Benchmark = true, -- only while workspace "BenchmarkLook" is on (BenchmarkLookConfig, live A/B)
 		},
+		-- Combat overhaul benchmark (Orel 12-05): the Warrior's WB B basic combo, native 3D (cuts 1-2 and
+		-- the finisher). The old WB sheets keep only their clock/sound while this plays (WarriorFX).
+		{
+			Class = "Warrior",
+			Action = "^WarriorCombo[12]$",
+			Effect = "ThunderCut",
+			On = "Hit",
+			Palette = "Storm",
+			Scale = 1,
+			Benchmark = true,
+		},
+		{
+			Class = "Warrior",
+			Action = "^WarriorCombo3$",
+			Effect = "ThunderFinisher",
+			On = "Hit",
+			Palette = "Storm",
+			Scale = 1,
+			Benchmark = true,
+		},
 	} :: {
 		{
 			Class: string,

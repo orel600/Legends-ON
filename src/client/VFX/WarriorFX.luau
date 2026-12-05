@@ -1200,8 +1200,23 @@ local function benchSkyfall(actionId: string): boolean
 	return actionId == Bench.SkyfallAction and Bench.on() and Bindings.covers("Warrior", actionId)
 end
 
+-- The basic combo under the benchmark look: ThunderCut / ThunderFinisher (VFX library, bound On = "Hit")
+-- draw the cut's bolt, flash, rings and sparks natively; the WB sheet then only keeps its clock, sounds and
+-- the screen punch (no picture, no second shake or light). Combat overhaul benchmark, Orel 12-05.
+local function benchCombo(actionId: string): boolean
+	return Bench.on() and string.match(actionId, "^WarriorCombo%d+$") ~= nil and Bindings.covers("Warrior", actionId)
+end
+
 local function eventsFor(at: Vector3, owner: Model, actionId: string): Flipbook.OnEvent
 	local events = flipEvents(at, owner, nil)
+	if benchCombo(actionId) then
+		return function(event)
+			if event.Shake or event.Light or event.Pulse then
+				return
+			end
+			events(event)
+		end
+	end
 	if not benchSkyfall(actionId) then
 		return events
 	end
@@ -1354,7 +1369,7 @@ local function onStrike(character: Model, actionId: string)
 			mirrored = mirrored,
 			onEvent = eventsFor(at, character, actionId),
 			follow = if spec.Follow then flipRoot else nil, -- (WN4 rides the dash)
-			hidden = layered and Layers.wn1Slash() ~= "Flipbook",
+			hidden = (layered and Layers.wn1Slash() ~= "Flipbook") or benchCombo(actionId),
 			-- a FromWindup sheet without its windup start (no clip here): from its hit, which is now
 			startAt = if spec.FromWindup then spec.HitAt else nil,
 		})
@@ -1498,6 +1513,7 @@ local function prestart(character: Model, actionId: string)
 			look = look,
 			timeScale = timeScale(),
 			mirrored = Flipbook.goesLeft(root.Position, root.Position + look * 5),
+			hidden = benchCombo(actionId),
 			onEvent = eventsFor(at, character, actionId),
 			startAt = math.max(0, spec.HitAt - windup),
 			sync = sync,
