@@ -999,6 +999,44 @@ local function bladeCut(character: Model, cut: number, delay: number, seconds: n
 		table.insert(made, a1)
 		table.insert(made, trail)
 	end
+	-- the blade crackle (sample bladeArcs): short jittering cyan arcs along the sword while it charges and cuts
+	local crackleFrom = math.max(0, delay - 0.25 / scale)
+	local crackleUntil = delay + seconds + 0.05
+	task.delay(crackleFrom, function()
+		local rng = Random.new(cut * 97 + math.floor(os.clock() * 10))
+		local alive = true
+		task.delay(crackleUntil - crackleFrom, function()
+			alive = false
+		end)
+		while alive and part.Parent do
+			local held: { Instance } = {}
+			for _ = 1, if finisher then 3 else 2 do
+				local k0 = rng:NextNumber() * 0.6
+				local k1 = k0 + 0.3
+				local off = Vector3.new(rng:NextNumber() - 0.5, rng:NextNumber() - 0.5, rng:NextNumber() - 0.5) * 0.7
+				local c0, c1 = Instance.new("Attachment"), Instance.new("Attachment")
+				c0.Position = mid + d * (k0 / 0.64)
+				c1.Position = mid + d * (k1 / 0.64) + off
+				c0.Parent, c1.Parent = part, part
+				local beam = Instance.new("Beam")
+				beam.Attachment0, beam.Attachment1 = c0, c1
+				beam.FaceCamera = true
+				beam.Width0, beam.Width1 = 0.18, 0.1
+				beam.Segments = 1
+				beam.LightEmission = 0.5
+				beam.LightInfluence = 0
+				beam.Color = ColorSequence.new(color("Edge"))
+				beam.Parent = part
+				table.insert(held, c0)
+				table.insert(held, c1)
+				table.insert(held, beam)
+			end
+			task.wait(0.045)
+			for _, item in held do
+				item:Destroy()
+			end
+		end
+	end)
 	task.delay(delay, function()
 		for _, item in made do
 			if item:IsA("Trail") and item.Parent then

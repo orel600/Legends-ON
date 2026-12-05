@@ -289,8 +289,19 @@ local function emitter(h: Handle, L: Types.Layer, life: number, flash: boolean):
 	end
 	local att = Instance.new("Attachment")
 	att.Parent = h.anchor
-	att.WorldCFrame = CFrame.new(centre(h, L.Offset)) * (h.origin - h.origin.Position)
+	local at = centre(h, L.Offset)
+	if L.Ground and h.floor and h.origin.UpVector.Y > 0.7 then
+		at = h.floor + Vector3.yAxis * 0.2
+	end
+	att.WorldCFrame = CFrame.new(at) * (h.origin - h.origin.Position)
 	local e = Instance.new("ParticleEmitter")
+	if L.Disc then
+		-- a flat ring of particles flying outward along the floor plane (sample: pring)
+		e.Shape = Enum.ParticleEmitterShape.Disc
+		e.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
+		e.ShapeInOut = Enum.ParticleEmitterShapeInOut.Outward
+		e.ShapePartial = 1
+	end
 	e.Enabled = false
 	e.Rate = 0
 	e.Texture = id
@@ -818,6 +829,31 @@ drivers.Light = function(h, L, _life)
 end
 
 -- (5) post: a local grade pulse (brighter, more contrast) and the neon toon invert frame(s), near only.
+-- The storm pillar (sample: E.pillar): a tall neon column on the floor that widens and fades.
+drivers.Pillar = function(h, L, _life)
+	local column = Instance.new("Part")
+	column.Name = "Pillar"
+	column.Anchored, column.CanCollide, column.CanQuery, column.CanTouch = true, false, false, false
+	column.Shape = Enum.PartType.Cylinder
+	column.Material = Enum.Material.Neon
+	column.CastShadow = false
+	column.Parent = h.folder
+	local base = if h.floor and h.origin.UpVector.Y > 0.7 then h.floor else centre(h, 0)
+	return {
+		update = function(k)
+			local height = (L.Height or 12) * h.scale
+			local r = lerp(L.From or 0.7, L.To or 1.2, k) * h.scale
+			column.Color = color(h, L.Role)
+			column.Size = Vector3.new(height, r * 2, r * 2)
+			column.CFrame = CFrame.new(base + Vector3.yAxis * height / 2) * CFrame.Angles(0, 0, math.pi / 2)
+			column.Transparency = vis(h, 1 - 0.18 * (1 - k))
+		end,
+		destroy = function()
+			column:Destroy()
+		end,
+	}
+end
+
 drivers.Post = function(h, L, _life)
 	local camera = workspace.CurrentCamera
 	if not h.near or not h.allowPost or not camera then
@@ -845,6 +881,10 @@ drivers.Post = function(h, L, _life)
 			grade.Brightness = Cfg.Post.GradeBrightness * s
 			grade.Contrast = Cfg.Post.GradeContrast * s
 			grade.Saturation = Cfg.Post.GradeSaturation * s
+			if L.Sat then
+				-- desaturate after the flash: holds, then recovers (sample: sat 1 - .45 until 1.6, back by 2.2)
+				grade.Saturation = L.Sat * (1 - clamp01((k - 0.45) / 0.55)) * h.fadeMul
+			end
 			grade.TintColor = Color3.new(1, 1, 1):Lerp(color(h, "Rim"), 0.25 * s)
 			if invert and seconds >= invertSeconds then
 				invert:Destroy()

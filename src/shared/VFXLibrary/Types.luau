@@ -60,6 +60,9 @@ export type Layer = {
 	Segments: number?, -- Bolts: joints per bolt
 	Fade0: number?, -- Burst / Flash: transparency at birth (default 0)
 	Sky: boolean?, -- Bolts: one bolt straight down from Size studs above onto the effect
+	Disc: boolean?, -- Burst: a flat ring of particles flying outward
+	Ground: boolean?, -- Burst: emitted from the floor under the effect
+	Sat: number?, -- Post: saturation offset held after the hit (negative = desaturate)
 	Tint: string?, -- Debris: colour role for the chunks (default: the floor colour mixed with Role)
 }
 
