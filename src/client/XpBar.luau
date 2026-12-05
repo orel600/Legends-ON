@@ -221,6 +221,7 @@ function XpBar.start()
 	end
 	local xpCount: Tween = TweenService:Create(shownXp, countInfo(1), { Value = 0 })
 	local lastLevel: number?, lastXp: number? = nil, nil
+	local waitedForLevel = false
 	local function refresh()
 		local level = localPlayer:GetAttribute("Level")
 		local xp = localPlayer:GetAttribute("Xp")
@@ -229,6 +230,14 @@ function XpBar.start()
 			panel.Visible = false
 			return
 		end
+		-- XP went DOWN on the same level: almost always a level-up whose Level / XpNext have not
+		-- arrived yet (Asta 3, 5.12: one frame of "32 / 113 XP"). Wait a moment for them, once.
+		if lastLevel == level and lastXp ~= nil and xp < lastXp and not waitedForLevel then
+			waitedForLevel = true
+			task.delay(0.15, refresh)
+			return
+		end
+		waitedForLevel = false
 		panel.Visible = true
 		local maxed = nextXp <= 0
 		levelText.Text = `Lv {level}`

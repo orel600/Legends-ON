@@ -12,7 +12,9 @@ local FootstepConfig = {
 	-- Foot plants (Kat 5.12): a step plays the frame a foot stops coming down near the ground.
 	FootParts = { "LeftFoot", "RightFoot" },
 	PlantFallEpsilon = 0.01, -- studs per frame a foot must drop to count as coming down
-	PlantBand = 0.45, -- studs above the lowest recent foot height that still counts as the ground
+	-- Asta 3 5.12: at 0.45 the left foot's mid-swing pause (0.43 up) counted as a plant -> a limp.
+	PlantBand = 0.25, -- studs above the lowest recent foot height that still counts as the ground
+	StepMinGap = 0.12, -- seconds between any two steps of one hero (no double step at walk start)
 	PlantLowDrift = 0.01, -- studs per frame the remembered lowest height creeps back up
 	PlantMinGap = 0.16, -- seconds between two plants of the same foot (jitter guard)
 	MinSpeed = 4, -- studs/s on the ground before steps play

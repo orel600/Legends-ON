@@ -137,6 +137,7 @@ end
 type FootState = { y: number, falling: boolean, last: number }
 local feetOf: { [Model]: { [string]: FootState } } = {}
 local lowOf: { [Model]: number } = {}
+local lastStep: { [Model]: number } = {} -- os.clock() of the hero's last step (StepMinGap)
 
 local function footPlants(character: Model, root: BasePart): (boolean, boolean)
 	local states = feetOf[character]
@@ -209,6 +210,7 @@ local function update()
 		local speed = Vector3.new(v.X, 0, v.Z).Magnitude
 		if speed < Cfg.MinSpeed or math.abs(v.Y) > 8 or humanoid.Health <= 0 then
 			travelled[character] = Cfg.StrideStuds * 0.6 -- the first step after a stop comes quickly
+			feetOf[character] = nil -- stale foot heights made a double step at walk start (Asta 3)
 			continue
 		end
 		local moved = Vector3.new(pos.X - before.X, 0, pos.Z - before.Z).Magnitude
@@ -220,7 +222,9 @@ local function update()
 		local planted, hasFeet = footPlants(character, root)
 		if hasFeet then
 			travelled[character] = 0
-			if planted then
+			local now = os.clock()
+			if planted and now - (lastStep[character] or 0) >= Cfg.StepMinGap then
+				lastStep[character] = now
 				local surface = surfaceOf(character)
 				if surface then
 					step(root, surface, volume, randomPitch())
@@ -247,6 +251,7 @@ local function update()
 			travelled[character] = nil
 			feetOf[character] = nil
 			lowOf[character] = nil
+			lastStep[character] = nil
 		end
 	end
 end
