@@ -1015,8 +1015,8 @@ local function bladeCut(character: Model, cut: number, delay: number, seconds: n
 				local k1 = k0 + 0.3
 				local off = Vector3.new(rng:NextNumber() - 0.5, rng:NextNumber() - 0.5, rng:NextNumber() - 0.5) * 0.7
 				local c0, c1 = Instance.new("Attachment"), Instance.new("Attachment")
-				c0.Position = mid + d * (k0 / 0.64)
-				c1.Position = mid + d * (k1 / 0.64) + off
+				c0.Position = mid + d * k0
+				c1.Position = mid + d * k1 + off
 				c0.Parent, c1.Parent = part, part
 				local beam = Instance.new("Beam")
 				beam.Attachment0, beam.Attachment1 = c0, c1
