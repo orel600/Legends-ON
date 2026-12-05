@@ -27,6 +27,7 @@ local MovementService = require(script.Parent.MovementService)
 local MageService = require(script.Parent.MageService)
 local MageKitConfig = require(ReplicatedStorage.Shared.Config.MageKitConfig)
 local ProjectileService = require(script.Parent.ProjectileService)
+local QueryParams = require(script.Parent.QueryParams)
 local SmokeService = require(script.Parent.SmokeService)
 local ArenaService = require(script.Parent.ArenaService)
 local AssassinKitConfig = require(ReplicatedStorage.Shared.Config.AssassinKitConfig)
@@ -533,42 +534,81 @@ local function perform(
 	end
 
 	local maxRise = action.LedgeLatch
+	local variant: string? = nil -- (AttackStarted: which body clip the clients play)
+	local ledgeRise: number? = nil -- (AttackStarted, Latch only: ledge top minus the floor at the cast)
+	local ledgeTop: Vector3? = nil -- (AttackStarted, Latch only: the point on the ledge top)
 	if action.Movement and maxRise then
-		-- Latch dash: an ordinary dash; at its end the server looks for a ledge just ahead that is
-		-- higher than the floor by at most maxRise, in the same room. Found -> climb onto it.
-		-- Not found -> nothing more (never a free vertical teleport).
+		-- Latch dash (AS4): decided at the cast, so the body clip matches. A ledge = a wall within the
+		-- dash + LatchReach whose top is LatchMinRise..maxRise above the floor, with headroom on top, in
+		-- the same room. Ledge -> dash to the wall, then climb onto its top (feet on it). No ledge ->
+		-- an ordinary ground dash (never a free vertical move).
+		local Escape = AssassinKitConfig.Escape
 		local movement = action.Movement
 		local flat = Vector3.new(aim.X, 0, aim.Z)
 		if flat.Magnitude > 0.01 then
 			local direction = flat.Unit
+			local start = model:GetPivot().Position
 			local startRoom: number? = nil
 			for room = 1, ArenaService.ROOM_COUNT do
-				if ArenaService.isInRoom(room, model:GetPivot().Position, 2) then
+				if ArenaService.isInRoom(room, start, 2) then
 					startRoom = room
 				end
 			end
+			-- the ledge, or nil: where the hero stands on its top, the rise, the top point
+			local function findLedge(from: Vector3, reach: number): (Vector3?, number, Vector3?)
+				local floor = MovementService.groundY(from)
+				if not floor then
+					return nil, 0, nil
+				end
+				-- the wall FACE itself (a ray a little above the floor, so a low wall counts too), not
+				-- the dash's padded stop: the down-probe then lands LedgeInset onto the top (QUINN 12-05:
+				-- probing from the padded stop landed in front of the wall, on the floor)
+				local low = Vector3.new(from.X, floor + Escape.LatchFaceHeight, from.Z)
+				local face = workspace:Raycast(low, direction * reach, QueryParams.world())
+				if not face then
+					return nil, 0, nil -- (no wall in reach)
+				end
+				local probe = Vector3.new(face.Position.X, from.Y, face.Position.Z) + direction * Escape.LedgeInset
+				local top = MovementService.groundY(probe + Vector3.yAxis * (maxRise + 2))
+				if not top then
+					return nil, 0, nil
+				end
+				local rise = top - floor
+				local landing = Vector3.new(probe.X, top + (from.Y - floor), probe.Z)
+				local headroom = workspace:Raycast(
+					Vector3.new(probe.X, top + 0.2, probe.Z),
+					Vector3.yAxis * Escape.LatchHeadroom,
+					QueryParams.world()
+				)
+				local sameRoom = startRoom == nil or ArenaService.isInRoom(startRoom, landing, 2)
+				if rise >= Escape.LatchMinRise and rise <= maxRise and not headroom and sameRoom then
+					return landing, rise, Vector3.new(probe.X, top, probe.Z)
+				end
+				return nil, 0, nil
+			end
+			local landing, rise, topPoint = findLedge(start, movement.Distance + Escape.LatchReach)
+			variant = if landing then "Latch" else "Ground"
+			if landing then
+				ledgeRise = rise
+				ledgeTop = topPoint
+			end
 			MovementService.moveTo(
 				model,
-				model:GetPivot().Position + direction * movement.Distance,
+				start + direction * movement.Distance,
 				movement.Duration,
 				0,
 				token,
 				function(position: Vector3, completed: boolean)
-					if not completed or not ActionState.isCurrent(model, token) then
+					if not landing or not completed or not ActionState.isCurrent(model, token) then
 						return
 					end
-					local floor = MovementService.groundY(position)
-					local probe = position + direction * 3.5
-					local top = MovementService.groundY(probe + Vector3.yAxis * (maxRise + 2))
-					if not floor or not top then
-						return
-					end
-					local rise = top - floor
-					local landing = Vector3.new(probe.X, top + (position.Y - floor), probe.Z)
-					local sameRoom = startRoom == nil or ArenaService.isInRoom(startRoom, landing, 2)
-					if rise > 1.5 and rise <= maxRise and sameRoom then
-						CombatLog.line(model, nil, actionId, 0, `latched a ledge {math.round(rise)} up`)
-						MovementService.climbTo(model, landing, AssassinKitConfig.Escape.ClimbSeconds, token)
+					-- re-checked from where the dash really ended (a combatant may have cut it short)
+					-- (the dash stops a padded distance before the face: reach covers that and LatchReach)
+					local reached = findLedge(position, movement.Distance + Escape.LatchReach)
+					if reached then
+						local rise = math.round(reached.Y - position.Y)
+						CombatLog.line(model, nil, actionId, 0, `latched a ledge {rise} up`)
+						MovementService.climbTo(model, reached, Escape.ClimbSeconds, token)
 					end
 				end
 			)
@@ -610,6 +650,9 @@ local function perform(
 		actionId = actionId,
 		aim = aim,
 		target = lockTarget,
+		variant = variant,
+		ledgeRise = ledgeRise,
+		ledgeTop = ledgeTop,
 	})
 	for _, listener in startedListeners do
 		task.spawn(listener, model, actionId, aim, lockTarget, activeAt)

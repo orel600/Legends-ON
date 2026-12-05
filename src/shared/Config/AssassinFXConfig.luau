@@ -9,8 +9,10 @@
 
 export type Wrap = { Main: Color3, Hot: Color3, Core: Color3 }
 
+local DaggerC = require(script.Parent.DaggerCConfig)
+
 local AssassinFXConfig = {
-	Enabled = true,
+	Enabled = false, -- off until the 1:1 gate passes, MAX 12-05
 
 	-- Colourway -> live colours (blade trails, tip glints). The sheets are recorded in crimson, the
 	-- picked set; another colourway keeps the crimson sheets until it is recorded too.
@@ -71,7 +73,7 @@ local AssassinFXConfig = {
 	-- the sample's blade trails (white core -> crimson, black twin inside) and its wind-up glints
 	Trails = { Width = 0.7, CoreWidth = 0.28, Lifetime = 0.12, Before = 0.14, After = 0.12 },
 	Glints = { Count = 6, Size = 0.35, Lifetime = 0.25, Speed = 3 },
-	BladeModels = { "BladeL", "BladeR" },
+	BladeModels = if DaggerC.Enabled then { DaggerC.RightName, DaggerC.LeftName } else { "BladeL", "BladeR" },
 
 	-- Sound: the sample's chosen cues (AUDIO_SOURCES.md "Chosen versions"), split so they follow the game's
 	-- clip timing (Orel 4.12: slower, longer motions): the windup cue starts Windup.Lead seconds before the

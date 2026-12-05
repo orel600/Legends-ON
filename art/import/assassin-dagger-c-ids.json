@@ -1,0 +1,35 @@
+{
+  "creator": "group 1009357979 (LegendsOn)",
+  "uploaded": "2026-12-05",
+  "source": "art/assassin-dagger-c @ aad02ce (FBX Units Scale re-export), art/char/assassin/dagger_c/export/",
+  "Dagger_C_R": {
+    "model": "rbxassetid://132642393620116",
+    "mesh": "rbxassetid://78196413943648",
+    "size": [
+      1.46,
+      2.79,
+      0.3234
+    ]
+  },
+  "Dagger_C_L": {
+    "model": "rbxassetid://127479266159319",
+    "mesh": "rbxassetid://121773670820713",
+    "size": [
+      1.46,
+      2.79,
+      0.3234
+    ]
+  },
+  "color": "rbxassetid://93474603991888",
+  "emissive": "rbxassetid://118613254462450",
+  "legacy_100x": {
+    "Dagger_C_R": {
+      "model": "rbxassetid://138237666316168",
+      "mesh": "rbxassetid://79262907826397"
+    },
+    "Dagger_C_L": {
+      "model": "rbxassetid://124792433043795",
+      "mesh": "rbxassetid://134567218518371"
+    }
+  }
+}

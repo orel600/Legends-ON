@@ -66,7 +66,11 @@ export type SampleClip = {
 export type AttackAnim = AttackClips | FullClip | SampleClip
 -- An action that is not part of a combo: its clips directly, or by the pick that changes the SWING
 -- (the Tank's EarthBreaker leaps in one variant and slams in the other, so it needs two clips).
-export type ActionAnim = AttackAnim | { Pick: string, ByChoice: { [string]: AttackAnim } }
+export type ActionAnim =
+	AttackAnim
+	| { Pick: string, ByChoice: { [string]: AttackAnim } }
+	-- the server says which (AttackStarted "variant", e.g. the AS4 latch: "Latch" or "Ground")
+	| { ByVariant: { [string]: AttackAnim }, Default: string }
 export type StateClips = { Enter: string, Loop: string }
 -- A state's clips: by the pick that owns the state, or directly when the state has no pick to key
 -- on (the archer's charge is always Piercing; the warrior's is Spin or Overhead).
@@ -147,6 +151,8 @@ local AnimationConfig = {
 		Assassin_AS2_Charge = 125869667439863, -- plan d: the charge part, held on its last frame
 		Assassin_AS3 = 88869789024781,
 		Assassin_AS4 = 108907720181849,
+		Assassin_AS4_Latch = 90223303536515, -- AS4 with no body climb: the server lifts the root (ARI 12-05)
+		Assassin_AS4_Dash = 120118793230321, -- AS4's dash + a grounded recover, no ledge (ARI 12-05)
 		Assassin_AS5 = 126780356579260,
 		Assassin_AS6 = 136706710274922,
 		Assassin_AS7 = 123874268234921,
@@ -448,7 +454,17 @@ local AnimationConfig = {
 					Charge = "Assassin_AS2_Charge",
 				},
 				AssassinSmoke = { Sample = "Assassin_AS3", Hit = 1 },
-				AssassinDash = { Sample = "Assassin_AS4", Hit = 1 },
+				-- AS4 (BOB 12-05): the server decides at the cast whether a ledge is there (AttackStarted
+				-- variant). The sample clip carried the climb height in the body (it floated with no ledge,
+				-- QUINN), so ARI split it: Latch = the sample with no body climb (the server's climbTo lifts
+				-- the root during its pull-up), Ground = its dash + a grounded recover.
+				AssassinDash = {
+					Default = "Ground",
+					ByVariant = {
+						Latch = { Sample = "Assassin_AS4_Latch", Hit = 1 },
+						Ground = { Sample = "Assassin_AS4_Dash", Hit = 1 },
+					},
+				},
 				ClassAssassinStep = { Sample = "Assassin_AS5", Hit = 1 },
 				ClassAssassinVenom = { Sample = "Assassin_AS6", Hit = 1 },
 				ClassAssassinReaper = { Sample = "Assassin_AS7", Hit = 1 },

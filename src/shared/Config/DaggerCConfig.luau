@@ -1,0 +1,39 @@
+--!strict
+-- The Assassin's picked weapon: Dagger C "Reaper hook" (ARI 12-05, art/char/assassin/dagger_c, ids in
+-- art/import/assassin-dagger-c-ids.json). Built at server start (DaggerCBuilder) into
+-- ServerStorage.Models.Weapons as RightName / LeftName, so the normal weapon path
+-- (ModelSwapConfig.WeaponAttach.Assassin) puts one in each hand.
+-- Mesh frame (the sample's dagger.js): grip at the origin, blade along +Y, cutting edge / hook toward +X
+-- (the left dagger mirrored to -X), thickness Z. A MeshPart is centred on its box, so each piece sits
+-- at Centre from the grip (measured from the FBX: x -0.36..1.10, y -0.81..1.98, z +-0.162).
+
+local DaggerCConfig = {
+	Enabled = true, -- false = the Twin Hooked Blades again (TwinHooksBuilder)
+	RightName = "DaggerC_R",
+	LeftName = "DaggerC_L",
+	Size = Vector3.new(1.46, 2.79, 0.3234), -- the uploaded MeshSize (studs)
+	Pieces = {
+		DaggerC_R = { MeshId = "78196413943648", Centre = Vector3.new(0.37, 0.585, 0) },
+		DaggerC_L = { MeshId = "121773670820713", Centre = Vector3.new(-0.37, 0.585, 0) },
+	} :: { [string]: { MeshId: string, Centre: Vector3 } },
+	-- the authored SurfaceAppearance (ServerStorage.Models.Surfaces.<this>, assets/models/Surfaces/<this>.rbxmx):
+	-- ColorMap = the crimson palette, EmissiveMask = the glow edge. Missing: TextureID palette, no glow.
+	-- VFX hook attachments on the Handle (the same names the twin hooks carried, so CombatVFX /
+	-- AssassinFX find them), in the right dagger's frame; x is mirrored on the left one.
+	Hooks = {
+		VFX_EdgeTop = Vector3.new(0.45, 1.75, 0), -- the crimson edge near the tip
+		VFX_EdgeBottom = Vector3.new(0.25, 0.4, 0), -- the edge's start at the guard
+		VFX_Guard = Vector3.new(0, 0.3, 0),
+		VFX_Pommel = Vector3.new(0, -0.6, 0),
+		VFX_TrailBase = Vector3.new(0, 0.42, 0),
+		VFX_TrailTip = Vector3.new(0, 1.9, 0),
+	} :: { [string]: Vector3 },
+	SurfaceTemplate = "DaggerC",
+	ColorMap = "93474603991888", -- Dagger_C_palette.png (fallback TextureID only)
+	EmissiveStrength = 3,
+	-- the twin hooks the daggers stand in for (used when a dagger cannot be built: never empty hands)
+	FallbackRight = "BladeL",
+	FallbackLeft = "BladeR",
+}
+
+return DaggerCConfig
