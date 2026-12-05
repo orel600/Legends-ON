@@ -17,7 +17,7 @@
    "Boot_R"
   ]
  },
- "tris_total": 3982,
+ "tris_total": 4518,
  "pieces": {
   "Back": {
    "object": "Set_ClaudeV2_Back",
@@ -30,7 +30,23 @@
    ],
    "tris": 310,
    "file": "Set_ClaudeV2_Back.fbx",
-   "runes": []
+   "runes": [],
+   "Size": [
+    2.0692,
+    1.3641,
+    0.8658
+   ],
+   "Position": [
+    0.0012,
+    1.2736,
+    -0.8329
+   ],
+   "Scale": [
+    1,
+    1,
+    1
+   ],
+   "MeshId": "rbxassetid://112627604998729"
   },
   "Boot_L": {
    "object": "Set_ClaudeV2_Boot_L",
@@ -43,7 +59,23 @@
    ],
    "tris": 163,
    "file": "Set_ClaudeV2_Boot.fbx",
-   "runes": []
+   "runes": [],
+   "Size": [
+    1.0213,
+    0.4026,
+    2.3174
+   ],
+   "Position": [
+    1.0381,
+    -2.4387,
+    -0.0229
+   ],
+   "Scale": [
+    1,
+    1,
+    1
+   ],
+   "MeshId": "rbxassetid://111426635197835"
   },
   "Boot_R": {
    "object": "Set_ClaudeV2_Boot_R",
@@ -56,7 +88,23 @@
    ],
    "tris": 163,
    "file": "Set_ClaudeV2_Boot.fbx",
-   "runes": []
+   "runes": [],
+   "Size": [
+    1.0213,
+    0.4026,
+    2.3174
+   ],
+   "Position": [
+    -1.0381,
+    -2.4387,
+    -0.0229
+   ],
+   "Scale": [
+    1,
+    1,
+    1
+   ],
+   "MeshId": "rbxassetid://126077140305571"
   },
   "Chest": {
    "object": "Set_ClaudeV2_Chest",
@@ -78,7 +126,23 @@
      "red",
      4
     ]
-   ]
+   ],
+   "Size": [
+    2.2756,
+    1.7619,
+    1.7525
+   ],
+   "Position": [
+    0.0046,
+    1.172,
+    0.0761
+   ],
+   "Scale": [
+    1,
+    1,
+    1
+   ],
+   "MeshId": "rbxassetid://78243906522199"
   },
   "Forearm_L": {
    "object": "Set_ClaudeV2_Forearm_L",
@@ -97,7 +161,23 @@
      5
     ]
    ],
-   "scale_note": "x1.15 in X and Z (Roblox), length kept, about the joint"
+   "scale_note": "x1.15 in X and Z (Roblox), length kept, about the joint",
+   "Size": [
+    1.3187,
+    0.9251,
+    1.3778
+   ],
+   "Position": [
+    1.6924,
+    0.3588,
+    -0.1226
+   ],
+   "Scale": [
+    1,
+    1,
+    1
+   ],
+   "MeshId": "rbxassetid://135067475509934"
   },
   "Forearm_R": {
    "object": "Set_ClaudeV2_Forearm_R",
@@ -116,7 +196,23 @@
      5
     ]
    ],
-   "scale_note": "x1.15 in X and Z (Roblox), length kept, about the joint"
+   "scale_note": "x1.15 in X and Z (Roblox), length kept, about the joint",
+   "Size": [
+    1.3682,
+    0.9257,
+    1.3661
+   ],
+   "Position": [
+    -1.6791,
+    0.3566,
+    -0.1274
+   ],
+   "Scale": [
+    1,
+    1,
+    1
+   ],
+   "MeshId": "rbxassetid://88771151346793"
   },
   "Hip_L": {
    "object": "Set_ClaudeV2_Hip_L",
@@ -129,7 +225,23 @@
    ],
    "tris": 173,
    "file": "Set_ClaudeV2_Hip.fbx",
-   "runes": []
+   "runes": [],
+   "Size": [
+    0.9259,
+    0.5963,
+    0.9559
+   ],
+   "Position": [
+    0.5855,
+    0.2255,
+    0.2662
+   ],
+   "Scale": [
+    1,
+    1,
+    1
+   ],
+   "MeshId": "rbxassetid://72060937753089"
   },
   "Hip_R": {
    "object": "Set_ClaudeV2_Hip_R",
@@ -142,7 +254,23 @@
    ],
    "tris": 172,
    "file": "Set_ClaudeV2_Hip.fbx",
-   "runes": []
+   "runes": [],
+   "Size": [
+    0.9209,
+    0.5963,
+    0.9613
+   ],
+   "Position": [
+    -0.5835,
+    0.2255,
+    0.2687
+   ],
+   "Scale": [
+    1,
+    1,
+    1
+   ],
+   "MeshId": "rbxassetid://133479217347665"
   },
   "Knee_L": {
    "object": "Set_ClaudeV2_Knee_L",
@@ -155,7 +283,23 @@
    ],
    "tris": 135,
    "file": "Set_ClaudeV2_Knee.fbx",
-   "runes": []
+   "runes": [],
+   "Size": [
+    1.1553,
+    0.5658,
+    0.6563
+   ],
+   "Position": [
+    1.0043,
+    -1.0337,
+    0.1966
+   ],
+   "Scale": [
+    1,
+    1,
+    1
+   ],
+   "MeshId": "rbxassetid://78650443053844"
   },
   "Knee_R": {
    "object": "Set_ClaudeV2_Knee_R",
@@ -168,7 +312,23 @@
    ],
    "tris": 135,
    "file": "Set_ClaudeV2_Knee.fbx",
-   "runes": []
+   "runes": [],
+   "Size": [
+    1.1559,
+    0.5658,
+    0.6563
+   ],
+   "Position": [
+    -1.004,
+    -1.0337,
+    0.1966
+   ],
+   "Scale": [
+    1,
+    1,
+    1
+   ],
+   "MeshId": "rbxassetid://96934348380463"
   },
   "Shin_L": {
    "object": "Set_ClaudeV2_Shin_L",
@@ -181,7 +341,23 @@
    ],
    "tris": 167,
    "file": "Set_ClaudeV2_Shin.fbx",
-   "runes": []
+   "runes": [],
+   "Size": [
+    1.0406,
+    0.7996,
+    1.1177
+   ],
+   "Position": [
+    0.897,
+    -2.016,
+    -0.1675
+   ],
+   "Scale": [
+    1,
+    1,
+    1
+   ],
+   "MeshId": "rbxassetid://129933356622693"
   },
   "Shin_R": {
    "object": "Set_ClaudeV2_Shin_R",
@@ -194,7 +370,23 @@
    ],
    "tris": 167,
    "file": "Set_ClaudeV2_Shin.fbx",
-   "runes": []
+   "runes": [],
+   "Size": [
+    1.032,
+    0.8049,
+    1.1096
+   ],
+   "Position": [
+    -0.9043,
+    -2.0167,
+    -0.1635
+   ],
+   "Scale": [
+    1,
+    1,
+    1
+   ],
+   "MeshId": "rbxassetid://85592641367268"
   },
   "Shoulder_L": {
    "object": "Set_ClaudeV2_Shoulder_L",
@@ -207,7 +399,23 @@
    ],
    "tris": 294,
    "file": "Set_ClaudeV2_Shoulder.fbx",
-   "runes": []
+   "runes": [],
+   "Size": [
+    1.4684,
+    1.8567,
+    1.8098
+   ],
+   "Position": [
+    1.2605,
+    1.4555,
+    -0.1819
+   ],
+   "Scale": [
+    1,
+    1,
+    1
+   ],
+   "MeshId": "rbxassetid://94500059894023"
   },
   "Shoulder_R": {
    "object": "Set_ClaudeV2_Shoulder_R",
@@ -220,7 +428,23 @@
    ],
    "tris": 294,
    "file": "Set_ClaudeV2_Shoulder.fbx",
-   "runes": []
+   "runes": [],
+   "Size": [
+    1.4452,
+    1.8503,
+    1.7421
+   ],
+   "Position": [
+    -1.2665,
+    1.4533,
+    -0.1732
+   ],
+   "Scale": [
+    1,
+    1,
+    1
+   ],
+   "MeshId": "rbxassetid://93741165442947"
   },
   "Thigh_L": {
    "object": "Set_ClaudeV2_Thigh_L",
@@ -233,7 +457,23 @@
    ],
    "tris": 128,
    "file": "Set_ClaudeV2_Thigh.fbx",
-   "runes": []
+   "runes": [],
+   "Size": [
+    0.9711,
+    0.9126,
+    1.1036
+   ],
+   "Position": [
+    0.8708,
+    -0.425,
+    0.1489
+   ],
+   "Scale": [
+    1,
+    1,
+    1
+   ],
+   "MeshId": "rbxassetid://124320336176857"
   },
   "Thigh_R": {
    "object": "Set_ClaudeV2_Thigh_R",
@@ -246,7 +486,23 @@
    ],
    "tris": 126,
    "file": "Set_ClaudeV2_Thigh.fbx",
-   "runes": []
+   "runes": [],
+   "Size": [
+    0.9897,
+    0.8939,
+    1.1051
+   ],
+   "Position": [
+    -0.8543,
+    -0.4103,
+    0.1497
+   ],
+   "Scale": [
+    1,
+    1,
+    1
+   ],
+   "MeshId": "rbxassetid://83235249194539"
   },
   "ShoulderCap_L": {
    "object": "Set_ClaudeV2_ShoulderCap_L",
@@ -259,7 +515,23 @@
    ],
    "tris": 130,
    "file": "Set_ClaudeV2_ShoulderCap.fbx",
-   "runes": []
+   "runes": [],
+   "Size": [
+    1.2571,
+    0.7851,
+    1.7816
+   ],
+   "Position": [
+    1.161,
+    2.0288,
+    -0.176
+   ],
+   "Scale": [
+    1,
+    1,
+    1
+   ],
+   "MeshId": "rbxassetid://134904403559908"
   },
   "ShoulderCap_R": {
    "object": "Set_ClaudeV2_ShoulderCap_R",
@@ -272,10 +544,160 @@
    ],
    "tris": 130,
    "file": "Set_ClaudeV2_ShoulderCap.fbx",
-   "runes": []
+   "runes": [],
+   "Size": [
+    1.2249,
+    0.7658,
+    1.7228
+   ],
+   "Position": [
+    -1.1616,
+    2.0293,
+    -0.1763
+   ],
+   "Scale": [
+    1,
+    1,
+    1
+   ],
+   "MeshId": "rbxassetid://78186163291081"
+  },
+  "Helmet": {
+   "object": "Set_ClaudeV2_Helmet",
+   "mount_bone": "Head",
+   "joint_bone": "Head",
+   "pivot_rig_roblox": [
+    0.0,
+    2.1275,
+    0.0
+   ],
+   "tris": 384,
+   "file": "Set_ClaudeV2_Helmet.fbx",
+   "slot": "helmet (loot only)",
+   "Size": [
+    0.8464,
+    0.737,
+    0.9168
+   ],
+   "Position": [
+    0.0,
+    2.6951,
+    -0.0046
+   ],
+   "Scale": [
+    1,
+    1,
+    1
+   ]
+  },
+  "Cloak": {
+   "object": "Set_ClaudeV2_Cloak",
+   "mount_bone": "UpperTorso",
+   "joint_bone": "UpperTorso",
+   "pivot_rig_roblox": [
+    0.0,
+    0.92,
+    0.0
+   ],
+   "tris": 152,
+   "file": "Set_ClaudeV2_Cloak.fbx",
+   "slot": "cloak (loot only)",
+   "note": "hangs behind the Back piece; the rods carried on the back may need BOB's carry offset",
+   "Size": [
+    1.8684,
+    2.4806,
+    0.45
+   ],
+   "Position": [
+    -0.0,
+    0.6653,
+    -1.4208
+   ],
+   "Scale": [
+    1,
+    1,
+    1
+   ]
   }
  },
  "rig_bone_heads_roblox": {
+  "LowerTorso": [
+   -0.0,
+   0.0,
+   0.0
+  ],
+  "UpperTorso": [
+   -0.0,
+   0.92,
+   -0.0
+  ],
+  "Head": [
+   -0.0,
+   2.1275,
+   -0.0
+  ],
+  "LeftUpperArm": [
+   -1.0357,
+   1.84,
+   -0.0
+  ],
+  "LeftLowerArm": [
+   -1.6071,
+   0.7475,
+   0.0357
+  ],
+  "LeftHand": [
+   -1.75,
+   -0.115,
+   0.0
+  ],
+  "RightUpperArm": [
+   1.0357,
+   1.84,
+   -0.0
+  ],
+  "RightLowerArm": [
+   1.6071,
+   0.7475,
+   0.0357
+  ],
+  "RightHand": [
+   1.75,
+   -0.115,
+   0.0
+  ],
+  "LeftUpperLeg": [
+   -0.6071,
+   -0.0,
+   0.0
+  ],
+  "LeftLowerLeg": [
+   -0.8571,
+   -1.15,
+   -0.0357
+  ],
+  "LeftFoot": [
+   -0.9286,
+   -2.3288,
+   0.0357
+  ],
+  "RightUpperLeg": [
+   0.6071,
+   -0.0,
+   0.0
+  ],
+  "RightLowerLeg": [
+   0.8571,
+   -1.15,
+   -0.0357
+  ],
+  "RightFoot": [
+   0.9286,
+   -2.3288,
+   0.0357
+  ]
+ },
+ "BoneHeads": {
   "LowerTorso": [
    -0.0,
    0.0,
