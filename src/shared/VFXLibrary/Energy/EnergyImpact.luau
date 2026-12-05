@@ -161,15 +161,16 @@ local EnergyImpact: Types.Effect = {
 			Texture = "ToonSmoke",
 			Role = "Smoke", -- DANA N2: dark dust, never the ground tint (grass read olive)
 			Role2 = "Haze",
-			Fade0 = 0.5,
+			Fade0 = 0.35, -- DANA AFTER5 (was 0.5: the dissipation beat got lost)
 			Count = 10,
 			Size = 4,
-			Size2 = 10,
+			Size2 = 8, -- (was 10) so the puffs stay at boot height, never at the chest
 			Speed = 30,
 			Speed2 = 46,
 			Spread = 85,
 			Drag = 6,
-			Offset = 0.5,
+			Gravity = 20, -- holds the dust low (any puff that leaves upward settles)
+			Offset = 0.3, -- (was 0.5)
 		},
 		{
 			Kind = "Burst",

@@ -55,7 +55,7 @@ PASS / FAIL / NOT TESTED per run. Put the videos in `/mnt/project-files/side-by-
 | Floor ShockRing (dark wake, tier 2+) | To 20 (radius about 10) | outer ring ends within about 1 stud of the 14x14 hit box corners |
 | Other white layers (round 4) | StarBurst 0.07 s / 14; ImpactLines 0.12 s; EnergyBurst sheet 16 studs, Emission 0.6, 0.3 s; Post grade 0.7 for 0.12 s; 1 invert frame with the library's own values (Brightness 0.05, Contrast 0.7, no white lift); light 3 / 24 studs for 0.15 s; bolts 0.32 s; EnergyBurst sheet Emission 0.45, 0.22 s | |
 | Cracks | 0.75 s, fade starts at 0.11 s (ease-out) | gone by 0.9 s |
-| Smoke and dust (both ToonSmoke bursts, specks end colour) | #1A1D24 -> #22324F, birth transparency 0.5, no ground tint | no olive or green (DANA N2) |
+| Smoke and dust (both ToonSmoke bursts, specks end colour) | #1A1D24 -> #22324F, no ground tint; dust wall birth transparency 0.35, Size 4 -> 8, Gravity 20, spawn 0.3 studs up | no olive or green (DANA N2); a dark dust ring at the boots from +0.1 to +0.6 s, never at chest height |
 | Folder lifetime | about 1.0 s | about 1.0 s |
 
 Takes: AFTER4 at the same angle plus the 0.25x clip.
