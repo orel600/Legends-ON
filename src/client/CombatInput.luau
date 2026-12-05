@@ -419,6 +419,27 @@ function CombatInput.start()
 	local function basic()
 		local kit = currentKit()
 		local actionId = if kit then kit.Bindings.Basic else ClientConfig.TestMouseAction
+		-- A combo press mid-swing goes to the server at once; it waits there for the swing's end
+		-- (AttackService buffer), no round trip per step (QUINN: AS1 stabs 0.4 s apart, not 0.25). The
+		-- input-side prediction (whoosh, assist step) is skipped: the swing starts later, on the server.
+		local action = Actions.get(actionId)
+		if
+			Assist.ServerComboBuffer
+			and action
+			and action.ComboNext
+			and busy()
+			and not cancelsNow(actionId)
+			and os.clock() - lastSent >= MIN_GAP
+		then
+			local direction = attackAim()
+			if direction then
+				pending = nil
+				lastSent = os.clock()
+				faceToward(direction, actionId)
+				attackRequest:FireServer(actionId, direction)
+			end
+			return
+		end
 		runOrBuffer(actionId, function()
 			local direction = attackAim()
 			if not direction then
