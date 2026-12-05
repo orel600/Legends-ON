@@ -66,7 +66,11 @@ export type SampleClip = {
 export type AttackAnim = AttackClips | FullClip | SampleClip
 -- An action that is not part of a combo: its clips directly, or by the pick that changes the SWING
 -- (the Tank's EarthBreaker leaps in one variant and slams in the other, so it needs two clips).
-export type ActionAnim = AttackAnim | { Pick: string, ByChoice: { [string]: AttackAnim } }
+export type ActionAnim =
+	AttackAnim
+	| { Pick: string, ByChoice: { [string]: AttackAnim } }
+	-- the server says which (AttackStarted "variant", e.g. the AS4 latch: "Latch" or "Ground")
+	| { ByVariant: { [string]: AttackAnim }, Default: string }
 export type StateClips = { Enter: string, Loop: string }
 -- A state's clips: by the pick that owns the state, or directly when the state has no pick to key
 -- on (the archer's charge is always Piercing; the warrior's is Spin or Overhead).
@@ -448,7 +452,17 @@ local AnimationConfig = {
 					Charge = "Assassin_AS2_Charge",
 				},
 				AssassinSmoke = { Sample = "Assassin_AS3", Hit = 1 },
-				AssassinDash = { Sample = "Assassin_AS4", Hit = 1 },
+				-- AS4 (BOB 12-05): the server decides at the cast whether a ledge is there. The sample clip
+				-- carries the climb height in the body, so a full AS4 floats with no ledge (QUINN) and
+				-- doubles the server's climb on one. Until ARI's two clips (AssassinDashClips) are in, both
+				-- play the sample's dash part only (0-0.15 s, feet down); the server moves and climbs.
+				AssassinDash = {
+					Default = "Ground",
+					ByVariant = {
+						Latch = { Full = "Assassin_AS4", Start = 0, WindupEnd = 0.14, ActiveEnd = 0.15, End = 0.15 },
+						Ground = { Full = "Assassin_AS4", Start = 0, WindupEnd = 0.14, ActiveEnd = 0.15, End = 0.15 },
+					},
+				},
 				ClassAssassinStep = { Sample = "Assassin_AS5", Hit = 1 },
 				ClassAssassinVenom = { Sample = "Assassin_AS6", Hit = 1 },
 				ClassAssassinReaper = { Sample = "Assassin_AS7", Hit = 1 },
