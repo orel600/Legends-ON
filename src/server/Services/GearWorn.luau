@@ -14,6 +14,7 @@ local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
+local ArmorGradeConfig = require(ReplicatedStorage.Shared.Config.ArmorGradeConfig)
 local GearConfig = require(ReplicatedStorage.Shared.Config.GearConfig)
 local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
 local BoneMount = require(script.Parent.BoneMount)
@@ -477,9 +478,15 @@ function GearWorn.dress(character: Model, ids: { [string]: string? }, kit: strin
 	local container = Instance.new("Model")
 	container.Name = GearConfig.WornFolder
 	local any = false
+	-- a graded class (ArmorGradeConfig) wears its own set for loot (ArmorMount): only legend-set pieces
+	-- here; the amulet is UI only there
+	local graded = ArmorGradeConfig.covers(kit)
 	for _, slot in WORN_SLOTS do
 		local id = ids[slot]
 		local item = if id then GearConfig.Items[id] else nil
+		if graded and item and not item.Set then
+			continue
+		end
 		if id and item and (item.Set or item.Base) then
 			wearOne(character, container, id, item, kit)
 			any = true

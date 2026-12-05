@@ -14,6 +14,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local ArmorGradeConfig = require(ReplicatedStorage.Shared.Config.ArmorGradeConfig)
 local GearConfig = require(ReplicatedStorage.Shared.Config.GearConfig)
 local GearLootConfig = require(ReplicatedStorage.Shared.Config.GearLootConfig)
 local ArenaConfig = require(ReplicatedStorage.Shared.Config.ArenaConfig)
@@ -22,6 +23,7 @@ local WildConfig = require(ReplicatedStorage.Shared.Config.WildConfig)
 local StormrendConfig = require(ReplicatedStorage.Shared.Config.StormrendConfig)
 local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
 local WeaponSkillConfig = require(ReplicatedStorage.Shared.Config.WeaponSkillConfig)
+local ArmorMount = require(script.Parent.ArmorMount)
 local GatherService = require(script.Parent.GatherService)
 local GearModels = require(script.Parent.GearModels)
 local GearWorn = require(script.Parent.GearWorn)
@@ -724,7 +726,9 @@ wear = function(player: Player)
 	local armor = equipped(player, "Armor")
 	local shield = equipped(player, "Shield")
 	local skin = equipped(player, "Skin")
-	if torso and torso:IsA("BasePart") then
+	-- a graded class (ArmorGradeConfig) shows its chest and shield as its own set at their grade
+	local graded = ArmorGradeConfig.covers(player:GetAttribute("Class"))
+	if torso and torso:IsA("BasePart") and not graded then
 		if armor and not armor.Set and not armor.Base then
 			buildArmor(folder, torso, armor) -- the old chest pieces keep their plate look
 		end
@@ -773,6 +777,8 @@ wear = function(player: Player)
 	end
 	player:SetAttribute("Barrier", math.min(barrier[player].points, max))
 	capFx(character)
+	-- the grade ladder re-dresses a graded class's set (after the Gear_ attributes are mirrored)
+	task.defer(ArmorMount.regrade, character)
 end
 
 -- ===== Powers =====
