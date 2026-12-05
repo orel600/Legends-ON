@@ -12,12 +12,14 @@ import bmesh
 from mathutils import Vector
 
 SET = 'StormguardV2'
-PALETTE = [  # name, linear RGB (order matters: bevel UVs blend between neighbours)
+PALETTE = [  # name, linear RGB. DANA round 4 (N1): the red stripe glowed white-pink because texture filtering and the
+    # bevel's blended UVs mixed it with the cyan cell next to it (and the emissive mask's edge). Now the glow cell sits at
+    # the far end with dark cells between it and the red, and every face is snapped to one cell centre after the bevel.
+    ('glow', (0.075, 0.80, 1.00)),         # cyan seam (#4DE8FF): the emissive mask cell (cell 0)
     ('shell', (0.012, 0.012, 0.016)),      # black shell
     ('steel', (0.075, 0.08, 0.095)),       # gunmetal edge
-    ('glow', (0.075, 0.80, 1.00)),         # cyan seam (#4DE8FF): the emissive mask cell
-    ('accent', (0.43, 0.006, 0.024)),      # red (#B0122A)
     ('leather', (0.03, 0.02, 0.016)),      # straps / cape lining
+    ('accent', (0.43, 0.006, 0.024)),      # red (#B0122A), solid, never in the mask
 ]
 CELL = {n: i for i, (n, _) in enumerate(PALETTE)}
 BEVEL = 0.018
@@ -41,7 +43,18 @@ def bevel_piece(name, angle=38.0, offset=BEVEL):
     edges = [e for e in bm.edges if outer_edge(e)]
     if edges:
         bmesh.ops.bevel(bm, geom=edges, offset=offset, segments=2, affect='EDGES', profile=0.5, clamp_overlap=True)
+    snap_cells(bm)
     bm.to_mesh(ob.data); bm.free(); ob.data.update()
+
+
+def snap_cells(bm):
+    """every face samples exactly one palette cell centre (no blended UVs on bevel faces)"""
+    uvl = bm.loops.layers.uv.active; n = len(PALETTE)
+    for fc in bm.faces:
+        u = sum(l[uvl].uv.x for l in fc.loops) / len(fc.loops)
+        c = min(n - 1, max(0, int(u * n)))
+        for l in fc.loops:
+            l[uvl].uv = ((c * 8 + 4) / (8 * n), 0.5)
 
 
 def cape_v2(name, tier, length=2.5, cols=3, rows_n=4, gap=0.06):
@@ -107,7 +120,7 @@ def symmetric_shoulders(on):
 def build_set():
     symmetric_shoulders(True)
     for side in ('Left', 'Right'):
-        cap(f'Pauldron_{side[0]}', side, 2, lats=[80, 40, -4, -26, -36], lon_arc=(-90, 90), n=8, gap=0.08,
+        cap(f'Pauldron_{side[0]}', side, 2, lats=[80, 40, -12, -26, -36], lon_arc=(-90, 90), n=8, gap=0.08,
             scale=[1.0, 1.04, 1.06, 1.08, 1.10], band=banded(['shell', 'shell', 'accent', 'glow']))
     symmetric_shoulders(False)
     for side in ('Left', 'Right'):
