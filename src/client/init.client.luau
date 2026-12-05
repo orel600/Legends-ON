@@ -44,6 +44,7 @@ local SoundFX = require(script.SoundFX)
 local TownLife = require(script.TownLife)
 local TownAmbience = require(script.TownAmbience)
 local TankLook = require(script.TankLook)
+local HeroRim = require(script.HeroRim)
 local Townsfolk = require(script.Townsfolk)
 local ZoneLook = require(script.ZoneLook)
 local SkyClouds = require(script.SkyClouds)
@@ -116,7 +117,8 @@ end
 
 startModule("CameraOptions", CameraOptions.start)
 startModule("ArenaLook", ArenaLook.start) -- the arena run's darkness, on the run players' screens only
-startModule("TankLook", TankLook.start) -- the Tank look sample: purple/red rims, arena grade + bloom
+startModule("TankLook", TankLook.start) -- the Tank look sample: arena grade + bloom
+startModule("HeroRim", HeroRim.start) -- rim lights on the local hero, per class (HeroRimConfig)
 startModule("PlayerLight", PlayerLight.start)
 startModule("CharacterNightFill", CharacterNightFill.start)
 startModule("CharacterAnimator", CharacterAnimator.start)
