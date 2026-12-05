@@ -19,9 +19,9 @@ export type Ammo = "Unlimited" | "Limited"
 local ArcherKitConfig = {
 	Choices = {
 		Combo = "Three" :: Combo, -- Q1
-		-- Q2. Picks-final is AR4 arrow rain (Orel + Nir 4.12), but back to "Net" until Rain lands its
-		-- hits in game (QUINN 12-05: 0 ArcherSpecial hits); the Rain numbers stay for the class thread.
-		Special = "Net" :: Special,
+		-- Q2. Picks-final is AR4 arrow rain (Orel + Nir 4.12). The rain now lands on the enemy in front
+		-- (ToNearest; QUINN 12-05 had 0 hits when it landed 50 studs ahead).
+		Special = "Rain" :: Special,
 		Escape = "Back" :: Escape, -- Q3
 		Ammo = "Unlimited" :: Ammo, -- Q4
 	},
@@ -108,8 +108,8 @@ local ArcherKitConfig = {
 		-- triggers"). Delay = escape windup + the sample's 0.47 s from the leap to the eruption.
 		-- DANA 4.12: radius 5 and a 0.5 s root (a 1 s area root every 4 s escape out-did the Net and made
 		-- the archer too safe); the boss's root immunity still holds.
-		-- off with ArcherFX (MAX 12-05): only ArcherFX draws the trap, so on its own it hurt and rooted unseen
-		Trap = { Enabled = false, Delay = 0.72, Radius = 5, Damage = 8, RootSeconds = 0.5 },
+		-- on with ArcherFX (only ArcherFX draws the trap; MAX 12-05 had both off on main until the gate)
+		Trap = { Enabled = true, Delay = 0.72, Radius = 5, Damage = 8, RootSeconds = 0.5 },
 	},
 
 	Ammo = {
