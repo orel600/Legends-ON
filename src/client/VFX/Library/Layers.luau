@@ -84,7 +84,15 @@ local function color(h: Handle, role: string?): Color3
 		-- dust / snow kicked up: the floor's own colour, lightened toward white
 		return (h.floorColor or Color3.fromRGB(170, 170, 175)):Lerp(Color3.new(1, 1, 1), 0.45)
 	end
-	return h.palette[role or "Rim"] or h.palette.Rim or Color3.new(1, 1, 1)
+	local c = h.palette[role or "Rim"]
+	if c then
+		return c
+	elseif role == "Smoke" then
+		return h.palette.Dark or Color3.new(0.1, 0.1, 0.12)
+	elseif role == "Haze" then
+		return (h.palette.Dark or Color3.new()):Lerp(h.palette.Rim or Color3.new(), 0.25)
+	end
+	return h.palette.Rim or Color3.new(1, 1, 1)
 end
 
 -- A transparency through the fade and the intensity (intensity < 1 makes the effect fainter).
@@ -307,7 +315,7 @@ local function emitter(h: Handle, L: Types.Layer, life: number, flash: boolean):
 		local b = (L.Size2 or L.Size or 1) * s
 		e.Size = NumberSequence.new(a, b)
 	end
-	local t0 = vis(h, 0)
+	local t0 = vis(h, L.Fade0 or 0)
 	e.Transparency = NumberSequence.new({
 		NumberSequenceKeypoint.new(0, t0),
 		NumberSequenceKeypoint.new(math.max(0.001, hold), t0),

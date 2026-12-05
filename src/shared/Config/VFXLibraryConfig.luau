@@ -68,6 +68,8 @@ local VFXLibraryConfig = {
 			Rim = WarriorFXConfig.Colors.Edge,
 			Core = WarriorFXConfig.Colors.Core,
 			Accent = WarriorFXConfig.Colors.Fury,
+			Smoke = Color3.fromRGB(26, 29, 36), -- #1A1D24 dark dust (DANA N2)
+			Haze = Color3.fromRGB(34, 50, 79), -- #22324F navy, the dust's end colour
 		},
 		Void = { -- Tank: black, purple, cyan
 			Dark = Color3.fromRGB(8, 4, 16),

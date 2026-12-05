@@ -19,7 +19,8 @@
 --   Shake        camera shake through CameraNudge (near the camera only)
 --
 -- Colour roles: "Dark" (black core), "Rim" (effect colour), "Core" (white-hot), "Accent", and "Floor" (the
--- floor's own colour, lightened: dust and snow kicked up). Sizes are in studs
+-- floor's own colour, lightened), "Smoke" -> "Haze" (dark dust ramp; palettes without them use Dark and
+-- Dark mixed with a little Rim). Sizes are in studs
 -- at Scale 1; counts are at tier scale 1 (the runtime multiplies by the tier's Scale and the Intensity).
 
 export type Layer = {
@@ -57,6 +58,7 @@ export type Layer = {
 	Hold: number?, -- seconds a value holds before it fades
 	Offset: number?, -- studs along the normal
 	Segments: number?, -- Bolts: joints per bolt
+	Fade0: number?, -- Burst / Flash: transparency at birth (default 0)
 	Tint: string?, -- Debris: colour role for the chunks (default: the floor colour mixed with Role)
 }
 
