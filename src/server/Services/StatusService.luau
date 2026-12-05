@@ -3,6 +3,7 @@
 -- Stored as the model attribute "<Status>Until" (server time it ends), so clients and QA can see it.
 -- A model with the attribute "CannotBe<Status>" = true never gets that status.
 
+local ActionState = require(script.Parent.ActionState)
 local CombatLog = require(script.Parent.CombatLog)
 
 local StatusService = {}
@@ -42,6 +43,11 @@ StatusService.CONVERT = "StaggerConvert"
 function StatusService.stagger(model: Model, seconds: number, convertSeconds: number?): boolean
 	if not StatusService.apply(model, "Staggered", seconds) then
 		return false -- immune (CannotBeStaggered)
+	end
+	-- a stagger breaks a charge (MAX / QUINN fb0d573, AS2): no release, no hit, no cooldown (the
+	-- charge's cooldown starts only when it fires); stun and knockdown already interrupt it
+	if ActionState.get(model) == "Charging" then
+		ActionState.interrupt(model, "staggered (charge broken)", "Idle", 0)
 	end
 	if convertSeconds and convertSeconds > 0 then
 		StatusService.apply(model, StatusService.CONVERT, convertSeconds)

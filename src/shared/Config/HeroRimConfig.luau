@@ -37,12 +37,13 @@ local HeroRimConfig = {
 	-- (BenchmarkLookConfig); off = the old look (the Tank's rims were there before)
 	-- (a class joining the benchmark: its rims above + true here, so the old look keeps none)
 	-- Per class, outside an arena run (RunView.inRun() false): daylight needs much brighter rims (DANA
-	-- Tank AFTER 5d083cb, T3.1: no rim edge showed in town). In a run: ByClass + the shared numbers.
+	-- Tank AFTER 5d083cb, T3.1: no rim edge showed in town; 8/5 still invisible -> 12/8, the last try:
+	-- if still invisible, the value separation passes). In a run: ByClass + the shared numbers.
 	Town = {
 		Tank = {
 			Rims = {
-				{ Color = Color3.fromHex("8A2BFF"), Brightness = 8, Side = 1 },
-				{ Color = Color3.fromHex("FF1A2E"), Brightness = 5, Side = -1, LowDrop = true },
+				{ Color = Color3.fromHex("8A2BFF"), Brightness = 12, Side = 1 },
+				{ Color = Color3.fromHex("FF1A2E"), Brightness = 8, Side = -1, LowDrop = true },
 			},
 			Range = 14,
 			Angle = 90,

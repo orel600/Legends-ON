@@ -6,6 +6,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local ArmorGradeConfig = require(ReplicatedStorage.Shared.Config.ArmorGradeConfig)
 local Bench = require(ReplicatedStorage.Shared.Config.BenchmarkLookConfig)
@@ -109,11 +110,13 @@ end
 local STASH = "RodLookStash" -- (a SurfaceAppearance renders only as a MeshPart's direct child)
 local function applyWeaponGrade(character: Model)
 	local folder = character:FindFirstChild("KitWeapon")
-	local kit = character:GetAttribute("Kit")
 	if not folder or folder:GetAttribute("TankRods") ~= true then
 		return
 	end
-	local spec = if ArmorGradeConfig.covers(kit) then ArmorGradeConfig.Classes[kit :: string] else nil
+	-- (the rods ARE the Tank's: the character's Kit attribute may not be set yet when they are built,
+	-- QUINN retake dbd280a: the checker showed at G1-G2)
+	local kit = "Tank"
+	local spec = if ArmorGradeConfig.covers(kit) then ArmorGradeConfig.Classes[kit] else nil
 	local from = if spec then spec.WeaponDetailFrom else nil
 	local plain = false
 	if from then
@@ -157,6 +160,13 @@ local function applyWeaponGrade(character: Model)
 	end
 	if not plain then
 		applySet(character) -- (a checker put back gets the set's tint again)
+	end
+	if RunService:IsStudio() then
+		print(
+			`[KitVisuals] {character.Name} rods: weapon grade {character:GetAttribute(
+				ArmorGradeConfig.GradeAttributePrefix .. "Weapon"
+			) or "-"}, detail from {from or "-"} -> {if plain then "plain #1A1620" else "checker"}`
+		)
 	end
 end
 

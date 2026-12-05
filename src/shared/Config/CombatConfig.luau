@@ -387,6 +387,8 @@ local CombatConfig = {
 			Shape = { Kind = "Box", Width = 6, Height = 6 },
 			Guardable = true,
 			LockOn = false,
+			-- a hit staggers (breaks a charge: the AS2 test); a guarded hit does no damage, so no stagger
+			StatusOnHit = { Status = "Staggered", Seconds = 0.4 },
 		} :: ActionDef,
 
 		TestStrike = {

@@ -1252,8 +1252,22 @@ end
 local startCharge: (character: Model) -> ()
 
 -- Backstab: its clip starts with the charge (the sample's 0 -> hit fits charge + release + windup)
+local chargeClips: { [Model]: Clip } = setmetatable({}, { __mode = "k" }) :: any
+-- after Charging, the charge either released (Windup) or was broken (Stunned, KnockedDown, Idle...):
+-- a broken charge's clip fades at once (QUINN fb0d573: a stagger broke the server's charge); its
+-- Windup cue sound was already scheduled and still plays
+local CHARGE_RELEASED = { Charging = true, Windup = true, Active = true, Recovery = true }
 local function onState(character: Model)
 	local state = character:GetAttribute(CombatConfig.ActionStateAttribute)
+	local charging = chargeClips[character]
+	if charging and not CHARGE_RELEASED[state :: string] then
+		chargeClips[character] = nil
+		if charging.alive then
+			stopClip(charging, Cfg.BrokenChargeFade)
+		end
+	elseif charging and state ~= "Charging" then
+		chargeClips[character] = nil -- (released: the clip plays on into the stab)
+	end
 	if state == "Active" then
 		-- the clip's hit lands on the game's hit (the clips' Hit markers), whatever the motion's speed
 		for _, c in active[character] or {} do
@@ -1301,6 +1315,7 @@ startCharge = function(character: Model)
 		c.hold = true
 		c.holdUntil = os.clock() + charge + grace + 0.6
 		c.hitAt = sync.Hit
+		chargeClips[character] = c
 	end
 	cue("AS2", "Windup", character, charge + grace + lead)
 end

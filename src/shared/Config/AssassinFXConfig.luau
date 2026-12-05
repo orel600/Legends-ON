@@ -59,6 +59,7 @@ local AssassinFXConfig = {
 	-- predicted clip, sounds and trails fade out over CancelFade.
 	Predict = { Enabled = true, WindowSeconds = 0.6, CancelFade = 0.08 },
 	Pace = 1, -- QUINN 12-05: 1/1.2 put every layer after the hit late against the sample (1:1 timing)
+	BrokenChargeFade = 0.12, -- AS2: a charge broken by a stun / stagger fades its clip this fast
 	MaxCatchUp = 4,
 	Sync = {
 		-- four stabs: stab N lands on Steps[N]; with no next stab before the next cut, the cuts stop
