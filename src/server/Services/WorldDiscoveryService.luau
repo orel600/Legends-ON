@@ -588,6 +588,16 @@ local function build(folder: Folder)
 		table.insert(spots, { at = cache.Position, r = 6 })
 	end
 	local treeSpots: { { at: Vector3, r: number } } = {}
+	-- New-player audit 5.12 (Asta): a hero woke at the Grove waystone wedged between the stone and a
+	-- forest tree and could not move for ~50 s. Forest trees never stand round a waystone or the spot
+	-- you arrive (and wake) at in front of it.
+	for _, place in Cfg.Places do
+		local yaw = CFrame.Angles(0, math.rad(place.Yaw), 0)
+		local arrive = place.Waystone + yaw:VectorToWorldSpace(Vector3.new(0, 0, Cfg.Waystone.ArriveOffset.Z))
+		table.insert(treeSpots, { at = place.Waystone, r = 9 })
+		table.insert(treeSpots, { at = arrive, r = 8 })
+		table.insert(spots, { at = arrive, r = 6 })
+	end
 	for _, secret in Cfg.Secrets do
 		if secret.Position.Magnitude > 0 then
 			local spot = { at = secret.Position, r = secret.Clear or 8 }

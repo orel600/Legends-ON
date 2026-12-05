@@ -107,6 +107,12 @@ local function busy(): boolean
 	if os.clock() - hurtAt < DailyConfig.CalmSeconds then
 		return true
 	end
+	-- New-player recheck 5.12 (Asta, phone): it opened twice over the Menu in the middle of a story
+	-- walk. Wait until you stop walking (it then opens the moment you stand still).
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if humanoid and humanoid.MoveDirection.Magnitude > 0.1 then
+		return true
+	end
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	if root and root:IsA("BasePart") then
 		local here = root.Position

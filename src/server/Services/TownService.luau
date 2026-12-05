@@ -39,6 +39,9 @@ local TownService = {}
 
 local folder: Folder = nil :: any
 local bridgePart: BasePart? = nil
+-- Low side rails on the drawbridge deck (recheck 3, 5.12: stepping sideways off the deck dropped a
+-- new player in the moat). They move with the deck: each keeps its offset from it.
+local bridgeRails: { { part: BasePart, offset: CFrame } } = {}
 local portcullis: Model? = nil
 local gatePrompts: { ProximityPrompt } = {}
 local gateHints: { BillboardGui } = {} -- night-only "how to open the gate" signs, both sides
@@ -485,6 +488,30 @@ local function buildGate()
 		Enum.Material.Slate,
 		{ wedge = true }
 	)
+	-- New-player recheck 2 (5.12, Asta): stepping off the landing's side drops you in the moat and the
+	-- rescue snaps you back (a jolt a new player reads as "stuck"). A low stone curb on both sides,
+	-- with an invisible wall above it (recheck 4: a hero steps over anything lower than ~2.5 studs).
+	for _, sx in { -1, 1 } do
+		part(
+			g,
+			"LandingCurb",
+			Vector3.new(0.8, 1.4, 6),
+			CFrame.new(sx * (Bridge.Width / 2 + 0.4), top + 0.2, farEnd - 3),
+			Pal.StoneDark,
+			Enum.Material.Slate
+		)
+		local block = part(
+			g,
+			"LandingCurbBlock",
+			Vector3.new(0.8, 3, 6),
+			CFrame.new(sx * (Bridge.Width / 2 + 0.4), top + 1.5, farEnd - 3),
+			Pal.StoneDark,
+			Enum.Material.Slate,
+			{ transparency = 1 }
+		)
+		block.CanQuery = false
+		block.CastShadow = false
+	end
 
 	-- the drawbridge: one plank, hinged at the towers' outer face; chains up to the towers
 	local deck = part(
@@ -496,6 +523,33 @@ local function buildGate()
 		Enum.Material.WoodPlanks
 	)
 	bridgePart = deck
+	for _, sx in { -1, 1 } do
+		local offset = CFrame.new(sx * (Bridge.Width / 2 - 0.3), Bridge.Thickness / 2 + 0.6, 0)
+		local rail = part(
+			g,
+			"DeckRail",
+			Vector3.new(0.6, 1.2, Bridge.Length - 1),
+			deck.CFrame * offset,
+			Pal.Wood,
+			Enum.Material.Wood
+		)
+		table.insert(bridgeRails, { part = rail, offset = offset })
+		-- recheck 4 (5.12, Asta): a hero steps over a 1.2-stud rail (HipHeight 2.1) and still fell in
+		-- 6 of 10 times. An invisible wall above it, 3 studs over the deck, does the stopping.
+		local blockOffset = CFrame.new(sx * (Bridge.Width / 2 - 0.3), Bridge.Thickness / 2 + 1.5, 0)
+		local block = part(
+			g,
+			"DeckRailBlock",
+			Vector3.new(0.6, 3, Bridge.Length - 1),
+			deck.CFrame * blockOffset,
+			Pal.Wood,
+			Enum.Material.Wood,
+			{ transparency = 1 }
+		)
+		block.CanQuery = false
+		block.CastShadow = false
+		table.insert(bridgeRails, { part = block, offset = blockOffset })
+	end
 	for _, sx in { -1, 1 } do
 		local onDeck = Instance.new("Attachment")
 		onDeck.Position = Vector3.new(sx * (Bridge.Width / 2 - 0.4), Bridge.Thickness / 2, -Bridge.Length / 2 + 1)
@@ -678,6 +732,9 @@ end
 local function setGate(angle: number, portOffset: number)
 	if bridgePart then
 		bridgePart.CFrame = bridgeCFrame(angle)
+		for _, rail in bridgeRails do
+			rail.part.CFrame = bridgePart.CFrame * rail.offset
+		end
 	end
 	if portcullis then
 		portcullis:PivotTo(portcullisClosed + Vector3.new(0, portOffset, 0))

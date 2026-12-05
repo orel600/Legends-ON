@@ -1315,6 +1315,13 @@ local function returnHome(creature: Creature)
 		putHome(creature)
 		return
 	end
+	-- New-player recheck 3 (5.12, Asta): a Bogspitter that could not reach its spawn spot at the pond
+	-- stayed in "leash return" (immune, healing) for 100 s while the hero stood beside it. Stuck with
+	-- someone watching: end the return where it stands (full health, a fresh fight), no teleport pop.
+	if stuck then
+		endReturn(creature)
+		return
+	end
 	if now - since > LeashReturn.HardMaxSeconds then
 		putHome(creature)
 		return
