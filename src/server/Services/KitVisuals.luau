@@ -7,6 +7,8 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local ArmorGradeConfig = require(ReplicatedStorage.Shared.Config.ArmorGradeConfig)
+local Bench = require(ReplicatedStorage.Shared.Config.BenchmarkLookConfig)
 local TankKitConfig = require(ReplicatedStorage.Shared.Config.TankKitConfig)
 local WarriorKitConfig = require(ReplicatedStorage.Shared.Config.WarriorKitConfig)
 local ArcherKitConfig = require(ReplicatedStorage.Shared.Config.ArcherKitConfig)
@@ -97,6 +99,64 @@ local function applySet(character: Model)
 				(d :: any).EmissiveTint = color
 			end)
 		end
+	end
+end
+
+-- The grade ladder's weapon detail (DANA grades ladder, WeaponDetailFrom): below that grade a graded
+-- Tank's rods are plain dark (#1A1620, ArmorGradeConfig.PlainWeaponColor) with the picked checker
+-- (RodLook) set aside; from it, the checker. The grade = the Weapon slot's (no loot weapon = Common).
+-- Interim until ARI's plain-head rod variant lands (then a template swap instead).
+local STASH = "RodLookStash" -- (a SurfaceAppearance renders only as a MeshPart's direct child)
+local function applyWeaponGrade(character: Model)
+	local folder = character:FindFirstChild("KitWeapon")
+	local kit = character:GetAttribute("Kit")
+	if not folder or folder:GetAttribute("TankRods") ~= true then
+		return
+	end
+	local spec = if ArmorGradeConfig.covers(kit) then ArmorGradeConfig.Classes[kit :: string] else nil
+	local from = if spec then spec.WeaponDetailFrom else nil
+	local plain = false
+	if from then
+		local worn = character:GetAttribute(ArmorGradeConfig.GradeAttributePrefix .. "Weapon")
+		local grade = ArmorGradeConfig.grade(worn) or "Common"
+		plain = ArmorGradeConfig.Grades[grade].Rank < ArmorGradeConfig.Grades[from].Rank
+	end
+	for _, d in folder:GetDescendants() do
+		if not d:IsA("MeshPart") then
+			continue
+		end
+		local stash = d:FindFirstChild(STASH)
+		local look = d:FindFirstChild("RodLook")
+		if plain and look then
+			if not stash then
+				stash = Instance.new("Configuration")
+				stash.Name = STASH
+				stash.Parent = d
+			end
+			d:SetAttribute("DetailColor", d.Color)
+			d:SetAttribute("DetailMaterial", d.Material.Name)
+			look.Parent = stash
+			d.Color = ArmorGradeConfig.PlainWeaponColor
+			d.Material = Enum.Material.SmoothPlastic
+		elseif not plain and stash then
+			local kept = stash:FindFirstChild("RodLook")
+			if kept then
+				kept.Parent = d
+			end
+			local color, material = d:GetAttribute("DetailColor"), d:GetAttribute("DetailMaterial")
+			if typeof(color) == "Color3" then
+				d.Color = color
+			end
+			if type(material) == "string" then
+				pcall(function()
+					d.Material = (Enum.Material :: any)[material]
+				end)
+			end
+			stash:Destroy()
+		end
+	end
+	if not plain then
+		applySet(character) -- (a checker put back gets the set's tint again)
 	end
 end
 
@@ -439,6 +499,17 @@ local function attachTank(character: Model)
 	end
 	character:GetAttributeChangedSignal(Visuals.ColorwayAttribute):Connect(function()
 		applySet(character)
+	end)
+	applyWeaponGrade(character)
+	character:GetAttributeChangedSignal(ArmorGradeConfig.GradeAttributePrefix .. "Weapon"):Connect(function()
+		applyWeaponGrade(character)
+	end)
+	-- the ladder is benchmark-only for the Tank: the live switch re-checks the rods too
+	local benchFlip = workspace:GetAttributeChangedSignal(Bench.Attribute):Connect(function()
+		applyWeaponGrade(character)
+	end)
+	character.Destroying:Once(function()
+		benchFlip:Disconnect()
 	end)
 	watchTankCombat(character)
 end

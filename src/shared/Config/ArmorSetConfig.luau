@@ -92,6 +92,9 @@ local ArmorSetConfig = {
 	ContainerName = "KitArmor", -- the model holding a character's pieces (hidden in first person)
 	CapFollowTag = "ArmorCapFollow", -- CollectionService tag the client's cap follow looks for
 	CastShadow = false, -- armour pieces cast no shadow (perf; the body casts one)
+	-- a rigid Build piece (one MeshPart) rides its Bone by its own RigidConstraint, no proxy part
+	-- (perf, QUINN T3.8); false = the proxy + weld as before
+	DirectMount = true,
 
 	Sets = {
 		Claude = {

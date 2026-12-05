@@ -244,6 +244,13 @@ local function mountPiece(
 		rest = visualRoot.CFrame * rigOrigin:Inverse() * pivot
 	end
 	local follow = piece.Follow
+	-- (perf, QUINN T3.8) a rigid one-MeshPart Build piece rides its Bone itself (a RigidConstraint on
+	-- the piece): no invisible proxy part + weld per piece (20 fewer parts per Tank)
+	local direct = build ~= nil
+		and not follow
+		and template:IsA("BasePart")
+		and ModelSwapConfig.RiggedGrip ~= "Follow"
+		and ArmorSetConfig.DirectMount
 	local proxy: BasePart?
 	if follow then
 		local torso = BoneMount.find(visual, follow.Torso)
@@ -262,10 +269,10 @@ local function mountPiece(
 			ArmRest = torsoRest:ToObjectSpace(arm.WorldCFrame), -- the arm relative to the torso at rest
 			PieceRest = torsoRest:ToObjectSpace(rest), -- the cap relative to the torso at rest
 		})
-	else
+	elseif not direct then
 		proxy = BoneMount.mount(character, bone, rest, `ArmorProxy_{piece.Model}`, "Constraint")
 	end
-	if not proxy then
+	if not proxy and not direct then
 		return false
 	end
 	local clone: Instance = template:Clone()
@@ -287,11 +294,15 @@ local function mountPiece(
 	elseif clone:IsA("BasePart") then
 		clone.CFrame = rest
 	end
-	for _, part in parts do
-		local weld = Instance.new("WeldConstraint")
-		weld.Part0 = proxy
-		weld.Part1 = part
-		weld.Parent = part
+	if direct and clone:IsA("BasePart") then
+		BoneMount.attachDirect(clone, bone)
+	elseif proxy then
+		for _, part in parts do
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0 = proxy
+			weld.Part1 = part
+			weld.Parent = part
+		end
 	end
 	clone.Parent = container
 	return true

@@ -45,6 +45,9 @@ export type ClassGrades = {
 	BenchmarkOnly: boolean,
 	-- the set's Items -> the gear slot whose grade they follow; an unlisted item = "Armor" (body)
 	ItemSlots: { [string]: string },
+	-- the class weapon's detail (the Tank's rod checker) shows from this grade of the Weapon slot; below
+	-- it the weapon is plain (PlainWeaponColor). nil = always detailed.
+	WeaponDetailFrom: GradeId?,
 	Finishes: { None: FinishSpec, Seams: FinishSpec, Full: FinishSpec },
 }
 
@@ -80,7 +83,7 @@ local ArmorGradeConfig = {
 			Mask = "Seams",
 			EmissiveStrength = 0.5,
 			GoldTrim = false,
-			Sparkles = false,
+			Sparkles = true, -- (DANA G0, preview B: the glints start at Epic)
 		},
 		Legendary = {
 			Rank = 5,
@@ -98,6 +101,7 @@ local ArmorGradeConfig = {
 	-- SparklesAttribute = true while any worn slot's grade has Sparkles
 	GradeAttributePrefix = "ArmorGrade_",
 	SparklesAttribute = "ArmorGradeSparkles",
+	PlainWeaponColor = Color3.fromHex("1A1620"), -- a class weapon below its WeaponDetailFrom (DANA)
 	Classes = {
 		-- Tank: ARI's ClaudeV2 on the Benchmark A body (art/tank-bench-a @ 90c7258, tank-benchA-ids.json);
 		-- finishes = ARI's Surfaces rbxmx (assets/models/Surfaces/ClaudeV2_*), ids for the runtime fallback.
@@ -105,6 +109,7 @@ local ArmorGradeConfig = {
 			Set = "ClaudeV2",
 			BenchmarkOnly = true,
 			ItemSlots = { Helmet = "Helmet", Cloak = "Cape" },
+			WeaponDetailFrom = "Rare", -- (DANA ladder 0e2eb3b: plain dark heads at Common / Uncommon)
 			Finishes = {
 				None = { Template = "ClaudeV2_Painted", ColorMap = "110747252430101", EmissiveMask = "" },
 				Seams = {
@@ -112,9 +117,13 @@ local ArmorGradeConfig = {
 					ColorMap = "110747252430101", -- Set_ClaudeV2_palette
 					EmissiveMask = "121748507732258", -- Set_ClaudeV2_Mask_Seams
 				},
+				-- INTERIM (MAX 12-05): no gold until ARI's thin-gold palette (art/tank-bench-a @ 2a00661)
+				-- lands; ClaudeV2_Full still carries the old thick-band palette_gold. The base ClaudeV2
+				-- template = base palette + the set's emissive mask (seams + core rune), i.e. the full glow.
+				-- Then back to Template "ClaudeV2_Full" with the new ids.
 				Full = {
-					Template = "ClaudeV2_Full",
-					ColorMap = "115841846974639", -- Set_ClaudeV2_palette_gold
+					Template = "ClaudeV2",
+					ColorMap = "110747252430101", -- Set_ClaudeV2_palette
 					EmissiveMask = "85009625679318", -- Set_ClaudeV2_Mask_Full
 				},
 			},
