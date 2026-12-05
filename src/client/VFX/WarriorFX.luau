@@ -950,6 +950,76 @@ local function trailOn(character: Model, swingName: string, on: boolean)
 	t.Enabled = true
 end
 
+-- Benchmark WB B slash (sample warrior.js swoosh/frozenArc): the cut is a ribbon along the REAL blade
+-- (VFX_Blade -> VFX_Tip) while it swings: a black shadow, the red body with a dark core, a cyan (white on
+-- the finisher) edge on the outer rim, drawn by Trails so it follows the animation's own arc, position and
+-- angle. It runs from `delay` for `seconds` (real time), then the trails fade out on their own.
+local function bladeCut(character: Model, cut: number, delay: number, seconds: number)
+	local from, to = swordOf(character)
+	if not from or not to or not from.Parent or not from.Parent:IsA("BasePart") then
+		return
+	end
+	local part = from.Parent :: BasePart
+	local a = part.CFrame:PointToObjectSpace(from.WorldPosition)
+	local b = part.CFrame:PointToObjectSpace(to.WorldPosition)
+	local mid = a + (b - a) * 0.36 -- (the sample's MID 1.1 of TIP 3.05)
+	local d = b - mid
+	local scale = timeScale()
+	local lifetime = 0.22 / scale
+	local finisher = cut == 3
+	local darkRed = color("Dark"):Lerp(color(if finisher then "Fury" else "Body"), 0.4)
+	local ribbons = {
+		{ mid, b + d * 0.35, { color("Dark"), color("Dark") }, 0 }, -- shadow, wider than the body
+		{ mid + d * 0.1, b + d * 0.2, { color(if finisher then "Fury" else "Body"), darkRed }, 0 }, -- red rim into a dark core
+		{ b + d * 0.17, b + d * 0.27, { color(if finisher then "Core" else "Edge"), color("Edge") }, 0.35 }, -- edge
+	}
+	local made: { Instance } = {}
+	for _, r in ribbons do
+		local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+		a0.Name, a1.Name = "WBBladeA", "WBBladeB"
+		a0.Position, a1.Position = r[1], r[2]
+		a0.Parent, a1.Parent = part, part
+		local trail = Instance.new("Trail")
+		trail.Name = "WBBladeTrail"
+		trail.Attachment0, trail.Attachment1 = a0, a1
+		trail.FaceCamera = true
+		trail.Lifetime = lifetime
+		trail.LightEmission = r[4]
+		trail.LightInfluence = 0
+		trail.MinLength = 0.05
+		trail.Color = ColorSequence.new(r[3][1], r[3][2])
+		trail.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0),
+			NumberSequenceKeypoint.new(0.6, 0.35),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		trail.Enabled = false
+		trail.Parent = part
+		table.insert(made, a0)
+		table.insert(made, a1)
+		table.insert(made, trail)
+	end
+	task.delay(delay, function()
+		for _, item in made do
+			if item:IsA("Trail") and item.Parent then
+				item.Enabled = true
+			end
+		end
+		task.delay(seconds, function()
+			for _, item in made do
+				if item:IsA("Trail") and item.Parent then
+					item.Enabled = false
+				end
+			end
+			task.delay(lifetime + 0.1, function()
+				for _, item in made do
+					item:Destroy()
+				end
+			end)
+		end)
+	end)
+end
+
 -- WN1: ARI's slash crescent in front of the Warrior at the strike - a black shadow, the bright edge,
 -- the coloured body on top - turning through its sweep as it grows and fades. The combo alternates
 -- the tilt every cut. No mesh loaded = the trail alone.
@@ -1348,18 +1418,7 @@ local function onStrike(character: Model, actionId: string)
 		prestarted[character] = nil
 		pre.sync.hitClock = os.clock()
 		flipped = true
-		if flipName and flipRoot and flipRoot:IsA("BasePart") and benchCombo(actionId) then
-			-- (the benchmark's crescent also draws on the windup-started path, not only the cold start)
-			local atP, feetP, lookP = flipAnchor(character, flipName, flipRoot)
-			Layers.crescent(WB_CUTS[flipName] or 1, {
-				feet = feetP,
-				look = lookP,
-				impactAt = atP,
-				timeScale = timeScale(),
-				mirrored = Flipbook.goesLeft(flipRoot.Position, flipRoot.Position + lookP * 5),
-				isLocal = local_,
-			})
-		end
+		-- (the benchmark's blade ribbon already runs: prestart() started it with the clip's windup)
 	elseif flipName and flipRoot and flipRoot:IsA("BasePart") then
 		if pre then -- another action's sheet still waiting for its hit: never two sheets (or takes)
 			prestarted[character] = nil
@@ -1401,14 +1460,7 @@ local function onStrike(character: Model, actionId: string)
 			})
 		end
 		if flipped and benchCombo(actionId) then
-			Layers.crescent(WB_CUTS[flipName :: string] or 1, {
-				feet = feet,
-				look = look,
-				impactAt = at,
-				timeScale = timeScale(),
-				mirrored = mirrored,
-				isLocal = local_,
-			})
+			bladeCut(character, WB_CUTS[flipName :: string] or 1, 0, 0.14 / timeScale()) -- (no windup start: the tail of the swing)
 		end
 		if layered and flipped then
 			Layers.wn1(cut :: number, {
@@ -1557,6 +1609,11 @@ local function prestart(character: Model, actionId: string)
 		end,
 	}
 	prestarted[character] = entry
+	if benchCombo(actionId) then
+		-- the blade's cut: from 0.2 s before the clip's hit until just after it, on the real blade
+		local ts = timeScale()
+		bladeCut(character, WB_CUTS[name] or 1, math.max(0, windup - 0.2 / ts), 0.26 / ts)
+	end
 	local delay = windup - spec.HitAt
 	if delay > 0 then
 		task.delay(delay, startSheet) -- (the clip's hit comes on real time)
