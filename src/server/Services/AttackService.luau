@@ -539,6 +539,7 @@ local function perform(
 	local variant: string? = nil -- (AttackStarted: which body clip the clients play)
 	local ledgeRise: number? = nil -- (AttackStarted, Latch only: ledge top minus the floor at the cast)
 	local ledgeTop: Vector3? = nil -- (AttackStarted, Latch only: the point on the ledge top)
+	local ledgeFace: Vector3? = nil -- (AttackStarted, Latch only: flat, into the wall face; the hand pin)
 	if action.Movement and maxRise then
 		-- Latch dash (AS4): decided at the cast, so the body clip matches. A ledge = a wall within the
 		-- dash + LatchReach whose top is LatchMinRise..maxRise above the floor, with headroom on top, in
@@ -639,11 +640,12 @@ local function perform(
 				end
 				return nil, 0, nil
 			end
-			local landing, rise, topPoint = findLedge(start, movement.Distance + Escape.LatchReach)
+			local landing, rise, topPoint, inward = findLedge(start, movement.Distance + Escape.LatchReach)
 			variant = if landing then "Latch" else "Ground"
 			if landing then
 				ledgeRise = rise
 				ledgeTop = topPoint
+				ledgeFace = inward
 			end
 			MovementService.moveTo(
 				model,
@@ -718,6 +720,7 @@ local function perform(
 		variant = variant,
 		ledgeRise = ledgeRise,
 		ledgeTop = ledgeTop,
+		ledgeFace = ledgeFace,
 	})
 	for _, listener in startedListeners do
 		task.spawn(listener, model, actionId, aim, lockTarget, activeAt)

@@ -115,6 +115,20 @@ local AssassinKitConfig = {
 		-- ledge), then flat onto the top over 0.32-0.38 s (ARI 12-05: no feet through the wall)
 		ClimbRiseSeconds = 0.12,
 		ClimbForwardSeconds = 0.06,
+		-- Client hand pin (LedgeHandPin, MAX 12-05: QUINN saw the hands not resting): both hands IK'd to
+		-- the ledge edge while ARI's Latch clip plants them, on the CLIP's clock (In..Out, clip seconds;
+		-- weight ramps over Ramp either side), so the server's climb seen late through replication, or a
+		-- wall other than the clip's Rref 6, never slides them. The edge = the top point pulled back to
+		-- the face, EdgeIn onto the top and Up above it; the hands Spread either side of the centre.
+		HandPin = {
+			Enabled = true,
+			In = 0.2,
+			Out = 0.34,
+			Ramp = 0.04,
+			EdgeIn = 0.15,
+			Up = 0.05,
+			Spread = 0.6,
+		},
 		Recovery = 0.1, -- doc (DANA kit-timings-final, signed 2.12): the shortest recovery of any escape - it is his only defence
 	},
 
