@@ -19,6 +19,7 @@
 -- MG6 hook (MG10 funny runes, MageRunesFX): MageFX.addLook("MG6", look). A look runs at the cast and may
 -- take the cast over (true) or swap in its own pictures (LookData). See addLook below.
 
+local ContentProvider = game:GetService("ContentProvider")
 local Debris = game:GetService("Debris")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
@@ -279,9 +280,20 @@ local function ground(at: Vector3): Vector3
 			table.insert(ignore, player.Character)
 		end
 	end
-	rayParams.FilterDescendantsInstances = ignore
-	local hit = workspace:Raycast(at + Vector3.yAxis * 4, Vector3.yAxis * -20, rayParams)
-	return if hit then hit.Position else at
+	-- skip creatures and dummies too (QUINN 8acd0f1: the area landed on a dummy's head, y 5-10)
+	for _ = 1, 6 do
+		rayParams.FilterDescendantsInstances = ignore
+		local hit = workspace:Raycast(at + Vector3.yAxis * 4, Vector3.yAxis * -20, rayParams)
+		if not hit then
+			return at
+		end
+		local model = hit.Instance:FindFirstAncestorWhichIsA("Model")
+		if not (model and model:FindFirstChildWhichIsA("Humanoid")) then
+			return hit.Position
+		end
+		table.insert(ignore, model)
+	end
+	return at
 end
 
 local function tintFor(model: Model): Color3
@@ -1199,6 +1211,68 @@ local function cameraStep(dt: number)
 	end
 end
 
+-- SHEET PRELOAD (QUINN 8acd0f1: every layer was "loaded false" on its first frame, the casts are shorter
+-- than a cold fetch). When the local player is a Mage, her moves' sheets are fetched in small batches in
+-- the background, the basic attack first, so they are on disk / in memory before the first casts.
+local preloaded: { [string]: boolean } = {}
+local preloading = false
+local function preloadSheets()
+	if preloading then
+		return
+	end
+	preloading = true
+	task.spawn(function()
+		local order = table.clone(Cfg.PreloadOrder)
+		for key in Data do
+			if not table.find(order, key) then
+				table.insert(order, key)
+			end
+		end
+		for _, key in order do
+			if Data[key] and ready(key) and not preloaded[key] then
+				preloaded[key] = true
+				local batch: { string } = {}
+				local function flush()
+					if #batch > 0 then
+						pcall(function()
+							ContentProvider:PreloadAsync(batch)
+						end)
+						batch = {}
+						task.wait()
+					end
+				end
+				for _, layer in Data[key].Layers do
+					for _, id in layer.Images do
+						table.insert(batch, id)
+						if #batch >= Cfg.PreloadBatch then
+							flush()
+						end
+					end
+				end
+				flush()
+				if workspace:GetAttribute("MageFXDebug") == true then
+					print(`[MageFX] preloaded {key}`)
+				end
+			end
+		end
+		preloading = false
+	end)
+end
+
+local function watchClass()
+	local me = Players.LocalPlayer
+	if not me then
+		return
+	end
+	local function check()
+		if me:GetAttribute("Class") == "Mage" then
+			preloadSheets()
+		end
+	end
+	me:GetAttributeChangedSignal("Class"):Connect(check)
+	check()
+end
+
 -- Studio QA (coordinator 12-05: hero layers never seen in casts): workspace attribute "MageFXShowcase" =
 -- "MG1".."MG9" plays that move's pictures on the local hero in a loop, with no attack, no server and no
 -- clip: the strike is immediate. If the pictures show here but not in a real cast, the fault is the cast's
@@ -1242,8 +1316,7 @@ function MageFX.start()
 	if not Cfg.Enabled then
 		return
 	end
-	-- (no up-front preload of every sheet: ~365 1024px sheets cannot all stay resident, so the engine
-	-- evicted them; each cast warms its own sheets instead, newLayer)
+	watchClass() -- a Mage fetches her sheets in the background (preloadSheets)
 	workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
 		shake.fovApplied = 0 -- a new camera never had our offset
 	end)

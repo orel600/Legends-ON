@@ -78,6 +78,9 @@ local MageFXConfig = {
 		GroundFlipY = false,
 	},
 	MaxDistance = 160,
+	-- the local Mage's sheets are fetched in the background in batches of PreloadBatch, this order first
+	PreloadOrder = { "MG1", "MG2", "MG3", "MG4", "MG5", "MG6", "MG7", "MG8", "MG9" },
+	PreloadBatch = 4,
 
 	-- Body motion from the sample (levitation, glides, spins, lean): on the Mage visual's root weld, local to
 	-- every client. MotionScale scales the offsets (1 = the sample). PlainR15: also move a plain R15 hero
