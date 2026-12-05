@@ -1702,6 +1702,9 @@ local WaveConfig = {
 		LoseGraceSeconds = 3, -- no "everyone is down" check this soon after a wave starts (respawns loading)
 		StartPadPosition = Vector3.new(0, 0.5, 30), -- lobby pad: stand on it; a countdown then starts the run
 		StartPadSize = Vector3.new(10, 1, 10),
+		-- Height of the Stage 1 pad's "stand here" text above the pad (other pads: 4). Asta 4.12: at 4
+		-- it sat across the Town Hall door behind the portal; 11 puts it under the portal's sign.
+		StartPadLabelHeight = 11,
 		-- Stage 2: after a stage's last wave the run goes straight on to the next stage when the party
 		-- may enter it (MinPlayers); the pause before it is this long. Otherwise the run is won as before.
 		ContinueToNextStage = true,
