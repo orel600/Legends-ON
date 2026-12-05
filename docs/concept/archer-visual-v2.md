@@ -128,3 +128,17 @@
 - **הוצאת הירוק ופסי התכלת מ-Wildwatch** וצביעה לספיר: הבחירה היא "set sapphire".
 - **הקשת Wyvern (C):** הצבעים שכתבתי (זרועות כהות, קו ספיר, אחיזה חומה) אומצו.
 - **ברדס וגלימה חדשה** (לסולם): חלקים שלא היו בתצוגה.
+
+---
+
+## 9. Shot list: Orel's before/after sample video (30-45 s)
+
+Studio Play, real game place, real rig + set + weapon + VFX + sound. Townsfolk and HUD hidden. One fixed camera (benchmark cam, FOV 55, town spot), identical for BEFORE (`BenchmarkLook` false) and AFTER (true, Legendary). Output: BEFORE | AFTER side by side, full uncropped view, game audio, frame-checked.
+
+| Time | Shot | Notes |
+|---|---|---|
+| 0-5 s | Idle | 3/4 front, full body |
+| 5-12 s | Run | Run across the frame and back, same path both takes |
+| 12-20 s | AR1 Quick Shot x3 | On the training dummy |
+| 20-30 s | AR4 arrow rain | On the dummy group; the impact is fully in frame |
+| 30-40 s | Grade strip (AFTER only, BEFORE side shows the old look still) | `ArmorGradeOverride` Common -> Legendary, 2 s each, idle front, the grade name on screen |
