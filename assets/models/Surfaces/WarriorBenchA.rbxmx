@@ -1,0 +1,25 @@
+<roblox version="4">
+  <Item class="SurfaceAppearance" referent="0">
+    <Properties>
+      <string name="Name">WarriorBenchA</string>
+      <Content name="ColorMapContent">
+        <uri>rbxassetid://108746663752291</uri>
+      </Content>
+      <Content name="EmissiveMaskContent">
+        <uri>rbxassetid://94167157403587</uri>
+      </Content>
+      <float name="EmissiveStrength">3</float>
+      <Color3 name="EmissiveTint">
+        <R>1</R>
+        <G>1</G>
+        <B>1</B>
+      </Color3>
+      <Content name="MetalnessMapContent">
+        <uri>rbxassetid://102729789231404</uri>
+      </Content>
+      <Content name="RoughnessMapContent">
+        <uri>rbxassetid://82505186929396</uri>
+      </Content>
+    </Properties>
+  </Item>
+</roblox>

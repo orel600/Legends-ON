@@ -19,7 +19,9 @@ export type Ammo = "Unlimited" | "Limited"
 local ArcherKitConfig = {
 	Choices = {
 		Combo = "Three" :: Combo, -- Q1
-		Special = "Net" :: Special, -- Q2
+		-- Q2. Picks-final is AR4 arrow rain (Orel + Nir 4.12), but back to "Net" until Rain lands its
+		-- hits in game (QUINN 12-05: 0 ArcherSpecial hits); the Rain numbers stay for the class thread.
+		Special = "Net" :: Special,
 		Escape = "Back" :: Escape, -- Q3
 		Ammo = "Unlimited" :: Ammo, -- Q4
 	},
@@ -79,8 +81,10 @@ local ArcherKitConfig = {
 
 	Rain = {
 		DamagePerPulse = 10, -- doc
-		Pulses = 3, -- doc: 3 hits over 2 s
-		IntervalSeconds = 1, -- doc (3 pulses over 2 s = at 0, 1, 2 s)
+		Pulses = 3, -- doc: 3 hits over 1 s
+		-- 3 pulses over 1 s = at 0, 0.5, 1 s (DANA 4.12): the picked AR4 sample lands its 3 waves 0.5 s
+		-- apart, and each pulse lands with its wave.
+		IntervalSeconds = 0.5,
 		Radius = 8, -- doc
 		Range = 50, -- doc
 		Cooldown = 10, -- doc
@@ -99,6 +103,12 @@ local ArcherKitConfig = {
 		-- blink 0.15 -> dash 0.20 -> roll 0.25. The more physical the escape, the longer its windup.
 		Seconds = 0.25, -- doc (DANA kit-timings-final, signed 2.12)
 		Recovery = 0.15, -- doc (DANA kit-timings-final, signed 2.12)
+		-- The picked AR5 leaves a star trap at the take-off spot that erupts (Orel 4.12: "the trap really
+		-- triggers"). Delay = escape windup + the sample's 0.47 s from the leap to the eruption.
+		-- DANA 4.12: radius 5 and a 0.5 s root (a 1 s area root every 4 s escape out-did the Net and made
+		-- the archer too safe); the boss's root immunity still holds.
+		-- off with ArcherFX (MAX 12-05): only ArcherFX draws the trap, so on its own it hurt and rooted unseen
+		Trap = { Enabled = false, Delay = 0.72, Radius = 5, Damage = 8, RootSeconds = 0.5 },
 	},
 
 	Ammo = {
@@ -111,8 +121,9 @@ local ArcherKitConfig = {
 	BowLook = {
 		LookName = "BowLook",
 		ColorwayAttribute = "ArmorColorway",
-		DefaultSet = "Void",
+		DefaultSet = "Sapphire", -- picks-final 4.12: the Archer set is sapphire
 		Sets = {
+			Sapphire = Color3.fromHex("1F4BFF"),
 			Molten = Color3.fromHex("FF2A10"),
 			Void = Color3.fromHex("8A2BFF"),
 			Blood = Color3.fromHex("FF1A2E"),

@@ -242,21 +242,31 @@ function MageService.collapse(owner: Model, actionId: string): string?
 	local feet = MovementService.groundY(origin) or (origin.Y - 3)
 	local targets: { HealthService.Combatant } = {}
 	local seen: { [Model]: boolean } = {}
+	-- Per PART, not per pivot (QUINN 12-04: a W2 1.3 studs away was missed): a target is in when any of
+	-- its parts is within Radius (flat, to the part's nearest side) and that part's BOTTOM is at most
+	-- MaxTargetHeight above her feet, so a tall body or a high pivot still counts.
+	local nearest, nearestWhy = math.huge, "no combatant part in the query"
 	for _, part in workspace:GetPartBoundsInRadius(origin, C.Radius + C.MaxTargetHeight, combatantParams()) do
 		local target = HealthService.findFromPart(part)
-		if target and not seen[target.model] and hostile(caster, target) then
-			seen[target.model] = true
-			local p = target.model:GetPivot().Position
-			local flat = Vector3.new(p.X - origin.X, 0, p.Z - origin.Z).Magnitude
-			if flat <= C.Radius and p.Y - feet <= C.MaxTargetHeight then
+		if target and not seen[target.model] and target.alive and hostile(caster, target) then
+			local p = part.Position
+			local reach = math.max(part.Size.X, part.Size.Z) / 2
+			local flat = math.max(0, Vector3.new(p.X - origin.X, 0, p.Z - origin.Z).Magnitude - reach)
+			local bottom = p.Y - part.Size.Y / 2
+			if flat <= C.Radius and bottom - feet <= C.MaxTargetHeight then
+				seen[target.model] = true
 				table.insert(targets, target)
+			elseif flat < nearest then
+				nearest = flat
+				nearestWhy = `{target.model.Name} part {part.Name}: flat {math.floor(flat * 10) / 10}, `
+					.. `bottom {math.floor((bottom - feet) * 10) / 10} above her feet`
 			end
 		end
 	end
 	-- Nothing in range (e.g. the wave cleared mid-hold): no cooldown spent (MAX 17.11).
 	if #targets == 0 then
 		ActionState.startCooldown(owner, actionId, 0)
-		CombatLog.line(owner, nil, actionId, 0, "collapse hit nothing: cooldown refunded")
+		CombatLog.line(owner, nil, actionId, 0, `collapse hit nothing: cooldown refunded ({nearestWhy})`)
 		return nil
 	end
 	-- (1) the centre target
@@ -290,8 +300,16 @@ function MageService.collapse(owner: Model, actionId: string): string?
 			CombatLog.line(owner, target.model, actionId, applied, "collapse ring (area)")
 		end
 	end
-	-- (3) push outward, (4) Staggered on the survivors
+	-- (3) push outward, (4) Staggered on the survivors (a target the 70 damage killed gets neither)
 	for _, target in targets do
+		if not target.alive then
+			CombatLog.line(owner, target.model, actionId, 0, "collapse: killed, no push / stagger")
+		elseif
+			target.model:GetAttribute(CombatConfig.CannotBeKnockedDownAttribute) == true
+			or target.model:GetAttribute("CannotBeStaggered") == true
+		then
+			CombatLog.line(owner, target.model, actionId, 0, "collapse: immune to push and/or stagger")
+		end
 		if target.alive then
 			local p = target.model:GetPivot().Position
 			local out = Vector3.new(p.X - origin.X, 0, p.Z - origin.Z)
