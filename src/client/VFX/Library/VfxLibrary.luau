@@ -367,7 +367,8 @@ end
 -- Loads the textures and meshes of the named effects (all when nil) so the first play is on time.
 function VfxLibrary.Preload(names: { string }?)
 	local ContentProvider = game:GetService("ContentProvider")
-	local ids: { string } = {}
+	local ids: { any } = {} -- texture ids, and Sound instances for the audio (a raw audio id string is
+	-- fetched as an image and warns)
 	local seen: { [string]: boolean } = {}
 	for _, name in names or VfxLibrary.names() do
 		local effect = Registry[name]
@@ -377,11 +378,15 @@ function VfxLibrary.Preload(names: { string }?)
 		for _, layer in effect.Layers do
 			local id = if layer.Texture then Layers.texture(layer.Texture) else ""
 			local sound = if layer.Sound then Cfg.Sounds[layer.Sound] else nil
-			for _, v in { id, sound or "" } do
-				if v ~= "" and not seen[v] then
-					seen[v] = true
-					table.insert(ids, v)
-				end
+			if id ~= "" and not seen[id] then
+				seen[id] = true
+				table.insert(ids, id)
+			end
+			if sound and sound ~= "" and not seen[sound] then
+				seen[sound] = true
+				local preload = Instance.new("Sound")
+				preload.SoundId = sound
+				table.insert(ids, preload)
 			end
 		end
 	end
@@ -391,6 +396,11 @@ function VfxLibrary.Preload(names: { string }?)
 			pcall(function()
 				ContentProvider:PreloadAsync(ids)
 			end)
+			for _, item in ids do
+				if typeof(item) == "Instance" then
+					item:Destroy()
+				end
+			end
 		end
 	end)
 end
