@@ -170,6 +170,8 @@ local TankFXConfig = {
 
 	-- The armour set's ambient look (TankArmorFX): sparkles on the glow trims, rune motes rising round
 	-- the body, black wisps at the feet. Per Tank, rates per second (x the quality scale).
+	-- the set sparkles only from this saved graphics level (and the top VFX tier; TankArmorFX)
+	SparkleMinQuality = 4,
 	Armor = {
 		Enabled = true,
 		Container = "KitArmor",

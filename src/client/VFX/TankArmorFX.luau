@@ -12,7 +12,6 @@ local UserInputService = game:GetService("UserInputService")
 
 local ArmorGradeConfig = require(ReplicatedStorage.Shared.Config.ArmorGradeConfig)
 local Cfg = require(ReplicatedStorage.Shared.Config.TankFXConfig)
-local HeroRimConfig = require(ReplicatedStorage.Shared.Config.HeroRimConfig)
 local VFXLibraryConfig = require(ReplicatedStorage.Shared.Config.VFXLibraryConfig)
 local Budget = require(script.Parent.Library.Budget)
 local Net = require(ReplicatedStorage.Shared.Net)
@@ -85,18 +84,17 @@ end
 -- off) never get a KitArmor, and the set's sparkles must still show (the KitArmor gap).
 local sparkleSource: { [Model]: Instance } = setmetatable({}, { __mode = "k" }) :: any
 
--- The set sparkles are on (DANA, QUINN AFTER 5d083cb T3.4): never at VFX tier 1 (Budget; Studio
--- VfxLibTier) or a saved graphics
--- level 1..HeroRimConfig.LowQuality (the rims' low rule), and on a graded Tank only at a grade with
--- Sparkles (Legendary: ArmorGradeConfig's character attribute).
+-- The set sparkles are on (DANA / MAX, QUINN retake dbd280a): only at the TOP VFX tier (Budget tier 3;
+-- Studio VfxLibTier 1-2 = off) with a saved graphics level of 4+ (Automatic counts by its tier), and
+-- on a graded Tank only at a grade with Sparkles (Epic, Legendary: ArmorGradeConfig's attribute).
 local function sparklesOn(character: Model): boolean
-	if Budget.tier() == 1 then
+	if Budget.tier() < 3 then
 		return false
 	end
 	local low = false
 	pcall(function()
 		local level = UserSettings():GetService("UserGameSettings").SavedQualityLevel.Value
-		low = type(level) == "number" and level >= 1 and level <= HeroRimConfig.LowQuality
+		low = type(level) == "number" and level >= 1 and level < Cfg.SparkleMinQuality
 	end)
 	if low then
 		return false
