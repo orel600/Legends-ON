@@ -1059,6 +1059,11 @@ local function onAttackStarted(payload: { [string]: any })
 		local sync = Cfg.Sync.AS1
 		local stab = tonumber(string.match(actionId, "(%d+)$")) or 1
 		local at = sync.Steps[stab] or sync.Steps[1]
+		if stab == 1 and current and current.alive and current.limit == nil then
+			-- a new chain right after the 4th stab (mashing, QUINN 12-05): the finished chain plays its
+			-- finisher burst and floor ring out instead of being cut by the new chain's clip
+			active[character][move] = nil
+		end
 		local c = if current and current.alive and stab > 1 then current else startClip(move, character, target, 0)
 		if not c then
 			return
@@ -1433,7 +1438,7 @@ function AssassinFX.predict(actionId: string, target: Model?)
 		return -- the Backstab starts on its charge (predictCharge); its release re-aims that clip
 	end
 	local current = active[character] and active[character][move]
-	if move == "AS1" and current and current.alive then
+	if move == "AS1" and current and current.alive and current.limit ~= nil then
 		return -- mid-chain: the server's own stab drives the clip (it may wait there for the swing's end)
 	end
 	cancelPrediction(move, move, character)
