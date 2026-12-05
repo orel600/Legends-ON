@@ -50,7 +50,7 @@ function BenchmarkWeapon.apply(character: Model)
 	if not folder or type(kit) ~= "string" then
 		return
 	end
-	local on = Bench.on() and Bench.WeaponRetint[kit] ~= nil
+	local on = Bench.onFor(kit) and Bench.WeaponRetint[kit] ~= nil
 	for _, item in folder:GetDescendants() do
 		retint(item, if on then kit else nil)
 	end
@@ -62,7 +62,7 @@ local function watch(character: Model)
 			task.defer(BenchmarkWeapon.apply, character) -- (after the builder finished filling it)
 			child.DescendantAdded:Connect(function(item)
 				local kit = character:GetAttribute("Kit")
-				if Bench.on() and type(kit) == "string" and Bench.WeaponRetint[kit] then
+				if Bench.onFor(kit) and type(kit) == "string" and Bench.WeaponRetint[kit] then
 					task.defer(retint, item, kit)
 				end
 			end)

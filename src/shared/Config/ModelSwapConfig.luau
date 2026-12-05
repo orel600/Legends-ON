@@ -110,6 +110,8 @@ local ModelSwapConfig = {
 	-- A body change needs a respawn (the visual is built at spawn); the maps, rim, set and VFX flip live.
 	BenchmarkRigs = {
 		Warrior = { Name = "SwordFighterRigBenchA", Asset = 89193685781668 }, -- char_warrior_rig_benchA
+		-- Tank / Archer / Mage / Assassin: { Name = "<Class>RigBenchA", Asset = <group model id> } once ARI's
+		-- benchmark body is uploaded (BenchmarkLookConfig: a class joins with data only)
 	} :: { [string]: { Name: string, Asset: number } },
 	BenchmarkRigAttribute = "BenchmarkRig", -- on a visual built from a BenchmarkRigs template
 	RiggedModelNames = { -- the static name + "Rig" (ARI's renders, MAX 17.11)

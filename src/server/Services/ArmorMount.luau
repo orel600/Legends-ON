@@ -240,7 +240,7 @@ end
 -- The set a kit wears now: BenchmarkWorn while the benchmark A/B switch is on, else Worn. A Build
 -- set is placed bone-relative and scaled to the hosted rig, so it fits either body (live switch).
 local function wornSet(kitName: string, _visual: Model): string?
-	if Bench.on() and ArmorSetConfig.BenchmarkWorn[kitName] then
+	if Bench.onFor(kitName) and ArmorSetConfig.BenchmarkWorn[kitName] then
 		return ArmorSetConfig.BenchmarkWorn[kitName]
 	end
 	return ArmorSetConfig.Worn[kitName]

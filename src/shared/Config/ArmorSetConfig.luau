@@ -72,6 +72,8 @@ local ArmorSetConfig = {
 		Warrior = "Stormguard" :: string?,
 	} :: { [string]: string? },
 	-- While workspace "BenchmarkLook" is on (BenchmarkLookConfig, live A/B): these replace Worn.
+	-- A class joining the benchmark (BenchmarkLookConfig.Classes): its set name here + a Sets entry with
+	-- Build (palette / emissive ids, SurfaceTemplate, BoneHeads, Pieces from ARI's mounts.json).
 	BenchmarkWorn = {
 		Warrior = "StormguardV2",
 	} :: { [string]: string },

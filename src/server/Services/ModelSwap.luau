@@ -361,7 +361,7 @@ function ModelSwap.applyCharacter(character: Model, kitName: string): Model?
 	end
 	-- BenchmarkLook at spawn: the benchmark body (its maps fit only its own UVs; a swap needs a respawn)
 	local benchName: string? = nil
-	if ModelSwapConfig.RiggedVisuals[kitName] == true and Bench.on() then
+	if ModelSwapConfig.RiggedVisuals[kitName] == true and Bench.onFor(kitName) then
 		local bench = benchmarkRig(kitName)
 		if bench then
 			source = bench

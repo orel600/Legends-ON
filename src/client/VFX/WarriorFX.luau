@@ -1194,18 +1194,19 @@ local function flipEvents(at: Vector3, owner: Model?, other: Instance?): Flipboo
 end
 
 -- Skyfall under the benchmark look: EnergyImpact (VFX library) owns the landing's screen layer, so
--- the WN2-based base drops its shake and light here (BenchmarkLookConfig.SkyfallDrops).
+-- the WN2-based base drops its shake and light here (BenchmarkLookConfig.HeroImpact.Warrior).
 -- (only while a library binding really covers it: no binding = WarriorFX keeps its whole landing)
-local function benchSkyfall(actionId: string): boolean
-	return actionId == Bench.SkyfallAction and Bench.on() and Bindings.covers("Warrior", actionId)
+local function benchDrops(actionId: string): { [string]: boolean }?
+	local drops = Bench.impactDrops("Warrior", actionId)
+	return if drops and Bindings.covers("Warrior", actionId) then drops else nil
 end
 
 local function eventsFor(at: Vector3, owner: Model, actionId: string): Flipbook.OnEvent
 	local events = flipEvents(at, owner, nil)
-	if not benchSkyfall(actionId) then
+	local drops = benchDrops(actionId)
+	if not drops then
 		return events
 	end
-	local drops = Bench.SkyfallDrops
 	return function(event)
 		if (event.Shake and drops.Shake) or (event.Light and drops.Light) then
 			return
@@ -1369,7 +1370,7 @@ local function onStrike(character: Model, actionId: string)
 				from = feet - look * dash,
 				timeScale = timeScale(),
 				-- (isLocal gates the grade: Skyfall under the benchmark look leaves it to EnergyImpact)
-				isLocal = local_ and not (benchSkyfall(actionId) and Bench.SkyfallDrops.Post),
+				isLocal = local_ and not ((benchDrops(actionId) or {}).Post == true),
 			})
 		end
 		if layered and flipped then

@@ -32,6 +32,7 @@ local HeroRimConfig = {
 	} :: { [string]: { Rim } },
 	-- classes whose rims are part of the Benchmark look: only while workspace "BenchmarkLook" is on
 	-- (BenchmarkLookConfig); off = the old look (the Tank's rims were there before)
+	-- (a class joining the benchmark: its rims above + true here, so the old look keeps none)
 	BenchmarkOnly = { Warrior = true } :: { [string]: boolean },
 }
 

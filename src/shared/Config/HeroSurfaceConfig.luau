@@ -41,6 +41,8 @@ local HeroSurfaceConfig = {
 			EmissiveStrength = 3, -- 2-4
 			EmissiveTint = Color3.new(1, 1, 1),
 		},
+		-- Next class (Tank first): Rig = its ModelSwapConfig.BenchmarkRigs name, Template = its
+		-- assets/models/Surfaces/<Template>.rbxmx (ARI, maps authored in Studio), map ids from the upload.
 	} :: { [string]: Surface },
 }
 

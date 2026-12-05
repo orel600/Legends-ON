@@ -58,7 +58,7 @@ local function refresh()
 	end
 	local class = localPlayer:GetAttribute("Class")
 	local rims = if Cfg.Enabled and type(class) == "string" then Cfg.ByClass[class] else nil
-	if not rims or (Cfg.BenchmarkOnly[class :: string] and not Bench.on()) then
+	if not rims or (Cfg.BenchmarkOnly[class :: string] and not Bench.onFor(class)) then
 		return
 	end
 	local low = lowGraphics()
