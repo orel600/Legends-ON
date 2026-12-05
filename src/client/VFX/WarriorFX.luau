@@ -965,7 +965,7 @@ local function bladeCut(character: Model, cut: number, delay: number, seconds: n
 	local mid = a + (b - a) * 0.36 -- (the sample's MID 1.1 of TIP 3.05)
 	local d = b - mid
 	local scale = timeScale()
-	local lifetime = 0.1 / scale -- (short: the ribbon only trails the blade's last few frames)
+	local lifetime = 0.075 / scale -- (short: the ribbon only trails the blade's last few frames)
 	local finisher = cut == 3
 	-- The ribbon is sampled per render frame from the sword's own attachments (world positions): every
 	-- frame one camera-facing stripe along the blade per layer, as wide as the tip travelled since the
@@ -982,13 +982,13 @@ local function bladeCut(character: Model, cut: number, delay: number, seconds: n
 	local sampleMain = Color3.fromRGB(25, 200, 255)
 	local sampleHot = Color3.fromRGB(191, 246, 255)
 	local layers = {
-		{ -0.3, 0.72, { color("Dark"), color("Dark") }, 0, 0, 0.45 }, -- the black core under the cut
-		{ -0.28, 0.5, { color("Energy"), sampleMain }, 0.25, 0.1, 0.2 }, -- cyan body fading into purple
-		{ 0.1, 0.12, { color("Core"), sampleHot }, 0.5, 0.2, 0 }, -- bright white-cyan edge past the tip
+		{ -0.3, 0.32, { color("Dark"), color("Dark") }, 0, 0, 0.5 }, -- the black core under the cut
+		{ -0.28, 0.22, { color("Energy"), sampleMain }, 0.25, 0.1, 0.15 }, -- cyan body fading into purple
+		{ 0.12, 0.07, { color("Core"), sampleHot }, 0.5, 0.2, 0 }, -- bright white-cyan edge past the tip
 	}
 	-- One attachment per layer per frame along the blade's path; a tapered beam joins each consecutive pair, so
 	-- the ribbon is thin at its old end and smooth (no steps). It fades over `lifetime`.
-	type Sample = { born: number, atts: { Attachment }, widths: { number } }
+	type Sample = { born: number, atts: { Attachment }, widths: { number }, tip: Vector3 }
 	local samples: { Sample } = {}
 	local beams: { { beam: Beam, older: Sample, newer: Sample, layer: number } } = {}
 	local function sample()
@@ -1000,14 +1000,17 @@ local function bladeCut(character: Model, cut: number, delay: number, seconds: n
 		local length = dir.Magnitude * 2.6 -- (the blade's length from the sword's own attachments)
 		dir = dir.Unit
 		local last = samples[#samples]
+		local motion = if last then (tip - last.tip) else Vector3.zero
+		motion = if motion.Magnitude > 0.01 then motion.Unit else Vector3.xAxis
 		local atts: { Attachment } = {}
 		for i, l in layers do
 			local att = Instance.new("Attachment")
 			att.Parent = holder
 			att.WorldPosition = tip + dir * (l[1] * length)
+			att.WorldAxis = motion -- (the beams curve along the tip's path)
 			atts[i] = att
 		end
-		local new: Sample = { born = os.clock(), atts = atts, widths = {} }
+		local new: Sample = { born = os.clock(), atts = atts, widths = {}, tip = tip }
 		for i, l in layers do
 			new.widths[i] = l[2] * length
 		end
@@ -1016,7 +1019,9 @@ local function bladeCut(character: Model, cut: number, delay: number, seconds: n
 				local beam = Instance.new("Beam")
 				beam.Attachment0, beam.Attachment1 = last.atts[i], atts[i]
 				beam.FaceCamera = true
-				beam.Segments = 1
+				beam.Segments = 6
+				local curve = (tip - last.tip).Magnitude / 3
+				beam.CurveSize0, beam.CurveSize1 = curve, -curve
 				beam.Color = ColorSequence.new(l[3][1], l[3][2])
 				beam.LightEmission = l[4]
 				beam.LightInfluence = 0
@@ -1039,8 +1044,8 @@ local function bladeCut(character: Model, cut: number, delay: number, seconds: n
 				table.remove(beams, i)
 			else
 				local base = layers[item.layer][6]
-				item.beam.Width0 = item.older.widths[item.layer] * (1 - ageOld) ^ 0.8
-				item.beam.Width1 = item.newer.widths[item.layer] * (1 - ageNew) ^ 0.8
+				item.beam.Width0 = item.older.widths[item.layer] * (1 - ageOld) ^ 0.8 * math.min(1, 0.25 + ageOld * 8)
+				item.beam.Width1 = item.newer.widths[item.layer] * (1 - ageNew) ^ 0.8 * math.min(1, 0.25 + ageNew * 8)
 				item.beam.Transparency = NumberSequence.new({
 					NumberSequenceKeypoint.new(0, base + (1 - base) * ageOld ^ 2),
 					NumberSequenceKeypoint.new(1, base + (1 - base) * ageNew ^ 2),
