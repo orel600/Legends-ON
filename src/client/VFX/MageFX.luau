@@ -224,6 +224,12 @@ local function lowQuality(): boolean
 				level = saved
 			end
 		end)
+		-- QA (Studio only): workspace attribute QAQualityLevel 1-10 stands in for the graphics level
+		-- (1-3 low, 4-6 mid, 7-10 high), so QUINN can film each tier without touching Studio settings
+		local qa = workspace:GetAttribute("QAQualityLevel")
+		if RunService:IsStudio() and type(qa) == "number" and qa >= 1 then
+			level = math.clamp(math.floor(qa), 1, 10)
+		end
 		qualityLevel.value = level
 	end
 	return qualityLevel.value <= Cfg.LowQualityMax
