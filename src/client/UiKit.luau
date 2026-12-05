@@ -66,6 +66,17 @@ function UiKit.isTouch(): boolean
 end
 
 -- A small screen (phone): widgets move away from the touch buttons.
+-- A button height (or width) in design px that still comes out at least
+-- UiConfig.ButtonFeel.MinTapPx real pixels after the screen fit (phones fit menus down to ~0.75,
+-- so a 38 px row button drew 28 px: phone audit 4.12). PC keeps `designPx`.
+function UiKit.minTap(designPx: number): number
+	local scale = Settings.uiScale()
+	if scale <= 0 then
+		return designPx
+	end
+	return math.max(designPx, math.ceil(UiConfig.ButtonFeel.MinTapPx / scale))
+end
+
 function UiKit.compact(): boolean
 	local camera = workspace.CurrentCamera
 	if not camera then

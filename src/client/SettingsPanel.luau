@@ -23,7 +23,7 @@ local WorldMap = require(script.Parent.WorldMap)
 
 local Theme = UiConfig.Theme
 local WIDTH = 340
-local ROW = 46
+local ROW = 46 -- PC row; phones get taller rows (UiKit.minTap) and the rows scroll
 local SIZES = { "Small", "Normal", "Large" }
 
 local SettingsPanel = {}
@@ -230,10 +230,29 @@ function SettingsPanel.start()
 		gear.Activated:Connect(SettingsPanel.toggle)
 	end
 
+	-- Phones (phone audit 4.12): row buttons at least MinTapPx real px, so rows grow; the rows sit
+	-- in a scroll box and the panel never grows taller than the screen.
+	local buttonH = UiKit.minTap(ROW - 8)
+	local row = buttonH + 8
+	local stepW = UiKit.minTap(40)
+	local doneH = UiKit.minTap(42)
+	local TOP, BOTTOM = 52, doneH + 20
+
+	local function panelHeight(rows: number): number
+		local want = TOP + row * rows + BOTTOM
+		local camera = workspace.CurrentCamera
+		local scale = Settings.uiScale()
+		if not camera or scale <= 0 then
+			return want
+		end
+		local room = (camera.ViewportSize.Y - 70) / scale -- top bar + a margin
+		return math.min(want, math.max(TOP + row * 2 + BOTTOM, room))
+	end
+
 	-- Named "Panel": HudVisibility looks for it.
 	local p = UiKit.window(
 		gui,
-		UDim2.fromOffset(WIDTH, 60 + ROW * 5 + 60),
+		UDim2.fromOffset(WIDTH, panelHeight(5)),
 		UDim2.fromScale(0.5, 0.5),
 		Vector2.new(0.5, 0.5),
 		{ title = "Settings", onClose = SettingsPanel.close, gem = Theme.Sapphire, blur = true }
@@ -241,10 +260,21 @@ function SettingsPanel.start()
 	p.Visible = false
 	panel = p
 
+	local rowsBox = Instance.new("ScrollingFrame")
+	rowsBox.Name = "Rows"
+	rowsBox.BackgroundTransparency = 1
+	rowsBox.BorderSizePixel = 0
+	rowsBox.Position = UDim2.fromOffset(0, TOP)
+	rowsBox.Size = UDim2.new(1, 0, 1, -(TOP + BOTTOM))
+	rowsBox.ScrollBarThickness = 4
+	rowsBox.ScrollingDirection = Enum.ScrollingDirection.Y
+	rowsBox.CanvasSize = UDim2.fromOffset(0, 4 + row * 5)
+	rowsBox.Parent = p
+
 	local function rowLabel(index: number, text: string): number
-		local y = 56 + (index - 1) * ROW
-		local label = UiKit.label(p, text, 18, Theme.BodyFont)
-		label.Size = UDim2.new(0.45, -16, 0, ROW - 8)
+		local y = 4 + (index - 1) * row
+		local label = UiKit.label(rowsBox, text, 18, Theme.BodyFont)
+		label.Size = UDim2.new(0.45, -16, 0, buttonH)
 		label.Position = UDim2.fromOffset(16, y)
 		label.TextXAlignment = Enum.TextXAlignment.Left
 		return y
@@ -253,11 +283,12 @@ function SettingsPanel.start()
 	-- A 0-10 stepper: [-] value [+]
 	local function stepper(index: number, text: string, key: string)
 		local y = rowLabel(index, text)
-		local value = UiKit.label(p, "", 20)
-		value.Size = UDim2.fromOffset(60, ROW - 8)
-		value.Position = UDim2.new(1, -16 - 40 - 60, 0, y)
-		local minus = button(p, "-", UDim2.fromOffset(40, ROW - 8), UDim2.new(1, -16 - 40 - 60 - 40, 0, y))
-		local plus = button(p, "+", UDim2.fromOffset(40, ROW - 8), UDim2.new(1, -16 - 40, 0, y))
+		local value = UiKit.label(rowsBox, "", 20)
+		value.Size = UDim2.fromOffset(60, buttonH)
+		value.Position = UDim2.new(1, -16 - stepW - 60, 0, y)
+		local minus =
+			button(rowsBox, "-", UDim2.fromOffset(stepW, buttonH), UDim2.new(1, -16 - stepW - 60 - stepW, 0, y))
+		local plus = button(rowsBox, "+", UDim2.fromOffset(stepW, buttonH), UDim2.new(1, -16 - stepW, 0, y))
 		local function show()
 			local level = (Settings.get() :: any)[key]
 			value.Text = if level == 0 then "Off" else tostring(level)
@@ -280,7 +311,7 @@ function SettingsPanel.start()
 	-- Camera shake: one toggle button.
 	do
 		local y = rowLabel(3, "Camera shake")
-		local toggle = button(p, "", UDim2.fromOffset(140, ROW - 8), UDim2.new(1, -16 - 140, 0, y))
+		local toggle = button(rowsBox, "", UDim2.fromOffset(140, buttonH), UDim2.new(1, -16 - 140, 0, y))
 		local function show()
 			local on = Settings.get().Shake
 			toggle.Text = if on then "On" else "Off"
@@ -296,7 +327,7 @@ function SettingsPanel.start()
 	-- UI size: cycles Small / Normal / Large.
 	do
 		local y = rowLabel(4, "Screen text size")
-		local cycle = button(p, "", UDim2.fromOffset(140, ROW - 8), UDim2.new(1, -16 - 140, 0, y))
+		local cycle = button(rowsBox, "", UDim2.fromOffset(140, buttonH), UDim2.new(1, -16 - 140, 0, y))
 		local function show()
 			cycle.Text = Settings.get().UiSize
 		end
@@ -310,7 +341,7 @@ function SettingsPanel.start()
 
 	do
 		local y = rowLabel(5, "Controls")
-		local show = button(p, "Show", UDim2.fromOffset(140, ROW - 8), UDim2.new(1, -16 - 140, 0, y))
+		local show = button(rowsBox, "Show", UDim2.fromOffset(140, buttonH), UDim2.new(1, -16 - 140, 0, y))
 		show.Activated:Connect(function()
 			SettingsPanel.close()
 			ControlsHints.show()
@@ -321,13 +352,13 @@ function SettingsPanel.start()
 	-- owner's own game): it erases this player's save, for the weekly fresh-eyes session. Hidden
 	-- for everyone else, and the server refuses the remote anyway.
 	do
-		local y = 56 + 5 * ROW
-		local label = UiKit.label(p, "Fresh save", 18, Theme.BodyFont)
-		label.Size = UDim2.new(0.45, -16, 0, ROW - 8)
+		local y = 4 + 5 * row
+		local label = UiKit.label(rowsBox, "Fresh save", 18, Theme.BodyFont)
+		label.Size = UDim2.new(0.45, -16, 0, buttonH)
 		label.Position = UDim2.fromOffset(16, y)
 		label.TextXAlignment = Enum.TextXAlignment.Left
 		label.Visible = false
-		local reset = button(p, "Start over", UDim2.fromOffset(140, ROW - 8), UDim2.new(1, -16 - 140, 0, y))
+		local reset = button(rowsBox, "Start over", UDim2.fromOffset(140, buttonH), UDim2.new(1, -16 - 140, 0, y))
 		UiKit.style(reset, "Danger") -- Nir's button styles (UiKit.style), not a hand-set colour
 		reset.TextSize = 16
 		reset.Visible = false
@@ -339,11 +370,13 @@ function SettingsPanel.start()
 			label.Visible = allowed
 			reset.Visible = allowed
 			-- The panel grows by one row, so the Done button (anchored to the bottom) moves with it.
-			p.Size = UDim2.fromOffset(WIDTH, 60 + ROW * (if allowed then 6 else 5) + 60)
+			local rows = if allowed then 6 else 5
+			p.Size = UDim2.fromOffset(WIDTH, panelHeight(rows))
+			rowsBox.CanvasSize = UDim2.fromOffset(0, 4 + row * rows)
 		end)
 	end
 
-	local done = button(p, "Done", UDim2.fromOffset(160, 42), UDim2.new(0.5, -80, 1, -54))
+	local done = button(p, "Done", UDim2.fromOffset(160, doneH), UDim2.new(0.5, -80, 1, -12 - doneH))
 	UiKit.style(done, "Gold")
 	done.Activated:Connect(SettingsPanel.close)
 end

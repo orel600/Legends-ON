@@ -158,7 +158,7 @@ function LegendsBook.start()
 	local render: () -> ()
 
 	for index, page in BookConfig.Pages do
-		local tab = button(tabs, page.Name, UDim2.new(1, -6, 0, 48), UDim2.new())
+		local tab = button(tabs, page.Name, UDim2.new(1, -6, 0, UiKit.minTap(48)), UDim2.new())
 		tab.LayoutOrder = index
 		tab.TextSize = 16
 		tab.TextWrapped = true
