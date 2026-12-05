@@ -50,10 +50,10 @@ PASS / FAIL / NOT TESTED per run. Put the videos in `/mnt/project-files/side-by-
 
 | Layer | Value | Pass bar |
 |---|---|---|
-| Core Glow flash | Life 0.10 s, To 16, Hold 0.02, at shin height (Offset 1.2) | hero whited out for 7 frames or fewer at 60 fps (YAVG 150 threshold) |
+| Core Glow flash | Life 0.10 s, To 12, Hold 0.02, at shin height (Offset 1.2) | hero whited out for 7 frames or fewer at 60 fps (YAVG 150 threshold) |
 | Floor ShockRing (rim) | To 18 | ends inside the outer ring |
 | Floor ShockRing (dark wake, tier 2+) | To 20 (radius about 10) | outer ring ends within about 1 stud of the 14x14 hit box corners |
-| Other white layers (round 3) | StarBurst 0.10 s / 14; ImpactLines 0.12 s; EnergyBurst sheet 16 studs, Emission 0.6, 0.3 s; Post grade 0.9 for 0.2 s, 1 invert frame | |
+| Other white layers (round 4) | StarBurst 0.07 s / 14; ImpactLines 0.12 s; EnergyBurst sheet 16 studs, Emission 0.6, 0.3 s; Post grade 0.9 for 0.12 s (next step if still over: 0.7); 1 invert frame with the library's own values (Brightness 0.05, Contrast 0.7, no white lift); light 4 / 24 studs for 0.25 s | |
 | Cracks | 0.75 s, fade starts at 0.11 s (ease-out) | gone by 0.9 s |
 | Folder lifetime | about 1.0 s | about 1.0 s |
 

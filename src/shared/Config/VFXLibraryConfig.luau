@@ -47,6 +47,16 @@ local VFXLibraryConfig = {
 		InvertMaxPerSecond = 2, -- invert frames are strong: at most this many effects may flash per second
 	},
 
+	-- Screen layer (Post). Our own invert frame, not the Warrior kit's: the kit's (Brightness 0.35,
+	-- Contrast 1) whited out the whole screen for 2 frames in the benchmark (QUINN 12-05, AFTER3 0.25x).
+	-- This one is a hard black-and-white frame without the white lift. Grade = peak values at Strength 1.
+	Post = {
+		Invert = { Brightness = 0.05, Contrast = 0.7, Saturation = -1, Fps = 30 },
+		GradeBrightness = 0.1,
+		GradeContrast = 0.35,
+		GradeSaturation = 0.3,
+	},
+
 	-- Colour roles every layer uses: Dark (the black core, Orel's rule), Rim (the effect colour), Core
 	-- (white-hot), Accent (second colour). A palette is picked by name or made from one Color3.
 	Palettes = {
