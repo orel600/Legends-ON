@@ -1,0 +1,3 @@
+WARN      24x8 none           art/char/assassin/dagger_c/export\Dagger_C_emissive_mask.png  not a power of two
+WARN      24x8 none           art/char/assassin/dagger_c/export\Dagger_C_palette.png  not a power of two
+{"PASS": 0, "WARN": 2, "FAIL": 0}

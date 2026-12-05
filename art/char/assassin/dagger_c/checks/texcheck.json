@@ -1,0 +1,26 @@
+[
+ {
+  "file": "art/char/assassin/dagger_c/export\\Dagger_C_emissive_mask.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 24,
+  "height": 8,
+  "mode": "RGB",
+  "bytes": 631,
+  "alpha": "none"
+ },
+ {
+  "file": "art/char/assassin/dagger_c/export\\Dagger_C_palette.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 24,
+  "height": 8,
+  "mode": "RGB",
+  "bytes": 639,
+  "alpha": "none"
+ }
+]
