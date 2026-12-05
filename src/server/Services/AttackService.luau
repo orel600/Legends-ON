@@ -557,11 +557,18 @@ local function perform(
 			-- the ledge, or nil: where the hero stands on its top, the rise, the top point
 			local function findLedge(from: Vector3, reach: number): (Vector3?, number, Vector3?)
 				local floor = MovementService.groundY(from)
-				local clear = MovementService.wallClearance(model, direction, reach, 0)
-				if not floor or clear >= reach - 0.05 then
+				if not floor then
+					return nil, 0, nil
+				end
+				-- the wall FACE itself (a ray a little above the floor, so a low wall counts too), not
+				-- the dash's padded stop: the down-probe then lands LedgeInset onto the top (QUINN 12-05:
+				-- probing from the padded stop landed in front of the wall, on the floor)
+				local low = Vector3.new(from.X, floor + Escape.LatchFaceHeight, from.Z)
+				local face = workspace:Raycast(low, direction * reach, QueryParams.world())
+				if not face then
 					return nil, 0, nil -- (no wall in reach)
 				end
-				local probe = from + direction * (clear + Escape.LedgeInset)
+				local probe = Vector3.new(face.Position.X, from.Y, face.Position.Z) + direction * Escape.LedgeInset
 				local top = MovementService.groundY(probe + Vector3.yAxis * (maxRise + 2))
 				if not top then
 					return nil, 0, nil
@@ -596,7 +603,8 @@ local function perform(
 						return
 					end
 					-- re-checked from where the dash really ended (a combatant may have cut it short)
-					local reached = findLedge(position, Escape.LatchReach + Escape.LedgeInset)
+					-- (the dash stops a padded distance before the face: reach covers that and LatchReach)
+					local reached = findLedge(position, movement.Distance + Escape.LatchReach)
 					if reached then
 						local rise = math.round(reached.Y - position.Y)
 						CombatLog.line(model, nil, actionId, 0, `latched a ledge {rise} up`)

@@ -85,14 +85,18 @@ local AssassinKitConfig = {
 		LatchMaxRise = 8, -- doc
 		-- AS4 latch, checked at the cast (BOB 12-05, QUINN: the clip climbed with no ledge): a wall within
 		-- the dash + LatchReach whose top is LatchMinRise..LatchMaxRise above the floor, with
-		-- LatchHeadroom clear on top. LedgeInset: how far past the wall face the hero lands on the top.
+		-- LatchHeadroom clear on top. LedgeInset: how far past the wall face the hero lands on the top
+		-- (the face found by a ray LatchFaceHeight above the floor, so walls from LatchMinRise count).
 		-- No ledge = a plain ground dash of Distance.
 		LatchReach = 3,
 		LatchMinRise = 1.5,
 		LatchHeadroom = 5,
-		LedgeInset = 2,
+		LedgeInset = 1.2,
+		LatchFaceHeight = 1,
 		Seconds = 0.2, -- doc (DANA kit-timings-final, signed 2.12): the middle of blink 0.15 -> dash 0.20 -> roll 0.25
-		ClimbSeconds = 0.25, -- doc (DANA kit-timings-final, signed 2.12)
+		-- DANA signed 0.25 (kit-timings-final 2.12); 0.18 = the pull-up of ARI's Assassin_AS4_Latch
+		-- (clip 0.20-0.37 s, right after the 0.2 s dash), so the root rises with the body (MAX 12-05)
+		ClimbSeconds = 0.18,
 		Recovery = 0.1, -- doc (DANA kit-timings-final, signed 2.12): the shortest recovery of any escape - it is his only defence
 	},
 

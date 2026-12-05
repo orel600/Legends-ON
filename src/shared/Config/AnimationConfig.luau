@@ -151,6 +151,8 @@ local AnimationConfig = {
 		Assassin_AS2_Charge = 125869667439863, -- plan d: the charge part, held on its last frame
 		Assassin_AS3 = 88869789024781,
 		Assassin_AS4 = 108907720181849,
+		Assassin_AS4_Latch = 90223303536515, -- AS4 with no body climb: the server lifts the root (ARI 12-05)
+		Assassin_AS4_Dash = 120118793230321, -- AS4's dash + a grounded recover, no ledge (ARI 12-05)
 		Assassin_AS5 = 126780356579260,
 		Assassin_AS6 = 136706710274922,
 		Assassin_AS7 = 123874268234921,
@@ -452,15 +454,15 @@ local AnimationConfig = {
 					Charge = "Assassin_AS2_Charge",
 				},
 				AssassinSmoke = { Sample = "Assassin_AS3", Hit = 1 },
-				-- AS4 (BOB 12-05): the server decides at the cast whether a ledge is there. The sample clip
-				-- carries the climb height in the body, so a full AS4 floats with no ledge (QUINN) and
-				-- doubles the server's climb on one. Until ARI's two clips (AssassinDashClips) are in, both
-				-- play the sample's dash part only (0-0.15 s, feet down); the server moves and climbs.
+				-- AS4 (BOB 12-05): the server decides at the cast whether a ledge is there (AttackStarted
+				-- variant). The sample clip carried the climb height in the body (it floated with no ledge,
+				-- QUINN), so ARI split it: Latch = the sample with no body climb (the server's climbTo lifts
+				-- the root during its pull-up), Ground = its dash + a grounded recover.
 				AssassinDash = {
 					Default = "Ground",
 					ByVariant = {
-						Latch = { Full = "Assassin_AS4", Start = 0, WindupEnd = 0.14, ActiveEnd = 0.15, End = 0.15 },
-						Ground = { Full = "Assassin_AS4", Start = 0, WindupEnd = 0.14, ActiveEnd = 0.15, End = 0.15 },
+						Latch = { Sample = "Assassin_AS4_Latch", Hit = 1 },
+						Ground = { Sample = "Assassin_AS4_Dash", Hit = 1 },
 					},
 				},
 				ClassAssassinStep = { Sample = "Assassin_AS5", Hit = 1 },
