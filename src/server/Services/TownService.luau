@@ -485,6 +485,18 @@ local function buildGate()
 		Enum.Material.Slate,
 		{ wedge = true }
 	)
+	-- New-player recheck 2 (5.12, Asta): stepping off the landing's side drops you in the moat and the
+	-- rescue snaps you back (a jolt a new player reads as "stuck"). A low stone curb on both sides.
+	for _, sx in { -1, 1 } do
+		part(
+			g,
+			"LandingCurb",
+			Vector3.new(0.8, 1.4, 6),
+			CFrame.new(sx * (Bridge.Width / 2 + 0.4), top + 0.2, farEnd - 3),
+			Pal.StoneDark,
+			Enum.Material.Slate
+		)
+	end
 
 	-- the drawbridge: one plank, hinged at the towers' outer face; chains up to the towers
 	local deck = part(

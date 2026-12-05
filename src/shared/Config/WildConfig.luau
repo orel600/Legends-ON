@@ -75,6 +75,10 @@ local WildConfig = {
 			Groups = { { Type = "W1", Count = 4 } },
 			NightExtra = { Type = "W1", Count = 2 },
 			HealthScale = 1,
+			-- New-player recheck 2 (5.12): roaming Epic elites and Rare/Epic leaders joined the camps
+			-- chapter 2 sends a level 4-5 hero to (x1.4 damage, no camp scale). Plain packs until the
+			-- hero has cleared the Rotting Grove once.
+			GentleUntilStep = "Ch2Grove",
 			ClearCoins = 10,
 			Color = C(150, 60, 50),
 		},
@@ -89,6 +93,7 @@ local WildConfig = {
 			NightExtra = { Type = "W2", Count = 1 },
 			HealthScale = 1,
 			DamageScale = 0.6,
+			GentleUntilStep = "Ch2Grove", -- recheck 2: no night extra, leader or elite before then
 			ClearCoins = 15,
 			Color = C(90, 140, 60),
 		},
@@ -116,6 +121,9 @@ local WildConfig = {
 			HealthScale = 0.85, -- Asta 3.12: 0.7 cleared in ~6 s at level 5 (too easy); Zora 2 (Asta's run 2.12): chapter 2's first real camp was a wall at level 4
 			-- recheck 5.12 (Asta): still dead in ~15 s at level 5 with skills; 0.5 -> 0.4 (~6-10 HP/s)
 			DamageScale = 0.4, -- whole pack, leader and split halves too
+			-- recheck 2 (5.12): an Epic Vampiric elite (229 HP, x1.4) sat beside an Epic leader. The first
+			-- clear (the story's) is a plain pack; leaders, elites and the night extra come after.
+			GentleUntilStep = "Ch2Grove",
 			ClearCoins = 25,
 			Color = C(120, 70, 140),
 		},

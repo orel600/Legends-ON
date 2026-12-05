@@ -615,7 +615,9 @@ function TownProps.tree(parent: Instance, ground: Vector3, rng: Random)
 			Enum.Material.SmoothPlastic,
 			-- Asta 3.12: the bottom crown collided, so the see-through pass (ViewFade) skipped it and it
 			-- filled half the phone screen at the Biter Den. It sits above head height: decor is enough.
-			DECOR
+			-- New-player recheck 2 (5.12): decor still collides, and a low crown (bottom at chest height)
+			-- stopped the hero while ViewFade showed it see-through. Crowns never block walking.
+			{ decor = true, collide = false }
 		)
 		-- Asta's #165 run: crowns 5-8 studs from the lens still filled 2/3 of a phone screen in the
 		-- first fight. ViewFade fades parts marked FadeNear from further away (CameraConfig).

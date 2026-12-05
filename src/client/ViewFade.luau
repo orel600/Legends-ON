@@ -229,7 +229,8 @@ function ViewFade.start()
 										and nearEye(
 											part,
 											eye,
-											if faded[part] then Cfg.NearCameraSolid * 1.3 else Cfg.NearCameraSolid
+											if faded[part] then Cfg.NearCameraSolid * 1.3 else Cfg.NearCameraSolid,
+											gatherPiece[part] -- gather rocks: any height (recheck 2)
 										)
 									then
 										now[part] = true
@@ -244,7 +245,9 @@ function ViewFade.start()
 									and gatherPiece[part]
 									and part.Parent ~= nil
 									and part.Transparency < 0.9
-									and nearEye(part, eye, Cfg.NearCameraSolid * (if faded[part] then 1.3 else 1))
+									-- any height: a rock top below a high lens still fills the view (recheck 2:
+									-- Crown, Ore, Vein3 at 4-4.8 studs stayed solid)
+									and nearEye(part, eye, Cfg.NearCameraSolid * (if faded[part] then 1.3 else 1), true)
 									and not blocks(part, eye, target)
 								then
 									now[part] = true
