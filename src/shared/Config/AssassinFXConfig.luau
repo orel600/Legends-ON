@@ -52,6 +52,7 @@ local AssassinFXConfig = {
 	-- (never faster than MaxCatchUp: beyond that the clip starts part-way), and after the hit it plays
 	-- at Pace, the clips' own pace, so the hero effects stay on screen as long as the motion.
 	Pace = 1 / 1.2,
+	BrokenChargeFade = 0.12, -- AS2: a charge broken by a stun / stagger fades its clip this fast
 	MaxCatchUp = 4,
 	Sync = {
 		-- four stabs: stab N lands on Steps[N]; with no next stab before the next cut, the cuts stop

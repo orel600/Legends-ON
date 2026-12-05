@@ -18,6 +18,7 @@ local AssassinKitConfig = require(ReplicatedStorage.Shared.Config.AssassinKitCon
 local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
 
+local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local Escape = AssassinKitConfig.Escape
 local Pin = Escape.HandPin
 local LATCH_ID = tostring((AnimationConfig.AssetIds :: { [string]: number }).Assassin_AS4_Latch or "")
@@ -26,7 +27,7 @@ local SEEK_SECONDS = 1 -- how long to wait for the Latch track to start after At
 local LedgeHandPin = {}
 
 -- One arm: the three Bones and the edge point its hand is pinned to.
-type Arm = { upper: Bone, lower: Bone, hand: Bone, target: Vector3 }
+type Arm = { upper: Bone, lower: Bone, hand: Bone, target: Vector3, solvedAt: Vector3?, goal: Vector3? }
 type Active = {
 	character: Model,
 	animators: { Animator },
@@ -131,11 +132,10 @@ end
 
 -- Two-bone IK by hand (IKControl had no effect on the skinned rig, QUINN AFTER 5d083cb): the elbow
 -- stays in the arm's own bend plane; the hand is pulled `weight` of the way to the target.
-local function solveArm(arm: Arm, weight: number)
+local function solveArm(arm: Arm, goal: Vector3)
 	local s = arm.upper.TransformedWorldCFrame.Position
 	local e = arm.lower.TransformedWorldCFrame.Position
 	local h = arm.hand.TransformedWorldCFrame.Position
-	local goal = h:Lerp(arm.target, weight)
 	local a, b = (e - s).Magnitude, (h - e).Magnitude
 	local toGoal = goal - s
 	if a < 1e-3 or b < 1e-3 or toGoal.Magnitude < 1e-3 then
@@ -145,7 +145,7 @@ local function solveArm(arm: Arm, weight: number)
 	local u = toGoal.Unit
 	local bend = (e - s) - u * (e - s):Dot(u) -- the elbow's side, kept
 	if bend.Magnitude < 1e-4 then
-		bend = Vector3.yAxis:Cross(u)
+		bend = Vector3.new(0, 1, 0):Cross(u)
 		if bend.Magnitude < 1e-4 then
 			return
 		end
@@ -197,14 +197,42 @@ local function step()
 	end
 end
 
--- After the Animator posed the Bones this frame (PreSimulation runs after the animation step; the
--- result is what renders next): the pinned arms re-solved on top of the clip's pose.
-local function solve()
-	for _, entry in active do
+-- Studio QA log (CombatConfig.Debug.Enabled): per frame while pinned, per arm: the clip time, weight,
+-- target, the hand before / after the solve, and at the next pass where the hand was (did the
+-- Animator overwrite the solve in between?). Third try (QUINN fb0d573): measure, don't guess.
+local DEBUG = RunService:IsStudio() and CombatConfig.Debug.Enabled
+local function fmt(v: Vector3?): string
+	return if v then string.format("%.2f,%.2f,%.2f", v.X, v.Y, v.Z) else "-"
+end
+
+-- Runs twice a frame: after the animation step (PreSimulation: the goal = the clip's hand moved
+-- `weight` of the way to the target, kept) and last before the frame is drawn (render step: the SAME
+-- kept goal again, so the blend is not applied twice): whichever the engine renders from carries it.
+local function solve(pass: string)
+	for character, entry in active do
 		if entry.weight > 0 then
 			for _, arm in entry.arms do
 				if arm.upper.Parent and arm.lower.Parent and arm.hand.Parent then
-					solveArm(arm, entry.weight)
+					local before = arm.hand.TransformedWorldCFrame.Position
+					local kept = arm.solvedAt
+					if pass == "sim" or not arm.goal then
+						arm.goal = before:Lerp(arm.target, entry.weight)
+					end
+					solveArm(arm, arm.goal :: Vector3)
+					local after = arm.hand.TransformedWorldCFrame.Position
+					arm.solvedAt = after
+					if DEBUG then
+						print(
+							`[HandPin] {character.Name} {pass} {arm.hand.Name} t={string.format(
+								"%.3f",
+								if entry.track then entry.track.TimePosition else -1
+							)} w={string.format("%.2f", entry.weight)} target={fmt(arm.target)} before={fmt(
+								before
+							)} after={fmt(after)} lastSolved={fmt(kept)} overwritten={if kept
+								then tostring((kept - before).Magnitude > 0.05)
+								else "-"} miss={string.format("%.2f", (after - arm.target).Magnitude)}`
+						)
+					end
 				end
 			end
 		end
@@ -235,7 +263,12 @@ function LedgeHandPin.start()
 		end
 	end)
 	RunService.RenderStepped:Connect(step)
-	RunService.PreSimulation:Connect(solve)
+	RunService.PreSimulation:Connect(function()
+		solve("sim")
+	end)
+	RunService:BindToRenderStep("LedgeHandPin", Enum.RenderPriority.Last.Value, function()
+		solve("render")
+	end)
 end
 
 return LedgeHandPin
