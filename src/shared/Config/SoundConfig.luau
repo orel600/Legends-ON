@@ -78,6 +78,9 @@ local SoundConfig = {
 	MaxSimultaneous = 12, -- live combat sounds on this client; more are skipped
 	RollOffMinDistance = 8, -- full volume inside this
 	MasterVolume = 1, -- the "CombatSFX" SoundGroup's volume
+	-- A gentle compressor on the CombatSFX group (Kat 5.12, CompressorSoundEffect docs): stacked hits in a
+	-- group fight flatten instead of clipping. Single hits sit under Threshold and pass untouched.
+	Compressor = { Threshold = -16, Ratio = 3, Attack = 0.005, Release = 0.15, GainMakeup = 0 },
 	-- A "Hit" this close (studs) to a tracked archer arrow's current point is THAT arrow's hit: it plays
 	-- ArrowHit there instead of HitConfirm (one sound per hit, MAX 17.11).
 	ArrowHitMatchRadius = 6,
@@ -172,31 +175,33 @@ local SoundConfig = {
 		HitMagic = impact("lo_hit_magic", 0.45, 0.6, { 1.0, 1.1 }), -- mage bolts / bursts: a crackling pop
 		-- Third layer of a hit (swing + impact + VOICE): the monster that got hit yelps / grunts.
 		-- Pitch range per family: +-8% so the same take never sounds twice the same.
-		-- Per-take Volume = 0.45 x 10^((-12 - measured RMS) / 20): the takes land at one loudness.
+		-- Per-take Volume = 0.1 x 10^((-12 - measured RMS) / 20): every take lands at about -32 dB, 6 dB
+		-- under the impact layer (blade/blunt land at -25..-27 dB with their volumes, measured 5.12 the same
+		-- way). Kat's layering research 5.12: body loudest, voice 6-10 dB under it.
 		VoiceBeast = voice({
-			{ Name = "lo_vo_beast_1", Volume = 0.47 }, -- wolf yelp + snarl, RMS -12.4 dB
-			{ Name = "lo_vo_beast_2", Volume = 0.43 }, -- grunt-snarl, -11.6
-			{ Name = "lo_vo_beast_3", Volume = 0.36 }, -- high yip, -10.1
+			{ Name = "lo_vo_beast_1", Volume = 0.1 }, -- wolf yelp + snarl, RMS -12.4 dB
+			{ Name = "lo_vo_beast_2", Volume = 0.095 }, -- grunt-snarl, -11.6
+			{ Name = "lo_vo_beast_3", Volume = 0.08 }, -- high yip, -10.1
 		}, 0.45, { 0.92, 1.08 }),
 		VoiceSlime = voice({
-			{ Name = "lo_vo_slime_1", Volume = 0.8 }, -- squelch + croak, -18.8 (x2.2 capped)
-			{ Name = "lo_vo_slime_2", Volume = 0.5 }, -- jelly splat, -12.8
-			{ Name = "lo_vo_slime_3", Volume = 0.8 }, -- toad croak-groan, -19.1 (capped)
+			{ Name = "lo_vo_slime_1", Volume = 0.18 }, -- squelch + croak, -18.8 (x2.2 capped)
+			{ Name = "lo_vo_slime_2", Volume = 0.11 }, -- jelly splat, -12.8
+			{ Name = "lo_vo_slime_3", Volume = 0.18 }, -- toad croak-groan, -19.1 (capped)
 		}, 0.45, { 0.92, 1.1 }),
 		VoiceBrute = voice({
-			{ Name = "lo_vo_brute_1", Volume = 0.44 }, -- ogre ugh, -10.9
-			{ Name = "lo_vo_brute_2", Volume = 0.32 }, -- troll growl, -8.0
-			{ Name = "lo_vo_brute_3", Volume = 0.59 }, -- boar squeal-grunt, -13.4
+			{ Name = "lo_vo_brute_1", Volume = 0.1 }, -- ogre ugh, -10.9
+			{ Name = "lo_vo_brute_2", Volume = 0.07 }, -- troll growl, -8.0
+			{ Name = "lo_vo_brute_3", Volume = 0.13 }, -- boar squeal-grunt, -13.4
 		}, 0.5, { 0.88, 1.0 }),
 		VoiceFlyer = voice({
-			{ Name = "lo_vo_flyer_1", Volume = 0.34 }, -- bat-bird squawk, -10.7
-			{ Name = "lo_vo_flyer_2", Volume = 0.28 }, -- harpy shriek, -9.0
-			{ Name = "lo_vo_flyer_3", Volume = 0.4 }, -- insect screech, -11.9
+			{ Name = "lo_vo_flyer_1", Volume = 0.075 }, -- bat-bird squawk, -10.7
+			{ Name = "lo_vo_flyer_2", Volume = 0.06 }, -- harpy shriek, -9.0
+			{ Name = "lo_vo_flyer_3", Volume = 0.09 }, -- insect screech, -11.9
 		}, 0.4, { 0.95, 1.12 }),
 		VoiceSpirit = voice({
-			{ Name = "lo_vo_spirit_1", Volume = 0.68 }, -- ghostly hiss, -16.6
-			{ Name = "lo_vo_spirit_2", Volume = 0.25 }, -- shade groan, -7.9
-			{ Name = "lo_vo_spirit_3", Volume = 0.38 }, -- ember crackle-growl, -11.5
+			{ Name = "lo_vo_spirit_1", Volume = 0.15 }, -- ghostly hiss, -16.6
+			{ Name = "lo_vo_spirit_2", Volume = 0.055 }, -- shade groan, -7.9
+			{ Name = "lo_vo_spirit_3", Volume = 0.085 }, -- ember crackle-growl, -11.5
 		}, 0.4, { 0.9, 1.05 }),
 	} :: { [string]: SoundDef },
 

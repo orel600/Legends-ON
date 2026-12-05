@@ -216,8 +216,10 @@ function XpBar.start()
 		end
 	end
 	shownXp.Changed:Connect(showXp)
-	local countInfo = TweenInfo.new(Bar.CountUpSeconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-	local xpCount: Tween = TweenService:Create(shownXp, countInfo, { Value = 0 })
+	local function countInfo(delta: number): TweenInfo
+		return TweenInfo.new(UiKit.countSeconds(delta), Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+	end
+	local xpCount: Tween = TweenService:Create(shownXp, countInfo(1), { Value = 0 })
 	local lastLevel: number?, lastXp: number? = nil, nil
 	local function refresh()
 		local level = localPlayer:GetAttribute("Level")
@@ -243,12 +245,12 @@ function XpBar.start()
 			shownXp.Value = if lastLevel ~= nil and level > lastLevel then 0 else xp
 			showXp(shownXp.Value)
 			if shownXp.Value ~= xp then
-				xpCount = TweenService:Create(shownXp, countInfo, { Value = xp })
+				xpCount = TweenService:Create(shownXp, countInfo(xp - shownXp.Value), { Value = xp })
 				xpCount:Play()
 			end
 		else
 			xpCount:Cancel()
-			xpCount = TweenService:Create(shownXp, countInfo, { Value = xp })
+			xpCount = TweenService:Create(shownXp, countInfo(xp - shownXp.Value), { Value = xp })
 			xpCount:Play()
 		end
 

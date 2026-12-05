@@ -81,7 +81,6 @@ local LevelConfig = {
 		FillColor = Color3.fromRGB(120, 200, 255),
 		MaxColor = Color3.fromRGB(255, 205, 70),
 		FillSeconds = 0.35,
-		CountUpSeconds = 0.6, -- the "x / y XP" number rolls up to the new value (feel pass 5.12)
 		GainSeconds = 1.1, -- "+N XP" floats up this long
 		PopupSeconds = 4, -- the "LEVEL UP" card stays this long (Asta's #153 run: 2.6 was gone before a quick second level)
 		MergeSeconds = 10, -- a level up this soon after the last card updates it quietly (#153 run)

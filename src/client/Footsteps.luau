@@ -168,9 +168,11 @@ local function update()
 		if moved > Cfg.StrideStuds * 3 then
 			continue -- a teleport, not a run
 		end
+		local stride = Cfg.StrideStuds
+			* math.clamp(math.sqrt(speed / Cfg.StrideSpeedRef), Cfg.StrideScale[1], Cfg.StrideScale[2])
 		local total = (travelled[character] or 0) + moved
-		if total >= Cfg.StrideStuds then
-			total -= Cfg.StrideStuds
+		if total >= stride then
+			total = math.min(total - stride, stride)
 			local surface = surfaceOf(character)
 			if surface then
 				step(root, surface, if own then Cfg.OwnVolume else Cfg.OtherVolume, randomPitch())

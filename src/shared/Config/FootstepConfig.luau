@@ -5,12 +5,17 @@
 -- running sound keeps playing as before. Once a surface loads, the default one is muted.
 
 local FootstepConfig = {
-	StrideStuds = 5.2, -- one step per this many studs run (walk 16 = about 3 steps a second)
+	StrideStuds = 5.2, -- one step per this many studs at walk speed 16 (about 3 steps a second)
+	-- Faster = longer strides, not just more steps (Kat 5.12): stride grows with sqrt(speed / 16).
+	StrideSpeedRef = 16,
+	StrideScale = { 0.75, 1.5 }, -- clamp of that growth
 	MinSpeed = 4, -- studs/s on the ground before steps play
 	Range = 45, -- studs from the camera: other heroes' steps past this are not played
 	MaxHeroes = 6, -- other heroes with steps at once (your own always plays)
-	OwnVolume = 0.32, -- under combat (swings 0.5, hits 0.3-0.5): steps are texture, not a feature
-	OtherVolume = 0.22,
+	-- Felt, not heard (Kat 5.12): the walk files' steps land near -10 dB peak, so 0.18 puts them about
+	-- 8 dB under the hit impacts. Others' steps quieter still.
+	OwnVolume = 0.18,
+	OtherVolume = 0.12,
 	Pitch = { 0.92, 1.08 }, -- random per step
 	LandVolumeScale = 1.6, -- a jump landing: one louder, lower step
 	LandPitch = 0.85,

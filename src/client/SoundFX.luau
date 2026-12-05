@@ -395,6 +395,14 @@ function SoundFX.start()
 	group = Instance.new("SoundGroup")
 	group.Name = "CombatSFX"
 	group.Volume = SoundConfig.MasterVolume
+	local squeeze = SoundConfig.Compressor
+	local compressor = Instance.new("CompressorSoundEffect")
+	compressor.Threshold = squeeze.Threshold
+	compressor.Ratio = squeeze.Ratio
+	compressor.Attack = squeeze.Attack
+	compressor.Release = squeeze.Release
+	compressor.GainMakeup = squeeze.GainMakeup
+	compressor.Parent = group
 	group.Parent = SoundService
 	for event in SoundConfig.Events do
 		task.spawn(resolve, event)
