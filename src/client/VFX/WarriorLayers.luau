@@ -512,7 +512,7 @@ local IMPACTS = { Particles = impactParticles, Mesh = impactMesh, Flipbook = imp
 -- The cut's crescent alone (Beam system, the WB cuts are the WN1 arcs): combat overhaul benchmark, where the
 -- library draws the hit (ThunderCut) and the sheet picture is hidden.
 function WarriorLayers.crescent(cut: number, ctx: Context)
-	slashMesh(cut, ctx)
+	slashMesh(cut, ctx, true)
 end
 
 function WarriorLayers.wn1(cut: number, ctx: Context)
