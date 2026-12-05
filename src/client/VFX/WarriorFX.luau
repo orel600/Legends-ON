@@ -968,36 +968,67 @@ local function bladeCut(character: Model, cut: number, delay: number, seconds: n
 	local lifetime = 0.14 / scale -- (short: the ribbon only trails the blade's last few frames)
 	local finisher = cut == 3
 	local darkRed = color("Dark"):Lerp(color(if finisher then "Fury" else "Body"), 0.4)
-	local ribbons = {
-		{ mid, b + d * 0.25, { darkRed, darkRed }, 0 }, -- shadow under the body (a dark red, not pure black)
-		{ mid + d * 0.1, b + d * 0.2, { color(if finisher then "Fury" else "Body"), darkRed }, 0 }, -- red rim into a dark core
-		{ b + d * 0.1, b + d * 0.4, { color(if finisher then "Core" else "Edge"), color("Edge") }, 0.5 }, -- a bright edge past the tip
+	-- The ribbon is sampled per render frame from the sword's own attachments (world positions): every
+	-- frame one camera-facing stripe along the blade per layer, as wide as the tip travelled since the
+	-- last frame, fading out over `lifetime`. (Trail objects drew a detached slab here.)
+	local holder = Instance.new("Part")
+	holder.Name = "WBBladeRibbon"
+	holder.Anchored, holder.CanCollide, holder.CanQuery, holder.CanTouch = true, false, false, false
+	holder.Transparency = 1
+	holder.Size = Vector3.one * 0.2
+	holder.Parent = workspace
+	local bodyColor = color(if finisher then "Fury" else "Body")
+	local edgeColor = color(if finisher then "Core" else "Edge")
+	-- layer: start / end along the mid->tip line (1 = tip), colour, emission, ZOffset
+	local layers = {
+		{ 0, 1.25, darkRed, 0, 0 }, -- shadow under the body (dark red, not pure black)
+		{ 0.1, 1.2, bodyColor, 0, 0.1 }, -- red body
+		{ 1.12, 1.32, edgeColor, 0.5, 0.2 }, -- bright edge past the tip
 	}
-	local made: { Instance } = {}
-	for _, r in ribbons do
-		local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
-		a0.Name, a1.Name = "WBBladeA", "WBBladeB"
-		a0.Position, a1.Position = r[1], r[2]
-		a0.Parent, a1.Parent = part, part
-		local trail = Instance.new("Trail")
-		trail.Name = "WBBladeTrail"
-		trail.Attachment0, trail.Attachment1 = a0, a1
-		trail.FaceCamera = false -- the swept surface of the blade itself (a camera-facing ribbon read as a detached slab)
-		trail.Lifetime = lifetime
-		trail.LightEmission = r[4]
-		trail.LightInfluence = 0
-		trail.MinLength = 0.05
-		trail.Color = ColorSequence.new(r[3][1], r[3][2])
-		trail.Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 0),
-			NumberSequenceKeypoint.new(0.6, 0.35),
-			NumberSequenceKeypoint.new(1, 1),
-		})
-		trail.Enabled = false
-		trail.Parent = part
-		table.insert(made, a0)
-		table.insert(made, a1)
-		table.insert(made, trail)
+	type Stripe = { a0: Attachment, a1: Attachment, beam: Beam, born: number }
+	local stripes: { Stripe } = {}
+	local lastTip: Vector3? = nil
+	local function sample()
+		local blade, tip = from.WorldPosition, to.WorldPosition
+		local m = tip - (tip - blade) * 2.6 -- (the sample's mid: about 0.36 of the way up the blade)
+		local line = tip - m
+		local travelled = if lastTip then (tip - lastTip).Magnitude else 0
+		local width = math.max(0.25, travelled * 1.2)
+		lastTip = tip
+		for _, l in layers do
+			local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+			a0.Parent, a1.Parent = holder, holder
+			a0.WorldPosition = m + line * l[1]
+			a1.WorldPosition = m + line * l[2]
+			local beam = Instance.new("Beam")
+			beam.Attachment0, beam.Attachment1 = a0, a1
+			beam.FaceCamera = true
+			beam.Segments = 1
+			beam.Width0, beam.Width1 = width, width
+			beam.Color = ColorSequence.new(l[3])
+			beam.LightEmission = l[4]
+			beam.LightInfluence = 0
+			beam.ZOffset = l[5]
+			beam.Parent = holder
+			table.insert(stripes, { a0 = a0, a1 = a1, beam = beam, born = os.clock() })
+		end
+	end
+	local function fade()
+		local now = os.clock()
+		local i = 1
+		while i <= #stripes do
+			local st = stripes[i]
+			local age = (now - st.born) / lifetime
+			if age >= 1 then
+				st.beam:Destroy()
+				st.a0:Destroy()
+				st.a1:Destroy()
+				table.remove(stripes, i)
+			else
+				st.beam.Transparency = NumberSequence.new(0.1 + 0.9 * age * age)
+				i += 1
+			end
+		end
 	end
 	-- QA diagnostic (workspace attribute WBDebug): per frame, the blade attachments' world position, the
 	-- sword part's and the right hand's, to see whether VFX_Blade / VFX_Tip follow the animated sword
@@ -1165,22 +1196,19 @@ local function bladeCut(character: Model, cut: number, delay: number, seconds: n
 		end
 	end)
 	task.delay(delay, function()
-		for _, item in made do
-			if item:IsA("Trail") and item.Parent then
-				item.Enabled = true
-			end
-		end
-		task.delay(seconds, function()
-			for _, item in made do
-				if item:IsA("Trail") and item.Parent then
-					item.Enabled = false
+		local started = os.clock()
+		local conn: RBXScriptConnection
+		conn = RunService.RenderStepped:Connect(function()
+			if not part.Parent or os.clock() - started > seconds then
+				if #stripes == 0 or not part.Parent then
+					conn:Disconnect()
+					holder:Destroy()
+					return
 				end
+			else
+				sample()
 			end
-			task.delay(lifetime + 0.1, function()
-				for _, item in made do
-					item:Destroy()
-				end
-			end)
+			fade()
 		end)
 	end)
 end
