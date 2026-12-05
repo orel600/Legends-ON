@@ -29,7 +29,7 @@ Each test play prints `[VfxLibTest] <name> played tier T active A lights L parti
 | `active` for one burst | 1 | 1 | 1 | 4 phone / 10 PC |
 | `lights` | 0 on a real phone; 1 in Studio on a PC even when forced to tier 1 (the light rule checks the device) | 1 | 1 | 2 |
 | `particles` in flight (one burst) | about 28 | about 80 | about 100 | 220 phone / 700 PC; over it, new bursts drop to tier 1 |
-| moving parts under `workspace.VFXLibrary.EnergyImpact` at peak | about 15 | about 35 | about 43 | 24 phone / 48 PC per effect |
+| moving parts under `workspace.VFXLibrary.EnergyImpact` at peak | about 13 | about 32 | about 39 | 24 phone / 48 PC per effect |
 | Beams (lightning bolts) | 42 (3 bolts) | 70 (5) | 84 (6) | |
 | cleanup | `workspace.VFXLibrary` has no `EnergyImpact` folder about 1.5 s after the burst | same | same | |
 
@@ -38,3 +38,10 @@ Also check: no `[VfxLibrary]` warnings in the output; the shake follows the Sett
 ## Verdict
 
 PASS / FAIL / NOT TESTED per run. Put the videos in `/mnt/project-files/side-by-side/` and the log lines in `tests/studio/`.
+
+## Round 2 (12-05, after QUINN's first film and DANA's E1-E7)
+
+- E1: one impact per hit. While Skyfall is bound to EnergyImpact, the Warrior kit skips its own Skyfall impact (Heavy recipe, the SkyfallLand cast and the Skyfall_Base flipbook). Only the swing trail stays. Check: no red ring, red lightning, black star or pink wash in the first frames.
+- E2-E7: shell 0.25 s / 8 studs, glow 0.12 s / 16 studs, 1 invert frame, floor rings end at 20 / 24 studs, 4 gunmetal wedge shards, cracks gone by 0.9 s.
+- Debris and spikes keep away from the camera (smaller, mirrored away, hidden within 6 studs).
+- Refilm with townsfolk off. Takes: AFTER-2 at the same angle, a 0.25x frame-step take, Skyfall x3 in a row, and tiers 1-3.
