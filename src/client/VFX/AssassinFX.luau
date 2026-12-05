@@ -63,6 +63,7 @@ type Clip = {
 	frame: number, -- the last sample frame the clock reached (the invert frames are never skipped)
 	pinned: boolean, -- a "target" move moved onto the target its first hit landed on
 	predicted: boolean, -- started on the local key press, before the server's AttackStarted
+	pending: boolean, -- predicted and not confirmed yet (another action's Active never snaps it)
 	alive: boolean,
 }
 
@@ -74,6 +75,8 @@ type Prediction = {
 	cancelled: boolean, -- set on cancel: delayed cues of this prediction never play
 	confirmed: boolean,
 	sounds: { Sound },
+	hitPlayed: boolean, -- its Hit cue already sounded
+	origin: Vector3?, -- the hero's root at the press (AS4's ledge stretch is measured from it)
 }
 
 local AssassinFX = {}
@@ -381,6 +384,9 @@ local function cue(move: string, kind: string, character: Model, toHit: number)
 		Debris:AddItem(s, 4)
 		if group then
 			table.insert(group.sounds, s)
+			if kind == "Hit" then
+				group.hitPlayed = true
+			end
 		end
 	end
 	if delay > 0 then
@@ -509,6 +515,7 @@ local function startClip(move: string, character: Model, target: Model?, from: n
 		frame = math.floor(from * spec.Fps),
 		pinned = false,
 		predicted = false,
+		pending = false,
 		alive = true,
 	}
 	active[character] = active[character] or {}
@@ -981,7 +988,7 @@ end
 
 -- AS4 on a ledge: the sample's wall run and flip are stretched so the landing is the server's
 -- ledge top (sample: LedgeAt units ahead of the start and up)
-local function latchStretch(sync: any, payload: { [string]: any }, character: Model): Vector2?
+local function latchStretch(sync: any, payload: { [string]: any }, character: Model, from: Vector3?): Vector2?
 	local root = rootOf(character)
 	if
 		not (sync and sync.LedgeAt and payload.variant == "Latch" and typeof(payload.ledgeTop) == "Vector3" and root)
@@ -989,7 +996,7 @@ local function latchStretch(sync: any, payload: { [string]: any }, character: Mo
 		return nil
 	end
 	local u = Cfg.UnitStuds
-	local to = (payload.ledgeTop :: Vector3) - root.Position
+	local to = (payload.ledgeTop :: Vector3) - (from or root.Position)
 	local ahead = (to * Vector3.new(1, 0, 1)).Magnitude
 	local rise = if type(payload.ledgeRise) == "number" then payload.ledgeRise else to.Y
 	return Vector2.new(
@@ -1057,20 +1064,33 @@ local function confirmPrediction(key: string, move: string, character: Model, pa
 			-- the server chained on (a later stab): its own stab re-aims the clip; the predicted cues
 			-- that have not played yet stay silent so nothing doubles
 			p.cancelled = true
+			payload.skipHit = p.hitPlayed -- the predicted stab-1 hit already sounded for this press
+			if c then
+				c.pending = false
+			end
 			return false
 		end
 		p.confirmed = true
+		if c then
+			c.pending = false
+		end
 		-- the step-in waits for the server (a rejected press never moves the hero)
 		approach(character, targetAhead(character, payload.target), math.max(p.lead - elapsed, 1 / 30))
 		return true
 	end
 	p.confirmed = true
+	if c then
+		c.pending = false
+	end
 	if move == "AS4" and c and c.alive then
 		local sync = Cfg.Sync.AS4
+		-- the prediction waited at GroundUntil (the variant was unknown)
+		c.hold = false
 		if payload.variant == "Ground" then
 			c.limit = sync.GroundUntil
 		else
-			local stretch = latchStretch(sync, payload, character)
+			c.limit = nil
+			local stretch = latchStretch(sync, payload, character, p.origin)
 			if stretch then
 				-- the ledge is known only now: the drawing restarts where it is, stretched, from the
 				-- press's start point
@@ -1133,7 +1153,9 @@ local function onAttackStarted(payload: { [string]: any })
 			end
 		end
 		-- every stab's hit, equally loud
-		cue(move, "Hit", character, lead)
+		if not payload.skipHit then
+			cue(move, "Hit", character, lead)
+		end
 		-- no next stab: the cuts stop just before the next one would show
 		local nextAt = sync.Steps[stab + 1]
 		-- (it waits there a moment for a slower press, QUINN 12-05: 0.38 s presses restarted the clip)
@@ -1182,6 +1204,11 @@ local function onAttackStarted(payload: { [string]: any })
 			-- its afterimages and shards, fading before the wall run would lift off
 			if sync.GroundUntil and payload.variant == "Ground" then
 				c.limit = sync.GroundUntil
+			elseif sync.GroundUntil and predicted then
+				-- predicted: the variant comes with the server's start, so wait at the ground part's end
+				c.limit = sync.GroundUntil
+				c.hold = true
+				c.holdUntil = os.clock() + Cfg.Predict.WindowSeconds
 			end
 			shards(c, wrap)
 		end
@@ -1192,6 +1219,7 @@ local function onAttackStarted(payload: { [string]: any })
 		local c = active[character] and active[character][move]
 		if c then
 			c.predicted = true
+			c.pending = true
 		end
 	end
 end
@@ -1204,6 +1232,9 @@ local function onState(character: Model)
 	if state == "Active" then
 		-- the clip's hit lands on the game's hit (the clips' Hit markers), whatever the motion's speed
 		for _, c in active[character] or {} do
+			if c.pending then
+				continue -- an unconfirmed prediction: this Active is an earlier action's
+			end
 			local hitAt = c.hitAt
 			-- (a predicted clip ran ahead of the server by the round trip: it only ever snaps forward)
 			local off = hitAt ~= nil
@@ -1495,11 +1526,22 @@ function AssassinFX.poisonSpread(from: Vector3, targets: { Model })
 	Debris:AddItem(holder, p.Lifetime + 0.1)
 end
 
+-- A local action still on its server cooldown (the replicated attribute): no prediction for it.
+local function onCooldown(character: Model, actionId: string): boolean
+	local readyAt = character:GetAttribute(CombatConfig.CooldownAttributePrefix .. actionId)
+	return type(readyAt) == "number" and workspace:GetServerTimeNow() < readyAt
+end
+
 -- Your own move, on the key press (CombatInput, right after the request goes to the server): its clip,
 -- trails and sounds start now instead of one round trip later. Cosmetic only (Cfg.Predict).
 function AssassinFX.predict(actionId: string, target: Model?)
 	local character = Players.LocalPlayer.Character
-	if not Cfg.Predict.Enabled or not character or not AssassinFX.owns(character, actionId) then
+	if
+		not Cfg.Predict.Enabled
+		or not character
+		or not AssassinFX.owns(character, actionId)
+		or onCooldown(character, actionId)
+	then
 		return
 	end
 	local move = Cfg.Moves[actionId]
@@ -1517,6 +1559,11 @@ function AssassinFX.predict(actionId: string, target: Model?)
 		cancelled = false,
 		confirmed = false,
 		sounds = {},
+		hitPlayed = false,
+		origin = (function(): Vector3?
+			local root = rootOf(character)
+			return if root then root.Position else nil
+		end)(),
 	}
 	predictions[move] = p
 	cueGroup = p
@@ -1545,6 +1592,7 @@ function AssassinFX.predictCharge(actionId: string)
 		or not character
 		or Cfg.Moves[actionId] ~= "AS2"
 		or not AssassinFX.owns(character, actionId)
+		or onCooldown(character, actionId)
 	then
 		return
 	end
@@ -1555,6 +1603,8 @@ function AssassinFX.predictCharge(actionId: string)
 		cancelled = false,
 		confirmed = false,
 		sounds = {},
+		hitPlayed = false,
+		origin = nil,
 	}
 	predictions.AS2charge = p
 	cueGroup = p
@@ -1566,6 +1616,7 @@ function AssassinFX.predictCharge(actionId: string)
 	local c = active[character] and active[character].AS2
 	if c then
 		c.predicted = true
+		c.pending = true
 	end
 	task.delay(Cfg.Predict.WindowSeconds, function()
 		if predictions.AS2charge == p then
