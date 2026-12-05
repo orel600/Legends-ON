@@ -29,9 +29,10 @@ local ThunderCut: Types.Effect = {
 	Layers = {
 		{ Kind = "Light", Life = 0.12, Role = "Rim", Brightness = 1, Range = 10 },
 		{ Kind = "Shake", Life = 0.15, Strength = 0.6 },
-		bolt(1.0),
+		bolt(1.6),
 		{ Kind = "Flash", Life = 0.07, Texture = "Glow", Role = "Core", From = 1.2, To = 3.5, Hold = 0.01, Offset = 1 },
 		{ Kind = "Ring", Life = 0.3, Role = "Rim", Face = "Ground", Mesh = "ShockRing", From = 2, To = 12 },
+		{ Kind = "Ring", Life = 0.28, Role = "Core", Face = "Camera", From = 0.8, To = 3.2, Offset = 1 }, -- the ring around the target (sample)
 		{ -- the sample's hit slash frames (16-frame cut sprite at the target, red)
 			Kind = "Burst",
 			Life = 0.3,
@@ -81,7 +82,7 @@ local ThunderFinisher: Types.Effect = {
 	Layers = {
 		{ Kind = "Light", Life = 0.18, Role = "Rim", Brightness = 1.5, Range = 16 },
 		{ Kind = "Shake", Life = 0.3, Strength = 1.1 },
-		bolt(1.7),
+		bolt(2.4),
 		{ Kind = "Flash", Life = 0.09, Texture = "Glow", Role = "Core", From = 2, To = 6, Hold = 0.015, Offset = 1 },
 		{ Kind = "Ring", Life = 0.4, Role = "Rim", Face = "Ground", Mesh = "ShockRing", From = 3, To = 18 },
 		{

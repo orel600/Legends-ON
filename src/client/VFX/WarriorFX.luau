@@ -1225,7 +1225,7 @@ local function bladeCut(character: Model, cut: number, delay: number, seconds: n
 		end)
 		while alive and part.Parent do
 			local held: { Instance } = {}
-			for _ = 1, if finisher then 3 else 2 do
+			for _ = 1, if finisher then 4 else 3 do
 				local k0 = rng:NextNumber() * 0.6
 				local k1 = k0 + 0.3
 				local off = Vector3.new(rng:NextNumber() - 0.5, rng:NextNumber() - 0.5, rng:NextNumber() - 0.5) * 0.7
@@ -1236,7 +1236,7 @@ local function bladeCut(character: Model, cut: number, delay: number, seconds: n
 				local beam = Instance.new("Beam")
 				beam.Attachment0, beam.Attachment1 = c0, c1
 				beam.FaceCamera = true
-				beam.Width0, beam.Width1 = 0.18, 0.1
+				beam.Width0, beam.Width1 = 0.34, 0.22
 				beam.Segments = 1
 				beam.LightEmission = 0.5
 				beam.LightInfluence = 0

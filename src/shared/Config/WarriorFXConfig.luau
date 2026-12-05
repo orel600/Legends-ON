@@ -656,7 +656,8 @@ local WarriorFXConfig = {
 	-- The picked takes play exactly as mixed, every time: no per-action layer budget, no live-sound
 	-- cap and no pitch jitter (QUINN 12-04: the finisher hit was +8.0 / +2.2 / +0.4 dB on different
 	-- chains, because a budget or the cap dropped or shifted it).
-	ExactSounds = { WBWindup = true, WBHit = true } :: { [string]: boolean },
+	-- (exact = no pitch jitter and never dropped by the live-sound cap: the picked WB B hit and bolt play on every cut, 1:1 with the sample)
+	ExactSounds = { WBWindup = true, WBHit = true, HitBody = true, Lightning = true } :: { [string]: boolean },
 	PitchJitter = 0.06, -- +-6 %
 	SoundRollOff = { Min = 8, Max = 90 },
 
