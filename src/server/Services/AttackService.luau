@@ -548,6 +548,24 @@ local function perform(
 		if flat.Magnitude > 0.01 then
 			local direction = flat.Unit
 			local start = model:GetPivot().Position
+			-- the hero's real standing height (root over the floor), measured now while it stands at the
+			-- cast: HipHeight + half the root overshot the rigged hero by ~0.9 (QUINN 12-05: HRP peaked
+			-- 12.00 on the ledge, then settled 11.10). In the air -> HipHeight + half the root.
+			local castHumanoid = model:FindFirstChildOfClass("Humanoid")
+			local castRoot = model:FindFirstChild("HumanoidRootPart")
+			local castFloor = MovementService.groundY(start)
+			local standOffset: number? = nil
+			if
+				castHumanoid
+				and castRoot
+				and castRoot:IsA("BasePart")
+				and castFloor
+				and castHumanoid.FloorMaterial ~= Enum.Material.Air
+			then
+				standOffset = castRoot.Position.Y - castFloor
+			elseif castHumanoid and castRoot and castRoot:IsA("BasePart") then
+				standOffset = castHumanoid.HipHeight + castRoot.Size.Y / 2
+			end
 			local startRoom: number? = nil
 			for room = 1, ArenaService.ROOM_COUNT do
 				if ArenaService.isInRoom(room, start, 2) then
@@ -574,15 +592,9 @@ local function perform(
 					return nil, 0, nil
 				end
 				local rise = top - floor
-				-- standing height on the top (HipHeight + half the root), not the pivot's height over the
-				-- floor at the cast: that could carry a dash's lift and dropped ~0.7 after the climb (QUINN)
-				local humanoid = model:FindFirstChildOfClass("Humanoid")
-				local rootPart = model:FindFirstChild("HumanoidRootPart")
-				local stand = if humanoid
-						and rootPart
-						and rootPart:IsA("BasePart")
-					then humanoid.HipHeight + rootPart.Size.Y / 2
-					else from.Y - floor
+				-- standing height on the top: measured at the cast (above), never the pivot's height at the
+				-- dash's end (that carried the dash's lift and dropped ~0.7 after the climb, QUINN)
+				local stand = standOffset or (from.Y - floor)
 				local landing = Vector3.new(probe.X, top + stand, probe.Z)
 				local headroom = workspace:Raycast(
 					Vector3.new(probe.X, top + 0.2, probe.Z),
