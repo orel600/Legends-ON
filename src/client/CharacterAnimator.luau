@@ -251,7 +251,7 @@ local function kitOfAction(actionId: string): string?
 end
 
 -- The attack clips for `actionId` under the kit's live picks, or nil.
-local function rawAttackClips(actionId: string): AnimationConfig.AttackAnim?
+local function rawAttackClips(actionId: string, variant: string?): AnimationConfig.AttackAnim?
 	local kit = kitOfAction(actionId)
 	if not kit then
 		return nil
@@ -274,6 +274,10 @@ local function rawAttackClips(actionId: string): AnimationConfig.AttackAnim?
 		local pick = (byAction :: any).Pick
 		if type(pick) == "string" then
 			return (byAction :: any).ByChoice[(choices :: any)[pick]]
+		end
+		local byVariant = (byAction :: any).ByVariant
+		if type(byVariant) == "table" then
+			return byVariant[variant or ""] or byVariant[(byAction :: any).Default]
 		end
 		return byAction :: AnimationConfig.AttackAnim
 	end
@@ -339,8 +343,8 @@ local function resolveSample(entry: AnimationConfig.AttackAnim?, actionId: strin
 	return full
 end
 
-local function attackClips(actionId: string): AnimationConfig.AttackAnim?
-	return resolveSample(rawAttackClips(actionId), actionId)
+local function attackClips(actionId: string, variant: string?): AnimationConfig.AttackAnim?
+	return resolveSample(rawAttackClips(actionId, variant), actionId)
 end
 
 local function stateClips(character: Model, state: string): AnimationConfig.StateClips?
@@ -489,8 +493,8 @@ local function ownLoopsHold(rig: Rig): boolean
 	return weight >= AnimationConfig.LoopsHoldWeight
 end
 
-local function readyAttack(rig: Rig, actionId: string): Plan?
-	local clips = attackClips(actionId)
+local function readyAttack(rig: Rig, actionId: string, variant: string?): Plan?
+	local clips = attackClips(actionId, variant)
 	if not clips or not rig.near then
 		return nil
 	end
@@ -613,8 +617,8 @@ local function movesItself(action: any): boolean
 	return action.Movement ~= nil or action.Lunge ~= nil or action.Launch ~= nil or action.RepositionBehind ~= nil
 end
 
-local function playAttack(rig: Rig, actionId: string)
-	local plan = readyAttack(rig, actionId)
+local function playAttack(rig: Rig, actionId: string, variant: string?)
+	local plan = readyAttack(rig, actionId, variant)
 	-- A step that CONTINUES the combo the last one started hands over with no fade at all, so four
 	-- stabs cut from one take read as one motion instead of four clips (ARI / DANA 2.12: at 0.25 s a
 	-- stab, a 0.06 s fade-in is a quarter of the clip and reads as a stutter). Anything else - a new
@@ -1394,7 +1398,8 @@ function CharacterAnimator.start()
 		local attacker, actionId = payload.attacker, payload.actionId
 		local rig = if typeof(attacker) == "Instance" and attacker:IsA("Model") then rigs[attacker] else nil
 		if rig and type(actionId) == "string" then
-			playAttack(rig, actionId)
+			local variant = if type(payload.variant) == "string" then payload.variant else nil
+			playAttack(rig, actionId, variant)
 		end
 	end)
 	local elapsed = 0
