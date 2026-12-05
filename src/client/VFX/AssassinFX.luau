@@ -61,6 +61,7 @@ type Clip = {
 	post: boolean, -- the local player sees its grading and camera
 	shown: number,
 	frame: number, -- the last sample frame the clock reached (the invert frames are never skipped)
+	pinned: boolean, -- a "target" move moved onto the target its first hit landed on
 	alive: boolean,
 }
 
@@ -479,6 +480,7 @@ local function startClip(move: string, character: Model, target: Model?, from: n
 		post = involvesLocal(character, target) or near(at, Cfg.Post.Range),
 		shown = -1,
 		frame = math.floor(from * spec.Fps),
+		pinned = false,
 		alive = true,
 	}
 	active[character] = active[character] or {}
@@ -938,8 +940,10 @@ local function onAttackStarted(payload: { [string]: any })
 		cue(move, "Hit", character, lead)
 		-- no next stab: the cuts stop just before the next one would show
 		local nextAt = sync.Steps[stab + 1]
+		-- (it waits there a moment for a slower press, QUINN 12-05: 0.38 s presses restarted the clip)
 		c.limit = if nextAt then nextAt - 0.02 else nil
-		c.hold = false
+		c.hold = nextAt ~= nil
+		c.holdUntil = os.clock() + lead + (if nextAt then nextAt - at else 0) + sync.Grace
 	elseif move == "AS2" then
 		local hit = Cfg.Sync.AS2.Hit
 		if current and current.alive then
@@ -1130,6 +1134,16 @@ local function onHit(payload: { [string]: any })
 		return
 	end
 	local move = Cfg.Moves[payload.actionId]
+	-- a move drawn on its target (AS5 Step and AS6 Venom have no lock-on) goes onto the one it hit
+	-- (QUINN 12-05: the bursts were drawn ahead of the hero, away from the dummies it hit)
+	local c = move and active[attacker] and active[attacker][move]
+	if c and c.alive and not c.pinned and c.spec.AnchorOn == "target" then
+		local troot = if typeof(target) == "Instance" then rootOf(target) else nil
+		if troot then
+			c.pinned = true
+			c.holder.CFrame = CFrame.new(ground(troot.Position) + Vector3.yAxis * c.spec.Anchor.Y * Cfg.UnitStuds)
+		end
+	end
 	local big = (Cfg.BigHits :: any)[move] == true or payload.actionId == "AssassinStab4"
 	hitStop(big, attacker, target)
 end

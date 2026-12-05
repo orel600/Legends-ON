@@ -54,11 +54,11 @@ local AssassinFXConfig = {
 	-- the build-up before a hit is stretched or squeezed so the hit lands on the action's Active state
 	-- (never faster than MaxCatchUp: beyond that the clip starts part-way), and after the hit it plays
 	-- at Pace, the clips' own pace, so the hero effects stay on screen as long as the motion.
-	Pace = 1 / 1.2,
+	Pace = 1, -- QUINN 12-05: 1/1.2 put every layer after the hit late against the sample (1:1 timing)
 	MaxCatchUp = 4,
 	Sync = {
 		-- four stabs: stab N lands on Steps[N]; with no next stab before the next cut, the cuts stop
-		AS1 = { Steps = { 0.3, 0.55, 0.8, 1.05 }, FadeSeconds = 0.12 },
+		AS1 = { Steps = { 0.3, 0.55, 0.8, 1.05 }, Grace = 0.25, FadeSeconds = 0.12 },
 		-- charged: the sample's 0 -> 1.05 is fitted into charge (AssassinKitConfig.Backstab.ChargeSeconds)
 		-- + release grace (CombatConfig.ChargeReleaseGraceSeconds) + windup
 		AS2 = { Hit = 1.05 },
