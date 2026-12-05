@@ -69,7 +69,7 @@
 3. **Body map:** robe #161B26, undersuit #12151E. No bare skin except the face and hands.
 4. **Staff C:** shaft #161B26, silver #8C9BB0 bands, crystal with an #BFEAFF core (emissive), no gold, no purple.
 5. **Cape/robe:** at least 2 panels with thickness. Split at the hips or pivot from the joint; check MG5 Blink and MG8 Meteor at 0.25x.
-6. **Grade groups (B 1:1, no scaling):** Uncommon = Cuffs; Rare = Chest + Sash; Epic = Mantle + Collar; Legendary = Helmet (hood or circlet, eyes clear) + long Cape (cloak slot) + gold trims (#E0A040 solid metal, under 3%, Legendary only). `Mask_Seams` (strips, Epic) and `Mask_Full` (strips + crystal core, Legendary). Each piece looks finished alone. No shield.
+6. **Grade groups (B 1:1, no scaling):** Uncommon = Cuffs; Rare = Chest + Sash; Epic = Mantle + Collar; Legendary = Helmet (hood or circlet, eyes clear) + long Cape (cloak slot) + gold trims (Legendary ColorMap swap, #B8862E painted edge lines, under 3%, no extra parts). `Mask_Seams` (strips, Epic) and `Mask_Full` (strips + crystal core, Legendary). Each piece looks finished alone. No shield.
 7. Budgets (art-direction 11): set 3,000 tris (Starmantle is 1,316 today, so there is room for the helmet and the cape rebuild).
 
 ### BOB (code/config)

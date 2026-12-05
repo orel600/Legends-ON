@@ -68,7 +68,7 @@
 3. **Body map:** undersuit #1E1A20. No bare skin except the face and hands. The baked skirt flaps stay; retint them to #2A2228.
 4. **Dagger C (Twin Hooks):** blade #FF1A2E solid with a thin white edge line (emissive), grip #2A2228. No purple.
 5. **Right pauldron = anchor** (as rebuilt for 2.12): keep it bold and flared. It enters at Epic.
-6. **Grade groups (B 1:1, no scaling):** Uncommon = Bracers + Boots; Rare = Harness + Greaves + Wrap; Epic = Pad_L + Pad_R (+ its white edge); Legendary = Mask (helmet slot, lower face only, eyes clear) + Scarf (cloak slot) + gold trims (#E0A040 solid metal, under 3%). `Mask_Seams` (Epic) and `Mask_Full` (Legendary, incl. the mask edge). Each piece looks finished alone. No shield.
+6. **Grade groups (B 1:1, no scaling):** Uncommon = Bracers + Boots; Rare = Harness + Greaves + Wrap; Epic = Pad_L + Pad_R (+ its white edge); Legendary = Mask (helmet slot, lower face only, eyes clear) + Scarf (cloak slot) + gold trims (Legendary ColorMap swap, #B8862E painted edge lines, under 3%, no extra parts). `Mask_Seams` (Epic) and `Mask_Full` (Legendary, incl. the mask edge). Each piece looks finished alone. No shield.
 7. Budgets: set 3,000 tris (Nightfang is 1,808 today).
 
 ### BOB (code/config)

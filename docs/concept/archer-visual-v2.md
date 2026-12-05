@@ -72,7 +72,7 @@
 4. **Body map:** undersuit #161C2E wherever the set does not cover. No bare skin except the face and hands. The baked hood-cloak on the Tripo body becomes the Helmet piece, or gets retinted to #2E4C9E if it stays baked; it must not cover the eyes.
 5. **Cloak:** rebuild with thickness and 2 panels (README "known limits": flat panel, stands off in a crouch). Split at the hips or pivot from UpperTorso and check the crouch and Backflip (AR5) poses.
 6. **Wyvern bow:** limbs #1C1A1F, one #7FA6FF seam along each limb, grip #6B4A2E, string white solid, tip white core (Epic+). No purple, no green.
-7. **Grade-ready** (grades-visual-ladder.md, B 1:1, no scaling): groups Uncommon = Bracers + Boots; Rare = Vest + ThighGuards + Greaves; Epic = Pauldron_L + Belt; Legendary = Helmet (hood, no face cover) + Cloak (rebuilt short) + gold trims (#E0A040 solid metal, under 3%). `Mask_Seams` (strips, Epic) and `Mask_Full` (strips + white cores, Legendary). Each piece looks finished alone. No shield.
+7. **Grade-ready** (grades-visual-ladder.md, B 1:1, no scaling): groups Uncommon = Bracers + Boots; Rare = Vest + ThighGuards + Greaves; Epic = Pauldron_L + Belt; Legendary = Helmet (hood, no face cover) + Cloak (rebuilt short) + gold trims (Legendary ColorMap swap, #B8862E painted edge lines, under 3%, no extra parts). `Mask_Seams` (strips, Epic) and `Mask_Full` (strips + white cores, Legendary). Each piece looks finished alone. No shield.
 8. Budgets (art-direction 11): set 3,000 tris (Wildwatch is 1,768 today, so there is room for the hood and the cloak rebuild), bow inside the 1,500 weapon budget.
 
 ### BOB (code/config)
