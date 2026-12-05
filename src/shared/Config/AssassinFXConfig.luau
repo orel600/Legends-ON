@@ -86,6 +86,37 @@ local AssassinFXConfig = {
 	-- live layers on the in-game daggers (they follow the real blades, so they are not recorded):
 	-- the sample's blade trails (white core -> crimson, black twin inside) and its wind-up glints
 	Trails = { Width = 0.7, CoreWidth = 0.28, Lifetime = 0.12, Before = 0.14, After = 0.12 },
+	-- AS7's white glass shards ("petals"): in the sample a burst of 30 spinning white -> crimson flecks at the
+	-- strike, falling for 1.3 s. Recorded, they shrink below a pixel in the sheets (cell ~2.8x smaller than
+	-- the sample frame; QUINN 12-05: absent), so they are live particles on the clip's anchor, with the
+	-- sample's own numbers (sample units; UnitStuds per unit).
+	Shards = {
+		AS7 = {
+			At = 0.75,
+			Count = 30,
+			Up = 2.4,
+			Speed = 9,
+			Drag = 2,
+			Gravity = 12,
+			Life = 1.3,
+			Size0 = 0.45,
+			Size1 = 0.12,
+			Spin = 8,
+		},
+	} :: {
+		[string]: {
+			At: number,
+			Count: number,
+			Up: number,
+			Speed: number,
+			Drag: number,
+			Gravity: number,
+			Life: number,
+			Size0: number,
+			Size1: number,
+			Spin: number,
+		},
+	},
 	Glints = { Count = 6, Size = 0.35, Lifetime = 0.25, Speed = 3 },
 	BladeModels = if DaggerC.Enabled then { DaggerC.RightName, DaggerC.LeftName } else { "BladeL", "BladeR" },
 	-- (fallback Twin Hooks only) their cyan edges and violet runes, all Neon -> the set's colour; Dagger C

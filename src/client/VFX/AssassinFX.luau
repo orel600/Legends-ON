@@ -676,6 +676,53 @@ local function glints(character: Model, wrap: Wrap)
 	end
 end
 
+-- The sample's shard burst of a move (Cfg.Shards), when its clip reaches the burst's sample time.
+local function shards(c: Clip, wrap: Wrap)
+	local spec = (Cfg.Shards :: any)[c.move]
+	if not spec then
+		return
+	end
+	local wait = if c.t < spec.At then (spec.At - c.t) / math.max(c.rate, 1e-3) else 0
+	task.delay(wait, function()
+		if not c.alive then
+			return -- cancelled (a rejected prediction)
+		end
+		local halfRate = quality()
+		local u = Cfg.UnitStuds
+		local holder = Instance.new("Part")
+		holder.Anchored = true
+		holder.CanCollide = false
+		holder.CanQuery = false
+		holder.CanTouch = false
+		holder.Transparency = 1
+		holder.Size = Vector3.one * 0.2
+		holder.CFrame = CFrame.new(c.holder.Position + Vector3.yAxis * spec.Up * u)
+		local e = Instance.new("ParticleEmitter")
+		e.Enabled = false
+		e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		e.Color = ColorSequence.new(wrap.Core, wrap.Main)
+		e.Size = NumberSequence.new(spec.Size0 * u, spec.Size1 * u)
+		e.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0),
+			NumberSequenceKeypoint.new(0.75, 0),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		e.Lifetime = NumberRange.new(spec.Life * 0.6, spec.Life)
+		e.Speed = NumberRange.new(spec.Speed * u * 0.5, spec.Speed * u * 1.2)
+		e.Drag = spec.Drag
+		e.Acceleration = Vector3.new(0, -spec.Gravity * u, 0)
+		e.SpreadAngle = Vector2.new(180, 180)
+		e.Rotation = NumberRange.new(0, 360)
+		e.RotSpeed = NumberRange.new(-math.deg(spec.Spin), math.deg(spec.Spin))
+		e.LightEmission = 1
+		e.LightInfluence = 0
+		e.Parent = holder
+		holder.Parent = fxFolder()
+		e:Emit(if halfRate then math.ceil(spec.Count / 2) else spec.Count)
+		Debris:AddItem(holder, spec.Life + 0.2)
+	end)
+end
+
 -- HIT-STOP ---------------------------------------------------------------------------------------------
 
 local function animatorTracks(model: Instance?): { AnimationTrack }
@@ -1136,6 +1183,7 @@ local function onAttackStarted(payload: { [string]: any })
 			if sync.GroundUntil and payload.variant == "Ground" then
 				c.limit = sync.GroundUntil
 			end
+			shards(c, wrap)
 		end
 		cue(move, "Windup", character, toHit)
 		cue(move, "Hit", character, toHit)
