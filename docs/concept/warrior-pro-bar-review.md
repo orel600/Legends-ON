@@ -22,7 +22,7 @@
 4. **States to film:** town, arena, low graphics (no rim, no sparkles), seen from a 2nd client (no rim), hit flash at most 0.15 s over the outline, Common to Legendary.
 5. **VFX rebuild bar** (WN1-WN6, WB B, Skyfall/EnergyImpact): every effect passes the benchmark review lines 3.1-3.5 and 4.1-4.6 (anticipation, one impact frame, true radius, dissipation by about 1 s, the hero hidden at most 0.15 s, one flash at most 0.1 s, tiers scale down). It also needs one effect per hit (no kit plus library stacking, E1), the Storm palette only (no red glow), and wedge/spike shapes (squares-on-triangle). The rebuilt effects are re-judged with the same 0.25x frame-step and tier videos as rounds 3-6.
 
-## Open decisions (for MAX)
-1. Normal-map strength for the phone tier: same map everywhere (my rec, the engine drops it at low quality anyway) or a softer phone variant?
-2. The Warrior helmet at Legendary hides part of the hair silhouette: OK (my rec, the pauldron is the anchor) or a crest-only headpiece?
-3. VFX rebuild scope: all WN1-WN6 + WB B + Skyfall now, or Skyfall + WB B first as the bar, then the rest?
+## Decided (MAX, 12-05)
+1. **Normal map:** the same map on every tier, with no phone variant.
+2. **Legendary helmet:** OK, open face with a crest. The right pauldron stays the anchor.
+3. **VFX rebuild scope:** Skyfall + WB B first, as the bar (Orel's one-VFX-first process). WN1-WN6 follow only after that pair passes in game.
