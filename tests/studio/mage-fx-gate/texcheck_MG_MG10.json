@@ -1,0 +1,4382 @@
+[
+ {
+  "file": "assets/fx/MG/MG1_caster_back_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1020,
+  "height": 936,
+  "mode": "RGBA",
+  "bytes": 28804,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG1_caster_back_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1020,
+  "height": 936,
+  "mode": "RGBA",
+  "bytes": 195411,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG1_caster_back_2.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1020,
+  "height": 936,
+  "mode": "RGBA",
+  "bytes": 551180,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG1_caster_back_3.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1020,
+  "height": 936,
+  "mode": "RGBA",
+  "bytes": 237160,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG1_caster_back_4.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1020,
+  "height": 936,
+  "mode": "RGBA",
+  "bytes": 30974,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG1_caster_back_5.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1020,
+  "height": 624,
+  "mode": "RGBA",
+  "bytes": 12108,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG1_caster_ground_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1024,
+  "height": 1020,
+  "mode": "RGBA",
+  "bytes": 607616,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG1_caster_ground_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1024,
+  "height": 1020,
+  "mode": "RGBA",
+  "bytes": 122716,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG1_caster_side_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 987,
+  "height": 972,
+  "mode": "RGBA",
+  "bytes": 37556,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG1_caster_side_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 987,
+  "height": 972,
+  "mode": "RGBA",
+  "bytes": 151187,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG1_caster_side_2.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 987,
+  "height": 972,
+  "mode": "RGBA",
+  "bytes": 518396,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG1_caster_side_3.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 987,
+  "height": 972,
+  "mode": "RGBA",
+  "bytes": 223294,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG1_caster_side_4.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 987,
+  "height": 972,
+  "mode": "RGBA",
+  "bytes": 33164,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG1_caster_side_5.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 987,
+  "height": 648,
+  "mode": "RGBA",
+  "bytes": 13152,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG2_caster_back_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 996,
+  "height": 867,
+  "mode": "RGBA",
+  "bytes": 26400,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG2_caster_back_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 996,
+  "height": 867,
+  "mode": "RGBA",
+  "bytes": 22068,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG2_caster_back_2.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 996,
+  "height": 867,
+  "mode": "RGBA",
+  "bytes": 7279,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG2_caster_back_3.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 996,
+  "height": 867,
+  "mode": "RGBA",
+  "bytes": 10061,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG2_caster_back_4.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 996,
+  "height": 867,
+  "mode": "RGBA",
+  "bytes": 12291,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG2_caster_back_5.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 996,
+  "height": 867,
+  "mode": "RGBA",
+  "bytes": 24528,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG2_caster_back_6.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 996,
+  "height": 867,
+  "mode": "RGBA",
+  "bytes": 7956,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG2_caster_ground_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 944,
+  "height": 714,
+  "mode": "RGBA",
+  "bytes": 553705,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG2_caster_side_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 963,
+  "height": 906,
+  "mode": "RGBA",
+  "bytes": 54363,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG2_caster_side_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 963,
+  "height": 906,
+  "mode": "RGBA",
+  "bytes": 20409,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG2_caster_side_2.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 963,
+  "height": 906,
+  "mode": "RGBA",
+  "bytes": 18219,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG2_caster_side_3.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 963,
+  "height": 906,
+  "mode": "RGBA",
+  "bytes": 43296,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG2_caster_side_4.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 963,
+  "height": 604,
+  "mode": "RGBA",
+  "bytes": 8022,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG2_target_back_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 957,
+  "height": 1002,
+  "mode": "RGBA",
+  "bytes": 4241,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG2_target_back_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 957,
+  "height": 1002,
+  "mode": "RGBA",
+  "bytes": 94027,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG2_target_back_2.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 957,
+  "height": 1002,
+  "mode": "RGBA",
+  "bytes": 228844,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG2_target_back_3.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 957,
+  "height": 1002,
+  "mode": "RGBA",
+  "bytes": 164471,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG2_target_back_4.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 957,
+  "height": 1002,
+  "mode": "RGBA",
+  "bytes": 184971,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG2_target_back_5.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 957,
+  "height": 1002,
+  "mode": "RGBA",
+  "bytes": 93197,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG2_target_back_6.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 957,
+  "height": 668,
+  "mode": "RGBA",
+  "bytes": 17926,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG2_target_ground_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 976,
+  "height": 964,
+  "mode": "RGBA",
+  "bytes": 31929,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG2_target_ground_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 976,
+  "height": 964,
+  "mode": "RGBA",
+  "bytes": 102952,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG2_target_ground_2.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 976,
+  "height": 964,
+  "mode": "RGBA",
+  "bytes": 625758,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG2_target_ground_3.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 976,
+  "height": 964,
+  "mode": "RGBA",
+  "bytes": 12724,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG2_target_ground_4.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 976,
+  "height": 964,
+  "mode": "RGBA",
+  "bytes": 4412,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG2_target_ground_5.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 976,
+  "height": 964,
+  "mode": "RGBA",
+  "bytes": 3915,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG2_target_ground_6.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 976,
+  "height": 964,
+  "mode": "RGBA",
+  "bytes": 5741,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG2_target_ground_7.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 976,
+  "height": 482,
+  "mode": "RGBA",
+  "bytes": 2810,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG2_target_side_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 789,
+  "height": 990,
+  "mode": "RGBA",
+  "bytes": 3363,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG2_target_side_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 789,
+  "height": 990,
+  "mode": "RGBA",
+  "bytes": 98827,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG2_target_side_2.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 789,
+  "height": 990,
+  "mode": "RGBA",
+  "bytes": 156238,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG2_target_side_3.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 789,
+  "height": 990,
+  "mode": "RGBA",
+  "bytes": 70919,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG2_target_side_4.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 789,
+  "height": 990,
+  "mode": "RGBA",
+  "bytes": 93248,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG2_target_side_5.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 789,
+  "height": 990,
+  "mode": "RGBA",
+  "bytes": 72330,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG2_target_side_6.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 789,
+  "height": 660,
+  "mode": "RGBA",
+  "bytes": 17630,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG3_caster_back_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1004,
+  "height": 860,
+  "mode": "RGBA",
+  "bytes": 19014,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG3_caster_back_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1004,
+  "height": 860,
+  "mode": "RGBA",
+  "bytes": 36895,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG3_caster_back_2.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1004,
+  "height": 860,
+  "mode": "RGBA",
+  "bytes": 22379,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG3_caster_back_3.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1004,
+  "height": 860,
+  "mode": "RGBA",
+  "bytes": 22230,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG3_caster_back_4.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1004,
+  "height": 860,
+  "mode": "RGBA",
+  "bytes": 17365,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG3_caster_back_5.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1004,
+  "height": 516,
+  "mode": "RGBA",
+  "bytes": 5278,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG3_caster_ground_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 984,
+  "height": 1023,
+  "mode": "RGBA",
+  "bytes": 216128,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG3_caster_ground_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 984,
+  "height": 837,
+  "mode": "RGBA",
+  "bytes": 52735,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG3_caster_side_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 865,
+  "height": 984,
+  "mode": "RGBA",
+  "bytes": 28435,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG3_caster_side_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 865,
+  "height": 984,
+  "mode": "RGBA",
+  "bytes": 42996,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG3_caster_side_2.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 865,
+  "height": 984,
+  "mode": "RGBA",
+  "bytes": 42770,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG3_caster_side_3.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 865,
+  "height": 984,
+  "mode": "RGBA",
+  "bytes": 36018,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG3_caster_side_4.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 865,
+  "height": 984,
+  "mode": "RGBA",
+  "bytes": 26511,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG3_caster_side_5.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 865,
+  "height": 738,
+  "mode": "RGBA",
+  "bytes": 8201,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG3_target_back_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1002,
+  "height": 954,
+  "mode": "RGBA",
+  "bytes": 236919,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG3_target_back_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1002,
+  "height": 954,
+  "mode": "RGBA",
+  "bytes": 426699,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG3_target_back_2.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1002,
+  "height": 954,
+  "mode": "RGBA",
+  "bytes": 369350,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG3_target_back_3.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1002,
+  "height": 954,
+  "mode": "RGBA",
+  "bytes": 300873,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG3_target_back_4.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1002,
+  "height": 318,
+  "mode": "RGBA",
+  "bytes": 25226,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG3_target_ground_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1012,
+  "height": 950,
+  "mode": "RGBA",
+  "bytes": 698686,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG3_target_ground_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1012,
+  "height": 950,
+  "mode": "RGBA",
+  "bytes": 142835,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG3_target_ground_2.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1012,
+  "height": 950,
+  "mode": "RGBA",
+  "bytes": 67031,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG3_target_ground_3.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1012,
+  "height": 380,
+  "mode": "RGBA",
+  "bytes": 16038,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG3_target_side_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 879,
+  "height": 984,
+  "mode": "RGBA",
+  "bytes": 237014,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG3_target_side_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 879,
+  "height": 984,
+  "mode": "RGBA",
+  "bytes": 387481,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG3_target_side_2.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 879,
+  "height": 984,
+  "mode": "RGBA",
+  "bytes": 256216,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG3_target_side_3.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 879,
+  "height": 984,
+  "mode": "RGBA",
+  "bytes": 282042,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG3_target_side_4.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 879,
+  "height": 328,
+  "mode": "RGBA",
+  "bytes": 39600,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG4_caster_back_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 855,
+  "height": 1008,
+  "mode": "RGBA",
+  "bytes": 16534,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG4_caster_back_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 855,
+  "height": 1008,
+  "mode": "RGBA",
+  "bytes": 105861,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG4_caster_back_2.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 855,
+  "height": 1008,
+  "mode": "RGBA",
+  "bytes": 233165,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG4_caster_back_3.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 855,
+  "height": 1008,
+  "mode": "RGBA",
+  "bytes": 243709,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG4_caster_back_4.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 855,
+  "height": 1008,
+  "mode": "RGBA",
+  "bytes": 153627,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG4_caster_back_5.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 855,
+  "height": 1008,
+  "mode": "RGBA",
+  "bytes": 22227,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG4_caster_back_6.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 855,
+  "height": 672,
+  "mode": "RGBA",
+  "bytes": 8072,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG4_caster_ground_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 868,
+  "height": 980,
+  "mode": "RGBA",
+  "bytes": 120665,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG4_caster_ground_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 868,
+  "height": 980,
+  "mode": "RGBA",
+  "bytes": 168801,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG4_caster_ground_2.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 868,
+  "height": 980,
+  "mode": "RGBA",
+  "bytes": 118453,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG4_caster_ground_3.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 868,
+  "height": 980,
+  "mode": "RGBA",
+  "bytes": 498122,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG4_caster_ground_4.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 868,
+  "height": 980,
+  "mode": "RGBA",
+  "bytes": 260713,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG4_caster_ground_5.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 868,
+  "height": 980,
+  "mode": "RGBA",
+  "bytes": 209977,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG4_caster_ground_6.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 868,
+  "height": 980,
+  "mode": "RGBA",
+  "bytes": 4142,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG4_caster_ground_7.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 868,
+  "height": 490,
+  "mode": "RGBA",
+  "bytes": 2000,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG4_caster_side_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 951,
+  "height": 1008,
+  "mode": "RGBA",
+  "bytes": 15893,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG4_caster_side_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 951,
+  "height": 1008,
+  "mode": "RGBA",
+  "bytes": 103257,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG4_caster_side_2.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 951,
+  "height": 1008,
+  "mode": "RGBA",
+  "bytes": 256745,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG4_caster_side_3.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 951,
+  "height": 1008,
+  "mode": "RGBA",
+  "bytes": 247657,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG4_caster_side_4.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 951,
+  "height": 1008,
+  "mode": "RGBA",
+  "bytes": 137337,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG4_caster_side_5.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 951,
+  "height": 1008,
+  "mode": "RGBA",
+  "bytes": 22244,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG4_caster_side_6.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 951,
+  "height": 672,
+  "mode": "RGBA",
+  "bytes": 7820,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG5_caster_back_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1004,
+  "height": 848,
+  "mode": "RGBA",
+  "bytes": 60359,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG5_caster_back_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1004,
+  "height": 848,
+  "mode": "RGBA",
+  "bytes": 264804,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG5_caster_back_2.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1004,
+  "height": 848,
+  "mode": "RGBA",
+  "bytes": 249286,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG5_caster_back_3.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1004,
+  "height": 212,
+  "mode": "RGBA",
+  "bytes": 42307,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG5_caster_ground_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 848,
+  "height": 848,
+  "mode": "RGBA",
+  "bytes": 177699,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG5_caster_ground_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 848,
+  "height": 848,
+  "mode": "RGBA",
+  "bytes": 33197,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG5_caster_ground_2.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 848,
+  "height": 848,
+  "mode": "RGBA",
+  "bytes": 70234,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG5_caster_ground_3.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 848,
+  "height": 212,
+  "mode": "RGBA",
+  "bytes": 27599,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG5_caster_side_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1020,
+  "height": 832,
+  "mode": "RGBA",
+  "bytes": 33423,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG5_caster_side_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1020,
+  "height": 832,
+  "mode": "RGBA",
+  "bytes": 138394,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG5_caster_side_2.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1020,
+  "height": 832,
+  "mode": "RGBA",
+  "bytes": 260473,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG5_caster_side_3.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1020,
+  "height": 416,
+  "mode": "RGBA",
+  "bytes": 34441,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG5_target_back_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 844,
+  "height": 1004,
+  "mode": "RGBA",
+  "bytes": 108985,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG5_target_back_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 844,
+  "height": 1004,
+  "mode": "RGBA",
+  "bytes": 36889,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG5_target_back_2.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 844,
+  "height": 1004,
+  "mode": "RGBA",
+  "bytes": 30789,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG5_target_back_3.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 844,
+  "height": 1004,
+  "mode": "RGBA",
+  "bytes": 18691,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG5_target_back_4.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 844,
+  "height": 502,
+  "mode": "RGBA",
+  "bytes": 5375,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG5_target_ground_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 918,
+  "height": 1014,
+  "mode": "RGBA",
+  "bytes": 499462,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG5_target_ground_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 918,
+  "height": 338,
+  "mode": "RGBA",
+  "bytes": 194198,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG5_target_side_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 786,
+  "height": 990,
+  "mode": "RGBA",
+  "bytes": 53768,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG5_target_side_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 786,
+  "height": 990,
+  "mode": "RGBA",
+  "bytes": 27457,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG5_target_side_2.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 786,
+  "height": 990,
+  "mode": "RGBA",
+  "bytes": 19951,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG5_target_side_3.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 786,
+  "height": 990,
+  "mode": "RGBA",
+  "bytes": 8700,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG6_caster_back_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 956,
+  "height": 984,
+  "mode": "RGBA",
+  "bytes": 32419,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG6_caster_back_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 956,
+  "height": 984,
+  "mode": "RGBA",
+  "bytes": 13824,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG6_caster_back_2.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 956,
+  "height": 984,
+  "mode": "RGBA",
+  "bytes": 9818,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG6_caster_back_3.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 956,
+  "height": 984,
+  "mode": "RGBA",
+  "bytes": 12149,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG6_caster_back_4.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 956,
+  "height": 984,
+  "mode": "RGBA",
+  "bytes": 34155,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG6_caster_back_5.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 956,
+  "height": 984,
+  "mode": "RGBA",
+  "bytes": 13676,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG6_caster_back_6.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 956,
+  "height": 492,
+  "mode": "RGBA",
+  "bytes": 4884,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG6_caster_ground_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 924,
+  "height": 88,
+  "mode": "RGBA",
+  "bytes": 37819,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG6_caster_side_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1022,
+  "height": 852,
+  "mode": "RGBA",
+  "bytes": 42424,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG6_caster_side_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1022,
+  "height": 852,
+  "mode": "RGBA",
+  "bytes": 23047,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG6_caster_side_2.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1022,
+  "height": 852,
+  "mode": "RGBA",
+  "bytes": 25263,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG6_caster_side_3.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1022,
+  "height": 852,
+  "mode": "RGBA",
+  "bytes": 72996,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG6_caster_side_4.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1022,
+  "height": 852,
+  "mode": "RGBA",
+  "bytes": 13512,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG6_target_back_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 774,
+  "height": 1008,
+  "mode": "RGBA",
+  "bytes": 62507,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG6_target_back_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 774,
+  "height": 1008,
+  "mode": "RGBA",
+  "bytes": 227006,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG6_target_back_2.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 774,
+  "height": 1008,
+  "mode": "RGBA",
+  "bytes": 307455,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG6_target_back_3.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 774,
+  "height": 1008,
+  "mode": "RGBA",
+  "bytes": 103253,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG6_target_back_4.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 774,
+  "height": 1008,
+  "mode": "RGBA",
+  "bytes": 6727,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG6_target_ground_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1020,
+  "height": 924,
+  "mode": "RGBA",
+  "bytes": 642614,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG6_target_ground_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1020,
+  "height": 462,
+  "mode": "RGBA",
+  "bytes": 76194,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG6_target_side_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 780,
+  "height": 996,
+  "mode": "RGBA",
+  "bytes": 34231,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG6_target_side_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 780,
+  "height": 996,
+  "mode": "RGBA",
+  "bytes": 153159,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG6_target_side_2.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 780,
+  "height": 996,
+  "mode": "RGBA",
+  "bytes": 257158,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG6_target_side_3.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 780,
+  "height": 996,
+  "mode": "RGBA",
+  "bytes": 124050,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG6_target_side_4.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 780,
+  "height": 996,
+  "mode": "RGBA",
+  "bytes": 16965,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG7_caster_back_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1024,
+  "height": 935,
+  "mode": "RGBA",
+  "bytes": 19177,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG7_caster_back_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1024,
+  "height": 935,
+  "mode": "RGBA",
+  "bytes": 13806,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG7_caster_back_2.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1024,
+  "height": 935,
+  "mode": "RGBA",
+  "bytes": 20104,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG7_caster_back_3.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1024,
+  "height": 935,
+  "mode": "RGBA",
+  "bytes": 9502,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG7_caster_back_4.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1024,
+  "height": 935,
+  "mode": "RGBA",
+  "bytes": 13711,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG7_caster_back_5.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1024,
+  "height": 935,
+  "mode": "RGBA",
+  "bytes": 37978,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG7_caster_back_6.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1024,
+  "height": 561,
+  "mode": "RGBA",
+  "bytes": 8944,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG7_caster_ground_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 981,
+  "height": 954,
+  "mode": "RGBA",
+  "bytes": 29942,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG7_caster_ground_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 981,
+  "height": 954,
+  "mode": "RGBA",
+  "bytes": 40272,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG7_caster_ground_2.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 981,
+  "height": 954,
+  "mode": "RGBA",
+  "bytes": 195147,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG7_caster_ground_3.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 981,
+  "height": 795,
+  "mode": "RGBA",
+  "bytes": 29650,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG7_caster_side_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1008,
+  "height": 936,
+  "mode": "RGBA",
+  "bytes": 23661,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG7_caster_side_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1008,
+  "height": 936,
+  "mode": "RGBA",
+  "bytes": 14974,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG7_caster_side_2.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1008,
+  "height": 936,
+  "mode": "RGBA",
+  "bytes": 21065,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG7_caster_side_3.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1008,
+  "height": 936,
+  "mode": "RGBA",
+  "bytes": 19962,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG7_caster_side_4.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1008,
+  "height": 936,
+  "mode": "RGBA",
+  "bytes": 12784,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG7_caster_side_5.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1008,
+  "height": 936,
+  "mode": "RGBA",
+  "bytes": 6124,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG7_caster_side_6.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1008,
+  "height": 936,
+  "mode": "RGBA",
+  "bytes": 43391,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG7_caster_side_7.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1008,
+  "height": 936,
+  "mode": "RGBA",
+  "bytes": 21867,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG7_caster_side_8.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1008,
+  "height": 234,
+  "mode": "RGBA",
+  "bytes": 5211,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG7_target_back_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 936,
+  "height": 1020,
+  "mode": "RGBA",
+  "bytes": 172953,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG7_target_back_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 936,
+  "height": 1020,
+  "mode": "RGBA",
+  "bytes": 170167,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG7_target_back_2.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 936,
+  "height": 1020,
+  "mode": "RGBA",
+  "bytes": 137475,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG7_target_back_3.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 936,
+  "height": 1020,
+  "mode": "RGBA",
+  "bytes": 135424,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG7_target_back_4.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 936,
+  "height": 1020,
+  "mode": "RGBA",
+  "bytes": 312268,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG7_target_back_5.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 936,
+  "height": 1020,
+  "mode": "RGBA",
+  "bytes": 235307,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG7_target_back_6.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 936,
+  "height": 340,
+  "mode": "RGBA",
+  "bytes": 43660,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG7_target_ground_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 984,
+  "height": 864,
+  "mode": "RGBA",
+  "bytes": 348864,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG7_target_ground_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 984,
+  "height": 864,
+  "mode": "RGBA",
+  "bytes": 651285,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG7_target_ground_2.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 984,
+  "height": 864,
+  "mode": "RGBA",
+  "bytes": 648499,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG7_target_ground_3.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 984,
+  "height": 864,
+  "mode": "RGBA",
+  "bytes": 651822,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG7_target_ground_4.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 984,
+  "height": 864,
+  "mode": "RGBA",
+  "bytes": 758979,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG7_target_ground_5.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 984,
+  "height": 864,
+  "mode": "RGBA",
+  "bytes": 418364,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG7_target_ground_6.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 984,
+  "height": 648,
+  "mode": "RGBA",
+  "bytes": 100796,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG7_target_side_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 852,
+  "height": 1014,
+  "mode": "RGBA",
+  "bytes": 152989,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG7_target_side_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 852,
+  "height": 1014,
+  "mode": "RGBA",
+  "bytes": 174045,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG7_target_side_2.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 852,
+  "height": 1014,
+  "mode": "RGBA",
+  "bytes": 143140,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG7_target_side_3.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 852,
+  "height": 1014,
+  "mode": "RGBA",
+  "bytes": 139774,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG7_target_side_4.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 852,
+  "height": 1014,
+  "mode": "RGBA",
+  "bytes": 317254,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG7_target_side_5.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 852,
+  "height": 1014,
+  "mode": "RGBA",
+  "bytes": 288686,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG7_target_side_6.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 852,
+  "height": 338,
+  "mode": "RGBA",
+  "bytes": 56982,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG8_caster_back_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 852,
+  "height": 1000,
+  "mode": "RGBA",
+  "bytes": 14396,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG8_caster_back_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 852,
+  "height": 1000,
+  "mode": "RGBA",
+  "bytes": 14541,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG8_caster_back_2.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 852,
+  "height": 1000,
+  "mode": "RGBA",
+  "bytes": 10979,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG8_caster_back_3.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 852,
+  "height": 1000,
+  "mode": "RGBA",
+  "bytes": 13757,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG8_caster_back_4.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 852,
+  "height": 1000,
+  "mode": "RGBA",
+  "bytes": 14144,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG8_caster_back_5.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 852,
+  "height": 1000,
+  "mode": "RGBA",
+  "bytes": 8438,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG8_caster_back_6.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 852,
+  "height": 1000,
+  "mode": "RGBA",
+  "bytes": 13327,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG8_caster_back_7.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 852,
+  "height": 1000,
+  "mode": "RGBA",
+  "bytes": 8680,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG8_caster_back_8.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 852,
+  "height": 500,
+  "mode": "RGBA",
+  "bytes": 3250,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG8_caster_ground_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 969,
+  "height": 1008,
+  "mode": "RGBA",
+  "bytes": 194597,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG8_caster_ground_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 969,
+  "height": 672,
+  "mode": "RGBA",
+  "bytes": 26631,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG8_caster_side_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 976,
+  "height": 867,
+  "mode": "RGBA",
+  "bytes": 28936,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG8_caster_side_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 976,
+  "height": 867,
+  "mode": "RGBA",
+  "bytes": 27564,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG8_caster_side_2.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 976,
+  "height": 867,
+  "mode": "RGBA",
+  "bytes": 42376,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG8_caster_side_3.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 976,
+  "height": 867,
+  "mode": "RGBA",
+  "bytes": 25765,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG8_caster_side_4.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 976,
+  "height": 867,
+  "mode": "RGBA",
+  "bytes": 25843,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG8_caster_side_5.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 976,
+  "height": 578,
+  "mode": "RGBA",
+  "bytes": 5187,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG8_target_back_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 780,
+  "height": 996,
+  "mode": "RGBA",
+  "bytes": 9773,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG8_target_back_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 780,
+  "height": 996,
+  "mode": "RGBA",
+  "bytes": 52795,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG8_target_back_2.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 780,
+  "height": 996,
+  "mode": "RGBA",
+  "bytes": 99179,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG8_target_back_3.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 780,
+  "height": 996,
+  "mode": "RGBA",
+  "bytes": 137384,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG8_target_back_4.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 780,
+  "height": 996,
+  "mode": "RGBA",
+  "bytes": 28061,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG8_target_back_5.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 780,
+  "height": 996,
+  "mode": "RGBA",
+  "bytes": 4171,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG8_target_back_6.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 780,
+  "height": 166,
+  "mode": "RGBA",
+  "bytes": 601,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG8_target_ground_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1024,
+  "height": 832,
+  "mode": "RGBA",
+  "bytes": 345049,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG8_target_ground_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1024,
+  "height": 832,
+  "mode": "RGBA",
+  "bytes": 447430,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG8_target_ground_2.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1024,
+  "height": 832,
+  "mode": "RGBA",
+  "bytes": 681406,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG8_target_ground_3.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1024,
+  "height": 832,
+  "mode": "RGBA",
+  "bytes": 288335,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG8_target_ground_4.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1024,
+  "height": 832,
+  "mode": "RGBA",
+  "bytes": 92748,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG8_target_ground_5.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1024,
+  "height": 832,
+  "mode": "RGBA",
+  "bytes": 83152,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG8_target_ground_6.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1024,
+  "height": 208,
+  "mode": "RGBA",
+  "bytes": 1035,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG8_target_side_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1000,
+  "height": 865,
+  "mode": "RGBA",
+  "bytes": 14607,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG8_target_side_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1000,
+  "height": 865,
+  "mode": "RGBA",
+  "bytes": 57814,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG8_target_side_2.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1000,
+  "height": 865,
+  "mode": "RGBA",
+  "bytes": 176040,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG8_target_side_3.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1000,
+  "height": 865,
+  "mode": "RGBA",
+  "bytes": 192192,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG8_target_side_4.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1000,
+  "height": 865,
+  "mode": "RGBA",
+  "bytes": 30178,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG8_target_side_5.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1000,
+  "height": 346,
+  "mode": "RGBA",
+  "bytes": 1874,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG9_caster_back_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 861,
+  "height": 1002,
+  "mode": "RGBA",
+  "bytes": 14491,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG9_caster_back_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 861,
+  "height": 1002,
+  "mode": "RGBA",
+  "bytes": 8435,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG9_caster_back_2.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 861,
+  "height": 1002,
+  "mode": "RGBA",
+  "bytes": 21955,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG9_caster_back_3.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 861,
+  "height": 1002,
+  "mode": "RGBA",
+  "bytes": 6969,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG9_caster_back_4.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 861,
+  "height": 1002,
+  "mode": "RGBA",
+  "bytes": 6900,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG9_caster_back_5.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 861,
+  "height": 1002,
+  "mode": "RGBA",
+  "bytes": 9205,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG9_caster_back_6.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 861,
+  "height": 1002,
+  "mode": "RGBA",
+  "bytes": 39751,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG9_caster_back_7.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 861,
+  "height": 1002,
+  "mode": "RGBA",
+  "bytes": 68485,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG9_caster_back_8.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 861,
+  "height": 835,
+  "mode": "RGBA",
+  "bytes": 6248,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG9_caster_ground_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 716,
+  "height": 972,
+  "mode": "RGBA",
+  "bytes": 65126,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG9_caster_ground_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 716,
+  "height": 972,
+  "mode": "RGBA",
+  "bytes": 98546,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG9_caster_ground_2.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 716,
+  "height": 972,
+  "mode": "RGBA",
+  "bytes": 35911,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG9_caster_ground_3.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 716,
+  "height": 972,
+  "mode": "RGBA",
+  "bytes": 35943,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG9_caster_ground_4.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 716,
+  "height": 972,
+  "mode": "RGBA",
+  "bytes": 39268,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG9_caster_ground_5.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 716,
+  "height": 972,
+  "mode": "RGBA",
+  "bytes": 190173,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG9_caster_ground_6.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 716,
+  "height": 324,
+  "mode": "RGBA",
+  "bytes": 51731,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG9_caster_side_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 966,
+  "height": 861,
+  "mode": "RGBA",
+  "bytes": 37489,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG9_caster_side_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 966,
+  "height": 861,
+  "mode": "RGBA",
+  "bytes": 43452,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG9_caster_side_2.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 966,
+  "height": 861,
+  "mode": "RGBA",
+  "bytes": 38451,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG9_caster_side_3.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 966,
+  "height": 861,
+  "mode": "RGBA",
+  "bytes": 31677,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG9_caster_side_4.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 966,
+  "height": 861,
+  "mode": "RGBA",
+  "bytes": 32848,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG9_caster_side_5.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 966,
+  "height": 861,
+  "mode": "RGBA",
+  "bytes": 74837,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG9_caster_side_6.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 966,
+  "height": 861,
+  "mode": "RGBA",
+  "bytes": 117161,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG9_caster_side_7.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 966,
+  "height": 574,
+  "mode": "RGBA",
+  "bytes": 7118,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG9_target_back_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 981,
+  "height": 924,
+  "mode": "RGBA",
+  "bytes": 168222,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG9_target_back_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 981,
+  "height": 924,
+  "mode": "RGBA",
+  "bytes": 461898,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG9_target_back_2.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 981,
+  "height": 924,
+  "mode": "RGBA",
+  "bytes": 489509,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG9_target_back_3.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 981,
+  "height": 924,
+  "mode": "RGBA",
+  "bytes": 522904,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG9_target_back_4.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 981,
+  "height": 924,
+  "mode": "RGBA",
+  "bytes": 362458,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG9_target_back_5.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 981,
+  "height": 924,
+  "mode": "RGBA",
+  "bytes": 358275,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG9_target_back_6.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 981,
+  "height": 792,
+  "mode": "RGBA",
+  "bytes": 10350,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG9_target_ground_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 992,
+  "height": 965,
+  "mode": "RGBA",
+  "bytes": 563773,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG9_target_ground_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 992,
+  "height": 965,
+  "mode": "RGBA",
+  "bytes": 732906,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG9_target_ground_2.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 992,
+  "height": 965,
+  "mode": "RGBA",
+  "bytes": 631562,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG9_target_ground_3.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 992,
+  "height": 965,
+  "mode": "RGBA",
+  "bytes": 638699,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG9_target_ground_4.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 992,
+  "height": 965,
+  "mode": "RGBA",
+  "bytes": 659533,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG9_target_ground_5.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 992,
+  "height": 965,
+  "mode": "RGBA",
+  "bytes": 805095,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG9_target_ground_6.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 992,
+  "height": 965,
+  "mode": "RGBA",
+  "bytes": 45409,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG9_target_side_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 963,
+  "height": 996,
+  "mode": "RGBA",
+  "bytes": 146090,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG9_target_side_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 963,
+  "height": 996,
+  "mode": "RGBA",
+  "bytes": 548286,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG9_target_side_2.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 963,
+  "height": 996,
+  "mode": "RGBA",
+  "bytes": 576229,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG9_target_side_3.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 963,
+  "height": 996,
+  "mode": "RGBA",
+  "bytes": 621460,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG9_target_side_4.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 963,
+  "height": 996,
+  "mode": "RGBA",
+  "bytes": 609646,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG9_target_side_5.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 963,
+  "height": 996,
+  "mode": "RGBA",
+  "bytes": 438648,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG9_target_side_6.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 963,
+  "height": 996,
+  "mode": "RGBA",
+  "bytes": 428444,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG/MG9_target_side_7.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 963,
+  "height": 996,
+  "mode": "RGBA",
+  "bytes": 30716,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P01/MG10_caster_ground_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1002,
+  "height": 861,
+  "mode": "RGBA",
+  "bytes": 36728,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P01/MG10_caster_ground_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1002,
+  "height": 861,
+  "mode": "RGBA",
+  "bytes": 7185,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P01/MG10_caster_side_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 864,
+  "height": 1002,
+  "mode": "RGBA",
+  "bytes": 167038,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P01/MG10_caster_side_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 864,
+  "height": 1002,
+  "mode": "RGBA",
+  "bytes": 425635,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P01/MG10_caster_side_2.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 864,
+  "height": 1002,
+  "mode": "RGBA",
+  "bytes": 127467,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P01/MG10_caster_side_3.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 864,
+  "height": 1002,
+  "mode": "RGBA",
+  "bytes": 57651,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P01/MG10_caster_side_4.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 864,
+  "height": 501,
+  "mode": "RGBA",
+  "bytes": 8262,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P02/MG10_caster_ground_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 990,
+  "height": 873,
+  "mode": "RGBA",
+  "bytes": 37737,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P02/MG10_caster_ground_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 990,
+  "height": 873,
+  "mode": "RGBA",
+  "bytes": 7476,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P02/MG10_caster_side_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 864,
+  "height": 1002,
+  "mode": "RGBA",
+  "bytes": 168408,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P02/MG10_caster_side_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 864,
+  "height": 1002,
+  "mode": "RGBA",
+  "bytes": 427206,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P02/MG10_caster_side_2.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 864,
+  "height": 1002,
+  "mode": "RGBA",
+  "bytes": 126973,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P02/MG10_caster_side_3.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 864,
+  "height": 1002,
+  "mode": "RGBA",
+  "bytes": 57905,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P02/MG10_caster_side_4.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 864,
+  "height": 501,
+  "mode": "RGBA",
+  "bytes": 8207,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P03/MG10_caster_ground_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 996,
+  "height": 864,
+  "mode": "RGBA",
+  "bytes": 37833,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P03/MG10_caster_ground_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 996,
+  "height": 864,
+  "mode": "RGBA",
+  "bytes": 8148,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P03/MG10_caster_side_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 771,
+  "height": 1008,
+  "mode": "RGBA",
+  "bytes": 233211,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P03/MG10_caster_side_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 771,
+  "height": 1008,
+  "mode": "RGBA",
+  "bytes": 690534,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P03/MG10_caster_side_2.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 771,
+  "height": 1008,
+  "mode": "RGBA",
+  "bytes": 296724,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P03/MG10_caster_side_3.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 771,
+  "height": 1008,
+  "mode": "RGBA",
+  "bytes": 50737,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P03/MG10_caster_side_4.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 771,
+  "height": 504,
+  "mode": "RGBA",
+  "bytes": 6594,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P04/MG10_caster_ground_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1002,
+  "height": 861,
+  "mode": "RGBA",
+  "bytes": 38754,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P04/MG10_caster_ground_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1002,
+  "height": 861,
+  "mode": "RGBA",
+  "bytes": 8735,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P04/MG10_caster_side_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1020,
+  "height": 1020,
+  "mode": "RGBA",
+  "bytes": 489720,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P04/MG10_caster_side_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1020,
+  "height": 1020,
+  "mode": "RGBA",
+  "bytes": 762207,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P04/MG10_caster_side_2.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1020,
+  "height": 1020,
+  "mode": "RGBA",
+  "bytes": 99016,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P04/MG10_caster_side_3.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1020,
+  "height": 510,
+  "mode": "RGBA",
+  "bytes": 6897,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P05/MG10_caster_ground_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1008,
+  "height": 948,
+  "mode": "RGBA",
+  "bytes": 46337,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P05/MG10_caster_ground_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1008,
+  "height": 948,
+  "mode": "RGBA",
+  "bytes": 9992,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P05/MG10_caster_side_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1016,
+  "height": 1020,
+  "mode": "RGBA",
+  "bytes": 527901,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P05/MG10_caster_side_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1016,
+  "height": 1020,
+  "mode": "RGBA",
+  "bytes": 903244,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P05/MG10_caster_side_2.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1016,
+  "height": 1020,
+  "mode": "RGBA",
+  "bytes": 95932,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P05/MG10_caster_side_3.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1016,
+  "height": 510,
+  "mode": "RGBA",
+  "bytes": 6510,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P06/MG10_caster_ground_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 882,
+  "height": 978,
+  "mode": "RGBA",
+  "bytes": 43726,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P06/MG10_caster_ground_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 882,
+  "height": 978,
+  "mode": "RGBA",
+  "bytes": 9314,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P06/MG10_caster_side_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 771,
+  "height": 1008,
+  "mode": "RGBA",
+  "bytes": 221477,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P06/MG10_caster_side_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 771,
+  "height": 1008,
+  "mode": "RGBA",
+  "bytes": 667599,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P06/MG10_caster_side_2.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 771,
+  "height": 1008,
+  "mode": "RGBA",
+  "bytes": 211023,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P06/MG10_caster_side_3.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 771,
+  "height": 1008,
+  "mode": "RGBA",
+  "bytes": 51870,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P06/MG10_caster_side_4.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 771,
+  "height": 504,
+  "mode": "RGBA",
+  "bytes": 6602,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P07/MG10_caster_ground_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 882,
+  "height": 981,
+  "mode": "RGBA",
+  "bytes": 46240,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P07/MG10_caster_ground_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 882,
+  "height": 981,
+  "mode": "RGBA",
+  "bytes": 10055,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P07/MG10_caster_side_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1020,
+  "height": 1020,
+  "mode": "RGBA",
+  "bytes": 516649,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P07/MG10_caster_side_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1020,
+  "height": 1020,
+  "mode": "RGBA",
+  "bytes": 892651,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P07/MG10_caster_side_2.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1020,
+  "height": 1020,
+  "mode": "RGBA",
+  "bytes": 94289,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P07/MG10_caster_side_3.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1020,
+  "height": 510,
+  "mode": "RGBA",
+  "bytes": 6455,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P08/MG10_caster_ground_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1002,
+  "height": 864,
+  "mode": "RGBA",
+  "bytes": 38051,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P08/MG10_caster_ground_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1002,
+  "height": 864,
+  "mode": "RGBA",
+  "bytes": 7913,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P08/MG10_caster_side_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 771,
+  "height": 1008,
+  "mode": "RGBA",
+  "bytes": 226975,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P08/MG10_caster_side_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 771,
+  "height": 1008,
+  "mode": "RGBA",
+  "bytes": 675063,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P08/MG10_caster_side_2.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 771,
+  "height": 1008,
+  "mode": "RGBA",
+  "bytes": 210676,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P08/MG10_caster_side_3.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 771,
+  "height": 1008,
+  "mode": "RGBA",
+  "bytes": 51584,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P08/MG10_caster_side_4.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 771,
+  "height": 504,
+  "mode": "RGBA",
+  "bytes": 6773,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P09/MG10_caster_ground_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1020,
+  "height": 936,
+  "mode": "RGBA",
+  "bytes": 37936,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P09/MG10_caster_ground_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1020,
+  "height": 936,
+  "mode": "RGBA",
+  "bytes": 8373,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P09/MG10_caster_side_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1024,
+  "height": 1014,
+  "mode": "RGBA",
+  "bytes": 488199,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P09/MG10_caster_side_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1024,
+  "height": 1014,
+  "mode": "RGBA",
+  "bytes": 760973,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P09/MG10_caster_side_2.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1024,
+  "height": 1014,
+  "mode": "RGBA",
+  "bytes": 97585,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P09/MG10_caster_side_3.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1024,
+  "height": 507,
+  "mode": "RGBA",
+  "bytes": 6803,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P10/MG10_caster_ground_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 984,
+  "height": 876,
+  "mode": "RGBA",
+  "bytes": 33436,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P10/MG10_caster_ground_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 984,
+  "height": 876,
+  "mode": "RGBA",
+  "bytes": 6662,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P10/MG10_caster_side_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 774,
+  "height": 1008,
+  "mode": "RGBA",
+  "bytes": 190847,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P10/MG10_caster_side_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 774,
+  "height": 1008,
+  "mode": "RGBA",
+  "bytes": 579565,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P10/MG10_caster_side_2.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 774,
+  "height": 1008,
+  "mode": "RGBA",
+  "bytes": 135290,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P10/MG10_caster_side_3.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 774,
+  "height": 1008,
+  "mode": "RGBA",
+  "bytes": 53326,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P10/MG10_caster_side_4.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 774,
+  "height": 504,
+  "mode": "RGBA",
+  "bytes": 7311,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P11/MG10_caster_ground_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 954,
+  "height": 1008,
+  "mode": "RGBA",
+  "bytes": 46864,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P11/MG10_caster_ground_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 954,
+  "height": 1008,
+  "mode": "RGBA",
+  "bytes": 8604,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P11/MG10_caster_side_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 777,
+  "height": 1002,
+  "mode": "RGBA",
+  "bytes": 199835,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P11/MG10_caster_side_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 777,
+  "height": 1002,
+  "mode": "RGBA",
+  "bytes": 605691,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P11/MG10_caster_side_2.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 777,
+  "height": 1002,
+  "mode": "RGBA",
+  "bytes": 133936,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P11/MG10_caster_side_3.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 777,
+  "height": 1002,
+  "mode": "RGBA",
+  "bytes": 49362,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P11/MG10_caster_side_4.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 777,
+  "height": 501,
+  "mode": "RGBA",
+  "bytes": 7126,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P12/MG10_caster_ground_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 984,
+  "height": 876,
+  "mode": "RGBA",
+  "bytes": 34070,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P12/MG10_caster_ground_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 984,
+  "height": 876,
+  "mode": "RGBA",
+  "bytes": 7100,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P12/MG10_caster_side_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 789,
+  "height": 990,
+  "mode": "RGBA",
+  "bytes": 182958,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P12/MG10_caster_side_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 789,
+  "height": 990,
+  "mode": "RGBA",
+  "bytes": 517893,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P12/MG10_caster_side_2.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 789,
+  "height": 990,
+  "mode": "RGBA",
+  "bytes": 123361,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P12/MG10_caster_side_3.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 789,
+  "height": 990,
+  "mode": "RGBA",
+  "bytes": 56914,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P12/MG10_caster_side_4.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 789,
+  "height": 495,
+  "mode": "RGBA",
+  "bytes": 7359,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P13/MG10_caster_ground_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1008,
+  "height": 999,
+  "mode": "RGBA",
+  "bytes": 49478,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P13/MG10_caster_ground_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1008,
+  "height": 999,
+  "mode": "RGBA",
+  "bytes": 5765,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P13/MG10_caster_side_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 783,
+  "height": 996,
+  "mode": "RGBA",
+  "bytes": 202268,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P13/MG10_caster_side_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 783,
+  "height": 996,
+  "mode": "RGBA",
+  "bytes": 607901,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P13/MG10_caster_side_2.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 783,
+  "height": 996,
+  "mode": "RGBA",
+  "bytes": 137804,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P13/MG10_caster_side_3.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 783,
+  "height": 996,
+  "mode": "RGBA",
+  "bytes": 54297,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P13/MG10_caster_side_4.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 783,
+  "height": 498,
+  "mode": "RGBA",
+  "bytes": 6966,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P14/MG10_caster_ground_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1014,
+  "height": 852,
+  "mode": "RGBA",
+  "bytes": 32855,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P14/MG10_caster_ground_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 1014,
+  "height": 852,
+  "mode": "RGBA",
+  "bytes": 6695,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P14/MG10_caster_side_0.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 774,
+  "height": 1002,
+  "mode": "RGBA",
+  "bytes": 199468,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P14/MG10_caster_side_1.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 774,
+  "height": 1002,
+  "mode": "RGBA",
+  "bytes": 603981,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P14/MG10_caster_side_2.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 774,
+  "height": 1002,
+  "mode": "RGBA",
+  "bytes": 134253,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P14/MG10_caster_side_3.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 774,
+  "height": 1002,
+  "mode": "RGBA",
+  "bytes": 49205,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/fx/MG10/P14/MG10_caster_side_4.png",
+  "status": "WARN",
+  "notes": [
+   "not a power of two"
+  ],
+  "width": 774,
+  "height": 501,
+  "mode": "RGBA",
+  "bytes": 6810,
+  "alpha": "real"
+ }
+]
