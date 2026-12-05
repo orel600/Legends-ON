@@ -8,60 +8,36 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Bench = require(ReplicatedStorage.Shared.Config.BenchmarkLookConfig)
+local BenchmarkRetint = require(ReplicatedStorage.Shared.BenchmarkRetint)
 
 local BenchmarkWeapon = {}
 
 local WEAPON = "KitWeapon"
 local ORIGINAL = Bench.WeaponOriginalAttribute
-local CLOSE = 2 / 255 -- (colours are compared per channel within this)
 
-local function same(a: Color3, b: Color3): boolean
-	return math.abs(a.R - b.R) <= CLOSE and math.abs(a.G - b.G) <= CLOSE and math.abs(a.B - b.B) <= CLOSE
-end
-
-local function mapped(color: Color3, rules: { { From: Color3, To: Color3 } }): Color3?
-	for _, rule in rules do
-		if same(color, rule.From) then
-			return rule.To
-		end
-	end
-	return nil
-end
-
-local function mappedSequence(sequence: ColorSequence, rules: { { From: Color3, To: Color3 } }): ColorSequence?
-	local changed = false
-	local points = {}
-	for _, point in sequence.Keypoints do
-		local to = mapped(point.Value, rules)
-		changed = changed or to ~= nil
-		table.insert(points, ColorSequenceKeypoint.new(point.Time, to or point.Value))
-	end
-	return if changed then ColorSequence.new(points) else nil
-end
-
-local function retint(item: Instance, rules: { { From: Color3, To: Color3 } }?)
+-- kit: the retint's kit (nil = switch back to the originals)
+local function retint(item: Instance, kit: string?)
 	local original = item:GetAttribute(ORIGINAL)
+	local holder = item :: any
 	if item:IsA("BasePart") or item:IsA("Light") then
-		local holder = item :: any
-		if rules then
-			local to = if original == nil then mapped(holder.Color, rules) else nil
+		if original == nil and kit then
+			local to = BenchmarkRetint.map(kit, holder.Color)
 			if to then
 				item:SetAttribute(ORIGINAL, holder.Color)
 				holder.Color = to
 			end
-		elseif typeof(original) == "Color3" then
+		elseif not kit and typeof(original) == "Color3" then
 			holder.Color = original
 			item:SetAttribute(ORIGINAL, nil)
 		end
 	elseif item:IsA("ParticleEmitter") or item:IsA("Trail") or item:IsA("Beam") then
-		local holder = item :: any
-		if rules then
-			local to = if original == nil then mappedSequence(holder.Color, rules) else nil
+		if original == nil and kit then
+			local to = BenchmarkRetint.sequence(kit, holder.Color)
 			if to then
 				item:SetAttribute(ORIGINAL, holder.Color)
 				holder.Color = to
 			end
-		elseif typeof(original) == "ColorSequence" then
+		elseif not kit and typeof(original) == "ColorSequence" then
 			holder.Color = original
 			item:SetAttribute(ORIGINAL, nil)
 		end
@@ -74,12 +50,9 @@ function BenchmarkWeapon.apply(character: Model)
 	if not folder or type(kit) ~= "string" then
 		return
 	end
-	local rules = if Bench.on() then Bench.WeaponRetint[kit] else nil
-	if Bench.on() and not rules then
-		return -- (this kit has no benchmark recolour)
-	end
+	local on = Bench.on() and Bench.WeaponRetint[kit] ~= nil
 	for _, item in folder:GetDescendants() do
-		retint(item, rules)
+		retint(item, if on then kit else nil)
 	end
 end
 
@@ -87,6 +60,12 @@ local function watch(character: Model)
 	character.ChildAdded:Connect(function(child)
 		if child.Name == WEAPON then
 			task.defer(BenchmarkWeapon.apply, character) -- (after the builder finished filling it)
+			child.DescendantAdded:Connect(function(item)
+				local kit = character:GetAttribute("Kit")
+				if Bench.on() and type(kit) == "string" and Bench.WeaponRetint[kit] then
+					task.defer(retint, item, kit)
+				end
+			end)
 		end
 	end)
 	BenchmarkWeapon.apply(character)
