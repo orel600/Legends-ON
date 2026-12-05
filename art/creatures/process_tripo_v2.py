@@ -23,6 +23,7 @@ argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
 src, out_dir, name = argv[0], argv[1], argv[2]
 VOXELS = int(argv[argv.index('--voxels') + 1]) if '--voxels' in argv else 220
 SMOOTH = int(argv[argv.index('--smooth') + 1]) if '--smooth' in argv else 12
+KEEP = '--keep' in argv  # keep Tripo's own mesh + UV islands (layered shells: a remesh bakes the wrong layer's colour)
 MAX_TRIS = int(argv[argv.index('--tris') + 1]) if '--tris' in argv else 9000
 SIZE = int(argv[argv.index('--size') + 1]) if '--size' in argv else 1024
 os.makedirs(out_dir, exist_ok=True)
@@ -65,20 +66,21 @@ lo.name = name
 scene.collection.objects.link(lo)
 for p in lo.data.polygons:
     p.use_smooth = True
-# Tripo meshes are fragmented (hundreds of loose shells -> tiny UV islands): voxel-remesh to ONE clean shell
-# first (silhouette kept to ~1 voxel), then decimate to budget, then unwrap with big islands.
+# Tripo W10-type meshes are LAYERED loose shells (2000+): a voxel remesh then bakes the colour of the wrong
+# layer (tested: orange/grey scrambled). --keep leaves Tripo's mesh and UV islands alone and only re-packs
+# the islands bigger, so the colour is an exact resample. Without --keep (a clean single-shell mesh):
+# voxel remesh + relax + decimate + big-island unwrap.
 dims = hi.dimensions
-lo.data.remesh_voxel_size = max(dims) / VOXELS
-lo.data.remesh_voxel_adaptivity = 0.0
-with bpy.context.temp_override(object=lo, active_object=lo, selected_objects=[lo]):
-    bpy.ops.object.voxel_remesh()
-# Tripo surface noise cuts the unwrap into thousands of slivers: relax the remeshed shell a little first
-# (the colour/normal bake still reads the untouched source, so detail is kept in the maps).
-sm = lo.modifiers.new('Sm', 'SMOOTH')
-sm.factor = 0.8
-sm.iterations = SMOOTH
-with bpy.context.temp_override(object=lo, active_object=lo, selected_objects=[lo]):
-    bpy.ops.object.modifier_apply(modifier='Sm')
+if not KEEP:
+    lo.data.remesh_voxel_size = max(dims) / VOXELS
+    lo.data.remesh_voxel_adaptivity = 0.0
+    with bpy.context.temp_override(object=lo, active_object=lo, selected_objects=[lo]):
+        bpy.ops.object.voxel_remesh()
+    sm = lo.modifiers.new('Sm', 'SMOOTH')
+    sm.factor = 0.8
+    sm.iterations = SMOOTH
+    with bpy.context.temp_override(object=lo, active_object=lo, selected_objects=[lo]):
+        bpy.ops.object.modifier_apply(modifier='Sm')
 if tris(lo) > MAX_TRIS:
     m = lo.modifiers.new('Dec', 'DECIMATE')
     m.ratio = MAX_TRIS / tris(lo)
@@ -86,18 +88,23 @@ if tris(lo) > MAX_TRIS:
     with bpy.context.temp_override(object=lo, active_object=lo, selected_objects=[lo]):
         bpy.ops.object.modifier_apply(modifier='Dec')
 
-# 3 clean re-UV: few big islands, 1 UV map
-while len(lo.data.uv_layers) > 0:
-    lo.data.uv_layers.remove(lo.data.uv_layers[0])
-lo.data.uv_layers.new(name='UVMap')
-with bpy.context.temp_override(object=lo, active_object=lo, selected_objects=[lo]):
-    bpy.ops.object.mode_set(mode='EDIT')
-    bpy.ops.mesh.select_all(action='SELECT')
-    bpy.ops.uv.smart_project(angle_limit=math.radians(float(argv[argv.index('--angle') + 1]) if '--angle' in argv else 85), island_margin=0.003, area_weight=0.7)
-    bpy.ops.uv.select_all(action='SELECT')
-    bpy.ops.uv.average_islands_scale()
-    bpy.ops.uv.pack_islands(margin=0.003, rotate=True, scale=True, shape_method='CONCAVE')
-    bpy.ops.object.mode_set(mode='OBJECT')
+# 3 UV (remesh path only; --keep leaves Tripo's UV untouched)
+if not KEEP:
+    if not KEEP:
+        while len(lo.data.uv_layers) > 0:
+            lo.data.uv_layers.remove(lo.data.uv_layers[0])
+        lo.data.uv_layers.new(name='UVMap')
+    with bpy.context.temp_override(object=lo, active_object=lo, selected_objects=[lo]):
+        bpy.ops.object.mode_set(mode='EDIT')
+        bpy.ops.mesh.select_all(action='SELECT')
+        scene.tool_settings.use_uv_select_sync = True
+        if not KEEP:
+            bpy.ops.uv.smart_project(angle_limit=math.radians(float(argv[argv.index('--angle') + 1]) if '--angle' in argv else 85), island_margin=0.003, area_weight=0.7)
+        bpy.ops.uv.average_islands_scale()
+        bpy.ops.uv.pack_islands(margin=0.0012, rotate=True, rotate_method='ANY', scale=True, shape_method='CONCAVE', margin_method='FRACTION')
+        bpy.ops.object.mode_set(mode='OBJECT')
+
+
 
 
 def count_islands(ob):
@@ -157,26 +164,41 @@ def bake(kind, img, select_hi=True):
         bpy.ops.object.bake(type='NORMAL')
     else:
         scene.render.bake.use_selected_to_active = True
-        scene.render.bake.cage_extrusion = 0.01
-        scene.render.bake.max_ray_distance = 0.05
+        scene.render.bake.cage_extrusion = 0.0004 if KEEP else 0.01
+        scene.render.bake.max_ray_distance = 0.0008 if KEEP else 0.05
         scene.render.bake.use_pass_direct = False
         scene.render.bake.use_pass_indirect = False
         bpy.ops.object.bake(type='DIFFUSE', pass_filter={'COLOR'})
     nt.nodes.remove(node)
 
 
-color_img = new_img(name + '_color', (0.5, 0.5, 0.5, 1))
-bake('COLOR', color_img)
-normal_img = new_img(name + '_normal', (0.5, 0.5, 1, 1), nc=True)
-bake('NORMAL', normal_img)
+if KEEP:
+    # exact resample of Tripo's own map: no bake, so no colour shift. Scale (not stretch) to <= SIZE.
+    src_img.colorspace_settings.name = 'sRGB'
+    color_img = src_img.copy()
+    color_img.name = name + '_color'
+    if max(color_img.size) > SIZE:
+        color_img.scale(SIZE * color_img.size[0] // max(color_img.size), SIZE * color_img.size[1] // max(color_img.size))
+    paths = {}
+    p = os.path.join(out_dir, f'{name}_color.png')
+    color_img.filepath_raw = p
+    color_img.file_format = 'PNG'
+    color_img.save()
+    paths['color'] = p
+else:
+    color_img = new_img(name + '_color', (0.5, 0.5, 0.5, 1))
+    bake('COLOR', color_img)
+    normal_img = new_img(name + '_normal', (0.5, 0.5, 1, 1), nc=True)
+    bake('NORMAL', normal_img)
 
-paths = {}
-for tag, im in (('color', color_img), ('normal', normal_img)):
-    p = os.path.join(out_dir, f'{name}_{tag}.png')
-    im.filepath_raw = p
-    im.file_format = 'PNG'
-    im.save()
-    paths[tag] = p
+    paths = {}
+    for tag, im in (('color', color_img), ('normal', normal_img)):
+        p = os.path.join(out_dir, f'{name}_{tag}.png')
+        im.filepath_raw = p
+        im.file_format = 'PNG'
+        im.save()
+        paths[tag] = p
+
 
 # 5 fit: uniform scale only, feet on floor, face -Y (set yaw by caller if needed)
 vs = [v.co for v in lo.data.vertices]
