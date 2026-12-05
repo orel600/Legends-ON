@@ -53,12 +53,13 @@ The VFX palette is Orel's: black, red, white, cyan, blue, purple (vfx-guard-atta
 | --- | --- | --- | --- | --- | --- |
 | Warrior | gunmetal / black #1A1D24 | storm navy (the Stormguard blue, darkened) | cyan #4DE8FF (`WarriorFXConfig.Colors.Edge`) | red #B0122A (`Colors.Body`), white core | WarriorFXConfig.Colors |
 | Tank | void black | void purple | cyan + purple (void set) | blood red runes (TN1-8 C) | TankLookConfig, TankFXConfig, LOOK_SPEC.md |
-| Archer | dark leather | forest green | sapphire (picked set) | white | ArcherFXConfig |
-| Mage | night navy | frost blue | frost white-cyan (picked set) | gold trim | MageFXConfig |
+| Archer | dark leather | sapphire blue, no green | sapphire #7FA6FF (picked set, Orel's default) | white | ArcherFXConfig |
+| Mage | night navy | frost blue | frost white, colder and whiter, about #E7F4FF (picked set) | gold trim | MageFXConfig |
 | Assassin | black | crimson (picked set) | crimson solid, white glow edges; lifted for phones (Nir: too dark) | white | AssassinFXConfig |
 
 Rules:
 - Only white and cyan-family colours glow on characters (Neon / emissive). Red and black stay solid and unlit, as in `WarriorFXConfig.GlowColors` (red glow reads cream over grass, QUINN 3.12).
+- Archer has no green: forest green sinks into town grass and reads as Nir's Uncommon grade colour (MAX/DANA 12-05). Mage glow stays whiter and colder (about #E7F4FF) so it never overlaps the Archer's sapphire #7FA6FF.
 - At most 3 hues per hero plus white. The skin and hair are not counted.
 - A set's accent and the class's attack colours must be the same family. A hero whose armour, tabard, weapon and VFX are four different hues fails (audit C4, today's Warrior).
 
