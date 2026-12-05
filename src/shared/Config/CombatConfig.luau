@@ -605,6 +605,10 @@ local CombatConfig = {
 			FaceAim = true, -- turn your character to the aim at once, so the swing goes where it hits
 			FaceHoldExtraSeconds = 0.1, -- keep facing that way this long after the hit moment
 			BufferSeconds = 0.35, -- a press while busy runs as soon as you are free (combos chain)
+			-- a combo (chain-root) press while busy goes to the server at once and waits THERE for the
+			-- swing's end (AttackService), saving the round trip of the client buffer (QUINN: AS1 stabs
+			-- 0.4 s apart instead of DANA's 0.25)
+			ServerComboBuffer = true,
 			HoldRepeatSeconds = 0.12, -- holding Attack (button, mouse or F) keeps attacking
 			-- Nir 3.12 (basic attack must feel good to press many times): each basic swing steps you a
 			-- little toward the assisted enemy, like top action RPGs. Client only (your own character's
