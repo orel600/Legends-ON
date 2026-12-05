@@ -80,7 +80,7 @@ def best_face(bm, lay, score):
 
 
 bpy.ops.wm.read_homefile(use_empty=True)
-report = {}; objs_by_region = {}
+report = {}; objs_by_region = {}; GOLD = {}
 for reg in REGIONS:
     path = os.path.join(src, 'Set_Claude_%s.fbx' % reg)
     before = set(bpy.data.objects)
@@ -95,7 +95,8 @@ for reg in REGIONS:
             u = sum(l[uvl].uv.x for l in f.loops) / len(f.loops)
             f[lay] = remap(kind, cell_of(u, OLD_N))
         M = ob.matrix_world; R3 = M.to_3x3()
-        side = -1 if ob.name.endswith('_L') else 1           # wearer-left is -X (Roblox) = -X (Blender)
+        # wearer-left is -X in Roblox = +X here (export_armor.py to_roblox = (-x, z, y)); BOB 12-05 caught the sign
+        side = 1 if ob.name.endswith('_L') else -1
         runes = []
         if kind == 'Forearm':
             # one red rune on the outer face, mid-length
@@ -131,6 +132,21 @@ for reg in REGIONS:
                 v.co = M.inverted() @ w
         bm.to_mesh(me); bm.free(); me.update()
         ob.name = ob.name.replace('Set_Claude_', 'Set_ClaudeV2_'); me.name = ob.name
+        # Legendary gold trims (preview B, BOB 12-05: separate pieces): the gunmetal trim faces, lifted 0.012 off the
+        # piece along their normals, on the steel cell (= gold in Set_ClaudeV2_palette_gold.png)
+        gb = bmesh.new(); gb.from_mesh(me); gl = gb.loops.layers.uv.active
+        drop = [f for f in gb.faces if cell_of(sum(l[gl].uv.x for l in f.loops) / len(f.loops), N) != C['steel']]
+        bmesh.ops.delete(gb, geom=drop, context='FACES')
+        if gb.faces:
+            gb.normal_update()
+            for v in gb.verts:
+                v.co += v.normal * 0.012
+            gme = bpy.data.meshes.new(ob.name + '_Gold'); gb.to_mesh(gme)
+            gob = bpy.data.objects.new(ob.name + '_Gold', gme); gob.matrix_world = ob.matrix_world.copy()
+            bpy.context.scene.collection.objects.link(gob)
+            GOLD.setdefault(reg, []).append(gob)
+            report[gob.name] = dict(tris=sum(len(p.vertices) - 2 for p in gme.polygons), cells={'steel(gold)': len(gme.polygons)}, runes=[])
+        gb.free()
         report[ob.name] = dict(tris=sum(len(p.vertices) - 2 for p in me.polygons), cells=cnt, runes=runes)
         print(ob.name, report[ob.name])
 
@@ -152,8 +168,9 @@ mat = bpy.data.materials.new('Set_ClaudeV2'); mat.use_nodes = True
 tex = mat.node_tree.nodes.new('ShaderNodeTexImage'); tex.image = img; tex.interpolation = 'Closest'
 mat.node_tree.links.new(tex.outputs['Color'], mat.node_tree.nodes['Principled BSDF'].inputs['Base Color'])
 
-# export (export_armor.py REV D3 settings), one FBX per region
-for reg, objs in objs_by_region.items():
+# export (export_armor.py REV D3 settings), one FBX per region (+ one per region for its Legendary gold trims)
+jobs = [('Set_ClaudeV2_%s.fbx' % r, o) for r, o in objs_by_region.items()] + [('Set_ClaudeV2_%s_Gold.fbx' % r, o) for r, o in GOLD.items()]
+for fname, objs in jobs:
     for ob in objs:
         ob.data.materials.clear(); ob.data.materials.append(mat)
     for o in bpy.data.objects:
@@ -161,7 +178,7 @@ for reg, objs in objs_by_region.items():
     bpy.context.view_layer.objects.active = objs[0]
     old = os.getcwd(); os.chdir(out)
     try:
-        bpy.ops.export_scene.fbx(filepath=os.path.join(out, 'Set_ClaudeV2_%s.fbx' % reg), use_selection=True,
+        bpy.ops.export_scene.fbx(filepath=os.path.join(out, fname), use_selection=True,
                                  object_types={'MESH'}, global_scale=1.0, apply_unit_scale=True,
                                  apply_scale_options='FBX_SCALE_UNITS', axis_forward='Z', axis_up='Y',
                                  bake_space_transform=False, mesh_smooth_type='OFF', use_mesh_modifiers=False,
@@ -185,7 +202,13 @@ for k, p in m['pieces'].items():
         p['runes'] = report[p['object']]['runes']
     if k.startswith('Forearm'):
         p['scale_note'] = 'x1.15 in X and Z (Roblox), length kept, about the joint'
-m['tris_total'] = sum(r['tris'] for r in report.values())
+for k, p in list(m['pieces'].items()):
+    g = p['object'] + '_Gold'
+    if g in report:
+        m['pieces'][k + '_Gold'] = dict(p, object=g, file=p['file'].replace('.fbx', '_Gold.fbx'), tris=report[g]['tris'],
+                                        runes=[], grade='Legendary only (gold trims over the piece; surface ClaudeV2_Full)')
+m['tris_total'] = sum(r['tris'] for k, r in report.items() if not k.endswith('_Gold'))
+m['tris_gold'] = sum(r['tris'] for k, r in report.items() if k.endswith('_Gold'))
 json.dump(m, open(os.path.join(out, 'Set_ClaudeV2_mounts.json'), 'w'), indent=1)
 print('TRIS total', m['tris_total'])
 

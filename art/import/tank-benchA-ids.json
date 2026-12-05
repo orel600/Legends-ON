@@ -25,7 +25,9 @@
     "Shin": "rbxassetid://74539659926409",
     "Shoulder": "rbxassetid://79474074635300",
     "ShoulderCap": "rbxassetid://122054154069749",
-    "Thigh": "rbxassetid://118715757794913"
+    "Thigh": "rbxassetid://118715757794913",
+    "Helmet": "rbxassetid://73353806942674",
+    "Cloak": "rbxassetid://139720401303403"
   },
   "ClaudeV2_maps": {
     "Set_ClaudeV2_palette": "rbxassetid://110747252430101",
@@ -34,7 +36,7 @@
     "Set_ClaudeV2_Mask_Full": "rbxassetid://85009625679318",
     "Set_ClaudeV2_palette_gold": "rbxassetid://115841846974639"
   },
-  "pending": "Helmet + Cloak (round 3)",
+  "pending": "Helmet + Cloak MeshIds (models uploaded, round 3)",
   "ClaudeV2_meshes": {
     "Back": "rbxassetid://112627604998729",
     "Boot_L": "rbxassetid://111426635197835",

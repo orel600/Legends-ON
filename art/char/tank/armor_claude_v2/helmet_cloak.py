@@ -194,7 +194,7 @@ for ob, fn in ((helmet, 'Set_ClaudeV2_Helmet.fbx'), (cloak, 'Set_ClaudeV2_Cloak.
                                  embed_textures=False)
     finally:
         os.chdir(old)
-rb = lambda v: [round(v.x, 4), round(v.z, 4), round(-v.y, 4)]
+rb = lambda v: [round(-v.x, 4), round(v.z, 4), round(v.y, 4)]   # export_armor.py to_roblox
 mp = os.path.join(d, 'Set_ClaudeV2_mounts.json'); m = json.load(open(mp))
 m['pieces']['Helmet'] = dict(object='Set_ClaudeV2_Helmet', mount_bone='Head', joint_bone='Head', pivot_rig_roblox=rb(bone_head['Head']),
                              tris=tris['Set_ClaudeV2_Helmet'], file='Set_ClaudeV2_Helmet.fbx', slot='helmet (loot only)')
