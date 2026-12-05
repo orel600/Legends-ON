@@ -965,13 +965,13 @@ local function bladeCut(character: Model, cut: number, delay: number, seconds: n
 	local mid = a + (b - a) * 0.36 -- (the sample's MID 1.1 of TIP 3.05)
 	local d = b - mid
 	local scale = timeScale()
-	local lifetime = 0.22 / scale
+	local lifetime = 0.14 / scale -- (short: the ribbon only trails the blade's last few frames)
 	local finisher = cut == 3
 	local darkRed = color("Dark"):Lerp(color(if finisher then "Fury" else "Body"), 0.4)
 	local ribbons = {
-		{ mid, b + d * 0.35, { color("Dark"), color("Dark") }, 0 }, -- shadow, wider than the body
+		{ mid, b + d * 0.25, { darkRed, darkRed }, 0 }, -- shadow under the body (a dark red, not pure black)
 		{ mid + d * 0.1, b + d * 0.2, { color(if finisher then "Fury" else "Body"), darkRed }, 0 }, -- red rim into a dark core
-		{ b + d * 0.17, b + d * 0.27, { color(if finisher then "Core" else "Edge"), color("Edge") }, 0.35 }, -- edge
+		{ b + d * 0.1, b + d * 0.4, { color(if finisher then "Core" else "Edge"), color("Edge") }, 0.5 }, -- a bright edge past the tip
 	}
 	local made: { Instance } = {}
 	for _, r in ribbons do
@@ -982,7 +982,7 @@ local function bladeCut(character: Model, cut: number, delay: number, seconds: n
 		local trail = Instance.new("Trail")
 		trail.Name = "WBBladeTrail"
 		trail.Attachment0, trail.Attachment1 = a0, a1
-		trail.FaceCamera = true
+		trail.FaceCamera = false -- the swept surface of the blade itself (a camera-facing ribbon read as a detached slab)
 		trail.Lifetime = lifetime
 		trail.LightEmission = r[4]
 		trail.LightInfluence = 0

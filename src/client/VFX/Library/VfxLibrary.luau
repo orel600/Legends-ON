@@ -107,7 +107,27 @@ local function floorUnder(at: Vector3): (Vector3?, Color3?)
 		end
 	end
 	floorParams.FilterDescendantsInstances = ignore
+	-- (training dummies and enemies are not player characters: step through anything that is a creature)
 	local hit = workspace:Raycast(at + Vector3.yAxis * 3, Vector3.yAxis * -16, floorParams)
+	local tries = 0
+	while hit and tries < 6 do
+		local model = hit.Instance:FindFirstAncestorWhichIsA("Model")
+		local creature = false
+		while model and model ~= workspace do
+			if model:FindFirstChildWhichIsA("Humanoid") or string.find(string.lower(model.Name), "dummy", 1, true) then
+				creature = true
+				break
+			end
+			model = model.Parent and model.Parent:FindFirstAncestorWhichIsA("Model")
+		end
+		if not creature then
+			break
+		end
+		table.insert(ignore, hit.Instance)
+		floorParams.FilterDescendantsInstances = ignore
+		hit = workspace:Raycast(at + Vector3.yAxis * 3, Vector3.yAxis * -16, floorParams)
+		tries += 1
+	end
 	if not hit then
 		return nil, nil
 	end

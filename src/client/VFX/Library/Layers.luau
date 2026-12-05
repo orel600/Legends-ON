@@ -341,7 +341,8 @@ local function emitter(h: Handle, L: Types.Layer, life: number, flash: boolean):
 	e.Brightness = math.max(1, h.intensity)
 	e.ZOffset = if flash then 2 else 0
 	local speed = (L.Speed or 0) * s
-	e.Speed = NumberRange.new(speed, (L.Speed2 or L.Speed or 0) * s)
+	local speed2 = (L.Speed2 or L.Speed or 0) * s
+	e.Speed = NumberRange.new(math.min(speed, speed2), math.max(speed, speed2))
 	e.SpreadAngle = Vector2.new(L.Spread or 0, L.Spread or 0)
 	e.EmissionDirection = Enum.NormalId.Top
 	e.Drag = L.Drag or 0
