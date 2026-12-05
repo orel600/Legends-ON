@@ -1179,7 +1179,7 @@ local function bladeCut(character: Model, cut: number, delay: number, seconds: n
 		end
 		if finisher then
 			pulse(delay, 0.06, 0.3 / scale, nil) -- the sky bolt striking the raised blade
-			pulse(hitAt, 0.25, 0.12 / scale, color("Edge")) -- the slam
+			pulse(hitAt, 0.12, 0.12 / scale, color("Edge")) -- the slam (a bright pulse, not a white-out)
 		else
 			pulse(hitAt, 0.05, 0.3 / scale, nil)
 		end
@@ -1254,26 +1254,38 @@ local function bladeCut(character: Model, cut: number, delay: number, seconds: n
 		end)
 		while alive and part.Parent do
 			local held: { Instance } = {}
-			for _ = 1, if finisher then 4 else 3 do
-				local k0 = rng:NextNumber() * 0.6
-				local k1 = k0 + 0.3
-				local off = Vector3.new(rng:NextNumber() - 0.5, rng:NextNumber() - 0.5, rng:NextNumber() - 0.5) * 0.7
-				local c0, c1 = Instance.new("Attachment"), Instance.new("Attachment")
-				c0.Position = mid + d * k0
-				c1.Position = mid + d * k1 + off
-				c0.Parent, c1.Parent = part, part
-				local beam = Instance.new("Beam")
-				beam.Attachment0, beam.Attachment1 = c0, c1
-				beam.FaceCamera = true
-				beam.Width0, beam.Width1 = 0.34, 0.22
-				beam.Segments = 1
-				beam.LightEmission = 0.5
-				beam.LightInfluence = 0
-				beam.Color = ColorSequence.new(color("Edge"))
-				beam.Parent = part
-				table.insert(held, c0)
-				table.insert(held, c1)
-				table.insert(held, beam)
+			for _ = 1, if finisher then 2 else 1 do
+				-- a thick zig-zag bolt along the whole sword (sample: bladeArcs), a white core inside a cyan sleeve
+				local joints = 7
+				local pts: { Attachment } = {}
+				for j = 0, joints - 1 do
+					local k = -0.25 + 1.5 * j / (joints - 1)
+					local jitter = if j == 0 or j == joints - 1
+						then 0
+						else (if j % 2 == 0 then 1 else -1) * (0.12 + rng:NextNumber() * 0.12)
+					local side =
+						Vector3.new(rng:NextNumber() - 0.5, rng:NextNumber() - 0.5, rng:NextNumber() - 0.5).Unit
+					local att = Instance.new("Attachment")
+					att.Position = mid + d * k + side * jitter
+					att.Parent = part
+					pts[j + 1] = att
+					table.insert(held, att)
+				end
+				for j = 1, joints - 1 do
+					for _, spec in { { "Edge", 0.46, 0 }, { "Core", 0.18, 0.1 } } do
+						local beam = Instance.new("Beam")
+						beam.Attachment0, beam.Attachment1 = pts[j], pts[j + 1]
+						beam.FaceCamera = true
+						beam.Width0, beam.Width1 = spec[2], spec[2]
+						beam.Segments = 1
+						beam.LightEmission = if spec[1] == "Core" then 0.35 else 0.5
+						beam.LightInfluence = 0
+						beam.ZOffset = spec[3]
+						beam.Color = ColorSequence.new(color(spec[1] :: string))
+						beam.Parent = part
+						table.insert(held, beam)
+					end
+				end
 			end
 			task.wait(0.045)
 			for _, item in held do
