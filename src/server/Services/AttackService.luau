@@ -631,7 +631,11 @@ local function perform(
 						CombatLog.line(model, nil, actionId, 0, `latched a ledge {rise} up`)
 						MovementService.climbTo(model, reached, Escape.ClimbSeconds, token)
 					end
-				end
+				end,
+				nil,
+				nil,
+				nil,
+				if landing then Escape.LatchWallPadding else nil
 			)
 		end
 	elseif action.Movement then

@@ -82,7 +82,8 @@ local function wallLimit(
 	startGround: number?,
 	direction: Vector3,
 	wanted: number,
-	height: number
+	height: number,
+	wallPadding: number? -- nil = Settings.WallPadding
 ): (number, string?)
 	local distance = wanted
 	local reason: string? = nil
@@ -102,7 +103,7 @@ local function wallLimit(
 			worldParams()
 		)
 		if hit then
-			local allowed = math.max(0, hit.Distance - Settings.WallPadding)
+			local allowed = math.max(0, hit.Distance - (wallPadding or Settings.WallPadding))
 			if allowed < distance then
 				distance = allowed
 				reason = `wall {hit.Instance.Name} at {string.format("%.1f", hit.Distance)} (arc +{extra})`
@@ -133,7 +134,8 @@ function MovementService.moveTo(
 	onDone: ((Vector3, boolean) -> ())?,
 	passThrough: Model?, -- ONE combatant this move may pass through (the warrior's lunge); nil = none
 	hang: number?, -- the arc's top flatness (CombatConfig MovementDef.Hang); nil = 2, a parabola
-	combatantPadding: number? -- MovementDef.CombatantPadding; nil = Settings.CombatantPadding
+	combatantPadding: number?, -- MovementDef.CombatantPadding; nil = Settings.CombatantPadding
+	wallPadding: number? -- a closer wall stop for this move (the AS4 latch); nil = Settings.WallPadding
 )
 	local root = getRoot(model)
 	if not root then
@@ -151,7 +153,7 @@ function MovementService.moveTo(
 	end
 	local startGround = MovementService.groundY(start)
 	-- what cut the move short (debug line)
-	local distance, reason = wallLimit(start, startGround, direction, wanted, height)
+	local distance, reason = wallLimit(start, startGround, direction, wanted, height, wallPadding)
 	-- Other combatants on the path: stop CombatantPadding short of the first one's front (a move's own
 	-- small negative padding lands against it, as Titan Slam does).
 	if wanted > 0.01 then

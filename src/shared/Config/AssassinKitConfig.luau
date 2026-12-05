@@ -93,6 +93,10 @@ local AssassinKitConfig = {
 		LatchHeadroom = 5,
 		LedgeInset = 1.2,
 		LatchFaceHeight = 1,
+		-- Latch only (MAX 12-05: ARI's hand-plant clip, Rref 6, missed the top from the 2.5-stud stop):
+		-- the dash's wall padding when a ledge was found. The swept box's front is CastSize.Z / 2 = 0.5
+		-- ahead of the root, so 0.5 here stops the root 1 stud from the face (Ground keeps WallPadding 2).
+		LatchWallPadding = 0.5,
 		Seconds = 0.2, -- doc (DANA kit-timings-final, signed 2.12): the middle of blink 0.15 -> dash 0.20 -> roll 0.25
 		-- DANA signed 0.25 (kit-timings-final 2.12); 0.18 = the pull-up of ARI's Assassin_AS4_Latch
 		-- (clip 0.20-0.37 s, right after the 0.2 s dash), so the root rises with the body (MAX 12-05)
