@@ -397,8 +397,8 @@ local ArmorSetConfig = {
 			Equip = { "Belt", "Boots", "Bracers", "Cape", "Chest", "Greaves", "Pauldrons" },
 			RigOrigin = CFrame.identity, -- the warrior rig at rest, hips at the origin (mounts json "frame")
 			Build = {
-				ColorMap = "75493223761156", -- Set_StormguardV2_palette.png (shared palette)
-				EmissiveMask = "90169481752690", -- Set_StormguardV2_emissive_mask.png (the cyan seams)
+				ColorMap = "105357154172100", -- Set_StormguardV2_palette.png (shared palette)
+				EmissiveMask = "113180262057439", -- Set_StormguardV2_emissive_mask.png (the cyan seams)
 				EmissiveStrength = 3, -- 2-4 (README); tint white
 				EmissiveTint = Color3.new(1, 1, 1),
 				SurfaceTemplate = "StormguardV2",
@@ -419,62 +419,62 @@ local ArmorSetConfig = {
 				ScaleTune = 1,
 				Pieces = {
 					Belt = {
-						MeshId = "105020112413900",
+						MeshId = "112488096502234",
 						Size = Vector3.new(0.8725, 0.1833, 1.0872),
 						Position = Vector3.new(-0.0004, 0.3299, -0.1255),
 					},
 					Boot_L = {
-						MeshId = "112089066658165",
+						MeshId = "101994767431207",
 						Size = Vector3.new(1.0620, 0.8138, 1.3235),
 						Position = Vector3.new(-0.8323, -2.4667, 0.0199),
 						Scale = Vector3.new(0.85, 1, 0.75), -- DANA round 4: narrower, shorter toe, same height (soles stay)
 					},
 					Boot_R = {
-						MeshId = "116988335700013",
+						MeshId = "93274945861022",
 						Size = Vector3.new(1.0620, 0.8138, 1.3235),
 						Position = Vector3.new(0.8323, -2.4667, 0.0199),
 						Scale = Vector3.new(0.85, 1, 0.75), -- DANA round 4: narrower, shorter toe, same height (soles stay)
 					},
 					Bracer_L = {
-						MeshId = "99799297204419",
+						MeshId = "111627318785786",
 						Size = Vector3.new(0.7966, 0.6769, 0.9405),
 						Position = Vector3.new(-1.2658, 0.1604, -0.0846),
 					},
 					Bracer_R = {
-						MeshId = "126586325771314",
+						MeshId = "91880686649272",
 						Size = Vector3.new(0.8021, 0.6899, 0.9548),
 						Position = Vector3.new(1.2631, 0.1669, -0.0774),
 					},
 					Cape = {
-						MeshId = "115025390921918",
+						MeshId = "73070843471958",
 						Size = Vector3.new(1.1400, 2.5900, 0.2516),
 						Position = Vector3.new(0, 0.2547, 0.9982),
 					},
 					Chest = {
-						MeshId = "85245597988910",
+						MeshId = "114341906016920",
 						Size = Vector3.new(1.1003, 0.9353, 1.3880),
 						Position = Vector3.new(0.0023, 1.1505, 0.0690),
 					},
 					Greave_L = {
-						MeshId = "112226859676219",
+						MeshId = "99956885989752",
 						Size = Vector3.new(0.7077, 0.6465, 0.2655),
 						Position = Vector3.new(-0.6436, -1.7606, -0.1956),
 					},
 					Greave_R = {
-						MeshId = "121733335439085",
+						MeshId = "96556425616722",
 						Size = Vector3.new(0.7077, 0.6465, 0.2655),
 						Position = Vector3.new(0.6436, -1.7606, -0.1956),
 					},
 					Pauldron_L = {
-						MeshId = "70960208195905",
-						Size = Vector3.new(0.9051, 1.0560, 1.5535),
-						Position = Vector3.new(-1.2051, 1.4523, 0.1389),
+						MeshId = "86968245098598",
+						Size = Vector3.new(0.9051, 1.0560, 1.5720),
+						Position = Vector3.new(-1.2051, 1.4523, 0.1507),
 						Scale = 0.9, -- DANA A5: -10%
 					},
 					Pauldron_R = {
-						MeshId = "137519913084173",
-						Size = Vector3.new(0.8957, 1.0538, 1.5577),
-						Position = Vector3.new(1.2096, 1.4517, 0.1396),
+						MeshId = "134552753068674",
+						Size = Vector3.new(0.8957, 1.0538, 1.5759),
+						Position = Vector3.new(1.2096, 1.4517, 0.1509),
 						Scale = 1.15, -- DANA A5: +15%, the silhouette anchor
 					},
 				},
