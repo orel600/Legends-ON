@@ -18,6 +18,7 @@ local ForgePrompt = require(script.ForgePrompt)
 local PlayerLight = require(script.PlayerLight)
 local CharacterNightFill = require(script.CharacterNightFill)
 local GroundShadows = require(script.GroundShadows)
+local ContactShadows = require(script.ContactShadows)
 local CharacterAnimator = require(script.CharacterAnimator)
 local RigGripFollow = require(script.RigGripFollow)
 local HeroShadow = require(script.HeroShadow)
@@ -129,6 +130,7 @@ startModule("HeroRim", HeroRim.start) -- rim lights on the local hero, per class
 startModule("PlayerLight", PlayerLight.start)
 startModule("CharacterNightFill", CharacterNightFill.start)
 startModule("GroundShadows", GroundShadows.start) -- blob shadows under monsters, NPCs, pets, loot
+startModule("ContactShadows", ContactShadows.start) -- dark bases under trees, rocks, walls, houses (5.12)
 startModule("CharacterAnimator", CharacterAnimator.start)
 startModule("RigGripFollow", RigGripFollow.start)
 startModule("HeroShadow", HeroShadow.start) -- a blob shadow under hero bodies

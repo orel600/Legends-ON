@@ -23,6 +23,7 @@ local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
 local CharacterAnimator = require(script.Parent.CharacterAnimator)
 local HeroPose = require(script.Parent.HeroPose)
+local HitStopTargets = require(script.Parent.HitStopTargets)
 local StormrendFX = require(script.Parent.StormrendFX)
 local Settings = require(script.Parent.Settings) -- Gauche: the player can turn shake off
 local CameraNudge = require(script.Parent.CameraNudge)
@@ -104,7 +105,7 @@ local function myRoot(): BasePart?
 	return if root and root:IsA("BasePart") then root else nil
 end
 
-local feelHit: (Model, string) -> ()
+local feelHit: (Model, string, Model?) -> ()
 
 -- Asta's fresh run 3.12: at the Icehowl Pack normal hits did 2-3 damage to the armored Rimeclaws and
 -- the one-time "Armored!" hint (1.8 s) was cut off by the camp name. Every hit armor cuts now says so
@@ -167,13 +168,18 @@ local function onHit(payload: { [string]: any })
 		showArmor(target)
 	end
 	lastOwnHit = os.clock()
+	local hitModel: Model? = if typeof(target) == "Instance"
+			and target:IsA("Model")
+			and Players:GetPlayerFromCharacter(target) == nil
+		then target
+		else nil
 	HeroPose.atImpact(payload, function()
-		feelHit(character, actionId)
+		feelHit(character, actionId, hitModel)
 	end)
 end
 
 -- The tap / micro pause (light) or shake + hit-stop (heavy), at the blade's impact moment.
-feelHit = function(character: Model, actionId: string)
+feelHit = function(character: Model, actionId: string, target: Model?)
 	if not isHeavy(actionId) then
 		-- Gauche 3: every hit you land gets a small tap + micro pause, so you FEEL it connect.
 		if Shake.LightOnEveryHit then
@@ -185,6 +191,9 @@ feelHit = function(character: Model, actionId: string)
 			StormrendFX.hitStop(character, HitStop.LightSeconds)
 			CharacterAnimator.hitStop(character, HitStop.LightSeconds)
 			HeroPose.hitStop(character, HitStop.LightSeconds)
+			if target then
+				HitStopTargets.freeze(target, HitStop.LightSeconds)
+			end
 		end
 		return
 	end
@@ -193,6 +202,9 @@ feelHit = function(character: Model, actionId: string)
 		StormrendFX.hitStop(character, HitStop.Seconds)
 		CharacterAnimator.hitStop(character, HitStop.Seconds) -- the attack clip, when one plays
 		HeroPose.hitStop(character, HitStop.Seconds) -- the code swing, when no clip plays
+		if target then
+			HitStopTargets.freeze(target, HitStop.Seconds) -- the monster holds with you (Nir 5.12)
+		end
 	end
 end
 

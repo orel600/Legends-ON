@@ -629,9 +629,15 @@ local CombatConfig = {
 			MissColor = Color3.fromRGB(235, 235, 235),
 		},
 
-		FlashSeconds = 0.1, -- QUINN Stage 1: <= 0.1, and one flash per model (rapid fire re-arms it)
-		FlashFillTransparency = 0.6, -- was 0.3: rapid hits no longer read as solid red
-		FlashColor = Color3.fromRGB(255, 80, 80),
+		-- Hit flash on the model that was hit (client CombatFeedback; one per model, a new hit re-arms it).
+		-- Nir 5.12 hit-feel pass: a monster flashes WHITE and the flash fades out (top RPG look: a hard
+		-- white frame, then gone), instead of a flat pale red that blinked off. A hero hit by a monster
+		-- keeps the red (you are hurt). Class FX that own their flash (WarriorFX, ArcherFX) are unchanged.
+		FlashSeconds = 0.14, -- full white at the hit, faded to nothing by the end
+		FlashFillTransparency = 0.15, -- at the hit (0 = solid); it fades to 1
+		FlashColor = Color3.fromRGB(255, 255, 255),
+		HeroFlashColor = Color3.fromRGB(255, 80, 80), -- a hero being hit (QUINN Stage 1 look)
+		HeroFlashFillTransparency = 0.6,
 		DamageNumberSeconds = 0.8,
 		DamageNumberRise = 3, -- studs
 		DamageNumberColor = Color3.fromRGB(255, 230, 120),

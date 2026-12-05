@@ -141,6 +141,10 @@ local CameraConfig = {
 		-- sit around 4-5 frames on a normal hit.
 		Seconds = 0.08,
 		LightSeconds = 0.06, -- Gauche 3: a shorter pause on every other hit you land
+		-- Nir 5.12 hit-feel pass: the monster YOU hit freezes for the same pause (client HitStopTargets),
+		-- so both sides of the impact stop together, as in top action RPGs. Your screen only.
+		TargetFreeze = true,
+		TargetTrackSpeed = 0, -- clip speed while frozen (0 = a full hold)
 	},
 }
 
