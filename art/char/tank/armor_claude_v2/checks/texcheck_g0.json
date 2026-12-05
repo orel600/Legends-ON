@@ -1,0 +1,32 @@
+[
+ {
+  "file": "assets/char/tank/armor_claude_v2_gold/Set_ClaudeV2_palette_gold.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 64,
+  "height": 8,
+  "mode": "RGB",
+  "bytes": 295,
+  "alpha": "none"
+ },
+ {
+  "file": "assets/char/tank/look/tank_rod_color_plain.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 256,
+  "mode": "RGB",
+  "bytes": 1622,
+  "alpha": "none"
+ },
+ {
+  "file": "assets/char/tank/look/tank_rod_emissive_mask_plain.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 256,
+  "mode": "RGB",
+  "bytes": 686,
+  "alpha": "none"
+ }
+]

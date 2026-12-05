@@ -1,0 +1,4 @@
+PASS      64x8 none           assets/char/tank/armor_claude_v2_gold/Set_ClaudeV2_palette_gold.png  
+PASS   256x256 none           assets/char/tank/look/tank_rod_color_plain.png  
+PASS   256x256 none           assets/char/tank/look/tank_rod_emissive_mask_plain.png  
+{"PASS": 3, "WARN": 0, "FAIL": 0}

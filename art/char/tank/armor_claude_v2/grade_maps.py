@@ -22,6 +22,7 @@ GOLD = '#B8862E'
 # the uploaded 7-cell layout has no thin cell for gold: the Legendary swap darkens the gunmetal trims to a dark,
 # desaturated bronze instead (QUINN AFTER: v1 #C9A24A bands were the brightest shapes on the hero)
 BRONZE = '#5A4A26'
+SHELL_GOLD = '#2A2014'
 METAL = {'glow': 0.0, 'shell': 0.7, 'steel': 0.8, 'mid': 0.1, 'red': 0.2, 'deep': 0.3, 'cyan': 0.0, 'gold': 0.8}
 ROUGH = {'glow': 0.5, 'shell': 0.4, 'steel': 0.35, 'mid': 0.8, 'red': 0.5, 'deep': 0.6, 'cyan': 0.5, 'gold': 0.35}
 N = len(PAL)
@@ -47,6 +48,7 @@ cv2.imwrite(os.path.join(d, 'Set_ClaudeV2_palette.png'), strip(base))
 gold = list(base)
 if len(PAL) == 8:
     gold[7] = bgr(GOLD)
+    gold[1] = bgr(SHELL_GOLD)      # MAX G0 12-05 (preview B): the shell takes a soft warm dark-bronze tint
 else:
     gold[2] = bgr(BRONZE)
 cv2.imwrite(os.path.join(d, 'Set_ClaudeV2_palette_gold.png'), strip(gold))
