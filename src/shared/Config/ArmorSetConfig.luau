@@ -304,9 +304,10 @@ local ArmorSetConfig = {
 		-- assets/char/warrior/armor_stormguard_v2/Set_StormguardV2_mounts.json, REV D3 format): 11 parts,
 		-- 2,988 tris, black shells, cyan seams, red accent. Worn only while workspace "BenchmarkLook" is on
 		-- (BenchmarkWorn below). Built at runtime from Build (no template file): AssetService
-		-- CreateMeshPartAsync per piece from its MeshId. PC operator: fill each piece's MeshId (the mesh
-		-- id inside the uploaded model), Size and Position (the MeshPart's size and rig-space position,
-		-- hips at the origin, as in the import); a piece with MeshId "" is skipped (one note).
+		-- CreateMeshPartAsync per piece from its MeshId. Pieces: the mesh ids inside the uploaded models,
+		-- read by the PC operator with LoadAsset (12-05), Size and rig-space centre Position (hips at the
+		-- origin, wearer's left = -X). Pauldron_L is smaller than Pauldron_R as uploaded (ARI confirming).
+		-- Benchmark body for reference: WarriorBody mesh 125015290963585, size (3.2256, 5.5, 1.3701).
 		-- Uploaded item models (LegendsOn, for reference): Belt 111066434570579, Boots 126315567478475,
 		-- Bracers 126260731722998, Cape 124451701792819, Chest 75360645007082, Greaves 103132184399152,
 		-- Pauldrons 86831201707595.
@@ -391,17 +392,61 @@ local ArmorSetConfig = {
 				EmissiveStrength = 3, -- 2-4 (README); tint white
 				EmissiveTint = Color3.new(1, 1, 1),
 				Pieces = {
-					Belt = { MeshId = "", Size = Vector3.one, Position = Vector3.zero },
-					Boot_L = { MeshId = "", Size = Vector3.one, Position = Vector3.zero },
-					Boot_R = { MeshId = "", Size = Vector3.one, Position = Vector3.zero },
-					Bracer_L = { MeshId = "", Size = Vector3.one, Position = Vector3.zero },
-					Bracer_R = { MeshId = "", Size = Vector3.one, Position = Vector3.zero },
-					Cape = { MeshId = "", Size = Vector3.one, Position = Vector3.zero },
-					Chest = { MeshId = "", Size = Vector3.one, Position = Vector3.zero },
-					Greave_L = { MeshId = "", Size = Vector3.one, Position = Vector3.zero },
-					Greave_R = { MeshId = "", Size = Vector3.one, Position = Vector3.zero },
-					Pauldron_L = { MeshId = "", Size = Vector3.one, Position = Vector3.zero },
-					Pauldron_R = { MeshId = "", Size = Vector3.one, Position = Vector3.zero },
+					Belt = {
+						MeshId = "105020112413900",
+						Size = Vector3.new(0.8725, 0.1833, 1.0872),
+						Position = Vector3.new(-0.0004, 0.3299, -0.1255),
+					},
+					Boot_L = {
+						MeshId = "112089066658165",
+						Size = Vector3.new(1.0620, 0.8138, 1.3235),
+						Position = Vector3.new(-0.8323, -2.4667, 0.0199),
+					},
+					Boot_R = {
+						MeshId = "116988335700013",
+						Size = Vector3.new(1.0620, 0.8138, 1.3235),
+						Position = Vector3.new(0.8323, -2.4667, 0.0199),
+					},
+					Bracer_L = {
+						MeshId = "99799297204419",
+						Size = Vector3.new(0.7966, 0.6769, 0.9405),
+						Position = Vector3.new(-1.2658, 0.1604, -0.0846),
+					},
+					Bracer_R = {
+						MeshId = "126586325771314",
+						Size = Vector3.new(0.8021, 0.6899, 0.9548),
+						Position = Vector3.new(1.2631, 0.1669, -0.0774),
+					},
+					Cape = {
+						MeshId = "92642918634086",
+						Size = Vector3.new(1.1400, 2.5900, 0.2516),
+						Position = Vector3.new(0, 0.2547, 0.9982),
+					},
+					Chest = {
+						MeshId = "85245597988910",
+						Size = Vector3.new(1.1003, 0.9353, 1.3880),
+						Position = Vector3.new(0.0023, 1.1505, 0.0690),
+					},
+					Greave_L = {
+						MeshId = "112226859676219",
+						Size = Vector3.new(0.7077, 0.6465, 0.2655),
+						Position = Vector3.new(-0.6436, -1.7606, -0.1956),
+					},
+					Greave_R = {
+						MeshId = "121733335439085",
+						Size = Vector3.new(0.7077, 0.6465, 0.2655),
+						Position = Vector3.new(0.6436, -1.7606, -0.1956),
+					},
+					Pauldron_L = {
+						MeshId = "109271526670079",
+						Size = Vector3.new(0.5102, 0.7996, 0.9975),
+						Position = Vector3.new(-1.0132, 1.5162, 0.1498),
+					},
+					Pauldron_R = {
+						MeshId = "73579128359854",
+						Size = Vector3.new(0.8957, 1.0538, 1.5577),
+						Position = Vector3.new(1.2096, 1.4517, 0.1396),
+					},
 				},
 			},
 		},
