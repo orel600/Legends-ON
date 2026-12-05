@@ -36,8 +36,8 @@
 | **Common** | הגוף בלבד (עם הבגד התחתון של המחלקה) | - | - | - | - |
 | **Uncommon** | + אמות/מגיני זרוע ומגפיים | שריון פשוט | - | - | - |
 | **Rare** | + חזה, ברכיים, שוקיים | שריון מלא | **צבועים**, לא זוהרים | - | - |
-| **Epic** | הסט המלא (כתפיים, ירכיים, גב וכל השאר) | שריון מלא | זוהרים, מחצי עוצמה ועד עוצמה מלאה | - | - |
-| **Legendary** | + קסדה, גלימה | + **עיטורי זהב** | עוצמה מלאה | **המסכה המלאה** דולקת | ניצוצות הסט, הילת הנשק |
+| **Epic** | הסט המלא (כתפיים, ירכיים, גב וכל השאר) | שריון מלא | זוהרים, מחצי עוצמה ועד עוצמה מלאה | - | ניצוצות הסט (נצנוצים על הלוחות) |
+| **Legendary** | + קסדה, גלימה | + **גוון ברונזה כהה** על השריון וקווי זהב דקים | עוצמה מלאה | **המסכה המלאה** דולקת | ניצוצות, הילת הנשק |
 | **Boss** | סטי האגדה של `GearConfig` (מיצורים בעולם), מעל הסולם | | | | |
 
 **"מחצי עוצמה ועד מלאה" ב-Epic:** הקווים נדלקים ב-Epic בחצי עוצמה, ומגיעים לעוצמה מלאה ב-Legendary יחד עם המסכה המלאה (נקודות הלב והרונות).
@@ -86,13 +86,13 @@
 1. Every set is authored at Legendary (the class spec, e.g. `tank-visual-v2.md`), with **every slot's art:** body pieces, weapon, helmet, cloak, and a shield only for shield classes. No amulet or ring meshes.
 2. **One MeshPart per piece**, grouped by the grade it enters: Uncommon = forearm/bracer + boots; Rare = chest, knee, shin; Epic = the rest of the body set (shoulders, hips, back...); Legendary = helmet + cloak + gold-trim pieces.
 3. **No grade scaling.** Pieces are authored at one size. Each piece must look finished on its own, with no open edges or floating straps, when its neighbours from higher grades are absent.
-4. **Gold trims are a Legendary-only ColorMap swap, never separate MeshParts** (Tank AFTER 5d083cb: separate gold parts became thick bands and loose slivers and cost about 18 parts). Thin painted edge lines, #B8862E, metal 1, roughness 0.35, under 3% of the front, only on the anchor's rim, one chest edge and the helmet band. Never on boots, knees or shoulders.
+4. **Gold trims are a Legendary-only ColorMap swap, never separate MeshParts** (Tank AFTER 5d083cb: separate gold parts became thick bands and loose slivers and cost about 18 parts). Per the B preview (G0, 12-05): the shell tints to dark bronze #2A2014 (instead of the class shell colour) plus thin painted edge lines #B8862E, metal 1, roughness 0.35, under 3% of the front, only on the anchor's rim, one chest edge and the helmet band. Never bright bands, never on boots, knees or shoulders.
 5. **Seams painted in the ColorMap** in the class seam colour, so they read as flat lines with emissive off (Rare).
 6. **Two emissive masks per set:** `Mask_Seams` (seams only: Epic, half then full) and `Mask_Full` (seams + core points + runes: Legendary).
 7. Legendary is the budget worst case (art-direction 11), so passing it covers the lower grades.
 
 ### BOB: one table, no new system
-1. `ArmorGradeConfig` keyed by Nir's `RarityConfig` ids: `{ Groups = {"Base"|"Uncommon"|"Rare"|"Epic"|"Legendary"...}, Mask = "None"|"Seams"|"Full", EmissiveStrength = 0|0.5|1, GoldTrim = bool, Sparkles = bool }`. Common `{}` / None / 0; Uncommon `{Uncommon}` / None / 0; Rare `{Uncommon, Rare}` / None / 0 (painted seams); Epic `{Uncommon, Rare, Epic}` / Seams / 0.5; Legendary all groups / Full / 1, GoldTrim, Sparkles. If the preview shows Epic at full glow, set Epic to 1.
+1. `ArmorGradeConfig` keyed by Nir's `RarityConfig` ids: `{ Groups = {"Base"|"Uncommon"|"Rare"|"Epic"|"Legendary"...}, Mask = "None"|"Seams"|"Full", EmissiveStrength = 0|0.5|1, GoldTrim = bool, Sparkles = bool }`. Common `{}` / None / 0; Uncommon `{Uncommon}` / None / 0; Rare `{Uncommon, Rare}` / None / 0 (painted seams); Epic `{Uncommon, Rare, Epic}` / Seams / 0.5, Sparkles (B preview: glints start at Epic); Legendary all groups / Full / 1, GoldTrim (bronze shell + gold lines), Sparkles. **Class weapon details may be grade-gated too, per B** (e.g. the Tank rod checker from Rare): `WeaponDetailFrom = "Rare"` per class. If the preview shows Epic at full glow, set Epic to 1.
 2. Each set lists its pieces per group (`ArmorSetConfig.<Set>.Grades.<Group> = { piece names }`).
 3. **Per slot:** the look = (wearer's class set, grade of the item in the slot). Body slots without loot follow the forge grade (`ArmorLevel` 1-5). A loot item always shows in its slot, with its own grade's finish, even if the forge grade has not reached that slot. Weapon, helmet, cloak and shield come from loot (the forge adds the helmet and cloak only at Legendary). Amulet and ring are UI only.
 4. Until a class has its set, loot keeps Nir's current models (fallback, no blank slots).
@@ -105,7 +105,7 @@
 |---|---|---|
 | G0 | Studio only, pick match | Filmed in Studio Play in the real game on the real rigs (no phone device, no test place). Any difference from the picks-page B preview = FAIL |
 | G1 | Readable at every grade | At Common the hero still reads as its class in a still at about 150 px (weapon, outline, rim); the anchor appears at the grade its piece enters |
-| G2 | No rarity colour on the body | No grade colour on the hero at any grade, except thin painted gold edge lines at Legendary, under 3% of the front, never on boots, knees or shoulders |
+| G2 | No rarity colour on the body | No grade colour on the hero at any grade, except Legendary: a dark bronze shell tint #2A2014 plus thin gold edge lines (under 3%), never bright bands |
 | G3 | Visible growth (look B 1:1) | Each grade adds the pieces and finish in the table, matching the picks-page B preview side by side |
 | G4 | Class set on loot | An Epic loot helmet on the Tank shows the void helmet with glowing seams, not a cube model |
 | G5 | Loot wins its slot | A loot chest piece shows at its own grade; other slots keep theirs |

@@ -53,8 +53,9 @@
 - **Common:** הגוף עם הבגד התחתון בלבד.
 - **Uncommon:** + האמות (כאן העוגן נכנס) והמגפיים.
 - **Rare:** + חזה, ברכיים ושוקיים, והקווים צבועים בלי זוהר.
-- **Epic:** הסט המלא (כתפיים, ירכיים, גב), והקווים זוהרים בחצי עוצמה.
-- **Legendary:** + קסדה וגלימה, עיטורי זהב דקים, עוצמה מלאה, נקודות התכלת והרונות, הניצוצות והילת המוטות.
+- **Epic:** הסט המלא (כתפיים, ירכיים, גב), הקווים זוהרים בחצי עוצמה, והניצוצות מתחילים.
+- **ראשי המוטות:** כדור משובץ שחור-סגול (הבחירה של אורל) מ-Rare. ב-Common וב-Uncommon ראש מוט כהה חלק, כמו בתצוגה B.
+- **Legendary:** + קסדה וגלימה, גוון ברונזה כהה על השריון וקווי זהב דקים, עוצמה מלאה, רונת התכלת והרונות האדומות, והילת המוטות.
 
 לטנק אין מגן, כי הידיים תפוסות במוטות.
 
@@ -71,13 +72,13 @@
 6. **Forearms = anchor:** scale the Forearm pieces x1.25 (AFTER 5d083cb: x1.15 lost to the shoulders); Shoulder + ShoulderCap x0.85; (X and Z, keep length). Shoulders stay as they are, plain domes.
 7. **Weapon:** keep LOOK_SPEC grip #0C0B10 and shaft #3A3A44 (metal 0.9, rough 0.3). Head: **keep the black/purple checker ball (Orel's pick, 16.11)**, with the emissive tint from the colourway (void #8A2BFF). No Neon anywhere.
 8. Budgets (art-direction 11): set T3 3,000 tris, 700 per piece; hero total 12,500; MeshParts 25. Legendary is the worst case.
-9. **Grade-ready (grades-visual-ladder.md, B 1:1, no scaling):** this spec is the Legendary rung. Piece groups: Uncommon = Forearms + boots; Rare = Chest + knee + shin pieces (split from Legs); Epic = Shoulders, Hip, Back and the rest; Legendary = Helmet, Cloak, gold trims. Each piece must look finished without its higher-grade neighbours. Two masks: `Mask_Seams` (seams, Epic) and `Mask_Full` (seams + cyan points + red-rune cores, Legendary; red runes stay outside the glow, as in 4). Gold trims: a Legendary-only ColorMap swap with thin #B8862E edge lines on the forearm rims, chest-plate edge and helmet band only, under 3% of the front, no extra parts. Body EmissiveStrength follows the grade (0 at Common-Rare).
+9. **Grade-ready (grades-visual-ladder.md, B 1:1, no scaling):** this spec is the Legendary rung. Piece groups: Uncommon = Forearms + boots; Rare = Chest + knee + shin pieces (split from Legs); Epic = Shoulders, Hip, Back and the rest; Legendary = Helmet, Cloak, gold trims. Each piece must look finished without its higher-grade neighbours. Two masks: `Mask_Seams` (seams, Epic) and `Mask_Full` (seams + cyan points + red-rune cores, Legendary; red runes stay outside the glow, as in 4). Legendary: ColorMap swap = shell dark bronze #2A2014 + thin #B8862E edge lines on the forearm rims, chest-plate edge and helmet band only, under 3% of the front, no extra parts. Sparkles from Epic. Rod heads: plain dark (#1A1620, no checker) at Common/Uncommon, the picked black/purple checker from Rare. Body EmissiveStrength follows the grade (0 at Common-Rare).
 10. **New pieces for loot:** Helmet (void, round dome, a single seam line, no face cover: eyes stay readable, T1.6) and Cloak (short, heavy, two panels, undersuit purple #3A2266 lining). No shield, no amulet or ring meshes.
 
 ### BOB (code/config)
 1. `TankKitConfig.Visuals.ChainColor` 150,150,160 -> #3A3A44 (a light grey chain is a mid-light shape that competes with the rods; it becomes gunmetal).
 2. `HeroRimConfig.ByClass.Tank`: arena keeps purple right (#8A2BFF, 3) and red left (2). **Town (not in a run, AFTER 5d083cb: rim invisible at 3): purple 8, red 5, Range 14, Angle 90, Back 2.5**; if still invisible, 12 once, then accept value separation. (Old note:) keep purple right (#8A2BFF, 3). Left red rim (#FF1A2E, 2): **arena only**. In town, swap it for purple #8A2BFF at 1.6 (red light over green grass reads brown/cream). If one rim per context is simpler, use purple 3 right + purple 1.6 left everywhere and keep red for the arena preset.
-3. Set sparkles (Orel's pick, TankArmorFX): at rest at most 8 particles/s, colour #C06BFF, off when VfxLibTier = 1 or saved graphics <= 3 (HeroRimConfig LowQuality rule).
+3. Set sparkles (Orel's pick, TankArmorFX): from Epic (B preview), at rest at most 8 particles/s, colour #C06BFF, off when VfxLibTier = 1 or saved graphics <= 3 (HeroRimConfig LowQuality rule).
 4. Put the new look behind `BenchmarkLook` (like StormguardV2 via `BenchmarkWorn.Tank`), so QUINN can film BEFORE/AFTER on the same build.
 5. Arena preset (`TankLookConfig`) stays: Bloom threshold 0.95, Contrast 0.1, Saturation 0.1.
 6. The grade table and loot mapping are in `grades-visual-ladder.md` (BOB 1-6). The Tank is the first class wired to it. Sparkles and rod aura only at Legendary.
