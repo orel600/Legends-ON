@@ -42,6 +42,9 @@ end
 local nearOnly: { [BasePart]: boolean } = {}
 -- Big crowns over your head (attribute FadeNear, TownProps.tree): faded from NearCameraCrown away.
 local crown: { [BasePart]: boolean } = {}
+-- Gather rocks and crystals (recheck 5.12, Asta: a rock face filled a third of the screen beside the
+-- lens, only 4 of its 25 pieces faded): their pieces fade from NearCameraSolid away, like trunks.
+local gatherPiece: { [BasePart]: boolean } = {}
 
 local function wanted(part: BasePart): boolean
 	if part:GetAttribute("NoFade") == true or Cfg.SkipNames[part.Name] then
@@ -65,6 +68,10 @@ end
 local function add(object: Instance)
 	if not object:IsA("BasePart") or cellsOf[object] or not wanted(object) then
 		return
+	end
+	local gathering = workspace:FindFirstChild("Gathering")
+	if gathering and object:IsDescendantOf(gathering) then
+		gatherPiece[object] = true
 	end
 	-- every cell its flat bounding circle touches, so a long part is found from any of them
 	local p, r = object.Position, object.Size.Magnitude / 2
@@ -100,6 +107,7 @@ local function remove(object: Instance)
 	end
 	nearOnly[object] = nil
 	crown[object] = nil
+	gatherPiece[object] = nil
 	if faded[object] then
 		faded[object] = nil
 		object.LocalTransparencyModifier = 0 -- a streamed-out part comes back solid
@@ -228,6 +236,20 @@ function ViewFade.start()
 									end
 									continue
 								end
+								-- A gather rock piece the Roblox camera can hit: Invisicam owns the camera-to-hero
+								-- line, we only add the beside-the-lens fade it never does (recheck 5.12).
+								if
+									invisicam
+									and part.CanQuery
+									and gatherPiece[part]
+									and part.Parent ~= nil
+									and part.Transparency < 0.9
+									and nearEye(part, eye, Cfg.NearCameraSolid * (if faded[part] then 1.3 else 1))
+									and not blocks(part, eye, target)
+								then
+									now[part] = true
+									continue
+								end
 								if
 									part.Parent ~= nil
 									and not (invisicam and part.CanQuery)
@@ -238,8 +260,12 @@ function ViewFade.start()
 										or nearEye(
 											part,
 											eye,
-											(if crown[part] then Cfg.NearCameraCrown else Cfg.NearCamera)
-												* (if faded[part] then 1.3 else 1),
+											(
+												if crown[part]
+													then Cfg.NearCameraCrown
+													elseif gatherPiece[part] then Cfg.NearCameraSolid
+													else Cfg.NearCamera
+											) * (if faded[part] then 1.3 else 1),
 											crown[part]
 										)
 										or (knees ~= nil and solid(part) and blocks(part, eye, knees))

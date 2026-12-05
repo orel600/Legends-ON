@@ -311,6 +311,9 @@ local function watchHero(player: Player)
 			task.delay(3, function() -- after the respawn's own notices
 				if player.Parent then
 					RewardService.notify(player, hint)
+					-- recheck 5.12 (Asta): nothing re-drew the tracker after a death, so the line and
+					-- arrow stayed on the camp that killed you. Draw the redirect now.
+					mirror(player)
 				end
 			end)
 		end

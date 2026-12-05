@@ -82,9 +82,13 @@ local WildConfig = {
 			Id = "Bog",
 			Name = "Spitter Bog",
 			Position = Vector3.new(178, 0, -60),
-			Groups = { { Type = "W2", Count = 2 }, { Type = "W1", Count = 2 } },
+			-- New-player recheck 5.12 (Asta, Lv 4, 130 HP): four deaths here. Two spitters shoot from
+			-- 15-20 m and back off as a sword hero walks in, while the biters bite. Now the camp chapter 2
+			-- sends a level 4 hero to (the step before the Grove): one spitter, softer hits.
+			Groups = { { Type = "W2", Count = 1 }, { Type = "W1", Count = 2 } },
 			NightExtra = { Type = "W2", Count = 1 },
 			HealthScale = 1,
+			DamageScale = 0.6,
 			ClearCoins = 15,
 			Color = C(90, 140, 60),
 		},
@@ -110,7 +114,8 @@ local WildConfig = {
 			Groups = { { Type = "W5", Count = 1 }, { Type = "W2", Count = 1 } },
 			NightExtra = { Type = "W5", Count = 1 },
 			HealthScale = 0.85, -- Asta 3.12: 0.7 cleared in ~6 s at level 5 (too easy); Zora 2 (Asta's run 2.12): chapter 2's first real camp was a wall at level 4
-			DamageScale = 0.5, -- whole pack, leader and split halves too: ~8-12 HP/s with all three on you
+			-- recheck 5.12 (Asta): still dead in ~15 s at level 5 with skills; 0.5 -> 0.4 (~6-10 HP/s)
+			DamageScale = 0.4, -- whole pack, leader and split halves too
 			ClearCoins = 25,
 			Color = C(120, 70, 140),
 		},
