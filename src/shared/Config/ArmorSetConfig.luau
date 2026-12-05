@@ -466,7 +466,7 @@ local ArmorSetConfig = {
 						Position = Vector3.new(0.6436, -1.7606, -0.1956),
 					},
 					Pauldron_L = {
-						MeshId = "102893419399117",
+						MeshId = "73511104118648",
 						Size = Vector3.new(0.9172, 1.0548, 1.5720),
 						Position = Vector3.new(-1.2112, 1.4529, 0.1507),
 						Scale = 0.9, -- DANA A5: -10%
