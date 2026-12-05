@@ -46,7 +46,8 @@ export type Build = {
 	BoneHeads: { [string]: Vector3 },
 	-- Extra size/offset multiplier on top of the measured rig scale (QA tuning; 1 = as measured).
 	ScaleTune: number,
-	Pieces: { [string]: { MeshId: string, Size: Vector3, Position: Vector3 } },
+	-- Scale: an extra size multiplier on that piece only (default 1; DANA A5 silhouette anchor).
+	Pieces: { [string]: { MeshId: string, Size: Vector3, Position: Vector3, Scale: number? } },
 }
 
 export type ArmorSet = {
@@ -461,11 +462,13 @@ local ArmorSetConfig = {
 						MeshId = "70960208195905",
 						Size = Vector3.new(0.9051, 1.0560, 1.5535),
 						Position = Vector3.new(-1.2051, 1.4523, 0.1389),
+						Scale = 0.9, -- DANA A5: -10%
 					},
 					Pauldron_R = {
 						MeshId = "137519913084173",
 						Size = Vector3.new(0.8957, 1.0538, 1.5577),
 						Position = Vector3.new(1.2096, 1.4517, 0.1396),
+						Scale = 1.15, -- DANA A5: +15%, the silhouette anchor
 					},
 				},
 			},

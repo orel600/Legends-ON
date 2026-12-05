@@ -6,6 +6,8 @@
 -- and the EnergyImpact binding on Skyfall (VFXLibraryConfig.Bindings, Benchmark = true). false (or
 -- unset) = exactly the old look.
 
+local StormrendConfig = require(script.Parent.StormrendConfig)
+
 local BenchmarkLookConfig = {
 	Attribute = "BenchmarkLook",
 	-- Skyfall with the library impact on: EnergyImpact owns the screen layer of the landing (its grade +
@@ -13,6 +15,15 @@ local BenchmarkLookConfig = {
 	-- hit, not two competing ones). WarriorFX keeps its WN2 frames, its world bursts and rings, its sounds.
 	SkyfallAction = "ClassWarriorSkyfall",
 	SkyfallDrops = { Shake = true, Light = true, Post = true } :: { [string]: boolean },
+	-- DANA A3 (12-05): under the benchmark look the weapon loses its purple: each part / light whose
+	-- colour is From becomes To (live; the original is kept on the part to switch back). Per kit.
+	WeaponRetint = {
+		Warrior = {
+			{ From = StormrendConfig.Colors.Hilt, To = Color3.fromHex("1A1D24") }, -- gunmetal guard / hilt
+			{ From = StormrendConfig.Colors.Core, To = Color3.fromHex("4DE8FF") }, -- cyan edge / gem / pommel
+		},
+	} :: { [string]: { { From: Color3, To: Color3 } } },
+	WeaponOriginalAttribute = "BenchOrigColor",
 }
 
 function BenchmarkLookConfig.on(): boolean

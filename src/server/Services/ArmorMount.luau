@@ -202,8 +202,9 @@ local function mountPiece(
 		return false
 	end
 	local clone: Instance = template:Clone()
-	if scale ~= 1 and clone:IsA("BasePart") then
-		clone.Size *= scale -- (a Build piece is one MeshPart: its mesh scales with Size)
+	local size = scale * (if spec and spec.Scale then spec.Scale else 1)
+	if size ~= 1 and clone:IsA("BasePart") then
+		clone.Size *= size -- (a Build piece is one MeshPart: its mesh scales with Size, about its centre)
 	end
 	local parts = prepare(clone)
 	if clone:IsA("Model") then

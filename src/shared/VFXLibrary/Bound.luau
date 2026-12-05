@@ -3,6 +3,7 @@
 -- bound action plays ONE impact: the library's, not the kit's own on top (DANA E1, 12-05: Skyfall showed
 -- the kit's red Heavy impact + Skyfall_Base flipbook stacked under EnergyImpact). The kit keeps its swing.
 
+local Bench = require(script.Parent.Parent.Config.BenchmarkLookConfig)
 local Cfg = require(script.Parent.Parent.Config.VFXLibraryConfig)
 
 return function(class: string, actionId: unknown): boolean
@@ -10,7 +11,10 @@ return function(class: string, actionId: unknown): boolean
 		return false
 	end
 	for _, b in Cfg.Bindings do
-		if b.Class == class and string.match(actionId, b.Action) then
+		-- a Benchmark binding is live only while the A/B switch is on (as Bindings.find plays it):
+		-- with the switch off the kit keeps its own impact
+		local live = b.Benchmark ~= true or Bench.on()
+		if live and b.Class == class and string.match(actionId, b.Action) then
 			return true
 		end
 	end
