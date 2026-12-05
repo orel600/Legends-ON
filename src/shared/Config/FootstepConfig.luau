@@ -61,14 +61,24 @@ local FootstepConfig = {
 
 	-- Surface -> takes. One uploaded file per surface holds a slow walk of several steps (ElevenLabs
 	-- gave silence or several steps for "one single footstep", 5.12); each take plays one step of it
-	-- through a PlaybackRegion (Start, Length in seconds, measured from the waveform sheet).
+	-- through a PlaybackRegion (Start, Length in seconds; onsets measured by Asta 3 with ffmpeg on the PC, 5.12,
+	-- each cut starts 10-20 ms before its onset and ends before the next one).
 	-- Grass: both grass tries came out silent (-40 dB), so grass borrows the ash/gravel walk, softer
 	-- and lower (a dirt crunch). Volume = a trim per surface. Never the same take twice in a row.
 	Takes = {
 		Stone = {
 			File = "lo_steps_stone",
 			Volume = 1,
-			Steps = { { 0.25, 0.3 }, { 0.99, 0.3 }, { 1.69, 0.3 }, { 2.39, 0.3 } },
+			Steps = {
+				{ 0.25, 0.3 },
+				{ 0.6, 0.3 },
+				{ 0.98, 0.3 },
+				{ 1.32, 0.3 },
+				{ 1.68, 0.3 },
+				{ 2.05, 0.3 },
+				{ 2.39, 0.3 },
+				{ 2.73, 0.25 },
+			},
 		},
 		Wood = {
 			File = "lo_steps_wood",
@@ -78,18 +88,18 @@ local FootstepConfig = {
 		Snow = {
 			File = "lo_steps_snow",
 			Volume = 1.1,
-			Steps = { { 0.38, 0.5 }, { 1.18, 0.5 }, { 1.92, 0.5 } },
+			Steps = { { 0.11, 0.45 }, { 1.17, 0.5 }, { 1.91, 0.5 } },
 		},
 		Ash = {
 			File = "lo_steps_ash",
 			Volume = 1,
-			Steps = { { 0, 0.4 }, { 1.61, 0.4 }, { 2.21, 0.4 } },
+			Steps = { { 0, 0.24 }, { 1.61, 0.4 }, { 2.21, 0.4 }, { 2.66, 0.3 } },
 		},
 		Grass = {
 			File = "lo_steps_ash",
 			Volume = 0.55,
 			Pitch = 0.85, -- times the random step pitch: a duller, softer crunch
-			Steps = { { 0, 0.4 }, { 1.61, 0.4 }, { 2.21, 0.4 } },
+			Steps = { { 0, 0.24 }, { 1.61, 0.4 }, { 2.21, 0.4 }, { 2.66, 0.3 } },
 		},
 	} :: { [string]: { File: string, Volume: number, Pitch: number?, Steps: { { number } } } },
 }
