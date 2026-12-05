@@ -1,0 +1,9 @@
+PASS      64x8 none           assets/char/tank/armor_claude_v2_gold\Set_ClaudeV2_Mask_Full.png  
+PASS      64x8 none           assets/char/tank/armor_claude_v2_gold\Set_ClaudeV2_Mask_Seams.png  
+PASS      64x8 none           assets/char/tank/armor_claude_v2_gold\Set_ClaudeV2_emissive_mask.png  
+PASS      64x8 none           assets/char/tank/armor_claude_v2_gold\Set_ClaudeV2_metalness.png  
+PASS      64x8 none           assets/char/tank/armor_claude_v2_gold\Set_ClaudeV2_metalness_gold.png  
+PASS      64x8 none           assets/char/tank/armor_claude_v2_gold\Set_ClaudeV2_palette.png  
+PASS      64x8 none           assets/char/tank/armor_claude_v2_gold\Set_ClaudeV2_palette_gold.png  
+PASS      64x8 none           assets/char/tank/armor_claude_v2_gold\Set_ClaudeV2_roughness.png  
+{"PASS": 8, "WARN": 0, "FAIL": 0}

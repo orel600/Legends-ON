@@ -1,0 +1,383 @@
+{
+ "set": "ClaudeV2",
+ "version": "ClaudeV2 (ARI 12-05, Tank Benchmark A): retint of the 4k Claude set on new palette cells, glow lines on Chest/Forearms/Legs only, plain shoulders, 1 cyan + 3 red runes, Forearms x1.15 across; same pivots",
+ "frame": "Roblox/FBX: Y up, front -Z, wearer-left -X, studs; rig space = tank rig at rest, hips at 0,0,0",
+ "texture": "Set_ClaudeV2_palette.png (ColorMap) + Set_ClaudeV2_emissive_mask.png (EmissiveMaskContent): glow = cells 0 (#C06BFF lines) and 6 (#4DE8FF core rune); red cell 4 is solid, never in the mask. One SurfaceAppearance for every piece (metal 0.7 / rough 0.4 on the shells via the Surfaces template), no Neon",
+ "mount_rule": "Each MeshPart is rigid. At spawn (rig at rest), offset = boneRestWorldCFrame:Inverse() * partRestCFrame, where partRestCFrame is the part's CFrame in the imported model placed at the rig's rest frame (rig space). Each frame: part.CFrame = bone.TransformedWorldCFrame * offset.",
+ "cap_rule": "ShoulderCap_L/R: mounted on UpperTorso, pivot at the UpperArm bone head (pivot_rig_roblox). Each frame: rel = UpperTorso^-1 * UpperArm (rotations); axis-angle of rel, components scaled in the TORSO frame by (lateral 0.30, front 0.85, vertical 0.40); cap = UpperTorso * [rotation about the pivot] * offset. A single follow factor fails (0.5 clips at 120 deg, 0.8 swings over the face in a crouch).",
+ "item_groups": {
+  "Legs": [
+   "Thigh_L",
+   "Thigh_R",
+   "Knee_L",
+   "Knee_R",
+   "Shin_L",
+   "Shin_R",
+   "Boot_L",
+   "Boot_R"
+  ]
+ },
+ "tris_total": 4518,
+ "pieces": {
+  "Back": {
+   "object": "Set_ClaudeV2_Back",
+   "mount_bone": "UpperTorso",
+   "joint_bone": "UpperTorso",
+   "pivot_rig_roblox": [
+    -0.0,
+    0.92,
+    -0.0
+   ],
+   "tris": 310,
+   "file": "Set_ClaudeV2_Back.fbx",
+   "runes": []
+  },
+  "Boot_L": {
+   "object": "Set_ClaudeV2_Boot_L",
+   "mount_bone": "LeftFoot",
+   "joint_bone": "LeftFoot",
+   "pivot_rig_roblox": [
+    -0.9286,
+    -2.3288,
+    0.0357
+   ],
+   "tris": 163,
+   "file": "Set_ClaudeV2_Boot.fbx",
+   "runes": []
+  },
+  "Boot_R": {
+   "object": "Set_ClaudeV2_Boot_R",
+   "mount_bone": "RightFoot",
+   "joint_bone": "RightFoot",
+   "pivot_rig_roblox": [
+    0.9286,
+    -2.3288,
+    0.0357
+   ],
+   "tris": 163,
+   "file": "Set_ClaudeV2_Boot.fbx",
+   "runes": []
+  },
+  "Chest": {
+   "object": "Set_ClaudeV2_Chest",
+   "mount_bone": "UpperTorso",
+   "joint_bone": "UpperTorso",
+   "pivot_rig_roblox": [
+    -0.0,
+    0.92,
+    -0.0
+   ],
+   "tris": 1029,
+   "file": "Set_ClaudeV2_Chest.fbx",
+   "runes": [
+    [
+     "cyan",
+     4
+    ],
+    [
+     "red",
+     4
+    ]
+   ]
+  },
+  "Forearm_L": {
+   "object": "Set_ClaudeV2_Forearm_L",
+   "mount_bone": "LeftLowerArm",
+   "joint_bone": "LeftLowerArm",
+   "pivot_rig_roblox": [
+    -1.6071,
+    0.7475,
+    0.0357
+   ],
+   "tris": 133,
+   "file": "Set_ClaudeV2_Forearm.fbx",
+   "runes": [
+    [
+     "red",
+     5
+    ]
+   ],
+   "scale_note": "x1.15 in X and Z (Roblox), length kept, about the joint"
+  },
+  "Forearm_R": {
+   "object": "Set_ClaudeV2_Forearm_R",
+   "mount_bone": "RightLowerArm",
+   "joint_bone": "RightLowerArm",
+   "pivot_rig_roblox": [
+    1.6071,
+    0.7475,
+    0.0357
+   ],
+   "tris": 133,
+   "file": "Set_ClaudeV2_Forearm.fbx",
+   "runes": [
+    [
+     "red",
+     5
+    ]
+   ],
+   "scale_note": "x1.15 in X and Z (Roblox), length kept, about the joint"
+  },
+  "Hip_L": {
+   "object": "Set_ClaudeV2_Hip_L",
+   "mount_bone": "LowerTorso",
+   "joint_bone": "LowerTorso",
+   "pivot_rig_roblox": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 173,
+   "file": "Set_ClaudeV2_Hip.fbx",
+   "runes": []
+  },
+  "Hip_R": {
+   "object": "Set_ClaudeV2_Hip_R",
+   "mount_bone": "LowerTorso",
+   "joint_bone": "LowerTorso",
+   "pivot_rig_roblox": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 172,
+   "file": "Set_ClaudeV2_Hip.fbx",
+   "runes": []
+  },
+  "Knee_L": {
+   "object": "Set_ClaudeV2_Knee_L",
+   "mount_bone": "LeftLowerLeg",
+   "joint_bone": "LeftLowerLeg",
+   "pivot_rig_roblox": [
+    -0.8571,
+    -1.15,
+    -0.0357
+   ],
+   "tris": 135,
+   "file": "Set_ClaudeV2_Knee.fbx",
+   "runes": []
+  },
+  "Knee_R": {
+   "object": "Set_ClaudeV2_Knee_R",
+   "mount_bone": "RightLowerLeg",
+   "joint_bone": "RightLowerLeg",
+   "pivot_rig_roblox": [
+    0.8571,
+    -1.15,
+    -0.0357
+   ],
+   "tris": 135,
+   "file": "Set_ClaudeV2_Knee.fbx",
+   "runes": []
+  },
+  "Shin_L": {
+   "object": "Set_ClaudeV2_Shin_L",
+   "mount_bone": "LeftLowerLeg",
+   "joint_bone": "LeftLowerLeg",
+   "pivot_rig_roblox": [
+    -0.8571,
+    -1.15,
+    -0.0357
+   ],
+   "tris": 167,
+   "file": "Set_ClaudeV2_Shin.fbx",
+   "runes": []
+  },
+  "Shin_R": {
+   "object": "Set_ClaudeV2_Shin_R",
+   "mount_bone": "RightLowerLeg",
+   "joint_bone": "RightLowerLeg",
+   "pivot_rig_roblox": [
+    0.8571,
+    -1.15,
+    -0.0357
+   ],
+   "tris": 167,
+   "file": "Set_ClaudeV2_Shin.fbx",
+   "runes": []
+  },
+  "Shoulder_L": {
+   "object": "Set_ClaudeV2_Shoulder_L",
+   "mount_bone": "LeftUpperArm",
+   "joint_bone": "LeftUpperArm",
+   "pivot_rig_roblox": [
+    -1.0357,
+    1.84,
+    -0.0
+   ],
+   "tris": 294,
+   "file": "Set_ClaudeV2_Shoulder.fbx",
+   "runes": []
+  },
+  "Shoulder_R": {
+   "object": "Set_ClaudeV2_Shoulder_R",
+   "mount_bone": "RightUpperArm",
+   "joint_bone": "RightUpperArm",
+   "pivot_rig_roblox": [
+    1.0357,
+    1.84,
+    -0.0
+   ],
+   "tris": 294,
+   "file": "Set_ClaudeV2_Shoulder.fbx",
+   "runes": []
+  },
+  "Thigh_L": {
+   "object": "Set_ClaudeV2_Thigh_L",
+   "mount_bone": "LeftUpperLeg",
+   "joint_bone": "LeftUpperLeg",
+   "pivot_rig_roblox": [
+    -0.6071,
+    -0.0,
+    0.0
+   ],
+   "tris": 128,
+   "file": "Set_ClaudeV2_Thigh.fbx",
+   "runes": []
+  },
+  "Thigh_R": {
+   "object": "Set_ClaudeV2_Thigh_R",
+   "mount_bone": "RightUpperLeg",
+   "joint_bone": "RightUpperLeg",
+   "pivot_rig_roblox": [
+    0.6071,
+    -0.0,
+    0.0
+   ],
+   "tris": 126,
+   "file": "Set_ClaudeV2_Thigh.fbx",
+   "runes": []
+  },
+  "ShoulderCap_L": {
+   "object": "Set_ClaudeV2_ShoulderCap_L",
+   "mount_bone": "UpperTorso",
+   "joint_bone": "LeftUpperArm",
+   "pivot_rig_roblox": [
+    -1.0357,
+    1.84,
+    -0.0
+   ],
+   "tris": 130,
+   "file": "Set_ClaudeV2_ShoulderCap.fbx",
+   "runes": []
+  },
+  "ShoulderCap_R": {
+   "object": "Set_ClaudeV2_ShoulderCap_R",
+   "mount_bone": "UpperTorso",
+   "joint_bone": "RightUpperArm",
+   "pivot_rig_roblox": [
+    1.0357,
+    1.84,
+    -0.0
+   ],
+   "tris": 130,
+   "file": "Set_ClaudeV2_ShoulderCap.fbx",
+   "runes": []
+  },
+  "Helmet": {
+   "object": "Set_ClaudeV2_Helmet",
+   "mount_bone": "Head",
+   "joint_bone": "Head",
+   "pivot_rig_roblox": [
+    -0.0,
+    2.1275,
+    -0.0
+   ],
+   "tris": 384,
+   "file": "Set_ClaudeV2_Helmet.fbx",
+   "slot": "helmet (loot only)"
+  },
+  "Cloak": {
+   "object": "Set_ClaudeV2_Cloak",
+   "mount_bone": "UpperTorso",
+   "joint_bone": "UpperTorso",
+   "pivot_rig_roblox": [
+    -0.0,
+    0.92,
+    -0.0
+   ],
+   "tris": 152,
+   "file": "Set_ClaudeV2_Cloak.fbx",
+   "slot": "cloak (loot only)",
+   "note": "hangs behind the Back piece; the rods carried on the back may need BOB's carry offset"
+  }
+ },
+ "rig_bone_heads_roblox": {
+  "LowerTorso": [
+   -0.0,
+   0.0,
+   0.0
+  ],
+  "UpperTorso": [
+   -0.0,
+   0.92,
+   -0.0
+  ],
+  "Head": [
+   -0.0,
+   2.1275,
+   -0.0
+  ],
+  "LeftUpperArm": [
+   -1.0357,
+   1.84,
+   -0.0
+  ],
+  "LeftLowerArm": [
+   -1.6071,
+   0.7475,
+   0.0357
+  ],
+  "LeftHand": [
+   -1.75,
+   -0.115,
+   0.0
+  ],
+  "RightUpperArm": [
+   1.0357,
+   1.84,
+   -0.0
+  ],
+  "RightLowerArm": [
+   1.6071,
+   0.7475,
+   0.0357
+  ],
+  "RightHand": [
+   1.75,
+   -0.115,
+   0.0
+  ],
+  "LeftUpperLeg": [
+   -0.6071,
+   -0.0,
+   0.0
+  ],
+  "LeftLowerLeg": [
+   -0.8571,
+   -1.15,
+   -0.0357
+  ],
+  "LeftFoot": [
+   -0.9286,
+   -2.3288,
+   0.0357
+  ],
+  "RightUpperLeg": [
+   0.6071,
+   -0.0,
+   0.0
+  ],
+  "RightLowerLeg": [
+   0.8571,
+   -1.15,
+   -0.0357
+  ],
+  "RightFoot": [
+   0.9286,
+   -2.3288,
+   0.0357
+  ]
+ },
+ "tris_gold": 0
+}

@@ -16,7 +16,7 @@ import bpy
 from mathutils import Vector
 
 rig_fbx, d = sys.argv[-2:]
-PAL = ['glow', 'shell', 'steel', 'mid', 'red', 'deep', 'cyan']; C = {n: i for i, n in enumerate(PAL)}; N = len(PAL)
+PAL = ['glow', 'shell', 'steel', 'mid', 'red', 'deep', 'cyan'] + (['gold'] if os.environ.get('GOLD_CELL') == '1' else []); C = {n: i for i, n in enumerate(PAL)}; N = len(PAL)
 
 
 def load(p):
@@ -121,7 +121,7 @@ for j in range(LON):
         faces.append((oi[k][j], oi[k][j2], oi[k + 1][j2], oi[k + 1][j])); cells.append(c)
         faces.append((ii[k][j], ii[k + 1][j], ii[k + 1][j2], ii[k][j2])); cells.append(C['deep'])
     k = ROWS - 1                                                                  # the rim (bottom edge)
-    faces.append((oi[k][j], oi[k][j2], ii[k][j2], ii[k][j])); cells.append(C['steel'])
+    faces.append((oi[k][j], oi[k][j2], ii[k][j2], ii[k][j])); cells.append(C.get('gold', C['steel']))   # thin rim (gold band with GOLD_CELL=1)
 helmet = new_mesh('Set_ClaudeV2_Helmet', verts, faces, cells, bone_head['Head'])
 
 # ---------------- Cloak (two panels)
@@ -177,6 +177,8 @@ tris = {}
 for ob in (helmet, cloak):
     tris[ob.name] = sum(len(p.vertices) - 2 for p in ob.data.polygons)
 img = bpy.data.images.load(os.path.join(d, 'Set_ClaudeV2_palette.png'))
+for old_m in [m_ for m_ in bpy.data.materials if m_.name.startswith('Set_ClaudeV2')]:
+    old_m.name = 'old_' + old_m.name             # (the imported Back piece's material: blender_check flagged '.001')
 mat = bpy.data.materials.new('Set_ClaudeV2'); mat.use_nodes = True
 tx = mat.node_tree.nodes.new('ShaderNodeTexImage'); tx.image = img; tx.interpolation = 'Closest'
 mat.node_tree.links.new(tx.outputs['Color'], mat.node_tree.nodes['Principled BSDF'].inputs['Base Color'])

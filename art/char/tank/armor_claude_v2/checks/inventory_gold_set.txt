@@ -1,0 +1,22 @@
+TOTAL {'audio': 190, 'data': 150, 'roblox': 131, 'texture': 883, 'blender': 15, 'mesh': 189, 'video': 4} 425.2 MB
+naming: 749 mesh/texture/blend files are not snake_case (report only)
+   assets/char/tank/armor_claude_v2_gold/Set_ClaudeV2_Back.fbx
+   assets/char/tank/armor_claude_v2_gold/Set_ClaudeV2_Boot.fbx
+   assets/char/tank/armor_claude_v2_gold/Set_ClaudeV2_Chest.fbx
+   assets/char/tank/armor_claude_v2_gold/Set_ClaudeV2_Cloak.fbx
+   assets/char/tank/armor_claude_v2_gold/Set_ClaudeV2_emissive_mask.png
+   assets/char/tank/armor_claude_v2_gold/Set_ClaudeV2_Forearm.fbx
+   assets/char/tank/armor_claude_v2_gold/Set_ClaudeV2_Helmet.fbx
+   assets/char/tank/armor_claude_v2_gold/Set_ClaudeV2_Hip.fbx
+   assets/char/tank/armor_claude_v2_gold/Set_ClaudeV2_Knee.fbx
+   assets/char/tank/armor_claude_v2_gold/Set_ClaudeV2_Mask_Full.png
+   assets/char/tank/armor_claude_v2_gold/Set_ClaudeV2_Mask_Seams.png
+   assets/char/tank/armor_claude_v2_gold/Set_ClaudeV2_metalness.png
+   assets/char/tank/armor_claude_v2_gold/Set_ClaudeV2_metalness_gold.png
+   assets/char/tank/armor_claude_v2_gold/Set_ClaudeV2_palette.png
+   assets/char/tank/armor_claude_v2_gold/Set_ClaudeV2_palette_gold.png
+   assets/char/tank/armor_claude_v2_gold/Set_ClaudeV2_roughness.png
+   assets/char/tank/armor_claude_v2_gold/Set_ClaudeV2_Shin.fbx
+   assets/char/tank/armor_claude_v2_gold/Set_ClaudeV2_Shoulder.fbx
+   assets/char/tank/armor_claude_v2_gold/Set_ClaudeV2_ShoulderCap.fbx
+   assets/char/tank/armor_claude_v2_gold/Set_ClaudeV2_Thigh.fbx

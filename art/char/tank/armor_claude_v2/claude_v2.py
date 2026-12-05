@@ -25,7 +25,11 @@ src, out = sys.argv[-2:]
 os.makedirs(out, exist_ok=True)
 OLD_N = 5            # old palette: 0 dark, 1 purple, 2 violet, 3 cyan trim, 4 grey
 PAL = [('glow', '#C06BFF'), ('shell', '#141018'), ('steel', '#26232E'), ('mid', '#3A2266'), ('red', '#B0122A'),
-       ('deep', '#221838'), ('cyan', '#4DE8FF')]
+       ('deep', '#221838'), ('cyan', '#4DE8FF')] + ([('gold', '#26232E')] if os.environ.get('GOLD_CELL') == '1' else [])
+# GOLD_CELL=1 (prepared, NOT the uploaded layout): an 8th cell for thin gold lines; changes every piece's UVs -> a full
+# mesh re-upload. Default (unset) = the uploaded 7-cell layout.
+# 'gold' (cell 7): gunmetal in this palette, #B8862E only in Set_ClaudeV2_palette_gold.png (Legendary). DANA/MAX 12-05:
+# no separate gold meshes; thin edge lines on the forearm rims and the chest-plate edge only (+ the helmet band)
 C = {n: i for i, (n, _) in enumerate(PAL)}
 N = len(PAL)
 GLOW_CELLS = (C['glow'], C['cyan'])
@@ -81,6 +85,7 @@ def best_face(bm, lay, score):
 
 bpy.ops.wm.read_homefile(use_empty=True)
 report = {}; objs_by_region = {}; GOLD = {}
+GOLD_H, GOLD_L = 0.10, 0.10          # gold line: strip height under / length over (studs)
 for reg in REGIONS:
     path = os.path.join(src, 'Set_Claude_%s.fbx' % reg)
     before = set(bpy.data.objects)
@@ -116,6 +121,18 @@ for reg in REGIONS:
             f1 = best_face(bm, lay, lambda f: front(f) - 3 * abs((M @ f.calc_center_median()).x + 0.35) - 2 * abs((M @ f.calc_center_median()).z - (zbot + 0.45 * H)) / H)
             if f1:
                 runes.append(('red', len(grow(bm, f1, C['red'], 4, lay))))
+        if 'gold' in C and kind in ('Forearm', 'Chest'):
+            # gold = thin edge lines only (MAX/DANA 12-05): long narrow gunmetal faces (strip height < GOLD_H, length >
+            # GOLD_L) facing out (forearms: away from the body, chest: front). The rebake's jagged rim triangles are
+            # never picked (v2 test: boundary faces made sawtooth teeth)
+            def thin(f):
+                L = max(e.calc_length() for e in f.edges)
+                return L > GOLD_L and 2 * f.calc_area() / max(L, 1e-6) < GOLD_H
+            def facing(f):
+                n = (R3 @ f.normal).normalized()
+                return n.x * side > 0.4 if kind == 'Forearm' else -n.y > 0.4
+            for f in [f for f in bm.faces if f[lay] == C['steel'] and thin(f) and facing(f)]:
+                f[lay] = C['gold']
         for f in bm.faces:
             for l in f.loops:
                 l[uvl].uv = uv_at(f[lay])
@@ -132,21 +149,6 @@ for reg in REGIONS:
                 v.co = M.inverted() @ w
         bm.to_mesh(me); bm.free(); me.update()
         ob.name = ob.name.replace('Set_Claude_', 'Set_ClaudeV2_'); me.name = ob.name
-        # Legendary gold trims (preview B, BOB 12-05: separate pieces): the gunmetal trim faces, lifted 0.012 off the
-        # piece along their normals, on the steel cell (= gold in Set_ClaudeV2_palette_gold.png)
-        gb = bmesh.new(); gb.from_mesh(me); gl = gb.loops.layers.uv.active
-        drop = [f for f in gb.faces if cell_of(sum(l[gl].uv.x for l in f.loops) / len(f.loops), N) != C['steel']]
-        bmesh.ops.delete(gb, geom=drop, context='FACES')
-        if gb.faces:
-            gb.normal_update()
-            for v in gb.verts:
-                v.co += v.normal * 0.012
-            gme = bpy.data.meshes.new(ob.name + '_Gold'); gb.to_mesh(gme)
-            gob = bpy.data.objects.new(ob.name + '_Gold', gme); gob.matrix_world = ob.matrix_world.copy()
-            bpy.context.scene.collection.objects.link(gob)
-            GOLD.setdefault(reg, []).append(gob)
-            report[gob.name] = dict(tris=sum(len(p.vertices) - 2 for p in gme.polygons), cells={'steel(gold)': len(gme.polygons)}, runes=[])
-        gb.free()
         report[ob.name] = dict(tris=sum(len(p.vertices) - 2 for p in me.polygons), cells=cnt, runes=runes)
         print(ob.name, report[ob.name])
 

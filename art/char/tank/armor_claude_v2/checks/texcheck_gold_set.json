@@ -1,0 +1,82 @@
+[
+ {
+  "file": "assets/char/tank/armor_claude_v2_gold\\Set_ClaudeV2_Mask_Full.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 64,
+  "height": 8,
+  "mode": "RGB",
+  "bytes": 141,
+  "alpha": "none"
+ },
+ {
+  "file": "assets/char/tank/armor_claude_v2_gold\\Set_ClaudeV2_Mask_Seams.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 64,
+  "height": 8,
+  "mode": "RGB",
+  "bytes": 114,
+  "alpha": "none"
+ },
+ {
+  "file": "assets/char/tank/armor_claude_v2_gold\\Set_ClaudeV2_emissive_mask.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 64,
+  "height": 8,
+  "mode": "RGB",
+  "bytes": 141,
+  "alpha": "none"
+ },
+ {
+  "file": "assets/char/tank/armor_claude_v2_gold\\Set_ClaudeV2_metalness.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 64,
+  "height": 8,
+  "mode": "RGB",
+  "bytes": 228,
+  "alpha": "none"
+ },
+ {
+  "file": "assets/char/tank/armor_claude_v2_gold\\Set_ClaudeV2_metalness_gold.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 64,
+  "height": 8,
+  "mode": "RGB",
+  "bytes": 227,
+  "alpha": "none"
+ },
+ {
+  "file": "assets/char/tank/armor_claude_v2_gold\\Set_ClaudeV2_palette.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 64,
+  "height": 8,
+  "mode": "RGB",
+  "bytes": 298,
+  "alpha": "none"
+ },
+ {
+  "file": "assets/char/tank/armor_claude_v2_gold\\Set_ClaudeV2_palette_gold.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 64,
+  "height": 8,
+  "mode": "RGB",
+  "bytes": 295,
+  "alpha": "none"
+ },
+ {
+  "file": "assets/char/tank/armor_claude_v2_gold\\Set_ClaudeV2_roughness.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 64,
+  "height": 8,
+  "mode": "RGB",
+  "bytes": 248,
+  "alpha": "none"
+ }
+]
