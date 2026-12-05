@@ -112,20 +112,27 @@ local VFXLibraryConfig = {
 	Meshes = WarriorFXConfig.Meshes,
 	MeshThickness = WarriorFXConfig.MeshThickness,
 
-	-- Library effects played on a class action's confirmed hits (src/client/VFX/Library/Bindings.luau).
-	-- Action = a Lua pattern on the action id. Empty = nothing in live combat changes.
-	-- Benchmark B goes here on the benchmark hero's heavy hit once that hero is picked, e.g.
-	-- { Class = "Tank", Action = "^TankSlam$", Effect = "EnergyImpact", Palette = "Void", Scale = 1 }
+	-- Library effects played on class actions (src/client/VFX/Library/Bindings.luau). Action = a Lua pattern
+	-- on the action id; On = "Strike" (default: the action goes Active, plays on a whiff too, under the
+	-- attacker) or "Hit" (each confirmed hit, at the hit). Empty = nothing in live combat changes.
 	Bindings = {
 		-- BENCHMARK B on Benchmark A (the Warrior in Stormguard, Orel 12-04: one VFX attached to the one
 		-- sample character). Skyfall's landing has no concept card of its own (it borrows WN2's hit), so the
 		-- impact adds to it without changing a picked card.
-		{ Class = "Warrior", Action = "^ClassWarriorSkyfall$", Effect = "EnergyImpact", Palette = "Storm", Scale = 1 },
+		{
+			Class = "Warrior",
+			Action = "^ClassWarriorSkyfall$",
+			Effect = "EnergyImpact",
+			On = "Strike", -- the landing, hit or whiff
+			Palette = "Storm",
+			Scale = 1,
+		},
 	} :: {
 		{
 			Class: string,
 			Action: string,
 			Effect: string,
+			On: string?,
 			Palette: string?,
 			Scale: number?,
 			Intensity: number?,
