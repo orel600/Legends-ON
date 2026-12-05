@@ -60,6 +60,8 @@ export type ArmorSet = {
 	-- The rig root Part's CFrame in the templates' import space (MAX: hips at the origin = identity).
 	RigOrigin: CFrame,
 	Build: Build?,
+	-- The grade ladder's piece groups (ArmorGradeConfig): group -> piece Models; unlisted = Epic.
+	Grades: { [string]: { string } }?,
 }
 
 local CAP_SCALE = Vector3.new(0.30, 0.40, 0.85)
@@ -76,6 +78,7 @@ local ArmorSetConfig = {
 	-- Build (palette / emissive ids, SurfaceTemplate, BoneHeads, Pieces from ARI's mounts.json).
 	BenchmarkWorn = {
 		Warrior = "StormguardV2",
+		Tank = "ClaudeV2", -- graded (ArmorGradeConfig.Classes.Tank): pieces per grade group
 	} :: { [string]: string },
 
 	Folder = "ArmorSets", -- under ServerStorage.Models
@@ -478,6 +481,292 @@ local ArmorSetConfig = {
 						Size = Vector3.new(0.9172, 1.0550, 1.5720),
 						Position = Vector3.new(1.2112, 1.4530, 0.1507),
 						Scale = 1.15, -- DANA A5: +15%, the silhouette anchor
+					},
+				},
+			},
+		},
+		-- Tank "ClaudeV2" (Benchmark A, ARI 12-05, art/tank-bench-a @ 0d8ed28; generated from
+		-- assets/char/tank/armor_claude_v2/Set_ClaudeV2_mounts.json): 20 pieces, 4,518 tris, void purple /
+		-- cyan, graded by ArmorGradeConfig (look B). Positions: rig space, wearer's left = -X, front = -Z,
+		-- the FBX bounding-box centres (the json's Position has X and Z negated, a 180 deg turn: Boot_L
+		-- sat at +X against its LeftFoot bone at -X). Helmet / Cloak: Size / Position from their FBX, mesh
+		-- ids pending (a piece with no MeshId is skipped, one note). Worn only while BenchmarkLook is on
+		-- for the Tank (BenchmarkLookConfig.Classes.Tank). Body: TankBody mesh 82592758485936, size
+		-- (3.9721, 5.75, 1.7441).
+		ClaudeV2 = {
+			Items = {
+				Bracers = {
+					{
+						Model = "Forearm_L",
+						Bone = "LeftLowerArm",
+					},
+					{
+						Model = "Forearm_R",
+						Bone = "RightLowerArm",
+					},
+				},
+				Boots = {
+					{
+						Model = "Boot_L",
+						Bone = "LeftFoot",
+					},
+					{
+						Model = "Boot_R",
+						Bone = "RightFoot",
+					},
+				},
+				Chest = {
+					{
+						Model = "Chest",
+						Bone = "UpperTorso",
+					},
+				},
+				Knees = {
+					{
+						Model = "Knee_L",
+						Bone = "LeftLowerLeg",
+					},
+					{
+						Model = "Knee_R",
+						Bone = "RightLowerLeg",
+					},
+				},
+				Shins = {
+					{
+						Model = "Shin_L",
+						Bone = "LeftLowerLeg",
+					},
+					{
+						Model = "Shin_R",
+						Bone = "RightLowerLeg",
+					},
+				},
+				Thighs = {
+					{
+						Model = "Thigh_L",
+						Bone = "LeftUpperLeg",
+					},
+					{
+						Model = "Thigh_R",
+						Bone = "RightUpperLeg",
+					},
+				},
+				Hips = {
+					{
+						Model = "Hip_L",
+						Bone = "LowerTorso",
+					},
+					{
+						Model = "Hip_R",
+						Bone = "LowerTorso",
+					},
+				},
+				Pauldrons = {
+					{
+						Model = "Shoulder_L",
+						Bone = "LeftUpperArm",
+					},
+					{
+						Model = "Shoulder_R",
+						Bone = "RightUpperArm",
+					},
+				},
+				ShoulderCaps = {
+					{
+						Model = "ShoulderCap_L",
+						Bone = "UpperTorso",
+						Follow = {
+							Torso = "UpperTorso",
+							Arm = "LeftUpperArm",
+							Scale = CAP_SCALE,
+						},
+					},
+					{
+						Model = "ShoulderCap_R",
+						Bone = "UpperTorso",
+						Follow = {
+							Torso = "UpperTorso",
+							Arm = "RightUpperArm",
+							Scale = CAP_SCALE,
+						},
+					},
+				},
+				Back = {
+					{
+						Model = "Back",
+						Bone = "UpperTorso",
+					},
+				},
+				Helmet = {
+					{
+						Model = "Helmet",
+						Bone = "Head",
+					},
+				},
+				Cloak = {
+					{
+						Model = "Cloak",
+						Bone = "UpperTorso",
+					},
+				},
+			},
+			Equip = {
+				"Bracers",
+				"Boots",
+				"Chest",
+				"Knees",
+				"Shins",
+				"Thighs",
+				"Hips",
+				"Pauldrons",
+				"ShoulderCaps",
+				"Back",
+				"Helmet",
+				"Cloak",
+			},
+			RigOrigin = CFrame.identity, -- the tank benchA rig at rest, hips at the origin (mounts json "frame")
+			-- look B groups (DANA grades-visual-ladder 7; ArmorGradeConfig): a piece in no group = Epic
+			Grades = {
+				Uncommon = { "Forearm_L", "Forearm_R", "Boot_L", "Boot_R" },
+				Rare = { "Chest", "Knee_L", "Knee_R", "Shin_L", "Shin_R" },
+				Epic = {
+					"Shoulder_L",
+					"Shoulder_R",
+					"ShoulderCap_L",
+					"ShoulderCap_R",
+					"Thigh_L",
+					"Thigh_R",
+					"Hip_L",
+					"Hip_R",
+					"Back",
+				},
+				Legendary = { "Helmet", "Cloak" }, -- (+ gold trim pieces when ARI adds them)
+			},
+			Build = {
+				ColorMap = "110747252430101", -- Set_ClaudeV2_palette.png
+				EmissiveMask = "95341626802385", -- Set_ClaudeV2_emissive_mask.png
+				EmissiveStrength = 3, -- the ClaudeV2 Surfaces template; grades scale it (0 / 0.5 / 1)
+				EmissiveTint = Color3.new(1, 1, 1),
+				SurfaceTemplate = "ClaudeV2",
+				FallbackColor = Color3.fromRGB(20, 18, 28),
+				BoneHeads = { -- Set_ClaudeV2_mounts.json BoneHeads
+					LowerTorso = Vector3.new(0.0000, 0.0000, 0.0000),
+					UpperTorso = Vector3.new(0.0000, 0.9200, 0.0000),
+					Head = Vector3.new(0.0000, 2.1275, 0.0000),
+					LeftUpperArm = Vector3.new(-1.0357, 1.8400, 0.0000),
+					LeftLowerArm = Vector3.new(-1.6071, 0.7475, 0.0357),
+					LeftHand = Vector3.new(-1.7500, -0.1150, 0.0000),
+					RightUpperArm = Vector3.new(1.0357, 1.8400, 0.0000),
+					RightLowerArm = Vector3.new(1.6071, 0.7475, 0.0357),
+					RightHand = Vector3.new(1.7500, -0.1150, 0.0000),
+					LeftUpperLeg = Vector3.new(-0.6071, 0.0000, 0.0000),
+					LeftLowerLeg = Vector3.new(-0.8571, -1.1500, -0.0357),
+					LeftFoot = Vector3.new(-0.9286, -2.3288, 0.0357),
+					RightUpperLeg = Vector3.new(0.6071, 0.0000, 0.0000),
+					RightLowerLeg = Vector3.new(0.8571, -1.1500, -0.0357),
+					RightFoot = Vector3.new(0.9286, -2.3288, 0.0357),
+				},
+				ScaleTune = 1,
+				Pieces = {
+					Forearm_L = {
+						MeshId = "135067475509934",
+						Size = Vector3.new(1.3187, 0.9251, 1.3778),
+						Position = Vector3.new(-1.6924, 0.3588, 0.1226),
+					},
+					Forearm_R = {
+						MeshId = "88771151346793",
+						Size = Vector3.new(1.3682, 0.9257, 1.3661),
+						Position = Vector3.new(1.6791, 0.3566, 0.1274),
+					},
+					Boot_L = {
+						MeshId = "111426635197835",
+						Size = Vector3.new(1.0213, 0.4026, 2.3174),
+						Position = Vector3.new(-1.0381, -2.4387, 0.0229),
+					},
+					Boot_R = {
+						MeshId = "126077140305571",
+						Size = Vector3.new(1.0213, 0.4026, 2.3174),
+						Position = Vector3.new(1.0381, -2.4387, 0.0229),
+					},
+					Chest = {
+						MeshId = "78243906522199",
+						Size = Vector3.new(2.2756, 1.7619, 1.7525),
+						Position = Vector3.new(-0.0046, 1.1720, -0.0761),
+					},
+					Knee_L = {
+						MeshId = "78650443053844",
+						Size = Vector3.new(1.1553, 0.5658, 0.6563),
+						Position = Vector3.new(-1.0043, -1.0337, -0.1966),
+					},
+					Knee_R = {
+						MeshId = "96934348380463",
+						Size = Vector3.new(1.1559, 0.5658, 0.6563),
+						Position = Vector3.new(1.0040, -1.0337, -0.1966),
+					},
+					Shin_L = {
+						MeshId = "129933356622693",
+						Size = Vector3.new(1.0406, 0.7996, 1.1177),
+						Position = Vector3.new(-0.8970, -2.0160, 0.1675),
+					},
+					Shin_R = {
+						MeshId = "85592641367268",
+						Size = Vector3.new(1.0320, 0.8049, 1.1096),
+						Position = Vector3.new(0.9043, -2.0167, 0.1635),
+					},
+					Thigh_L = {
+						MeshId = "124320336176857",
+						Size = Vector3.new(0.9711, 0.9126, 1.1036),
+						Position = Vector3.new(-0.8708, -0.4250, -0.1489),
+					},
+					Thigh_R = {
+						MeshId = "83235249194539",
+						Size = Vector3.new(0.9897, 0.8939, 1.1051),
+						Position = Vector3.new(0.8543, -0.4103, -0.1497),
+					},
+					Hip_L = {
+						MeshId = "72060937753089",
+						Size = Vector3.new(0.9259, 0.5963, 0.9559),
+						Position = Vector3.new(-0.5855, 0.2255, -0.2662),
+					},
+					Hip_R = {
+						MeshId = "133479217347665",
+						Size = Vector3.new(0.9209, 0.5963, 0.9613),
+						Position = Vector3.new(0.5835, 0.2255, -0.2687),
+					},
+					Shoulder_L = {
+						MeshId = "94500059894023",
+						Size = Vector3.new(1.4684, 1.8567, 1.8098),
+						Position = Vector3.new(-1.2605, 1.4555, 0.1819),
+					},
+					Shoulder_R = {
+						MeshId = "93741165442947",
+						Size = Vector3.new(1.4452, 1.8503, 1.7421),
+						Position = Vector3.new(1.2665, 1.4533, 0.1732),
+					},
+					ShoulderCap_L = {
+						MeshId = "134904403559908",
+						Size = Vector3.new(1.2571, 0.7851, 1.7816),
+						Position = Vector3.new(-1.1610, 2.0288, 0.1760),
+					},
+					ShoulderCap_R = {
+						MeshId = "78186163291081",
+						Size = Vector3.new(1.2249, 0.7658, 1.7228),
+						Position = Vector3.new(1.1616, 2.0293, 0.1763),
+					},
+					Back = {
+						MeshId = "112627604998729",
+						Size = Vector3.new(2.0692, 1.3641, 0.8658),
+						Position = Vector3.new(-0.0012, 1.2736, 0.8329),
+					},
+					Helmet = {
+						MeshId = "", -- round 3 upload pending
+						Size = Vector3.new(0.8514, 0.7347, 0.9150),
+						Position = Vector3.new(0.0000, 2.6940, 0.0037),
+					},
+					Cloak = {
+						MeshId = "", -- round 3 upload pending
+						Size = Vector3.new(1.8684, 2.4806, 0.4058),
+						Position = Vector3.new(0.0000, 0.6653, 1.2092),
 					},
 				},
 			},

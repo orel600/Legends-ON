@@ -145,34 +145,48 @@ local function rigRoot(visual: Model): BasePart?
 	return nil
 end
 
--- A piece's grade finish (ArmorGradeConfig): the mask template and glow it wears (no scaling: look B
+-- A piece's grade finish (ArmorGradeConfig): the finish it wears and its glow (no scaling: look B
 -- grows by piece count and finish).
-type PieceGrade = { surface: string?, emissive: number }
+type PieceGrade = { finish: ArmorGradeConfig.FinishSpec, emissive: number }
 
--- The grade's SurfaceAppearance (the class's Surfaces[Mask] template) on every MeshPart of a piece, its
--- glow at the set's EmissiveStrength x the grade's Emissive (0 = painted seams only).
+-- The grade's SurfaceAppearance on every MeshPart of a piece: the finish's template (ARI's Surfaces
+-- rbxmx), else its maps by id at runtime (refused on most servers: the set's base surface stays, one
+-- note); its glow at the set's EmissiveStrength x the grade's (0 = painted seams only).
 local function gradeSurface(piece: Instance, grade: PieceGrade, build: ArmorSetConfig.Build?)
-	local template = if grade.surface then HeroSurface.template(grade.surface) else nil
+	local finish = grade.finish
+	local template = HeroSurface.template(finish.Template)
+	local base = if build then build.EmissiveStrength else 1
 	local parts = piece:GetDescendants()
 	table.insert(parts, piece)
 	for _, part in parts do
 		if not part:IsA("MeshPart") then
 			continue
 		end
-		local current = part:FindFirstChildOfClass("SurfaceAppearance")
-		local base = if build then build.EmissiveStrength else 1
-		if current then
-			pcall(function()
-				base = (current :: any).EmissiveStrength
-			end)
-		end
-		local surface = current
+		local surface = part:FindFirstChildOfClass("SurfaceAppearance")
 		if template then
-			if current then
-				current:Destroy()
+			if surface then
+				surface:Destroy()
 			end
 			surface = template:Clone()
 			surface.Parent = part
+		elseif finish.ColorMap ~= "" then
+			local fresh = Instance.new("SurfaceAppearance")
+			local applied = pcall(function()
+				(fresh :: any).ColorMapContent = (Content :: any).fromUri(asId(finish.ColorMap))
+				if finish.EmissiveMask ~= "" then
+					(fresh :: any).EmissiveMaskContent = (Content :: any).fromUri(asId(finish.EmissiveMask))
+				end
+			end)
+			if applied then
+				if surface then
+					surface:Destroy()
+				end
+				surface = fresh
+				fresh.Parent = part
+			else
+				fresh:Destroy()
+				note(`finish template "{finish.Template}" missing and runtime maps refused (base surface kept)`)
+			end
 		end
 		if surface then
 			pcall(function()
@@ -290,9 +304,13 @@ local function wornSet(kitName: string, _visual: Model): string?
 	return ArmorSetConfig.Worn[kitName]
 end
 
--- The grade ladder (ArmorGradeConfig) for a graded class: each gear slot's grade now, and a key that
--- changes whenever any of them does. nil = the class is not graded (its set as before).
-type GradePlan = { spec: ArmorGradeConfig.ClassGrades, slots: { [string]: ArmorGradeConfig.GradeId? }, key: string }
+-- The grade ladder (ArmorGradeConfig) for a graded class: what each gear slot shows now, and a key that
+-- changes whenever any of it does. nil = the class is not graded now (its set as before).
+type GradePlan = {
+	spec: ArmorGradeConfig.ClassGrades,
+	slots: { [string]: ArmorGradeConfig.SlotGrade? },
+	key: string,
+}
 local function gradePlan(character: Model, kitName: string): GradePlan?
 	if not ArmorGradeConfig.covers(kitName) then
 		return nil
@@ -301,18 +319,20 @@ local function gradePlan(character: Model, kitName: string): GradePlan?
 	local player = Players:GetPlayerFromCharacter(character)
 	local forge = if player then player:GetAttribute(ArmorGradeConfig.ForgeAttribute) else nil
 	local override = if RunService:IsStudio() then workspace:GetAttribute(ArmorGradeConfig.OverrideAttribute) else nil
-	local slots: { [string]: ArmorGradeConfig.GradeId? } = {}
+	local slots: { [string]: ArmorGradeConfig.SlotGrade? } = {}
 	local parts = {}
-	local all = table.clone(ArmorGradeConfig.LootOnlySlots)
-	table.insert(all, ArmorGradeConfig.BodySlot)
-	for _, slot in all do
+	local sparkles = false
+	for _, slot in ArmorGradeConfig.Slots do
 		local id = if player then player:GetAttribute(`Gear_{slot}`) else nil
 		local item = if type(id) == "string" and id ~= "" then GearConfig.Items[id] else nil
-		local grade = ArmorGradeConfig.slotGrade(slot, item :: any, forge, override)
-		slots[slot] = grade
-		table.insert(parts, `{slot}={grade or "-"}`)
+		local at = ArmorGradeConfig.slotGrade(slot, item :: any, forge, override)
+		slots[slot] = at
+		local grade = if at then at.grade else nil
+		table.insert(parts, `{slot}={grade or "-"}{if at and at.loot then "*" else ""}`)
 		character:SetAttribute(ArmorGradeConfig.GradeAttributePrefix .. slot, grade or "")
+		sparkles = sparkles or (grade ~= nil and ArmorGradeConfig.Grades[grade].Sparkles)
 	end
+	character:SetAttribute(ArmorGradeConfig.SparklesAttribute, sparkles)
 	return { spec = spec, slots = slots, key = table.concat(parts, ";") }
 end
 
@@ -339,20 +359,22 @@ function ArmorMount.attach(character: Model, kitName: string, visual: Model?)
 	local mounted = 0
 	for _, itemName in set.Equip do
 		local pieces: { ArmorSetConfig.Piece } = set.Items[itemName] or {}
-		-- graded: the item follows its slot's grade (none = not shown); each piece shows from its MinGrade,
-		-- in the grade's finish (mask template + glow)
-		local gradeId: ArmorGradeConfig.GradeId? = nil
+		-- graded: the item follows its slot (nothing in it = not shown); each piece shows by its group (a
+		-- loot helmet / cloak / shield always), in the grade's finish (template + glow)
+		local slot = ArmorGradeConfig.BodySlot
+		local at: ArmorGradeConfig.SlotGrade? = nil
 		local finish: PieceGrade? = nil
 		if plan then
-			gradeId = plan.slots[plan.spec.ItemSlots[itemName] or ArmorGradeConfig.BodySlot]
-			if not gradeId then
+			slot = plan.spec.ItemSlots[itemName] or ArmorGradeConfig.BodySlot
+			at = plan.slots[slot]
+			if not at then
 				continue
 			end
-			local grade = ArmorGradeConfig.Grades[gradeId]
-			finish = { surface = plan.spec.Surfaces[grade.Mask], emissive = grade.Emissive }
+			local grade = ArmorGradeConfig.Grades[at.grade]
+			finish = { finish = plan.spec.Finishes[grade.Mask], emissive = grade.EmissiveStrength }
 		end
 		for _, piece in pieces do
-			if plan and gradeId and not ArmorGradeConfig.shows(plan.spec, itemName, piece.Model, gradeId) then
+			if at and not ArmorGradeConfig.shows(ArmorGradeConfig.groupOf(set.Grades, piece.Model), slot, at) then
 				continue
 			end
 			if mountPiece(character, visual, folder, container, piece, set.RigOrigin, set.Build, finish) then
