@@ -602,7 +602,9 @@ local function perform(
 					QueryParams.world()
 				)
 				local sameRoom = startRoom == nil or ArenaService.isInRoom(startRoom, landing, 2)
-				if rise >= Escape.LatchMinRise and rise <= maxRise and not headroom and sameRoom then
+				-- (+ RiseEpsilon: a wall exactly LatchMaxRise up read 8.0000011 over a 0.2000011 floor, QUINN)
+				local eps = Escape.RiseEpsilon
+				if rise >= Escape.LatchMinRise - eps and rise <= maxRise + eps and not headroom and sameRoom then
 					return landing, rise, Vector3.new(probe.X, top, probe.Z)
 				end
 				return nil, 0, nil
@@ -629,7 +631,7 @@ local function perform(
 					if reached then
 						local rise = math.round(reached.Y - position.Y)
 						CombatLog.line(model, nil, actionId, 0, `latched a ledge {rise} up`)
-						MovementService.climbTo(model, reached, Escape.ClimbSeconds, token)
+						MovementService.climbTo(model, reached, Escape.ClimbSeconds, token, Escape.LatchSettleSeconds)
 					end
 				end,
 				nil,

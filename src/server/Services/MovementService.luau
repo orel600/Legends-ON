@@ -249,28 +249,62 @@ function MovementService.moveTo(
 end
 
 -- A short straight climb to `destination` (the caller already validated it, e.g. a ledge the
--- server found). Stops if `token` is no longer current.
-function MovementService.climbTo(model: Model, destination: Vector3, duration: number, token: number)
+-- server found). Stops if `token` is no longer current. The server owns the body for the climb and
+-- `settle` seconds after it (moveTo hands it back to the player before its onDone, so a climb chained
+-- there ran on the player's physics: QUINN 12-05, the root popped 0.7-0.9 over the top, then settled).
+-- While settling the root is never above `destination` (falling below it is left to physics).
+function MovementService.climbTo(model: Model, destination: Vector3, duration: number, token: number, settle: number?)
 	local start = model:GetPivot().Position
 	local facing = model:GetPivot().Rotation
-	MovementService.exempt(model, duration + Settings.ExemptGraceSeconds)
+	local hold = settle or 0
+	local root = getRoot(model)
+	local player = Players:GetPlayerFromCharacter(model)
+	local physical = root ~= nil and not root.Anchored
+	if player and physical and root then
+		pcall(function()
+			root:SetNetworkOwner(nil)
+		end)
+	end
+	MovementService.exempt(model, duration + hold + Settings.ExemptGraceSeconds)
 	local elapsed = 0
 	local connection: RBXScriptConnection
+	local function finish()
+		connection:Disconnect()
+		if player and physical and root and root.Parent then
+			pcall(function()
+				root:SetNetworkOwner(player)
+			end)
+		end
+		MovementService.exempt(model, Settings.ExemptGraceSeconds)
+	end
 	connection = RunService.Heartbeat:Connect(function(dt: number)
 		elapsed += dt
-		local alpha = if duration > 0 then math.clamp(elapsed / duration, 0, 1) else 1
 		if not ActionState.isCurrent(model, token) or model.Parent == nil then
-			connection:Disconnect()
+			finish()
 			return
 		end
-		model:PivotTo(facing + start:Lerp(destination, alpha))
-		local root = getRoot(model)
-		if root and not root.Anchored then
-			root.AssemblyLinearVelocity = Vector3.zero
+		if elapsed <= duration or duration <= 0 then
+			local alpha = if duration > 0 then math.clamp(elapsed / duration, 0, 1) else 1
+			model:PivotTo(facing + start:Lerp(destination, alpha))
+			if root and physical then
+				root.AssemblyLinearVelocity = Vector3.zero
+			end
+		elseif root and physical then
+			-- settling: clamp the root to the standing height, no upward speed
+			local pivot = model:GetPivot()
+			if pivot.Position.Y > destination.Y then
+				model:PivotTo(pivot - Vector3.yAxis * (pivot.Position.Y - destination.Y))
+			end
+			local v = root.AssemblyLinearVelocity
+			if v.Y > 0 then
+				root.AssemblyLinearVelocity = Vector3.new(v.X, 0, v.Z)
+			end
 		end
-		if alpha >= 1 then
-			connection:Disconnect()
-			MovementService.exempt(model, Settings.ExemptGraceSeconds)
+		if elapsed >= duration + hold then
+			if duration > 0 and elapsed - dt < duration then
+				model:PivotTo(facing + destination) -- (a long frame: still end exactly on the top)
+			end
+			finish()
 		end
 	end)
 end
