@@ -14,18 +14,26 @@ export type Kind = {
 	-- studs above the ground where the blob is gone (it fades and shrinks on the way up): a jump, a
 	-- flyer high in the air
 	MaxDrop: number,
-	-- 0..1: 1 = the full CoreTransparency / RimTransparency darkness, less = lighter
+	-- 0..1: 1 = the full Soft.Transparency darkness, less = lighter
 	Strength: number,
 }
 
 local GroundShadowConfig = {
 	Enabled = true,
 
-	CoreTransparency = 0.6, -- at the ground, full strength (same as the hero blob)
-	RimTransparency = 0.82,
-	RimScale = 1.42, -- rim diameter / core diameter (hero blob: 3.4 / 2.4)
-	-- studs above the hit point: keeps the disc above flat ground decor (grass patches sit ~0.1 up)
-	Lift = 0.12,
+	-- The look (client SoftShadow, Nir 5.12: one soft shadow instead of two hard discs). Also used by
+	-- HeroShadow.
+	Soft = {
+		-- T_Glow (assets/vfx/warrior/textures/T_Glow.png, already in the game): a white circle whose
+		-- alpha fades from the centre to nothing at the edge; tinted black it is a soft shadow.
+		Texture = "rbxassetid://92499677428140",
+		-- decal transparency at full strength (the centre is the darkest point, the edge fades out)
+		Transparency = 0.1, -- Asta 5.12: 0.35 nearly vanished on grass and lava from the phone camera
+		-- image diameter / the old hard core's diameter (Kinds sizes): the faded edge needs room
+		Scale = 1.6,
+		-- studs above the hit point: keeps the shadow above flat ground decor (grass patches ~0.1 up)
+		Lift = 0.12,
+	},
 	-- the blob also shrinks as it fades with height, down to this share of its size
 	HighShrink = 0.6,
 
@@ -70,7 +78,8 @@ local GroundShadowConfig = {
 		Npc = { Scale = 0.9, Min = 2.2, Max = 4, MaxDrop = 12, Strength = 0.9 },
 		Pet = { Scale = 0.9, Min = 1.2, Max = 4, MaxDrop = 12, Strength = 0.9 },
 		Critter = { Scale = 0.9, Min = 0.8, Max = 1.6, MaxDrop = 6, Strength = 0.8 },
-		Loot = { Scale = 1.1, Min = 1, Max = 3, MaxDrop = 8, Strength = 0.7 },
+		-- loot hovers and bobs: a long MaxDrop keeps that from fading it (Asta 5.12: 1.4 studs at 0.56 = barely seen)
+		Loot = { Scale = 1.2, Min = 2, Max = 3.5, MaxDrop = 40, Strength = 1 },
 	} :: { [string]: Kind },
 }
 
