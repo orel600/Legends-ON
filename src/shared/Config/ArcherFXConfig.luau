@@ -14,7 +14,7 @@ export type Segment = { From: number, Release: number, To: number }
 export type MeshDef = { Id: number, Center: Vector3 }
 
 local ArcherFXConfig = {
-	Enabled = true, -- on for QUINN's 1:1 gate on feat/archer-fx (off on main until it passes, MAX 12-05)
+	Enabled = true, -- QUINN 1:1 gate passed (a075c1d, 12-05): the starfall picks are on
 
 	-- Colourway (the archer set "Wildwatch"). ArmorColorway on the character, then on the player; Default
 	-- otherwise. The sample's palette in style B: hot = core = white, acc = the light blue.
