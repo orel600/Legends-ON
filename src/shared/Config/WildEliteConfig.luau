@@ -256,11 +256,11 @@ local WildEliteConfig = {
 				Walk = { Name = "GnarlhornWalk", Speed = 0.65 }, -- Meshy's walk is a brisk human walk: slowed
 				Roar = { Name = "GnarlhornRoar", Speed = 1 },
 			},
-			-- Clip name -> uploaded animation id (root pose already renamed). Uploaded 30.11 by Nir's account
-			-- RonRonNoa29 (Nir's yes): they play only in places owned by that account.
+			-- Clip name -> uploaded animation id. Uploaded 4.12 by Orel's team to the LegendsOn group (from ARI's
+			-- art/creatures/gnarlhorn KFS, root pose "Armature"), so they play in the group place.
 			AssetIds = {
-				GnarlhornWalk = 126029122216831,
-				GnarlhornRoar = 115293784600710,
+				GnarlhornWalk = 102749685723272,
+				GnarlhornRoar = 120639529211185,
 			} :: { [string]: number },
 			StudioClipsFolder = "BossClips", -- ReplicatedStorage.<this>: KeyframeSequences, Studio only
 			ClipRootName = "Armature", -- the clip files' root pose; renamed to the model's root part
