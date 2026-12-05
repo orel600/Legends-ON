@@ -268,6 +268,11 @@ local WildEliteConfig = {
 			PartWaitSeconds = 10,
 			BoneWaitTries = 40,
 			BoneWaitSeconds = 0.25,
+			-- While a clip plays: the Hips' translation is dropped and the lowest of these bones is kept at
+			-- its rest height (Asta 4.12: the 6.5x scale made the walk's hip bob fly 20-40 studs up)
+			GroundBones = { "LeftFoot", "RightFoot", "LeftToeBase", "RightToeBase" },
+			GroundLockMaxPortion = 0.35, -- of the body height, at most
+			ClipBlendSeconds = 0.2, -- an attack / the fall starting over a clip blends in this long
 			WalkMinSpeed = 1, -- studs per second of the body before the walk plays
 			AnimateMaxDistance = 150, -- studs from the camera; farther = no walk (phones)
 			UpdateSeconds = 0.15,

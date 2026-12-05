@@ -98,6 +98,8 @@ end
 local function roar(model: Model)
 	local current = model:GetAttribute(ROAR_ATTRIBUTE)
 	model:SetAttribute(ROAR_ATTRIBUTE, (if type(current) == "number" then current else 0) + 100)
+	-- 4.12: a client that adopts the model just after (Asta: the intro roar never played) still roars
+	model:SetAttribute(Cfg.RoarAtAttribute, workspace:GetServerTimeNow())
 end
 
 local function bossColor(model: Model): Color3
