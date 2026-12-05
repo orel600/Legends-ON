@@ -96,13 +96,14 @@ local SoundConfig = {
 			Cooldown = 0.08,
 			-- Our own whooshes (3.12): until they load, the library swing plays as before.
 			-- Feel pass 5.12 (Kat's layering, Nir yes): the whoosh measured ~8 dB LOUDER than the hit
-			-- (swing -18 dB vs impact -26 dB with their volumes). Halved (-6 dB): now ~2 dB under the impact.
+			-- (swing -18 dB vs impact -26 dB with their volumes). Halved (-6 dB); then Asta 3 (PR 274, assassin
+			-- stabs) still heard takes 1 and 3 level with the softer blade hits: -3 dB more on those two.
 			Variants = {
-				{ Name = "lo_swing_1", Volume = 0.25 },
+				{ Name = "lo_swing_1", Volume = 0.18 },
 				{ Name = "lo_swing_2", Volume = 0.135 }, -- 0.53x swing_1's loudness
-				{ Name = "lo_swing_3", Volume = 0.225 }, -- 0.89x (0.05 s of silence up front)
+				{ Name = "lo_swing_3", Volume = 0.16 }, -- 0.89x (0.05 s of silence up front)
 			},
-			CustomVolume = 0.25,
+			CustomVolume = 0.18,
 			CustomPitch = { 0.94, 1.08 },
 		},
 		Zap = { -- Stormrend: Thunder Lunge, Arc Cyclone
