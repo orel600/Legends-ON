@@ -231,28 +231,17 @@ function SettingsPanel.start()
 	end
 
 	-- Phones (phone audit 4.12): row buttons at least MinTapPx real px, so rows grow; the rows sit
-	-- in a scroll box and the panel never grows taller than the screen.
-	local buttonH = UiKit.minTap(ROW - 8)
-	local row = buttonH + 8
-	local stepW = UiKit.minTap(40)
-	local doneH = UiKit.minTap(42)
-	local TOP, BOTTOM = 52, doneH + 20
-
-	local function panelHeight(rows: number): number
-		local want = TOP + row * rows + BOTTOM
-		local camera = workspace.CurrentCamera
-		local scale = Settings.uiScale()
-		if not camera or scale <= 0 then
-			return want
-		end
-		local room = (camera.ViewportSize.Y - 70) / scale -- top bar + a margin
-		return math.min(want, math.max(TOP + row * 2 + BOTTOM, room))
-	end
+	-- in a scroll box and the panel never grows taller than the screen. Sizes depend on the screen fit
+	-- and the text-size setting, so layout() runs on every open and when either changes (they were
+	-- measured once at start, before the viewport was known: Asta 3, 5.12).
+	local TOP = 52
+	local rows = 5
+	local placers: { (m: { buttonH: number, row: number, stepW: number }) -> () } = {}
 
 	-- Named "Panel": HudVisibility looks for it.
 	local p = UiKit.window(
 		gui,
-		UDim2.fromOffset(WIDTH, panelHeight(5)),
+		UDim2.fromOffset(WIDTH, TOP + ROW * rows + 62),
 		UDim2.fromScale(0.5, 0.5),
 		Vector2.new(0.5, 0.5),
 		{ title = "Settings", onClose = SettingsPanel.close, gem = Theme.Sapphire, blur = true }
@@ -265,30 +254,48 @@ function SettingsPanel.start()
 	rowsBox.BackgroundTransparency = 1
 	rowsBox.BorderSizePixel = 0
 	rowsBox.Position = UDim2.fromOffset(0, TOP)
-	rowsBox.Size = UDim2.new(1, 0, 1, -(TOP + BOTTOM))
-	rowsBox.ScrollBarThickness = 4
+	rowsBox.ScrollBarThickness = 8
+	rowsBox.ScrollBarImageColor3 = Theme.Gold
 	rowsBox.ScrollingDirection = Enum.ScrollingDirection.Y
-	rowsBox.CanvasSize = UDim2.fromOffset(0, 4 + row * 5)
 	rowsBox.Parent = p
 
-	local function rowLabel(index: number, text: string): number
-		local y = 4 + (index - 1) * row
+	local function rowLabel(index: number, text: string): TextLabel
 		local label = UiKit.label(rowsBox, text, 18, Theme.BodyFont)
-		label.Size = UDim2.new(0.45, -16, 0, buttonH)
-		label.Position = UDim2.fromOffset(16, y)
 		label.TextXAlignment = Enum.TextXAlignment.Left
-		return y
+		table.insert(placers, function(m)
+			label.Size = UDim2.new(0.45, -16, 0, m.buttonH)
+			label.Position = UDim2.fromOffset(16, 4 + (index - 1) * m.row)
+		end)
+		return label
+	end
+
+	-- A right-aligned button in row `index`, `width` design px wide (nil = the stepper width).
+	local function rowButton(index: number, text: string, width: number?, fromRight: number?): TextButton
+		local b = button(rowsBox, text, UDim2.new(), UDim2.new())
+		table.insert(placers, function(m)
+			local w = width or m.stepW
+			local right = fromRight or 0
+			b.Size = UDim2.fromOffset(w, m.buttonH)
+			b.Position = UDim2.new(1, -16 - right - w, 0, 4 + (index - 1) * m.row)
+		end)
+		return b
 	end
 
 	-- A 0-10 stepper: [-] value [+]
 	local function stepper(index: number, text: string, key: string)
-		local y = rowLabel(index, text)
+		rowLabel(index, text)
 		local value = UiKit.label(rowsBox, "", 20)
-		value.Size = UDim2.fromOffset(60, buttonH)
-		value.Position = UDim2.new(1, -16 - stepW - 60, 0, y)
-		local minus =
-			button(rowsBox, "-", UDim2.fromOffset(stepW, buttonH), UDim2.new(1, -16 - stepW - 60 - stepW, 0, y))
-		local plus = button(rowsBox, "+", UDim2.fromOffset(stepW, buttonH), UDim2.new(1, -16 - stepW, 0, y))
+		local minus = button(rowsBox, "-", UDim2.new(), UDim2.new())
+		local plus = button(rowsBox, "+", UDim2.new(), UDim2.new())
+		table.insert(placers, function(m)
+			local y = 4 + (index - 1) * m.row
+			value.Size = UDim2.fromOffset(60, m.buttonH)
+			value.Position = UDim2.new(1, -16 - m.stepW - 60, 0, y)
+			minus.Size = UDim2.fromOffset(m.stepW, m.buttonH)
+			minus.Position = UDim2.new(1, -16 - m.stepW - 60 - m.stepW, 0, y)
+			plus.Size = UDim2.fromOffset(m.stepW, m.buttonH)
+			plus.Position = UDim2.new(1, -16 - m.stepW, 0, y)
+		end)
 		local function show()
 			local level = (Settings.get() :: any)[key]
 			value.Text = if level == 0 then "Off" else tostring(level)
@@ -310,8 +317,8 @@ function SettingsPanel.start()
 
 	-- Camera shake: one toggle button.
 	do
-		local y = rowLabel(3, "Camera shake")
-		local toggle = button(rowsBox, "", UDim2.fromOffset(140, buttonH), UDim2.new(1, -16 - 140, 0, y))
+		rowLabel(3, "Camera shake")
+		local toggle = rowButton(3, "", 140)
 		local function show()
 			local on = Settings.get().Shake
 			toggle.Text = if on then "On" else "Off"
@@ -326,8 +333,8 @@ function SettingsPanel.start()
 
 	-- UI size: cycles Small / Normal / Large.
 	do
-		local y = rowLabel(4, "Screen text size")
-		local cycle = button(rowsBox, "", UDim2.fromOffset(140, buttonH), UDim2.new(1, -16 - 140, 0, y))
+		rowLabel(4, "Screen text size")
+		local cycle = rowButton(4, "", 140)
 		local function show()
 			cycle.Text = Settings.get().UiSize
 		end
@@ -340,25 +347,49 @@ function SettingsPanel.start()
 	end
 
 	do
-		local y = rowLabel(5, "Controls")
-		local show = button(rowsBox, "Show", UDim2.fromOffset(140, buttonH), UDim2.new(1, -16 - 140, 0, y))
+		rowLabel(5, "Controls")
+		local show = rowButton(5, "Show", 140)
 		show.Activated:Connect(function()
 			SettingsPanel.close()
 			ControlsHints.show()
 		end)
 	end
 
+	local done = button(p, "Done", UDim2.new(), UDim2.new())
+	UiKit.style(done, "Gold")
+	done.Activated:Connect(SettingsPanel.close)
+
+	local function layout()
+		local m = { buttonH = UiKit.minTap(ROW - 8), row = 0, stepW = UiKit.minTap(40) }
+		m.row = m.buttonH + 8
+		local doneH = UiKit.minTap(42)
+		local bottom = doneH + 20
+		for _, place in placers do
+			place(m)
+		end
+		done.Size = UDim2.fromOffset(160, doneH)
+		done.Position = UDim2.new(0.5, -80, 1, -12 - doneH)
+		local canvas = 4 + m.row * rows
+		local want = TOP + canvas + bottom
+		local camera = workspace.CurrentCamera
+		local scale = Settings.uiScale()
+		local height = want
+		if camera and scale > 0 and camera.ViewportSize.Y > 100 then
+			local room = (camera.ViewportSize.Y - 70) / scale -- top bar + a margin
+			height = math.min(want, math.max(TOP + m.row * 2 + bottom, room))
+		end
+		p.Size = UDim2.fromOffset(WIDTH, height)
+		rowsBox.Size = UDim2.new(1, 0, 1, -(TOP + bottom))
+		rowsBox.CanvasSize = UDim2.fromOffset(0, canvas)
+	end
+
 	-- A sixth row that exists only where the server allows it (StartOverConfig: Studio, or the
 	-- owner's own game): it erases this player's save, for the weekly fresh-eyes session. Hidden
 	-- for everyone else, and the server refuses the remote anyway.
 	do
-		local y = 4 + 5 * row
-		local label = UiKit.label(rowsBox, "Fresh save", 18, Theme.BodyFont)
-		label.Size = UDim2.new(0.45, -16, 0, buttonH)
-		label.Position = UDim2.fromOffset(16, y)
-		label.TextXAlignment = Enum.TextXAlignment.Left
+		local label = rowLabel(6, "Fresh save")
 		label.Visible = false
-		local reset = button(rowsBox, "Start over", UDim2.fromOffset(140, buttonH), UDim2.new(1, -16 - 140, 0, y))
+		local reset = rowButton(6, "Start over", 140)
 		UiKit.style(reset, "Danger") -- Nir's button styles (UiKit.style), not a hand-set colour
 		reset.TextSize = 16
 		reset.Visible = false
@@ -369,16 +400,32 @@ function SettingsPanel.start()
 		StartOver.onAvailable(function(allowed: boolean)
 			label.Visible = allowed
 			reset.Visible = allowed
-			-- The panel grows by one row, so the Done button (anchored to the bottom) moves with it.
-			local rows = if allowed then 6 else 5
-			p.Size = UDim2.fromOffset(WIDTH, panelHeight(rows))
-			rowsBox.CanvasSize = UDim2.fromOffset(0, 4 + row * rows)
+			rows = if allowed then 6 else 5
+			layout()
 		end)
 	end
 
-	local done = button(p, "Done", UDim2.fromOffset(160, doneH), UDim2.new(0.5, -80, 1, -12 - doneH))
-	UiKit.style(done, "Gold")
-	done.Activated:Connect(SettingsPanel.close)
+	layout()
+	p:GetPropertyChangedSignal("Visible"):Connect(function()
+		if p.Visible then
+			layout()
+			rowsBox.CanvasPosition = Vector2.zero -- always open at the top
+		end
+	end)
+	-- Only when the fit really changed (a volume tap also fires `changed`, mid-press: moving the
+	-- buttons then would fight ButtonFeel's squish).
+	local lastScale = Settings.uiScale()
+	Settings.changed:Connect(function()
+		local scale = Settings.uiScale()
+		if scale ~= lastScale then
+			lastScale = scale
+			layout()
+		end
+	end)
+	local camera = workspace.CurrentCamera
+	if camera then
+		camera:GetPropertyChangedSignal("ViewportSize"):Connect(layout)
+	end
 end
 
 return SettingsPanel

@@ -158,7 +158,7 @@ function LegendsBook.start()
 	local render: () -> ()
 
 	for index, page in BookConfig.Pages do
-		local tab = button(tabs, page.Name, UDim2.new(1, -6, 0, UiKit.minTap(48)), UDim2.new())
+		local tab = button(tabs, page.Name, UDim2.new(1, -6, 0, 48), UDim2.new())
 		tab.LayoutOrder = index
 		tab.TextSize = 16
 		tab.TextWrapped = true
@@ -168,6 +168,19 @@ function LegendsBook.start()
 		end)
 		tabButtons[index] = tab
 	end
+	-- Phone-sized tabs (UiKit.minTap) depend on the screen fit: sized on every open, not at start.
+	local function sizeTabs()
+		local h = UiKit.minTap(48)
+		for _, tab in tabButtons do
+			tab.Size = UDim2.new(1, -6, 0, h)
+		end
+	end
+	sizeTabs()
+	panel:GetPropertyChangedSignal("Visible"):Connect(function()
+		if panel.Visible then
+			sizeTabs()
+		end
+	end)
 
 	render = function()
 		local found = parseFound(player:GetAttribute(BookConfig.Attribute))
