@@ -394,6 +394,12 @@ function XpBar.start()
 	-- is on screen the card waits for it (at most 30 s); the XP bar itself still fills at once.
 	-- Asta R4: also the "CHAPTER 1 COMPLETE" banner (any story card on screen, or queued: Busy).
 	local function storyLineShown(): boolean
+		-- 5.12 go-live audit (npa-21): a lore / waystone card hid LEVEL UP. Wait for it to close too.
+		local discovery = gui.Parent and gui.Parent:FindFirstChild("DiscoveryCard")
+		local open = discovery and discovery:FindFirstChild("Card", true)
+		if open and open:IsA("GuiObject") and open.Visible then
+			return true
+		end
 		local storyGui = gui.Parent and gui.Parent:FindFirstChild("StoryCard")
 		if not storyGui then
 			return false
