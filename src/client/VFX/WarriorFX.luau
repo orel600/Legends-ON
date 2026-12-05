@@ -1348,6 +1348,18 @@ local function onStrike(character: Model, actionId: string)
 		prestarted[character] = nil
 		pre.sync.hitClock = os.clock()
 		flipped = true
+		if flipName and flipRoot and flipRoot:IsA("BasePart") and benchCombo(actionId) then
+			-- (the benchmark's crescent also draws on the windup-started path, not only the cold start)
+			local atP, feetP, lookP = flipAnchor(character, flipName, flipRoot)
+			Layers.crescent(WB_CUTS[flipName] or 1, {
+				feet = feetP,
+				look = lookP,
+				impactAt = atP,
+				timeScale = timeScale(),
+				mirrored = Flipbook.goesLeft(flipRoot.Position, flipRoot.Position + lookP * 5),
+				isLocal = local_,
+			})
+		end
 	elseif flipName and flipRoot and flipRoot:IsA("BasePart") then
 		if pre then -- another action's sheet still waiting for its hit: never two sheets (or takes)
 			prestarted[character] = nil
