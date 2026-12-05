@@ -30,7 +30,7 @@ local ContactShadowConfig = {
 	-- Part name -> kind. Only these get a patch, and only where their bottom touches the ground.
 	Names = {
 		Trunk = "Tree",
-		Stump = "Tree",
+		-- (no Stump: a gather tree's stump stays after a chop and its patch looked like the tree was still there)
 		Rock = "Rock",
 		RockChunk = "Rock",
 		Crag = "Rock",
@@ -69,7 +69,7 @@ local ContactShadowConfig = {
 	Kinds = {
 		Tree = { Spread = 1.4, Scale = 2.4, Transparency = 0.3, MaxFootprint = 12 },
 		Rock = { Spread = 1.2, Scale = 1.3, Transparency = 0.35, MaxFootprint = 30 },
-		Wall = { Spread = 1.6, Scale = 1, Transparency = 0.3, MaxFootprint = 400 },
+		Wall = { Spread = 1.6, Scale = 1, Transparency = 0.18, MaxFootprint = 400 }, -- Asta 5.12: 0.3 was only 4-6% darker
 		Prop = { Spread = 0.7, Scale = 1.2, Transparency = 0.4, MaxFootprint = 12 },
 	} :: { [string]: Kind },
 
