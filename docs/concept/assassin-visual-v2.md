@@ -1,0 +1,112 @@
+# Assassin: מפרט מראה v2 (אותו תקן, אותו סולם)
+
+**למי:** MAX, ARI, BOB ו-QUINN. ההסבר בעברית, והוראות הבנייה והבדיקה באנגלית.
+**מבוסס על:** `docs/art/art-direction.md`, `docs/concept/grades-visual-ladder.md` (התצוגה B, 1:1), `tank/archer/mage-visual-v2.md`, `AssassinFXConfig` (colourway crimson), `art/char/assassin/armor_nightfang/README.md`, `docs/concept/armor-tiers-mapping.md` (ההכרעה מ-2.12 על המסכה), `docs/concept/picks-final.md`.
+**מה לא משתנה (הבחירות):** AS1-AS7 כולם C. פגיון C. סט crimson. סגנון אנימה C. ההערה של ניר: כל שלושת הסגנונות כהים מדי בטלפון.
+**תור:** אחרי המכשף.
+
+---
+
+## 1. הכיוון במשפט אחד
+
+**"להב בחושך, עם קצה לבן."** המתנקשת צרה, חדה ואסימטרית (משולשים הפוכים). עור כהה, בד ארגמן מוצק, וקווים לבנים דקים שזוהרים על הקצוות. **אדום אף פעם לא זוהר** (art-direction 4.2), ולכן הזוהר לבן. ומכיוון שניר אמר שזה כהה מדי בטלפון, כל השכבות מורמות שלב אחד מהסט הנוכחי.
+
+## 2. שלוש אפשרויות שבדקתי (brainstorming)
+
+| | אפשרות | יתרון | חיסרון |
+|---|---|---|---|
+| **A (ההמלצה)** | עור כהה מורם, ארגמן מוצק כפס ביניים, זוהר לבן #F2F4FF, תאורת קצה לבנה | עונה להערה של ניר. אדום מוצק כמו בכלל. שונה מכל השאר (אף אחד אחר לא אדום) | צריך להוציא את פסי התכלת של Nightfang |
+| B | Nightfang כמו שנבנה (כמעט שחור, פסי תכלת) | אפס עבודה | כהה מדי בטלפון (ניר), והתכלת הוא של הלוחם |
+| C | ארגמן זוהר | הכי בולט | אדום זוהר נראה ורוד-קרם על דשא (QUINN 3.12). כבר נפסל פעמיים, בבנצ'מרק ובכתפייה של הלוחם |
+
+**ההמלצה: A.**
+
+## 3. חלוקת צבעים ובהירות
+
+| שכבה | חלק מהגוף | צבע | הערה |
+|---|---|---|---|
+| כהה | 55-65% | עור #2A2228 (מורם מכמעט-שחור), #1E1A20 (בגד תחתון) | מעט פחות מהשאר, בגלל ההערה של ניר |
+| ביניים | 25-35% | ארגמן #8A1424 (צעיף, כרך, ריפוד הכתפייה), פלדה #5A5E68 (קצוות), עור הפנים | ארגמן מט, roughness 0.6 |
+| זוהר | מתחת ל-8% | קווים לבנים #F2F4FF | הליבה הלבנה של המתקפות (`crimson.Core`) |
+| אקסנט | מתחת ל-3% | ארגמן בהיר #FF1A2E על להבי הפגיונות בלבד, מוצק | אותו hex כמו `crimson.Main` |
+
+סה"כ: ארגמן, פלדה ולבן. **אין תכלת, אין סגול, ואין אדום זוהר.**
+
+## 4. צללית ועוגן, ומה קורה למסכה
+
+- **העוגן:** הכתפייה הימנית הנועזת (גדולה, מתרחבת, פלדה על ארגמן) והפגיונות. **אחד משניהם תמיד נראה**, גם כשקסדה משלל מסתירה את המסכה.
+- **המסכה:** חצי מסכה על הפנים התחתונות, במשבצת הקסדה, ב-Legendary. **לפי ההכרעה מ-2.12, אין חריג לסט: קסדה משלל מנצחת את המסכה.** לכן הקריאה של המתנקשת לא נשענת עליה.
+- **הצעיף:** פס ארגמן שנגרר מהצוואר לגב, במשבצת הגלימה. גלימה משלל מחליפה גם אותו.
+- **מה שאף פריט שלל לא מכסה:** הכתפייה הימנית (Epic, שריון גוף, אלא אם נמצא חלק כתף משלל, ואז הוא בצבעי הסט שלה ממילא) והפגיונות ביד. **כלומר, גם עם קסדה וגלימה משלל, מתנקשת Legendary עדיין נראית כמו מתנקשת.**
+- **רוחב:** 2.6-2.8, צר. כתפייה שמאלית קטנה, ימנית גדולה.
+
+## 5. מה זוהר ומה מוצק
+
+| זוהר (emissive mask, לא Neon) | מוצק |
+|---|---|
+| קווים לבנים דקים על המגנים, הרתמה וקצה הכתפייה (במקום פסי התכלת והטבעת) | כל הארגמן, כולל הצעיף והלהבים |
+| קצה לבן דק על המסכה (Legendary) | העור, הפלדה, הפנים |
+
+## 5א. הסולם
+
+לפי `grades-visual-ladder.md` (התצוגה B, 1:1), המסמך הזה הוא **Legendary**. בלי הקטנה:
+- **Common:** הגוף עם הבגד התחתון. הפגיונות ביד.
+- **Uncommon:** + מגני זרוע ומגפיים.
+- **Rare:** + רתמה (חזה), שוקיים וכרך, והקווים צבועים.
+- **Epic:** הסט המלא (שתי הכתפיות, כולל הימנית הנועזת), והקווים זוהרים בחצי עוצמה. **כאן העוגן נכנס.**
+- **Legendary:** + מסכה (משבצת הקסדה) וצעיף (משבצת הגלימה), עיטורי זהב דקים, עוצמה מלאה, והניצוצות.
+
+**אין מגן**, כי יש פגיון בכל יד. מגן שנופל למתנקשת נותן רק נתונים.
+
+---
+
+## 6. Build notes (English)
+
+### ARI (art): retint and lift Nightfang, grade-ready
+1. **Lift and retint Nightfang** (Bracers, Boots, Wrap, Pad_L, Pad_R, PadGlow_R, Harness, Greaves, Mask, Scarf, BracerGlow, HarnessGlow): leather #2A2228 (was near-black), rough 0.75. Steel edges #5A5E68, metal 0.8, rough 0.35. Crimson #8A1424, rough 0.6, **never in the emissive mask**.
+2. **Glow:** replace every cyan strip and the PadGlow_R cyan ring with thin #F2F4FF lines (BracerGlow, HarnessGlow, the pad edge). Lines, never panels. Keep a steel gap between any white line and the crimson (the Warrior pauldron-band lesson).
+3. **Body map:** undersuit #1E1A20. No bare skin except the face and hands. The baked skirt flaps stay; retint them to #2A2228.
+4. **Dagger C (Twin Hooks):** blade #FF1A2E solid with a thin white edge line (emissive), grip #2A2228. No purple.
+5. **Right pauldron = anchor** (as rebuilt for 2.12): keep it bold and flared. It enters at Epic.
+6. **Grade groups (B 1:1, no scaling):** Uncommon = Bracers + Boots; Rare = Harness + Greaves + Wrap; Epic = Pad_L + Pad_R (+ its white edge); Legendary = Mask (helmet slot, lower face only, eyes clear) + Scarf (cloak slot) + gold trims (#E0A040 solid metal, under 3%). `Mask_Seams` (Epic) and `Mask_Full` (Legendary, incl. the mask edge). Each piece looks finished alone. No shield.
+7. Budgets: set 3,000 tris (Nightfang is 1,808 today).
+
+### BOB (code/config)
+1. `HeroRimConfig.ByClass.Assassin`: white `{ Color = #F2F4FF, Brightness = 3, Side = 1 }`, `{ Color = #F2F4FF, Brightness = 1.8, Side = -1, LowDrop = true }`. White rims lift the dark hero on a phone (Nir) without red light on grass. Behind `BenchmarkLook` first.
+2. `ArmorSetConfig`: Nightfang (lifted) as `BenchmarkWorn.Assassin`; grade groups per the ladder.
+3. Loot rule unchanged (2.12): a loot helmet wins over the Mask, and a loot cloak wins over the Scarf. No set exception.
+4. Set sparkles (Legendary only): at most 8/s, white, off at graphics 1-3.
+
+---
+
+## 7. QUINN checklist (in-game, BEFORE next to AFTER)
+
+**Shots:** (1) idle and run, town grass, gameplay camera, **on the phone tier** (Nir's note); (2) the same in the arena; (3) AS1 Stab x4; (4) AS7 Death Mark x1 plus 0.25x; (5) AS5 Shadow Step and AS4 Latch at 0.25x; (6) front close-up; (7) VfxLibTier 1-3; (8) `ArmorGradeOverride` Common..Legendary; (9) Legendary with a loot helmet AND a loot cloak equipped.
+
+| # | Check | Pass when | Fix if it fails |
+|---|---|---|---|
+| SV1.1 | Anchor | Right pauldron (Epic+) and the daggers read in a still at about 150 px | Pad_R x1.1 |
+| SV1.2 | Survives loot | With a loot helmet and a loot cloak, the hero still reads as the Assassin (pauldron + daggers) | Pad_R bolder; dagger edge line brighter one step |
+| SV1.3 | Not too dark (Nir) | On the phone tier in town, the body shows two values (leather vs crimson), not one black shape | Leather #2A2228 -> #352B32 |
+| SV1.4 | Value bands | Dark 55-65%, mid 25-35%, glow under 8% | Crimson areas larger |
+| SV1.5 | No bare skin | Only the face and hands | Undersuit on the body map |
+| SV1.6 | Face | Eyes and brows readable, also with the Legendary mask (lower face only) | Mask lower; eye whites at least 6 px |
+| SV1.7 | Deformation | No pad, scarf or skirt-flap clipping in Shadow Step, Latch and the stab chain, at 0.25x | Pivot from the joint |
+| SV2.1 | Hues | Leather, crimson, steel, white. **No cyan, no purple** | Name the piece and retint it |
+| SV2.2 | Red solid | No red or pink glow anywhere, blades included | Out of the emissive mask |
+| SV2.3 | Seams | Thin white lines with a steel gap from the crimson; no panels | Emissive down one step; widen the gap |
+| SV3.1 | Town rim | White edge visible against the grass | Rim brightness up one step |
+| SV3.2 | Arena rim | White edge all around in the dark arena | Left rim 1.8 -> 2.4 |
+| SV3.3 | Smoke (AS3) | The hero's outline reappears within 0.15 s after the smoke peak (art-direction 9) | AS3 smoke opacity down |
+| SV3.4 | Grades | G1-G8 from grades-visual-ladder.md pass for the Assassin | Per the G line |
+| SV3.5 | Budgets | Set under 3,000 tris; hero under 12,500; 60 fps on PC, no drop at tier 1 | ARI decimates the heaviest piece |
+
+**Must-pass four:** SV1.2, SV1.3, SV2.2, SV3.1.
+
+---
+
+## Self-check (DANA)
+
+1. **Does it answer the ask?** Yes: the crimson set, Dagger C, the AS picks kept, the ladder 1:1, and the Nightfang mask question answered: the mask is not what holds the read. The pauldron and the daggers are, and no loot piece covers both.
+2. **What's missing?** I haven't seen the Assassin in game with Nightfang (never imported). Colours are from the configs and ARI's README. A QUINN BEFORE take, on the phone tier, comes first.
+3. **Risk:** (a) The anchor only arrives at Epic, so a Common or Uncommon Assassin reads only by the daggers and its narrow outline (G1 and SV1.1 watch this). (b) Lifting the leather can make it look brown on a phone; if so, lift toward grey (#33303A), not brown.
