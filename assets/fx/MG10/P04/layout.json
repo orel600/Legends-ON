@@ -13,35 +13,63 @@
   ],
   "Fps": 30,
   "Layers": {
-   "caster": {
+   "caster_side": {
     "Sheets": [
-     "MG10_caster_0.png",
-     "MG10_caster_1.png",
-     "MG10_caster_2.png",
-     "MG10_caster_3.png",
-     "MG10_caster_4.png",
-     "MG10_caster_5.png"
+     "MG10_caster_side_0.png",
+     "MG10_caster_side_1.png",
+     "MG10_caster_side_2.png",
+     "MG10_caster_side_3.png"
     ],
     "Crop": [
-     182,
-     40,
-     628,
-     536
+     233,
+     86,
+     568,
+     379
     ],
-    "Scale": 0.3982,
-    "CellW": 250,
-    "CellH": 213,
+    "Scale": 0.4494,
+    "CellW": 255,
+    "CellH": 170,
     "Cols": 4,
-    "PerSheet": 16,
+    "PerSheet": 24,
     "FirstFrame": 0,
     "Frames": 81,
     "TouchesEdge": false,
+    "View": "side",
+    "Part": "caster",
     "AnchorPx": [
-     105.69,
-     176.59
+     97.73,
+     174.05
     ],
-    "StudsPerPx": 0.06894,
-    "Depth": 20
+    "StudsPerPx": 0.06305,
+    "Depth": 0
+   },
+   "caster_ground": {
+    "Sheets": [
+     "MG10_caster_ground_0.png",
+     "MG10_caster_ground_1.png"
+    ],
+    "Crop": [
+     377,
+     111,
+     222,
+     382
+    ],
+    "Scale": 0.7537,
+    "CellW": 167,
+    "CellH": 287,
+    "Cols": 6,
+    "PerSheet": 18,
+    "FirstFrame": 42,
+    "Frames": 36,
+    "TouchesEdge": false,
+    "View": "ground",
+    "Part": "caster",
+    "AnchorPx": [
+     82.91,
+     355.75
+    ],
+    "StudsPerPx": 0.02211,
+    "Depth": 0
    }
   },
   "Invert": [],

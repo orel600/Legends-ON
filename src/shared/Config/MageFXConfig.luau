@@ -70,7 +70,8 @@ local MageFXConfig = {
 	-- tall, the R15 hero ~5.2 studs).
 	StudsScale = 0.95,
 	Panel = {
-		Brightness = 1.3, -- SurfaceGui brightness (the sample's neon reads as glowing)
+		Brightness = 2.5, -- SurfaceGui brightness: the sample's neon glows (QUINN 12-05: 1.3 read faint in daylight)
+		Stack = 2, -- copies of each picture layered per face (alpha builds up: 1 - (1 - a)^Stack)
 		BlendPower = 1, -- side / back panels fade by cos^2 of the view angle to the power of this
 		GroundLift = 0.06, -- studs above the floor
 		GroundFlipX = false, -- QA: if the floor rings show mirrored, flip here (no re-render)

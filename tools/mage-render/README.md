@@ -30,3 +30,10 @@ layer, and the game plays the frames (`src/client/VFX/MageFX.luau`, data in `Mag
 
 Known limits: the sheets are a picture of the 3D effect from behind the caster (the usual game view);
 from far off-axis cameras they read as that same picture. Other set colours tint the frost sheets.
+
+MG10 funny runes (a rare look of MG6): one recording per phrase,
+`MG10_PHRASE="<text>" MG_STYLE=C node render.cjs <preview dir> <node_modules> <renders>/<Pnn> MG10`
+(views side + top), then `python3 gen_mg10.py <renders> <repo root>` packs `assets/fx/MG10/<Pnn>/` and writes
+`src/shared/Config/MageRunesData.luau` (ids from `art/import/mage-runes-ids.json`). MageRunesFX hands a
+phrase to MageFX as a look (MageFX.addLook), drawn on the same world panels; its smash lands on MG6's big hit.
+Studio QA: workspace attribute `MageRunesForce` = true (every MG6 cast) or 1-14 (that phrase).

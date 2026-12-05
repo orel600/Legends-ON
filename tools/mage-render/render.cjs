@@ -30,6 +30,14 @@ async function serve(p) {
     const f = rel.startsWith('/three/') ? path.join(NM, rel.replace('/three/', 'three/')) : path.join(DIR, rel);
     if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.fulfill({ status: 404, body: 'nf' });
     let body = fs.readFileSync(f);
+    if (rel === '/mage.js' && process.env.MG10_PHRASE) {
+      // MG10 funny runes (docs/concept/mg10-funny-runes.md): one clean phrase per render, the first volley only
+      let s = body.toString();
+      const rep = (a, b) => { if (!s.includes(a)) throw new Error('mage.js patch point missing: ' + a); s = s.replace(a, b) };
+      rep('ph = FUN[st]', 'ph = [window.__PHRASE, window.__PHRASE]');
+      rep('[[.3, 1.4, ph[0], 0], [1.65, 3.0, ph[1], 1]].forEach', '[[.3, 1.4, ph[0], 0]].forEach');
+      body = Buffer.from(s);
+    }
     if (rel === '/engine.js') {
       let s = body.toString();
       const rep = (a, b) => { if (!s.includes(a)) throw new Error('engine.js patch point missing: ' + a); s = s.replace(a, b) };
@@ -49,6 +57,7 @@ async function serve(p) {
   const p = await b.newPage({ viewport: { width: 960, height: 600 } });
   p.on('pageerror', (e) => console.log('E:', e.message));
   await serve(p);
+  if (process.env.MG10_PHRASE) await p.addInitScript((ph) => { window.__PHRASE = ph }, process.env.MG10_PHRASE);
   await p.goto('http://t.local/dev.html?c=mage&armour=1');
   await p.waitForFunction(() => document.title === 'ready', null, { timeout: 180000 });
   await p.evaluate(() => {
@@ -88,7 +97,7 @@ async function serve(p) {
       if (window.__view) { const v = window.__view; A.cam.setViewOffset(v[0], v[1], v[2], v[3], cv.width, cv.height) } else A.cam.clearViewOffset();
       const pm = A.cam.updateProjectionMatrix.bind(A.cam);
       A.cam.updateProjectionMatrix = () => { A.cam.fov = window.__fovOverride; pm() };
-      E.renderCard(id, 'A', t, ctx);
+      E.renderCard(id, window.__STYLE || 'A', t, ctx);
       A.cam.updateProjectionMatrix = pm;
       return cv.toDataURL('image/png');
     };
@@ -102,8 +111,10 @@ async function serve(p) {
     window.__depth = (a) => { const v = new T.Vector3(a[0], a[1], a[2]); return v.sub(window.__eye).dot(window.__dir) };
   });
 
+  // MG_STYLE: the sample style to draw (default A; MG10 is C, picks-final)
+  await p.evaluate((st) => { window.__STYLE = st }, process.env.MG_STYLE || 'A');
   const L = await p.evaluate(() => Object.fromEntries(Object.entries(window.CLS.MOVES).map(([k, v]) => [k, [v.L, window.CLS.HITS[k]]])));
-  const ids = WHICH === 'all' ? Object.keys(JOBS.moves) : WHICH.split(',');
+  const ids = WHICH === 'all' ? Object.keys(JOBS.moves).filter((k) => k !== 'MG10') : WHICH.split(',');
   const R = 300, FLOOR = 0.35;
   for (const id of ids) {
     const job = JOBS.moves[id]; const t0 = Date.now();
@@ -117,9 +128,10 @@ async function serve(p) {
       back: { dir: f, up, focus, near: R - 30, far: R + 30 },
       top: { dir: [0, -1, 0], up: f, focus: at(mid, 0), near: R - FLOOR, far: R + 5 },
     };
-    const len = L[id][0] + TAIL, n = Math.ceil(len * FPS);
+    const len = (job.until || L[id][0]) + TAIL, n = Math.ceil(len * FPS);
     const meta = { id, L: L[id][0], hits: L[id][1], fps: FPS, frames: n, size: [960, 600], job, views: {}, post: [] };
     for (const [vname, view] of Object.entries(VIEWS)) {
+      if (job.views && !job.views.includes(vname)) continue;
       await p.evaluate(([id, view]) => window.__setup(id, view), [id, view]);
       // back: the caster / target split by depth ahead (camera planes); side / top are split in pack.py
       let layers = [[vname, view.near, view.far]];

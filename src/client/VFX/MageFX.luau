@@ -16,8 +16,8 @@
 -- An interrupted cast (stun, freeze, death...) ends at once and puts the body back.
 -- Driven by the server's CombatEvents; nothing is sent. Client only, cosmetic.
 --
--- MG6 hook (BOB's MG10 funny runes): MageFX.addLook("MG6", look). A look runs at the cast and may take the
--- cast over (return true); MageFX then skips its own sheets and sounds for that cast. See addLook below.
+-- MG6 hook (MG10 funny runes, MageRunesFX): MageFX.addLook("MG6", look). A look runs at the cast and may
+-- take the cast over (true) or swap in its own pictures (LookData). See addLook below.
 
 local ContentProvider = game:GetService("ContentProvider")
 local Debris = game:GetService("Debris")
@@ -50,8 +50,10 @@ local FPS = 30
 type LayerState = {
 	data: DataLayer,
 	holder: Part,
-	images: { ImageLabel }, -- [1] the front face (as rendered), [2] the back face (mirrored; not on ground)
+	images: { ImageLabel }, -- the front face's copies (as rendered), then the back face's (mirrored; not on ground)
+	backs: { boolean }, -- per image: on the back face
 	sheet: number,
+	shown: boolean, -- MageFXDebug: printed its first visible frame
 }
 
 -- The joints the body motion moves, with their rest values taken at the cast (strong references).
@@ -95,10 +97,21 @@ export type Cast = {
 	rootStarted: boolean,
 	bodyOff: boolean, -- interrupted after the strike: no more body motion or hiding
 	quiet: boolean, -- a look (addLook) took the cast: no sheets, no sounds
+	look: LookData?, -- a look's own pictures in place of the move's (addLook)
 	done: boolean,
 }
 
-export type Look = (cast: Cast) -> boolean?
+-- A look's own pictures (MG10's phrase): layers in MageFXData's format on their own clock, `Shift` seconds
+-- ahead of the move's (layer time = move time + Shift), with their own screen grade. The move's timing,
+-- hits, sounds and body stay.
+export type LookData = {
+	Layers: { [string]: DataLayer },
+	Post: { { number } },
+	Invert: { number },
+	Shift: number,
+}
+
+export type Look = (cast: Cast) -> (boolean | LookData)?
 
 type Pending = { actionId: string, track: AnimationTrack, at: number }
 
@@ -200,7 +213,8 @@ function MageFX.drawsArea(payload: { [string]: any }): boolean
 end
 
 -- MG6 hook. `look(cast)` runs at each cast of the move (key "MG6"); return true to take the cast over
--- (MageFX then draws and plays nothing for it; the body motion still runs). The cast's fields are read-
+-- (MageFX then draws and plays nothing for it; the body motion still runs), or a LookData to draw its
+-- pictures on the world panels in place of the move's (the move's timing, sounds and body stay). The cast's fields are read-
 -- only for a look: caster, actionId, fwd, started, targetPoint / targetModel (filled once known).
 function MageFX.addLook(key: string, look: Look)
 	local list = looks[key]
@@ -313,6 +327,7 @@ local function newLayer(data: DataLayer, tint: Color3): LayerState
 	holder.Parent = fxFolder()
 	local faces = if data.View == "ground" then { Enum.NormalId.Top } else { Enum.NormalId.Front, Enum.NormalId.Back }
 	local images: { ImageLabel } = {}
+	local backs: { boolean } = {}
 	for i, face in faces do
 		local gui = Instance.new("SurfaceGui")
 		gui.Face = face
@@ -326,16 +341,21 @@ local function newLayer(data: DataLayer, tint: Color3): LayerState
 		gui.ClipsDescendants = true
 		gui.Adornee = holder
 		gui.Parent = holder
-		local image = Instance.new("ImageLabel")
-		image.BackgroundTransparency = 1
-		image.Size = UDim2.fromScale(1, 1)
-		image.ImageColor3 = tint
-		image.Image = data.Images[1]
-		image.Visible = false
-		image.Parent = gui
-		images[i] = image
+		-- Panel.Stack copies of the picture: alpha-blended sheets read fainter than the sample's additive
+		-- glow over a bright day (QUINN 12-05), so the same frame is layered to build its opacity back up
+		for _ = 1, math.max(1, Cfg.Panel.Stack) do
+			local image = Instance.new("ImageLabel")
+			image.BackgroundTransparency = 1
+			image.Size = UDim2.fromScale(1, 1)
+			image.ImageColor3 = tint
+			image.Image = data.Images[1]
+			image.Visible = false
+			image.Parent = gui
+			table.insert(images, image)
+			table.insert(backs, i == 2)
+		end
 	end
-	return { data = data, holder = holder, images = images, sheet = 1 }
+	return { data = data, holder = holder, images = images, backs = backs, sheet = 1, shown = false }
 end
 
 -- Shows sample time `tau` of a layer whose sample anchor (the caster's / target's floor point) is `at`,
@@ -388,13 +408,23 @@ local function drawLayer(state: LayerState, tau: number, at: Vector3?, fwd: Vect
 	end
 	for i, image in state.images do
 		-- [2] is the back face: mirrored so the picture stays where it is in the world
-		local flipX = i == 2 or (d.View == "ground" and Cfg.Panel.GroundFlipX)
+		local flipX = state.backs[i] or (d.View == "ground" and Cfg.Panel.GroundFlipX)
 		local flipY = d.View == "ground" and Cfg.Panel.GroundFlipY
 		image.ImageRectSize = Vector2.new(if flipX then -d.CellW else d.CellW, if flipY then -d.CellH else d.CellH)
 		image.ImageRectOffset =
 			Vector2.new((col + (if flipX then 1 else 0)) * d.CellW, (row + (if flipY then 1 else 0)) * d.CellH)
 		image.ImageTransparency = 1 - weight
 		image.Visible = weight > 0.02
+	end
+	if not state.shown and weight > 0.02 and workspace:GetAttribute("MageFXDebug") == true then
+		-- QA (coordinator 12-05): proof each hero layer spawns with a picture, where, and how big
+		state.shown = true
+		local p = state.holder.Position
+		print(
+			`[MageFX] layer {d.Part}_{d.View} shows: frame {frame} sheet {sheet} {d.Images[sheet] or "NO IMAGE"}`
+				.. ` size {string.format("%.1fx%.1f", w, h)} at ({string.format("%.1f, %.1f, %.1f", p.X, p.Y, p.Z)})`
+				.. ` weight {string.format("%.2f", weight)}`
+		)
 	end
 end
 
@@ -484,10 +514,15 @@ local function applyGrade(cast: Cast, tau: number)
 		return
 	end
 	local g = gradeEffect()
-	local i = math.clamp(math.floor(tau * FPS) + 1, 1, #cast.data.Post)
-	local row = cast.data.Post[i]
+	local look = cast.look
+	local post, invert = cast.data.Post, cast.data.Invert
+	if look then
+		post, invert, tau = look.Post, look.Invert, tau + look.Shift
+	end
+	local i = math.clamp(math.floor(tau * FPS) + 1, 1, math.max(#post, 1))
+	local row = post[i]
 	local inverted = false
-	for _, t in (if Cfg.InvertOff[cast.key] then {} else cast.data.Invert) do
+	for _, t in (if Cfg.InvertOff[cast.key] then {} else invert) do
 		if tau >= t and tau < t + 1 / FPS then
 			inverted = true
 		end
@@ -769,6 +804,13 @@ local function finish(cast: Cast, why: string?)
 	end
 	if workspace:GetAttribute("MageFXDebug") == true then
 		print(`[MageFX] {cast.actionId} ends at tau {string.format("%.2f", cast.tau)}: {why or "?"}`)
+		for _, state in cast.layers do
+			if not state.shown then
+				print(
+					`[MageFX]   layer {state.data.Part}_{state.data.View} never showed (frames from {state.data.FirstFrame}, camera angle hides it?)`
+				)
+			end
+		end
 	end
 	cast.done = true
 	clearLayers(cast)
@@ -863,10 +905,11 @@ local function step(cast: Cast, dt: number)
 		return
 	end
 	local casterAt = if move.CasterFixed then cast.casterStart else (feetOf(cast.caster) or cast.casterStart)
+	local layerTau = tau + (if cast.look then cast.look.Shift else 0)
 	for _, state in cast.layers do
 		drawLayer(
 			state,
-			tau,
+			layerTau,
 			if state.data.Part == "caster" then casterAt else targetAnchor(cast),
 			cast.fwd,
 			cast.right
@@ -924,6 +967,7 @@ local function begin(caster: Model, actionId: string, move: Move, aim: Vector3?,
 		rootStarted = false,
 		bodyOff = false,
 		quiet = false,
+		look = nil,
 		done = false,
 	}
 	-- skip hits and sounds that lie before this segment (the combo's second step)
@@ -945,11 +989,14 @@ local function begin(caster: Model, actionId: string, move: Move, aim: Vector3?,
 		if ok and took == true then
 			cast.quiet = true
 			break
+		elseif ok and type(took) == "table" then
+			cast.look = took
+			break
 		end
 	end
 	if not cast.quiet then
 		local tint = tintFor(caster)
-		for name, layer in data.Layers do
+		for name, layer in (if cast.look then cast.look.Layers else data.Layers) do
 			cast.layers[name] = newLayer(layer, tint)
 		end
 		if sounds then

@@ -188,6 +188,42 @@ function MageService.slowArea(owner: Model, point: Vector3, radius: number, seco
 	end
 end
 
+-- Cold.LandOnNearest (QUINN 12-05: the burst landed a fixed Range ahead, past the dummies): the nearest
+-- hostile within Range in front of the aim (LandConeDot), on its floor. nil = none, use areaPoint.
+local function coldPoint(root: BasePart, caster: HealthService.Combatant, aim: Vector3): Vector3?
+	if not Cold.LandOnNearest then
+		return nil
+	end
+	local flatAim = Vector3.new(aim.X, 0, aim.Z)
+	if flatAim.Magnitude < 1e-3 then
+		return nil
+	end
+	flatAim = flatAim.Unit
+	local best: Vector3? = nil
+	local bestDistance = math.huge
+	local seen: { [Model]: boolean } = {}
+	for _, part in workspace:GetPartBoundsInRadius(root.Position, Cold.Range, combatantParams()) do
+		local target = HealthService.findFromPart(part)
+		if target and not seen[target.model] and hostile(caster, target) then
+			seen[target.model] = true
+			local at = target.model:GetPivot().Position
+			local offset = Vector3.new(at.X - root.Position.X, 0, at.Z - root.Position.Z)
+			local distance = offset.Magnitude
+			if distance <= Cold.Range and distance < bestDistance then
+				if distance < 1e-3 or offset.Unit:Dot(flatAim) >= Cold.LandConeDot then
+					best = at
+					bestDistance = distance
+				end
+			end
+		end
+	end
+	if not best then
+		return nil
+	end
+	local ground = MovementService.groundY(best + Vector3.yAxis * 2)
+	return if ground then Vector3.new(best.X, ground, best.Z) else nil
+end
+
 -- The cold burst: slows; a Staggered target becomes Frozen (not the CannotBeStaggered ones).
 function MageService.cold(owner: Model, aim: Vector3): string?
 	local root = owner:FindFirstChild("HumanoidRootPart") or owner.PrimaryPart
@@ -195,7 +231,7 @@ function MageService.cold(owner: Model, aim: Vector3): string?
 	if not root or not root:IsA("BasePart") or not caster then
 		return "no caster"
 	end
-	local point = areaPoint(root, aim, Cold.Range) or root.Position
+	local point = coldPoint(root, caster, aim) or areaPoint(root, aim, Cold.Range) or root.Position
 	Remotes.fireAll("CombatEvent", "AreaMarker", {
 		position = point,
 		radius = Cold.Radius,

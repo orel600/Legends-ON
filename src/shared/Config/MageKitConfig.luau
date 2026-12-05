@@ -76,6 +76,8 @@ local MageKitConfig = {
 		Radius = 10, -- doc
 		Cooldown = 10, -- doc
 		Range = 20, -- BOB PLACEHOLDER: where along the aim the cold lands
+		LandOnNearest = true, -- lands on the nearest hostile in front within Range (QUINN 12-05, MG3 sample)
+		LandConeDot = 0.5, -- "in front": within 60 degrees of the aim
 		Windup = 0.25, -- doc (DANA kit-timings-final, signed 2.12): same rhythm as the archer's Arrow Rain
 		Recovery = 0.3, -- doc (DANA kit-timings-final, signed 2.12)
 	},
