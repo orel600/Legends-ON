@@ -59,6 +59,20 @@ function BoneMount.mount(character: Model, bone: Bone, rest: CFrame, name: strin
 	return proxy
 end
 
+-- `part` (already at its rest pose) held on `bone` at that offset by its own RigidConstraint: the
+-- proxy's job without the proxy (ArmorMount's one-MeshPart pieces, ArmorSetConfig.DirectMount).
+function BoneMount.attachDirect(part: BasePart, bone: Bone)
+	local attachment = Instance.new("Attachment")
+	attachment.Name = "BoneGrip"
+	attachment.CFrame = part.CFrame:ToObjectSpace(bone.WorldCFrame) -- part * this = the bone
+	attachment.Parent = part
+	local constraint = Instance.new("RigidConstraint")
+	constraint.Name = "BoneGripConstraint"
+	constraint.Attachment0 = attachment
+	constraint.Attachment1 = bone
+	constraint.Parent = part
+end
+
 -- A proxy on a Weld from the character root at `rest`, for a client to re-pose every frame (the
 -- armour's shoulder caps). `tag` + `attributes` tell the client how. Returns the proxy.
 function BoneMount.clientDriven(
