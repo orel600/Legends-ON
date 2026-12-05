@@ -51,6 +51,14 @@ local ArcherFXConfig = {
 	Toon = {
 		BandTransparency = 0.25,
 		EdgeTransparency = 0.55, -- the outer halo shell (bolts, spheres)
+		-- the sample's fresnel volumes (cones, pillars) are ForceField parts: bright rim, see-through body.
+		-- These scale their opacity (QUINN 12-05: a Neon cone filled a third of the screen on AR6).
+		FresnelAlpha = 0.45,
+		-- Beam.Brightness: the sample's lines are additive over a dark floor; in a daylit place they need this
+		-- to read at all (QUINN 12-05: the constellation lines were missing)
+		BeamBrightness = 2,
+		HotBeamBrightness = 4,
+		PillarAlpha = 0.6,
 		CoreScale = 0.55, -- black core shell size vs the band (bolts: the sample's dark twin .55 x .55 x .8)
 		ParticleLight = 0.25, -- particles are drawn with normal blending in this look: little additive glow
 		-- the cel impact stack on every contact (engine toonHits): big = ground crown + cup + 2 jagged rings +
@@ -239,6 +247,7 @@ local ArcherFXConfig = {
 		MaxWait = 0.6,
 		StrikeWait = 0.35,
 		Slow = 1.2, -- ARI's natural pass: clips play 20% slower than the sample (SLOW in sample_to_r15.py)
+		FollowClipPace = false, -- the sample keeps its own pace after the release (the clip may run longer)
 		ImpactSnap = 0.4, -- an Impact marker snaps the clock to a sample landing at most this far away
 		-- the sample's landing times (art/char/sample_moves/root/Archer_<move>.json `impacts` / Slow)
 		Impacts = {
@@ -251,6 +260,9 @@ local ArcherFXConfig = {
 			AR8 = { 1.097, 1.597, 2.097, 3.056 },
 		} :: { [string]: { number } },
 	},
+	-- hit() power multiplier: the game camera sits about 1.3x further from the target than the sample's
+	-- close camera, so 1.3 gives the impact the sample's size on screen (QUINN 12-05: impacts read smaller)
+	ImpactScale = 1.3,
 	DedupeSeconds = 0.08,
 	HitDrawSeconds = 2.2, -- a hit's layers are all over by then (the stake pops at +1.25)
 	HitHoldSeconds = 1.3, -- a scene lives at least this long past its last hit (far shots land late)

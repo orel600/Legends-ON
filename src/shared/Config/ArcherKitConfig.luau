@@ -84,7 +84,8 @@ local ArcherKitConfig = {
 		-- apart, and each pulse lands with its wave.
 		IntervalSeconds = 0.5,
 		Radius = 8, -- doc
-		Range = 50, -- doc
+		Range = 50, -- doc: the nearest enemy in front within this lands the rain on it
+		MissRange = 12, -- no enemy in front: the rain lands this far ahead (BOB PLACEHOLDER)
 		Cooldown = 10, -- doc
 		LandDelaySeconds = 0.6, -- doc (DANA kit-timings-final, signed 2.12): arrows land this long after the hit frame
 		-- 0.20 -> 0.25, the ONE value her sign-off changed: it is aimed upward at the ground, the
