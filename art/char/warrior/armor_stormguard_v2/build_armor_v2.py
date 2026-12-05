@@ -120,8 +120,11 @@ def symmetric_shoulders(on):
 def build_set():
     symmetric_shoulders(True)
     for side in ('Left', 'Right'):
-        cap(f'Pauldron_{side[0]}', side, 2, lats=[80, 40, -12, -26, -36], lon_arc=(-90, 90), n=8, gap=0.08,
-            scale=[1.0, 1.04, 1.06, 1.08, 1.10], band=banded(['shell', 'shell', 'accent', 'glow']))
+        # DANA rule 2.3 (seams are lines, never panels): under the red a gunmetal gap, then a THIN cyan line (~3 deg,
+        # the chest seams' width), then black to the rim; the 40-deg ring goes to pay for the two new rings
+        cap(f'Pauldron_{side[0]}', side, 2, lats=[80, 30, -12, -22, -25, -28, -36], lon_arc=(-90, 90), n=8, gap=0.08,
+            scale=[1.0, 1.05, 1.06, 1.075, 1.08, 1.085, 1.10],
+            band=banded(['shell', 'shell', 'accent', 'steel', 'glow', 'shell']))
     symmetric_shoulders(False)
     for side in ('Left', 'Right'):
         s = side[0]
@@ -141,4 +144,5 @@ def build_set():
     cape_v2('Cape', 3)
     for n in list(PIECES):
         if n != 'Cape':
-            bevel_piece(n)
+            # the pauldrons' thin seam rings are close together: bevel only their true rims there (budget)
+            bevel_piece(n, angle=62.0 if n.startswith('Pauldron') else 38.0)

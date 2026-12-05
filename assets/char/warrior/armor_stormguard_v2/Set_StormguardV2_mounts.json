@@ -31,8 +31,8 @@
  },
  "tris_cumulative": {
   "1": 1472,
-  "2": 2818,
-  "3": 2970
+  "2": 2806,
+  "3": 2958
  },
  "pieces": {
   "Bracer_L": {
@@ -111,7 +111,7 @@
     -0.0
    ],
    "cap_follow": true,
-   "tris": 296
+   "tris": 332
   },
   "Pauldron_R": {
    "item": "Pauldrons",
@@ -124,7 +124,7 @@
     -0.0
    ],
    "cap_follow": true,
-   "tris": 378
+   "tris": 330
   },
   "Chest": {
    "item": "Chest",
