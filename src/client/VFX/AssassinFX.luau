@@ -26,6 +26,7 @@ local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
@@ -347,7 +348,9 @@ local function cue(move: string, kind: string, character: Model, toHit: number)
 		s.RollOffMaxDistance = Cfg.Sound.Range
 		s.RollOffMinDistance = Cfg.Sound.FullVolumeStuds
 		s.RollOffMode = Enum.RollOffMode.InverseTapered
-		s.Parent = root
+		-- your own moves play flat (2D), as the samples' mixes do (QUINN 12-05: 3D panning and the camera's
+		-- distance spread the loudness; same fix as the Archer); others' moves stay on their hero
+		s.Parent = if Players.LocalPlayer.Character == character then SoundService else root
 		s.TimePosition = from
 		s:Play()
 		Debris:AddItem(s, 4)

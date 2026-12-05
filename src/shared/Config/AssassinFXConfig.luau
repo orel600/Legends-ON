@@ -29,7 +29,7 @@ local AssassinFXConfig = {
 	BackViewDot = 0.6,
 	-- AS1: the hero starts the chain this far from the target's centre (the sample: 4.5 units), stepping
 	-- in over stab 1's windup when farther (at most MaxStuds; not under MinStuds). Local hero only.
-	Approach = { Studs = 5.2, MaxStuds = 4, MinStuds = 0.4 },
+	Approach = { Studs = 3.2, MaxStuds = 6, MinStuds = 0.4 }, -- QUINN 12-05: 5.2 left the blade ~2 studs short
 	-- A move pinned "on the target" with no target in the payload looks for an enemy this far ahead.
 	TargetStuds = 14,
 	TargetCone = 0.3, -- min dot of (to target) with the forward
