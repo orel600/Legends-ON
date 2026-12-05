@@ -56,8 +56,8 @@ function DaggerCBuilder.build(name: string): Model?
 
 	local blade = made :: MeshPart
 	blade.Name = "Blade"
-	blade.Size = Cfg.Size
-	blade.CFrame = CFrame.new(spec.Centre)
+	blade.Size = Cfg.Size * Cfg.Scale
+	blade.CFrame = CFrame.new(spec.Centre * Cfg.Scale)
 	quiet(blade)
 	local template = HeroSurface.template(Cfg.SurfaceTemplate)
 	if template then
@@ -80,7 +80,7 @@ function DaggerCBuilder.build(name: string): Model?
 	for hookName, at in Cfg.Hooks do
 		local attachment = Instance.new("Attachment")
 		attachment.Name = hookName
-		attachment.Position = Vector3.new(at.X * mirror, at.Y, at.Z)
+		attachment.Position = Vector3.new(at.X * mirror, at.Y, at.Z) * Cfg.Scale
 		attachment.Parent = handle
 	end
 	model.WorldPivot = handle.CFrame -- the grip, +Y up the blade

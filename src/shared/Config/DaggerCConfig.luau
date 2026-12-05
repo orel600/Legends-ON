@@ -11,7 +11,10 @@ local DaggerCConfig = {
 	Enabled = true, -- false = the Twin Hooked Blades again (TwinHooksBuilder)
 	RightName = "DaggerC_R",
 	LeftName = "DaggerC_L",
-	Size = Vector3.new(1.46, 2.79, 0.3234), -- the uploaded MeshSize (studs)
+	-- ARI 12-05: the sample's daggers are about a third of the hero (rig ~5.9 studs): 1.97 / 2.79 = 0.70
+	-- (blade ~1.4, grip ~0.5). Scales the mesh, its Centre and the Hooks (the grip stays the origin).
+	Scale = 0.7,
+	Size = Vector3.new(1.46, 2.79, 0.3234), -- the uploaded MeshSize (studs, at Scale 1)
 	Pieces = {
 		DaggerC_R = { MeshId = "78196413943648", Centre = Vector3.new(0.37, 0.585, 0) },
 		DaggerC_L = { MeshId = "121773670820713", Centre = Vector3.new(-0.37, 0.585, 0) },
@@ -28,6 +31,13 @@ local DaggerCConfig = {
 		VFX_TrailBase = Vector3.new(0, 0.42, 0),
 		VFX_TrailTip = Vector3.new(0, 1.9, 0),
 	} :: { [string]: Vector3 },
+	-- The grip, from the sample's placeWeapons (assassin.js): the blade runs along the hand's long axis,
+	-- which ARI's clips already bend by bR / bL toward forward (sample_to_r15.py); its thickness axis
+	-- faces the hand's back (-up in the sample) and the edge the hand's -X. In the hand's frame that is
+	-- a 180 turn about Z: blade down past the fingers. Rigged hero: after GripCorrectionDegrees (90, 0, 0);
+	-- plain R15: in place of it, so (90, 0, 180).
+	RigGripRotationDegrees = Vector3.new(0, 0, 180),
+	R15GripRotationDegrees = Vector3.new(90, 0, 180),
 	SurfaceTemplate = "DaggerC",
 	ColorMap = "93474603991888", -- Dagger_C_palette.png (fallback TextureID only)
 	EmissiveStrength = 3,

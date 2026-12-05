@@ -267,7 +267,12 @@ local ModelSwapConfig = {
 				Grip = "RightGripAttachment",
 				BodyOffset = Vector3.new(1.3, 1.8, 0), -- QUINN (right hand = +X): the Twin Hooks grip at the hand
 				BodyRotationDegrees = Vector3.new(180, 0, 0), -- blade down (if it reads badly: -90 = forward)
-				R15GripRotationDegrees = Vector3.new(200, 0, 0), -- plain R15: reverse grip, blade down past the little finger
+				R15GripRotationDegrees = if DaggerC.Enabled
+					then DaggerC.R15GripRotationDegrees
+					else Vector3.new(200, 0, 0), -- plain R15: reverse grip, blade down past the little finger
+				-- rigged hero: the sample's placeWeapons grip (DaggerCConfig); nil kept the bare correction,
+				-- which put the blade up the forearm toward the elbow (QUINN 12-05: blades out sideways)
+				RigGripRotationDegrees = if DaggerC.Enabled then DaggerC.RigGripRotationDegrees else nil,
 			},
 			{
 				Weapon = if DaggerC.Enabled then DaggerC.LeftName else "BladeR",
@@ -275,7 +280,12 @@ local ModelSwapConfig = {
 				Grip = "LeftGripAttachment",
 				BodyOffset = Vector3.new(-1.3, 1.8, 0), -- QUINN (left hand = -X): the Twin Hooks grip at the hand
 				BodyRotationDegrees = Vector3.new(180, 0, 0), -- blade down (if it reads badly: -90 = forward)
-				R15GripRotationDegrees = Vector3.new(200, 0, 0), -- plain R15: reverse grip, blade down past the little finger
+				R15GripRotationDegrees = if DaggerC.Enabled
+					then DaggerC.R15GripRotationDegrees
+					else Vector3.new(200, 0, 0), -- plain R15: reverse grip, blade down past the little finger
+				-- rigged hero: the sample's placeWeapons grip (DaggerCConfig); nil kept the bare correction,
+				-- which put the blade up the forearm toward the elbow (QUINN 12-05: blades out sideways)
+				RigGripRotationDegrees = if DaggerC.Enabled then DaggerC.RigGripRotationDegrees else nil,
 			},
 		},
 	} :: { [string]: { WeaponEntry } },
