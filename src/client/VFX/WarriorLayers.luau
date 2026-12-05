@@ -209,16 +209,32 @@ end
 
 -- SLASH, Meshes + Tween: a blade-shaped part per arc piece (shadow, body, edge), grown in as the
 -- sweep reaches it, then faded and thinned by TweenService.
-local function slashMesh(cut: number, ctx: Context)
+local function slashMesh(cut: number, ctx: Context, native: boolean?)
 	local arc = arcOf(cut, ctx)
 	local spec = WN1.Cuts[cut]
 	local n = WN1.Segments
+	local darkRed = color("Dark"):Lerp(color(spec.Body), 0.4)
+	if native then
+		-- Native benchmark look: many thin pieces (smooth edge), pulled back off the target.
+		n = 40
+		arc.radius *= 0.84
+		arc.centre -= ctx.look * (0.14 * KNIGHT)
+	end
 	local camera = workspace.CurrentCamera
 	local side = arc.fwd:Cross(arc.up) -- the arc plane's normal
 	local away = if camera and (camera.CFrame.Position - arc.centre):Dot(side) < 0 then side else -side
 	local layers = {
 		{ colorName = "Dark", scale = WN1.ShadowScale, out = 0, behind = 0.06, material = Enum.Material.SmoothPlastic },
 		{ colorName = spec.Body, scale = 1, out = 0, behind = 0, material = Enum.Material.SmoothPlastic },
+		{
+			colorName = spec.Body,
+			tint = if native then darkRed else nil,
+			scale = if native then 0.62 else 1,
+			out = 0,
+			behind = -0.015,
+			material = Enum.Material.SmoothPlastic,
+			skip = not native,
+		},
 		{
 			colorName = spec.EdgeColor,
 			scale = WN1.EdgeScale,
@@ -230,17 +246,22 @@ local function slashMesh(cut: number, ctx: Context)
 	local hold = (WN1.SweepSeconds + WN1.HoldSeconds) / ctx.timeScale
 	local fade = WN1.FadeSeconds / ctx.timeScale
 	for _, layer in layers do
-		for k = 1, n do
+		for k = 1, if layer.skip then 0 else n do
 			local u = (k - 0.5) / n
 			local a0, a1 = angleAt(arc, (k - 1) / n), angleAt(arc, k / n)
 			local p0, p1 = arcPoint(arc, a0, layer.out), arcPoint(arc, a1, layer.out)
 			local mid = (p0 + p1) / 2 + away * layer.behind
 			local radial = (mid - arc.centre).Unit
-			local length = (p1 - p0).Magnitude * 1.08
+			local length = (p1 - p0).Magnitude * (if native then 1.25 else 1.08)
 			local width = math.max(arc.thick * layer.scale * taper(u), 0.05)
 			local cf = CFrame.lookAt(mid, mid + (p1 - p0).Unit, radial)
-			local part =
-				fxPart("WN1SlashMesh", Vector3.new(0.05, 0.01, length), cf, color(layer.colorName), layer.material)
+			local part = fxPart(
+				"WN1SlashMesh",
+				Vector3.new(0.05, 0.01, length),
+				cf,
+				layer.tint or color(layer.colorName),
+				layer.material
+			)
 			part.Transparency = 1
 			local appear = WN1.SweepSeconds * (1 - (1 - (k / n)) ^ (1 / 3)) / ctx.timeScale -- (the ease-out sweep)
 			task.delay(appear, function()
