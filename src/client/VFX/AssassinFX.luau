@@ -959,6 +959,12 @@ local function onAttackStarted(payload: { [string]: any })
 		local c = startClip(move, character, target, 0)
 		if c then
 			aimAt(c, sync.Hit, lead)
+			-- AS4: the server's variant says which part of the sample plays: "Latch" = all of it (the dash,
+			-- the wall run and the flip onto the ledge), "Ground" (no ledge) = the ground dash only, with
+			-- its afterimages and shards, fading before the wall run would lift off
+			if sync.GroundUntil and payload.variant == "Ground" then
+				c.limit = sync.GroundUntil
+			end
 		end
 		cue(move, "Windup", character, lead)
 		cue(move, "Hit", character, lead)
