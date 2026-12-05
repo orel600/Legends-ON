@@ -269,6 +269,11 @@ function GearModels.get(id: string): Model?
 	return if cached then (cached :: Model):Clone() else nil
 end
 
+-- true = the item has a real imported model (Models.Gear.<id>), not only a code-built look
+function GearModels.imported(id: string): boolean
+	return source(id) ~= nil
+end
+
 function GearModels.has(id: string): boolean
 	if prepared[id] == nil then
 		local item = GearConfig.Items[id]

@@ -417,6 +417,18 @@ local function buildArmor(folder: Instance, torso: BasePart, item: Item)
 	return plate
 end
 
+-- A rigged hero body (ModelSwap) only wears pieces with a real imported model
+-- (GearConfig.HeroWearsImportedOnly): the code-built loot looks are flat blocks on it (Asta 3, 5.12:
+-- every Legendary-shield hero had a glowing yellow slab on its back).
+local function heroRigged(character: Instance?): boolean
+	local visual = if character then character:FindFirstChild(ModelSwapConfig.VisualName) else nil
+	return visual ~= nil and visual:GetAttribute(ModelSwapConfig.RiggedAttribute) == true
+end
+
+local function standInHidden(character: Instance?, id: string?): boolean
+	return GearConfig.HeroWearsImportedOnly and heroRigged(character) and not (id and GearModels.imported(id))
+end
+
 -- The real shield model on the back (GearModels), welded to the torso. False = no model imported.
 local function shieldModel(folder: Instance, torso: BasePart, id: string, extra: number): boolean
 	local model = GearModels.get(id)
@@ -545,7 +557,13 @@ local function dressSword(weapon: Instance, id: string?)
 	if old then
 		old:Destroy()
 	end
-	local model = if id then GearModels.get(id) else nil
+	-- the sword sits inside KitWeapon (Character.KitWeapon.Stormrend): find the character above it
+	local character = sword.Parent
+	while character and not character:FindFirstChildOfClass("Humanoid") do
+		character = character.Parent
+	end
+	-- a loot sword without a real model keeps the class weapon on a rigged hero (no flat stand-in)
+	local model = if id and not standInHidden(character, id) then GearModels.get(id) else nil
 	local hide = model ~= nil
 	for _, d in sword:GetDescendants() do
 		if d:IsA("BasePart") and d ~= handle then
@@ -576,13 +594,7 @@ local function dressSword(weapon: Instance, id: string?)
 	-- The extra tilt was tuned for the plain R15 hand. A rigged hero's sword handle already sits on the
 	-- tuned rig grip (ModelSwapConfig RigGrip*, PR 230), so adding the tilt on top bent every gear
 	-- sword 50 deg out of the hand (Asta 3, 4.12: Cindermaw's Jaw at 53 up / 49 out, not 35 up / straight).
-	-- the sword sits inside KitWeapon (Character.KitWeapon.Stormrend): find the character above it
-	local owner = sword.Parent
-	while owner and not owner:FindFirstChildOfClass("Humanoid") do
-		owner = owner.Parent
-	end
-	local visual = if owner then owner:FindFirstChild(ModelSwapConfig.VisualName) else nil
-	local rigged = visual ~= nil and visual:GetAttribute(ModelSwapConfig.RiggedAttribute) == true
+	local rigged = heroRigged(character)
 	local turn = if rigged then Vector3.zero else GearConfig.HeldRotationDegrees
 	model:PivotTo(handle.CFrame * CFrame.Angles(math.rad(turn.X), math.rad(turn.Y), math.rad(turn.Z)))
 	local grip = model.PrimaryPart :: BasePart
@@ -725,10 +737,10 @@ wear = function(player: Player)
 	local shield = equipped(player, "Shield")
 	local skin = equipped(player, "Skin")
 	if torso and torso:IsA("BasePart") then
-		if armor and not armor.Set and not armor.Base then
+		if armor and not armor.Set and not armor.Base and not standInHidden(character, nil) then
 			buildArmor(folder, torso, armor) -- the old chest pieces keep their plate look
 		end
-		if shield then
+		if shield and not standInHidden(character, gear.Equipped.Shield) then
 			-- over the cape, not hidden under it (Asta 3, 01.12)
 			local extra = if gear.Equipped.Cape then GearConfig.ShieldOverCape else 0
 			buildShield(folder, torso, shield, gear.Equipped.Shield, extra)

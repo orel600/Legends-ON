@@ -664,6 +664,8 @@ local GearConfig = {
 	-- Nir 4.12 (live phone: a Mage in loot looked like floating blocks, no body): on a RIGGED hero body
 	-- only pieces with an imported model (Models.Gear.<id>) are worn; the code-built stand-ins and loot
 	-- looks are left off until those pieces get real models. false = wear the stand-ins again.
+	-- Also shields on the back, old chest plates and loot swords in hand (Asta 3, 5.12: a flat yellow
+	-- Legendary shield slab on every hero; a loot sword without a model keeps the class weapon).
 	HeroWearsImportedOnly = true,
 	CapeTag = "GearCapeHinge", -- CollectionService tag on each cape's hinge weld (client sways it)
 
