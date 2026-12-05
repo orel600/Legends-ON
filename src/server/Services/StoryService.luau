@@ -288,6 +288,8 @@ local function onHeroDied(player: Player, at: Vector3)
 	end
 end
 
+local mirror: (player: Player) -> () -- defined below (watchHero redraws the tracker after a death)
+
 local function hookHero(player: Player, character: Model)
 	local humanoid = character:WaitForChild("Humanoid", 10)
 	if humanoid and humanoid:IsA("Humanoid") then
@@ -336,7 +338,7 @@ local function litObjects(s: Saved): string
 	return table.concat(ids, ",")
 end
 
-local function mirror(player: Player)
+mirror = function(player: Player)
 	local s = saved(player)
 	if not s then
 		return
