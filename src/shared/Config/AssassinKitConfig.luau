@@ -102,9 +102,11 @@ local AssassinKitConfig = {
 		LatchSettleSeconds = 0.3,
 		RiseEpsilon = 0.05, -- studs of float slack on LatchMinRise / LatchMaxRise (a wall at exactly 8 latches)
 		Seconds = 0.2, -- doc (DANA kit-timings-final, signed 2.12): the middle of blink 0.15 -> dash 0.20 -> roll 0.25
-		-- DANA signed 0.25 (kit-timings-final 2.12); 0.18 = the pull-up of ARI's Assassin_AS4_Latch
-		-- (clip 0.20-0.37 s, right after the 0.2 s dash), so the root rises with the body (MAX 12-05)
-		ClimbSeconds = 0.18,
+		-- DANA signed 0.25 (kit-timings-final 2.12); 0.18 in all = the pull-up of ARI's Assassin_AS4_Latch v4
+		-- right after the 0.2 s dash: straight up at the wall stop over clip 0.20-0.32 s (hands on the
+		-- ledge), then flat onto the top over 0.32-0.38 s (ARI 12-05: no feet through the wall)
+		ClimbRiseSeconds = 0.12,
+		ClimbForwardSeconds = 0.06,
 		Recovery = 0.1, -- doc (DANA kit-timings-final, signed 2.12): the shortest recovery of any escape - it is his only defence
 	},
 
