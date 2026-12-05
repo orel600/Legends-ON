@@ -39,6 +39,9 @@ local TownService = {}
 
 local folder: Folder = nil :: any
 local bridgePart: BasePart? = nil
+-- Low side rails on the drawbridge deck (recheck 3, 5.12: stepping sideways off the deck dropped a
+-- new player in the moat). They move with the deck: each keeps its offset from it.
+local bridgeRails: { { part: BasePart, offset: CFrame } } = {}
 local portcullis: Model? = nil
 local gatePrompts: { ProximityPrompt } = {}
 local gateHints: { BillboardGui } = {} -- night-only "how to open the gate" signs, both sides
@@ -509,6 +512,18 @@ local function buildGate()
 	)
 	bridgePart = deck
 	for _, sx in { -1, 1 } do
+		local offset = CFrame.new(sx * (Bridge.Width / 2 - 0.3), Bridge.Thickness / 2 + 0.6, 0)
+		local rail = part(
+			g,
+			"DeckRail",
+			Vector3.new(0.6, 1.2, Bridge.Length - 1),
+			deck.CFrame * offset,
+			Pal.Wood,
+			Enum.Material.Wood
+		)
+		table.insert(bridgeRails, { part = rail, offset = offset })
+	end
+	for _, sx in { -1, 1 } do
 		local onDeck = Instance.new("Attachment")
 		onDeck.Position = Vector3.new(sx * (Bridge.Width / 2 - 0.4), Bridge.Thickness / 2, -Bridge.Length / 2 + 1)
 		onDeck.Parent = deck
@@ -690,6 +705,9 @@ end
 local function setGate(angle: number, portOffset: number)
 	if bridgePart then
 		bridgePart.CFrame = bridgeCFrame(angle)
+		for _, rail in bridgeRails do
+			rail.part.CFrame = bridgePart.CFrame * rail.offset
+		end
 	end
 	if portcullis then
 		portcullis:PivotTo(portcullisClosed + Vector3.new(0, portOffset, 0))

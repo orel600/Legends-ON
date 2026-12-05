@@ -291,6 +291,7 @@ local function wake(camp: CampState, near: { Player })
 	if camp.night and def.NightExtra and not gentle then
 		table.insert(groups, def.NightExtra)
 	end
+	local damageScale = if gentle and def.GentleDamageScale then def.GentleDamageScale else def.DamageScale
 	local total = 0
 	for _, group in groups do
 		total += group.Count
@@ -311,8 +312,8 @@ local function wake(camp: CampState, near: { Player })
 					def.HealthScale,
 					camp.room
 				)
-				if model and def.DamageScale and def.DamageScale ~= 1 then
-					model:SetAttribute("CampDamageScale", def.DamageScale)
+				if model and damageScale and damageScale ~= 1 then
+					model:SetAttribute("CampDamageScale", damageScale)
 				end
 			end
 		else
@@ -326,7 +327,7 @@ local function wake(camp: CampState, near: { Player })
 		position = def.Position,
 		night = camp.night,
 		healthScale = def.HealthScale,
-		damageScale = def.DamageScale or 1,
+		damageScale = damageScale or 1,
 		creatureType = def.Groups[1].Type,
 		gentle = gentle,
 	}

@@ -33,6 +33,7 @@ export type Camp = {
 	DamageScale: number?, -- x the damage its creatures deal (default 1)
 	GentleUntilStep: string?, -- story step Id: until a waking player has done it, no night extra / leader / elite
 	GentleGroups: { Group }?, -- a gentle wake spawns these instead of Groups (a smaller first pack)
+	GentleDamageScale: number?, -- a gentle wake uses this DamageScale instead (default: DamageScale)
 	ClearCoins: number, -- paid to every player near the camp when its last creature falls
 	Color: Color3, -- the camp's banner
 }
@@ -79,6 +80,9 @@ local WildConfig = {
 			-- chapter 2 sends a level 4-5 hero to (x1.4 damage, no camp scale). Plain packs until the
 			-- hero has cleared the Rotting Grove once.
 			GentleUntilStep = "Ch2Grove",
+			-- recheck 3 (5.12): the level line and the death tip send a level 4-5 hero back here, and its
+			-- biters hit at full strength (9.7 each; Bog 4.7-7.2, Grove 5.4). Softer until then.
+			GentleDamageScale = 0.6,
 			ClearCoins = 10,
 			Color = C(150, 60, 50),
 		},
