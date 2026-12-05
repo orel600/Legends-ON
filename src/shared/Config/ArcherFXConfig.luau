@@ -14,7 +14,7 @@ export type Segment = { From: number, Release: number, To: number }
 export type MeshDef = { Id: number, Center: Vector3 }
 
 local ArcherFXConfig = {
-	Enabled = false, -- off until the 1:1 gate passes, MAX 12-05
+	Enabled = true, -- QUINN 1:1 gate passed (a075c1d, 12-05): the starfall picks are on
 
 	-- Colourway (the archer set "Wildwatch"). ArmorColorway on the character, then on the player; Default
 	-- otherwise. The sample's palette in style B: hot = core = white, acc = the light blue.
@@ -51,6 +51,14 @@ local ArcherFXConfig = {
 	Toon = {
 		BandTransparency = 0.25,
 		EdgeTransparency = 0.55, -- the outer halo shell (bolts, spheres)
+		-- the sample's fresnel volumes (cones, pillars) are ForceField parts: bright rim, see-through body.
+		-- These scale their opacity (QUINN 12-05: a Neon cone filled a third of the screen on AR6).
+		FresnelAlpha = 0.45,
+		-- Beam.Brightness: the sample's lines are additive over a dark floor; in a daylit place they need this
+		-- to read at all (QUINN 12-05: the constellation lines were missing)
+		BeamBrightness = 2,
+		HotBeamBrightness = 4,
+		PillarAlpha = 0.6,
 		CoreScale = 0.55, -- black core shell size vs the band (bolts: the sample's dark twin .55 x .55 x .8)
 		ParticleLight = 0.25, -- particles are drawn with normal blending in this look: little additive glow
 		-- the cel impact stack on every contact (engine toonHits): big = ground crown + cup + 2 jagged rings +
@@ -239,6 +247,7 @@ local ArcherFXConfig = {
 		MaxWait = 0.6,
 		StrikeWait = 0.35,
 		Slow = 1.2, -- ARI's natural pass: clips play 20% slower than the sample (SLOW in sample_to_r15.py)
+		FollowClipPace = false, -- the sample keeps its own pace after the release (the clip may run longer)
 		ImpactSnap = 0.4, -- an Impact marker snaps the clock to a sample landing at most this far away
 		-- the sample's landing times (art/char/sample_moves/root/Archer_<move>.json `impacts` / Slow)
 		Impacts = {
@@ -251,6 +260,9 @@ local ArcherFXConfig = {
 			AR8 = { 1.097, 1.597, 2.097, 3.056 },
 		} :: { [string]: { number } },
 	},
+	-- hit() power multiplier: the game camera sits about 1.3x further from the target than the sample's
+	-- close camera, so 1.3 gives the impact the sample's size on screen (QUINN 12-05: impacts read smaller)
+	ImpactScale = 1.3,
 	DedupeSeconds = 0.08,
 	HitDrawSeconds = 2.2, -- a hit's layers are all over by then (the stake pops at +1.25)
 	HitHoldSeconds = 1.3, -- a scene lives at least this long past its last hit (far shots land late)
@@ -269,12 +281,18 @@ local ArcherFXConfig = {
 	-- graphics tiers (SavedQualityLevel; Automatic: phones count as AutomaticPhone)
 	AutomaticQuality = 6,
 	AutomaticQualityPhone = 3,
+	-- Live = particles in flight, Parts = every pooled volume shell, beam, sprite and decal. The low tier (phones)
+	-- holds the VFX library's phone cap (VFXLibraryConfig.Budget.ParticlesInFlight.Phone = 220). 260 parts on
+	-- PC ran out on multi-hit moves and cut the constellation / confetti / AR4 portal (QUINN 12-05).
 	Quality = {
-		{ Max = 3, Scale = 0.5, Lights = false, Extras = false }, -- low: half the particles and storm arrows, no lights
-		{ Max = 6, Scale = 0.75, Lights = true, Extras = true },
-		{ Max = 10, Scale = 1, Lights = true, Extras = true },
+		{ Max = 3, Scale = 0.5, Lights = false, Extras = false, Live = 220, Parts = 320 }, -- low / phones: half the particles and storm arrows, no lights
+		{ Max = 6, Scale = 0.75, Lights = true, Extras = true, Live = 500, Parts = 600 },
+		{ Max = 10, Scale = 1, Lights = true, Extras = true, Live = 800, Parts = 900 },
 	},
-	Budget = { Live = 220, Lights = 2, Parts = 260 },
+	-- Reserve: the last share of each budget is kept for the hero layers (the hit constellation, the AR4 sky
+	-- portal and detonation dome); everything else stops at (1 - Reserve) of the budget, so on a phone the
+	-- low-priority layers drop first.
+	Budget = { Lights = 2, Reserve = 0.25 },
 
 	-- MOTION layer (motion.js applyMotion, archer spec "acrobatic": strafe hops, slides, flips, spins, afterimages).
 	-- Applied on the root joint (R15 Root Motor6D C0, or the rigged body's LowerTorso bone) in the sample's

@@ -148,6 +148,13 @@ end
 
 -- ===================================================================== helpers
 
+-- Studio-only debug line for the Hunter's Mark path (QA)
+local function markDebug(msg: string)
+	if RunService:IsStudio() then
+		print(`[ClassSkill] AR7 {msg}`)
+	end
+end
+
 local function rootPos(model: Model): Vector3?
 	local root = model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart
 	return if root and root:IsA("BasePart") then root.Position else nil
@@ -307,6 +314,7 @@ local function mark(model: Model, player: Player, def: any, jumpsLeft: number)
 	marks[model] = { player = player, def = def, jumpsLeft = jumpsLeft, token = token }
 	markOf[player] = model
 	model:SetAttribute(ClassSkillConfig.MarkedAttribute, true)
+	markDebug(`marked {model.Name} ({jumpsLeft} jumps left)`)
 	expose(model, "mark", def.Seconds, def.DamageTaken)
 	task.delay(def.Seconds, function()
 		local record = marks[model]
@@ -551,6 +559,14 @@ local function onDamaged(target: Combatant, _amount: number, info: HealthService
 		end
 	end
 	if not target.alive then
+		if e.Mark then
+			-- a Hunter's Mark shot that kills: no mark on a corpse, but the mark still bursts on clients
+			local at = rootPos(model)
+			markDebug(`killing-blow mark on {model.Name} at {tostring(at)}`)
+			if at then
+				fx("ClassMarkDeath", { at = at, target = model })
+			end
+		end
 		return -- the killing blow: no states on a corpse
 	end
 	if e.Expose then
@@ -610,9 +626,14 @@ local function onDied(target: Combatant, info: HealthService.DamageInfo?)
 
 	-- Hunter's Mark jumps to the nearest monster.
 	local record = marks[model]
+	markDebug(`onDied {model.Name}: marked={record ~= nil}`)
 	if record then
 		local at = rootPos(model)
 		clearMark(model)
+		if at then
+			-- every marked death bursts on clients (the jump below is only sent when a next prey exists)
+			fx("ClassMarkDeath", { at = at, target = model })
+		end
 		if at and record.jumpsLeft > 0 and record.player.Parent then
 			local nextModel = monstersNear(at, record.def.JumpRadius, { [model] = true })[1]
 			if nextModel then

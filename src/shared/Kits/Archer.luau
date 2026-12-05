@@ -103,6 +103,10 @@ function Archer.build(Choices: Choices): KitDef
 				Delay = Rain.LandDelaySeconds,
 				Pulses = Rain.Pulses,
 				Interval = Rain.IntervalSeconds,
+				-- QUINN 12-05: without these the rain always landed 50 studs ahead (no hits, nothing on
+				-- screen). The picked AR4 rains on the enemy in front, like the storm.
+				ToNearest = true,
+				MissRange = Rain.MissRange,
 			},
 			UsesAmmo = true,
 		}

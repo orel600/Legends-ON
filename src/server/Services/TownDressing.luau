@@ -1609,7 +1609,8 @@ function TownDressing.apply(town: Instance)
 		if d:IsA("BasePart") and d.CastShadow then
 			local p = d.CFrame.Position
 			local outside = not TownOutline.contains(p) and TownOutline.distance(p) > 10
-			if noShadow[d.Name] or (outside and d.Name == "Leaves") then
+			local crown = d:GetAttribute("CrownShadow") == true -- one crown per tree keeps its shadow
+			if noShadow[d.Name] or (outside and d.Name == "Leaves" and not crown) then
 				d.CastShadow = false
 			end
 		end

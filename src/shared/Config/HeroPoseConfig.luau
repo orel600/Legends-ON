@@ -66,6 +66,17 @@ local HeroPoseConfig = {
 	-- behind the head), strikes to ~45 (the blade still moving forward into the trunk, edge on).
 	-- Both shoulders lean in (Z toward the middle) so the left hand sits by the handle.
 	-- Twists stay small: a big one sent the alternate swing past the trunk (Asta 3 on #174).
+	-- Real clips (Moon Animator 2 by Orel's team, 4.12, R15, built for GatherFx's hold-in-hand weld):
+	-- one clip = one swing of ClipSeconds with the tool's hit at ClipHitAt, sped so the hit lands when the
+	-- server's does. Tree alternates its two clips (a felling notch). The OWN client plays them on its
+	-- Humanoid's Animator (they replicate; CharacterAnimator mirrors them onto rigged visuals); every
+	-- client's HeroPose stands aside meanwhile. No id = the code swing below, as before.
+	GatherClips = {
+		Tree = { 79582764596740, 74605520879733 }, -- GatherChopL, GatherChopR
+		Rock = { 100630269421750 }, -- GatherMine
+	} :: { [string]: { number } },
+	GatherClipSeconds = 0.45,
+	GatherClipHitAt = 0.28,
 	GatherStrikeSeconds = 0.12,
 	GatherImpactHold = 0.05,
 	GatherAlternate = { Tree = true, Rock = false },

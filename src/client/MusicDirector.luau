@@ -116,6 +116,23 @@ local function fire(track: Track, template: Sound, parent: Instance): Sound
 	return sound
 end
 
+-- Instant tracks: one live Sound per track, replayed (Asta 3, 4.12: a fresh clone per tap started
+-- 180-280 ms after the finger; replaying a loaded Sound measured 15-17 ms).
+local instantSounds: { [Track]: Sound } = {}
+local function playInstant(track: Track, template: Sound, parent: Instance)
+	local sound = instantSounds[track]
+	if not sound then
+		local made = template:Clone()
+		made.Volume = volumeOf(track)
+		made.Parent = parent
+		instantSounds[track] = made
+		sound = made
+	end
+	local live = sound :: Sound
+	live.TimePosition = if usedCustom[track] and track.Start then track.Start else 0
+	live:Play()
+end
+
 function MusicDirector.playUi(name: string)
 	local track = AudioConfig.Ui[name]
 	local g = uiGroup
@@ -127,6 +144,11 @@ function MusicDirector.playUi(name: string)
 		return
 	end
 	lastUi[name] = now
+	local ready = resolved[track]
+	if track.Instant and ready then
+		playInstant(track, ready, g)
+		return
+	end
 	task.spawn(function()
 		local template = resolve(track, g, false)
 		if template then
@@ -379,7 +401,16 @@ function MusicDirector.start()
 	musicGroup = music
 	creatureGroup = group("CreatureSFX", 1)
 	for _, track in AudioConfig.Ui do -- preload so the first play is on time
-		task.spawn(resolve, track, ui, false)
+		task.spawn(function()
+			local template = resolve(track, ui, false)
+			if template and track.Instant and not instantSounds[track] then
+				-- the live copy too: a first play that has to make it started 233 ms late (Asta 3, 4.12)
+				local live = template:Clone()
+				live.Volume = volumeOf(track)
+				live.Parent = ui
+				instantSounds[track] = live
+			end
+		end)
 	end
 
 	-- AudioConfig.MuteKey (N) mutes / unmutes the music (UI sounds stay), through Settings so the settings panel agrees.

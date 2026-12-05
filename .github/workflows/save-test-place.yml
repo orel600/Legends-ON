@@ -49,17 +49,20 @@ jobs:
         run: rojo build -o code.rbxl
       - name: Keep the place's models, swap in the new code
         run: |
+          set -o pipefail
           python3 tools/ci/roblox_cloud.py download "$TEST_PLACE_ID" base.rbxl
           # models/ = the imported models, exported from Nir's local places (tools/ci/export-models.luau).
           # --skip-models Orel_Props: DeadTree still uses a mesh on Orel's own account (refused = invisible).
           # Every other Orel_* file points at the LegendsOn group copies since 0ab51f0 (3.12).
           lune run tools/ci/merge-place base.rbxl code.rbxl merged.rbxl --models models --require-models --skip-models Orel_Props \
-            --workspace-attribute SoloLaterStages=true # Nir's test place only: solo play in arena stages 2-3
+            --workspace-attribute SoloLaterStages=true 2>&1 | tee merge.log # Nir's test place only: solo play in arena stages 2-3
       - name: Save to Nir's test place (never published)
         id: save
         run: python3 tools/ci/roblox_cloud.py save "$UNIVERSE_ID" "$TEST_PLACE_ID" merged.rbxl
       - name: Smoke test in Roblox's cloud
-        run: python3 tools/ci/roblox_cloud.py smoke "$UNIVERSE_ID" "$TEST_PLACE_ID" "${{ steps.save.outputs.version }}"
+        run: |
+          set -o pipefail
+          python3 tools/ci/roblox_cloud.py smoke "$UNIVERSE_ID" "$TEST_PLACE_ID" "${{ steps.save.outputs.version }}" 2>&1 | tee smoke.log
       - name: Publish to Nir's test place (only when asked)
         id: publish
         if: inputs.publish == true || contains(github.event.head_commit.message, '[publish]')
@@ -79,4 +82,19 @@ jobs:
             else
               echo "Saved only (not published). Publish: commit message with [publish], or run this workflow with publish = true."
             fi
+            # Built but not in the game: model files CI skipped, and models the game looked for and did not
+            # find (it then shows a placeholder or the plain avatar, silently). Listed on every run so a
+            # gap like the missing hero bodies (4.12) is seen at once instead of on the phone.
+            gaps=$(grep -h -oE "skipped models file .*|\[Models\] .* is missing.*" merge.log smoke.log 2>/dev/null | sort -u || true)
+            if [ -n "$gaps" ]; then
+              count=$(printf '%s\n' "$gaps" | wc -l)
+              echo
+              echo "### Not in the game: $count"
+              echo '```'
+              printf '%s\n' "$gaps"
+              echo '```'
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "${count:-}" ]; then
+            echo "::warning title=Content not in the game::$count models are built but not in the test place (see the run summary)"
+          fi
