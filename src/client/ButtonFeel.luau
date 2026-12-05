@@ -97,10 +97,15 @@ local function pivotAt(target: GuiObject, screen: Vector3): (() -> ())?
 	local anchor, position = target.AnchorPoint, target.Position
 	local delta = rel - anchor
 	target.AnchorPoint = rel
-	target.Position = position + UDim2.fromOffset(size.X * delta.X / outer, size.Y * delta.Y / outer)
+	local pivoted = position + UDim2.fromOffset(size.X * delta.X / outer, size.Y * delta.Y / outer)
+	target.Position = pivoted
 	return function()
 		target.AnchorPoint = anchor
-		target.Position = position
+		-- Its own code may have moved it mid-press (Settings re-lays its rows after a text-size tap:
+		-- Asta 3, 5.12). That new Position is already a plain one; keep it.
+		if target.Position == pivoted then
+			target.Position = position
+		end
 	end
 end
 
