@@ -1194,6 +1194,45 @@ local function cameraStep(dt: number)
 	end
 end
 
+-- Studio QA (coordinator 12-05: hero layers never seen in casts): workspace attribute "MageFXShowcase" =
+-- "MG1".."MG9" plays that move's pictures on the local hero in a loop, with no attack, no server and no
+-- clip: the strike is immediate. If the pictures show here but not in a real cast, the fault is the cast's
+-- timing; if they do not show here either, it is the panels / images. MageFXDebug prints as usual.
+local function showcaseStep()
+	if not RunService:IsStudio() then
+		return
+	end
+	local key = workspace:GetAttribute("MageFXShowcase")
+	local me = Players.LocalPlayer and Players.LocalPlayer.Character
+	if type(key) ~= "string" or not me or casts[me] then
+		return
+	end
+	-- the move's first segment (MG1: the combo's first step), played to the sample's end
+	local pickId: string? = nil
+	local pick: Move? = nil
+	for actionId, move in Cfg.Moves do
+		if move.Key == key and (pick == nil or (move.From or 0) < ((pick :: Move).From or 0)) then
+			pickId, pick = actionId, move
+		end
+	end
+	if not pickId or not pick or not Data[key] then
+		return
+	end
+	local root = rootOf(me)
+	local cast = begin(me, pickId, pick, if root then root.CFrame.LookVector else nil, nil)
+	if cast then
+		cast.to = Data[key].L + 0.6
+		cast.syncAt = os.clock() + 0.3
+		if workspace:GetAttribute("MageFXDebug") == true then
+			local n = 0
+			for _ in cast.layers do
+				n += 1
+			end
+			print(`[MageFX] showcase {key} ({pickId}): {n} layers, quiet {cast.quiet}`)
+		end
+	end
+end
+
 function MageFX.start()
 	if not Cfg.Enabled then
 		return
@@ -1215,6 +1254,7 @@ function MageFX.start()
 			grade.Enabled = false
 		end
 		cameraStep(dt)
+		showcaseStep()
 	end)
 	CharacterAnimator.onPhase(onPhase)
 	Net.getEvent("CombatEvent").OnClientEvent:Connect(function(kind: any, payload: any)
