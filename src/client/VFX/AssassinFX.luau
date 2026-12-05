@@ -387,7 +387,9 @@ local function stopClip(c: Clip, fade: number?)
 end
 
 -- Starts a move's clip at sample time `from` (seconds), pinned at the anchor.
-local function startClip(move: string, character: Model, target: Model?, from: number): Clip?
+-- `stretch` (side view) scales the drawing along the hero's forward (X) and up (Y) about the hero's start
+-- point, so a move fitted to the world (AS4's ledge) lands where the server puts the hero.
+local function startClip(move: string, character: Model, target: Model?, from: number, stretch: Vector2?): Clip?
 	local spec = (Sheets :: any)[move]
 	if not spec then
 		return nil
@@ -406,6 +408,13 @@ local function startClip(move: string, character: Model, target: Model?, from: n
 	local w, h = view.SizePx.X, view.SizePx.Y
 	local dx = (w / 2 - view.AnchorPx.X) * s
 	local dy = (view.AnchorPx.Y - h / 2) * s
+	if stretch then
+		local kx = if viewName == "side" then stretch.X else 1
+		-- the anchor sits (Anchor - Start) ahead of the start point: stretched with the drawing
+		at += forward * ((spec.Anchor :: Vector3).X - (spec.Start :: Vector3).X) * Cfg.UnitStuds * (stretch.X - 1)
+		w, dx = w * kx, dx * kx
+		h, dy = h * stretch.Y, dy * stretch.Y
+	end
 
 	local holder = Instance.new("Part")
 	holder.Name = "AssassinFX_" .. move
@@ -419,7 +428,7 @@ local function startClip(move: string, character: Model, target: Model?, from: n
 	holder.CFrame = CFrame.new(at)
 
 	local gui = Instance.new("BillboardGui")
-	gui.Size = UDim2.fromScale(w * s, h * s)
+	gui.Size = UDim2.fromScale(w * s, h * s) -- (w, h already stretched)
 	gui.StudsOffset = Vector3.new(if mirrored then -dx else dx, dy, 0)
 	gui.AlwaysOnTop = true -- the sample draws its effects over the fighters
 	gui.LightInfluence = 0
@@ -956,7 +965,21 @@ local function onAttackStarted(payload: { [string]: any })
 		cue(move, "Windup", character, lead)
 	else
 		local sync: any = (Cfg.Sync :: any)[move]
-		local c = startClip(move, character, target, 0)
+		-- AS4 on a ledge: the sample's wall run and flip are stretched so the landing is the server's
+		-- ledge top (sample: LedgeAt units ahead of the start and up)
+		local stretch: Vector2? = nil
+		local root = rootOf(character)
+		if sync.LedgeAt and payload.variant == "Latch" and typeof(payload.ledgeTop) == "Vector3" and root then
+			local u = Cfg.UnitStuds
+			local to = (payload.ledgeTop :: Vector3) - root.Position
+			local ahead = (to * Vector3.new(1, 0, 1)).Magnitude
+			local rise = if type(payload.ledgeRise) == "number" then payload.ledgeRise else to.Y
+			stretch = Vector2.new(
+				math.clamp(ahead / (sync.LedgeAt.X * u), 0.25, 2),
+				math.clamp(rise / (sync.LedgeAt.Y * u), 0.15, 2)
+			)
+		end
+		local c = startClip(move, character, target, 0, stretch)
 		if c then
 			aimAt(c, sync.Hit, lead)
 			-- AS4: the server's variant says which part of the sample plays: "Latch" = all of it (the dash,

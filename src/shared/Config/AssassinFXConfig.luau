@@ -63,7 +63,9 @@ local AssassinFXConfig = {
 		AS3 = { Hit = 0.32 },
 		-- AS4 C: ground dash 0.15-0.45, wall run 0.45-0.85, flip onto the ledge 0.85-1.05. AttackStarted
 		-- variant "Ground" (no ledge) stops at GroundUntil: the dash, before the wall run lifts off.
-		AS4 = { Hit = 0.62, GroundUntil = 0.46 },
+		-- "Latch": the drawing is stretched so its landing (LedgeAt: sample units ahead of the start,
+		-- up from the floor) is the payload's ledgeTop / ledgeRise.
+		AS4 = { Hit = 0.62, GroundUntil = 0.46, LedgeAt = Vector2.new(11.4, 8.05) },
 		-- Shadow Step: through the target at 0.42, then the afterimage waits (HoldAt) for the ambush hit
 		-- (the next direct hit within HoldSeconds), which plays from AmbushFrom (its strike lands at 1.3)
 		AS5 = { Hit = 0.42, HoldAt = 1.12, HoldSeconds = 3, AmbushFrom = 1.27 },
