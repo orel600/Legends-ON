@@ -15,15 +15,15 @@ local EnergyImpact: Types.Effect = {
 	Priority = 2,
 	Layers = {
 		-- 0.00 the punch: screen, light, sound, shake (Orel's 12-04 target: a frame-filling icy burst)
-		{ Kind = "Post", Life = 0.2, Strength = 0.9, Frames = 1 }, -- E4 + round 3: weaker, shorter grade
-		{ Kind = "Light", Life = 0.32, Role = "Rim", Brightness = 6, Range = 28 },
+		{ Kind = "Post", Life = 0.12, Strength = 0.9, Frames = 1 }, -- DANA round 4: was 0.2 s; own invert frame (no white lift)
+		{ Kind = "Light", Life = 0.25, Role = "Rim", Brightness = 4, Range = 24 }, -- round 4: was 0.32 s / 6 / 28 (lit the whole floor)
 		{ Kind = "Sound", Life = 2, Sound = "HeavyImpact", Volume = 1 }, -- plays out on its own; does not hold the effect
 		{ Kind = "Shake", Life = 0.38, Strength = 1.4 },
 		-- core flash: a white-hot glow that fills the view, then a hard star that spins as it pops
-		{ Kind = "Flash", Life = 0.1, Texture = "Glow", Role = "Core", From = 3, To = 12, Hold = 0.02, Offset = 1.2 }, -- round 3: at the shins
+		{ Kind = "Flash", Life = 0.1, Texture = "Glow", Role = "Core", From = 3, To = 12, Hold = 0.02, Offset = 1.2 }, -- 0.10 s, To 12
 		{
 			Kind = "Flash",
-			Life = 0.1, -- round 3 (was 0.14)
+			Life = 0.07, -- DANA round 4 (was 0.10)
 			Texture = "StarBurst",
 			Role = "Core",
 			Role2 = "Rim",
@@ -94,7 +94,7 @@ local EnergyImpact: Types.Effect = {
 		},
 		-- shockwaves: the air ring facing the camera, then two floor rings (rim, then its black wake)
 		{ Kind = "Ring", Life = 0.22, Role = "Core", Role2 = "Rim", Face = "Camera", From = 3, To = 24, Offset = 2.5 },
-		{ Kind = "Ring", At = 0.02, Life = 0.4, Role = "Rim", Face = "Ground", Mesh = "ShockRing", From = 4, To = 20 }, -- E5: just past the hit box
+		{ Kind = "Ring", At = 0.02, Life = 0.4, Role = "Rim", Face = "Ground", Mesh = "ShockRing", From = 4, To = 18 }, -- DANA final: inside the outer ring
 		{
 			Kind = "Ring",
 			At = 0.06,
@@ -104,7 +104,7 @@ local EnergyImpact: Types.Effect = {
 			Face = "Ground",
 			Mesh = "ShockRing",
 			From = 4,
-			To = 24, -- E5
+			To = 20, -- DANA final: radius ~10, the 14x14 box corners
 		},
 		-- secondary particles: white-to-rim sparks fanning out, black shards falling
 		{

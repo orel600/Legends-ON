@@ -11,7 +11,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Cfg = require(ReplicatedStorage.Shared.Config.VFXLibraryConfig)
-local FlipCfg = require(ReplicatedStorage.Shared.Config.WarriorFlipbookConfig)
 local Types = require(ReplicatedStorage.Shared.VFXLibrary.Types)
 local Budget = require(script.Parent.Budget)
 local CameraNudge = require(script.Parent.Parent.Parent.CameraNudge)
@@ -814,7 +813,7 @@ drivers.Post = function(h, L, _life)
 	grade.Parent = camera
 	local invert: ColorCorrectionEffect? = nil
 	local invertSeconds = 0
-	local spec = FlipCfg.Invert
+	local spec = Cfg.Post.Invert
 	if (L.Frames or 0) > 0 and spec and Budget.takeInvert() then
 		local e = Instance.new("ColorCorrectionEffect")
 		e.Name = "VfxLibInvert"
@@ -828,9 +827,9 @@ drivers.Post = function(h, L, _life)
 	return {
 		update = function(k, seconds)
 			local s = (L.Strength or 1) * math.min(1.5, h.intensity) * h.fadeMul * (1 - eo(k))
-			grade.Brightness = 0.18 * s
-			grade.Contrast = 0.35 * s
-			grade.Saturation = 0.3 * s
+			grade.Brightness = Cfg.Post.GradeBrightness * s
+			grade.Contrast = Cfg.Post.GradeContrast * s
+			grade.Saturation = Cfg.Post.GradeSaturation * s
 			grade.TintColor = Color3.new(1, 1, 1):Lerp(color(h, "Rim"), 0.25 * s)
 			if invert and seconds >= invertSeconds then
 				invert:Destroy()
