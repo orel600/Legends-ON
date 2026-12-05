@@ -999,6 +999,42 @@ local function bladeCut(character: Model, cut: number, delay: number, seconds: n
 		table.insert(made, a1)
 		table.insert(made, trail)
 	end
+	-- QA diagnostic (workspace attribute WBDebug): per frame, the blade attachments' world position, the
+	-- sword part's and the right hand's, to see whether VFX_Blade / VFX_Tip follow the animated sword
+	if workspace:GetAttribute("WBDebug") then
+		task.delay(delay, function()
+			local hand = character:FindFirstChild("RightHand", true) or character:FindFirstChild("Right Arm", true)
+			local frame = 0
+			local conn: RBXScriptConnection
+			conn = RunService.RenderStepped:Connect(function()
+				frame += 1
+				if frame > 18 or not part.Parent then
+					conn:Disconnect()
+					return
+				end
+				local handPos = if hand and hand:IsA("BasePart") then hand.Position else Vector3.zero
+				print(
+					string.format(
+						"[WBDebug] cut %d f%02d part=%s anchored=%s tip=(%.1f,%.1f,%.1f) blade=(%.1f,%.1f,%.1f) hand=(%.1f,%.1f,%.1f) tipToHand=%.1f",
+						cut,
+						frame,
+						part:GetFullName(),
+						tostring(part.Anchored),
+						to.WorldPosition.X,
+						to.WorldPosition.Y,
+						to.WorldPosition.Z,
+						from.WorldPosition.X,
+						from.WorldPosition.Y,
+						from.WorldPosition.Z,
+						handPos.X,
+						handPos.Y,
+						handPos.Z,
+						(to.WorldPosition - handPos).Magnitude
+					)
+				)
+			end)
+		end)
+	end
 	-- the sample's brightness pulses (post.bri): a small lift on each cut's hit, a harder white-cyan one on the finisher
 	if character == Players.LocalPlayer.Character then
 		local hitAt = delay + 0.2 / scale
