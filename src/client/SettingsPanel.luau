@@ -6,6 +6,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local StatsConfig = require(ReplicatedStorage.Shared.Config.StatsConfig)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
@@ -53,10 +54,25 @@ local function pointsBadge(parent: GuiObject)
 	badge.Visible = false
 	UiKit.corner(badge, 10)
 	badge.Parent = parent
+	-- go-live run 5.12 (ngl-11): the "spend your hero points" step has no world arrow, so the badge
+	-- breathes while points wait (the story line points at Menu > Hero).
+	local scale = Instance.new("UIScale")
+	scale.Parent = badge
+	local pulse = TweenService:Create(
+		scale,
+		TweenInfo.new(0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+		{ Scale = 1.3 }
+	)
 	local function refresh()
 		local points = StatsPanel.points()
 		badge.Visible = points > 0
 		badge.Text = `+{points}`
+		if points > 0 then
+			pulse:Play()
+		else
+			pulse:Cancel()
+			scale.Scale = 1
+		end
 	end
 	Players.LocalPlayer:GetAttributeChangedSignal("StatPoints"):Connect(refresh)
 	refresh()

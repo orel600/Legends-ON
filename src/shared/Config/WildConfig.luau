@@ -98,6 +98,8 @@ local WildConfig = {
 			HealthScale = 1,
 			DamageScale = 0.6,
 			GentleUntilStep = "Ch2Grove", -- recheck 2: no night extra, leader or elite before then
+			-- go-live run 5.12: the Bogspitter still hit a level 4 hero for 7.1 every 2.1 s from range
+			GentleDamageScale = 0.4,
 			ClearCoins = 15,
 			Color = C(90, 140, 60),
 		},
