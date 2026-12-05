@@ -535,6 +535,8 @@ local function perform(
 
 	local maxRise = action.LedgeLatch
 	local variant: string? = nil -- (AttackStarted: which body clip the clients play)
+	local ledgeRise: number? = nil -- (AttackStarted, Latch only: ledge top minus the floor at the cast)
+	local ledgeTop: Vector3? = nil -- (AttackStarted, Latch only: the point on the ledge top)
 	if action.Movement and maxRise then
 		-- Latch dash (AS4): decided at the cast, so the body clip matches. A ledge = a wall within the
 		-- dash + LatchReach whose top is LatchMinRise..maxRise above the floor, with headroom on top, in
@@ -552,17 +554,17 @@ local function perform(
 					startRoom = room
 				end
 			end
-			-- the ledge, or nil: where the hero stands on its top
-			local function findLedge(from: Vector3, reach: number): Vector3?
+			-- the ledge, or nil: where the hero stands on its top, the rise, the top point
+			local function findLedge(from: Vector3, reach: number): (Vector3?, number, Vector3?)
 				local floor = MovementService.groundY(from)
 				local clear = MovementService.wallClearance(model, direction, reach, 0)
 				if not floor or clear >= reach - 0.05 then
-					return nil -- (no wall in reach)
+					return nil, 0, nil -- (no wall in reach)
 				end
 				local probe = from + direction * (clear + Escape.LedgeInset)
 				local top = MovementService.groundY(probe + Vector3.yAxis * (maxRise + 2))
 				if not top then
-					return nil
+					return nil, 0, nil
 				end
 				local rise = top - floor
 				local landing = Vector3.new(probe.X, top + (from.Y - floor), probe.Z)
@@ -573,12 +575,16 @@ local function perform(
 				)
 				local sameRoom = startRoom == nil or ArenaService.isInRoom(startRoom, landing, 2)
 				if rise >= Escape.LatchMinRise and rise <= maxRise and not headroom and sameRoom then
-					return landing
+					return landing, rise, Vector3.new(probe.X, top, probe.Z)
 				end
-				return nil
+				return nil, 0, nil
 			end
-			local landing = findLedge(start, movement.Distance + Escape.LatchReach)
+			local landing, rise, topPoint = findLedge(start, movement.Distance + Escape.LatchReach)
 			variant = if landing then "Latch" else "Ground"
+			if landing then
+				ledgeRise = rise
+				ledgeTop = topPoint
+			end
 			MovementService.moveTo(
 				model,
 				start + direction * movement.Distance,
@@ -637,6 +643,8 @@ local function perform(
 		aim = aim,
 		target = lockTarget,
 		variant = variant,
+		ledgeRise = ledgeRise,
+		ledgeTop = ledgeTop,
 	})
 	for _, listener in startedListeners do
 		task.spawn(listener, model, actionId, aim, lockTarget, activeAt)
