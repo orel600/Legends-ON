@@ -965,7 +965,7 @@ local function bladeCut(character: Model, cut: number, delay: number, seconds: n
 	local mid = a + (b - a) * 0.36 -- (the sample's MID 1.1 of TIP 3.05)
 	local d = b - mid
 	local scale = timeScale()
-	local lifetime = 0.035 / scale -- (short: the ribbon only trails the blade's last few frames)
+	local lifetime = 0.22 / scale -- (short: the ribbon only trails the blade's last few frames)
 	local finisher = cut == 3
 	-- The ribbon is sampled per render frame from the sword's own attachments (world positions): every
 	-- frame one camera-facing stripe along the blade per layer, as wide as the tip travelled since the
@@ -981,10 +981,12 @@ local function bladeCut(character: Model, cut: number, delay: number, seconds: n
 	-- (sample style B palette, warrior.js pals: main #19c8ff, hot #bff6ff, acc purple; black core under)
 	local sampleMain = Color3.fromRGB(25, 200, 255)
 	local sampleHot = Color3.fromRGB(191, 246, 255)
+	-- (measured on the sample's video: the cut is a WIDE translucent deep-blue sheet about a blade long that
+	-- lingers ~0.25 s, with a thin bright rim on the outer edge and a darker band at its inner edge)
 	local layers = {
-		{ -0.3, 0.32, { color("Dark"), color("Dark") }, 0, 0, 0.5 }, -- the black core under the cut
-		{ -0.28, 0.22, { color("Energy"), sampleMain }, 0.25, 0.1, 0.15 }, -- cyan body fading into purple
-		{ 0.12, 0.07, { color("Core"), sampleHot }, 0.5, 0.2, 0 }, -- bright white-cyan edge past the tip
+		{ -0.62, 0.5, { Color3.fromRGB(8, 10, 40), Color3.fromRGB(12, 20, 80) }, 0, 0, 0.55 }, -- inner dark band
+		{ -0.42, 0.95, { color("Energy"), Color3.fromRGB(30, 110, 235) }, 0.2, 0.1, 0.5 }, -- the wide blue sheet
+		{ 0.04, 0.07, { color("Core"), sampleHot }, 0.5, 0.2, 0.05 }, -- thin bright rim on the outer edge
 	}
 	-- One attachment per layer per frame along the blade's path; a tapered beam joins each consecutive pair, so
 	-- the ribbon is thin at its old end and smooth (no steps). It fades over `lifetime`.
