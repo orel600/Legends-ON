@@ -613,6 +613,10 @@ local function onDied(target: Combatant, info: HealthService.DamageInfo?)
 	if record then
 		local at = rootPos(model)
 		clearMark(model)
+		if at then
+			-- every marked death bursts on clients (the jump below is only sent when a next prey exists)
+			fx("ClassMarkDeath", { at = at, target = model })
+		end
 		if at and record.jumpsLeft > 0 and record.player.Parent then
 			local nextModel = monstersNear(at, record.def.JumpRadius, { [model] = true })[1]
 			if nextModel then

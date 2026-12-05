@@ -2072,7 +2072,9 @@ local function fxRain(S: Scene, s: number)
 			if age > 0 and age < 0.35 then
 				torus(S, land + UP * 0.08, UP, lerp(0.1, 1, eo(age / 0.35)), 1 - age / 0.35, nil, true)
 			end
-			debris(S, tl, land + UP * 0.2, UP, 3, 5, 0.6, 0.1, i + wi * 31, 0.6)
+			if S.extras then -- the low tier (phones) skips the landing chips: AR4 sat at 309/320 parts there
+				debris(S, tl, land + UP * 0.2, UP, 3, 5, 0.6, 0.1, i + wi * 31, 0.6)
+			end
 		end
 	end
 	-- the fence: each landed stake stays (arrow + a short light post + a star on top) until the detonation
@@ -2756,15 +2758,11 @@ local function markDeathBurst(at: Vector3)
 	end)
 end
 
-local function isDead(model: Model?): boolean
-	if not model or not model.Parent then
-		return true -- a marked monster that is removed has died (despawned corpse)
+-- Studio debug line for the mark (QA): why it ended / where it burst
+local function markLog(msg: string)
+	if RunService:IsStudio() then
+		print(`[ArcherFX] AR7 {msg}`)
 	end
-	if model:GetAttribute(CombatConfig.ActionStateAttribute) == "Dead" then
-		return true
-	end
-	local hum = model:FindFirstChildOfClass("Humanoid")
-	return hum ~= nil and hum.Health <= 0
 end
 
 local function fxMarkHold(S: Scene, s: number)
@@ -2772,18 +2770,18 @@ local function fxMarkHold(S: Scene, s: number)
 	local pos = chestOf(target)
 	if not pos or not target.Parent or target:GetAttribute(ClassSkillConfig.MarkedAttribute) ~= true then
 		if not S.data.ending then
+			markLog(
+				`mark ended on {target.Name}: parent={target.Parent ~= nil} marked={tostring(
+					target:GetAttribute(ClassSkillConfig.MarkedAttribute)
+				)} state={tostring(target:GetAttribute(CombatConfig.ActionStateAttribute))}`
+			)
 			S.data.ending = s
 		end
 	end
 	local a = sm(0, 0.15, s)
-	if S.data.ending and not S.data.burst and isDead(target) then
-		-- the marked prey died: the mark bursts (whether or not it jumps to a next prey)
-		S.data.burst = true
-		markDeathBurst((pos or S.data.last or Vector3.zero) :: Vector3)
-	end
 	if S.data.ending then
 		a *= 1 - sm(S.data.ending, S.data.ending + 0.2, s)
-		if s > S.data.ending + 0.5 then
+		if s > S.data.ending + 0.25 then
 			S.life = -1
 			return
 		end
@@ -3128,6 +3126,10 @@ function ArcherFX.start()
 				and payload.target:IsA("Model")
 			then
 				onMarkJump(payload.from, payload.target)
+			elseif k == "ClassMarkDeath" and typeof(payload.at) == "Vector3" then
+				-- the server: the marked prey died (sent on every marked death, jump or not)
+				markLog(`death burst at {payload.at}`)
+				markDeathBurst(payload.at)
 			end
 		end
 	end)
