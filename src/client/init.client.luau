@@ -103,6 +103,7 @@ local StartOver = require(script.StartOver)
 local StatsPanel = require(script.StatsPanel)
 local WorldMap = require(script.WorldMap)
 local MoveFx = require(script.MoveFx)
+local ButtonFeel = require(script.ButtonFeel)
 
 -- Camera needs nothing from the server, so it starts first.
 -- One screen that fails to start must not take the rest of the HUD with it: this chain used to
@@ -117,6 +118,7 @@ local function startModule(name: string, start: () -> ...any)
 end
 
 startModule("CameraOptions", CameraOptions.start)
+startModule("ButtonFeel", ButtonFeel.start) -- every button squishes on tap + menu sounds (silent until uploaded)
 startModule("ArenaLook", ArenaLook.start) -- the arena run's darkness, on the run players' screens only
 startModule("TankLook", TankLook.start) -- the Tank look sample: arena grade + bloom
 startModule("HeroRim", HeroRim.start) -- rim lights on the local hero, per class (HeroRimConfig)
