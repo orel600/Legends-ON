@@ -1,0 +1,2 @@
+PASS Assassin_AS4_Latch L 0.550 s, 34 keys, loop false, priority 2, root visual (RootPart>Root>HumanoidRootNode), 18 bones, markers ['Windup@0.000', 'Hit@0.150'] 
+PASS Assassin_AS4_Dash L 0.450 s, 28 keys, loop false, priority 2, root visual (RootPart>Root>HumanoidRootNode), 18 bones, markers ['Windup@0.000', 'Hit@0.150'] 
