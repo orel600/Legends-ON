@@ -163,12 +163,16 @@ local function buildPortal(parent: Instance)
 	local stone = Color3.fromRGB(70, 66, 78)
 	local half = padSize.X / 2 + cfg.PillarSize.X / 2
 	local baseY = padPos.Y - padSize.Y / 2
+	-- Pillars and beam stand on the pad's back edge, in line with the glow sheet, so the pad is open
+	-- from the plaza and both sides. At the pad's middle the right pillar sat right on the line
+	-- between the Stage 2/3 pads and Stage 1: walking west, the hero snagged on it (Asta 5.12).
+	local archZ = padPos.Z + padSize.Z / 2
 	local pillars = {}
 	for _, side in { -1, 1 } do
 		local pillar = part(
 			if side < 0 then "PortalPillarLeft" else "PortalPillarRight",
 			cfg.PillarSize,
-			CFrame.new(padPos.X + side * half, baseY + cfg.PillarSize.Y / 2, padPos.Z),
+			CFrame.new(padPos.X + side * half, baseY + cfg.PillarSize.Y / 2, archZ),
 			stone,
 			Enum.Material.Slate,
 			parent
@@ -179,7 +183,7 @@ local function buildPortal(parent: Instance)
 	local beam = part(
 		"PortalBeam",
 		Vector3.new(beamWidth, cfg.BeamHeight, cfg.PillarSize.Z),
-		CFrame.new(padPos.X, baseY + cfg.PillarSize.Y + cfg.BeamHeight / 2, padPos.Z),
+		CFrame.new(padPos.X, baseY + cfg.PillarSize.Y + cfg.BeamHeight / 2, archZ),
 		stone,
 		Enum.Material.Slate,
 		parent
@@ -187,7 +191,7 @@ local function buildPortal(parent: Instance)
 	local glow = part(
 		"PortalGlow",
 		Vector3.new(half * 2 - cfg.PillarSize.X, cfg.PillarSize.Y - 1, 0.2),
-		CFrame.new(padPos.X, baseY + cfg.PillarSize.Y / 2 + 0.5, padPos.Z + padSize.Z / 2),
+		CFrame.new(padPos.X, baseY + cfg.PillarSize.Y / 2 + 0.5, archZ),
 		cfg.GlowColor,
 		cfg.GlowMaterial,
 		parent
