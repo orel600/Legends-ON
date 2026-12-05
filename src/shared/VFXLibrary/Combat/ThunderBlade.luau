@@ -32,8 +32,18 @@ local ThunderCut: Types.Effect = {
 		bolt(1.6),
 		{ Kind = "Flash", Life = 0.07, Texture = "Glow", Role = "Core", From = 1.2, To = 3.5, Hold = 0.01, Offset = 1 },
 		{ Kind = "Ring", Life = 0.3, Role = "Rim", Face = "Ground", Mesh = "ShockRing", From = 2, To = 12 },
-		{ Kind = "Ring", Life = 0.28, Role = "Core", Face = "Camera", From = 0.8, To = 3.2, Offset = 1 }, -- the ring around the target (sample)
-		{ Kind = "Ring", At = 0.04, Life = 0.26, Role = "Rim", Face = "Camera", From = 0.5, To = 2.4, Offset = 1 }, -- its thin double
+		{ Kind = "Ring", Life = 0.3, Role = "Core", Face = "Camera", From = 1.0, To = 3.8, Offset = 1, Emission = 1 }, -- the ring around the target (sample)
+		{
+			Kind = "Ring",
+			At = 0.04,
+			Life = 0.3,
+			Role = "Rim",
+			Face = "Camera",
+			From = 0.7,
+			To = 3.0,
+			Offset = 1,
+			Emission = 1,
+		}, -- its thin double
 		{ -- the sample's hit slash frames (16-frame cut sprite at the target, red)
 			Kind = "Burst",
 			Life = 0.3,
