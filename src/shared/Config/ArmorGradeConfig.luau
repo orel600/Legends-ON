@@ -99,8 +99,8 @@ local ArmorGradeConfig = {
 	GradeAttributePrefix = "ArmorGrade_",
 	SparklesAttribute = "ArmorGradeSparkles",
 	Classes = {
-		-- Tank: ARI's ClaudeV2 on the Benchmark A body (art/tank-bench-a @ 049ab96, tank-benchA-ids.json).
-		-- The three finish templates are ARI's to author (Surfaces rbxmx); the ids are the round-2 maps.
+		-- Tank: ARI's ClaudeV2 on the Benchmark A body (art/tank-bench-a @ 90c7258, tank-benchA-ids.json);
+		-- finishes = ARI's Surfaces rbxmx (assets/models/Surfaces/ClaudeV2_*), ids for the runtime fallback.
 		Tank = {
 			Set = "ClaudeV2",
 			BenchmarkOnly = true,

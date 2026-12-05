@@ -76,7 +76,7 @@ local function buildSet(setName: string, build: ArmorSetConfig.Build)
 		-- base look first: dark, matte (what shows if no texture can be set at runtime)
 		piece.Color = build.FallbackColor
 		piece.Material = Enum.Material.SmoothPlastic
-		local authored = HeroSurface.template(build.SurfaceTemplate)
+		local authored = HeroSurface.template(spec.Surface or build.SurfaceTemplate)
 		if authored then
 			local surface = authored:Clone()
 			pcall(function()
@@ -275,7 +275,7 @@ local function mountPiece(
 	if size ~= Vector3.one and clone:IsA("BasePart") then
 		clone.Size *= size -- (a Build piece is one MeshPart: its mesh scales with Size, about its centre)
 	end
-	if grade then
+	if grade and not (spec and spec.Surface) then -- (a piece with its own Surface keeps it: gold trims)
 		gradeSurface(clone, grade, build)
 	end
 	local parts = prepare(clone)

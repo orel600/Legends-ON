@@ -51,7 +51,11 @@ export type Build = {
 	ScaleTune: number,
 	-- Scale: an extra size multiplier on that piece only, about its centre: a number (all axes) or a
 	-- Vector3 (per axis). Default 1 (DANA A5 silhouette anchor; round 3: narrower boots).
-	Pieces: { [string]: { MeshId: string, Size: Vector3, Position: Vector3, Scale: (number | Vector3)? } },
+	-- Surface: this piece's own SurfaceAppearance template instead of SurfaceTemplate, never re-finished
+	-- by the grade ladder (the Legendary gold trims).
+	Pieces: {
+		[string]: { MeshId: string, Size: Vector3, Position: Vector3, Scale: (number | Vector3)?, Surface: string? },
+	},
 }
 
 export type ArmorSet = {
@@ -485,14 +489,12 @@ local ArmorSetConfig = {
 				},
 			},
 		},
-		-- Tank "ClaudeV2" (Benchmark A, ARI 12-05, art/tank-bench-a @ 0d8ed28; generated from
-		-- assets/char/tank/armor_claude_v2/Set_ClaudeV2_mounts.json): 20 pieces, 4,518 tris, void purple /
-		-- cyan, graded by ArmorGradeConfig (look B). Positions: rig space, wearer's left = -X, front = -Z,
-		-- the FBX bounding-box centres (the json's Position has X and Z negated, a 180 deg turn: Boot_L
-		-- sat at +X against its LeftFoot bone at -X). Helmet / Cloak: Size / Position from their FBX, mesh
-		-- ids pending (a piece with no MeshId is skipped, one note). Worn only while BenchmarkLook is on
-		-- for the Tank (BenchmarkLookConfig.Classes.Tank). Body: TankBody mesh 82592758485936, size
-		-- (3.9721, 5.75, 1.7441).
+		-- Tank "ClaudeV2" (Benchmark A, ARI 12-05, art/tank-bench-a @ 90c7258; generated from
+		-- assets/char/tank/armor_claude_v2/Set_ClaudeV2_mounts.json): 20 pieces + 16 gold trims (Legendary
+		-- only, their own ClaudeV2_Full surface), void purple / cyan, graded by ArmorGradeConfig (look B).
+		-- Positions: rig space, wearer's left = -X, front = -Z. Forearms re-uploaded (runes outside). Worn
+		-- only while BenchmarkLook is on for the Tank (BenchmarkLookConfig.Classes.Tank). Body: TankBody
+		-- mesh 82592758485936, size (3.9721, 5.75, 1.7441).
 		ClaudeV2 = {
 			Items = {
 				Bracers = {
@@ -501,7 +503,15 @@ local ArmorSetConfig = {
 						Bone = "LeftLowerArm",
 					},
 					{
+						Model = "Forearm_L_Gold",
+						Bone = "LeftLowerArm",
+					},
+					{
 						Model = "Forearm_R",
+						Bone = "RightLowerArm",
+					},
+					{
+						Model = "Forearm_R_Gold",
 						Bone = "RightLowerArm",
 					},
 				},
@@ -511,13 +521,25 @@ local ArmorSetConfig = {
 						Bone = "LeftFoot",
 					},
 					{
+						Model = "Boot_L_Gold",
+						Bone = "LeftFoot",
+					},
+					{
 						Model = "Boot_R",
+						Bone = "RightFoot",
+					},
+					{
+						Model = "Boot_R_Gold",
 						Bone = "RightFoot",
 					},
 				},
 				Chest = {
 					{
 						Model = "Chest",
+						Bone = "UpperTorso",
+					},
+					{
+						Model = "Chest_Gold",
 						Bone = "UpperTorso",
 					},
 				},
@@ -527,7 +549,15 @@ local ArmorSetConfig = {
 						Bone = "LeftLowerLeg",
 					},
 					{
+						Model = "Knee_L_Gold",
+						Bone = "LeftLowerLeg",
+					},
+					{
 						Model = "Knee_R",
+						Bone = "RightLowerLeg",
+					},
+					{
+						Model = "Knee_R_Gold",
 						Bone = "RightLowerLeg",
 					},
 				},
@@ -537,7 +567,15 @@ local ArmorSetConfig = {
 						Bone = "LeftLowerLeg",
 					},
 					{
+						Model = "Shin_L_Gold",
+						Bone = "LeftLowerLeg",
+					},
+					{
 						Model = "Shin_R",
+						Bone = "RightLowerLeg",
+					},
+					{
+						Model = "Shin_R_Gold",
 						Bone = "RightLowerLeg",
 					},
 				},
@@ -557,7 +595,15 @@ local ArmorSetConfig = {
 						Bone = "LowerTorso",
 					},
 					{
+						Model = "Hip_L_Gold",
+						Bone = "LowerTorso",
+					},
+					{
 						Model = "Hip_R",
+						Bone = "LowerTorso",
+					},
+					{
+						Model = "Hip_R_Gold",
 						Bone = "LowerTorso",
 					},
 				},
@@ -567,13 +613,30 @@ local ArmorSetConfig = {
 						Bone = "LeftUpperArm",
 					},
 					{
+						Model = "Shoulder_L_Gold",
+						Bone = "LeftUpperArm",
+					},
+					{
 						Model = "Shoulder_R",
+						Bone = "RightUpperArm",
+					},
+					{
+						Model = "Shoulder_R_Gold",
 						Bone = "RightUpperArm",
 					},
 				},
 				ShoulderCaps = {
 					{
 						Model = "ShoulderCap_L",
+						Bone = "UpperTorso",
+						Follow = {
+							Torso = "UpperTorso",
+							Arm = "LeftUpperArm",
+							Scale = CAP_SCALE,
+						},
+					},
+					{
+						Model = "ShoulderCap_L_Gold",
 						Bone = "UpperTorso",
 						Follow = {
 							Torso = "UpperTorso",
@@ -590,10 +653,23 @@ local ArmorSetConfig = {
 							Scale = CAP_SCALE,
 						},
 					},
+					{
+						Model = "ShoulderCap_R_Gold",
+						Bone = "UpperTorso",
+						Follow = {
+							Torso = "UpperTorso",
+							Arm = "RightUpperArm",
+							Scale = CAP_SCALE,
+						},
+					},
 				},
 				Back = {
 					{
 						Model = "Back",
+						Bone = "UpperTorso",
+					},
+					{
+						Model = "Back_Gold",
 						Bone = "UpperTorso",
 					},
 				},
@@ -640,7 +716,26 @@ local ArmorSetConfig = {
 					"Hip_R",
 					"Back",
 				},
-				Legendary = { "Helmet", "Cloak" }, -- (+ gold trim pieces when ARI adds them)
+				Legendary = {
+					"Helmet",
+					"Cloak", -- + the gold trims (solid, over their piece)
+					"Back_Gold",
+					"Boot_L_Gold",
+					"Boot_R_Gold",
+					"Chest_Gold",
+					"Forearm_L_Gold",
+					"Forearm_R_Gold",
+					"Hip_L_Gold",
+					"Hip_R_Gold",
+					"Knee_L_Gold",
+					"Knee_R_Gold",
+					"Shin_L_Gold",
+					"Shin_R_Gold",
+					"Shoulder_L_Gold",
+					"Shoulder_R_Gold",
+					"ShoulderCap_L_Gold",
+					"ShoulderCap_R_Gold",
+				},
 			},
 			Build = {
 				ColorMap = "110747252430101", -- Set_ClaudeV2_palette.png
@@ -669,49 +764,103 @@ local ArmorSetConfig = {
 				ScaleTune = 1,
 				Pieces = {
 					Forearm_L = {
-						MeshId = "135067475509934",
+						MeshId = "116383086588344",
 						Size = Vector3.new(1.3187, 0.9251, 1.3778),
 						Position = Vector3.new(-1.6924, 0.3588, 0.1226),
 					},
+					Forearm_L_Gold = {
+						MeshId = "91269873300108",
+						Surface = "ClaudeV2_Full", -- gold trims: always the gold palette
+						Size = Vector3.new(1.3374, 0.9380, 1.3987),
+						Position = Vector3.new(-1.6925, 0.3598, 0.1217),
+					},
 					Forearm_R = {
-						MeshId = "88771151346793",
+						MeshId = "97280591006023",
 						Size = Vector3.new(1.3682, 0.9257, 1.3661),
 						Position = Vector3.new(1.6791, 0.3566, 0.1274),
+					},
+					Forearm_R_Gold = {
+						MeshId = "139634968603357",
+						Surface = "ClaudeV2_Full", -- gold trims: always the gold palette
+						Size = Vector3.new(1.3887, 0.9286, 1.3877),
+						Position = Vector3.new(1.6777, 0.3649, 0.1265),
 					},
 					Boot_L = {
 						MeshId = "111426635197835",
 						Size = Vector3.new(1.0213, 0.4026, 2.3174),
 						Position = Vector3.new(-1.0381, -2.4387, 0.0229),
 					},
+					Boot_L_Gold = {
+						MeshId = "71419442203271",
+						Surface = "ClaudeV2_Full", -- gold trims: always the gold palette
+						Size = Vector3.new(1.0410, 0.3918, 2.3359),
+						Position = Vector3.new(-1.0381, -2.4506, 0.0236),
+					},
 					Boot_R = {
 						MeshId = "126077140305571",
 						Size = Vector3.new(1.0213, 0.4026, 2.3174),
 						Position = Vector3.new(1.0381, -2.4387, 0.0229),
+					},
+					Boot_R_Gold = {
+						MeshId = "103843454199401",
+						Surface = "ClaudeV2_Full", -- gold trims: always the gold palette
+						Size = Vector3.new(1.0410, 0.3918, 2.3359),
+						Position = Vector3.new(1.0381, -2.4506, 0.0236),
 					},
 					Chest = {
 						MeshId = "78243906522199",
 						Size = Vector3.new(2.2756, 1.7619, 1.7525),
 						Position = Vector3.new(-0.0046, 1.1720, -0.0761),
 					},
+					Chest_Gold = {
+						MeshId = "136613718764793",
+						Surface = "ClaudeV2_Full", -- gold trims: always the gold palette
+						Size = Vector3.new(2.2740, 1.7818, 1.6731),
+						Position = Vector3.new(0.0009, 1.1723, -0.0245),
+					},
 					Knee_L = {
 						MeshId = "78650443053844",
 						Size = Vector3.new(1.1553, 0.5658, 0.6563),
 						Position = Vector3.new(-1.0043, -1.0337, -0.1966),
+					},
+					Knee_L_Gold = {
+						MeshId = "92270410613905",
+						Surface = "ClaudeV2_Full", -- gold trims: always the gold palette
+						Size = Vector3.new(1.1775, 0.5841, 0.6299),
+						Position = Vector3.new(-1.0049, -1.0331, -0.1824),
 					},
 					Knee_R = {
 						MeshId = "96934348380463",
 						Size = Vector3.new(1.1559, 0.5658, 0.6563),
 						Position = Vector3.new(1.0040, -1.0337, -0.1966),
 					},
+					Knee_R_Gold = {
+						MeshId = "128367653207868",
+						Surface = "ClaudeV2_Full", -- gold trims: always the gold palette
+						Size = Vector3.new(1.1754, 0.5842, 0.6299),
+						Position = Vector3.new(1.0060, -1.0330, -0.1823),
+					},
 					Shin_L = {
 						MeshId = "129933356622693",
 						Size = Vector3.new(1.0406, 0.7996, 1.1177),
 						Position = Vector3.new(-0.8970, -2.0160, 0.1675),
 					},
+					Shin_L_Gold = {
+						MeshId = "97644129441457",
+						Surface = "ClaudeV2_Full", -- gold trims: always the gold palette
+						Size = Vector3.new(1.0321, 0.7044, 1.1134),
+						Position = Vector3.new(-0.8819, -1.9600, 0.1809),
+					},
 					Shin_R = {
 						MeshId = "85592641367268",
 						Size = Vector3.new(1.0320, 0.8049, 1.1096),
 						Position = Vector3.new(0.9043, -2.0167, 0.1635),
+					},
+					Shin_R_Gold = {
+						MeshId = "122569316119031",
+						Surface = "ClaudeV2_Full", -- gold trims: always the gold palette
+						Size = Vector3.new(1.0321, 0.6921, 1.1052),
+						Position = Vector3.new(0.8936, -1.9488, 0.1767),
 					},
 					Thigh_L = {
 						MeshId = "124320336176857",
@@ -728,44 +877,86 @@ local ArmorSetConfig = {
 						Size = Vector3.new(0.9259, 0.5963, 0.9559),
 						Position = Vector3.new(-0.5855, 0.2255, -0.2662),
 					},
+					Hip_L_Gold = {
+						MeshId = "125618287879228",
+						Surface = "ClaudeV2_Full", -- gold trims: always the gold palette
+						Size = Vector3.new(0.9358, 0.6158, 0.9688),
+						Position = Vector3.new(-0.5919, 0.2244, -0.2708),
+					},
 					Hip_R = {
 						MeshId = "133479217347665",
 						Size = Vector3.new(0.9209, 0.5963, 0.9613),
 						Position = Vector3.new(0.5835, 0.2255, -0.2687),
+					},
+					Hip_R_Gold = {
+						MeshId = "129630032397016",
+						Surface = "ClaudeV2_Full", -- gold trims: always the gold palette
+						Size = Vector3.new(0.9291, 0.6153, 0.9657),
+						Position = Vector3.new(0.5908, 0.2248, -0.2693),
 					},
 					Shoulder_L = {
 						MeshId = "94500059894023",
 						Size = Vector3.new(1.4684, 1.8567, 1.8098),
 						Position = Vector3.new(-1.2605, 1.4555, 0.1819),
 					},
+					Shoulder_L_Gold = {
+						MeshId = "84056700418919",
+						Surface = "ClaudeV2_Full", -- gold trims: always the gold palette
+						Size = Vector3.new(0.9210, 0.5256, 1.0128),
+						Position = Vector3.new(-1.5128, 0.8761, 0.3015),
+					},
 					Shoulder_R = {
 						MeshId = "93741165442947",
 						Size = Vector3.new(1.4452, 1.8503, 1.7421),
 						Position = Vector3.new(1.2665, 1.4533, 0.1732),
+					},
+					Shoulder_R_Gold = {
+						MeshId = "84070064138194",
+						Surface = "ClaudeV2_Full", -- gold trims: always the gold palette
+						Size = Vector3.new(0.8968, 0.5369, 0.9581),
+						Position = Vector3.new(1.5229, 0.8647, 0.3120),
 					},
 					ShoulderCap_L = {
 						MeshId = "134904403559908",
 						Size = Vector3.new(1.2571, 0.7851, 1.7816),
 						Position = Vector3.new(-1.1610, 2.0288, 0.1760),
 					},
+					ShoulderCap_L_Gold = {
+						MeshId = "135694200656710",
+						Surface = "ClaudeV2_Full", -- gold trims: always the gold palette
+						Size = Vector3.new(1.2756, 0.8027, 1.8051),
+						Position = Vector3.new(-1.1631, 2.0316, 0.1760),
+					},
 					ShoulderCap_R = {
 						MeshId = "78186163291081",
 						Size = Vector3.new(1.2249, 0.7658, 1.7228),
 						Position = Vector3.new(1.1616, 2.0293, 0.1763),
+					},
+					ShoulderCap_R_Gold = {
+						MeshId = "116583224947176",
+						Surface = "ClaudeV2_Full", -- gold trims: always the gold palette
+						Size = Vector3.new(1.2434, 0.7834, 1.7464),
+						Position = Vector3.new(1.1638, 2.0321, 0.1763),
 					},
 					Back = {
 						MeshId = "112627604998729",
 						Size = Vector3.new(2.0692, 1.3641, 0.8658),
 						Position = Vector3.new(-0.0012, 1.2736, 0.8329),
 					},
+					Back_Gold = {
+						MeshId = "71753481518015",
+						Surface = "ClaudeV2_Full", -- gold trims: always the gold palette
+						Size = Vector3.new(1.5548, 0.8113, 0.4313),
+						Position = Vector3.new(-0.0009, 1.4718, 1.0411),
+					},
 					Helmet = {
-						MeshId = "", -- round 3 upload pending
-						Size = Vector3.new(0.8514, 0.7347, 0.9150),
-						Position = Vector3.new(0.0000, 2.6940, 0.0037),
+						MeshId = "112430592255961",
+						Size = Vector3.new(0.8515, 0.7346, 0.9150),
+						Position = Vector3.new(0.0000, 2.6939, 0.0037),
 					},
 					Cloak = {
-						MeshId = "", -- round 3 upload pending
-						Size = Vector3.new(1.8684, 2.4806, 0.4058),
+						MeshId = "89463488917545",
+						Size = Vector3.new(1.8684, 2.4806, 0.4057),
 						Position = Vector3.new(0.0000, 0.6653, 1.2092),
 					},
 				},
