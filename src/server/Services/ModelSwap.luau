@@ -13,6 +13,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
 local ModelInventory = require(script.Parent.ModelInventory)
+local HeroSurface = require(script.Parent.HeroSurface)
 
 local ModelSwap = {}
 
@@ -326,6 +327,7 @@ function ModelSwap.applyCharacter(character: Model, kitName: string): Model?
 	end
 	if rigged then
 		toAnimationController(clone)
+		HeroSurface.apply(kitName, skinnedBody(clone)) -- the class's PBR maps (HeroSurfaceConfig; off by default)
 	end
 	makeVisual(clone)
 	local feet = root.Position - Vector3.new(0, humanoid.HipHeight + root.Size.Y / 2, 0)
