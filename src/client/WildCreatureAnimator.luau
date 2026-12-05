@@ -26,6 +26,7 @@ local WildMotion = require(ReplicatedStorage.Shared.WildMotion)
 local WildMotionConfig = require(ReplicatedStorage.Shared.Config.WildMotionConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
 local UiKit = require(script.Parent.UiKit)
+local HitStopTargets = require(script.Parent.HitStopTargets)
 
 type Tracked = {
 	model: Model,
@@ -338,6 +339,23 @@ local function pose(entry: Tracked, now: number)
 	end
 end
 
+-- Hit-stop (HitStopTargets, Nir 5.12): while YOUR hit holds this creature, its pose stays and its
+-- clocks stop, so a flinch or fall plays in full after the freeze instead of jumping ahead.
+local function holdClocks(entry: Tracked, dt: number)
+	if entry.attackStart then
+		entry.attackStart += dt
+	end
+	if entry.flinchStart then
+		entry.flinchStart += dt
+	end
+	if entry.deathStart then
+		entry.deathStart += dt
+	end
+	if entry.roarStart then
+		entry.roarStart += dt
+	end
+end
+
 local function update(dt: number)
 	local camera = workspace.CurrentCamera
 	if not camera then
@@ -357,6 +375,10 @@ local function update(dt: number)
 			if model.Parent ~= nil then
 				track(model) -- its parts streamed out and back in: collect the bones again
 			end
+			continue
+		end
+		if HitStopTargets.isFrozen(model) then
+			holdClocks(entry, dt)
 			continue
 		end
 		if entry.settled then

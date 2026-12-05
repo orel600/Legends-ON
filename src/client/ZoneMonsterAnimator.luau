@@ -33,6 +33,7 @@ local ZoneMonsterConfig = require(ReplicatedStorage.Shared.Config.ZoneMonsterCon
 local KillJuiceConfig = require(ReplicatedStorage.Shared.Config.KillJuiceConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
 local UiKit = require(script.Parent.UiKit)
+local HitStopTargets = require(script.Parent.HitStopTargets)
 
 type BoneRig = { bone: Bone, name: string, rest: CFrame, restInverse: CFrame, at: Vector3, fix: Vector3 }
 
@@ -581,6 +582,26 @@ local function pose(entry: Tracked, now: number, dt: number)
 	remember(entry)
 end
 
+-- Hit-stop (HitStopTargets, Nir 5.12): while YOUR hit holds this creature, its pose stays and its
+-- clocks stop, so a flinch or fall plays in full after the freeze instead of jumping ahead.
+local function holdClocks(entry: Tracked, dt: number)
+	if entry.attackStart then
+		entry.attackStart += dt
+	end
+	if entry.flinchStart then
+		entry.flinchStart += dt
+	end
+	if entry.deathStart then
+		entry.deathStart += dt
+	end
+	if entry.roarStart then
+		entry.roarStart += dt
+	end
+	if entry.blendStart then
+		entry.blendStart += dt
+	end
+end
+
 local function update(dt: number)
 	local camera = workspace.CurrentCamera
 	if not camera then
@@ -600,6 +621,10 @@ local function update(dt: number)
 			if model.Parent ~= nil then
 				track(model) -- its parts streamed out and back in: collect the bones again
 			end
+			continue
+		end
+		if HitStopTargets.isFrozen(model) then
+			holdClocks(entry, dt)
 			continue
 		end
 		step(entry, now, dt)

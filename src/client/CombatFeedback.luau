@@ -1,5 +1,5 @@
 --!strict
--- Placeholder hit feedback: a short red flash on the target and a rising damage number.
+-- Hit feedback: a short white flash on the monster hit (red on a hero) and a rising damage number.
 -- Driven only by the server's "Hit" events.
 
 local CollectionService = game:GetService("CollectionService")
@@ -43,7 +43,7 @@ local function anchorOf(model: Model): BasePart?
 end
 
 -- One flash highlight per model: a new hit re-arms it instead of stacking another (no solid red).
-local flashes: { [Model]: { highlight: Highlight, untilTime: number } } = {}
+local flashes: { [Model]: { highlight: Highlight, startTime: number, untilTime: number } } = {}
 
 -- A model showing a state or a tell keeps it (HitMarkers.covered): no flash, the damage number still
 -- shows. A night fill Highlight is flashed through instead of stacking a second Highlight.
@@ -51,34 +51,41 @@ local function flash(model: Model)
 	if HitMarkers.covered(model) then
 		return
 	end
-	if
-		HitMarkers.flashThroughFill(
-			model,
-			ClientConfig.FlashColor,
-			ClientConfig.FlashFillTransparency,
-			ClientConfig.FlashSeconds
-		)
-	then
+	local hero = Players:GetPlayerFromCharacter(model) ~= nil
+	local color = if hero then ClientConfig.HeroFlashColor else ClientConfig.FlashColor
+	local peak = if hero then ClientConfig.HeroFlashFillTransparency else ClientConfig.FlashFillTransparency
+	if HitMarkers.flashThroughFill(model, color, peak, ClientConfig.FlashSeconds) then
 		return
 	end
+	local now = os.clock()
 	local entry = flashes[model]
-	local untilTime = os.clock() + ClientConfig.FlashSeconds
 	if entry and entry.highlight.Parent then
-		entry.untilTime = untilTime
+		entry.startTime = now -- re-arm: back to full strength
+		entry.untilTime = now + ClientConfig.FlashSeconds
 		return
 	end
 	local highlight = Instance.new("Highlight")
 	highlight.Name = "HitFlash"
-	highlight.FillColor = ClientConfig.FlashColor
-	highlight.FillTransparency = ClientConfig.FlashFillTransparency
+	highlight.FillColor = color
+	highlight.FillTransparency = peak
 	highlight.OutlineTransparency = 1
+	highlight.DepthMode = Enum.HighlightDepthMode.Occluded -- never through walls
 	highlight.Adornee = model
 	highlight.Parent = model
-	local record = { highlight = highlight, untilTime = untilTime }
+	local record = { highlight = highlight, startTime = now, untilTime = now + ClientConfig.FlashSeconds }
 	flashes[model] = record
 	task.spawn(function()
-		while os.clock() < record.untilTime and highlight.Parent do
-			task.wait(record.untilTime - os.clock())
+		-- a monster's white fades out (ease-out: bright longest at the hit); a hero's red holds, then goes
+		while highlight.Parent do
+			local t = os.clock()
+			if t >= record.untilTime then
+				break
+			end
+			if not hero then
+				local u = (t - record.startTime) / (record.untilTime - record.startTime)
+				highlight.FillTransparency = peak + (1 - peak) * u * u
+			end
+			task.wait()
 		end
 		highlight:Destroy()
 		if flashes[model] == record then
