@@ -965,7 +965,7 @@ local function bladeCut(character: Model, cut: number, delay: number, seconds: n
 	local mid = a + (b - a) * 0.36 -- (the sample's MID 1.1 of TIP 3.05)
 	local d = b - mid
 	local scale = timeScale()
-	local lifetime = 0.22 / scale -- (short: the ribbon only trails the blade's last few frames)
+	local lifetime = 0.16 / scale -- (short: the ribbon only trails the blade's last few frames)
 	local finisher = cut == 3
 	-- The ribbon is sampled per render frame from the sword's own attachments (world positions): every
 	-- frame one camera-facing stripe along the blade per layer, as wide as the tip travelled since the
@@ -984,8 +984,7 @@ local function bladeCut(character: Model, cut: number, delay: number, seconds: n
 	-- (measured on the sample's video: the cut is a WIDE translucent deep-blue sheet about a blade long that
 	-- lingers ~0.25 s, with a thin bright rim on the outer edge and a darker band at its inner edge)
 	local layers = {
-		{ -0.62, 0.5, { Color3.fromRGB(8, 10, 40), Color3.fromRGB(12, 20, 80) }, 0, 0, 0.55 }, -- inner dark band
-		{ -0.42, 0.95, { color("Energy"), Color3.fromRGB(30, 110, 235) }, 0.2, 0.1, 0.5 }, -- the wide blue sheet
+		{ -0.27, 0.54, { color("Energy"), Color3.fromRGB(30, 110, 235) }, 0.2, 0.1, 0.55 }, -- the blue sheet: the outer half of the blade
 		{ 0.04, 0.07, { color("Core"), sampleHot }, 0.5, 0.2, 0.05 }, -- thin bright rim on the outer edge
 	}
 	-- The ribbon is the SURFACE the blade sweeps (as the sample's world-space trail): per frame pair, one quad
