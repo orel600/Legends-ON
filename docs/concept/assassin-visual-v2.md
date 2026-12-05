@@ -159,3 +159,29 @@ Studio Play, real game place, real rig + set + weapon + VFX + sound. Townsfolk a
 | 12-20 s | AS1 Stab x4 | On the training dummy |
 | 20-30 s | AS7 Death Mark | On the dummy group; the impact is fully in frame |
 | 30-40 s | Grade strip (AFTER only, BEFORE side shows the old look still) | `ArmorGradeOverride` Common -> Legendary, 2 s each, idle front, the grade name on screen |
+
+---
+
+## 10. Design review fixes (plan-design-review, 12-05)
+
+**Read order (what the eye reads first, second, third, at 150 px):** 1) the right pauldron and daggers (anchor); 2) the white #F2F4FF seams; 3) the solid crimson scarf and sash. Anything that out-reads #1 is a FAIL (x1.2).
+
+**States the build must cover (each one is filmed in Studio):**
+| State | What the player sees |
+|---|---|
+| Town, daylight | dark set separates from the grass by value; rim per HeroRimConfig town values |
+| Arena, dark | rim edge all around; seams read without blooming into bands |
+| Low graphics / VfxLibTier 1 | no rim lights, no sparkles; seams and value bands alone still carry the read |
+| Seen by another player | no rim (lights are local only): the asymmetric outline plus the daggers must read |
+| Hit / low HP | the hit flash never hides the outline for more than 0.15 s |
+| Grades Common to Legendary | per grades-visual-ladder.md |
+| Smoke (AS3) / Shadow Step | the outline returns within 0.15 s after the smoke peak; seams fade with the body, never float alone |
+
+**Material layer added (Orel's pro bar = the Warrior normal-map retrofit):** every new piece ships a 1024 tangent-space **NormalMap** (plate bevels, rivets, leather grain or cloth weave), baked from a high-poly or a painted height pass, strength readable at gameplay distance and never noisy at 150 px. Shared 1024 set (ColorMap, RoughnessMap, MetalnessMap, NormalMap, EmissiveMask).
+
+**Added checks:**
+| # | Check | Pass when |
+|---|---|---|
+| SV4.1 | Class line-up | All 5 heroes at Legendary, side by side, rendered black (silhouette only): this class is told apart at a glance. Also in greyscale with seams on |
+| SV4.2 | Other-player view | Seen from a second client (no rim), the class still reads at 150 px |
+| SV4.3 | Normal map | Bevels and material grain read in the close-up; no shimmer or noise at gameplay distance |

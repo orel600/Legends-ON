@@ -44,6 +44,15 @@
 
 **איך העוגן מסתדר בלי הגדלה:** העוגן מופיע בדרגה שבה החלק שלו נכנס. אצל הטנק (אמות) זה Uncommon, אצל הקשתית (הקשת) זה מההתחלה, כי זה הנשק. אצל הלוחם (כתפייה ימנית) זה רק Epic, כי הכתפיים נכנסות עם הסט המלא. ב-Common וב-Uncommon הלוחם נקרא מהחרב, מהגלימה החסרה ומתאורת הקצה. זה מחיר מודע של B, ו-QUINN בודק אותו (G1).
 
+## 3א. המסע של השחקן לאורך הסולם (plan-design-review)
+
+| רגע | מה השחקן עושה | מה הוא מרגיש | מה נותן את זה |
+|---|---|---|---|
+| 5 שניות | נולד, Common | "זה הטנק שלי" | הנשק, הצללית, תאורת הקצה |
+| 5 דקות | קונה רמה במפחה בכסף של ההדרכה, Uncommon | "קיבלתי משהו" | חלקים חדשים על הגוף מיד, בלי מוות (הלבשה מחדש) |
+| כמה סשנים | Rare, ואז Epic | "אני נראה רציני" | הקווים נצבעים, ואז זוהרים. הניצוצות מתחילים ב-Epic |
+| שבועות | Legendary | "אני אגדה" | קסדה, גלימה, גוון ברונזה וזהב דק |
+
 ## 4. מי קובע את הדרגה של כל משבצת
 
 **כל משבצת מראה את הדרגה של מה שממלא אותה.**
@@ -103,6 +112,7 @@
 ### QUINN: grade checks (added to every class checklist)
 | # | Check | Pass when |
 |---|---|---|
+| G0c | Class line-up | The 5 classes at the same grade, side by side as black silhouettes: each told apart at a glance (sameness risk: every class is dark shell + seams) |
 | G0b | Benchmark tier (Orel 11:19) | Each class at Legendary, in-game screenshot beside the Warrior StormguardV2, same camera: same quality tier. Sets are full new builds; no retint or reuse of old set meshes. Else back to ARI, never to Orel |
 | G0 | Studio only, pick match | Filmed in Studio Play in the real game on the real rigs (no phone device, no test place). Any difference from the picks-page B preview = FAIL |
 | G1 | Readable at every grade | At Common the hero still reads as its class in a still at about 150 px (weapon, outline, rim); the anchor appears at the grade its piece enters |
