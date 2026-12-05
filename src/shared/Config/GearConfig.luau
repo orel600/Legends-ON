@@ -682,7 +682,27 @@ local GearConfig = {
 	-- Studio 30.11 (Asta 3): X tilts the blade forward / back (-30 = forward, clear of the body; +30 put
 	-- it along the head and backward mid-swing). Z swings it out sideways so it shows from the behind
 	-- camera: -25 verified (Asta 3, 30.11: visible from behind at rest and on every swing; +25 hid it).
+	-- Plain R15 hand only: rigged heroes use the rig grip with no extra tilt (GearService.dressSword).
 	HeldRotationDegrees = Vector3.new(-30, 0, -25),
+	-- Auto grip (GearGrip, Nir 4.12): a NEW sword needs no grip numbers. At server start its handle
+	-- is measured from the mesh and used when a Look has no GripShare / Flip of its own. Swords that
+	-- already have hand-tuned numbers keep them (the measurement is only printed next to them as an
+	-- audit: Asta 3's check showed it can't yet be trusted over a person's eye on every shape).
+	-- A measured grip with a handle under MinHandleShare, or unsure which end is up, is not used.
+	-- KNOWN LIMIT (Asta 3, 4.12): the up/down guess still reads Dawnbreaker and Frostbite (wide guards)
+	-- upside down. So every NEW sword gets one in-hand look in Studio; if it is held by the blade, add
+	-- Flip = true to its Look (one word, no other numbers needed).
+	AutoGrip = {
+		Enabled = true,
+		Bins = 60, -- slices along the blade
+		NarrowShare = 0.45, -- a slice narrower than this share of the widest slice counts as handle
+		MaxGuardShare = 0.45, -- the guard must be in this share of the length from the pommel
+		MinHandleShare = 0.15, -- a narrower run shorter than this is not a handle: fall back
+		EndShare = 0.2, -- up/down: compare the median width of this share at each end
+		GripBelowGuard = 0.3, -- the hand's centre sits this far below the guard (studs)
+		SureRatio = 1.25, -- the blade half must be this much wider than the pommel half to trust "up"
+		WarnDiff = 0.04, -- flag when the measured grip differs this much from the old hand-tuned one
+	},
 	-- Look.EyeAt: a small light + a soft glint at that point of the blade (rack and hand).
 	-- Stronger after the phone night check (Asta 3, 30.11: the first glint was too small to see).
 	Eye = { Range = 7, Brightness = 4, GlintRate = 4, GlintSize = 0.8, GlintBrightness = 3 },
