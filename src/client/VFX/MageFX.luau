@@ -454,6 +454,16 @@ local function drawLayer(state: LayerState, tau: number, at: Vector3?, fwd: Vect
 				.. ` size {string.format("%.1fx%.1f", w, h)} at ({string.format("%.1f, %.1f, %.1f", p.X, p.Y, p.Z)})`
 				.. ` weight {string.format("%.2f", weight)}`
 		)
+		-- IsLoaded on the frame a label first renders is always false; ask again once it had time
+		local main = state.images[1]
+		local warm = state.images[1].Parent and state.images[1].Parent:FindFirstChild("Warm")
+		task.delay(0.5, function()
+			print(
+				`[MageFX] layer {d.Part}_{d.View} +0.5s: label loaded {tostring(main.IsLoaded)}`
+					.. ` warm loaded {if warm and warm:IsA("ImageLabel") then tostring(warm.IsLoaded) else "-"}`
+					.. ` image {main.Image}`
+			)
+		end)
 	end
 end
 
