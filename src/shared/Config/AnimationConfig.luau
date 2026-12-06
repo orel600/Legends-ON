@@ -309,6 +309,36 @@ local AnimationConfig = {
 		SkipClips = {} :: { string }, -- clips that leave the ground on purpose (a hover)
 	},
 
+	-- Run feel (Nir 6.12): rigged heroes lean into their run and bank into turns, tilted about the
+	-- point under their feet (the feet stay put). Written on the same root weld as FootPlant.
+	-- In Play, workspace attribute "RunLean" (true / false) overrides Enabled live.
+	RunLean = {
+		Enabled = true,
+		Attribute = "RunLean",
+		FullSpeed = 18, -- studs/s that gives the full lean (heroes run ~16)
+		ForwardDeg = 7, -- forward lean at full speed
+		SideDeg = 3, -- lean toward a sideways step at full speed
+		BackDeg = 3, -- most backward lean while back-pedalling
+		AccelDegPerUnit = 0.12, -- extra lean per stud/s² of speed change (a start leans in, a stop settles back)
+		AccelMaxDeg = 4,
+		BankDegPerRad = 4, -- lean into a turn, per rad/s of turning, at full speed
+		BankMaxDeg = 6,
+		AirScale = 0.5, -- lean kept while in the air
+		Response = 9, -- how fast the lean follows (1/s; higher = snappier)
+	},
+
+	-- Walk / run playback speed per kit, on top of the stock Animate's own speed sync, so a kit's
+	-- stride matches the ground (no foot sliding). 1 = unchanged. In Play, workspace attribute
+	-- "RunStride_<Kit>" (a number, e.g. RunStride_Warrior = 1.15) overrides the kit's value live.
+	Stride = {
+		Default = 1,
+		Kits = {} :: { [string]: number },
+		AttributePrefix = "RunStride_",
+	},
+
+	-- Fade for the idle / walk / run loops (softer start and stop than the other mirrored tracks).
+	LocomotionFade = 0.2,
+
 	-- Clips padded with their last pose held past the authored end (art/char/warrior/anims/pad_end.py):
 	-- the seconds where the motion ends. A non-looped clip that reached its own end kept fading at
 	-- 0.3-0.6 weight under the next clip and ignored Stop (Asta 3, #170), so these never reach it.

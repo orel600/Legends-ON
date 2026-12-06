@@ -94,6 +94,36 @@ local function locomotionFor(character: Model, animation: Animation): Animation?
 	return own
 end
 
+-- The stock Animate loop a source track belongs to ("idle" / "walk" / "run"), or nil.
+local LOCO = { idle = true, walk = true, run = true }
+local function locoName(source: AnimationTrack): string?
+	local animation = source.Animation
+	local holder = if animation then animation.Parent else nil
+	return if holder and LOCO[holder.Name] then holder.Name else nil
+end
+
+-- Playback multiplier for a mirrored walk / run (AnimationConfig.Stride): the kit's stride vs the ground.
+local function strideFor(rig: Rig, source: AnimationTrack): number
+	local name = locoName(source)
+	if name ~= "walk" and name ~= "run" then
+		return 1
+	end
+	local player = Players:GetPlayerFromCharacter(rig.character)
+	local kit = if player then player:GetAttribute("Class") else nil
+	if type(kit) ~= "string" then
+		return AnimationConfig.Stride.Default
+	end
+	local live = workspace:GetAttribute(AnimationConfig.Stride.AttributePrefix .. kit)
+	if type(live) == "number" and live > 0 and live < 3 then
+		return live
+	end
+	return AnimationConfig.Stride.Kits[kit] or AnimationConfig.Stride.Default
+end
+
+local function fadeFor(source: AnimationTrack): number
+	return if locoName(source) then AnimationConfig.LocomotionFade else FADE
+end
+
 local function mirrorTrack(rig: Rig, source: AnimationTrack)
 	local animation = source.Animation
 	if rig.plain or not animation or rig.pairs[source] then
@@ -119,7 +149,7 @@ local function mirrorTrack(rig: Rig, source: AnimationTrack)
 	local m = mirror :: AnimationTrack
 	m.Priority = source.Priority
 	m.Looped = source.Looped
-	m:Play(FADE, source.WeightTarget, source.Speed)
+	m:Play(fadeFor(source), source.WeightTarget, source.Speed * strideFor(rig, source))
 	local pair: Pair = { source = source, mirror = m }
 	rig.pairs[source] = pair
 	local stopped: RBXScriptConnection
@@ -127,7 +157,7 @@ local function mirrorTrack(rig: Rig, source: AnimationTrack)
 		stopped:Disconnect()
 		if rig.pairs[source] == pair then
 			rig.pairs[source] = nil
-			m:Stop(FADE)
+			m:Stop(fadeFor(source))
 		end
 	end)
 end
@@ -1087,12 +1117,22 @@ local function plantFeet(rig: Rig)
 		local animation = if track then track.Animation else nil
 		return animation ~= nil and table.find(cfg.SkipClips, animation.Name) ~= nil
 	end
+	-- run lean (AnimationConfig.RunLean): smoothed pitch / roll (degrees), tilted about the feet
+	local leanCfg = AnimationConfig.RunLean
+	local pitch, roll = 0, 0
+	local lastSpeed = 0
+	local accel = 0
+	local lastLook: Vector3? = nil
+	local yawRate = 0
 	table.insert(
 		rig.connections,
-		RunService.PreSimulation:Connect(function()
+		RunService.PreSimulation:Connect(function(dt: number)
 			local flag = workspace:GetAttribute(cfg.Attribute)
 			local on = if type(flag) == "boolean" then flag else cfg.Enabled
-			if not on and applied == 0 then
+			local leanFlag = workspace:GetAttribute(leanCfg.Attribute)
+			local leanOn = if type(leanFlag) == "boolean" then leanFlag else leanCfg.Enabled
+			local tilted = math.abs(pitch) > 1e-3 or math.abs(roll) > 1e-3
+			if not on and not leanOn and applied == 0 and not tilted then
 				return
 			end
 			local humanoid = rig.character:FindFirstChildOfClass("Humanoid")
@@ -1105,6 +1145,11 @@ local function plantFeet(rig: Rig)
 				return -- another system holds the weld (MageFX's cast); it restores this C0 after
 			end
 			local drop = 0
+			local grounded = true
+			if not on then
+				-- (no FootPlant ray: a nearly still vertical speed counts as on the ground)
+				grounded = math.abs(hrp.AssemblyLinearVelocity.Y) < 3
+			end
 			if on and rig.near and not skipped() then
 				footRay.FilterDescendantsInstances = { rig.character }
 				local hit = workspace:Raycast(hrp.Position, Vector3.new(0, -(humanoid.HipHeight + 6), 0), footRay)
@@ -1112,6 +1157,7 @@ local function plantFeet(rig: Rig)
 				-- FloorMaterial only updates for Humanoids this client owns)
 				local standing = hit ~= nil
 					and hrp.Position.Y - hit.Position.Y <= humanoid.HipHeight + hrp.Size.Y / 2 + cfg.GroundTolerance
+				grounded = standing
 				if hit and standing then
 					-- the lower sole over the floor; the Bones already carry the drop applied last
 					-- frame (the visual hangs on the current weld), so it is added back
@@ -1125,10 +1171,55 @@ local function plantFeet(rig: Rig)
 					end
 				end
 			end
-			if math.abs(drop - applied) > 1e-3 then
+			-- lean: from the root's flat velocity in its own space, its change, and its turning
+			local targetPitch, targetRoll = 0, 0
+			local look = hrp.CFrame.LookVector * Vector3.new(1, 0, 1)
+			if leanOn and rig.near and not skipped() and humanoid.Health > 0 and dt > 0 then
+				local flat = hrp.AssemblyLinearVelocity * Vector3.new(1, 0, 1)
+				local speed = flat.Magnitude
+				local localVel = hrp.CFrame:VectorToObjectSpace(flat)
+				local full = leanCfg.FullSpeed
+				local frac = math.clamp(speed / full, 0, 1)
+				local forward = -localVel.Z / full
+				targetPitch = if forward >= 0
+					then math.min(forward, 1) * leanCfg.ForwardDeg
+					else math.max(forward, -1) * leanCfg.BackDeg
+				targetRoll = math.clamp(localVel.X / full, -1, 1) * leanCfg.SideDeg
+				-- speed change (smoothed): a start leans in a little more, a stop settles back
+				local rawAccel = (speed - lastSpeed) / dt
+				accel += (rawAccel - accel) * math.min(1, dt * 12)
+				targetPitch += math.clamp(accel * leanCfg.AccelDegPerUnit, -leanCfg.AccelMaxDeg, leanCfg.AccelMaxDeg)
+				lastSpeed = speed
+				-- turning (rad/s, + = left): bank into the turn, scaled by speed
+				if lastLook and look.Magnitude > 1e-3 and (lastLook :: Vector3).Magnitude > 1e-3 then
+					local u, v = (lastLook :: Vector3).Unit, look.Unit
+					local turn = math.atan2(u:Cross(v).Y, u:Dot(v)) / dt
+					yawRate += (turn - yawRate) * math.min(1, dt * 10)
+				end
+				targetRoll += math.clamp(-yawRate * leanCfg.BankDegPerRad, -leanCfg.BankMaxDeg, leanCfg.BankMaxDeg) * frac
+				if not grounded then
+					targetPitch *= leanCfg.AirScale
+					targetRoll *= leanCfg.AirScale
+				end
+			else
+				lastSpeed, accel, yawRate = 0, 0, 0
+			end
+			lastLook = look
+			local k = 1 - math.exp(-leanCfg.Response * math.max(dt, 0))
+			pitch += (targetPitch - pitch) * k
+			roll += (targetRoll - roll) * k
+			if math.abs(pitch) < 0.01 and math.abs(roll) < 0.01 and targetPitch == 0 and targetRoll == 0 then
+				pitch, roll = 0, 0
+			end
+			local leanChanged = math.abs(pitch) > 1e-3 or math.abs(roll) > 1e-3 or tilted
+			if math.abs(drop - applied) > 1e-3 or leanChanged then
 				applied = drop
+				-- tilt about the point under the feet (root space): + pitch = forward (top toward -Z),
+				-- + roll = toward +X
+				local feet = Vector3.new(0, -(humanoid.HipHeight + hrp.Size.Y / 2), 0)
+				local tilt = CFrame.new(feet) * CFrame.Angles(-math.rad(pitch), 0, -math.rad(roll)) * CFrame.new(-feet)
 				-- (world down, in the root's space: a tilted root still drops straight down)
-				written = CFrame.new(hrp.CFrame:VectorToObjectSpace(Vector3.new(0, -drop, 0))) * base
+				written = CFrame.new(hrp.CFrame:VectorToObjectSpace(Vector3.new(0, -drop, 0))) * tilt * base
 				weld.C0 = written :: CFrame
 			end
 		end)
@@ -1247,8 +1338,9 @@ local function sync()
 		end
 		if near then
 			for _, pair in rig.pairs do
-				if math.abs(pair.mirror.Speed - pair.source.Speed) > 0.01 then
-					pair.mirror:AdjustSpeed(pair.source.Speed)
+				local speed = pair.source.Speed * strideFor(rig, pair.source)
+				if math.abs(pair.mirror.Speed - speed) > 0.01 then
+					pair.mirror:AdjustSpeed(speed)
 				end
 				if math.abs(pair.mirror.WeightTarget - pair.source.WeightTarget) > 0.01 then
 					pair.mirror:AdjustWeight(pair.source.WeightTarget, FADE)
