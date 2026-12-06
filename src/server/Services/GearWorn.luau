@@ -341,6 +341,7 @@ local function fromImport(id: string, item: Item): Model?
 	if wash then
 		local highlight = Instance.new("Highlight")
 		highlight.Name = "TierWash"
+		CollectionService:AddTag(highlight, GearConfig.WashTag)
 		highlight.FillColor = wash.Color
 		highlight.FillTransparency = wash.FillTransparency
 		highlight.OutlineTransparency = 1

@@ -795,6 +795,8 @@ local GearConfig = {
 	-- Also shields on the back, old chest plates and loot swords in hand (Asta 3, 5.12: a flat yellow
 	-- Legendary shield slab on every hero; a loot sword without a model keeps the class weapon).
 	HeroWearsImportedOnly = true,
+	WashTag = "GearTierWash", -- tag on every tier-wash Highlight (client TierWash keeps only the nearest few on)
+	WashBudget = { Owners = 4, MaxDistance = 90, Interval = 0.5 }, -- 4 heroes / items x up to 6 Highlights < 31
 	CapeTag = "GearCapeHinge", -- CollectionService tag on each cape's hinge weld (client sways it)
 
 	-- ===== Real 3D models (thread "Henry 3", 30.11) =====
@@ -843,7 +845,8 @@ local GearConfig = {
 	-- with a cape on, the shield sits this much farther out, over the cape (thread "Gauche 5")
 	ShieldOverCape = 0.65,
 	-- thick capes (model key) push the Tank's back shield out more, or the cape swallows it (Asta 3, PR 281)
-	ShieldTankCapeExtra = { CapeFur = 0.65, CapeFeather = 0.35 } :: { [string]: number },
+	ShieldCapeExtra = { CapeFur = 0.65, CapeFeather = 0.6 } :: { [string]: number }, -- every class
+	ShieldTankCapeExtra = { CapeFur = 0.35, CapeFeather = 0.35 } :: { [string]: number }, -- Tank: added on top (its cape sits farther back)
 	-- Per item. Length = studs along the longest side (swords 3.8, Asta 29.11; shields 2.4).
 	-- GripShare = where the grip centre is, as a share of the length from the pommel (13-17%).
 	-- Flip = the import came in upside down; RotationDegrees = a turn around the upright axis only
@@ -977,26 +980,35 @@ local function phase2Fits()
 	local armorFits = fits(armor, function(v)
 		return { Scale = v[1], Offset = v[2] }
 	end)
-	local function capeFit(wideTank: boolean)
+	local function capeFit(wideTank: boolean, backTank: boolean)
 		return fits(capeCentre, function(v)
 			local fit: any = { Scale = v[1] / 4.2, Offset = v[2] + V(0, v[1] / 2, 0) }
 			if wideTank and v[1] == 4.4 then
 				fit.ScaleX = 1.5 -- the Tank's back is about 4 wide, the cape 2.7 (Asta 3, PR 281 check)
 			end
+			if backTank and v[1] == 4.4 then
+				fit.Offset += V(0, 0, 0.35) -- clears the Tank's own back rods (Fur / Feather only)
+			end
 			return fit
 		end)
 	end
-	local capeFits = capeFit(true)
+	local wideBack = capeFit(true, true)
+	local wide = capeFit(true, false)
+	local plain = capeFit(false, false)
 	local amuletFits = fits(amulet, function(v)
 		return { Scale = 1, Offset = v }
 	end)
 	for _, key in { "ArmorChain", "ArmorPlate", "ArmorRobe", "ArmorScale", "ArmorVest" } do
 		(GearConfig.WornLooks[key] :: any).ClassFits = armorFits
 	end
-	for _, key in { "CapeCloak", "CapeFeather", "CapeFur" } do
-		(GearConfig.WornLooks[key] :: any).ClassFits = capeFits
+	for _, key in { "CapeFeather", "CapeFur" } do
+		local look: any = GearConfig.WornLooks[key]
+		look.ClassFits = wideBack
 	end
-	(GearConfig.WornLooks.CapeBanner :: any).ClassFits = capeFit(false)
+	local cloak: any = GearConfig.WornLooks.CapeCloak
+	cloak.ClassFits = wide
+	local banner: any = GearConfig.WornLooks.CapeBanner
+	banner.ClassFits = plain
 	for _, key in { "AmuletHeart", "AmuletMoon", "AmuletSun", "AmuletTooth" } do
 		(GearConfig.WornLooks[key] :: any).ClassFits = amuletFits
 	end

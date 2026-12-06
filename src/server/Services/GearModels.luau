@@ -9,6 +9,7 @@
 --   * the texture's night glow set to Look.Emissive.
 -- nil = no model imported for that item (callers fall back to the plain parts).
 
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local InsertService = game:GetService("InsertService")
 local ServerStorage = game:GetService("ServerStorage")
@@ -234,6 +235,7 @@ local function prepare(id: string): Model?
 		if wash then
 			local highlight = Instance.new("Highlight")
 			highlight.Name = "TierWash"
+			CollectionService:AddTag(highlight, GearConfig.WashTag)
 			highlight.FillColor = wash.Color
 			highlight.FillTransparency = wash.FillTransparency
 			highlight.OutlineTransparency = 1

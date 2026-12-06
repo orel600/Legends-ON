@@ -45,8 +45,8 @@ local GearLootConfig = {
 	-- stays. Common is the plain look.
 	ModelTint = {
 		Common = C(255, 255, 255),
-		Uncommon = C(200, 245, 200),
-		Rare = C(190, 220, 255),
+		Uncommon = C(150, 235, 150),
+		Rare = C(110, 165, 255),
 		Epic = C(225, 195, 255),
 		Legendary = C(255, 235, 170), -- tint alone read olive on dark metal (Asta 3, 6.12): ModelWash adds the gold
 	} :: { [string]: Color3 },
@@ -54,10 +54,9 @@ local GearLootConfig = {
 	-- A soft colour wash over the imported model (Highlight fill), for tiers a tint cannot reach.
 	ModelWash = {
 		Legendary = { Color = C(255, 200, 40), FillTransparency = 0.45 },
-		-- lower tiers: the tint alone was too faint at phone size on the Meshy models (Asta 3, PR 281)
+		-- Epic too (the tint alone was too faint at phone size). Uncommon / Rare: a stronger tint only, no wash
+		-- (the engine draws 31 Highlights at once; TierWash on the client keeps the nearest few on)
 		Epic = { Color = C(170, 90, 255), FillTransparency = 0.6 },
-		Rare = { Color = C(90, 150, 255), FillTransparency = 0.65 },
-		Uncommon = { Color = C(90, 220, 110), FillTransparency = 0.7 },
 	} :: { [string]: { Color: Color3, FillTransparency: number } },
 
 	TierLooks = {

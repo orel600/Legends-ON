@@ -73,6 +73,7 @@ local GatherBag = require(script.GatherBag)
 local GatherJuice = require(script.GatherJuice)
 local GearPrompt = require(script.GearPrompt)
 local CapeSway = require(script.CapeSway)
+local TierWash = require(script.TierWash)
 local PostGlow = require(script.PostGlow)
 local CharacterOutline = require(script.CharacterOutline)
 local AmbientMotion = require(script.AmbientMotion)
@@ -236,6 +237,7 @@ startModule("LegendsBook", LegendsBook.start) -- the Legends Book: creatures, pl
 startModule("GearBag", GearBag.start) -- the gear bag: everything you found, tap to wear (thread "Gauche 5")
 startModule("WorldMap", WorldMap.start) -- the full world map: Menu > Map, the Map button / M, or tap the compass
 startModule("CapeSway", CapeSway.start) -- legend-set capes lean back as heroes run (thread "Luck 5")
+startModule("TierWash", TierWash.start) -- keeps the tier-wash Highlights of the nearest few heroes on (31 Highlight limit)
 startModule("PostGlow", PostGlow.start) -- polish pass: bloom + sun rays per zone, day and night
 startModule("CharacterOutline", CharacterOutline.start) -- polish pass: thin tinted outlines on heroes and NPCs
 startModule("AmbientMotion", AmbientMotion.start) -- polish pass: leaves sway in the wind, water glints
