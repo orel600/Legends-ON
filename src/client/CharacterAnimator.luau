@@ -1210,7 +1210,9 @@ local function plantFeet(rig: Rig)
 					local turn = math.atan2(u:Cross(v).Y, u:Dot(v)) / dt
 					yawRate += (turn - yawRate) * math.min(1, dt * 10)
 				end
-				targetRoll += math.clamp(-yawRate * leanCfg.BankDegPerRad, -leanCfg.BankMaxDeg, leanCfg.BankMaxDeg) * frac
+				targetRoll += -yawRate * leanCfg.BankDegPerRad * frac
+				-- (the whole sideways lean capped, so the fastest kit never banks past BankMaxDeg)
+				targetRoll = math.clamp(targetRoll, -leanCfg.BankMaxDeg, leanCfg.BankMaxDeg)
 				if not grounded then
 					targetPitch *= leanCfg.AirScale
 					targetRoll *= leanCfg.AirScale

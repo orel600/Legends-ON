@@ -332,7 +332,8 @@ local AnimationConfig = {
 	-- "RunStride_<Kit>" (a number, e.g. RunStride_Warrior = 1.15) overrides the kit's value live.
 	Stride = {
 		Default = 1,
-		Kits = {} :: { [string]: number },
+		-- Asta 3, 6.12: Warrior / Tank feet slid on their own run clips (1.3 best); the rest best at 1
+		Kits = { Warrior = 1.3, Tank = 1.3 } :: { [string]: number },
 		AttributePrefix = "RunStride_",
 	},
 
