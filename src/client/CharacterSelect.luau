@@ -624,16 +624,15 @@ function CharacterSelect.start()
 			message.Text = "You can switch any time from the Menu."
 			celebrate(entry)
 			refreshCard()
-			if arrivalPick then
-				arrivalPick = false
-				local token = openCount
-				task.delay(math.max(Look.CelebrateSeconds, UiConfig.Tutorial.PickCloseSeconds), function()
-					if token == openCount then
-						UiKit.hide(panel)
-						glowOnClose()
-					end
-				end)
-			end
+			-- Bug hunt 6.12: a pick made from the Menu left the window open on "PLAYING"; every pick closes it now.
+			arrivalPick = false
+			local token = openCount
+			task.delay(math.max(Look.CelebrateSeconds, UiConfig.Tutorial.PickCloseSeconds), function()
+				if token == openCount then
+					UiKit.hide(panel)
+					glowOnClose()
+				end
+			end)
 		elseif ok and type(answer) == "table" and type(answer.reason) == "string" then
 			message.Text = answer.reason
 		else
