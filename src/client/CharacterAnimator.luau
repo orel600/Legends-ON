@@ -1299,6 +1299,44 @@ local function steadyArms(rig: Rig)
 				if not found then
 					return
 				end
+				if holdKit then
+					-- the ready-pose up front, so a hero who runs before ever standing in it (the Tank
+					-- right after his first draw - Asta 3, 6.12) is held too: the kit's idle clip is
+					-- shown for two frames over everything, frozen on its first pose, and read off
+					local config = (AnimationConfig.Kits :: any)[kit]
+					local names = if config then config.Locomotion else nil
+					local idName = if type(names) == "table" then names.idle else nil
+					local id = if type(idName) == "string" then clipIds[idName] else nil
+					if id then
+						task.spawn(function()
+							local animation = Instance.new("Animation")
+							animation.AnimationId = id
+							local ok, track = pcall(function(): AnimationTrack
+								return rig.visualAnimator:LoadAnimation(animation)
+							end)
+							if not ok or not track then
+								return
+							end
+							local waited = 0
+							while track.Length <= 0 and waited < 10 do
+								waited += task.wait(0.2)
+							end
+							if track.Length > 0 and rig.visual.Parent then
+								track.Priority = Enum.AnimationPriority.Action4
+								track:Play(0, 1, 0)
+								RunService.PreSimulation:Wait()
+								RunService.PreSimulation:Wait()
+								for _, bone in bones do
+									if not holds[bone] then
+										holds[bone] = bone.Transform
+									end
+								end
+							end
+							track:Stop(0)
+							track:Destroy()
+						end)
+					end
+				end
 			end
 			local hrp = rig.character:FindFirstChild("HumanoidRootPart")
 			local speed = if hrp and hrp:IsA("BasePart")
