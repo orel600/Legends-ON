@@ -54,6 +54,10 @@ local GearLootConfig = {
 	-- A soft colour wash over the imported model (Highlight fill), for tiers a tint cannot reach.
 	ModelWash = {
 		Legendary = { Color = C(255, 200, 40), FillTransparency = 0.45 },
+		-- lower tiers: the tint alone was too faint at phone size on the Meshy models (Asta 3, PR 281)
+		Epic = { Color = C(170, 90, 255), FillTransparency = 0.6 },
+		Rare = { Color = C(90, 150, 255), FillTransparency = 0.65 },
+		Uncommon = { Color = C(90, 220, 110), FillTransparency = 0.7 },
 	} :: { [string]: { Color: Color3, FillTransparency: number } },
 
 	TierLooks = {

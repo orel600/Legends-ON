@@ -743,6 +743,9 @@ wear = function(player: Player)
 		if shield and not standInHidden(character, gear.Equipped.Shield) then
 			-- over the cape, not hidden under it (Asta 3, 01.12)
 			local extra = if gear.Equipped.Cape then GearConfig.ShieldOverCape else 0
+			if gear.Equipped.Cape and player:GetAttribute("Class") == "Tank" then
+				extra += GearConfig.ShieldTankCapeExtra[GearConfig.modelKey(gear.Equipped.Cape)] or 0
+			end
 			buildShield(folder, torso, shield, gear.Equipped.Shield, extra)
 		end
 	end

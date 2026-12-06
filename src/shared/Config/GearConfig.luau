@@ -842,6 +842,8 @@ local GearConfig = {
 	ShieldBack = { Offset = Vector3.new(0.1, 0.25, 0.6), RollDegrees = 12 },
 	-- with a cape on, the shield sits this much farther out, over the cape (thread "Gauche 5")
 	ShieldOverCape = 0.65,
+	-- thick capes (model key) push the Tank's back shield out more, or the cape swallows it (Asta 3, PR 281)
+	ShieldTankCapeExtra = { CapeFur = 0.65, CapeFeather = 0.35 } :: { [string]: number },
 	-- Per item. Length = studs along the longest side (swords 3.8, Asta 29.11; shields 2.4).
 	-- GripShare = where the grip centre is, as a share of the length from the pommel (13-17%).
 	-- Flip = the import came in upside down; RotationDegrees = a turn around the upright axis only
@@ -949,7 +951,7 @@ local function phase2Fits()
 		Mage = { 2.6 / 2.8, V(0, 0.4, 0) },
 		Archer = { 2.2 / 2.8, V(0, 0.5, 0) },
 		Assassin = { 2.4 / 2.8, V(0, 0.2, 0) },
-		Tank = { 2.9 / 2.8, V(0, 0.25, 0) },
+		Tank = { 2.7 / 2.8, V(0, 0.15, 0) }, -- 2.9 was bulky, the shoulder pad showed (Asta 3, PR 281)
 	}
 	local capeCentre = {
 		Warrior = { 4.2, V(0, -0.8, 0.9) },
