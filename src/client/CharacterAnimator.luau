@@ -1307,11 +1307,11 @@ local function steadyArms(rig: Rig)
 			-- (only clips still PLAYING: a combo's follow-through / carry hold can leave fadingTrack
 			-- set after it stopped, which switched this off until a class swap - Asta 3, 6.12)
 			local function playing(track: AnimationTrack?): boolean
-				return track ~= nil and track.IsPlaying
+				return track ~= nil and track.IsPlaying and track.WeightCurrent > 0.05
 			end
 			local busy = playing(rig.attackTrack) or playing(rig.fadingTrack) or playing(rig.heldTrack)
 			for _, track in rig.stateTracks do
-				busy = busy or track.IsPlaying
+				busy = busy or playing(track)
 			end
 			-- the kit's own loops on (Tank: rods drawn): its idle is the ready-pose, so record it standing
 			local own = holdKit and idleClipPlays(rig)
