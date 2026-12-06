@@ -141,6 +141,21 @@ function StageHud.start()
 	readyCorner.CornerRadius = UDim.new(0, 10)
 	readyCorner.Parent = readyButton
 	readyButton.Parent = screenGui
+	-- Bug hunt 6.12: a way out of the arena run (two taps, so a thumb slip does not quit by accident).
+	local leaveButton = Instance.new("TextButton")
+	leaveButton.AnchorPoint = Vector2.new(0.5, 0)
+	leaveButton.Position = UDim2.new(0.5, 0, 0, 128)
+	leaveButton.Size = UDim2.fromOffset(120, 32)
+	leaveButton.BackgroundColor3 = Color3.fromRGB(110, 40, 40)
+	leaveButton.Font = Enum.Font.GothamBold
+	leaveButton.TextSize = 14
+	leaveButton.TextColor3 = Color3.new(1, 1, 1)
+	leaveButton.Text = "Leave arena"
+	leaveButton.Visible = false
+	local leaveCorner = Instance.new("UICorner")
+	leaveCorner.CornerRadius = UDim.new(0, 8)
+	leaveCorner.Parent = leaveButton
+	leaveButton.Parent = screenGui
 	screenGui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 
 	-- Once per creature type per run, for this player; several at once queue up.
@@ -253,6 +268,22 @@ function StageHud.start()
 			readyRequest:FireServer()
 		end
 	end)
+	local leaveArmedUntil = 0
+	leaveButton.Activated:Connect(function()
+		if os.clock() < leaveArmedUntil then
+			leaveArmedUntil = 0
+			Net.getEvent("LeaveRunRequest"):FireServer()
+			leaveButton.Text = "Leave arena"
+			return
+		end
+		leaveArmedUntil = os.clock() + 3
+		leaveButton.Text = "Tap again to leave"
+		task.delay(3, function()
+			if os.clock() >= leaveArmedUntil then
+				leaveButton.Text = "Leave arena"
+			end
+		end)
+	end)
 	readyButton.Activated:Connect(function()
 		if attr("Stage_State") == "Pause" then
 			readyRequest:FireServer()
@@ -306,6 +337,7 @@ function StageHud.start()
 			readyButton.Text = "Ready"
 		end
 		readyButton.Visible = paused
+		leaveButton.Visible = state ~= "Idle" and Players.LocalPlayer:GetAttribute("InRun") == true
 		local wave = attr("Stage_Wave") or 0
 		local first = attr("Stage_FirstWave") or 1
 		local count = (attr("Stage_LastWave") or attr("Stage_WaveCount") or 0) - first + 1
