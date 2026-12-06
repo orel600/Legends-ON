@@ -53,7 +53,7 @@ local GearLootConfig = {
 
 	-- A soft colour wash over the imported model (Highlight fill), for tiers a tint cannot reach.
 	ModelWash = {
-		Legendary = { Color = C(255, 200, 40), FillTransparency = 0.6 },
+		Legendary = { Color = C(255, 200, 40), FillTransparency = 0.45 },
 	} :: { [string]: { Color: Color3, FillTransparency: number } },
 
 	TierLooks = {
