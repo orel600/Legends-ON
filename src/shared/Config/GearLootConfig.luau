@@ -48,8 +48,13 @@ local GearLootConfig = {
 		Uncommon = C(200, 245, 200),
 		Rare = C(190, 220, 255),
 		Epic = C(225, 195, 255),
-		Legendary = C(255, 205, 60), -- a pale gold tint read olive on dark metal (Asta 3, 6.12)
+		Legendary = C(255, 235, 170), -- tint alone read olive on dark metal (Asta 3, 6.12): ModelWash adds the gold
 	} :: { [string]: Color3 },
+
+	-- A soft colour wash over the imported model (Highlight fill), for tiers a tint cannot reach.
+	ModelWash = {
+		Legendary = { Color = C(255, 200, 40), FillTransparency = 0.6 },
+	} :: { [string]: { Color: Color3, FillTransparency: number } },
 
 	TierLooks = {
 		Common = {

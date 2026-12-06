@@ -331,6 +331,19 @@ local function fromImport(id: string, item: Item): Model?
 			end
 		end
 	end
+	-- a tint only multiplies, so dark metal never turns gold: Legendary gets a soft gold wash on top
+	-- (one Highlight per piece; the engine draws a limited number, extra ones just do not show)
+	local wash = if item.Base then GearLootConfig.ModelWash[item.Rarity] else nil
+	if wash then
+		local highlight = Instance.new("Highlight")
+		highlight.Name = "TierWash"
+		highlight.FillColor = wash.Color
+		highlight.FillTransparency = wash.FillTransparency
+		highlight.OutlineTransparency = 1
+		highlight.DepthMode = Enum.HighlightDepthMode.Occluded
+		highlight.Adornee = model
+		highlight.Parent = model
+	end
 	return model
 end
 
