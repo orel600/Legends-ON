@@ -41,6 +41,21 @@ local GearLootConfig = {
 	Prefix = "L_",
 	Tiers = { "Common", "Uncommon", "Rare", "Epic", "Legendary" } :: { Tier },
 
+	-- Imported models (one per base shape) are tinted by tier: multiplies the texture colour, so detail
+	-- stays. Common is the plain look.
+	ModelTint = {
+		Common = C(255, 255, 255),
+		Uncommon = C(200, 245, 200),
+		Rare = C(190, 220, 255),
+		Epic = C(225, 195, 255),
+		Legendary = C(255, 235, 170), -- tint alone read olive on dark metal (Asta 3, 6.12): ModelWash adds the gold
+	} :: { [string]: Color3 },
+
+	-- A soft colour wash over the imported model (Highlight fill), for tiers a tint cannot reach.
+	ModelWash = {
+		Legendary = { Color = C(255, 200, 40), FillTransparency = 0.45 },
+	} :: { [string]: { Color: Color3, FillTransparency: number } },
+
 	TierLooks = {
 		Common = {
 			Rank = 1,

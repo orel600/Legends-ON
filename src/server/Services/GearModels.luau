@@ -10,6 +10,7 @@
 -- nil = no model imported for that item (callers fall back to the plain parts).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local InsertService = game:GetService("InsertService")
 local ServerStorage = game:GetService("ServerStorage")
 
 local GearConfig = require(ReplicatedStorage.Shared.Config.GearConfig)
@@ -26,7 +27,7 @@ local measured: { [string]: GearGrip.Grip } = {}
 local function source(id: string): Instance?
 	local root = ServerStorage:FindFirstChild(ModelSwapConfig.RootFolder)
 	local folder = if root then root:FindFirstChild(GearConfig.ModelsFolder) else nil
-	return if folder then folder:FindFirstChild(id) else nil
+	return if folder then folder:FindFirstChild(GearConfig.modelKey(id)) else nil
 end
 
 local function makeVisual(part: BasePart)
@@ -255,6 +256,61 @@ function GearModels.prewarm()
 			end
 		end
 	end
+end
+
+-- Once at server start: every GearConfig.ModelAssets model the place lacks is loaded from its group
+-- asset into Models.<ModelsFolder> (parallel; waits for all, at most `timeout` seconds). Returns how
+-- many were added. A failed load is warned once and that piece keeps its stand-in.
+function GearModels.preloadAssets(timeout: number): number
+	local root = ServerStorage:FindFirstChild(ModelSwapConfig.RootFolder)
+	if not root then
+		local made = Instance.new("Folder")
+		made.Name = ModelSwapConfig.RootFolder
+		made.Parent = ServerStorage
+		root = made
+	end
+	local folder = (root :: Instance):FindFirstChild(GearConfig.ModelsFolder)
+	if not folder then
+		local made = Instance.new("Folder")
+		made.Name = GearConfig.ModelsFolder
+		made.Parent = root
+		folder = made
+	end
+	local target = folder :: Instance
+	local pending, added = 0, 0
+	for key, asset in GearConfig.ModelAssets do
+		if target:FindFirstChild(key) then
+			continue
+		end
+		pending += 1
+		task.spawn(function()
+			local ok, container = pcall(function()
+				return InsertService:LoadAsset(asset)
+			end)
+			local found = if ok and container
+				then container:FindFirstChildWhichIsA("Model") or container:FindFirstChildWhichIsA("MeshPart")
+				else nil
+			if found and not target:FindFirstChild(key) then
+				found.Name = key
+				found.Parent = target
+				added += 1
+			elseif not found then
+				warn(`[GearModels] asset {asset} for {key} did not load: the stand-in is used`)
+			end
+			if ok and container then
+				container:Destroy()
+			end
+			pending -= 1
+		end)
+	end
+	local waited = 0
+	while pending > 0 and waited < timeout do
+		waited += task.wait(0.25)
+	end
+	if pending > 0 then
+		warn(`[GearModels] {pending} gear models were still loading after {timeout}s`)
+	end
+	return added
 end
 
 -- A fresh copy of the item's model, pivot at the grip (swords) or centre (shields), or nil.
