@@ -75,6 +75,22 @@ local clipIds: { [string]: string } = {} -- clip name -> AnimationId (filled onc
 -- LocomotionWhen names a character attribute that must be true for it (the Tank: only while his
 -- rods are in his fists, KitVisuals' "WeaponDrawn"; the stock walk otherwise).
 local function locomotionFor(character: Model, animation: Animation): Animation?
+	-- Studio A/B of other run clips (AnimationConfig.RunClipTestAttribute): a number = a run AnimationId
+	-- played for every hero's run, over the kit's own and the stock one. Never set in the live game.
+	local test = workspace:GetAttribute(AnimationConfig.RunClipTestAttribute)
+	local testHolder = animation.Parent
+	if type(test) == "number" and test > 0 and testHolder and testHolder.Name == "run" then
+		local clip = Instance.new("Animation")
+		clip.Name = "RunClipTest"
+		clip.AnimationId = `rbxassetid://{math.floor(test)}`
+		return clip
+	end
+	if AnimationConfig.RunClip > 0 and testHolder and testHolder.Name == "run" then
+		local clip = Instance.new("Animation")
+		clip.Name = "HeroRun"
+		clip.AnimationId = `rbxassetid://{AnimationConfig.RunClip}`
+		return clip
+	end
 	local player = Players:GetPlayerFromCharacter(character)
 	local kit = if player then player:GetAttribute("Class") else nil
 	local config = if type(kit) == "string" then (AnimationConfig.Kits :: any)[kit] else nil
@@ -92,6 +108,36 @@ local function locomotionFor(character: Model, animation: Animation): Animation?
 	own.Name = name :: string
 	own.AnimationId = id
 	return own
+end
+
+-- The stock Animate loop a source track belongs to ("idle" / "walk" / "run"), or nil.
+local LOCO = { idle = true, walk = true, run = true }
+local function locoName(source: AnimationTrack): string?
+	local animation = source.Animation
+	local holder = if animation then animation.Parent else nil
+	return if holder and LOCO[holder.Name] then holder.Name else nil
+end
+
+-- Playback multiplier for a mirrored walk / run (AnimationConfig.Stride): the kit's stride vs the ground.
+local function strideFor(rig: Rig, source: AnimationTrack): number
+	local name = locoName(source)
+	if name ~= "walk" and name ~= "run" then
+		return 1
+	end
+	local player = Players:GetPlayerFromCharacter(rig.character)
+	local kit = if player then player:GetAttribute("Class") else nil
+	if type(kit) ~= "string" then
+		return AnimationConfig.Stride.Default
+	end
+	local live = workspace:GetAttribute(AnimationConfig.Stride.AttributePrefix .. kit)
+	if type(live) == "number" and live > 0 and live < 3 then
+		return live
+	end
+	return AnimationConfig.Stride.Kits[kit] or AnimationConfig.Stride.Default
+end
+
+local function fadeFor(source: AnimationTrack): number
+	return if locoName(source) then AnimationConfig.LocomotionFade else FADE
 end
 
 local function mirrorTrack(rig: Rig, source: AnimationTrack)
@@ -119,7 +165,7 @@ local function mirrorTrack(rig: Rig, source: AnimationTrack)
 	local m = mirror :: AnimationTrack
 	m.Priority = source.Priority
 	m.Looped = source.Looped
-	m:Play(FADE, source.WeightTarget, source.Speed)
+	m:Play(fadeFor(source), source.WeightTarget, source.Speed * strideFor(rig, source))
 	local pair: Pair = { source = source, mirror = m }
 	rig.pairs[source] = pair
 	local stopped: RBXScriptConnection
@@ -127,7 +173,7 @@ local function mirrorTrack(rig: Rig, source: AnimationTrack)
 		stopped:Disconnect()
 		if rig.pairs[source] == pair then
 			rig.pairs[source] = nil
-			m:Stop(FADE)
+			m:Stop(fadeFor(source))
 		end
 	end)
 end
@@ -146,7 +192,7 @@ local function relocomote(rig: Rig)
 	local config = if type(kit) == "string" then (AnimationConfig.Kits :: any)[kit] else nil
 	local names = if config then config.Locomotion else nil
 	if type(names) ~= "table" then
-		return
+		names = { idle = true, walk = true, run = true } -- (the run clip test: the stock loops too)
 	end
 	local again: { AnimationTrack } = {}
 	for source in rig.pairs do
@@ -479,6 +525,7 @@ local function ownLoopsHold(rig: Rig): boolean
 	for _, clip in names do
 		own[clip] = true
 	end
+	own.HeroRun = AnimationConfig.RunClip > 0 -- (the shared run replaces the kit's own run)
 	local weight = 0
 	for _, pair in rig.pairs do
 		local animation = pair.mirror.Animation
@@ -1047,10 +1094,14 @@ local function plantFeet(rig: Rig)
 					break
 				end
 			end
+			-- (by class: the rig also carries Attachments with the same names, e.g. "LeftFoot" on the
+			-- root part, which a plain FindFirstChild finds first - Asta 3, 6.12)
 			for _, name in cfg.Feet do
-				local found = visual:FindFirstChild(name, true)
-				if found and found:IsA("Bone") then
-					table.insert(soles, { bone = found })
+				for _, found in visual:GetDescendants() do
+					if found:IsA("Bone") and found.Name == name then
+						table.insert(soles, { bone = found })
+						break
+					end
 				end
 			end
 			local weld = rootWeld
@@ -1087,12 +1138,22 @@ local function plantFeet(rig: Rig)
 		local animation = if track then track.Animation else nil
 		return animation ~= nil and table.find(cfg.SkipClips, animation.Name) ~= nil
 	end
+	-- run lean (AnimationConfig.RunLean): smoothed pitch / roll (degrees), tilted about the feet
+	local leanCfg = AnimationConfig.RunLean
+	local pitch, roll = 0, 0
+	local lastSpeed = 0
+	local accel = 0
+	local lastLook: Vector3? = nil
+	local yawRate = 0
 	table.insert(
 		rig.connections,
-		RunService.PreSimulation:Connect(function()
+		RunService.PreSimulation:Connect(function(dt: number)
 			local flag = workspace:GetAttribute(cfg.Attribute)
 			local on = if type(flag) == "boolean" then flag else cfg.Enabled
-			if not on and applied == 0 then
+			local leanFlag = workspace:GetAttribute(leanCfg.Attribute)
+			local leanOn = if type(leanFlag) == "boolean" then leanFlag else leanCfg.Enabled
+			local tilted = math.abs(pitch) > 1e-3 or math.abs(roll) > 1e-3
+			if not on and not leanOn and applied == 0 and not tilted then
 				return
 			end
 			local humanoid = rig.character:FindFirstChildOfClass("Humanoid")
@@ -1105,6 +1166,11 @@ local function plantFeet(rig: Rig)
 				return -- another system holds the weld (MageFX's cast); it restores this C0 after
 			end
 			local drop = 0
+			local grounded = true
+			if not on then
+				-- (no FootPlant ray: a nearly still vertical speed counts as on the ground)
+				grounded = math.abs(hrp.AssemblyLinearVelocity.Y) < 3
+			end
 			if on and rig.near and not skipped() then
 				footRay.FilterDescendantsInstances = { rig.character }
 				local hit = workspace:Raycast(hrp.Position, Vector3.new(0, -(humanoid.HipHeight + 6), 0), footRay)
@@ -1112,6 +1178,7 @@ local function plantFeet(rig: Rig)
 				-- FloorMaterial only updates for Humanoids this client owns)
 				local standing = hit ~= nil
 					and hrp.Position.Y - hit.Position.Y <= humanoid.HipHeight + hrp.Size.Y / 2 + cfg.GroundTolerance
+				grounded = standing
 				if hit and standing then
 					-- the lower sole over the floor; the Bones already carry the drop applied last
 					-- frame (the visual hangs on the current weld), so it is added back
@@ -1125,11 +1192,194 @@ local function plantFeet(rig: Rig)
 					end
 				end
 			end
-			if math.abs(drop - applied) > 1e-3 then
+			-- lean: from the root's flat velocity in its own space, its change, and its turning
+			local targetPitch, targetRoll = 0, 0
+			local look = hrp.CFrame.LookVector * Vector3.new(1, 0, 1)
+			if leanOn and rig.near and not skipped() and humanoid.Health > 0 and dt > 0 then
+				local flat = hrp.AssemblyLinearVelocity * Vector3.new(1, 0, 1)
+				local speed = flat.Magnitude
+				local localVel = hrp.CFrame:VectorToObjectSpace(flat)
+				local full = leanCfg.FullSpeed
+				local frac = math.clamp(speed / full, 0, 1)
+				local forward = -localVel.Z / full
+				targetPitch = if forward >= 0
+					then math.min(forward, 1) * leanCfg.ForwardDeg
+					else math.max(forward, -1) * leanCfg.BackDeg
+				targetRoll = math.clamp(localVel.X / full, -1, 1) * leanCfg.SideDeg
+				-- speed change (smoothed): a start leans in a little more, a stop settles back
+				local rawAccel = (speed - lastSpeed) / dt
+				accel += (rawAccel - accel) * math.min(1, dt * 12)
+				targetPitch += math.clamp(accel * leanCfg.AccelDegPerUnit, -leanCfg.AccelMaxDeg, leanCfg.AccelMaxDeg)
+				lastSpeed = speed
+				-- turning (rad/s, + = left): bank into the turn, scaled by speed
+				if lastLook and look.Magnitude > 1e-3 and (lastLook :: Vector3).Magnitude > 1e-3 then
+					local u, v = (lastLook :: Vector3).Unit, look.Unit
+					local turn = math.atan2(u:Cross(v).Y, u:Dot(v)) / dt
+					yawRate += (turn - yawRate) * math.min(1, dt * 10)
+				end
+				targetRoll += -yawRate * leanCfg.BankDegPerRad * frac
+				-- (the whole sideways lean capped, so the fastest kit never banks past BankMaxDeg)
+				targetRoll = math.clamp(targetRoll, -leanCfg.BankMaxDeg, leanCfg.BankMaxDeg)
+				if not grounded then
+					targetPitch *= leanCfg.AirScale
+					targetRoll *= leanCfg.AirScale
+				end
+			else
+				lastSpeed, accel, yawRate = 0, 0, 0
+			end
+			lastLook = look
+			local k = 1 - math.exp(-leanCfg.Response * math.max(dt, 0))
+			pitch += (targetPitch - pitch) * k
+			roll += (targetRoll - roll) * k
+			if math.abs(pitch) < 0.01 and math.abs(roll) < 0.01 and targetPitch == 0 and targetRoll == 0 then
+				pitch, roll = 0, 0
+			end
+			local leanChanged = math.abs(pitch) > 1e-3 or math.abs(roll) > 1e-3 or tilted
+			if math.abs(drop - applied) > 1e-3 or leanChanged then
 				applied = drop
+				-- tilt about the point under the feet (root space): + pitch = forward (top toward -Z),
+				-- + roll = toward +X
+				local feet = Vector3.new(0, -(humanoid.HipHeight + hrp.Size.Y / 2), 0)
+				local tilt = CFrame.new(feet) * CFrame.Angles(-math.rad(pitch), 0, -math.rad(roll)) * CFrame.new(-feet)
 				-- (world down, in the root's space: a tilted root still drops straight down)
-				written = CFrame.new(hrp.CFrame:VectorToObjectSpace(Vector3.new(0, -drop, 0))) * base
+				written = CFrame.new(hrp.CFrame:VectorToObjectSpace(Vector3.new(0, -drop, 0))) * tilt * base
 				weld.C0 = written :: CFrame
+			end
+		end)
+	)
+end
+
+-- Weapon arms swing less while running (AnimationConfig.SteadyArms): each arm Bone is pulled toward
+-- its own smoothed pose, so the swing shrinks and the average (the carry) stays. HoldFromIdle kits pull
+-- their weapon arms toward the ready-pose recorded from their own idle clip instead.
+local function steadyArms(rig: Rig)
+	local cfg = AnimationConfig.SteadyArms
+	if rig.plain then
+		return
+	end
+	local bones: { Bone } = {}
+	local means: { [Bone]: CFrame } = {}
+	local holds: { [Bone]: CFrame } = {} -- the idle ready-pose (HoldFromIdle kits)
+	local holdKit = false
+	local found = false
+	local nextLookup = 0
+	local weight = 0
+	table.insert(
+		rig.connections,
+		RunService.PreSimulation:Connect(function(dt: number)
+			if not rig.near then
+				return
+			end
+			if not found then
+				local now = os.clock()
+				if now < nextLookup then
+					return
+				end
+				nextLookup = now + 1
+				local player = Players:GetPlayerFromCharacter(rig.character)
+				local kit = if player then player:GetAttribute("Class") else nil
+				local sides = if type(kit) == "string" then cfg.Kits[kit] else nil
+				if not sides then
+					return
+				end
+				holdKit = cfg.HoldFromIdle[kit :: string] == true
+				local wanted: { [string]: boolean } = {}
+				for _, side in sides do
+					for _, part in (if holdKit then cfg.HoldBones else cfg.Bones) do
+						wanted[side .. part] = true
+					end
+				end
+				-- (by class: Attachments share these names)
+				for _, descendant in rig.visual:GetDescendants() do
+					if descendant:IsA("Bone") and wanted[descendant.Name] then
+						table.insert(bones, descendant)
+					end
+				end
+				found = #bones > 0
+				if not found then
+					return
+				end
+				if holdKit then
+					-- the ready-pose up front, so a hero who runs before ever standing in it (the Tank
+					-- right after his first draw - Asta 3, 6.12) is held too: the kit's idle clip is
+					-- shown for two frames over everything, frozen on its first pose, and read off
+					local config = (AnimationConfig.Kits :: any)[kit]
+					local names = if config then config.Locomotion else nil
+					local idName = if type(names) == "table" then names.idle else nil
+					local id = if type(idName) == "string" then clipIds[idName] else nil
+					if id then
+						task.spawn(function()
+							local animation = Instance.new("Animation")
+							animation.AnimationId = id
+							local ok, track = pcall(function(): AnimationTrack
+								return rig.visualAnimator:LoadAnimation(animation)
+							end)
+							if not ok or not track then
+								return
+							end
+							local waited = 0
+							while track.Length <= 0 and waited < 10 do
+								waited += task.wait(0.2)
+							end
+							if track.Length > 0 and rig.visual.Parent then
+								track.Priority = Enum.AnimationPriority.Action4
+								track:Play(0, 1, 0)
+								RunService.PreSimulation:Wait()
+								RunService.PreSimulation:Wait()
+								for _, bone in bones do
+									if not holds[bone] then
+										holds[bone] = bone.Transform
+									end
+								end
+							end
+							track:Stop(0)
+							track:Destroy()
+						end)
+					end
+				end
+			end
+			local hrp = rig.character:FindFirstChild("HumanoidRootPart")
+			local speed = if hrp and hrp:IsA("BasePart")
+				then (hrp.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude
+				else 0
+			-- (only clips still PLAYING: a combo's follow-through / carry hold can leave fadingTrack
+			-- set after it stopped, which switched this off until a class swap - Asta 3, 6.12)
+			local function playing(track: AnimationTrack?): boolean
+				return track ~= nil and track.IsPlaying and track.WeightCurrent > 0.05
+			end
+			local busy = playing(rig.attackTrack) or playing(rig.fadingTrack) or playing(rig.heldTrack)
+			for _, track in rig.stateTracks do
+				busy = busy or playing(track)
+			end
+			-- the kit's own loops on (Tank: rods drawn): its idle is the ready-pose, so record it standing
+			local own = holdKit and idleClipPlays(rig)
+			if own and speed < 0.5 and not busy then
+				local record = math.min(1, dt * 5)
+				for _, bone in bones do
+					local current = bone.Transform
+					holds[bone] = (holds[bone] or current):Lerp(current, record)
+				end
+			end
+			local target = if speed >= cfg.MinSpeed and not busy and AnimationConfig.RunClip > 0 then 1 else 0
+			weight += (target - weight) * math.min(1, dt * 6)
+			local follow = math.min(1, dt * 2.5) -- the average: over about one stride
+			for _, bone in bones do
+				if bone.Parent then
+					local current = bone.Transform
+					local mean = (means[bone] or current):Lerp(current, follow)
+					means[bone] = mean
+					local hold = if own then holds[bone] else nil
+					if weight > 0.01 then
+						if hold then
+							bone.Transform = current:Lerp(hold, cfg.HoldWeight * weight)
+						else
+							local part = string.gsub(bone.Name, "^%u%l+", "") -- "RightHand" -> "Hand"
+							if table.find(cfg.Bones, part) then -- (a hand is only ever held, never damped)
+								bone.Transform = current:Lerp(mean, cfg.Damp * weight)
+							end
+						end
+					end
+				end
 			end
 		end)
 	)
@@ -1177,6 +1427,14 @@ function host(character: Model)
 			end
 		end)
 	)
+	table.insert(
+		rig.connections,
+		workspace:GetAttributeChangedSignal(AnimationConfig.RunClipTestAttribute):Connect(function()
+			if rig.near then
+				relocomote(rig)
+			end
+		end)
+	)
 	for _, attribute in AnimationConfig.LocomotionAttributes do
 		-- the loops change with it (the Tank's combat stance): mirror the playing tracks again
 		table.insert(
@@ -1197,6 +1455,7 @@ function host(character: Model)
 		end)
 	)
 	plantFeet(rig)
+	steadyArms(rig)
 	startAll(rig)
 	updateState(rig)
 end
@@ -1247,8 +1506,9 @@ local function sync()
 		end
 		if near then
 			for _, pair in rig.pairs do
-				if math.abs(pair.mirror.Speed - pair.source.Speed) > 0.01 then
-					pair.mirror:AdjustSpeed(pair.source.Speed)
+				local speed = pair.source.Speed * strideFor(rig, pair.source)
+				if math.abs(pair.mirror.Speed - speed) > 0.01 then
+					pair.mirror:AdjustSpeed(speed)
 				end
 				if math.abs(pair.mirror.WeightTarget - pair.source.WeightTarget) > 0.01 then
 					pair.mirror:AdjustWeight(pair.source.WeightTarget, FADE)

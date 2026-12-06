@@ -540,7 +540,12 @@ function carryC0(sword: Sword): CFrame
 		if entry.Weapon == StormrendConfig.ModelName and entry.RigCarryRotationDegrees then
 			local turn = entry.RigCarryRotationDegrees
 			local root = sword.owner:FindFirstChild("HumanoidRootPart")
-			if entry.RigCarryRunRotationDegrees and root and root:IsA("BasePart") then
+			-- (the run turn was fitted to the kit's own run; on the shared run the arm holds the idle
+			-- ready-pose (SteadyArms.HoldFromIdle), so the idle turn fits)
+			local held = AnimationConfig.RunClip > 0
+				and AnimationConfig.SteadyArms.HoldFromIdle[sword.owner:GetAttribute("Kit") :: string? or ""]
+					== true
+			if entry.RigCarryRunRotationDegrees and not held and root and root:IsA("BasePart") then
 				local v = root.AssemblyLinearVelocity
 				if Vector2.new(v.X, v.Z).Magnitude >= AnimationConfig.RigCarryRunSpeed then
 					turn = entry.RigCarryRunRotationDegrees
