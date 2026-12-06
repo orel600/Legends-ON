@@ -1250,7 +1250,8 @@ local function plantFeet(rig: Rig)
 end
 
 -- Weapon arms swing less while running (AnimationConfig.SteadyArms): each arm Bone is pulled toward
--- its own smoothed pose, so the swing shrinks and the average (the carry) stays.
+-- its own smoothed pose, so the swing shrinks and the average (the carry) stays. HoldFromIdle kits pull
+-- their weapon arms toward the ready-pose recorded from their own idle clip instead.
 local function steadyArms(rig: Rig)
 	local cfg = AnimationConfig.SteadyArms
 	if rig.plain then
@@ -1258,6 +1259,8 @@ local function steadyArms(rig: Rig)
 	end
 	local bones: { Bone } = {}
 	local means: { [Bone]: CFrame } = {}
+	local holds: { [Bone]: CFrame } = {} -- the idle ready-pose (HoldFromIdle kits)
+	local holdKit = false
 	local found = false
 	local nextLookup = 0
 	local weight = 0
@@ -1279,9 +1282,10 @@ local function steadyArms(rig: Rig)
 				if not sides then
 					return
 				end
+				holdKit = cfg.HoldFromIdle[kit :: string] == true
 				local wanted: { [string]: boolean } = {}
 				for _, side in sides do
-					for _, part in cfg.Bones do
+					for _, part in (if holdKit then cfg.HoldBones else cfg.Bones) do
 						wanted[side .. part] = true
 					end
 				end
@@ -1304,6 +1308,15 @@ local function steadyArms(rig: Rig)
 				or rig.fadingTrack ~= nil
 				or rig.heldTrack ~= nil
 				or #rig.stateTracks > 0
+			-- the kit's own loops on (Tank: rods drawn): its idle is the ready-pose, so record it standing
+			local own = holdKit and idleClipPlays(rig)
+			if own and speed < 0.5 and not busy then
+				local record = math.min(1, dt * 5)
+				for _, bone in bones do
+					local current = bone.Transform
+					holds[bone] = (holds[bone] or current):Lerp(current, record)
+				end
+			end
 			local target = if speed >= cfg.MinSpeed and not busy and AnimationConfig.RunClip > 0 then 1 else 0
 			weight += (target - weight) * math.min(1, dt * 6)
 			local follow = math.min(1, dt * 2.5) -- the average: over about one stride
@@ -1312,8 +1325,16 @@ local function steadyArms(rig: Rig)
 					local current = bone.Transform
 					local mean = (means[bone] or current):Lerp(current, follow)
 					means[bone] = mean
+					local hold = if own then holds[bone] else nil
 					if weight > 0.01 then
-						bone.Transform = current:Lerp(mean, cfg.Damp * weight)
+						if hold then
+							bone.Transform = current:Lerp(hold, cfg.HoldWeight * weight)
+						else
+							local part = string.gsub(bone.Name, "^%u%l+", "") -- "RightHand" -> "Hand"
+							if table.find(cfg.Bones, part) then -- (a hand is only ever held, never damped)
+								bone.Transform = current:Lerp(mean, cfg.Damp * weight)
+							end
+						end
 					end
 				end
 			end

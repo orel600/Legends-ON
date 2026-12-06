@@ -333,7 +333,7 @@ local AnimationConfig = {
 	Stride = {
 		Default = 1,
 		-- Asta 3, 6.12, on the Superhero run (RunClip): best between 1.0 and ~1.2; Tank (slower) ~1.35
-		Kits = { Warrior = 1, Tank = 1.3, Archer = 1.1, Mage = 1.1, Assassin = 1.1 } :: { [string]: number },
+		Kits = { Warrior = 1, Tank = 1.3, Archer = 1.1, Mage = 1.1, Assassin = 1 } :: { [string]: number },
 		AttributePrefix = "RunStride_",
 	},
 
@@ -356,6 +356,13 @@ local AnimationConfig = {
 			Tank = { "Right", "Left" },
 		} :: { [string]: { string } },
 		Bones = { "UpperArm", "LowerArm" }, -- per side: "RightUpperArm", ...
+		-- Kits whose long weapon hit the floor on the shared run (Asta 3, 6.12: Warrior sword tip-down,
+		-- Tank drawn rods): their weapon arms (and hands) hold the kit's own idle ready-pose instead
+		-- (Nir-approved hold), recorded while the kit's idle clip plays, at HoldWeight. Only while the
+		-- kit's own loops are on (Tank: rods drawn).
+		HoldFromIdle = { Warrior = true, Tank = true } :: { [string]: boolean },
+		HoldWeight = 0.85,
+		HoldBones = { "UpperArm", "LowerArm", "Hand" },
 	},
 
 	-- Studio A/B only: workspace attribute holding a run AnimationId (number) that every hero's run
