@@ -301,6 +301,10 @@ local function fromImport(id: string, item: Item): Model?
 			child:Destroy()
 		end
 	end
+	-- phase 2 models are MeshParts with a TextureID (no SurfaceAppearance): MeshPart.Color tints them
+	if item.Base and not part:FindFirstChildWhichIsA("SurfaceAppearance", true) then
+		part.Color = GearLootConfig.ModelTint[item.Rarity] or Color3.new(1, 1, 1)
+	end
 	local turn = degrees(if look then look.RotationDegrees else nil)
 	-- the turned box: its X width (helmet / chest) or Y height (cape) becomes `size`
 	local turned = turn:VectorToWorldSpace(part.Size)
@@ -449,6 +453,13 @@ local function wearOne(character: Model, container: Model, id: string, item: Ite
 		scale = classFit.Scale
 	end
 	scaleModel(model, scale)
+	if classFit and classFit.ScaleX then
+		for _, d in model:GetDescendants() do
+			if d:IsA("MeshPart") then
+				d.Size *= Vector3.new(classFit.ScaleX, 1, 1) -- width only (a cape on a wide body)
+			end
+		end
+	end
 	local facing = root.CFrame.Rotation
 	local rest: CFrame
 	local host: BasePart?

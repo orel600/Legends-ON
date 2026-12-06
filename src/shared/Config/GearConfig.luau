@@ -98,7 +98,7 @@ export type WornLook = {
 	AvatarOffset: Vector3?, -- extra nudge only on the plain R15 avatar (no hero body)
 	-- per hero class (KitName): Scale (x this look's Size) and the piece's TOTAL offset from the rig bone in
 	-- the hero's frame (the slot Anchor is not added). A class missing here uses the slot Fit + Anchor.
-	ClassFits: { [string]: { Scale: number, Offset: Vector3 } }?,
+	ClassFits: { [string]: { Scale: number, Offset: Vector3, ScaleX: number? } }?, -- ScaleX: extra width only
 }
 
 export type Look = {
@@ -839,7 +839,7 @@ local GearConfig = {
 	-- Rack models: the name label floats this many studs above the model's top.
 	LabelGap = 1.2,
 	-- Where the shield model sits on the back (from the torso centre; +Z = behind the hero).
-	ShieldBack = { Offset = Vector3.new(0.25, -0.1, 0.6), RollDegrees = 12 },
+	ShieldBack = { Offset = Vector3.new(0.1, 0.25, 0.6), RollDegrees = 12 },
 	-- with a cape on, the shield sits this much farther out, over the cape (thread "Gauche 5")
 	ShieldOverCape = 0.65,
 	-- Per item. Length = studs along the longest side (swords 3.8, Asta 29.11; shields 2.4).
@@ -887,11 +887,11 @@ local GearConfig = {
 		SwordEmber = { Length = 4.0, GripShare = 0.14, Flip = false, Emissive = 0.3, Raw = true },
 		SwordStorm = { Length = 4.0, GripShare = 0.14, Flip = false, Emissive = 0.3, Raw = true },
 		SwordVenom = { Length = 4.0, GripShare = 0.14, Flip = false, Emissive = 0.3, Raw = true },
-		ShieldHeater = { Length = 2.4, Out = 0.3, Emissive = 0.15, Raw = true },
-		ShieldKite = { Length = 2.5, Out = 0.3, Emissive = 0.15, Raw = true },
-		ShieldRound = { Length = 2.2, Out = 0.35, Emissive = 0.15, Raw = true },
-		ShieldSpiked = { Length = 2.2, Out = 0.35, Emissive = 0.15, Raw = true },
-		ShieldTower = { Length = 2.8, Out = 0.3, Emissive = 0.15, Raw = true },
+		ShieldHeater = { Length = 2.4, Out = 0.45, Emissive = 0.15, Raw = true },
+		ShieldKite = { Length = 2.5, Out = 0.6, Emissive = 0.15, Raw = true },
+		ShieldRound = { Length = 2.2, Out = 0.45, Emissive = 0.15, Raw = true },
+		ShieldSpiked = { Length = 2.2, Out = 0.45, Emissive = 0.15, Raw = true },
+		ShieldTower = { Length = 2.8, Out = 0.45, Emissive = 0.15, Raw = true },
 	} :: { [string]: Look },
 
 	-- Skin auras: particles around the hero + a trail behind. Low rates for phones.
@@ -975,18 +975,26 @@ local function phase2Fits()
 	local armorFits = fits(armor, function(v)
 		return { Scale = v[1], Offset = v[2] }
 	end)
-	local capeFits = fits(capeCentre, function(v)
-		return { Scale = v[1] / 4.2, Offset = v[2] + V(0, v[1] / 2, 0) }
-	end)
+	local function capeFit(wideTank: boolean)
+		return fits(capeCentre, function(v)
+			local fit: any = { Scale = v[1] / 4.2, Offset = v[2] + V(0, v[1] / 2, 0) }
+			if wideTank and v[1] == 4.4 then
+				fit.ScaleX = 1.5 -- the Tank's back is about 4 wide, the cape 2.7 (Asta 3, PR 281 check)
+			end
+			return fit
+		end)
+	end
+	local capeFits = capeFit(true)
 	local amuletFits = fits(amulet, function(v)
 		return { Scale = 1, Offset = v }
 	end)
 	for _, key in { "ArmorChain", "ArmorPlate", "ArmorRobe", "ArmorScale", "ArmorVest" } do
 		(GearConfig.WornLooks[key] :: any).ClassFits = armorFits
 	end
-	for _, key in { "CapeBanner", "CapeCloak", "CapeFeather", "CapeFur" } do
+	for _, key in { "CapeCloak", "CapeFeather", "CapeFur" } do
 		(GearConfig.WornLooks[key] :: any).ClassFits = capeFits
 	end
+	(GearConfig.WornLooks.CapeBanner :: any).ClassFits = capeFit(false)
 	for _, key in { "AmuletHeart", "AmuletMoon", "AmuletSun", "AmuletTooth" } do
 		(GearConfig.WornLooks[key] :: any).ClassFits = amuletFits
 	end

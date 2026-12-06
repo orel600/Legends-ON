@@ -220,8 +220,26 @@ local function prepare(id: string): Model?
 			for _, d in (model :: Model):GetDescendants() do
 				if d:IsA("SurfaceAppearance") then
 					(d :: any).Color = tint
+				elseif
+					d:IsA("MeshPart")
+					and d.TextureID ~= ""
+					and not d:FindFirstChildWhichIsA("SurfaceAppearance")
+				then
+					d.Color = tint -- phase 2 models: a TextureID mesh, tinted by its Color
 				end
 			end
+		end
+		-- Legendary: the same soft gold wash the worn pieces get (a tint alone never turns dark metal gold)
+		local wash = GearLootConfig.ModelWash[item.Rarity]
+		if wash then
+			local highlight = Instance.new("Highlight")
+			highlight.Name = "TierWash"
+			highlight.FillColor = wash.Color
+			highlight.FillTransparency = wash.FillTransparency
+			highlight.OutlineTransparency = 1
+			highlight.DepthMode = Enum.HighlightDepthMode.Occluded
+			highlight.Adornee = model
+			highlight.Parent = model
 		end
 	end
 	return model
