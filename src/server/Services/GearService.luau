@@ -745,7 +745,9 @@ wear = function(player: Player)
 			local extra = if gear.Equipped.Cape then GearConfig.ShieldOverCape else 0
 			if gear.Equipped.Cape then
 				local capeKey = GearConfig.modelKey(gear.Equipped.Cape)
-				extra += GearConfig.ShieldCapeExtra[capeKey] or 0
+				local class = player:GetAttribute("Class")
+				local share = GearConfig.ShieldCapeClassScale[class :: any] or 1
+				extra += (GearConfig.ShieldCapeExtra[capeKey] or 0) * share
 				if player:GetAttribute("Class") == "Tank" then
 					extra += GearConfig.ShieldTankCapeExtra[capeKey] or 0
 				end

@@ -846,6 +846,8 @@ local GearConfig = {
 	ShieldOverCape = 0.65,
 	-- thick capes (model key) push the Tank's back shield out more, or the cape swallows it (Asta 3, PR 281)
 	ShieldCapeExtra = { CapeFur = 0.65, CapeFeather = 0.6 } :: { [string]: number }, -- every class
+	-- the small-bodied classes' capes are shorter (3.2-3.4 vs 4.2): only a fraction of the extra (Mage measured)
+	ShieldCapeClassScale = { Mage = 0.15, Archer = 0.15, Assassin = 0.15 } :: { [string]: number },
 	ShieldTankCapeExtra = { CapeFur = 0.35, CapeFeather = 0.35 } :: { [string]: number }, -- Tank: added on top (its cape sits farther back)
 	-- Per item. Length = studs along the longest side (swords 3.8, Asta 29.11; shields 2.4).
 	-- GripShare = where the grip centre is, as a share of the length from the pommel (13-17%).

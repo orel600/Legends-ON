@@ -42,7 +42,7 @@ function TierWash.start()
 			local mine = Players.LocalPlayer.Character
 			local groups: { [Instance]: { Highlight } } = {}
 			for _, instance in CollectionService:GetTagged(GearConfig.WashTag) do
-				if instance:IsA("Highlight") then
+				if instance:IsA("Highlight") and instance:IsDescendantOf(workspace) then
 					local owner = ownerOf(instance)
 					local list = groups[owner]
 					if not list then

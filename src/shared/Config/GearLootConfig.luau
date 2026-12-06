@@ -54,9 +54,12 @@ local GearLootConfig = {
 	-- A soft colour wash over the imported model (Highlight fill), for tiers a tint cannot reach.
 	ModelWash = {
 		Legendary = { Color = C(255, 200, 40), FillTransparency = 0.45 },
-		-- Epic too (the tint alone was too faint at phone size). Uncommon / Rare: a stronger tint only, no wash
-		-- (the engine draws 31 Highlights at once; TierWash on the client keeps the nearest few on)
+		-- every tier above Common: MeshPart.Color / SurfaceAppearance.Color do NOT tint the Meshy models (a
+		-- TextureID mesh ignores Color), so the Highlight carries the tier colour (Asta 3, PR 281). The engine
+		-- draws 31 Highlights at once: the client TierWash keeps only the nearest few heroes' washes on.
 		Epic = { Color = C(170, 90, 255), FillTransparency = 0.6 },
+		Rare = { Color = C(90, 150, 255), FillTransparency = 0.55 },
+		Uncommon = { Color = C(90, 220, 110), FillTransparency = 0.7 },
 	} :: { [string]: { Color: Color3, FillTransparency: number } },
 
 	TierLooks = {
