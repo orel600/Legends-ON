@@ -1087,10 +1087,14 @@ local function plantFeet(rig: Rig)
 					break
 				end
 			end
+			-- (by class: the rig also carries Attachments with the same names, e.g. "LeftFoot" on the
+			-- root part, which a plain FindFirstChild finds first - Asta 3, 6.12)
 			for _, name in cfg.Feet do
-				local found = visual:FindFirstChild(name, true)
-				if found and found:IsA("Bone") then
-					table.insert(soles, { bone = found })
+				for _, found in visual:GetDescendants() do
+					if found:IsA("Bone") and found.Name == name then
+						table.insert(soles, { bone = found })
+						break
+					end
 				end
 			end
 			local weld = rootWeld
