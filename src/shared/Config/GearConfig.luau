@@ -95,6 +95,7 @@ export type WornLook = {
 	Offset: Vector3?, -- extra nudge in the hero's frame after Fit
 	Emissive: number?,
 	GlowAt: Vector3?, -- a point light here (piece space, studs, after scaling), e.g. the ember eye
+	AvatarOffset: Vector3?, -- extra nudge only on the plain R15 avatar (no hero body)
 }
 
 export type Look = {
@@ -626,19 +627,26 @@ local GearConfig = {
 		Default = {},
 		Tank = {
 			Helmet = { Scale = 1, Offset = V(0, 0.06, -0.03) },
-			Armor = { Scale = 1.2, Offset = V(0, -0.12, -0.04) },
-			Cape = { Scale = 1.25, Offset = V(0, -0.1, 0.15) },
+			Armor = { Scale = 0.9, Offset = V(0, -0.35, -0.1) }, -- 1.2 covered his head (Asta 3, 6.12)
+			Cape = { Scale = 1, Offset = V(0, -0.35, 0.25) },
 		},
 		-- No hero body (a place without ServerStorage.Models.Characters): the plain R15 avatar, its
 		-- Head / UpperTorso parts. Its head (1.2) is much bigger than the heroes' (0.75), the torso flat.
 		Avatar = {
-			Helmet = { Scale = 1.6, Offset = V(0, 0.12, -0.45) }, -- a demon mask over the face
-			Armor = { Scale = 1.45, Offset = V(0, 0, 0) },
-			Cape = { Scale = 1, Offset = V(0, 0, 0.2) }, -- clears the bigger chest's back
+			Helmet = { Scale = 1.6, Offset = V(0, -0.35, 0) }, -- phase 1 helmets sit on the big head (Asta 3, 6.12)
+			Armor = { Scale = 0.75, Offset = V(0, -0.5, 0.1) },
+			Cape = { Scale = 0.8, Offset = V(0, -0.3, -0.05) },
 		},
-		Archer = { Armor = { Scale = 0.9 }, Cape = { Scale = 0.95 } },
-		Assassin = { Armor = { Scale = 0.92 }, Cape = { Scale = 0.95 } },
-		Mage = { Armor = { Scale = 0.95 } },
+		-- Archer / Mage: measured with the phase 1 models (Asta 3, 6.12); the old 0.9 plate covered the face
+		Archer = {
+			Armor = { Scale = 0.7, Offset = V(0, -0.55, 0.05) },
+			Cape = { Scale = 0.8, Offset = V(0, -0.3, -0.05) },
+		},
+		Assassin = { Armor = { Scale = 0.92 }, Cape = { Scale = 0.95 } }, -- not measured on the rig yet
+		Mage = {
+			Armor = { Scale = 0.7, Offset = V(0, -0.55, 0.05) },
+			Cape = { Scale = 0.8, Offset = V(0, -0.3, -0.05) },
+		},
 	} :: { [string]: { [string]: Fit } },
 	-- The plain stand-in size per slot when no model is imported yet (and the size a model is scaled
 	-- to when it has no WornLooks entry): helmet width, chest width, cape height.
@@ -648,7 +656,56 @@ local GearConfig = {
 		CindermawHelm = { Size = 2.0, RotationDegrees = V(0, 180, 0) }, -- skull mask + horns
 		CindermawPlate = { Size = 3.4, RotationDegrees = V(0, 180, 0), GlowAt = V(0, 0.15, -0.75) }, -- the eye
 		CindermawCape = { Size = 3.1, RotationDegrees = V(0, 180, 0) },
+		-- Phase 1 (6.12, CreativeClaw hyper3d-lowpoly), tuned on the Warrior by Asta 3. Helmets face +Z
+		-- already (0,0,0) except Gnarlhorn; plates and capes need 180 like the Cindermaw set.
+		GnarlhornHelm = { Size = 2.4, RotationDegrees = V(0, 180, 0) },
+		GnarlhornPlate = { Size = 3.2, RotationDegrees = V(0, 180, 0), Offset = V(0, -0.15, -0.28) },
+		GnarlhornCape = { Size = 3.1, RotationDegrees = V(0, 180, 0), Offset = V(0, 0, 0.3) },
+		RimeclawHelm = { Size = 1.25, Offset = V(0, 0.22, 0.03), AvatarOffset = V(0, -0.35, 0) },
+		RimeclawPlate = { Size = 2.9, RotationDegrees = V(0, 180, 0), Offset = V(0, -0.1, -0.2) },
+		RimeclawCape = { Size = 3.1, RotationDegrees = V(0, 180, 0), Offset = V(0, 0, 0.3) },
+		WardenHelm = { Size = 1.5, Offset = V(0, 0.2, 0.05) },
+		WardenChest = { Size = 3.1, RotationDegrees = V(0, 180, 0), Offset = V(0, -0.15, -0.22) },
+		WardenCape = { Size = 3.1, RotationDegrees = V(0, 180, 0), Offset = V(0, 0, 0.3) },
+		-- the 6 base helmets (all 5 tiers of a base share one model, tinted by tier in code)
+		HelmetCap = { Size = 1.3, Offset = V(0, 0.15, 0) },
+		HelmetNasal = { Size = 1.3, Offset = V(0, 0.15, 0) },
+		HelmetHorned = { Size = 1.95, Offset = V(0, 0.2, 0.03) },
+		HelmetWinged = { Size = 2.3, Offset = V(0, 0.3, 0.05) },
+		HelmetCrown = { Size = 1.2, Offset = V(0, 0.42, 0) },
+		HelmetHood = { Size = 1.45, Offset = V(0, 0.22, 0.05) },
 	} :: { [string]: WornLook },
+
+	-- Models uploaded to Roblox (group-owned, Asta 3, 6.12) that the server loads once at start into
+	-- ServerStorage.Models.<ModelsFolder>.<key> when the place does not have them (InsertService,
+	-- group-owned places only, like the benchmark rigs). Swords wait: the GLBs are tilted 45 degrees.
+	ModelLoadTimeout = 20, -- seconds the server waits for the uploaded models at start
+	ModelAssets = {
+		GnarlhornHelm = 122660293896489,
+		GnarlhornPlate = 91778656565287,
+		GnarlhornCape = 101533385388573,
+		RimeclawHelm = 100313973332042,
+		RimeclawPlate = 106864995915422,
+		RimeclawCape = 80403523976137,
+		WardenHelm = 136229993369212,
+		WardenChest = 139424980192826,
+		WardenCape = 139167136321502,
+		HelmetCap = 86985978872794,
+		HelmetNasal = 98957490493094,
+		HelmetHorned = 79223593231627,
+		HelmetWinged = 116359102466030,
+		HelmetCrown = 93988968527526,
+		HelmetHood = 105261614680757,
+	} :: { [string]: number },
+	-- Loot base -> the model key it wears (one model per base shape, all 5 tiers).
+	BaseModels = {
+		Cap = "HelmetCap",
+		Nasal = "HelmetNasal",
+		Horned = "HelmetHorned",
+		Winged = "HelmetWinged",
+		Crown = "HelmetCrown",
+		Hood = "HelmetHood",
+	} :: { [string]: string },
 
 	-- The cape swings back as you move (client CapeSway): degrees.
 	Cape = {
@@ -788,6 +845,13 @@ function GearConfig.levelFor(item: Item): number?
 	end
 	local need = item.MinLevel or GearConfig.MinLevelByRarity[item.Rarity] or 1
 	return if need > 1 then need else nil
+end
+
+-- The Models.Gear key of an item: its loot base's shared model, else its own id.
+function GearConfig.modelKey(id: string): string
+	local item = GearConfig.Items[id]
+	local base = if item then (item :: any).Base else nil
+	return (if base then GearConfig.BaseModels[base] else nil) or id
 end
 
 -- the 170 loot items (thread "Gauche 5") join the crafted ones

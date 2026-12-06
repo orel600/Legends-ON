@@ -1538,6 +1538,14 @@ end
 
 function GearService.start()
 	task.spawn(GearModels.prewarm)
+	-- the uploaded phase 1 models: load, then dress whoever joined meanwhile (their first dress had stand-ins)
+	task.spawn(function()
+		if GearModels.preloadAssets(GearConfig.ModelLoadTimeout) > 0 then
+			for _, player in Players:GetPlayers() do
+				wear(player)
+			end
+		end
+	end)
 	buildArmory(workspace:FindFirstChild(TownConfig.FolderName) or workspace)
 	listUnlocks()
 	HealthService.addDamageModifier("gear", defend)

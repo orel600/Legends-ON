@@ -41,6 +41,16 @@ local GearLootConfig = {
 	Prefix = "L_",
 	Tiers = { "Common", "Uncommon", "Rare", "Epic", "Legendary" } :: { Tier },
 
+	-- Imported models (one per base shape) are tinted by tier: multiplies the texture colour, so detail
+	-- stays. Common is the plain look.
+	ModelTint = {
+		Common = C(255, 255, 255),
+		Uncommon = C(200, 245, 200),
+		Rare = C(190, 220, 255),
+		Epic = C(225, 195, 255),
+		Legendary = C(255, 225, 150),
+	} :: { [string]: Color3 },
+
 	TierLooks = {
 		Common = {
 			Rank = 1,

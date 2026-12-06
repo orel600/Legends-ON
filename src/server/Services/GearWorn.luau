@@ -277,7 +277,7 @@ end
 local function source(id: string): Instance?
 	local root = ServerStorage:FindFirstChild(ModelSwapConfig.RootFolder)
 	local folder = if root then root:FindFirstChild(GearConfig.ModelsFolder) else nil
-	return if folder then folder:FindFirstChild(id) else nil
+	return if folder then folder:FindFirstChild(GearConfig.modelKey(id)) else nil
 end
 
 -- The imported model, turned, scaled and pivoted. nil = none imported.
@@ -291,7 +291,7 @@ local function fromImport(id: string, item: Item): Model?
 		warn(`[GearWorn] {id}: found {found.ClassName} but no MeshPart in it; using the stand-in`)
 		return nil
 	end
-	local look = GearConfig.WornLooks[id]
+	local look = GearConfig.WornLooks[GearConfig.modelKey(id)]
 	local size = if look then look.Size else (GearConfig.WornSizes[item.Slot] or 1.5)
 	local model, _ = newModel(id)
 	local part = (mesh :: MeshPart):Clone()
@@ -320,6 +320,10 @@ local function fromImport(id: string, item: Item): Model?
 			pcall(function()
 				(d :: any).EmissiveMaskContent = (Content :: any).none
 			end)
+			if item.Base then
+				-- one model per base, five tiers: tint the texture by tier
+				(d :: any).Color = GearLootConfig.ModelTint[item.Rarity] or Color3.new(1, 1, 1)
+			end
 			if look and look.Emissive then
 				pcall(function()
 					(d :: any).EmissiveStrength = look.Emissive
@@ -360,7 +364,7 @@ function GearWorn.piece(id: string): Model?
 		or standIn(id, item, set)
 	-- one soft light per set on the chest (the heart / eye): a single light per hero on phones
 	if item.Slot == "Armor" and set then
-		local look = GearConfig.WornLooks[id]
+		local look = GearConfig.WornLooks[GearConfig.modelKey(id)]
 		glowLight(model, if look and look.GlowAt then look.GlowAt else V3(0, 0.1, -0.7), set.Glow, set.Rarity)
 	end
 	for _, d in model:GetDescendants() do
@@ -421,8 +425,11 @@ local function wearOne(character: Model, container: Model, id: string, item: Ite
 	end
 	-- on a hero body: that class's fit; on the plain avatar (no hero bodies in the place): Avatar
 	local scale, nudge = fitFor(if bone then kit or "Default" else nil, item.Slot, item.Base ~= nil)
-	local look = GearConfig.WornLooks[id]
+	local look = GearConfig.WornLooks[GearConfig.modelKey(id)]
 	local extra = if look and look.Offset then look.Offset else Vector3.zero
+	if not bone and look and look.AvatarOffset then
+		extra += look.AvatarOffset
+	end
 	scaleModel(model, scale)
 	local facing = root.CFrame.Rotation
 	local rest: CFrame
@@ -554,7 +561,7 @@ function GearWorn.dressStand(parent: Instance, base: CFrame, setId: string): Bas
 		local anchor = GearConfig.Anchors[slot]
 		local model = if id then GearWorn.piece(id) else nil
 		if model and anchor then
-			local look = GearConfig.WornLooks[model.Name]
+			local look = GearConfig.WornLooks[GearConfig.modelKey(model.Name)]
 			local extra = if look and look.Offset then look.Offset else Vector3.zero
 			local at = base * CFrame.new(V3(0, bones[anchor.Bone] or chest, 0) + anchor.Offset + extra)
 			if slot == "Cape" then
