@@ -1086,6 +1086,22 @@ function WaveDirector.start()
 		end
 		pauseEndsAt = now() -- everyone is ready
 	end)
+	-- Bug hunt 6.12: a player who keeps losing wave 1 had no way out of the Retrying loop.
+	Remotes.onEvent("LeaveRunRequest", validateReady, function(player: Player)
+		if state == "Idle" or not participants[player] then
+			return
+		end
+		participants[player] = nil
+		ready[player] = nil
+		clearedHere[player] = nil
+		player:SetAttribute("InRun", nil)
+		task.spawn(function()
+			player:LoadCharacterAsync() -- back to the lobby spawn, like a run's end
+		end)
+		if #runPlayers() == 0 then
+			task.defer(finishRun) -- the last player left: clean up everything
+		end
+	end)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		ready[player] = nil
 		participants[player] = nil
