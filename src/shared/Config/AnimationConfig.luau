@@ -332,9 +332,30 @@ local AnimationConfig = {
 	-- "RunStride_<Kit>" (a number, e.g. RunStride_Warrior = 1.15) overrides the kit's value live.
 	Stride = {
 		Default = 1,
-		-- Asta 3, 6.12: Warrior / Tank feet slid on their own run clips (1.3 best); the rest best at 1
-		Kits = { Warrior = 1.3, Tank = 1.3 } :: { [string]: number },
+		-- Asta 3, 6.12, on the Superhero run (RunClip): best between 1.0 and ~1.2; Tank (slower) ~1.35
+		Kits = { Warrior = 1, Tank = 1.3, Archer = 1.1, Mage = 1.1, Assassin = 1.1 } :: { [string]: number },
 		AttributePrefix = "RunStride_",
+	},
+
+	-- The run every hero plays (Nir 6.12 picked it from Asta's side-by-side of Roblox's own free runs:
+	-- least foot sliding on all 5 classes). Roblox's "Superhero" run. Replaces the stock run and the
+	-- kits' own runs (Warrior_Run, Tank_Run); idle / walk unchanged. 0 = off (the old runs).
+	RunClip = 616117076,
+
+	-- While running, the weapon arms swing less (people holding a weapon do), so the weapon stays
+	-- steadier: each listed arm Bone keeps only (1 - Damp) of its swing around its own average pose.
+	-- Off during attack / state clips. Sides by the hand(s) holding a weapon (ModelSwapConfig).
+	SteadyArms = {
+		Damp = 0.6,
+		MinSpeed = 4, -- studs/s (flat) from which it applies
+		Kits = {
+			Warrior = { "Right" },
+			Mage = { "Right" },
+			Archer = { "Left" },
+			Assassin = { "Right", "Left" },
+			Tank = { "Right", "Left" },
+		} :: { [string]: { string } },
+		Bones = { "UpperArm", "LowerArm" }, -- per side: "RightUpperArm", ...
 	},
 
 	-- Studio A/B only: workspace attribute holding a run AnimationId (number) that every hero's run

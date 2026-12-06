@@ -85,6 +85,12 @@ local function locomotionFor(character: Model, animation: Animation): Animation?
 		clip.AnimationId = `rbxassetid://{math.floor(test)}`
 		return clip
 	end
+	if AnimationConfig.RunClip > 0 and testHolder and testHolder.Name == "run" then
+		local clip = Instance.new("Animation")
+		clip.Name = "HeroRun"
+		clip.AnimationId = `rbxassetid://{AnimationConfig.RunClip}`
+		return clip
+	end
 	local player = Players:GetPlayerFromCharacter(character)
 	local kit = if player then player:GetAttribute("Class") else nil
 	local config = if type(kit) == "string" then (AnimationConfig.Kits :: any)[kit] else nil
@@ -519,6 +525,7 @@ local function ownLoopsHold(rig: Rig): boolean
 	for _, clip in names do
 		own[clip] = true
 	end
+	own.HeroRun = AnimationConfig.RunClip > 0 -- (the shared run replaces the kit's own run)
 	local weight = 0
 	for _, pair in rig.pairs do
 		local animation = pair.mirror.Animation
@@ -1242,6 +1249,78 @@ local function plantFeet(rig: Rig)
 	)
 end
 
+-- Weapon arms swing less while running (AnimationConfig.SteadyArms): each arm Bone is pulled toward
+-- its own smoothed pose, so the swing shrinks and the average (the carry) stays.
+local function steadyArms(rig: Rig)
+	local cfg = AnimationConfig.SteadyArms
+	if rig.plain then
+		return
+	end
+	local bones: { Bone } = {}
+	local means: { [Bone]: CFrame } = {}
+	local found = false
+	local nextLookup = 0
+	local weight = 0
+	table.insert(
+		rig.connections,
+		RunService.PreSimulation:Connect(function(dt: number)
+			if not rig.near then
+				return
+			end
+			if not found then
+				local now = os.clock()
+				if now < nextLookup then
+					return
+				end
+				nextLookup = now + 1
+				local player = Players:GetPlayerFromCharacter(rig.character)
+				local kit = if player then player:GetAttribute("Class") else nil
+				local sides = if type(kit) == "string" then cfg.Kits[kit] else nil
+				if not sides then
+					return
+				end
+				local wanted: { [string]: boolean } = {}
+				for _, side in sides do
+					for _, part in cfg.Bones do
+						wanted[side .. part] = true
+					end
+				end
+				-- (by class: Attachments share these names)
+				for _, descendant in rig.visual:GetDescendants() do
+					if descendant:IsA("Bone") and wanted[descendant.Name] then
+						table.insert(bones, descendant)
+					end
+				end
+				found = #bones > 0
+				if not found then
+					return
+				end
+			end
+			local hrp = rig.character:FindFirstChild("HumanoidRootPart")
+			local speed = if hrp and hrp:IsA("BasePart")
+				then (hrp.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude
+				else 0
+			local busy = rig.attackTrack ~= nil
+				or rig.fadingTrack ~= nil
+				or rig.heldTrack ~= nil
+				or #rig.stateTracks > 0
+			local target = if speed >= cfg.MinSpeed and not busy and AnimationConfig.RunClip > 0 then 1 else 0
+			weight += (target - weight) * math.min(1, dt * 6)
+			local follow = math.min(1, dt * 2.5) -- the average: over about one stride
+			for _, bone in bones do
+				if bone.Parent then
+					local current = bone.Transform
+					local mean = (means[bone] or current):Lerp(current, follow)
+					means[bone] = mean
+					if weight > 0.01 then
+						bone.Transform = current:Lerp(mean, cfg.Damp * weight)
+					end
+				end
+			end
+		end)
+	)
+end
+
 function host(character: Model)
 	if rigs[character] or not character.Parent then
 		return -- hosted once per character (never a second set of mirrors)
@@ -1312,6 +1391,7 @@ function host(character: Model)
 		end)
 	)
 	plantFeet(rig)
+	steadyArms(rig)
 	startAll(rig)
 	updateState(rig)
 end
