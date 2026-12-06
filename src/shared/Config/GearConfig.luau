@@ -639,10 +639,17 @@ local GearConfig = {
 		},
 		-- Archer / Mage: measured with the phase 1 models (Asta 3, 6.12); the old 0.9 plate covered the face
 		Archer = {
+			Helmet = { Offset = V(0, -0.08, 0) }, -- the Crown sat high on the hair
 			Armor = { Scale = 0.7, Offset = V(0, -0.55, 0.05) },
 			Cape = { Scale = 0.8, Offset = V(0, -0.3, -0.05) },
 		},
-		Assassin = { Armor = { Scale = 0.92 }, Cape = { Scale = 0.95 } }, -- not measured on the rig yet
+		-- same skeleton as the Archer (Asta 3, PR 280 check): the Archer fit verified live; helmet a bit
+		-- smaller so the Nasal does not hide the face
+		Assassin = {
+			Helmet = { Scale = 0.85 },
+			Armor = { Scale = 0.7, Offset = V(0, -0.55, 0.05) },
+			Cape = { Scale = 0.8, Offset = V(0, -0.3, -0.05) },
+		},
 		Mage = {
 			Armor = { Scale = 0.7, Offset = V(0, -0.55, 0.05) },
 			Cape = { Scale = 0.8, Offset = V(0, -0.3, -0.05) },
@@ -710,7 +717,7 @@ local GearConfig = {
 	-- The cape swings back as you move (client CapeSway): degrees.
 	Cape = {
 		RestTilt = 6, -- standing still, the cape leans this far out from the back
-		RunTilt = 38, -- extra at full run speed
+		RunTilt = 22, -- extra at full run speed (38 threw the stiff imported capes out like a board, Asta 3, 6.12)
 		RunSpeed = 16, -- studs/s that counts as full run
 		SwayDegrees = 2.5, -- gentle idle sway
 		SwaySpeed = 1.6,

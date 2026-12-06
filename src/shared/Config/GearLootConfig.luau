@@ -48,7 +48,7 @@ local GearLootConfig = {
 		Uncommon = C(200, 245, 200),
 		Rare = C(190, 220, 255),
 		Epic = C(225, 195, 255),
-		Legendary = C(255, 225, 150),
+		Legendary = C(255, 205, 60), -- a pale gold tint read olive on dark metal (Asta 3, 6.12)
 	} :: { [string]: Color3 },
 
 	TierLooks = {
