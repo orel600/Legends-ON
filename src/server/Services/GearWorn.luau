@@ -443,12 +443,18 @@ local function wearOne(character: Model, container: Model, id: string, item: Ite
 	if not bone and look and look.AvatarOffset then
 		extra += look.AvatarOffset
 	end
+	-- phase 2 pieces carry their own per-class fit: scale, and the TOTAL offset from the bone
+	local classFit = if bone and look and look.ClassFits then look.ClassFits[kit or "Default"] else nil
+	if classFit then
+		scale = classFit.Scale
+	end
 	scaleModel(model, scale)
 	local facing = root.CFrame.Rotation
 	local rest: CFrame
 	local host: BasePart?
 	if bone then
-		rest = CFrame.new(bone.WorldPosition) * facing * CFrame.new(anchor.Offset * scale + nudge + extra)
+		local offset = if classFit then classFit.Offset + extra else anchor.Offset * scale + nudge + extra
+		rest = CFrame.new(bone.WorldPosition) * facing * CFrame.new(offset)
 		host = BoneMount.mount(character, bone, rest, `WornProxy_{item.Slot}`, "Constraint")
 	else
 		local part = character:FindFirstChild(anchor.Part)

@@ -436,7 +436,7 @@ local function shieldModel(folder: Instance, torso: BasePart, id: string, extra:
 		return false
 	end
 	local spot = GearConfig.ShieldBack
-	local look = GearConfig.Looks[id]
+	local look = GearConfig.lookFor(id)
 	local out = (if look then look.Out or 0 else 0) + extra
 	local cf = torso.CFrame
 		* CFrame.new(spot.Offset + Vector3.new(0, 0, out))
