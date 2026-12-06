@@ -336,6 +336,10 @@ local AnimationConfig = {
 		AttributePrefix = "RunStride_",
 	},
 
+	-- Studio A/B only: workspace attribute holding a run AnimationId (number) that every hero's run
+	-- plays instead (e.g. Roblox's own Rthro run 2510198475). Unset = normal.
+	RunClipTestAttribute = "RunClipTest",
+
 	-- Fade for the idle / walk / run loops (softer start and stop than the other mirrored tracks).
 	LocomotionFade = 0.2,
 

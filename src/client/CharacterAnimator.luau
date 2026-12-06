@@ -75,6 +75,16 @@ local clipIds: { [string]: string } = {} -- clip name -> AnimationId (filled onc
 -- LocomotionWhen names a character attribute that must be true for it (the Tank: only while his
 -- rods are in his fists, KitVisuals' "WeaponDrawn"; the stock walk otherwise).
 local function locomotionFor(character: Model, animation: Animation): Animation?
+	-- Studio A/B of other run clips (AnimationConfig.RunClipTestAttribute): a number = a run AnimationId
+	-- played for every hero's run, over the kit's own and the stock one. Never set in the live game.
+	local test = workspace:GetAttribute(AnimationConfig.RunClipTestAttribute)
+	local testHolder = animation.Parent
+	if type(test) == "number" and test > 0 and testHolder and testHolder.Name == "run" then
+		local clip = Instance.new("Animation")
+		clip.Name = "RunClipTest"
+		clip.AnimationId = `rbxassetid://{math.floor(test)}`
+		return clip
+	end
 	local player = Players:GetPlayerFromCharacter(character)
 	local kit = if player then player:GetAttribute("Class") else nil
 	local config = if type(kit) == "string" then (AnimationConfig.Kits :: any)[kit] else nil
@@ -176,7 +186,7 @@ local function relocomote(rig: Rig)
 	local config = if type(kit) == "string" then (AnimationConfig.Kits :: any)[kit] else nil
 	local names = if config then config.Locomotion else nil
 	if type(names) ~= "table" then
-		return
+		names = { idle = true, walk = true, run = true } -- (the run clip test: the stock loops too)
 	end
 	local again: { AnimationTrack } = {}
 	for source in rig.pairs do
@@ -1265,6 +1275,14 @@ function host(character: Model)
 		sourceAnimator.AnimationPlayed:Connect(function(track: AnimationTrack)
 			if rig.near then
 				mirrorTrack(rig, track)
+			end
+		end)
+	)
+	table.insert(
+		rig.connections,
+		workspace:GetAttributeChangedSignal(AnimationConfig.RunClipTestAttribute):Connect(function()
+			if rig.near then
+				relocomote(rig)
 			end
 		end)
 	)
