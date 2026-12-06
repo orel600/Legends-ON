@@ -1304,10 +1304,15 @@ local function steadyArms(rig: Rig)
 			local speed = if hrp and hrp:IsA("BasePart")
 				then (hrp.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude
 				else 0
-			local busy = rig.attackTrack ~= nil
-				or rig.fadingTrack ~= nil
-				or rig.heldTrack ~= nil
-				or #rig.stateTracks > 0
+			-- (only clips still PLAYING: a combo's follow-through / carry hold can leave fadingTrack
+			-- set after it stopped, which switched this off until a class swap - Asta 3, 6.12)
+			local function playing(track: AnimationTrack?): boolean
+				return track ~= nil and track.IsPlaying
+			end
+			local busy = playing(rig.attackTrack) or playing(rig.fadingTrack) or playing(rig.heldTrack)
+			for _, track in rig.stateTracks do
+				busy = busy or track.IsPlaying
+			end
 			-- the kit's own loops on (Tank: rods drawn): its idle is the ready-pose, so record it standing
 			local own = holdKit and idleClipPlays(rig)
 			if own and speed < 0.5 and not busy then
