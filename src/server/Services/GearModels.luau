@@ -9,12 +9,14 @@
 --   * the texture's night glow set to Look.Emissive.
 -- nil = no model imported for that item (callers fall back to the plain parts).
 
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local InsertService = game:GetService("InsertService")
 local ServerStorage = game:GetService("ServerStorage")
 
 local GearConfig = require(ReplicatedStorage.Shared.Config.GearConfig)
 local GearGrip = require(script.Parent.GearGrip)
+local GearLootConfig = require(ReplicatedStorage.Shared.Config.GearLootConfig)
 local GearLootLooks = require(ReplicatedStorage.Shared.GearLootLooks)
 local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
 
@@ -192,14 +194,14 @@ local function fromModel(id: string, found: Model, look: GearConfig.Look): Model
 end
 
 local function prepare(id: string): Model?
-	local look = GearConfig.Looks[id]
+	local look = GearConfig.lookFor(id)
 	local item = GearConfig.Items[id]
 	local found = source(id)
 	if not look or not item or not found then
 		return nil
 	end
 	local model: Model? = nil
-	if found:IsA("Model") and found.PrimaryPart then
+	if found:IsA("Model") and found.PrimaryPart and not look.Raw then
 		model = fromModel(id, found, look)
 	else
 		local mesh = if found:IsA("MeshPart") then found else found:FindFirstChildWhichIsA("MeshPart", true)
@@ -212,6 +214,36 @@ local function prepare(id: string): Model?
 		return nil
 	end
 	setGlow(model, look.Emissive or 1)
+	-- one model per loot base, five tiers: tint the texture by tier (a tint multiplies, so detail stays)
+	if item.Base then
+		local tint = GearLootConfig.ModelTint[item.Rarity]
+		if tint then
+			for _, d in (model :: Model):GetDescendants() do
+				if d:IsA("SurfaceAppearance") then
+					(d :: any).Color = tint
+				elseif
+					d:IsA("MeshPart")
+					and d.TextureID ~= ""
+					and not d:FindFirstChildWhichIsA("SurfaceAppearance")
+				then
+					d.Color = tint -- phase 2 models: a TextureID mesh, tinted by its Color
+				end
+			end
+		end
+		-- Legendary: the same soft gold wash the worn pieces get (a tint alone never turns dark metal gold)
+		local wash = GearLootConfig.ModelWash[item.Rarity]
+		if wash then
+			local highlight = Instance.new("Highlight")
+			highlight.Name = "TierWash"
+			CollectionService:AddTag(highlight, GearConfig.WashTag)
+			highlight.FillColor = wash.Color
+			highlight.FillTransparency = wash.FillTransparency
+			highlight.OutlineTransparency = 1
+			highlight.DepthMode = Enum.HighlightDepthMode.Occluded
+			highlight.Adornee = model
+			highlight.Parent = model
+		end
+	end
 	return model
 end
 

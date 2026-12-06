@@ -436,7 +436,7 @@ local function shieldModel(folder: Instance, torso: BasePart, id: string, extra:
 		return false
 	end
 	local spot = GearConfig.ShieldBack
-	local look = GearConfig.Looks[id]
+	local look = GearConfig.lookFor(id)
 	local out = (if look then look.Out or 0 else 0) + extra
 	local cf = torso.CFrame
 		* CFrame.new(spot.Offset + Vector3.new(0, 0, out))
@@ -743,6 +743,15 @@ wear = function(player: Player)
 		if shield and not standInHidden(character, gear.Equipped.Shield) then
 			-- over the cape, not hidden under it (Asta 3, 01.12)
 			local extra = if gear.Equipped.Cape then GearConfig.ShieldOverCape else 0
+			if gear.Equipped.Cape then
+				local capeKey = GearConfig.modelKey(gear.Equipped.Cape)
+				local class = player:GetAttribute("Class")
+				local share = GearConfig.ShieldCapeClassScale[class :: any] or 1
+				extra += (GearConfig.ShieldCapeExtra[capeKey] or 0) * share
+				if player:GetAttribute("Class") == "Tank" then
+					extra += GearConfig.ShieldTankCapeExtra[capeKey] or 0
+				end
+			end
 			buildShield(folder, torso, shield, gear.Equipped.Shield, extra)
 		end
 	end

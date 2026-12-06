@@ -301,6 +301,10 @@ local function fromImport(id: string, item: Item): Model?
 			child:Destroy()
 		end
 	end
+	-- phase 2 models are MeshParts with a TextureID (no SurfaceAppearance): MeshPart.Color tints them
+	if item.Base and not part:FindFirstChildWhichIsA("SurfaceAppearance", true) then
+		part.Color = GearLootConfig.ModelTint[item.Rarity] or Color3.new(1, 1, 1)
+	end
 	local turn = degrees(if look then look.RotationDegrees else nil)
 	-- the turned box: its X width (helmet / chest) or Y height (cape) becomes `size`
 	local turned = turn:VectorToWorldSpace(part.Size)
@@ -337,6 +341,7 @@ local function fromImport(id: string, item: Item): Model?
 	if wash then
 		local highlight = Instance.new("Highlight")
 		highlight.Name = "TierWash"
+		CollectionService:AddTag(highlight, GearConfig.WashTag)
 		highlight.FillColor = wash.Color
 		highlight.FillTransparency = wash.FillTransparency
 		highlight.OutlineTransparency = 1
@@ -443,12 +448,25 @@ local function wearOne(character: Model, container: Model, id: string, item: Ite
 	if not bone and look and look.AvatarOffset then
 		extra += look.AvatarOffset
 	end
+	-- phase 2 pieces carry their own per-class fit: scale, and the TOTAL offset from the bone
+	local classFit = if bone and look and look.ClassFits then look.ClassFits[kit or "Default"] else nil
+	if classFit then
+		scale = classFit.Scale
+	end
 	scaleModel(model, scale)
+	if classFit and classFit.ScaleX then
+		for _, d in model:GetDescendants() do
+			if d:IsA("MeshPart") then
+				d.Size *= Vector3.new(classFit.ScaleX, 1, 1) -- width only (a cape on a wide body)
+			end
+		end
+	end
 	local facing = root.CFrame.Rotation
 	local rest: CFrame
 	local host: BasePart?
 	if bone then
-		rest = CFrame.new(bone.WorldPosition) * facing * CFrame.new(anchor.Offset * scale + nudge + extra)
+		local offset = if classFit then classFit.Offset + extra else anchor.Offset * scale + nudge + extra
+		rest = CFrame.new(bone.WorldPosition) * facing * CFrame.new(offset)
 		host = BoneMount.mount(character, bone, rest, `WornProxy_{item.Slot}`, "Constraint")
 	else
 		local part = character:FindFirstChild(anchor.Part)
