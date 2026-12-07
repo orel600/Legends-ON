@@ -1426,58 +1426,6 @@ local function steadyArms(rig: Rig)
 	)
 end
 
--- A new body stays hidden until its kit's own idle clip plays (SteadyArms.SpawnHideSeconds at most),
--- so the rest pose never flashes before the ready-pose (PR 283 Asta: Warrior sword snap at spawn).
--- Local only (LocalTransparencyModifier), and put back only where nothing else changed it since.
-local function hideUntilPosed(rig: Rig)
-	if rig.plain then
-		return
-	end
-	local player = Players:GetPlayerFromCharacter(rig.character)
-	local kit = if player then player:GetAttribute("Class") else nil
-	local config = if type(kit) == "string" then (AnimationConfig.Kits :: any)[kit] else nil
-	local names = if config then config.Locomotion else nil
-	if type(names) ~= "table" or type(names.idle) ~= "string" or config.LocomotionWhen ~= nil then
-		return
-	end
-	local before: { [Instance]: number } = {}
-	local function hide(d: Instance)
-		if (d:IsA("BasePart") and d.Name ~= "HumanoidRootPart") or d:IsA("Decal") then
-			local item = d :: any
-			if before[d] == nil then
-				before[d] = item.LocalTransparencyModifier
-			end
-			item.LocalTransparencyModifier = 1
-		end
-	end
-	for _, d in rig.character:GetDescendants() do
-		hide(d)
-	end
-	local added = rig.character.DescendantAdded:Connect(hide)
-	local deadline = os.clock() + AnimationConfig.SteadyArms.SpawnHideSeconds
-	local seen = 0
-	local step: RBXScriptConnection? = nil
-	step = RunService.PreSimulation:Connect(function()
-		-- (2 frames with the own loops holding the bones: the ready-pose is in before the body shows)
-		seen = if ownLoopsHold(rig) then seen + 1 else 0
-		if seen < 2 and os.clock() < deadline and rig.character.Parent then
-			return
-		end
-		added:Disconnect()
-		if step then
-			step:Disconnect()
-		end
-		for d, value in before do
-			local item = d :: any
-			if d.Parent and item.LocalTransparencyModifier > 0.999 then -- untouched since
-				item.LocalTransparencyModifier = value
-			end
-		end
-	end)
-	table.insert(rig.connections, added)
-	table.insert(rig.connections, step :: RBXScriptConnection)
-end
-
 function host(character: Model)
 	if rigs[character] or not character.Parent then
 		return -- hosted once per character (never a second set of mirrors)
@@ -1506,7 +1454,6 @@ function host(character: Model)
 	local rig = newRig(character, visual, sourceAnimator, visualAnimator, false)
 	rigs[character] = rig
 	preloadClips(rig)
-	hideUntilPosed(rig)
 	table.insert(
 		rig.connections,
 		character:GetAttributeChangedSignal(CombatConfig.ActionStateAttribute):Connect(function()
