@@ -36,13 +36,13 @@ local ThunderCut: Types.Effect = {
 		{
 			Kind = "Ring",
 			At = 0.04,
-			Life = 0.3,
+			Life = 0.45,
 			Role = "Rim",
 			Face = "Camera",
 			From = 0.7,
 			To = 3.0,
 			Offset = 1,
-			Emission = 1,
+			Hold = 0.45,
 		}, -- its thin double
 		{ -- the sample's hit slash frames (16-frame cut sprite at the target, red)
 			Kind = "Burst",
