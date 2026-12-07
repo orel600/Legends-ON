@@ -389,6 +389,17 @@ local function step()
 			hero.segments = {}
 			target = heldPose(hero)
 			t = 1
+			-- The queue ran out on a hold that no longer applies (Asta, 7.12: the spawn blend still eased
+			-- the Warrior's carry in while his idle clip took over, then let go in ONE frame, a 118 deg
+			-- arm snap ~0.3 s after spawn). Ease out of what we wrote instead of dropping it.
+			-- (hero.from = the pose the finished queue ended on; an ease that ends here leaves it empty)
+			for name in hero.from do
+				if target[name] == nil and hero.written[name] ~= nil then
+					play(hero, { { pose = target, seconds = HeroPoseConfig.ReturnSeconds, ease = quadOut } })
+					t = 0
+					break
+				end
+			end
 		end
 		-- The avatar's appearance swaps limb parts after spawn: a lost joint means look again.
 		for _, joint in hero.joints do
