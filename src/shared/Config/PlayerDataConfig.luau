@@ -27,6 +27,8 @@ local PlayerDataConfig = {
 
 	SaveWaitStepSeconds = 0.1, -- poll step while a previous save of the same player finishes
 	ShutdownWaitSeconds = 25, -- Roblox allows about 30 s in BindToClose
+
+	WarnBytes = 3000000, -- warn in the server log when one player's save passes this (the limit is 4 MB)
 }
 
 return table.freeze(PlayerDataConfig)
