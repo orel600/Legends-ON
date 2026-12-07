@@ -363,6 +363,10 @@ local AnimationConfig = {
 		HoldFromIdle = { Warrior = true, Tank = true } :: { [string]: boolean },
 		HoldWeight = 0.85,
 		HoldBones = { "UpperArm", "LowerArm", "Hand" },
+		-- PR 283 Asta: a fresh Warrior body showed its rest pose (sword low-right) for ~0.2 s, then
+		-- snapped to the idle ready-pose. A new body stays hidden (under the spawn beam) until its kit's
+		-- own idle clip plays, at most this long. Kits whose idle waits on an attribute (Tank) skip it.
+		SpawnHideSeconds = 0.5,
 	},
 
 	-- Studio A/B only: workspace attribute holding a run AnimationId (number) that every hero's run
