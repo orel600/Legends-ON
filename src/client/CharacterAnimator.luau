@@ -1264,10 +1264,17 @@ local function steadyArms(rig: Rig)
 	local found = false
 	local nextLookup = 0
 	local weight = 0
+	local probe: AnimationTrack? = nil -- the kit's idle clip, loaded, waiting to be read (HoldFromIdle)
+	local probeJoints: { [Instance]: CFrame }? = nil -- the pose on screen when the probe started
+	local probeFrames = 0
 	table.insert(
 		rig.connections,
 		RunService.PreSimulation:Connect(function(dt: number)
 			if not rig.near then
+				if probe and probeJoints then -- (out of range mid-probe: stop it, start over when near)
+					(probe :: AnimationTrack):Stop(0)
+					probeJoints = nil
+				end
 				return
 			end
 			if not found then
@@ -1302,7 +1309,7 @@ local function steadyArms(rig: Rig)
 				if holdKit then
 					-- the ready-pose up front, so a hero who runs before ever standing in it (the Tank
 					-- right after his first draw - Asta 3, 6.12) is held too: the kit's idle clip is
-					-- shown for two frames over everything, frozen on its first pose, and read off
+					-- loaded here and read off below (probe), without ever being seen
 					local config = (AnimationConfig.Kits :: any)[kit]
 					local names = if config then config.Locomotion else nil
 					local idName = if type(names) == "table" then names.idle else nil
@@ -1322,20 +1329,54 @@ local function steadyArms(rig: Rig)
 								waited += task.wait(0.2)
 							end
 							if track.Length > 0 and rig.visual.Parent then
-								track.Priority = Enum.AnimationPriority.Action4
-								track:Play(0, 1, 0)
-								RunService.PreSimulation:Wait()
-								RunService.PreSimulation:Wait()
-								for _, bone in bones do
-									if not holds[bone] then
-										holds[bone] = bone.Transform
-									end
-								end
+								probe = track
+							else
+								track:Destroy()
 							end
-							track:Stop(0)
-							track:Destroy()
 						end)
 					end
+				end
+			end
+			-- The idle probe (Asta 3, 6.12: the arms popped into another pose for 1-2 frames at spawn,
+			-- because the probe clip was SHOWN over everything while it was read). Now every joint is
+			-- put back each probe frame to the pose drawn just before it, so the probe never shows.
+			local track = probe
+			if track then
+				if not probeJoints then
+					-- start: remember the pose on screen now, then play the clip frozen on its first pose
+					local saved: { [Instance]: CFrame } = {}
+					for _, d in rig.visual:GetDescendants() do
+						if d:IsA("Bone") or d:IsA("Motor6D") then
+							saved[d] = (d :: any).Transform
+						end
+					end
+					probeJoints = saved
+					probeFrames = 0
+					track.Priority = Enum.AnimationPriority.Action4
+					track:Play(0, 1, 0)
+				else
+					probeFrames += 1
+					-- (read on the 2nd frame at the latest, as before: the pose is in by then)
+					local applied = track.IsPlaying and (track.WeightCurrent > 0.99 or probeFrames >= 2)
+					if applied then
+						for _, bone in bones do
+							if not holds[bone] then
+								holds[bone] = bone.Transform
+							end
+						end
+					end
+					for joint, pose in probeJoints :: { [Instance]: CFrame } do
+						if joint.Parent then
+							(joint :: any).Transform = pose
+						end
+					end
+					if applied or probeFrames >= 6 then
+						track:Stop(0)
+						track:Destroy()
+						probe = nil
+						probeJoints = nil
+					end
+					return -- this frame shows the restored pose: no steadying on top of it
 				end
 			end
 			local hrp = rig.character:FindFirstChild("HumanoidRootPart")

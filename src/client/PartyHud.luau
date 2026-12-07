@@ -188,8 +188,11 @@ function PartyHud.start()
 			return order
 		end
 
-		header(if #members > 0 then `YOUR PARTY ({#members}/{state.maxSize})` else "YOUR PARTY", nextOrder())
-		if #members == 0 then
+		-- Bug hunt 6.12: alone in a party it showed "[Leader] you" and a red "Leave party". One member
+		-- (you) reads as playing solo: no member row, no Leave button.
+		local solo = #members <= 1
+		header(if solo then "YOUR PARTY" else `YOUR PARTY ({#members}/{state.maxSize})`, nextOrder())
+		if solo then
 			local solo = UiKit.label(panel, "Playing solo. Invite someone below!", 14, Theme.BodyFont)
 			solo.Size = UDim2.new(1, 0, 0, 20)
 			solo.TextXAlignment = Enum.TextXAlignment.Left
@@ -197,6 +200,9 @@ function PartyHud.start()
 		end
 		for _, member in members do
 			memberIds[member.userId] = true
+			if solo then
+				continue
+			end
 			local r = row(nextOrder())
 			local isLeader = member.userId == leaderId
 			local ready = onPad(member.userId)
@@ -224,7 +230,7 @@ function PartyHud.start()
 				end)
 			end
 		end
-		if #members > 0 then
+		if not solo then
 			local leave = button(panel, "Leave party", Color3.fromRGB(110, 50, 50), UDim2.new(1, 0, 0, 30))
 			leave.LayoutOrder = nextOrder()
 			leave.Activated:Connect(function()

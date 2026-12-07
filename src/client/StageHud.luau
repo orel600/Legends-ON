@@ -103,7 +103,9 @@ function StageHud.start()
 	hintWidth.MaxSize = Vector2.new(760, 52)
 	hintWidth.Parent = hint
 	-- Touch screens have no Y key: a "Ready" button under the status line during the pause (Gauche).
-	local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+	-- Bug hunt 6.12: a phone read "press Y when ready" and got no Ready button (Studio's phone view, and
+	-- some phones, report a keyboard too). Any touch screen counts: the button also works with a mouse.
+	local touch = UserInputService.TouchEnabled
 	if touch then
 		status.TextSize = 18
 		-- The Ready button (y 82-122) takes the banner's old spot: banner and hint move down under it.
@@ -146,6 +148,18 @@ function StageHud.start()
 	leaveButton.AnchorPoint = Vector2.new(0.5, 0)
 	leaveButton.Position = UDim2.new(0.5, 0, 0, 128)
 	leaveButton.Size = UDim2.fromOffset(120, 32)
+	-- Bug hunt 6.12: on a phone y 128 is mid-screen, right over the hero. Small screens put it in the
+	-- top-right corner instead (nothing else sits there on a phone; Roblox's player list is a top-bar
+	-- button there).
+	local function placeLeave()
+		local corner = touch or UiKit.compact()
+		local anchor = if corner then Vector2.new(1, 0) else Vector2.new(0.5, 0)
+		if leaveButton.AnchorPoint ~= anchor then
+			leaveButton.AnchorPoint = anchor
+			leaveButton.Position = if corner then UDim2.new(1, -12, 0, 8) else UDim2.new(0.5, 0, 0, 128)
+			leaveButton.Size = if corner then UDim2.fromOffset(120, 36) else UDim2.fromOffset(120, 32)
+		end
+	end
 	leaveButton.BackgroundColor3 = Color3.fromRGB(110, 40, 40)
 	leaveButton.Font = Enum.Font.GothamBold
 	leaveButton.TextSize = 14
@@ -338,6 +352,9 @@ function StageHud.start()
 		end
 		readyButton.Visible = paused
 		leaveButton.Visible = state ~= "Idle" and Players.LocalPlayer:GetAttribute("InRun") == true
+		if leaveButton.Visible then
+			placeLeave()
+		end
 		local wave = attr("Stage_Wave") or 0
 		local first = attr("Stage_FirstWave") or 1
 		local count = (attr("Stage_LastWave") or attr("Stage_WaveCount") or 0) - first + 1
