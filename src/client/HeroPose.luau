@@ -159,6 +159,17 @@ local function heroOf(character: Model): Hero?
 			existing.joints = findJoints(character)
 			existing.written = {}
 			existing.from = {}
+			-- (Asta, PR 285: the spawn blend queued for the plain avatar still targeted the Hold carry,
+			-- so the new rigged Warrior's arm sat in it ~0.3 s, then snapped 118 deg to its idle clip.
+			-- Restart it on this skeleton: from the clip's pose into the hold it should have now, which
+			-- is nothing at all for a kit whose own idle is the rest pose.)
+			existing.clipIdle = CharacterAnimator.ownsRestPose(character)
+			local states = existing.kit.HoldStates
+			local statePose = if existing.state and states then states[existing.state] else nil
+			existing.segments =
+				{ { pose = resolve(existing, statePose), seconds = HeroPoseConfig.SpawnBlendSeconds, ease = quadOut } }
+			existing.index = 1
+			existing.startedAt = os.clock()
 		end
 		return existing
 	end
