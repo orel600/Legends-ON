@@ -1359,10 +1359,9 @@ local function steadyArms(rig: Rig)
 					-- (read on the 2nd frame at the latest, as before: the pose is in by then)
 					local applied = track.IsPlaying and (track.WeightCurrent > 0.99 or probeFrames >= 2)
 					if applied then
+						-- (the clip's own ready-pose: exact, so it wins over a pose recorded mid-fade)
 						for _, bone in bones do
-							if not holds[bone] then
-								holds[bone] = bone.Transform
-							end
+							holds[bone] = bone.Transform
 						end
 					end
 					for joint, pose in probeJoints :: { [Instance]: CFrame } do
@@ -1394,7 +1393,9 @@ local function steadyArms(rig: Rig)
 			end
 			-- the kit's own loops on (Tank: rods drawn): its idle is the ready-pose, so record it standing
 			local own = holdKit and idleClipPlays(rig)
-			if own and speed < 0.5 and not busy then
+			-- (only once the own loops HOLD the bones: recorded during the idle's fade-in right after
+			-- spawn, the hold came out ~12 deg low and the sword hit the floor - Asta, PR 285)
+			if own and speed < 0.5 and not busy and ownLoopsHold(rig) then
 				local record = math.min(1, dt * 5)
 				for _, bone in bones do
 					local current = bone.Transform
