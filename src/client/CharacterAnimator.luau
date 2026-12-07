@@ -1575,29 +1575,6 @@ function CharacterAnimator.playsLocomotion(character: Model): boolean
 	return rig ~= nil and idleClipPlays(rig)
 end
 
--- Like playsLocomotion, but already true from the first frame of a rigged hero whose kit loops its own
--- idle unconditionally (no LocomotionWhen, e.g. the Warrior), before the rig is hosted and the clip
--- has loaded. PR 283 Asta: HeroPose eased the plain-avatar Hold carry (sword low at the hip) onto the
--- new body for ~0.3 s, then the idle clip took over with a 118 degree arm snap. The clip is the rest
--- pose for these kits, so the Hold is never written on them.
-function CharacterAnimator.ownsRestPose(character: Model): boolean
-	if CharacterAnimator.playsLocomotion(character) then
-		return true
-	end
-	local visual = character:FindFirstChild(ModelSwapConfig.VisualName)
-	if not visual or visual:GetAttribute(ModelSwapConfig.RiggedAttribute) ~= true then
-		return false
-	end
-	local player = Players:GetPlayerFromCharacter(character)
-	local kit = if player then player:GetAttribute("Class") else nil
-	local config = if type(kit) == "string" then (AnimationConfig.Kits :: any)[kit] else nil
-	local names = if config then config.Locomotion else nil
-	return type(names) == "table"
-		and type(names.idle) == "string"
-		and clipIds[names.idle] ~= nil
-		and config.LocomotionWhen == nil
-end
-
 -- How much of `character`'s rigged visual an attack / skill / state (charge, guard) clip drives right
 -- now, 0..1 (the heaviest such track's current weight, so it follows the clips' own fades). 0 = only
 -- locomotion. StormrendFX blends the sword from its carry hold to the attack hold by it.

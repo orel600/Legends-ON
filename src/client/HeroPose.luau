@@ -10,7 +10,7 @@
 -- (CharacterAnimator mirrors them), so the same pose values work on Bone.Transform. HeroPose poses
 -- those bones for every attack that has NO playable clip (live: nothing is uploaded yet; Archer,
 -- Mage and Assassin have no clips at all), and steps aside while a clip or a state clip plays.
--- While the kit's own idle clip loops (CharacterAnimator.ownsRestPose) the Hold carry is not
+-- While the kit's own idle clip loops (CharacterAnimator.playsLocomotion) the Hold carry is not
 -- written at all: the clip is the rest pose, so combo clips start from where the bones already are.
 
 local ContentProvider = game:GetService("ContentProvider")
@@ -194,7 +194,7 @@ local function heroOf(character: Model): Hero?
 		clipActive = 0,
 		legWeight = 1,
 		legAt = os.clock(),
-		clipIdle = CharacterAnimator.ownsRestPose(character),
+		clipIdle = CharacterAnimator.playsLocomotion(character),
 	}
 	heroes[character] = hero
 	return hero
@@ -337,7 +337,7 @@ local function step()
 		if hero.rigged ~= rigged(character) then
 			heroOf(character) -- the visual changed: re-target the other skeleton
 		end
-		local clipIdle = CharacterAnimator.ownsRestPose(character)
+		local clipIdle = CharacterAnimator.playsLocomotion(character)
 		if clipIdle ~= hero.clipIdle then
 			-- the idle clip started (rods drawn, clips loaded) or stopped: ease from what we wrote into
 			-- the new hold (no Hold = the clip's own pose)
