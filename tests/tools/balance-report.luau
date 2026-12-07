@@ -39,13 +39,13 @@ end
 
 print("\n== Classes")
 for _, class in { "Warrior", "Tank", "Archer", "Mage", "Assassin" } do
-	local ok, kit = pcall(T.require, `src/shared/Kits/{class}`)
+	local ok, kit = pcall(function()
+		return T.require(`src/shared/Kits/{class}`).build({})
+	end)
 	if ok and type(kit) == "table" then
-		local def = kit.definition or kit.Definition or kit
-		local hp = def.MaxHealth or (kit.get and kit.get().MaxHealth)
-		local actions = def.Actions or def.actions or {}
+		local hp = kit.MaxHealth
 		local dmg, time = 0, 0
-		for id, a in actions do
+		for _, a in kit.Actions or {} do
 			if type(a) == "table" and a.Cooldown == 0 and (a.Damage or 0) > 0 then
 				dmg += a.Damage
 				time += (a.Windup or 0) + (a.Active or a.ActiveSeconds or 0) + (a.Recovery or 0)
