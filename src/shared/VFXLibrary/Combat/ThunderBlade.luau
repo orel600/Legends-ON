@@ -32,7 +32,7 @@ local ThunderCut: Types.Effect = {
 		bolt(1.6),
 		{ Kind = "Flash", Life = 0.07, Texture = "Glow", Role = "Core", From = 1.2, To = 3.5, Hold = 0.01, Offset = 1 },
 		{ Kind = "Ring", Life = 0.3, Role = "Rim", Face = "Ground", Mesh = "ShockRing", From = 2, To = 12 },
-		{ Kind = "Ring", Life = 0.3, Role = "Core", Face = "Camera", From = 1.0, To = 3.8, Offset = 1, Emission = 1 }, -- the ring around the target (sample)
+		{ Kind = "Ring", Life = 0.45, Role = "Core", Face = "Camera", From = 1.0, To = 3.8, Offset = 1, Hold = 0.45 }, -- the ring around the target (sample)
 		{
 			Kind = "Ring",
 			At = 0.04,

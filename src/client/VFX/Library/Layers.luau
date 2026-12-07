@@ -441,7 +441,8 @@ drivers.Ring = function(h, L, _life)
 	return {
 		update = function(k)
 			local r = lerp(L.From or 2, L.To or 20, eo(k)) * h.scale
-			local tr = vis(h, lerp(0.05, 1, k ^ 1.6))
+			local held = clamp01((k - (L.Hold or 0)) / math.max(0.05, 1 - (L.Hold or 0))) -- (Hold = the share of its life it stays solid)
+			local tr = vis(h, lerp(0.05, 1, held ^ 1.6))
 			if mesh and axes then
 				mesh.Color = color(h, L.Role)
 				mesh.Size = meshSize(axes, r)
