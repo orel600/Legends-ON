@@ -80,4 +80,4 @@ Each model is `Model > MeshPart`: Size = MeshSize, CanCollide/CanQuery/CanTouch 
 | W27 | 108366605949180 | 135401508563037 | 90445682712975 |
 | W28 | 119991113981741 | 131720152978874 | 128604453157246 |
 
-**In-game check** (Studio Play, room 1, `/dbg spawn <slot>`, memory-mode save). Every slot shows its own model, textured, at the `CreatureVisualSize` scale. The feet sit 0.2 studs above the floor, the same as W1. W14 flies about 2.8 studs up, like its W4 cousin. The mesh front matches the root's facing on all 19 slots. The screenshots are in `/mnt/project-files/stage23-creatures/ingame/`.
+**In-game check** (Studio Play, room 1, `/dbg spawn <slot>`, memory-mode save). Every slot shows its own model, textured, at the `CreatureVisualSize` scale. The feet sit 0.2 studs above the floor, the same as W1. W14 flies about 2.8 studs up, like its W4 cousin. The mesh front matches the root's facing on all 19 slots. The screenshots are in the project files root, as `stage23_ingame_<slot>.png` plus two contact sheets, `stage23_ingame_sheet_W11-W19.png` and `stage23_ingame_sheet_W20-W28.png`. The upload tool can't create subfolders.
