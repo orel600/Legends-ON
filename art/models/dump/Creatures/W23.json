@@ -1,0 +1,152 @@
+{
+"count": 2,
+"items": [
+{
+"attrs": [],
+"class": "Model",
+"i": 1,
+"name": "W23",
+"parent": 0,
+"props": {
+"WorldPivot": {
+"t": "CFrame",
+"v": [
+8,
+3.4600000381469727,
+-18.260000228881836,
+1,
+0,
+0,
+0,
+1,
+0,
+0,
+0,
+1
+]
+}
+},
+"tags": []
+},
+{
+"attrs": [],
+"class": "MeshPart",
+"i": 2,
+"name": "W23_Mortar",
+"parent": 1,
+"props": {
+"Anchored": {
+"t": "boolean",
+"v": false
+},
+"CFrame": {
+"t": "CFrame",
+"v": [
+8,
+3.9339680671691895,
+-18.260000228881836,
+1,
+0,
+0,
+0,
+1,
+0,
+0,
+0,
+1
+]
+},
+"CanCollide": {
+"t": "boolean",
+"v": false
+},
+"CanQuery": {
+"t": "boolean",
+"v": false
+},
+"CanTouch": {
+"t": "boolean",
+"v": false
+},
+"CastShadow": {
+"t": "boolean",
+"v": true
+},
+"CollisionFidelity": {
+"n": "Enum.CollisionFidelity.Default",
+"t": "Enum",
+"v": 0
+},
+"Color": {
+"t": "Color3",
+"v": [
+0.6392157077789307,
+0.6352941393852234,
+0.6470588445663452
+]
+},
+"DoubleSided": {
+"t": "boolean",
+"v": false
+},
+"Locked": {
+"t": "boolean",
+"v": false
+},
+"Massless": {
+"t": "boolean",
+"v": false
+},
+"Material": {
+"n": "Enum.Material.Plastic",
+"t": "Enum",
+"v": 256
+},
+"MaterialVariant": {
+"t": "string",
+"v": ""
+},
+"MeshContent": {
+"t": "Content",
+"v": "rbxassetid://89559209319810"
+},
+"MeshSize": {
+"t": "Vector3",
+"v": [
+0.5368379950523376,
+0.9479361772537231,
+0.8955639600753784
+]
+},
+"Reflectance": {
+"t": "number",
+"v": 0
+},
+"RenderFidelity": {
+"n": "Enum.RenderFidelity.Automatic",
+"t": "Enum",
+"v": 0
+},
+"Size": {
+"t": "Vector3",
+"v": [
+0.5368379950523376,
+0.9479361772537231,
+0.8955639600753784
+]
+},
+"TextureContent": {
+"t": "Content",
+"v": "rbxassetid://139735550814953"
+},
+"Transparency": {
+"t": "number",
+"v": 0
+}
+},
+"tags": []
+}
+],
+"path": "Creatures.W23",
+"unknownClasses": []
+}
