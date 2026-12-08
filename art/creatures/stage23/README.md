@@ -45,6 +45,39 @@ Nir's ask (#the_begining, 5.12 12:31): stages 2-3 are locked behind "Coming soon
 
 **Import:** upload each FBX to the LegendsOn group, build `ServerStorage.Models.Creatures.<slot>` (Model > MeshPart, CanCollide off), then export to `models/Orel_Creatures.rbxm` by route B (`art/models/EXPORT_PLAN.md`). Record the asset ids in the table below.
 
-| Slot | MeshId | TextureId |
-|---|---|---|
-| (filled in after the group upload) | | |
+Imported 8.12.2026 (PC operator). All 38 uploads are owned by the LegendsOn group (1009357979) and Approved. The textures are true Image ids, and the mesh ids were read from the uploaded Model with `InsertService:LoadAsset`.
+
+Upload gate:
+- texcheck: 19/19 colour maps PASS (1024², no alpha).
+- blender_check: 16 PASS. W19, W27 and W28 WARN at 6.1-6.3k tris, inside the 6.8k boss/twin budget.
+
+Each model is `Model > MeshPart`: Size = MeshSize, CanCollide/CanQuery/CanTouch off, pivot at the feet, the same as W1-W9.
+
+`models/Orel_Creatures.rbxm` was rebuilt by route B:
+- **W1-W10:** taken from main's file unchanged. The read-back is identical; only the trailing whitespace differs.
+- **19 new models:** appended from `art/models/dump/Creatures/<slot>.json`, and they match those dumps on read-back.
+- **The older W1-W9 dumps** still hold the pre-group ids. The `.rbxm` is the source of truth for those slots.
+
+| Slot | MeshId | TextureId | Model asset (FBX upload) |
+|---|---|---|---|
+| W5Half | 80274806245479 | 117910594785016 | 90728599568171 |
+| W11 | 111577261761666 | 108397096504747 | 88552740549347 |
+| W12 | 127262343993193 | 87234855341393 | 103195948633483 |
+| W13 | 122366429439294 | 103283764606981 | 107289340288261 |
+| W14 | 102591427428018 | 97869516823137 | 102019603976043 |
+| W15 | 114020574704229 | 136544828714807 | 73863940693909 |
+| W16 | 86842107091045 | 136965748894339 | 74541355282147 |
+| W17 | 116751084687422 | 106857629321456 | 75145396179758 |
+| W18 | 126176682850190 | 88963857764535 | 85961579948241 |
+| W19 | 71689623643024 | 110184490800832 | 103567911842433 |
+| W20 | 93615397364472 | 77542041476593 | 110414615684177 |
+| W21 | 72212539468232 | 117072888780365 | 93708747429231 |
+| W22 | 110019848093472 | 136255595921742 | 117311207415509 |
+| W23 | 89559209319810 | 139735550814953 | 91655068709074 |
+| W24 | 100577359747294 | 95641357822554 | 77019630377079 |
+| W25 | 107453371119547 | 139248622594983 | 74907961696049 |
+| W26 | 124902805176007 | 121687591504658 | 119213925362464 |
+| W27 | 108366605949180 | 135401508563037 | 90445682712975 |
+| W28 | 119991113981741 | 131720152978874 | 128604453157246 |
+
+**In-game check** (Studio Play, room 1, `/dbg spawn <slot>`, memory-mode save). Every slot shows its own model, textured, at the `CreatureVisualSize` scale. The feet sit 0.2 studs above the floor, the same as W1. W14 flies about 2.8 studs up, like its W4 cousin. The mesh front matches the root's facing on all 19 slots. The screenshots are in `/mnt/project-files/stage23-creatures/ingame/`.
