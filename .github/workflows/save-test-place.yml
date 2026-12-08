@@ -19,6 +19,11 @@ on:
         description: "Also publish to Nir's test place (players of that private place see it)"
         type: boolean
         default: false
+      target:
+        description: "Where to save: test = Nir's test place (default), real = Orel's real game (group LegendsOn). Pushes to main always use the test place."
+        type: choice
+        options: [test, real]
+        default: test
 
 permissions:
   contents: read
@@ -34,8 +39,8 @@ jobs:
     timeout-minutes: 20
     env:
       ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
-      UNIVERSE_ID: ${{ vars.ROBLOX_UNIVERSE_ID || '10778958192' }}
-      TEST_PLACE_ID: ${{ vars.ROBLOX_TEST_PLACE_ID || '76422502174850' }}
+      UNIVERSE_ID: ${{ inputs.target == 'real' && '10776313596' || vars.ROBLOX_UNIVERSE_ID || '10778958192' }}
+      TEST_PLACE_ID: ${{ inputs.target == 'real' && '108001518232213' || vars.ROBLOX_TEST_PLACE_ID || '76422502174850' }}
     steps:
       - uses: actions/checkout@v4
       - name: Install tools
