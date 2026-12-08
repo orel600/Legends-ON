@@ -37,7 +37,7 @@ local CreatureDressingConfig = {
 	Enabled = true, -- master switch
 	Slots = {
 		W11 = { -- ember swarm: a row of glowing back spikes
-			Enabled = true,
+			Enabled = false, -- own model (ServerStorage.Models.Creatures.W11, art/creatures/stage23)
 			Pieces = {
 				{
 					Shape = "Wedge",
@@ -63,7 +63,7 @@ local CreatureDressingConfig = {
 			},
 		},
 		W12 = { -- shield spitter: a tall iron plate in front (the guard you have to get around)
-			Enabled = true,
+			Enabled = false, -- own model (ServerStorage.Models.Creatures.W12, art/creatures/stage23)
 			Pieces = {
 				{
 					Shape = "Block",
@@ -84,7 +84,7 @@ local CreatureDressingConfig = {
 			},
 		},
 		W13 = { -- leaping charger: long forward horns and a back fin
-			Enabled = true,
+			Enabled = false, -- own model (ServerStorage.Models.Creatures.W13, art/creatures/stage23)
 			Pieces = {
 				{
 					Shape = "Wedge",
@@ -104,7 +104,7 @@ local CreatureDressingConfig = {
 			},
 		},
 		W14 = { -- storm flyer: blade wings that glow blue
-			Enabled = true,
+			Enabled = false, -- own model (ServerStorage.Models.Creatures.W14, art/creatures/stage23)
 			Pieces = {
 				{
 					Shape = "Wedge",
@@ -119,7 +119,7 @@ local CreatureDressingConfig = {
 			Light = { Color = Color3.fromRGB(120, 170, 255), Range = 8, Brightness = 1 },
 		},
 		W15 = { -- juggernaut: shoulder plates and a battering ram
-			Enabled = true,
+			Enabled = false, -- own model (ServerStorage.Models.Creatures.W15, art/creatures/stage23)
 			Pieces = {
 				{
 					Shape = "Ball",
@@ -146,7 +146,7 @@ local CreatureDressingConfig = {
 			},
 		},
 		W16 = { -- warden: a floating gold halo (the one to kill first)
-			Enabled = true,
+			Enabled = false, -- own model (ServerStorage.Models.Creatures.W16, art/creatures/stage23)
 			Pieces = {
 				{
 					Shape = "Cylinder",
@@ -166,7 +166,7 @@ local CreatureDressingConfig = {
 			Light = { Color = GOLD, Range = 10, Brightness = 1.2 },
 		},
 		W17 = { -- crusher: huge stone fists
-			Enabled = true,
+			Enabled = false, -- own model (ServerStorage.Models.Creatures.W17, art/creatures/stage23)
 			Pieces = {
 				{
 					Shape = "Ball",
@@ -179,7 +179,7 @@ local CreatureDressingConfig = {
 			},
 		},
 		W18 = { -- champion: a spiked crown and a red cape
-			Enabled = true,
+			Enabled = false, -- own model (ServerStorage.Models.Creatures.W18, art/creatures/stage23)
 			Pieces = {
 				{
 					Shape = "Wedge",
@@ -207,7 +207,7 @@ local CreatureDressingConfig = {
 			},
 		},
 		W19 = { -- the stage 2 boss: a burning crown, shoulder horns, red glow
-			Enabled = true,
+			Enabled = false, -- own model (ServerStorage.Models.Creatures.W19, art/creatures/stage23)
 			Pieces = {
 				{
 					Shape = "Wedge",
@@ -245,7 +245,7 @@ local CreatureDressingConfig = {
 		},
 		-- ── stage 3
 		W20 = { -- ember bomb: a glowing core and a fuse
-			Enabled = true,
+			Enabled = false, -- own model (ServerStorage.Models.Creatures.W20, art/creatures/stage23)
 			Pieces = {
 				{
 					Shape = "Ball",
@@ -264,7 +264,7 @@ local CreatureDressingConfig = {
 			Light = { Color = EMBER, Range = 7, Brightness = 1 },
 		},
 		W21 = { -- mender: a green halo and a staff gem
-			Enabled = true,
+			Enabled = false, -- own model (ServerStorage.Models.Creatures.W21, art/creatures/stage23)
 			Pieces = {
 				{
 					Shape = "Cylinder",
@@ -277,7 +277,7 @@ local CreatureDressingConfig = {
 			Light = { Color = Color3.fromRGB(90, 230, 120), Range = 10, Brightness = 1 },
 		},
 		W22 = { -- shade: dark smoke wisps (purple blades)
-			Enabled = true,
+			Enabled = false, -- own model (ServerStorage.Models.Creatures.W22, art/creatures/stage23)
 			Pieces = {
 				{
 					Shape = "Wedge",
@@ -291,7 +291,7 @@ local CreatureDressingConfig = {
 			},
 		},
 		W23 = { -- mortar: a barrel on its back
-			Enabled = true,
+			Enabled = false, -- own model (ServerStorage.Models.Creatures.W23, art/creatures/stage23)
 			Pieces = {
 				{
 					Shape = "Cylinder",
@@ -311,7 +311,7 @@ local CreatureDressingConfig = {
 			},
 		},
 		W24 = { -- bulwark: a tower shield as wide as it is
-			Enabled = true,
+			Enabled = false, -- own model (ServerStorage.Models.Creatures.W24, art/creatures/stage23)
 			Pieces = {
 				{
 					Shape = "Block",
@@ -330,7 +330,7 @@ local CreatureDressingConfig = {
 			},
 		},
 		W25 = { -- brood mother: egg sacs on the back
-			Enabled = true,
+			Enabled = false, -- own model (ServerStorage.Models.Creatures.W25, art/creatures/stage23)
 			Pieces = {
 				{
 					Shape = "Ball",
@@ -350,7 +350,7 @@ local CreatureDressingConfig = {
 			},
 		},
 		W27 = { -- Ashblade: two blades on its back, a black crown
-			Enabled = true,
+			Enabled = false, -- own model (ServerStorage.Models.Creatures.W27, art/creatures/stage23)
 			Pieces = {
 				{
 					Shape = "Wedge",
@@ -371,7 +371,7 @@ local CreatureDressingConfig = {
 			},
 		},
 		W28 = { -- Cinder Seer: a burning orb above it
-			Enabled = true,
+			Enabled = false, -- own model (ServerStorage.Models.Creatures.W28, art/creatures/stage23)
 			Pieces = {
 				{
 					Shape = "Ball",
