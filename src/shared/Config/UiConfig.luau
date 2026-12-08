@@ -155,14 +155,15 @@ local UiConfig = {
 	-- Zora 2 (2.12, Nir's phone video): at y 200 a two-line notice (72 tall) ran onto the coin counter.
 	-- CompactTop = px from the top (StageHud has no UIScale), height = two lines of 18.
 	Notices = {
-		CompactMaxWidth = 400,
+		CompactMaxWidth = 360, -- bug hunt 4: 400 ran under the right-side skill buttons on a phone
+		CompactShiftX = -40, -- and the box sits a little left of centre, clear of those buttons
 		CompactTextSize = 18,
 		CompactHeight = 48,
 		CompactTop = 160,
 		-- phones while the tutorial card shows (left, x 12-282): beside it, not under (#153 run: under
 		-- it, two lines reached the coin counter on a short screen)
-		TutorialShiftX = 110,
-		TutorialMaxWidth = 300,
+		TutorialShiftX = 70,
+		TutorialMaxWidth = 260,
 		MaxQueued = 3, -- Asta 3.12 (20 notices in 24 s): past this many waiting, the oldest is dropped
 		BusySeconds = 1.8, -- each notice's time on screen while more are waiting (else 4 s)
 		-- "calm" notices (Welcome back): shown once no menu, Daily Reward card or story line has been up

@@ -238,7 +238,7 @@ local CombatConfig = {
 	PlayerRespawnSeconds = 3,
 	-- The new character takes about this long to load and reach the waystone after RespawnTime (Asta's
 	-- #160 run: the wake-up came ~3 s after the countdown hit 0). The client countdown includes it.
-	RespawnLoadSeconds = 3,
+	RespawnLoadSeconds = 1, -- bug hunt 4: 3 made the countdown say 6 while the wake-up came after ~3.5
 	CharacterLoadSeconds = 10, -- how long the server waits for a new character's Humanoid
 
 	FriendlyFire = false, -- co-op: players never damage players (Orel decides; arenas may change it per match)
