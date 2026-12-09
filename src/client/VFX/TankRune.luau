@@ -38,6 +38,13 @@ local U: number = R.Unit -- studs per sample unit
 local rng = Random.new()
 local TAU = math.pi * 2
 
+-- Studio film only: ReplicatedStorage attribute "TankFXSolo" = "particles" | "sprites" | "beams" | "meshes" |
+-- "post" shows that one system alone (the layer breakdown film). Unset (always, outside Studio): everything shows.
+local solo: string? = nil
+local function shown(kind: string): boolean
+	return solo == nil or solo == kind
+end
+
 local function clamp(x: number): number
 	return math.clamp(x, 0, 1)
 end
@@ -152,6 +159,7 @@ local function decal(kind: string, col: string, facing: Vector3?, revealing: boo
 	for _, face in faces do
 		local gui = Instance.new("SurfaceGui")
 		gui.Face = face
+		gui.Enabled = shown("sprites")
 		gui.LightInfluence = 0
 		gui.Brightness = R.DecalBrightness
 		gui.CanvasSize = Vector2.new(512, 512)
@@ -300,6 +308,7 @@ local function makeBeam(a0: Attachment, a1: Attachment, tex: number, width: numb
 	b.LightInfluence = 0
 	b.Brightness = R.BeamBrightness
 	b.Segments = 1
+	b.Enabled = shown("beams")
 	b.Parent = a0.Parent
 	return b
 end
@@ -363,6 +372,9 @@ type Emit = {
 }
 
 local function emit(cf: CFrame, e: Emit)
+	if not shown("particles") then
+		return
+	end
 	local scale = ctx.scale()
 	local n = math.max(1, math.floor(e.count * scale + 0.5))
 	local p = holder(e.box or Vector3.one * 0.2, cf)
@@ -475,7 +487,9 @@ local function darkCore(pos: Vector3, size: number, life: number, delay: number?
 		ball.Transparency = 0
 		ball.Material = Enum.Material.SmoothPlastic
 		ball.Color = R.Black
+		ball.LocalTransparencyModifier = if shown("meshes") then 0 else 1
 		local bb = Instance.new("BillboardGui")
+		bb.Enabled = shown("meshes")
 		bb.LightInfluence = 0
 		bb.Brightness = R.RimBrightness
 		bb.Parent = ball
@@ -510,6 +524,7 @@ local function shell(pos: Vector3, to: number, life: number, a0: number)
 	ball.Shape = Enum.PartType.Ball
 	ball.Material = Enum.Material.Neon
 	ball.Color = R.Main
+	ball.LocalTransparencyModifier = if shown("meshes") then 0 else 1
 	run(life, function(age)
 		local k = clamp(age / life)
 		-- the recording's dome: swells in .2 s, holds, cools from the set colour to the accent as it fades
@@ -572,6 +587,7 @@ local function rocks(floor: Vector3, n: number, speed: number, upv: number, size
 		p.CanTouch = false
 		p.CastShadow = false
 		p.Material = Enum.Material.Slate
+		p.LocalTransparencyModifier = if shown("meshes") then 0 else 1
 		p.Color = R.Rock
 		p.Size = Vector3.new(s, s * rng:NextNumber(0.7, 1), s * rng:NextNumber(0.7, 1.1))
 		p.CFrame = CFrame.new(floor + Vector3.yAxis * s) * CFrame.Angles(rng:NextNumber(0, 6), rng:NextNumber(0, 6), 0)
@@ -589,7 +605,7 @@ end
 
 local function light(at: Vector3, brightness: number, range: number, life: number)
 	local _, lights = ctx.scale()
-	if not lights then
+	if not lights or not shown("post") then
 		return
 	end
 	local p = holder(Vector3.one * 0.2, CFrame.new(at))
@@ -607,6 +623,9 @@ end
 
 -- the post punch on this screen: contrast up, a set-colour tint, fading over `life`
 local function post(contrast: number, tint: number, bright: number, life: number)
+	if not shown("post") then
+		return
+	end
 	local cc = Instance.new("ColorCorrectionEffect")
 	cc.Name = "TankRunePost"
 	cc.Contrast = contrast
@@ -623,6 +642,9 @@ end
 
 -- the look's two inverted frames on a big hit (engine.js lookPost: 2 frames at 30 fps)
 local function invert()
+	if not shown("post") then
+		return
+	end
 	local inv = R.Invert
 	local cc = Instance.new("ColorCorrectionEffect")
 	cc.Name = "TankRuneInvert"
@@ -664,7 +686,7 @@ local highlights = 0
 local function volume(name: string, cf: CFrame, life: number, scale: (number) -> Vector3, erode: (number) -> number)
 	local tpl = meshes[name]
 	local entry = R.Meshes[name]
-	if not tpl then
+	if not tpl or not shown("meshes") then
 		return
 	end
 	local m = tpl:Clone()
@@ -895,6 +917,7 @@ local function impact(pos: Vector3, pw: number, radius: number, local_: boolean)
 	for i = 0, 5 do
 		local g = holder(Vector3.one * 0.1, CFrame.new(floor))
 		local bb = Instance.new("BillboardGui")
+		bb.Enabled = shown("sprites")
 		bb.Size = UDim2.fromScale(0.7 * U * 2, 0.7 * U * 2)
 		bb.LightInfluence = 0
 		bb.Brightness = R.GlyphBrightness
@@ -1048,6 +1071,7 @@ local function markAbove(model: Instance?, seconds: number)
 		return
 	end
 	local bb = Instance.new("BillboardGui")
+	bb.Enabled = shown("sprites")
 	bb.Size = UDim2.fromScale(1.1 * U * 2, 1.1 * U * 2)
 	bb.StudsOffsetWorldSpace = Vector3.yAxis * R.MarkUp
 	bb.LightInfluence = 0
@@ -1081,6 +1105,15 @@ end
 function TankRune.init(c: Ctx)
 	ctx = c
 	loadMeshes()
+	solo = nil
+	if RunService:IsStudio() then
+		local function readSolo()
+			local v = ReplicatedStorage:GetAttribute("TankFXSolo")
+			solo = if type(v) == "string" and v ~= "" then v else nil
+		end
+		readSolo()
+		ReplicatedStorage:GetAttributeChangedSignal("TankFXSolo"):Connect(readSolo)
+	end
 end
 
 -- a big ground hit by move: spec.Power, spec.Radius (sample numbers), spec.Pillars (ring of pillars after it)
@@ -1208,6 +1241,7 @@ function TankRune.throwLine(from: Vector3, to: Vector3)
 	for i = 0, 3 do
 		local g = holder(Vector3.one * 0.1, CFrame.new(from))
 		local bb = Instance.new("BillboardGui")
+		bb.Enabled = shown("sprites")
 		bb.Size = UDim2.fromScale(0.5 * U * 2, 0.5 * U * 2)
 		bb.LightInfluence = 0
 		bb.Brightness = R.GlyphBrightness
@@ -1266,6 +1300,7 @@ function TankRune.trails(heads: { Attachment }, seconds: number, only: number?)
 			t.Brightness = R.BeamBrightness
 			t.FaceCamera = true
 			t.MinLength = 0.05
+			t.Enabled = shown("beams")
 			t.Parent = part
 			table.insert(made, a0)
 			table.insert(made, a1)
@@ -1326,6 +1361,7 @@ function TankRune.earthCharge(root: BasePart, maxSeconds: number): Held
 			local i = #marks
 			local an = i / 8 * TAU
 			local bb = Instance.new("BillboardGui")
+			bb.Enabled = shown("sprites")
 			bb.Size = UDim2.fromScale(0.7 * U * 2, 0.7 * U * 2)
 			bb.LightInfluence = 0
 			bb.Brightness = R.GlyphBrightness
