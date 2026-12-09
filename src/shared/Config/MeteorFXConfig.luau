@@ -82,6 +82,86 @@ local MeteorFXConfig = {
 	FallSound = "rbxassetid://102531447119160", -- meteor roar (sfx-designer fireball A, LegendsOn 12-09)
 	FallVolume = 0.9,
 	SoundRange = 140,
+
+	-- SKINS (Nir 12-09: "5 versions, potentially skins"). Looks only: damage, area and timing never change.
+	-- The player's skin is the Player attribute "MeteorSkin" (a key below; missing / unknown = Lava). Nothing
+	-- sets it in live play yet: choosing or buying a skin is a later decision (Studio tests set it on the server).
+	-- A skin overrides the Lava look above:
+	--   Palette        library palette for the landing (VFXLibraryConfig.Palettes)
+	--   White          true = every painted-fire texture is drawn from its white copy, tinted by the palette
+	--   Sound          the landing boom (VFXLibraryConfig.Sounds key; "" there = the Lava boom plays)
+	--   RockTexture    painted rock colour map ("" until uploaded: the rock is drawn in RockColor + RockMaterial)
+	--   Fire           { hot, cool } colours of the flames, comet and crater
+	--   Core, Light, Sky, Ember, Smoke{2}  the molten core, its light, the sky glow, sparks and the smoke trail
+	--   Shower         { Count, Scale, Spread, Stagger }: extra smaller rocks around the main one
+	Skins = {
+		Lava = { Name = "Lava Meteor" },
+		Frost = {
+			Name = "Ice Meteor",
+			Palette = "Glacier",
+			White = true,
+			Sound = "MeteorImpactFrost",
+			RockTexture = "",
+			RockColor = Color3.fromRGB(160, 215, 255),
+			RockMaterial = Enum.Material.Ice,
+			Fire = { Color3.fromRGB(235, 250, 255), Color3.fromRGB(90, 190, 255) },
+			Core = Color3.fromRGB(150, 230, 255),
+			Light = Color3.fromRGB(140, 210, 255),
+			Sky = Color3.fromRGB(150, 210, 255),
+			Ember = Color3.fromRGB(200, 240, 255),
+			Smoke = { Color3.fromRGB(200, 225, 245), Color3.fromRGB(150, 190, 225) },
+		},
+		Void = {
+			Name = "Dark Meteor",
+			Palette = "Abyss",
+			White = true,
+			Sound = "MeteorImpactVoid",
+			RockTexture = "",
+			RockColor = Color3.fromRGB(28, 14, 40),
+			RockMaterial = Enum.Material.Basalt,
+			Fire = { Color3.fromRGB(235, 190, 255), Color3.fromRGB(150, 50, 255) },
+			Core = Color3.fromRGB(170, 60, 255),
+			Light = Color3.fromRGB(170, 80, 255),
+			Sky = Color3.fromRGB(150, 70, 255),
+			Ember = Color3.fromRGB(210, 130, 255),
+			Smoke = { Color3.fromRGB(30, 14, 45), Color3.fromRGB(70, 35, 100) },
+		},
+		Holy = {
+			Name = "Holy Gold Meteor",
+			Palette = "Radiant",
+			White = true,
+			Sound = "MeteorImpactHoly",
+			RockTexture = "",
+			RockColor = Color3.fromRGB(255, 225, 150),
+			RockMaterial = Enum.Material.Marble,
+			Fire = { Color3.fromRGB(255, 250, 220), Color3.fromRGB(255, 190, 60) },
+			Core = Color3.fromRGB(255, 235, 160),
+			Light = Color3.fromRGB(255, 220, 130),
+			Sky = Color3.fromRGB(255, 230, 150),
+			Ember = Color3.fromRGB(255, 240, 180),
+			Smoke = { Color3.fromRGB(250, 238, 205), Color3.fromRGB(230, 210, 165) },
+		},
+		Venom = {
+			Name = "Poison Meteor",
+			Palette = "Venom",
+			White = true,
+			Sound = "MeteorImpactVenom",
+			RockTexture = "",
+			RockColor = Color3.fromRGB(45, 70, 30),
+			RockMaterial = Enum.Material.Slate,
+			Fire = { Color3.fromRGB(220, 255, 170), Color3.fromRGB(90, 220, 40) },
+			Core = Color3.fromRGB(130, 255, 60),
+			Light = Color3.fromRGB(130, 255, 80),
+			Sky = Color3.fromRGB(140, 255, 90),
+			Ember = Color3.fromRGB(180, 255, 110),
+			Smoke = { Color3.fromRGB(55, 85, 35), Color3.fromRGB(95, 130, 60) },
+		},
+		Shower = {
+			Name = "Meteor Shower",
+			-- 2 extra lava rocks (Low graphics: 1), smaller, landing around the main one just before and after it
+			Shower = { Count = 2, Scale = 0.55, Spread = 0.6, Stagger = 0.28 },
+		},
+	},
 }
 
 return table.freeze(MeteorFXConfig)

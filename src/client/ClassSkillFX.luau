@@ -527,7 +527,9 @@ castHandlers.ClassAssassinReaper = function(model, _aim, target, def)
 end
 
 -- Ground areas (the server tells where they landed).
-local areaHandlers: { [string]: (at: Vector3, radius: number, delay: number, def: ClassSkillConfig.SkillDef) -> () } =
+local areaHandlers: {
+	[string]: (at: Vector3, radius: number, delay: number, def: ClassSkillConfig.SkillDef, attacker: Instance?) -> (),
+} =
 	{}
 
 areaHandlers.ClassArcherStorm = function(at, radius, delay, def)
@@ -614,8 +616,8 @@ areaHandlers.ClassMageWell = function(at, radius, delay, def)
 end
 
 -- The Lv 30 Meteor: its own module (warning circle, the burning rock's fall, MeteorImpact, the crater).
-areaHandlers.ClassMageMeteor = function(at, radius, delay, def)
-	MeteorFX.play(ground(at), radius, delay, def.Color)
+areaHandlers.ClassMageMeteor = function(at, radius, delay, def, attacker)
+	MeteorFX.play(ground(at), radius, delay, def.Color, MeteorFX.skinOf(attacker))
 end
 
 -- ===================================================================== marks on monsters / heroes
@@ -893,7 +895,8 @@ function ClassSkillFX.start()
 					payload.at,
 					if type(payload.radius) == "number" then payload.radius else 6,
 					if type(payload.delay) == "number" then payload.delay else 0,
-					def
+					def,
+					if typeof(payload.attacker) == "Instance" then payload.attacker else nil
 				)
 			end
 		elseif

@@ -5,6 +5,7 @@
 
 local AssetService = game:GetService("AssetService")
 local Debris = game:GetService("Debris")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -13,6 +14,7 @@ local Cfg = require(ReplicatedStorage.Shared.Config.MeteorFXConfig)
 local Budget = require(script.Parent.Library.Budget)
 local Layers = require(script.Parent.Library.Layers)
 local VfxLibrary = require(script.Parent.Library.VfxLibrary)
+local LibCfg = require(ReplicatedStorage.Shared.Config.VFXLibraryConfig)
 
 local MeteorFX = {}
 
@@ -117,7 +119,99 @@ local function startPoint(base: Vector3): Vector3
 	return base + away * F.Away + right * F.Side + Vector3.yAxis * F.Height
 end
 
-local FIRE = ColorSequence.new(Cfg.FireColor[1], Cfg.FireColor[2])
+-- A skin's resolved look: the Lava numbers above, with the skin's own colours / textures on top.
+type Look = {
+	name: string,
+	palette: string,
+	swap: { [string]: string }?,
+	fire: ColorSequence,
+	fireHot: Color3,
+	fireCool: Color3,
+	core: Color3,
+	light: Color3,
+	sky: Color3,
+	ember: Color3,
+	smoke: ColorSequence,
+	rockTexture: string?, -- nil = keep the lava texture
+	rockColor: Color3?,
+	rockMaterial: Enum.Material?,
+	white: boolean,
+	shower: { Count: number, Scale: number, Spread: number, Stagger: number }?,
+}
+
+-- painted-fire textures and their white copies (VFXLibraryConfig.Textures)
+local WHITE = {
+	FireComet = "FireCometW",
+	FireStreak = "FireStreakW",
+	FireballSheet = "FireballSheetW",
+	FlameSheet = "FlameSheetW",
+	FireRing = "FireRingW",
+	FireScorch = "FireScorchW",
+}
+
+local looks: { [string]: Look } = {}
+local function lookOf(name: string): Look
+	local cached = looks[name]
+	if cached then
+		return cached
+	end
+	local sk = (Cfg.Skins :: any)[name] or Cfg.Skins.Lava
+	local hot = if sk.Fire then sk.Fire[1] else Cfg.FireColor[1]
+	local cool = if sk.Fire then sk.Fire[2] else Cfg.FireColor[2]
+	local swap: { [string]: string }? = nil
+	if sk.White or (sk.Sound and LibCfg.Sounds[sk.Sound] and LibCfg.Sounds[sk.Sound] ~= "") then
+		local t: { [string]: string } = {}
+		if sk.White then
+			for from, to in WHITE do
+				t[from] = to
+			end
+		end
+		if sk.Sound and LibCfg.Sounds[sk.Sound] and LibCfg.Sounds[sk.Sound] ~= "" then
+			t.MeteorImpact = sk.Sound -- "" = not uploaded yet: the Lava boom plays
+		end
+		swap = t
+	end
+	local look: Look = {
+		name = if (Cfg.Skins :: any)[name] then name else "Lava",
+		palette = sk.Palette or Cfg.Palette,
+		swap = swap,
+		fire = ColorSequence.new(hot, cool),
+		fireHot = hot,
+		fireCool = cool,
+		core = sk.Core or Cfg.Rock.Core.Color,
+		light = sk.Light or Color3.fromRGB(255, 140, 60),
+		sky = sk.Sky or Color3.fromRGB(255, 160, 80),
+		ember = sk.Ember or Color3.fromRGB(255, 235, 170),
+		smoke = if sk.Smoke
+			then ColorSequence.new(sk.Smoke[1], sk.Smoke[2])
+			else ColorSequence.new(Color3.fromRGB(40, 30, 26), Color3.fromRGB(80, 50, 34)),
+		rockTexture = sk.RockTexture,
+		rockColor = sk.RockColor,
+		rockMaterial = sk.RockMaterial,
+		white = sk.White == true,
+		shower = sk.Shower,
+	}
+	looks[name] = look
+	return look
+end
+
+-- The texture a skin draws for a painted-fire name (its white copy when the skin tints the fire).
+local function skinTexture(look: Look, name: string): string
+	if look.white and WHITE[name] then
+		return texture(WHITE[name])
+	end
+	return texture(name)
+end
+
+-- The Meteor skin of whoever cast it (Player attribute "MeteorSkin"); "Lava" for anyone else.
+function MeteorFX.skinOf(attacker: Instance?): string
+	local player = if attacker and attacker:IsA("Model") then Players:GetPlayerFromCharacter(attacker) else nil
+	local name = if player then player:GetAttribute("MeteorSkin") else nil
+	if type(name) == "string" and (Cfg.Skins :: any)[name] then
+		return name
+	end
+	return "Lava"
+end
 
 -- The lava rock mesh, made once in the background; until it is ready (or with no id) the ball stone is used.
 local rockTemplate: MeshPart? = nil
@@ -147,49 +241,60 @@ if Cfg.Rock.MeshId ~= "" then
 	end)
 end
 
-local function buildRock(lite: boolean): (Model, BasePart)
+local function buildRock(lite: boolean, look: Look, scale: number): (Model, BasePart)
 	local model = Instance.new("Model")
 	model.Name = "Meteor"
 	local r = Cfg.Rock
+	local size = r.Size * scale
 	if rockTemplate then
-		-- the lava rock: cracked mesh + a neon molten core glowing through the gaps
+		-- the cracked mesh + a neon molten core glowing through the gaps
 		local rock = rockTemplate:Clone()
 		local m = rockTemplate.Size
-		rock.Size = m * (r.Size / math.max(m.X, m.Y, m.Z))
+		rock.Size = m * (size / math.max(m.X, m.Y, m.Z))
+		if look.rockTexture ~= nil then
+			-- a skin's own painted rock; before its upload, the bare mesh in the skin's colour and material
+			rock.TextureID = look.rockTexture
+			if look.rockTexture == "" then
+				rock.Color = look.rockColor or r.Color
+				rock.Material = look.rockMaterial or Enum.Material.Slate
+			end
+		end
 		rock.Parent = model
 		model.PrimaryPart = rock
-		local inner = newPart(Vector3.one * r.Size * r.Core.Scale, r.Core.Color, Enum.Material.Neon, Enum.PartType.Ball)
+		local inner = newPart(Vector3.one * size * r.Core.Scale, look.core, Enum.Material.Neon, Enum.PartType.Ball)
 		inner.Name = "Molten"
 		inner:SetAttribute("Offset", Vector3.zero)
 		inner.Parent = model
 		local light = Instance.new("PointLight")
-		light.Color = Color3.fromRGB(255, 140, 60)
-		light.Range = r.LightRange
+		light.Color = look.light
+		light.Range = r.LightRange * math.max(scale, 0.6)
 		light.Brightness = r.LightBrightness
 		light.Shadows = false
 		light.Parent = rock
 		return model, rock
 	end
-	local core = newPart(Vector3.one * r.Size, r.Color, r.Material, Enum.PartType.Ball)
+	local stone = look.rockColor or r.Color
+	local material = look.rockMaterial or r.Material
+	local core = newPart(Vector3.one * size, stone, material, Enum.PartType.Ball)
 	core.Name = "Core"
 	core.Parent = model
 	model.PrimaryPart = core
 	-- two smaller chunks fused on: an uneven stone, never a perfect ball
 	if not lite then
 		for i, spec in { { 0.62, Vector3.new(0.9, 0.5, -0.4) }, { 0.5, Vector3.new(-0.8, -0.6, 0.6) } } do
-			local chunk = newPart(Vector3.one * r.Size * spec[1], r.Color, r.Material, Enum.PartType.Ball)
+			local chunk = newPart(Vector3.one * size * spec[1], stone, material, Enum.PartType.Ball)
 			chunk.Name = "Chunk" .. i
-			chunk:SetAttribute("Offset", spec[2] * r.Size * 0.42)
+			chunk:SetAttribute("Offset", spec[2] * size * 0.42)
 			chunk.Parent = model
 		end
 	end
-	local glow = newPart(Vector3.one * r.Size * r.Glow.Scale, r.Glow.Color, Enum.Material.Neon, Enum.PartType.Ball)
+	local glow = newPart(Vector3.one * size * r.Glow.Scale, look.core, Enum.Material.Neon, Enum.PartType.Ball)
 	glow.Name = "Glow"
 	glow.Transparency = r.Glow.Transparency
 	glow:SetAttribute("Offset", Vector3.zero)
 	glow.Parent = model
 	local light = Instance.new("PointLight")
-	light.Color = Color3.fromRGB(255, 140, 60)
+	light.Color = look.light
 	light.Range = r.LightRange
 	light.Brightness = r.LightBrightness
 	light.Shadows = false
@@ -207,8 +312,8 @@ local function placeRock(model: Model, core: BasePart, cf: CFrame)
 	end
 end
 
--- The burning crater: flame spots inside the area and a small warm light, for BurnSeconds.
-local function crater(base: Vector3, radius: number, lite: boolean)
+-- The burning crater: flame spots inside the area and a small light in the skin's colour, for BurnSeconds.
+local function crater(base: Vector3, radius: number, lite: boolean, look: Look)
 	local holder = newPart(Vector3.one * 0.2, Color3.new(), Enum.Material.SmoothPlastic)
 	holder.Transparency = 1
 	holder.CFrame = CFrame.new(base + Vector3.yAxis * 0.2)
@@ -216,13 +321,14 @@ local function crater(base: Vector3, radius: number, lite: boolean)
 	local spots = if lite then 3 else Cfg.CraterFlames
 	local rng = Random.new()
 	local emitters: { ParticleEmitter } = {}
+	local flameName = if look.white then "FlameSheetW" else "FlameSheet"
 	for i = 1, spots do
 		local angle = (i / spots) * math.pi * 2 + rng:NextNumber(-0.4, 0.4)
 		local dist = radius * rng:NextNumber(0.25, 0.8)
 		local att = Instance.new("Attachment")
 		att.Position = Vector3.new(math.cos(angle) * dist, 0, math.sin(angle) * dist)
 		att.Parent = holder
-		local e = emitter(att, "FlameSheet", {
+		local e = emitter(att, flameName, {
 			Rate = Cfg.CraterFlameRate,
 			Lifetime = NumberRange.new(0.6, 0.9),
 			Size = NumberSequence.new({
@@ -239,14 +345,14 @@ local function crater(base: Vector3, radius: number, lite: boolean)
 			SpreadAngle = Vector2.new(8, 8),
 			Rotation = NumberRange.new(-8, 8),
 			LightEmission = 0.8,
-			Color = FIRE,
+			Color = look.fire,
 		})
 		if e then
 			e:Emit(1)
 			table.insert(emitters, e)
 		end
 	end
-	-- embers drifting up out of the crater
+	-- sparks drifting up out of the crater
 	local embers = emitter(holder, "Spark", {
 		Rate = if lite then 6 else 14,
 		Lifetime = NumberRange.new(0.8, 1.4),
@@ -257,13 +363,13 @@ local function crater(base: Vector3, radius: number, lite: boolean)
 		Acceleration = Vector3.new(0, 4, 0),
 		Drag = 1,
 		LightEmission = 1,
-		Color = ColorSequence.new(Color3.fromRGB(255, 230, 160), Color3.fromRGB(255, 100, 30)),
+		Color = ColorSequence.new(look.ember, look.fireCool),
 	})
 	if embers then
 		table.insert(emitters, embers)
 	end
 	local light = Instance.new("PointLight")
-	light.Color = Color3.fromRGB(255, 120, 50)
+	light.Color = look.light
 	light.Brightness = Cfg.CraterLight.Brightness
 	light.Range = Cfg.CraterLight.Range
 	light.Shadows = false
@@ -283,40 +389,38 @@ function MeteorFX.drawsArea(payload: { [string]: any }): boolean
 	return payload.actionId == Cfg.ActionId
 end
 
--- Plays the whole meteor at a ground point: `delay` = seconds until the server's hit (the rock lands then).
-function MeteorFX.play(base: Vector3, radius: number, delay: number, rim: Color3)
-	local tier = Budget.tier()
-	local lite = tier <= 1
-	local rate = if lite then Cfg.LowScale else 1
-	local fall = math.max(delay - 0.02, Cfg.Fall.MinSeconds)
-	local diameter = radius * 2
-
-	-- 1. warning circle at the real hit radius; its fill grows to the edge as the rock arrives
-	local ringPart, ringDecal = plate(base, diameter, "ToonRing", rim, 1)
-	local fillPart, fillDecal = plate(base, 0.5, "SoftGlow", rim, 1)
-	if ringDecal then
-		TweenService:Create(ringDecal, TweenInfo.new(0.15), { Transparency = Cfg.Warning.Transparency }):Play()
-	end
-
-	-- 2. the rock, its trail and the sky glow where it appears
-	local start = startPoint(base)
-	local dir = (base - start).Unit
-	local model, core = buildRock(lite)
-	local tilt = CFrame.lookAt(start, base)
+-- One rock falling from `start` onto `target` in `fall` seconds; `onStep(e, age)` each frame, `onLand()` once.
+local function dropRock(
+	start: Vector3,
+	target: Vector3,
+	fall: number,
+	look: Look,
+	scale: number,
+	lite: boolean,
+	rate: number,
+	rim: Color3,
+	onStep: ((e: number, age: number) -> ())?,
+	onLand: () -> ()
+)
+	local dir = (target - start).Unit
+	local model, core = buildRock(lite, look, scale)
+	local tilt = CFrame.lookAt(start, target)
 	placeRock(model, core, tilt)
 	model.Parent = fxFolder()
 
+	-- the sky glow where it appears
 	local glowHolder = newPart(Vector3.one * 0.2, Color3.new(), Enum.Material.SmoothPlastic)
 	glowHolder.Transparency = 1
 	glowHolder.CFrame = CFrame.new(start)
 	glowHolder.Parent = fxFolder()
+	local skySize = Cfg.SkyGlow.Size * scale
 	local sky = emitter(glowHolder, "SoftGlow", {
 		Enabled = false,
 		Lifetime = NumberRange.new(Cfg.SkyGlow.Seconds),
 		Size = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, Cfg.SkyGlow.Size * 0.4),
-			NumberSequenceKeypoint.new(0.3, Cfg.SkyGlow.Size),
-			NumberSequenceKeypoint.new(1, Cfg.SkyGlow.Size * 0.8),
+			NumberSequenceKeypoint.new(0, skySize * 0.4),
+			NumberSequenceKeypoint.new(0.3, skySize),
+			NumberSequenceKeypoint.new(1, skySize * 0.8),
 		}),
 		Transparency = NumberSequence.new({
 			NumberSequenceKeypoint.new(0, 0.4),
@@ -324,7 +428,7 @@ function MeteorFX.play(base: Vector3, radius: number, delay: number, rim: Color3
 		}),
 		Speed = NumberRange.new(0),
 		LightEmission = 1,
-		Color = ColorSequence.new(Color3.fromRGB(255, 160, 80)),
+		Color = ColorSequence.new(look.sky),
 	})
 	if sky then
 		sky:Emit(1)
@@ -343,18 +447,18 @@ function MeteorFX.play(base: Vector3, radius: number, delay: number, rim: Color3
 	streakTail.Parent = tailHolder
 	local T = Cfg.Trail
 	local comet = Instance.new("Beam")
-	comet.Texture = texture("FireComet")
+	comet.Texture = skinTexture(look, "FireComet")
 	comet.TextureMode = Enum.TextureMode.Stretch
 	comet.Attachment0 = tail
 	comet.Attachment1 = head
-	comet.Width0 = T.TailWidth
-	comet.Width1 = T.HeadWidth
+	comet.Width0 = T.TailWidth * scale
+	comet.Width1 = T.HeadWidth * scale
 	comet.FaceCamera = true
 	comet.LightEmission = 1
 	comet.LightInfluence = 0
 	comet.Brightness = T.CometBrightness
 	comet.Transparency = NumberSequence.new(0)
-	comet.Color = ColorSequence.new(Cfg.FireColor[2], Cfg.FireColor[1])
+	comet.Color = ColorSequence.new(look.fireCool, look.fireHot)
 	comet.Segments = 2
 	comet.Parent = core
 	-- hot core streak: an untextured beam fading to the tail, so the path reads even without the painted comet
@@ -364,7 +468,7 @@ function MeteorFX.play(base: Vector3, radius: number, delay: number, rim: Color3
 	core2.Attachment0 = hot
 	core2.Attachment1 = head
 	core2.Width0 = 0
-	core2.Width1 = T.CoreWidth
+	core2.Width1 = T.CoreWidth * scale
 	core2.FaceCamera = true
 	core2.LightEmission = 1
 	core2.LightInfluence = 0
@@ -373,18 +477,18 @@ function MeteorFX.play(base: Vector3, radius: number, delay: number, rim: Color3
 		NumberSequenceKeypoint.new(0.7, 0.45),
 		NumberSequenceKeypoint.new(1, 0.1),
 	})
-	core2.Color = ColorSequence.new(Cfg.FireColor[2], Cfg.FireColor[1])
+	core2.Color = ColorSequence.new(look.fireCool, look.fireHot)
 	core2.Segments = 1
 	core2.Parent = core
 	if not lite then
 		local s = Instance.new("Beam")
-		s.Texture = texture("FireStreak")
+		s.Texture = skinTexture(look, "FireStreak")
 		s.TextureMode = Enum.TextureMode.Stretch
 		s.TextureSpeed = T.StreakScroll
 		s.Attachment0 = streakTail
 		s.Attachment1 = head
 		s.Width0 = 0.2
-		s.Width1 = T.StreakWidth
+		s.Width1 = T.StreakWidth * scale
 		s.FaceCamera = true
 		s.LightEmission = 1
 		s.LightInfluence = 0
@@ -393,21 +497,21 @@ function MeteorFX.play(base: Vector3, radius: number, delay: number, rim: Color3
 			NumberSequenceKeypoint.new(0.6, 0.35),
 			NumberSequenceKeypoint.new(1, 0.1),
 		})
-		s.Color = ColorSequence.new(Color3.fromRGB(255, 220, 170), rim)
+		s.Color = ColorSequence.new(look.fireHot, if look.name == "Lava" then rim else look.fireCool)
 		s.Segments = 2
 		s.Parent = core
 	end
 
-	-- fire, embers and smoke torn off the rock (world space: they stay behind as it falls)
-	local flames = emitter(core, "FlameSheet", {
+	-- fire, sparks and smoke torn off the rock (world space: they stay behind as it falls)
+	local flames = emitter(core, if look.white then "FlameSheetW" else "FlameSheet", {
 		Rate = Cfg.Flames * rate,
 		Lifetime = NumberRange.new(0.25, 0.4),
-		Size = seq(Cfg.FlameSize[1], Cfg.FlameSize[2]),
+		Size = seq(Cfg.FlameSize[1] * scale, Cfg.FlameSize[2] * scale),
 		Transparency = fadeSeq(0.2),
 		Speed = NumberRange.new(1, 3),
 		SpreadAngle = Vector2.new(180, 180),
 		LightEmission = 0.9,
-		Color = FIRE,
+		Color = look.fire,
 	})
 	local embers = emitter(core, "Spark", {
 		Rate = Cfg.Embers * rate,
@@ -418,30 +522,31 @@ function MeteorFX.play(base: Vector3, radius: number, delay: number, rim: Color3
 		SpreadAngle = Vector2.new(180, 180),
 		Drag = 3,
 		LightEmission = 1,
-		Color = ColorSequence.new(Color3.fromRGB(255, 235, 170), rim),
+		Color = ColorSequence.new(look.ember, if look.name == "Lava" then rim else look.fireCool),
 	})
 	local smoke = emitter(core, "ToonSmoke", {
 		Rate = Cfg.Smoke * rate,
 		Lifetime = NumberRange.new(0.6, 1.0),
-		Size = seq(2.5, 6),
+		Size = seq(2.5 * scale, 6 * scale),
 		Transparency = fadeSeq(0.35),
 		Speed = NumberRange.new(0.5, 1.5),
 		SpreadAngle = Vector2.new(180, 180),
 		LightEmission = 0,
 		LightInfluence = 1,
-		Color = ColorSequence.new(Color3.fromRGB(40, 30, 26), Color3.fromRGB(80, 50, 34)),
+		Color = look.smoke,
 	})
 
 	-- the roar rides on the rock
 	local roar = Instance.new("Sound")
 	roar.SoundId = Cfg.FallSound
-	roar.Volume = Cfg.FallVolume
+	roar.Volume = Cfg.FallVolume * math.min(1, scale + 0.2)
+	roar.PlaybackSpeed = if scale < 1 then 1.15 else 1
 	roar.RollOffMinDistance = 14
 	roar.RollOffMaxDistance = Cfg.SoundRange
 	roar.Parent = core
 	roar:Play()
 
-	-- 3. the fall: accelerates into the ground, tumbling; the warning fill grows and pulses
+	-- the fall: accelerates into the ground, tumbling
 	local t0 = os.clock()
 	local spin = Vector3.new(Cfg.Fall.Spin, Cfg.Fall.Spin * 0.6, Cfg.Fall.Spin * 0.3)
 	local connection: RBXScriptConnection? = nil
@@ -461,39 +566,98 @@ function MeteorFX.play(base: Vector3, radius: number, delay: number, rim: Color3
 		end
 		-- the rock disappears into the explosion (its roar stops with it: the boom takes over)
 		model:Destroy()
-		if ringPart then
-			ringPart:Destroy()
-		end
-		if fillPart then
-			fillPart:Destroy()
-		end
-		VfxLibrary.Play("MeteorImpact", base, { Color = Cfg.Palette, Scale = radius / Cfg.AreaStuds })
-		crater(base, radius, lite)
+		onLand()
 	end
 	connection = RunService.RenderStepped:Connect(function()
 		local k = math.clamp((os.clock() - t0) / fall, 0, 1)
 		local e = k ^ Cfg.Fall.Ease
-		local pos = start:Lerp(base, e)
+		local pos = start:Lerp(target, e)
 		local age = os.clock() - t0
 		local cf = CFrame.new(pos) * (tilt - tilt.Position) * CFrame.Angles(spin.X * age, spin.Y * age, spin.Z * age)
 		if core.Parent then
 			placeRock(model, core, cf)
-			tail.WorldPosition = pos - dir * T.Length
-			hot.WorldPosition = pos - dir * T.CoreLength
-			streakTail.WorldPosition = pos - dir * T.StreakLength
+			tail.WorldPosition = pos - dir * T.Length * scale
+			hot.WorldPosition = pos - dir * T.CoreLength * scale
+			streakTail.WorldPosition = pos - dir * T.StreakLength * scale
 		end
-		if fillPart and fillDecal then
-			local size = math.max(0.5, diameter * e)
-			fillPart.Size = Vector3.new(size, 0.05, size)
-			local pulse = 0.08 * math.sin(age * Cfg.Warning.Pulse)
-			local w = Cfg.Warning
-			fillDecal.Transparency = math.clamp(w.FillTransparency + (w.FillEnd - w.FillTransparency) * e + pulse, 0, 1)
+		if onStep then
+			onStep(e, age)
 		end
 		if k >= 1 then
 			land()
 		end
 	end)
 	task.delay(fall + 0.5, land) -- safety: a frame that never comes (window hidden) still lands it
+end
+
+-- Plays the whole meteor at a ground point: `delay` = seconds until the server's hit (the rock lands then).
+-- `skin` = a MeteorFXConfig.Skins key (MeteorFX.skinOf); looks only.
+function MeteorFX.play(base: Vector3, radius: number, delay: number, rim: Color3, skin: string?)
+	local look = lookOf(skin or "Lava")
+	local tier = Budget.tier()
+	local lite = tier <= 1
+	local rate = if lite then Cfg.LowScale else 1
+	local fall = math.max(delay - 0.02, Cfg.Fall.MinSeconds)
+	local diameter = radius * 2
+	local warnColor = if look.name == "Lava" then rim else look.fireCool
+
+	-- 1. warning circle at the real hit radius; its fill grows to the edge as the main rock arrives
+	local ringPart, ringDecal = plate(base, diameter, "ToonRing", warnColor, 1)
+	local fillPart, fillDecal = plate(base, 0.5, "SoftGlow", warnColor, 1)
+	if ringDecal then
+		TweenService:Create(ringDecal, TweenInfo.new(0.15), { Transparency = Cfg.Warning.Transparency }):Play()
+	end
+	local function onStep(e: number, age: number)
+		if fillPart and fillDecal and fillPart.Parent then
+			local size = math.max(0.5, diameter * e)
+			fillPart.Size = Vector3.new(size, 0.05, size)
+			local pulse = 0.08 * math.sin(age * Cfg.Warning.Pulse)
+			local w = Cfg.Warning
+			fillDecal.Transparency = math.clamp(w.FillTransparency + (w.FillEnd - w.FillTransparency) * e + pulse, 0, 1)
+		end
+	end
+	local libOptions = { Color = look.palette, Swap = look.swap }
+
+	-- 2. the main rock: lands with the server's hit -> the landing effect and the burning crater
+	dropRock(startPoint(base), base, fall, look, 1, lite, rate, rim, onStep, function()
+		if ringPart then
+			ringPart:Destroy()
+		end
+		if fillPart then
+			fillPart:Destroy()
+		end
+		VfxLibrary.Play(
+			"MeteorImpact",
+			base,
+			{ Color = libOptions.Color, Swap = libOptions.Swap, Scale = radius / Cfg.AreaStuds }
+		)
+		crater(base, radius, lite, look)
+	end)
+
+	-- 3. a shower skin: smaller rocks inside the area, one just before the main rock and one just after
+	local sh = look.shower
+	if sh then
+		local count = if lite then math.min(1, sh.Count) else sh.Count
+		local rng = Random.new()
+		for i = 1, count do
+			local angle = rng:NextNumber(0, math.pi * 2)
+			local at = base + Vector3.new(math.cos(angle), 0, math.sin(angle)) * radius * sh.Spread
+			local offset = if i % 2 == 1 then -sh.Stagger else sh.Stagger * (i / 2 + 0.5)
+			local extraFall = math.max(fall + offset, Cfg.Fall.MinSeconds)
+			local from = startPoint(at)
+				+ Vector3.new(rng:NextNumber(-6, 6), rng:NextNumber(-2, 4), rng:NextNumber(-6, 6))
+			dropRock(from, at, extraFall, look, sh.Scale, true, rate * 0.5, rim, nil, function()
+				VfxLibrary.Play("MeteorImpact", at, {
+					Color = libOptions.Color,
+					Swap = libOptions.Swap,
+					Scale = sh.Scale * radius / Cfg.AreaStuds,
+					Intensity = 0.6,
+					Post = false,
+					Priority = 0,
+				})
+			end)
+		end
+	end
 end
 
 return MeteorFX

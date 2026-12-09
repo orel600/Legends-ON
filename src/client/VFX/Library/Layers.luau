@@ -32,6 +32,7 @@ export type Handle = {
 	anchor: Part, -- invisible anchored part: attachments for emitters, lights, sounds
 	near: boolean, -- close enough to the camera for screen layers (post, shake)
 	allowSound: boolean,
+	swap: { [string]: string }?, -- texture / sound names replaced for this play (Meteor skins)
 	allowShake: boolean,
 	allowPost: boolean,
 	fadeMul: number, -- 1 -> 0 while Stop fades it
@@ -105,6 +106,12 @@ local function centre(h: Handle, offset: number?): Vector3
 end
 
 -- (id, grid) for a texture name, through its Fallback while it is not uploaded.
+-- The name this play uses instead of `name` (a skin's swap table), or `name` itself.
+function Layers.swapped(h: Handle, name: string): string
+	local swap = h.swap
+	return if swap and swap[name] then swap[name] else name
+end
+
 function Layers.texture(name: string): (string, string?)
 	local seen = 0
 	local entry = Cfg.Textures[name]
@@ -251,7 +258,7 @@ end
 
 -- A flat textured plate (Part with a Decal on its top face): the fallback ring / crack and the camera ring.
 local function plate(h: Handle, textureName: string, role: string?): (BasePart?, Decal?)
-	local id = Layers.texture(textureName)
+	local id = Layers.texture(Layers.swapped(h, textureName))
 	local part = take(h, "Plate", role, false)
 	if not part or id == "" then
 		return part, nil
@@ -283,7 +290,7 @@ type Bolt = { atts: { Attachment }, outer: { Beam }, inner: { Beam }, dir: Vecto
 
 -- (1)/(2) ParticleEmitter burst; also the Flash (one camera-facing particle that pops and fades).
 local function emitter(h: Handle, L: Types.Layer, life: number, flash: boolean): Item?
-	local id, grid = Layers.texture(L.Texture or (if flash then "Glow" else "Spark"))
+	local id, grid = Layers.texture(Layers.swapped(h, L.Texture or (if flash then "Glow" else "Spark")))
 	if id == "" then
 		return nil
 	end
@@ -866,7 +873,7 @@ end
 
 -- A 3D sound at the effect.
 drivers.Sound = function(h, L, _life)
-	local id = if L.Sound then Cfg.Sounds[L.Sound] else nil
+	local id = if L.Sound then Cfg.Sounds[Layers.swapped(h, L.Sound)] else nil
 	if not h.allowSound or not id or id == "" then
 		return nil
 	end

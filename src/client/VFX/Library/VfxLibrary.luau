@@ -40,6 +40,7 @@ export type Options = {
 	Shake: boolean?, -- false = no camera shake (default true)
 	Post: boolean?, -- false = no screen grade / invert (default true)
 	Seed: number?, -- same seed = same random layout (side-by-side videos)
+	Swap: { [string]: string }?, -- texture / sound names to replace for this play (a skin: FireballSheet -> FireballSheetW)
 }
 
 type Live = {
@@ -212,6 +213,7 @@ function VfxLibrary.Play(name: string, where: Vector3 | CFrame, options: Options
 		anchor = anchor,
 		near = distance <= Cfg.Budget.PostStuds,
 		allowSound = o.Sound ~= false,
+		swap = o.Swap,
 		allowShake = o.Shake ~= false,
 		allowPost = o.Post ~= false,
 		fadeMul = 1,

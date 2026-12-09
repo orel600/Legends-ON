@@ -104,6 +104,39 @@ local VFXLibraryConfig = {
 			Haze = Color3.fromRGB(122, 94, 74),
 			Paint = Color3.new(1, 1, 1), -- painted fire textures keep their own colours
 		},
+		-- Meteor skins (MeteorFXConfig.Skins, Nir 12-09). They draw the white fire copies, so Rim / Accent ARE the fire.
+		Glacier = { -- Ice Meteor
+			Dark = Color3.fromRGB(8, 22, 44),
+			Rim = Color3.fromRGB(110, 200, 255),
+			Core = Color3.fromRGB(240, 252, 255),
+			Accent = Color3.fromRGB(190, 240, 255),
+			Smoke = Color3.fromRGB(190, 215, 235), -- frost mist
+			Haze = Color3.fromRGB(150, 185, 215),
+		},
+		Abyss = { -- Dark Meteor
+			Dark = Color3.fromRGB(10, 2, 18),
+			Rim = Color3.fromRGB(170, 70, 255),
+			Core = Color3.fromRGB(245, 220, 255),
+			Accent = Color3.fromRGB(215, 120, 255),
+			Smoke = Color3.fromRGB(40, 20, 60),
+			Haze = Color3.fromRGB(80, 50, 110),
+		},
+		Radiant = { -- Holy gold Meteor
+			Dark = Color3.fromRGB(70, 46, 12),
+			Rim = Color3.fromRGB(255, 200, 70),
+			Core = Color3.fromRGB(255, 252, 235),
+			Accent = Color3.fromRGB(255, 232, 150),
+			Smoke = Color3.fromRGB(240, 225, 190), -- warm light dust
+			Haze = Color3.fromRGB(220, 200, 160),
+		},
+		Venom = { -- Poison Meteor
+			Dark = Color3.fromRGB(10, 22, 6),
+			Rim = Color3.fromRGB(120, 255, 60),
+			Core = Color3.fromRGB(235, 255, 200),
+			Accent = Color3.fromRGB(190, 255, 90),
+			Smoke = Color3.fromRGB(70, 110, 45),
+			Haze = Color3.fromRGB(110, 150, 70),
+		},
 	} :: { [string]: { [string]: Color3 } },
 	DefaultPalette = "Void",
 
@@ -137,6 +170,14 @@ local VFXLibraryConfig = {
 		FireRing = { Id = "rbxassetid://100218766161399", Fallback = "ToonRing" }, -- fire_ring: a broken ring of flames, from above
 		FireScorch = { Id = "rbxassetid://107036244308754", Fallback = "" }, -- fire_scorch: glowing crack web, from above
 		ScorchSoot = { Id = "rbxassetid://92565453203591", Fallback = "" }, -- scorch_soot: soot stain that darkens the ground
+		-- White copies of the painted fire (same art, colour removed) so a Meteor skin tints them its own colour.
+		-- "" until uploaded (Nir 12-09: Meteor skins); the painted orange plays meanwhile.
+		FireCometW = { Id = "", Fallback = "FireComet" },
+		FireStreakW = { Id = "", Fallback = "FireStreak" },
+		FireballSheetW = { Id = "", Grid = "4x4", Fallback = "FireballSheet" },
+		FlameSheetW = { Id = "", Grid = "4x4", Fallback = "FlameSheet" },
+		FireRingW = { Id = "", Fallback = "FireRing" },
+		FireScorchW = { Id = "", Fallback = "FireScorch" },
 	} :: { [string]: Texture },
 
 	-- Meshes: the Warrior's v2 set (ARI, Blender). Same ids, read from WarriorFXConfig.
@@ -177,6 +218,11 @@ local VFXLibraryConfig = {
 		HeavyImpact = "rbxassetid://137445235746004", -- Warrior hit_finisher
 		VoidImpact = img(TankFXConfig.Sounds.TN8), -- Tank Titan Slam landing
 		MeteorImpact = "rbxassetid://106121150746876", -- meteor impact v3: rock smash + boom + rumble (Nir 12-09: "powerful")
+		-- Meteor skins' booms (art/audio/meteor/skins); "" = no boom until uploaded
+		MeteorImpactFrost = "", -- glass + ice shatter over the boom
+		MeteorImpactVoid = "", -- low plasma impact over the boom
+		MeteorImpactHoly = "", -- bright shimmer over the boom
+		MeteorImpactVenom = "", -- wet splash + slime over the boom
 	} :: { [string]: string },
 }
 
