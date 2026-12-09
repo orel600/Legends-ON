@@ -236,6 +236,96 @@ local TankFXConfig = {
 		},
 	},
 
+	-- v4 (12-09): the picked design 1:1 (TN1-TN8 style C, Neon Toon look 2, void colours), built by
+	-- src/client/VFX/TankRune.luau from the approved sample (class-preview-3d tank.js). Sizes and timings are
+	-- the sample's own numbers in sample units; Unit = studs per sample unit. Art: tank-overhaul/vfx_v4 tex4.py
+	-- (the sample's generators at 4x with the look's bands baked in) and toon_meshes.py (toon.js geometry).
+	Rune = {
+		Unit = 2,
+		-- the void way (tank.js ways.void)
+		Main = Color3.fromHex("8A2BFF"),
+		Hot = Color3.fromHex("C06BFF"),
+		Core = Color3.fromHex("EFE0FF"),
+		Acc = Color3.fromHex("4DE8FF"),
+		Smoke = Color3.fromHex("07050E"),
+		Black = Color3.fromHex("040206"),
+		Rock = Color3.fromHex("2A2733"),
+		ToonMid = Color3.fromHex("A040FF"),
+		ToonEdge = Color3.fromHex("E0B0FF"),
+		ToonCoreFill = 0.35,
+		MaxHighlights = 6,
+		Tex = {
+			CircleMain = 115585850653058, -- 2x2 sheet of band levels (Levels.Circle)
+			CircleAcc = 124934370455174,
+			RingMain = 122655134376266,
+			RingAcc = 119869002091188,
+			BeamMain = 79776869515452,
+			BeamAcc = 125439213613015,
+			PillarMain = 127968418463021,
+			PillarAcc = 109752578224223,
+			TrailMain = 99440232638351,
+			TrailAcc = 95804261051504,
+			Glyphs = 129548068789722, -- 4x4, white mask
+			GlyphsBand = 76283542358512, -- 4x4, banded
+			Flash = 137627579745205, -- 4x4 flipbook
+			Smoke = 98880486495032, -- 4x4 flipbook
+			Ember = 95424856817827,
+			CoreRim = 132993166650634,
+		},
+		Levels = { Circle = { 1.6, 1.1, 0.75, 0.5 }, Ring = { 1.75, 1.2, 0.8, 0.45 } },
+		-- toon.js volumes (Size = the uploaded mesh's own size in sample units; Lift = how far its centre sits
+		-- above its base, in sizes)
+		Meshes = {
+			Crown = { Id = "rbxassetid://109245243567376", Size = Vector3.new(2.453, 1.274, 2.492), Lift = 0.5 },
+			Cup = { Id = "rbxassetid://82243583501585", Size = Vector3.new(3.619, 0.466, 3.861), Lift = 0.5 },
+			Ring = { Id = "rbxassetid://111244641531344", Size = Vector3.new(2.256, 0.06, 2.256), Lift = 0 },
+			Spikes = { Id = "rbxassetid://86517536393153", Size = Vector3.new(1.766, 1.031, 1.943), Lift = 0.5 },
+		},
+		DecalBrightness = 3,
+		FloorLift = 0.08,
+		BeamLight = 0.35,
+		BeamBrightness = 1.8,
+		GlyphLight = 0.6,
+		GlyphBrightness = 2.4,
+		RimBrightness = 2.5,
+		FlashBrightness = 3,
+		LightBrightness = 4,
+		ShellAlpha = 0.3, -- the impact dome (the recording's swelling shell: wide, tall, cools to cyan)
+		ShellRadius = 0.75,
+		ShellSquash = 0.7,
+		ShellLife = 1.4,
+		CoreScale = 0.6, -- the black orb with its rim (the sample's size reads as a radius in game: 1.0 filled the screen)
+		CoreHold = 1.2,
+		Streaks = { Count = 10, Min = 4, Max = 8, Width = 0.06, Life = 1.2 },
+		Gravity = 70,
+		MarkUp = 4.6,
+		PostContrast = 0.4,
+		PostTint = 0.3,
+		Invert = { Brightness = 0.35, Contrast = 1, Saturation = -1, Frames = 2 },
+		-- rodTrails: the core trail and a longer outer one per rod head (Out = offset along the rod, studs)
+		Trails = {
+			{ Col = "Main", Width = 0.9, Out = 0, Life = 0.22, Alpha = 0.95 },
+			{ Col = "Acc", Width = 1.6, Out = 0.4, Life = 0.32, Alpha = 0.7 },
+		},
+		Moves = {
+			Finisher = { Power = 1, Radius = 4.5 }, -- TN1 cut 3
+			EarthBreaker = { -- TN4
+				Power = 1.6,
+				Radius = 5.2,
+				Pillars = { Count = 6, Radius = 5, Width = 0.45, Height = 7, Alpha = 1.2, Life = 1.2, Delay = 0.03 },
+			},
+			Throw = { Power = 1.1, Radius = 4 }, -- TN5 landing
+			Quake = { Power = 1.25, Radius = 6.5, Half = 9 }, -- TN6
+			Bulwark = { Power = 0.6, Radius = 3 }, -- TN7 cast
+			Titan = { -- TN8 landing
+				Power = 1.8,
+				Radius = 5.5,
+				Pillars = { Count = 6, Radius = 6, Width = 0.5, Height = 8, Alpha = 1.1, Life = 1.1, Delay = 0.04 },
+				Lashes = { 0.51, 0.63, 0.75, 0.88 }, -- R, L, R, L as fractions of the windup (sample .7/.87/1.04/1.21 of 1.38)
+			},
+		},
+	},
+
 	-- Action -> move. Strike = when ActionState becomes Active (the slam plays even on a whiff).
 	Moves = {
 		TankCombo1 = "TN1_Small",

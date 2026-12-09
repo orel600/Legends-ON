@@ -27,7 +27,7 @@ local ClassSkillConfig = require(ReplicatedStorage.Shared.Config.ClassSkillConfi
 local Kits = require(ReplicatedStorage.Shared.Kits)
 local TankKitConfig = require(ReplicatedStorage.Shared.Config.TankKitConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
-local TankVoid = require(script.Parent.TankVoid)
+local TankVoid = require(script.Parent.TankRune) -- v4: the picked design 1:1 (TN1-TN8 style C, Neon Toon)
 
 type Wrap = Cfg.Wrap
 
@@ -550,7 +550,7 @@ local function strike(character: Model, actionId: string)
 	local forward = if look.Magnitude > 0.01 then look.Unit else Vector3.zAxis
 	local pos = root.Position
 	local mine = involvesLocal(character)
-	local M = Cfg.Void.Moves
+	local M = Cfg.Rune.Moves
 	if move == "TN1_Big" then
 		local at = pos + forward * 3.5
 		TankVoid.slash(root, 3)
@@ -577,7 +577,7 @@ local function strike(character: Model, actionId: string)
 		sound("TN5", at, false, false)
 		cameraKick(at, true, character)
 	elseif move == "TN6" then
-		TankVoid.quake(pos, mine)
+		TankVoid.quake(pos + forward * 1.5, mine)
 		strikeSound(character, "TN6", pos)
 		cameraKick(pos, true, character)
 	elseif move == "TN7" then
@@ -656,10 +656,10 @@ local function onAttackStarted(payload: { [string]: any })
 	local move = Cfg.Moves[actionId]
 	local wind = windupSeconds(actionId)
 	local heads = ballAttachments(character)
-	if move ~= "TN1_Small" then
+	if move ~= "TN1_Small" and move ~= "TN8" then
 		TankVoid.charge(heads, wind)
 	end
-	if move ~= "TN5_Hook" and move ~= "TN7" then
+	if move ~= "TN5_Hook" and move ~= "TN7" and move ~= "TN8" then
 		TankVoid.trails(heads, wind + Cfg.Trails.Seconds)
 	end
 	if move == "TN1_Big" or move == "TN4" or move == "TN6" or move == "TN8" then
@@ -677,6 +677,7 @@ local function onAttackStarted(payload: { [string]: any })
 		local root = rootOf(character)
 		if root then
 			windupSound("TN8", root.Position)
+			TankVoid.titanStart(root, heads, wind)
 		end
 	end
 	-- a pre-hit cue the charge has not already started (preHitCue): from release, trimmed at its
@@ -728,7 +729,10 @@ local function onHit(payload: { [string]: any })
 		return
 	end
 	local big = move == "TN1_Big" or move == "TN4" or move == "TN5_Throw" or move == "TN6" or move == "TN8"
-	TankVoid.hit(at, normal, big)
+	TankVoid.hit(at, normal, big, involvesLocal(attacker, target))
+	if move == "TN6" or move == "TN8" then
+		TankVoid.mark(target, 2.1) -- the sample's markAbove: the struck are marked
+	end
 	if move == "TN5_Hook" then
 		hookImpact(attacker, target, at, wrap) -- (a hook that also deals damage)
 		return
@@ -771,7 +775,7 @@ local function onGuarded(payload: { [string]: any })
 			toward = flat.Unit
 		end
 	end
-	TankVoid.guarded(at, toward)
+	TankVoid.guarded(at, toward, defender)
 	sound("TN2", at, true, false)
 	hitStop(false, payload.attacker, defender)
 	cameraKick(at, false, payload.attacker, defender)
@@ -791,7 +795,7 @@ local function onParried(payload: { [string]: any })
 	local dir = (at - root.Position) * Vector3.new(1, 0, 1)
 	dir = if dir.Magnitude > 0.01 then dir.Unit else root.CFrame.LookVector
 	local front = root.Position + dir * 2 + Vector3.yAxis * 1.2
-	TankVoid.parry(front, dir, involvesLocal(attacker, parrier))
+	TankVoid.parry(front, dir, involvesLocal(attacker, parrier), attacker)
 	sound("TN3", front, false, false)
 	hitStop(true, attacker, parrier)
 	cameraKick(front, true, attacker, parrier)
@@ -894,7 +898,7 @@ function TankFX.start()
 			d.Texture = `rbxassetid://{id}`
 			table.insert(probes, d)
 		end
-		for _, v in Cfg.Void.Tex do
+		for _, v in Cfg.Rune.Tex do
 			if type(v) == "table" then
 				for _, id in v do
 					add(id)
@@ -922,6 +926,19 @@ function TankFX.start()
 			then
 				windupSound("TN4", root.Position)
 				preHitCue(character, "TankEarthBreaker")
+				local kit: any = Kits.get("Tank")
+				local action = if kit and kit.Actions then kit.Actions.TankEarthBreaker else nil
+				local maxSeconds = if action and action.Charge then action.Charge.MaxSeconds else 1
+				local held = TankVoid.earthCharge(root, maxSeconds)
+				local conn: RBXScriptConnection? = nil
+				conn = character:GetAttributeChangedSignal(CombatConfig.ActionStateAttribute):Connect(function()
+					if character:GetAttribute(CombatConfig.ActionStateAttribute) ~= "Charging" then
+						held.stop()
+						if conn then
+							conn:Disconnect()
+						end
+					end
+				end)
 			end
 		end)
 		-- no build-up over respawns, even when old characters are not destroyed
