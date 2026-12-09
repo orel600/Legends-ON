@@ -1,11 +1,10 @@
 --!strict
 -- The Mage's picked attacks (MG1-MG9 style A, frost, anime neon toon look), played 1:1 from the samples.
--- Every picture is the sample's own drawing code rendered frame by frame (tools/mage-render) into
--- flipbook sheets (MageFXData). In game each move has up to two camera-facing layers:
---   caster: at the caster's feet (the staff, her circles, the cast);
---   target: where the game puts the hit (the wall, the cold area, the well, the meteor, the missiles'
---           first target, the blink's arrival).
--- On top of the sheets, the systems the sample drives as screen or body effects run natively:
+-- Every picture is the sample's own style-A code ported into real Roblox systems (MageRune: letters,
+-- circles, stone, beams, particles, toon impacts), drawn every frame from the cast's sample clock. Sample
+-- points map into the caster's frame (her feet) or the target's (the wall, the cold area, the well, the
+-- meteor, the missiles' first target, the blink's arrival).
+-- Around the layers, the systems the sample drives as screen or body effects run natively:
 --   body motion (levitation, glides, spins) on the visual's root weld (the rigged Mage), white
 --   afterimages (plain R15 bodies only), the sample's grade + its two invert frames (ColorCorrection),
 --   camera punch and shake, one PointLight on big hits, and the picked wind-up / hit sounds.
@@ -35,24 +34,16 @@ local Data = require(ReplicatedStorage.Shared.Config.MageFXData)
 local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
 local CharacterAnimator = require(script.Parent.Parent.CharacterAnimator)
+local MageRune = require(script.Parent.MageRune)
 
 type Move = Cfg.Move
 type DataMove = Data.Move
-type DataLayer = Data.Layer
 
 local MageFX = {}
 
 local FPS = 30
 
 -- per-cast state ---------------------------------------------------------------------------------------
-
-type LayerState = {
-	data: DataLayer,
-	holder: Part,
-	gui: BillboardGui,
-	image: ImageLabel,
-	sheet: number,
-}
 
 -- The joints the body motion moves, with their rest values taken at the cast (strong references).
 type Body = {
@@ -82,7 +73,6 @@ export type Cast = {
 	targetPoint: Vector3?,
 	targetModel: Model?,
 	wall: BasePart?,
-	layers: { [string]: LayerState },
 	hitIndex: number,
 	soundIndex: number, -- the last of the move's hit sounds played (Cfg.Sounds HitAt)
 	ghostAt: number,
@@ -108,7 +98,6 @@ local stateHooked: { [Model]: boolean } = setmetatable({}, { __mode = "k" }) :: 
 local pendingPhase: { [Model]: Pending } = setmetatable({}, { __mode = "k" }) :: any
 local markerAction: { [AnimationTrack]: string } = setmetatable({}, { __mode = "k" }) :: any
 local looks: { [string]: { Look } } = {}
-local readyCache: { [string]: boolean } = {}
 local grade: ColorCorrectionEffect? = nil
 local gradeWanted = false
 local shake = { amount = 0, zoom = 0, fovApplied = 0 }
@@ -144,25 +133,9 @@ local function isMage(model: Instance?): boolean
 	return player ~= nil and player:GetAttribute("Class") == "Mage"
 end
 
--- A move plays only when all of its sheets are uploaded (else the old look stays).
+-- A move plays when MageRune draws it (else the old look stays: no move is ever left without an effect).
 local function ready(key: string): boolean
-	local cached = readyCache[key]
-	if cached ~= nil then
-		return cached
-	end
-	local move = Data[key]
-	local ok = move ~= nil and next(move.Layers) ~= nil
-	if move then
-		for _, layer in move.Layers do
-			for _, id in layer.Images do
-				if id == "" then
-					ok = false
-				end
-			end
-		end
-	end
-	readyCache[key] = ok
-	return ok
+	return Data[key] ~= nil and MageRune.has(key) and Cfg.Rune.Anchors[key] ~= nil
 end
 
 function MageFX.moveFor(actionId: unknown): Move?
@@ -265,16 +238,6 @@ local function ground(at: Vector3): Vector3
 	return if hit then hit.Position else at
 end
 
-local function tintFor(model: Model): Color3
-	local name: any = model:GetAttribute(Cfg.ColorwayAttribute)
-	local player = playerOf(model)
-	if name == nil and player then
-		name = player:GetAttribute(Cfg.ColorwayAttribute)
-	end
-	local tint = if type(name) == "string" then Cfg.Tints[string.lower(name)] else nil
-	return tint or Cfg.Tints[Cfg.DefaultColorway]
-end
-
 local function near(at: Vector3, range: number): boolean
 	local camera = workspace.CurrentCamera
 	return camera ~= nil and (camera.CFrame.Position - at).Magnitude <= range
@@ -285,95 +248,28 @@ local function involvesLocal(cast: Cast): boolean
 	return me ~= nil and (cast.caster == me or cast.targetModel == me)
 end
 
--- SHEETS -----------------------------------------------------------------------------------------------
-
-local function newLayer(data: DataLayer, tint: Color3): LayerState
-	local holder = Instance.new("Part")
-	holder.Name = "MageFXAnchor"
-	holder.Anchored = true
-	holder.CanCollide = false
-	holder.CanQuery = false
-	holder.CanTouch = false
-	holder.CastShadow = false
-	holder.Transparency = 1
-	holder.Size = Vector3.one * 0.2
-	holder.Parent = fxFolder()
-	local gui = Instance.new("BillboardGui")
-	gui.LightInfluence = 0
-	-- over the scene, like every other class's sample sheets (QUINN 12-04: with the 3D depth test the
-	-- floor and bodies hid the rings at her feet, the frost dome and most of the sheets)
-	gui.AlwaysOnTop = true
-	gui.MaxDistance = Cfg.MaxDistance
-	gui.ResetOnSpawn = false
-	gui.Enabled = false
-	gui.Adornee = holder
-	gui.Parent = holder
-	local image = Instance.new("ImageLabel")
-	image.BackgroundTransparency = 1
-	image.Size = UDim2.fromScale(1, 1)
-	image.ImageRectSize = Vector2.new(data.CellW, data.CellH)
-	image.ImageColor3 = tint
-	image.Image = data.Images[1]
-	image.Parent = gui
-	return { data = data, holder = holder, gui = gui, image = image, sheet = 1 }
-end
-
--- Shows sample time `tau` of a layer anchored at `at` (the sample anchor's world point).
-local function drawLayer(state: LayerState, tau: number, at: Vector3?)
-	local d = state.data
-	local frame = math.floor(tau * FPS + 0.0001) - d.FirstFrame
-	local camera = workspace.CurrentCamera
-	if not at or not camera or frame < 0 or frame >= d.Frames then
-		state.gui.Enabled = false
-		return
-	end
-	local sheet = frame // d.PerSheet + 1
-	local cell = frame % d.PerSheet
-	if sheet ~= state.sheet then
-		state.sheet = sheet
-		state.image.Image = d.Images[sheet] or ""
-	end
-	state.image.ImageRectOffset = Vector2.new((cell % d.Cols) * d.CellW, (cell // d.Cols) * d.CellH)
-	-- The render's picture plane sits at the anchor's depth. It is pulled Nearer toward the camera along
-	-- the line of sight (so the anchor stays on the same screen spot) and scaled down by the same
-	-- perspective, so it covers the same part of the screen while the floor in front cannot hide it.
-	local camPos = camera.CFrame.Position
-	local toCam = camPos - at
-	local distance = toCam.Magnitude
-	local nearer = math.clamp(Cfg.Nearer, 0, math.max(0, distance - 2))
-	local k = (if distance > 0.01 then (distance - nearer) / distance else 1) * Cfg.StudsScale
-	local spp = d.StudsPerPx * k
-	state.gui.Size = UDim2.fromScale(d.CellW * spp, d.CellH * spp)
-	state.gui.StudsOffset = Vector3.new((d.CellW / 2 - d.AnchorPx[1]) * spp, (d.AnchorPx[2] - d.CellH / 2) * spp, 0)
-	state.holder.CFrame = CFrame.new(if distance > 0.01 then at + toCam.Unit * nearer else at)
-	state.gui.Enabled = true
-end
-
-local function clearLayers(cast: Cast)
-	for _, state in cast.layers do
-		state.holder:Destroy()
-	end
-	table.clear(cast.layers)
-end
-
 local function preload()
-	local list: { string } = {}
-	for key in Data do
-		if ready(key) then
-			for _, layer in Data[key].Layers do
-				for _, id in layer.Images do
-					table.insert(list, id)
-				end
-			end
-		end
-	end
-	if #list > 0 then
-		task.spawn(function()
-			pcall(function()
-				ContentProvider:PreloadAsync(list)
-			end)
+	local list: { string } = MageRune.assets()
+	task.spawn(function()
+		pcall(function()
+			ContentProvider:PreloadAsync(list)
 		end)
+	end)
+end
+
+-- the staff crystal (CrystalStaff VFX_CrystalCore), else her right hand
+local function orbOf(model: Model): Vector3?
+	local core = model:FindFirstChild("VFX_CrystalCore", true)
+	if core and core:IsA("Attachment") then
+		return core.WorldPosition
+	elseif core and core:IsA("BasePart") then
+		return core.Position
 	end
+	local hand = model:FindFirstChild("RightHand")
+	if hand and hand:IsA("BasePart") then
+		return hand.Position + Vector3.yAxis * 1.5
+	end
+	return nil
 end
 
 -- SOUND, LIGHT, SCREEN -----------------------------------------------------------------------------------
@@ -714,7 +610,7 @@ local function finish(cast: Cast, why: string?)
 		print(`[MageFX] {cast.actionId} ends at tau {string.format("%.2f", cast.tau)}: {why or "?"}`)
 	end
 	cast.done = true
-	clearLayers(cast)
+	MageRune.clear(cast)
 	local wall = cast.wall
 	if wall and wall.Parent then
 		wall.LocalTransparencyModifier = 0 -- its picture is gone: the plain slab shows again
@@ -806,9 +702,20 @@ local function step(cast: Cast, dt: number)
 		return
 	end
 	local casterAt = if move.CasterFixed then cast.casterStart else (feetOf(cast.caster) or cast.casterStart)
-	for name, state in cast.layers do
-		drawLayer(state, tau, if name == "caster" then casterAt else targetAnchor(cast))
-	end
+	local anchors = Cfg.Rune.Anchors[cast.key]
+	MageRune.frame(
+		cast,
+		cast.key,
+		tau,
+		anchors,
+		casterAt,
+		if anchors.target then targetAnchor(cast) else nil,
+		orbOf(cast.caster),
+		cast.data.Hits,
+		fxFolder(),
+		lowQuality(),
+		involvesLocal(cast)
+	)
 	applyGrade(cast, tau)
 end
 
@@ -848,7 +755,6 @@ local function begin(caster: Model, actionId: string, move: Move, aim: Vector3?,
 		targetPoint = nil,
 		targetModel = target,
 		wall = nil,
-		layers = {},
 		hitIndex = 0,
 		soundIndex = 0,
 		ghostAt = 0,
@@ -885,10 +791,6 @@ local function begin(caster: Model, actionId: string, move: Move, aim: Vector3?,
 		end
 	end
 	if not cast.quiet then
-		local tint = tintFor(caster)
-		for name, layer in data.Layers do
-			cast.layers[name] = newLayer(layer, tint)
-		end
 		if sounds then
 			sound(sounds.Windup, cast.casterStart, Cfg.SoundGains[cast.move.Key]) -- every cast (each combo step) winds up on its own
 		end
@@ -1088,6 +990,7 @@ function MageFX.start()
 	if not Cfg.Enabled then
 		return
 	end
+	MageRune.init()
 	preload()
 	workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
 		shake.fovApplied = 0 -- a new camera never had our offset

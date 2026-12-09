@@ -25,7 +25,7 @@ export type Move = {
 }
 
 local MageFXConfig = {
-	Enabled = false, -- off until the 1:1 gate passes, MAX 12-05
+	Enabled = true, -- the rune rebuild (MageRune, 12-09): every picked move in real Roblox systems
 
 	-- action id -> move. A move plays only when every sheet of its layers has an uploaded image id
 	-- (MageFXData); until then the old look stays (no move is ever left without an effect).
@@ -133,6 +133,112 @@ local MageFXConfig = {
 	-- per move, on top of SoundVolume: MG6 +8 dB (x2.5, QUINN 12-04: ~8 dB under the set in game)
 	SoundGains = { MG6 = 2.5 } :: { [string]: number },
 	SoundRange = 80,
+
+	-- The rebuild in real Roblox systems (MageRune, 12-09): the sample's style A drawn every frame from pools of
+	-- letters, circles, beams, stone and particles, instead of the rendered sheets. Ids: LegendsOn group
+	-- uploads (creative-work/mage-vfx: tex_m.py, meshes/make.py; the Tank's toon meshes and particle sprites).
+	Rune = {
+		Ice = Color3.fromHex("BFEFFF"), -- the frost main through the look-2 band (hue x 1.25)
+		Hot = Color3.fromHex("F2FBFF"),
+		Dark = Color3.fromHex("04060A"),
+		Stone = Color3.fromHex("1A1B22"),
+		Smoke = Color3.fromHex("06080E"),
+		Tex = {
+			Glyphs = 129738677867275, -- Frank Ruhl Libre Black atlas, 8 x 8 cells of 128 px, white mask
+			Seal = 77936092068142, -- the 3 circle images, look-2 bands baked in
+			Sigil = 100979585657154,
+			Radiant = 137442684675364,
+			RingHot = 105310747998820, -- 2 x 2 band levels
+			RingMain = 101552491025384,
+			BeamMain = 132023537944717,
+			BeamHot = 120594090777949,
+			Trail = 118091735298392,
+			Glow = 139923328975046,
+			Flash1 = 139923328975046, -- a single soft flash (the write-in edge, the bar pulses)
+			CoreRim = 87787334386203,
+			Flash = 137627579745205, -- Tank flash, 4 x 4 flipbook
+			Smoke = 98880486495032, -- Tank smoke, 4 x 4
+			Ember = 95424856817827, -- Tank ember dot
+			Shard = 128040218534476, -- Warrior shard, 4 x 4 random
+			Star = 124014783224539, -- Warrior star, 4 x 4
+		} :: { [string]: number },
+		CirclePx = 1024,
+		RingPx = 1024,
+		-- Size = the mesh's size at unit scale (sample units): Slab = CylinderGeometry(.55, .85, 1, 5), Rock = icosahedron r 1
+		Meshes = {
+			Slab = { Id = "rbxassetid://135998377361882", Size = Vector3.new(1.538, 1, 1.617), Lift = 0 },
+			Rock = { Id = "rbxassetid://88601803613595", Size = Vector3.new(1.789, 2, 1.701), Lift = 0 },
+		} :: { [string]: { Id: string, Size: Vector3, Lift: number } },
+		Toon = {
+			Crown = { Id = "rbxassetid://109245243567376", Size = Vector3.new(2.453, 1.274, 2.492), Lift = 0.5 },
+			Cup = { Id = "rbxassetid://82243583501585", Size = Vector3.new(3.619, 0.466, 3.861), Lift = 0.5 },
+			Ring = { Id = "rbxassetid://111244641531344", Size = Vector3.new(2.256, 0.06, 2.256), Lift = 0 },
+			Spikes = { Id = "rbxassetid://86517536393153", Size = Vector3.new(1.766, 1.031, 1.943), Lift = 0.5 },
+		} :: { [string]: { Id: string, Size: Vector3, Lift: number } },
+		-- the sample's anchors per move (tools/mage-render/jobs.json): caster / target floor points, forward, split
+		Anchors = {
+			MG1 = { caster = Vector3.new(-4, 0, 0), fwd = Vector3.new(1, 0, 0) },
+			MG2 = {
+				caster = Vector3.new(-4, 0, 0),
+				target = Vector3.new(2.4, 0, 0),
+				fwd = Vector3.new(1, 0, 0),
+				split = 3.4,
+			},
+			MG3 = {
+				caster = Vector3.new(-4, 0, 0),
+				target = Vector3.new(4.4, 0, 0),
+				fwd = Vector3.new(1, 0, 0),
+				split = 3.4,
+			},
+			MG4 = { caster = Vector3.new(-4, 0, 0), fwd = Vector3.new(1, 0, 0) },
+			MG5 = {
+				caster = Vector3.new(3.4, 0, 0),
+				target = Vector3.new(-6.6, 0, 0),
+				fwd = Vector3.new(-1, 0, 0),
+				split = 4,
+			},
+			MG6 = {
+				caster = Vector3.new(-4, 0, 0),
+				target = Vector3.new(4.6, 0, 0),
+				fwd = Vector3.new(1, 0, 0),
+				split = 3.4,
+			},
+			MG7 = {
+				caster = Vector3.new(-4, 0, 0),
+				target = Vector3.new(4.4, 0, 0),
+				fwd = Vector3.new(1, 0, 0),
+				split = 3.4,
+			},
+			MG8 = {
+				caster = Vector3.new(-4, 0, 0),
+				target = Vector3.new(4.6, 0, 0),
+				fwd = Vector3.new(1, 0, 0),
+				split = 3.4,
+			},
+			MG9 = {
+				caster = Vector3.new(-4, 0, 0),
+				target = Vector3.new(4.6, 0, 0),
+				fwd = Vector3.new(1, 0, 0),
+				split = 3.4,
+			},
+		} :: { [string]: { caster: Vector3, target: Vector3?, fwd: Vector3, split: number? } },
+		BeamLight = 0.35,
+		BeamBrightness = 1.5,
+		SphereAlpha = 0.8,
+		RimBrightness = 2,
+		CoreScale = 1,
+		GlowBrightness = 1.5,
+		FlareBrightness = 1.5, -- extra SurfaceGui brightness per unit of a letter's alpha past 1 (a flare)
+		CircleBrightness = 1.3,
+		CircleGlow = 1,
+		RingBrightness = 1.4,
+		SparkLight = 0.6,
+		SparkBrightness = 2,
+		Gravity = 9.3, -- studs/s2 on the stone chips (the sample's 9.8 units)
+		LowParticleScale = 0.5,
+		MaxHighlights = 6,
+		ToonCoreFill = 0.35,
+	},
 
 	-- graphics tiers (SavedQualityLevel; Automatic: phones count as AutomaticPhone). Low: no ghosts, no
 	-- light, no grade (the sheets always play: they are the effect).

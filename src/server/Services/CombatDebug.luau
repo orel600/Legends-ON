@@ -28,6 +28,7 @@ local ClassSkillService = require(script.Parent.ClassSkillService)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
 local WaveDirector = require(script.Parent.WaveDirector)
 local WarriorFXHarness = require(script.Parent.WarriorFXHarness)
+local MageFXHarness = require(script.Parent.MageFXHarness)
 
 local Debug = CombatConfig.Debug
 local TANK_OPTIONS: { [string]: { string } } = TankKitConfig.Options :: any
@@ -459,6 +460,8 @@ local function run(player: Player, text: string)
 		ClassSkillService.debug(player, { table.unpack(args, 3) })
 	elseif command == "wfx" then
 		WarriorFXHarness.run(player, character, { table.unpack(args, 3) })
+	elseif command == "mfx" then
+		MageFXHarness.run(player, character, { table.unpack(args, 3) })
 	elseif command == "dummystop" then
 		loopGeneration += 1
 		print("[Debug] dummy loops stopped")
