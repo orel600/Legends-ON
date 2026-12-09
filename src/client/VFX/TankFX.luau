@@ -902,7 +902,35 @@ local function hitStop(big: boolean, ...: Instance?)
 	end)
 end
 
+-- The overhaul layers for `key` (TankFXConfig.Layers), on top of the TN clip. `lead` = the strike is
+-- SoundLead seconds ahead, so each layer starts that much before its own hit.
+local function layers(key: string, at: Vector3, lead: boolean)
+	local list = Cfg.Layers[key]
+	if not list then
+		return
+	end
+	for _, layer in list do
+		if layer.Id <= 0 then
+			continue
+		end
+		local from = layer.Hit - (if lead then Cfg.SoundLead else 0)
+		task.delay(math.max(0, -from), function() -- a hit at the file start waits for the strike
+			local holder = anchoredPart(Enum.PartType.Block, Vector3.one * 0.1, CFrame.new(at), Color3.new(), false)
+			holder.Transparency = 1
+			local s = Instance.new("Sound")
+			s.SoundId = `rbxassetid://{layer.Id}`
+			s.Volume = layer.Volume
+			s.RollOffMaxDistance = Cfg.SoundRange
+			s.TimePosition = math.max(0, from)
+			s.Parent = holder
+			s:Play()
+			Debris:AddItem(holder, 5.5)
+		end)
+	end
+end
+
 local function sound(moveKey: string, at: Vector3, small: boolean, lead: boolean)
+	layers(if small then `{moveKey}_Small` else moveKey, at, lead)
 	local id = Cfg.Sounds[moveKey]
 	if not id or id <= 0 then
 		return
@@ -990,6 +1018,7 @@ local function heavy(name: string, at: Vector3, wrap: Wrap, attacker: Instance?,
 		local scale = quality()
 		shards(floor + Vector3.yAxis * 0.3, math.max(2, math.floor(spec.Shards * scale)), 14, wrap)
 	end
+	layers(name, at, false)
 	for _, layer in spec.Sounds or {} do
 		local id = Cfg.Sounds[layer.Key]
 		if id and id > 0 then
@@ -1035,6 +1064,7 @@ end
 
 -- A windup cue (WindupSounds), from its start, on the character.
 local function windupSound(moveKey: string, at: Vector3)
+	layers(`Windup_{moveKey}`, at, false)
 	local id = Cfg.WindupSounds[moveKey]
 	if id and id > 0 then
 		oneShot(id, at)
@@ -1043,6 +1073,7 @@ end
 
 -- TN1 cuts 1-2: the TN1 clip at the sample's level on every strike, hit or whiff (once per swing).
 local function comboCut(at: Vector3, actionId: string)
+	layers("Combo", at, false)
 	local id = Cfg.Sounds.TN1
 	if not id or id <= 0 then
 		return
@@ -1559,6 +1590,10 @@ local function guardShieldStart(character: Model)
 		}
 	do
 		table.insert(discs, d)
+	end
+	local root = rootOf(character)
+	if root then
+		layers("GuardRaise", root.Position, false)
 	end
 	if #discs > 0 then
 		guardShields[character] = { discs = discs, started = os.clock(), ending = nil }

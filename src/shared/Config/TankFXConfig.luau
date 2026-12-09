@@ -83,6 +83,28 @@ local TankFXConfig = {
 	-- Per cut: the sample's strike 1 is 3 dB louder than strike 2 (QUINN 12-04: cut 1 was barely
 	-- audible over the town bed).
 	ComboCutVolumes = { 1.27, 0.9 } :: { number },
+	-- Tank overhaul SFX (Orel 12-09, ElevenLabs via Creative Claw, 1 take each; files and sources:
+	-- art/audio/tank/overhaul/, AUDIO_SOURCES.md). Played ON TOP of the picked TN clips above, never
+	-- instead of them: the TN sound stays the identity, these add weight, metal and ground. Key = where
+	-- it plays: a Sounds key (the move's strike; "<key>_Small" for its quiet hits), "Combo" (cuts 1-2),
+	-- a Heavy moment's name, "Windup_<key>", "GuardRaise". Hit = seconds into the file where its main hit
+	-- sits (measured pre-roll): a layer starts there, or SoundLead earlier when the strike is still ahead.
+	-- Files are normalised to -17 LUFS (the TN clips sit at -14..-19), so Volume ~0.9 = 3 dB under TN.
+	Layers = {
+		TN1 = { { Id = 78449581420990, Volume = 0.85, Hit = 0.035 } }, -- finisher: rods smash the ground
+		Combo = { { Id = 108557199038838, Volume = 0.55, Hit = 0.036 } }, -- cuts 1-2: blunt iron on armour
+		TN2_Small = { { Id = 97069876468338, Volume = 0.6, Hit = 0 } }, -- a guard takes the hit
+		TN3 = { { Id = 116154457586172, Volume = 0.75, Hit = 0.397 } }, -- parry clang
+		TN4 = { { Id = 85541051312003, Volume = 0.9, Hit = 0 } }, -- Earth Breaker: boom + crack + rubble
+		Windup_TN4 = { { Id = 115701076044362, Volume = 0.6, Hit = 0 } }, -- its charge hum (from the start)
+		TN5_Small = { { Id = 137965160647458, Volume = 0.75, Hit = 0.306 } }, -- the hook flies (throw + yank)
+		HookConnect = { { Id = 86012736450303, Volume = 0.7, Hit = 0.934 } }, -- the chain snaps taut
+		TN6 = { { Id = 106868822207551, Volume = 1, Hit = 0.052 } }, -- Quake Stomp (TN6 is the quiet one)
+		TN7 = { { Id = 135877688418378, Volume = 0.9, Hit = 0 } }, -- Iron Bulwark: plates lock, void surge
+		Windup_TN8 = { { Id = 98037384360030, Volume = 0.5, Hit = 0 } }, -- the spin's heavy rod whoosh
+		TitanLand = { { Id = 138759092246358, Volume = 1, Hit = 0.741 } }, -- Titan Slam's landing
+		GuardRaise = { { Id = 106408536829766, Volume = 0.45, Hit = 0 } }, -- plates lock as the guard rises
+	} :: { [string]: { { Id: number, Volume: number, Hit: number } } },
 	SoundLead = 0.12,
 	SoundVolume = 0.9,
 	SmallHitVolume = 0.45, -- combo hits 1-2, blocks, counters: the move's clip, quieter and higher

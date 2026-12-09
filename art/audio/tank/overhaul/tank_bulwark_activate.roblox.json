@@ -1,0 +1,57 @@
+{
+  "name": "tank_bulwark_activate",
+  "target_lufs": -17.0,
+  "files": [
+    {
+      "file": "tank_bulwark_activate.ogg",
+      "sample_rate": 48000,
+      "channels": 1,
+      "length_s": 3.0,
+      "bytes": 33642,
+      "integrated_lufs": -20.87,
+      "true_peak_dbtp": -1.16,
+      "pre_roll_s": 0.0,
+      "source": "tank_bulwark_activate.mp3",
+      "checks": [
+        {
+          "check": "48 kHz OGG",
+          "pass": true,
+          "detail": "48000 Hz"
+        },
+        {
+          "check": "under 20 MB",
+          "pass": true,
+          "detail": "0.03 MB"
+        },
+        {
+          "check": "7 minutes or less",
+          "pass": true,
+          "detail": "3.0 s"
+        },
+        {
+          "check": "true peak",
+          "pass": true,
+          "detail": "-1.16 dBTP (max -1.0)"
+        },
+        {
+          "check": "loudness for phones",
+          "pass": null,
+          "detail": "-20.87 LUFS (wanted -18 to -16): its peaks are already at the ceiling, so it was not pushed further (that would squash it); normal for a short sharp sound, otherwise thicken its body and deliver again"
+        },
+        {
+          "check": "starts at the file start",
+          "pass": true,
+          "detail": "the hit is the first thing in the file"
+        }
+      ]
+    }
+  ],
+  "module": "TankBulwarkActivateSfx.luau",
+  "pre_roll_s": 0.0,
+  "next_steps": [
+    "Upload each .ogg in Creator Hub (Development Items > Audio) or Studio's Asset Manager.",
+    "Paste each asset id into TankBulwarkActivateSfx.luau in place of rbxassetid://0.",
+    "Put the module in ReplicatedStorage and require it from a LocalScript.",
+    "Read references/roblox-delivery.md for the upload limits and the pre-roll."
+  ]
+}
