@@ -95,13 +95,13 @@ local MageFXConfig = {
 		RootScale = 1,
 		Ids = {
 			MG1 = 88846120898515,
-			MG2 = 118863555577922,
+			MG2 = 90986888393966, -- rig-animator polish 12-09
 			MG3 = 98548010326557,
 			MG4 = 83717105504939,
-			MG5 = 91420478750953,
-			MG6 = 72596774343600,
-			MG7 = 103349535010463,
-			MG8 = 106966609970581,
+			MG5 = 134286837933670, -- rig-animator polish 12-09
+			MG6 = 87473682461246, -- rig-animator polish 12-09
+			MG7 = 71981738261251, -- rig-animator polish 12-09
+			MG8 = 95184129221988, -- rig-animator polish 12-09
 		} :: { [string]: number },
 	},
 	-- Afterimages: white ghosts of the real character (motion.js ghosts, pl.core) every Spacing seconds.
