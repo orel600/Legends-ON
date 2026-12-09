@@ -150,6 +150,10 @@ local WarriorFXConfig = {
 			Spikes = { Id = "rbxassetid://86517536393153", Size = Vector3.new(1.766, 1.031, 1.943), Lift = 0.5 },
 		} :: { [string]: { Id: string, Size: Vector3, Lift: number } },
 		DecalBrightness = 1.6,
+		-- Battle Cry's rings on a daylight ground: at 1.6 brightness and the top band the red washed pink/white;
+		-- a lower band and plain brightness keep the pick's deep red with a thin white line (Orel review 12-09)
+		CryFloorAlpha = 0.85,
+		CryBrightness = 1,
 		FloorLift = 0.08,
 		BeamLight = 0.35,
 		BeamBrightness = 1.8,

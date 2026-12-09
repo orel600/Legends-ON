@@ -127,7 +127,7 @@ end
 type Decal = { set: (pos: Vector3, radius: number, a: number, rot: number) -> (), kill: () -> () }
 
 -- kind = "Ring" | "Crack" | "Hex"; col = "Red" | "White" | "Cyan"; facing = nil (flat on the floor) or the normal
-local function decal(kind: string, col: string, facing: Vector3?): Decal
+local function decal(kind: string, col: string, facing: Vector3?, bright: number?): Decal
 	local tex = R.Tex[kind .. col]
 	local levels: { number } = R.Levels[kind]
 	local p = holder(Vector3.new(1, 0.02, 1), CFrame.identity)
@@ -137,7 +137,7 @@ local function decal(kind: string, col: string, facing: Vector3?): Decal
 		local gui = Instance.new("SurfaceGui")
 		gui.Face = face
 		gui.LightInfluence = 0
-		gui.Brightness = R.DecalBrightness
+		gui.Brightness = bright or R.DecalBrightness
 		gui.CanvasSize = Vector2.new(512, 512)
 		gui.Parent = p
 		local label = Instance.new("ImageLabel")
@@ -203,9 +203,10 @@ local function decalJob(
 	col: string,
 	life: number,
 	facing: Vector3?,
-	fn: (age: number) -> (Vector3, number, number, number)
+	fn: (age: number) -> (Vector3, number, number, number),
+	bright: number?
 )
-	local d = decal(kind, col, facing)
+	local d = decal(kind, col, facing, bright)
 	run(life, function(age)
 		d.set(fn(age))
 	end, d.kill)
@@ -220,13 +221,14 @@ local function ringJob(
 	a0: number,
 	col: string,
 	normal: Vector3?,
-	delay: number?
+	delay: number?,
+	bright: number?
 )
 	later(delay or 0, function()
 		decalJob("Ring", col, life, normal, function(age)
 			local k = clamp(age / life)
 			return pos, lerp(from, to, eo(k)), a0 * 1.25 * (1 - k), 0
-		end)
+		end, bright)
 	end)
 end
 
@@ -1252,8 +1254,18 @@ function WarriorRune.strike(character: Model, root: BasePart, move: string, fit:
 		local head = feet + Vector3.yAxis * 4.6 * U
 		-- 3 roar waves, .14 s apart: a red floor ring .5 -> 7.5, an air ring .4 -> 4.9 at the head, facing out
 		for w = 0, 2 do
-			ringJob(feet + Vector3.yAxis * 0.1 * U, 0.5, 7.5 * fit_, 0.7, 1.2, "Red", nil, w * 0.14)
-			ringJob(head, 0.4, 4.9, 0.7, 0.9, if w % 2 == 1 then "Cyan" else "Red", f, w * 0.14)
+			ringJob(
+				feet + Vector3.yAxis * 0.1 * U,
+				0.5,
+				7.5 * fit_,
+				0.7,
+				R.CryFloorAlpha,
+				"Red",
+				nil,
+				w * 0.14,
+				R.CryBrightness
+			)
+			ringJob(head, 0.4, 4.9, 0.7, 0.9, if w % 2 == 1 then "Cyan" else "Red", f, w * 0.14, R.CryBrightness)
 		end
 		crunch(feet + Vector3.yAxis * 2.8 * U, 0.8, Vector3.yAxis, local_)
 		pring(feet + Vector3.yAxis * 0.2 * U, 6.5 * fit_, 36)
@@ -1420,39 +1432,89 @@ end
 
 -- WN5 guard held: the red glow along the blade. Returns stop().
 function WarriorRune.guardHold(character: Model): Held
+	-- the pick's held guard: the upright blade's edge lit cyan end to end (a crackling line past the tip), a cyan
+	-- glow on the blade, a red glow at the hilt, and the weapon outlined cyan so it reads on a daylight stage
 	local mid, tip = ctx.blade(character)
 	local stopped: number? = nil
 	if not mid or not tip then
 		return { stop = function() end }
 	end
 	local part = tip.Parent
+	local function fade(): number
+		return if stopped then 1 - clamp((os.clock() - stopped) / 0.2) else 1
+	end
+	local function alive(): boolean
+		return part ~= nil and part.Parent ~= nil and fade() > 0
+	end
+	local function ends(): (Vector3, Vector3)
+		local m, t = mid.WorldPosition, tip.WorldPosition
+		local d = t - m
+		return m - d * 0.9, t + d * 0.35
+	end
 	local spot = Instance.new("Attachment")
 	spot.Name = "WarriorRuneGuardGlow"
+	local hilt = Instance.new("Attachment")
+	hilt.Name = "WarriorRuneGuardHilt"
 	if part and part:IsA("BasePart") then
 		spot.Parent = part
+		hilt.Parent = part
 	end
 	local function place()
-		if spot.Parent and part and part:IsA("BasePart") then
-			spot.WorldPosition = mid.WorldPosition:Lerp(tip.WorldPosition, 0.35)
+		if spot.Parent then
+			local h, t = ends()
+			spot.WorldPosition = h:Lerp(t, 0.55)
+			hilt.WorldPosition = h
 		end
 	end
 	place()
-	glowJob(spot, R.Main, 3600, function(age)
+	glowJob(spot, R.Hot, 3600, function(age)
 		place()
-		local g = sm(0, 0.2, age)
-		if stopped then
-			g *= 1 - clamp((os.clock() - stopped) / 0.2)
-		end
-		return 1.6, 0.25 * g * 2
-	end)
+		return 2.2, 0.45 * sm(0, 0.15, age) * fade()
+	end, alive)
+	glowJob(hilt, R.Main, 3600, function(age)
+		return 1.1, 0.6 * sm(0, 0.15, age) * fade()
+	end, alive)
+	-- the edge line: a cyan beam, flickering like the pick's crackle
+	local bp, b0, b1, beam = makeBeam(R.Tex.BeamCyan, 1)
+	run(3600, function(age)
+		local h, t = ends()
+		b0.WorldPosition = h
+		b1.WorldPosition = t
+		local w = (0.22 + 0.06 * math.sin(age * 40)) * U
+		beam.Width0 = w
+		beam.Width1 = w * 0.4
+		beam.Transparency =
+			NumberSequence.new(1 - clamp((0.75 + 0.25 * math.sin(age * 23)) * sm(0, 0.12, age) * fade()))
+	end, function()
+		bp:Destroy()
+	end, alive)
+	-- the weapon outlined (one Highlight, only while held)
+	local weapon = part and part:FindFirstAncestorWhichIsA("Model")
+	local hl: Highlight? = nil
+	if weapon and weapon ~= character then
+		local h = Instance.new("Highlight")
+		h.Name = "WarriorRuneGuardOutline"
+		h.Adornee = weapon
+		h.DepthMode = Enum.HighlightDepthMode.Occluded
+		h.FillColor = R.Hot
+		h.FillTransparency = 0.75
+		h.OutlineColor = R.Hot
+		h.OutlineTransparency = 0
+		h.Parent = ctx.folder()
+		hl = h
+	end
 	return {
 		stop = function()
 			if stopped then
 				return
 			end
 			stopped = os.clock()
+			if hl then
+				hl:Destroy()
+			end
 			task.delay(0.25, function()
-				spot:Destroy() -- (the glow's job ends with its adornee gone)
+				spot:Destroy() -- (the glow jobs end with their adornees gone)
+				hilt:Destroy()
 			end)
 		end,
 	}
