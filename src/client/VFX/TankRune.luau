@@ -483,8 +483,10 @@ local function shell(pos: Vector3, to: number, life: number, a0: number)
 		-- the recording's dome: swells in .2 s, holds, cools from the set colour to the accent as it fades
 		local r = lerp(0.6, to, eo(clamp(k * 4))) * U
 		ball.Size = Vector3.new(r * 2, r * 2 * R.ShellSquash, r * 2)
-		ball.Color = R.Main:Lerp(R.Acc, sm(0.35, 0.8, k))
-		ball.Transparency = 1 - a0 * R.ShellAlpha * (1 - sm(0.6, 1, k))
+		-- lavender at the swell (set colour lifted toward the core), cooling early to the cyan accent and
+		-- holding it, as the pick's dome does
+		ball.Color = R.Main:Lerp(R.Core, 0.45):Lerp(R.Acc:Lerp(R.Main, 0.35), sm(0.25, 0.6, k))
+		ball.Transparency = 1 - a0 * R.ShellAlpha * (1 - sm(0.5, 1, k))
 	end, function()
 		ball:Destroy()
 	end)

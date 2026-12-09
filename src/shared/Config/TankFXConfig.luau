@@ -281,7 +281,7 @@ local TankFXConfig = {
 			Ring = { Id = "rbxassetid://111244641531344", Size = Vector3.new(2.256, 0.06, 2.256), Lift = 0 },
 			Spikes = { Id = "rbxassetid://86517536393153", Size = Vector3.new(1.766, 1.031, 1.943), Lift = 0.5 },
 		},
-		DecalBrightness = 3,
+		DecalBrightness = 1.6,
 		FloorLift = 0.08,
 		BeamLight = 0.35,
 		BeamBrightness = 1.8,
@@ -290,10 +290,10 @@ local TankFXConfig = {
 		RimBrightness = 2.5,
 		FlashBrightness = 3,
 		LightBrightness = 4,
-		ShellAlpha = 0.3, -- the impact dome (the recording's swelling shell: wide, tall, cools to cyan)
-		ShellRadius = 0.75,
+		ShellAlpha = 0.38, -- the impact dome (the recording's swelling shell: wide, tall, cools to cyan)
+		ShellRadius = 1.0,
 		ShellSquash = 0.7,
-		ShellLife = 1.4,
+		ShellLife = 1.7,
 		CoreScale = 0.6, -- the black orb with its rim (the sample's size reads as a radius in game: 1.0 filled the screen)
 		CoreHold = 1.2,
 		Streaks = { Count = 10, Min = 4, Max = 8, Width = 0.06, Life = 1.2 },
