@@ -121,15 +121,15 @@ local MageFXConfig = {
 	-- each cast (each combo step), a hit at every HitAt (sample seconds; MG1: one per combo step). Ids:
 	-- LegendsOn group audio (art/audio/mage-rune/audio_ids.json).
 	Sounds = {
-		MG1 = { Windup = 131271294995791, Hit = 112932915604566, HitAt = { 0.75, 1.3 } }, -- mg1-windup, mg1-hit (rebuild 12-09)
-		MG2 = { Windup = 132966920418245, Hit = 115125783660054, HitAt = { 1.1 } }, -- mg2-windup, mg2-hit (rebuild 12-09)
-		MG3 = { Windup = 73844600253800, Hit = 75356034681336, HitAt = { 0.7 } }, -- mg3-windup, mg3-hit (rebuild 12-09)
-		MG4 = { Windup = 89661568408230, Hit = 92720952948023, HitAt = { 1.4 } }, -- mg4-windup, mg4-hit (rebuild 12-09)
-		MG5 = { Windup = 135961713687655, Hit = 87145038693170, HitAt = { 0.87 } }, -- mg5-windup, mg5-hit (rebuild 12-09)
-		MG6 = { Windup = 119765933345708, Hit = 82133688414768, HitAt = { 1.77 } }, -- mg6-windup, mg6-hit (rebuild 12-09)
-		MG7 = { Windup = 135516605480381, Hit = 93134582245455, HitAt = { 3.0 } }, -- mg7-windup, mg7-hit (rebuild 12-09)
-		MG8 = { Windup = 135920842140468, Hit = 130640469488762, HitAt = { 1.7 } }, -- mg8-windup, mg8-hit (rebuild 12-09)
-		MG9 = { Windup = 132712991411393, Hit = 99971993379637, HitAt = { 3.77 } }, -- mg9-windup, mg9-hit (rebuild 12-09)
+		MG1 = { Windup = 131198781643014, Hit = 100702514774981, HitAt = { 0.75, 1.3 } }, -- mg1-windup, mg1-hit (realistic 12-09)
+		MG2 = { Windup = 107414953620023, Hit = 115798164964199, HitAt = { 1.1 } }, -- mg2-windup, mg2-hit (realistic 12-09)
+		MG3 = { Windup = 100678264245668, Hit = 83750760710203, HitAt = { 0.7 } }, -- mg3-windup, mg3-hit (realistic 12-09)
+		MG4 = { Windup = 97204681221342, Hit = 111514899976720, HitAt = { 1.4 } }, -- mg4-windup, mg4-hit (realistic 12-09)
+		MG5 = { Windup = 138271467933116, Hit = 96365095822656, HitAt = { 0.87 } }, -- mg5-windup, mg5-hit (realistic 12-09)
+		MG6 = { Windup = 93835395421966, Hit = 118179591528997, HitAt = { 1.77 } }, -- mg6-windup, mg6-hit (realistic 12-09)
+		MG7 = { Windup = 135847451632583, Hit = 122123503316137, HitAt = { 3.0 } }, -- mg7-windup, mg7-hit (realistic 12-09)
+		MG8 = { Windup = 125957398118947, Hit = 93068248620988, HitAt = { 1.7 } }, -- mg8-windup, mg8-hit (realistic 12-09)
+		MG9 = { Windup = 129726040210094, Hit = 73673295893442, HitAt = { 3.77 } }, -- mg9-windup, mg9-hit (realistic 12-09)
 	} :: { [string]: { Windup: number, Hit: number, HitAt: { number } } },
 	SoundVolume = 0.9,
 	-- per move, on top of SoundVolume (the rebuilt set is mastered to one loudness: none needed)
