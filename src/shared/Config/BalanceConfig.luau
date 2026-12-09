@@ -15,14 +15,15 @@ local BalanceConfig = {
 		[3] = { Health = { 1, 1, 1, 1 }, Damage = { 1, 1, 1, 1 }, Count = { 1, 1, 1, 1 } },
 	} :: { [number]: Scale },
 
-	-- SOLO PLAY IN STAGES 2-3 (default OFF: Orel's rule is 2+ players from stage 2).
+	-- SOLO PLAY IN STAGES 2-3. ON since 9.12 (Nir: Orel meant "hard alone", not "locked alone").
 	-- On: one player may start or continue into stages 2-3 (their pads and the stage-to-stage
 	-- continue ignore MinPlayers), and a SOLO wave in stage 2+ gets these extra multipliers.
 	-- A single place can also turn it on with a Workspace attribute of this name set to true:
 	-- the "save test place" workflow sets it on Nir's test place only, so Orel's place is unchanged.
-	-- Enabled stays false on purpose: it is the one switch that would also reach the live game.
+	-- Enabled = true reaches the live game on purpose: solo may enter stages 2-3 but still faces
+	-- bigger waves than stage 1; groups of 2+ get the unscaled waves.
 	SoloLaterStages = {
-		Enabled = false,
+		Enabled = true,
 		-- Studio counts as a dev place. Studio already lets a lone player into stages 2-3
 		-- (WaveDirector.stageBlock returns nil there); this adds the three multipliers below, so a
 		-- solo test in Orel's own place fights the same waves as the published test place, instead

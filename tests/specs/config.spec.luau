@@ -100,8 +100,9 @@ return function(T)
 			end
 		end)
 
-		it("solo play in later stages is off by default", function()
-			expect(BalanceConfig.SoloLaterStages.Enabled).toBe(false)
+		it("solo play in later stages is on (Nir 9.12) and eases the wave", function()
+			expect(BalanceConfig.SoloLaterStages.Enabled).toBe(true)
+			expect(BalanceConfig.SoloLaterStages.Health < 1).toBe(true)
 		end)
 
 		it("hazards sit in rooms that exist", function()
