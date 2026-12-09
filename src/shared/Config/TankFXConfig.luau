@@ -195,7 +195,7 @@ local TankFXConfig = {
 	Armor = {
 		Enabled = true,
 		Container = "KitArmor",
-		SparklePieces = { "Shoulder_L", "Shoulder_R", "Chest" },
+		SparklePieces = { "Pauldron_L", "Pauldron_R", "Chest" }, -- Voidwarden (12-09; Claude: Shoulder_L/R)
 		-- no worn set (plain R15 hero): the same trims' places on the body
 		FallbackPieces = { "LeftUpperArm", "RightUpperArm", "UpperTorso" },
 		Sparkle = { Rate = 3, Lifetime = 0.7, Size = 0.18, Speed = 0.6 },

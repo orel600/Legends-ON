@@ -1,0 +1,114 @@
+[
+ {
+  "file": "Set_Voidwarden_Back.fbx",
+  "type": "Model",
+  "assetId": "138995213928813",
+  "moderation": "Approved",
+  "done": true
+ },
+ {
+  "file": "Set_Voidwarden_Belt.fbx",
+  "type": "Model",
+  "assetId": "133828037090366",
+  "moderation": "Approved",
+  "done": true
+ },
+ {
+  "file": "Set_Voidwarden_Boots.fbx",
+  "type": "Model",
+  "assetId": "130089419729537",
+  "moderation": "Approved",
+  "done": true
+ },
+ {
+  "file": "Set_Voidwarden_Bracers.fbx",
+  "type": "Model",
+  "assetId": "130113491990364",
+  "moderation": "Approved",
+  "done": true
+ },
+ {
+  "file": "Set_Voidwarden_Chest.fbx",
+  "type": "Model",
+  "assetId": "100681466059712",
+  "moderation": "Approved",
+  "done": true
+ },
+ {
+  "file": "Set_Voidwarden_Cuisses.fbx",
+  "type": "Model",
+  "assetId": "138503532994827",
+  "moderation": "Approved",
+  "done": true
+ },
+ {
+  "file": "Set_Voidwarden_Faulds.fbx",
+  "type": "Model",
+  "assetId": "74633746828598",
+  "moderation": "Approved",
+  "done": true
+ },
+ {
+  "file": "Set_Voidwarden_Gorget.fbx",
+  "type": "Model",
+  "assetId": "131258007027205",
+  "moderation": "Approved",
+  "done": true
+ },
+ {
+  "file": "Set_Voidwarden_Greaves.fbx",
+  "type": "Model",
+  "assetId": "111416230042195",
+  "moderation": "Approved",
+  "done": true
+ },
+ {
+  "file": "Set_Voidwarden_Knees.fbx",
+  "type": "Model",
+  "assetId": "84046054184083",
+  "moderation": "Approved",
+  "done": true
+ },
+ {
+  "file": "Set_Voidwarden_Pauldrons.fbx",
+  "type": "Model",
+  "assetId": "130319393314956",
+  "moderation": "Approved",
+  "done": true
+ },
+ {
+  "file": "Set_Voidwarden_Tassets.fbx",
+  "type": "Model",
+  "assetId": "128019600062566",
+  "moderation": "Approved",
+  "done": true
+ },
+ {
+  "file": "Set_Voidwarden_emissive_mask.png",
+  "type": "Image",
+  "assetId": "103576668307646",
+  "moderation": "Approved",
+  "done": true
+ },
+ {
+  "file": "Set_Voidwarden_metalness.png",
+  "type": "Image",
+  "assetId": "93808272405184",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "Set_Voidwarden_palette.png",
+  "type": "Image",
+  "assetId": "110282518257792",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "Set_Voidwarden_roughness.png",
+  "type": "Image",
+  "assetId": "90951465457365",
+  "moderation": "Reviewing",
+  "done": true
+ }
+]
