@@ -18,7 +18,7 @@ local MeteorImpact: Types.Effect = {
 		-- 0.00 the punch
 		{ Kind = "Post", Life = 0.12, Strength = 0.3, Frames = 1 },
 		{ Kind = "Light", Life = 0.35, Role = "Rim", Brightness = 3, Range = 22 },
-		{ Kind = "Sound", Life = 4, Sound = "MeteorImpact", Volume = 1.1 },
+		{ Kind = "Sound", Life = 4, Sound = "MeteorImpact", Volume = 1.0, RollOffMin = 40 },
 		{ Kind = "Shake", Life = 0.45, Strength = 1.7 },
 		{
 			Kind = "Flash",

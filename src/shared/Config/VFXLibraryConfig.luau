@@ -176,7 +176,7 @@ local VFXLibraryConfig = {
 	Sounds = {
 		HeavyImpact = "rbxassetid://137445235746004", -- Warrior hit_finisher
 		VoidImpact = img(TankFXConfig.Sounds.TN8), -- Tank Titan Slam landing
-		MeteorImpact = "rbxassetid://95090946093919", -- meteor boom (sfx-designer bass-explosion B, LegendsOn 12-09)
+		MeteorImpact = "rbxassetid://106121150746876", -- meteor impact v3: rock smash + boom + rumble (Nir 12-09: "powerful")
 	} :: { [string]: string },
 }
 

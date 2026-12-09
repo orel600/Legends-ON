@@ -886,7 +886,7 @@ drivers.Sound = function(h, L, _life)
 	sound.Volume = (L.Volume or 0.8) * math.min(1.3, h.intensity)
 	sound.PlaybackSpeed = h.rng:NextNumber(0.96, 1.04) / math.max(0.5, h.scale ^ 0.15)
 	sound.RollOffMaxDistance = 140
-	sound.RollOffMinDistance = 12
+	sound.RollOffMinDistance = L.RollOffMin or 12 -- a big boom stays loud further out (Meteor: 40)
 	sound.Parent = holder
 	holder.Parent = workspace.Terrain
 	sound.Ended:Once(function()

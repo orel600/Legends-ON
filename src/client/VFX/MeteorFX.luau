@@ -3,6 +3,7 @@
 -- (library effect MeteorImpact) and the burning crater. Numbers: MeteorFXConfig. Called by ClassSkillFX on the
 -- server's "ClassArea" event, which every client gets; nothing is sent. Client only, cosmetic.
 
+local AssetService = game:GetService("AssetService")
 local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -118,10 +119,57 @@ end
 
 local FIRE = ColorSequence.new(Cfg.FireColor[1], Cfg.FireColor[2])
 
+-- The lava rock mesh, made once in the background; until it is ready (or with no id) the ball stone is used.
+local rockTemplate: MeshPart? = nil
+if Cfg.Rock.MeshId ~= "" then
+	task.spawn(function()
+		local ok, made = pcall(function(): any
+			return (AssetService :: any):CreateMeshPartAsync((Content :: any).fromUri(Cfg.Rock.MeshId), {
+				RenderFidelity = Enum.RenderFidelity.Automatic,
+				CollisionFidelity = Enum.CollisionFidelity.Box,
+			})
+		end)
+		if ok and typeof(made) == "Instance" and made:IsA("MeshPart") then
+			made.Anchored = true
+			made.CanCollide = false
+			made.CanQuery = false
+			made.CanTouch = false
+			made.CastShadow = false
+			made.Name = "Core"
+			if Cfg.Rock.TextureId ~= "" then
+				made.TextureID = Cfg.Rock.TextureId
+			end
+			made.Color = Cfg.Rock.MeshColor
+			rockTemplate = made
+		elseif RunService:IsStudio() then
+			warn(`[MeteorFX] rock mesh not made ({made}); the ball stone is used`)
+		end
+	end)
+end
+
 local function buildRock(lite: boolean): (Model, BasePart)
 	local model = Instance.new("Model")
 	model.Name = "Meteor"
 	local r = Cfg.Rock
+	if rockTemplate then
+		-- the lava rock: cracked mesh + a neon molten core glowing through the gaps
+		local rock = rockTemplate:Clone()
+		local m = rockTemplate.Size
+		rock.Size = m * (r.Size / math.max(m.X, m.Y, m.Z))
+		rock.Parent = model
+		model.PrimaryPart = rock
+		local inner = newPart(Vector3.one * r.Size * r.Core.Scale, r.Core.Color, Enum.Material.Neon, Enum.PartType.Ball)
+		inner.Name = "Molten"
+		inner:SetAttribute("Offset", Vector3.zero)
+		inner.Parent = model
+		local light = Instance.new("PointLight")
+		light.Color = Color3.fromRGB(255, 140, 60)
+		light.Range = r.LightRange
+		light.Brightness = r.LightBrightness
+		light.Shadows = false
+		light.Parent = rock
+		return model, rock
+	end
 	local core = newPart(Vector3.one * r.Size, r.Color, r.Material, Enum.PartType.Ball)
 	core.Name = "Core"
 	core.Parent = model
@@ -354,8 +402,8 @@ function MeteorFX.play(base: Vector3, radius: number, delay: number, rim: Color3
 	local flames = emitter(core, "FlameSheet", {
 		Rate = Cfg.Flames * rate,
 		Lifetime = NumberRange.new(0.25, 0.4),
-		Size = seq(3.4, 1.2),
-		Transparency = fadeSeq(0.05),
+		Size = seq(Cfg.FlameSize[1], Cfg.FlameSize[2]),
+		Transparency = fadeSeq(0.2),
 		Speed = NumberRange.new(1, 3),
 		SpreadAngle = Vector2.new(180, 180),
 		LightEmission = 0.9,

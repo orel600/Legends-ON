@@ -55,6 +55,7 @@ export type Layer = {
 	Frames: number?, -- invert frames
 	Sound: string?, -- VFXLibraryConfig.Sounds key
 	Volume: number?,
+	RollOffMin: number?, -- Sound: studs before the sound starts to fade (default 12)
 	Hold: number?, -- seconds a value holds before it fades
 	Offset: number?, -- studs along the normal
 	Segments: number?, -- Bolts: joints per bolt

@@ -28,13 +28,20 @@ local MeteorFXConfig = {
 	},
 
 	Rock = {
-		Size = 4.2, -- the main stone (studs); two smaller chunks stick to it
+		Size = 5.5, -- the stone (studs); 4.2 was small on screen once it was a real rock (12-09)
 		Color = Color3.fromRGB(92, 38, 20),
 		Material = Enum.Material.CrackedLava, -- dark stone with glowing cracks
 		LightRange = 18,
 		LightBrightness = 2.5,
-		-- a molten glow shell around the stone: the dark rock alone read as a brown ball
+		-- FALLBACK ONLY (mesh not loaded): a molten glow shell around the ball stone
 		Glow = { Scale = 1.35, Color = Color3.fromRGB(255, 120, 40), Transparency = 0.45 },
+		-- the lava rock (Nir 12-09: "the rock itself should look better, with lava"): a Blender mesh cracked
+		-- into chunks with gaps (art/meteor/meteor_rock.fbx), painted black basalt with glowing lava veins,
+		-- and a neon molten core that shows through the gaps. Empty ids = the ball stone above.
+		MeshId = "rbxassetid://104479302782754", -- from model 112866403935509 (LegendsOn 12-09)
+		TextureId = "rbxassetid://130084600328296",
+		MeshColor = Color3.fromRGB(255, 255, 255), -- the painted texture keeps its own colours
+		Core = { Scale = 0.5, Color = Color3.fromRGB(255, 120, 30) }, -- 0.78 poked through the flat stone
 	},
 
 	-- comet trail: a Beam from the tail to the rock (painted fire_comet, head at the rock) + a thin streak
@@ -54,7 +61,8 @@ local MeteorFXConfig = {
 	-- fire is grey, so the tint is what makes it fire)
 	FireColor = { Color3.fromRGB(255, 225, 150), Color3.fromRGB(255, 95, 30) },
 	-- particles on the rock (per second at full quality; Low graphics x LowScale)
-	Flames = 50,
+	Flames = 34, -- fewer and smaller than the ball's: the lava rock must stay visible
+	FlameSize = { 2.2, 0.7 },
 	Embers = 35,
 	Smoke = 14,
 	LowScale = 0.45,
