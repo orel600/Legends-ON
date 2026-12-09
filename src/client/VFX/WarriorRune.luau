@@ -40,6 +40,17 @@ local U: number = R.Unit -- studs per sample unit
 local rng = Random.new()
 local TAU = math.pi * 2
 
+-- Studio film only: ReplicatedStorage attribute "WarriorFXSolo" = "particles" | "sprites" | "beams" | "meshes" |
+-- "post" shows that one system alone (the layer breakdown film). Unset (always, outside Studio): everything shows.
+local SOLO_ATTRIBUTE = "WarriorFXSolo"
+local solo: string? = nil
+local function shown(kind: string): boolean
+	return solo == nil or solo == kind
+end
+local function dest(kind: string): Instance?
+	return if shown(kind) then ctx.folder() else nil
+end
+
 local function clamp(x: number): number
 	return math.clamp(x, 0, 1)
 end
@@ -99,7 +110,7 @@ local function run(life: number, step: (age: number) -> (), done: (() -> ())?, a
 	end)
 end
 
-local function holder(size: Vector3, cf: CFrame): Part
+local function holder(size: Vector3, cf: CFrame, kind: string): Part
 	local p = Instance.new("Part")
 	p.Name = "WarriorRune"
 	p.Anchored = true
@@ -110,7 +121,7 @@ local function holder(size: Vector3, cf: CFrame): Part
 	p.Transparency = 1
 	p.Size = size
 	p.CFrame = cf
-	p.Parent = ctx.folder()
+	p.Parent = dest(kind)
 	return p
 end
 
@@ -130,7 +141,7 @@ type Decal = { set: (pos: Vector3, radius: number, a: number, rot: number) -> ()
 local function decal(kind: string, col: string, facing: Vector3?, bright: number?): Decal
 	local tex = R.Tex[kind .. col]
 	local levels: { number } = R.Levels[kind]
-	local p = holder(Vector3.new(1, 0.02, 1), CFrame.identity)
+	local p = holder(Vector3.new(1, 0.02, 1), CFrame.identity, "sprites")
 	local labels: { ImageLabel } = {}
 	local faces = if facing then { Enum.NormalId.Top, Enum.NormalId.Bottom } else { Enum.NormalId.Top }
 	for _, face in faces do
@@ -235,7 +246,7 @@ end
 -- BEAMS ------------------------------------------------------------------------------------------------------
 
 local function makeBeam(tex: number, width: number): (Part, Attachment, Attachment, Beam)
-	local p = holder(Vector3.one * 0.1, CFrame.identity)
+	local p = holder(Vector3.one * 0.1, CFrame.identity, "beams")
 	local a0 = Instance.new("Attachment")
 	a0.Parent = p
 	local a1 = Instance.new("Attachment")
@@ -301,7 +312,7 @@ type Emit = {
 local function emit(cf: CFrame, e: Emit)
 	local scale = ctx.scale()
 	local n = math.max(1, math.floor(e.count * scale + 0.5))
-	local p = holder(e.box or Vector3.one * 0.2, cf)
+	local p = holder(e.box or Vector3.one * 0.2, cf, "particles")
 	local pe = Instance.new("ParticleEmitter")
 	pe.Rate = 0
 	pe.Texture = img(e.tex)
@@ -414,7 +425,7 @@ end
 
 -- the sample's darkCore(): a black orb with the set colour's rim, swelling then shrinking away over `life`
 local function darkCore(pos: Vector3, size: number, life: number)
-	local ball = holder(Vector3.one, CFrame.new(pos))
+	local ball = holder(Vector3.one, CFrame.new(pos), "meshes")
 	ball.Shape = Enum.PartType.Ball
 	ball.Transparency = 0
 	ball.Material = Enum.Material.SmoothPlastic
@@ -444,7 +455,7 @@ end
 
 -- the sample's sphere(pos, r, col, a, core, hex, t, squash): a Neon ball, radius/alpha from fn(age)
 local function sphere(pos: Vector3, color: Color3, squash: number, life: number, fn: (age: number) -> (number, number))
-	local ball = holder(Vector3.one, CFrame.new(pos))
+	local ball = holder(Vector3.one, CFrame.new(pos), "meshes")
 	ball.Shape = Enum.PartType.Ball
 	ball.Material = Enum.Material.Neon
 	ball.Color = color
@@ -518,7 +529,7 @@ local function rocks(floor: Vector3, n: number, speed: number, upv: number, size
 		glow.SurfaceColor3 = R.Main
 		glow.Transparency = 0.2
 		glow.Parent = p
-		p.Parent = ctx.folder()
+		p.Parent = dest("meshes")
 		table.insert(chips, {
 			part = p,
 			v = Vector3.new(math.cos(th) * sp, u, math.sin(th) * sp),
@@ -537,7 +548,7 @@ local function light(at: Vector3, color: Color3, brightness: number, range: numb
 		return
 	end
 	lightsLive += 1
-	local p = holder(Vector3.one * 0.2, CFrame.new(at))
+	local p = holder(Vector3.one * 0.2, CFrame.new(at), "post")
 	local l = Instance.new("PointLight")
 	l.Color = color
 	l.Brightness = brightness
@@ -561,6 +572,7 @@ local function post(o: { contrast: number?, tint: number?, bright: number?, sat:
 	cc.Brightness = o.bright or 0
 	cc.Saturation = o.sat or 0
 	cc.TintColor = Color3.new(1, 1, 1):Lerp(R.Main, o.tint or 0)
+	cc.Enabled = shown("post")
 	cc.Parent = Lighting
 	TweenService:Create(cc, TweenInfo.new(o.life, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
 		Contrast = 0,
@@ -579,6 +591,7 @@ local function invert()
 	cc.Brightness = inv.Brightness
 	cc.Contrast = inv.Contrast
 	cc.Saturation = inv.Saturation
+	cc.Enabled = shown("post")
 	cc.Parent = Lighting
 	Debris:AddItem(cc, inv.Frames / 30)
 end
@@ -587,6 +600,9 @@ end
 local shakeAmp, shakeUntil, shakeStart = 0, 0, 0
 local shakeBound = false
 local function shake(amount: number, seconds: number)
+	if not shown("post") then
+		return
+	end
 	local now = os.clock()
 	if amount * U > shakeAmp * clamp((shakeUntil - now) / math.max(0.01, shakeUntil - shakeStart)) then
 		shakeAmp, shakeStart, shakeUntil = amount * U, now, now + seconds
@@ -650,7 +666,7 @@ local function volume(name: string, cf: CFrame, life: number, scale: (number) ->
 	m.CastShadow = false
 	m.Material = Enum.Material.Neon
 	m.Color = R.ToonMid
-	m.Parent = ctx.folder()
+	m.Parent = dest("meshes")
 	local hl: Highlight? = nil
 	local _, _, extras = ctx.scale()
 	if extras and highlights < R.MaxHighlights then
@@ -743,7 +759,7 @@ local function glowJob(
 	bb.Brightness = R.GlowBrightness
 	bb.AlwaysOnTop = false
 	bb.Adornee = adornee
-	bb.Parent = ctx.folder()
+	bb.Parent = dest("sprites")
 	local im = Instance.new("ImageLabel")
 	im.BackgroundTransparency = 1
 	im.Size = UDim2.fromScale(1, 1)
@@ -777,7 +793,7 @@ local function stars(model: Instance?, seconds: number)
 		bb.LightInfluence = 0
 		bb.Brightness = R.GlowBrightness
 		bb.Adornee = root
-		bb.Parent = ctx.folder()
+		bb.Parent = dest("sprites")
 		local im = Instance.new("ImageLabel")
 		im.BackgroundTransparency = 1
 		im.Size = UDim2.fromScale(1, 1)
@@ -848,7 +864,7 @@ local function afterimage(character: Model, color: Color3, a0: number, life: num
 				g.TextureID = ""
 			end
 			g.Transparency = 1 - a0
-			g.Parent = ctx.folder()
+			g.Parent = dest("meshes")
 			table.insert(ghosts, g)
 		end
 	end
@@ -912,6 +928,7 @@ local function swoosh(character: Model, seconds: number, w: number)
 		t.Brightness = R.BeamBrightness
 		t.FaceCamera = true
 		t.MinLength = 0.05
+		t.Enabled = shown("beams")
 		t.Parent = part
 		table.insert(made, a0)
 		table.insert(made, a1)
@@ -997,7 +1014,7 @@ local function pring(pos: Vector3, radius: number, n: number, normal: Vector3?, 
 		local w = nn:Cross(u)
 		local count = math.max(6, math.floor(n * ctx.scale() + 0.5))
 		local dots: { { bb: BillboardGui, im: ImageLabel, an: number } } = {}
-		local anchor = holder(Vector3.one * 0.1, CFrame.new(pos))
+		local anchor = holder(Vector3.one * 0.1, CFrame.new(pos), "sprites")
 		for i = 0, count - 1 do
 			local an = i / count * TAU
 			local bb = Instance.new("BillboardGui")
@@ -1086,6 +1103,14 @@ end
 function WarriorRune.init(c: Ctx)
 	ctx = c
 	loadMeshes()
+	if RunService:IsStudio() then
+		local function read()
+			local v = ReplicatedStorage:GetAttribute(SOLO_ATTRIBUTE)
+			solo = if type(v) == "string" and v ~= "" then v else nil
+		end
+		read()
+		ReplicatedStorage:GetAttributeChangedSignal(SOLO_ATTRIBUTE):Connect(read)
+	end
 end
 
 function WarriorRune.textureIds(): { number }
@@ -1363,6 +1388,7 @@ function WarriorRune.charge(character: Model, root: BasePart, maxSeconds: number
 	if local_ then
 		local c = Instance.new("ColorCorrectionEffect")
 		c.Name = "WarriorRuneCharge"
+		c.Enabled = shown("post")
 		c.Parent = Lighting
 		cc = c
 	end
@@ -1408,7 +1434,7 @@ function WarriorRune.charge(character: Model, root: BasePart, maxSeconds: number
 			return 0.6 + 1.4 * ch, 0.4 * ch * 2
 		end, alive)
 		-- the red glow on the floor under the tip (sample P.glow 1.2, main, .5)
-		local spot = holder(Vector3.one * 0.1, CFrame.new(ctx.ground(tip.WorldPosition)))
+		local spot = holder(Vector3.one * 0.1, CFrame.new(ctx.ground(tip.WorldPosition)), "sprites")
 		glowJob(spot, R.Main, maxSeconds + 3, function(age)
 			spot.CFrame = CFrame.new(ctx.ground(tip.WorldPosition) + Vector3.yAxis * 0.1 * U)
 			return 1.2, 0.5 * sm(0.15, 0.3, age)
@@ -1500,7 +1526,7 @@ function WarriorRune.guardHold(character: Model): Held
 		h.FillTransparency = 0.75
 		h.OutlineColor = R.Hot
 		h.OutlineTransparency = 0
-		h.Parent = ctx.folder()
+		h.Parent = dest("post")
 		hl = h
 	end
 	return {

@@ -29,3 +29,22 @@ Neither is a defect in the port. Kept 1:1 with the pick.
 - Battle Cry rings read pinker/whiter than the pick on a bright ground.
 - Guard hold reads weaker than the pick in daylight.
 - rig-animator / Moon Animator 2 pass on the attack clips not done yet.
+
+## Layer film (new format, 12-09 afternoon)
+
+Orel's format: left = the armoured Warrior doing each move in game with sound; right = the same take once per VFX
+system, each system alone, synced to the left, labelled with the skill that built it. Full uncropped view.
+- Studio-only switch: ReplicatedStorage attribute `WarriorFXSolo` = particles | sprites | beams | meshes | post
+  (WarriorRune; read only in Studio, unset = everything shows).
+- 12 takes in the group place (2 sets x full + 5 systems), 60 fps, no console errors, PerfProbe 60 fps.
+- Sync: per-move cross-correlation of frame motion between each solo take and the full take.
+- Film (outside the repo): creative-work/warrior-vfx/film/layers/warrior_layers.mp4 (31 s, 1920x1080).
+- Skyfall's cyan dome + lightning at the landing is the protected benchmark impact (VFX library EnergyImpact), not
+  part of WarriorRune, so it shows in every pane. Not touched (benchmark is off-limits).
+
+## Load checks (12-09)
+- texcheck: 12/12 PASS (art/char/warrior/vfx textures).
+- PreloadAsync in the group place: 126/126 ids (every WarriorFXConfig texture, mesh and sound, incl. 53 new WR
+  sounds, and the 24 WarriorClipIds_v2 animations).
+- blender check of the 4 toon meshes (Tank uploads): 720-1200 tris each, no loose verts; open sheets with no UVs
+  (by design: Neon volumes, single-sided look); Spikes has 144 zero-area tris (flat spike tips), harmless.
