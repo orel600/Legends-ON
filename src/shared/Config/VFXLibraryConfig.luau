@@ -171,13 +171,13 @@ local VFXLibraryConfig = {
 		FireScorch = { Id = "rbxassetid://107036244308754", Fallback = "" }, -- fire_scorch: glowing crack web, from above
 		ScorchSoot = { Id = "rbxassetid://92565453203591", Fallback = "" }, -- scorch_soot: soot stain that darkens the ground
 		-- White copies of the painted fire (same art, colour removed) so a Meteor skin tints them its own colour.
-		-- "" until uploaded (Nir 12-09: Meteor skins); the painted orange plays meanwhile.
-		FireCometW = { Id = "", Fallback = "FireComet" },
-		FireStreakW = { Id = "", Fallback = "FireStreak" },
-		FireballSheetW = { Id = "", Grid = "4x4", Fallback = "FireballSheet" },
-		FlameSheetW = { Id = "", Grid = "4x4", Fallback = "FlameSheet" },
-		FireRingW = { Id = "", Fallback = "FireRing" },
-		FireScorchW = { Id = "", Fallback = "FireScorch" },
+		-- Uploaded to the LegendsOn group 12-09 (Nir 12-09: Meteor skins).
+		FireCometW = { Id = "rbxassetid://108847668721729", Fallback = "FireComet" },
+		FireStreakW = { Id = "rbxassetid://102762983270259", Fallback = "FireStreak" },
+		FireballSheetW = { Id = "rbxassetid://82215378795031", Grid = "4x4", Fallback = "FireballSheet" },
+		FlameSheetW = { Id = "rbxassetid://101206226078791", Grid = "4x4", Fallback = "FlameSheet" },
+		FireRingW = { Id = "rbxassetid://120529596315140", Fallback = "FireRing" },
+		FireScorchW = { Id = "rbxassetid://125926240072513", Fallback = "FireScorch" },
 	} :: { [string]: Texture },
 
 	-- Meshes: the Warrior's v2 set (ARI, Blender). Same ids, read from WarriorFXConfig.
@@ -218,11 +218,11 @@ local VFXLibraryConfig = {
 		HeavyImpact = "rbxassetid://137445235746004", -- Warrior hit_finisher
 		VoidImpact = img(TankFXConfig.Sounds.TN8), -- Tank Titan Slam landing
 		MeteorImpact = "rbxassetid://106121150746876", -- meteor impact v3: rock smash + boom + rumble (Nir 12-09: "powerful")
-		-- Meteor skins' booms (art/audio/meteor/skins); "" = no boom until uploaded
-		MeteorImpactFrost = "", -- glass + ice shatter over the boom
-		MeteorImpactVoid = "", -- low plasma impact over the boom
-		MeteorImpactHoly = "", -- bright shimmer over the boom
-		MeteorImpactVenom = "", -- wet splash + slime over the boom
+		-- Meteor skins' booms (art/audio/meteor/skins, LegendsOn 12-09; "" = the Lava boom plays)
+		MeteorImpactFrost = "rbxassetid://102684864048740", -- glass + ice shatter over the boom
+		MeteorImpactVoid = "rbxassetid://134757267551518", -- low plasma impact over the boom
+		MeteorImpactHoly = "rbxassetid://71093622870792", -- bright shimmer over the boom
+		MeteorImpactVenom = "rbxassetid://83038504316573", -- wet splash + slime over the boom
 	} :: { [string]: string },
 }
 

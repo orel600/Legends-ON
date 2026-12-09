@@ -456,9 +456,12 @@ local function dropRock(
 	comet.FaceCamera = true
 	comet.LightEmission = 1
 	comet.LightInfluence = 0
-	comet.Brightness = T.CometBrightness
-	comet.Transparency = NumberSequence.new(0)
-	comet.Color = ColorSequence.new(look.fireCool, look.fireHot)
+	-- white (tinted) fire is brighter than the painted orange: a skin's comet runs dimmer and in its deep colour
+	comet.Brightness = if look.white then T.CometBrightness * 0.7 else T.CometBrightness
+	comet.Transparency = NumberSequence.new(if look.white then 0.15 else 0)
+	comet.Color = if look.white
+		then ColorSequence.new(look.fireCool, look.fireCool:Lerp(look.fireHot, 0.4))
+		else ColorSequence.new(look.fireCool, look.fireHot)
 	comet.Segments = 2
 	comet.Parent = core
 	-- hot core streak: an untextured beam fading to the tail, so the path reads even without the painted comet
@@ -507,11 +510,12 @@ local function dropRock(
 		Rate = Cfg.Flames * rate,
 		Lifetime = NumberRange.new(0.25, 0.4),
 		Size = seq(Cfg.FlameSize[1] * scale, Cfg.FlameSize[2] * scale),
-		Transparency = fadeSeq(0.2),
+		-- white flames tinted read as a pale veil over the rock: thinner and in the skin's deep colour
+		Transparency = fadeSeq(if look.white then 0.5 else 0.2),
 		Speed = NumberRange.new(1, 3),
 		SpreadAngle = Vector2.new(180, 180),
-		LightEmission = 0.9,
-		Color = look.fire,
+		LightEmission = if look.white then 0.6 else 0.9,
+		Color = if look.white then ColorSequence.new(look.fireCool) else look.fire,
 	})
 	local embers = emitter(core, "Spark", {
 		Rate = Cfg.Embers * rate,
