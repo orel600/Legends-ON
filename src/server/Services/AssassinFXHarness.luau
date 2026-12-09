@@ -24,6 +24,7 @@ local Harness = {
 	DummyHealth = 1000000,
 	ChargeHoldSeconds = 0.9, -- held past the charge's minimum
 	GapSeconds = 1.5,
+	AmbushEndBehind = 2.5, -- as5: where the step ends, studs past the dummy (the stab reaches 5)
 }
 
 local MOVES: { [string]: { string } } = {
@@ -116,8 +117,26 @@ function Harness.run(_player: Player, character: Model, args: { string })
 	task.spawn(function()
 		local dummy = dummyFor(character, root)
 		for i, key in list do
-			for _, actionId in MOVES[key] do
-				play(character, root, dummy, actionId)
+			if key == "as5" then
+				-- the step dashes a fixed Lunge.Distance through the target; start far enough back that it ends
+				-- inside the stab's range behind the dummy, then turn to it before the ambush stab (a player turns
+				-- round the same way). Positions only: no damage, range or timing changes.
+				local lunge = Actions.get("ClassAssassinStep")
+				local dashLen = if lunge and (lunge :: any).Lunge then (lunge :: any).Lunge.Distance else 14
+				local d = dummy:GetPivot().Position
+				local back = flat(root.Position - d)
+				local start = d + back * (dashLen - Harness.AmbushEndBehind)
+				character:PivotTo(CFrame.lookAt(start, start - back))
+				task.wait(0.1)
+				play(character, root, dummy, "ClassAssassinStep")
+				local at = character:GetPivot().Position
+				character:PivotTo(CFrame.lookAt(at, at + flat(dummy:GetPivot().Position - at)))
+				task.wait(0.05)
+				play(character, root, dummy, "AssassinStab1")
+			else
+				for _, actionId in MOVES[key] do
+					play(character, root, dummy, actionId)
+				end
 			end
 			if i < #list then
 				task.wait(Harness.GapSeconds)
