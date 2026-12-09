@@ -174,6 +174,47 @@ local WarriorFXConfig = {
 		AuraAlpha = 1,
 		Invert = { Brightness = 0.35, Contrast = 1, Saturation = -1, Frames = 2 },
 		Swoosh = { BodyLife = 0.22, BodyAlpha = 0.95, EdgeLife = 0.15, EdgeAlpha = 1 },
+		-- sfx-designer: one sound per visual layer, at the beat the layer starts (seconds after the event:
+		-- Windup = the action's start, Strike = its strike). Played past the phone budget (the pick's whole mix).
+		MaxSounds = 14, -- live Warrior sounds at once while the pick's beats play
+		Beats = {
+			Windup = {
+				WN4 = { { 0, "WBladeHum" } }, -- tip glow + shrinking ring
+				WCRY = { { 0.05, "WSmoke" } }, -- smoke at the sword point
+				WSKY = { { 0, "WTakeoff" }, { 0.05, "WSmoke" }, { 0.21, "WBladeHum" } }, -- takeoff, leap, blade of light
+			},
+			Strike = {
+				WN3 = { { 0, "Spin" }, { 0.25, "Lightning" }, { 0.37, "WShock" }, { 0.42, "WSmoke" } },
+				Whirl = { { 0, "WhirlCharge" }, { 0.12, "Spin" }, { 0.37, "WShock" }, { 0.42, "WSmoke" } },
+				WN4 = { { 0, "Lunge" }, { 0.25, "WSkid" } }, -- afterimages + streak, skid
+				Cut = { { 0, "SwingHeavy" } },
+				Heavy = { { 0, "SwingHeavy" } },
+				WCRY = {
+					{ 0, "WRoar" },
+					{ 0, "WShock" },
+					{ 0, "WSnap" },
+					{ 0.14, "WShock" },
+					{ 0.28, "WShock" },
+					{ 0.1, "WFury" },
+				},
+				WSKY = {
+					{ 0, "SwingHeavy" },
+					{ 0, "Skyfall" },
+					{ 0, "WSnap" },
+					{ 0.01, "WShock" },
+					{ 0.02, "Lightning" },
+					{ 0.03, "WRubble" },
+				},
+			},
+			-- hit(): body, the crunch snap, the smoke; big adds the toon crown / rings and the sparks' crackle
+			HitSmall = { { 0, "HitBody" }, { 0, "WSmoke" } },
+			HitBig = { { 0, "FinisherBody" }, { 0, "WSnap" }, { 0.01, "WShock" }, { 0.02, "Lightning" } },
+			Stars = { { 0, "Stun" } },
+			Charge = { { 0, "WhirlCharge" }, { 0, "WScrape" }, { 0.1, "WBladeHum" }, { 0.55, "Lightning" } },
+			GuardOn = { { 0, "GuardRaise" } },
+			Guarded = { { 0, "BlockRing" }, { 0, "WSnap" }, { 0.02, "WShock" }, { 0.05, "WSmoke" }, { 0.1, "WSkid" } },
+			Parried = { { 0, "Parry" }, { 0, "WSnap" }, { 0.02, "WShock" }, { 0.3, "Stun" } },
+		} :: { [string]: any },
 		Moves = {
 			Spin = { Radius = 7, ChargeSeconds = 0.8 }, -- WarriorKitConfig.Spin (studs / seconds, read only for the look)
 			Whirl = { Radius = 9 }, -- ClassWarriorWhirl Shape.Radius
@@ -726,7 +767,19 @@ local WarriorFXConfig = {
 		Lunge = { "rbxassetid://100906692795131" }, -- lunge
 		Spin = { "rbxassetid://85100135388220" }, -- whirl_release
 		WhirlCharge = { "rbxassetid://128488358458169" }, -- whirl_charge
-		Cry = {} :: { string }, -- Battle Cry: placeholder until its own take
+		Cry = {} :: { string }, -- (the old path's Battle Cry key; the pick plays WRoar + WShock waves)
+		-- sfx-designer layers for the pick's beats that had no take (LegendsOn group audio, CC0 recordings +
+		-- the skill's presets: art/char/warrior/vfx/sfx/sounds.md). One per visual layer: see Rune.Beats.
+		WRoar = { "rbxassetid://123751432794232" }, -- Cry roar wave (CC0 roar, distorted, recorded chest sub)
+		WShock = { "rbxassetid://92902766551815" }, -- rings / pring / toon crown (bass-impact)
+		WSnap = { "rbxassetid://113805823517923" }, -- crunch snap + invert frames (combat-crack)
+		WSmoke = { "rbxassetid://93960820406713" }, -- black smoke puffs (short dark whoosh)
+		WSkid = { "rbxassetid://123047433077590" }, -- the skid trail (CC0 gravel stop)
+		WScrape = { "rbxassetid://126728072067673" }, -- the charge's drag sparks (CC0 metal scrape + grit)
+		WBladeHum = { "rbxassetid://130162415442528" }, -- tip glow / Skyfall blade of light (power-up rise)
+		WFury = { "rbxassetid://82293600081951" }, -- Cry fury aura (charge-aura)
+		WRubble = { "rbxassetid://95829250047321" }, -- Skyfall rocks (CC0 rock hit + debris, recorded sub)
+		WTakeoff = { "rbxassetid://86252050708156" }, -- Skyfall takeoff smoke (big whoosh)
 		Skyfall = { "rbxassetid://137445235746004" }, -- hit_finisher (the landing)
 		-- WB-B Thunder Blade, the picked takes (AUDIO_SOURCES.md: WB_windup_v1, WB_hit_v3), trimmed to
 		-- the sample's mix (art/audio/picked-attacks/game/), LegendsOn group audio.
@@ -751,7 +804,16 @@ local WarriorFXConfig = {
 	} :: { [string]: { string } },
 	SoundVolume = 0.6,
 	-- Per-key volume (x SoundVolume). WBHit: matched to the sample mix (QUINN / Orel 12-04).
-	SoundVolumeScale = { WBHit = 1.7 } :: { [string]: number }, -- (QUINN 12-04: x2.2 sat +5 dB over the windup, the reference +2.8: -2.2 dB)
+	SoundVolumeScale = {
+		WBHit = 1.7,
+		WSmoke = 0.45,
+		WBladeHum = 0.55,
+		WScrape = 0.7,
+		WShock = 0.8,
+		WSkid = 0.7,
+		WFury = 0.5,
+		WSnap = 0.8,
+	} :: { [string]: number }, -- (QUINN 12-04: x2.2 sat +5 dB over the windup, the reference +2.8: -2.2 dB)
 	-- The picked takes play exactly as mixed, every time: no per-action layer budget, no live-sound
 	-- cap and no pitch jitter (QUINN 12-04: the finisher hit was +8.0 / +2.2 / +0.4 dB on different
 	-- chains, because a budget or the cap dropped or shifted it).

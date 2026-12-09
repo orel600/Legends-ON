@@ -263,13 +263,16 @@ end
 
 -- Up to SoundLayersPerAction layers at `at` (fewer when `owner`'s action already spent some), never
 -- above SoundsAtOnce live Warrior sounds.
-local function playLayers(keys: { string }, at: Vector3, owner: Instance?, from: number?): number
+local function playLayers(keys: { string }, at: Vector3, owner: Instance?, from: number?, force: boolean?): number
 	local played = 0
 	local scale = timeScale()
 	local budget = soundBudget(owner)
 	local limit = if budget then budget.left else Cfg.Budget.SoundLayersPerAction
 	for _, key in keys do
-		local exact = Cfg.ExactSounds[key] == true
+		local exact = force == true or Cfg.ExactSounds[key] == true
+		if force and liveSounds >= Cfg.Rune.MaxSounds then
+			break
+		end
 		if not exact and (played >= limit or liveSounds >= Cfg.Budget.SoundsAtOnce) then
 			break
 		end
@@ -1282,11 +1285,25 @@ local function onChargeState(character: Model)
 		-- the pick's held charge: drag sparks, the shrinking ring, the tip glow (WarriorRune.charge)
 		actionSounds[character] = { left = Cfg.Budget.SoundLayersPerAction, untilAt = os.clock() + 5 }
 		local held = Rune.charge(character, root, Cfg.Rune.Moves.Spin.ChargeSeconds / timeScale())
-		playLayers({ "WhirlCharge" }, root.Position, character)
 		local alive = true
-		task.delay(0.55 / timeScale(), function()
-			if alive then
-				playLayers({ "Lightning" }, root.Position, character)
+		local beats: { { any } } = {}
+		for _, entry in Cfg.Rune.Beats.Charge do
+			table.insert(beats, entry)
+		end
+		for _, entry in beats do
+			task.delay((entry[1] :: number) / timeScale(), function()
+				if alive then
+					playLayers({ entry[2] :: string }, root.Position, character, nil, true)
+				end
+			end)
+		end
+		task.spawn(function() -- the drag scrape repeats while he holds (WScrape is ~1 s)
+			local t0 = os.clock()
+			while alive and os.clock() - t0 < 3 do
+				task.wait(0.9 / timeScale())
+				if alive then
+					playLayers({ "WScrape" }, root.Position, character, nil, true)
+				end
 			end
 		end)
 		charges[character] = function()
@@ -1346,27 +1363,23 @@ local function flipAnchor(character: Model, flipName: string, flipRoot: BasePart
 	return at, feet, look
 end
 
--- The picked takes per rune move, at the strike (the first is the swing's own whoosh, which the local player
--- already heard on input: WarriorFX.predict) and at the beat they sit on in the sample (seconds after it).
-local RUNE_STRIKE_SOUNDS: { [string]: { { any } } } = {
-	WN3 = { { 0, "Spin" }, { 0.25, "Lightning" } },
-	Whirl = { { 0, "WhirlCharge" }, { 0.12, "Spin" } },
-	WN4 = { { 0, "Lunge" } },
-	Cut = { { 0, "SwingHeavy" } },
-	Heavy = { { 0, "SwingHeavy" } },
-	WCRY = { { 0, "Cry" }, { 0, "Lightning" } },
-	WSKY = { { 0, "SwingHeavy" }, { 0, "Skyfall" }, { 0.02, "Lightning" } },
-}
-
-local function runeSounds(list: { { any } }?, at: () -> Vector3, owner: Model, skipFirst: boolean)
-	for i, entry in list or {} do
-		if i == 1 and skipFirst then
+-- The pick's beats (WarriorFXConfig.Rune.Beats): one sound per visual layer, each at the beat its layer
+-- starts. They play past the per-action budget (the pick's whole mix), under Rune.MaxSounds at once.
+local function runeBeats(list: { { any } }?, at: () -> Vector3, owner: Instance?, skip: string?)
+	for _, entry in list or {} do
+		local key = entry[2] :: string
+		if key == skip then
+			skip = nil -- (the local player's whoosh already played on input)
 			continue
 		end
-		local key = entry[2] :: string
-		task.delay((entry[1] :: number) / timeScale(), function()
-			playLayers({ key }, at(), owner)
-		end)
+		local delay = (entry[1] :: number) / timeScale()
+		if delay <= 0 then
+			playLayers({ key }, at(), owner, nil, true)
+		else
+			task.delay(delay, function()
+				playLayers({ key }, at(), owner, nil, true)
+			end)
+		end
 	end
 end
 
@@ -1388,10 +1401,9 @@ local function runeStrike(character: Model, actionId: string, rune: string)
 	local fits: { [string]: number? } = { WN3 = Cfg.Rune.Moves.Spin.Radius, Whirl = Cfg.Rune.Moves.Whirl.Radius }
 	Rune.strike(character, root, if rune == "Heavy" then "Cut" else rune, fits[rune])
 	local local_ = character == Players.LocalPlayer.Character
-	local predicted = local_ and predictedAt ~= nil and os.clock() - (predictedAt :: number) < 1
-	runeSounds(RUNE_STRIKE_SOUNDS[rune], function()
+	runeBeats(Cfg.Rune.Beats.Strike[rune], function()
 		return root.Position
-	end, character, predicted)
+	end, character)
 	if local_ then
 		predictedAt = nil
 		takeOnInput = nil
@@ -1791,6 +1803,9 @@ local function onAttackStarted(payload: { [string]: any })
 	local action = Actions.get(actionId)
 	if rune and root and root:IsA("BasePart") and action then
 		Rune.windup(character, root, rune, (action.Windup or 0) / timeScale())
+		runeBeats(Cfg.Rune.Beats.Windup[rune], function()
+			return root.Position
+		end, character)
 	end
 	if clipPlays(character, actionId) then
 		pendingState[character] = nil -- the clip's phases drive this one
@@ -1814,6 +1829,9 @@ function WarriorFX.predict(actionId: string)
 	local swingName = recipesFor(actionId)
 	if not character or not swingName or not WarriorFX.owns(character, actionId) then
 		return
+	end
+	if runeMove(actionId) then
+		return -- (the pick's beats play every layer's sound on its own frame: WarriorFXConfig.Rune.Beats)
 	end
 	local swing = Cfg.Swings[swingName]
 	local root = character:FindFirstChild("HumanoidRootPart")
@@ -1900,12 +1918,14 @@ local function onHit(payload: { [string]: any })
 		local owner = if typeof(attacker) == "Instance" and attacker:IsA("Model") then attacker else nil
 		local big = power[2] == true or payload.hitType == "crit"
 		Rune.hit(hitPos, if from then from.Position else nil, power[1], big, owner == Players.LocalPlayer.Character)
-		playLayers({ if big then "FinisherBody" else "HitBody" }, hitPos, owner)
-		if big then
-			playLayers({ "Lightning" }, hitPos, owner)
-		end
+		runeBeats(if big then Cfg.Rune.Beats.HitBig else Cfg.Rune.Beats.HitSmall, function()
+			return hitPos
+		end, owner)
 		if rune == "WN4" then
 			Rune.stars(payload.target, 1.3) -- the stagger stars over the struck (sample .9-2.2)
+			runeBeats(Cfg.Rune.Beats.Stars, function()
+				return hitPos
+			end, owner)
 		end
 		return
 	end
@@ -1960,7 +1980,9 @@ local function onGuarded(payload: { [string]: any })
 		local toward = if hitter then hitter.Position - guard.Position else guard.CFrame.LookVector
 		actionSounds[target] = { left = Cfg.Budget.SoundLayersPerAction, untilAt = os.clock() + 1 }
 		Rune.guarded(target, if typeof(payload.hitPos) == "Vector3" then payload.hitPos else guard.Position, toward)
-		playLayers({ "BlockRing" }, guard.Position, target)
+		runeBeats(Cfg.Rune.Beats.Guarded, function()
+			return guard.Position
+		end, target)
 		return
 	end
 	if WarriorFX.ownsHit(payload) and runeMove(payload.actionId) and typeof(payload.hitPos) == "Vector3" then
@@ -1974,7 +1996,9 @@ local function onGuarded(payload: { [string]: any })
 			false,
 			owner == Players.LocalPlayer.Character
 		)
-		playLayers({ "BlockRing" }, payload.hitPos, owner)
+		runeBeats(Cfg.Rune.Beats.Guarded, function()
+			return payload.hitPos
+		end, owner)
 		return
 	end
 	if kitOf(payload.target) == "Warrior" and WarriorFX.useNew() and guard and Flipbook.has(FlipCfg.Blocked) then
@@ -2042,10 +2066,9 @@ local function onParried(payload: { [string]: any })
 		local at = feetOf(target :: Model, parrier) + dir * 1.6 * Cfg.Rune.Unit + Vector3.yAxis * 3.3 * Cfg.Rune.Unit
 		actionSounds[target :: Model] = { left = Cfg.Budget.SoundLayersPerAction, untilAt = os.clock() + 2 }
 		Rune.parry(target :: Model, at, dir, payload.attacker)
-		playLayers({ "Parry" }, at, target :: Model)
-		task.delay(0.3 / timeScale(), function()
-			playLayers({ "Stun" }, at, target :: Model)
-		end)
+		runeBeats(Cfg.Rune.Beats.Parried, function()
+			return at
+		end, target)
 		local spec = Cfg.Impacts.Parried
 		hitFlash(if spec then spec.HitFlash else nil, payload.attacker)
 		countParryFx("rune")
@@ -2168,7 +2191,9 @@ local function onGuardState(character: Model)
 			local root = character:FindFirstChild("HumanoidRootPart")
 			if root and root:IsA("BasePart") then
 				actionSounds[character] = { left = Cfg.Budget.SoundLayersPerAction, untilAt = os.clock() + 1 }
-				playLayers({ "GuardRaise" }, root.Position, character)
+				runeBeats(Cfg.Rune.Beats.GuardOn, function()
+					return root.Position
+				end, character)
 			end
 		elseif not on and held then
 			guardHolds[character] = nil

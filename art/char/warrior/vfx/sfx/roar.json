@@ -1,0 +1,7 @@
+{"name":"w-roar","duration":1.4,"seed":6,"fade_out":0.3,
+ "buses":{"sub":{"mono":true,"chain":[{"op":"lowpass","freq":120,"order":4}]}},
+ "master":{"chain":[],"target_lufs":-12,"ceiling_db":-1.0,"mono_lows_hz":120,"clip":true},
+ "layers":[
+  {"name":"roar","role":"attack","recording_kind":"real","at":0.0,"anchor":"onset","source":{"gen":"sample","path":"freesound/fs410343.mp3","start":0.0,"dur":1.5},"chain":[{"op":"distort","drive_db":8,"mix":0.3},{"op":"fade","in":0.0,"out":0.4}]},
+  {"name":"chest","role":"body","bus":"sub","recording_kind":"real","at":0.01,"anchor":"onset","gain_db":-4,"source":{"gen":"sample","path":"freesound/fs385938.mp3","start":0.0,"dur":0.75},"chain":[{"op":"pitch","st":-14},{"op":"subharmonic","mix":0.6}]}
+ ]}

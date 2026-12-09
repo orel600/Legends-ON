@@ -1,0 +1,8 @@
+{"name":"w-rubble","duration":1.8,"seed":5,"fade_out":0.4,
+ "buses":{"sub":{"mono":true,"chain":[{"op":"lowpass","freq":120,"order":4}]}},
+ "master":{"chain":[],"target_lufs":-12,"ceiling_db":-1.0,"mono_lows_hz":120,"clip":true},
+ "layers":[
+  {"name":"rock-hit","role":"attack","recording_kind":"real","at":0.0,"anchor":"onset","source":{"gen":"sample","path":"freesound/fs385938.mp3","start":0.0,"dur":0.75},"chain":[{"op":"pitch","st":-3}]},
+  {"name":"rock-low","role":"body","bus":"sub","recording_kind":"real","at":0.01,"anchor":"onset","gain_db":-3,"source":{"gen":"sample","path":"freesound/fs385938.mp3","start":0.0,"dur":0.75},"chain":[{"op":"pitch","st":-12},{"op":"subharmonic","mix":0.6}]},
+  {"name":"debris","role":"body","recording_kind":"real","at":0.08,"gain_db":-4,"source":{"gen":"sample","path":"freesound/fs569745.mp3","start":0.0,"dur":1.7,"channels":2},"chain":[{"op":"fade","in":0.01,"out":0.5}]}
+ ]}

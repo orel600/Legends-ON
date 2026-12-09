@@ -1,0 +1,5 @@
+{"name":"w-skid","duration":0.9,"seed":4,"fade_out":0.2,
+ "master":{"chain":[],"target_lufs":-14,"ceiling_db":-1.0,"clip":true},
+ "layers":[
+  {"name":"skid","role":"attack","recording_kind":"real","at":0.0,"anchor":"onset","source":{"gen":"sample","path":"freesound/fs584322.mp3","start":0.0,"dur":1.0,"channels":2},"chain":[{"op":"highpass","freq":150},{"op":"fade","in":0.0,"out":0.35}]}
+ ]}
