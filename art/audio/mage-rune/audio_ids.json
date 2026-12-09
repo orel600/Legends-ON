@@ -1,0 +1,128 @@
+[
+ {
+  "file": "mg1-hit.ogg",
+  "type": "Audio",
+  "assetId": "112932915604566",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "mg1-windup.ogg",
+  "type": "Audio",
+  "assetId": "131271294995791",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "mg2-hit.ogg",
+  "type": "Audio",
+  "assetId": "115125783660054",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "mg2-windup.ogg",
+  "type": "Audio",
+  "assetId": "132966920418245",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "mg3-hit.ogg",
+  "type": "Audio",
+  "assetId": "75356034681336",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "mg3-windup.ogg",
+  "type": "Audio",
+  "assetId": "73844600253800",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "mg4-hit.ogg",
+  "type": "Audio",
+  "assetId": "92720952948023",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "mg4-windup.ogg",
+  "type": "Audio",
+  "assetId": "89661568408230",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "mg5-hit.ogg",
+  "type": "Audio",
+  "assetId": "87145038693170",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "mg5-windup.ogg",
+  "type": "Audio",
+  "assetId": "135961713687655",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "mg6-hit.ogg",
+  "type": "Audio",
+  "assetId": "82133688414768",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "mg6-windup.ogg",
+  "type": "Audio",
+  "assetId": "119765933345708",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "mg7-hit.ogg",
+  "type": "Audio",
+  "assetId": "93134582245455",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "mg7-windup.ogg",
+  "type": "Audio",
+  "assetId": "135516605480381",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "mg8-hit.ogg",
+  "type": "Audio",
+  "assetId": "130640469488762",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "mg8-windup.ogg",
+  "type": "Audio",
+  "assetId": "135920842140468",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "mg9-hit.ogg",
+  "type": "Audio",
+  "assetId": "99971993379637",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "mg9-windup.ogg",
+  "type": "Audio",
+  "assetId": "132712991411393",
+  "moderation": "Reviewing",
+  "done": true
+ }
+]

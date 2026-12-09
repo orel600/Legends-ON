@@ -595,8 +595,11 @@ local function targetAnchor(cast: Cast): Vector3?
 	end
 	if not cast.targetPoint then
 		-- "Aim" (and any area not reported yet): straight ahead, as far as the sample's target
-		cast.targetPoint =
-			ground(cast.casterStart + cast.fwd * Cfg.FallbackTargetStuds * Cfg.StudsScale + Vector3.yAxis * 2)
+		cast.targetPoint = ground(
+			cast.casterStart
+				+ cast.fwd * (cast.move.AheadStuds or Cfg.FallbackTargetStuds * Cfg.StudsScale)
+				+ Vector3.yAxis * 2
+		)
 	end
 	return cast.targetPoint
 end

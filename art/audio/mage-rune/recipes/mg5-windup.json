@@ -1,0 +1,190 @@
+{
+ "name": "mg5-windup",
+ "duration": 1.0,
+ "seed": 179,
+ "fade_out": 0.3,
+ "tags": [
+  "organic"
+ ],
+ "variation": {
+  "time_ms": 5,
+  "gain_db": 1.5,
+  "pitch_st": 0.8
+ },
+ "beats": [],
+ "buses": {
+  "sub": {
+   "mono": true,
+   "chain": [
+    {
+     "op": "lowpass",
+     "freq": 110,
+     "order": 4
+    }
+   ]
+  },
+  "main": {
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 38
+    },
+    {
+     "op": "reverb",
+     "decay": 0.7,
+     "predelay_ms": 10,
+     "damp_hz": 9500,
+     "wet": 0.1,
+     "early": 0.7,
+     "lowcut_hz": 250
+    }
+   ]
+  },
+  "magic": {
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 180
+    },
+    {
+     "op": "gain",
+     "db": -1
+    }
+   ]
+  }
+ },
+ "master": {
+  "chain": [],
+  "target_lufs": -15,
+  "ceiling_db": -1.0,
+  "mono_lows_hz": 120,
+  "clip": true
+ },
+ "layers": [
+  {
+   "name": "hero: robe + cloth move",
+   "role": "body",
+   "bus": "main",
+   "at": 0.0,
+   "gain_db": -12,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs494790.mp3",
+    "start": 0.0,
+    "dur": 0.9
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.15
+    }
+   ],
+   "recording_kind": "real"
+  },
+  {
+   "name": "hero: staff swing (air)",
+   "role": "body",
+   "bus": "main",
+   "at": 0.08,
+   "gain_db": -8,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs422495.mp3",
+    "start": 0.0,
+    "dur": 0.3
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.15
+    }
+   ],
+   "recording_kind": "real"
+  },
+  {
+   "name": "letters write in: stone chip",
+   "role": "body",
+   "bus": "main",
+   "at": 0.15,
+   "gain_db": -18,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs517124.mp3",
+    "start": 0.0,
+    "dur": 0.45
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.15
+    }
+   ],
+   "recording_kind": "real"
+  },
+  {
+   "name": "frost forming: ice bend",
+   "role": "body",
+   "bus": "main",
+   "at": 0.25,
+   "gain_db": -12,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs621138.mp3",
+    "start": 0.0,
+    "dur": 0.45
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.15
+    }
+   ],
+   "recording_kind": "real"
+  },
+  {
+   "name": "blink departure: shard snap",
+   "role": "body",
+   "bus": "main",
+   "at": 0.35,
+   "gain_db": -12,
+   "source": {
+    "gen": "sample",
+    "path": "owner-combat/combat_snap_09.wav",
+    "start": 0.0
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.15
+    }
+   ],
+   "recording_kind": "real"
+  },
+  {
+   "name": "magic bed: the picked take (ElevenLabs, approved)",
+   "role": "magic",
+   "bus": "magic",
+   "at": 0.0,
+   "gain_db": -8,
+   "source": {
+    "gen": "sample",
+    "path": "C:/Orel claude/creative-work/mage-vfx/sfx/picked/MG5_windup_v1.mp3",
+    "start": 0.0,
+    "channels": 2
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.15
+    }
+   ],
+   "recording_kind": "real"
+  }
+ ]
+}

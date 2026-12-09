@@ -22,6 +22,7 @@ export type Move = {
 	CasterFixed: boolean?, -- the caster layer stays where the cast began (the blink's departure)
 	Hold: { number }?, -- {from, to} sample seconds looped while the wall stands, then the rest plays
 	AfterRate: number?, -- the pace after the strike (default AfterStrikeRate)
+	AheadStuds: number?, -- where the target goes before the server reports it (default FallbackTargetStuds)
 }
 
 local MageFXConfig = {
@@ -35,7 +36,7 @@ local MageFXConfig = {
 		MageCombo1 = { Key = "MG1", From = 0, To = 1.15, Sync = 0.75 } :: Move,
 		MageCombo2 = { Key = "MG1", From = 1.15, Sync = 1.3 } :: Move,
 		MageWall = { Key = "MG2", From = 0.8, Sync = 1.1, Target = "Wall", Hold = { 1.4, 2.15 } } :: Move,
-		MageCold = { Key = "MG3", Sync = 0.7, Target = "Cold", AfterRate = 0.7 } :: Move,
+		MageCold = { Key = "MG3", Sync = 0.7, Target = "Cold", AfterRate = 0.7, AheadStuds = 20 } :: Move, -- MageKitConfig Cold.Range
 		MageCollapse = { Key = "MG4", From = 1.14, Sync = 1.4 } :: Move,
 		MageBlink = { Key = "MG5", Sync = 0.62, Target = "Arrival", CasterFixed = true } :: Move,
 		ClassMageMissiles = { Key = "MG6", Sync = 0.95, Target = "Hit" } :: Move,
@@ -115,23 +116,24 @@ local MageFXConfig = {
 	Camera = { Range = 35, KickBig = 0.55, KickSmall = 0.25, ZoomBig = 0.11, ZoomSmall = 0.05, Decay = 9 },
 	Light = { Enabled = true, Color = Color3.fromHex("BFEAFF"), Brightness = 4, Range = 16, Seconds = 0.35 },
 
-	-- Picked sounds (art/audio/picked-attacks, decisions in /mnt/project-files/sfx-picked/final): the
-	-- wind-up at each cast (each combo step), a hit at every HitAt (sample seconds; MG1: one per combo
-	-- step, same sound and volume). Ids: LegendsOn group audio (art/import/mage-fx-ids.json).
+	-- Sounds (rebuild 12-09, sfx-designer, art/audio/mage-rune): recorded stone, ice, glass, robe and staff
+	-- layers lead, the picked take (art/audio/picked-attacks) sits under them as the magic bed. The wind-up at
+	-- each cast (each combo step), a hit at every HitAt (sample seconds; MG1: one per combo step). Ids:
+	-- LegendsOn group audio (art/audio/mage-rune/audio_ids.json).
 	Sounds = {
-		MG1 = { Windup = 99490359013266, Hit = 114269470231156, HitAt = { 0.75, 1.3 } }, -- MG1_windup_v3, MG1_hit_v3
-		MG2 = { Windup = 135808766132025, Hit = 113433633628407, HitAt = { 1.1 } }, -- MG2_windup_v1, MG2_hit_v3
-		MG3 = { Windup = 106269236835758, Hit = 99275828221215, HitAt = { 0.7 } }, -- MG3_windup_v2, MG3_hit_v1
-		MG4 = { Windup = 100757868148964, Hit = 127477280725959, HitAt = { 1.4 } }, -- MG4_windup_v3, MG4_hit_v1
-		MG5 = { Windup = 117179457627915, Hit = 106366219746143, HitAt = { 0.87 } }, -- MG5_windup_v1, MG5_hit_v2
-		MG6 = { Windup = 109170592770769, Hit = 139527204117557, HitAt = { 1.77 } }, -- MG6_windup_v3, MG6_hit_v1
-		MG7 = { Windup = 87735886763787, Hit = 137334356393316, HitAt = { 3.0 } }, -- MG7_windup_v2, MG7_hit_v1
-		MG8 = { Windup = 100462309520448, Hit = 117756360200742, HitAt = { 1.7 } }, -- MG8_windup_v3, MG8_hit_v1
-		MG9 = { Windup = 103899033984889, Hit = 99629341739383, HitAt = { 3.77 } }, -- MG9_windup_v2, MG9_hit_v1
+		MG1 = { Windup = 131271294995791, Hit = 112932915604566, HitAt = { 0.75, 1.3 } }, -- mg1-windup, mg1-hit (rebuild 12-09)
+		MG2 = { Windup = 132966920418245, Hit = 115125783660054, HitAt = { 1.1 } }, -- mg2-windup, mg2-hit (rebuild 12-09)
+		MG3 = { Windup = 73844600253800, Hit = 75356034681336, HitAt = { 0.7 } }, -- mg3-windup, mg3-hit (rebuild 12-09)
+		MG4 = { Windup = 89661568408230, Hit = 92720952948023, HitAt = { 1.4 } }, -- mg4-windup, mg4-hit (rebuild 12-09)
+		MG5 = { Windup = 135961713687655, Hit = 87145038693170, HitAt = { 0.87 } }, -- mg5-windup, mg5-hit (rebuild 12-09)
+		MG6 = { Windup = 119765933345708, Hit = 82133688414768, HitAt = { 1.77 } }, -- mg6-windup, mg6-hit (rebuild 12-09)
+		MG7 = { Windup = 135516605480381, Hit = 93134582245455, HitAt = { 3.0 } }, -- mg7-windup, mg7-hit (rebuild 12-09)
+		MG8 = { Windup = 135920842140468, Hit = 130640469488762, HitAt = { 1.7 } }, -- mg8-windup, mg8-hit (rebuild 12-09)
+		MG9 = { Windup = 132712991411393, Hit = 99971993379637, HitAt = { 3.77 } }, -- mg9-windup, mg9-hit (rebuild 12-09)
 	} :: { [string]: { Windup: number, Hit: number, HitAt: { number } } },
 	SoundVolume = 0.9,
-	-- per move, on top of SoundVolume: MG6 +8 dB (x2.5, QUINN 12-04: ~8 dB under the set in game)
-	SoundGains = { MG6 = 2.5 } :: { [string]: number },
+	-- per move, on top of SoundVolume (the rebuilt set is mastered to one loudness: none needed)
+	SoundGains = {} :: { [string]: number },
 	SoundRange = 80,
 
 	-- The rebuild in real Roblox systems (MageRune, 12-09): the sample's style A drawn every frame from pools of

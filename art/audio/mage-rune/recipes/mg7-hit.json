@@ -1,0 +1,218 @@
+{
+ "name": "mg7-hit",
+ "duration": 2.2,
+ "seed": 775,
+ "fade_out": 0.3,
+ "tags": [
+  "organic",
+  "big"
+ ],
+ "variation": {
+  "time_ms": 5,
+  "gain_db": 1.5,
+  "pitch_st": 0.8
+ },
+ "beats": [
+  {
+   "t": 0.02,
+   "name": "hit",
+   "hit": true
+  }
+ ],
+ "buses": {
+  "sub": {
+   "mono": true,
+   "chain": [
+    {
+     "op": "lowpass",
+     "freq": 110,
+     "order": 4
+    }
+   ]
+  },
+  "main": {
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 38
+    },
+    {
+     "op": "reverb",
+     "decay": 0.7,
+     "predelay_ms": 10,
+     "damp_hz": 9500,
+     "wet": 0.1,
+     "early": 0.7,
+     "lowcut_hz": 250
+    }
+   ]
+  },
+  "magic": {
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 180
+    },
+    {
+     "op": "gain",
+     "db": -1
+    }
+   ]
+  }
+ },
+ "master": {
+  "chain": [],
+  "target_lufs": -15,
+  "ceiling_db": -1.0,
+  "mono_lows_hz": 120,
+  "clip": true
+ },
+ "layers": [
+  {
+   "name": "well bursts: rock impact",
+   "role": "body",
+   "bus": "main",
+   "at": 0.0,
+   "gain_db": -2,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs385938.mp3",
+    "start": 0.0
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.15
+    }
+   ],
+   "recording_kind": "real"
+  },
+  {
+   "name": "weight: recorded low hit",
+   "role": "body",
+   "bus": "sub",
+   "at": 0.01,
+   "gain_db": -5,
+   "source": {
+    "gen": "sample",
+    "path": "owner-impact/impact_big_01.wav",
+    "start": 0.0,
+    "dur": 1.0
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.15
+    }
+   ],
+   "recording_kind": "real"
+  },
+  {
+   "name": "well: stone crash",
+   "role": "body",
+   "bus": "main",
+   "at": 0.02,
+   "gain_db": -7,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs711657.mp3",
+    "start": 0.0,
+    "dur": 1.4
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.15
+    }
+   ],
+   "recording_kind": "real"
+  },
+  {
+   "name": "frost column: ice crack",
+   "role": "body",
+   "bus": "main",
+   "at": 0.05,
+   "gain_db": -9,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs624163.mp3",
+    "start": 0.0,
+    "dur": 1.2
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.15
+    }
+   ],
+   "recording_kind": "real"
+  },
+  {
+   "name": "room tail",
+   "role": "body",
+   "bus": "main",
+   "at": 0.08,
+   "gain_db": -17,
+   "source": {
+    "gen": "sample",
+    "path": "owner-impact/impact_tail_01.wav",
+    "start": 0.0,
+    "dur": 1.2,
+    "channels": 2
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.15
+    }
+   ],
+   "recording_kind": "real"
+  },
+  {
+   "name": "stone debris",
+   "role": "body",
+   "bus": "main",
+   "at": 0.25,
+   "gain_db": -15,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs691985.mp3",
+    "start": 0.0
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.15
+    }
+   ],
+   "recording_kind": "real"
+  },
+  {
+   "name": "magic bed: the picked take (ElevenLabs, approved)",
+   "role": "magic",
+   "bus": "magic",
+   "at": 0.0,
+   "gain_db": -9,
+   "source": {
+    "gen": "sample",
+    "path": "C:/Orel claude/creative-work/mage-vfx/sfx/picked/MG7_hit_v1.mp3",
+    "start": 0.0,
+    "channels": 2
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.15
+    }
+   ],
+   "recording_kind": "real"
+  }
+ ]
+}
