@@ -23,6 +23,7 @@ local TankFX = require(script.Parent.VFX.TankFX)
 local AssassinFX = require(script.Parent.VFX.AssassinFX)
 local ArcherFX = require(script.Parent.VFX.ArcherFX)
 local MageFX = require(script.Parent.VFX.MageFX)
+local MeteorFX = require(script.Parent.VFX.MeteorFX)
 
 local Fx = ClassSkillConfig.Fx
 local SPARK = "rbxasset://textures/particles/sparkles_main.dds"
@@ -612,59 +613,9 @@ areaHandlers.ClassMageWell = function(at, radius, delay, def)
 	end)
 end
 
+-- The Lv 30 Meteor: its own module (warning circle, the burning rock's fall, MeteorImpact, the crater).
 areaHandlers.ClassMageMeteor = function(at, radius, delay, def)
-	local base = ground(at)
-	ring(base, radius, def.Color, delay) -- slow-growing warning ring (capped small)
-	local start = base + Vector3.new(-14, 42, -14)
-	local rock = part(Vector3.one * 3.2, CFrame.new(start), Color3.fromRGB(60, 30, 20), 0, Enum.PartType.Ball)
-	rock.Material = Enum.Material.Basalt
-	local flames = Instance.new("ParticleEmitter")
-	flames.Texture = FIRE
-	flames.LightEmission = 1
-	flames.Color = ColorSequence.new(Color3.fromRGB(255, 230, 150), def.Color)
-	flames.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 3), NumberSequenceKeypoint.new(1, 0.5) })
-	flames.Lifetime = NumberRange.new(0.25, 0.45)
-	flames.Speed = NumberRange.new(2, 4)
-	flames.Rate = 90
-	flames.Parent = rock
-	local fall = math.max(delay - 0.05, 0.15)
-	tween(rock, fall, { CFrame = CFrame.new(base + Vector3.yAxis * 1.2) }, Enum.EasingStyle.Quad)
-	task.delay(fall, function()
-		flames.Enabled = false
-		fadeAway(rock, 0.15)
-		local flash = part(
-			Vector3.one * 2,
-			CFrame.new(base + Vector3.yAxis),
-			Color3.fromRGB(255, 220, 140),
-			0.2,
-			Enum.PartType.Ball
-		)
-		fadeAway(flash, 0.22, { Size = Vector3.one * math.min(radius, Fx.MaxGroundStuds) })
-		cracks(base, 10, radius, def.Color, 0.9)
-		burst(base + Vector3.yAxis, {
-			texture = FIRE,
-			color = def.Color,
-			count = 26,
-			speed = NumberRange.new(10, 20),
-			size = 2.4,
-			life = 0.5,
-			spread = 70,
-		})
-		burst(
-			base + Vector3.yAxis,
-			{ color = def.Color, count = 30, speed = NumberRange.new(12, 24), life = 0.9, lift = -20 }
-		)
-		burst(base + Vector3.yAxis, {
-			texture = SMOKE,
-			color = Color3.fromRGB(70, 60, 55),
-			count = 10,
-			speed = NumberRange.new(4, 8),
-			size = 4,
-			life = 1.1,
-			lift = 4,
-		})
-		light(base, def.Color, 4, 22, 0.6)
-	end)
+	MeteorFX.play(ground(at), radius, delay, def.Color)
 end
 
 -- ===================================================================== marks on monsters / heroes

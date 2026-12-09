@@ -289,11 +289,13 @@ local function resolveArea(model: Model, token: number, actionId: string, aim: V
 		return
 	end
 	local reach = area.Range
+	local rayAim = aim
 	if area.ToNearest then
 		-- Gauche 4: land on the nearest enemy roughly in front (within Range), so a close monster
 		-- isn't skipped by an area that always lands Range studs away.
 		local flatAim = Vector3.new(aim.X, 0, aim.Z)
 		local best = math.huge
+		local bestDir: Vector3? = nil
 		for _, tagged in CollectionService:GetTagged(CombatConfig.Tag) do
 			local other = if tagged:IsA("Model") and tagged ~= model then HealthService.get(tagged) else nil
 			if other and other.alive and not other.downed and HealthService.canHurt(attacker, other) then
@@ -303,11 +305,20 @@ local function resolveArea(model: Model, token: number, actionId: string, aim: V
 				local facing = d < 0.5 or flatAim.Magnitude < 0.01 or flat.Unit:Dot(flatAim.Unit) >= 0.5
 				if d <= area.Range and facing and d < best then
 					best = d
+					bestDir = if d > 0.01 then flat.Unit else nil
 				end
 			end
 		end
 		if best < math.huge then
 			reach = best
+			-- Flat ray straight at the picked enemy. Along the 3D aim, a mouse aimed at the ground hit the
+			-- floor a few studs out, and an aim 40 degrees off landed 11 studs beside the enemy
+			-- (Meteor landed on the caster, 12-09).
+			if bestDir then
+				rayAim = bestDir
+			elseif flatAim.Magnitude > 0.01 then
+				rayAim = flatAim.Unit
+			end
 		elseif area.MissRange then
 			reach = area.MissRange
 		end
@@ -315,8 +326,8 @@ local function resolveArea(model: Model, token: number, actionId: string, aim: V
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = CollectionService:GetTagged(CombatConfig.Tag)
-	local hit = workspace:Raycast(root.Position, aim * reach, params)
-	local point = if hit then hit.Position else root.Position + aim * reach
+	local hit = workspace:Raycast(root.Position, rayAim * reach, params)
+	local point = if hit then hit.Position else root.Position + rayAim * reach
 	local ground = MovementService.groundY(point + Vector3.yAxis * 2)
 	if ground then
 		point = Vector3.new(point.X, ground, point.Z)

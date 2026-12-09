@@ -1,0 +1,57 @@
+{
+  "name": "fireball-A",
+  "target_lufs": -17.0,
+  "files": [
+    {
+      "file": "fireball-A.ogg",
+      "sample_rate": 48000,
+      "channels": 2,
+      "length_s": 1.263,
+      "bytes": 34885,
+      "integrated_lufs": -18.61,
+      "true_peak_dbtp": -1.09,
+      "pre_roll_s": 0.0,
+      "source": "fireball-A.wav",
+      "checks": [
+        {
+          "check": "48 kHz OGG",
+          "pass": true,
+          "detail": "48000 Hz"
+        },
+        {
+          "check": "under 20 MB",
+          "pass": true,
+          "detail": "0.03 MB"
+        },
+        {
+          "check": "7 minutes or less",
+          "pass": true,
+          "detail": "1.263 s"
+        },
+        {
+          "check": "true peak",
+          "pass": true,
+          "detail": "-1.09 dBTP (max -1.0)"
+        },
+        {
+          "check": "loudness for phones",
+          "pass": null,
+          "detail": "-18.61 LUFS (wanted -18 to -16): its peaks are already at the ceiling, so it was not pushed further (that would squash it); normal for a short sharp sound, otherwise thicken its body and deliver again"
+        },
+        {
+          "check": "starts at the file start",
+          "pass": true,
+          "detail": "the hit is the first thing in the file"
+        }
+      ]
+    }
+  ],
+  "module": "FireballASfx.luau",
+  "pre_roll_s": 0.0,
+  "next_steps": [
+    "Upload each .ogg in Creator Hub (Development Items > Audio) or Studio's Asset Manager.",
+    "Paste each asset id into FireballASfx.luau in place of rbxassetid://0.",
+    "Put the module in ReplicatedStorage and require it from a LocalScript.",
+    "Read references/roblox-delivery.md for the upload limits and the pre-roll."
+  ]
+}

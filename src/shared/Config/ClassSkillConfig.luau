@@ -460,7 +460,7 @@ local Skills: { SkillDef } = {
 		Level = 30,
 		DisplayName = "Meteor",
 		Icon = "☄️",
-		Description = "Call a meteor: huge hit after 1 second, +40% in the centre, and the ground keeps burning.",
+		Description = "Call a blazing meteor: +40% in the centre, SHATTERS frozen or rooted monsters (+50%), the ground burns.",
 		Color = Color3.fromRGB(255, 110, 40),
 		Action = {
 			DisplayName = "Meteor",
@@ -478,6 +478,9 @@ local Skills: { SkillDef } = {
 		},
 		Effects = {
 			CoreBonus = { Radius = 3.5, Multiplier = 1.4 },
+			-- SHATTER (Nir 12-09, fire + ice): Rune Prison roots, the Mage's cold freezes -> the meteor breaks
+			-- them. A direct hit on a Frozen monster also ends the freeze (CoopService shatter).
+			VsStatus = { Statuses = { "Frozen", "Rooted" }, Multiplier = 1.5 },
 			Burn = { Ticks = 4, Interval = 0.5, Damage = 4 },
 			Status = { Status = "Staggered", Seconds = 0.8 },
 		},

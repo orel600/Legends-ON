@@ -340,6 +340,13 @@ local function emitter(h: Handle, L: Types.Layer, life: number, flash: boolean):
 	e.RotSpeed = NumberRange.new(-spin, spin)
 	if L.Face == "Velocity" then
 		e.Orientation = Enum.ParticleOrientation.VelocityParallel
+	elseif L.Face == "Ground" then
+		-- lies flat on the floor (a ground ring sheet): faces its velocity, a crawl straight up the normal
+		e.Orientation = Enum.ParticleOrientation.VelocityPerpendicular
+		e.SpreadAngle = Vector2.zero
+		if speed <= 0 then
+			e.Speed = NumberRange.new(0.01)
+		end
 	end
 	e.Parent = att
 	local n = count(h, L.Count)

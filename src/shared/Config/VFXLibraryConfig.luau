@@ -95,6 +95,15 @@ local VFXLibraryConfig = {
 			Core = Color3.fromRGB(255, 235, 240),
 			Accent = Color3.fromRGB(120, 0, 30),
 		},
+		Inferno = { -- Mage Meteor (ClassMageMeteor): charcoal rock, orange fire, white-hot core
+			Dark = Color3.fromRGB(22, 9, 5),
+			Rim = Color3.fromRGB(255, 110, 40),
+			Core = Color3.fromRGB(255, 238, 200),
+			Accent = Color3.fromRGB(255, 196, 70),
+			Smoke = Color3.fromRGB(72, 56, 46), -- warm grey-brown: a near-black column read as a black ball by day (12-09)
+			Haze = Color3.fromRGB(122, 94, 74),
+			Paint = Color3.new(1, 1, 1), -- painted fire textures keep their own colours
+		},
 	} :: { [string]: { [string]: Color3 } },
 	DefaultPalette = "Void",
 
@@ -118,6 +127,16 @@ local VFXLibraryConfig = {
 		ToonSmoke = { Id = "rbxassetid://139681146865872", Grid = "4x4", Fallback = "Smoke" }, -- T_ToonSmoke_4x4: two-tone cel puffs
 		ImpactLines = { Id = "rbxassetid://84251055797697", Fallback = "StarBurst" }, -- T_ImpactLines: anime radial speed lines
 		ToonRing = { Id = "rbxassetid://119687238440152", Fallback = "Ring" }, -- T_ToonRing: jagged cel shockwave ring
+		-- Painted fire (vfx-designer skill library, assets/library/fire, ours). Meteor (Nir 12-09). "" until
+		-- uploaded to the LegendsOn group; the Fallback plays meanwhile. Pre-coloured: drawn with Role "Paint".
+		EngineFire = { Id = "rbxasset://textures/particles/fire_main.dds" },
+		FireComet = { Id = "rbxassetid://113492363367239", Fallback = "EngineFire" }, -- fire_comet: a meteor head with its fire trail
+		FireStreak = { Id = "rbxassetid://89924607061509", Fallback = "EngineFire" }, -- fire_streak: tiling band of flame streaks (trail beam)
+		FireballSheet = { Id = "rbxassetid://113826005168582", Grid = "4x4", Fallback = "ToonSmoke" }, -- fireball_violent_sheet
+		FlameSheet = { Id = "rbxassetid://127632372993867", Grid = "4x4", Fallback = "EngineFire" }, -- flame_sheet: one flame licking up
+		FireRing = { Id = "rbxassetid://100218766161399", Fallback = "ToonRing" }, -- fire_ring: a broken ring of flames, from above
+		FireScorch = { Id = "rbxassetid://107036244308754", Fallback = "" }, -- fire_scorch: glowing crack web, from above
+		ScorchSoot = { Id = "rbxassetid://92565453203591", Fallback = "" }, -- scorch_soot: soot stain that darkens the ground
 	} :: { [string]: Texture },
 
 	-- Meshes: the Warrior's v2 set (ARI, Blender). Same ids, read from WarriorFXConfig.
@@ -157,6 +176,7 @@ local VFXLibraryConfig = {
 	Sounds = {
 		HeavyImpact = "rbxassetid://137445235746004", -- Warrior hit_finisher
 		VoidImpact = img(TankFXConfig.Sounds.TN8), -- Tank Titan Slam landing
+		MeteorImpact = "rbxassetid://95090946093919", -- meteor boom (sfx-designer bass-explosion B, LegendsOn 12-09)
 	} :: { [string]: string },
 }
 
