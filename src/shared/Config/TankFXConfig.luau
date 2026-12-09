@@ -111,6 +111,107 @@ local TankFXConfig = {
 	SmallHitPitch = 1.15,
 	SoundRange = 80,
 
+	-- THE REBUILD (Orel 12-09): every Tank effect is drawn by src/client/VFX/TankVoid.luau with these
+	-- numbers; the old layers (TN flipbooks, rune circles, pillars, orbs, invert frames) are off.
+	-- Textures: LegendsOn group images (tank-overhaul/vfx_v2; painted pieces from the vfx-designer
+	-- library, rings drawn in code; sources assets/vfx/tank_void/README.md).
+	Void = {
+		Main = Color3.fromHex("8A2BFF"), -- violet: what the energy is
+		Rim = Color3.fromHex("5FE6FF"), -- cyan: only the hottest thin edges and sparks
+		Black = Color3.fromHex("05030A"), -- the ink twins
+		Dust = Color3.fromHex("5A5266"),
+		Rock = Color3.fromHex("2A2533"),
+		RockLight = Color3.fromHex("4A4256"),
+		CrackColor = Color3.fromHex("0A070F"),
+		PostTint = Color3.fromHex("E6DCFF"),
+		PostContrast = 0.22,
+		PostDarken = 0.06,
+		PostSeconds = 0.3,
+		GlowBrightness = 1.6, -- self-lit floor and ring layers (SurfaceGui Brightness)
+		SparkBrightness = 3,
+		LightBrightness = 1.2, -- small PointLights only (a big one washed the sand pink)
+		FlashBrightness = 4,
+		SeamCool = 0.55, -- how long a crack's lit seam takes to cool to nothing
+		Gravity = 70, -- debris
+		TrailLife = 0.16,
+		Tex = {
+			Cracks = { 113013385389939, 112857622687272, 112615111451734, 77035135419370 },
+			CrackGlow = { 85085221028691, 107275663722461, 90611691056659, 79384650771827 },
+			Rings = { 102936085588360, 70489371567429 },
+			Slashes = { 140103001556220, 88725514103556, 139630559128377, 71936607644369 },
+			Sparks = 81263533908084, -- 4x4 spark streaks (random frame)
+			HitSpark = 125405481922471, -- 4x4 hit spark over its life
+			DustSheet = 102484834894444, -- 4x4 dust burst
+		},
+		-- per move: Radius (studs), Power (grade + light), counts. Sizes only: no timing or damage here.
+		Moves = {
+			Finisher = { Radius = 3.2, Power = 0.7, Rocks = 6, RockHeight = 0.8, Debris = 6, Dust = 7, Sparks = 8 },
+			EarthBreaker = {
+				Radius = 4.4,
+				Power = 1,
+				Rocks = 9,
+				OuterRocks = 7,
+				RockHeight = 1.1,
+				Debris = 12,
+				Dust = 11,
+				Sparks = 14,
+			},
+			Throw = { Radius = 3.4, Power = 0.8, Rocks = 6, RockHeight = 0.9, Debris = 8, Dust = 8, Sparks = 10 },
+			Titan = {
+				Radius = 5.2,
+				Power = 1.2,
+				Rocks = 11,
+				OuterRocks = 13,
+				RockHeight = 1.4,
+				RockHold = 1.2,
+				CrackHold = 2.2,
+				Debris = 18,
+				Dust = 14,
+				Sparks = 18,
+				Flash = 6,
+			},
+			Quake = { -- waves: fast, fast, pause, the big one
+				Power = 1,
+				CrackHold = 2,
+				RockHold = 1.1,
+				Waves = {
+					{ At = 0, Radius = 2.6, Rocks = 6, Height = 0.7, Debris = 4, Dust = 5 },
+					{ At = 0.09, Radius = 4.6, Rocks = 9, Height = 0.95, Debris = 6, Dust = 7 },
+					{ At = 0.36, Radius = 7.2, Rocks = 13, Height = 1.25, Debris = 10, Dust = 10 },
+				},
+			},
+			Slash = { Size = 7, Ahead = 2.4, Up = 0.4, Seconds = 0.3, Tilts = { 20, -18, 75 } },
+		},
+		Hold = {
+			Guard = {
+				Fill = Color3.fromHex("8A2BFF"),
+				Outline = Color3.fromHex("B27BFF"),
+				FillAlpha = 0.85,
+				OutlineAlpha = 0.12,
+				Ring = 1.7,
+				RingAlpha = 0.9,
+				Ahead = 1.7,
+				Up = 1.1,
+				Spin = 0.9,
+				Pulse = 7,
+				MoteEvery = 0.22,
+			},
+			Shield = {
+				Fill = Color3.fromHex("5FE6FF"),
+				Outline = Color3.fromHex("5FE6FF"),
+				FillAlpha = 0.8,
+				OutlineAlpha = 0.08,
+				Ring = 3.4,
+				RingAlpha = 0.75,
+				Ahead = 0,
+				Up = 0,
+				Spin = 0.5,
+				Pulse = 4,
+				MoteEvery = 0.12,
+			},
+		},
+	},
+
 	-- Action -> move. Strike = when ActionState becomes Active (the slam plays even on a whiff).
 	Moves = {
 		TankCombo1 = "TN1_Small",
@@ -198,7 +299,9 @@ local TankFXConfig = {
 	-- The armour set's ambient look (TankArmorFX): sparkles on the glow trims, rune motes rising round
 	-- the body, black wisps at the feet. Per Tank, rates per second (x the quality scale).
 	Armor = {
-		Enabled = true,
+		-- off in the rebuild (Orel 12-09, no old VFX): the old sparkle / rune-mote / wisp ambient read as
+		-- noise; the armour's energy now shows in TankVoid.hold (guard, Bulwark) and the emissive trims
+		Enabled = false,
 		Container = "KitArmor",
 		SparklePieces = { "Pauldron_L", "Pauldron_R", "Chest" }, -- Voidwarden (12-09; Claude: Shoulder_L/R)
 		-- no worn set (plain R15 hero): the same trims' places on the body

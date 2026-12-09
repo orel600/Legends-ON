@@ -16,7 +16,9 @@
 -- assets/fx/TN/ (layout.json). Mirrors = the same sheets flipped (a move toward the screen's left).
 
 local TankFlipbookConfig = {
-	Enabled = true,
+	-- Retired 12-09 (Orel: rebuild the Tank's VFX, nothing old left): TankFX no longer plays these
+	-- sheets; TankVoid draws every move. Kept as data only (ids stay valid for the picks page).
+	Enabled = false,
 	KnightStuds = 6.5, -- the hero's height in game
 	MaxDistance = 150,
 	ReactLead = 0.03,
