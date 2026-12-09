@@ -117,7 +117,7 @@ function StageHud.start()
 	local compactNotices = touch or UiKit.compact()
 	if compactNotices then
 		local notices = UiConfig.Notices
-		hint.Position = UDim2.new(0.5, 0, 0, notices.CompactTop)
+		hint.Position = UDim2.new(0.5, notices.CompactShiftX, 0, notices.CompactTop)
 		hint.TextSize = notices.CompactTextSize
 		hint.Size = UDim2.new(0.9, 0, 0, notices.CompactHeight)
 		hintWidth.MaxSize = Vector2.new(notices.CompactMaxWidth, notices.CompactHeight)
@@ -318,6 +318,18 @@ function StageHud.start()
 		return levelCard ~= nil and levelCard.Visible
 	end
 
+	-- Bug hunt 4 recheck: the open Menu sheet (x 12-233) covered the left of a notice, cutting words.
+	-- Treated like the LEVEL UP card: the notice waits, then gets a fair look.
+	local menuSheet: GuiObject? = nil
+	local function menuUp(): boolean
+		if not menuSheet or not menuSheet.Parent then
+			local playerGui = Players.LocalPlayer:FindFirstChild("PlayerGui")
+			local found = if playerGui then playerGui:FindFirstChild("MenuSheet", true) else nil
+			menuSheet = if found and found:IsA("GuiObject") then found else nil
+		end
+		return menuSheet ~= nil and menuSheet.Visible
+	end
+
 	local wasCardUp = false
 	RunService.RenderStepped:Connect(function(dt: number)
 		-- Asta 3.12: phone notices sat under the tutorial card (left, y 112-196): lower while it shows
@@ -326,7 +338,7 @@ function StageHud.start()
 			local tutorial = type(step) == "number" and step < UiConfig.Tutorial.DoneStep
 			-- #153 run: under the card, a two-line notice ran into the coin counter on a short phone. While
 			-- the card shows, the notice sits beside it instead, in the gap right of the card.
-			local x = if tutorial then Notices.TutorialShiftX else 0
+			local x = if tutorial then Notices.TutorialShiftX else Notices.CompactShiftX
 			if hint.Position.X.Offset ~= x then
 				hint.Position = UDim2.new(0.5, x, 0, Notices.CompactTop)
 				hintWidth.MaxSize = Vector2.new(
@@ -335,7 +347,7 @@ function StageHud.start()
 				)
 			end
 		end
-		local cardUp = levelCardUp()
+		local cardUp = levelCardUp() or menuUp()
 		hint.Visible = not cardUp
 		-- #153 run: a notice the LEVEL UP card covered came back for 0.1 s. It gets a fair look after.
 		if wasCardUp and not cardUp and hint.Text ~= "" then
