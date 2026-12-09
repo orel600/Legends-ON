@@ -2272,12 +2272,8 @@ function MageRune.assets(): { string }
 	for _, id in R.Tex do
 		table.insert(list, img(id))
 	end
-	for _, entry in R.Meshes do
-		table.insert(list, entry.Id)
-	end
-	for _, entry in R.Toon do
-		table.insert(list, entry.Id)
-	end
+	-- meshes are not preloaded here: loadMeshes() fetches them at init (a raw mesh id in PreloadAsync
+	-- only logs "Asset type does not match")
 	return list
 end
 
