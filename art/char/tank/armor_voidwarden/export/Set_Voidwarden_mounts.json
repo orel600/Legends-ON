@@ -1,0 +1,396 @@
+{
+ "set": "Voidwarden",
+ "version": "first pass (2.12.2026)",
+ "rig": "assets/char/warrior/char_warrior_rig.fbx",
+ "frame": "Roblox/FBX: Y up, front -Z, wearer-left -X, studs; rig space = warrior rig at rest, hips at 0,0,0",
+ "texture": "Set_Voidwarden_palette.png (one shared palette, one material per piece; the glow cell is the T3 trims - real glow = Neon / VFX at runtime)",
+ "mount_rule": "as the Tank Claude set (ArmorSetConfig): rigid per bone; pieces with cap_follow ride UpperTorso with the ArmorCapFollow rule, pivot = the UpperArm head",
+ "tiers": {
+  "1": [
+   "Back",
+   "Belt",
+   "Boots",
+   "Bracers",
+   "Chest",
+   "Cuisses",
+   "Faulds",
+   "Gorget",
+   "Greaves",
+   "Knees",
+   "Pauldrons",
+   "Tassets"
+  ],
+  "2": [
+   "Back",
+   "Belt",
+   "Boots",
+   "Bracers",
+   "Chest",
+   "Cuisses",
+   "Faulds",
+   "Gorget",
+   "Greaves",
+   "Knees",
+   "Pauldrons",
+   "Tassets"
+  ],
+  "3": [
+   "Back",
+   "Belt",
+   "Boots",
+   "Bracers",
+   "Chest",
+   "Cuisses",
+   "Faulds",
+   "Gorget",
+   "Greaves",
+   "Knees",
+   "Pauldrons",
+   "Tassets"
+  ]
+ },
+ "tris_cumulative": {
+  "1": 6490,
+  "2": 6490,
+  "3": 6490
+ },
+ "pieces": {
+  "Pauldron_L": {
+   "item": "Pauldrons",
+   "tier": 1,
+   "mount_bone": "UpperTorso",
+   "joint_bone": "LeftUpperArm",
+   "pivot_rig_roblox": [
+    -1.0357,
+    1.84,
+    -0.0
+   ],
+   "cap_follow": true,
+   "tris": 500
+  },
+  "Pauldron_R": {
+   "item": "Pauldrons",
+   "tier": 1,
+   "mount_bone": "UpperTorso",
+   "joint_bone": "RightUpperArm",
+   "pivot_rig_roblox": [
+    1.0357,
+    1.84,
+    -0.0
+   ],
+   "cap_follow": true,
+   "tris": 546
+  },
+  "Bracer_L": {
+   "item": "Bracers",
+   "tier": 1,
+   "mount_bone": "LeftLowerArm",
+   "joint_bone": "LeftLowerArm",
+   "pivot_rig_roblox": [
+    -1.6071,
+    0.7475,
+    0.0357
+   ],
+   "cap_follow": false,
+   "tris": 416
+  },
+  "Bracer_R": {
+   "item": "Bracers",
+   "tier": 1,
+   "mount_bone": "RightLowerArm",
+   "joint_bone": "RightLowerArm",
+   "pivot_rig_roblox": [
+    1.6071,
+    0.7475,
+    0.0357
+   ],
+   "cap_follow": false,
+   "tris": 416
+  },
+  "Tasset_L": {
+   "item": "Tassets",
+   "tier": 1,
+   "mount_bone": "LeftUpperLeg",
+   "joint_bone": "LeftUpperLeg",
+   "pivot_rig_roblox": [
+    -0.6071,
+    -0.0,
+    0.0
+   ],
+   "cap_follow": false,
+   "tris": 214
+  },
+  "Tasset_R": {
+   "item": "Tassets",
+   "tier": 1,
+   "mount_bone": "RightUpperLeg",
+   "joint_bone": "RightUpperLeg",
+   "pivot_rig_roblox": [
+    0.6071,
+    -0.0,
+    0.0
+   ],
+   "cap_follow": false,
+   "tris": 218
+  },
+  "Cuisse_L": {
+   "item": "Cuisses",
+   "tier": 1,
+   "mount_bone": "LeftUpperLeg",
+   "joint_bone": "LeftUpperLeg",
+   "pivot_rig_roblox": [
+    -0.6071,
+    -0.0,
+    0.0
+   ],
+   "cap_follow": false,
+   "tris": 280
+  },
+  "Cuisse_R": {
+   "item": "Cuisses",
+   "tier": 1,
+   "mount_bone": "RightUpperLeg",
+   "joint_bone": "RightUpperLeg",
+   "pivot_rig_roblox": [
+    0.6071,
+    -0.0,
+    0.0
+   ],
+   "cap_follow": false,
+   "tris": 298
+  },
+  "Knee_L": {
+   "item": "Knees",
+   "tier": 1,
+   "mount_bone": "LeftLowerLeg",
+   "joint_bone": "LeftLowerLeg",
+   "pivot_rig_roblox": [
+    -0.8571,
+    -1.15,
+    -0.0357
+   ],
+   "cap_follow": false,
+   "tris": 214
+  },
+  "Knee_R": {
+   "item": "Knees",
+   "tier": 1,
+   "mount_bone": "RightLowerLeg",
+   "joint_bone": "RightLowerLeg",
+   "pivot_rig_roblox": [
+    0.8571,
+    -1.15,
+    -0.0357
+   ],
+   "cap_follow": false,
+   "tris": 214
+  },
+  "Greave_L": {
+   "item": "Greaves",
+   "tier": 1,
+   "mount_bone": "LeftLowerLeg",
+   "joint_bone": "LeftLowerLeg",
+   "pivot_rig_roblox": [
+    -0.8571,
+    -1.15,
+    -0.0357
+   ],
+   "cap_follow": false,
+   "tris": 288
+  },
+  "Greave_R": {
+   "item": "Greaves",
+   "tier": 1,
+   "mount_bone": "RightLowerLeg",
+   "joint_bone": "RightLowerLeg",
+   "pivot_rig_roblox": [
+    0.8571,
+    -1.15,
+    -0.0357
+   ],
+   "cap_follow": false,
+   "tris": 288
+  },
+  "Boot_L": {
+   "item": "Boots",
+   "tier": 1,
+   "mount_bone": "LeftLowerLeg",
+   "joint_bone": "LeftLowerLeg",
+   "pivot_rig_roblox": [
+    -0.8571,
+    -1.15,
+    -0.0357
+   ],
+   "cap_follow": false,
+   "tris": 316
+  },
+  "Boot_R": {
+   "item": "Boots",
+   "tier": 1,
+   "mount_bone": "RightLowerLeg",
+   "joint_bone": "RightLowerLeg",
+   "pivot_rig_roblox": [
+    0.8571,
+    -1.15,
+    -0.0357
+   ],
+   "cap_follow": false,
+   "tris": 316
+  },
+  "Belt": {
+   "item": "Belt",
+   "tier": 1,
+   "mount_bone": "LowerTorso",
+   "joint_bone": "LowerTorso",
+   "pivot_rig_roblox": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "cap_follow": false,
+   "tris": 342
+  },
+  "Faulds": {
+   "item": "Faulds",
+   "tier": 1,
+   "mount_bone": "LowerTorso",
+   "joint_bone": "LowerTorso",
+   "pivot_rig_roblox": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "cap_follow": false,
+   "tris": 286
+  },
+  "Chest": {
+   "item": "Chest",
+   "tier": 1,
+   "mount_bone": "UpperTorso",
+   "joint_bone": "UpperTorso",
+   "pivot_rig_roblox": [
+    -0.0,
+    0.92,
+    -0.0
+   ],
+   "cap_follow": false,
+   "tris": 644
+  },
+  "Core": {
+   "item": "Chest",
+   "tier": 1,
+   "mount_bone": "UpperTorso",
+   "joint_bone": "UpperTorso",
+   "pivot_rig_roblox": [
+    -0.0,
+    0.92,
+    -0.0
+   ],
+   "cap_follow": false,
+   "tris": 8
+  },
+  "Back": {
+   "item": "Back",
+   "tier": 1,
+   "mount_bone": "UpperTorso",
+   "joint_bone": "UpperTorso",
+   "pivot_rig_roblox": [
+    -0.0,
+    0.92,
+    -0.0
+   ],
+   "cap_follow": false,
+   "tris": 362
+  },
+  "Gorget": {
+   "item": "Gorget",
+   "tier": 1,
+   "mount_bone": "UpperTorso",
+   "joint_bone": "UpperTorso",
+   "pivot_rig_roblox": [
+    -0.0,
+    0.92,
+    -0.0
+   ],
+   "cap_follow": false,
+   "tris": 324
+  }
+ },
+ "rig_bone_heads_roblox": {
+  "LowerTorso": [
+   -0.0,
+   0.0,
+   0.0
+  ],
+  "UpperTorso": [
+   -0.0,
+   0.92,
+   -0.0
+  ],
+  "Head": [
+   -0.0,
+   2.1275,
+   -0.0
+  ],
+  "LeftUpperArm": [
+   -1.0357,
+   1.84,
+   -0.0
+  ],
+  "LeftLowerArm": [
+   -1.6071,
+   0.7475,
+   0.0357
+  ],
+  "LeftHand": [
+   -1.75,
+   -0.115,
+   0.0
+  ],
+  "RightUpperArm": [
+   1.0357,
+   1.84,
+   -0.0
+  ],
+  "RightLowerArm": [
+   1.6071,
+   0.7475,
+   0.0357
+  ],
+  "RightHand": [
+   1.75,
+   -0.115,
+   0.0
+  ],
+  "LeftUpperLeg": [
+   -0.6071,
+   -0.0,
+   0.0
+  ],
+  "LeftLowerLeg": [
+   -0.8571,
+   -1.15,
+   -0.0357
+  ],
+  "LeftFoot": [
+   -0.9286,
+   -2.3288,
+   0.0357
+  ],
+  "RightUpperLeg": [
+   0.6071,
+   -0.0,
+   0.0
+  ],
+  "RightLowerLeg": [
+   0.8571,
+   -1.15,
+   -0.0357
+  ],
+  "RightFoot": [
+   0.9286,
+   -2.3288,
+   0.0357
+  ]
+ }
+}

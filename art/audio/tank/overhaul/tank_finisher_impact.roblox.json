@@ -1,0 +1,57 @@
+{
+  "name": "tank_finisher_impact",
+  "target_lufs": -17.0,
+  "files": [
+    {
+      "file": "tank_finisher_impact.ogg",
+      "sample_rate": 48000,
+      "channels": 1,
+      "length_s": 3.0,
+      "bytes": 35287,
+      "integrated_lufs": -16.98,
+      "true_peak_dbtp": -1.13,
+      "pre_roll_s": 0.035,
+      "source": "tank_finisher_impact.mp3",
+      "checks": [
+        {
+          "check": "48 kHz OGG",
+          "pass": true,
+          "detail": "48000 Hz"
+        },
+        {
+          "check": "under 20 MB",
+          "pass": true,
+          "detail": "0.04 MB"
+        },
+        {
+          "check": "7 minutes or less",
+          "pass": true,
+          "detail": "3.0 s"
+        },
+        {
+          "check": "true peak",
+          "pass": true,
+          "detail": "-1.13 dBTP (max -1.0)"
+        },
+        {
+          "check": "loudness for phones",
+          "pass": true,
+          "detail": "-16.98 LUFS (wanted -18 to -16)"
+        },
+        {
+          "check": "starts at the file start",
+          "pass": null,
+          "detail": "0.035 s of anticipation before the hit: start the sound that early (pre-roll)"
+        }
+      ]
+    }
+  ],
+  "module": "TankFinisherImpactSfx.luau",
+  "pre_roll_s": 0.035,
+  "next_steps": [
+    "Upload each .ogg in Creator Hub (Development Items > Audio) or Studio's Asset Manager.",
+    "Paste each asset id into TankFinisherImpactSfx.luau in place of rbxassetid://0.",
+    "Put the module in ReplicatedStorage and require it from a LocalScript.",
+    "Read references/roblox-delivery.md for the upload limits and the pre-roll."
+  ]
+}

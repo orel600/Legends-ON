@@ -1,0 +1,57 @@
+{
+  "name": "tank_earthbreaker_slam",
+  "target_lufs": -17.0,
+  "files": [
+    {
+      "file": "tank_earthbreaker_slam.ogg",
+      "sample_rate": 48000,
+      "channels": 1,
+      "length_s": 4.0,
+      "bytes": 37413,
+      "integrated_lufs": -16.97,
+      "true_peak_dbtp": -3.23,
+      "pre_roll_s": 0.0,
+      "source": "tank_earthbreaker_slam.mp3",
+      "checks": [
+        {
+          "check": "48 kHz OGG",
+          "pass": true,
+          "detail": "48000 Hz"
+        },
+        {
+          "check": "under 20 MB",
+          "pass": true,
+          "detail": "0.04 MB"
+        },
+        {
+          "check": "7 minutes or less",
+          "pass": true,
+          "detail": "4.0 s"
+        },
+        {
+          "check": "true peak",
+          "pass": true,
+          "detail": "-3.23 dBTP (max -1.0)"
+        },
+        {
+          "check": "loudness for phones",
+          "pass": true,
+          "detail": "-16.97 LUFS (wanted -18 to -16)"
+        },
+        {
+          "check": "starts at the file start",
+          "pass": true,
+          "detail": "the hit is the first thing in the file"
+        }
+      ]
+    }
+  ],
+  "module": "TankEarthbreakerSlamSfx.luau",
+  "pre_roll_s": 0.0,
+  "next_steps": [
+    "Upload each .ogg in Creator Hub (Development Items > Audio) or Studio's Asset Manager.",
+    "Paste each asset id into TankEarthbreakerSlamSfx.luau in place of rbxassetid://0.",
+    "Put the module in ReplicatedStorage and require it from a LocalScript.",
+    "Read references/roblox-delivery.md for the upload limits and the pre-roll."
+  ]
+}

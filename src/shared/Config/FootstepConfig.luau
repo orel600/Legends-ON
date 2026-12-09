@@ -110,6 +110,30 @@ local FootstepConfig = {
 			Steps = { { 0, 0.24 }, { 1.61, 0.4 }, { 2.21, 0.4 }, { 2.66, 0.3 } },
 		},
 	} :: { [string]: { File: string, Volume: number, Pitch: number?, Steps: { { number } } } },
+
+	-- Per class (the player's "Class" attribute): an extra layer on every step of that hero, on top of the
+	-- surface step (Tank overhaul, Orel 12-09: the Tank's steps must carry his weight). Region = the part of
+	-- the file to play (Start, Length); Armor = a plate-rattle take mixed in on some steps.
+	ClassLayers = {
+		Tank = {
+			File = "lo_tank_footstep", -- an armoured sabaton on stone, -17 LUFS (0.03 s to the hit)
+			Volume = 0.7, -- times the step volume (OwnVolume / OtherVolume)
+			Region = { 0, 0.6 },
+			Armor = { File = "lo_tank_armor_shift", Volume = 0.45, Region = { 0.3, 0.8 }, Chance = 0.3 },
+		},
+	} :: {
+		[string]: {
+			File: string,
+			Volume: number,
+			Region: { number },
+			Armor: {
+				File: string,
+				Volume: number,
+				Region: { number },
+				Chance: number,
+			}?,
+		},
+	},
 }
 
 return FootstepConfig

@@ -124,6 +124,10 @@ local CustomAudioIds = {
 	lo_steps_snow = 96352403820024,
 	lo_heartbeat = 84657995817343, -- low-HP heartbeat (DamageVignette)
 	lo_steps_ash = 74860665964736, -- also the grass steps (softer, lower)
+	-- Tank overhaul (Orel 12-09, ElevenLabs via Creative Claw, group LegendsOn; art/audio/tank/overhaul/).
+	-- The Tank's move layers are in TankFXConfig.Layers; these two are his step layer (FootstepConfig).
+	lo_tank_footstep = 96376296357109,
+	lo_tank_armor_shift = 111942191774208,
 } :: { [string]: number }
 
 local Ids = {}

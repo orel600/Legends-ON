@@ -1,0 +1,107 @@
+{
+ "duration": 0.7,
+ "fade_out": 0.25,
+ "layers": [
+  {
+   "name": "plate",
+   "role": "attack",
+   "at": 0.01,
+   "gain_db": -2,
+   "source": {
+    "gen": "sample",
+    "path": "kenney/impact_impactPlate_heavy_003.ogg",
+    "start": 0,
+    "channels": 1
+   },
+   "chain": [
+    {
+     "op": "pitch",
+     "st": 2
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "shift",
+   "role": "body",
+   "at": 0.03,
+   "gain_db": -2,
+   "source": {
+    "gen": "sample",
+    "path": "C:/Orel claude/tank-overhaul/sfx_v4/src/tank_armor_shift.mp3",
+    "start": 0.5,
+    "channels": 1,
+    "dur": 0.5
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.01,
+     "out": 0.2
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "void",
+   "role": "tail",
+   "at": 0.0,
+   "gain_db": -12,
+   "source": {
+    "gen": "sample",
+    "path": "C:/Orel claude/tank-overhaul/sfx_v4/src/acc_void.mp3",
+    "start": 0.2,
+    "channels": 1,
+    "dur": 0.5
+   },
+   "chain": [
+    {
+     "op": "reverse"
+    },
+    {
+     "op": "fade",
+     "in": 0.1,
+     "out": 0.45
+    }
+   ],
+   "recording_kind": "real"
+  }
+ ],
+ "name": "guard_drop",
+ "seed": 2,
+ "beats": [],
+ "variation": {
+  "time_ms": 8,
+  "gain_db": 2,
+  "pitch_st": 1.8
+ },
+ "buses": {
+  "sub": {
+   "mono": true,
+   "chain": [
+    {
+     "op": "lowpass",
+     "freq": 110,
+     "order": 4
+    }
+   ]
+  },
+  "main": {
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 35
+    }
+   ]
+  }
+ },
+ "master": {
+  "chain": [],
+  "target_lufs": -16,
+  "ceiling_db": -1.0,
+  "mono_lows_hz": 120,
+  "clip": true
+ }
+}

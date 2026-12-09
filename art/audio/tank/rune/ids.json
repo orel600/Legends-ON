@@ -1,0 +1,79 @@
+[
+ {
+  "file": "tank_rune_stamp.ogg",
+  "type": "Audio",
+  "assetId": "89666260781181",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "tank_rune_stamp_v2.ogg",
+  "type": "Audio",
+  "assetId": "123337505452062",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "tank_core_void.ogg",
+  "type": "Audio",
+  "assetId": "83256747728963",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "tank_dome_swell.ogg",
+  "type": "Audio",
+  "assetId": "109120288978507",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "tank_pillar_rise.ogg",
+  "type": "Audio",
+  "assetId": "92206649732039",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "tank_glyph_scatter.ogg",
+  "type": "Audio",
+  "assetId": "121995001579656",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "tank_invert_snap.ogg",
+  "type": "Audio",
+  "assetId": "82001285160584",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "tank_titan_lash.ogg",
+  "type": "Audio",
+  "assetId": "71792738723318",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "tank_titan_lash_v2.ogg",
+  "type": "Audio",
+  "assetId": "105827419602300",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "tank_guard_hum.ogg",
+  "type": "Audio",
+  "assetId": "138109384176887",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "tank_shield_hum.ogg",
+  "type": "Audio",
+  "assetId": "84637251683408",
+  "moderation": "Reviewing",
+  "done": true
+ }
+]
