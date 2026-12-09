@@ -323,6 +323,11 @@ local function applyGrade(cast: Cast, tau: number)
 	if not Cfg.Post.Enabled or lowQuality() then
 		return
 	end
+	-- Studio layer film only: another system soloed (MageRune's MageFXSolo) hides the grade
+	local solo = if RunService:IsStudio() then ReplicatedStorage:GetAttribute("MageFXSolo") else nil
+	if type(solo) == "string" and solo ~= "" and solo ~= "post" then
+		return
+	end
 	local at = cast.targetPoint or cast.casterStart
 	if not involvesLocal(cast) and not near(at, Cfg.Post.Range) then
 		return
