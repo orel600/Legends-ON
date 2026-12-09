@@ -27,6 +27,7 @@ local CreatureService = require(script.Parent.CreatureService)
 local ClassSkillService = require(script.Parent.ClassSkillService)
 local WaveConfig = require(ReplicatedStorage.Shared.Config.WaveConfig)
 local WaveDirector = require(script.Parent.WaveDirector)
+local ArcherFXHarness = require(script.Parent.ArcherFXHarness)
 local WarriorFXHarness = require(script.Parent.WarriorFXHarness)
 
 local Debug = CombatConfig.Debug
@@ -457,6 +458,8 @@ local function run(player: Player, text: string)
 		end
 	elseif command == "skill" then
 		ClassSkillService.debug(player, { table.unpack(args, 3) })
+	elseif command == "arfx" then
+		ArcherFXHarness.run(player, character, { table.unpack(args, 3) })
 	elseif command == "wfx" then
 		WarriorFXHarness.run(player, character, { table.unpack(args, 3) })
 	elseif command == "dummystop" then

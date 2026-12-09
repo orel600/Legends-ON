@@ -1,0 +1,72 @@
+{
+ "ar1-hit": {
+  "trim": 0.0,
+  "peak": 0.033,
+  "len": 1.095
+ },
+ "ar1-windup": {
+  "trim": 0.045,
+  "peak": 1.395,
+  "len": 1.556
+ },
+ "ar2-hit": {
+  "trim": 0.0,
+  "peak": 0.045,
+  "len": 1.536
+ },
+ "ar2-windup": {
+  "trim": 0.0,
+  "peak": 1.098,
+  "len": 1.28
+ },
+ "ar4-hit": {
+  "trim": 0.0,
+  "peak": 0.045,
+  "len": 1.735
+ },
+ "ar4-windup": {
+  "trim": 0.045,
+  "peak": 0.335,
+  "len": 2.456
+ },
+ "ar5-hit": {
+  "trim": 0.0,
+  "peak": 0.032,
+  "len": 1.6
+ },
+ "ar5-windup": {
+  "trim": 0.13,
+  "peak": 0.192,
+  "len": 1.089
+ },
+ "ar6-hit": {
+  "trim": 0.0,
+  "peak": 0.033,
+  "len": 1.038
+ },
+ "ar6-windup": {
+  "trim": 0.07,
+  "peak": 0.416,
+  "len": 0.549
+ },
+ "ar7-hit": {
+  "trim": 0.0,
+  "peak": 0.836,
+  "len": 2.0
+ },
+ "ar7-windup": {
+  "trim": 0.1,
+  "peak": 0.462,
+  "len": 0.721
+ },
+ "ar8-hit": {
+  "trim": 0.0,
+  "peak": 0.029,
+  "len": 2.16
+ },
+ "ar8-windup": {
+  "trim": 0.0,
+  "peak": 0.458,
+  "len": 3.0
+ }
+}

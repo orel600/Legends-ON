@@ -1,0 +1,417 @@
+{
+ "name": "ar4-hit",
+ "duration": 1.8,
+ "seed": 483,
+ "fade_out": 0.2,
+ "tags": [
+  "organic",
+  "realistic"
+ ],
+ "variation": {
+  "time_ms": 5,
+  "gain_db": 1.5,
+  "pitch_st": 0.8
+ },
+ "beats": [
+  {
+   "t": 0.02,
+   "name": "hit",
+   "hit": true
+  }
+ ],
+ "buses": {
+  "sub": {
+   "mono": true,
+   "chain": [
+    {
+     "op": "lowpass",
+     "freq": 110,
+     "order": 4
+    }
+   ]
+  },
+  "main": {
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 45
+    },
+    {
+     "op": "reverb",
+     "decay": 0.7,
+     "predelay_ms": 10,
+     "damp_hz": 9500,
+     "wet": 0.08,
+     "early": 0.7,
+     "lowcut_hz": 300
+    }
+   ]
+  }
+ },
+ "master": {
+  "chain": [],
+  "target_lufs": -15,
+  "ceiling_db": -1.0,
+  "mono_lows_hz": 120,
+  "clip": true
+ },
+ "layers": [
+  {
+   "name": "fence bursts: stone crash",
+   "role": "body",
+   "bus": "main",
+   "at": 0.0,
+   "gain_db": -3,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs711657.mp3",
+    "start": 0.0,
+    "dur": 1.4,
+    "pitch_st": -4
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.12
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "detonation: natural hit",
+   "role": "body",
+   "bus": "main",
+   "at": 0.02,
+   "gain_db": -7,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs701309.mp3",
+    "start": 0.0,
+    "dur": 1.3,
+    "pitch_st": -3
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.12
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "weight: recorded low hit",
+   "role": "body",
+   "bus": "sub",
+   "at": 0.01,
+   "gain_db": -5,
+   "source": {
+    "gen": "sample",
+    "path": "owner-impact/impact_big_01.wav",
+    "start": 0.0,
+    "dur": 1.0
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.12
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "arrow into the ground: stab",
+   "role": "body",
+   "bus": "main",
+   "at": 0.01,
+   "gain_db": -14,
+   "source": {
+    "gen": "sample",
+    "path": "owner-impact/impact_stab_01.wav",
+    "start": 0.0,
+    "dur": 0.2,
+    "pitch_st": -0.24331440947708383
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.12
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "ground: earth thud",
+   "role": "body",
+   "bus": "main",
+   "at": 0.015,
+   "gain_db": -20,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs646661.mp3",
+    "start": 0.0,
+    "dur": 0.25
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.12
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "arrow into the ground: stab 2",
+   "role": "body",
+   "bus": "main",
+   "at": 0.03,
+   "gain_db": -14,
+   "source": {
+    "gen": "sample",
+    "path": "owner-impact/impact_stab_02.wav",
+    "start": 0.0,
+    "dur": 0.2,
+    "pitch_st": -0.6404468708876738
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.12
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "ground: earth thud 2",
+   "role": "body",
+   "bus": "main",
+   "at": 0.035,
+   "gain_db": -20,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs646661.mp3",
+    "start": 0.0,
+    "dur": 0.25
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.12
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "arrow into the ground: stab 3",
+   "role": "body",
+   "bus": "main",
+   "at": 0.05,
+   "gain_db": -14,
+   "source": {
+    "gen": "sample",
+    "path": "owner-impact/impact_stab_03.wav",
+    "start": 0.0,
+    "dur": 0.2,
+    "pitch_st": -1.1006990094089528
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.12
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "ground: earth thud 3",
+   "role": "body",
+   "bus": "main",
+   "at": 0.055,
+   "gain_db": -20,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs646661.mp3",
+    "start": 0.0,
+    "dur": 0.25
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.12
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "arrow into the ground: stab 4",
+   "role": "body",
+   "bus": "main",
+   "at": 0.07,
+   "gain_db": -14,
+   "source": {
+    "gen": "sample",
+    "path": "owner-impact/impact_stab_04.wav",
+    "start": 0.0,
+    "dur": 0.2,
+    "pitch_st": 0.38313844456747326
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.12
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "ground: earth thud 4",
+   "role": "body",
+   "bus": "main",
+   "at": 0.075,
+   "gain_db": -20,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs646661.mp3",
+    "start": 0.0,
+    "dur": 0.25
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.12
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "arrow into the ground: stab 5",
+   "role": "body",
+   "bus": "main",
+   "at": 0.09,
+   "gain_db": -14,
+   "source": {
+    "gen": "sample",
+    "path": "owner-impact/impact_stab_01.wav",
+    "start": 0.0,
+    "dur": 0.2,
+    "pitch_st": 0.09698330118871379
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.12
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "ground: earth thud 5",
+   "role": "body",
+   "bus": "main",
+   "at": 0.095,
+   "gain_db": -20,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs646661.mp3",
+    "start": 0.0,
+    "dur": 0.25
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.12
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "debris: rubble",
+   "role": "debris",
+   "bus": "main",
+   "at": 0.1,
+   "gain_db": -11,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs691985.mp3",
+    "start": 0.0,
+    "dur": 1.4,
+    "channels": 2,
+    "pitch_st": -5
+   },
+   "chain": [
+    {
+     "op": "lowpass",
+     "freq": [
+      [
+       0,
+       14000
+      ],
+      [
+       0.25,
+       9000
+      ],
+      [
+       1.2,
+       5000
+      ]
+     ]
+    },
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.12
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "room tail",
+   "role": "body",
+   "bus": "main",
+   "at": 0.08,
+   "gain_db": -17,
+   "source": {
+    "gen": "sample",
+    "path": "owner-impact/impact_tail_01.wav",
+    "start": 0.0,
+    "dur": 1.2,
+    "channels": 2
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.12
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  }
+ ]
+}

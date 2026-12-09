@@ -355,7 +355,18 @@ type Burst = {
 	a: number?,
 }
 
+-- Studio-only layer solo for the vfx-designer layer grid (ReplicatedStorage attribute ArcherFXSolo =
+-- particles | sprites | beams | meshes | post): only that system draws. Never set in a live server.
+local solo: string? = nil
+local soloForce = false -- the arrows themselves stay in every pass (they are the hero's prop, not a layer)
+local function shown(kind: string): boolean
+	return solo == nil or solo == kind or (kind == "meshes" and soloForce)
+end
+
 local function emit(b: Burst, scale: number)
+	if not shown("particles") then
+		return
+	end
 	local n = math.floor(b.n * scale + 0.5)
 	local liveCap = if heroLayer then budgetLive else budgetLive * (1 - Cfg.Budget.Reserve)
 	if n <= 0 or liveParticles + n > liveCap then
@@ -412,7 +423,7 @@ end
 -- POST, LIGHT, CAMERA, HIT-STOP, SOUND --------------------------------------------------------------------------
 
 local function contrastPulse(at: Vector3, power: number)
-	if not near(at, Cfg.Post.Range) then
+	if not shown("post") or not near(at, Cfg.Post.Range) then
 		return
 	end
 	local cc = Instance.new("ColorCorrectionEffect")
@@ -431,7 +442,7 @@ local invertEffect: ColorCorrectionEffect? = nil
 local function invertFrames(at: Vector3, attacker: Model?, seconds: number)
 	local inv = Cfg.Toon.Invert
 	local me = Players.LocalPlayer.Character
-	if not near(at, Cfg.Post.Range) or (inv.OwnOnly and (me == nil or attacker ~= me)) then
+	if not shown("post") or not near(at, Cfg.Post.Range) or (inv.OwnOnly and (me == nil or attacker ~= me)) then
 		return
 	end
 	invertUntil = math.max(invertUntil, os.clock() + seconds)
@@ -459,7 +470,7 @@ end
 
 local function flashLight(at: Vector3, color: Color3, brightness: number, range: number, seconds: number)
 	local _, lights = quality()
-	if not lights or liveLights >= Cfg.Budget.Lights then
+	if not shown("post") or not lights or liveLights >= Cfg.Budget.Lights then
 		return
 	end
 	local holder = newPart(Color3.new(), false)
@@ -637,7 +648,7 @@ end
 
 -- place a volume: `cf` = the sample's pivot frame, `scale` = the sample's object scale, `a` = alpha
 local function setVol(v: Vol, cf: CFrame, scale: Vector3, a: number)
-	if a <= 0.01 then
+	if a <= 0.01 or not shown("meshes") then
 		hideVol(v)
 		return
 	end
@@ -845,7 +856,7 @@ local function toon(S: Scene, kind: string, cf: CFrame, scale: Vector3, a: numbe
 end
 
 local function beam(S: Scene, p0: Vector3, p1: Vector3, w: number, a: number, col: Color3?)
-	if a <= 0.01 then
+	if a <= 0.01 or not shown("beams") then
 		return
 	end
 	S.nBeams += 1
@@ -904,7 +915,7 @@ local function beam(S: Scene, p0: Vector3, p1: Vector3, w: number, a: number, co
 end
 
 local function sprite(S: Scene, texName: string, p: Vector3, size: number, a: number, col: Color3?)
-	if a <= 0.01 or size <= 0.01 then
+	if a <= 0.01 or size <= 0.01 or not shown("sprites") then
 		return
 	end
 	S.nSprites += 1
@@ -937,7 +948,7 @@ end
 
 -- a flat image on the ground (SurfaceGui): starsigil / hexsigil
 local function decal(S: Scene, texName: string, p: Vector3, R: number, a: number, rot: number)
-	if a <= 0.01 then
+	if a <= 0.01 or not shown("sprites") then
 		return
 	end
 	S.nDecals += 1
@@ -997,7 +1008,7 @@ local function trail(S: Scene, key: string, a: Vector3, b: Vector3, alpha: numbe
 	tr.a0.WorldPosition = a
 	tr.a1.WorldPosition = b
 	tr.trail.Transparency = NumberSequence.new(1 - math.clamp(alpha, 0, 1) * 0.9, 1)
-	tr.trail.Enabled = alpha > 0.01
+	tr.trail.Enabled = alpha > 0.01 and shown("beams")
 end
 
 -- a flat glowing ground ring (engine ring())
@@ -1043,7 +1054,9 @@ local function arrowAt(S: Scene, tail: Vector3, dir: Vector3, sc: number)
 	end
 	local s = sc * Cfg.ArrowScale
 	-- without the uploaded meshes, one thin shaft along the arrow stands in
+	soloForce = true
 	setVol(v, cf * CFrame.new(0, 0, 0.9 * s), Vector3.new(0.12, 0.12, 0.9) * s, 1)
+	soloForce = false
 end
 
 -- end of a frame: hide everything this frame did not draw
@@ -3075,6 +3088,14 @@ end
 function ArcherFX.start()
 	if not Cfg.Enabled then
 		return
+	end
+	if RunService:IsStudio() then
+		local function readSolo()
+			local v = ReplicatedStorage:GetAttribute("ArcherFXSolo")
+			solo = if type(v) == "string" and v ~= "" then v else nil
+		end
+		readSolo()
+		ReplicatedStorage:GetAttributeChangedSignal("ArcherFXSolo"):Connect(readSolo)
 	end
 	CharacterAnimator.onPhase(onPhase)
 	RunService:BindToRenderStep("ArcherFX", Enum.RenderPriority.Camera.Value + 2, function(dt: number)

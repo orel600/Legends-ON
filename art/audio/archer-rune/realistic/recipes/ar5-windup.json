@@ -1,0 +1,316 @@
+{
+ "name": "ar5-windup",
+ "duration": 1.22,
+ "seed": 693,
+ "fade_out": 0.2,
+ "tags": [
+  "organic",
+  "realistic"
+ ],
+ "variation": {
+  "time_ms": 5,
+  "gain_db": 1.5,
+  "pitch_st": 0.8
+ },
+ "beats": [],
+ "buses": {
+  "sub": {
+   "mono": true,
+   "chain": [
+    {
+     "op": "lowpass",
+     "freq": 110,
+     "order": 4
+    }
+   ]
+  },
+  "main": {
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 45
+    },
+    {
+     "op": "reverb",
+     "decay": 0.7,
+     "predelay_ms": 10,
+     "damp_hz": 9500,
+     "wet": 0.08,
+     "early": 0.7,
+     "lowcut_hz": 300
+    }
+   ]
+  }
+ },
+ "master": {
+  "chain": [],
+  "target_lufs": -15,
+  "ceiling_db": -1.0,
+  "mono_lows_hz": 120,
+  "clip": true
+ },
+ "layers": [
+  {
+   "name": "take-off: foot push",
+   "role": "body",
+   "bus": "main",
+   "at": 0.2,
+   "gain_db": -9,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs572459.mp3",
+    "start": 0.0,
+    "dur": 0.4
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.12
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "take-off: cloth flaps",
+   "role": "body",
+   "bus": "main",
+   "at": 0.22,
+   "gain_db": -13,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs844390.mp3",
+    "start": 0.5,
+    "dur": 0.55,
+    "channels": 2
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.12
+    }
+   ],
+   "recording_kind": "real"
+  },
+  {
+   "name": "leap: body through air",
+   "role": "body",
+   "bus": "main",
+   "at": 0.24,
+   "gain_db": -11,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs263595.mp3",
+    "start": 0.0,
+    "dur": 0.5
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.12
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "trap drops: leather",
+   "role": "body",
+   "bus": "main",
+   "at": 0.3,
+   "gain_db": -13,
+   "source": {
+    "gen": "sample",
+    "path": "kenney/rpg_dropLeather.ogg",
+    "start": 0.0,
+    "dur": 0.4
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.12
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "bow limbs bend: wood creak",
+   "role": "body",
+   "bus": "main",
+   "at": 0.34,
+   "gain_db": -14,
+   "source": {
+    "gen": "sample",
+    "path": "kenney/rpg_creak1.ogg",
+    "start": 0.0,
+    "dur": 0.5
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.12
+    }
+   ],
+   "recording_kind": "real"
+  },
+  {
+   "name": "grip tightens: leather",
+   "role": "body",
+   "bus": "main",
+   "at": 0.37,
+   "gain_db": -20,
+   "source": {
+    "gen": "sample",
+    "path": "kenney/rpg_handleSmallLeather.ogg",
+    "start": 0.0,
+    "dur": 0.3
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.12
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "string snaps: leather snap",
+   "role": "body",
+   "bus": "main",
+   "at": 0.48,
+   "gain_db": -6,
+   "source": {
+    "gen": "sample",
+    "path": "kenney/rpg_beltHandle2.ogg",
+    "start": 0.0,
+    "dur": 0.25
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.12
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "arrow leaves: fast swish",
+   "role": "body",
+   "bus": "main",
+   "at": 0.49,
+   "gain_db": -8,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs393811.mp3",
+    "start": 0.0,
+    "dur": 0.25
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.12
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "arrow lands: stab",
+   "role": "body",
+   "bus": "main",
+   "at": 0.62,
+   "gain_db": -8,
+   "source": {
+    "gen": "sample",
+    "path": "owner-impact/impact_stab_03.wav",
+    "start": 0.0,
+    "dur": 0.25
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.12
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "arrow bites: chop into wood",
+   "role": "body",
+   "bus": "main",
+   "at": 0.624,
+   "gain_db": -12,
+   "source": {
+    "gen": "sample",
+    "path": "kenney/rpg_chop.ogg",
+    "start": 0.0,
+    "dur": 0.35
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.12
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "lands: feet",
+   "role": "body",
+   "bus": "main",
+   "at": 0.78,
+   "gain_db": -7,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs646662.mp3",
+    "start": 0.0,
+    "dur": 0.6
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.12
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "lands: cloth settles",
+   "role": "body",
+   "bus": "main",
+   "at": 0.8,
+   "gain_db": -14,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs494791.mp3",
+    "start": 0.0,
+    "dur": 0.5
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.12
+    }
+   ],
+   "recording_kind": "real"
+  }
+ ]
+}

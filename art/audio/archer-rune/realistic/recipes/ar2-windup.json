@@ -1,0 +1,382 @@
+{
+ "name": "ar2-windup",
+ "duration": 1.28,
+ "seed": 675,
+ "fade_out": 0.2,
+ "tags": [
+  "organic",
+  "realistic"
+ ],
+ "variation": {
+  "time_ms": 5,
+  "gain_db": 1.5,
+  "pitch_st": 0.8
+ },
+ "beats": [],
+ "buses": {
+  "sub": {
+   "mono": true,
+   "chain": [
+    {
+     "op": "lowpass",
+     "freq": 110,
+     "order": 4
+    }
+   ]
+  },
+  "main": {
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 45
+    },
+    {
+     "op": "reverb",
+     "decay": 0.7,
+     "predelay_ms": 10,
+     "damp_hz": 9500,
+     "wet": 0.08,
+     "early": 0.7,
+     "lowcut_hz": 300
+    }
+   ]
+  }
+ },
+ "master": {
+  "chain": [],
+  "target_lufs": -15,
+  "ceiling_db": -1.0,
+  "mono_lows_hz": 120,
+  "clip": true
+ },
+ "layers": [
+  {
+   "name": "charge: limbs bend far",
+   "role": "body",
+   "bus": "main",
+   "at": 0.0,
+   "gain_db": -11,
+   "source": {
+    "gen": "sample",
+    "path": "kenney/rpg_creak2.ogg",
+    "start": 0.0,
+    "dur": 0.8
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.12
+    }
+   ],
+   "recording_kind": "real"
+  },
+  {
+   "name": "charge: grip",
+   "role": "body",
+   "bus": "main",
+   "at": 0.05,
+   "gain_db": -16,
+   "source": {
+    "gen": "sample",
+    "path": "kenney/rpg_handleSmallLeather.ogg",
+    "start": 0.0,
+    "dur": 0.3
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.12
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "charge: limbs strain",
+   "role": "body",
+   "bus": "main",
+   "at": 0.35,
+   "gain_db": -11,
+   "source": {
+    "gen": "sample",
+    "path": "kenney/rpg_creak1.ogg",
+    "start": 0.0,
+    "dur": 0.5,
+    "pitch_st": -2
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.12
+    }
+   ],
+   "recording_kind": "real"
+  },
+  {
+   "name": "charge: last strain",
+   "role": "body",
+   "bus": "main",
+   "at": 0.72,
+   "gain_db": -10,
+   "source": {
+    "gen": "sample",
+    "path": "kenney/rpg_creak3.ogg",
+    "start": 0.0,
+    "dur": 0.33,
+    "pitch_st": -3
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.12
+    }
+   ],
+   "recording_kind": "real"
+  },
+  {
+   "name": "charge: body sets",
+   "role": "body",
+   "bus": "main",
+   "at": 0.1,
+   "gain_db": -15,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs494791.mp3",
+    "start": 0.0,
+    "dur": 0.8
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.12
+    }
+   ],
+   "recording_kind": "real"
+  },
+  {
+   "name": "string snaps: leather snap",
+   "role": "body",
+   "bus": "main",
+   "at": 1.05,
+   "gain_db": -3,
+   "source": {
+    "gen": "sample",
+    "path": "kenney/rpg_beltHandle1.ogg",
+    "start": 0.0,
+    "dur": 0.25
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.12
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "arrow leaves: fast swish",
+   "role": "body",
+   "bus": "main",
+   "at": 1.06,
+   "gain_db": -5,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs393811.mp3",
+    "start": 0.0,
+    "dur": 0.25
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.12
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "heavy shot: stick swing",
+   "role": "body",
+   "bus": "main",
+   "at": 1.06,
+   "gain_db": -6,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs485277.mp3",
+    "start": 0.0,
+    "dur": 0.5
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.12
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "huge arrow tears the air",
+   "role": "body",
+   "bus": "main",
+   "at": 1.06,
+   "gain_db": -7,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs263595.mp3",
+    "start": 0.0,
+    "dur": 0.6
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.12
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "arrow lands: stab",
+   "role": "body",
+   "bus": "main",
+   "at": 1.12,
+   "gain_db": -7,
+   "source": {
+    "gen": "sample",
+    "path": "owner-impact/impact_stab_02.wav",
+    "start": 0.0,
+    "dur": 0.25
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.12
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "arrow bites: chop into wood",
+   "role": "body",
+   "bus": "main",
+   "at": 1.124,
+   "gain_db": -11,
+   "source": {
+    "gen": "sample",
+    "path": "kenney/rpg_chop.ogg",
+    "start": 0.0,
+    "dur": 0.35
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.12
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "body hit: recorded impact",
+   "role": "body",
+   "bus": "main",
+   "at": 1.14,
+   "gain_db": -11,
+   "source": {
+    "gen": "sample",
+    "path": "owner-combat/combat_heavy_10.wav",
+    "start": 0.0,
+    "dur": 0.6
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.12
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "arrow lands: stab 2",
+   "role": "body",
+   "bus": "main",
+   "at": 1.2,
+   "gain_db": -7,
+   "source": {
+    "gen": "sample",
+    "path": "owner-impact/impact_stab_03.wav",
+    "start": 0.0,
+    "dur": 0.25
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.12
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "arrow bites: chop into wood 2",
+   "role": "body",
+   "bus": "main",
+   "at": 1.204,
+   "gain_db": -11,
+   "source": {
+    "gen": "sample",
+    "path": "kenney/rpg_chop.ogg",
+    "start": 0.0,
+    "dur": 0.35
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.12
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "body hit: recorded impact 2",
+   "role": "body",
+   "bus": "main",
+   "at": 1.22,
+   "gain_db": -11,
+   "source": {
+    "gen": "sample",
+    "path": "owner-combat/combat_heavy_12.wav",
+    "start": 0.0,
+    "dur": 0.6
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.12
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  }
+ ]
+}

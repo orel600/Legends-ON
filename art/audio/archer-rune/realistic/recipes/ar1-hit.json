@@ -1,0 +1,259 @@
+{
+ "name": "ar1-hit",
+ "duration": 1.4,
+ "seed": 415,
+ "fade_out": 0.2,
+ "tags": [
+  "organic",
+  "realistic"
+ ],
+ "variation": {
+  "time_ms": 5,
+  "gain_db": 1.5,
+  "pitch_st": 0.8
+ },
+ "beats": [
+  {
+   "t": 0.02,
+   "name": "hit",
+   "hit": true
+  }
+ ],
+ "buses": {
+  "sub": {
+   "mono": true,
+   "chain": [
+    {
+     "op": "lowpass",
+     "freq": 110,
+     "order": 4
+    }
+   ]
+  },
+  "main": {
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 45
+    },
+    {
+     "op": "reverb",
+     "decay": 0.7,
+     "predelay_ms": 10,
+     "damp_hz": 9500,
+     "wet": 0.08,
+     "early": 0.7,
+     "lowcut_hz": 300
+    }
+   ]
+  }
+ },
+ "master": {
+  "chain": [],
+  "target_lufs": -15,
+  "ceiling_db": -1.0,
+  "mono_lows_hz": 120,
+  "clip": true
+ },
+ "layers": [
+  {
+   "name": "arrow lands: stab",
+   "role": "body",
+   "bus": "main",
+   "at": 0.0,
+   "gain_db": -4,
+   "source": {
+    "gen": "sample",
+    "path": "owner-impact/impact_stab_02.wav",
+    "start": 0.0,
+    "dur": 0.25
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.12
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "arrow bites: chop into wood",
+   "role": "body",
+   "bus": "main",
+   "at": 0.004,
+   "gain_db": -8,
+   "source": {
+    "gen": "sample",
+    "path": "kenney/rpg_chop.ogg",
+    "start": 0.0,
+    "dur": 0.35
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.12
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "arrow lands: stab 2",
+   "role": "body",
+   "bus": "main",
+   "at": 0.015,
+   "gain_db": -7,
+   "source": {
+    "gen": "sample",
+    "path": "owner-impact/impact_stab_04.wav",
+    "start": 0.0,
+    "dur": 0.25
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.12
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "arrow bites: chop into wood 2",
+   "role": "body",
+   "bus": "main",
+   "at": 0.019,
+   "gain_db": -11,
+   "source": {
+    "gen": "sample",
+    "path": "kenney/rpg_chop.ogg",
+    "start": 0.0,
+    "dur": 0.35
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.12
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "arrow lands: stab 3",
+   "role": "body",
+   "bus": "main",
+   "at": 0.03,
+   "gain_db": -5,
+   "source": {
+    "gen": "sample",
+    "path": "owner-impact/impact_stab_03.wav",
+    "start": 0.0,
+    "dur": 0.25
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.12
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "arrow bites: chop into wood 3",
+   "role": "body",
+   "bus": "main",
+   "at": 0.034,
+   "gain_db": -9,
+   "source": {
+    "gen": "sample",
+    "path": "kenney/rpg_chop.ogg",
+    "start": 0.0,
+    "dur": 0.35
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.12
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "body hit: recorded impact",
+   "role": "body",
+   "bus": "main",
+   "at": 0.02,
+   "gain_db": -6,
+   "source": {
+    "gen": "sample",
+    "path": "owner-combat/combat_heavy_13.wav",
+    "start": 0.0,
+    "dur": 0.6
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.12
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "weight: recorded low hit",
+   "role": "body",
+   "bus": "sub",
+   "at": 0.01,
+   "gain_db": -9,
+   "source": {
+    "gen": "sample",
+    "path": "owner-impact/impact_big_01.wav",
+    "start": 0.0,
+    "dur": 1.0
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.12
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "room tail",
+   "role": "body",
+   "bus": "main",
+   "at": 0.08,
+   "gain_db": -18,
+   "source": {
+    "gen": "sample",
+    "path": "owner-impact/impact_tail_01.wav",
+    "start": 0.0,
+    "dur": 1.0,
+    "channels": 2
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.12
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  }
+ ]
+}
