@@ -1000,9 +1000,15 @@ local function phase2Fits()
 	local amuletFits = fits(amulet, function(v)
 		return { Scale = 1, Offset = v }
 	end)
-	for _, key in { "ArmorChain", "ArmorPlate", "ArmorRobe", "ArmorScale", "ArmorVest" } do
+	for _, key in { "ArmorChain", "ArmorPlate", "ArmorRobe", "ArmorVest" } do
 		(GearConfig.WornLooks[key] :: any).ClassFits = armorFits
 	end
+	-- Scale armor is the bulkiest shell: on the slim Mage it read as a barrel (Nir, 6.12). Only the Mage
+	-- gets a smaller, narrower fit; the other classes keep the shared numbers. Starting guess, Asta tunes.
+	local scaleFits = table.clone(armorFits)
+	scaleFits.Mage = { Scale = 2.15 / 2.8, ScaleX = 0.9, Offset = V(0, 0.4, 0) }
+	local scaleLook: any = GearConfig.WornLooks.ArmorScale
+	scaleLook.ClassFits = scaleFits
 	for _, key in { "CapeFeather", "CapeFur" } do
 		local look: any = GearConfig.WornLooks[key]
 		look.ClassFits = wideBack
