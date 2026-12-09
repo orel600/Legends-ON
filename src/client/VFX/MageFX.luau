@@ -85,6 +85,7 @@ export type Cast = {
 	rootStarted: boolean,
 	bodyOff: boolean, -- interrupted after the strike: no more body motion or hiding
 	quiet: boolean, -- a look (addLook) took the cast: no sheets, no sounds
+	standing: boolean?, -- a wall cast that a newer cast pushed aside: it keeps drawing its wall, body left alone
 	done: boolean,
 }
 
@@ -94,6 +95,8 @@ type Pending = { actionId: string, track: AnimationTrack, at: number }
 
 local folder: Folder? = nil
 local casts: { [Model]: Cast } = {}
+-- a caster's wall keeps its picture after she casts something else: the wall cast moves here and plays on
+local standing: { [Model]: Cast } = {}
 local stateHooked: { [Model]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local pendingPhase: { [Model]: Pending } = setmetatable({}, { __mode = "k" }) :: any
 local markerAction: { [AnimationTrack]: string } = setmetatable({}, { __mode = "k" }) :: any
@@ -623,10 +626,15 @@ local function finish(cast: Cast, why: string?)
 	if wall and wall.Parent then
 		wall.LocalTransparencyModifier = 0 -- its picture is gone: the plain slab shows again
 	end
-	resetBody(cast)
-	setHidden(cast, false)
+	if not cast.standing then
+		resetBody(cast)
+		setHidden(cast, false)
+	end
 	if casts[cast.caster] == cast then
 		casts[cast.caster] = nil
+	end
+	if standing[cast.caster] == cast then
+		standing[cast.caster] = nil
 	end
 end
 
@@ -702,14 +710,23 @@ local function step(cast: Cast, dt: number)
 
 	applyMotion(cast, tau)
 	local row = motionRow(cast, tau)
-	if #cast.ghostParts > 0 and row and row[10] > 0.001 and now >= cast.ghostAt and not lowQuality() then
+	if
+		#cast.ghostParts > 0
+		and not cast.standing
+		and row
+		and row[10] > 0.001
+		and now >= cast.ghostAt
+		and not lowQuality()
+	then
 		cast.ghostAt = now + Cfg.Ghosts.Spacing
 		ghost(cast, row[10])
 	end
 	if cast.quiet then
 		return
 	end
-	local casterAt = if move.CasterFixed then cast.casterStart else (feetOf(cast.caster) or cast.casterStart)
+	local casterAt = if move.CasterFixed or cast.standing
+		then cast.casterStart
+		else (feetOf(cast.caster) or cast.casterStart)
 	local anchors = Cfg.Rune.Anchors[cast.key]
 	MageRune.frame(
 		cast,
@@ -730,7 +747,23 @@ end
 local function begin(caster: Model, actionId: string, move: Move, aim: Vector3?, target: Model?): Cast?
 	local old = casts[caster]
 	if old then
-		finish(old, "next cast")
+		local wall = old.wall
+		if wall and wall.Parent and old.move.Hold and old.tau >= old.move.Sync and not old.quiet then
+			-- the wall still stands: it keeps its picture (else the plain neon slab would show) while she casts
+			local prev = standing[caster]
+			if prev then
+				finish(prev, "wall replaced")
+			end
+			resetBody(old)
+			setHidden(old, false)
+			old.standing = true
+			old.bodyOff = true
+			old.bodyClip = nil
+			casts[caster] = nil
+			standing[caster] = old
+		else
+			finish(old, "next cast")
+		end
 	end
 	local data = Data[move.Key]
 	local root = rootOf(caster)
@@ -1005,11 +1038,13 @@ function MageFX.start()
 	end)
 	RunService:BindToRenderStep("MageFX", Enum.RenderPriority.Camera.Value + 2, function(dt: number)
 		gradeWanted = false
-		for _, cast in casts do
-			if not cast.caster.Parent then
-				finish(cast)
-			else
-				step(cast, dt)
+		for _, list in { casts, standing } do
+			for _, cast in list do
+				if not cast.caster.Parent then
+					finish(cast)
+				else
+					step(cast, dt)
+				end
 			end
 		end
 		if not gradeWanted and grade and grade.Enabled then
