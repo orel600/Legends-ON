@@ -763,28 +763,29 @@ local WarriorFXConfig = {
 		Cry = {} :: { string }, -- (the old path's Battle Cry key; the pick plays WRoar + WShock waves)
 		-- sfx-designer layers for the pick's beats that had no take (LegendsOn group audio, CC0 recordings +
 		-- the skill's presets: art/char/warrior/vfx/sfx/sounds.md). One per visual layer: see Rune.Beats.
-		-- the realistic rebuild (12-09): one mastered sound per beat, 3 variations each, LegendsOn group audio
-		WRHitSmall = { "rbxassetid://116671629304339", "rbxassetid://73106885984590", "rbxassetid://134454585960159" }, -- w2-hit-small
-		WRHitBig = { "rbxassetid://83214829755126", "rbxassetid://113438385514500", "rbxassetid://120529019384757" }, -- w2-hit-big
-		WRCharge = { "rbxassetid://83388480917573", "rbxassetid://96197170552767", "rbxassetid://113760793795167" }, -- w3-charge
-		WRDrag = { "rbxassetid://76330158096520", "rbxassetid://90065682930415", "rbxassetid://123199169029844" }, -- w3-drag
-		WRSpin = { "rbxassetid://86696771685913", "rbxassetid://101738235094207", "rbxassetid://80721969061122" }, -- w3-release
-		WRWhirl = { "rbxassetid://137384247633670", "rbxassetid://73951154941049", "rbxassetid://126060060568403" }, -- w-whirl
+		-- the realistic rebuild v3 (12-09): real recordings only (no synth whoosh, riser, aura, snap or gravel), one mastered
+		-- sound per beat, 3 variations each, LegendsOn group audio (art/audio/warrior-rune/realistic)
+		WRHitSmall = { "rbxassetid://73285239378182", "rbxassetid://97035930876233", "rbxassetid://91228677447749" }, -- w2-hit-small (realistic v3)
+		WRHitBig = { "rbxassetid://81866892718946", "rbxassetid://109651885067914", "rbxassetid://82908774886450" }, -- w2-hit-big (realistic v3)
+		WRCharge = { "rbxassetid://91385690501404", "rbxassetid://130699851217038", "rbxassetid://89078599204561" }, -- w3-charge (realistic v3)
+		WRDrag = { "rbxassetid://71243647693365", "rbxassetid://90577439996260", "rbxassetid://114825211964294" }, -- w3-drag (realistic v3)
+		WRSpin = { "rbxassetid://116814186808262", "rbxassetid://101472691174997", "rbxassetid://96595500473248" }, -- w3-release (realistic v3)
+		WRWhirl = { "rbxassetid://100924162409896", "rbxassetid://96733277689766", "rbxassetid://83455859993634" }, -- w-whirl (realistic v3)
 		WRLungeWindup = {
-			"rbxassetid://137200425077297",
-			"rbxassetid://130165108611493",
-			"rbxassetid://90690708125561",
-		}, -- w4-windup
-		WRLunge = { "rbxassetid://92816339708130", "rbxassetid://131825782584897", "rbxassetid://77996893625201" }, -- w4-strike
-		WRStars = { "rbxassetid://138844541838307", "rbxassetid://84145442008824", "rbxassetid://118281227943694" }, -- w4-stars
-		WRCut = { "rbxassetid://92532571469956", "rbxassetid://117675482674889", "rbxassetid://120100568101119" }, -- w-cut
-		WRGuard = { "rbxassetid://113295788346550", "rbxassetid://87353995867676", "rbxassetid://136703520234197" }, -- w5-guard
-		WRBlocked = { "rbxassetid://74351408421342", "rbxassetid://88336079116646", "rbxassetid://118897339871216" }, -- w5-blocked
-		WRParry = { "rbxassetid://93156825873560", "rbxassetid://93111075160118", "rbxassetid://120274622119371" }, -- w6-parry
-		WRCryWindup = { "rbxassetid://72695037226380", "rbxassetid://72779266264943", "rbxassetid://76495864625936" }, -- w-cry-windup
-		WRCry = { "rbxassetid://80126236847217", "rbxassetid://123769504279003", "rbxassetid://80536276880855" }, -- w-cry
-		WRSkyWindup = { "rbxassetid://135116594767725", "rbxassetid://127366466567780", "rbxassetid://137648496238751" }, -- w-sky-windup
-		WRSkyLand = { "rbxassetid://88046233366648", "rbxassetid://137161919664367", "rbxassetid://81863729307794" }, -- w-sky-land
+			"rbxassetid://99125243123465",
+			"rbxassetid://113628362553007",
+			"rbxassetid://130801832374162",
+		}, -- w4-windup (realistic v3)
+		WRLunge = { "rbxassetid://87636928857590", "rbxassetid://140358598781912", "rbxassetid://101238423598411" }, -- w4-strike (realistic v3)
+		WRStars = { "rbxassetid://107366951177848", "rbxassetid://126889465456731", "rbxassetid://114617324863218" }, -- w4-stars (realistic v3)
+		WRCut = { "rbxassetid://129119921694272", "rbxassetid://138617614196213", "rbxassetid://106710370330769" }, -- w-cut (realistic v3)
+		WRGuard = { "rbxassetid://92318915878571", "rbxassetid://109159011455923", "rbxassetid://74337631229133" }, -- w5-guard (realistic v3)
+		WRBlocked = { "rbxassetid://114297917601342", "rbxassetid://83769102130643", "rbxassetid://98513422211347" }, -- w5-blocked (realistic v3)
+		WRParry = { "rbxassetid://83813429300797", "rbxassetid://140665860485606", "rbxassetid://70869166605881" }, -- w6-parry (realistic v3)
+		WRCryWindup = { "rbxassetid://94856592707621", "rbxassetid://87955601159026", "rbxassetid://128892440967796" }, -- w-cry-windup (realistic v3)
+		WRCry = { "rbxassetid://84372926039433", "rbxassetid://131900358252312", "rbxassetid://120531296356945" }, -- w-cry (realistic v3)
+		WRSkyWindup = { "rbxassetid://132149157450668", "rbxassetid://94828158578675", "rbxassetid://70966671605372" }, -- w-sky-windup (realistic v3)
+		WRSkyLand = { "rbxassetid://96146588688201", "rbxassetid://84986834660397", "rbxassetid://110494325793248" }, -- w-sky-land (realistic v3)
 		WRoar = { "rbxassetid://123751432794232" }, -- Cry roar wave (CC0 roar, distorted, recorded chest sub)
 		WShock = { "rbxassetid://92902766551815" }, -- rings / pring / toon crown (bass-impact)
 		WSnap = { "rbxassetid://113805823517923" }, -- crunch snap + invert frames (combat-crack)

@@ -1,0 +1,152 @@
+{
+ "name": "w4-stars",
+ "duration": 1.0,
+ "seed": 21,
+ "fade_out": 0.3,
+ "tags": [],
+ "variation": {
+  "time_ms": 5,
+  "gain_db": 1.5,
+  "pitch_st": 0.9
+ },
+ "beats": [],
+ "buses": {
+  "sub": {
+   "mono": true,
+   "chain": [
+    {
+     "op": "lowpass",
+     "freq": 110,
+     "order": 4
+    }
+   ]
+  },
+  "main": {
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 38
+    },
+    {
+     "op": "reverb",
+     "decay": 0.6,
+     "predelay_ms": 8,
+     "damp_hz": 9000,
+     "wet": 0.1,
+     "early": 0.7,
+     "lowcut_hz": 250
+    }
+   ]
+  },
+  "magic": {
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 250
+    },
+    {
+     "op": "gain",
+     "db": -2
+    }
+   ]
+  }
+ },
+ "master": {
+  "chain": [
+   {
+    "op": "highpass",
+    "freq": 250
+   }
+  ],
+  "target_lufs": -20,
+  "ceiling_db": -1.0,
+  "mono_lows_hz": 400,
+  "clip": true
+ },
+ "layers": [
+  {
+   "name": "stun stars (struck-helmet ring)",
+   "role": "body",
+   "bus": "main",
+   "at": 0.0,
+   "gain_db": -6,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs326795.mp3",
+    "start": 0,
+    "dur": 0.9
+   },
+   "chain": [
+    {
+     "op": "trim",
+     "start": 0.02,
+     "dur": 0.8
+    },
+    {
+     "op": "highpass",
+     "freq": 800
+    },
+    {
+     "op": "tremolo",
+     "rate_hz": 6,
+     "depth": 0.5
+    },
+    {
+     "op": "fade",
+     "in": 0.04,
+     "out": 0.5
+    },
+    {
+     "op": "fade",
+     "in": 0.001,
+     "out": 0.25
+    }
+   ],
+   "recording_kind": "real"
+  },
+  {
+   "name": "stun stars (orbit tings)",
+   "role": "body",
+   "bus": "main",
+   "at": [
+    0.05,
+    0.25,
+    0.45
+   ],
+   "gain_db": -10,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs439540.mp3",
+    "start": 0.1,
+    "dur": 0.4
+   },
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 700
+    },
+    {
+     "op": "fade",
+     "in": 0.001,
+     "out": 0.25
+    }
+   ],
+   "recording_kind": "real",
+   "copy_pan": [
+    -0.6,
+    0.0,
+    0.6
+   ],
+   "copy_gain_db": [
+    0,
+    -2,
+    -4
+   ],
+   "copy_pitch": [
+    3,
+    5,
+    7
+   ]
+  }
+ ]
+}

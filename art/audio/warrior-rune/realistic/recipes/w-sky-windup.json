@@ -1,0 +1,245 @@
+{
+ "name": "w-sky-windup",
+ "duration": 0.75,
+ "seed": 21,
+ "fade_out": 0.05,
+ "tags": [
+  "organic",
+  "big"
+ ],
+ "variation": {
+  "time_ms": 5,
+  "gain_db": 1.5,
+  "pitch_st": 0.9
+ },
+ "beats": [
+  {
+   "t": 0.0,
+   "name": "takeoff",
+   "hit": true
+  }
+ ],
+ "buses": {
+  "sub": {
+   "mono": true,
+   "chain": [
+    {
+     "op": "lowpass",
+     "freq": 110,
+     "order": 4
+    }
+   ]
+  },
+  "main": {
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 38
+    },
+    {
+     "op": "reverb",
+     "decay": 0.6,
+     "predelay_ms": 8,
+     "damp_hz": 9000,
+     "wet": 0.1,
+     "early": 0.7,
+     "lowcut_hz": 250
+    }
+   ]
+  },
+  "magic": {
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 250
+    },
+    {
+     "op": "gain",
+     "db": -2
+    }
+   ]
+  }
+ },
+ "master": {
+  "chain": [],
+  "target_lufs": -15,
+  "ceiling_db": -1.0,
+  "mono_lows_hz": 120,
+  "clip": true
+ },
+ "layers": [
+  {
+   "name": "takeoff: legs drive off (boots)",
+   "role": "attack",
+   "bus": "main",
+   "at": 0.0,
+   "gain_db": -2,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs517136.mp3",
+    "start": 0,
+    "dur": 0.54
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.001,
+     "out": 0.25
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "takeoff: armour + body lift",
+   "role": "body",
+   "bus": "main",
+   "at": 0.0,
+   "gain_db": -7,
+   "source": {
+    "gen": "sample",
+    "path": "kenney/impact_impactMetal_heavy_002.ogg",
+    "start": 0.0
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.001,
+     "out": 0.25
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "takeoff: air",
+   "role": "body",
+   "bus": "main",
+   "at": 0.02,
+   "gain_db": -5,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs475133.mp3",
+    "start": 0,
+    "dur": 0.85
+   },
+   "chain": [
+    {
+     "op": "pitch",
+     "st": -5
+    },
+    {
+     "op": "fade",
+     "in": 0.001,
+     "out": 0.25
+    }
+   ],
+   "recording_kind": "real"
+  },
+  {
+   "name": "takeoff smoke: grit kicked up",
+   "role": "body",
+   "bus": "main",
+   "at": 0.05,
+   "gain_db": -12,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs691985.mp3",
+    "start": 0,
+    "dur": 2.0
+   },
+   "chain": [
+    {
+     "op": "trim",
+     "start": 0.0,
+     "dur": 0.4
+    },
+    {
+     "op": "pitch",
+     "st": -4
+    },
+    {
+     "op": "highshelf",
+     "freq": 4000,
+     "db": -6
+    },
+    {
+     "op": "fade",
+     "in": 0,
+     "out": 0.25
+    },
+    {
+     "op": "fade",
+     "in": 0.001,
+     "out": 0.25
+    }
+   ],
+   "recording_kind": "real"
+  },
+  {
+   "name": "blade of light: blade raised overhead (steel)",
+   "role": "body",
+   "bus": "main",
+   "at": 0.21,
+   "gain_db": -12,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs530075.mp3",
+    "start": 0.2,
+    "dur": 0.32
+   },
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 300
+    },
+    {
+     "op": "fade",
+     "in": 0.05,
+     "out": 0.2
+    },
+    {
+     "op": "fade",
+     "in": 0.001,
+     "out": 0.25
+    }
+   ],
+   "recording_kind": "real"
+  },
+  {
+   "name": "blade of light (rising)",
+   "role": "body",
+   "bus": "magic",
+   "at": 0.21,
+   "gain_db": -14,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs222521.mp3",
+    "start": 0.3,
+    "dur": 1.2
+   },
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 300
+    },
+    {
+     "op": "trim",
+     "start": 0,
+     "dur": 0.45
+    },
+    {
+     "op": "fade",
+     "in": 0.01,
+     "out": 0.27
+    },
+    {
+     "op": "fade",
+     "in": 0.001,
+     "out": 0.25
+    }
+   ],
+   "recording_kind": "real"
+  }
+ ]
+}
