@@ -130,7 +130,7 @@ local TankFXConfig = {
 		GlowBrightness = 1.6, -- self-lit floor and ring layers (SurfaceGui Brightness)
 		SparkBrightness = 3,
 		LightBrightness = 1.2, -- small PointLights only (a big one washed the sand pink)
-		FlashBrightness = 4,
+		FlashBrightness = 12, -- contact flashes live 2-4 frames (skill ink recipe: 12-20)
 		SeamCool = 0.55, -- how long a crack's lit seam takes to cool to nothing
 		Gravity = 70, -- debris
 		TrailLife = 0.16,
@@ -142,7 +142,29 @@ local TankFXConfig = {
 			Sparks = 81263533908084, -- 4x4 spark streaks (random frame)
 			HitSpark = 125405481922471, -- 4x4 hit spark over its life
 			DustSheet = 102484834894444, -- 4x4 dust burst
+			-- v3 (full vfx-designer pass, art/char/tank/vfx/move-sheets.md): library pieces, LegendsOn group
+			ShockSheet = 114132763943767, -- explosions/shockwave_sheet 4x4: a broken ring growing and thinning
+			Stars = 98911812133037, -- hits/impact_stars 2x2 random
+			InkSmoke = 140410704998410, -- dark/dark_smoke_sheet 4x4
+			Tendrils = 88818140561463, -- dark/tendrils 2x2 random
+			Rift = 105545610202423, -- dark/rift (parry tear)
+			VoidOrb = 131721061884909, -- dark/void_orb (shield swirl)
+			VoidCore = 76216147424885, -- dark/void_core (darkness as alpha, under a slam)
+			Crater = 131819716909518, -- hits/crater (darkness as alpha, Titan)
+			Embers = 108218327949242, -- particles/embers 4x4 random
+			Glints = 115926441913383, -- particles/glints 2x2 random
+			Motes = 106814693401479, -- particles/motes 2x2 random
+			Rubble = 135829535802393, -- earth/rubble 4x4 random (shaded chips)
+			Trail = 134592400476877, -- hits/trail_a strip (rod trails)
+			Runes = 132460265297214, -- arcane/circle_runes (guard, Bulwark)
+			Burst = 135119097991964, -- explosions/explosion_magic_sheet 4x4 (Titan)
+			DustBlast = 117104505129268, -- explosions/explosion_dust_sheet 4x4 (Titan)
+			GroundDust = 139402665326150, -- smoke/ground_dust_sheet 4x4 (Quake)
 		},
+		-- the two A/B layers (vfx-designer: where two systems make one layer, Orel picks):
+		-- Ring "Flipbook" = shockwave_sheet lying flat (particles), "Decal" = drawn ring decal + Tween
+		-- Flash "Spark" = hitspark flipbook, "Stars" = impact stars, "Both" = the ink-fire recipe (both, stars first)
+		Choice = { Ring = "Flipbook", Flash = "Both" },
 		-- per move: Radius (studs), Power (grade + light), counts. Sizes only: no timing or damage here.
 		Moves = {
 			Finisher = { Radius = 3.2, Power = 0.7, Rocks = 6, RockHeight = 0.8, Debris = 6, Dust = 7, Sparks = 8 },
@@ -169,6 +191,8 @@ local TankFXConfig = {
 				Dust = 14,
 				Sparks = 18,
 				Flash = 6,
+				Crater = true,
+				Burst = true,
 			},
 			Quake = { -- waves: fast, fast, pause, the big one
 				Power = 1,

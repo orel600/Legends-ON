@@ -10,8 +10,10 @@
 --   5. Post + light              a short grade punch (no Bloom), one small PointLight per moment
 -- Look rules (vfx-designer modern-look): thin and sharp, a black twin behind every bright layer, colour
 -- only on small hot things, the floor stays dark, no white blowout. Ground layers lie flat on the floor.
--- Numbers: TankFXConfig.Void. Art: LegendsOn group images (tank-overhaul/vfx_v2, sources in
--- assets/vfx/tank_void/README.md). Client only, cosmetic; nothing here touches damage or timing.
+-- v3 (12-09, the full vfx-designer workflow): every move follows its sheet in
+-- art/char/tank/vfx/move-sheets.md, with the skill's ink recipe (born white-cyan, void purple, dies black ink;
+-- an ink twin behind each bright burst; flat rings as flipbooks on the ground) and its painted library pieces.
+-- Numbers: TankFXConfig.Void. Art: LegendsOn group images (tank-overhaul/vfx_v2 + vfx_v3). Client only, cosmetic; nothing here touches damage or timing.
 
 local Debris = game:GetService("Debris")
 local Lighting = game:GetService("Lighting")
@@ -208,12 +210,33 @@ local function flash(at: Vector3, size: number)
 	ink.light = 0
 	ink.z = -0.5
 	emit(cf, ink)
-	local hot = table.clone(common) :: any
-	hot.color = color(V.Rim, V.Main)
-	hot.size = seq(0, size * 0.4, 0.1, size, 1, size * 1.05)
-	hot.light = 1
-	hot.bright = V.FlashBrightness
-	emit(cf, hot)
+	local mode = V.Choice.Flash
+	if mode ~= "Stars" then
+		local hot = table.clone(common) :: any
+		hot.color = color(V.Rim, V.Main)
+		hot.size = seq(0, size * 0.4, 0.1, size, 1, size * 1.05)
+		hot.light = 1
+		hot.bright = V.FlashBrightness
+		emit(cf, hot)
+	end
+	if mode ~= "Spark" then
+		-- 1-2 impact stars, born white-cyan for 2-4 frames (the skill's contact flash)
+		emit(cf, {
+			count = if mode == "Stars" then 2 else 1,
+			tex = img(V.Tex.Stars),
+			grid = Enum.ParticleFlipbookLayout.Grid2x2,
+			mode = Enum.ParticleFlipbookMode.Random,
+			randomFrame = true,
+			color = color(Color3.new(1, 1, 1), V.Rim, V.Main),
+			size = seq(0, 0, 0.15, size * 1.1, 1, size * 0.6),
+			trans = seq(0, 0, 0.6, 0.1, 1, 1),
+			life = NumberRange.new(0.07, 0.11),
+			speed = NumberRange.new(0),
+			light = 1,
+			bright = V.FlashBrightness,
+			z = 0.5,
+		})
+	end
 end
 
 -- low dust rolling out along the floor (painted 4x4 dust sheet, lit by the world: it never glows)
@@ -297,6 +320,28 @@ end
 
 -- a thin broken shock ring racing out flat on the floor, with an ink twin a beat behind it
 local function shock(floor: Vector3, from: number, to: number, seconds: number)
+	if V.Choice.Ring == "Flipbook" then
+		-- A: the painted shockwave sheet lying flat (VelocityPerpendicular to an upward emission), ink twin under it
+		for k, layer in { { V.Black, 1.08, 0, -0.5 }, { V.Rim, 1, 1, 0 } } do
+			emit(CFrame.new(floor + Vector3.yAxis * (0.12 + k * 0.02)), {
+				count = 1,
+				tex = img(V.Tex.ShockSheet),
+				grid = Enum.ParticleFlipbookLayout.Grid4x4,
+				fps = 16 / seconds,
+				color = if k == 1 then color(V.Black) else color(Color3.new(1, 1, 1), V.Rim, V.Main),
+				size = seq(0, to * 2 * (layer[2] :: number), 1, to * 2 * (layer[2] :: number)),
+				trans = seq(0, if k == 1 then 0.35 else 0, 1, 1),
+				life = NumberRange.new(seconds),
+				speed = NumberRange.new(0.01),
+				spread = 0,
+				light = layer[3] :: number,
+				bright = if k == 2 then V.GlowBrightness * 2 else 1,
+				z = layer[4] :: number,
+				orient = Enum.ParticleOrientation.VelocityPerpendicular,
+			})
+		end
+		return
+	end
 	local turn = r(0, math.pi * 2)
 	local ring, ringImg = decal(floor, from * 2, img(pick(V.Tex.Rings)), V.Rim, true, turn)
 	tween(ring, seconds, { Size = Vector3.new(to * 2, 0.02, to * 2) }, Enum.EasingStyle.Quint)
@@ -342,6 +387,87 @@ local function wall(at: Vector3, dir: Vector3, from: number, to: number, seconds
 	end
 	tween(p, seconds, { Size = Vector3.new(to * 2, to * 2, 0.02) }, Enum.EasingStyle.Quint)
 	Debris:AddItem(p, seconds + 0.1)
+end
+
+-- the void core: a dark wispy disc that darkens the floor under a slam, then shrinks away
+local function voidCore(floor: Vector3, size: number, hold: number)
+	local p, label = decal(floor, size * 0.3, img(V.Tex.VoidCore), V.Black, false, r(0, math.pi * 2))
+	label.ImageTransparency = 0.15
+	tween(p, 0.08, { Size = Vector3.new(size, 0.02, size) }, Enum.EasingStyle.Quint)
+	task.delay(hold, function()
+		tween(
+			p,
+			0.5,
+			{ Size = Vector3.new(size * 0.4, 0.02, size * 0.4) },
+			Enum.EasingStyle.Quad,
+			Enum.EasingDirection.In
+		)
+		tween(label, 0.5, { ImageTransparency = 1 })
+	end)
+	Debris:AddItem(p, hold + 0.6)
+end
+
+-- black ink smoke: the painted dark smoke sheet, never lit, rising and thinning (what the force leaves)
+local function inkSmoke(floor: Vector3, radius: number, count: number)
+	emit(CFrame.new(floor + Vector3.yAxis * 0.6), {
+		count = count,
+		tex = img(V.Tex.InkSmoke),
+		grid = Enum.ParticleFlipbookLayout.Grid4x4,
+		fps = 16 / 1.3,
+		color = color(V.Black, Color3.fromHex("1A1024")),
+		size = seq(0, radius * 0.4, 1, radius * 0.9),
+		trans = seq(0, 0.1, 0.7, 0.35, 1, 1),
+		life = NumberRange.new(1.1, 1.4),
+		speed = NumberRange.new(radius * 0.6, radius * 1.2),
+		spread = 70,
+		drag = 3,
+		accel = Vector3.new(0, 2.5, 0),
+		z = -0.8,
+		spin = NumberRange.new(-25, 25),
+	})
+end
+
+-- shaded rubble chips (painted 4x4 random) thrown up with the part debris
+local function rubble(floor: Vector3, radius: number, count: number)
+	emit(CFrame.new(floor + Vector3.yAxis * 0.3), {
+		count = count,
+		tex = img(V.Tex.Rubble),
+		grid = Enum.ParticleFlipbookLayout.Grid4x4,
+		mode = Enum.ParticleFlipbookMode.Random,
+		randomFrame = true,
+		color = color(Color3.fromHex("6C6478")),
+		size = seq(0, 0.7, 1, 0.5),
+		trans = seq(0, 0, 0.85, 0, 1, 1),
+		life = NumberRange.new(0.6, 0.9),
+		speed = NumberRange.new(radius * 2.5, radius * 4),
+		spread = 55,
+		accel = Vector3.new(0, -V.Gravity, 0),
+		influence = 1,
+		spin = NumberRange.new(-300, 300),
+	})
+end
+
+-- embers rising (cooling purple -> black)
+local function embers(at: Vector3, count: number, spreadBox: number)
+	emit(CFrame.new(at), {
+		count = count,
+		tex = img(V.Tex.Embers),
+		grid = Enum.ParticleFlipbookLayout.Grid4x4,
+		mode = Enum.ParticleFlipbookMode.Random,
+		randomFrame = true,
+		color = color(V.Rim, V.Main, V.Black),
+		size = seq(0, 0.5, 1, 0.2),
+		trans = seq(0, 0, 0.8, 0.2, 1, 1),
+		life = NumberRange.new(0.6, 1.1),
+		speed = NumberRange.new(2, 5),
+		spread = 40,
+		accel = Vector3.new(0, 3, 0),
+		drag = 1.5,
+		light = 1,
+		bright = 2,
+		shape = Enum.ParticleEmitterShape.Box,
+		box = Vector3.new(spreadBox, 0.2, spreadBox),
+	})
 end
 
 -- ROCK -------------------------------------------------------------------------------------------------
@@ -493,6 +619,53 @@ function TankVoid.slam(at: Vector3, spec: { [string]: any }, local_: boolean)
 	local floor = ctx.ground(at)
 	local radius: number = spec.Radius
 	flash(floor + Vector3.yAxis * 1.2, spec.Flash or radius * 0.9)
+	voidCore(floor, radius * 1.5, (spec.CrackHold or 1.6) * 0.6)
+	if spec.Crater then
+		local c, cl = decal(floor, radius * 1.4, img(V.Tex.Crater), V.Black, false, r(0, math.pi * 2))
+		cl.ImageTransparency = 0.1
+		task.delay(spec.CrackHold or 1.6, function()
+			tween(cl, 0.7, { ImageTransparency = 1 })
+		end)
+		Debris:AddItem(c, (spec.CrackHold or 1.6) + 0.8)
+	end
+	if spec.Burst then
+		-- the Titan's blast: the painted magic burst, born white-cyan, with its ink twin a beat bigger behind
+		for k, layer in { { V.Black, 1.2, 0, -0.6 }, { V.Rim, 1, 1, 0.2 } } do
+			emit(CFrame.new(floor + Vector3.yAxis * radius * 0.5), {
+				count = 1,
+				tex = img(V.Tex.Burst),
+				grid = Enum.ParticleFlipbookLayout.Grid4x4,
+				fps = 16 / 0.5,
+				color = if k == 1 then color(V.Black) else color(Color3.new(1, 1, 1), V.Rim, V.Main, V.Black),
+				size = seq(0, radius * 1.6 * (layer[2] :: number), 1, radius * 2 * (layer[2] :: number)),
+				trans = seq(0, if k == 1 then 0.25 else 0, 1, 1),
+				life = NumberRange.new(0.5),
+				speed = NumberRange.new(0),
+				light = layer[3] :: number,
+				bright = if k == 2 then 4 else 1,
+				z = layer[4] :: number,
+			})
+		end
+		task.delay(0.2, function()
+			emit(CFrame.new(floor + Vector3.yAxis * 0.5), {
+				count = 3,
+				tex = img(V.Tex.DustBlast),
+				grid = Enum.ParticleFlipbookLayout.Grid4x4,
+				fps = 16 / 1.2,
+				color = color(V.Dust),
+				size = seq(0, radius * 0.9, 1, radius * 1.4),
+				trans = seq(0, 0.2, 0.7, 0.4, 1, 1),
+				life = NumberRange.new(1.2),
+				speed = NumberRange.new(radius * 0.5, radius),
+				spread = 80,
+				drag = 2,
+				influence = 1,
+				z = -1,
+			})
+		end)
+	end
+	inkSmoke(floor, radius, if spec.Burst then 6 else 3)
+	rubble(floor, radius, spec.Rubble or 8)
 	sparks(floor + Vector3.yAxis * 0.5, Vector3.yAxis, spec.Sparks or 10, radius * 7, 70)
 	cracks(floor, radius * 2.4, spec.CrackHold or 1.6)
 	shock(floor, radius * 0.3, radius * 2.1, 0.32)
@@ -527,6 +700,27 @@ function TankVoid.quake(at: Vector3, local_: boolean)
 			sparks(floor + Vector3.yAxis * 0.4, Vector3.yAxis, 6, rad * 5, 80)
 			debris(floor, wave.Debris, rad * 1.6)
 			dust(floor, rad, wave.Dust)
+			rubble(floor, rad * 0.6, 4 + i * 2)
+			emit(CFrame.new(floor + Vector3.yAxis * 0.3), {
+				count = 4 + i * 2,
+				tex = img(V.Tex.GroundDust),
+				grid = Enum.ParticleFlipbookLayout.Grid4x4,
+				fps = 16 / 0.9,
+				color = color(V.Dust),
+				size = seq(0, rad * 0.3, 1, rad * 0.55),
+				trans = seq(0, 0.3, 0.6, 0.5, 1, 1),
+				life = NumberRange.new(0.9),
+				speed = NumberRange.new(rad * 1.6, rad * 2.2),
+				drag = 3,
+				influence = 1,
+				z = -1,
+				shape = Enum.ParticleEmitterShape.Cylinder,
+				box = Vector3.new(rad * 0.6, 0.2, rad * 0.6),
+			})
+			if i == #spec.Waves then
+				voidCore(floor, rad * 1.1, 0.8)
+				inkSmoke(floor, rad * 0.7, 5)
+			end
 			light(floor + Vector3.yAxis * 1.2, V.LightBrightness, rad * 1.2, 0.25)
 			if local_ and i == #spec.Waves then
 				TankVoid.post(spec.Power)
@@ -588,6 +782,22 @@ end
 -- TN3: a perfect parry: a hard ring wall, a big spark, sparks driven into the attacker, a grade punch
 function TankVoid.parry(at: Vector3, toward: Vector3, local_: boolean)
 	flash(at, 5)
+	-- the void tears open at the contact (dark/rift): white for 2 frames, purple, closes in 0.25 s
+	for k, layer in { { V.Black, 1.15, 0, -0.4 }, { V.Rim, 1, 1, 0.3 } } do
+		emit(CFrame.new(at), {
+			count = 1,
+			tex = img(V.Tex.Rift),
+			color = if k == 1 then color(V.Black) else color(Color3.new(1, 1, 1), V.Main, V.Main),
+			size = seq(0, 0, 0.1, 4.5 * (layer[2] :: number), 1, 0.5),
+			trans = seq(0, 0, 0.7, 0.1, 1, 1),
+			life = NumberRange.new(0.25),
+			speed = NumberRange.new(0),
+			light = layer[3] :: number,
+			bright = if k == 2 then V.FlashBrightness * 0.5 else 1,
+			z = layer[4] :: number,
+			rot = NumberRange.new(-20, 20),
+		})
+	end
 	sparks(at, toward, 20, 40, 25)
 	wall(at, toward, 0.5, 4.5, 0.28, V.Rim)
 	task.delay(0.05, function()
@@ -683,6 +893,10 @@ function TankVoid.trails(heads: { Attachment }, seconds: number)
 			t.WidthScale = seq(0, 1, 1, 0)
 			t.Transparency = seq(0, 0.05, 0.5, 0.45, 1, 1)
 			t.Color = if (layer[3] :: number) > 0 then color(V.Rim, V.Main, V.Black) else color(V.Black)
+			if (layer[3] :: number) > 0 then
+				t.Texture = img(V.Tex.Trail) -- hits/trail_a: a sharp top edge fading into streaks
+				t.TextureMode = Enum.TextureMode.Stretch
+			end
 			t.LightEmission = layer[3] :: number
 			t.LightInfluence = 0
 			t.FaceCamera = true
@@ -713,6 +927,27 @@ function TankVoid.charge(heads: { Attachment }, seconds: number)
 	end
 	for _, head in heads do
 		local at = head.WorldPosition
+		-- tendrils of void curling in toward the rod head (dark/tendrils), purple dying to ink
+		emit(CFrame.new(at), {
+			count = 4,
+			tex = img(V.Tex.Tendrils),
+			grid = Enum.ParticleFlipbookLayout.Grid2x2,
+			mode = Enum.ParticleFlipbookMode.Random,
+			randomFrame = true,
+			color = color(V.Main, V.Main, V.Black),
+			size = seq(0, 2.6, 1, 0.4),
+			trans = seq(0, 1, 0.25, 0.1, 1, 0.6),
+			life = NumberRange.new(math.min(seconds, 0.5)),
+			speed = NumberRange.new(4, 6),
+			light = 1,
+			bright = 1.6,
+			spin = NumberRange.new(-120, 120),
+			shape = Enum.ParticleEmitterShape.Sphere,
+			inOut = Enum.ParticleEmitterShapeInOut.Inward,
+			style = Enum.ParticleEmitterShapeStyle.Surface,
+			box = Vector3.one * 3.2,
+		})
+		embers(at - Vector3.yAxis * 1.5, 5, 2)
 		emit(CFrame.new(at), {
 			count = math.floor(10 * math.min(1, seconds / 0.5) + 2),
 			tex = img(V.Tex.Sparks),
@@ -775,7 +1010,7 @@ function TankVoid.hold(character: Model, root: BasePart, kind: string): Held
 		gui.Brightness = V.GlowBrightness
 		gui.CanvasSize = Vector2.new(512, 512)
 		gui.Parent = ring
-		for k, id in { V.Tex.Rings[1], V.Tex.Rings[2] } do
+		for k, id in { V.Tex.Runes, if kind == "Shield" then V.Tex.VoidOrb else V.Tex.Rings[2] } do
 			local label = Instance.new("ImageLabel")
 			label.BackgroundTransparency = 1
 			label.Size = UDim2.fromScale(if k == 1 then 1 else 0.78, if k == 1 then 1 else 0.78)
@@ -837,6 +1072,12 @@ function TankVoid.bulwarkCast(root: BasePart, local_: boolean)
 	local floor = ctx.ground(root.Position)
 	flash(root.Position + Vector3.yAxis * 0.5, 4.5)
 	shock(floor, 1, 7, 0.4)
+	-- the rune circle (arcane/circle_runes) snaps from 0 to full in 3 frames, cyan cooling to purple
+	local circle, label = decal(floor, 0.5, img(V.Tex.Runes), V.Rim, true, r(0, math.pi * 2))
+	tween(circle, 0.05, { Size = Vector3.new(8, 0.02, 8) }, Enum.EasingStyle.Quint)
+	tween(label, 0.6, { ImageColor3 = V.Main, ImageTransparency = 1, Rotation = 30 })
+	Debris:AddItem(circle, 0.7)
+	embers(floor + Vector3.yAxis * 0.3, 10, 6)
 	dust(floor, 3, 6)
 	sparks(root.Position, Vector3.yAxis, 12, 18, 60)
 	light(root.Position, V.LightBrightness, 7, 0.3)
