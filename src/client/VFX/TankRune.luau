@@ -1214,17 +1214,36 @@ function TankRune.parry(at: Vector3, toward: Vector3, local_: boolean, attacker:
 	end
 end
 
--- TN7 counter: a blade of light from the Tank's ring toward the attacker, then the small hit
+-- TN7 thorns: the shield answers the blow. Five rune spikes shoot from the shield ring all the way to the
+-- attacker (beams), the ring and its pillars flash white and jump (hold("Shield") reads reflectAt), a rune
+-- circle is stamped on the attacker with a burst of glyphs, then the small hit lands on him.
+local reflectAt: { pos: Vector3, t: number }? = nil
 function TankRune.beam(from: Vector3, to: Vector3)
 	local dir = (to - from) * Vector3.new(1, 0, 1)
 	dir = if dir.Magnitude > 0.01 then dir.Unit else Vector3.zAxis
-	local hp = from + dir * 3.1 * U
-	beamJob(0.6, "Main", 0.8, function(age)
-		local len = 2.2 * eo(clamp(age / 0.08)) * (1 - sm(0.35, 0.6, age))
-		return hp, hp + dir * len * 1.3 * U, 1.3 * (1 - age / 0.6)
+	reflectAt = { pos = from, t = os.clock() }
+	local right = dir:Cross(Vector3.yAxis)
+	for i = -2, 2 do
+		local s0 = from + dir * 3.1 * U + right * i * 0.55 * U + Vector3.yAxis * (0.25 * math.abs(i) - 0.3) * U
+		local tip = to + right * i * 0.25 * U + Vector3.yAxis * 0.15 * i * U
+		task.delay(math.abs(i) * 0.03, function()
+			beamJob(0.5, if i % 2 == 0 then "Main" else "Acc", 0.95 - math.abs(i) * 0.15, function(age)
+				local k = eo(clamp(age / 0.1))
+				local tail = eo(clamp((age - 0.12) / 0.3))
+				return s0:Lerp(tip, tail * 0.85), s0:Lerp(tip, k), 1.5 * (1 - sm(0.25, 0.5, age))
+			end)
+		end)
+	end
+	task.delay(0.1, function()
+		decalJob("Circle", "Acc", 0.7, -dir, function(age)
+			local k = eo(clamp(age / 0.2))
+			return to - dir * 0.4 * U, lerp(1.2, 2.6, k), 1.7 * (1 - sm(0.3, 0.7, age)), age * 3
+		end)
+		glyphs(to, -dir, 12, 9, 30, 0.6, 0.6, 0.3, 2)
+		light(to, R.LightBrightness * 1.2, 10, 0.35)
+		smallHit(to, dir, false)
 	end)
-	sfx("Beam", hp, 0.9, 0.95)
-	smallHit(to, dir, false)
+	sfx("Beam", from + dir * 3.1 * U, 0.9, 0.95)
 end
 
 -- TN5 hook thrown: the chain's beam out to the target, glyphs running along it
@@ -1498,16 +1517,22 @@ function TankRune.hold(character: Model, root: BasePart, kind: string): Held
 		run(3600, function(age)
 			local g = fade(age) * (0.6 + 0.4 * eo(clamp(age / 0.35)))
 			local c = floor()
-			local Rr = 3.1 + 0.3 * sm(0.0, 0.35, age)
-			circle.set(c, Rr + 0.6, 1.3 * g, age * 0.3)
+			-- a reflected blow (TankRune.beam): the ring flashes white and its pillars jump
+			local hit = 0
+			local r = reflectAt
+			if r and (r.pos - root.Position).Magnitude < 6 then
+				hit = 1 - clamp((os.clock() - r.t) / 0.4)
+			end
+			local Rr = 3.1 + 0.3 * sm(0.0, 0.35, age) + 0.4 * hit
+			circle.set(c, Rr + 0.6, (1.3 + 1.2 * hit) * g, age * 0.3)
 			for i, b in beams do
 				local an = (i - 1) / 8 * TAU
 				local base = c + Vector3.new(math.cos(an) * Rr, 0, math.sin(an) * Rr) * U
 				local a0 = b.Attachment0 :: Attachment
 				local a1 = b.Attachment1 :: Attachment
 				a0.WorldPosition = base
-				a1.WorldPosition = base + Vector3.yAxis * 4.5 * g * U
-				b.Transparency = NumberSequence.new(1 - clamp(0.55 * g * 1.6))
+				a1.WorldPosition = base + Vector3.yAxis * (4.5 + 2.5 * hit) * g * U
+				b.Transparency = NumberSequence.new(1 - clamp((0.55 + 0.45 * hit) * g * 1.6))
 			end
 		end)
 		table.insert(

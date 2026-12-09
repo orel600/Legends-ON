@@ -72,10 +72,18 @@ end
 
 -- True when TankFX plays this "Hit" (the legacy impact and hit sound skip it).
 function TankFX.ownsHit(payload: { [string]: any }): boolean
-	if not Cfg.Enabled or payload.lingering == true or typeof(payload.hitPos) ~= "Vector3" then
+	if not Cfg.Enabled or typeof(payload.hitPos) ~= "Vector3" then
 		return false
 	end
-	if TankFX.owns(payload.attacker, payload.actionId) or payload.actionId == Cfg.CounterAction then
+	-- TN7 thorns arrive as lingering damage (ClassSkillService.extraHit), so they are let through here:
+	-- without this the counter never showed (QA 12-09)
+	if payload.actionId == Cfg.CounterAction then
+		return isTank(payload.attacker)
+	end
+	if payload.lingering == true then
+		return false
+	end
+	if TankFX.owns(payload.attacker, payload.actionId) then
 		return isTank(payload.attacker)
 	end
 	return payload.hitType == "blocked" and isTank(payload.target)
@@ -254,6 +262,9 @@ local function tautChain(character: Model, wrap: Wrap, onCaught: ((Model, BasePa
 			b.FaceCamera = true
 			b.Segments = 1 -- straight: the chain is taut
 			b.ZOffset = z
+			-- Studio film only: the chain is a beam, so it shows only in the beams solo pass
+			local soloKind = if RunService:IsStudio() then ReplicatedStorage:GetAttribute("TankFXSolo") else nil
+			b.Enabled = soloKind == nil or soloKind == "" or soloKind == "beams"
 			b.Parent = a1
 			return b
 		end
