@@ -1037,7 +1037,10 @@ local function buildStartPad(index: number)
 	label.TextColor3 = Color3.new(1, 1, 1)
 	label.Text = if stage.ComingSoon
 		then (string.gsub(WaveConfig.ComingSoonPadLabel, "{name}", stage.Name))
-		elseif stage.MinPlayers > 1 then `{stage.Name}: stand here ({stage.MinPlayers}+ players)`
+		elseif
+			stage.MinPlayers > 1 and not BalanceService.soloAllowed()
+		then `{stage.Name}: stand here ({stage.MinPlayers}+ players)`
+		elseif stage.MinPlayers > 1 then `{stage.Name}: stand here (hard alone, better with friends)`
 		else `{stage.Name}: stand here`
 	label.Parent = gui
 	gui.Parent = pad
