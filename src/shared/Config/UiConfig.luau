@@ -162,8 +162,8 @@ local UiConfig = {
 		CompactTop = 160,
 		-- phones while the tutorial card shows (left, x 12-282): beside it, not under (#153 run: under
 		-- it, two lines reached the coin counter on a short screen)
-		TutorialShiftX = 70,
-		TutorialMaxWidth = 260,
+		TutorialShiftX = 34, -- bug hunt 4 recheck: box x 285-450, between the card (right edge 282) and Special (x 460)
+		TutorialMaxWidth = 165,
 		MaxQueued = 3, -- Asta 3.12 (20 notices in 24 s): past this many waiting, the oldest is dropped
 		BusySeconds = 1.8, -- each notice's time on screen while more are waiting (else 4 s)
 		-- "calm" notices (Welcome back): shown once no menu, Daily Reward card or story line has been up

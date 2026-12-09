@@ -318,6 +318,18 @@ function StageHud.start()
 		return levelCard ~= nil and levelCard.Visible
 	end
 
+	-- Bug hunt 4 recheck: the open Menu sheet (x 12-233) covered the left of a notice, cutting words.
+	-- Treated like the LEVEL UP card: the notice waits, then gets a fair look.
+	local menuSheet: GuiObject? = nil
+	local function menuUp(): boolean
+		if not menuSheet or not menuSheet.Parent then
+			local playerGui = Players.LocalPlayer:FindFirstChild("PlayerGui")
+			local found = if playerGui then playerGui:FindFirstChild("MenuSheet", true) else nil
+			menuSheet = if found and found:IsA("GuiObject") then found else nil
+		end
+		return menuSheet ~= nil and menuSheet.Visible
+	end
+
 	local wasCardUp = false
 	RunService.RenderStepped:Connect(function(dt: number)
 		-- Asta 3.12: phone notices sat under the tutorial card (left, y 112-196): lower while it shows
@@ -335,7 +347,7 @@ function StageHud.start()
 				)
 			end
 		end
-		local cardUp = levelCardUp()
+		local cardUp = levelCardUp() or menuUp()
 		hint.Visible = not cardUp
 		-- #153 run: a notice the LEVEL UP card covered came back for 0.1 s. It gets a fair look after.
 		if wasCardUp and not cardUp and hint.Text ~= "" then
