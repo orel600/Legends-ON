@@ -220,29 +220,29 @@ local AnimationConfig = {
 	-- marker on each of the 9 *_Strike clips).
 	WarriorClipIds_v2 = {
 		Warrior_Guard_Loop = 118645005786691,
-		Warrior_Guard_Raise = 101942829096390, -- 4.12 de-spiked re-upload (warrior c031b88); was 117718822093010
+		Warrior_Guard_Raise = 138160157932090, -- 12-09 rig-animator polish (warrior-overhaul); was 101942829096390
 		Warrior_Idle = 82191681998588,
 		Warrior_Lunge_Recover = 121162954479379, -- 4.12 de-spiked re-upload (warrior c031b88); was 125429572586313
 		Warrior_Lunge_Strike = 74270421410553, -- 4.12 de-spiked re-upload (warrior c031b88); was 117923834697618
 		Warrior_Lunge_Windup = 87364740908115, -- 4.12 de-spiked re-upload (warrior c031b88); was 86465772976634
-		Warrior_Parry_Recover = 96992618405602, -- 4.12 de-spiked re-upload (warrior c031b88); was 72587004622436
-		Warrior_Parry_Strike = 81085219830972, -- 4.12 de-spiked re-upload (warrior c031b88); was 84313187834863
-		Warrior_Parry_Windup = 134510860170920, -- 4.12 de-spiked re-upload (warrior c031b88); was 97050590472321
+		Warrior_Parry_Recover = 131271794513824, -- 12-09 rig-animator polish (warrior-overhaul); was 96992618405602
+		Warrior_Parry_Strike = 137075710903652, -- 12-09 rig-animator polish (warrior-overhaul); was 81085219830972
+		Warrior_Parry_Windup = 131788833534538, -- 12-09 rig-animator polish (warrior-overhaul); was 134510860170920
 		Warrior_Run = 138213823431650,
-		Warrior_Skill_BattleCry_Recover = 90707938893543, -- 4.12 de-spiked re-upload (warrior c031b88); was 92832648573053
-		Warrior_Skill_BattleCry_Strike = 115787770829784, -- 4.12 de-spiked re-upload (warrior c031b88); was 113115214753391
-		Warrior_Skill_BattleCry_Windup = 71245278567381, -- 4.12 de-spiked re-upload (warrior c031b88); was 100181410480163
-		Warrior_Skill_Skyfall_Recover = 88093854225849, -- 4.12 de-spiked re-upload (warrior c031b88); was 90506108183732
-		Warrior_Skill_Skyfall_Strike = 114449419857074, -- 4.12 de-spiked re-upload (warrior c031b88); was 79203269046171
-		Warrior_Skill_Skyfall_Windup = 79566267650402, -- 4.12 de-spiked re-upload (warrior c031b88); was 115402868148401
-		Warrior_Skill_Whirlwind_Recover = 86991124956025, -- 4.12 de-spiked re-upload (warrior c031b88); was 135335810879893
-		Warrior_Skill_Whirlwind_Strike = 91446229955660, -- 4.12 de-spiked re-upload (warrior c031b88); was 123758932804596
-		Warrior_Skill_Whirlwind_Windup = 133444780063919, -- 4.12 de-spiked re-upload (warrior c031b88); was 130416818277349
+		Warrior_Skill_BattleCry_Recover = 118211924188862, -- 12-09 rig-animator polish (warrior-overhaul); was 90707938893543
+		Warrior_Skill_BattleCry_Strike = 117076272902554, -- 12-09 rig-animator polish (warrior-overhaul); was 115787770829784
+		Warrior_Skill_BattleCry_Windup = 83710486207630, -- 12-09 rig-animator polish (warrior-overhaul); was 71245278567381
+		Warrior_Skill_Skyfall_Recover = 132751438498091, -- 12-09 rig-animator polish (warrior-overhaul); was 88093854225849
+		Warrior_Skill_Skyfall_Strike = 110102930073972, -- 12-09 rig-animator polish (warrior-overhaul); was 114449419857074
+		Warrior_Skill_Skyfall_Windup = 70495769196323, -- 12-09 rig-animator polish (warrior-overhaul); was 79566267650402
+		Warrior_Skill_Whirlwind_Recover = 97860735305043, -- 12-09 rig-animator polish (warrior-overhaul); was 86991124956025
+		Warrior_Skill_Whirlwind_Strike = 123216099321420, -- 12-09 rig-animator polish (warrior-overhaul); was 91446229955660
+		Warrior_Skill_Whirlwind_Windup = 79736612531665, -- 12-09 rig-animator polish (warrior-overhaul); was 133444780063919
 		Warrior_Whirlwind_ChargeHold = 84638833809689,
-		Warrior_Whirlwind_ChargeStart = 128673016906778, -- 4.12 frame 0 matches Warrior_Idle (ARI a5a00e3); was 75047862437723
-		Warrior_Whirlwind_Release_Recover = 136993080666745, -- 4.12 de-spiked re-upload (warrior c031b88); was 76742622210107
-		Warrior_Whirlwind_Release_Strike = 133927666068439, -- 4.12 de-spiked re-upload (warrior c031b88); was 95530613960836
-		Warrior_Whirlwind_Release_Windup = 93162489957992, -- 4.12 de-spiked re-upload (warrior c031b88); was 109289487864269
+		Warrior_Whirlwind_ChargeStart = 128499626154446, -- 12-09 rig-animator polish (warrior-overhaul); was 128673016906778
+		Warrior_Whirlwind_Release_Recover = 115605290822635, -- 12-09 rig-animator polish (warrior-overhaul); was 136993080666745
+		Warrior_Whirlwind_Release_Strike = 132795777716253, -- 12-09 rig-animator polish (warrior-overhaul); was 133927666068439
+		Warrior_Whirlwind_Release_Windup = 135557570392069, -- 12-09 rig-animator polish (warrior-overhaul); was 93162489957992
 	} :: { [string]: number },
 	-- ARI's v2 combo uploads, NOT registered: the combo plays #170's no-snap clips (padded, ClipEnds,
 	-- hit 3 one Full clip; main 0403c43), which the v2 phase clips would undo (their lengths do not
