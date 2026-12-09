@@ -1,0 +1,32 @@
+{
+ "MageSlab": {
+  "objects": 1,
+  "tris": 16,
+  "non_manifold_edges": 0,
+  "open_mesh": false,
+  "loose_verts": 0,
+  "degenerate": 0,
+  "uv_layers": 1,
+  "outward_normals": 1.0,
+  "dims": [
+   1.538,
+   1.617,
+   1.0
+  ]
+ },
+ "MageRock": {
+  "objects": 1,
+  "tris": 20,
+  "non_manifold_edges": 0,
+  "open_mesh": false,
+  "loose_verts": 0,
+  "degenerate": 0,
+  "uv_layers": 1,
+  "outward_normals": 1.0,
+  "dims": [
+   1.789,
+   1.701,
+   2.0
+  ]
+ }
+}

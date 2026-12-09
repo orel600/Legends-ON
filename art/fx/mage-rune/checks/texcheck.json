@@ -1,0 +1,162 @@
+[
+ {
+  "file": "C:/Orel claude/creative-work/mage-vfx/tex\\_band_preview.jpg",
+  "status": "PASS",
+  "notes": [],
+  "width": 1024,
+  "height": 1024,
+  "mode": "RGB",
+  "bytes": 47907,
+  "alpha": "none"
+ },
+ {
+  "file": "C:/Orel claude/creative-work/mage-vfx/tex\\_glyphs_preview.jpg",
+  "status": "PASS",
+  "notes": [],
+  "width": 1024,
+  "height": 1024,
+  "mode": "RGB",
+  "bytes": 43413,
+  "alpha": "none"
+ },
+ {
+  "file": "C:/Orel claude/creative-work/mage-vfx/tex\\_seal_preview.jpg",
+  "status": "PASS",
+  "notes": [],
+  "width": 512,
+  "height": 512,
+  "mode": "RGB",
+  "bytes": 39682,
+  "alpha": "none"
+ },
+ {
+  "file": "C:/Orel claude/creative-work/mage-vfx/tex\\m_beam_hot.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 512,
+  "height": 128,
+  "mode": "RGBA",
+  "bytes": 440,
+  "alpha": "real"
+ },
+ {
+  "file": "C:/Orel claude/creative-work/mage-vfx/tex\\m_beam_main.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 512,
+  "height": 128,
+  "mode": "RGBA",
+  "bytes": 454,
+  "alpha": "real"
+ },
+ {
+  "file": "C:/Orel claude/creative-work/mage-vfx/tex\\m_circle_radiant.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 1024,
+  "height": 1024,
+  "mode": "RGBA",
+  "bytes": 45546,
+  "alpha": "real"
+ },
+ {
+  "file": "C:/Orel claude/creative-work/mage-vfx/tex\\m_circle_seal.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 1024,
+  "height": 1024,
+  "mode": "RGBA",
+  "bytes": 33046,
+  "alpha": "real"
+ },
+ {
+  "file": "C:/Orel claude/creative-work/mage-vfx/tex\\m_circle_sigil.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 1024,
+  "height": 1024,
+  "mode": "RGBA",
+  "bytes": 79883,
+  "alpha": "real"
+ },
+ {
+  "file": "C:/Orel claude/creative-work/mage-vfx/tex\\m_core_rim.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 256,
+  "mode": "RGBA",
+  "bytes": 14217,
+  "alpha": "real"
+ },
+ {
+  "file": "C:/Orel claude/creative-work/mage-vfx/tex\\m_glow.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 256,
+  "mode": "RGBA",
+  "bytes": 6489,
+  "alpha": "real"
+ },
+ {
+  "file": "C:/Orel claude/creative-work/mage-vfx/tex\\m_glyphs.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 1024,
+  "height": 1024,
+  "mode": "RGBA",
+  "bytes": 55156,
+  "alpha": "real"
+ },
+ {
+  "file": "C:/Orel claude/creative-work/mage-vfx/tex\\m_glyphs_band.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 1024,
+  "height": 1024,
+  "mode": "RGBA",
+  "bytes": 16305,
+  "alpha": "real"
+ },
+ {
+  "file": "C:/Orel claude/creative-work/mage-vfx/tex\\m_pillar_main.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 512,
+  "mode": "RGBA",
+  "bytes": 2370,
+  "alpha": "real"
+ },
+ {
+  "file": "C:/Orel claude/creative-work/mage-vfx/tex\\m_ring_hot.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 1024,
+  "height": 1024,
+  "mode": "RGBA",
+  "bytes": 77846,
+  "alpha": "real"
+ },
+ {
+  "file": "C:/Orel claude/creative-work/mage-vfx/tex\\m_ring_main.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 1024,
+  "height": 1024,
+  "mode": "RGBA",
+  "bytes": 111362,
+  "alpha": "real"
+ },
+ {
+  "file": "C:/Orel claude/creative-work/mage-vfx/tex\\m_trail_main.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 512,
+  "height": 128,
+  "mode": "RGBA",
+  "bytes": 866,
+  "alpha": "real"
+ }
+]
