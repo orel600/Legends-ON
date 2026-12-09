@@ -17,7 +17,7 @@ local TankFXConfig = {
 	SetAttribute = "TankSet", -- fallback: the rods' look set (TankKitConfig.Visuals.SetAttribute)
 	DefaultColorway = "void",
 	Wraps = {
-		void = { Main = Color3.fromHex("8A2BFF"), Hot = Color3.fromHex("C06BFF"), Core = Color3.fromHex("EFE0FF") },
+		void = { Main = Color3.fromHex("8A2BFF"), Hot = Color3.fromHex("C06BFF"), Core = Color3.fromHex("CFA8FF") }, -- Core was EFE0FF (near-white blowout on additive trails)
 		molten = { Main = Color3.fromHex("FF3A10"), Hot = Color3.fromHex("FF7A30"), Core = Color3.fromHex("FFD0A0") },
 		blood = { Main = Color3.fromHex("FF1A2E"), Hot = Color3.fromHex("FF6B7A"), Core = Color3.fromHex("FFFFFF") },
 	} :: { [string]: Wrap },
@@ -154,7 +154,7 @@ local TankFXConfig = {
 			Stop = 0.1,
 			Shake = 0.9,
 			Zoom = 0.16,
-			Post = { Brightness = -0.12, Saturation = -0.35, Contrast = 0.35, Bloom = 0.9, Seconds = 0.3 },
+			Post = { Brightness = -0.12, Saturation = -0.35, Contrast = 0.35, Bloom = 0.35, Seconds = 0.3 }, -- Bloom was 0.9
 			Shards = 8,
 			Sounds = { { Key = "TN2", Volume = 1.2, Pitch = 0.7 }, { Key = "TN5", Volume = 0.7, Pitch = 0.6 } },
 		},
@@ -162,15 +162,20 @@ local TankFXConfig = {
 			Stop = 0.14,
 			Shake = 1.4,
 			Zoom = 0.24,
-			Post = { Brightness = -0.18, Saturation = -0.45, Contrast = 0.45, Bloom = 1.3, Seconds = 0.5 },
+			Post = { Brightness = -0.18, Saturation = -0.45, Contrast = 0.45, Bloom = 0.5, Seconds = 0.5 }, -- Bloom was 1.3
 			Ring = { From = 2, To = 16, Seconds = 0.45 },
 			Shards = 16,
 			Sounds = { { Key = "TN4", Volume = 1.1, Pitch = 0.75 }, { Key = "TN6", Volume = 0.9, Pitch = 0.6 } },
 		},
 	} :: { [string]: any },
 
-	-- wind-up: a black orb wrapped in colour grows on each rod head before the strike
-	Windup = { OrbMax = 1.4, Light = true },
+	-- wind-up: a black orb wrapped in colour grows on each rod head before the strike. Overhaul 12-09
+	-- (Orel: no oversized blobs): was OrbMax 1.4 / halo 0.4 (a 1.4-stud ball hid the rod head on film).
+	Windup = { OrbMax = 0.6, HaloTransparency = 0.55, Light = true },
+	-- Overhaul 12-09 clean pass (Orel: no excessive Bloom, no white additive blowout, readable on a
+	-- phone): ground rune circles glow less (was 2.5; the guard shield keeps 2.5 so it stays visible),
+	-- the heavy-moment bloom only catches the brightest pixels (was Size 40, Threshold 0.8).
+	Clean = { RuneBrightness = 1.4, BloomSize = 24, BloomThreshold = 0.95 },
 	Trails = { Seconds = 0.35, Width = 1.2, CoreWidth = 0.55, Lifetime = 0.22 },
 
 	-- hit-stop (visual only): the attacker's and target's clips slow to Speed for Seconds on contact

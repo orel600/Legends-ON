@@ -120,7 +120,9 @@ local AnimationConfig = {
 		Tank_Skill_QuakeStomp_Full = 107981754592008, -- 4.12 de-spiked re-upload (tank 61690e6); was 113786737747435
 		Tank_Skill_TitanSlam_Full = 73032640436705, -- 4.12 de-spiked re-upload (tank 61690e6); was 76587642325625
 		Tank_Throw_Full = 85087222498981, -- 4.12 de-spiked re-upload (tank 61690e6); was 111687806467217
-		Tank_Walk = 92819741267989,
+		-- 9.12 Tank overhaul: heavy heel-to-toe stride (rig-animator gait on TankRig, built in an empty
+		-- Baseplate), arms keep the idle's rods-up hold. Was 92819741267989 (short shuffle).
+		Tank_Walk = 124544647971098,
 		Warrior_Combo3_Hit1_Recover = 116260632049359, -- v6 padded, 4.12 de-spiked re-upload (warrior c031b88, see ClipEnds); was 133203897540969
 		Warrior_Combo3_Hit1_Strike = 105211621894185, -- v6 padded, 4.12 de-spiked re-upload (warrior c031b88, see ClipEnds); was 135204153919728
 		Warrior_Combo3_Hit1_Windup = 85172174424839, -- v6 padded, 4.12 de-spiked re-upload (warrior c031b88, see ClipEnds); was 127151677980779

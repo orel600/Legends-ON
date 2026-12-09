@@ -12,7 +12,7 @@ import winreg
 
 GROUP = 1009357979
 KIND = {'.fbx': ('Model', 'model/fbx'), '.png': ('Image', 'image/png'), '.ogg': ('Audio', 'audio/ogg'),
-        '.mp3': ('Audio', 'audio/mpeg')}
+        '.mp3': ('Audio', 'audio/mpeg'), '.rbxmx': ('Animation', 'model/x-rbxm')}
 
 
 def key():

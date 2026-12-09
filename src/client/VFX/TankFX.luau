@@ -518,7 +518,7 @@ local function runeCircle(
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = if normal then Enum.NormalId.Front else Enum.NormalId.Back
 	gui.LightInfluence = 0
-	gui.Brightness = 2.5
+	gui.Brightness = Cfg.Clean.RuneBrightness
 	gui.CanvasSize = Vector2.new(256, 256)
 	gui.Parent = p
 	local img = Instance.new("ImageLabel")
@@ -992,8 +992,8 @@ local function heavy(name: string, at: Vector3, wrap: Wrap, attacker: Instance?,
 		local bloom = Instance.new("BloomEffect")
 		bloom.Name = "TankFXHeavyBloom"
 		bloom.Intensity = post.Bloom
-		bloom.Size = 40
-		bloom.Threshold = 0.8
+		bloom.Size = Cfg.Clean.BloomSize
+		bloom.Threshold = Cfg.Clean.BloomThreshold
 		bloom.Parent = Lighting
 		tween(cc, post.Seconds, { Brightness = 0, Saturation = 0, Contrast = 0 })
 		tween(bloom, post.Seconds, { Intensity = 0 })
@@ -1213,7 +1213,7 @@ local function windup(character: Model, seconds: number, wrap: Wrap)
 		halo.Shape = Enum.PartType.Ball
 		halo.Material = Enum.Material.Neon
 		halo.Color = wrap.Main
-		halo.Transparency = 0.4
+		halo.Transparency = Cfg.Windup.HaloTransparency
 		halo.CanCollide = false
 		halo.CanQuery = false
 		halo.CanTouch = false
