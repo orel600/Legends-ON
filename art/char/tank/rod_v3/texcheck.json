@@ -1,0 +1,42 @@
+[
+ {
+  "file": "out\\tank_rod_v3_color.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 512,
+  "height": 16,
+  "mode": "RGB",
+  "bytes": 840,
+  "alpha": "none"
+ },
+ {
+  "file": "out\\tank_rod_v3_emissive_mask.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 512,
+  "height": 16,
+  "mode": "RGB",
+  "bytes": 803,
+  "alpha": "none"
+ },
+ {
+  "file": "out\\tank_rod_v3_metalness.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 512,
+  "height": 16,
+  "mode": "RGB",
+  "bytes": 825,
+  "alpha": "none"
+ },
+ {
+  "file": "out\\tank_rod_v3_roughness.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 512,
+  "height": 16,
+  "mode": "RGB",
+  "bytes": 823,
+  "alpha": "none"
+ }
+]

@@ -131,10 +131,10 @@ local TankKitConfig = {
 		RingDiameter = 0.8,
 		RingThickness = 0.2,
 		ChainThickness = 0.15,
-		HandChainThickness = 0.32, -- the chain between the fists, thick enough to read on a phone
+		HandChainThickness = 0.24, -- the chain between the fists (0.32 read as a fat tube next to the v3 rods)
 		RodColor = Color3.fromRGB(45, 40, 50),
 		BallColor = Color3.fromRGB(60, 30, 80), -- black-purple
-		ChainColor = Color3.fromRGB(150, 150, 160),
+		ChainColor = Color3.fromRGB(52, 50, 60), -- forged iron like the v3 rod shaft (was 150,150,160: read as a white tube)
 		HookChainSeconds = 0.4, -- client: how long the visual chain line shows on a hook
 
 		-- The Tank's look sets (Orel 12.03: players swap sets later; the weapon style stays the same).
@@ -197,7 +197,7 @@ local TankKitConfig = {
 		-- The template rod's grip (ring) point when its mesh part has no "Grip" Attachment: this far from
 		-- the part's centre, on the ball axis, opposite the "BallGlow" Attachment
 		-- (assets/char/tank/char_tank_rod_bounds.json: grip_centre_x -2.225 - centre -0.1884).
-		TemplateGripFromPart = 2.0366,
+		TemplateGripFromPart = 1.6308, -- v3 rod (Rod.rbxmx Grip attachment)
 		-- true only for an old Rod.rbxmx whose BallGlow / Grip were authored with the ball at +X (the
 		-- mesh's ball is at -X in Roblox). ARI's d4ebbc5 file has them on the real ends: false.
 		TemplateAttachmentsMirrored = false,

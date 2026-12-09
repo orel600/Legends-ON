@@ -1,0 +1,97 @@
+{
+ "duration": 0.8,
+ "fade_out": 0.3,
+ "layers": [
+  {
+   "name": "crackle",
+   "role": "body",
+   "at": 0.0,
+   "gain_db": 0,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/originals/fs582631.wav",
+    "start": 0.0,
+    "channels": 1,
+    "dur": 0.55
+   },
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 1200
+    },
+    {
+     "op": "mono"
+    },
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.5
+    }
+   ],
+   "recording_kind": "real"
+  },
+  {
+   "name": "fizz",
+   "role": "tail",
+   "at": 0.02,
+   "gain_db": -8,
+   "source": {
+    "gen": "sample",
+    "path": "owner-charge/charge_crackle_02.wav",
+    "start": 0.3,
+    "channels": 1,
+    "dur": 0.5
+   },
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 2500
+    },
+    {
+     "op": "mono"
+    },
+    {
+     "op": "fade",
+     "in": 0.01,
+     "out": 0.45
+    }
+   ],
+   "recording_kind": "real"
+  }
+ ],
+ "name": "spark_crackle",
+ "seed": 2,
+ "beats": [],
+ "variation": {
+  "time_ms": 6,
+  "gain_db": 1.5,
+  "pitch_st": 1.2
+ },
+ "buses": {
+  "sub": {
+   "mono": true,
+   "chain": [
+    {
+     "op": "lowpass",
+     "freq": 110,
+     "order": 4
+    }
+   ]
+  },
+  "main": {
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 35
+    }
+   ]
+  }
+ },
+ "master": {
+  "chain": [],
+  "target_lufs": -16,
+  "ceiling_db": -1.0,
+  "mono_lows_hz": 120,
+  "clip": true
+ }
+}

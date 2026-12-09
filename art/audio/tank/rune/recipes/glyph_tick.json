@@ -1,0 +1,91 @@
+{
+ "duration": 0.45,
+ "fade_out": 0.2,
+ "layers": [
+  {
+   "name": "tick",
+   "role": "body",
+   "at": 0.0,
+   "gain_db": 0,
+   "source": {
+    "gen": "sample",
+    "path": "C:/Orel claude/tank-overhaul/sfx_v4/src/stun.mp3",
+    "start": 0.45,
+    "channels": 1,
+    "dur": 0.3
+   },
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 1500
+    },
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.28
+    }
+   ],
+   "recording_kind": "real"
+  },
+  {
+   "name": "ping",
+   "role": "tail",
+   "at": 0.01,
+   "gain_db": -9,
+   "source": {
+    "gen": "sample",
+    "path": "C:/Orel claude/tank-overhaul/sfx_v4/src/acc_rune.mp3",
+    "start": 0,
+    "channels": 1,
+    "dur": 0.35
+   },
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 2000
+    },
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.33
+    }
+   ],
+   "recording_kind": "real"
+  }
+ ],
+ "name": "glyph_tick",
+ "seed": 2,
+ "beats": [],
+ "variation": {
+  "time_ms": 6,
+  "gain_db": 1.5,
+  "pitch_st": 1.2
+ },
+ "buses": {
+  "sub": {
+   "mono": true,
+   "chain": [
+    {
+     "op": "lowpass",
+     "freq": 110,
+     "order": 4
+    }
+   ]
+  },
+  "main": {
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 35
+    }
+   ]
+  }
+ },
+ "master": {
+  "chain": [],
+  "target_lufs": -16,
+  "ceiling_db": -1.0,
+  "mono_lows_hz": 120,
+  "clip": true
+ }
+}

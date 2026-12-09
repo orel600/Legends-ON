@@ -1,0 +1,37 @@
+[
+ {
+  "file": "char_tank_rod_v3.fbx",
+  "type": "Model",
+  "assetId": "102514680129918",
+  "moderation": "Approved",
+  "done": true
+ },
+ {
+  "file": "tank_rod_v3_color.png",
+  "type": "Image",
+  "assetId": "99901184866953",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "tank_rod_v3_metalness.png",
+  "type": "Image",
+  "assetId": "133384813881136",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "tank_rod_v3_roughness.png",
+  "type": "Image",
+  "assetId": "95895760849760",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "tank_rod_v3_emissive_mask.png",
+  "type": "Image",
+  "assetId": "72910413349901",
+  "moderation": "Reviewing",
+  "done": true
+ }
+]

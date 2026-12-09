@@ -1,0 +1,42 @@
+[
+ {
+  "file": "C:\\Orel claude\\tank-overhaul\\armor\\out\\export\\Set_Voidwarden_emissive_mask.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 64,
+  "height": 8,
+  "mode": "RGB",
+  "bytes": 655,
+  "alpha": "none"
+ },
+ {
+  "file": "C:\\Orel claude\\tank-overhaul\\armor\\out\\export\\Set_Voidwarden_metalness.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 64,
+  "height": 8,
+  "mode": "RGB",
+  "bytes": 670,
+  "alpha": "none"
+ },
+ {
+  "file": "C:\\Orel claude\\tank-overhaul\\armor\\out\\export\\Set_Voidwarden_palette.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 64,
+  "height": 8,
+  "mode": "RGB",
+  "bytes": 675,
+  "alpha": "none"
+ },
+ {
+  "file": "C:\\Orel claude\\tank-overhaul\\armor\\out\\export\\Set_Voidwarden_roughness.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 64,
+  "height": 8,
+  "mode": "RGB",
+  "bytes": 675,
+  "alpha": "none"
+ }
+]

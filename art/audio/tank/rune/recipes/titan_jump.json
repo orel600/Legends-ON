@@ -1,0 +1,131 @@
+{
+ "duration": 0.9,
+ "fade_out": 0.3,
+ "layers": [
+  {
+   "name": "push",
+   "role": "attack",
+   "at": 0.01,
+   "gain_db": 0,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/originals/fs646661.wav",
+    "start": 0,
+    "channels": 1
+   },
+   "chain": [
+    {
+     "op": "pitch",
+     "st": -5
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset",
+   "jitter": false
+  },
+  {
+   "name": "plates",
+   "role": "body",
+   "at": 0.02,
+   "gain_db": -3,
+   "source": {
+    "gen": "sample",
+    "path": "C:/Orel claude/tank-overhaul/sfx_v4/src/tank_armor_shift.mp3",
+    "start": 0.5,
+    "channels": 1,
+    "dur": 0.6
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.01,
+     "out": 0.25
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "rise",
+   "role": "tail",
+   "at": 0.05,
+   "gain_db": -12,
+   "source": {
+    "gen": "whoosh",
+    "dur": 0.7,
+    "f_start": 400,
+    "f_end": 1600,
+    "peak": 0.35
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.05,
+     "out": 0.3
+    }
+   ]
+  },
+  {
+   "name": "low",
+   "role": "sub",
+   "at": 0.02,
+   "gain_db": -8,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/originals/fs385938.wav",
+    "start": 0.12,
+    "channels": 1,
+    "dur": 0.4
+   },
+   "chain": [
+    {
+     "op": "pitch",
+     "st": -9
+    },
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.2
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset",
+   "bus": "sub"
+  }
+ ],
+ "name": "titan_jump",
+ "seed": 2,
+ "beats": [],
+ "variation": {
+  "time_ms": 6,
+  "gain_db": 1.5,
+  "pitch_st": 1.2
+ },
+ "buses": {
+  "sub": {
+   "mono": true,
+   "chain": [
+    {
+     "op": "lowpass",
+     "freq": 110,
+     "order": 4
+    }
+   ]
+  },
+  "main": {
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 35
+    }
+   ]
+  }
+ },
+ "master": {
+  "chain": [],
+  "target_lufs": -16,
+  "ceiling_db": -1.0,
+  "mono_lows_hz": 120,
+  "clip": true
+ }
+}

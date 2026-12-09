@@ -1,0 +1,85 @@
+{
+ "duration": 0.4,
+ "fade_out": 0.15,
+ "beats": [
+  {
+   "t": 0.01,
+   "name": "snap",
+   "hit": true
+  }
+ ],
+ "layers": [
+  {
+   "name": "snap",
+   "role": "attack",
+   "recording_kind": "real",
+   "at": 0.01,
+   "anchor": "onset",
+   "gain_db": 0,
+   "source": {
+    "gen": "sample",
+    "path": "owner-combat/combat_snap_09.wav",
+    "start": 0,
+    "channels": 1
+   }
+  },
+  {
+   "name": "crack",
+   "role": "body",
+   "at": 0.012,
+   "gain_db": -8,
+   "source": {
+    "gen": "crack",
+    "dur": 0.12,
+    "decay": 70,
+    "brightness": 0.8
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.0,
+     "out": 0.1
+    },
+    {
+     "op": "pad",
+     "before": 0,
+     "after": 0.1
+    }
+   ]
+  }
+ ],
+ "name": "invert_snap",
+ "seed": 1,
+ "variation": {
+  "time_ms": 0,
+  "gain_db": 1.5,
+  "pitch_st": 1.5
+ },
+ "buses": {
+  "sub": {
+   "mono": true,
+   "chain": [
+    {
+     "op": "lowpass",
+     "freq": 110,
+     "order": 4
+    }
+   ]
+  },
+  "main": {
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 35
+    }
+   ]
+  }
+ },
+ "master": {
+  "chain": [],
+  "target_lufs": -16,
+  "ceiling_db": -1.0,
+  "mono_lows_hz": 120,
+  "clip": true
+ }
+}

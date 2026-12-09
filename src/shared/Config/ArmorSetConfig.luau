@@ -67,7 +67,8 @@ local CAP_SCALE = Vector3.new(0.30, 0.40, 0.85)
 local ArmorSetConfig = {
 	-- Per kit: the set worn, or nil (off).
 	Worn = {
-		Tank = "Claude" :: string?, -- ON (Orel 18.11, after QUINN's D5 check)
+		-- Tank overhaul (Orel 12-09): the new Voidwarden set; "Claude" (Orel 18.11) stays in Sets, unused.
+		Tank = "Voidwarden" :: string?,
 		-- ON (Orel 12-04: "why isn't the Warrior wearing his set?"); missing templates = no armour, one note
 		Warrior = "Stormguard" :: string?,
 	} :: { [string]: string? },
@@ -476,6 +477,201 @@ local ArmorSetConfig = {
 						Size = Vector3.new(0.9172, 1.0550, 1.5720),
 						Position = Vector3.new(1.2112, 1.4530, 0.1507),
 						Scale = 1.15, -- DANA A5: +15%, the silhouette anchor
+					},
+				},
+			},
+		},
+		-- Tank "Voidwarden" (Tank overhaul, Orel 12-09): a full new set to the StormguardV2 standard, built on
+		-- the Tank's own rig (assets/char/tank/char_tank_rig.fbx) by art/char/tank/armor_voidwarden/
+		-- build_armor_tank_v3.py: closed conformed shells (0% poke at rest), bevelled worn edges, PBR palette
+		-- (black lacquer shell, gunmetal, bright rims, a void crystal core, thin purple glow seams on the
+		-- emissive mask), violet metal bands. 20 parts, 6,490 tris (v2 12-09: rounder pauldrons, thigh cuisses). Replaces the "Claude" set (Plastic, one colour map).
+		-- Rig space = TankRig's bones in Studio, 1:1 with Blender (measured 12-09: UpperTorso 0.92, the
+		-- arms at +-1.0357, 1.84). Mesh ids / sizes / positions read with LoadAsset from the uploaded item
+		-- models (LegendsOn, v2): Back 138995213928813, Belt 133828037090366, Boots 130089419729537, Bracers
+		-- 130113491990364, Chest 100681466059712, Cuisses 138503532994827, Faulds 74633746828598, Gorget
+		-- 131258007027205, Greaves 111416230042195, Knees 84046054184083, Pauldrons 130319393314956, Tassets
+		-- 128019600062566 (Roblox kept the mesh ids of unchanged pieces).
+		Voidwarden = {
+			Items = {
+				Back = { { Model = "Back", Bone = "UpperTorso" } },
+				Belt = { { Model = "Belt", Bone = "LowerTorso" } },
+				Boots = {
+					{ Model = "Boot_L", Bone = "LeftLowerLeg" },
+					{ Model = "Boot_R", Bone = "RightLowerLeg" },
+				},
+				Bracers = {
+					{ Model = "Bracer_L", Bone = "LeftLowerArm" },
+					{ Model = "Bracer_R", Bone = "RightLowerArm" },
+				},
+				Chest = {
+					{ Model = "Chest", Bone = "UpperTorso" },
+					{ Model = "Core", Bone = "UpperTorso" },
+				},
+				Cuisses = {
+					{ Model = "Cuisse_L", Bone = "LeftUpperLeg" },
+					{ Model = "Cuisse_R", Bone = "RightUpperLeg" },
+				},
+				Faulds = { { Model = "Faulds", Bone = "LowerTorso" } },
+				Gorget = { { Model = "Gorget", Bone = "UpperTorso" } },
+				Greaves = {
+					{ Model = "Greave_L", Bone = "LeftLowerLeg" },
+					{ Model = "Greave_R", Bone = "RightLowerLeg" },
+				},
+				Knees = {
+					{ Model = "Knee_L", Bone = "LeftLowerLeg" },
+					{ Model = "Knee_R", Bone = "RightLowerLeg" },
+				},
+				Pauldrons = {
+					{
+						Model = "Pauldron_L",
+						Bone = "UpperTorso",
+						Follow = { Torso = "UpperTorso", Arm = "LeftUpperArm", Scale = CAP_SCALE },
+					},
+					{
+						Model = "Pauldron_R",
+						Bone = "UpperTorso",
+						Follow = { Torso = "UpperTorso", Arm = "RightUpperArm", Scale = CAP_SCALE },
+					},
+				},
+				Tassets = {
+					{ Model = "Tasset_L", Bone = "LeftUpperLeg" },
+					{ Model = "Tasset_R", Bone = "RightUpperLeg" },
+				},
+			},
+			Equip = {
+				"Back",
+				"Belt",
+				"Boots",
+				"Bracers",
+				"Chest",
+				"Cuisses",
+				"Faulds",
+				"Gorget",
+				"Greaves",
+				"Knees",
+				"Pauldrons",
+				"Tassets",
+			},
+			RigOrigin = CFrame.identity, -- the tank rig at rest, hips at the origin
+			Build = {
+				ColorMap = "110282518257792", -- Set_Voidwarden_palette.png
+				EmissiveMask = "103576668307646", -- Set_Voidwarden_emissive_mask.png (the purple seams)
+				EmissiveStrength = 2,
+				EmissiveTint = Color3.new(1, 1, 1),
+				SurfaceTemplate = "Voidwarden", -- + metalness 93808272405184, roughness 90951465457365
+				FallbackColor = Color3.fromRGB(16, 15, 20),
+				BoneHeads = { -- TankRig in Studio (= Set_Voidwarden_mounts.json rig_bone_heads_roblox)
+					LowerTorso = Vector3.new(0, 0, 0),
+					UpperTorso = Vector3.new(0, 0.92, 0),
+					LeftLowerArm = Vector3.new(-1.6071, 0.7475, 0.0357),
+					RightLowerArm = Vector3.new(1.6071, 0.7475, 0.0357),
+					LeftUpperLeg = Vector3.new(-0.6071, 0, 0),
+					RightUpperLeg = Vector3.new(0.6071, 0, 0),
+					LeftLowerLeg = Vector3.new(-0.8571, -1.15, -0.0357),
+					RightLowerLeg = Vector3.new(0.8571, -1.15, -0.0357),
+				},
+				ScaleTune = 1,
+				Pieces = {
+					Back = {
+						MeshId = "105964687719335",
+						Size = Vector3.new(1.5504, 1.2505, 1.0506),
+						Position = Vector3.new(0, 1.4392, 0.6001),
+					},
+					Belt = {
+						MeshId = "91670504572390",
+						Size = Vector3.new(1.5025, 0.3771, 1.5169),
+						Position = Vector3.new(-0.002, 0.5798, -0.0976),
+					},
+					Boot_L = {
+						MeshId = "128633075915120",
+						Size = Vector3.new(1.0116, 0.51, 1.2892),
+						Position = Vector3.new(-0.9421, -2.121, 0.1196),
+					},
+					Boot_R = {
+						MeshId = "74853485691432",
+						Size = Vector3.new(1.0116, 0.51, 1.2892),
+						Position = Vector3.new(0.9421, -2.121, 0.1196),
+					},
+					Bracer_L = {
+						MeshId = "111350784235512",
+						Size = Vector3.new(0.9809, 0.6532, 1.002),
+						Position = Vector3.new(-1.7069, 0.161, 0.2283),
+					},
+					Bracer_R = {
+						MeshId = "92666737532464",
+						Size = Vector3.new(0.9809, 0.6532, 1.002),
+						Position = Vector3.new(1.7069, 0.161, 0.2283),
+					},
+					Chest = {
+						MeshId = "96195242759343",
+						Size = Vector3.new(1.6686, 1.32, 1.0026),
+						Position = Vector3.new(0, 1.4376, -0.2878),
+					},
+					Core = {
+						MeshId = "87018796191155",
+						Size = Vector3.new(0.256, 0.432, 0.22),
+						Position = Vector3.new(0, 1.4504, -0.8614),
+					},
+					Cuisse_L = {
+						MeshId = "105036003001219",
+						Size = Vector3.new(1.3857, 0.8772, 1.4319),
+						Position = Vector3.new(-0.4694, -0.6816, -0.1238),
+					},
+					Cuisse_R = {
+						MeshId = "81104218760840",
+						Size = Vector3.new(1.1869, 0.8772, 1.3442),
+						Position = Vector3.new(0.6121, -0.6815, -0.1216),
+					},
+					Faulds = {
+						MeshId = "80808026335819",
+						Size = Vector3.new(1.8469, 0.299, 0.5362),
+						Position = Vector3.new(0, 0.2062, -0.6942),
+					},
+					Gorget = {
+						MeshId = "101587935131860",
+						Size = Vector3.new(1.2447, 0.1989, 1.5507),
+						Position = Vector3.new(0.001, 2.1333, 0.1949),
+					},
+					Greave_L = {
+						MeshId = "107279193960223",
+						Size = Vector3.new(1.2171, 0.6189, 1.2368),
+						Position = Vector3.new(-0.7601, -1.6466, 0.1634),
+					},
+					Greave_R = {
+						MeshId = "127447745413767",
+						Size = Vector3.new(1.2171, 0.6189, 1.2368),
+						Position = Vector3.new(0.7601, -1.6466, 0.1634),
+					},
+					Knee_L = {
+						MeshId = "73444458357267",
+						Size = Vector3.new(1.0945, 0.3264, 0.4817),
+						Position = Vector3.new(-0.718, -1.254, -0.4318),
+					},
+					Knee_R = {
+						MeshId = "97199337970480",
+						Size = Vector3.new(1.0945, 0.3264, 0.4817),
+						Position = Vector3.new(0.718, -1.254, -0.4318),
+					},
+					Pauldron_L = {
+						MeshId = "73472578317393",
+						Size = Vector3.new(1.1123, 0.745, 1.9549),
+						Position = Vector3.new(-1.605, 1.9655, 0.3985),
+					},
+					Pauldron_R = {
+						MeshId = "109715739449858",
+						Size = Vector3.new(1.1084, 0.7469, 1.9619),
+						Position = Vector3.new(1.6031, 1.9685, 0.3957),
+					},
+					Tasset_L = {
+						MeshId = "100520404052450",
+						Size = Vector3.new(1.2122, 0.8017, 1.181),
+						Position = Vector3.new(-0.5961, -0.3073, -0.3371),
+					},
+					Tasset_R = {
+						MeshId = "74117871624941",
+						Size = Vector3.new(1.0953, 0.7637, 1.1385),
+						Position = Vector3.new(0.6545, -0.2883, -0.3159),
 					},
 				},
 			},

@@ -127,6 +127,68 @@ local function step(root: BasePart, surface: string, volume: number, pitch: numb
 	sound:Play()
 end
 
+-- Class step layers (FootstepConfig.ClassLayers): class -> { step = Sound, armor = Sound? }, loaded once.
+local classTakes: { [string]: { step: Sound, armor: Sound? } } = {}
+
+local function loadRegion(file: string, volume: number, region: { number }): Sound?
+	local id = CustomAudioIds.get(file)
+	if not id then
+		return nil
+	end
+	local s = Instance.new("Sound")
+	s.Name = file
+	s.SoundId = `rbxassetid://{id}`
+	s.Volume = volume
+	s.RollOffMode = Enum.RollOffMode.InverseTapered
+	s.RollOffMinDistance = 6
+	s.RollOffMaxDistance = Cfg.RollOffMaxDistance
+	s.PlaybackRegionsEnabled = true
+	s.PlaybackRegion = NumberRange.new(region[1], region[1] + region[2])
+	s:SetAttribute("Length", region[2])
+	s.SoundGroup = group
+	s.Parent = group
+	pcall(function()
+		ContentProvider:PreloadAsync({ s })
+	end)
+	return s
+end
+
+local function loadClass(class: string, def: any)
+	local stepTake = loadRegion(def.File, def.Volume, def.Region)
+	if not stepTake then
+		return
+	end
+	local armor = if def.Armor then loadRegion(def.Armor.File, def.Armor.Volume, def.Armor.Region) else nil
+	classTakes[class] = { step = stepTake, armor = armor }
+end
+
+local function playTake(take: Sound, root: BasePart, volume: number, pitch: number)
+	local sound = take:Clone()
+	sound.Volume = take.Volume * volume
+	sound.PlaybackSpeed = pitch
+	sound.Parent = root
+	local length = take:GetAttribute("Length")
+	local seconds = if type(length) == "number" then length else 1
+	task.delay(seconds / math.max(pitch, 0.1) + 0.5, function()
+		sound:Destroy()
+	end)
+	sound:Play()
+end
+
+-- The hero's class layer on top of a surface step (the Tank's armoured weight).
+local function classStep(player: Player, root: BasePart, volume: number, pitch: number)
+	local class = player:GetAttribute("Class")
+	local set = if type(class) == "string" then classTakes[class] else nil
+	if not set then
+		return
+	end
+	playTake(set.step, root, volume, pitch)
+	local def = Cfg.ClassLayers[class :: string]
+	if set.armor and def.Armor and math.random() < def.Armor.Chance then
+		playTake(set.armor, root, volume, pitch)
+	end
+end
+
 local function randomPitch(): number
 	return Cfg.Pitch[1] + math.random() * (Cfg.Pitch[2] - Cfg.Pitch[1])
 end
@@ -228,6 +290,7 @@ local function update()
 				local surface = surfaceOf(character)
 				if surface then
 					step(root, surface, volume, randomPitch())
+					classStep(player, root, volume, randomPitch())
 				end
 			end
 			continue
@@ -241,6 +304,7 @@ local function update()
 			local surface = surfaceOf(character)
 			if surface then
 				step(root, surface, volume, randomPitch())
+				classStep(player, root, volume, randomPitch())
 			end
 		end
 		travelled[character] = total
@@ -270,6 +334,7 @@ local function watchLanding(character: Model)
 			if anyLoaded and fall >= Cfg.LandMinFall then
 				local surface = surfaceOf(character) or Cfg.Default
 				step(root, surface, Cfg.OwnVolume * Cfg.LandVolumeScale, Cfg.LandPitch)
+				classStep(localPlayer, root, Cfg.OwnVolume * Cfg.LandVolumeScale, Cfg.LandPitch)
 			end
 		end
 	end)
@@ -293,6 +358,9 @@ function Footsteps.start()
 	group.Parent = SoundService
 	for surface, def in Cfg.Takes do
 		task.spawn(loadSurface, surface, def)
+	end
+	for class, def in Cfg.ClassLayers do
+		task.spawn(loadClass, class, def)
 	end
 	if localPlayer.Character then
 		task.spawn(watchLanding, localPlayer.Character)
