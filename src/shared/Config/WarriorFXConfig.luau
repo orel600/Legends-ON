@@ -181,43 +181,32 @@ local WarriorFXConfig = {
 		-- sfx-designer: one sound per visual layer, at the beat the layer starts (seconds after the event:
 		-- Windup = the action's start, Strike = its strike). Played past the phone budget (the pick's whole mix).
 		MaxSounds = 14, -- live Warrior sounds at once while the pick's beats play
+		-- The realistic rebuild (Orel 12-09, sfx-designer full workflow): every beat is ONE mastered sound with all
+		-- its layers inside, synced to the visual layers offline (art/char/warrior/vfx/sfx/sounds.md: the
+		-- layer -> sound table; recipes in art/char/warrior/vfx/sfx/recipes). Per event: delay, key.
 		Beats = {
 			Windup = {
-				WN4 = { { 0, "WBladeHum" } }, -- tip glow + shrinking ring
-				WCRY = { { 0.05, "WSmoke" } }, -- smoke at the sword point
-				WSKY = { { 0, "WTakeoff" }, { 0.05, "WSmoke" }, { 0.21, "WBladeHum" } }, -- takeoff, leap, blade of light
+				WN4 = { { 0, "WRLungeWindup" } },
+				WCRY = { { 0, "WRCryWindup" } },
+				WSKY = { { 0, "WRSkyWindup" } },
 			},
 			Strike = {
-				WN3 = { { 0, "Spin" }, { 0.25, "Lightning" }, { 0.37, "WShock" }, { 0.42, "WSmoke" } },
-				Whirl = { { 0, "WhirlCharge" }, { 0.12, "Spin" }, { 0.37, "WShock" }, { 0.42, "WSmoke" } },
-				WN4 = { { 0, "Lunge" }, { 0.25, "WSkid" } }, -- afterimages + streak, skid
-				Cut = { { 0, "SwingHeavy" } },
-				Heavy = { { 0, "SwingHeavy" } },
-				WCRY = {
-					{ 0, "WRoar" },
-					{ 0, "WShock" },
-					{ 0, "WSnap" },
-					{ 0.14, "WShock" },
-					{ 0.28, "WShock" },
-					{ 0.1, "WFury" },
-				},
-				WSKY = {
-					{ 0, "SwingHeavy" },
-					{ 0, "Skyfall" },
-					{ 0, "WSnap" },
-					{ 0.01, "WShock" },
-					{ 0.02, "Lightning" },
-					{ 0.03, "WRubble" },
-				},
+				WN3 = { { 0.018, "WRSpin" } },
+				Whirl = { { 0, "WRWhirl" } },
+				WN4 = { { 0, "WRLunge" } },
+				Cut = { { 0, "WRCut" } },
+				Heavy = { { 0, "WRCut" } },
+				WCRY = { { 0, "WRCry" } },
+				WSKY = { { 0, "WRSkyLand" } },
 			},
-			-- hit(): body, the crunch snap, the smoke; big adds the toon crown / rings and the sparks' crackle
-			HitSmall = { { 0, "HitBody" }, { 0, "WSmoke" } },
-			HitBig = { { 0, "FinisherBody" }, { 0, "WSnap" }, { 0.01, "WShock" }, { 0.02, "Lightning" } },
-			Stars = { { 0, "Stun" } },
-			Charge = { { 0, "WhirlCharge" }, { 0, "WScrape" }, { 0.1, "WBladeHum" }, { 0.55, "Lightning" } },
-			GuardOn = { { 0, "GuardRaise" } },
-			Guarded = { { 0, "BlockRing" }, { 0, "WSnap" }, { 0.02, "WShock" }, { 0.05, "WSmoke" }, { 0.1, "WSkid" } },
-			Parried = { { 0, "Parry" }, { 0, "WSnap" }, { 0.02, "WShock" }, { 0.3, "Stun" } },
+			HitSmall = { { 0, "WRHitSmall" } },
+			HitBig = { { 0, "WRHitBig" } },
+			Stars = { { 0, "WRStars" } },
+			Charge = { { 0, "WRCharge" } },
+			ChargeRepeat = "WRDrag", -- every .9 s while he holds
+			GuardOn = { { 0, "WRGuard" } },
+			Guarded = { { 0, "WRBlocked" } },
+			Parried = { { 0, "WRParry" } },
 		} :: { [string]: any },
 		Moves = {
 			Spin = { Radius = 7, ChargeSeconds = 0.8 }, -- WarriorKitConfig.Spin (studs / seconds, read only for the look)
@@ -774,6 +763,28 @@ local WarriorFXConfig = {
 		Cry = {} :: { string }, -- (the old path's Battle Cry key; the pick plays WRoar + WShock waves)
 		-- sfx-designer layers for the pick's beats that had no take (LegendsOn group audio, CC0 recordings +
 		-- the skill's presets: art/char/warrior/vfx/sfx/sounds.md). One per visual layer: see Rune.Beats.
+		-- the realistic rebuild (12-09): one mastered sound per beat, 3 variations each, LegendsOn group audio
+		WRHitSmall = { "rbxassetid://116671629304339", "rbxassetid://73106885984590", "rbxassetid://134454585960159" }, -- w2-hit-small
+		WRHitBig = { "rbxassetid://83214829755126", "rbxassetid://113438385514500", "rbxassetid://120529019384757" }, -- w2-hit-big
+		WRCharge = { "rbxassetid://83388480917573", "rbxassetid://96197170552767", "rbxassetid://113760793795167" }, -- w3-charge
+		WRDrag = { "rbxassetid://76330158096520", "rbxassetid://90065682930415", "rbxassetid://123199169029844" }, -- w3-drag
+		WRSpin = { "rbxassetid://86696771685913", "rbxassetid://101738235094207", "rbxassetid://80721969061122" }, -- w3-release
+		WRWhirl = { "rbxassetid://137384247633670", "rbxassetid://73951154941049", "rbxassetid://126060060568403" }, -- w-whirl
+		WRLungeWindup = {
+			"rbxassetid://137200425077297",
+			"rbxassetid://130165108611493",
+			"rbxassetid://90690708125561",
+		}, -- w4-windup
+		WRLunge = { "rbxassetid://92816339708130", "rbxassetid://131825782584897", "rbxassetid://77996893625201" }, -- w4-strike
+		WRStars = { "rbxassetid://138844541838307", "rbxassetid://84145442008824", "rbxassetid://118281227943694" }, -- w4-stars
+		WRCut = { "rbxassetid://92532571469956", "rbxassetid://117675482674889", "rbxassetid://120100568101119" }, -- w-cut
+		WRGuard = { "rbxassetid://113295788346550", "rbxassetid://87353995867676", "rbxassetid://136703520234197" }, -- w5-guard
+		WRBlocked = { "rbxassetid://74351408421342", "rbxassetid://88336079116646", "rbxassetid://118897339871216" }, -- w5-blocked
+		WRParry = { "rbxassetid://93156825873560", "rbxassetid://93111075160118", "rbxassetid://120274622119371" }, -- w6-parry
+		WRCryWindup = { "rbxassetid://72695037226380", "rbxassetid://72779266264943", "rbxassetid://76495864625936" }, -- w-cry-windup
+		WRCry = { "rbxassetid://80126236847217", "rbxassetid://123769504279003", "rbxassetid://80536276880855" }, -- w-cry
+		WRSkyWindup = { "rbxassetid://135116594767725", "rbxassetid://127366466567780", "rbxassetid://137648496238751" }, -- w-sky-windup
+		WRSkyLand = { "rbxassetid://88046233366648", "rbxassetid://137161919664367", "rbxassetid://81863729307794" }, -- w-sky-land
 		WRoar = { "rbxassetid://123751432794232" }, -- Cry roar wave (CC0 roar, distorted, recorded chest sub)
 		WShock = { "rbxassetid://92902766551815" }, -- rings / pring / toon crown (bass-impact)
 		WSnap = { "rbxassetid://113805823517923" }, -- crunch snap + invert frames (combat-crack)

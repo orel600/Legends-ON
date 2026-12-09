@@ -1,0 +1,360 @@
+{
+ "name": "w-sky-land",
+ "duration": 2.2,
+ "seed": 21,
+ "fade_out": 0.6,
+ "tags": [
+  "organic",
+  "big"
+ ],
+ "variation": {
+  "time_ms": 5,
+  "gain_db": 1.5,
+  "pitch_st": 0.9
+ },
+ "beats": [
+  {
+   "t": 0.0,
+   "name": "landing",
+   "hit": true
+  }
+ ],
+ "buses": {
+  "sub": {
+   "mono": true,
+   "chain": [
+    {
+     "op": "lowpass",
+     "freq": 110,
+     "order": 4
+    }
+   ]
+  },
+  "main": {
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 38
+    },
+    {
+     "op": "reverb",
+     "decay": 0.6,
+     "predelay_ms": 8,
+     "damp_hz": 9000,
+     "wet": 0.1,
+     "early": 0.7,
+     "lowcut_hz": 250
+    }
+   ]
+  },
+  "magic": {
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 250
+    },
+    {
+     "op": "gain",
+     "db": -2
+    }
+   ]
+  }
+ },
+ "master": {
+  "chain": [],
+  "target_lufs": -11,
+  "ceiling_db": -1.0,
+  "mono_lows_hz": 120,
+  "clip": true
+ },
+ "layers": [
+  {
+   "name": "swoosh: the drop",
+   "role": "body",
+   "bus": "main",
+   "at": 0.0,
+   "gain_db": -8,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs718749.mp3",
+    "start": 0.1,
+    "dur": 1.2
+   },
+   "chain": [
+    {
+     "op": "trim",
+     "start": 0,
+     "dur": 0.18
+    },
+    {
+     "op": "fade",
+     "in": 0.03,
+     "out": 0.03
+    },
+    {
+     "op": "fade",
+     "in": 0.001,
+     "out": 0.25
+    }
+   ],
+   "recording_kind": "real"
+  },
+  {
+   "name": "hit 1.5: invert frames (snap)",
+   "role": "attack",
+   "bus": "main",
+   "at": 0.0,
+   "gain_db": 0.0,
+   "source": {
+    "gen": "sample",
+    "path": "owner-combat/combat_snap_09.wav",
+    "start": 0.0
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.001,
+     "out": 0.25
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset",
+   "jitter": {
+    "time_ms": 0
+   }
+  },
+  {
+   "name": "hit 1.5: blade + body slam into stone",
+   "role": "body",
+   "bus": "main",
+   "at": 0.005,
+   "gain_db": -1,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs691985.mp3",
+    "start": 0,
+    "dur": 0.95
+   },
+   "chain": [
+    {
+     "op": "pitch",
+     "st": -5
+    },
+    {
+     "op": "fade",
+     "in": 0.001,
+     "out": 0.25
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "hit 1.5: armoured body lands",
+   "role": "body",
+   "bus": "main",
+   "at": 0.01,
+   "gain_db": -6,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs614062.mp3",
+    "start": 0,
+    "dur": 2.2
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0,
+     "out": 0.8
+    },
+    {
+     "op": "fade",
+     "in": 0.001,
+     "out": 0.25
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "prings + cyan ring: ground weight",
+   "role": "body",
+   "bus": "sub",
+   "at": 0.01,
+   "gain_db": -1,
+   "source": {
+    "gen": "sample",
+    "path": "owner-impact/impact_big_01.wav",
+    "start": 0,
+    "dur": 1.0
+   },
+   "chain": [
+    {
+     "op": "subharmonic",
+     "mix": 0.6
+    },
+    {
+     "op": "fade",
+     "in": 0.001,
+     "out": 0.25
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "crack decal: ground splits",
+   "role": "body",
+   "bus": "main",
+   "at": 0.03,
+   "gain_db": -8,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs701309.mp3",
+    "start": 0,
+    "dur": 2.5,
+    "channels": 2
+   },
+   "chain": [
+    {
+     "op": "trim",
+     "start": 0,
+     "dur": 1.2
+    },
+    {
+     "op": "fade",
+     "in": 0,
+     "out": 0.6
+    },
+    {
+     "op": "fade",
+     "in": 0.001,
+     "out": 0.25
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "14 rocks: rubble falls",
+   "role": "body",
+   "bus": "main",
+   "at": 0.18,
+   "gain_db": -6,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs691985.mp3",
+    "start": 0,
+    "dur": 0.95
+   },
+   "chain": [
+    {
+     "op": "pitch",
+     "st": -3
+    },
+    {
+     "op": "fade",
+     "in": 0.001,
+     "out": 0.25
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "14 rocks: dirt rains down",
+   "role": "body",
+   "bus": "main",
+   "at": 0.3,
+   "gain_db": -12,
+   "source": {
+    "gen": "sample",
+    "path": "owner-impact/impact_roll_01.wav",
+    "start": 0,
+    "dur": 1.6,
+    "channels": 2
+   },
+   "chain": [
+    {
+     "op": "highshelf",
+     "freq": 3000,
+     "db": -6
+    },
+    {
+     "op": "fade",
+     "in": 0.05,
+     "out": 0.6
+    },
+    {
+     "op": "fade",
+     "in": 0.001,
+     "out": 0.25
+    }
+   ],
+   "recording_kind": "real"
+  },
+  {
+   "name": "light + sparks",
+   "role": "body",
+   "bus": "magic",
+   "at": 0.02,
+   "gain_db": -16,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs607405.mp3",
+    "start": 0.5,
+    "dur": 1.5,
+    "channels": 2
+   },
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 900
+    },
+    {
+     "op": "trim",
+     "start": 0,
+     "dur": 0.5
+    },
+    {
+     "op": "fade",
+     "in": 0.01,
+     "out": 0.3
+    },
+    {
+     "op": "fade",
+     "in": 0.001,
+     "out": 0.25
+    }
+   ],
+   "recording_kind": "real"
+  },
+  {
+   "name": "smoke column (room tail)",
+   "role": "body",
+   "bus": "main",
+   "at": 0.08,
+   "gain_db": -14,
+   "source": {
+    "gen": "sample",
+    "path": "owner-impact/impact_tail_01.wav",
+    "start": 0,
+    "dur": 1.6,
+    "channels": 2
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.02,
+     "out": 0.8
+    },
+    {
+     "op": "fade",
+     "in": 0.001,
+     "out": 0.25
+    }
+   ],
+   "recording_kind": "real"
+  }
+ ]
+}

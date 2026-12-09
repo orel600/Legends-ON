@@ -1297,12 +1297,12 @@ local function onChargeState(character: Model)
 				end
 			end)
 		end
-		task.spawn(function() -- the drag scrape repeats while he holds (WScrape is ~1 s)
+		task.spawn(function() -- the drag repeats while he holds (WRDrag is ~.95 s)
 			local t0 = os.clock()
 			while alive and os.clock() - t0 < 3 do
 				task.wait(0.9 / timeScale())
 				if alive then
-					playLayers({ "WScrape" }, root.Position, character, nil, true)
+					playLayers({ Cfg.Rune.Beats.ChargeRepeat :: string }, root.Position, character, nil, true)
 				end
 			end
 		end)
