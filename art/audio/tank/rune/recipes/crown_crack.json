@@ -1,0 +1,111 @@
+{
+ "duration": 1.0,
+ "fade_out": 0.3,
+ "layers": [
+  {
+   "name": "crack",
+   "role": "attack",
+   "at": 0.01,
+   "gain_db": 0,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/originals/fs385938.wav",
+    "start": 0.12,
+    "channels": 1,
+    "dur": 0.6
+   },
+   "chain": [
+    {
+     "op": "pitch",
+     "st": -2
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "heavy",
+   "role": "body",
+   "at": 0.03,
+   "gain_db": -4,
+   "source": {
+    "gen": "sample",
+    "path": "owner-combat/combat_heavy_03.wav",
+    "start": 0,
+    "channels": 1,
+    "dur": 0.7
+   },
+   "chain": [
+    {
+     "op": "pitch",
+     "st": -1
+    },
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.3
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "roll",
+   "role": "sub",
+   "at": 0.04,
+   "gain_db": -6,
+   "source": {
+    "gen": "sample",
+    "path": "owner-impact/impact_roll_01.wav",
+    "start": 0.25,
+    "channels": 1,
+    "dur": 0.8
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.01,
+     "out": 0.35
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset",
+   "bus": "sub"
+  }
+ ],
+ "name": "crown_crack",
+ "seed": 2,
+ "beats": [],
+ "variation": {
+  "time_ms": 8,
+  "gain_db": 2,
+  "pitch_st": 1.8
+ },
+ "buses": {
+  "sub": {
+   "mono": true,
+   "chain": [
+    {
+     "op": "lowpass",
+     "freq": 110,
+     "order": 4
+    }
+   ]
+  },
+  "main": {
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 35
+    }
+   ]
+  }
+ },
+ "master": {
+  "chain": [],
+  "target_lufs": -16,
+  "ceiling_db": -1.0,
+  "mono_lows_hz": 120,
+  "clip": true
+ }
+}

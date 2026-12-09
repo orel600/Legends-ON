@@ -312,13 +312,28 @@ local TankFXConfig = {
 			Core = { Ids = { 83256747728963 }, Volume = 0.6 }, -- the black core drinks the light
 			Dome = { Ids = { 109120288978507 }, Volume = 0.5 }, -- the shell swells and cools
 			Pillar = { Ids = { 92206649732039 }, Volume = 0.45 }, -- light pillars and streaks rise
-			Glyphs = { Ids = { 121995001579656 }, Volume = 0.35 }, -- glyphs scatter
+			Glyphs = { Ids = { 121391515805411 }, Volume = 0.35 }, -- glyphs scatter (the orbit and late glyphs)
 			Invert = { Ids = { 82001285160584 }, Volume = 0.5 }, -- the 2 inverted frames (own screen only)
 			Lash = { Ids = { 71792738723318, 105827419602300 }, Volume = 0.6, From = 0.08 }, -- Titan lashes
 			GuardHum = { Ids = { 138109384176887 }, Volume = 0.35, Loop = true }, -- TN2 circles held
 			ShieldHum = { Ids = { 84637251683408 }, Volume = 0.3, Loop = true }, -- TN7 pillars held
+			-- pass 2 (Orel 12-09: every layer and every beat has a sound)
+			Ring = { Ids = { 95859115097676 }, Volume = 0.45 }, -- shock rings thrown out
+			Beam = { Ids = { 102327587583269 }, Volume = 0.4 }, -- cross / X beams, counter blade, chain beam, quake bars
+			Sparks = { Ids = { 134007293860560 }, Volume = 0.35 }, -- sparks off the hit
+			Rocks = { Ids = { 89638653095095 }, Volume = 0.5 }, -- rocks thrown and landing
+			Smoke = { Ids = { 118378896774159 }, Volume = 0.35 }, -- the drifting smoke / dark cores fading
+			Crown = { Ids = { 138246148861884 }, Volume = 0.5 }, -- the toon crown and spikes breaking the floor
+			Swing = { Ids = { 86083757919721, 134180188110777, 71313230262130 }, Volume = 0.55, Lead = 0.12 }, -- rods + chains
+			Charge = { Ids = { 132564012336879 }, Volume = 0.4, Length = 1.3 }, -- glow gathering, ends on the strike
+			GlyphTick = { Ids = { 137564610209941 }, Volume = 0.3 }, -- one glyph / mark appearing
+			GuardDrop = { Ids = { 116886169261655 }, Volume = 0.45 }, -- guard released / shield down
+			ChainPull = { Ids = { 130319029144786 }, Volume = 0.6 }, -- the hook's chain dragged back
+			TitanJump = { Ids = { 131826618528182 }, Volume = 0.7 }, -- Titan leaves the floor
+			JumpOff = { Ids = { 117195754343660, 135324750573389 }, Volume = 0.45 }, -- a jump: armour clank
 		},
 		PitchJitter = 0.04,
+		SfxDedupe = 0.06, -- seconds: the same layer sound again inside this is skipped (several targets at once)
 		SfxRange = 80,
 		-- rodTrails: the core trail and a longer outer one per rod head (Out = offset along the rod, studs)
 		Trails = {

@@ -1,0 +1,83 @@
+{
+ "duration": 1.0,
+ "fade_out": 0.3,
+ "layers": [
+  {
+   "name": "rattle",
+   "role": "body",
+   "at": 0.0,
+   "gain_db": 0,
+   "source": {
+    "gen": "sample",
+    "path": "C:/Orel claude/tank-overhaul/sfx_v4/src/tank_chain_rattle.mp3",
+    "start": 0.9,
+    "channels": 1,
+    "dur": 0.9
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.02,
+     "out": 0.3
+    }
+   ],
+   "recording_kind": "real"
+  },
+  {
+   "name": "drag",
+   "role": "body",
+   "at": 0.05,
+   "gain_db": -5,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/originals/fs448917.wav",
+    "start": 0.4,
+    "channels": 1,
+    "dur": 0.8
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.02,
+     "out": 0.3
+    }
+   ],
+   "recording_kind": "real"
+  }
+ ],
+ "name": "chain_pull",
+ "seed": 2,
+ "beats": [],
+ "variation": {
+  "time_ms": 6,
+  "gain_db": 1.5,
+  "pitch_st": 1.2
+ },
+ "buses": {
+  "sub": {
+   "mono": true,
+   "chain": [
+    {
+     "op": "lowpass",
+     "freq": 110,
+     "order": 4
+    }
+   ]
+  },
+  "main": {
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 35
+    }
+   ]
+  }
+ },
+ "master": {
+  "chain": [],
+  "target_lufs": -16,
+  "ceiling_db": -1.0,
+  "mono_lows_hz": 120,
+  "clip": true
+ }
+}

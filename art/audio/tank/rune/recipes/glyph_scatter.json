@@ -30,10 +30,7 @@
      "op": "mono"
     },
     {
-     "op": "widen",
-     "amount": 0.7,
-     "min_hz": 2000,
-     "ms": 9
+     "op": "mono"
     }
    ]
   }

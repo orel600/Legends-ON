@@ -2,20 +2,20 @@
 
 What Claude can check without ears. Your ears decide the rest.
 
-- Loudness: -16.11 LUFS, range 0.0 LU, true peak -8.06 dBTP
-- File boundary: -200.0 dBFS; mono loss: -0.95 dB; DC offset: 0.0; whole-file crest: 14.56 dB.
+- Loudness: -16.09 LUFS, range 0.0 LU, true peak -9.59 dBTP
+- File boundary: -200.0 dBFS; mono loss: 0.0 dB; DC offset: 0.0; whole-file crest: 13.17 dB.
 - DC and crest are diagnostic only; silence affects whole-file crest. These checks do not detect all clicks, masking, hiss or harshness.
 
-## Checks: 5/6 pass
+## Checks: 6/6 pass
 
 | Check | Result | Detail |
 |---|---|---|
-| signal present | pass | peak -8.45 dBFS |
+| signal present | pass | peak -9.81 dBFS |
 | quiet file boundaries | pass | edge -200.0 dBFS; limit -54 dBFS, inspect trim/fades if failed |
-| mono retention | pass | mono power loss -0.95 dB; limit -6 dB, inspect phase/width if failed |
-| loudness | pass | -16.11 LUFS (target -16) |
-| true peak | pass | -8.06 dBTP (max -1.0) |
-| sub is mono | **FAIL** | correlation 0.081 |
+| mono retention | pass | mono power loss 0.0 dB; limit -6 dB, inspect phase/width if failed |
+| loudness | pass | -16.09 LUFS (target -16) |
+| true peak | pass | -9.59 dBTP (max -1.0) |
+| sub is mono | pass | correlation 1.0 |
 
 ## Cheapness checks: 0 warning(s) in 7 judged
 

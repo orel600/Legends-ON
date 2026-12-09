@@ -1,0 +1,93 @@
+{
+ "duration": 1.3,
+ "fade_out": 0.12,
+ "layers": [
+  {
+   "name": "riser",
+   "role": "body",
+   "at": 0.0,
+   "gain_db": 0,
+   "source": {
+    "gen": "sample",
+    "path": "owner-charge/charge_riser_01.wav",
+    "start": 0.9,
+    "channels": 1,
+    "dur": 1.3
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.4,
+     "out": 0.05
+    }
+   ],
+   "recording_kind": "real"
+  },
+  {
+   "name": "hum",
+   "role": "bed",
+   "at": 0.0,
+   "gain_db": -8,
+   "source": {
+    "gen": "sample",
+    "path": "C:/Orel claude/tank-overhaul/sfx_v4/src/acc_void.mp3",
+    "start": 0.2,
+    "channels": 1,
+    "dur": 1.3
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.5,
+     "out": 0.05
+    },
+    {
+     "op": "highpass",
+     "freq": 120
+    }
+   ],
+   "recording_kind": "real"
+  }
+ ],
+ "name": "charge_glow",
+ "seed": 2,
+ "beats": [
+  {
+   "t": 1.28,
+   "name": "strike",
+   "hit": true
+  }
+ ],
+ "variation": {
+  "time_ms": 6,
+  "gain_db": 1.5,
+  "pitch_st": 1.2
+ },
+ "buses": {
+  "sub": {
+   "mono": true,
+   "chain": [
+    {
+     "op": "lowpass",
+     "freq": 110,
+     "order": 4
+    }
+   ]
+  },
+  "main": {
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 35
+    }
+   ]
+  }
+ },
+ "master": {
+  "chain": [],
+  "target_lufs": -16,
+  "ceiling_db": -1.0,
+  "mono_lows_hz": 120,
+  "clip": true
+ }
+}

@@ -104,13 +104,21 @@ local function holder(size: Vector3, cf: CFrame): Part
 	return p
 end
 
+local lastSfx: { [string]: number } = {}
+
 -- LAYER SOUNDS (Cfg.Rune.Sfx): one take at random, a little pitch jitter, at the layer (or on `parent`, which it
 -- follows). gain scales the layer's Volume (the hit's power). Loops return their Sound; stop() it to end it.
-local function sfx(key: string, at: Vector3, gain: number?, pitch: number?, parent: Instance?): Sound?
+local function sfx(key: string, at: Vector3, gain: number?, pitch: number?, parent: Instance?, from: number?): Sound?
 	local spec = R.Sfx[key]
 	if not spec then
 		return nil
 	end
+	-- one play per key per instant: a slam that strikes three enemies sounds its layers once, not three times
+	local now = os.clock()
+	if not spec.Loop and now - (lastSfx[key] or 0) < R.SfxDedupe then
+		return nil
+	end
+	lastSfx[key] = now
 	local host: Instance = parent or holder(Vector3.one * 0.1, CFrame.new(at))
 	local snd = Instance.new("Sound")
 	snd.Name = "TankRune" .. key
@@ -119,7 +127,7 @@ local function sfx(key: string, at: Vector3, gain: number?, pitch: number?, pare
 	snd.PlaybackSpeed = (pitch or 1) * (1 + rng:NextNumber(-R.PitchJitter, R.PitchJitter))
 	snd.RollOffMaxDistance = R.SfxRange
 	snd.Looped = spec.Loop == true
-	snd.TimePosition = spec.From or 0
+	snd.TimePosition = from or spec.From or 0
 	snd.Parent = host
 	snd:Play()
 	if not snd.Looped then
@@ -768,6 +776,17 @@ local function impact(pos: Vector3, pw: number, radius: number, local_: boolean)
 	if local_ then
 		sfx("Invert", floor, 1)
 	end
+	sfx("Ring", floor, sg, sp) -- the two shock rings
+	sfx("Beam", floor, sg * 0.8, sp) -- the cross beams and the X
+	sfx("Sparks", floor, sg) -- the spark burst
+	sfx("Rocks", floor, sg * pn, sp) -- the rocks
+	sfx("Crown", floor, sg * 0.8, sp) -- the toon crown out of the floor
+	task.delay(0.3, function()
+		sfx("Glyphs", floor, sg * 0.5, 1.08) -- the late glyphs
+	end)
+	task.delay(0.35, function()
+		sfx("Smoke", floor, sg, sp) -- the drifting smoke, the dark cores fading
+	end)
 	-- flash flipbook (acc) + light
 	emit(CFrame.new(floor + Vector3.yAxis * 0.4 * U), {
 		count = 1,
@@ -968,6 +987,10 @@ local function smallHit(pos: Vector3, normal: Vector3?, local_: boolean)
 	})
 	glyphs(pos, n, 12, 8, 50, 0.45, 0.25 * 2, 0.08 * 2, 1.5, -10)
 	sfx("Glyphs", pos, 0.45, 1.1)
+	sfx("Ring", pos, 0.55, 1.15)
+	sfx("Sparks", pos, 0.6, 1.1)
+	sfx("Beam", pos, 0.45, 1.2)
+	sfx("Core", pos, 0.35, 1.25)
 	local face = if normal then normal else (workspace.CurrentCamera.CFrame.Position - pos)
 	ringJob(pos, 0.2, 1.6, 0.3, 1.4, "Main", face)
 	ringJob(pos, 0.3, 2.4, 0.4, 0.9, "Main", face, 0.03)
@@ -1039,6 +1062,7 @@ local function markAbove(model: Instance?, seconds: number)
 	local cell = rng:NextInteger(0, 15)
 	im.ImageRectOffset = Vector2.new((cell % 4) * 256, (cell // 4) * 256)
 	im.Parent = bb
+	sfx("GlyphTick", root.Position, 1, 0.85)
 	run(seconds, function(age)
 		im.Rotation = math.deg(math.sin(age * 3) * 0.3)
 		im.ImageTransparency = 1 - sm(0.1, 0.3, age) * (1 - sm(seconds - 0.6, seconds, age))
@@ -1048,6 +1072,11 @@ local function markAbove(model: Instance?, seconds: number)
 end
 
 -- PUBLIC API (same calls as before: TankFX does not change its wiring) ------------------------------------------
+
+-- a layer sound by key (Cfg.Rune.Sfx), for beats TankFX owns (swings, the chain pull, jumps)
+function TankRune.sound(key: string, at: Vector3, gain: number?, pitch: number?, from: number?)
+	sfx(key, at, gain, pitch, nil, from)
+end
 
 function TankRune.init(c: Ctx)
 	ctx = c
@@ -1080,6 +1109,7 @@ function TankRune.quake(at: Vector3, local_: boolean)
 	local c = ctx.ground(at) + Vector3.yAxis * 0.12
 	local life = 2.1
 	sfx("Pillar", c, 0.75, 0.9)
+	sfx("Beam", c, 0.7, 0.85) -- the four bars of the square
 	for i = 0, 3 do
 		local function corner(j: number, k: number): Vector3
 			local hs = spec.Half * k * 0.7
@@ -1160,6 +1190,7 @@ function TankRune.beam(from: Vector3, to: Vector3)
 		local len = 2.2 * eo(clamp(age / 0.08)) * (1 - sm(0.35, 0.6, age))
 		return hp, hp + dir * len * 1.3 * U, 1.3 * (1 - age / 0.6)
 	end)
+	sfx("Beam", hp, 0.9, 0.95)
 	smallHit(to, dir, false)
 end
 
@@ -1168,6 +1199,11 @@ function TankRune.throwLine(from: Vector3, to: Vector3)
 	beamJob(0.4, "Main", 0.7, function(age)
 		local k = eo(clamp(age / 0.22))
 		return from, from:Lerp(to, k), 1 - sm(0.25, 0.4, age)
+	end)
+	sfx("Beam", from, 0.6, 0.85)
+	sfx("Glyphs", from:Lerp(to, 0.5), 0.35, 1.15)
+	task.delay(0.1, function()
+		sfx("Stamp", to, 0.4, 1.35) -- the circle locks on the target
 	end)
 	for i = 0, 3 do
 		local g = holder(Vector3.one * 0.1, CFrame.new(from))
@@ -1255,6 +1291,10 @@ function TankRune.charge(heads: { Attachment }, seconds: number)
 	if seconds <= 0.05 then
 		return
 	end
+	if heads[1] then
+		local C = R.Sfx.Charge
+		sfx("Charge", heads[1].WorldPosition, 1, 1, nil, math.max(0, C.Length - seconds))
+	end
 	for _, head in heads do
 		decalJob("Ring", "Main", seconds, workspace.CurrentCamera.CFrame.Position - head.WorldPosition, function(age)
 			local w = clamp(age / seconds)
@@ -1302,6 +1342,7 @@ function TankRune.earthCharge(root: BasePart, maxSeconds: number): Held
 			im.ImageRectOffset = Vector2.new((cell % 4) * 256, (cell // 4) * 256)
 			im.Parent = bb
 			table.insert(marks, bb)
+			sfx("GlyphTick", feet, 0.8, 0.9 + 0.04 * i)
 		end
 		for i, m in marks do
 			local an = (i - 1) / 8 * TAU
@@ -1330,6 +1371,8 @@ end
 -- lash times, glyphs streaming off him in the air. The landing itself is slam(..., Moves.Titan).
 function TankRune.titanStart(root: BasePart, heads: { Attachment }, windup: number)
 	local land = ctx.ground(root.Position)
+	sfx("TitanJump", root.Position)
+	sfx("Charge", land, 0.8, 0.9, nil, math.max(0, R.Sfx.Charge.Length - windup)) -- the landing mark drawn
 	decalJob("Circle", "Main", windup + 0.15, nil, function(age)
 		local mk = sm(0, 0.3, age) * (1 - sm(windup, windup + 0.09, age))
 		return land, 3.5, 1.3 * mk, age * 0.4, sm(0, windup * 0.95, age)
@@ -1449,6 +1492,9 @@ function TankRune.hold(character: Model, root: BasePart, kind: string): Held
 				return
 			end
 			stopped = os.clock()
+			if root.Parent then
+				sfx("GuardDrop", root.Position, 1, if kind == "Guard" then 1 else 0.9)
+			end
 			if hum then
 				TweenService:Create(hum, TweenInfo.new(0.25), { Volume = 0 }):Play()
 				Debris:AddItem(hum, 0.3)

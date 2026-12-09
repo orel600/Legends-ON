@@ -521,6 +521,12 @@ local function hookImpact(attacker: Model, target: Instance?, at: Vector3, wrap:
 	smallSounded[attacker] = now
 	heavy("HookConnect", at, wrap, attacker, target)
 	local Hook = TankKitConfig.Hook
+	task.delay(Hook.PullDelay, function()
+		local root = rootOf(attacker)
+		if root then
+			TankVoid.sound("ChainPull", root.Position:Lerp(at, 0.5)) -- the chain dragged back
+		end
+	end)
 	task.delay(Hook.PullDelay + Hook.PullSeconds, function()
 		local root = rootOf(attacker)
 		if root then
@@ -661,6 +667,21 @@ local function onAttackStarted(payload: { [string]: any })
 	end
 	if move ~= "TN5_Hook" and move ~= "TN7" and move ~= "TN8" then
 		TankVoid.trails(heads, wind + Cfg.Trails.Seconds)
+		-- the rods and their chains through the air, peaking on the strike
+		local lead = Cfg.Rune.Sfx.Swing.Lead
+		task.delay(math.max(0, wind - lead), function()
+			local root = rootOf(character)
+			if root and pending[character] == actionId then
+				local step = tonumber(string.match(actionId, "%d+$")) or 3
+				TankVoid.sound(
+					"Swing",
+					root.Position,
+					if move == "TN1_Small" then 0.9 else 1.1,
+					1.06 - 0.05 * step,
+					math.max(0, lead - wind)
+				)
+			end
+		end)
 	end
 	if move == "TN1_Big" or move == "TN4" or move == "TN6" or move == "TN8" then
 		-- the sound leads: its transient lands on the strike
@@ -952,6 +973,16 @@ function TankFX.start()
 				end
 			end
 		end)
+		-- a jump: the armour clanks as he leaves the floor (the landing is Footsteps')
+		local humanoid = character:FindFirstChildOfClass("Humanoid")
+		if humanoid then
+			humanoid.StateChanged:Connect(function(_, new: Enum.HumanoidStateType)
+				local root = rootOf(character)
+				if new == Enum.HumanoidStateType.Jumping and root and isTank(character) then
+					TankVoid.sound("JumpOff", root.Position)
+				end
+			end)
+		end
 		shieldChanged(character) -- a hero already shielded when watched
 		guardShieldState(character) -- (or already guarding)
 	end

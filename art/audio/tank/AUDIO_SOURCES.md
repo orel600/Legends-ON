@@ -33,3 +33,24 @@ owned and CC0 sources (no paid generation). Recipes, brief, concept, analyzer re
 | invert_snap | owner combat_snap_09 + synth crack, dry | seller's own recordings |
 | titan_lash | tank_rod_whoosh (ElevenLabs, ours) + picked rod_swing +2 st + chain_throw tail | ours |
 | guard_hum / shield_hum | granulated owner charge_rumble_01 + acc_void (+ acc_rune shine for the shield), seamless 2.4 s loops | seller's own recordings / ours |
+
+### Pass 2 (2026-12-09, Orel: every layer and beat has a sound)
+
+| Sound | Layers | Licence |
+|---|---|---|
+| shock_ring | Freesound 714257 puff -4 st + synth whoosh | CC0 |
+| beam_zap | owner combat_sharp_06 +3 st + Freesound 582631 crackle + acc_rune | seller's own / CC0 / ours |
+| spark_crackle | Freesound 582631 + owner charge_crackle_02, mono | CC0 / seller's own |
+| rubble | Freesound 691985 rubble + 569745 gravel fall + 385938 rock thud (sub) | CC0 |
+| smoke_drift | Freesound 332602 smoke bomb + owner impact_tail_01 | CC0 / seller's own |
+| crown_crack | Freesound 385938 + owner combat_heavy_03 + impact_roll_01 (sub) | CC0 / seller's own |
+| rod_swing | tank_rod_whoosh + rod_swing + tank_chain_rattle (all ours) | ours |
+| charge_glow | owner charge_riser_01 + acc_void | seller's own / ours |
+| glyph_tick | stun.mp3 tick + acc_rune ping | ours |
+| guard_drop | Kenney impactPlate_heavy_003 + tank_armor_shift + acc_void reversed | CC0 / ours |
+| chain_pull | tank_chain_rattle + Freesound 448917 chain rattling | ours / CC0 |
+| titan_jump | Freesound 646661 landing -5 st + tank_armor_shift + synth rise + 385938 (sub) | CC0 / ours |
+| jump_off | tank_armor_shift + Freesound 646661 (wired; the game has jumping off, JumpPower 0) | ours / CC0 |
+| glyph_scatter (re-cut) | mono fix for the sub check | ours |
+
+Ids in `rune/ids2.json` and `TankFXConfig.Rune.Sfx`.

@@ -1,0 +1,121 @@
+[
+ {
+  "file": "tank_shock_ring.ogg",
+  "type": "Audio",
+  "assetId": "95859115097676",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "tank_beam_zap.ogg",
+  "type": "Audio",
+  "assetId": "102327587583269",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "tank_spark_crackle.ogg",
+  "type": "Audio",
+  "assetId": "134007293860560",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "tank_rubble.ogg",
+  "type": "Audio",
+  "assetId": "89638653095095",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "tank_smoke_drift.ogg",
+  "type": "Audio",
+  "assetId": "118378896774159",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "tank_crown_crack.ogg",
+  "type": "Audio",
+  "assetId": "138246148861884",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "tank_rod_swing.ogg",
+  "type": "Audio",
+  "assetId": "86083757919721",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "tank_rod_swing_v2.ogg",
+  "type": "Audio",
+  "assetId": "134180188110777",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "tank_rod_swing_v3.ogg",
+  "type": "Audio",
+  "assetId": "71313230262130",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "tank_charge_glow.ogg",
+  "type": "Audio",
+  "assetId": "132564012336879",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "tank_glyph_tick.ogg",
+  "type": "Audio",
+  "assetId": "137564610209941",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "tank_guard_drop.ogg",
+  "type": "Audio",
+  "assetId": "116886169261655",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "tank_chain_pull.ogg",
+  "type": "Audio",
+  "assetId": "130319029144786",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "tank_titan_jump.ogg",
+  "type": "Audio",
+  "assetId": "131826618528182",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "tank_jump_off.ogg",
+  "type": "Audio",
+  "assetId": "117195754343660",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "tank_jump_off_v2.ogg",
+  "type": "Audio",
+  "assetId": "135324750573389",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "tank_glyph_scatter.ogg",
+  "type": "Audio",
+  "assetId": "121391515805411",
+  "moderation": "Reviewing",
+  "done": true
+ }
+]
