@@ -93,6 +93,105 @@ local WarriorFXConfig = {
 	AutomaticQuality = 5, -- what "Automatic" (0) counts as on a computer or console: the middle tier
 	AutomaticQualityPhone = 3, -- ...and on a touch-only device: the low tier (no lights)
 
+	-- The approved pick 1:1 (WarriorRune, art/char/warrior/vfx/move-sheets.md): warrior.js WN moves, Neon Toon
+	-- look 2, way "storm". On = every owned Warrior action except the combo plays it, and the old
+	-- flipbook / layer / crescent looks are off for those actions. Numbers are the sample's (Unit studs per
+	-- sample unit). Cosmetic only.
+	Rune = {
+		On = true,
+		Unit = 1.4, -- the sample hero's chest (2.5 units) = the R15 chest (3.5 studs)
+		Main = Color3.fromHex("FF1A2E"), -- red: the blade's force
+		Hot = Color3.fromHex("4DE8FF"), -- cyan: the cutting edge
+		Core = Color3.fromHex("FFFFFF"), -- white: contact
+		Acc = Color3.fromHex("8A2BFF"), -- purple: stun / stagger stars
+		Gold = Color3.fromHex("FFE9A0"), -- the Skyfall blade of light
+		Ember = Color3.fromHex("FF7828"), -- the fury embers' end colour
+		Smoke = Color3.fromHex("05060C"),
+		Black = Color3.fromHex("04050C"),
+		Rock = Color3.fromHex("2A2733"),
+		ToonMid = Color3.fromHex("FF1A2E"),
+		ToonEdge = Color3.fromHex("4DE8FF"),
+		ToonCoreFill = 0.35,
+		ToonBig = 1.35, -- engine.js toonHits sizes
+		ToonSmall = 0.55,
+		MaxHighlights = 6,
+		-- LegendsOn group images (art/char/warrior/vfx/ids.json; the cyan and white-mask ones are the Tank's
+		-- uploads of the same generator and colour)
+		Tex = {
+			RingRed = 100706661170156, -- 2x2 sheet of band levels (Levels.Ring)
+			RingWhite = 122981198462817,
+			RingCyan = 119869002091188, -- Tank ring_acc (#4DE8FF)
+			BeamRed = 89469048681275,
+			BeamWhite = 121349855557121,
+			BeamGold = 123981578635544,
+			BeamCyan = 125439213613015, -- Tank beam_acc
+			TrailRed = 129219092969875,
+			TrailCyan = 95804261051504, -- Tank trail_acc
+			CrackRed = 84204127773118, -- 2x2 band levels (Levels.Crack)
+			HexCyan = 129395859232295, -- 2x2 band levels (Levels.Hex)
+			CoreRim = 99716694384748,
+			Slash = 98555868572963, -- 4x4 flipbook, white mask
+			Star = 124014783224539, -- 4x4 flipbook, white mask
+			Shard = 128040218534476, -- 4x4 random, white mask
+			Flash = 137627579745205, -- Tank flash (4x4 flipbook)
+			Smoke = 98880486495032, -- Tank smoke (4x4 flipbook)
+			Ember = 95424856817827, -- Tank ember (soft dot)
+		} :: { [string]: number },
+		Levels = {
+			Ring = { 1.75, 1.2, 0.8, 0.45 },
+			Crack = { 1.6, 1.1, 0.75, 0.5 },
+			Hex = { 1.6, 1.1, 0.75, 0.5 },
+		} :: { [string]: { number } },
+		-- toon.js volumes (the Tank's group meshes, colour-free)
+		Meshes = {
+			Crown = { Id = "rbxassetid://109245243567376", Size = Vector3.new(2.453, 1.274, 2.492), Lift = 0.5 },
+			Cup = { Id = "rbxassetid://82243583501585", Size = Vector3.new(3.619, 0.466, 3.861), Lift = 0.5 },
+			Ring = { Id = "rbxassetid://111244641531344", Size = Vector3.new(2.256, 0.06, 2.256), Lift = 0 },
+			Spikes = { Id = "rbxassetid://86517536393153", Size = Vector3.new(1.766, 1.031, 1.943), Lift = 0.5 },
+		} :: { [string]: { Id: string, Size: Vector3, Lift: number } },
+		DecalBrightness = 1.6,
+		FloorLift = 0.08,
+		BeamLight = 0.35,
+		BeamBrightness = 1.8,
+		SparkLight = 0.6,
+		SparkBrightness = 2.4,
+		SlashLight = 0.3,
+		SlashBrightness = 1.6,
+		GlowBrightness = 2,
+		GlowAlpha = 1,
+		RimBrightness = 2.5,
+		FlashBrightness = 3,
+		LightBrightness = 3,
+		MaxLights = 2,
+		SphereAlpha = 0.6,
+		CoreScale = 0.6, -- (as the Tank: the sample's size reads as a radius in game)
+		Gravity = 70,
+		ShakeScale = 1,
+		PringRingBoost = 1,
+		StarsUp = 3.2, -- units over the struck's root (the sample's 4.4 over the floor)
+		GhostParts = 24, -- limbs + armour pieces per afterimage
+		GhostAlpha = 1,
+		AuraAlpha = 1,
+		Invert = { Brightness = 0.35, Contrast = 1, Saturation = -1, Frames = 2 },
+		Swoosh = { BodyLife = 0.22, BodyAlpha = 0.95, EdgeLife = 0.15, EdgeAlpha = 1 },
+		Moves = {
+			Spin = { Radius = 7, ChargeSeconds = 0.8 }, -- WarriorKitConfig.Spin (studs / seconds, read only for the look)
+			Whirl = { Radius = 9 }, -- ClassWarriorWhirl Shape.Radius
+			Cry = { Radius = 10, FurySeconds = 2 }, -- Buff.Radius; the sample's fury lasts its card (~2 s)
+			Sky = { Ahead = 0 }, -- the landing on his own feet (the leap ends on the target)
+			-- hit power per move (the sample's pw) and whether the look counts it big (toon crown + invert)
+			HitPower = {
+				WN3 = { 0.9, true },
+				Whirl = { 0.5, false },
+				WN4 = { 1.2, true },
+				Cut = { 0.9, false },
+				Heavy = { 1.1, true },
+				WCRY = { 0.8, false },
+				WSKY = { 1.5, true },
+			} :: { [string]: { any } },
+		},
+	},
+
 	-- Hard phone budgets (the brief).
 	Budget = {
 		ParticlesPerEffect = 40,

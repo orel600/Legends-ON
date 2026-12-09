@@ -39,6 +39,7 @@ local FlipCfg = require(ReplicatedStorage.Shared.Config.WarriorFlipbookConfig)
 local Layers = require(script.Parent.WarriorLayers)
 local Bench = require(ReplicatedStorage.Shared.Config.BenchmarkLookConfig)
 local Bindings = require(script.Parent.Library.Bindings)
+local Rune = require(script.Parent.WarriorRune)
 
 -- WN1's flipbooks -> the cut number WarriorLayers draws (3 = the finisher)
 local WN1_CUTS: { [string]: number } = { WN1_Cut1 = 1, WN1_Cut2 = 2, WN1_Finisher = 3 }
@@ -122,6 +123,30 @@ local function recipesFor(actionId: unknown): (string?, string?)
 		end
 	end
 	return nil, nil
+end
+
+-- The approved pick's move (WarriorRune, WarriorFXConfig.Rune) this action plays, or nil (the combo, Rune off, or
+-- Skyfall while the benchmark A/B binding owns its landing). Its old flipbook / layer / crescent looks are off.
+local function runeMove(actionId: unknown): string?
+	if not Cfg.Rune.On or type(actionId) ~= "string" then
+		return nil
+	end
+	local picks = Kits.choicesFor("Warrior")
+	if actionId == "WarriorCharge" then
+		return if picks.Charge == "Overhead" then "Heavy" else "WN3"
+	elseif actionId == "WarriorSpecial" then
+		return if picks.Special == "Launcher" then "Cut" else "WN4"
+	elseif actionId == "ClassWarriorWhirl" then
+		return "Whirl"
+	elseif actionId == "ClassWarriorCry" then
+		return "WCRY"
+	elseif actionId == "ClassWarriorSkyfall" then
+		if Bench.on() and Bindings.covers("Warrior", actionId) then
+			return nil -- (the W10 benchmark's A/B: untouched)
+		end
+		return "WSKY"
+	end
+	return nil
 end
 
 -- True when WarriorFX plays this Warrior action, so the legacy modules stay quiet for it. The strike
@@ -1250,7 +1275,29 @@ local function onChargeState(character: Model)
 	end
 	local name = Flipbook.chargeEffect()
 	local root = character:FindFirstChild("HumanoidRootPart")
-	if charges[character] or not name or kitOf(character) ~= "Warrior" or not WarriorFX.useNew() then
+	if charges[character] or kitOf(character) ~= "Warrior" or not WarriorFX.useNew() then
+		return
+	end
+	if runeMove("WarriorCharge") == "WN3" and root and root:IsA("BasePart") then
+		-- the pick's held charge: drag sparks, the shrinking ring, the tip glow (WarriorRune.charge)
+		actionSounds[character] = { left = Cfg.Budget.SoundLayersPerAction, untilAt = os.clock() + 5 }
+		local held = Rune.charge(character, root, Cfg.Rune.Moves.Spin.ChargeSeconds / timeScale())
+		playLayers({ "WhirlCharge" }, root.Position, character)
+		local alive = true
+		task.delay(0.55 / timeScale(), function()
+			if alive then
+				playLayers({ "Lightning" }, root.Position, character)
+			end
+		end)
+		charges[character] = function()
+			alive = false
+			held.stop()
+		end
+		return
+	elseif runeMove("WarriorCharge") then
+		return -- (Overhead: the pick has no held look)
+	end
+	if not name then
 		return
 	end
 	if not root or not root:IsA("BasePart") then
@@ -1299,9 +1346,66 @@ local function flipAnchor(character: Model, flipName: string, flipRoot: BasePart
 	return at, feet, look
 end
 
+-- The picked takes per rune move, at the strike (the first is the swing's own whoosh, which the local player
+-- already heard on input: WarriorFX.predict) and at the beat they sit on in the sample (seconds after it).
+local RUNE_STRIKE_SOUNDS: { [string]: { { any } } } = {
+	WN3 = { { 0, "Spin" }, { 0.25, "Lightning" } },
+	Whirl = { { 0, "WhirlCharge" }, { 0.12, "Spin" } },
+	WN4 = { { 0, "Lunge" } },
+	Cut = { { 0, "SwingHeavy" } },
+	Heavy = { { 0, "SwingHeavy" } },
+	WCRY = { { 0, "Cry" }, { 0, "Lightning" } },
+	WSKY = { { 0, "SwingHeavy" }, { 0, "Skyfall" }, { 0.02, "Lightning" } },
+}
+
+local function runeSounds(list: { { any } }?, at: () -> Vector3, owner: Model, skipFirst: boolean)
+	for i, entry in list or {} do
+		if i == 1 and skipFirst then
+			continue
+		end
+		local key = entry[2] :: string
+		task.delay((entry[1] :: number) / timeScale(), function()
+			playLayers({ key }, at(), owner)
+		end)
+	end
+end
+
+-- The approved pick's strike (WarriorRune): its layers and its takes; no flipbook, layer or crescent.
+local function runeStrike(character: Model, actionId: string, rune: string)
+	local action = Actions.get(actionId)
+	actionSounds[character] = {
+		left = Cfg.Budget.SoundLayersPerAction + 2,
+		untilAt = os.clock() + (if action then action.Active + action.Recovery else 0.5) / timeScale() + 1,
+	}
+	trailOn(character, "", false)
+	stopCharge(character)
+	flipbookAction[character] = actionId
+	comboOpenUntil[character] = nil
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if not root or not root:IsA("BasePart") then
+		return
+	end
+	local fits: { [string]: number? } = { WN3 = Cfg.Rune.Moves.Spin.Radius, Whirl = Cfg.Rune.Moves.Whirl.Radius }
+	Rune.strike(character, root, if rune == "Heavy" then "Cut" else rune, fits[rune])
+	local local_ = character == Players.LocalPlayer.Character
+	local predicted = local_ and predictedAt ~= nil and os.clock() - (predictedAt :: number) < 1
+	runeSounds(RUNE_STRIKE_SOUNDS[rune], function()
+		return root.Position
+	end, character, predicted)
+	if local_ then
+		predictedAt = nil
+		takeOnInput = nil
+	end
+end
+
 local function onStrike(character: Model, actionId: string)
 	local swingName = recipesFor(actionId)
 	if not swingName then
+		return
+	end
+	local rune = runeMove(actionId)
+	if rune then
+		runeStrike(character, actionId, rune)
 		return
 	end
 	if not Layers.legacyOff() then
@@ -1469,6 +1573,9 @@ end
 -- it. Its windup take starts LeadSeconds before that hit, from its first sample (the local player's
 -- may already have started on input, WarriorFX.predict).
 local function prestart(character: Model, actionId: string)
+	if runeMove(actionId) then
+		return
+	end
 	local action = Actions.get(actionId)
 	local root = character:FindFirstChild("HumanoidRootPart")
 	local name = if action then Flipbook.forAction(actionId, action.ComboNext == nil) else nil
@@ -1619,7 +1726,8 @@ local trailsWereOn: { [Model]: { Trail } } = setmetatable({}, { __mode = "k" }) 
 local function muteTrailsFor(character: Model, actionId: string)
 	local action = Actions.get(actionId)
 	local name = if action then Flipbook.forAction(actionId, action.ComboNext == nil) else nil
-	if not action or not name or not FlipCfg.Effects[name].HideTrails then
+	local rune = runeMove(actionId) ~= nil
+	if not action or (not rune and (not name or not FlipCfg.Effects[name].HideTrails)) then
 		return
 	end
 	local stamp = (trailMutes[character] or 0) + 1
@@ -1629,6 +1737,9 @@ local function muteTrailsFor(character: Model, actionId: string)
 	local function mute()
 		for _, item in character:GetDescendants() do
 			if item:IsA("Trail") then
+				if item.Name == "WarriorRuneSwoosh" then
+					continue -- (the pick's own swoosh)
+				end
 				if item.Enabled and item.Name ~= "WarriorTrail" then
 					table.insert(wasOn, item)
 				end
@@ -1657,7 +1768,7 @@ local function muteTrailsFor(character: Model, actionId: string)
 			return
 		end
 		for _, item in character:GetDescendants() do
-			if item:IsA("Trail") and item.Enabled then
+			if item:IsA("Trail") and item.Enabled and item.Name ~= "WarriorRuneSwoosh" then
 				item.Enabled = false
 				item:Clear()
 			end
@@ -1675,6 +1786,12 @@ local function onAttackStarted(payload: { [string]: any })
 	end
 	local character = attacker :: Model
 	muteTrailsFor(character, actionId)
+	local rune = runeMove(actionId)
+	local root = character:FindFirstChild("HumanoidRootPart")
+	local action = Actions.get(actionId)
+	if rune and root and root:IsA("BasePart") and action then
+		Rune.windup(character, root, rune, (action.Windup or 0) / timeScale())
+	end
 	if clipPlays(character, actionId) then
 		pendingState[character] = nil -- the clip's phases drive this one
 		return
@@ -1769,6 +1886,29 @@ local function onHit(payload: { [string]: any })
 		end)
 		return
 	end
+	local rune = runeMove(payload.actionId)
+	if rune then
+		-- the pick's hit() (+ the look's toon impact); Skyfall's landing already played it at the strike
+		local spec = Cfg.Impacts[if payload.hitType == "crit" then "Heavy" else "Hit"]
+		hitFlash(if spec then spec.HitFlash else nil, payload.target)
+		if rune == "WSKY" or rune == "WCRY" or typeof(hitPos) ~= "Vector3" then
+			return
+		end
+		local power = Cfg.Rune.Moves.HitPower[rune] or { 0.9, false }
+		local attacker = payload.attacker
+		local from = pivotOf(attacker)
+		local owner = if typeof(attacker) == "Instance" and attacker:IsA("Model") then attacker else nil
+		local big = power[2] == true or payload.hitType == "crit"
+		Rune.hit(hitPos, if from then from.Position else nil, power[1], big, owner == Players.LocalPlayer.Character)
+		playLayers({ if big then "FinisherBody" else "HitBody" }, hitPos, owner)
+		if big then
+			playLayers({ "Lightning" }, hitPos, owner)
+		end
+		if rune == "WN4" then
+			Rune.stars(payload.target, 1.3) -- the stagger stars over the struck (sample .9-2.2)
+		end
+		return
+	end
 	local _, impactName = recipesFor(payload.actionId)
 	local recipe = if payload.hitType == "crit" then "Heavy" else impactName
 	if LibraryBound("Warrior", payload.actionId) then
@@ -1814,6 +1954,29 @@ local guardCentreOf: (character: Model, root: BasePart) -> Vector3
 local function onGuarded(payload: { [string]: any })
 	local guard = pivotOf(payload.target)
 	local hitter = pivotOf(payload.attacker)
+	if kitOf(payload.target) == "Warrior" and WarriorFX.useNew() and guard and Cfg.Rune.On then
+		-- WN5 (the pick): crunch at the blade, shards, the hex sigil and ring toward the attacker, the skid
+		local target = payload.target :: Model
+		local toward = if hitter then hitter.Position - guard.Position else guard.CFrame.LookVector
+		actionSounds[target] = { left = Cfg.Budget.SoundLayersPerAction, untilAt = os.clock() + 1 }
+		Rune.guarded(target, if typeof(payload.hitPos) == "Vector3" then payload.hitPos else guard.Position, toward)
+		playLayers({ "BlockRing" }, guard.Position, target)
+		return
+	end
+	if WarriorFX.ownsHit(payload) and runeMove(payload.actionId) and typeof(payload.hitPos) == "Vector3" then
+		-- a picked Warrior blow on someone else's guard: the small hit
+		local attacker = payload.attacker
+		local owner = if typeof(attacker) == "Instance" and attacker:IsA("Model") then attacker else nil
+		Rune.hit(
+			payload.hitPos,
+			if hitter then hitter.Position else nil,
+			0.6,
+			false,
+			owner == Players.LocalPlayer.Character
+		)
+		playLayers({ "BlockRing" }, payload.hitPos, owner)
+		return
+	end
 	if kitOf(payload.target) == "Warrior" and WarriorFX.useNew() and guard and Flipbook.has(FlipCfg.Blocked) then
 		-- WN5: what one blocked hit adds to the bubble, on the attacker's side: the sheet's struck
 		-- point (HitPx) sits on the rim facing the attacker, drawn over the bubble.
@@ -1872,6 +2035,22 @@ local function onParried(payload: { [string]: any })
 	end
 	local parrier = pivotOf(target)
 	local hitter = pivotOf(payload.attacker)
+	if parrier and Cfg.Rune.On then
+		-- WN6 (the pick): white + red rings, the shell, crunch, sparks, a particle ring, then the stun stars
+		local toward = if hitter then (hitter.Position - parrier.Position) * Vector3.new(1, 0, 1) else Vector3.zero
+		local dir = if toward.Magnitude > 0.01 then toward.Unit else parrier.CFrame.LookVector
+		local at = feetOf(target :: Model, parrier) + dir * 1.6 * Cfg.Rune.Unit + Vector3.yAxis * 3.3 * Cfg.Rune.Unit
+		actionSounds[target :: Model] = { left = Cfg.Budget.SoundLayersPerAction, untilAt = os.clock() + 2 }
+		Rune.parry(target :: Model, at, dir, payload.attacker)
+		playLayers({ "Parry" }, at, target :: Model)
+		task.delay(0.3 / timeScale(), function()
+			playLayers({ "Stun" }, at, target :: Model)
+		end)
+		local spec = Cfg.Impacts.Parried
+		hitFlash(if spec then spec.HitFlash else nil, payload.attacker)
+		countParryFx("rune")
+		return
+	end
 	if parrier and Flipbook.has(FlipCfg.Parry) then
 		-- WN6: dim, X, star ring and sparks between the two, then the stars over the attacker
 		local name = FlipCfg.Parry
@@ -1976,9 +2155,27 @@ local function guardFlipbook(character: Model, on: boolean): boolean
 	return true
 end
 
+local guardHolds: { [Model]: Rune.Held } = setmetatable({}, { __mode = "k" }) :: any
+
 local function onGuardState(character: Model)
 	local state = character:GetAttribute(CombatConfig.ActionStateAttribute)
 	local on = state == "Guarding" and kitOf(character) == "Warrior" and WarriorFX.useNew()
+	if Cfg.Rune.On then
+		-- WN5 (the pick): the red glow along the blade while he guards (no bubble)
+		local held = guardHolds[character]
+		if on and not held then
+			guardHolds[character] = Rune.guardHold(character)
+			local root = character:FindFirstChild("HumanoidRootPart")
+			if root and root:IsA("BasePart") then
+				actionSounds[character] = { left = Cfg.Budget.SoundLayersPerAction, untilAt = os.clock() + 1 }
+				playLayers({ "GuardRaise" }, root.Position, character)
+			end
+		elseif not on and held then
+			guardHolds[character] = nil
+			held.stop()
+		end
+		return
+	end
 	if guardFlipbook(character, on) then
 		return
 	end
@@ -2041,6 +2238,54 @@ function WarriorFX.start()
 		end
 	end
 	task.spawn(loadMeshes) -- (yields: the templates arrive a moment after start)
+	local runeFolder: Folder? = nil
+	Rune.init({
+		folder = function(): Instance
+			if not runeFolder or not runeFolder.Parent then
+				local f = Instance.new("Folder")
+				f.Name = "WarriorRuneFX"
+				f.Parent = workspace
+				runeFolder = f
+			end
+			return runeFolder :: Folder
+		end,
+		ground = function(at: Vector3): Vector3
+			local ignore: { Instance } = CollectionService:GetTagged(CombatConfig.Tag)
+			if runeFolder then
+				table.insert(ignore, runeFolder)
+			end
+			return groundUnder(at, ignore)
+		end,
+		scale = function(): (number, boolean, boolean)
+			local scale, lights = quality()
+			return scale, lights, scale >= 0.7
+		end,
+		blade = function(character: Model): (Attachment?, Attachment?)
+			return swordOf(character)
+		end,
+		isLocal = function(model: Instance?): boolean
+			return model ~= nil and model == Players.LocalPlayer.Character
+		end,
+	})
+	if Cfg.Rune.On then
+		task.spawn(function() -- every picked texture resident before the first move (PreloadAsync)
+			local probes: { Instance } = {}
+			for _, id in Rune.textureIds() do
+				local d = Instance.new("Decal")
+				d.Texture = `rbxassetid://{id}`
+				table.insert(probes, d)
+			end
+			local failed = 0
+			game:GetService("ContentProvider"):PreloadAsync(probes, function(_, status)
+				if status ~= Enum.AssetFetchStatus.Success then
+					failed += 1
+				end
+			end)
+			if failed > 0 then
+				warn(`[WarriorFX] {failed} picked textures did not load`)
+			end
+		end)
+	end
 	-- the concept sheets load once the new effects are on (at start, or when Studio's demo turns them on)
 	local function preloadSheets()
 		if WarriorFX.useNew() then

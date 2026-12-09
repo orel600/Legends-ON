@@ -1,0 +1,86 @@
+[
+ {
+  "file": "w_beam_gold.png",
+  "type": "Image",
+  "assetId": "123981578635544",
+  "creator": "group 1009357979 (LegendsOn)",
+  "tool": "art/char/warrior/vfx/tex_w.py (the pick's tex2.py / tex4 band shader)"
+ },
+ {
+  "file": "w_beam_red.png",
+  "type": "Image",
+  "assetId": "89469048681275",
+  "creator": "group 1009357979 (LegendsOn)",
+  "tool": "art/char/warrior/vfx/tex_w.py (the pick's tex2.py / tex4 band shader)"
+ },
+ {
+  "file": "w_beam_white.png",
+  "type": "Image",
+  "assetId": "121349855557121",
+  "creator": "group 1009357979 (LegendsOn)",
+  "tool": "art/char/warrior/vfx/tex_w.py (the pick's tex2.py / tex4 band shader)"
+ },
+ {
+  "file": "w_core_rim_red.png",
+  "type": "Image",
+  "assetId": "99716694384748",
+  "creator": "group 1009357979 (LegendsOn)",
+  "tool": "art/char/warrior/vfx/tex_w.py (the pick's tex2.py / tex4 band shader)"
+ },
+ {
+  "file": "w_crack_red.png",
+  "type": "Image",
+  "assetId": "84204127773118",
+  "creator": "group 1009357979 (LegendsOn)",
+  "tool": "art/char/warrior/vfx/tex_w.py (the pick's tex2.py / tex4 band shader)"
+ },
+ {
+  "file": "w_hexsigil_cyan.png",
+  "type": "Image",
+  "assetId": "129395859232295",
+  "creator": "group 1009357979 (LegendsOn)",
+  "tool": "art/char/warrior/vfx/tex_w.py (the pick's tex2.py / tex4 band shader)"
+ },
+ {
+  "file": "w_ring_red.png",
+  "type": "Image",
+  "assetId": "100706661170156",
+  "creator": "group 1009357979 (LegendsOn)",
+  "tool": "art/char/warrior/vfx/tex_w.py (the pick's tex2.py / tex4 band shader)"
+ },
+ {
+  "file": "w_ring_white.png",
+  "type": "Image",
+  "assetId": "122981198462817",
+  "creator": "group 1009357979 (LegendsOn)",
+  "tool": "art/char/warrior/vfx/tex_w.py (the pick's tex2.py / tex4 band shader)"
+ },
+ {
+  "file": "w_shard.png",
+  "type": "Image",
+  "assetId": "128040218534476",
+  "creator": "group 1009357979 (LegendsOn)",
+  "tool": "art/char/warrior/vfx/tex_w.py (the pick's tex2.py / tex4 band shader)"
+ },
+ {
+  "file": "w_slash.png",
+  "type": "Image",
+  "assetId": "98555868572963",
+  "creator": "group 1009357979 (LegendsOn)",
+  "tool": "art/char/warrior/vfx/tex_w.py (the pick's tex2.py / tex4 band shader)"
+ },
+ {
+  "file": "w_star.png",
+  "type": "Image",
+  "assetId": "124014783224539",
+  "creator": "group 1009357979 (LegendsOn)",
+  "tool": "art/char/warrior/vfx/tex_w.py (the pick's tex2.py / tex4 band shader)"
+ },
+ {
+  "file": "w_trail_red.png",
+  "type": "Image",
+  "assetId": "129219092969875",
+  "creator": "group 1009357979 (LegendsOn)",
+  "tool": "art/char/warrior/vfx/tex_w.py (the pick's tex2.py / tex4 band shader)"
+ }
+]
