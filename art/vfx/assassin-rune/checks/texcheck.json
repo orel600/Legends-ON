@@ -1,0 +1,142 @@
+[
+ {
+  "file": "art/vfx/assassin-rune/tex\\a_beam_hot.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 512,
+  "height": 128,
+  "mode": "RGBA",
+  "bytes": 440,
+  "alpha": "real"
+ },
+ {
+  "file": "art/vfx/assassin-rune/tex\\a_beam_main.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 512,
+  "height": 128,
+  "mode": "RGBA",
+  "bytes": 463,
+  "alpha": "real"
+ },
+ {
+  "file": "art/vfx/assassin-rune/tex\\a_core_rim.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 256,
+  "mode": "RGBA",
+  "bytes": 14217,
+  "alpha": "real"
+ },
+ {
+  "file": "art/vfx/assassin-rune/tex\\a_crescent_hot.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 1024,
+  "height": 1024,
+  "mode": "RGBA",
+  "bytes": 7924,
+  "alpha": "real"
+ },
+ {
+  "file": "art/vfx/assassin-rune/tex\\a_crescent_main.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 1024,
+  "height": 1024,
+  "mode": "RGBA",
+  "bytes": 8672,
+  "alpha": "real"
+ },
+ {
+  "file": "art/vfx/assassin-rune/tex\\a_glow.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 256,
+  "mode": "RGBA",
+  "bytes": 6489,
+  "alpha": "real"
+ },
+ {
+  "file": "art/vfx/assassin-rune/tex\\a_hexsigil.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 1024,
+  "height": 1024,
+  "mode": "RGBA",
+  "bytes": 58705,
+  "alpha": "real"
+ },
+ {
+  "file": "art/vfx/assassin-rune/tex\\a_hexsigil_hot.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 1024,
+  "height": 1024,
+  "mode": "RGBA",
+  "bytes": 39917,
+  "alpha": "real"
+ },
+ {
+  "file": "art/vfx/assassin-rune/tex\\a_ring_hot.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 1024,
+  "height": 1024,
+  "mode": "RGBA",
+  "bytes": 77846,
+  "alpha": "real"
+ },
+ {
+  "file": "art/vfx/assassin-rune/tex\\a_ring_main.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 1024,
+  "height": 1024,
+  "mode": "RGBA",
+  "bytes": 145814,
+  "alpha": "real"
+ },
+ {
+  "file": "art/vfx/assassin-rune/tex\\a_starsigil.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 1024,
+  "height": 1024,
+  "mode": "RGBA",
+  "bytes": 39557,
+  "alpha": "real"
+ },
+ {
+  "file": "art/vfx/assassin-rune/tex\\a_starsigil_hot.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 1024,
+  "height": 1024,
+  "mode": "RGBA",
+  "bytes": 27526,
+  "alpha": "real"
+ },
+ {
+  "file": "art/vfx/assassin-rune/tex\\a_trail_hot.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 512,
+  "height": 128,
+  "mode": "RGBA",
+  "bytes": 730,
+  "alpha": "real"
+ },
+ {
+  "file": "art/vfx/assassin-rune/tex\\a_trail_main.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 512,
+  "height": 128,
+  "mode": "RGBA",
+  "bytes": 874,
+  "alpha": "real"
+ }
+]

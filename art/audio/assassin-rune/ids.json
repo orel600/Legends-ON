@@ -1,0 +1,100 @@
+[
+ {
+  "file": "as1-windup.ogg",
+  "type": "Audio",
+  "assetId": "121143964330171",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "as1-hit.ogg",
+  "type": "Audio",
+  "assetId": "123930876633255",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "as2-windup.ogg",
+  "type": "Audio",
+  "assetId": "88244338260004",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "as2-hit.ogg",
+  "type": "Audio",
+  "assetId": "122387544456710",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "as3-windup.ogg",
+  "type": "Audio",
+  "assetId": "132030118303362",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "as3-hit.ogg",
+  "type": "Audio",
+  "assetId": "138752223849118",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "as4-windup.ogg",
+  "type": "Audio",
+  "assetId": "126280231447230",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "as4-hit.ogg",
+  "type": "Audio",
+  "assetId": "93381892962564",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "as5-windup.ogg",
+  "type": "Audio",
+  "assetId": "83583945346858",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "as5-hit.ogg",
+  "type": "Audio",
+  "assetId": "93962573258603",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "as6-windup.ogg",
+  "type": "Audio",
+  "assetId": "104459395659262",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "as6-hit.ogg",
+  "type": "Audio",
+  "assetId": "135458535913342",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "as7-windup.ogg",
+  "type": "Audio",
+  "assetId": "93352604446893",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "as7-hit.ogg",
+  "type": "Audio",
+  "assetId": "132997912903127",
+  "moderation": "Reviewing",
+  "done": true
+ }
+]

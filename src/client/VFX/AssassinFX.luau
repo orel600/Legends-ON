@@ -1,23 +1,21 @@
 --!strict
--- The Assassin's attacks AS1-AS7, style C, crimson, in the picked "Neon Toon" look (Orel and Nir 4.12),
--- played 1:1 from the sample: the sample's own drawing code recorded effect-only into flipbook sheets
--- (tools/assassin-fx, data in AssassinFXSheets), with the sample's own windup and hit cues timed to the
--- game's hit (so slower, longer clips keep them in step).
+-- The Assassin's attacks AS1-AS7, style C ("razor glint"), crimson, in the picked "Neon Toon" look (Orel and Nir
+-- 4.12), rebuilt 12-09 the way the Tank, Warrior and Mage were: the sample's own drawing code ported 1:1 into
+-- real Roblox systems (AssassinRune), on a clock synced to the game's hit, with real-recording sound.
 -- Five systems:
---   (2) Flipbook   the recorded effect on a camera-facing billboard (two recordings: the sample's side
---                  camera and behind the hero; the one closer to the player's camera plays, mirrored to
---                  the hero's facing)
---   (3) Trails     the sample's blade trails (white core -> crimson, black twin) on the real daggers
---   (1) Particles  the sample's wind-up glints on the blade tips
---   (4) Meshes     the sample's 3D toon volumes (crowns, cups, jagged rings, spikes) are recorded inside
---                  the flipbook from their own geometry; each clip fades out with TweenService
---   (5) Post       the sample's per-frame grading (ColorCorrection: saturation, contrast, tint, the two
---                  inverted frames of a big hit), punch zoom, kick and shake on the local camera, + a light
+--   (1) Particles  bursts of glass shards, flashes, smoke, embers (AssassinRune) + the wind-up glints on the blades
+--   (2) Sprites    the crescent air slashes, hex / star sigils, rings, stars (AssassinRune)
+--   (3) Beams      X cuts, flash lines, blink lines, star lines, knife trails (AssassinRune) + the blade trails
+--                  (white core -> crimson, black twin) on the real daggers
+--   (4) Meshes     white flash spheres, dark cores, thrown knives, glowing chips, afterimages and the toon
+--                  impact volumes (AssassinRune)
+--   (5) Post       the sample's per-frame grading (AssassinFXGrade: saturation, contrast, tint, the two inverted
+--                  frames of a big hit), punch zoom, kick and shake on the local camera, + a light
 -- Driven by the server's CombatEvents (nothing is sent):
 --   AttackStarted (owned action)     -> the move's clip, synced so the sample's hit lands on Active
 --   ActionState "Charging" (Backstab) -> AS2's clip starts with the charge
 --   Hit                              -> hit-stop; a Shadow Step hold turns into the ambush strike
--- Client only and cosmetic. A move whose sheets are not uploaded yet is not owned (the old look plays).
+-- Client only and cosmetic.
 
 local CollectionService = game:GetService("CollectionService")
 local ContentProvider = game:GetService("ContentProvider")
@@ -32,22 +30,23 @@ local UserInputService = game:GetService("UserInputService")
 local Cfg = require(ReplicatedStorage.Shared.Config.AssassinFXConfig)
 local AssassinKitConfig = require(ReplicatedStorage.Shared.Config.AssassinKitConfig)
 local CameraNudge = require(script.Parent.Parent.CameraNudge)
-local Sheets = require(ReplicatedStorage.Shared.Config.AssassinFXSheets)
+local Grades = require(ReplicatedStorage.Shared.Config.AssassinFXGrade)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local ClassSkillConfig = require(ReplicatedStorage.Shared.Config.ClassSkillConfig)
 local Kits = require(ReplicatedStorage.Shared.Kits)
 local Net = require(ReplicatedStorage.Shared.Net)
+local AssassinRune = require(script.Parent.AssassinRune)
 
 type Wrap = Cfg.Wrap
 
 type Clip = {
 	move: string,
 	spec: any,
-	view: any,
-	mirrored: boolean,
 	character: Model,
-	holder: Part,
-	image: ImageLabel,
+	holder: Part, -- the light, at the move's anchor
+	casterAt: Vector3, -- the hero's feet at the start (the sample's Start)
+	targetAt: Vector3?, -- the target's feet (the sample's Anchor), moved by a Shadow Step ambush
+	forward: Vector3,
 	light: PointLight?,
 	sound: Sound?,
 	hitAt: number?, -- the sample time of the next hit: snapped to when the action goes Active
@@ -101,24 +100,14 @@ local function isAssassin(model: Instance?): boolean
 	return player ~= nil and player:GetAttribute("Class") == "Assassin"
 end
 
--- every sheet of both recordings has an uploaded id
+-- the move is drawn (AssassinRune), graded (AssassinFXGrade) and has its sound cues
 local function complete(move: string): boolean
-	local spec = (Sheets :: any)[move]
-	if not spec then
-		return false
-	end
-	for _, view in spec.Views do
-		if #view.Sheets == 0 then
-			return false
-		end
-		for _, id in view.Sheets do
-			if id == "" then
-				return false
-			end
-		end
-	end
-	-- the sound cues too: owning a move silences the legacy sounds, so a move without its cues stays legacy
-	return (spec.WindupSound or 0) > 0 and (spec.HitSound or 0) > 0
+	local sounds = (Cfg.Sounds :: any)[move]
+	return (Grades :: any)[move] ~= nil
+		and AssassinRune.has(move)
+		and sounds ~= nil
+		and (sounds.Windup or 0) > 0
+		and (sounds.Hit or 0) > 0
 end
 
 function AssassinFX.owns(attacker: Instance?, actionId: unknown): boolean
@@ -280,55 +269,35 @@ local function targetAhead(character: Model, given: Instance?): Model?
 	return best
 end
 
--- FLIPBOOK -----------------------------------------------------------------------------------------
+-- THE CLIP -----------------------------------------------------------------------------------------------
 
--- Where the move's anchor sits in the world, and the hero's forward at the start.
-local function anchorFor(spec: any, character: Model, target: Model?): (Vector3?, Vector3)
+-- The hero's feet and forward at the start, and the target's feet (the sample's Anchor when it is "on the
+-- target"; else the point the sample puts it, ahead of the hero).
+local function anchorsFor(spec: any, character: Model, target: Model?): (Vector3?, Vector3?, Vector3)
 	local root = rootOf(character)
 	if not root then
-		return nil, Vector3.zAxis
+		return nil, nil, Vector3.zAxis
 	end
 	local forward = root.CFrame.LookVector * Vector3.new(1, 0, 1)
 	forward = if forward.Magnitude > 0.01 then forward.Unit else Vector3.zAxis
-	local u = Cfg.UnitStuds
-	local troot = if spec.AnchorOn == "target" then rootOf(target) else nil
+	local feet = ground(root.Position)
+	local troot = rootOf(target)
 	if troot then
 		local to = (troot.Position - root.Position) * Vector3.new(1, 0, 1)
 		if to.Magnitude > 0.5 then
 			forward = to.Unit
 		end
-		return ground(troot.Position) + Vector3.yAxis * spec.Anchor.Y * u, forward
+		return feet, ground(troot.Position), forward
 	end
-	local right = forward:Cross(Vector3.yAxis)
-	local start: Vector3 = spec.Start
-	local a: Vector3 = spec.Anchor
-	local at = ground(root.Position)
-		+ forward * (a.X - start.X) * u
-		+ right * (a.Z - start.Z) * u
-		+ Vector3.yAxis * a.Y * u
-	return at, forward
-end
-
--- side (the sample's camera) or back (behind the hero), and mirrored to the hero's facing on screen
-local function viewFor(forward: Vector3): (string, boolean)
-	local camera = workspace.CurrentCamera
-	if not camera then
-		return "side", false
-	end
-	local look = camera.CFrame.LookVector * Vector3.new(1, 0, 1)
-	look = if look.Magnitude > 0.01 then look.Unit else forward
-	local d = look:Dot(forward)
-	if math.abs(d) >= Cfg.BackViewDot then
-		return "back", d < 0
-	end
-	return "side", forward:Dot(camera.CFrame.RightVector) < 0
+	local gap = (spec.Anchor.X - spec.Start.X) * Cfg.UnitStuds
+	return feet, if spec.AnchorOn == "target" then feet + forward * gap else nil, forward
 end
 
 -- A sound cue ("Windup" / "Hit") of a move, timed to the GAME's hit, `toHit` seconds from now: it starts
 -- its Lead before that hit (already late: it starts part-way in). Rides the hero's root.
 local function cue(move: string, kind: string, character: Model, toHit: number)
-	local spec = (Sheets :: any)[move]
-	local id = if spec then (if kind == "Windup" then spec.WindupSound else spec.HitSound) else 0
+	local sounds = (Cfg.Sounds :: any)[move]
+	local id = if sounds then (if kind == "Windup" then sounds.Windup else sounds.Hit) else 0
 	local c = (Cfg.Cues :: any)[move]
 	if not id or id <= 0 or not c then
 		return
@@ -372,38 +341,28 @@ local function stopClip(c: Clip, fade: number?)
 		sound.Parent = fxFolder()
 		Debris:AddItem(sound, math.max(0.1, sound.TimeLength - sound.TimePosition + 0.1))
 	end
-	if seconds > 0 then
-		tween(c.image, seconds, { ImageTransparency = 1 })
-		if c.sound then
-			tween(c.sound, seconds, { Volume = 0 })
-		end
-		Debris:AddItem(c.holder, seconds + 0.05)
-	else
-		c.holder:Destroy()
+	if seconds > 0 and c.sound then
+		tween(c.sound, seconds, { Volume = 0 })
 	end
+	-- the drawn layers go at once (the sample's own fades are on its clock); burst particles play out
+	AssassinRune.clear(c)
+	c.holder:Destroy()
 end
 
--- Starts a move's clip at sample time `from` (seconds), pinned at the anchor.
+-- Starts a move's clip at sample time `from`, its layers pinned at the hero's start and the target.
 local function startClip(move: string, character: Model, target: Model?, from: number): Clip?
-	local spec = (Sheets :: any)[move]
+	local spec = (Grades :: any)[move]
 	if not spec then
 		return nil
 	end
-	local at, forward = anchorFor(spec, character, target)
-	if not at then
+	local casterAt, targetAt, forward = anchorsFor(spec, character, target)
+	if not casterAt then
 		return nil
 	end
 	local old = active[character] and active[character][move]
 	if old then
 		stopClip(old, 0.05)
 	end
-	local viewName, mirrored = viewFor(forward)
-	local view = spec.Views[viewName]
-	local s = Cfg.UnitStuds / view.PxPerUnit -- studs per pixel
-	local w, h = view.SizePx.X, view.SizePx.Y
-	local dx = (w / 2 - view.AnchorPx.X) * s
-	local dy = (view.AnchorPx.Y - h / 2) * s
-
 	local holder = Instance.new("Part")
 	holder.Name = "AssassinFX_" .. move
 	holder.Anchored = true
@@ -413,24 +372,7 @@ local function startClip(move: string, character: Model, target: Model?, from: n
 	holder.CastShadow = false
 	holder.Transparency = 1
 	holder.Size = Vector3.one * 0.2
-	holder.CFrame = CFrame.new(at)
-
-	local gui = Instance.new("BillboardGui")
-	gui.Size = UDim2.fromScale(w * s, h * s)
-	gui.StudsOffset = Vector3.new(if mirrored then -dx else dx, dy, 0)
-	gui.AlwaysOnTop = true -- the sample draws its effects over the fighters
-	gui.LightInfluence = 0
-	gui.MaxDistance = Cfg.MaxDistance
-	gui.ResetOnSpawn = false
-	gui.Adornee = holder
-	gui.Parent = holder
-
-	local image = Instance.new("ImageLabel")
-	image.BackgroundTransparency = 1
-	image.Size = UDim2.fromScale(1, 1)
-	image.ImageRectSize = Vector2.new(if mirrored then -view.CellW else view.CellW, view.CellH)
-	image.Visible = false
-	image.Parent = gui
+	holder.CFrame = CFrame.new((targetAt or casterAt) + Vector3.yAxis * 2.5 * Cfg.UnitStuds)
 
 	local _, lights = quality()
 	local light: PointLight? = nil
@@ -447,11 +389,11 @@ local function startClip(move: string, character: Model, target: Model?, from: n
 	local c: Clip = {
 		move = move,
 		spec = spec,
-		view = view,
-		mirrored = mirrored,
 		character = character,
 		holder = holder,
-		image = image,
+		casterAt = casterAt,
+		targetAt = targetAt,
+		forward = forward,
 		light = light,
 		sound = nil,
 		hitAt = nil,
@@ -461,7 +403,7 @@ local function startClip(move: string, character: Model, target: Model?, from: n
 		limit = nil,
 		hold = false,
 		holdUntil = 0,
-		post = involvesLocal(character, target) or near(at, Cfg.Post.Range),
+		post = involvesLocal(character, target) or near(targetAt or casterAt, Cfg.Post.Range),
 		shown = -1,
 		frame = math.floor(from * spec.Fps),
 		alive = true,
@@ -472,22 +414,14 @@ local function startClip(move: string, character: Model, target: Model?, from: n
 	return c
 end
 
-local function showFrame(c: Clip, rel: number, halfRate: boolean)
-	local view = c.view
-	if halfRate then
-		rel -= rel % 2
-	end
-	if rel == c.shown then
-		return
-	end
-	c.shown = rel
-	local slot = if rel % 2 == 0 then rel // 2 else view.EvenCount + (rel - 1) // 2
-	local sheet = view.Sheets[slot // view.PerSheet + 1]
-	local cell = slot % view.PerSheet
-	c.image.Image = sheet or ""
-	c.image.ImageRectOffset =
-		Vector2.new((cell % view.Cols + (if c.mirrored then 1 else 0)) * view.CellW, (cell // view.Cols) * view.CellH)
-	c.image.Visible = sheet ~= nil
+-- one drawn frame of the clip (AssassinRune)
+local function drawClip(c: Clip, halfRate: boolean)
+	local spec = c.spec
+	AssassinRune.frame(c, c.move, c.t, {
+		caster = spec.Start,
+		target = if spec.AnchorOn == "target" then spec.Anchor else nil,
+		split = Cfg.Rune.Split[c.move],
+	}, c.casterAt, c.targetAt, c.forward, c.character, fxFolder(), halfRate)
 end
 
 -- LIVE LAYERS ON THE DAGGERS -------------------------------------------------------------------------
@@ -702,6 +636,15 @@ local function invertStep()
 	end
 end
 
+-- Studio layer film only: another system soloed (AssassinRune's AssassinFXSolo) hides the post
+local function postShown(): boolean
+	if not RunService:IsStudio() then
+		return true
+	end
+	local v = ReplicatedStorage:GetAttribute("AssassinFXSolo")
+	return type(v) ~= "string" or v == "" or v == "post"
+end
+
 local function step(dt: number)
 	invertStep()
 	if #clips == 0 then
@@ -738,20 +681,17 @@ local function step(dt: number)
 			end
 		end
 		c.t = nextT
-		local view, spec = c.view, c.spec
+		local spec = c.spec
 		local frame = math.floor(c.t * spec.Fps)
-		local rel = frame - view.First
-		if rel >= view.Count then
+		if c.t >= spec.Length then
 			stopClip(c)
 			continue
 		end
-		if rel >= 0 then
-			showFrame(c, rel, halfRate)
-		end
+		drawClip(c, halfRate)
 		local g = spec.Grade
 		-- every sample frame the clock passed since the last step: an invert run starting in them
 		-- flashes for its length on the clip's clock (QUINN 12-04: 2-3 frames per move, 1:1)
-		if c.post then
+		if c.post and postShown() then
 			for f = c.frame + 1, frame do
 				local at = f + 1
 				if (g.Inv[at] or 0) >= 0.5 and (g.Inv[at - 1] or 0) < 0.5 then
@@ -769,7 +709,7 @@ local function step(dt: number)
 			c.light.Brightness = g.Light[k] * Cfg.Post.LightScale
 			c.light.Color = hex(g.LightColor[k])
 		end
-		if c.post then
+		if c.post and postShown() then
 			sat = math.min(sat, g.Sat[k])
 			con = math.max(con, g.Con[k])
 			bri = math.min(bri, g.Bri[k])
@@ -998,7 +938,8 @@ local function onHit(payload: { [string]: any })
 		local sync = Cfg.Sync.AS5
 		local at = if typeof(target) == "Instance" and target:IsA("Model") then rootOf(target) else nil
 		if at then
-			held.holder.CFrame = CFrame.new(ground(at.Position))
+			held.targetAt = ground(at.Position)
+			held.holder.CFrame = CFrame.new(ground(at.Position) + Vector3.yAxis * 2.5 * Cfg.UnitStuds)
 		end
 		held.t = sync.AmbushFrom
 		held.limit = nil
@@ -1020,15 +961,14 @@ local function preload()
 		return
 	end
 	preloaded = true
-	local halfRate = quality()
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "AssassinFXPreload"
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = -100
 	local list: { Instance } = {}
-	for _, spec in Sheets :: any do
-		for _, id in { spec.WindupSound, spec.HitSound } do
+	for _, cues in Cfg.Sounds do
+		for _, id in { cues.Windup, cues.Hit } do
 			if id and id > 0 then
 				local sound = Instance.new("Sound")
 				sound.SoundId = `rbxassetid://{id}`
@@ -1036,20 +976,15 @@ local function preload()
 				table.insert(list, sound)
 			end
 		end
-		for _, view in spec.Views do
-			local n = if halfRate then math.ceil(view.EvenCount / view.PerSheet) else #view.Sheets
-			for i = 1, math.min(n, #view.Sheets) do
-				if view.Sheets[i] ~= "" then
-					local label = Instance.new("ImageLabel")
-					label.BackgroundTransparency = 1
-					label.Image = view.Sheets[i]
-					label.ImageTransparency = 0.99 -- drawn (kept hot), never seen
-					label.Size = UDim2.fromOffset(1, 1)
-					label.Parent = gui
-					table.insert(list, label)
-				end
-			end
-		end
+	end
+	for _, id in AssassinRune.assets() do
+		local label = Instance.new("ImageLabel")
+		label.BackgroundTransparency = 1
+		label.Image = id
+		label.ImageTransparency = 0.99 -- drawn (kept hot), never seen
+		label.Size = UDim2.fromOffset(1, 1)
+		label.Parent = gui
+		table.insert(list, label)
 	end
 	gui.Parent = playerGui
 	if #list > 0 then
@@ -1153,6 +1088,7 @@ function AssassinFX.start()
 	if not Cfg.Enabled then
 		return
 	end
+	AssassinRune.init()
 	local cc = Instance.new("ColorCorrectionEffect")
 	cc.Name = "AssassinFXGrade"
 	cc.Enabled = false
@@ -1165,7 +1101,7 @@ function AssassinFX.start()
 		local settings = UserSettings():GetService("UserGameSettings")
 		settings:GetPropertyChangedSignal("SavedQualityLevel"):Connect(refreshQuality)
 	end)
-	-- the sheets stay resident only for an Assassin player (their own moves are the ones they see most)
+	-- the textures and sounds stay resident only for an Assassin player (their own moves are the ones they see most)
 	local me = Players.LocalPlayer
 	local function onMyClass()
 		if me:GetAttribute("Class") == "Assassin" then

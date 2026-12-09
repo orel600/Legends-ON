@@ -1,0 +1,100 @@
+[
+ {
+  "file": "a_beam_hot.png",
+  "type": "Image",
+  "assetId": "118663950392687",
+  "moderation": "Approved",
+  "done": true
+ },
+ {
+  "file": "a_beam_main.png",
+  "type": "Image",
+  "assetId": "75764882593437",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "a_core_rim.png",
+  "type": "Image",
+  "assetId": "100487609543707",
+  "moderation": "Approved",
+  "done": true
+ },
+ {
+  "file": "a_crescent_hot.png",
+  "type": "Image",
+  "assetId": "110051931475440",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "a_crescent_main.png",
+  "type": "Image",
+  "assetId": "108845118464559",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "a_glow.png",
+  "type": "Image",
+  "assetId": "115948930159646",
+  "moderation": "Approved",
+  "done": true
+ },
+ {
+  "file": "a_hexsigil.png",
+  "type": "Image",
+  "assetId": "81389549356645",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "a_hexsigil_hot.png",
+  "type": "Image",
+  "assetId": "111463349650487",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "a_ring_hot.png",
+  "type": "Image",
+  "assetId": "130508900606628",
+  "moderation": "Approved",
+  "done": true
+ },
+ {
+  "file": "a_ring_main.png",
+  "type": "Image",
+  "assetId": "106437177132493",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "a_starsigil.png",
+  "type": "Image",
+  "assetId": "116096645087814",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "a_starsigil_hot.png",
+  "type": "Image",
+  "assetId": "106074548827530",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "a_trail_hot.png",
+  "type": "Image",
+  "assetId": "135797397867388",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "a_trail_main.png",
+  "type": "Image",
+  "assetId": "81471807763253",
+  "moderation": "Approved",
+  "done": true
+ }
+]

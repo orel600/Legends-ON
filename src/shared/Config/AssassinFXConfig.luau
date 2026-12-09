@@ -1,19 +1,16 @@
 --!strict
--- The Assassin's attack effects: Orel's and Nir's picks 4.12.2026, AS1-AS7 in style C ("shining blade"),
--- set crimson, in the picked "Neon Toon" look (picks page section 13), played 1:1 from the sample: the
--- sample's own drawing code (art/vfx/class-preview-3d, assassin.js + engine.js setLook(2)) recorded
--- effect-only, frame by frame, into flipbook sheets (tools/assassin-fx). Sound = each sample's final
--- clip (/mnt/project-files/sfx-picked/final/AS<n>.mp4, chosen versions in AUDIO_SOURCES.md) on the same
--- clock. The sheets and the per-frame grading / camera numbers are generated into AssassinFXSheets.
--- Numbers only; the logic is src/client/VFX/AssassinFX.luau. Client only, cosmetic.
+-- The Assassin's attack effects: Orel's and Nir's picks 4.12.2026, AS1-AS7 in style C ("razor glint"),
+-- set crimson, in the picked "Neon Toon" look (picks page section 13), rebuilt 12-09 1:1 from the sample's own
+-- drawing code (art/vfx/class-preview-3d, assassin.js + engine.js setLook(2)) in real Roblox systems
+-- (AssassinRune), with the sample's per-frame grading / camera (AssassinFXGrade) and real-recording sound
+-- (art/audio/assassin-rune). Numbers only; the logic is src/client/VFX/AssassinFX.luau. Client only, cosmetic.
 
 export type Wrap = { Main: Color3, Hot: Color3, Core: Color3 }
 
 local AssassinFXConfig = {
-	Enabled = false, -- off until the 1:1 gate passes, MAX 12-05
+	Enabled = true, -- the rebuild in real systems (AssassinRune), 12-09
 
-	-- Colourway -> live colours (blade trails, tip glints). The sheets are recorded in crimson, the
-	-- picked set; another colourway keeps the crimson sheets until it is recorded too.
+	-- Colourway -> live colours (blade trails, tip glints). The rune layers are drawn in crimson, the picked set.
 	ColorwayAttribute = "ArmorColorway",
 	DefaultColorway = "crimson",
 	Wraps = {
@@ -24,9 +21,6 @@ local AssassinFXConfig = {
 	-- 1 sample unit = UnitStuds studs (the sample assassin is 5.2 units tall, the rigged one ~6 studs).
 	UnitStuds = 1.15,
 	MaxDistance = 150,
-	-- Which recording: "back" (behind the hero) when the camera looks along the hero's forward within
-	-- this dot, else "side" (the sample's own camera), mirrored when the hero faces screen-left.
-	BackViewDot = 0.6,
 	-- A move pinned "on the target" with no target in the payload looks for an enemy this far ahead.
 	TargetStuds = 14,
 	TargetCone = 0.3, -- min dot of (to target) with the forward
@@ -67,6 +61,66 @@ local AssassinFXConfig = {
 	},
 	BigHits = { AS1 = false, AS2 = true, AS3 = true, AS4 = false, AS5 = true, AS6 = true, AS7 = true },
 
+	-- AssassinRune: the picked look drawn live in Roblox systems (assassin.js style C, look 2), textures from
+	-- art/vfx/assassin-rune/tex_a.py (crimson band baked in) + the Tank / Warrior particle sheets, all group assets
+	Rune = {
+		Main = Color3.fromHex("FF2039"), -- the crimson main through the look-2 band (hue x 1.25)
+		Dark = Color3.fromHex("060205"),
+		Smoke = Color3.fromHex("050204"),
+		Steel = Color3.fromHex("1C1A20"), -- the thrown knives
+		Tex = {
+			RingHot = 130508900606628, -- 2 x 2 band levels
+			RingMain = 106437177132493,
+			BeamMain = 75764882593437,
+			BeamHot = 118663950392687,
+			Trail = 81471807763253,
+			TrailHot = 135797397867388,
+			Crescent = 110051931475440, -- the style-C air slash (white, crimson edge)
+			Hexsigil = 81389549356645,
+			Starsigil = 116096645087814,
+			Glow = 115948930159646,
+			CoreRim = 100487609543707,
+			Flash = 137627579745205, -- Tank flash, 4 x 4 flipbook
+			Smoke = 98880486495032, -- Tank smoke, 4 x 4
+			Ember = 95424856817827, -- Tank ember dot
+			Shard = 128040218534476, -- Warrior shard (glass), 4 x 4 random
+			Star = 124014783224539, -- Warrior star, 4 x 4
+		} :: { [string]: number },
+		RingPx = 1024,
+		CellPx = 256, -- a cell of the 1024 star flipbook
+		-- Size = the mesh's size at unit scale (sample units): Rock = the sample's icosahedron r 1 (MageRock upload)
+		Meshes = {
+			Rock = { Id = "rbxassetid://88601803613595", Size = Vector3.new(1.789, 2, 1.701), Lift = 0 },
+		} :: { [string]: { Id: string, Size: Vector3, Lift: number } },
+		Toon = {
+			Crown = { Id = "rbxassetid://109245243567376", Size = Vector3.new(2.453, 1.274, 2.492), Lift = 0.5 },
+			Cup = { Id = "rbxassetid://82243583501585", Size = Vector3.new(3.619, 0.466, 3.861), Lift = 0.5 },
+			Ring = { Id = "rbxassetid://111244641531344", Size = Vector3.new(2.256, 0.06, 2.256), Lift = 0 },
+			Spikes = { Id = "rbxassetid://86517536393153", Size = Vector3.new(1.766, 1.031, 1.943), Lift = 0.5 },
+		} :: { [string]: { Id: string, Size: Vector3, Lift: number } },
+		-- sample units past the caster where a move's points switch to the target's frame (about half the gap)
+		Split = { AS1 = 2.3, AS2 = 2.5, AS3 = 99, AS4 = 99, AS5 = 2.6, AS6 = 3.6, AS7 = 4 } :: { [string]: number },
+		BeamLight = 0.35,
+		BeamBrightness = 1.6,
+		SphereAlpha = 0.85,
+		RimBrightness = 2,
+		CoreScale = 1,
+		GlowBrightness = 1.6,
+		RingBrightness = 1.4,
+		DecalBrightness = 1.5,
+		CrescentBrightness = 1.6,
+		SparkLight = 0.6,
+		SparkBrightness = 2,
+		Gravity = 9.3,
+		LowParticleScale = 0.5,
+		MaxHighlights = 6,
+		ToonCoreFill = 0.35,
+		GhostParts = 24,
+		GhostAlpha = 2.5, -- the sample's .16 white afterimage reads on a phone at x2.5 (Nir: too dark)
+		StunRadius = 18, -- studs: the enemies the flashbang's stars sit over
+		StarsUp = 3.2, -- studs over the struck's root
+	},
+
 	-- live layers on the in-game daggers (they follow the real blades, so they are not recorded):
 	-- the sample's blade trails (white core -> crimson, black twin inside) and its wind-up glints
 	Trails = { Width = 0.7, CoreWidth = 0.28, Lifetime = 0.12, Before = 0.14, After = 0.12 },
@@ -80,24 +134,35 @@ local AssassinFXConfig = {
 	-- AS2: the stab, AS5: the ambush), as in the final mix. Leads and gains measured from the final mixes
 	-- (/mnt/project-files/sfx-picked/final/AS<n>.mp4) by cross-correlation.
 	Sound = { Volume = 0.9, Range = 80 },
+	-- the cue ids per move (group uploads)
+	Sounds = {
+		-- sfx-designer, real recordings only (12-09): creative-work/assassin-vfx/sfx/make_a.py, LegendsOn group
+		AS1 = { Windup = 121143964330171, Hit = 123930876633255 },
+		AS2 = { Windup = 88244338260004, Hit = 122387544456710 },
+		AS3 = { Windup = 132030118303362, Hit = 138752223849118 },
+		AS4 = { Windup = 126280231447230, Hit = 93381892962564 },
+		AS5 = { Windup = 83583945346858, Hit = 93962573258603 },
+		AS6 = { Windup = 104459395659262, Hit = 135458535913342 },
+		AS7 = { Windup = 93352604446893, Hit = 132997912903127 },
+	} :: { [string]: { Windup: number, Hit: number } },
 	Cues = {
-		AS1 = { Windup = { Lead = 0.295, Gain = 0.59 }, Hit = { Lead = -0.001, Gain = 0.71 } },
-		-- AS2 +8 dB (x2.5, QUINN 12-04: 4-12 dB under the rest of the set in game)
-		AS2 = { Windup = { Lead = 1.045, Gain = 1.1 }, Hit = { Lead = -0.001, Gain = 2.45 } },
-		AS3 = { Windup = { Lead = 0.315, Gain = 0.77 }, Hit = { Lead = 0.045, Gain = 1.08 } },
-		AS4 = { Windup = { Lead = 0.615, Gain = 0.92 }, Hit = { Lead = -0.165, Gain = 0.98 } },
-		AS5 = { Windup = { Lead = 0.015, Gain = 0.55 }, Hit = { Lead = 0.015, Gain = 0.64 } },
-		AS6 = { Windup = { Lead = 0.615, Gain = 0.32 }, Hit = { Lead = 0.202, Gain = 0.97 } },
-		AS7 = { Windup = { Lead = 0.745, Gain = 0.63 }, Hit = { Lead = 0.745, Gain = 0.92 } },
+		-- Lead = seconds from the file start to its hit (the recipe's beat); files are loudness-matched
+		AS1 = { Windup = { Lead = 0.3, Gain = 0.8 }, Hit = { Lead = 0.0, Gain = 1 } },
+		AS2 = { Windup = { Lead = 1.05, Gain = 0.8 }, Hit = { Lead = 0.0, Gain = 1 } },
+		AS3 = { Windup = { Lead = 0.32, Gain = 0.8 }, Hit = { Lead = 0.0, Gain = 1 } },
+		AS4 = { Windup = { Lead = 0.62, Gain = 0.8 }, Hit = { Lead = 0.0, Gain = 1 } },
+		AS5 = { Windup = { Lead = 0.3, Gain = 0.8 }, Hit = { Lead = 0.034, Gain = 1 } },
+		AS6 = { Windup = { Lead = 0.62, Gain = 0.8 }, Hit = { Lead = 0.033, Gain = 1 } },
+		AS7 = { Windup = { Lead = 0.75, Gain = 0.8 }, Hit = { Lead = 0.034, Gain = 1 } },
 	} :: { [string]: { Windup: { Lead: number, Gain: number }, Hit: { Lead: number, Gain: number } } },
 
-	-- the look's inverted impact frames (AssassinFXSheets Grade.Inv: AS1 f32-33, AS2 f32-33, AS3 f10-11,
+	-- the look's inverted impact frames (AssassinFXGrade Grade.Inv: AS1 f32-33, AS2 f32-33, AS3 f10-11,
 	-- AS5 f39-41, AS6 f19-20, AS7 f23-24), with the Tank's TN4 filter (TankFlipbookConfig.Invert)
 	Invert = { Name = "AssassinInvertFrame", Brightness = 0.35, Contrast = 1, Saturation = -1 },
 
 	-- hit-stop as in the sample (its time warp freezes 0.1 s on a big hit, 0.05 s on a small one)
 	HitStop = { Enabled = true, Big = 0.1, Small = 0.05, Speed = 0.05 },
-	-- the sample's own grading, punch zoom, kick and shake per frame (AssassinFXSheets.Grade), for the
+	-- the sample's own grading, punch zoom, kick and shake per frame (AssassinFXGrade.Grade), for the
 	-- local player when they are the attacker or the target, or within Range of the effect
 	Post = { Range = 45, KickStuds = 1.2, ShakeScale = 1, LightScale = 0.3, LightRange = 16 },
 
@@ -115,8 +180,8 @@ local AssassinFXConfig = {
 		SpreadBurst = 14,
 	},
 
-	-- graphics tiers (SavedQualityLevel; Automatic: phones count as AutomaticPhone). Low: 15 fps from
-	-- the even frames (the first half of each view's sheets), no light.
+	-- graphics tiers (SavedQualityLevel; Automatic: phones count as AutomaticPhone). Low (HalfRate): half the
+	-- burst particles, every other afterimage, half the venom cuts, no light.
 	AutomaticQuality = 6,
 	AutomaticQualityPhone = 3,
 	Quality = {
