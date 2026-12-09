@@ -31,7 +31,9 @@ local HeroSurfaceConfig = {
 		-- Body v3 (art/benchmark-a-warrior @ e98b48a, eyes + emissive v3; LegendsOn uploads 12-05). These
 		-- maps fit the re-unwrapped benchA body only (char_warrior_rig_benchA), never the old rig's UVs.
 		Warrior = {
-			Rig = "SwordFighterRigBenchA",
+			-- Warrior AAA (12-10): the Stormforged trimmed body keeps the benchA UVs (hidden faces removed only);
+			-- rollback = "SwordFighterRigBenchA"
+			Rig = "SwordFighterRigStormforged",
 			Template = "WarriorBenchA",
 			ColorMap = "122435652542449",
 			RoughnessMap = "82505186929396",

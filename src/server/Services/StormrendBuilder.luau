@@ -17,6 +17,46 @@ local WarriorFXConfig = require(ReplicatedStorage.Shared.Config.WarriorFXConfig)
 
 local StormrendBuilder = {}
 
+local AssetService = game:GetService("AssetService")
+local HeroSurface = require(script.Parent.HeroSurface)
+
+-- The Greatsword mesh (StormrendConfig.Forged) over the hidden built parts, welded to the Handle.
+local function forge(model: Model, handle: BasePart)
+	local spec = StormrendConfig.Forged
+	if not spec.Enabled then
+		return
+	end
+	local ok, part = pcall(function()
+		return AssetService:CreateMeshPartAsync((Content :: any).fromUri(`rbxassetid://{spec.MeshId}`))
+	end)
+	if not ok or not part then
+		warn(`[StormrendBuilder] Greatsword mesh {spec.MeshId} did not load ({part}): the built look stays`)
+		return
+	end
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and d ~= handle then
+			d.Transparency = 1
+		end
+	end
+	local blade = part :: MeshPart
+	blade.Name = "ForgedBlade"
+	blade.Size = spec.Size
+	blade.CFrame = handle.CFrame * CFrame.new(0, spec.CentreAboveGrip, 0)
+	blade.CanCollide = false
+	blade.CanTouch = false
+	blade.CanQuery = false
+	blade.Massless = true
+	local surface = HeroSurface.template(spec.Surface)
+	if surface then
+		surface:Clone().Parent = blade
+	end
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = handle
+	weld.Part1 = blade
+	weld.Parent = blade
+	blade.Parent = model
+end
+
 local GRIP_Y = 1.38 -- design-space Y of the grip centre (the Handle origin)
 local SPARK = "rbxasset://textures/particles/sparkles_main.dds"
 local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
@@ -400,6 +440,7 @@ function StormrendBuilder.start()
 		return -- an imported model wins
 	end
 	local sword = StormrendBuilder.build(StormrendConfig.Scale)
+	forge(sword, sword.PrimaryPart :: BasePart)
 	sword.Parent = weapons
 end
 

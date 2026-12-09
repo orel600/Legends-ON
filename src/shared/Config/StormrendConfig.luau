@@ -9,6 +9,16 @@
 local StormrendConfig = {
 	ModelName = "Stormrend",
 	Scale = 0.8, -- 1.0 = design size 5.7 studs; 0.8 -> 4.56-stud sword, 0.93-stud grip
+	-- Warrior AAA overhaul (12-10, blender-3d-modeler, WAR_Sword.fbx): the real Greatsword mesh replaces the
+	-- part-built look. The built parts stay (hidden) as the hosts of the lights, emitters, attachments and
+	-- trail the VFX use; Enabled = false is the rollback to the old look. Same 4.56-stud length.
+	Forged = {
+		Enabled = true,
+		MeshId = "131843244463769", -- inside LegendsOn model 106016400185934
+		Size = Vector3.new(0.9486, 4.56, 0.116), -- blade along +Y, edges along X
+		CentreAboveGrip = 1.595, -- the mesh's bbox centre, studs up the blade from the grip centre (pivot)
+		Surface = "StormforgedC", -- ServerStorage.Models.Surfaces (atlas C)
+	},
 
 	Colors = {
 		Steel = Color3.fromRGB(107, 122, 146),

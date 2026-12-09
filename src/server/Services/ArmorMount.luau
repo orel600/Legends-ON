@@ -73,7 +73,8 @@ local function buildSet(setName: string, build: ArmorSetConfig.Build)
 		-- base look first: dark, matte (what shows if no texture can be set at runtime)
 		piece.Color = build.FallbackColor
 		piece.Material = Enum.Material.SmoothPlastic
-		local authored = HeroSurface.template(build.SurfaceTemplate)
+		-- a piece may name its own template (sets baked into several texture atlases); else the shared one
+		local authored = HeroSurface.template(spec.Surface or build.SurfaceTemplate)
 		if authored then
 			local surface = authored:Clone()
 			pcall(function()

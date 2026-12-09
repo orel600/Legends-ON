@@ -51,7 +51,10 @@ export type Build = {
 	ScaleTune: number,
 	-- Scale: an extra size multiplier on that piece only, about its centre: a number (all axes) or a
 	-- Vector3 (per axis). Default 1 (DANA A5 silhouette anchor; round 3: narrower boots).
-	Pieces: { [string]: { MeshId: string, Size: Vector3, Position: Vector3, Scale: (number | Vector3)? } },
+	-- Surface: this piece's own SurfaceAppearance template (overrides SurfaceTemplate; atlas sets).
+	Pieces: {
+		[string]: { MeshId: string, Size: Vector3, Position: Vector3, Scale: (number | Vector3)?, Surface: string? },
+	},
 }
 
 export type ArmorSet = {
@@ -74,7 +77,8 @@ local ArmorSetConfig = {
 	} :: { [string]: string? },
 	-- While workspace "BenchmarkLook" is on (BenchmarkLookConfig, live A/B): these replace Worn.
 	BenchmarkWorn = {
-		Warrior = "StormguardV2",
+		-- Warrior AAA overhaul (12-10): the Stormforged set; rollback = "StormguardV2"
+		Warrior = "Stormforged",
 	} :: { [string]: string },
 
 	Folder = "ArmorSets", -- under ServerStorage.Models
@@ -312,6 +316,210 @@ local ArmorSetConfig = {
 				"Tassets",
 			},
 			RigOrigin = CFrame.identity, -- the warrior rig at rest, hips at the origin (mounts json "frame")
+		},
+		-- Warrior "Stormforged" (Warrior AAA overhaul, Phase 1, 12-10; blender-3d-modeler build, art/warrior-aaa;
+		-- generated from assets/char/warrior/armor_stormforged/WAR_Stormforged_mounts.json). 14 rigid pieces,
+		-- 17,286 tris, three baked atlases (A torso + pauldrons, B limbs, C the Greatsword) as per-piece
+		-- SurfaceAppearance templates StormforgedA/B. Worn under the benchmark look (BenchmarkWorn) on the
+		-- trimmed body SwordFighterRigStormforged (ModelSwapConfig.BenchmarkRigs). Rollback: BenchmarkWorn.Warrior
+		-- back to "StormguardV2" and the BenchmarkRigs entry back to SwordFighterRigBenchA.
+		Stormforged = {
+			Items = {
+				Torso = {
+					{
+						Model = "UpperTorso",
+						Bone = "UpperTorso",
+					},
+					{
+						Model = "LowerTorso",
+						Bone = "LowerTorso",
+					},
+				},
+				Pauldrons = {
+					{
+						Model = "Pauldron_L",
+						Bone = "UpperTorso",
+						Follow = {
+							Torso = "UpperTorso",
+							Arm = "LeftUpperArm",
+							Scale = CAP_SCALE,
+						},
+					},
+					{
+						Model = "Pauldron_R",
+						Bone = "UpperTorso",
+						Follow = {
+							Torso = "UpperTorso",
+							Arm = "RightUpperArm",
+							Scale = CAP_SCALE,
+						},
+					},
+				},
+				Rerebraces = {
+					{
+						Model = "Rerebrace_L",
+						Bone = "LeftUpperArm",
+					},
+					{
+						Model = "Rerebrace_R",
+						Bone = "RightUpperArm",
+					},
+				},
+				Vambraces = {
+					{
+						Model = "Vambrace_L",
+						Bone = "LeftLowerArm",
+					},
+					{
+						Model = "Vambrace_R",
+						Bone = "RightLowerArm",
+					},
+				},
+				Cuisses = {
+					{
+						Model = "Cuisse_L",
+						Bone = "LeftUpperLeg",
+					},
+					{
+						Model = "Cuisse_R",
+						Bone = "RightUpperLeg",
+					},
+				},
+				Greaves = {
+					{
+						Model = "Greave_L",
+						Bone = "LeftLowerLeg",
+					},
+					{
+						Model = "Greave_R",
+						Bone = "RightLowerLeg",
+					},
+				},
+				Sabatons = {
+					{
+						Model = "Sabaton_L",
+						Bone = "LeftFoot",
+					},
+					{
+						Model = "Sabaton_R",
+						Bone = "RightFoot",
+					},
+				},
+			},
+			Equip = { "Torso", "Pauldrons", "Rerebraces", "Vambraces", "Cuisses", "Greaves", "Sabatons" },
+			RigOrigin = CFrame.identity, -- hips at the origin (mounts json "frame")
+			Build = {
+				ColorMap = "", -- per-piece Surface templates below
+				EmissiveMask = "",
+				EmissiveStrength = 3,
+				EmissiveTint = Color3.new(1, 1, 1),
+				SurfaceTemplate = "StormforgedB",
+				FallbackColor = Color3.fromRGB(40, 44, 52),
+				BoneHeads = { -- mounts json rig_bone_heads_roblox
+					LowerTorso = Vector3.new(0.0000, 0.0000, 0.0000),
+					UpperTorso = Vector3.new(0.0000, 0.6600, 0.0000),
+					Head = Vector3.new(0.0000, 1.8150, 0.0000),
+					LeftUpperArm = Vector3.new(-0.7143, 1.5400, 0.0000),
+					LeftLowerArm = Vector3.new(-1.1786, 0.6600, 0.0357),
+					LeftHand = Vector3.new(-1.3929, -0.1100, 0.0000),
+					RightUpperArm = Vector3.new(0.7143, 1.5400, 0.0000),
+					RightLowerArm = Vector3.new(1.1786, 0.6600, 0.0357),
+					RightHand = Vector3.new(1.3929, -0.1100, 0.0000),
+					LeftUpperLeg = Vector3.new(-0.3571, 0.0000, 0.0000),
+					LeftLowerLeg = Vector3.new(-0.5357, -1.3200, -0.0357),
+					LeftFoot = Vector3.new(-0.5714, -2.5300, 0.0357),
+					RightUpperLeg = Vector3.new(0.3571, 0.0000, 0.0000),
+					RightLowerLeg = Vector3.new(0.5357, -1.3200, -0.0357),
+					RightFoot = Vector3.new(0.5714, -2.5300, 0.0357),
+				},
+				ScaleTune = 1,
+				Pieces = {
+					Cuisse_L = {
+						MeshId = "110397087702123",
+						Size = Vector3.new(0.9387, 0.7564, 0.9199),
+						Position = Vector3.new(-0.5026, -0.7851, -0.0792),
+						Surface = "StormforgedB",
+					},
+					Cuisse_R = {
+						MeshId = "87362147231426",
+						Size = Vector3.new(0.9387, 0.7564, 0.9199),
+						Position = Vector3.new(0.5026, -0.7851, -0.0792),
+						Surface = "StormforgedB",
+					},
+					Greave_L = {
+						MeshId = "127721818480324",
+						Size = Vector3.new(0.8803, 1.3245, 0.9358),
+						Position = Vector3.new(-0.6545, -1.7822, 0.0156),
+						Surface = "StormforgedB",
+					},
+					Greave_R = {
+						MeshId = "133267040332487",
+						Size = Vector3.new(0.8803, 1.3245, 0.9358),
+						Position = Vector3.new(0.6545, -1.7822, 0.0156),
+						Surface = "StormforgedB",
+					},
+					LowerTorso = {
+						MeshId = "104811571281455",
+						Size = Vector3.new(1.7769, 1.6742, 1.2206),
+						Position = Vector3.new(0.0000, -0.3407, -0.0538),
+						Surface = "StormforgedA",
+					},
+					Pauldron_L = {
+						MeshId = "99339976688549",
+						Size = Vector3.new(0.8272, 1.2126, 0.9542),
+						Position = Vector3.new(-0.8377, 1.7143, 0.1255),
+						Surface = "StormforgedA",
+					},
+					Pauldron_R = {
+						MeshId = "102193111424168",
+						Size = Vector3.new(0.9470, 1.5494, 1.1987),
+						Position = Vector3.new(0.9150, 1.7639, 0.1618),
+						Surface = "StormforgedA",
+					},
+					Rerebrace_L = {
+						MeshId = "98858271851650",
+						Size = Vector3.new(0.8502, 0.4933, 0.7452),
+						Position = Vector3.new(-0.9514, 1.0001, 0.0760),
+						Surface = "StormforgedB",
+					},
+					Rerebrace_R = {
+						MeshId = "90458567052942",
+						Size = Vector3.new(0.8697, 0.4759, 0.7789),
+						Position = Vector3.new(0.9612, 0.9919, 0.0928),
+						Surface = "StormforgedB",
+					},
+					Sabaton_L = {
+						MeshId = "129033027517430",
+						Size = Vector3.new(0.8293, 0.5017, 1.2037),
+						Position = Vector3.new(-0.8209, -2.6092, -0.0235),
+						Surface = "StormforgedB",
+					},
+					Sabaton_R = {
+						MeshId = "112476793860981",
+						Size = Vector3.new(0.8293, 0.5017, 1.2037),
+						Position = Vector3.new(0.8209, -2.6092, -0.0235),
+						Surface = "StormforgedB",
+					},
+					UpperTorso = {
+						MeshId = "91462492184466",
+						Size = Vector3.new(1.9762, 3.5848, 1.5288),
+						Position = Vector3.new(0.0295, 0.3341, 0.0478),
+						Surface = "StormforgedA",
+					},
+					Vambrace_L = {
+						MeshId = "111691976705320",
+						Size = Vector3.new(0.7809, 1.0148, 0.8134),
+						Position = Vector3.new(-1.2497, 0.3992, -0.0787),
+						Surface = "StormforgedB",
+					},
+					Vambrace_R = {
+						MeshId = "129917069119286",
+						Size = Vector3.new(0.7809, 1.0148, 0.8134),
+						Position = Vector3.new(1.2497, 0.3992, -0.0787),
+						Surface = "StormforgedB",
+					},
+				},
+			},
 		},
 		-- Warrior "StormguardV2" (Benchmark A, ARI 12-05, art/benchmark-a-warrior @ e98b48a; generated from
 		-- assets/char/warrior/armor_stormguard_v2/Set_StormguardV2_mounts.json, REV D3 format): 11 parts,
