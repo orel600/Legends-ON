@@ -104,6 +104,30 @@ local function holder(size: Vector3, cf: CFrame): Part
 	return p
 end
 
+-- LAYER SOUNDS (Cfg.Rune.Sfx): one take at random, a little pitch jitter, at the layer (or on `parent`, which it
+-- follows). gain scales the layer's Volume (the hit's power). Loops return their Sound; stop() it to end it.
+local function sfx(key: string, at: Vector3, gain: number?, pitch: number?, parent: Instance?): Sound?
+	local spec = R.Sfx[key]
+	if not spec then
+		return nil
+	end
+	local host: Instance = parent or holder(Vector3.one * 0.1, CFrame.new(at))
+	local snd = Instance.new("Sound")
+	snd.Name = "TankRune" .. key
+	snd.SoundId = `rbxassetid://{spec.Ids[rng:NextInteger(1, #spec.Ids)]}`
+	snd.Volume = spec.Volume * (gain or 1)
+	snd.PlaybackSpeed = (pitch or 1) * (1 + rng:NextNumber(-R.PitchJitter, R.PitchJitter))
+	snd.RollOffMaxDistance = R.SfxRange
+	snd.Looped = spec.Loop == true
+	snd.TimePosition = spec.From or 0
+	snd.Parent = host
+	snd:Play()
+	if not snd.Looped then
+		Debris:AddItem(if parent then snd else host, 6)
+	end
+	return snd
+end
+
 -- BANDED DECALS (rune circles, rings) ------------------------------------------------------------------------
 
 type Decal = { set: (pos: Vector3, radius: number, a: number, rot: number) -> (), kill: () -> () }
@@ -729,6 +753,21 @@ local function impact(pos: Vector3, pw: number, radius: number, local_: boolean)
 	local Rr = radius * pw
 	local pn = math.min(pw, 1)
 	local ka = 0.55
+	-- the layers' sounds (UNDER the picked TN clip), louder and lower on the bigger hits
+	local sg = math.clamp(0.55 + 0.35 * pw, 0.7, 1.25)
+	local sp = math.clamp(1.12 - 0.1 * pw, 0.9, 1.06)
+	sfx("Stamp", floor, sg, sp)
+	sfx("Core", floor, sg, sp)
+	task.delay(0.02, function()
+		sfx("Dome", floor, sg, sp)
+	end)
+	task.delay(0.05, function()
+		sfx("Pillar", floor, sg, sp)
+		sfx("Glyphs", floor, sg * 0.8)
+	end)
+	if local_ then
+		sfx("Invert", floor, 1)
+	end
 	-- flash flipbook (acc) + light
 	emit(CFrame.new(floor + Vector3.yAxis * 0.4 * U), {
 		count = 1,
@@ -928,6 +967,7 @@ local function smallHit(pos: Vector3, normal: Vector3?, local_: boolean)
 		bright = R.FlashBrightness,
 	})
 	glyphs(pos, n, 12, 8, 50, 0.45, 0.25 * 2, 0.08 * 2, 1.5, -10)
+	sfx("Glyphs", pos, 0.45, 1.1)
 	local face = if normal then normal else (workspace.CurrentCamera.CFrame.Position - pos)
 	ringJob(pos, 0.2, 1.6, 0.3, 1.4, "Main", face)
 	ringJob(pos, 0.3, 2.4, 0.4, 0.9, "Main", face, 0.03)
@@ -1021,6 +1061,7 @@ function TankRune.slam(at: Vector3, spec: { [string]: any }, local_: boolean)
 		local floor = ctx.ground(at)
 		local P = spec.Pillars
 		task.delay(P.Delay, function()
+			sfx("Pillar", floor, 0.8, 0.94)
 			for i = 0, P.Count - 1 do
 				local an = i / P.Count * TAU
 				local base = floor + Vector3.new(math.cos(an) * P.Radius, 0, math.sin(an) * P.Radius) * U
@@ -1038,6 +1079,7 @@ function TankRune.quake(at: Vector3, local_: boolean)
 	impact(at, spec.Power, spec.Radius, local_)
 	local c = ctx.ground(at) + Vector3.yAxis * 0.12
 	local life = 2.1
+	sfx("Pillar", c, 0.75, 0.9)
 	for i = 0, 3 do
 		local function corner(j: number, k: number): Vector3
 			local hs = spec.Half * k * 0.7
@@ -1086,6 +1128,7 @@ end
 function TankRune.parry(at: Vector3, toward: Vector3, local_: boolean, attacker: Instance?)
 	smallHit(at, toward, local_)
 	local face = toward
+	sfx("Stamp", at, 0.8, 1.25)
 	-- (in the accent colour, so it reads over the guard's own purple circles)
 	decalJob("Circle", "Acc", 1.2, face, function(age)
 		local k = clamp(age / 0.25)
@@ -1098,10 +1141,12 @@ function TankRune.parry(at: Vector3, toward: Vector3, local_: boolean, attacker:
 	-- the stun: glyphs turning over the attacker's head (sample .85-2.5 s)
 	task.delay(0.85, function()
 		markAbove(attacker, 1.65)
+		sfx("Glyphs", at, 0.4, 1.2)
 	end)
 	light(at, R.LightBrightness * 1.25, 12, 0.4)
 	if local_ then
 		invert()
+		sfx("Invert", at, 0.8)
 		post(0.5, 0.45, 0.05, 0.45)
 	end
 end
@@ -1292,10 +1337,14 @@ function TankRune.titanStart(root: BasePart, heads: { Attachment }, windup: numb
 	for n, t in R.Moves.Titan.Lashes do
 		task.delay(t * windup, function()
 			TankRune.trails(heads, 0.2, if n % 2 == 1 then 1 else 2)
+			if root.Parent then
+				sfx("Lash", root.Position, 0.85 + 0.05 * n, if n % 2 == 1 then 1 else 0.92)
+			end
 		end)
 	end
 	task.delay(windup * 0.3, function()
 		if root.Parent then
+			sfx("Glyphs", root.Position, 0.5)
 			glyphs(
 				root.Position + Vector3.yAxis * 2.5 * U - Vector3.yAxis * 3,
 				Vector3.yAxis,
@@ -1315,6 +1364,12 @@ end
 function TankRune.hold(character: Model, root: BasePart, kind: string): Held
 	local stopped: number? = nil
 	local parts: { Decal } = {}
+	local hum = sfx(if kind == "Guard" then "GuardHum" else "ShieldHum", root.Position, 1, 1, root)
+	if hum then
+		hum.Volume = 0
+		local full = R.Sfx[if kind == "Guard" then "GuardHum" else "ShieldHum"].Volume
+		TweenService:Create(hum, TweenInfo.new(0.2), { Volume = full }):Play()
+	end
 	local fade = function(age: number): number
 		local g = sm(0.05, 0.2, age)
 		if stopped then
@@ -1394,6 +1449,10 @@ function TankRune.hold(character: Model, root: BasePart, kind: string): Held
 				return
 			end
 			stopped = os.clock()
+			if hum then
+				TweenService:Create(hum, TweenInfo.new(0.25), { Volume = 0 }):Play()
+				Debris:AddItem(hum, 0.3)
+			end
 			task.delay(0.3, function()
 				for _, d in parts do
 					d.kill()

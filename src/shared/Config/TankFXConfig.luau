@@ -302,6 +302,24 @@ local TankFXConfig = {
 		PostContrast = 0.4,
 		PostTint = 0.3,
 		Invert = { Brightness = 0.35, Contrast = 1, Saturation = -1, Frames = 2 },
+		-- The rune layers' own sounds (sfx-designer full pass 12-09; recipes, brief, concept and reports in
+		-- art/audio/tank/rune/). Each one plays from TankRune at the moment its layer spawns, at the layer,
+		-- UNDER the picked TN clip (which stays the identity): Volume is the layer's level, scaled by the
+		-- hit's power. Ids = several takes, one picked at random per play, with Pitch +-PitchJitter.
+		-- From = seconds into the file to start (the whoosh's lead into the lash). Loop = held circles.
+		Sfx = {
+			Stamp = { Ids = { 89666260781181, 123337505452062 }, Volume = 0.55 }, -- rune circle bites in
+			Core = { Ids = { 83256747728963 }, Volume = 0.6 }, -- the black core drinks the light
+			Dome = { Ids = { 109120288978507 }, Volume = 0.5 }, -- the shell swells and cools
+			Pillar = { Ids = { 92206649732039 }, Volume = 0.45 }, -- light pillars and streaks rise
+			Glyphs = { Ids = { 121995001579656 }, Volume = 0.35 }, -- glyphs scatter
+			Invert = { Ids = { 82001285160584 }, Volume = 0.5 }, -- the 2 inverted frames (own screen only)
+			Lash = { Ids = { 71792738723318, 105827419602300 }, Volume = 0.6, From = 0.08 }, -- Titan lashes
+			GuardHum = { Ids = { 138109384176887 }, Volume = 0.35, Loop = true }, -- TN2 circles held
+			ShieldHum = { Ids = { 84637251683408 }, Volume = 0.3, Loop = true }, -- TN7 pillars held
+		},
+		PitchJitter = 0.04,
+		SfxRange = 80,
 		-- rodTrails: the core trail and a longer outer one per rod head (Out = offset along the rod, studs)
 		Trails = {
 			{ Col = "Main", Width = 0.9, Out = 0, Life = 0.22, Alpha = 0.95 },

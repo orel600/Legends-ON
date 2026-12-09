@@ -1,0 +1,75 @@
+{
+ "duration": 1.0,
+ "fade_out": 0.3,
+ "beats": [],
+ "layers": [
+  {
+   "name": "ticks",
+   "role": "body",
+   "recording_kind": "real",
+   "at": 0.0,
+   "gain_db": 0,
+   "source": {
+    "gen": "sample",
+    "path": "C:/Orel claude/tank-overhaul/sfx_v4/src/stun.mp3",
+    "start": 0.2,
+    "channels": 1,
+    "dur": 0.95
+   },
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 1500
+    },
+    {
+     "op": "fade",
+     "in": 0.003,
+     "out": 0.3
+    },
+    {
+     "op": "mono"
+    },
+    {
+     "op": "widen",
+     "amount": 0.7,
+     "min_hz": 2000,
+     "ms": 9
+    }
+   ]
+  }
+ ],
+ "name": "glyph_scatter",
+ "seed": 1,
+ "variation": {
+  "time_ms": 4,
+  "gain_db": 1.0,
+  "pitch_st": 0.5
+ },
+ "buses": {
+  "sub": {
+   "mono": true,
+   "chain": [
+    {
+     "op": "lowpass",
+     "freq": 110,
+     "order": 4
+    }
+   ]
+  },
+  "main": {
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 300
+    }
+   ]
+  }
+ },
+ "master": {
+  "chain": [],
+  "target_lufs": -16,
+  "ceiling_db": -1.0,
+  "mono_lows_hz": 120,
+  "clip": true
+ }
+}
