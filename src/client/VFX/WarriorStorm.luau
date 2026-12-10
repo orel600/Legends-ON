@@ -246,11 +246,13 @@ local function playSound(name: string, at: Instance, from: number?, fadeAfter: n
 	s.Parent = at
 	local skip = math.max(from or 0, 0)
 	task.spawn(function()
-		if skip > 0.01 then
-			local waited = 0
-			while not s.IsLoaded and waited < 0.5 do
-				waited += task.wait()
-			end
+		-- a new Sound takes ~0.2 s to load even when its asset is cached: start it that far in, so its layers stay
+		-- on the clip's markers instead of landing late
+		local waited = 0
+		while not s.IsLoaded and waited < 0.5 do
+			waited += task.wait()
+		end
+		if skip + waited > 0.01 then
 			s.TimePosition = skip + waited
 		end
 		s:Play()
