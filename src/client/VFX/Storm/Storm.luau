@@ -20,6 +20,7 @@ local Storm = {}
 local E = "storm"
 local run, seq, cseq = Fx.run, Fx.seq, Fx.cseq
 local outExpo, outCubic = Fx.outExpo, Fx.outCubic
+Storm.outExpo, Storm.outCubic = Fx.outExpo, Fx.outCubic
 local rng = Random.new()
 local v = Vector3.new
 local TAU = math.pi * 2
@@ -1120,7 +1121,8 @@ function Storm.shatter(pos: Vector3, scale: number)
 end
 
 -- the cooling: blue motes rising off the mark, a little crackle dying out
-function Storm.cool(pos: Vector3, r: number, life: number)
+function Storm.cool(pos: Vector3, r: number, life: number, amount: number?)
+	local n = amount or 1
 	if not on("air") then
 		return nil
 	end
@@ -1149,8 +1151,9 @@ function Storm.cool(pos: Vector3, r: number, life: number)
 	})
 	run(life, function(t)
 		local k = 1 - t / life
-		motes.Rate = 24 * k
-		forks.Rate = 18 * k * k * (0.6 + 0.4 * math.noise(t * 8, 2))
+		motes.Rate = 24 * n * k
+		-- (amount > 1: the cooling crackle keeps flickering to the end, so the after-image never freezes)
+		forks.Rate = 18 * n * (if n > 1 then math.sqrt(k) else k * k) * (0.6 + 0.4 * math.noise(t * 8, 2))
 	end, function()
 		motes.Rate, forks.Rate = 0, 0
 	end)
@@ -1162,7 +1165,7 @@ end
 -- the colour of a stroke over its life x (0..1): born ice-white, crackles cyan, cools blue, dies dark steel
 local function coolColor(x: number): Color3
 	if x < 0.08 then
-		return rgb(205, 244, 255):Lerp(rgb(90, 212, 255), x / 0.08)
+		return rgb(150, 230, 255):Lerp(rgb(90, 212, 255), x / 0.08)
 	elseif x < 0.45 then
 		return rgb(90, 212, 255):Lerp(rgb(40, 150, 232), (x - 0.08) / 0.37)
 	elseif x < 0.8 then
@@ -1296,7 +1299,7 @@ function Storm.ribbon(o)
 				if sp.kind == "body" or sp.kind == "smear" then
 					b.Color = cs
 					b.LightEmission = emit * (if sp.kind == "smear" then 0.5 else 1)
-					b.Brightness = bright * (1 - 0.5 * x)
+					b.Brightness = bright * 0.55 * (1 - 0.5 * x)
 				end
 			end
 		end
@@ -1304,6 +1307,38 @@ function Storm.ribbon(o)
 		base:Destroy()
 	end)
 	return base
+end
+
+-- the spear: one long straight tapered line p0 -> p1 (thin tail, widest just behind the point, a sharp point). The
+-- head runs out in o.draw seconds, the tail chases from o.hold of the life, so it reads as a thrown line, not a bar.
+function Storm.spear(p0: Vector3, p1: Vector3, o)
+	o = o or {}
+	local life = o.life or 0.3
+	local draw = o.draw or 0.06
+	local hold = o.hold or 0.4
+	local d = p1 - p0
+	return Storm.ribbon({
+		layer = o.layer or "blade",
+		segs = o.segs or 5,
+		life = life,
+		width = o.width or 0.5,
+		bright = o.bright or 4,
+		smear = o.smear,
+		path = function(sv: number)
+			return p0 + d * sv
+		end,
+		window = function(t: number, x: number)
+			local head = Storm.outExpo(math.clamp(t / draw, 0, 1))
+			local tail = math.clamp((x - hold) / (1 - hold), 0, 1) ^ 0.7
+			return math.min(tail, head), head
+		end,
+		profile = function(u: number)
+			return (u ^ 1.4) * math.min(1, (1 - u) * 7)
+		end,
+		grow = function(_, x: number)
+			return 1 - 0.5 * x
+		end,
+	})
 end
 
 -- a point on a circle of radius r in cf's XZ plane at angle th (0 = cf.RightVector, 90 deg = cf.LookVector)
@@ -1396,7 +1431,7 @@ function Storm.star(pos: Vector3, size: number, o)
 		rotation = nr(-12, 12),
 		rotSpeed = nr(0),
 	}, 0.6)
-	Storm.light(pos, { peak = 1.6 + size, range = 4 + size * 3, hold = 0.03, fall = 0.22 })
+	Storm.light(pos, { peak = 1.2 + size * 0.6, range = 3 + size * 1.5, hold = 0.03, fall = 0.2 })
 end
 
 -- a fan of spark streaks along dir (spread: the fan's width / thickness in degrees), cooling as they fly
@@ -1507,14 +1542,14 @@ function Storm.crack(p0: Vector3, dir: Vector3, len: number, o)
 end
 
 -- ------------------------------------------------------------------ shard spikes (ground): thin, vertical, short
--- The Blender shards stood up thin at the given floor points, staggered: snap up with an overshoot, hold, sink.
-local function longAxisUp(size: Vector3): CFrame
-	if size.Y >= size.X and size.Y >= size.Z then
-		return CFrame.identity
-	elseif size.X >= size.Z then
-		return CFrame.Angles(0, 0, math.pi / 2)
-	end
-	return CFrame.Angles(math.pi / 2, 0, 0)
+-- Each spike is two wedges back to back (a flat triangular blade of struck stone-steel, a hot cyan face): stood up at
+-- the given floor points, staggered, snapping up with an overshoot, cooling, then sinking back into the floor.
+local function wedge(): WedgePart
+	local w = Instance.new("WedgePart")
+	w.Anchored, w.CanCollide, w.CanQuery, w.CanTouch, w.CastShadow = true, false, false, false, false
+	w.Material = Enum.Material.Neon
+	w.Parent = Fx.folder()
+	return w
 end
 
 function Storm.spikes(points: { Vector3 }, o)
@@ -1525,25 +1560,11 @@ function Storm.spikes(points: { Vector3 }, o)
 	for i, p in points do
 		local delay = (o.delay or 0) + (i - 1) * (o.step or 0.015)
 		task.delay(delay, function()
-			local k = rng:NextInteger(1, 6)
-			local tpl = Mesh.template("shard" .. k, nil, "storm_shard" .. k)
-			local part, rest
-			if tpl then
-				part = tpl:Clone()
-				rest = tpl.Size
-			else
-				part = Instance.new("Part")
-				part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch = true, false, false, false
-				rest = v(0.3, 1, 0.24)
-			end
-			part.Material = Enum.Material.Neon
-			part.CastShadow = false
-			part.Parent = Fx.folder()
-			local up = longAxisUp(rest)
-			local long = math.max(rest.X, rest.Y, rest.Z)
+			local a, b = wedge(), wedge()
 			local h = rng:NextNumber(o.h0 or 0.9, o.h1 or 2)
-			local thin = (o.thin or 0.32) / math.max(math.min(rest.X, rest.Y, rest.Z) * 2, 0.05)
-			local tilt = CFrame.Angles(rng:NextNumber(-0.3, 0.3), rng:NextNumber(0, TAU), rng:NextNumber(-0.3, 0.3))
+			local half = h * rng:NextNumber(0.13, 0.2)
+			local thick = o.thick or 0.14
+			local turn = CFrame.Angles(rng:NextNumber(-0.28, 0.28), rng:NextNumber(0, TAU), rng:NextNumber(-0.28, 0.28))
 			local floor = v(p.X, Fx.floorY(p), p.Z)
 			local life = o.life or 0.8
 			run(life, function(t)
@@ -1552,21 +1573,19 @@ function Storm.spikes(points: { Vector3 }, o)
 					elseif t < 0.12 then 1.15 - 0.15 * (t - 0.05) / 0.07
 					else 1
 				local sink = math.clamp((t - life * 0.45) / (life * 0.5), 0, 1)
-				local hh = h * math.max(grow, 0.02)
-				local s = hh / long
-				local sz = rest * v(s, s, s)
-				-- thin across, tall along the long axis
-				sz = v(
-					if rest.X == long then sz.X else rest.X * thin,
-					if rest.Y == long then sz.Y else rest.Y * thin,
-					if rest.Z == long then sz.Z else rest.Z * thin
-				)
-				part.Size = sz
-				part.CFrame = CFrame.new(floor) * tilt * CFrame.new(0, hh * 0.5 - 0.15 - hh * sink, 0) * up
-				part.Color = coolColor(math.clamp(t / life, 0, 1) * 0.9)
-				part.Transparency = 0.1 + 0.55 * sink
+				local hh = math.max(h * grow, 0.05)
+				local base = CFrame.new(floor) * turn * CFrame.new(0, hh * 0.5 - 0.12 - hh * sink, 0)
+				a.Size = v(thick, hh, half)
+				b.Size = a.Size
+				a.CFrame = base * CFrame.new(0, 0, half * 0.5)
+				b.CFrame = base * CFrame.new(0, 0, -half * 0.5) * CFrame.Angles(0, math.pi, 0)
+				local c = coolColor(math.clamp(t / life, 0, 1) * 0.9)
+				a.Color, b.Color = c, c:Lerp(EDGE, 0.35)
+				a.Transparency = 0.05 + 0.6 * sink
+				b.Transparency = a.Transparency
 			end, function()
-				part:Destroy()
+				a:Destroy()
+				b:Destroy()
 			end)
 		end)
 	end
@@ -1783,7 +1802,7 @@ function Storm.column(pos: Vector3, h: number, life: number, w: number, o)
 		local col = ColorSequence.new(coolColor(x * 0.7))
 		for _, B in beams do
 			local b = B[1]
-			b.Width0, b.Width1 = ww * B[2], ww * B[2] * 0.25
+			b.Width0, b.Width1 = ww * B[2], ww * B[2] * 0.55
 			b.Color = col
 			b.Transparency = NumberSequence.new({
 				NumberSequenceKeypoint.new(0, math.min(1, 0.05 + x * x)),
@@ -1806,11 +1825,11 @@ function Storm.upBolts(pos: Vector3, n: number, o)
 		sprite = "bolts",
 		speed = nr(o.speed0 or 18, o.speed1 or 30),
 		spread = Vector2.new(12, 12),
-		lifetime = nr(0.12, 0.22),
-		size = seq({ { 0, o.size or 2.2 }, { 1, (o.size or 2.2) * 1.4 } }),
-		color = LIVE,
+		lifetime = nr(0.08, 0.16),
+		size = seq({ { 0, o.size or 1.5 }, { 1, (o.size or 1.5) * 1.3 } }),
+		color = ARC,
 		emit = 1,
-		bright = 3.2,
+		bright = 2.4,
 		rotation = nr(-8, 8),
 		rotSpeed = nr(0),
 		transparency = seq({ { 0, 0 }, { 0.6, 0.15 }, { 1, 1 } }),

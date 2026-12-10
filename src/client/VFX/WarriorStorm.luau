@@ -1,9 +1,9 @@
 --!nocheck
 -- Warrior AAA phase 8: the Stormforged kit in the live game (Warrior only, client only, presentation only).
 --
--- The effects are the vfx-designer kit as built and approved in the Baseplate (VFX/Storm/Storm.luau, ported 1:1:
--- sprites and static meshes now load from the LegendsOn group uploads, StormAssets). This module is the game's
--- version of the kit's KitWarrior.luau: the same move recipes, driven by the WAAA clips the game itself plays
+-- The effects are the vfx-designer kit as built and filmed in the Baseplate (VFX/Storm/Storm.luau; sprites and static
+-- meshes load from the LegendsOn group uploads, StormAssets). The move recipes live in VFX/Storm/StormMoves.luau,
+-- the same file the Baseplate kit films (one identity per move); this module hosts them, driven by the WAAA clips the game itself plays
 -- (CharacterAnimator.onPhase hands us the track), so every layer fires on the clip's own KeyframeMarkers
 -- (Windup / Swing / Hit / Pulse), and the move's sound (sfx-designer, real recordings) starts on the clip's clock.
 --
@@ -21,6 +21,7 @@ local StormAssets = require(ReplicatedStorage.Shared.Config.StormAssets)
 local StormrendConfig = require(ReplicatedStorage.Shared.Config.StormrendConfig)
 local Fx = require(script.Parent.Storm.Fx)
 local Storm = require(script.Parent.Storm.Storm)
+local StormMoves = require(script.Parent.Storm.StormMoves)
 local WarriorCamera = require(script.Parent.WarriorCamera)
 
 local WarriorStorm = {}
@@ -126,18 +127,24 @@ local function near(model: Model): boolean
 	return camera ~= nil and r ~= nil and (r.Position - camera.CFrame.Position).Magnitude <= DRAW_DISTANCE
 end
 
--- the swing plane for a crescent: the hero's chest, rolled by `roll` degrees (0 = flat, 90 = vertical)
-local function plane(model: Model, roll: number, ahead: number?)
-	return frame(model) * CFrame.new(0, 0.6, -(ahead or 0.4)) * CFrame.Angles(0, 0, math.rad(roll))
+-- the blade's two ends: hilt (the end near the hero) and tip
+local function ends(model: Model): (Vector3, Vector3)
+	local b = WarriorStorm.blade(model)
+	if b == nil then
+		local f = frame(model)
+		return (f * CFrame.new(0.8, 0.6, -1)).Position, tip(model)
+	end
+	local t = tip(model)
+	return b.Position * 2 - t, t
 end
 
 -- The kick for a viewer who is NOT the attacker (your own hits kick from HitFeedback with the hit-stop).
-local function kick(model: Model, at: Vector3, heavy: boolean)
+local function kick(model: Model, at: Vector3, strength: number, heavy: boolean)
 	if Cfg.Kicks == false or isLocal(model) then
 		return
 	end
 	local r = root(model)
-	WarriorCamera.kick(at, if r then r.Position else at, if heavy then 1 else 0.35, heavy, 60)
+	WarriorCamera.kick(at, if r then r.Position else at, strength, heavy, 60)
 end
 
 -- ------------------------------------------------------------------ the blade's live charge (pick 3A)
@@ -262,213 +269,47 @@ local function playSound(name: string, at: Instance, from: number?, fadeAfter: n
 	return s
 end
 
--- ------------------------------------------------------------------ the moves (KitWarrior, on the game's tracks)
--- Each recipe: marker name -> list of functions, the n-th firing of that marker in this play calls the n-th.
-type Recipe = { [string]: { (model: Model) -> () } }
+-- ------------------------------------------------------------------ the moves (StormMoves, on the game's tracks)
+-- The host's helpers for StormMoves. The game's hit-stop stays in HitFeedback, so hitstop is nothing here.
+local Moves = StormMoves.new({
+	frame = frame,
+	feet = feet,
+	root = root,
+	tip = tip,
+	ends = ends,
+	target = target,
+	ground = ground,
+	charge = function(model: Model, k: number, secs: number)
+		charge(model, k, secs)
+	end,
+	kick = kick,
+	hitstop = function() end,
+	isLocal = isLocal,
+})
 
-local function comboRecipe(n: number): Recipe
-	local fin = n == 3
-	local roll = ({ 35, -35, 90 })[n]
-	local dir = ({ 1, -1, 1 })[n]
-	local scale = if fin then 1.4 else 1
-	return {
-		Windup = {
-			function(model)
-				charge(model, 1, 0.25)
-			end,
-		},
-		Swing = {
-			function(model)
-				Storm.crescent(
-					plane(model, roll, if roll >= 60 then 2.2 else nil),
-					4.2 * scale,
-					{ dir = dir, life = 0.24 * scale, spin = 60, roll = roll }
-				)
-			end,
-		},
-		Hit = {
-			function(model)
-				local at = target(model, 12)
-				Storm.impact(at, if fin then 1.5 else 1, { big = fin })
-				Storm.rune(ground(at), if fin then 3 else 1.6, { big = false, life = if fin then 1.1 else 0.75 })
-				if fin then
-					Storm.ground(ground(at), 1.4, { dust = 8 })
-					Storm.chips(ground(at), 9, 1, frame(model).LookVector)
-				end
-				kick(model, at, fin)
-			end,
-		},
-	}
-end
-
-local RECIPES: { [string]: Recipe } = {
-	WarriorCombo1 = comboRecipe(1),
-	WarriorCombo2 = comboRecipe(2),
-	WarriorCombo3 = comboRecipe(3),
-	-- X: Piercing Lunge
-	WarriorSpecial = {
-		Windup = {
-			function(model)
-				charge(model, 1, 0.3)
-				Storm.gather(function()
-					return CFrame.new(tip(model))
-				end, 0.22, 6, 3)
-				Storm.rune(feet(model), 1.4, { life = 0.6, spin = 90, layer = "L1" })
-			end,
-		},
-		Swing = {
-			function(model)
-				local cf = frame(model)
-				local from = tip(model)
-				local to = from + cf.LookVector * 11
-				Storm.streak(from, to, { width = 0.7, life = 0.26, bright = 4 })
-				for i = 1, 3 do
-					local off = cf.RightVector * rng:NextNumber(-0.6, 0.6) + cf.UpVector * rng:NextNumber(-0.5, 0.5)
-					Storm.streak(
-						from + off,
-						to + off * 1.4,
-						{ width = 0.14, color = Storm.BLUE, life = 0.16 + i * 0.03 }
-					)
-				end
-			end,
-		},
-		Hit = {
-			function(model)
-				local at = target(model, 14)
-				Storm.impact(at, 1.5, { big = true })
-				Storm.rune(ground(at), 2.6, {})
-				Storm.chips(ground(at), 5, 0.8, frame(model).LookVector)
-				Storm.ground(ground(at), 0.8, { dust = 4, life = 1.4 })
-				kick(model, at, true)
-			end,
-		},
-	},
-	-- C: Charge Spin, the release (the held charge: WarriorStorm.chargeState)
-	WarriorCharge = {
-		Hit = {
-			function(model)
-				local at = feet(model) + v(0, 1.4, 0)
-				local cf = CFrame.new(at) * CFrame.Angles(0, frame(model):ToEulerAnglesYXZ(), 0)
-				Storm.crescent(cf, 5, { dir = 1, life = 0.3, spin = 200 })
-				task.delay(0.04, function()
-					Storm.crescent(cf * CFrame.Angles(0, math.pi, 0), 5.3, { dir = 1, life = 0.3, spin = 200 })
-				end)
-				Storm.impact(at, 1.4, { big = true })
-				Storm.ground(feet(model), 1.6, { dust = 8, life = 1.6 })
-				Storm.chips(feet(model), 8, 1)
-				kick(model, at, true)
-			end,
-		},
-	},
-	-- V: Whirlwind = the blade field (pick 6A)
-	ClassWarriorWhirl = {
-		Windup = {
-			function(model)
-				charge(model, 1, 1.2)
-				Storm.rune(feet(model), 7, { big = true, life = 1.8, spin = 25, layer = "L1" })
-			end,
-		},
-		Swing = {
-			function(model)
-				Storm.crescent(CFrame.new(feet(model) + v(0, 1.4, 0)), 5.5, { dir = 1, life = 0.3, spin = 220 })
-			end,
-			function(model)
-				local cf = CFrame.new(feet(model) + v(0, 1.2, 0)) * CFrame.Angles(0, math.pi, 0)
-				Storm.crescent(cf, 6.2, { dir = 1, life = 0.3, spin = 220 })
-			end,
-		},
-		Hit = {
-			function(model)
-				Storm.field(feet(model), 3, 6.5, 12, 0.12, 0.42, 3.6)
-				kick(model, feet(model), false)
-			end,
-		},
-		Pulse = {
-			function(model)
-				local centre = feet(model)
-				Storm.field(centre, 6, 9.5, 16, 0.12, 0.2, 4.4)
-				Storm.impact(centre + v(0, 1.2, 0), 1.6, { big = true })
-				Storm.ground(centre, 2, { dust = 10, life = 1.8 })
-				kick(model, centre, true)
-				task.delay(0.5, function()
-					Storm.cool(centre, 6, 1.2)
-				end)
-			end,
-		},
-	},
-	-- B: Battle Cry
-	ClassWarriorCry = {
-		Windup = {
-			function(model)
-				local r = root(model)
-				if r == nil then
-					return
-				end
-				Storm.bodyForks(r, 0.25, 5.5)
-				Storm.rune(feet(model), 1.6, { life = 0.4, spin = 120, layer = "L1" })
-				Storm.gather(function()
-					return r.CFrame
-				end, 0.17, 6)
-			end,
-		},
-		Hit = {
-			function(model)
-				local r = root(model)
-				if r == nil then
-					return
-				end
-				local at = feet(model)
-				Storm.rune(at, 5, { big = true, life = 1.6, spin = -30, layer = "L1" })
-				Storm.risingRings(at, 2, 2)
-				Storm.impact(r.Position + v(0, 1, 0), 0.9, { big = false })
-				Storm.bodyForks(r, 1.5, 5.5)
-				charge(model, 0.8, 1.5)
-				Storm.cool(at, 3, 1.4)
-				kick(model, at, true)
-			end,
-		},
-	},
-	-- G: Skyfall Blade = the sky-fall (pick 6A)
-	ClassWarriorSkyfall = {
-		Windup = {
-			function(model)
-				local at = ground(target(model, 26))
-				model:SetAttribute("StormSkyfallAt", at)
-				charge(model, 1, 0.8)
-				Storm.pillar(at, 60, 0.7)
-				Storm.rune(at, 1.6, { life = 0.7, layer = "L1" })
-				if isLocal(model) then -- the dark beat before the biggest hit: the caster's own screen only
-					task.delay(0.12, function()
-						Storm.dim(0.18, 0.75, 2.2)
-					end)
-				end
-				task.delay(0.17, function()
-					Storm.skyRing(at + v(0, 26, 0), 6, 0.9)
-				end)
-				-- the falling sword lands on the Hit marker (0.60 s; this marker is at 0.025 s)
-				task.delay(0.22, function()
-					Storm.lightSword(at + v(0, 25, 0), at, 0.35, 4)
-				end)
-			end,
-		},
-		Hit = {
-			function(model)
-				local saved = model:GetAttribute("StormSkyfallAt")
-				local at = if typeof(saved) == "Vector3" then saved else ground(target(model, 26))
-				model:SetAttribute("StormSkyfallAt", nil)
-				Storm.impact(at + v(0, 1.5, 0), 2.4, { big = true })
-				Storm.rune(at, 7.5, { big = true, life = 2, spin = 20, layer = "L1" })
-				Storm.ground(at, 3, { dust = 14, life = 2.6 })
-				Storm.chips(at, 16, 1.4)
-				Storm.shatter(at, 3)
-				kick(model, at, true)
-				task.delay(0.4, function()
-					Storm.cool(at, 5, 1.8)
-				end)
-			end,
-		},
-	},
+-- action -> the StormMoves move (and the combo step). A fresh recipe is made for every play (onPhase), so a move's
+-- own state (Skyfall's mark, the Whirlwind's centre) never leaks between plays or characters.
+local MOVES: { [string]: { name: string, step: number? } } = {
+	WarriorCombo1 = { name = "Combo", step = 1 },
+	WarriorCombo2 = { name = "Combo", step = 2 },
+	WarriorCombo3 = { name = "Combo", step = 3 },
+	WarriorSpecial = { name = "Lunge" }, -- X: Piercing Lunge
+	WarriorCharge = { name = "Release" }, -- C: the Charge Spin's release (the hold is chargeState)
+	ClassWarriorWhirl = { name = "Whirl" }, -- V
+	ClassWarriorCry = { name = "Cry" }, -- B
+	ClassWarriorSkyfall = { name = "Skyfall" }, -- G
 }
+local function recipeFor(actionId: string)
+	local m = MOVES[actionId]
+	if m == nil then
+		return nil
+	end
+	if m.name == "Combo" then
+		local action = Actions.get(actionId)
+		return Moves.make("Combo", m.step, action == nil or action.ComboNext == nil)
+	end
+	return Moves.make(m.name)
+end
 
 -- the move's sound file (phase 7 sync map); the combo's first two cuts fade out where the next cut would start
 local SOUNDS: { [string]: string } = {
@@ -483,13 +324,13 @@ local SOUNDS: { [string]: string } = {
 }
 
 function WarriorStorm.handles(actionId: string): boolean
-	return RECIPES[actionId] ~= nil
+	return MOVES[actionId] ~= nil
 end
 
 -- ------------------------------------------------------------------ the clock: the track's markers
 -- One play per character at a time. Marker connections are made once per track and dispatch to the play that is
 -- current, counting each marker's firings from that play's start.
-local plays = setmetatable({}, { __mode = "k" }) -- character -> { actionId, track, counts, sound }
+local plays = setmetatable({}, { __mode = "k" }) -- character -> { actionId, track, recipe, counts, sound }
 local hooked = setmetatable({}, { __mode = "k" }) -- track -> true
 
 -- Studio check: workspace attribute "StormDebug" = true prints every phase and marker this module sees.
@@ -507,8 +348,7 @@ local function fire(character: Model, track: AnimationTrack, marker: string)
 	if play == nil or play.track ~= track then
 		return
 	end
-	local recipe = RECIPES[play.actionId]
-	local list = recipe and recipe[marker]
+	local list = play.recipe and play.recipe[marker]
 	if list == nil then
 		return
 	end
@@ -540,7 +380,7 @@ function WarriorStorm.onPhase(character: Model, actionId: string, phase: number,
 		plays[character] = nil
 		return
 	end
-	if phase ~= 1 or track == nil or RECIPES[actionId] == nil then
+	if phase ~= 1 or track == nil or MOVES[actionId] == nil then
 		return
 	end
 	hook(character, track)
@@ -548,7 +388,7 @@ function WarriorStorm.onPhase(character: Model, actionId: string, phase: number,
 	if old and old.sound and old.sound.Parent and old.actionId ~= actionId then
 		old.sound.Volume *= 0.5 -- (the next combo cut brings its own part of the same file)
 	end
-	plays[character] = { actionId = actionId, track = track, counts = {} }
+	plays[character] = { actionId = actionId, track = track, recipe = recipeFor(actionId), counts = {} }
 	local r = root(character)
 	local name = SOUNDS[actionId]
 	if r and name and near(character) then
@@ -558,7 +398,8 @@ function WarriorStorm.onPhase(character: Model, actionId: string, phase: number,
 	end
 end
 
--- The held charge of the Charge Spin (the "Charging" state): rune, gather, the blade at full charge, the charge loop.
+-- The held charge of the Charge Spin (the "Charging" state): helix arcs crawl up the blade, sparks drawn in, the
+-- blade at full charge, the charge loop (StormMoves M.charge; it stops on release).
 local held = setmetatable({}, { __mode = "k" })
 function WarriorStorm.chargeState(character: Model, charging: boolean)
 	local h = held[character]
@@ -566,6 +407,9 @@ function WarriorStorm.chargeState(character: Model, charging: boolean)
 		if h then
 			held[character] = nil
 			h.alive = false
+			if h.stop then
+				h.stop()
+			end
 			if h.sound and h.sound.Parent then
 				local s = h.sound
 				task.spawn(function()
@@ -589,12 +433,7 @@ function WarriorStorm.chargeState(character: Model, charging: boolean)
 	end
 	h = { alive = true }
 	held[character] = h
-	local hold = 0.8
-	charge(character, 1, 3)
-	Storm.rune(feet(character), 2.4, { life = hold + 0.6, spin = 60, layer = "L1" })
-	Storm.gather(function()
-		return CFrame.new(tip(character))
-	end, hold, 6)
+	h.stop = Moves.charge(character)
 	h.sound = playSound("warrior-c-charge", r)
 end
 
@@ -603,27 +442,20 @@ function WarriorStorm.parry(character: Model)
 	if not near(character) then
 		return
 	end
-	charge(character, 1, 0.35)
-	Storm.gather(function()
-		return CFrame.new(tip(character))
-	end, 0.12, 3)
+	local recipe = Moves.make("Parry")
+	for _, fn in recipe.Start do
+		task.spawn(fn, character)
+	end
 	local r = root(character)
 	if r then
 		playSound("warrior-f-parry", r)
 	end
 	task.delay(0.117, function()
-		local p = tip(character)
-		local b = WarriorStorm.blade(character)
-		if b then
-			Storm.crescent(
-				CFrame.lookAt(b.Position, b.Position + frame(character).LookVector) * CFrame.Angles(0, 0, math.rad(90)),
-				1.8,
-				{ dir = 1, life = 0.16, spin = 60, bright = 1.6 }
-			)
+		if character.Parent then
+			for _, fn in recipe.Hit do
+				fn(character)
+			end
 		end
-		Storm.impact(p, 0.6, { big = false })
-		Storm.rune(feet(character), 1.5, {})
-		kick(character, p, false)
 	end)
 end
 
