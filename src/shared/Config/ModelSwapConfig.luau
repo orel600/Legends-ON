@@ -109,7 +109,14 @@ local ModelSwapConfig = {
 	-- not have it, the server loads Asset (InsertService, group-owned places only) once and keeps it there.
 	-- A body change needs a respawn (the visual is built at spawn); the maps, rim, set and VFX flip live.
 	BenchmarkRigs = {
-		Warrior = { Name = "SwordFighterRigBenchA", Asset = 89193685781668 }, -- char_warrior_rig_benchA
+		-- Warrior AAA (12-10): the benchA body with the faces under the Stormforged armour removed
+		-- (WAR_Body_rig.fbx). Rollback: { Name = "SwordFighterRigBenchA", Asset = 89193685781668 }
+		-- Correction pass v4 (12-10): back on the FULL benchA body (no holes; the trimmed body showed floating
+		-- shards between the plates), dressed by the WarriorUndersuit surface (HeroSurfaceConfig).
+		-- Rollback: { Name = "SwordFighterRigStormforged", Asset = 104873130011074 }
+		-- V6 (12-10): benchA body mirrored to one symmetric build, lower legs slimmed under the V6 boots; same
+		-- bones, weights and UVs (WAR6_Body_rig_v2.fbx). Rollback: { Name = "SwordFighterRigBenchA", Asset = 89193685781668 }
+		Warrior = { Name = "SwordFighterRigV6", Asset = 138662977755924 },
 	} :: { [string]: { Name: string, Asset: number } },
 	BenchmarkRigAttribute = "BenchmarkRig", -- on a visual built from a BenchmarkRigs template
 	RiggedModelNames = { -- the static name + "Rig" (ARI's renders, MAX 17.11)

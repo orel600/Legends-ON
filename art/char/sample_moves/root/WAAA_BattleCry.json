@@ -1,0 +1,36 @@
+{
+ "clip": "WAAA_BattleCry",
+ "source": "rig-animator Warrior AAA phase 2 (creative-work/warrior-aaa/anim/sheets), no root motion",
+ "frame": "studs from the start point; this clip never moves the root",
+ "rig": "creative-work/warrior-aaa/anim/stormforged.json",
+ "hits": [
+  0.2
+ ],
+ "windups": [
+  0.0
+ ],
+ "impacts": [],
+ "columns": [
+  "t",
+  "x",
+  "z",
+  "hide",
+  "y"
+ ],
+ "track": [
+  [
+   0.0,
+   0.0,
+   0.0,
+   false,
+   0.0
+  ],
+  [
+   1.2,
+   0.0,
+   0.0,
+   false,
+   0.0
+  ]
+ ]
+}

@@ -1,0 +1,106 @@
+{
+ "WAR_A_ColorMap.png": {
+  "id": "140449106148328",
+  "moderation": "Reviewing"
+ },
+ "WAR_A_emit.png": {
+  "id": "135765292439204",
+  "moderation": "Reviewing"
+ },
+ "WAR_A_metal.png": {
+  "id": "110517552156838",
+  "moderation": "Reviewing"
+ },
+ "WAR_A_rough.png": {
+  "id": "84783935460258",
+  "moderation": "Reviewing"
+ },
+ "WAR_B_ColorMap.png": {
+  "id": "127682419373500",
+  "moderation": "Reviewing"
+ },
+ "WAR_B_emit.png": {
+  "id": "74597251785072",
+  "moderation": "Reviewing"
+ },
+ "WAR_B_metal.png": {
+  "id": "74964960040428",
+  "moderation": "Reviewing"
+ },
+ "WAR_B_rough.png": {
+  "id": "106325058259813",
+  "moderation": "Reviewing"
+ },
+ "WAR_C_ColorMap.png": {
+  "id": "119195307014774",
+  "moderation": "Reviewing"
+ },
+ "WAR_C_emit.png": {
+  "id": "140445655020982",
+  "moderation": "Reviewing"
+ },
+ "WAR_C_metal.png": {
+  "id": "116151753822598",
+  "moderation": "Reviewing"
+ },
+ "WAR_C_rough.png": {
+  "id": "72236646972892",
+  "moderation": "Reviewing"
+ },
+ "WAR_Body_rig.fbx": {
+  "id": "102247152698057",
+  "moderation": "Approved"
+ },
+ "WAR_Cuisse_L.fbx": {
+  "id": "96585778203506",
+  "moderation": "Approved"
+ },
+ "WAR_Cuisse_R.fbx": {
+  "id": "95452380590398",
+  "moderation": "Approved"
+ },
+ "WAR_Greave_L.fbx": {
+  "id": "123080921763611",
+  "moderation": "Approved"
+ },
+ "WAR_Greave_R.fbx": {
+  "id": "96366054966584",
+  "moderation": "Approved"
+ },
+ "WAR_LowerTorso.fbx": {
+  "id": "92554621763999",
+  "moderation": "Approved"
+ },
+ "WAR_Pauldron_L.fbx": {
+  "id": "109545045635054",
+  "moderation": "Approved"
+ },
+ "WAR_Pauldron_R.fbx": {
+  "id": "84909566910034",
+  "moderation": "Approved"
+ },
+ "WAR_Sabaton_L.fbx": {
+  "id": "113984770829503",
+  "moderation": "Approved"
+ },
+ "WAR_Sabaton_R.fbx": {
+  "id": "124911046233278",
+  "moderation": "Approved"
+ },
+ "WAR_Sword.fbx": {
+  "id": "95073321397609",
+  "moderation": "Approved"
+ },
+ "WAR_UpperTorso.fbx": {
+  "id": "103222076092844",
+  "moderation": "Approved"
+ },
+ "WAR_Vambrace_L.fbx": {
+  "id": "117926836983620",
+  "moderation": "Approved"
+ },
+ "WAR_Vambrace_R.fbx": {
+  "id": "91989058318016",
+  "moderation": "Approved"
+ }
+}

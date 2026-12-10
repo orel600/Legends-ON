@@ -1,0 +1,439 @@
+{
+ "path": "SwordFighterRig",
+ "root": "RootPart",
+ "hipHeight": 2.0,
+ "name": "SwordFighterRig",
+ "warnings": [],
+ "nodes": [
+  {
+   "type": "root",
+   "name": "RootPart",
+   "j": [
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    1
+   ],
+   "part": {
+    "cf": [
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     1
+    ],
+    "size": [
+     2,
+     2,
+     1
+    ]
+   }
+  },
+  {
+   "parent": "RootPart",
+   "type": "bone",
+   "name": "Root",
+   "j": [
+    0.0,
+    0.0,
+    0.0,
+    1.0,
+    -0.0,
+    -0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    -0.0,
+    1.0
+   ]
+  },
+  {
+   "parent": "Root",
+   "type": "bone",
+   "name": "HumanoidRootNode",
+   "j": [
+    0.0,
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "parent": "HumanoidRootNode",
+   "type": "bone",
+   "name": "LowerTorso",
+   "j": [
+    0.0,
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "parent": "LowerTorso",
+   "type": "bone",
+   "name": "UpperTorso",
+   "j": [
+    0.0,
+    0.66,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "parent": "UpperTorso",
+   "type": "bone",
+   "name": "LeftUpperArm",
+   "j": [
+    -0.714286,
+    0.88,
+    0.0,
+    0.790064,
+    -0.466333,
+    0.39791,
+    -0.39791,
+    -0.883882,
+    -0.245808,
+    0.466334,
+    0.035872,
+    -0.883881
+   ]
+  },
+  {
+   "parent": "LeftUpperArm",
+   "type": "bone",
+   "name": "LeftLowerArm",
+   "j": [
+    0.0,
+    0.995609,
+    0.0,
+    0.963004,
+    0.150535,
+    -0.223523,
+    -0.183221,
+    0.973974,
+    -0.133436,
+    0.197619,
+    0.169454,
+    0.965522
+   ]
+  },
+  {
+   "parent": "LowerTorso",
+   "type": "bone",
+   "name": "LeftUpperLeg",
+   "j": [
+    -0.357143,
+    0.0,
+    0.0,
+    0.981545,
+    -0.13401,
+    0.136418,
+    -0.136408,
+    -0.990618,
+    0.008348,
+    0.134019,
+    -0.026802,
+    -0.990616
+   ]
+  },
+  {
+   "parent": "LeftUpperLeg",
+   "type": "bone",
+   "name": "LeftLowerLeg",
+   "j": [
+    -3e-06,
+    1.332502,
+    -0.0,
+    0.988474,
+    0.115104,
+    -0.098335,
+    -0.107203,
+    0.990835,
+    0.082187,
+    0.106894,
+    -0.070698,
+    0.991754
+   ]
+  },
+  {
+   "parent": "LeftLowerLeg",
+   "type": "bone",
+   "name": "LeftFoot",
+   "j": [
+    -7e-06,
+    1.212632,
+    -0.0,
+    0.999181,
+    -0.015229,
+    -0.037495,
+    -0.029452,
+    0.361776,
+    -0.9318,
+    0.027755,
+    0.932141,
+    0.361031
+   ]
+  },
+  {
+   "parent": "UpperTorso",
+   "type": "bone",
+   "name": "RightUpperArm",
+   "j": [
+    0.714286,
+    0.88,
+    0.0,
+    0.790064,
+    0.466333,
+    -0.39791,
+    0.39791,
+    -0.883881,
+    -0.245808,
+    -0.466334,
+    0.035872,
+    -0.883881
+   ]
+  },
+  {
+   "parent": "RightUpperArm",
+   "type": "bone",
+   "name": "RightLowerArm",
+   "j": [
+    0.0,
+    0.995609,
+    0.0,
+    0.963004,
+    -0.150535,
+    0.223523,
+    0.183221,
+    0.973974,
+    -0.133436,
+    -0.197619,
+    0.169454,
+    0.965522
+   ]
+  },
+  {
+   "parent": "RightLowerArm",
+   "type": "bone",
+   "name": "RightHand",
+   "j": [
+    1e-06,
+    0.800058,
+    -0.0,
+    0.999928,
+    -0.011968,
+    -0.000257,
+    0.011968,
+    0.999003,
+    0.043005,
+    -0.000258,
+    -0.043005,
+    0.999075
+   ]
+  },
+  {
+   "parent": "LowerTorso",
+   "type": "bone",
+   "name": "RightUpperLeg",
+   "j": [
+    0.357142,
+    -0.0,
+    -0.0,
+    0.981546,
+    0.13401,
+    -0.136418,
+    0.136408,
+    -0.990618,
+    0.008348,
+    -0.134019,
+    -0.026802,
+    -0.990616
+   ]
+  },
+  {
+   "parent": "RightUpperLeg",
+   "type": "bone",
+   "name": "RightLowerLeg",
+   "j": [
+    3e-06,
+    1.332502,
+    -0.0,
+    0.988474,
+    -0.115104,
+    0.098335,
+    0.107203,
+    0.990835,
+    0.082187,
+    -0.106894,
+    -0.070698,
+    0.991754
+   ]
+  },
+  {
+   "parent": "UpperTorso",
+   "type": "bone",
+   "name": "Head",
+   "j": [
+    0.0,
+    1.155,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "parent": "LeftLowerArm",
+   "type": "bone",
+   "name": "LeftHand",
+   "j": [
+    -1e-06,
+    0.800059,
+    -0.0,
+    0.999928,
+    0.011968,
+    0.000257,
+    -0.011968,
+    0.999003,
+    0.043005,
+    0.000258,
+    -0.043005,
+    0.999075
+   ]
+  },
+  {
+   "parent": "RightLowerLeg",
+   "type": "bone",
+   "name": "RightFoot",
+   "j": [
+    7e-06,
+    1.212632,
+    -0.0,
+    0.999181,
+    0.015229,
+    0.037495,
+    0.029452,
+    0.361776,
+    -0.9318,
+    -0.027755,
+    0.932141,
+    0.361031
+   ]
+  }
+ ],
+ "controller": "AnimationController",
+ "rigType": null,
+ "map": {
+  "kind": "humanoid",
+  "pelvis": "LowerTorso",
+  "body": [
+   "LowerTorso",
+   "UpperTorso"
+  ],
+  "head": [
+   "Head"
+  ],
+  "limbs": {
+   "lLeg": {
+    "type": "leg",
+    "side": "L",
+    "chain": [
+     "LeftUpperLeg",
+     "LeftLowerLeg",
+     "LeftFoot"
+    ],
+    "at": "LowerTorso",
+    "end": "LeftFoot"
+   },
+   "rLeg": {
+    "type": "leg",
+    "side": "R",
+    "chain": [
+     "RightUpperLeg",
+     "RightLowerLeg",
+     "RightFoot"
+    ],
+    "at": "LowerTorso",
+    "end": "RightFoot"
+   },
+   "lArm": {
+    "type": "arm",
+    "side": "L",
+    "chain": [
+     "LeftUpperArm",
+     "LeftLowerArm",
+     "LeftHand"
+    ],
+    "at": "UpperTorso",
+    "end": "LeftHand"
+   },
+   "rArm": {
+    "type": "arm",
+    "side": "R",
+    "chain": [
+     "RightUpperArm",
+     "RightLowerArm",
+     "RightHand"
+    ],
+    "at": "UpperTorso",
+    "end": "RightHand"
+   }
+  },
+  "chains": {},
+  "forward": [
+   0.0,
+   0.0,
+   -1.0
+  ],
+  "height": 2.62,
+  "ground": -2.62,
+  "notes": []
+ }
+}

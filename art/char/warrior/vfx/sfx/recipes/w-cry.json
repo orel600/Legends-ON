@@ -1,0 +1,323 @@
+{
+ "name": "w-cry",
+ "duration": 2.4,
+ "seed": 21,
+ "fade_out": 0.6,
+ "tags": [
+  "organic",
+  "big"
+ ],
+ "variation": {
+  "time_ms": 5,
+  "gain_db": 1.5,
+  "pitch_st": 0.9
+ },
+ "beats": [
+  {
+   "t": 0.0,
+   "name": "roar",
+   "hit": true
+  }
+ ],
+ "buses": {
+  "sub": {
+   "mono": true,
+   "chain": [
+    {
+     "op": "lowpass",
+     "freq": 110,
+     "order": 4
+    }
+   ]
+  },
+  "main": {
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 38
+    },
+    {
+     "op": "reverb",
+     "decay": 0.6,
+     "predelay_ms": 8,
+     "damp_hz": 9000,
+     "wet": 0.1,
+     "early": 0.7,
+     "lowcut_hz": 250
+    }
+   ]
+  },
+  "magic": {
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 250
+    },
+    {
+     "op": "gain",
+     "db": -2
+    }
+   ]
+  }
+ },
+ "master": {
+  "chain": [],
+  "target_lufs": -12,
+  "ceiling_db": -1.0,
+  "mono_lows_hz": 120,
+  "clip": true
+ },
+ "layers": [
+  {
+   "name": "roar (zoom, tint, shake)",
+   "role": "attack",
+   "bus": "main",
+   "at": 0.0,
+   "gain_db": 0.0,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs410343.mp3",
+    "start": 0,
+    "dur": 1.6
+   },
+   "chain": [
+    {
+     "op": "distort",
+     "drive_db": 4,
+     "mix": 0.2
+    },
+    {
+     "op": "fade",
+     "in": 0,
+     "out": 0.5
+    },
+    {
+     "op": "fade",
+     "in": 0.001,
+     "out": 0.25
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset",
+   "jitter": {
+    "time_ms": 0
+   }
+  },
+  {
+   "name": "roar: chest",
+   "role": "body",
+   "bus": "main",
+   "at": 0.0,
+   "gain_db": -7,
+   "source": {
+    "gen": "sample",
+    "path": "owner-charge/charge_roar_01.wav",
+    "start": 1.6,
+    "dur": 1.3,
+    "channels": 2
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.01,
+     "out": 0.5
+    },
+    {
+     "op": "fade",
+     "in": 0.001,
+     "out": 0.25
+    }
+   ],
+   "recording_kind": "real"
+  },
+  {
+   "name": "stamp: boot plants",
+   "role": "body",
+   "bus": "main",
+   "at": 0.0,
+   "gain_db": -4,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs517136.mp3",
+    "start": 0,
+    "dur": 0.54
+   },
+   "chain": [
+    {
+     "op": "highshelf",
+     "freq": 5000,
+     "db": -4
+    },
+    {
+     "op": "fade",
+     "in": 0.001,
+     "out": 0.25
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "crunch at the chest: armour flexes",
+   "role": "body",
+   "bus": "main",
+   "at": 0.01,
+   "gain_db": -8,
+   "source": {
+    "gen": "sample",
+    "path": "kenney/impact_impactMetal_heavy_002.ogg",
+    "start": 0.0
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.001,
+     "out": 0.25
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "roar wave 1-3 (floor rings): ground thumps",
+   "role": "body",
+   "bus": "sub",
+   "at": [
+    0.0,
+    0.14,
+    0.28
+   ],
+   "gain_db": -3,
+   "source": {
+    "gen": "sample",
+    "path": "owner-impact/impact_body_01.wav",
+    "start": 0,
+    "dur": 0.8
+   },
+   "chain": [
+    {
+     "op": "subharmonic",
+     "mix": 0.4
+    },
+    {
+     "op": "fade",
+     "in": 0.001,
+     "out": 0.25
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset",
+   "copy_gain_db": [
+    0,
+    -2,
+    -4
+   ]
+  },
+  {
+   "name": "roar wave 1-3: dust lifts",
+   "role": "body",
+   "bus": "main",
+   "at": [
+    0.02,
+    0.16,
+    0.3
+   ],
+   "gain_db": -14,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs691985.mp3",
+    "start": 0,
+    "dur": 0.95
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.001,
+     "out": 0.25
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset",
+   "copy_gain_db": [
+    0,
+    -2,
+    -4
+   ],
+   "copy_pan": [
+    -0.4,
+    0.4,
+    0.0
+   ]
+  },
+  {
+   "name": "roar waves (air rings): air push",
+   "role": "body",
+   "bus": "main",
+   "at": [
+    0.0,
+    0.14,
+    0.28
+   ],
+   "gain_db": -12,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs422495.mp3",
+    "start": 0,
+    "dur": 0.29
+   },
+   "chain": [
+    {
+     "op": "pitch",
+     "st": -2
+    },
+    {
+     "op": "fade",
+     "in": 0.001,
+     "out": 0.25
+    }
+   ],
+   "recording_kind": "real",
+   "copy_pan": [
+    -0.4,
+    0.4,
+    0.0
+   ]
+  },
+  {
+   "name": "fury embers + aura",
+   "role": "body",
+   "bus": "magic",
+   "at": 0.1,
+   "gain_db": -14,
+   "source": {
+    "gen": "sample",
+    "path": "owner-charge/charge_aura_01.wav",
+    "start": 1.0,
+    "dur": 2.4,
+    "channels": 2
+   },
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 200
+    },
+    {
+     "op": "trim",
+     "start": 0,
+     "dur": 2.1
+    },
+    {
+     "op": "fade",
+     "in": 0.01,
+     "out": 0.3
+    },
+    {
+     "op": "fade",
+     "in": 0.001,
+     "out": 0.25
+    }
+   ],
+   "recording_kind": "real"
+  }
+ ]
+}

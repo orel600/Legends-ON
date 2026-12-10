@@ -1,0 +1,191 @@
+[
+ {
+  "file": "warrior-b-battlecry.ogg",
+  "type": "Audio",
+  "assetId": "127932695777060",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-b-battlecry_v2.ogg",
+  "type": "Audio",
+  "assetId": "102060531997729",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-b-battlecry_v3.ogg",
+  "type": "Audio",
+  "assetId": "123446335872365",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-block.ogg",
+  "type": "Audio",
+  "assetId": "83300171431418",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-block_v2.ogg",
+  "type": "Audio",
+  "assetId": "138788913297875",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-block_v3.ogg",
+  "type": "Audio",
+  "assetId": "80130569783372",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-c-charge.ogg",
+  "type": "Audio",
+  "assetId": "81428701479232",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-c-charge_v2.ogg",
+  "type": "Audio",
+  "assetId": "82119900422755",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-c-charge_v3.ogg",
+  "type": "Audio",
+  "assetId": "102751870707735",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-c-release.ogg",
+  "type": "Audio",
+  "assetId": "107487127190600",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-c-release_v2.ogg",
+  "type": "Audio",
+  "assetId": "109517603617104",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-c-release_v3.ogg",
+  "type": "Audio",
+  "assetId": "82632548256566",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-f-parry.ogg",
+  "type": "Audio",
+  "assetId": "75831247954223",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-f-parry_v2.ogg",
+  "type": "Audio",
+  "assetId": "129486966658077",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-f-parry_v3.ogg",
+  "type": "Audio",
+  "assetId": "121624367351626",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-g-skyfall.ogg",
+  "type": "Audio",
+  "assetId": "117736250076448",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-g-skyfall_v2.ogg",
+  "type": "Audio",
+  "assetId": "74053188603754",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-g-skyfall_v3.ogg",
+  "type": "Audio",
+  "assetId": "83265843080828",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-v-whirlwind.ogg",
+  "type": "Audio",
+  "assetId": "97369751843564",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-v-whirlwind_v2.ogg",
+  "type": "Audio",
+  "assetId": "128342732937841",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-v-whirlwind_v3.ogg",
+  "type": "Audio",
+  "assetId": "138281751473663",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-x-lunge.ogg",
+  "type": "Audio",
+  "assetId": "107498376539334",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-x-lunge_v2.ogg",
+  "type": "Audio",
+  "assetId": "135465862353161",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-x-lunge_v3.ogg",
+  "type": "Audio",
+  "assetId": "96901182566803",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-z-combo.ogg",
+  "type": "Audio",
+  "assetId": "136092034048305",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-z-combo_v2.ogg",
+  "type": "Audio",
+  "assetId": "76716273751059",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-z-combo_v3.ogg",
+  "type": "Audio",
+  "assetId": "111435855489533",
+  "moderation": "Reviewing",
+  "done": true
+ }
+]

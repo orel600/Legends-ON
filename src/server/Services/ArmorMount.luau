@@ -73,7 +73,8 @@ local function buildSet(setName: string, build: ArmorSetConfig.Build)
 		-- base look first: dark, matte (what shows if no texture can be set at runtime)
 		piece.Color = build.FallbackColor
 		piece.Material = Enum.Material.SmoothPlastic
-		local authored = HeroSurface.template(build.SurfaceTemplate)
+		-- a piece may name its own template (sets baked into several texture atlases); else the shared one
+		local authored = HeroSurface.template(spec.Surface or build.SurfaceTemplate)
 		if authored then
 			local surface = authored:Clone()
 			pcall(function()
@@ -174,6 +175,21 @@ local function mountPiece(
 		local facing = if visualRoot then visualRoot.CFrame.Rotation else CFrame.identity
 		scale = visual:GetScale() * build.ScaleTune
 		rest = CFrame.new(bone.WorldPosition) * facing * CFrame.new((spec.Position - head) * scale)
+		if build.BindRelative and visualRoot then
+			-- the replicated animation already poses the server's Bones at spawn: place the piece from the
+			-- Bone's bind pose (its CFrame chain, which animation never writes), then carry that offset
+			-- onto the Bone as it is posed now, so a hand piece sits on the hand in any pose
+			local function bindWorld(b: Instance): CFrame
+				local parent = b.Parent
+				local base = if parent and parent:IsA("Bone")
+					then bindWorld(parent)
+					elseif parent and parent:IsA("BasePart") then parent.CFrame
+					else CFrame.identity
+				return base * (b :: Bone).CFrame
+			end
+			local atBind = visualRoot.CFrame * CFrame.new(spec.Position * scale)
+			rest = bone.WorldCFrame * bindWorld(bone):ToObjectSpace(atBind)
+		end
 	elseif piece.Offset then
 		rest = bone.WorldCFrame * piece.Offset
 	else

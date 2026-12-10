@@ -15,6 +15,7 @@ local Bench = require(ReplicatedStorage.Shared.Config.BenchmarkLookConfig)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local Cfg = require(ReplicatedStorage.Shared.Config.VFXLibraryConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
+local WarriorFXConfig = require(ReplicatedStorage.Shared.Config.WarriorFXConfig)
 
 local Bindings = {}
 
@@ -54,6 +55,9 @@ local function find(class: string?, actionId: any, on: string): Binding?
 	end
 	for _, b in Cfg.Bindings :: { Binding } do
 		local off = b.Benchmark == true and not Bench.on() -- (the A/B switch is off: the old look)
+		-- Warrior AAA (12-10): with the Storm kit on, the Warrior's moves are the Storm kit's alone; no
+		-- library effect plays over them. Other classes' bindings are untouched. Storm off = as before.
+		off = off or (b.Class == "Warrior" and WarriorFXConfig.Storm == true)
 		if not off and b.Class == class and (b.On or "Strike") == on and string.match(actionId, b.Action) then
 			return b
 		end

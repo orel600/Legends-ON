@@ -1,0 +1,209 @@
+{
+ "name": "w4-windup",
+ "duration": 0.6,
+ "seed": 21,
+ "fade_out": 0.12,
+ "tags": [
+  "organic",
+  "big"
+ ],
+ "variation": {
+  "time_ms": 5,
+  "gain_db": 1.5,
+  "pitch_st": 0.9
+ },
+ "beats": [],
+ "buses": {
+  "sub": {
+   "mono": true,
+   "chain": [
+    {
+     "op": "lowpass",
+     "freq": 110,
+     "order": 4
+    }
+   ]
+  },
+  "main": {
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 38
+    },
+    {
+     "op": "reverb",
+     "decay": 0.6,
+     "predelay_ms": 8,
+     "damp_hz": 9000,
+     "wet": 0.1,
+     "early": 0.7,
+     "lowcut_hz": 250
+    }
+   ]
+  },
+  "magic": {
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 250
+    },
+    {
+     "op": "gain",
+     "db": -2
+    }
+   ]
+  }
+ },
+ "master": {
+  "chain": [],
+  "target_lufs": -18,
+  "ceiling_db": -1.0,
+  "mono_lows_hz": 120,
+  "clip": true
+ },
+ "layers": [
+  {
+   "name": "body: armour + cloth move",
+   "role": "body",
+   "bus": "main",
+   "at": 0.0,
+   "gain_db": -8,
+   "source": {
+    "gen": "sample",
+    "path": "kenney/rpg_clothBelt.ogg",
+    "start": 0.0
+   },
+   "chain": [
+    {
+     "op": "highshelf",
+     "freq": 4500,
+     "db": -8
+    },
+    {
+     "op": "fade",
+     "in": 0.001,
+     "out": 0.25
+    }
+   ],
+   "recording_kind": "real"
+  },
+  {
+   "name": "body: plate clank",
+   "role": "body",
+   "bus": "main",
+   "at": 0.05,
+   "gain_db": -12,
+   "source": {
+    "gen": "sample",
+    "path": "kenney/impact_impactMetal_medium_001.ogg",
+    "start": 0.0
+   },
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 400
+    },
+    {
+     "op": "fade",
+     "in": 0.001,
+     "out": 0.25
+    }
+   ],
+   "recording_kind": "real"
+  },
+  {
+   "name": "feet: boot plants",
+   "role": "body",
+   "bus": "main",
+   "at": 0.0,
+   "gain_db": -6,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs517124.mp3",
+    "start": 0,
+    "dur": 0.44
+   },
+   "chain": [
+    {
+     "op": "highshelf",
+     "freq": 5000,
+     "db": -4
+    },
+    {
+     "op": "fade",
+     "in": 0.001,
+     "out": 0.25
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset",
+   "pan": -0.2
+  },
+  {
+   "name": "tip glow: blade turned (steel)",
+   "role": "body",
+   "bus": "main",
+   "at": 0.02,
+   "gain_db": -9,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs788532.mp3",
+    "start": 0.12,
+    "dur": 0.8
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.04,
+     "out": 0.25
+    },
+    {
+     "op": "fade",
+     "in": 0.001,
+     "out": 0.25
+    }
+   ],
+   "recording_kind": "real",
+   "jitter": {
+    "time_ms": 15,
+    "pitch_st": 1.2,
+    "gain_db": 2
+   }
+  },
+  {
+   "name": "shrinking ring (gather)",
+   "role": "body",
+   "bus": "magic",
+   "at": 0.0,
+   "gain_db": -15,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs222521.mp3",
+    "start": 0.3,
+    "dur": 1.2
+   },
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 300
+    },
+    {
+     "op": "trim",
+     "start": 0,
+     "dur": 0.45
+    },
+    {
+     "op": "fade",
+     "in": 0.01,
+     "out": 0.27
+    },
+    {
+     "op": "fade",
+     "in": 0.001,
+     "out": 0.25
+    }
+   ],
+   "recording_kind": "real"
+  }
+ ]
+}

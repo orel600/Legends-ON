@@ -1,0 +1,388 @@
+{
+ "set": "Stormforged4",
+ "frame": "Roblox/FBX: Y up, front -Z, wearer-left -X, studs; rig space = warrior BenchA rig at rest, hips at 0,0,0",
+ "rig_bone_heads_roblox": {
+  "Root": [
+   0.0,
+   -0.0,
+   0.0
+  ],
+  "HumanoidRootNode": [
+   0.0,
+   -0.0,
+   0.0
+  ],
+  "LowerTorso": [
+   0.0,
+   -0.0,
+   0.0
+  ],
+  "UpperTorso": [
+   -0.0,
+   0.66,
+   -0.0
+  ],
+  "Head": [
+   -0.0,
+   1.815,
+   -0.0
+  ],
+  "LeftUpperArm": [
+   -0.7143,
+   1.54,
+   -0.0
+  ],
+  "LeftLowerArm": [
+   -1.1786,
+   0.66,
+   0.0357
+  ],
+  "LeftHand": [
+   -1.3929,
+   -0.11,
+   0.0
+  ],
+  "RightUpperArm": [
+   0.7143,
+   1.54,
+   -0.0
+  ],
+  "RightLowerArm": [
+   1.1786,
+   0.66,
+   0.0357
+  ],
+  "RightHand": [
+   1.3929,
+   -0.11,
+   -0.0
+  ],
+  "LeftUpperLeg": [
+   -0.3571,
+   -0.0,
+   0.0
+  ],
+  "LeftLowerLeg": [
+   -0.5357,
+   -1.32,
+   -0.0357
+  ],
+  "LeftFoot": [
+   -0.5714,
+   -2.53,
+   0.0357
+  ],
+  "RightUpperLeg": [
+   0.3571,
+   -0.0,
+   -0.0
+  ],
+  "RightLowerLeg": [
+   0.5357,
+   -1.32,
+   -0.0357
+  ],
+  "RightFoot": [
+   0.5714,
+   -2.53,
+   0.0357
+  ]
+ },
+ "pieces": {
+  "WAR4_UpperTorso": {
+   "file": "WAR4_UpperTorso.fbx",
+   "bone": "UpperTorso",
+   "tris": 10440,
+   "atlas": "A",
+   "Size": [
+    1.9758,
+    3.5871,
+    1.5291
+   ],
+   "Position": [
+    0.0297,
+    0.3337,
+    0.0479
+   ]
+  },
+  "WAR4_LowerTorso": {
+   "file": "WAR4_LowerTorso.fbx",
+   "bone": "LowerTorso",
+   "tris": 6050,
+   "atlas": "A",
+   "Size": [
+    1.777,
+    1.675,
+    1.2206
+   ],
+   "Position": [
+    -0.0,
+    -0.3412,
+    -0.0538
+   ]
+  },
+  "WAR4_Vambrace_L": {
+   "file": "WAR4_Vambrace_L.fbx",
+   "bone": "LeftLowerArm",
+   "tris": 1502,
+   "atlas": "B",
+   "Size": [
+    0.7809,
+    1.0148,
+    0.8134
+   ],
+   "Position": [
+    -1.2498,
+    0.3992,
+    -0.0787
+   ]
+  },
+  "WAR4_Vambrace_R": {
+   "file": "WAR4_Vambrace_R.fbx",
+   "bone": "RightLowerArm",
+   "tris": 1502,
+   "atlas": "B",
+   "Size": [
+    0.7809,
+    1.0148,
+    0.8134
+   ],
+   "Position": [
+    1.2498,
+    0.3992,
+    -0.0787
+   ]
+  },
+  "WAR4_Cuisse_L": {
+   "file": "WAR4_Cuisse_L.fbx",
+   "bone": "LeftUpperLeg",
+   "tris": 1538,
+   "atlas": "B",
+   "Size": [
+    0.9387,
+    0.7564,
+    0.9199
+   ],
+   "Position": [
+    -0.5026,
+    -0.7851,
+    -0.0792
+   ]
+  },
+  "WAR4_Cuisse_R": {
+   "file": "WAR4_Cuisse_R.fbx",
+   "bone": "RightUpperLeg",
+   "tris": 1538,
+   "atlas": "B",
+   "Size": [
+    0.9387,
+    0.7564,
+    0.9199
+   ],
+   "Position": [
+    0.5026,
+    -0.7851,
+    -0.0792
+   ]
+  },
+  "WAR4_Greave_L": {
+   "file": "WAR4_Greave_L.fbx",
+   "bone": "LeftLowerLeg",
+   "tris": 1754,
+   "atlas": "B",
+   "Size": [
+    0.882,
+    1.3257,
+    0.9358
+   ],
+   "Position": [
+    -0.6552,
+    -1.7824,
+    0.0156
+   ]
+  },
+  "WAR4_Greave_R": {
+   "file": "WAR4_Greave_R.fbx",
+   "bone": "RightLowerLeg",
+   "tris": 1754,
+   "atlas": "B",
+   "Size": [
+    0.882,
+    1.3257,
+    0.9358
+   ],
+   "Position": [
+    0.6552,
+    -1.7824,
+    0.0156
+   ]
+  },
+  "WAR4_Pauldron_L": {
+   "file": "WAR4_Pauldron_L.fbx",
+   "bone": "UpperTorso",
+   "tris": 4204,
+   "atlas": "A",
+   "Size": [
+    0.8272,
+    1.2142,
+    0.9542
+   ],
+   "Position": [
+    -0.8377,
+    1.7151,
+    0.1255
+   ],
+   "follow": {
+    "Torso": "UpperTorso",
+    "Arm": "LeftUpperArm"
+   }
+  },
+  "WAR4_Pauldron_R": {
+   "file": "WAR4_Pauldron_R.fbx",
+   "bone": "UpperTorso",
+   "tris": 4196,
+   "atlas": "A",
+   "Size": [
+    0.9473,
+    1.5522,
+    1.1987
+   ],
+   "Position": [
+    0.9151,
+    1.7641,
+    0.1618
+   ],
+   "follow": {
+    "Torso": "UpperTorso",
+    "Arm": "RightUpperArm"
+   }
+  },
+  "WAR4_Rerebrace_L": {
+   "file": "WAR4_Rerebrace_L.fbx",
+   "bone": "LeftUpperArm",
+   "tris": 998,
+   "atlas": "B",
+   "Size": [
+    0.8502,
+    0.4933,
+    0.7452
+   ],
+   "Position": [
+    -0.9514,
+    1.0001,
+    0.076
+   ]
+  },
+  "WAR4_Rerebrace_R": {
+   "file": "WAR4_Rerebrace_R.fbx",
+   "bone": "RightUpperArm",
+   "tris": 1016,
+   "atlas": "B",
+   "Size": [
+    0.8697,
+    0.4759,
+    0.7789
+   ],
+   "Position": [
+    0.9612,
+    0.9919,
+    0.0928
+   ]
+  },
+  "WAR4_Sabaton_L": {
+   "file": "WAR4_Sabaton_L.fbx",
+   "bone": "LeftFoot",
+   "tris": 1310,
+   "atlas": "B",
+   "Size": [
+    0.8308,
+    0.5023,
+    1.2037
+   ],
+   "Position": [
+    -0.8216,
+    -2.6089,
+    -0.0235
+   ]
+  },
+  "WAR4_Sabaton_R": {
+   "file": "WAR4_Sabaton_R.fbx",
+   "bone": "RightFoot",
+   "tris": 1310,
+   "atlas": "B",
+   "Size": [
+    0.8308,
+    0.5023,
+    1.2037
+   ],
+   "Position": [
+    0.8216,
+    -2.6089,
+    -0.0235
+   ]
+  },
+  "WAR4_Sword": {
+   "file": "WAR4_Sword.fbx",
+   "tris": 3911,
+   "size_studs_blade_up": [
+    1.0471,
+    4.5591,
+    0.24
+   ],
+   "bbox_centre_from_grip_pivot_blender": [
+    0.0,
+    0.0,
+    1.5947
+   ],
+   "atlas": "C"
+  },
+  "WAR4_Gauntlet_L": {
+   "file": "WAR4_Gauntlet_L.fbx",
+   "bone": "LeftHand",
+   "tris": 1692,
+   "atlas": "D",
+   "Size": [
+    0.6782,
+    0.539,
+    0.6782
+   ],
+   "Position": [
+    -1.3839,
+    -0.2991,
+    -0.2605
+   ]
+  },
+  "WAR4_Helm": {
+   "file": "WAR4_Helm.fbx",
+   "bone": "Head",
+   "tris": 3454,
+   "atlas": "D",
+   "Size": [
+    0.978,
+    0.9744,
+    1.1141
+   ],
+   "Position": [
+    -0.0,
+    2.3485,
+    -0.0037
+   ]
+  },
+  "WAR4_Gauntlet_R": {
+   "file": "WAR4_Gauntlet_R.fbx",
+   "bone": "RightHand",
+   "tris": 1692,
+   "atlas": "D",
+   "Size": [
+    0.6782,
+    0.539,
+    0.6782
+   ],
+   "Position": [
+    1.3839,
+    -0.2991,
+    -0.2605
+   ]
+  }
+ }
+}

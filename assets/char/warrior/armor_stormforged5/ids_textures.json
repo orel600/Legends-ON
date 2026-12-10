@@ -1,0 +1,86 @@
+{
+ "WAR5_A_ColorMap.png": {
+  "id": "115767147070384",
+  "moderation": "Reviewing"
+ },
+ "WAR5_A_emit.png": {
+  "id": "100687377586108",
+  "moderation": "Reviewing"
+ },
+ "WAR5_A_metal.png": {
+  "id": "112354226902865",
+  "moderation": "Reviewing"
+ },
+ "WAR5_A_normal.png": {
+  "id": "71490968054576",
+  "moderation": "Reviewing"
+ },
+ "WAR5_A_rough.png": {
+  "id": "79986888608089",
+  "moderation": "Reviewing"
+ },
+ "WAR5_B_ColorMap.png": {
+  "id": "137125115417939",
+  "moderation": "Reviewing"
+ },
+ "WAR5_B_emit.png": {
+  "id": "117559714392146",
+  "moderation": "Reviewing"
+ },
+ "WAR5_B_metal.png": {
+  "id": "82798094367957",
+  "moderation": "Reviewing"
+ },
+ "WAR5_B_normal.png": {
+  "id": "73285711798677",
+  "moderation": "Reviewing"
+ },
+ "WAR5_B_rough.png": {
+  "id": "84963071003843",
+  "moderation": "Reviewing"
+ },
+ "WAR5_Body_ColorMap.png": {
+  "id": "102392475911399",
+  "moderation": "Reviewing"
+ },
+ "WAR5_C_ColorMap.png": {
+  "id": "97514595369317",
+  "moderation": "Reviewing"
+ },
+ "WAR5_C_emit.png": {
+  "id": "95745502420646",
+  "moderation": "Reviewing"
+ },
+ "WAR5_C_metal.png": {
+  "id": "115742818406749",
+  "moderation": "Reviewing"
+ },
+ "WAR5_C_normal.png": {
+  "id": "83048453845674",
+  "moderation": "Reviewing"
+ },
+ "WAR5_C_rough.png": {
+  "id": "137786588903076",
+  "moderation": "Reviewing"
+ },
+ "WAR5_D_ColorMap.png": {
+  "id": "91764595942976",
+  "moderation": "Reviewing"
+ },
+ "WAR5_D_emit.png": {
+  "id": "96617956603870",
+  "moderation": "Approved"
+ },
+ "WAR5_D_metal.png": {
+  "id": "89532716003178",
+  "moderation": "Approved"
+ },
+ "WAR5_D_normal.png": {
+  "id": "99424663316456",
+  "moderation": "Reviewing"
+ },
+ "WAR5_D_rough.png": {
+  "id": "78961090241620",
+  "moderation": "Reviewing"
+ }
+}

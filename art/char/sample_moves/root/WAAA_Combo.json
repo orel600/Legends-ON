@@ -1,0 +1,40 @@
+{
+ "clip": "WAAA_Combo",
+ "source": "rig-animator Warrior AAA phase 2 (creative-work/warrior-aaa/anim/sheets), no root motion",
+ "frame": "studs from the start point; this clip never moves the root",
+ "rig": "creative-work/warrior-aaa/anim/stormforged.json",
+ "hits": [
+  0.15,
+  0.55,
+  1.05
+ ],
+ "windups": [
+  0.0,
+  0.4,
+  0.8
+ ],
+ "impacts": [],
+ "columns": [
+  "t",
+  "x",
+  "z",
+  "hide",
+  "y"
+ ],
+ "track": [
+  [
+   0.0,
+   0.0,
+   0.0,
+   false,
+   0.0
+  ],
+  [
+   1.9,
+   0.0,
+   0.0,
+   false,
+   0.0
+  ]
+ ]
+}

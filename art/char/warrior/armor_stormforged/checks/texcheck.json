@@ -1,0 +1,122 @@
+[
+ {
+  "file": "assets/char/warrior/armor_stormforged/textures/WAR_A_ColorMap.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 1024,
+  "height": 1024,
+  "mode": "RGB",
+  "bytes": 865855,
+  "alpha": "none"
+ },
+ {
+  "file": "assets/char/warrior/armor_stormforged/textures/WAR_A_emit.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 1024,
+  "height": 1024,
+  "mode": "RGB",
+  "bytes": 41572,
+  "alpha": "none"
+ },
+ {
+  "file": "assets/char/warrior/armor_stormforged/textures/WAR_A_metal.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 1024,
+  "height": 1024,
+  "mode": "RGB",
+  "bytes": 137869,
+  "alpha": "none"
+ },
+ {
+  "file": "assets/char/warrior/armor_stormforged/textures/WAR_A_rough.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 1024,
+  "height": 1024,
+  "mode": "RGB",
+  "bytes": 544791,
+  "alpha": "none"
+ },
+ {
+  "file": "assets/char/warrior/armor_stormforged/textures/WAR_B_ColorMap.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 1024,
+  "height": 1024,
+  "mode": "RGB",
+  "bytes": 894224,
+  "alpha": "none"
+ },
+ {
+  "file": "assets/char/warrior/armor_stormforged/textures/WAR_B_emit.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 1024,
+  "height": 1024,
+  "mode": "RGB",
+  "bytes": 21423,
+  "alpha": "none"
+ },
+ {
+  "file": "assets/char/warrior/armor_stormforged/textures/WAR_B_metal.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 1024,
+  "height": 1024,
+  "mode": "RGB",
+  "bytes": 95532,
+  "alpha": "none"
+ },
+ {
+  "file": "assets/char/warrior/armor_stormforged/textures/WAR_B_rough.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 1024,
+  "height": 1024,
+  "mode": "RGB",
+  "bytes": 589639,
+  "alpha": "none"
+ },
+ {
+  "file": "assets/char/warrior/armor_stormforged/textures/WAR_C_ColorMap.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 1024,
+  "height": 1024,
+  "mode": "RGB",
+  "bytes": 607196,
+  "alpha": "none"
+ },
+ {
+  "file": "assets/char/warrior/armor_stormforged/textures/WAR_C_emit.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 1024,
+  "height": 1024,
+  "mode": "RGB",
+  "bytes": 39644,
+  "alpha": "none"
+ },
+ {
+  "file": "assets/char/warrior/armor_stormforged/textures/WAR_C_metal.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 1024,
+  "height": 1024,
+  "mode": "RGB",
+  "bytes": 42254,
+  "alpha": "none"
+ },
+ {
+  "file": "assets/char/warrior/armor_stormforged/textures/WAR_C_rough.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 1024,
+  "height": 1024,
+  "mode": "RGB",
+  "bytes": 306734,
+  "alpha": "none"
+ }
+]

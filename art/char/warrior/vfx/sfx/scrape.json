@@ -1,0 +1,7 @@
+{"name":"w-scrape","duration":1.1,"seed":3,"fade_out":0.15,
+ "buses":{"main":{"chain":[{"op":"highpass","freq":120}]}},
+ "master":{"chain":[],"target_lufs":-14,"ceiling_db":-1.0,"clip":true},
+ "layers":[
+  {"name":"scrape","role":"attack","recording_kind":"real","at":0.0,"source":{"gen":"sample","path":"freesound/fs530075.mp3","start":0.0,"dur":1.1},"chain":[{"op":"fade","in":0.03,"out":0.2}]},
+  {"name":"grit","role":"body","recording_kind":"real","at":0.05,"gain_db":-8,"source":{"gen":"sample","path":"freesound/fs569745.mp3","start":0.2,"dur":1.0},"chain":[{"op":"highpass","freq":800},{"op":"fade","in":0.05,"out":0.3}]}
+ ]}

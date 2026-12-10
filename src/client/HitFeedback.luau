@@ -27,6 +27,9 @@ local HitStopTargets = require(script.Parent.HitStopTargets)
 local StormrendFX = require(script.Parent.StormrendFX)
 local Settings = require(script.Parent.Settings) -- Gauche: the player can turn shake off
 local CameraNudge = require(script.Parent.CameraNudge)
+local WarriorFX = require(script.Parent.VFX.WarriorFX)
+local WarriorCamera = require(script.Parent.VFX.WarriorCamera)
+local WarriorFXConfig = require(ReplicatedStorage.Shared.Config.WarriorFXConfig)
 
 local Shake = CameraConfig.CameraShake
 local HitStop = CameraConfig.HitStop
@@ -179,7 +182,45 @@ local function onHit(payload: { [string]: any })
 end
 
 -- The tap / micro pause (light) or shake + hit-stop (heavy), at the blade's impact moment.
+-- Warrior AAA Phase 6 (pick 9A): the Warrior's finisher and abilities. Only these get a hit-stop; his combo hits
+-- get only WarriorCamera's small directional kick (WarriorFX plays it with the impact).
+local function warriorHeavy(actionId: string): boolean
+	if
+		string.match(actionId, "^ClassWarrior") ~= nil
+		or actionId == "WarriorSpecial"
+		or actionId == "WarriorCharge"
+	then
+		return true
+	end
+	local action = Actions.get(actionId)
+	return action ~= nil and string.match(actionId, "^WarriorCombo%d+$") ~= nil and action.ComboNext == nil
+end
+
+local function heavyStop(character: Model, target: Model?)
+	if HitStop.Enabled then
+		StormrendFX.hitStop(character, HitStop.Seconds)
+		CharacterAnimator.hitStop(character, HitStop.Seconds)
+		HeroPose.hitStop(character, HitStop.Seconds)
+		if target then
+			HitStopTargets.freeze(target, HitStop.Seconds)
+		end
+	end
+end
+
 feelHit = function(character: Model, actionId: string, target: Model?)
+	if WarriorFXConfig.Kicks ~= false and WarriorFX.owns(character, actionId) then
+		local heavy = warriorHeavy(actionId)
+		if heavy then
+			heavyStop(character, target) -- client-only track pause: the server's timing is untouched
+		end
+		local at = if target then target:GetPivot().Position else nil
+		if at then
+			-- 9A: a small knock on a combo hit; strong on the finisher and abilities, strongest on Skyfall
+			local strength = if actionId == "ClassWarriorSkyfall" then 1.3 elseif heavy then 1 else 0.35
+			WarriorCamera.kick(at, character:GetPivot().Position, strength, heavy, 60)
+		end
+		return -- no noise shake: WarriorCamera's kicks own the Warrior's camera
+	end
 	if not isHeavy(actionId) then
 		-- Gauche 3: every hit you land gets a small tap + micro pause, so you FEEL it connect.
 		if Shake.LightOnEveryHit then

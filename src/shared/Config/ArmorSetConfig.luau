@@ -49,9 +49,14 @@ export type Build = {
 	BoneHeads: { [string]: Vector3 },
 	-- Extra size/offset multiplier on top of the measured rig scale (QA tuning; 1 = as measured).
 	ScaleTune: number,
+	-- Place pieces from the Bones' bind pose (pose-proof; the hands and helm need it). Default off.
+	BindRelative: boolean?,
 	-- Scale: an extra size multiplier on that piece only, about its centre: a number (all axes) or a
 	-- Vector3 (per axis). Default 1 (DANA A5 silhouette anchor; round 3: narrower boots).
-	Pieces: { [string]: { MeshId: string, Size: Vector3, Position: Vector3, Scale: (number | Vector3)? } },
+	-- Surface: this piece's own SurfaceAppearance template (overrides SurfaceTemplate; atlas sets).
+	Pieces: {
+		[string]: { MeshId: string, Size: Vector3, Position: Vector3, Scale: (number | Vector3)?, Surface: string? },
+	},
 }
 
 export type ArmorSet = {
@@ -74,7 +79,9 @@ local ArmorSetConfig = {
 	} :: { [string]: string? },
 	-- While workspace "BenchmarkLook" is on (BenchmarkLookConfig, live A/B): these replace Worn.
 	BenchmarkWorn = {
-		Warrior = "StormguardV2",
+		-- Warrior AAA overhaul (12-10): the Stormforged set; correction pass v4 = "Stormforged4"
+		-- (rollback = "Stormforged", then "StormguardV2")
+		Warrior = "Stormforged6", -- V6 master production (12-10); rollback "Stormforged5", then "Stormforged4"
 	} :: { [string]: string },
 
 	Folder = "ArmorSets", -- under ServerStorage.Models
@@ -312,6 +319,210 @@ local ArmorSetConfig = {
 				"Tassets",
 			},
 			RigOrigin = CFrame.identity, -- the warrior rig at rest, hips at the origin (mounts json "frame")
+		},
+		-- Warrior "Stormforged" (Warrior AAA overhaul, Phase 1, 12-10; blender-3d-modeler build, art/warrior-aaa;
+		-- generated from assets/char/warrior/armor_stormforged/WAR_Stormforged_mounts.json). 14 rigid pieces,
+		-- 17,286 tris, three baked atlases (A torso + pauldrons, B limbs, C the Greatsword) as per-piece
+		-- SurfaceAppearance templates StormforgedA/B. Worn under the benchmark look (BenchmarkWorn) on the
+		-- trimmed body SwordFighterRigStormforged (ModelSwapConfig.BenchmarkRigs). Rollback: BenchmarkWorn.Warrior
+		-- back to "StormguardV2" and the BenchmarkRigs entry back to SwordFighterRigBenchA.
+		Stormforged = {
+			Items = {
+				Torso = {
+					{
+						Model = "UpperTorso",
+						Bone = "UpperTorso",
+					},
+					{
+						Model = "LowerTorso",
+						Bone = "LowerTorso",
+					},
+				},
+				Pauldrons = {
+					{
+						Model = "Pauldron_L",
+						Bone = "UpperTorso",
+						Follow = {
+							Torso = "UpperTorso",
+							Arm = "LeftUpperArm",
+							Scale = CAP_SCALE,
+						},
+					},
+					{
+						Model = "Pauldron_R",
+						Bone = "UpperTorso",
+						Follow = {
+							Torso = "UpperTorso",
+							Arm = "RightUpperArm",
+							Scale = CAP_SCALE,
+						},
+					},
+				},
+				Rerebraces = {
+					{
+						Model = "Rerebrace_L",
+						Bone = "LeftUpperArm",
+					},
+					{
+						Model = "Rerebrace_R",
+						Bone = "RightUpperArm",
+					},
+				},
+				Vambraces = {
+					{
+						Model = "Vambrace_L",
+						Bone = "LeftLowerArm",
+					},
+					{
+						Model = "Vambrace_R",
+						Bone = "RightLowerArm",
+					},
+				},
+				Cuisses = {
+					{
+						Model = "Cuisse_L",
+						Bone = "LeftUpperLeg",
+					},
+					{
+						Model = "Cuisse_R",
+						Bone = "RightUpperLeg",
+					},
+				},
+				Greaves = {
+					{
+						Model = "Greave_L",
+						Bone = "LeftLowerLeg",
+					},
+					{
+						Model = "Greave_R",
+						Bone = "RightLowerLeg",
+					},
+				},
+				Sabatons = {
+					{
+						Model = "Sabaton_L",
+						Bone = "LeftFoot",
+					},
+					{
+						Model = "Sabaton_R",
+						Bone = "RightFoot",
+					},
+				},
+			},
+			Equip = { "Torso", "Pauldrons", "Rerebraces", "Vambraces", "Cuisses", "Greaves", "Sabatons" },
+			RigOrigin = CFrame.identity, -- hips at the origin (mounts json "frame")
+			Build = {
+				ColorMap = "", -- per-piece Surface templates below
+				EmissiveMask = "",
+				EmissiveStrength = 3,
+				EmissiveTint = Color3.new(1, 1, 1),
+				SurfaceTemplate = "StormforgedB",
+				FallbackColor = Color3.fromRGB(40, 44, 52),
+				BoneHeads = { -- mounts json rig_bone_heads_roblox
+					LowerTorso = Vector3.new(0.0000, 0.0000, 0.0000),
+					UpperTorso = Vector3.new(0.0000, 0.6600, 0.0000),
+					Head = Vector3.new(0.0000, 1.8150, 0.0000),
+					LeftUpperArm = Vector3.new(-0.7143, 1.5400, 0.0000),
+					LeftLowerArm = Vector3.new(-1.1786, 0.6600, 0.0357),
+					LeftHand = Vector3.new(-1.3929, -0.1100, 0.0000),
+					RightUpperArm = Vector3.new(0.7143, 1.5400, 0.0000),
+					RightLowerArm = Vector3.new(1.1786, 0.6600, 0.0357),
+					RightHand = Vector3.new(1.3929, -0.1100, 0.0000),
+					LeftUpperLeg = Vector3.new(-0.3571, 0.0000, 0.0000),
+					LeftLowerLeg = Vector3.new(-0.5357, -1.3200, -0.0357),
+					LeftFoot = Vector3.new(-0.5714, -2.5300, 0.0357),
+					RightUpperLeg = Vector3.new(0.3571, 0.0000, 0.0000),
+					RightLowerLeg = Vector3.new(0.5357, -1.3200, -0.0357),
+					RightFoot = Vector3.new(0.5714, -2.5300, 0.0357),
+				},
+				ScaleTune = 1,
+				Pieces = {
+					Cuisse_L = {
+						MeshId = "110397087702123",
+						Size = Vector3.new(0.9387, 0.7564, 0.9199),
+						Position = Vector3.new(-0.5026, -0.7851, -0.0792),
+						Surface = "StormforgedB",
+					},
+					Cuisse_R = {
+						MeshId = "87362147231426",
+						Size = Vector3.new(0.9387, 0.7564, 0.9199),
+						Position = Vector3.new(0.5026, -0.7851, -0.0792),
+						Surface = "StormforgedB",
+					},
+					Greave_L = {
+						MeshId = "127721818480324",
+						Size = Vector3.new(0.8803, 1.3245, 0.9358),
+						Position = Vector3.new(-0.6545, -1.7822, 0.0156),
+						Surface = "StormforgedB",
+					},
+					Greave_R = {
+						MeshId = "133267040332487",
+						Size = Vector3.new(0.8803, 1.3245, 0.9358),
+						Position = Vector3.new(0.6545, -1.7822, 0.0156),
+						Surface = "StormforgedB",
+					},
+					LowerTorso = {
+						MeshId = "104811571281455",
+						Size = Vector3.new(1.7769, 1.6742, 1.2206),
+						Position = Vector3.new(0.0000, -0.3407, -0.0538),
+						Surface = "StormforgedA",
+					},
+					Pauldron_L = {
+						MeshId = "99339976688549",
+						Size = Vector3.new(0.8272, 1.2126, 0.9542),
+						Position = Vector3.new(-0.8377, 1.7143, 0.1255),
+						Surface = "StormforgedA",
+					},
+					Pauldron_R = {
+						MeshId = "102193111424168",
+						Size = Vector3.new(0.9470, 1.5494, 1.1987),
+						Position = Vector3.new(0.9150, 1.7639, 0.1618),
+						Surface = "StormforgedA",
+					},
+					Rerebrace_L = {
+						MeshId = "98858271851650",
+						Size = Vector3.new(0.8502, 0.4933, 0.7452),
+						Position = Vector3.new(-0.9514, 1.0001, 0.0760),
+						Surface = "StormforgedB",
+					},
+					Rerebrace_R = {
+						MeshId = "90458567052942",
+						Size = Vector3.new(0.8697, 0.4759, 0.7789),
+						Position = Vector3.new(0.9612, 0.9919, 0.0928),
+						Surface = "StormforgedB",
+					},
+					Sabaton_L = {
+						MeshId = "129033027517430",
+						Size = Vector3.new(0.8293, 0.5017, 1.2037),
+						Position = Vector3.new(-0.8209, -2.6092, -0.0235),
+						Surface = "StormforgedB",
+					},
+					Sabaton_R = {
+						MeshId = "112476793860981",
+						Size = Vector3.new(0.8293, 0.5017, 1.2037),
+						Position = Vector3.new(0.8209, -2.6092, -0.0235),
+						Surface = "StormforgedB",
+					},
+					UpperTorso = {
+						MeshId = "91462492184466",
+						Size = Vector3.new(1.9762, 3.5848, 1.5288),
+						Position = Vector3.new(0.0295, 0.3341, 0.0478),
+						Surface = "StormforgedA",
+					},
+					Vambrace_L = {
+						MeshId = "111691976705320",
+						Size = Vector3.new(0.7809, 1.0148, 0.8134),
+						Position = Vector3.new(-1.2497, 0.3992, -0.0787),
+						Surface = "StormforgedB",
+					},
+					Vambrace_R = {
+						MeshId = "129917069119286",
+						Size = Vector3.new(0.7809, 1.0148, 0.8134),
+						Position = Vector3.new(1.2497, 0.3992, -0.0787),
+						Surface = "StormforgedB",
+					},
+				},
+			},
 		},
 		-- Warrior "StormguardV2" (Benchmark A, ARI 12-05, art/benchmark-a-warrior @ e98b48a; generated from
 		-- assets/char/warrior/armor_stormguard_v2/Set_StormguardV2_mounts.json, REV D3 format): 11 parts,
@@ -678,5 +889,424 @@ local ArmorSetConfig = {
 		},
 	} :: { [string]: ArmorSet },
 }
+
+-- Warrior AAA correction pass (v4, 12-10): "Stormforged4" = the Stormforged set rebuilt game-ready with the
+-- blender-3d-modeler workflow: full bevels kept and weighted custom normals (smooth hard-surface plates instead of the
+-- flat-shaded decimated v3 lows), new bakes with worn steel edges (atlases WAR4_A / WAR4_B, Surfaces Stormforged4A/B).
+-- Same items, bones and mounts as Stormforged; only the pieces' MeshId / Size / Position / Surface change. Source:
+-- creative-work/warrior-aaa/3d-v4/export/WAR4_Stormforged_mounts.json. Rollback: BenchmarkWorn.Warrior = "Stormforged".
+local V4_PIECES = {
+	Cuisse_L = {
+		MeshId = "96268475158901",
+		Size = Vector3.new(0.9387, 0.7564, 0.9199),
+		Position = Vector3.new(-0.5026, -0.7851, -0.0792),
+		Surface = "Stormforged4B",
+	},
+	Cuisse_R = {
+		MeshId = "104794194899837",
+		Size = Vector3.new(0.9387, 0.7564, 0.9199),
+		Position = Vector3.new(0.5026, -0.7851, -0.0792),
+		Surface = "Stormforged4B",
+	},
+	Greave_L = {
+		MeshId = "73023142024272",
+		Size = Vector3.new(0.8820, 1.3257, 0.9358),
+		Position = Vector3.new(-0.6552, -1.7824, 0.0156),
+		Surface = "Stormforged4B",
+	},
+	Greave_R = {
+		MeshId = "84444822541538",
+		Size = Vector3.new(0.8820, 1.3257, 0.9358),
+		Position = Vector3.new(0.6552, -1.7824, 0.0156),
+		Surface = "Stormforged4B",
+	},
+	LowerTorso = {
+		MeshId = "76303890231550",
+		Size = Vector3.new(1.7770, 1.6750, 1.2206),
+		Position = Vector3.new(-0.0000, -0.3412, -0.0538),
+		Surface = "Stormforged4A",
+	},
+	Pauldron_L = {
+		MeshId = "107002053784064",
+		Size = Vector3.new(0.8272, 1.2142, 0.9542),
+		Position = Vector3.new(-0.8377, 1.7151, 0.1255),
+		Surface = "Stormforged4A",
+	},
+	Pauldron_R = {
+		MeshId = "87543799723497",
+		Size = Vector3.new(0.9473, 1.5522, 1.1987),
+		Position = Vector3.new(0.9151, 1.7641, 0.1618),
+		Surface = "Stormforged4A",
+	},
+	Rerebrace_L = {
+		MeshId = "134276277788101",
+		Size = Vector3.new(0.8502, 0.4933, 0.7452),
+		Position = Vector3.new(-0.9514, 1.0001, 0.0760),
+		Surface = "Stormforged4B",
+	},
+	Rerebrace_R = {
+		MeshId = "111180288554386",
+		Size = Vector3.new(0.8697, 0.4759, 0.7789),
+		Position = Vector3.new(0.9612, 0.9919, 0.0928),
+		Surface = "Stormforged4B",
+	},
+	Sabaton_L = {
+		MeshId = "102665941730167",
+		Size = Vector3.new(0.8308, 0.5023, 1.2037),
+		Position = Vector3.new(-0.8216, -2.6089, -0.0235),
+		Surface = "Stormforged4B",
+	},
+	Sabaton_R = {
+		MeshId = "133892805340949",
+		Size = Vector3.new(0.8308, 0.5023, 1.2037),
+		Position = Vector3.new(0.8216, -2.6089, -0.0235),
+		Surface = "Stormforged4B",
+	},
+	UpperTorso = {
+		MeshId = "139027912999791",
+		Size = Vector3.new(1.9758, 3.5871, 1.5291),
+		Position = Vector3.new(0.0297, 0.3337, 0.0479),
+		Surface = "Stormforged4A",
+	},
+	Vambrace_L = {
+		MeshId = "137829442133378",
+		Size = Vector3.new(0.7809, 1.0148, 0.8134),
+		Position = Vector3.new(-1.2498, 0.3992, -0.0787),
+		Surface = "Stormforged4B",
+	},
+	Vambrace_R = {
+		MeshId = "123842065004336",
+		Size = Vector3.new(0.7809, 1.0148, 0.8134),
+		Position = Vector3.new(1.2498, 0.3992, -0.0787),
+		Surface = "Stormforged4B",
+	}, -- v4 additions (12-10, blender-3d-modeler): a closed great-helm and two plated gauntlets (atlas WAR4_D)
+	Helm = {
+		MeshId = "119545808033264",
+		Size = Vector3.new(0.9780, 0.9744, 1.1141),
+		Position = Vector3.new(-0.0000, 2.3485, -0.0037),
+		Surface = "Stormforged4D",
+	},
+	Gauntlet_L = {
+		MeshId = "128135194086777",
+		Size = Vector3.new(0.6782, 0.5390, 0.6782),
+		Position = Vector3.new(-1.3839, -0.2991, -0.2605),
+		Surface = "Stormforged4D",
+	},
+	Gauntlet_R = {
+		MeshId = "88314241304057",
+		Size = Vector3.new(0.6782, 0.5390, 0.6782),
+		Position = Vector3.new(1.3839, -0.2991, -0.2605),
+		Surface = "Stormforged4D",
+	},
+}
+do
+	local function deep(t: any): any
+		if type(t) ~= "table" then
+			return t
+		end
+		local c = {}
+		for k, v in t do
+			c[k] = deep(v)
+		end
+		return c
+	end
+	local base = ArmorSetConfig.Sets.Stormforged
+	local set = deep(base)
+	local build = set.Build :: any
+	build.SurfaceTemplate = "Stormforged4B"
+	build.BindRelative = true
+	for name, piece in V4_PIECES do
+		build.Pieces[name] = piece
+	end
+	set.Items.Helm = { { Model = "Helm", Bone = "Head" } }
+	set.Items.Gauntlets = { { Model = "Gauntlet_L", Bone = "LeftHand" }, { Model = "Gauntlet_R", Bone = "RightHand" } }
+	table.insert(set.Equip, "Helm")
+	table.insert(set.Equip, "Gauntlets")
+	ArmorSetConfig.Sets.Stormforged4 = set
+end
+
+-- Warrior v5 complete character redesign (12-10, Orel's concept board; blender-3d-modeler): helmet removed for a
+-- visible mature hero head with dark hair ("Head", on the Head bone; the old body head is cut out by the
+-- WarriorUndersuit5 alpha), a layered chevron cuirass with an indigo collar, bigger 3-lame pauldrons, belt + buckle +
+-- indigo tabard, new limb plates with elbow and knee cops, and a short torn indigo battle cape ("Cape", rigid on
+-- UpperTorso). Atlases WAR5_A..D (Surfaces Stormforged5A..D, with normal maps, emissive 1.2 instead of 3).
+-- Source: assets/char/warrior/armor_stormforged5/WAR5_Stormforged5_mounts.json. Same bones and rig as v4; no
+-- gameplay numbers. Rollback: BenchmarkWorn.Warrior = "Stormforged4" (and HeroSurfaceConfig Template "WarriorUndersuit").
+local V5_PIECES = {
+	Cape = {
+		MeshId = "126717970773580", -- v2: shorter flared cape (rig-animator clip pass)
+		Size = Vector3.new(1.4656, 2.6600, 0.9534),
+		Position = Vector3.new(-0.0018, 0.7700, 0.9585),
+		Surface = "Stormforged5A",
+	},
+	Cuisse_L = {
+		MeshId = "116376827243880",
+		Size = Vector3.new(0.9975, 1.0033, 1.2287),
+		Position = Vector3.new(-0.5597, -0.6893, -0.0886),
+		Surface = "Stormforged5B",
+	},
+	Cuisse_R = {
+		MeshId = "79809033898729",
+		Size = Vector3.new(0.9975, 1.0033, 1.2287),
+		Position = Vector3.new(0.5597, -0.6893, -0.0886),
+		Surface = "Stormforged5B",
+	},
+	Gauntlet_L = {
+		MeshId = "130668591296907",
+		Size = Vector3.new(0.7051, 0.5407, 0.6782),
+		Position = Vector3.new(-1.3974, -0.2983, -0.2605),
+		Surface = "Stormforged5B",
+	},
+	Gauntlet_R = {
+		MeshId = "126915333775785",
+		Size = Vector3.new(0.7051, 0.5407, 0.6782),
+		Position = Vector3.new(1.3974, -0.2983, -0.2605),
+		Surface = "Stormforged5B",
+	},
+	Greave_L = {
+		MeshId = "75589430779881",
+		Size = Vector3.new(0.9212, 1.5357, 1.1831),
+		Position = Vector3.new(-0.6080, -1.7275, -0.0730),
+		Surface = "Stormforged5B",
+	},
+	Greave_R = {
+		MeshId = "130003622779868",
+		Size = Vector3.new(0.9212, 1.5357, 1.1831),
+		Position = Vector3.new(0.6080, -1.7275, -0.0730),
+		Surface = "Stormforged5B",
+	},
+	Head = {
+		MeshId = "130826145633397",
+		Size = Vector3.new(0.8810, 1.1206, 1.0000),
+		Position = Vector3.new(0.0068, 2.1893, 0.0387),
+		Surface = "Stormforged5D",
+	},
+	LowerTorso = {
+		MeshId = "102802390548550",
+		Size = Vector3.new(1.7769, 1.2764, 1.3588),
+		Position = Vector3.new(0.0000, -0.0832, -0.1229),
+		Surface = "Stormforged5A",
+	},
+	Pauldron_L = {
+		MeshId = "110118769458343", -- v2: inner edge out + down (rig-animator head clip pass)
+		Size = Vector3.new(0.8463, 0.8218, 1.2759),
+		Position = Vector3.new(-0.9856, 1.8135, 0.0301),
+		Surface = "Stormforged5A",
+	},
+	Pauldron_R = {
+		MeshId = "120720545010607", -- v2: inner edge out + down (rig-animator head clip pass)
+		Size = Vector3.new(0.8463, 0.8218, 1.2759),
+		Position = Vector3.new(0.9856, 1.8135, 0.0301),
+		Surface = "Stormforged5A",
+	},
+	Rerebrace_L = {
+		MeshId = "85481463701227",
+		Size = Vector3.new(0.9114, 0.6931, 0.8423),
+		Position = Vector3.new(-0.9539, 1.0238, 0.1177),
+		Surface = "Stormforged5B",
+	},
+	Rerebrace_R = {
+		MeshId = "102434844188394",
+		Size = Vector3.new(0.9114, 0.6931, 0.8423),
+		Position = Vector3.new(0.9539, 1.0238, 0.1177),
+		Surface = "Stormforged5B",
+	},
+	Sabaton_L = {
+		MeshId = "99896334389335",
+		Size = Vector3.new(0.8440, 0.6872, 1.1478),
+		Position = Vector3.new(-0.8503, -2.6490, -0.0723),
+		Surface = "Stormforged5B",
+	},
+	Sabaton_R = {
+		MeshId = "100787008345598",
+		Size = Vector3.new(0.8440, 0.6872, 1.1478),
+		Position = Vector3.new(0.8503, -2.6490, -0.0723),
+		Surface = "Stormforged5B",
+	},
+	UpperTorso = {
+		MeshId = "84603484773337",
+		Size = Vector3.new(1.5558, 1.4780, 1.4379),
+		Position = Vector3.new(-0.0580, 1.2810, -0.0318),
+		Surface = "Stormforged5A",
+	},
+	Vambrace_L = {
+		MeshId = "91128593977845",
+		Size = Vector3.new(0.8998, 1.0679, 1.1608),
+		Position = Vector3.new(-1.2801, 0.1995, 0.0320),
+		Surface = "Stormforged5B",
+	},
+	Vambrace_R = {
+		MeshId = "128416629283825",
+		Size = Vector3.new(0.8998, 1.0679, 1.1608),
+		Position = Vector3.new(1.2801, 0.1995, 0.0320),
+		Surface = "Stormforged5B",
+	},
+}
+do
+	local function deep(t: any): any
+		if type(t) ~= "table" then
+			return t
+		end
+		local c = {}
+		for k, v in t do
+			c[k] = deep(v)
+		end
+		return c
+	end
+	local set = deep(ArmorSetConfig.Sets.Stormforged4)
+	local build = set.Build :: any
+	build.SurfaceTemplate = "Stormforged5B"
+	build.Pieces.Helm = nil
+	for name, piece in V5_PIECES do
+		build.Pieces[name] = piece
+	end
+	set.Items.Helm = nil
+	set.Items.Head = { { Model = "Head", Bone = "Head" } }
+	set.Items.Cape = { { Model = "Cape", Bone = "UpperTorso" } }
+	local equip = {}
+	for _, item in set.Equip do
+		if item ~= "Helm" then
+			table.insert(equip, item)
+		end
+	end
+	table.insert(equip, "Head")
+	table.insert(equip, "Cape")
+	set.Equip = equip
+	ArmorSetConfig.Sets.Stormforged5 = set
+end
+
+-- Warrior V6 master production (12-10, Orel's V6 sheets; blender-3d-modeler): a full new modular set on the Tripo
+-- body (SwordFighterRigV6: benchA body mirrored to one symmetric build, lower legs slimmed under the boots; same
+-- bones and weights). No helmet (Orel 12-10). Pieces: chest + scarf, 3/2-lame pauldrons, long battle cape with
+-- silver border and mantle (rigid on UpperTorso), belt + tassets + loincloth + side panels, vambraces, hand
+-- plates, thigh plates, knee cop + greave, boots. Atlases WAR6_A (torso set) and WAR6_B (limbs), Surfaces
+-- Stormforged6A/B. Source: assets/char/warrior/armor_stormforged6/WAR6_Stormforged6_mounts.json. No gameplay
+-- numbers. Rollback: BenchmarkWorn.Warrior = "Stormforged5" (+ ModelSwapConfig / HeroSurfaceConfig rollbacks).
+local V6_PIECES = {
+	Boot_L = {
+		MeshId = "86266965255345",
+		Size = Vector3.new(0.7724, 0.8786, 1.2500),
+		Position = Vector3.new(-0.7438, -2.4207, -0.0650),
+		Surface = "Stormforged6B",
+	},
+	Boot_R = {
+		MeshId = "77126218471619",
+		Size = Vector3.new(0.7724, 0.8786, 1.2500),
+		Position = Vector3.new(0.7438, -2.4207, -0.0650),
+		Surface = "Stormforged6B",
+	},
+	Cape = {
+		MeshId = "118649876914424",
+		Size = Vector3.new(2.4606, 3.5657, 1.0790),
+		Position = Vector3.new(0.0000, -0.0429, 0.1721),
+		Surface = "Stormforged6A",
+	},
+	Chest = {
+		MeshId = "96426204576747",
+		Size = Vector3.new(1.3132, 2.1659, 1.2741),
+		Position = Vector3.new(0.0000, 0.9570, -0.0254),
+		Surface = "Stormforged6A",
+	},
+	Hand_L = {
+		MeshId = "112117432196869",
+		Size = Vector3.new(0.4725, 0.6411, 0.4450),
+		Position = Vector3.new(-1.4203, -0.2906, -0.2825),
+		Surface = "Stormforged6B",
+	},
+	Hand_R = {
+		MeshId = "80002846141842",
+		Size = Vector3.new(0.4725, 0.6411, 0.4450),
+		Position = Vector3.new(1.4203, -0.2906, -0.2825),
+		Surface = "Stormforged6B",
+	},
+	LowerTorso = {
+		MeshId = "71296123088516",
+		Size = Vector3.new(2.1953, 2.0700, 1.3008),
+		Position = Vector3.new(-0.0000, -0.2650, -0.1083),
+		Surface = "Stormforged6A",
+	},
+	Pauldron_L = {
+		MeshId = "76191331078446",
+		Size = Vector3.new(0.6222, 0.9395, 1.0625),
+		Position = Vector3.new(-0.7883, 1.5034, 0.0600),
+		Surface = "Stormforged6A",
+	},
+	Pauldron_R = {
+		MeshId = "105063810783839",
+		Size = Vector3.new(0.6076, 0.8959, 1.0625),
+		Position = Vector3.new(0.7815, 1.4816, 0.0600),
+		Surface = "Stormforged6A",
+	},
+	Shin_L = {
+		MeshId = "90679698113466",
+		Size = Vector3.new(0.7417, 1.3459, 0.9698),
+		Position = Vector3.new(-0.6429, -1.4714, -0.1150),
+		Surface = "Stormforged6B",
+	},
+	Shin_R = {
+		MeshId = "76321545819845",
+		Size = Vector3.new(0.7417, 1.3459, 0.9698),
+		Position = Vector3.new(0.6429, -1.4714, -0.1150),
+		Surface = "Stormforged6B",
+	},
+	Thigh_L = {
+		MeshId = "74577966611692",
+		Size = Vector3.new(0.3029, 0.5333, 0.8845),
+		Position = Vector3.new(-0.9378, -0.7464, -0.0871),
+		Surface = "Stormforged6B",
+	},
+	Thigh_R = {
+		MeshId = "140002662488981",
+		Size = Vector3.new(0.3029, 0.5333, 0.8845),
+		Position = Vector3.new(0.9378, -0.7464, -0.0871),
+		Surface = "Stormforged6B",
+	},
+	Vambrace_L = {
+		MeshId = "113329407447925",
+		Size = Vector3.new(0.8589, 0.9634, 0.7752),
+		Position = Vector3.new(-1.2609, 0.3935, -0.0636),
+		Surface = "Stormforged6B",
+	},
+	Vambrace_R = {
+		MeshId = "73732111033971",
+		Size = Vector3.new(0.8589, 0.9634, 0.7752),
+		Position = Vector3.new(1.2609, 0.3935, -0.0636),
+		Surface = "Stormforged6B",
+	},
+}
+do
+	local function deep(t: any): any
+		if type(t) ~= "table" then
+			return t
+		end
+		local c = {}
+		for k, v in t do
+			c[k] = deep(v)
+		end
+		return c
+	end
+	local set = deep(ArmorSetConfig.Sets.Stormforged4)
+	local build = set.Build :: any
+	build.SurfaceTemplate = "Stormforged6B"
+	build.Pieces = V6_PIECES
+	local function pair(a: string, boneA: string, b: string, boneB: string)
+		return { { Model = a, Bone = boneA }, { Model = b, Bone = boneB } }
+	end
+	set.Items = {
+		Torso = {
+			{ Model = "Chest", Bone = "UpperTorso" },
+			{ Model = "LowerTorso", Bone = "LowerTorso" },
+		},
+		Cape = { { Model = "Cape", Bone = "UpperTorso" } },
+		Pauldrons = deep(ArmorSetConfig.Sets.Stormforged4.Items.Pauldrons) :: any,
+		Vambraces = pair("Vambrace_L", "LeftLowerArm", "Vambrace_R", "RightLowerArm"),
+		Gauntlets = pair("Hand_L", "LeftHand", "Hand_R", "RightHand"),
+		Thighs = pair("Thigh_L", "LeftUpperLeg", "Thigh_R", "RightUpperLeg"),
+		Greaves = pair("Shin_L", "LeftLowerLeg", "Shin_R", "RightLowerLeg"),
+		Boots = pair("Boot_L", "LeftFoot", "Boot_R", "RightFoot"),
+	}
+	set.Equip = { "Torso", "Cape", "Pauldrons", "Vambraces", "Gauntlets", "Thighs", "Greaves", "Boots" }
+	ArmorSetConfig.Sets.Stormforged6 = set
+end
 
 return ArmorSetConfig

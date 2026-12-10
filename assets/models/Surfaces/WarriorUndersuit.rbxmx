@@ -1,0 +1,13 @@
+<roblox version="4">
+  <Item class="SurfaceAppearance" referent="0">
+    <Properties>
+      <string name="Name">WarriorUndersuit</string>
+      <Content name="ColorMapContent">
+        <uri>rbxassetid://76909129429196</uri>
+      </Content>
+      <Content name="NormalMapContent">
+        <uri>rbxassetid://70657666384020</uri>
+      </Content>
+    </Properties>
+  </Item>
+</roblox>
