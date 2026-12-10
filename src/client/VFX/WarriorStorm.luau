@@ -224,6 +224,23 @@ local function soundGroup(): SoundGroup?
 	return group
 end
 
+-- One silent, never-played Sound per take stays loaded in SoundService: while it lives, a new Sound with the same
+-- id is loaded at once (measured: ~0.25 s without it, which skipped the early hits of the Parry and Charge Spin).
+task.defer(function()
+	local cache = Instance.new("Folder")
+	cache.Name = "WarriorStormSoundCache"
+	for name, takes in StormAssets.Sounds do
+		for k, id in takes do
+			local s = Instance.new("Sound")
+			s.Name = name .. "_" .. k
+			s.SoundId = id
+			s.Volume = 0
+			s.Parent = cache
+		end
+	end
+	cache.Parent = SoundService
+end)
+
 local function playSound(name: string, at: Instance, from: number?, fadeAfter: number?): Sound?
 	local takes = StormAssets.Sounds[name]
 	if takes == nil or at == nil then
@@ -246,8 +263,8 @@ local function playSound(name: string, at: Instance, from: number?, fadeAfter: n
 	s.Parent = at
 	local skip = math.max(from or 0, 0)
 	task.spawn(function()
-		-- a new Sound takes ~0.2 s to load even when its asset is cached: start it that far in, so its layers stay
-		-- on the clip's markers instead of landing late
+		-- if it still has to load (cache not ready yet), start it that far in, so its layers stay on the clip's
+		-- markers instead of landing late
 		local waited = 0
 		while not s.IsLoaded and waited < 0.5 do
 			waited += task.wait()
