@@ -17,6 +17,9 @@ local WarriorFXConfig = {
 	-- true once ARI's *_Strike clips carry the "Hit" KeyframeMarker at frame 0: the swing then syncs to
 	-- GetMarkerReachedSignal("Hit"). false = the strike phase start (the same frame) drives it.
 	HitMarkers = true, -- ARI's clips v2 carry it (1402e10); a clip without it strikes at its recovery start
+	-- Warrior AAA Phase 6 (pick 9A): directional camera kicks (WarriorCamera) instead of noise shake, and the
+	-- Skyfall look-up beat. false = the old noise shake (rollback).
+	Kicks = true,
 
 	-- Which actions WarriorFX owns when UseNew is on (by pattern), and their swing / impact recipes.
 	-- The combo's last step (ComboNext nil: hit 3, or hit 4 with the 4-hit pick) takes the Finisher ones.

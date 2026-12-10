@@ -44,6 +44,7 @@ local Rune = require(script.Parent.WarriorRune)
 -- WN1's flipbooks -> the cut number WarriorLayers draws (3 = the finisher)
 local WN1_CUTS: { [string]: number } = { WN1_Cut1 = 1, WN1_Cut2 = 2, WN1_Finisher = 3 }
 local Settings = require(script.Parent.Parent.Settings)
+local WarriorCamera = require(script.Parent.WarriorCamera)
 
 local WarriorFX = {}
 
@@ -763,9 +764,17 @@ local function nearLocal(at: Vector3, studs: number): boolean
 	return root ~= nil and root:IsA("BasePart") and (root.Position - at).Magnitude <= studs
 end
 
-local function shake(spec: any, at: Vector3)
+-- Warrior AAA Phase 6 (cutscene-designer, pick 9A): a directional kick from the attacker's side replaces the
+-- random noise below; strong (lens punch + rumble) only for the finisher and ability recipes (Strength >= 0.7).
+local HEAVY_KICK = 0.7
+local function shake(spec: any, at: Vector3, from: Instance?)
 	if not spec or not nearLocal(at, spec.Studs) or not Settings.get().Shake then
 		return -- (the player's "camera shake" setting off = no shake, as HitFeedback)
+	end
+	if Cfg.Kicks ~= false then
+		local pivot = if typeof(from) == "Instance" and from:IsA("Model") then from:GetPivot().Position else nil
+		WarriorCamera.kick(at, pivot, spec.Strength, spec.Strength >= HEAVY_KICK, spec.Studs)
+		return
 	end
 	local now = os.clock()
 	local fresh = now >= shakeUntil
@@ -894,7 +903,7 @@ local function impact(recipeName: string, at: Vector3, forLocal: boolean, ctx: C
 	elseif recipe.NearPulse and nearLocal(at, recipe.NearPulse.Studs) then
 		pulse(recipe.NearPulse) -- the whole screen answers a heavy blow near you (dark red, brief)
 	end
-	shake(recipe.Shake, at)
+	shake(recipe.Shake, at, if ctx then ctx.attacker else nil)
 	hitFlash(recipe.HitFlash, if ctx then ctx.target else nil)
 	-- (a recipe with SoundsBelowLive stays quiet while the kit is that loud: a swarm hitting the
 	-- Warrior never takes the slots of his own swings)
@@ -1798,6 +1807,9 @@ local function onAttackStarted(payload: { [string]: any })
 	end
 	local character = attacker :: Model
 	muteTrailsFor(character, actionId)
+	if actionId == "ClassWarriorSkyfall" and character == Players.LocalPlayer.Character and Cfg.Kicks ~= false then
+		WarriorCamera.skyfallBeat() -- the cut-in beat: look up at the sword of light, then the drop (9A)
+	end
 	local rune = runeMove(actionId)
 	local root = character:FindFirstChild("HumanoidRootPart")
 	local action = Actions.get(actionId)
