@@ -57,38 +57,39 @@ StormAssets.Meshes = {
 	shard6 = { "rbxassetid://134760651189002", Vector3.new(0.0900, 0.6800, 0.0220) },
 } :: { [string]: { any } }
 
--- sound file -> its three takes (sfx-designer, real recordings)
+-- sound file -> its three takes (sfx-designer, real recordings; V6 ice/crystal set 2026-12-10:
+-- creative-work/warrior-v6/sfx, ids in art/vfx/warrior-aaa/upload/sounds_v6.json)
 StormAssets.Sounds = {
 	["warrior-b-battlecry"] = {
-		"rbxassetid://77926202306619",
-		"rbxassetid://92931484422751",
-		"rbxassetid://90385761031469",
+		"rbxassetid://127932695777060",
+		"rbxassetid://102060531997729",
+		"rbxassetid://123446335872365",
 	},
 	["warrior-block"] = {
-		"rbxassetid://131424761107109",
-		"rbxassetid://129590713892833",
-		"rbxassetid://134491176366412",
+		"rbxassetid://83300171431418",
+		"rbxassetid://138788913297875",
+		"rbxassetid://80130569783372",
 	},
 	["warrior-c-charge"] = {
-		"rbxassetid://117565954932996",
-		"rbxassetid://80617423019432",
-		"rbxassetid://108704999773127",
+		"rbxassetid://81428701479232",
+		"rbxassetid://82119900422755",
+		"rbxassetid://102751870707735",
 	},
 	["warrior-c-release"] = {
-		"rbxassetid://117697085284642",
-		"rbxassetid://133411491148993",
-		"rbxassetid://109246440916612",
+		"rbxassetid://107487127190600",
+		"rbxassetid://109517603617104",
+		"rbxassetid://82632548256566",
 	},
 	["warrior-dodge"] = { "rbxassetid://114769219859008", "rbxassetid://78397865085024", "rbxassetid://86090686331130" },
 	["warrior-f-parry"] = {
-		"rbxassetid://130146209294062",
-		"rbxassetid://99019998530993",
-		"rbxassetid://91442888934345",
+		"rbxassetid://75831247954223",
+		"rbxassetid://129486966658077",
+		"rbxassetid://121624367351626",
 	},
 	["warrior-g-skyfall"] = {
-		"rbxassetid://93239974957859",
-		"rbxassetid://119783062722830",
-		"rbxassetid://99555063196454",
+		"rbxassetid://117736250076448",
+		"rbxassetid://74053188603754",
+		"rbxassetid://83265843080828",
 	},
 	["warrior-guard"] = { "rbxassetid://74711211344258", "rbxassetid://136457895651744", "rbxassetid://72465070222900" },
 	["warrior-land"] = { "rbxassetid://97486001388715", "rbxassetid://99181583638214", "rbxassetid://128411264195813" },
@@ -113,19 +114,19 @@ StormAssets.Sounds = {
 		"rbxassetid://109503519543041",
 	},
 	["warrior-v-whirlwind"] = {
-		"rbxassetid://138177121283713",
-		"rbxassetid://82204758262474",
-		"rbxassetid://124233407183111",
+		"rbxassetid://97369751843564",
+		"rbxassetid://128342732937841",
+		"rbxassetid://138281751473663",
 	},
 	["warrior-x-lunge"] = {
-		"rbxassetid://113583950750585",
-		"rbxassetid://132882330762174",
-		"rbxassetid://127925879387787",
+		"rbxassetid://107498376539334",
+		"rbxassetid://135465862353161",
+		"rbxassetid://96901182566803",
 	},
 	["warrior-z-combo"] = {
-		"rbxassetid://90228905085895",
-		"rbxassetid://137748374951997",
-		"rbxassetid://132102986590804",
+		"rbxassetid://136092034048305",
+		"rbxassetid://76716273751059",
+		"rbxassetid://111435855489533",
 	},
 } :: { [string]: { string } }
 
