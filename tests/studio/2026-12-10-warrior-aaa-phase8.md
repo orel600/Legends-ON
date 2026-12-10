@@ -64,3 +64,14 @@ Watched every part, emitter, beam, highlight and sound added to the workspace du
 
 `WarriorFXConfig.Storm = false` returns every Warrior move, the sword rest look, guard and the Skyfall
 library binding to exactly the previous behaviour. Or `git revert` the Phase 8 commit.
+
+## Moon Animator 2 check (2026-12-10, WarriorAAAAnimBaseplate)
+
+- Moon Animator 2 lists all 25 WAAA clips on an R15 copy of the hero rig (25 rig animations, 4606 keyframes, 286 poses).
+- Importing `WAAA_Skyfall` as pushed brings in its events (Windup/Hit markers) but no joint keys: the clips use
+  the new avatar-joint pose tree (`RootPart > Root > HumanoidRootNode > LowerTorso ...`), which Moon does not map.
+- A copy with the classic root (`HumanoidRootPart > LowerTorso ...`, same poses) imports fully: 375 keyframes
+  on every joint plus the events, editable on the timeline. Screenshots:
+  `creative-work/warrior-aaa/film8/evidence/moon2_25clips.png`, `moon2_skyfall_loaded.png`.
+- So polishing a clip in Moon means: rename the root pose to `HumanoidRootPart` on a copy, edit in Moon,
+  export, and put the root tree back before pushing. The game clips themselves are unchanged.
