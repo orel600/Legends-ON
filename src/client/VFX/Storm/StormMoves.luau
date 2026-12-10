@@ -22,6 +22,7 @@
 -- firing of a marker calls the n-th fn), and M.charge(model) -> stop() for the held charge of C.
 
 local Storm = require(script.Parent.Storm)
+local V6 = require(script.Parent.V6)
 
 local StormMoves = {}
 local v = Vector3.new
@@ -49,6 +50,7 @@ end
 
 function StormMoves.new(H)
 	local M = {}
+	V6.prepare()
 
 	-- ---------------------------------------------------------------- Z
 	local function combo(step: number, final: boolean)
@@ -97,6 +99,28 @@ function StormMoves.new(H)
 						Storm.fan(g + v(0, 0.5, 0), look + v(0, 1.1, 0), 14, { spread = Vector2.new(55, 25) })
 						Storm.light(g + v(0, 1.5, 0), { peak = 2.5, range = 7, hold = 0.05, fall = 0.35 })
 						Storm.cool(g, 2, 1.3, 2.5)
+						-- V6: the ice crown erupts at the tip, a rune band rings the strike, a burst + shards
+						local crownAt = CFrame.new(g) * CFrame.Angles(0, rr(0, TAU), 0)
+						V6.solid("IceCrown", 0.95, {
+							layer = "ground",
+							at = function()
+								return crownAt
+							end,
+							scale = function(t)
+								local k = Storm.outExpo(math.min(t / 0.07, 1))
+								return v(0.9 + 0.1 * k, 0.15 + 0.95 * k - 0.1 * math.max(t - 0.5, 0), 0.9 + 0.1 * k)
+							end,
+							alpha = function(t)
+								return if t < 0.55 then 1 else math.max(1 - (t - 0.55) / 0.4, 0)
+							end,
+						})
+						V6.band(
+							CFrame.new(g + v(0, 0.3, 0)),
+							1.9,
+							{ life = 0.55, height = 0.55, spin = 70, rise = 1.2 }
+						)
+						V6.burst(g + v(0, 1.2, 0), 3.4)
+						V6.shards(g + v(0, 0.6, 0), Vector3.yAxis + look * 0.6, 7, { spread = Vector2.new(50, 50) })
 						H.hitstop(model, 4)
 						H.kick(model, g, 1, true)
 					else
@@ -106,6 +130,23 @@ function StormMoves.new(H)
 						Storm.star(contact, 0.9)
 						Storm.fan(contact, dir.Unit + look * 0.5, 9, { spread = Vector2.new(30, 10), size = 0.85 })
 						Storm.cool(contact - v(0, 0.4, 0), 0.7, 0.55, 2)
+						-- V6: the crystal crescent carried on along the swing, the diamond burst, a few shards
+						local fly = (dir.Unit + look * 0.4).Unit
+						local up = look:Cross(fly)
+						up = if up.Magnitude > 0.1 then up.Unit else Vector3.yAxis
+						local c0 = CFrame.fromMatrix(contact, -fly, up)
+						V6.solid("Crescent", 0.3, {
+							layer = "blade",
+							glow = true,
+							at = function(t)
+								return c0 * CFrame.new(-6 * Storm.outCubic(math.min(t / 0.3, 1)), 0, 0)
+							end,
+							scale = function(t)
+								return 0.9 + 0.45 * Storm.outExpo(math.min(t / 0.05, 1))
+							end,
+						})
+						V6.burst(contact, 1.6)
+						V6.shards(contact, fly, 3, { size = 0.55 })
 						H.kick(model, contact, 0.3, false)
 					end
 				end,
@@ -166,6 +207,23 @@ function StormMoves.new(H)
 					end
 					-- the push-off: dust kicked low behind the back foot
 					Storm.dustRing(H.feet(model) - look * 0.8, 0.6, 1.8, { life = 0.45, puffs = 3, faint = 0.2 })
+					-- V6: three chevron waves running out along the reach, point first
+					for i = 1, 3 do
+						task.delay((i - 1) * 0.04, function()
+							local p0 = chestLine + flat * (1.5 + i * 2.6)
+							local cfc = CFrame.lookAt(p0, p0 + flat) * CFrame.Angles(0, math.pi / 2, 0)
+							V6.solid("Chevron", 0.2, {
+								layer = "body",
+								at = function(t)
+									return cfc * CFrame.new(-3 * t / 0.2, 0, 0)
+								end,
+								scale = function(t)
+									local k = Storm.outExpo(math.min(t / 0.04, 1))
+									return (0.6 + 0.08 * i) * (0.5 + 0.5 * k)
+								end,
+							})
+						end)
+					end
 				end,
 			},
 			Hit = {
@@ -207,6 +265,8 @@ function StormMoves.new(H)
 					Storm.star(at, 1.2)
 					Storm.fan(at + look * 0.8, look, 14, { spread = Vector2.new(22, 22), speed0 = 35, speed1 = 75 })
 					Storm.cool(at - v(0, 0.4, 0), 1, 0.9, 2.5)
+					V6.burst(at, 2.2)
+					V6.shards(at + look * 0.5, look, 6, { spread = Vector2.new(25, 25) })
 					H.hitstop(model, 3)
 					H.kick(model, at, 0.8, true)
 				end,
@@ -253,6 +313,22 @@ function StormMoves.new(H)
 							{ dir = 1, life = 0.3, spin = 200 * -SPIN, meshOnly = true, k = 0.5 }
 						)
 					end)
+					-- V6: two crystal crescents ride the cut round, their outer edge inside the hit radius
+					for j = 0, 1 do
+						V6.solid("Crescent", 0.3, {
+							layer = "blade",
+							glow = true,
+							at = function(t)
+								local th = th0 + j * math.pi + SPIN * Storm.outExpo(math.min(t / 0.2, 1)) * TAU
+								local p = Storm.onCircle(cf, R * 0.92, th)
+								local tn = Storm.onCircle(cf, R * 0.92, th + SPIN * 0.05) - p
+								return CFrame.fromMatrix(p, -tn.Unit, cf.UpVector:Cross(-tn.Unit))
+							end,
+							scale = function(t)
+								return 0.7 + 0.15 * Storm.outExpo(math.min(t / 0.05, 1))
+							end,
+						})
+					end
 					-- sparks thrown off the ring along its tangent as the head passes
 					for i = 1, 10 do
 						local th = th0 + SPIN * (i / 10) * TAU
@@ -346,6 +422,16 @@ function StormMoves.new(H)
 						c,
 						{ r0 = 1.6, r1 = 3.1, h0 = 0.1, h1 = 3.4, turns = 1.2, life = 0.5, width = 0.14, dir = -SPIN }
 					)
+					-- V6: the saw ring turning with him at the waist, the Orbit sigil counter-turning on the floor
+					V6.solid("SawRing", 0.5, {
+						at = function(t)
+							return CFrame.new(c + v(0, 1.6, 0)) * CFrame.Angles(0, -SPIN * t * 14, 0)
+						end,
+						scale = function(t)
+							return 0.65 + 0.15 * Storm.outExpo(math.min(t / 0.06, 1))
+						end,
+					})
+					V6.sigil("orbit", c, 3.2, { life = 0.9, spin = 90 * SPIN, bright = 1.8 })
 					H.kick(model, c, 0.35, false)
 				end,
 			},
@@ -392,6 +478,21 @@ function StormMoves.new(H)
 						)
 					end
 					Storm.light(c + v(0, 2, 0), { peak = 2.2, range = 7, hold = 0.05, fall = 0.35 })
+					-- V6: the second wave: the saw ring opens wider and lifts, the sigil writes again bigger
+					V6.solid("SawRing", 0.6, {
+						at = function(t)
+							return CFrame.new(c + v(0, 1.2 + t * 2, 0)) * CFrame.Angles(0, -SPIN * t * 16, 0)
+						end,
+						scale = function(t)
+							return 0.8 + 0.3 * Storm.outExpo(math.min(t / 0.08, 1))
+						end,
+					})
+					V6.sigil("orbit", c, 4.4, { life = 1, spin = 120 * SPIN, bright = 2.2 })
+					V6.band(
+						CFrame.new(c + v(0, 0.4, 0)),
+						3.4,
+						{ life = 0.5, height = 0.7, spin = -SPIN * 160, rise = 2 }
+					)
 					H.hitstop(model, 4)
 					H.kick(model, c, 1, true)
 					task.delay(0.5, function()
@@ -449,6 +550,21 @@ function StormMoves.new(H)
 						)
 					end)
 					Storm.risingRings(feet, 2, 1, { faint = 0.6, y = 3 })
+					-- V6: the Crown sigil written under him and the spike ring erupting round it
+					V6.sigil("crown", feet, 4.6, { life = 1.1, spin = 25, bright = 2.4 })
+					V6.solid("SpikeRing", 0.9, {
+						layer = "ground",
+						at = function(t)
+							return CFrame.new(feet + v(0, -0.6 + 0.6 * Storm.outExpo(math.min(t / 0.08, 1)), 0))
+						end,
+						scale = function(t)
+							local k = Storm.outExpo(math.min(t / 0.08, 1))
+							return v(0.62 + 0.1 * k, 0.2 + 0.8 * k, 0.62 + 0.1 * k)
+						end,
+						alpha = function(t)
+							return if t < 0.5 then 1 else math.max(1 - (t - 0.5) / 0.4, 0)
+						end,
+					})
 					Storm.upBolts(chest + v(0, 1.4, 0), 6, { w = 2.6 })
 					Storm.dustRing(feet, 1, 3.4, { life = 0.6, puffs = 4 })
 					Storm.bodyForks(r, 1.5, 5.5)
@@ -472,6 +588,7 @@ function StormMoves.new(H)
 					H.charge(model, 1, 0.8)
 					Storm.pillar(at, 60, 0.7)
 					Storm.rune(at, 1.4, { life = 0.7 })
+					V6.sigil("judgement", at, 3.2, { life = 0.75, spin = 30, bright = 1.6 })
 					if H.isLocal(model) then -- the dark beat before the biggest hit: the caster's own screen only
 						task.delay(0.12, function()
 							Storm.dim(0.18, 0.75, 2.2)
@@ -491,6 +608,37 @@ function StormMoves.new(H)
 					at = at or H.ground(H.target(model, 26))
 					Storm.star(at + v(0, 1.4, 0), 2.6)
 					Storm.column(at, 16, 0.4, 3.6)
+					-- V6: the crystal pillar bursts up through the bands; the peak burns red for 5 frames, then cyan
+					local peak = 5 / 60
+					V6.solid("Pillar", 1.2, {
+						layer = "ground",
+						flash = 0.45,
+						at = function()
+							return CFrame.new(at)
+						end,
+						scale = function(t)
+							local k = Storm.outExpo(math.min(t / 0.09, 1))
+							return v(1.05 + 0.25 * k, 0.15 + 1.15 * k, 1.05 + 0.25 * k)
+						end,
+						alpha = function(t)
+							return if t < 0.75 then 1 else math.max(1 - (t - 0.75) / 0.45, 0)
+						end,
+						red = function(t)
+							return t < peak
+						end,
+					})
+					V6.sigil("judgementRed", at, 5.4, { life = peak + 0.04, spin = 0, bright = 3, grow = 1.02 })
+					task.delay(peak, function()
+						V6.sigil("judgement", at, 5.4, { life = 1.2, spin = 15, bright = 2.4 })
+					end)
+					V6.burst(at + v(0, 2.5, 0), 6, { red = true, life = peak + 0.03 })
+					V6.band(CFrame.new(at + v(0, 3, 0)), 2.6, { life = 0.9, height = 0.9, spin = 120, rise = 3 })
+					V6.shards(
+						at + v(0, 1, 0),
+						Vector3.yAxis,
+						12,
+						{ spread = Vector2.new(60, 60), speed0 = 20, speed1 = 40 }
+					)
 					Storm.rune(at, 5, { big = true, dial = false, crackle = 1.8, life = 1.3, spin = 20, bright = 2.6 })
 					for i = 1, 7 do
 						local a = (i / 7) * TAU + rr(-0.35, 0.35)
@@ -537,6 +685,25 @@ function StormMoves.new(H)
 					Storm.gather(function()
 						return CFrame.new(H.tip(model))
 					end, 0.1, 1.6, 1.2, "blade")
+					-- V6: the hex crystal barrier raised in front of the blade (cyan while guarding)
+					V6.solid("HexBarrier", 0.3, {
+						layer = "blade",
+						glow = true,
+						at = function()
+							local f = H.frame(model)
+							return CFrame.fromMatrix(
+								f.Position + f.LookVector * 1.6 + v(0, 0.6, 0),
+								f.LookVector,
+								Vector3.yAxis
+							)
+						end,
+						scale = function(t)
+							return 0.7 + 0.15 * Storm.outExpo(math.min(t / 0.05, 1))
+						end,
+						alpha = function(t)
+							return math.max(1 - t / 0.3, 0) ^ 0.7 * 0.8
+						end,
+					})
 				end,
 			},
 			Hit = {
@@ -567,6 +734,27 @@ function StormMoves.new(H)
 						{ layer = "blade", life = 0.14, width = 0.09, lumps = 2 }
 					)
 					Storm.cool(p, 0.6, 0.5, 2)
+					-- V6: the parry shatter, the one red beat of the guard: barrier flashes red, red burst + red shards
+					local fr = H.frame(model)
+					local bcf = CFrame.fromMatrix(
+						fr.Position + fr.LookVector * 1.6 + v(0, 0.6, 0),
+						fr.LookVector,
+						Vector3.yAxis
+					)
+					V6.solid("HexBarrier", 0.12, {
+						layer = "blade",
+						at = function()
+							return bcf
+						end,
+						scale = function(t)
+							return 0.85 + 0.25 * t / 0.12
+						end,
+						red = function()
+							return true
+						end,
+					})
+					V6.burst(p, 2.4, { red = true, life = 0.12 })
+					V6.shards(p, fr.LookVector, 8, { red = true, spread = Vector2.new(60, 40) })
 					H.hitstop(model, 3)
 					H.kick(model, p, 0.4, false)
 				end,
