@@ -42,6 +42,7 @@ local WarriorHitTextConfig = {
 	TiltDegrees = 9,
 	MaxDistance = 120,
 	PoolSize = 12,
+	WordRepeatSeconds = 0.8, -- a multi-hit move stamps its word once per this window
 
 	-- the stamped word over a finisher / ability hit (actionId pattern -> word). Combo hits have none.
 	Words = {

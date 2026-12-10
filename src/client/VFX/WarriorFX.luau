@@ -772,6 +772,9 @@ local function shake(spec: any, at: Vector3, from: Instance?)
 		return -- (the player's "camera shake" setting off = no shake, as HitFeedback)
 	end
 	if Cfg.Kicks ~= false then
+		if from ~= nil and from == Players.LocalPlayer.Character then
+			return -- your own hits: HitFeedback kicks at the blade's impact (library-bound skills included)
+		end
 		local pivot = if typeof(from) == "Instance" and from:IsA("Model") then from:GetPivot().Position else nil
 		WarriorCamera.kick(at, pivot, spec.Strength, spec.Strength >= HEAVY_KICK, spec.Studs)
 		return

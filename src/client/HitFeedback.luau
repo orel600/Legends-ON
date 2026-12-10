@@ -28,6 +28,7 @@ local StormrendFX = require(script.Parent.StormrendFX)
 local Settings = require(script.Parent.Settings) -- Gauche: the player can turn shake off
 local CameraNudge = require(script.Parent.CameraNudge)
 local WarriorFX = require(script.Parent.VFX.WarriorFX)
+local WarriorCamera = require(script.Parent.VFX.WarriorCamera)
 local WarriorFXConfig = require(ReplicatedStorage.Shared.Config.WarriorFXConfig)
 
 local Shake = CameraConfig.CameraShake
@@ -208,8 +209,15 @@ end
 
 feelHit = function(character: Model, actionId: string, target: Model?)
 	if WarriorFXConfig.Kicks ~= false and WarriorFX.owns(character, actionId) then
-		if warriorHeavy(actionId) then
+		local heavy = warriorHeavy(actionId)
+		if heavy then
 			heavyStop(character, target) -- client-only track pause: the server's timing is untouched
+		end
+		local at = if target then target:GetPivot().Position else nil
+		if at then
+			-- 9A: a small knock on a combo hit; strong on the finisher and abilities, strongest on Skyfall
+			local strength = if actionId == "ClassWarriorSkyfall" then 1.3 elseif heavy then 1 else 0.35
+			WarriorCamera.kick(at, character:GetPivot().Position, strength, heavy, 60)
 		end
 		return -- no noise shake: WarriorCamera's kicks own the Warrior's camera
 	end

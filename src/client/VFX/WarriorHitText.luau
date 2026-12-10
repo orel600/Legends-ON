@@ -17,6 +17,8 @@ local WarriorHitText = {}
 
 local FRAME = 1 / 60
 local pool: { BillboardGui } = {}
+local lastWord: string? = nil
+local lastWordAt = 0
 
 local function reduceMotion(): boolean
 	local ok, on = pcall(function()
@@ -146,6 +148,15 @@ function WarriorHitText.show(
 	end
 	local word = wordFor(payload.actionId)
 	local heavy = word ~= nil
+	if word then
+		-- a multi-hit move (Whirlwind's waves) stamps its word once, then numbers only
+		local now = os.clock()
+		if lastWord == word and now - lastWordAt < Cfg.WordRepeatSeconds then
+			word = nil
+		else
+			lastWord, lastWordAt = word, now
+		end
+	end
 	local weight = math.clamp(amount / Cfg.BigHit, 0, 1)
 	local scale = (1 + (Cfg.MaxScale - 1) * weight) * (if heavy or crit then Cfg.HeavyScale else 1)
 	local size = UDim2.fromOffset(Cfg.BaseSize.X * scale, Cfg.BaseSize.Y * scale * (if heavy then 1.35 else 1))
@@ -163,7 +174,7 @@ function WarriorHitText.show(
 	edge.Transparency = 0
 	tag.BackgroundTransparency = 0.15
 	tag.Rotation = if heavy and not reduceMotion() then (if math.random() < 0.5 then -1 else 1) * Cfg.TiltDegrees else 0
-	wordLabel.Visible = heavy
+	wordLabel.Visible = word ~= nil
 	wordLabel.Text = word or ""
 	wordLabel.TextTransparency = 0
 	board.Adornee = anchor

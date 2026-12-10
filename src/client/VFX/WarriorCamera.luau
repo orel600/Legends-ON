@@ -99,7 +99,6 @@ local function beat(now: number): (number, number, boolean)
 	return 0, 0, true
 end
 
-local lastFov = 0
 local function bind()
 	if bound then
 		return
@@ -111,21 +110,15 @@ local function bind()
 		local offset, pitch, yaw, roll, fov, alive = evaluate(now)
 		local bp, bf, beating = beat(now)
 		if not camera or (not alive and not beating) then
-			if camera then
-				camera.FieldOfView -= lastFov
-			end
-			lastFov = 0
 			RunService:UnbindFromRenderStep(STEP)
 			bound = false
 			return
 		end
+		-- FieldOfView is never written (WarriorFX's lens punch owns it, and two writers drift it): the lens
+		-- punch and the Skyfall pull-in are a dolly along the view, 0.12 studs per degree.
 		camera.CFrame = camera.CFrame
-			* CFrame.new(offset)
+			* CFrame.new(offset + Vector3.new(0, 0, (fov + bf) * 0.12))
 			* CFrame.Angles(math.rad(pitch + bp), math.rad(yaw), math.rad(roll))
-		-- the game camera owns FieldOfView: add only this frame's delta over the last one
-		local want = fov + bf
-		camera.FieldOfView += want - lastFov
-		lastFov = want
 	end)
 end
 
@@ -138,6 +131,10 @@ function WarriorCamera.kick(at: Vector3, from: Vector3?, strength: number, heavy
 	local camera = workspace.CurrentCamera
 	if not camera then
 		return
+	end
+	local last = kicks[#kicks]
+	if last and os.clock() - last.t < 0.06 then
+		return -- one blow hitting several targets is one kick, not a stack
 	end
 	-- the blade's travel, in the camera's own space (+X right, +Y up, +Z back toward the viewer)
 	local dir = if from then (at - from) else camera.CFrame.LookVector
