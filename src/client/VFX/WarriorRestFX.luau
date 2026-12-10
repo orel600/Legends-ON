@@ -68,13 +68,16 @@ local function apply(sword: Model, near: boolean, scale: number, lightsOn: boole
 	for _, item in sword:GetDescendants() do
 		if item:IsA("ParticleEmitter") then
 			local tint = Cfg.Rest.Tints[item.Name]
+			local storm = if Cfg.Storm then Cfg.Rest.StormTints[item.Name] else nil
 			if tint then
 				local rate = item:GetAttribute(RATE)
 				if type(rate) ~= "number" then
 					rate = item.Rate
 					item:SetAttribute(RATE, rate)
 					item:SetAttribute(COLOR, item.Color)
-					item.Color = ColorSequence.new(WarriorFX.color(tint[1]), WarriorFX.color(tint[2] or tint[1]))
+					item.Color = if storm
+						then ColorSequence.new(storm[1], storm[2] or storm[1])
+						else ColorSequence.new(WarriorFX.color(tint[1]), WarriorFX.color(tint[2] or tint[1]))
 				end
 				item.Rate = if near then (rate :: number) * scale else 0
 			end
@@ -95,7 +98,7 @@ local function apply(sword: Model, near: boolean, scale: number, lightsOn: boole
 			made.CFrame = at.CFrame
 			local point = Instance.new("PointLight")
 			point.Name = LIGHT_NAME
-			point.Color = WarriorFX.color(spec.Color)
+			point.Color = if Cfg.Storm then Cfg.Rest.StormLightColor else WarriorFX.color(spec.Color)
 			point.Brightness = spec.Brightness
 			point.Range = spec.Range
 			point.Shadows = false

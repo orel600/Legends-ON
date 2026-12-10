@@ -45,6 +45,7 @@ local Rune = require(script.Parent.WarriorRune)
 local WN1_CUTS: { [string]: number } = { WN1_Cut1 = 1, WN1_Cut2 = 2, WN1_Finisher = 3 }
 local Settings = require(script.Parent.Parent.Settings)
 local WarriorCamera = require(script.Parent.WarriorCamera)
+local WarriorStorm = require(script.Parent.WarriorStorm)
 
 local WarriorFX = {}
 
@@ -163,6 +164,19 @@ end
 
 -- True when WarriorFX plays this CombatEvent "Hit" (the legacy impact and hit sound skip it): an
 -- owned Warrior action, or a blocked hit on a Warrior's guard or by an owned action.
+-- Warrior AAA phase 8: this action is drawn and voiced by the Stormforged kit (WarriorStorm), not the WN look.
+local function stormOwns(character: Instance?, actionId: unknown): boolean
+	return WarriorStorm.enabled()
+		and type(actionId) == "string"
+		and WarriorStorm.handles(actionId)
+		and WarriorFX.owns(character, actionId)
+end
+
+-- Stormrend's old arcs stand down on a Warrior blade that carries the Storm crackle.
+function WarriorFX.stormBlade(character: Model): boolean
+	return WarriorStorm.ownsBlade(character)
+end
+
 function WarriorFX.ownsHit(payload: { [string]: any }): boolean
 	if payload.lingering == true then
 		-- a damage tick ON a Warrior (burn, wall): WarriorFX's TakenTick flash replaces the generic
@@ -1288,6 +1302,13 @@ local function onChargeState(character: Model)
 		stopCharge(character)
 		return
 	end
+	if WarriorStorm.enabled() and kitOf(character) == "Warrior" and WarriorFX.useNew() then
+		WarriorStorm.chargeState(character, true) -- (its end: stopCharge below)
+		charges[character] = function()
+			WarriorStorm.chargeState(character, false)
+		end
+		return
+	end
 	local name = Flipbook.chargeEffect()
 	local root = character:FindFirstChild("HumanoidRootPart")
 	if charges[character] or kitOf(character) ~= "Warrior" or not WarriorFX.useNew() then
@@ -1423,6 +1444,9 @@ local function runeStrike(character: Model, actionId: string, rune: string)
 end
 
 local function onStrike(character: Model, actionId: string)
+	if stormOwns(character, actionId) then
+		return -- (WarriorStorm draws it on the clip's own markers)
+	end
 	local swingName = recipesFor(actionId)
 	if not swingName then
 		return
@@ -1679,6 +1703,12 @@ local function prestart(character: Model, actionId: string)
 end
 
 local function onPhase(character: Model, actionId: string, phase: number, track: AnimationTrack?)
+	if phase == 0 and WarriorStorm.enabled() then
+		WarriorStorm.onPhase(character, actionId, 0, nil)
+	elseif stormOwns(character, actionId) then
+		WarriorStorm.onPhase(character, actionId, phase, track)
+		return
+	end
 	if phase == 1 and track and WarriorFX.owns(character, actionId) then
 		prestart(character, actionId)
 	elseif phase == 0 then
@@ -1813,6 +1843,9 @@ local function onAttackStarted(payload: { [string]: any })
 	if actionId == "ClassWarriorSkyfall" and character == Players.LocalPlayer.Character and Cfg.Kicks ~= false then
 		WarriorCamera.skyfallBeat() -- the cut-in beat: look up at the sword of light, then the drop (9A)
 	end
+	if stormOwns(character, actionId) then
+		return -- (WarriorStorm: the clip's markers; every Storm move has its clip)
+	end
 	local rune = runeMove(actionId)
 	local root = character:FindFirstChild("HumanoidRootPart")
 	local action = Actions.get(actionId)
@@ -1844,6 +1877,9 @@ function WarriorFX.predict(actionId: string)
 	local swingName = recipesFor(actionId)
 	if not character or not swingName or not WarriorFX.owns(character, actionId) then
 		return
+	end
+	if stormOwns(character, actionId) then
+		return -- (the move's sound starts with its clip, WarriorStorm)
 	end
 	if runeMove(actionId) then
 		return -- (the pick's beats play every layer's sound on its own frame: WarriorFXConfig.Rune.Beats)
@@ -1919,6 +1955,9 @@ local function onHit(payload: { [string]: any })
 		end)
 		return
 	end
+	if stormOwns(payload.attacker, payload.actionId) then
+		return -- (WarriorStorm drew this hit on the clip's Hit marker; the hit text and kick are their own)
+	end
 	local rune = runeMove(payload.actionId)
 	if rune then
 		-- the pick's hit() (+ the look's toon impact); Skyfall's landing already played it at the strike
@@ -1989,6 +2028,16 @@ local guardCentreOf: (character: Model, root: BasePart) -> Vector3
 local function onGuarded(payload: { [string]: any })
 	local guard = pivotOf(payload.target)
 	local hitter = pivotOf(payload.attacker)
+	if kitOf(payload.target) == "Warrior" and WarriorStorm.enabled() and guard then
+		-- Warrior AAA: the Storm kit's block (WarriorStorm.guarded), and nothing of the old WN5
+		local toward = if hitter then hitter.Position - guard.Position else guard.CFrame.LookVector
+		WarriorStorm.guarded(
+			payload.target :: Model,
+			if typeof(payload.hitPos) == "Vector3" then payload.hitPos else guard.Position,
+			toward
+		)
+		return
+	end
 	if kitOf(payload.target) == "Warrior" and WarriorFX.useNew() and guard and Cfg.Rune.On then
 		-- WN5 (the pick): crunch at the blade, shards, the hex sigil and ring toward the attacker, the skid
 		local target = payload.target :: Model
@@ -2070,6 +2119,10 @@ end
 local function onParried(payload: { [string]: any })
 	local target, hitPos = payload.target, payload.hitPos
 	if typeof(hitPos) ~= "Vector3" or kitOf(target) ~= "Warrior" or not WarriorFX.useNew() then
+		return
+	end
+	if WarriorStorm.enabled() then
+		WarriorStorm.parry(target :: Model)
 		return
 	end
 	local parrier = pivotOf(target)
@@ -2198,6 +2251,16 @@ local guardHolds: { [Model]: Rune.Held } = setmetatable({}, { __mode = "k" }) ::
 local function onGuardState(character: Model)
 	local state = character:GetAttribute(CombatConfig.ActionStateAttribute)
 	local on = state == "Guarding" and kitOf(character) == "Warrior" and WarriorFX.useNew()
+	if WarriorStorm.enabled() and kitOf(character) == "Warrior" then
+		-- Warrior AAA: the Storm kit's guard; any old WN5 hold still up (Storm switched on live) is put down
+		local old = guardHolds[character]
+		if old then
+			guardHolds[character] = nil
+			old.stop()
+		end
+		WarriorStorm.guardState(character, state == "Guarding")
+		return
+	end
 	if Cfg.Rune.On then
 		-- WN5 (the pick): the red glow along the blade while he guards (no bubble)
 		local held = guardHolds[character]
@@ -2375,6 +2438,22 @@ function WarriorFX.start()
 	end
 	Players.PlayerAdded:Connect(watchGuard)
 	CharacterAnimator.onPhase(onPhase)
+	if WarriorStorm.enabled() then
+		WarriorStorm.start()
+		task.spawn(function() -- the idle blade crackle on every Warrior in range (pick 3A)
+			while true do
+				task.wait(0.5)
+				local list = {}
+				for _, player in Players:GetPlayers() do
+					local c = player.Character
+					if c and kitOf(c) == "Warrior" and WarriorFX.useNew() then
+						table.insert(list, c)
+					end
+				end
+				WarriorStorm.keepCharges(list)
+			end
+		end)
+	end
 	Net.getEvent("CombatEvent").OnClientEvent:Connect(function(kind: any, payload: any)
 		if type(payload) ~= "table" then
 			return

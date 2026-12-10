@@ -484,6 +484,7 @@ local function updateArcs(dt: number)
 			and (handle.Position - cameraPosition).Magnitude <= ArcSettings.MaxDistance
 			and handle.LocalTransparencyModifier < 0.5 -- your own sword, hidden in first person
 			and sword.model:GetAttribute("GearLook") == nil -- an Armory sword model replaces the look
+			and not WarriorFX.stormBlade(sword.owner) -- (the Storm kit's own crackle rides this blade, WarriorStorm)
 		local surge = now < sword.surgeUntil
 		local cf = handle.CFrame
 		for index, arc in sword.arcs do

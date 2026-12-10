@@ -20,6 +20,10 @@ local WarriorFXConfig = {
 	-- Warrior AAA Phase 6 (pick 9A): directional camera kicks (WarriorCamera) instead of noise shake, and the
 	-- Skyfall look-up beat. false = the old noise shake (rollback).
 	Kicks = true,
+	-- Warrior AAA Phase 8: the Stormforged kit (VFX/WarriorStorm + VFX/Storm, vfx-designer) and its sounds
+	-- (sfx-designer, StormAssets.Sounds) on the WAAA clip markers, in place of the WN rune / flipbook look and its
+	-- sounds. false = the previous look and sounds (rollback).
+	Storm = true,
 
 	-- Which actions WarriorFX owns when UseNew is on (by pattern), and their swing / impact recipes.
 	-- The combo's last step (ComboNext nil: hit 3, or hit 4 with the 4-hit pick) takes the Finisher ones.
@@ -304,6 +308,14 @@ local WarriorFXConfig = {
 			VFXHaze = { "Body", "Dark" }, -- (no purple: Orel 3.12 black + red + white)
 			VFXEmbers = { "Fury", "Core" },
 		} :: { [string]: { string } },
+		-- With Storm on (Orel 9.12 pick 1A: cyan + dark forged steel), the same emitters and the rest
+		-- light take the Storm kit's colours instead (start -> end of life). No red is left on the sword.
+		StormTints = {
+			VFXSparks = { Color3.fromRGB(170, 236, 255), Color3.fromRGB(80, 205, 255) },
+			VFXHaze = { Color3.fromRGB(40, 120, 180), Color3.fromRGB(20, 26, 34) },
+			VFXEmbers = { Color3.fromRGB(150, 225, 255), Color3.fromRGB(40, 170, 245) },
+		} :: { [string]: { Color3 } },
+		StormLightColor = Color3.fromRGB(80, 205, 255),
 	},
 
 	-- Swing recipes, at the strike. TrailColor nil = no blade trail (Battle Cry is a roar, not a cut).
