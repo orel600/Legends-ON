@@ -335,6 +335,54 @@
     1.5947
    ],
    "atlas": "C"
+  },
+  "WAR4_Gauntlet_L": {
+   "file": "WAR4_Gauntlet_L.fbx",
+   "bone": "LeftHand",
+   "tris": 1692,
+   "atlas": "D",
+   "Size": [
+    0.6782,
+    0.539,
+    0.6782
+   ],
+   "Position": [
+    -1.3839,
+    -0.2991,
+    -0.2605
+   ]
+  },
+  "WAR4_Helm": {
+   "file": "WAR4_Helm.fbx",
+   "bone": "Head",
+   "tris": 3454,
+   "atlas": "D",
+   "Size": [
+    0.978,
+    0.9744,
+    1.1141
+   ],
+   "Position": [
+    -0.0,
+    2.3485,
+    -0.0037
+   ]
+  },
+  "WAR4_Gauntlet_R": {
+   "file": "WAR4_Gauntlet_R.fbx",
+   "bone": "RightHand",
+   "tris": 1692,
+   "atlas": "D",
+   "Size": [
+    0.6782,
+    0.539,
+    0.6782
+   ],
+   "Position": [
+    1.3839,
+    -0.2991,
+    -0.2605
+   ]
   }
  }
 }

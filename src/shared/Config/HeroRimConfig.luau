@@ -25,9 +25,10 @@ local HeroRimConfig = {
 			{ Color = Color3.fromHex("FF1A2E"), Brightness = 2, Side = -1, LowDrop = true },
 		},
 		-- Warrior Benchmark A: cyan #4DE8FF (WarriorFXConfig Edge), stronger right, softer left
+		-- correction pass v4 (12-10): 3 / 1.6 washed the new steel armour cyan; lowered so the metal reads as steel
 		Warrior = {
-			{ Color = Color3.fromHex("4DE8FF"), Brightness = 3, Side = 1 },
-			{ Color = Color3.fromHex("4DE8FF"), Brightness = 1.6, Side = -1, LowDrop = true },
+			{ Color = Color3.fromHex("4DE8FF"), Brightness = 1.3, Side = 1 },
+			{ Color = Color3.fromHex("4DE8FF"), Brightness = 0.7, Side = -1, LowDrop = true },
 		},
 	} :: { [string]: { Rim } },
 	-- classes whose rims are part of the Benchmark look: only while workspace "BenchmarkLook" is on

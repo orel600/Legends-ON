@@ -105,10 +105,11 @@ local function tex(name: string, ramp: string?)
 	return Sprites.get("storm_" .. name, E, ramp)
 end
 
--- ------------------------------------------------------------------ layers (Orel's 7-layer spec)
--- L1 ground sigil + anticipation, L2 body (the clip; no effect), L3 primary blade sweep, L4 runes / accents, L5 impact +
--- shockwave + 3D debris, L6 audio (sfx-designer), L7 dissipation, light, camera, hit-stop. The kit attribute "Layer"
--- ("L3", ...) plays one layer alone (the layer grid); empty plays them all.
+-- ------------------------------------------------------------------ layers (by height: the depth of every move)
+-- ground (floor marks, cracks, spikes, dust, chips), body (round the hero's body: aura, speed lines, orbit blades),
+-- blade (on and along the sword: crackle, slash ribbons, helix), air (above / ahead / thrown: stars, sparks, shells,
+-- cones, the sky), light (point lights, the dark beat). The kit attribute "Layer" ("blade", ...) plays one layer
+-- alone (the layer grid); empty plays them all. Move sheets: creative-work/warrior-aaa/vfx2/move_sheets.md.
 local kitFolder = script.Parent
 function Storm.on(layer: string): boolean
 	local only = kitFolder:GetAttribute("Layer")
@@ -226,7 +227,7 @@ end
 
 -- ------------------------------------------------------------------ light: small cool pools
 function Storm.light(pos: Vector3, o)
-	if not on((o and o.layer) or "L7") then
+	if not on((o and o.layer) or "light") then
 		return nil
 	end
 	o = o or {}
@@ -249,7 +250,7 @@ end
 -- the dark steel twin (wide, faint), the cyan body, the ice-white hairline core; the head draws out in 2-3 frames, the
 -- tail chases it, a needle taper at both ends (transparency). o.width (studs), o.life, o.bright.
 function Storm.streak(p0: Vector3, p1: Vector3, o)
-	if not on((o and o.layer) or "L3") then
+	if not on((o and o.layer) or "blade") then
 		return nil
 	end
 	o = o or {}
@@ -315,7 +316,7 @@ end
 -- crackling cyan forks running along the blade (pick 3A): forks re-rolled on twos (lifetimes 2-4 frames), a few
 -- sparks shed off the edge. Returns a handle: h:set(k) (0..1 intensity), h:stop().
 function Storm.crackle(blade: BasePart, o)
-	if not on("L4") then
+	if not on("blade") then
 		return { set = function() end, stop = function() end }
 	end
 	o = o or {}
@@ -375,9 +376,9 @@ function Storm.crackle(blade: BasePart, o)
 			return true
 		end
 		p.CFrame = blade.CFrame
-		local flick = (0.7 + 0.3 * math.noise(t * 17, 0.3)) * (if on("L4") then 1 else 0)
+		local flick = (0.7 + 0.3 * math.noise(t * 17, 0.3)) * (if on("blade") then 1 else 0)
 		forks.Rate = 46 * k * flick
-		arcs.Rate = 14 * k * (if on("L4") then 1 else 0)
+		arcs.Rate = 14 * k * (if on("blade") then 1 else 0)
 		sparks.Rate = 22 * k * flick
 		glow.Brightness = 1.4 * k * flick
 	end, function()
@@ -398,8 +399,8 @@ function Storm.crackle(blade: BasePart, o)
 end
 
 -- L1 anticipation: forks pulled in from a sphere into a point (the blade tip) over `dur`, the last ones fastest
-function Storm.gather(follow: () -> CFrame, dur: number, r: number?, k: number?)
-	if not on("L1") then
+function Storm.gather(follow: () -> CFrame, dur: number, r: number?, k: number?, layer: string?)
+	if not on(layer or "air") then
 		return nil
 	end
 	r = r or 7
@@ -480,7 +481,7 @@ function Storm.bakeMeshes()
 end
 
 function Storm.crescent(cf: CFrame, radius: number, o)
-	if not on("L3") then
+	if not on((o and o.layer) or "blade") then
 		return nil
 	end
 	o = o or {}
@@ -500,10 +501,13 @@ function Storm.crescent(cf: CFrame, radius: number, o)
 				base = base * CFrame.Angles(math.pi, 0, 0)
 			end -- mirrored about its middle: sweeps the other way
 			local sc = radius * (0.92 + 0.12 * k)
-			pl:frame(x, base * CFrame.new((Storm.off.crescent or Vector3.zero) * sc), sc, 1)
+			pl:frame(x, base * CFrame.new((Storm.off.crescent or Vector3.zero) * sc), sc, o.k or 1)
 		end, function()
 			pl:free()
 		end)
+	end
+	if o.meshOnly then
+		return nil
 	end
 	-- the painted stroke over it, facing the camera and turned to the swing's roll (born white), and its dark steel
 	-- twin a little bigger behind it (the ink edge)
@@ -541,7 +545,7 @@ end
 -- a rune ring that writes itself (snaps in turning a little, overshoots, settles), glows from its lines only and cools
 -- to steel. o.big: the reference's huge sigil (rings + heptagram + rune band) with an outer dial; else the small dial.
 function Storm.rune(pos: Vector3, r: number, o)
-	if not on((o and o.layer) or "L4") then
+	if not on((o and o.layer) or "ground") then
 		return nil
 	end
 	o = o or {}
@@ -559,7 +563,7 @@ function Storm.rune(pos: Vector3, r: number, o)
 		rotSpeed = nr(o.spin or 40),
 		transparency = seq({ { 0, 0.5 }, { 0.05, 0 }, { 0.55, 0.15 }, { 1, 1 } }),
 	}, life + 0.5)
-	if o.big then
+	if o.big and o.dial ~= false then
 		-- the outer dial turning the other way, wider, written a beat later
 		task.delay(0.05, function()
 			flat(at + v(0, 0.02, 0), 1, {
@@ -578,7 +582,7 @@ function Storm.rune(pos: Vector3, r: number, o)
 		flat(at - v(0, 0.02, 0), 1, {
 			sprite = "crackle",
 			lifetime = nr(life * 0.7),
-			size = snapSize(r * 2.4, 0.1),
+			size = snapSize(r * (o.crackle or 2.4), 0.1),
 			color = MARK,
 			emit = 1,
 			bright = 1.8,
@@ -596,7 +600,7 @@ end
 -- the contact: a pale core star for 2-4 frames (never a screen flash), a thin ray star (uneven spikes), 2 thin broken
 -- shock rings at uneven times, spark streaks along their velocity, a few forks. o.big: the finisher / ability size.
 function Storm.impact(pos: Vector3, r: number, o)
-	if not on("L5") then
+	if not on("air") then
 		return nil
 	end
 	o = o or {}
@@ -629,7 +633,7 @@ function Storm.impact(pos: Vector3, r: number, o)
 		local dirv = (CFrame.Angles(0, yaw, 0) * CFrame.Angles(pitch, 0, 0)).LookVector
 		local len = r * rng:NextNumber(1.1, if big then 3.4 else 2.1)
 		Storm.streak(pos, pos + dirv * len, {
-			layer = "L5",
+			layer = "air",
 			width = if big then 0.16 else 0.09,
 			color = Storm.BLUE,
 			life = if big then 0.22 else 0.14,
@@ -696,7 +700,7 @@ end
 
 -- the ground answers: a flat shockwave, cracks that glow cyan and cool dark, dust kicked out low
 function Storm.ground(pos: Vector3, r: number, o)
-	if not on("L5") then
+	if not on("ground") then
 		return nil
 	end
 	o = o or {}
@@ -755,7 +759,7 @@ end
 -- ------------------------------------------------------------------ L5 3D debris: stone / steel chips
 -- the Blender chips thrown up and out in closed-form arcs, tumbling, landing, lying a moment, sinking away
 function Storm.chips(pos: Vector3, n: number, power: number, forward: Vector3?)
-	if not on("L5") then
+	if not on("ground") then
 		return nil
 	end
 	for i = 1, n do
@@ -815,7 +819,7 @@ function Storm.field(
 	launch: number,
 	height: number?
 )
-	if not on("L3") then
+	if not on("air") then
 		return nil
 	end
 	height = height or 4.2
@@ -891,13 +895,14 @@ end
 
 -- ------------------------------------------------------------------ standing rings (Battle Cry)
 -- thin rings of light lying level round the hero, rising and widening (VelocityPerpendicular with velocity up)
-function Storm.risingRings(pos: Vector3, r: number, count: number)
-	if not on("L5") then
+function Storm.risingRings(pos: Vector3, r: number, count: number, o)
+	if not on("air") then
 		return nil
 	end
+	local faint = (o and o.faint) or 0
 	for i = 1, count do
 		task.delay((i - 1) * 0.09, function()
-			puff(CFrame.new(pos + v(0, 0.3, 0)), 1, {
+			puff(CFrame.new(pos + v(0, (o and o.y) or 0.3, 0)), 1, {
 				sprite = "halo",
 				speed = nr(9 + i * 2),
 				drag = 3,
@@ -908,7 +913,7 @@ function Storm.risingRings(pos: Vector3, r: number, count: number)
 				emit = 1,
 				bright = 2.2,
 				rotSpeed = nr(0),
-				transparency = seq({ { 0, 0.1 }, { 0.6, 0.35 }, { 1, 1 } }),
+				transparency = seq({ { 0, 0.1 + 0.9 * faint }, { 0.6, 0.35 + 0.65 * faint }, { 1, 1 } }),
 			}, 1)
 		end)
 	end
@@ -916,7 +921,7 @@ end
 
 -- forks crawling up a body (the roar charging the armour): along a column from the feet to the head
 function Storm.bodyForks(root: BasePart, dur: number, h: number)
-	if not on("L1") then
+	if not on("body") then
 		return nil
 	end
 	local p = Instance.new("Part")
@@ -949,7 +954,7 @@ end
 -- ------------------------------------------------------------------ the sky-fall (Skyfall, pick 6A)
 -- a thin cue pillar of light on the target
 function Storm.pillar(pos: Vector3, h: number, life: number)
-	if not on("L1") then
+	if not on("air") then
 		return nil
 	end
 	local p0 = holder(CFrame.new(pos), life + 0.2)
@@ -982,7 +987,7 @@ end
 
 -- the world dims (this client): the dark beat before the biggest hit; eased back slowly after `life`
 function Storm.dim(inTime: number, life: number, outTime: number?)
-	if not on("L7") then
+	if not on("light") then
 		return nil
 	end
 	local Lighting = game:GetService("Lighting")
@@ -1010,7 +1015,7 @@ end
 
 -- the sky ring tearing open high over the target: a big level ring written in, god rays falling from it
 function Storm.skyRing(pos: Vector3, r: number, life: number)
-	if not on("L4") then
+	if not on("air") then
 		return nil
 	end
 	flat(pos, 1, {
@@ -1038,7 +1043,7 @@ end
 -- the giant sword of light (Blender, the Greatsword's silhouette) falls from `from` to `to` over `dur`, accelerating,
 -- streaks shed behind it. Returns the part (gone on landing: Storm.shatter takes over).
 function Storm.lightSword(from: Vector3, to: Vector3, dur: number, scale: number)
-	if not on("L3") then
+	if not on("air") then
 		return nil
 	end
 	local tpl = Mesh.template("lightsword", nil, "storm_lightsword")
@@ -1086,7 +1091,7 @@ end
 
 -- the sword shatters on the ground into the Blender glass shards (they fly, spin, cool and fall)
 function Storm.shatter(pos: Vector3, scale: number)
-	if not on("L5") then
+	if not on("air") then
 		return nil
 	end
 	for i = 1, 6 do
@@ -1116,7 +1121,7 @@ end
 
 -- the cooling: blue motes rising off the mark, a little crackle dying out
 function Storm.cool(pos: Vector3, r: number, life: number)
-	if not on("L7") then
+	if not on("air") then
 		return nil
 	end
 	local p = holder(CFrame.new(pos + v(0, 0.4, 0)), life + 1.5, v(r * 2, 0.4, r * 2))
@@ -1149,6 +1154,667 @@ function Storm.cool(pos: Vector3, r: number, life: number)
 	end, function()
 		motes.Rate, forks.Rate = 0, 0
 	end)
+end
+
+-- ================================================================== correction pass: one identity per move
+-- (vfx2/move_sheets.md) Every shape below is a thin line with dark space round it, drawn at its own height.
+
+-- the colour of a stroke over its life x (0..1): born ice-white, crackles cyan, cools blue, dies dark steel
+local function coolColor(x: number): Color3
+	if x < 0.08 then
+		return rgb(205, 244, 255):Lerp(rgb(90, 212, 255), x / 0.08)
+	elseif x < 0.45 then
+		return rgb(90, 212, 255):Lerp(rgb(40, 150, 232), (x - 0.08) / 0.37)
+	elseif x < 0.8 then
+		return rgb(40, 150, 232):Lerp(rgb(26, 62, 92), (x - 0.45) / 0.35)
+	end
+	return rgb(26, 62, 92):Lerp(rgb(16, 22, 30), math.clamp((x - 0.8) / 0.2, 0, 1))
+end
+Storm.coolColor = coolColor
+
+local EDGE = rgb(14, 20, 28)
+
+-- a CFrame at p whose X axis (an Attachment's Axis, along which a Beam's curve handle points) is the tangent t
+local function axisFrame(p: Vector3, t: Vector3): CFrame
+	local x = if t.Magnitude > 1e-5 then t.Unit else Vector3.xAxis
+	local ref = if math.abs(x.Y) > 0.9 then Vector3.zAxis else Vector3.yAxis
+	local y = (ref - x * ref:Dot(x)).Unit
+	return CFrame.fromMatrix(p, x, y)
+end
+
+-- ------------------------------------------------------------------ the ribbon: a smooth tapered curve of light
+-- A chain of cubic-Bezier Beams through any path (never a per-frame trail): o.path(s, t) -> the point at s (0 = the
+-- tail end, 1 = the head) at age t; o.window(t, x) -> (tail, head) in s, the part drawn now (x = t / life); o.profile
+-- (u) -> the width along the drawn part (default: a needle at both ends, thickest behind the head). Layers: the dark
+-- steel ink twin (o.ink ~= false), an optional wide painted smear (o.smear = its width factor), the body (o.color
+-- (t, x), default coolColor), the ice-white hairline core (o.core ~= false, fades by mid-life). o.width studs,
+-- o.grow(t, x) scales it, o.fade(t, x) overall opacity, o.bright, o.segs, o.layer (default "blade").
+function Storm.ribbon(o)
+	if not on(o.layer or "blade") then
+		return nil
+	end
+	local segs = o.segs or 6
+	local life = o.life or 0.3
+	local W = o.width or 0.3
+	local bright = o.bright or 3.5
+	local base = Fx.anchor(CFrame.new(), "StormRibbon")
+	local atts = {}
+	for i = 1, segs + 1 do
+		local a = Instance.new("Attachment")
+		a.Parent = base
+		atts[i] = a
+	end
+	local specs = {}
+	if o.ink ~= false then
+		table.insert(specs, { w = o.inkW or 2.3, kind = "ink", z = -0.2 })
+	end
+	if o.smear then
+		table.insert(specs, { w = o.smear, kind = "smear", z = -0.1 })
+	end
+	table.insert(specs, { w = 1, kind = "body", z = 0 })
+	if o.core ~= false then
+		table.insert(specs, { w = 0.3, kind = "core", z = 0.3 })
+	end
+	local trail = if o.smear then tex("trail_a") else nil
+	for _, sp in specs do
+		sp.beams = {}
+		for i = 1, segs do
+			local b = Instance.new("Beam")
+			b.Attachment0, b.Attachment1 = atts[i], atts[i + 1]
+			b.FaceCamera = true
+			b.Segments = o.beamSegs or 8
+			b.LightInfluence = 0
+			b.ZOffset = sp.z
+			b.Transparency = NumberSequence.new(1)
+			if sp.kind == "smear" and trail then
+				b.TextureContent = trail
+				b.TextureMode = Enum.TextureMode.Stretch
+			end
+			if sp.kind == "ink" then
+				b.Color = ColorSequence.new(o.edge or EDGE)
+				b.LightEmission, b.Brightness = 0, 1
+			elseif sp.kind == "core" then
+				b.Color = ColorSequence.new(Storm.ICE)
+				b.LightEmission, b.Brightness = 1, bright * 1.3
+			end
+			b.Parent = base
+			sp.beams[i] = b
+		end
+	end
+	local profile = o.profile or function(u)
+		return math.sin(math.pi * math.clamp(u, 0, 1) ^ 1.35) ^ 0.75
+	end
+	local pts, ws = {}, {}
+	local hidden = false
+	run(life, function(t)
+		local x = math.clamp(t / life, 0, 1)
+		local tail, head = o.window(t, x)
+		local span = head - tail
+		local alpha = if o.fade then o.fade(t, x) else 1
+		if span < 1e-3 or alpha <= 0.01 then
+			if not hidden then
+				for _, sp in specs do
+					for _, b in sp.beams do
+						b.Transparency = NumberSequence.new(1)
+					end
+				end
+				hidden = true
+			end
+			return
+		end
+		hidden = false
+		local ds = span / segs
+		local e = math.max(ds * 0.2, 1e-4)
+		for i = 0, segs do
+			local s = tail + ds * i
+			local p = o.path(s, t)
+			pts[i + 1] = p
+			atts[i + 1].WorldCFrame = axisFrame(p, o.path(s + e, t) - o.path(s - e, t))
+			ws[i + 1] = profile(i / segs)
+		end
+		local width = W * (if o.grow then o.grow(t, x) else 1)
+		local col = if o.color then o.color(t, x) else coolColor(x)
+		local emit = math.clamp(1.15 - x * 1.1, 0, 1)
+		local cs = ColorSequence.new(col)
+		for _, sp in specs do
+			local a = alpha
+			if sp.kind == "ink" then
+				a *= 0.55
+			elseif sp.kind == "smear" then
+				a *= 0.4 * (1 - x)
+			elseif sp.kind == "core" then
+				a *= math.clamp(1 - x / 0.6, 0, 1)
+			end
+			for i, b in sp.beams do
+				local h = (pts[i + 1] - pts[i]).Magnitude / 3
+				b.CurveSize0, b.CurveSize1 = h, h
+				b.Width0 = math.max(ws[i] * width * sp.w, 0.005)
+				b.Width1 = math.max(ws[i + 1] * width * sp.w, 0.005)
+				local t0 = 1 - a * math.clamp(ws[i] * 4, 0, 1)
+				local t1 = 1 - a * math.clamp(ws[i + 1] * 4, 0, 1)
+				b.Transparency = NumberSequence.new(t0, t1)
+				if sp.kind == "body" or sp.kind == "smear" then
+					b.Color = cs
+					b.LightEmission = emit * (if sp.kind == "smear" then 0.5 else 1)
+					b.Brightness = bright * (1 - 0.5 * x)
+				end
+			end
+		end
+	end, function()
+		base:Destroy()
+	end)
+	return base
+end
+
+-- a point on a circle of radius r in cf's XZ plane at angle th (0 = cf.RightVector, 90 deg = cf.LookVector)
+local function onCircle(cf: CFrame, r: number, th: number): Vector3
+	return (cf * CFrame.new(math.cos(th) * r, 0, -math.sin(th) * r)).Position
+end
+Storm.onCircle = onCircle
+
+-- ------------------------------------------------------------------ the slash: a crescent along the blade's path
+-- cf: the swing plane (its XZ plane; the arc's centre at cf.Position), r studs, from / to degrees (the head travels
+-- from -> to). The head draws in o.draw seconds (outExpo), the tail chases from o.hold of the life. A few sparks peel
+-- off the head along the swing. Returns the arc's point function (0..1).
+function Storm.slash(cf: CFrame, r: number, from: number, to: number, o)
+	o = o or {}
+	local a0, a1 = math.rad(from), math.rad(to)
+	local life = o.life or 0.24
+	local draw = o.draw or 0.07
+	local hold = o.hold or 0.35
+	local function at(s: number): Vector3
+		return onCircle(cf, r * (1 + (o.flare or 0) * s), a0 + (a1 - a0) * s)
+	end
+	Storm.ribbon({
+		layer = o.layer or "blade",
+		life = life,
+		width = o.width or 0.5,
+		bright = o.bright or 4,
+		segs = o.segs or 7,
+		smear = o.smear,
+		path = function(s)
+			return at(s)
+		end,
+		window = function(t, x)
+			local head = outExpo(math.min(t / draw, 1))
+			local tail = math.clamp((x - hold) / (1 - hold), 0, 1) ^ 1.4
+			return tail * head, head
+		end,
+		grow = function(_, x)
+			return 1 - 0.35 * x
+		end,
+	})
+	if (o.sparks or 4) > 0 and on(o.layer or "blade") then
+		task.delay(draw * 0.7, function()
+			local p = at(0.85)
+			local tn = (at(0.95) - at(0.75))
+			puff(CFrame.lookAt(p, p + tn), o.sparks or 4, {
+				sprite = "spark_streaks",
+				dir = Enum.NormalId.Front,
+				speed = nr(24, 46),
+				drag = 5,
+				spread = Vector2.new(18, 18),
+				accel = v(0, -30, 0),
+				lifetime = nr(0.1, 0.22),
+				orient = Enum.ParticleOrientation.VelocityParallel,
+				size = seq({ { 0, 0.8 }, { 1, 0.15 } }),
+				color = ARC,
+				emit = 1,
+				bright = 3.5,
+				rotation = nr(0),
+				rotSpeed = nr(0),
+			}, 0.8)
+		end)
+	end
+	return at
+end
+
+-- ------------------------------------------------------------------ the contact star (tiny, 2-4 frames)
+function Storm.star(pos: Vector3, size: number, o)
+	o = o or {}
+	if not on(o.layer or "air") then
+		return nil
+	end
+	puff(CFrame.new(pos), 1, {
+		sprite = "hitspark_sheet",
+		random = false,
+		lifetime = nr(0.045),
+		size = snapSize(size * 0.8, 0.3),
+		color = WHITE,
+		emit = 1,
+		bright = 4,
+		z = 3,
+	}, 0.6)
+	puff(CFrame.new(pos), 1, {
+		sprite = "impact_stars",
+		lifetime = nr(o.life or 0.06),
+		size = snapSize(size * 1.6, 0.25),
+		color = ARC,
+		emit = 1,
+		bright = 3.6,
+		z = 3,
+		rotation = nr(-12, 12),
+		rotSpeed = nr(0),
+	}, 0.6)
+	Storm.light(pos, { peak = 1.6 + size, range = 4 + size * 3, hold = 0.03, fall = 0.22 })
+end
+
+-- a fan of spark streaks along dir (spread: the fan's width / thickness in degrees), cooling as they fly
+function Storm.fan(pos: Vector3, dir: Vector3, n: number, o)
+	o = o or {}
+	if not on(o.layer or "air") then
+		return nil
+	end
+	local up = o.up or Vector3.yAxis
+	puff(CFrame.lookAt(pos, pos + dir, up), n, {
+		sprite = "spark_streaks",
+		dir = Enum.NormalId.Front,
+		speed = nr(o.speed0 or 26, o.speed1 or 62),
+		drag = 5,
+		spread = o.spread or Vector2.new(34, 10),
+		accel = v(0, -45, 0),
+		lifetime = nr(0.14, o.life or 0.32),
+		orient = Enum.ParticleOrientation.VelocityParallel,
+		size = seq({ { 0, o.size or 1 }, { 1, 0.2 } }),
+		color = ARC,
+		emit = 1,
+		bright = o.bright or 3.6,
+		rotation = nr(0),
+		rotSpeed = nr(0),
+	}, 1)
+end
+
+-- ------------------------------------------------------------------ the crack line (ground)
+-- A jagged Neon hairline over a dark steel slit, running out from p0 along dir for len studs in o.run seconds,
+-- cooling white -> cyan -> steel; o.branches forks a couple of short side cracks. Lies on the floor.
+local function flatPart(size: Vector3, cf: CFrame, neon: boolean, color: Color3): Part
+	local p = Instance.new("Part")
+	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+	p.Material = if neon then Enum.Material.Neon else Enum.Material.SmoothPlastic
+	p.Color = color
+	p.Size = size
+	p.CFrame = cf
+	p.Transparency = 1
+	p.Parent = Fx.folder()
+	return p
+end
+
+function Storm.crack(p0: Vector3, dir: Vector3, len: number, o)
+	o = o or {}
+	dir = v(dir.X, 0, dir.Z)
+	dir = if dir.Magnitude > 1e-3 then dir.Unit else v(0, 0, -1)
+	local side = dir:Cross(Vector3.yAxis)
+	local n = o.n or 7
+	local y = Fx.floorY(p0) + 0.04
+	local pts = { v(p0.X, y, p0.Z) }
+	for j = 1, n do
+		local q = p0 + dir * len * (j / n) + side * rng:NextNumber(-0.5, 0.5) * (len / n) * (if j == n then 0.3 else 1)
+		pts[j + 1] = v(q.X, y, q.Z)
+	end
+	if not on(o.layer or "ground") then
+		return pts
+	end
+	local life = o.life or 1.6
+	local runT = o.run or 0.08
+	local W = o.width or 0.22
+	local segs = {}
+	for j = 1, n do
+		local a, b = pts[j], pts[j + 1]
+		local L = (b - a).Magnitude
+		local w = W * (1 - 0.7 * (j - 1) / n)
+		local cf = CFrame.lookAt((a + b) / 2, b)
+		segs[j] = {
+			glow = flatPart(v(w, 0.04, L + w * 0.6), cf, true, Storm.ICE),
+			slit = flatPart(v(w * 3, 0.02, L + w), cf - v(0, 0.012, 0), false, EDGE),
+			at = (o.delay or 0) + runT * (j - 1) / n,
+		}
+	end
+	run(life, function(t)
+		for _, sg in segs do
+			local tt = t - sg.at
+			if tt < 0 then
+				continue
+			end
+			local x = math.clamp(tt / 0.6, 0, 1)
+			local gone = math.clamp((tt - 0.6) / math.max(life - 0.6 - sg.at, 0.1), 0, 1)
+			sg.glow.Color = coolColor(x)
+			sg.glow.Transparency = math.min(1, 0.05 + 0.35 * x + 0.6 * gone)
+			sg.slit.Transparency = math.min(1, 0.3 + 0.7 * gone)
+		end
+	end, function()
+		for _, sg in segs do
+			sg.glow:Destroy()
+			sg.slit:Destroy()
+		end
+	end)
+	if o.branches ~= false and n >= 4 then
+		for _ = 1, o.branches or 2 do
+			local j = rng:NextInteger(2, n - 1)
+			local turn = rng:NextNumber(0.55, 0.95) * (if rng:NextNumber() < 0.5 then -1 else 1)
+			local bdir = (CFrame.Angles(0, turn, 0) * CFrame.new(Vector3.zero, dir)).LookVector
+			Storm.crack(pts[j], bdir, len * rng:NextNumber(0.22, 0.35), {
+				n = 3,
+				width = W * 0.55,
+				branches = false,
+				life = life,
+				run = runT * 0.6,
+				delay = (o.delay or 0) + runT * (j - 1) / n,
+				layer = o.layer,
+			})
+		end
+	end
+	return pts
+end
+
+-- ------------------------------------------------------------------ shard spikes (ground): thin, vertical, short
+-- The Blender shards stood up thin at the given floor points, staggered: snap up with an overshoot, hold, sink.
+local function longAxisUp(size: Vector3): CFrame
+	if size.Y >= size.X and size.Y >= size.Z then
+		return CFrame.identity
+	elseif size.X >= size.Z then
+		return CFrame.Angles(0, 0, math.pi / 2)
+	end
+	return CFrame.Angles(math.pi / 2, 0, 0)
+end
+
+function Storm.spikes(points: { Vector3 }, o)
+	o = o or {}
+	if not on(o.layer or "ground") then
+		return nil
+	end
+	for i, p in points do
+		local delay = (o.delay or 0) + (i - 1) * (o.step or 0.015)
+		task.delay(delay, function()
+			local k = rng:NextInteger(1, 6)
+			local tpl = Mesh.template("shard" .. k, nil, "storm_shard" .. k)
+			local part, rest
+			if tpl then
+				part = tpl:Clone()
+				rest = tpl.Size
+			else
+				part = Instance.new("Part")
+				part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch = true, false, false, false
+				rest = v(0.3, 1, 0.24)
+			end
+			part.Material = Enum.Material.Neon
+			part.CastShadow = false
+			part.Parent = Fx.folder()
+			local up = longAxisUp(rest)
+			local long = math.max(rest.X, rest.Y, rest.Z)
+			local h = rng:NextNumber(o.h0 or 0.9, o.h1 or 2)
+			local thin = (o.thin or 0.32) / math.max(math.min(rest.X, rest.Y, rest.Z) * 2, 0.05)
+			local tilt = CFrame.Angles(rng:NextNumber(-0.3, 0.3), rng:NextNumber(0, TAU), rng:NextNumber(-0.3, 0.3))
+			local floor = v(p.X, Fx.floorY(p), p.Z)
+			local life = o.life or 0.8
+			run(life, function(t)
+				local grow = if t < 0.05
+					then outExpo(t / 0.05) * 1.15
+					elseif t < 0.12 then 1.15 - 0.15 * (t - 0.05) / 0.07
+					else 1
+				local sink = math.clamp((t - life * 0.45) / (life * 0.5), 0, 1)
+				local hh = h * math.max(grow, 0.02)
+				local s = hh / long
+				local sz = rest * v(s, s, s)
+				-- thin across, tall along the long axis
+				sz = v(
+					if rest.X == long then sz.X else rest.X * thin,
+					if rest.Y == long then sz.Y else rest.Y * thin,
+					if rest.Z == long then sz.Z else rest.Z * thin
+				)
+				part.Size = sz
+				part.CFrame = CFrame.new(floor) * tilt * CFrame.new(0, hh * 0.5 - 0.15 - hh * sink, 0) * up
+				part.Color = coolColor(math.clamp(t / life, 0, 1) * 0.9)
+				part.Transparency = 0.1 + 0.55 * sink
+			end, function()
+				part:Destroy()
+			end)
+		end)
+	end
+end
+
+-- ------------------------------------------------------------------ the dust ring (ground): low, hugging the floor
+function Storm.dustRing(pos: Vector3, r0: number, r1: number, o)
+	o = o or {}
+	if not on(o.layer or "ground") then
+		return nil
+	end
+	local life = o.life or 0.6
+	local at = v(pos.X, Fx.floorY(pos) + 0.15, pos.Z)
+	flat(at, 1, {
+		sprite = "dust_ring",
+		ramp = "smoke",
+		lifetime = nr(life),
+		size = seq({ { 0, r0 * 2 }, { 0.25, r1 * 2 * 0.82 }, { 1, r1 * 2 } }),
+		color = cseq({ { 0, rgb(118, 130, 144) }, { 1, rgb(46, 52, 60) } }),
+		transparency = seq({ { 0, 0.3 + (o.faint or 0) }, { 0.35, 0.45 + (o.faint or 0) }, { 1, 1 } }),
+		rotSpeed = nr(o.spin or 25),
+	}, life + 0.5)
+	if (o.puffs or 0) > 0 then
+		puff(CFrame.new(at + v(0, 0.15, 0)) * CFrame.Angles(0, 0, math.pi / 2), o.puffs, {
+			sprite = "dust_burst_sheet",
+			ramp = "smoke",
+			speed = nr(r1 * 2, r1 * 3.5),
+			drag = 5,
+			spread = Vector2.new(8, 180),
+			accel = v(0, -3, 0),
+			lifetime = nr(0.35, 0.55),
+			size = seq({ { 0, r0 * 0.5 }, { 1, r0 * 1.1 } }),
+			color = cseq({ { 0, rgb(80, 90, 102) }, { 1, rgb(34, 38, 44) } }),
+			transparency = seq({ { 0, 0.55 }, { 0.3, 0.6 }, { 1, 1 } }),
+			z = -1,
+		}, 1)
+	end
+end
+
+-- a faint small scorch (ground): the crater sprite, dark, a short while
+function Storm.scorch(pos: Vector3, r: number, life: number)
+	if not on("ground") then
+		return nil
+	end
+	flat(v(pos.X, Fx.floorY(pos) + 0.05, pos.Z), 1, {
+		sprite = "crater",
+		ramp = "smoke",
+		lifetime = nr(life),
+		size = snapSize(r * 2, 0.08),
+		color = INK,
+		transparency = seq({ { 0, 0.45 }, { 0.8, 0.55 }, { 1, 1 } }),
+		rotSpeed = nr(0),
+	}, life + 0.5)
+end
+
+-- ------------------------------------------------------------------ thin closed rings (B's shells, X's cone mouth)
+-- a ring in cf's XZ plane growing r0 -> r1 (and rising o.rise along cf.UpVector), its width swelling and thinning
+-- like a brush stroke (never a flat hoop)
+function Storm.ring(cf: CFrame, r0: number, r1: number, o)
+	o = o or {}
+	local life = o.life or 0.4
+	local ph = rng:NextNumber(0, TAU)
+	local lumps = o.lumps or 1.5
+	return Storm.ribbon({
+		layer = o.layer or "air",
+		life = life,
+		width = o.width or 0.14,
+		bright = o.bright or 3,
+		segs = o.segs or 10,
+		ink = o.ink,
+		core = o.core,
+		path = function(s, t)
+			local x = math.clamp(t / life, 0, 1)
+			local k = outCubic(x)
+			local R = r0 + (r1 - r0) * k
+			return onCircle(cf * CFrame.new(0, (o.rise or 0) * k, 0), R, s * TAU + (o.spin or 0) * t)
+		end,
+		window = function()
+			return 0, 1
+		end,
+		profile = function(u)
+			return 0.25 + 0.75 * math.abs(math.sin(u * TAU * lumps * 0.5 + ph))
+		end,
+		fade = function(_, x)
+			return (1 - x) ^ 1.3
+		end,
+		grow = function(_, x)
+			return 1 - 0.5 * x
+		end,
+	})
+end
+
+-- ------------------------------------------------------------------ orbit blades and spirals (V's blade field)
+-- one thin crescent blade orbiting `centre` at radius o.r and height o.h, o.arc degrees long, o.speed deg/s,
+-- drifting outward (o.out) and rising (o.rise) as it lives; its head draws in, its tail eats it from the back
+function Storm.orbit(centre: Vector3, o)
+	local life = o.life or 0.5
+	local arc = math.rad(o.arc or 75)
+	local sp = math.rad(o.speed or 900)
+	local dir = o.dir or 1
+	local wob = o.wobble or 0.25
+	return Storm.ribbon({
+		layer = o.layer or "body",
+		life = life,
+		width = o.width or 0.32,
+		bright = o.bright or 3.6,
+		segs = o.segs or 5,
+		path = function(s, t)
+			local x = math.clamp(t / life, 0, 1)
+			local R = o.r * (1 + ((o.out or 1.25) - 1) * outCubic(x))
+			local th = (o.phase or 0) + dir * (sp * t + arc * (s - 1))
+			local y = o.h + (o.rise or 0) * x + wob * math.sin(th + (o.phase or 0))
+			return centre + v(math.cos(th) * R, y, math.sin(th) * R)
+		end,
+		window = function(t, x)
+			return math.clamp((x - 0.5) / 0.5, 0, 1) ^ 1.3, outExpo(math.min(t / 0.05, 1))
+		end,
+	})
+end
+
+-- a spiral streak climbing round `centre` from h0 to h1, radius r0 -> r1, o.turns turns; the head climbs in o.draw
+function Storm.spiral(centre: Vector3, o)
+	local life = o.life or 0.45
+	local draw = o.draw or 0.16
+	local turns = o.turns or 1.2
+	local dir = o.dir or 1
+	local ph = o.phase or rng:NextNumber(0, TAU)
+	return Storm.ribbon({
+		layer = o.layer or "air",
+		life = life,
+		width = o.width or 0.18,
+		bright = o.bright or 3.2,
+		segs = o.segs or 8,
+		path = function(s, t)
+			local th = ph + dir * (s * turns * TAU + (o.spin or 6) * t)
+			local R = o.r0 + (o.r1 - o.r0) * s
+			return centre + v(math.cos(th) * R, o.h0 + (o.h1 - o.h0) * s, math.sin(th) * R)
+		end,
+		window = function(t, x)
+			return math.clamp((x - 0.4) / 0.6, 0, 1) ^ 1.2, outCubic(math.min(t / draw, 1))
+		end,
+	})
+end
+
+-- ------------------------------------------------------------------ the helix on the blade (C's charge)
+-- one helix of light crawling hilt -> tip round the live blade (ends() -> hilt, tip, read every frame)
+function Storm.helix(ends: () -> (Vector3, Vector3), o)
+	o = o or {}
+	local life = o.life or 0.26
+	local draw = o.draw or 0.18
+	local turns = o.turns or 2.5
+	local ph = o.phase or rng:NextNumber(0, TAU)
+	local hilt, tip = ends()
+	return Storm.ribbon({
+		layer = o.layer or "blade",
+		life = life,
+		width = o.width or 0.09,
+		bright = o.bright or 3.6,
+		segs = o.segs or 7,
+		inkW = 1.8,
+		color = function(_, x)
+			return coolColor(x * 0.5)
+		end,
+		path = function(s, t)
+			if t > 0 then
+				hilt, tip = ends()
+			end
+			local axis = tip - hilt
+			local a = axis.Unit
+			local ref = if math.abs(a.Y) > 0.9 then Vector3.xAxis else Vector3.yAxis
+			local u = a:Cross(ref).Unit
+			local w = a:Cross(u)
+			local th = ph + s * turns * TAU
+			local R = (o.r or 0.38) * (1 - 0.45 * s)
+			return hilt + axis * (0.08 + 0.92 * s) + (u * math.cos(th) + w * math.sin(th)) * R
+		end,
+		window = function(t, x)
+			local head = outCubic(math.min(t / draw, 1))
+			return math.max(head - 0.45, 0) + 0.45 * math.clamp((x - 0.6) / 0.4, 0, 1), head
+		end,
+	})
+end
+
+-- ------------------------------------------------------------------ a vertical column of light (G's impact pillar)
+function Storm.column(pos: Vector3, h: number, life: number, w: number, o)
+	o = o or {}
+	if not on(o.layer or "air") then
+		return nil
+	end
+	local p0 = holder(CFrame.new(pos), life + 0.2)
+	local a0 = Instance.new("Attachment")
+	a0.Parent = p0
+	local a1 = Instance.new("Attachment")
+	a1.Position = v(0, h, 0)
+	a1.Parent = p0
+	local beams = {}
+	for _, s in { { k = 1, tex = true, bright = 3, z = 0 }, { k = 0.18, tex = false, bright = 5, z = 0.2 } } do
+		local b = Instance.new("Beam")
+		b.Attachment0, b.Attachment1 = a0, a1
+		if s.tex then
+			b.TextureContent = tex("light_pillar")
+			b.TextureMode = Enum.TextureMode.Stretch
+		end
+		b.Segments = 10
+		b.FaceCamera = true
+		b.LightEmission, b.LightInfluence, b.Brightness = 1, 0, s.bright
+		b.ZOffset = s.z
+		b.Parent = p0
+		table.insert(beams, { b, s.k })
+	end
+	run(life, function(t)
+		local x = t / life
+		local ww = w * (if x < 0.08 then outExpo(x / 0.08) else 1 - 0.85 * outCubic((x - 0.08) / 0.92))
+		local col = ColorSequence.new(coolColor(x * 0.7))
+		for _, B in beams do
+			local b = B[1]
+			b.Width0, b.Width1 = ww * B[2], ww * B[2] * 0.25
+			b.Color = col
+			b.Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, math.min(1, 0.05 + x * x)),
+				NumberSequenceKeypoint.new(0.7, math.min(1, 0.35 + 0.65 * x)),
+				NumberSequenceKeypoint.new(1, 1),
+			})
+		end
+	end)
+end
+
+-- upward lightning (B): painted bolts thrown up off a body, cooling as they climb
+function Storm.upBolts(pos: Vector3, n: number, o)
+	o = o or {}
+	if not on(o.layer or "air") then
+		return nil
+	end
+	puff(CFrame.new(pos), n, {
+		box = v(o.w or 2.2, 0.6, o.w or 2.2),
+		shape = Enum.ParticleEmitterShape.Box,
+		sprite = "bolts",
+		speed = nr(o.speed0 or 18, o.speed1 or 30),
+		spread = Vector2.new(12, 12),
+		lifetime = nr(0.12, 0.22),
+		size = seq({ { 0, o.size or 2.2 }, { 1, (o.size or 2.2) * 1.4 } }),
+		color = LIVE,
+		emit = 1,
+		bright = 3.2,
+		rotation = nr(-8, 8),
+		rotSpeed = nr(0),
+		transparency = seq({ { 0, 0 }, { 0.6, 0.15 }, { 1, 1 } }),
+	}, 1)
 end
 
 return Storm

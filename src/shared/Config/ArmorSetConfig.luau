@@ -49,6 +49,8 @@ export type Build = {
 	BoneHeads: { [string]: Vector3 },
 	-- Extra size/offset multiplier on top of the measured rig scale (QA tuning; 1 = as measured).
 	ScaleTune: number,
+	-- Place pieces from the Bones' bind pose (pose-proof; the hands and helm need it). Default off.
+	BindRelative: boolean?,
 	-- Scale: an extra size multiplier on that piece only, about its centre: a number (all axes) or a
 	-- Vector3 (per axis). Default 1 (DANA A5 silhouette anchor; round 3: narrower boots).
 	-- Surface: this piece's own SurfaceAppearance template (overrides SurfaceTemplate; atlas sets).
@@ -977,6 +979,24 @@ local V4_PIECES = {
 		Size = Vector3.new(0.7809, 1.0148, 0.8134),
 		Position = Vector3.new(1.2498, 0.3992, -0.0787),
 		Surface = "Stormforged4B",
+	}, -- v4 additions (12-10, blender-3d-modeler): a closed great-helm and two plated gauntlets (atlas WAR4_D)
+	Helm = {
+		MeshId = "119545808033264",
+		Size = Vector3.new(0.9780, 0.9744, 1.1141),
+		Position = Vector3.new(-0.0000, 2.3485, -0.0037),
+		Surface = "Stormforged4D",
+	},
+	Gauntlet_L = {
+		MeshId = "128135194086777",
+		Size = Vector3.new(0.6782, 0.5390, 0.6782),
+		Position = Vector3.new(-1.3839, -0.2991, -0.2605),
+		Surface = "Stormforged4D",
+	},
+	Gauntlet_R = {
+		MeshId = "88314241304057",
+		Size = Vector3.new(0.6782, 0.5390, 0.6782),
+		Position = Vector3.new(1.3839, -0.2991, -0.2605),
+		Surface = "Stormforged4D",
 	},
 }
 do
@@ -994,9 +1014,14 @@ do
 	local set = deep(base)
 	local build = set.Build :: any
 	build.SurfaceTemplate = "Stormforged4B"
+	build.BindRelative = true
 	for name, piece in V4_PIECES do
 		build.Pieces[name] = piece
 	end
+	set.Items.Helm = { { Model = "Helm", Bone = "Head" } }
+	set.Items.Gauntlets = { { Model = "Gauntlet_L", Bone = "LeftHand" }, { Model = "Gauntlet_R", Bone = "RightHand" } }
+	table.insert(set.Equip, "Helm")
+	table.insert(set.Equip, "Gauntlets")
 	ArmorSetConfig.Sets.Stormforged4 = set
 end
 
