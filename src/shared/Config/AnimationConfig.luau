@@ -222,6 +222,13 @@ local AnimationConfig = {
 		WAAA_Turn_R = 89691669387589,
 		WAAA_Walk = 74910691210855,
 		WAAA_Whirlwind = 98066812837302,
+		-- Warrior V6 body motion (rig-animator on SwordFighterRigV6, 12-11; creative-work/warrior-v6/rig).
+		-- Run / walk: stride matched to the ground at the V6 visual's 1.25 scale under Stride.Kits.Warrior
+		-- (the 12-10 run's feet were planted 9-11% of the frames at 16 studs/s, this one 26-35%).
+		V6_Run = 71835586320098,
+		V6_Walk = 93543748132686,
+		V6_Knockdown = 110768913896556, -- dropped to one knee on the sword, held until GetUp
+		V6_GetUp = 78289564082920,
 	} :: { [string]: number },
 	-- The Tank's v1 uploads (3.12, Storm Maces era), kept for a rollback: not registered.
 	TankAssetIds_v1 = {
@@ -447,8 +454,8 @@ local AnimationConfig = {
 			-- jump / fall); OwnRun: the shared RunClip does not replace this run
 			Locomotion = {
 				idle = "WAAA_Idle",
-				walk = "WAAA_Walk",
-				run = "WAAA_Run",
+				walk = "V6_Walk",
+				run = "V6_Run",
 				jump = "WAAA_Jump",
 				fall = "WAAA_Fall",
 			} :: { [string]: string },
@@ -459,8 +466,8 @@ local AnimationConfig = {
 				Blocked = "WAAA_Block_Impact",
 				Knockback = "WAAA_Knockback",
 				Stagger = "WAAA_Stagger",
-				Knockdown = "WAAA_Death", -- no lying-down clip yet: the drop to the knees, then GetUp
-				GetUp = "WAAA_Land",
+				Knockdown = "V6_Knockdown", -- held on its kneel until the status ends
+				GetUp = "V6_GetUp",
 				Land = "WAAA_Land",
 				Death = "WAAA_Death",
 			} :: { [string]: string },

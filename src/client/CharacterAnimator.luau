@@ -881,7 +881,13 @@ local function playReaction(rig: Rig, key: string, hold: boolean?): boolean
 		then Enum.AnimationPriority.Action2
 		else Enum.AnimationPriority.Action3
 	track.Looped = false
-	track:Play(if key == "Land" then 0.06 else 0, 1, 1) -- a reaction starts on its struck pose
+	if key == "GetUp" then -- the get-up starts on the knockdown's held kneel and takes over from it
+		local down = reactionTrack(rig, "Knockdown")
+		if down and down.IsPlaying then
+			down:Stop(0.08)
+		end
+	end
+	track:Play(if key == "Land" then 0.06 elseif key == "GetUp" then 0.08 else 0, 1, 1) -- a reaction starts on its struck pose
 	if hold then -- death: held on its last pose until the character is removed
 		task.delay(math.max(0, track.Length - 1 / 30), function()
 			if track.IsPlaying then
@@ -909,7 +915,7 @@ local function hookReactions(rig: Rig)
 					end
 					return
 				end
-				playReaction(rig, key)
+				playReaction(rig, key, key == "Knockdown") -- a knockdown stays down until GetUp
 			end)
 		)
 	end
