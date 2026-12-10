@@ -78,6 +78,33 @@ local function make(): BillboardGui
 	edge.Color = Cfg.Cyan
 	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	edge.Parent = tag
+	local trim = Instance.new("Frame") -- the silver trim line, inset inside the cyan edge
+	trim.Name = "Trim"
+	trim.AnchorPoint = Vector2.new(0.5, 0.5)
+	trim.Position = UDim2.fromScale(0.5, 0.5)
+	trim.Size = UDim2.new(1, -6, 1, -6)
+	trim.BackgroundTransparency = 1
+	trim.Parent = tag
+	local trimLine = Instance.new("UIStroke")
+	trimLine.Thickness = 1
+	trimLine.Color = Cfg.Silver
+	trimLine.Transparency = 0.35
+	trimLine.Parent = trim
+	local rune = Instance.new("Frame") -- the blade's rune diamond, only on a heavy hit
+	rune.Name = "Rune"
+	rune.AnchorPoint = Vector2.new(0.5, 0.5)
+	rune.Position = UDim2.fromScale(0, 0.5)
+	rune.Size = UDim2.fromScale(Cfg.RuneSize, Cfg.RuneSize)
+	rune.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	rune.Rotation = 45
+	rune.BackgroundColor3 = Cfg.Cyan
+	rune.BorderSizePixel = 0
+	rune.ZIndex = 3
+	rune.Parent = tag
+	local runeEdge = Instance.new("UIStroke")
+	runeEdge.Thickness = 2
+	runeEdge.Color = Cfg.Silver
+	runeEdge.Parent = rune
 	local grad = Instance.new("UIGradient") -- forged steel: darker at the foot, a hard bevel line at 45 %
 	grad.Rotation = 90
 	grad.Color = ColorSequence.new({
@@ -165,6 +192,8 @@ function WarriorHitText.show(
 	local tag = board:FindFirstChild("Tag") :: Frame
 	local number = tag:FindFirstChild("Number") :: TextLabel
 	local edge = tag:FindFirstChild("Edge") :: UIStroke
+	local rune = tag:FindFirstChild("Rune") :: Frame
+	local trimLine = (tag:FindFirstChild("Trim") :: Frame):FindFirstChildOfClass("UIStroke") :: UIStroke
 	local wordLabel = board:FindFirstChild("Word") :: TextLabel
 	local gold = crit == true or killing == true
 	number.Text = if killing then `{math.round(amount)}!` else tostring(math.round(amount))
@@ -172,6 +201,10 @@ function WarriorHitText.show(
 	number.TextTransparency = 0
 	edge.Color = if gold then Cfg.Gold else Cfg.Cyan
 	edge.Transparency = 0
+	trimLine.Transparency = 0.35
+	rune.Visible = heavy
+	rune.BackgroundColor3 = if gold then Cfg.Gold else Cfg.Cyan
+	rune.BackgroundTransparency = 0
 	tag.BackgroundTransparency = 0.15
 	tag.Rotation = if heavy and not reduceMotion() then (if math.random() < 0.5 then -1 else 1) * Cfg.TiltDegrees else 0
 	wordLabel.Visible = word ~= nil
@@ -196,8 +229,10 @@ function WarriorHitText.show(
 		if heavy then
 			-- the signature moment: the arc edge flashes ice white for 2 frames
 			edge.Color = Cfg.Ice
+			rune.BackgroundColor3 = Cfg.Ice
 			task.delay(2 * FRAME, function()
 				edge.Color = if gold then Cfg.Gold else Cfg.Cyan
+				rune.BackgroundColor3 = if gold then Cfg.Gold else Cfg.Cyan
 			end)
 		end
 	end
@@ -208,6 +243,8 @@ function WarriorHitText.show(
 		TweenService:Create(number, fade, { TextTransparency = 1 }):Play()
 		TweenService:Create(wordLabel, fade, { TextTransparency = 1 }):Play()
 		TweenService:Create(edge, fade, { Transparency = 1 }):Play()
+		TweenService:Create(trimLine, fade, { Transparency = 1 }):Play()
+		TweenService:Create(rune, fade, { BackgroundTransparency = 1 }):Play()
 		TweenService:Create(tag, fade, { BackgroundTransparency = 1 }):Play()
 	end)
 	task.delay(Cfg.LifeSeconds + FRAME, function()
