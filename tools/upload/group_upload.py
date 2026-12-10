@@ -1,6 +1,6 @@
 """Upload art files to the LegendsOn group (1009357979) with the group Open Cloud key (env ROBLOX_GROUP_API_KEY).
 
-fbx -> Model, png -> Image. Prints and writes {file: asset id}. Never prints the key.
+fbx -> Model, png -> Image, rbxmx/rbxm (a KeyframeSequence) -> Animation. Prints and writes {file: asset id}. Never prints the key.
 Usage: python tools/upload/group_upload.py out.json file1 [file2 ...]
 """
 
@@ -26,7 +26,12 @@ if not KEY:
 if not KEY:
     sys.exit("ROBLOX_GROUP_API_KEY not set")
 
-TYPES = {".fbx": ("Model", "model/fbx"), ".png": ("Image", "image/png")}
+TYPES = {
+    ".fbx": ("Model", "model/fbx"),
+    ".png": ("Image", "image/png"),
+    ".rbxmx": ("Animation", "model/x-rbxm"),
+    ".rbxm": ("Animation", "model/x-rbxm"),
+}
 
 
 def call(req):
@@ -42,7 +47,7 @@ def upload(path):
     meta = {
         "assetType": atype,
         "displayName": name[:50],
-        "description": "Legends ON Warrior Stormforged",
+        "description": os.environ.get("UPLOAD_DESCRIPTION", "Legends ON Warrior Stormforged"),
         "creationContext": {"creator": {"groupId": str(GROUP)}},
     }
     b = uuid.uuid4().hex

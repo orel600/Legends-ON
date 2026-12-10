@@ -85,15 +85,17 @@ local function locomotionFor(character: Model, animation: Animation): Animation?
 		clip.AnimationId = `rbxassetid://{math.floor(test)}`
 		return clip
 	end
-	if AnimationConfig.RunClip > 0 and testHolder and testHolder.Name == "run" then
+	local player = Players:GetPlayerFromCharacter(character)
+	local kit = if player then player:GetAttribute("Class") else nil
+	local config = if type(kit) == "string" then (AnimationConfig.Kits :: any)[kit] else nil
+	-- a kit with its own run (Kits.<kit>.OwnRun: the Warrior AAA run) skips the shared one
+	local ownRun = config ~= nil and config.OwnRun == true
+	if AnimationConfig.RunClip > 0 and not ownRun and testHolder and testHolder.Name == "run" then
 		local clip = Instance.new("Animation")
 		clip.Name = "HeroRun"
 		clip.AnimationId = `rbxassetid://{AnimationConfig.RunClip}`
 		return clip
 	end
-	local player = Players:GetPlayerFromCharacter(character)
-	local kit = if player then player:GetAttribute("Class") else nil
-	local config = if type(kit) == "string" then (AnimationConfig.Kits :: any)[kit] else nil
 	local when = if config then config.LocomotionWhen else nil
 	if type(when) == "string" and character:GetAttribute(when) ~= true then
 		return nil
@@ -849,6 +851,86 @@ local function playParry(rig: Rig)
 	track:Play(AnimationConfig.FadeIn)
 end
 
+-- Warrior AAA (Phase 2): the kit's own reaction clips (Kits.<kit>.Reactions), played on its rig when
+-- something happens TO the hero: Hit, Blocked, Knockback, Stagger, Knockdown, GetUp, Land, Death. Pure
+-- presentation: the server already decided the damage, the status and the push. A kit with no
+-- Reactions table (every kit but the Warrior) plays nothing, so the other classes do not change.
+local function reactionTrack(rig: Rig, key: string): AnimationTrack?
+	local player = Players:GetPlayerFromCharacter(rig.character)
+	local kit = if player then player:GetAttribute("Class") else nil
+	local config = if type(kit) == "string" then (AnimationConfig.Kits :: any)[kit] else nil
+	local reactions = if config then config.Reactions else nil
+	local name = if type(reactions) == "table" then reactions[key] else nil
+	return if type(name) == "string" and rig.near then clipTrack(rig, name) else nil
+end
+
+local function playReaction(rig: Rig, key: string, hold: boolean?): boolean
+	local track = reactionTrack(rig, key)
+	if not track then
+		return false
+	end
+	-- a hit or a landing never cuts the hero's own swing; a stagger, a knockdown or death always does
+	local light = key == "Hit" or key == "Land" or key == "Blocked"
+	if light and rig.attackTrack and rig.attackTrack.IsPlaying then
+		return false
+	end
+	if not light then
+		stopAttack(rig, AnimationConfig.PhaseFade)
+	end
+	track.Priority = if key == "Blocked" or key == "Hit"
+		then Enum.AnimationPriority.Action2
+		else Enum.AnimationPriority.Action3
+	track.Looped = false
+	track:Play(if key == "Land" then 0.06 else 0, 1, 1) -- a reaction starts on its struck pose
+	if hold then -- death: held on its last pose until the character is removed
+		task.delay(math.max(0, track.Length - 1 / 30), function()
+			if track.IsPlaying then
+				track:AdjustSpeed(0)
+			end
+		end)
+	end
+	return true
+end
+
+-- Status attributes (StatusService: "<Status>Until") the rig reacts to, by reaction key.
+local STATUS_REACTIONS = { StaggeredUntil = "Stagger", KnockdownUntil = "Knockdown" }
+
+local function hookReactions(rig: Rig)
+	local character = rig.character
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	for attribute, key in STATUS_REACTIONS do
+		table.insert(
+			rig.connections,
+			character:GetAttributeChangedSignal(attribute):Connect(function()
+				local untilTime = character:GetAttribute(attribute)
+				if type(untilTime) ~= "number" then
+					if key == "Knockdown" then
+						playReaction(rig, "GetUp")
+					end
+					return
+				end
+				playReaction(rig, key)
+			end)
+		)
+	end
+	if humanoid then
+		table.insert(
+			rig.connections,
+			humanoid.Died:Connect(function()
+				playReaction(rig, "Death", true)
+			end)
+		)
+		table.insert(
+			rig.connections,
+			humanoid.StateChanged:Connect(function(_, new: Enum.HumanoidStateType)
+				if new == Enum.HumanoidStateType.Landed then
+					playReaction(rig, "Land")
+				end
+			end)
+		)
+	end
+end
+
 -- plan d: the charge clip of what `character` is charging (its SampleClip's Charge), if loaded.
 local function chargeTrack(rig: Rig): AnimationTrack?
 	local actionId = rig.character:GetAttribute(CombatConfig.ChargeActionAttribute)
@@ -1495,6 +1577,7 @@ function host(character: Model)
 			end
 		end)
 	)
+	hookReactions(rig)
 	plantFeet(rig)
 	steadyArms(rig)
 	startAll(rig)
@@ -1686,6 +1769,27 @@ function CharacterAnimator.start()
 			local rig = if typeof(target) == "Instance" and target:IsA("Model") then rigs[target] else nil
 			if rig then
 				playParry(rig)
+			end
+			-- the one who was parried is pushed back (Warrior AAA reactions; kits with none: nothing)
+			local attacker = payload.attacker
+			local pushed = if typeof(attacker) == "Instance" and attacker:IsA("Model") then rigs[attacker] else nil
+			if pushed then
+				playReaction(pushed, "Knockback")
+			end
+			return
+		end
+		if (kind == "Hit" or kind == "Guarded") and type(payload) == "table" and not payload.lingering then
+			local target = payload.target
+			local struck = if typeof(target) == "Instance" and target:IsA("Model") then rigs[target] else nil
+			if struck and kind == "Guarded" then
+				playReaction(struck, "Blocked") -- (its "Hit", hitType "blocked", follows: not played twice)
+			elseif
+				struck
+				and payload.hitType ~= "blocked"
+				and type(payload.health) == "number"
+				and payload.health > 0
+			then
+				playReaction(struck, "Hit")
 			end
 			return
 		end

@@ -1,0 +1,102 @@
+{
+ "WAAA_Idle.rbxmx": {
+  "id": "124911223932626",
+  "moderation": "Approved"
+ },
+ "WAAA_BattleCry.rbxmx": {
+  "id": "113817949918559",
+  "moderation": "Approved"
+ },
+ "WAAA_Block_Impact.rbxmx": {
+  "id": "71060977303419",
+  "moderation": "Approved"
+ },
+ "WAAA_Combo.rbxmx": {
+  "id": "75791852857083",
+  "moderation": "Approved"
+ },
+ "WAAA_Death.rbxmx": {
+  "id": "130810669306981",
+  "moderation": "Approved"
+ },
+ "WAAA_Dodge.rbxmx": {
+  "id": "116736776667580",
+  "moderation": "Approved"
+ },
+ "WAAA_Fall.rbxmx": {
+  "id": "118233320203098",
+  "moderation": "Approved"
+ },
+ "WAAA_Guard_Loop.rbxmx": {
+  "id": "134606764999789",
+  "moderation": "Approved"
+ },
+ "WAAA_Guard_Raise.rbxmx": {
+  "id": "108111935894853",
+  "moderation": "Approved"
+ },
+ "WAAA_HitReact.rbxmx": {
+  "id": "120988125625102",
+  "moderation": "Approved"
+ },
+ "WAAA_Jump.rbxmx": {
+  "id": "108783865228532",
+  "moderation": "Approved"
+ },
+ "WAAA_Knockback.rbxmx": {
+  "id": "74141375245460",
+  "moderation": "Approved"
+ },
+ "WAAA_Land.rbxmx": {
+  "id": "75225474263228",
+  "moderation": "Approved"
+ },
+ "WAAA_Lunge.rbxmx": {
+  "id": "81688861946653",
+  "moderation": "Approved"
+ },
+ "WAAA_Parry.rbxmx": {
+  "id": "104302267226674",
+  "moderation": "Approved"
+ },
+ "WAAA_Run.rbxmx": {
+  "id": "101653230530883",
+  "moderation": "Approved"
+ },
+ "WAAA_Skyfall.rbxmx": {
+  "id": "113739448722730",
+  "moderation": "Approved"
+ },
+ "WAAA_Spin_Charge.rbxmx": {
+  "id": "119380549397855",
+  "moderation": "Approved"
+ },
+ "WAAA_Spin_Release.rbxmx": {
+  "id": "115614989040598",
+  "moderation": "Approved"
+ },
+ "WAAA_Sprint.rbxmx": {
+  "id": "126997238407018",
+  "moderation": "Approved"
+ },
+ "WAAA_Stagger.rbxmx": {
+  "id": "102148377338137",
+  "moderation": "Approved"
+ },
+ "WAAA_Turn_L.rbxmx": {
+  "id": "136697960814459",
+  "moderation": "Approved"
+ },
+ "WAAA_Turn_R.rbxmx": {
+  "id": "89691669387589",
+  "moderation": "Approved"
+ },
+ "WAAA_Walk.rbxmx": {
+  "id": "74910691210855",
+  "moderation": "Approved"
+ },
+ "WAAA_Whirlwind.rbxmx": {
+  "id": "98066812837302",
+  "moderation": "Approved"
+ }
+}
