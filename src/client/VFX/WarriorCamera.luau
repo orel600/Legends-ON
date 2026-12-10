@@ -12,6 +12,7 @@
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
+local CameraNudge = require(script.Parent.Parent.CameraNudge)
 local Settings = require(script.Parent.Parent.Settings)
 
 local WarriorCamera = {}
@@ -104,6 +105,7 @@ local function bind()
 		return
 	end
 	bound = true
+	CameraNudge.start()
 	RunService:BindToRenderStep(STEP, Enum.RenderPriority.Camera.Value + 2, function()
 		local camera = workspace.CurrentCamera
 		local now = os.clock()
@@ -116,9 +118,13 @@ local function bind()
 		end
 		-- FieldOfView is never written (WarriorFX's lens punch owns it, and two writers drift it): the lens
 		-- punch and the Skyfall pull-in are a dolly along the view, 0.12 studs per degree.
-		camera.CFrame = camera.CFrame
-			* CFrame.new(offset + Vector3.new(0, 0, (fov + bf) * 0.12))
-			* CFrame.Angles(math.rad(pitch + bp), math.rad(yaw), math.rad(roll))
+		-- Through CameraNudge: the camera scripts build each frame from camera.CFrame, so an offset written on top
+		-- piles up (measured: the Skyfall beat left the view tipped up 43 degrees). CameraNudge takes it back off
+		-- before they run.
+		CameraNudge.add(
+			CFrame.new(offset + Vector3.new(0, 0, (fov + bf) * 0.12))
+				* CFrame.Angles(math.rad(pitch + bp), math.rad(yaw), math.rad(roll))
+		)
 	end)
 end
 
