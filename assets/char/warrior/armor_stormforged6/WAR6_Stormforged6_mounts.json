@@ -1,0 +1,367 @@
+{
+ "set": "Stormforged6",
+ "frame": "Roblox/FBX: Y up, front -Z, wearer-left -X, studs; rig space = V6 body rig at rest, hips at 0,0,0",
+ "rig_bone_heads_roblox": {
+  "Root": [
+   0.0,
+   -0.0,
+   0.0
+  ],
+  "HumanoidRootNode": [
+   0.0,
+   -0.0,
+   0.0
+  ],
+  "LowerTorso": [
+   0.0,
+   -0.0,
+   0.0
+  ],
+  "UpperTorso": [
+   0.0,
+   0.66,
+   0.0
+  ],
+  "Head": [
+   0.0,
+   1.815,
+   0.0
+  ],
+  "LeftUpperArm": [
+   -0.7143,
+   1.54,
+   0.0
+  ],
+  "LeftLowerArm": [
+   -1.1786,
+   0.66,
+   0.0357
+  ],
+  "LeftHand": [
+   -1.3929,
+   -0.11,
+   0.0
+  ],
+  "RightUpperArm": [
+   0.7143,
+   1.54,
+   -0.0
+  ],
+  "RightLowerArm": [
+   1.1786,
+   0.66,
+   0.0357
+  ],
+  "RightHand": [
+   1.3929,
+   -0.11,
+   -0.0
+  ],
+  "LeftUpperLeg": [
+   -0.3571,
+   -0.0,
+   0.0
+  ],
+  "LeftLowerLeg": [
+   -0.5357,
+   -1.32,
+   -0.0357
+  ],
+  "LeftFoot": [
+   -0.5714,
+   -2.53,
+   0.0357
+  ],
+  "RightUpperLeg": [
+   0.3571,
+   -0.0,
+   -0.0
+  ],
+  "RightLowerLeg": [
+   0.5357,
+   -1.32,
+   -0.0357
+  ],
+  "RightFoot": [
+   0.5714,
+   -2.53,
+   0.0357
+  ]
+ },
+ "pieces": {
+  "WAR6_Chest": {
+   "file": "WAR6_Chest.fbx",
+   "bone": "UpperTorso",
+   "tris": 804,
+   "atlas": "A",
+   "Size": [
+    1.3132,
+    2.1659,
+    1.2741
+   ],
+   "Position": [
+    0.0,
+    0.957,
+    -0.0254
+   ]
+  },
+  "WAR6_Pauldron_L": {
+   "file": "WAR6_Pauldron_L.fbx",
+   "bone": "UpperTorso",
+   "tris": 215,
+   "atlas": "A",
+   "Size": [
+    0.6222,
+    0.9395,
+    1.0625
+   ],
+   "Position": [
+    -0.7883,
+    1.5034,
+    0.06
+   ],
+   "follow": {
+    "Torso": "UpperTorso",
+    "Arm": "LeftUpperArm"
+   }
+  },
+  "WAR6_Pauldron_R": {
+   "file": "WAR6_Pauldron_R.fbx",
+   "bone": "UpperTorso",
+   "tris": 215,
+   "atlas": "A",
+   "Size": [
+    0.6076,
+    0.8959,
+    1.0625
+   ],
+   "Position": [
+    0.7815,
+    1.4816,
+    0.06
+   ],
+   "follow": {
+    "Torso": "UpperTorso",
+    "Arm": "RightUpperArm"
+   }
+  },
+  "WAR6_Cape": {
+   "file": "WAR6_Cape.fbx",
+   "bone": "UpperTorso",
+   "tris": 438,
+   "atlas": "A",
+   "Size": [
+    2.4606,
+    3.5657,
+    1.079
+   ],
+   "Position": [
+    0.0,
+    -0.0429,
+    0.1721
+   ]
+  },
+  "WAR6_LowerTorso": {
+   "file": "WAR6_LowerTorso.fbx",
+   "bone": "LowerTorso",
+   "tris": 592,
+   "atlas": "A",
+   "Size": [
+    2.1953,
+    2.07,
+    1.3008
+   ],
+   "Position": [
+    -0.0,
+    -0.265,
+    -0.1083
+   ]
+  },
+  "WAR6_Vambrace_L": {
+   "file": "WAR6_Vambrace_L.fbx",
+   "bone": "LeftLowerArm",
+   "tris": 214,
+   "atlas": "B",
+   "Size": [
+    0.8589,
+    0.9634,
+    0.7752
+   ],
+   "Position": [
+    -1.2609,
+    0.3935,
+    -0.0636
+   ]
+  },
+  "WAR6_Vambrace_R": {
+   "file": "WAR6_Vambrace_R.fbx",
+   "bone": "RightLowerArm",
+   "tris": 214,
+   "atlas": "B",
+   "Size": [
+    0.8589,
+    0.9634,
+    0.7752
+   ],
+   "Position": [
+    1.2609,
+    0.3935,
+    -0.0636
+   ]
+  },
+  "WAR6_Hand_L": {
+   "file": "WAR6_Hand_L.fbx",
+   "bone": "LeftHand",
+   "tris": 179,
+   "atlas": "B",
+   "Size": [
+    0.4725,
+    0.6411,
+    0.445
+   ],
+   "Position": [
+    -1.4203,
+    -0.2906,
+    -0.2825
+   ]
+  },
+  "WAR6_Hand_R": {
+   "file": "WAR6_Hand_R.fbx",
+   "bone": "RightHand",
+   "tris": 179,
+   "atlas": "B",
+   "Size": [
+    0.4725,
+    0.6411,
+    0.445
+   ],
+   "Position": [
+    1.4203,
+    -0.2906,
+    -0.2825
+   ]
+  },
+  "WAR6_Thigh_L": {
+   "file": "WAR6_Thigh_L.fbx",
+   "bone": "LeftUpperLeg",
+   "tris": 46,
+   "atlas": "B",
+   "Size": [
+    0.3029,
+    0.5333,
+    0.8845
+   ],
+   "Position": [
+    -0.9378,
+    -0.7464,
+    -0.0871
+   ]
+  },
+  "WAR6_Thigh_R": {
+   "file": "WAR6_Thigh_R.fbx",
+   "bone": "RightUpperLeg",
+   "tris": 46,
+   "atlas": "B",
+   "Size": [
+    0.3029,
+    0.5333,
+    0.8845
+   ],
+   "Position": [
+    0.9378,
+    -0.7464,
+    -0.0871
+   ]
+  },
+  "WAR6_Shin_L": {
+   "file": "WAR6_Shin_L.fbx",
+   "bone": "LeftLowerLeg",
+   "tris": 200,
+   "atlas": "B",
+   "Size": [
+    0.7417,
+    1.3459,
+    0.9698
+   ],
+   "Position": [
+    -0.6429,
+    -1.4714,
+    -0.115
+   ]
+  },
+  "WAR6_Shin_R": {
+   "file": "WAR6_Shin_R.fbx",
+   "bone": "RightLowerLeg",
+   "tris": 200,
+   "atlas": "B",
+   "Size": [
+    0.7417,
+    1.3459,
+    0.9698
+   ],
+   "Position": [
+    0.6429,
+    -1.4714,
+    -0.115
+   ]
+  },
+  "WAR6_Boot_L": {
+   "file": "WAR6_Boot_L.fbx",
+   "bone": "LeftFoot",
+   "tris": 211,
+   "atlas": "B",
+   "Size": [
+    0.7724,
+    0.8786,
+    1.25
+   ],
+   "Position": [
+    -0.7438,
+    -2.4207,
+    -0.065
+   ]
+  },
+  "WAR6_Boot_R": {
+   "file": "WAR6_Boot_R.fbx",
+   "bone": "RightFoot",
+   "tris": 211,
+   "atlas": "B",
+   "Size": [
+    0.7724,
+    0.8786,
+    1.25
+   ],
+   "Position": [
+    0.7438,
+    -2.4207,
+    -0.065
+   ]
+  },
+  "WAR6_Sword": {
+   "file": "WAR6_Sword.fbx",
+   "tris": 793,
+   "size_studs_blade_up": [
+    0.215,
+    4.5402,
+    1.0976
+   ],
+   "bbox_centre_from_grip_pivot_blender": [
+    0.0,
+    0.0,
+    1.2801
+   ],
+   "atlas": "C",
+   "hooks_from_grip_blender_z": {
+    "V6W_Hook_Base": 0.82,
+    "V6W_Hook_Mid": 2.028,
+    "V6W_Hook_Tip": 3.5605
+   }
+  }
+ },
+ "body": {
+  "file": "WAR6_Body_rig.fbx",
+  "tris": 7209,
+  "texture": "textures/WAR6_Body_ColorMap.png",
+  "note": "Tripo benchA body mirrored (non-head), lower legs slimmed 20 %; same bones and weights (clips stay compatible), UVs = benchA"
+ }
+}

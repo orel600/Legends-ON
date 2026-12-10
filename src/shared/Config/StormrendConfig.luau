@@ -23,22 +23,24 @@ local StormrendConfig = {
 		-- (1.26 across the spiked guard), stepped angular tip, guard teeth, dark fuller with 5 cyan diamond runes per
 		-- face, wrapped grip with 3 collars, spiked pommel. Same grip pivot and length. Rollback: MeshId
 		-- 85784018395933, Size (1.0471, 4.5591, 0.24), CentreAboveGrip 1.5947, Surface "Stormforged4C".
-		MeshId = "106150675177723",
-		Size = Vector3.new(1.26, 4.5425, 0.28), -- blade along +Y, edges along X
-		CentreAboveGrip = 1.5862, -- the mesh's bbox centre, studs up the blade from the grip centre (pivot)
-		Surface = "Stormforged5C", -- ServerStorage.Models.Surfaces (atlas WAR5_C)
-		-- v5 (vfx-designer re-fit): the VFX hook attachments moved onto the new mesh, in BLADE-local studs
-		-- (+Y to the tip, 0 = the mesh centre; the guard sits at -1.0, the tip at +2.27, the pommel at -2.27).
-		-- The built design put the tip hooks 0.48 short of the new tip and the light below the fuller.
-		-- nil = keep the built positions (rollback).
+		-- V6 (12-10, blender-3d-modeler, WAR6_Sword_v2.fbx in model 72144812091520): Orel's V6 sheet-16 greatsword:
+		-- shoulder flare, silver edge bands, dark fuller with a short cyan flame rune, broad crescent quillons around a
+		-- cyan guard crystal, wrapped grip with a crystal mount, pommel crystal. Same length (4.54). Rollback: MeshId
+		-- 106150675177723, Size (1.26, 4.5425, 0.28), CentreAboveGrip 1.5862, Surface "Stormforged5C", v5 Hooks.
+		MeshId = "80502090126176",
+		Size = Vector3.new(1.0976, 4.5402, 0.215), -- blade along +Y, edges along X
+		CentreAboveGrip = 1.2801, -- the mesh's bbox centre, studs up the blade from the grip centre (pivot)
+		Surface = "Stormforged6C", -- ServerStorage.Models.Surfaces (atlas WAR6_C)
+		-- Hook attachments in BLADE-local studs (+Y to the tip, 0 = the mesh centre; V6: guard -0.92, tip +2.27,
+		-- pommel -2.27). nil = keep the built positions.
 		Hooks = {
-			TrailBase = Vector3.new(0, 0.6, 0), -- the outer half only, as before
+			TrailBase = Vector3.new(0, 0.6, 0),
 			TrailTip = Vector3.new(0, 2.15, 0),
-			BladeLight = Vector3.new(0, 0.9, 0), -- mid fuller, over the runes
-			VFX_Blade = Vector3.new(0, 0.9, 0),
+			BladeLight = Vector3.new(0, 0.75, 0), -- mid blade, over the flame rune
+			VFX_Blade = Vector3.new(0, 0.75, 0),
 			VFX_Tip = Vector3.new(0, 2.15, 0),
-			CoreAttachment = Vector3.new(0, -1.0, 0), -- the guard
-			VFX_Core = Vector3.new(0, -1.0, 0),
+			CoreAttachment = Vector3.new(0, -0.92, 0), -- the guard crystal
+			VFX_Core = Vector3.new(0, -0.92, 0),
 			VFX_Pommel = Vector3.new(0, -2.25, 0),
 		} :: { [string]: Vector3 }?,
 		-- The arc path the client's edge lightning crawls: up the right edge, over the tip, down the left
