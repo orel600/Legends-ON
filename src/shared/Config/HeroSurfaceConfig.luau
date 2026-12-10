@@ -36,7 +36,7 @@ local HeroSurfaceConfig = {
 			-- Correction pass v4 (12-10): the full benchA body in a dark quilted gambeson (the old texture had the
 			-- previous armour painted on it). Rollback: Rig "SwordFighterRigStormforged", Template "WarriorBenchA".
 			Rig = "SwordFighterRigBenchA",
-			Template = "WarriorUndersuit",
+			Template = "WarriorUndersuit5", -- v5: old head cut out (alpha); rollback "WarriorUndersuit"
 			ColorMap = "122435652542449",
 			RoughnessMap = "82505186929396",
 			MetalnessMap = "102729789231404",

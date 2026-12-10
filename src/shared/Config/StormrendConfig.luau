@@ -19,10 +19,51 @@ local StormrendConfig = {
 		-- per flat and a spine line so it reads edge-on, a heavier 0.24 guard, banded grip and shard pommel.
 		-- Same length, grip and pivot. Rollback: MeshId 131843244463769, Size (0.9486, 4.56, 0.116),
 		-- CentreAboveGrip 1.595, Surface "StormforgedC".
-		MeshId = "85784018395933",
-		Size = Vector3.new(1.0471, 4.5591, 0.24), -- blade along +Y, edges along X
-		CentreAboveGrip = 1.5947, -- the mesh's bbox centre, studs up the blade from the grip centre (pivot)
-		Surface = "Stormforged4C", -- ServerStorage.Models.Surfaces (atlas WAR4_C)
+		-- v5 redesign (12-10, blender-3d-modeler, WAR5_Sword.fbx in model 116324887874763): a wider heavy greatsword
+		-- (1.26 across the spiked guard), stepped angular tip, guard teeth, dark fuller with 5 cyan diamond runes per
+		-- face, wrapped grip with 3 collars, spiked pommel. Same grip pivot and length. Rollback: MeshId
+		-- 85784018395933, Size (1.0471, 4.5591, 0.24), CentreAboveGrip 1.5947, Surface "Stormforged4C".
+		MeshId = "106150675177723",
+		Size = Vector3.new(1.26, 4.5425, 0.28), -- blade along +Y, edges along X
+		CentreAboveGrip = 1.5862, -- the mesh's bbox centre, studs up the blade from the grip centre (pivot)
+		Surface = "Stormforged5C", -- ServerStorage.Models.Surfaces (atlas WAR5_C)
+		-- v5 (vfx-designer re-fit): the VFX hook attachments moved onto the new mesh, in BLADE-local studs
+		-- (+Y to the tip, 0 = the mesh centre; the guard sits at -1.0, the tip at +2.27, the pommel at -2.27).
+		-- The built design put the tip hooks 0.48 short of the new tip and the light below the fuller.
+		-- nil = keep the built positions (rollback).
+		Hooks = {
+			TrailBase = Vector3.new(0, 0.6, 0), -- the outer half only, as before
+			TrailTip = Vector3.new(0, 2.15, 0),
+			BladeLight = Vector3.new(0, 0.9, 0), -- mid fuller, over the runes
+			VFX_Blade = Vector3.new(0, 0.9, 0),
+			VFX_Tip = Vector3.new(0, 2.15, 0),
+			CoreAttachment = Vector3.new(0, -1.0, 0), -- the guard
+			VFX_Core = Vector3.new(0, -1.0, 0),
+			VFX_Pommel = Vector3.new(0, -2.25, 0),
+		} :: { [string]: Vector3 }?,
+		-- The arc path the client's edge lightning crawls: up the right edge, over the tip, down the left
+		-- (blade-local x, y; half-width tapers 0.40 -> 0.30, a small zig-zag either side of each edge).
+		ArcPath = {
+			{ 0.368, -0.35 },
+			{ 0.407, 0.05 },
+			{ 0.326, 0.45 },
+			{ 0.366, 0.85 },
+			{ 0.285, 1.25 },
+			{ 0.324, 1.65 },
+			{ 0.247, 1.98 },
+			{ 0, 2.22 },
+			{ -0.247, 1.98 },
+			{ -0.324, 1.65 },
+			{ -0.285, 1.25 },
+			{ -0.366, 0.85 },
+			{ -0.326, 0.45 },
+			{ -0.407, 0.05 },
+			{ -0.368, -0.35 },
+		} :: { { number } }?,
+		-- The blade crackle (WarriorStorm, pick 3A) on the steel only: blade-local studs from just above the
+		-- guard to just short of the tip (it covered the grip and the hand before). nil = the whole mesh.
+		CrackleSpan = { -0.85, 2.05 } :: { number }?,
+		CrackleIdle = 0.15, -- resting level (was 0.25): the sword reads as steel first; strikes unchanged
 	},
 
 	Colors = {
@@ -134,11 +175,23 @@ local StormrendConfig = {
 		Bolt = { Emitter = "VFXBolt", Hook = "VFX_Tip", Count = 1 }, -- Thunder Lunge, Skybreaker
 		-- At rest on the blade, running (Enabled, its authored Rate), plus a burst on each strike
 		-- (MAX 17.11). Replaces the code-built "Sparks" emitter.
-		Sparks = { Emitter = "VFXSparks", Hook = "VFX_Blade" :: string?, Count = 4 },
+		Sparks = {
+			Emitter = "VFXSparks",
+			Hook = "VFX_Blade" :: string?,
+			Count = 4,
+			-- v5 (vfx-designer re-fit): the rest clone at 0.5 size, 40 % fainter, so the blade reads as steel
+			-- first (the 1-stud sprites made a glowing ball over the new fuller). Strike bursts reuse this clone.
+			Tune = { Size = 0.5, Fade = 0.4 },
+		},
 		-- At rest on the blade, running at its authored rate (MAX 17.11). Replaces the code StormHaze.
 		-- Orel: "always faint, strong burst on hit" -> Count = the strike's burst (:Emit) on top of
 		-- the faint authored rest rate.
-		Haze = { Emitter = "VFXHaze", Hook = "VFX_Blade" :: string?, Count = 4 },
+		Haze = {
+			Emitter = "VFXHaze",
+			Hook = "VFX_Blade" :: string?,
+			Count = 4,
+			Tune = { Size = 0.45, Fade = 0.55 }, -- v5: a faint breath on the runes, not a ball
+		},
 		-- At rest on the core and on the pommel, at the authored rate (MAX 17.11). Replace the code
 		-- VoidEmbers / PommelEmbers.
 		CoreEmbers = { Emitter = "VFXEmbers", Hook = "VFX_Core" :: string?, Count = 10 }, -- strike burst

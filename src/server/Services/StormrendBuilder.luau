@@ -55,6 +55,29 @@ local function forge(model: Model, handle: BasePart)
 	weld.Part1 = blade
 	weld.Parent = blade
 	blade.Parent = model
+	-- v5: the VFX hooks sit on the new mesh (blade-local studs -> handle space: + CentreAboveGrip).
+	local up = Vector3.new(0, spec.CentreAboveGrip, 0)
+	if spec.Hooks then
+		for name, pos in spec.Hooks do
+			local a = handle:FindFirstChild(name)
+			if a and a:IsA("Attachment") then
+				a.Position = pos + up
+			end
+		end
+	end
+	if spec.ArcPath then
+		for _, child in handle:GetChildren() do
+			if child:IsA("Attachment") and string.sub(child.Name, 1, 8) == "ArcPoint" then
+				child:Destroy()
+			end
+		end
+		for i, p in spec.ArcPath do
+			local a = Instance.new("Attachment")
+			a.Name = string.format("ArcPoint%02d", i)
+			a.Position = Vector3.new(p[1], p[2], 0) + up
+			a.Parent = handle
+		end
+	end
 end
 
 local GRIP_Y = 1.38 -- design-space Y of the grip centre (the Handle origin)

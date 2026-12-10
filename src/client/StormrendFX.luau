@@ -41,7 +41,7 @@ local GRIP_WELD = "WeaponGrip"
 
 -- VFX Studio emitters per flavour (StormrendConfig.VFX).
 local VFX = StormrendConfig.VFX
-type StudioDef = { Emitter: string, Hook: string?, Count: number }
+type StudioDef = { Emitter: string, Hook: string?, Count: number, Tune: { Size: number, Fade: number }? }
 local STUDIO_FOR: { [string]: StudioDef } = {
 	StormSlash = VFX.Slash,
 	ThunderLunge = VFX.Bolt,
@@ -1007,6 +1007,19 @@ function restEmitter(sword: Sword, def: StudioDef)
 	if source then
 		local emitter = source:Clone()
 		emitter.Enabled = not gearOn(sword) -- as authored (the persisted copies are Enabled too)
+		local tune = def.Tune
+		if tune then -- v5: this sword's clone only (the shared CombatKit template is untouched)
+			local size = {}
+			for _, k in emitter.Size.Keypoints do
+				table.insert(size, NumberSequenceKeypoint.new(k.Time, k.Value * tune.Size, k.Envelope * tune.Size))
+			end
+			emitter.Size = NumberSequence.new(size)
+			local fade = {}
+			for _, k in emitter.Transparency.Keypoints do
+				table.insert(fade, NumberSequenceKeypoint.new(k.Time, 1 - (1 - k.Value) * (1 - tune.Fade), k.Envelope))
+			end
+			emitter.Transparency = NumberSequence.new(fade)
+		end
 		emitter.Parent = hook
 	end
 end

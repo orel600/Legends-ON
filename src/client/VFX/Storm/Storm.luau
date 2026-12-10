@@ -325,8 +325,11 @@ function Storm.crackle(blade: BasePart, o)
 	local p = Instance.new("Part")
 	p.Name = "StormCrackle"
 	p.Transparency, p.CanCollide, p.CanQuery, p.CanTouch, p.Massless, p.Anchored = 1, false, false, false, true, true
-	p.Size = v(box.X * 0.55, box.Y * 0.92, box.Z + 0.1)
-	p.CFrame = blade.CFrame
+	-- o.from / o.to: the steel's span in blade-local studs (+Y to the tip); default the whole part
+	local y0, y1 = o.from or -box.Y * 0.46, o.to or box.Y * 0.46
+	local along = CFrame.new(0, (y0 + y1) / 2, 0)
+	p.Size = v(box.X * 0.55, y1 - y0, box.Z + 0.1)
+	p.CFrame = blade.CFrame * along
 	p.Parent = Fx.folder()
 	local forks = emitter(p, {
 		sprite = "bolt_forks",
@@ -376,7 +379,7 @@ function Storm.crackle(blade: BasePart, o)
 		if not alive or blade.Parent == nil then
 			return true
 		end
-		p.CFrame = blade.CFrame
+		p.CFrame = blade.CFrame * along
 		local flick = (0.7 + 0.3 * math.noise(t * 17, 0.3)) * (if on("blade") then 1 else 0)
 		forks.Rate = 46 * k * flick
 		arcs.Rate = 14 * k * (if on("blade") then 1 else 0)

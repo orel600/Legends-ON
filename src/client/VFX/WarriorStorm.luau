@@ -149,6 +149,7 @@ end
 
 -- ------------------------------------------------------------------ the blade's live charge (pick 3A)
 local charges = setmetatable({}, { __mode = "k" })
+local IDLE = StormrendConfig.Forged.CrackleIdle or 0.25 -- the blade's resting crackle level
 local function chargeHandle(model: Model)
 	local h = charges[model]
 	if h and h.blade and h.blade.Parent and h.blade:IsDescendantOf(model) then
@@ -162,7 +163,16 @@ local function chargeHandle(model: Model)
 		charges[model] = nil
 		return nil
 	end
-	h = { blade = b, handle = Storm.crackle(b, { k = 0.25, life = 1e6 }) }
+	local span = StormrendConfig.Forged.CrackleSpan
+	h = {
+		blade = b,
+		handle = Storm.crackle(b, {
+			k = IDLE,
+			life = 1e6,
+			from = if span and b.Name == "ForgedBlade" then span[1] else nil,
+			to = if span and b.Name == "ForgedBlade" then span[2] else nil,
+		}),
+	}
 	charges[model] = h
 	return h
 end
@@ -172,7 +182,7 @@ local function charge(model: Model, k: number, secs: number)
 		h.handle:set(k)
 		task.delay(secs, function()
 			if charges[model] == h then
-				h.handle:set(0.25)
+				h.handle:set(IDLE)
 			end
 		end)
 	end
@@ -468,7 +478,7 @@ function WarriorStorm.guardState(character: Model, on: boolean)
 			guarding[character] = nil
 			local h = charges[character]
 			if h then
-				h.handle:set(0.25)
+				h.handle:set(IDLE)
 			end
 		end
 		return

@@ -301,7 +301,7 @@ local WarriorFXConfig = {
 	Rest = {
 		NearStuds = 60,
 		ScanSeconds = 0.5, -- how often near / far and the quality are checked (no per-frame work)
-		Light = { Attachment = "BladeLight", Color = "Body", Brightness = 1.8, Range = 9 },
+		Light = { Attachment = "BladeLight", Color = "Body", Brightness = 0.9, Range = 6 }, -- v5: was 1.8 / 9 (the blade reads as steel first)
 		-- Tints for the VFX Studio rest emitters (by name), palette keys, start -> end of life.
 		Tints = {
 			VFXSparks = { "Edge", "Body" },
