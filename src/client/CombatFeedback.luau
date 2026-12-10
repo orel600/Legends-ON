@@ -27,6 +27,7 @@ local StormrendFX = require(script.Parent.StormrendFX)
 local MageSpellFX = require(script.Parent.MageSpellFX)
 local MageFX = require(script.Parent.VFX.MageFX)
 local WarriorFX = require(script.Parent.VFX.WarriorFX)
+local WarriorHitText = require(script.Parent.VFX.WarriorHitText)
 local ArcherFX = require(script.Parent.VFX.ArcherFX)
 local HitMarkers = require(script.Parent.HitMarkers)
 
@@ -756,7 +757,13 @@ function CombatFeedback.start()
 			local shown = if crit and type(payload.critDamage) == "number"
 				then math.max(amount, payload.critDamage)
 				else amount
-			damageNumber(target, shown, killing, crit)
+			-- Warrior AAA (10C): a Warrior's own action hits get the forged-steel bold number; all else unchanged
+			local warriorAnchor = if WarriorHitText.owns(payload) then anchorOf(target) else nil
+			if warriorAnchor then
+				WarriorHitText.show(warriorAnchor, shown, payload, killing, crit)
+			else
+				damageNumber(target, shown, killing, crit)
+			end
 			if crit then
 				critBurst(target, payload.attacker == Players.LocalPlayer.Character)
 			end
