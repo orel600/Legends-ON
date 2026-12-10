@@ -77,8 +77,9 @@ local ArmorSetConfig = {
 	} :: { [string]: string? },
 	-- While workspace "BenchmarkLook" is on (BenchmarkLookConfig, live A/B): these replace Worn.
 	BenchmarkWorn = {
-		-- Warrior AAA overhaul (12-10): the Stormforged set; rollback = "StormguardV2"
-		Warrior = "Stormforged",
+		-- Warrior AAA overhaul (12-10): the Stormforged set; correction pass v4 = "Stormforged4"
+		-- (rollback = "Stormforged", then "StormguardV2")
+		Warrior = "Stormforged4",
 	} :: { [string]: string },
 
 	Folder = "ArmorSets", -- under ServerStorage.Models
@@ -886,5 +887,117 @@ local ArmorSetConfig = {
 		},
 	} :: { [string]: ArmorSet },
 }
+
+-- Warrior AAA correction pass (v4, 12-10): "Stormforged4" = the Stormforged set rebuilt game-ready with the
+-- blender-3d-modeler workflow: full bevels kept and weighted custom normals (smooth hard-surface plates instead of the
+-- flat-shaded decimated v3 lows), new bakes with worn steel edges (atlases WAR4_A / WAR4_B, Surfaces Stormforged4A/B).
+-- Same items, bones and mounts as Stormforged; only the pieces' MeshId / Size / Position / Surface change. Source:
+-- creative-work/warrior-aaa/3d-v4/export/WAR4_Stormforged_mounts.json. Rollback: BenchmarkWorn.Warrior = "Stormforged".
+local V4_PIECES = {
+	Cuisse_L = {
+		MeshId = "96268475158901",
+		Size = Vector3.new(0.9387, 0.7564, 0.9199),
+		Position = Vector3.new(-0.5026, -0.7851, -0.0792),
+		Surface = "Stormforged4B",
+	},
+	Cuisse_R = {
+		MeshId = "104794194899837",
+		Size = Vector3.new(0.9387, 0.7564, 0.9199),
+		Position = Vector3.new(0.5026, -0.7851, -0.0792),
+		Surface = "Stormforged4B",
+	},
+	Greave_L = {
+		MeshId = "73023142024272",
+		Size = Vector3.new(0.8820, 1.3257, 0.9358),
+		Position = Vector3.new(-0.6552, -1.7824, 0.0156),
+		Surface = "Stormforged4B",
+	},
+	Greave_R = {
+		MeshId = "84444822541538",
+		Size = Vector3.new(0.8820, 1.3257, 0.9358),
+		Position = Vector3.new(0.6552, -1.7824, 0.0156),
+		Surface = "Stormforged4B",
+	},
+	LowerTorso = {
+		MeshId = "76303890231550",
+		Size = Vector3.new(1.7770, 1.6750, 1.2206),
+		Position = Vector3.new(-0.0000, -0.3412, -0.0538),
+		Surface = "Stormforged4A",
+	},
+	Pauldron_L = {
+		MeshId = "107002053784064",
+		Size = Vector3.new(0.8272, 1.2142, 0.9542),
+		Position = Vector3.new(-0.8377, 1.7151, 0.1255),
+		Surface = "Stormforged4A",
+	},
+	Pauldron_R = {
+		MeshId = "87543799723497",
+		Size = Vector3.new(0.9473, 1.5522, 1.1987),
+		Position = Vector3.new(0.9151, 1.7641, 0.1618),
+		Surface = "Stormforged4A",
+	},
+	Rerebrace_L = {
+		MeshId = "134276277788101",
+		Size = Vector3.new(0.8502, 0.4933, 0.7452),
+		Position = Vector3.new(-0.9514, 1.0001, 0.0760),
+		Surface = "Stormforged4B",
+	},
+	Rerebrace_R = {
+		MeshId = "111180288554386",
+		Size = Vector3.new(0.8697, 0.4759, 0.7789),
+		Position = Vector3.new(0.9612, 0.9919, 0.0928),
+		Surface = "Stormforged4B",
+	},
+	Sabaton_L = {
+		MeshId = "102665941730167",
+		Size = Vector3.new(0.8308, 0.5023, 1.2037),
+		Position = Vector3.new(-0.8216, -2.6089, -0.0235),
+		Surface = "Stormforged4B",
+	},
+	Sabaton_R = {
+		MeshId = "133892805340949",
+		Size = Vector3.new(0.8308, 0.5023, 1.2037),
+		Position = Vector3.new(0.8216, -2.6089, -0.0235),
+		Surface = "Stormforged4B",
+	},
+	UpperTorso = {
+		MeshId = "139027912999791",
+		Size = Vector3.new(1.9758, 3.5871, 1.5291),
+		Position = Vector3.new(0.0297, 0.3337, 0.0479),
+		Surface = "Stormforged4A",
+	},
+	Vambrace_L = {
+		MeshId = "137829442133378",
+		Size = Vector3.new(0.7809, 1.0148, 0.8134),
+		Position = Vector3.new(-1.2498, 0.3992, -0.0787),
+		Surface = "Stormforged4B",
+	},
+	Vambrace_R = {
+		MeshId = "123842065004336",
+		Size = Vector3.new(0.7809, 1.0148, 0.8134),
+		Position = Vector3.new(1.2498, 0.3992, -0.0787),
+		Surface = "Stormforged4B",
+	},
+}
+do
+	local function deep(t: any): any
+		if type(t) ~= "table" then
+			return t
+		end
+		local c = {}
+		for k, v in t do
+			c[k] = deep(v)
+		end
+		return c
+	end
+	local base = ArmorSetConfig.Sets.Stormforged
+	local set = deep(base)
+	local build = set.Build :: any
+	build.SurfaceTemplate = "Stormforged4B"
+	for name, piece in V4_PIECES do
+		build.Pieces[name] = piece
+	end
+	ArmorSetConfig.Sets.Stormforged4 = set
+end
 
 return ArmorSetConfig

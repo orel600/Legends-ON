@@ -1,0 +1,42 @@
+{
+ "WAR4_Body_ColorMap.png": {
+  "id": "76909129429196",
+  "moderation": "Reviewing"
+ },
+ "WAR4_Body_normal.png": {
+  "id": "70657666384020",
+  "moderation": "Reviewing"
+ },
+ "WAR4_A_ColorMap.png": {
+  "id": "90306430057225",
+  "moderation": "Reviewing"
+ },
+ "WAR4_A_rough.png": {
+  "id": "120230936001976",
+  "moderation": "Reviewing"
+ },
+ "WAR4_A_metal.png": {
+  "id": "124713212521610",
+  "moderation": "Reviewing"
+ },
+ "WAR4_A_emit.png": {
+  "id": "123756065967963",
+  "moderation": "Reviewing"
+ },
+ "WAR4_B_ColorMap.png": {
+  "id": "119692796208142",
+  "moderation": "Reviewing"
+ },
+ "WAR4_B_rough.png": {
+  "id": "133414795650617",
+  "moderation": "Reviewing"
+ },
+ "WAR4_B_metal.png": {
+  "id": "93884054042109",
+  "moderation": "Reviewing"
+ },
+ "WAR4_B_emit.png": {
+  "id": "130613588908208",
+  "moderation": "Reviewing"
+ }
+}

@@ -33,8 +33,10 @@ local HeroSurfaceConfig = {
 		Warrior = {
 			-- Warrior AAA (12-10): the Stormforged trimmed body keeps the benchA UVs (hidden faces removed only);
 			-- rollback = "SwordFighterRigBenchA"
-			Rig = "SwordFighterRigStormforged",
-			Template = "WarriorBenchA",
+			-- Correction pass v4 (12-10): the full benchA body in a dark quilted gambeson (the old texture had the
+			-- previous armour painted on it). Rollback: Rig "SwordFighterRigStormforged", Template "WarriorBenchA".
+			Rig = "SwordFighterRigBenchA",
+			Template = "WarriorUndersuit",
 			ColorMap = "122435652542449",
 			RoughnessMap = "82505186929396",
 			MetalnessMap = "102729789231404",

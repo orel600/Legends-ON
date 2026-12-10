@@ -14,10 +14,15 @@ local StormrendConfig = {
 	-- trail the VFX use; Enabled = false is the rollback to the old look. Same 4.56-stud length.
 	Forged = {
 		Enabled = true,
-		MeshId = "131843244463769", -- inside LegendsOn model 106016400185934
-		Size = Vector3.new(0.9486, 4.56, 0.116), -- blade along +Y, edges along X
-		CentreAboveGrip = 1.595, -- the mesh's bbox centre, studs up the blade from the grip centre (pivot)
-		Surface = "StormforgedC", -- ServerStorage.Models.Surfaces (atlas C)
+		-- Correction pass v4 (12-10, blender-3d-modeler, WAR4_Sword.fbx in model 119147415313517): pick C's stepped
+		-- zig-zag outline kept 1:1, now a 0.14-thick diamond section with SteelEdge bevels, two bold cyan strips
+		-- per flat and a spine line so it reads edge-on, a heavier 0.24 guard, banded grip and shard pommel.
+		-- Same length, grip and pivot. Rollback: MeshId 131843244463769, Size (0.9486, 4.56, 0.116),
+		-- CentreAboveGrip 1.595, Surface "StormforgedC".
+		MeshId = "85784018395933",
+		Size = Vector3.new(1.0471, 4.5591, 0.24), -- blade along +Y, edges along X
+		CentreAboveGrip = 1.5947, -- the mesh's bbox centre, studs up the blade from the grip centre (pivot)
+		Surface = "Stormforged4C", -- ServerStorage.Models.Surfaces (atlas WAR4_C)
 	},
 
 	Colors = {

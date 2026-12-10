@@ -111,7 +111,10 @@ local ModelSwapConfig = {
 	BenchmarkRigs = {
 		-- Warrior AAA (12-10): the benchA body with the faces under the Stormforged armour removed
 		-- (WAR_Body_rig.fbx). Rollback: { Name = "SwordFighterRigBenchA", Asset = 89193685781668 }
-		Warrior = { Name = "SwordFighterRigStormforged", Asset = 104873130011074 },
+		-- Correction pass v4 (12-10): back on the FULL benchA body (no holes; the trimmed body showed floating
+		-- shards between the plates), dressed by the WarriorUndersuit surface (HeroSurfaceConfig).
+		-- Rollback: { Name = "SwordFighterRigStormforged", Asset = 104873130011074 }
+		Warrior = { Name = "SwordFighterRigBenchA", Asset = 89193685781668 },
 	} :: { [string]: { Name: string, Asset: number } },
 	BenchmarkRigAttribute = "BenchmarkRig", -- on a visual built from a BenchmarkRigs template
 	RiggedModelNames = { -- the static name + "Rig" (ARI's renders, MAX 17.11)
