@@ -1,0 +1,30 @@
+{
+ "clip": "FM_Barrier",
+ "source": "rig-animator Fire Mage (creative-work/fire-mage/anim/out), no root motion",
+ "frame": "studs from the start point; this clip never moves the root",
+ "rig": "creative-work/fire-mage/anim/magerig.json",
+ "hits": [
+  0.3
+ ],
+ "windups": [
+  0.048
+ ],
+ "impacts": [],
+ "columns": [
+  "t",
+  "x",
+  "z"
+ ],
+ "track": [
+  [
+   0.0,
+   0.0,
+   0.0
+  ],
+  [
+   0.85,
+   0.0,
+   0.0
+  ]
+ ]
+}

@@ -33,6 +33,7 @@ local ArmorMount = require(Services.ArmorMount)
 local BenchmarkWeapon = require(Services.BenchmarkWeapon)
 local ProjectileService = require(Services.ProjectileService)
 local MageService = require(Services.MageService)
+local FireMageService = require(Services.FireMageService)
 local ArenaService = require(Services.ArenaService)
 local Validator = require(Services.Validator)
 local ModelInventory = require(Services.ModelInventory)
@@ -164,6 +165,7 @@ startService("AttackService", AttackService.start)
 startService("GuardService", GuardService.start)
 startService("ProjectileService", ProjectileService.start)
 startService("MageService", MageService.start)
+startService("FireMageService", FireMageService.start) -- the Fire Mage's burns, splash, Solar core, burning path
 startService("CoopService", CoopService.start)
 startService("StormrendBuilder", StormrendBuilder.start) -- before any character gets its weapons
 startService("StormstringBuilder", StormstringBuilder.start) -- bow + quiver + arrow; before KitService and ModelSwap.start

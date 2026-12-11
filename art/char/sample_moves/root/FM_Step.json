@@ -1,0 +1,30 @@
+{
+ "clip": "FM_Step",
+ "source": "rig-animator Fire Mage (creative-work/fire-mage/anim/out), no root motion",
+ "frame": "studs from the start point; this clip never moves the root",
+ "rig": "creative-work/fire-mage/anim/magerig.json",
+ "hits": [
+  0.2
+ ],
+ "windups": [
+  0.048
+ ],
+ "impacts": [],
+ "columns": [
+  "t",
+  "x",
+  "z"
+ ],
+ "track": [
+  [
+   0.0,
+   0.0,
+   0.0
+  ],
+  [
+   0.45,
+   0.0,
+   0.0
+  ]
+ ]
+}

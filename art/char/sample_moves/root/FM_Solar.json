@@ -1,0 +1,32 @@
+{
+ "clip": "FM_Solar",
+ "source": "rig-animator Fire Mage (creative-work/fire-mage/anim/out), no root motion",
+ "frame": "studs from the start point; this clip never moves the root",
+ "rig": "creative-work/fire-mage/anim/magerig.json",
+ "hits": [
+  0.15
+ ],
+ "windups": [
+  0.0
+ ],
+ "impacts": [
+  0.698
+ ],
+ "columns": [
+  "t",
+  "x",
+  "z"
+ ],
+ "track": [
+  [
+   0.0,
+   0.0,
+   0.0
+  ],
+  [
+   1.25,
+   0.0,
+   0.0
+  ]
+ ]
+}

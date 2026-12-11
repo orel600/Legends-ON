@@ -19,6 +19,7 @@ local TankFX = require(script.Parent.VFX.TankFX)
 local AssassinFX = require(script.Parent.VFX.AssassinFX)
 local ArcherFX = require(script.Parent.VFX.ArcherFX)
 local MageFX = require(script.Parent.VFX.MageFX)
+local MageInferno = require(script.Parent.VFX.MageInferno)
 
 local CombatVFX = {}
 
@@ -107,6 +108,7 @@ local function onAttack(attacker: Model, actionId: string)
 		or AssassinFX.owns(attacker, actionId)
 		or ArcherFX.owns(attacker, actionId)
 		or MageFX.owns(attacker, actionId)
+		or MageInferno.owns(attacker, actionId)
 	then
 		return
 	end
@@ -158,6 +160,7 @@ local function onHit(payload: { [string]: any })
 		or AssassinFX.ownsHit(payload) -- AssassinFX plays this impact (recorded in its clip)
 		or ArcherFX.ownsHit(payload) -- ArcherFX plays this impact
 		or MageFX.ownsHit(payload) -- MageFX plays this impact
+		or MageInferno.owns(attacker, payload.actionId) -- the Fire Mage draws its own impacts
 	then
 		return
 	end

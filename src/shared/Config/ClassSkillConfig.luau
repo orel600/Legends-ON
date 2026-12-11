@@ -368,118 +368,89 @@ local Skills: { SkillDef } = {
 		},
 	},
 
-	-- ===================== MAGE: pull them in, then drop the sky =====================
+	-- ===================== MAGE: the Fire Mage (Orel 12-11, docs/concept/fire-mage-kit.md) =====================
+	-- gather them in a fire tornado, ward yourself in a ring of fire, then drop the sky. Clips FM_Vortex /
+	-- FM_Barrier / FM_Meteors (Hit markers on these Windups). Old ids move here in saved loadouts (SaveVersion 2).
 	{
-		Id = "ClassMageMissiles",
+		Id = "ClassMageVortex",
 		Class = "Mage",
 		Level = 5,
-		DisplayName = "Arcane Missiles",
-		Icon = "🔮",
-		Description = "Three seeking missiles. +60% on monsters that are slowed, stunned or frozen.",
-		Color = Color3.fromRGB(190, 120, 255),
+		DisplayName = "Fire Vortex",
+		Icon = "🌪️",
+		Description = "A fire tornado: five pulses pull monsters together, burn and slow them.",
+		Color = Color3.fromRGB(255, 150, 70),
 		Action = {
-			DisplayName = "Arcane Missiles",
-			Windup = 0.25,
-			Active = 0.05,
-			Recovery = 0.3,
-			Cooldown = 7,
-			Damage = 12,
-			Range = 22,
-			MaxTargets = 3,
-			Shape = { Kind = "Box", Width = 5, Height = 6 },
-			Guardable = true,
-			LockOn = false,
-			MoveSpeedMultiplier = 0.4,
-		},
-		Effects = {
-			VsStatus = { Statuses = { "Slowed", "Staggered", "Frozen", "Rooted" }, Multiplier = 1.6 },
-		},
-	},
-	{
-		Id = "ClassMageWell",
-		Class = "Mage",
-		Level = 15,
-		DisplayName = "Gravity Well",
-		Icon = "🌌",
-		Description = "A vortex that pulls monsters together and slows them. Perfect before a Meteor.",
-		Color = Color3.fromRGB(120, 90, 255),
-		Action = {
-			DisplayName = "Gravity Well",
+			DisplayName = "Fire Vortex",
 			Windup = 0.3,
 			Active = 0.05,
 			Recovery = 0.3,
-			Cooldown = 14,
-			Damage = 4,
+			Cooldown = 12,
+			Damage = 5, -- per pulse: 25 over 1.75 s (Gravity Well was 20)
 			Range = 16,
 			MaxTargets = 8,
-			AreaPulses = { Range = 16, Radius = 9, Delay = 0.3, Pulses = 5, Interval = 0.35, ToNearest = true },
+			AreaPulses = { Range = 16, Radius = 8, Delay = 0.3, Pulses = 5, Interval = 0.35, ToNearest = true },
 			Guardable = false,
 			LockOn = false,
 			MoveSpeedMultiplier = 0.4,
 		},
 		Effects = {
-			-- per pulse (AreaPulses.Pulses = 5); NotActive: Idle, Windup and Recovery targets are pulled,
-			-- never one in its own Active (DANA 12-04)
-			Pull = { Studs = 3, NotActive = true },
+			Pull = { Studs = 2.5, NotActive = true }, -- per pulse; never a monster in its own Active (DANA 12-04)
 			Status = { Status = "Slowed", Seconds = 0.6 },
 		},
 	},
-	-- MG9 Rune Prison (coordinator 12-05: a 4th pickable Mage skill, in the Skills-screen pool next to
-	-- Gravity Well; no new button, kit A stays 5). No DANA numbers for MG9 in docs/concept: mirrors the
-	-- other L15 Mage skill (Gravity Well: cooldown 14, ~20 damage over its pulses, not guardable). Six
-	-- pulses on the sample's six rune strikes (MageFXData MG9 hits 1.0 -> 3.75 s), each re-roots.
 	{
-		Id = "ClassMagePrison",
+		Id = "ClassMageBarrier",
 		Class = "Mage",
 		Level = 15,
-		DisplayName = "Rune Prison",
-		Icon = "🔷",
-		Description = "A cage of frost runes: monsters inside are rooted in place and chipped.",
-		Color = Color3.fromRGB(150, 220, 255),
+		DisplayName = "Inferno Barrier",
+		Icon = "🔥",
+		Description = "A ring of fire around you: a shield that grows with the monsters near, and three burning pulses.",
+		Color = Color3.fromRGB(255, 190, 110),
 		Action = {
-			DisplayName = "Rune Prison",
+			DisplayName = "Inferno Barrier",
 			Windup = 0.3,
 			Active = 0.05,
 			Recovery = 0.3,
-			Cooldown = 14,
-			Damage = 3, -- per pulse: 18 over 6 (Gravity Well: 4 x 5 = 20)
-			Range = 16,
-			MaxTargets = 8,
-			AreaPulses = { Range = 16, Radius = 6, Delay = 0.3, Pulses = 6, Interval = 0.55, ToNearest = true },
+			Cooldown = 16,
+			Damage = 8,
+			Range = 10, -- AreaBox: Range is only the server's distance check, keep it >= half the box
+			MaxTargets = 10,
+			Shape = { Kind = "AreaBox", Size = Vector3.new(18, 8, 18) },
 			Guardable = false,
 			LockOn = false,
 			MoveSpeedMultiplier = 0.4,
 		},
 		Effects = {
-			Status = { Status = "Rooted", Seconds = 0.7 }, -- per pulse, so held for the prison's ~3 s
+			Shield = { Base = 15, PerEnemy = 5, MaxEnemies = 4, Radius = 9, Seconds = 4, Thorns = 0 },
+			Pulses = { Count = 3, Interval = 1, Radius = 9, Damage = 6 },
 		},
 	},
 	{
-		Id = "ClassMageMeteor",
+		Id = "ClassMageMeteors",
 		Class = "Mage",
 		Level = 30,
-		DisplayName = "Meteor",
+		DisplayName = "Meteor Barrage",
 		Icon = "☄️",
-		Description = "Call a meteor: huge hit after 1 second, +40% in the centre, and the ground keeps burning.",
+		Description = "Tear the sky open: five meteors on one spot, +40% in the centre, and the ground burns.",
 		Color = Color3.fromRGB(255, 110, 40),
 		Action = {
-			DisplayName = "Meteor",
-			Windup = 0.5, -- L30 telegraph (+0.15, option d, clip-hit-timing.md)
+			DisplayName = "Meteor Barrage",
+			Windup = 0.5,
 			Active = 0.05,
 			Recovery = 0.35,
-			Cooldown = 20,
-			Damage = 40,
+			Cooldown = 22,
+			Damage = 12, -- per meteor: 60 over 1.4 s (Meteor was 40 + burn in one hit)
 			Range = 22,
 			MaxTargets = 10,
-			AreaPulses = { Range = 22, Radius = 8, Delay = 1.0, Pulses = 1, Interval = 0.1, ToNearest = true },
+			AreaPulses = { Range = 22, Radius = 8, Delay = 0.9, Pulses = 5, Interval = 0.35, ToNearest = true },
 			Guardable = true,
 			LockOn = false,
 			MoveSpeedMultiplier = 0.4,
 		},
 		Effects = {
 			CoreBonus = { Radius = 3.5, Multiplier = 1.4 },
-			Burn = { Ticks = 4, Interval = 0.5, Damage = 4 },
-			Status = { Status = "Staggered", Seconds = 0.8 },
+			Burn = { Ticks = 3, Interval = 0.5, Damage = 4 },
+			Status = { Status = "Staggered", Seconds = 0.5 },
 		},
 	},
 
@@ -588,7 +559,14 @@ local ClassSkillConfig = {
 
 	-- Saved data: PlayerData.SkillLoadout = { V = SaveVersion, ByClass = { [class] = { slot1, slot2 } } }.
 	-- Bump SaveVersion and add a step in ClassSkillService.migrate when this shape changes.
-	SaveVersion = 1,
+	SaveVersion = 2, -- 2: the Fire Mage's skills replace the old Mage ones (MovedIds)
+	-- SaveVersion 2 (Orel 12-11, Fire Mage): saved Mage loadouts move from the old ids to the new ones.
+	MovedIds = {
+		ClassMageMissiles = "ClassMageVortex",
+		ClassMageWell = "ClassMageVortex",
+		ClassMagePrison = "ClassMageBarrier",
+		ClassMageMeteor = "ClassMageMeteors",
+	} :: { [string]: string },
 
 	-- Status attributes the server writes on monsters (clients draw them)
 	ExposedStatus = "Exposed", -- StatusService status: attribute ExposedUntil

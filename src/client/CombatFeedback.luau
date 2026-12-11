@@ -26,6 +26,7 @@ local CharacterAnimator = require(script.Parent.CharacterAnimator)
 local StormrendFX = require(script.Parent.StormrendFX)
 local MageSpellFX = require(script.Parent.MageSpellFX)
 local MageFX = require(script.Parent.VFX.MageFX)
+local MageInferno = require(script.Parent.VFX.MageInferno)
 local WarriorFX = require(script.Parent.VFX.WarriorFX)
 local WarriorHitText = require(script.Parent.VFX.WarriorHitText)
 local ArcherFX = require(script.Parent.VFX.ArcherFX)
@@ -640,7 +641,7 @@ local function drawArea(payload: { [string]: any })
 	if MageSpellFX.drawsArea(payload) then
 		return -- the Cold Burst has its own look
 	end
-	if MageFX.owns(payload.attacker, payload.actionId) then
+	if MageFX.owns(payload.attacker, payload.actionId) or MageInferno.owns(payload.attacker, payload.actionId) then
 		return -- MageFX draws the Mage's picked areas (MG7 well, MG8 meteor): no pre-toolkit flat disc
 	end
 	local position, radius, duration = payload.position, payload.radius, payload.duration
@@ -676,7 +677,7 @@ function CombatFeedback.start()
 			return
 		end
 		if kind == "Projectile" then
-			if not ArcherFX.ownsProjectile(payload) then -- ArcherFX draws the picked arrow B
+			if not ArcherFX.ownsProjectile(payload) and not MageInferno.owns(payload.owner, payload.actionId) then -- ArcherFX draws the picked arrow B; the Fire Mage its bolts
 				drawProjectile(payload)
 			end
 			return

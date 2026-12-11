@@ -55,7 +55,24 @@ function ClassSkillService.migrate(record: any): { V: number, ByClass: { [string
 	if type(record.ByClass) ~= "table" then
 		record.ByClass = {}
 	end
-	-- (no steps yet: version 1 is the first shape)
+	if record.V < 2 then
+		-- 2 (Fire Mage, 12-11): the old Mage skill ids move to the new ones; a slot that would repeat one empties
+		for _, slots in record.ByClass do
+			if type(slots) == "table" then
+				local seen = {}
+				for i, id in slots do
+					local moved = if type(id) == "string" then ClassSkillConfig.MovedIds[id] else nil
+					if moved then
+						slots[i] = if seen[moved] then "" else moved
+					end
+					if type(slots[i]) == "string" and slots[i] ~= "" then
+						seen[slots[i]] = true
+					end
+				end
+			end
+		end
+		record.V = 2
+	end
 	record.V = ClassSkillConfig.SaveVersion
 	for class, slots in record.ByClass do
 		if type(class) ~= "string" or type(slots) ~= "table" then

@@ -30,6 +30,7 @@ local TankFX = require(script.VFX.TankFX)
 local AssassinFX = require(script.VFX.AssassinFX)
 local ArcherFX = require(script.VFX.ArcherFX)
 local MageFX = require(script.VFX.MageFX)
+local MageInferno = require(script.VFX.MageInferno)
 local TankArmorFX = require(script.VFX.TankArmorFX)
 local WarriorRestFX = require(script.VFX.WarriorRestFX)
 local VfxLibrary = require(script.VFX.Library.VfxLibrary)
@@ -158,6 +159,7 @@ startModule("TankFX", TankFX.start) -- the Tank's style-C moves (TN1-TN8), wrap 
 startModule("AssassinFX", AssassinFX.start) -- the Assassin's AS1-AS7 (style C, Neon Toon), recorded from the sample
 startModule("ArcherFX", ArcherFX.start) -- the Archer's picked starfall moves (AR1-AR8 B), arrow B, sapphire
 startModule("MageFX", MageFX.start) -- the Mage's picked moves (MG1-MG9 A, neon toon), from the samples' own frames
+startModule("MageInferno", MageInferno.start) -- the Fire Mage (12-11): Inferno kit on the FM_* clips
 startModule("TankArmorFX", TankArmorFX.start) -- the Tank set's sparkles, rune motes and wisps
 startModule("VfxLibrary", VfxLibrary.start) -- the shared VFX library runtime (vfx-library/)
 startModule("WarriorRestFX", WarriorRestFX.start) -- the Warrior sword at rest, client only, near players only

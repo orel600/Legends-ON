@@ -517,7 +517,22 @@ local AnimationConfig = {
 				ClassMageMissiles = { Sample = "Mage_MG6", Hit = 1, Root = false },
 				ClassMageWell = { Sample = "Mage_MG7", Hit = 1, Root = false },
 				ClassMageMeteor = { Sample = "Mage_MG8", Hit = 1, Root = false },
+				-- FIRE MAGE (Orel 12-11, rig-animator on the MageRig: creative-work/fire-mage/anim, art/char/mage/anims/kfs
+				-- FM_*). Every Hit marker sits on the server's Windup (MageKitConfig.Fire), so each plays at 1x. The held
+				-- casts play their charge clip (last pose held) while Charging, then the release.
+				MageFireBolt1 = { Sample = "FM_Bolt1", Hit = 1, Root = false },
+				MageFireBolt2 = { Sample = "FM_Bolt2", Hit = 1, Root = false },
+				MageFireBolt3 = { Sample = "FM_Bolt3", Hit = 1, Root = false },
+				MageEruption = { Sample = "FM_Eruption", Hit = 1, Root = false, Charge = "FM_Eruption_Charge" },
+				MageTsunami = { Sample = "FM_Tsunami", Hit = 1, Root = false },
+				MageSolar = { Sample = "FM_Solar", Hit = 1, Root = false, Charge = "FM_Solar_Charge" },
+				MageStep = { Sample = "FM_Step", Hit = 1, Root = false },
+				ClassMageVortex = { Sample = "FM_Vortex", Hit = 1, Root = false },
+				ClassMageBarrier = { Sample = "FM_Barrier", Hit = 1, Root = false },
+				ClassMageMeteors = { Sample = "FM_Meteors", Hit = 1, Root = false },
 			} :: { [string]: ActionAnim },
+			-- the Fire Mage's own breathing idle (staff held); walk and run stay the shared ones
+			Locomotion = { idle = "FM_Idle" } :: { [string]: string },
 			States = {},
 		},
 

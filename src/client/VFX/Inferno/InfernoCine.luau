@@ -1,0 +1,239 @@
+--!strict
+-- InfernoCine: the Fire Mage's camera (cutscene-designer, feel (c) "skill or ultimate cut-in", references/feels.md).
+--
+-- Two parts, both on the cutscene engine's own clock and maths (ReplicatedStorage.Cutscene):
+--   kick(at, s, heavy)  a directional blow to WHATEVER camera is live (the game's, the film's or a cut-in's), never
+--                       noise shake (scene-file.md "Kicks"): thrown away from the blast, one overshoot, settle; a
+--                       ground rumble after the heavy ones. Applied after every camera (RenderPriority Camera + 2) and
+--                       taken off again before the next frame's camera runs (Camera - 2), so the game camera never
+--                       drifts.
+--   solar / meteors     the two cut-ins (kind "move": the player keeps control and the HUD, no bars, no skip, a
+--                       0.3 s blend home). Built at cast time as scene tables in stage space (origin under the caster,
+--                       caster facing -Z), so they frame the real aim. Lengths stay under 10 % of the cooldown
+--                       (Solar 25 s -> 1.7 s, Meteors 22 s -> 2.0 s). Eruption (6 s) and Tsunami (9 s) get kicks
+--                       only: a cut-in on a short cooldown takes the camera from the player too often.
+-- Impacts are kicked by the move recipes (H.kick) on the real event, so a cut-in carries only camera keys and lens
+-- punches; the blows land the same with or without it.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local InfernoCine = {}
+
+local V = Vector3.new
+
+local function engine(): (any, any)
+	-- the game ships the engine beside this module; the Baseplate has it in ReplicatedStorage (push.py engine)
+	local root = script.Parent:FindFirstChild("Cutscene") or ReplicatedStorage:FindFirstChild("Cutscene")
+	if not root then
+		return nil, nil
+	end
+	local ok, Cutscene = pcall(require, root)
+	local okT, Timeline = pcall(require, root:WaitForChild("Timeline"))
+	return if ok then Cutscene else nil, if okT then Timeline else nil
+end
+
+-- ------------------------------------------------------------------ kicks on any camera
+local kicks: { any } = {}
+local clock0 = os.clock()
+local applied = CFrame.identity
+local appliedFov = 0
+local setCFrame = CFrame.identity
+local setFov = 0
+local bound = false
+local roll = 1
+
+local function bind()
+	if bound then
+		return
+	end
+	bound = true
+	local camera = workspace.CurrentCamera
+	-- take last frame's blow off before any camera runs, so the game camera reads its own frame
+	RunService:BindToRenderStep("InfernoKickUndo", Enum.RenderPriority.Camera.Value - 2, function()
+		-- only where nothing has set the camera since (a cut-in ending, a script placing it): never undo twice
+		local cam = workspace.CurrentCamera
+		if applied ~= CFrame.identity and cam.CFrame == setCFrame then
+			cam.CFrame = cam.CFrame * applied:Inverse()
+		end
+		if appliedFov ~= 0 and math.abs(cam.FieldOfView - setFov) < 1e-3 then
+			cam.FieldOfView -= appliedFov
+		end
+		applied, appliedFov = CFrame.identity, 0
+	end)
+	RunService:BindToRenderStep("InfernoKick", Enum.RenderPriority.Camera.Value + 2, function()
+		local _, Timeline = engine()
+		if not Timeline or #kicks == 0 then
+			return
+		end
+		local t = os.clock() - clock0
+		local push, pitch, yaw, rl, lens = Timeline.kick(kicks, t)
+		local cam = workspace.CurrentCamera or camera
+		applied = CFrame.new(push) * CFrame.Angles(math.rad(pitch), math.rad(yaw), math.rad(rl))
+		cam.CFrame = cam.CFrame * applied
+		appliedFov = math.clamp(lens, -20, 20)
+		cam.FieldOfView += appliedFov
+		setCFrame, setFov = cam.CFrame, cam.FieldOfView
+		-- forget the blows that have settled (a heavy one lives about 2.2 x its weight)
+		for i = #kicks, 1, -1 do
+			local k = kicks[i]
+			if t - k.t > 2.4 * (k.weight or 1) + (k.rumbleTime or 1.2) then
+				table.remove(kicks, i)
+			end
+		end
+	end)
+end
+
+-- a blow from `at` of strength s (0..1); heavy adds the lens punch and the ground rumble
+function InfernoCine.kick(at: Vector3, s: number, heavy: boolean?)
+	local _, Timeline = engine()
+	local cam = workspace.CurrentCamera
+	if not Timeline or not cam then
+		return
+	end
+	bind()
+	local from = cam.CFrame.Position - at
+	local away = if from.Magnitude > 1e-3 then cam.CFrame:VectorToObjectSpace(from.Unit) else V(0, 0, 1)
+	local near = math.clamp(1.4 - from.Magnitude / 60, 0.5, 1.2) -- a blast near the lens hits harder
+	local k = s * near
+	roll = -roll -- blows close together alternate their lean
+	table.insert(kicks, {
+		t = os.clock() - clock0,
+		push = (away * V(0.6, 0.4, 1) + V(0, if heavy then 0.25 else 0.1, 0)) * (2.2 * k),
+		turn = V((if heavy then 3.2 else 1.4) * k, -away.X * 1.2 * k, roll * (if heavy then 2.4 else 1) * k),
+		fov = if heavy then 7 * k else 2 * k,
+		weight = 0.6 + 1.0 * s,
+		rumble = if heavy then 0.9 * s else 0.25 * s,
+		rumbleTime = if heavy then 1.1 else 0.5,
+	})
+end
+
+-- ------------------------------------------------------------------ cut-ins
+local function playMove(scene, model: Model, stage: CFrame)
+	local Cutscene = engine()
+	if not Cutscene then
+		return nil
+	end
+	local ok, run = pcall(Cutscene.play, scene, { stage = stage, actors = { Mage = model } })
+	if not ok then
+		warn("InfernoCine: " .. tostring(run))
+		return nil
+	end
+	return run
+end
+
+-- the stage: on the ground under the caster, facing the aim (the caster looks down -Z in stage space)
+local function stageFor(model: Model, aim: Vector3): (CFrame, number)
+	local root = model:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local pivot = if root then root.CFrame else model:GetPivot()
+	local hum = model:FindFirstChildOfClass("Humanoid")
+	local down = if hum and root then hum.HipHeight + root.Size.Y / 2 else 3
+	local feet = pivot.Position - V(0, down, 0)
+	local flat = V(aim.X - feet.X, 0, aim.Z - feet.Z)
+	local dist = flat.Magnitude
+	local look = if dist > 0.5 then flat.Unit else V(pivot.LookVector.X, 0, pivot.LookVector.Z).Unit
+	-- CFrame.lookAt faces -Z toward the target, which is the stage convention
+	return CFrame.lookAt(feet, feet + look), math.max(dist, 6)
+end
+
+-- Solar Cataclysm, 0.12 s after the Release marker (the release flash is seen on the game camera first; clip: Release
+-- 0.048, Hit 0.15, Impact 0.698 -> scene -0.12, -0.02, 0.53)
+--   0.00  low on her face and the staff as the sun leaves it (lens pulled in: a sting); the clip's own stop holds
+--   0.22  cut: high on the side, the ground filling the frame, the sun's arc to the target; a slow push
+--   0.53  the landing (kicked by the recipe), the wide held while the dome burns
+--   1.58  the camera settles toward the game camera's place; 0.3 s blend home
+function InfernoCine.solar(model: Model, aim: Vector3, focus: Vector3?)
+	if not InfernoCine.allowed(model) then
+		return nil
+	end
+	local stage, d = stageFor(model, aim)
+	-- the staff's crystal, where the sun is born (a stage point: a rig's saved poses can share the hand's name)
+	local hand = stage:PointToObjectSpace(focus or (stage.Position + V(0, 4, 0))) + V(0, 0.8, 0)
+	local target = V(0, 1.5, -d)
+	local mid = V(0, 4, -d * 0.5)
+	return playMove({
+		name = "fm_solar",
+		kind = "move",
+		length = 1.58,
+		blendOut = 0.3,
+		camera = {
+			-- low on her face and the staff, the sun's birth at the top edge of the frame (centred, its flash whites out)
+			{ t = 0, cut = true, pos = hand + V(-3.8, -1.4, -6.4), look = hand + V(0.6, -1.3, 0), fov = 38, hand = 0 },
+			{ t = 0.22, pos = hand + V(-3.5, -1.3, -5.8), look = hand + V(0.6, -1.2, 0), fov = 35, ease = "out" },
+			-- high on the side, the ground filling the frame behind the arc and the landing
+			{
+				t = 0.22,
+				cut = true,
+				pos = mid + V(d * 0.7 + 10, 10, d * 0.25 + 3),
+				look = mid + V(0, -2.5, 0),
+				fov = 60,
+				hand = 0.15,
+			},
+			{
+				t = 0.53,
+				pos = mid + V(d * 0.66 + 9.4, 9.4, d * 0.2 + 2.5),
+				look = mid:Lerp(target, 0.3) + V(0, -2.5, 0),
+				fov = 58,
+				ease = "linear",
+			},
+			{
+				t = 1.18,
+				pos = mid + V(d * 0.62 + 8.8, 9, d * 0.15 + 2),
+				look = mid:Lerp(target, 0.4) + V(0, -2.5, 0),
+				fov = 56,
+				ease = "linear",
+			},
+			{ t = 1.58, pos = V(2, 5.5, 11), look = V(0, 3, -12), fov = 70, ease = "settle" },
+		},
+		kicks = {
+			{ t = 0.0, fov = -5, weight = 0.7 }, -- the zoom punch on the sun leaving the staff
+			{ t = 0.22, push = V(0, 0, 0.6), fov = 4, weight = 0.6 }, -- the wide arrives moving, not parked
+		},
+	}, model, stage)
+end
+
+-- Meteor Barrage, from the Release marker (clip: Release 0.288, Hit 0.5; the first stone lands 0.9 after Hit, then
+-- one every 0.35: scene 1.11, 1.46, 1.81, 2.16, 2.51)
+--   0.00  low behind her, looking up at the rift opening 18 studs over the target, wide lens
+--   0.95  the camera tilts and drops with the first stone, landing on the impact field at 1.11
+--   2.00  the blend home; the last two stones land on the game camera (kicked by the recipe)
+function InfernoCine.meteors(model: Model, aim: Vector3)
+	if not InfernoCine.allowed(model) then
+		return nil
+	end
+	local stage, d = stageFor(model, aim)
+	local field = V(0, 0.5, -d)
+	local rift = V(0, 18, -d)
+	return playMove({
+		name = "fm_meteors",
+		kind = "move",
+		length = 2.0,
+		blendOut = 0.3,
+		camera = {
+			{ t = 0, cut = true, pos = V(3.4, 1.2, 7.5), look = rift, fov = 66, hand = 0.2 },
+			{ t = 0.95, pos = V(3.6, 1.6, 6.8), look = rift:Lerp(field, 0.15), fov = 62, ease = "linear" },
+			{ t = 1.15, pos = V(4.2, 5.5, 8), look = field:Lerp(rift, 0.2), fov = 58, ease = "out" },
+			{ t = 2.0, pos = V(2.4, 5.6, 10.5), look = V(0, 3, -12), fov = 70, ease = "settle" },
+		},
+		kicks = {
+			{ t = 0.0, fov = -4, weight = 0.6 },
+		},
+	}, model, stage)
+end
+
+-- only the caster's own camera turns; a hidden-bodies layer pass (the kit's Layer attribute) or a player who turned
+-- the camera moments off ("FireMageCineOff") gets kicks only
+function InfernoCine.allowed(model: Model): boolean
+	local player = Players.LocalPlayer
+	if player and player:GetAttribute("FireMageCineOff") then
+		return false
+	end
+	local owner = Players:GetPlayerFromCharacter(model)
+	if owner and owner ~= player then
+		return false
+	end
+	return true
+end
+
+return InfernoCine

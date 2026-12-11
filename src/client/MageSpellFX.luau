@@ -16,6 +16,7 @@ local MageSpellFXConfig = require(ReplicatedStorage.Shared.Config.MageSpellFXCon
 local Net = require(ReplicatedStorage.Shared.Net)
 local SkillSlots = require(ReplicatedStorage.Shared.Combat.SkillSlots)
 local MageFX = require(script.Parent.VFX.MageFX)
+local MageInferno = require(script.Parent.VFX.MageInferno)
 
 local MageSpellFX = {}
 
@@ -185,6 +186,7 @@ local function onAttack(caster: Model, actionId: string)
 		not string.match(actionId, Bolt.Actions)
 		or not Players:GetPlayerFromCharacter(caster)
 		or MageFX.owns(caster, actionId) -- MageFX plays the picked MG1
+		or MageInferno.owns(caster, actionId)
 	then
 		return
 	end
@@ -227,6 +229,7 @@ local function onHit(payload: { [string]: any })
 		or typeof(target) ~= "Instance"
 		or not target:IsA("Model")
 		or MageFX.owns(caster, actionId)
+		or MageInferno.owns(caster, actionId)
 	then
 		return
 	end

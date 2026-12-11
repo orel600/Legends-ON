@@ -18,6 +18,7 @@ local TankFX = require(script.Parent.VFX.TankFX)
 local AssassinFX = require(script.Parent.VFX.AssassinFX)
 local ArcherFX = require(script.Parent.VFX.ArcherFX)
 local MageFX = require(script.Parent.VFX.MageFX)
+local MageInferno = require(script.Parent.VFX.MageInferno)
 local CustomAudioIds = require(ReplicatedStorage.Shared.Config.CustomAudioIds)
 local ZoneMonsterConfig = require(ReplicatedStorage.Shared.Config.ZoneMonsterConfig)
 
@@ -248,7 +249,7 @@ local function onAttack(payload: { [string]: any })
 	if ArcherFX.owns(attacker, actionId) then
 		return -- ArcherFX plays this move's picked sounds
 	end
-	if MageFX.ownsSound(attacker, actionId) then
+	if MageFX.ownsSound(attacker, actionId) or MageInferno.owns(attacker, actionId) then
 		return -- MageFX plays this move's picked sounds
 	end
 	local rule = ruleFor(actionId)
@@ -435,6 +436,7 @@ function SoundFX.start()
 				or AssassinFX.ownsHit(payload)
 				or ArcherFX.ownsHit(payload)
 				or MageFX.ownsSound(payload.attacker, payload.actionId)
+				or MageInferno.owns(payload.attacker, payload.actionId)
 			then
 				return -- WarriorFX / TankFX / AssassinFX / ArcherFX / MageFX play this impact
 			end

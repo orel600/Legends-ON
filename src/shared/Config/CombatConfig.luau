@@ -183,6 +183,14 @@ export type ActionDef = {
 	-- archer escape (picked AR5 "starfall"): a trap left where the user took off; after Delay it erupts:
 	-- Damage + Rooted for RootSeconds on every enemy within Radius
 	Trap: { Delay: number, Radius: number, Damage: number, RootSeconds: number }?,
+	-- Fire Mage (FireMageService, docs/concept/fire-mage-kit.md): every direct hit also burns the target (Ticks x
+	-- Damage, Interval apart, never guarded); SplashOnHit hits every other enemy within Radius of the struck one;
+	-- CoreBonus multiplies a direct AreaPulses hit within Radius of where the area landed; BurnPath leaves the
+	-- user's Movement path burning (Damage every Interval to enemies within Width / 2, plus Slowed) for Seconds.
+	BurnOnHit: { Ticks: number, Interval: number, Damage: number }?,
+	SplashOnHit: { Radius: number, Damage: number }?,
+	CoreBonus: { Radius: number, Multiplier: number }?,
+	BurnPath: { Seconds: number, Interval: number, Damage: number, Width: number, SlowSeconds: number }?,
 	OriginOffset: Vector3?, -- where the hit shape / range start, in the user's aim-facing frame (right, up, -forward)
 	TellSeconds: number?, -- client tell length when it differs from Windup (e.g. a leap: tell, then flight)
 	RepositionBehind: number?, -- assassin 1.1B: after the hit, the server moves the user this far behind the target

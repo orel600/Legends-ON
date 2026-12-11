@@ -14,6 +14,7 @@
 -- "doc" = DANA's table; "BOB PLACEHOLDER" = not in the doc.
 -- The mage has no guard (like the archer): its defence is the blink.
 
+export type Kit = "Fire" | "Classic"
 export type Combo = "Bolts" | "StaffShock"
 export type Element = "ColdOnly" | "FireAndCold"
 export type Blink = "Simple" | "ColdTrail"
@@ -21,6 +22,9 @@ export type ArmorAnswer = "WallStaggerAndShatter" | "None"
 
 local MageKitConfig = {
 	Choices = {
+		-- Fire Mage combat rebuild (Orel 12-11, docs/concept/fire-mage-kit.md): "Fire" = the new kit (Fire below);
+		-- "Classic" = the kit before it, built from Q1-Q4 (the rollback switch; Studio: "/dbg kit Kit Classic").
+		Kit = "Fire" :: Kit,
 		Combo = "StaffShock" :: Combo, -- Q1
 		Element = "FireAndCold" :: Element, -- Q2
 		Blink = "Simple" :: Blink, -- Q3
@@ -28,6 +32,7 @@ local MageKitConfig = {
 	},
 
 	Options = {
+		Kit = { "Fire", "Classic" },
 		Combo = { "Bolts", "StaffShock" },
 		Element = { "ColdOnly", "FireAndCold" },
 		Blink = { "Simple", "ColdTrail" },
@@ -125,6 +130,76 @@ local MageKitConfig = {
 	},
 
 	-- Placeholder look: a staff with a crystal, on the back (NOVA/ARI replace it).
+	-- ===================== FIRE MAGE (Orel 12-11; docs/concept/fire-mage-kit.md, the numbers doc) =====================
+	-- Every timing sits on the FM_* clips' Hit markers (creative-work/fire-mage/anim): the clip and the server agree.
+	-- Ids start with "Mage" so the client finds the kit by prefix. All numbers: proposals for a playtest.
+	Fire = {
+		Bolt = {
+			WindowSeconds = 0.6, -- combo window, as every kit
+			Light = { Windup = 0.16, Active = 0.1, Recovery = 0.16, Damage = 9, Speed = 110 },
+			Heavy = { Windup = 0.3, Active = 0.1, Recovery = 0.36, Damage = 16, Speed = 95 },
+			Range = 45,
+			SpawnOffset = Vector3.new(0.6, 1.5, -2), -- from the root: the staff crystal's side
+			MaxInFlight = 8,
+			-- the heavy bolt's burst where it strikes: a splash around the target and a burn on it
+			Splash = { Radius = 4, Damage = 8 },
+			Burn = { Ticks = 2, Interval = 1, Damage = 3 },
+		},
+		Eruption = { -- C hold: three waves of basalt spikes along a 20-stud line
+			Windup = 0.15,
+			Active = 0.1,
+			Recovery = 0.45,
+			Cooldown = 6,
+			Damage = 24, -- x1 at the minimum charge, x1.67 (40) at full
+			FullMultiplier = 1.67,
+			MinChargeSeconds = 0.4,
+			MaxChargeSeconds = 1.2,
+			ChargeMoveMultiplier = 0.5,
+			Width = 6,
+			Height = 6,
+			Length = 20,
+			MaxTargets = 8,
+			LaunchSeconds = 0.6,
+			LaunchHeight = 4,
+		},
+		Tsunami = { -- G tap: a curling wave rolls 18 studs and breaks
+			Windup = 0.3,
+			Active = 0.1,
+			Recovery = 0.45,
+			Cooldown = 9,
+			Damage = 22,
+			Width = 10,
+			Height = 7,
+			Length = 18,
+			MaxTargets = 10,
+			StaggerSeconds = 0.8,
+			Burn = { Ticks = 2, Interval = 1, Damage = 3 },
+		},
+		Solar = { -- G hold 1.6 s: a sun over the staff, hurled; lands 0.55 s after the throw (clip Impact 0.698)
+			HoldSeconds = 1.6,
+			HoldMoveMultiplier = 0.3,
+			Windup = 0.15,
+			Active = 0.1,
+			Recovery = 0.6,
+			Cooldown = 25,
+			Damage = 75,
+			Reach = 22, -- lands on the nearest enemy in front within this, else at MissRange
+			MissRange = 16,
+			Radius = 12,
+			LandDelay = 0.55,
+			CoreRadius = 4,
+			CoreMultiplier = 1.4,
+			KnockdownSeconds = 1,
+		},
+		Step = { -- Space: a 14-stud flame dash; the path burns behind her
+			Distance = 14,
+			Seconds = 0.15,
+			Recovery = 0.15,
+			Cooldown = 6,
+			Path = { Seconds = 2, Interval = 0.5, Damage = 3, Width = 5, SlowSeconds = 0.6 },
+		},
+	},
+
 	Visuals = {
 		StaffLength = 5,
 		StaffColor = Color3.fromRGB(110, 80, 50),
