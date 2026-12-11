@@ -62,7 +62,31 @@ InfernoAssets.Sprites = {
 -- static meshes as uploaded MeshParts (none: every Inferno solid is a baked vertex flipbook, VFX/Inferno/Mesh.bake)
 InfernoAssets.Meshes = {} :: { [string]: { any } }
 
--- sound file -> its takes (sfx-designer, after Orel's yes on the sound estimate)
-InfernoAssets.Sounds = {} :: { [string]: { string } }
+-- sound cue -> its asset (sfx-designer: ElevenLabs takes via Creative Claw, Orel's yes 12-11, layered with
+-- recorded weight; art/audio/fire-mage, uploads.json; recipes in creative-work/fire-mage/sfx)
+InfernoAssets.Sounds = {
+	FM_Barrier_Hum = { "rbxassetid://93541081610775" },
+	FM_Barrier_Ignite = { "rbxassetid://106247877259115" },
+	FM_Barrier_Pulse = { "rbxassetid://97011221085353" },
+	FM_Bolt_Cast = { "rbxassetid://100810063220408" },
+	FM_Bolt_Hit = { "rbxassetid://105155632766892" },
+	FM_Burn_Tick = { "rbxassetid://108506377338272" },
+	FM_Eruption_Blast = { "rbxassetid://137015932414179" },
+	FM_Eruption_Charge = { "rbxassetid://119533895628085" },
+	FM_Hit_Crackle = { "rbxassetid://111194719087888" },
+	FM_Meteor_Fall = { "rbxassetid://125005832583119" },
+	FM_Meteor_Impact = { "rbxassetid://110559777676845" },
+	FM_Meteor_Rift = { "rbxassetid://104341183316822" },
+	FM_Meteor_Tail = { "rbxassetid://79539439835655" },
+	FM_Solar_Charge = { "rbxassetid://109806536320785" },
+	FM_Solar_Impact = { "rbxassetid://119687965988527" },
+	FM_Solar_Release = { "rbxassetid://134321587397307" },
+	FM_Step = { "rbxassetid://72039222286577" },
+	FM_Tsunami_Crash = { "rbxassetid://103077109530963" },
+	FM_Tsunami_Rise = { "rbxassetid://119221797589718" },
+	FM_Vortex_End = { "rbxassetid://107756544897441" },
+	FM_Vortex_Pulse = { "rbxassetid://109441184663727" },
+	FM_Vortex_Start = { "rbxassetid://97590996200773" },
+} :: { [string]: { string } }
 
 return InfernoAssets

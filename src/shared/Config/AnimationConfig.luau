@@ -229,6 +229,21 @@ local AnimationConfig = {
 		V6_Walk = 93543748132686,
 		V6_Knockdown = 110768913896556, -- dropped to one knee on the sword, held until GetUp
 		V6_GetUp = 78289564082920,
+		-- Fire Mage (rig-animator on the skinned MageRig, 12-11; art/char/mage/anims/kfs, checked in Moon
+		-- Animator 2; uploaded to LegendsOn, art/char/mage/anims/fm-anim-ids.json)
+		FM_Bolt1 = 105375042991970,
+		FM_Bolt2 = 108629304862968,
+		FM_Bolt3 = 85552619463877,
+		FM_Eruption = 121113753000666,
+		FM_Eruption_Charge = 126781202671876,
+		FM_Tsunami = 106893471010355,
+		FM_Solar = 132773576253713,
+		FM_Solar_Charge = 117830837318527,
+		FM_Step = 81988837320745,
+		FM_Vortex = 120163363268656,
+		FM_Barrier = 137604613541548,
+		FM_Meteors = 131464578783455,
+		FM_Idle = 82638847432568,
 	} :: { [string]: number },
 	-- The Tank's v1 uploads (3.12, Storm Maces era), kept for a rollback: not registered.
 	TankAssetIds_v1 = {

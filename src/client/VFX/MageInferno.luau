@@ -16,9 +16,11 @@ local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
 
 local Actions = require(ReplicatedStorage.Shared.Combat.Actions)
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
+local InfernoAssets = require(ReplicatedStorage.Shared.Config.InfernoAssets)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Fx = require(script.Parent.Inferno.Fx)
 local Inferno = require(script.Parent.Inferno.Inferno)
@@ -174,7 +176,89 @@ Inferno.allowPost = function(): boolean
 	return os.clock() < localPostUntil
 end
 
+-- ------------------------------------------------------------------ the sound
+-- sfx-designer cues (InfernoAssets.Sounds), placed by the recipes on the beat each one voices. Your own casts play
+-- flat (2D) at one level; another Mage's are 3D at the spot. Every play varies pitch and level a little (a repeat
+-- that matches the last reads as a machine). Loops (the held charges, the Barrier) return a handle to stop.
+local SOUND_VOLUME = 0.9
+local SOUND_RANGE = 90
+local function sound(name: string, at: Vector3?, model: Model, opts)
+	local ids = InfernoAssets.Sounds[name]
+	if ids == nil or #ids == 0 then
+		return nil
+	end
+	opts = opts or {}
+	local own = isLocal(model)
+	local holder: Instance = SoundService
+	if not own then
+		local r = root(model)
+		local p = Instance.new("Part")
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.Transparency = true, false, false, false, 1
+		p.Size = v(0.2, 0.2, 0.2)
+		p.CFrame = CFrame.new(at or (if r then r.Position else model:GetPivot().Position))
+		p.Name = "FireMageSound"
+		p.Parent = workspace
+		holder = p
+	end
+	local s = Instance.new("Sound")
+	s.Name = name
+	s.SoundId = ids[math.random(1, #ids)]
+	s.Volume = SOUND_VOLUME * (opts.volume or 1) * (10 ^ ((math.random() * 2 - 1) * 0.75 / 20))
+	s.PlaybackSpeed = (opts.speed or 1) * (1 + (math.random() * 2 - 1) * 0.03)
+	s.RollOffMode = Enum.RollOffMode.InverseTapered
+	s.RollOffMaxDistance = SOUND_RANGE
+	s.Looped = opts.loop == true
+	if opts.from then
+		s.TimePosition = opts.from
+	end
+	local group = SoundService:FindFirstChild("CombatSFX")
+	if group and group:IsA("SoundGroup") then
+		s.SoundGroup = group
+	end
+	s.Parent = holder
+	s:Play()
+	local h = {}
+	local done = false
+	local function finish()
+		if done then
+			return
+		end
+		done = true
+		if holder ~= SoundService then
+			holder:Destroy()
+		else
+			s:Destroy()
+		end
+	end
+	function h:stop(fade: number?)
+		if done then
+			return
+		end
+		local t0, v0, f = os.clock(), s.Volume, fade or 0.1
+		local conn
+		conn = RunService.Heartbeat:Connect(function()
+			local x = (os.clock() - t0) / f
+			if x >= 1 then
+				conn:Disconnect()
+				finish()
+			else
+				s.Volume = v0 * (1 - x)
+			end
+		end)
+	end
+	if not s.Looped then
+		s.Ended:Once(finish)
+		task.delay(8, finish)
+	else
+		task.delay(12, function()
+			h:stop(0.3) -- a loop nobody stopped (the cast was cancelled away from its handle)
+		end)
+	end
+	return h
+end
+
 local Moves = InfernoMoves.new({
+	sound = sound,
 	frame = frame,
 	feet = feet,
 	crystal = crystal,

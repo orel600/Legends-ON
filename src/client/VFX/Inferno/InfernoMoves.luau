@@ -20,6 +20,8 @@
 --   H.kick(model, at, strength, heavy)              H.hitstop(model, frames)   H.isLocal(model) -> boolean
 --   H.cine(model, name, aim) (optional)             the cut-in of a signature cast (InfernoCine)
 --   H.dash(model, distance, seconds) (the Baseplate moves the rig; the game's server moves the character: no-op)
+--   H.sound(name, at, model, opts) -> handle? (optional) an sfx-designer cue (InfernoAssets.Sounds) on its beat;
+--     opts { speed, volume, from, loop }; a loop's handle has :stop(fade)
 -- and returns M: M.make(name, step?) -> a fresh recipe { Marker = { fn, fn ... } } (the n-th firing of a marker calls
 -- the n-th fn), M.charge(name, model) -> handle (h:set(k 0..1) each frame while held, h:stop(released)).
 
@@ -88,6 +90,14 @@ InfernoMoves.N = N
 
 function InfernoMoves.new(H)
 	local M = {}
+
+	-- sound on the beat it voices (the Baseplate kit passes no H.sound: silent)
+	local function sfx(name: string, at: Vector3?, model, opts)
+		if H.sound then
+			return H.sound(name, at, model, opts)
+		end
+		return nil
+	end
 
 	-- ---------------------------------------------------------------- the bolt
 	-- a white-hot needle core, a torn gold head, a tapered ribbon tail cooling to amber, embers shed; arrive(pos, dir)
@@ -251,7 +261,14 @@ function InfernoMoves.new(H)
 						{ life = 0.16, sprite = "fire_slashes_thin" }
 					)
 					Inferno.light(from, { peak = if heavy then 2.2 else 1.3, range = 8, fall = 0.2 })
+					sfx("FM_Bolt_Cast", from, model, { speed = if heavy then 0.9 else 1 })
 					bolt(from, to, if heavy then N.heavySpeed else N.boltSpeed, heavy, function(pos, dir)
+						sfx(
+							"FM_Bolt_Hit",
+							pos,
+							model,
+							{ speed = if heavy then 0.85 else 1, volume = if heavy then 1.2 else 1 }
+						)
 						if heavy then
 							Inferno.hitHeavy(pos, N.splash)
 							Inferno.cool(v(pos.X, floorY(pos), pos.Z), v(N.splash, 0.5, N.splash), 1.5, { flame = 0.9 })
@@ -277,6 +294,7 @@ function InfernoMoves.new(H)
 		local cr = Inferno.cracks(feet + f.LookVector * 1.2, f.LookVector, N.eruptionLen, { life = 3.2 })
 		eruptionCracks[model] = cr
 		local h = {}
+		local rumble = sfx("FM_Eruption_Charge", feet, model, { loop = true })
 		local stones = 0
 		-- the charge never sits still: heat shimmering up out of the opening line (embers on a box along it, faster as
 		-- it charges) and a low glow under it, both growing with k
@@ -324,6 +342,9 @@ function InfernoMoves.new(H)
 			end
 		end
 		function h:stop()
+			if rumble then
+				rumble:stop(0.1)
+			end
 			if line then
 				line.Rate = 0
 			end
@@ -350,6 +371,7 @@ function InfernoMoves.new(H)
 					local feet = H.feet(model)
 					local look, side = f.LookVector, f.RightVector
 					H.kick(model, feet + look * 6, 0.5, true)
+					sfx("FM_Eruption_Blast", feet + look * 6, model)
 					Inferno.grade(3, 0.9, 0.2)
 					for w, wave in N.eruptionWaves do
 						task.delay(wave[3], function()
@@ -452,6 +474,7 @@ function InfernoMoves.new(H)
 			Windup = {
 				function(model)
 					Inferno.seal(H.feet(model), 2.4, { kind = "runes", life = 0.7, spin = -50 })
+					sfx("FM_Tsunami_Rise", H.feet(model), model, { from = 0.15 })
 				end,
 			},
 			Swing = {
@@ -631,6 +654,7 @@ function InfernoMoves.new(H)
 					end)
 					task.delay(travel, function()
 						local endp = base * CFrame.new(0, 0, -L)
+						sfx("FM_Tsunami_Crash", endp.Position, model)
 						for _ = 1, 7 do
 							Inferno.crescent(
 								endp
@@ -677,6 +701,7 @@ function InfernoMoves.new(H)
 		local sun = nil
 		local looped = false
 		local h = {}
+		local hum = sfx("FM_Solar_Charge", headPos(), model, { loop = true })
 		function h:set(k)
 			if k > 0.37 and sun == nil then
 				sun = Inferno.sun(headPos(), 0.6)
@@ -697,7 +722,11 @@ function InfernoMoves.new(H)
 				Inferno.light(headPos(), { peak = 3, range = 18, fall = 0.4 })
 			end
 		end
-		function h:stop() end
+		function h:stop()
+			if hum then
+				hum:stop(0.08)
+			end
+		end
 		return h
 	end
 
@@ -726,6 +755,7 @@ function InfernoMoves.new(H)
 					H.hitstop(model, 7) -- the 0.12 s hold on the sun leaving the staff (cutscene-designer move beat)
 					local stop = g + v(0, 3 + r0, 0)
 					local flight, land = N.solarFlight, N.solarLand
+					local fall = sfx("FM_Solar_Release", from, model)
 					-- a shadow growing on the ground under it (the threat)
 					Inferno.flat("L1", g + v(0, 0.06, 0), 1, {
 						sprite = "void_core",
@@ -778,6 +808,10 @@ function InfernoMoves.new(H)
 						Inferno.impactFrames(2)
 						Inferno.grade(4, 1, 0.35)
 						H.kick(model, g, 1, true)
+						if fall then
+							fall:stop(0.03)
+						end
+						sfx("FM_Solar_Impact", g, model)
 						local R = N.solarRadius
 						Inferno.contact(g + v(0, 2.5, 0), 3)
 						-- the dome of thin arching strokes (blender-3d-modeler arches), never a globe
@@ -886,6 +920,7 @@ function InfernoMoves.new(H)
 				function(model)
 					local f = H.frame(model)
 					startPos, startLook = H.feet(model), v(f.LookVector.X, 0, f.LookVector.Z).Unit
+					sfx("FM_Step", startPos, model)
 					Inferno.crystal(H.crystal(model), 1.4)
 					-- the burst of flame petals where she stood, with ink twins
 					Inferno.puff("L2", CFrame.new(startPos + v(0, 2.2, 0)), 14, {
@@ -1007,6 +1042,7 @@ function InfernoMoves.new(H)
 					centre = H.aim(model, N.vortexReach)
 					centre = v(centre.X, floorY(centre), centre.Z)
 					Inferno.seal(centre, N.vortexRadius * 0.55, { kind = "minimal", life = 0.6, spin = 120 })
+					sfx("FM_Vortex_Start", centre, model)
 					Inferno.flat("L1", centre + v(0, 0.1, 0), 1, {
 						sprite = "fire_swirl_light",
 						lifetime = NumberRange.new(2.4),
@@ -1097,6 +1133,7 @@ function InfernoMoves.new(H)
 					-- pulses on the server's clock: a tighter twist, sparks at the base, debris pulled in on spirals
 					for k = 1, N.vortexPulses do
 						task.delay((k - 1) * N.vortexInterval, function()
+							sfx("FM_Vortex_Pulse", c, model, { speed = 0.94 + 0.03 * k })
 							Inferno.spiral(
 								c + v(0, 4, 0),
 								Vector3.yAxis,
@@ -1128,6 +1165,7 @@ function InfernoMoves.new(H)
 						end)
 					end
 					task.delay(life - 0.6, function()
+						sfx("FM_Vortex_End", c, model)
 						Inferno.smoke(c + v(0, 3, 0), 5, 1.8, { s0 = 2, s1 = 5, accel = v(1.5, 3, 0.5) })
 					end)
 				end,
@@ -1197,9 +1235,12 @@ function InfernoMoves.new(H)
 						Inferno.light(p + v(0, 2, 0), { peak = 1.2, range = 10, fall = 0.3 })
 					end
 					ringOut(1, 0.45)
+					sfx("FM_Barrier_Ignite", H.feet(model), model)
+					local hold = sfx("FM_Barrier_Hum", H.feet(model), model, { loop = true })
 					for _, at in N.barrierPulses do
 						task.delay(at, function()
 							ringOut(0.9, 0.4)
+							sfx("FM_Barrier_Pulse", H.feet(model), model)
 						end)
 					end
 					-- embers drifting while it holds, the floor ring cooling with smoke at the end
@@ -1225,6 +1266,9 @@ function InfernoMoves.new(H)
 						})
 					end
 					task.delay(shield, function()
+						if hold then
+							hold:stop(0.4)
+						end
 						local p = H.feet(model)
 						for _ = 1, 6 do
 							local a = rr(0, TAU)
@@ -1265,6 +1309,7 @@ function InfernoMoves.new(H)
 					end
 					-- the rift: a spiral of torn flame opening 18 studs above, facing down
 					local sky = c + v(0, 18, 0)
+					sfx("FM_Meteor_Rift", sky, model)
 					-- the sky darkens under the rift while it is open
 					Inferno.dim(0.4, 2.6, 0.8, 0.4)
 					Inferno.puff("L2", CFrame.new(sky) * CFrame.Angles(math.pi, 0, 0), 1, {
@@ -1307,6 +1352,7 @@ function InfernoMoves.new(H)
 							local tilt = v(rr(-6, 6), 0, rr(-6, 6))
 							local from = sky + tilt + v(rr(-2, 2), 0, rr(-2, 2))
 							local scale = if last then 1.25 else rr(0.7, 0.95)
+							sfx("FM_Meteor_Fall", g, model, { from = 0.1, volume = 0.8 })
 							Inferno.meteor(from, g + v(0, scale * 0.8, 0), 0.45, scale, function()
 								Inferno.crater(
 									g,
@@ -1315,6 +1361,13 @@ function InfernoMoves.new(H)
 								)
 								Inferno.cool(g, v(3, 0.4, 3), 2.6, { flame = 1 })
 								H.kick(model, g, if last then 0.7 else 0.3, last)
+								sfx("FM_Meteor_Impact", g, model, {
+									speed = if last then 0.88 else rr(0.96, 1.06),
+									volume = if last then 1.15 else 0.85,
+								})
+								if last then
+									sfx("FM_Meteor_Tail", g, model)
+								end
 								if last then
 									Inferno.grade(3, 0.9, 0.3)
 								end
