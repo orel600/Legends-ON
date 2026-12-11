@@ -1008,9 +1008,10 @@ local function phase2Fits()
 	local scaleFits = table.clone(armorFits)
 	scaleFits.Mage = { Scale = 2.15 / 2.8, ScaleX = 0.9, ScaleZ = 0.8, Offset = V(0, 0.4, 0.15) }
 	-- Archer / Assassin shells are as deep as the Mage's was (Asta, PR 290): same depth cut, own width
-	for _, kit in { "Archer", "Assassin" } do
+	-- depth / back shift tuned by Asta's recheck: Archer 0.8 / 0.1, Assassin 0.72 / 0.15
+	for kit, cut in { Archer = { 0.8, 0.1 }, Assassin = { 0.72, 0.15 } } do
 		local base = scaleFits[kit]
-		scaleFits[kit] = { Scale = base.Scale, ScaleZ = 0.8, Offset = base.Offset + V(0, 0, 0.15) }
+		scaleFits[kit] = { Scale = base.Scale, ScaleZ = cut[1], Offset = base.Offset + V(0, 0, cut[2]) }
 	end
 	local scaleLook: any = GearConfig.WornLooks.ArmorScale
 	scaleLook.ClassFits = scaleFits
