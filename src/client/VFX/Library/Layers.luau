@@ -875,7 +875,8 @@ end
 
 -- A 3D sound at the effect.
 drivers.Sound = function(h, L, _life)
-	local id = if L.Sound then Cfg.Sounds[Layers.swapped(h, L.Sound)] else nil
+	local name = if L.Sound then Layers.swapped(h, L.Sound) else ""
+	local id = Cfg.Sounds[name]
 	if not h.allowSound or not id or id == "" then
 		return nil
 	end
@@ -896,6 +897,7 @@ drivers.Sound = function(h, L, _life)
 	sound.PlaybackSpeed = h.rng:NextNumber(0.96, 1.04) / math.max(0.5, h.scale ^ 0.15) * h.pitch
 	sound.RollOffMaxDistance = 140
 	sound.RollOffMinDistance = L.RollOffMin or 12 -- a big boom stays loud further out (Meteor: 40)
+	sound.TimePosition = Cfg.SoundStart[name] or 0
 	sound.Parent = holder
 	holder.Parent = workspace.Terrain
 	sound.Ended:Once(function()

@@ -224,6 +224,14 @@ local VFXLibraryConfig = {
 		MeteorImpactHoly = "rbxassetid://71093622870792", -- bright shimmer over the boom
 		MeteorImpactVenom = "rbxassetid://83038504316573", -- wet splash + slime over the boom
 	} :: { [string]: string },
+	-- Seconds of silence at the start of a sound file, skipped so the hit lands on the frame (the meteor booms were
+	-- delivered with a pre-roll: Nir 12-11, "the explosion only at the moment of impact").
+	SoundStart = {
+		MeteorImpact = 0.085,
+		MeteorImpactFrost = 0.048,
+		MeteorImpactVoid = 0.085,
+		MeteorImpactHoly = 0.034,
+	} :: { [string]: number },
 }
 
 return VFXLibraryConfig

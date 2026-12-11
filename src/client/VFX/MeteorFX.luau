@@ -566,12 +566,24 @@ local function dropRock(
 		Color = look.smoke,
 	})
 
-	-- the roar rides on the rock
+	-- the sound rides on the rock: the incoming whistle (Nir 12-11: "a whistle from far away that comes closer,
+	-- then the explosion only at the hit"), started part-way in so it ends exactly at the landing; before the
+	-- whistle's upload, the old fire roar
 	local roar = Instance.new("Sound")
-	roar.SoundId = Cfg.FallSound
-	roar.Volume = Cfg.FallVolume * math.min(1, scale + 0.2)
-	roar.PlaybackSpeed = if scale < 1 then 1.15 else 1
-	roar.RollOffMinDistance = 14
+	local w = Cfg.Whistle
+	if w.Id ~= "" then
+		local speed = tn(look, "WhistlePitch") * (if scale < 1 then w.SmallPitch else 1)
+		roar.SoundId = w.Id
+		roar.Volume = w.Volume * math.min(1, scale + 0.3)
+		roar.PlaybackSpeed = speed
+		roar.TimePosition = math.max(0, w.Seconds - fall * speed)
+		roar.RollOffMinDistance = w.RollOffMin
+	else
+		roar.SoundId = Cfg.FallSound
+		roar.Volume = Cfg.FallVolume * math.min(1, scale + 0.2)
+		roar.PlaybackSpeed = if scale < 1 then 1.15 else 1
+		roar.RollOffMinDistance = 14
+	end
 	roar.RollOffMaxDistance = Cfg.SoundRange
 	roar.Parent = core
 	roar:Play()

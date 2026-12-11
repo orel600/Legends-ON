@@ -81,6 +81,10 @@ local MeteorFXConfig = {
 	-- sounds (3D): the roar rides on the rock; the boom is MeteorImpact's (VFXLibraryConfig.Sounds)
 	FallSound = "rbxassetid://102531447119160", -- meteor roar (sfx-designer fireball A, LegendsOn 12-09)
 	FallVolume = 0.9,
+	-- the incoming whistle (art/audio/meteor/whistle, sfx-designer: a falling glide 2300 -> 850 Hz with real wind
+	-- and the fire roar under it, far -> close). It is started part-way so it ends at the landing. "" = the roar.
+	-- Each version sets Tune.WhistlePitch (<1 deeper and slower); the smaller shower rocks whistle higher.
+	Whistle = { Id = "rbxassetid://95502211047324", Seconds = 1.6, Volume = 1.0, RollOffMin = 30, SmallPitch = 1.25 },
 	SoundRange = 140,
 
 	-- SKINS (Nir 12-09: "5 versions, potentially skins"). Looks only: damage, area and timing never change.
@@ -177,6 +181,7 @@ local MeteorFXConfig = {
 		LavaTitan = { -- 2: a giant boulder that hangs high, drops straight down and slams: deep boom, chunks, cracks
 			Name = "Titan",
 			Tune = {
+				WhistlePitch = 0.72,
 				Rock = 2.6,
 				Molten = 1.1,
 				Light = 2,
@@ -201,6 +206,7 @@ local MeteorFXConfig = {
 		LavaComet = { -- 3: a small white-hot comet that appears late and streaks in flat across the screen: sharp crack
 			Name = "Comet",
 			Tune = {
+				WhistlePitch = 1.3,
 				Rock = 1.0,
 				Molten = 1.3,
 				Trail = 5,
@@ -224,6 +230,7 @@ local MeteorFXConfig = {
 		LavaInferno = { -- 4: a rock wrapped in fire that lands into a roaring fire column and a wide burning crater
 			Name = "Inferno",
 			Tune = {
+				WhistlePitch = 0.88,
 				Rock = 1.2,
 				Molten = 1.4,
 				Light = 2.5,
@@ -243,6 +250,7 @@ local MeteorFXConfig = {
 		LavaBarrage = { -- 5: seven small rocks hammer the area one after another, then a small main rock lands last
 			Name = "Barrage",
 			Tune = {
+				WhistlePitch = 1.1,
 				Rock = 0.75,
 				Trail = 0.7,
 				Impact = 0.8,
