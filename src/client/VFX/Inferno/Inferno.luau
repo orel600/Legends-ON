@@ -260,8 +260,44 @@ function Inferno.prepare()
 	end
 end
 
+-- ------------------------------------------------------------------ daylight
+-- The kit was tuned on the dusk Baseplate (half the frame dark). The game's town is lit by a high sun: pale strokes
+-- on sunlit stone and grass wash out and read small at the follow camera (the town film, 12-11). In bright light
+-- every sprite and ribbon gets denser, brighter and a little bigger; on a dim stage nothing changes.
+local function dayLevel(): number
+	-- the scene's light: the Baseplate stage runs Brightness 0.75-0.9 at -0.3 exposure, the town 2.8 at +0.1
+	local L = game:GetService("Lighting")
+	local light = L.Brightness * 2 ^ L.ExposureCompensation
+	return clamp01((light - 1.0) / 1.6)
+end
+Inferno.dayLevel = dayLevel
+local DAY = { bright = 0.8, solid = 0.3, size = 0.25, width = 0.4 }
+Inferno.DAY = DAY
+local function dayAlpha(t: NumberSequence, day: number): NumberSequence
+	if day <= 0 then
+		return t
+	end
+	local k = {}
+	for _, p in t.Keypoints do
+		local val = if p.Value >= 0.999 then p.Value else p.Value * (1 - DAY.solid * day)
+		table.insert(k, NumberSequenceKeypoint.new(p.Time, val, p.Envelope * (1 - DAY.solid * day)))
+	end
+	return NumberSequence.new(k)
+end
+local function daySize(t: NumberSequence, day: number): NumberSequence
+	if day <= 0 then
+		return t
+	end
+	local k = {}
+	for _, p in t.Keypoints do
+		table.insert(k, NumberSequenceKeypoint.new(p.Time, p.Value * (1 + DAY.size * day), p.Envelope))
+	end
+	return NumberSequence.new(k)
+end
+
 -- ------------------------------------------------------------------ particles (the ink recipe)
 local function emitter(parent: Instance, spec)
+	local day = dayLevel()
 	local e = Instance.new("ParticleEmitter")
 	local content, grid = tex(spec.sprite, spec.ramp)
 	e.TextureContent = content
@@ -273,8 +309,8 @@ local function emitter(parent: Instance, spec)
 	end
 	e.Rate = spec.rate or 0
 	e.Lifetime = spec.lifetime or nr(0.5, 0.8)
-	e.Size = spec.size or seq({ { 0, 1 }, { 1, 1 } })
-	e.Transparency = spec.transparency or seq({ { 0, 0 }, { 0.75, 0 }, { 1, 1 } })
+	e.Size = daySize(spec.size or seq({ { 0, 1 }, { 1, 1 } }), day)
+	e.Transparency = dayAlpha(spec.transparency or seq({ { 0, 0 }, { 0.75, 0 }, { 1, 1 } }), day)
 	e.Color = spec.color or WHITE
 	e.Speed = spec.speed or nr(0)
 	e.SpreadAngle = spec.spread or Vector2.zero
@@ -283,7 +319,7 @@ local function emitter(parent: Instance, spec)
 	e.Drag = spec.drag or 0
 	e.Acceleration = spec.accel or Vector3.zero
 	e.LightEmission = spec.emit or 0
-	e.Brightness = spec.bright or 1
+	e.Brightness = (spec.bright or 1) * (1 + DAY.bright * day)
 	e.LightInfluence = 0
 	e.ZOffset = spec.z or 0
 	e.Orientation = spec.orient or Enum.ParticleOrientation.FacingCamera
@@ -597,7 +633,9 @@ function Inferno.ribbon(o)
 	if not on(o.layer or "L2", "beams") then
 		return nil
 	end
-	local segs, life, W, bright = o.segs or 7, o.life or 0.3, o.width or 0.3, o.bright or 3
+	local day = dayLevel()
+	local segs, life, W, bright =
+		o.segs or 7, o.life or 0.3, (o.width or 0.3) * (1 + DAY.width * day), (o.bright or 3) * (1 + DAY.bright * day)
 	local base = Fx.anchor(CFrame.new(), "InfernoRibbon")
 	local atts = {}
 	for i = 1, segs + 1 do

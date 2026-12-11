@@ -276,6 +276,27 @@ function InfernoCine.solar(model: Model, aim: Vector3, focus: Vector3?)
 	local hand = stage:PointToObjectSpace(focus or (stage.Position + V(0, 4, 0))) + V(0, 0.8, 0)
 	local target = V(0, 1.5, -d)
 	local mid = V(0, 4, -d * 0.5)
+	-- the wide goes on the side with open air: in the town a stall or a wall can stand where a fixed side would put
+	-- the lens (the town film, 12-11). Both sides are tried from the arc's middle; the clearer one wins.
+	local side = 1
+	do
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		params.FilterDescendantsInstances = { model }
+		local function clearance(sx: number): number
+			local from = stage:PointToWorldSpace(mid)
+			local to = stage:PointToWorldSpace(mid + V(sx * (d * 0.7 + 10), 10, d * 0.25 + 3))
+			local hit = workspace:Raycast(from, to - from, params)
+			return if hit then (hit.Position - from).Magnitude else (to - from).Magnitude + 1
+		end
+		if clearance(-1) > clearance(1) then
+			side = -1
+		end
+	end
+	local function S(x: number, y: number, z: number): Vector3
+		return V(side * x, y, z)
+	end
+	-- the landing is framed whole: the look rides down to the target and the lens opens, so the sun stays in frame
 	return playMove({
 		name = "fm_solar",
 		kind = "move",
@@ -283,29 +304,29 @@ function InfernoCine.solar(model: Model, aim: Vector3, focus: Vector3?)
 		blendOut = 0.3,
 		camera = {
 			-- low on her face and the staff, the sun's birth at the top edge of the frame (centred, its flash whites out)
-			{ t = 0, cut = true, pos = hand + V(-3.8, -1.4, -6.4), look = hand + V(0.6, -1.3, 0), fov = 38, hand = 0 },
-			{ t = 0.22, pos = hand + V(-3.5, -1.3, -5.8), look = hand + V(0.6, -1.2, 0), fov = 35, ease = "out" },
+			{ t = 0, cut = true, pos = hand + S(-3.8, -1.4, -6.4), look = hand + S(0.6, -1.3, 0), fov = 38, hand = 0 },
+			{ t = 0.22, pos = hand + S(-3.5, -1.3, -5.8), look = hand + S(0.6, -1.2, 0), fov = 35, ease = "out" },
 			-- high on the side, the ground filling the frame behind the arc and the landing
 			{
 				t = 0.22,
 				cut = true,
-				pos = mid + V(d * 0.7 + 10, 10, d * 0.25 + 3),
-				look = mid + V(0, -2.5, 0),
-				fov = 60,
+				pos = mid + S(d * 0.7 + 10, 10, d * 0.25 + 3),
+				look = mid + V(0, -1.5, 0),
+				fov = 62,
 				hand = 0.15,
 			},
 			{
 				t = 0.53,
-				pos = mid + V(d * 0.66 + 9.4, 9.4, d * 0.2 + 2.5),
-				look = mid:Lerp(target, 0.3) + V(0, -2.5, 0),
-				fov = 58,
+				pos = mid + S(d * 0.66 + 9.4, 9.4, d * 0.2 + 2.5),
+				look = mid:Lerp(target, 0.55) + V(0, -0.5, 0),
+				fov = 62,
 				ease = "linear",
 			},
 			{
 				t = 1.18,
-				pos = mid + V(d * 0.62 + 8.8, 9, d * 0.15 + 2),
-				look = mid:Lerp(target, 0.4) + V(0, -2.5, 0),
-				fov = 56,
+				pos = mid + S(d * 0.62 + 8.8, 9, d * 0.15 + 2),
+				look = mid:Lerp(target, 0.7) + V(0, 0, 0),
+				fov = 60,
 				ease = "linear",
 			},
 			{ t = 1.58, pos = V(2, 5.5, 11), look = V(0, 3, -12), fov = 70, ease = "settle" },
