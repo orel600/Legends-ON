@@ -82,7 +82,7 @@ local function buildFire(): KitDef
 		Launch = { Seconds = E.LaunchSeconds, Height = E.LaunchHeight },
 	}
 
-	-- G tap: Inferno Tsunami, a wave that rolls 18 studs
+	-- G tap: Inferno Tsunami, a wall of fire that rolls 26 studs and strikes as its front arrives
 	local T = F.Tsunami
 	actions.MageTsunami = {
 		DisplayName = "Inferno Tsunami",
@@ -96,7 +96,8 @@ local function buildFire(): KitDef
 		Shape = { Kind = "Box", Width = T.Width, Height = T.Height },
 		Guardable = true,
 		LockOn = false,
-		StatusOnHit = { Status = "Staggered", Seconds = T.StaggerSeconds },
+		Knockdown = T.KnockdownSeconds,
+		Wave = { Speed = T.WaveSpeed, MaxDelay = T.Length / T.WaveSpeed },
 		BurnOnHit = T.Burn,
 	}
 

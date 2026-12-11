@@ -302,6 +302,15 @@ function Mesh.bake(key: string, name: string, stages: number, setup, step, props
 	return res
 end
 
+-- the mesh's bbox centre measured from its modelled origin (the exporter's o): where a part's pivot sits
+function Mesh.offset(name: string): Vector3
+	local d = D()[name]
+	if d == nil or d.o == nil then
+		return Vector3.zero
+	end
+	return Vector3.new(d.o[1], d.o[2], d.o[3]) / 1000
+end
+
 function Mesh.flip(key: string)
 	return flips[key]
 end

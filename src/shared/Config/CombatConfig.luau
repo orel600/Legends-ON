@@ -197,6 +197,9 @@ export type ActionDef = {
 	Smoke: string?, -- assassin: "Vanish" (creatures lose the user) | "Blind" (creatures inside lose their target)
 	LedgeLatch: number?, -- assassin 1.4B: at the end of the dash, climb a ledge up to this high (server-found)
 	Knockdown: number?,
+	-- Inferno Tsunami: the shape is struck as a travelling front (each target after its distance along the aim / Speed,
+	-- at most MaxDelay seconds after Active start), so damage lands when the wave visibly reaches it.
+	Wave: { Speed: number, MaxDelay: number }?,
 	Hook: HookDef?,
 	Throw: ThrowDef?,
 	OpensCoop: boolean?,

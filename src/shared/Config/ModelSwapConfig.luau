@@ -246,7 +246,12 @@ local ModelSwapConfig = {
 				-- STILL DERIVED, from her measurement rather than from Stormrend: the flip is exact
 				-- only where the grip's own X axis is body-aligned, so if the crystal now sits up and
 				-- out but a little off, the residual is that tilt and X is the one knob.
-				RigGripRotationDegrees = Vector3.new(135.41, -90, 0),
+				-- V2 (12-11, rig-animator staff grip): 135.41 / -90 / 0 left the staff leaning ~56 deg in across her
+				-- body in every pose. Measured live in Studio Play on the MageRig: the turn that stands the staff's
+				-- long axis upright beside her in the FM idle (root space (0.12, 0.985, -0.12)) is old * R, i.e. this
+				-- value. The FM2_* clips are authored around exactly this hand-to-staff transform (creative-work/
+				-- fire-mage/anim/v2/staff.py: staff axis and grip in the RightHand bone's frame).
+				RigGripRotationDegrees = Vector3.new(45.88, -34.11, -90.47),
 				-- The plain-R15 line is NIR's (PR #131), not the 70 this branch carried: his change makes
 				-- every class the plain R15 hero until its clips pass a phone check, so this is the
 				-- line players see, and zero is what the sword entry above uses for the same hold.

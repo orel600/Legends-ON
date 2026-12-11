@@ -264,6 +264,12 @@ local Moves = InfernoMoves.new({
 	crystal = crystal,
 	aim = aim,
 	kick = kick,
+	-- a slow pull of the caster's own camera (Tsunami): InfernoCine.drift, never someone else's view
+	drift = function(model: Model, push: Vector3, pitch: number, fov: number, rise: number, hold: number, fall: number)
+		if isLocal(model) then
+			InfernoCine.drift(push, pitch, fov, rise, hold, fall)
+		end
+	end,
 	cine = cine,
 	hitstop = function() end, -- the game's hit-stop stays in HitFeedback
 	isLocal = isLocal,

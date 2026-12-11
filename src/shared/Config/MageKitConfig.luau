@@ -162,17 +162,21 @@ local MageKitConfig = {
 			LaunchSeconds = 0.6,
 			LaunchHeight = 4,
 		},
-		Tsunami = { -- G tap: a curling wave rolls 18 studs and breaks
-			Windup = 0.3,
+		Tsunami = { -- G tap (V2 benchmark, 12-11): a wall of fire twice her height rises from the staff's sweep and rolls
+			-- 26 studs; Windup = the FM2_Tsunami clip's Hit (0.62 s: charge, coil, scrape, rip). The front travels at
+			-- WaveSpeed, so far targets are struck when it reaches them (AttackService Wave). Slower windup than the old
+			-- 0.3 s tap, so the wave is longer and wider and knocks down what it reaches.
+			Windup = 0.62,
 			Active = 0.1,
-			Recovery = 0.45,
+			Recovery = 0.73,
 			Cooldown = 9,
-			Damage = 22,
-			Width = 10,
-			Height = 7,
-			Length = 18,
+			Damage = 24,
+			Width = 12,
+			Height = 9,
+			Length = 26,
 			MaxTargets = 10,
-			StaggerSeconds = 0.8,
+			WaveSpeed = 30, -- studs/s: 26 studs in 0.87 s (InfernoMoves.tsunami travels on the same number)
+			KnockdownSeconds = 0.7,
 			Burn = { Ticks = 2, Interval = 1, Damage = 3 },
 		},
 		Solar = { -- G hold 1.6 s: a sun over the staff, hurled; lands 0.55 s after the throw (clip Impact 0.698)

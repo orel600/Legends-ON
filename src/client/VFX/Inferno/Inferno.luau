@@ -189,8 +189,22 @@ local function tex(name: string, ramp: string?)
 end
 
 -- ------------------------------------------------------------------ meshes (blender-3d-modeler)
-local SOLIDS =
-	{ "fm_spike1", "fm_spike2", "fm_spike3", "fm_chunk1", "fm_chunk2", "fm_chunk3", "fm_meteor", "fm_crater" }
+local SOLIDS = {
+	"fm_spike1",
+	"fm_spike2",
+	"fm_spike3",
+	"fm_chunk1",
+	"fm_chunk2",
+	"fm_chunk3",
+	"fm_meteor",
+	"fm_crater",
+	-- Inferno Tsunami V2 (3d-fx/calls/lead_02_tsunami.py): heaved flagstones, the splash crown, the molten formation
+	"fm_plate1",
+	"fm_plate2",
+	"fm_plate3",
+	"fm_splash",
+	"fm_molten",
+}
 local SHEETS = { "fm_ring", "fm_arch", "fm_curl" }
 local STAGES = 12
 
@@ -234,7 +248,7 @@ function Inferno.prepare()
 	end
 	-- solids: a flipbook of cooling (Neon: the vertex colours are the light)
 	for _, name in SOLIDS do
-		local seams = name == "fm_meteor" or string.find(name, "chunk") ~= nil
+		local seams = name == "fm_meteor" or name == "fm_molten" or string.find(name, "chunk") ~= nil
 		Mesh.bake(name, name, STAGES, nil, function(m, x)
 			m:color(function(_, a, b)
 				return hotColor(a, b, x, seams)
@@ -255,6 +269,46 @@ function Inferno.prepare()
 				local drawn = clamp01((head - a) / 0.12)
 				local gone = clamp01((a - tail) / 0.15)
 				return drawn * gone * (0.35 + 0.65 * edge ^ 0.5)
+			end)
+		end, { material = Enum.Material.Neon })
+	end
+	-- the Tsunami's wave (fm_wave: the whole curl; fm_crest: the torn lip). Vertex colour is heat along the profile
+	-- (A: 0 back toe .. 0.5 lip .. 0.7 inside the barrel .. 1 front toe): ember-red at the back foot, gold up the slope,
+	-- white-hot through the thrown lip and the hollow under it (the core seen through the curl), gold down the face.
+	-- Alpha is the turbulence: tongue bands that flow up the back, over the crest and down into the barrel as the
+	-- stages run (x = the wave's life), torn by a noise along the width, fading at the feet and the flanks.
+	-- Late stages cool toward red and thin out (the wave spends itself). Two-sided Neon: the colour is the light.
+	local function heat(a: number): number
+		if a < 0.5 then
+			return 0.25 + 0.75 * (a / 0.5) ^ 1.3
+		elseif a < 0.78 then
+			return 1
+		end
+		return 1 - 0.65 * (a - 0.78) / 0.22
+	end
+	local function ramp(h: number): Color3
+		if h > 0.82 then
+			return Inferno.GOLD:Lerp(Inferno.WHITE_HOT, (h - 0.82) / 0.18)
+		elseif h > 0.5 then
+			return Inferno.AMBER:Lerp(Inferno.GOLD, (h - 0.5) / 0.32)
+		end
+		return Inferno.RED:Lerp(Inferno.AMBER, h / 0.5)
+	end
+	for _, name in { "fm_wave", "fm_crest" } do
+		local crest = name == "fm_crest"
+		Mesh.bake(name, name, 16, nil, function(m, x)
+			local cool = clamp01((x - 0.62) / 0.38)
+			m:color(function(_, a)
+				local h = if crest then 0.75 + 0.25 * (1 - a) else heat(a)
+				return ramp(h * (1 - 0.55 * cool))
+			end)
+			m:alpha(function(_, a, b)
+				local feet = if crest then clamp01((1 - a) / 0.35) else clamp01(a / 0.08) * clamp01((1 - a) / 0.1)
+				local flank = clamp01(math.min(b, 1 - b) / 0.12)
+				local phase = a * 6.5 - x * 7 + math.noise(b * 5.3, x * 2.1) * 1.4
+				local band = 0.5 + 0.5 * math.sin(phase * TAU)
+				local tongue = if crest then 0.55 + 0.45 * math.sin(b * 41 + x * 33) else 0.3 + 0.7 * band ^ 1.6
+				return feet * flank * tongue * (1 - 0.6 * cool)
 			end)
 		end, { material = Enum.Material.Neon })
 	end
@@ -379,6 +433,9 @@ local function snap(big: number, at: number?, from: number?)
 	return seq({ { 0, from or 0 }, { at, big * 0.85 }, { 1, big } })
 end
 Inferno.snap = snap
+Inferno.meshOffset = Mesh.offset
+Inferno.flip = Mesh.flip
+Inferno.SMOKE = SMOKE
 
 local function ground(p: Vector3, y: number?): Vector3
 	return v(p.X, (y or p.Y) + 0.06, p.Z)

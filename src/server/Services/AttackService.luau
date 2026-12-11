@@ -164,7 +164,7 @@ local function resolveHits(
 	if #targets == 0 then
 		CombatLog.line(attackerModel, nil, actionId, 0, "rejected:no target in shape")
 	end
-	for index, target in targets do
+	local function landOne(index: number, target: HealthService.Combatant)
 		local reason: string? = nil
 		if not canDamage(attacker, target) then
 			reason = "friendly fire off"
@@ -177,7 +177,7 @@ local function resolveHits(
 		end
 		if reason then
 			CombatLog.line(attackerModel, target.model, actionId, 0, `rejected:{reason}`)
-			continue
+			return
 		end
 
 		local damage = action.Damage * multiplier
@@ -260,6 +260,21 @@ local function resolveHits(
 			elseif action.OpensCoop and attacker.player then
 				CoopService.open(target.model, attacker.player, "Lifted")
 			end
+		end
+	end
+	-- Wave (Inferno Tsunami): each target is struck when the travelling front reaches it, not all at Active start
+	local wave = action.Wave
+	for index, target in targets do
+		if wave then
+			local along = math.max(0, (target.model:GetPivot().Position - root.Position):Dot(aim))
+			task.delay(math.min(along / wave.Speed, wave.MaxDelay), function()
+				local fresh = HealthService.get(target.model)
+				if fresh and fresh.alive and not fresh.downed then
+					landOne(index, fresh)
+				end
+			end)
+		else
+			landOne(index, target)
 		end
 	end
 end

@@ -37,6 +37,9 @@ end
 
 -- ------------------------------------------------------------------ kicks on any camera
 local kicks: { any } = {}
+-- drifts: slow eased camera moves layered on the live camera the same way as kicks (a pull back, a lens widening),
+-- for a spell whose scale needs the frame to open without taking the camera from the player
+local drifts: { any } = {}
 local clock0 = os.clock()
 local applied = CFrame.identity
 local appliedFov = 0
@@ -65,11 +68,34 @@ local function bind()
 	end)
 	RunService:BindToRenderStep("InfernoKick", Enum.RenderPriority.Camera.Value + 2, function()
 		local _, Timeline = engine()
-		if not Timeline or #kicks == 0 then
+		if not Timeline or (#kicks == 0 and #drifts == 0) then
 			return
 		end
 		local t = os.clock() - clock0
-		local push, pitch, yaw, rl, lens = Timeline.kick(kicks, t)
+		local push, pitch, yaw, rl, lens = V(), 0, 0, 0, 0
+		if #kicks > 0 then
+			push, pitch, yaw, rl, lens = Timeline.kick(kicks, t)
+		end
+		for i = #drifts, 1, -1 do
+			local d = drifts[i]
+			local a = t - d.t
+			local k
+			if a < d.rise then
+				local x = math.max(a, 0) / d.rise
+				k = x * x * (3 - 2 * x)
+			elseif a < d.rise + d.hold then
+				k = 1
+			elseif a < d.rise + d.hold + d.fall then
+				local x = (a - d.rise - d.hold) / d.fall
+				k = 1 - x * x * (3 - 2 * x)
+			else
+				k = 0
+				table.remove(drifts, i)
+			end
+			push += d.push * k
+			pitch += d.pitch * k
+			lens += d.fov * k
+		end
 		local cam = workspace.CurrentCamera or camera
 		applied = CFrame.new(push) * CFrame.Angles(math.rad(pitch), math.rad(yaw), math.rad(rl))
 		cam.CFrame = cam.CFrame * applied
@@ -107,6 +133,25 @@ function InfernoCine.kick(at: Vector3, s: number, heavy: boolean?)
 		weight = 0.6 + 1.0 * s,
 		rumble = if heavy then 0.9 * s else 0.25 * s,
 		rumbleTime = if heavy then 1.1 else 0.5,
+	})
+end
+
+-- a slow eased camera move on whatever camera is live: push (camera space, studs: +Z = back), pitch (degrees, +
+-- looks up), fov (degrees wider); eased in over rise, held, eased home over fall. The player keeps full control.
+function InfernoCine.drift(push: Vector3, pitch: number, fov: number, rise: number, hold: number, fall: number)
+	local cam = workspace.CurrentCamera
+	if not cam then
+		return
+	end
+	bind()
+	table.insert(drifts, {
+		t = os.clock() - clock0,
+		push = push,
+		pitch = pitch,
+		fov = fov,
+		rise = rise,
+		hold = hold,
+		fall = fall,
 	})
 end
 

@@ -7,7 +7,7 @@
 --
 --   Combo     three bolts from the staff ring (light, light, heavy with a splash)          markers Windup / Hit
 --   Eruption  cracks creep while held; three waves of basalt spikes and lava jets           Charge, then Windup / Hit
---   Tsunami   a curling wave of fire rolls 18 studs and breaks                              Windup / Swing / Hit
+--   Tsunami   a breaking wave of fire torn from the ground rolls 26 studs  Windup / Charge / Swing / Hit / Release
 --   Solar     a sun grows over the raised staff, is hurled, collapses and detonates         Charge / Pulse, Release / Hit
 --   Step      a burst of petals, a low streak, a column at the landing, a burning path      Windup / Hit
 --   Vortex    a fire tornado at the aim, five pulses pulling debris in                      Windup / Hit
@@ -55,8 +55,9 @@ local N = {
 	splash = 4,
 	eruptionLen = 20,
 	eruptionWaves = { { 0, 6, 0 }, { 6, 13, 0.07 }, { 13, 20, 0.17 } },
-	tsunamiLen = 18,
-	tsunamiTravel = 0.4,
+	tsunamiLen = 26, -- MageKitConfig.Fire.Tsunami.Length
+	tsunamiSpeed = 30, -- .WaveSpeed
+	tsunamiWidth = 12, -- .Width
 	solarFlight = 0.42,
 	solarLand = 0.55,
 	solarRadius = 12,
@@ -468,25 +469,125 @@ function InfernoMoves.new(H)
 		}
 	end
 
-	-- ---------------------------------------------------------------- Tsunami
+	-- ---------------------------------------------------------------- Tsunami (V2 benchmark, 12-11)
+	-- One idea: the Mage tears a breaking wave of fire out of the ground with her staff and it rolls over everything.
+	-- Move sheet (vfx/kit/work/inferno/tsunami_v2.md), on the FM2_Tsunami clip's markers:
+	--   Windup 0.00  heat gathers: embers drawn up out of the ground into the crystal, the world dims a little
+	--   Charge 0.10  the crystal swells with light; the ground under the coil starts to glow
+	--   Swing  0.48  the crystal scrapes the ground beside her: a fissure opens and sparks spray off the scrape
+	--   Hit    0.62  RELEASE: the wave forms out of the scrape in 0.14 s (2 x her height, 12 studs wide) and rolls 26
+	--               studs at the server's WaveSpeed; each enemy is struck as the front reaches it (AttackService Wave)
+	--   travel       layered body: the curl mesh (fm_wave, flow bands, white-hot inside the barrel), the torn crest
+	--               (fm_crest), a darker rolling mass behind; volumetric flame sprites along the curl profile, a black
+	--               smoke column, ember spray; at the toe the ground fractures (heaved fm_plate flagstones, cracks,
+	--               dust); a moving light rides the crest; glass heat-haze behind the lip
+	--   break        the crest collapses forward: the splash crown (fm_splash), lava droplets, flung rock, a smoke
+	--               burst, a heavy kick
+	--   aftermath    a burning trail cooling, molten formations (fm_molten) left on the path, scorch; all cleans up
+	-- Camera (cutscene-designer, feel "quick cut-in" without taking the camera): a slow pull back and a wider lens
+	-- over the travel (InfernoCine.drift), a directional kick at the release and a heavy one at the break.
 	local function tsunami()
+		local state = setmetatable({}, { __mode = "k" })
+		local function ground(p: Vector3): Vector3
+			return v(p.X, floorY(p), p.Z)
+		end
 		return {
 			Windup = {
 				function(model)
-					Inferno.seal(H.feet(model), 2.4, { kind = "runes", life = 0.7, spin = -50 })
-					sfx("FM_Tsunami_Rise", H.feet(model), model, { from = 0.15 })
+					local feet = H.feet(model)
+					state[model] = { t0 = os.clock() }
+					Inferno.dim(0.5, 1.1, 0.9, 0.45)
+					-- embers sucked up out of the ground at her feet toward the crystal
+					if Inferno.on("L4") then
+						local p, a = Inferno.holder(CFrame.new(feet + v(0, 0.2, 0)), 1.4, v(5, 0.2, 5))
+						local up = Inferno.emitter(p, {
+							sprite = "embers",
+							shape = Enum.ParticleEmitterShape.Box,
+							speed = NumberRange.new(1, 3),
+							accel = v(0, 9, 0),
+							lifetime = NumberRange.new(0.5, 0.8),
+							size = Fx_seq({ { 0, 0.15 }, { 0.4, 0.45 }, { 1, 0.1 } }),
+							color = Inferno.LICK,
+							emit = 1,
+							bright = 5,
+						})
+						_ = a
+						run(0.6, function(t)
+							up.Rate = 70 * clamp01(t / 0.2)
+							local c = H.crystal(model)
+							up.Acceleration = (c - p.Position).Unit * 16 + v(0, 4, 0)
+						end, function()
+							up.Rate = 0
+						end)
+					end
+				end,
+			},
+			Charge = {
+				function(model)
+					-- the crystal swells with light; a ground glow spreads under the coil
+					Inferno.crystal(H.crystal(model), 1.6)
+					if Inferno.on("L5") then
+						local p = Inferno.holder(CFrame.new(H.crystal(model)), 0.7)
+						local l = Instance.new("PointLight")
+						l.Color, l.Range, l.Shadows, l.Brightness = Color3.fromRGB(255, 170, 100), 12, false, 0
+						l.Parent = p
+						run(0.5, function(t)
+							p.CFrame = CFrame.new(H.crystal(model))
+							l.Brightness = 2.4 * clamp01(t / 0.38) * (0.85 + 0.15 * math.noise(t * 11, 0.3))
+						end)
+					end
+					local feet = H.feet(model)
+					local back = (H.frame(model) * CFrame.new(1.4, 0, 0.8)).Position
+					Inferno.flat("L1", ground(back) + v(0, 0.06, 0), 1, {
+						sprite = "ground_cracks",
+						ramp = "smoke",
+						lifetime = NumberRange.new(1.6),
+						size = Inferno.snap(4.2, 0.4, 1),
+						color = Fx.cseq({
+							{ 0, Color3.fromRGB(255, 170, 90) },
+							{ 0.5, Color3.fromRGB(200, 70, 26) },
+							{ 1, Color3.fromRGB(30, 14, 10) },
+						}),
+						bright = 2.2,
+						transparency = Fx_seq({ { 0, 1 }, { 0.2, 0.15 }, { 0.75, 0.35 }, { 1, 1 } }),
+						rotSpeed = NumberRange.new(0),
+					}, 2)
+					_ = feet
 				end,
 			},
 			Swing = {
 				function(model)
+					-- the scrape: the crystal drags along the ground, a fissure opens forward and sparks spray off it
 					local f = H.frame(model)
-					local feet = H.feet(model)
-					for i = -2, 2 do
-						local dir = (f * CFrame.Angles(0, math.rad(i * 14), 0)).LookVector
-						Inferno.cracks(feet + dir * 1.2, dir, 4.5, { life = 1.4 }):set(1)
+					local look = v(f.LookVector.X, 0, f.LookVector.Z).Unit
+					local c0 = ground(H.crystal(model))
+					Inferno.cracks(c0, look, 5, { life = 1.6 }):set(1)
+					if Inferno.on("L4") then
+						local p = Inferno.holder(CFrame.new(c0 + v(0, 0.2, 0)), 0.8)
+						local sp = Inferno.emitter(p, {
+							sprite = "spark_streaks",
+							speed = NumberRange.new(14, 26),
+							spread = Vector2.new(35, 35),
+							accel = v(0, -30, 0),
+							lifetime = NumberRange.new(0.18, 0.32),
+							orient = Enum.ParticleOrientation.VelocityParallel,
+							size = Fx_seq({ { 0, 0.9 }, { 1, 0.2 } }),
+							color = WAVE,
+							emit = 1,
+							bright = 5,
+							rotation = NumberRange.new(0),
+							rotSpeed = NumberRange.new(0),
+						})
+						run(0.16, function()
+							local c = H.crystal(model)
+							local g = ground(c)
+							p.CFrame = CFrame.lookAt(g + v(0, 0.2, 0), g + v(0, 0.2, 0) + look + v(0, 0.8, 0))
+							sp.Rate = 160
+						end, function()
+							sp.Rate = 0
+						end)
 					end
-					Inferno.embers(feet + f.LookVector * 2 + v(0, 0.3, 0), 8, { s0 = 3, s1 = 8 })
-					Inferno.crystal(H.crystal(model), 1.4)
+					Inferno.droplets(c0 + v(0, 0.4, 0), 6, { s0 = 8, s1 = 16, cone = 40 })
 				end,
 			},
 			Hit = {
@@ -495,193 +596,368 @@ function InfernoMoves.new(H)
 					local feet = H.feet(model)
 					local look = v(f.LookVector.X, 0, f.LookVector.Z).Unit
 					local base = CFrame.lookAt(feet, feet + look)
-					local L, travel = N.tsunamiLen, N.tsunamiTravel
-					local function front(t)
-						return 2 + (L - 2) * Fx_outCubic(clamp01(t / travel))
+					local L, speed, W = N.tsunamiLen, N.tsunamiSpeed, N.tsunamiWidth
+					local travel = (L - 2) / speed
+					local FORM = 0.14
+					local SY, SXZ = 1.32, 1.0 -- the wave: 8 x 1.32 = 10.6 studs tall (about twice her height), 12 wide
+					local function front(t: number): number
+						return 2 + speed * math.max(t, 0)
+					end
+					local function rise(t: number): number
+						-- out of the ground in FORM s with a small overshoot, then it grows a little as it rolls
+						local x = clamp01(t / FORM)
+						local back = 1 + 0.12 * math.sin(math.pi * clamp01((t - FORM * 0.6) / 0.2))
+						return Fx_outCubic(x) * back * (1 + 0.1 * clamp01(t / travel))
+					end
+					local function cfAt(t: number, lag: number): CFrame
+						-- the leading lip sits at the front; the mesh's forward is -Z
+						return base * CFrame.new(0, 0, -(front(t) - 3.8 * SXZ) + lag)
 					end
 					local life = travel + 0.35
-					-- the curl (blender-3d-modeler sheet): the wave's dark molten under-body, never the read on its own (a lit slab
-					-- reads as a toy): it rises in 3 frames, rolls forward, red cooling to basalt, half see-through
-					local function curlScale(t)
-						local rise = Fx_outExpo(clamp01(t / 0.05))
-						local grow = 1 + 0.3 * clamp01(t / travel)
-						return v(1.6 * grow, 2.6 * grow * rise, 1.4)
+					local col = function(t: number): number
+						return clamp01((t - travel) / 0.35)
 					end
-					Inferno.sheet(
-						"fm_curl",
-						function(t)
-							local s = curlScale(t)
-							-- forward is the mesh's -X (turned to the look); pivot at its bbox centre (0.645 ahead, 0.618 up)
-							return base
-								* CFrame.new(0, 0.618 * s.Y, -front(t) + 0.645 * s.X)
-								* CFrame.Angles(0, -math.pi / 2, 0)
-						end,
-						life,
-						{
-							color = Color3.fromRGB(110, 52, 36),
-							scale = function(t)
-								return curlScale(t)
-							end,
-							fade = function(_, x)
-								return 0.45 * (1 - clamp01((x - 0.6) / 0.4))
-							end,
-							tint = function(_, x)
-								return Color3.fromRGB(110, 52, 36):Lerp(Inferno.BASALT, clamp01(x * 1.4))
-							end,
-						}
-					)
-					-- the wall of fire riding the front: torn roaring flame bodies across the crest (its black twin behind),
-					-- left standing in the world so the wave burns a trail behind itself as it rolls
+					H.drift(model, v(0, 1.2, 3.2), 3, 9, 0.35, travel, 1.1)
+					H.kick(model, feet + look * 4, 0.45, true)
+					Inferno.grade(3, 0.6, 0.3)
+
+					-- the layered body: the rolling mass behind (darker, lower), the curl, the torn crest
+					local function body(name: string, lag: number, sy: number, sxz: number, tint: Color3, opac: number)
+						local flip = Inferno.flip(name)
+						if flip == nil or not Inferno.on("L3") then
+							return
+						end
+						local off = Inferno.meshOffset(name)
+						local pl = flip:spawn()
+						pl:color(tint)
+						run(life, function(t)
+							local h = rise(t)
+							local s = v(sxz * (0.8 + 0.2 * h), sy * math.max(h, 0.02), sxz * (0.85 + 0.15 * h))
+							local fall = col(t)
+							-- the break: the curl pitches forward and sinks into the ground
+							local cf = cfAt(t, lag)
+								* CFrame.Angles(-0.5 * fall, 0, 0)
+								* CFrame.new(0, -4 * fall * fall, 0)
+							local x = clamp01(t / life)
+							pl:frame(x, cf * CFrame.new(off * s), s, opac * (1 - fall ^ 2))
+						end, function()
+							pl:free()
+						end)
+					end
+					body("fm_wave", 2.6, SY * 0.72, SXZ * 0.92, Color3.fromRGB(150, 70, 44), 0.7)
+					body("fm_wave", 0, SY, SXZ, Color3.new(1, 1, 1), 0.92)
+					body("fm_crest", -0.15, SY, SXZ, Color3.new(1, 1, 1), 1)
+
+					-- volumetric fire along the curl (profile points in the mesh's frame, before scale: y forward, z up):
+					-- the back slope (dark, roiling), the crest, the thrown lip, the white-hot barrel, the front face
+					local PROF = {
+						{ -1.6, 3.8, 0.85, "flame_roar_sheet", 2.6, 22, true },
+						{ 0.7, 7.2, 0.95, "flame_roar_sheet", 2.8, 26, false },
+						{ 2.6, 7.4, 1.0, "flames_variety", 2.0, 34, false },
+						{ 3.7, 5.4, 0.9, "flames_variety", 1.6, 30, false },
+						{ 1.8, 5.0, 0.8, "fireball_sheet", 1.6, 20, false },
+						{ 1.2, 2.4, 0.8, "flame_sheet", 2.0, 18, false },
+						{ 2.0, 0.4, 0.75, "flame_sheet", 1.6, 20, false },
+					}
 					if Inferno.on("L2") then
-						-- three sections: the centre leads and stands tallest, the flanks trail and stand lower (a crest that
-						-- curves, never a box of fire)
-						for _, sec in { { 0, 4.2, 1, 0 }, { -3.6, 2.6, 0.62, 1.1 }, { 3.6, 2.6, 0.62, 1.1 } } do
-							local x, w, k, lag = sec[1], sec[2], sec[3], sec[4]
-							local p = Inferno.holder(base * CFrame.new(x, 1.2, -2), life + 1.5, v(w, 0.6, 0.8))
-							local body = Inferno.emitter(p, {
-								sprite = "flame_roar_sheet",
+						for i, pr in PROF do
+							local y, z, wk, sprite, size, rate, dark = pr[1], pr[2], pr[3], pr[4], pr[5], pr[6], pr[7]
+							local barrel = i == 5
+							local p = Inferno.holder(base, life + 1.2, v(W * wk, 0.5, 0.6))
+							local spec = {
+								sprite = sprite,
 								shape = Enum.ParticleEmitterShape.Box,
-								speed = NumberRange.new(3, 6),
-								accel = v(0, 12 * k, 0),
-								lifetime = NumberRange.new(0.28, 0.4),
-								size = Fx_seq({ { 0, 2.2 * k }, { 0.3, 3.8 * k, 0.6 }, { 1, 2.4 * k } }),
+								speed = NumberRange.new(2, 5),
+								accel = v(0, if barrel then 2 else 9, 0) + look * (if dark then 0 else 6),
+								lifetime = NumberRange.new(0.26, 0.42),
+								size = Fx_seq({ { 0, size * 0.6 }, { 0.3, size, size * 0.25 }, { 1, size * 0.5 } }),
 								color = WAVE,
-								bright = 3.3,
+								bright = if barrel then 4.5 else 3.2,
 								orient = Enum.ParticleOrientation.FacingCameraWorldUp,
-								rotation = NumberRange.new(-14, 14),
-								rotSpeed = NumberRange.new(0),
-							})
-							local twin = Inferno.emitter(p, {
-								sprite = "flame_roar_sheet",
-								shape = Enum.ParticleEmitterShape.Box,
-								speed = NumberRange.new(2, 4),
-								accel = v(0, 9 * k, 0),
-								lifetime = NumberRange.new(0.35, 0.5),
-								size = Fx_seq({ { 0, 2.6 * k }, { 0.3, 4.4 * k }, { 1, 3 * k } }),
-								color = Inferno.INK,
-								z = -0.5,
-								transparency = Fx_seq({ { 0, 0.4 }, { 0.6, 0.5 }, { 1, 1 } }),
-								orient = Enum.ParticleOrientation.FacingCameraWorldUp,
-								rotation = NumberRange.new(-14, 14),
-								rotSpeed = NumberRange.new(0),
-							})
-							run(travel, function(t)
-								p.CFrame = base * CFrame.new(x, 1.2 * k, -front(t) + lag)
-								body.Rate, twin.Rate = 34 * w * k, 12 * w * k
+								rotation = NumberRange.new(-16, 16),
+								rotSpeed = NumberRange.new(-20, 20),
+							}
+							if barrel then
+								spec.color = ColorSequence.new(Inferno.WHITE_HOT, Inferno.GOLD)
+								spec.emit = 0.6
+							end
+							local e = Inferno.emitter(p, spec)
+							local twin = dark
+								and Inferno.emitter(p, {
+									sprite = "flame_roar_sheet",
+									shape = Enum.ParticleEmitterShape.Box,
+									speed = NumberRange.new(1, 3),
+									accel = v(0, 7, 0),
+									lifetime = NumberRange.new(0.4, 0.55),
+									size = Fx_seq({ { 0, size * 0.8 }, { 0.4, size * 1.3 }, { 1, size } }),
+									color = Inferno.INK,
+									z = -0.6,
+									transparency = Fx_seq({ { 0, 0.45 }, { 0.6, 0.55 }, { 1, 1 } }),
+									orient = Enum.ParticleOrientation.FacingCameraWorldUp,
+									rotation = NumberRange.new(-16, 16),
+									rotSpeed = NumberRange.new(0),
+								})
+							run(travel + 0.12, function(t)
+								local h = rise(t)
+								p.CFrame = cfAt(t, 0) * CFrame.new(0, z * SY * h, -y * SXZ)
+								local k = clamp01(h) * (0.8 + 0.2 * math.noise(t * 7, i))
+								e.Rate = rate * k * wk
+								if twin then
+									twin.Rate = 10 * k
+								end
 							end, function()
-								body.Rate, twin.Rate = 0, 0
+								e.Rate = 0
+								if twin then
+									twin.Rate = 0
+								end
 							end)
 						end
 					end
-					-- crest tongues and spark spray riding the crest
-					if Inferno.on("L2") or Inferno.on("L4") then
-						local p, _a = Inferno.holder(base * CFrame.new(0, 3, -2), life + 1.5, v(9, 0.5, 0.6))
-						local tongues = Inferno.on("L2")
-							and Inferno.emitter(p, {
-								sprite = "flames_variety",
-								shape = Enum.ParticleEmitterShape.Box,
-								speed = NumberRange.new(4, 9),
-								accel = v(0, 10, 0),
-								lifetime = NumberRange.new(0.25, 0.4),
-								color = WAVE,
-								bright = 3,
-								size = Fx_seq({ { 0, 1.2 }, { 0.3, 2.2 }, { 1, 0.6 } }),
-								orient = Enum.ParticleOrientation.FacingCameraWorldUp,
-								rotation = NumberRange.new(-12, 12),
-								rotSpeed = NumberRange.new(0),
-							})
-						local spray = Inferno.on("L4")
-							and Inferno.emitter(p, {
-								sprite = "spark_streaks",
-								shape = Enum.ParticleEmitterShape.Box,
-								speed = NumberRange.new(14, 26),
-								spread = Vector2.new(30, 30),
-								accel = v(0, -25, 0),
-								lifetime = NumberRange.new(0.2, 0.4),
-								orient = Enum.ParticleOrientation.VelocityParallel,
-								size = Fx_seq({ { 0, 1 }, { 1, 0.3 } }),
-								color = WAVE,
-								emit = 1,
-								bright = 5,
-								rotation = NumberRange.new(0),
-								rotSpeed = NumberRange.new(0),
-							})
+
+					-- smoke rising off the back of the crest, embers and ash thrown off the lip
+					if Inferno.on("L4") then
+						local p = Inferno.holder(base, life + 2.5, v(W * 0.8, 0.6, 1))
+						local smoke = Inferno.emitter(p, {
+							sprite = "dark_smoke_sheet",
+							ramp = "smoke",
+							shape = Enum.ParticleEmitterShape.Box,
+							speed = NumberRange.new(2, 5),
+							accel = v(0, 6, 0) - look * 2,
+							lifetime = NumberRange.new(1.2, 1.9),
+							size = Fx_seq({ { 0, 3 }, { 1, 7 } }),
+							color = Inferno.SMOKE,
+							transparency = Fx_seq({ { 0, 1 }, { 0.1, 0.35 }, { 0.7, 0.55 }, { 1, 1 } }),
+							rotSpeed = NumberRange.new(-15, 15),
+							z = -1.2,
+						})
+						local q = Inferno.holder(base, life + 2.5, v(W * 0.9, 0.4, 0.4))
+						local ash = Inferno.emitter(q, {
+							sprite = "embers",
+							shape = Enum.ParticleEmitterShape.Box,
+							speed = NumberRange.new(6, 14),
+							spread = Vector2.new(30, 30),
+							accel = v(0, 3, 0),
+							drag = 1,
+							lifetime = NumberRange.new(0.8, 1.5),
+							size = Fx_seq({ { 0, 0.45 }, { 1, 0.1 } }),
+							color = Inferno.LICK,
+							emit = 1,
+							bright = 5,
+						})
 						run(travel, function(t)
-							local h = 3.2 + 1.0 * clamp01(t / travel)
-							p.CFrame = base * CFrame.new(0, h * 0.95, -front(t) - 0.6)
-							if tongues then
-								tongues.Rate = 90
-							end
-							if spray then
-								spray.Rate = 50
-							end
+							local h = rise(t)
+							p.CFrame = cfAt(t, 1.2) * CFrame.new(0, 6.5 * SY * h, 0)
+							q.CFrame = CFrame.lookAt(
+								(cfAt(t, 0) * CFrame.new(0, 6.8 * SY * h, -3.6 * SXZ)).Position,
+								(cfAt(t, 0) * CFrame.new(0, 7.8 * SY * h, -5 * SXZ)).Position
+							)
+							smoke.Rate = 18 * clamp01(h)
+							ash.Rate = 60 * clamp01(h)
 						end, function()
-							if tongues then
-								tongues.Rate = 0
-							end
-							if spray then
-								spray.Rate = 0
-							end
+							smoke.Rate, ash.Rate = 0, 0
 						end)
 					end
-					-- whips of flame lashing along the crest as it rolls (beams): each a torn stroke across the wave's width,
-					-- curling over the front and snapping off when the wave breaks
-					for i = 1, 3 do
-						local hgt, ph = 3.2 + 0.7 * i, i * 1.7
-						Inferno.ribbon({
-							life = travel + 0.15,
-							width = 0.36,
-							bright = 3,
-							segs = 9,
-							path = function(s2, t)
-								local x = (s2 - 0.5) * (8 - i)
-								local curl = 0.9 * math.sin(s2 * math.pi)
-								return (base * CFrame.new(
-									x,
-									hgt + 0.5 * math.sin(s2 * 6 + t * 14 + ph),
-									-front(t) - 0.4 - curl
-								)).Position
-							end,
-							window = function(t)
-								local open = Fx_outExpo(clamp01(t / 0.1))
-								return 0.5 - 0.5 * open, 0.5 + 0.5 * open * (1 - clamp01((t - travel) / 0.15))
-							end,
-						})
-					end
-					-- burning cracks behind it, the break into dashes, the flame carpet cooling
-					task.delay(travel * 0.5, function()
-						Inferno.cracks(feet + look * 3, look, L - 3, { life = 2 }):set(1)
+
+					-- the ground at the toe: fissures, heaved flagstones, dust, and the scorch it leaves
+					local done = 0
+					run(travel, function(t)
+						local d = front(t)
+						while done + 2.4 < d and done < L do
+							done += 2.4
+							local at = base * CFrame.new(rr(-W * 0.35, W * 0.35), 0, -done)
+							local g = ground(at.Position)
+							if Inferno.on("L3") and rng:NextNumber() < 0.8 then
+								local to = (at * CFrame.new(rr(-1.5, 1.5), 0, -rr(1, 3))).Position
+								to = ground(to) + v(0, 0.2, 0)
+								local up = rr(1.5, 3.5)
+								Inferno.thrown("fm_plate" .. rng:NextInteger(1, 3), function(tt)
+									local x = clamp01(tt / 0.7)
+									return g:Lerp(to, x) + v(0, up * 4 * x * (1 - x), 0)
+								end, 0.7, { scale = rr(0.9, 1.4), cool = 0.6, spin = 0.5 })
+							end
+							Inferno.flat("L1", g + v(0, 0.05, 0), 1, {
+								sprite = "scorch_soot",
+								ramp = "smoke",
+								lifetime = NumberRange.new(2.6),
+								size = Inferno.snap(rr(3, 4.5), 0.1),
+								color = Fx.cseq({
+									{ 0, Color3.fromRGB(255, 140, 60) },
+									{ 0.15, Color3.fromRGB(90, 28, 12) },
+									{ 1, Color3.fromRGB(16, 11, 10) },
+								}),
+								bright = 1.6,
+								transparency = Fx_seq({ { 0, 0.05 }, { 0.85, 0.3 }, { 1, 1 } }),
+								rotSpeed = NumberRange.new(0),
+							}, 3)
+							Inferno.puff("L4", CFrame.new(g + v(0, 0.4, 0)), 3, {
+								sprite = "ground_dust_sheet",
+								ramp = "smoke",
+								speed = NumberRange.new(4, 9),
+								spread = Vector2.new(70, 20),
+								drag = 2,
+								lifetime = NumberRange.new(0.6, 1),
+								size = Fx_seq({ { 0, 1.5 }, { 1, 3.5 } }),
+								color = Inferno.SMOKE,
+								transparency = Fx_seq({ { 0, 1 }, { 0.1, 0.4 }, { 1, 1 } }),
+							}, 2)
+						end
 					end)
+					task.delay(0.05, function()
+						for i = -1, 1 do
+							local from = feet + look * 2 + f.RightVector * i * 3.5
+							Inferno.cracks(from, (look + f.RightVector * i * 0.12).Unit, L - 3, { life = 2.4 }):set(1)
+						end
+					end)
+
+					-- the light rides the crest and lights the ground ahead; heat haze behind the lip (glass refracts)
+					if Inferno.on("L5") then
+						local p = Inferno.holder(base, life + 0.2)
+						local l = Instance.new("PointLight")
+						l.Color, l.Range, l.Shadows = Color3.fromRGB(255, 160, 90), 26, false
+						l.Parent = p
+						local s = Instance.new("SpotLight")
+						s.Color, s.Range, s.Angle, s.Face, s.Shadows =
+							Color3.fromRGB(255, 150, 80), 24, 80, Enum.NormalId.Front, false
+						s.Parent = p
+						run(life, function(t)
+							local h = rise(t)
+							p.CFrame = cfAt(t, 0) * CFrame.new(0, 5 * SY * h, -2) * CFrame.Angles(-0.5, 0, 0)
+							local k = clamp01(h) * (1 - col(t)) * (0.85 + 0.15 * math.noise(t * 9, 4.2))
+							l.Brightness, s.Brightness = 3.2 * k, 2.4 * k
+						end)
+					end
+					if Inferno.on("L3") then
+						local haze = Instance.new("Part")
+						haze.Name = "TsunamiHeatHaze"
+						haze.Anchored, haze.CanCollide, haze.CanQuery, haze.CanTouch, haze.CastShadow =
+							true, false, false, false, false
+						haze.Material = Enum.Material.Glass
+						haze.Transparency = 1
+						haze.Color = Color3.fromRGB(255, 220, 200)
+						haze.Size = v(W * 0.9, 6, 0.05)
+						haze.Parent = Fx.folder()
+						run(travel, function(t)
+							local h = rise(t)
+							haze.Size = v(W * 0.9, math.max(6 * SY * h, 0.1), 0.05)
+							haze.CFrame = cfAt(t, 1.8) * CFrame.new(0, 3.4 * SY * h + 6.5, 0)
+							haze.Transparency = 1 - 0.18 * clamp01(h)
+						end, function()
+							haze:Destroy()
+						end)
+					end
+
+					-- every body in the wave's path is struck when the front reaches it (the server's Wave delay):
+					-- a burst on the body, flames clinging to it for a moment, sparks thrown with the push
+					local box = base * CFrame.new(0, 3, -L / 2 - 1)
+					local params = OverlapParams.new()
+					params.FilterType = Enum.RaycastFilterType.Exclude
+					params.FilterDescendantsInstances = { model, Fx.folder() }
+					local seen = {}
+					for _, part in workspace:GetPartBoundsInBox(box, v(W, 8, L + 2), params) do
+						local m = part:FindFirstAncestorOfClass("Model")
+						while m and m.Parent and not m:FindFirstChildOfClass("Humanoid") do
+							m = m.Parent:FindFirstAncestorOfClass("Model")
+						end
+						if m and not seen[m] and m ~= model then
+							seen[m] = true
+							local along = (m:GetPivot().Position - feet):Dot(look)
+							task.delay(math.clamp((along - 2) / speed, 0, travel), function()
+								if not m.Parent then
+									return
+								end
+								local at = m:GetPivot().Position
+								Inferno.burst(at + v(0, 1, 0), 2.2, { life = 0.32, n = 2 })
+								Inferno.sparks(at + v(0, 1, 0), look + v(0, 0.6, 0), 10, { s0 = 20, s1 = 45 })
+								Inferno.embers(at + v(0, 1, 0), 10, { s0 = 4, s1 = 12 })
+								H.kick(model, at, 0.25, false)
+								if Inferno.on("L2") then
+									local hp = Inferno.holder(CFrame.new(at), 1.4, v(1.6, 3, 1.6))
+									local cling = Inferno.emitter(hp, {
+										sprite = "flame_sheet",
+										shape = Enum.ParticleEmitterShape.Box,
+										speed = NumberRange.new(1, 3),
+										accel = v(0, 8, 0),
+										lifetime = NumberRange.new(0.3, 0.45),
+										size = Fx_seq({ { 0, 0.8 }, { 0.3, 1.5 }, { 1, 0.5 } }),
+										color = Inferno.BODY,
+										bright = 3,
+										orient = Enum.ParticleOrientation.FacingCameraWorldUp,
+										rotation = NumberRange.new(-10, 10),
+										rotSpeed = NumberRange.new(0),
+									})
+									run(1.1, function(t)
+										if m.Parent then
+											hp.CFrame = m:GetPivot()
+										end
+										cling.Rate = 40 * (1 - t / 1.1)
+									end, function()
+										cling.Rate = 0
+									end)
+								end
+							end)
+						end
+					end
+
+					-- the break: the crest collapses forward, a crown of lava, rock flung, a rolling smoke burst
 					task.delay(travel, function()
 						local endp = base * CFrame.new(0, 0, -L)
+						local eg = ground(endp.Position)
 						sfx("FM_Tsunami_Crash", endp.Position, model)
-						for _ = 1, 7 do
-							Inferno.crescent(
-								endp
-									* CFrame.new(rr(-4, 4), rr(1, 4), rr(-1, 1))
-									* CFrame.Angles(rr(-0.4, 0.4), 0, math.pi / 2),
-								rr(0.8, 1.4),
-								{ life = rr(0.16, 0.24) }
+						H.kick(model, eg, 0.7, true)
+						Inferno.grade(2, 0.5, 0.25)
+						Inferno.light(eg + v(0, 4, 0), { peak = 3, range = 22, fall = 0.6 })
+						for i = -1, 1 do
+							Inferno.solid(
+								"fm_splash",
+								ground((endp * CFrame.new(i * 3.6, 0, rr(-0.5, 0.5))).Position),
+								{
+									scale = rr(1.3, 1.8) * (if i == 0 then 1.2 else 0.9),
+									rise = 0.08,
+									hold = 0.25,
+									sink = 0.45,
+								}
 							)
 						end
-						Inferno.droplets(endp.Position + v(0, 3, 0), 10, { s0 = 10, s1 = 22, cone = 50 })
-						-- basalt the wave tore up, flung out of the break (blender-3d-modeler fm_chunk, cooling in flight)
-						for i = 1, 6 do
-							local from = (endp * CFrame.new(rr(-3.5, 3.5), 1.5, 0)).Position
-							local to = (endp * CFrame.new(rr(-6, 6), 0, -rr(2, 6))).Position
-							to = v(to.X, floorY(to) + 0.3, to.Z)
-							local up = rr(4, 7)
-							Inferno.thrown("fm_chunk" .. (1 + i % 3), function(t)
-								local x = clamp01(t / 0.6)
-								return from:Lerp(to, x) + v(0, up * 4 * x * (1 - x), 0)
-							end, 0.6, { scale = rr(0.9, 1.3), cool = 0.7, spin = 0.8 })
+						Inferno.droplets(eg + v(0, 3, 0), 16, { s0 = 14, s1 = 28, cone = 55 })
+						for _ = 1, 3 do
+							Inferno.burst(
+								(endp * CFrame.new(rr(-4, 4), rr(2, 5), rr(-1, 1))).Position,
+								rr(2, 3),
+								{ life = 0.3 }
+							)
 						end
-						Inferno.grade(2, 0.5, 0.25)
-						Inferno.light(endp.Position + v(0, 3, 0), { peak = 2.5, range = 16, fall = 0.5 })
+						for i = 1, 6 do
+							local from = (endp * CFrame.new(rr(-4, 4), 1.5, 0)).Position
+							local to = (endp * CFrame.new(rr(-7, 7), 0, -rr(2, 7))).Position
+							to = ground(to) + v(0, 0.3, 0)
+							local up = rr(4, 8)
+							Inferno.thrown("fm_chunk" .. (1 + i % 3), function(t)
+								local x = clamp01(t / 0.65)
+								return from:Lerp(to, x) + v(0, up * 4 * x * (1 - x), 0)
+							end, 0.65, { scale = rr(0.9, 1.4), cool = 0.7, spin = 0.8 })
+						end
+						Inferno.smoke(eg + v(0, 2, 0), 8, 3, { s0 = 6, s1 = 12, accel = look * 4 + v(0, 3, 0) })
+						-- aftermath: the path burns down and cools; molten formations left where the wave dragged
 						local mid = base * CFrame.new(0, 0, -L / 2)
-						Inferno.cool(mid.Position, v(8, 0.5, L - 3), 1.9, { flame = 1, turn = base.Rotation })
+						Inferno.cool(mid.Position, v(W * 0.7, 0.5, L - 4), 2.6, { flame = 1.1, turn = base.Rotation })
+						for i = 1, 3 do
+							local at = base * CFrame.new(rr(-W * 0.3, W * 0.3), 0, -(L * i / 4 + rr(-2, 2)))
+							Inferno.solid("fm_molten", ground(at.Position), {
+								scale = rr(0.8, 1.2),
+								rise = 0.2,
+								hold = 2.2,
+								sink = 0.8,
+								turn = base.Rotation * CFrame.Angles(0, rr(-0.6, 0.6), 0),
+							})
+						end
 					end)
-					H.kick(model, feet + look * 8, 0.3, false)
+				end,
+			},
+			Release = {
+				function(model)
+					-- the follow-through: the staff held high at the wave, the crystal flares once
+					Inferno.crystal(H.crystal(model), 1.1)
+					state[model] = nil
 				end,
 			},
 		}
