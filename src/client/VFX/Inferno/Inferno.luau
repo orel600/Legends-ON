@@ -1417,8 +1417,9 @@ function Inferno.crater(pos: Vector3, r: number, o)
 		ramp = "smoke",
 		lifetime = nr(o.life or 3),
 		size = snap(r * 2.4, 0.04),
-		color = INK,
-		transparency = seq({ { 0, 0.15 }, { 0.85, 0.25 }, { 1, 1 } }),
+		-- soot, not a hole: on the town's sunlit stone an ink disc read as a pit (the town film, 12-11)
+		color = rgb(52, 34, 26),
+		transparency = seq({ { 0, 0.35 }, { 0.85, 0.5 }, { 1, 1 } }),
 		rotSpeed = nr(0),
 	}, (o.life or 3) + 0.5)
 	flat("L1", g + v(0, 0.07, 0), 1, {

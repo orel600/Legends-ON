@@ -160,12 +160,21 @@ local function clearLens(model: Model, run: any)
 		-- in the shot even off the line; the fight's own targets (Combatant-tagged) stay solid
 		local reach = (to - from).Magnitude
 		local look = cam.CFrame.LookVector
+		-- and props (a stall's posts and awning, a lamp, a fence) standing in the middle of the frame nearer than the
+		-- caster: off the chest line they still cover the shot (the town film, 12-11). Floors stay: a part whose top
+		-- is under the caster's feet is ground.
+		local feetY = root.Position.Y - 2.5
 		for _, p in workspace:GetPartBoundsInRadius(from, reach, overlap) do
 			local owner = personOf(p)
-			if
-				owner
-				and not CollectionService:HasTag(owner, "Combatant")
-				and (p.Position - from).Unit:Dot(look) > 0.35
+			local dot = (p.Position - from).Unit:Dot(look)
+			if owner then
+				if not CollectionService:HasTag(owner, "Combatant") and dot > 0.35 then
+					table.insert(blockers, p)
+				end
+			elseif
+				dot > 0.8
+				and (p.Position - from).Magnitude < reach - 2
+				and p.Position.Y + p.Size.Y * 0.5 > feetY + 0.6
 			then
 				table.insert(blockers, p)
 			end
