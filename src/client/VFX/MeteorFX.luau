@@ -104,7 +104,7 @@ end
 
 -- The rock's start: high up, beyond the target and to the right as this player's camera sees it, so the fall
 -- crosses the whole screen.
-local function startPoint(base: Vector3): Vector3
+local function startPoint(base: Vector3, tune: { [string]: number }?): Vector3
 	local camera = workspace.CurrentCamera
 	local away = Vector3.new(0, 0, -1)
 	if camera then
@@ -116,7 +116,11 @@ local function startPoint(base: Vector3): Vector3
 	end
 	local right = away:Cross(Vector3.yAxis)
 	local F = Cfg.Fall
-	return base + away * F.Away + right * F.Side + Vector3.yAxis * F.Height
+	local t = tune or {}
+	return base
+		+ away * F.Away * (t.Away or 1)
+		+ right * F.Side * (t.Side or 1)
+		+ Vector3.yAxis * F.Height * (t.Height or 1)
 end
 
 -- A skin's resolved look: the Lava numbers above, with the skin's own colours / textures on top.
@@ -136,7 +140,8 @@ type Look = {
 	rockColor: Color3?,
 	rockMaterial: Enum.Material?,
 	white: boolean,
-	shower: { Count: number, Scale: number, Spread: number, Stagger: number }?,
+	shower: { Count: number, Scale: number, Spread: number, Stagger: number, Before: boolean? }?,
+	tune: { [string]: number }, -- MeteorFXConfig.Skins[x].Tune multipliers (missing key = 1)
 }
 
 -- painted-fire textures and their white copies (VFXLibraryConfig.Textures)
@@ -190,9 +195,15 @@ local function lookOf(name: string): Look
 		rockMaterial = sk.RockMaterial,
 		white = sk.White == true,
 		shower = sk.Shower,
+		tune = sk.Tune or {},
 	}
 	looks[name] = look
 	return look
+end
+
+-- A skin's multiplier (Tune), 1 when it has none.
+local function tn(look: Look, key: string): number
+	return look.tune[key] or 1
 end
 
 -- The texture a skin draws for a painted-fire name (its white copy when the skin tints the fire).
@@ -261,14 +272,19 @@ local function buildRock(lite: boolean, look: Look, scale: number): (Model, Base
 		end
 		rock.Parent = model
 		model.PrimaryPart = rock
-		local inner = newPart(Vector3.one * size * r.Core.Scale, look.core, Enum.Material.Neon, Enum.PartType.Ball)
+		local inner = newPart(
+			Vector3.one * size * r.Core.Scale * tn(look, "Molten"),
+			look.core,
+			Enum.Material.Neon,
+			Enum.PartType.Ball
+		)
 		inner.Name = "Molten"
 		inner:SetAttribute("Offset", Vector3.zero)
 		inner.Parent = model
 		local light = Instance.new("PointLight")
 		light.Color = look.light
-		light.Range = r.LightRange * math.max(scale, 0.6)
-		light.Brightness = r.LightBrightness
+		light.Range = r.LightRange * math.max(scale, 0.6) * tn(look, "Light")
+		light.Brightness = r.LightBrightness * tn(look, "Light")
 		light.Shadows = false
 		light.Parent = rock
 		return model, rock
@@ -318,7 +334,7 @@ local function crater(base: Vector3, radius: number, lite: boolean, look: Look)
 	holder.Transparency = 1
 	holder.CFrame = CFrame.new(base + Vector3.yAxis * 0.2)
 	holder.Parent = fxFolder()
-	local spots = if lite then 3 else Cfg.CraterFlames
+	local spots = if lite then 3 else math.round(Cfg.CraterFlames * tn(look, "Crater"))
 	local rng = Random.new()
 	local emitters: { ParticleEmitter } = {}
 	local flameName = if look.white then "FlameSheetW" else "FlameSheet"
@@ -403,7 +419,10 @@ local function dropRock(
 	onLand: () -> ()
 )
 	local dir = (target - start).Unit
-	local model, core = buildRock(lite, look, scale)
+	-- a skin's Tune: rock size, trail size, particle amounts, tumble and the fall's curve
+	local rockScale = scale * tn(look, "Rock")
+	local trail = scale * tn(look, "Trail")
+	local model, core = buildRock(lite, look, rockScale)
 	local tilt = CFrame.lookAt(start, target)
 	placeRock(model, core, tilt)
 	model.Parent = fxFolder()
@@ -413,7 +432,7 @@ local function dropRock(
 	glowHolder.Transparency = 1
 	glowHolder.CFrame = CFrame.new(start)
 	glowHolder.Parent = fxFolder()
-	local skySize = Cfg.SkyGlow.Size * scale
+	local skySize = Cfg.SkyGlow.Size * scale * tn(look, "Sky")
 	local sky = emitter(glowHolder, "SoftGlow", {
 		Enabled = false,
 		Lifetime = NumberRange.new(Cfg.SkyGlow.Seconds),
@@ -451,8 +470,8 @@ local function dropRock(
 	comet.TextureMode = Enum.TextureMode.Stretch
 	comet.Attachment0 = tail
 	comet.Attachment1 = head
-	comet.Width0 = T.TailWidth * scale
-	comet.Width1 = T.HeadWidth * scale
+	comet.Width0 = T.TailWidth * trail
+	comet.Width1 = T.HeadWidth * trail
 	comet.FaceCamera = true
 	comet.LightEmission = 1
 	comet.LightInfluence = 0
@@ -471,7 +490,7 @@ local function dropRock(
 	core2.Attachment0 = hot
 	core2.Attachment1 = head
 	core2.Width0 = 0
-	core2.Width1 = T.CoreWidth * scale
+	core2.Width1 = T.CoreWidth * trail
 	core2.FaceCamera = true
 	core2.LightEmission = 1
 	core2.LightInfluence = 0
@@ -491,7 +510,7 @@ local function dropRock(
 		s.Attachment0 = streakTail
 		s.Attachment1 = head
 		s.Width0 = 0.2
-		s.Width1 = T.StreakWidth * scale
+		s.Width1 = T.StreakWidth * trail
 		s.FaceCamera = true
 		s.LightEmission = 1
 		s.LightInfluence = 0
@@ -500,16 +519,16 @@ local function dropRock(
 			NumberSequenceKeypoint.new(0.6, 0.35),
 			NumberSequenceKeypoint.new(1, 0.1),
 		})
-		s.Color = ColorSequence.new(look.fireHot, if look.name == "Lava" then rim else look.fireCool)
+		s.Color = ColorSequence.new(look.fireHot, if not look.white then rim else look.fireCool)
 		s.Segments = 2
 		s.Parent = core
 	end
 
 	-- fire, sparks and smoke torn off the rock (world space: they stay behind as it falls)
 	local flames = emitter(core, if look.white then "FlameSheetW" else "FlameSheet", {
-		Rate = Cfg.Flames * rate,
+		Rate = Cfg.Flames * rate * tn(look, "Flames"),
 		Lifetime = NumberRange.new(0.25, 0.4),
-		Size = seq(Cfg.FlameSize[1] * scale, Cfg.FlameSize[2] * scale),
+		Size = seq(Cfg.FlameSize[1] * rockScale, Cfg.FlameSize[2] * rockScale),
 		-- white flames tinted read as a pale veil over the rock: thinner and in the skin's deep colour
 		Transparency = fadeSeq(if look.white then 0.5 else 0.2),
 		Speed = NumberRange.new(1, 3),
@@ -518,7 +537,7 @@ local function dropRock(
 		Color = if look.white then ColorSequence.new(look.fireCool) else look.fire,
 	})
 	local embers = emitter(core, "Spark", {
-		Rate = Cfg.Embers * rate,
+		Rate = Cfg.Embers * rate * tn(look, "Embers"),
 		Lifetime = NumberRange.new(0.4, 0.8),
 		Size = seq(0.45, 0.05),
 		Transparency = fadeSeq(0),
@@ -526,12 +545,12 @@ local function dropRock(
 		SpreadAngle = Vector2.new(180, 180),
 		Drag = 3,
 		LightEmission = 1,
-		Color = ColorSequence.new(look.ember, if look.name == "Lava" then rim else look.fireCool),
+		Color = ColorSequence.new(look.ember, if not look.white then rim else look.fireCool),
 	})
 	local smoke = emitter(core, "ToonSmoke", {
-		Rate = Cfg.Smoke * rate,
+		Rate = Cfg.Smoke * rate * tn(look, "Smoke"),
 		Lifetime = NumberRange.new(0.6, 1.0),
-		Size = seq(2.5 * scale, 6 * scale),
+		Size = seq(2.5 * rockScale, 6 * rockScale),
 		Transparency = fadeSeq(0.35),
 		Speed = NumberRange.new(0.5, 1.5),
 		SpreadAngle = Vector2.new(180, 180),
@@ -552,7 +571,8 @@ local function dropRock(
 
 	-- the fall: accelerates into the ground, tumbling
 	local t0 = os.clock()
-	local spin = Vector3.new(Cfg.Fall.Spin, Cfg.Fall.Spin * 0.6, Cfg.Fall.Spin * 0.3)
+	local spinRate = Cfg.Fall.Spin * tn(look, "Spin")
+	local spin = Vector3.new(spinRate, spinRate * 0.6, spinRate * 0.3)
 	local connection: RBXScriptConnection? = nil
 	local landed = false
 	local function land()
@@ -574,15 +594,15 @@ local function dropRock(
 	end
 	connection = RunService.RenderStepped:Connect(function()
 		local k = math.clamp((os.clock() - t0) / fall, 0, 1)
-		local e = k ^ Cfg.Fall.Ease
+		local e = k ^ (Cfg.Fall.Ease * tn(look, "Ease"))
 		local pos = start:Lerp(target, e)
 		local age = os.clock() - t0
 		local cf = CFrame.new(pos) * (tilt - tilt.Position) * CFrame.Angles(spin.X * age, spin.Y * age, spin.Z * age)
 		if core.Parent then
 			placeRock(model, core, cf)
-			tail.WorldPosition = pos - dir * T.Length * scale
-			hot.WorldPosition = pos - dir * T.CoreLength * scale
-			streakTail.WorldPosition = pos - dir * T.StreakLength * scale
+			tail.WorldPosition = pos - dir * T.Length * trail
+			hot.WorldPosition = pos - dir * T.CoreLength * trail
+			streakTail.WorldPosition = pos - dir * T.StreakLength * trail
 		end
 		if onStep then
 			onStep(e, age)
@@ -603,7 +623,7 @@ function MeteorFX.play(base: Vector3, radius: number, delay: number, rim: Color3
 	local rate = if lite then Cfg.LowScale else 1
 	local fall = math.max(delay - 0.02, Cfg.Fall.MinSeconds)
 	local diameter = radius * 2
-	local warnColor = if look.name == "Lava" then rim else look.fireCool
+	local warnColor = if not look.white then rim else look.fireCool
 
 	-- 1. warning circle at the real hit radius; its fill grows to the edge as the main rock arrives
 	local ringPart, ringDecal = plate(base, diameter, "ToonRing", warnColor, 1)
@@ -623,22 +643,23 @@ function MeteorFX.play(base: Vector3, radius: number, delay: number, rim: Color3
 	local libOptions = { Color = look.palette, Swap = look.swap }
 
 	-- 2. the main rock: lands with the server's hit -> the landing effect and the burning crater
-	dropRock(startPoint(base), base, fall, look, 1, lite, rate, rim, onStep, function()
+	dropRock(startPoint(base, look.tune), base, fall, look, 1, lite, rate, rim, onStep, function()
 		if ringPart then
 			ringPart:Destroy()
 		end
 		if fillPart then
 			fillPart:Destroy()
 		end
-		VfxLibrary.Play(
-			"MeteorImpact",
-			base,
-			{ Color = libOptions.Color, Swap = libOptions.Swap, Scale = radius / Cfg.AreaStuds }
-		)
+		VfxLibrary.Play("MeteorImpact", base, {
+			Color = libOptions.Color,
+			Swap = libOptions.Swap,
+			Scale = tn(look, "Impact") * radius / Cfg.AreaStuds,
+			Intensity = tn(look, "Intensity"),
+		})
 		crater(base, radius, lite, look)
 	end)
 
-	-- 3. a shower skin: smaller rocks inside the area, one just before the main rock and one just after
+	-- 3. a shower skin: smaller rocks inside the area, landing in turn before and after the main rock
 	local sh = look.shower
 	if sh then
 		local count = if lite then math.min(1, sh.Count) else sh.Count
@@ -646,9 +667,11 @@ function MeteorFX.play(base: Vector3, radius: number, delay: number, rim: Color3
 		for i = 1, count do
 			local angle = rng:NextNumber(0, math.pi * 2)
 			local at = base + Vector3.new(math.cos(angle), 0, math.sin(angle)) * radius * sh.Spread
-			local offset = if i % 2 == 1 then -sh.Stagger else sh.Stagger * (i / 2 + 0.5)
+			local offset = if sh.Before
+				then -sh.Stagger * (count + 1 - i) -- all before the main rock, one after another
+				else (if i % 2 == 1 then -1 else 1) * sh.Stagger * math.ceil(i / 2) -- before, after, before...
 			local extraFall = math.max(fall + offset, Cfg.Fall.MinSeconds)
-			local from = startPoint(at)
+			local from = startPoint(at, look.tune)
 				+ Vector3.new(rng:NextNumber(-6, 6), rng:NextNumber(-2, 4), rng:NextNumber(-6, 6))
 			dropRock(from, at, extraFall, look, sh.Scale, true, rate * 0.5, rim, nil, function()
 				VfxLibrary.Play("MeteorImpact", at, {

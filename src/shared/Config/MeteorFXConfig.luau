@@ -161,6 +161,69 @@ local MeteorFXConfig = {
 			-- 2 extra lava rocks (Low graphics: 1), smaller, landing around the main one just before and after it
 			Shower = { Count = 2, Scale = 0.55, Spread = 0.6, Stagger = 0.28 },
 		},
+
+		-- FIVE VERSIONS OF THE LAVA METEOR for Nir to pick from (12-11: "5 versions of the same meteor, to pick
+		-- the most impressive"). Same art; Tune multiplies the Lava numbers above (missing key = 1):
+		--   Rock (stone size), Molten (core size), Light, Trail (comet length + width), Sky (sky glow),
+		--   Flames / Embers / Smoke (particles on the rock), Crater (flame spots after the hit),
+		--   Height / Away / Side (where it starts), Ease (>1 = slower start, harder slam), Spin (tumble),
+		--   Impact (landing effect size), Intensity (landing brightness, shake, boom volume)
+		-- 1 = Lava itself (the current Meteor).
+		LavaTitan = { -- 2: a huge boulder, steep and heavy, the biggest landing
+			Name = "Titan",
+			Tune = {
+				Rock = 1.8,
+				Molten = 1.1,
+				Light = 1.6,
+				Trail = 1.5,
+				Sky = 1.8,
+				Height = 1.6,
+				Away = 0.7,
+				Side = 0.8,
+				Ease = 1.6,
+				Spin = 0.35,
+				Smoke = 1.5,
+				Impact = 1.35,
+				Intensity = 1.3,
+				Crater = 1.4,
+			},
+		},
+		LavaComet = { -- 3: a fast comet streaking low across the whole screen with a very long fire tail
+			Name = "Comet",
+			Tune = {
+				Rock = 0.85,
+				Trail = 2.0,
+				Height = 0.75,
+				Away = 1.8,
+				Side = 1.5,
+				Ease = 0.8,
+				Spin = 2.2,
+				Flames = 1.4,
+				Embers = 2.2,
+				Impact = 1.1,
+			},
+		},
+		LavaInferno = { -- 4: the rock burns hard all the way down: thick fire, sparks, black smoke, wide fire crater
+			Name = "Inferno",
+			Tune = {
+				Rock = 1.25,
+				Molten = 1.25,
+				Light = 2,
+				Trail = 1.25,
+				Flames = 2.2,
+				Embers = 2.5,
+				Smoke = 2.2,
+				Sky = 1.3,
+				Impact = 1.15,
+				Intensity = 1.2,
+				Crater = 2,
+			},
+		},
+		LavaBarrage = { -- 5: four small burning rocks hit around the area, then the big one lands last
+			Name = "Barrage",
+			Tune = { Rock = 1.2, Trail = 1.1, Impact = 1.1, Intensity = 1.15 },
+			Shower = { Count = 4, Scale = 0.5, Spread = 0.7, Stagger = 0.16, Before = true },
+		},
 	},
 }
 
