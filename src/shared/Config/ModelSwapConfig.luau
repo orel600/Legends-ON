@@ -39,6 +39,11 @@ export type WeaponEntry = {
 	-- before any turn (rest = grip * this * turn * RigGripOffset), so the handle runs through the palm
 	-- instead of the wrist. nil = none.
 	RigGripPalmOffset: Vector3?,
+	-- hand weapons on a RIGGED visual: the grip as a frame MEASURED on the hand mesh, in the hand Bone's
+	-- own space (used in place of the grip attachment, GripCorrectionDegrees, RigGripRotationDegrees and
+	-- RigGripPalmOffset): Position = the middle of the closed fist, Shaft = the handle's long axis through
+	-- the fist (the weapon's +Y, toward its head), Palm = the palm's normal (the weapon's +X). nil = none.
+	RigGripFrame: { Position: Vector3, Shaft: Vector3, Palm: Vector3 }?,
 	-- a RIGGED hero's carry hold between attacks (a swinging weapon only, client side): the turn used
 	-- in place of RigGripRotationDegrees at rest, idle and running; the attack clips still swing it in
 	-- RigGripRotationDegrees (they were authored for it), blended in and out. nil = one hold.
@@ -234,24 +239,17 @@ local ModelSwapConfig = {
 				-- Crystal Staff's pivot is its grip centre too); was 2.6 for ARI's staff.
 				BodyOffset = Vector3.new(1.5, 2.2, 0),
 				BodyRotationDegrees = Vector3.zero,
-				-- Rigged rest grip (MAX 2.12: the staff lay along the forearm with the crystal toward
-				-- the ELBOW, because this entry had no rigged turn at all and fell back to the bare
-				-- grip correction). The -90 on Y is the half ARI measured in Studio for Stormrend on
-				-- this rig: it turns the weapon's long axis out of the hand.
-				-- The X is the pitch, and my first try had it the wrong way round. I mirrored
-				-- Stormrend's +44.59 to -44.59 reasoning that "down" became "up"; QUINN measured the
-				-- result and the crystal pointed DOWN AND BACK instead - handle to crystal in body
-				-- space (0.03, -0.76, 0.64), the crystal 1.74 studs BELOW the hand. Flipping that
-				-- measured direction's Y and Z is a half turn about X, so +180: -44.59 -> 135.41.
-				-- STILL DERIVED, from her measurement rather than from Stormrend: the flip is exact
-				-- only where the grip's own X axis is body-aligned, so if the crystal now sits up and
-				-- out but a little off, the residual is that tilt and X is the one knob.
-				-- V2 (12-11, rig-animator staff grip): 135.41 / -90 / 0 left the staff leaning ~56 deg in across her
-				-- body in every pose. Measured live in Studio Play on the MageRig: the turn that stands the staff's
-				-- long axis upright beside her in the FM idle (root space (0.12, 0.985, -0.12)) is old * R, i.e. this
-				-- value. The FM2_* clips are authored around exactly this hand-to-staff transform (creative-work/
-				-- fire-mage/anim/v2/staff.py: staff axis and grip in the RightHand bone's frame).
-				RigGripRotationDegrees = Vector3.new(45.88, -34.11, -90.47),
+				-- V3 (12-11): the grip is the fist itself, measured on the MageRig's skinned hand (the RightHand
+				-- bone's 470 vertices, weight > 0.6, in the bone's own space): the fist's centre, its longest axis
+				-- (the knuckle row, the line a closed hand holds a shaft along) and its thinnest axis (the palm's
+				-- normal). The staff's handle runs through that fist; the clips (creative-work/fire-mage/anim/v3,
+				-- rig-animator staff-first poses) are authored against exactly this frame. It replaces the old
+				-- single Euler turn (45.88, -34.11, -90.47), which was fitted to one idle pose.
+				RigGripFrame = {
+					Position = Vector3.new(0.034, 0.177, 0.016),
+					Shaft = Vector3.new(0.278, -0.066, 0.958),
+					Palm = Vector3.new(0.861, -0.425, -0.279),
+				},
 				-- The plain-R15 line is NIR's (PR #131), not the 70 this branch carried: his change makes
 				-- every class the plain R15 hero until its clips pass a phone check, so this is the
 				-- line players see, and zero is what the sword entry above uses for the same hold.

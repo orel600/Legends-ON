@@ -2,3 +2,8 @@
 src/client/VFX/Storm/MeshDataStorm1.luau
 src/client/VFX/Inferno/MeshDataInferno1.luau
 src/client/VFX/Inferno/MeshDataInferno2.luau
+src/client/VFX/Inferno/MeshDataTsunami1.luau
+src/client/VFX/Inferno/MeshDataTsunami2.luau
+src/client/VFX/Inferno/MeshDataTsunami3.luau
+src/client/VFX/Inferno/MeshDataTsunami4.luau
+src/client/VFX/Inferno/MeshDataTsunami5.luau

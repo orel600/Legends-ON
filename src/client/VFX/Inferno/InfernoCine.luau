@@ -433,6 +433,106 @@ function InfernoCine.meteors(model: Model, aim: Vector3)
 	}, model, stage)
 end
 
+-- Inferno Tsunami V3, from the Hit marker (the wave forms out of the scrape at 0, its lip runs the 24 studs to the
+-- end of the path in `travel` s, then breaks for 0.35 s). One continuous move, no cut, no shake, no grade: from
+-- behind her shoulder (where the game camera is) the lens swings round to the open side and rises a little, so the
+-- curl is seen in profile (the follow camera alone sees only the wave's back slope), trucks along with the lip,
+-- holds on the break and settles home. Kicks: a light push on the release, a heavier one on the break.
+--   0.00  over her shoulder, looking down the path (her silhouette and the staff in frame as it forms)
+--   0.30  three-quarter side, the curl in profile as it throws its lip
+--   travel  side-on beside the break, the crash framed whole
+--   +0.45  blend home
+function InfernoCine.tsunami(model: Model, aim: Vector3, travel: number, len: number)
+	if not InfernoCine.allowed(model) then
+		return nil
+	end
+	local stage = stageFor(model, aim)
+	-- the open side, as Solar does: the side whose arc has air wins (a stall or a wall can stand where a fixed side
+	-- would put the lens)
+	local side = 1
+	do
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		params.FilterDescendantsInstances = { model }
+		local function clearance(sx: number): number
+			local from = stage:PointToWorldSpace(V(0, 4, -len * 0.45))
+			local to = stage:PointToWorldSpace(V(sx * 17, 7, -len * 0.3))
+			local hit = workspace:Raycast(from, to - from, params)
+			return if hit then (hit.Position - from).Magnitude else (to - from).Magnitude + 1
+		end
+		if clearance(-1) > clearance(1) then
+			side = -1
+		end
+	end
+	local function S(x: number, y: number, z: number): Vector3
+		return V(side * x, y, z)
+	end
+	local endT = travel + 0.35
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local fx = workspace:FindFirstChild("MageInfernoFx")
+	params.FilterDescendantsInstances = if fx then { model, fx } else { model }
+	-- a lens never stands inside a stall or a wall, and never gets pulled into the wave (the 12-12 film: a lens
+	-- clamped toward its look point ended inside the barrel). The side swing is used only when every one of its
+	-- lens spots has a clear line to what it looks at; with neither side clear the camera stays behind her and
+	-- rises (three-quarter from behind and above, the curl seen over her shoulder).
+	local function blocked(pos: Vector3, look: Vector3): boolean
+		local a = stage:PointToWorldSpace(look)
+		local b = stage:PointToWorldSpace(pos)
+		return workspace:Raycast(a, b - a, params) ~= nil
+	end
+	local function plan(sx: number)
+		local function P(x: number, y: number, z: number): Vector3
+			return V(sx * x, y, z)
+		end
+		return {
+			{ 0.3, P(13, 6.5, 1), V(0, 4, -len * 0.35), 66, "inout" },
+			{ travel, P(18, 7, -len * 0.42), V(0, 3.5, -len * 0.85), 64, "linear" },
+			{ endT, P(18.5, 7.4, -len * 0.48), V(0, 3, -len), 64, "out" },
+		}
+	end
+	local function ok(keys): boolean
+		for _, k in keys do
+			if blocked(k[2], k[3]) then
+				return false
+			end
+		end
+		return true
+	end
+	local mid = nil
+	for _, sx in { side, -side } do
+		local keys = plan(sx)
+		if ok(keys) then
+			mid = keys
+			side = sx
+			break
+		end
+	end
+	if mid == nil then
+		mid = {
+			{ 0.3, S(3.5, 9, 9), V(0, 3, -len * 0.4), 66, "inout" },
+			{ travel, S(4, 11, 4), V(0, 2.5, -len * 0.8), 64, "linear" },
+			{ endT, S(4, 11.5, 3), V(0, 2, -len), 64, "out" },
+		}
+	end
+	local camera = { { t = 0, cut = true, pos = S(2.6, 5.4, 9.5), look = V(0, 3.5, -10), fov = 70, hand = 0.25 } }
+	for _, k in mid do
+		table.insert(camera, { t = k[1], pos = k[2], look = k[3], fov = k[4], ease = k[5] })
+	end
+	table.insert(camera, { t = endT + 0.45, pos = V(2, 5.5, 11), look = V(0, 3, -12), fov = 70, ease = "settle" })
+	return playMove({
+		name = "fm_tsunami",
+		kind = "move",
+		length = endT + 0.45,
+		blendOut = 0.35,
+		camera = camera,
+		kicks = {
+			{ t = 0.0, push = V(0, 0, 0.35), weight = 0.4 },
+			{ t = travel, push = S(0.4, -0.2, 0), weight = 0.55 },
+		},
+	}, model, stage)
+end
+
 -- only the caster's own camera turns; a hidden-bodies layer pass (the kit's Layer attribute) or a player who turned
 -- the camera moments off ("FireMageCineOff") gets kicks only
 function InfernoCine.allowed(model: Model): boolean

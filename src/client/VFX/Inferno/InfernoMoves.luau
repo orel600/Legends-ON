@@ -607,81 +607,90 @@ function InfernoMoves.new(H)
 					local L, speed, W = N.tsunamiLen, N.tsunamiSpeed, N.tsunamiWidth
 					local travel = (L - 2) / speed
 					local FORM = 0.14
-					local SY, SXZ = 1.32, 1.0 -- the wave: 8 x 1.32 = 10.6 studs tall (about twice her height), 12 wide
+					-- V3: the wave is FM3_Wave (blender-3d-modeler, 9 deformation stages) baked as a flipbook of shapes
+					-- (Inferno.tsunamiWave): it swells out of the scrape, steepens, throws its lip, curls over a hollow
+					-- pocket, plunges and collapses, all inside the mesh; the move only carries it along the path.
+					-- Mesh axes: forward = -X, up = +Y, width = Z. 8.6 x 1.2 = about 10.3 studs at the curl (twice her
+					-- height), 15 x 0.86 = 12.9 wide (the hit is 12).
+					local SX, SY, SZ = 1.0, 1.2, 0.86
+					local TURN = CFrame.Angles(0, -math.pi / 2, 0) -- the mesh's -X onto the cast's forward
+					local TS = Inferno.tsunamiWave
+					local life = travel + 0.35
 					local function front(t: number): number
-						return 2 + speed * math.max(t, 0)
+						-- the lip runs at the server's speed to the end of the path, then pitches a little further as
+						-- it breaks
+						return 2 + speed * math.clamp(t, 0, travel) + 3 * Fx_outCubic(clamp01((t - travel) / 0.35))
 					end
 					local function rise(t: number): number
-						-- out of the ground in FORM s with a small overshoot, then it grows a little as it rolls
+						-- out of the ground in FORM s with a small overshoot (the shape keys do the rest)
 						local x = clamp01(t / FORM)
-						local back = 1 + 0.12 * math.sin(math.pi * clamp01((t - FORM * 0.6) / 0.2))
-						return Fx_outCubic(x) * back * (1 + 0.1 * clamp01(t / travel))
+						return Fx_outCubic(x) * (1 + 0.08 * math.sin(math.pi * clamp01((t - FORM * 0.6) / 0.2)))
 					end
-					local function cfAt(t: number, lag: number): CFrame
-						-- the leading lip sits at the front; the mesh's forward is -Z
-						return base * CFrame.new(0, 0, -(front(t) - 3.8 * SXZ) + lag)
+					local function phase(t: number): number
+						return clamp01(t / life)
 					end
-					local life = travel + 0.35
-					local col = function(t: number): number
-						return clamp01((t - travel) / 0.35)
+					-- the wave's own frame at t: the mesh origin placed so its lip sits on the gameplay front
+					local function waveCF(t: number): CFrame
+						local lead = TS.at(phase(t))
+						return base * CFrame.new(0, 0, -(front(t) + lead * SX)) * TURN
 					end
-					if H.drift then
-						H.drift(model, v(0, 1.2, 3.2), 3, 9, 0.35, travel, 1.1)
+					-- a point on the wave in its own terms: u = along the profile toward the lip (1 = the lip's
+					-- front, 0 = the origin, negative = up the back), zf = fraction of the crest height
+					local function onWave(t: number, u: number, zf: number, w: number?): CFrame
+						local lead, top = TS.at(phase(t))
+						return waveCF(t) * CFrame.new(lead * u * SX, top * zf * SY * rise(t), (w or 0) * SZ)
 					end
-					H.kick(model, feet + look * 4, 0.45, true)
-					Inferno.grade(3, 0.6, 0.3)
+					-- the camera (cutscene-designer scene fm_tsunami, InfernoCine.tsunami): one continuous swing to the
+					-- open side so the curl reads in profile; its own light kicks; no grade
+					if H.cineTsunami then
+						H.cineTsunami(model, feet + look * L, travel, L)
+					end
 
-					-- the layered body: the rolling mass behind (darker, lower), the curl, the torn crest
-					local function body(name: string, lag: number, sy: number, sxz: number, tint: Color3, opac: number)
+					-- the three shape layers: the molten core (dense flame: one stage at a time, opaque by nature),
+					-- the translucent flame skin over it and the burning surge on the ground
+					local function layer(name: string, solid: boolean)
 						local flip = Inferno.flip(name)
 						if flip == nil or not Inferno.on("L3") then
-							return
+							return false
 						end
-						local off = Inferno.meshOffset(name)
 						local pl = flip:spawn()
-						pl.solid = name == "fm_wave"
-						pl:color(tint)
+						pl.solid = solid
 						run(life, function(t)
 							local h = rise(t)
-							local s = v(sxz * (0.8 + 0.2 * h), sy * math.max(h, 0.02), sxz * (0.85 + 0.15 * h))
-							local fall = col(t)
-							-- the break: the curl pitches forward and sinks into the ground
-							local cf = cfAt(t, lag)
-								* CFrame.Angles(-0.5 * fall, 0, 0)
-								* CFrame.new(0, -4 * fall * fall, 0)
-							local x = clamp01(t / life)
-							pl:frame(x, cf * CFrame.new(off * s), s, opac * (1 - fall ^ 2))
+							local fade = 1 - clamp01((t - life + 0.12) / 0.12)
+							pl:frame(phase(t), waveCF(t), v(SX, SY * math.max(h, 0.02), SZ), fade)
 						end, function()
 							pl:free()
 						end)
+						return true
 					end
-					body("fm_wave", 2.6, SY * 0.72, SXZ * 0.92, Color3.fromRGB(150, 70, 44), 1)
-					body("fm_wave", 0, SY, SXZ, Color3.new(1, 1, 1), 1)
-					-- the torn lip in gold, not white: white tongues read as a paper comb on the crest (12-11 take)
-					body("fm_crest", -0.15, SY, SXZ, Color3.fromRGB(255, 186, 96), 1)
+					local built = layer("fm3_core", true)
+					layer("fm3_skin", false)
+					layer("fm3_foam", false)
+					if not built then
+						-- no editable meshes here (published game without Mesh / Image APIs): the sprites carry it
+						warn("[Inferno] Tsunami V3 wave meshes unavailable: sprites only")
+					end
 
-					-- volumetric fire along the curl (profile points in the mesh's frame, before scale: y forward, z up):
-					-- the back slope (dark, roiling), the crest, the thrown lip, the white-hot barrel, the front face
+					-- volumetric fire riding the shape (each row follows the wave's own lead and crest height): the
+					-- dark roiling back, the crest, the thrown lip, the white-hot pocket under it, the spill at its foot
+					-- { u, zf, width share, sprite, size, rate, dark }
 					local PROF = {
-						{ -2.6, 1.6, 0.9, "flame_roar_sheet", 2.4, 24, true },
-						{ -1.6, 3.8, 0.85, "flame_roar_sheet", 2.6, 22, true },
-						{ -0.6, 5.8, 0.95, "flame_roar_sheet", 2.6, 26, false },
-						{ 0.7, 7.2, 0.95, "flame_roar_sheet", 2.8, 26, false },
-						{ 2.6, 7.4, 1.0, "flames_variety", 2.0, 34, false },
-						{ 3.7, 5.4, 0.9, "flames_variety", 1.6, 30, false },
-						{ 1.8, 5.0, 0.8, "fireball_sheet", 1.6, 20, false },
-						{ 1.2, 2.4, 0.8, "flame_sheet", 2.0, 18, false },
-						{ 2.0, 0.4, 0.75, "flame_sheet", 1.6, 20, false },
+						{ -0.9, 0.3, 0.9, "flame_roar_sheet", 2.6, 22, true },
+						{ -0.35, 0.72, 0.9, "flame_roar_sheet", 2.8, 22, true },
+						{ 0.2, 0.98, 0.95, "flame_roar_sheet", 2.6, 26, false },
+						{ 0.7, 0.95, 0.95, "flames_variety", 2.2, 30, false },
+						{ 1.0, 0.62, 0.9, "flames_variety", 1.8, 30, false },
+						{ 0.72, 0.42, 0.8, "fireball_sheet", 1.6, 20, false },
+						{ 1.05, 0.08, 0.8, "flame_sheet", 1.8, 22, false },
 					}
 					if Inferno.on("L2") then
 						for i, pr in PROF do
-							local y, z, wk, sprite, size, rate, dark = pr[1], pr[2], pr[3], pr[4], pr[5], pr[6], pr[7]
+							local u, zf, wk, sprite, size, rate, dark = pr[1], pr[2], pr[3], pr[4], pr[5], pr[6], pr[7]
 							local barrel = sprite == "fireball_sheet"
-							-- sized to the wave (10.6 studs tall): the 12-11 check read the first sizes as specks
-							-- on a bare mesh from the follow camera
 							size *= 1.45
-							rate *= 1.25
-							local p = Inferno.holder(base, life + 1.2, v(W * wk, 0.5, 0.6))
+							rate *= 1.2
+							local p = Inferno.holder(base * TURN, life + 1.2, v(0.6, 0.5, W * wk))
 							local spec = {
 								sprite = sprite,
 								shape = Enum.ParticleEmitterShape.Box,
@@ -715,18 +724,9 @@ function InfernoMoves.new(H)
 									rotation = NumberRange.new(-16, 16),
 									rotSpeed = NumberRange.new(0),
 								})
-							-- a burst as the curl stands up: emitters alone take a third of a second to fill, and the bare
-							-- body read as a smooth red dome for those frames (12-11 take)
-							local burst = false
 							run(travel + 0.12, function(t)
 								local h = rise(t)
-								-- the back rows sit just outside the opaque body (inside it the follow camera never sees them)
-								local out = if dark or y < 0 then 1.6 else 0
-								p.CFrame = cfAt(t, 0) * CFrame.new(0, z * SY * h, -(y - out) * SXZ)
-								if not burst and h > 0.35 then
-									burst = true
-									e:Emit(math.ceil(rate * wk * 0.5))
-								end
+								p.CFrame = onWave(t, u, zf)
 								local k = clamp01(h) * (0.8 + 0.2 * math.noise(t * 7, i))
 								e.Rate = rate * k * wk
 								if twin then
@@ -773,11 +773,9 @@ function InfernoMoves.new(H)
 						})
 						run(travel, function(t)
 							local h = rise(t)
-							p.CFrame = cfAt(t, 1.2) * CFrame.new(0, 6.5 * SY * h, 0)
-							q.CFrame = CFrame.lookAt(
-								(cfAt(t, 0) * CFrame.new(0, 6.8 * SY * h, -3.6 * SXZ)).Position,
-								(cfAt(t, 0) * CFrame.new(0, 7.8 * SY * h, -5 * SXZ)).Position
-							)
+							p.CFrame = onWave(t, -0.6, 0.85)
+							local lip = onWave(t, 0.95, 0.75).Position
+							q.CFrame = CFrame.lookAt(lip, lip + look + v(0, 0.8, 0))
 							smoke.Rate = 18 * clamp01(h)
 							ash.Rate = 60 * clamp01(h)
 						end, function()
@@ -848,8 +846,13 @@ function InfernoMoves.new(H)
 						s.Parent = p
 						run(life, function(t)
 							local h = rise(t)
-							p.CFrame = cfAt(t, 0) * CFrame.new(0, 5 * SY * h, -2) * CFrame.Angles(-0.5, 0, 0)
-							local k = clamp01(h) * (1 - col(t)) * (0.85 + 0.15 * math.noise(t * 9, 4.2))
+							p.CFrame = CFrame.lookAt(
+								onWave(t, 0.6, 0.55).Position,
+								onWave(t, 0.6, 0.55).Position + look - v(0, 0.5, 0)
+							)
+							local k = clamp01(h)
+								* (1 - clamp01((t - travel) / 0.35))
+								* (0.85 + 0.15 * math.noise(t * 9, 4.2))
 							l.Brightness, s.Brightness = 3.2 * k, 2.4 * k
 						end)
 					end
@@ -912,8 +915,7 @@ function InfernoMoves.new(H)
 						local endp = base * CFrame.new(0, 0, -L)
 						local eg = ground(endp.Position)
 						sfx("FM_Tsunami_Crash", endp.Position, model)
-						H.kick(model, eg, 0.7, true)
-						Inferno.grade(2, 0.5, 0.25)
+						H.kick(model, eg, 0.4, false)
 						Inferno.light(eg + v(0, 4, 0), { peak = 3, range = 22, fall = 0.6 })
 						for i = -1, 1 do
 							Inferno.solid(
@@ -1007,9 +1009,16 @@ function InfernoMoves.new(H)
 				Inferno.light(headPos(), { peak = 3, range = 18, fall = 0.4 })
 			end
 		end
-		function h:stop()
+		function h:stop(released: boolean?)
 			if hum then
 				hum:stop(0.08)
+			end
+			-- a hold let go too early (the G tap that becomes the Tsunami): the sun goes out, never left burning
+			if not released and sun then
+				sun:stop(0.25, true)
+				if suns[model] == sun then
+					suns[model] = nil
+				end
 			end
 		end
 		return h

@@ -277,7 +277,7 @@ function Mesh.bake(key: string, name: string, stages: number, setup, step, props
 		if setup then
 			setup(m)
 		end
-		local list = {}
+		local list, sizes, centres = {}, {}, {}
 		for k = 1, stages do
 			local x = (k - 1) / math.max(stages - 1, 1)
 			step(m, x)
@@ -288,10 +288,23 @@ function Mesh.bake(key: string, name: string, stages: number, setup, step, props
 			end
 			p.Transparency = 1
 			table.insert(list, p)
+			-- a stage whose SHAPE changes (Live:shape) has its own bounds: each frozen part is centred on its own
+			-- bbox, so Play:frame places and sizes each stage by its own centre and size (step sets m.box)
+			sizes[#list] = p.Size
+			centres[#list] = if m.box then m.box else nil
 		end
 		m.em:Destroy()
 		assert(#list >= 2, "too few stages")
-		return setmetatable({ key = key, stages = list, n = #list, rest = list[1].Size, pool = {} }, Flip)
+		local perStage = props ~= nil and props.shapes == true
+		return setmetatable({
+			key = key,
+			stages = list,
+			n = #list,
+			rest = list[1].Size,
+			sizes = if perStage then sizes else nil,
+			centres = if perStage then centres else nil,
+			pool = {},
+		}, Flip)
 	end)
 	building[key] = nil
 	if not ok then
@@ -363,18 +376,26 @@ function Play:frame(x: number, cf: CFrame, s, k: number?)
 			self.shown[part] = nil
 		end
 	end
-	local size = if typeof(s) == "Vector3" then self.flip.rest * s else self.flip.rest * math.max(s, 0.001)
+	local sv = if typeof(s) == "Vector3" then s else Vector3.one * math.max(s, 0.001)
+	local size = self.flip.rest * sv
+	local sizes, centres = self.flip.sizes, self.flip.centres
 	local wa, wb = (1 - w) * k, w * k
 	-- a part's own transparency multiplies its vertex alpha: opacity w -> transparency 1 - w (never under Mesh.T)
-	for _, pair in { { a, wa }, { b, wb } } do
-		local part, wgt = pair[1], pair[2]
+	for _, pair in { { a, wa, i + 1 }, { b, wb, i + 2 } } do
+		local part, wgt, idx = pair[1], pair[2], pair[3]
 		if wgt <= 0.004 then
 			part.Transparency = 1
 			self.shown[part] = nil
 		else
 			part.Transparency = if self.solid and wgt >= 0.999 then 0 else math.max(Mesh.T, 1 - wgt)
-			part.CFrame = cf
-			part.Size = size
+			if sizes then
+				-- cf is the mesh's modelled origin; this stage's part sits at its own bbox centre
+				part.CFrame = cf * CFrame.new((centres[idx] or Vector3.zero) * sv)
+				part.Size = sizes[idx] * sv
+			else
+				part.CFrame = cf
+				part.Size = size
+			end
 			self.shown[part] = true
 		end
 	end

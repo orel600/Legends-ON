@@ -550,19 +550,19 @@ local AnimationConfig = {
 				-- FIRE MAGE (Orel 12-11, rig-animator on the MageRig: creative-work/fire-mage/anim, art/char/mage/anims/kfs
 				-- FM_*). Every Hit marker sits on the server's Windup (MageKitConfig.Fire), so each plays at 1x. The held
 				-- casts play their charge clip (last pose held) while Charging, then the release.
-				MageFireBolt1 = { Sample = "FM2_Bolt1", Hit = 1, Root = false },
-				MageFireBolt2 = { Sample = "FM2_Bolt2", Hit = 1, Root = false },
-				MageFireBolt3 = { Sample = "FM2_Bolt3", Hit = 1, Root = false },
-				MageEruption = { Sample = "FM2_Eruption", Hit = 1, Root = false, Charge = "FM2_Eruption_Charge" },
-				MageTsunami = { Sample = "FM2_Tsunami", Hit = 1, Root = false },
-				MageSolar = { Sample = "FM2_Solar", Hit = 1, Root = false, Charge = "FM2_Solar_Charge" },
-				MageStep = { Sample = "FM2_Step", Hit = 1, Root = false },
-				ClassMageVortex = { Sample = "FM2_Vortex", Hit = 1, Root = false },
-				ClassMageBarrier = { Sample = "FM2_Barrier", Hit = 1, Root = false },
-				ClassMageMeteors = { Sample = "FM2_Meteors", Hit = 1, Root = false },
+				MageFireBolt1 = { Sample = "FM3_Bolt1", Hit = 1, Root = false },
+				MageFireBolt2 = { Sample = "FM3_Bolt2", Hit = 1, Root = false },
+				MageFireBolt3 = { Sample = "FM3_Bolt3", Hit = 1, Root = false },
+				MageEruption = { Sample = "FM3_Eruption", Hit = 1, Root = false, Charge = "FM3_Eruption_Charge" },
+				MageTsunami = { Sample = "FM3_Tsunami", Hit = 1, Root = false },
+				MageSolar = { Sample = "FM3_Solar", Hit = 1, Root = false, Charge = "FM3_Solar_Charge" },
+				MageStep = { Sample = "FM3_Step", Hit = 1, Root = false },
+				ClassMageVortex = { Sample = "FM3_Vortex", Hit = 1, Root = false },
+				ClassMageBarrier = { Sample = "FM3_Barrier", Hit = 1, Root = false },
+				ClassMageMeteors = { Sample = "FM3_Meteors", Hit = 1, Root = false },
 			} :: { [string]: ActionAnim },
 			-- the Fire Mage's own breathing idle (staff held); walk and run stay the shared ones
-			Locomotion = { idle = "FM2_Idle" } :: { [string]: string },
+			Locomotion = { idle = "FM3_Idle" } :: { [string]: string },
 			States = {},
 		},
 

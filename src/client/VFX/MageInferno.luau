@@ -169,6 +169,12 @@ local function cine(model: Model, name: string, point: Vector3)
 		task.spawn(InfernoCine.meteors, model, point)
 	end
 end
+-- the Tsunami's camera rides the wave's own timing (InfernoMoves passes the travel time and the path length)
+local function cineTsunami(model: Model, point: Vector3, travel: number, len: number)
+	if isLocal(model) then
+		task.spawn(InfernoCine.tsunami, model, point, travel, len)
+	end
+end
 
 -- screen-wide post (grade, dim, impact frames) follows only your own casts: another Mage's Solar never darkens you
 local localPostUntil = 0
@@ -271,6 +277,7 @@ local Moves = InfernoMoves.new({
 		end
 	end,
 	cine = cine,
+	cineTsunami = cineTsunami,
 	hitstop = function() end, -- the game's hit-stop stays in HitFeedback
 	isLocal = isLocal,
 	dash = function() end, -- the server moves the character (MageStep's Dash)
@@ -355,6 +362,11 @@ local function stopHeld(character: Model, released: boolean)
 	local c = held[character]
 	if c then
 		held[character] = nil
+		-- a tap (the G tap that becomes the Tsunami) can reach the client as Charging -> Windup in one frame: it is a
+		-- release only if the hold lasted the server's MinSeconds, else the charge just goes out (no sun burst)
+		if released and c.min and os.clock() - c.t0 < c.min then
+			released = false
+		end
 		if c.h then
 			c.h:set(if released then 1 else c.k or 0)
 			c.h:stop(released)
@@ -373,7 +385,9 @@ local function onState(character: Model)
 		if isLocal(character) then
 			localPostUntil = os.clock() + def.hold + 6
 		end
-		held[character] = { h = Moves.charge(def.name, character), t0 = os.clock(), hold = def.hold, k = 0 }
+		local action = Actions.get(actionId) :: any
+		local min = if action and type(action.Charge) == "table" then action.Charge.MinSeconds else 0.3
+		held[character] = { h = Moves.charge(def.name, character), t0 = os.clock(), hold = def.hold, k = 0, min = min }
 		return
 	end
 	stopHeld(character, state == "Windup" or state == "Active")
