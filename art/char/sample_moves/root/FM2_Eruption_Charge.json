@@ -1,0 +1,26 @@
+{
+ "clip": "FM2_Eruption_Charge",
+ "source": "rig-animator Fire Mage V2 (creative-work/fire-mage/anim/v2/out), no root motion",
+ "frame": "studs from the start point; this clip never moves the root",
+ "rig": "creative-work/fire-mage/anim/magerig.json",
+ "hits": [],
+ "windups": [],
+ "impacts": [],
+ "columns": [
+  "t",
+  "x",
+  "z"
+ ],
+ "track": [
+  [
+   0.0,
+   0.0,
+   0.0
+  ],
+  [
+   1.2,
+   0.0,
+   0.0
+  ]
+ ]
+}

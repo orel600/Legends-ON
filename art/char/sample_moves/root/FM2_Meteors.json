@@ -1,0 +1,30 @@
+{
+ "clip": "FM2_Meteors",
+ "source": "rig-animator Fire Mage V2 (creative-work/fire-mage/anim/v2/out), no root motion",
+ "frame": "studs from the start point; this clip never moves the root",
+ "rig": "creative-work/fire-mage/anim/magerig.json",
+ "hits": [
+  0.44
+ ],
+ "windups": [
+  0.0
+ ],
+ "impacts": [],
+ "columns": [
+  "t",
+  "x",
+  "z"
+ ],
+ "track": [
+  [
+   0.0,
+   0.0,
+   0.0
+  ],
+  [
+   1.1,
+   0.0,
+   0.0
+  ]
+ ]
+}

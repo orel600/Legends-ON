@@ -1,0 +1,93 @@
+[
+ {
+  "file": "FM2_Barrier.rbxmx",
+  "type": "Animation",
+  "assetId": "119777749225195",
+  "moderation": "Approved",
+  "done": true
+ },
+ {
+  "file": "FM2_Bolt1.rbxmx",
+  "type": "Animation",
+  "assetId": "121708653578555",
+  "moderation": "Approved",
+  "done": true
+ },
+ {
+  "file": "FM2_Bolt2.rbxmx",
+  "type": "Animation",
+  "assetId": "103251059742651",
+  "moderation": "Approved",
+  "done": true
+ },
+ {
+  "file": "FM2_Bolt3.rbxmx",
+  "type": "Animation",
+  "assetId": "88051658075512",
+  "moderation": "Approved",
+  "done": true
+ },
+ {
+  "file": "FM2_Eruption.rbxmx",
+  "type": "Animation",
+  "assetId": "73653571339642",
+  "moderation": "Approved",
+  "done": true
+ },
+ {
+  "file": "FM2_Eruption_Charge.rbxmx",
+  "type": "Animation",
+  "assetId": "103756796399945",
+  "moderation": "Approved",
+  "done": true
+ },
+ {
+  "file": "FM2_Idle.rbxmx",
+  "type": "Animation",
+  "assetId": "85395179964448",
+  "moderation": "Approved",
+  "done": true
+ },
+ {
+  "file": "FM2_Meteors.rbxmx",
+  "type": "Animation",
+  "assetId": "120370504918538",
+  "moderation": "Approved",
+  "done": true
+ },
+ {
+  "file": "FM2_Solar.rbxmx",
+  "type": "Animation",
+  "assetId": "86375132974328",
+  "moderation": "Approved",
+  "done": true
+ },
+ {
+  "file": "FM2_Solar_Charge.rbxmx",
+  "type": "Animation",
+  "assetId": "135103746398788",
+  "moderation": "Approved",
+  "done": true
+ },
+ {
+  "file": "FM2_Step.rbxmx",
+  "type": "Animation",
+  "assetId": "103696281773434",
+  "moderation": "Approved",
+  "done": true
+ },
+ {
+  "file": "FM2_Tsunami.rbxmx",
+  "type": "Animation",
+  "assetId": "102516482920842",
+  "moderation": "Approved",
+  "done": true
+ },
+ {
+  "file": "FM2_Vortex.rbxmx",
+  "type": "Animation",
+  "assetId": "84330559167881",
+  "moderation": "Approved",
+  "done": true
+ }
+]

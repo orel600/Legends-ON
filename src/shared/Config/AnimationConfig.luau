@@ -244,6 +244,21 @@ local AnimationConfig = {
 		FM_Barrier = 137604613541548,
 		FM_Meteors = 131464578783455,
 		FM_Idle = 82638847432568,
+		-- Fire Mage V2 (Orel 12-11 brief: staff in both fists, body drives the spell; rig-animator on the MageRig,
+		-- creative-work/fire-mage/anim/v2; art/char/mage/anims/kfs/FM2_*, fm2-anim-ids.json). Wired below.
+		FM2_Barrier = 119777749225195,
+		FM2_Bolt1 = 121708653578555,
+		FM2_Bolt2 = 103251059742651,
+		FM2_Bolt3 = 88051658075512,
+		FM2_Eruption = 73653571339642,
+		FM2_Eruption_Charge = 103756796399945,
+		FM2_Idle = 85395179964448,
+		FM2_Meteors = 120370504918538,
+		FM2_Solar = 86375132974328,
+		FM2_Solar_Charge = 135103746398788,
+		FM2_Step = 103696281773434,
+		FM2_Tsunami = 102516482920842,
+		FM2_Vortex = 84330559167881,
 	} :: { [string]: number },
 	-- The Tank's v1 uploads (3.12, Storm Maces era), kept for a rollback: not registered.
 	TankAssetIds_v1 = {
@@ -535,19 +550,19 @@ local AnimationConfig = {
 				-- FIRE MAGE (Orel 12-11, rig-animator on the MageRig: creative-work/fire-mage/anim, art/char/mage/anims/kfs
 				-- FM_*). Every Hit marker sits on the server's Windup (MageKitConfig.Fire), so each plays at 1x. The held
 				-- casts play their charge clip (last pose held) while Charging, then the release.
-				MageFireBolt1 = { Sample = "FM_Bolt1", Hit = 1, Root = false },
-				MageFireBolt2 = { Sample = "FM_Bolt2", Hit = 1, Root = false },
-				MageFireBolt3 = { Sample = "FM_Bolt3", Hit = 1, Root = false },
-				MageEruption = { Sample = "FM_Eruption", Hit = 1, Root = false, Charge = "FM_Eruption_Charge" },
-				MageTsunami = { Sample = "FM_Tsunami", Hit = 1, Root = false },
-				MageSolar = { Sample = "FM_Solar", Hit = 1, Root = false, Charge = "FM_Solar_Charge" },
-				MageStep = { Sample = "FM_Step", Hit = 1, Root = false },
-				ClassMageVortex = { Sample = "FM_Vortex", Hit = 1, Root = false },
-				ClassMageBarrier = { Sample = "FM_Barrier", Hit = 1, Root = false },
-				ClassMageMeteors = { Sample = "FM_Meteors", Hit = 1, Root = false },
+				MageFireBolt1 = { Sample = "FM2_Bolt1", Hit = 1, Root = false },
+				MageFireBolt2 = { Sample = "FM2_Bolt2", Hit = 1, Root = false },
+				MageFireBolt3 = { Sample = "FM2_Bolt3", Hit = 1, Root = false },
+				MageEruption = { Sample = "FM2_Eruption", Hit = 1, Root = false, Charge = "FM2_Eruption_Charge" },
+				MageTsunami = { Sample = "FM2_Tsunami", Hit = 1, Root = false },
+				MageSolar = { Sample = "FM2_Solar", Hit = 1, Root = false, Charge = "FM2_Solar_Charge" },
+				MageStep = { Sample = "FM2_Step", Hit = 1, Root = false },
+				ClassMageVortex = { Sample = "FM2_Vortex", Hit = 1, Root = false },
+				ClassMageBarrier = { Sample = "FM2_Barrier", Hit = 1, Root = false },
+				ClassMageMeteors = { Sample = "FM2_Meteors", Hit = 1, Root = false },
 			} :: { [string]: ActionAnim },
 			-- the Fire Mage's own breathing idle (staff held); walk and run stay the shared ones
-			Locomotion = { idle = "FM_Idle" } :: { [string]: string },
+			Locomotion = { idle = "FM2_Idle" } :: { [string]: string },
 			States = {},
 		},
 

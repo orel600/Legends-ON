@@ -617,7 +617,9 @@ function InfernoMoves.new(H)
 					local col = function(t: number): number
 						return clamp01((t - travel) / 0.35)
 					end
-					H.drift(model, v(0, 1.2, 3.2), 3, 9, 0.35, travel, 1.1)
+					if H.drift then
+						H.drift(model, v(0, 1.2, 3.2), 3, 9, 0.35, travel, 1.1)
+					end
 					H.kick(model, feet + look * 4, 0.45, true)
 					Inferno.grade(3, 0.6, 0.3)
 
