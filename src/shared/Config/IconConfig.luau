@@ -1,6 +1,6 @@
 --!strict
 -- Painted combat and skill icons (thread "Make the game's icons look great", Nir 4.12: style B,
--- gold medallion). All 27 icons sit on ONE uploaded 1024 px sheet (6 per row, 170 px cells), cut
+-- gold medallion). All 35 icons sit on ONE uploaded 1024 px sheet (6 per row, 170 px cells), cut
 -- with ImageRectOffset like UiConfig.MenuSheet. Sources: assets/ui/icons/combat/*.png and
 -- assets/ui/icons/combat_sheet.png.
 --
@@ -11,7 +11,9 @@
 local IconConfig = {
 	-- The IMAGE id behind the uploaded sheet (a Decal id renders blank in ImageLabel.Image).
 	-- "" = not uploaded yet: every button keeps its emoji.
-	Image = "rbxassetid://89698054184530", -- combat_sheet.png @d5ba76d, group LegendsOn, uploaded 4.12 (Asta 3)
+	-- combat_sheet.png with the Fire Mage cells 27-34 (ui-designer, 12-11), group LegendsOn; the 4.12 sheet was
+	-- rbxassetid://89698054184530 (cells 0-26 unchanged)
+	Image = "rbxassetid://121780322108523",
 	Cell = 170, -- px per cell on the 1024 sheet
 	Inset = 3, -- px of transparent edge inside each cell
 	Columns = 6,
@@ -51,6 +53,15 @@ IconConfig.Cells = {
 	["✦"] = 24, -- empty skill slot
 	["🔒"] = 25, -- locked skill
 	["🪙"] = 26, -- coin (spare, not used yet)
+	-- Fire Mage (12-11, ui-designer: creative-work/fire-mage/ui/make_icons.py, assets/ui/icons/combat/Fire*.png)
+	["🎇"] = 27, -- Firebolt (Basic)
+	["⛰️"] = 28, -- Volcanic Eruption (Charge)
+	["🌊"] = 29, -- Inferno Tsunami (Special)
+	["🌞"] = 30, -- Solar Cataclysm (Special, held)
+	["👣"] = 31, -- Flame Step (Escape)
+	["🌪️"] = 32, -- Fire Vortex (class skill)
+	["🔆"] = 33, -- Inferno Barrier (class skill)
+	["🌠"] = 34, -- Meteor Barrage (class skill)
 } :: { [string]: number }
 
 -- Shows `key`'s painted icon on `target`. Returns false (and leaves target alone) when there is

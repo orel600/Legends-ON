@@ -1,0 +1,362 @@
+[
+ {
+  "file": "assets/ui/icons/combat/ArcherFan.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 256,
+  "mode": "RGBA",
+  "bytes": 126672,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/ui/icons/combat/ArcherMark.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 256,
+  "mode": "RGBA",
+  "bytes": 122819,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/ui/icons/combat/ArcherStorm.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 256,
+  "mode": "RGBA",
+  "bytes": 112710,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/ui/icons/combat/AssassinReaper.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 256,
+  "mode": "RGBA",
+  "bytes": 126887,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/ui/icons/combat/AssassinStep.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 256,
+  "mode": "RGBA",
+  "bytes": 126887,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/ui/icons/combat/AssassinVenom.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 256,
+  "mode": "RGBA",
+  "bytes": 111600,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/ui/icons/combat/Basic.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 256,
+  "mode": "RGBA",
+  "bytes": 112619,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/ui/icons/combat/ChainBolt.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 256,
+  "mode": "RGBA",
+  "bytes": 111996,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/ui/icons/combat/Charge.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 256,
+  "mode": "RGBA",
+  "bytes": 108100,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/ui/icons/combat/Coin.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 256,
+  "mode": "RGBA",
+  "bytes": 128077,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/ui/icons/combat/EmberSlash.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 256,
+  "mode": "RGBA",
+  "bytes": 118001,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/ui/icons/combat/Escape.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 256,
+  "mode": "RGBA",
+  "bytes": 113612,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/ui/icons/combat/FireBarrier.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 256,
+  "mode": "RGBA",
+  "bytes": 119645,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/ui/icons/combat/FireEruption.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 256,
+  "mode": "RGBA",
+  "bytes": 128758,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/ui/icons/combat/FireFirebolt.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 256,
+  "mode": "RGBA",
+  "bytes": 113089,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/ui/icons/combat/FireMeteors.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 256,
+  "mode": "RGBA",
+  "bytes": 117977,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/ui/icons/combat/FireSolar.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 256,
+  "mode": "RGBA",
+  "bytes": 124200,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/ui/icons/combat/FireStep.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 256,
+  "mode": "RGBA",
+  "bytes": 120114,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/ui/icons/combat/FireTsunami.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 256,
+  "mode": "RGBA",
+  "bytes": 129845,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/ui/icons/combat/FireVortex.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 256,
+  "mode": "RGBA",
+  "bytes": 131067,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/ui/icons/combat/FrostLance.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 256,
+  "mode": "RGBA",
+  "bytes": 112499,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/ui/icons/combat/Guard.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 256,
+  "mode": "RGBA",
+  "bytes": 128968,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/ui/icons/combat/Locked.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 256,
+  "mode": "RGBA",
+  "bytes": 109386,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/ui/icons/combat/MageMeteor.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 256,
+  "mode": "RGBA",
+  "bytes": 110996,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/ui/icons/combat/MageMissiles.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 256,
+  "mode": "RGBA",
+  "bytes": 118724,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/ui/icons/combat/MageWell.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 256,
+  "mode": "RGBA",
+  "bytes": 120328,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/ui/icons/combat/Revive.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 256,
+  "mode": "RGBA",
+  "bytes": 110502,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/ui/icons/combat/SkillEmpty.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 256,
+  "mode": "RGBA",
+  "bytes": 104036,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/ui/icons/combat/Special.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 256,
+  "mode": "RGBA",
+  "bytes": 111321,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/ui/icons/combat/TankBulwark.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 256,
+  "mode": "RGBA",
+  "bytes": 95277,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/ui/icons/combat/TankQuake.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 256,
+  "mode": "RGBA",
+  "bytes": 108172,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/ui/icons/combat/TankTitan.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 256,
+  "mode": "RGBA",
+  "bytes": 105747,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/ui/icons/combat/WarriorCry.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 256,
+  "mode": "RGBA",
+  "bytes": 109443,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/ui/icons/combat/WarriorSkyfall.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 256,
+  "mode": "RGBA",
+  "bytes": 100755,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/ui/icons/combat/WarriorWhirl.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 256,
+  "mode": "RGBA",
+  "bytes": 128203,
+  "alpha": "real"
+ },
+ {
+  "file": "assets/ui/icons/combat_sheet.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 1024,
+  "height": 1024,
+  "mode": "RGBA",
+  "bytes": 1585571,
+  "alpha": "real"
+ }
+]

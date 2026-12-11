@@ -1,0 +1,502 @@
+[
+ {
+  "file": "../creative-work/fire-mage/upload/png\\inferno_circle_geo__ramp.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 512,
+  "height": 512,
+  "mode": "RGBA",
+  "bytes": 267346,
+  "alpha": "real"
+ },
+ {
+  "file": "../creative-work/fire-mage/upload/png\\inferno_circle_minimal__ramp.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 512,
+  "height": 512,
+  "mode": "RGBA",
+  "bytes": 216321,
+  "alpha": "real"
+ },
+ {
+  "file": "../creative-work/fire-mage/upload/png\\inferno_circle_runes__ramp.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 512,
+  "height": 512,
+  "mode": "RGBA",
+  "bytes": 274417,
+  "alpha": "real"
+ },
+ {
+  "file": "../creative-work/fire-mage/upload/png\\inferno_crater__smoke.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 512,
+  "height": 512,
+  "mode": "RGBA",
+  "bytes": 100306,
+  "alpha": "real"
+ },
+ {
+  "file": "../creative-work/fire-mage/upload/png\\inferno_dark_smoke_sheet__smoke.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 512,
+  "height": 512,
+  "mode": "RGBA",
+  "bytes": 181765,
+  "alpha": "real"
+ },
+ {
+  "file": "../creative-work/fire-mage/upload/png\\inferno_droplets__ramp.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 256,
+  "mode": "RGBA",
+  "bytes": 57191,
+  "alpha": "real"
+ },
+ {
+  "file": "../creative-work/fire-mage/upload/png\\inferno_embers__ramp.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 256,
+  "mode": "RGBA",
+  "bytes": 30113,
+  "alpha": "real"
+ },
+ {
+  "file": "../creative-work/fire-mage/upload/png\\inferno_explosion_sheet__ramp.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 512,
+  "height": 512,
+  "mode": "RGBA",
+  "bytes": 242953,
+  "alpha": "real"
+ },
+ {
+  "file": "../creative-work/fire-mage/upload/png\\inferno_fire_burst__ramp.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 256,
+  "mode": "RGBA",
+  "bytes": 75983,
+  "alpha": "real"
+ },
+ {
+  "file": "../creative-work/fire-mage/upload/png\\inferno_fire_column__ramp.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 128,
+  "height": 256,
+  "mode": "RGBA",
+  "bytes": 40562,
+  "alpha": "real"
+ },
+ {
+  "file": "../creative-work/fire-mage/upload/png\\inferno_fire_comet__ramp.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 128,
+  "mode": "RGBA",
+  "bytes": 50143,
+  "alpha": "real"
+ },
+ {
+  "file": "../creative-work/fire-mage/upload/png\\inferno_fire_crown__ramp.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 512,
+  "height": 512,
+  "mode": "RGBA",
+  "bytes": 196657,
+  "alpha": "real"
+ },
+ {
+  "file": "../creative-work/fire-mage/upload/png\\inferno_fire_eruption__ramp.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 256,
+  "mode": "RGBA",
+  "bytes": 91341,
+  "alpha": "real"
+ },
+ {
+  "file": "../creative-work/fire-mage/upload/png\\inferno_fire_flash__ramp.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 256,
+  "mode": "RGBA",
+  "bytes": 55595,
+  "alpha": "real"
+ },
+ {
+  "file": "../creative-work/fire-mage/upload/png\\inferno_fire_flicks__ramp.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 512,
+  "height": 512,
+  "mode": "RGBA",
+  "bytes": 195895,
+  "alpha": "real"
+ },
+ {
+  "file": "../creative-work/fire-mage/upload/png\\inferno_fire_ring__ramp.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 512,
+  "height": 512,
+  "mode": "RGBA",
+  "bytes": 258235,
+  "alpha": "real"
+ },
+ {
+  "file": "../creative-work/fire-mage/upload/png\\inferno_fire_scorch__ramp.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 256,
+  "mode": "RGBA",
+  "bytes": 71003,
+  "alpha": "real"
+ },
+ {
+  "file": "../creative-work/fire-mage/upload/png\\inferno_fire_slashes__ramp.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 512,
+  "height": 512,
+  "mode": "RGBA",
+  "bytes": 212244,
+  "alpha": "real"
+ },
+ {
+  "file": "../creative-work/fire-mage/upload/png\\inferno_fire_slashes_thin__ramp.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 512,
+  "height": 512,
+  "mode": "RGBA",
+  "bytes": 138413,
+  "alpha": "real"
+ },
+ {
+  "file": "../creative-work/fire-mage/upload/png\\inferno_fire_spike__ramp.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 128,
+  "height": 256,
+  "mode": "RGBA",
+  "bytes": 24281,
+  "alpha": "real"
+ },
+ {
+  "file": "../creative-work/fire-mage/upload/png\\inferno_fire_streak__ramp.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 128,
+  "height": 512,
+  "mode": "RGBA",
+  "bytes": 81841,
+  "alpha": "real"
+ },
+ {
+  "file": "../creative-work/fire-mage/upload/png\\inferno_fire_sun__ramp.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 256,
+  "mode": "RGBA",
+  "bytes": 56346,
+  "alpha": "real"
+ },
+ {
+  "file": "../creative-work/fire-mage/upload/png\\inferno_fire_swirl__ramp.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 512,
+  "height": 512,
+  "mode": "RGBA",
+  "bytes": 354472,
+  "alpha": "real"
+ },
+ {
+  "file": "../creative-work/fire-mage/upload/png\\inferno_fire_swirl_light__ramp.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 512,
+  "height": 512,
+  "mode": "RGBA",
+  "bytes": 209749,
+  "alpha": "real"
+ },
+ {
+  "file": "../creative-work/fire-mage/upload/png\\inferno_fire_vortex__ramp.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 256,
+  "mode": "RGBA",
+  "bytes": 84884,
+  "alpha": "real"
+ },
+ {
+  "file": "../creative-work/fire-mage/upload/png\\inferno_fire_wall__ramp.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 512,
+  "mode": "RGBA",
+  "bytes": 144938,
+  "alpha": "real"
+ },
+ {
+  "file": "../creative-work/fire-mage/upload/png\\inferno_fire_whip_torn__ramp.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 128,
+  "height": 512,
+  "mode": "RGBA",
+  "bytes": 66308,
+  "alpha": "real"
+ },
+ {
+  "file": "../creative-work/fire-mage/upload/png\\inferno_fireball_sheet__ramp.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 512,
+  "height": 512,
+  "mode": "RGBA",
+  "bytes": 206238,
+  "alpha": "real"
+ },
+ {
+  "file": "../creative-work/fire-mage/upload/png\\inferno_fireball_violent_sheet__ramp.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 512,
+  "height": 512,
+  "mode": "RGBA",
+  "bytes": 259559,
+  "alpha": "real"
+ },
+ {
+  "file": "../creative-work/fire-mage/upload/png\\inferno_flame_roar_sheet__ramp.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 512,
+  "height": 512,
+  "mode": "RGBA",
+  "bytes": 238006,
+  "alpha": "real"
+ },
+ {
+  "file": "../creative-work/fire-mage/upload/png\\inferno_flame_sheet__ramp.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 512,
+  "height": 512,
+  "mode": "RGBA",
+  "bytes": 136505,
+  "alpha": "real"
+ },
+ {
+  "file": "../creative-work/fire-mage/upload/png\\inferno_flame_wisp_sheet__ramp.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 256,
+  "mode": "RGBA",
+  "bytes": 18714,
+  "alpha": "real"
+ },
+ {
+  "file": "../creative-work/fire-mage/upload/png\\inferno_flames_variety__ramp.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 512,
+  "height": 512,
+  "mode": "RGBA",
+  "bytes": 204413,
+  "alpha": "real"
+ },
+ {
+  "file": "../creative-work/fire-mage/upload/png\\inferno_glints__ramp.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 256,
+  "mode": "RGBA",
+  "bytes": 27663,
+  "alpha": "real"
+ },
+ {
+  "file": "../creative-work/fire-mage/upload/png\\inferno_ground_cracks__smoke.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 512,
+  "height": 512,
+  "mode": "RGBA",
+  "bytes": 111392,
+  "alpha": "real"
+ },
+ {
+  "file": "../creative-work/fire-mage/upload/png\\inferno_ground_dust_sheet__smoke.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 512,
+  "height": 512,
+  "mode": "RGBA",
+  "bytes": 66691,
+  "alpha": "real"
+ },
+ {
+  "file": "../creative-work/fire-mage/upload/png\\inferno_hitspark_sheet__ramp.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 512,
+  "height": 512,
+  "mode": "RGBA",
+  "bytes": 71658,
+  "alpha": "real"
+ },
+ {
+  "file": "../creative-work/fire-mage/upload/png\\inferno_impact_stars__ramp.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 256,
+  "mode": "RGBA",
+  "bytes": 50081,
+  "alpha": "real"
+ },
+ {
+  "file": "../creative-work/fire-mage/upload/png\\inferno_light_rays__ramp.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 256,
+  "mode": "RGBA",
+  "bytes": 43221,
+  "alpha": "real"
+ },
+ {
+  "file": "../creative-work/fire-mage/upload/png\\inferno_rift__ramp.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 256,
+  "mode": "RGBA",
+  "bytes": 56553,
+  "alpha": "real"
+ },
+ {
+  "file": "../creative-work/fire-mage/upload/png\\inferno_rubble__char.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 256,
+  "mode": "RGBA",
+  "bytes": 29900,
+  "alpha": "real"
+ },
+ {
+  "file": "../creative-work/fire-mage/upload/png\\inferno_rune_band__ramp.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 64,
+  "height": 512,
+  "mode": "RGBA",
+  "bytes": 32008,
+  "alpha": "real"
+ },
+ {
+  "file": "../creative-work/fire-mage/upload/png\\inferno_scorch_soot__smoke.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 256,
+  "mode": "RGBA",
+  "bytes": 30599,
+  "alpha": "real"
+ },
+ {
+  "file": "../creative-work/fire-mage/upload/png\\inferno_shock_rings__ramp.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 512,
+  "height": 512,
+  "mode": "RGBA",
+  "bytes": 91799,
+  "alpha": "real"
+ },
+ {
+  "file": "../creative-work/fire-mage/upload/png\\inferno_shockwave_sheet__ramp.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 512,
+  "height": 512,
+  "mode": "RGBA",
+  "bytes": 97094,
+  "alpha": "real"
+ },
+ {
+  "file": "../creative-work/fire-mage/upload/png\\inferno_sigils__ramp.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 512,
+  "height": 512,
+  "mode": "RGBA",
+  "bytes": 170037,
+  "alpha": "real"
+ },
+ {
+  "file": "../creative-work/fire-mage/upload/png\\inferno_smoke_puff_sheet__smoke.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 512,
+  "height": 512,
+  "mode": "RGBA",
+  "bytes": 165482,
+  "alpha": "real"
+ },
+ {
+  "file": "../creative-work/fire-mage/upload/png\\inferno_spark_streaks__ramp.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 256,
+  "mode": "RGBA",
+  "bytes": 33588,
+  "alpha": "real"
+ },
+ {
+  "file": "../creative-work/fire-mage/upload/png\\inferno_speed_lines__ramp.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 512,
+  "height": 512,
+  "mode": "RGBA",
+  "bytes": 311848,
+  "alpha": "real"
+ },
+ {
+  "file": "../creative-work/fire-mage/upload/png\\inferno_void_core__ramp.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 256,
+  "height": 256,
+  "mode": "RGBA",
+  "bytes": 14500,
+  "alpha": "real"
+ }
+]

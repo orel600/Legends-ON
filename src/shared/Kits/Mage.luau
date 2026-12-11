@@ -172,6 +172,8 @@ local function buildFire(): KitDef
 			Escape = "MageStep",
 		},
 		CanGuard = false, -- the step is the defence
+		-- ui-designer: the Fire Mage's painted medallions (IconConfig cells 27-31)
+		Icons = { Basic = "🎇", Charge = "⛰️", Special = "🌊", SpecialHold = "🌞", Escape = "👣" },
 	}
 end
 

@@ -215,6 +215,8 @@ export type KitDef = {
 	Ammo: number?, -- arrows per wave when ammo is limited (nil = unlimited)
 	CanGuard: boolean?, -- false = this class has no guard (the archer); nil/true = it guards
 	GrabDamageMultiplier: number?, -- damage taken while held by a grabber (the assassin's x2); nil = x1
+	-- the kit's own button icons (IconConfig keys) per touch intent; nil = the shared ControlsConfig icon
+	Icons: { [string]: string }?,
 }
 
 local CombatConfig = {

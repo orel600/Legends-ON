@@ -900,7 +900,21 @@ function CombatInput.start()
 	end, function(intent: ControlsConfig.Intent): string?
 		local slot = if intent == "Skill1" then 1 elseif intent == "Skill2" then 2 else nil
 		local info = if slot then slotInfo(slot) else nil
-		return if info then info.Icon else nil
+		if info then
+			return info.Icon
+		end
+		-- a kit with its own medallions (the Fire Mage); every other kit gets the shared icon back
+		local kit = currentKit()
+		local own = if kit and kit.Icons then kit.Icons[intent] else nil
+		if own then
+			return own
+		end
+		for _, spec in ControlsConfig.Touch.Buttons do
+			if spec.Intent == intent then
+				return spec.Label
+			end
+		end
+		return nil
 	end)
 end
 
