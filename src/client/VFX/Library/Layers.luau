@@ -33,6 +33,8 @@ export type Handle = {
 	near: boolean, -- close enough to the camera for screen layers (post, shake)
 	allowSound: boolean,
 	swap: { [string]: string }?, -- texture / sound names replaced for this play (Meteor skins)
+	pitch: number, -- sound PlaybackSpeed multiplier for this play (1 = as made)
+	shakeScale: number, -- camera shake multiplier for this play (1 = as made)
 	allowShake: boolean,
 	allowPost: boolean,
 	fadeMul: number, -- 1 -> 0 while Stop fades it
@@ -891,7 +893,7 @@ drivers.Sound = function(h, L, _life)
 	local sound = Instance.new("Sound")
 	sound.SoundId = id
 	sound.Volume = (L.Volume or 0.8) * math.min(1.3, h.intensity)
-	sound.PlaybackSpeed = h.rng:NextNumber(0.96, 1.04) / math.max(0.5, h.scale ^ 0.15)
+	sound.PlaybackSpeed = h.rng:NextNumber(0.96, 1.04) / math.max(0.5, h.scale ^ 0.15) * h.pitch
 	sound.RollOffMaxDistance = 140
 	sound.RollOffMinDistance = L.RollOffMin or 12 -- a big boom stays loud further out (Meteor: 40)
 	sound.Parent = holder
@@ -919,7 +921,12 @@ drivers.Shake = function(h, L, _life)
 	local seed = h.rng:NextNumber() * 100
 	return {
 		update = function(k, seconds)
-			local a = math.rad(0.9) * (L.Strength or 1) * math.min(1.5, h.intensity) * h.fadeMul * (1 - k) ^ 2
+			local a = math.rad(0.9)
+				* (L.Strength or 1)
+				* math.min(1.5, h.intensity)
+				* h.shakeScale
+				* h.fadeMul
+				* (1 - k) ^ 2
 			CameraNudge.add(CFrame.Angles(math.sin(seconds * 83 + seed) * a, math.sin(seconds * 67 + seed * 2) * a, 0))
 		end,
 		destroy = function() end,
