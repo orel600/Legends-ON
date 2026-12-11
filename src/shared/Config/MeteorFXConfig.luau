@@ -99,7 +99,26 @@ local MeteorFXConfig = {
 	--   Core, Light, Sky, Ember, Smoke{2}  the molten core, its light, the sky glow, sparks and the smoke trail
 	--   Shower         { Count, Scale, Spread, Stagger }: extra smaller rocks around the main one
 	Skins = {
-		Lava = { Name = "Lava Meteor" },
+		Lava = { -- the Meteor: Nir picked version 4, Inferno (12-11)
+			Name = "Lava Meteor",
+			Tune = {
+				WhistlePitch = 0.88,
+				Rock = 1.2,
+				Molten = 1.4,
+				Light = 2.5,
+				Trail = 1.4,
+				Flames = 3,
+				Embers = 2.5,
+				Smoke = 3,
+				Sky = 1.5,
+				Intensity = 0.9,
+				Crater = 2.5,
+				Pitch = 0.82,
+				Shake = 0.8,
+				Pillar = 2.2,
+				Crack = 1.3,
+			},
+		},
 		Frost = {
 			Name = "Ice Meteor",
 			Palette = "Glacier",
@@ -177,7 +196,7 @@ local MeteorFXConfig = {
 		--   ExtraIntensity / ExtraPitch (the shower rocks' landings).
 		-- Extras added on landing (missing = none): Shock (ground ring, x the area), Crack (glowing crack web,
 		-- x the area), Chunks (burning rocks thrown out), Pillar (seconds of a fire column).
-		-- 1 = Lava itself (the current Meteor).
+		-- 1 = the old Lava look; Lava now carries version 4 (Inferno), Nir's pick 12-11.
 		LavaTitan = { -- 2: a giant boulder that hangs high, drops straight down and slams: deep boom, chunks, cracks
 			Name = "Titan",
 			Tune = {
