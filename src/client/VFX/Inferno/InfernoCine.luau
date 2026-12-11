@@ -172,9 +172,13 @@ local function clearLens(model: Model, run: any)
 					table.insert(blockers, p)
 				end
 			elseif
-				dot > 0.8
-				and (p.Position - from).Magnitude < reach - 2
-				and p.Position.Y + p.Size.Y * 0.5 > feetY + 0.6
+				p.Position.Y + p.Size.Y * 0.5 > feetY + 0.6
+				and (
+					(dot > 0.8 and (p.Position - from).Magnitude < reach - 2)
+					-- right by the lens a part fills a corner of the frame even well off its middle (a stall's awning
+					-- edge read as a black slab in the Solar wide, the town film 12-11)
+					or (dot > 0 and (p.Position - from).Magnitude < 7)
+				)
 			then
 				table.insert(blockers, p)
 			end
@@ -287,7 +291,18 @@ function InfernoCine.solar(model: Model, aim: Vector3, focus: Vector3?)
 			local from = stage:PointToWorldSpace(mid)
 			local to = stage:PointToWorldSpace(mid + V(sx * (d * 0.7 + 10), 10, d * 0.25 + 3))
 			local hit = workspace:Raycast(from, to - from, params)
-			return if hit then (hit.Position - from).Magnitude else (to - from).Magnitude + 1
+			local clear = if hit then (hit.Position - from).Magnitude else (to - from).Magnitude + 1
+			-- and the lens's own spot: a side whose camera stands among stalls and roofs loses
+			local near = OverlapParams.new()
+			near.FilterType = Enum.RaycastFilterType.Exclude
+			near.FilterDescendantsInstances = { model }
+			local crowd = 0
+			for _, part in workspace:GetPartBoundsInRadius(to, 8, near) do
+				if part ~= workspace.Terrain and part.Transparency < 0.95 and part.Size.Magnitude < 60 then
+					crowd += 1
+				end
+			end
+			return clear - crowd * 4
 		end
 		if clearance(-1) > clearance(1) then
 			side = -1
