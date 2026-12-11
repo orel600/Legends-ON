@@ -2,7 +2,7 @@
 -- v positions /1000, t triangles (1-based), a two attributes per vertex /1000 (fx_a, fx_b),
 -- c vertex colours /100 (solids), n normals /100 (lit meshes only), two = add back faces at runtime, o = bbox centre from the origin /1000.
 local data = {}
-for i = 1, 1 do
+for i = 1, 2 do
 	for name, mesh in require(script.Parent:WaitForChild("MeshDataInferno" .. i)) do
 		data[name] = mesh
 	end

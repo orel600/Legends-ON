@@ -1,3 +1,4 @@
 # Generated mesh data (blender-3d-modeler export): kept compact, a script Source is capped at 200,000 characters
 src/client/VFX/Storm/MeshDataStorm1.luau
 src/client/VFX/Inferno/MeshDataInferno1.luau
+src/client/VFX/Inferno/MeshDataInferno2.luau

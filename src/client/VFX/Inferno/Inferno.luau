@@ -278,9 +278,10 @@ function Inferno.prepare()
 	-- Alpha is the turbulence: tongue bands that flow up the back, over the crest and down into the barrel as the
 	-- stages run (x = the wave's life), torn by a noise along the width, fading at the feet and the flanks.
 	-- Late stages cool toward red and thin out (the wave spends itself). Two-sided Neon: the colour is the light.
+	local EMBER_DARK = Color3.fromRGB(64, 12, 6)
 	local function heat(a: number): number
 		if a < 0.5 then
-			return 0.25 + 0.75 * (a / 0.5) ^ 1.3
+			return 0.04 + 0.96 * (a / 0.5) ^ 1.6
 		elseif a < 0.78 then
 			return 1
 		end
@@ -292,23 +293,39 @@ function Inferno.prepare()
 		elseif h > 0.5 then
 			return Inferno.AMBER:Lerp(Inferno.GOLD, (h - 0.5) / 0.32)
 		end
-		return Inferno.RED:Lerp(Inferno.AMBER, h / 0.5)
+		if h > 0.22 then
+			return Inferno.RED:Lerp(Inferno.AMBER, (h - 0.22) / 0.28)
+		end
+		-- the back foot: a dark rolling ember mass (the follow camera sees the back slope first: 12-11 check, a bright
+		-- red dome read as jelly)
+		return EMBER_DARK:Lerp(Inferno.RED, h / 0.22)
 	end
 	for _, name in { "fm_wave", "fm_crest" } do
 		local crest = name == "fm_crest"
 		Mesh.bake(name, name, 16, nil, function(m, x)
 			local cool = clamp01((x - 0.62) / 0.38)
-			m:color(function(_, a)
+			-- the flow is in the COLOUR (bands of hotter flame running up the back, over the crest, into the barrel);
+			-- the body itself stays nearly opaque: a translucent, two-sided curl sorts badly and read as a scatter of
+			-- see-through triangles at the follow camera (12-11 check). Only the feet, flanks and torn crest fade.
+			-- two octaves of noise flowing up the profile (A) as the wave lives (x): blotches of hotter flame, never
+			-- regular stripes (sine bands read as a zigzag-painted ball at the follow camera, 12-11 take)
+			local function band(a: number, b: number): number
+				local n = math.noise(a * 3.2 - x * 4, b * 4.1, 0.37) + 0.5 * math.noise(a * 7.5 - x * 9, b * 9.3, 1.91)
+				return clamp01(0.5 + n * 0.9)
+			end
+			m:color(function(_, a, b)
 				local h = if crest then 0.75 + 0.25 * (1 - a) else heat(a)
+				local f = band(a, b)
+				h = math.clamp(h + (f - 0.5) * (if crest then 0.1 else 0.32), 0, 1)
 				return ramp(h * (1 - 0.55 * cool))
 			end)
 			m:alpha(function(_, a, b)
-				local feet = if crest then clamp01((1 - a) / 0.35) else clamp01(a / 0.08) * clamp01((1 - a) / 0.1)
-				local flank = clamp01(math.min(b, 1 - b) / 0.12)
-				local phase = a * 6.5 - x * 7 + math.noise(b * 5.3, x * 2.1) * 1.4
-				local band = 0.5 + 0.5 * math.sin(phase * TAU)
-				local tongue = if crest then 0.55 + 0.45 * math.sin(b * 41 + x * 33) else 0.3 + 0.7 * band ^ 1.6
-				return feet * flank * tongue * (1 - 0.6 * cool)
+				local feet = if crest then clamp01((1 - a) / 0.35) else clamp01(a / 0.06) * clamp01((1 - a) / 0.08)
+				local flank = clamp01(math.min(b, 1 - b) / 0.1)
+				if not crest then
+					return 1 -- opaque (Play.solid): the bodies' edges are covered by the flame sprites
+				end
+				return feet * flank * (0.6 + 0.4 * math.sin(b * 41 + x * 33)) * (1 - 0.6 * cool)
 			end)
 		end, { material = Enum.Material.Neon })
 	end

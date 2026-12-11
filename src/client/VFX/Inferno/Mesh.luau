@@ -348,13 +348,21 @@ function Play:frame(x: number, cf: CFrame, s, k: number?)
 		i, w = n - 2, 1
 	end
 	local a, b = self.parts[i + 1], self.parts[i + 2]
+	k = k or 1
+	if self.solid and k >= 0.999 then
+		-- an opaque body (a curl that overlaps itself): one stage at a time, fully opaque, so the depth test sorts
+		-- its own surfaces; a crossfade makes both parts translucent and the far side shows through in triangles
+		if w >= 0.5 then
+			a, b = b, a
+		end
+		w = 0
+	end
 	for part in self.shown do
 		if part ~= a and part ~= b then
 			part.Transparency = 1
 			self.shown[part] = nil
 		end
 	end
-	k = k or 1
 	local size = if typeof(s) == "Vector3" then self.flip.rest * s else self.flip.rest * math.max(s, 0.001)
 	local wa, wb = (1 - w) * k, w * k
 	-- a part's own transparency multiplies its vertex alpha: opacity w -> transparency 1 - w (never under Mesh.T)
@@ -364,7 +372,7 @@ function Play:frame(x: number, cf: CFrame, s, k: number?)
 			part.Transparency = 1
 			self.shown[part] = nil
 		else
-			part.Transparency = math.max(Mesh.T, 1 - wgt)
+			part.Transparency = if self.solid and wgt >= 0.999 then 0 else math.max(Mesh.T, 1 - wgt)
 			part.CFrame = cf
 			part.Size = size
 			self.shown[part] = true

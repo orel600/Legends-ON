@@ -58,7 +58,11 @@ local function bind()
 	RunService:BindToRenderStep("InfernoKickUndo", Enum.RenderPriority.Camera.Value - 2, function()
 		-- only where nothing has set the camera since (a cut-in ending, a script placing it): never undo twice
 		local cam = workspace.CurrentCamera
-		if applied ~= CFrame.identity and cam.CFrame == setCFrame then
+		-- (near-equal, not ==: a camera script that took its own offset off again leaves a float error, and an
+		-- exact test then skipped the undo every frame and the blow piled up into the game camera's own state)
+		local same = (cam.CFrame.Position - setCFrame.Position).Magnitude < 0.02
+			and cam.CFrame.LookVector:Dot(setCFrame.LookVector) > 0.99999
+		if applied ~= CFrame.identity and same then
 			cam.CFrame = cam.CFrame * applied:Inverse()
 		end
 		if appliedFov ~= 0 and math.abs(cam.FieldOfView - setFov) < 1e-3 then
@@ -66,7 +70,9 @@ local function bind()
 		end
 		applied, appliedFov = CFrame.identity, 0
 	end)
-	RunService:BindToRenderStep("InfernoKick", Enum.RenderPriority.Camera.Value + 2, function()
+	-- applied after CameraNudge's offset (Camera + 10) and taken off before its undo (Camera - 1), so the two nest:
+	-- the other way round our undo found the nudge on top, skipped, and the blow stayed in the game camera
+	RunService:BindToRenderStep("InfernoKick", Enum.RenderPriority.Camera.Value + 11, function()
 		local _, Timeline = engine()
 		if not Timeline or (#kicks == 0 and #drifts == 0) then
 			return

@@ -80,6 +80,14 @@ local N = {
 }
 -- the tsunami's own ramp: a wall this big drawn in the shared body orange reads garish (qa.py picture 0.50), so it burns
 -- white-gold at the core and peach at the edges, cooling to ash
+-- the Tsunami's flame body: saturated fire (gold tips cooling through orange to blood red); the pale WAVE ramp under
+-- the daylight boost read as cream cloud over the wave from the follow camera (12-11 take)
+local TSU_FIRE = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 214, 120)),
+	ColorSequenceKeypoint.new(0.3, Color3.fromRGB(255, 140, 40)),
+	ColorSequenceKeypoint.new(0.7, Color3.fromRGB(214, 52, 18)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(70, 14, 8)),
+})
 local WAVE = ColorSequence.new({
 	ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 244, 228)),
 	ColorSequenceKeypoint.new(0.35, Color3.fromRGB(255, 218, 172)),
@@ -631,6 +639,7 @@ function InfernoMoves.new(H)
 						end
 						local off = Inferno.meshOffset(name)
 						local pl = flip:spawn()
+						pl.solid = name == "fm_wave"
 						pl:color(tint)
 						run(life, function(t)
 							local h = rise(t)
@@ -646,14 +655,17 @@ function InfernoMoves.new(H)
 							pl:free()
 						end)
 					end
-					body("fm_wave", 2.6, SY * 0.72, SXZ * 0.92, Color3.fromRGB(150, 70, 44), 0.7)
-					body("fm_wave", 0, SY, SXZ, Color3.new(1, 1, 1), 0.92)
-					body("fm_crest", -0.15, SY, SXZ, Color3.new(1, 1, 1), 1)
+					body("fm_wave", 2.6, SY * 0.72, SXZ * 0.92, Color3.fromRGB(150, 70, 44), 1)
+					body("fm_wave", 0, SY, SXZ, Color3.new(1, 1, 1), 1)
+					-- the torn lip in gold, not white: white tongues read as a paper comb on the crest (12-11 take)
+					body("fm_crest", -0.15, SY, SXZ, Color3.fromRGB(255, 186, 96), 1)
 
 					-- volumetric fire along the curl (profile points in the mesh's frame, before scale: y forward, z up):
 					-- the back slope (dark, roiling), the crest, the thrown lip, the white-hot barrel, the front face
 					local PROF = {
+						{ -2.6, 1.6, 0.9, "flame_roar_sheet", 2.4, 24, true },
 						{ -1.6, 3.8, 0.85, "flame_roar_sheet", 2.6, 22, true },
+						{ -0.6, 5.8, 0.95, "flame_roar_sheet", 2.6, 26, false },
 						{ 0.7, 7.2, 0.95, "flame_roar_sheet", 2.8, 26, false },
 						{ 2.6, 7.4, 1.0, "flames_variety", 2.0, 34, false },
 						{ 3.7, 5.4, 0.9, "flames_variety", 1.6, 30, false },
@@ -664,7 +676,11 @@ function InfernoMoves.new(H)
 					if Inferno.on("L2") then
 						for i, pr in PROF do
 							local y, z, wk, sprite, size, rate, dark = pr[1], pr[2], pr[3], pr[4], pr[5], pr[6], pr[7]
-							local barrel = i == 5
+							local barrel = sprite == "fireball_sheet"
+							-- sized to the wave (10.6 studs tall): the 12-11 check read the first sizes as specks
+							-- on a bare mesh from the follow camera
+							size *= 1.45
+							rate *= 1.25
 							local p = Inferno.holder(base, life + 1.2, v(W * wk, 0.5, 0.6))
 							local spec = {
 								sprite = sprite,
@@ -673,8 +689,8 @@ function InfernoMoves.new(H)
 								accel = v(0, if barrel then 2 else 9, 0) + look * (if dark then 0 else 6),
 								lifetime = NumberRange.new(0.26, 0.42),
 								size = Fx_seq({ { 0, size * 0.6 }, { 0.3, size, size * 0.25 }, { 1, size * 0.5 } }),
-								color = WAVE,
-								bright = if barrel then 4.5 else 3.2,
+								color = TSU_FIRE,
+								bright = if barrel then 4.5 else 2.4,
 								orient = Enum.ParticleOrientation.FacingCameraWorldUp,
 								rotation = NumberRange.new(-16, 16),
 								rotSpeed = NumberRange.new(-20, 20),
@@ -699,9 +715,18 @@ function InfernoMoves.new(H)
 									rotation = NumberRange.new(-16, 16),
 									rotSpeed = NumberRange.new(0),
 								})
+							-- a burst as the curl stands up: emitters alone take a third of a second to fill, and the bare
+							-- body read as a smooth red dome for those frames (12-11 take)
+							local burst = false
 							run(travel + 0.12, function(t)
 								local h = rise(t)
-								p.CFrame = cfAt(t, 0) * CFrame.new(0, z * SY * h, -y * SXZ)
+								-- the back rows sit just outside the opaque body (inside it the follow camera never sees them)
+								local out = if dark or y < 0 then 1.6 else 0
+								p.CFrame = cfAt(t, 0) * CFrame.new(0, z * SY * h, -(y - out) * SXZ)
+								if not burst and h > 0.35 then
+									burst = true
+									e:Emit(math.ceil(rate * wk * 0.5))
+								end
 								local k = clamp01(h) * (0.8 + 0.2 * math.noise(t * 7, i))
 								e.Rate = rate * k * wk
 								if twin then
@@ -828,25 +853,7 @@ function InfernoMoves.new(H)
 							l.Brightness, s.Brightness = 3.2 * k, 2.4 * k
 						end)
 					end
-					if Inferno.on("L3") then
-						local haze = Instance.new("Part")
-						haze.Name = "TsunamiHeatHaze"
-						haze.Anchored, haze.CanCollide, haze.CanQuery, haze.CanTouch, haze.CastShadow =
-							true, false, false, false, false
-						haze.Material = Enum.Material.Glass
-						haze.Transparency = 1
-						haze.Color = Color3.fromRGB(255, 220, 200)
-						haze.Size = v(W * 0.9, 6, 0.05)
-						haze.Parent = Fx.folder()
-						run(travel, function(t)
-							local h = rise(t)
-							haze.Size = v(W * 0.9, math.max(6 * SY * h, 0.1), 0.05)
-							haze.CFrame = cfAt(t, 1.8) * CFrame.new(0, 3.4 * SY * h + 6.5, 0)
-							haze.Transparency = 1 - 0.18 * clamp01(h)
-						end, function()
-							haze:Destroy()
-						end)
-					end
+					-- (no glass heat-haze sheet: in daylight a Glass part reads as a pale pane over the wave, 12-11 take)
 
 					-- every body in the wave's path is struck when the front reaches it (the server's Wave delay):
 					-- a burst on the body, flames clinging to it for a moment, sparks thrown with the push
