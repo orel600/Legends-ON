@@ -225,7 +225,7 @@ local AnimationConfig = {
 		-- Warrior V6 body motion (rig-animator on SwordFighterRigV6, 12-11; creative-work/warrior-v6/rig).
 		-- Run / walk: stride matched to the ground at the V6 visual's 1.25 scale under Stride.Kits.Warrior
 		-- (the 12-10 run's feet were planted 9-11% of the frames at 16 studs/s, this one 26-35%).
-		V6_Run = 71835586320098,
+		V6_Run = 71835586320098, -- not wired: Orel 12-11 kept Nir's shared run (RunClip) for the Warrior
 		V6_Walk = 93543748132686,
 		V6_Knockdown = 110768913896556, -- dropped to one knee on the sword, held until GetUp
 		V6_GetUp = 78289564082920,
@@ -368,8 +368,10 @@ local AnimationConfig = {
 	Stride = {
 		Default = 1,
 		-- Asta 3, 6.12, on the Superhero run (RunClip): best between 1.0 and ~1.2; Tank (slower) ~1.35
-		-- Warrior 0.84: the AAA run (rig-animator, 15.9 studs/s at 1x) under the Animate run speed of 1.2 at 16
-		Kits = { Warrior = 0.84, Tank = 1.3, Archer = 1.1, Mage = 1.1, Assassin = 1 } :: { [string]: number },
+		Kits = { Warrior = 1, Tank = 1.3, Archer = 1.1, Mage = 1.1, Assassin = 1 } :: { [string]: number },
+		-- Walk only, where a kit's own walk wants another speed than its run (Orel 12-11: the Warrior keeps
+		-- Nir's shared run; V6_Walk is stride-matched at 0.84 on the V6 visual's 1.25 scale)
+		WalkKits = { Warrior = 0.84 } :: { [string]: number },
 		AttributePrefix = "RunStride_",
 	},
 
@@ -451,15 +453,13 @@ local AnimationConfig = {
 			-- Played once, upper body, on the parrier when a parry lands (CombatEvent "Parried").
 			Parry = "WAAA_Parry",
 			-- the kit's own loops in place of the stock Animate tracks of that name (idle / walk / run /
-			-- jump / fall); OwnRun: the shared RunClip does not replace this run
+			-- jump / fall); OwnRun = true would keep a kit's own run instead of the shared RunClip
 			Locomotion = {
 				idle = "WAAA_Idle",
-				walk = "V6_Walk",
-				run = "V6_Run",
+				walk = "V6_Walk", -- run: Nir's shared RunClip (Orel 12-11)
 				jump = "WAAA_Jump",
 				fall = "WAAA_Fall",
 			} :: { [string]: string },
-			OwnRun = true,
 			-- things that happen TO the hero (CharacterAnimator hookReactions; presentation only)
 			Reactions = {
 				Hit = "WAAA_HitReact",

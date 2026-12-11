@@ -88,7 +88,7 @@ local function locomotionFor(character: Model, animation: Animation): Animation?
 	local player = Players:GetPlayerFromCharacter(character)
 	local kit = if player then player:GetAttribute("Class") else nil
 	local config = if type(kit) == "string" then (AnimationConfig.Kits :: any)[kit] else nil
-	-- a kit with its own run (Kits.<kit>.OwnRun: the Warrior AAA run) skips the shared one
+	-- a kit with its own run (Kits.<kit>.OwnRun) skips the shared one
 	local ownRun = config ~= nil and config.OwnRun == true
 	if AnimationConfig.RunClip > 0 and not ownRun and testHolder and testHolder.Name == "run" then
 		local clip = Instance.new("Animation")
@@ -134,6 +134,10 @@ local function strideFor(rig: Rig, source: AnimationTrack): number
 	local live = workspace:GetAttribute(AnimationConfig.Stride.AttributePrefix .. kit)
 	if type(live) == "number" and live > 0 and live < 3 then
 		return live
+	end
+	local walk = (AnimationConfig.Stride :: any).WalkKits
+	if name == "walk" and walk and walk[kit] then
+		return walk[kit]
 	end
 	return AnimationConfig.Stride.Kits[kit] or AnimationConfig.Stride.Default
 end
