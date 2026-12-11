@@ -25,7 +25,18 @@ local function ser(v, depth, seen)
 end
 local sizes = {}
 for _, n in
-	{ "CombatConfig", "WarriorKitConfig", "ClassSkillConfig", "BalanceConfig", "ControlsConfig", "WeaponSkillConfig", "CritConfig", "StatsConfig", "GearConfig", "CameraConfig" }
+	{
+		"CombatConfig",
+		"WarriorKitConfig",
+		"ClassSkillConfig",
+		"BalanceConfig",
+		"ControlsConfig",
+		"WeaponSkillConfig",
+		"CritConfig",
+		"StatsConfig",
+		"GearConfig",
+		"CameraConfig",
+	}
 do
 	local s = H:JSONEncode(ser(require(cfg[n]), 0, {}))
 	workspace:SetAttribute("RT_" .. n, s)
