@@ -15,6 +15,7 @@
 -- Impacts are kicked by the move recipes (H.kick) on the real event, so a cut-in carries only camera keys and lens
 -- punches; the blows land the same with or without it.
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -110,6 +111,119 @@ function InfernoCine.kick(at: Vector3, s: number, heavy: boolean?)
 end
 
 -- ------------------------------------------------------------------ cut-ins
+-- A cut-in is shot in the live world: a villager, a tree or a wall can walk between the lens and the caster. While a
+-- cut-in runs, whatever stands between the camera and the caster's chest fades locally (Invisicam), and comes back
+-- when it ends. Local only: nobody else's view changes.
+local FADE = 0.8
+-- the person a part belongs to: the nearest model holding a Humanoid or an AnimationController, or a client-built
+-- townsperson (plain models straight under the Townsfolk folder, TownsfolkConfig.FolderName)
+local TOWNSFOLK = require(ReplicatedStorage.Shared.Config.TownsfolkConfig).FolderName
+local function personOf(part: Instance): Model?
+	local at = part.Parent
+	while at and at ~= workspace do
+		if
+			at:IsA("Model")
+			and (
+				at:FindFirstChildOfClass("Humanoid")
+				or at:FindFirstChildOfClass("AnimationController")
+				or (at.Parent ~= nil and at.Parent.Name == TOWNSFOLK and at.Parent.Parent == workspace)
+			)
+		then
+			return at
+		end
+		at = at.Parent
+	end
+	return nil
+end
+
+local function clearLens(model: Model, run: any)
+	local faded: { [BasePart]: boolean } = {}
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local name = "InfernoCineLens" .. tostring(os.clock())
+	RunService:BindToRenderStep(name, Enum.RenderPriority.Camera.Value + 2, function()
+		local root = model:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local cam = workspace.CurrentCamera
+		if not root or not cam then
+			return
+		end
+		local from = cam.CFrame.Position
+		local to = root.Position + Vector3.yAxis * 1.5
+		local seen: { [BasePart]: boolean } = {}
+		local skip: { Instance } = { model }
+		-- a ray started inside a part never hits it: what the lens sits in is found by overlap
+		local overlap = OverlapParams.new()
+		overlap.FilterType = Enum.RaycastFilterType.Exclude
+		overlap.FilterDescendantsInstances = { model }
+		local blockers: { BasePart } = workspace:GetPartBoundsInRadius(from, 1.2, overlap)
+		-- people (villagers, the quest guide, other players) nearer the lens than the caster and in the frame: they are
+		-- in the shot even off the line; the fight's own targets (Combatant-tagged) stay solid
+		local reach = (to - from).Magnitude
+		local look = cam.CFrame.LookVector
+		for _, p in workspace:GetPartBoundsInRadius(from, reach, overlap) do
+			local owner = personOf(p)
+			if
+				owner
+				and not CollectionService:HasTag(owner, "Combatant")
+				and (p.Position - from).Unit:Dot(look) > 0.35
+			then
+				table.insert(blockers, p)
+			end
+		end
+		for _ = 1, 6 do
+			params.FilterDescendantsInstances = skip
+			local hit = workspace:Raycast(from, to - from, params)
+			if not hit then
+				break
+			end
+			table.insert(blockers, hit.Instance :: BasePart)
+			table.insert(skip, hit.Instance)
+		end
+		for _, part in blockers do
+			-- (never the ground: terrain and big floor slabs stay)
+			if
+				part:IsA("BasePart")
+				and part ~= workspace.Terrain
+				and part.Size.Magnitude < 60
+				and part.Transparency < 0.95
+			then
+				-- the whole villager, not one limb
+				local owner = personOf(part)
+				local group: { BasePart } = { part }
+				if owner then
+					group = {}
+					for _, d in owner:GetDescendants() do
+						if d:IsA("BasePart") then
+							table.insert(group, d)
+						end
+					end
+				end
+				for _, p in group do
+					seen[p] = true
+					p.LocalTransparencyModifier = math.max(p.LocalTransparencyModifier, FADE)
+				end
+			end
+		end
+		for p in faded do
+			if not seen[p] then
+				p.LocalTransparencyModifier = 0
+			end
+		end
+		faded = seen
+	end)
+	local function finish()
+		RunService:UnbindFromRenderStep(name)
+		for p in faded do
+			p.LocalTransparencyModifier = 0
+		end
+		faded = {}
+	end
+	if run and run.Ended then
+		run.Ended:Once(finish)
+	end
+	task.delay(6, finish) -- a run that never reports its end still lets the world back
+end
+
 local function playMove(scene, model: Model, stage: CFrame)
 	local Cutscene = engine()
 	if not Cutscene then
@@ -120,6 +234,7 @@ local function playMove(scene, model: Model, stage: CFrame)
 		warn("InfernoCine: " .. tostring(run))
 		return nil
 	end
+	clearLens(model, run)
 	return run
 end
 
