@@ -98,7 +98,7 @@ export type WornLook = {
 	AvatarOffset: Vector3?, -- extra nudge only on the plain R15 avatar (no hero body)
 	-- per hero class (KitName): Scale (x this look's Size) and the piece's TOTAL offset from the rig bone in
 	-- the hero's frame (the slot Anchor is not added). A class missing here uses the slot Fit + Anchor.
-	ClassFits: { [string]: { Scale: number, Offset: Vector3, ScaleX: number? } }?, -- ScaleX: extra width only
+	ClassFits: { [string]: { Scale: number, Offset: Vector3, ScaleX: number?, ScaleZ: number? } }?, -- ScaleX / ScaleZ: extra width / depth only
 }
 
 export type Look = {
@@ -1006,7 +1006,12 @@ local function phase2Fits()
 	-- Scale armor is the bulkiest shell: on the slim Mage it read as a barrel (Nir, 6.12). Only the Mage
 	-- gets a smaller, narrower fit; the other classes keep the shared numbers. Starting guess, Asta tunes.
 	local scaleFits = table.clone(armorFits)
-	scaleFits.Mage = { Scale = 2.15 / 2.8, ScaleX = 0.9, Offset = V(0, 0.4, 0) }
+	scaleFits.Mage = { Scale = 2.15 / 2.8, ScaleX = 0.9, ScaleZ = 0.8, Offset = V(0, 0.4, 0.15) }
+	-- Archer / Assassin shells are as deep as the Mage's was (Asta, PR 290): same depth cut, own width
+	for _, kit in { "Archer", "Assassin" } do
+		local base = scaleFits[kit]
+		scaleFits[kit] = { Scale = base.Scale, ScaleZ = 0.8, Offset = base.Offset + V(0, 0, 0.15) }
+	end
 	local scaleLook: any = GearConfig.WornLooks.ArmorScale
 	scaleLook.ClassFits = scaleFits
 	for _, key in { "CapeFeather", "CapeFur" } do
