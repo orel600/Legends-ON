@@ -904,7 +904,8 @@ function TankFX.start()
 	local function shieldChanged(character: Model)
 		local root = rootOf(character)
 		local held = shieldHolds[character]
-		if shielded(character) and root and not held then
+		-- only the Tank's own Iron Bulwark: other classes' shields (the Fire Mage's Barrier) draw their own look
+		if shielded(character) and root and not held and isTank(character) then
 			shieldHolds[character] = TankVoid.hold(character, root, "Shield")
 		elseif not shielded(character) and held then
 			held.stop()
