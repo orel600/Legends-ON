@@ -465,7 +465,8 @@ function InfernoMoves.new(H)
 	-- Rebuilt from scratch on the FM4_Crest wave rig (blender-3d-modeler, Gate B): flame ribbons ride the wave, no shell.
 	-- V5 (12-12): the primary wave rebuilt on WaveRig5 (the ref-188 C), Tsunami5.luau; V4 kept in Tsunami4.luau.
 	local function tsunami()
-		return require(script.Parent.Tsunami5).new(H, { Inferno = Inferno, Fx = Fx, N = N, sfx = sfx })
+		-- V7 (12-12, experimental): the primary wave as a simulated fire (Mantaflow -> flipbook planes), Tsunami7.luau
+		return require(script.Parent.Tsunami7).new(H, { Inferno = Inferno, Fx = Fx, N = N, sfx = sfx })
 	end
 
 	-- ---------------------------------------------------------------- Solar Cataclysm (held signature)
