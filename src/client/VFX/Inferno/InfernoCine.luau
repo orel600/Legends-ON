@@ -433,15 +433,13 @@ function InfernoCine.meteors(model: Model, aim: Vector3)
 	}, model, stage)
 end
 
--- Inferno Tsunami V3, from the Hit marker (the wave forms out of the scrape at 0, its lip runs the 24 studs to the
--- end of the path in `travel` s, then breaks for 0.35 s). One continuous move, no cut, no shake, no grade: from
--- behind her shoulder (where the game camera is) the lens swings round to the open side and rises a little, so the
--- curl is seen in profile (the follow camera alone sees only the wave's back slope), trucks along with the lip,
--- holds on the break and settles home. Kicks: a light push on the release, a heavier one on the break.
---   0.00  over her shoulder, looking down the path (her silhouette and the staff in frame as it forms)
---   0.30  three-quarter side, the curl in profile as it throws its lip
---   travel  side-on beside the break, the crash framed whole
---   +0.45  blend home
+-- Inferno Tsunami V4, from the Hit marker (the crest forms at the scrape, its lip runs the path in `travel` s on the
+-- server's clock, then breaks). A short side beat the ability never depends on (cinematics off = kicks only): one
+-- continuous move, no cut, no shake, no zoom punch, the player keeps control.
+--   0.00  over her shoulder, where the game camera is
+--   0.35  swung out to three-quarter side (14 studs off the path, behind her), the curl in profile as it throws its lip
+--   travel  wide of the lip at the break (17 studs off), the crash framed whole
+--   +0.10  hand back over a 0.35 s blend
 function InfernoCine.tsunami(model: Model, aim: Vector3, travel: number, len: number)
 	if not InfernoCine.allowed(model) then
 		return nil
@@ -467,7 +465,7 @@ function InfernoCine.tsunami(model: Model, aim: Vector3, travel: number, len: nu
 	local function S(x: number, y: number, z: number): Vector3
 		return V(side * x, y, z)
 	end
-	local endT = travel + 0.35
+	local endT = travel + 0.1
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	local fx = workspace:FindFirstChild("MageInfernoFx")
@@ -481,14 +479,18 @@ function InfernoCine.tsunami(model: Model, aim: Vector3, travel: number, len: nu
 		local b = stage:PointToWorldSpace(pos)
 		return workspace:Raycast(a, b - a, params) ~= nil
 	end
+	-- V4 (12-12): one continuous move, no cut away from the player's view. It starts where the game camera sits
+	-- (over her shoulder), swings out to a three-quarter side spot while the crest forms, rides beside the lip to
+	-- the break and hands back. 0.9 s of scene (10 % of the 9 s cooldown) plus a 0.35 s blend; fov stays 62-70
+	-- (no zoom punch), the lens stays 14+ studs off the path, clear of the flames, the player keeps control.
 	local function plan(sx: number)
 		local function P(x: number, y: number, z: number): Vector3
 			return V(sx * x, y, z)
 		end
 		return {
-			{ 0.3, P(13, 6.5, 1), V(0, 4, -len * 0.35), 66, "inout" },
-			{ travel, P(18, 7, -len * 0.42), V(0, 3.5, -len * 0.85), 64, "linear" },
-			{ endT, P(18.5, 7.4, -len * 0.48), V(0, 3, -len), 64, "out" },
+			{ 0.35, P(14, 7.5, 6), V(0, 4, -len * 0.4), 66, "inout" },
+			{ travel, P(17, 8, -2), V(0, 3, -len * 0.8), 64, "linear" },
+			{ endT, P(17, 8.1, -2.5), V(0, 3, -len * 0.9), 64, "out" },
 		}
 	end
 	local function ok(keys): boolean
@@ -509,26 +511,26 @@ function InfernoCine.tsunami(model: Model, aim: Vector3, travel: number, len: nu
 		end
 	end
 	if mid == nil then
+		-- no clear side: stay behind her and rise, the curl seen over her shoulder
 		mid = {
-			{ 0.3, S(3.5, 9, 9), V(0, 3, -len * 0.4), 66, "inout" },
-			{ travel, S(4, 11, 4), V(0, 2.5, -len * 0.8), 64, "linear" },
-			{ endT, S(4, 11.5, 3), V(0, 2, -len), 64, "out" },
+			{ 0.35, S(3, 10, 15), V(0, 3, -len * 0.4), 68, "inout" },
+			{ travel, S(3.5, 12, 12), V(0, 2.5, -len * 0.8), 66, "linear" },
+			{ endT, S(3.5, 12.1, 11.6), V(0, 2, -len), 66, "out" },
 		}
 	end
-	local camera = { { t = 0, cut = true, pos = S(2.6, 5.4, 9.5), look = V(0, 3.5, -10), fov = 70, hand = 0.25 } }
+	local camera = { { t = 0, cut = true, pos = S(3, 7, 15), look = V(0, 3.5, -10), fov = 70, hand = 0.2 } }
 	for _, k in mid do
 		table.insert(camera, { t = k[1], pos = k[2], look = k[3], fov = k[4], ease = k[5] })
 	end
-	table.insert(camera, { t = endT + 0.45, pos = V(2, 5.5, 11), look = V(0, 3, -12), fov = 70, ease = "settle" })
 	return playMove({
 		name = "fm_tsunami",
 		kind = "move",
-		length = endT + 0.45,
+		length = endT,
 		blendOut = 0.35,
 		camera = camera,
 		kicks = {
-			{ t = 0.0, push = V(0, 0, 0.35), weight = 0.4 },
-			{ t = travel, push = S(0.4, -0.2, 0), weight = 0.55 },
+			{ t = 0.0, push = V(0, 0, 0.3), weight = 0.35 },
+			{ t = travel, push = S(0.35, -0.2, 0), weight = 0.5 },
 		},
 	}, model, stage)
 end
