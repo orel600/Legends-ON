@@ -1,0 +1,37 @@
+[
+ {
+  "file": "FM_Meteor.fbx",
+  "type": "Model",
+  "assetId": "115987092867214",
+  "moderation": "Approved",
+  "done": true
+ },
+ {
+  "file": "rbx_color.png",
+  "type": "Image",
+  "assetId": "117122738213107",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "rbx_emissive.png",
+  "type": "Image",
+  "assetId": "112572324801705",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "rbx_normal.png",
+  "type": "Image",
+  "assetId": "138772674496449",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "rbx_rough.png",
+  "type": "Image",
+  "assetId": "103196247664051",
+  "moderation": "Reviewing",
+  "done": true
+ }
+]
