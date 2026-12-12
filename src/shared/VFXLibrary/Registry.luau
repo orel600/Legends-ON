@@ -8,6 +8,7 @@ local Registry: { [string]: Types.Effect } = {}
 
 local modules: { ModuleScript } = {
 	script.Parent.Energy.EnergyImpact,
+	script.Parent.Fire.MeteorImpact,
 }
 
 for _, module in modules do
