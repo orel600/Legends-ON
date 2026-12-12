@@ -376,6 +376,7 @@ function Tsunami4.new(H, ctx)
 					end
 				end
 				-- the hot leading edge: one ribbon through every lane's lip tip, a cream core over a gold glow
+				local edgeOn = Inferno.on("L2", "beams")
 				local edgeGlow = chain(
 					sheetHolder,
 					NL,
@@ -665,7 +666,7 @@ function Tsunami4.new(H, ctx)
 					for l = 1, NL do
 						tipPts[l] = world(F[l][12])
 					end
-					local edgeA = (1 - breakK * 0.7) * (1 - after) * clamp01(t / 0.08)
+					local edgeA = if edgeOn then (1 - breakK * 0.7) * (1 - after) * clamp01(t / 0.08) else 0
 					edgeGlow:set(tipPts, function(l)
 						return 0.9 * math.sin(math.pi * (l - 0.5) / NL) ^ 0.5
 					end, function()
