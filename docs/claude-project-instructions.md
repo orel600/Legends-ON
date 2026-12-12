@@ -1,5 +1,7 @@
 # Legends ON — Claude Project instructions
 
+> **Superseded 2026-12-12.** The saved Project Instructions are now `docs/production/nova/MASTER_RULES_V3.1.md` (see that folder's README). This page is the older text, kept for history.
+
 Paste the block below into Project settings > Memory (project instructions).
 
 ```
