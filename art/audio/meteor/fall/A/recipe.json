@@ -1,0 +1,215 @@
+{
+  "name": "fireball-A",
+  "duration": 1.4860000000000002,
+  "seed": 41,
+  "review_status": "Tuned by measurement; your ears decide",
+  "style": "cinematic-ability",
+  "tags": [
+    "organic"
+  ],
+  "parameters": {
+    "size": {
+      "default": 1.0,
+      "min": 0.5,
+      "max": 1.5
+    },
+    "weight": {
+      "default": 1.0,
+      "min": 0.5,
+      "max": 1.5
+    },
+    "brightness": {
+      "default": 1.0,
+      "min": 0.5,
+      "max": 1.5
+    }
+  },
+  "listening_focus": "Combustion texture, launch motion, no tonal hero",
+  "source_notes": "Source selected from local CC0 manifest and measured peak; real provenance is based on recording metadata, not listening.",
+  "fade_out": 0.12,
+  "master": {
+    "ceiling_db": -1,
+    "mono_lows_hz": 150,
+    "clip": false
+  },
+  "buses": {
+    "main": {
+      "chain": [
+        {
+          "op": "highpass",
+          "freq": 35
+        }
+      ]
+    },
+    "sub": {
+      "mono": true,
+      "chain": [
+        {
+          "op": "lowpass",
+          "freq": 120,
+          "order": 4
+        }
+      ]
+    }
+  },
+  "layers": [
+    {
+      "name": "material-attack",
+      "role": "attack",
+      "recording_kind": "real",
+      "at": 0.1,
+      "gain_db": -8,
+      "source": {
+        "gen": "sample",
+        "path": "freesound/originals/fs412558.wav",
+        "start": 0.543864,
+        "dur": 0.7,
+        "pitch_st": -2.9000000000000004,
+        "channels": 1
+      },
+      "chain": [
+        {
+          "op": "highpass",
+          "freq": 45
+        },
+        {
+          "op": "fade",
+          "in": 0.002,
+          "out": 0.3
+        },
+        {
+          "op": "highshelf",
+          "freq": 3000,
+          "db": 0.0
+        },
+        {
+          "op": "transient",
+          "attack_db": 2,
+          "sustain_db": -1
+        }
+      ]
+    },
+    {
+      "name": "launch",
+      "role": "body",
+      "recording_kind": "real",
+      "bus": "main",
+      "at": 0.12000000000000001,
+      "gain_db": -10.0,
+      "source": {
+        "gen": "sample",
+        "path": "freesound/originals/fs267887.flac",
+        "start": 0.15,
+        "dur": 1.0,
+        "pitch_st": -0.9000000000000001,
+        "channels": 2
+      },
+      "chain": [
+        {
+          "op": "fade",
+          "in": 0.03,
+          "out": 0.4
+        },
+        {
+          "op": "highshelf",
+          "freq": 3000,
+          "db": 0.0
+        }
+      ]
+    },
+    {
+      "name": "burst",
+      "role": "body",
+      "recording_kind": "real",
+      "bus": "main",
+      "at": 0.12000000000000001,
+      "gain_db": -11.0,
+      "source": {
+        "gen": "sample",
+        "path": "freesound/originals/fs539972.wav",
+        "start": 0,
+        "dur": 0.8,
+        "pitch_st": -0.9000000000000001,
+        "channels": 2
+      },
+      "chain": [
+        {
+          "op": "fade",
+          "in": 0.002,
+          "out": 0.32000000000000006
+        },
+        {
+          "op": "highshelf",
+          "freq": 3000,
+          "db": 0.0
+        }
+      ],
+      "anchor": "onset",
+      "jitter": {
+        "time_ms": 0
+      }
+    },
+    {
+      "name": "recorded-body",
+      "role": "body",
+      "recording_kind": "real",
+      "at": 0.125,
+      "gain_db": -13.0,
+      "source": {
+        "gen": "sample",
+        "path": "freesound/originals/fs714566.wav",
+        "start": 0,
+        "dur": 1.035723433816561,
+        "pitch_st": -2.9000000000000004,
+        "channels": 2
+      },
+      "chain": [
+        {
+          "op": "highpass",
+          "freq": 60
+        },
+        {
+          "op": "lowpass",
+          "freq": [
+            [
+              0,
+              18000
+            ],
+            [
+              0.4,
+              16000
+            ],
+            [
+              1.3357234338165611,
+              3500
+            ]
+          ]
+        },
+        {
+          "op": "fade",
+          "in": 0.025,
+          "out": 0.35
+        },
+        {
+          "op": "highshelf",
+          "freq": 3000,
+          "db": 0.0
+        }
+      ]
+    }
+  ],
+  "beats": [
+    {
+      "t": 0.1,
+      "name": "contact",
+      "hit": true,
+      "min_rise_db": 4
+    }
+  ],
+  "parameter_values": {
+    "size": 1.3,
+    "weight": 1.2,
+    "brightness": 1.0
+  },
+  "variant": "punchier"
+}

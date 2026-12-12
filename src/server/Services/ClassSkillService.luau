@@ -377,6 +377,44 @@ local function burn(model: Model, player: Player, def: { Ticks: number, Interval
 	end)
 end
 
+-- A burning ground area (Meteor's crater): from the landing on, every Interval each enemy inside Radius
+-- takes Damage (lingering, not guardable). Walking in starts it, walking out stops it.
+local function burnGround(
+	model: Model,
+	player: Player,
+	point: Vector3,
+	delay: number,
+	def: { Ticks: number, Interval: number, Damage: number, Radius: number }
+)
+	task.delay(delay, function()
+		for _ = 1, def.Ticks do
+			task.wait(def.Interval)
+			local attacker = HealthService.get(model)
+			if not attacker or not player.Parent then
+				return
+			end
+			local overlap = OverlapParams.new()
+			overlap.FilterType = Enum.RaycastFilterType.Include
+			overlap.FilterDescendantsInstances = CollectionService:GetTagged(CombatConfig.Tag)
+			local seen: { [Model]: boolean } = {}
+			for _, part in workspace:GetPartBoundsInRadius(point, def.Radius, overlap) do
+				local target = HealthService.findFromPart(part)
+				if
+					target
+					and not seen[target.model]
+					and target.model ~= model
+					and target.alive
+					and not target.downed
+					and HealthService.canHurt(attacker, target)
+				then
+					seen[target.model] = true
+					extraHit(target.model, def.Damage, player, "ClassSkillBurn")
+				end
+			end
+		end
+	end)
+end
+
 -- ===================================================================== player states
 
 -- Shield (Iron Bulwark): soaks damage; attackers take thorns.
@@ -821,6 +859,10 @@ function ClassSkillService.start()
 		areaCentre[player][skill.Id] = point
 		-- attacker: so a class FX module can tell whose area it is (MageFX draws the Mage's)
 		fx("ClassArea", { id = skill.Id, at = point, radius = area.Radius, delay = area.Delay, attacker = model })
+		local ground = skill.Effects.BurnGround
+		if ground then
+			burnGround(model, player, point, area.Delay, ground)
+		end
 	end)
 
 	for _, level in ClassSkillConfig.UnlockLevels do
