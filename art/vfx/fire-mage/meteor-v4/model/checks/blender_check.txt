@@ -1,0 +1,3 @@
+FBX version: 7400
+RESULT {"mode": "check", "file": "FM_MeteorV4.fbx", "object": "FM_MeteorV4_Core_exp", "tris": 698, "dims": [2.287, 2.249, 2.124], "uv_maps": 0, "materials": ["MagmaCore"], "status": "WARN", "notes": ["0 UV maps (want 1)"]}
+RESULT {"mode": "check", "file": "FM_MeteorV4.fbx", "object": "FM_MeteorV4_Shell_exp", "tris": 3460, "dims": [2.362, 2.302, 2.197], "uv_maps": 1, "materials": ["FM_MeteorV4_game"], "status": "PASS", "notes": []}

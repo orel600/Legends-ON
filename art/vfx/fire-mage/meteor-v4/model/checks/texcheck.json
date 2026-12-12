@@ -1,0 +1,42 @@
+[
+ {
+  "file": "art/vfx/fire-mage/meteor-v4/model/tex\\rbx_colorA.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 1024,
+  "height": 1024,
+  "mode": "RGBA",
+  "bytes": 745494,
+  "alpha": "real"
+ },
+ {
+  "file": "art/vfx/fire-mage/meteor-v4/model/tex\\rbx_emit.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 1024,
+  "height": 1024,
+  "mode": "L",
+  "bytes": 176795,
+  "alpha": "none"
+ },
+ {
+  "file": "art/vfx/fire-mage/meteor-v4/model/tex\\rbx_normal.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 1024,
+  "height": 1024,
+  "mode": "RGB",
+  "bytes": 1366803,
+  "alpha": "none"
+ },
+ {
+  "file": "art/vfx/fire-mage/meteor-v4/model/tex\\rbx_rough.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 1024,
+  "height": 1024,
+  "mode": "L",
+  "bytes": 155505,
+  "alpha": "none"
+ }
+]

@@ -1,0 +1,2 @@
+TOTAL {'audio': 395, 'data': 298, 'roblox': 170, 'texture': 1020, 'blender': 15, 'mesh': 260, 'video': 4} 603.5 MB
+   art/vfx/fire-mage/meteor-v4/model/FM_MeteorV4.fbx
