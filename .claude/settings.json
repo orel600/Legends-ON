@@ -1,8 +1,20 @@
 {
-    "permissions":  {
-                        "allow":  [
-                                      "Bash(agent-desktop *)",
-                                      "PowerShell(agent-desktop *)"
-                                  ]
+    "permissions": {
+        "allow": [
+            "Bash(agent-desktop *)",
+            "PowerShell(agent-desktop *)"
+        ]
+    },
+    "hooks": {
+        "SessionStart": [
+            {
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR/tools/ci/cloud-setup.sh\""
                     }
+                ]
+            }
+        ]
+    }
 }
