@@ -97,7 +97,7 @@ local function buildFire(): KitDef
 		Guardable = true,
 		LockOn = false,
 		Knockdown = T.KnockdownSeconds,
-		Wave = { Speed = T.WaveSpeed, MaxDelay = T.Length / T.WaveSpeed },
+		Wave = { Speed = T.WaveSpeed, Lead = T.WaveLead, MaxDelay = (T.Length - (T.WaveLead or 0)) / T.WaveSpeed },
 		BurnOnHit = T.Burn,
 	}
 

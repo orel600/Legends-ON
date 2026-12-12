@@ -55,9 +55,9 @@ local N = {
 	splash = 4,
 	eruptionLen = 20,
 	eruptionWaves = { { 0, 6, 0 }, { 6, 13, 0.07 }, { 13, 20, 0.17 } },
-	tsunamiLen = 26, -- MageKitConfig.Fire.Tsunami.Length
-	tsunamiSpeed = 30, -- .WaveSpeed
-	tsunamiWidth = 12, -- .Width
+	tsunamiLen = 30, -- MageKitConfig.Fire.Tsunami.Length
+	tsunamiSpeed = 19, -- .WaveSpeed
+	tsunamiWidth = 20, -- .Width
 	solarFlight = 0.42,
 	solarLand = 0.55,
 	solarRadius = 12,
@@ -463,9 +463,9 @@ function InfernoMoves.new(H)
 
 	-- ---------------------------------------------------------------- Tsunami (V4, 12-12)
 	-- Rebuilt from scratch on the FM4_Crest wave rig (blender-3d-modeler, Gate B): flame ribbons ride the wave, no shell.
-	-- Move sheet: creative-work/fire-mage/3d-fx/v4/vfx/tsunami_v4_move_sheet.md; the move lives in Tsunami4.luau.
+	-- V5 (12-12): the primary wave rebuilt on WaveRig5 (the ref-188 C), Tsunami5.luau; V4 kept in Tsunami4.luau.
 	local function tsunami()
-		return require(script.Parent.Tsunami4).new(H, { Inferno = Inferno, Fx = Fx, N = N, sfx = sfx })
+		return require(script.Parent.Tsunami5).new(H, { Inferno = Inferno, Fx = Fx, N = N, sfx = sfx })
 	end
 
 	-- ---------------------------------------------------------------- Solar Cataclysm (held signature)

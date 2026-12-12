@@ -162,20 +162,21 @@ local MageKitConfig = {
 			LaunchSeconds = 0.6,
 			LaunchHeight = 4,
 		},
-		Tsunami = { -- G tap (V2 benchmark, 12-11): a wall of fire twice her height rises from the staff's sweep and rolls
-			-- 26 studs; Windup = the FM2_Tsunami clip's Hit (0.62 s: charge, coil, scrape, rip). The front travels at
-			-- WaveSpeed, so far targets are struck when it reaches them (AttackService Wave). Slower windup than the old
-			-- 0.3 s tap, so the wave is longer and wider and knocks down what it reaches.
+		Tsunami = { -- G tap (V5, 12-12): a breaking wave of fire (the C of Flow ref 188) rises in front of her, curls,
+			-- breaks and rolls 30 studs. Windup = the FM4_Tsunami clip's Hit (0.62 s). Each target is struck when the
+			-- breaking front reaches it: delay = (along - WaveLead) / WaveSpeed (AttackService Wave); the front starts
+			-- WaveLead studs ahead (where the wave stands up) and runs at WaveSpeed (Tsunami5 rolls on the same clock).
 			Windup = 0.62,
 			Active = 0.1,
 			Recovery = 0.73,
 			Cooldown = 9,
 			Damage = 24,
-			Width = 12,
-			Height = 9,
-			Length = 26,
+			Width = 20,
+			Height = 13,
+			Length = 30,
 			MaxTargets = 10,
-			WaveSpeed = 30, -- studs/s: 26 studs in 0.87 s (InfernoMoves.tsunami travels on the same number)
+			WaveSpeed = 19, -- studs/s past WaveLead: the far end (30) is struck 1.2 s after the release
+			WaveLead = 9,
 			KnockdownSeconds = 0.7,
 			Burn = { Ticks = 2, Interval = 1, Damage = 3 },
 		},

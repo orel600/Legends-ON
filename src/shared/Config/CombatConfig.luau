@@ -199,7 +199,7 @@ export type ActionDef = {
 	Knockdown: number?,
 	-- Inferno Tsunami: the shape is struck as a travelling front (each target after its distance along the aim / Speed,
 	-- at most MaxDelay seconds after Active start), so damage lands when the wave visibly reaches it.
-	Wave: { Speed: number, MaxDelay: number }?,
+	Wave: { Speed: number, Lead: number?, MaxDelay: number }?,
 	Hook: HookDef?,
 	Throw: ThrowDef?,
 	OpensCoop: boolean?,

@@ -267,7 +267,7 @@ local function resolveHits(
 	for index, target in targets do
 		if wave then
 			local along = math.max(0, (target.model:GetPivot().Position - root.Position):Dot(aim))
-			task.delay(math.min(along / wave.Speed, wave.MaxDelay), function()
+			task.delay(math.min(math.max(0, along - (wave.Lead or 0)) / wave.Speed, wave.MaxDelay), function()
 				local fresh = HealthService.get(target.model)
 				if fresh and fresh.alive and not fresh.downed then
 					landOne(index, fresh)
