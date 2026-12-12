@@ -73,7 +73,7 @@ local MeteorFXConfig = {
 	SkyGlow = { Size = 26, Seconds = 0.6 },
 
 	-- the burning crater after the hit
-	BurnSeconds = 2.4, -- ClassSkillConfig Burn: 4 ticks x 0.5 s, plus the fade
+	BurnSeconds = 3.4, -- ClassSkillConfig BurnGround: 6 ticks x 0.5 s, plus the fade
 	CraterFlames = 7, -- flame spots inside the area (Low graphics: 3)
 	CraterFlameRate = 4,
 	CraterLight = { Brightness = 1.4, Range = 14 },

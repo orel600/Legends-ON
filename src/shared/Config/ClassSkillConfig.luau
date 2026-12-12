@@ -28,6 +28,8 @@
 --   Pull      {Studs}                           each hit drags the monster toward the area centre
 --   CoreBonus {Radius, Multiplier}              bonus near the centre of a ground area
 --   Burn      {Ticks, Interval, Damage}         keeps burning after the hit
+--   BurnGround {Ticks, Interval, Damage, Radius} the ground area keeps burning: every tick hits each monster
+--                                               standing in it (walking in counts, walking out stops it)
 --   Status    {Status, Seconds}                 a timed status on every hit (area skills)
 --   Ambush    {Seconds, Multiplier}             your NEXT hit with anything else deals x Multiplier
 --   Poison    {AddStacks, MaxStacks, Seconds, TickSeconds, DamagePerStack, BasicHitsAdd, SpreadRadius}
@@ -72,6 +74,7 @@ export type Effects = {
 	Pull: { Studs: number, NotActive: boolean? }?,
 	CoreBonus: { Radius: number, Multiplier: number }?,
 	Burn: { Ticks: number, Interval: number, Damage: number }?,
+	BurnGround: { Ticks: number, Interval: number, Damage: number, Radius: number }?,
 	Status: { Status: string, Seconds: number }?,
 	Ambush: { Seconds: number, Multiplier: number }?,
 	Poison: {
@@ -481,7 +484,9 @@ local Skills: { SkillDef } = {
 			-- SHATTER (Nir 12-09, fire + ice): Rune Prison roots, the Mage's cold freezes -> the meteor breaks
 			-- them. A direct hit on a Frozen monster also ends the freeze (CoopService shatter).
 			VsStatus = { Statuses = { "Frozen", "Rooted" }, Multiplier = 1.5 },
-			Burn = { Ticks = 4, Interval = 0.5, Damage = 4 },
+			-- the fire left in the crater burns whoever stands in it (Nir 12-11: "the fire that stays does DoT to
+			-- monsters in range"); replaces the 4 x 4 burn on the hit targets only. MeteorFXConfig.BurnSeconds matches.
+			BurnGround = { Ticks = 6, Interval = 0.5, Damage = 4, Radius = 8 },
 			Status = { Status = "Staggered", Seconds = 0.8 },
 		},
 	},
