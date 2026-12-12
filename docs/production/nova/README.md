@@ -1,13 +1,14 @@
 # NOVA policies V3.1 (canonical copy)
 
 This folder is the version-controlled, canonical copy of the Legends ON production policies
-(NOVA Master Rules V3.1, installed 2026-12-12 with Orel's authorization). Documentation only:
+(NOVA Master Rules V3.1, installed 2026-12-12 with the owners' authorization; Orel and Nir are co-owners). Documentation only:
 nothing here is loaded by the game or by CI.
 
 | Path | What |
 | --- | --- |
 | `MASTER_RULES_V3.1.md` | The exact text saved as the Claude Project Instructions (Sections 1-8 from the package + Section 9 retained owner decisions). Byte-identical to the saved instructions. |
 | `policies/04_*.md` ... `policies/13_*.md` | The nine finalized policies referenced by the Master Rules (04, 05, 06, 07, 08, 09, 10, 11, 13). There is no 01-03 or 12 in this package. |
+| `HISTORY.md` | Superseded wording (dated milestones, old header and Section 9). |
 | `package/` | Provenance: the package's original Master Rules text (no Section 9), `INSTALL_FOR_MAX.txt` and `README_HE.txt`, unchanged. |
 | `MANIFEST.sha256` | SHA-256 of every file above; used to verify the three copies match. |
 
@@ -24,6 +25,7 @@ nothing here is loaded by the game or by CI.
 
 Who: only MAX (coordinator) edits these files, and only after Orel approves the change in his own words
 (a change to authority, money, LIVE or deletion rules always needs Orel; LIVE rules also need Nir).
+The ZIP mirror is rebuilt from this folder with `zip -qrX` from `docs/production/`.
 
 1. **Repo first.** Edit the file here on a docs branch, regenerate the manifest
    (`cd docs/production/nova && find . -type f ! -name MANIFEST.sha256 ! -name README.md | sort | xargs sha256sum > MANIFEST.sha256`),
