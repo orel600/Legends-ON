@@ -17,7 +17,7 @@ ROBLOX
 - Asset permissions: assets owned by one account do not load in another account's place. Check before assuming a model is broken.
 
 PLAN (docs/memos/first-outside-players.md)
-- Milestones: Playable 2026-12-16, Progression 2027-01-11, Retention 2027-01-31, 5 outside players 2027-02-01.
+- Milestones, in order: Playable, Progression, Retention, then 5 outside players. Orel and Nir set the dates; there is no team deadline (owner decision 2026-12-05: quality over dates, nothing ships below the bar). The earlier dated targets are history: see ../HISTORY.md.
 - No outside players before Retention; Orel + Nir play 15 min weekly "as new players" and send 3 lines.
 - Evening update every day ~20:00: merge Nir's progress, merge READY branches, push, publish to the test place, check agent-desktop updates, Hebrew summary to Orel.
 
