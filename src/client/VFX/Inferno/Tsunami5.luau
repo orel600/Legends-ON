@@ -71,43 +71,6 @@ local function sample(x: number)
 	end
 end
 
--- the stations a chain runs through (of 16 per surface): denser at the curl
-local SEG = { 1, 3, 5, 7, 9, 11, 13, 14, 15, 16 }
-local NSEG = #SEG
-
--- colour along the profile (u: 0 at the ground .. 1 at the lip tip). Measured off ref 188: saturated orange-gold
--- tongues, deep red at the foot and in the hollow, the brightest gold on the crest and the outer lip
-local C_FOOT = rgb(150, 54, 30)
-local C_RED = rgb(214, 88, 44)
-local C_AMBER = rgb(250, 152, 74)
-local C_GOLD = rgb(255, 216, 146)
-local function heat(u: number): Color3
-	if u < 0.3 then
-		return C_FOOT:Lerp(C_RED, u / 0.3)
-	elseif u < 0.6 then
-		return C_RED:Lerp(C_AMBER, (u - 0.3) / 0.3)
-	end
-	return C_AMBER:Lerp(C_GOLD, clamp01((u - 0.6) / 0.3))
-end
-local P_FOOT = rgb(140, 52, 28)
-local P_RED = rgb(200, 86, 42)
-local P_AMBER = rgb(240, 146, 68)
-local function pocket(u: number): Color3
-	if u < 0.5 then
-		return P_FOOT:Lerp(P_RED, u / 0.5)
-	end
-	return P_RED:Lerp(P_AMBER, (u - 0.5) / 0.5)
-end
-local B_DEEP = rgb(118, 42, 22)
-local B_RED = rgb(194, 80, 40)
-local B_AMB = rgb(230, 130, 62)
-local function bodyCol(u: number): Color3
-	if u < 0.5 then
-		return B_DEEP:Lerp(B_RED, u / 0.5)
-	end
-	return B_RED:Lerp(B_AMB, (u - 0.5) / 0.5)
-end
-
 -- mechanics the look follows (MageKitConfig.Fire.Tsunami; the host may pass its own N)
 local LIFE = 1.55 -- rise, curl, break, collapse
 local RISE = 0.3 -- out of the ground to a standing wall (life 0 -> 0.27)
@@ -119,43 +82,6 @@ function Tsunami5.new(H, ctx)
 	local Inferno, Fx, sfx = ctx.Inferno, ctx.Fx, ctx.sfx
 	local run, floorY = Fx.run, Fx.floorY
 	local seq = Fx.seq
-	local streak = Inferno.tex("fire_streak")
-
-	local function setTex(b: Beam, tex)
-		if typeof(tex) == "Content" then
-			b.TextureContent = tex
-		else
-			b.Texture = tostring(tex)
-		end
-	end
-
-	-- a sheet chain: NSEG attachments on one lane's surface, NSEG - 1 flat Beams (width across the wave)
-	local function chain(parent: Instance, o)
-		local atts, beams = table.create(NSEG), table.create(NSEG - 1)
-		for i = 1, NSEG do
-			local a = Instance.new("Attachment")
-			a.Parent = parent
-			atts[i] = a
-		end
-		for i = 1, NSEG - 1 do
-			local b = Instance.new("Beam")
-			b.Attachment0, b.Attachment1 = atts[i], atts[i + 1]
-			b.FaceCamera = false
-			b.Segments = 12
-			b.LightInfluence = 0
-			b.LightEmission = o.emit
-			b.Brightness = o.bright
-			b.ZOffset = o.z
-			b.Transparency = NumberSequence.new(1)
-			setTex(b, o.tex)
-			b.TextureMode = Enum.TextureMode.Wrap
-			b.TextureLength = o.texLen
-			b.TextureSpeed = o.texSpeed
-			b.Parent = parent
-			beams[i] = b
-		end
-		return { atts = atts, beams = beams, w = o.w, alpha = o.alpha, col = o.col, off = o.off or 0 }
-	end
 
 	return {
 		-- ---------------------------------------------------------------- gather (clip 0.00): her cast, kept from V4
@@ -200,7 +126,6 @@ function Tsunami5.new(H, ctx)
 				local look = v(f.LookVector.X, 0, f.LookVector.Z).Unit
 				local gy = floorY(feet + look * 6)
 				local base = CFrame.lookAt(v(feet.X, gy, feet.Z), v(feet.X, gy, feet.Z) + look)
-				local right = base.RightVector
 				if sfx then
 					sfx("FM_Tsunami_Rise", feet + look * 6, model)
 				end
@@ -214,7 +139,11 @@ function Tsunami5.new(H, ctx)
 					if t < RISE then
 						return 0.27 * Fx.outCubic(t / RISE)
 					end
-					return math.min(0.27 + 0.73 * (t - RISE) / (LIFE - RISE), 1)
+					-- the C (life ~0.5) is held longest: it is the read; the plunge and collapse come fast after it
+					if t < 1.05 then
+						return 0.27 + 0.29 * smooth((t - RISE) / (1.05 - RISE)) ^ 0.8
+					end
+					return math.min(0.56 + 0.44 * ((t - 1.05) / (LIFE - 1.05)), 1)
 				end
 				local along = O0
 				-- the ends of the wave roll lower and trail behind the centre (a crescent seen from above), so the C
@@ -222,217 +151,320 @@ function Tsunami5.new(H, ctx)
 				local laneH, laneLag = table.create(NL), table.create(NL)
 				for l = 1, NL do
 					local e = math.abs((l - 1) / (NL - 1) * 2 - 1)
-					laneH[l] = 1 - 0.3 * e ^ 2.6
-					laneLag[l] = 4 * e ^ 2.2
+					laneH[l] = 1 - 0.18 * e ^ 2.6
+					laneLag[l] = 1.6 * e ^ 2.2
 				end
-				local function world(p: Vector3, l: number): Vector3
-					-- rig: forward = -X, up = +Y, width = Z; base: forward = -Z, right = +X
+
+				-- ---------------------------------------------------------- V6: the wave is made of painted fire
+				-- (Orel 12-12 on V5: the beams read as glowing hair / parallel fibres / a burning curtain). Every piece is
+				-- now a painted flame or fireball sprite (camera-facing, so it reads the same from the side and from the
+				-- gameplay camera behind her), emitted from RANDOM points on the rig's two surfaces each frame, flowing
+				-- along the surface the way the fire rolls (up the back, over the crest, into the lip). The emitters ride
+				-- one part that travels with the wave (LockedToPart), so the fire rolls forward with it. Layers back to
+				-- front: a deep fireball body with dark pockets, the bright tongues on it, the dark red pocket under the
+				-- lip, white-hot boil inside the curl, and the crest tearing off into wisps and sparks.
+				local mover = Fx.anchor(base * CFrame.new(0, 0, -along), "TsunamiWave")
+				local function loc(p: Vector3, l: number): Vector3
 					local h = laneH[l]
-					return base:PointToWorldSpace(v(p.Z, p.Y * h, p.X * (0.7 + 0.3 * h) - along + laneLag[l]))
+					return v(p.Z, p.Y * h, p.X * (0.7 + 0.3 * h) + laneLag[l])
+				end
+				-- a point on a surface: lane lf in [1, NL] (fractional), u in [0, 1] (ground .. lip tip); returns the local
+				-- position and the unit flow direction (towards the lip) in the mover's space
+				local function surf(lf: number, u: number, inner: boolean): (Vector3, Vector3)
+					local l0 = math.clamp(math.floor(lf), 1, NL - 1)
+					local wl = math.clamp(lf - l0, 0, 1)
+					local fi = 1 + clamp01(u) * (NH - 1.001)
+					local i0 = math.floor(fi)
+					local wi = fi - i0
+					local o = if inner then NH else 0
+					local A, B = F[l0], F[l0 + 1]
+					local a0 = loc(A[o + i0], l0):Lerp(loc(A[o + i0 + 1], l0), wi)
+					local b0 = loc(B[o + i0], l0 + 1):Lerp(loc(B[o + i0 + 1], l0 + 1), wi)
+					local pos = a0:Lerp(b0, wl)
+					local j = math.min(i0 + 1, NH)
+					local t = loc(A[o + j], l0) - loc(A[o + j - 1], l0)
+					t = v(0, t.Y, t.Z)
+					return pos, if t.Magnitude > 1e-3 then t.Unit else Vector3.yAxis
 				end
 
-				local holder = Fx.anchor(CFrame.new(), "TsunamiWave")
-				local sheets = {}
-				local spacing = 22 / (NL - 1)
-				-- body: every other lane, wide overlap, a dark dense wall under the tongues
-				for l = 1, NL, 2 do
-					local e = math.abs((l - 1) / (NL - 1) * 2 - 1)
-					table.insert(sheets, {
-						lane = l,
-						inner = false,
-						c = chain(holder, {
-							tex = streak,
-							texLen = rr(5.5, 7),
-							texSpeed = rr(2.2, 2.8),
-							emit = 0.35,
-							bright = 1.6,
-							z = 0,
-							w = spacing * 2.6,
-							alpha = 0.78 * (1 - 0.75 * e ^ 4),
-							col = bodyCol,
-						}),
-					})
-				end
-				-- flow: every lane, bright tongues streaming over the crest
-				for l = 1, NL do
-					local e = math.abs((l - 1) / (NL - 1) * 2 - 1)
-					table.insert(sheets, {
-						lane = l,
-						inner = false,
-						c = chain(holder, {
-							tex = streak,
-							texLen = rr(4.5, 6.5),
-							texSpeed = rr(3.2, 4.4),
-							emit = 0.7,
-							bright = 2.2,
-							z = 0.5,
-							w = spacing * 2.2,
-							alpha = 0.62 * (1 - 0.8 * e ^ 4),
-							col = heat,
-						}),
-					})
-				end
-				-- pocket: the inner surface, darker (the hollow under the lip)
-				for l = 1, NL, 2 do
-					local e = math.abs((l - 1) / (NL - 1) * 2 - 1)
-					table.insert(sheets, {
-						lane = l,
-						inner = true,
-						c = chain(holder, {
-							tex = streak,
-							texLen = rr(4, 5.5),
-							texSpeed = rr(1.8, 2.4),
-							emit = 0.25,
-							bright = 1.3,
-							z = -0.3,
-							w = spacing * 2.6,
-							alpha = 0.7 * (1 - 0.75 * e ^ 4),
-							col = pocket,
-						}),
-					})
-				end
-
-				-- slabs: ribbons standing IN the profile plane (width along the profile's normal, into the body), so the
-				-- C reads as a filled mass side-on, where the surface sheets are edge-on. Back slabs are thick at the foot
-				-- and thin at the lip (the hollow stays open); inner slabs line the pocket
-				for l = 1, NL, 2 do
-					local e = math.abs((l - 1) / (NL - 1) * 2 - 1)
-					table.insert(sheets, {
-						lane = l,
-						inner = false,
-						slab = function(u)
-							return 6.5 - 4.6 * u ^ 1.2
-						end,
-						c = chain(holder, {
-							tex = streak,
-							texLen = rr(5, 6.5),
-							texSpeed = rr(2.8, 3.6),
-							emit = 0.55,
-							bright = 1.9,
-							z = 0.2,
-							w = 1,
-							alpha = 0.5 * (1 - 0.6 * e ^ 4),
-							col = heat,
-						}),
-					})
-					table.insert(sheets, {
-						lane = l,
-						inner = true,
-						slab = function(u)
-							return 4.2 - 2.4 * u
-						end,
-						c = chain(holder, {
-							tex = streak,
-							texLen = rr(4, 5.5),
-							texSpeed = rr(2.2, 3),
-							emit = 0.55,
-							bright = 1.9,
-							z = -0.1,
-							w = 1,
-							alpha = 0.5 * (1 - 0.6 * e ^ 4),
-							col = pocket,
-						}),
-					})
-				end
-
-				for l = 2, NL, 4 do
-					table.insert(sheets, {
-						lane = l,
-						inner = false,
-						off = function(u)
-							return 5 - 3 * u
-						end,
-						slab = function(u)
-							return math.max(6 - 7 * u, 0.2)
-						end,
-						c = chain(holder, {
-							tex = streak,
-							texLen = rr(5, 6.5),
-							texSpeed = rr(2.4, 3.2),
-							emit = 0.45,
-							bright = 1.7,
-							z = 0.1,
-							w = 1,
-							alpha = 0.5,
-							col = bodyCol,
-						}),
-					})
-				end
-
-				local pts = table.create(NSEG)
-				local nrm = table.create(NSEG)
-				local function lay(s, fade: number)
-					local c = s.c
-					local P = F[s.lane]
-					local o = if s.inner then NH else 0
-					for i = 1, NSEG do
-						pts[i] = world(P[o + SEG[i]], s.lane)
+				local function cs(k)
+					local out = {}
+					for i, c in k do
+						out[i] = ColorSequenceKeypoint.new(c[1], c[2])
 					end
-					local slab = s.slab
-					local prev = nil
-					for i = 1, NSEG do
-						local a = pts[math.max(i - 1, 1)]
-						local b = pts[math.min(i + 1, NSEG)]
-						local t = b - a
-						local x = if t.Magnitude > 1e-4 then t.Unit else Vector3.yAxis
-						local y = right - x * right:Dot(x)
-						y = if y.Magnitude > 1e-4 then y.Unit else right
-						if slab then
-							-- the in-plane normal, kept continuous along the chain, pointing into the body at the foot
-							local n = x:Cross(right)
-							n = if n.Magnitude > 1e-4 then n.Unit else Vector3.yAxis
-							if prev then
-								if n:Dot(prev) < 0 then
-									n = -n
-								end
-							else
-								-- at the foot both surfaces run up off the ground with the body UNDER them: towards -Y
-								if n.Y > 0 then
-									n = -n
-								end
-							end
-							prev = n
-							nrm[i] = n
-							local u = (i - 1) / (NSEG - 1)
-							local half = slab(u) * 0.5 + (if s.off then s.off(u) else 0)
-							c.atts[i].WorldCFrame = CFrame.fromMatrix(pts[i] + n * half, x, n)
-						else
-							c.atts[i].WorldCFrame = CFrame.fromMatrix(pts[i], x, y)
-						end
-					end
-					local A = c.alpha * fade
-					for i = 1, NSEG - 1 do
-						local b = c.beams[i]
-						local d = (pts[i + 1] - pts[i]).Magnitude / 3
-						b.CurveSize0, b.CurveSize1 = d, d
-						local u0, u1 = (i - 1) / (NSEG - 1), i / (NSEG - 1)
-						-- the tip thins a little; the foot fades into the ground
-						if slab then
-							b.Width0, b.Width1 = slab(u0), slab(u1)
-						else
-							b.Width0 = c.w * (1 - 0.25 * u0 ^ 3)
-							b.Width1 = c.w * (1 - 0.25 * u1 ^ 3)
-						end
-						b.Color = ColorSequence.new(c.col(u0), c.col(u1))
-						local f0 = A * (0.55 + 0.45 * clamp01(u0 / 0.15))
-						local f1 = A * (0.55 + 0.45 * clamp01(u1 / 0.15))
-						b.Transparency = NumberSequence.new(1 - f0, 1 - f1)
-					end
+					return ColorSequence.new(out)
 				end
+				local families = {}
+				local function family(o)
+					o.atts = table.create(o.n)
+					o.ems = table.create(o.n)
+					for i = 1, o.n do
+						local a = Instance.new("Attachment")
+						a.Parent = mover
+						o.spec.locked = true
+						o.ems[i] = Inferno.emitter(a, o.spec)
+						o.atts[i] = a
+					end
+					table.insert(families, o)
+				end
+				-- the body: flame tongues laid along the flow (stretched by their velocity), deep red at the foot cooling
+				-- out of amber; many small ones so the C's outline holds
+				family({
+					n = 30,
+					rate = 18,
+					inner = false,
+					u0 = 0.0,
+					u1 = 0.9,
+					spec = {
+						sprite = "flame_sheet",
+						lifetime = NumberRange.new(0.3, 0.5),
+						size = seq({ { 0, 0.8 }, { 0.4, 1.5 }, { 1, 1.1 } }),
+						transparency = seq({ { 0, 0.6 }, { 0.12, 0.1 }, { 0.75, 0.3 }, { 1, 1 } }),
+						color = cs({ { 0, rgb(255, 196, 130) }, { 0.5, rgb(226, 96, 46) }, { 1, rgb(110, 32, 18) } }),
+						speed = NumberRange.new(2, 4),
+						spread = Vector2.new(6, 6),
+						accel = v(0, 1.5, 0),
+						rotation = NumberRange.new(-35, 35),
+						rotSpeed = NumberRange.new(-20, 20),
+						emit = 0.1,
+						bright = 1.3,
+						z = 0.2,
+					},
+				})
+				-- bright tongues over the upper back and the crest (several scales: small, curling)
+				family({
+					n = 20,
+					rate = 14,
+					inner = false,
+					u0 = 0.3,
+					u1 = 1.0,
+					spec = {
+						sprite = "flames_variety",
+						lifetime = NumberRange.new(0.25, 0.42),
+						size = seq({ { 0, 0.7 }, { 0.4, 1.7 }, { 1, 1.1 } }),
+						transparency = seq({ { 0, 0.5 }, { 0.12, 0.05 }, { 0.75, 0.25 }, { 1, 1 } }),
+						color = cs({ { 0, rgb(255, 240, 206) }, { 0.5, rgb(255, 176, 96) }, { 1, rgb(220, 90, 46) } }),
+						speed = NumberRange.new(6, 11),
+						spread = Vector2.new(18, 18),
+						accel = v(0, 3, 0),
+						orient = Enum.ParticleOrientation.VelocityParallel,
+						rotation = NumberRange.new(0),
+						rotSpeed = NumberRange.new(0),
+						emit = 0.3,
+						bright = 1.8,
+						z = 0.5,
+					},
+				})
+				-- depth: a few dark-pocketed fireballs deep in the lower back (behind the tongues)
+				family({
+					n = 6,
+					rate = 6,
+					inner = false,
+					u0 = 0.1,
+					u1 = 0.75,
+					spec = {
+						sprite = "fireball_sheet",
+						lifetime = NumberRange.new(0.35, 0.5),
+						size = seq({ { 0, 1.6 }, { 0.4, 2.4 }, { 1, 2.6 } }),
+						transparency = seq({ { 0, 0.8 }, { 0.15, 0.5 }, { 0.7, 0.6 }, { 1, 1 } }),
+						color = cs({ { 0, rgb(170, 62, 32) }, { 1, rgb(60, 18, 12) } }),
+						speed = NumberRange.new(2, 4),
+						spread = Vector2.new(10, 10),
+						emit = 0,
+						bright = 1,
+						rotSpeed = NumberRange.new(-30, 30),
+						z = -0.4,
+					},
+				})
+				-- white-hot boil on the underside of the lip (the hottest read of ref 188); the hollow below stays dark
+				family({
+					n = 8,
+					rate = 12,
+					inner = true,
+					u0 = 0.75,
+					u1 = 1.0,
+					spec = {
+						sprite = "flame_sheet",
+						lifetime = NumberRange.new(0.25, 0.4),
+						size = seq({ { 0, 0.7 }, { 0.3, 1.6 }, { 1, 1.1 } }),
+						transparency = seq({ { 0, 0.4 }, { 0.12, 0 }, { 0.7, 0.3 }, { 1, 1 } }),
+						color = cs({ { 0, rgb(255, 250, 236) }, { 0.5, rgb(255, 210, 140) }, { 1, rgb(240, 120, 56) } }),
+						speed = NumberRange.new(1.5, 3.5),
+						spread = Vector2.new(10, 10),
+						orient = Enum.ParticleOrientation.VelocityParallel,
+						rotation = NumberRange.new(0),
+						rotSpeed = NumberRange.new(0),
+						emit = 0.5,
+						bright = 2.2,
+						z = 0.6,
+					},
+				})
+				-- the front toe: a low red skin of flame on the inner face's foot
+				family({
+					n = 6,
+					rate = 8,
+					inner = true,
+					u0 = 0.0,
+					u1 = 0.3,
+					spec = {
+						sprite = "flame_sheet",
+						lifetime = NumberRange.new(0.25, 0.4),
+						size = seq({ { 0, 0.7 }, { 0.4, 1.4 }, { 1, 1 } }),
+						transparency = seq({ { 0, 0.6 }, { 0.15, 0.25 }, { 0.75, 0.45 }, { 1, 1 } }),
+						color = cs({ { 0, rgb(236, 120, 60) }, { 1, rgb(96, 28, 16) } }),
+						speed = NumberRange.new(3, 5),
+						spread = Vector2.new(12, 12),
+						orient = Enum.ParticleOrientation.VelocityParallel,
+						rotation = NumberRange.new(0),
+						rotSpeed = NumberRange.new(0),
+						emit = 0,
+						bright = 1.1,
+						z = -0.2,
+					},
+				})
+				-- the mass: tongues INSIDE the body (between the back and the inner face), so the wave is thick, not a tube
+				family({
+					n = 10,
+					rate = 9,
+					fill = true,
+					u0 = 0.12,
+					u1 = 0.7,
+					spec = {
+						sprite = "flame_sheet",
+						lifetime = NumberRange.new(0.3, 0.5),
+						size = seq({ { 0, 0.9 }, { 0.4, 1.7 }, { 1, 1.3 } }),
+						transparency = seq({ { 0, 0.6 }, { 0.12, 0.15 }, { 0.75, 0.35 }, { 1, 1 } }),
+						color = cs({ { 0, rgb(250, 170, 100) }, { 0.5, rgb(214, 82, 40) }, { 1, rgb(96, 28, 16) } }),
+						speed = NumberRange.new(1.5, 3.5),
+						spread = Vector2.new(18, 18),
+						accel = v(0, 2, 0),
+						rotation = NumberRange.new(-35, 35),
+						rotSpeed = NumberRange.new(-20, 20),
+						emit = 0.05,
+						bright = 1.2,
+						z = 0,
+					},
+				})
+				-- the base: a carpet of low flame on the ground under the whole wave and a little ahead of the toe
+				family({
+					n = 8,
+					rate = 10,
+					ground = true,
+					u0 = 0,
+					u1 = 0,
+					spec = {
+						sprite = "flame_sheet",
+						lifetime = NumberRange.new(0.3, 0.5),
+						size = seq({ { 0, 0.7 }, { 0.4, 1.4 }, { 1, 0.9 } }),
+						transparency = seq({ { 0, 0.6 }, { 0.15, 0.15 }, { 0.75, 0.35 }, { 1, 1 } }),
+						color = cs({ { 0, rgb(255, 200, 130) }, { 0.5, rgb(226, 96, 46) }, { 1, rgb(100, 30, 16) } }),
+						speed = NumberRange.new(2, 4),
+						spread = Vector2.new(15, 15),
+						accel = v(0, 4, 0),
+						rotation = NumberRange.new(-15, 15),
+						rotSpeed = NumberRange.new(-10, 10),
+						emit = 0.1,
+						bright = 1.3,
+						z = 0.1,
+					},
+				})
+				-- the crest tearing off: wisps flung forward off the lip, rising and dying
+				family({
+					n = 6,
+					rate = 10,
+					inner = false,
+					u0 = 0.88,
+					u1 = 1.0,
+					spray = true,
+					spec = {
+						sprite = "flame_wisp_sheet",
+						lifetime = NumberRange.new(0.5, 0.85),
+						size = seq({ { 0, 0.9 }, { 0.3, 2 }, { 1, 0.8 } }),
+						transparency = seq({ { 0, 0.5 }, { 0.15, 0.1 }, { 0.6, 0.4 }, { 1, 1 } }),
+						color = cs({ { 0, rgb(255, 230, 180) }, { 0.5, rgb(250, 140, 70) }, { 1, rgb(150, 50, 30) } }),
+						speed = NumberRange.new(10, 18),
+						spread = Vector2.new(35, 35),
+						accel = v(0, 10, 0),
+						drag = 1.5,
+						orient = Enum.ParticleOrientation.VelocityParallel,
+						rotation = NumberRange.new(0),
+						rotSpeed = NumberRange.new(0),
+						emit = 0.3,
+						bright = 1.8,
+						z = 0.6,
+					},
+				})
+				family({
+					n = 3,
+					rate = 14,
+					inner = false,
+					u0 = 0.75,
+					u1 = 1.0,
+					spray = true,
+					spec = {
+						sprite = "embers",
+						lifetime = NumberRange.new(0.6, 1.1),
+						size = seq({ { 0, 0.3 }, { 1, 0.05 } }),
+						transparency = seq({ { 0, 0 }, { 1, 0.5 } }),
+						speed = NumberRange.new(8, 16),
+						spread = Vector2.new(40, 40),
+						accel = v(0, 6, 0),
+						drag = 1.5,
+						emit = 1,
+						bright = 4,
+						z = 1,
+					},
+				})
 
 				local freeze = script.Parent:GetAttribute("Freeze")
+				local X = Vector3.xAxis
 				run(LIFE + FADE, function(t)
 					if type(freeze) == "number" then
 						t = freeze
 					end
-					sample(lifeX(t))
+					local x = lifeX(t)
+					sample(x)
 					along = O0 + DRIFT * math.min(t, LIFE)
-					local fade = clamp01(t / 0.08) * (1 - smooth((t - LIFE) / FADE))
-					for _, s in sheets do
-						lay(s, fade)
+					mover.CFrame = base * CFrame.new(0, 0, -along)
+					local grow = clamp01(t / 0.12)
+					local die = 1 - smooth((t - (LIFE - 0.3)) / 0.4)
+					local breakK = smooth((x - 0.35) / 0.25)
+					for _, fam in families do
+						local k = grow * die * (if fam.spray then 0.25 + 0.75 * breakK else 1)
+						for i = 1, fam.n do
+							-- a fresh random point every frame: no rows, no repeats
+							local lf = 1 + (NL - 1) * rng:NextNumber()
+							local u = fam.u0 + (fam.u1 - fam.u0) * rng:NextNumber()
+							local pos, tan
+							if fam.fill then
+								local pb, tb = surf(lf, u, false)
+								local pi = surf(lf, u, true)
+								pos, tan = pb:Lerp(pi, rng:NextNumber() * 0.55), tb
+							elseif fam.ground then
+								local pb = surf(lf, 0, false)
+								local pi = surf(lf, 0, true)
+								pos, tan = pb:Lerp(pi, rr(0, 1.1)), Vector3.yAxis
+							else
+								pos, tan = surf(lf, u, fam.inner)
+							end
+							if fam.up then
+								tan = Vector3.yAxis
+							elseif fam.spray then
+								tan = (tan + v(0, 0.6, 0)).Unit
+							end
+							fam.atts[i].CFrame = CFrame.fromMatrix(pos, X, tan)
+							fam.ems[i].Rate = fam.rate * k
+						end
 					end
 				end, function()
-					holder:Destroy()
+					for _, fam in families do
+						for _, e in fam.ems do
+							e.Rate = 0
+						end
+					end
+					task.delay(1.2, function()
+						mover:Destroy()
+					end)
 				end)
 			end,
 		},
