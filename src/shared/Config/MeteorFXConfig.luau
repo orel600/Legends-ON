@@ -281,6 +281,33 @@ local MeteorFXConfig = {
 			},
 			Shower = { Count = 7, LiteCount = 3, Scale = 0.55, Spread = 0.85, Stagger = 0.11, Before = true },
 		},
+		FrostShower = { -- version 5 (Barrage) in the Ice Meteor look (Nir 12-11: "a meteor shower of ice", a skin)
+			Name = "Ice Meteor Shower",
+			Palette = "Glacier",
+			White = true,
+			Sound = "MeteorImpactFrost",
+			RockTexture = "rbxassetid://98526698513488",
+			RockColor = Color3.fromRGB(160, 215, 255),
+			RockMaterial = Enum.Material.Ice,
+			Fire = { Color3.fromRGB(180, 230, 255), Color3.fromRGB(40, 150, 255) }, -- deep blue: paler read as white
+			Core = Color3.fromRGB(150, 230, 255),
+			Light = Color3.fromRGB(140, 210, 255),
+			Sky = Color3.fromRGB(150, 210, 255),
+			Ember = Color3.fromRGB(200, 240, 255),
+			Smoke = { Color3.fromRGB(200, 225, 245), Color3.fromRGB(150, 190, 225) },
+			Tune = {
+				WhistlePitch = 1.1,
+				Rock = 0.75,
+				Trail = 0.7,
+				Impact = 0.8,
+				Intensity = 0.9,
+				Pitch = 1.2,
+				Shake = 1.3,
+				ExtraIntensity = 1.4,
+				ExtraPitch = 1.3,
+			},
+			Shower = { Count = 7, LiteCount = 3, Scale = 0.55, Spread = 0.85, Stagger = 0.11, Before = true },
+		},
 	},
 }
 
