@@ -1,0 +1,278 @@
+{
+ "name": "FM4_Meteors",
+ "about": "Meteor Barrage: crouch with the staff low -> staff thrust straight up to the sky, left hand up with it, head tilted up -> held -> stance.",
+ "feel": "snap",
+ "role": "player",
+ "weight": "heavy",
+ "fps": 60,
+ "length": 1.1,
+ "loop": false,
+ "priority": "Action",
+ "lag": {
+  "chest": 0.02,
+  "head": 0.035,
+  "rArm": 0.035,
+  "lArm": 0.045
+ },
+ "cascade": {
+  "rArm": 0.012,
+  "lArm": 0.012,
+  "head": 0.008
+ },
+ "poses": {
+  "coil": {
+   "root": {
+    "lift": -0.2,
+    "turn": -18,
+    "lean": [
+     -6,
+     0
+    ]
+   },
+   "chest": [
+    -6,
+    -12,
+    0
+   ],
+   "head": [
+    -4,
+    10,
+    0
+   ],
+   "staff": {
+    "grip": [
+     0.3,
+     -0.7,
+     -0.2
+    ],
+    "dir": [
+     0.1,
+     0.9,
+     -0.4
+    ],
+    "two": -0.4,
+    "rpole": [
+     0.9,
+     -0.6,
+     0.3
+    ],
+    "lpole": [
+     -1,
+     -0.3,
+     0.3
+    ]
+   },
+   "lArm": {
+    "reach": [
+     -0.3,
+     -0.72,
+     -0.28
+    ],
+    "pole": [
+     -0.6,
+     -1,
+     0.4
+    ],
+    "end": [
+     0,
+     0,
+     -10
+    ]
+   },
+   "lLeg": {
+    "plant": [
+     -0.05,
+     0,
+     -0.2
+    ],
+    "yaw": 14
+   },
+   "rLeg": {
+    "plant": [
+     0.08,
+     0,
+     0.2
+    ],
+    "yaw": -30
+   }
+  },
+  "call": {
+   "root": {
+    "lift": -0.02,
+    "turn": 4,
+    "lean": [
+     8,
+     0
+    ]
+   },
+   "chest": [
+    10,
+    2,
+    0
+   ],
+   "head": [
+    22,
+    0,
+    0
+   ],
+   "staff": {
+    "grip": [
+     0.3,
+     0.85,
+     -0.1
+    ],
+    "dir": [
+     0.05,
+     1,
+     0.02
+    ],
+    "rpole": [
+     1,
+     -0.2,
+     0.2
+    ]
+   },
+   "lArm": {
+    "reach": [
+     -0.35,
+     0.8,
+     -0.25
+    ],
+    "pole": [
+     -1,
+     -0.3,
+     0.3
+    ],
+    "end": [
+     0,
+     0,
+     -20
+    ]
+   },
+   "lLeg": {
+    "plant": [
+     -0.05,
+     0,
+     -0.2
+    ],
+    "yaw": 14
+   },
+   "rLeg": {
+    "plant": [
+     0.08,
+     0,
+     0.2
+    ],
+    "yaw": -30,
+    "toe": -16
+   }
+  },
+  "stance": {
+   "root": {
+    "lift": -0.07,
+    "turn": -12,
+    "lean": [
+     2,
+     0
+    ]
+   },
+   "chest": [
+    2,
+    6,
+    0
+   ],
+   "head": [
+    -2,
+    8,
+    0
+   ],
+   "staff": {
+    "grip": [
+     0.28,
+     -0.62,
+     -0.32
+    ],
+    "dir": [
+     0.1,
+     1,
+     -0.18
+    ],
+    "rpole": [
+     0.6,
+     -1,
+     0.3
+    ]
+   },
+   "lArm": {
+    "reach": [
+     -0.3,
+     -0.72,
+     -0.28
+    ],
+    "pole": [
+     -0.6,
+     -1,
+     0.4
+    ],
+    "end": [
+     0,
+     0,
+     -10
+    ]
+   },
+   "lLeg": {
+    "plant": [
+     -0.05,
+     0,
+     -0.2
+    ],
+    "yaw": 14
+   },
+   "rLeg": {
+    "plant": [
+     0.08,
+     0,
+     0.2
+    ],
+    "yaw": -30
+   }
+  }
+ },
+ "keys": [
+  {
+   "t": 0,
+   "pose": "stance"
+  },
+  {
+   "t": 0.3,
+   "pose": "coil",
+   "ease": "out",
+   "hold": 0.06
+  },
+  {
+   "t": 0.44,
+   "pose": "call",
+   "ease": "in",
+   "hold": 0.42
+  },
+  {
+   "t": 1.1,
+   "pose": "stance",
+   "ease": "inout"
+  }
+ ],
+ "events": [
+  {
+   "name": "Windup",
+   "t": 0
+  },
+  {
+   "name": "Hit",
+   "t": 0.44
+  },
+  {
+   "name": "Cast",
+   "t": 0.44
+  }
+ ]
+}

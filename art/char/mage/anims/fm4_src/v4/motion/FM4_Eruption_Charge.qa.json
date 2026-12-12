@@ -1,0 +1,181 @@
+{
+ "fail": [],
+ "warn": [],
+ "info": {
+  "fastest joint": "RightUpperArm 3 degrees in one frame at 0.35s",
+  "timing": "peak 56 deg/s at 0.95s, 1% of frames nearly still, peak is 2.4x the average",
+  "loop seam": "0.5 degrees (a usual frame moves 0.8)",
+  "speed": "---:-+**#%%%#*+==:---:==**#%@%%*+==-",
+  "length": "1.20s, 72 frames at 60 fps"
+ },
+ "motion": {
+  "warn": [],
+  "info": {
+   "fastest": "rArm at 1.0 hip heights a second, 0.95s"
+  }
+ },
+ "push_preview": {
+  "frames": 72,
+  "keyframes": 5,
+  "keys_per_joint": 5.0,
+  "most_keys": 5,
+  "joints": 15,
+  "worst_deg": 10.08,
+  "worst_deg_at": [
+   "RightHand",
+   0.9333
+  ],
+  "worst_studs": 0.135,
+  "worst_studs_at": [
+   "RightHand",
+   0.9333
+  ],
+  "tolerance": {
+   "deg": 15.0,
+   "span": 0.25,
+   "studs": 0.7837,
+   "share": 1.5
+  },
+  "easing": {
+   "Linear": 34,
+   "CubicV2 InOut": 26
+  },
+  "keys_before": 73,
+  "mode": "shared",
+  "shared_times": [
+   0.0,
+   0.6,
+   1.2
+  ],
+  "turns_times": [],
+  "added_times": [
+   0.0167,
+   0.6167
+  ],
+  "columns": 5,
+  "columns_before": 38
+ },
+ "push": {
+  "frames": 72,
+  "keyframes": 5,
+  "keys_per_joint": 5.0,
+  "most_keys": 5,
+  "joints": 15,
+  "worst_deg": 7.53,
+  "worst_deg_at": [
+   "RightHand",
+   0.95
+  ],
+  "worst_studs": 0.091,
+  "worst_studs_at": [
+   "RightHand",
+   0.3333
+  ],
+  "tolerance": {
+   "deg": 8.0,
+   "span": 0.25,
+   "studs": 0.7837,
+   "share": 1.5
+  },
+  "easing": {
+   "CubicV2 In": 14,
+   "CubicV2 InOut": 26,
+   "Linear": 10,
+   "CubicV2 Out": 10
+  },
+  "parts": {
+   "Root": [
+    0.0,
+    0.0
+   ],
+   "HumanoidRootNode": [
+    0.0,
+    0.0
+   ],
+   "LowerTorso": [
+    0.37,
+    0.017
+   ],
+   "UpperTorso": [
+    0.21,
+    0.019
+   ],
+   "Head": [
+    0.42,
+    0.019
+   ],
+   "LeftUpperArm": [
+    1.22,
+    0.027
+   ],
+   "LeftLowerArm": [
+    3.84,
+    0.052
+   ],
+   "LeftHand": [
+    5.15,
+    0.081
+   ],
+   "RightUpperArm": [
+    2.08,
+    0.036
+   ],
+   "RightLowerArm": [
+    5.19,
+    0.051
+   ],
+   "RightHand": [
+    7.53,
+    0.091
+   ],
+   "LeftUpperLeg": [
+    0.7,
+    0.017
+   ],
+   "LeftLowerLeg": [
+    0.6,
+    0.012
+   ],
+   "LeftFoot": [
+    0.02,
+    0.002
+   ],
+   "RightUpperLeg": [
+    0.55,
+    0.019
+   ],
+   "RightLowerLeg": [
+    0.81,
+    0.018
+   ],
+   "RightFoot": [
+    0.03,
+    0.002
+   ],
+   "MageBody": [
+    0.0,
+    0.0
+   ]
+  },
+  "keys_before": 73,
+  "mode": "shared",
+  "shared_times": [
+   0.0,
+   0.6,
+   1.2
+  ],
+  "turns_times": [],
+  "added_times": [
+   0.05,
+   0.65
+  ],
+  "columns": 5,
+  "columns_before": 38,
+  "freeze_drift_studs": [],
+  "worst_share_of_allowance": [
+   0.942,
+   "RightHand",
+   57
+  ]
+ }
+}

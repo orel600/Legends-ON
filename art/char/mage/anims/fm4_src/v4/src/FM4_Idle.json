@@ -1,0 +1,31 @@
+{
+ "name": "FM4_Idle",
+ "about": "Mage combat stance (V4, hand-written): grounded, lead foot forward, the Crystal Staff upright in the right fist, the left hand loose and ready. Breathing on the chest, a slow hip sway, the head countering; the staff hand breathes with the chest so the crystal never freezes.",
+ "feel": "cycle",
+ "fps": 60,
+ "loop": true,
+ "length": 4.0,
+ "priority": "Idle",
+ "poses": {
+  "stance": {
+   "root": {"lift": -0.07, "turn": -12, "lean": [2, 0]},
+   "chest": [2, 6, 0],
+   "head": [-2, 8, 0],
+   "staff": {"grip": [0.28, -0.62, -0.32], "dir": [0.1, 1, -0.18], "rpole": [0.6, -1, 0.3]},
+   "lArm": {"reach": [-0.3, -0.72, -0.28], "pole": [-0.6, -1, 0.4], "end": [0, 0, -10]},
+   "lLeg": {"plant": [-0.05, 0, -0.2], "yaw": 14},
+   "rLeg": {"plant": [0.08, 0, 0.2], "yaw": -30}
+  }
+ },
+ "keys": [
+  {"t": 0, "pose": "stance"},
+  {"t": 4.0, "pose": "stance"}
+ ],
+ "osc": [
+  {"target": "chest", "euler": [1.6, 0, 0], "freq": 0.25},
+  {"target": "root.lift", "amp": 0.008, "freq": 0.25, "phase": 0.1},
+  {"target": "head", "euler": [-1.2, 1.5, 0], "freq": 0.25, "phase": 0.2},
+  {"target": "root.move", "vec": [0.012, 0, 0], "freq": 0.125},
+  {"target": "lArm", "euler": [1.5, 0, -1], "freq": 0.25, "phase": 0.45}
+ ]
+}

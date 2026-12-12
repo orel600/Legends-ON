@@ -1,0 +1,544 @@
+{
+ "name": "FM4_Tsunami",
+ "about": "Inferno Tsunami cast (V4, hand-written). Refs 186-190 mirrored (staff in the RIGHT fist). Beats: grounded stance -> weight back, staff drawn low behind the hip -> left fist joins the shaft, deep two-handed coil (held, drifting) -> hips unwind, weight onto the lead foot, staff scooped low-forward-up -> release: crystal thrust forward-up, left palm pushes after it, rear heel off -> follow-through held -> recovery to stance. Staff poses are said as staff grip + direction (staff.py turns them into fists on the shaft). Release marker = Cast (0.62 s, the server's Windup); the wave's impact is the wave's own travel, not a clip marker.",
+ "feel": "snap",
+ "role": "player",
+ "weight": "heavy",
+ "fps": 60,
+ "length": 1.45,
+ "loop": false,
+ "priority": "Action",
+ "lag": {
+  "chest": 0.02,
+  "head": 0.035,
+  "rArm": 0.035,
+  "lArm": 0.045
+ },
+ "cascade": {
+  "rArm": 0.012,
+  "lArm": 0.012,
+  "head": 0.008
+ },
+ "poses": {
+  "stance": {
+   "root": {
+    "lift": -0.07,
+    "turn": -12,
+    "lean": [
+     2,
+     0
+    ]
+   },
+   "chest": [
+    2,
+    6,
+    0
+   ],
+   "head": [
+    -2,
+    8,
+    0
+   ],
+   "staff": {
+    "grip": [
+     0.28,
+     -0.62,
+     -0.32
+    ],
+    "dir": [
+     0.1,
+     1,
+     -0.18
+    ],
+    "rpole": [
+     0.6,
+     -1,
+     0.3
+    ]
+   },
+   "lArm": {
+    "reach": [
+     -0.3,
+     -0.72,
+     -0.28
+    ],
+    "pole": [
+     -0.6,
+     -1,
+     0.4
+    ],
+    "end": [
+     0,
+     0,
+     -10
+    ]
+   },
+   "lLeg": {
+    "plant": [
+     -0.05,
+     0,
+     -0.2
+    ],
+    "yaw": 14
+   },
+   "rLeg": {
+    "plant": [
+     0.08,
+     0,
+     0.2
+    ],
+    "yaw": -30
+   }
+  },
+  "draw": {
+   "base": "stance",
+   "root": {
+    "lift": -0.12,
+    "turn": -30,
+    "move": [
+     0.04,
+     0,
+     0.08
+    ],
+    "lean": [
+     4,
+     -2
+    ]
+   },
+   "chest": [
+    4,
+    -24,
+    -4
+   ],
+   "head": [
+    0,
+    28,
+    0
+   ],
+   "staff": {
+    "grip": [
+     0.5,
+     -0.6,
+     0.15
+    ],
+    "dir": [
+     0.75,
+     -0.45,
+     0.45
+    ],
+    "rpole": [
+     0.8,
+     -0.6,
+     0.3
+    ]
+   },
+   "lArm": {
+    "reach": [
+     -0.05,
+     -0.5,
+     -0.75
+    ],
+    "pole": [
+     -0.7,
+     -1,
+     0.2
+    ],
+    "end": [
+     10,
+     0,
+     -20
+    ]
+   }
+  },
+  "coil": {
+   "base": "stance",
+   "root": {
+    "lift": -0.21,
+    "turn": -44,
+    "move": [
+     0.05,
+     0,
+     0.12
+    ],
+    "lean": [
+     6,
+     -4
+    ]
+   },
+   "chest": [
+    6,
+    -32,
+    -6
+   ],
+   "head": [
+    -2,
+    42,
+    0
+   ],
+   "staff": {
+    "grip": [
+     0.4,
+     -0.7,
+     0.2
+    ],
+    "dir": [
+     0.8,
+     -0.4,
+     0.35
+    ],
+    "rpole": [
+     0.8,
+     -0.7,
+     0.3
+    ]
+   },
+   "lArm": {
+    "reach": [
+     0.05,
+     -0.42,
+     -0.82
+    ],
+    "pole": [
+     -0.8,
+     -0.8,
+     0.2
+    ],
+    "end": [
+     15,
+     0,
+     -25
+    ]
+   }
+  },
+  "scoop": {
+   "base": "stance",
+   "root": {
+    "lift": -0.14,
+    "turn": -6,
+    "move": [
+     0.0,
+     0,
+     0.0
+    ],
+    "lean": [
+     -6,
+     0
+    ]
+   },
+   "chest": [
+    -4,
+    -16,
+    -2
+   ],
+   "head": [
+    0,
+    8,
+    0
+   ],
+   "staff": {
+    "grip": [
+     0.3,
+     -0.6,
+     -0.45
+    ],
+    "dir": [
+     0.45,
+     -0.15,
+     -0.88
+    ],
+    "two": -0.42,
+    "rpole": [
+     0.9,
+     -0.6,
+     0.2
+    ],
+    "lpole": [
+     -0.6,
+     -1,
+     0.2
+    ]
+   }
+  },
+  "release": {
+   "base": "stance",
+   "root": {
+    "lift": -0.09,
+    "turn": 18,
+    "move": [
+     -0.03,
+     0,
+     -0.13
+    ],
+    "lean": [
+     -16,
+     3
+    ]
+   },
+   "chest": [
+    -10,
+    14,
+    2
+   ],
+   "head": [
+    6,
+    -16,
+    0
+   ],
+   "staff": {
+    "grip": [
+     0.72,
+     0.2,
+     -0.62
+    ],
+    "dir": [
+     -0.12,
+     0.38,
+     -0.92
+    ],
+    "rpole": [
+     1,
+     -0.4,
+     0.1
+    ]
+   },
+   "rLeg": {
+    "plant": [
+     0.08,
+     0,
+     0.2
+    ],
+    "yaw": -30,
+    "toe": -22
+   },
+   "lArm": {
+    "reach": [
+     -0.05,
+     -0.1,
+     -0.95
+    ],
+    "pole": [
+     -0.8,
+     -0.6,
+     0.2
+    ],
+    "end": [
+     -35,
+     0,
+     -10
+    ]
+   }
+  },
+  "follow": {
+   "base": "release",
+   "root": {
+    "lift": -0.11,
+    "turn": 22,
+    "move": [
+     -0.04,
+     0,
+     -0.17
+    ],
+    "lean": [
+     -19,
+     3
+    ]
+   },
+   "chest": [
+    -12,
+    17,
+    2
+   ],
+   "head": [
+    8,
+    -20,
+    0
+   ],
+   "staff": {
+    "grip": [
+     0.75,
+     0.35,
+     -0.55
+    ],
+    "dir": [
+     -0.15,
+     0.52,
+     -0.84
+    ],
+    "rpole": [
+     1,
+     -0.4,
+     0.1
+    ]
+   },
+   "lArm": {
+    "reach": [
+     0.08,
+     -0.05,
+     -0.95
+    ],
+    "pole": [
+     -0.8,
+     -0.6,
+     0.2
+    ],
+    "end": [
+     -40,
+     0,
+     -10
+    ]
+   },
+   "rLeg": {
+    "plant": [
+     0.08,
+     0,
+     0.2
+    ],
+    "yaw": -30,
+    "toe": -28
+   }
+  },
+  "settle": {
+   "base": "stance",
+   "root": {
+    "lift": -0.09,
+    "turn": 2,
+    "move": [
+     -0.01,
+     0,
+     -0.04
+    ],
+    "lean": [
+     -3,
+     0
+    ]
+   },
+   "chest": [
+    -2,
+    8,
+    0
+   ],
+   "head": [
+    0,
+    -4,
+    0
+   ],
+   "staff": {
+    "grip": [
+     0.25,
+     -0.5,
+     -0.5
+    ],
+    "dir": [
+     0.08,
+     0.85,
+     -0.5
+    ],
+    "rpole": [
+     0.7,
+     -0.8,
+     0.3
+    ]
+   },
+   "lArm": {
+    "reach": [
+     -0.2,
+     -0.65,
+     -0.4
+    ],
+    "pole": [
+     -0.6,
+     -1,
+     0.3
+    ],
+    "end": [
+     0,
+     0,
+     -10
+    ]
+   }
+  }
+ },
+ "keys": [
+  {
+   "t": 0.0,
+   "pose": "stance"
+  },
+  {
+   "t": 0.18,
+   "pose": "draw",
+   "ease": "flow"
+  },
+  {
+   "t": 0.34,
+   "pose": "coil",
+   "ease": "out",
+   "hold": 0.12
+  },
+  {
+   "t": 0.56,
+   "pose": "scoop",
+   "ease": "flow",
+   "parts": {
+    "lArm": {
+     "dt": 0.02
+    }
+   }
+  },
+  {
+   "t": 0.62,
+   "pose": "release",
+   "ease": "in",
+   "parts": {
+    "lArm": {
+     "dt": 0.03,
+     "ease": "over"
+    }
+   }
+  },
+  {
+   "t": 0.76,
+   "pose": "follow",
+   "ease": "over",
+   "hold": 0.2
+  },
+  {
+   "t": 1.12,
+   "pose": "settle",
+   "ease": "inout"
+  },
+  {
+   "t": 1.45,
+   "pose": "stance",
+   "ease": "out"
+  }
+ ],
+ "hitstop": [
+  {
+   "t": 0.62,
+   "frames": 0,
+   "on": "rArm"
+  }
+ ],
+ "events": [
+  {
+   "t": 0.0,
+   "name": "Windup",
+   "on": "rArm"
+  },
+  {
+   "t": 0.34,
+   "name": "Charge",
+   "on": "rArm"
+  },
+  {
+   "t": 0.62,
+   "name": "Hit",
+   "on": "rArm"
+  },
+  {
+   "t": 0.62,
+   "name": "Cast",
+   "on": "rArm"
+  }
+ ]
+}

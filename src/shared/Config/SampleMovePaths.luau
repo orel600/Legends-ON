@@ -2503,91 +2503,91 @@ local SampleMovePaths: { [string]: Path } = {
 		Fps = 30,
 	},
 	-- V3 (12-12): same timings and markers as FM2 (the sheets keep the beats; poses re-solved)
-	FM3_Barrier = {
+	FM4_Barrier = {
 		Length = 0.85,
 		Hits = { 0.24 },
 		Windups = { 0 },
 		Impacts = {},
 		Fps = 30,
 	},
-	FM3_Bolt1 = {
+	FM4_Bolt1 = {
 		Length = 0.6,
 		Hits = { 0.1 },
 		Windups = { 0 },
 		Impacts = {},
 		Fps = 30,
 	},
-	FM3_Bolt2 = {
+	FM4_Bolt2 = {
 		Length = 0.6,
 		Hits = { 0.1 },
 		Windups = { 0 },
 		Impacts = {},
 		Fps = 30,
 	},
-	FM3_Bolt3 = {
+	FM4_Bolt3 = {
 		Length = 0.95,
 		Hits = { 0.24 },
 		Windups = { 0 },
 		Impacts = {},
 		Fps = 30,
 	},
-	FM3_Eruption = {
+	FM4_Eruption = {
 		Length = 0.75,
 		Hits = { 0.09 },
 		Windups = { 0 },
 		Impacts = {},
 		Fps = 30,
 	},
-	FM3_Eruption_Charge = {
+	FM4_Eruption_Charge = {
 		Length = 1.2,
 		Hits = {},
 		Windups = {},
 		Impacts = {},
 		Fps = 30,
 	},
-	FM3_Idle = {
+	FM4_Idle = {
 		Length = 4,
 		Hits = {},
 		Windups = {},
 		Impacts = {},
 		Fps = 30,
 	},
-	FM3_Meteors = {
+	FM4_Meteors = {
 		Length = 1.1,
 		Hits = { 0.44 },
 		Windups = { 0 },
 		Impacts = {},
 		Fps = 30,
 	},
-	FM3_Solar = {
+	FM4_Solar = {
 		Length = 1.25,
 		Hits = { 0.1 },
 		Windups = {},
 		Impacts = { 0.65 },
 		Fps = 30,
 	},
-	FM3_Solar_Charge = {
+	FM4_Solar_Charge = {
 		Length = 1.6,
 		Hits = {},
 		Windups = {},
 		Impacts = {},
 		Fps = 30,
 	},
-	FM3_Step = {
+	FM4_Step = {
 		Length = 0.45,
 		Hits = { 0.15 },
 		Windups = { 0 },
 		Impacts = {},
 		Fps = 30,
 	},
-	FM3_Tsunami = {
+	FM4_Tsunami = {
 		Length = 1.45,
 		Hits = { 0.62 },
 		Windups = { 0 },
 		Impacts = {},
 		Fps = 30,
 	},
-	FM3_Vortex = {
+	FM4_Vortex = {
 		Length = 0.85,
 		Hits = { 0.24 },
 		Windups = { 0 },

@@ -1,0 +1,272 @@
+{
+ "name": "FM4_Vortex",
+ "about": "Fire Vortex: staff dropped low behind the right hip -> whirled up and over to high front-left -> left arm flung wide -> stance.",
+ "feel": "snap",
+ "role": "player",
+ "weight": "medium",
+ "fps": 60,
+ "length": 0.85,
+ "loop": false,
+ "priority": "Action",
+ "lag": {
+  "chest": 0.02,
+  "head": 0.035,
+  "rArm": 0.035,
+  "lArm": 0.045
+ },
+ "cascade": {
+  "rArm": 0.012,
+  "lArm": 0.012,
+  "head": 0.008
+ },
+ "poses": {
+  "low": {
+   "root": {
+    "lift": -0.16,
+    "turn": -34,
+    "lean": [
+     2,
+     0
+    ]
+   },
+   "chest": [
+    4,
+    -28,
+    -6
+   ],
+   "head": [
+    0,
+    26,
+    0
+   ],
+   "staff": {
+    "grip": [
+     0.5,
+     -0.55,
+     0.2
+    ],
+    "dir": [
+     0.6,
+     -0.35,
+     0.72
+    ],
+    "rpole": [
+     0.9,
+     -0.6,
+     0.3
+    ]
+   },
+   "lArm": {
+    "reach": [
+     -0.3,
+     -0.72,
+     -0.28
+    ],
+    "pole": [
+     -0.6,
+     -1,
+     0.4
+    ],
+    "end": [
+     0,
+     0,
+     -10
+    ]
+   },
+   "lLeg": {
+    "plant": [
+     -0.05,
+     0,
+     -0.2
+    ],
+    "yaw": 14
+   },
+   "rLeg": {
+    "plant": [
+     0.08,
+     0,
+     0.2
+    ],
+    "yaw": -30
+   }
+  },
+  "whirl": {
+   "root": {
+    "lift": -0.1,
+    "turn": 26,
+    "lean": [
+     -4,
+     -3
+    ]
+   },
+   "chest": [
+    -6,
+    22,
+    6
+   ],
+   "head": [
+    -6,
+    -8,
+    0
+   ],
+   "staff": {
+    "grip": [
+     0.15,
+     0.4,
+     -0.55
+    ],
+    "dir": [
+     -0.5,
+     0.6,
+     -0.62
+    ],
+    "rpole": [
+     1,
+     -0.3,
+     0.1
+    ]
+   },
+   "lArm": {
+    "reach": [
+     -0.95,
+     -0.1,
+     -0.2
+    ],
+    "pole": [
+     -0.8,
+     -0.6,
+     0.2
+    ],
+    "end": [
+     0,
+     0,
+     -60
+    ]
+   },
+   "lLeg": {
+    "plant": [
+     -0.05,
+     0,
+     -0.2
+    ],
+    "yaw": 14
+   },
+   "rLeg": {
+    "plant": [
+     0.08,
+     0,
+     0.2
+    ],
+    "yaw": -30,
+    "toe": -12
+   }
+  },
+  "stance": {
+   "root": {
+    "lift": -0.07,
+    "turn": -12,
+    "lean": [
+     2,
+     0
+    ]
+   },
+   "chest": [
+    2,
+    6,
+    0
+   ],
+   "head": [
+    -2,
+    8,
+    0
+   ],
+   "staff": {
+    "grip": [
+     0.28,
+     -0.62,
+     -0.32
+    ],
+    "dir": [
+     0.1,
+     1,
+     -0.18
+    ],
+    "rpole": [
+     0.6,
+     -1,
+     0.3
+    ]
+   },
+   "lArm": {
+    "reach": [
+     -0.3,
+     -0.72,
+     -0.28
+    ],
+    "pole": [
+     -0.6,
+     -1,
+     0.4
+    ],
+    "end": [
+     0,
+     0,
+     -10
+    ]
+   },
+   "lLeg": {
+    "plant": [
+     -0.05,
+     0,
+     -0.2
+    ],
+    "yaw": 14
+   },
+   "rLeg": {
+    "plant": [
+     0.08,
+     0,
+     0.2
+    ],
+    "yaw": -30
+   }
+  }
+ },
+ "keys": [
+  {
+   "t": 0,
+   "pose": "stance"
+  },
+  {
+   "t": 0.14,
+   "pose": "low",
+   "ease": "out",
+   "hold": 0.03
+  },
+  {
+   "t": 0.24,
+   "pose": "whirl",
+   "ease": "in",
+   "hold": 0.25
+  },
+  {
+   "t": 0.85,
+   "pose": "stance",
+   "ease": "inout"
+  }
+ ],
+ "events": [
+  {
+   "name": "Windup",
+   "t": 0
+  },
+  {
+   "name": "Hit",
+   "t": 0.24
+  },
+  {
+   "name": "Cast",
+   "t": 0.24
+  }
+ ]
+}
