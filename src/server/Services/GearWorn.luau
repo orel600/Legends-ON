@@ -454,10 +454,11 @@ local function wearOne(character: Model, container: Model, id: string, item: Ite
 		scale = classFit.Scale
 	end
 	scaleModel(model, scale)
-	if classFit and classFit.ScaleX then
+	if classFit and (classFit.ScaleX or classFit.ScaleZ) then
+		local sx, sz = classFit.ScaleX or 1, classFit.ScaleZ or 1
 		for _, d in model:GetDescendants() do
 			if d:IsA("MeshPart") then
-				d.Size *= Vector3.new(classFit.ScaleX, 1, 1) -- width only (a cape on a wide body)
+				d.Size *= Vector3.new(sx, 1, sz) -- width / depth only (a cape or a shell on a body)
 			end
 		end
 	end
