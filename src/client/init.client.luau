@@ -33,6 +33,7 @@ local MageFX = require(script.VFX.MageFX)
 local TankArmorFX = require(script.VFX.TankArmorFX)
 local WarriorRestFX = require(script.VFX.WarriorRestFX)
 local VfxLibrary = require(script.VFX.Library.VfxLibrary)
+local WaveClearFx = require(script.WaveClearFx)
 local HeroPose = require(script.HeroPose)
 local CombatVFX = require(script.CombatVFX)
 local MageSpellFX = require(script.MageSpellFX)
@@ -160,6 +161,7 @@ startModule("ArcherFX", ArcherFX.start) -- the Archer's picked starfall moves (A
 startModule("MageFX", MageFX.start) -- the Mage's picked moves (MG1-MG9 A, neon toon), from the samples' own frames
 startModule("TankArmorFX", TankArmorFX.start) -- the Tank set's sparkles, rune motes and wisps
 startModule("VfxLibrary", VfxLibrary.start) -- the shared VFX library runtime (vfx-library/)
+startModule("WaveClearFx", WaveClearFx.start) -- a gold ring and a fountain of light on your hero when a wave is cleared
 startModule("WarriorRestFX", WarriorRestFX.start) -- the Warrior sword at rest, client only, near players only
 startModule("ReadyFeedback", ReadyFeedback.start) -- "not ready" on specials / skills + the phone Special button's cooldown sweep
 startModule("CameraNudge", CameraNudge.start) -- camera kicks / shakes that never drift the camera (undone every frame)

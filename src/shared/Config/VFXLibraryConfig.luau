@@ -89,6 +89,12 @@ local VFXLibraryConfig = {
 			Core = Color3.fromRGB(245, 255, 255),
 			Accent = Color3.fromRGB(180, 140, 255),
 		},
+		Victory = { -- wave clear and other "you did it" moments: warm gold on a deep night blue
+			Dark = Color3.fromRGB(12, 10, 24),
+			Rim = Color3.fromRGB(255, 196, 70),
+			Core = Color3.fromRGB(255, 248, 228),
+			Accent = Color3.fromRGB(255, 150, 50),
+		},
 		Crimson = { -- Assassin
 			Dark = Color3.fromRGB(14, 2, 6),
 			Rim = Color3.fromRGB(220, 20, 50),
@@ -151,6 +157,14 @@ local VFXLibraryConfig = {
 			Intensity: number?,
 			Benchmark: boolean?,
 		}
+	},
+
+	-- Arena wave cleared (src/client/WaveClearFx.luau): the effect on your own hero, its colour and size.
+	WaveClear = {
+		Effect = "WaveClear",
+		Palette = "Victory",
+		Scale = 1,
+		Delay = 0.1, -- seconds after the announcement (lets the last kill's burst land first)
 	},
 
 	-- Sounds (LegendsOn group audio, ours: ElevenLabs via Creative Claw, see art/audio/*/AUDIO_SOURCES.md).
