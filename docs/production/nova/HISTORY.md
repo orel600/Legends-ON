@@ -24,3 +24,6 @@ players before Retention are unchanged. No new target date has been set.
 
 ## 2026-12-13 targeted policy update (owner work order, Native Creative Skills Recovery)
 Edited 05 (skills lead creative production; per-discipline native workflows; two environments; Dark Fire direction), 07 (skill-execution row; artistic acceptance block), 08 (usage on native authoring), 10 (skills row; Blender scope). 09 unchanged. V3.1 architecture, ownership, permissions, security, git workflow and protected gameplay unchanged; no Project Instructions change needed.
+
+## 2026-12-13 Native Skill Preflight (owner directive)
+Added the mandatory Native Skill Preflight to 05 (procedure), 07 (gate row), 08 (usage), 10 (index pointer) and a new policies/skill_capability_index.md (v0.1; entries not yet read from the original files are marked TO INDEX). Master Rules V3.1, 09, permissions and the original skill packages unchanged.

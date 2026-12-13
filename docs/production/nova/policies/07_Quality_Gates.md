@@ -4,6 +4,7 @@
 | Gate | Evidence | Release condition |
 |---|---|---|
 | Scope and identity | Work order, approved vs protected elements, comparison reference | Scope is attributable. New balance/mechanic work has a matching hero/attack grant. |
+| Native Skill Preflight | The work order's list of original skill files consulted, native workflow, functions/assets/examples, principles, validation and justified deviations, with Inspected/Planned/Executed/Reused/Verified/Failed/N/A labels | Complete before any implementation starts. A work order without it is not ready. A missing original source is a disclosed blocker. |
 | Skill execution | Version, native step/command name, run log and generated output | Document what ran on this version and what was reused. A loaded skill, file, installed tool, QA script run or one imported bundled texture alone cannot pass this row; native authoring means the skill's own workflow produced the hero elements. |
 | Motion and model | Contact and craft QA, skin/grip, timing, collisions, triangle/texture delta and warnings | Correct data and observable pose/contact at game scale. Inspect warnings in the affected frame. |
 | Picture and readability | Native picture/motion report, reference and previous take, matched game capture, identical exposure, facing, FOV, distance, scene, resolution and timing | Primary silhouette, target and first contact readable; art reviewer gives a comparative decision. Preserve failed metric and its context. A daylight exception requires a recorded rationale and an independent game-view decision. |
