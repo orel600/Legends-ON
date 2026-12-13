@@ -15,6 +15,9 @@ ap.add_argument("--gain", type=float, default=1.0)
 ap.add_argument("--every", type=int, default=1)
 ap.add_argument("--cell", type=int, default=128)
 ap.add_argument("--grid", type=int, default=8)
+ap.add_argument("--lift", type=float, default=0.0)  # smoke: colour = lift + (1-lift)*colour (never black)
+ap.add_argument("--fadebottom", type=float, default=0.0)  # share of the cell height faded out at the bottom (cut sims)
+ap.add_argument("--denoise", type=float, default=0.0)  # smoke: median 3 + gaussian sigma on the frame (low-spp grain)
 a = ap.parse_args()
 files = sorted(f for f in os.listdir(a.dir) if f.endswith(".png"))[:: a.every][: a.grid * a.grid]
 C, G = a.cell, a.grid
@@ -24,6 +27,9 @@ ramp = np.clip(edge / 4.0, 0, 1).astype(np.float32)
 A = np.zeros((C * G, C * G, 4), np.float32)
 for j, fn in enumerate(files):
     im = Image.open(os.path.join(a.dir, fn))
+    if a.denoise > 0:
+        from PIL import ImageFilter
+        im = im.convert("RGBA").filter(ImageFilter.MedianFilter(3)).filter(ImageFilter.GaussianBlur(a.denoise))
     if a.mode == "fire":
         x = np.asarray(im.convert("RGB").resize((C, C), Image.LANCZOS)).astype(np.float32) / 255
         al = np.clip(x.max(2) * a.gain, 0, 1) * ramp
@@ -31,7 +37,10 @@ for j, fn in enumerate(files):
     else:
         x = np.asarray(im.convert("RGBA").resize((C, C), Image.LANCZOS)).astype(np.float32) / 255
         al = np.clip(x[..., 3] * a.gain, 0, 1) * ramp
-        col = x[..., :3]
+        col = a.lift + (1 - a.lift) * x[..., :3]
+    if a.fadebottom > 0:
+        yy = np.arange(C, dtype=np.float32) / C
+        al = al * np.clip((1 - yy) / a.fadebottom, 0, 1)[:, None]
     r, c = divmod(j, G)
     A[r * C:(r + 1) * C, c * C:(c + 1) * C] = np.dstack([col, al])
 zero = A[..., 3] < 0.004

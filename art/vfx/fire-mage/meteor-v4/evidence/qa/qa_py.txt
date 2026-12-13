@@ -1,0 +1,24 @@
+== C:/Orel claude/creative-work/fire-mage/meteor-v4/film/t9/gameplay/M_full.mp4
+  FAIL: still for over 0.25 s from 11.20 s (the picture freezes)
+  FAIL: still for over 0.25 s from 12.22 s (the picture freezes)
+  FAIL: still for over 0.25 s from 13.20 s (the picture freezes)
+  FAIL: still for over 0.25 s from 14.22 s (the picture freezes)
+  warn: 252 repeated frames (28%): the recording dropped frames, not the move
+  LOOK: C:/Orel claude/creative-work/fire-mage/meteor-v4/film/t9/gameplay/M_full_motion.png
+PICTURE: FAIL (peak frame 3.37 s)
+  [fire] near-black 21%, white of effect 7%, effect saturation 0.70, coverage 26%, longest white-out 0 frames (reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: nothing left dark: 21% of the peak frame is near-black (limit 30%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: garish: the effect's mean saturation is 0.70 (limit 0.48; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  LOOK: C:/Orel claude/creative-work/fire-mage/meteor-v4/film/t9/gameplay/M_full_peak_3.37s.jpg
+== C:/Orel claude/creative-work/fire-mage/meteor-v4/film/daylight/gameplay/N_full.mp4
+  FAIL: still for over 0.25 s from 5.10 s (the picture freezes)
+  FAIL: still for over 0.25 s from 5.95 s (the picture freezes)
+  FAIL: still for over 0.25 s from 7.58 s (the picture freezes)
+  FAIL: still for over 0.25 s from 8.33 s (the picture freezes)
+  FAIL: still for over 0.25 s from 10.08 s (the picture freezes)
+  LOOK: C:/Orel claude/creative-work/fire-mage/meteor-v4/film/daylight/gameplay/N_full_motion.png
+PICTURE: FAIL (peak frame 3.08 s)
+  [fire] near-black 1%, white of effect 8%, effect saturation 0.15, coverage 14%, longest white-out 0 frames (reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: nothing left dark: 1% of the peak frame is near-black (limit 30%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: colour lost: the effect's mean saturation is 0.15 (limit 0.2)
+  LOOK: C:/Orel claude/creative-work/fire-mage/meteor-v4/film/daylight/gameplay/N_full_peak_3.08s.jpg

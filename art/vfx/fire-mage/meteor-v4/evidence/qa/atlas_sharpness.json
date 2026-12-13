@@ -1,0 +1,16 @@
+{
+ "4x4_256px": {
+  "sharpness": 7.16,
+  "flicker": 12.88,
+  "flame_share": 0.0256
+ },
+ "8x8_128px": {
+  "sharpness": 7.21,
+  "flicker": 12.52,
+  "flame_share": 0.0258
+ },
+ "window_s": [
+  1.2,
+  1.85
+ ]
+}
