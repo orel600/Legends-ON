@@ -1,0 +1,101 @@
+$ python scripts/tools/qa.py motion /c/Orel claude/scratch/eclipse-descent-2026-12-13/takes/bench/A1/V.mp4 --until 6.5
+MOTION: FAIL
+  FAIL: still for over 0.25 s from 6.13 s (the picture freezes)
+  warn: pop at 0.53 s (change 0.065, neighbours 0.009): a cut, a flash or a snap
+  LOOK: C:/Orel claude/scratch/eclipse-descent-2026-12-13/takes/bench/A1/V_motion.png
+exit=1
+$ python scripts/tools/qa.py picture /c/Orel claude/scratch/eclipse-descent-2026-12-13/takes/bench/A1/V.mp4
+PICTURE: FAIL (peak frame 2.60 s)
+  [fire] near-black 23%, white of effect 72%, effect saturation 0.49, coverage 23%, longest white-out 0 frames (reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: nothing left dark: 23% of the peak frame is near-black (limit 30%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: blown: 72% of the effect is white at the peak (limit 20%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: garish: the effect's mean saturation is 0.49 (limit 0.48; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  LOOK: C:/Orel claude/scratch/eclipse-descent-2026-12-13/takes/bench/A1/V_peak_2.60s.jpg
+exit=1
+$ python scripts/tools/qa.py motion /c/Orel claude/scratch/eclipse-descent-2026-12-13/takes/bench/B1/V.mp4 --until 6.5
+MOTION: PASS
+  LOOK: C:/Orel claude/scratch/eclipse-descent-2026-12-13/takes/bench/B1/V_motion.png
+exit=0
+$ python scripts/tools/qa.py picture /c/Orel claude/scratch/eclipse-descent-2026-12-13/takes/bench/B1/V.mp4
+PICTURE: FAIL (peak frame 2.63 s)
+  [fire] near-black 25%, white of effect 67%, effect saturation 0.48, coverage 18%, longest white-out 0 frames (reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: nothing left dark: 25% of the peak frame is near-black (limit 30%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: blown: 67% of the effect is white at the peak (limit 20%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: garish: the effect's mean saturation is 0.48 (limit 0.48; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  LOOK: C:/Orel claude/scratch/eclipse-descent-2026-12-13/takes/bench/B1/V_peak_2.63s.jpg
+exit=1
+$ python scripts/tools/qa.py motion /c/Orel claude/scratch/eclipse-descent-2026-12-13/takes/bench/B2/V.mp4 --until 6.5
+MOTION: PASS
+  LOOK: C:/Orel claude/scratch/eclipse-descent-2026-12-13/takes/bench/B2/V_motion.png
+exit=0
+$ python scripts/tools/qa.py picture /c/Orel claude/scratch/eclipse-descent-2026-12-13/takes/bench/B2/V.mp4
+PICTURE: FAIL (peak frame 2.63 s)
+  [fire] near-black 22%, white of effect 71%, effect saturation 0.47, coverage 21%, longest white-out 0 frames (reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: nothing left dark: 22% of the peak frame is near-black (limit 30%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: blown: 71% of the effect is white at the peak (limit 20%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  LOOK: C:/Orel claude/scratch/eclipse-descent-2026-12-13/takes/bench/B2/V_peak_2.63s.jpg
+exit=1
+$ python scripts/tools/qa.py motion /c/Orel claude/scratch/eclipse-descent-2026-12-13/takes/bench/B3/V.mp4 --until 6.5
+MOTION: FAIL
+  FAIL: still for over 0.25 s from 0.23 s (the picture freezes)
+  LOOK: C:/Orel claude/scratch/eclipse-descent-2026-12-13/takes/bench/B3/V_motion.png
+exit=1
+$ python scripts/tools/qa.py picture /c/Orel claude/scratch/eclipse-descent-2026-12-13/takes/bench/B3/V.mp4
+PICTURE: FAIL (peak frame 2.62 s)
+  [fire] near-black 20%, white of effect 61%, effect saturation 0.48, coverage 25%, longest white-out 0 frames (reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: nothing left dark: 20% of the peak frame is near-black (limit 30%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: blown: 61% of the effect is white at the peak (limit 20%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  LOOK: C:/Orel claude/scratch/eclipse-descent-2026-12-13/takes/bench/B3/V_peak_2.62s.jpg
+exit=1
+$ python scripts/tools/qa.py motion /c/Orel claude/scratch/eclipse-descent-2026-12-13/takes/bench/B_gameplay/V.mp4 --until 6.5
+MOTION: FAIL
+  FAIL: still for over 0.25 s from 5.82 s (the picture freezes)
+  warn: pop at 0.23 s (change 0.141, neighbours 0.019): a cut, a flash or a snap
+  LOOK: C:/Orel claude/scratch/eclipse-descent-2026-12-13/takes/bench/B_gameplay/V_motion.png
+exit=1
+$ python scripts/tools/qa.py picture /c/Orel claude/scratch/eclipse-descent-2026-12-13/takes/bench/B_gameplay/V.mp4
+PICTURE: FAIL (peak frame 0.42 s)
+  [fire] near-black 40%, white of effect 0%, effect saturation 0.49, coverage 24%, longest white-out 0 frames (reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: garish: the effect's mean saturation is 0.49 (limit 0.48; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  LOOK: C:/Orel claude/scratch/eclipse-descent-2026-12-13/takes/bench/B_gameplay/V_peak_0.42s.jpg
+exit=1
+$ python scripts/tools/qa.py motion /c/Orel claude/scratch/eclipse-descent-2026-12-13/takes/bench/A_gameplay/V.mp4 --until 6.5
+MOTION: FAIL
+  FAIL: still for over 0.25 s from 5.80 s (the picture freezes)
+  LOOK: C:/Orel claude/scratch/eclipse-descent-2026-12-13/takes/bench/A_gameplay/V_motion.png
+exit=1
+$ python scripts/tools/qa.py picture /c/Orel claude/scratch/eclipse-descent-2026-12-13/takes/bench/A_gameplay/V.mp4
+PICTURE: FAIL (peak frame 0.32 s)
+  [fire] near-black 30%, white of effect 68%, effect saturation 0.48, coverage 24%, longest white-out 0 frames (reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: nothing left dark: 30% of the peak frame is near-black (limit 30%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: blown: 68% of the effect is white at the peak (limit 20%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  LOOK: C:/Orel claude/scratch/eclipse-descent-2026-12-13/takes/bench/A_gameplay/V_peak_0.32s.jpg
+exit=1
+$ python scripts/tools/qa.py motion /c/Orel claude/scratch/eclipse-descent-2026-12-13/takes/bench/B_rear/V.mp4 --until 6.5
+MOTION: FAIL
+  FAIL: still for over 0.25 s from 5.75 s (the picture freezes)
+  LOOK: C:/Orel claude/scratch/eclipse-descent-2026-12-13/takes/bench/B_rear/V_motion.png
+exit=1
+$ python scripts/tools/qa.py picture /c/Orel claude/scratch/eclipse-descent-2026-12-13/takes/bench/B_rear/V.mp4
+PICTURE: FAIL (peak frame 0.30 s)
+  [fire] near-black 32%, white of effect 70%, effect saturation 0.47, coverage 20%, longest white-out 0 frames (reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: blown: 70% of the effect is white at the peak (limit 20%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  LOOK: C:/Orel claude/scratch/eclipse-descent-2026-12-13/takes/bench/B_rear/V_peak_0.30s.jpg
+exit=1
+$ python scripts/tools/qa.py motion /c/Orel claude/scratch/eclipse-descent-2026-12-13/takes/bench/B_elevated/V.mp4 --until 6.5
+MOTION: FAIL
+  FAIL: still for over 0.25 s from 3.15 s (the picture freezes)
+  FAIL: still for over 0.25 s from 5.72 s (the picture freezes)
+  LOOK: C:/Orel claude/scratch/eclipse-descent-2026-12-13/takes/bench/B_elevated/V_motion.png
+exit=1
+$ python scripts/tools/qa.py picture /c/Orel claude/scratch/eclipse-descent-2026-12-13/takes/bench/B_elevated/V.mp4
+PICTURE: FAIL (peak frame 2.28 s)
+  [fire] near-black 75%, white of effect 62%, effect saturation 0.48, coverage 14%, longest white-out 0 frames (reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: blown: 62% of the effect is white at the peak (limit 20%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  LOOK: C:/Orel claude/scratch/eclipse-descent-2026-12-13/takes/bench/B_elevated/V_peak_2.28s.jpg
+exit=1
+$ python scripts/tools/qa.py compare /c/Orel claude/scratch/eclipse-descent-2026-12-13/takes/bench/A1/V.mp4 /c/Orel claude/scratch/eclipse-descent-2026-12-13/takes/bench/B1/V.mp4 --align peak --times=-0.9,-0.6,-0.4,-0.25,-0.12,-0.05,0,0.1,0.3,0.6,1.5,3.0 --out /c/Orel claude/outbox/eclipse-descent/sheets/bench_qa_compare_A1_vs_B1_peak.jpg
+peaks: A 2.60 s, B 2.63 s
+Wrote C:/Orel claude/outbox/eclipse-descent/sheets/bench_qa_compare_A1_vs_B1_peak.jpg: answer 'A or B, and the two differences that decide it'. Swap the sides and ask again if close.
+exit=0
+done

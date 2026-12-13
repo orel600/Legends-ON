@@ -1,0 +1,1 @@
+LIGHTING (checked via Studio MCP before filming, see SOURCE.md/summary; scripted dump returned nil due to print-vs-return) ClockTime=14.5 | Brightness=3 | ExposureCompensation=0 | Ambient/OutdoorAmbient=0.2745 | GlobalShadows=true | Sky, SunRays, Atmosphere, Bloom, DepthOfField | no ColorCorrection

@@ -1,0 +1,72 @@
+== hero
+MOTION: PASS
+PICTURE: FAIL (peak frame 1.97 s)
+  [fire] near-black 30%, white of effect 36%, effect saturation 0.68, coverage 26%, longest white-out 0 frames 
+  FAIL: nothing left dark: 30% of the peak frame is near-black (limit 30%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: blown: 36% of the effect is white at the peak (limit 20%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: garish: the effect's mean saturation is 0.68 (limit 0.48; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+== gameplay
+MOTION: FAIL
+  FAIL: still for over 0.25 s from 0.00 s (the picture freezes)
+  FAIL: still for over 0.25 s from 3.08 s (the picture freezes)
+  FAIL: still for over 0.25 s from 4.38 s (the picture freezes)
+  FAIL: still for over 0.25 s from 5.28 s (the picture freezes)
+  FAIL: still for over 0.25 s from 6.15 s (the picture freezes)
+PICTURE: FAIL (peak frame 1.97 s)
+  [fire] near-black 20%, white of effect 35%, effect saturation 0.68, coverage 28%, longest white-out 0 frames 
+  FAIL: nothing left dark: 20% of the peak frame is near-black (limit 30%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: blown: 35% of the effect is white at the peak (limit 20%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: garish: the effect's mean saturation is 0.68 (limit 0.48; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+== side
+MOTION: FAIL
+  FAIL: still for over 0.25 s from 2.73 s (the picture freezes)
+  FAIL: still for over 0.25 s from 3.38 s (the picture freezes)
+  FAIL: still for over 0.25 s from 3.75 s (the picture freezes)
+  FAIL: still for over 0.25 s from 4.17 s (the picture freezes)
+  FAIL: still for over 0.25 s from 4.77 s (the picture freezes)
+  FAIL: still for over 0.25 s from 5.77 s (the picture freezes)
+PICTURE: FAIL (peak frame 1.48 s)
+  [fire] near-black 30%, white of effect 20%, effect saturation 0.56, coverage 28%, longest white-out 0 frames 
+  FAIL: blown: 20% of the effect is white at the peak (limit 20%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: garish: the effect's mean saturation is 0.56 (limit 0.48; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+== rear
+MOTION: FAIL
+  FAIL: still for over 0.25 s from 0.00 s (the picture freezes)
+  FAIL: still for over 0.25 s from 0.40 s (the picture freezes)
+  FAIL: still for over 0.25 s from 2.95 s (the picture freezes)
+  FAIL: still for over 0.25 s from 4.25 s (the picture freezes)
+  FAIL: still for over 0.25 s from 4.58 s (the picture freezes)
+PICTURE: FAIL (peak frame 1.95 s)
+  [fire] near-black 22%, white of effect 33%, effect saturation 0.74, coverage 22%, longest white-out 0 frames 
+  FAIL: nothing left dark: 22% of the peak frame is near-black (limit 30%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: blown: 33% of the effect is white at the peak (limit 20%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: garish: the effect's mean saturation is 0.74 (limit 0.48; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+== elevated
+MOTION: FAIL
+  FAIL: still for over 0.25 s from 1.12 s (the picture freezes)
+  FAIL: still for over 0.25 s from 2.37 s (the picture freezes)
+  FAIL: still for over 0.25 s from 4.17 s (the picture freezes)
+PICTURE: FAIL (peak frame 0.32 s)
+  [fire] near-black 39%, white of effect 16%, effect saturation 0.74, coverage 14%, longest white-out 0 frames 
+  FAIL: garish: the effect's mean saturation is 0.74 (limit 0.48; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+== A_hero
+MOTION: FAIL
+  FAIL: still for over 0.25 s from 1.23 s (the picture freezes)
+  FAIL: still for over 0.25 s from 6.10 s (the picture freezes)
+PICTURE: FAIL (peak frame 1.98 s)
+  [fire] near-black 30%, white of effect 42%, effect saturation 0.68, coverage 27%, longest white-out 0 frames 
+  FAIL: nothing left dark: 30% of the peak frame is near-black (limit 30%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: blown: 42% of the effect is white at the peak (limit 20%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: garish: the effect's mean saturation is 0.68 (limit 0.48; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+== A_gameplay
+MOTION: FAIL
+  FAIL: still for over 0.25 s from 0.00 s (the picture freezes)
+  FAIL: still for over 0.25 s from 0.43 s (the picture freezes)
+  FAIL: still for over 0.25 s from 3.03 s (the picture freezes)
+  FAIL: still for over 0.25 s from 5.57 s (the picture freezes)
+  FAIL: still for over 0.25 s from 5.85 s (the picture freezes)
+PICTURE: FAIL (peak frame 1.97 s)
+  [fire] near-black 21%, white of effect 32%, effect saturation 0.68, coverage 27%, longest white-out 0 frames 
+  FAIL: nothing left dark: 21% of the peak frame is near-black (limit 30%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: blown: 32% of the effect is white at the peak (limit 20%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: garish: the effect's mean saturation is 0.68 (limit 0.48; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)

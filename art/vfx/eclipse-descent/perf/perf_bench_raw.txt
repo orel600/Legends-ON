@@ -1,0 +1,16 @@
+  enabled=false frames=391 avgMs=16.67 maxMs=18.63 layerEmitters=0 layerBeams=0 layerLights=0 layerCrackles=0 layerBursts=0 layerParts=0 layerPeakLiveEst=0@0.00s fxChildrenPeak=23
+  enabled=false frames=391 avgMs=16.67 maxMs=19.10 layerEmitters=0 layerBeams=0 layerLights=0 layerCrackles=0 layerBursts=0 layerParts=0 layerPeakLiveEst=0@0.00s fxChildrenPeak=23
+  enabled=false frames=391 avgMs=16.67 maxMs=18.40 layerEmitters=0 layerBeams=0 layerLights=0 layerCrackles=0 layerBursts=0 layerParts=0 layerPeakLiveEst=0@0.00s fxChildrenPeak=23
+  enabled=false frames=390 avgMs=16.67 maxMs=18.41 layerEmitters=0 layerBeams=0 layerLights=0 layerCrackles=0 layerBursts=0 layerParts=0 layerPeakLiveEst=0@0.00s fxChildrenPeak=23
+  enabled=false frames=390 avgMs=16.67 maxMs=18.41 layerEmitters=0 layerBeams=0 layerLights=0 layerCrackles=0 layerBursts=0 layerParts=0 layerPeakLiveEst=0@0.00s fxChildrenPeak=23
+  enabled=false frames=390 avgMs=16.67 maxMs=18.41 layerEmitters=0 layerBeams=0 layerLights=0 layerCrackles=0 layerBursts=0 layerParts=0 layerPeakLiveEst=0@0.00s fxChildrenPeak=23
+  enabled=false frames=390 avgMs=16.67 maxMs=18.41 layerEmitters=0 layerBeams=0 layerLights=0 layerCrackles=0 layerBursts=0 layerParts=0 layerPeakLiveEst=0@0.00s fxChildrenPeak=23
+  enabled=true frames=391 avgMs=16.66 maxMs=28.93 layerEmitters=18 layerBeams=10 layerLights=5 layerCrackles=46 layerBursts=13 layerParts=15 layerPeakLiveEst=23@2.08s fxChildrenPeak=46
+  enabled=true frames=391 avgMs=16.66 maxMs=18.38 layerEmitters=18 layerBeams=10 layerLights=5 layerCrackles=50 layerBursts=13 layerParts=15 layerPeakLiveEst=23@1.93s fxChildrenPeak=41
+  enabled=true frames=390 avgMs=16.67 maxMs=19.05 layerEmitters=18 layerBeams=10 layerLights=5 layerCrackles=50 layerBursts=13 layerParts=15 layerPeakLiveEst=23@1.94s fxChildrenPeak=40
+  enabled=true frames=391 avgMs=16.66 maxMs=18.94 layerEmitters=18 layerBeams=10 layerLights=5 layerCrackles=52 layerBursts=13 layerParts=15 layerPeakLiveEst=23@1.95s fxChildrenPeak=41
+  enabled=false frames=391 avgMs=16.67 maxMs=18.67 layerEmitters=0 layerBeams=0 layerLights=0 layerCrackles=0 layerBursts=0 layerParts=0 layerPeakLiveEst=0@0.00s fxChildrenPeak=23
+  enabled=true frames=391 avgMs=16.66 maxMs=19.04 layerEmitters=18 layerBeams=10 layerLights=5 layerCrackles=52 layerBursts=13 layerParts=15 layerPeakLiveEst=23@1.95s fxChildrenPeak=42
+  enabled=false frames=390 avgMs=16.66 maxMs=18.80 layerEmitters=0 layerBeams=0 layerLights=0 layerCrackles=0 layerBursts=0 layerParts=0 layerPeakLiveEst=0@0.00s fxChildrenPeak=23
+  enabled=true frames=391 avgMs=16.67 maxMs=19.04 layerEmitters=18 layerBeams=10 layerLights=5 layerCrackles=50 layerBursts=13 layerParts=15 layerPeakLiveEst=23@1.95s fxChildrenPeak=40
+  enabled=false frames=390 avgMs=16.67 maxMs=18.41 layerEmitters=0 layerBeams=0 layerLights=0 layerCrackles=0 layerBursts=0 layerParts=0 layerPeakLiveEst=0@0.00s fxChildrenPeak=23

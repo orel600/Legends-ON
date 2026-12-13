@@ -1,0 +1,1 @@
+LIGHTING ClockTime=14.5 | Brightness=3 | ExposureCompensation=0 | Ambient=0.27451, 0.27451, 0.27451 | OutdoorAmbient=0.27451, 0.27451, 0.27451 | GlobalShadows=true | EnvironmentDiffuseScale=1 | EnvironmentSpecularScale=1 | Sky:Sky | SunRaysEffect:SunRays | Atmosphere:Atmosphere | BloomEffect:Bloom | DepthOfFieldEffect:DepthOfField

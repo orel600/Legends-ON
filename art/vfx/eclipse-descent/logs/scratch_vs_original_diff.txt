@@ -1,0 +1,8 @@
+Only in '/c/Orel claude/scratch/vfx-baseline-2026-12-13/vfx-designer/scripts/luau': SpriteDataLibDescent.luau
+Only in '/c/Orel claude/scratch/vfx-baseline-2026-12-13/vfx-designer/scripts/luau': SpriteDataLibDescent1.luau
+Only in '/c/Orel claude/scratch/vfx-baseline-2026-12-13/vfx-designer/scripts/luau': SpriteDataLibDescent2.luau
+Only in '/c/Orel claude/scratch/vfx-baseline-2026-12-13/vfx-designer/scripts/luau': SpriteDataLibDescent3.luau
+Only in '/c/Orel claude/scratch/vfx-baseline-2026-12-13/vfx-designer/scripts/luau': SpriteDataLibDescent4.luau
+Only in '/c/Orel claude/scratch/vfx-baseline-2026-12-13/vfx-designer/scripts/tools': viewport.json
+Only in '/c/Orel claude/scratch/vfx-baseline-2026-12-13/vfx-designer/scripts/tools': viewport_Place2.json
+Only in '/c/Orel claude/scratch/vfx-baseline-2026-12-13/vfx-designer/scripts/tools': viewport_VfxNativeBaseline.json

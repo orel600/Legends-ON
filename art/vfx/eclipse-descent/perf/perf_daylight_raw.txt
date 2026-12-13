@@ -1,0 +1,12 @@
+enabled=false frames=391 avgMs=16.67 maxMs=18.76 layerEmitters=0 layerBeams=0 layerLights=0 layerCrackles=0 layerBursts=0 layerParts=0 layerPeakLiveEst=0@0.00s fxChildrenPeak=23
+enabled=false frames=390 avgMs=16.67 maxMs=18.83 layerEmitters=0 layerBeams=0 layerLights=0 layerCrackles=0 layerBursts=0 layerParts=0 layerPeakLiveEst=0@0.00s fxChildrenPeak=23
+enabled=false frames=391 avgMs=16.67 maxMs=18.58 layerEmitters=0 layerBeams=0 layerLights=0 layerCrackles=0 layerBursts=0 layerParts=0 layerPeakLiveEst=0@0.00s fxChildrenPeak=23
+enabled=true frames=391 avgMs=16.66 maxMs=28.97 layerEmitters=18 layerBeams=10 layerLights=5 layerCrackles=50 layerBursts=13 layerParts=15 layerPeakLiveEst=23@2.06s fxChildrenPeak=45
+enabled=true frames=390 avgMs=16.67 maxMs=18.26 layerEmitters=18 layerBeams=10 layerLights=5 layerCrackles=52 layerBursts=13 layerParts=15 layerPeakLiveEst=23@1.93s fxChildrenPeak=39
+enabled=true frames=391 avgMs=16.67 maxMs=18.96 layerEmitters=18 layerBeams=10 layerLights=5 layerCrackles=50 layerBursts=13 layerParts=15 layerPeakLiveEst=23@1.93s fxChildrenPeak=40
+enabled=true frames=391 avgMs=16.67 maxMs=18.73 layerEmitters=18 layerBeams=10 layerLights=5 layerCrackles=50 layerBursts=13 layerParts=15 layerPeakLiveEst=23@1.94s fxChildrenPeak=39
+enabled=false frames=391 avgMs=16.66 maxMs=18.96 layerEmitters=0 layerBeams=0 layerLights=0 layerCrackles=0 layerBursts=0 layerParts=0 layerPeakLiveEst=0@0.00s fxChildrenPeak=23
+enabled=true frames=390 avgMs=16.66 maxMs=18.96 layerEmitters=18 layerBeams=10 layerLights=5 layerCrackles=52 layerBursts=13 layerParts=15 layerPeakLiveEst=23@1.95s fxChildrenPeak=39
+enabled=false frames=391 avgMs=16.67 maxMs=18.54 layerEmitters=0 layerBeams=0 layerLights=0 layerCrackles=0 layerBursts=0 layerParts=0 layerPeakLiveEst=0@0.00s fxChildrenPeak=23
+enabled=true frames=390 avgMs=16.67 maxMs=18.47 layerEmitters=18 layerBeams=10 layerLights=5 layerCrackles=50 layerBursts=13 layerParts=15 layerPeakLiveEst=23@1.94s fxChildrenPeak=41
+enabled=false frames=391 avgMs=16.66 maxMs=18.69 layerEmitters=0 layerBeams=0 layerLights=0 layerCrackles=0 layerBursts=0 layerParts=0 layerPeakLiveEst=0@0.00s fxChildrenPeak=23
