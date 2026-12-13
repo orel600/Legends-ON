@@ -592,7 +592,7 @@ local WaveConfig = {
 			LeashRange = LEASH,
 			AttackRange = 5.5,
 			AttackWindup = MELEE_WINDUP,
-			ArmorPercent = 0.85,
+			ArmorPercent = 0.7, -- 8.12: was 0.85, same fix as Rimeclaw/W6 (balance-notes judgment call 2)
 			ArmorBreaksOnCharged = true,
 			Charge = { -- 16 x 0.7 x 2.6 = ~29 studs/s: 24 studs in ~0.8 s after a 1 s tell
 				TelegraphSeconds = 1.0,
@@ -1587,7 +1587,6 @@ local WaveConfig = {
 			MinPlayers = 2, -- Orel 20.11 (stage-access-rule.md); "friends only vs anyone" still open
 			PadPosition = Vector3.new(26, 0.5, 30),
 			PadColor = Color3.fromRGB(200, 90, 30),
-			ComingSoon = true, -- Nir 5.12: until Orel's stage 2 monster models arrive
 		},
 		{
 			Name = "Stage 3",
@@ -1596,7 +1595,6 @@ local WaveConfig = {
 			MinPlayers = 2, -- open question 1 (recommended: same as stage 2)
 			PadPosition = Vector3.new(40, 0.5, 30),
 			PadColor = Color3.fromRGB(200, 40, 40),
-			ComingSoon = true, -- Nir 5.12: until Orel's stage 3 monster models arrive
 		},
 	} :: { Stage },
 
