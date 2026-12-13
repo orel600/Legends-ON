@@ -1,0 +1,52 @@
+{'n': 150, 't': 2.5, 'lum': 0.085, 'chroma': 0.309, 'ink': False}
+{'n': 151, 't': 2.517, 'lum': 0.087, 'chroma': 0.315, 'ink': False}
+{'n': 152, 't': 2.533, 'lum': 0.088, 'chroma': 0.325, 'ink': False}
+{'n': 153, 't': 2.55, 'lum': 0.088, 'chroma': 0.325, 'ink': False}
+{'n': 154, 't': 2.567, 'lum': 0.119, 'chroma': 0.082, 'ink': True}
+{'n': 155, 't': 2.583, 'lum': 0.263, 'chroma': 0.051, 'ink': True}
+{'n': 156, 't': 2.6, 'lum': 0.353, 'chroma': 0.073, 'ink': True}
+{'n': 157, 't': 2.617, 'lum': 0.181, 'chroma': 0.37, 'ink': False}
+{'n': 158, 't': 2.633, 'lum': 0.171, 'chroma': 0.376, 'ink': False}
+{'n': 159, 't': 2.65, 'lum': 0.159, 'chroma': 0.371, 'ink': False}
+{'n': 160, 't': 2.667, 'lum': 0.147, 'chroma': 0.362, 'ink': False}
+{'n': 161, 't': 2.683, 'lum': 0.147, 'chroma': 0.362, 'ink': False}
+{"take": "takes/bench/A/V.mp4", "contact_frame": 154, "contact_t": 2.567, "ink_run": [2.567, 2.583, 2.6], "ink_count": 3, "first_colour_t": 2.617, "qa_at_last_ink": 2.6083, "qa_at_first_colour": 2.625}
+{'n': 151, 't': 2.517, 'lum': 0.067, 'chroma': 0.151, 'ink': False}
+{'n': 152, 't': 2.533, 'lum': 0.067, 'chroma': 0.151, 'ink': False}
+{'n': 153, 't': 2.55, 'lum': 0.067, 'chroma': 0.151, 'ink': False}
+{'n': 154, 't': 2.567, 'lum': 0.067, 'chroma': 0.151, 'ink': False}
+{'n': 155, 't': 2.583, 'lum': 0.132, 'chroma': 0.064, 'ink': True}
+{'n': 156, 't': 2.6, 'lum': 0.22, 'chroma': 0.054, 'ink': True}
+{'n': 157, 't': 2.617, 'lum': 0.243, 'chroma': 0.05, 'ink': True}
+{'n': 158, 't': 2.633, 'lum': 0.341, 'chroma': 0.071, 'ink': True}
+{'n': 159, 't': 2.65, 'lum': 0.224, 'chroma': 0.343, 'ink': False}
+{'n': 160, 't': 2.667, 'lum': 0.182, 'chroma': 0.369, 'ink': False}
+{'n': 161, 't': 2.683, 'lum': 0.169, 'chroma': 0.364, 'ink': False}
+{'n': 162, 't': 2.7, 'lum': 0.156, 'chroma': 0.362, 'ink': False}
+{"take": "takes/bench/B/B.mp4", "contact_frame": 155, "contact_t": 2.583, "ink_run": [2.583, 2.6, 2.617, 2.633], "ink_count": 4, "first_colour_t": 2.65, "qa_at_last_ink": 2.6417, "qa_at_first_colour": 2.6583}
+{'n': 149, 't': 2.483, 'lum': 0.084, 'chroma': 0.303, 'ink': False}
+{'n': 150, 't': 2.5, 'lum': 0.088, 'chroma': 0.318, 'ink': False}
+{'n': 151, 't': 2.517, 'lum': 0.09, 'chroma': 0.328, 'ink': False}
+{'n': 152, 't': 2.533, 'lum': 0.091, 'chroma': 0.336, 'ink': False}
+{'n': 153, 't': 2.55, 'lum': 0.121, 'chroma': 0.081, 'ink': True}
+{'n': 154, 't': 2.567, 'lum': 0.222, 'chroma': 0.052, 'ink': True}
+{'n': 155, 't': 2.583, 'lum': 0.292, 'chroma': 0.061, 'ink': True}
+{'n': 156, 't': 2.6, 'lum': 0.229, 'chroma': 0.334, 'ink': False}
+{'n': 157, 't': 2.617, 'lum': 0.232, 'chroma': 0.354, 'ink': False}
+{'n': 158, 't': 2.633, 'lum': 0.189, 'chroma': 0.372, 'ink': False}
+{'n': 159, 't': 2.65, 'lum': 0.181, 'chroma': 0.367, 'ink': False}
+{'n': 160, 't': 2.667, 'lum': 0.167, 'chroma': 0.358, 'ink': False}
+{"take": "takes/bench_take1_renderstepped/A/V.mp4", "contact_frame": 153, "contact_t": 2.55, "ink_run": [2.55, 2.567, 2.583], "ink_count": 3, "first_colour_t": 2.6, "qa_at_last_ink": 2.5917, "qa_at_first_colour": 2.6083}
+{'n': 153, 't': 2.55, 'lum': 0.067, 'chroma': 0.151, 'ink': False}
+{'n': 154, 't': 2.567, 'lum': 0.067, 'chroma': 0.151, 'ink': False}
+{'n': 155, 't': 2.583, 'lum': 0.067, 'chroma': 0.151, 'ink': False}
+{'n': 156, 't': 2.6, 'lum': 0.067, 'chroma': 0.151, 'ink': False}
+{'n': 157, 't': 2.617, 'lum': 0.133, 'chroma': 0.063, 'ink': True}
+{'n': 158, 't': 2.633, 'lum': 0.21, 'chroma': 0.05, 'ink': True}
+{'n': 159, 't': 2.65, 'lum': 0.252, 'chroma': 0.05, 'ink': True}
+{'n': 160, 't': 2.667, 'lum': 0.368, 'chroma': 0.072, 'ink': True}
+{'n': 161, 't': 2.683, 'lum': 0.247, 'chroma': 0.356, 'ink': False}
+{'n': 162, 't': 2.7, 'lum': 0.188, 'chroma': 0.368, 'ink': False}
+{'n': 163, 't': 2.717, 'lum': 0.169, 'chroma': 0.361, 'ink': False}
+{'n': 164, 't': 2.733, 'lum': 0.153, 'chroma': 0.35, 'ink': False}
+{"take": "takes/bench_take1_renderstepped/B/B.mp4", "contact_frame": 157, "contact_t": 2.617, "ink_run": [2.617, 2.633, 2.65, 2.667], "ink_count": 4, "first_colour_t": 2.683, "qa_at_last_ink": 2.675, "qa_at_first_colour": 2.6917}

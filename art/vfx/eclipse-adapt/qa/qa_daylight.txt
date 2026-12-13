@@ -1,0 +1,71 @@
+{"take": "../takes/daylight/A/V.mp4", "contact_frame": 133, "contact_t": 2.217, "ink_run": [], "ink_count": 0, "first_colour_t": null, "qa_at_last_ink": null, "qa_at_first_colour": null}
+{"take": "../takes/daylight/B/B.mp4", "contact_frame": 15, "contact_t": 0.25, "ink_run": [], "ink_count": 0, "first_colour_t": null, "qa_at_last_ink": null, "qa_at_first_colour": null}
+$ python scripts/tools/qa.py motion ../takes/daylight/A/V.mp4 --until 6.5
+MOTION: PASS
+  LOOK: ../takes/daylight/A/V_motion.png
+exit=0
+$ python scripts/tools/qa.py motion ../takes/daylight/B/B.mp4 --until 6.5
+MOTION: FAIL
+  FAIL: still for over 0.25 s from 5.30 s (the picture freezes)
+  LOOK: ../takes/daylight/B/B_motion.png
+exit=1
+$ python scripts/tools/qa.py picture ../takes/daylight/A/V.mp4
+PICTURE: FAIL (peak frame 2.25 s)
+  [fire] near-black 0%, white of effect 23%, effect saturation 0.48, coverage 75%, longest white-out 0 frames (reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: nothing left dark: 0% of the peak frame is near-black (limit 30%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: blown: 23% of the effect is white at the peak (limit 20%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: fills the frame: the effect covers 75% (limit 60%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  LOOK: ../takes/daylight/A/V_peak_2.25s.jpg
+exit=1
+$ python scripts/tools/qa.py picture ../takes/daylight/B/B.mp4
+PICTURE: FAIL (peak frame 0.28 s)
+  [fire] near-black 1%, white of effect 26%, effect saturation 0.47, coverage 78%, longest white-out 0 frames (reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: nothing left dark: 1% of the peak frame is near-black (limit 30%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: blown: 26% of the effect is white at the peak (limit 20%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: fills the frame: the effect covers 78% (limit 60%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  LOOK: ../takes/daylight/B/B_peak_0.28s.jpg
+exit=1
+$ python scripts/tools/qa.py picture ../takes/daylight/A/V.mp4 --hue 0,75
+PICTURE: FAIL (peak frame 2.30 s)
+  [fire] near-black 3%, white of effect 10%, effect saturation 0.40, coverage 33%, longest white-out 0 frames (reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: nothing left dark: 3% of the peak frame is near-black (limit 30%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  LOOK: ../takes/daylight/A/V_peak_2.30s.jpg
+exit=1
+$ python scripts/tools/qa.py picture ../takes/daylight/B/B.mp4 --hue 0,75
+PICTURE: FAIL (peak frame 0.30 s)
+  [fire] near-black 2%, white of effect 48%, effect saturation 0.29, coverage 37%, longest white-out 0 frames (reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: nothing left dark: 2% of the peak frame is near-black (limit 30%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: blown: 48% of the effect is white at the peak (limit 20%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  LOOK: ../takes/daylight/B/B_peak_0.30s.jpg
+exit=1
+$ python scripts/tools/qa.py compare ../takes/daylight/A/V.mp4 ../takes/daylight/B/B.mp4 --align peak --times=-0.1,-0.05,0,0.05,0.1,0.2,0.3,0.45,0.6,1.0,1.6,2.5,3.5 --out ../takes/daylight/compare_A_vs_B_peak.jpg
+peaks: A 2.37 s, B 0.40 s
+Wrote ../takes/daylight/compare_A_vs_B_peak.jpg: answer 'A or B, and the two differences that decide it'. Swap the sides and ask again if close.
+exit=0
+# matched frames: daylight contact = A clip frame 134 (full 218), B clip frame 15 (full 218); +3 f and +8 f
+$ python scripts/tools/qa.py picture ../takes/daylight/A/V.mp4 --hue 0,75 --at 2.2917
+PICTURE: FAIL (peak frame 2.28 s)
+  [fire] near-black 3%, white of effect 33%, effect saturation 0.40, coverage 32%, longest white-out 0 frames (reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: nothing left dark: 3% of the peak frame is near-black (limit 30%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: blown: 33% of the effect is white at the peak (limit 20%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  LOOK: ../takes/daylight/A/V_peak_2.28s.jpg
+exit=1
+$ python scripts/tools/qa.py picture ../takes/daylight/B/B.mp4 --hue 0,75 --at 0.3083
+PICTURE: FAIL (peak frame 0.30 s)
+  [fire] near-black 2%, white of effect 48%, effect saturation 0.29, coverage 37%, longest white-out 0 frames (reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: nothing left dark: 2% of the peak frame is near-black (limit 30%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: blown: 48% of the effect is white at the peak (limit 20%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  LOOK: ../takes/daylight/B/B_peak_0.30s.jpg
+exit=1
+$ python scripts/tools/qa.py picture ../takes/daylight/A/V.mp4 --hue 0,75 --at 2.375
+PICTURE: FAIL (peak frame 2.37 s)
+  [fire] near-black 0%, white of effect 1%, effect saturation 0.40, coverage 21%, longest white-out 0 frames (reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: nothing left dark: 0% of the peak frame is near-black (limit 30%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  LOOK: ../takes/daylight/A/V_peak_2.37s.jpg
+exit=1
+$ python scripts/tools/qa.py picture ../takes/daylight/B/B.mp4 --hue 0,75 --at 0.3917
+PICTURE: FAIL (peak frame 0.38 s)
+  [fire] near-black 0%, white of effect 2%, effect saturation 0.29, coverage 20%, longest white-out 0 frames (reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: nothing left dark: 0% of the peak frame is near-black (limit 30%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  LOOK: ../takes/daylight/B/B_peak_0.38s.jpg
+exit=1

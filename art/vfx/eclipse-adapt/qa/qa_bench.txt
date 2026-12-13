@@ -1,0 +1,63 @@
+$ python scripts/tools/qa.py motion ../takes/bench/A/V.mp4 --until 6.5
+MOTION: WARN
+  warn: pop at 0.57 s (change 0.075, neighbours 0.003): a cut, a flash or a snap
+  LOOK: ../takes/bench/A/V_motion.png
+exit=0
+$ python scripts/tools/qa.py motion ../takes/bench/B/B.mp4 --until 6.5
+MOTION: FAIL
+  FAIL: still for over 0.25 s from 0.25 s (the picture freezes)
+  FAIL: still for over 0.25 s from 2.05 s (the picture freezes)
+  warn: 34 repeated frames (9%): the recording dropped frames, not the move
+  LOOK: ../takes/bench/B/B_motion.png
+exit=1
+$ python scripts/tools/qa.py picture ../takes/bench/A/V.mp4
+PICTURE: FAIL (peak frame 2.60 s)
+  [fire] near-black 19%, white of effect 62%, effect saturation 0.50, coverage 25%, longest white-out 0 frames (reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: nothing left dark: 19% of the peak frame is near-black (limit 30%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: blown: 62% of the effect is white at the peak (limit 20%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: garish: the effect's mean saturation is 0.50 (limit 0.48; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  LOOK: ../takes/bench/A/V_peak_2.60s.jpg
+exit=1
+$ python scripts/tools/qa.py picture ../takes/bench/B/B.mp4
+PICTURE: FAIL (peak frame 2.63 s)
+  [fire] near-black 22%, white of effect 60%, effect saturation 0.40, coverage 24%, longest white-out 0 frames (reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: nothing left dark: 22% of the peak frame is near-black (limit 30%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: blown: 60% of the effect is white at the peak (limit 20%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  LOOK: ../takes/bench/B/B_peak_2.63s.jpg
+exit=1
+$ python scripts/tools/qa.py picture ../takes/bench/A/V.mp4 --at 2.6083
+PICTURE: FAIL (peak frame 2.60 s)
+  [fire] near-black 19%, white of effect 62%, effect saturation 0.50, coverage 25%, longest white-out 0 frames (reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: nothing left dark: 19% of the peak frame is near-black (limit 30%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: blown: 62% of the effect is white at the peak (limit 20%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: garish: the effect's mean saturation is 0.50 (limit 0.48; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  LOOK: ../takes/bench/A/V_peak_2.60s.jpg
+exit=1
+$ python scripts/tools/qa.py picture ../takes/bench/B/B.mp4 --at 2.625
+PICTURE: FAIL (peak frame 2.62 s)
+  [fire] near-black 33%, white of effect 81%, effect saturation 0.40, coverage 14%, longest white-out 0 frames (reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: blown: 81% of the effect is white at the peak (limit 20%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  LOOK: ../takes/bench/B/B_peak_2.62s.jpg
+exit=1
+$ python scripts/tools/qa.py picture ../takes/bench/B/B.mp4 --at 2.6417
+PICTURE: FAIL (peak frame 2.63 s)
+  [fire] near-black 22%, white of effect 60%, effect saturation 0.40, coverage 24%, longest white-out 0 frames (reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: nothing left dark: 22% of the peak frame is near-black (limit 30%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: blown: 60% of the effect is white at the peak (limit 20%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  LOOK: ../takes/bench/B/B_peak_2.63s.jpg
+exit=1
+$ python scripts/tools/qa.py picture ../takes/bench/A/V.mp4 --at 2.625
+PICTURE: FAIL (peak frame 2.62 s)
+  [fire] near-black 69%, white of effect 0%, effect saturation 0.50, coverage 12%, longest white-out 0 frames (reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: garish: the effect's mean saturation is 0.50 (limit 0.48; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  LOOK: ../takes/bench/A/V_peak_2.62s.jpg
+exit=1
+$ python scripts/tools/qa.py picture ../takes/bench/B/B.mp4 --at 2.6583
+PICTURE: PASS (peak frame 2.65 s)
+  [fire] near-black 66%, white of effect 0%, effect saturation 0.40, coverage 16%, longest white-out 0 frames (reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  LOOK: ../takes/bench/B/B_peak_2.65s.jpg
+exit=0
+$ python scripts/tools/qa.py compare ../takes/bench/A/V.mp4 ../takes/bench/B/B.mp4 --align peak --times=-0.1,-0.05,0,0.05,0.1,0.2,0.3,0.45,0.6,1.0,1.6,2.5,3.5 --out ../takes/bench/compare_A_vs_B_peak.jpg
+peaks: A 2.60 s, B 2.63 s
+Wrote ../takes/bench/compare_A_vs_B_peak.jpg: answer 'A or B, and the two differences that decide it'. Swap the sides and ask again if close.
+exit=0

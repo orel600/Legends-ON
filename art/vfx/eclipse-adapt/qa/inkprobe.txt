@@ -1,0 +1,1 @@
+inkprobe (Play, no filming, 3 cues each): V ink 64.6 ms 4 renders | B 66.1 ms 4 | V 50.2 ms 3 | B 65.8 ms 4 | V 66.7 ms 4 | B 67.1 ms 4

@@ -1,0 +1,58 @@
+$ python scripts/tools/qa.py motion ../takes/bench/A/V.mp4 --until 6.5
+MOTION: FAIL
+  FAIL: still for over 0.25 s from 0.22 s (the picture freezes)
+  FAIL: still for over 0.25 s from 6.23 s (the picture freezes)
+  warn: pop at 0.55 s (change 0.072, neighbours 0.010): a cut, a flash or a snap
+  LOOK: ../takes/bench/A/V_motion.png
+exit=1
+$ python scripts/tools/qa.py motion ../takes/bench/B/B.mp4 --until 6.5
+MOTION: FAIL
+  FAIL: still for over 0.25 s from 0.25 s (the picture freezes)
+  FAIL: still for over 0.25 s from 2.07 s (the picture freezes)
+  warn: 44 repeated frames (11%): the recording dropped frames, not the move
+  LOOK: ../takes/bench/B/B_motion.png
+exit=1
+$ python scripts/tools/qa.py picture ../takes/bench/A/V.mp4
+PICTURE: FAIL (peak frame 2.62 s)
+  [fire] near-black 63%, white of effect 0%, effect saturation 0.49, coverage 18%, longest white-out 0 frames (reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: garish: the effect's mean saturation is 0.49 (limit 0.48; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  LOOK: ../takes/bench/A/V_peak_2.62s.jpg
+exit=1
+$ python scripts/tools/qa.py picture ../takes/bench/B/B.mp4
+PICTURE: FAIL (peak frame 2.67 s)
+  [fire] near-black 19%, white of effect 62%, effect saturation 0.45, coverage 27%, longest white-out 0 frames (reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: nothing left dark: 19% of the peak frame is near-black (limit 30%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: blown: 62% of the effect is white at the peak (limit 20%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  LOOK: ../takes/bench/B/B_peak_2.67s.jpg
+exit=1
+$ python scripts/tools/qa.py picture ../takes/bench/A/V.mp4 --at 2.5917
+PICTURE: FAIL (peak frame 2.58 s)
+  [fire] near-black 23%, white of effect 71%, effect saturation 0.49, coverage 17%, longest white-out 0 frames (reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: nothing left dark: 23% of the peak frame is near-black (limit 30%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: blown: 71% of the effect is white at the peak (limit 20%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: garish: the effect's mean saturation is 0.49 (limit 0.48; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  LOOK: ../takes/bench/A/V_peak_2.58s.jpg
+exit=1
+$ python scripts/tools/qa.py picture ../takes/bench/B/B.mp4 --at 2.6583
+PICTURE: FAIL (peak frame 2.65 s)
+  [fire] near-black 32%, white of effect 82%, effect saturation 0.45, coverage 15%, longest white-out 0 frames (reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: blown: 82% of the effect is white at the peak (limit 20%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  LOOK: ../takes/bench/B/B_peak_2.65s.jpg
+exit=1
+$ python scripts/tools/qa.py picture ../takes/bench/A/V.mp4 --at 2.6083
+PICTURE: FAIL (peak frame 2.60 s)
+  [fire] near-black 69%, white of effect 0%, effect saturation 0.49, coverage 17%, longest white-out 0 frames (reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: garish: the effect's mean saturation is 0.49 (limit 0.48; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  LOOK: ../takes/bench/A/V_peak_2.60s.jpg
+exit=1
+$ python scripts/tools/qa.py picture ../takes/bench/B/B.mp4 --at 2.6917
+PICTURE: PASS (peak frame 2.68 s)
+  [fire] near-black 61%, white of effect 0%, effect saturation 0.45, coverage 19%, longest white-out 0 frames (reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  LOOK: ../takes/bench/B/B_peak_2.68s.jpg
+exit=0
+$ python scripts/tools/qa.py compare ../takes/bench/A/V.mp4 ../takes/bench/B/B.mp4 --align peak --times -0.3,-0.05,0,0.05,0.1,0.2,0.3,0.6,1.0,1.6,2.5,3.5 --out ../takes/bench/compare_A_vs_B_peak.jpg
+usage: qa.py compare [-h] --times TIMES [--ref REF] [--out OUT]
+                     [--align {start,peak}]
+                     a b
+qa.py compare: error: argument --times: expected one argument
+exit=2

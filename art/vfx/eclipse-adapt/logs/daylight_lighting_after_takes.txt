@@ -1,0 +1,1 @@
+ClockTime=14.50 Brightness=3.00 Exposure=0.00 Ambient=0.27451, 0.27451, 0.27451 OutdoorAmbient=0.27451, 0.27451, 0.27451 GlobalShadows=true | Sky:Sky,SunRaysEffect:SunRays,Atmosphere:Atmosphere,BloomEffect:Bloom,DepthOfFieldEffect:DepthOfField

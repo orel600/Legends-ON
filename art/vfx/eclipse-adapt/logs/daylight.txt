@@ -1,0 +1,56 @@
+$ node scripts/studio.mjs stop
+Game Stopped
+exit=0
+$ python scripts/build.py --kit eclipse --film --no-lighting
+staged SpriteDataLibInk15 1/2
+staged SpriteDataLibInk15 2/2
+staged SpriteDataLibInk16 1/2
+staged SpriteDataLibInk16 2/2
+staged SpriteDataLibInk17 1/1
+built: ReplicatedStorage.CrimsonKit, ServerScriptService.CrimsonKitServer, StarterPlayerScripts.CrimsonKitClient, Grid stage, Workspace.CrimsonCaster + TrainingDummy
+exit=0
+$ python /c/Orel claude/outbox/eclipse-adapt/adapter/install_adapter.py /c/Orel claude/scratch/eclipse-adapt-2026-12-13/vfx-designer --screen off
+installed: adapter 3063 chars, driver 3345 chars, kit=Eclipse ScreenFxNearby=false
+exit=0
+$ python scripts/tools/window.py show
+'Place1 - Roblox Studio' minimized=False visible=True rect=0,20,1940,1120
+exit=0
+$ node scripts/studio.mjs play
+Game Started
+exit=0
+$ node scripts/studio.mjs state
+- Current Studio Mode: Play
+- Available DataModels: Client, Server
+- Focused DataModel in the viewport: Client
+exit=0
+$ python scripts/tools/window.py size 2200 1340
+'Place1 - Roblox Studio' minimized=False visible=True rect=0,0,1940,1100
+exit=0
+$ python scripts/tools/film.py marker
+marker
+exit=0
+$ python scripts/tools/rec.py calibrate
+{'x': 3, 'y': 196, 'w': 1593, 'h': 832}
+exit=0
+$ python scripts/tools/film.py camera eclipse
+camera eclipse
+exit=0
+$ python scripts/tools/shoot.py V 6.5 /c/Orel claude/scratch/eclipse-adapt-2026-12-13/takes/daylight/A --times 0.2,0.4,0.8,1.2,1.6,1.9,2.2,2.4,2.6,3.0,4.0,5.5
+{"frames": 782, "repeats": 18, "size": [1592, 832]}
+clip C:/Orel claude/scratch/eclipse-adapt-2026-12-13/takes/daylight/A\V.mp4 (motion at 1.65s of the take)
+sheet C:/Orel claude/scratch/eclipse-adapt-2026-12-13/takes/daylight/A\V_sheet.jpg
+exit=0
+$ python scripts/tools/shoot.py B 6.5 /c/Orel claude/scratch/eclipse-adapt-2026-12-13/takes/daylight/B --times 0.2,0.4,0.8,1.2,1.6,1.9,2.2,2.4,2.6,3.0,4.0,5.5
+{"frames": 782, "repeats": 15, "size": [1592, 832]}
+clip C:/Orel claude/scratch/eclipse-adapt-2026-12-13/takes/daylight/B\B.mp4 (motion at 3.63s of the take)
+sheet C:/Orel claude/scratch/eclipse-adapt-2026-12-13/takes/daylight/B\B_sheet.jpg
+exit=0
+$ node scripts/studio.mjs luau /c/Orel claude/scratch/eclipse-adapt-2026-12-13/work/attrs.luau Client
+EA_Ground=0, 0, -34 A_hit=2.334 B_hit=2.35 B_screen=false ScreenFxNearby=false clock=14.50 bright=3.00
+exit=0
+$ node scripts/studio.mjs stop
+Game Stopped
+exit=0
+$ python scripts/tools/window.py max
+'Place1 - Roblox Studio' minimized=False visible=True rect=-8,-8,1928,1040
+exit=0
