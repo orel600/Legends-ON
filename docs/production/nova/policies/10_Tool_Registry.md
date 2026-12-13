@@ -16,4 +16,6 @@
 | Serena, codebase-memory, FigCraft, other installed plugins | Listed in 03/TOOL_INVENTORY.md and sanitized configuration. | Inventory only unless a particular output proves use. VFX Studio identification is tentative; plugin 10913122509 is unidentified. |
 | Project connectors incl. Slack, email, Drive, Figma | Visibility recorded in 03. | No outbound communication or provider submission follows from visibility. Never relay the audit to another provider without a separate user request. |
 
+The versioned **skill capability index** is `skill_capability_index.md` (next to this file): exact source paths, native functions, commands, assets and workflows per skill. It is a navigation aid, never a replacement for reading the original source before a creative work order (05, Native Skill Preflight).
+
 No live capability or pricing claim is needed for this report. Check current official documentation only when a future decision actually depends on current API behavior, rates or licensing.
