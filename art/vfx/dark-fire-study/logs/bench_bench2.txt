@@ -1,0 +1,32 @@
+$ node scripts/studio.mjs stop
+Game Stopped
+exit=0
+$ python scripts/build.py --kit darkfire --film
+staged SpriteDataLibInk16 1/2
+staged SpriteDataLibInk16 2/2
+staged SpriteDataLibInk17 1/1
+built: ReplicatedStorage.CrimsonKit, ServerScriptService.CrimsonKitServer, StarterPlayerScripts.CrimsonKitClient, Grid stage, Workspace.CrimsonCaster + TrainingDummy, Lighting (dark dusk)
+exit=0
+$ python scripts/tools/window.py show
+'Place2 - Roblox Studio' minimized=False visible=True rect=0,0,1940,1100
+exit=0
+$ node scripts/studio.mjs play
+Game Started
+exit=0
+$ python scripts/tools/window.py size 2200 1340
+'Place2 - Roblox Studio' minimized=False visible=True rect=0,0,1940,1100
+exit=0
+$ python scripts/tools/film.py marker
+marker
+exit=0
+$ python scripts/tools/rec.py calibrate
+{'x': 3, 'y': 196, 'w': 1593, 'h': 832}
+exit=0
+$ python scripts/tools/film.py camera eclipse
+camera eclipse
+exit=0
+$ python scripts/tools/shoot.py V 7.5 ../takes/bench2 --pre 1.2 --times 0.1,0.4,0.6,0.85,1.1,1.4,1.7,2.0,2.1,2.25,2.45,2.8,3.3,4.2,5.4,7.0
+{"frames": 844, "repeats": 11, "size": [1592, 832]}
+clip ../takes/bench2\V.mp4 (motion at 1.90s of the take)
+sheet ../takes/bench2\V_sheet.jpg
+exit=0

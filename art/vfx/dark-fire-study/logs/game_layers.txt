@@ -1,0 +1,14 @@
+cast at 1.433 s of takes/layer_gather/D_full.mp4 -> takes/layer_gather/cast.mp4
+cast at 1.350 s of takes/layer_launch/D_full.mp4 -> takes/layer_launch/cast.mp4
+cast at 1.400 s of takes/layer_sky/D_full.mp4 -> takes/layer_sky/cast.mp4
+cast at 1.350 s of takes/layer_rock/D_full.mp4 -> takes/layer_rock/cast.mp4
+cast at 1.383 s of takes/layer_flame/D_full.mp4 -> takes/layer_flame/cast.mp4
+cast at 1.367 s of takes/layer_ink/D_full.mp4 -> takes/layer_ink/cast.mp4
+cast at 1.300 s of takes/layer_smoke/D_full.mp4 -> takes/layer_smoke/cast.mp4
+cast at 1.400 s of takes/layer_embers/D_full.mp4 -> takes/layer_embers/cast.mp4
+cast at 1.350 s of takes/layer_flash/D_full.mp4 -> takes/layer_flash/cast.mp4
+cast at 1.333 s of takes/layer_spray/D_full.mp4 -> takes/layer_spray/cast.mp4
+cast at 1.333 s of takes/layer_tower/D_full.mp4 -> takes/layer_tower/cast.mp4
+cast at 1.333 s of takes/layer_debris/D_full.mp4 -> takes/layer_debris/cast.mp4
+cast at 1.317 s of takes/layer_ground/D_full.mp4 -> takes/layer_ground/cast.mp4
+cast at 1.350 s of takes/layer_cool/D_full.mp4 -> takes/layer_cool/cast.mp4

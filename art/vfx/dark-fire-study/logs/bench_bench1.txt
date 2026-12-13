@@ -1,0 +1,31 @@
+$ python scripts/tools/window.py show
+'Place2 - Roblox Studio' minimized=False visible=True rect=-8,-8,1928,1040
+exit=0
+$ node scripts/studio.mjs play
+Game Started
+exit=0
+$ node scripts/studio.mjs state
+- Current Studio Mode: Play
+- Available DataModels: Client, Server
+- Focused DataModel in the viewport: Client
+exit=0
+$ python scripts/tools/window.py size 2200 1340
+'Place2 - Roblox Studio' minimized=False visible=True rect=0,0,1940,1100
+exit=0
+$ python scripts/tools/film.py marker
+marker
+exit=0
+$ python scripts/tools/rec.py calibrate
+{'x': 3, 'y': 196, 'w': 1593, 'h': 832}
+exit=0
+$ python scripts/tools/film.py camera eclipse
+camera eclipse
+exit=0
+$ node scripts/studio.mjs capture ../takes/bench1/camera_check.jpg
+../takes/bench1/camera_check.jpg
+exit=0
+$ python scripts/tools/shoot.py V 7 ../takes/bench1 --times 0.2,0.42,0.55,0.8,1.1,1.4,1.7,1.95,2.05,2.12,2.3,2.6,3.0,3.8,5.0,6.5
+{"frames": 814, "repeats": 16, "size": [1592, 832]}
+clip ../takes/bench1\V.mp4 (motion at 2.97s of the take)
+sheet ../takes/bench1\V_sheet.jpg
+exit=0

@@ -1,0 +1,1 @@
+DF_PeakParticles=191 DF_PeakAt=0.44 DF_PeakLights=2 DF_Textures=21 DF_Emitters=50 DF_MaxFrameMs=68.4 DF_MeanFrameMs=66.5 FrameTime(Stats)=66.6ms Heartbeat=0.9ms Render=3.1 GPU=19.0

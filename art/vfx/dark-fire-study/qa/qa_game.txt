@@ -1,0 +1,36 @@
+$ python scripts/tools/qa.py motion ../takes/game_gameplay/cast.mp4 --until 7
+MOTION: FAIL
+  FAIL: still for over 0.25 s from 0.00 s (the picture freezes)
+  LOOK: ../takes/game_gameplay/cast_motion.png
+exit=1
+$ python scripts/tools/qa.py picture ../takes/game_gameplay/cast.mp4 --hue 0,75
+PICTURE: FAIL (peak frame 2.68 s)
+  [fire] near-black 23%, white of effect 0%, effect saturation 0.81, coverage 21%, longest white-out 0 frames (reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: nothing left dark: 23% of the peak frame is near-black (limit 30%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: garish: the effect's mean saturation is 0.81 (limit 0.48; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  LOOK: ../takes/game_gameplay/cast_peak_2.68s.jpg
+exit=1
+$ python scripts/tools/qa.py motion ../takes/game_hero/cast.mp4 --until 7
+MOTION: FAIL
+  FAIL: still for over 0.25 s from 0.00 s (the picture freezes)
+  LOOK: ../takes/game_hero/cast_motion.png
+exit=1
+$ python scripts/tools/qa.py picture ../takes/game_hero/cast.mp4 --hue 0,75
+PICTURE: FAIL (peak frame 2.65 s)
+  [fire] near-black 39%, white of effect 0%, effect saturation 0.76, coverage 8%, longest white-out 0 frames (reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: garish: the effect's mean saturation is 0.76 (limit 0.48; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  LOOK: ../takes/game_hero/cast_peak_2.65s.jpg
+exit=1
+$ python scripts/tools/qa.py motion ../takes/game_side/cast.mp4 --until 7
+MOTION: FAIL
+  FAIL: still for over 0.25 s from 0.43 s (the picture freezes)
+  FAIL: still for over 0.25 s from 3.57 s (the picture freezes)
+  FAIL: still for over 0.25 s from 5.35 s (the picture freezes)
+  FAIL: still for over 0.25 s from 6.35 s (the picture freezes)
+  LOOK: ../takes/game_side/cast_motion.png
+exit=1
+$ python scripts/tools/qa.py picture ../takes/game_side/cast.mp4 --hue 0,75
+PICTURE: PASS (peak frame 2.67 s)
+  [fire] near-black 34%, white of effect 0%, effect saturation 0.43, coverage 7%, longest white-out 0 frames (reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  LOOK: ../takes/game_side/cast_peak_2.67s.jpg
+exit=0

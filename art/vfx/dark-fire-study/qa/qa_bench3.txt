@@ -1,0 +1,32 @@
+$ python scripts/tools/qa.py motion ../takes/bench3/V.mp4 --until 7.5
+MOTION: FAIL
+  FAIL: still for over 0.25 s from 0.52 s (the picture freezes)
+  FAIL: still for over 0.25 s from 2.88 s (the picture freezes)
+  FAIL: still for over 0.25 s from 5.22 s (the picture freezes)
+  FAIL: still for over 0.25 s from 5.80 s (the picture freezes)
+  LOOK: ../takes/bench3/V_motion.png
+exit=1
+$ python scripts/tools/qa.py picture ../takes/bench3/V.mp4
+PICTURE: FAIL (peak frame 1.63 s)
+  [fire] near-black 12%, white of effect 16%, effect saturation 0.40, coverage 8%, longest white-out 0 frames (reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: nothing left dark: 12% of the peak frame is near-black (limit 30%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  LOOK: ../takes/bench3/V_peak_1.63s.jpg
+exit=1
+$ python scripts/tools/qa.py picture ../takes/bench3/V.mp4 --hue 0,75
+PICTURE: FAIL (peak frame 1.63 s)
+  [fire] near-black 12%, white of effect 16%, effect saturation 0.40, coverage 8%, longest white-out 0 frames (reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: nothing left dark: 12% of the peak frame is near-black (limit 30%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  LOOK: ../takes/bench3/V_peak_1.63s.jpg
+exit=1
+$ python scripts/tools/qa.py compare ../takes/bench2/V.mp4 ../takes/bench3/V.mp4 --align peak --times -0.3,0,0.3,0.8,1.5 --out ../takes/bench3/compare_bench2_bench3.jpg
+usage: qa.py compare [-h] --times TIMES [--ref REF] [--out OUT]
+                     [--align {start,peak}]
+                     a b
+qa.py compare: error: argument --times: expected one argument
+exit=2
+$ python scripts/tools/qa.py compare ../takes/bench2/V.mp4 ../takes/bench3/V.mp4 --align peak --times=-0.3,0,0.3,0.8,1.5 --out ../takes/bench3/compare_bench2_bench3.jpg
+peaks: A 2.80 s, B 1.67 s
+Wrote ../takes/bench3/compare_bench2_bench3.jpg: answer 'A or B, and the two differences that decide it'. Swap the sides and ask again if close.
+exit=0
+cast at 1.470 s of takes/bench3/V_full.mp4 -> takes/bench3/cast.mp4
+sheet takes/bench3/cast_sheet.jpg

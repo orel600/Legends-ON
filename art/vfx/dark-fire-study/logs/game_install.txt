@@ -1,0 +1,7 @@
+$ STUDIO_NAME=MeteorV4Game python work/game/install_game.py
+SpriteDataLibInk15 2/2 166465
+SpriteDataLibInk16 1/2
+SpriteDataLibInk16 2/2 153520
+SpriteDataLibInk17 1/1
+SpriteData 1/1
+driver 2755 assets true

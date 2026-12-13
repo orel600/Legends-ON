@@ -1,0 +1,12 @@
+sheet C:/Orel claude/scratch/dark-fire-study-2026-12-13/takes/game_hero\D_sheet.jpg
+cast at 1.433 s of takes/game_hero/D_full.mp4 -> takes/game_hero/cast.mp4
+sheet takes/game_hero/cast_sheet.jpg
+sheet C:/Orel claude/scratch/dark-fire-study-2026-12-13/takes/game_gameplay\D_sheet.jpg
+cast at 1.350 s of takes/game_gameplay/D_full.mp4 -> takes/game_gameplay/cast.mp4
+sheet takes/game_gameplay/cast_sheet.jpg
+sheet C:/Orel claude/scratch/dark-fire-study-2026-12-13/takes/game_hero\D_sheet.jpg
+cast at 1.433 s of takes/game_hero/D_full.mp4 -> takes/game_hero/cast.mp4
+sheet takes/game_hero/cast_sheet.jpg
+sheet C:/Orel claude/scratch/dark-fire-study-2026-12-13/takes/game_side\D_sheet.jpg
+cast at 1.333 s of takes/game_side/D_full.mp4 -> takes/game_side/cast.mp4
+sheet takes/game_side/cast_sheet.jpg

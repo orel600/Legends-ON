@@ -1,0 +1,8 @@
+$ STUDIO_NAME=Place2 node scripts/studio.mjs luau <V4>/studio/build_assets.luau Edit
+MeteorV4Assets built: shell 7.5, 6.976919174194336, 7.310484409332275 core 7.261570453643799, 6.743952751159668, 7.141639232635498
+exit=0
+$ STUDIO_NAME=Place2 python scripts/build.py --kit darkfire --film
+staged SpriteDataLibInk16 2/2
+staged SpriteDataLibInk17 1/1
+built: ReplicatedStorage.CrimsonKit, ServerScriptService.CrimsonKitServer, StarterPlayerScripts.CrimsonKitClient, Grid stage, Workspace.CrimsonCaster + TrainingDummy, Lighting (dark dusk)
+exit=0
