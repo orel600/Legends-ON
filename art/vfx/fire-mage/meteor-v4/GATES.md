@@ -3,7 +3,7 @@
 Branch art/fire-meteor-v4. One line per item: evidence path or number, then PASS / FAIL / WARN / NOT TESTED / NOT USED.
 Scope: one representative meteor (no barrage, no sound). Test places only (`creative-work/fire-mage/meteor-v4/MeteorV4Game.rbxl`,
 a local copy of the game place, and `MeteorV4Baseplate.rbxl`). Nothing published, real saves untouched (Studio Play memory mode).
-Policy 09 says "no V4 until Orel approves a revised approach": this work ran on MAX's work order, and Orel's approval of it was not seen here.
+Policy 09 ("no V4 until Orel approves a revised approach"): Orel approved the hybrid method for ONE representative meteor on 2026-12-12 23:24 UTC (project thread). The build ran on MAX's work order before that message reached this PC; nothing was redone after it.
 
 ## 1. Skill execution (details and commands: SKILLS_RUN.md)
 - blender-3d-modeler: `blender/build_log.jsonl`, `blender/build_log_report.md` (46 steps, 0 failed) — PASS
