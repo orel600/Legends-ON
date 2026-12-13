@@ -1,0 +1,75 @@
+$ python /c/Orel claude/outbox/eclipse-descent/v3/layer/sbs.py /c/Orel claude/scratch/eclipse-descent-v3/takes/bench/A2 /c/Orel claude/scratch/eclipse-descent-v3/takes/bench/B1 media bench --labels A baseline (kit) B baseline + descent v3
+media\sbs_bench_fullspeed.mp4
+OUTPUT contact frame left=155 right=155 -> ALIGNED
+media\sbs_bench_slow40.mp4
+media\pairs_bench.jpg
+exit=0
+$ python /c/Orel claude/outbox/eclipse-descent/v3/layer/sbs.py /c/Orel claude/scratch/eclipse-descent-v3/takes/daylight/A1 /c/Orel claude/scratch/eclipse-descent-v3/takes/daylight/B2 media daylight --labels A baseline (kit) B baseline + descent v3
+media\sbs_daylight_fullspeed.mp4
+OUTPUT contact frame left=134 right=134 -> ALIGNED
+media\sbs_daylight_slow40.mp4
+media\pairs_daylight.jpg
+exit=0
+$ python /c/Orel claude/outbox/eclipse-descent/v3/layer/sbs.py /c/Orel claude/scratch/eclipse-descent-v3/takes/bench/A_gameplay /c/Orel claude/scratch/eclipse-descent-v3/takes/bench/B_gameplay media bench_gameplay --labels A gameplay B gameplay + descent v3
+media\sbs_bench_gameplay_fullspeed.mp4
+OUTPUT contact frame left=133 right=133 -> ALIGNED
+media\sbs_bench_gameplay_slow40.mp4
+media\pairs_bench_gameplay.jpg
+exit=0
+$ python /c/Orel claude/outbox/eclipse-descent/v3/layer/sbs.py /c/Orel claude/scratch/eclipse-descent-v3/takes/bench/A_rear /c/Orel claude/scratch/eclipse-descent-v3/takes/bench/B_rear media bench_rear --labels A rear B rear + descent v3
+media\sbs_bench_rear_fullspeed.mp4
+OUTPUT contact frame left=134 right=134 -> ALIGNED
+media\sbs_bench_rear_slow40.mp4
+media\pairs_bench_rear.jpg
+exit=0
+$ python /c/Orel claude/outbox/eclipse-descent/v3/layer/sbs.py /c/Orel claude/scratch/eclipse-descent-v3/takes/bench/A_elevated /c/Orel claude/scratch/eclipse-descent-v3/takes/bench/B_elevated media bench_elevated --labels A elevated B elevated + descent v3
+media\sbs_bench_elevated_fullspeed.mp4
+OUTPUT contact frame left=135 right=135 -> ALIGNED
+media\sbs_bench_elevated_slow40.mp4
+media\pairs_bench_elevated.jpg
+exit=0
+$ python /c/Orel claude/outbox/eclipse-descent/v3/layer/sbs.py /c/Orel claude/scratch/eclipse-descent-v3/takes/daylight/A_gameplay /c/Orel claude/scratch/eclipse-descent-v3/takes/daylight/B_gameplay media daylight_gameplay --labels A gameplay B gameplay + descent v3
+media\sbs_daylight_gameplay_fullspeed.mp4
+OUTPUT contact frame left=134 right=134 -> ALIGNED
+media\sbs_daylight_gameplay_slow40.mp4
+media\pairs_daylight_gameplay.jpg
+exit=0
+$ python /c/Orel claude/outbox/eclipse-descent/v3/layer/sbs.py /c/Orel claude/scratch/eclipse-descent-v3/takes/daylight/A_rear /c/Orel claude/scratch/eclipse-descent-v3/takes/daylight/B_rear media daylight_rear --labels A rear B rear + descent v3
+media\sbs_daylight_rear_fullspeed.mp4
+OUTPUT contact frame left=135 right=135 -> ALIGNED
+media\sbs_daylight_rear_slow40.mp4
+media\pairs_daylight_rear.jpg
+exit=0
+$ python /c/Orel claude/outbox/eclipse-descent/v3/layer/sbs.py /c/Orel claude/scratch/eclipse-descent-v3/takes/daylight/A_elevated /c/Orel claude/scratch/eclipse-descent-v3/takes/daylight/B_elevated media daylight_elevated --labels A elevated B elevated + descent v3
+media\sbs_daylight_elevated_fullspeed.mp4
+OUTPUT contact frame left=134 right=134 -> ALIGNED
+media\sbs_daylight_elevated_slow40.mp4
+media\pairs_daylight_elevated.jpg
+exit=0
+$ python /c/Orel claude/outbox/eclipse-descent/v3/layer/sbs.py /c/Orel claude/scratch/eclipse-descent-v3/takes/hero/A_gameplay /c/Orel claude/scratch/eclipse-descent-v3/takes/hero/gameplay media hero_gameplay --labels A in game, layer off B in game, descent v3 --clip E.mp4 --from 1.5
+media\sbs_hero_gameplay_fullspeed.mp4
+OUTPUT contact frame left=114 right=114 -> ALIGNED
+media\sbs_hero_gameplay_slow40.mp4
+media\pairs_hero_gameplay.jpg
+exit=0
+$ python /c/Orel claude/outbox/eclipse-descent/v3/layer/sbs.py /c/Orel claude/scratch/eclipse-descent-v3/takes/hero/A_hero /c/Orel claude/scratch/eclipse-descent-v3/takes/hero/hero media hero_closeup --labels A in game, layer off B in game, descent v3 --clip E.mp4 --from 1.5
+media\sbs_hero_closeup_fullspeed.mp4
+OUTPUT contact frame left=116 right=116 -> ALIGNED
+media\sbs_hero_closeup_slow40.mp4
+media\pairs_hero_closeup.jpg
+exit=0
+$ /c/Orel claude/outbox/eclipse-descent/v3/layer/qa_phase.sh bench
+exit=0
+$ /c/Orel claude/outbox/eclipse-descent/v3/layer/qa_phase.sh daylight 0,75
+exit=0
+$ python /c/Orel claude/outbox/eclipse-descent/v3/layer/assemble_hero.py /c/Orel claude/scratch/eclipse-descent-v3/takes/hero media/hero_left_layers_right.mp4
+bolts sync 1.267
+collapse sync 1.283
+media/hero_left_layers_right.mp4
+media/hero_left_layers_right_sheet.jpg
+exit=0
+$ ffmpeg -v error -y -i /c/Orel claude/scratch/eclipse-descent-v3/takes/hero/side/E.mp4 -i /c/Orel claude/scratch/eclipse-descent-v3/takes/hero/gameplay/E.mp4 -i /c/Orel claude/scratch/eclipse-descent-v3/takes/hero/rear/E.mp4 -i /c/Orel claude/scratch/eclipse-descent-v3/takes/hero/elevated/E.mp4 -filter_complex [0:v]scale=960:540,drawtext=fontfile='C\:/Windows/Fonts/arial.ttf':text='side':x=12:y=10:fontsize=26:fontcolor=white:borderw=2[a];[1:v]scale=960:540,drawtext=fontfile='C\:/Windows/Fonts/arial.ttf':text='gameplay':x=12:y=10:fontsize=26:fontcolor=white:borderw=2[b];[2:v]scale=960:540,drawtext=fontfile='C\:/Windows/Fonts/arial.ttf':text='rear':x=12:y=10:fontsize=26:fontcolor=white:borderw=2[c];[3:v]scale=960:540,drawtext=fontfile='C\:/Windows/Fonts/arial.ttf':text='elevated':x=12:y=10:fontsize=26:fontcolor=white:borderw=2[d];[a][b][c][d]xstack=inputs=4:layout=0_0|w0_0|0_h0|w0_h0:shortest=1[o] -map [o] -c:v libx264 -crf 20 -pix_fmt yuv420p -r 60 media/hero_4angles.mp4
+exit=0
+$ ffmpeg -v error -y -i /c/Orel claude/scratch/eclipse-descent-v3/takes/hero/gameplay/E.mp4 -c:v libx264 -crf 18 -pix_fmt yuv420p media/hero_gameplay_camera.mp4
+exit=0
+ALLDONE

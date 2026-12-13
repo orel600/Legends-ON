@@ -1,0 +1,59 @@
+$ qa.py motion/picture A_gameplay
+MOTION: FAIL
+  FAIL: still for over 0.25 s from 0.00 s (the picture freezes)
+  FAIL: still for over 0.25 s from 1.20 s (the picture freezes)
+  FAIL: still for over 0.25 s from 2.98 s (the picture freezes)
+  FAIL: still for over 0.25 s from 4.93 s (the picture freezes)
+  FAIL: still for over 0.25 s from 5.87 s (the picture freezes)
+  LOOK: C:/Orel claude/scratch/eclipse-descent-v3/takes/hero/A_gameplay/E_motion.png
+exit=1
+PICTURE: FAIL (peak frame 1.95 s)
+  [fire] near-black 21%, white of effect 20%, effect saturation 0.68, coverage 27%, longest white-out 0 frames (reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: nothing left dark: 21% of the peak frame is near-black (limit 30%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: blown: 20% of the effect is white at the peak (limit 20%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: garish: the effect's mean saturation is 0.68 (limit 0.48; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  LOOK: C:/Orel claude/scratch/eclipse-descent-v3/takes/hero/A_gameplay/E_peak_1.95s.jpg
+exit=1
+$ qa.py motion/picture gameplay
+MOTION: FAIL
+  FAIL: still for over 0.25 s from 0.42 s (the picture freezes)
+  FAIL: still for over 0.25 s from 3.10 s (the picture freezes)
+  FAIL: still for over 0.25 s from 5.38 s (the picture freezes)
+  FAIL: still for over 0.25 s from 5.82 s (the picture freezes)
+  FAIL: still for over 0.25 s from 6.10 s (the picture freezes)
+  LOOK: C:/Orel claude/scratch/eclipse-descent-v3/takes/hero/gameplay/E_motion.png
+exit=1
+PICTURE: FAIL (peak frame 1.95 s)
+  [fire] near-black 20%, white of effect 34%, effect saturation 0.68, coverage 26%, longest white-out 0 frames (reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: nothing left dark: 20% of the peak frame is near-black (limit 30%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: blown: 34% of the effect is white at the peak (limit 20%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: garish: the effect's mean saturation is 0.68 (limit 0.48; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  LOOK: C:/Orel claude/scratch/eclipse-descent-v3/takes/hero/gameplay/E_peak_1.95s.jpg
+exit=1
+$ qa.py motion/picture hero
+MOTION: FAIL
+  FAIL: still for over 0.25 s from 6.38 s (the picture freezes)
+  LOOK: C:/Orel claude/scratch/eclipse-descent-v3/takes/hero/hero/E_motion.png
+exit=1
+PICTURE: FAIL (peak frame 1.97 s)
+  [fire] near-black 31%, white of effect 43%, effect saturation 0.69, coverage 26%, longest white-out 0 frames (reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: blown: 43% of the effect is white at the peak (limit 20%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: garish: the effect's mean saturation is 0.69 (limit 0.48; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  LOOK: C:/Orel claude/scratch/eclipse-descent-v3/takes/hero/hero/E_peak_1.97s.jpg
+exit=1
+$ qa.py motion/picture A_hero
+MOTION: FAIL
+  FAIL: still for over 0.25 s from 1.23 s (the picture freezes)
+  FAIL: still for over 0.25 s from 6.57 s (the picture freezes)
+  LOOK: C:/Orel claude/scratch/eclipse-descent-v3/takes/hero/A_hero/E_motion.png
+exit=1
+PICTURE: FAIL (peak frame 1.97 s)
+  [fire] near-black 29%, white of effect 43%, effect saturation 0.69, coverage 25%, longest white-out 0 frames (reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: nothing left dark: 29% of the peak frame is near-black (limit 30%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: blown: 43% of the effect is white at the peak (limit 20%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: garish: the effect's mean saturation is 0.69 (limit 0.48; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  LOOK: C:/Orel claude/scratch/eclipse-descent-v3/takes/hero/A_hero/E_peak_1.97s.jpg
+exit=1
+peaks: A 2.05 s, B 1.95 s
+Wrote C:/Orel claude/outbox/eclipse-descent/v3/sheets/hero_qa_compare_Agameplay_vs_gameplay_peak.jpg: answer 'A or B, and the two differences that decide it'. Swap the sides and ask again if close.
+exit=0

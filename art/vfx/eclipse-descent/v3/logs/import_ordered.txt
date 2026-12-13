@@ -1,0 +1,4 @@
+$ python scripts/sprites.py ink "/c/Orel claude/scratch/eclipse-descent-v3/sprites_ordered" --library bolts,bolt_forks,arcs,strike_sheet,beam_lightning,beam_helix,beam_flame,fire_column --luau
+preview C:/Orel claude/scratch/eclipse-descent-v3/sprites_ordered\preview_ink.png
+luau: 5 parts, 528536 chars
+exit=0

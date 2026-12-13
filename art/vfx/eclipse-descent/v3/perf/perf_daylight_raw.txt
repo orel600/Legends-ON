@@ -1,0 +1,24 @@
+$ python /c/Orel claude/outbox/eclipse-descent/v3/layer/set_layer.py /c/Orel claude/scratch/eclipse-descent-v3/vfx-designer read
+Ground=0, 0, -34 HitAt=nil LastEnabled=false AliveAtHit035=nil AliveAtHit060=nil Perf=enabled=false frames=391 avgMs=16.67 maxMs=18.37 layerEmitters=0 layerBeams=0 layerLights=0 layerFlips=0 layerBursts=0 layerParts=0 layerPeakLiveEst=0@0.00s fxChildrenPeak=23
+$ python /c/Orel claude/outbox/eclipse-descent/v3/layer/set_layer.py /c/Orel claude/scratch/eclipse-descent-v3/vfx-designer read
+Ground=0, 0, -34 HitAt=nil LastEnabled=false AliveAtHit035=nil AliveAtHit060=nil Perf=enabled=false frames=391 avgMs=16.67 maxMs=19.10 layerEmitters=0 layerBeams=0 layerLights=0 layerFlips=0 layerBursts=0 layerParts=0 layerPeakLiveEst=0@0.00s fxChildrenPeak=23
+$ python /c/Orel claude/outbox/eclipse-descent/v3/layer/set_layer.py /c/Orel claude/scratch/eclipse-descent-v3/vfx-designer read
+Ground=0, 0, -34 HitAt=nil LastEnabled=false AliveAtHit035=nil AliveAtHit060=nil Perf=enabled=false frames=391 avgMs=16.66 maxMs=18.64 layerEmitters=0 layerBeams=0 layerLights=0 layerFlips=0 layerBursts=0 layerParts=0 layerPeakLiveEst=0@0.00s fxChildrenPeak=23
+$ python /c/Orel claude/outbox/eclipse-descent/v3/layer/set_layer.py /c/Orel claude/scratch/eclipse-descent-v3/vfx-designer read
+Ground=0, 0, -34 HitAt=2.363 LastEnabled=true AliveAtHit035=0 AliveAtHit060=0 Perf=enabled=true frames=391 avgMs=16.67 maxMs=18.60 layerEmitters=8 layerBeams=6 layerLights=2 layerFlips=2 layerBursts=3 layerParts=9 layerPeakLiveEst=36@2.05s fxChildrenPeak=42
+$ python /c/Orel claude/outbox/eclipse-descent/v3/layer/set_layer.py /c/Orel claude/scratch/eclipse-descent-v3/vfx-designer read
+Ground=0, 0, -34 HitAt=2.35 LastEnabled=true AliveAtHit035=0 AliveAtHit060=0 Perf=enabled=true frames=391 avgMs=16.67 maxMs=18.41 layerEmitters=8 layerBeams=6 layerLights=2 layerFlips=2 layerBursts=3 layerParts=9 layerPeakLiveEst=36@2.03s fxChildrenPeak=42
+$ python /c/Orel claude/outbox/eclipse-descent/v3/layer/set_layer.py /c/Orel claude/scratch/eclipse-descent-v3/vfx-designer read
+Ground=0, 0, -34 HitAt=2.35 LastEnabled=true AliveAtHit035=0 AliveAtHit060=0 Perf=enabled=true frames=391 avgMs=16.66 maxMs=18.76 layerEmitters=8 layerBeams=6 layerLights=2 layerFlips=2 layerBursts=3 layerParts=9 layerPeakLiveEst=36@2.05s fxChildrenPeak=42
+$ python /c/Orel claude/outbox/eclipse-descent/v3/layer/set_layer.py /c/Orel claude/scratch/eclipse-descent-v3/vfx-designer read
+Ground=0, 0, -34 HitAt=2.35 LastEnabled=true AliveAtHit035=0 AliveAtHit060=0 Perf=enabled=true frames=391 avgMs=16.66 maxMs=18.62 layerEmitters=8 layerBeams=6 layerLights=2 layerFlips=2 layerBursts=3 layerParts=9 layerPeakLiveEst=36@2.03s fxChildrenPeak=42
+$ python /c/Orel claude/outbox/eclipse-descent/v3/layer/set_layer.py /c/Orel claude/scratch/eclipse-descent-v3/vfx-designer read
+Ground=0, 0, -34 HitAt=2.35 LastEnabled=false AliveAtHit035=0 AliveAtHit060=0 Perf=enabled=false frames=390 avgMs=16.67 maxMs=18.50 layerEmitters=0 layerBeams=0 layerLights=0 layerFlips=0 layerBursts=0 layerParts=0 layerPeakLiveEst=0@0.00s fxChildrenPeak=23
+$ python /c/Orel claude/outbox/eclipse-descent/v3/layer/set_layer.py /c/Orel claude/scratch/eclipse-descent-v3/vfx-designer read
+Ground=0, 0, -34 HitAt=2.35 LastEnabled=true AliveAtHit035=0 AliveAtHit060=0 Perf=enabled=true frames=391 avgMs=16.66 maxMs=19.15 layerEmitters=8 layerBeams=6 layerLights=2 layerFlips=2 layerBursts=3 layerParts=9 layerPeakLiveEst=36@2.05s fxChildrenPeak=42
+$ python /c/Orel claude/outbox/eclipse-descent/v3/layer/set_layer.py /c/Orel claude/scratch/eclipse-descent-v3/vfx-designer read
+Ground=0, 0, -34 HitAt=2.35 LastEnabled=false AliveAtHit035=0 AliveAtHit060=0 Perf=enabled=false frames=391 avgMs=16.67 maxMs=18.05 layerEmitters=0 layerBeams=0 layerLights=0 layerFlips=0 layerBursts=0 layerParts=0 layerPeakLiveEst=0@0.00s fxChildrenPeak=23
+$ python /c/Orel claude/outbox/eclipse-descent/v3/layer/set_layer.py /c/Orel claude/scratch/eclipse-descent-v3/vfx-designer read
+Ground=0, 0, -34 HitAt=2.35 LastEnabled=true AliveAtHit035=0 AliveAtHit060=0 Perf=enabled=true frames=391 avgMs=16.67 maxMs=18.60 layerEmitters=8 layerBeams=6 layerLights=2 layerFlips=2 layerBursts=3 layerParts=9 layerPeakLiveEst=36@2.05s fxChildrenPeak=42
+$ python /c/Orel claude/outbox/eclipse-descent/v3/layer/set_layer.py /c/Orel claude/scratch/eclipse-descent-v3/vfx-designer read
+Ground=0, 0, -34 HitAt=2.35 LastEnabled=false AliveAtHit035=0 AliveAtHit060=0 Perf=enabled=false frames=391 avgMs=16.66 maxMs=18.60 layerEmitters=0 layerBeams=0 layerLights=0 layerFlips=0 layerBursts=0 layerParts=0 layerPeakLiveEst=0@0.00s fxChildrenPeak=23

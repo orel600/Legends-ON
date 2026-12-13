@@ -1,0 +1,4 @@
+$ python scripts/sprites.py inkdescent "/c/Orel claude/scratch/eclipse-descent-v3/sprites_build" --library bolts,bolt_forks,arcs,strike_sheet,beam_lightning,beam_helix,beam_flame,fire_column --luau
+preview C:/Orel claude/scratch/eclipse-descent-v3/sprites_build\preview_inkdescent.png
+luau: 5 parts, 528648 chars
+exit=0

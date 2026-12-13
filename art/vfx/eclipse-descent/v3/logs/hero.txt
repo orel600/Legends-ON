@@ -1,0 +1,64 @@
+$ node scripts/studio.mjs luau /c/Orel claude/outbox/eclipse-descent/v3/layer/hero_prep.luau Client
+moved 0 ScreenGuis, layer prepared=true
+exit=0
+$ python /c/Orel claude/outbox/eclipse-descent/v3/layer/set_layer.py /c/Orel claude/scratch/eclipse-descent-v3/vfx-designer on
+Enabled=true Only=
+exit=0
+$ /c/Orel claude/outbox/eclipse-descent/v3/layer/hero_take.sh hero /c/Orel claude/scratch/eclipse-descent-v3/takes/hero/hero
+clip C:/Orel claude/scratch/eclipse-descent-v3/takes/hero/hero\E.mp4 (motion at 1.65s of the take)
+sheet C:/Orel claude/scratch/eclipse-descent-v3/takes/hero/hero\E_sheet.jpg
+exit=0
+$ /c/Orel claude/outbox/eclipse-descent/v3/layer/hero_take.sh gameplay /c/Orel claude/scratch/eclipse-descent-v3/takes/hero/gameplay
+clip C:/Orel claude/scratch/eclipse-descent-v3/takes/hero/gameplay\E.mp4 (motion at 1.72s of the take)
+sheet C:/Orel claude/scratch/eclipse-descent-v3/takes/hero/gameplay\E_sheet.jpg
+exit=0
+$ /c/Orel claude/outbox/eclipse-descent/v3/layer/hero_take.sh side /c/Orel claude/scratch/eclipse-descent-v3/takes/hero/side
+clip C:/Orel claude/scratch/eclipse-descent-v3/takes/hero/side\E.mp4 (motion at 2.20s of the take)
+sheet C:/Orel claude/scratch/eclipse-descent-v3/takes/hero/side\E_sheet.jpg
+exit=0
+$ /c/Orel claude/outbox/eclipse-descent/v3/layer/hero_take.sh rear /c/Orel claude/scratch/eclipse-descent-v3/takes/hero/rear
+clip C:/Orel claude/scratch/eclipse-descent-v3/takes/hero/rear\E.mp4 (motion at 1.73s of the take)
+sheet C:/Orel claude/scratch/eclipse-descent-v3/takes/hero/rear\E_sheet.jpg
+exit=0
+$ /c/Orel claude/outbox/eclipse-descent/v3/layer/hero_take.sh elevated /c/Orel claude/scratch/eclipse-descent-v3/takes/hero/elevated
+clip C:/Orel claude/scratch/eclipse-descent-v3/takes/hero/elevated\E.mp4 (motion at 3.35s of the take)
+sheet C:/Orel claude/scratch/eclipse-descent-v3/takes/hero/elevated\E_sheet.jpg
+exit=0
+$ /c/Orel claude/outbox/eclipse-descent/v3/layer/hero_take.sh hero /c/Orel claude/scratch/eclipse-descent-v3/takes/hero/launch launch
+clip C:/Orel claude/scratch/eclipse-descent-v3/takes/hero/launch\E.mp4 (motion at 1.73s of the take)
+sheet C:/Orel claude/scratch/eclipse-descent-v3/takes/hero/launch\E_sheet.jpg
+exit=0
+$ /c/Orel claude/outbox/eclipse-descent/v3/layer/hero_take.sh hero /c/Orel claude/scratch/eclipse-descent-v3/takes/hero/eclipse eclipse
+clip C:/Orel claude/scratch/eclipse-descent-v3/takes/hero/eclipse\E.mp4 (motion at 3.37s of the take)
+sheet C:/Orel claude/scratch/eclipse-descent-v3/takes/hero/eclipse\E_sheet.jpg
+exit=0
+$ /c/Orel claude/outbox/eclipse-descent/v3/layer/hero_take.sh hero /c/Orel claude/scratch/eclipse-descent-v3/takes/hero/sky sky
+clip C:/Orel claude/scratch/eclipse-descent-v3/takes/hero/sky\E.mp4 (motion at 0.00s of the take)
+sheet C:/Orel claude/scratch/eclipse-descent-v3/takes/hero/sky\E_sheet.jpg
+exit=0
+$ /c/Orel claude/outbox/eclipse-descent/v3/layer/hero_take.sh hero /c/Orel claude/scratch/eclipse-descent-v3/takes/hero/pillar pillar
+clip C:/Orel claude/scratch/eclipse-descent-v3/takes/hero/pillar\E.mp4 (motion at 2.72s of the take)
+sheet C:/Orel claude/scratch/eclipse-descent-v3/takes/hero/pillar\E_sheet.jpg
+exit=0
+$ /c/Orel claude/outbox/eclipse-descent/v3/layer/hero_take.sh hero /c/Orel claude/scratch/eclipse-descent-v3/takes/hero/bolts bolts
+clip C:/Orel claude/scratch/eclipse-descent-v3/takes/hero/bolts\E.mp4 (motion at 0.00s of the take)
+sheet C:/Orel claude/scratch/eclipse-descent-v3/takes/hero/bolts\E_sheet.jpg
+exit=0
+$ /c/Orel claude/outbox/eclipse-descent/v3/layer/hero_take.sh hero /c/Orel claude/scratch/eclipse-descent-v3/takes/hero/collapse collapse
+clip C:/Orel claude/scratch/eclipse-descent-v3/takes/hero/collapse\E.mp4 (motion at 3.27s of the take)
+sheet C:/Orel claude/scratch/eclipse-descent-v3/takes/hero/collapse\E_sheet.jpg
+exit=0
+$ python /c/Orel claude/outbox/eclipse-descent/v3/layer/set_layer.py /c/Orel claude/scratch/eclipse-descent-v3/vfx-designer off
+Enabled=false Only=
+exit=0
+$ /c/Orel claude/outbox/eclipse-descent/v3/layer/hero_take.sh gameplay /c/Orel claude/scratch/eclipse-descent-v3/takes/hero/A_gameplay
+clip C:/Orel claude/scratch/eclipse-descent-v3/takes/hero/A_gameplay\E.mp4 (motion at 1.72s of the take)
+sheet C:/Orel claude/scratch/eclipse-descent-v3/takes/hero/A_gameplay\E_sheet.jpg
+exit=0
+$ /c/Orel claude/outbox/eclipse-descent/v3/layer/hero_take.sh hero /c/Orel claude/scratch/eclipse-descent-v3/takes/hero/A_hero
+clip C:/Orel claude/scratch/eclipse-descent-v3/takes/hero/A_hero\E.mp4 (motion at 1.70s of the take)
+sheet C:/Orel claude/scratch/eclipse-descent-v3/takes/hero/A_hero\E_sheet.jpg
+exit=0
+$ python /c/Orel claude/outbox/eclipse-descent/v3/layer/set_layer.py /c/Orel claude/scratch/eclipse-descent-v3/vfx-designer on
+Enabled=true Only=
+exit=0

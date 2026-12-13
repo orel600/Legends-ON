@@ -1,0 +1,8 @@
+Only in '/c/Orel claude/scratch/eclipse-descent-v3/vfx-designer/scripts/luau': SpriteDataLibInkdescent.luau
+Only in '/c/Orel claude/scratch/eclipse-descent-v3/vfx-designer/scripts/luau': SpriteDataLibInkdescent1.luau
+Only in '/c/Orel claude/scratch/eclipse-descent-v3/vfx-designer/scripts/luau': SpriteDataLibInkdescent2.luau
+Only in '/c/Orel claude/scratch/eclipse-descent-v3/vfx-designer/scripts/luau': SpriteDataLibInkdescent3.luau
+Only in '/c/Orel claude/scratch/eclipse-descent-v3/vfx-designer/scripts/luau': SpriteDataLibInkdescent4.luau
+Only in '/c/Orel claude/scratch/eclipse-descent-v3/vfx-designer/scripts/luau': SpriteDataLibInkdescent5.luau
+Only in '/c/Orel claude/scratch/eclipse-descent-v3/vfx-designer/scripts/tools': viewport.json
+Only in '/c/Orel claude/scratch/eclipse-descent-v3/vfx-designer/scripts/tools': viewport_Place2.json
