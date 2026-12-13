@@ -21,3 +21,6 @@ players before Retention are unchanged. No new target date has been set.
 - Section 9 was: "To Orel: short Hebrew, results only, no apologies." Replaced so that failures, mistakes,
   risks, blockers, unverified assumptions and owner decisions are always disclosed.
 - `package/` keeps the original package text unchanged, including "co-builder", as provenance.
+
+## 2026-12-13 targeted policy update (owner work order, Native Creative Skills Recovery)
+Edited 05 (skills lead creative production; per-discipline native workflows; two environments; Dark Fire direction), 07 (skill-execution row; artistic acceptance block), 08 (usage on native authoring), 10 (skills row; Blender scope). 09 unchanged. V3.1 architecture, ownership, permissions, security, git workflow and protected gameplay unchanged; no Project Instructions change needed.
